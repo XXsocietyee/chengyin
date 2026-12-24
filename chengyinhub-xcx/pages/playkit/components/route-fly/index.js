@@ -10,6 +10,8 @@
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
 const RF = require('./timeline.js');
 const FV = { WAIT_MS: 2500, MAX_MS: 9000 };   // 同 pages/play/utils/fly-video.js：没开播退回动画、片子卡住当播完
+const { beside } = require('./beside.js');   // 开了掷骰:「我」、旗、起点怎么错开
+const { shift, dimOf } = require('../../utils/far.js');   // 垫在底下的场景远景
 const FS = require('./fly-sky.js');   // Skyline:worklet 在 UI 线程驱动相机与标记(没有 wx.worklet 时退回逐帧 setData)   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
 // 开场彩纸(原型 celebrate):拉回全线后、路线卡之前放一次。第六轮:物理在 playkit(进游玩页即预下载),按需异步载入,不占 pages/play 体积
 let CF = null; try { require.async('../../utils/confetti.js').then((m) => { CF = m; }).catch(() => {}); } catch (e) { /* 载不到就不放彩纸 */ }
@@ -19,6 +21,7 @@ const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本�
 const QUICK_WAIT_MS = 900;   // 第一章前这一遍:片子这么久没开播就走动画
 const QUICK_IMG_MS = 300;    // 底图这么久没到就先飞
 const TICK = 33;
+const PAD = { stardust: '#05060c', paper: '#d6c29c', survival: '#8c99a6', cyber: '#0a0c18' };   /* ds-ok 代码画的底四边的颜色:镜头斜着看,图外面接着是它 */
 const SKY = 150;   // Skyline:逻辑层写帧间隔(ms),视图层 transition 补间
 const SAMPLE = 50;   // this.animate 取样间隔(ms,时间线时间)
 const STATE_MS = 50; // 离散状态循环
@@ -35,6 +38,11 @@ function buzz() { try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 不
 /** '#RRGGBB' → rgba(…, a) */
 function alpha(hex, a) { const n = parseInt(String(hex || '').replace('#', ''), 16) || 0; return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
 
+/** 主色上面写的字、暗底上写的主色:主色深(纸本的浅纸几套)就用浅字,主色往白里提 */
+function onGlow(hex) {
+  const n = parseInt(String(hex || '').replace('#', ''), 16) || 0, c = [(n >> 16) & 255, (n >> 8) & 255, n & 255], dark = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 < 110;
+  return '--glowt:' + (dark ? '#ffffff' : '#111111') + ';--glowl:' + (dark ? 'rgb(' + c.map((v) => Math.round(v + (255 - v) * 0.5)).join(',') + ')' : hex) + ';';   /* ds-ok */
+}
 /** 2026-12-09 DevTools 实测:layout 里的数组过 properties 后变成 {0:…,1:…} 的类数组对象(stopPts.slice 报错、整屏只剩底色),
  *  这里把「键全是 0..n-1」的对象还原成数组,递归处理。 */
 function arrify(v) {
@@ -51,6 +59,9 @@ Component({
   properties: {
     layout: { type: Object, value: null },   // utils/route-fly.js 布局
     img: { type: String, value: '' },        // 底图 URL(没有就只有底色)
+    drawn: { type: Boolean, value: false },  // 代码画的底(pages/playkit/utils/fly-land.js):不是真地图,不写出处;图后到就当场换上,不现画街区
+    bleed: { type: Object, value: null },    // 代码画的底 { bleed 比平面大一圈,摆在哪儿(样式); near, at 路两边密一倍的那条和它的位置; far 星尘、城市垫在底下的场景远景 { src 手机里已经有的那张(没有就空), tiny 包里那张 } }
+    hold: { type: Boolean, value: false },   // 先备着:看不见、不起跑;底图解好、第一格写好说一声 set,放开了从头飞
     kind: { type: String, value: 'dark' },   // dark | light(按外观)
     glow: { type: String, value: '#5AB8FF' },/* ds-ok 原型 vmColor 兜底 */
     me: { type: String, value: '我' },
@@ -63,9 +74,10 @@ Component({
     video: { type: Object, value: null },        // 开场视频 { srcs:[本外观, default], posters:[…] }(utils/fly-video.js clip);章间不传
   },
   data: {
-    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', litMode: '', blackOff: false, hazeOn: false, cloudGo: false, lvOn: false, etaOn: false, cardPre: true, legUp: false, flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
+    dim: 0, farAt: '', labS: '', labF: '',
+    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', pad: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', litMode: '', blackOff: false, hazeOn: false, cloudGo: false, lvOn: false, etaOn: false, cardPre: true, legUp: false, flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
     vmode: '', vsrc: '', vposter: '', vshow: false, imgHold: false,
-    leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
+    plain: false, leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
   observers: {
     // proto/home-1208 纸本路线卡(原型 popskin.js tearEdge / psRough):卡一出现就按实际尺寸生成毛边遮罩与按钮印字边
@@ -75,6 +87,8 @@ Component({
     },
     legOn(on) { if (on) { this._tear(); this._rise(); } },   // owner 12-10:章间路线卡也是标准弹层材质,纸本同样要毛边与印字边
     layout() { this._try(); },
+    hold(v) { if (!v && this._held) { this._held = false; this._born = Date.now(); if (this._vLater) { this._vid = this._vLater; this._vStart(0); } else this.play(); } },
+    img(v) { if (v && this.data.drawn && this.data.ready && this.data.src !== v) this.setData({ src: v, imgHold: false }); },
   },
   lifetimes: {
     attached() {
@@ -83,14 +97,14 @@ Component({
       if (FS.ok(this)) this.setData({ wk: true });   // worklet 驱动时不挂 .m3--sky 的 150ms transition 补间
       // 开场视频:有片子就先播片子,动画不起跑;片子不行再退回动画(_vFail)
       const v = arrify(this.data.video);
-      if (v && v.srcs && v.srcs.length && !(this.data.card && this.data.card.leg)) { this._vid = v; this._vStart(0); }
+      if (v && v.srcs && v.srcs.length && !(this.data.card && this.data.card.leg)) { if (this.data.hold) this._vLater = v; else { this._vid = v; this._vStart(0); } }
       // wx:if 创建时 layout 已经在 properties 上,observer 不会为这个初值再跑,平面就不画,读数停在 0/0
       this._try();
       // 看门狗(r7 开发者工具实测:组件挂上了,ready 一直 false、vars 空 → 整屏黑):初始化不靠图、不靠 observer,没好就每 300ms 再试;
       // 4.5s 黑幕必撤,15s 还没出卡就直接出卡(清掉每帧变量 → 落回样式里的定格态缺省),永远不会把人关在黑屏里
       let n = 0;
       this._wd = setInterval(() => {
-        n++; this._try();
+        this._try(); if (this._held) return; n++;
         if (n === 15) this.setData({ blackOff: true });
         if (n < 50) return;
         clearInterval(this._wd);
@@ -124,6 +138,7 @@ Component({
         ? RF.legTimeline(L, { W, H, a: card.a, b: card.b, meters: card.meters, minutes: card.minutes, reduced: !!this.data.reducedMotion })
         : RF.timeline(L, { W, H, quick: this._quick });
       const pts = L.stopPts;
+      this._by = card.dice ? beside(this._tl, L, { W, H, top: this._top, look: this.data.drawn || !this.data.img ? this.data.look : '', long: leg && this._tl.b === pts.length - 1 }) : null;
       // KNOWN 11:站号按站编;stopPts[0] 是第 1 站时 first = 1
       const first = L.first ? 1 : 0; this._first = first;
       const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1 + first }));
@@ -143,7 +158,8 @@ Component({
       // 章间进终点站:旗子按下一站标红
       const toEnd = leg && this._tl.b === pts.length - 1;
       this.setData({
-        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;' + (leg ? '' : '--bw:' + Math.round(tl.band) + 'px;'), segs, litN: 0, litCur: -1, swA: 0, swB: 0, pins, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px;', ready: true,
+        dim: dimOf(this.data.look, this.data.pal), labS: this._by ? 's-' + this._by.start : '', labF: this._by ? 'f-' + this._by.flag + (toEnd ? ' is-long' : '') : '',
+        src: this.data.img, pad: this.data.drawn ? 'background:' + (PAD[this.data.look] || PAD.stardust) : '', persp: onGlow(this.data.glow) + '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;' + (leg ? '' : '--bw:' + Math.round(tl.band) + 'px;'), segs, litN: 0, litCur: -1, swA: 0, swB: 0, pins, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px;', ready: true,
         cam: this._quick ? RF.camCss(this._tl.frameAt(0).cam) : '',   // 没有黑幕盖着:第一帧相机就在位
         flagNext: toEnd, flagLab: toEnd ? '终点 · 第' + (this._tl.b + first) + '站' : '终点',
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
@@ -154,10 +170,10 @@ Component({
           if (n > 500) console.info('[route-fly] 路线节点 > 500'); else if (n > 200) console.info('[route-fly] 路线节点 201–500'); else console.info('[route-fly] 路线节点 ≤ 200'); }); } catch (e) { /* 计数只是诊断 */ }
         if (this._vid) return;   // 视频在播 / 已定格:不画动画首帧(会把黑幕和卡片状态盖回去)
         this._safeRender(0);
-        if (this._autoplay !== false) this.play();
+        if (this.data.hold) { this._held = true; this._set(); } else if (this._autoplay !== false) this.play();
       });
       // 底图:烘好的图优先;没有就按原型 VMPAL 现画街区。建好之后再取,取不到也不影响开飞
-      if (!this.data.img) this._street();
+      if (!this.data.img && !this.data.drawn) this._street();
     },
     /* ---------- 开场视频 ---------- */
     _vClear() { if (this._vt) clearTimeout(this._vt); this._vt = null; if (this._vmax) clearTimeout(this._vmax); this._vmax = null; if (this._ct) clearTimeout(this._ct); this._ct = null; },
@@ -254,22 +270,22 @@ Component({
     _animate(t0) {
       const tl = this._tl; const T = tl.T_END; const dur = Math.max(1, (T - t0) * this._ms);
       const W = this._W || 390; const H = this._H || 844; const top = this._top || 0.6; const pts = this._pts || [];
-      const cam = []; const mk = {}; const ring = []; const flag = []; const bar = [];
+      const cam = []; const far = []; const mk = {}; const ring = []; const flag = []; const bar = [];
       const push = (k, v) => { (mk[k] || (mk[k] = [])).push(v); };
       const rm = this.data.reducedMotion;
       for (let t = t0; ; t = Math.min(T, t + SAMPLE)) {
         const f = tl.frameAt(t); const c = f.cam; const offset = +((t - t0) / (T - t0 || 1)).toFixed(5);
-        cam.push({ matrix3d: RF.camMatrix(c), offset });
-        const at = (q, sc) => { const p = q && RF.project(c, q, W, H, top); return { matrix: p ? [sc, 0, 0, sc, +p.x.toFixed(1), +p.y.toFixed(1)] : [1, 0, 0, 1, -999, -999], offset }; };
+        cam.push({ matrix3d: RF.camMatrix(c), offset }); far.push({ translate: shift(c, this._L, W, H), offset });
+        const at = (q, sc, o = [0, 0]) => { const p = q && RF.project(c, q, W, H, top); return { matrix: p ? [sc, 0, 0, sc, +(p.x + o[0]).toFixed(1), +(p.y + o[1]).toFixed(1)] : [1, 0, 0, 1, -999, -999], offset }; };
         f.pin.forEach((p, i) => { push(i, at(pts[i + 1], p.sc)); (ring[i] || (ring[i] = [])).push({ scale: [p.rs, p.rs], opacity: p.ro, offset }); });
-        push('s', at(pts[0], 1)); push('f', at(pts[pts.length - 1], 1)); push('m', at(f.me, 1));
+        push('s', at(pts[0], 1)); push('f', at(pts[pts.length - 1], 1)); push('m', at(f.me, 1, this._by ? this._by.me(t) : undefined));
         const w = f.flag && !rm ? RF.flagWave(t - (this._leg ? 0 : tl.rideEnd)) : { sk: 0, sx: 1 };
         flag.push({ matrix: [w.sx, +(Math.tan(w.sk * Math.PI / 180) * w.sx).toFixed(4), 0, 1, 0, 0], offset });
         if (f.eta) bar.push({ scaleX: f.eta.k, offset });
         if (t >= T) break;
       }
       try {
-        this.animate('.m3__cam', cam, dur);
+        this.animate('.m3__cam', cam, dur); if (this._farOn()) this.animate('.m3__far', far, dur);
         Object.keys(mk).forEach((k) => this.animate('#mk' + k, mk[k], dur));
         ring.forEach((r, i) => this.animate('#mkr' + i, r, dur));
         this.animate('#mkfc', flag, dur);
@@ -277,8 +293,9 @@ Component({
         return true;
       } catch (e) { this._clearAnim(); return false; }
     },
+    _farOn() { const f = (this.data.bleed || {}).far; return !!(f && f.tiny); },
     _clearAnim() {
-      const sels = ['.m3__cam', '#mkfc', '.m3eta__bar', '.m3lv__b', '#mks', '#mkf', '#mkm'];
+      const sels = ['.m3__cam', '.m3__far', '#mkfc', '.m3eta__bar', '.m3lv__b', '#mks', '#mkf', '#mkm'];
       (this.data.pins || []).forEach((p, i) => sels.push('#mk' + i, '#mkr' + i));
       sels.forEach((sel) => { try { this.clearAnimation(sel); } catch (e) { /* 节点不在 */ } });
     },
@@ -296,10 +313,11 @@ Component({
       const s = this.data.src || ''; const q = s.indexOf('?x-oss-process'); const r = this._L && this._L.remote;
       if (r && s !== r && !/^https?:/.test(s)) { this.setData({ src: r }); return; }   // 本地预取文件失效:退回网络地址
       if (q > 0) { this.setData({ src: s.slice(0, q) }); return; }   // 现缩不可用:退回原图一次
-      this._imgFail = true; this._street(); this.onImgLoad();
+      this._imgFail = true; if (this.data.drawn) this.setData({ src: '' }); else this._street(); this.onImgLoad();
     },
     /** 现画街区(pages/playkit/utils/fly-street.js,按需异步载入,不占 pages/play 体积) */
     _street() {
+      if ((this.data.card || {}).dice) { this.setData({ src: '', plain: true, pad: 'background:' + (PAD[this.data.look] || PAD.stardust) }); return; }   // 开了掷骰的:不编街道,一片底色加这一套自己的线和站
       try {
         const p = this._sp || (require.async && (this._sp = require.async('../../utils/fly-street.js')));
         if (p) p.then((x) => { const s = x.bake(this._L, this.data.kind); if (s && (this._imgFail || !this.data.img)) this.setData({ src: s }); }).catch(() => {});
@@ -309,7 +327,9 @@ Component({
     _safeRender(t) {
       try { this._render(this._tl.frameAt(t)); } catch (e) { this.setData({ blackOff: true }); }
     },
-    onImgLoad() { this._imgReady = true; if (this._begin && !this._begun) { this._stop(); this._begin(); } },
+    /** 底图好了(没有底图就是只有底色)、第一格也写好了 */
+    _set() { if (this._held && (this._imgReady || !(this.data.img || this.data.drawn))) this.triggerEvent('set', {}); },
+    onImgLoad() { this._imgReady = true; this._set(); if (this._begin && !this._begun) { this._stop(); this._begin(); } },
     /** 对照截图:停在时间线的 t(ms) */
     seek(t) { if (!this._tl) return; this._fxDone = true; /* 对照截图不放彩纸 */ this._settle(t); },
     /** 跳过 / 截图 / 终帧 / 减弱动效:路线按 --d 落定 */
@@ -359,12 +379,13 @@ Component({
       const c = f.cam;
       const W = this._W || 390; const H = this._H || 844; const top = this._top || 0.6;
       const mv = [];
-      const at = (q, k) => { const s2 = q && RF.project(c, q, W, H, top); mv.push('--x' + k + ':' + (s2 ? s2.x.toFixed(1) : -999) + 'px', '--y' + k + ':' + (s2 ? s2.y.toFixed(1) : -999) + 'px'); };
+      const at = (q, k, o = [0, 0]) => { const s2 = q && RF.project(c, q, W, H, top); mv.push('--x' + k + ':' + (s2 ? (s2.x + o[0]).toFixed(1) : -999) + 'px', '--y' + k + ':' + (s2 ? (s2.y + o[1]).toFixed(1) : -999) + 'px'); };
       const pts = this._pts || [];
       f.pin.forEach((p, i) => { mv.push('--p' + i + ':' + p.sc, '--rs' + i + ':' + p.rs, '--ro' + i + ':' + p.ro); at(pts[i + 1], i); });
-      at(pts[0], 's'); at(pts[pts.length - 1], 'f'); at(f.me, 'm');
+      at(pts[0], 's'); at(pts[pts.length - 1], 'f'); at(f.me, 'm', this._by ? this._by.me(f.t) : undefined);
       if (f.flag && !this.data.reducedMotion) { const w = RF.flagWave(f.t - (this._leg ? 0 : this._tl.rideEnd)); mv.push('--fsk:' + w.sk + 'deg', '--fsx:' + w.sx); }
-      this.setData({ cam: RF.camCss(c), mvars: mv.join(';'), vars: f.eta ? '--ek:' + f.eta.k : '' });
+      const s = shift(c, this._L, W, H);
+      this.setData({ cam: RF.camCss(c), farAt: this._farOn() ? 'transform:translate(' + s[0] + 'px,' + s[1] + 'px)' : '', mvars: mv.join(';'), vars: f.eta ? '--ek:' + f.eta.k : '' });
       this._state(f);
     },
     /** 离散状态:站点亮 / 读数 / 旗 / 卡 / 黑幕雾云 / 米数 / 线宽档;签名变了才发。轻震与彩纸也在这里 */

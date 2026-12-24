@@ -11,9 +11,11 @@ const { breath, demos } = require('../q-kit/still.js');
 const { Mat, glyph, stub, tube, blur } = require('./mat.js');
 const { Model, tray, board, FIXED } = require('./model.js');
 const S = require('./style.js');
+const { lead } = require('../q-kit/lead.js');
 const { mark } = require('./pet.js');
 
 const D = 2;
+const LEAST = 36;   // 匾上一格最小多大，再小认不清
 const FACE = 'CyMaShan,STKaiti,"Kaiti SC",KaiTi,serif';
 const SHIFT = [[-0.1, 0.1], [0.1, 0.1], [0.08, -0.08], [-0.08, -0.1], [0, 0.12], [0.12, 0], [-0.12, 0], [0, -0.1]];
 const TIP = { first: 2, again: 4, sec: 1.2, most: 2, back: 0.25 };   // 填满了没擦：手停多久示范、隔多久再来、一次多长、最多几次、手碰上来多久收回
@@ -32,6 +34,8 @@ function Play(o) {
   const H = { n: 0, end: -99, rubbed: false, on: null, back: -1, from: 0, lit: false, due: 0, wait: null };
   // 原型的字块离底边 40，外壳给到 38
   const area = Object.assign({}, o.area, { bottom: o.area.bottom - 2 });
+  const side = lead(area.w, o.dice, true);
+  let deal = side;   // 字块盘让开多少。屏矮、字又多，盘多排一行会把匾上的字挤到认不清：盘照原来摆，字块点一下就能放
   let seen = K ? K.seen : null, L, B, m, st, id;
 
   // ---------- 摆匾 ----------
@@ -77,8 +81,9 @@ function Play(o) {
   }
 
   function build() {
-    L = tray(m0.tiles.length, area);
-    B = board(m0.slots.map((s) => s.ch), area, L.y - 12, mat, D);
+    const set = () => { L = tray(m0.tiles.length, area, deal); B = board(m0.slots.map((s) => s.ch), area, L.y - 12, mat, D, side); };
+    set();
+    if (deal && Math.min(B.cw, B.ch) < LEAST * D) { deal = 0; set(); }
     st = stage(o.canvas, { w: B.W, h: B.H, dpr: D, type: o.webgl ? 'webgl' : '2d', attrs: { preserveDrawingBuffer: true } });
     if (o.webgl && !st.gl) return false;
     id = new Uint8Array(B.RW * B.RH);
@@ -91,7 +96,7 @@ function Play(o) {
       v.x = cx; v.y = cyy; v.o = v.stub ? v.stub.o : SHIFT[(i * 3) % 8].map((k, j) => k * (j ? 0.6 : 0.2)); // 偏向跟残笔一起来；老题没有，按格号挑，横着少偏，不然切到格子边是一刀直线
       for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
     });
-    mark(o.area, B.y + (B.py + B.ph) / D + 3, { top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D });
+    mark(o.area, B.y + (B.py + B.ph) / D + 3, { top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D }, deal);
     m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; ink(v); });
     // 手指示范时从笔画最多的那一行抹过去
     let top = 0;
@@ -112,8 +117,8 @@ function Play(o) {
   function open(wet) {
     const own = m0.slots.map((s, i) => { const k = i % B.co; return FIXED.indexOf(s.kind) >= 0 && String(s.ch).trim() ? { x: B.px + 18 * D + (m0.rtl ? B.co - 1 - k : k) * B.cw, y: B.py + 13 * D + (i / B.co | 0) * B.ch } : wet.find((v) => v.slot === i); }).filter(Boolean);
     if (own.length) m.show((x, y) => own.reduce((a, c) => Math.min(a, Math.max(c.x - x, x - c.x - B.cw, c.y - y, y - c.y - B.ch)), 99));
-    const bare = m0.vs.filter((v) => !m0.char(v) && !(v.stub && enough(v))), w = 0.384 * Math.min(B.cw, B.ch);
-    m.rim((x, y) => bare.reduce((a, v) => (cell([v])(x, y) ? Math.max(a, 0.62 * (1 - Math.min(1, Math.abs((dist(v, x, y) - 1) * w - 9) / 7))) : a), 0));
+    const bare = m0.vs.filter((v) => !m0.char(v) && !(v.stub && enough(v))), w = 0.384 * Math.min(B.cw, B.ch), off = 9 * (side ? Math.min(1, Math.min(B.cw, B.ch) / (42 * D)) ** 3 : 1);   // 让开屏边以后格子更小：圈贴着空位画，不然出了格子会断
+    m.rim((x, y) => bare.reduce((a, v) => (cell([v])(x, y) ? Math.max(a, 0.62 * (1 - Math.min(1, Math.abs((dist(v, x, y) - 1) * w - off) / 7))) : a), 0));
   }
   const cell = (list) => (x, y) => list.some((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
   // 缺口连同外面一圈，毛边，不露出方框
@@ -537,7 +542,7 @@ function Play(o) {
       stopDemo(); tiles.cancel();
       const full = m0.full();
       const ch = m0.sync(data);
-      if (m0.tiles.length !== n) L = tray(m0.tiles.length, area);
+      if (m0.tiles.length !== n) L = tray(m0.tiles.length, area, deal);
       if (ch.length) { if (full) anew(); if (!G.wait) G.said = false; fill(ch); const srv = ch.filter((v) => !v.tile && m0.char(v)); if (srv.length) m.soak(round(srv)); }
       paint();
       if (ch.length) out.fire('step', { n: m0.filled(), total: m0.vs.length });

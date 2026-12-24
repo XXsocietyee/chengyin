@@ -29,8 +29,8 @@ test('恢复球、扣点：按下去有反应，动的时候不新开画布', as
 
 /* ---------- 每个能点的都有按下的样子；看不见的层不吃点击 ---------- */
 const FILES = ['run-pet-mode', 'run-ground', 'run-pet', 'run-ball', 'run-feel']
-/** 自己画按下样子的：在画布里、或者换成别的类 */
-const OWN = { 'run-pet-mode': { rm__touch: 'hitOn', 'rm__btn {{btn.cls}}': 'is-down' }, 'run-ground': { rg__pad: 'press' }, 'run-ball': { rb: 'rings.push' }, 'run-pet': {} }
+/** 自己画按下样子的：在画布里、或者换成别的类。恢复球那一层只挡手指，本来就没反应 */
+const OWN = { 'run-pet-mode': { rm__touch: 'hitOn', 'rm__btn {{btn.cls}}': 'is-down' }, 'run-ground': { rg__pad: 'press' }, 'run-ball': { rb: 'noop' }, 'run-pet': {} }
 const tags = (f) => read(f + '/index.wxml').replace(/<!--[\s\S]*?-->/g, '').match(/<[a-z][\w-]*(?:"[^"]*"|[^>"])*>/g)
 function pressed(f, list) {
   const bad = []; list.filter((t) => /(?:bind|catch):?(?:tap|touchstart)=/.test(t)).forEach((t) => {

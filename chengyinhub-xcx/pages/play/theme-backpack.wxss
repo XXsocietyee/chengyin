@@ -4,6 +4,7 @@
 .theme-hp{gap:14rpx}
 .theme-challenge-entry, .theme-heart, .hl__err { color: var(--cy-color-status-danger); }
 .theme-challenge-entry{min-height:88rpx}
+.theme-nm{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .chfull .fx-story__t.theme-chapter-nav{position:absolute;left:210rpx;text-align:center;right:210rpx;font-size:var(--cy-type-body);line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* 主题名 · 章节名过长时单行省略,折行会压到下方指南针 */
 /* a1-v3-13-14 标题居中:左右对称各让 210rpx(右侧是胶囊,左侧是返回 / 雷达),试玩与正式同一条中线 */
 .tb-sheet{min-height:50vh;padding:var(--cy-space-4) 0 var(--cy-space-5)}

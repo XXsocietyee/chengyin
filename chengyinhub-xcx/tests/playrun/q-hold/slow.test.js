@@ -4,7 +4,7 @@
 // 时间快十倍（story-page/mount.js），七种题各开一个进程一起跑。KIND=match 只跑一种；拿旧代码跑就把这个目录拷过去
 const { spawn } = require('node:child_process'), test = require('node:test'), assert = require('node:assert/strict')
 const { start, KINDS, sleep } = require('../q-stuck/kit.js')
-const BAD = ['老卡', '老面板', '老任务页', '开始弹窗', '空', '卡1'], SLOW = { 到站: /\/play\/arrive$/, 重读路线: null, 玩法状态: /advanced\/state/ }
+const BAD = ['老卡', '老面板', '老任务页', '开始弹窗', '空', '卡1'], SLOW = { 到站: /\/play\/(arrive|action-receipt)$/, 重读路线: null, 玩法状态: /advanced\/state/ }
 
 /** 做到能点「继续」；ready=false：服务器从这一份回执起一直说还不能往下走，w.open() 以后才放 */
 async function reading(t, kind, ready) {
@@ -15,8 +15,8 @@ async function reading(t, kind, ready) {
     return ms ? setTimeout(() => send(q), ms) : send(q)
   }
   w.page.refreshRouteState = () => new Promise((ok) => setTimeout(() => ok(true), Math.max(0, (w.slow['重读路线'] || 0) - Date.now())))
-  await w.opening(); w.clear(); w.jumpy = true; await w.start(1); if (kind === 'story') await w.give(kind, false); await w.give(kind, true)
-  await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); assert.equal(w.kit.readyForBase, !!ready, '台子没搭好')
+  await w.opening(); w.clear(); w.jumpy = true; await w.start(1); w.deaf = true; if (kind === 'story') await w.give(kind, false); await w.give(kind, true)   // 判对那一刻先交的那一次没连上：这一份看的是点了「继续」才去到站的慢法，同 q-stuck/back
+  await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); await w.until(() => !w.page._quizJob && !w.page._arrivalWriteInFlight, '路上没有先交的那一份', 6000); w.deaf = false; assert.equal(w.kit.readyForBase, !!ready, '台子没搭好')
   w.once = new Set(); const set = w.page.setData; w.page.setData = (p, cb) => { set(p, cb); const d = w.page.data, k = d.playKit || {}; if (d.sheet && d.sheet.show) w.once.add('老卡'); if (k.kit && !k.quiz) w.once.add('老面板') }
   return w
 }

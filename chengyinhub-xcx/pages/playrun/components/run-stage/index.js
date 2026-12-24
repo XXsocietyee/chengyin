@@ -67,13 +67,13 @@ Component({
   methods: {
     /* ---------- 故事页叫的 ---------- */
     // send(url, method, data) → Promise<回应体>；state 是另一个总控给的那一份，给了就从那一步接着演
-    start({ send, topicId, activityId, sessionId, state, taleDone, kept, passport }) {
+    start({ send, topicId, activityId, sessionId, state, taleDone, kept, passport, map }) {
       this._end(); // 不叫 stop：出发页上备好的那颗马上要用
       const w = cachedWindowInfo() || {};
       let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (e) { menu = null; }
       this.setData({ reduced: readReducedMotion(undefined, { fresh: true }), top: resolveMenuChrome(w, menu).contentTop });
-      this._s = { ...flow.create({ pet: this.data.pet, taleDone, book: passport }), kept, ...state, remote: this.data.remote, reduced: this.data.reduced };
+      this._s = { ...flow.create({ pet: this.data.pet, taleDone, book: passport, map }), kept, ...state, remote: this.data.remote, reduced: this.data.reduced };
       this._bells = {};
       this._geo = null;
       this._fails = this._s.fails;
@@ -145,7 +145,7 @@ Component({
       const { run } = this._s;
       if (!this._s.notice && !this._s.flight) Object.keys(this.data.act || {}).forEach((k) => { if (this.data.act[k] === 'again') act.drop(this, k); }); // 那句提示没了，「再试一次」也收
       const d = {};
-      v.parts.forEach((p) => { d[p.name] = dress(p, run, this.data.page || {}); });
+      v.parts.forEach((p) => { d[p.name] = dress(p, run, { ...this.data.page, look: this.data.look, pal: this.data.pal }); });
       if (d['run-pet-mode'] && talk.on()) d['run-pet-mode'].chat = true;
       GEO.forEach((name) => { if (d[name]) d[name].geo = this._geo || null; });
       const { pet: who, still, notice } = v;
@@ -160,6 +160,7 @@ Component({
         if (d['run-duel'] && this._s.reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
         after();
       }
+      if (!(d['run-map'] && !d['run-map'].warm) && this.data.leaf) this.setData({ leaf: '' });
       this._reads = this._s.reads;
       this._ring();
       this._watch();
@@ -251,7 +252,7 @@ Component({
     /* ---------- 钟 ---------- */
     _ring() {
       if (this._away) return;
-      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: p.name === 'run-passport' ? BOOK : MOUNT, part: p.name })));
+      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).filter((p) => !p.data.warm).map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: p.name === 'run-passport' ? BOOK : MOUNT, part: p.name })));
       const keys = want.map((t) => t.key);
       Object.keys(this._bells).forEach((k) => { if (!keys.includes(k)) this._mute(k); });
       want.forEach((t) => {
@@ -304,6 +305,8 @@ Component({
 
     /* ---------- 子组件 ---------- */
     onAct(e) {
+      const p = e.detail.payload;
+      if (e.detail.type === 'map' && p.step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `transform:translate(${Math.round(p.x - w.windowWidth / 2)}px,${Math.round(p.y - w.windowHeight / 2)}px) scale(.002);border-radius:34px` }); }
       if (!this._s) return;
       const { type, payload } = e.detail;
       if (type === 'pet.chat') this._chat(payload); // 只是说话，不进流程，也不动这一局

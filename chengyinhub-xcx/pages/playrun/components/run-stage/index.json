@@ -11,9 +11,11 @@
     "q-shell": "../q-shell/index",
     "run-feel": "../run-feel/index",
     "story-ending": "../story-ending/index",
-    "run-passport": "/subpackagePass/run-passport/index"
+    "run-passport": "/subpackagePass/run-passport/index",
+    "run-map": "/pages/playkit/components/run-map/index"
   },
   "componentPlaceholder": {
-    "run-passport": "view"
+    "run-passport": "view",
+    "run-map": "view"
   }
 }

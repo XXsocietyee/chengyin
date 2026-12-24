@@ -10,6 +10,8 @@ const judgeSeq = (run, stop) => {
 };
 // 同一站可能有两件：答对送的，和宠物模式里问话送的（from 是 ask）
 const itemAt = (run, stop, from) => (run.items || []).find((i) => i.stop === stop && (i.from || '') === (from || ''));
+// 再掷：交这一颗已经再掷过几次，连点、重发都只算一次。旧后端没有 rerolls，照旧写法
+const again = (run, at, seq) => ((run[at] || {}).rerolls === undefined ? { at } : { at, seq: seq === undefined ? run[at].rerolls : seq });
 // 支线的提示看过几条就是几，不花幸运；主线的看 swaps
 const hintSeq = (run, stop) => (stop === 0 ? ((run.side || {}).hints || []).length : run.swaps || 0);
 
@@ -19,11 +21,12 @@ const ACTIONS = {
   start: { url: '/api/play/check/run/start', again: true, params: (run, pet) => ({ pet }), landed: (run) => !!run.start },
   points: { url: '/api/play/check/run/points', params: (run, { hp, sta, luck }) => ({ hp, sta, luck }), landed: (run) => !!run.stat },
   roll: { url: '/api/play/check/run/roll', again: true, params: (run, at) => ({ at }), landed: (run, p) => !!run[p.at] },
-  reroll: { url: '/api/play/check/run/reroll', again: true, params: (run, at) => ({ at }), landed: (run, p) => !!(run[p.at] && run[p.at].rerolled) },
+  reroll: { url: '/api/play/check/run/reroll', again: true, params: again, landed: (run, p) => !!run[p.at] && (p.seq === undefined ? !!run[p.at].rerolled : run[p.at].rerolls > p.seq) },
   accept: { url: '/api/play/check/run/accept', params: (run, at) => ({ at }), landed: (run, p) => !!(run[p.at] && run[p.at].final) },
   heal: {
     url: '/api/play/check/run/heal',
-    params: (run, what) => ({ what, seq: what === 'all' ? allHeals(run) : run.heals[what] }),
+    // ball：1 摇满的，2 摇不了、点按钮的
+    params: (run, what, seq, ball) => ({ what, seq: seq !== undefined ? seq : what === 'all' ? allHeals(run) : run.heals[what], ...(ball ? { ball } : {}) }),
     landed: (run, p) => (p.what === 'all' ? allHeals(run) : run.heals[p.what]) > p.seq,
   },
   deed: { url: '/api/play/check/run/deed', params: (run, stop) => ({ stop }), landed: (run, p) => run.deeds.includes(p.stop) },

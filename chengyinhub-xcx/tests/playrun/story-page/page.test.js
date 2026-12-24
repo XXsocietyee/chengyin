@@ -23,7 +23,7 @@ test('真页面从开局走到结局、护照，先后不乱', async (t) => {
   await w.enter(); assert.equal(w.page.data.chapterParas.length, 0, '还没掷就露了正文'); await w.until(() => w.scene === 'open', '开局')
   assert.ok(!w.log.some((l) => l.startsWith('fall')), '开局时故事页还没露过，没有哪一页可倒'); assert.equal(w.page.data.order, 'dice'); assert.equal(w.page.data.dice.lock, true)
   await opening(w); const d = () => w.page.data
-  assert.ok(d().chapterParas.some((p) => p.text === '第1章开头。')); await w.until(() => d().order === 'read', '开场放完'); assert.equal(d().dice.lock, false); assert.equal(d().dice.veil, false)
+  await w.until(() => d().chapterParas.some((p) => p.text === '第1章开头。'), '看完路线图铺正文'); await w.until(() => d().order === 'read', '开场放完'); assert.equal(d().dice.lock, false); assert.equal(d().dice.veil, false)
   await to(w, (r) => r.canRoll === 'mid')
   const m = d().dice.mid; assert.ok(m, '没有路上的骰子'); assert.equal(m.d.state, 'idle'); assert.equal(d().chapterParas[m.at].bk, 't' + w.run.place.afterStop)
   assert.ok(Object.keys(d().dice.echo).length, '做完的站没换成手写记号')
@@ -129,7 +129,7 @@ test('路上那颗没掷就走进下一章：骰子跟过来，掷了还能到�
   await to(w, () => w.done.size >= 6); const m = w.page.data.dice.mid, ps = w.page.data.chapterParas
   assert.ok(m, '读进后面的章，骰子没了'); assert.equal(m.d.state, 'idle'); assert.ok(m.at >= 0 && m.at < ps.length)
   await to(w, () => w.done.size >= 8); assert.ok(w.page.data.dice.mid, '走完以后骰子没了')
-  w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); if (!w.run.mid.final) await w.tap('run-duel', 1); await w.tap('run-duel')
+  await w.until(() => w.scene === 'story', '球收好，回到故事', 9000); w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); if (!w.run.mid.final) await w.tap('run-duel', 1); await w.tap('run-duel')
   await w.until(() => w.scene === 'story' && w.page.data.dice.end && w.page.data.dice.end.state === 'idle', '结尾那一掷出来')
 })
 
@@ -155,7 +155,7 @@ test('掷完结尾断网：结局没拿到给「再试一次」，拿到了照�
   const app = getApp(), old = app.sendRequest, asked = [], was = wx.showModal; t.after(() => { app.sendRequest = old; wx.showModal = was })
   let bad = true; app.sendRequest = (r) => (r.url === '/api/play/journey/ending' && bad ? setImmediate(() => r.fail({ errMsg: 'request:fail' })) : r.url === '/api/play/journey/ending' ? setImmediate(() => r.success({ code: 200, data: { chapter: { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] } } })) : old.call(app, r))
   wx.showModal = (o) => { asked.push(o); bad = false; o.success({ confirm: true }) }
-  const told = []; w.page._diceStage = { tell: (n) => told.push(n), stop() {} }
+  const told = []; w.page._diceStage = { tell: (n) => told.push(n), stop() {}, selectComponent: () => null }
   w.page._diceTale(); await w.until(() => w.page.data.chapterParas.some((p) => p.text === '故事讲完了。'), '重试后照讲')
   assert.equal(asked.length, 1); assert.equal(asked[0].confirmText, '再试一次'); assert.deepEqual(told, [], '没讲就去了最后一屏')
 })
@@ -172,7 +172,7 @@ for (const replace of [true, false]) {
     assert.ok(lines.length > 3); lines.slice(0, -1).forEach((x, i) => assert.equal(x, T9[i]))
     const m = model.normalize(model.fromRun(run, {}), {}), tail = model.last({ ...screenOf(), lines: m.lines, version: m.version, die: m.die, take: m.take }).paras.map((p) => p.text).join('')
     assert.equal(lines.join('') + tail, T9.join(''), '丢了字')
-    const told = []; w.page._diceStage = { tell: (n) => told.push(n), stop() {} }
+    const told = []; w.page._diceStage = { tell: (n) => told.push(n), stop() {}, selectComponent: () => null }
     w.page._diceTale({ replace, lines }); await w.until(() => seenText(w).includes('第1段'), '先读')
     assert.equal(seenText(w).includes('原来的结局。'), !replace); assert.ok(w.page.data.chapterParas.some((p) => p.kind === 'image'), '图没留着'); lines.forEach((x) => assert.ok(seenText(w).includes(x)))
     assert.deepEqual(told, []); assert.equal(w.page.data.chapter.ending, true)

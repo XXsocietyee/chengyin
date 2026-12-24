@@ -647,6 +647,7 @@ ${Object.entries(PACK.comps).map(([, c]) => units(c.css).replace(/asset:([^"')]+
         heard = log.events.indexOf(e) + 1;
       } else throw new Error(`不认识的动作 ${JSON.stringify(s)}`);
     },
+    steps: o.scene.steps || [],
     async ready() { await Promise.all([...box.querySelectorAll('img')].filter((i) => i.getAttribute('src')).map((i) => i.decode().catch(() => {}))); await vt.paint(); R.checkCanvas(); },
     free() { R.insts.forEach((i) => { if (!i.dead) { life(i, 'detached'); i.dead = true; } }); (R.root.tree || []).forEach(kill); vt.reset(); box.innerHTML = ''; },
   };

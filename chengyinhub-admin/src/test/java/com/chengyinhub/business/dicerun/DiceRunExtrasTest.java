@@ -89,7 +89,7 @@ class DiceRunExtrasTest {
         g.dice.addAll(Arrays.asList(5, 6));
         g.play("{'op':'roll','at':'mid'}");
         g.play("{'op':'reroll','at':'mid'}");
-        assertTrue(words(g).startsWith("[重掷 -3, "), words(g));
+        assertTrue(words(g).startsWith("[重掷 -1, "), words(g));
         for (int i = 0; i < 3; i++) g.play("{'op':'wrong','stop':3,'kind':'choice'}");
         g.play("{'op':'heal','what':'hp','seq':0}");
         assertTrue(words(g).startsWith("[撞回来的 +2, 答错 -1, "), words(g));
@@ -216,7 +216,7 @@ class DiceRunExtrasTest {
                 }
                 case "deed": changed = DiceRunEngine.deed(rules, run, road(), stop, s.path("hint").asBoolean()); break;
                 case "roll": changed = DiceRunEngine.roll(rules, run, road(), at, d20); break;
-                case "reroll": changed = DiceRunEngine.reroll(rules, run, at, d20); break;
+                case "reroll": changed = DiceRunEngine.reroll(rules, run, at, seq, d20); break;
                 case "accept": changed = DiceRunEngine.accept(rules, run, at); break;
                 case "heal": changed = DiceRunEngine.heal(rules, run, s.path("what").asText(), seq); break;
                 case "side": clean = s.path("right").asBoolean(); changed = DiceRunEngine.side(rules, run, seq, clean, kind); break;

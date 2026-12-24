@@ -12,8 +12,7 @@
 .se__last { position: absolute; left: 0; top: 0; right: 0; opacity: 0; pointer-events: none; }
 .se__last.is-on { opacity: 1; pointer-events: auto; }
 .se__body { position: absolute; }
-.se__row { display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.is-lost .se__row { justify-content: flex-start; }
+.se__row { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; }
 .se__t, .se__c { flex: none; display: block; white-space: pre; }
 .se__die { flex: none; display: block; }
 .se--paper .se__body { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", serif; }

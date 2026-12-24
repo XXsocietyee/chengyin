@@ -70,12 +70,13 @@ function roll(r, at, same) {
 }
 function settle(r, at) {
   r[at].final = true;
-  r[at].canReroll = false;
   if (at === 'mid' && r.mid.ok && r.cfg.hasSide) r.branch = { tries: 0, hints: 0, done: !r.cfg.hasSideQuestion, step: r.q && r.q.kind === 'story' ? r.q.config.startStepId : '' };
 }
+// 没过、还没认、还有体力,才能再掷
+const again = (r, d) => d && Object.assign(d, { canReroll: !d.final && r.stat.sta > 0 });
 /** 想看掷过或没掷过时,挑一个真能这样的点数;先用原型的 18 和 6。怎么掷都一样的门槛,就给最接近的。 */
 function pickDie(r, at, want) {
-  const prev = r[at], list = at === 'start' ? [] : prev ? prev.bonus : bonus(r, at), luck = at === 'start' || prev ? 0 : r.stat.luck;
+  const prev = r[at], list = at === 'start' ? [] : prev ? prev.bonus : bonus(r, at), luck = at === 'start' ? 0 : r.stat.luck;
   const all = (want ? [18] : [6]).concat(Array.from({ length: 20 }, (_, i) => (want ? 20 - i : i + 1)));
   const hit = all.find(n => { const v = result(n, needOf(r, at), plusOf(list), luck); return want ? v.ok && !v.lucky : !v.ok; });
   return hit || (want ? 20 : luck + 1);
@@ -170,16 +171,19 @@ function core(r, type, p) {
     if (zero(r).length) throw fail('DR_ZERO');
     if (canRoll(r) !== at) throw fail('DR_ORDER');
     const d = r[at] = roll(r, at);
-    Object.assign(d, { rerolled: false, final: false, canReroll: !d.ok && r.stat.luck > 0 });
-    if (!d.canReroll) settle(r, at);
+    Object.assign(d, { rerolled: false, rerolls: 0, final: false });
+    if (d.ok) settle(r, at);
   } else if (type === 'reroll') {
     const d = r[at];
     if (!d) throw fail('DR_ORDER');
-    if (d.rerolled) return;
-    if (d.final) throw fail(d.ok || d.luck > 0 ? 'DR_SETTLED' : 'DR_NO_LUCK');
-    r.stat.luck = 0;
-    r[at] = Object.assign(roll(r, at, d.bonus), { rerolled: true, first: { n: d.n, total: d.total, luck: d.luck } });
-    settle(r, at);
+    const seq = p.seq === undefined ? d.rerolls : p.seq;
+    if (seq < d.rerolls) return;
+    bad(seq > d.rerolls);
+    if (d.final) throw fail('DR_SETTLED');
+    if (r.stat.sta < 1) throw fail('DR_NO_STA');
+    r.stat.sta -= 1;
+    r[at] = Object.assign(roll(r, at, d.bonus), { rerolled: true, rerolls: d.rerolls + 1, final: false, first: { n: d.n, total: d.total, luck: d.luck } });
+    if (r[at].ok) settle(r, at);
   } else if (type === 'accept') {
     if (!r[at]) throw fail('DR_ORDER');
     if (!r[at].final) settle(r, at);
@@ -276,9 +280,9 @@ function state(r) {
   const out = {
     v: 1, enabled: true, sessionId: r.start ? '1' : null, stateVersion: r.ver, pet: r.pet, phase: phase(r), canRoll: canRoll(r),
     road: { now: r.now, over: r.over, nodeId: String(last), chapterId: '1' }, answers: r.done.map(n => ({ stop: n, nodeId: String(n), kind: null, payload: null })),
-    stat: r.stat, caps: CAP, zero: zero(r), heals: r.heals, healTo: r.cfg.heal, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed },
+    stat: r.stat, caps: CAP, zero: phase(r) === 'DONE' ? [] : zero(r), heals: r.heals, healTo: r.cfg.heal, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed },
     place: { afterStop: r.cfg.afterStop, afterLine: int(c.afterLine, 1), afterChapter: str(c.afterChapter), afterKey: str(c.afterKey), ...(c.afterPara ? { afterPara: c.afterPara } : {}), quiet: arr(c.quietStops), noBall: arr(c.noBallStops) },
-    start: die('start', r.start), suggest: phase(r) === 'POINTS' ? suggest(r.start.base) : null, mid: die('mid', r.mid), end: die('end', r.end),
+    start: die('start', r.start), suggest: phase(r) === 'POINTS' ? suggest(r.start.base) : null, mid: again(r, die('mid', r.mid)), end: again(r, die('end', r.end)),
     deeds: [], made: [], gifts: [], items: [], passes: {}, swaps: 0, judge: j, judges: j ? { 0: j } : {}, words: r.word ? [{ stop: 0, text: r.word }] : [], log: r.log, tally: r.tally, misses: r.misses,
     say: { lead: say('lead', '跟我摇骰子\n决定你的点数'), start: say('sayStart', '掷到 ' + r.cfg.startNeed + '，我给你看样东西。'), mid: say('sayMid', '那边好像有东西，要不要看看？'), ...(str(c.sayEnd).trim() ? { end: str(c.sayEnd) } : {}) },
     hasClue: r.cfg.hasClue,

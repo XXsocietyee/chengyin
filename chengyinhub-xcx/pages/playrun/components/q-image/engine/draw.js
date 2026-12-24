@@ -21,6 +21,8 @@ function pen(C) {
 }
 const fadeBad = (g, i) => (g.win && i === g.pick ? g.bad[i] * (1 - smooth(0.1, 0.9, g.win)) : g.bad[i]);
 
+// 图还没到的那格，底有多亮（材质收到的灰度，从暗到亮）。星尘是底片，越黑越亮
+const PALE = { stardust: [96, 34], paper: [104, 188], survival: [70, 150], cyber: [96, 236] };
 // 选中的是不是这张。多选时 g.me 是四个真假
 const mine = (g, i) => (g.me ? !!g.me[i] : i === g.pick);
 // 合上的圈接在哪、两头往哪走。正画着的、松开口子的不算：那里没有从 1 跳回 0
@@ -64,6 +66,8 @@ function openGl(st, look, pal, up, top, dice) {
     uBg: rgb(C.bg), uInk: rgb(C.ink), uK: rgb(C.k), uAcc: rgb(pen(C)), uGold: rgb(C.gold), uLt: C.lt ? 1 : 0,
   });
   let first = true;
+  // 还没到的那几格：一格一个颜色，慢慢明暗
+  const waiting = (g) => { const [a, b] = PALE[C.mat]; const v = Math.round(mix(a, b, g.wave || 0)); g.here.forEach((on, i) => { if (!on) A[i].set({ w: 1, h: 1, data: new Uint8Array([v, v, v, 255]) }, i); }); };
 
   return {
     // 一张一张换上去，再让显卡自己量一遍明暗：量的是没裁没缩过的原图 raw，缩过的细线会变淡，量出来和原型差很多。传不上去会抛错，由外面换成平的画法
@@ -92,6 +96,7 @@ function openGl(st, look, pal, up, top, dice) {
     paint(m) {
       const { g } = m;
       if (g.dirty || first) { F.set({ w: g.fw, h: g.fh, data: g.F }, 5); g.dirty = false; first = false; }
+      if (g.here && g.inn > 0) waiting(g);
       A.forEach((t, i) => t.bind(i));
       G.bind(4);
       F.bind(5);
@@ -144,7 +149,7 @@ function openFlat(st, look, pal, up, dice) {
       const bad = Math.max(fadeBad(g, i), me ? smooth(0, 1.1, g.badT) * 0.5 : 0);
       const on = all ? 1 : Math.max(0.5 + 0.5 * seen(g, r), me ? smooth(0, 0.8, g.win) : 0);
       tile(r, () => {
-        const base = c.globalAlpha * (me ? 1 : g.oth);
+        const base = c.globalAlpha * (me ? 1 : g.oth) * (g.here && !g.here[i] ? 0.45 + 0.4 * (g.wave || 0) : 1);
         c.globalAlpha = base;
         c.fillStyle = C.lt ? mixed(C.bg, C.ink, 0.12) : mixed(C.bg, C.ink, 0.16);
         c.fillRect(-r.w - 3, -r.h - 3, r.w * 2 + 6, r.h * 2 + 6);

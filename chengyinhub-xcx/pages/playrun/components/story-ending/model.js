@@ -132,7 +132,7 @@ function last(o) {
   }
   let s = { paras: [], h: 0 };
   for (let k = 20; k >= 0 && a.length; k--) { s = stack(a, k / 20, d, { version, die, look }); if (s.h <= room) break; }
-  const at = 269 * by - (s.h + (version === 'regret' ? 0 : 34)) / 2, y = Math.round(Math.max(top, Math.min(at, takeTop - 24 - s.h)));
+  const y = Math.round(Math.max(top, takeTop - Math.max(24, 64 * by) - s.h));   // 接着正文往下读：落在按钮上面，不悬在半空
   return { paras: s.paras, h: s.h, room, y, takeTop, head, side: d.side, W: d.W, H: d.H, ls: GAP[look], top };
 }
 

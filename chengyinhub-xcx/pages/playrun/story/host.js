@@ -8,7 +8,7 @@
 //   page.rise()  接下来立起来的是新的一页：标题先到
 //   page.tale({ over, replace, lines, stand, shown })  讲结局（over：走完重进，从最后一屏、护照退回来的，正文还没铺过），要铺了叫 stand，铺好了叫 shown：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
 //                                 page.finish()  打开原来的记录面板
-//   page.after()  结局讲完、点了收下；page.after('passport')  护照演完了。接着去哪在 pages/play/utils/play-order.js
+//   page.after()  结局讲完、点了收下；page.after('map')  路线图走完了；page.after('passport')  护照演完了。接着去哪在 pages/play/utils/play-order.js
 //   page.look() 主题   page.kid(sel) 页面上的组件，不给 sel 就是总控，没有是 null   page.pill(min) 听读收成小圆、展开   page.playing() 正文里正开着小游戏
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
 //   page.nextStop() 下一站的地图卡    page.stop(what) 卡上点了哪个
@@ -17,7 +17,7 @@
 //   page.sideFrom(cb)  支线那几行现在在屏幕上哪里 → cb([…])，进题过场从这些字里长出来   page.asks() 这条路上有几站是有对错的题   page.walked() 眼前这一章的站都走完了
 //   page.hud()   刚做完、服务器还没回话的那一站：{ id, sum 走过几站, near 离再下一站多远 }，顶上先照它写；没有是 null
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
-//   其余 page.share login update leave hint toast：玩家点了哪个就叫哪个
+//   其余 page.share save login update leave hint toast：玩家点了哪个就叫哪个
 //   page.again(这一局) 再开一局，回成没成；page.why() 没成的原因；page.visit(state) 这一场换到普通页面演
 const { createAgain } = require('./again.js');
 const place = require('./place.js');
@@ -30,7 +30,7 @@ const { pillRest } = require('./page-edges.js');
 const hand = require('./hand.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
-const VEIL = ['ending', 'passport', 'pet'];           // 那一页先收起
+const VEIL = ['ending', 'map', 'passport', 'pet'];           // 那一页先收起
 const READ = ['story', 'read', 'off'];            // 玩家在读
 const LOOK_MS = 240;                              // 隔这么久看一眼宠物在不在说话
 
@@ -122,10 +122,12 @@ function createHost({ set, page }) {
     shake: () => { if (!page.still()) shaker.go(); },
     drift: () => {},   // 那句话往故事里走：故事页等结局铺好了再露（view 里的 shown）
     share: (p) => page.share(p.path),
+    save: (p) => page.save(p.path),
     'share-failed': () => page.toast('没画好，再试一次'),
     again: () => again(run),
     record: () => page.finish(),
     'tale-done': () => page.after(),
+    'map-done': () => page.after('map'),
     'passport-done': () => page.after('passport'),
     'pet.hint': () => page.hint(),
     hint: () => (asking ? page.quiz('hint') : page.hint()),

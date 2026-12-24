@@ -10,7 +10,7 @@ function open(o = {}) {
   const page = {
     _loc: { latitude: 31, longitude: 121 }, _penFree: 0,
     data: { chapterFull: true, order: '', chapter: { id: 7 }, nodes, nextNode: nodes[0], gpsOk: true, flowCompass: { needle: 40, state: 'far', text: '150 米' }, storyDistText: '150 米', chapterParas: [{ kind: 'text', text: '明早八点。', in: true }], chrome: { contentTop: 100 }, dice: { on: true, scene: 'story' } },
-    onDiceFeel() {}, onStoryTap() { log.push('翻页') }, onStoryDone() { log.push('到站') }, openNextStopNav() { log.push('地图') }, openMapPopup() { log.push('弹层') },
+    onDiceFeel() {}, onStoryTap() { log.push('翻页') }, onStoryDone() { log.push('到站') }, openNextStopNav() { log.push('地图') }, openMapPopup() { log.push('弹层') }, onNavTap() { log.push('小地图') },
     createSelectorQuery() { const r = [], h = { select: (s) => { r.push(s === '#nextSeat' ? page.seat || null : s === '.chfull__scroll' ? { scrollTop: page.top || 0, scrollHeight: 2000, height: 844 } : null); return h }, boundingClientRect: (f) => { if (f) f(r[r.length - 1]); return h }, fields: () => h, exec: (f) => { if (f) f(r) } }; return h },
   }
   Object.assign(page.data, o.data); Object.assign(page.data.dice, o.dice); Object.assign(page, o.page)

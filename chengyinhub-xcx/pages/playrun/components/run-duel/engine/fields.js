@@ -17,7 +17,8 @@ function readDie(d) {
   if (!d || typeof d.n !== 'number') return null;
   return {
     n: d.n, need: num(d.need, 0), total: num(d.total, d.n), ok: !!d.ok, crit: !!d.crit, lucky: !!d.lucky,
-    luck: num(d.luck, 0), bonus: tidy(d.bonus), canReroll: !!d.canReroll, rerolled: !!d.rerolled, final: d.final !== false,
+    luck: num(d.luck, 0), bonus: tidy(d.bonus), canReroll: !!d.canReroll, rerolled: !!d.rerolled, times: num(d.rerolls, d.rerolled ? 1 : 0), many: typeof d.rerolls === 'number',   // many：新后端，一次花 1 点体力、能掷好几次；没有这个数的旧后端还是花光幸运、只掷一次
+    final: d.final !== false,
     extra: num(d.extra, 0), base: num(d.base, 0)
   };
 }
@@ -43,7 +44,7 @@ function read(raw, kind) {
   return {
     sid: raw.sessionId == null ? '' : String(raw.sessionId), ver: num(raw.stateVersion, 0), phase: raw.phase || '',
     canRoll: kind === 'first' ? raw.phase === 'START' : raw.canRoll === slot,
-    luck: kind === 'first' ? 0 : num(raw.stat && raw.stat.luck, 0),
+    luck: kind === 'first' ? 0 : num(raw.stat && raw.stat.luck, 0), sta: num(raw.stat && raw.stat.sta, 0),
     need: num(raw.need && raw.need[NEED[kind]], 0), die: readDie(raw[slot]), hand: preview(raw, kind),
     lead: kind === 'first' ? say.lead || '' : '', say: say[slot] === STOCK[slot](num(raw.need && raw.need[slot], 0)) ? '' : say[slot] || '', stock: say[slot] || '', won: !!(raw.start && raw.start.ok), clue: raw.clue || '', pet: raw.pet || ''
   };
@@ -52,7 +53,8 @@ function read(raw, kind) {
 /* 要发给服务器的事。名字和接口一样 */
 const ask = {
   roll: kind => (kind === 'first' ? { type: 'start', payload: {} } : { type: 'roll', payload: { at: SLOT[kind] } }),
-  reroll: kind => ({ type: 'reroll', payload: { at: SLOT[kind] } }),
+  reroll: (kind, d) => ({ type: 'reroll', payload: d && d.many ? { at: SLOT[kind], seq: d.times } : { at: SLOT[kind] } }),
+  ball: () => ({ type: 'ball', payload: { what: 'sta' } }),
   accept: kind => ({ type: 'accept', payload: { at: SLOT[kind] } }),
   refresh: () => ({ type: 'refresh', payload: {} })
 };

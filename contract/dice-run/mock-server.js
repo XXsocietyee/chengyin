@@ -42,7 +42,7 @@ const FORK = { 1: [2], 2: [3, 4], 3: [5], 4: [5], 5: [7, 8], 7: [], 8: [] }
 const ANSWER = { match: [['a', '1'], ['b', '2'], ['c', '3'], ['d', '4']], sorting: { cats: ['x', 'y', 'z'], placement: { a: 'x', b: 'y', c: 'z', d: 'x', e: 'y' } }, order: ['a', 'b', 'c', 'd'], spell: '等她来' }
 const FAIL = { match: '这两样对不上。', sorting: '有一件放错了边。', order: '有一处接不上。', spell: '再听一遍。' }
 const SENT = { choice: { optionId: 'a' }, image: { optionId: 'a' }, story: { path: ['a'] }, match: { pairs: ANSWER.match }, sorting: { placement: ANSWER.sorting.placement }, order: { order: ANSWER.order }, spell: { text: ANSWER.spell } }
-const MSG = { DR_FULL: [409, '已经是满的'], DR_BAG_FULL: [409, '背包满了，先用掉或丢掉一件'], DR_BAD_REQUEST: [400, '参数不对'], DR_POINTS: [400, '点数加起来不对'], DR_NOT_YOURS: [404, '找不到这一局'], DR_OFF: [409, '这个主题不掷骰'], DR_ORDER: [409, '还没到这一步'], DR_ZERO: [409, '先恢复一下'], DR_NO_LUCK: [409, '没有幸运可以烧了'], DR_SETTLED: [409, '已经定了'], DR_ENDED: [409, '这一局已经结束'], DR_CONFLICT: [409, '刚刚有别的操作，再看一眼'], DR_LOGIN: [401, '请先登录'], DR_NEED_UPDATE: [409, '请更新小程序'], DR_WAIT: [409, '歇一会儿再来'] }
+const MSG = { DR_FULL: [409, '已经是满的'], DR_BAG_FULL: [409, '背包满了，先用掉或丢掉一件'], DR_BAD_REQUEST: [400, '参数不对'], DR_POINTS: [400, '点数加起来不对'], DR_NOT_YOURS: [404, '找不到这一局'], DR_OFF: [409, '这个主题不掷骰'], DR_ORDER: [409, '还没到这一步'], DR_ZERO: [409, '先恢复一下'], DR_NO_STA: [409, '没有体力可以再掷了'], DR_TOO_SOON: [409, '再弹一会儿'], DR_NO_LUCK: [409, '没有幸运可以烧了'], DR_SETTLED: [409, '已经定了'], DR_ENDED: [409, '这一局已经结束'], DR_CONFLICT: [409, '刚刚有别的操作，再看一眼'], DR_LOGIN: [401, '请先登录'], DR_NEED_UPDATE: [409, '请更新小程序'], DR_WAIT: [409, '歇一会儿再来'] }
 const games = new Map(); let nextId = 9000001, dice = [], fail = null, slow = 0, off = false, serial = 0
 const d20 = () => dice.length ? dice.shift() : 1 + require('crypto').randomInt(20)
 const fill = (v, pet) => JSON.parse(JSON.stringify(v).split('{pet}').join(NAME[pet] || NAME.peng))
@@ -54,7 +54,7 @@ function full(g, peek) {
   const r = g.r, v = R.view(r), pet = v.pet || (R.PETS.includes(peek) ? peek : 'peng'), die = (kind, d) => d ? Object.assign({ kind }, d) : null, won = d => !!(d && d.final && d.ok)
   const out = {
     v: 1, enabled: true, sessionId: g.id, stateVersion: g.ver, pet: v.pet, phase: v.phase, canRoll: v.canRoll, road: Object.assign({}, v.road, { nodeId: String(9000 + (v.road.now || r.done[r.done.length - 1])), chapterId: String(700 + Math.ceil((v.road.now || r.done[r.done.length - 1]) / 2)) }), answers: r.done.map(n => ({ stop: n, nodeId: String(9000 + n), kind: g.kinds[n] || null, payload: g.sent[n] || null })), stat: v.stat, caps: R.CAP, zero: v.zero, heals: v.heals,
-    healTo: { hp: r.cfg.heal.hp, sta: r.cfg.heal.sta, hits: 3 }, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed }, place: { afterStop: r.cfg.afterStop, afterLine: 1, afterChapter: '', afterKey: '', quiet: r.cfg.quietStops, noBall: [] },
+    healTo: { hp: r.cfg.heal.hp, sta: r.cfg.heal.sta, hits: 3, ball: BALL }, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed }, place: { afterStop: r.cfg.afterStop, afterLine: 1, afterChapter: '', afterKey: '', quiet: r.cfg.quietStops, noBall: [] },
     start: die('start', v.start), suggest: v.phase === 'POINTS' ? R.suggest(v.start.base) : null, mid: die('mid', v.mid), end: die('end', v.end), deeds: v.deeds, made: v.made, gifts: v.gifts,
     items: v.items, passes: v.passes, swaps: v.swaps, judge: v.judge, judges: v.judges, words: r.done.filter(n => g.kinds[n] === 'order').map(n => ({ stop: n, text: '灯' })), log: v.log.map(l => Object.assign({}, l, { text: R.LOGTEXT(l, NAME[pet], '第 ' + l.stop + ' 站') })), tally: v.tally, misses: v.misses, say: T.say,
     hasClue: r.cfg.hasClue !== false, clue: won(v.start) || won(v.mid) ? T.clue : null, miss: v.mid && v.mid.final && !v.mid.ok ? T.miss : null,
@@ -67,12 +67,21 @@ function full(g, peek) {
   return fill(out, pet)
 }
 const num = v => /^-?\d+$/.test(String(v)) ? +v : NaN
+/** 弹满六十下的球：一场补一点，没归零也能补；离这场能开始的那一刻不到 wait 秒不收 */
+const BALL = { hits: 60, n: 1, wait: 12 }
+function ball(g, r, o, still) {
+  const bad = (code) => { throw Object.assign(new Error(), { code }) }
+  if (o.what !== 'hp' && o.what !== 'sta') bad('DR_BAD_REQUEST'); if (!r.points) bad('DR_ORDER'); if (o.seq < r.heals[o.what]) return; if (o.seq > r.heals[o.what]) bad('DR_BAD_REQUEST')
+  if (r.stat[o.what] >= { hp: 5, sta: 10 }[o.what]) bad('DR_ORDER'); if (still && r.stat[o.what] > 0) bad('DR_ORDER'); if (!still && g.ballAt && Date.now() - g.ballAt < BALL.wait * 1000) bad('DR_TOO_SOON')
+  r.stat[o.what] += 1; r.heals[o.what] += 1
+}
 /** 一个动作：在副本上走，成功才换上去；没变化就不加版本号 */
 function act(g, op, p) {
   const o = { op }
   if (op === 'start') o.pet = p.pet
   if (op === 'points') ['hp', 'sta', 'luck'].forEach(k => { o[k] = num(p[k]) })
   if (['roll', 'reroll', 'accept'].includes(op)) o.at = p.at
+  if (op === 'reroll') o.seq = p.seq === undefined ? 0 : num(p.seq)
   if (op === 'heal') { o.what = p.what; o.seq = num(p.seq) }
   if (op === 'deed') { o.stop = num(p.stop); o.hint = g.hints.has(o.stop) }
   if (op === 'side') {
@@ -88,7 +97,7 @@ function act(g, op, p) {
   if (op === 'look') { o.stop = num(p.stop); g.hints.delete(o.stop) }
   if (op === 'check') { let c = {}; try { c = JSON.parse(p.payload || '{}') } catch (_) { throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' }) }
     const kind = c.pair ? 'match' : c.rows ? 'sorting' : c.text !== undefined ? 'spell' : 'order'; Object.assign(o, c, { stop: num(p.stop), seq: num(p.seq), kind, fail: String(p.fail) !== '0' ? FAIL[kind] : '', word: kind === 'order' ? '末班船' : '', answer: ANSWER[kind] }) }
-  if (['heal', 'side', 'hint', 'check'].includes(op)) if (Number.isNaN(o.seq)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
+  if (['heal', 'reroll', 'side', 'hint', 'check'].includes(op)) if (Number.isNaN(o.seq)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' })
   if (op === 'stop' || op === 'wrong') { o.stop = p.stop ? num(p.stop) : g.r.now; o.kind = p.kind || 'choice'; o.clean = p.clean === '1' || p.clean === 'true'; o.skip = p.skip === '1' || p.skip === 'true'
     if (op === 'stop' && p.topicId === '5') {
       if (o.stop !== g.r.now && !g.r.done.includes(o.stop)) throw Object.assign(new Error(), { code: 'DR_ORDER' })
@@ -96,8 +105,10 @@ function act(g, op, p) {
       if (to.length) o.next = p.to ? num(p.to) : to[0]; else o.over = true
     }
     if (!(o.stop >= 1 && o.stop <= g.r.stops)) throw Object.assign(new Error(), { code: 'DR_BAD_REQUEST' }) }
-  const was = JSON.stringify(g.r), next = JSON.parse(was); R.step(next, o, d20)
+  const was = JSON.stringify(g.r), next = JSON.parse(was); if (op === 'heal' && (p.ball === '1' || p.ball === '2')) ball(g, next, o, p.ball === '2'); else R.step(next, o, d20)
+  if (op === 'reroll' && p.seq === undefined) R.step(next, { op: 'accept', at: p.at }, d20)
   if (JSON.stringify(next) === was) return
+  if (JSON.stringify(next.heals) !== JSON.stringify(g.r.heals) || ['hp', 'sta'].some(k => next.stat && next.stat[k] === 0 && g.r.stat[k] !== 0)) g.ballAt = Date.now()
   g.r = next; g.ver++; g.sample = ''
   if (op === 'stop') { g.kinds[o.stop] = o.kind; if (!o.skip) try { g.sent[o.stop] = p.payload ? JSON.parse(p.payload) : SENT[o.kind] || null } catch (_) { g.sent[o.stop] = null } }
   if (!g.id) g.id = String(nextId++)

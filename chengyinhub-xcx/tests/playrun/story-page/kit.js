@@ -8,11 +8,11 @@ const mock = require(path.join(CT, 'mock-server.js')), { moves } = require(path.
 const { component, canvas, fast, sleep, now } = require('./mount.js')
 let users = 0
 
-// 小程序的分包异步加载，只给 dice-run.js、play-quiz.js 补上，记下取过哪个
+// 小程序的分包异步加载，只给这几个文件补上，记下取过哪个
 const fetched = []
 const compile = Module.prototype._compile
 Module.prototype._compile = function (src, file) {
-  if (!/pages\/play\/utils\/(dice-run|play-quiz|play-order)\.js$/.test(file)) return compile.call(this, src, file)
+  if (!/pages\/play\/utils\/(dice-run|play-quiz|play-order|dice-map)\.js$/.test(file)) return compile.call(this, src, file)
   global.__fetch = (dir, id) => { fetched.push(id); return Promise.resolve(typeof global.__pack === 'function' ? global.__pack(id) : global.__pack).then(() => require(path.join(dir, id))) }
   return compile.call(this, 'require.async = (id) => global.__fetch(' + JSON.stringify(path.dirname(file)) + ', id);' + src, file)
 }
@@ -80,6 +80,8 @@ async function open(o = {}) {
   }
   const setData = page.setData; page.setData = (p, cb) => { Object.keys(p).forEach((k) => { if (k === 'dice.fall' && p[k]) log.push('fall ' + p[k].split('#')[0]) }); setData(p, cb); if (stage.c && Object.keys(p).some((k) => k.startsWith('dice.page'))) stage.c.setData({ page: page.data.dice.page })   // index.wxml 里 page="{{dice.page}}"
 
+    if (((p.routeFly && p.routeFly.hold) || p['routeFly.hold']) && !o.unset) setTimeout(() => { if (!page._playDisposed) page.onRouteFlySet() }, 16)   // 真组件备好了会说一声
+    if ((p['routeFly.show'] || (p.routeFly && p.routeFly.show)) && page.data.order === 'fly' && !o.stay) setTimeout(() => { if (!page._playDisposed && page.data.order === 'fly') page.onRouteFlyGo() }, 100)   // 开掷骰的一定先看路线图：玩家点「进入第一章」
     if (p.chapterGate && p.chapterGate.show && page.data.order === 'gate' && !o.stay) setTimeout(() => { if (!page._playDisposed && page.data.chapterGate.show) page.continueChapterGate() }, 100) }   // 第一章的开场：玩家点一下进正文；stay 时用例自己点
   const w = { page, log, asks, done, call, stage, user, asked, H, app,
     get run() { return stage.c && stage.c._s && stage.c._s.run }, get scene() { return page.data.dice.scene },

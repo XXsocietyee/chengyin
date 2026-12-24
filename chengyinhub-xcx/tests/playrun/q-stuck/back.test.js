@@ -4,11 +4,11 @@
 const test = require('node:test'), assert = require('node:assert/strict')
 const { start, KINDS, sleep, VH, X } = require('./kit.js')
 const BAD = ['老卡', '老面板', '老任务页', '开始弹窗', '空']
-/** 做到第 at 站答对、能点继续 */
+/** 做到第 at 站答对、能点继续。判对那一刻先交的那一次没连上：这一份看的是点了「继续」以后才去到站的几种慢法（先交上的在 story-gate） */
 async function ready(t, o, at) {
   const w = await start(Object.assign({ jump: true, cut: true }, o)); t.after(() => w.close()); await w.opening(); w.clear(); w.jumpy = true
   for (let n = 1; n <= at; n += 1) {
-    const kind = o.kinds[(n - 1) % o.kinds.length]; await w.start(n); if (kind === 'story') await w.give(kind, false); await w.give(kind, true); await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000)
+    const kind = o.kinds[(n - 1) % o.kinds.length]; await w.start(n); if (kind === 'story') await w.give(kind, false); w.deaf = n === at; await w.give(kind, true); await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); w.deaf = false
     if (n < at) { w.shell.onNext(); await w.until(() => w.done.has(n), '走完'); await sleep(150); if (w.page._chapterTrailNext) { w.page.onStoryDone(); await w.until(() => !w.page._chapterTrailNext, '下一章'); await w.door() } }
   }
   return w
@@ -41,7 +41,7 @@ test('等的时候玩家自己滑走了：不拽回来', async (t) => {
   await w.until(() => w.page.data.nodes[2].done && w.page.data.chapterParas.some((p) => p.kind === 'game'), '下一站的卡', 3000); await sleep(150); assert.equal(w.box.top, at, '被拽走了')
 })
 test('等服务器的时候，不出「去下一站 刚做完的这一站」那一行（点了会把老卡叫出来）', async (t) => {
-  const w = await ready(t, { kinds: ['choice'] }, 1), row = () => ROW(w.page.data, { end: (l) => !l.length || !['game', 'kit'].includes(l[l.length - 1].kind) }), set = w.page.setData, seen = []; w.lag = 1000
+  const w = await ready(t, { kinds: ['choice'] }, 1), row = () => ROW(w.page.data, { go: () => false, end: (l) => !l.length || !['game', 'kit'].includes(l[l.length - 1].kind) }), set = w.page.setData, seen = []; w.lag = 1000
   w.page.setData = (p, cb) => { set(p, cb); const n = w.page.data.nextNode; if (row()) seen.push(String(n && n.nodeId)) }; w.shell.onNext(); await sleep(200); assert.equal(w.done.size, 0); assert.equal(row(), false); await w.until(() => w.done.has(1), '走完', 3000); w.page.openChapterFull(); assert.equal(row(), false, '节点还没重读就先放开了'); await w.until(() => w.page.data.chapterParas.some((p) => p.kind === 'game'), '下一站的卡', 3000); await sleep(30); assert.deepEqual(seen, []); assert.equal(w.page.data.quiz.land, '')
 })
 test('读回复读了 25 秒才点继续：还是直接收回做完那一行，不放回没做完的样子', async (t) => {

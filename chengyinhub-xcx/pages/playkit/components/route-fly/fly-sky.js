@@ -10,6 +10,7 @@
 //   「当依赖的 sharedValue 值更新时，updater 函数将被重新执行」、「StyleObject 的 key 为 css 属性的驼峰写法」、
 //   「worklet 动画相关接口仅在 Skyline 渲染模式下才能使用」;timing / Easing / cancelAnimation 见 api/ui/worklet。
 const RF = require('./timeline.js');
+const { shift } = require('../../utils/far.js');
 
 const W = typeof wx !== 'undefined' && wx.worklet ? wx.worklet : null;
 const SAMPLE = 50;
@@ -39,21 +40,21 @@ function camU(p, c, n) {
     return { transform: 'rotateX(' + v[0].toFixed(2) + 'deg) rotate(' + v[1].toFixed(4) + 'rad) scale(' + v[2].toFixed(4) + ') translate(' + (-v[3]).toFixed(1) + 'px,' + (-v[4]).toFixed(1) + 'px)' };
   };
 }
-/** 标记:q = 定点 [x, y] 或「我」的取样(每样 x, y, 有无;k = 3);s = 站钉取样(sc, rs, ro)或 null */
+/** 标记:q = 定点 [x, y] 或「我」的取样(每样 x, y, 有无, 站在线旁边多远 x, y;k = 5);s = 站钉取样(sc, rs, ro)或 null */
 function mkU(p, c, n, g, q, k, s) {
   return () => {
     'worklet';
-    const v = at(p.value, c, 5, n); const m = k ? at(p.value, q, 3, n) : q;
+    const v = at(p.value, c, 5, n); const m = k ? at(p.value, q, k, n) : q; const ox = k ? m[3] : 0; const oy = k ? m[4] : 0;
     const r = !k || m[2] > 0.5 ? proj(v, m[0], m[1], g) : null;
-    return { transform: 'translate(' + (r ? r[0].toFixed(1) : -999) + 'px,' + (r ? r[1].toFixed(1) : -999) + 'px) scale(' + (s ? at(p.value, s, 3, n)[0].toFixed(3) : 1) + ')' };
+    return { transform: 'translate(' + (r ? (r[0] + ox).toFixed(1) : -999) + 'px,' + (r ? (r[1] + oy).toFixed(1) : -999) + 'px) scale(' + (s ? at(p.value, s, 3, n)[0].toFixed(3) : 1) + ')' };
   };
 }
-/** 光圈 / 旗布 / 进度条:取样 a 每样 k 个数,f 选样式 */
+/** 光圈 / 旗布 / 进度条 / 远景:取样 a 每样 k 个数,f 选样式 */
 function fxU(p, a, k, n, f) {
   return () => {
     'worklet';
     const v = at(p.value, a, k, n);
-    return f === 0 ? { transform: 'scale(' + v[1].toFixed(3) + ')', opacity: v[2] } : f === 1 ? { transform: 'skewY(' + v[0].toFixed(2) + 'deg) scaleX(' + v[1].toFixed(3) + ')' } : { transform: 'scaleX(' + v[0].toFixed(4) + ')' };
+    return f === 3 ? { transform: 'translate(' + v[0].toFixed(1) + 'px,' + v[1].toFixed(1) + 'px)' } : f === 0 ? { transform: 'scale(' + v[1].toFixed(3) + ')', opacity: v[2] } : f === 1 ? { transform: 'skewY(' + v[0].toFixed(2) + 'deg) scaleX(' + v[1].toFixed(3) + ')' } : { transform: 'scaleX(' + v[0].toFixed(4) + ')' };
   };
 }
 
@@ -66,11 +67,11 @@ function start(c, t0) {
   const tl = c._tl; const T = tl.T_END; const span = Math.max(1, T - t0);
   const g = [c._W || 390, c._H || 844, c._top || 0.6]; const pts = c._pts || [];
   const n = Math.max(2, Math.ceil(span / SAMPLE) + 1); const step = span / (n - 1);
-  const cam = []; const me = []; const fl = []; const bar = []; const pin = [];
+  const cam = []; const me = []; const fl = []; const bar = []; const pin = []; const far = [];
   for (let i = 0; i < n; i++) {
     const t = i === n - 1 ? T : t0 + i * step; const f = tl.frameAt(t); const k = f.cam; const q = f.me;
     cam.push(k.tilt, k.rot, k.s, k.x, k.y);
-    me.push(q ? q.x : 0, q ? q.y : 0, q ? 1 : 0);
+    me.push(q ? q.x : 0, q ? q.y : 0, q ? 1 : 0, ...(c._by ? c._by.me(t) : [0, 0])); far.push(...shift(k, c._L, g[0], g[1]));
     f.pin.forEach((x, j) => (pin[j] || (pin[j] = [])).push(x.sc, x.rs, x.ro));
     const w = f.flag && !c.data.reducedMotion ? RF.flagWave(t - (c._leg ? 0 : tl.rideEnd)) : { sk: 0, sx: 1 };
     fl.push(w.sk, w.sx); bar.push(f.eta ? f.eta.k : 0);
@@ -81,7 +82,8 @@ function start(c, t0) {
     pin.forEach((s, i) => { a('#mk' + i, mkU(p, cam, n, g, at0(pts[i + 1]), 0, s)); a('#mkr' + i, fxU(p, s, 3, n, 0)); });
     a('#mks', mkU(p, cam, n, g, at0(pts[0]), 0, null));
     a('#mkf', mkU(p, cam, n, g, at0(pts[pts.length - 1]), 0, null));
-    a('#mkm', mkU(p, cam, n, g, me, 3, null));
+    a('#mkm', mkU(p, cam, n, g, me, 5, null));
+    if (c._farOn()) a('.m3__far', fxU(p, far, 2, n, 3));
     a('#mkfc', fxU(p, fl, 2, n, 1));
     if (c._leg) a('.m3eta__bar', fxU(p, bar, 1, n, 2));
   } catch (e) { return null; }

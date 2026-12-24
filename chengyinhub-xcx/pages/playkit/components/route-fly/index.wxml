@@ -1,10 +1,10 @@
 <wxs module="press" src="../../../../utils/wxs/press.wxs" /><!-- proto/home-1208:「进入第一章」按下的液体弹簧(原型 spring.js LIQ_PRESS 含 .op2__go) -->
 <!-- 开场路线飞越(原型 vmOpening;版式 / 样式底稿由 scripts/_proto2wxml.js 从原型 .scr.vmop 导出)。 -->
-<view class="op m3--{{kind}} look-{{look}} pal-{{pal}} {{sky ? 'op--sky' : ''}} {{leg ? 'is-leg' : ''}} {{lite ? 'is-lite' : ''}}" style="--glow:{{glow}};{{persp}}" aria-role="img" aria-label="{{leg ? '前往下一站' : '路线总览'}}">
-  <view class="m3 {{sky && !wk ? 'm3--sky' : ''}}" bindtouchend="onSkip">
+<view class="op m3--{{kind}} look-{{look}} pal-{{pal}} {{sky ? 'op--sky' : ''}} {{leg ? 'is-leg' : ''}} {{lite ? 'is-lite' : ''}} {{card.dice ? 'is-dice' : ''}} {{drawn || plain ? 'is-draw' : ''}} {{labS}} {{labF}}" style="--glow:{{glow}};{{persp}}" aria-role="img" aria-label="{{leg ? '前往下一站' : '路线总览'}}">
+  <view class="m3 {{sky && !wk ? 'm3--sky' : ''}}" bindtouchend="onSkip"><view class="m3__pad" wx:if="{{pad}}" style="{{pad}}"></view><block wx:if="{{bleed.far.tiny}}"><view class="m3__far" style="{{farAt}}"><image class="m3__img" src="{{bleed.far.tiny}}" mode="aspectFill" /><image class="m3__img m3__up" wx:if="{{bleed.far.src}}" src="{{bleed.far.src}}" mode="aspectFill" /><image class="m3__img m3__down" wx:if="{{bleed.far.src && look === 'cyber'}}" src="{{bleed.far.src}}" mode="aspectFill" /></view><view class="m3__dim" style="opacity:{{dim}}"></view></block>
     <view class="m3__cam" style="{{cam}}">
       <view class="m3__plane" style="{{plane}}{{pvars}}" wx:if="{{ready}}">
-        <image class="m3__img" src="{{src}}" wx:if="{{src}}" hidden="{{imgHold}}" mode="scaleToFill" bindload="onImgLoad" binderror="onImgErr" />
+        <image class="m3__img" src="{{src}}" wx:if="{{src}}" hidden="{{imgHold}}" style="{{bleed.bleed}}" mode="scaleToFill" bindload="onImgLoad" binderror="onImgErr" /><image class="m3__img" src="{{bleed.near}}" wx:if="{{src && bleed.near}}" style="{{bleed.at}}" mode="scaleToFill" />
         <view class="m3__rt"><view class="seg seg--base" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"></view>
         <view class="m3__lit {{litMode}}"><view class="seg seg--lit {{index < litN ? 'on' : index === litCur ? 'cur' : ''}}" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};--lt:{{item.lt}}ms;transform:rotate({{item.ang}}deg)"><view class="seg__in" style="{{item.ln ? 'transition:none;transform:translateX(-101%)' : ''}}"></view></view></view>
         <view class="m3__sw {{litMode}}" wx:if="{{!leg}}"><view class="seg seg--sweep {{index >= swA && index < swB ? 'sw' : ''}}" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};--st:{{item.st}}ms;transform:rotate({{item.ang}}deg)"><view class="sw__in"></view></view></view></view>
@@ -20,7 +20,7 @@
     </view>
     <view class="m3__haze {{hazeOn ? 'on' : ''}}"></view>
     <view class="m3__edge"></view>
-    <text class="vm__attr">{{attr}}</text>
+    <text class="vm__attr" wx:if="{{!drawn && !plain}}">{{attr}}</text>
   </view>
   <!-- 三团云:黑幕下面。黑幕开始退时加 go,放大和淡出走 CSS 过渡(3.2s),不用新的 @keyframes。 -->
   <!-- 开场视频(原型预渲染的开场飞越):首帧图垫底,真开播才显出视频(安卓原生视频首帧前是黑的);播完停在最后一帧,卡片浮上(视频不接点按:原生视频没有按压反馈,按压覆盖棘轮不许新增裸可点) -->

@@ -1,6 +1,6 @@
 // 按 pages/playrun 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
 // 取图和字体。失败给 null，不抛错，组件自己画静止的样子、用系统字体。
-// createAssets({ canvas, base, limit, list, wait }) → { image(path), clip(pet, act), drop(path), free() }
+// createAssets({ canvas, base, limit, list, wait }) → { image(path), clip(pet, act), drop(path), has(path), give(path), free() }
 //   同一张只下一次；同时最多留 limit 张大图，最久没用的先放掉。放掉就把 src 清空：图解开以后在手机的原生内存里，等回收要等很久
 //   base  不给就用现有配置里的图片地址
 //   list  素材清单 skins/assets-manifest.js（宠物 → 动作 → {files, cell, frames, fps, foot}），没给就是空表
@@ -79,6 +79,13 @@ function createAssets({ canvas, base = baseImgUrl, limit = 2, list = {}, wait = 
       return (list[pet] && list[pet][act]) || null;
     },
     drop: quit,
+    has: (path) => held.has(path),
+    // 交出去：图归拿的人放，这里不再管
+    give(path) {
+      const job = held.get(path) || null;
+      held.delete(path);
+      return job;
+    },
     free() {
       dead = true;
       [...held.keys()].forEach(quit);

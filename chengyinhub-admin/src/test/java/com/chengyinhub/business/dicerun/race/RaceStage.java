@@ -124,7 +124,7 @@ final class RaceStage {
 
     private static Send roll(String at) { return (p, s) -> p.act("roll", "at", at); }
 
-    private static Send reroll(String at) { return (p, s) -> p.act("reroll", "at", at); }
+    private static Send reroll(String at) { return (p, s) -> p.act("reroll", "at", at, "seq", 0); }
 
     private static Send accept(String at) { return (p, s) -> p.act("accept", "at", at); }
 

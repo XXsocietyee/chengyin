@@ -5,6 +5,7 @@
 .qst__key { position: absolute; pointer-events: none; }
 .qst__plain { position: absolute; left: 0; width: 100%; pointer-events: auto; -webkit-mask-image: linear-gradient(#000 90%, transparent); mask-image: linear-gradient(#000 90%, transparent); } /* ds-ok 遮罩的不透明值，不是颜色 */
 .qst__in { box-sizing: border-box; white-space: pre-wrap; }
+.qst__r { min-height: 1em; white-space: normal; }
 .qst__p { margin-bottom: 14px; color: var(--qst-acc); font-size: var(--cy-type-section-title); line-height: 1.42; opacity: 0.8; }
 .qst__t { font-size: var(--cy-type-section-title); line-height: 1.5; font-weight: 600; }
 .qst__b { margin-top: 6px; font-size: var(--cy-type-card-title); line-height: 1.68; }

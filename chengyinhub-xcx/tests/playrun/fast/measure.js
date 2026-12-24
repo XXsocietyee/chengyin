@@ -27,13 +27,13 @@ const { world } = require(path.join(XCX, 'pages/playrun/components/run-open/test
 const touch = (x, y) => ({ touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] })
 async function other(name, comp, props, press, move, wait = 1500) {
   const w = world({ W: 390, H: 844, ...(SKY && { wx: { worklet: { shared: (value) => ({ value }) } }, wire: (c) => { c.renderer = 'skyline'; c.applyAnimatedStyle = () => {} } }) }), m = w.mount(at(comp), { show: true, ...props }); await w.T.go(wait); let sets = 0, feels = 0; const c = m.c, set = c.setData, cv = () => w.canvases.length
-  c.setData = function (d, f) { sets++; return set.call(this, d, f) }; const of = () => m.of('feel').length; feels = of(); press(m, w); let ms = 0; const px = () => (c._game ? JSON.stringify([c._game.hand.O, c._game.sim.b.x, c._game.sim.b.vx, c._game.sim.rings.length]) : ''), was = px()
+  c.setData = function (d, f) { sets++; return set.call(this, d, f) }; const of = () => m.of('feel').length; feels = of(); press(m, w); let ms = 0; const px = () => (c._game ? JSON.stringify([c._game.sim.b.x, c._game.sim.b.vx, c._game.sim.rings.length]) : ''), was = px()
   while (!sets && of() === feels && px() === was && ms < 1000) { w.T.run(TICK); ms += TICK } sets = 0; const c0 = cv(); let top = 0
-  for (let i = 1; i <= N; i++) { const b = sets; move(m, i); w.T.run(TICK); top = Math.max(top, sets - b) } const r = { name, ms, per: +(sets / N).toFixed(2), top, cv: cv() - c0, im: 0, err: 0 }; m.detach(); w.end(); return r
+  for (let i = 1; i <= N; i++) { const b = sets; move(m, i, w); w.T.run(TICK); top = Math.max(top, sets - b) } const r = { name, ms, per: +(sets / N).toFixed(2), top, cv: cv() - c0, im: 0, err: 0 }; m.detach(); w.end(); return r
 }
 const BALL = require(at('run-ball/demo.js')).RUN
 Object.assign(JOBS, {
-  '恢复球 按住晃': (n) => other(n, 'run-ball', { run: BALL.hp }, (m) => m.call('onDown', touch(195, 400)), (m, i) => m.call('onMove', touch(195 + Math.sin(i / 5) * 90, 400 + Math.cos(i / 7) * 60))),
+  '恢复球 摇': (n) => other(n, 'run-ball', { run: BALL.hp }, (m, w) => { w.acc.forEach((f) => f({ x: 0, y: 1, z: 0 })); w.acc.forEach((f) => f({ x: 2, y: 1, z: 0 })) }, (m, i, w) => w.acc.forEach((f) => f({ x: Math.sin(i / 3) * 2, y: 1 + Math.cos(i / 4), z: 0 }))),
   '恢复球 不动手': (n) => other(n, 'run-ball', { run: BALL.hp }, () => {}, () => {}),
   扣点: (n) => other(n, 'run-feel', { look: 'paper', data: {} }, (m) => m.set({ data: { event: { id: 1, type: 'lose', k: 'hp', from: 3, to: 2 } } }), () => {}, 200),
 })

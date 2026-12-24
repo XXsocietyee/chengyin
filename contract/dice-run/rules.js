@@ -97,7 +97,7 @@ function throwDie(r, at, n, same) {
   return Object.assign({ n, need, luck, bonus: list }, judge(n, need, list.reduce((s, b) => s + b.n, 0), luck))
 }
 function settle(r, at) {
-  const d = r[at]; d.final = true; d.canReroll = false
+  const d = r[at]; d.final = true
   if (at === 'mid' && d.ok && r.cfg.hasSide) r.side = { tries: 0, done: !r.cfg.hasSideQuestion, hints: 0 }
 }
 /* ---------- 逐项判题：答案在服务器，只回这一步对不对、错的是哪一项 ---------- */
@@ -227,19 +227,22 @@ function core(r, o, die) {
       if (r.points && zero(r).length) throw err('DR_ZERO')
       if (canRoll(r) !== o.at) throw err('DR_ORDER')
       const d = r[o.at] = throwDie(r, o.at, die())
-      d.rerolled = false; d.final = false; d.canReroll = !d.ok && r.stat.luck > 0
-      if (!d.canReroll) settle(r, o.at)
+      d.rerolled = false; d.rerolls = 0; d.final = false
+      if (d.ok) settle(r, o.at)
       return r
     }
     case 'reroll': {
       if (o.at !== 'mid' && o.at !== 'end') throw err('DR_BAD_REQUEST')
       const d = r[o.at]; if (!d) throw err('DR_ORDER')
-      if (d.rerolled) return r
-      if (d.final) throw err(d.ok || d.luck > 0 ? 'DR_SETTLED' : 'DR_NO_LUCK')
-      r.stat.luck = 0
+      const seq = o.seq || 0
+      if (seq < d.rerolls) return r
+      if (seq > d.rerolls) throw err('DR_BAD_REQUEST')
+      if (d.final) throw err('DR_SETTLED')
+      if (r.stat.sta < 1) throw err('DR_NO_STA')
+      r.stat.sta--
       const first = { n: d.n, total: d.total, luck: d.luck }
-      r[o.at] = Object.assign(throwDie(r, o.at, die(), d.bonus), { rerolled: true, first })
-      settle(r, o.at)
+      r[o.at] = Object.assign(throwDie(r, o.at, die(), d.bonus), { rerolled: true, rerolls: d.rerolls + 1, final: false, first })
+      if (r[o.at].ok) settle(r, o.at)
       return r
     }
     case 'accept': {
@@ -328,8 +331,9 @@ function core(r, o, die) {
 const shown = j => j.kind === 'sorting' ? Object.assign({}, j, { done: { placement: j.done.placement, rounds: Object.keys(j.done.cats).length } }) : j
 /** 对外的样子（只有数，不含文字） */
 function view(r) {
-  const s = JSON.parse(JSON.stringify(r))
+  const s = JSON.parse(JSON.stringify(r)), done = phase(r) === 'DONE'
+  for (const k of ['mid', 'end']) if (s[k]) s[k].canReroll = !s[k].final && s.stat.sta > 0
   const pet = r.cfg.petStops ? { leg: leg(r) } : {}
-  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
+  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
 }
 module.exports = { plainCheck, plainView, LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }

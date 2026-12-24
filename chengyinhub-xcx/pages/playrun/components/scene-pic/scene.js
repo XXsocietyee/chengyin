@@ -17,11 +17,11 @@ const SETS = {
     blue: ['818220e8 fa1e473d 40e78675 b8e4c489', [21, 26, 24], [32, 37, 36]],
     white: ['97fe334d e94302c7 4bcbcbf8 e7c0df47', [225, 226, 228], [216, 216, 217]] }, layers: [[0, 897, 4], [761, 999, 8], [1500, 1600, 12]], sun: { x: .96, d: .28, long: 1.6, a: .82, low: 1 }, wet: 0, live: 'dust' },
   paper: { pals: {
-    default: ['0eeef330 d107f679 6518b434 0c2cc073', [29, 25, 22], [47, 41, 33]],
-    red: ['3a4b764c b999460e aedf2965 c8aea7f1', [200, 189, 170], [215, 203, 180]],
-    yellow: ['c9027d60 4029de65 cf1ffc48 3f5a7474', [199, 180, 143], [214, 193, 152]],
-    blue: ['3889e396 6a90b14e 4e7a74b9 fc852bdd', [194, 162, 119], [210, 175, 127]],
-    white: ['f0acb125 09a971f6 770b3ce7 b471de9d', [199, 199, 197], [213, 213, 209]] }, layers: [[0, 1045, 3], [904, 1158, 7], [1908, 1192, 12]], sun: { x: .93, d: -.37, long: 2.5, a: .86, low: 1 }, wet: 0, live: 'dust' },
+    default: ['35cd8132 6bae6d79 a29e3660 0c2cc073', [29, 25, 22], [47, 41, 33]],
+    red: ['1490d363 2c96e0a9 dbb7c6e3 c8aea7f1', [200, 189, 170], [215, 203, 180]],
+    yellow: ['639545f5 cce975b6 6c3175b0 3f5a7474', [199, 180, 143], [214, 193, 152]],
+    blue: ['b1611c27 e61f529f 13c845da fc852bdd', [194, 162, 119], [210, 175, 127]],
+    white: ['a713cc21 17cdb972 f09cf389 b471de9d', [199, 199, 197], [213, 213, 209]] }, layers: [[0, 1045, 3], [904, 1158, 7], [1908, 1192, 12]], sun: { x: .93, d: -.37, long: 2.5, a: .86, low: 1 }, wet: 0, live: 'dust' },
   survival: { pals: {
     default: ['f6fde27c b89eb92d e0a4f1c4 8729d745', [38, 42, 48], [52, 50, 51]],
     red: ['8c315b83 af7dbe75 fed97fb1 93984e45', [50, 46, 52], [64, 55, 55]],
@@ -54,6 +54,8 @@ function drift(set, i, f, eye) { const m = set.layers[i][2], e = eye || { dz: 0,
 function early(look, pal) { look = String(look).toLowerCase(); if (setOf(look, pal)) NAMES.forEach(n => store.get(url(look, pal, n))); }
 /** 三层在手机里的地址；有一张没来就是 null */
 const layers = (look, pal) => Promise.all(NAMES.map(n => store.get(url(look, pal, n)))).then(a => (a.every(Boolean) ? a : null));
+/** 路线图底下垫的远景，只有星尘、城市：已经在手机里的那张（没有就空，不为它另下），和包里那张小的 */
+const behind = (look, pal) => (['stardust', 'cyber'].includes(look) && setOf(look, pal) ? { src: store.path(url(look, pal, 'far')), tiny: tiny(look, pal) } : null);
 /** 故事底头顶那一条、地平线那一片是什么颜色 */
 const tones = (look, pal) => { const p = setOf(look, pal).pals[palOf(pal)]; return { top: p[1], mid: p[2] }; };
 /** 故事底铺进一块比屏多出 out 的地方要写的样式，和掷骰那一屏对得上 */
@@ -62,4 +64,4 @@ function cover(W, H, out) { const f = fit(W, H), n = v => Math.round(v * 100) / 
 const dusk = (look, pal) => new Promise(r => { try { wx.getFileSystemManager().readFile({ filePath: tiny(look, pal, 1), encoding: 'base64', success: q => r('data:image/webp;base64,' + q.data), fail: () => r('') }); } catch (e) { r(''); } });
 /** 故事页那张压暗的 */
 const story = (look, pal) => (hasStory(look, pal) ? store.get(url(look, pal, 'story')) : Promise.resolve(null));
-module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, layers, story, tones, cover, hasStory, dusk, S0, F0, CX, HZ };
+module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, behind, layers, story, tones, cover, hasStory, dusk, S0, F0, CX, HZ };
