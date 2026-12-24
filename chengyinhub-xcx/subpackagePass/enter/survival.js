@@ -8,7 +8,7 @@
    buddy {draw(ctx, 毫秒, 上次的记号) → 记号}：往 512 见方的画布上画阿蓬待机那一格，脚在 (256, 约 453)，记号没变就不用重画；或 {src, cols, w, h, frames}（和星尘同一份），来回放。两种都可以再带 now()：掷骰屏那只此刻演到哪一格，见下面
    pal   配色；touch 手指 {down, x, y}，可以不给；lite {hide: 纸没撕开前不画底下的路}，不给就是全开
   减弱动态、没开掷骰、手机给不了要的东西时 front / back 给回 null，走 0.4 秒淡入。 */
-const {sg, tex, into, quad, prog, sheets} = require('./survival-gl.js'), T = require('./survival-time.js'), Paper = require('./survival-paper.js'), World = require('./survival-world.js');
+const {sg, tex, into, quad, prog, sheets} = require('./survival-gl.js'), T = require('./survival-time.js'), Cells = require('./pet-cells.js'), Paper = require('./survival-paper.js'), World = require('./survival-world.js');
 /* 掷骰那一屏的底色和字色（playrun/skins 的 bg、ink，测试里对着比），天气照网页 */
 const SKIN = {default: ['#0E1012', '#E4E7E9', 'storm'], red: ['#1C0A0A', '#F3E3E0', 'sand'], yellow: ['#2A1D0C', '#FFF2DC', 'clear'], blue: ['#111A14', '#EAF0E6', 'snow'], white: ['#E3E9EE', '#14202B', 'fog']}; /* ds-ok 画布里的颜色 */
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), skin = pal => { const [b, i, weather] = SKIN[pal] || SKIN.default; return {bg: rgb(b), ink: rgb(i), weather}; };
@@ -92,7 +92,7 @@ async function ready(o, half) {
  try {
   gl.getExtension('OES_standard_derivatives'); gl.disable(gl.CULL_FACE); gl.clearColor(0, 0, 0, 0);
   await dice(G, o); await World.build(G, o); await maps(G, o, half); const src = face(G, o, k); await o.rest();
-  G.buddy = pet(o.buddy); if (G.buddy) { G.p2 = o.make(512, 512); G.p2key = G.buddy.draw(G.p2.getContext('2d'), 1400, null); G.pt = tex(G, 2, G.p2, {pre: 1, mip: 1}); await o.rest(); const b = o.buddy, k = 512 / 560; if (b.src && !b.draw && b.w / b.h <= .97) { G.cell = sheets(G, b.src, b, 512, [40 * k, 26 * k, 480 * k, 508 * k]); await o.rest(); } }
+  G.buddy = pet(o.buddy); if (G.buddy) { G.p2 = o.make(512, 512); G.p2key = G.buddy.draw(G.p2.getContext('2d'), 1400, null); G.pt = tex(G, 2, G.p2, {pre: 1, mip: 1}); await o.rest(); const b = o.buddy, k = 512 / 560; if (b.src && !b.draw && b.w / b.h <= .97) { G.cell = await sheets(G, Object.assign({}, b, {img: b.src}), 512, [40 * k, 26 * k, 480 * k, 508 * k], o, half === 'back'); await o.rest(); } }
   G.lite = o.lite || {};
   const S = {lk: [0, 0], lv: [0, 0], ex: 0, rt: 0, pn: 0, touch: o.touch}, frame = World.world(G, {ticket: k, skin: skin(o.pal)}, S);
   /* 阿蓬的钟：不管等了多久，落地时都停在掷骰屏开头那一格 */
@@ -106,7 +106,7 @@ async function front(o) {
  if (!fits(o)) return null;
  const R = await ready(o, 'front'), {G, k} = R; let pap;
  try { await Paper.outfit(G, o); tex(G, 10, o.page.canvas); tex(G, 11, R.src); await o.rest(); pap = Paper.sheet(G, k); } catch (e) { off(G); throw e; }
- return {G, off: () => off(G), grade: n => grade(G, n), draw(t) {
+ return {G, off: () => { off(G); Cells.later(); }, grade: n => grade(G, n), draw(t) {
   t = Math.min(t, T.HAND);
   const {gl} = G, hide = G.lite.hide && t < T.TEAR; if (hide) { /* 只铺一层天色：路照算，但一个点都不涂 */ wipe(G, World.WX[skin(o.pal).weather].s); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } G.cut = hide;
    R.world(t, t >= T.SWAP[0], t < T.HAND && !hide ? () => pap.mask(t) : null); if (hide) gl.disable(gl.SCISSOR_TEST); if (t < T.HAND) pap(t, G.tp); G.rain();

@@ -41,8 +41,8 @@ function stage(o) {
   const use = (k) => { cur = need(k); gl.useProgram(cur.pr); if (cur.at !== at) { cur.at = at; for (const n in U) send(n, U[n]); } };
   const mesh = (d, dyn) => { const a = d instanceof Float32Array ? d : new Float32Array(d), b = keep('Buffer', gl.createBuffer()); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); return { b, n: a.length / 12 }; };
   const bind = (u, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); };
-  const put = (t, cv, alpha, pre) => { if (pre) { bind(0, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); return; } bind(0, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes(cv, alpha)); };
-  /* k：mip 要不要逐级缩小图；wrap 'repeat' / 'mirror'；alpha 有没有透明；pre 是图片不是离屏画布，直接传、上传时乘好透明度（星尘、末世就是这么传的） */
+  const put = (t, cv, alpha, pre) => { if (cv.empty) { bind(0, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.w, cv.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); return; } if (pre) { bind(0, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); return; } bind(0, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes(cv, alpha)); };
+  /* k：mip 要不要逐级缩小图；wrap 'repeat' / 'mirror'；alpha 有没有透明；pre 是图片不是离屏画布，直接传、上传时乘好透明度（星尘、末世就是这么传的）；{empty, w, h} 只开空位 */
   const tex = (cv, k = {}) => {
     const t = keep('Texture', gl.createTexture()); put(t, cv, k.alpha, k.pre); return dress(t, k);
   };

@@ -11,6 +11,7 @@
    front → {draw(t, 现在), grade(第几档), off(drop)}；back → {draw(t, 现在), wait(过了几毫秒), grade, off()}。计时、换页、降档归 run.js。
    雨跟着 t 走，不跟真的钟：盖布、前半最后一格、后半第一格才是同一场雨。t 停着的时候（等底下那一屏）雨照下。 */
 const { clamp, mix, sm, slicer } = require('./cyber-math.js')
+const Cells = require('./pet-cells.js')
 const { open, town, TT, LV, QUAL } = require('./cyber-gl.js')
 const HAND = 2370, BASE = 4160, HOLD = Math.round(.704 * BASE), LAND = .86 * BASE, MS = TT.melt[1], SLICE = 8;
 const FT = 64 / 330 /* 阿蓬的方格 560，脚底离格子底 64 */, U = 1 / 6, EYE = 1.6, DW = 36, NEAR = 2.2, DP = 30 /* 门多厚，页面像素 */;
@@ -114,7 +115,8 @@ async function front(o) {
     z = K.use('flo'); gl.uniform3f(z.uLt, LV[0], LV[1], LV[2]); gl.uniform2f(z.uHf, W / 2, HH / 2); gl.uniform4f(z.uD, g * s, top * s, bot * s, I * (1 - .55 * sm(600, 1500, t))); gl.uniform1f(z.uZ, 1.1 * (1 - sm(400, 900, t))); K.run('flo'); gl.enable(gl.DEPTH_TEST);
   };
   draw(1200); await tick(); draw(HAND); await tick(); K.clear();
-  const me = {draw, grade: grader(X), get q() { return X.q; }, get stat() { return K.stat; }, slice: tick.stat(), gl, cv: K.cv, off(all) { K.off(); if (live === me) live = null; if (all) drop(); }}; return live = me;
+  if (o.buddy && Cells.fits(gl, o.buddy)) await Cells.cut(o.buddy, o.make, o.rest); /* 前半不画阿蓬，只替游戏页先裁好 */
+  const me = {draw, grade: grader(X), get q() { return X.q; }, get stat() { return K.stat; }, slice: tick.stat(), gl, cv: K.cv, off(all) { K.off(); Cells.later(); if (live === me) live = null; if (all) drop(); }}; return live = me;
 }
 
 /* ---------- 交接那一格：满屏的巷子，换页时当盖布。票夹停着时先画好 ---------- */
@@ -135,7 +137,7 @@ async function back(o) {
   /* 阿蓬：一格一格换。画下一格和传上去分在两帧里 */
   const peng = o.buddy && o.buddy.img, pc = peng && o.make(560, 560), cw = peng ? peng.width / 8 : 0, ch = cw * 508 / 480; let pk = -1, nx = -1, nd = null; const pet = peng && K.tex(560, 560, null);
   /* 发呆那 32 格：整张图一次传上去，换格在显卡里抄，不用画到二维画布上再读回来。照着掷骰屏那只画的时候还走下面的老路 */
-  const flip = peng && await K.cells(o.buddy, 560, tick);
+  const flip = peng && await K.cells(o.buddy, 560);
   const cell = k => { const x = pc.getContext('2d'); if (o.buddy.cell) { o.buddy.cell(x, 560, k, null); return px4(pc); } x.clearRect(0, 0, 560, 560); x.drawImage(peng, k % 8 * cw, (k >> 3) * ch, cw, ch, 40, 26, 480, 508); return px4(pc); };
   const hz = 200 + (HH - 350) * .1, dF = 9.6 * F0 / (200 + (HH - 350) * .4 - hz), dD = 9.6 * F0 / (200 + (HH - 350) * .93 - hz), PU = 186 * clamp(HH / 844, .62, 1.05) * dF / F0, px = -W * dF / F0 * .1, rd = dF - 5, rx = W * rd / F0 * .25, ds = 1 - 3.65 * (.0708 - 1 / dD) /* 图是在 14 米那么近取的；矮屏上它站得远，看着扁一点 */, dz = -.7043 + 2.25 * (1 - ds), nw = {default: [1, 1], yellow: [.7, .6], red: [.7, .7], blue: [.4, .8], white: [.18, .2]}[o.pal] || [1, 1];
   let bn = [.0332, dz, 3.953, 4.3705 * ds], bf = [.0518, -.3565, 5.4132, 4.9331]; if (dice && o.die.cut) { bn = o.die.whole(0); bf = o.die.whole(1); near = o.die.cut(0, ...bn); far_ = o.die.cut(1, ...bf); }   // 横、底、宽、高。现烤的那张整块都用上，地上那圈光才不会被裁出直边

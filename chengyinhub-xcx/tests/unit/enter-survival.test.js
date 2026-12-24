@@ -166,9 +166,9 @@ test('底色、字色跟掷骰那一屏的皮肤是同一份', () => {
 });
 
 test('不碰 wx、不引别的分包', () => {
-  fs.readdirSync(DIR).filter((n) => /^survival.*\.js$/.test(n)).forEach((n) => {
+  fs.readdirSync(DIR).filter((n) => /^(survival.*|pet-cells)\.js$/.test(n)).forEach((n) => {
     const s = fs.readFileSync(path.join(DIR, n), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(s, /\bwx\s*\./, n);
-    [...s.matchAll(/require\('([^']+)'\)/g)].forEach((m) => assert.match(m[1], /^\.\/survival-/, n));
+    [...s.matchAll(/require\('([^']+)'\)/g)].forEach((m) => assert.match(m[1], /^\.\/(survival-|pet-cells\.js$)/, n));
   });
 });

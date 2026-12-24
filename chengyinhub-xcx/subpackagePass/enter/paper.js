@@ -10,6 +10,7 @@ const { stage, raw } = require('./paper-gl.js');
 const { quad, lantern, longs, inside } = require('./paper-land.js');
 const { PAPER, paperTexture, fibre, dye } = require('./paper-sheet.js');
 const { card } = require('./paper-card.js');
+const Cells = require('./pet-cells.js');
 
 const MS = TL + 240;   /* 网页走到底以后这一层就撤了，底下是真的那一屏；这里用 0.24 秒变透 */
 const none = () => Promise.resolve(), KITS = new WeakMap();
@@ -29,6 +30,7 @@ async function room(o) {
   await one('fib', { mip: 1, wrap: 'repeat' }, () => fibre(make, rest)); await one('sheet', { mip: 1, wrap: 'mirror' }, papers); await one('longs', { mip: 1, wrap: 'repeat', alpha: 1 }, () => longs(P, make));
   q.X.pet = S.tex(pc, { alpha: 1 });
   if (o.die) await one('dice', { alpha: 1 }, () => { const c = make(1024, 640), d = c.getContext('2d'); d.clearRect(0, 0, 1024, 640); d.drawImage(o.die.img || o.die, 0, 0, 1024, 640); return c; }); q.kept = had ? null : kept; o.keep = null;   /* 只有票夹那半留着，换页时交出去 */
+  const big = o.buddy && Cells.fits(o.gl, q.buddy); if (big) { q.cells = S.tex({ empty: 1, ...big }); await Cells.fill({ gl: o.gl, t: q.cells, at: 0, b: q.buddy, make, rest, last: o.last }); await rest(); }
   q.inn = inside(q); q.cam = walk(W, H, q.F, tk); q.lamp = S.mesh(lantern()); return q;
 }
 const kit = (o) => { let k = KITS.get(o.gl); if (!k) { k = { n: 0, q: room(o) }; KITS.set(o.gl, k); k.q.catch(() => KITS.delete(o.gl)); } k.n += 1; return k; };
@@ -71,13 +73,13 @@ async function front(o) {
     if (a > .02) { if (see < 1) { S.set('uA', 1 - see); S.draw(hall, 'glow'); S.set('uA', 1); } S.draw(lamp, 'glow'); }
   };
   /* 空画两次，把驱动里拖着没编的都逼出来，再停回第一格 */ draw(900); await rest(); draw(2400); await rest(); draw(0);
-  return { draw, keep: () => q.kept, off: leave(o, k), grade(n) { S.low = n; } };
+  const off = leave(o, k); return { draw, keep: () => q.kept, off() { off(); Cells.later(); }, grade(n) { S.low = n; } };
 }
 
 /* ---------- 后半：游戏页 ---------- 从同一格接着走到掷骰那屏。门框已经在画外，不用画。
    live：底下真的那屏开了以后 {up 骰子离地多高, dy 地平线差几个像素}，照它弹 */
 async function back(o) {
-  const k = kit(o), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0;
+  const k = kit({ ...o, last: true }), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0;
   const paint = (t, clock, live) => {
     const [x, y, z, pt, h0] = cam(clamp(t, HAND, TL)), c = { x, y, z, pt, hz: h0 + (live ? live.dy || 0 : 0) }, l = { lit: 1, gl: lampOf(t, z), in: 1, fe: [0, 0, 0, 1] };
     S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 });
