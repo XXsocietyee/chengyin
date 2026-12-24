@@ -12,7 +12,7 @@ const RF = require('./timeline.js');
 const FV = { WAIT_MS: 2500, MAX_MS: 9000 };   // 同 pages/play/utils/fly-video.js：没开播退回动画、片子卡住当播完
 const BY = require('./beside.js');   // 开了掷骰:「我」、旗、起点怎么摆,镜头怎么让开「跳过」,走过的线连到哪
 const { shift, dimOf } = require('../../utils/far.js');   // 垫在底下的场景远景
-const { ready, cut } = require('../../utils/film.js');   // 照真城市做的片子:下好了、配得上才有
+const { ready } = require('../../utils/film.js');   // 照真城市做的片子:下好了、配得上才有
 const FS = require('./fly-sky.js');   // Skyline:worklet 在 UI 线程驱动相机与标记(没有 wx.worklet 时退回逐帧 setData)   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
 // 开场彩纸(原型 celebrate):拉回全线后、路线卡之前放一次。第六轮:物理在 playkit(进游玩页即预下载),按需异步载入,不占 pages/play 体积
 let CF = null; try { require.async('../../utils/confetti.js').then((m) => { CF = m; }).catch(() => {}); } catch (e) { /* 载不到就不放彩纸 */ }
@@ -20,7 +20,9 @@ const MS = require('../../../../utils/motion-scale.js');
 const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
 
 const QUICK_WAIT_MS = 900;   // 第一章前这一遍:片子这么久没开播就走动画
-const SEE_MS = 700;          // 真城市的片子播完,末格停多久再上路线卡(第一章前这一遍只用剩下的时间)
+const SEE_MS = 700;          // 真城市的片子播完,末格停多久再上路线卡
+const FAST = 1.25;           // 真城市的片子最多放这么快:第一章前这一遍也等它放完,不赶那 4 秒
+const SLACK_MS = 1500;       // 按时长该放完了还没说放完,再等这么久就当放完
 const SWAP_MS = 120;         // 末格盖上去这么久才拆视频,中间不露底
 const QUICK_IMG_MS = 300;    // 底图这么久没到就先飞
 const TICK = 33;
@@ -79,7 +81,7 @@ Component({
   data: {
     dim: 0, farAt: '', labS: '', labF: '',
     attr: '\u00a9 OpenStreetMap 贡献者', persp: '', pad: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', litMode: '', blackOff: false, hazeOn: false, cloudGo: false, lvOn: false, etaOn: false, cardPre: true, legUp: false, flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
-    vmode: '', vsrc: '', vposter: '', vshow: false, imgHold: false, film: false, filmA: '', filmB: '', filmUp: false, filmEnd: false, filmCut: '',
+    vmode: '', vsrc: '', vposter: '', vshow: false, imgHold: false, film: false, filmA: '', filmB: '', filmUp: false, filmEnd: false,
     plain: false, leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
   observers: {
@@ -99,9 +101,9 @@ Component({
       this._born = Date.now(); this._quick = !!(this.data.card || {}).quick;   // 第一章前这一遍:从出现就算时间,没有黑幕和云
       if (FS.ok(this)) this.setData({ wk: true });   // worklet 驱动时不挂 .m3--sky 的 150ms transition 补间
       // 开场视频:有片子就先播片子,动画不起跑;片子不行再退回动画(_vFail)
-      const card = this.data.card || {}, f = (this.data.layout || {}).film, film = !card.leg && ready(f, this.data.look, this.data.pal), win = film && wx.getWindowInfo();
+      const card = this.data.card || {}, f = (this.data.layout || {}).film, film = !card.leg && ready(f, this.data.look, this.data.pal);
       this._film = film;   // 真城市的片子:首格垫着、末格先叠好(看不见),实时平面整层不露
-      if (film) this.setData({ film: true, filmA: f.first, filmB: f.last, filmCut: cut(win.windowWidth, win.windowHeight) });
+      if (film) this.setData({ film: true, filmA: f.first, filmB: f.last });
       const v = film ? { srcs: [f.src] } : arrify(this.data.video);
       if (v && v.srcs && v.srcs.length && !(this.data.card && this.data.card.leg)) { if (this.data.hold) this._vLater = v; else { this._vid = v; this._vStart(0); } }
       // wx:if 创建时 layout 已经在 properties 上,observer 不会为这个初值再跑,平面就不画,读数停在 0/0
@@ -209,12 +211,13 @@ Component({
       if (!this._vid || this._vPlaying) return;
       this._vPlaying = true; this._vClear();
       this.setData(Object.assign({ vshow: true, blackOff: true }, this._film ? { src: '' } : {}));   // 真城市的片子开播了就不会再退回去:底图放掉
-      this._vmax = setTimeout(() => this._vEnd(), this._quick ? Math.max(0, this._left4()) : FV.MAX_MS * motionScale());
+      this._vmax = setTimeout(() => this._vEnd(), this._film ? (this._long ? this._long + SLACK_MS : FV.MAX_MS) * motionScale() : this._quick ? Math.max(0, this._left4()) : FV.MAX_MS * motionScale());
     },
     /** 第一章前这一遍:离路线卡该出来还剩多少毫秒 */
     _left4() { return (RF.QUICK_MS - 1050) * motionScale() - (Date.now() - this._born); },
     /** 减弱动效:跳到最后一帧,卡直接在位。第一章前这一遍片子比剩下的时间长:放快(最多 2 倍),还放不完到点就收到终帧 */
     onVMeta(e) {
+      if (this._film) { this._long = (Number((e.detail || {}).duration) || 0) * 1000; if (this._quick) try { wx.createVideoContext('flyVideo', this).playbackRate(FAST); } catch (x) { /* 放不快就照常放 */ } return; }
       const long = (Number((e.detail || {}).duration) || 0) * 1000 / Math.max(1, this._quick ? this._left4() : 1);
       if (this._vid && this._quick && !this.data.reducedMotion && long > 1) try { wx.createVideoContext('flyVideo', this).playbackRate([1.25, 1.5, 2].find((r) => r >= long) || 2); } catch (x) { /* 放不快就到点收 */ }
       if (!this._vid || !this.data.reducedMotion || this._vPlaying) return;
@@ -231,7 +234,7 @@ Component({
       if (this._film) {   // 停在末格那张图上:先盖上去,再拆视频和首格
         this._seen = true; this.setData({ filmEnd: true });
         this._swap = setTimeout(() => { this._swap = null; this.setData({ vmode: 'end', vshow: false, filmA: '' }); }, SWAP_MS);
-        this._ct = setTimeout(() => { this._ct = null; this._vCard(false); }, this._skip ? 0 : this._quick ? Math.min(SEE_MS, Math.max(0, this._left4())) : SEE_MS * motionScale());
+        this._ct = setTimeout(() => { this._ct = null; this._vCard(false); }, this._skip ? 0 : SEE_MS * motionScale());
         return;
       }
       this.setData({ vmode: 'end', vshow: false });

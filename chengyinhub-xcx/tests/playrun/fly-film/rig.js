@@ -13,19 +13,22 @@ const launch = () => require('playwright').chromium.launch({ args: ['--use-gl=an
 const TYPE = { json: 'application/json', mp4: 'video/mp4', jpg: 'image/jpeg', webp: 'image/webp', png: 'image/png' }
 
 /** 在网页里画样片：一张白纸、一根线、几枚写着数的牌、右下角一行出处。t 到第几格 */
-const paint = ({ w, h, s, head }) => {
+const paint = ({ w, h, s, head, bare }) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#ece2cc'; x.fillRect(0, 0, w, h)
   x.strokeStyle = 'rgba(120,100,70,.13)'; x.lineWidth = w / 400; for (let i = 0; i < 26; i++) { x.beginPath(); x.moveTo(0, h * i / 13 - h / 2); x.lineTo(w, h * i / 13); x.stroke() }
-  const n = Math.max(1, Math.round(head * (s.route.length - 1))); x.strokeStyle = '#1f2dab'; x.lineWidth = w / 90; x.lineJoin = x.lineCap = 'round'; x.beginPath(); s.route.slice(0, n + 1).forEach((p, i) => (i ? x.lineTo(p[0] * w, p[1] * h) : x.moveTo(p[0] * w, p[1] * h))); x.stroke()
-  x.textAlign = 'center'; x.textBaseline = 'middle'; s.stops.forEach((p, i) => { const a = w * .055, X = p[0] * w + a, Y = p[1] * h - a; x.fillStyle = '#fbf6ea'; x.fillRect(X - a / 2, Y - a * .65, a, a * 1.3); x.fillStyle = '#1f2dab'; x.beginPath(); x.arc(X, Y, a * .34, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `700 ${a * .42}px serif`; x.fillText(i + 1, X, Y) })
-  x.textAlign = 'right'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = w / 180; x.font = `${w * .023}px sans-serif`; x.fillText('© OpenStreetMap 贡献者', w * .975, h * .984); return c.toDataURL('image/jpeg', .9)
+  if (!bare) { const n = Math.max(1, Math.round(head * (s.route.length - 1))); x.strokeStyle = '#1f2dab'; x.lineWidth = w / 90; x.lineJoin = x.lineCap = 'round'; x.beginPath(); s.route.slice(0, n + 1).forEach((p, i) => (i ? x.lineTo(p[0] * w, p[1] * h) : x.moveTo(p[0] * w, p[1] * h))); x.stroke()
+  x.textAlign = 'center'; x.textBaseline = 'middle'; s.stops.forEach((p, i) => { const a = w * .055, X = p[0] * w + a, Y = p[1] * h - a; x.fillStyle = '#fbf6ea'; x.fillRect(X - a / 2, Y - a * .65, a, a * 1.3); x.fillStyle = '#1f2dab'; x.beginPath(); x.arc(X, Y, a * .34, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = `700 ${a * .42}px serif`; x.fillText(i + 1, X, Y) }) }
+  x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = w / 180; x.font = `${w * .023}px sans-serif`; x.fillText('© OpenStreetMap 贡献者', w * .975, h * .984); return c.toDataURL('image/jpeg', .9)
 }
+/** 假的站图：一幅小风景 */
+const scene = (k) => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'), H = k * 57; x.fillStyle = `hsl(${H},45%,72%)`; x.fillRect(0, 0, 400, 300); x.fillStyle = '#fff3c4'; x.beginPath(); x.arc(90 + k * 40, 80, 34, 0, 7); x.fill(); x.fillStyle = `hsl(${H + 40},35%,38%)`; x.beginPath(); x.moveTo(0, 230); x.quadraticCurveTo(140, 110 + k * 12, 400, 210); x.lineTo(400, 300); x.lineTo(0, 300); x.fill(); return c.toDataURL('image/jpeg', .9) }
 /** 样片的全部文件 → { 'maps/1.json': …, 'f/0.jpg': … } */
 async function sample(b, manifest = S.manifest()) {
   const p = await b.newPage(), out = { 'maps/1.json': JSON.stringify(manifest), 'maps/a-camera.json': JSON.stringify(S.camera()), 'maps/a-film.mp4': Buffer.from('\0\0\0\x18ftypmp42') }
-  const draw = async (f, w, h) => Buffer.from((await p.evaluate(paint, { w, h, s: S.shot(f), head: f / (S.FRAMES - 1) })).split(',')[1], 'base64')
+  const draw = async (f, w, h, bare) => Buffer.from((await p.evaluate(paint, { w, h, bare, s: S.shot(f), head: f / (S.FRAMES - 1) })).split(',')[1], 'base64')
   for (let f = 0; f < S.FRAMES; f++) out[`f/${f}.jpg`] = await draw(f, 360, 780)
-  out['maps/a-first.jpg'] = await draw(0, 1080, 2340); out['maps/a-last.jpg'] = await draw(S.FRAMES - 1, 1080, 2340); await p.close(); return out
+  out['maps/a-first.jpg'] = await draw(0, 1080, 2340); out['maps/a-last.jpg'] = await draw(S.FRAMES - 1, 1080, 2340); out['maps/a-map.jpg'] = await draw(S.FRAMES - 1, 1080, 2340, true)
+  for (let k = 0; k < S.N; k++) out[`pic/${k}.jpg`] = Buffer.from((await p.evaluate(scene, k)).split(',')[1], 'base64'); await p.close(); return out
 }
 
 /** o：{ files, frames 片子几格, w h, look pal, nodes, reduced, play: 'ok' | 'err' 播不出来 | 'stuck' 一直不开播, art(名字) 宠物图, scale } */
@@ -49,7 +52,7 @@ async function open(b, o) {
   const go = async (ms, step = 40) => { for (let left = ms; left > 0; left -= step) { const d = Math.min(step, left); now += d; await p.evaluate((x) => window.SHOT.to(x), now); await tick(d) } }
   const at = (f, ...a) => p.evaluate(f, ...a), settle = () => at(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)) }))
   /** 等真的下载（网在假时钟外面） */
-  const until = async (f, what, ms = 8000) => { for (const t0 = Date.now(); !(await at(f)); await go(20)) if (Date.now() - t0 > ms) throw new Error('没等到 ' + what) }
+  const until = async (f, what, ms = 40000) => { for (const t0 = Date.now(); !(await at(f)); await go(20)) if (Date.now() - t0 > ms) throw new Error('没等到 ' + what) }
   await at((a) => window.FLY.prep(a), { base: S.BASE, nodes: o.nodes || S.nodes(), reduced: !!o.reduced, dice: o.dice })
   return { p, errs, logs, go, at, until, settle, shot: async (scale) => { await settle(); return p.screenshot({ type: 'jpeg', quality: 90, scale: scale || 'device' }) }, close: () => p.close() }
 }

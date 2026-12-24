@@ -1,5 +1,5 @@
 'use strict';
-/* 真城市的底：片子最后一格当地图，线和站照那一格的位置。回 { map, stops, pics } 交给 film.js 画，走法、时间、收拢都和别的底一样；对不上、没下来回 null，照旧走抽象路线。
+/* 真城市的底：片子最后一格当地图（不带线和站牌的那张：线、站都由手机画），线和站照那一格的位置。回 { map, stops, pics } 交给 film.js 画，走法、时间、收拢都和别的底一样；对不上、没下来回 null，照旧走抽象路线。
    o：{ film 见 playkit/utils/film.js, all 这条线所有的站 [{ name, k 是走过的第几站，没走过 -1 }], pics 走过的站的图, look, pal, sw, sh, image(地址, 毫秒, 哪块画布建), pen, make, wait }
    最后一格要切、要压淡，都画进二维画布，所以由 pen（二维离屏画布）建；切好的画布再上贴图 */
 const { keyOf } = require('../../utils/film.js');
@@ -12,8 +12,8 @@ const PALE = 0.46;  // 没走到的地方压淡多少
 
 async function real(o) {
   const { film: f, all, make } = o, e = f && f.end;
-  if (!e || !f.last || f.key !== keyOf(o.look, o.pal) || !all || e.at.length !== all.length || e.route.some((p) => p[1] > LOW)) return null;
-  const im = await o.image(f.last, o.wait, o.pen);
+  if (!e || !f.map || f.key !== keyOf(o.look, o.pal) || !all || e.at.length !== all.length || e.route.some((p) => p[1] > LOW)) return null;
+  const im = await o.image(f.map, o.wait, o.pen);
   if (!im || !shows(im, make, () => console.warn('[run-map] 底图画出来是空的'))) return null;
   const W = im.width, H = Math.round(im.height * LOW), a = H / W, part = (w, h, y, hh) => { const c = make(Math.round(w), Math.round(h)), x = c.getContext('2d'); x.drawImage(im, 0, y, W, hh, 0, 0, c.width, c.height); return [c, x]; };
   const k = Math.min(1, MAX_SIDE / H), [dark, x] = part(W * k, H * k, 0, H), n = 3, b = Math.min(1, MAX_SIDE / W, MAX_SIDE / (H / n));

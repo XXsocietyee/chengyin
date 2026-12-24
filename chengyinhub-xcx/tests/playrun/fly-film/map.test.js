@@ -6,7 +6,7 @@ const MS = 4000
 test('结局路线图', { skip: has ? false : '没有 playwright', timeout: 240000 }, async (t) => {
   const b = await launch(); t.after(() => b.close()); const files = await sample(b)
   const walk = async (o = {}, look) => {
-    const p = await open(b, { files, ...o }); await p.until(() => { const l = window.FLY._flyLayout; return l && (!l.film || l.film.last || l.film.end) }, '清单'); await p.go(300); await p.at(() => window.FLY.last()); await p.go(400)
+    const p = await open(b, { files, ...o }); await p.until(() => { const l = window.FLY._flyLayout; return l && (!l.film || l.film.map || l.film.end) }, '清单'); await p.go(300); await p.at(() => window.FLY.last()); await p.go(400)
     await p.until(() => (window.FLY.job() || {}).full, '底备好', 40000); const r = await p.at((MS) => { const j = window.FLY.job(); return { credit: j.credit, at: j.full.at(MS), box: j.full.boxes() } }, MS); if (look) await look(p, r); await p.close(); assert.deepEqual(p.errs, []); return r
   }
   await Promise.all([
@@ -20,11 +20,15 @@ test('结局路线图', { skip: has ? false : '没有 playwright', timeout: 2400
       const ms = await p.at(() => window.FLY.job().full.ms); assert.equal(ms, 4620); await p.at(() => window.FLY.take()); await p.go(100); assert.equal(await p.at(() => window.FLY.selectComponent('#stage').selectComponent('#run-map').data.credit), true)
       await p.at(() => { window.JOB = window.FLY.job() }); for (let i = 0; i < 200 && await p.at(() => !!window.FLY.job()); i++) await p.go(60); assert.equal((await p.at(() => window.FLY.state())).scene, 'passport'); assert.ok(await p.at(() => window.JOB.sheets.every((c) => c.width <= 1)), '画布没还')
     })),
-    t.test('没走过的站不亮、不立小图，走过的照旧', async () => { const n = S.nodes(); n[2].done = false
+    t.test('停下来小图不压着阿蓬；到站的小图是真的站图，没图那一站写站名', () => walk({}, async (p, r) => {
+      const [x, y] = r.at[S.N - 1], pet = [x - 82 * .3, y - 82 * .8, x + 82 * .3, y]; r.box.forEach((q, i) => assert.ok(Math.min(q[2], pet[2]) <= Math.max(q[0], pet[0]) + 1 || Math.min(q[3], pet[3]) <= Math.max(q[1], pet[1]) + 1, `停下来第 ${i + 1} 站的小图压着阿蓬`))
+      assert.equal(await p.at(() => window.FLY.job().pics.filter((im) => /\/pic\//.test(im.src) && im.naturalWidth).length), S.N - 1)
+    })),
+    t.test('没走过的站不亮、不立小图，走过的照旧', async () => { const n = S.nodes().map((q) => ({ ...q, imgUrl: '' })); n[2].done = false
       /* 停下来那一格，每枚小图的地方最暗有多暗：立着的是深色的牌，没立的是纸 */
       let dark; const r = await walk({ nodes: n }, async (p) => { dark = await p.at(() => { const j = window.FLY.job(), g = j.gl, k = g.drawingBufferWidth / 390, px = new Uint8Array(4); j.full.frame(1e6, 0); return j.full.boxes().map((q) => { let m = 255; for (const u of [0.25, 0.4, 0.6, 0.75]) for (const v of [0.2, 0.35, 0.5]) { g.readPixels(Math.round((q[0] + (q[2] - q[0]) * u) * k), Math.round(g.drawingBufferHeight - (q[1] + (q[3] - q[1]) * v) * k), 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); m = Math.min(m, (px[0] + px[1] + px[2]) / 3) } return Math.round(m) }) }) })
       assert.ok(dark.every((v, i) => (i === 2 ? v > 150 : v < 130)), '各站小图 ' + dark); assert.equal(r.credit, true); assert.equal(r.at.length, S.N, '站少了，后面的就挪位了') }),
     t.test('片子的站数和这条线对不上：走抽象路线，照样演', async () => { const r = await walk({ files: { ...files, 'maps/a-camera.json': JSON.stringify(S.camera(S.N - 1)) } }); assert.equal(r.credit, false); assert.equal(r.at.length, S.N) }),
-    t.test('末格没下来、配色不对：走抽象路线，照样演', async () => { for (const o of [{ files: { ...files, 'maps/a-last.jpg': 404 } }, { pal: 'red' }]) assert.equal((await walk(o)).credit, false) }),
+    t.test('不带线那张没下来、配色不对：走抽象路线，照样演', async () => { for (const o of [{ files: { ...files, 'maps/a-map.jpg': 404 } }, { pal: 'red' }]) assert.equal((await walk(o)).credit, false) }),
   ])
 })
