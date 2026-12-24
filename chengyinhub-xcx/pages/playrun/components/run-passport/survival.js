@@ -114,4 +114,4 @@ function dust(name, t, B) {
 const when = (s) => Math.round(PASS.open[0] + s / END * (PASS.open[1] - PASS.open[0]));
 const X = { fs: FS, soft: 1, tone, SH: tone.shell, PG: tone.block, shade: tone.shade, shadeStops: tone.shadeStops, REST, paint, light, card, open, press, tune, dust, tool: P.stamper, stub: P.plaque, bag: P.pinned, calm: CALM, cues: [[when(FLAT), 'snap'], [when(1570), 'tick'], [when(1740), 'tick']] };
 
-module.exports = { open: (o) => book(o, X), at: open, sway, clock, swing };
+module.exports = { open: (o) => book(o, X), at: open };

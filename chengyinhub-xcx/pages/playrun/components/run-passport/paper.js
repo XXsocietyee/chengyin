@@ -51,4 +51,4 @@ const light = (o, B) => ({ uPt: B.pt, uSe: [(SEAL.x - .5) * B.Z.W, SEAL.y * B.Z.
 const when = (s) => Math.round(PASS.open[0] + s / END * (PASS.open[1] - PASS.open[0]));
 const X = { fs: FS, tone, SH: tone.shell, PG: tone.block, shade: tone.shade, shadeStops: tone.shadeStops, REST, paint, light, open, press, tune, tool: P.stamper, stub: P.perforated, calm: TALLY.turn[1], cues: [[when(OPEN[1]), 'snap'], [when(DROP[0] + 225), 'tick'], [when(DROP[1] + 225), 'tick']] };
 
-module.exports = { open: (o) => book(o, X), at: open, fall };
+module.exports = { open: (o) => book(o, X), at: open };

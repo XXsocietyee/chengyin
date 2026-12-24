@@ -134,7 +134,8 @@ function shoot(E, B, F, o) {
   const u = { uM: P.M, uTr: tr, uV: [sw / 2, sh / 2, EYE, sc], uC: P.c ? [P.c[0] + mv.x, P.c[1] + mv.y] : [mx(F.shut[0], F.open[0], o.v) + mv.x, mx(F.shut[1], F.open[1], o.v) + mv.y], uB: [W / 2, H, rim, W * .03], uA, uQ, uO: [ca, sa, sm(.62, 1, q), 1 - sm(.93, 1, q)], uH, uW: [o.sweep, o.shine, o.rain, o.flash == null ? 9 : o.flash], uZ: E.size, uK: [n0[0] * Lt[0] + n0[1] * Lt[1] + n0[2] * Lt[2], o.dim || 0, 0, 0], uD: [0, 0, 0], uLf: NIL, uTw: 0, uLs: FLAT, uSd: 1, uWt: NIL, uBd: 0, uDk: o.dark || 0, uFa: o.fall || NIL, ...X.light(o, B) };
   const lo = { ...u, uF: [1, 1, 0], uF_low: 1 }, hi = { ...u, uF: [-1, ca, sa], uF_low: 0 }, Lf = o.leaf, Ls = o.leaves || (Lf ? [{ i: 0, t: Lf.t, k: Lf.k, tw: 0 }] : []), low = o.leaves ? o.low : Lf ? 1 : 0, page = (i) => (i ? E.clean : E.sheet), cast = o.cast || FLAT, shut = a > 178 * RAD;
   /* 桌面一直躺平：书在半空时，镜头给的那份位移只给书 */
-  draw('desk', M.desk, P.desk ? { ...lo, uM: P.desk, uTr: [0, 0, 0] } : lo, E.desk);
+  const bed = P.desk ? { ...lo, uM: P.desk, uTr: [0, 0, 0] } : lo;
+  if (B.moving) { /* 桌面已经由 backdrop 画好了：只把灯和影子乘上去 */ g.blendFunc(g.DST_COLOR, g.ZERO); draw('desk', M.desk, bed, E.white); E.over(); } else draw('desk', M.desk, bed, E.desk);
   const half = (k, t, w) => { draw('side', M.shell, { ...k, uI: X.SH }); draw('plate', M.plate, k); draw('side', M.block, { ...k, uI: X.PG }); if (shut) return; /* 合上了，里面看不见 */ draw('under', M.under, k); draw('page', M.page, { ...k, uWt: w || NIL }, t); };
   const bits = (s, k, up, side, lay = o.lay) => (lay || []).forEach((c) => { if (c.s === s && c.up === up && c.on > 0 && !gone(c)) draw('card', c.m, { ...k, uFd: 1, uD: [0, -c.lift * .30, side < 0 ? -2.4 - c.lift : c.lift], uSd: side, uA1: c.on, uI1: 0 }, c.t); });
   const cull = (on) => { if (on) g.enable(g.CULL_FACE); else g.disable(g.CULL_FACE); g.cullFace(g.BACK); };
@@ -167,8 +168,8 @@ const slabOf = (f, z0, z1, r) => (x, y, z) => { const a = f(x, y) + r, b = Math.
 /* 屋里的光：左上一扇窗，右边一条反光，下面是纸 */
 const room = (x, y, z) => { if (z <= .02) return .16 + .3 * cl(-z); const a = x / (z + .25), b = y / (z + .25), win = sm(-1.02, -.86, a) * (1 - sm(-.34, -.2, a)) * sm(-1.05, -.9, b) * (1 - sm(-.3, -.16, b)) * (1 - .55 * (1 - sm(.015, .05, Math.abs(a + .6)))) , str = sm(.62, .8, a) * (1 - sm(1.05, 1.3, a)) * (1 - sm(.5, 1, Math.abs(b))); return .1 + .3 * z * z + win * 2.5 + str * .7; };
 /* parts: [{d: 距离函数, box:[x0,y0,x1,y1], mat(p, n, v) → {c, s 光泽, m 金属, e 自发光, r 粗糙}}]，一件一张图 */
-async function toolBake(parts, Q, make, rest) { const all = (x, y, z) => { let m = 1e9; for (const p of parts) { const v = p.d(x, y, z); if (v < m) m = v; } return m; };
-  const L = []; for (const P of parts) { const [x0, y0, x1, y1] = P.box, W = Math.ceil((x1 - x0) * Q), H = Math.ceil((y1 - y0) * Q), c = make(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), D = im.data, d = P.d, px = 1 / Q; for (let j = 0; j < H; j++) { if (j % 24 === 23) await rest(); for (let i = 0; i < W; i++) { const sx = x0 + (i + .5) * px, sy = y0 + (j + .5) * px; let X = sx, Y = sy * CA + SA * 170, Z = -sy * SA + CA * 170, t = 0, best = 1e9, bt = 0, hit = 0; for (let s = 0; s < 70 && t < 260; s++) { const v = d(X, Y - SA * t, Z - CA * t); if (v < best) { best = v; bt = t; } if (v < .03) { hit = 1; break; } t += Math.max(v * .9, .04); } const al = hit ? 1 : 1 - best / px; if (al <= 0) continue; t = hit ? t : bt; Y -= SA * t; Z -= CA * t; const e = .6; let nx = d(X + e, Y, Z) - d(X - e, Y, Z), ny = d(X, Y + e, Z) - d(X, Y - e, Z), nz = d(X, Y, Z + e) - d(X, Y, Z - e), l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+async function toolBake(parts, Q, make, rest, lap) { const all = (x, y, z) => { let m = 1e9; for (const p of parts) { const v = p.d(x, y, z); if (v < m) m = v; } return m; };
+  const L = []; for (const P of parts) { const [x0, y0, x1, y1] = P.box, W = Math.ceil((x1 - x0) * Q), H = Math.ceil((y1 - y0) * Q), c = make(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), D = im.data, d = P.d, px = 1 / Q; for (let j = 0; j < H; j++) { if (j % 24 === 23) { lap('章'); await rest(); } for (let i = 0; i < W; i++) { const sx = x0 + (i + .5) * px, sy = y0 + (j + .5) * px; let X = sx, Y = sy * CA + SA * 170, Z = -sy * SA + CA * 170, t = 0, best = 1e9, bt = 0, hit = 0; for (let s = 0; s < 70 && t < 260; s++) { const v = d(X, Y - SA * t, Z - CA * t); if (v < best) { best = v; bt = t; } if (v < .03) { hit = 1; break; } t += Math.max(v * .9, .04); } const al = hit ? 1 : 1 - best / px; if (al <= 0) continue; t = hit ? t : bt; Y -= SA * t; Z -= CA * t; const e = .6; let nx = d(X + e, Y, Z) - d(X - e, Y, Z), ny = d(X, Y + e, Z) - d(X, Y - e, Z), nz = d(X, Y, Z + e) - d(X, Y, Z - e), l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       const M = P.mat([X, Y, Z], [nx, ny, nz]); if (M.n) { nx += M.n[0]; ny += M.n[1]; nz += M.n[2] || 0; l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l; }
       let sh = 1; { let u = 2.5; for (let s = 0; s < 14 && u < 70; s++) { const v = all(X + nx + LG[0] * u, Y + ny + LG[1] * u, Z + nz + LG[2] * u); sh = Math.min(sh, 5 * v / u); if (sh <= 0) { sh = 0; break; } u += Math.max(v, 2); } } let ao = 0; for (const u of [2, 6, 13]) ao += cl((u - all(X + nx * u, Y + ny * u, Z + nz * u)) / u) * .33; ao = 1 - ao * .85;
       const df = Math.max(0, nx * LG[0] + ny * LG[1] + nz * LG[2]) * mx(.12, 1, sh), vn = ny * SA + nz * CA, f = Math.pow(1 - cl(vn), 4), rx = 2 * vn * nx, ry = 2 * vn * ny - SA, rz = 2 * vn * nz - CA, en = room(rx, ry, rz) * mx(.35, 1, sh) * ao, amb = (.2 + .16 * nz) * ao, hx = LG[0], hy = LG[1] + SA, hz = LG[2] + CA, hl = Math.hypot(hx, hy, hz), sp = Math.pow(cl((nx * hx + ny * hy + nz * hz) / hl), M.p || 40) * sh, o = (j * W + i) * 4; for (let k = 0; k < 3; k++) { const b = M.c[k] / 255, lin = b * b; let v = M.m ? lin * (en * 1.5 + df * .5 + amb * .5) * M.m + lin * (df * .9 + amb) * (1 - M.m) : lin * (df * 1.25 + amb); v += (M.s || 0) * (en * (.045 + .6 * f) + sp * .55) + (M.e ? M.e[k] / 255 : 0); v = v / (1 + v * .28); D[o + k] = 255 * Math.sqrt(cl(v)); } D[o + 3] = 255 * cl(al); } } g.putImageData(im, 0, 0); L.push({c, x: x0, y: y0, w: W / Q, h: H / Q, z: P.neck ? 22 : P.z, up: P.z, neck: P.neck}); } return L; }
@@ -266,7 +267,7 @@ async function book(o, X) {
     for (const k in X.fs) E.P[k] = E.program(VS, X.fs[k], ['aP', 'aN', 'aU'], k);
     E.draw = (k, m, u, t) => { const g = gl; if (t) E.bind(0, t); E.set(E.P[k], u); g.bindBuffer(g.ARRAY_BUFFER, m.v); [[3, 0], [3, 12], [2, 24]].forEach(([n, f], i) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 32, f); }); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, m.i); g.drawElements(g.TRIANGLES, m.n, g.UNSIGNED_SHORT, 0); };
     lap('着色器'); await rest();
-    const B = { Z, X, F, seed, trip, photos, make, rest, lap, S, k: Math.min(S * 2, 2040 / (H * 2)), cards: [], E };
+    const B = { Z, X, F, seed, trip, photos, make, rest, lap, S, k: Math.min(S * 2, 2040 / (H * 2)), cards: [], E, moving: !!o.backdrop }; E.white = E.blank(1, 1, new Uint8Array([255, 255, 255, 255]));
     await X.paint(E, B, o);   // 给 E.sheet clean fo patch front desk，B.cards、B.pt
     E.cards = B.cards.map((c) => { const q = { ...c, m: cardMesh(E.put, W, c), tx: E.tex(c.c) }; c.c = null; return q; });
     lap('贴照片'); await rest();
@@ -280,7 +281,7 @@ async function book(o, X) {
     if (X.bag) bag = X.bag(bag, B);
     const spot = (q) => [q.x + q.w / 2 - W / 2, q.up ? H - q.y - q.h / 2 : q.y + q.h / 2], things = bag.map((q) => ({ id: q.id, of: q.of, s: 1, up: q.up, at: q.at, m: thingMesh(E.put, q, ...spot(q)), t: E.tex(q.c) }));
     lap('清点上显卡'); await rest();
-    const tool = await toolBake(X.tool(trip), 1.5, make, rest), toolTex = tool.map((l) => { const t = E.tex(l.c); l.c = null; return t; });
+    const tool = await toolBake(X.tool(trip), 1.1, make, rest, lap), toolTex = tool.map((l) => { const t = E.tex(l.c); l.c = null; return t; });
     lap('章'); await rest();
 
     const lays = { shade: E.program(LAYVS, SHADEFS, ['a'], 'shade'), tool: E.program(LAYVS, TOOLFS, ['a'], 'tool') }, dust = X.dust && { p: E.program(DUSTVS, DUSTFS, ['a', 'b'], 'dust'), b: gl.createBuffer() };
@@ -329,4 +330,4 @@ async function book(o, X) {
   } catch (e) { E.off(); throw e; }
 }
 
-module.exports = { book, layout, falling, pressing, closing, turning, lying, ticket, slope, seg, sway: jolt, cardMesh, LIB, FALL, TOP, SPAN, tool: { FOOT, slab: slabOf, lathe, wood, brass, ns, fb }, print: { photo, stick } };
+module.exports = { book, layout, falling, pressing, closing, turning, lying, ticket, slope, seg, LIB, FALL, TOP, SPAN, tool: { FOOT, slab: slabOf, lathe, wood, brass, ns, fb }, print: { photo, stick } };
