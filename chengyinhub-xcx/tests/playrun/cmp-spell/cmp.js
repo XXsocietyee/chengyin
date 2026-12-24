@@ -6,15 +6,17 @@
 //   加 --long：一套主题一张长图 <主题>.jpg，每格写毫秒；--out 是放长图的目录，--raw 放原图。--stub 照后端的样子给空格子补上残笔，图名多一个「-残笔」
 //   加 --long --probe：不出图，从判错、判对、读回复那一刻起逐帧量两边：整屏抖了多少、题面和「提示」多淡、成品图在哪
 //   加 --long --gate 目录：只走一遍手拖的，另存七张原尺寸单格 <主题>-<序号>-<时刻>.jpg（390×844 的两倍）
+//   加 --long --stub --burst 目录：从「错」露出来数 0 到 400 毫秒，每 33 毫秒左右一张，拼成 <主题>-判错连续.jpg；再说两边何时起抖、何时最暗、何时亮回来
 // 两边都用假时钟：帧、定时器、CSS 过渡都按同一个时间走。
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http');
 const { chromium } = require('playwright');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const { back } = require('../m5-0/back.js');
 const { freeze, PUMP_INIT } = require('./css-clock.js');
+const { strip } = require('../cmp-sorting/lib.js');
 const XCX = path.resolve(__dirname, '../../..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A.splice(i, 2)[1]; };
-const PROTO = path.resolve(opt('--proto', process.env.DICE_PROTO || path.join(XCX, '../../proto'))), OUT = path.resolve(opt('--out', path.join(os.tmpdir(), 'cmp-spell'))), WORD = opt('--word', ''), MISS = opt('--miss', '0,1').split(',').map(Number), MORE = opt('--more', '镇武平安'), ONLY = opt('--only', ''), STOP = opt('--stop', ''), RAW = opt('--raw', ''), GATE = opt('--gate', ''), DPR = GATE ? 2 : 1, flag = (k) => A.includes(k) && !!A.splice(A.indexOf(k), 1), LONG = flag('--long'), STUB = flag('--stub'), PROBE = flag('--probe');
+const PROTO = path.resolve(opt('--proto', process.env.DICE_PROTO || path.join(XCX, '../../proto'))), OUT = path.resolve(opt('--out', path.join(os.tmpdir(), 'cmp-spell'))), WORD = opt('--word', ''), MISS = opt('--miss', '0,1').split(',').map(Number), MORE = opt('--more', '镇武平安'), ONLY = opt('--only', ''), STOP = opt('--stop', ''), RAW = opt('--raw', ''), GATE = opt('--gate', ''), BURST = opt('--burst', ''), DPR = GATE || BURST ? 2 : 1, flag = (k) => A.includes(k) && !!A.splice(A.indexOf(k), 1), LONG = flag('--long'), STUB = flag('--stub'), PROBE = flag('--probe');
 const [look = 'paper', pal = 'default'] = A, SITE = path.join(PROTO, 'proto/run/site');
 
 const serve = (dir) => new Promise((ok) => { const s = http.createServer((q, r) => { const f = path.join(dir, path.normalize(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(dir) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0, '127.0.0.1', () => ok(s)); });
@@ -50,7 +52,8 @@ const SIDE = {
 function Side(name, page, clip) {
   const S = { t: 0, page, name, shots: {}, info: {} }, isP = name === 'proto', ev = (f, a) => page.evaluate(f, a), dir = path.join(OUT, [look, pal, WORD && 'word'].filter(Boolean).join('-'));
   if (!LONG) fs.mkdirSync(dir, { recursive: true });
-  const tick = async (d) => { if (isP) { await page.clock.runFor(d); await ev((m) => PUMP(m), d); } else await ev(async (m) => { await SHOT.to(SHOT.t + m); PUMP(m); }, d); S.t += d; };
+  // 过渡先走、帧后跑，和浏览器一样；帧里新起的从零算起。反过来的话，一段过渡被下一段接走时少走一帧，抖的幅度会小一半
+  const tick = async (d) => { if (isP) { await ev((m) => PUMP(m), d); await page.clock.runFor(d); await ev(() => PUMP(0)); } else await ev(async (m) => { PUMP(m); await SHOT.to(SHOT.t + m); PUMP(0); }, d); S.t += d; };
   // 一拍一帧，只走 16 的整数倍：零头会让小程序那边多出一个 1 毫秒的碎帧，显影是按帧走的，就比网页快一半；一拍两帧的话，中间那帧起的过渡会差 16 毫秒
   S.go = async (ms) => { for (let l = Math.max(1, Math.round(ms / 16)); l > 0; l -= 1) await tick(16); };
   // 长图：这一刻是什么状态、走了几毫秒，两边各自量
@@ -92,6 +95,14 @@ async function walkProbe(S, need, badCh) {
   await S.at('判错', '错', 0); await probe(S, '错', 2700, '判错'); await S.go(1300); const o = [c[L].x + c[L].w * 0.5, c[L].y + c[L].h * 0.5]; await S.down(o); await S.go(66); await S.up(o); await S.go(300);
   await S.carry(need[L], c[L]); await S.go(400); await rub(c[L]); await S.at('判对', '对', 0); await probe(S, '对', 320, '判对'); await S.at('读', '读', 0); await probe(S, '读', 800, '读');
 }
+// 判错那一下的连续帧。一拍 16 毫秒，取离 33 的倍数最近的那一拍
+async function walkBurst(S, need, badCh) {
+  await S.at('能动以后', '能动', 1300); const c = await S.cells(), L = c.length - 1, isP = S.name === 'proto', when = Array.from({ length: 13 }, (_, i) => Math.round(i * 33.3 / 16));
+  for (let i = 0; i <= L; i++) { await S.carry(i === L ? badCh : need[i], c[i]); await S.go(400); const P = S.rub(c[i]); await S.down(P[0]); if (i === L) { S.z = await S.page.evaluate(RULER, isP); S.pre = []; const go = S.go; S.go = async (ms) => { for (let l = Math.max(1, Math.round(ms / 16)); l > 0; l -= 1) { await go(16); S.pre.push([(await S.age())[0], await S.page.evaluate(RULER, isP)]); } }; await S.path(P, 1100); await S.up(P[6]); while (!S.pre.some((q) => q[0] === '错')) await S.go(16); S.go = go; } else { await S.path(P, 1100); await S.up(P[6]); } }
+  const k0 = S.pre.findIndex((q) => q[0] === '错'); S.late = S.pre.length - 1 - k0; S.trace = S.pre.map((q) => q[1]); S.k0 = k0; S.isP = isP; S.rest = [S.z.x, S.z.y]; S.pics = {}; S.shake = [];
+  for (let i = S.late; i <= 170; i++) { const n = when.indexOf(i); if (i > S.late) { await S.go(16); S.trace.push(await S.page.evaluate(RULER, isP)); } const q = S.trace[k0 + i]; if (n >= 0) { await S.now('b' + n); S.pics['b' + n] = S.shots['b' + n]; S.shake[n] = { ms: i * 16, 题面: [q.x, q.y, q.q], 提示: [q.h] }; } }
+}
+const when0 = (S) => { const ms = (i) => (i < 0 ? '没有' : (i - S.k0) * 16), T = S.trace, a = T.findIndex((q) => Math.abs(q.x - S.z.x) + Math.abs(q.y - S.z.y) > 0.05), d = T.findIndex((q) => q.q < 0.995), min = Math.min(...T.map((q) => q.q)), k = T.findIndex((q) => q.q <= min + 0.005), l = T.findIndex((q, i) => i > k && q.q > 0.995); return `起抖 ${ms(a)}；开始让开 ${ms(d)}；最暗 ${ms(k)}（${min}）；亮回来 ${ms(l)}`; };
 async function walkLong(S, need, badCh) {
   await S.at('开场', '开场', 264); await S.at('开场 ', '开场', 561); await S.at('开场  ', '开场', 858); await S.at('示范最大', '能动', 1325); await S.at('能动以后', '能动', 2000); await S.go(300);
   const c = await S.cells(), L = c.length - 1, rub = async (q, marks) => { const P = S.rub(q); await S.down(P[0]); await S.path(P, 1100, marks); await S.up(P[6]); }, sh = S.shot; S.shot = S.now;
@@ -186,7 +197,8 @@ async function long(b, port, errs, need, badCh) {
     ['判错', '判对', '读'].forEach((k) => { console.log(`— ${look} ${k}：毫秒 | 网页 抖 题面 提示 图上沿 图宽 | 小程序 同`); P.rows[k].forEach(([t, a], i) => { const [u, b2] = H.rows[k][i], one = (v, z) => `${(v.x - z.x).toFixed(1)},${(v.y - z.y).toFixed(1)} ${v.q} ${v.h} ${v.m} ${v.w}`; console.log(`${t}/${u} | ${one(a, p0)} | ${one(b2, h0)}`); }); });
     return;
   }
-  if (GATE) { const [P, H] = await both((S) => walkLong(S, need, badCh)); await gateSheet(b, P, H, { 开场: '开场  ', 拖到一半: '拖到一半', 判错: '判错', 错1秒: '错1秒', 判对: '判对', 对1秒: '答对以后', 站定: '站定' }); return; }
+  if (BURST) { const [P, H] = await both((S) => walkBurst(S, need, badCh)); if (errs.length) return; if (P.late || H.late) throw new Error(`没停在「错」那一拍：${P.late} / ${H.late}`); fs.mkdirSync(BURST, { recursive: true }); console.log(await strip(P, H, path.join(BURST, `${look}-判错连续.jpg`))); console.log(`从「错」露出来数，毫秒\n网页：${when0(P)}\n小程序：${when0(H)}`); return; }
+  if (GATE) { const [P, H] = await both((S) => walkLong(S, need, badCh)); await gateSheet(b, P, H, { 开场: '开场  ', 拖到一半: '拖到一半', 判错: '判错', 错1秒: '错1秒', 判对: '判对', 对1秒: '答对以后', 站定: '站定', 能动: '能动以后', 放下: '放下' }); return; }
   const R = await Promise.all([both((S) => walkLong(S, need, badCh)), both((S) => walkTap(S, need, '点按钮 · ')), both((S) => walkTap(S, need, '减弱动态 · '), true)]), all = (i) => ({ shots: Object.assign({}, ...R.map((x) => x[i].shots)), info: Object.assign({}, ...R.map((x) => x[i].info)) });
   await longSheet(b, all(0), all(1));
 }
