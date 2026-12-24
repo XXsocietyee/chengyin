@@ -37,7 +37,7 @@ test('优势留大的、劣势留小的：两颗停下写着的就是 rolls；�
   for (const [k, n, other] of [['优势', 15, 6], ['劣势', 6, 15]]) for (const o of [{}, { reduced: true }, { gl: false }, { gl: false, W: 320, H: 568 }]) {
     const x = deal(MORE[k], o); await x.until('wait'); assert.ok(x.s.die.mate, '掷之前手里就是两颗'); x.s.flow.cast([.2, -1.3]); await x.until('sum'); const m = x.s.die.mate, tag = k + JSON.stringify(o); assert.equal(x.s.flow.cur.n, n); assert.equal(x.s.flow.cur.other, other);
     if (!x.flat) assert.deepEqual([x.s.die, m].map(q => shown(q.body, x.s.scene.view).num), [n, other], tag); await x.until(['ask', 'done']); await x.go(64); if (x.flat) assert.match(x.view.flatC, new RegExp(`\\|${other}\\|`), tag); else assert.equal(m.body.num, other);
-    const a = x.s.die.at(), b = m.at(); assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r - 1, tag); [a, b].forEach(q => assert.ok(q.x - q.r >= 4 && q.x + q.r <= x.W - 4, tag + ' 出屏 ' + q.x)); const total = x.s.flow.cur.total; assert.equal(x.s.flow.shown, total); x.free();
+    const a = x.s.die.at(), b = m.at(); assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r - 1, tag); [a, b].forEach(q => assert.ok(q.x - q.r >= 4 && q.x + q.r <= x.W - 4, tag + ' 出屏 ' + q.x)); if (!x.flat && !o.reduced) assert.ok(a.y + a.r <= x.H - 144 - 14, tag + ' 压到加成那一排 ' + (a.y + a.r)); const total = x.s.flow.cur.total; assert.equal(x.s.flow.shown, total); x.free();
     if (k === '劣势') { const v = createServer(MORE[k]); v.act('roll', { at: 'mid' }); const y = rig({ kind: 'mid', run: v.state(), ...o }); await y.go(600); assert.equal(y.s.flow.st, 'ask'); assert.ok(y.s.die.mate); if (!y.flat) assert.equal(y.s.die.mate.body.num, 15); y.free(); }
   }
 });
@@ -50,6 +50,13 @@ test('事先不知道是两颗、换画布、切后台、按返回：都不丢�
 
 test('放图的骰子也有两颗：抠出来的格子写着的就是 rolls，不出屏，同时用的图不超过原来的上限', async () => {
   const { deal: film, face, quiet } = require('./drawn.js'); for (const [k, n, other] of [['优势', 15, 6], ['劣势', 6, 15]]) for (const reduced of [false, true]) { const x = film(MORE[k], { by: 'film', look: 'paper', pal: 'default', reduced }); await x.until('wait'); x.s.flow.cast([.3, -1.2]); await x.until('sum'); await quiet(x); assert.equal(x.s.scene.film, true); await x.go(16); const m = x.s.die.mate; assert.equal(face(m.body), other); assert.equal(x.s.flow.cur.n, n); await x.until(['ask', 'done']); await x.go(400); [x.s.die.at(), m.at()].forEach(c => assert.ok(c.x - c.r >= 4 && c.x + c.r <= 386, k + ' 出屏')); assert.ok(x.s.scene.art.peak <= 3); x.free(); }
+});
+
+test('分高下时那条光从右边走，不从退下的那颗后面穿；反例：摆在光上的就查得出来', async () => {
+  const { road } = require('../../run-win/engine/win.js'); for (const [W, H] of [[320, 568], [360, 640], [390, 844], [430, 932]]) {
+    const x = deal(MORE['优势'], { W, H }); await x.until('wait'); x.s.flow.cast([.2, -1.2]); await x.until('show'); const V = x.s.scene.view, d = x.s.die, r = x.s.rival, pet = x.s.pet.here, line = road(V, [d.pos.x, d.pos.y, d.pos.z], r.body.p, [pet.x, 0, -pet.d], 16, d.at(), r.at()).dots.map(q => V.proj(...q)), clear = c => Math.min(...line.map(q => Math.hypot(q.x - c.x, q.y - c.y) - c.r));
+    assert.ok(clear(x.s.die.mate.at()) > 20, W + ' ' + clear(x.s.die.mate.at())); assert.ok(clear({ x: line[9].x, y: line[9].y, r: 60 }) < 20); x.free();
+  }
 });
 
 /* ---------- 3 加成那一排 ---------- */

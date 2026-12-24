@@ -53,8 +53,8 @@ function twin(size) {
     };
   };
 }
-/* 停稳以后，从镜头平时站的地方算 [横, 远]：留下的往前、偏右一点，另一颗退到左后边。再往右就压到对手那颗 */
-const TIDY = .34, FRONT = 1.2, BESIDE = -3.4;
+/* 停稳以后，从镜头平时站的地方算 [横, 远]：留下的往前，另一颗退到左后边。再往右，两颗之间那条光就没地方走，会绕到左边从退下的那颗后面穿 */
+const TIDY = .34, FRONT = .4, BESIDE = -3.8;
 function pair(S, A, B) {
   const W = S.view.W, two = [A, B], bods = two.map(K => K.body), [a, b] = bods, gl = !!a.U, flat = B.flat || b, Y = INR * a.R, gap = W * HOLD + 10, rolling = A.state === 'roll'; let to = null, from, t = 1, tm = 0, sway = 0, was, called, turn, over; const az = p => Math.atan2(-p[0], -p[2]);
   two.forEach((K, i) => { (K.flat || K.body).hold = HOLD; if (gl) K.home.x += (i ? 1 : -1) * gap / 2 * A.home.z / S.view.f; });
@@ -65,7 +65,7 @@ function pair(S, A, B) {
   /* 主的亮着，副的暗下去，点数还看得清 */
   const seat = () => {
     to = 1; t = S.reduced ? 1 : 0;
-    if (gl) { const d = clamp(-a.p[2] - 1.2, 1.6 - A.home.z, 3 - A.home.z); from = bods.map(q => q.p); to = [[FRONT, Y, -d], [BESIDE, Y, -d - 2.4]]; turn = bods.map((q, i) => [q.q, az(to[i]) - az(q.p)]); over = a.p[0] - b.p[0] < 4 ? 7 : .5; move(); B.dusk(.36, .35); } else if (B.flat) flat.tone = 'off'; else b.off(.4);
+    if (gl) { const d = clamp(-a.p[2] - 1.2, 2.2 - A.home.z, 3 - A.home.z); from = bods.map(q => q.p); to = [[FRONT, Y, -d], [BESIDE, Y, -d - 4]]; turn = bods.map((q, i) => [q.q, az(to[i]) - az(q.p)]); over = a.p[0] - b.p[0] < 4 ? 7 : .5; move(); B.dusk(.36, .35); } else if (B.flat) flat.tone = 'off'; else b.off(.4);
   };
   ['show', 'hint', 'grab', 'spin', 'throw', 'abort', 'skip', 'luck', 'turn', 'reset', 'breathe', 'seen', 'heat'].forEach(m => { const f = A[m]; A[m] = (...q) => { if (/^(gr|th|re)/.test(m)) { to = null; flat.visible = true; if (b.off) b.off(0); } if (m !== 'heat' || !to) B[m](...q); return f(...q); }; });
   const {land, carry, on, free} = A;
