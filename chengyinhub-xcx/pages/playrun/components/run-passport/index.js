@@ -12,7 +12,7 @@
    画布画不出来就换成能翻的平页：一面纸画什么在 page.js，翻页的数在 book.js，翻的那一下在 turn-gl.js，底下一直有「回到票夹」。 */
 const base = require('../../core/base-behavior.js');
 const { canvasClock } = require('../../core/clock.js');
-const { pickCanvas, fitScale, sizeCanvas, freeCanvas } = require('../../core/canvas.js');
+const { pickCanvas, fitScale, sizeCanvas, freeCanvas, loseContext } = require('../../core/canvas.js');
 const { faces } = require('./model.js');
 const share = require('./share.js');
 const { SEAL, FOOT, measure, fit, seedOf } = require('./kit.js');
@@ -69,7 +69,7 @@ Component({
       const { trips, at, seen, wait, actions } = this.data.data || {}, none = !trips || !trips.length;
       if (!this._ready || (none && !seen)) return;
       const was = from && this._job && this._job.film ? this._job.film.place : null;
-      this._close();
+      this._close(true);
       const win = wx.getWindowInfo();
       const all = none ? [] : faces(trips);
       const job = { all, box: layout(win.windowWidth, win.windowHeight), dpr: win.pixelRatio || 2, sheets: new Map(), book: createBook(all.length, seen ? 1 : at || 0), clock: canvasClock(null), seen: !!seen };
@@ -222,6 +222,7 @@ Component({
         canvas.height = Math.round(h * k);
         const ctx = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
         if (!ctx) return;
+        job.turnGl = ctx;
         job.turn = createTurn(ctx, job.box, k);
         job.glCanvas = canvas;
         job.clock = canvasClock(canvas);
@@ -373,7 +374,8 @@ Component({
       if (!job || !job.sceneBook) return;
       if (job.gl.isContextLost && job.gl.isContextLost()) this._open(true); else if (job.film) job.film.run();
     },
-    _close() {
+    // again：马上接着再开，画布可能还是那一块，画笔不能还，还了就再也画不出来
+    _close(again) {
       const job = this._job;
       if (!job) return;
       this._job = null;
@@ -382,6 +384,7 @@ Component({
       if (job.film) job.film.off();
       if (job.sceneBook) job.sceneBook.off();
       if (job.assets) job.assets.free();
+      if (!again) [job.gl, job.turnGl].forEach(loseContext);
       (job.flat || []).concat(job.glCanvas, job.seal, ...job.sheets.values()).forEach(freeCanvas);
       if (this._ready) this.setData({ on: false, turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, blank: null });
     },
