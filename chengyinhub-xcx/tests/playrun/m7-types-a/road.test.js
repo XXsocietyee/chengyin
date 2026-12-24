@@ -35,7 +35,7 @@ test('没开掷骰：残笔和大词照旧不带，画面不变', async (t) => {
   for (const kind of ['spell', 'order']) { const w = await open({ kinds: [kind], face: FEED[kind] }); await w.enter(); await w.start(1); assert.ok(kind === 'spell' ? kid(w).data.slots.every((s) => !s.stub) : kid(w).data.hasWord === false); w.close() }
 })
 
-test('掷骰：排序捋完才裂，只报一次 wrong，掉心一次、震一次；没捋完就去挪条不补报', async (t) => {
+test('掷骰：排序答错只报一次 wrong，掉心一次、震一次；没裂就去挪条不补报', async (t) => {
   const w = await start(t, 'order'), stage = w.stage.c, seen = [], felt = [], go = stage._go, fire = w.shell.fireFeel
   stage._go = function (e) { if (e.type === 'seen') seen.push(e.what); return go.call(this, e) }; w.shell.fireFeel = function (n) { felt.push(n); return fire.call(this, n) }
   const wrong = () => felt.filter((n) => n === 'wrong').length, settle = async () => { w.shell.onSettle({ detail: { seq: kid(w).receipt.seq } }); await w.until(() => w.ph === 'play', '又能排') }

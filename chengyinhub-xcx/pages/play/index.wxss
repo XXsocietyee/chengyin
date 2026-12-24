@@ -2762,7 +2762,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look-dice.look--paper.look-palette--default .chfull.is-proto .fx-story__act { background: rgba(var(--lk-ink-rgb), .11); } /* ds-ok 乌金笺是深纸，顶栏的圆钮跟着深（网页并排量的） */
 .cyb.look-dice.look--paper.look-palette--default { --cyb-bg: rgba(62,57,51,.82); } /* ds-ok 返回钮在 .play 外面,单写一条,原型 run.css:72 */
 .play.look-dice .chfull.is-proto .compass__dist { margin-top: 0; padding: 4rpx 0 0; background: none; } /* 网页罗盘下的字没有底托：正文到这里已经收住，不会压着；带底托会把罗盘顶偏、挤着红印 */
-.play.look-dice .chfull.is-proto .theme-gpill { padding: 0 19.23rpx; border-radius: 25rpx; clip-path: none; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif; font-size: 23.08rpx; line-height: 1; } /* ds-ok 网页 .gpill 四套同一颗:26 高、左右 10、字 12、圆角 13,不切角 */
+.play.look-dice .chfull.is-proto .theme-gpill { clip-path: none; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif; line-height: 1; } /* 网页 .gpill 四套同一颗:不切角;高、左右、字号、圆角上面 .is-proto 那条已经一样 */
 .play.look-dice.look--paper .chfull.is-proto .ch-route { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */
 .dice-lost { position: fixed; left: var(--cy-space-4); right: var(--cy-space-4); z-index: 107; }
