@@ -158,7 +158,7 @@ function Play(o) {
   const ready = () => m0.full() && m0.vs.every(covered);
   const at = (x, y) => m0.vs.find((v) => x >= v.x && x < v.x + B.cw && y >= v.y && y < v.y + B.ch);
   const mine = (x, y) => [(x - B.x) * D, (y - B.y) * D]; // 组件里的 px → 图像素
-  const touched = () => { stopDemo(); m.I = 1; G.idle = now(); };
+  const touched = () => { stopDemo(); m.I = 1; G.cut = false; G.idle = now(); };
 
   function put(b, v, sure) {
     if (!free()) return;
@@ -198,7 +198,7 @@ function Play(o) {
     clock.kick(loop);
   }
   function judge(t) {
-    if (G.said || !free() || G.down || t - G.idle < 0.3 || !ready() || (cy && t - G.idle < 0.8)) return;
+    if (G.said || G.cut || !free() || G.down || t - G.idle < 0.3 || !ready() || (cy && t - G.idle < 0.8)) return;
     G.said = true;
     G.wait = t;
     G.dim = false;
@@ -237,16 +237,18 @@ function Play(o) {
       if (!hand) return;
       const h = hand;
       board_.cancel();
+      G.cut = false;
       if (h.mv >= 7) return;
       const v = at(h.x, h.y);
       if (v) m0.last = v;
       if (m0.full() && !ready()) scrub();
       else if (v && v.tile && id[(h.y | 0) * B.RW + (h.x | 0)] === v.no) take(v);
     },
-    // 来电、下拉打断：松开手，已经摸出来的留着
+    // 第二根手指、来电、下拉打断：松开手，已经摸出来的留着；正好摸满了也不交，手再碰一下才算
     cancel() {
       if (!hand) return;
       hand = null;
+      G.cut = true;
       G.down = false;
       G.idle = now();
       out.fire('busy', { on: false });
@@ -321,8 +323,8 @@ function Play(o) {
   function demo() {
     if (!free() || G.down || tile || (G.demo && !(G.demo.sweep && now() < G.demo.t))) return;
     const kind = m0.full() ? 'rub' : 'put';
-    if (kind === 'rub' && ready()) return;
-    G.demo = { t: Math.max(now(), G.t + 0.75), kind, v: m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))), k: m0.tiles.findIndex((b) => !b.v), p: null };
+    if (kind === 'rub' && ready() && !G.cut) return;
+    G.demo = { t: Math.max(now(), G.t + 0.75), kind, v: m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))) || m0.vs[0], k: m0.tiles.findIndex((b) => !b.v), p: null };
     clock.kick(loop);
   }
   function stopDemo() { if (!G.demo) return; G.demo = null; pad(0, 0, false); ghost(-1); }

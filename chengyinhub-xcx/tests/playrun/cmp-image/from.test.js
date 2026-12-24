@@ -10,10 +10,10 @@ const take = (style) => new Promise((ok) => {
   const q = { selectAll: () => q, fields: (o) => { asked = o; return q; }, exec: (f) => {
     // 手机只回问过的那几样
     const css = Object.fromEntries(Object.entries({ fontSize: '17px', lineHeight: '33px', fontWeight: '400', color: '#222', opacity: '1', ...style }).filter(([k]) => asked.computedStyle.includes(k)));
-    f([[{ left: 28, top: 430, width: 334, height: 33, dataset: {}, ...css }]]);
+    f([[{ left: 28, top: 430, width: 334, height: 33, dataset: {}, ...css }, { left: 28, top: 500, width: 334, height: 60, dataset: {} }]]);
   } };
   global.wx = { getWindowInfo: () => ({ windowHeight: 844 }) };
-  live._quizFrom.call({ data: { chapterFull: true, chapterParas: [{ kind: 'text', text: '只有最里头那一件，没有。' }] }, createSelectorQuery: () => q }, ok);
+  live._quizFrom.call({ _quizOwn: live._quizOwn, _quizNode: () => 'n1', data: { chapterFull: true, chapterParas: [{ kind: 'text', text: '只有最里头那一件，没有。' }, { kind: 'kit', nodeId: 'n1' }] }, createSelectorQuery: () => q }, ok);
 });
 const ctx = { save() {}, restore() {}, measureText: (t) => ({ width: [...t].length * 17 }) };
 const face = async (look, fontFamily) => { const from = await take({ fontFamily }), r = chars(ctx, from, colors(look, 'default')); assert.equal(r.length, 12); return r[0].f; };

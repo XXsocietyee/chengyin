@@ -73,7 +73,7 @@ test('外壳根上接住拖动，题里每一处拖动都到这里为止（本�
 });
 test('Skyline 不靠 catchtouchmove：题开着时故事那条 scroll-view 自己关掉滚动，题也不在它里面（本来就对）', () => {
   const w = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), body = /<scroll-view class="chfull__scroll[^>]*>/.exec(w)[0];
-  assert.match(body, /scroll-y="\{\{!dice\.lock && !\(quiz\.veil && playKit\.quiz && playKit\.show\)\}\}"/);
+  assert.match(body, /scroll-y="\{\{!dice\.lock && !\(quiz\.lock && playKit\.quiz && playKit\.show\)\}\}"/);
   const at = w.indexOf('<q-shell '), open = (w.slice(0, at).replace(/<!--[\s\S]*?-->/g, '').match(/<scroll-view\b/g) || []).length, close = (w.slice(0, at).replace(/<!--[\s\S]*?-->/g, '').match(/<\/scroll-view>/g) || []).length;
   assert.equal(open, close, '外壳被包在滚动区里');
 });
