@@ -8,5 +8,5 @@ const quiz = fs.readdirSync(C).filter(d => /^q-/.test(d)).flatMap(d => { const f
 const A40 = '那年冬天你把录音机借给我，说里面有一首没唱完的歌，今天我替你把它一字不差地唱完了。';   // 40 字
 const A80 = '最后一次了。这回你要是再输给我，可得把那张旧船票拿出来，咱们一起把它还给一直在等的那个人，好不好？他每天傍晚 18 点都坐在 3 号站台，灯一亮就抬头，谁也劝不走他，只有你能去跟他说。';
 const AUTHOR = [LONG, A40, A80, '三十岁那年我在 2008 年 12 月 31 日 23 点 59 分写下这句话。', 'I found something over there, shall we go and take a look at it together?', '没有标点的一长串字就这么一直写一直写一直写写到这个气泡怎么也装不下为止也不肯停下来喘一口气因为作者忘了'];
-const texts = pet => [...new Set([].concat(...Object.values(SAY), L.all(), quiz, five(pet), Object.values(BALL).flat(), Object.values(DUEL).map(v => (typeof v === 'function' ? v(18) : v)), Object.values(OPEN).filter(v => /[，。！？]/.test(v)).map(v => v.replace('{n}', 12)), AUTHOR).map(t => speakAs(t, pet)))];
+const texts = pet => [...new Set([].concat(...Object.values(SAY), L.all(), quiz, five(pet), require(P + 'core/pet-words.js').MOOD[pet], Object.values(BALL).flat(), Object.values(DUEL).map(v => (typeof v === 'function' ? v(18) : v)), Object.values(OPEN).filter(v => /[，。！？]/.test(v)).map(v => v.replace('{n}', 12)), AUTHOR).map(t => speakAs(t, pet)))];
 module.exports = { PETS: Object.keys(PETS), texts, AUTHOR, quiz, A40, A80 };
