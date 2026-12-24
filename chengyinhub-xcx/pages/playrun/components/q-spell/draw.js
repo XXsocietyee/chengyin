@@ -35,11 +35,9 @@ function Play(o) {
     return (G.gl[ch] = pipe(glyph(ch, B.cw, B.ch, cy ? 1.06 : 0, m0.abc ? S.SANS : FACE)));
   };
   const pipe = (k) => (cy ? tube(k, B.cw, B.ch, Math.max(Math.min(5, B.cw * 0.05), Math.min(8.5, B.cw * 0.03))) : k);
-  // 灯牌上的缺口本身看不见，没有残笔就是一块空牌子：空位上弯一圈没亮的管子，放了字就没了
-  const ring = (v, x, y) => Math.max(0, 1 - Math.abs(oval(v, x, y) - 0.94) * 0.384 * Math.min(B.cw, B.ch) / Math.max(4, B.cw * 0.018));
   // 缺口外面露着的那几笔
   const rest = (v) => v.left || (v.left = pipe(stub(v.stub, B.cw, B.ch, cy ? 1.06 : 0, v.o)));
-  // 残笔够不够看出这里缺一个字：缺口四周分八面，两面有笔画就够，和网页一样不画圈。只剩一面或一点不剩的字才给一圈淡的
+  // 残笔够不够看出这里缺一个字：缺口四周分八面，两面有笔画就够，和网页一样不画圈。末世只剩一面或一点不剩的字才给一圈淡的；城市照网页，一概不画
   const enough = (v) => {
     if (v.see != null) return v.see;
     const s = rest(v), n = new Array(8).fill(0);
@@ -126,12 +124,12 @@ function Play(o) {
   function ink(v) {
     const ch = m0.char(v), a = ch ? shape(ch) : null;
     if (v.stub && !v.sure) {
-      const s = rest(v), dim = cy && !a && !enough(v) ? 0.28 : 0;
-      for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x, q = y * B.cw + x; m.g[i] = id[i] !== v.no ? s[q] : a ? a[q] : 0; if (dim) m.g[i] = Math.max(m.g[i], dim * ring(v, x, y)); m.f[i] = a ? 1 : 0; }
+      const s = rest(v);
+      for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x, q = y * B.cw + x; m.g[i] = id[i] !== v.no ? s[q] : a ? a[q] : 0; m.f[i] = a ? 1 : 0; }
       return;
     }
     if (a) stamp(a, v.x, v.y, v.off ? v.no : 0);
-    for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x; if (!a) m.g[i] = cy ? ring(v, x, y) : 0; m.f[i] = a ? 1 : 0; }
+    for (let y = 0; y < B.ch; y++) for (let x = 0; x < B.cw; x++) { const i = (v.y + y) * B.RW + v.x + x; if (!a) m.g[i] = 0; m.f[i] = a ? 1 : 0; }
   }
   // 星尘：字周围一圈光晕
   function bloom() {

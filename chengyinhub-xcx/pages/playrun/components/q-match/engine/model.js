@@ -324,7 +324,7 @@ function createModel(o) {
     if (!r.said) { r.said = true; if (r.ok) win(r); else o.feel('wrong'); }
     if (r.ok) return t < 2.6;
     if (!r.off && t > 0.22 && (!(hand && hand.s === r.s) || t > 1.5)) letGo(r);
-    if (r.due && t > (rm ? 0 : mat === 'cyber' ? 0.8 : 0.6)) tell(r);
+    if (r.due && t > (mat === 'cyber' ? 0.8 : 0.6)) tell(r);   // 减弱动态也等，照网页
     if (r.off && T - r.off > (mat === 'paper' ? 3 : 1.6)) free(r);
     return true;
   }

@@ -164,7 +164,7 @@ Component({
       if (!v.open) { this._up = this._hand = false; } else if (v.ph !== 'enter' && !this._up && !this._offs.alive) this._alive(this._clk.now());
       const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
       if (this.data.st.msg && !this.data.st.own && !this.data.bare && this._seen !== this._words) { this._seen = this._words; this._box('.qs__words', (b) => { const n = Math.round(b.height / 21.75); if (n > 0 && n !== this._rows && this._words) { this._rows = n; this._flush(); } }); } else if (!this._words) this._seen = '';   // 几行先估、再量
-      if (was !== v.ph) { this._soon = false; this._off('soon'); if (v.ph === 'wrong' && v.kind === 'image') this._later('soon', 850, () => { this._soon = true; this._flush(); }); }   // 选图坏掉那一圈要 1.65 秒，话先出来
+      if (was !== v.ph) { this._soon = false; this._off('soon'); if (v.ph === 'wrong' && v.kind === 'image') this._later('soon', this.properties.reduced ? 200 : 850, () => { this._soon = true; this._flush(); }); }   // 选图坏掉那一圈要 1.65 秒，话先出来。减弱动态网页只等 0.2 秒
       if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
       if (v.ph === 'enter') this._enter();
       if (v.ph === 'read') this._read(v);
@@ -252,6 +252,7 @@ Component({
     _do(x) {
       if (x.t === 'act') this.fireAct(x.type, x.payload);
       else if (x.t === 'feel') this.fireFeel(x.name);
+      else if (x.t === 'hurt') { const q = this._kid(); this.onFeel({ detail: { name: 'wrong', box: q && q.where && q.game ? q.where() : null } }); }
       else if (x.t === 'done') this.fireDone(x.detail);
       else if (x.t === 'skip') this._later(x.t, 0, () => { const q = this._kid(); if (q && q[x.t]) q[x.t](); });
       else if (x.t === 'redo') { if (x.fresh) { KEPT.delete(this._key); this._fresh = this._key; } this._later('redo', 0, () => { const k = this.data.kind; if (k) this.setData({ kind: '' }, () => this._flush()); }); }   // fresh：从头做，上一轮做到哪不要了
@@ -300,9 +301,9 @@ Component({
     onStep(e) { this._went = true; this._aim(this._m.view()); this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
     onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
     onFeel(e) {
-      const k = (e.detail || {}).name, kind = this._m.view().kind; this.fireFeel(k);   // 「错」也报：故事页从这一刻掉心、抖、让题面暗下去，外壳自己不做，免得做两遍
+      const k = (e.detail || {}).name, kind = this._m.view().kind; if (e.detail && e.detail.quiet) this.triggerEvent('feel', { name: k, quiet: true }); else this.fireFeel(k);   // quiet：排序裂开时震过了，捋到底不再震。「错」也报：故事页从这一刻掉心、抖、让题面暗下去，外壳自己不做，免得做两遍
       if (k === 'right') { if (SHY.indexOf(kind) >= 0) this.setData({ won: true, wonce: true }); if (kind === 'image') this._later('shut', 500, () => this.setData({ shut: true })); }
-      if (k === 'wrong') { if (this._bad) this._badNow(); else this._hurt = true; }
+      if (k === 'wrong') { if (e.detail.box) this._petBox = e.detail.box; if (this._bad) this._badNow(); else this._hurt = true; }   // 站哪要看题画到多低的题，跟着「错」就把 box 带来：减弱动态时宠物这一刻就站出来，不等演完
     },
     onBusy(e) {
       const on = !!(e.detail || {}).on, q = on && this._sad > this._clk.now() && this._m.view().ph === 'play' ? this.selectComponent('.qs__pet') : null;

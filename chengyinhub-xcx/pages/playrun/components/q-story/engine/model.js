@@ -4,6 +4,7 @@
 // 不碰画布和 wx。Model({ W, top, bottom, look, measure(字,字号,粗细), reduced, data, now(), on(名字, 值), kept })，kept 是上次没写完就返回时 save() 给的那份
 const { clamp, mix, smooth } = require('../../q-kit/u.js');
 const { cells, flow, even, punct, TAIL } = require('./type.js');
+const { cuts, SMALL } = require('../../q-kit/break.js');
 
 const BIN = 4;
 const HOLD = 0.42;      // 等结果时，写完以后的动作停在这一刻
@@ -32,7 +33,9 @@ function Model(o) {
     r.text.split('\n').forEach((par) => {
       if (!par) return;
       const cs = cells(par, fs, (c) => o.measure(c, fs, wt));
-      (fair ? even : flow)(cs, TW).forEach((ab) => {
+      // 小屏上按词断，括号里尽量不断；390 照网页
+      const rows = o.W < SMALL ? cuts(cs.map((c) => c.c), cs.map((c) => c.w), TW, { line: 4, even: fair ? 1 : 8 }).cuts : (fair ? even : flow)(cs, TW);
+      rows.forEach((ab) => {
         let w = 0;
         const a = cs.slice(ab[0], ab[1]).map((c) => { const q = { c: c.c, x: w, w: c.w }; w += c.w; return q; });
         r.lines.push({ y: 0, x: LX, w, a0: r.L, cs: a });
@@ -94,6 +97,15 @@ function Model(o) {
     o.on('keys', z.m.o.map((r) => ({ i: r.i, x: LX - 10, y: r.y - 4, w: TW + 20, h: Math.max(44, r.h + 8), t: r.text, on: r === z.lost })));
   }
 
+  // 小屏。末世的纸片边上是毛的：多盖几个像素才盖得全第一个字；前面的引号、括号跟着一起盖
+  function chip(r, c0) {
+    const i = c0.findIndex((c) => TAIL.indexOf(c.c) < 0 && c.c !== '"' && c.c !== "'");
+    const q = c0[Math.max(0, i)];
+    const s = Math.min(q.x + q.w + r.fs * 0.2, r.L > r.fs * 2 ? r.L * 0.75 : r.L * 0.45);
+    r.dw.fill(0.3, 0, Math.ceil(s / BIN) + 1);   // 涂满，不留石头的麻点
+    return s;
+  }
+
   function start(d, prev) {
     const u = fit(d, prev);
     if (!u) { z.fits = false; return false; }
@@ -107,6 +119,7 @@ function Model(o) {
       const c0 = r.lines[0].cs;
       const q = c0[c0.length > 2 && TAIL.indexOf(c0[0].c) >= 0 ? 1 : 0];
       r.s0 = Math.min(q.x + q.w + (sparks ? 0 : 2), r.L * 0.45);
+      if (mat === 'survival' && o.W < SMALL) r.s0 = chip(r, c0);
       r.lo = r.s0;
       r.gone = 1;
       if (old && old[r.id]) r.dw.set(old[r.id].slice(0, r.dw.length));

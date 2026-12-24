@@ -69,10 +69,9 @@ for (const look of LOOKS) {
     assert.notEqual(t.outer(1), was[1], '对了以后换成整个字');
     t.play.free();
   });
-  test(`${look}：没有残笔的老题，缺口看得见，照样做得完`, () => {
+  test(`${look}：没有残笔的老题，照样做得完`, () => {
     const t = open(demo.KIT, look);
     t.clock.adv(1);
-    if (look === 'cyber') assert.ok(t.S.m.co.length >= 2, '灯牌上每个空有一圈没亮的管子');
     t.pick('渡'); t.pick('口'); t.play.tapGap(0); t.clock.adv(2);
     assert.equal(t.answers().length, 1);
     assert.ok(t.judge().all);

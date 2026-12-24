@@ -21,7 +21,7 @@ const rows = (f) => f.L.map((l) => l[0]);
 // 390 和 320 宽、两种高、长短两种题面、圆从 1 个到 6 个（长题面只量 4 个）
 [[390, 844], [320, 568], [320, 693]].forEach(([w, h]) => test(`${w}×${h}：4 到 20 个字，四条规矩都守`, () => {
   ['stardust', 'survival'].forEach((look) => { const s = S(look); ['哪一样，只有她认得？', `${cs(20)}，${cs(20)}？`].forEach((q) => { for (let n = q.length > 20 ? 4 : 1; n <= (q.length > 20 ? 4 : 6); n += 1) TEXT.forEach((t) => {
-    const g = Dot({ S: s, H: (h * 390) / w, top: 112, data: { q, options: Array.from({ length: n }, (_, i) => ({ id: `o${i}`, label: i ? '半张船票' : t })) } });
+    const g = Dot({ S: s, small: w < 390, H: (h * 390) / w, top: 112, data: { q, options: Array.from({ length: n }, (_, i) => ({ id: `o${i}`, label: i ? '半张船票' : t })) } });
     const { f } = g.o[0]; const L = rows(f); const say = `${n} 个圆 ${f.z}px ${L.join('/')}`;
     A.equal(L.join('').replace(/\s/g, ''), t.replace(/\s/g, ''), `丢字 ${say}`);
     (t.match(RUNS) || []).forEach((r) => A.ok(L.some((l) => l.includes(r)), `切开了 ${say}`));

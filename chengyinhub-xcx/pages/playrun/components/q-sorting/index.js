@@ -67,7 +67,7 @@ Component({
         on: {
           answer: (answer) => this.triggerEvent('answer', { answer }),
           step: (s) => this.triggerEvent('step', s),
-          feel: (name) => this.triggerEvent('feel', { name }),
+          feel: (name) => this.triggerEvent('feel', name === 'wrong' ? { name, box: this._box() } : { name }),   // 宠物跟着「错」来，站哪这时就得知道，不等演完
           settle: (s) => this._settle(s),
           rows: (i) => this._rows(i),
         },
@@ -104,8 +104,9 @@ Component({
         live: i != null && list[i + 1] ? list[i + 1].label : d.live,
       });
     },
+    _box() { return { bottom: this._e ? this._e.model.G.L.bot : 0 }; },   // 宠物站位要知道纸的下沿
     _settle({ seq, final, at, image }) {
-      const box = { bottom: this._e ? this._e.model.G.L.bot : 0 };  // 宠物站位要知道纸的下沿
+      const box = this._box();
       if (!final) {
         this.triggerEvent('settle', { seq, box });
         return;

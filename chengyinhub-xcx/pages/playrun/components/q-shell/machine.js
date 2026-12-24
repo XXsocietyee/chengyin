@@ -233,7 +233,7 @@ function Machine(opt) {
     const s = h && !r.over && C.submit(data, h); if (s) { send(s, undefined, h); return; }
     mark(v, r);
     if (!data.step && r.cool > 0) { coolUntil = now + r.cool * 1000; cool[key] = coolUntil; }
-    reply = v.text || ''; loose = late && LOOSE.indexOf(data.kind) >= 0; go('wrong'); if (loose && data.kind === 'choice') emit('redo'); emit('pet', { m: 'bad', nth: wrongs });   // 竹简重开会把坏掉的那一项摆出来；排序重开会丢掉排到一半的顺序，不重开
+    reply = v.text || ''; loose = late && LOOSE.indexOf(data.kind) >= 0; go('wrong'); if (loose && data.kind === 'choice') emit('redo'); emit('pet', { m: 'bad', nth: wrongs }); if (loose) emit('hurt');   // 题组件接不住这一次，不会自己报「错」，外壳马上替它报。竹简重开会把坏掉的那一项摆出来；排序重开会丢掉排到一半的顺序，不重开
    
     if (v.over || r.over) queue = [];
     flush();
