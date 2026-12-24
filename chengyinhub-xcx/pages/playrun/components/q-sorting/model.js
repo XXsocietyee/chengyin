@@ -9,6 +9,7 @@ const { sheet, strips, pathOf, lenAt, sigOf, curve } = require('./layout.js');
 
 const PULL = 32; // 手拉多远裂开一条
 const AUTO = 300; // 手松开以后自己接着裂，px/秒（原型读屏按钮那条路的速度）
+const TUG = { first: 1.5, again: 4, sec: 1.3, most: 2, open: { paper: 1.9, survival: 1.9, stardust: 2.9, cyber: 2 }, out: 12 }; // 划完没撕：手停多久示范、隔多久再来、一次多长、最多几次、裂开几条、往外退几像素
 const BANK = 440; // 等结果时手多拉的那一截，结果到了再补上的速度
 const AIR = { paper: [9, 0], survival: [5, 5], stardust: [0, 0], cyber: [0, 0] }; // 两半裂开后各退多少
 const EASE = curve(0.25, 0.1, 0.25, 1); // CSS 的 ease
@@ -33,6 +34,9 @@ function createModel(o) {
   let tail = -1; // 剩下几类都没有条目：不再出空纸，自己一类一类问完。正在问第几类
   let G = null;
   const shows = demos();
+  let tore = false; // 这一题动手撕过了，不再示范
+  let tugs = 0;
+  let tugAt = null;
 
   // 停着的时候 G.now 是旧的，手一来先对一下表
   const wake = () => { if (o.now) G.now = o.now(); };
@@ -70,7 +74,7 @@ function createModel(o) {
     G = {
       L, W, now, born: now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,
       tip: tip.slice(), raw: tip.slice(), dot: tip.slice(), dotR: 0,
-      dl: [0, 0], dr: [0, 0], I: rm ? 1 : 0, out: 0, leave: null, swap: null, under: 0, k: 0, k0: 0, dk: 0, fy: L.top - 40, fs: 0,
+      dl: [0, 0], dr: [0, 0], I: rm ? 1 : 0, out: 0, leave: null, swap: null, under: 0, k: 0, k0: 0, dk: 0, tug: 0, glow: 0, fy: L.top - 40, fs: 0,
       W1: 0, gold: 0, reach: 0, strain: 0, jam: -1, gap: 0, scroll: 0, zoom: 1, grab: 1, far: 0,
       asked: false, askT: 0, breath: 0, verdict: null, bank: 0, demo: null, len: 1, maxLen: 0, path: null, paths: null, dirty: true, fresh: true,
     };
@@ -112,6 +116,7 @@ function createModel(o) {
     shows.touch();
     wake();
     undemo();
+    calm();
     if ((G.ph !== 'draw' && G.ph !== 'pull') || G.asked || i < G.lock || i >= rows().length) return;
     const s = rows().map((r) => r.side);
     for (let j = G.lock; j <= i; j += 1) if (!s[j]) s[j] = j === i ? 0 : 1;
@@ -173,6 +178,7 @@ function createModel(o) {
     shows.touch();
     wake();
     undemo();
+    calm();
     const y = p[1] + G.scroll;
     const near = (d) => Math.hypot(p[0] - G.tip[0], y - Math.min(G.tip[1], d ? G.L.bot : 1e6)) < (d ? 56 : 110);
     G.dn = { p, s: p, far: 0, mode: G.ph, near: near(false), edit: G.ph === 'pull' && !G.asked && G.k - G.k0 < 0.9 && near(true) };
@@ -238,6 +244,8 @@ function createModel(o) {
   /* ---------- 拉：先问，再裂 ---------- */
   function ask() {
     shows.touch();
+    tore = true;
+    calm();
     G.asked = true;
     G.askT = G.now;
     G.verdict = null;
@@ -507,34 +515,45 @@ function createModel(o) {
     kick();
   }
 
-  /* ---------- 示范：线头先从右边绕一下，退回，再从左边绕一下；划完了就两半自己松一下。不透露答案 ---------- */
+  /* ---------- 划完了、手停着还没撕：两半自己往外拉开一小截再合上。减弱动态只让裂口亮一下，不挪位置 ---------- */
+  function calm() { tugAt = null; G.tug = 0; G.glow = 0; }
+  // 回 true：还要接着走时间
+  function tug(now) {
+    if (tore || tugs > TUG.most || G.ph !== 'pull' || G.asked || G.dn || G.off || (tugs === TUG.most && tugAt == null)) {
+      if (tugAt != null) calm();
+      return false;
+    }
+    if (tugAt == null) tugAt = { t: now + (tugs ? TUG.again : TUG.first), on: false };
+    const u = (now - tugAt.t) / TUG.sec;
+    if (u < 0) return true;
+    if (!tugAt.on) { tugAt.on = true; tugs += 1; }
+    const v = u < 1 ? Math.sin(Math.PI * smooth(0, 1, u)) : 0;
+    G.tug = rm ? 0 : v;
+    G.glow = rm ? v : 0;
+    if (u < 1) return true;
+    tugAt = tugs < TUG.most ? { t: now + TUG.again, on: false } : null;
+    return true;
+  }
+
+  /* ---------- 示范怎么划：线头先从右边绕一下，退回，再从左边绕一下。不透露答案 ---------- */
   function demo() {
-    if (!G || !shows.can() || G.dn || G.demo || G.asked || (G.ph !== 'draw' && G.ph !== 'pull')) return;
+    if (!G || !shows.can() || G.dn || G.demo || G.asked || G.ph !== 'draw') return;
     shows.did();
-    G.demo = { t: 0, raw: G.raw.slice(), row: rows().find((r, i) => i >= G.lock && !r.side), ph: G.ph };
+    G.demo = { t: 0, raw: G.raw.slice(), row: rows().find((r, i) => i >= G.lock && !r.side) };
     kick();
   }
   function undemo() {
     const d = G && G.demo;
     if (!d) return;
     G.demo = null;
-    G.dk = 0;
-    if (d.ph === 'draw') {
-      if (d.row) d.row.side = 0;
-      G.raw = d.raw;
-      G.dirty = true;
-    }
+    if (d.row) d.row.side = 0;
+    G.raw = d.raw;
+    G.dirty = true;
   }
   function playDemo(dt, now) {
     const d = G.demo;
     if (!d) return;
     d.t += dt;
-    if (d.ph === 'pull') {
-      const u = d.t / 1.3;
-      if (u >= 2) undemo();
-      else G.dk = (G.k0 ? 0.2 : 0.8) * (rm ? (u % 1 < 0.7 ? 1 : 0) : Math.sin(Math.PI * smooth(0, 1, u % 1)));
-      return;
-    }
     if (d.t >= 5 || !d.row) {
       undemo();
       return;
@@ -608,6 +627,8 @@ function createModel(o) {
       G.dirty = true;
     }
     playDemo(dt, now);
+    if (tug(now)) act = true;
+    G.dk = G.tug * (TUG.open[look] || 2);
 
     // 绷着等：过不去第一条，也看不出对错；拉到哪停在哪，等久了只有明暗
     const mute = G.asked && !G.verdict;
@@ -644,7 +665,7 @@ function createModel(o) {
       const b = band(r);
       if (r.side && w[1] >= b[0] && w[1] <= b[1] + 2.5) tx = r.ux; // 多一点：刚过这一条就停手时，线头还贴着线
       const { off, gx } = r;
-      mv(r, 'off', push(r, r.side), e2);
+      mv(r, 'off', push(r, r.side) - r.side * TUG.out * G.tug * clamp((G.fy - r.y0) / 60 + 0.5), e2);
       if (r.side) {
         if (!r.on) {
           r.gx = r.ux == null ? tx : r.ux;
@@ -666,20 +687,21 @@ function createModel(o) {
     const fr = at - K;
     let fy = K >= Y.length - 1 ? Y[Y.length - 1] : mix(Y[K], Y[K + 1], rm ? fr : Math.pow(fr, 1.9));
     if (G.ph === 'pull' && !rm) {
-      if (!mute && G.k < 0.3 && !G.dn && !G.off) fy += 5;   // 划完了：口子张开一点等人拉，不来回动
+      if (!mute && G.k < 0.3 && !G.dn && !G.off && !G.tug) fy += 5;   // 划完了：口子张开一点等人拉，不来回动
     }
     mv(G, 'fy', fy, ease(dt, mute ? 24 : 13));
     if (G.dirty) pathOf(G);
     G.fs = G.k + G.dk <= 0 && G.ph !== 'pull' ? 0 : lenAt(G, G.fy);
     if (G.ph === 'done') G.fs = Math.max(G.fs, Math.max(G.len, G.maxLen) * 1.02);
     const part = clamp((G.fy - L.top) / (L.bot - L.top));
-    G.reach = (look === 'paper' ? 40 + 330 * part : 26 + 210 * part) + G.W1 * 260;
+    G.reach = (look === 'paper' ? 40 + 330 * part : 26 + 210 * part) + G.W1 * 260 + (look === 'stardust' ? 150 * G.tug : 0);
 
     const A = AIR[look];
     const lean = G.dn && G.ph === 'pull' ? Math.min(7, G.far * 0.06) : 0;
     const open = A[0] ? 1 : 0;
-    mv(G.dl, 0, open * (-A[0] - (G.grab < 0 ? lean : 0) - G.strain * 5), e2);
-    mv(G.dr, 0, open * (A[0] + (G.grab > 0 ? lean : 0) + G.strain * 5), e2);
+    const out = TUG.out * G.tug;
+    mv(G.dl, 0, open * (-A[0] - out - (G.grab < 0 ? lean : 0) - G.strain * 5), e2);
+    mv(G.dr, 0, open * (A[0] + out + (G.grab > 0 ? lean : 0) + G.strain * 5), e2);
     G.dl[1] = A[1];
     G.dr[1] = -A[1] * 0.4;
     const whole = G.jam >= 0 && G.verdict && G.verdict.row < 0;
@@ -752,6 +774,8 @@ function createModel(o) {
     // 接着上次划：判对的几类听服务器的；整份才判的，本机记着
     const ids = (m) => data.items.reduce((r, q) => { if (m && m[q.id]) r[q.id] = m[q.id]; return r; }, {});
     if (!data.step) placed = Object.assign(ids(o.kept.placed), placed);
+    tore = !!o.kept.tore;
+    tugs = o.kept.tugs || 0;
     Object.keys(o.kept.lines || {}).forEach((k) => { memo[k] = ids(o.kept.lines[k]); });
   }
   build(resumeRound(), o.now ? o.now() : 0);
@@ -781,7 +805,7 @@ function createModel(o) {
   function kept() {
     const lines = Object.assign({}, memo);
     if (G.ph !== 'final' && G.ph !== 'done') { lines[G.round] = {}; rows().forEach((r) => { if (r.side) lines[G.round][r.id] = r.side; }); }
-    return { placed: data.step ? {} : Object.assign({}, placed), lines };
+    return { placed: data.step ? {} : Object.assign({}, placed), lines, tore, tugs };
   }
   // 按返回时存哪些。交出去还没回来的那一份不存：再进来看不出它错没错，照着再拉一次就多错一次
   const leave = () => (tail >= 0 || (G.asked && asks()) ? null : kept());

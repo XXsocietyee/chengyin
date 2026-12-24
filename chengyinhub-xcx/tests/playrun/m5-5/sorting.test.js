@@ -178,7 +178,25 @@ test('示范两边都走、不算作答，手一碰就收，碰过再也不演',
   r.log.length = 0; r.m.demo(); for (let i = 0; i < 320; i += 1) { r.adv(0.016); seen.add(r.m.G.L.rows[0].side); }
   A.deepEqual([...seen].sort(), [-1, 0, 1]); A.equal(r.m.G.demo, null); A.equal(r.log.filter((x) => x[0] !== 'rows').length, 0);
   r.m.demo(); r.adv(1); r.m.down([195, 280]); A.equal(r.m.G.L.rows[0].side, 0); r.m.up();
-  r.adv(0.5); r.draw(r.want()); r.m.demo(); r.adv(0.6); A.equal(r.m.G.demo, null); A.equal(r.m.G.dk, 0); A.equal(r.of('answer').length, 0);
+  r.adv(0.5); r.draw(r.want()); r.m.demo(); A.equal(r.m.G.demo, null, '划完了不再示范划线'); A.equal(r.of('answer').length, 0);
+});
+
+// 第 42 条。没修时：划完停着，只有裂口上下晃五像素，两半一动不动
+const watch = (r, sec, k) => { let n = 0, on = false, top = 0; const at = []; for (let i = 0; i < sec / 0.016; i += 1) { r.adv(0.016); const v = r.m.G[k]; top = Math.max(top, v); if (v > 0.02 && !on) { n += 1; at.push(i * 0.016); } on = v > 0.02; } return { n, top, at }; };
+test('划完没撕：停 1.5 秒自己拉开一小截再合上，隔 4 秒再来一次，最多两次；不算作答', () => {
+  const r = rig(2, [0, 1, 0]); r.draw(r.want()); const w = watch(r, 20, 'tug');
+  A.equal(w.n, 2); A.ok(w.top > 0.98); A.ok(Math.abs(w.at[0] - 1.5) < 0.25, String(w.at)); A.ok(Math.abs(w.at[1] - w.at[0] - 1.3 - 4) < 0.25, String(w.at)); A.equal(r.m.G.tug, 0); A.equal(r.m.G.k, 0); A.equal(r.of('answer').length, 0);
+});
+test('手一碰就停；撕过一次，这一题再也不示范', () => {
+  const r = rig(2, [0, 1, 0]); r.draw(r.want()); r.adv(2.2); A.ok(r.m.G.tug > 0.3); r.m.down([195, 300]); A.equal(r.m.G.tug, 0); r.adv(0.016); A.equal(r.m.G.tug, 0); r.m.up(); r.pull(60, true); r.m.up(); r.reply(); r.adv(3);
+  A.equal(watch(r, 12, 'tug').n, 0);
+});
+test('撕错了弹回来、重划完：也不再示范', () => {
+  const r = rig(2, [0, 1, 0]), bad = r.want().slice(); bad[2] = -bad[2]; r.draw(bad); r.pull(200); r.reply(); r.adv(3); r.draw(r.want()); A.equal(watch(r, 12, 'tug').n, 0);
+});
+test('减弱动态：只让裂口亮一下，什么都不挪', () => {
+  const r = rig(2, [0, 1, 0], { reduced: true }); r.draw(r.want()); r.adv(0.2); const at = () => [r.m.G.fy, r.m.G.dl[0], r.m.G.dr[0]].concat(r.m.G.L.rows.map((x) => x.off)), was = at(), w = watch(r, 20, 'glow');
+  A.equal(w.n, 2); A.ok(w.top > 0.98); A.deepEqual(at(), was); r.m.still(false); A.equal(r.m.G.tug, 0);
 });
 
 test('划到一半被打断：线留在原地，接着划', () => {

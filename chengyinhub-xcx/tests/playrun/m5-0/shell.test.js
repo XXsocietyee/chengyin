@@ -99,8 +99,11 @@ t('接线是新的（题组件推上来以后要跑 wire.js）', () => eq(stale(
 t('截图用的源码副本是新的', () => assert.ok(require('./gen.js').fresh(), '要跑 gen.js'));
 t('源码里没有写死的宠物名', () => { const fs = require('fs'), path = require('path'), d = path.resolve(__dirname, '../../../', SH); fs.readdirSync(d).filter((f) => /\.(js|wxml|wxss)$/.test(f) && f !== 'demo.js').forEach((f) => assert.ok(!/阿蓬|豆芽|咕嘟|麻薯|绵绵/.test(fs.readFileSync(path.join(d, f), 'utf8')), f)); });
 t('题出来了报一声 up，只报一次；一直没出来报 fallback', () => {
-  const P = page('choice'), of = (k) => P.got.filter((x) => x.type === k).length; P.clk.go(1500); eq([of('up'), of('fallback')], [1, 0]); P.clk.go(5000); eq([of('up'), of('fallback')], [1, 0]);
+  const P = page('choice'), of = (k) => P.got.filter((x) => x.type === k).length, pick = P.s.selectComponent; P.s.selectComponent = (q) => (q === '.qs__kid' ? { data: { plain: true } } : pick && pick.call(P.s, q)); P.clk.go(1500); eq([of('up'), of('fallback')], [1, 0]); P.clk.go(5000); eq([of('up'), of('fallback')], [1, 0]);
   P.got.length = 0; P.put({}); P.s.setProps({ show: false }); P.s.selectComponent = () => null; P.s.setProps({ show: true }); P.clk.go(2000); eq([of('up'), of('fallback')], [0, 0]); P.clk.go(2500); eq([of('up'), of('fallback')], [0, 1]);
+});
+t('题组件出来了，一格都没画：2.5 秒报 fallback', () => {
+  const P = page('order'), of = (k) => P.got.filter((x) => x.type === k).length; P.s.selectComponent = (q) => (q === '.qs__kid' ? { data: {} } : null); P.clk.go(2300); eq([of('up'), of('fallback')], [1, 0]); P.clk.go(700); eq([of('up'), of('fallback')], [1, 1]);
 });
 t('题组件说画布起不来：报 fallback', () => {
   const P = page('order'); P.clk.go(1500); P.s.onDead(); eq(P.got.filter((x) => x.type === 'fallback').length, 1);

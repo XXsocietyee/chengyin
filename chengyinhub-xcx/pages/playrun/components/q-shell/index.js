@@ -5,7 +5,7 @@ const { colors: palette } = require('../q-kit/colors.js');
 const { createNudge } = require('../../core/nudge.js');
 const { resolveMenuChrome, cachedWindowInfo } = require('../../../../utils/nav-safe-area.js');
 const { pickCanvas, sizeCanvas, freeCanvas } = require('../../core/canvas.js');
-const { canvasClock } = require('../../core/clock.js');
+const { canvasClock, drew } = require('../../core/clock.js');
 const { Machine, keyOf } = require('./machine.js');
 const { petOf } = require('./kinds.js');
 const { opening } = require('./entry.js');
@@ -50,6 +50,8 @@ const BOXED = ['order', 'match', 'image', 'sorting'];
 // 没做完就回故事：做到哪按题记着，再点开还给题。整个小程序记着，外壳重建也在；只留最近 12 道
 const KEPT = new Map();
 const hold = (k, s) => { KEPT.delete(k); if (s) KEPT.set(k, s); if (KEPT.size > 12) KEPT.delete(KEPT.keys().next().value); };
+const DRAW = 2500, LATE = 1300;   // 开题这么久还没画出一格就换回原来的画面；进场演得慢，也至少留 LATE 给题
+const drawn = (q) => { const d = q.data || {}; return drew(q._canvasNode) || d.plain === true || typeof d.plain === 'string' && d.gl === false; };   // 后两种：剧情、选择自己换成一列句子，不用画布，照样能做完
 const BACK = 600, WHOLE = (kind) => (kind === 'choice-dot' ? 1.01 : 0.99);   // 倒着收回去演多久；从进场的第几秒往回倒（那一刻字刚好全变成题）
 
 Component({
@@ -61,7 +63,7 @@ Component({
     attached() { this._ready = true; this.sync(); this._font(); },
     detached() { this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
   },
-  pageLifetimes: { hide() { this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { this._aim(this._m.view()); }, resize() { this._f = null; this.sync(); } },
+  pageLifetimes: { hide() { this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { this._f = null; this.sync(); } },
   methods: {
     /* ---------- 页面 → 状态机 ---------- */
     sync() { this._sync(); const x = this._more; if (x) { this._more = null; const d = this.data, or = (k) => (k in x ? x[k] : d[k]); this.setData({ f: or('f'), dice: or('dice'), vars: or('vars') }); } },   // _pre 只会放这三样
@@ -79,17 +81,22 @@ Component({
         const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, node: d.node, name: d.name, stem: d.stem }), k = q ? keyOf(d.kit, q, d.stop) : '';
         if (!k && !this._doneKey && d.stop === 0 && d.kit && !d.kit.ended) this.fireAct('fallback');   // 支线的题新画面不接
         if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
-        this._doneKey = ''; this._key = k; this._petBox = null; this._up = this._hand = this._went = false; this._off('alive'); this._stem = ''; m.open(x, now);   // 关和开可能挤在同一拍，上一道的记号在这里清
+        this._doneKey = ''; this._key = k; this._petBox = null; this._up = this._drawn = this._hand = this._went = false; this._openAt = now; this._off('alive'); this._stem = ''; m.open(x, now);   // 关和开可能挤在同一拍，上一道的记号在这里清
       } else m.update(x, now);
       this._flush();
     },
     // 手写字体整个小程序只装一次。题先出来、字体后到的，各题自己等、自己补字（core/fonts.js hold），这里不重开
     _font() { loadFonts(this.properties.look); },
-    // 题组件真的出来了就告诉故事页；2.5 秒还没有就请它换回原来的画面
-    _alive(t0) {
-      if (this._up || !this._m.view().open) return;
-      if (this._kid()) { this._up = true; this.fireAct('up'); } else if (this._clk.now() - t0 >= 2500) this.fireAct('fallback'); else this._later('alive', 100, () => this._alive(t0));
+    // 题组件真的出来了就告诉故事页；到点还没有、或者出来了却一格都没画，就请它换回原来的画面
+    _alive(by) {
+      const v = this._m.view(), q = v.open && this._kid();
+      if (this._drawn || !v.open) return;
+      if (q && !this._up) { this._up = true; this.fireAct('up'); }
+      if (q && (drawn(q) || v.phase === 'right' || v.over)) { this._drawn = true; return; }
+      if (this._clk.now() < by) { this._later('alive', 100, () => this._alive(by)); return; }
+      if (q) this.onDead(); else this.fireAct('fallback');
     },
+    _due() { const now = this._clk.now(); return Math.max((this._openAt || now) + DRAW, now + LATE); },
     // 题组件说画布起不来
     onDead() { if (this._m.view().open) this.fireAct('fallback'); },
     // 开题前要给的，和第一屏并成一次 setData；这一次没有第一屏就自己发
@@ -181,7 +188,7 @@ Component({
     _poke() { this._hand = true; const n = this._nudge; if (n && this._calm) { n.pause(); n.start(this._calm); } },
     _after(was, v) {
       if (!this._ready || this._ph !== v.ph) return;
-      if (!v.open) { this._up = this._hand = false; } else if (v.ph !== 'enter' && !this._up && !this._offs.alive) this._alive(this._clk.now());
+      if (!v.open) { this._up = this._drawn = this._hand = false; } else if (v.ph !== 'enter' && !this._up && !this._offs.alive) this._alive(this._due());
       const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
       if (this.data.st.msg && !this.data.st.own && !this.data.bare && this._seen !== this._words) { this._seen = this._words; this._box('.qs__words', (b) => { const n = Math.round(b.height / 21.75); if (n > 0 && n !== this._rows && this._words) { this._rows = n; this._flush(); } }); } else if (!this._words) this._seen = '';   // 几行先估、再量
       if (was !== v.ph) { this._soon = false; this._off('soon'); if (v.ph === 'wrong' && v.kind === 'image') this._later('soon', this.properties.reduced ? 200 : 850, () => { this._soon = true; this._flush(); }); }   // 选图坏掉那一圈要 1.65 秒，话先出来。减弱动态网页只等 0.2 秒
