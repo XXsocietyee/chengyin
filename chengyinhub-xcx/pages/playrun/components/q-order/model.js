@@ -321,7 +321,7 @@ function createModel(o) {
         tool.y = g.end;
         tool.vy = 0;
         busy = true;
-      } else if (!g.demo && !begun()) {
+      } else if (!(g.demo && g.demo.tool) && !begun()) {
         const f = (sit() - tool.y) * (mat === 'stardust' ? 70 : 150) - tool.vy * (mat === 'survival' ? 26 : 17);
         if (reduced) {
           tool.y = sit();
@@ -463,6 +463,7 @@ function createModel(o) {
     note(y) { g.note = Number(y) || 0; },
     demo() {
       if (reduced || !free() || g.hold || g.demo || g.sel || g.over || g.ph !== 'play' || g.clr || begun()) return false;
+      if (g.moved && Math.abs(tool.y - sit()) > 6) return false; // 工具还在往回走，这时候演会跳一下
       g.demo = { t: null, tool: g.moved, slot: n > 2 ? 1 : 0 };
       return true;
     },

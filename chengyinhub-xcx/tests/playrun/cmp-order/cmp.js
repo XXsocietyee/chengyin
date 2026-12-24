@@ -18,7 +18,7 @@ async function walk(S) {
   S.zero();
   if (!calm) { await S.at(300, '开场一'); await S.at(800, '开场二'); await S.at(1300, '开场三'); await S.until((s) => s.ph === 'in', '条进来'); await S.at(300, '条进来'); await S.until((s) => s.ph === 'show', '示范'); await S.at(250, '示范起'); await S.at(480, '示范最大'); await S.at(800, '示范退'); }
   await S.until((s) => s.ph === 'play', '能动'); await S.at(50, '能动'); await S.at(300, '能动 0.3'); await S.at(2000, '能动两秒');
-  let s = await S.st(); let up = await S.drag([tool(s), low(s)], 1500, { 0.4: '捋一点', 0.5: '捋到一半' }, true, (x) => !!x.裂); await S.at(17, '裂'); await S.at(250, '裂 0.25'); await S.at(500, '裂 0.5'); await S.at(1000, '裂 1');
+  let s = await S.st(); let up = await S.drag([tool(s), low(s)], 1500, { 0.22: '捋一点' }, true, (x) => !!x.裂); await S.at(17, '裂'); await S.at(250, '裂 0.25'); await S.at(500, '裂 0.5'); await S.at(1000, '裂 1');
   await up(); s = await S.st(); up = await S.drag([tool(s), low(s)], 700, {}, true, (x) => x.到底); await S.at(17, '到底'); await up(); await S.at(500, '到底 0.5'); await S.at(1500, '到底 1.5'); await S.at(2500, '到底 2.5'); await S.at(4000, '到底 4');
   await S.until((x) => x.散 > 0, '痕迹散'); await S.at(33, '散'); await S.at(150, '散 0.15'); await S.at(300, '散 0.3'); await S.at(450, '散 0.45'); await S.at(900, '散 0.9'); await S.go(1200);
   let first = true;
@@ -30,7 +30,7 @@ async function walk(S) {
   // 网页按题面算出来的乱序；小程序给成一样的。大词和「每条该在第几」真服务器答错时会给（peek），这里照给
   const T = ['姑娘坐下来，按了录音', '船笛响了，她跑下船去', '座位空了，带子还在转', '有人捡起它，送到这儿'], kit = { kit: { hasWord: true, items: [3, 1, 0, 2].map((i) => ({ id: `a${i + 1}`, label: T[i] })) } };
   const r = await both(Object.assign({ kind: 'order', state, walk, kit, peek: { text: '末班船', at: { a1: 0, a2: 1, a3: 2, a4: 3 } }, reduced: calm }, A)), tags = Object.keys(r.P.pics), name = A.look + (A.pal === 'default' ? '' : '-' + A.pal) + (calm ? '-still' : '');
-  await r.close(); console.log(await sheet(r.P, r.H, tags, path.join(A.out, name + '.jpg'), { w: 200 })); console.log(gaps(r.P, r.H, tags)); raw(A.raw, name, r.P, r.H);
-  if (A.gate && !calm) console.log(await gate(r.P, r.H, { 开场: '开场三', 捋到一半: '捋到一半', 判错: '裂', 错1秒: '裂 1', 判对: '判对', 对1秒: '对 1', 站定: '站定' }, path.resolve(A.gate), name));
+  await r.close(); console.log(await sheet(r.P, r.H, tags, path.join(A.out, name + '.jpg'), { w: 176 })); console.log(gaps(r.P, r.H, tags)); raw(A.raw, name, r.P, r.H);
+  if (A.gate && !calm) console.log(await gate(r.P, r.H, { 开场: '开场三', 捋到一半: '再捋一半', 判错: '裂', 错1秒: '裂 1', 判对: '判对', 对1秒: '对 1', 站定: '站定' }, path.resolve(A.gate), name));
   if (r.errs.length) console.log('页面报错：', [...new Set(r.errs)].join('\n')); if (r.bad.length) { console.error(r.bad.map((e) => e.stack).join('\n')); process.exit(1); }
 })().catch((e) => { console.error(e); process.exit(1); });
