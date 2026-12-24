@@ -20,6 +20,7 @@ const { warm } = require('../q-kit/u.js');
 const soon = (ms) => (fn) => { const id = setTimeout(fn, ms); if (id && id.unref) id.unref(); };
 soon(800)(() => warm(soon(16)));
 
+const HOLD = 300;   // 成品图最多等这么久，还没装好就让题的画布先照同一个位移走
 const real = { now: () => Date.now(), after(ms, fn) { const id = setTimeout(fn, Math.max(0, ms)); return () => clearTimeout(id); }, frames: canvasClock };
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -254,9 +255,14 @@ Component({
       const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', Object.assign({ image: v.image, at: v.at, text: v.reply }, v.said ? { said: v.said } : null)); this._stand = null; const t0 = this._clk.now();
       const lay = (th, ps) => {
         const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, s = L.stand(f, Math.min(r.textBottom, r.textTop + max), v.kind === 'story'), at = v.at;
-        const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.lag': 0, 'img.move': L.move(r.img), view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
-        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, h: at.h, crop: null, move: '', lag: 0 } : null;
-        this._stand = s; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
+        const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.lag': 0, 'img.move': L.move(r.img), 'img.tow': this.data.img.hold ? L.tow(at, r.img, 0) : '', view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
+        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, h: at.h, crop: null, move: '', lag: 0, hold: !!this.data.dice, tow: '' } : null;
+        this._stand = s; this._run = null; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
+        // 开着掷骰的：图先叠在画布上面装，装好那一刻两样对换，中间没有空的一帧。挪动从对换那一刻起，只补刚才那一两帧，不一下跳过去
+        if (img && img.hold) {
+          this._run = (ok) => { this._run = null; this._off('img'); const lag = -Math.min(34, Math.round(this._clk.now() - t0)); this.setData(Object.assign({ 'img.lag': lag, 'img.move': L.move(r.img), 'view.show': true }, ok ? { 'img.hold': false } : { 'img.tow': L.tow(at, r.img, lag) })); };
+          this._later('img', HOLD, () => this._run && this._run(false)); return;
+        }
         if (img) this._later('img', 16, /* 摆上、量好才能动，已经晚了一两帧：过渡从那么多毫秒以后接着走，和网页同一刻到同一处 */ () => this.setData({ 'img.lag': -Math.min(200, Math.round(this._clk.now() - t0)), 'img.move': L.move(r.img), 'view.show': true }));
       };
       // 回复刚放进去、还没画出来时量不到：下一帧再量，几次都没有也要把字和按钮放出来。站位照原型把最后一段的 9 像素也算进去；能不能拖按真的字算
@@ -266,6 +272,11 @@ Component({
         const y = a[0].top, ps = a.map((b) => ({ top: b.top - y, height: b.height })), z = ps[ps.length - 1]; lay(z.top + z.height + 9, ps);
       }).exec();
       if (paras) ask(6); else lay(0);
+    },
+    // 成品图装好了、装不出来。摆上去还不到一帧的，下一帧再动，不然没有过渡
+    onPic(e) {
+      const { img } = this.data, ok = e.type !== 'error'; if (!img || !img.hold) return;
+      if (this._run) this._later('img', 16, () => this._run && this._run(ok)); else if (ok) this.setData({ 'img.hold': false, 'img.tow': '' });
     },
     _fly(v) {
       if (!v.image || !v.at) return;

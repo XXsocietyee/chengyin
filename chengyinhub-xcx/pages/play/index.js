@@ -797,6 +797,7 @@ Page({
     if (!node || !node.hasAdvanced || node.done) return;
     const active = this.data.advancedPlay || {};
     if (active.show && active.node && String(active.node.nodeId) === String(node.nodeId)) return;
+    this._quizPics(node);   // 照片题：看得见这一站的卡，图先取好
     const game = this._advancedGameComponent();
     if (game && typeof game.prefetch === 'function') game.prefetch(node);
   },

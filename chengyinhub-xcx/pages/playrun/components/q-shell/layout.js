@@ -114,4 +114,7 @@ function stand(f, textBottom, story) {
 }
 const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
 
-module.exports = { ROW, frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, move, clamp, MSG };
+/** 题的画布照成品图那样挪：整块按图的左上角缩 */
+const tow = (at, m, lag) => `;--qs-ox:${at.x}px;--qs-oy:${at.y}px;--qs-tx:${m.x.toFixed(1)}px;--qs-ty:${m.y.toFixed(1)}px;--qs-tk:${m.k.toFixed(4)};--qs-tl:${lag}ms`;
+
+module.exports = { ROW, tow, frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, move, clamp, MSG };

@@ -37,6 +37,8 @@
 .qs__img{position:absolute;transform-origin:0 0;transition:transform .7s var(--cy-ease-run-back);z-index:2}
 .qs__img.is-lost{opacity:0;transition:opacity .25s}
 .qs__pic{display:block;width:100%;height:100%;transition:opacity .2s}
+.qs__pic.is-snap{transition:none}
+.qs__pic.is-hold{opacity:.01} /* 已经在屏上解码，只是看不见 */
 .qs__one{position:absolute;left:0;right:0;overflow:hidden}
 .qs__cut{position:absolute;left:0}
 .qs__r{position:absolute;z-index:2}
@@ -62,6 +64,8 @@
 .qs.is-won .qs__hint{opacity:0;pointer-events:none;transition:none}
 .qs.is-shut .qs__q{opacity:0;transition:opacity .4s}
 .qs.is-read .qs__kid{opacity:0;pointer-events:none}
+.qs.is-read.is-held .qs__kid{opacity:1} /* 成品图还没装好：题的画布先留着 */
+.qs.is-tow .qs__kid{transform-origin:var(--qs-ox) var(--qs-oy);transform:translate(var(--qs-tx),var(--qs-ty)) scale(var(--qs-tk));transition:transform .7s var(--cy-ease-run-back) var(--qs-tl)}
 .qs.is-over .qs__kid{opacity:.28;transition:opacity .4s} /* 时间到、次数用完：题板还在原处，压暗，不接手指 */
 .qs.is-fly .qs__kid,.qs.is-fly .qs__r,.qs.is-fly .qs__go,.qs.is-fly .qs__veil{opacity:0;pointer-events:none;transition:opacity .25s}
 .qs.is-fly .qs__back{opacity:0;pointer-events:none;transition:opacity .2s} /* 故事页自己的返回按钮已经在底下同一处 */
