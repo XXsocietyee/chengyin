@@ -936,7 +936,7 @@ const RUN = (() => {
     let on = 0; const go = () => { if (on) return; on = 1; scr.removeEventListener('pointerdown', tap, true); if (SCR !== scr || JN.X()) return; at(scr, st); setTimeout(() => SCR === scr && _ps(s, fin), 60); }, tap = e => { if (e.target.closest('.tophd,.hud2')) return; e.stopPropagation(); e.preventDefault(); go(); };
     if (!has || s.i < 0 || RUN.now) return go(); at(scr, st, 1); const n = st.textContent.length; setTimeout(() => scr.addEventListener('pointerdown', tap, true), 500); setTimeout(go, JN.fast ? 30 : Math.min(9000, 1200 + n * 62));
   };
-  const at = (scr, st, soft) => { const rd = scr.querySelector('.rd'), l = st && st.lastElementChild; if (!rd || !l) return; const f = rd.getBoundingClientRect().height / rd.clientHeight, y = (l.getBoundingClientRect().bottom - rd.getBoundingClientRect().top) / f; rd.scrollTo({top: rd.scrollTop + y - 520, behavior: soft && !DICE.still() && !JN.fast ? 'smooth' : 'instant'}); };
+  const at = (scr, st, soft) => { const rd = scr.querySelector('.rd'), l = st && st.lastElementChild; if (!rd || !l) return; const f = rd.getBoundingClientRect().height / rd.clientHeight, y = (l.getBoundingClientRect().bottom - rd.getBoundingClientRect().top) / f; rd.scrollTo({top: rd.scrollTop + y - 520 * rd.clientHeight / 844, behavior: soft && !DICE.still() && !JN.fast ? 'smooth' : 'instant'}); };
   const endOf = s => { const o = s.n._jn.s || {}, k = Object.values(o).filter(x => x.e), es = S.g.chapters.filter(c => c.end), t = s.result || ''; const i = k.findIndex(x => t.includes(x.t.replace(/^结局 · /, '')) || x.t.includes(t)); return es[i] || es[0]; };
 
   /* ---------- 开局 ---------- */
@@ -1337,8 +1337,9 @@ const NEXT = (() => {
   const still = () => DICE.still(), D0 = 46, GAP = 6, IDLE = 6000, READ = 3000, SCROLL = 14, WALK_M = 80;
   const W = () => ph().offsetWidth, z = () => ph().getBoundingClientRect().width / W(), rel = (e, o) => { const r = e.getBoundingClientRect(), k = o.getBoundingClientRect(), q = z(); return {x: (r.left - k.left) / q, y: (r.top - k.top) / q, w: r.width / q, h: r.height / q}; };
   /* 弹簧：w 是快慢，c 是阻尼（1 = 不回弹），late 是晚多久动（毫秒） */
-  const OPEN = {b: [17, .8, 0], t: [16, .92, 45], r: [15, .88, 70], l: [16, 1, 0]}, SHUT = {r: [23, 1, 0], b: [22, 1, 25], t: [24, 1, 45], l: [24, 1, 0]}, FLY = {t: [12, .86, 0], b: [12.5, .82, 20], r: [15, .9, 0], l: [14, 1, 0]}, PIN = [10.5, .34];
+  const OPEN = {b: [23, .8, 0], t: [22, .92, 35], r: [20, .88, 50], l: [22, 1, 0]}, SHUT = {r: [32, 1, 0], b: [31, 1, 15], t: [33, 1, 30], l: [32, 1, 0]}, FLY = {t: [15, .88, 0], b: [15.5, .84, 20], r: [18, .9, 0], l: [16, 1, 0]}, PIN = [10.5, .34];
   const step = (c, dt) => { const a = c.w * c.w * (c.to - c.x) - 2 * c.c * c.w * c.v; c.v += a * dt; c.x += c.v * dt; };
+  let held = null; const now = () => held == null ? performance.now() : held;   /* 截连拍用：NEXT.adv(毫秒) 手动往前走 */
   let C = null; /* 当前这一章的那一张 */
 
   /* ---------- 轮廓 ---------- */
@@ -1384,23 +1385,23 @@ const NEXT = (() => {
   /* ---------- 一张卡 ---------- */
   const cur = () => { const s = S && S.next(); return s && s.ci === S.ci && !S.inEnding ? s : null; }, home = () => !!(S && (S._home || (S.route[S.ci] || {}).home)), loc = () => !S ? 'far' : S._walk ? 'near' : S._noloc ? 'noloc' : 'far';
   const mins = st => Math.max(1, Math.ceil(st.m / WALK_M));
-  const busy = () => !SCR || !C || JN.X() || S._sheetOpen || SCR.classList.contains('cin') || SCR.classList.contains('in-ai') || document.querySelector('#ph.dz-on,#ph.jn-on,#ph.bb-on,#ph .sheetw,#ph .shw,#ph .popw,#ph .walk,#ph .gfull,#ph .rwd,#ph .toast,#ph .lbx,#ph .eggb,#ph .nc-far');
+  const busy = () => !SCR || !C || JN.X() || S._sheetOpen || SCR.classList.contains('cin') || SCR.classList.contains('in-ai') || document.querySelector('#ph.dz-on,#ph.jn-on,#ph.bb-on,#ph .sheetw,#ph .shw,#ph .popw,#ph .walk,#ph .gfull,#ph .rwd,#ph .toast,#ph .lbx,#ph .nc-far') || [...SCR.querySelectorAll('.eggb')].some(e => e.offsetWidth);
   const talking = () => !!(SCR && SCR.querySelector('.pt__bub.on'));
 
   function mount(scr) {
     const rd = scr.querySelector('.rd'), nav = scr.querySelector('.navbox'); if (!rd || !nav) return null;
     const NSV = 'http://www.w3.org/2000/svg', svg = (c, html) => { const e = document.createElementNS(NSV, 'svg'); e.setAttribute('class', c); e.setAttribute('aria-hidden', 'true'); e.innerHTML = html; return e; };
     const lk = ph().dataset.look, face = svg('nc__face', FACE[lk] || FACE.stardust), pin = svg('nc__pin', PINS[lk] || PINS.stardust); [face, pin].forEach(e => e.setAttribute('viewBox', '0 0 60 60'));
-    const map = svg('nc__map', '<path class="f"/><path class="m"/><path class="g"/>'), rim = svg('nc__rim', '<defs><linearGradient id="ncg" x1="0" y1="0" x2="1" y2="1"><stop offset="0"/><stop offset=".45"/><stop offset="1"/></linearGradient></defs><path/><path/>');
+    const map = svg('nc__map', '<path class="f"/><path class="m"/>'), way = svg('nc__map nc__way', '<path class="g"/>'), rim = svg('nc__rim', '<defs><linearGradient id="ncg" x1="0" y1="0" x2="1" y2="1"><stop offset="0"/><stop offset=".45"/><stop offset="1"/></linearGradient></defs><path/><path/>');
     const dial = h('button', {class: 'nc__dial', type: 'button'}, face, h('i', {class: 'nc__here'}), pin), name = h('b', {class: 'nc__n'}), time = h('span', {class: 'nc__m'}), go = h('button', {class: 'nc__go', type: 'button'}), me = h('button', {class: 'nc__me', type: 'button', text: '我到了'});
-    const clip = h('div', {class: 'nc__clip'}, h('div', {class: 'nc__skin'}), map, h('div', {class: 'nc__in'}, h('div', {class: 'nc__t'}, name, time), h('div', {class: 'nc__a'}, me, go)), dial), el = h('div', {class: 'nc', 'data-m': 'dial'}, h('i', {class: 'nc__sh'}), clip, rim), lab = h('span', {class: 'nc__lab', 'aria-hidden': 'true'});
-    const c = {scr, rd, nav, el, clip, dial, pin, map, rim, name, time, go, me, lab, mode: 'dial', st: null, w: 0, h: 88, ds: 60, pad: 13, ch: {}, a: {x: 0, v: 0, to: 0, w: PIN[0], c: PIN[1]}, raf: 0, seen: 0, fine: []};
+    const clip = h('div', {class: 'nc__clip'}, h('div', {class: 'nc__skin'}), map, way, h('div', {class: 'nc__in'}, h('div', {class: 'nc__t'}, name, time), h('div', {class: 'nc__a'}, me, go)), dial), el = h('div', {class: 'nc', 'data-m': 'dial'}, h('i', {class: 'nc__sh'}), clip, rim), lab = h('span', {class: 'nc__lab', 'aria-hidden': 'true'});
+    const c = {scr, rd, nav, el, clip, dial, pin, map, way, rim, name, time, go, me, lab, mode: 'dial', st: null, w: 0, h: 88, ds: 60, pad: 13, ch: {}, a: {x: 0, v: 0, to: 0, w: PIN[0], c: PIN[1]}, raf: 0, seen: 0, fine: []};
     nav.classList.add('has-nc'); scr.append(h('i', {class: 'nc-seat'}), lab, el); rest(c, true);
     go.onclick = e => { e.stopPropagation(); loc() === 'near' ? enter(c) : leave(c); }; me.onclick = e => { e.stopPropagation(); enter(c); };
     dial.onclick = e => { e.stopPropagation(); if (c.st && !home() && c.mode === 'dial') { c.by = 1; return open(c); } if (c.mode !== 'dial' && loc() === 'near') return enter(c); mapPopup(); };
     el.addEventListener('click', e => { if (c.mode !== 'dial' && loc() === 'near' && !e.target.closest('button')) enter(c); });
     el.addEventListener('pointerdown', () => { c.touch = performance.now(); el.classList.add('is-down'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => el.addEventListener(n, () => el.classList.remove('is-down')));
-    scr.addEventListener('pointerdown', e => { if (c.mode === 'open' && !e.target.closest('.nc')) shut(c); }, true);
+    scr.addEventListener('pointerdown', e => { if (c.mode === 'open' && !e.target.closest('.nc')) { shut(c); if (!e.target.closest('.tophd,.hud2,.pt')) c.eat = performance.now(); } }, true); scr.addEventListener('click', e => { if (performance.now() - (c.eat || -1e9) < 600) { c.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true);   /* 点别处只是收起来，不顺手点开底下的图 */
     rd.addEventListener('scroll', () => { const y = rd.scrollTop; if (c.mode === 'open') { if (Math.abs(y - c.y0) > SCROLL) shut(c); } else c.y0 = c.y0 == null ? y : c.y0; if (y > c.top0 + 24) c.moved = 1; c.last = performance.now(); place(c); }, {passive: true});
     return c;
   }
@@ -1409,10 +1410,10 @@ const NEXT = (() => {
   const slot = c => c.st && c.rd.querySelector('.nx[data-i="' + c.st.i + '"].is-seat');
   function goal(c) { const s = seat(c); if (c.mode === 'dial') return s; if (c.mode === 'open') return {l: 16, r: 16 + c.w, t: s.b + GAP, b: s.b + GAP + c.h}; const e = slot(c); if (!e) return s; const q = rel(e, c.scr); return {l: q.x, r: q.x + c.w, t: q.y, b: q.y + c.h}; }
   function rest(c, first) { const g = goal(c); 'ltrb'.split('').forEach(k => { c.ch[k] = {x: g[k], v: 0, to: g[k], w: 16, c: 1, at: 0}; }); paint(c); if (first) { c.a.x = c.a.to = 0; turn(c); } }
-  function run(c, P) { const g = goal(c), t = performance.now(); unseat(c); for (const k in P) Object.assign(c.ch[k], {to: g[k], w: P[k][0], c: P[k][1], at: t + P[k][2]}); c.moving = 1; if (still()) { rest(c); c.moving = 0; settled(c); return turnTo(c); } kick(c); }
-  const kick = c => { if (!c.raf) { c.t = performance.now(); c.raf = requestAnimationFrame(() => tickc(c)); } };
+  function run(c, P) { const g = goal(c), t = now(); unseat(c); for (const k in P) Object.assign(c.ch[k], {to: g[k], w: P[k][0], c: P[k][1], at: t + P[k][2]}); c.moving = 1; if (still()) { rest(c); c.moving = 0; settled(c); return turnTo(c); } kick(c); }
+  const kick = c => { if (!c.raf && held == null) { c.t = now(); c.raf = requestAnimationFrame(() => tickc(c)); } };
   function tickc(c) {
-    c.raf = 0; if (!c.el.isConnected) return; const n = performance.now(), dt = Math.min(.05, (n - c.t) / 1000); c.t = n; let more = 0;
+    c.raf = 0; if (!c.el.isConnected) return; const n = now(), dt = Math.min(.05, (n - c.t) / 1000); c.t = n; let more = 0;
     if (c.moving) { if (c.mode === 'end') { const g = goal(c); 'ltrb'.split('').forEach(k => { c.ch[k].x += g[k] - c.ch[k].to; c.ch[k].to = g[k]; }); }
       const m = Math.max(1, Math.ceil(dt / .004)); let rest_ = 1; for (const k in c.ch) { const q = c.ch[k]; if (n >= q.at) for (let i = 0; i < m; i++) step(q, dt / m); if (n < q.at || Math.abs(q.to - q.x) > .3 || Math.abs(q.v) > 6) rest_ = 0; }
       if (rest_) { 'ltrb'.split('').forEach(k => { c.ch[k].x = c.ch[k].to; c.ch[k].v = 0; }); c.moving = 0; settled(c); } else more = 1; paint(c); }
@@ -1423,13 +1424,13 @@ const NEXT = (() => {
   /* 针：转过去的时候带着惯性，过头一点再回来；没有定位就不转 */
   function turnTo(c, push) { if (!c.st || loc() === 'noloc' || home()) return; let b = bearing(); while (b - c.a.x > 180) b -= 360; while (b - c.a.x < -180) b += 360; c.a.to = b; if (still()) { c.a.x = b; c.a.v = 0; return turn(c); } if (push) c.a.v += push * (Math.abs(b - c.a.x) < 20 ? 1 : 0); kick(c); }
   function paint(c) {
-    const {l, t, r, b} = c.ch, w = Math.max(D0 * .8, r.x - l.x), hh = Math.max(D0 * .8, b.x - t.x), kh = clamp((hh - D0) / Math.max(1, c.h - D0), 0, 1), kw = clamp((w - D0) / Math.max(1, c.w - D0), 0, 1), k = Math.min(1, kw * 1.15), d = outline(c, w, hh, k), sc = lerp(D0 / c.ds, 1, kh), pad = lerp(0, c.pad, Math.min(kh, 1)), s = c.el.style;
+    const {l, t, r, b} = c.ch, w = Math.max(D0 * .8, r.x - l.x), hh = Math.max(D0 * .8, b.x - t.x), kh = clamp((hh - D0) / Math.max(1, c.h - D0), 0, 1), kw = clamp((w - D0) / Math.max(1, c.w - D0), 0, 1), k = Math.min(1, kw * 1.15), d = outline(c, w, hh, k), kd = Math.min(kh, clamp(kw * 4, 0, 1)), sc = lerp(D0 / c.ds, 1, kd), pad = c.pad * kd, s = c.el.style;
     if (!c.seated) s.transform = `translate(${l.x.toFixed(2)}px,${t.x.toFixed(2)}px)`; s.width = w.toFixed(2) + 'px'; s.height = hh.toFixed(2) + 'px'; s.setProperty('--k', k.toFixed(3)); s.setProperty('--w', c.w + 'px'); s.setProperty('--h', c.h + 'px');
     c.clip.style.clipPath = `path("${d}")`; const p = c.rim.querySelectorAll(':scope>path'); p[0].setAttribute('d', d); p[1].setAttribute('d', d);
-    c.dial.style.transform = `translate(${pad.toFixed(2)}px,${lerp((hh - D0) / 2, (hh - c.ds) / 2, kh).toFixed(2)}px) scale(${sc.toFixed(4)})`;
-    const q = c.go.parentNode, tx = c.name.parentNode, a1 = clamp((k - .42) / .4, 0, 1), a2 = clamp((k - .62) / .38, 0, 1); tx.style.opacity = a1.toFixed(3); tx.style.transform = `translateX(${((1 - a1) * -14).toFixed(1)}px)`; q.style.opacity = a2.toFixed(3); q.style.transform = `translateX(${((1 - a2) * -10).toFixed(1)}px) scale(${(.9 + .1 * a2).toFixed(3)})`;
-    const g = c.map.lastElementChild; g.style.strokeDashoffset = c.len ? (c.len * (1 - clamp((k - .2) / .8, 0, 1))).toFixed(1) : 0;
-    c.lab.style.opacity = c.mode === 'dial' ? clamp(1 - k * 5, 0, 1) : 0;
+    c.dial.style.transform = `translate(${pad.toFixed(2)}px,${((hh - c.ds * sc) / 2).toFixed(2)}px) scale(${sc.toFixed(4)})`;
+    const q = c.go.parentNode, tx = c.name.parentNode, a1 = clamp((k - .42) / .4, 0, 1), two = c.el.dataset.s === 'noloc', a2 = clamp((k - (two ? .62 : .8)) / .2, 0, 1), dx = two ? 0 : Math.min(0, w - c.w); tx.style.opacity = a1.toFixed(3); tx.style.transform = `translateX(${((1 - a1) * -14).toFixed(1)}px)`; q.style.opacity = a2.toFixed(3); q.style.transform = `translateX(${dx.toFixed(1)}px) scale(${(.9 + .1 * a2).toFixed(3)})`;
+    const g = c.way.firstElementChild; g.style.strokeDashoffset = c.len ? (c.len * (1 - clamp((k - .2) / .8, 0, 1))).toFixed(1) : 0;
+    c.lab.style.opacity = c.mode === 'dial' ? clamp(1 - k * 12, 0, 1) : 0;
   }
   /* 落在正文里以后就是正文的一部分，跟着一起滑，不再逐帧追 */
   function settled(c) { if (c.mode === 'end') { const e = slot(c); if (e && !c.seated) { c.seated = 1; c.el.style.transform = 'none'; e.append(c.el); } } c.el.classList.toggle('is-set', c.mode !== 'dial'); STAGE.edges(); }
@@ -1441,17 +1442,17 @@ const NEXT = (() => {
     if (s === 'noloc') c.h = small ? 116 : 108;
     c.name.textContent = st.n.name; c.time.textContent = s === 'far' ? '走过去 ' + mins(st) + ' 分钟' : ''; c.time.hidden = s !== 'far'; c.go.textContent = s === 'near' ? '到了' : '去这里'; c.me.hidden = s !== 'noloc';
     c.lab.textContent = s === 'near' ? '到了' : s === 'far' ? mins(st) + ' 分钟' : ''; c.dial.setAttribute('aria-label', s === 'home' ? '地图' : '下一站：' + st.n.name + (s === 'near' ? '，到了' : s === 'far' ? '，走过去 ' + mins(st) + ' 分钟' : ''));
-    c.fine = []; const m = chart(c), p = c.map.children; p[0].setAttribute('d', m.fine); p[1].setAttribute('d', m.streets); p[2].setAttribute('d', s === 'noloc' ? '' : m.route); c.len = s === 'noloc' ? 0 : p[2].getTotalLength(); p[2].style.strokeDasharray = c.len ? c.len + ' ' + c.len : 'none'; const e = slot(c); if (e) { e.style.setProperty('--sh', c.h + 'px'); e.style.setProperty('--sw', c.w + 'px'); }
+    c.fine = []; const m = chart(c), p = c.map.children; p[0].setAttribute('d', m.fine); p[1].setAttribute('d', m.streets); c.way.firstElementChild.setAttribute('d', s === 'noloc' ? '' : m.route); c.len = s === 'noloc' ? 0 : c.way.firstElementChild.getTotalLength(); c.way.firstElementChild.style.strokeDasharray = c.len ? c.len + ' ' + c.len : 'none'; const e = slot(c); if (e) { e.style.setProperty('--sh', c.h + 'px'); e.style.setProperty('--sw', c.w + 'px'); }
   }
   const mark = (c, m) => { c.mode = m; c.el.dataset.m = m; c.scr.classList.toggle('nc-on', m !== 'dial'); c.scr.classList.toggle('nc-end', m === 'end'); c.scr.classList.toggle('nc-open', m === 'open'); c.el.classList.remove('is-set'); [c.go, c.me].forEach(b => { b.tabIndex = m === 'dial' ? -1 : 0; }); };
-  function open(c) { if (!c.st || home() || c.mode !== 'dial') return; c.seen = 1; mark(c, 'open'); c.y0 = c.rd.scrollTop; c.touch = performance.now(); vibrate(6); run(c, OPEN); turnTo(c, 260); STAGE.edges(); }
+  function open(c) { if (!c.st || home() || c.mode !== 'dial') return; c.seen = 1; mark(c, 'open'); c.y0 = c.rd.scrollTop; c.touch = performance.now(); c.t = now(); vibrate(6); run(c, OPEN); turnTo(c, 260); STAGE.edges(); }
   function shut(c) { if (c.mode !== 'open') return; mark(c, 'dial'); run(c, SHUT); turnTo(c, -160); STAGE.edges(); }
   function land(c) { if (!c.st || home() || c.mode === 'end') return; c.seen = 1; mark(c, 'end'); run(c, FLY); turnTo(c, 260); STAGE.edges(); }
   function lift(c) { if (c.mode !== 'end') return; mark(c, 'dial'); run(c, SHUT); turnTo(c, -160); STAGE.edges(); }
   /* 正文读到底了没有：位子整个露出来，才从罗盘里出来落下去；滑回上面，它就回罗盘 */
   function place(c) {
     if (!c.st || JN.X() || S._sheetOpen || c.scr.classList.contains('cin')) return; const e = slot(c); if (!e || !e.offsetParent) return; const q = rel(e, c.scr), H = c.scr.clientHeight, low = H - (parseFloat(c.rd.style.getPropertyValue('--rb')) || 150), end = c.rd.scrollTop + c.rd.clientHeight >= c.rd.scrollHeight - 4;
-    if (home()) return; if (c.mode !== 'end') { if (q.y > seat(c).b && (q.y + c.h <= low + 6 || end)) land(c); } else if (q.y > low - 14 && !end) lift(c);
+    if (home()) return; if (c.mode !== 'end') { if (q.y > seat(c).b && (q.y + c.h <= low + 6 || end) && performance.now() > (c.calm || 0) && !busy() && !talking()) land(c); } else if (q.y > low - 14 && !end) lift(c);
   }
 
   /* ---------- 点下去 ---------- */
@@ -1462,16 +1463,16 @@ const NEXT = (() => {
   /* 假的过场：已经离开这里，到微信地图里去了。走完一格回来 */
   function away(c, st) {
     const L = cityLayout(S.g), Wd = W(), Hd = ph().offsetHeight, m0 = performance.now(), T = still() ? 900 : 2300, d0 = routeDist(L, S.si), d1 = routeDist(L, S.si + 1), nl = S._noloc; let out = 0;
-    const cv = flatCanvas(Wd, Hd, (ctx, w, hh) => { const u = clamp((performance.now() - m0 - 300) / (T - 700), 0, 1), e = nl ? 0 : u * u * (3 - 2 * u), p = routePos(L, lerp(d0, d1, e)), v = legView(L, S.si, S.si + 1, w, hh, 300); drawFlat(ctx, w, hh, L, 'light', v, {leg: [lerp(d0, d1, e), d1], next: S.si + 1, player: {x: p.x, y: p.y}}); });
+    const cv = flatCanvas(Wd, Hd, (ctx, w, hh) => { const u = clamp((performance.now() - m0 - 300) / (T - 700), 0, 1), e = nl ? 0 : u * u * (3 - 2 * u), p = routePos(L, lerp(d0, d1, e)), v = legView(L, S.si, S.si + 1, w, hh, 170); drawFlat(ctx, w, hh, L, 'light', v, {leg: [lerp(d0, d1, e), d1], next: S.si + 1, player: {x: p.x, y: p.y}}); });
     const el = h('button', {class: 'nc-far', type: 'button', 'aria-label': '回到故事'}, cv, h('span', {class: 'nc-far__t'}, h('b', {text: st.n.name}), h('span', {text: nl ? '微信地图' : '微信地图 · 步行 ' + mins(st) + ' 分钟'}))); ph().insertBefore(el, $('.sb', ph())); ph().classList.add('nc-out'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
-    const back = () => { if (out) return; out = 1; el.classList.remove('on'); ph().classList.remove('nc-out'); if (nl) S._back = 1; else S._walk = 1; c.away = 0; if (c.mode === 'open') { mark(c, 'dial'); rest(c); } fill(c); if (c.mode === 'end') run(c, FLY); else paint(c); setTimeout(() => { el.remove(); if (SCR === c.scr && c.mode === 'dial') open(c); }, still() ? 0 : 340); }; el.onclick = back; setTimeout(back, T);
+    const sb = !ph().classList.contains('light-sb'); if (sb) ph().classList.add('light-sb'); const back = () => { if (out) return; out = 1; if (sb) ph().classList.remove('light-sb'); c.demo = performance.now() + 1100; el.classList.remove('on'); ph().classList.remove('nc-out'); if (nl) S._back = 1; else S._walk = 1; c.away = 0; if (c.mode === 'open') { mark(c, 'dial'); rest(c); } fill(c); if (c.mode === 'end') run(c, FLY); else paint(c); setTimeout(() => { el.remove(); if (SCR === c.scr && c.mode === 'dial') open(c); }, still() ? 0 : 340); }; el.onclick = back; setTimeout(back, T);
   }
 
   /* ---------- 什么时候自己出来 ---------- */
   function watch() {
     const c = C; if (!c || SCR !== c.scr || !S) return; const n = performance.now(), st = cur(); c.scr.classList.toggle('is-home', home());
-    if (st !== c.st) { if (c.st) { S._walk = 0; S._back = 0; if (c.mode !== 'dial') { mark(c, 'dial'); unseat(c); run(c, SHUT); } } c.st = st; c.seen = 0; c.moved = 0; c.at = n; c.top0 = c.rd.scrollTop; c.free = 0; fill(c); paint(c); if (st) turnTo(c); }
-    if (!st) return; const b = busy() || talking(); if (b) { c.free = 0; if (c.mode === 'open') c.touch = Math.max(c.touch, n - IDLE + 1500); c.at = Math.max(c.at, n - 1200); return; } if (!c.free) c.free = n; 
+    if (st !== c.st) { if (c.st) { c.calm = c.st.done ? n + 1700 : 0; S._walk = 0; S._back = 0; if (c.mode !== 'dial') { mark(c, 'dial'); unseat(c); run(c, SHUT); } } c.st = st; c.seen = 0; c.moved = 0; c.at = n; c.top0 = c.rd.scrollTop; c.free = 0; fill(c); paint(c); if (st) turnTo(c); }
+    if (!st) return; const b = busy() || talking() || n < (c.calm || 0); if (b) { c.free = 0; if (c.mode === 'open') c.touch = Math.max(c.touch, n - IDLE + 1500); c.at = Math.max(c.at, n - 1200); return; } if (!c.free) c.free = n; 
     if (home()) { const e = slot(c), end = c.rd.scrollTop + c.rd.clientHeight >= c.rd.scrollHeight - 8, q = e && rel(e, c.scr); if (end && q && q.y < c.scr.clientHeight && n - (c.last || 0) > 500 && c.moved && !c.gone) { c.gone = 1; openStop(st, null, true); setTimeout(() => { c.gone = 0; }, 1500); } return; }
     place(c); if (c.mode === 'open' && loc() !== 'near' && !c.moving && n - c.touch > IDLE) return shut(c);
     const grp = slot(c) && slot(c).closest('.grp'), ln = grp && grp.querySelector('.ln'); if (c.seen || c.mode !== 'dial' || n - c.free < 450 || ln && !ln._revealed) { if (ln && !ln._revealed) c.at = n; return; }
@@ -1482,16 +1483,16 @@ const NEXT = (() => {
   /* 正文里只留一个位子：没走完时是空的，等罗盘卡落进来；做完了还是原来那个小记号 */
   const _nc = nextCard; nextCard = function (st) { const el = _nc(st); if (S.g.xmas) return el; const k = el.cloneNode(false); k.append(el.querySelector('.nx__b'), h('span', {class: 'nx__seat', 'aria-hidden': 'true'})); k.removeAttribute('role'); k.removeAttribute('tabindex'); k._st = st; k._paint = () => { paintCard(k, st); k.classList.toggle('is-seat', !st.done); }; k._paint(); return k; };
   const _oc = openChapter; openChapter = function () { const r = _oc.apply(this, arguments); C = null; if (!S || S.g.xmas || !SCR || !SCR.querySelector('.rd')) return r; C = mount(SCR); if (C) { C.y0 = null; C.top0 = 0; C.at = performance.now(); C.st = cur(); fill(C); rest(C, true); } STAGE.edges(); return r; };
-  const _sg = startGame; startGame = function () { const r = _sg.apply(this, arguments); return r; };
 
   /* 宠物要说的话等这张卡收了再说；它自己被点出来的不等 */
-  const wait = []; const hold = f => { if (!C || SCR !== C.scr || JN.X() || !(C.mode === 'open' || C.mode === 'end' && C.moving)) return false; if (wait.length < 1) wait.push([f, performance.now()]); return true; };
+  const wait = []; const hold = f => { if (!C || SCR !== C.scr || JN.X()) return false; if (C.demo > performance.now()) return true; if ( !(C.mode === 'open' || C.mode === 'end' && C.moving)) return false; if (wait.length < 1) wait.push([f, performance.now()]); return true; };
   setInterval(() => { if (!wait.length || C && (C.mode === 'open' || C.moving)) return; const [f, t] = wait.shift(); if (performance.now() - t < 9000) f(); }, 400);
 
   /* ---------- 控制台：RP.next('open'|'near'|'noloc'|'home'|'end') ---------- */
   function demo(k) { const scr = SCR, c = C; if (!c) return; S._noloc = k === 'noloc'; S._walk = k === 'near' ? 1 : 0; S._home = k === 'home'; S._back = 0; c.seen = 1; c.scr.classList.toggle('is-home', S._home); fill(c); paint(c);
-    let n = 0; const w = setInterval(() => { if (SCR !== scr || ++n > 90) return clearInterval(w); if (n === 3) scr.dispatchEvent(new Event('pointerdown')); if (scr.classList.contains('cin') || talking() && k !== 'home' || PET.p && PET.p.enter) return; clearInterval(w); scr.querySelectorAll('.rd .ln').forEach(l => { l._revealed = true; }); const rd = c.rd, bot = k === 'end' || k === 'home'; rd.scrollTop = bot ? rd.scrollHeight : 150; rd.dispatchEvent(new Event('scroll')); if (bot) { c.moved = 1; setTimeout(() => { if (SCR === scr) rd.scrollTop = rd.scrollHeight; }, 500); return; } setTimeout(() => { if (SCR === scr) { c.a.x = c.a.to = 0; open(c); } }, 260); }, 100); }
-  return {demo, hold, open: () => C && open(C), shut: () => C && shut(C), arrived() { if (S) { S._walk = 1; if (C) { fill(C); C.mode === 'dial' ? open(C) : paint(C); } } }, bottom: () => C && C.mode === 'open' && SCR === C.scr ? seat(C).b + GAP + C.h : 0, OPEN, SHUT, FLY, PIN, get c() { return C; }};
+    let n = 0; const w = setInterval(() => { if (SCR !== scr || ++n > 90) return clearInterval(w); if (n === 3) scr.dispatchEvent(new Event('pointerdown')); if (scr.classList.contains('cin') ) return; clearInterval(w); scr.querySelectorAll('.pt__bub.on').forEach(e => e.classList.remove('on')); c.demo = performance.now() + 2500; scr.querySelectorAll('.rd .ln').forEach(l => { l._revealed = true; }); const rd = c.rd, bot = k === 'end' || k === 'home'; rd.scrollTop = bot ? rd.scrollHeight : 150; rd.dispatchEvent(new Event('scroll')); if (bot) { c.moved = 1; setTimeout(() => { if (SCR === scr) rd.scrollTop = rd.scrollHeight; }, 500); return; } setTimeout(() => { if (SCR === scr) { c.a.x = c.a.to = 0; open(c); } }, 260); }, 100); }
+  const adv = ms => { if (held == null) { held = performance.now(); if (C) { cancelAnimationFrame(C.raf); C.raf = 0; C.t = held; } } for (let i = 0; i < ms; i += 4) { held += 4; tickc(C); } return {moving: !!C.moving, a: C.a.x, l: C.ch.l.x, r: C.ch.r.x, t: C.ch.t.x, b: C.ch.b.x}; }, flow = () => { held = null; if (C) { C.t = now(); kick(C); } };
+  return {demo, hold, adv, flow, open: () => C && open(C), shut: () => C && shut(C), arrived() { if (S) { S._walk = 1; if (C) { fill(C); C.mode === 'dial' ? open(C) : paint(C); } } }, bottom: () => C && C.mode === 'open' && SCR === C.scr ? seat(C).b + GAP + C.h : 0, OPEN, SHUT, FLY, PIN, get c() { return C; }};
 })();
 window.NEXT = NEXT;
 window.legP = p => S && S.g.xmas ? p : S && S._walk ? 1 : 0;
@@ -1978,7 +1979,7 @@ const lookKeyOf=g=>{const o=OVR;OVR={style:null,pal:null};const f=famOf(g.look);
 /* 指定的点数每一掷都算数，直到换回随机 */
 const _o=DICE.open;DICE.open=o=>{DICE.force=+force||null;return _o(o)};DICE.again=()=>{DICE.force=+force||null};
 if(window.claude&&claude.use)claude.use('db').then(x=>{db=x;if(db)db.collection('reviews').onSnapshot(q=>{q.docs.forEach(o=>{if(!/^(run|join)~/.test(o.id)||!o.exists)return;const v=VD[o.id]||(VD[o.id]={dirty:false,msg:''});if(v.dirty)return;const y=o.data();v.st=y.status||'';v.no=y.note||''});paint()})}).catch(()=>{});
-window.RP={next:k=>{nk=k;go('next');NEXT.demo(k);xnp()},size:(w,h)=>{PW=w||390;PH=h||844;const p=ph(),b=p.closest('.fitbox');p.style.width=PW+'px';p.style.height=PH+'px';if(b){b.style.width='calc('+PW+'px*var(--fit,1))';b.style.height='calc('+PH+'px*var(--fit,1))'}fit();xnp()},q:(k,a)=>{qk=k;own=null;qa_=a==null?null:a;go('q');fields()},go,set:(r,l,p)=>{ri=r;look=l||'';pal=p||'';fields()}};
+window.RP={next:k=>{nk=k;go('next');NEXT.demo(k);xnp()},size:(w,h)=>{PW=w||390;PH=h||844;const p=ph(),b=p.closest('.fitbox');p.style.width=PW+'px';p.style.height=PH+'px';p.classList.toggle('is-320',PW<360);if(b){b.style.width='calc('+PW+'px*var(--fit,1))';b.style.height='calc('+PH+'px*var(--fit,1))'}fit();xnp()},q:(k,a)=>{qk=k;own=null;qa_=a==null?null:a;go('q');fields()},go,set:(r,l,p)=>{ri=r;look=l||'';pal=p||'';fields()}};
 const hot=window.claude&&claude.hot,boot=d=>{if(d){ri=d.ri??ri;look=d.look||'';for(const k in d.vd||{})VD[k]=d.vd[k];if(d.run)for(const k in d.run)if(RUNS[k])Object.assign(RUNS[k],d.run[k])}fit();document.fonts.ready.then(()=>{go((d&&d.step)||'whole');fields()})};
 if(hot){hot.snapshot&&hot.snapshot(()=>({ri,look,step,vd:Object.fromEntries(Object.entries(VD).filter(x=>x[1].dirty)),run:JSON.parse(JSON.stringify(RUNS))}));hot.ready?hot.ready(boot):boot(hot.data)}else boot();
 })();

@@ -338,15 +338,15 @@ body.tw{background:#101012}
 .nc{position:absolute;left:0;top:0;z-index:30;width:46px;height:46px;font-family:var(--ui);color:var(--nk);--nk:var(--ink);--nh:var(--acc);--no:var(--bg);transition:opacity .22s;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .nx__seat>.nc,.nx>.nc{position:relative}
 .nc__clip{position:absolute;inset:0;overflow:hidden;transition:scale .12s}.nc.is-down:not([data-m=dial]) .nc__clip,.nc.is-down:not([data-m=dial]) .nc__rim{scale:.985}.nc.is-down[data-m=dial] :is(.nc__clip,.nc__rim){scale:.93}.nc__rim{transition:scale .12s}
-.nc__skin{position:absolute;left:0;top:0;width:var(--w);height:var(--h)}
+.nc__skin{position:absolute;left:0;top:0;width:max(100%,var(--w));height:max(100%,var(--h))}
 .nc__rim{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.nc__rim path{fill:none;stroke-width:1}
-.nc__map{position:absolute;left:0;top:0;width:var(--w);height:var(--h);opacity:var(--k);--mm:linear-gradient(90deg,#000 66px,rgba(0,0,0,.3) 98px,rgba(0,0,0,.22));-webkit-mask-image:var(--mm);mask-image:var(--mm)}.nc__map path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}.nc__map .f{opacity:.13;stroke-width:1}.nc__map .m{opacity:.24;stroke-width:2.500}.nc__map .g{stroke:var(--nh);stroke-width:3}.nc[data-m] .nc__map .g{opacity:.9}
+.nc__map{position:absolute;left:0;top:0;width:var(--w);height:var(--h);opacity:var(--k);--mm:linear-gradient(90deg,#000 66px,rgba(0,0,0,.3) 98px,rgba(0,0,0,.22));-webkit-mask-image:var(--mm);mask-image:var(--mm)}.nc__way{--mm:linear-gradient(90deg,#000 60px,transparent 84px)}.nc.is-small .nc__way{--mm:linear-gradient(90deg,#000 48px,transparent 70px)}.nc__map path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}.nc__map .f{opacity:.13;stroke-width:1}.nc__map .m{opacity:.24;stroke-width:2.500}.nc__map .g{stroke:var(--nh);stroke-width:3}.nc[data-m] .nc__map .g{opacity:.9}
 .nc__dial{position:absolute;left:0;top:0;padding:0;border:0;background:none;color:inherit;transform-origin:0 0;cursor:pointer;-webkit-tap-highlight-color:transparent}.nc__dial::before{content:"";position:absolute;inset:-6px}.nc__dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .nc__face path,.nc__face circle{fill:none;stroke:currentColor;stroke-width:1}.nc__face .u{fill:currentColor;stroke:none}
 .nc__pin{transition:opacity .25s,scale .3s cubic-bezier(.2,.8,.2,1)}
 .nc__here{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--nh);scale:0;transition:scale .42s cubic-bezier(.3,1.4,.5,1)}.nc__here::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--nh);opacity:0}
 .nc[data-s=near] .nc__here{scale:1}.nc[data-s=near] .nc__here::after{animation:nchere 1.8s cubic-bezier(.2,.8,.2,1) 3}@keyframes nchere{0%{opacity:.9;transform:none}100%{opacity:0;transform:scale(3)}}
-.nc[data-s=near] .nc__pin{opacity:0;scale:.3}.nc:is([data-s=noloc],[data-s=home]) .nc__pin :is(.p,.q){opacity:0}
+.nc[data-s=near] .nc__pin{opacity:0;scale:.3}.nc:is([data-s=noloc],[data-s=home]) .nc__pin :is(.p,.q){opacity:0!important}
 .nc__in{position:absolute;left:0;top:0;width:var(--w);height:var(--h);box-sizing:border-box;padding:0 14px 0 86px;display:flex;align-items:center;gap:10px;pointer-events:none}.nc__t{flex:1;min-width:0;display:grid;gap:6px}
 .nc__n{font:700 17px/1.28 var(--ui);text-wrap:balance}.nc__m{font:500 14px/1 var(--ui);font-variant-numeric:tabular-nums;opacity:.8;white-space:nowrap}.nc__m[hidden]{display:none}
 .nc__a{flex:none;display:flex;gap:8px;transform-origin:100% 50%}.nc__a button{position:relative;height:44px;min-width:84px;padding:0 16px;border:0;border-radius:22px;font:700 16px/1 var(--ui);white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:scale .1s,filter .1s}.nc__a button[hidden]{display:none}.nc__a button:active,.nc__a button.is-hit{scale:.94;filter:brightness(1.18)}.nc__go{background:var(--nh);color:var(--no)}.nc__me{background:color-mix(in srgb,var(--nk) 12%,transparent);color:var(--nk)}
@@ -363,6 +363,7 @@ body.tw{background:#101012}
 :is(#ph.jn-hd,#ph.dz-on,#ph.bb-on) .scr>:is(.nc,.nc__lab,.nc-seat),.scr.in-ai>:is(.nc,.nc__lab,.nc-seat),.scr.ec-quiet>:is(.nc,.nc__lab,.nc-seat),.cin:not(.cin-hud)>:is(.nc,.nc__lab){opacity:0!important;pointer-events:none!important}
 .scr.is-home>.nc__lab{opacity:0!important}
 /* 一次只出这一样：听读那颗让开 */
+.is-320 .walkpill{left:36%}
 .scr.nc-on>.walkpill{opacity:0!important;pointer-events:none!important}
 /* 正文末尾的位子 */
 #ph .nx.is-seat{margin:34px 0 40px -14px;width:var(--sw,358px);padding:0;overflow:visible;background:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-radius:0;box-shadow:none!important;cursor:default;transform:none!important;opacity:1!important;animation:none!important}#ph .nx.is-seat::before,#ph .nx.is-seat::after{display:none}#ph .nx.is-seat>.nx__b{display:none}#ph .nx.is-seat>.nx__seat{display:none}#ph .nx.is-seat{height:var(--sh,88px)}#ph .nx:not(.is-seat)>.nx__seat{display:none}
@@ -374,14 +375,14 @@ body.tw{background:#101012}
 #ph[data-look=stardust] .nc__rim path:first-of-type{stroke:url(#ncg);stroke-width:1.200}#ncg stop{stop-color:#fff;stop-opacity:.75}#ncg stop:nth-child(2){stop-opacity:.16}#ncg stop:last-child{stop-opacity:.42}
 #ph[data-look=stardust] .nc{--nh:var(--ink);--no:var(--bg)}#ph[data-look=stardust] .nc__face .a{opacity:.34}#ph[data-look=stardust] .nc__face .t{opacity:.4}#ph[data-look=stardust] .nc__face .n{opacity:.8}
 #ph[data-look=stardust] .nc__pin{filter:drop-shadow(0 0 5px rgba(214,230,255,.9))}#ph[data-look=stardust] .nc__pin .p,#ph[data-look=stardust] .nc__pin .c{fill:var(--ink)}#ph[data-look=stardust] .nc__pin .q{fill:var(--ink);opacity:.32}
-#ph[data-look=stardust] .nc__map .g{stroke-width:1.600;filter:drop-shadow(0 0 4px rgba(214,230,255,.9))}#ph[data-look=stardust] .nc__map .m{stroke-width:1.200;opacity:.3}
+#ph[data-look=stardust] .nc__way .g{stroke-width:1.600;filter:drop-shadow(0 0 4px rgba(214,230,255,.9))}#ph[data-look=stardust] .nc__map .m{stroke-width:1.200;opacity:.3}
 
 /* 纸本：旧地图撕下来的一角，墨写的字 */
 #ph[data-look=paper] .nc{--nk:var(--gk-ink);--nh:var(--gk-hi);--no:var(--gk-on);filter:drop-shadow(0 1px 1px rgba(40,26,8,.35)) drop-shadow(0 8px 14px rgba(40,26,8,.28))}
 #ph[data-look=paper] .nc__skin{background:linear-gradient(90deg,transparent 49.600%,rgba(70,44,14,.2) 50%,rgba(255,250,235,.3) 50.400%,transparent 52%),radial-gradient(60% 90% at 100% 100%,rgba(120,72,20,.34),transparent 70%),radial-gradient(40% 80% at 0% 0%,rgba(120,72,20,.24),transparent 72%),radial-gradient(18px 14px at 78% 20%,rgba(120,72,20,.14),transparent),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='120'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.045 .6' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .22 0 0 0 0 .07 .5 0 0 0 -.13'/%3E%3C/filter%3E%3Crect width='180' height='120' filter='url(%23f)'/%3E%3C/svg%3E"),var(--gk-card)}
-#ph[data-look=paper] .nc__rim path:first-of-type{stroke:color-mix(in srgb,var(--gk-card) 40%,#fffaf0);stroke-width:2.200}#ph[data-look=paper] .nc__rim path:last-of-type{stroke:rgba(80,50,16,.35);stroke-width:.6}
+#ph[data-look=paper] .nc__rim path:first-of-type{stroke:color-mix(in srgb,var(--gk-card) 55%,#fffaf0);stroke-width:1.800}#ph[data-look=paper] .nc__rim path:last-of-type{stroke:rgba(80,50,16,.22);stroke-width:.5}
 #ph[data-look=paper] :is(.nc__n,.nc__m,.nc__a button){font-family:"CY WenKai","Songti SC",serif}#ph[data-look=paper] .nc__n{font-size:18px}#ph[data-look=paper] .nc__m{font-size:15px;opacity:.9}#ph[data-look=paper] .nc.is-small .nc__n{font-size:16px}
-#ph[data-look=paper] .nc__a button{border-radius:3px}#ph[data-look=paper] .nc__map .m{opacity:.3;stroke-width:1.300}#ph[data-look=paper] .nc__map .f{opacity:.2;stroke-width:.8}#ph[data-look=paper] .nc__map .g{stroke-width:2.200}
+#ph[data-look=paper] .nc__a button{border-radius:3px}#ph[data-look=paper] .nc__map .m{opacity:.3;stroke-width:1.300}#ph[data-look=paper] .nc__map .f{opacity:.2;stroke-width:.8}#ph[data-look=paper] .nc__way .g{stroke-width:2.200}
 #ph[data-look=paper] .nc__face .a{stroke-width:1.500}#ph[data-look=paper] .nc__face .t{stroke-width:.6}#ph[data-look=paper] .nc__face .r{fill:currentColor;fill-opacity:.12;stroke-width:.6;opacity:.7}#ph[data-look=paper] .nc__pin .p{fill:var(--nh)}#ph[data-look=paper] .nc__pin .q{fill:var(--nk)}#ph[data-look=paper] .nc__pin .c{fill:var(--gk-card);stroke:var(--nk);stroke-width:1.200}
 
 /* 末世：磨旧的铁皮和橙漆 */
@@ -396,7 +397,7 @@ body.tw{background:#101012}
 #ph[data-look=cyber] .nc{--nk:var(--gk-ink);--nh:var(--gk-hi);--no:var(--gk-on)}
 #ph[data-look=cyber] .nc__skin{background:repeating-linear-gradient(103deg,transparent 0 17px,rgba(160,220,255,.09) 17px 18px,transparent 18px 41px),radial-gradient(70% 120% at 0% 50%,color-mix(in srgb,var(--acc2) 26%,transparent),transparent 70%),radial-gradient(50% 120% at 100% 100%,color-mix(in srgb,var(--gk-hi) 14%,transparent),transparent 70%),color-mix(in srgb,var(--gk-card) 94%,transparent)}
 #ph[data-look=cyber] .nc__rim path:first-of-type{stroke:var(--acc2);stroke-width:4;opacity:.3;filter:blur(3px)}#ph[data-look=cyber] .nc__rim path:last-of-type{stroke:var(--acc2);stroke-width:1.400;filter:drop-shadow(0 0 5px var(--acc2))}
-#ph[data-look=cyber] .nc__a button{border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}#ph[data-look=cyber] .nc__map{color:var(--acc2)}#ph[data-look=cyber] .nc__map .g{stroke-width:2;filter:drop-shadow(0 0 4px var(--nh))}
+#ph[data-look=cyber] .nc__a button{border-radius:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}#ph[data-look=cyber] .nc__map{color:var(--acc2)}#ph[data-look=cyber] .nc__way .g{stroke-width:2;filter:drop-shadow(0 0 4px var(--nh))}
 #ph[data-look=cyber] .nc__face{color:var(--acc2)}#ph[data-look=cyber] .nc__face .a{stroke-width:1.600;filter:drop-shadow(0 0 3px var(--acc2))}#ph[data-look=cyber] .nc__pin{filter:drop-shadow(0 0 5px var(--nh))}#ph[data-look=cyber] .nc__pin :is(.p,.c){fill:var(--nh)}#ph[data-look=cyber] .nc__pin .q{stroke:var(--nh);stroke-width:1.500;opacity:.6}
 
 /* 离开这里，去微信地图：一格假的过场 */

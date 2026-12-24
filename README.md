@@ -15,6 +15,8 @@
 RP.set(0,'stardust','default')        // 主题 stardust|paper|survival|cyber，配色 default|red|yellow|blue|white
 RP.go('start','')                     // start mid side end fin zero whole；第二个参数写点数，如 '18'
 RP.q('order')                         // choice choice-dot image spell order match sorting story
+RP.next('open')                       // 罗盘弹出下一站：open near noloc home end
+RP.size(320,568)                      // 手机屏大小，默认 390,844
 DICE.force=18; DICE.cur.cast()        // 指定点数掷一次
 ```
 第三方：three.js r128（MIT）、马善政楷书与霞鹜文楷（OFL，已按用字裁剪）。
