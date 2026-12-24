@@ -307,10 +307,19 @@ function methods({ passed, lookOf, mineMap, req }) {
     return true
   },
   /** kit 自己没有那句话，用结果反馈里的 */
-  _quizFeed(q, kit) {
+  _quizFeed(q, was) {
+    const kit = q.stop ? this._quizMore(was) : was
     const t = q.tail, win = passed(kit), at = kit.type === 'hangman' && !win ? 'wrongFeedback' : 'feedback'
     if (!t || !t.text || (t.kind === 'win') !== win || kit.type === 'branch' || kit[at]) return kit
     return Object.assign({}, kit, { [at]: t.text })
+  },
+  /** 服务器给了、现有的 kit 没带过来的两样（playkit-questo.js、playkit-view.js），从原始那份里取：选字缺口外露着的那几笔，排序有没有大词。只有掷骰的局要 */
+  _quizMore(kit) {
+    const g = this._advancedGameComponent(), raw = ((g && g.data.state) || {}).playKit || {}
+    if (kit.type === 'sort') return (raw.sort || {}).hasWord === true ? Object.assign({}, kit, { hasWord: true }) : kit
+    if (kit.type !== 'hangman') return kit
+    const of = {}; ((raw.hangman || {}).slots || []).forEach((s, i) => { if (s && s.kind === 'BLANK' && s.stub) of[s.i == null ? i : s.i] = s.stub })
+    return Object.keys(of).length ? Object.assign({}, kit, { slots: (kit.slots || []).map((s) => (s.kind === 'BLANK' && of[s.i] ? Object.assign({}, s, { stub: of[s.i] }) : s)) }) : kit
   },
   /** 完成卡后面接着：回复 → 作者的图 → 会记住。已经在这一站手记里的那句不重复 */
   _quizParas(nodeId, story, add) {

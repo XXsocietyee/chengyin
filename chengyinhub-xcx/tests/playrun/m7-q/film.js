@@ -126,4 +126,4 @@ function states(STATES, z) {
     }
   })
 }
-module.exports = { states }
+module.exports = { states, PULL, WEBPULL }   // 别的题的手势往这两张表里加，见 ../m7-types-a
