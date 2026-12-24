@@ -21,9 +21,10 @@ test('断网、离线副本那两条有名字可量，量正文上沿的名单�
 test('提示条在、正文在最上头：渐隐收进条里，章首小字不变淡；往下滑就让足，回到头再收', (t) => {
   const w = open(); t.after(() => w.close()); const e = { top: 231, bottom: 178 }, puts = () => w.log.filter((x) => x && x.edge).length
   w.scroll(0); assert.equal(w.c.edge(e).top, w.mode === 'open' ? w.c.edge(e).top : 231); w.c.touch(); assert.equal(w.mode, 'dial'); assert.equal(w.c.edge(e).top, 231, '没有条：照旧')
-  for (const k of ['netOff', 'routeCopy', 'routeNotice', 'timeBanner']) {
+  for (const k of ['netOff', 'routeCopy', 'routeNotice']) {
     w.d[k] = '有'; w.scroll(0); assert.equal(w.c.edge(e).top, 211, k); const n = puts(); w.scroll(60); assert.equal(puts(), n + 1, '离开最上头重写一次'); assert.equal(w.c.edge(e).top, 231); w.scroll(90); assert.equal(puts(), n + 1, '滑着不反复写'); w.scroll(0); assert.equal(puts(), n + 2); w.d[k] = ''
   }
+  w.d.timeBanner = '距'; w.scroll(0); assert.equal(w.c.edge(e).top, 231, '倒计时照旧'); w.d.timeBanner = ''
   w.d.netOff = true; w.d.navMap = true; assert.ok(w.c.edge(e).top >= 231, '小地图开着：字不能钻到地图底下')
 })
 test('解锁徽章那一条在：落在章底的卡让开，点了「继续」回来；卡还在上面时不受影响', (t) => {
