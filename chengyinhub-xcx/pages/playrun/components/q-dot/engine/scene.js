@@ -42,10 +42,13 @@ function Scene(o) {
     const id = L.map((b) => `${b.i}${b.on}${b.t}${Math.round(b.x)}${Math.round(b.y)}`).join();
     if (id !== keysAt) { keysAt = id; o.on('keys', L); }
   }
-  function frame(dt) {
+  const at3 = () => { S.D = st.dpr * k; };
+  function frame(dt, now) {
     if (dead) return false;
     const go = g.step(dt);
     if (dead) return false;
+    if (go) st.move(now); else st.rest();
+    at3();
     if (go) {
       draw(g, st.ctx);
       if (still) { still = false; o.on('words', null); }
@@ -77,7 +80,7 @@ function Scene(o) {
   keys();
   wake();
   return {
-    g, S, canvas, dpr: st.dpr,
+    g, S, canvas,
     down: act((p) => g.down(at(p))),
     move: act((p) => g.move(at(p))),
     up: act(() => g.up()),

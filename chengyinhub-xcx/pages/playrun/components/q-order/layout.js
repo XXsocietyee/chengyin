@@ -7,7 +7,7 @@ const MAT = {
   cyber: { k: 760, c: 40, rot: 0.0002, lat: 0.0004, jit: 0.05, set: 0.75, wait: 0.55, gap: 3, vmax: 1100, mr: 18, tx: 18, wt: 200, face: '"PingFang SC","Noto Sans SC",sans-serif' },
   stardust: { k: 58, c: 9.5, rot: 0.0003, lat: 0.0022, jit: 0.28, set: 2.1, wait: 1.3, gap: 6, vmax: 640, mr: 15, tx: 18, wt: 900, face: '"Songti SC","STSong","Noto Serif SC",serif' },
 };
-const D = 2; // 一条的贴图是两倍
+const D = 2; // 颗粒、显字按一个页面像素算 2；写着字的贴图几倍看 G.T
 const LX = 16; // 左右各空多少
 const P = 10; // 每条贴图四周多留的
 const FR = 26; // 大字左边多显多少

@@ -85,6 +85,7 @@ function rr(c, x, y, w, h, r) {
 // G = 排版 + { C, K, make(w, h), reduced }
 function createStrips(G) {
   const { W, mat: m, K, C, make } = G;
+  const Z = G.T || D;
   const paper = m === 'paper';
   const stone = m === 'survival';
   const neon = m === 'cyber';
@@ -178,8 +179,8 @@ function createStrips(G) {
   }
 
   const sheet = (h) => {
-    const t = make((W + 2 * P) * D, (h + 2 * P) * D);
-    t.ctx.scale(D, D);
+    const t = make((W + 2 * P) * Z, (h + 2 * P) * Z);
+    t.ctx.scale(Z, Z);
     t.ctx.translate(P, P);
     return t;
   };
@@ -688,7 +689,7 @@ function createStrips(G) {
   // ---- 长合：几条成了一张 ----
   function wholeJobs(done) {
     let f;
-    const t = make((W + 2 * P) * D, (G.H + 2 * P) * D);
+    const t = make((W + 2 * P) * Z, (G.H + 2 * P) * Z);
     const c = t.ctx;
     if (m === 'stardust') return [() => { fixer(t); done(t.canvas); }];
     return [
@@ -708,7 +709,7 @@ function createStrips(G) {
         big = was;
         const w = W + 2 * P;
         const h = G.H + 2 * P;
-        c.scale(D, D);
+        c.scale(Z, Z);
         c.drawImage(f.base, 0, 0, w, h);
         if (f.halo) {
           c.save();
@@ -731,7 +732,7 @@ function createStrips(G) {
     const w = t.canvas.width;
     const h = t.canvas.height;
     const q = make(w, h);
-    q.ctx.scale(D, D);
+    q.ctx.scale(Z, Z);
     q.ctx.translate(P, P);
     G.L.forEach((L, n) => write(q.ctx, L, n * G.h + inset(G, n), '#fff'));
     const a = q.ctx.getImageData(0, 0, w, h).data;
@@ -739,17 +740,26 @@ function createStrips(G) {
     const im = t.ctx.createImageData(w, h);
     const d = im.data;
     const off = (P + G.rx) * D;
+    // 大字的遮罩是 2 倍的，贴图更细时在四格中间取
+    const soft = (a, x, y) => {
+      const x0 = Math.floor(x);
+      const y0 = Math.floor(y);
+      const x1 = Math.min(rw - 1, x0 + 1);
+      const y1 = Math.min(fh - 1, y0 + 1);
+      return mix(mix(a[y0 * rw + x0], a[y0 * rw + x1], x - x0), mix(a[y1 * rw + x0], a[y1 * rw + x1], x - x0), y - y0);
+    };
     let o = 0;
-    for (let y = 0; y < h; y += 1) {
-      for (let x = 0; x < w; x += 1, o += 4) {
+    for (let j = 0; j < h; j += 1) {
+      const y = j * D / Z;
+      for (let i = 0; i < w; i += 1, o += 4) {
+        const x = i * D / Z;
         const px = x / D - P;
         const py = y / D - P;
         if (px < 0 || py < 0 || px >= W || py >= G.H) continue;
         let v = 0.05 + fb(x * 0.4 + 30, y * 0.4) * 0.1;
         if (px < 6 || py < 6 || px > W - 6 || py > G.H - 6) v = K.pap;
         else {
-          const i = y * rw + x - off;
-          if (x >= off && fM && fM[i] != null) v = mix(v, 0.93, sm(0.3, 0.7, fB[i] * 0.45 + fM[i] * 0.55));
+          if (x >= off && x - off < rw && fM && y < fh) v = mix(v, 0.93, sm(0.3, 0.7, soft(fB, x - off, y) * 0.45 + soft(fM, x - off, y) * 0.55));
           v = mix(v, 0.9, a[o + 3] / 255);
         }
         v += (wn(x, y) - 0.5) * 0.09 * (1 - Math.abs(v - 0.5));

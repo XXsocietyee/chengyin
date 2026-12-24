@@ -28,7 +28,7 @@ function createOrder(o) {
   const m = C.mat;
   const K = palette(C);
   const zone = box(area);
-  const st = stage(o.canvas, { w: zone.w, h: zone.h, dpr: area.dpr || 2 });
+  const st = stage(o.canvas, { w: zone.w, h: zone.h, dpr: area.dpr });
   const c = st.ctx;
   const clock = Clock(o.clock ? { clock: o.clock } : { canvas: o.canvas });
   const make = (w, h) => {
@@ -38,7 +38,7 @@ function createOrder(o) {
   };
   const ruler = make(8, 8).ctx;
   const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font), data.hasWord === false);
-  Object.assign(G, { C, K, make, reduced: !!reduced });
+  Object.assign(G, { C, K, make, reduced: !!reduced, T: st.still });
   const { W, h, H, n, top, cx } = G;
   const S = createStrips(G);
   const art = paintTool(G);
@@ -186,6 +186,7 @@ function createOrder(o) {
       });
     }
     if (o.busyMs && did > 11) slow = mix(slow || (o.busyMs() - t0) / did, (o.busyMs() - t0) / did, 0.2);
+    if (!g.go && g.ph !== 'done') { if (busy) st.move(T); else st.rest(); }   // 灯牌自己偶尔打火，不算在动
     if (m === 'cyber' && g.ph === 'play' && !reduced) busy = true;
     if (g.go || g.ph === 'done') {
       if (fuse(T) && g.ph !== 'done') model.done();
@@ -383,6 +384,7 @@ function createOrder(o) {
     const end = reduced || g.ph === 'done';
     const t = T - g.go;
     const p = end ? 1 : cl(t / { paper: 1.7, survival: 1.45, cyber: 1.2, stardust: 1.9 }[m]);
+    if (p < 1) st.move(T); else st.rest();
     if (p < 1) draw(T);
     else wash();
     c.save();
@@ -407,7 +409,7 @@ function createOrder(o) {
       q.globalCompositeOperation = 'copy';
       q.drawImage(mask(p), 0, 0, w * D, hh * D);
       q.globalCompositeOperation = 'source-in';
-      q.drawImage(full, 0, 0);
+      q.drawImage(full, 0, 0, w * D, hh * D);
       c.drawImage(cover.canvas, 0, 0, w, hh);
     }
     c.restore();

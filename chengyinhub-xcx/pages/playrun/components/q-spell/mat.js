@@ -65,8 +65,9 @@ function Mat(st, o) {
     }
     img.ctx.putImageData(im, 0, 0);
     st.ctx.setTransform(1, 0, 0, 1, 0, 0);
-    st.ctx.clearRect(0, 0, w, h);
-    st.ctx.drawImage(img.canvas, 0, 0, w, h);
+    const { width: cw, height: ch } = st.canvas;
+    st.ctx.clearRect(0, 0, cw, ch);
+    st.ctx.drawImage(img.canvas, 0, 0, cw, ch);
   };
   return me;
 }

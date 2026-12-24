@@ -26,6 +26,7 @@ function open(o) {
     answer: o.answer, feel: o.feel, busy: o.busy, step: o.step,
     settle(d) {
       if (!d.ok || !d.at) { o.settle(d); return; }
+      st.rest();
       pen.paint(m);
       o.settle({ ok: true, at: d.at, image: pen.shot(m, d.at).catch(() => '') });
     },
@@ -33,7 +34,9 @@ function open(o) {
   function loop(dt, now) {
     if (dead) return false;
     const go = m.step(dt, now);
-    if (!dead) pen.paint(m);
+    if (dead) return go;
+    if (go) st.move(now); else st.rest();
+    pen.paint(m);
     return go;
   }
 
@@ -41,12 +44,14 @@ function open(o) {
   const plain = new Array(n).fill(false);
   const name = (i) => options[i].alt || options[i].label || `第 ${i + 1} 张`;
   // 贴图给到推近以后还清楚的大小，再大没用
-  const side = (r) => Math.max(r.w, r.h) * 2 * st.dpr * 1.9;
+  const side = (r, k) => Math.max(r.w, r.h) * 2 * k * 1.9;
+  // 原图不到这么大就用原图的，不放大充数；2 倍以内照旧
+  const fine = (r, im) => { const ar = r.w / r.h; const own = im.width / im.height > ar ? im.height * Math.max(1, ar) : im.width / Math.min(1, ar); return Math.max(side(r, Math.min(2, st.still)), Math.min(side(r, st.still), own)); };
   let open_ = false;
   let left = n;
   function put(i, r) {
     const ar = r.w / r.h;
-    return imgs[i] ? P.crop(st, imgs[i], ar, side(r)) : P.card(st, name(i), ar, side(r), face);
+    return imgs[i] ? P.crop(st, imgs[i], ar, fine(r, imgs[i])) : P.card(st, name(i), ar, side(r, st.still), face);
   }
   function give(list) {
     try { pen.pics(list, imgs); } catch (e) { if (!st.gl) throw e; list.forEach((c) => c && P.drop(c)); o.flat(); return false; }

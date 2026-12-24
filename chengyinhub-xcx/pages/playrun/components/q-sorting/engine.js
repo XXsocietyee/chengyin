@@ -21,6 +21,7 @@ function createEngine(o) {
   const frame = (dt, now) => {
     if (dead) return false;
     const go = m.step(dt, now);
+    if (go || m.G.grow) view.move(now); else view.rest();
     view.paint(m.G);
     return go || !!m.G.grow;
   };

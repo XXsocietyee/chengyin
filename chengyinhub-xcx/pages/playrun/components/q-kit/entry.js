@@ -7,6 +7,7 @@
 // enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒，排序 1.3 秒，句号 1.7 秒。
 const { mix, ease, mixHex } = require('./u.js');
 const { pack, unpack, worn } = require('./pack.js');
+const { moveScale } = require('../../core/canvas.js');
 const pen = require('./pen.js');
 
 const { seg, out: eo, in: ei, io, back } = ease;
@@ -18,7 +19,8 @@ const PI = Math.PI;
 // o：C 颜色、W H 整屏多大、y0 题面底边、dpr 画布真正的倍数、top 画布左上角在整屏的哪一行、
 //    reduced 减弱动态，直接演完，avoid 不许飞出去的字（选字题把候选字放进来，免得剧透）、holes 句号题每个圆的 [x, y, 半径]
 function gait(look, o) {
-  const Z = Object.assign({ W: 390, H: 844, y0: 155, dpr: 2, top: 0, avoid: '', holes: null, reduced: false }, o);
+  const Z = Object.assign({ W: 390, H: 844, y0: 155, top: 0, avoid: '', holes: null, reduced: false }, o);
+  if (!Z.dpr) Z.dpr = moveScale(Z.W, Z.H);
   Z.look = look;
   Z.t = (t) => (look === 'paper' ? Math.floor(t * 15) / 15 : t);
   Z.shake = look === 'survival' ? 1 : 0;

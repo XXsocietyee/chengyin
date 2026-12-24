@@ -189,7 +189,7 @@ function sheetColor(C) {
 
 // var m = Mat(x, { gl, w, h, board:[x,y,w,h], sheet:[x,y,w,h], bad })
 //   x：{ C: colors(look, pal), now(): 秒, tock?(频率, 音量), rand?() }
-//   gl：stage(…, {type:'webgl', dpr:2}).gl；w、h 是画布实际像素（原型按 2 倍画，着色器里的粗细也按 2 倍，别用 3 倍）
+//   gl：stage(…, {type:'webgl', dpr:2}).gl；w、h 是着色器里的单位，一个页面像素算 2（粗细都按它），画布自己几倍都行
 // m.g 字、m.l 线、m.v 缺口距离（像素，负 = 里面，没缺口填 99）、m.f 缺口补了没有（0/1），改完调 m.sync()。
 // m.touch(x, y, 新的一笔?) 手摸到；m.line(…) 一段；m.step(dt, now) 每帧，回还动不动；m.draw(now)；
 // m.C 从哪里开始收尾，m.W 0～1 由调用者推进；m.I 出现 0～1；m.cover(test) 摸了多少；用完 m.free()。
@@ -602,7 +602,7 @@ function Mat(x, o) {
       cp: vec(pp),
       cz: vec('#7fd4ff'),
     });
-    gl.viewport(0, 0, w, h);
+    gl.viewport(0, 0, gl.drawingBufferWidth || w, gl.drawingBufferHeight || h);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     face.draw();

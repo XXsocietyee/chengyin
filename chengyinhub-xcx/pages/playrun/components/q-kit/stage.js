@@ -1,5 +1,5 @@
 // 一块画布，浏览器和微信同一套写法。大小走 playrun/core/canvas.js。
-const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
+const { sizeCanvas, freeCanvas, stillScale, moveScale, pace } = require('../../core/canvas.js');
 
 // 截图和检查时在浏览器里跑：从画布节点自己身上找到网页，小程序里一直是空的
 let page = null;
@@ -17,15 +17,30 @@ function offscreen(w, h) {
 }
 
 // stage(画布节点, { w, h, dpr, type:'2d'|'webgl', attrs })
-// w、h 是页面像素。返回的 dpr 是真正用上的倍数，可能比给的小。拿不到 webgl 时 gl 是 null，由题自己退成二维。
+// w、h 是页面像素。返回的 dpr 是画布现在的倍数，会变；still 是停稳以后的倍数，写了字的贴图按它做。
+// 每画一格以前叫 st.move(秒)，停下来那一格改叫 st.rest()：都会把画布换到该有的大小，换过回 true（画布被清空了，要马上画）。拿不到 webgl 时 gl 是 null，由题自己退成二维。
 function stage(canvas, opts) {
   const o = Object.assign({ w: 0, h: 0, dpr: 1, type: '2d' }, opts);
   page = canvas.ownerDocument || page;
+  const cap = (k) => (o.dpr ? Math.min(o.dpr, k) : k);
   const dpr = sizeCanvas(canvas, o.w, o.h, o.dpr);
   let made = [];
   let dead = false;
+  const eye = pace(() => {});
+  const fit = (k) => {
+    if (dead || k === st.dpr) return false;
+    st.dpr = k;
+    canvas.width = Math.floor(st.w * k);
+    canvas.height = Math.floor(st.h * k);
+    if (st.ctx) st.ctx.setTransform(k, 0, 0, k, 0, 0);
+    if (st.gl) st.gl.viewport(0, 0, canvas.width, canvas.height);
+    return true;
+  };
   const st = {
     canvas,
+    get still() { return cap(stillScale(st.w, st.h)); },
+    move(sec) { eye.frame(sec * 1000); return fit(cap(moveScale(st.w, st.h))); },
+    rest() { eye.rest(); return fit(st.still); },
     w: o.w,
     h: o.h,
     dpr,

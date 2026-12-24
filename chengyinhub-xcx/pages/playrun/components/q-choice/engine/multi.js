@@ -181,7 +181,7 @@ function createMulti(o) {
     if (t0 === null) t0 = at;
     const t = at - t0;
     if (!g.set) g.time = t;
-    if (g.over) return mat === 'cyber' && !still;
+    if (g.over) { g.live = false; return mat === 'cyber' && !still; }
     let on = false;
     if (g.shown < 1) { g.shown = cl(t / 0.8); on = true; }
     if (open < 1) { const u = cl((t - 0.25) / 0.7); open = 1 - (1 - u) ** 3; if (u >= 1) demo = demo || { i: 0, at: at + 0.5 }; on = true; }
@@ -203,7 +203,8 @@ function createMulti(o) {
     g.dust *= Math.exp(-dt * 3.4);
     if (g.dust > 0.01) on = true; else g.dust = 0;
     if (!g.over) place();
-    return on || !!held || (mat === 'cyber' && !still);
+    g.live = on || !!held;
+    return g.live || (mat === 'cyber' && !still);
   }
 
   place();

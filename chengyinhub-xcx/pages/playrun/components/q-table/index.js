@@ -57,14 +57,14 @@ Component({
     },
     start(canvas, y0, H) {
       const { area: a, look, pal, dice, reduced, data: q } = this.data;
-      const st = stage(canvas, { w: a.w, h: H, dpr: a.dpr || 2 });
+      const st = stage(canvas, { w: a.w, h: H, dpr: a.dpr });
       const font = fontOf(palette(look, pal, dice));
       const tool = (st.make2d(1, 1) || st).ctx;
       const L = layout({ columns: q.columns, rows: q.rows, rules: q.rules, W: a.w, top: a.top, bottom: a.bottom, measure: (t, z, b) => pen.width(tool, t, font(z, b)) });
       this.st = st;
       this.y0 = y0;
       this.L = L;
-      this.pen = createDraw({ ctx: st.ctx, make2d: st.make2d, dpr: st.dpr, look, pal, dice, W: a.w, y0, H });
+      this.pen = createDraw({ ctx: st.ctx, make2d: st.make2d, get dpr() { return st.dpr; }, look, pal, dice, W: a.w, y0, H });
       this.tick = canvasClock(canvas);
       this.clk = Clock({ clock: this.tick, reduced });
       this.m = createModel({
@@ -115,7 +115,7 @@ Component({
       if (!this.loop) this.loop = (dt, now) => {
         if (!this.m) return false;
         const on = this.m.step(dt, now);
-        if (this.m) this.pen.paint(this.m);
+        if (this.m) { if (on) this.st.move(now); else this.st.rest(); this.pen.paint(this.m); }
         if (!on && this.m && this.rolled !== this.m.g.y) this.rows();
         return on;
       };
@@ -140,6 +140,7 @@ Component({
       if (!d.ok) { this.say(''); this.triggerEvent('settle', { seq }); return; }
       this.say('选对了');
       if (m.g.sel < 0) { this.triggerEvent('settle', { seq, image: '', at: null }); return; }
+      st.rest();
       this.pen.paint(m, true);
       const at = this.pen.box(m);
       shot(st, { x: at.x, y: at.y - this.y0, w: at.w, h: at.h }).then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at }); });

@@ -70,8 +70,8 @@ Component({
       let st = null;
       let draw = null;
       if (canvas) {
-        st = stage(canvas, { w: a.w, h: H - top, dpr: Math.min(2, a.dpr || 2), type: 'webgl' });
-        try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, dice, W: a.w, top, H, k: st.dpr }); } catch (_) { draw = null; }
+        st = stage(canvas, { w: a.w, h: H - top, dpr: a.dpr, type: 'webgl' });
+        try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, dice, W: a.w, top, H, k: st.still }); } catch (_) { draw = null; }
       }
       // 拿不到 webgl、着色器没编过：换成一列普通的句子，题照样能做完
       if (this.data.gl && !draw) { if (st) st.free(); this.setData({ gl: false }, () => this.open()); return; }
@@ -140,7 +140,7 @@ Component({
       if (!this.loop) this.loop = (dt, now) => {
         if (!this.m) return false;
         const on = this.m.step(dt, now);
-        if (this.m && this.pen) { this.pen.paint(this.m.g, this.m.height); this.fade(); if (this.m.g.set && !this.pic) this.pic = this.snap(); }
+        if (this.m && this.pen) { if (this.m.g.set || !this.m.g.live) this.st.rest(); else this.st.move(now); this.pen.paint(this.m.g, this.m.height); this.fade(); if (this.m.g.set && !this.pic) this.pic = this.snap(); }
         return on;
       };
       this.clk.kick(this.loop);
@@ -161,7 +161,7 @@ Component({
       this.say('选对了');
       if (this.data.word) this.setData({ word: '' });
       if (!pen) { this.triggerEvent('settle', { seq, image: '', at: null }); return; }
-      if (!this.pic) { pen.paint(m.g, m.height); this.pic = this.snap(); }
+      if (!this.pic) { this.st.rest(); pen.paint(m.g, m.height); this.pic = this.snap(); }
       const { at, image } = this.pic;
       image.then((src) => { if (this.m === m) this.triggerEvent('settle', { seq, image: src, at }); });
     },

@@ -5,11 +5,12 @@ const { rgba, rr } = require('./strips.js');
 
 function paintTool(G) {
   const { C, mat: m, cw, make } = G;
+  const Z = G.T || D;
   const { lt } = C;
-  const w = Math.ceil((cw + 24) * D);
-  const t = make(w, 84 * D);
+  const w = Math.ceil((cw + 24) * Z);
+  const t = make(w, 84 * Z);
   const c = t.ctx;
-  const X = w / D / 2;
+  const X = w / Z / 2;
   const Y = 66;
   const fade = (y0, y1, a, b) => {
     const g = c.createLinearGradient(0, y0, 0, y1);
@@ -22,7 +23,7 @@ function paintTool(G) {
     c.shadowBlur = blur;
     c.shadowOffsetY = y;
   };
-  c.scale(D, D);
+  c.scale(Z, Z);
   c.translate(X, Y);
   c.lineJoin = 'round';
   if (m === 'paper') { // 一把用淡墨画出来的排笔
@@ -159,13 +160,13 @@ function paintTool(G) {
     c.fillRect(-b / 2 + 2, -23.4, b - 4, 0.9);
   }
   if (m !== 'cyber') { // 颗粒
-    const im = c.getImageData(0, 0, w, 84 * D);
+    const im = c.getImageData(0, 0, w, Math.ceil(84 * Z));
     const d = im.data;
     const [f, k] = { survival: [34, 18], paper: [15, 22], stardust: [24, 18] }[m];
     for (let o = 0; o < d.length; o += 4) {
       if (d[o + 3] <= 200) continue;
-      const x = (o / 4) % w;
-      const y = (o / 4 / w) | 0;
+      const x = (((o / 4) % w) * D / Z) | 0;   // 颗粒多大不跟着倍数变
+      const y = (((o / 4 / w) | 0) * D / Z) | 0;
       const g = (wn(x + 50, y) - 0.5) * f + (fb(x * 2.3, y * 2.3) - 0.5) * k;
       d[o] += g;
       d[o + 1] += g;
@@ -173,7 +174,7 @@ function paintTool(G) {
     }
     c.putImageData(im, 0, 0);
   }
-  return { canvas: t.canvas, x: X, y: Y, w: w / D, h: 84 };
+  return { canvas: t.canvas, x: X, y: Y, w: w / Z, h: 84 };
 }
 
 // 点火笔尖上的那点亮

@@ -2,6 +2,7 @@
 // 星尘 黑白瑞士海报；纸本 两三色套印（错版、网点、大色块）；末世 工业喷漆字（重、磨损、警示橙）；城市 发光管线
 const { mix, smooth, mixHex, lum, noise, fb, wn } = require('./u.js');
 const { offscreen } = require('./stage.js');
+const { moveScale } = require('../../core/canvas.js');
 const pen = require('./pen.js');
 
 const DARK = '#1C1A18';
@@ -13,7 +14,7 @@ function pack(C, look, dpr) {
   const mat = look || C.mat;
   const { k: ink, bg, lt } = C;
   const m = (t) => mixHex(bg, ink, t);
-  const S = { mat, ink, bg, lt, C, D: dpr || 2, kp: [] };
+  const S = { mat, ink, bg, lt, C, D: dpr || moveScale(), kp: [] };
   if (mat === 'stardust') {
     S.ff = '"Helvetica Neue",Helvetica,"PingFang SC",sans-serif';
     S.w = 600;

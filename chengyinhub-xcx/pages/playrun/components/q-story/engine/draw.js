@@ -1,5 +1,5 @@
 'use strict';
-// 画。o = { gl, make2d, look, pal, W, top, H, k }：画布盖住 top～H 这一段，k 是像素倍数。状态在 model.js，坐标都是页面像素。
+// 画。o = { gl, make2d, look, pal, W, top, H, k }：画布盖住 top～H 这一段。st 是 stage() 的结果；没给就按 k 倍（截图用）。状态在 model.js，坐标都是页面像素。
 const { noise, hex, mixHex } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { colors } = require('../../q-kit/colors.js');
@@ -25,8 +25,12 @@ function createDraw(o) {
   const hint = hintInk(o.look, o.pal, C, o.dice);
   const cy = o.look === 'cyber';
   const R = [W, tall];
-  const w = Math.floor(W * o.k);
-  const h = Math.floor(tall * o.k);
+  const D = 2;                       // 着色器里的单位
+  const k = o.st ? o.st.still : o.k;   // 写字的底图几倍
+  const w = Math.floor(W * k);
+  const h = Math.floor(tall * k);
+  const tw = Math.floor(W * D);        // 灯管取中线数的是格子，一直按 2 倍做
+  const th = Math.floor(tall * D);
   const hw = Math.round(W / 2);
   const hh = Math.round(tall / 2);
   const bag = [];
@@ -44,14 +48,14 @@ function createDraw(o) {
   const F = target(hw, hh);
   const B0 = target(hw, hh);
   const B = target(hw, hh);
-  const X = cy ? [target(w, h), target(w, h), target(w, h)] : null;
+  const X = cy ? [target(tw, th), target(tw, th), target(tw, th)] : null;
   const quads = gl.createBuffer();
   const dots = gl.createBuffer();
   own({ free: () => { gl.deleteBuffer(quads); gl.deleteBuffer(dots); } });
   let T = page;
   let seen = -1;
 
-  const onto = (t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.w : w, t ? t.h : h); gl.disable(gl.BLEND); };
+  const onto = (t) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.w : gl.drawingBufferWidth, t ? t.h : gl.drawingBufferHeight); gl.disable(gl.BLEND); };
   const pass = (to, p, vals, src, src2) => { onto(to); p.use(); if (src2) src2.bind(1); src.bind(0); uniforms(gl, p, Object.assign({ T: 0, P: 1 }, vals)); plate.draw(); };
 
   // 所有字画成一张底图：红=故事，绿=没写的选项，蓝=手写。手写体每个字的大小、斜度、高低都不一样
@@ -86,16 +90,16 @@ function createDraw(o) {
     x.fillStyle = '#000';   // ds-ok 通道，不是颜色
     x.fillRect(0, 0, w, h);
     x.globalCompositeOperation = 'lighter';
-    x.setTransform(o.k, 0, 0, o.k, 0, 0);
+    x.setTransform(k, 0, 0, k, 0, 0);
     z.runs.forEach((r) => ink(x, r));
     page.set({ w, h, data: new Uint8Array(x.getImageData(0, 0, w, h).data.buffer) });
-    const d = [1 / w, 1 / h];
+    const d = [1 / tw, 1 / th];
     T = page;
     if (cy) {
       let from = page;
       for (let i = 0; i < 18; i += 1) { pass(X[i % 2], pr.thin, { d, s: i % 2 }, from); from = X[i % 2].t; }
       pass(X[0], pr.line, { d }, from);
-      pass(X[2], pr.tube, { d, r: 1.6 * o.k }, page, X[0].t);
+      pass(X[2], pr.tube, { d, r: 1.6 * D }, page, X[0].t);
       T = X[2].t;
     }
     pass(B0, pr.blur, { d: [1 / hw, 0], k: [1, 1, 1], one: 1 }, T);
@@ -159,16 +163,16 @@ function createDraw(o) {
     onto(null);
     const p = pr.main;
     p.use();
-    [T, B.t, F.t, N].forEach((t, i) => t.bind(i));
+    [T, B.t, F.t, N, page].forEach((t, i) => t.bind(i));
     const gp = z.prev && z.st !== 'fin' ? [z.prev.y - top - 14, z.prev.y - top + z.prev.h + 14] : [-99, -99];
     const rp = z.rp.slice();
     for (let i = 0; i < 6; i += 1) rp[i * 4 + 1] -= top;
-    uniforms(gl, p, { R, T: 0, B: 1, F: 2, N: 3, t: now - z.t0, S: z.S, Y: z.Y + z.S + top, G: Math.max(z.G, z.pulse), lt: C.lt ? 1 : 0, al: 1, sv: keep ? 1 : 0, C: [z.C[0], z.C[1] - top], hy: [z.hy[0] - top, z.hy[1] - top], gp, rp,
+    uniforms(gl, p, { R, T: 0, B: 1, F: 2, N: 3, U: 4, t: now - z.t0, S: z.S, Y: z.Y + z.S + top, G: Math.max(z.G, z.pulse), lt: C.lt ? 1 : 0, al: 1, sv: keep ? 1 : 0, C: [z.C[0], z.C[1] - top], hy: [z.hy[0] - top, z.hy[1] - top], gp, rp,
       cb: vec(C.bg), ci: vec(C.ink), ck: vec(C.k), ca: vec(cy ? C.acc : C.gold), cn: vec(C.neon), ch: vec(hint) });
     plate.draw();
     if (!z.pt.length) return;
     const d = new Float32Array(z.pt.length * 4);
-    z.pt.forEach((q, i) => d.set([q.x, q.y - top - (z.S - q.S), q.r * o.k, q.a], i * 4));
+    z.pt.forEach((q, i) => d.set([q.x, q.y - top - (z.S - q.S), q.r * (o.st ? o.st.dpr : o.k), q.a], i * 4));
     const s = pr.dot;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

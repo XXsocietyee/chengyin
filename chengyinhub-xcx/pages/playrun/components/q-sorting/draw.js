@@ -1,6 +1,7 @@
 // 把 model 的 G 画出来。有 webgl 用原型的着色器；没有就退成二维画布，题照样能做完。
 const { clamp, mix, hex, mixHex, noise } = require('../q-kit/u.js');
 const { stage, offscreen } = require('../q-kit/stage.js');
+const { stillScale } = require('../../core/canvas.js');
 const { shot } = require('../q-kit/shot.js');
 const pen = require('../q-kit/pen.js');
 const { program, quad, tex, uniforms } = require('../q-kit/gl.js');
@@ -11,7 +12,6 @@ const { D, NAME, makeField, fillField, calm } = require('./layout.js');
 const { VS, source, LAYER, ROWS } = require('./glsl.js');
 
 const NEON = { default: '#ff3f6c', white: '#ff4f5e', blue: '#ff4f8b', red: '#ff7a2f', yellow: '#ff4d6d' };
-const MAX = 1365;
 
 // 纸、字、两边的光，和原型 colors(x) 同一套算法
 function tones(look, pal, dice) {
@@ -69,7 +69,7 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
   let T = tones(look, pal, dice);
   let st = null;
   try {
-    st = stage(canvas, { w: box.w, h: box.h, dpr: Math.min(dpr || 2, 2), type: flat ? '2d' : 'webgl' });
+    st = stage(canvas, { w: box.w, h: box.h, dpr, type: flat ? '2d' : 'webgl' });
   } catch (_) {
     st = null;
   }
@@ -111,14 +111,15 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
     sheet = { oy, H };
     if (!gl) return;
     field = makeField(box.w, H);
-    const two = H * 1.6 > MAX;
+    const top = (w, h) => Math.min(dpr || 9, stillScale(w, h));   // 字的贴图几倍；单位还是 D
+    const two = top(box.w, H) < 1.6;
     if (two !== fold) {
       fold = two;
       prog.free();
       boot();
     }
     const n = two ? 2 : 1;
-    const k = Math.min(D, MAX * n / H, MAX / n / box.w);
+    const k = top(box.w * n, H / n);
     const o = offscreen(Math.floor(box.w * k) * n, Math.floor(H * k / n));
     const c = o.ctx;
     c.fillStyle = '#000'; /* ds-ok 贴图通道，不是界面颜色 */
@@ -312,6 +313,8 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
   return {
     flat: !gl,
     paint,
+    move: (now) => st.move(now),
+    rest: () => st.rest(),
     layer: keepLayer,
     get tones() { return T; },
     skin(l, p, d) {
@@ -329,6 +332,7 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
       const w = (G.L.sr - G.L.sl + m * 2) * z;
       const y = Math.max(box.y, G.L.top - m * z);
       const h = Math.min(box.y + box.h - y, (G.L.bot - G.L.top + m * 2 + 4) * z);
+      st.rest();
       paint(G);
       return { at: { x, y, w, h }, image: shot(st, { x: x - box.x, y: y - box.y, w, h }) };
     },

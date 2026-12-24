@@ -71,8 +71,8 @@ Component({
           let st = null;
           let draw = null;
           if (c) {
-            st = stage(c.canvas, { w: a.w, h: y1 - y0, dpr: Math.min(2, a.dpr || 2), type: 'webgl' });
-            try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, dice, W: a.w, top: y0, H: y1, k: st.dpr }); } catch (_) { draw = null; }
+            st = stage(c.canvas, { w: a.w, h: y1 - y0, dpr: a.dpr, type: 'webgl' });
+            try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, dice, W: a.w, top: y0, H: y1, st }); } catch (_) { draw = null; }
           }
           if (!draw) { if (st) st.free(); this.toPlain(this.q); return; }
           const pen = st.make2d(1, 1).ctx;
@@ -110,7 +110,7 @@ Component({
         const { m, pen } = this;
         if (!m || !pen) return false;
         const go = m.step(dt, now);
-        if (this.m === m && m.z.st !== 'over') pen.paint(m.z, now);
+        if (this.m === m && m.z.st !== 'over') { if (go) this.st.move(now); else this.st.rest(); pen.paint(m.z, now); }
         return go && this.m === m;
       };
       this.clk.kick(this.loop);
@@ -131,6 +131,7 @@ Component({
       const y = Math.max(this.y0, x.at.y + 4);
       const at = { x: 0, y, w: this.properties.area.w, h: x.at.y + x.at.h - 4 - y };   // 整屏宽、上下各留 12，缩多少、飞回去多大才和网页一样
       if (x.mine) at.crop = { y: x.mine.y, h: x.mine.h + 24 };   // 只有一步：没写的那几句也淡淡地在图上，这是写的那句占的一条
+      st.rest();
       this.pen.paint(m.z, this.clk.now(), true);
       shot(st, { x: at.x, y: at.y - this.y0, w: at.w, h: at.h }).then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at, said: x.said }); });
     },

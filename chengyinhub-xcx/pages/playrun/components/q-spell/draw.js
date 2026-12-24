@@ -12,7 +12,7 @@ const { Model, tray, board, FIXED } = require('./model.js');
 const S = require('./style.js');
 const { mark } = require('./pet.js');
 
-const D = 2;
+const D = 2;   // 着色器和格子里的单位，不是画布的倍数
 const FACE = 'CyMaShan,STKaiti,"Kaiti SC",KaiTi,serif';
 const SHIFT = [[-0.1, 0.1], [0.1, 0.1], [0.08, -0.08], [-0.08, -0.1], [0, 0.12], [0.12, 0], [-0.12, 0], [0, -0.1]];
 const PAD = { survival: 7, cyber: 24, paper: 5, stardust: 8 };
@@ -74,7 +74,7 @@ function Play(o) {
   function build() {
     L = tray(m0.tiles.length, area);
     B = board(m0.slots.map((s) => s.ch), area, L.y - 12, mat, D);
-    st = stage(o.canvas, { w: B.W, h: B.H, dpr: D, type: o.webgl ? 'webgl' : '2d', attrs: { preserveDrawingBuffer: true } });
+    st = stage(o.canvas, { w: B.W, h: B.H, dpr: o.area.dpr, type: o.webgl ? 'webgl' : '2d', attrs: { preserveDrawingBuffer: true } });
     if (o.webgl && !st.gl) return false;
     id = new Uint8Array(B.RW * B.RH);
     m = Mat(st, { C, w: B.RW, h: B.RH, board: B.board, sheet: B.sheet, now, bad: (c, hw) => c.px.some((p) => near((p % hw) * 2, (p / hw | 0) * 2)) });
@@ -376,14 +376,16 @@ function Play(o) {
       m.W = clamp((t - G.won - 0.2) / 1.5);
       m.dirty = true;
       // 收场前 0.2 秒已经不变样了，先去存成品图：存图要两三帧，等演完再存，往上移就比网页晚。存了就停住不画，换上图的时候不跳
-      if (!G.pic && t - G.won > 1.9) { m.W = 1; m.step(dt, t); m.draw(t); G.pic = snap(); }
+      if (!G.pic && t - G.won > 1.9) { m.W = 1; m.step(dt, t); st.rest(); m.draw(t); G.pic = snap(); }
       if (G.pic) { if (t - G.won <= 2.1) return true; end(); return false; }
       on = true;
     }
     const a = m.step(dt, t);
-    if (a) m.draw(t);
+    if (a) { st.move(t); m.draw(t); }
     judge(t);
-    return on || a || !!G.wait || (!G.said && m0.full() && t - G.idle < 1.2);   // 这一帧刚交出去的也算：石头不像纸会接着洇，不记上就整块停住
+    const more = on || a || !!G.wait || (!G.said && m0.full() && t - G.idle < 1.2);   // 这一帧刚交出去的也算：石头不像纸会接着洇，不记上就整块停住
+    if (!more && st.rest()) m.draw(t);
+    return more;
   }
 
   // ---------- 对和错 ----------
@@ -479,7 +481,7 @@ function Play(o) {
       m.I = 1; m.W = 1;
       m.R.fill(1);
       m.co.forEach((c) => { c.arr = null; c.bad = false; c.die = -1; c.t0 = Math.max(0, now() - 9); });
-      m.step(0.001, now()); m.draw(now());
+      m.step(0.001, now()); st.rest(); m.draw(now());
       paint();
       end();
     },

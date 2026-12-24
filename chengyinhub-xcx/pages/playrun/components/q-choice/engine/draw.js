@@ -1,6 +1,6 @@
 'use strict';
 // 画。o = { gl, make2d(w,h)→{canvas,ctx}, look, pal, dice, W, top, H, k }
-//   画布盖住 top～H 这一段，宽 W；k 是画布的像素倍数。着色器里的坐标一律是页面像素 × 2。
+//   画布盖住 top～H 这一段，宽 W；k 是字的贴图几倍，画布自己几倍不用管。着色器里的坐标一律是页面像素 × 2。
 const { noise, hex, mixHex } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { colors } = require('../../q-kit/colors.js');
@@ -8,7 +8,7 @@ const pen = require('../../q-kit/pen.js');
 const { blur } = require('../../q-kit/mat.js');
 const { VERT, frag } = require('./shaders.js');
 
-const D = 2;
+const D = 2;   // 着色器里的单位，不是倍数
 const WIRE = '#7fd4ff';
 const BIG = 'CyMaShan,"STKaiti"';   // 短句用的大字
 

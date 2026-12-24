@@ -4,7 +4,7 @@
 const VS = 'precision highp float;attribute vec2 a;varying vec2 p;uniform vec2 R;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5)*R;gl_Position=vec4(a,0.,1.);}';
 const COM = `precision highp float;varying vec2 p;uniform vec2 R;uniform sampler2D T,B,F,N;uniform float t,S,Y,G,lt,al,sv;uniform vec2 C;uniform vec2 hy,gp;uniform vec4 rp[6];uniform vec3 cb,ci,ck,ca,cn,ch;
 float f(vec2 q){return texture2D(N,q/512.).r;}float wn(vec2 q){return texture2D(N,(floor(q*2.)+.5)/512.).a;}float hs(float x){return fract(sin(x*12.9898)*43758.5453);}
-vec4 TT(vec2 q){return texture2D(T,q/R);}vec4 BB(vec2 q){return texture2D(B,q/R);}vec4 FF(vec2 q){return texture2D(F,q/R);}
+vec4 TT(vec2 q){return TX(q/R);}vec4 BB(vec2 q){return texture2D(B,q/R);}vec4 FF(vec2 q){return texture2D(F,q/R);}
 vec4 ov(vec4 a,vec3 c,float k){k=clamp(k,0.,1.);return vec4(c*k,k)+a*(1.-k);}vec3 st(vec2 q){return q.y>hy.x&&q.y<hy.y?ch:ci;}
 `;
 const END = 'gl_FragColor=o*al*smoothstep(0.,12.,p.y);}';
@@ -38,7 +38,9 @@ float hd=step(.02,fd.g),wt=fd.b*w*(1.-go)*hd,lv=B0.g*smoothstep(.12,.55,fd.r)*(.
 float la=T0.g*(.46+.26*gr)*(1.-smoothstep(.0,.55,dev));o=ov(o,ck,smoothstep(.12,.7,dw)*(1.-w)*B0.b*.34*(1.-go)*(.5+gr));float fo=smoothstep(0.,.5,go)*(1.-smoothstep(.5,1.,go))*smoothstep(.03,.3,B0.b)*.09;la*=1.-go*.86;o=ov(o,ci,la+fo*gr*(1.-w));
 float v=T0.b*smoothstep(gr*.72,gr*.72+.34,dev*1.12)*(1.-.10*wh);o=ov(o,ck,v*(1.-go*.92));float sp=dot(o1,vec2(-.6,-.8));o=ov(o,ck,max(0.,sp)*max(0.,sp)*.5*smoothstep(6.,26.,length(p-rp[0].xy)+20.*step(rp[0].w,0.)));o=ov(o,st(q),T0.r*smoothstep(gr*.7,gr*.7+.4,w*(1.-fd.b*.8)*1.15)*.95);`,
 };
-const frag = (mat) => COM + MAT[mat] + END;
+// 灯管那套的字分两张：管子在 T，印刷的字（红、绿）在 U，按屏幕真实倍数写
+const TX = { cyber: 'uniform sampler2D U;vec4 TX(vec2 v){return vec4(texture2D(U,v).rg,texture2D(T,v).b,1.);}\n' };
+const frag = (mat) => COM.replace('vec4 TT', (TX[mat] || '#define TX(v) texture2D(T,v)\n') + 'vec4 TT') + MAT[mat] + END;
 
 const DOT_VS = 'precision highp float;attribute vec4 a;uniform vec2 R;varying float v;void main(){v=a.w;gl_PointSize=a.z;gl_Position=vec4(a.x/R.x*2.-1.,1.-a.y/R.y*2.,0.,1.);}';
 const DOT_FS = 'precision mediump float;varying float v;uniform vec3 c;uniform float rd;void main(){vec2 d=gl_PointCoord-.5;float k=v*(rd>.5?smoothstep(.5,.0,length(d)):step(max(abs(d.x+d.y*.4),abs(d.y)),.36));gl_FragColor=vec4(c*k,k);}';

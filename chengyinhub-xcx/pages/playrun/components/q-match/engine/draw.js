@@ -57,10 +57,10 @@ function openGl(o) {
   const nd = new Uint8Array(no.n * no.n * 2);
   for (let i = 0; i < no.fb.length; i += 1) { nd[i * 2] = no.fb[i] * 255; nd[i * 2 + 1] = no.wn[i] * 255; }
   const R1 = (X0 + o.sw) * D;
-  const A = atlas(st.make2d, o.T, N, C.mat, o.half, H, C.face, o.side);
+  const A = atlas(st.make2d, o.T, N, C.mat, o.half, H, C.face, o.side, st.still);
   const Tx = [
     tex(gl, { w: no.n, h: no.n, data: nd, fmt: LA }, { repeat: true }),
-    tex(gl, { w: A.w, h: A.h, data: A.data, fmt: LA }),
+    tex(gl, { w: A.W, h: A.H, data: A.data, fmt: LA }),
     tex(gl, { w: 1024, h: 1, data: edges(C.mat, H, R1 + 52), fmt: LA }),
   ];
   Tx.forEach((t, i) => t.bind(i));

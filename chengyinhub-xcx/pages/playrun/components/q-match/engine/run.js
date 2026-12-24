@@ -38,6 +38,7 @@ function open(o) {
     feel: o.feel, busy: o.busy, count: o.count, moved: () => o.moved(),
     settle(d) {
       if (!d.ok) { o.settle({ ok: false, low: low() }); return; }
+      st.rest();
       pen.paint(m);
       const at = Object.assign({}, d.at, { y: L.y + d.at.y });
       o.settle({ ok: true, at, low: low(), image: pen.shot(at).catch(() => '') });
@@ -46,7 +47,9 @@ function open(o) {
   function loop(dt, now) {
     if (dead) return false;
     const go = m.step(dt, now);
-    if (!dead) pen.paint(m);
+    if (dead) return go;
+    if (go) st.move(now); else st.rest();
+    pen.paint(m);
     return go;
   }
   kick();

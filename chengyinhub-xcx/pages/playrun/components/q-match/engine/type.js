@@ -129,16 +129,21 @@ function setType(g, T, mat, half, H, face, side) {
 }
 
 /** 字的贴图：左半边左边的话，右半边右边的话，一行一格。sh 是合上以后每行往茬口靠多少，靠上去一句话就接起来了 */
-function atlas(make, T, N, mat, half, H, face, side) {
+// k：贴图几倍，只管字清不清楚；cw、sh 和着色器里的长度都还按 D 算
+function atlas(make, T, N, mat, half, H, face, side, k = D) {
   const { lw, rw } = side || { lw: half, rw: half };
   const cw = Math.round(Math.max(lw, rw) * D);   // 两格一样宽，左边窄的时候右头空着
   const h1 = H * D;
   const w = cw * 2;
   const h = h1 * Math.max(N, T.length - N);
-  const m = make(w, h);
+  const z = k / D;
+  const m = make(w * z, h * z);
+  const W2 = m.canvas.width;
+  const H2 = m.canvas.height;
   const g = m.ctx;
   const F = setType(g, T, mat, half, H, face, side);
   const f = `500 ${F.z * D}px ${face}`;
+  g.setTransform(W2 / w, 0, 0, H2 / h, 0, 0);
   g.textBaseline = 'middle';
   g.fillStyle = 'rgb(255,255,255)';
   const sh = T.map((_, n) => {
@@ -150,15 +155,15 @@ function atlas(make, T, N, mat, half, H, face, side) {
     l.forEach((t, k) => pen.fill(g, t, x - (mat !== 'cyber' && /^[「『（《“‘]/.test(t) ? F.z * D * 0.46 : 0), y + k * F.lh * D + F.z * 0.1, f));
     return r ? -7 * D : Math.max(0, Math.round(lw * D) - 17 * D - mw - x);
   });
-  const d = g.getImageData(0, 0, w, h).data;   // 只有字，没有别的域名的图
-  const a = new Float32Array(w * h);
+  const d = g.getImageData(0, 0, W2, H2).data;   // 只有字，没有别的域名的图
+  const a = new Float32Array(W2 * H2);
   for (let i = 0; i < a.length; i += 1) a[i] = d[i * 4 + 3] / 255;
-  const b = blur(a.slice(), w, h, mat === 'paper' ? 2 : 5, 2);
-  const o = new Uint8Array(w * h * 2);
+  const b = blur(a.slice(), W2, H2, Math.round((mat === 'paper' ? 2 : 5) * z), 2);
+  const o = new Uint8Array(W2 * H2 * 2);
   for (let i = 0; i < a.length; i += 1) { o[i * 2] = a[i] * 255; o[i * 2 + 1] = Math.min(255, b[i] * (mat === 'paper' ? 300 : 480)); }
   m.canvas.width = 1;
   m.canvas.height = 1;
-  return { data: o, w, h, cw, sh, F };
+  return { data: o, w, h, W: W2, H: H2, cw, sh, F };
 }
 
 module.exports = { D, X0, edges, setType, split, atlas };

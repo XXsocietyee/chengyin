@@ -250,10 +250,10 @@ function createModel(o) {
     if (t0 === null) t0 = at - (still ? 0 : LATE);
     const t = at - t0;
     if (!g.set) g.time = t;   // 已经去存图了：材质的钟停住，换上图的时候不跳
-    if (g.over) return mat === 'cyber' && !still;
+    if (g.over) { g.live = false; return mat === 'cyber' && !still; }
     let on = false;
     if (g.shown < 1) { g.shown = cl(t / 0.8); on = true; }
-    if (g.intro && t < 0.25) { place(); return true; }
+    if (g.intro && t < 0.25) { place(); g.live = true; return true; }
     if (!g.intro && wantDemo && !nudge && !busy() && !handsOn()) { wantDemo = false; nudge = { a: 1, b: 1, at, k: 0.8 }; }
     if (nudge) {
       const u = (at - nudge.at) / 0.55;
@@ -279,7 +279,8 @@ function createModel(o) {
     if (g.dust > 0.01) on = true; else g.dust = 0;
     if (g.state) { let was; do { was = g.state; judge(); } while (quick && g.state && !g.over && g.state !== was); on = true; }
     place();
-    return on || handsOn() || (mat === 'cyber' && !still);
+    g.live = on || handsOn();   // 灯牌自己一直轻轻闪，不算在动
+    return g.live || (mat === 'cyber' && !still);
   }
 
   place();
