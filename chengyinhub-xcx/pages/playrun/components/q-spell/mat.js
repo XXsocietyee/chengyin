@@ -15,6 +15,38 @@ function blankGl(keep) {
   return gl;
 }
 
+// 示范擦开的那一小块：me.peek = { x, y, r, a, px }，a 是开到几成。只在画的那一下垫上去，画完拿走，擦了多少一点不变。
+// 灯管是从 px 头一个点往两头亮一截（px 离得近的在前），也是走完这一帧就拿走
+function veil(me, cy) {
+  const { draw, step } = me, { gw, gh } = me;
+  if (cy) {
+    me.step = (dt, now) => {
+      const p = me.peek, n = p ? Math.round(p.px.length * p.a) : 0;
+      if (!n) return step(dt, now);
+      me.co.push({ px: p.px.slice(0, n), t0: Math.max(0, now - 9), die: -1, arr: null });
+      const act = step(dt, now);
+      me.co.pop();
+      return act;
+    };
+    return me;
+  }
+  me.draw = (now) => {
+    const p = me.peek;
+    if (!p || !p.a) { draw(now); return; }
+    const R = me.R.slice(), Q = me.Q.slice(), e = p.r * p.a, far = p.r * 1.6;
+    for (let y = Math.max(0, (p.y - far) >> 2); y < Math.min(gh, (p.y + far) / 4); y++) {
+      for (let q = Math.max(0, (p.x - far) >> 2); q < Math.min(gw, (p.x + far) / 4); q++) {
+        const i = y * gw + q, d = Math.hypot(q * 4 + 2 - p.x, y * 4 + 2 - p.y) + (fb(q * 5, y * 5) - 0.5) * p.r * 0.7;
+        me.R[i] = Math.max(R[i], 1 - smooth(e * 0.62, e, d));
+        me.Q[i] = Math.max(Q[i], (1 - smooth(e * 0.8, e * 1.25, d)) * 0.5);   // 纸湿了的那一圈，别的三种不看它
+      }
+    }
+    draw(now);
+    me.R.set(R); me.Q.set(Q);
+  };
+  return me;
+}
+
 function Mat(st, o) {
   const { w, h, C, now, board, sheet } = o, cy = C.mat === 'cyber', hw = w >> 1, hh = h >> 1, keep = { lit: null };
   let n = 7;
@@ -42,7 +74,7 @@ function Mat(st, o) {
   };
   // 断网没交上：那几条线路暗下来，再摸一遍就是再交一次
   me.dark = (t) => { me.co.forEach((c) => { if (t(c, hw)) Object.assign(c, { t0: -1, die: -1, spent: false }); }); me.dirty = true; };
-  if (st.gl) return me;
+  if (st.gl) return veil(me, cy);
 
   // 一半大小，一格一格算。看得清字、缺口、摸没摸过、补没补上
   const img = st.make2d(hw, hh), P = hex(me.colors.sheet), bare = C.mat === 'survival', s = bare ? [0, 0, w, h] : sheet;
@@ -68,7 +100,7 @@ function Mat(st, o) {
     st.ctx.clearRect(0, 0, w, h);
     st.ctx.drawImage(img.canvas, 0, 0, w, h);
   };
-  return me;
+  return veil(me, cy);
 }
 
 // 服务器只给缺口椭圆 0.94 以外的笔画，里面是什么字手机不知道。毛边有的地方缩到椭圆里面，那一条纸上的墨照着已经露出来的那一截顺着往里续：
