@@ -963,7 +963,7 @@ function ticketView(item) {
   };
   if (ownerId) view.ownerId = ownerId;
   if (item.kind === 'topic' && xmasGate.isCarol(ownerId) && !view.topicCompleted) view.wCarol = xmasGate.MEDIA;
-  if (item.kind === 'topic' && nested && nested.diceOn === true && !xmasGate.isCarol(ownerId) && !view.topicCompleted && Number(item.registrationStatus) !== 1) { view.wEnter = lookStyle(nested.lookJson); view.wLook = nested.lookJson || ''; } // 只有开了掷骰的才带;待支付的去订单页,不演
+  if (item.kind === 'topic' && nested && nested.diceOn === true && !xmasGate.isCarol(ownerId) && !view.topicCompleted && view.wGo === '开始游戏' && Number(item.registrationStatus) !== 1) { view.wEnter = lookStyle(nested.lookJson); view.wLook = nested.lookJson || ''; } // 只有开了掷骰、还没开局的才带;继续游戏、查看记录、待支付照旧
   if (item.wGate) { view.wGate = true; view.wGateText = item.wGateText || ''; } // 只有圣诞票开放前才带
   if (Object.prototype.hasOwnProperty.call(item, 'wNoGame')) view.wNoGame = item.wNoGame === true;
   if (item.wSeat) {

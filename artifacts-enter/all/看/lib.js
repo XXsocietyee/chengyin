@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), os = require('os')
 const { build, X } = require('./build.js')
 const { launch, openPage } = require(path.join(X, 'scripts/dice-shot/browser.js'))
-const CT = path.join(X, '../contract/dice-run'), mock = require(path.join(CT, 'mock-server.js'))
+const CT = path.join(__dirname, '../../../contract/dice-run'), mock = require(path.join(CT, 'mock-server.js'))
 const LOOKS = { star: 'STARDUST', cyber: 'CYBER', paper: 'PAPER', surv: 'SURVIVAL' }
 let ready = null, users = 0
 
@@ -15,6 +15,7 @@ function site() {
   const { html } = build(dir), img = path.join(dir, 'img')
   fs.mkdirSync(img)
   require('child_process').execFileSync('python3', [path.join(__dirname, 'art.py'), art, img])
+  fs.cpSync(path.join(__dirname, '../../surv/online'), path.join(img, 'enter'), { recursive: true })
   fs.writeFileSync(path.join(dir, 'page.html'), html)
   return (ready = { dir, html })
 }

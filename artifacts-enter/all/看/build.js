@@ -4,7 +4,7 @@
 // 故事页用不到的玩法组件换成空壳；掷骰那一屏、路线地图、章节门是真的。
 //   build(影子目录) → 网页
 const fs = require('fs'), path = require('path')
-const X = path.resolve(__dirname, '../../../chengyinhub-xcx')
+const X = path.resolve(process.env.ENTER_XCX || path.join(__dirname, '../../../chengyinhub-xcx'))   // 换成别的那份代码就能和起点比
 const link = (from, to) => fs.symlinkSync(from, to)
 const REAL = /^\/?(pages\/playrun\/|pages\/playkit\/components\/(route-fly|chapter-flip)\/)/
 
