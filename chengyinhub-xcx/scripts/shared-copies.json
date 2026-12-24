@@ -732,7 +732,7 @@
     },
     {
       "name": "timeline",
-      "note": "俱乐部 / 会员只用竖版(从不传 mode);会员那处也从不折叠、不给摘要,折叠头不会出现",
+      "note": "俱乐部 / 会员只用竖版(从不传 mode)",
       "source": "pages/merchant/components/cy/timeline",
       "files": [
         "index.wxss"
@@ -752,11 +752,7 @@
         "subpackageMember/components/cy/timeline": {
           "index.wxss": {
             "dropClasses": [
-              "cyt--horizontal",
-              "cyt__head",
-              "cyt__summary",
-              "cyt__chevron",
-              "cyt__chevron--up"
+              "cyt--horizontal"
             ]
           }
         }

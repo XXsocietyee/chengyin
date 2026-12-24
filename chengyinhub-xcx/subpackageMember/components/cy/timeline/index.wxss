@@ -1,10 +1,34 @@
 /* 按 pages/merchant/components/cy/timeline 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write */
 :host { display: block; }
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
+.cyt__head:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* isolated 组件里全局 .cy-pressed 进不来,本地补一份(只减淡,不位移) */
 .cy-pressed { opacity: .88; }
 
 .cyt { color: var(--cy-color-text-primary); }
+
+.cyt__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cy-space-2);
+  min-height: var(--cy-space-6);
+}
+.cyt__summary {
+  flex: 1;
+  min-width: 0;
+  color: var(--cy-color-text-secondary);
+  font-size: var(--cy-type-body);
+  line-height: var(--cy-leading-tight);
+}
+.cyt__chevron {
+  flex: none;
+  color: var(--cy-color-text-tertiary);
+  transform: rotate(90deg);
+  transition: transform var(--cy-motion-fast) var(--cy-ease);
+}
+.cyt__chevron--up { transform: rotate(-90deg); }
 
 .cyt__body { margin-top: var(--cy-space-2); }
 

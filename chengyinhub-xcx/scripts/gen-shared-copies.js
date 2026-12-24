@@ -281,12 +281,13 @@ function trimWxss(src, rule, family) {
     const decls = wxssSplit(src.slice(open + 1, close), ';');
     const keepSel = sels.filter((x) => !dead(x.replace(/\/\*[\s\S]*?\*\//g, '')));
     const keepDecl = decls.filter((d) => { const m = /^\s*(?:\/\*[\s\S]*?\*\/\s*)*(--[\w-]+)\s*:/.exec(d); return !(m && vars.has(m[1])); });
+    const tail = /^(?:[ \t]*\/\*[\s\S]*?\*\/)*/.exec(src.slice(close + 1))[0]; // 同一行跟着的注释归这条规则(ds-ok 说明等)
     const empty = !keepDecl.some((d) => d.replace(/\/\*[\s\S]*?\*\//g, '').trim());
     if (keepSel.length && !empty) {
       const same = keepSel.length === sels.length && keepDecl.length === decls.length;
-      out += src.slice(gap, i) + (same ? src.slice(i, close + 1) : `${keepSel.join(', ')} {${keepDecl.join(';')}${/;\s*$/.test(keepDecl.join(';')) ? '' : ' '}}`);
+      out += src.slice(gap, i) + (same ? src.slice(i, close + 1) : `${keepSel.join(', ')} {${keepDecl.join(';')}${/;\s*$/.test(keepDecl.join(';')) ? '' : ' '}}`) + tail;
     } else if (/\n/.test(src.slice(gap, i)) && !out.endsWith('\n')) out += '\n';
-    i = close + 1; gap = i;
+    i = close + 1 + tail.length; gap = i;
   }
   return `/* ${banner(family)} */\n${(out + src.slice(gap)).replace(/\n{3,}/g, '\n\n')}`;
 }

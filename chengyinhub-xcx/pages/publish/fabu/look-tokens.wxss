@@ -9,8 +9,8 @@
    故事流内嵌块在 .chfull__kit 上给章节配色;整屏/弹层里的玩法没有这组变量,落回皮肤原值 =
    暗色外观里出现白矩形、亮蓝抽卡屏。这里在挂了 look-- 的玩家页根上补一份取外观色,
    .chfull__kit 离玩法更近,仍以它为准。Skyline 不支持属性选择器:宿主规则改由 gen-look-palettes.js 按 STYLES 逐个列类名,在下面生成段开头。 */
-.play { --lk-ok:#22C55E; }
- /* ds-ok 外观墨色与浅底深红冷却条 */
+.play { --lk-ok:#22C55E; } /* ds-ok 与 --cy-comp-sheet-player-success 同值 */
+
 .look--stardust.look-palette--white {--cy-color-status-success:#0C754D;--cy-color-status-danger:#C32338 } /* ds-ok */
 .look--paper.look-palette--blue {--cy-color-status-success:#053322;--cy-color-status-danger:#581019 } /* ds-ok */
 .look--paper.look-palette--red {--cy-color-status-success:#0C794F;--cy-color-status-danger:#CC253A } /* ds-ok */
@@ -51,8 +51,7 @@
 .look-dice.look--survival.look-palette--blue { --lk-a:#FFB35C; --lk-a-rgb:255,179,92; --lk-on-a:#0B0B0C; --look-a:#FFB35C; } /* ds-ok 掷骰 · 末世 · 雪 */
 .look-dice.look--survival.look-palette--red { --lk-a:#7FE6C4; --lk-a-rgb:127,230,196; --lk-on-a:#0B0B0C; --look-a:#7FE6C4; } /* ds-ok 掷骰 · 末世 · 雨 */
 .look-dice.look--survival.look-palette--yellow { --lk-a:#8FD3FF; --lk-a-rgb:143,211,255; --lk-on-a:#0B0B0C; --look-a:#8FD3FF; } /* ds-ok 掷骰 · 末世 · 晴 */
-.look-dice.look--survival.look-palette--white { --lk-a:#D4561E; --lk-a-rgb:212,86,30; --lk-on-a:#0B0B0C; --look-a:#D4561E; }
- /* ds-ok 原型末世 .tophd__t 字影 */
+.look-dice.look--survival.look-palette--white { --lk-a:#D4561E; --lk-a-rgb:212,86,30; --lk-on-a:#0B0B0C; --look-a:#D4561E; } /* ds-ok 掷骰 · 末世 · 雾 */
 
 /* ===== 读者:主题内弹窗 / 卡片 / 按钮 / 标签(原型 page.css 的 .gm-pop .card / .gcard / .gb / .gch,px × 2 = rpx) ===== */
 .lk-pop { position: relative; background: var(--lk-pop); color: var(--lk-ink); border-radius: var(--lk-r); clip-path: var(--lk-cut); overflow: hidden; box-shadow: 0 48rpx 96rpx rgba(0,0,0,.45); } /* ds-ok 阴影黑;xfer-20261207 业主:弹层不描边(边由材质给:玻璃色散 / 纸边 / 色条) */
@@ -100,8 +99,8 @@
 .look--paper { --lk-deckle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M.6 .9 9 .3 17 1 26 .4 35 .9 44 .2 53 .8 62 .3 71 1 80 .4 89 .9 99.3 .5 99.6 9 99.1 18 99.7 27 99.2 36 99.8 45 99.3 54 99.7 63 99.1 72 99.6 81 99.2 90 99.5 99.4 90 99.7 81 99.1 72 99.6 63 99.2 54 99.8 45 99.3 36 99.7 27 99.1 18 99.6 9 99.2 .4 99.5 .9 90 .3 81 .8 72 .2 63 .7 54 .3 45 .9 36 .4 27 .8 18 .2 9Z'/%3E%3C/svg%3E"); } /* ds-ok 毛边遮罩 */
 .look--paper .lk-pop { background-color: var(--lk-pop); background-image: linear-gradient(180deg, transparent calc(50% - 20rpx), rgba(90,60,20,.07) calc(50% - 2rpx), rgba(255,255,255,.2) calc(50% + 2rpx), transparent calc(50% + 20rpx)), var(--lk-tex, none); border-radius: 0; box-shadow: none; /* ds-ok 弹层材质(原型 popskin.css 定值) */
   -webkit-mask-image: var(--lk-deckle); mask-image: var(--lk-deckle); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; } /* ds-ok 信纸中间一道折痕 */
-.look--paper.look-palette--default .lk-pop { background-image: linear-gradient(180deg, transparent calc(50% - 20rpx), rgba(0,0,0,.22) calc(50% - 2rpx), rgba(255,240,210,.07) calc(50% + 2rpx), transparent calc(50% + 20rpx)), var(--lk-tex, none); }
- /* ds-ok 纸被托起的影子跟着毛边走 */
+.look--paper.look-palette--default .lk-pop { background-image: linear-gradient(180deg, transparent calc(50% - 20rpx), rgba(0,0,0,.22) calc(50% - 2rpx), rgba(255,240,210,.07) calc(50% + 2rpx), transparent calc(50% + 20rpx)), var(--lk-tex, none); } /* ds-ok 乌金笺的折痕 */
+
 .look--paper .lk-card { box-shadow: 0 2rpx 0 rgba(var(--lk-ink-rgb), .08); } /* ds-ok 弹层材质(原型 popskin.css 定值) */
 .look--paper .lk-pop .lk-btn--primary { background: var(--lk-a); color: var(--lk-on-a); border-radius: 4rpx; letter-spacing: calc(var(--cy-type-button) * .24); } /* 盖章式主按钮:印泥红(乌金笺上是金) */ /* ds-ok 弹层材质(原型 popskin.css 定值) */
 .look--paper .lk-btn--ghost { border-color: transparent; background: rgba(var(--lk-ink-rgb), .09); } /* ds-ok 弹层材质(原型 popskin.css 定值) */
@@ -133,7 +132,7 @@
 /* ---- 城市:一张交通卡 —— 哑光深色卡纸,前缘一道线路色条(主色) ---- */
 .look--cyber .lk-pop { --lk-ink: #F4F5F7; --lk-ink-rgb: 244,245,247; --lk-mute: #A9AEB8; color: #F4F5F7; clip-path: none; border-radius: var(--cy-radius-lg); /* ds-ok 弹层材质(原型 popskin.css 定值) */
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(180deg, #1C1D22, #131418); /* ds-ok 弹层材质(原型 popskin.css 定值) */
-  box-shadow: inset 14rpx 0 0 var(--lk-a), 0 52rpx 120rpx rgba(0,0,0,.55); }
- /* ds-ok 底部卡:色条在上缘 */
+  box-shadow: inset 14rpx 0 0 var(--lk-a), 0 52rpx 120rpx rgba(0,0,0,.55); } /* ds-ok 交通卡 */
+
 .look--cyber .lk-pop .lk-btn--ghost { clip-path: none; border-radius: 20rpx; border-color: transparent; background: #262830; color: #F4F5F7; } /* ds-ok */
 .look--cyber .lk-pop .lk-btn--primary { clip-path: none; border-radius: 20rpx; background: var(--lk-a); color: var(--lk-on-a); letter-spacing: calc(var(--cy-type-button) * .04); } /* ds-ok 弹层材质(原型 popskin.css 定值) */

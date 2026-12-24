@@ -135,3 +135,29 @@ test('size-h:裁过的 js 里每条语句都和规范源逐字相同,且没有�
     }
   }
 });
+
+test('size-h:别的分包用 require.async 碰裁过的副本,只能是预下载(不取里面的东西)', () => {
+  const dests = new Set(trimmed.map((x) => x.dest));
+  const pkg = (f) => (f.startsWith('pages/') ? f.split('/').slice(0, 2).join('/') : f.split('/')[0]);
+  const hits = [];
+  (function walk(dir) {
+    for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+      const rel = path.posix.join(dir, e.name);
+      if (/^(tests|scripts|docs|artifacts|node_modules)$/.test(rel)) continue;
+      if (e.isDirectory()) { walk(rel); continue; }
+      if (!rel.endsWith('.js')) continue;
+      const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+      for (const m of src.matchAll(/require(?:\.async)?\(\s*['"`]([^'"`]+)['"`]\s*\)([^;\n]{0,24})/g)) {
+        const to = m[1].startsWith('/') ? m[1].slice(1) : path.posix.join(path.posix.dirname(rel), m[1]);
+        const dest = dests.has(to) ? to : dests.has(to + '.js') ? to + '.js' : null;
+        if (dest && pkg(dest) !== pkg(rel)) hits.push([rel, dest, m[2].replace(/\(.*/, '')]);
+      }
+    }
+  })('.');
+  // play-boot 的 done 不收参数,signup 只 catch:都只为触发分包下载
+  assert.deepEqual(hits.sort(), [
+    ['pages/play/utils/play-boot.js', 'pages/playkit/utils/reading-motion.js', '.then'],
+    ['subpackageMember/signup/index.js', 'pages/playkit/utils/reading-motion.js', '.catch'],
+  ]);
+  assert.match(fs.readFileSync(path.join(ROOT, 'pages/play/utils/play-boot.js'), 'utf8'), /\bdone\s*=\s*\(\)\s*=>|function done\(\)/);
+});
