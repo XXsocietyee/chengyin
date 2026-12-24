@@ -142,13 +142,15 @@ function methods() {
       const look = String((this._look || {}).style || 'STARDUST').toLowerCase(), gone = () => this._playDisposed || this._flyLayout !== L, rest = () => new Promise((ok, no) => setTimeout(() => (gone() ? no(new Error('走了')) : ok()), 16));
       const bad = (e) => { this._flyWhy = 'land ' + (e && (e.message || e.errMsg)); };   // 底画不出来:路线、站点照样走,只有底色
       try {
-        this._flyDrew = require.async('../../playkit/utils/fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), view: this._flyView(), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then(({ canvas, bleed, near, at }) => {
-          const free = () => { canvas.width = canvas.height = near.width = near.height = 1; }, save = (c) => new Promise((success, fail) => wx.canvasToTempFilePath({ canvas: c, fileType: 'jpg', quality: 0.9, success: (r) => success(r.tempFilePath), fail }));
+        this._flyDrew = require.async('../../playkit/utils/fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), view: this._flyView(), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then(({ canvas, bleed, near, at, clear }) => {
+          const free = () => { canvas.width = canvas.height = near.width = near.height = 1; }, save = (c) => new Promise((success, fail) => wx.canvasToTempFilePath({ canvas: c, fileType: clear ? 'png' : 'jpg', quality: 0.9, success: (r) => success(r.tempFilePath), fail }));
           if (gone()) { free(); return; }
-          return save(canvas).then((a) => save(near).then((b) => [a, b])).then(([a, b]) => { free(); if (gone()) return; this._flyLocal = a; this._flyBleed = { bleed, near: b, at }; if ((this.data.routeFly.show || this.data.routeFly.hold) && !this.data.routeFly.img) this.setData({ 'routeFly.img': a, 'routeFly.bleed': this._flyBleed }); }, (e) => { free(); bad(e); });
+          return save(canvas).then((a) => save(near).then((b) => [a, b])).then(([a, b]) => { free(); if (gone()) return; this._flyLocal = a; this._flyBleed = { bleed, near: b, at }; if ((this.data.routeFly.show || this.data.routeFly.hold) && !this.data.routeFly.img) this.setData({ 'routeFly.img': a, 'routeFly.bleed': this._flyUnder() }); }, (e) => { free(); bad(e); });
         }).catch(bad);
       } catch (e) { bad(e); }
     },
+    /** 代码画的底摆在哪;星尘、城市再垫一张掷骰场景的远景:只用已经下好的,没有就是包里那张 */
+    _flyUnder() { const l = this._look || {}, k = this._diceKit, far = k && k.behind && k.behind(String(l.style || 'STARDUST').toLowerCase(), String(l.palette || 'DEFAULT').toLowerCase()); return Object.assign({}, this._flyBleed, far ? { far } : {}); },
     _flyView() { const w = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {}; return [w.windowWidth || 390, w.windowHeight || 844]; },
     _flyPatchKm() {
       const km = this._routeKm(); const si = this.data.storyIntro;
@@ -226,7 +228,7 @@ function methods() {
       this._flyDone = done;
       clearTimeout(this._flyHoldT);
       if (done && (this.data.routeFly || {}).hold) { this.setData({ 'routeFly.show': true, 'routeFly.hold': false }); this._flyGuard(); return true; }   // 分点那会儿就备好了：露出来就飞
-      this.setData({ routeFly: { show: !!done, hold: !done, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, bleed: L.drawn && this._flyBleed || {}, glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+      this.setData({ routeFly: { show: !!done, hold: !done, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, bleed: L.drawn ? this._flyUnder() : {}, glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         // code-perf P0-3:清单声明了片子才请求
         video: (L.video && FV.clip(this._flyVideoBase, this.data.topicId, look)) || {},   // 没有片子给 {}(属性是 Object,给 null 会报类型告警)
@@ -416,7 +418,7 @@ function methods() {
       const c = LC.colorsFor(look);
       const story = look.story || {};
       this.setData({ routeFly: {
-        show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, bleed: L.drawn && this._flyBleed || {}, glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+        show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, bleed: L.drawn ? this._flyUnder() : {}, glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         video: {},   // 真机 Q107e:章间不放片子,也得给 {}(属性是 Object,缺省 undefined 报类型告警)
         card: {

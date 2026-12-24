@@ -5,8 +5,7 @@ const { mx, css, noise, sheet, wash } = kit, line = (x, p) => { x.beginPath(); p
 module.exports = (v) => {
   const { W, H, pts, stops } = v, C = v.tint, deep = C.lt ? mx(C.bg, C.ink, .82) : mx(C.bg, [2, 3, 8], .55), warm = mx([255, 206, 140], C.acc, .35), N = noise(v.seed ^ 0x3c19), f = { w: Math.ceil(W / 6) + 1, h: Math.ceil(H / 6) + 1, g: 6 };
   return (lit) => {
-    const [e, x] = sheet(v), r = rng(v.seed + 9); x.fillStyle = css(deep); x.fillRect(0, 0, W, H);
-    wash(x, v, f, (i, X, Y) => [...mx(deep, C.acc2, .5), Math.max(0, N.fbm(X / 120, Y / 120) - .45) * .5]);
+    const [e, x] = sheet(v), r = rng(v.seed + 9); if (!v.clear) { x.fillStyle = css(deep); x.fillRect(0, 0, W, H); wash(x, v, f, (i, X, Y) => [...mx(deep, C.acc2, .5), Math.max(0, N.fbm(X / 120, Y / 120) - .45) * .5]); }
     for (let i = 0; i < 260; i++) { x.fillStyle = css([225, 230, 255], .05 + r() * .13); x.beginPath(); x.arc(r() * W, r() * H, .3 + r() * .5, 0, 7); x.fill(); }
     x.globalCompositeOperation = 'lighter';
     if (lit) { for (const [w, a] of [[34, .025], [22, .04], [12, .07], [5, .16], [1.6, .5]]) { line(x, pts); x.lineWidth = w; x.strokeStyle = css(warm, a); x.stroke(); }

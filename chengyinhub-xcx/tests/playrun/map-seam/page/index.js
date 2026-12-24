@@ -1,6 +1,8 @@
 'use strict'
 // 截图用的壳：真的总控、结局那一屏、路线图、护照。这里只把一局摆到「结局讲完、最后一屏」，再照 play-order.js 的先后往下说
 const flow = require('../../../../pages/playrun/components/run-stage/engine/flow.js')
+// 验收台没有手机的文件：掷骰那一屏下好的图照线上的地址给
+const { store } = require('../../../../pages/playrun/components/run-pet/store.js'); store.path = (u) => u
 const die = (n) => ({ n, ok: true, total: n, final: true, crit: false })
 const RUN = { enabled: true, phase: 'DONE', stateVersion: 9, sessionId: 's', pet: 'peng', card: { serial: 'CY-0001', completedAt: '2026-12-24 21:00' }, start: die(12), mid: die(20), end: die(17), zero: [], echo: [], road: { over: true, now: 0 }, answers: [], deeds: [], items: [], stat: { hp: 3, sta: 5, luck: 3 }, say: {}, heals: {}, place: {}, ending: { version: 'good', lines: ['天亮以前，架子空了。', '最后一件东西，是你自己。'], card: '天亮以前' } }
 Component({

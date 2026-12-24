@@ -3,10 +3,12 @@
    住在 playkit 分包：playrun 只剩几 KB。接法同 run-passport：属性 show look pal pet reduced run data。
    data：{ stops: [{ name, pic, lat, lng }] 照走的先后, art: { 动作: { url, w, h } } 宠物的图, map 可能没有, out }
      map：{ meta, pics: [没亮, 亮 1, 亮 2, 亮 3, 高低] } 这条路线自己的底图；没有、或者有一张没下来，用代码画的底
+     far：星尘、城市垫在底下的掷骰场景远景 { src 手机里已经有的（没有就空）, tiny 包里那张 }
      out：护照的第一格画出来了，从停下来的那一格收拢
      warm：结局的字一出来就挂上，先备好、看不见、不动；不给了（点了收下）马上演。这时底还没备好就走不带底图的，连那个都没好就让那一页缩掉、直接去护照：点下去不干等
    事件：done 走完了，停在看全程的那一格等着；act { type: 'map', payload: { step } }：up 第一格画出来了（带最后一站在屏幕哪儿）、gone 收拢完了、fail 画不出来 */
 const { open, EXIT } = require('./film.js');
+const { dimOf } = require('../../utils/far.js');
 const SHARP = 1.5;      // 画布比页面像素密几倍，同护照
 const LIGHT = 1.1;      // 轻一档
 const FRAME = 50;       // 卡了一下也最多往前走这么多毫秒
@@ -55,8 +57,8 @@ Component({
         if (!gl) throw new Error('run-map: 没有 WebGL');
         // 下不来的给 null，画的那边自己用别的顶上
         const image = (src, ms) => (!src ? Promise.resolve(null) : new Promise((ok) => { const im = canvas.createImage(); job.pics.push(im); im.onload = () => ok(im); im.onerror = () => ok(null); later(ms).then(() => ok(null)); im.src = src; }));
-        const art = d.art || {}, sheets = Object.keys(art).reduce((a, k) => Object.assign(a, { [k]: image(art[k].url, PIC) }), {});
-        const base = { gl, sw, sh, look: this.data.look, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(0), moving: () => !job.warm, make: (width, height) => { const c = wx.createOffscreenCanvas({ type: '2d', width, height }); job.sheets.push(c); return c; } }, pics = d.stops.map((s) => image(s.pic, PIC));
+        const far = d.far ? [image(d.far.src, BASE), image(d.far.tiny, BASE)] : null, art = d.art || {}, sheets = Object.keys(art).reduce((a, k) => Object.assign(a, { [k]: image(art[k].url, PIC) }), {});
+        const base = { gl, sw, sh, look: this.data.look, dim: dimOf(this.data.look, this.data.pal), far, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(0), moving: () => !job.warm, make: (width, height) => { const c = wx.createOffscreenCanvas({ type: '2d', width, height }); job.sheets.push(c); return c; } }, pics = d.stops.map((s) => image(s.pic, PIC));
         // 先备一份不带底图的：很快，点得早就走它
         if (!job.again) { const bare = await open({ ...base, pics, bare: true, late: 1 }); if (!alive()) { bare.off(); return; } job.bare = bare; if (!job.warm) { this._up(job, bare); return; } }
         const map = d.map ? { meta: d.map.meta, pics: await Promise.all(d.map.pics.map((u) => image(u, BASE))) } : null;

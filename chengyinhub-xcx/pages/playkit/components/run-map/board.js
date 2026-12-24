@@ -2,6 +2,7 @@
 /* 立在路上的每一站：图、边、站名，拼在一张画布里；还有地上的路名水名。照网页 proto/run/src/fin/rmap.js 的 boards、labels，画的尺寸照原来的 384×288，拼的时候缩到一边不超过 1365 */
 const { clamp, rng } = require('./land.js');
 const { mix } = require('./way.js');
+const { MAX_SIDE } = require('../../../../utils/canvas-scale.js');
 const CW = 340, CP = 255, CN = 67, CH = CP + CN + 1, W0 = 384, H0 = 288, N0 = 76;
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const round = (x, l, t, w, q, r) => { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + q, r); x.arcTo(l + w, t + q, l, t + q, r); x.arcTo(l, t + q, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); };
@@ -36,7 +37,7 @@ async function boards(o) {
   return out;
 }
 /* 地上的字：江名和几条主路，沿着路写。贴图只存黑白字形，画的时候再收边，拉近也不糊 */
-function labels(m, P, W, lk, AV, make) { const k = Math.min(1024, 1365 / P.a) / W, c = make(k * W, k * W * P.a), x = c.getContext('2d'), CW2 = c.width, CH2 = c.height, ff = lk === 'paper' ? '"Songti SC","STSong",serif' : '"PingFang SC",sans-serif', used = []; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+function labels(m, P, W, lk, AV, make) { const k = Math.min(1024, MAX_SIDE / P.a) / W, c = make(k * W, k * W * P.a), x = c.getContext('2d'), CW2 = c.width, CH2 = c.height, ff = lk === 'paper' ? '"Songti SC","STSong",serif' : '"PingFang SC",sans-serif', used = []; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
   const put = (q, u, v, an, size) => { x.save(); x.translate(u * CW2, v * CH2); x.rotate(an); x.scale(1, .86); x.font = `700 ${size * k}px ${ff}`; x.fillText(q, 0, 0); x.restore(); };
   (m.water || []).forEach(w => { const [a, b, c2, d] = w.p, g = [...w.t], n = g.length, vert = Math.abs((d - b) * P.a) > Math.abs(c2 - a); let an = vert ? 0 : Math.atan2((d - b) * P.a, c2 - a), rev = false; if (Math.abs(an) > Math.PI / 2) { an += an > 0 ? -Math.PI : Math.PI; rev = true; } if (vert && d < b) rev = true; g.forEach((q, i) => { const u = (rev ? n - 1 - i : i) / Math.max(1, n - 1); put(q, mix(a, c2, u), mix(b, d, u), an, vert ? 16 : 13); }); });
   /* 主路：每个名字挑最直最长的一截，避开站和别的字 */

@@ -4,12 +4,15 @@
    open(o) → { ms, frame(t, clk), gone(t, clk), pace(毫秒), level, off() }
    o：gl 已经定好大小、带透明；sw sh；look；stops [{name, lat, lng}]；pics、sheets [Promise<图|null>]，sheets 是 { 动作: Promise }，cell(动作) 每格多大；
       map 可能没有：{ meta, pics: [没亮, 亮 1, 亮 2, 亮 3, 高低] }；make(w, h) 离屏二维画布；rest() 让一帧；wait(毫秒)；alive()；still 减弱动态；
+      far 垫在底下的远景 [Promise 大的, Promise 小的]（星尘、城市，代码画的底才用），dim 压多暗；
       late 图最多等多久，moving() 已经在动了没有；bare 不画底，只铺一层色，马上就好：点得太快、底还没备好时先走它。动起来以后不解图、不传图、不编着色器 */
 const { clamp, rng } = require('./land.js');
 const { MS, LEAD, UP, E, seg, mix, flat, path, wave } = require('./way.js');
 const { mk, seats, RP, RN } = require('./seat.js');
 const { boards, labels, hash, CP, CN, CH } = require('./board.js');
 const { programs } = require('./gl.js');
+const { MAX_SIDE } = require('../../../../utils/canvas-scale.js');
+const { shift, has, fold } = require('../../utils/far.js');
 const LANDS = { stardust: () => require('./land-stardust.js'), paper: () => require('./land-paper.js'), survival: () => require('./land-survival.js'), cyber: () => require('./land-cyber.js') };
 
 /* 四套是四种材料：line 0 车灯光带 1 细银线 2 铅笔 3 雪地脚印；air 0 没有 1 雨 2 雪；dim 顶上压暗多少；ink 路和站的颜色。tint 只给代码画的底用，颜色照真底图那几张来 */
@@ -28,7 +31,7 @@ async function open(o) {
   const { gl: g, sw: W, sh: H, look, stops, make, still } = o, Q = CONF[look], n = stops.length, sure = () => { if (!o.alive()) throw new Error('run-map: 人已经走了'); };
   const seed = hash(stops.map((s) => s.name).join('|')), real = !o.bare && o.map && o.map.pics.every(Boolean) ? o.map : null, m = real ? real.meta : flat(stops, W, H);
   if (!m) throw new Error('run-map: 没有坐标');
-  const P = path(m, n), wet = Q.wet * (real ? 1 : .3), tex = {}, buf = {}, tmp = []; let pr = null, dead = false, level = 0, slow = 0;
+  const P = path(m, n), wet = Q.wet * (real ? 1 : .3), tex = {}, buf = {}, tmp = []; let far = null, two = false, pr = null, dead = false, level = 0, slow = 0;
   const canvas = (w, h) => { const c = make(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); tmp.push(c); return c; };
   const bind = (i, k) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, tex[k]); };
   const take = (k) => { tex[k] = tex[k] || g.createTexture(); bind(0, k); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, a, b); };
@@ -38,7 +41,7 @@ async function open(o) {
   /* 代码画的底：没亮、亮了各一整张，切成几条画，一条一条传 */
   async function land() {
     const th = Math.round(TW * m.H / m.W), k = TW / m.W, kept = {}; let i = 0, on = '';
-    const v = { W: m.W, H: m.H, dpr: k, seed, pts: m.pts, stops: m.stops, tint: Q.tint, sky: Q.sky, make: canvas, tile: [0, TILE], at: (x) => { x.setTransform(k, 0, 0, k, 0, -v.tile[0]); }, keep: (fn) => { const key = on + i++; return kept[key] || (kept[key] = fn()); } };
+    const v = { W: m.W, H: m.H, dpr: k, seed, pts: m.pts, stops: m.stops, tint: Q.tint, sky: Q.sky, clear: !!far, make: canvas, tile: [0, TILE], at: (x) => { x.setTransform(k, 0, 0, k, 0, -v.tile[0]); }, keep: (fn) => { const key = on + i++; return kept[key] || (kept[key] = fn()); } };
     const paint = LANDS[look]()(v); await o.rest(); sure();
     for (const lit of [false, true]) {
       const key = lit ? 'lit0' : 'dark'; take(key); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, TW, th, 0, g.RGBA, g.UNSIGNED_BYTE, null);
@@ -60,12 +63,13 @@ async function open(o) {
   /* ---------- 备好 ---------- */
   const sheet = {}; let B, K, FP, cars = [], face = null, bv = 0;
   /* 宠物：每个动作的格子缩好拼成一张，备的时候传，换格只换取哪一块 */
-  const pets = async () => { for (const k of Object.keys(o.sheets)) { const im = await Promise.race([o.sheets[k], o.wait(Math.max(600, o.late || 900))]); sure(); if (!im || im === true) continue; const c = SHEETS[k] || 5, n0 = CLIP[k][0], cw = Math.floor(1365 / c), ch = Math.round(cw * 381 / 360), rows = Math.ceil(n0 / c), q = canvas(cw * c, ch * rows), y = q.getContext('2d'), { w, h } = o.cell(k), wide = w > 360; for (let f = 0; f < n0; f++) y.drawImage(im, f % 8 * w + (wide ? 30 : 0), (f >> 3) * h + (wide ? 19.5 : 0), 360, 381, f % c * cw, (f / c | 0) * ch, cw, ch); up('pet' + k, q); q.width = q.height = 1; sheet[k] = { c, rows }; await o.rest(); sure(); } };
+  const pets = async () => { for (const k of Object.keys(o.sheets)) { const im = await Promise.race([o.sheets[k], o.wait(Math.max(600, o.late || 900))]); sure(); if (!im || im === true) continue; const c = SHEETS[k] || 5, n0 = CLIP[k][0], cw = Math.floor(MAX_SIDE / c), ch = Math.round(cw * 381 / 360), rows = Math.ceil(n0 / c), q = canvas(cw * c, ch * rows), y = q.getContext('2d'), { w, h } = o.cell(k), wide = w > 360; for (let f = 0; f < n0; f++) y.drawImage(im, f % 8 * w + (wide ? 30 : 0), (f >> 3) * h + (wide ? 19.5 : 0), 360, 381, f % c * cw, (f / c | 0) * ch, cw, ch); up('pet' + k, q); q.width = q.height = 1; sheet[k] = { c, rows }; await o.rest(); sure(); } };
   /* 宠物的某个动作第 t 毫秒那一格。那个动作还没到，先用到了的 */
   const petAt = (k, t) => { const a = [k, 'idle', 'walkf', 'walkr', 'cheer'].find((q) => sheet[q]); if (!a) return false; const [c, fps, back] = CLIP[a]; let f = Math.floor(t / 1000 * fps); if (back) { const L = 2 * c - 2; f %= L; if (f >= c) f = L - f; } else f %= c; const q = sheet[a]; face = ['pet' + a, f % q.c / q.c, (f / q.c | 0) / q.rows, 1 / q.c, 1 / q.rows]; return true; };
   try {
     pr = programs(g); await o.rest(); sure();
-    if (real) { ['dark', 'lit0', 'lit1', 'lit2', 'z'].forEach((k, i) => up(k, real.pics[i])); await o.rest(); sure(); } else if (o.bare) { const c = Q.tint.bg; up('dark', new Uint8Array([...c, 255]), 1, 1); up('lit0', new Uint8Array([...c.map((v, i) => Math.round(v + (Q.tint.ink[i] - v) * .14)), 255]), 1, 1); up('z', new Uint8Array([0, 0, 255, 255]), 1, 1); } else await land();
+    if (!real && o.far && has(look)) { const wait = (p, ms) => Promise.race([p, Promise.resolve(o.wait(ms)).then(() => null)]); far = await wait(o.far[0], o.bare ? 200 : 900); sure(); two = !!far && fold(look); far = far || await wait(o.far[1], 200); sure(); if (far) { up('far', far); await o.rest(); sure(); } }
+    if (real) { ['dark', 'lit0', 'lit1', 'lit2', 'z'].forEach((k, i) => up(k, real.pics[i])); await o.rest(); sure(); } else if (o.bare) { const c = far ? [0, 0, 0] : Q.tint.bg; up('dark', new Uint8Array([...c, 255]), 1, 1); up('lit0', new Uint8Array([...c.map((v, i) => Math.round(v + (Q.tint.ink[i] - v) * .14)), 255]), 1, 1); up('z', new Uint8Array([0, 0, 255, 255]), 1, 1); } else await land();
     const w = wave(P); up('wave', w.d, w.w, w.h); await o.rest(); sure();
     B = await boards({ stops, look, make: canvas, pics: o.pics, wait: o.wait, late: o.late, moving: o.moving }); sure(); up('board', B.c); bv = B.v;
     let md = 9; for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const a = P.at(P.stops[i]), b = P.at(P.stops[j]); md = Math.min(md, Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]) * P.a / .95)); }
@@ -95,7 +99,7 @@ async function open(o) {
 
   function draw(t, clk, rise, pet) {
     const c = cam(t, rise), { s } = c, wt = clk / 1000, walk = t > P.A * .3, dpr = g.drawingBufferWidth / W; Object.assign(V, c); reset(); g.clearColor(.04, .06, .11, 1); g.clear(g.COLOR_BUFFER_BIT);
-    { /* 城 */ const p = use('city'), all = seg(t, P.B - 40, MS - 40, E.out2), hh = t < P.A ? mix(-.05, s + .10, seg(t, P.A - 330, P.A)) : s + .10, bands = real ? 3 : 1; bind(3, 'wave'); bind(2, 'z'); bind(1, 'dark'); [['L', 0], ['D', 1], ['Z', 2], ['F', 3]].forEach(([k, i]) => g.uniform1i(p.u[k], i)); g.uniform4f(p.u.H, mix(hh, 2.7, all), mix(.15, look === 'cyber' ? .62 : 2.2, all), wt, 1); g.uniform4f(p.u.K, Q.dim, real ? 0 : 1, Q.line === 2 ? 1 : 0, P.m100); g.uniform1f(p.u.Q, P.a); g.uniform1f(p.u.SS, real && !level && V.z * W * dpr < 1500 ? 1 / (V.z * W * dpr) : 0);
+    { /* 城 */ const p = use('city'), all = seg(t, P.B - 40, MS - 40, E.out2), hh = t < P.A ? mix(-.05, s + .10, seg(t, P.A - 330, P.A)) : s + .10, bands = real ? 3 : 1; bind(3, 'wave'); bind(2, 'z'); bind(1, 'dark'); [['L', 0], ['D', 1], ['Z', 2], ['F', 3]].forEach(([k, i]) => g.uniform1i(p.u[k], i)); g.uniform4f(p.u.H, mix(hh, 2.7, all), mix(.15, look === 'cyber' ? .62 : 2.2, all), wt, 1); g.uniform4f(p.u.K, Q.dim, real ? 0 : 1, Q.line === 2 ? 1 : 0, P.m100); g.uniform1f(p.u.Q, P.a); { /* 远景盖满屏，比屏大一圈，跟着镜头挪 */ bind(4, far ? 'far' : 'z'); g.uniform1i(p.u.X, 4); let k = [1, 1, 0, 0]; if (far) { const [mx, my] = shift(c, { W: 1, H: 1 }, W, H), bw = W * 1.2, bh = H * 1.22 / (two ? 2 : 1), q = Math.max(bw / far.width, bh / far.height), w = far.width * q, h = far.height * q; k = [W / w, H / h, (w / 2 - W / 2 - mx) / w, (h / 2 - bh / 2 + H * .05 - my) / h]; } g.uniform4f(p.u.R, ...k); g.uniform1f(p.u.N, far ? 1 - (o.dim || 0) : 0); } g.uniform1f(p.u.SS, real && !level && V.z * W * dpr < 1500 ? 1 / (V.z * W * dpr) : 0);
       for (let i = 0; i < bands; i++) { bind(0, 'lit' + i); g.uniform4f(p.u.B, i / bands, (i + 1) / bands, 0, 0); full(p); } }
     if (tex.lab) { const p = use('lab'); bind(0, 'lab'); g.uniform1i(p.u.T, 0); g.uniform4f(p.u.o, 1, clamp((V.z - 1) / 1.2, 0, 1), look === 'paper' ? 1 : 0, 124); full(p); }
     const nr = clamp((V.z - .8) / 1.4, 0, 1);

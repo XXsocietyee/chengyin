@@ -79,6 +79,38 @@
 .is-draw.look-cyber .seg__in { background:linear-gradient(var(--glow) 0, #ffffff 42%, #ffffff 58%, var(--glow) 100%); box-shadow:0 0 calc(12px / var(--s)) calc(3px / var(--s)) var(--glowa); } /* ds-ok 通了电 */
 .is-draw.look-cyber .m3pin { background:#0c0d14; color:#6d7186; box-shadow:inset 0 0 0 2.5px #3a3d4a; } /* ds-ok */
 .is-draw.look-cyber .mk--stop.on .m3pin, .is-draw.look-cyber .mk--stop.pass .m3pin { background:#0c0d14; color:var(--glow); box-shadow:inset 0 0 0 2.5px var(--glow), inset 0 0 0 3.5px rgba(255,255,255,.75), 0 0 18px 4px var(--glowa); } /* ds-ok */
+/* 星尘、城市:底下垫掷骰那一屏的远景,比屏大一圈,跟着镜头挪;压暗到线和站号最清楚 */
+.m3__far { position:absolute; left:-10%; top:-5%; width:120%; height:122%; }
+/* 城市的灯都在图的下半截:摆到屏中间,下面接湿路上的倒影 */
+.look-cyber .m3__up, .look-cyber .m3__down { height:50%; }
+.look-cyber .m3__down { top:50%; transform:scaleY(-1); opacity:.6; }
+.m3__dim { position:absolute; left:0; top:0; width:100%; height:100%; background:#000000; } /* ds-ok 压暗 */
+.is-dice.is-draw.look-stardust .m3__haze, .is-dice.is-draw.look-cyber .m3__haze { background:linear-gradient(rgba(0,0,0,.6) 0, rgba(0,0,0,0) 38%); } /* ds-ok */
+/* 开了掷骰:「我」站在线旁边(离多远由 beside.js 给),旗杆脚插在线头上,「起点」「终点」挑空的一侧 */
+.is-dice .m3me { --mb:-19px; }
+.is-dice.is-draw.look-stardust .m3me, .is-dice.is-draw.look-cyber .m3me { background:#f2f2f0; color:#0a0a0a; } /* ds-ok 底一直是暗的，哪一色都用浅的 */
+.is-dice .m3me__stem { display:none; }
+.is-dice .m3start { width:18px; height:18px; }
+.is-dice .m3lab { box-sizing:border-box; width:38px; height:20px; padding:0; line-height:20px; text-align:center; letter-spacing:0; }
+.is-dice .m3start .m3lab { position:absolute; }
+.is-dice.s-b .m3start .m3lab { left:-10px; top:22px; }
+.is-dice.s-t .m3start .m3lab { left:-10px; top:-24px; }
+.is-dice.s-r .m3start .m3lab { left:22px; top:-1px; }
+.is-dice.s-l .m3start .m3lab { left:-42px; top:-1px; }
+.is-dice.s-br .m3start .m3lab { left:16px; top:22px; }
+.is-dice.s-bl .m3start .m3lab { left:-36px; top:22px; }
+.is-dice.s-tr .m3start .m3lab { left:16px; top:-24px; }
+.is-dice.s-tl .m3start .m3lab { left:-36px; top:-24px; }
+.is-dice .m3flag { width:0; height:46px; --mb:0px; }
+.is-dice .m3flag__svg { position:absolute; left:-2px; top:0; }
+.is-dice .m3flag .m3lab { position:absolute; margin:0; left:4px; top:25px; }
+.is-dice.f-l .m3flag .m3flag__svg, .is-dice.f-lu .m3flag .m3flag__svg { left:-28px; transform:scaleX(-1); }
+.is-dice.f-l .m3flag .m3lab { left:-42px; }
+.is-dice.f-ru .m3flag .m3lab { left:0; top:-20px; }
+.is-dice.f-lu .m3flag .m3lab { left:-38px; top:-20px; }
+.is-dice.is-long .m3flag .m3lab { width:88px; }
+.is-dice.is-long.f-l .m3flag .m3lab { left:-92px; }
+.is-dice.is-long.f-lu .m3flag .m3lab { left:-88px; }
 .m3__edge { z-index:1; box-shadow:inset 0 0 70px rgba(0,0,0,.55); } /* ds-ok 原型定值 */
 .m3--light .m3__edge { box-shadow:inset 0 0 60px rgba(0,0,0,.12); } /* ds-ok 原型定值 */
 .vm__attr { right:12px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:2; font-size:9.5px; letter-spacing:0.19px; color:rgba(255,255,255,.5); } /* ds-ok 原型定值 */
