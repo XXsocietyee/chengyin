@@ -57,7 +57,7 @@ function playWin(o) {
     if (H) {
       const c = clamp(sq, -.4, .35), img = kit.pet(cellAt()), sil = () => { g.save(); g.transform((1 - c * .7) * shape.flip, 0, -ln * (1 + c), 1 + c, b.x, b.bottom); }, box = [-.75 * H, -1.4 * H, 1.5 * H, 1.5 * H];
       sil(); g.globalCompositeOperation = 'destination-out'; stick(g, img, ...box, 1); g.restore();
-      if (u.dim > .004 || u.onp > .004) { const small = kit.pad('lit', 12, 12), tmp = kit.pad('cut', img.width, img.height), x = a.x - b.x, y = b.bottom - b.h * .5 - a.y, l = Math.hypot(x, y) || 1; petLit(small, u, u.cA, s.hers, pc, [x / l * shape.flip * shape.lit, y / l]); const q = tmp.g; q.globalCompositeOperation = 'copy'; q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-in'; q.drawImage(small.cv, 0, 0, tmp.w, tmp.h); pen.n += 3; sil(); stick(g, tmp.cv, ...box, 1); g.restore(); }
+      if (u.dim > .004 || u.onp > .004) { const small = kit.pad('lit', 12, 12), tmp = kit.pad('cut', img.width, img.height), x = a.x - b.x, y = b.bottom - b.h * .5 - a.y, l = Math.hypot(x, y) || 1; petLit(small, u, u.cA, s.hers, pc, [x / l * shape.flip * shape.lit, y / l], pet.gain); const q = tmp.g; q.globalCompositeOperation = 'copy'; q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-in'; q.drawImage(small.cv, 0, 0, tmp.w, tmp.h); pen.n += 3; sil(); stick(g, tmp.cv, ...box, 1); g.restore(); }
     }
     if (u.op > .004) way.cells.forEach((c, i) => {
       const lit = Math.max(clamp(u.head - i, 0, 1), clamp(i + 1 - (plan.need - u.bk), 0, 1)), miss = i + .5 >= u.tot && u.ember > 0, hot = Math.max(i <= u.head ? Math.exp(-(Math.max(u.head - i - 1, 0) ** 2) * .12) : 0, u.bk > 0 ? Math.exp(-(Math.max(i - (plan.need - u.bk), 0) ** 2) * .08) : 0);

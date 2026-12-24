@@ -80,11 +80,11 @@ function field(q) {
   return { place, paint, stale() { did = ''; }, get w() { return gw; }, get h() { return gh; } };
 }
 /* 宠物身上每一点还剩几成亮。pad 盖住它的整格轮廓（高 1.5 个身子），dir 是光从哪边来 */
-function petLit(pad, u, cA, cB, pc, dir) {
+function petLit(pad, u, cA, cB, pc, dir, own) {
   const D = pad.im.data, { w, h } = pad, m = [0, 0, 0];
   for (let j = 0, i = 0; j < h; j++) for (let x = 0; x < w; x++, i += 4) {
     const ux = ((x + .5) / w - .5) * 1.5 * .6875, uy = .0748 + (1.4 - (j + .5) / h * 1.5) * .6496 - .5, g = clamp(.55 + (ux * dir[0] + uy * dir[1]) * .9, 0, 1.25) * u.onp, e = clamp(1.1 - hypot(ux - dir[0] * .42, uy + .42) * 1.5, 0, 1) * u.petHers, base = 1 - u.dim * (1 - clamp(g + e, 0, 1));
-    for (let c = 0; c < 3; c++) m[c] = base + .5 * (cA[c] * g + cB[c] * e); const k = min(m[0], m[1], m[2]), up = max(k - 1, 0) * .25, a = clamp(1 - min(k, 1) + up, 0, 1); let top = a; for (let c = 0; c < 3; c++) { m[c] = pc[c] * (m[c] - k) + min(pc[c] * 2, 1) * up; top = max(top, m[c]); }
+    for (let c = 0; c < 3; c++) m[c] = base + .5 * (cA[c] * g + cB[c] * e); const k = min(m[0], m[1], m[2]), up = own ? 0 : max(k - 1, 0) * .25, a = clamp(1 - min(k, 1) + up, 0, 1); let top = a; for (let c = 0; c < 3; c++) { m[c] = pc[c] * (m[c] - k) + min(pc[c] * 2, 1) * up; top = max(top, m[c]); }
     const z = top > .003 ? 255 / top : 0; D[i] = m[0] * z; D[i + 1] = m[1] * z; D[i + 2] = m[2] * z; D[i + 3] = top * 255;
   }
   pad.g.putImageData(pad.im, 0, 0);

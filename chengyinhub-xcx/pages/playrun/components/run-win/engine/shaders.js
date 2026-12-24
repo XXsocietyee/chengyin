@@ -73,10 +73,10 @@ void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/d
 const LIT = `uniform float petHers;uniform vec2 pdir;
 vec3 petLit(){float hh=petBox.w/bend.w;vec2 u=vec2((gl_FragCoord.x*res.x-petBox.x)/hh*.6875,.0748+(petBox.y-vh+gl_FragCoord.y*res.y)/hh*.6496)+vec2(.5,0.);
   float g=clamp(.55+dot(u-.5,pdir)*.9,0.,1.25)*onp,h=clamp(1.1-length(u-vec2(.5+pdir.x*.42,.08))*1.5,0.,1.)*petHers;return 1.-dim*(1.-clamp(g+h,0.,1.))+.5*(cA*g+cB*h);}`;
-/* pc 是它自己的底色，往上加颜色时用 */
-const PET_FS = `${HEAD}varying vec2 v;uniform vec3 pc;${UNI}${SIL}${LIT}${FIN}
+/* pc 是它自己的底色，往上加颜色时用。own：比原图还亮的那一份底下那块画布自己叠了，这里不加 */
+const PET_FS = `${HEAD}varying vec2 v;uniform vec3 pc;uniform float own;${UNI}${SIL}${LIT}${FIN}
 void main(){float pm=petAt();if(pm<.01){gl_FragColor=vec4(0.);return;}vec3 m=petLit();
-  float k=min(m.r,min(m.g,m.b)),a=1.-min(k,1.),e=max(k-1.,0.)*.25;gl_FragColor=fin(pc*(m-k)+min(pc*2.,1.)*e,a+e)*pm;}`;
+  float k=min(m.r,min(m.g,m.b)),a=1.-min(k,1.),e=max(k-1.,0.)*.25*(1.-own);gl_FragColor=fin(pc*(m-k)+min(pc*2.,1.)*e,a+e)*pm;}`;
 /* 空气：骰子周围的光晕、放开那一下 */
 const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim,hzn;${UNI}${SIL}${LIT}
 void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);

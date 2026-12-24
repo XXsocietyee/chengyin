@@ -119,3 +119,10 @@ test('输赢那段地面由这边带着画：一帧正好一次，切出去回�
   const comp = { _cv: {}, _ctx: {}, _s: { st: { name: 'cheer', frame: 3, flip: false }, body: { squash: 0, lean: 0 }, resume() { resumed++; } }, _frame() { n++; }, rest(on) { rests.push(on); }, box: () => ({ h: 1 }), at: () => ({ near: 0.35 }) }, p = petPort(view, comp, () => {});
   p.sync(); assert.equal(n, 0); p.lead(true); p.lead(true); for (let i = 0; i < 5; i++) { p.drawn(); p.drawn(); p.sync(); p.next(); } assert.equal(n, 5); assert.equal(resumed, 5); comp._hid = true; p.sync(); assert.equal(n, 5); comp._hid = false; p.sync(); assert.equal(n, 6); p.lead(false); p.next(); p.sync(); assert.equal(n, 6); assert.deepEqual(rests, [true, false]);
 });
+test('骰子磕地荡一圈：照它掉得多快算，慢的不算，只在滚的时候', () => {
+  const { createLamp } = require('../engine/lamp.js'), hits = [], pet = { ripple: q => hits.push(+q.v.toFixed(2)), toGround: () => ({ x: 0, near: 0.5 }), glow() {} }, run = (ys, on, still) => { hits.length = 0; const l = createLamp({ pet, ground: {}, still }); ys.forEach(y => l.fall(0.016, { x: 0, y, z: -20 }, on)); return hits.slice(); };
+  assert.deepEqual(run([5, 4.8, 4.6, 4.7, 4.9], true), [0.52]); assert.deepEqual(run([5, 4.97, 4.94, 5], true), [], '每秒不到两个半'); assert.deepEqual(run([5, 4.95, 4.9, 5], true), [0.25], '最淡 .25'); assert.deepEqual(run([5, 4, 3, 5], true), [1]); assert.deepEqual(run([5, 4.8, 4.6, 4.7], false), []); assert.deepEqual(run([5, 4.8, 4.6, 4.7], true, true), []);
+});
+test('进场时骰子花那一头朝着你，轮到你掷才转到幸运那一面；读它多亮只多画一遍', async () => {
+  const { capPose } = require('../../run-die/engine/geom.js'), x = deal('mid-win'), q = x.s.die.body.q.slice(); assert.deepEqual(q, capPose(0)); const S = x.s.scene, { draw, tick } = S; let n = 0; S.draw = () => { n++; draw(); }; S.tick = ms => { n--; tick(ms); }; await to(x, 'wait'); await x.go(900); assert.notDeepEqual(x.s.die.body.q, q); assert.equal(n, 1); x.s.free();
+});

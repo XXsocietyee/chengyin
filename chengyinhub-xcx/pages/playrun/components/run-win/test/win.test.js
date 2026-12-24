@@ -82,3 +82,9 @@ test('补亮照它真画出来的那一格：换了格才重做一次，收场�
 test('它低头看自己那颗：身子不左右翻，和网页画面上一样', () => {
   for (const k of KINDS) for (const c of Object.keys(CASES)) for (const right of [true, false]) { const o = make(k, c), p = T.plan(Object.assign({ dPet: 10, right }, o)); assert.ok(p.cues.every(q => q.what !== 'pose' || !(q.a[2] && q.a[2].flip)), k + c); }
 });
+test('比原图还亮的那一份交给宠物那一层自己叠：赢了从骰子那边亮过来，输了靠它那颗亮，收完灯归零；它不认就不给', async () => {
+  for (const [c, ring] of [['险胜', false], ['惨败', true]]) {
+    const s = stage(make('end', c)), got = [], old = s.pet.shade; s.pet.gain = true; s.pet.shade = q => { got.push(q.gain); old(q); }; const w = s.play(); await settle(s, w); const g = got.filter(Boolean); assert.ok(g.length > 3, c); assert.ok(g.every(q => q.at.length === 9 && q.at.every(a => a >= 0 && a <= 1) && !!q.r === ring), c); assert.ok(Math.max(...g.flatMap(q => q.at)) > .15, c);
+    if (ring) assert.ok(g.at(-1).at[0] > g.at(-1).at[4]); else assert.ok(g.some(q => q.at[8] > q.at[0])); w.leave(); s.go(400); assert.equal(got.at(-1), undefined);
+  }
+});

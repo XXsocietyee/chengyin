@@ -8,6 +8,7 @@ function petPort(view, comp, say, top, tall) {
   const here = { d: 0, x: 0 }, toGround = (d, x) => { const s = view.proj(x, 0, -d); return { x: s.x / (view.W / 2) - 1, near: Math.max(0.04, (s.y - hor) / (foot - hor)) }; };
   const o = {
     /* here：现在站在哪（世界坐标，d 是 -z）。谁挪它都走 place，换手的时候才接得上 */
+    gain: true,   // shade 认 gain：灯照得比原图还亮的那一份它自己叠
     here, toGround, place: q => { here.d = q.d; here.x = q.x; return call('put', toGround(q.d, q.x)); },
     /* 还没画出来时按站位估一个：身高 530 × near */
     box() {
