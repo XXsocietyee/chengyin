@@ -87,7 +87,7 @@ Component({
       this.tick = canvasClock(canvas);   // 没有画布时它自己退回定时器
       this.clk = Clock({ clock: this.tick, reduced });
       this.m = (q.multi ? createMulti : createModel)({
-        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw, quick: !draw, now: this.clk.now,
+        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw, quick: !draw, dice, free: () => this.can(), now: this.clk.now,
         answer: (i) => { this.busy(false); this.say('在等结果'); this.triggerEvent('answer', { answer: q.multi ? { indexes: i } : { index: i } }); },
         ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
         changed: () => { this.kept = this.m.picks(); this.rows(); },
@@ -111,7 +111,7 @@ Component({
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.pen) this.pen.free();
       if (this.st) this.st.free(!this.on);
-      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null;
+      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null; this.napAt = 0; this.unnap = null;
       this.busy(false);
     },
     // 透明的一格一格，给读屏用；坏掉的那句在这里写出服务器回的话，慢慢显出来，纸压扁时跟着淡掉
@@ -145,9 +145,18 @@ Component({
         if (!this.m) return false;
         const on = this.m.step(dt, now);
         if (this.m && this.pen) { this.pen.paint(this.m.g, this.m.height); this.fade(); if (this.m.g.set && !this.pic) this.pic = this.snap(); }
+        if (!on) this.nap(now);
         return on;
       };
       this.clk.kick(this.loop);
+    },
+    // 停帧以后到点叫醒，给示范用；一次只挂一个，手碰过、时刻变了就换掉
+    nap(now) {
+      const at = this.m && this.m.due ? this.m.due() : 0;
+      if (at === this.napAt) return;
+      if (this.unnap) this.unnap();
+      this.napAt = at;
+      this.unnap = at ? this.clk.after(at - now, () => { this.napAt = 0; this.unnap = null; this.kick(); }) : null;
     },
     hear(r) {
       if (!this.m || !r) return;
