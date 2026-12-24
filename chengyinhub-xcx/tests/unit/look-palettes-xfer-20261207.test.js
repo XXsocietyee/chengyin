@@ -16,7 +16,7 @@ const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 test('生成物是最新的:look-tokens ×2 / look-colors / 权益卡预览 / 玩家页 atmosphere / 编辑器预览与色板', () => {
   const stale = gen.plan().filter((x) => x.want !== x.have).map((x) => x.file)
   assert.deepEqual(stale, [], '运行 node scripts/gen-look-palettes.js')
-  assert.equal(read('pages/publish/fabu/look-tokens.wxss'), read('pages/play/look-tokens.wxss'))
+  assert.equal(read('pages/publish/fabu/look-tokens.wxss'), require('../../scripts/gen-shared-copies.js').expectedCopy('pages/publish/fabu/look-tokens.wxss', 'pages/play/look-tokens.wxss'))
 })
 
 test('自动对比度(原型 ink.js 改成生成时算):正文 / 弱字 / 次字对底、卡片、弹窗 >= 4.5:1,主色对底 >= 3:1', () => {
@@ -62,7 +62,7 @@ test('第 5 种外观圣诞 = 星尘 + XMAS:前后端同口径;别的风格丢�
   assert.equal(look.isXmas({ style: 'STARDUST', palette: 'XMAS' }), true)
   assert.match(look.lookClass({ style: 'STARDUST', palette: 'XMAS' }), /look-palette--xmas/)
   assert.deepEqual(look.PALETTES.map((p) => p[0]), ['DEFAULT', 'BLUE', 'RED', 'YELLOW', 'WHITE'], '章节配色仍是五档')
-  for (const f of ['pages/publish/utils/publish/theme-look.js', 'pages/publishkit/utils/publish/theme-look.js']) assert.equal(read(f), read('pages/play/utils/theme-look.js'), f)
+  for (const f of ['pages/publish/utils/publish/theme-look.js', 'pages/publishkit/utils/publish/theme-look.js']) assert.equal(read(f), require('../../scripts/gen-shared-copies.js').expectedCopy(f, 'pages/play/utils/theme-look.js'), f)
   const java = read('../chengyinhub-system/src/main/java/com/chengyinhub/business/util/ThemeLook.java')
   assert.match(java, /PALETTES = set\("DEFAULT", "BLUE", "RED", "YELLOW", "WHITE", "XMAS"\)/)
   assert.match(java, /XMAS\.equals\(pal\) && !"STARDUST"\.equals\(style\)/)

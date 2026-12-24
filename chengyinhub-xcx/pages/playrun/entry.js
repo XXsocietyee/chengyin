@@ -6,6 +6,7 @@ module.exports = {
   diceVisit: require('./story/dice-visit.js'),
   createHost: require('./story/host.js').createHost,
   createLook: require('./story/look.js').createLook,
+  wallet: require('./story/wallet.js'),
   way: require('./story/way.js').methods,
   panelItems: require('./components/panel-items/index.js'),
   bag: require('./story/bag.js').methods,

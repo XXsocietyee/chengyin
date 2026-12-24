@@ -42,6 +42,20 @@ class AiQuotaRecoveryServiceTest {
         when(mapper.complete(anyLong(),anyString(),anyLong(),anyString(),nullable(String.class))).thenReturn(1);
     }
 
+    /** 下一条连接的 now(3) 可能早几十毫秒；两条退款路都要写成「早已到点」，当场才领得到，不靠每分钟的兜底任务。 */
+    @Test void bothRefundPathsAreWrittenAsAlreadyDue() throws Exception {
+        org.apache.ibatis.session.Configuration cfg=new org.apache.ibatis.session.Configuration();
+        String file="mapper/business/AiQuotaReservationMapper.xml";
+        try(java.io.InputStream xml=org.apache.ibatis.io.Resources.getResourceAsStream(file)) {
+            new org.apache.ibatis.builder.xml.XMLMapperBuilder(xml,cfg,file,cfg.getSqlFragments()).parse();
+        }
+        String mapped=AiQuotaReservationMapper.class.getName()+".";
+        String outcome=cfg.getMappedStatement(mapped+"recordOutcome").getBoundSql(new java.util.HashMap<>()).getSql().replaceAll("\\s+"," ");
+        String asr=cfg.getMappedStatement(mapped+"requestAsrNotSentRefund").getBoundSql(new java.util.HashMap<>()).getSql().replaceAll("\\s+"," ");
+        assertTrue(outcome.contains("next_attempt_at=case when ?='REFUND_DUE' then date_sub(now(3),interval 1 second) else now(3) end"),outcome);
+        assertTrue(asr.contains("next_attempt_at=date_sub(now(3),interval 1 second)"),asr);
+    }
+
     @Test void databasePrepareFailureNeverTouchesRedis() {
         when(mapper.insertPrepared(any())).thenThrow(new IllegalStateException("db down"));
         assertThrows(IllegalStateException.class,()->service.prepare(7L,"theme_draft","gen",row.getCounterKey(),RECEIPT));

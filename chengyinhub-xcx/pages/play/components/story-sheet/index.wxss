@@ -13,10 +13,10 @@
   top:0; right:0; bottom:0; left:0;
   z-index: 320;   /* 高于 play 内各叙事层,低于 cy-qr-voucher(210 以上另算) */
 }
+.sts__scrim, .sts__panel, .sts__panel--stardust::after { position: absolute; left: 0; right: 0; bottom: 0; }
 
 .sts__scrim {
-  position: absolute;
-  top:0; right:0; bottom:0; left:0;
+  top:0;
   background: var(--cy-color-overlay);
   opacity: 0;
   animation: sts-dim 360ms cubic-bezier(0.32, 0.72, 0, 1) both;
@@ -25,10 +25,6 @@
 /* 前景面板:从下方放大展开。留出顶部一截,让缩小的背景页露出圆角边
    —— 参考视频里能看到前景是「叠」在背景上的,不是背景整个消失。 */
 .sts__panel {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
   /* 顶部留白要够,缩小的背景页才真的露得出来一截圆角(参考视频里能看出前景是「叠」着的)。
      实拍发现只留 96rpx 时这一截几乎看不见 —— 本页背景本身就是深色,和面板挤在一起分不开,
      所以再让开一个状态栏的高度。
@@ -57,8 +53,7 @@
   gap: var(--cy-space-2);
 }
 .sts__nav-copy { flex: 1; min-width: 0; }
-.sts__nav-copy .sts__step { margin-bottom: 4rpx; }
-.sts__nav-copy .sts__title { font-size: 40rpx; font-weight: 700; line-height: 1.38; } /* ds-ok 原型 .sh h2 21px */
+.sts__nav-copy .sts__step { margin-bottom: 4rpx; } /* ds-ok 原型 .sh h2 21px */
 .sts__hero { position: relative; width: 100%; height: 420rpx; overflow: hidden; }
 .sts__hero-img { width: 100%; height: 100%; display: block; }
 /* 下缘压深:任何亮配图上标题都读得出来 */
@@ -68,13 +63,12 @@
   height: 60%;
   background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.72) 100%); /* ds-ok 配图下缘压深渐变:token 层无渐变表达 */
 }
+.sts__close, .sts__x { position: relative; display: flex; }
 
 .sts__close {
-  position: relative;
   width: 88rpx;
   height: 88rpx;
   flex: none;
-  display: flex;
   align-items: center;
   justify-content: center;
   color: var(--cy-color-text-secondary);
@@ -94,18 +88,16 @@
   background: rgba(127,127,127,.16); /* ds-ok 原型 .sh__x 圆底 */
   transform: translate(-50%, -50%);
 }
-.sts__x { position: relative; z-index: 1; display: flex; }
+.sts__x { z-index: 1; }
 /* 圆钮右沿 = 正文右沿 */
 .sts__close { margin-right: -15rpx; }
 .sts__scroll::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
 
 .sts__scroll { position: relative; flex: 1; min-height: 0; }
+.sts__nav-copy .sts__title, .sts__title { font-size: 40rpx; font-weight: 700; line-height: 1.38; /* ds-ok 原处已标 */ }
 
 .sts__title {
-  display: block;
-  font-size: 40rpx; /* ds-ok 原型 .sh h2 21px */
-  font-weight: 700;
-  line-height: 1.38;
+  display: block; /* ds-ok 原型 .sh h2 21px */
   color: var(--cy-color-text-primary);
 }
 
@@ -157,12 +149,13 @@
 .sts--look .sts__step, .sts--look .sts__close { color: var(--sts-mute); }
 /* 星尘:清透液态玻璃(.46)+ 色散边 */
 .sts--look .sts__panel--stardust { background: radial-gradient(140% 110% at 50% 42%, rgba(0,0,0,0) 56%, rgba(0,0,0,.24)), rgba(12,13,20,var(--lkp-gt-sh, .46)); color: #FFFFFF; --sts-mute: var(--lkp-mute, rgba(235,236,245,.76)); -webkit-backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86); backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86); box-shadow: inset 4rpx 4rpx 8rpx -4rpx rgba(0,214,255,.4), inset -4rpx -4rpx 8rpx -4rpx rgba(255,96,64,.36), 0 46rpx 115rpx rgba(0,0,0,.4); } /* ds-ok 原型 popskin.css 星尘 */
-.sts__panel--stardust::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; border-radius: inherit; padding: 2.4rpx; pointer-events: none; opacity: .9; filter: blur(.7rpx); /* ds-ok 色散边:描边以外的唯一边缘 */
+.sts__panel--stardust::after { content: ""; top: 0; z-index: 2; border-radius: inherit; padding: 2.4rpx; pointer-events: none; opacity: .9; filter: blur(.7rpx); /* ds-ok 色散边:描边以外的唯一边缘 */
   background: conic-gradient(from 210deg, rgba(0,220,255,0) 0deg, rgba(0,220,255,.9) 24deg, rgba(80,96,255,.8) 42deg, rgba(190,90,255,.45) 58deg, rgba(0,0,0,0) 80deg, rgba(0,0,0,0) 148deg, rgba(255,176,40,.8) 174deg, rgba(255,70,96,.75) 196deg, rgba(0,0,0,0) 222deg, rgba(0,0,0,0) 288deg, rgba(110,255,190,.6) 318deg, rgba(0,220,255,0) 360deg); /* ds-ok 原型 popskin.css 星尘 */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; } /* ds-ok 遮罩用的纯黑,不是颜色 */
 /* 纸本:一张本档真纸,毛边(--tear),下面一团托起的影子 */
 .sts--look .sts__panel--paper { background: transparent; box-shadow: none; isolation: isolate; color: var(--lk-ink, #EEE6D2); } /* ds-ok 原型 popskin.css 纸本:兜底墨色 */
-.sts__panel--paper::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none; background-color: var(--lk-card, #2A2724); /* ds-ok */
+.sts__panel--paper::before, .sts__panel--survival::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.sts__panel--paper::before { z-index: -1; background-color: var(--lk-card, #2A2724); /* ds-ok */
   background-image: radial-gradient(130% 120% at 50% 45%, transparent 62%, var(--lkp-vig, rgba(110,70,20,.06))), var(--lkp-paper, none); background-size: 100% 100%, 692rpx 692rpx; /* ds-ok 原型 popskin.css 纸本 */
   -webkit-mask: var(--tear, none) 0 0 / 100% 100% no-repeat; mask: var(--tear, none) 0 0 / 100% 100% no-repeat; }
 .sts__panel--paper::after { content: ""; position: absolute; left: 12rpx; right: 12rpx; top: 12rpx; height: 60%; z-index: -2; pointer-events: none; border-radius: 23rpx; background: var(--lkp-lift, rgba(40,24,6,.34)); filter: blur(31rpx); } /* ds-ok 托起的影子 */
@@ -171,7 +164,7 @@
   background: linear-gradient(180deg, var(--lkp-wx-hi, rgba(255,255,255,.05)), rgba(255,255,255,0) 46%), var(--lkp-wx, rgba(30,38,48,.62)); /* ds-ok 原型 popskin.css 末世 */
   -webkit-backdrop-filter: blur(42rpx) saturate(1.5); backdrop-filter: blur(42rpx) saturate(1.5); /* ds-ok */
   box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-a, rgba(0,214,255,.42)), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-b, rgba(255,110,70,.38)), 0 54rpx 135rpx var(--lkp-drop, rgba(0,0,0,.34)); } /* ds-ok */
-.sts__panel--survival::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; border-radius: inherit; pointer-events: none; background-image: var(--lkp-fleck, none); background-size: var(--lkp-fleck-size, auto); }
+.sts__panel--survival::before { z-index: 0; border-radius: inherit; background-image: var(--lkp-fleck, none); background-size: var(--lkp-fleck-size, auto); }
 .sts__panel--survival > .sts__nav, .sts__panel--survival > .sts__scroll { position: relative; z-index: 1; }
 /* 城市:交通卡,线路色条在上缘 */
 .sts--look .sts__panel--cyber { color: #F4F5F7; --sts-mute: #A9AEB8; background: linear-gradient(180deg, #1C1D22, #131418); box-shadow: inset 0 10rpx 0 var(--lk-a, #F3E600), 0 58rpx 154rpx rgba(0,0,0,.5); } /* ds-ok 原型 popskin.css 城市 */

@@ -110,8 +110,8 @@ test('手势：第二根手指或系统打断都能收场，只收一次', () =>
 });
 
 test('取图：同一张一次，最多两张，失败给 null 还能再取', async () => {
-  const asked = [];
-  const canvas = { createImage: () => ({ set src(v) { asked.push(v); setTimeout(() => (v.includes('bad') ? this.onerror() : this.onload()), 0); } }) };
+  const asked = [], live = new Set();   // live：还占着内存的图
+  const canvas = { createImage: () => ({ set src(v) { if (!v) { live.delete(this); return; } live.add(this); asked.push(v); setTimeout(() => (v.includes('bad') ? this.onerror() : this.onload()), 0); } }) };
   const a = createAssets({ canvas, base: 'b/' });
   const [x, y] = await Promise.all([a.image('1'), a.image('1')]);
   assert.equal(x, y);
@@ -119,10 +119,17 @@ test('取图：同一张一次，最多两张，失败给 null 还能再取', as
   assert.equal(await a.image('bad'), null);
   assert.equal(await a.image('bad'), null);
   assert.equal(asked.length, 3);
+  assert.equal(live.size, 1, '没取到的要清空');
   await a.image('2');
   await a.image('3');
+  assert.equal(live.size, 2, '挤掉的要清空');
   await a.image('1');
   assert.equal(asked.filter((v) => v === 'b/1').length, 2);
+  a.drop('1');
+  assert.equal(live.size, 1);
+  const late = a.image('4');
   a.free();
+  assert.equal(await late, null);
+  assert.equal(live.size, 0, '收掉以后一张不剩，还没到的也算');
   assert.equal(await a.image('9'), null);
 });

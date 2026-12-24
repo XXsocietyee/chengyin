@@ -10,7 +10,13 @@ const ROOT = path.resolve(__dirname, '../..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 
 test('D-63:失败插图落地后不再抖(e1–e3 抖动规则与时间表都去掉),落地与裂开保持', () => {
-  for (const dir of ['pages/playkit', 'subpackageJourney', 'subpackageMember', 'subpackageP3']) {   // integ/r17:规范源从 pages/play 挪到 pages/playkit(包体)
+  // 减包 size-h(2026-12-24):Journey / P3 从没用过失败这张,副本里整张不带(名字与样式都没有),也就不可能抖
+  for (const dir of ['subpackageJourney', 'subpackageP3']) {
+    assert.doesNotMatch(read(dir + '/components/cy-illus/index.wxss'), /\.ib--fail/, dir + ' 不带失败插图的样式')
+    assert.equal(require('../../' + dir + '/components/cy-illus/art-b.js').has('fail'), false, dir)
+    assert.equal(require('../../' + dir + '/components/cy-illus/art-b.js').MOTION.fail, undefined, dir)
+  }
+  for (const dir of ['pages/playkit', 'subpackageMember']) {   // integ/r17:规范源从 pages/play 挪到 pages/playkit(包体)
     const css = read(dir + '/components/cy-illus/index.wxss')
     assert.doesNotMatch(css, /\.ib--fail\.e[23] /, dir + ' 没有抖动阶段')
     assert.doesNotMatch(css, /\.ib--fail\.e1 \.x-tile/, dir + ' 方砖落地后不再摆动')

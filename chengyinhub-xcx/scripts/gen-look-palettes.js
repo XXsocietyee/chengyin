@@ -10,7 +10,7 @@
 //   主色 a / 次色 b 对 底 / 卡 / 弹窗 ≥ 4.5:1(r17-L32:它们也当小字用,原 3:1 只够大字;浅底往黑推不低于亮度 .036,
 //   徽章在玩家黑上仍可见 —— 牛皮纸主色因此停在约 4:1);--lk-on-a = 主色块上的字(黑白里对比更高的那个)。
 // 写到这些文件的 gen:look-palettes BEGIN/END 段里(段外不动):
-//   pages/play/look-tokens.wxss(+ 逐字复制到 pages/publish/fabu/look-tokens.wxss)
+//   pages/play/look-tokens.wxss(+ 按用到的部分生成 pages/publish/fabu/look-tokens.wxss)
 //   pages/play/utils/look-colors.js、pages/topic/utils/look-preview.js(画布 / 权益卡取色的 JS 镜像)
 //   pages/play/index.wxss(章节 atmosphere × 风格、转场层 --look-*)
 //   pages/publishkit/components/look-preview/index.wxss(编辑器预览)、pages/publish/fabu/look-sheet.wxss(色板)
@@ -19,6 +19,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const copies = require('./gen-shared-copies.js'); // 副本只留那个分包用到的部分,登记在 shared-copies.json
 
 const ROOT = path.resolve(__dirname, '..');
 const STYLES = ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER'];
@@ -253,7 +254,7 @@ function plan() {
   TARGETS.forEach((t) => {
     const p = path.join(ROOT, t.file), have = fs.readFileSync(p, 'utf8'), want = render(have, t);
     out.push({ file: t.file, want, have });
-    if (t.copyTo) out.push({ file: t.copyTo, want, have: fs.readFileSync(path.join(ROOT, t.copyTo), 'utf8') });
+    if (t.copyTo) out.push({ file: t.copyTo, want: copies.expectedCopy(t.copyTo, t.file, want), have: fs.readFileSync(path.join(ROOT, t.copyTo), 'utf8') });
   });
   return out;
 }

@@ -2,9 +2,9 @@
 // 星尘进场的显卡小工具：编程序、传贴图、一张整屏、拖尾巴的星。两半共用。
 const S = require('./star-shade.js')
 
-/** need：没有就画不了的功能。任何一样缺了都抛错，外面走 0.4 秒淡入 */
-function kit(gl, need) {
-  need.forEach((n) => { if (!gl.getExtension(n)) throw new Error('enter-star 缺 ' + n) })
+/** 只硬要算边缘这一样（几乎每台都有）。别的功能缺了各处自己换写法，不许在这儿加 */
+function kit(gl) {
+  if (!gl.getExtension('OES_standard_derivatives')) throw new Error('enter-star 缺 OES_standard_derivatives')
   const made = { t: [], b: [], f: [], p: [] }
   const G = {
     gl,
@@ -71,6 +71,17 @@ function kit(gl, need) {
       if (!ok) throw new Error('enter-star 画不进贴图')
       return { f, t: tx, w, h }
     },
+    /** 一张带各级缩小的贴图 → 第 1 到第 6 级竖着排成一张没有缩小图的（着色器 PICK.own 照这个排法取）。一格对一点，正好取到那一级 */
+    levels(P, t, w, h) {
+      const f = G.target(w / 2 + 2, h + 12), u = P.use()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.disable(gl.BLEND); G.bind(u.uT, t, 0)
+      for (let l = 1, y = 0; l < 7; l++) { const a = w >> l, b = h >> l; gl.viewport(0, y, a + 2, b + 2); gl.uniform2f(u.uR, 0.5 + 1 / a, 0.5 + 1 / b); G.full(P); y += b + 2 }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      G.flat(t)
+      return f.t
+    },
+    /** 以后只取原大的那一级 */
+    flat(t) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR) },
     buffer(a) { const b = gl.createBuffer(); made.b.push(b); if (a) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW) } return b },
     /** L = [[名字, 几个数]]，按顺序排在一起 */
     link(P, b, stride, L) {

@@ -1,6 +1,7 @@
 @import "/pages/playkit/style/play-surface.wxss";
 @import "/pages/playkit/style/letter-pool.wxss";
 @import "/pages/playkit/style/gk-kit.wxss";
+@import "../../style/same-finish-loop.wxss";
 
 /* cy-playkit-hangman · 逐字猜词(UG-01,l-kits 2026-11-10 照 proto/game page.css .hang / .tiles / .tile / .hang__in,px × 2 = rpx)。
    问答暗版皮肤;整屏居中;格子 68×84rpx;圆角 / 切角 / 字体读主题外观 --lk-*,没有外观时落回皮肤色。 */
@@ -9,10 +10,7 @@
 .hm__stage {
   flex: 1;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;                 /* ds-ok 让出底部按钮,视觉中心不压到按钮上 */
-  box-sizing: border-box;
+  flex-direction: column;                 /* ds-ok 让出底部按钮,视觉中心不压到按钮上 */
 }
 .hm--inline .hm__stage { padding-bottom: 0; }
 .hm__q {
@@ -22,9 +20,7 @@
 }
 /* 格子板:词组之间可换行,一个词里不换行 */
 .hm__board {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
   margin-top: var(--cy-space-6);           /* ds-ok 原型 .hang__q margin-bottom 26px */
   max-width: 100%;
 }
@@ -41,7 +37,7 @@
 .hm__cell.is-pop { transform: scale(1.18); }
 /* 答对:格子依次变绿(原型每格隔 70ms) */
 .hm__cell.is-ok { border-color: var(--cy-color-status-success); }
-.hm__sep { font-size: var(--cy-type-body); font-weight: 800; color: var(--sub); }
+.hm__sep { font-weight: 800; color: var(--sub); }
 .hm__press { opacity: .88; }
 /* 输入框就在格子下面(原型 .hang__in 260px 宽) */
 .hm__in {
@@ -72,24 +68,22 @@
 .hm--reduced .hm__cell.is-pop, .hm--reduced .hm__cell.is-active { transform: none; }
 .hm__pass {
   margin-top: var(--cy-space-3);
-  font-size: var(--cy-type-body);
   line-height: 1.6;
   color: var(--ink);
   text-align: center;
   word-break: break-all;
 }
-.hm__how { display: flex; flex-direction: column; align-items: center; gap: var(--cy-space-2); }
 .hm__how-link { min-height: 88rpx; display: flex; align-items: center; padding: 0 var(--cy-space-3); font-size: var(--cy-type-body); color: var(--cy-color-play-accent); text-decoration: underline; }
-.hm__how-body { max-width: 100%; padding: var(--cy-space-3) var(--cy-space-4); box-sizing: border-box; border-radius: var(--cy-radius-md); border: 1rpx solid var(--cy-color-border-subtle); font-size: var(--cy-type-body); line-height: 1.5; color: var(--cy-color-text-secondary); }
+.hm__how-body { max-width: 100%; padding: var(--cy-space-3) var(--cy-space-4); border-radius: var(--cy-radius-md); border: 1rpx solid var(--cy-color-border-subtle); line-height: 1.5; }
 .hm__q, .hm__how, .hm__board, .hm__in, .hm__err, .hm__fb, .hm__pass { flex-shrink: 0; }
 
 /* ===== 2026-12-07 原型 games.js hangman(.hm / .hm__s / .hm__pool / .hm__k + gameskin.css)→ 正式,kitsA 车道 =====
  * 题是卡题(左对齐 18px/700);格子 52×60px、圆角 14px、26px/600:已有字 = 高亮底,空格 = 墨色 9% 底 + 底边 2px 墨色 45%;
  * 候选字 46px 方键、圆角 12px、墨色 7% 底、19px/600,间距 8px 居中折行。判错:56px 点阵 ✗ + 一句灰字;判对:✓ + 「补全了：…」。 */
-.hm { color: var(--gk-ink); }
+.hm, .hm__q, .hm__again { color: var(--gk-ink); }
 .hm__stage { align-items: stretch; padding-bottom: 0; }
-.hm__q { font-family: inherit; font-weight: 700; letter-spacing: -.005em; line-height: 1.5; text-align: left; color: var(--gk-ink); margin-bottom: 35rpx; } /* 内嵌 .nx__play .gk__t:1.5 / 下距 18px */
-.hm__board { margin: 12rpx 0 35rpx; gap: 19rpx; justify-content: center; } /* ds-ok 原型 .hm 6px 0 18px / 10px */
+.hm__q { font-family: inherit; letter-spacing: -.005em; line-height: 1.5; text-align: left; margin-bottom: 35rpx; } /* 内嵌 .nx__play .gk__t:1.5 / 下距 18px */
+.hm__board { margin: 12rpx 0 35rpx; gap: 19rpx; } /* ds-ok 原型 .hm 6px 0 18px / 10px */
 .hm__word-row { gap: 19rpx; }                                        /* ds-ok 原型 10px */
 .hm__cell { width: 100rpx; height: 115rpx; line-height: 115rpx; border: 0; border-radius: 27rpx; clip-path: none; font-family: inherit; font-weight: 600; color: var(--gk-ink); background: rgba(var(--gk-ink-rgb, 242,242,240), .09); box-shadow: inset 0 -4rpx 0 rgba(var(--gk-ink-rgb, 242,242,240), .45); } /* ds-ok 原型 .hm__s 52×60 / 14px / 9% / 2px 45% */
 .hm__cell.is-given, .hm__cell.is-typed { background: var(--gk-hi); color: var(--gk-on); box-shadow: none; }
@@ -102,7 +96,8 @@
 .hm .lp__clear { border-radius: var(--gk-btn-r, 48rpx); color: var(--gk-ink); } /* ds-ok 原型 .sbtn2 胶囊 */
 .hm__in { width: 100%; height: 100rpx; border: 0; border-radius: var(--gk-tr); clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); font-family: inherit; color: var(--gk-ink); } /* ds-ok 原型 .gin 52px */
 .hm__in.is-wrong { box-shadow: inset 0 0 0 3rpx var(--cy-color-status-danger); }
-.hm__res { display: flex; flex-direction: column; align-items: center; margin-top: 31rpx; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 .gres 16px */
+.hm__res, .hm__res--bad { margin-top: 31rpx; }
+.hm__res { flex-direction: column; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 .gres 16px */
 .hm__res--fade { opacity: 0; }
 .hm__res-m { margin: 8rpx 0 19rpx; }                                 /* ds-ok 原型 .gmark--d */
 .hm__err { min-height: 0; margin-top: 0; transform: none; font-weight: 500; line-height: 1.6; text-align: center; }
@@ -126,18 +121,16 @@
  * 题 22px(原来走 sheet-title 是 44rpx,多 1px)、右让 30px 给角标;格里的字 26px(原来 display 档 56rpx = 29px);候选字 19px;
  * 候选字不再按「每行 7 个」排 —— 原型 .hm__pool 是一条居中折行的流(gap 8px),7 个 46px 的键在 294px 宽的卡里放不下,会顶出卡外;
  * 「提交」上距 18px(原型 .acts;故事流给的 --pk-btn-mt 是 20px);判错那一块是原型 .gres.bad:上 16px、记号 4/10px、句子 2/8/6px,2.2s 淡出。 */
-.hm__q { font-size: var(--cy-type-sheet-title); padding-right: 58rpx; box-sizing: border-box; align-self: stretch; } /* ds-ok 原型 .nx__play .gk__t 22px / 右让 30px */
+.hm__q, .hm__res { align-self: stretch; }
+.hm__q { padding-right: 58rpx; } /* ds-ok 原型 .nx__play .gk__t 22px / 右让 30px */
 .hm__cell { font-size: var(--cy-type-display); }    /* 原型 .hm__s 26px */
 .hm__cell.is-ok { background: var(--gk-hi); color: var(--gk-on); transition-delay: 0s; }   /* 原型补全后格子就是 .hm__s.on(高亮底),不另染绿、不逐格延时 */
 .hm .lp__grid { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 .hm .lp__row { display: contents; }
 .hm .lp__key { font-size: var(--cy-type-section-title); }   /* 原型 .hm__k 19px */
-.g-btn.gk-btn { margin-top: 35rpx; }                                 /* ds-ok 原型 .acts 18px */
-.hm__res { align-self: stretch; }
-.hm__res--bad { margin-top: 31rpx; }                                 /* ds-ok 原型 .gres 16px */
+.g-btn.gk-btn { margin-top: 35rpx; }                                 /* ds-ok 原型 .acts 18px */                                 /* ds-ok 原型 .gres 16px */
 .hm__err, .hm__fb { margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); }   /* ds-ok 原型 .gres__t 2px 8px 6px / 14.5px */
 .hm__err--limit { margin: 12rpx 0 0; color: var(--cy-color-status-danger); }   /* 「最多填 N 个字」是输入提示不是判定,留在输入框下面 */
-.hm--reduced .hm__res { transition: none; }
 /* 「清空」是原型没有的辅助动作:只做一个居中的小字链接(r7:不要描边钮);命中区仍 44px */
 .hm .lp__clear.hm__clear { align-self: center; min-width: 0; margin-top: var(--cy-space-2); padding: 0 var(--cy-space-3); box-shadow: none; background: transparent; font-size: var(--cy-type-caption); font-weight: 500; color: var(--gk-mute); text-decoration: underline; opacity: 1; transition: opacity var(--cy-motion-fast) ease; }
 .hm .lp__clear.hm__clear--press { opacity: .6; }
@@ -157,6 +150,6 @@
 .hm__board--sh4 .hm__cell.is-typed { transform: translateX(4rpx); }   /* ds-ok 原型 2px */
 .hm__board--sh5 .hm__cell.is-typed { transform: none; }
 /* 真机 1219:判错后错字还在格子里 —— 判错那一块里给一颗看得见的「清空重填」(描边胶囊,44px 点按区) */
-.hm__again { display: inline-flex; align-items: center; justify-content: center; min-height: 88rpx; margin-top: var(--cy-space-2); padding: 0 var(--cy-space-4); border-radius: var(--gk-btn-r, 48rpx); box-shadow: inset 0 0 0 2rpx rgba(var(--gk-ink-rgb, 242,242,240), .4); color: var(--gk-ink); font-size: var(--cy-type-body); font-weight: 600; } /* ds-ok 外观变量 --gk-btn-r 的兜底,无 48rpx 圆角 token */
+.hm__again { display: inline-flex; align-items: center; min-height: 88rpx; padding: 0 var(--cy-space-4); border-radius: var(--gk-btn-r, 48rpx); box-shadow: inset 0 0 0 2rpx rgba(var(--gk-ink-rgb, 242,242,240), .4); font-weight: 600; } /* ds-ok 外观变量 --gk-btn-r 的兜底,无 48rpx 圆角 token */
 /* Skyline:居中 flex 列里只有 max-width / 没有宽度的文字排成一整行不折(sky-b 同一发现;真机 z37 夜巡 st7 猜词判错句冲出屏)→ 给定宽,max-width 照留;k--sky 只在 Skyline 挂,WebView 不变 */
 .k--sky .hm__err, .k--sky .hm__fb { width: calc(100% - 30rpx); }

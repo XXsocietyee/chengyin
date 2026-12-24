@@ -50,10 +50,10 @@ function createEngine(o) {
       kick();
     },
     kick,
-    free() {
+    free(gone) {
       dead = true;
       clock.stop();
-      view.free();
+      view.free(gone);
     },
   };
 }

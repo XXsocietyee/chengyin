@@ -103,7 +103,7 @@
 .gk .sub.c { text-align: center; }
 
 /* 按钮:主动作高亮胶囊,其余同底色胶囊(原型 .sbtn2 / .sbtn2.pri,高 50px) */
-.acts { display: flex; gap: 20rpx; margin-top: 36rpx; }
+.acts { display: flex; gap: 20rpx; }
 .acts .sbtn2 { flex: 1; }
 .sbtn2 {
   box-sizing: border-box;
@@ -132,7 +132,7 @@
 .sbtn2.pri.sbtn2--off { box-shadow: none; }   /* 原型 gameskin.css:135 .sbtn2.pri:not([disabled]) 才有光晕:禁用的主钮没有 */
 /* 按压(原型 spring.js):宽钮挤到 .975 / .96,并排的半宽钮(<200px)挤到 .93 / .9;松开过头再落定(--liq-out)。不再变淡 */
 .sbtn2--press { transform: scale(.975, .96); transition: opacity .2s ease, transform var(--liq-in, .14s ease); }
-.acts .sbtn2--press { transform: scale(.93, .9); }
+.acts .sbtn2--press, .phrase--press { transform: scale(.93, .9); }
 
 /* 结果(原型 api.ok / api.bad 的 .gres):对 = 绿勾 + 一句 + 「继续」;错 = 红叉 + 一句,2.2s 后淡出 */
 .gres {
@@ -158,95 +158,60 @@
   color: var(--gk-ink);
 }
 .gres .sbtn2 { margin-top: 24rpx; width: 100%; }
-.gres--quiet { margin-top: 36rpx; }
+.acts, .gres--quiet { margin-top: 36rpx; }
 .gres--quiet .gres__t { font-size: var(--cy-type-body); line-height: 1.7; }
 .gres--bad.gres--quiet .gres__t { color: var(--gk-mute); }
 
 /* 勾 / 叉(原型 ditherCheck / ditherCross,56px 实心圆 + 白线) */
-.gmark {
-  position: relative;
-  flex: none;
-  width: 108rpx; height: 108rpx;
-  margin: 8rpx 0 20rpx;
-  border-radius: 50%;
-  background: var(--gk-mark-ok);
-}
 
 /* 选项(原型 .opts / .opt,gameskin 着色) */
 .opts { display: flex; flex-direction: column; gap: 20rpx; margin: 8rpx 0 4rpx; counter-reset: gkop; }
+.opt, .phrase, .gk-hint, .opt__i, .gk-opt__i, .gk-res { display: flex; align-items: center; }
+.opt, .phrase, .gk-hint { font-size: var(--cy-type-body); }
+.opt, .gin, .gk-gin, .phrase { box-sizing: border-box; color: var(--gk-ink); font-weight: 500; }
+.opt, .phrase { background: var(--gk-tile); }
+.opt, .gk-t, .gk-gin { text-align: left; }
+.opt, .gin, .gk-gin { border-radius: var(--gk-tr); }
 .opt {
   position: relative;
-  box-sizing: border-box;
   counter-increment: gkop;
   min-height: 108rpx; /* ds-ok 原型 .opt 56px */
   padding: 24rpx 32rpx;
-  display: flex;
-  align-items: center;
   gap: 24rpx;
-  border-radius: var(--gk-tr);
-  background: var(--gk-tile);
-  color: var(--gk-ink);
-  font-size: var(--cy-type-body);
-  font-weight: 500;
   line-height: 1.45;
-  text-align: left;
   transition: background .2s ease, color .2s ease, transform var(--liq-out, .15s ease);
 }
+.opt__i, .gk-opt__i { flex: none; border-radius: var(--gk-i-r, 50%); box-sizing: border-box; justify-content: center; background: var(--gk-i-bg, transparent); color: var(--gk-i-fg, transparent); font-size: var(--gk-i-fs, 0); font-weight: 800; line-height: 1; font-family: var(--cy-font-numeric); box-shadow: var(--gk-i-sh, inset 0 0 0 3rpx var(--gk-mute)); transition: background .2s ease; }
 .opt__i {
-  flex: none;
   width: var(--gk-i-s, 40rpx); height: var(--gk-i-s, 40rpx);
-  border-radius: var(--gk-i-r, 50%);
-  box-sizing: border-box;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--gk-i-bg, transparent);
-  color: var(--gk-i-fg, transparent);
-  font-size: var(--gk-i-fs, 0); font-weight: 800; line-height: 1; font-family: var(--cy-font-numeric);
-  box-shadow: var(--gk-i-sh, inset 0 0 0 3rpx var(--gk-mute));
-  transition: background .2s ease;
 }
-.opt__i::before { content: var(--gk-i-mark, none); }
+.opt__i::before, .gk-opt__i::before { content: var(--gk-i-mark, none); }
 .opt--sel { background: var(--gk-hi); color: var(--gk-on); font-weight: 600; }
 .opt--sel .opt__i { box-shadow: var(--gk-i-sel-sh, inset 0 0 0 12rpx var(--gk-on)); background: var(--gk-i-sel-bg, transparent); color: var(--gk-i-sel-fg, var(--gk-i-fg, inherit)); }
 .opt--press { transform: scale(.975, .96); transition: background .2s ease, color .2s ease, transform var(--liq-in, .14s ease); }
 
 /* 输入(原型 .gin / .gin.ta / .phrases / .pf__l) */
-.gin {
-  box-sizing: border-box;
-  width: 100%;
-  height: 100rpx;                          /* ds-ok 原型 .gin 52px */
-  padding: 0 31rpx;
-  border-radius: var(--gk-tr);
-  background: rgba(var(--gk-ink-rgb, 242,242,240), .08);   /* ds-ok 原型 currentColor 8% */
+.gin, .gk-gin { width: 100%; height: 100rpx; padding: 0 31rpx; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); }
+.gin {                          /* ds-ok 原型 .gin 52px */   /* ds-ok 原型 currentColor 8% */
   box-shadow: var(--gk-opt-sh, none);
-  color: var(--gk-ink);
   font-size: var(--cy-type-card-title);
-  font-weight: 500;
 }
 .gin--ta { height: 177rpx; padding: 27rpx 31rpx; line-height: 1.5; } /* ds-ok 原型 92px / 14px 16px */
 .gin__ph { color: var(--gk-mute); }
 .phrases { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 20rpx; }
 .phrase {
-  box-sizing: border-box;
   min-height: 88rpx;
   padding: 0 28rpx;
-  display: flex;
-  align-items: center;
   border-radius: var(--cy-radius-pill);
-  background: var(--gk-tile);
-  color: var(--gk-ink);
-  font-size: var(--cy-type-body);
-  font-weight: 500;
   box-shadow: inset 0 0 0 2rpx rgba(var(--lk-ink-rgb, 242, 242, 240), .14);   /* ds-ok 原型 1px solid rgba(ink,.14) */
   transition: transform var(--liq-out, .15s ease);
 }
-.phrase--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s ease); }
+.phrase--press { transition: transform var(--liq-in, .14s ease); }
+.pf__l, .gk-hint { font-weight: 600; line-height: 1; color: var(--gk-mute); }
 .pf__l {
   display: block;
   margin: 24rpx 0 16rpx;
   font-size: var(--cy-type-label);
-  font-weight: 600;
-  line-height: 1;
-  color: var(--gk-mute);
 }
 
 /* 内嵌判对闪一圈绿(原型 gkFlash;VERDICT 1210-6 起不再收成一条):box-shadow 过渡代替关键帧,挂上 gk--flash 快速亮起,摘掉后慢慢退 */
@@ -270,7 +235,7 @@
  * 卡框 / 眉标 / 判定圈在 gk-frame.wxss(只由 play-stage 引入)。没有新 @keyframes:「弹回」是类切换 + transition(transform)。 */
 
 /* 题 / 引子 / 段落 */
-.gk-t { font-size: var(--gk-fs-t); font-weight: 700; line-height: 1.4; letter-spacing: calc(var(--gk-fs-t) * -.005); color: var(--gk-ink); padding-right: 58rpx; margin-bottom: 27rpx; text-align: left; } /* ds-ok 原型 30px / 14px */
+.gk-t { font-size: var(--gk-fs-t); font-weight: 700; line-height: 1.4; letter-spacing: calc(var(--gk-fs-t) * -.005); color: var(--gk-ink); padding-right: 58rpx; margin-bottom: 27rpx; } /* ds-ok 原型 30px / 14px */
 .gk-t { text-wrap: balance; } /* AUDIT-SYSTEM:原型 games.css:4 .gk__t 标题折行均衡(不支持的内核忽略) */
 .gk-t { align-self: var(--gk-t-self, auto); } /* z36 Q76:Skyline 台面 st--sky 给 stretch,居中列里的标题有定宽才折行;WebView 不设变量 = auto(初始值) */
 
@@ -284,8 +249,7 @@
   box-shadow: var(--gk-opt-sh, none);
   transition: background .2s ease, color .2s ease, transform var(--liq-out, .15s ease);
 }
-.gk-opt__i { flex: none; width: var(--gk-i-s, 38rpx); height: var(--gk-i-s, 38rpx); border-radius: var(--gk-i-r, 50%); box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: var(--gk-i-bg, transparent); color: var(--gk-i-fg, transparent); font-size: var(--gk-i-fs, 0); font-weight: 800; line-height: 1; font-family: var(--cy-font-numeric); box-shadow: var(--gk-i-sh, inset 0 0 0 3rpx var(--gk-mute)); transition: background .2s ease; } /* ds-ok 原型 20px / 1.5px */
-.gk-opt__i::before { content: var(--gk-i-mark, none); }
+.gk-opt__i { width: var(--gk-i-s, 38rpx); height: var(--gk-i-s, 38rpx); } /* ds-ok 原型 20px / 1.5px */
 .gk-opt__t { flex: 1; min-width: 0; }
 .gk-opt.is-sel { background: var(--gk-hi); color: var(--gk-on); font-weight: 600; box-shadow: var(--gk-sel-sh, none); }
 .gk-opts .gk-opt.is-sel .gk-opt__i,
@@ -310,11 +274,11 @@
 .g-btn.gk-btn.g-btn--disabled { background: var(--gk-hi); color: var(--gk-on); opacity: .55; box-shadow: none; }
 
 /* ---------- 输入(原型 .gin) ---------- */
-.gk-gin { width: 100%; height: 100rpx; padding: 0 31rpx; box-sizing: border-box; border-radius: var(--gk-tr); border: 0; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); color: var(--gk-ink); font-size: var(--gk-fs-in); font-weight: 500; text-align: left; } /* ds-ok 原型 52px / 0 16px / currentColor 8% */
+.gk-gin { border: 0; font-size: var(--gk-fs-in); } /* ds-ok 原型 52px / 0 16px / currentColor 8% */
 .gk-gin-ph { color: var(--gk-mute); font-weight: 500; }
 
 /* ---------- 结果(原型 .gres) ---------- */
-.gk-res { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 31rpx; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 16px */
+.gk-res { flex-direction: column; text-align: center; margin-top: 31rpx; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 16px */
 .gk-res--quiet { margin-top: 35rpx; }                               /* ds-ok 原型 18px */
 .gk-res__t { font-size: var(--gk-fs-res); font-weight: 500; line-height: 1.6; color: var(--gk-ink); margin: 4rpx 15rpx 12rpx; width: calc(100% - 30rpx); max-width: 577rpx; } /* ds-ok 原型 2px 8px 6px / 300px;定宽见 .gres__t */
 .gk-res--quiet .gk-res__t { font-size: var(--gk-fs-res-q); line-height: 1.7; }
@@ -337,5 +301,5 @@
 .gk-ans--cyber { --gk-i-s: 54rpx; --gk-i-r: 13rpx; --gk-i-bg: var(--lk-b, var(--gk-hi)); --gk-i-fg: #0B0B0F; --gk-i-fs: 27rpx; --gk-i-sh: none; --gk-i-mark: counter(gkop, upper-alpha); --gk-i-sel-sh: none; --gk-i-sel-bg: var(--gk-on); --gk-i-sel-fg: var(--gk-hi); } /* ds-ok 原型城市序号盒字色 */
 
 /* 「要个提示」(真机 1219 N3):问答以外的排序 / 连线 / 分类 / 猜词卡里也给一行,值同 playkit-qa 的 .qa__hint(原型 hints.js 14.5px / 44px) */
-.gk-hint { display: flex; align-items: center; justify-content: center; align-self: center; min-height: 88rpx; margin: 27rpx auto 0; padding: 0 19rpx; color: var(--gk-mute); font-size: var(--cy-type-body); font-weight: 600; line-height: 1; text-decoration: underline; text-underline-offset: 8rpx; } /* ds-ok 原型 14.5px / 44px / 14px / 4px */
+.gk-hint { justify-content: center; align-self: center; min-height: 88rpx; margin: 27rpx auto 0; padding: 0 19rpx; text-decoration: underline; text-underline-offset: 8rpx; } /* ds-ok 原型 14.5px / 44px / 14px / 4px */
 .gk-hint--press { opacity: .6; }

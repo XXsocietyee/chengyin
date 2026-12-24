@@ -1,0 +1,30 @@
+/* blindtaste、carol-end、chapter-flip、dailysign、medal-screen、photocheck 这几个组件之间一字不差的样式，只留这一份；类名各归各的组件，互相碰不到。
+ * 排在组件自己的样式前面，次序由 scripts/wxss-merge-check.js 核对。 */
+.cf__pill, .cf__ok, .cf__stats2, .xflip__go, .cf--gate .gp__stage, .cf--gate .gp__st, .mdots, .mnav, .mrec__stk, .ds__lock, .ds__barcode, .ds__hint, .pc__go, .pc__again, .pc__ai, .pc__cont, .pc__round, .bt .pk-steps, .bt__step-no, .bt__cups, .bt__dark, .bt__breath { display: flex; justify-content: center; }
+.ce-back, .ce-backc, .ce-gift, .ce-stub__shade, .ce-in, .ce-c, .ce-t, .ce-s, .ce-foot, .ce-go, .ce-v, .ce-v__x, .ce-v__xc, .ce-m__o, .ce-m__send, .ce-m__skip, .ce-x__hd, .ce-x__c, .ce-x__meta, .ce-x__go, .ce-x__l, .ce-x__row, .ce-x__done, .cf__copy, .cf__pill, .cf__body, .cf__st, .cf__book, .xflip__go, .cfs__ch, .cfs__chn, .cfs__btn, .cf__cap, .cf__go, .cf--gate .gp__st, .cfs__shtop, .cfs__shx, .cfs__shxi, .mnav, .md__txt, .mg__c, .mrec__h, .mrec__stk, .ds__od, .ds__lock, .ds__hint, .pc__go, .pc__again, .pc__cont, .pc__card, .pc__fbar, .pc__round, .pc__skip, .bt__step, .bt__step-no { align-items: center; }
+.cf--gate .fog__under, .cf__xb-ball::after, .hexw, .hex__shine, .ds__bg, .ds__sheen, .ds__lock, .pc__dim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.ds__t, .ds__addr, .ds__v, .ds__poem, .pc__sub, .pc__go, .pc__again, .pc__reason, .pc__cont, .pc__skip, .pc__dark, .bt__hint { font-size: var(--cy-type-body); }
+.ce-s__n, .ce-x__n, .cf__v, .cf__sv, .cf__sv, .cf__v, .cfs__sv, .rc__score-n, .mg__v, .bt__count { font-variant-numeric: tabular-nums; }
+.cf__copy, .cf__stat, .cf--gate .gp__n, .md__txt, .ds__od-c, .pc--inline, .pc__card, .bt__step, .bt__cup { display: flex; flex-direction: column; }
+.ce-track, .ce-back, .xflip__t, .xflip__go, .cf--gate .bd__d, .md__rays, .md__back, .mstack, .hex__in, .hex__img, .mnav, .md__txt, .md__body, .mrec__stk, .md__btns, .ds__slot, .ds__stub, .ds__screw, .ds__slip::after, .pc__shot, .pc__outline, .pc__fbar, .pc__skip, .pc__dark { position: absolute; }
+.ce-gift, .ce-stub__shade, .ce-in, .ce-m__in, .cfs__back, .cfs__btn, .cf__go, .cfs__shb, .mg .mg__c, .ds__stage, .pc__go, .pc__again, .bt__step-no, .bt__glass, .bt__opt, .bt__breath { box-sizing: border-box; }
+.ds__d, .ds__lock, .ds__hint, .ds__alt, .pc__tries, .pc__ai, .pc__ai-n, .pc__card-note, .pc__round-t { font-size: var(--cy-type-label); }
+.ds__row, .ds__od, .ds__photo-k, .pc__fbar { display: flex; justify-content: space-between; }
+.ce-stub__shade, .ce-in, .cf__copy, .cf__body, .cf__next, .cf__book, .xflip__t, .cfs__top, .cfs__hint, .cf__cap, .md__txt, .ds__hint, .pc__dark { text-align: center; }
+.ce-gold, .mg__v, .mrec__h, .mrec__b, .ds__t, .ds__v, .ds__poem, .pc__again, .pc__round-t, .pc__skip, .pc__dark { font-weight: 600; }
+.cf__btns, .cf__amb, .xflip__t, .cfs__foil, .cfs__glare, .cfp__stage, .pc__dim, .pc__outline, .bt__lid, .bt__dark { pointer-events: none; }
+.ce-stub, .cf__amb, .cf__band, .cfs__face, .cfs__img, .cfs__map, .cfs__cht, .rc__score-i, .cf__xb-ball, .md__body, .mrec, .ds__printer, .ds__slot, .ds__paperwrap, .bt__glass { overflow: hidden; }
+.cf__t, .cf__v, .xflip__tb, .xflip__go, .mname__b, .md__h, .ds__addr, .ds__big, .pc__go, .pc__verdict, .pc__ai-n, .pc__cont { font-weight: 700; }
+.pc__verdict, .pc__reason, .pc__ai, .bt__cup.is-lift .bt__cup-k { color: var(--gk-ink, var(--ink)); }
+.ce-back, .ce-backc, .ce-gold, .ce-ticket, .cfs__chn, .cfs__btn, .cf__go, .cfp__stage { justify-content: center; }
+.cf__stats, .cf__btns, .cf__body, .cf__st, .cf__book, .cfs__stats, .cfs__st, .mg__c, .mrec__h, .md__btns, .ds__stage, .ds__back, .ds__grid, .ds__cell, .pc__skip, .bt__opt { display: flex; }
+.hex__ic, .mrec, .ds__stage, .ds__printer, .ds__paperwrap, .ds__paper, .ds__slip, .ds__poemwrap, .bt__glass { position: relative; }
+.ce-stub__shade, .ce-in, .ce-c, .mrec__stk, .bt__dark { flex-direction: column; }
+.cf__fx, .pc__shot { top: 0; left: 0; width: 100%; height: 100%; }
+.xflip__tb, .xflip__ts, .mg__k, .mg__v, .mrec__s, .mrec__b, .ds__photo, .ds__scratch, .pc__mark { display: block; }
+.ce-stub, .ce-c, .ce-v, .cf__copy.is-quiet, .pc--leaving .pc__dim, .bt__opt, .bt__lid { opacity: 0; }
+.ce-backc, .md__rays, .mnav, .pc__round, .bt__step-no { border-radius: 50%; }
+.pc__card, .bt__hint { margin-top: var(--cy-space-5); }
+.mg__v, .ds__sm, .ds__v { margin-top: 4rpx; }
+.ce-c, .ce-m__o, .ce-m__t, .pc__skip { min-height: 88rpx; }
+.md__body, .md__btns, .ds__slot { left: 31rpx; right: 31rpx; }

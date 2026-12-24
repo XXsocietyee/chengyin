@@ -35,7 +35,7 @@ test('chapter-flip 只 require 自己目录、playkit/utils 的副本和主包 u
   }
   const fam = JSON.parse(read('scripts/shared-copies.json')).families.find((x) => x.name === 'chapter-flip-utils')
   assert.deepEqual(fam.copies, ['pages/playkit/utils'])
-  for (const f of fam.files) assert.equal(read('pages/playkit/utils/' + f), read('pages/play/utils/' + f), f)
+  for (const f of fam.files) assert.equal(read('pages/playkit/utils/' + f), require('../../scripts/gen-shared-copies.js').expectedCopy('pages/playkit/utils/' + f, 'pages/play/utils/' + f), f)
 })
 
 test('pages/play 留出 ≥ 25KB 余量', () => {

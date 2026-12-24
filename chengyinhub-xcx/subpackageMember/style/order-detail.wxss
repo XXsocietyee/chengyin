@@ -1,0 +1,57 @@
+/* 订单详情与发票详情共用的样式 */
+.secondary-actions { flex-wrap: wrap; gap: 16rpx; }
+.sec-btn--disabled { opacity: var(--cy-opacity-disabled); }
+.sec-title {
+  margin: var(--cy-space-5) 0 var(--cy-space-3);
+  font-size: 34rpx;  /* ds-ok:稿 17px,card-title(16)与 sheet-title(22)之间没有这一档 */
+  font-weight: 600;
+  color: var(--cy-color-text-primary);
+}  /* ds-ok:同订单详情 .sec-title 稿 17px */
+.orow {
+  align-items: flex-start;
+  gap: var(--cy-space-3);
+  min-height: 40rpx;
+  padding: 28rpx 0;  /* 稿 14px */
+  border-bottom: 1rpx solid var(--cy-color-border-subtle);
+}
+/* 最后一行不画线:稿上卡底是留白,不是一条悬空的线 */
+.orow:last-child { border-bottom: none; }
+.orow-v {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: var(--cy-font-label);
+  font-weight: 500;
+  color: var(--cy-color-text-primary);
+  word-break: break-all;
+}
+/* 稿 578:2338/2339:合计这一行标签加粗、值放大到 17px —— 卡里唯一要被记住的数 */
+.orow--total .orow-k { font-weight: 600; color: var(--cy-color-text-primary); font-size: var(--cy-font-label); }
+.orow--total .orow-v { font-size: 34rpx; font-weight: 600; }  /* ds-ok:稿 17px,同 .sec-title */
+.state-notice { margin-top: var(--cy-space-4); }
+.state-notice__head { align-items: center; gap: var(--cy-space-3); }
+.state-notice__k {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--cy-font-body);  /* 稿 14px */
+  font-weight: 600;
+  color: var(--cy-color-text-primary);
+}
+/* 右上角那个词跟着状态换色,与头图药丸同一套映射(statusTone) */
+.state-notice__tag { flex: none; font-size: var(--cy-font-caption); font-weight: 600; color: var(--cy-color-text-tertiary); }
+.state-notice__tag--warning { color: var(--cy-color-status-warning); }
+.state-notice__tag--success { color: var(--cy-color-status-success); }
+.state-notice__tag--info { color: var(--cy-color-status-info); }
+.state-notice__s {
+  display: block;
+  margin-top: var(--cy-space-2);
+  font-size: var(--cy-font-caption);
+  color: var(--cy-color-text-tertiary);
+  line-height: var(--cy-leading-normal);
+}
+.ocard {
+  padding: 0 var(--cy-space-4);
+  border-radius: var(--cy-radius-xl);  /* 稿 r18 = 36rpx;xl(40)最近,lg(32)比稿方 2px */
+  background: var(--cy-color-bg-surface);
+}
+.orow-k { flex: none; font-weight: 500; }
