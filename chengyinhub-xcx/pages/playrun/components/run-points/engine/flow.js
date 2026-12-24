@@ -16,7 +16,7 @@ const WAIT = 8000, BOX = 156;    // BOX：数字、横杠这一块多高（原�
 /** io: {ui(patch), cue(who, do, args), feel(name), act(type, payload), done(detail)} */
 function createPoints(o) {
   const { clock, io } = o;
-  let p = { look: 'stardust', data: {} }, view = null, st = '', key = '', seen = 0, N = 0, caps = null, v = null, lay = null, hold = null, off = [], stop = null, nudge = null, ui = {}, patch = null;
+  let p = { look: 'stardust', data: {} }, view = null, st = '', key = '', seen = 0, N = 0, caps = null, v = null, lay = null, hold = null, off = [], stop = null, nudge = null, ui = {}, patch = null, told = null;
   const L = createLine(clock, () => !!p.reduced);
   const set = q => { Object.assign(ui, q); patch = Object.assign(patch || {}, q); };
   const flush = () => { if (patch) { const q = patch; patch = null; io.ui(q); } };
@@ -35,7 +35,7 @@ function createPoints(o) {
   function begin(r) {
     const kept = p.data && p.data.kept;      // 上次按返回时拨到哪：同一局、同一掷、加起来还对得上才用
     N = r.start.base; caps = r.caps; v = kept && kept.at === r.id + ':' + r.start.n && D.fits(kept, N, caps) ? { hp: kept.hp, sta: kept.sta, luck: kept.luck } : D.first(r.suggest, N, caps); lay = D.layout(N, view.W);
-    hold = null; off = [];
+    hold = told = null; off = [];
     const slip = handoff.take(r.id + ':' + r.start.n);      // 刚收下的那张纸：从 run-open 手里接过来，接着掉
     if (slip && slip.stow) { L.tween(handoff.STOW, u => set({ fold: slip.stow(u) }), () => { set({ fold: null }); handoff.sit(cue, io.feel, L, slip.at, q => set({ dust: q })); }); }
     else if (slip && !p.reduced) { const paper = u => set({ paper: { text: slip.text, size: slip.size, css: handoff.fall(slip, u) } }); L.tween(handoff.FALL, paper, () => set({ paper: null })); }
@@ -119,10 +119,13 @@ function createPoints(o) {
     L.later(260, () => { flush(); io.done({ hp: v.hp, sta: v.sta, luck: v.luck }); });
   }
 
+  /* 拨到哪报出去：松一次手报一次，再进来（关掉小程序也一样）还在那儿 */
+  function keep() { if (told === v) return; told = v; io.act('keep', { part: 'points', state: { at: key.split(':').slice(0, 2).join(':'), hp: v.hp, sta: v.sta, luck: v.luck } }); }
+
   /* 按了返回：拨到哪先报出去，手上的都停，数字、横杠、按钮往下退掉（样式 .is-back）。已经交出去的不再交 */
   function quit() {
     if (st === 'back') return;
-    if (v && /^(pour|free|sent)$/.test(st)) io.act('keep', { part: 'points', state: { at: key.split(':').slice(0, 2).join(':'), hp: v.hp, sta: v.sta, luck: v.luck } });
+    if (v && /^(pour|free|sent)$/.test(st)) keep();
     st = 'back'; hold = stop = null; L.clear(); calm(); handoff.reset();
     set({ back: true, grab: -1, hot: false, hint: false, dust: [] });
     L.later(p.reduced ? FADE : BACK, () => set({ on: false, paper: null, fold: null }), true);
@@ -153,7 +156,7 @@ function createPoints(o) {
       touched();
       const q = lay.knobs(v); let j = Math.abs(x - q[0]) <= Math.abs(x - q[1]) ? 0 : 1;
       if (q[1] - q[0] <= 26.01 && Math.abs(x - q[0]) < 26 && Math.abs(x - q[1]) < 26) j = x < (q[0] + q[1]) / 2 ? 0 : 1;
-      hold = { j, x, far: 0, on: Math.min(Math.abs(x - q[0]), Math.abs(x - q[1])) <= 14 };
+      hold = { j, x, v, far: 0, on: Math.min(Math.abs(x - q[0]), Math.abs(x - q[1])) <= 14 };
       set({ grab: j }); flush();
     },
     move(x) {
@@ -165,10 +168,10 @@ function createPoints(o) {
     up(cancel) {
       if (!hold) return;
       const h = hold; hold = null; set({ grab: -1 });
-      if (st === 'free') { if (!cancel && h.far < 4 && !h.on) { const i = Math.floor(lay.at(h.x)); if (i >= 0 && i < N) change(D.add(v, kind(i), caps)); } if (nudge) nudge.touch(); }
+      if (st === 'free') { if (!cancel && h.far < 4 && !h.on) { const i = Math.floor(lay.at(h.x)); if (i >= 0 && i < N) change(D.add(v, kind(i), caps)); } if (v !== h.v) keep(); if (nudge) nudge.touch(); }
       flush();
     },
-    add(k) { if (st === 'pour') return L.hurry(); if (st !== 'free' || !D.KS.includes(k)) return; touched(); change(D.add(v, k, caps)); flush(); },
+    add(k) { if (st === 'pour') return L.hurry(); if (st !== 'free' || !D.KS.includes(k)) return; touched(); if (change(D.add(v, k, caps))) keep(); flush(); },
     go() { if (st === 'pour') return L.hurry(); if (st !== 'free') return; send(); flush(); },
     hurry() { if (st === 'pour') L.hurry(); },
     /** 页面知道这次没交上去（断网、报错）：马上让玩家能再点，不用等满八秒 */
