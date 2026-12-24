@@ -51,7 +51,7 @@ function methods({ passed, lookOf, mineMap, req }) {
       else this.setData({ quiz: { show: true, veil: false, lock: true, lo: 1, hi: 0, ms: 300, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), run: q.run || null, data: d } })
       this._quizWatch(q)
     }
-    this._quizAim(false, (moved) => { if (this._quizNow === q) setTimeout(() => this._quizAsked(q, () => this._quizFrom(go)), moved ? 60 : this.data.dice.on ? OPEN_MS : 0) })
+    this._quizAim(false, (moved) => { if (this._quizNow === q) setTimeout(() => this._quizAsked(q, () => this._quizFrom(go)), moved ? 60 : (this.data.dice || {}).on ? OPEN_MS : 0) })
   },
   /* ---------- 不掷骰的主题：连线、分类、排序、选字一步一判（掷骰的由总控交） ---------- */
   /** 开题前问一次判到哪了，重进照它摆回来。老后端没有这个接口、没问到：run 是空的，外壳整份交 */
