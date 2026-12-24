@@ -36,7 +36,7 @@ async function accept(w, kind, twice) { const c = w.stage.c.kids['run-duel']; aw
 /** 点正文里的骰子，掷完回来。twice = 每一下都连点两次 */
 async function roll(w, kind, twice) {
   const go = () => act(w, 'open-roll', { kind, from: null }); go(); if (twice) go()
-  await w.until(() => w.scene === 'duel' || w.scene === 'ball', '掷骰'); if (w.scene === 'ball') { await w.tap('run-ball'); await w.until(() => w.scene === 'duel', '恢复完接着掷', 6000) }
+  await w.until(() => w.scene === 'duel' || w.scene === 'ball', '掷骰'); if (w.scene === 'ball') { await w.tap('run-ball'); await w.until(() => w.scene === 'duel' || w.scene === 'story', '恢复完', 6000); if (w.scene === 'story') { await sleep(60); go(); await w.until(() => w.scene === 'duel', '恢复完再点骰子', 6000) } }   // 球自己先来了：那一下没点着，回到故事再点
   if (twice) { await w.until(() => w.stage.c.kids['run-duel'], '骰子'); const c = w.stage.c.kids['run-duel']; await sleep(120); c.onCast(); c.onCast() }
   await w.tap('run-duel'); await w.until(() => w.run[kind], '掷出'); if (!w.run[kind].final) await accept(w, kind, twice); await w.tap('run-duel')
   if (kind === 'mid') await w.until(() => w.scene === 'story', '回故事')
