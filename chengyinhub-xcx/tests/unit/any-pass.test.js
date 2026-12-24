@@ -76,17 +76,8 @@ test('自由探索走完了从票夹「查看记录」进来：护照盖在卡�
   const b = await start(t, { done: all(), body: free }); await b.enter(); await sleep(60); assert.ok(!passport(b), '不是从票夹来的自己开了')
 })
 
-test('真的掷骰局走到一半，点顶上那颗：护照里有这一局的骰子和点数；合上，骰子那层没动', async (t) => {
-  const w = await start(t, { topic: 1, dice: true, rolls: [15] }), d = () => w.page.data; await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局掷出'); await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点')
-  w.page.onPassPill(); await sleep(20); assert.ok(!passport(w), '开局那几屏上也开了'); await Promise.race([w.tap('run-points').catch(() => {}), w.until(() => w.scene === 'story', '进故事')]); await w.until(() => w.scene === 'story', '进故事'); await w.stop(); await w.stop(); await w.until(() => d().doneCount === 2, '走过两站')
-  const was = JSON.stringify(d().dice); w.page.onPassPill(); await w.until(() => passport(w), '护照'); const trip = d().pass.data.trips[0]
-  assert.deepEqual([trip.open, trip.done, trip.total, trip.dice.map((q) => q.n)], [true, 2, 8, [15]]); assert.deepEqual([trip.sum.hp, trip.sum.stamina, trip.sum.luck], [w.run.stat.hp, w.run.stat.sta, w.run.stat.luck])
-  w.page.onPass({ type: 'back' }); assert.ok(!passport(w)); assert.equal(JSON.stringify(d().dice), was); assert.equal(w.scene, 'story')
-})
-
-test('开了掷骰、走到一半：骰子、HP、体力、幸运都在，没走完的不写编号', () => {
-  const run = { enabled: true, phase: 'STORY', stat: { hp: 4, sta: 9, luck: 1 }, start: { n: 14, ok: true }, echo: [] }, d = { mode: 1, topicName: '最后一件失物', nodes: [1, 2, 3].map((i) => ({ nodeId: i, name: '站' + i, done: i < 3, doneAt: T0 + i, lat: 31 + i / 100, lng: 121 })) }, trip = any.tripOf(d, { run, half: true, sum: { km: 1.1, hp: 4, stamina: 9, luck: 1 } })
-  assert.deepEqual([trip.dice, trip.sum.hp, trip.sum.stamina, trip.sum.luck, trip.serial, trip.open, trip.total], [[{ n: 14, ok: true, crit: false }], 4, 9, 1, '', true, 3])
+test('开了掷骰的，顶上那颗交给掷骰那一层，这边不开', async (t) => {
+  const w = await start(t, { topic: 1, dice: true, rolls: [15] }); await w.enter(); let n = 0; w.page.onDiceBook = () => { n += 1 }; w.page.onPassPill(); await sleep(20); assert.equal(n, 1); assert.ok(!passport(w)); assert.equal(w.page._passJob, undefined)
 })
 
 test('分包没下来：问要不要再试；再试下来了就出护照，不试出原来的完成面板', async (t) => {
@@ -114,7 +105,8 @@ test('公里数只有 sum.km 一个来源，没有就一处都不写；服务器
   const d = { mode: 1, topicName: '最后一件失物', nodes: [1, 2, 3].map((i) => ({ nodeId: i, name: '站' + i, done: true, doneAt: T0 + i, lat: 31 + i / 100, lng: 121 })), themeBag: { items: [{ id: 'a', name: '伞' }] } }
   const with_ = any.tripOf(d, { sum: { km: 3.24, minutes: 5 } }), none = any.tripOf(d, { sum: { minutes: 5 } }); assert.deepEqual([with_.km, with_.sum.km], ['3.2', 3.2]); assert.equal(none.km, '', '拿坐标顶了'); assert.ok(!('km' in none.sum)); assert.doesNotMatch(require('../../subpackagePass/run-passport/kit.js').mrz(none), /\dM/)
   ;['steps'].forEach((k) => assert.ok(!(k in none.sum), k)); assert.equal(none.got, null); assert.deepEqual(none.items.map((q) => !!q.missed), [false])
-  const more = any.tripOf(d, { sum: { km: 1 }, got: { badges: [{ name: '章', image: '' }] }, report: { sum: { steps: 900 }, got: { badgeTotal: 4, cards: [{ name: '卡', image: '' }] }, items: [{ id: 'b', missed: true, name: '不许露' }] } })
+  const book = require('../../pages/play/utils/dice-book.js'), page = { data: d, _reviewOrderedNodes: () => [], _reviewDistanceKm: () => 1, _runElapsedSeconds: () => 60 }, more_ = { steps: 900, badgeTotal: 4, cards: [{ name: '卡', image: '' }], items: [{ id: 'b', missed: true, name: '不许露' }] }
+  const more = any.tripOf(d, { sum: book.sumOf(page, null, more_), got: book.gotOf(page, [], more_), report: { book: more_ } })
   assert.equal(more.sum.steps, 900); assert.equal(more.got.badgeTotal, 4); assert.equal(more.got.cards.length, 1); assert.deepEqual(more.items[1], { id: 'b', name: '', url: '', missed: true }); assert.doesNotMatch(JSON.stringify(more), /不许露/)
 })
 
@@ -134,6 +126,16 @@ test('自由探索不写「共几站」；没有的不占位；一站都没走�
 test('外观对照：现有的每一种外观、每一档配色都有护照', () => {
   look.STYLES.forEach((s) => look.PALETTES.forEach(([p]) => { const q = passLook(look.normalizeLook({ style: s.value, palette: p })); assert.deepEqual([q.look, q.pal], [s.value.toLowerCase(), p.toLowerCase()]); assert.ok(TABLE[s.value][p]) }))
   assert.deepEqual(passLook(look.normalizeLook({ style: 'STARDUST', palette: 'XMAS' })), { look: 'stardust', pal: 'blue' }); assert.deepEqual(passLook(look.normalizeLook(null)), { look: 'stardust', pal: 'default' }); assert.deepEqual(passLook(null), { look: 'stardust', pal: 'default' })
+})
+
+test('两排按钮：「分享」、路线卡那面的「保存图片」「分享」都在上排，「回到路线」在下排，每一面位置一样，不压书、不出屏', () => {
+  const K = require('../../subpackagePass/run-passport/kit.js'), css = fs.readFileSync(path.join(X, 'subpackagePass/run-passport/index.wxss'), 'utf8'), num = (re) => +re.exec(css)[1]
+  const foot = num(/is-column \{[^}]*bottom: calc\((\d+)rpx/), high = num(/is-column \.rp__act \{[^}]*height: (\d+)rpx/), gap = num(/is-column \.rp__act \+ \.rp__act \{[^}]*margin-top: (\d+)rpx/)
+  assert.equal(num(/is-column \.rp__pair \{[^}]*height: (\d+)rpx/), high); assert.equal(num(/is-column \.rp__pair \+ \.rp__act \{[^}]*margin-top: (\d+)rpx/), gap); assert.ok(foot >= 0)
+  for (const [sw, sh, safe] of [[320, 568, 0], [360, 640, 0], [375, 667, 0], [414, 736, 0], [375, 812, 34], [390, 844, 34], [430, 932, 34]]) {
+    const Z = K.measure(sw, sh), F = K.fit(Z, K.FOOT), P = K.pose(1, 0, Z), low = Math.max(...[-1, 1].map((k) => P.go([k * (Z.W / 2 + Z.E), Z.H + Z.E, -13], F.s)[1])) + sh / 2 + F.open[1], top = sh - safe - (foot + 2 * high + gap) * sw / 750
+    assert.ok(low <= top, `${sw}×${sh} 书到 ${low.toFixed(1)}，按钮从 ${top.toFixed(1)} 起`)
+  }
 })
 
 test('故事页的接线：点了才挂，占位是空 view，不改 app.json', () => {

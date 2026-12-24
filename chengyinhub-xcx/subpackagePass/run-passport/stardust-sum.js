@@ -113,9 +113,9 @@ async function paintGot(side, got, o) {
 }
 
 /* ---------- 路线卡 ----------
-   图占满上头，刻成银线，外面一道银框和刻度；结局那一句在图下面，右下角空着留给按钮 */
+   图占满上头，刻成银线，外面一道银框和刻度；结局那一句在图下面 */
 async function paintCard(side, card, o) {
-  const { x, W, H, ...q } = full(o), C = L.card(card.image, card, W, H * 2, q.keep, (s, w, h, max) => { const t = tell(x, s, w, h, max, W * L.LEAST); return t && { ...t, h: t.L.length * t.f * LINE }; }), { x: bx, y: by, w: bw, h: bh } = C.pic;
+  const { x, W, H, ...q } = full(o), C = L.card(card.image, card, W, H * 2, (s, w, h, max) => { const t = tell(x, s, w, h, max, W * L.LEAST); return t && { ...t, h: t.L.length * t.f * LINE }; }), { x: bx, y: by, w: bw, h: bh } = C.pic;
   const draw = async (up) => {
     x.save();
     try {

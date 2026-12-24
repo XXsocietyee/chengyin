@@ -9,6 +9,7 @@ const finishShown = require('./finish-shown.js')
 const plain = require('./dice-plain.js')
 const act = require('../../../utils/act.js')
 const { id } = require('./orient-score-view.js')
+const finishResult = require('./finish-result.js')
 const tap = require('./tap.js')
 const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
@@ -190,6 +191,11 @@ function methods(req, tools) {
     this._diceTell('back')
     return true
   },
+  /** 顶上那颗进度点了：走到哪、护照写到哪，合上回原来那一行 */
+  onDiceBook() {
+    if (!this.data.dice.on || !this._diceStage || !this._diceKit) return
+    this.onDiceFeel({ detail: { name: 'tap' } }); this._diceBook(); this._diceTell('book')
+  },
   _diceTell(name, payload) {
     if (name === 'ending-bottom') storyContinuous.markSeen(this._runSessionScope(), 'dice-tale')   // 讲完了，重进不再讲
     if (this._diceStage) this._diceStage.tell(name, payload)
@@ -319,18 +325,25 @@ function methods(req, tools) {
   _diceBook(more) {
     if (!this.data.dice.on) return
     const run = (this._runPanels || {}).run, play = this._diceKit.playOf(this.data, run)
-    if (run) Object.assign(play, { sum: book.sumOf(this, run), got: book.gotOf(this, this._bookRows) }, this._bookCard && this._bookCard.url ? { card: this._bookCard } : null)
+    if (run) Object.assign(play, { sum: book.sumOf(this, run, this._bookMore), got: book.gotOf(this, this._bookRows, this._bookMore) }, this._bookCard && this._bookCard.url ? { card: this._bookCard } : null)
     if (run && run.phase === 'DONE') this._diceBookMore(run, play)
     const was = this.data.dice.page.passport || {}, next = Object.assign({}, was, { play }, more)
     if (JSON.stringify(next) !== JSON.stringify(was)) this.setData({ 'dice.page.passport': next })
   },
-  /** 要再问一次、再画一次的两样：各站的奖励、路线卡。一局各做一次，好了自己补进护照；没好那一页就不出 */
+  /** 要再问一次、再画一次的三样：战报（用时照它，再开一次还是同一个数）、各站的奖励、路线卡。一局各做一次，好了自己补进护照；没好那一页就不出 */
   _diceBookMore(run, play) {
     if (this._bookFor === run.sessionId) return
-    this._bookFor = run.sessionId; this._bookRows = null; this._bookCard = null
+    this._bookFor = run.sessionId; this._bookRows = null; this._bookCard = null; this._bookMore = null
     const mine = () => !this._playDisposed && this._bookFor === run.sessionId
-    req('/api/play/journey/backpack', 'GET', this._scope(), undefined, true).then((r) => { if (mine() && Number(r.code) === 200 && r.data) { this._bookRows = r.data.nodes; this._diceBook() } }, () => {})
-    book.cardOf(this, play.sum, play.ending).then((url) => { if (mine() && url) { this._bookCard = { url, title: play.topicName }; this._diceBook() } })
+    this._journeyBag().then((r) => { if (mine() && Number(r.code) === 200 && r.data) { this._bookRows = r.data.nodes; this._diceBook() } }, () => {})
+    const query = finishResult.reportQuery(this.data.activityId, this.data.topicId, run.sessionId)
+    if (query) req('/api/play/player-journey/report', 'GET', query, undefined, true).then((r) => {
+      const report = finishResult.readReport(r), { elapsedSeconds } = finishResult.reportTiming(report) || {}
+      if (!mine() || !report) return
+      if (elapsedSeconds > 0) { this._reportElapsed = elapsedSeconds; this._reportElapsedKey = this._finishKey() }
+      this._bookMore = report.book || null; this._diceBook()
+    }).catch(() => {})
+    book.cardOf(this).then((url) => { if (mine() && url) { this._bookCard = { url, title: play.topicName }; this._diceBook() } })
   },
   /** 票夹的分包先下着，护照一出来就叫：没下完就换页，微信会盖灰罩、露出故事页。没取到隔 1、2、4 秒自己再取，还不行护照上写「再试一次」。→ Promise<到了没有> */
   _diceRoad() {

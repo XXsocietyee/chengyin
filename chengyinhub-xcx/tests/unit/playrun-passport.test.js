@@ -136,13 +136,14 @@ function fakeGl(log, canvas) {
   { get: (t, k) => (k in t ? t[k] : /^[A-Z_0-9]+$/.test(String(k)) ? 1 : () => ({})) });
 }
 
-const pen = (log = {}) => new Proxy({ measureText: (s) => ({ width: s.length * 10 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => (log.reads += 1, { data: new Uint8ClampedArray(w * h * 4) }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
+// 照手机的规矩：WebGL 画布建的图（gl）画到二维画布上是空的，读回来全透明；blank 是取到了但解不开的
+const pen = (log = {}, c = {}) => new Proxy({ drawImage: (im) => { if (im.kind ? im.kind !== 'gl' && !im.blank : im.inked) c.inked = true; }, measureText: (s) => ({ width: s.length * 10 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => (log.reads += 1, { data: new Uint8ClampedArray(w * h * 4).fill(c.inked ? 255 : 0) }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
 
 function mount({ gl = true, reduced = false, look = 'stardust', film = look === 'cyber', data = {} } = {}) {
   const log = { made: 0, images: 0, shaders: 0, reads: 0, big: 0, fat: 0, heavy: () => [log.images, log.shaders, log.reads, log.big, log.fat], draws: 0, full: 0, loads: 0, freed: 0, events: [], open: [] };
   const queue = [];
   const canvas = (type) => {
-    const c = { width: 300, height: 150, createImage: () => (log.images += 1, { width: 40, height: 30, set src(v) { setImmediate(() => this.onload()); } }), getContext: (k) => (k === 'webgl' ? (gl ? fakeGl(log, c) : null) : pen(log)) };
+    const c = { width: 300, height: 150, createImage: () => (log.images += 1, { kind: type || '2d', blank: log.blank, width: 40, height: 30, set src(v) { setImmediate(() => this.onload()); } }), getContext: (k) => (k === 'webgl' ? (gl ? fakeGl(log, c) : null) : pen(log, c)) };
     if (type === 'gl') { c.requestAnimationFrame = (fn) => queue.push(fn); c.cancelAnimationFrame = () => {}; }
     log.open.push(c);
     return c;
@@ -154,7 +155,7 @@ function mount({ gl = true, reduced = false, look = 'stardust', film = look === 
   let cfg;
   global.Behavior = (b) => b;
   global.Component = (c) => { cfg = c; };
-  global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), createOffscreenCanvas: () => { now += 10; return canvas(); } }; // 画一张算 10 毫秒：备书时一帧干不满 8 毫秒不让帧
+  global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), createOffscreenCanvas: (o) => { now += 10; const c = canvas(o && o.type === 'webgl' ? 'gl' : undefined); if (o) Object.assign(c, { width: o.width, height: o.height }); return c; } }; // 画一张算 10 毫秒：备书时一帧干不满 8 毫秒不让帧
   const file = path.join(DIR, 'index.js');
   delete require.cache[file];
   require(file);
@@ -420,9 +421,21 @@ test('分享图没存成：说一声，按钮还能再点；画到一半走人�
 });
 
 test('照片画进书里以前不放掉', async () => {
-  const pics = [], m = mount({ look: 'paper', film: true, data: { ...seen, trips: [M.passport(whole, play)] } }), make = m.nodes['#scene'].createImage; m.nodes['#scene'].createImage = () => { const im = { width: 40, height: 30, url: '', get src() { return this.url; }, set src(v) { this.url = v; if (v) setImmediate(() => this.onload()); } }; pics.push(im); return im; };
+  const pics = [], m = mount({ look: 'paper', film: true, data: { ...seen, trips: [M.passport(whole, play)] } }), { from } = m.vm._job, make = from.createImage; from.createImage = () => { const im = { kind: '2d', width: 40, height: 30, url: '', get src() { return this.url; }, set src(v) { this.url = v; if (v) setImmediate(() => this.onload()); } }; pics.push(im); return im; };
   const P = require(path.join(DIR, 'paper.js')), { open } = P, had = []; P.open = (o) => { had.push(...o.photos.map((p) => p.src)); return open(o); };
   try { await until(m, () => m.vm.data.ready, '第一格'); assert.ok(make && had.length === 1 && had.every(Boolean), `给到书里时已经空了 ${JSON.stringify(had)}`); assert.ok(pics.every((p) => !p.src), '备好了没放'); } finally { P.open = open; m.end(); }
+});
+
+/* ---------- 手机上图和画布的规矩 ---------- */
+const LOOKS = ['survival', 'paper', 'stardust', 'cyber'], sites = () => ({ ...seen, trips: [M.passport(whole, { ...play, cover: 'cover.jpg', nodes: play.nodes.map((n, i) => ({ ...n, picUrl: '', imgUrl: `site-${i}.jpg` })) })].map((t) => ({ ...t, photos: [{ url: 'mine.jpg' }] })), ticket: { ...ticket, image: 'cover.jpg' } });
+const peep = (m, look) => { const P = require(path.join(DIR, `${look === 'cyber' ? 'city' : look}.js`)), { open } = P, got = {}; P.open = (o) => { Object.assign(got, o); return open(o); }; return { got, back: () => { P.open = open; } }; };
+for (const look of LOOKS) for (const blank of [false, true]) test(`${look}：${blank ? '图取到了但画出来是空的：退回没图的画法，报一行，不带地址' : '图不许由 WebGL 画布建：手机上画到二维画布是空的。站图、照片、票都有东西'}`, async () => {
+  const lines = [], { warn } = console; console.warn = (s) => lines.push(s); const m = mount({ look, film: true, data: sites() }), { got, back } = peep(m, look); m.log.blank = blank;
+  try {
+    await until(m, () => m.vm.data.ready && m.vm._job.pics.done, '备好'); const job = m.vm._job, stops = got.pages.flatMap((p) => [p.up, p.down]).flatMap((f) => f.stops || []); assert.ok(stops.length);
+    if (blank) { stops.forEach((s) => assert.equal(s.image, null)); assert.deepEqual([got.photos.length, got.trip.photos.length, got.ticket.image], [0, 0, null]); assert.ok(lines.some((s) => /第 \d+ 张画出来是空的 40×30/.test(s)), lines.join()); assert.doesNotMatch(lines.join(), /jpg/); return; }
+    assert.ok(stops.some((s) => s.image)); stops.forEach((s) => assert.ok(!s.image || s.image.inked, `${s.name} 是空的`)); assert.ok(job.pics.get('site-0.jpg')); assert.deepEqual([got.photos.map((p) => p.kind), got.ticket.image.kind, lines], [['2d'], '2d', []]);
+  } finally { console.warn = warn; back(); m.end(); }
 });
 
 test('看过的，画布画不出来：平页也是翻开、盖好章的那一页，底下不是「回到票夹」', async () => {
@@ -467,8 +480,8 @@ for (const look of TAIL) {
   test(`${look}：盖完章停住不自己翻；往上划到底、划回两页、从中间就地合上，合上到票夹不超过 2.2 秒`, async () => {
     const m = mount({ look, film: true, data: { ...full({ url: 'map.jpg', title: 'x' }), wait: true } }), r = reel(m);
     try {
-      await r.stamped(); const n = m.vm._job.sceneBook.sheets, { hand } = r.film(); assert.deepEqual([hand.at, hand.end], [n, n + 4]); await m.run(3000); assert.equal(hand.at, n, '自己翻了'); await until(m, () => !hand.busy, '纸角落回去'); assert.equal(r.d.pair, null);
-      for (let i = n + 1; i <= n + 4; i += 1) { await r.to(i); assert.equal(!!r.d.pair, i === n + 3, `第 ${i} 页`); } assert.ok(r.d.say.length > 0); await r.to(n + 3); assert.ok(r.d.pair); m.vm.onAct({ currentTarget: { dataset: { type: 'save' } } }); assert.deepEqual(r.acts(), ['save']); await r.to(n + 2); assert.equal(r.d.pair, null);
+      await r.stamped(); const n = m.vm._job.sceneBook.sheets, { hand } = r.film(); assert.deepEqual([hand.at, hand.end], [n, n + 4]); await m.run(3000); assert.equal(hand.at, n, '自己翻了'); await until(m, () => !hand.busy, '纸角落回去'); assert.equal(r.d.pair, false);
+      for (let i = n + 1; i <= n + 4; i += 1) { await r.to(i); assert.equal(!!r.d.pair, i === n + 3, `第 ${i} 页`); } assert.ok(r.d.say.length > 0); await r.to(n + 3); assert.ok(r.d.pair); m.vm.onAct({ currentTarget: { dataset: { type: 'save' } } }); assert.deepEqual(r.acts(), ['save']); await r.to(n + 2); assert.equal(r.d.pair, false);
       const seen = [], { sceneBook } = m.vm._job, { scene } = sceneBook; sceneBook.scene = (...a) => { seen.push(a); return scene(...a); }; m.vm.onButton(); const t0 = Date.now(); await until(m, r.done, '合好', 2600); assert.ok(Date.now() - t0 <= 2360, `${Date.now() - t0}`); assert.ok(seen.every((a) => a[0] === 'home' && a[3].at === n + 2), '先翻到别处再合'); assert.equal(r.d.wallet, true);
     } finally { m.end(); }
   });

@@ -102,7 +102,7 @@ test('F14 票夹卡上的可见文字只有类型 · 剩几天;只放能用的�
   assert.match(wxml, /class="wc__s">\{\{item\.wSub\}\}/)
   const js = read('subpackageMember/signup/index.js')
   // F13(OR-011/OR-012=B):一个列表,能用的票按服务端 usableState 判,过期票不进票夹
-  assert.match(js, /const list = walletOrder\(all\.filter\(usableTicket\)\);/)
+  assert.match(js, /return walletOrder\(all\.filter\(usableTicket\)\);/)
   // 不限游玩次数:usableTicket 只排除未支付、已退款、已过 usableUntil 的票,已核销不再剔除
   assert.match(js, /if \(Number\(item\.registrationStatus\) !== 2 \|\| Number\(item\.paymentStatus\) !== 2 \|\| refundedTicket\(item\)\) return false;/)
   assert.match(js, /if \(item\.usableState\) return item\.usableState !== 'EXPIRED';/)

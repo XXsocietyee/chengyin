@@ -3,7 +3,7 @@
 const { fat } = require('./kit.js');
 const { shade } = require('./skins/passport.js');
 
-const L = .06, SMALL = .034, KEEP = { w: 214, h: 58 }; // 都是页宽的倍数；KEEP：路线卡右下角留给两颗按钮的一块，页面像素
+const L = .06, SMALL = .044; // 都是页宽的倍数
 const many = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const time = (m) => { const n = Math.round(m), h = Math.floor(n / 60), r = n % 60; return [h ? `${h} 小时` : '', r || !h ? `${r} 分` : ''].filter(Boolean).join(' '); };
 const far = (km) => `${km >= 10 ? Math.round(km * 10) / 10 : Math.round(km * 100) / 100} 公里`;
@@ -35,10 +35,10 @@ function got(x, { W, H }, { side, data: d }, up) {
     word(x, q.name, { ...c, h: c.h * .62 }, W * .08, W, true); word(x, q.taken ? '已领' : '没领', { ...c, y: c.y + c.h * .58, h: c.h * .36 }, W * .05, W, true);
   });
 }
-// 图铺满上下两页，那一句压在左下角，右下角空着
+// 图铺满上下两页，那一句压在最下面
 function card(x, { W, H }, { data: d }, up) {
   const im = d.image, k = Math.max(W / im.width, 2 * H / im.height), w = im.width * k, h = im.height * k; x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.drawImage(im, (W - w) / 2, H - h / 2 - (up ? 0 : H), w, h);
-  const s = d.said || d.title; if (!up && s) { const a = [...s], b = { x: W * .04, y: H - KEEP.h, w: W - KEEP.w - W * .06, h: KEEP.h - W * .02 }, n = Math.max(1, Math.min(3, Math.ceil(a.length * W * SMALL / b.w))), m = Math.ceil(a.length / n); x.fillStyle = shade(.62); x.fillRect(0, b.y - W * .02, W, H); x.fillStyle = '#fff'; for (let i = 0; i < n; i += 1) word(x, a.slice(i * m, i * m + m).join(''), { ...b, y: b.y + i * b.h / n, h: b.h / n }, W * .05, W); } // ds-ok: 压在图上
+  const s = d.said || d.title; if (!up && s) { const a = [...s], w = W * .92, n = Math.max(1, Math.min(3, Math.ceil(a.length * W * SMALL / w))), b = { x: W * .04, y: H - W * (.02 + n * .07), w, h: W * n * .07 }, m = Math.ceil(a.length / n); x.fillStyle = shade(.62); x.fillRect(0, b.y - W * .02, W, H); x.fillStyle = '#fff'; for (let i = 0; i < n; i += 1) word(x, a.slice(i * m, i * m + m).join(''), { ...b, y: b.y + i * b.h / n, h: b.h / n }, W * .05, W); } // ds-ok: 压在图上
   x.restore();
 }
 // 没走到的站：空的章圈，外圈实、里圈虚。上半两个下半两个，只有一个就在中缝上

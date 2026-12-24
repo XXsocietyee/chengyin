@@ -68,7 +68,7 @@ test('play 四张地图都等 fmStyleReady 并带 tone;初值:没配 key 立即�
   assert.doesNotMatch(wxml, /radarMap/);
   assert.match(maps[2], /wx:if="\{\{routeMap\.points\.length && !routeCard\.error\}\}"[\s\S]*subkey="\{\{routeMap\.subkey\}\}" layer-style="\{\{routeMap\.layerStyle\}\}" tone="\{\{routeMap\.tone\}\}"/);
   assert.match(maps[0], /screen !== 'gamePlay' && fmStyleReady\}\}"/, '罗盘雷达等外观');
-  assert.match(wxml, /<view class="story-map" wx:if="\{\{storyMap && fmStyleReady\}\}">/, '小地图整层等外观');
+  assert.match(wxml, /<view class="story-map" wx:if="\{\{storyMap && \(fmStyleReady \|\| dice\.map\.flat\)\}\}">/, '小地图整层等外观;只有不用真地图的画出来的那张不用等');
   assert.match(maps[3], /wx:if="\{\{fmStyleReady\}\}"/, '完成页回放等外观');
   assert.match(read('pages/play/index.js'), /fmTone: '', fmPalette: '', fmStyleReady: !mapStyleConfigured\(\),/);
 });

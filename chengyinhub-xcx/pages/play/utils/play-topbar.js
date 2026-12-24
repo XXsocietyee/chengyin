@@ -126,13 +126,15 @@ function methods(req) {
       }).catch(() => { if (!stale()) this.setData({ 'casebook.loading': false, 'casebook.error': '案件册暂时没有读到' }); });
     },
     closeCasebook() { this._casebookSeq = (this._casebookSeq || 0) + 1; this.setData({ 'casebook.show': false, 'casebook.loading': false }); },
+    /** 各站的奖励。这里的「各站奖励」和掷骰护照都要读，只写这一处 */
+    _journeyBag() { return req('/api/play/journey/backpack', 'GET', this._scope(), undefined, true); },
     openJourneyRewards() {
       if (this.data.journeyRewards && this.data.journeyRewards.show && this.data.journeyRewards.loading) return;
       const seq = this._rewardsSeq = (this._rewardsSeq || 0) + 1;
       const stale = () => seq !== this._rewardsSeq || this._playDisposed || !(this.data.journeyRewards && this.data.journeyRewards.show);
       this.setData({ sessionToolsOpen: false, 'journeyRewards.show': true, 'journeyRewards.loading': !this.data.isPreview, 'journeyRewards.error': '' });
       if (this.data.isPreview) return;   /* 预览没有局:各站奖励按站点列出(proto-sheets) */
-      req('/api/play/journey/backpack', 'GET', this._scope(), undefined, true).then((res) => {
+      this._journeyBag().then((res) => {
         if (stale()) return;
         if (!ok(res)) { this.setData({ 'journeyRewards.loading': false, 'journeyRewards.error': (res && res.msg) || '奖励暂时没有读到' }); return; }
         const names = {};

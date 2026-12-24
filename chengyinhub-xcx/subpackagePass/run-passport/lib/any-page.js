@@ -23,10 +23,10 @@ async function read(page, job, { req, book, finishResult }) {
   const half = job.kind === 'open';
   const [report, , end] = await Promise.all([soon(page.loadFinishResult({})), (page.data.themeBag || {}).sessionId ? null : soon(page.refreshThemeBackpack()), half ? null : endingOf(page)]);
   return () => {
-    const timing = finishResult.reportTiming(report), run = (page.data.dice || {}).on ? (page._runPanels || {}).run : null, { summary, title, badge } = end || {};
+    const timing = finishResult.reportTiming(report), { summary, title, badge } = end || {}, { book: more, rewards } = report || {};
     if (!half && timing && timing.elapsedSeconds > 0) { page._reportElapsed = timing.elapsedSeconds; page._reportElapsedKey = job.key; } // 用时先认战报的
     if (end) page._endingBadge = badge || null;
-    const trip = tripOf(page.data, { half, report, run, id: (page._routeState || {}).sessionId, ending: summary || title || '', sum: book.sumOf(page, run), got: book.gotOf(page, ((report || {}).rewards || {}).nodes) }); // 和掷骰那本同一份算法
+    const trip = tripOf(page.data, { half, report, id: (page._routeState || {}).sessionId, ending: summary || title || '', sum: book.sumOf(page, null, more), got: book.gotOf(page, (rewards || {}).nodes, more) }); // 和掷骰那本同一份算法
     if (!trip) { if (half) page._passClose(); else page._passOld(); return; }
     show(page, job, trip, req, book);
   };
@@ -43,12 +43,13 @@ function show(page, job, trip, req, book) {
     road(page, job, 0);
     page._finishShownKey = job.key;
   }
-  page.setData({ pass: { on: true, data, ...passLook(page._look) } }, () => {
+  const look = passLook(page._look);
+  page.setData({ pass: { on: true, data, ...look } }, () => {
     job.mount = setTimeout(() => { if (!job.live()) return; const c = page.selectComponent('#passBook'); if (c && c.marks) page._passMiss = 0; else page._passFail(); }, MOUNT_WAIT);
     if (half) return;
     page._fbRunFinish();
     // 路线卡要现画，晚几秒补进来；画不成那一页就不出
-    book.cardOf(page, trip.sum || {}, trip.ending).then((url) => { if (url && on()) page.setData({ 'pass.data.trips': [{ ...trip, card: { url, title: trip.route } }] }); });
+    book.cardOf(page, look).then((url) => { if (url && on()) page.setData({ 'pass.data.trips': [{ ...trip, card: { url, title: trip.route } }] }); });
   });
 }
 

@@ -440,10 +440,29 @@ test('罗盘点开小地图;没有带坐标的地点时故事不关;导航交给
 
   const wxml = read('pages/play/index.wxml')
   // kitsB r2(lead games-r3):正文里摆着玩法卡 / 检定卡时小地图收成罗盘小钮(原型玩法进行中只有 N 小钮),所以「大圆地图」多了这两个条件
-  assert.match(wxml, /class="fx-story__compass \{\{\(navMap && !playKit\.kit && !journeyCheck\.show\) \? 'fx-story__radar is-big' : ''\}\}" bindtap="onNavTap"/)
+  assert.match(wxml, /class="fx-story__compass \{\{\(navMap && !playKit\.kit && !journeyCheck\.show\) \? 'fx-story__radar is-big' : ''\}\}" style="\{\{dice\.next \? 'visibility:hidden' : ''\}\}" bindtap="onNavTap"/,
+    '掷骰的下一站卡自己带罗盘，它在场时这颗让开；别的时候照旧能点')
   assert.match(wxml, /<free-map class="fx-story__radar-map"[^>]*rotate="\{\{navHeading\}\}"/, '雷达跟朝向转')
   assert.match(wxml, /class="radar__fold" wx:if="\{\{\(navMap && !playKit\.kit && !journeyCheck\.show\)\}\}"[^>]*catchtap="foldNavMap"/)
-  assert.match(wxml, /<free-map class="story-map__map" wx:if="\{\{storyMap\}\}"/)
+  // 有坐标的走真地图；掷骰、又一站坐标都没有的，走画出来的那张
+  assert.match(wxml, /<view wx:if="\{\{dice\.map\.flat\}\}" class="story-map__map" bindtap="onDiceMapBlank" /)
+  assert.match(wxml, /<free-map class="story-map__map" wx:elif="\{\{storyMap\}\}"/)
+})
+
+test('整条线都没有坐标时点罗盘:掷骰的打开画的路线图,别的主题仍出导航卡', () => {
+  for (const on of [true, false]) {
+    const page = makePage({ id: 7, name: '样例' }, [{ nodeId: 1, name: '第一件', done: true }, { nodeId: 2, name: '第二件' }])
+    const calls = []
+    Object.assign(page, { openMapPopup() { calls.push('导航卡') }, _diceFlatPaint() { calls.push('画路线图') }, onDiceFeel() {}, closeChapterFull() { calls.push('关故事') } })
+    page.data.fmNodes = []
+    page.data.nextNode = page.data.nodes[1]
+    page.data.dice = { on }
+    page.onNavTap()
+    assert.deepEqual(calls, [on ? '画路线图' : '导航卡'])
+    assert.equal(page.data.storyMap, on)
+    assert.equal(page.data.navMap, false, '没有坐标就没有雷达可开')
+    if (on) assert.deepEqual([page.data.dice.map.flat, page.data.dice.map.id, page.data.dice.map.name], [true, '2', '第二件'])
+  }
 })
 
 test('故事流开章和换景不再创建合成环境音或音效', () => {
@@ -866,7 +885,8 @@ test('章节剧情复用探店日故事流并连接章节开场', () => {
 
   assert.doesNotMatch(storyWxml, /chfull__eyebrow/)
   // 2026-10-30 业主:顶栏标题要带主题名 ——「主题名 · 章节名」,主题名为空或与章节同名时只显示章节名
-  assert.match(storyWxml, /class="fx-story__t[^"\n]*"[^>]*>\{\{topicName && topicName !== chapter\.name && !chapter\.ending \? topicName \+ ' · ' : ''\}\}\{\{chapter\.name\}\}/)
+  // 掷骰主题只写章节名、放不下就省略；别的主题照旧是「主题名 · 章节名」
+  assert.match(storyWxml, /class="fx-story__t [^"\n]*"[^>]*><block wx:if="\{\{dice\.on\}\}"><text class="theme-nm" overflow="ellipsis" max-lines="1">\{\{chapter\.name\}\}<\/text><\/block><block wx:else>\{\{topicName && topicName !== chapter\.name && !chapter\.ending \? topicName \+ ' · ' : ''\}\}\{\{chapter\.name\}\}<\/block><\/view>/)
   // proto-1208 READ:章节图外面多一层圆角框(原型 .hero,点开看大图),图本身仍是 .chfull__cover、仍在同一个 .chfull__para 里
   assert.match(storyWxml, /item\.kind === 'cover'[^>]*>\s*<image class="chfull__cover hero__img"/,
     '主物件进入与正文相同的滚动衰减序列')
@@ -1655,7 +1675,16 @@ test('rebuild 出来的下一站带坐标与地址，「导航过去」真的交
 
 test('下一站是没有坐标的故事玩法时不摆「导航过去」', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /class="story-map__go" wx:if="\{\{nextNode\.lat && nextNode\.lng\}\}" bindtap="openNextStopNav"/)
+  const shown = wxml.match(/class="story-map__go" wx:if="\{\{([^}]+)\}\}" bindtap="openNextStopNav"/)
+  assert.ok(shown, '导航按钮必须有显示条件')
+  // 条件拿真数据算一遍：掷骰的大地图看卡上那一站（dice.map），别的主题看下一站
+  const show = (dice, nextNode) => !!new Function('dice', 'nextNode', `return ${shown[1]}`)(dice, nextNode)
+  const at = { lat: 31.2, lng: 121.4 }, none = { lat: null, lng: null }
+  assert.equal(show({ on: false }, at), true)
+  assert.equal(show({ on: false }, none), false)
+  assert.equal(show({ on: false }, { lat: 31.2, lng: null }), false, '缺一半坐标也不摆')
+  assert.equal(show({ on: true, map: at }, none), true)
+  assert.equal(show({ on: true, map: none }, at), false, '点开的那一站没有坐标，不能借下一站的坐标摆按钮')
 })
 
 test('章节翻转:进第二章时带上第一章完成页与三面;通关只在整个主题走完时放', () => {

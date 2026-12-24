@@ -1,5 +1,5 @@
 'use strict'
-/* 护照（subpackagePass/run-passport）给没开掷骰的城市路线、自由探索、以前走完的场次用；开了掷骰、还没走完的也从这里看。开了掷骰走完的在 dice-run.js；圣诞颂歌没有护照。
+/* 护照（subpackagePass/run-passport）给没开掷骰的城市路线、自由探索、以前走完的场次用。开了掷骰的在 dice-run.js；圣诞颂歌没有护照。
    openFinish 先问 _passFinish：true 就是护照接手了，完成面板不出。刚走完的等结局讲完再问，以前走完的一进来就问。
    first 刚走完：飞进来、盖章、合上，回票夹。seen 从票夹「查看记录」再进来：直接是翻开盖好章的那一页，合上回票夹。open 走到一半点顶上的「2/7」：合上回故事原来的位置。
    这里只有开关和下不来时的退路，打开以后的都在护照那个分包里（lib/any-page.js）：点了才下，下着的时候盖加载层；下不来问要不要再试，不试就出原来的完成面板。 */
@@ -22,10 +22,11 @@ const methods = (req) => ({
   },
   /** 顶上的「2/7」：走到一半也能看 */
   onPassPill() {
-    const d = this.data, dice = d.dice || {}
-    if (off(d) || this._passJob || (dice.on && dice.scene !== 'story')) return
+    const d = this.data
+    if ((d.dice || {}).on) { this.onDiceBook(); return }
+    if (off(d) || this._passJob) return
     if (!d.doneCount) { toast('走过一站就有护照'); return }
-    this._passOpen((d.allDone || d.topicCompleted) && !dice.on ? 'seen' : 'open')
+    this._passOpen(d.allDone || d.topicCompleted ? 'seen' : 'open')
   },
   _passOpen(kind) {
     const key = this._finishKey(), job = this._passJob = { kind, key, live: () => this._passJob === job && !this._playDisposed && key === this._finishKey() }

@@ -57,15 +57,24 @@ for (const book of Object.keys(BOOK)) {
       for (const got of [{ badges: B(1, image), badgeTotal: 1 }, { badges: B(5, image), badgeTotal: 9 }, { cards: B(1, image) }, { rewards: G(1) }, { rewards: G(4) }]) for (const up of [true, false]) inside(await face(book, 'paintGot', 'wide', got, size, up), `${size[0]} 整 ${JSON.stringify(Object.keys(got))} ${up}`);
     }
   });
-  test(`${book} · 路线卡：横图竖图、话长话短都不出边，图不压字，按钮那一块空着`, async () => {
+  test(`${book} · 路线卡：横图竖图、话长话短都不出边，图不压字，句子用满整行，不给按钮让地方`, async () => {
     const long = '你把它还给了那个一直在等的人。门关上以后，灯还亮着，桌上多了一张没有署名的车票，日期写的是明天，背面只有一句谢谢你，别等我。';
     for (const size of SIZES) for (const [w, h] of [[300, 380], [380, 300], [300, 300], [200, 500]]) for (const card of [{ said: long, title: '最后一件失物' }, { said: '雨停了。' }, { title: '最后一件失物' }, {}]) {
-      const f = await face(book, 'paintCard', 'wide', { image: can(w, h), ...card }, size), { s } = Kit.fit(Kit.measure(...size), Kit.FOOT), kw = 200 / s, kh = 44 / s, S = f.H * 2, who = `${size[0]} ${w}×${h} ${JSON.stringify(card)}`; inside(f, who, S);
-      f.seen.forEach((q) => assert.ok(q.r <= f.W - kw || q.b <= S - kh, `${who} 占了按钮的地方`)); const I = f.seen.filter((q) => q.image); assert.ok(I.length); f.T.forEach((t) => I.forEach((q) => assert.ok(t.t >= q.b - 1, `${who} 图压着字`)));
-      if (card.said) assert.ok(f.T.map((t) => t.text).join('').includes('。')); const p = L.card({ width: w, height: h }, card, f.W, S, null, () => null).pic, k = Math.max(p.w / w, p.h / h); assert.ok(p.w / (w * k) > .87 && p.h / (h * k) > .87, `${who} 裁多了`);
+      const f = await face(book, 'paintCard', 'wide', { image: can(w, h), ...card }, size), S = f.H * 2, who = `${size[0]} ${w}×${h} ${JSON.stringify(card)}`; inside(f, who, S);
+      if (card.said === long) assert.ok(Math.max(...f.T.map((t) => t.r)) > f.W * .75 && Math.max(...f.T.map((t) => t.b)) > S * .87, `${who} 底下还空着`); const I = f.seen.filter((q) => q.image); assert.ok(I.length); f.T.forEach((t) => I.forEach((q) => assert.ok(t.t >= q.b - 1, `${who} 图压着字`)));
+      if (card.said) assert.ok(f.T.map((t) => t.text).join('').includes('。')); const p = L.card({ width: w, height: h }, card, f.W, S, () => null).pic, k = Math.max(p.w / w, p.h / h); assert.ok(p.w / (w * k) > .87 && p.h / (h * k) > .87, `${who} 裁多了`);
     }
   });
 }
+
+test('个人最佳和解谜一样，后面写「分」；有步数、没步数都是', () => {
+  for (const sum of [{ score: 640, best: 720 }, { steps: 6420, score: 640, best: 720, hp: 4 }, { best: 1280 }]) { const q = Object.fromEntries(L.lines('down', sum).map((v) => [v.k, v.p])); assert.deepEqual(q.best, [['个人最佳', .5], [String(sum.best), 1], ['分', .5]]); if (sum.score) assert.deepEqual(q.best.slice(2), q.score.slice(2)); }
+});
+test('路线卡的「保存图片」「分享」在书下面那一排：不压书、不出屏，和别的面的「分享」同一排', () => {
+  const read = (n) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../subpackagePass/run-passport', n), 'utf8'), wxml = read('index.wxml'), css = read('index.wxss'), row = /\.rp__acts \{[^}]*bottom: calc\((\d+)rpx \+ env\(safe-area-inset-bottom\)\)[^}]*height: (\d+)rpx/.exec(css);
+  assert.match(wxml, /class="rp__acts [^"]*"><view wx:if="\{\{pair\}\}" class="rp__pair">.*data-type="save".*data-type="share"/); assert.doesNotMatch(/\.rp__pair \{[^}]*\}/.exec(css)[0], /position/);
+  for (const [sw, sh, safe] of [[320, 568, 0], [360, 640, 0], [375, 667, 0], [414, 736, 0], [375, 812, 34], [390, 844, 34], [430, 932, 34]]) { const Z = Kit.measure(sw, sh), F = Kit.fit(Z, Kit.FOOT), P = Kit.pose(1, 0, Z), low = Math.max(...[-1, 1].map((k) => P.go([k * (Z.W / 2 + Z.E), Z.H + Z.E, -13], F.s)[1])) + sh / 2 + F.open[1], top = sh - safe - (+row[1] + +row[2]) * sw / 750; assert.ok(low < top, `${sw}×${sh} 书底 ${low} 按钮顶 ${top}`); }
+});
 
 /* ---------- 清点的骰印 ---------- */
 // 骰子的墨怎么转都在直径 INK 的圆里

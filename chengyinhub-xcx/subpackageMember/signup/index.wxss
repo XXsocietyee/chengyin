@@ -340,10 +340,10 @@
 
 /* 点了「开始游戏」还在等:票浮起来轻轻上下,影子拉开;备好了往下一沉落回原处,进场从这一格接 */
 .wl-lift { transition: transform .9s ease-in-out; }
-.wl-lift--rise { transform: translateY(-22rpx) scale(1.03); transition: transform .16s cubic-bezier(.2,.8,.3,1); }
+.wl-lift--rise { transform: translateY(-22rpx) scale(1.03); transition: transform .16s var(--cy-ease-duel); }
 .wl-lift--dn { transform: translateY(-12rpx) scale(1.022); }
 .wl-lift--up { transform: translateY(-34rpx) scale(1.036); }
-.wl-lift--set { transform: translateY(0) scale(1); transition: transform .22s cubic-bezier(.4,0,.5,1.7); }
+.wl-lift--set { transform: translateY(0) scale(1); transition: transform .22s var(--cy-ease-ticket-set); }
 .wl-shade { position: fixed; z-index: 0; border-radius: 54rpx; pointer-events: none; background: rgba(0,0,0,.62); box-shadow: 0 64rpx 90rpx 10rpx rgba(0,0,0,.62); animation: cy-fade-in .16s linear both; transition: transform .9s ease-in-out; } /* ds-ok: 与 .wc__face 同圆角同影色 */
 .wl-shade--dn { transform: translateY(-6rpx); }
 .wl-shade--up { transform: translateY(14rpx) scale(1.02); }

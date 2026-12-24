@@ -1,6 +1,6 @@
 // 末世、星尘两套「数」「得到的」「路线卡」共用的排法：写什么、多大、摆在哪。不画，不碰 wx。
 // 一句话切成几截 [字, 大小是这一句的几倍]，数大、单位小，写在同一条底线上
-const GAP = .06, BASE = .36, KEEP = [250, 56];      // 截和截之间；底线离正中多远（都是字号的倍数）；路线卡右下角给按钮留的那一块（页面像素，320 宽也盖得住 200 × 44）
+const GAP = .06, BASE = .36;      // 截和截之间；底线离正中多远（都是字号的倍数）
 const LEAST = .042;                                 // 这几页最小的字：页宽的倍数
 const comma = (v) => (v < 1e4 ? String(v) : String(v).replace(/^\d+/, (s) => s.replace(/\B(?=(\d{3})+$)/g, ','))); // 上万才分节
 const has = (v) => v != null && v !== '';
@@ -9,7 +9,7 @@ const SAY = {
   km: (s) => [[String(s.km), 1], ['公里', .27]],
   minutes: (s) => { const m = Math.max(0, Math.round(s.minutes)), h = Math.floor(m / 60); return [...(h ? [[String(h), 1], ['小时', .48]] : []), ...(m % 60 || !h ? [[String(m % 60), 1], ['分', .48]] : [])]; },
   done: (s) => (has(s.total) && s.total > s.done ? [[String(s.done), 1], [`/${s.total}`, .6], ['站', .48]] : [[String(s.done), 1], ['站', .48]]),
-  steps: (s) => [[comma(s.steps), 1], ['步', .45]], score: (s) => [['解谜', .5], [comma(s.score), 1], ['分', .5]], best: left('best', '个人最佳'),
+  steps: (s) => [[comma(s.steps), 1], ['步', .45]], score: (s) => [['解谜', .5], [comma(s.score), 1], ['分', .5]], best: (s) => [['个人最佳', .5], [comma(s.best), 1], ['分', .5]],
   hp: left('hp', 'HP'), stamina: left('stamina', '体力'), luck: left('luck', '幸运'),
 };
 const UP = ['km', 'minutes', 'done'], DOWN = ['steps', 'score', 'best', 'hp', 'stamina', 'luck'], LEFT = DOWN.slice(3), HEAVY = { km: 5, minutes: 1.6, steps: 2.2 };
@@ -48,14 +48,14 @@ function cells(n, b, r, gap) {
 }
 // 路线卡的图摆在 b 里：能铺满就铺满；要裁掉一成二以上，就少裁一点，露出纸边，头尾的站不切掉
 function place(im, b) { const a = b.w / im.width, c = b.h / im.height, k = Math.min(Math.max(a, c), Math.min(a, c) / .88), w = Math.min(b.w, im.width * k), h = Math.min(b.h, im.height * k); return { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h }; }
-/* 路线卡：图在上头占满，结局那一句在图下面，右下角留给按钮；没有那一句就把主题名写大。
+/* 路线卡：图在上头占满，结局那一句在图下面；没有那一句就把主题名写大。
    tell(字, 宽, 高, 最大) 回 {h}，由各套自己排字。回 {pic 图的框, text: {q, x, y}} */
-function card(im, { said, title }, W, S, keep, tell) {
-  const [, kh] = keep || KEEP, m = W * .035, w = W - m * 2, foot = S - m * .6 - kh, q = said ? tell(said, w, W * .24, W * .058) : title ? tell(title, w, W * .16, W * .105) : null;
+function card(im, { said, title }, W, S, tell) {
+  const m = W * .035, w = W - m * 2, foot = S - W * .085, q = said ? tell(said, w, W * .24, W * .058) : title ? tell(title, w, W * .16, W * .105) : null;
   const top = foot - (q ? q.h + m * .9 : 0);
   return { pic: place(im, { x: m, y: m, w, h: top - m }), text: q && { q, x: m, y: foot - q.h - m * .2 } };
 }
 // 整跨页的画法按半页交：o.up 真画上半、假画下半、不给就两半一起。draw(半页, up) 里左上角是那半页的角
 async function both(x, H, up, draw) { for (const u of up == null ? [true, false] : [!!up]) { x.save(); if (up == null && !u) x.translate(0, H); try { await draw(u); } finally { x.restore(); } } }
 
-module.exports = { KEEP, LEAST, lines, pack, each, wide, halves, cells, card, both };
+module.exports = { LEAST, lines, pack, each, wide, halves, cells, card, both };

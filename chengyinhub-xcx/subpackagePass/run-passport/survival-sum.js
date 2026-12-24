@@ -100,7 +100,7 @@ async function paintGot(side, got, o) {
 }
 
 /* ---------- 路线卡 ----------
-   图占满上头，结局那一句印在图下面，右下角空着留给按钮。暗的图把明暗翻过来（颜色不变）再制版：线和站名是墨，底是纸，才认得清 */
+   图占满上头，结局那一句印在图下面。暗的图把明暗翻过来（颜色不变）再制版：线和站名是墨，底是纸，才认得清 */
 async function daylight(im, q) {
   const k = Math.min(1, 1000 / Math.max(im.width, im.height)), c = q.make(Math.round(im.width * k), Math.round(im.height * k)), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); await q.rest();
   const step = Math.max(40, Math.ceil(9e4 / c.width)), go = async (f, put) => { for (let y = 0; y < c.height; y += step) { const M = x.getImageData(0, y, c.width, Math.min(step, c.height - y)); f(M.data); if (put) x.putImageData(M, 0, y); await q.rest(); } };
@@ -109,7 +109,7 @@ async function daylight(im, q) {
       d[i] = r + v; d[i + 1] = g + v; d[i + 2] = b + v; } }, true); return c;
 }
 async function paintCard(side, card, o) {
-  const { x, W, H, ...q } = full(o), S = H * 2, C = L.card(card.image, card, W, S, q.keep, (s, w, h, max) => whole(x, s, w, h, max, W * L.LEAST, fat, 900, LINE)), B = C.pic;
+  const { x, W, H, ...q } = full(o), S = H * 2, C = L.card(card.image, card, W, S, (s, w, h, max) => whole(x, s, w, h, max, W * L.LEAST, fat, 900, LINE)), B = C.pic;
   await (side === 'wide' ? L.both(x, H, q.up, draw) : draw(side === 'up'));
   async function draw(up) {
     x.save(); let im = null, p = null;
