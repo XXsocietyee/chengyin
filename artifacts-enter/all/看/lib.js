@@ -50,11 +50,10 @@ async function open(o) {
     window.STATE = { off: false }; window.CFG = { slow: c.slow, stuck: c.stuck, off: () => window.STATE.off }
     // 软件显卡一帧几百毫秒：window.SKIP 开着的时候只走逻辑，不真画；要截的那一格关掉再走一步
     ;['drawArrays', 'drawElements'].forEach((k) => { const f = WebGLRenderingContext.prototype[k]; WebGLRenderingContext.prototype[k] = function (...a) { if (!window.SKIP) f.apply(this, a) } })
-    if (c.reduced) localStorage.reduced = 1
     if (c.noGl) { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, q) { if (/webgl/.test(t) && window.NOGL && window.NOGL(this)) return null; return g.call(this, t, q) } }
     const get = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (t, q) { return get.call(this, t, /webgl/.test(t) ? Object.assign({}, q, { preserveDrawingBuffer: true }) : q) }
-  }, { slow: o.slow, stuck: o.stuck, reduced: o.reduced, noGl: o.noGl })
+  }, { slow: o.slow, stuck: o.stuck, noGl: o.noGl })
   await pg.goto('http://dice.shot/'); if (P.errors.length) throw new Error(P.errors.join('\n').slice(0, 1500))
   if (o.before) await pg.evaluate(o.before)
   await pg.evaluate((c) => window.SHOT.open({ scene: 'site', w: c.w, h: c.h, look: 'stardust', pal: 'default' }), { w: o.w, h: o.h })
