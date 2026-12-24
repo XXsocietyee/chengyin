@@ -66,12 +66,12 @@ function states(STATES, z) {
       },
       async web(w) {
         const t0 = Date.now(), at = (x) => process.env.FILM_LOG && console.log('网页', x, Date.now() - t0); at('开了')
-        await w.page.addStyleTag({ content: '.qz-f{display:none!important}' })   // 示范用的手指点不进录像，小程序那边也没有
+        await w.page.addStyleTag({ content: '.qz-f,.side{display:none!important}html,body,.stage{padding:0!important;margin:0!important;overflow:hidden!important}.fitbox{--fit:1!important;position:fixed!important;left:0;top:0;margin:0!important}.fitbox::before{display:none!important}' }); await w.page.setViewportSize({ width: 390, height: 844 })   // 示范用的手指点不进录像，小程序那边也没有
         const box = await w.box(), cam = (clip) => reel('web', '', clip, { adv: (ms) => w.page.evaluate((n) => window.__vt.adv(n, n), ms), read: () => w.ev(WEB), png: (f) => w.page.screenshot({ path: f, clip: box }) })
         const ph = () => w.ev(() => { const x = typeof JN !== 'undefined' && JN.X(); return x ? x.ph : '' }), play = (ok) => w.ev((a) => { (window.QUIZ || (0, eval)('QUIZ')).play(a) }, ok)
         // 站在这一站前面：前面几站都算走过。只用示例那条路线
         await w.ev((i) => { const [lk, pal] = [document.querySelector('#ph').dataset.look, '']; RP.set(GAMES.findIndex((g) => g.id === '9900001'), lk, pal); RP.go('snd'); for (let j = 0; j < i; j += 1) { S.stops[j].done = true; S.stops[j].result = '已完成' } S.si = i; S.ci = S.stops[i].ci; openChapter() }, z.STOP[kind] - 1)
-        at('站好'); await w.adv(1600); at('走 1600'); await w.scroll('.nx[data-i="' + (z.STOP[kind] - 1) + '"]', 480); await w.adv(900); at('滚好')
+        at('站好'); await w.page.evaluate(() => window.__vt.adv(1600, 320)); at('走 1600'); await w.scroll('.nx[data-i="' + (z.STOP[kind] - 1) + '"]', 480); await w.page.evaluate(() => window.__vt.adv(900, 180)); at('滚好 ' + JSON.stringify(await w.box()))
         let r = cam('1-进题'); await r.shot(); await w.tap('.nx[data-i="' + (z.STOP[kind] - 1) + '"] button'); await r.roll(5200, async () => (await ph()) === 'play'); await r.roll(800); r.save()
         if (kind !== 'story') { r = cam('2-答错'); await play(false); await r.roll(3000); r.save(); if (r.done()) return; await w.until("JN.X() && JN.X().ph === 'play'", '又能玩', 9000) }
         r = cam('3-答对'); await play(true); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save(); if (r.done()) return
