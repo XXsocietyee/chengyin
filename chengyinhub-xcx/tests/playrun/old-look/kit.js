@@ -22,7 +22,7 @@ function walk(list, d, L, see, hid) {
     if ('wx:if' in a && !a['wx:for']) { hit = !!val(a['wx:if'], d); if (!hit) continue } else if ('wx:elif' in a) { if (hit) continue; hit = !!val(a['wx:elif'], d); if (!hit) continue } else if ('wx:else' in a) { if (hit) continue; hit = true }
     const one = (e) => {
       if (n.tag === 'include') { const f = path.join(L.dir, a.src), I = draw.load(f); walk(I.tree, scope(Object.assign(Object.create(e), I.mods)), I, see, hid); return }
-      const at = {}; ['class', 'show', 'kit', 'hide-panel', 'catchtap', 'event-key', 'hold'].forEach((k) => { if (k in a) at[k] = val(a[k], e) })
+      const at = {}; ['class', 'show', 'kit', 'hide-panel', 'catchtap', 'event-key', 'hold', 'drop'].forEach((k) => { if (k in a) at[k] = val(a[k], e) })
       at.css = String(val(a.style || '', e)); at.hid = hid || /visibility: ?hidden/.test(String(val(a.style || '', e))) || a.class && /^chfull |chfull__stage/.test(a.class) && !!d.order && d.order !== 'read' && !(d.chapterGate.show && d.chapterGate.under)
       see(n.tag, at); walk(n.kids, e, L, see, at.hid)
     }

@@ -899,7 +899,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <!-- 通关 banner -->
 <!-- 奖励掉落卡:常驻直到玩家自己处理掉。带 badgeCode 的「查看收藏」是这枚徽章的回读入口,
      「继续」是文档要求的下一步——两条明路,不靠一闪而过的 toast。 -->
-<view class="rdrop" wx:if="{{rewardDrop.show}}">
+<view class="rdrop" wx:if="{{rewardDrop.show && !(dice.on && kitReady)}}">
   <view class="rdrop__head">
     <view class="rdrop__dot"></view>
     <view class="rdrop__copy">

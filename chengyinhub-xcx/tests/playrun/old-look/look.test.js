@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
 const G = require('../story-gate/kit.js'), S = require('../story-page/screens.js'), H = require('../../helpers/route-playthrough-page.js'), { old, watch, walkAll } = require('./kit.js'), { sleep, X } = G
 const make = H.makePage; let seen = []; H.makePage = function () { const p = make.apply(this, arguments); seen.push(watch(p)); return p }
-const KNOWN = ['加载中', '掉落卡', '空位自带卡']   // 还没定的，写在 docs/delivery/dice-run/old-look.md
+const KNOWN = ['加载中', '空位自带卡']   // 还没定的，写在 docs/delivery/dice-run/old-look.md
 const bad = () => seen.flat().filter((r) => r[3].split('、').some((k) => k && !KNOWN.includes(k))).map((r) => r.join(' '))
 const run = async (t, o) => { seen = []; return G.start(t, o) }
 const gift = (w, dice) => { const p = w.page, was = p.onComplete, said = w.said = []; p.diegetic = (m) => said.push(m); [p.data.nodes, p._routeNodeCatalog].forEach((l) => l.forEach((n) => { n.medalName = '头奖'; n.couponId = 5 })); p.onComplete = function (id, d) { return was.call(this, id, Object.assign({}, d, { newBadges: [{ code: 'A', name: '第一步' }], medalRank: 1 })) } }
@@ -69,7 +69,7 @@ test('倒计时一直在：罗盘那张卡不弹出来压它，读到章底照�
 function comp(file) {
   const f = path.join(X, file), was = global.Component; let def = null; global.Component = (d) => { def = d }; delete require.cache[require.resolve(f)]; require(f); if (was) global.Component = was; else delete global.Component
   const c = Object.assign({ data: Object.assign({}, def.data), sent: [] }, def.methods), run = (k, ...a) => Object.keys(def.observers || {}).filter((n) => n.split(/,\s*/).includes(k)).forEach((n) => def.observers[n].apply(c, a.length ? a : n.split(/,\s*/).map((x) => c.data[x])))
-  Object.keys(def.properties).forEach((k) => { c.data[k] = def.properties[k].value }); c.setData = (p, cb) => { Object.assign(c.data, p); if (cb) cb() }; c.triggerEvent = (n, d) => c.sent.push(d === undefined ? [n] : [n, d]); c.set = (p) => { Object.assign(c.data, p); Object.keys(p).forEach((k) => run(k)) }
+  Object.keys(def.properties).forEach((k) => { c.data[k] = def.properties[k].value }); c.setData = (p, cb) => { Object.keys(p).forEach((k) => { const at = k.split('.'), last = at.pop(); at.reduce((o, x) => o[x], c.data)[last] = p[k] }); if (cb) cb() }; c.triggerEvent = (n, d) => c.sent.push(d === undefined ? [n] : [n, d]); c.set = (p) => { Object.assign(c.data, p); Object.keys(p).forEach((k) => run(k)) }
   return c
 }
 const tags = (data) => { const out = []; walkAll(data, () => 0, (t, at) => out.push([t, at])); return out }
@@ -88,4 +88,16 @@ test('半屏：点一行先收卡再说选了哪个；等人的那张点外面�
   const s = comp('pages/playkit/components/list-sheet/index.js'); s.set({ stay: true, acts: '我到了,开始行程' }); assert.deepEqual(s.data._acts.map((a) => a.t), ['我到了', '开始行程'])
   s.onClose({ detail: {} }); assert.equal(s.data._out, false); s.onClose({ detail: { drag: true } }); assert.equal(s.data._out, true); await sleep(420); assert.equal(s.data._out, false); s.onClose({ detail: { back: true } }); s.onOk({ currentTarget: { dataset: { t: '我到了' } } }); assert.deepEqual(s.sent, [['back'], ['act', { t: '我到了' }]])
   const l = comp('pages/playkit/components/lead-sheet/index.js'); l.onAct({ detail: { t: '我到了' } }); l.onAct({ detail: { t: '开始行程' } }); l.onMap(); assert.deepEqual(l.sent, [['arrive'], ['start'], ['map']])
+})
+test('解锁徽章：小收藏落在一条上、盖印，不点一直在；点「继续」缩进背包，「查看收藏」照样带着徽章去', async (t) => {
+  const w = await run(t, {}); gift(w); const p = w.page; p.setData({ kitReady: true }); p.goStop(9001); await w.until(w.can, '题'); await w.give('choice', true); await w.go(); await w.until(() => w.count() === 1, '1/8'); await sleep(100)
+  assert.equal(p.data.rewardDrop.show, true); assert.deepEqual(old(p.data), []); const bag = tags(p.data).find(([n]) => n === 'proto-bag'); assert.equal(bag[1].drop.text, '解锁徽章：第一步')
+  for (const l of ['stardust', 'paper', 'survival', 'cyber']) {
+    const c = comp('pages/playkit/components/proto-bag/index.js'); c._attached = true; c.set({ lookClass: 'look-dice look--' + l + ' look-palette--default' }); c.set({ drop: bag[1].drop })
+    await sleep(700); const b = c.data.badge; assert.deepEqual([b.on, b.out, b.phase, b.list[0].fam, b.list[0].name, !!b.paper], [true, false, 'marked', l, '第一步', l === 'paper'])
+    await sleep(l === 'paper' ? 2500 : 0); assert.ok(c.data.badge, '自己没了'); c.onDropOpen(); c.onDropNext(); assert.deepEqual(c.sent, [['dropopen'], ['dropnext']])
+    c.set({ drop: null }); assert.deepEqual([c.data.badge.out, c.data.badge.phase, /scale\(0\.14\)$/.test(c.data.badge.to)], [true, 'tobag', true]); await sleep(720); assert.equal(c.data.badge, null)
+  }
+  const css = fs.readFileSync(path.join(X, 'pages/playkit/components/proto-bag/index.wxss'), 'utf8'); assert.match(css, /\.pb-drop \.pb-sbtn \{[^}]*height: 88rpx/)
+  const went = []; global.wx.navigateTo = (o) => went.push(o.url); p.openRewardCollection(); assert.match(went[0], /badge-wall.*badgeCode=A$/); assert.equal(p.data.rewardDrop.show, false)
 })
