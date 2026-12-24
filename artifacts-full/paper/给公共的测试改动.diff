@@ -1,18 +1,8 @@
 diff --git a/chengyinhub-xcx/tests/unit/playrun-passport.test.js b/chengyinhub-xcx/tests/unit/playrun-passport.test.js
-index af3ec79c2..9c2f4c6ff 100644
+index fe44727d1..5066d4563 100644
 --- a/chengyinhub-xcx/tests/unit/playrun-passport.test.js
 +++ b/chengyinhub-xcx/tests/unit/playrun-passport.test.js
-@@ -286,7 +286,8 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：
-     const was = m.log.heavy(); m.go(); await m.run(48); assert.deepEqual([d.wait, d.ready], [false, true], '备好了却没马上演');
-     await until(m, () => d.btn === '盖章', '盖章'); m.vm.onButton(); await until(m, () => d.btn === '回到票夹', '回到票夹');
-     m.vm._job.film.hand.go(-1); await m.run(1200); m.vm.onButton(); await until(m, () => m.log.events.some(([e]) => e === 'done'), '演完');
--    assert.deepEqual(m.log.heavy(), was, '[解图, 着色器, getImageData, 传大图, 大 setData]'); assert.deepEqual([...new Set(m.vm.marks().map((q) => q.name))], ['pass', 'press', 'tally', 'hand', 'home']); assert.ok(m.vm.marks().every((q) => q.to > q.from && q.worst < 40));
-+    const pages = m.vm._job.sceneBook.sheets ? [0, 1, 4] : [0, 1, 2, 3, 4], pick = (v) => pages.map((i) => v[i]); // 有各站的页：停着的时候照约定备页，画布和贴图不算
-+    assert.deepEqual(pick(m.log.heavy()), pick(was), '[解图, 着色器, getImageData, 传大图, 大 setData]'); assert.deepEqual([...new Set(m.vm.marks().map((q) => q.name))], ['pass', 'press', 'tally', 'hand', 'home']); assert.ok(m.vm.marks().every((q) => q.to > q.from && q.worst < 40));
-   } finally { m.end(); }
- });
- 
-@@ -310,12 +311,12 @@ test('点一下跳到下一个要按的地方，紧跟着的第二下不把页
+@@ -312,12 +312,12 @@ test('点一下跳到下一个要按的地方，紧跟着的第二下不把页
    try {
      await until(m, () => d.ready, '第一格'); tap(); await m.run(64); assert.equal(d.btn, '盖章');
      m.vm.onButton(); await m.run(64); tap(); tap(); await m.run(64); assert.equal(d.btn, '回到票夹');
@@ -29,17 +19,3 @@ index af3ec79c2..9c2f4c6ff 100644
    } finally { m.end(); }
  });
  
-@@ -357,10 +358,10 @@ const seen = { seen: true, actions: [{ type: 'share', text: '分享' }, { type:
- for (const look of ['survival', 'paper', 'stardust', 'cyber']) for (const reduced of [false, true]) test(`${look}${reduced ? ' 减弱动态' : ''}：看过的再进来，第一格就是盖好章的那一页，不重演，手能翻，三个入口都在`, async () => {
-   const m = mount({ look, reduced, film: true, data: { ...seen, ticket } }), d = m.vm.data;
-   try {
--    await m.beat(); assert.ok(d.blank && !d.ready, '还没备好先出空页'); await until(m, () => d.ready, '第一格'); const { film } = m.vm._job;
--    assert.deepEqual([film.hand.at, d.btn, d.wallet, d.acts.length], [0, '', false, 3]); await m.run(3000); assert.deepEqual([film.hand.at, d.btn, m.log.events.some(([e]) => e === 'done')], [0, '', false], '自己往下演了'); assert.equal(feels(m).length, 0);
-+    await m.beat(); assert.ok(d.blank && !d.ready, '还没备好先出空页'); await until(m, () => d.ready, '第一格'); const { film } = m.vm._job, first = m.vm._job.sceneBook.sheets || 0;
-+    assert.deepEqual([film.hand.at, d.btn, d.wallet, d.acts.length], [first, '', false, 3]); await m.run(3000); assert.deepEqual([film.hand.at, d.btn, m.log.events.some(([e]) => e === 'done')], [first, '', false], '自己往下演了'); assert.equal(feels(m).length, 0);
-     const slide = async (a, b) => { const ev = (x, up) => ({ touches: up ? [] : [{ clientX: x, clientY: 500 }], changedTouches: [{ clientX: x, clientY: 500 }] }); m.vm.onDown(ev(a)); for (let k = 1; k <= 6; k += 1) { m.vm.onMove(ev(a + (b - a) * k / 6)); await m.run(16); } m.vm.onUp(ev(b, true)); await m.run(1200); };
--    await slide(300, 180); assert.equal(film.hand.at, 1, '往左滑没翻'); await slide(120, 240); assert.equal(film.hand.at, 0, '往右滑没翻回来'); film.hand.go(1); await m.run(1200); assert.equal(film.hand.at, 1); film.hand.go(-1); await m.run(1200); assert.equal(film.hand.at, 0);
-+    await slide(300, 180); assert.equal(film.hand.at, first + 1, '往左滑没翻'); await slide(120, 240); assert.equal(film.hand.at, first, '往右滑没翻回来'); film.hand.go(1); await m.run(1200); assert.equal(film.hand.at, first + 1); film.hand.go(-1); await m.run(1200); assert.equal(film.hand.at, first);
-     for (const type of ['again', 'record', 'back']) m.vm.onAct({ currentTarget: { dataset: { type } } }); assert.deepEqual(m.log.events.filter(([e]) => e === 'act').map(([, q]) => q.type), ['again', 'record', 'back']);
-   } finally { m.end(); }
-   assert.equal(m.log.freed, m.log.made);
