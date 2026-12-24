@@ -347,12 +347,11 @@ page { background: var(--cy-bg-page); }
   background: var(--cy-color-bg-elevated);
   overflow: hidden;
 }
-.ev-coverslot { position: relative; }
+.ev-coverslot { position: relative; background: var(--cy-color-bg-surface-strong); }
 .ev-cover {
   display: block;
   width: 100%;
   height: 260rpx;
-  background: var(--cy-color-bg-surface-strong);
 }
 .ev-body {
   display: flex;
@@ -512,7 +511,8 @@ page { background: var(--cy-bg-page); }
   border-bottom: 1rpx solid var(--cy-color-border-subtle);
   box-sizing: border-box;
 }
-.manage-project-cover { width: 112rpx; height: 88rpx; border-radius: var(--cy-radius-sm); background: var(--club-surface-2); flex-shrink: 0; }
+.manage-project-cover { width: 112rpx; height: 88rpx; border-radius: var(--cy-radius-sm); background: var(--club-surface-2); flex-shrink: 0; overflow: hidden; }
+.manage-project-cover__im { display: block; width: 100%; height: 100%; }
 .manage-project-main { flex: 1; min-width: 0; margin-left: var(--cy-space-2-5); }
 .manage-project-name { color: var(--club-text); font-size: var(--cy-font-body); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .manage-project-meta { margin-top: var(--cy-space-1); color: var(--club-text-muted); font-size: var(--cy-font-caption); }

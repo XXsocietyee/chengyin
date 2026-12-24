@@ -20,7 +20,7 @@ test('俱乐部主页用真实资源与 DS 图标，不把字符伪装成按钮�
   // 那张插画资源。本条守的仍是原来那件事 —— 兜底必须是**真实图片资产**且对读屏可感知,
   // 只是资产从 DS 图标换成了专门画的默认封面,所以 aria-label 也从「暂无封面」改成「使用默认封面」。
   assert.match(view, /<view\b[^>]*wx:else[^>]*class="cover-fallback"[^>]*aria-role="img"[^>]*aria-label="\{\{club\.name\}\} 使用默认封面"/)
-  assert.match(view, /<image\b[^>]*class="cover-fallback-art"[^>]*src="\{\{far\.cover\}\}"[^>]*mode="aspectFill"/,
+  assert.match(view, /<image\b[^>]*class="cover-fallback-art cy-img-fade \{\{imgOn\.cover \? 'cy-img-fade--on' : ''\}\}"[^>]*src="\{\{far\.cover\}\}"[^>]*mode="aspectFill"[^>]*data-fade-key="cover" bindload="onImgFadeLoad"/,
     '缺封面必须落到真实的默认封面图片资产上，不能又退回字符/图标凑数')
   assert.match(read('pages/club/detail/index.js'), /farImg\.fill\(this, \{ cover: 'https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261223\/pkg-2\/club-cover\/club_cover_default-df60ec5257\.png' \}\)/, '打开页面就先取')
   assert.match(read('pages/club/detail/index.wxss'), /\.cover-fallback \{[^}]*background: var\(--cy-bg-card-2\)/, '没取到时有底色垫着')

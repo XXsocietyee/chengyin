@@ -115,6 +115,35 @@ test('真实enamel已ready后hide/show仍重建，旧错误不污染新图；unl
   assert.deepEqual(h.io.counts, counts);
 });
 
+function goldBadge(reduced) {
+  const io = platform(), events = [], mix = [];
+  io.canvas.getContext().uniform1f = (name, v) => { if (name === 'uMatK') mix.push(v); };
+  const c = realComponent(io, name => events.push(name));
+  c.instance.data.reduced = reduced;
+  c.attach();
+  const gold = io.images.find(image => /\/pkg-2\/badge\/gold-matcap-[0-9a-f]{10}\.png$/.test(image.src || ''));
+  let at = 0;
+  const run = n => { for (let i = 0; i < n; i++) { at += 16; io.frames[io.frames.length - 1](at); } };
+  return { io, events, mix, gold, run, face: io.images.find(image => image.src === ACTUAL) };
+}
+
+test('金属贴图在线上:没到或取不到时徽章照样显示,到了 200 毫秒内换过去', () => {
+  const h = goldBadge(false);
+  assert.ok(h.gold); h.face.onload(); h.run(4);
+  assert.ok(h.events.includes('loaded') && !h.events.includes('unsupported')); assert.deepEqual(h.mix, []);
+  h.gold.onload(); h.run(20);
+  assert.ok(h.mix.length >= 12 && h.mix.length <= 14, String(h.mix.length));
+  assert.ok(h.mix.every((v, i) => !i || v > h.mix[i - 1])); assert.equal(h.mix[h.mix.length - 1], 1);
+});
+
+test('金属贴图:减弱动态时一步到位,转角没变也会重画', () => {
+  const h = goldBadge(true);
+  h.face.onload(); h.run(3); const draws = h.io.counts.draws;
+  h.run(2); assert.equal(h.io.counts.draws, draws, '静止时不重画');
+  h.gold.onload(); h.run(3);
+  assert.deepEqual(h.mix, [1]); assert.ok(h.io.counts.draws > draws);
+});
+
 test('真实xr-badge已detached时迟到selector不能_boot；重新attached后旧代次也失效', () => {
   const io = platform(), events = [];
   const c = realComponent(io, name => events.push(name), true);

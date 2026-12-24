@@ -272,6 +272,46 @@
         "type": "file"
       },
       {
+        "value": "pages/club/images/d_frametu.jpg",
+        "type": "file"
+      },
+      {
+        "value": "pages/topic/images/icon_line.jpg",
+        "type": "file"
+      },
+      {
+        "value": "subpackageMember/images/d_qrcode.png",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/panel-items/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-die-film/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/templatedetail/art/3d/README.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/merchant/images/npc-intro/README.md",
+        "type": "file"
+      },
+      {
+        "value": "subpackageMember/images/album/SOURCES.md",
+        "type": "file"
+      },
+      {
+        "value": "subpackageP3/images/album-intro/SOURCES.md",
+        "type": "file"
+      },
+      {
+        "value": "subpackageRoam/assets/photos/SOURCES.md",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/run-die/HOOK.md",
         "type": "file"
       },
