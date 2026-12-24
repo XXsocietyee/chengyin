@@ -46,8 +46,8 @@ test('停着的桌面和动着的是同一条算式：数对不上就红', () =>
   const S = require(path.join(DIR, 'stardust-fs.js')).DESK; ['vec3(.62,.72,.98)', 'smoothstep(.17,.36,', 'mix(vec3(1.),vec3(.10,.10,.19)', 'float pool=exp(-dot(e,e)*2.6)'].forEach((s) => ['calm', 'rest'].forEach((k) => assert.ok(S[k].includes(s), k)));
 });
 
-test('路线图垫的远景：倒影从接缝处一样亮，往下才慢慢暗', () => {
-  const src = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/run-map/gl.js'), 'utf8'), [, a, b] = src.match(/float m=smoothstep\(([\d.]+),([\d.]+),b\.y\);b\.y=1\.-abs\(1\.-b\.y\);/);
-  const light = (y) => { const u = Math.max(0, Math.min(1, (y - a) / (b - a))); return 1 - .4 * u * u * (3 - 2 * u); };
-  assert.equal(light(1), 1); assert.ok(Math.abs(light(2) - .6) < 1e-9); for (let y = .9; y < 2; y += .002) assert.ok(Math.abs(light(y + .002) - light(y)) < .003);
+test('路线图垫的远景：倒影从接缝处和上面一样，往下才换成错开的那张、慢慢暗', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/run-map/gl.js'), 'utf8'), [, dark, a, b, c, e] = src.match(/abs\(b\.x-\.2\)\),1\.-d\/1\.35\);f=mix\(f,texture2D\(Y,o\)\.rgb\*mix\(1\.,([\d.]+),smoothstep\(([\d.]+),([\d.]+),d\)\),smoothstep\(([\d.]+),([\d.]+),d\)\)/).map(Number);
+  const step = (p, q, d) => { const u = Math.max(0, Math.min(1, (d - p) / (q - p))); return u * u * (3 - 2 * u); }, light = (d) => { const w = step(c, e, d); return 1 - w + w * (1 - (1 - dark) * step(a, b, d)); };
+  assert.equal(light(0), 1); assert.ok(Math.abs(light(1) - .45) < 1e-9); for (let d = 0; d < 1; d += .002) { assert.ok(light(d) - light(d + .002) < .01); assert.ok(light(d + .002) <= light(d)); }
 });
