@@ -18,7 +18,7 @@ async function land(t, n, o, lag) {
   const l = f.stop(), from = l.findIndex((x) => !/opacity:0/.test(x.style)); assert.ok(from > 0 && l[from].at < 200, '点下去就该露出来'); return { w, l: l.slice(from), all: l }
 }
 for (const look of LOOKS) test(`${look}：答对回来，服务器慢一秒，顶上和正文一格不变`, async (t) => {
-  const { l, all, w } = await land(t, 1, wear(look), 1000); flat(l, '变了'); kept(all); bare(all); assert.equal(l[0].prog, '1/8'); assert.equal(l[0].dist, '111 米'); assert.deepEqual(l[0].cards, []); assert.equal(/has-seals/.test(l[0].page), look === 'paper'); assert.equal(w.page.data.sheet.show, false)
+  const { l, all, w } = await land(t, 1, wear(look), 1000); flat(l, '变了'); kept(all); bare(all); assert.equal(l[0].prog, '1/8'); assert.equal(l[0].dist, '111 米'); assert.deepEqual(l[0].cards, []); assert.doesNotMatch(l[0].page, /has-seals/); assert.equal(w.page.data.sheet.show, false)
 })
 test('章末最后一站回来：写着「本章走完」，一格不变', async (t) => { const { l } = await land(t, 2, wear('stardust'), 600); flat(l, '变了'); assert.equal(l[0].prog, '2/8'); assert.equal(l[0].dist, '本章走完') })
 test('服务器快：一样', async (t) => { const { l } = await land(t, 3, wear('stardust'), 0); flat(l, '变了'); assert.equal(l[0].prog, '3/8') })
