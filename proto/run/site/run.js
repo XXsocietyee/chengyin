@@ -4648,11 +4648,12 @@ float q=clamp(y*uF.y*uR.y/uR.x,0.,1.);q=q*q*(3.-2.*q);float a1=pl*.27,a2=clamp(s
   const seek = (inv, f) => { let a = NX >> 1, b = NX - 1; if (f >= inv.f[a]) return inv.b[a]; if (f <= inv.f[b]) return inv.b[b] * f / Math.max(inv.f[b], 1e-9); while (b - a > 1) { const m = a + b >> 1; if (inv.f[m] > f) a = m; else b = m; } return mix(inv.b[a], inv.b[b], (inv.f[a] - f) / (inv.f[a] - inv.f[b] + 1e-12)); };
 
   /* ---------- 着色器 ---------- */
-  const HD = 'precision highp float;', FULL = 'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
-  const SRC = {
-    hole: [FULL, '#extension GL_EXT_shader_texture_lod : enable\n#extension GL_OES_standard_derivatives : enable\n' + HD + `varying vec2 v;uniform sampler2D uT,uN,uR,uP;uniform vec4 uS,uH,uG,uE,uC;uniform vec2 uI,uX;uniform mat3 uM;uniform vec3 uK;uniform float uX2;
-/* uS 屏宽 屏高 中心；uH 距离 洞边角 天的角 焦距；uI 盘的躺角 sin cos；uG 转过多少 盘几成 绕了多少 一个洞半径几点；uE 整页：抽走几成 空 散开 还在不在；uX 光带断到哪儿 拧多少；uX2 一个洞半径在屏幕上几点；uC 页面图的左 宽 亮度 星云；uK 封面平均色 */
-float ray(float x,float f,float ct){float l=(cos(f)+sin(f)*ct*sqrt(1.-1./uH.x))/uH.x;if(x<.02)return 1.;if(f<3.1416){if(l>.45&&ct>0.)return 1.;if(l<-.3&&x>.94)return -1.;}return texture2D(uT,vec2(x,(f/6.283185*63.+.5)/64.)).r+l;}
+  /* 给 B 版取用：查光线的 ray、画盘的 disc。用法：
+       const L = DREAM.of['hole-a'].lens;            // {glsl, rays, psiC, turn, NX, NY}
+       1 每一格 L.rays(离洞多远 R, new Uint16Array(NX*NY*4), {f, b}) 算表，按半精度 RGBA 传成 NX×NY 的贴图 uT；第三个参数是反查星星用的，两个 Float64Array(NX)
+       2 着色器里先声明 uT、uN（丝）、uR（封面绕成的圈）、uH（R、洞边的角、天的角、焦距）、uG（盘转过多少、盘几成、绕了多少、0）、uK（封面平均色），再拼上 L.glsl
+       3 主函数照 SRC.hole 的 main：视线 → 表里横坐标 x → 和盘面的两次相交 → disc；洞边那圈细光在「紧贴洞边那一圈」那几行 */
+  const LENS = `float ray(float x,float f,float ct){float l=(cos(f)+sin(f)*ct*sqrt(1.-1./uH.x))/uH.x;if(x<.02)return 1.;if(f<3.1416){if(l>.45&&ct>0.)return 1.;if(l<-.3&&x>.94)return -1.;}return texture2D(uT,vec2(x,(f/6.283185*63.+.5)/64.)).r+l;}
 vec4 lod(sampler2D t,vec2 p,float l){return texture2DLodEXT(t,p,l);}
 /* 盘：一圈一圈细丝，里圈转得快，外圈慢；外面是封面的颜色，往里是银白 */
 vec4 disc(vec2 h,float r,float g,float fw){float lr=log(r),a=atan(h.y,h.x)+uG.z,w=pow(3./r,1.5),f=(a+uG.x*(.22+.6*w))*.159155,sh=.34+uG.x*w*.143;
@@ -4661,7 +4662,12 @@ float clump=.5+.5*sin(6.28318*f*2.+lr*3.4+1.7*sin(6.28318*f+lr*2.));float d=(.10
 d*=mix(1.,.25+1.7*clump*clump,smoothstep(.015,.08,fw));float env=smoothstep(2.4,3.2,r)*smoothstep(16.5,7.,r);float lum=pow(3.4/max(r,2.6),.95)*env;
 vec3 ck=lod(uR,vec2(f,clamp((r-3.)/13.,.05,.95)),4.).rgb;ck=mix(ck,uK,.35);ck=mix(ck,vec3(dot(ck,vec3(.33))),.42);float sil=smoothstep(10.5,3.6,r);vec3 c=mix(ck*1.5,vec3(.80,.86,.96),sil*.9);
 return vec4(c*(d*d*2.2+d*.9)*lum*g*4.2*uG.y,clamp(env*(.32+d*.75),0.,.96)*uG.y);}
-/* 整页：倒着问，这一点的东西原来在页上哪儿。e 是离洞多远（1 是屏幕边），边上永远对着边上，里面的先被抽走，空出来的地方由外面的画面拉长补上 */
+`;
+  const HD = 'precision highp float;', FULL = 'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
+  const SRC = {
+    hole: [FULL, '#extension GL_EXT_shader_texture_lod : enable\n#extension GL_OES_standard_derivatives : enable\n' + HD + `varying vec2 v;uniform sampler2D uT,uN,uR,uP;uniform vec4 uS,uH,uG,uE,uC;uniform vec2 uI,uX;uniform mat3 uM;uniform vec3 uK;uniform float uX2;
+/* uS 屏宽 屏高 中心；uH 距离 洞边角 天的角 焦距；uI 盘的躺角 sin cos；uG 转过多少 盘几成 绕了多少 一个洞半径几点；uE 整页：抽走几成 空 散开 还在不在；uX 光带断到哪儿 拧多少；uX2 一个洞半径在屏幕上几点；uC 页面图的左 宽 亮度 星云；uK 封面平均色 */
+`+LENS+`/* 整页：倒着问，这一点的东西原来在页上哪儿。e 是离洞多远（1 是屏幕边），边上永远对着边上，里面的先被抽走，空出来的地方由外面的画面拉长补上 */
 float edge(vec2 d){vec2 h=vec2(uS.x*.5,d.y>0.?uS.w:uS.y-uS.w);vec2 q=pow(abs(d)/h,vec2(6.));return pow(q.x+q.y,-.16667);}
 vec4 sheet(vec2 s,float rs){float R=length(s)+1e-3,r=R/rs,a=atan(s.y,s.x),e=R/edge(s/R),z=max(0.,1.-e*e);
 float a0=a+uX.y*z*.42/(e+.22);vec2 dr=vec2(cos(a0),sin(a0));float A=clamp(uE.x*(1.+uE.z*.3*(sin(a0*3.+1.)+.6*sin(a0*7.+2.4)+.4*sin(a0*13.))*z),0.,.985);
@@ -4744,7 +4750,7 @@ float q=clamp(y*uF.y*uR.y/uR.x,0.,1.);q=q*q*(3.-2.*q);float a1=pl*.27,a2=clamp(s
   /* 镜头朝向：先歪头，再抬头。列是 看出去的右、上、后 在洞坐标里的方向 */
   const turn = o => { const c = Math.cos(o.roll * RD), z = Math.sin(o.roll * RD), a = Math.cos(o.look * RD), b = Math.sin(o.look * RD); return [c, z * a, -z * b * -1, -z, c * a, c * b, 0, -b, a]; };
 
-  const me = DREAM.of['hole-a'] = {ms: MS, land: LAND, hold: HOLD, HAND, cam, rays, only: false /* 只看镜头：不放票 */,
+  const me = DREAM.of['hole-a'] = {ms: MS, land: LAND, hold: HOLD, HAND, cam, rays, lens: {glsl: LENS, rays, psiC, turn, NX, NY}, only: false /* 只看镜头：不放票 */,
     prep(T) { const p = kit = prep(T); p.catch(() => {}); return p; },
     async build(root, T, c, w) { const W = c.W, H = c.H; let K = null; try { K = await kit; } catch (e) { console.error(e); } if (!K || K.key !== T.id + T.cover + W + 'x' + H || K.gl.isContextLost()) K = await prep(T); kit = null;
       const {gl, P, B, F, D0} = K, tk = c.hand.ticket, css = n => getComputedStyle(root).getPropertyValue(n).trim(), rgb = s => { const m = /^#(..)(..)(..)$/.exec(s); return m ? m.slice(1).map(v => parseInt(v, 16) / 255) : (s.match(/[\d.]+/g) || [8, 8, 8]).slice(0, 3).map(v => v / 255); };
@@ -4769,6 +4775,7 @@ float q=clamp(y*uF.y*uR.y/uR.x,0.,1.);q=q*q*(3.-2.*q);float a1=pl*.27,a2=clamp(s
       const put = (o, M, m, e) => { const x = M[0] * e[0] + M[1] * e[1] + M[2] * e[2], y = M[3] * e[0] + M[4] * e[1] + M[5] * e[2], z = M[6] * e[0] + M[7] * e[1] + M[8] * e[2]; return z > -.05 ? null : [m[0] + o.F * x / -z, m[1] - o.F * y / -z]; };
       let nD = 0; const add = (a, b, w, k, c) => { if (!a || !b || nD >= 2400) return; let dx = a[0] - b[0], dy = a[1] - b[1], l = Math.hypot(dx, dy); if (l > 420 || Math.max(a[0], b[0]) < -20 || Math.min(a[0], b[0]) > W + 20 || Math.max(a[1], b[1]) < -20 || Math.min(a[1], b[1]) > H + 20) return; if (l < .01) { dx = 1; dy = 0; } else { dx /= l; dy /= l; } const e = w * 1.6, ax = a[0] + dx * e, ay = a[1] + dy * e, bx = b[0] - dx * e, by = b[1] - dy * e, nx = -dy * w * 1.6, ny = dx * w * 1.6, al = k * Math.pow(w * 2 / (w * 2 + l), .55), V = [[ax + nx, ay + ny, 1, 1], [ax - nx, ay - ny, 1, -1], [bx + nx, by + ny, -1, 1], [ax - nx, ay - ny, 1, -1], [bx + nx, by + ny, -1, 1], [bx - nx, by - ny, -1, -1]]; V.forEach((q, i) => DV.set([...q, ...c, al], (nD * 6 + i) * 8)); nD++; };
       const flush = () => { if (!nD) return; const u = use('dash'); gl.uniform2f(u.uS, W, H); gl.bindBuffer(gl.ARRAY_BUFFER, B.dash); gl.bufferData(gl.ARRAY_BUFFER, DV.subarray(0, nD * 48), gl.DYNAMIC_DRAW); bind('dash', B.dash, 8, [['aP', 4], ['aC', 4]]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLES, 0, nD * 6); };
+      /* 屏幕大小不同，亮环也要在同一刻擦出四角：后半程按对角线缩放焦距 */ const cam = s => { const o = me.cam(s); o.F *= mix(1, Math.hypot(W / 2, Math.max(CY, H - CY)) / 474, sm(1500, 3000, s)); return o; };
       function dashes(s, o) { const dt = 26, p = cam(Math.max(0, s - dt)); rays(p.R, null, IB); const A = {o, M: turn(o), m: mid(s), I: IA, i: [Math.sin(o.inc * RD), Math.cos(o.inc * RD)]}, Z = {o: p, M: turn(p), m: mid(s - dt), I: IB, i: [Math.sin(p.inc * RD), Math.cos(p.inc * RD)]}; nD = 0;
         /* 往下掉的人看天：越靠近洞边越亮 */ const blue = Math.min(2.4, Math.pow(1 - 1 / o.R, -.45)), thin = clamp(IA.sky * 2.2, .22, 1), show = blue * sm(1300, 2100, s) * (1 - sm(HAND - 50, HAND - 2, s));
         /* 远处的星：绕着洞滑 */
