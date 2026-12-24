@@ -10,9 +10,9 @@ const wire = require('./engine/wire.js');
 const { dress } = require('./engine/dress.js');
 const { haptic } = require('./parts.js');
 const { createReady } = require('./engine/ready.js');
-const { store } = require('../run-pet/store.js');
 const duelParts = require('../run-duel/parts.js');
 const { petArt } = require('../../skins/assets-manifest.js');
+const { store } = require('../run-pet/store.js');
 
 const SLOW = 8000;
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
