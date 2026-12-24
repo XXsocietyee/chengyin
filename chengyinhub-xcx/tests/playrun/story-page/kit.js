@@ -51,6 +51,7 @@ async function open(o = {}) {
   const call = (m, u, q) => mock.call(user, m, u, Object.fromEntries(Object.entries(q || {}).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])))
   if (o.rolls) call('POST', '/dev/dice', { n: o.rolls.join(',') })
   H.installGlobals(); Object.assign(global.wx, { createOffscreenCanvas: canvas, onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {} })
+  if (o.wx) o.wx(global.wx)   // 账本要数画布：用例自己换几样
   Object.entries(o.store || {}).forEach(([k, v]) => global.wx.setStorageSync(k, v))   // 同一台手机：上次存下的还在
   global.getCurrentPages = () => []
   const app = { globalData: {}, getAuthorization: () => 't', getUserID: () => 1, getRequestErrorMessage: (r, m) => m, sendRequest: (r) => {

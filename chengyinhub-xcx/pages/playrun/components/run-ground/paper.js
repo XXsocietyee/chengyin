@@ -11,6 +11,7 @@ const rgba = (c, a) => 'rgba(' + c.map(n => Math.max(0, Math.min(255, Math.round
 function lattice(x0, y0, w, h) { const a = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) a[j * w + i] = H(x0 + i, y0 + j); return (x, y) => { let i = Math.floor(x), j = Math.floor(y), u = x - i, q = y - j; i -= x0; j -= y0; if (i < 0 || j < 0 || i > w - 2 || j > h - 2) return .5; u = u * u * (3 - 2 * u); q = q * q * (3 - 2 * q); const k = j * w + i, m = a[k] + (a[k + 1] - a[k]) * u, n = a[k + w] + (a[k + w + 1] - a[k + w]) * u; return m + (n - m) * q; }; }
 
 function paper(v, T, sc, cv, strips) {
+  const nil = cv.nil || (q => { q.c.width = q.c.height = 1; });
   const f = focal(v.h), K = EYE * f, W = v.w, hor = v.hor, light = T.light, P = T.sheet, pb = P.base, body = pb.map((n, i) => n + (T.back[i] - n) * (light ? .75 : .25)), gain = light ? 1.03 : 1.16;
   const low = Math.max(0, Math.min(LOW, Math.floor(MAX / sc - (v.h - hor)) - 1)), px = n => Math.round(n * sc) / sc, /* 对齐到整像素，贴的时候不用重新取样，又快又不糊 */ side = px(Math.min(SIDE, Math.floor((MAX / sc - W) / 2) - 1)), lean = px(side / 2), LW = Math.ceil(W + side * 2), LH = v.h - hor + low, up = px(Math.min(UP, hor)), drop = Math.ceil(K / 52);
   const ground = cv(LW * sc, LH * sc), town = cv((W + lean * 2) * sc, (up + drop) * sc), x = ground.x, z = town.x, tasks = [], once = q => tasks.push(() => { q(); return true; });
@@ -57,7 +58,7 @@ function paper(v, T, sc, cv, strips) {
   const CW = 96; let bit = null;
   function rim(i) {
     const n = Math.ceil(LW * sc / CW), c = pb.map((q, k) => (light ? Math.min(255, q * 1.10 + 13) : q * 1.2 + [92, 79, 60][k]) * gain * 1.08), al = light ? .85 : .72;
-    each(n, g => { const x0 = g * CW, ys = new Float32Array(CW); let a = 1e9, b = 0; for (let j = 0; j < CW; j++) { const y = K / edge(i, (x0 + j + .5) / sc - side) * sc; ys[j] = y; a = Math.min(a, y); b = Math.max(b, y); } a = Math.max(0, Math.floor(a - 12 * sc)); b = Math.ceil(b + 1); const h = b - a; if (!bit || bit.c.height < h) { if (bit) bit.c.width = 1; bit = cv(CW, Math.max(128, h)); }
+    each(n, g => { const x0 = g * CW, ys = new Float32Array(CW); let a = 1e9, b = 0; for (let j = 0; j < CW; j++) { const y = K / edge(i, (x0 + j + .5) / sc - side) * sc; ys[j] = y; a = Math.min(a, y); b = Math.max(b, y); } a = Math.max(0, Math.floor(a - 12 * sc)); b = Math.ceil(b + 1); const h = b - a; if (!bit || bit.c.height < h) { if (bit) nil(bit); bit = cv(CW, Math.max(128, h)); }
       const im = bit.x.createImageData(CW, h), D = im.data; for (let j = 0; j < CW; j++) { const d = edge(i, (x0 + j + .5) / sc - side), X = ((x0 + j + .5) / sc - side - W / 2) * d / f, pz = d * d / K, w = 2.6 + .07 / pz, one = N1(X * 26, i) * .4, r = [0, 1, 2, 3, 4, 5].map(q => N1(X * 9, i + q)); const y1 = Math.min(h - 1, Math.ceil(ys[j] - a)), y0 = Math.max(0, Math.floor(ys[j] - a - w * 1.6 * sc));
         for (let y = y0; y <= y1; y++) { const s = (ys[j] - a - y - .5) / sc, cover = Math.min(1, s * sc + .5); if (cover <= 0) continue; const e = Math.max(0, s) * .35, q = Math.min(4, Math.floor(e)); let u = Math.min(1, e - q); u = u * u * (3 - 2 * u); const fr = (r[q] + (r[q + 1] - r[q]) * u) * .6 + one, hi = w * (.45 + 1.1 * fr), lo = w * (.05 + .5 * fr), k = s <= lo ? 1 : s >= hi ? 0 : 1 - step(lo, hi, s); if (k < .01) continue; const o = (y * CW + j) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255 * al * k * cover; } }
       bit.x.clearRect(0, 0, CW, bit.c.height); bit.x.putImageData(im, 0, 0); x.drawImage(bit.c, 0, 0, CW, h, x0 / sc - side, hor + a / sc, CW / sc, h / sc); });
@@ -68,15 +69,15 @@ function paper(v, T, sc, cv, strips) {
   let tile = null; const TW = 410, TH = 864, U = TW / 62.2, V = TH / 62.2, r = rng(T.pal.length * 31 + 7), k = TW * TH / (390 * 844);
   once(() => { tile = cv(TW, TH); }); const pen = q => once(() => q(tile.x));
   if (light) {
-    [[150, 1], [52, .6], [18, .35]].forEach(([c, a]) => pen(t => { const n = cv(48, 96); [0, 1].forEach(dk => { const im = n.x.createImageData(48, 96); for (let i = 0; i < im.data.length; i += 4) { for (let j = 0; j < 3; j++) im.data[i + j] = pb[j] * (dk ? .6 : 1.12); im.data[i + 3] = r() * 255; } n.x.putImageData(im, 0, 0); t.imageSmoothingEnabled = true; t.globalAlpha = P.cloud * a * (dk ? .8 : 1); t.drawImage(n.c, 0, 0, Math.ceil(TW / c), Math.ceil(TH / c), 0, 0, TW, TH); }); t.globalAlpha = 1; n.c.width = 1; }));
+    [[150, 1], [52, .6], [18, .35]].forEach(([c, a]) => pen(t => { const n = cv(48, 96); [0, 1].forEach(dk => { const im = n.x.createImageData(48, 96); for (let i = 0; i < im.data.length; i += 4) { for (let j = 0; j < 3; j++) im.data[i + j] = pb[j] * (dk ? .6 : 1.12); im.data[i + 3] = r() * 255; } n.x.putImageData(im, 0, 0); t.imageSmoothingEnabled = true; t.globalAlpha = P.cloud * a * (dk ? .8 : 1); t.drawImage(n.c, 0, 0, Math.ceil(TW / c), Math.ceil(TH / c), 0, 0, TW, TH); }); t.globalAlpha = 1; nil(n); }));
     for (let i = 0; i < 8; i++) pen(t => { t.strokeStyle = rgba(i < 4 ? P.dark : P.pale, P.a[0] + (i % 4 + .5) / 4 * (P.a[1] - P.a[0])); t.lineWidth = .8; t.beginPath(); for (let n = P.n * k * (i < 4 ? .55 : .45) / 4; n > 0; n--) { const L = P.len[0] + Math.pow(r(), 1.6) * (P.len[1] - P.len[0]), a = r() * TW, c = r() * TH, g = r() * 6.28, e = (r() - .5) * (P.thin ? .5 : .7); hair(t, a, c, L, g, e); } t.stroke(); });
     pen(t => { specks(t, P.speck * k, TW, TH, r);
       aged(t, P, TW, TH);
       if (T.ruled) rules(t, TW, TH); });
   } else pen(t => { for (let i = 0; i < P.gold * k; i++) { const a = r() * TW, b = r() * TH, s = .5 + Math.pow(r(), 5) * 4.5; t.fillStyle = rgba([206 + r() * 30, 164 + r() * 30, 80 + r() * 30], .35 + r() * .45); t.beginPath(); for (let j = 0; j < 4; j++) { const g = j / 4 * 6.28 + r(), q = s * (.4 + r() * .8); t.lineTo(a + Math.cos(g) * q, b + Math.sin(g) * q); } t.fill(); } });
-  once(() => { const m = cv(TW * 2, TH); m.x.drawImage(tile.c, 0, 0); m.x.translate(TW * 2, 0); m.x.scale(-1, 1); m.x.drawImage(tile.c, 0, 0); tile.c.width = 1; tile = m; });
+  once(() => { const m = cv(TW * 2, TH); m.x.drawImage(tile.c, 0, 0); m.x.translate(TW * 2, 0); m.x.scale(-1, 1); m.x.drawImage(tile.c, 0, 0); nil(tile); tile = m; });
   const big = { ...v, w: LW, h: v.h }; each(20, i => { const y0 = hor + LH * i / 20, y1 = hor + LH * (i + 1) / 20; x.save(); x.translate(-side, 0); strips(x, big, { levels: [tile], w: U * 2, h: V, flip: 1, thin: 1, x0: -U / 2 }, d => (d - 9.7) / V, y => (y >= y0 && y < y1 ? (light ? .75 : .25) : 0), sc, 0, v.h + low); x.restore(); });
-  once(() => { tile.c.width = 1; tile = null; if (bit) bit.c.width = 1; bit = null; small.c.width = 1; });
+  once(() => { nil(tile); tile = null; if (bit) nil(bit); bit = null; nil(small); });
 
   /* 长纤维：和网页那张纤维图同一颗种子、同一批，直接描在地上。一格 8.6×12，远了就淡掉 */
   let fib = null; const FX = 8.6, FY = 12, ink = light ? [P.dark, P.pale] : [[168, 146, 108], [120, 102, 74]], cells = [];
@@ -107,6 +108,6 @@ function paper(v, T, sc, cv, strips) {
   const put = (c, Y, eye, far) => { const city = (x, y, w, h) => { c.drawImage(town.c, x, y, w, h); if (far > .004) c.drawImage(dusk(far), x, y, w, h); }, dz = eye ? Math.max(eye.dz, K / (LH - 1) - K / (v.h - hor)) : 0, dx = eye ? eye.dx : 0, C = ground.c; if (!dz && !dx) { c.drawImage(C, -side, Y, C.width / sc, C.height / sc); city(-lean, Y - up, town.c.width / sc, town.c.height / sc); return; }
     const end = v.h - hor; let y = 1; while (y < end) { const h = Math.max(1.5, Math.min(4, y * .016)), a = K / y, b = K / (y + h), s0 = K / (a + dz), s1 = Math.min(LH, K / Math.max(1, b + dz)), z0 = (s1 - s0) / h || .01, m = Math.max(.2, 1 / (1 + dz / ((a + b) / 2))), w0 = Math.min(LW, W * m), l = Math.max(0, Math.min(LW - w0, side + W / 2 + dx * f / ((a + b) / 2 + dz) - w0 / 2)), t0 = Math.min(s0, LH - 1); if (z0 > 0) c.drawImage(C, l * sc, t0 * sc, w0 * sc, Math.max(.5, (s1 - t0) * sc), 0, Y + y, W, h + .5 / sc); y += h; }
     const k = FAR / Math.max(1, FAR - dz), tw = town.c.width / sc * k, th = town.c.height / sc * k, sh = Math.max(-(tw - W) / 2, Math.min((tw - W) / 2, -dx * f / FAR)); city((W - tw) / 2 + sh, Y - up * k, tw, th); };
-  return { tasks, put, up, bytes: () => [ground, town, veil].filter(Boolean).reduce((n, q) => n + q.c.width * q.c.height * 4, 0), free() { [ground, town, small, tile, bit, veil].forEach(q => { if (q) q.c.width = q.c.height = 1; }); } };
+  return { tasks, put, up, bytes: () => [ground, town, veil].filter(Boolean).reduce((n, q) => n + q.c.width * q.c.height * 4, 0), free() { [ground, town, small, tile, bit, veil].forEach(q => { if (q) nil(q); }); } };
 }
 module.exports = { paper };

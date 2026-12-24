@@ -7,7 +7,7 @@ const {fitScale, freeCanvas, loseContext} = require('../../../core/canvas.js'), 
 
 function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
   const view = createView(W, H), layers = [], owned = new Set(), progs = new Map(), shared = new Map();
-  let gl = null, pad = null, raf = null, last = 0, t = 0, dead = false, lost = false;
+  let gl = null, pad = null, raf = null, last = 0, t = 0, dead = false, lost = false, napping = false;
   try { gl = canvas && canvas.getContext('webgl', {alpha: true, antialias: true, depth: true, premultipliedAlpha: true}) || null; } catch (e) { gl = null; }
   const deriv = !!(gl && gl.getExtension('OES_standard_derivatives'));
   const own = o => { owned.add(o); const f = o.free; o.free = () => { if (owned.delete(o)) f(); }; return o; };
@@ -112,6 +112,8 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
       raf = clock.raf(loop);
     },
     stop() { if (raf != null) clock.caf(raf); raf = null; },
+    /* 切到后台：画布先还掉（整屏的要几十 MB），东西都留着；回来补满，当场重画一格 */
+    nap(on) { if (dead || !canvas || !!on === napping) return; napping = !!on; if (on) freeCanvas(canvas); else { S.resize(view.W, view.H); S.draw(); } },
     /* keep：同一块画布马上再开一个场景（换主题），画笔留着 */
     free(keep) {
       if (dead) return;
