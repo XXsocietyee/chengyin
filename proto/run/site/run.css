@@ -497,7 +497,11 @@ body.tw{background:#101012}
 .dz-back{transition:opacity .22s}.phone:has(>.fin-l>.inc)>.dz-back{opacity:0;pointer-events:none}
 .inp{position:absolute;inset:0;width:100%;height:100%;display:block}
 .phone.inp-dark.light-sb:has(>.fin-l) .sb,.phone.inp-dark.light-sb:has(>.fin-l) .sb i.b{color:#fff!important}.phone.inp-dark.light-sb:has(>.fin-l) .cap{border-color:rgba(255,255,255,.28);background:rgba(0,0,0,.28);color:#fff}
+/* 亮纸上：标题用深墨，和点数外圈同一支笔 */
+.dz__pm[data-tone=light]:not([data-gnd=snow]) .dz__lead{color:#1a1008}
 /* 卷进去 · 末世：这一页就是一张纸。规矩见 ENTER.md */
+/* 掷骰那一屏的返回键在最上层，会先一步冒出来：等这一层让开了再出来 */
+#ph.ins-in>.dz-back{opacity:0;pointer-events:none}#ph>.dz-back{transition:opacity .22s}
 /* 护照。【pass】 */
 .bk-scr{background:#1433b8;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .bk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
