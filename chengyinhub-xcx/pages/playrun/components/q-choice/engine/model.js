@@ -8,8 +8,10 @@ const EDGE = 16;        // 两头的废层多高
 const MOST = 6;
 const SPRING = { paper: [110, 17], cyber: [620, 30] };
 const WIN_SEC = { paper: 1.35, cyber: 1.0 };
+const WIN_MORE = 0.45;  // 亮透以后再停这么久才收
 const HOLD_SEC = 0.62;  // 顶着重量至少这么久才揭晓
 const LATE = 0.05;      // 外壳装上题比原型晚三帧，从这一秒接着数，摊开那一下和原型同一刻
+const SNAP_SEC = 0.2;   // 收场前这么早就不再变样了，先去存成品图：存图要两三帧，等演完再存就比原型晚
 const AGAIN_SEC = 3;    // 点过的那句，这么久以内再点一次就选它
 
 const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -232,7 +234,8 @@ function createModel(o) {
       g.stretch = mix(1, g.stretch1, over);
       g.glow = cl(t / T);
       q.win = smooth(0, 0.8, t / T);
-      if (quick || t > T + 0.45) finish(q);
+      if (!still && t > T + WIN_MORE - SNAP_SEC) g.set = true;
+      if (quick || t > T + WIN_MORE) finish(q);
     }
   }
   function finish(q) {
@@ -246,7 +249,7 @@ function createModel(o) {
     now = at;
     if (t0 === null) t0 = at - (still ? 0 : LATE);
     const t = at - t0;
-    g.time = t;
+    if (!g.set) g.time = t;   // 已经去存图了：材质的钟停住，换上图的时候不跳
     if (g.over) return mat === 'cyber' && !still;
     let on = false;
     if (g.shown < 1) { g.shown = cl(t / 0.8); on = true; }

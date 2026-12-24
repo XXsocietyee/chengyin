@@ -63,7 +63,10 @@ async function long(S) {
   await till('判错', WRONG); let t0 = S.t; await cut('判错', t0); await S.go(500 - 68); await cut('错 0.5 秒', t0); await S.go(2000 - 34 - (S.t - t0)); await cut('错 2 秒', t0); await S.go(3000);
   if (easy) { await S.draw(true); await pick(2); } else { const n = q.length, hi = q[0].y0 + 14, lo = q[n - 1].y0 + q[n - 1].H - 14; await S.drag([230, hi], [230, hi + len(q, 0, 2)], 860); await S.go(140); await S.drag([160, lo], [160, lo - len(q, 3, n)], 640); }
   if (process.env.TRACE) for (let i = 0; i < 60; i++) { await S.go(33); console.log(S.isP ? '网页' : '小程序', Math.round(S.t), await p.evaluate((x) => { const e = document.querySelector(x ? '.ch-a' : '.qc__said'), g = x ? JN.test.choice.G() : SHOT.live.kid() && SHOT.live.kid().m && SHOT.live.kid().m.g; return JSON.stringify([e && +getComputedStyle(x ? e : e.parentElement).opacity, g && (g.st || g.state)]); }, S.isP)); }
-  await till('答对', RIGHT); t0 = S.t; await cut('答对', t0); await S.draw(true); await S.go(1000 - 34 - (S.t - t0)); await cut('对 1 秒', t0); await S.draw(true); await S.go(2000 - 34 - (S.t - t0)); await cut('对 2 秒', t0); await S.draw(true); await till('读回复', READ); await S.go(2600); await cut('读回复', t0);
+  await till('答对', RIGHT); t0 = S.t;
+  // UP=1：不截图，从答对那一帧起每 17 毫秒记一次成品图的上沿，量往上移那一下两边差几帧
+  if (process.env.UP) { const L = []; while (S.t - t0 < 2700) { await S.go(17); const y = await p.evaluate((x) => { const e = document.querySelector(x ? '.jn-o' : '.qs__img'), o = document.querySelector(x ? '#ph' : '#phone'); return e && Math.round((e.getBoundingClientRect().top - o.getBoundingClientRect().top) * 10) / 10; }, S.isP); if (y != null) L.push(`${Math.round(S.t - t0)}:${y}`); } console.log(S.isP ? '网页  ' : '小程序', L.slice(0, 40).join(' ')); return; }
+  await cut('答对', t0); await S.draw(true); await S.go(1000 - 34 - (S.t - t0)); await cut('对 1 秒', t0); await S.draw(true); await S.go(2000 - 34 - (S.t - t0)); await cut('对 2 秒', t0); await S.draw(true); await till('读回复', READ); await S.go(2600); await cut('读回复', t0);
 }
 
 async function walk(S) {

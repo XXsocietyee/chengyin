@@ -41,7 +41,7 @@ async function shell(b) {
   await p.route(/pets5-1\//, (r) => give(r, path.join(site, 'pet', /pets5-1\/\w+\/(\w+)@/.exec(r.request().url())[1] + '.webp'))); await p.route(/sample\.test\//, (r) => give(r, path.join(site, 'assets/sample', path.basename(r.request().url()))));
   await p.goto('file://' + html); await p.evaluate(COMMON); await p.evaluate(LAZY); await p.evaluate(FONT); await p.evaluate(back(look, pal)); const F64 = (n) => fs.readFileSync(path.join(site, 'assets/fonts', n)).toString('base64');
   await p.addStyleTag({ content: [['CyMaShan', 'mashan.woff2'], ['CyWenKai', 'wenkai-sub.woff2']].map(([n, f]) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${F64(f)}) format('woff2')}`).join('') }); await p.evaluate(() => Promise.all(['CyMaShan', 'CyWenKai'].map((n) => document.fonts.load('20px ' + n, '末班船她'))));
-  await p.evaluate(`window.F = FINGER(${touch})`); if (!process.env.KEEP) await p.evaluate((f) => { window.WALK_FROM = f; }, await STORY);
+  await p.evaluate(`window.F = FINGER(${touch})`); await p.evaluate((f) => { window.WALK_FROM = f; }, await STORY);
   await p.evaluate(async ([l, c, k, o]) => {
     Math.random = () => (k === 'image' ? 0.01 : 0.5);   // 示范从第一张开始，和原型同一张
     const mk = document.createElement.bind(document); window.Image = function () { return Object.assign(mk('img'), { crossOrigin: 'anonymous' }); };   // 样例图不能弄脏画布，不然贴图传不上去
@@ -122,8 +122,9 @@ async function main() {
   const one = async (S, isP, home) => { S.page.on('pageerror', (e) => errs.push(e.message)); try { await (kind === 'image' ? (LONG ? long : run) : runMatch)(S, isP, home); } catch (e) { errs.push((isP ? '网页 ' : '小程序 ') + e.message); await S.shot('停在这里'); } return S; };
   // 网页那一版不变，拍过一次就留着
   const kept = process.env.KEEP && path.join(process.env.KEEP, `${LONG ? 'long-' : ''}${kind === 'image' ? '' : kind + '-'}${look}-${pal}.json`), old = kept && fs.existsSync(kept) && JSON.parse(fs.readFileSync(kept, 'utf8'), (k, v) => (v && v.type === 'Buffer' ? Buffer.from(v.data) : v));
+  if (old) storyIs(old.story);
   const [P, H] = await Promise.all([old || proto(b, srv.address().port).then((S) => one(S, true)), shell(b).then((S) => one(S, false, { x: 24, y: 156, w: 342 }))]);
-  if (kept && !old) fs.writeFileSync(kept, JSON.stringify({ shots: P.shots, log: P.log, home: P.home, ms: P.ms }));
+  if (kept && !old) fs.writeFileSync(kept, JSON.stringify({ shots: P.shots, log: P.log, home: P.home, ms: P.ms, story: await STORY }));
   const at = (S, k) => { const x = S.shots.find((y) => y[0] === k); return x ? `<img src="data:image/png;base64,${x[1].toString('base64')}">` : '<i></i>'; };
   const tags = [...new Set(P.shots.concat(H.shots).map((x) => x[0]))], G = {}; tags.forEach((k) => { const n = k.split(' ')[0]; (G[{ 示范: '开场示范', 圈错过的: '答错' }[n] || n] = G[{ 示范: '开场示范', 圈错过的: '答错' }[n] || n] || []).push(k); });
   fs.mkdirSync(OUT, { recursive: true });
