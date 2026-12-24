@@ -12,10 +12,10 @@ function goal(g) {
   if (g.mode === 'end' && g.seat) return { l: g.seat.x, r: g.seat.x + g.w, t: g.seat.y, b: g.seat.y + g.h };
   return { l: g.x, r: g.x + D0, t: g.y, b: g.y + D0 };
 }
+function cl(v) { 'worklet'; return v < 0 ? 0 : v > 1 ? 1 : v; }
 /** 此刻的样子。两张图都是四块拼的，拉到一半会对不上，中间那一段换成整块的底色（mid）。z = { w, h, ds, pad, rad, two, thin }：卡多大、盘多大、圆角、是不是两行、是不是透的（透的两层不能叠着） */
 function lay(l, t, r, b, z) {
   'worklet';
-  const cl = (v) => { 'worklet'; return v < 0 ? 0 : v > 1 ? 1 : v; };
   const w = Math.max(36.8, r - l), h = Math.max(36.8, b - t), kh = cl((h - 46) / Math.max(1, z.h - 46)), kw = cl((w - 46) / Math.max(1, z.w - 46)), k = Math.min(1, kw * 1.15);
   const kd = Math.min(kh, cl(kw * 4)), s = 46 / z.ds + (1 - 46 / z.ds) * kd, a1 = cl((k - 0.42) / 0.4), a2 = cl((k - (z.two ? 0.62 : 0.8)) / 0.2);
   return { l, t, w, h, k, rad: 23 + (z.rad - 23) * k, full: cl((k - 0.7) / 0.25), mid: Math.min(cl(k / 0.14), 1 - (z.thin ? cl((k - 0.7) / 0.25) : cl((k - 0.95) / 0.05))), disc: z.thin ? 1 - cl(k / 0.14) : 1 - cl((k - 0.14) / 0.1), dx: z.pad * kd, dy: (h - z.ds * s) / 2, ds: s, a1, tx: (1 - a1) * -14, a2, ax: z.two ? 0 : Math.min(0, w - z.w), as: 0.9 + 0.1 * a2 };
@@ -36,15 +36,17 @@ const css = {
 const PARTS = [['.nc', 'box'], ['.nc__clip', 'rad'], ['.nc__glass', 'rad'], ['.nc__sh', 'rad'], ['.nc__art', 'full'], ['.nc__disc', 'disc'], ['.nc__mid', 'mid'], ['.nc__t', 'words'], ['.nc__a', 'acts'], ['.nc__dial', 'dial']];
 
 /** Skyline：四条边、针、大小放共享变量，弹簧在渲染层走。
-    刚接上的那一刻改数到不了画面（红米上罗盘就一直停在初值）：头一次把数当初值带进去，接着 SOON 毫秒里来的先排着 */
-const SOON = 200;
+    节点拆了绑定就没了（红米上罗盘停在样式表的 0,0 不动，就是重建以后没重接）：收起再来要换一个新的 sky，图后到的那几层用 late 补接。
+    头一次把数当初值带进去，接着 SOON 毫秒里来的先排着 */
+const SOON = 200, LATE = ['.nc__glass', '.nc__art', '.nc__disc', '.nc__mid'];
 function sky(c) {
   const W = wx.worklet, S = W.shared;
   const spring = (P, to, vel) => { const a = W.spring(to, Object.assign({ stiffness: P[0] * P[0], damping: 2 * P[1] * P[0], mass: 1, restDisplacementThreshold: 0.1, restSpeedThreshold: 2 }, vel ? { velocity: vel } : {})); return P[2] ? W.delay(P[2], a) : a; };
   let v = null, top = null, line = null;
+  function tie(list) { const { l, t, r, b, z } = v; list.forEach(([sel, name]) => { const f = css[name], L = lay; c.applyAnimatedStyle(sel, () => { 'worklet'; return f(L(l.value, t.value, r.value, b.value, z.value)); }, { immediate: true }); }); }
   function born(o) {
-    const n = v = { l: S(o.to.l), t: S(o.to.t), r: S(o.to.r), b: S(o.to.b), a: S(o.turn || 0), z: S(o.z), on: S(o.roll ? 1 : 0), s0: S(o.s0 || 0) }, { l, t, r, b, a, z } = n;
-    PARTS.forEach(([sel, name]) => { const f = css[name], L = lay; c.applyAnimatedStyle(sel, () => { 'worklet'; return f(L(l.value, t.value, r.value, b.value, z.value)); }, { immediate: true }); });
+    v = { l: S(o.to.l), t: S(o.to.t), r: S(o.to.r), b: S(o.to.b), a: S(o.turn || 0), z: S(o.z), on: S(o.roll ? 1 : 0), s0: S(o.s0 || 0) };
+    const a = v.a; tie(PARTS);
     c.applyAnimatedStyle('.nc__pin', () => { 'worklet'; return { transform: 'rotate(' + a.value.toFixed(2) + 'deg)' }; }, { immediate: true });
     line = []; setTimeout(() => { const q = line; line = null; q.forEach(run); }, SOON);
   }
@@ -59,6 +61,8 @@ function sky(c) {
   }
   return {
     go(o) { if (!v) born(o); else if (line) line.push(o); else run(o); },
+    /** 图到了，图那几层才挂上 */
+    late() { if (v) tie(PARTS.filter(([sel]) => LATE.includes(sel))); },
     /** 落进正文以后跟着正文滑：外面那层照滚动位置挪 */
     follow(shared) { if (top || !shared || !v) return; top = shared; const { on, s0 } = v, at = shared; c.applyAnimatedStyle('.nc-roll', () => { 'worklet'; return { transform: 'translateY(' + (on.value ? s0.value - at.value : 0) + 'px)' }; }, { immediate: true }); },
   };
