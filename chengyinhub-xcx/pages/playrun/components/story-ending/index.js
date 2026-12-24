@@ -2,13 +2,22 @@
 const model = require('./model.js');
 const flow = require('./flow.js');
 const draw = require('./draw.js');
+const { plan } = require('./reveal.js');
 const { skin } = require('./deps.js');
 const { lookOf } = require('../../core/look.js');
 const { screenOf } = require('./screen.js');
 
 const FRAME = 33;       // 写字三十帧够用，省安卓的画布
 const NUDGE_MS = 420;
-const px = (n) => Math.round(n * 100) / 100 + 'px';
+const SHOW_MS = 40;    // 先摆好还没出来的样子，下一拍再开始出，不然过渡会被并掉
+const PEN = 'CyMaShan'; // 手写字：总控开局就用 core/fonts.js 装好了，页面没给名字就用它
+const px = (n) => Math.round(n * 100) / 100 + 'px', ms = (n) => Math.round(n) + 'ms';
+/* 纸本的墨：湿的时候深一点（浅墨是亮一点），边上洇开 */
+function wetInk(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), pale = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 > 128;
+  const w = pale ? [Math.min(255, c[0] + 14), Math.min(255, c[1] + 6), Math.max(0, c[2] - 30)] : c.map((v) => Math.floor(v * 0.55));
+  return ';--se-wet:rgb(' + w + ');--se-bleed:rgba(' + c + ',.9);--se-seep:rgba(' + c + ',' + (pale ? 0.35 : 0.28) + ')';
+}
 
 Component({
   properties: {
@@ -23,7 +32,7 @@ Component({
     petName: { type: String, value: '' },
     part: { type: String, value: 'all' },   // all 两屏连着 | solo 只有那句话 | last 只有最后一屏；同一个实例可以从 solo 换到 last
   },
-  data: { on: false, skin: 'stardust', cut: false, root: '', solo: null, last: null, lost: false, plain: false, at: '', nudge: '' },
+  data: { on: false, skin: 'stardust', cut: false, root: '', solo: null, last: null, lost: false, plain: false, at: '', go: false, move: '', nudge: false },
   observers: {
     'show, data, run, page, look, pal, reduced, pet, petName, part'() { if (this._live) this._sync(); },
   },
@@ -54,28 +63,53 @@ Component({
     _lay() {
       const p = this.properties, m = this._m, s = this._screen = screenOf(), look = lookOf(p.look);
       const c = this._tone = skin.tone(look, p.pal), out = { skin: look, lost: m.version === 'regret', solo: null, last: null };
-      out.root = 'height:' + px(s.H) + ';--se-ink:' + c.ink;
+      out.root = 'height:' + px(s.H) + ';--se-ink:' + c.ink + (look === 'paper' ? wetInk(c.ink) : '');
       const hasSolo = !!m.said && p.part !== 'last', hasLast = p.part !== 'solo';
       if (hasSolo) {
-        const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, m.version === 'regret', draw.ruler(m.font, look));
-        out.solo = { text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: 'height:' + px(s.H) + ';padding:' + px(box.top) + ' 0 ' + px(box.bottom + box.top * 1.2), canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
+        const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, m.version === 'regret', draw.ruler(m.font || PEN, look));
+        const edge = 'linear-gradient(transparent ' + px(box.top + 67) + ',#000 ' + px(box.top + 101) + ')'; /* ds-ok 遮罩只看深浅 */
+        out.solo = { fade: 'height:' + px(s.H) + ';-webkit-mask-image:' + edge + ';mask-image:' + edge, text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: 'height:' + px(s.H) + ';padding-bottom:' + px(60 * s.H / 844) + ';', canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
       } else this._ink = null;
-      const fit = model.last(Object.assign({}, s, { lines: m.lines, version: m.version, die: m.die, take: m.take })), l = hasLast ? fit : null;
+      const fit = model.last(Object.assign({}, s, { lines: m.lines, version: m.version, die: m.die, take: m.take, look })), l = hasLast ? fit : null;
       const text = fit.head.join('');
       // 只演那句话的时候就先说：等最后一屏挂上来，故事流已经读完了
       if (text && text !== this._told) { this._told = text; this.triggerEvent('overflow', { text, lines: fit.head }); }
-      this._tl = flow.timeline({ solo: hasSolo, chars: hasSolo ? Array.from(m.said.text).length : 0, lines: l ? l.paras.length : 0, reduced: p.reduced });
+      const show = l && plan(look, l.paras.map((q) => ({ rows: q.rows, text: q.text + (q.die ? m.die.total : '') })));
+      this._tl = flow.timeline({ solo: hasSolo, write: hasSolo ? this._ink.ms : 0, stop: hasSolo ? this._ink.stop : 0, reveal: show ? show.ms : 0, reduced: p.reduced });
       this._die = l && l.paras.length && m.die ? l.paras[l.paras.length - 1].die : 0;
       if (l) {
         out.last = {
-          box: 'height:' + px(s.H) + ';padding:' + px(l.top) + ' ' + px(l.side) + ' ' + px(l.base),
-          paras: l.paras.map((q, i) => ({ i, head: q.head, end: q.end, die: q.die, label: q.text + (q.die ? '，' + draw.dieLabel(m.die) : ''), style: 'margin-top:' + px(q.mt) + ';font-size:' + px(q.fs) + ';line-height:' + px(q.lh) + ';transition-delay:' + this._tl.line[i] + 'ms', endStyle: 'height:' + px(q.endH), dieStyle: 'width:' + px(q.die) + ';height:' + px(q.die) })),
-          take: 'height:' + px(l.take.h) + ';margin-top:20px;font-size:' + px(l.take.fs) + ';line-height:' + px(l.take.lh) + ';transition-delay:' + this._tl.take + 'ms',
+          box: 'height:' + px(s.H), body: 'left:' + px(l.side) + ';right:' + px(l.side) + ';top:' + px(l.y),
+          paras: l.paras.map((q, i) => this._para(q, i, show.paras[i], l.ls, look === 'paper')),
+          take: 'left:' + px(l.side) + ';right:' + px(l.side) + ';top:' + px(l.takeTop) + ';height:' + px(l.take.h) + ';font-size:' + px(l.take.fs) + ';line-height:' + px(l.take.lh),
           takeText: l.take.text, takeShow: l.take.show,
         };
       }
       this.setData({ skin: out.skin, lost: out.lost, root: out.root, solo: out.solo, last: out.last });
     },
+    /** 一句话：断好的几行。星尘按行出，其余三套按字出。 */
+    _para(q, i, how, ls, pen) {
+      const rows = q.rows.map((t, j) => {
+        const w = how.rows[j], die = !!q.die && j === q.rows.length - 1;
+        if (!w.chars) return { j, die, text: t, style: 'transition-delay:' + ms(w.at) };
+        let was = '';
+        return { j, die, text: '', chars: w.chars.map((c, k) => { const near = pen && model.paired(was, c[0]); was = c[0]; return { k, c: c[0], s: (near ? 'margin-left:-.55em;' : '') + 'transition-delay:' + ms(c[1]) + (pen ? ';transition-duration:' + ms(c[2]) + ',700ms,700ms' : '') }; }) };
+      });
+      return { i, rows, label: q.text + (q.die ? '，' + draw.dieLabel(this._m.die) : ''),
+        style: 'margin-top:' + px(q.mt) + ';font-size:' + px(q.fs) + ';line-height:' + px(q.lh) + ';letter-spacing:' + px(ls * q.fs),
+        rowStyle: 'height:' + px(q.lh), dieStyle: 'width:' + px(q.die) + ';height:' + px(q.die) + ';margin:' + px((q.lh - q.die) / 2 + q.fs * 0.09) + ' 0 ' + px((q.lh - q.die) / 2 - q.fs * 0.09) + ' 8px' };
+    },
+    /** 那句话现在在哪：没动 / 跟着手指 / 自己往上走 */
+    _move() {
+      const s = this._flow.s, by = this._screen.H;
+      if (s.at === 'solo') { const f = flow.follow(s.y, by); return s.y ? 'transform:translateY(' + px(f.dy) + ');opacity:' + f.a.toFixed(3) : 'transform:translateY(0);opacity:1'; }
+      const far = 'transform:translateY(' + px(flow.follow(flow.OUT, by).dy) + ');opacity:0';
+      if (s.cut || !s.ms) return far;
+      const wait = Math.max(0, Math.min(s.ms, flow.FADE_AT - (flow.AWAY - s.ms)));
+      return far + ';transition:transform ' + ms(s.ms) + ' ' + flow.MOVE + ',opacity ' + ms(s.ms - wait) + ' ' + flow.FADE + ' ' + ms(wait);
+    },
+    /** 最后几行开始出：接在那句话后面的，等它走完 */
+    _show(wait) { clearTimeout(this._gt); this._gt = setTimeout(() => this.setData({ go: true }), wait); },
     _begin() {
       const m = this._m, p = this.properties;
       this._flow = flow.create({ tl: this._tl, solo: !!this._ink, last: p.part !== 'solo', still: m.still });
@@ -88,10 +122,14 @@ Component({
     _run(ev) {
       const f = this._flow;
       if (!f) return;
-      const s = f.s, hint = s.hint;
+      const s = f.s, hint = s.hint, was = this.data.at;
       const all = ev.concat(f.tick(Date.now())), d = this.data;
-      if (s.hint !== hint && !this.properties.reduced) { this.setData({ nudge: s.at }); clearTimeout(this._nt); this._nt = setTimeout(() => this.setData({ nudge: '' }), NUDGE_MS); }
-      if (s.at !== d.at || (s.cut && !d.cut)) this.setData({ at: s.at, cut: s.cut || d.cut });
+      if (s.hint !== hint && !this.properties.reduced) { this.setData({ nudge: true }); clearTimeout(this._nt); this._nt = setTimeout(() => this.setData({ nudge: false }), NUDGE_MS); }
+      if (s.at !== d.at || (s.cut && !d.cut)) {
+        const cut = s.cut || d.cut;
+        this.setData({ at: s.at, cut, move: this._move() });
+        if (s.at === 'last' && !d.go) { if (cut) this._show(0); else this._show(was === 'solo' ? s.ms : SHOW_MS); }
+      }
       if (this._gone() && d.on) this.setData({ on: false });   // 那句话已经让开，别挡着下面的故事
       if (s.at !== 'solo') this._stopInk();
       if (s.wrote) this._drawInk(1);
@@ -106,7 +144,18 @@ Component({
       else if (e === 'memento') { this.triggerEvent('feel', { name: 'press' }); this.triggerEvent('act', { type: 'memento' }); }
     },
 
-    onTouchStart(e) { const t = e.touches && e.touches[0]; this._from = t ? { x: t.clientX, y: t.clientY } : null; if (this._flow) { this._armed = this._flow.s.ready; clearTimeout(this._nt); if (this.data.nudge) this.setData({ nudge: '' }); this._run(this._flow.touch(Date.now())); } },
+    onTouchStart(e) { const t = e.touches && e.touches[0]; this._from = t ? { x: t.clientX, y: t.clientY, at: this._flow ? this._flow.s.y : 0 } : null; if (this._flow) { this._armed = this._flow.s.ready; clearTimeout(this._nt); if (this.data.nudge) this.setData({ nudge: false }); this._run(this._flow.touch(Date.now())); } },
+    /** 那句话跟着手指走 */
+    onTouchMove(e) {
+      const a = this._from, t = e.touches && e.touches[0], f = this._flow, now = Date.now();
+      if (!a || !t || !f || f.s.at !== 'solo') return;
+      const ev = f.pull(a.at + a.y - t.clientY, now);
+      if (f.s.at !== 'solo') { this._from = null; this._run(ev); return; }
+      if (f.s.wrote) this._drawInk(1);
+      if (now - (this._moved || 0) < 16) return;
+      this._moved = now;
+      this.setData({ move: this._move() });
+    },
     onTouchEnd(e) {
       const a = this._from, t = e.changedTouches && e.changedTouches[0], f = this._flow;
       this._from = null;
@@ -139,9 +188,9 @@ Component({
     },
     _drawInk(at) {
       const c = this._cv, m = this._m;
-      if (!c || !this._ink || c.at === at) return;
+      if (!c || !this._ink || at < 0 || c.at === at) return;
       c.at = at;
-      try { draw.paintInk(c.ctx, this._ink, { look: this.data.skin, pal: this.properties.pal, colors: this._tone, p: at, cut: m.version === 'regret', font: m.font, scale: c.scale }); } catch (e) { this._cv = null; this.setData({ plain: true }); }
+      try { draw.paintInk(c.ctx, this._ink, { look: this.data.skin, pal: this.properties.pal, colors: this._tone, p: at, cut: m.version === 'regret', font: m.font || PEN, scale: c.scale }); } catch (e) { this._cv = null; this.setData({ plain: true }); }
     },
     _startInk() {
       const f = this._flow;
@@ -156,9 +205,9 @@ Component({
     },
     _stopInk() { clearTimeout(this._ink_t); this._ink_t = 0; },
     _drop() {
-      clearTimeout(this._timer); clearTimeout(this._nt); this._stopInk();
+      clearTimeout(this._timer); clearTimeout(this._nt); clearTimeout(this._gt); this._stopInk();
       this._flow = null; this._cv = null; this._from = null; this._armed = undefined;
-      if (this._live) this.setData({ at: '', cut: false, nudge: '', plain: false });
+      if (this._live) this.setData({ at: '', cut: false, go: false, move: '', nudge: false, plain: false });
     },
   },
 });
