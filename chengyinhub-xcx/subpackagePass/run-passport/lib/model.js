@@ -31,6 +31,8 @@ function distance(stops) {
   return m >= 1e4 ? (m / 1e3).toFixed(0) : (m / 1e3).toFixed(1);
 }
 
+// 路线图要的：走过的站，照走的先后，带经纬度；没有的那一站是 null，由画面匀在前后两站之间
+const trail = (play, art) => ({ stops: walked(list(play && play.nodes)).map((n) => { const [lat, lng] = at(n) || [null, null]; return { name: place(n.name), pic: n.picUrl || n.imgUrl || '', lat, lng }; }), art: Object.fromEntries(['walkr', 'walkf', 'walkb', 'cheer', 'idle'].map((a) => [a, art(a)])) });
 // 纸条、结局那句：好几行接成一段，超过 LONG 个字截在整句，第一句就太长才截字
 const LONG = 60;
 function whole(v) {
@@ -146,4 +148,4 @@ const faces = (trips, books = trips.map((t) => contents(t))) => [null, { kind: '
   return [...book.pages.flatMap((p) => [{ kind: 'stop', trip, page: p.up, top: true }, { kind: 'stop', trip, page: p.down }]), ...['up', 'down', 'items', 'end'].map((kind) => ({ kind, trip, book }))];
 }));
 
-module.exports = { passport, load, faces, place, spreads, contents, late, wants };
+module.exports = { passport, trail, load, faces, place, spreads, contents, late, wants };

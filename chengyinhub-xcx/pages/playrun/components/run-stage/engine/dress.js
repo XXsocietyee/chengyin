@@ -4,6 +4,7 @@ const { sideKit } = require('../../q-shell/contract.js');
 const { passport, trail } = require('../../run-passport/model.js');
 const { petArt } = require('../../../skins/assets-manifest.js');
 const { store } = require('../../run-pet/store.js');
+const { behind } = require('../../scene-pic/scene.js');
 
 // 支线的题：题面在 run.side 里，外壳的 sideKit 转成 kit；run 每次回来再过一遍
 const side = (run, d) => (d.kit ? d : { ...d, kit: sideKit(run), name: (run.side || {}).title });
@@ -29,7 +30,7 @@ function dress(part, run, page = {}) {
   if (part.name === 'run-pet-mode') return { ...road(run, page.petMode), ...d };
   if (part.name === 'run-pet') return { ...page.petAt, ...d };
   if (part.name === 'story-ending') return { ...page.ending, ...d };
-  if (part.name === 'run-map') return { ...trail((page.passport || {}).play, (u) => { const a = petArt(run.pet, u); return { ...a, url: store.path(a.url) || a.url }; }), map: (page.passport || {}).map || null, ...d };
+  if (part.name === 'run-map') return { ...trail((page.passport || {}).play, (u) => { const a = petArt(run.pet, u); return { ...a, url: store.path(a.url) || a.url }; }), map: (page.passport || {}).map || null, far: behind(page.look, page.pal), ...d };
   if (part.name === 'run-passport') { const { play, ticket, road, actions = ACTIONS } = page.passport || {}, trip = passport(run, play); return { trips: trip ? [trip] : [], ticket, ...(road ? { road } : {}), actions, ...d }; }
   return d;
 }

@@ -54,6 +54,8 @@ function drift(set, i, f, eye) { const m = set.layers[i][2], e = eye || { dz: 0,
 function early(look, pal) { look = String(look).toLowerCase(); if (setOf(look, pal)) NAMES.forEach(n => store.get(url(look, pal, n))); }
 /** 三层在手机里的地址；有一张没来就是 null */
 const layers = (look, pal) => Promise.all(NAMES.map(n => store.get(url(look, pal, n)))).then(a => (a.every(Boolean) ? a : null));
+/** 路线图底下垫的远景，只有星尘、城市：已经在手机里的那张（没有就空，不为它另下），和包里那张小的 */
+const behind = (look, pal) => (['stardust', 'cyber'].includes(look) && setOf(look, pal) ? { src: store.path(url(look, pal, 'far')), tiny: tiny(look, pal) } : null);
 /** 故事底头顶那一条、地平线那一片是什么颜色 */
 const tones = (look, pal) => { const p = setOf(look, pal).pals[palOf(pal)]; return { top: p[1], mid: p[2] }; };
 /** 故事底铺进一块比屏多出 out 的地方要写的样式，和掷骰那一屏对得上 */
@@ -62,4 +64,4 @@ function cover(W, H, out) { const f = fit(W, H), n = v => Math.round(v * 100) / 
 const dusk = (look, pal) => new Promise(r => { try { wx.getFileSystemManager().readFile({ filePath: tiny(look, pal, 1), encoding: 'base64', success: q => r('data:image/webp;base64,' + q.data), fail: () => r('') }); } catch (e) { r(''); } });
 /** 故事页那张压暗的 */
 const story = (look, pal) => (hasStory(look, pal) ? store.get(url(look, pal, 'story')) : Promise.resolve(null));
-module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, layers, story, tones, cover, hasStory, dusk, S0, F0, CX, HZ };
+module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, behind, layers, story, tones, cover, hasStory, dusk, S0, F0, CX, HZ };

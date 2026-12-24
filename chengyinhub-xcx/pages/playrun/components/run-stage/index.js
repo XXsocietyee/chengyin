@@ -145,7 +145,7 @@ Component({
       const { run } = this._s;
       if (!this._s.notice && !this._s.flight) Object.keys(this.data.act || {}).forEach((k) => { if (this.data.act[k] === 'again') act.drop(this, k); }); // 那句提示没了，「再试一次」也收
       const d = {};
-      v.parts.forEach((p) => { d[p.name] = dress(p, run, this.data.page || {}); });
+      v.parts.forEach((p) => { d[p.name] = dress(p, run, { ...this.data.page, look: this.data.look, pal: this.data.pal }); });
       if (d['run-pet-mode'] && talk.on()) d['run-pet-mode'].chat = true;
       GEO.forEach((name) => { if (d[name]) d[name].geo = this._geo || null; });
       const { pet: who, still, notice } = v;
@@ -252,7 +252,7 @@ Component({
     /* ---------- 钟 ---------- */
     _ring() {
       if (this._away) return;
-      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait && !p.data.warm).map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: p.name === 'run-passport' ? BOOK : MOUNT, part: p.name })));
+      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).filter((p) => !p.data.warm).map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: p.name === 'run-passport' ? BOOK : MOUNT, part: p.name })));
       const keys = want.map((t) => t.key);
       Object.keys(this._bells).forEach((k) => { if (!keys.includes(k)) this._mute(k); });
       want.forEach((t) => {
