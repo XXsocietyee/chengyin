@@ -161,14 +161,19 @@ function heft(o) {
   let at0 = 0, born = 0;
   const hits = (P0) => { const H = live.hit; while (idx < H.length) { const h = H[idx++]; if (!j0) { if (h.c && !hi) { beat('hit', {i: hi++, k: .5, wall: true, x: h.x, z: h.z, v: h.v}); continue; } j0 = h.j; } j1 = Math.min(j1, h.j / j0); log.hits.push([clock, h.j]); beat('hit', {i: hi++, k: j1, wall: h.c > 0, x: h.x, z: h.z, v: h.v}); } };
   /* 结果没到：下一把（宠物拨）从哪一刻、什么样子接，现在就知道，趁等的时候先挑好 */
-  const ahead = go => { const k = n == null ? 'twist' : 'push'; if (!next || next.k !== k) { const y = go ? x : (() => { const q = from(spec, plan.x0); run(q, Math.max(0, due() + 1 - at0)); return q.x; })(); flicks++; next = plot(y, k); flicks--; } else if (!go) seek(next, MS); };
+  let fore = null;
+  const ahead = go => {
+    const k = n == null ? 'twist' : 'push'; if (next && next.k === k) { if (!go) seek(next, MS); return; }
+    if (!go) { if (!fore || fore.of !== plan) { fore = from(spec, plan.x0); fore.of = plan; } const left = due() + 1 - at0 - fore.s; if (left > 0 && !fore.over) { run(fore, Math.min(60, left)); return; } }   // 往后走到那一刻，分几帧走完
+    flicks++; next = plot(go ? x : fore.x.slice(), k); flicks--;
+  };
   /* 转得慢下来、眼看要停了：这时候就该拨，不等它停死 */
   const due = () => Math.min(end - 26, Math.max(plan.fast + 50, at0 + 60));
   const judge0 = {score: 99, s: HZ * 3, fast: 0, face: 0};
   const one = () => {   // 走一格
     px.set(x); at++;
     if (mode === 'push' || mode === 'twist') {
-      mode === 'twist' ? tip(x, l, left) : l.q ? serve(x, l, left) : push(x, l.v, l.w, left); if (--left) return; for (let i = 0; i < 40 && !P.best; i++) seek(P, 25);   // 再慢也要算完一把才松手
+      mode === 'twist' ? tip(x, l, left) : l.q ? serve(x, l, left) : push(x, l.v, l.w, left); if (--left) return; for (let i = 0; i < 2000 && !P.best; i++) seek(P, 0);   // 再慢也要算完一把才松手
      
       const b = P.best || {...judge0, x0: P.base.slice()}; at0 = at; log.tried += P.tried; mode = mode === 'twist' ? 'plan' : 'fly'; take(b); x.set(live.x); P = null; return;
     }
