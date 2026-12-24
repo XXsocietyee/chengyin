@@ -37,8 +37,7 @@
 | `pet-open` | 从别处进宠物模式 |
 | `ending-bottom` | `focus` 是 `ending-text` 时，原结局滑到底 |
 | `memento` | 故事页上点了收下 |
-| `back` | 玩家按了返回（左上角、左边缘侧滑、安卓返回键同一个出口）。开局、分点、掷骰、恢复球、题、宠物、结尾、纪念卡都认：组件的 `data.back` 变成 `true`、`view` 的 `step` 变成 `leave`，600 毫秒后落回 `story` 停着，不自己再开；掷出去的照算。在故事里不归它管 |
-| `question-close` | 页面自己换题、换回旧面板：立刻关，不演 |
+| `back` | 玩家按了返回（左上角、左边缘侧滑、安卓返回键同一个出口）。开局、分点、掷骰、恢复球、宠物、结尾、纪念卡都认；题由故事页自己收：组件的 `data.back` 变成 `true`、`view` 的 `step` 变成 `leave`，600 毫秒后落回 `story` 停着，不自己再开；掷出去的照算。在故事里不归它管 |
 
 ## `remote`：这一页拿不到画布
 挂的时候给 `remote="{{true}}"`（`start` 之前定下）。`scene` 不是 `boot story read off` 时它什么都不建，只发一次 `page {type:'visit', payload:{state}}`，用法见 `core/visit.js`。
@@ -59,4 +58,3 @@
 - `run-pet-mode` 到了：宠物模式开着时按返回，先叫它的 `back()`，回 `true` 就不离开。末世水纹叫 `run-ground.ripple({x, near, v})`。
 - `question` 的 `hints`：外壳的 `hint` 发给故事页，故事页用 `question-update {hints}` 放回来，不弹价格确认。
 - 开局、分点没走完就回了故事：正文里那颗小骰子的 `kind` 是 `start`，点了发 `open-roll {kind:'start'}` 接着来；这时宠物和题都不开。
-- 题的外壳可以发 `keep {state}`，同一份题再打开时在 `data.kept` 里原样还给它。

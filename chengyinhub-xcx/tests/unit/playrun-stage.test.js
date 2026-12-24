@@ -946,8 +946,7 @@ test('返回：路上那颗、恢复球、支线题、宠物，都先回故事�
   await goBack(t);
   await stays(t, 'stop');
   await t.page('question', { stop: 1, kit: {} });
-  assert.equal(t.told('question-closed').length, 0);
-  await goBack(t);
+  await t.page('back');
   assert.deepEqual(t.told('question-closed').pop().payload, { stop: 1 });
   await stays(t, 'stop');
   for (let i = 0; i < 3; i += 1) await walk(t, { skip: 1 });
@@ -957,9 +956,6 @@ test('返回：路上那颗、恢复球、支线题、宠物，都先回故事�
   await throwDie(t, 'mid', 20);
   await land(t);
   assert.equal(t.v.focus, 'side');
-  await t.page('question', { stop: 0 });
-  await goBack(t);
-  await stays(t, 'side');
 });
 
 test('返回：恢复球收起来不再弹，走到下一站再说', async () => {

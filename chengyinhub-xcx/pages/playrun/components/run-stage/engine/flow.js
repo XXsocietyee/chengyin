@@ -16,7 +16,7 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // 老 iOS 没
 const NOTE = {
   slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成',
 };
-const TO_PAGE = ['kitaction', 'keep', 'up', 'fallback', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
+const TO_PAGE = ['kitaction', 'up', 'fallback', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
 const SHOWS_STAT = ['story', 'quiz'];
 
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
@@ -121,7 +121,6 @@ const holding = (s) => !!s.parked && !!s.parked.hold && (s.run.phase !== 'PLAY' 
 function landed(s) {
   const { scene, kind, want, run } = s;
   if (scene === 'ending') { afterSolo(s); return; }
-  if (scene === 'quiz') { s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } }); s.dirty = true; if (run.phase !== 'PLAY') { home(s); return; } }
   if (scene === 'pet') s.tell.push({ type: 'pet-done', payload: {} });
   go(s, 'story', { want: null, parked: { hold: true, at: run.road.now } });
   const at = scene === 'open' || scene === 'points' ? !run.stat && 'start' : scene === 'duel' ? !(run[kind] && run[kind].final) && kind : want && want.kind;
@@ -195,7 +194,7 @@ const ACT = {
   // 问了一句：这一句带不带东西由服务器说
   'pet.ask': (s, p) => send(s, 'ask', { stop: p.stop, i: p.i }),
   refresh: (s) => { s.dirty = true; },
-  close: (s) => { if (s.scene === 'quiz' && s.step !== 'leave') quit(s); }, // 题里左上角
+  close: (s) => { if (s.scene === 'quiz' && s.step !== 'leave') { s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } }); endQuiz(s); } },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'card'); },
   'pet.tap': (s) => { if (s.scene === 'story' && s.run.stat && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
 };
@@ -217,8 +216,7 @@ const PAGE = {
     go(s, 'quiz', { quiz: p, feels: [] });
   },
   'question-update'(s, p) { if (s.scene === 'quiz') s.quiz = { ...s.quiz, ...p }; },
-  // 页面自己换题、换回旧面板：立刻关，不演
-  'question-close'(s) { if (s.scene === 'quiz' && s.step !== 'leave') { s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } }); endQuiz(s); } },
+  'question-close': (s) => ACT.close(s),
   stopped: (s) => { s.dirty = true; }, // 走完一站、答错、看了提示：现有接口改过这一局，重读
   'pet-open': (s) => ACT['pet.tap'](s),
   'mid-seen'(s) { if (s.scene === 'story' && s.run.canRoll === 'mid') s.tell.push({ type: 'pet-say', payload: { text: s.run.say.mid } }); },
@@ -278,7 +276,7 @@ const ON = {
     if (again && s.run && mark(s.run, again) === again.mark) send(s, again.op, again.args);
   },
   act(s, { name, payload }) {
-    if (s.back && name !== 'keep') return; // 正往回走，手上的不算
+    if (s.back) return; // 正往回走，手上的不算
     if (TO_PAGE.includes(name)) s.tell.push({ type: name, payload: payload || {} });
     else if (s.run && has(ACT, name)) ACT[name](s, payload || {});
   },

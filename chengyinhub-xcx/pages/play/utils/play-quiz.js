@@ -181,7 +181,6 @@ function methods() {
   onQuizFeel(e) { if (this._quizFeel) this._quizFeel.play(e.detail.name) },
   /* 下面几个分包到了就换成真的：没开过新题面，也就没有要接的 */
   _quizFail() {},
-  _quizBackOut() { return false },
   _quizTail() { return false },
   _quizParas() {},
   /** 提示阶梯读回来了 */

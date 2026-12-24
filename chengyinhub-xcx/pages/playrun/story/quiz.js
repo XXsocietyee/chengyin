@@ -4,7 +4,6 @@
 const { current: petNow } = require('../../../utils/pet-choice.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
-const BACK_MS = 600      // 按返回：外壳把进来那一段倒着演完
 const FLY_MS = 760       // 外壳飞回故事要 620 毫秒，飞完才好打开同一站的下一道
 const PALS = /\blook-palette--(red|yellow|blue|white)\b/
 const palOf = (cls) => (PALS.exec(cls || '') || [0, 'default'])[1]
@@ -20,7 +19,7 @@ function methods({ passed, lookOf, mineMap }) {
     const go = (from) => {
       if (this._quizNow !== q || q.sent) return
       q.sent = true; q.at = Date.now()
-      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), kept: this._quizKept(q) }, from.length ? { from } : null)
+      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn() }, from.length ? { from } : null)
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
       else this.setData({ quiz: { show: true, veil: false, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), data: d } })
       this._quizWatch(q)
@@ -77,36 +76,12 @@ function methods({ passed, lookOf, mineMap }) {
     if (type === 'kitaction') this.onPlayKitAction({ detail: p })
     else if (type === 'up') this._quizUp(q)
     else if (type === 'fallback') this._quizBack(true)
-    else if (type === 'close') { if (q.stop) { q.shut = true; this._quizLanded() } else this._quizBackOut() }
-    else if (type === 'keep') this._quizKeep(q, p)
+    else if (type === 'close') { q.shut = !!q.stop; this.closePlayKit() }
     else if (type === 'hint') this._quizHint()
     else if (type === 'done') this._quizDone(q, p)
   },
-  /** 按返回、点左上角、左边缘侧滑、安卓返回键都到这里：题收回故事里，不判错，做过的留着。true = 接住了 */
-  _quizBackOut() {
-    const q = this._quizNow
-    if (!q || q.done || !this._quizOn()) return false
-    if (this.data.playKit.readyForBase) return false          // 已经过了：照旧，继续往下讲
-    if (q.back) return true
-    if (!q.sent) { this._quizLanded(); return true }
-    q.back = true
-    clearTimeout(this._quizW)
-    if (q.stop) { if (this._diceStage) this._diceStage.tell('back') }
-    else { this.setData({ 'quiz.data.back': true }) }
-    this._quizF = setTimeout(() => { if (this._quizNow === q) this._quizLanded() }, q.stop ? BACK_MS + 400 : BACK_MS)   // 总控演完会说 close；没说也不留在半路
-    return true
-  },
-  /** 退场演完了：正文放出来，停在那一站，不重铺、不自动再开 */
-  _quizLanded() {
-    clearTimeout(this._quizF)
-    this.closePlayKit()
-  },
-  /** 做到一半的样子由外壳交回来，同一份题再打开时还给它 */
-  _quizKeep(q, p) { this._quizHalf = Object.assign({}, this._quizHalf, { [q.key]: p.state }) },
-  _quizKept(q) { return (this._quizHalf || {})[q.key] || null },
   _quizDone(q, p) {
     q.done = true
-    if (this._quizHalf) delete this._quizHalf[q.key]
     clearTimeout(this._quizW)
     const now = this.data.playKit || {}, tail = q.tail || {}, ok = passed(q.kit)
     if (ok) {

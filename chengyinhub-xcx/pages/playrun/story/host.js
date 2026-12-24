@@ -64,7 +64,6 @@ function createHost({ set, page }) {
     'die-idle': () => { opening = ''; paint(); },
     off: () => page.off(),
     kitaction: (p) => page.quiz('kitaction', p),
-    keep: (p) => page.quiz('keep', p),
     'question-done': (p) => { ink.put(run, p.stop, p.said); if (p.stop) page.quiz('done', p); else closed(p); paint(); },
     'question-closed': (p) => (p.stop ? page.quiz('close', p) : closed(p)),
     'question-fallback': (p) => (p.stop ? page.quiz('fallback', p) : closed(p)),

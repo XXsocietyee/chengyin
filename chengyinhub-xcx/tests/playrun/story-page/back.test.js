@@ -30,36 +30,3 @@ test('小骰子摆在第一站前面那一段；分完点就没有了', () => {
   assert.equal(gateAt({ enabled: true, phase: 'START' }, paras), 2); assert.equal(gateAt({ enabled: true, phase: 'POINTS' }, paras.slice(3)), 0)
   assert.equal(gateAt({ enabled: true, phase: 'PLAY' }, paras), -1); assert.equal(gateAt({ enabled: true, phase: 'START' }, []), -1)
 })
-
-/* ---------- 题：有掷骰、没掷骰都走同一个出口 ---------- */
-const PQ = require(path.join(X, 'pages/play/utils/play-quiz.js')), LIVE = require(path.join(X, 'pages/playrun/story/quiz.js'))
-function quizPage(stop) {
-  const kit = { type: 'qa', sessionId: 7, passed: false }, told = [], closed = []
-  const p = Object.assign({ data: { playKit: { show: true, quiz: 'on', kit, readyForBase: false }, quiz: { show: !stop, veil: true, data: {} }, advancedPlay: { node: { nodeId: 11 } }, helpPanel: {} },
-    setData(o) { Object.keys(o).forEach((k) => { const a = k.split('.'), z = a.pop(); a.reduce((q, x) => q[x], p.data)[z] = o[k] }) },
-    _diceStage: { tell: (n) => told.push(n) }, closePlayKit() { closed.push(1); p._quizShut() } }, PQ.methods(), LIVE.methods({ passed: () => false, lookOf: () => 'stardust', mineMap: () => ({}) }))
-  p._quizNow = { key: '11|7', kit, type: 'qa', nodeId: '11', stop, sent: true, hints: [] }
-  return { p, told, closed }
-}
-
-test('没掷骰的题：立刻开始退场，600 毫秒后才收；连按只算一次；做过的下次还给它', async () => {
-  const { p, told, closed } = quizPage(0)
-  p._quizHear('keep', { state: { picks: [2, 5] } })
-  assert.equal(p._quizBackOut(), true); assert.equal(p._quizBackOut(), true)
-  assert.equal(p.data.quiz.data.back, true); assert.equal(closed.length, 0)
-  await new Promise((r) => { setTimeout(r, 680) })
-  assert.deepEqual([closed.length, p.data.quiz.show, p.data.playKit.quiz, told.length], [1, false, '', 0])
-  assert.deepEqual(p._quizKept({ key: '11|7' }), { picks: [2, 5] }); assert.equal(p._quizKept({ key: '12|7' }), null, '别的题拿不到')
-})
-
-test('掷骰里的题：请总控退场，它说收好了才收；左上角和返回键一样', async () => {
-  const { p, told, closed } = quizPage(3)
-  assert.equal(p._quizBackOut(), true); assert.deepEqual(told, ['back']); assert.equal(closed.length, 0)
-  p._quizHear('close', {}); assert.equal(closed.length, 1)
-  await new Promise((r) => { setTimeout(r, 1050) }); assert.equal(closed.length, 1, '保底那一下不再收第二次')
-})
-
-test('已经答对、只差继续的：返回不接，照旧往下讲', () => {
-  const { p } = quizPage(0); p.data.playKit.readyForBase = true
-  assert.equal(p._quizBackOut(), false)
-})
