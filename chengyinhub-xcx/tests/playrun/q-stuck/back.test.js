@@ -37,11 +37,12 @@ test('重读路线没成：停在做完那一屏，自己再走一次，不出�
   await w.until(() => w.done.has(1), '自己接着走', 3000); assert.equal(w.old(), false)
 })
 test('等的时候玩家自己滑走了：不拽回来', async (t) => {
-  const w = await ready(t, { kinds: ['choice'] }, 1); w.jumpy = false; w.box.rows(); w.lag = 1000; w.shell.onNext(); await sleep(150); const most = w.box.most(); w.box.swipe(20); const at = w.box.top; await w.until(() => w.done.has(1) && w.page.data.nodes[0].done, '走完', 3000); await sleep(400); assert.equal(w.box.top, at, '被拽走了 ' + most)
+  const w = await ready(t, { kinds: ['choice'] }, 3); w.jumpy = false; w.lag = 1000; w.shell.onNext(); await sleep(150); const was = w.box.top; w.box.swipe(-160); const at = w.box.top; assert.ok(was - at > 100, '没滑动，白测了')
+  await w.until(() => w.page.data.nodes[2].done && w.page.data.chapterParas.some((p) => p.kind === 'game'), '下一站的卡', 3000); await sleep(150); assert.equal(w.box.top, at, '被拽走了')
 })
 test('等服务器的时候，不出「去下一站 刚做完的这一站」那一行（点了会把老卡叫出来）', async (t) => {
   const w = await ready(t, { kinds: ['choice'] }, 1), row = () => ROW(w.page.data, { end: (l) => !l.length || !['game', 'kit'].includes(l[l.length - 1].kind) }), set = w.page.setData, seen = []; w.lag = 1000
-  w.page.setData = (p, cb) => { set(p, cb); const n = w.page.data.nextNode; if (row()) seen.push(String(n && n.nodeId)) }; w.shell.onNext(); await sleep(200); assert.equal(w.done.size, 0); assert.equal(row(), false); await w.until(() => w.done.has(1), '走完', 3000); await w.until(() => w.page.data.chapterParas.some((p) => p.kind === 'game'), '下一站的卡', 3000); assert.deepEqual(seen, []); assert.equal(w.page.data.quiz.land, '')
+  w.page.setData = (p, cb) => { set(p, cb); const n = w.page.data.nextNode; if (row()) seen.push(String(n && n.nodeId)) }; w.shell.onNext(); await sleep(200); assert.equal(w.done.size, 0); assert.equal(row(), false); await w.until(() => w.done.has(1), '走完', 3000); w.page.openChapterFull(); assert.equal(row(), false, '节点还没重读就先放开了'); await w.until(() => w.page.data.chapterParas.some((p) => p.kind === 'game'), '下一站的卡', 3000); await sleep(30); assert.deepEqual(seen, []); assert.equal(w.page.data.quiz.land, '')
 })
 test('读回复读了 25 秒才点继续：还是直接收回做完那一行，不放回没做完的样子', async (t) => {
   const w = await ready(t, { kinds: ['choice'] }, 1); await sleep(2600); clean(w, await next(w, 1, 1000)); assert.ok(w.page.data.chapterParas.some((p) => p.kind === 'stopdone'))
