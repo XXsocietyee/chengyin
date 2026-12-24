@@ -56,6 +56,8 @@
 - `story` 里角落的宠物还是照常挂，它也要一块画布。
 
 ## `page` 属性（故事页的资料，都可以不给）
+`petMode` 只用给 `way`：`{m, m0, arrived, turn}`，还有几米、到没到；不给就当到了。立着什么、玩哪个，总控自己从 `run.leg` 取。
+
 `{ ending, card, petMode, petAt, icons, ball }`：分别并进 `story-ending` 的 `page`、`run-card` / `run-pet-mode` / `run-pet` 的 `data`、`run-duel` 的 `data.icons`、`run-ball` 的 `data`。三颗骰子、编号、日期、写过的话不用给，从 `run` 取。
 
 ## 换掉替身
