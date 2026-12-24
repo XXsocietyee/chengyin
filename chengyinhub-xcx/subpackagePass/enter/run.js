@@ -16,7 +16,8 @@
 const KITS = {
   STARDUST: () => require('./star.js'),
   CYBER: () => require('./cyber.js'),
-  // 纸本、末世：文件推上来以后各加一行，键是 look_json 的 style：CYBER / PAPER / SURVIVAL
+  PAPER: () => require('./paper.js'),
+  SURVIVAL: () => require('./survival.js'),
 }
 const STEP = 50          // 一格最多走这么久，卡一下不会跳过去
 const BACK = 600         // 倒着放回去一共这么久
