@@ -116,7 +116,7 @@ class DiceRunRuntimeTest {
     @BeforeEach
     void setUp() throws Exception {
         org.h2.jdbcx.JdbcDataSource source = new org.h2.jdbcx.JdbcDataSource();
-        source.setURL("jdbc:h2:mem:dice_run_" + System.nanoTime() + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");
+        source.setURL("jdbc:h2:mem:dice_run_" + java.util.UUID.randomUUID() + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");
         source.setUser("sa");
         jdbc = new JdbcTemplate(source);
         jdbc.execute("create table topic_route_session(id bigint auto_increment primary key, activity_id bigint not null, topic_id bigint not null,"
