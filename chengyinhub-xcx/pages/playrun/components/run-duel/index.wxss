@@ -60,6 +60,28 @@
 .dz__sliptext { display: block; width: 290px; box-sizing: border-box; padding: 28px 18px 0; transform: scale(.159); transform-origin: 0 0; color: #241a10; font-size: 34px; line-height: 49px; font-weight: 600; text-align: center; white-space: pre; } /* ds-ok */
 
 .dz__act { position: relative; height: 54px; margin-top: 10px; }
+/* 轮到你掷：摇一摇手机 / 往上划，掷出去。开局那两行大字退了以后就在它们那儿出 */
+.dz__guide { position: absolute; left: 0; right: 0; bottom: 6px; height: 42px; display: flex; flex-direction: row; align-items: center; justify-content: center; opacity: 1; transform: translateY(0); transition: opacity .36s, transform .36s var(--cy-ease-run-back); }
+.dz__guide.off { opacity: 0; transform: translateY(10px); transition: opacity .16s, transform .16s; }
+.dz--reduced .dz__guide { transition: none; }
+.dz__guide::before { content: ""; position: absolute; left: -24px; right: -24px; top: -20px; bottom: -40px; z-index: -1; background: linear-gradient(rgba(8, 14, 24, 0) 0, var(--low) 20px); } /* ds-ok 压暗 */
+.dz__how { color: var(--ink); font-size: 28px; line-height: 42px; font-weight: 700; white-space: nowrap; } /* ds-ok */
+/* 小手机，四套材料各一种：星尘是透亮的壳里几粒星，纸本是剪下来对折过的一片，末世是带提手的旧机子，城市是一圈亮线 */
+.dz__ph { position: relative; box-sizing: border-box; width: 20px; height: 34px; margin-right: 14px; border: 2px solid var(--ink); border-radius: 6px; transform-origin: 50% 90%; }
+.dz--reduced .dz__ph { transform: rotate(14deg); }
+.dz__ph1, .dz__ph2 { position: absolute; }
+.dz__ph1 { left: 3px; top: 7px; width: 3px; height: 3px; border-radius: 50%; background: var(--ink); box-shadow: 6px 5px 0 -.5px var(--ink), 1px 12px 0 -.5px var(--ink); }
+.dz__ph2 { left: 5px; top: 2px; width: 6px; height: 2px; border-radius: 1px; background: var(--ink); }
+.look-stardust .dz__ph { box-shadow: 0 0 12px rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .1); } /* ds-ok */
+.look-paper .dz__ph { border: 0; border-radius: 1px; background: var(--ink); box-shadow: 2px 3px 0 rgba(0, 0, 0, .18); } /* ds-ok */
+.look-paper .dz__ph1 { left: 0; top: 16px; width: 20px; height: 1px; border-radius: 0; background: var(--popc); box-shadow: none; opacity: .6; }
+.look-paper .dz__ph2 { left: 7px; top: 4px; background: var(--popc); }
+.look-survival .dz__ph { height: 30px; margin-top: 4px; border-width: 3px; border-radius: 2px; }
+.look-survival .dz__ph1 { left: 2px; top: 3px; width: 10px; height: 8px; border-radius: 0; background: var(--ink); box-shadow: none; opacity: .55; }
+.look-survival .dz__ph2 { left: 9px; top: -10px; width: 3px; height: 8px; border-radius: 0; }
+.look-cyber .dz__ph { border: 1px solid var(--acc); border-radius: 2px; box-shadow: 0 0 8px var(--acc); }
+.look-cyber .dz__ph1 { left: 2px; top: 5px; width: 14px; height: 1px; border-radius: 0; background: var(--acc); box-shadow: 0 5px 0 var(--acc), 0 10px 0 var(--acc), 0 15px 0 var(--acc); opacity: .7; }
+.look-cyber .dz__ph2 { display: none; }
 /* 只给读屏用。原型里点不到它；这里读屏要靠点它，所以缩成两个像素，手指碰不着 */
 /* 读屏用的「掷骰」：看不见，叠在你那颗上，点那儿本来就是拿起来扔 */
 .dz__sr { position: absolute; left: 0; top: 0; width: 62px; min-height: 92px; overflow: hidden; opacity: 0; pointer-events: auto; }
