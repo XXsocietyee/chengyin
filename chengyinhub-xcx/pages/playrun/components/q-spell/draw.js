@@ -378,10 +378,10 @@ function Play(o) {
   // ---------- 填满了没擦：自己擦开一小块再合上 ----------
   // 开在缺口里靠边、笔画最多的那一处，露出字的一角。只是画出来的，不算玩家擦的
   function corner(v) {
-    const r = 0.27 * Math.min(B.cw, B.ch), cx = v.x + B.cw * (0.5 + v.o[0]), cyy = v.y + B.ch * (0.5 + v.o[1]);
+    const z = Math.min(B.cw, B.ch), r = Math.max(0.2 * z, Math.min(17 * D, 0.32 * z)), cx = v.x + B.cw * (0.5 + v.o[0]), cyy = v.y + B.ch * (0.5 + v.o[1]);
     let best = { v, x: cx, y: cyy, r, a: 0, px: [] }, top = -1;
     for (let k = 0; k < 8; k++) {
-      const X = Math.round(cx + Math.cos(k * Math.PI / 4) * B.cw * 0.2), Y = Math.round(cyy + Math.sin(k * Math.PI / 4) * B.ch * 0.19);
+      const X = Math.round(cx + Math.cos(k * Math.PI / 4) * B.cw * 0.23), Y = Math.round(cyy + Math.sin(k * Math.PI / 4) * B.ch * 0.22);
       let su = 0;
       for (let y = -r; y <= r; y += 4) for (let x = -r; x <= r; x += 4) if (x * x + y * y < r * r * 0.6) su += m.g[Math.round(Y + y) * B.RW + Math.round(X + x)] || 0;
       if (su > top) { top = su; best = { v, x: X, y: Y, r, a: 0, px: [] }; }
