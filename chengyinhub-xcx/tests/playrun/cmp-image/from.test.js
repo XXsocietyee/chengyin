@@ -5,15 +5,15 @@ const live = require('../../../pages/playrun/story/quiz.js').methods({});
 const { chars } = require('../../../pages/playrun/components/q-kit/entry.js');
 const { colors } = require('../../../pages/playrun/components/q-kit/colors.js');
 
-const take = (style) => new Promise((ok) => {
+const take = (style, look = '') => new Promise((ok) => {
   let asked = null;
-  const q = { selectAll: () => q, fields: (o) => { asked = o; return q; }, exec: (f) => {
+  const q = { select: (x) => { assert.equal(x, '#chapter-block-0', '只问这一站自己那一段'); return q; }, fields: (o) => { asked = o; return q; }, exec: (f) => {
     // 手机只回问过的那几样
     const css = Object.fromEntries(Object.entries({ fontSize: '17px', lineHeight: '33px', fontWeight: '400', color: '#222', opacity: '1', ...style }).filter(([k]) => asked.computedStyle.includes(k)));
-    f([[{ left: 28, top: 430, width: 334, height: 33, dataset: {}, ...css }, { left: 28, top: 500, width: 334, height: 60, dataset: {} }]]);
+    f([{ left: 28, top: 430, width: 334, height: 33, ...css }]);
   } };
-  global.wx = { getWindowInfo: () => ({ windowHeight: 844 }) };
-  live._quizFrom.call({ _quizOwn: live._quizOwn, _quizNode: () => 'n1', data: { chapterFull: true, chapterParas: [{ kind: 'text', text: '只有最里头那一件，没有。' }, { kind: 'kit', nodeId: 'n1' }] }, createSelectorQuery: () => q }, ok);
+  global.wx = { getWindowInfo: () => ({ windowHeight: 844, windowWidth: 390 }) };
+  live._quizFrom.call({ _quizOwn: live._quizOwn, _quizNode: () => 'n1', data: { chapterFull: true, lookClass: look, chapterParas: [{ i: 0, kind: 'text', text: '只有最里头那一件，没有。' }, { kind: 'kit', nodeId: 'n1' }] }, createSelectorQuery: () => q }, ok);
 });
 const ctx = { save() {}, restore() {}, measureText: (t) => ({ width: [...t].length * 17 }) };
 const face = async (look, fontFamily) => { const from = await take({ fontFamily }), r = chars(ctx, from, colors(look, 'default')); assert.equal(r.length, 12); return r[0].f; };
@@ -25,5 +25,12 @@ const face = async (look, fontFamily) => { const from = await take({ fontFamily 
   assert.equal(await face('stardust', SONG), `400 17px ${SONG}`);
   assert.equal(await face('cyber', HEI), `400 17px ${HEI}`);
   assert.match(await face('paper', undefined), /^400 17px CyWenKai,/, '手机没给字体名就用主题自己的');
+  // 手机回来的样式全是空字串：字要看得见，大小、行高照样式表
+  const bare = { fontSize: '', lineHeight: '', fontWeight: '', fontFamily: '', color: '', opacity: '', letterSpacing: '' };
+  for (const [look, z, lh] of [['look--stardust', 31, 1.9], ['look--paper', 35, 1.95]]) {
+    const [p] = await take(bare, look), px = z * 390 / 750;
+    assert.ok(Math.abs(p.z - px) < 0.01, look + ' 字号'); assert.ok(Math.abs(p.lh - px * lh) < 0.01, look + ' 行高'); assert.equal(p.a, 0.86, '没给透明度，字成了看不见的'); assert.equal(p.ls, null);
+    const r = chars(ctx, [p], colors(look.slice(6), 'default')); assert.equal(r.length, 12); assert.ok(r.every((q) => q.a > 0.8 && q.col));
+  }
   console.log('全过');
 })().catch((e) => { console.error(e); process.exit(1); });

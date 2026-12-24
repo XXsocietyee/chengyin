@@ -12,6 +12,10 @@ const BORN_MS = 1000     // 总控里连外壳都没有：不等满，换页面�
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
 const CALM = 4, LOOKS_MAX = 40   // 新铺的那一行进场时从 .95 放大到 1：连着四次量到一样才算站稳，最多量两秒
 const AIM = 520, AIM_DICE = 652   // 这一站最后一行的底停在哪（按 844 高算）。开着掷骰的照网页真停下的地方：正文到这一站就完了，滚到底是 652
+// 手机（Skyline）量得到框，量不到样式，回来全是空的（12-24 真机）：照 pages/play/index.wxss 的 .is-proto .chfull__para 和 proto-rows.wxss 的大字号算
+const INK_A = 0.86
+const num = (v, d) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d }
+const plain = (d, w) => { const paper = /\blook--paper\b/.test(d.lookClass || ''); return { z: (d.readingBig ? 37.5 : paper ? 35 : 31) * w / 750, lh: paper ? 1.95 : 1.9 } }
 const OPEN_MS = 60        // 开着掷骰的，决定开题到量字之间等的，网页 run.js go()
 const WATCH_MS = 250      // 落点量稳以后，隔这么久再看一眼
 const LEAD_MS = 250, LEADS = 40, LEAD_CALM = 3   // 往下带：每隔这么久量一次，最多几次；连着几次都露全了就收手
@@ -144,12 +148,15 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     setTimeout(() => end([]), 200)
     const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667, paras = this.data.chapterParas || [], own = this._quizOwn(), q = this._quizNow, kai = /\bstory-font--hand\b/.test(this.data.lookClass) && (this.data.dice || {}).kai
     if (!own) { end([]); return }
-    this.createSelectorQuery().selectAll('.chfull__para').fields({ rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'fontFamily', 'color', 'opacity', 'letterSpacing'] }).exec((res) => {
-      const rows = (res && res[0]) || []
-      if (q && rows.length === paras.length) Object.assign(q, own)
-      end(rows.length !== paras.length ? [] : rows.map((r, i) => ({ r, p: paras[i], i }))
-        .filter(({ r, p, i }) => i >= own.lo && i <= own.hi && p && p.kind === 'text' && p.text && r && r.height > 0 && r.top < h && r.top + r.height > 0)
-        .map(({ r, p }) => { const z = parseFloat(r.fontSize) || 17; return { text: p.text, x: r.left, y: r.top, w: r.width, z, lh: parseFloat(r.lineHeight) || z * 1.8, ls: parseFloat(r.letterSpacing) || 0, weight: r.fontWeight || 400, ...(kai || r.fontFamily ? { f: `${r.fontWeight || 400} ${z}px ${kai || r.fontFamily}` } : null), col: r.color || '', a: r.opacity == null ? 1 : Number(r.opacity) } }))
+    if (q) Object.assign(q, own)
+    // 只量这一站自己那几段，一段一段问：整章一把量，手机要等过 200 毫秒，进场就不演了（12-24 真机）
+    const mine = paras.slice(own.lo, own.hi + 1), ask = this.createSelectorQuery()
+    mine.forEach((p) => ask.select('#' + (p.nodeId ? 'chapter-game-' + p.nodeId : 'chapter-block-' + p.i)).fields({ rect: true, size: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'fontFamily', 'color', 'opacity', 'letterSpacing'] }))
+    ask.exec((res) => {
+      const css = plain(this.data, (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowWidth || 375)
+      end(mine.map((p, i) => ({ p, r: (res || [])[i] }))
+        .filter(({ r, p }) => p && p.kind === 'text' && p.text && r && r.height > 0 && r.top < h && r.top + r.height > 0)
+        .map(({ r, p }) => { const z = num(r.fontSize, css.z), w = r.fontWeight || 400; return { text: p.text, x: r.left, y: r.top, w: r.width, z, lh: num(r.lineHeight, z * css.lh), ls: num(r.letterSpacing, r.fontSize ? 0 : null), weight: w, ...(kai || r.fontFamily ? { f: `${w} ${z}px ${kai || r.fontFamily}` } : null), col: r.color || '', a: num(r.opacity, 1) * (r.color ? 1 : INK_A) } }))
     })
   },
   /** 外壳开始画，故事正文就收起；题真的出来（up）才不再等，到点还没有就退回。总控还不转发 up，那边看题组件在不在 */
