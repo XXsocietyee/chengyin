@@ -65,7 +65,20 @@ function left(page) {
   page._playLeft = true; if (page._skyOff) page._skyOff();
 }
 
+/* 只给真机查内存。globalData.diceOff = 'kid' 答题区不挂 | 'entry' 进场那块画布不挂 | 'pets' 题旁的宠物不挂；空着就是原样。offHit 记真的拦下几次 */
+function steps(page) {
+  const g = (getApp() || {}).globalData; if (!g) return;
+  const over = (name, f) => { const was = page[name]; if (typeof was !== 'function' || was._step) return; page[name] = function () { return f(was.bind(page), arguments); }; page[name]._step = true; };
+  const wrap = () => {
+    if (page._playLeft || page._playDisposed) { clearInterval(t); return; }
+    over('_quizBack', (was, a) => (g.diceOff === 'kid' && a[0] === true ? undefined : was(...a)));
+    over('_quizWatch', (was, a) => { if (g.diceOff !== 'kid') return was(...a); const q = a[0]; setTimeout(() => { if (page._quizNow === q) page._quizUp(q); }, 700); });
+  };
+  const t = setInterval(wrap, 100); wrap();
+}
+
 function boot(page) {
+  steps(page);
   loadKit(page);
   wrapParaLimit(page);
   loadProbe(page);
