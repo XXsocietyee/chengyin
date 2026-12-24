@@ -6,11 +6,16 @@
 //   quiz          { show 页面根上那一个开着, lock 正文不让滚, veil 正文收起（ms 毫秒淡掉，第 lo 到 hi 段一下子收）, fold 正往回收, kept 收回去过、外壳留着, data 给外壳的 }
 const { TYPE_OF, pickPlayKit } = require('./playkit-view.js')
 const { mineMap } = require('./story-continuous.js')
+const { doneStopCard } = require('./flow-walk.js')
+const storyResume = require('./story-resume.js')
+const cyModal = require('../../../utils/modal.js')
+const cyToast = require('../../../utils/toast.js')
 
 const TYPES = ['qa', 'hangman', 'sort', 'match', 'classify', 'branch']   // 主包先挡一道：别的玩法不取分包
 const PACK_MS = 2500     // 分包这么久没到，这一站用现有面板
 const LEFT_MS = 4000     // 点了继续、这么久还停在这一站：把现有面板放出来，不留空白
 const LOOKS = /\blook--(stardust|paper|survival|cyber)\b/
+const SEAT_MS = 8000     // 玩法这么久没消息，把它自己那张带重试的面板放出来
 const DEAF_MS = 500      // 刚走到这一站的半秒不收点击，防误触
 const OFF = { show: false, veil: false, run: null, data: null }
 
@@ -62,6 +67,57 @@ function methods(req) {
   },
 
   /** 页面写 playKit 的那一处从这里过 */
+
+  /* ---------- 开了掷骰的：点一站就开这一站，站点卡一次都不出 ---------- */
+  /** 站点卡原来的入口都到这里：章末那一行、搜到的站、延伸任务、改去的站。同步中、本场结束、没解锁在 openSheet 里先判过。true = 接住了 */
+  _quizTap(node) {
+    if (!(this.data.dice || {}).on) return false
+    if (node.done) { const c = doneStopCard(node, this.data.nodes, '', null); this.diegetic(c.name + ' · ' + c.result); return true }
+    const { ahead } = this._sheetFacts(node)
+    if (ahead) { cyToast('先完成：' + ahead); return true }
+    if (this._quizAppeal(node)) return true
+    this._quizAsk(node.nodeId)
+    return this._quizGo(node)
+  },
+  /** 到站被拦、能申诉的：原来写在站点卡上的「申诉」「重新确认」，再点这一站时问 */
+  _quizAppeal(node) {
+    const id = str(node.nodeId), v = this.data.guardAppealView, g = this.data.arrivalGuard || {}
+    if (v && v.state === 'FOUND' && v.result && v.result.canReverify && str((v.reference || {}).nodeId) === id) { this.reverifyGuardArrival(); return true }
+    if (!g.appealable || str(g.nodeId) !== id || v && v.command) return false
+    cyModal.show({ title: '本次到达未记录', content: g.message || '', confirmText: '我已到达', cancelText: '申诉', success: (r) => { if (this._playDisposed) return; if (r && r.confirm) this._quizGo(node); else this.appealArrivalFromSheet() } })
+    return true
+  },
+  /** 开这一站：有玩法就开，只要到达的直接走到达。定位那一问在 startGame 的 _startGate，问完才开 */
+  _quizGo(node) {
+    const id = str(node.nodeId), now = this.data.advancedPlay || {}
+    if (!(this.data.dice || {}).on) return false
+    if (now.show && now.node && str(now.node.nodeId) === id) { if (now.err) this.retryAdvancedStart(); return true }   // 快点两下
+    if (this._leadHolds(node.chapterId)) {
+      if (this._autoInlined) delete this._autoInlined[id]
+      this.diegetic('本章还没开启，等队长放行')
+      return true
+    }
+    if (!node.hasTemplate && (this._quizAuto || {})[id]) return true   // 读到就开的只开玩法，不替玩家到站
+    if (this.data.storyMap) this.setData({ storyMap: false })
+    if (!this.data.chapterFull) this.openChapterFull()
+    this.setData({ 'sheet.node': node })
+    if (node.hasTemplate) this.startGame(); else this.onSheetGoTap()
+    return true
+  },
+  /** 关都过了，马上开题：正文里没有这一站的，在最后补上这一站，题从它前面那段话里长出来；没打开的提示和重试也在这一行 */
+  _quizSeat(node) {
+    const id = str(node.nodeId), ps = this.data.chapterParas || [], n = ps.length
+    storyResume.patch(this._runSessionScope(), { openNodeId: id })
+    this._storyOpenNode = true
+    if (!this.data.chapterFull) return
+    this._flowInlineOpen = id
+    clearTimeout(this._quizN)
+    this._quizN = setTimeout(() => { const a = this.data.advancedPlay || {}; if (!this._playDisposed && a.show && !a.err && str((a.node || {}).nodeId) === id && !(this.data.playKit || {}).kit) this._quizPanel() }, SEAT_MS)
+    if (ps.some((p) => (p.kind === 'game' || p.kind === 'kit') && str(p.nodeId) === id)) return
+    this.setData({ ['chapterParas[' + n + ']']: { i: n, kind: 'game', nodeId: node.nodeId, text: node.name || '', url: '', audioKey: 'ch' + n, in: true, dir: 'up', d: 0 }, paraLimit: Math.max(this.data.paraLimit || 0, n + 1) })
+  },
+  /** 玩法自己画的那张面板（留言这类没有题面的、一直没消息的）放出来 */
+  _quizPanel() { if ((this.data.dice || {}).on && (this.data.advancedPlay || {}).inline) this.setData({ 'advancedPlay.inline': false }) },
 
   /* ---------- 该不该接 ---------- */
   _quizKey(kit) { return [(this.data.advancedPlay.node || {}).nodeId, kit && kit.sessionId].map(str).join('|') },
@@ -132,8 +188,8 @@ function methods(req) {
     this._quizAsk(this._quizNode()); clearTimeout(this._quizS); this._quizAgain()
     return true
   },
-  /** 这一站开过新题面：再点卡直接开，不弹开始弹窗 */
-  _quizSeen(nodeId) { return !!(this._quizDid || {})[str(nodeId)] },
+  /** 这一站开过新题面：再点卡直接开，不弹开始弹窗。开了掷骰的从来不弹 */
+  _quizSeen(nodeId) { return !!(this.data.dice || {}).on || !!(this._quizDid || {})[str(nodeId)] },
 
   /* ---------- 关 ---------- */
   _quizDrop() {
@@ -173,7 +229,7 @@ function methods(req) {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
+  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
 
   /* ---------- 外壳说的 ---------- */
   onQuizAct(e) { this._quizHear(e.detail.type, e.detail.payload || {}) },

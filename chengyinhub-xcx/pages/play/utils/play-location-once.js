@@ -70,13 +70,14 @@ function methods() {
     _recheckLocationSetting(toastIfOff) {
       if (this._playLocationDeclined) { this._pendingStart = null; if (toastIfOff) this._locationDeclinedToast(); return; }
       if (this._locationRequesting) return;
+      const next = (this.data.dice || {}).on ? this._pendingStart : null;   // 开了掷骰的:换个方式开局以后接着做被拦下的那一步
       if (!this._locConsent) { this._locWait = -Math.abs(this._locWait); if (toastIfOff) { this._locAsked = false; this.requestPlayLocation(); } return; }   // z53:问过没回答,微信授权过也不静默读;负号 = 切过后台又回来了
       if (typeof wx.getSetting !== 'function') { if (toastIfOff) this._locationDeclinedToast(); return; }
       wx.getSetting({
         success: (r) => {
           const granted = !!(r && r.authSetting && r.authSetting['scope.userLocation'] === true);
           if (granted && !this.data.gpsOk) this._relocateSilently();
-          else if (!granted) { this._pendingStart = null; if (toastIfOff) this._locationDeclinedToast(); }
+          else if (!granted) { this._pendingStart = null; if (toastIfOff) this._locationDeclinedToast(next); }
         },
         fail() { if (toastIfOff) this._locationDeclinedToast(); },
       });
@@ -162,13 +163,24 @@ function methods() {
       return !(this.data.nodes || []).some((n) => n && n.done && n.lat && n.lng && (this._runStartedFact === true || !(n.skipped || /^SKIPPED$/i.test(String(n.completionMode || '')))));   // 业主 12-22:跳过的站不算开局(服务端判已开局的除外)
     },
     /** 开局闸:在打开首站玩法之前就判定位 / 距离,不让玩家答完才被拒。返回 true = 已拦下(resume 会在条件满足后接着做) */
-    _startGate(node, resume) {
-      if (!node || node.done || !node.lat || !node.lng || Number(this.data.mode) !== 1 || this.data.isPreview || this.data.isMock
-        || this._freeStart() || !this._startAskNeeded() || this._isStoryGame(node) || this._advancedReadyNodeId === node.nodeId) return false;
+    _startGate(node, resume) { return !!node && this._advancedReadyNodeId !== node.nodeId && this._startAsk(node, resume); },
+    /** 上面那道关本身。开了掷骰的,点站和到达(onArriveTap)都走这一份,条件一样:点站时问过,答完就不再问;没有坐标的站也在点站时问 */
+    _startAsk(node, resume) {
+      const dice = !!(this.data.dice || {}).on, placed = !!(node && node.lat && node.lng);
+      if (!node || node.done || !placed && !dice || Number(this.data.mode) !== 1 || this.data.isPreview || this.data.isMock
+        || this._freeStart() || !(placed ? this._startAskNeeded() : this._startLocationNeeded()) || this._isStoryGame(node)) return false;
+      if (dice) { this._savedStart(); if (this._deskStart()) return false; }
       // CG-ALL-11:选了替代站 / 桌面完成开局,距离与定位由到达请求带 startMode 交服务端判
-      if (typeof this._chosenStartMode === 'function' && this._chosenStartMode()) return false;
+      if (typeof this._chosenStartMode === 'function' && this._chosenStartMode()) {
+        if (!dice || this.data.gpsOk) return false;
+        this._setPendingStart(resume); this.onEnableLocation(); return true;   // 替代站也要定位,先开再做题
+      }
       if (!this.data.gpsOk) {
         this._savedDecline();
+        if (dice && this._locAsked && this._startLocationNeeded()) {   // 问过没开:都在开题之前拦下,不留到答完
+          if (!this._declinedDesk(resume) && !(this._playLocationDeclined && this._offerStartModes(resume))) this._locateThen(resume);
+          return true;
+        }
         if (this._locAsked) return typeof this._declinedDesk === 'function' && this._declinedDesk(resume);   // 问过没开:有站点码走扫码到达;没码可扫 = 先问「按桌面完成?」再开玩法(z49 Q107c,原来玩完才在到达时问)
         this._locateThen(resume); return true;
       }
@@ -182,9 +194,9 @@ function methods() {
     /** 系统里已授权时静默取一次 */
     _relocateSilently() { if (!this._playLocationDeclined) this._answerLoc({ confirm: true, cancel: false }); },
     /** 问过、没开定位时点「到达」:不再弹说明,只给一句轻提示;站点卡的主按钮此时已是「扫码到达」 */
-    _locationDeclinedToast() {
+    _locationDeclinedToast(resume) {
       // CG-ALL-11:本局还没开局时,给「换个方式开局」(替代站 / 桌面完成),而不只是一句提示
-      if (typeof this._offerStartModes === 'function' && this._offerStartModes()) return;
+      if (typeof this._offerStartModes === 'function' && this._offerStartModes(resume)) return;
       cyToast(this._freeStart() || !this._hasStationCodes() ? '定位未开启' : '定位未开启，可扫码到达');
     },
     /** 定位说明里点「扫站点码」:有要到的站就直接打开扫码到达(扫的是站点码);到达规则不变 */
