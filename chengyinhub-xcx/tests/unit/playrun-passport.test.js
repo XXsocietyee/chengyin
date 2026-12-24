@@ -467,8 +467,8 @@ for (const look of TAIL) {
   test(`${look}：盖完章停住不自己翻；往上划到底、划回两页、从中间就地合上，合上到票夹不超过 2.2 秒`, async () => {
     const m = mount({ look, film: true, data: { ...full({ url: 'map.jpg', title: 'x' }), wait: true } }), r = reel(m);
     try {
-      await r.stamped(); const n = m.vm._job.sceneBook.sheets, { hand } = r.film(); assert.deepEqual([hand.at, hand.end], [n, n + 4]); await m.run(3000); assert.equal(hand.at, n, '自己翻了'); await until(m, () => !hand.busy, '纸角落回去'); assert.equal(r.d.pair, null);
-      for (let i = n + 1; i <= n + 4; i += 1) { await r.to(i); assert.equal(!!r.d.pair, i === n + 3, `第 ${i} 页`); } assert.ok(r.d.say.length > 0); await r.to(n + 3); assert.ok(r.d.pair); m.vm.onAct({ currentTarget: { dataset: { type: 'save' } } }); assert.deepEqual(r.acts(), ['save']); await r.to(n + 2); assert.equal(r.d.pair, null);
+      await r.stamped(); const n = m.vm._job.sceneBook.sheets, { hand } = r.film(); assert.deepEqual([hand.at, hand.end], [n, n + 4]); await m.run(3000); assert.equal(hand.at, n, '自己翻了'); await until(m, () => !hand.busy, '纸角落回去'); assert.equal(r.d.pair, false);
+      for (let i = n + 1; i <= n + 4; i += 1) { await r.to(i); assert.equal(!!r.d.pair, i === n + 3, `第 ${i} 页`); } assert.ok(r.d.say.length > 0); await r.to(n + 3); assert.ok(r.d.pair); m.vm.onAct({ currentTarget: { dataset: { type: 'save' } } }); assert.deepEqual(r.acts(), ['save']); await r.to(n + 2); assert.equal(r.d.pair, false);
       const seen = [], { sceneBook } = m.vm._job, { scene } = sceneBook; sceneBook.scene = (...a) => { seen.push(a); return scene(...a); }; m.vm.onButton(); const t0 = Date.now(); await until(m, r.done, '合好', 2600); assert.ok(Date.now() - t0 <= 2360, `${Date.now() - t0}`); assert.ok(seen.every((a) => a[0] === 'home' && a[3].at === n + 2), '先翻到别处再合'); assert.equal(r.d.wallet, true);
     } finally { m.end(); }
   });
