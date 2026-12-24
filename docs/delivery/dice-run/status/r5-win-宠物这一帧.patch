@@ -1,0 +1,39 @@
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-duel/engine/pet-port.js b/chengyinhub-xcx/pages/playrun/components/run-duel/engine/pet-port.js
+index e40d7dbce..c6243a1a2 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-duel/engine/pet-port.js
++++ b/chengyinhub-xcx/pages/playrun/components/run-duel/engine/pet-port.js
+@@ -16,7 +16,7 @@ function petPort(view, comp, say) {
+     at: () => call('at') || { x: 0, near: 0.35 },
+     say: (t, q) => say(t, q && q.ms), hush: () => say('')
+   };
+-  ['act', 'pose', 'to', 'put', 'shade', 'squash', 'lean', 'enter', 'leave', 'stop', 'glow', 'ripple'].forEach(m => { o[m] = (...a) => call(m, ...a); });
++  ['act', 'pose', 'to', 'put', 'shade', 'drawn', 'squash', 'lean', 'enter', 'leave', 'stop', 'glow', 'ripple'].forEach(m => { o[m] = (...a) => call(m, ...a); });
+   /* 跳：高矮按世界坐标算，和骰子同一把尺。组件自带的 hop 是按宠物模式那个小个子定的，掷骰这儿会跳到两倍多高，所以自己算好离地多少再交给 raise */
+   let y = 0, v = 0, air = false; const lift = h => call('raise', h);
+   o.hop = n => { v = 8 + Math.min(n === undefined ? 1 : n, 4) * 1.7; air = true; call('squash', 2.2); };
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-ground/index.js b/chengyinhub-xcx/pages/playrun/components/run-ground/index.js
+index 920a16a44..bf6667c87 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-ground/index.js
++++ b/chengyinhub-xcx/pages/playrun/components/run-ground/index.js
+@@ -68,7 +68,7 @@ Component({
+     press(...a) { return !!this._call('press', this._at(a)); }, stroke(...a) { return !!this._call('stroke', this._at(a)); }, loose() { this._call('loose', []); }, prod(...a) { return this._call('prod', this._at(a)) || ''; }, tuft(...a) { this._call('tuft', this._at(a)); }, hold(...a) { this._call('hold', this._at(a)); }, fling(...a) { return this._call('fling', a) || NO(); },
+     onSay() { this._call('bubble', []); },
+     /* ---- 接口 ---- */
+-    act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
++    act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, drawn() { return this._s && this._s.drawn(); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
+     say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._call('glow', a); },
+     to(...a) { return this._call('to', a) || NO(); }, enter(...a) { return this._call('enter', a) || NO(); }, leave(...a) { return this._call('leave', a) || NO(); }, good(...a) { return this._call('good', a) || NO(); }, bad(...a) { return this._call('bad', a) || NO(); },
+     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js b/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js
+index f20c2381f..1c9fce9b0 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js
++++ b/chengyinhub-xcx/pages/playrun/components/run-ground/scene.js
+@@ -158,6 +158,8 @@ function createScene(o) {
+     top: 0, st: null, body: { hop: 0, squash: 0, lean: 0 }, frame, paint, to, enter, leave, say, hush, box,
+     act(n, ms, x) { if (away) return; stopWalk(); mover.stop(); actor.act(n, ms, x); }, pose(n, f, x) { if (away) return; stopWalk(); mover.stop(); actor.pose(n, f, x); },
+     put(q) { off = null; sink = 0; const had = mover.moving; mover.place(q); if (had && /^walk/.test(actor.want || '')) actor.act('idle'); }, at: () => spot(),
++    /* 这一刻真正画出来的那一帧 {name, frame, flip, prev, mix}：输赢那段的光要按它的轮廓让开 */
++    drawn: () => s.st,
+     shade(q) { tint = { dark: clamp((q && q.dark) || 0, 0, 1), rim: clamp((q && q.rim) || 0, 0, 1), color: (q && q.color) || WHITE }; },
+     /* ---- 手指。位置都是组件里的 css px ---- */
+     /* 按住：手指下面那一块陷下去；挪：毛跟着歪；松手：弹回来。不在身上返回 false */

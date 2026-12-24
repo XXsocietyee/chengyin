@@ -12,7 +12,7 @@
      next、onHand  后面还有一段要多少毫秒（递线索）；到了该交接的时候叫一次 onHand，之后不再碰宠物；这时叫 leave() 只收灯，不跳到终点
      skin    {k, a, f, g1, …}，不给就按 look、pal 从 skin.js 取
    演完以后画面停着不动，等 leave() 慢慢收灯，或 free() 立刻收掉。 */
-const G = require('./gl.js'), S = require('./shaders.js'), T = require('./timeline.js'), { lightOf, groundOf } = require('./skin.js'), MASK = require('./mask.js'), { CLIP, FADE, frameAt } = require('../../run-pet/clips.js'), { aim } = require('../../run-duel/engine/ease.js');
+const G = require('./gl.js'), S = require('./shaders.js'), T = require('./timeline.js'), { lightOf, groundOf } = require('./skin.js'), MASK = require('./mask.js'), { CLIP, FADE, frameAt } = require('../../run-pet/clips.js'), { sizeOf } = require('../../run-pet/pets.js'), { aim } = require('../../run-duel/engine/ease.js');
 const { clamp, sm } = T, LIVE = new WeakMap(), KIT = new WeakMap();
 const p3 = v => !v ? null : Array.isArray(v) || v.length === 3 ? [v[0], v[1], v[2]] : [v.x, v.y, v.z];
 const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -54,6 +54,8 @@ function cellsMesh(gl, cells) { const c = [], k = [], id = [], ix = []; cells.fo
 function playWin(o) {
   const { scene, die, rival, pet } = o, gl = scene.gl, view = scene.view, clock = o.clock || scene.clock, skin = skinOf(o), quiet = o.reduced != null ? !!o.reduced : !!scene.reduced, who = o.who || 'peng', has = !!MASK.PETS[who];
   { const was = LIVE.get(scene); if (was) was.free(); }   // 上一把的痕迹还在，先收掉
+  /* 五只个头不一样，box() 给的是各自头顶那么高；轮廓都按同一个身高缩的，先换回来，不然矮的那几只轮廓小一圈，耳朵会被盖住 */
+  const grow = has ? .98 / sizeOf(who).top : 1;
   const call = (who, what, a) => { if (who && typeof who[what] === 'function') return who[what].apply(who, a || []); }, feel = n => { if (o.feel) o.feel(n); }, C = c => G.rgb(c), onGround = p => { const D = view.dist(p.y); return p3(view.ground(D, (p.x - view.W / 2) * D / view.f)); };
 
   /* ---------- 谁在哪儿 ---------- */
@@ -77,9 +79,9 @@ function playWin(o) {
   const t0 = clock.now(); let base = t0, over = false, dead = false, skipped = false, bye = null, i = 0, sag = 0, shiver = 0, gold = false, lt = t0, tall = 1, tallTo = 1, sq = 0, sqv = 0, ln = 0, lnv = 0, turn = false, want = { n: 'idle', f: 10 }, cur = { n: 'idle', t: t0, t0: t0 - 1e3 }, old = null, seen = 10, was = '', lensWas = '', petWas = '', done; const promise = new Promise(r => { done = r; });
   const gnd = groundOf(o.look, o.pal), marks = { tier: plan.tier, before: Math.round(plan.before), free: Math.round(plan.tFree), tail: Math.round(plan.tEnd), end: 0 }, U = { vp: new Float32Array(16), cam: [0, G.EYE, 0], S: [view.W, view.H], res: [1, 1], D: [0, 0], A, B, P, pn: [0, 1], psz: [1, 1], petBox: [0, 0, 1, 0], hL: 3, rb: 1.4, cB: C(skin.hers), cX: C(skin.miss), cU: C(skin.empty), cnt: plan.need, sz: way.size, pxk: 1 / view.f, ff: view.f, Rm: 34, org: o.org || [0, 0], gain, low: gnd.low.map(v => v / 255), lamp: gnd.lit.map(v => v / 255), pool: gnd.pool, skyc: C(skin.sky || skin.g1), flr: skin.floor || 0, pc: (MASK.TINT[who] || MASK.TINT.peng).map(v => v / 255), pdir: [.7, -.6], vh: view.H };
   const colA = C(skin.a), colF = C(skin.f), goldA = C(skin.gold[0]), goldF = C(skin.gold[1]), snow = C(skin.snow); let u = T.at(plan, 0), fade = 1;
-  /* 它这一刻画出来的是哪一帧。能问就问（pet.look() 给 {name, frame, flip, prev, mix}），问不到就照 run-pet/actor.js 的规矩自己数：换动作叠 FADE 毫秒，叠完才换下一个 */
+  /* 它这一刻画出来的是哪一帧。能问就问（pet.drawn() 给 {name, frame, flip, prev, mix}），问不到就照 run-pet/actor.js 的规矩自己数：换动作叠 FADE 毫秒，叠完才换下一个 */
   const look = (what, a, side) => { const now = clock.now(), f = what === 'pose' ? a[1] : null; tallTo = TALL[a[0]] || 1; turn = !!side; if (f == null && want.f != null && want.n === a[0]) cur.t = now - (want.f + .01) * 1000 / CLIP[a[0]].fps; want = { n: a[0], f }; };
-  const drawn = () => { const s = call(pet, 'look'); if (s && s.name) return s; const now = clock.now(), frame = () => (want.f != null && want.n === cur.n ? want.f : frameAt(cur.n, now - cur.t, quiet)); if (old && (quiet || now - cur.t0 >= FADE)) old = null; if (!old && cur.n !== want.n) { old = quiet ? null : { name: cur.n, frame: seen, flip: false }; cur = { n: want.n, t: now, t0: now }; } seen = frame(); return { name: cur.n, frame: seen, flip: false, prev: old, mix: old ? (now - cur.t0) / FADE : 1 }; };
+  const drawn = () => { const s = call(pet, 'drawn'); if (s && s.name) return s; const now = clock.now(), frame = () => (want.f != null && want.n === cur.n ? want.f : frameAt(cur.n, now - cur.t, quiet)); if (old && (quiet || now - cur.t0 >= FADE)) old = null; if (!old && cur.n !== want.n) { old = quiet ? null : { name: cur.n, frame: seen, flip: false }; cur = { n: want.n, t: now, t0: now }; } seen = frame(); return { name: cur.n, frame: seen, flip: false, prev: old, mix: old ? (now - cur.t0) / FADE : 1 }; };
   /* 交接：宠物让给后面那一段，只叫一次 */
   let handed = false; const hand = () => { if (handed || plan.tHand == null) return; handed = true; sag = shiver = 0; if (o.onHand) o.onHand(); };
   const run = c => { if (handed && c.who !== 'die' && c.who !== 'feel' && c.who !== 'tone') return; if (c.who === 'feel') feel(c.what); else if (c.who === 'pet') { if (c.what === 'pose' || c.what === 'act') look(c.what, c.a, c.turn); if (c.what === 'squash' && !quiet) sqv += c.a[0]; if (c.what === 'lean' && !quiet) lnv += c.a[0] * 2.4; call(pet, c.what, c.a); } else if (c.who === 'die') call(die, c.what, c.a); else if (c.who === 'rival') { if (c.what === 'off') call(rival, 'glow', ['off']); else call(rival, c.what, c.a); } else if (c.who === 'sag') sag = c.what; else if (c.who === 'shiver') shiver = c.what; else if (c.who === 'tone') gold = true; };
@@ -113,7 +115,7 @@ function playWin(o) {
   function uniforms() {
     const v = view, w = gl.drawingBufferWidth || v.W, hh = gl.drawingBufferHeight || v.H, p = call(die, 'at') || at0, q = call(rival, 'at'), b = call(pet, 'box'); G.matrix(v, U.vp); U.cam[0] = v.dx || 0; U.cam[2] = -(v.dz || 0); U.S[0] = v.W; U.S[1] = v.H; U.vh = v.H; U.res[0] = v.W / w; U.res[1] = v.H / hh; U.hzn = 1 - 2 * v.hz / v.H; U.dpr = w / v.W; U.f = v.f; U.px = v.f * U.dpr;
     U.D[0] = p.x / v.W * 2 - 1; U.D[1] = 1 - p.y / v.H * 2; U.r = p.r * .795; U.da = [p.x, p.y, p.r, dep(A[2])]; U.db = q ? [q.x, q.y, q.r, dep(B[2])] : [0, 0, 0, 1e6];
-    if (b && b.h) { const D = Math.max(1, dep(P[2])); U.petBox = [b.x, b.bottom, Math.max(b.w, b.h * 1.02), has ? b.h : b.h * tall * clamp(1 + sq, .6, 1.4)]; { const k = clamp(sq, -.4, .35), s = drawn(), at = q => { const i = cellOf(q.name, q.frame); return [(i & 7) / 8, (i >> 3) / 4, has ? 1 : 0, q.flip ? -1 : 1]; }, m = s.prev ? clamp(s.mix, 0, 1) : 1; U.mask = K && K.M.mask.t; U.cell = at(s); U.cel2 = s.prev ? at(s.prev) : U.cell; U.fade = [Math.min(1, m * 1.4), s.prev ? 1 - m * m : 0]; U.bend = [1 - k * .7, 1 + k, ln]; } U.psz = [U.petBox[2] * D / v.f, U.petBox[3] * D / v.f]; const nx = U.cam[0] - P[0], nz = U.cam[2] - P[2], l = Math.hypot(nx, nz) || 1; U.pn = [nx / l, nz / l]; }
+    if (b && b.h) { const D = Math.max(1, dep(P[2])); U.petBox = [b.x, b.bottom, Math.max(b.w, b.h * grow * 1.02), has ? b.h * grow : b.h * tall * clamp(1 + sq, .6, 1.4)]; { const k = clamp(sq, -.4, .35), s = drawn(), at = q => { const i = cellOf(q.name, q.frame); return [(i & 7) / 8, (i >> 3) / 4, has ? 1 : 0, q.flip ? -1 : 1]; }, m = s.prev ? clamp(s.mix, 0, 1) : 1; U.mask = K && K.M.mask.t; U.cell = at(s); U.cel2 = s.prev ? at(s.prev) : U.cell; U.fade = [Math.min(1, m * 1.4), s.prev ? 1 - m * m : 0]; U.bend = [1 - k * .7, 1 + k, ln]; } U.psz = [U.petBox[2] * D / v.f, U.petBox[3] * D / v.f]; const nx = U.cam[0] - P[0], nz = U.cam[2] - P[2], l = Math.hypot(nx, nz) || 1; U.pn = [nx / l, nz / l]; }
     U.cA = gold ? goldA : colA; U.cF = gold ? goldF : colF; U.onp = u.on * fade; U.petHers = u.petHers * fade; U.solid = quiet ? fade : clamp((clock.now() - base) / 143, 0, 1) * fade; { const dx = U.D[0] * v.W / 2 + v.W / 2 - (b ? b.x : 0), dy = (b ? b.bottom - b.h * .5 : 0) - p.y, l = Math.hypot(dx, dy) || 1; U.pdir = [dx / l * (turn ? -1 : 1), dy / l]; } U.sec = (clock.now() - base) / 1000; ['dim', 'ka', 'kb', 'lit', 'glo', 'au', 'core', 'veil', 'op', 'amp'].forEach(k => { U[k] = u[k] * fade; }); ['t', 'R', 'aR', 'aP', 'full', 'rim', 'beams', 'spin', 'head', 'tot', 'few', 'ember', 'bright', 'bk'].forEach(k => { U[k] = u[k]; });
   }
   const show = (name, m, opt, extra) => { const q = extra ? Object.assign({}, U, extra) : U; G.draw(gl, K.P[name], m, q, opt); };
@@ -123,7 +125,10 @@ function playWin(o) {
   layer(-3, () => { if (U.dim > .004 || U.ka > .004 || U.kb > .004 || U.lit > .004) show('ground', K.M.quad); });
   layer(-1, () => { if (U.op > .004) show('step', cells); });
   layer(-.5, () => { if (!(U.glo > .01)) return; if (skin.k === 1) show('fan', K.M.quad, null, { edge: 1 }); show('fan', K.M.quad, { add: true }, { edge: 0 }); });   // 纸片先压一圈影子，再把亮的加上去
-  layer(-.4, () => { if (U.petBox[3] > 1 && (U.dim > .004 || U.onp > .004)) show('pet', K.M.quad); });
+  layer(-.4, () => {   // 只画它那一块，别的地方不费劲
+    if (!(U.petBox[3] > 1 && (U.dim > .004 || U.onp > .004))) return; const b = U.petBox, r = b[3] * 1.1, kx = 1 / U.res[0], ky = 1 / U.res[1];
+    gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor((b[0] - r) * kx), Math.floor((view.H - b[1] - b[3] * .45) * ky), Math.ceil(r * 2 * kx), Math.ceil(b[3] * 2.2 * ky)); show('pet', K.M.quad); gl.disable(gl.SCISSOR_TEST);
+  });
   if (puffs) layer(11, () => { if (!skipped) show('puff', puffs, { points: true }); });
   if (K && K.M.dust && !quiet) layer(21, () => { if (u.dust >= 0 && U.amp > .004) show('dust', K.M.dust, { add: true, points: true }, { t: u.dust, cF: skin.k === 2 && !gold ? snow : U.cF }); });
   layer(41, () => { if (U.core > .004 || U.veil > .004) show('air', K.M.quad, { add: true }); });

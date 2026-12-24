@@ -65,6 +65,9 @@ test('它那颗灭到几成和网页一样：大胜灭不透，险胜、二十�
   const d = o => T.plan(Object.assign({ kind: 'mid', need: 16, n: 16 }, o)); const big = d({ ok: true, n: 19, total: 22 }), edge = d({ ok: true, total: 16 }), crit = d({ ok: true, n: 20, total: 20, crit: true }), miss = d({ ok: false, n: 9, total: 9 });
   assert.ok(big.dark > 0 && big.dark < .5, String(big.dark)); assert.equal(edge.dark, 1); assert.equal(crit.dark, 1); assert.equal(T.at(miss, miss.tEnd).off, 0); assert.equal(T.at(big, big.tEnd).off, big.dark);
 });
+test('五只个头不一样：各自的框高换回同一个身高，轮廓才不会小一圈', () => {
+  const { SIZE } = require('../../run-pet/pets.js'), body = 190; for (const who of Object.keys(SIZE)) { const s = stage(make('mid', '大胜')), seen = []; s.pet.box = () => ({ x: 150, top: 406 - body * SIZE[who].top, bottom: 406, w: 100, h: body * SIZE[who].top }); Object.assign(s.F.gl, { getProgramParameter: () => 1, getActiveUniform: () => ({ name: 'petBox', type: 'FLOAT_VEC4', size: 1 }), uniform4fv: (at, v) => { seen.push(v[3]); } }); const w = s.play({ who }); s.go(1000); w.free(); assert.ok(seen.length, who); seen.forEach(h => assert.ok(Math.abs(h - body * .98) < .01, who + ' ' + h)); }
+});
 test('engine 不碰 wx、不随机点数、不用定时器、不引依赖', () => { const d = path.join(__dirname, '../engine'); fs.readdirSync(d).filter(f => /\.js$/.test(f)).forEach(f => { const s = fs.readFileSync(path.join(d, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); assert.ok(!/\bwx\.|Math\.random|setTimeout|setInterval|Date\.now|performance\.|new Function|\beval\(|document\.|window\./.test(s), f); (s.match(/require\('([^']+)'\)/g) || []).forEach(q => assert.ok(/'\.\.?\//.test(q), f + q)); }); });
 test('亮几格：赢了亮满要够的那几格，掷出 20 要 22 也亮满 22；没赢掷出几点亮几格', () => {
   for (const kind of ['first', 'mid', 'end']) for (let need = 11; need <= 22; need++) for (let total = 1; total <= 24; total++) for (const n of [Math.min(20, total), 20]) {
