@@ -43,4 +43,5 @@ test('真页面点「我已到达」到题出来：底下一次都不垫', { tim
   p.setData = function (d, cb) { if (d.tail) all.push(Object.keys(d).join()); return set.call(this, d, cb) }
   p._tailSet = null; p._sky = true; p._tailOn(); p._storyAt = 900; p._storyTop = 900
   p.goStop(9001); await w.until(w.can, '题'); await K.sleep(200); assert.deepEqual(all, [])
+  p.setData({ quiz: Object.assign({}, p.data.quiz, { land: true }) }); p._going = { id: '9001' }; p.setData({ chapterRoute: { count: 1, stops: [] } }); assert.deepEqual(all.filter((k) => /chapterRoute/.test(k)), [], '到站路上一律不垫'); p._going = null
 })
