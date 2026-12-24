@@ -7,7 +7,9 @@ const { canvasClock } = require('../../core/clock.js');
 const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js');
 const { idOf } = require('./pets.js');
-const { petOf } = require('../../core/pet.js');
+const { PETS } = require('../../core/pet.js');
+/* 读屏用的名字，挂上去就不变，不走 setData */
+const NAMES = Object.keys(PETS).reduce((o, k) => Object.assign(o, { [k]: PETS[k].name }), {});
 const { petArt } = require('../../skins/assets-manifest.js');
 const { setBig } = require('./bubble.js');
 /* 微信里的字号设置换成倍数，和 utils/font-scale.js 一样算；不引它是因为对拍的工具只装 pages/playrun */
@@ -22,7 +24,7 @@ const RISE = 34, NOD = [[208, 'translateY(-5px) scale(1.07)'], [182, 'scale(.98)
 Component({
   behaviors: [base],
   properties: { mode: { type: String, value: 'corner' } },
-  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', nod: '', pre: false, move: '', tucked: false, name: '' },
+  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', nod: '', pre: false, move: '', tucked: false, names: NAMES },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
@@ -36,7 +38,7 @@ Component({
     _build() {
       const d = this.data, key = d.show ? [d.pet, d.mode].join() : ''; if (key === this._key) return;
       this._drop(); this._key = key; if (!key) return; setBig(fontScale());
-      this.setData({ name: petOf(d.pet).name }); const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2);
+      const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2);
       this._core = createPet({ base: () => (this._clk ? this._clk.now() : 0),
         make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), W: win.windowWidth, H: win.windowHeight, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
         sheets: clock => createSheets({ clock, resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
