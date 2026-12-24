@@ -23,7 +23,7 @@ async function createRoleContext(browser, roleKey, options = {}) {
   if (!fixture) throw new Error(`Unknown role key: ${roleKey}, valid: ${ROLE_KEYS.join(', ')}`)
 
   const context = await browser.newContext({
-    baseURL: options.baseURL || 'http://localhost:80',
+    baseURL: options.baseURL || process.env.E2E_BASE_URL || 'http://localhost:8090',
     viewport: { width: 1440, height: 900 },
     ...options,
   })

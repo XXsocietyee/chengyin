@@ -91,3 +91,24 @@ test('做题时宠物身上没有接手的一块，气泡只有能点的时候�
   assert.match(read('q-shell', 'index.wxss'), /\.qs__pet\{[^}]*pointer-events:none/);
   L.forEach(({ n }) => Object.keys(n.at).forEach((k) => assert.ok(!/^catch:?touch/.test(k), `宠物 ${cls(n)} 吃掉了 ${k}`)));
 });
+
+/* ---------- 手机的 Skyline：骰子那几层不许被故事页盖住、不许被裁没（12-24 真机） ---------- */
+const layers = require('./layers.js'), parse2 = require('../story/lib/wxml.js').parse;
+test('playrun 的组件里没有 fixed：它会跳到页面根上比层级，骰子整层就看不见了', () => {
+  layers.walk(C, /\.(wxss|wxml)$/).forEach((f) => assert.ok(!/position\s*:\s*fixed/.test(fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '')), path.relative(X, f) + ' 用了 fixed，改 absolute'));
+});
+test('playrun 里没有「外层没高度、里面全是绝对定位」：它在手机上会把里面裁没', () => {
+  layers.walk(path.join(X, 'pages/playrun'), /\.wxml$/).forEach((f) => assert.deepEqual(layers.scan(f), [], path.relative(X, f)));
+  // 当时出事的那两处，查得出来
+  const css = layers.sheet('.a { position: absolute; top: 0; bottom: 0; } .on { position: absolute; top: 0; bottom: 0; } .rs { color: red; }'), look = (x) => layers.flat(parse2(x), css, (t) => (t === 'run-pet' ? ['position: absolute'] : null)).length;
+  assert.equal(look("<view class=\"{{over ? 'on' : ''}}\"><run-pet /></view>"), 1); assert.equal(look('<view class="on"><run-pet /></view>'), 0);
+  assert.equal(look('<view class="rs"><view class="a">字</view><run-pet wx:if="{{x}}" /></view>'), 1); assert.equal(look('<view class="rs"><view class="a" /><text>字</text></view>'), 0);
+});
+test('总控里直接挂着、自己写了层级的组件都开 virtualHost：不开的话层级出不了自己的外壳，会被掷骰那层压住、按不动', () => {
+  const stage = read('run-stage', 'index.wxml'), parts = [...new Set([...stage.matchAll(/<((?:run|story|q)-[\w-]+)/g)].map((m) => m[1]))].filter((d) => !['run-pet', 'q-shell'].includes(d));   // 这两个外面有自己的一层，层级写在那层上
+  assert.ok(parts.includes('run-duel') && parts.includes('run-open'));
+  parts.forEach((d) => {
+    const css = layers.sheet(read(d, 'index.wxss')), root = parse2(read(d, 'index.wxml')).filter((n) => n.tag && n.tag !== 'wxs')[0], top = String(root.attrs.class).split(/[\s{]/)[0];
+    if (/z-index/.test(css[top] || '')) assert.match(read(d, 'index.js'), /virtualHost: true/, d);
+  });
+});

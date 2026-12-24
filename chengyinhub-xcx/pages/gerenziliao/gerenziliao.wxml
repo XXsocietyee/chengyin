@@ -20,8 +20,8 @@
 </view>
 <!-- 2026-10-30 业主定稿 P-2(V-15 / V-21):Revolut 式资料页 —— 页顶铺主页背景图并套模糊蒙版,头像居中放大、编辑笔在正下方居中;
      字段改成分组列表(字段名 · 当前值 · ›),整行可点,去掉每行右侧的圆形笔按钮。 -->
-<view class="rv-bg" aria-hidden="true">
-  <image class="rv-bg__img" src="{{heroImg}}" mode="aspectFill" />
+<view class="rv-bg {{imgOn.hero ? '' : 'cy-img-ph'}}" aria-hidden="true">
+  <image class="rv-bg__img cy-img-fade {{imgOn.hero ? 'cy-img-fade--on' : ''}}" src="{{heroImg}}" mode="aspectFill" data-fade-key="hero" bindload="onImgFadeLoad" />
   <view class="rv-bg__fade"></view>
 </view>
 <view class="rv-head">

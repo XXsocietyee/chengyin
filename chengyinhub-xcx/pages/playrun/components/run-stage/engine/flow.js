@@ -344,7 +344,7 @@ const ON = {
     if (again && s.run && mark(s.run, again) === again.mark) send(s, again.op, again.args);
   },
   act(s, { name, payload }) {
-    if (name === 'keep' && payload && payload.part) { s.kept = { ...s.kept, [payload.part]: payload.state }; return; } // 恢复球撞了几下，再打开接着
+    if (name === 'keep' && payload && payload.part) { s.kept = { ...s.kept, [payload.part]: payload.state }; if (payload.part === 'points') s.tell.push({ type: 'keep', payload }); return; } // 恢复球撞了几下，再打开接着；分点拨到哪，故事页存在手机上
     if (s.back && name !== 'roll') return; // 正往回走，手上的不算；已经扔出去、还没来得及问的那一掷照问
     if (s.scene === 'quiz' && ['check', 'side', 'kitaction'].includes(name)) s.hurt = ''; // 新交的一份，坏没坏重新等
     if (TO_PAGE.includes(name)) s.tell.push({ type: name, payload: payload || {} });

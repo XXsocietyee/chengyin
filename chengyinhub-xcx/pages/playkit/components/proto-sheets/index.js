@@ -6,7 +6,8 @@
  * 只有分享卡去取主题的小程序码(与通关路线卡同一个接口)。 */
 const B = require('./build.js');
 const Poster = require('./poster.js');
-const { lookKind, rough } = require('../../../../components/proto-pop/deckle.js');
+const { stampModel } = require('../proto-bag/stamps.js');   /* 一路的收藏,和背包同一份 */
+const { lookKind, lookPal, rough } = require('../../../../components/proto-pop/deckle.js');
 
 const OUT_MS = 380;
 
@@ -43,6 +44,15 @@ function snapshot(page) {
   };
 }
 
+/* 掷骰局(页面的 _runPanels,没开的主题没有):这几张卡的数换成服务器给的,规则在 playrun 的 panel-run */
+function diceView(kind, v, page, src, look) {
+  const dice = page && page._runPanels;
+  if (!dice || !v) return v;
+  const d = page.data, story = d.gameModule && d.gameModule.story;
+  const endings = [page._lifeEndingMeta, story && story.ending].concat((d.previewEnding && d.previewEnding.list) || []);
+  return Object.assign(dice.mod.sheet(kind, v, dice.run, Object.assign({}, src, { endings })), { pal: lookPal(look) });
+}
+
 Component({
   options: { multipleSlots: false },
   properties: {
@@ -61,7 +71,9 @@ Component({
     /* 获得物品的小卡:从右侧滑进顶栏背包下面,2.6 秒后滑出(原型 .phone.is-mp .rwd) */
     _reward(r) {
       clearTimeout(this._rt);
-      this.setData({ rw: r, rwOn: false });
+      const dice = (hostOf(this) || {})._runPanels;
+      const art = dice && dice.art(r.t);   /* 掷骰局:左边是这件东西的图,取不到才用第一个字 */
+      this.setData({ rw: art ? Object.assign({}, r, { art }) : r, rwOn: false });
       this._rt = setTimeout(() => {
         this.setData({ rwOn: true });
         this._rt = setTimeout(() => { this.setData({ rwOn: false }); this._rt = setTimeout(() => this.setData({ rw: null }), 500); }, 2600);
@@ -75,7 +87,7 @@ Component({
       const lk = lookKind(this.data.look);
       src.kind = lk;
       const make = { record: B.recordView, rewards: B.rewardsView, hints: B.hintsView, recap: B.recapView, share: Poster.posterModel, settings: B.settingsView }[kind];
-      const v = make ? make(src) : null;
+      const v = diceView(kind, make ? make(src) : null, page, src, this.data.look);
       if (v && Array.isArray(v.rows)) v.rows = v.rows.map((r, _k) => Object.assign({}, r, { _k }));   // 真机 Q107c:行的 i 是图标字(✓ 会重),带位次 _k 作 wx:key
       if (!v) {
         if (kind === 'hints' && page && typeof page.diegetic === 'function') page.diegetic('没有进行中的站');
@@ -83,6 +95,8 @@ Component({
         return;
       }
       v.hasRows = !!(v.rows && v.rows.length);   /* WXML 里不读 .length(视图层渲染为空、判为假,lead DevTools 实测),先在逻辑层算好 */
+      const stamps = kind === 'recap' && page && page._runPanels ? stampModel(src.nodes, this.data.look, src.city) : null;
+      if (stamps) this.setData({ stamps, counts: { stamps: stamps.rows.length } });
       this.setData({ on: kind, out: false, v, lk, rough: lk === 'paper' ? rough(1 + Math.floor(Math.random() * 1e9)) : '' });
       if (kind === 'share') {
         this._qr(page, seq);
@@ -110,6 +124,7 @@ Component({
         fail: () => {} });
     },
     onClose() { this.triggerEvent('close', {}); },
+    onRewardArtErr() { this.setData({ 'rw.art': '' }); },
     /* 设置的开关:仍调页面上原来的方法(与旧工具卡同一组) */
     onPref(e) {
       const page = hostOf(this);

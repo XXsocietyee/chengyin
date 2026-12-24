@@ -30,13 +30,15 @@
   </block>
   <!-- r17 #6(c1 P1-5)常驻「跳过」:开场视频播着 / 飞越动画还没落定时都在右下角(避开胶囊);同级 view,不盖在原生 video 上接点按 -->
   <view class="fv__skip" wx:if="{{!leg && !cardOn && (vmode === 'video' || ready)}}" catchtap="onSkip" aria-role="button" hover-class="op2__go--on" hover-stay-time="80">跳过</view>
+  <block wx:if="{{!(card && card.quick)}}">
   <view class="m3cloud {{cloudGo ? 'go' : ''}}" wx:if="{{!leg && !reducedMotion && !noClouds && !vmode}}">
     <view class="m3cloud__i"></view>
     <view class="m3cloud__i m3cloud__i--2"></view>
     <view class="m3cloud__i m3cloud__i--3"></view>
   </view>
+  </block><!-- 第一章前这一遍没有云：白云比掷骰那屏亮，一出来像闪一下 -->
   <canvas type="2d" id="flyFx" class="op2__fx" wx:if="{{fx}}" aria-hidden="true"></canvas>
-  <view class="op2__black {{blackOff ? 'off' : ''}}"></view>
+  <view wx:if="{{!(card && card.quick)}}" class="op2__black {{blackOff ? 'off' : ''}}"></view>
   <view class="m3lv {{lvOn ? 'on' : ''}}" wx:if="{{!leg && !vmode && !cardOn}}" aria-live="polite" aria-label="第{{lvN || 1}}站"><text>第</text><text class="m3lv__b">{{lvN || 1}}</text><text>站</text></view>
   <view class="m3eta {{etaOn ? 'on' : ''}}" wx:if="{{leg}}" style="{{vars}}" aria-live="polite"><text class="m3eta__b">{{etaM}} 米</text><text class="m3eta__s">约 {{etaMin}} 分钟 · {{etaName}}</text><view class="m3eta__bar"></view></view>
   <!-- 章间路线卡(原型 vmap.js vmLeg .rcard;owner 12-10:换成本程序标准弹层材质 —— 与开场路线卡 .op2__pop 同一套 popskin 外观材质、内边距、字级与主按钮):

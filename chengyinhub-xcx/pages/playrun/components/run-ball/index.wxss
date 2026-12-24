@@ -1,5 +1,5 @@
 /* 比宠物高 */
-.rb { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 45; opacity: 0; transition: opacity .4s; }
+.rb { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 45; opacity: 0; transition: opacity .4s; }
 .rb--on { opacity: 1; }
 .rb__high { position: absolute; left: 0; right: 0; top: 0; height: 230px; background: linear-gradient(rgb(8, 14, 24) 72%, rgba(8, 14, 24, 0)); pointer-events: none; } /* ds-ok 压暗 */
 .rb__in { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
@@ -13,10 +13,3 @@
 .rb__tip { position: absolute; right: 42px; bottom: -6px; width: 14px; height: 14px; border-radius: 0 0 3px 0; background: #fff; transform: rotate(45deg); } /* ds-ok 原型 .pm__bub::after */
 /* 只给读屏念：还差几下 */
 .rb__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
-/* 撞上那一下整屏抖。两个一样的名字轮着用，连着撞也会重新开始 */
-.rb--sa { animation: rb-a .22s linear; }
-.rb--sb { animation: rb-b .22s linear; }
-.rb--reduced .rb--sa { animation: none; }
-.rb--reduced .rb--sb { animation: none; }
-@keyframes rb-a { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(5px, 3px); } 50% { transform: translate(-3.5px, -2.1px); } 75% { transform: translate(1.75px, 1.05px); } }
-@keyframes rb-b { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(5px, 3px); } 50% { transform: translate(-3.5px, -2.1px); } 75% { transform: translate(1.75px, 1.05px); } }

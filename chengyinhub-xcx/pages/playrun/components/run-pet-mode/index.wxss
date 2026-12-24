@@ -99,6 +99,8 @@
 .rm__held.is-press{--cue:.9}
 /* 减弱动态：循环和进出都停，直接是最后的样子；示范换成不动的高亮；按下去只变淡，不缩 */
 .rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm__tab,.rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__cue,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__gain,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
+/* 页面不在眼前：循环的都停，回来再接着 */
+.rm--away .rm__btn.is-hint,.rm--away .rm__opt.is-hint,.rm--away .rm__cue,.rm--away .rm__part.is-now,.rm--away .rm__d{animation:none}
 .rm--reduced .rm__btn.is-hint,.rm--reduced .rm__opt.is-hint{animation:none;box-shadow:0 0 0 4px var(--pr-acc)}
 .rm--reduced .rm__ball.is-demo{box-shadow:0 0 0 3px var(--pr-acc)}
 .rm--reduced .rm__held.is-demo .rm__heldcue{animation:none;opacity:1}

@@ -33,7 +33,7 @@ Component({
     v: { kinds: [], kind: '', title: null, groups: [], pics: [], cand: null, foot: [], issues: 0, more: '' }, grow: false,
     open: false, kit: null, s: null, steps: [], dice: DICE, step: 'start', want: '', ends: [],
     live: false, flat: false, paint: '', lk: 'stardust', pl: 'default', top: 56, reduced: false, font: '', into: '',
-    probe: false, staged: false, stagePage: null, tale: null, pets: false, quiz: false, qkit: null, qrun: null, hints: [],
+    probe: false, back: false, air: false, staged: false, stagePage: null, tale: null, pets: false, quiz: false, qkit: null, qrun: null, hints: [],
   },
   observers: {
     value(value) {
