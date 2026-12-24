@@ -304,7 +304,7 @@ const BOOK2 = (() => {
 
   const show = (T, o) => open(T, o).catch(e => console.error('book', e.stack || e));
   /* 盖下去的就是这一枚：票夹里那张票也用它 */
-  async function mark(T, px) { if (LK(T) && LK(T).mark) return LK(T).mark(T, px); await Promise.all([hei(), lines(T)]); const c = cv(px, px); STAMP.draw(c, {stop: names(T)[1], date: T.date, route: T.name, ink: (own(T) || 0).print || css(T.look === 'paper' ? INK : inkOf(await DESK.tone(T))), font: fat, seed: T.seed, mark: 'paw'}); return c; }
+  async function mark(T, px) { { const k = LK(T) || lookOf(T); if (k.mark) return k.mark(T, px); } await Promise.all([hei(), lines(T)]); const c = cv(px, px); STAMP.draw(c, {stop: names(T)[1], date: T.date, route: T.name, ink: (own(T) || 0).print || css(T.look === 'paper' ? INK : inkOf(await DESK.tone(T))), font: fat, seed: T.seed, mark: 'paw'}); return c; }
   const kit = {TAU, RAD, cl, mx, sm, cv, img, beat, css, SANS, HEX, ROAD, SEAL, ROSE, LEFT, SHOT, VS, FS, LIB, hei, fat, field, smooth, names, place, rolls, walked, lines, city, tone: t => DESK.tone(t), words, code, seal20, die, paw, marks, print, pick, sticker, engine, gridOf, rimOf, pose, foldP, fit, size, spin, LIFT: LIFT_, eye, lay, ease};
   return {look: {}, kit, show, prep, mark, kill, film, span, at, REST, dpr: 0, bare: 0, ghost: 0, PETS, SEAL, get cur() { return cur; }};
 })();

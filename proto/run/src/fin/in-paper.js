@@ -4,10 +4,11 @@
      背页方向 B=(0,1,0)，底页方向 G=(0,cos q,sin q)。
      平行折：贴在底页离折线 b、用撑条连到背页离折线 a 的一层，上面任何一点 = x + b·G + a·B，始终平行背页。合上时它离折线 a+b，不能超过 15。
      V 形折：两片在中线相连，中线和底页、和竖的那一页各夹角 v。竖片绕竖边转出去的角 p：sin p = cot v · tan(q/2)。q=0 时 p=0，全平；q=2v 时正好转足 90 度。门的两扇、几棵树都是它。
-   前半段 front()（票夹页）和后半段 back()（游戏页）各画各的，中间只隔满屏一格 FULL，互相不拿东西。
-   时间：0 票沿折线动，440 开始翻，1400 立住，1400–2000 云和树跟上停稳，2340–2740 满屏深棕，4500 落在掷骰那屏。画面只由时间决定，倒着放就是折回去。 */
+   前半段 front()（票夹页）和后半段 back()（游戏页）各画各的，互相不拿东西；中间靠同一张画面接：HAND 那一刻门框刚好全部出画，满屏是门里吊灯照着的地，两半画出来是同一格。
+     能一样，是因为镜头（cam）、灯（glow）、门里那块地（inside）只有一份，两半都从时间算。阿蓬和骰子也在里面，一开门就远远看得见，一路只变大，不淡进淡出。
+   时间：0 票沿折线动，440 开始翻，1400 立住，1400–2000 云和树跟上停稳，3000 交接（不停、不减速），4500 落在掷骰那屏。画面只由时间决定，倒着放就是折回去。 */
 (() => {
-  const MS = 5200, TL = 4500, LAND = TL / MS, FULL = [46, 30, 20] /* #2e1e14，门里的深棕，前后两页都用它 */, DIR = 'assets/in/paper/', PW = 10, PL = 15, TH = .07, D2R = Math.PI / 180, DW = 4, DH = 6, VD = .866, KD = 7;
+  const MS = 5200, TL = 4500, LAND = TL / MS, HAND = 3000 /* 前后两半交接的时刻 */, DIR = 'assets/in/paper/', PW = 10, PL = 15, TH = .07, D2R = Math.PI / 180, DW = 4, DH = 6, VD = .866, KD = 7;
   const {seg, mix, E} = FIN, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   /* 折：q 弧度。o.k：g 底页上，l 平行层，v 竖片（u 离竖边多远、正负是往哪边，s 往前 1 往后 -1，c = cot v） */
   /* 纸的厚度：快合上时靠折线脚的地方要压实，不然会从封面里顶出来 */
@@ -84,8 +85,6 @@
     const gp = [...cr(-PW / 2 + Rr, Math.PI, Math.PI * 1.5), ...cr(PW / 2 - Rr, -Math.PI / 2, 0), ...arc(PW / 2 - Rr, PL - Rr, Rr, Rr, 0, Math.PI / 2, 8), ...arc(-PW / 2 + Rr, PL - Rr, Rr, Rr, Math.PI / 2, Math.PI, 8)]; cut(gp, {k: GND, col: tint(cream, .32), n0: -TH, back: [1, 1, 1], bk: FACE, tag: 'page'});
     return S;
   }
-  const groundOnly = (C) => { const S = sheet(); S.cut([[-9, 0], [9, 0], [9, PL], [-9, PL]], {k: GND, col: C.cream.map((v, i) => mix(v, C.snow[i], .32)), n0: -TH}); return S; };
-
   /* 从封面取颜色：最深的、最暖的、最多的一块。染成卡纸的颜色，明暗按层排，封面换成什么都排得开 */
   function dye(im, Rr) {
     const c = h('canvas', {width: 24, height: 36}), x = c.getContext('2d'); x.fillStyle = '#8a7350'; x.fillRect(0, 0, 24, 36); if (im) x.drawImage(im, 0, 0, 24, 36); const d = x.getImageData(0, 0, 24, 36).data, B = Array.from({length: 12}, () => [0, 0, 0, 0]);
@@ -101,19 +100,17 @@
   /* ---------- 着色 ---------- */
   const VS = `attribute vec4 aP,aV,aC;uniform float uQ,uSh,uHz;uniform vec3 uE;uniform vec2 uPP,uPt,uSw;uniform mat4 uS;uniform vec4 uM;varying vec3 vW,vC;varying vec4 vU;varying float vK;
 void main(){vC=aC.rgb;vK=aC.w;vU=vec4(aV.zw,aP.yz);if(aC.w>16.5&&aC.w<17.5)vU.z=aC.x;float s=sin(uQ),c=cos(uQ);vec3 w;
-if(aC.w>19.5){vU=vec4(aV.zw,0.,0.);vW=vec3(0.);gl_Position=uSh>.5?vec4(9.,9.,9.,1.):vec4(aP.xy,-.999,1.);return;}
 if(aP.z<-50.)w=vec3(aP.x,aP.y*c+aP.w*s,aP.y*s-aP.w*c);else{float p=asin(clamp(abs(aV.y)*tan(uQ*.5),0.,1.)),d=sign(aV.y),t=aP.w,u=aV.x,m=abs(u),sx=0.;/* 树绕树脚晃，云绕吊线的头晃 */if(aV.y==0.){sx=m>50.?sign(u)*(m-100.)*uSw.y:u*uSw.x;u=0.;}if(t>0.)t*=smoothstep(0.,.4,uQ)*mix(s*s,1.,smoothstep(0.,.8,aP.z));w=vec3(aP.x+sx+u*cos(p),aP.y*c+aP.z,aP.y*s+d*abs(u)*sin(p)-abs(sx)*.6);if(abs(aV.y)>0.)w+=t*vec3(-sign(aV.x)*d*sin(p),0.,cos(p));else w.z+=t;}
 vW=w;if(uSh>.5){gl_Position=uS*vec4(w,1.);return;}
 vec3 v=w-uE;v=vec3(v.x,v.y*uPt.x-v.z*uPt.y,v.y*uPt.y+v.z*uPt.x);gl_Position=vec4(v.x*uPP.x*2.,v.y*uPP.y*2.-uHz*v.z,-v.z*1.0012-.2,-v.z);}`;
   const FS = `#extension GL_OES_standard_derivatives:enable
-precision highp float;varying vec3 vW,vC;varying vec4 vU;varying float vK;uniform sampler2D tC,tS,tF,tG;uniform vec3 uE,uLt;uniform float uSh,uLit,uGl,uIn,uA;uniform vec4 uFe;uniform mat4 uS;uniform vec3 uFull;uniform float uN;
+precision highp float;varying vec3 vW,vC;varying vec4 vU;varying float vK;uniform sampler2D tC,tS,tF,tG;uniform vec3 uE,uLt;uniform float uSh,uLit,uGl,uIn,uA;uniform vec4 uFe;uniform mat4 uS;uniform float uN;
 float dc(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 /* 影子：先找挡光的有多远，越远散得越开 */
 float shd(vec3 N,float nl){vec3 q=(uS*vec4(vW+N*.05,1.)).xyz*.5+.5;if(q.x<.01||q.x>.99||q.y<.01||q.y>.99)return 1.;float b=.0012+.002*(1.-nl),a=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))*6.283,s=0.,z=0.,n=0.;for(int i=0;i<6;i++){float f=float(i),r=sqrt((f+.5)/6.)*.022,g=a+f*2.39996;float d=dc(texture2D(tS,q.xy+r*vec2(cos(g),sin(g))));if(d<q.z-b){z+=d;n+=1.;}}if(n<.5)return 1.;float w=clamp((q.z-z/n)*.24,.0010,.0082);for(int i=0;i<16;i++){float f=float(i);if(f>=uN)break;float r=sqrt((f+.5)/uN)*w,g=a*.5+f*2.39996*.5+f*3.14159*0.;vec2 k=r*vec2(cos(g),sin(g));s+=step(q.z-b-w*.12,dc(texture2D(tS,q.xy+k)))+step(q.z-b-w*.12,dc(texture2D(tS,q.xy-k*.97)));}return s/(uN*2.);}
 float ln(float x,float w){float q=fwidth(x);return 1.-smoothstep(w,w+q*1.4,abs(x));}
 void main(){if(uSh>.5){float z=gl_FragCoord.z;vec4 e=fract(z*vec4(1.,255.,65025.,16581375.));gl_FragColor=e-e.yzww*vec4(1./255.,1./255.,1./255.,0.);return;}
-if(vK>19.5){gl_FragColor=vec4(uFull,1.);if(vK>20.5)gl_FragColor=vec4(vec3(0.),vU.x*vU.x*.5);return;}
 vec2 u=vU.xy;
 vec3 dx=dFdx(vW),dy=dFdy(vW),N=normalize(cross(dx,dy)),V=normalize(uE-vW);if(dot(N,V)<0.)N=-N;float px=max(length(dx),length(dy));
 vec3 fb=texture2D(tF,u*.17).rgb,f2=texture2D(tF,u*.53+.3).rgb,f3=texture2D(tF,u*1.45+.7).rgb;vec3 c=vC;float em=0.,al=1.,tr=.35;
@@ -121,7 +118,7 @@ if(vK>14.5&&vK<15.5){vec4 t=texture2D(tC,vec2(u.x,1.-u.y));if(t.a<.01)discard;c=
 else if(vK>16.5&&vK<17.5){vec4 t=vU.z>.5?texture2D(tC,vec2(u.x,1.-u.y)):vec4(0.);c=t.rgb+(1.-t.a)*vec3(.150,.128,.108)*uLit;tr=t.a;}
 else if(vK>17.5){c=mix(vec3(0.),vec3(.52,.45,.36),uLit);}
 else if(vK>15.5){if(abs(vW.x)<2.&&vW.y>0.&&vW.y<6.)discard;c=vec3(.105,.094,.086);}
-else if(vK>8.5&&vK<9.5){/* 门里：暗的屋子，地上一汪灯光 */vec3 f=texture2D(tF,vW.xz*.5).rgb;if(vU.x>2.5){float y=clamp((vU.y),0.,1.);gl_FragColor=vec4(mix(vec3(1.,.90,.66),vec3(.93,.55,.23),smoothstep(0.,1.,y))*(.35+.65*clamp(uGl,0.,1.))*(1.+(f.r-.5)*.15),1.);return;}float e=length((vW.xz-vec2(0.,-2.6))*vec2(.60,.40));vec3 g=vC*(1.+(f.r-.5)*.35+(f.g-.5)*.35),hz=vec3(.13,.070,.030)*uGl;if(vU.x>.5)g=g*(.8+uGl*vec3(5.2,3.6,2.1)*(1.-smoothstep(.55,1.15,e))+uGl*vec3(2.4,1.4,.7)*exp(-e*1.1))+hz*smoothstep(1.,10.,-vW.z);else g=vC*.8+hz*exp(-vW.y*.10);gl_FragColor=vec4(g,1.);return;}
+else if(vK>8.5&&vK<9.5){/* 门里：暗的屋子，地上一汪灯光 */vec3 f=texture2D(tF,vW.xz*.5).rgb;if(vU.x>2.5){float y=clamp((vU.y),0.,1.);gl_FragColor=vec4(mix(vec3(1.,.90,.66),vec3(.93,.55,.23),smoothstep(0.,1.,y))*(.35+.65*clamp(uGl,0.,1.))*(1.+(f.r-.5)*.15),1.);return;}float e=length((vW.xz-vec2(0.,-2.6))*vec2(.60,.40));vec3 g=vC*(1.+(f.r-.5)*.35+(f.g-.5)*.35),hz=vec3(.13,.070,.030)*uGl;if(vU.x>.5)g=g*(.8+uGl*vec3(5.2,3.6,2.1)*(1.-smoothstep(.55,1.15,e))+uGl*vec3(2.4,1.4,.7)*exp(-e*1.1))+hz*smoothstep(1.,10.,-vW.z);else g=vC*.8+hz*exp(-vW.y*.10);gl_FragColor=vec4(g,1.)*uA;return;}
 else if(vK<.5){}
 else if(vK<1.5){vec4 t=texture2D(tC,vec2(u.x/10.+.5,1.-u.y/15.));if(t.a<.5&&uLit>.5)t=texture2D(tC,.5+(vec2(u.x/10.+.5,1.-u.y/15.)-.5)*.97);c=t.rgb/max(t.a,.02);al=mix(t.a,1.,uLit);tr=0.;}
 else if(vK<2.5){vec2 g=abs(vec2(u.x,rnd(vec2(1.,1.))*0.+u.y-.9));float bar=max(ln(u.x,.06),ln(u.y-.95,.09));c=mix(vec3(1.,.72,.32),vec3(.30,.17,.09),bar);em=(1.-bar)*(.95-.35*length(vec2(u.x,u.y-.7)*.6));}
@@ -158,46 +155,49 @@ o=mix(c,o,uLit);if(vK>15.5&&vK<16.5)al=uLit;gl_FragColor=vec4(o*al,al)*uA;}`;
     const draw = m => { gl.bindBuffer(gl.ARRAY_BUFFER, m.b); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, i * 16); } gl.drawArrays(gl.TRIANGLES, 0, m.n); }, f1 = (n, v) => gl.uniform1f(L[n], v), f3 = (n, v) => gl.uniform3f(L[n], v[0], v[1], v[2]);
     return {gl, L, pr, sh, mesh, tex, bind, draw, f1, f3, low: 0,
       /* c：镜头 {x,y,z,pt 俯仰,hz 地平线在屏幕哪一行}；q：卡开了多少 */
-      begin(c, q, W, H, F, o) { gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); f1('uQ', q); gl.uniformMatrix4fv(L.uS, false, SM); f3('uLt', LT); f3('uE', [c.x, c.y, c.z]); gl.uniform2f(L.uPP, F / W, F / H); gl.uniform2f(L.uPt, Math.cos(-c.pt * D2R), Math.sin(-c.pt * D2R)); f1('uHz', 1 - 2 * c.hz / H); f1('uLit', o.lit); f1('uGl', o.gl); f1('uIn', o.in == null ? 1 : o.in); f1('uA', 1); f1('uN', this.low ? 5 : 16); gl.uniform2f(L.uSw, ...(o.sw || [0, 0])); f3('uFull', FULL.map(v => v / 255)); bind(2, fib); },
+      begin(c, q, W, H, F, o) { gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); f1('uQ', q); gl.uniformMatrix4fv(L.uS, false, SM); f3('uLt', LT); f3('uE', [c.x, c.y, c.z]); gl.uniform2f(L.uPP, F / W, F / H); gl.uniform2f(L.uPt, Math.cos(-c.pt * D2R), Math.sin(-c.pt * D2R)); f1('uHz', 1 - 2 * c.hz / H); f1('uLit', o.lit); f1('uGl', o.gl); f1('uIn', o.in == null ? 1 : o.in); f1('uA', 1); f1('uN', this.low ? 5 : 16); gl.uniform2f(L.uSw, ...(o.sw || [0, 0])); bind(2, fib); },
       shadow(ms) { bind(1, null); f1('uSh', 1); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, SZ, SZ); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); ms.forEach(draw); gl.enable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); f1('uSh', 0); },
       put(t, im) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); },
       clear() { bind(1, st); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }, free() { const x = gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); }};
   }
   const quad = (p, uv, col, k) => [0, 1, 2, 0, 2, 3].flatMap(i => [p[i][0], 0, p[i][1], p[i][2], 0, 0, uv[i][0], uv[i][1], ...col, k]), UV = [[0, 0], [1, 0], [1, 1], [0, 1]];
-  /* 擦过镜头的那层纸：e 是边在屏幕哪里，-1 左 1 右；sd=1 从右边进来盖住，sd=-1 往左边让开 */
-  const wipe = (e, sd) => { const o = [], n = 24, bow = y => e + .16 * Math.sin(y * 1.5 + .5) + .05 * Math.sin(y * 4.1), far = sd > 0 ? 3 : -3; for (let i = 0; i < n; i++) { const y0 = i / n * 2 - 1, y1 = (i + 1) / n * 2 - 1, a = bow(y0), b = bow(y1), q = (p, uv, k) => [0, 1, 2, 0, 2, 3].forEach(j => o.push(p[j][0], p[j][1], 0, 0, 0, 0, uv[j], 0, 0, 0, 0, k)); q([[a - sd * .22, y0], [a, y0], [b, y1], [b - sd * .22, y1]], [0, 1, 1, 0], 21); q([[a, y0], [far, y0], [far, y1], [b, y1]], [0, 0, 0, 0], 20); } return o; };
   const track = K => t => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], p = K[i - 1] || a, n = K[i + 2] || b, h1 = b[0] - a[0], u = clamp((t - a[0]) / h1, 0, 1), u2 = u * u, u3 = u2 * u; return a.slice(1).map((v, j) => { const k = j + 1, m0 = i ? (b[k] - p[k]) / (b[0] - p[0]) * h1 : 0, m1 = K[i + 2] ? (n[k] - v) / (n[0] - a[0]) * h1 : 0; return (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * b[k] + (u3 - u2) * m1; }); };
 
   /* 门里吊着的一盏纸灯：灯罩、灯口、一根线。灯光、门扇上的亮面、地上那一圈都从它来 */
   const lantern = () => { const o = [], z = -2.6, y0 = 3.55, h1 = .62, n = 44; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = (t, r, y) => [Math.cos(t) * r, y, z + Math.sin(t) * r]; o.push(...quad([p(a, .62, y0), p(b, .62, y0), p(b, .26, y0 + h1), p(a, .26, y0 + h1)], [[3, 0], [3, 0], [3, 1], [3, 1]], [1, 1, 1], 9)); } o.push(...quad([[-.014, y0 + h1, z], [.014, y0 + h1, z], [.014, 14, z], [-.014, 14, z]], [[0, 0], [0, 0], [0, 0], [0, 0]], [.42, .30, .2], 9)); return o; };
 
   /* ---------- 前半段：票夹页 ---------- */
-  const T0 = 440, TS = 1400, T1 = 2180, T2 = 2340, T3 = 2740, T4 = 2900;   // 纸开始盖、盖满、开始让、让完
+  const T0 = 440, TS = 1400;
   /* 卡开多少度：先抬 17 度停住；再慢慢翻，越过折线自己往下掉，啪地立住，回弹一下 */
   const fold = t => t < T0 ? 17 * (1 - Math.pow(1 - clamp(t / 320, 0, 1), 3)) : t < TS ? 17 + 73 * Math.pow((t - T0) / (TS - T0), 2.7) : 90 - 5 * Math.sin(clamp((t - TS) / 150, 0, 2) * Math.PI) ** 2 * Math.exp(-(t - TS) / 170);
   /* 云和树晚半拍：各是一根软弹簧，被这一翻甩一下，自己停。先算成一张表，正着倒着放都对 */
   const SWAY = (() => { const run = (hz, z, k) => { const o = [0], w = hz * 6.2832, h1 = 1 / 240; let x = 0, v = 0; for (let i = 1; i <= 640; i++) { const t = i * 1000 / 240, d = 1000 / 240, a = t < T0 ? 0 : (fold(t + d) - 2 * fold(t) + fold(t - d)) * D2R / h1 / h1; v += (-w * w * x - 2 * z * w * v - clamp(a, -900, 60) * k) * h1; x += v * h1; o.push(x); } return t => { const u = clamp(t * .24, 0, 639), i = Math.floor(u); return mix(o[i], o[Math.min(640, i + 1)], u - i); }; }; return [run(2.3, .24, .55), run(1.45, .26, .22)]; })();
-  function front(q) {
-    const {S, W, H, F, tk, C, T} = q, sc = tk.w / PW, d0 = F / sc, hy = tk.y + tk.h, body = S.mesh(card(T, C, 'front').V), room = S.mesh([...quad([[-9, -.03, -10.98], [9, -.03, -10.98], [9, 12, -11], [-9, 12, -11]], [[0, 0], [0, 0], [0, 0], [0, 0]], [.082, .066, .054], 9), ...quad([[-9, -.012, .12], [9, -.012, .12], [9, -.012, -11], [-9, -.012, -11]], [[1, 0], [1, 0], [1, 0], [1, 0]], [.115, .088, .066], 9)]), pg = S.mesh(quad([[-40, -40, -.09], [40, -40, -.09], [40, 40, -.09], [-40, 40, -.09]], [[-40, -40], [40, -40], [40, 40], [-40, 40]], [0, 0, 0], 16)), dyn = S.mesh(new Float32Array(12 * 400), 1), lamp = S.mesh(lantern());
-    const Y0 = 170, cam = track([[0, 0, (hy - Y0) / sc, d0, 0, Y0], [T0, 0, (hy - Y0) / sc, d0 + .1, 0, Y0], [1000, 0, 13.6, 20.3, -3, 243], [1420, 0, 7.9, 17.8, -5, 335], [1720, 0, 4.7, 14.0, -2, 395], [2050, 0, 2.6, 7.4, 0, 464], [T2, 0, 2.3, 4.6, 0, 480]]);
+  /* 镜头从头到尾一条线，前后两半都读它。2050 以后一直往里走，越来越慢，没有停也没有接缝：离终点的路按 (1-s)^n 收，n 照屏幕宽窄算，让门扇最里头那条边（x=±1，z=-1.72）在 HAND 那一刻正好擦出画面 */
+  const END = [0, 9.6 / KD, -2.0], walk = (W, H, F, tk) => { const sc = tk.w / PW, hy = tk.y + tk.h, d0 = F / sc, Y0 = 170, HZ = 200 + (H - 350) * .1, n = Math.log(10.4 / (2 * F / W - 1.74 - END[2])) / Math.log((TL - 2050) / (TL - HAND)), zz = t => END[2] + 10.4 * Math.pow(1 - (t - 2050) / (TL - 2050), n), k = (t, y, hz) => [t, 0, y, zz(t), 0, hz];
+    return track([[0, 0, (hy - Y0) / sc, d0, 0, Y0], [T0, 0, (hy - Y0) / sc, d0 + .1, 0, Y0], [1000, 0, 13.6, 20.3, -3, 243], [1420, 0, 7.9, 17.8, -5, 335], [1720, 0, 4.7, 13.2, -2, 405], k(2050, 2.95, 455), k(2350, 2.45, 458), k(2650, 2.25, 436), k(HAND, 2.08, mix(HZ, 436, .66)), k(3350, 1.86, mix(HZ, 436, .38)), k(3750, 1.60, mix(HZ, 436, .13)), k(4100, 1.44, mix(HZ, 436, .03)), [TL, ...END, 0, HZ]]); };
+  /* 门里那盏灯多亮：交接前后一直是满的，走过灯下才慢慢让给那屏自己的光 */
+  const glow = z => 1.12 * sm(-2.1, .2, z), lampOf = (t, z) => Math.max(glow(z), .74 * (1 - sm(3650, TL - 40, t)));
+  /* 新页要等盖布撤掉才走得起来：从停着起步，0.3 秒里顺着提到原来的速度，不窜。s 是盖布撤掉以后的毫秒。网页不停，用不着 */
+  const after = s => HAND + (s < 300 ? s * s / 600 : s - 150);
+  function front(q, inn) {
+    const {S, W, H, F, tk, C, T} = q, sc = tk.w / PW, hy = tk.y + tk.h, body = S.mesh(card(T, C, 'front').V), room = S.mesh([...quad([[-9, -.03, -10.98], [9, -.03, -10.98], [9, 12, -11], [-9, 12, -11]], [[0, 0], [0, 0], [0, 0], [0, 0]], [.082, .066, .054], 9), ...quad([[-9, -.012, .12], [9, -.012, .12], [9, -.012, -11], [-9, -.012, -11]], [[1, 0], [1, 0], [1, 0], [1, 0]], [.115, .088, .066], 9)]), pg = S.mesh(quad([[-40, -40, -.09], [40, -40, -.09], [40, 40, -.09], [-40, 40, -.09]], [[-40, -40], [40, -40], [40, 40], [-40, 40]], [0, 0, 0], 16)), dyn = S.mesh(new Float32Array(12 * 400), 1), lamp = S.mesh(lantern()), cam = walk(W, H, F, tk);
     const ang = t => fold(t) * D2R;
-    return {ang, draw(t) { const [x, y, z, pt, hz] = cam(t), a = ang(t), lit = sm(0, 260, t), gl = S.gl; S.gl.uniform4f(S.L.uFe, 0, 0, 0, sm(900, 1500, t));
-      S.begin({x, y, z, pt, hz}, a, W, H, F, {lit, gl: sm(200, 1300, t) * mix(1.45, .5, sm(T1 - 260, T2, t)), in: sm(300, 1300, t), sw: SWAY.map(f => f(t))});
+    return {ang, draw(t) { const [x, y, z, pt, hz] = cam(t), a = ang(t), lit = sm(0, 260, t), gl = S.gl; 
+      /* 纸还没立住，门里就已经是真的那块地、那只阿蓬；到交接那一刻和后半段第一格是同一张 */ const see = sm(1080, 1380, t), kk = {x, y, z, pt, hz};
+      const set = () => { S.begin(kk, a, W, H, F, {lit, gl: sm(200, 1300, t) * mix(1.45, lampOf(HAND, 1), sm(1900, HAND, t)), in: sm(300, 1300, t), sw: SWAY.map(f => f(t))}); gl.uniform4f(S.L.uFe, 0, 0, 0, sm(900, 1500, t)); }; set();
       /* 整页是同一张卡纸，沿票的四条边折：下边那条折线上，票往下倒，带按钮的一条往上翻；两边带着旁边两张卡、上边带着标题，也都朝人立起来。每一片转多少都从 a 来 */
       const o = [], X0 = -W / 2 / sc, X1 = -X0, YT = hy / sc, YB = (hy - H) / sc, e = .42, lo = -e, hi = PL + e, hx = PW / 2 + .06, flap = (p, ax, len, ang2, uv) => { /* p 折痕两端；ax 折痕外的方向；转 ang2 朝人 */ const c = Math.cos(ang2), s = Math.sin(ang2), q = [p[0], p[1], ...[p[1], p[0]].map(v => [v[0] + ax[0] * len * c, v[1] + ax[1] * len * c, len * s])].map(v => [v[0], v[1], (v[2] || 0) - .02]), tq = [p[0], p[1], [p[1][0] + ax[0] * len, p[1][1] + ax[1] * len], [p[0][0] + ax[0] * len, p[0][1] + ax[1] * len]].map(([x, y]) => [(x * sc + W / 2) / W, 1 - (hy - y * sc) / H]); o.push(...quad(q, tq, [1, 1, 1], 17)); /* 纸边 */ const t = .055, nx = [-ax[0] * s * t, -ax[1] * s * t, c * t], ed = (m, n) => o.push(...quad([m, n, n.map((v, i) => v - nx[i]), m.map((v, i) => v - nx[i])], [[0, 0], [0, 0], [0, 0], [0, 0]], [1, 1, 1], 18)); ed(q[3], q[2]); ed(q[0], q[3]); ed(q[1], q[2]); };
       flap([[-hx, lo + .03], [-hx, hi - .03]], [-1, 0], hx + X0 < 0 ? -X0 - hx : .1, a * .92); flap([[hx, lo + .03], [hx, hi - .03]], [1, 0], X1 - hx, a * .92); flap([[X0, hi], [X1, hi]], [0, 1], YT - hi, a * .42); flap([[X0, lo], [X1, lo]], [0, -1], lo - YB, a * .74);
       gl.bindBuffer(gl.ARRAY_BUFFER, dyn.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(o)); dyn.n = o.length / 12;
-      if (lit > 0) S.shadow([body, dyn]); S.clear(); S.bind(0, q.X.page); S.draw(pg); if (a > .02) { S.draw(room); S.draw(lamp); } S.draw(dyn); S.bind(0, q.X.face); S.bind(3, q.X.cover); S.draw(body);
-      if (t > T1) { gl.disable(gl.DEPTH_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, dyn.b); const v = wipe(mix(1.35, -1.35, sm(T1, T2, t)), 1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(v)); dyn.n = v.length / 12; S.draw(dyn); } }};
+      if (lit > 0) S.shadow([body, dyn]); S.clear(); if (see > 0) { inn.draw(t, kk); set(); } S.bind(0, q.X.page); S.draw(pg); if (a > .02) { if (see < 1) { S.f1('uA', 1 - see); S.draw(room); S.f1('uA', 1); } S.draw(lamp); } if (t >= HAND) return; S.draw(dyn); S.bind(0, q.X.face); S.bind(3, q.X.cover); S.draw(body); }};
   }
-  /* ---------- 后半段：游戏页 ---------- 门、门前一点地、门里真的那块地、阿蓬和骰子 */
   /* ---------- 掷骰那屏的地：撕纸地、折纸城、两颗暗刻骰子、阿蓬 ----------
      地和城的算法、数字照抄 src/stage.js 的 FSH（k=1 那一段）和 town()，影子照抄 src/die.js 的 GF；骰子是 取骰子.mjs 从那屏取下来的。那边改了，这里要跟着改。
      坐标用那屏自己的单位：x 左右，y 高，d 离最后那个镜头多远（往前为正）。多出来的只有两样：uDay 纸面亮到几成，uGl 门里那盏灯。两样到最后都归到那屏的值，所以落地时一样。 */
-  const LVS = `attribute vec4 aP,aV,aC;uniform float uHz,uEz,uUp;uniform vec3 uE;uniform vec2 uPP;varying vec3 vP;varying vec4 vV,vC;varying float vz,vx;
-void main(){vP=aP.xyz;vV=aV;vC=aC;if(aC.w<.5){gl_Position=vec4(aP.xy,.999,1.);vz=1.;vx=0.;return;}vec3 v=vec3(aP.x,aP.y+(aC.w>4.5?uUp:0.),-aP.z)/7.+vec3(0.,0.,uEz)-uE;vz=-v.z;vx=v.x;gl_Position=vec4(v.x*uPP.x*2.,v.y*uPP.y*2.-uHz*v.z,-v.z*1.0012-.2,-v.z);}`;
+  const LVS = `attribute vec4 aP,aV,aC;uniform float uHz,uEz,uUp;uniform vec3 uE;uniform vec2 uPP,uPt;varying vec3 vP;varying vec4 vV,vC;varying float vz,vx;
+void main(){vP=aP.xyz;vV=aV;vC=aC;if(aC.w<.5){gl_Position=vec4(aP.xy,.999,1.);vz=1.;vx=0.;return;}vec3 v=vec3(aP.x,aP.y+(aC.w>4.5?uUp:0.),-aP.z)/7.+vec3(0.,0.,uEz)-uE;v=vec3(v.x,v.y*uPt.x-v.z*uPt.y,v.y*uPt.y+v.z*uPt.x);vz=-v.z;vx=v.x;gl_Position=vec4(v.x*uPP.x*2.,v.y*uPP.y*2.-uHz*v.z,-v.z*1.0012-.2,-v.z);}`;
   const LFS = `#extension GL_OES_standard_derivatives:enable
-precision highp float;varying vec3 vP;varying vec4 vV,vC;varying float vz,vx;uniform sampler2D tC,tF,tX;uniform float light,pool,uGl,uDay,uHy,uHr,uUy;uniform vec3 pb,bg,lit,shc;uniform vec2 p1,p2;
+precision highp float;varying vec3 vP;varying vec4 vV,vC;varying float vz,vx;uniform sampler2D tC,tF,tX;uniform float light,pool,uGl,uDay,uHy,uHr,uUy,uPl,uFar;uniform vec3 pb,bg,lit,shc;uniform vec2 p1,p2;
 float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}
 /* 纸面从灯下先亮，往远处慢慢亮开 */
 vec3 day(float d){float k=smoothstep(0.,1.,clamp(uDay*1.3-.3*smoothstep(10.,95.,d),0.,1.));return mix(light>.5?vec3(.150,.093,.060):vec3(.92,.76,.60),vec3(1.),vec3(pow(k,.82),k,pow(k,1.35)));}
@@ -232,30 +232,33 @@ col*=(light>.5?1.03:1.16)-(light>.5?.10:.34)*smoothstep(-.4,.45,sx);
 col=mix(col,lit,clamp(pl*pool*(light>.5?.8:.62)*(1.+.25*N(p*3.)),0.,1.));
 vec2 f0=(p-p2-vec2(.2,.35))/vec2(3.6,1.3),f1=(p-p2-vec2(2.6,1.7))/vec2(4.6,2.3);col=mix(col,vec3(.05,.025,0.),max(exp(-dot(f0,f0)*1.2)*.62,exp(-dot(f1,f1)*1.3)*.34)*(light>.5?.62:.9));
 /* 门里那盏灯：灯下一汪，往前拖成一条光路，一直铺到阿蓬脚下 */
-{vec3 dn=day(vP.z);vec2 m=vec2(vP.x/7.,-vP.z/7.+.6);float e=length(m*vec2(.60,.40)),far=max(vP.z,0.),way=exp(-pow(vP.x/(5.+far*.16),2.))*exp(-far/46.);vec3 al=light>.5?col*.42:col*1.15+vec3(.085,.064,.042)*(.75+.5*N(p*2.2));vec3 o=al*uGl*(vec3(1.70,1.05,.58)*(1.-smoothstep(.35,1.35,e))*.62+vec3(.94,.55,.24)*way*(.62+.38*smoothstep(-6.,26.,vP.z)));/* 压住最亮的地方，不许发白发黄 */o/=1.+max(o.r,0.)*.75;col=col*dn+o*(1.-light*dn.g*.9);}
-float q=clamp((uHy-gl_FragCoord.y)/uHr,0.,1.);q=q*q*(3.-2.*q);gl_FragColor=vec4(col*q,q);}`;
+{vec3 dn=day(vP.z);vec2 m=vec2(vP.x/7.,-vP.z/7.+.6);float e=length(m*vec2(.60,.40)),far=max(vP.z,0.),way=exp(-pow(vP.x/(5.+far*.16),2.))*exp(-far/46.);vec3 al=light>.5?col*.42:col*1.15+vec3(.085,.064,.042)*(.75+.5*N(p*2.2));vec3 o=al*uGl*(vec3(1.70,1.05,.58)*(1.-smoothstep(.35,1.35,e))*.62*uPl+vec3(.94,.55,.24)*way*(.62+.38*smoothstep(-6.,26.,vP.z)));/* 压住最亮的地方，不许发白发黄 */o/=1.+max(o.r,0.)*.75;col=col*dn+o*(1.-light*dn.g*.9);}
+float q=clamp((uHy-gl_FragCoord.y)/uHr,0.,1.);q=q*q*(3.-2.*q);/* 镜头还高的时候会越过城看见后面的地：让它融进天里 */q*=1.-uFar*smoothstep(45.,105.,vP.z);gl_FragColor=vec4(col*q,q);}`;
   /* 纤维那张和折纸城的排法：stage.js 的 fibreTex()、town() */
   const longs = P => { const n = 1024, c = h('canvas', {width: n, height: n}), x = c.getContext('2d'), r = rng(77), up = P.light ? [P.fibC, P.fibW] : [[168, 146, 108], [120, 102, 74]]; x.lineCap = 'round'; for (let i = 0; i < 620; i++) { const long = r() < .3, L = long ? 70 + r() * 150 : 14 + r() * 40, a = r() * 6.28, b = (r() - .5) * 1.5, X = r() * n, Y = r() * n; x.strokeStyle = `rgba(${up[r() < .6 ? 0 : 1]},${(.22 + r() * (P.light ? .4 : .34)).toFixed(2)})`; x.lineWidth = long ? 1 + r() * 1.3 : .9 + r() * .9; for (const [dx, dy] of [[0, 0], [n, 0], [-n, 0], [0, n], [0, -n]]) { x.beginPath(); x.moveTo(X + dx, Y + dy); x.bezierCurveTo(X + dx + Math.cos(a + b) * L * .35, Y + dy + Math.sin(a + b) * L * .35, X + dx + Math.cos(a - b) * L * .7, Y + dy + Math.sin(a - b) * L * .7, X + dx + Math.cos(a) * L, Y + dy + Math.sin(a) * L); x.stroke(); } } return c; };
   const town = () => { const r = rng(41), o = [], add = (x0, z0, x1, z1, h0, h1, n, id, w0, w1, d) => { [[x0, 0, z0, w0, h0], [x1, 0, z1, w1, h1], [x1, h1, z1, w1, h1], [x0, 0, z0, w0, h0], [x1, h1, z1, w1, h1], [x0, h0, z0, w0, h0]].forEach(q => o.push(q[0], q[1], -q[2], 0, q[3], q[1], n, 0, q[4], id, d, 2)); };
     [[96, 5, 15, 21], [74, 4.4, 9, 16], [55, 3.6, 5, 10.5]].forEach(([d, w, a, b], k) => { let x = -d * .42; while (x < d * .42) { const wl = w * (.6 + r() * .6), wr = w * (.6 + r() * .6), t = r(), mid = Math.abs(x + wl) / d, low = k === 2 ? .45 + 1.7 * mid : .7 + .9 * mid, top = (a + (b - a) * r()) * Math.min(1.15, low), g = t < .4 ? top * .80 : t < .7 ? top : top * .9, z = -d + r() * 3, dz = 1.4 + r() * 2.2, id = r() * 99; add(x, z, x + wl, z + dz, g, top, 1, id, 0, wl, k); add(x + wl, z + dz, x + wl + wr, z, top, t < .7 ? g : top * .72, 0, id + 1, wl, wl + wr, k); x += wl + wr + (r() < .3 ? w * .5 : -.4); } }); return o; };
 
-  /* ---------- 后半段：游戏页 ---------- 门、门前一点地、门里真的那块地、阿蓬和骰子 */
-  function back(q) {
-    const {S, W, H, F, C, T, P} = q, gl = S.gl, dpr = gl.drawingBufferHeight / H, YY = v => 200 + (H - 350) * v, HZ = YY(.1), dist = y => 9.6 * F / Math.max(8, y - HZ), D0 = dist(YY(.93)), D1 = dist(YY(.4)), D2 = D1 - 5, px = -W * D1 / F * .1, rx = W * D2 / F * .25, end = [0, 9.6 / KD, -2.0];
-    const body = S.mesh(card(T, C, 'back').V), gnd = S.mesh(groundOnly(C).V), dyn = S.mesh(new Float32Array(12 * 400), 1), lamp = S.mesh(lantern());
+  /* ---------- 门里：天、撕纸地、折纸城、灯光 ---------- 前后两半各开一份，画的是同一样东西。live：底下真的那屏开了以后，阿蓬照它那一帧、骰子照它弹 */
+  function inside(q) {
+    const {S, W, H, F, P} = q, gl = S.gl, dpr = gl.drawingBufferHeight / H, YY = v => 200 + (H - 350) * v, HZ = YY(.1), dist = y => 9.6 * F / Math.max(8, y - HZ), D0 = dist(YY(.93)), D1 = dist(YY(.4)), D2 = D1 - 5, px = -W * D1 / F * .1, rx = W * D2 / F * .25;
     const pr = gl.createProgram(); gl.attachShader(pr, S.sh(gl.VERTEX_SHADER, LVS)); gl.attachShader(pr, S.sh(gl.FRAGMENT_SHADER, LFS)); ['aP', 'aV', 'aC'].forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr); const U = {}; for (let i = 0, n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i < n; i++) { const u = gl.getActiveUniform(pr, i).name; U[u] = gl.getUniformLocation(pr, u); }
     /* 一片：四个角 [x, y, d]，贴图 uv，颜色三格 + 种类 */
     const pc = (p, uv, col, k) => S.mesh([0, 1, 2, 0, 2, 3].flatMap(i => [...p[i], 0, uv[i][0], uv[i][1], uv[i][2] || 0, 0, ...col, k])), flat = (x, d, a, b, y, z, k) => pc([[x - a, y, d - b], [x + a, y, d - b], [x + a, y, d + b], [x - a, y, d + b]], [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(v => k === 3 ? [v[0] * 4, v[1] * 4, z] : [...v, z]), [0, 0, 0], k), up = (x, y, d, w, hh, u) => pc([[x - w / 2, y, d], [x + w / 2, y, d], [x + w / 2, y + hh, d], [x - w / 2, y + hh, d]], [[u[0], u[3]], [u[2], u[3]], [u[2], u[1]], [u[0], u[1]]], [0, 0, 0], 5);
     const sky = pc([[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], UV, [0, 0, 0], 0), fl = pc([[-300, 0, -14], [300, 0, -14], [300, 0, 420], [-300, 0, 420]], UV, [0, 0, 0], 1), city = S.mesh(town()), PU = 186 * clamp(H / 844, .62, 1.05) * D1 / F, PS = 560 / 330 * PU, FT = 64 / 330 * PU, n0 = 640 / 3 * 14.1183 / 603, n1 = 120 * 34.0607 / 603;
     const sh0 = flat(px, D1, .5767 * PU, .2512 * PU, .08, 0, 4), sh1 = flat(0, D0, 8.2, 8.2, .06, .03, 3), sh2 = flat(rx, D2, 10.99, 10.99, .06, .815, 3), pet = up(px, -FT, D1, PS, PS, [0, 0, 1, 1]), die1 = up(0, 1.629 - n0 / 2, D0, n0, n0, [0, 0, 640 / 1024, 1]), die2 = up(rx, 2.183 - n1 / 2, D2, n1, n1, [656 / 1024, 0, 1016 / 1024, 360 / 640]);
-    const cam = track([[T2, 0, 2.2, 3.75, 0, 400], [T3, 0, 2.15, 3.4, 0, 392], [3300, 0, 1.93, 1.95, 0, 346], [3900, 0, 1.55, -.75, 0, 280], [TL, ...end, 0, HZ]]); let pf = -1;
-    const one = (n, v) => gl.uniform1f(U[n], v), three = (n, v) => gl.uniform3f(U[n], v[0], v[1], v[2]);
-    return {foot: YY(.93), draw(t, tl = 0, live = null) { const [x, y, z, , h0] = cam(Math.min(t, TL)), hz = h0 + (live ? live.dy : 0), g1 = Math.max(1.15 * sm(-1.9, 1.6, z), .62 * (1 - sm(3650, TL - 40, t))) * mix(.45, 1, sm(T3, T4 + 260, t)); S.begin({x, y, z, pt: 0, hz}, Math.PI / 2, W, H, F, {lit: 1, gl: g1, in: 1}); if (z > 0) S.shadow([body, gnd]); S.clear();
+    let pf = -1; const one = (n, v) => gl.uniform1f(U[n], v), three = (n, v) => gl.uniform3f(U[n], v[0], v[1], v[2]);
+    return {foot: YY(.93), draw(t, c, tl = 0, live = null) { const {x, y, z, hz} = c, tilt = -c.pt * D2R, hop = live ? live.up : 0, day = P.light ? sm(2850, TL - 60, t) : sm(2850, TL - 160, t);
       /* 阿蓬一直在喘气：落地那一刻正好接上那屏的第 0 帧 */ const f = Math.abs(Math.floor((t - TL + tl) * .012 + 1e-6)) % 62, k = f > 31 ? 62 - f : f; if (live && live.a) { pf = -1; S.put(q.X.pet, live.a.cv); } else if (k !== pf && q.idle) { pf = k; const c = q.pc.getContext('2d'); c.clearRect(0, 0, 560, 560); PET.blit(c, q.idle, k); S.put(q.X.pet, q.pc); }
-      gl.useProgram(pr); gl.disable(gl.DEPTH_TEST); gl.uniform1i(U.tC, 0); gl.uniform1i(U.tF, 2); gl.uniform1i(U.tX, 3); S.bind(2, q.X.sheet); S.bind(3, q.X.longs); three('uE', [x, y, z]); one('uEz', end[2]); gl.uniform2f(U.uPP, F / W, F / H); one('uHz', 1 - 2 * hz / H); one('light', P.light ? 1 : 0); one('pool', P.light ? .22 : .27); one('uGl', g1); one('uDay', P.light ? sm(3000, TL - 40, t) : sm(3250, TL - 60, t)); one('uHy', (H - hz) * dpr); one('uHr', 34 * dpr); const pb = P.base.map(v => v / 255); three('pb', pb); three('bg', pb); three('lit', P.light ? [1, .988, .957] : [1, .808, .541]); three('shc', pb.map(v => v * (P.light ? .28 : .1))); gl.uniform2f(U.p1, 0, -130 - D0); gl.uniform2f(U.p2, px, -130 - D1);
-      const hop = live ? live.up : 0; one('uUp', 0); one('uUy', 0); [sky, fl, city, sh0, sh2].forEach(S.draw); one('uUy', hop / 2.05); S.draw(sh1); S.bind(0, q.X.pet); S.draw(pet); S.bind(0, q.X.dice); S.draw(die2); one('uUp', hop); S.draw(die1);
-      gl.enable(gl.DEPTH_TEST); S.begin({x, y, z, pt: 0, hz}, Math.PI / 2, W, H, F, {lit: 1, gl: g1, in: 1}); gl.uniform4f(S.L.uFe, 0, 0, 0, 1); if (z > -2.4) S.draw(lamp); S.bind(3, q.X.cover); if (z > -.2) { S.draw(gnd); S.draw(body); }
-      if (t < T4) { gl.disable(gl.DEPTH_TEST); gl.bindBuffer(gl.ARRAY_BUFFER, dyn.b); const v = wipe(mix(1.35, -1.35, sm(T3, T4, t)), -1); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(v)); dyn.n = v.length / 12; S.draw(dyn); } }};
+      gl.useProgram(pr); gl.disable(gl.DEPTH_TEST); gl.uniform1i(U.tC, 0); gl.uniform1i(U.tF, 2); gl.uniform1i(U.tX, 3); S.bind(2, q.X.sheet); S.bind(3, q.X.longs); three('uE', [x, y, z]); one('uEz', END[2]); gl.uniform2f(U.uPP, F / W, F / H); one('uHz', 1 - 2 * hz / H); one('light', P.light ? 1 : 0); one('pool', P.light ? .22 : .27); one('uGl', lampOf(t, z)); one('uDay', day); gl.uniform2f(U.uPt, Math.cos(tilt), Math.sin(tilt)); one('uFar', sm(1.7, 2.8, y)); one('uPl', mix(2.3, 1, sm(1500, 2600, t))); one('uHy', (H - hz + F * Math.tan(tilt)) * dpr); one('uHr', 34 * dpr); const pb = P.base.map(v => v / 255); three('pb', pb); three('bg', pb); three('lit', P.light ? [1, .988, .957] : [1, .808, .541]); three('shc', pb.map(v => v * (P.light ? .28 : .1))); gl.uniform2f(U.p1, 0, -130 - D0); gl.uniform2f(U.p2, px, -130 - D1);
+      one('uUp', 0); one('uUy', 0); [sky, fl, city, sh0, sh2].forEach(S.draw); one('uUy', hop / 2.05); S.draw(sh1); S.bind(0, q.X.pet); S.draw(pet); S.bind(0, q.X.dice); S.draw(die2); one('uUp', hop); S.draw(die1);
+      gl.enable(gl.DEPTH_TEST); }};
+  }
+  /* ---------- 后半段：游戏页 ---------- 门里的地、灯、阿蓬和骰子，走到掷骰那屏。门框已经在画外，不用画 */
+  function back(q, inn) {
+    const {S, W, H, F, tk} = q, lamp = S.mesh(lantern()), cam = walk(W, H, F, tk);
+    return {foot: inn.foot, draw(t, tl = 0, live = null) { t = Math.max(HAND, t); const [x, y, z, pt, h0] = cam(Math.min(t, TL)), kk = {x, y, z, pt, hz: h0 + (live ? live.dy : 0)}, lit = {lit: 1, gl: lampOf(t, z), in: 1}; S.begin(kk, Math.PI / 2, W, H, F, lit); S.clear();
+      inn.draw(t, kk, tl, live); S.begin(kk, Math.PI / 2, W, H, F, lit); S.gl.uniform4f(S.L.uFe, 0, 0, 0, 1); if (z > -2.4) S.draw(lamp); }};
   }
 
   /* ---------- 票夹页拆成几小块 ---------- */
@@ -272,19 +275,20 @@ float q=clamp((uHy-gl_FragCoord.y)/uHr,0.,1.);q=q*q*(3.-2.*q);gl_FragColor=vec4(
     const cp = h('canvas', {width: 1024, height: 1024}); { const x = cp.getContext('2d'); x.scale(1024 / 800, 1024 / 1200); if (cover) { const k = Math.max(800 / cover.width, 1200 / cover.height); x.drawImage(cover, (800 - cover.width * k) / 2, (1200 - cover.height * k) / 2, cover.width * k, cover.height * k); } }
     /* 地上那张纸就是故事页的纸：stage.js 的 paperTex() */ const sh = h('canvas', {width: 1024, height: 2048}); { const x = sh.getContext('2d'); x.scale(1024 / 410, 2048 / 864); x.drawImage(paperTexture(pal, 410, 864), 0, 0, 410, 864); if (P.ruled) drawRules(x, 410, 864); } await hush();
     const pc = h('canvas', {width: 560, height: 560}), q = k.q = {S, W, H, T, C, P, pc, idle, F: 603 * Math.max(.72, H / 844), tk, X: {face: S.tex(blank), page: S.tex(blank), cover: S.tex(cp, 1), sheet: S.tex(sh, 1, 3, 1), longs: S.tex(longs(P), 1, 2, 1), dice: S.tex(dice || blank), pet: S.tex(pc)}}; await hush();
-    { const el = document.querySelector('.wlt-c'); S.put(q.X.face, await MORPH.face(T, tk.w, tk.h, Math.max(2, dpr), false, el && {card: el})); } k.A = front(q); await hush(); k.B = back(q); await hush(); /* 两半各空画一次，把驱动里拖着没编的都逼出来 */ k.A.draw(900); await hush(); k.B.draw(3000); S.gl.readPixels(0, 0, 1, 1, S.gl.RGBA, S.gl.UNSIGNED_BYTE, new Uint8Array(4)); /* 擦干净再交出去，不然点下去第一眼会闪出门里那格 */ S.clear(); k.cv = cv; return k;
+    { const el = document.querySelector('.wlt-c'); S.put(q.X.face, await MORPH.face(T, tk.w, tk.h, Math.max(2, dpr), false, el && {card: el})); } const inn = inside(q); k.A = front(q, inn); await hush(); k.B = back(q, inn); await hush(); /* 两半各空画一次，把驱动里拖着没编的都逼出来 */ k.A.draw(900); await hush(); k.A.draw(2400); await hush(); k.B.draw(3400); S.gl.readPixels(0, 0, 1, 1, S.gl.RGBA, S.gl.UNSIGNED_BYTE, new Uint8Array(4)); /* 擦干净再交出去，不然点下去第一眼会闪出门里那格 */ S.clear(); k.cv = cv; return k;
   }
   const prep = T => { const id = [T.id, T.cover, T.pal, T.seed, ph().offsetWidth, ph().offsetHeight].join(); if (kit && kit.id === id && !kit.used) return kit.p; if (kit && !kit.used) drop(kit); const k = kit = {id}; k.p = stock(k, T);
     /* 票停着的时候是微微仰着的，点下去先放平才交过来：这一趟把放平从 110 毫秒收到 50 */ const go = document.querySelector('.wlt-go'); if (go && !DICE.still()) go.addEventListener('click', () => { const L = GLASS.TILT, v = L.flatMs; if (v > 50) { L.flatMs = 50; setTimeout(() => { L.flatMs = v; }, 300); } }, {capture: true, once: true});
     /* 没开始就离开票夹：收掉 */ const tm = setInterval(() => { if (k.used || kit !== k) return clearInterval(tm); if (k.cv && !document.querySelector('.wlt')) { clearInterval(tm); drop(k); } }, 1500); return k.p; };
-  DREAM.of['in-paper'] = {ms: MS, land: LAND, hold: 3150 / MS, prep, FOLD, card, async build(root, T, c, w) {
+  DREAM.of['in-paper'] = {ms: MS, land: LAND, hold: 3150 / MS, prep, FOLD, card, HAND, after, async build(root, T, c, w) {
     const k = await prep(T), {q, S, cv, A, B} = k; k.used = 1; const pg = peel(c, w, q.W, q.H, cv.width / q.W); S.put(q.X.page, pg.cv); root.append(cv); w.around = () => {};
-    let ln = 0, hit = 0, gone = 0, slow = 0, l0 = 0, extra = 0, wl = 0; const tm = setInterval(() => { if (!cv.isConnected) { clearInterval(tm); P0.classList.remove('inp-dark'); drop(k); } }, 700), HT = 3150, P0 = ph(), NIGHT = 3880 /* 天亮以前，时间、电量、胶囊一直是白的 */, mid = (T2 + T3) / 2;
-    return {q, frame(u, n) { let t = u * MS, tl = 0; /* 连着慢就先少取影子，不少画帧 */ const d = n - l0; l0 = n; if (d > 24 && d < 400) { if (++slow > 8) S.low = 1; } else if (slow > 0) slow -= .5;
+    let ln = 0, hit = 0, gone = 0, slow = 0, l0 = 0, extra = 0, wl = 0; const tm = setInterval(() => { if (!cv.isConnected) { clearInterval(tm); P0.classList.remove('inp-dark'); drop(k); } }, 700), HT = 3150, P0 = ph(), NIGHT = 3820 /* 天亮以前，时间、电量、胶囊一直是白的 */;
+    /* 交接那一格：小程序和 App 换页时拿它当盖布。half 传 'back' 就是后半段画的第一格，两张应当一样 */ const hand = half => { (half === 'back' ? B : A).draw(HAND); const o = h('canvas', {width: cv.width, height: cv.height}); o.getContext('2d').drawImage(cv, 0, 0); return o; };
+    return {q, hand, frame(u, n) { let t = u * MS, tl = 0; /* 连着慢就先少取影子，不少画帧 */ const d = n - l0; l0 = n; if (d > 24 && d < 400) { if (++slow > 8) S.low = 1; } else if (slow > 0) slow -= .5;
       if (t >= TL - .01) { if (!ln) ln = n; tl = t - TL + Math.min(500, n - ln); } else ln = 0; if (extra) t = Math.min(TL, t < HT ? t + extra * clamp(1 - (HT - t) / 300, 0, 1) : t + extra * (TL - t) / (TL - HT)); w.el.style.visibility = u > 0 ? 'hidden' : '';
       /* 底下那屏已经开了：阿蓬照它那一帧画；它那颗骰子第一下砸到地以后，我这颗跟着它一起弹。两边一模一样了才透开 */
       const D = tl > 0 && DICE.cur, live = D && D.a && D.die && STAGE.X ? {a: D.a, up: 0, dy: 0} : null; if (live) { root.style.pointerEvents = 'none'; const up = D.die.pos.y - D.die.r; if (up < .3 && !hit) hit = tl; if (hit) { live.up = Math.max(0, up); /* 它的地平线刚开始那半秒还在往上收，差几个像素，也跟过去 */ const p = D.die.pos; live.dy = clamp(STAGE.X.proj(p.x, 0, p.z).y - B.foot, -30, 30) * sm(0, 130, tl - hit); } } else hit = 0; if (tl > 0 && !gone && (hit && tl > hit + 130 || tl > 1000)) gone = tl; if (!tl) gone = 0; P0.classList.toggle('inp-dark', t < NIGHT);
-      const o = gone ? clamp(1 - (tl - gone) / 160, 0, 1) : 1; cv.style.opacity = o < 1 ? o : ''; if (t < mid) A.draw(t); else if (o > 0) B.draw(t, tl, live); },
+      const o = gone ? clamp(1 - (tl - gone) / 160, 0, 1) : 1; cv.style.opacity = o < 1 ? o : ''; if (t < HAND) A.draw(t); else if (o > 0) B.draw(t, tl, live); },
       /* 骰子没到：接着往里走，越走越慢，最多 8 秒 */ wait(n) { if (wl) { const v = Math.min(60, n - wl); extra += v * .16 * Math.pow(Math.max(0, 1 - extra / 720), 1.6); } wl = n; }};
   }};
 })();

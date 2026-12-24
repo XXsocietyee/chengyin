@@ -41,7 +41,7 @@ const RMAP = (() => {
   /* ---------- 灯牌：那一站的图，厚边、有灯；站名是牌子上的字 ---------- */
   const CW = 384, CP = 288, CN = 76, CH = CP + CN;
   /* 图没到时每一站的纸色；PAGE 是信纸要压到多深，写了的主题才压 */
-  const SLIP = ['#e9d3a4', '#e3cba0', '#edd9b2', '#dfc89c'], PAGE = {cyber: '#f0cf96'};
+  const SLIP = ['#e9d3a4', '#e3cba0', '#edd9b2', '#dfc89c'], PAGE = {cyber: '#f0cf96', paper: '#f8dfae'};
   /* 是不是一整张信纸：到处一样亮，几乎没有明暗 */
   const plain = im => { if (im._pl != null) return im._pl; const c = h('canvas', {width: 12, height: 12}), x = c.getContext('2d'); x.drawImage(im, 0, 0, 12, 12); const d = x.getImageData(0, 0, 12, 12).data; let s = 0, q = 0; for (let i = 0; i < 576; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3; s += l; q += l * l; } s /= 144; return im._pl = s > 150 && Math.sqrt(Math.max(0, q / 144 - s * s)) < 24; };
   async function boards(T, lk) {
@@ -193,7 +193,7 @@ if (!night) { const p = use('lab'); bind(0, tex.lab); g.uniform1i(p.u.T, 0); g.u
   }
   /* 最后那一幕 */
   function rest(T) { const el = h('div'), m = make(el, T), c = h('canvas', {width: m.cv.width, height: m.cv.height}); c.done = m.ready.then(() => { m.end(); c.getContext('2d').drawImage(m.cv, 0, 0); rest.box = m.box(); const at = T.stops.map((_, i) => m.at(i)); rest.at = i => at[i]; m.free(); return c; }); return c; }
-  return {prep, show, rest, make, MS, LEAD: 620, get cur() { return cur; }};
+  return {prep, show, rest, make, plain, MS, LEAD: 620, get cur() { return cur; }};
 })();
 /* 走完的第一段：故事那一页贴在最后一站上，镜头升起来，看见整座城；路线从第一站亮到最后一站；停下来时上下正好是护照那两页的边，下一段从这一帧接着退。【pass】 */
 FIN.scene('map', {async build(r, T, c) {
