@@ -4526,6 +4526,7 @@ Page({
     if (legHold && !wasHolding) this._legWasOpen = wasOpen;
     this._reviewPending = false;
     audioSession.keepAwake('chapterFull', true); this._syncPrior(readOnly);   // STORY-FLOW 1211:前几章变了才下发
+    this._nextGo(this.data.nextNode, nodes);
     this.setData({
       chapterFull: true,
       chRide: !!legHold,
@@ -4535,7 +4536,7 @@ Page({
         i, text: '', url: '', audioKey: 'ch' + i,
         in: !!this.data.reducedMotion || !!this._sky || !!(item.routeAfter && freshOpen) || seen(item), dir: 'up', d: 0,   // Q84a:Skyline 正文不等观察器显形(列表行回收后回来的行不再空着)
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
-      storyChat: false, flowHold: 0, ...this._nextGo(this.data.nextNode, nodes),
+      storyChat: false, flowHold: 0,
     }, () => {
       if (!wasOpen) this._storyTop = 0; if (wasOpen && chapterChanged && this.data.chapterPrior.length) this._landCurrent();   // STORY-FLOW 1211:换章后上一章留在上面,落到新章章名
       if (!readOnly) this._enterThemeChapter();
@@ -5807,11 +5808,12 @@ Page({
     }
     const heroNode = this.data.hero.show && this.data.hero.node
       && nodes.find((node) => String(node.nodeId) === String(this.data.hero.node.nodeId));
-    this.setData({ fmNodes, fmPolyline, fmPlayer, fmCenter, nextNode, ...this._nextGo(nextNode, this._quizNodes(nodes)), storyDistText, storyThoughts, chapter: dissolveTo ? this.data.chapter : activeChapter, allDone, doneCount,
+    this._nextGo(nextNode, this._quizNodes(nodes), true);   // 要改写的先写上,不用改写的等下一站换好了再清,中间不露旧名字
+    this.setData({ fmNodes, fmPolyline, fmPlayer, fmCenter, nextNode, storyDistText, storyThoughts, chapter: dissolveTo ? this.data.chapter : activeChapter, allDone, doneCount,
       'hero.node': heroNode ? Object.assign({}, seatTiles.find((tile) => String(tile.nodeId) === String(heroNode.nodeId)), this._heroView(heroNode)) : this.data.hero.node,
       remainingGameCount: nodes.filter((node) => node.hasTemplate && (mode === 2 && Number(node.merchantId) > 0
         ? node.hasGame && !node.gameDone : !node.done)).length, canContinueGames,
-      total: visibleNodes.length, merchantCount, merchantDoneCount, perkOnlyTopic, evidenceCount: evidenceKit.evidenceCards(nodes).length, seatTiles, ringSegs, searchPlaces }, () => { wx.nextTick(() => packDetail.ensure(this)); /* 细节打磨 S4:卡包流光 / 悬浮 */
+      total: visibleNodes.length, merchantCount, merchantDoneCount, perkOnlyTopic, evidenceCount: evidenceKit.evidenceCards(nodes).length, seatTiles, ringSegs, searchPlaces }, () => { this._nextGo(this.data.nextNode, this._quizNodes(this.data.nodes || [])); wx.nextTick(() => packDetail.ensure(this)); /* 细节打磨 S4:卡包流光 / 悬浮 */
       if (dissolveTo) chapterDissolve.run(this, () => this._withLookTransition(() => this.setData({ chapter: dissolveTo }, () => this.openChapterFull()))); else if (chapterChanged) this.openChapterFull(); this._refreshNavRim(); if (this._flowSync) this._flowSync(); if (this._finishTrailWait) this.openFinish();
       wx.nextTick(() => this._measureDeal());   // 布局落定后才量得到瓦片/卡包的真实矩形
       // 探店日:核销完最后一家回到本页(onShow 重拉)时自动弹结算 —— 只认 allDone 上升沿,
@@ -5916,7 +5918,11 @@ Page({
     }).catch(() => false);
   },
   /** 章末那行写的站名(只在开了掷骰的主题里),跟正文用同一份站(utils/story-tap.js nextGo) */
-  _nextGo(nextNode, nodes) { return this.data.dice && this.data.dice.on ? { 'dice.go': nextGo(Object.assign({}, this.data, { nextNode }), nodes, this._routeState.routeMode === 'BRANCH_GRAPH') } : null; },
+  _nextGo(nextNode, nodes, keep) {
+    if (!this.data.dice || !this.data.dice.on) return;
+    const go = nextGo(Object.assign({}, this.data, { nextNode }), nodes, this._routeState.routeMode === 'BRANCH_GRAPH');
+    if ((go || !keep) && go !== (this.data.dice.go || '')) this.setData({ 'dice.go': go });
+  },
   computeNext(nodes, pts) {
     pts = pts || [];
     const mode = this.data.mode;

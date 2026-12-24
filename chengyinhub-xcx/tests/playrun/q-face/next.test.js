@@ -3,8 +3,8 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
 const { open, X } = require('../m7-q/kit.js')
 const { nextGo } = require(path.join(X, 'pages/play/utils/story-tap.js'))
-const row = /轻点 · \{\{(.*?)\}\}<\/text>/.exec(fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'))[1]
-const line = (d) => new Function('d', 'with(d){return (' + row + ')}')(Object.assign({}, d, { nextNode: d.nextNode || {} }))   // wxml 里空的取不到就是空
+const [own, old] = /wx:if="\{\{(dice\.go)\}\}" class="nxd__t">轻点 · \{\{dice\.go\}\}<\/text><text wx:else class="nxd__t">轻点 · \{\{(.*?)\}\}<\/text>/.exec(fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8')).slice(1)
+const line = (d) => new Function('d', 'with(d){return ' + own + ' || (' + old + ')}')(Object.assign({}, d, { nextNode: d.nextNode || {} }))   // wxml 里空的取不到就是空
 /** 从现在起，每次重画记一笔：这一行写着的站，正文里是不是已经打了勾 */
 function watch(w) {
   const bad = [], set = w.page.setData, name = (id) => (w.page.data.nodes.find((n) => String(n.nodeId) === String(id)) || {}).name
