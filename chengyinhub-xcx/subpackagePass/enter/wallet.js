@@ -266,7 +266,8 @@ function create(page) {
       if (!pic) throw new Error('票夹没存下')
       const b = go && go[0], note = { look: t.wEnter || t.wSoft, short: true, pic, tint: tintOf(cv), go: b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null }
       quit()
-      page.setData({ enterDim: true, enterPic: pic, enterCut: true, enterGo: note.go })
+      page.setData({ enterDim: true, enterPic: pic, enterCut: true, enterGo: note.go, enterFar: false })
+      setTimeout(() => { if (!left()) page.setData({ enterFar: true }) }, 32)
       await Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))])
       if (!left()) leave(url, note, () => page.setData({ enterDim: false, enterPic: '', enterCut: false }))
     } catch (e) { quit(); if (!left()) fall() }

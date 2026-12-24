@@ -148,7 +148,9 @@ function create(page, { note, done, away }) {
       })
     }) })
   }
-  if (note.short) set({ bar: note.go || null })   // 盖着票夹的按钮上条在走
+  if (note.short) set({ bar: note.go || null, far: false })   // 盖着票夹的按钮上条来回走
+  const swing = (far) => { if (dead) return; set({ far }); setTimeout(() => swing(!far), 1100) }
+  if (note.short && note.go) setTimeout(() => swing(true), 32)
   if (note.short) plain(); else start().catch((e) => { if (e.message !== R.OFF) plain() })
 
   return {
