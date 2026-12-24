@@ -27,9 +27,11 @@ test('走完的一局：站名去掉序号，三次点数、写过的那句、�
   assert.equal(p.km, '2.2');
 });
 
-test('玩家自己拍的照片排在站点图前面', () => {
+test('照片只收玩家自己拍的，站点图留给各站那几面', () => {
   const nodes = [stop(1, { imgUrl: 'site.jpg' }), stop(2, { picUrl: 'mine.jpg', imgUrl: 'x.jpg' })];
-  assert.deepEqual(M.passport(whole, { ...play, nodes }).photos, [{ url: 'mine.jpg', mine: true }, { url: 'site.jpg', mine: false }]);
+  const p = M.passport(whole, { ...play, nodes });
+  assert.deepEqual(p.photos, [{ url: 'mine.jpg', mine: true }]);
+  assert.deepEqual(p.stops.map((s) => s.pics.map((q) => q.url)), [['site.jpg'], ['mine.jpg', 'x.jpg']]);
 });
 
 test('分支线按走的先后，没走的那几支不算没到', () => {
@@ -129,7 +131,7 @@ test('翻的那张和底下两面对得上：封面背后是第一趟的上页',
 /* ---------- 组件，画布是假的 ---------- */
 function fakeGl(log, canvas) {
   const count = () => { log.draws += 1; if (!log.off && log.view === canvas.width * canvas.height) log.full += 1; };   // full：往整屏上画的
-  return new Proxy({ canvas, getShaderParameter: () => true, getProgramParameter: () => true, getAttribLocation: () => 0, getActiveUniform: () => ({ name: 'uB', type: 1 }),
+  return new Proxy({ canvas, isContextLost: () => false, getShaderParameter: () => true, getProgramParameter: () => true, getAttribLocation: () => 0, getActiveUniform: () => ({ name: 'uB', type: 1 }),
     drawArrays: () => count(), drawElements: () => count(), viewport: (x, y, w, h) => { log.view = w * h; }, bindFramebuffer: (t, f) => { log.off = !!f; }, createTexture: () => { log.made += 1; return {}; }, compileShader: () => { log.shaders += 1; }, texImage2D: (...a) => { log.loads += 1; if (a.length > 7 ? a[8] && a[3] * a[4] > 4 : true) log.big += 1; }, deleteTexture: () => { log.freed += 1; } },
   { get: (t, k) => (k in t ? t[k] : /^[A-Z_0-9]+$/.test(String(k)) ? 1 : () => ({})) });
 }
@@ -181,9 +183,9 @@ test('打开是合着的，点下半页翻开，落稳换回二维画布；画�
     assert.equal(m.vm.data.turning, true);
     await m.run(700);
     assert.deepEqual([m.vm._job.book.at, m.vm.data.turning, m.vm.data.up, m.vm.data.shift], [1, false, true, 0]);
-    assert.match(m.vm.data.say, /最后一件失物，第1处，第3处/);
+    assert.equal(m.vm.data.say, '第1处 08:00，第2处 08:00', '封面后面是第一站，不是空的');
     const paint = m.log.events.filter(([n, d]) => n === 'time' && d.step === 'paint').map(([, d]) => d.face);
-    assert.deepEqual(paint.sort(), ['cover', 'down', 'up'], '一面只画一次');
+    assert.deepEqual(paint.sort(), ['cover', 'down', 'stop', 'stop', 'up'], '一面只画一次，前后各备一页');
     assert.equal(m.log.events.filter(([n]) => n === 'feel').length, 1);
   } finally { m.end(); }
 });
@@ -261,7 +263,7 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
     const m = mount({ look, film: true, data: { ticket, wait: true } }), d = m.vm.data;
     try {
       await until(m, () => m.vm._job.sceneBook, '备好'); m.go(); await until(m, () => d.ready, '第一格');
-      assert.ok(m.log.open.slice(4).every((c) => c.width === 1), '贴图传完，画它的画布都收了');
+      assert.ok(m.log.open.slice(4).filter((c) => c.width > 1).length <= 2, '贴图传完，画它的画布都收了，只留各站缩小的图');
       assert.deepEqual([d.scene, d.btn, d.wallet], [true, '', false]);
       await until(m, () => d.btn === '盖章', '盖章'); assert.equal(d.headOn, true); assert.deepEqual(d.head.map((v) => v.t), ['第3处', '12月23日']);
       assert.ok(feels(m).includes('slam') && feels(m).includes('snap'));
@@ -416,12 +418,12 @@ test('分享图没存成：说一声，按钮还能再点；画到一半走人�
 test('照片画进书里以前不放掉', async () => {
   const pics = [], m = mount({ look: 'paper', film: true, data: { ...seen, trips: [M.passport(whole, play)] } }), make = m.nodes['#scene'].createImage; m.nodes['#scene'].createImage = () => { const im = { width: 40, height: 30, url: '', get src() { return this.url; }, set src(v) { this.url = v; if (v) setImmediate(() => this.onload()); } }; pics.push(im); return im; };
   const P = require(path.join(DIR, 'paper.js')), { open } = P, had = []; P.open = (o) => { had.push(...o.photos.map((p) => p.src)); return open(o); };
-  try { await until(m, () => m.vm.data.ready, '第一格'); assert.ok(make && had.length === 2 && had.every(Boolean), `给到书里时已经空了 ${JSON.stringify(had)}`); assert.ok(pics.every((p) => !p.src), '备好了没放'); } finally { P.open = open; m.end(); }
+  try { await until(m, () => m.vm.data.ready, '第一格'); assert.ok(make && had.length === 1 && had.every(Boolean), `给到书里时已经空了 ${JSON.stringify(had)}`); assert.ok(pics.every((p) => !p.src), '备好了没放'); } finally { P.open = open; m.end(); }
 });
 
 test('看过的，画布画不出来：平页也是翻开、盖好章的那一页，底下不是「回到票夹」', async () => {
   const m = mount({ look: 'paper', film: true, gl: false, data: seen }), d = m.vm.data;
-  try { await m.beat(); for (let i = 0; i < 40 && !d.ready; i += 1) { await m.run(32); await new Promise((r) => setTimeout(r, 5)); } assert.equal(d.ready, true); assert.deepEqual([d.scene, d.btn, m.vm._job.book.at, d.acts.length, !!m.vm._job.seal], [false, '', 1, 3, true]); m.touch('onDown', -0.5); m.touch('onUp', -0.5); await new Promise((r) => setTimeout(r, 1)); for (let i = 0; i < 80 && m.vm._job.book.at; i += 1) { await m.run(32); await new Promise((r) => setTimeout(r, 5)); } assert.equal(m.vm._job.book.at, 0, '能翻'); } finally { m.end(); }
+  try { await m.beat(); for (let i = 0; i < 40 && !d.ready; i += 1) { await m.run(32); await new Promise((r) => setTimeout(r, 5)); } assert.equal(d.ready, true); assert.deepEqual([d.scene, d.btn, m.vm._job.book.at, d.acts.length, !!m.vm._job.seal], [false, '', 2, 3, true]); m.touch('onDown', -0.5); m.touch('onUp', -0.5); await new Promise((r) => setTimeout(r, 1)); for (let i = 0; i < 80 && m.vm._job.book.at === 2; i += 1) { await m.run(32); await new Promise((r) => setTimeout(r, 5)); } assert.equal(m.vm._job.book.at, 1, '能翻'); } finally { m.end(); }
 });
 
 test('看过的，数据还没到：先是翻开的空页，到了补上；站点晚到也补', async () => {

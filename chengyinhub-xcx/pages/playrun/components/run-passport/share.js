@@ -36,7 +36,7 @@ async function scene({ open, skin, ...o }) {
   let book = null, out = null;
   try {
     if (!gl) throw new Error('passport: 没有 WebGL');
-    book = await open({ ...o, gl, dpr: k, ticket: null, once: true });
+    book = await open({ ...o, gl, dpr: k, ticket: null, pages: [], once: true }); // 图上只有盖章那一跨页，前面各站的不画
     const { Z, F } = book;
     book.shot({ ...createHand({ Z, F, first: true, still: true }).pose(), clock: T.from.home });
     const low = pose(1, 0, Z).go([0, Z.H + Z.E, -13], F.s)[1] + F.open[1] + sh / 2, y0 = Math.max(0, Math.round((F.title - TOP) * k)), h = Math.min(H, Math.round((low + STRIP) * k)) - y0, row = W * 4, px = new Uint8Array(row * h);
@@ -56,7 +56,7 @@ function flat({ pw, ph, faces, seal, photos, skin }) {
   const h = 2 * ph + STRIP, k = stillScale(pw, h), out = pen(Math.round(pw * k), Math.round(h * k)), x = out.getContext('2d');
   x.scale(k, k);
   x.fillStyle = TONE.cover; x.fillRect(0, 0, pw, h);
-  faces.forEach((f) => { x.save(); paint(x, { w: pw, h: ph }, f, seal, photos); x.restore(); x.translate(0, ph); });
+  faces.forEach((f) => { x.save(); paint(x, { w: pw, h: ph }, f, seal, photos, stuff(skin)); x.restore(); x.translate(0, ph); });
   strip(x, pw, STRIP / 2, faces[1].trip, skin);
   return save(out);
 }

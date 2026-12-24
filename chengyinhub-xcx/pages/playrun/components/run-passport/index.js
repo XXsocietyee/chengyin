@@ -13,7 +13,8 @@
 const base = require('../../core/base-behavior.js');
 const { canvasClock } = require('../../core/clock.js');
 const { pickCanvas, fitScale, sizeCanvas, freeCanvas, loseContext } = require('../../core/canvas.js');
-const { faces } = require('./model.js');
+const { faces, contents, late, wants } = require('./model.js');
+const { createPics } = require('./pics.js');
 const share = require('./share.js');
 const { SEAL, FOOT, measure, fit, seedOf } = require('./kit.js');
 const { draw: seal } = require('./stamp.js');
@@ -36,6 +37,7 @@ const RATIO = 1.63;      // 一页宽比高
 const LIFT = 0.42;       // 纸掀起来会比书大，画布上下多留一页的这么多
 const TAP = 6;           // 手指动不到这么多像素算点一下
 const FADE = 160;
+const EXTRA = 1500, GRACE = 500; // 各站和背包的图最多等多久：人还在看结局、已经在等了
 const LEAVE = 1000;      // 演完了换页：动画里最后一格还看得见，走完了再放画布
 
 // 页宽占屏宽 92%，矮屏按高度收
@@ -79,8 +81,8 @@ Component({
       const was = from && this._job && this._job.film ? this._job.film.place : null;
       this._close(true);
       const win = wx.getWindowInfo();
-      const all = none ? [] : faces(trips);
-      const job = { all, box: layout(win.windowWidth, win.windowHeight), dpr: win.pixelRatio || 2, sheets: new Map(), book: createBook(all.length, seen ? 1 : at || 0), clock: canvasClock(null), seen: !!seen };
+      const books = none ? [] : trips.map((t) => contents(t)), all = none ? [] : faces(trips, books); // 图还没到，先是空的，到一张补一张
+      const job = { all, books, front: none ? 0 : books[0].pages.length, box: layout(win.windowWidth, win.windowHeight), dpr: win.pixelRatio || 2, sheets: new Map(), book: createBook(all.length, seen && !none ? 1 + books[0].pages.length : at || 0), clock: canvasClock(null), seen: !!seen };
       job.still = !!this.data.reduced;
       job.was = was;
       job.gone = wait ? 0 : Date.now();
@@ -102,11 +104,52 @@ Component({
       job.flat.forEach((c) => { if (c) job.k = sizeCanvas(c, pw, ph, job.dpr); });
       if (gl && !this.data.reduced) this._bend(job, gl.canvas, w, h);
       const from = (down || up || {}).canvas;
-      if (from) { job.assets = createAssets({ canvas: from, base: '', limit: 2, wait: 4000 }); job.photos = (await Promise.all(job.all[1].trip.photos.slice(0, 2).map((p) => job.assets.image(p.url)))).filter(Boolean); }
+      if (from) {
+        const list = job.all[1].trip.photos.slice(0, 2), t0 = job.clock.now(); job.assets = createAssets({ canvas: from, base: '', limit: 2, wait: 4000 });
+        this._pics(job, from, list); const got = await Promise.all(list.map((p) => job.assets.image(p.url)));
+        if (this._job !== job) return;
+        got.forEach((im, i) => { if (im) job.pics.put(list[i].url, im); }); job.photos = got.filter(Boolean);
+        await this._extra(job, t0);
+      }
       if (this._job === job) await this._ink(job);
       if (this._job !== job) return;
       this.setData({ ready: true });
       this._lay(job);
+    },
+    /* 各站、背包、那条线的图。放大过的不再取一遍，读好一张就补进这本书的数据里；画好的那几页停着的时候重画 */
+    _pics(job, canvas, taken) {
+      const make = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }), { trip } = job.all[1], mine = new Set(taken.map((p) => p.url));
+      if (job.pics) job.pics.off();
+      job.pics = createPics({ canvas, make, rest: () => this._calm(job), more: () => { if (this._job === job) this._fill(job); } });
+      wants(trip, (urls, thing) => {
+        if (mine.has(urls[0])) return;
+        const p = job.pics.want(urls, thing ? 320 : undefined);
+        if (!thing && !trip.photos.length && urls[0] === ((trip.stops[trip.stops.length - 1] || {}).pics[0] || {}).url) job.end = p;
+      });
+    },
+    _fill(job) {
+      const moved = late(job.books[0], job.all[1].trip, job.pics.get), { film } = job;
+      if (film) moved.forEach((i) => film.stock.stale(i));
+      if (this.data.ready && job.flat) { if (job.book.moving) job.redo = true; else this._redo(job); }
+    },
+    // 平页：图到了，画过的都不作数，重摆这一页
+    _redo(job) {
+      job.redo = false;
+      job.sheets.forEach((c, i) => { freeCanvas(c); if (job.turn && job.turn.has(i)) job.turn.drop(i); });
+      job.sheets.clear();
+      this._lay(job);
+    },
+    // 等各站的图：人还在看结局就多等一会儿，已经在等的人不多等。没到的先印替补
+    async _extra(job, t0) {
+      const live = () => this._job === job;
+      if (!job.all[1].trip.photos.length && job.end) await job.end; // 没拍照：盖章那一页印的是最后一站的图，和照片一样要等
+      while (live() && !job.pics.done && job.clock.now() - t0 < (job.gone ? GRACE : EXTRA)) await job.clock.wait(16);
+      if (live()) this._fill(job);
+    },
+    // 让一帧。在演、手里拿着纸的时候一直让着
+    async _calm(job) {
+      await job.clock.wait(1);
+      while (this._job === job && job.film && !job.film.calm) await job.clock.wait(16);
     },
     // 平页上的章。盖不上就只有字，不耽误看
     async _ink(job) {
@@ -131,16 +174,21 @@ Component({
         job.clock = canvasClock(canvas);
         const { trip } = job.all[1], { look, pal } = this.data, s = skin(look, pal);
         assets = createAssets({ canvas, base: '', limit: 3, wait: 4000 }); const cover = job.seen ? '' : (this._ticket() || {}).image; // 照片下不来就不带它
-        const [image, ...photos] = await Promise.all([cover, ...trip.photos.slice(0, 2).map((p) => p.url)].map((u) => (u ? assets.image(u) : null)));
+        const list = trip.photos.slice(0, 2), t0 = job.clock.now(); this._pics(job, canvas, list);
+        const [image, ...photos] = await Promise.all([cover, ...list.map((p) => p.url)].map((u) => (u ? assets.image(u) : null)));
+        if (!alive()) return false;
+        photos.forEach((im, i) => { if (im) job.pics.put(list[i].url, im); });
+        await this._extra(job, t0);
         if (!alive()) return false;
         let t = Date.now();
-        const kept = trip.photos.slice(0, 2).filter((_, i) => photos[i]), ticket = job.seen ? null : this._ticket(); // 看过的不合上，用不着那张票
+        const kept = list.filter((_, i) => photos[i]), ticket = job.seen ? null : this._ticket(); // 看过的不合上，用不着那张票
         const book = await BOOKS[look]().open({
           gl, trip: { ...trip, photos: kept }, photos: photos.filter(Boolean), sw, sh, dpr, still: job.still, alive,
+          ...job.books[0],
           ticket: ticket && { ...ticket, image },
           lamps: lamps(s),
           make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }),
-          rest: () => job.clock.wait(1).then(() => { t = Date.now(); }),
+          rest: () => this._calm(job).then(() => { t = Date.now(); }),
           lap: (step) => { this._time('paint', t, step); t = Date.now(); },
         });
         if (!alive()) { book.off(); return false; }
@@ -230,12 +278,12 @@ Component({
       try {
         const list = trip.photos.slice(0, 2), got = await Promise.all(list.map((p) => assets.image(p.url))), photos = got.filter(Boolean);
         if (job.sceneBook) {
-          const pic = await share.scene({ open: BOOKS[look]().open, skin: s, trip: { ...trip, photos: list.filter((_, i) => got[i]) }, photos, sw, sh, still: job.still, alive, lamps: lamps(s), make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }), rest: () => job.clock.wait(1), lap() {} }).catch(() => '');
+          const pic = await share.scene({ open: BOOKS[look]().open, skin: s, trip: { ...trip, photos: list.filter((_, i) => got[i]) }, photos, ...job.books[0], sw, sh, still: job.still, alive, lamps: lamps(s), make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }), rest: () => job.clock.wait(1), lap() {} }).catch(() => '');
           if (pic || !alive()) return pic;
         }
         if (!job.seal) await this._ink(job);
         const { pw, ph } = job.box;
-        return await share.flat({ pw, ph, faces: job.all.slice(2, 4), seal: job.seal, photos, skin: s });
+        return await share.flat({ pw, ph, faces: job.all.filter((f) => f && (f.kind === 'up' || f.kind === 'down')).slice(0, 2), seal: job.seal, photos, skin: s });
       } finally { assets.free(); }
     },
     // 拿不到 WebGL 就淡过去，不影响看
@@ -264,7 +312,7 @@ Component({
         const k = sizeCanvas(c, pw, ph, job.dpr);
         const ctx = c.getContext('2d');
         ctx.scale(k, k);
-        paint(ctx, { w: pw, h: ph }, face, job.seal, job.photos);
+        paint(ctx, { w: pw, h: ph }, face, job.seal, job.photos, share.stuff(skin(this.data.look, this.data.pal)));
         job.sheets.set(i, c);
         this._time('paint', t, face.kind);
       }
@@ -275,7 +323,9 @@ Component({
 
     // 摊平：把这一刻的两面摆到二维画布上，收起翻页那张
     _lay(job, then) {
-      const v = job.book.view();
+      if (job.redo) { this._redo(job); if (then) then(); return; }
+      const v = job.book.view(), far = (i) => i < v.up - 2 || i > v.down + 2; // 前后各留一页，别的放掉
+      job.sheets.forEach((c, i) => { if (far(i)) { freeCanvas(c); job.sheets.delete(i); if (job.turn && job.turn.has(i)) job.turn.drop(i); } });
       [v.up, v.down].forEach((i, n) => {
         const c = job.flat[n];
         const sheet = c && this._sheet(job, i);
@@ -287,6 +337,7 @@ Component({
     _say(job, v) {
       const face = job.all[v.down];
       const t = face.trip;
+      if (face.kind === 'stop') return [...new Set([job.all[v.up], face].flatMap((f) => (f && f.page ? f.page.stops : [])))].map((s) => [s.name, s.time].filter(Boolean).join(' ')).join('，');
       return face.kind === 'cover' ? '护照，合着' : [t.route, t.from, t.to, t.date].filter(Boolean).join('，');
     },
     // 静下来以后把前后要露出来的面备好，一次一面，别挤在手指按下去那一刻
@@ -409,6 +460,7 @@ Component({
       const free = () => {
         if (job.sceneBook) job.sceneBook.off();
         if (job.assets) job.assets.free();
+        if (job.pics) job.pics.off();
         if (!again) [job.gl, job.turnGl].forEach(loseContext);
         (job.flat || []).concat(job.glCanvas, job.seal, ...job.sheets.values()).forEach(freeCanvas);
       };
