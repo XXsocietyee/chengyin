@@ -1,27 +1,29 @@
 /* 底、圆角、字号照线索那张卡（theme-backpack.wxss .pb-clue），标题照待领取（proto-bag .pb-h）；字体从背包继承，颜色取背包卡上的 --lkp-* */
 .cb { color: var(--lkp-ink, var(--lk-ink)); }
-.cb__h { display: block; margin: 31rpx 0 15rpx; font-size: 23rpx; line-height: 1.4; font-weight: 600; color: var(--lkp-mute, var(--lk-mute)); } /* ds-ok 同 .pb-h */
-.cb__card { display: flex; flex-direction: row; align-items: center; margin-top: 19rpx; padding: 17rpx 21rpx; border-radius: 31rpx; background: rgba(127,127,127,.12); } /* ds-ok 同 .pb-clue */
-.cb__h + .cb__card { margin-top: 0; }
-.cb__ic { flex: none; width: 77rpx; height: 77rpx; margin-right: 17rpx; background-size: 100% 100%; background-repeat: no-repeat; }
-.cb__ln { width: 100%; height: 100%; background-size: 100% 100%; background-repeat: no-repeat; }
-.cb__c { flex: 1; min-width: 0; }
-.cb__n { display: block; font-size: 28rpx; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; } /* ds-ok 同 .pb-row__b */
-.cb__d { display: block; margin-top: 6rpx; font-size: 25rpx; line-height: 1.45; font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; } /* ds-ok 同 .pb-clue */
-.cb__m { flex: none; margin-left: 17rpx; font-size: 25rpx; line-height: 1.4; color: var(--lkp-mute, var(--lk-mute)); } /* ds-ok */
-.cb__up { flex: none; margin-left: 17rpx; font-size: 33rpx; line-height: 1.2; font-weight: 700; color: #FFD76A; } /* ds-ok 点亮的书同色 */
-.is-light .cb__up { color: #6E4B06; } /* ds-ok 亮纸上压深 */
+.cb-h { display: block; margin: 31rpx 0 -4rpx; font-size: 23rpx; line-height: 1.4; font-weight: 600; } /* ds-ok 同 .pb-h */
+.cb-card { display: flex; align-items: center; margin-top: 19rpx; padding: 17rpx 21rpx; border-radius: 31rpx; background: rgba(127,127,127,.12); } /* ds-ok 同 .pb-clue */
+.cb-ic { flex: none; width: 77rpx; height: 77rpx; margin-right: 17rpx; }
+.cb-ln { height: 100%; }
+.cb-ic, .cb-ln { background-size: 100% 100%; }
+.cb-c { flex: 1; min-width: 0; }
+.cb-n { display: block; font-size: 28rpx; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; } /* ds-ok 同 .pb-row__b */
+.cb-d, .cb-s { display: block; font-size: 25rpx; line-height: 1.45; font-weight: 500; overflow-wrap: anywhere; } /* ds-ok 同 .pb-clue */
+.cb-d { margin-top: 6rpx; }
+.cb-m, .cb-up { flex: none; margin-left: 17rpx; line-height: 1.4; }
+.cb-m { font-size: 25rpx; } /* ds-ok */
+.cb-m, .cb-h, .is-shut { color: var(--lkp-mute, var(--lk-mute)); }
+.cb-up { font-size: 33rpx; font-weight: 700; color: #FFD76A; } /* ds-ok 点亮的书同色 */
+.is-light .cb-up { color: #6E4B06; } /* ds-ok 亮纸上压深 */
 .is-shut { background: rgba(127,127,127,.06); } /* ds-ok 暗一档 */
-.is-shut .cb__n { font-weight: 500; color: var(--lkp-mute, var(--lk-mute)); }
+.is-shut .cb-n { font-weight: 500; }
 .is-lit { background: rgba(255,201,60,.16); } /* ds-ok 点亮 */
-.cb__slips { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; padding-top: 10rpx; }
-.cb__slip { position: relative; max-width: 100%; box-sizing: border-box; margin: 0 23rpx 27rpx 0; padding: 25rpx 25rpx 19rpx; border-radius: 5rpx; background: #F3EAD6; color: #2A2118; box-shadow: 0 6rpx 14rpx rgba(0,0,0,.24); transform: rotate(-.8deg); } /* ds-ok 小纸条 */
-.cb__slip.is-odd { transform: rotate(.9deg); }
-.cb__tape { position: absolute; left: 50%; top: -9rpx; width: 58rpx; height: 19rpx; margin-left: -29rpx; background: rgba(190,160,96,.62); } /* ds-ok 胶带 */
-.cb__s { display: block; font-size: 25rpx; line-height: 1.45; font-weight: 500; overflow-wrap: anywhere; } /* ds-ok 同 .pb-clue */
-.cb--stardust .cb__slip { background: #E9ECF6; color: #171A26; } /* ds-ok */
-.cb--stardust .cb__tape { background: rgba(132,146,206,.6); } /* ds-ok */
-.cb--survival .cb__slip { background: #D9CFB8; color: #211D16; border-radius: 3rpx; } /* ds-ok 旧纸 */
-.cb--survival .cb__tape { background: rgba(196,92,40,.66); } /* ds-ok */
-.cb--cyber .cb__slip { background: #F2F2F0; color: #121317; border-radius: 0; } /* ds-ok 小票 */
-.cb--cyber .cb__tape { background: rgba(0,190,214,.6); } /* ds-ok */
+.cb-slips { display: flex; flex-wrap: wrap; align-items: flex-start; padding-top: 29rpx; }
+.cb-slip { position: relative; max-width: 100%; box-sizing: border-box; margin: 0 23rpx 27rpx 0; padding: 25rpx 25rpx 19rpx; border-radius: 4rpx; background: #F3EAD6; color: #1C1A18; box-shadow: 0 6rpx 14rpx rgba(0,0,0,.24); transform: rotate(-.8deg); } /* ds-ok 小纸条 */
+.cb-slip.is-odd { transform: rotate(.9deg); }
+.cb-tape { position: absolute; left: 50%; top: -9rpx; width: 58rpx; height: 19rpx; margin-left: -29rpx; background: rgba(190,160,96,.62); } /* ds-ok 胶带 */
+.cb--stardust .cb-slip { background: #E9ECF6; } /* ds-ok */
+.cb--stardust .cb-tape { background: rgba(132,146,206,.6); } /* ds-ok */
+.cb--survival .cb-slip { background: #D9CFB8; } /* ds-ok 旧纸 */
+.cb--survival .cb-tape { background: rgba(196,92,40,.66); } /* ds-ok */
+.cb--cyber .cb-slip { background: #F2F2F0; } /* ds-ok 小票 */
+.cb--cyber .cb-tape { background: rgba(0,190,214,.6); } /* ds-ok */

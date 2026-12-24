@@ -8,7 +8,7 @@ function groups(book) {
   const b = book || {};
   return {
     // 没想通的不带内容，连数据里都没有
-    thoughts: list(b.thoughts).map((t) => ({ name: str(t.name), done: t.done === true, desc: t.done === true ? str(t.desc) : '' })).filter((t) => t.name),
+    thoughts: list(b.thoughts).map((t) => ({ name: str(t.name), done: t.done === true, s: t.done === true ? 'open' : 'shut', desc: t.done === true ? str(t.desc) : '' })).filter((t) => t.name),
     people: list(b.relations).map((r) => { const s = MOOD[r.state] ? r.state : 'neutral'; return { name: str(r.name), s, mood: MOOD[s] }; }).filter((r) => r.name),
     costs: list(b.costs).map((c) => str(c.label)).filter(Boolean),
   };
