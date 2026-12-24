@@ -21,8 +21,30 @@ function pen(C) {
 }
 const fadeBad = (g, i) => (g.win && i === g.pick ? g.bad[i] * (1 - smooth(0.1, 0.9, g.win)) : g.bad[i]);
 
+// 图还没到的那格，底有多亮（材质收到的灰度，从暗到亮）。星尘是底片，越黑越亮
+const PALE = { stardust: [96, 34], paper: [104, 188], survival: [70, 150], cyber: [96, 236] };
 // 选中的是不是这张。多选时 g.me 是四个真假
 const mine = (g, i) => (g.me ? !!g.me[i] : i === g.pick);
+// 合上的圈接在哪、两头往哪走。正画着的、松开口子的不算：那里没有从 1 跳回 0
+function joins(m, top) {
+  const { g } = m;
+  const a = new Float32Array(16);
+  const b = new Float32Array(16);
+  const w = new Float32Array(16);
+  const list = g.me ? m.lines().slice(0, -1) : g.ph === 'play' ? [] : m.lines();
+  list.filter((Q) => Q.length > 3 && Math.hypot(Q[0][0] - Q[Q.length - 1][0], Q[0][1] - Q[Q.length - 1][1]) < 0.01).slice(0, 4).forEach((Q, i) => {
+    const to = (p, q) => { const x = q[0] - p[0]; const y = q[1] - p[1]; const l = Math.hypot(x, y) || 1; return [x / l, y / l, (q[2] - p[2]) / l]; };
+    const z = Q[Q.length - 1];
+    const p = to(Q[0], Q[1]);
+    const q = to(Q[Q.length - 2], z);
+    let L = 0;
+    for (let k = 1; k < Q.length; k += 1) L += Math.hypot(Q[k][0] - Q[k - 1][0], Q[k][1] - Q[k - 1][1]);
+    a.set([Q[0][0], Q[0][1] + top, p[0], p[1]], i * 4);
+    b.set([q[0], q[1], 1 / L, 0], i * 4);
+    w.set([Q[0][2], p[2], z[2], q[2]], i * 4);
+  });
+  return [a, b, w];
+}
 // top：y=0 在屏幕上的高；up：画布比 y=0 还高出多少
 function openGl(st, look, pal, up, top, dice) {
   const { gl } = st;
@@ -44,6 +66,8 @@ function openGl(st, look, pal, up, top, dice) {
     uBg: rgb(C.bg), uInk: rgb(C.ink), uK: rgb(C.k), uAcc: rgb(pen(C)), uGold: rgb(C.gold), uLt: C.lt ? 1 : 0,
   });
   let first = true;
+  // 还没到的那几格：一格一个颜色，慢慢明暗
+  const waiting = (g) => { const [a, b] = PALE[C.mat]; const v = Math.round(mix(a, b, g.wave || 0)); g.here.forEach((on, i) => { if (!on) A[i].set({ w: 1, h: 1, data: new Uint8Array([v, v, v, 255]) }, i); }); };
 
   return {
     // 一张一张换上去，再让显卡自己量一遍明暗：量的是没裁没缩过的原图 raw，缩过的细线会变淡，量出来和原型差很多。传不上去会抛错，由外面换成平的画法
@@ -72,6 +96,7 @@ function openGl(st, look, pal, up, top, dice) {
     paint(m) {
       const { g } = m;
       if (g.dirty || first) { F.set({ w: g.fw, h: g.fh, data: g.F }, 5); g.dirty = false; first = false; }
+      if (g.here && g.inn > 0) waiting(g);
       A.forEach((t, i) => t.bind(i));
       G.bind(4);
       F.bind(5);
@@ -80,10 +105,11 @@ function openGl(st, look, pal, up, top, dice) {
       const uS = new Float32Array(8);
       g.R.forEach((r, i) => { uR.set([r.x, r.y + top, r.w, r.h], i * 4); uS.set([r.a, fadeBad(g, i)], i * 2); });
       const L = g.lens;
+      const [uQa, uQb, uQw] = joins(m, top);
       prog.use();
       gl.viewport(0, 0, st.canvas.width, st.canvas.height);
       uniforms(gl, prog, {
-        uR, uS, uZ: [g.zw, g.zh], uPx: [st.canvas.width, st.canvas.height, st.dpr, top], uO: [0, top - up], uE: g.edge && g.crop ? [g.edge[0], g.edge[1] + top, g.edge[2], g.edge[3]] : [0, 0, 0, 0],
+        uR, uS, uQa, uQb, uQw, uZ: [g.zw, g.zh], uPx: [st.canvas.width, st.canvas.height, st.dpr, top], uO: [0, top - up], uE: g.edge && g.crop ? [g.edge[0], g.edge[1] + top, g.edge[2], g.edge[3]] : [0, 0, 0, 0],
         uT: m.now() % 600, uInkB: Math.max(0, g.ink), uWait: g.wait, uWin: g.win, uBad: g.badT, uOth: g.oth, uIn: g.inn,
         uL: [L.x, L.y + top, L.fy + top, L.r], uC: [g.cam[0], g.cam[1] + top * (1 - g.cam[2]), g.cam[2], L.fx], uJ: [g.join[0], g.join[1] + top, 0], uP: [g.fin[0], g.fin[1] + top, g.touch], uMe: [0, 1, 2, 3].map((i) => (mine(g, i) ? 1 : 0)), uTube: g.tube,
       });
@@ -123,7 +149,7 @@ function openFlat(st, look, pal, up, dice) {
       const bad = Math.max(fadeBad(g, i), me ? smooth(0, 1.1, g.badT) * 0.5 : 0);
       const on = all ? 1 : Math.max(0.5 + 0.5 * seen(g, r), me ? smooth(0, 0.8, g.win) : 0);
       tile(r, () => {
-        const base = c.globalAlpha * (me ? 1 : g.oth);
+        const base = c.globalAlpha * (me ? 1 : g.oth) * (g.here && !g.here[i] ? 0.45 + 0.4 * (g.wave || 0) : 1);
         c.globalAlpha = base;
         c.fillStyle = C.lt ? mixed(C.bg, C.ink, 0.12) : mixed(C.bg, C.ink, 0.16);
         c.fillRect(-r.w - 3, -r.h - 3, r.w * 2 + 6, r.h * 2 + 6);
@@ -139,7 +165,7 @@ function openFlat(st, look, pal, up, dice) {
     const { g } = m;
     if (P.length < 2) return;
     c.save();
-    c.globalAlpha *= Math.max(0, g.ink) * (1 - smooth(0.5, 1.3, g.badT)) * (1 - g.wait * (0.35 + 0.35 * Math.sin(m.now() * 5)));
+    c.globalAlpha *= Math.max(0, g.ink) * (1 - smooth(0.5, 1.3, g.badT)) * (1 - g.wait * 0.45);
     c.translate(0, g.badT * g.badT * 40);
     c.strokeStyle = ink;
     c.lineWidth = P[0][2] * 2;

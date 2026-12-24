@@ -160,7 +160,7 @@ async function openProto(b, port, errs, still) {
 async function openXcx(b, errs, from, still) {
   const font = (n) => fs.readFileSync(path.join(SITE, `assets/fonts/${n}.woff2`)).toString('base64'), html = path.join(os.tmpdir(), `cmp-spell-${look}-${pal}-${process.pid}-${SEQ += 1}.html`);
   fs.writeFileSync(html, buildPage(path.join(XCX, 'pages/playrun/components/q-shell')).html + `<style>@font-face{font-family:CyMaShan;src:url(data:font/woff2;base64,${font('mashan')});font-display:block}@font-face{font-family:CyWenKai;src:url(data:font/woff2;base64,${font('wenkai-sub')});font-weight:400 700;font-display:block}</style>`);
-  const s = await b.newPage({ deviceScaleFactor: DPR, viewport: { width: 390, height: 844 } }); s.on('pageerror', (e) => errs.push('小程序：' + e.message)); await s.route(/pets5-1\/peng\//, (r) => r.fulfill({ path: path.join(SITE, 'pet', /(\w+)@/.exec(r.request().url())[1] + '.webp'), contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' } }));
+  const s = await b.newPage({ deviceScaleFactor: DPR, viewport: { width: 390, height: 844 } }); s.on('pageerror', (e) => errs.push('小程序：' + e.message)); await s.route(/pets5-\d\/peng\//, (r) => r.fulfill({ path: path.join(SITE, 'pet', /(\w+)@/.exec(r.request().url())[1] + '.webp'), contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' } }));
   await s.goto('file://' + html); fs.unlinkSync(html); await s.evaluate(() => { document.documentElement.lang = 'zh-CN'; });   // 和网页同一个语言，标点才用同一个字形
   await freeze(s); await s.evaluate(COMMON); await s.evaluate(PUMP_INIT); await s.evaluate(back(look, pal));
   await s.evaluate(FONT, ['CyMaShan', 'CyWenKai']);

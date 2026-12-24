@@ -70,13 +70,14 @@ function methods() {
     _recheckLocationSetting(toastIfOff) {
       if (this._playLocationDeclined) { this._pendingStart = null; if (toastIfOff) this._locationDeclinedToast(); return; }
       if (this._locationRequesting) return;
+      const next = (this.data.dice || {}).on ? this._pendingStart : null;   // 开了掷骰的:换个方式开局以后接着做被拦下的那一步
       if (!this._locConsent) { this._locWait = -Math.abs(this._locWait); if (toastIfOff) { this._locAsked = false; this.requestPlayLocation(); } return; }   // z53:问过没回答,微信授权过也不静默读;负号 = 切过后台又回来了
       if (typeof wx.getSetting !== 'function') { if (toastIfOff) this._locationDeclinedToast(); return; }
       wx.getSetting({
         success: (r) => {
           const granted = !!(r && r.authSetting && r.authSetting['scope.userLocation'] === true);
           if (granted && !this.data.gpsOk) this._relocateSilently();
-          else if (!granted) { this._pendingStart = null; if (toastIfOff) this._locationDeclinedToast(); }
+          else if (!granted) { this._pendingStart = null; if (toastIfOff) this._locationDeclinedToast(next); }
         },
         fail() { if (toastIfOff) this._locationDeclinedToast(); },
       });
@@ -94,7 +95,7 @@ function methods() {
     },
     /** 开局动作(开游戏 / 到达 / 提交)缺定位时先挂起,定位拿到后自动接着做;换局就作废 */
     _setPendingStart(resume) {
-      const key = this._sessionKey();
+      const key = this._sessionKey(); this._switchAsk = ''; this._fromSwitch = false;   // r17g:这一次是开局动作在问,不是抽屉开关
       this._pendingStart = () => { if (key === this._sessionKey()) resume(); };
     },
     _runPendingStart() {
@@ -105,7 +106,7 @@ function methods() {
     /** 站点卡「开启定位」:系统已拒绝 → 去设置;从没问过系统 → 重新给一次用途说明 */
     onEnableLocation() {
       if (this._isPlayAccountCurrent && !this._isPlayAccountCurrent()) return;
-      this._playLocationDeclined = false; this._locConsent = true;
+      this._playLocationDeclined = false; this._locConsent = true; this._switchAsk = ''; this._fromSwitch = false;
       if (this._runSessionScope) storyResume.patch(this._runSessionScope(), { locationDeclined: false });
       if (typeof wx.getSetting !== 'function') return;
       wx.getSetting({
@@ -125,6 +126,56 @@ function methods() {
         fail() {},
       });
     },
+    /* ---- r17g 抽屉两行开关。data.trailOff / remindOff = 玩家关掉的那一行(存在本局里);显示开着 = gpsOk 且没关 ---- */
+    /** 换到哪一局就用哪一局存下的开关;局号还没到时点过的带过来 */
+    _loadSwitches() {
+      const scope = this._runSessionScope ? this._runSessionScope() : null;
+      const run = String((scope && scope.routeSessionId) || '');
+      if (this._switchRun === run) return;
+      const carry = this._switchRun === '' && (this.data.trailOff || this.data.remindOff);
+      this._switchRun = run;
+      if (carry) { this._setSwitches({}); return; }
+      const s = storyResume.read(scope);
+      this.setData({ trailOff: s.trailOff === true, remindOff: s.remindOff === true });
+    },
+    _setSwitches(patch) {
+      const v = Object.assign({ trailOff: this.data.trailOff, remindOff: this.data.remindOff }, patch);
+      this.setData(v);
+      if (this._runSessionScope) storyResume.patch(this._runSessionScope(), v);
+    },
+    /** 两行都关着 = 没有用处还需要持续定位。自由探索没有「到点提醒」那一行,只看足迹 */
+    _switchesOff() {
+      this._loadSwitches();
+      return this.data.trailOff && (Number(this.data.mode) === 2 || this.data.remindOff);
+    },
+    /** 点某一行:没开定位 → 问,同意后只开这一行;开着 → 当场关;另一行开着时 → 直接开这一行 */
+    _locationSwitch(row) {
+      if (this._locationRequesting) return;
+      this._loadSwitches();
+      if (!this.data.gpsOk) { this._askAgain(); this._switchAsk = row; this._fromSwitch = true; this.requestPlayLocation(); return; }
+      const key = row + 'Off', off = !this.data[key];
+      this._setSwitches({ [key]: off });
+      if (!off) { if (!this.data.allDone && this.data.runState !== 'paused') this.watchLocation(); return; }
+      if (this._switchesOff()) this._turnLocationOff();
+    },
+    /** 答应了「开启定位」:从哪一行点进来就只开哪一行,另一行保持关着 */
+    _switchAgreed() {
+      const row = this._switchAsk; this._switchAsk = '';
+      this._loadSwitches();
+      if (row) this._setSwitches({ trailOff: row !== 'trail', remindOff: row !== 'remind' && Number(this.data.mode) !== 2 });
+    },
+    /** 最后一行也关了:停掉持续定位,这一局按「暂不开启」算 —— 回前台、开局、到达都不再自己读,要用再问 */
+    _turnLocationOff() {
+      this._stopTracking();
+      if (this._teamTrail) this._teamTrail.pause();
+      this._playLocationDeclined = this._locAsked = true;
+      this._locConsent = false; this._loc = this._lastNavPushLat = this._lastNavPushLng = null;
+      if (this._runSessionScope) storyResume.patch(this._runSessionScope(), { locationDeclined: true });
+      const codes = this._hasStationCodes();
+      this.setData({ locAsked: !this._freeStart() && codes, gpsOk: false, gpsLowAcc: false, nearNodeId: null, gpsHint: codes ? '定位未开启 · 可扫码完成到达' : '定位未开启' });
+      this.rebuild();   // 距离、自己的位置一起收掉
+      if (this._onFlowLocation) this._onFlowLocation();
+    },
     /** 抽屉里「自动记录足迹 / 到点提醒」:点过「暂不开启」的也重新出「开启定位」,不留一行按下去没反应的 */
     _askAgain() {
       if (this._locationRequesting) return;
@@ -143,15 +194,16 @@ function methods() {
       if (this._loc && !isStaleFix(this._loc, Date.now(), this._staleFixFailedAt) || typeof wx.getLocation !== 'function') { done(); return; }
       const key = this._sessionKey();
       cyLoading.show('正在定位');   // routes16 N3:重取期间有反馈,高精度最多等 8 秒
+      this._fixing = true;
       wx.getLocation({
         type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000,
         success: (loc) => {
-          cyLoading.hide();
+          cyLoading.hide(); this._fixing = false;
           if (key !== this._sessionKey() || this._playDisposed) return;
           this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
           this._updateNear(); done();
         },
-        fail: () => { cyLoading.hide(); if (key !== this._sessionKey() || this._playDisposed) return; this._staleFixFailedAt = Date.now(); done(); },
+        fail: () => { cyLoading.hide(); this._fixing = false; if (key !== this._sessionKey() || this._playDisposed) return; this._staleFixFailedAt = Date.now(); done(); },
       });
     },
     /** 首站开局前要不要先问定位。2026-11-23 业主「题目已经打开了,「开启定位」才盖在题上」:原来只看「本局有没有完成站」,
@@ -162,13 +214,30 @@ function methods() {
       return !(this.data.nodes || []).some((n) => n && n.done && n.lat && n.lng && (this._runStartedFact === true || !(n.skipped || /^SKIPPED$/i.test(String(n.completionMode || '')))));   // 业主 12-22:跳过的站不算开局(服务端判已开局的除外)
     },
     /** 开局闸:在打开首站玩法之前就判定位 / 距离,不让玩家答完才被拒。返回 true = 已拦下(resume 会在条件满足后接着做) */
-    _startGate(node, resume) {
-      if (!node || node.done || !node.lat || !node.lng || Number(this.data.mode) !== 1 || this.data.isPreview || this.data.isMock
-        || this._freeStart() || !this._startAskNeeded() || this._isStoryGame(node) || this._advancedReadyNodeId === node.nodeId) return false;
+    _startGate(node, resume) { return !!node && this._advancedReadyNodeId !== node.nodeId && this._startAsk(node, resume); },
+    /** 上面那道关本身。开了掷骰的,点站和到达(onArriveTap)都走这一份,条件一样:点站时问过,答完就不再问;没有坐标的站也在点站时问 */
+    _startAsk(node, resume) {
+      const dice = !!(this.data.dice || {}).on, placed = !!(node && node.lat && node.lng);
+      if (!node || node.done || !placed && !dice || Number(this.data.mode) !== 1 || this.data.isPreview || this.data.isMock
+        || this._freeStart() || !(placed ? this._startAskNeeded() : this._startLocationNeeded()) || this._isStoryGame(node)) return false;
+      if (dice) { this._savedStart(); if (this._deskStart()) return false; }
+      // 开题前已经带着定位过了这道关:持续定位后来断了、人走开了,都不再问,旧读数悄悄重取一次,到没到交服务端判
+      if (dice && this._advancedReadyNodeId === node.nodeId && this._startPassed === this._sessionKey() + ':' + node.nodeId) {
+        if (!isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) return false;
+        this._freshStartFix(resume); return true;
+      }
+      if (dice && this._chosenStartMode()) {   // 替代站也要定位:没开就先开再做题
+        if (!this.data.gpsOk) { this._setPendingStart(resume); this.onEnableLocation(); return true; }
+        this._startPassed = this._sessionKey() + ':' + node.nodeId;
+      }
       // CG-ALL-11:选了替代站 / 桌面完成开局,距离与定位由到达请求带 startMode 交服务端判
       if (typeof this._chosenStartMode === 'function' && this._chosenStartMode()) return false;
       if (!this.data.gpsOk) {
         this._savedDecline();
+        if (dice && this._locAsked && this._startLocationNeeded()) {   // 问过没开:都在开题之前拦下,不留到答完
+          if (!this._declinedDesk(resume) && !(this._playLocationDeclined && this._offerStartModes(resume))) this._locateThen(resume);
+          return true;
+        }
         if (this._locAsked) return typeof this._declinedDesk === 'function' && this._declinedDesk(resume);   // 问过没开:有站点码走扫码到达;没码可扫 = 先问「按桌面完成?」再开玩法(z49 Q107c,原来玩完才在到达时问)
         this._locateThen(resume); return true;
       }
@@ -177,19 +246,21 @@ function methods() {
       if (isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) { this._freshStartFix(resume); return true; }
       const tooFar = this._startTooFar(node);
       if (tooFar) { this._startRefusal(tooFar, resume); return true; }
+      if (dice) this._startPassed = this._sessionKey() + ':' + node.nodeId;
       return false;
     },
     /** 系统里已授权时静默取一次 */
     _relocateSilently() { if (!this._playLocationDeclined) this._answerLoc({ confirm: true, cancel: false }); },
     /** 问过、没开定位时点「到达」:不再弹说明,只给一句轻提示;站点卡的主按钮此时已是「扫码到达」 */
-    _locationDeclinedToast() {
+    _locationDeclinedToast(resume) {
       // CG-ALL-11:本局还没开局时,给「换个方式开局」(替代站 / 桌面完成),而不只是一句提示
+      if (resume && this._offerStartModes(resume)) return;
       if (typeof this._offerStartModes === 'function' && this._offerStartModes()) return;
       cyToast(this._freeStart() || !this._hasStationCodes() ? '定位未开启' : '定位未开启，可扫码到达');
     },
     /** 定位说明里点「扫站点码」:有要到的站就直接打开扫码到达(扫的是站点码);到达规则不变 */
     _scanInstead() {
-      if (this._locSilent || this._playDisposed || this._themeHidden || this._freeStart() || !this._hasStationCodes() || typeof this.onScanArrive !== 'function') return;
+      if (this._fromSwitch || this._locSilent || this._playDisposed || this._themeHidden || this._freeStart() || !this._hasStationCodes() || typeof this.onScanArrive !== 'function') return;
       const node = typeof this._arriveTarget === 'function' ? this._arriveTarget() : null;
       if (node && !node.done) this.onScanArrive();
     },
@@ -197,7 +268,7 @@ function methods() {
     _locationGuide(err) { return locStart.guide(this, err); },
     /** 圣诞颂歌:开局不卡定位、没有站点码(2026-12-14 业主) */
     _freeStart() { return locStart.freeStart(this.data.topicId); },
-    _locAsk() { const a = locStart.ask(this.data.topicId); if (!this._hasStationCodes()) a.cancel = '暂不开启'; return a; },   // routes16 N2:没有站点码的路线取消键不写「扫站点码」
+    _locAsk() { const a = locStart.ask(this.data.topicId); if (this._fromSwitch) a.content = locStart.SWITCH_WHY; if (this._fromSwitch || !this._hasStationCodes()) a.cancel = '暂不开启'; return a; },   // routes16 N2:没有站点码的路线取消键不写「扫站点码」
     /** routes16 N2:现场有能扫的站点码 = 路线里有合作商家站(店内静态码 / 商家出示的一次性码);城市街面路线没有,不给「扫站点码 / 扫码到达」 */
     _hasStationCodes() { return Number(this.data.merchantCount) > 0; },
     /** 50 米内点亮「我已到达」(F08:只点亮,不自动到达)。routes16 五轮(模拟器 9914001:每秒推定位、人在站上,nearNodeId 一直是 null):
@@ -224,7 +295,7 @@ function methods() {
      *  不另做一条横幅组件)。本页每站一次;试玩不出;只是反馈,不自动到达(F08 / 到达政策不变:开局 300–500 米 + 「我已到达」) */
     _arriveCue(node) {
       const cued = this._cued = this._cued || {};
-      if (this.data.isPreview || this.data.isMock || cued[node.nodeId]) return;
+      if (this.data.isPreview || this.data.isMock || this.data.remindOff || cued[node.nodeId]) return;   // r17g:关了「到点提醒」不震不提示,「我已到达」照样点亮
       cued[node.nodeId] = 1;
       motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });   // 减弱动效不震(全仓触感统一出口)
       cyToast('你到了：' + stripNo(node.name), { duration: 4000 });   // 站名去序号(与去起点卡 / 拦截弹窗同一份)
@@ -251,6 +322,6 @@ function methods() {
   return api;
 }
 
-const data = { locAsked: false };
+const data = { locAsked: false, trailOff: false, remindOff: false };
 
 module.exports = { data, methods, deniedBySystem, failKind: locStart.failKind, GUIDE: locStart.GUIDE, STALE_FIX_MS, needsFreshFix, isStartRefusal, isStaleFix };

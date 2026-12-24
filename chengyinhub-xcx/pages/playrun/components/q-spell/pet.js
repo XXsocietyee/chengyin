@@ -17,14 +17,14 @@ module.exports = {
   // 答错这样来（网页 kinds/spell/pet.css）：站着从右边 260 外滑进来，说完再滑出去，不从底下探头。x 等 run-pet 收
   slide: { up: 0, x: 260, ms: 500, ease: 'glide' },
   // 气泡：它缩到 .44，网页把气泡放大 2.27 倍补回来，这里直接写放大以后的数
-  bub: { right: 132, bottom: 44, max: 476.7, size: 34.05, pad: [25, 34.05] },
+  bub: { right: 132, bottom: 44, max: 476.7, size: 34.05, pad: [25, 34.05], zoom: 2.27 },
   // draw.js 摆好匾就来记一笔
-  mark(area, foot, sheet) { last = { area: Object.assign({}, area), foot, sheet }; },
+  mark(area, foot, sheet, side) { last = { area: Object.assign({}, area), foot, sheet, side }; },
   /** 匾整张的上下沿，外壳排话要用。没摆好回 null */
   sheet(area) { return last && area && same(last.area, area) ? last.sheet || null : null; },
   /** area 是题组件的 area；box = { H 屏幕高, n 候选字个数 } */
   spot(area, box) {
-    const L = tray((box && box.n) || 8, area), H = (box && box.H) || area.h; // L.y 比真的字块低 2（draw.js 把盘子往上提了 2）
+    const L = tray((box && box.n) || 8, area, last && same(last.area, area) ? last.side : 0), H = (box && box.H) || area.h; // L.y 比真的字块低 2（draw.js 把盘子往上提了 2）
     const right = Math.round(area.w - (L.x + L.w) - 8), top = L.y - 2, foot = box && box.foot != null ? box.foot : last && same(last.area, area) ? last.foot : null;
     if (area.w < 390) { // 390 起照原型
       // 匾和字块之间站不下、说不开：到字块底下露个头，不说话。末排右边空着就从空的那里露，多露一点

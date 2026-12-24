@@ -34,7 +34,7 @@
 | story-echo/index.js:90 | 写字的画布 | story-echo | 存成图就缩 | 改：存图那一刻换人、离开，留着 |
 | story-echo/ink.js:296,485 | 取字形、垫底的离屏画布 | 当场 | 用完就缩 | 改：不还，末世、星尘每写一次一块 |
 | story-ending/index.js:182 | 结尾手写、骰子两块画布 | story-ending | 收下、走 | 改：不还，一局约 2 MB |
-| run-card/share.js、draw.js:210 | 纪念卡、分享图、垫照片的一块 | 当场 | 存完就缩；存失败、取图超时也缩 | 改：失败时不还；垫照片那块从来不还 |
+| run-trio/index.js、run-passport/share.js | 三颗骰子、护照分享图 | 当场 | 存完就缩；存失败、取图超时也缩 | 改：失败时不还；垫照片那块从来不还 |
 
 ## 故事页（pages/play）
 

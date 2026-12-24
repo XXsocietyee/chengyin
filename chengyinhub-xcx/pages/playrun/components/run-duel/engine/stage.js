@@ -1,7 +1,7 @@
 /* 把状态机的指令演出来：两颗骰子、宠物的站位和神气、镜头、普通视图、手势。
    不碰 wx，不碰页面：画布、时钟、宠物组件、setData 都由外面给。全场只有这一个循环，stop() 以后什么都不剩。 */
 'use strict';
-const { createFlow } = require('./flow.js'), { createUi } = require('./ui.js'), { petPort } = require('./pet-port.js'), { puffs } = require('./puff.js'), { flatDie, flatRest } = require('./flat.js'), { BEAT } = require('./beat.js'), { createLamp } = require('./lamp.js'), { createNudge } = require('../../../core/nudge.js'), { BACK, FLY, OUT, keep, BRING, arrow } = require('./ease.js'), { mine: layersOf, shrink, fade } = require('./home.js');
+const { createFlow } = require('./flow.js'), { createUi } = require('./ui.js'), { petPort } = require('./pet-port.js'), { puffs, thuds } = require('./puff.js'), thud = require('./thud.js'), { flatDie, flatRest } = require('./flat.js'), { BEAT, IDLE } = require('./beat.js'), { createLamp } = require('./lamp.js'), { createNudge } = require('../../../core/nudge.js'), { createShaker } = require('./shake.js'), { createGuide, G } = require('./guide.js'), touched = require('../../run-open/engine/touched.js'), { BACK, FLY, OUT, keep, BRING, arrow } = require('./ease.js'), { mine: layersOf, shrink, fade } = require('./home.js');
 const { qm, qn, qa, capPose } = require('../../run-die/engine/geom.js'), { rgb } = require('../../../skins/index.js'), { sizeOf } = require('../../run-pet/pets.js');
 const { createFlat } = require('../../run-die-film/engine/flat.js'), { makeFilm, restFilm } = require('../../run-die-film/engine/film.js');
 const { fitScale } = require('../../../core/canvas.js');
@@ -12,7 +12,7 @@ const LOW = 0.698, EDGE = 20;   // EDGE：框换好要等一拍，骰子离边�
 
 function createStage(o) {
   const { parts, kind, clock, run, W, H } = o, still = !!o.reduced; let { look, pal, from } = o;
-  let lamp = null, scene, die, rival, dust, view, win = null, past = null, off = false, raf = null, last = 0, un = null, out = null, warm = null, frames = 0, spare = null, shared = false, seenDie = o.park ? kind === 'first' : !from, face1 = null, flow = null, nudge = null, wantHold = !!o.hold;
+  let lamp = null, scene, die, rival, dust, grit, view, win = null, past = null, off = false, warming = false, raf = null, last = 0, un = null, out = null, warm = null, frames = 0, spare = null, shared = false, seenDie = o.park ? kind === 'first' : !from, face1 = null, flow = null, nudge = null, wantHold = !!o.hold;
   let seen0 = !from, wiped = false, gone = null, parts3 = [[], []], lensAt = { x: 0, y: 0, z: 1, up: 0 };   // gone：按了返回，正在缩回去
   /* film: {pick, manifest, base}：没有 WebGL、出错、丢了、太慢，换成预先画好的那颗。没给就还是平面的两颗 */
   const pick = o.film && o.film.pick || null, drawn = () => !!pick && pick.kind === 'film'; let bad = false, spot = null; if (pick) pick.hear(() => { bad = true; });
@@ -23,7 +23,7 @@ function createStage(o) {
   /* 一下都不许切掉：骰子出了这一段、输赢的光（整屏）、往正文里缩，都换回整屏；轮到你扔、停稳了再收回来 */
   const fit = () => {
     if (!tight || turning || !scene.gl) return; const p = die.at(), s = flow.st, out = seenDie && p.y - p.r < H - Math.round(H * LOW) + EDGE;
-    const whole = !!win || gone || out || s === 'done' || clock.now() < dark, calm = !seenDie || (/^(wait|sum|ask)$/.test(s) && !flow.held && die.state !== 'back');
+    const whole = !!win || gone || out || !still && /^(net|roll)$/.test(s) && flow.asking !== 'accept' || s === 'done' || clock.now() < dark, calm = !seenDie || (/^(wait|sum|ask)$/.test(s) && !flow.held && die.state !== 'back');
     if (low1 ? whole : !whole && calm) crop(!low1);
   };
   const open = canvas => {
@@ -38,23 +38,42 @@ function createStage(o) {
   const need = run && run.need ? run.need[{ first: 'start', mid: 'mid', end: 'end' }[kind]] : 0, luck0 = kind === 'first' ? 0 : run && run.stat && run.stat.luck || 0;
   const F = view.dist(view.Y(0.4)), Rd = F - 5, rx = W * Rd / view.f * 0.25;
   const dice = luck => {
-    const f = plain(), m = scene.film; [die, parts3[0]] = layersOf(scene, () => (f ? flatDie : m ? makeFilm : parts.makeDie)(scene, { luck, hidden: !seenDie })); [rival, parts3[1]] = layersOf(scene, () => (f ? flatRest : m ? restFilm : parts.restDie)(scene, { n: need, d: Rd, x: rx, scale: 1.34 })); dust = puffs(scene, rgb(parts.lightOf(look, pal).g1)); if (f && o.flat) o.flat(!!scene.gl);
+    const f = plain(), m = scene.film; [die, parts3[0]] = layersOf(scene, () => (f ? flatDie : m ? makeFilm : parts.makeDie)(scene, { luck, hidden: !seenDie })); [rival, parts3[1]] = layersOf(scene, () => (f ? flatRest : m ? restFilm : parts.restDie)(scene, { n: need, d: Rd, x: rx, scale: 1.34 })); dust = puffs(scene, rgb(parts.lightOf(look, pal).g1)); grit = thuds(scene, look, rgb(parts.lightOf(look, pal).g1), pal); if (f && o.flat) o.flat(!!scene.gl);
     if (die.seen && lamp && lamp.read) die.seen();
-    un = die.on((k, d) => { d = d || {}; if (k === 'bounce') flow.bounce(d.i || 0, d.v || 0); if (k === 'slow') flow.slow(d.near); });
-    scene.add({ z: 0.5, step() {}, draw: gl => { if (!f && lamp.probe(gl, view, Object.assign(die.at(), { u: die.size * view.f / Math.max(4, -die.pos.z - view.dz) }), flow.st === 'wait' && !flow.held, more => { const U = die.body.U, t = U.t; U.t = t + more; die.body.layer.draw(gl, view); U.t = t; })) { wiped = true; if (die.seen) die.seen(); } }, free() {} });
+    un = die.on((k, d) => { d = d || {}; if (k === 'throw') { air.n = air.hand = air.max = 0; if (flow.toss) flow.toss(d.power); } if (k === 'bounce' || k === 'hit') land(d); if (k === 'slow') flow.slow(d.near);
+      if (k === 'reach') { air.hand = clock.now() + (d.ms || 0); if (flow.reach) flow.reach(d.ms, [-die.pos.z - HOME[0], die.pos.x - HOME[1]]); } if (k === 'flick') { air.hand = clock.now(); air.n = 0; if (flow.flick) flow.flick(); } });   // toss、reach、flick 是 22 号在 flow.js 里的：镜头让开、宠物走过去、拨完回去；手碰到的那一格归这里
+    scene.add({ z: 0.5, step() {}, draw: gl => { if (!f && lamp.probe(gl, view, Object.assign(die.at(), { u: die.size * view.f / Math.max(4, -die.pos.z - view.dz) }), flow.st === 'wait' && !flow.held, more => { const U = die.body.U, t = U.t; U.t = t + more; die.body.layer.draw(gl, view); U.t = t; }, scene.hid)) { wiped = true; if (die.seen) die.seen(); } }, free() {} });
   };
   const icons = o.icons || (() => '');
   const ui = createUi({ W, H, safe: o.safe || 0, top: o.top || 0, cap: o.cap, look, clock, reduced: still, set: o.set, icons });
-  const port = petPort({ get W() { return view.W; }, get dx() { return view.dx; }, get dz() { return view.dz; }, get f() { return view.f; }, proj: (...a) => view.proj(...a), Y: q => view.Y(q) }, o.pet, (t, ms) => ui.say(t, ms), sizeOf(o.who).top, o.tall), pet = port; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still });
-  flow = createFlow({ kind, get from() { return !!from; }, reduced: still, now: clock.now, tapWin: () => !win || win.tap(), emit: (who, what, ...a) => { if (!off && !gone) (DO[who][what] || DO[who]._)(...a, what); } });
+  const port = petPort({ get W() { return view.W; }, get dx() { return view.dx; }, get dz() { return view.dz; }, get f() { return view.f; }, proj: (...a) => { const b = view.bob; view.bob = 0; const s = view.proj(...a); view.bob = b; return s; }, Y: q => view.Y(q) }, o.pet, (t, ms) => ui.say(t, ms), sizeOf(o.who).top, o.tall, o.who, () => lensAt, still), pet = port; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still });
+  flow = createFlow({ kind, get from() { return !!from; }, reduced: still, who: o.who, prize: o.prize, now: clock.now, tapWin: () => !win || win.tap(), emit: (who, what, ...a) => { if (!off && !gone) (DO[who][what] || DO[who]._)(...a, what); } });
 
   /* ---------- 宠物：站位用 d（多远）和 x，身子用 sq（拔高、缩）和 ln（歪） ---------- */
   const HOME = [F, -W * F / view.f * 0.1], pose = { d: HOME[0], x: HOME[1], sq: 0, ln: 0, v: 5, eye: false }, at = pet.here; at.d = HOME[0]; at.x = HOME[1];
-  let seen = '', busy = 0, sway = 0, shuf = 0, rollAt = 0, flip = 1, theirs = false;
+  let seen = '', busy = 0, shuf = 0, rollAt = 0, theirs = false;
   const see = (k, f) => { const s = k + f; if (seen === s) return; seen = s; pet.pose(k, f); };
-  const eyes = () => { const d = (pose.eye === 'dot' ? ui.dotX : die.at().x) - pet.box().x; see(d < -34 ? 'walk' : d > 46 ? 'walkr' : 'walkf', 1); };
+  let way = 'walkf'; const eyes = () => { const d = (pose.eye === 'dot' ? ui.dotX : die.at().x) - pet.box().x; way = d < (way === 'walk' ? -22 : -40) ? 'walk' : d > (way === 'walkr' ? 32 : 52) ? 'walkr' : 'walkf'; see(way, 1); };   // 转过去和转回来差一截，骰子停在边上时不来回扭头
+  /* ---------- 骰子落得重：溅、沉、震、眨眼、抬头。数全在 thud.js ---------- */
+  const air = { n: 0, max: 0, up: 0, hand: 0, blink: 0, sunk: -1e9, k: 0, brk: 0, fo: 0, v: 0, x: 0, z: 0 }, REACH = { touch: 3, to: 8, ms: 66 };
+  /* 砸地那一格。结果还没到、一直在滚的时候手机不震（老规矩，wait.test.js 守着）。22 号给的是 hit {k}；老的 bounce 只有力气 v，第一下当 1，后面照比例，只许更小 */
+  const land = d => {
+    const i = d.i || 0, v = d.v || 0, p = die.pos; if (!i) { air.max = v || 1; air.k = 1; } const k = air.k = d.k === undefined ? Math.min(air.k, clamp(v / air.max, 0, 1)) : d.k; flow.bounce(i, k * 0.66); if (d.wall || off || gone || flow.held) return;
+    air.n++; const x = d.x === undefined ? p.x : d.x, z = d.z === undefined ? p.z : d.z, s = view.proj(x, 0, z), wet = pet.damp(s.x, s.y) || 0, b = thud.buzz(i, k); if (b && flow.st === 'roll') o.feel(b === 2 ? 'stomp' : 'bounce'); if (still) return;
+    grit.hit({ i, k, x, z, wet }); pet.ripple(Object.assign({ v: Math.max(0.12, k) * (0.25 + 0.75 * wet) }, pet.toGround(-z, x))); air.brk = Math.max(air.brk, k * wet); air.sunk = clock.now(); air.sk = k; if (k > 0.3 && (!i || way === 'walkf')) air.blink = clock.now() + 60 + 50 * k;
+  };
+  const follow = dt => {
+    const on = /^(net|roll)$/.test(flow.st) && flow.asking !== 'accept' && !die.flat, now = clock.now(), b = die.body, p = die.pos, h = on && b && b.lift || 0, v = Math.hypot(p.x - air.x, p.z - air.z) / Math.max(dt, 0.004); air.x = p.x; air.z = p.z; air.v += (Math.min(60, v) - air.v) * soft(dt, 22); air.brk = air.brk < 0.004 ? 0 : air.brk * Math.exp(-dt * 6.5);
+    const q = on ? thud.gather(h, air.v, air.n) : flow.st === 'sum' ? 1 : 0; air.fo += (q - air.fo) * (still ? 1 : soft(dt, q > air.fo ? 3.2 : 5)); const at1 = view.proj(p.x, 0, p.z); pet.focus(air.fo > 0.01 ? { x: at1.x, y: at1.y, r: here().r, g: air.fo } : null);
+    const dip = still ? 0 : thud.sink(now - air.sunk, air.sk); if (dip || view.bob) { view.bob = dip * 0.0175; pet.dip(view.bob); }   // 不走 setData：两块画布自己的镜头一起沉
+    const u = Math.min(1, h / 2.8); air.up += ((on ? u * (2 - u) : 0) - air.up) * soft(dt, 16);
+    if (on && !theirs) { pet.nod(air.up, clamp((here().x - pet.box().x) / 400, -0.03, 0.03)); air.nod = true; } else if (air.nod) { air.nod = false; pet.nod(null); }
+    if (!on) { air.hand = 0; return false; }
+    if (air.hand) { const f = REACH.touch + (now - air.hand) / REACH.ms; if (f >= REACH.to) { air.hand = 0; seen = ''; } else if (f >= 0) { see('cheer', Math.floor(f)); return true; } }
+    if (now < air.blink) { see('idle', 4); return true; } return false;
+  };
   const step = (d, x, v) => { pose.d = d; pose.x = x; pose.v = v || 5; };
-  const jolt = v => { if (still) return; pet.squash(-3.2 * v); flip = -flip; pet.lean(flip * 0.8 * v / 2.4); };   // 2.4：run-pet 的 lean 自己会乘，原型这里是直接给速度
+  const jolt = v => { if (!still) pet.squash(-3.2 * v); };   // 磕一下只往下一缩，不左右歪
   /* 可以在自己那颗后面、旁边，不许走到前面挡住它：走得比那颗近的时候，身子靠左让开 */
   const clear = (d, x) => { if (d > Rd + 2) return x; const k = Math.min(1, (Rd + 2 - d) / 2), R = rival.body && rival.body.R || 2.75, m = view.dx + (d - view.dz) * (rx - R - 0.4 - view.dx) / (Rd - view.dz) - 6.6; return x > m ? x + (m - x) * k : x; };
 
@@ -64,14 +83,14 @@ function createStage(o) {
   const here = () => die.at();
   /* 停稳以后，镜头去哪儿都先看骰子会不会贴边 */
   let landed = false, bring = null; const cam = (z, x) => { cz = z; cx = landed ? keep(W, view.f, -die.pos.z, die.pos.x, z < 0 ? z : Math.max(z, view.dz), x) : x; }, rest = () => { landed = true; cam(cz, cx); if (still) view.dx = cx; else bring = { a: view.dx, t: 0 }; };
-  const DO = {
+  const used = {}; const DO = {
     act: { _: (payload, type) => o.act(type, payload) }, feel: { _: name => o.feel(name) }, done: { _: () => {} },
     cam: { to: (z, x) => cam(z, x) },
     rival: { heat: v => { foeTo = v; }, hop: v => rival.hop(v), _() {} },
     die: {
       gone: () => { broke = true; seenDie = false; show(die, false); melt = { k: 0, ms: 0 }; show(rival, false); lamp.off(); }, heat: v => { hotTo = v; }, show: () => { seenDie = true; die.show(); }, drop: () => { die.abort(); }, face: (t, q) => { face1 = t; die.face(t, q); }, reset: () => { face1 = null; die.reset(); }, kick: v => { hot = v; if (die.body && die.body.kick) die.body.kick(0.8); },
-      throw: (v, q) => { landed = false; rollAt = clock.now(); shuf = 0; face1 = null; die.throw(v, q); },
-      land: (n, q) => die.land(n, q).then(r => { if (off || gone) return; rest(); if (!still && !theirs) pose.x = HOME[1] - 0.95; flow.settled(r); }), abort: () => { const p = die.abort(); if (p && p.then) p.then(() => !off && !gone && flow.back()); },
+      throw: (v, q) => { landed = false; rollAt = clock.now(); shuf = 0; air.n = air.hand = 0; if (!still) busy = 0; face1 = null; die.throw(v, q); },
+      land: (n, q) => die.land(n, q).then(r => { if (off || gone) return; grit.calm(); rest(); if (!still && !theirs) pose.x = HOME[1] - 0.95; flow.settled(r); }), abort: () => { const p = die.abort(); if (p && p.then) p.then(() => !off && !gone && flow.back()); },
       /* 早就掷完的：直接摆好，亮着结果 */
       place: (n, text, plainly) => { seenDie = true; const d = die; d.show(); d.throw([0, -1], { tense: 0 }); const p = d.land(n, { tense: 0 }); d.skip(); p.then(() => { if (off || d !== die) return; rest(); d.face(String(text), { ms: 0 }); const c = flow.cur; if (!plainly && c) { d.glow(c.crit ? 'crit' : c.lucky ? 'luck' : c.ok); if (c.ok) rival.glow('off'); } }); },
       _: (...a) => { const m = a.pop(); if (die[m]) die[m](...a); }
@@ -80,7 +99,7 @@ function createStage(o) {
       /* ms 只管眼睛什么时候重新盯骰子。动作本身到点不回待机，一直做到下一个动作：原型掷骰时 act.set 是空的（play3d.js:71），就是这样 */
       act: (n, ms) => { if (n === 'idle' && theirs) return; seen = ''; pose.eye = false; busy = ms ? clock.now() + ms : 0; pet.act(n); }, pose: (n, f) => { pose.eye = false; see(n, f); }, watch: dot => { pose.eye = dot ? 'dot' : true; },
       step: (d, x, v) => step(HOME[0] + d, HOME[1] + x, v), nudge: (d, x, v) => step(pose.d + d, pose.x + x, v), home: v => { step(HOME[0], HOME[1], v); pose.sq = pose.ln = 0; theirs = false; },
-      close: u => { const d1 = HOME[0] - 5.7, r = rival.at(), x1 = Math.min(HOME[1], (r.x - r.r - 120 - W / 2) * d1 / view.f); step(HOME[0] + (d1 - HOME[0]) * u, HOME[1] + (x1 - HOME[1]) * u, 4); theirs = false; },
+      close: u => { const r = rival.at(), d1 = (HOME[0] - 5.7) / pet.slim(HOME[0] - 5.7, r.x - r.r), x1 = Math.min(HOME[1], (r.x - r.r - 120 - W / 2) * d1 / view.f); step(HOME[0] + (d1 - HOME[0]) * u, HOME[1] + (x1 - HOME[1]) * u, 4); theirs = false; },
       sq: v => { pose.sq = v; }, ln: v => { pose.ln = v; }, free: () => { pose.eye = false; seen = ''; theirs = true; }, flinch: jolt, squash: v => !still && pet.squash(v), hop: n => !still && pet.hop(n), sit: () => pet.fall(),
       puff: n => { dust.add(at.x, -at.d, n); }, puffAt: n => { const p = die.pos; dust.add(p.x, p.z, n); }, _() {}
     },
@@ -95,60 +114,92 @@ function createStage(o) {
       /* 示范：骰子自己抬一下，或者那几颗星亮一圈。进来一次，五秒没动再一次 */
       start: who => {
         if (who === 'die' && die.state === 'drop') { later(120, () => flow.st === 'wait' && !nudge && DO.nudge.start(who)); return; }   // 还在地上弹，停稳了再示范
-        if (nudge) nudge.free(); ui.askHint(false); let up = false; nudge = createNudge(Object.assign({ clock, reduced: still }, who === 'ask' ? { length: 1200, play: p => { if (gone) return; if (p > 0 !== up) ui.askHint(p > 0); up = p > 0; }, still: on => { if (!gone) ui.askHint(on); } } : { length: 950, play: p => { if (!gone) die.hint(p); }, still: on => { hotTo = on ? 0.7 : 0.1; } })); nudge.start(); if (flow.held) nudge.pause(); },
+        const key = who === 'ask' ? who : guide.shake ? 'shake' : 'swipe'; if (nudge) nudge.free(); nudge = null; ui.askHint(false); if (used[key] >= G.shows || (who === 'die' && used.hand)) return;   // 最多示范两次，碰过就再也不出
+        let up = false; let seen1 = false; const once = p => { if (p > 0) { seen1 = true; return; } if (!seen1) return; seen1 = false; used[key] = (used[key] || 0) + 1; if (used[key] >= G.shows && nudge) nudge.done(); }; nudge = createNudge(Object.assign({ clock, reduced: still }, who === 'ask' ? { length: 1200, play: p => { if (gone) return; if (p > 0 !== up) ui.askHint(p > 0); up = p > 0; once(p); }, still: on => { if (!gone) ui.askHint(on); } } : guide.shake ? { delay: G.rest, length: G.swing, play: p => { if (gone) return; const ok = die.hint(p); const u = Math.sin(Math.PI * p) * Math.sin(Math.PI * 6 * p); guide.swing(p > 0 ? u : 0); if (p > 0 && ok) lull(u); if (p > 0 !== up) { up = p > 0; if (up && !theirs && clock.now() > busy) { seen = ''; see('idle', 8); busy = clock.now() + G.glance; } } once(p); }, still: on => { hotTo = on ? 0.7 : 0.1; } } : { length: 950, play: p => { if (gone) return; die.hint(p); once(p); }, still: on => { hotTo = on ? 0.7 : 0.1; } })); nudge.start(); if (flow.held) nudge.pause(); },
       hold: () => nudge && nudge.pause(), free: () => nudge && nudge.resume(), done: () => { if (nudge) nudge.done(); nudge = null; }
     },
     ui: {
-      say: (t, ms) => ui.say(t, ms), fly: (i, ms, s1) => ui.fly(i, ms, s1, here), burn: (n, gap, ms) => ui.burn(n, gap, ms, here),
+      say: (t, ms) => ui.say(t, ms), big: d => ui.big(d && Object.assign({}, d, { die: here(), rival: rival.at(), look, pal })), fly: (i, ms, s1) => ui.fly(i, ms, s1, here), burn: (n, gap, ms) => ui.burn(n, gap, ms, here),
       arrive: ms => { const q = here(); ui.arrive(from, { x: q.x, y: q.y + low, z: die.size }, ms); }, arrived: () => ui.dot(null), regrab: () => { burnHold = false; if (finger) take(finger); },
-      cast: () => { ui.calm(); ui.cast(); }, row: l => { ui.row(l); }, _: (...a) => { const m = a.pop(); if (ui[m]) ui[m](...a); }
+      cast: () => { ui.calm(); ui.cast(); touched.fire(); }, retry: v => guide.retry(v), row: l => { ui.row(l); }, _: (...a) => { const m = a.pop(); if (ui[m]) ui[m](...a); }
     }
   };
-  DO.done._ = r => { finger = null; out = r; theirs = true; o.done(r); };
+  /* 示范摇的时候，骰子跟着小手机左右晃。hint 每次都从原位摆起，这里只在它上面加一点横的 */
+  const lull = u => { const x = G.sway * u; if (die.flat) die.flat.p.x = die.home.x + x; else die.body.p[0] += x; };
+  const guide = createGuide({ first: kind === 'first', shake: o.shake, known: o.known, put: (k, v) => ui.put(k, v), listen: on => o.listen && o.listen(on) });
+  DO.done._ = r => { if (hushed > 600) die.breathe(null); finger = null; out = r; theirs = true; o.done(r); };
   dice(luck0); if (luck0 && !still && !scene.film && !die.flat) die.body.q = capPose(0);   // 进场时花那一头朝着你，轮到你掷了再转到幸运那一面（die.js:216）
   flow.hold(wantHold);
 
   /* ---------- 手势 ---------- */
   /* 骰子画小了，能按的地方不跟着小：原来那一圈照旧，再加上现在画着的这一圈 */
   const mine = p => [here(), view.proj(die.pos.x, die.pos.y, die.pos.z)].some(c => Math.hypot(p.x - c.x, p.y - c.y) < 96);
-  function take(p) { if (!flow.grab()) return; finger = p; hist = [[p.x, p.y, clock.now()]]; moved = 0; mark = 40; charge = 0; }
-  let hist = [], moved = 0, mark = 40, charge = 0;
+  /* 从骰子下面往上划也算：先记着，真往上走了才拎起来；只点一下、往别处划都不算 */
+  const LIFT = 14, under = p => p.y > here().y; let far = null;
+  function take(p, shook) { if (!flow.grab()) return; used.hand = true; guide.touch(shook); touched.fire(); finger = p; hist = [[p.x, p.y, clock.now()]]; moved = 0; mark = 40; charge = 0; }
+  const glow = () => 0.5 + 0.5 * Math.cos((hushed - 600) / 700); let hushed = 0, taken = false;   // taken：外面叫过镜头，就照外面的
+  let hist = [], moved = 0, mark = 40, charge = 0, wave = null;   // wave：正在摇手机，骰子是它拎着的，手指这时候不算
+  const drag = p => { const dx = p.x - finger.x, dy = p.y - finger.y, m = Math.hypot(dx, dy); finger = p; if (!flow.held) return false; die.spin(dx, dy); moved += m; charge = Math.min(1.1, charge + m / 620); if (moved > mark) { mark = moved + 46; o.feel('shake'); jolt(0.18); } return true; };
   const hand = {
-    down(p) { if (flow.st === 'ask' && mine(p)) { finger = p; burnHold = true; flow.again(true); return true; } if (flow.st === 'wait') { if (!flow.held && mine(p)) { take(p); return true; } return false; } return flow.tap(); },
-    move(p) {
-      if (!finger) return; const dx = p.x - finger.x, dy = p.y - finger.y, m = Math.hypot(dx, dy); finger = p; if (!flow.held) return;
-      die.spin(dx, dy); moved += m; charge = Math.min(1.1, charge + m / 620); if (moved > mark) { mark = moved + 46; o.feel('shake'); jolt(0.18); }
+    down(p) { if (wave) return false; if (flow.st === 'ask' && mine(p)) { finger = p; burnHold = true; flow.again(true); return true; } if (flow.st === 'wait') { if (!flow.held && mine(p)) { take(p); return true; } far = !flow.held && under(p) ? p : null; return false; } if (flow.st === 'net') { o.feel('tick'); if (flow.asking !== 'accept' && die.body && die.body.kick) die.body.kick(0.5); return true; } return flow.tap(); },
+    move(p) {if (far) { if (far.y - p.y > LIFT && !finger && flow.st === 'wait') { const f = far; far = null; take(f); } else return false; } 
+      if (!finger || wave || !drag(p)) return;
       hist.push([p.x, p.y, clock.now()]); if (hist.length > 6) hist.shift();
     },
     up(cancel) {
-      const was = finger; finger = null; burnHold = false; if (!was || !flow.held) return; if (cancel) { flow.release(); return; }
+      if (wave) { if (!cancel) return; wave = null; shaker.reset(); } const was = finger; finger = far = null; burnHold = false; if (!was || !flow.held) return; if (cancel) { flow.release(); return; }
       const a = hist[0], b = hist[hist.length - 1], dt = Math.max(16, b[2] - a[2]); flow.cast([(b[0] - a[0]) / dt, (b[1] - a[1]) / dt]);
     }
   };
 
+  /* ---------- 摇手机：读数由外面喂。拎起、跟着晃、掷，走的都是手指那一套 ---------- */
+  const shaker = createShaker(), shake = {
+    /* 能不能摇：不能就换成往上划那句，马上再示范一次 */
+    able(v) { if (guide.able(v) && flow.st === 'wait' && !flow.held) DO.nudge.start('die'); },
+    feed(a, now) {
+      if (off || gone) return; if (flow.st !== 'wait' || (flow.held && !wave) || (wave && !flow.held)) { if (wave) finger = wave = null; shaker.reset(); return; }
+      const e = shaker.feed(a, now); if (!e) return;
+      if (e.k === 'on') { const c = here(); take({ x: c.x, y: c.y }, true); wave = flow.held ? { x: c.x, y: c.y - G.lift } : null; } if (!wave) return;
+      if (e.k === 'off') { finger = wave = null; flow.release(); return; }
+      if (e.k === 'go') { finger = wave = null; flow.cast(e.v); return; }
+      const far = v => clamp(v * G.amp, -G.far, G.far); drag({ x: wave.x - far(e.x), y: wave.y + far(e.y) });
+    }
+  };
+
+  /* 加成那一排在骰子下面、字上面：放不下就把镜头退一点，掷出去再回来 */
+  const shy = (() => { if (kind === 'first') return 0; const D = view.dist(view.Y(0.93)), top = ui.rowTop - 8; let c = 0; while (c < 40 && view.hz + 10.02 * view.f / (D + c) > top) c += 0.25; return c; })(), away = () => (!taken && (/^(in|wait)$/.test(flow.st) || still && flow.st === 'net') ? shy : 0); view.dz = -shy;
+  /* 两颗骰子现在压在哪、离地多高、多亮，告诉地面：场景图上的影、光、水里的倒影照这个画（run-ground 的 dice）。看不见的、画成平面的不报 */
+  const seat = (k, text) => {
+    const b = k && k.body; if (!b || !b.visible || !b.mid || !b.U || !b.screen) return null; const p = b.mid, U = b.U, s = view.proj(p[0], 0, p[2]), c = b.screen();
+    return { x: s.x, y: s.y, cy: c.y, r: c.r, up: Math.max(0, p[1] / b.R - 0.8), brk: k === die ? air.brk : 0, lit: Math.round(clamp(U.heat * 0.9 + U.lit * 0.8, 0, 1) * 20) / 20, c: U.glow.map(n => Math.round(n * 255)), q: b.q.slice(), n: U.face, t: text || U.face, ink: U.ink.map(n => Math.round(n * 255)), main: k === rival };
+  };
+  const press = () => { if (o.pet && o.pet.dice) o.pet.dice(gone ? [] : [seat(rival, need), seat(die, face1)].filter(Boolean)); };
+
   /* ---------- 每一帧 ---------- */
   function frame(ms) {
-    if (off) return; if (gone) { goHome(ms); return; } if (bad) { bad = false; swap(null); } const dt = Math.min(0.05, ms / 1000), t = clock.now(); flow.tick(); if (off) return;
-    if (++frames === 3 && scene.gl && !warm) try { warm = parts.prepareWin({ scene, look, pal, who: o.who }); } catch (e) { warm = null; }   // 先把输赢那几个程序编好，分出高下那一刻不卡
+    if (off) return; if (gone) { press(); goHome(ms); return; } if (bad) { bad = false; swap(null); } const dt = Math.min(0.05, ms / 1000), t = clock.now(); flow.tick(); if (off) return; if (guide.step(ms, flow.st === 'wait', flow.held) && nudge) DO.nudge.start('die');
+    if (++frames === 3 && scene.gl && !warm) try { warm = parts.prepareWin({ scene, look, pal, who: o.who, slow: true }); warming = !!warm.step; } catch (e) { warm = null; }   // 先把输赢那几个程序编好，分出高下那一刻不卡。一格只做一件，这儿也不卡
+    else if (warming) try { warming = !!warm && warm.step(); } catch (e) { warming = false; warm = null; }
     if (spare && (drawn() || /^(wait|ask)$/.test(flow.st) || (flow.st === 'done' && kind === 'first')) && (drawn() || !flow.held)) { const c = spare; spare = null; swap(c); }
     if (flow.held && finger) die.carry(finger, dt);
-    view.dz += (cz - view.dz) * soft(dt, cz <= 0 ? 5 : 3.2); if (bring) { bring.t += ms / BRING; const u = Math.min(1, bring.t); view.dx = bring.a + (cx - bring.a) * u * u * (3 - 2 * u); if (u === 1) bring = null; } else view.dx += (cx - view.dx) * soft(dt, 5); if (o.pet && o.pet.gaze) o.pet.gaze({ dz: view.dz, dx: view.dx });   // 纸本的地和远处的城跟着镜头动
+    view.dz += (cz - away() - view.dz) * soft(dt, cz <= 0 ? 5 : 3.2); if (bring) { bring.t += ms / BRING; const u = Math.min(1, bring.t); view.dx = bring.a + (cx - bring.a) * u * u * (3 - 2 * u); if (u === 1) bring = null; } else view.dx += (cx - view.dx) * soft(dt, 5); if (o.pet && o.pet.gaze) o.pet.gaze({ dz: view.dz, dx: view.dx });   // 纸本的地和远处的城跟着镜头动
     charge *= Math.exp(-dt * 1.1); if (flow.held) hotTo = 0.14 + 0.7 * Math.min(1, charge);
     hot += (hotTo - hot) * soft(dt, 13); foe += (foeTo - foe) * soft(dt, 11);
-    if ((!win || shared) && flow.st !== 'done') { if (flow.st !== 'roll' && flow.st !== 'net') die.heat(clamp(hot, 0, 1)); rival.heat(clamp(foe * (flow.st === 'wait' && !still ? 0.9 + Math.sin(t / 420) * 0.1 : 1), 0, 1)); }
+    if ((!win || shared) && flow.st !== 'done') { if (flow.st !== 'roll' && flow.st !== 'net') die.heat(clamp(hot, 0, 1)); const lull0 = hushed > 600; hushed = flow.st === 'net' && (still || flow.asking === 'accept') ? hushed + ms : 0; if (hushed > 600 || lull0) die.breathe(hushed > 600 ? glow() : null);   // 等服务器久了：位置一点不动，只慢慢明暗。减弱动态时掷出去也是这样，停在手里等
+      rival.heat(clamp(foe * (flow.st === 'wait' && !still ? 0.9 + Math.sin(t / 420) * 0.1 : 1), 0, 1)); }
     if (!theirs) {
       const tx = clear(pose.d, pose.x), ex = tx - at.x, ed = pose.d - at.d, L = Math.hypot(ex, ed), m = still ? L : Math.min(L, dt * pose.v * (1 + L)); if (L > 0.001) { at.x += ex / L * m; at.d += ed / L * m; }
       pet.place({ x: at.x, d: at.d });
-      if (!still && (flow.st === 'net' || flow.st === 'roll')) { const e = Math.min(1, (t - rollAt) / 2600); sway += (5 + e * 9) * dt; pose.ln = Math.sin(sway) * (0.05 + 0.1 * e); if (t > shuf) { shuf = t + 420 - 200 * e; const c = HOME[1] - 0.4; pose.x = c + (pose.x > c ? -0.55 : 0.55); pet.squash(-0.9 - e); } }   // 越滚越坐不住
       if (!still) { if (pose.sq) pet.squash(pose.sq * 210 * dt); if (pose.ln) pet.lean(pose.ln * 150 * dt / 2.4); }
-      if (pose.eye && t > busy) eyes();
+      if (!still && flow.st === 'net' && t - rollAt > IDLE.calm && t > shuf) { shuf = t + 900; pet.squash(-0.6); }   // 等久了：站着一缩一缩，不左右晃。刚扔出去那几下只跟着骰子缩，最重那下也只轻轻一缩
+      if (!follow(dt) && pose.eye && t > busy) eyes();
     }
-    thaw(ms); age += ms; if (low && age > BEAT.door) { low *= Math.exp(-dt * 4.5); if (low < 0.2) low = 0; ui.sink(low); }
-    if (age > BEAT.door || still || !seen0) scene.tick(ms); if (off) return; if (wiped) { wiped = false; scene.draw(); } fit(); pet.sync(); pet.next(); lamp.step(dt, die.pos, at); lamp.fall(dt, die.pos, flow.st === 'net' || flow.st === 'roll');
+    if (theirs) { if (air.nod || air.fo > 0.01) follow(dt); } thaw(ms); age += ms; if (low && age > BEAT.door) { low *= Math.exp(-dt * 4.5); if (low < 0.2) low = 0; ui.sink(low); }
+    if (age > BEAT.door || still || !seen0) { if (scene.hid && flow.st === 'wait' && !flow.held && !lamp.read) scene.ink(); scene.tick(ms); } if (off) return; if (wiped) { wiped = false; scene.draw(); } fit(); press(); pet.fit(ms); pet.sync(); pet.next(); lamp.step(dt, die.pos, at); 
     if (!still) pet.step(dt); ui.step(ms, crown(), rise()); if (die.flat) ui.flats([die, rival].map(face)); ui.flush();
   }
   /* 分点那一屏：你那颗当场碎掉（光点由 run-points 画），影子、脚边的光一起没，扬一点尘；它那颗在 ms 里缩没，先等 50 毫秒。照网页 open.js */
-  let broke = false, melt = null; const show = (k, on) => { (k.flat || k.body).visible = on; }, ACTS = {
+  let broke = false, melt = null, slept = 0; const show = (k, on) => { (k.flat || k.body).visible = on; }, ACTS = {
     die: { smash() { if (broke) return; broke = true; show(die, false); lamp.off(); if (past) past.leave(120, true); if (!still) dust.add(die.pos.x, die.pos.z, 4); } },
     rival: { vanish(ms) { if (melt) return; melt = { t: 0, ms: still ? 0 : ms || 0, a: rival.at(), k: 1 }; if (melt.ms) melt.w = shrink(scene, parts3[1], melt.a); else { melt.k = 0; show(rival, false); } } }
   };
@@ -177,12 +228,12 @@ function createStage(o) {
   const crown = () => { const b = pet.box(); return { x: b.x, top: b.bottom - (b.bottom - b.top) / 0.98 + low - 1 }; };
   /* 箭头：在宠物脚下和骰子头顶中间那一段里升，两头都不碰（ease.js 的 arrow） */
   const rise = () => { const k = here(), b = pet.box(); return arrow(k.x, k.y - k.r + low, b.bottom + low); };
-  const face = k => { const b = k.flat, w = gone && k === die ? gone.die : k === rival && melt && melt.w || null, o = gone && k === rival && gone.fade < 1 ? gone.fade : 1, q = w ? w.at(k.at()) : k.at(), z = Math.round(q.r / 66 * 100) / 100; return !b.visible ? '' : `${b.tone || (b.luck && k === die && +b.num <= b.luck ? 'warm' : b.lit ? 'lit' : 'cut')}|${b.num}|transform:translate(${Math.round(q.x - 70)}px,${Math.round(q.y - 70)}px) scale(${z}) rotate(${Math.round(b.rot % 360)}deg)${o < 1 ? ';opacity:' + Math.round(o * 100) / 100 : ''}`; };
+  const face = k => { const b = k.flat, w = gone && k === die ? gone.die : k === rival && melt && melt.w || null, o = gone && k === rival && gone.fade < 1 ? gone.fade : k === die && hushed > 600 ? 0.76 + 0.24 * glow() : 1, q = w ? w.at(k.at()) : k.at(), z = Math.round(q.r / 66 * 100) / 100; return !b.visible ? '' : `${b.tone || (b.luck && k === die && +b.num <= b.luck ? 'warm' : b.lit ? 'lit' : 'cut')}|${b.num}|transform:translate(${Math.round(q.x - 70)}px,${Math.round(q.y - 70)}px) scale(${z}) rotate(${Math.round(b.rot % 360)}deg)${o < 1 ? ';opacity:' + Math.round(o * 100) / 100 : ''}`; };
   const later = (ms, f) => ui.tween(ms, () => {}, f);
   const loop = () => { raf = clock.raf(loop); const n = clock.now(), d = n - last; last = n; if (pick && !gone) pick.count(d); scene.beat(n); frame(clamp(d, 1, 50)); };
 
   /* 换一套画布接着演。canvas 为空：显卡丢了，先用平面的两颗，步骤一步不停；新画布来了，等到没有东西在动的时候再换回立体的 */
-  function drop3d(keep) { if (un) un(); if (win) { win.free(); win = null; } if (past) past.free(); if (warm) warm.free(); warm = past = null; die.free(); rival.free(); dust.free(); scene.free(keep); }
+  function drop3d(keep) { if (un) un(); if (win) { win.free(); win = null; } if (past) past.free(); if (warm) warm.free(); warm = past = null; die.free(); rival.free(); dust.free(); grit.free(); scene.free(keep); }
   function swap(canvas) {
     if (off || gone || (!canvas && !scene.gl)) return; spare = null; if (scene.gl) spot = Object.assign({}, die.pos); const { dz, dx } = view, st = flow.st, r = flow.cur, text = face1, lit = win ? true : /^(ask|done)$/.test(st); drop3d(canvas && canvas === board); open(canvas); board = canvas; view.dz = dz; view.dx = dx; frames = 0; dice(flow.luck);
     const stay = () => { if (scene.film && spot) die.move(spot); }, go = () => { stay(); die.throw([0, -1], { late: !!scene.film }); };
@@ -194,7 +245,7 @@ function createStage(o) {
   }
 
   return {
-    flow, ui, pet, hand, frame, get scene() { return scene; }, get die() { return die; }, get rival() { return rival; },
+    flow, ui, pet, hand, shake, guide, frame, get scene() { return scene; }, get die() { return die; }, get rival() { return rival; }, get grit() { return grit; },
     /* 挂好停着：程序编好、数字画好、先画两帧，然后一帧都不走。每帧只做一样，玩家在读故事 */
     ready(done) {
       const draw = () => { const b = die.body, v = b && b.visible; if (b) b.visible = true; scene.tick(0); if (b) b.visible = v; };
@@ -205,21 +256,23 @@ function createStage(o) {
     open(q) {
       if (q) { from = q.from || null; seen0 = !from; if (seen0 && !seenDie) DO.die.show(); if (raf !== null) clock.caf(raf); raf = null; }
       ui.sink(low); if (kind === 'end' && !still) pet.drop(7); flow.open(q && q.run || run); if (look === 'survival' && !still) later(325, () => o.feel('tick')); ui.flush(); },   // 末世：那一页倒平的一下轻震。原型的两圈水纹画在写死的坐标上，镜头早走远了，看不见，这里不画
-    start() { if (raf !== null || off || (gone && gone.t >= BACK)) return; last = clock.now(); scene.nap(false); raf = clock.raf(loop); if (nudge) nudge.resume(); }, stop() { hand.up(true); scene.rest(); if (raf !== null) clock.caf(raf); raf = null; if (nudge) nudge.pause(); scene.nap(true); },
+    start() { if (raf !== null || off || (gone && gone.t >= BACK)) return; last = clock.now(); if (slept) flow.nap(last - slept); slept = 0; scene.nap(false); raf = clock.raf(loop); if (nudge) nudge.resume(); }, stop() { slept = slept || clock.now(); hand.up(true); guide.deaf(); scene.rest(); if (raf !== null) clock.caf(raf); raf = null; if (nudge) nudge.pause(); scene.nap(true); },
     /* 换主题、换配色：同一块画布，颜色全换，演到哪还在哪 */
     dress(l, p, canvas) { if (off || (l === look && p === pal)) return; look = l; pal = p; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still }); if (canvas && (scene.gl || scene.film)) swap(canvas); },
+    /* 整屏被进场盖着：步子照走，不画。骰子亮暗趁盖着量完，掀开就是调好的 */
+    veil(on) { if (scene.veil) scene.veil(on); },
     hold(on) { flow.hold(on); }, revive(canvas) { if (!off) spare = canvas; }, get flat() { return !!die.flat; }, get busy() { return raf !== null; }, get gone() { return gone; }, lamp: () => { const w = win || past; return w && w.state; },
     geo() { const b = pet.box(); return { cam: { dz: view.dz, dx: view.dx }, die: here(), rival: rival.at(), pet: { x: b.x, t: b.top, b: b.bottom, w: b.w, h: b.h } }; },
     /* 盖在上面的组件要谁做什么：只认真有的方法 */
     cue(who, what, args) {
-      if (gone) return undefined;
-      if (who === 'cam' && !off) { const q = args && args[0] || {}; if (what === 'to') cam(q.dz || 0, q.dx || 0); if (what === 'by') cam(cz + (q.dz || 0), cx + (q.dx || 0)); return undefined; }
+      if (gone) return undefined; if (who === 'guide') { guide.open(); return undefined; }
+      if (who === 'cam' && !off) { taken = true; const q = args && args[0] || {}; if (what === 'to') cam(q.dz || 0, q.dx || 0); if (what === 'by') cam(cz + (q.dz || 0), cx + (q.dx || 0)); return undefined; }
       const own = !off && ACTS[who] && ACTS[who][what]; if (own) return own(...(args || []));
       const t = { die, rival, pet }[who]; if (off || !t || typeof t[what] !== 'function' || /^(free|on|land|throw|abort)$/.test(what)) return undefined; if (who === 'pet') theirs = true; if (who === 'die' && what === 'face') face1 = args && args[0] != null ? args[0] : null; return t[what](...(args || []));
     },
     /* seat：正文里那颗的样子 {num}，图由外面换。按了返回：q 是正文里那颗在屏上的位置 {x, y, w}，没有就原地缩没。减弱动态不缩，停住，由样式淡掉 */
     back(q, seat) {
-      if (off || gone) return; finger = null; flow.quit(); const to = q && q.w > 0 ? { x: q.x + q.w / 2, y: q.y + q.w / 2, r: q.w * 66 / 140, w: q.w } : null, w = win || past; win = null;
+      if (off || gone) return; finger = wave = null; flow.quit(); guide.off(); const to = q && q.w > 0 ? { x: q.x + q.w / 2, y: q.y + q.w / 2, r: q.w * 66 / 140, w: q.w } : null, w = win || past; win = null;
       gone = { t: still ? BACK : 0, to, low, a: here(), b: rival.at() }; gone.seat = seat; gone.n = gone.f = { x: gone.a.x, y: gone.a.y, s: 1, t: 0 }; if (nudge) nudge.free(); nudge = null; if (still) { if (raf !== null) clock.caf(raf); raf = null; return; }
       if (w) w.leave(240, true); const seen = die.flat ? die.flat.visible : die.body.visible; gone.fade = 1; gone.seen = seen; gone.rival = fade(scene, parts3[1], rival); if (to) lift();
       ui.home(!seen && to, BACK); if (raf === null) { last = clock.now(); raf = clock.raf(loop); } goHome(0);
@@ -233,7 +286,7 @@ function createStage(o) {
     aim(q) { if (off || !gone || gone.to || !gone.seen || gone.t >= BACK || !(q && q.w > 0)) return false; gone.to = { x: q.x + q.w / 2, y: q.y + q.w / 2, r: q.w * 66 / 140, w: q.w }; lift(); return true; },
     /* 交还给故事：路上那颗飞回它原来那个字后面 */
     leave(done) { if (from && out && out.n && !still && kind === 'mid') { const q = here(); eyes(); if (win) { const w = win; win = null; w.leave(140, true); } die.free(); ui.leave(from, q, out, done); } else done(); },
-    free() { if (off) return; off = true; flow.free(); if (nudge) nudge.free(); if (raf !== null) clock.caf(raf); raf = null; pet.lead(false); drop3d(); ui.free(); }
+    free() { if (off) return; off = true; guide.deaf(); flow.free(); if (nudge) nudge.free(); if (raf !== null) clock.caf(raf); raf = null; pet.lead(false); drop3d(); ui.free(); }
   };
 }
 module.exports = { createStage, BEAT };

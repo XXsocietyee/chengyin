@@ -16,6 +16,7 @@ function site() {
   fs.mkdirSync(img)
   require('child_process').execFileSync('python3', [path.join(__dirname, 'art.py'), art, img])
   fs.cpSync(path.join(__dirname, '../../surv/online'), path.join(img, 'enter'), { recursive: true })
+  if (process.env.ENTER_SCENE) fs.cpSync(process.env.ENTER_SCENE, path.join(img, 'scene'), { recursive: true })   // 场景图：finale-scene/v1 那一套，文件名和线上一样；没给就一直是包里那张小的
   fs.writeFileSync(path.join(dir, 'page.html'), html)
   return (ready = { dir, html })
 }
@@ -48,13 +49,13 @@ async function open(o) {
     return { code: 200, data: null }
   })
   await pg.addInitScript((c) => {
-    window.STATE = { off: false }; window.CFG = { slow: c.slow, stuck: c.stuck, off: () => window.STATE.off }
+    window.STATE = { off: false }; window.CFG = { slow: c.slow, stuck: c.stuck, late: c.late, off: () => window.STATE.off }
     // 软件显卡一帧几百毫秒：window.SKIP 开着的时候只走逻辑，不真画；要截的那一格关掉再走一步
     ;['drawArrays', 'drawElements'].forEach((k) => { const f = WebGLRenderingContext.prototype[k]; WebGLRenderingContext.prototype[k] = function (...a) { if (!window.SKIP) f.apply(this, a) } })
     if (c.noGl) { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, q) { if (/webgl/.test(t) && window.NOGL && window.NOGL(this)) return null; return g.call(this, t, q) } }
     const get = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (t, q) { return get.call(this, t, /webgl/.test(t) ? Object.assign({}, q, { preserveDrawingBuffer: true }) : q) }
-  }, { slow: o.slow, stuck: o.stuck, noGl: o.noGl })
+  }, { slow: o.slow, stuck: o.stuck, late: o.late, noGl: o.noGl })
   await pg.goto('http://dice.shot/'); if (P.errors.length) throw new Error(P.errors.join('\n').slice(0, 1500))
   if (o.before) await pg.evaluate(o.before)
   await pg.evaluate((c) => window.SHOT.open({ scene: 'site', w: c.w, h: c.h, look: 'stardust', pal: 'default' }), { w: o.w, h: o.h })

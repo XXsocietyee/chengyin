@@ -1,6 +1,6 @@
 /* 支线和一章尽头的规则，不依赖微信。 */
 const { str, list, saidOf, missesOf, cleanOf } = require('../story-echo/model.js');
-const { last } = require('../story-ending/model.js');
+const { takeRow, dims } = require('../story-ending/model.js');
 const { skin, contrast, mix } = require('../../skins/index.js');
 
 const { carry, seen, MS } = require('./carry.js');
@@ -23,10 +23,12 @@ function view(data) {
     misses: missesOf(d.misses),
     clean: cleanOf(d.clean),
     fresh: !!d.fresh,
+    out: !!d.out,     // 那几行已经飞成题了：空着，位置不动
     hold: !!d.hold,   // 那句话正飞回来：先空着，位置留好
     /* 下一章没有名字就没有可点的东西：不显示，也不自动走 */
     way: way && way.title ? way : null,
     fly: flyOf(d.fly),
+    stop: d.stop && str(d.stop.name) ? d.stop : null,   // 下一站的地图卡，story-stop 画
   };
 }
 
@@ -74,6 +76,10 @@ function arrival() {
     },
     /* 换了下一章：重新算，但记得此刻是不是正停在底部 */
     reset() { away = !bottom; fired = false; sent = -1e9; },
+    /* 量过了：这一刻底线在屏幕下面（微信的观察器一开始就看不见时不回话） */
+    out() { away = true; },
+    /* 重铺把组件换掉了：滑没滑过接着算，此刻在不在底部等新的观察器说 */
+    keep() { bottom = false; fired = false; },
     /* 又滑动了（页面愿意告诉的话）：重新数 */
     move(now) { if (bottom && !fired) since = now; },
     /* 到点了没有 */
@@ -105,11 +111,11 @@ function eyebrow(look, pal) {
   return c;
 }
 
-/* 「收下…」那一行：字号、折行直接用结局那一屏的算法；位置照网页，844 高时这一行正中离屏底 214 */
+/* 「收下…」那一行：字号、折行用结局那边的 takeRow；位置照网页，844 高时这一行正中离屏底 214 */
 const TAKE_AT = 214 / 844;
 function takeAt(title, W, H) {
-  const l = last({ W, H, take: title, lines: [] });
-  return { show: l.take.show, fs: l.take.fs, lh: l.take.lh, h: l.take.h, base: Math.round(H * TAKE_AT - l.take.h / 2) };
+  const l = takeRow(title, dims({ W, H }).inner);
+  return { show: l.show, fs: l.fs, lh: l.lh, h: l.h, base: Math.round(H * TAKE_AT - l.h / 2) };
 }
 
 /* 箭头：每 every 毫秒一次，at 开始往右，back 开始回来；FLOW 线走一趟（网页 5 秒 70 像素，这里一趟 700） */

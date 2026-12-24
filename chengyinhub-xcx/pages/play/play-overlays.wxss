@@ -4,7 +4,8 @@
 /* ---- 状态栏:第一行原样;第二行头像 + 前 3 项属性,不横滑 ---- */
 .hud2{flex:1;flex-direction:column}
 .hud2-line{gap:18rpx;min-height:88rpx;margin-top:-4rpx}
-.hud2-ava, .dice-ic { width: 38rpx; height: 38rpx; }
+.hud2-ava { width: 38rpx; height: 38rpx; }
+.dice-ic { width: 64rpx; height: 64rpx; } /* ds-ok 立体的背包、书 */
 .hud2-ava{flex:none;background:linear-gradient(160deg,var(--cy-color-play-elevated),var(--cy-color-play-page));box-shadow:0 0 0 2rpx var(--cy-color-play-line)}
 .dic .hud2-ava{width:46rpx;height:46rpx}
 .hud2-stat{display:inline-flex;gap:8rpx}

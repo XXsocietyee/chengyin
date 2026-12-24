@@ -5,6 +5,7 @@
 //   · 只用于城市定向(mode 1)且本局还没开局;自由探索、预览不出
 // index.js 的 UI 门禁基线按行号登记,这里放方法,index.js 只在原行上挂钩(不增删行)。
 const cyModal = require('../../../utils/modal.js');
+const storyResume = require('./story-resume.js');
 const { ARRIVAL_START_RADIUS_TEXT } = require('./arrival-radius.js');
 
 const DESK = 'DESK';
@@ -85,6 +86,25 @@ function methods() {
       const choice = this._startChoice;
       return !!choice && choice.startMode === DESK && choice.sessionKey === this._sessionKey();
     },
+    /** 开了掷骰的:选好的开局方式随到达发出去那一刻记进这一局,没送到又重进的不再问一遍。还没答完的不记,下次来可以重选 */
+    /** 选好了一种。开了掷骰的记着是哪个账号的哪一局；桌面完成选过就存进这一局，退出再进不再问 */
+    _pickStart(c) {
+      const dice = !!(this.data.dice || {}).on;
+      this._startChoice = Object.assign({ sessionKey: this._sessionKey() }, dice ? { run: this._startRun() } : null, c);
+      if (dice && c.startMode === DESK) this._keepStart();
+    },
+    _startRun() { const s = this._runSessionScope(); return s.memberId + ':' + s.routeSessionId; },
+    _keepStart() { const c = this._chosenStartMode(); if (c) storyResume.patch(this._runSessionScope(), { startChoice: arriveParams(c) }); },
+    _savedStart() {
+      const key = this._sessionKey(), run = this._startRun(), was = this._startChoice;
+      if (was && was.sessionKey === key) {
+        if (was.run == null || was.run === run) return;
+        if (/:$/.test(was.run) && run.startsWith(was.run)) { was.run = run; if (was.startMode === DESK) this._keepStart(); return; }   // 选的时候还没有局号
+        this._startChoice = null;   // 换了一局、换了账号
+      }
+      const c = storyResume.read(this._runSessionScope()).startChoice;
+      if (c && c.startMode) this._startChoice = Object.assign({ sessionKey: key, run }, c);
+    },
     _startModeParams() { return arriveParams(this._chosenStartMode()); },
     /** routes16 三轮 P0:玩家点了「暂不开启」又没选开局方式 → 开局那次到达在端上永远发不出去(缺定位),玩完首站故事卡死在 0/N。
      *  没有站点码可扫的路线(扫码到达也没有)把拒绝定位当作桌面完成:记下 DESK,到达带 startMode=DESK,服务端照桌面完成开局。
@@ -97,7 +117,7 @@ function methods() {
       // z49 Q107c:首站开局闸(_startGate,点「开始任务」)就问,不再等玩完这一站、到达时才问;resume = 被拦下的动作(开玩法),缺省 = 到达
       if (this._deskAsking) return true;
       const sessionKey = this._deskAsking = this._sessionKey();
-      const done = (r) => { this._deskAsking = ''; if (r && r.confirm && sessionKey === this._sessionKey()) { this._startChoice = { sessionKey, startMode: DESK }; if (typeof resume === 'function') resume(); else this.onArriveTap(); } };
+      const done = (r) => { this._deskAsking = ''; if (r && r.confirm && sessionKey === this._sessionKey()) { this._pickStart({ startMode: DESK }); if (typeof resume === 'function') resume(); else this.onArriveTap(); } };
       cyModal.show({ title: '没开定位，按' + DESK_LABEL + '？', content: DESK_NOTE, confirmText: '开始', cancelText: '再想想', success: done, fail: done });
       return true;
     },
@@ -123,7 +143,7 @@ function methods() {
       const sessionKey = this._sessionKey();
       const go = () => {
         if (sessionKey !== this._sessionKey()) return;
-        this._startChoice = Object.assign({ sessionKey }, arriveParams(picked));
+        this._pickStart(arriveParams(picked));
         if (resume) resume(); else this.onArriveTap();
       };
       if (picked.startMode !== DESK) { go(); return; }
@@ -151,6 +171,7 @@ function methods() {
      *  _startModesAvailable 已排除:已开局 / 替代站或桌面完成(服务端记的)/ 圣诞颂歌 / 试玩 / 非城市定向;另排除本局选了桌面完成、故事玩法站、首站不在本章、流里已有这一站的玩法块。
      *  距离取开章那一刻的读数(包体棘轮只剩 1KB,不另做逐次刷新;走过去看腾讯地图,到了有 50 米横幅) */
     _placeGoStart(items, readOnly) {
+      if (!readOnly && (this.data.dice || {}).on) this._savedStart();
       const d = this.data, nx = d.nextNode || {}, n = (d.nodes || []).find((x) => String(x.nodeId) === String(nx.nodeId));
       if (readOnly || !n || !n.lat || !this._startModesAvailable() || this._deskStart() || this._isStoryGame(n)
         || String(n.chapterId) !== String((d.chapter || {}).id) || items.some((it) => String(it.nodeId) === String(n.nodeId))) return;

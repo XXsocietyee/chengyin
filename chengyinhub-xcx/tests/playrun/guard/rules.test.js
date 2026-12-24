@@ -5,7 +5,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const X = path.resolve(process.env.XCX || path.join(__dirname, '../../..')), C = path.join(X, 'pages/playrun/components');
 const { parse } = require('../m5-0/wx.js');
 const KIDS = ['choice', 'dot', 'image', 'match', 'order', 'sorting', 'spell', 'story', 'table'].map((k) => `q-${k}`), ALL = KIDS.concat('q-shell', 'run-pet');
-const read = (d, f) => fs.readFileSync(path.join(C, d, f), 'utf8');
+const BOOK = path.join(X, 'subpackagePass/run-passport'), read = (d, f) => fs.readFileSync(path.join(d === 'run-passport' ? BOOK : path.join(C, d), f), 'utf8');   // 护照住在另一个分包
 const nodes = (d) => { const L = [], go = (list, up) => list.forEach((n) => { if (!n.tag) return; L.push({ n, up }); go(n.kids, up.concat(n)); }); go(parse(read(d, 'index.wxml')), []); return L; };
 const cls = (n) => String(n.at.class || '');
 
@@ -63,7 +63,7 @@ test('选字：最后一下摸满的时候被打断，不交；手再碰一下�
     pads.length = 0; play.demo(); clock.adv(2); const shown = pads.length > 0;
     play.board.down(...P[0]); play.board.move(P[1][0], P[1][1]); play.board.up(); clock.adv(2); const r = [first, shown, n()]; play.free(); return r;
   };
-  assert.deepEqual(run('up'), [1, false, 1]); assert.deepEqual(run('cancel'), [0, true, 1]); global.wx = was;
+  assert.deepEqual(run('up'), [1, false, 1]); assert.deepEqual(run('cancel'), [0, false, 1]);   // 碰过就不再示范（2026-12-24） global.wx = was;
 });
 
 /* ---------- 3 下拉不露底 ---------- */
@@ -95,10 +95,10 @@ test('做题时宠物身上没有接手的一块，气泡只有能点的时候�
 /* ---------- 手机的 Skyline：骰子那几层不许被故事页盖住、不许被裁没（12-24 真机） ---------- */
 const layers = require('./layers.js'), parse2 = require('../story/lib/wxml.js').parse;
 test('playrun 的组件里没有 fixed：它会跳到页面根上比层级，骰子整层就看不见了', () => {
-  layers.walk(C, /\.(wxss|wxml)$/).forEach((f) => assert.ok(!/position\s*:\s*fixed/.test(fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '')), path.relative(X, f) + ' 用了 fixed，改 absolute'));
+  [C, BOOK].flatMap((d) => layers.walk(d, /\.(wxss|wxml)$/)).forEach((f) => assert.ok(!/position\s*:\s*fixed/.test(fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '')), path.relative(X, f) + ' 用了 fixed，改 absolute'));
 });
 test('playrun 里没有「外层没高度、里面全是绝对定位」：它在手机上会把里面裁没', () => {
-  layers.walk(path.join(X, 'pages/playrun'), /\.wxml$/).forEach((f) => assert.deepEqual(layers.scan(f), [], path.relative(X, f)));
+  [path.join(X, 'pages/playrun'), BOOK].flatMap((d) => layers.walk(d, /\.wxml$/)).forEach((f) => assert.deepEqual(layers.scan(f), [], path.relative(X, f)));
   // 当时出事的那两处，查得出来
   const css = layers.sheet('.a { position: absolute; top: 0; bottom: 0; } .on { position: absolute; top: 0; bottom: 0; } .rs { color: red; }'), look = (x) => layers.flat(parse2(x), css, (t) => (t === 'run-pet' ? ['position: absolute'] : null)).length;
   assert.equal(look("<view class=\"{{over ? 'on' : ''}}\"><run-pet /></view>"), 1); assert.equal(look('<view class="on"><run-pet /></view>'), 0);
@@ -116,13 +116,13 @@ test('总控里直接挂着、自己写了层级的组件都开 virtualHost：�
 /* ---------- 故事页（pages/play）里掷骰加的那几层：按名单查，线上原来的层不归这里管 ---------- */
 const PLAY = path.join(X, 'pages/play'), PAGE = require('../../lib/play-wxml.js').playWxml().replace(/<include src="dice-plain\.wxml" \/>/g, () => fs.readFileSync(path.join(PLAY, 'dice-plain.wxml'), 'utf8'));
 const pageCss = ['play-topbar.wxss', 'index.wxss', 'theme-backpack.wxss'].map((f) => fs.readFileSync(path.join(PLAY, f), 'utf8')).join('\n'), PCSS = layers.sheet(pageCss), { last, pin } = layers;
-const ROOT = ['dice-stage', 'dice-ghost', 'dice-bar'], TOP = 'dice-lost', IN = ['dice-veil', 'dice-shade', 'dice-front', 'dice-seals', 'dice-obj'], FLOW = ['dice-cover', 'dice-side'];
+const ROOT = ['dice-stage', 'dice-ghost', 'dice-bar'], TOP = 'dice-lost', IN = ['dice-veil', 'dice-air', 'dice-shade', 'dice-front', 'dice-obj'], FLOW = ['dice-cover', 'dice-side'];
 const L = []; (function go(list, up) { list.forEach((n) => { if (!n.tag) return; const block = n.tag === 'block'; if (!block) L.push({ n, up, d: layers.declOf(n, PCSS) }); go(n.kids, block ? up : up.concat(n)); }); })(parse2(PAGE), []);
 const has = (n, c) => layers.bare(n.attrs.class).split(/\s+/).includes(c), named = (c) => L.filter((x) => has(x.n, c));
 const fixed = (n) => last(layers.declOf(n, PCSS), 'position') === 'fixed';
 test('故事页里掷骰的层：名单上的都在，新加的层要写进名单', () => {
-  const list = ROOT.concat(TOP, IN, FLOW), all = new Set(L.flatMap((x) => layers.bare(x.n.attrs.class).split(/\s+/)).filter((c) => /^dice-/.test(c)));
-  assert.deepEqual([...all].sort(), list.concat('dice-seal', 'dice-ic').sort());   // 后两个是里面的小图，不是层
+  const list = ROOT.concat(TOP, IN, FLOW), all = new Set(L.flatMap((x) => layers.bare(x.n.attrs.class).split(/\s+/).concat((String(x.n.attrs.class || '').match(/'dice-[\w-]+'/g) || []).map((c) => c.slice(1, -1)))).filter((c) => /^dice-/.test(c)));   // 写在条件里的也算
+  assert.deepEqual([...all].sort(), list.concat('dice-ic').sort());   // 最后一个是里面的小图，不是层
 });
 test('故事页里掷骰的层：里面的东西不会被裁没', () => {
   const bad = (src) => layers.scan(path.join(PLAY, 'index.wxml'), src.replace('{{dice.bar}};', ''))   // 那一串只有颜色，没有高度

@@ -308,5 +308,5 @@ test('AU-09 轻提示:带外观的游玩页按原型 .toast(600 / 行高 1.5 / �
 
 test('r7 背包空态:照原型 stats.js 的文案', () => {
   const wxml = read('pages/playkit/components/proto-bag/index.wxml')
-  assert.match(wxml, /<text class="pb-empty__b">背包还是空的<\/text><text class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。<\/text>/)
+  assert.match(wxml, /<text class="pb-empty__b">\{\{dice \? '还没有' : '背包还是空的'\}\}<\/text><text wx:if="\{\{!dice\}\}" class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。<\/text>/)
 })

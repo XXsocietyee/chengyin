@@ -6,7 +6,7 @@ const resume = require(path.join(X, 'pages/play/utils/story-resume.js'))
 /** 做完第一站，第二站的题开着就走 */
 async function left(t, o) {
   const a = await open(Object.assign({ kinds: ['choice'], dice: true, rolls: [15] }, o)); if (o && o.dice === false) await a.enter(); else await a.opening()
-  await a.start(1); await a.give('choice', true); await a.go(); await a.until(() => a.done.has(1), '第一站走完'); await a.at(2); await a.start(2)
+  await a.start(1); await a.give('choice', true); await a.go(); await a.until(() => a.done.has(1) && a.page.data.nodes[0].done, '第一站走完'); await a.at(2); await a.start(2)
   const kept = a.kept(); a.close(); return { user: a.user, done: a.done, store: kept, srv: a.srv }
 }
 const watch = (w) => { w.landed = []; w.page._landAt = (x) => w.landed.push(x); w.page._landCurrent = () => w.landed.push('章首'); const f = w.page._scheduleChapterEntrance; w.page._scheduleChapterEntrance = function (a, b) { w.page.data.lookOn = true; const was = w.page.data.reducedMotion; w.page.data.reducedMotion = !!w.still; w.page._runChapterEntrance = () => { w.title = (w.title || 0) + 1 }; f.call(this, a, b); w.page.data.reducedMotion = was } }

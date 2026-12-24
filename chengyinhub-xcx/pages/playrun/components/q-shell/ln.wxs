@@ -1,0 +1,5 @@
+// 手动断开的几行，一行一块。Skyline 的 white-space 只有 normal、nowrap：写 pre-wrap 靠 \n 换行，真机上整句不折、冲出屏外，\n 还画成一个空格
+function rows(t) { return ('' + (t || '')).split('\n') }
+// 给 wx:for 用：两行一样的字也各有自己的 key
+function lines(t) { var a = rows(t), o = []; for (var i = 0; i < a.length; i++) o.push({ k: i, t: a[i] }); return o }
+module.exports = { rows: rows, lines: lines }

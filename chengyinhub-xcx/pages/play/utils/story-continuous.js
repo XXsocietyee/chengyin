@@ -28,7 +28,7 @@ function priorCards(cards, currentId, nodes, history) {
 }
 
 /** 一章只读正文:与 openChapterFull 同一口径(开场白在前、结语在后、站点留完成卡 + 手记),在第一个未完成站处截断。 */
-function chapterItems(card, nodes, vars, mine, bk) {
+function chapterItems(card, nodes, vars, mine, bk, after) {
   const items = []
   const list = nodes || []
   const text = (t, who, key) => String(t || '').split(/\n+/).forEach((x) => {
@@ -47,6 +47,9 @@ function chapterItems(card, nodes, vars, mine, bk) {
       const n = list.find((x) => sameId(x.nodeId, b.nodeId))
       if (!n || !n.done) break
       items.push(doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
+      const from = items.length
+      if (bk) saidParas(((mine || {})[String(n.nodeId)] || {}).said, n.story, (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '', said: true }) })
+      for (let k = from; k < items.length; k += 1) items[k].say = true
       if (n.story) text(n.story)
     } else if (b.type === 'text' || b.type === 'line') text(b.content, b.who ? String(b.who) : '', b.key)
     else if (b.type === 'reveal' || b.type === 'voice') text(b.content, String(b.who || ''))
@@ -55,6 +58,7 @@ function chapterItems(card, nodes, vars, mine, bk) {
     else if (b.type === 'divider') items.push({ kind: 'divider' })
   }
   if (i >= blocks.length) blocks.forEach((b) => { if (b && b.type === 'cap' && b.cap === 'end') text(b.content, '', b.key) })
+  sayOnce(items, after)
   return items.map((it, k) => Object.assign({ k }, it))
 }
 
@@ -82,7 +86,7 @@ function priorView(cards, currentId, nodes, opts) {
   return list.map((c, i) => {
     const id = String(c.id)
     const head = { id, k: c.meta || '', t: c.title || '' }
-    const items = chapterItems(c, nodes, o.vars || null, o.mine, o.bk)
+    const items = chapterItems(c, nodes, o.vars || null, o.mine, o.bk, o.after)
     if (i >= list.length - PRIOR_FULL || open[id] || hasUnfinishedStop(c, nodes, o.history)) return Object.assign(head, { items })
     return Object.assign(head, { items: [], fold: items.length || 1 })
   })
@@ -109,6 +113,20 @@ function markSeen(scope, key) {
   if (keys.length > 160) keys.slice(0, keys.length - 160).forEach((k) => { delete fx[k] })
   storyResume.patch(scope, { fx })
 }
+/** 掷骰的主题：揭过的图。单独记，图多的路线不挤掉上面那些 */
+function picSeen(scope, id) { return !!((storyResume.read(scope).pics || {})[id]) || seen(scope, 'pic:' + id) }
+function markPic(scope, id) {
+  if (picSeen(scope, id)) return
+  const keys = Object.keys(storyResume.read(scope).pics || {}).slice(-399).concat(id)
+  storyResume.patch(scope, { pics: Object.fromEntries(keys.map((k) => [k, 1])) })
+}
+/** chapterParas[3] / chapterPrior[0].items[2] → 此刻那一段，没有就是空 */
+function itemAt(data, path) {
+  const m = /^chapter(?:Paras\[(\d+)\]|Prior\[(\d+)\]\.items\[(\d+)\])$/.exec(path || '')
+  if (!m) return null
+  const list = m[1] != null ? data.chapterParas : ((data.chapterPrior || [])[+m[2]] || {}).items
+  return (Array.isArray(list) && list[+(m[1] != null ? m[1] : m[3])]) || null
+}
 /** 本章读到过的最远一段(之前的段落重进时直接落定,不再显形) */
 function readMax(scope, chapterId) { const r = (storyResume.read(scope).readMax || {})[String(chapterId)]; return Number.isFinite(r) ? r : -1 }
 function noteRead(scope, chapterId, i) {
@@ -119,15 +137,42 @@ function noteRead(scope, chapterId, i) {
   storyResume.patch(scope, { readMax: all })
 }
 
+const bare = (t) => String(t || '').replace(/\u2060/g, '').trim(), END = /[\s。．.！!？?…；;，,、~～]+$/, same = (t) => bare(t).replace(END, '') || bare(t)
+/** 正文 → 每一行、每一句，去掉首尾空白和句末标点 */
+const sentences = (t) => String(t || '').split(/\n+/).reduce((a, l) => a.concat(l, l.split(/[。！？!?…]+/)), []).map(same).filter(Boolean)
+const NEXT = ['stopdone', 'game', 'kit', 'journeyCheck']
+/** 那一站的回应（say）和紧跟着的正文里某一句一样：只留正文那句。after(站) 给写在做完那一行里的结局正文 */
+function sayOnce(items, after) {
+  let body = null, id = null
+  for (let i = items.length - 1; i >= 0; i -= 1) {
+    const it = items[i]
+    if (NEXT.indexOf(it.kind) >= 0) { body = null; continue }
+    if (!it.say) { if (it.text || it.lines) body = (body || []).concat(sentences(it.text), sentences((it.lines || []).join('\n'))); continue }
+    delete it.say
+    if (it.kind !== 'text') continue
+    for (let k = i; k >= 0; k -= 1) if (items[k].kind === 'stopdone') { id = items[k].nodeId; break }
+    if ((body || []).concat(sentences((after && after(id) || []).join('\n'))).indexOf(same(it.text)) >= 0) items.splice(i, 1)
+  }
+}
+/** 答完那一站留在故事里的话：回复 → 作者的图 → 会记住。s = { lines, images, remember }，手记里已经有的不重复 */
+function saidParas(s, story, add) {
+  if (!s) return
+  const seen = sentences(story)   // 数字里防断行的那个看不见的字不算（carol-items.js keepNumerals），不然同一句认成两句
+  const put = (x) => { const l = String(x || '').trim(); if (l && seen.indexOf(same(l)) < 0) { seen.push(same(l)); add({ kind: 'text', text: l }) } }
+  const list = (v) => (Array.isArray(v) ? v : [])
+  list(s.lines).forEach((t) => String(t || '').split(/\n+/).forEach(put))
+  list(s.images).forEach((url) => add({ kind: 'image', text: '', url, altText: '', said: true }))
+  put(s.remember)
+}
 /** 玩家自己的答案(本机,提交那一刻记;同局同站一份,后一次覆盖前一次)。服务端只回揭晓的答案,换设备就只显示那一句。 */
 function mineMap(scope) { const m = storyResume.read(scope).mine; return m && typeof m === 'object' ? m : {} }
 function noteMine(scope, nodeId, v) {
   const t = String((v && v.t) || '').trim().slice(0, 120)
-  const img = String((v && v.img) || ''), echo = v && v.echo   // echo 新题面做完的：这一行只留小记号和答案
+  const img = String((v && v.img) || ''), echo = v && v.echo, said = echo && v.said   // echo 新题面做完的：这一行只留小记号和答案；said 那一站答完的回复（服务器做完就不再给，存手机里，跟着这一局）
   if (nodeId == null || nodeId === '' || (!t && !img && !echo)) return
   const all = Object.assign({}, mineMap(scope))
   delete all[String(nodeId)]
-  all[String(nodeId)] = Object.assign(img ? { t, img } : { t }, echo ? { echo } : null)
+  all[String(nodeId)] = Object.assign(img ? { t, img } : { t }, echo ? { echo } : null, said ? { said } : null)
   const keys = Object.keys(all)
   if (keys.length > 200) keys.slice(0, keys.length - 200).forEach((k) => { delete all[k] })
   storyResume.patch(scope, { mine: all })
@@ -162,7 +207,9 @@ const methods = {
     const d = this.data
     const chap = d.chapter || {}
     if (readOnly || d.isPreview || chap.ending || chap.id == null || chap.id === '') return []
-    return priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on })
+    const list = priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on, after: this._dice && this._dice.after })
+    if (d.dice && d.dice.on) list.forEach((c) => this._dicePics(c.items, c.id))
+    return list
   },
   /** routes16 perf 第六轮:离开本页(去结算 / 报告 / 商家页,页还在栈里)正文图全卸,回来再装 */
   _imgSleep(on) { if (!!this.data.imgOff !== !!on) this.setData({ imgOff: !!on }) },
@@ -179,10 +226,7 @@ const methods = {
       if (this._farT.unref) this._farT.unref()
       return
     }
-    const m = /^chapter(?:Paras\[(\d+)\]|Prior\[(\d+)\]\.items\[(\d+)\])$/.exec(p || '')
-    if (!m) return
-    const list = m[1] != null ? this.data.chapterParas : ((this.data.chapterPrior || [])[+m[2]] || {}).items
-    const it = Array.isArray(list) ? list[+(m[1] != null ? m[1] : m[3])] : null
+    const it = itemAt(this.data, p)
     if (!it || it.kind !== 'image' || !it.url || it.url !== o.u) return
     const d = { [p + '.far']: !!o.far }
     if (o.h > 0) d[p + '.h'] = o.h
@@ -191,7 +235,7 @@ const methods = {
   /** 只在前几章真变了才下发(每完成一站都会重铺当前章;前几章不变就不重传、不打乱收起状态) */
   _syncPrior(readOnly) {
     const next = this._priorChapters(readOnly)
-    const sig = JSON.stringify(next)
+    const sig = JSON.stringify(next, (k, v) => (k === 'pic' ? undefined : v))   // 图看没看过不算变
     if (sig === this._priorSig && (this.data.chapterPrior || []).length === next.length) return false
     this._priorSig = sig
     this.setData({ chapterPrior: next })
@@ -233,7 +277,20 @@ const methods = {
   /** 落到当前章章名(前几章铺在上面时,开页 / 换章不能停在第 1 章) */
   _landCurrent() {
     if (!(this.data.chapterPrior || []).length) return
-    this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-cur' }))
+    const go = (id) => this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: id }))
+    go('chapter-cur')
+    if (!this.data.sky || !(this.data.dice || {}).on) return
+    // Skyline 的列表不排屏外的行，里层那个锚点找不到就原地不动：没动过就先滚到那一行，再对准；玩家碰过就不抢
+    const t0 = Date.now(), id = String((this.data.chapter || {}).id), tries = ['chapter-cur-li', 'chapter-cur', 'chapter-cur-li', 'chapter-cur']
+    clearTimeout(this._landT)
+    let moved = false
+    const again = () => {
+      if (this._playDisposed || !tries.length || (this._storyTouchAt || 0) > t0 || String((this.data.chapter || {}).id) !== id) return
+      if ((this._storyTop || 0) > 40) { if (!moved) return; go('chapter-cur'); return }
+      const at = tries.shift(); moved = at === 'chapter-cur-li'
+      go(at); this._landT = setTimeout(again, 320)
+    }
+    this._landT = setTimeout(again, 320)
   },
   /** 滚到某一段:让它落在顶栏 / 罗盘之下(chrome.contentTop + 一档),量不到就退回 scroll-into-view */
   _landAt(anchor) {
@@ -251,4 +308,4 @@ const methods = {
   },
 }
 
-module.exports = { mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, hasUnfinishedStop, landTop, chapterStarted, seen, markSeen, readMax, noteRead, methods }
+module.exports = { saidParas, sayOnce, mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, hasUnfinishedStop, landTop, chapterStarted, seen, markSeen, picSeen, markPic, itemAt, readMax, noteRead, methods }

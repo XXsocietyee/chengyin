@@ -54,7 +54,7 @@ test('P2-3 play 页接线:注册失效回调,收尾时一并注销,读数回来�
 
 test('P2-3 开局后不再把主按钮换成「扫码到达」', () => {
   // integ/r17:与 r17-L17 c1-P2-3 合并 —— 扫码到达还要求路线有站点码(merchantCount > 0),否则是「开启定位」;两颗都只在开局前
-  assert.ok(wxml.includes('wx:elif="{{mode!=2 && doneCount==0 && sheet.node.lat && !gpsOk && !isPreview && locAsked && merchantCount > 0}}" variant="primary" style="margin-top:var(--cy-space-3-5)" bindtap="onScanArrive">扫码到达</cy-btn>'));
+  assert.match(wxml, /<cy-btn wx:elif="\{\{mode!=2 && doneCount==0 && sheet\.node\.lat && !gpsOk && !isPreview && locAsked && merchantCount > 0\}\}" variant="primary" style="margin-top:var\(--cy-space-3-5\)"[^>]* bindtap="onScanArrive">扫码到达<\/cy-btn>/);
 });
 
 test('P2-4 精度提示只在开局前出,没有站点码不写「可扫码」', () => {

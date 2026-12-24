@@ -75,6 +75,7 @@ async function back(o) {
         }
         D.flush(); G.over()
       }
+      if (o.land) { o.land.draw(sm(HO + 60, FADE - 260, s0), hor, n); G.over() }   // 地换成掷骰那一屏的场景图
       // 远得看不出是谁的时候只是一点光
       const sz = at.p1 * F / (PF + d), who = pet ? sm(11, 26, sz) : 0
       if (who < 1) { G.glow(); G.dot(P.dot, L.lampAt(at, d, 1 - who, 1, 1), W, H); G.over() }

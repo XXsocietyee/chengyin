@@ -5,7 +5,7 @@
    `const d = fromRun(run, { kind: 'mid', text: 那一段 })`。`d` 为 null：照旧画普通正文。
    不为 null：在原来那个 `.chfull__para` **里面**，用下面这个替掉正文文字（外层留着，字体、字号、颜色都从它继承；逐字特效这一段不做）：
    `<story-die show look="{{look}}" pal="{{pal}}" pet="{{run.pet || pet}}" reduced="{{reducedMotion}}" data="{{d}}" bind:act bind:done bind:feel />`
-3. **尽头**：最后一章末尾放一个 `fromRun(run, { kind: 'end' })` 的，左右不留边距。它自带 1440rpx 高的一段路，别再放 M7-b `story-side` 的 `way.kind='end'`。
+3. **尽头**：最后一章末尾放一个 `fromRun(run, { kind: 'end' })` 的，左右不留边距。它自带 1100rpx 高的一段路，正文最后一句留在骰子上方，别再放 M7-b `story-side` 的 `way.kind='end'`。
    手指滑到底、停稳 170ms、没有弹层时，调它的 `arrive()`；和点一下共用一把锁，只发一次。重进页面自动滚回来的不要调。
 4. `run` 每次变都重算 `d` 整个传进来，不要按路径改里面的字段。
 

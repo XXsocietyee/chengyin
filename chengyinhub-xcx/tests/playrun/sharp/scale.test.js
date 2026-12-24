@@ -26,7 +26,9 @@ test('只要降一档就够的，停在 2.4', () => {
   wipe(); phone(3, 8192); let steps = 0; run(S.pace(() => { steps += 1 }), 600, (k) => (k > 2.5 ? 26 : 17)); assert.deepEqual([steps, S.moveScale(407, 888)], [1, 2.4])
 })
 test('手机说内存紧：在动的降到 2，停住的不动', () => {
-  wipe(); phone(3, 8192); let warn = null; global.wx.onMemoryWarning = (f) => { warn = f }; S.moveScale(1, 1); warn(); assert.deepEqual([S.moveScale(407, 888), S.stillScale(407, 888)], [2, 3])
+  const M = require(path.join(X, 'pages/playkit/utils/play-memory.js')); let warn = null; M._reset({ offMemoryWarning() {} }); M.install({ onMemoryWarning(f) { warn = f } })
+  wipe(); phone(3, 8192); assert.equal(S.moveScale(407, 888), 3); warn({ level: 10 }); assert.deepEqual([S.moveScale(407, 888), S.stillScale(407, 888)], [2, 3])
+  wipe(); S.forget()
 })
 test('切后台、停一下再动，不算卡', () => {
   wipe(); phone(3, 8192); const p = S.pace(() => assert.fail('不该降')); let t = 0
@@ -37,7 +39,7 @@ test('新写的地方不许自己定 2 倍、1365：都从这一处取', () => {
   // 各组还没换过来的，只许变少
   const LEFT = JSON.parse(fs.readFileSync(path.join(__dirname, 'left.json'), 'utf8')), now = {}
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => { const f = path.join(d, e.name); if (e.isDirectory()) { if (!/^(test|docs)$/.test(e.name)) walk(f) } else if (/\.js$/.test(e.name) && !/(gen|demo)\.js$/.test(e.name)) { const n = (fs.readFileSync(f, 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '').match(RE) || []).length; if (n) now[path.relative(X, f)] = n } });
-  ['pages/play', 'pages/playrun', 'pages/playkit'].forEach((d) => walk(path.join(X, d)))
+  ['pages/play', 'pages/playrun', 'pages/playkit', 'subpackagePass/run-passport'].forEach((d) => walk(path.join(X, d)))
   Object.keys(now).forEach((f) => assert.ok(now[f] <= (LEFT[f] || 0), f + ' 自己写了 2 倍或 1365，改用 utils/canvas-scale.js'))
   Object.keys(LEFT).forEach((f) => assert.equal(now[f] || 0, LEFT[f], f + ' 已经换好了，从 left.json 里划掉'))
 })

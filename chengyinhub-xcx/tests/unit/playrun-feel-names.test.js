@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../../pages/playrun/components');
+const PASS = path.resolve(__dirname, '../../subpackagePass/run-passport');
 const { TABLE } = require('../../pages/playrun/core/haptic.js');
 // fireFeel('x')、feel(t, 'x')、buzz(s, 'x')、emit('feel', 'x')、triggerEvent('feel', { name: 'x' })
 const CALL = /(?:\b(?:fireFeel|feel|buzz)\(|'feel',)((?:[^()\n]|\([^()\n]*\))*)/g;
@@ -30,7 +31,7 @@ test('认得各种写法', () => {
 });
 
 test('组件发的震动名都在表里', () => {
-  const all = files(ROOT).flatMap((f) => namesIn(fs.readFileSync(f, 'utf8')).map((name) => ({ f: path.relative(ROOT, f), name })));
+  const all = [ROOT, PASS].flatMap(files).flatMap((f) => namesIn(fs.readFileSync(f, 'utf8')).map((name) => ({ f: path.relative(ROOT, f), name })));
   assert.ok(all.length > 40, `只找到 ${all.length} 处`);
   assert.deepEqual(all.filter(({ name }) => !(name in TABLE)), []);
 });

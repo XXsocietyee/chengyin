@@ -6,7 +6,7 @@ const PENDING_KINDS = ['game', 'kit', 'journeyCheck', 'choice'];
 
 function storyEndReady(paras) {
   const last = (paras || [])[(paras || []).length - 1];
-  return !last || PENDING_KINDS.indexOf(last.kind) < 0 || !!last.done;
+  return !last || PENDING_KINDS.indexOf(last.kind) < 0 || !!last.done || !!last.seat;   // seat：点了站补上的那一行（play-quiz.js _quizSeat），退回来还能再点
 }
 
 // r17-L03(路线图 #3 / c6-C2)渲染不变量 flow_dead_end:章在未完成的站(cutId)截断(设计 §7.1)时,流末必须有下一步 ——
@@ -33,4 +33,15 @@ function guardFlowDeadEnd(page, items, cut, chap, entry) {
   return true;
 }
 
-module.exports = { storyEndReady, flowDeadEnd, guardFlowDeadEnd, PENDING_KINDS };
+// 章末那行「轻点 · …」写什么。nextNode 是上次 rebuild 的快照：题刚答对、正文已经把这一站铺成做完时它还停在这一站；线性局的路线状态晚一拍时也会停在刚做完的那站。
+// 照正文用的同一份站（nodes）数：nextNode 没做完就回空，照旧写它；做完了就写这一章正文里往下第一个没做完的，再没有才是后面的章。分支路线往哪走只有服务器知道，先不写名字。
+function nextGo(d, nodes, branch) {
+  const next = d.nextNode, same = (a, b) => String(a) === String(b);
+  if (!next || !(nodes || []).some((n) => same(n.nodeId, next.nodeId) && n.done)) return '';
+  if (branch) return '去下一站';
+  const open = nodes.filter((n) => !n.done && !n.paused), ids = ((d.chapter || {}).blocks || []).filter((b) => b && b.type === 'node').map((b) => b.nodeId);
+  const id = ids.find((x) => open.some((n) => same(n.nodeId, x))), n = id != null ? open.find((x) => same(x.nodeId, id)) : open[0];
+  return n && n.name ? '去下一站 ' + n.name : '下一章';
+}
+
+module.exports = { nextGo, storyEndReady, flowDeadEnd, guardFlowDeadEnd, PENDING_KINDS };

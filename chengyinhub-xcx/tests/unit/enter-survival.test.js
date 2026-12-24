@@ -96,11 +96,14 @@ test('底图从外面传进来：少一张、坏一张都报「没备好」，�
   const m = maps(), two = Object.fromEntries(S.MAPS.back.map((n) => [n, m[n]])); assert.ok(await S.back(opts(fake(), { maps: two })));
 });
 
-test('线上的六张：文件名带的短哈希就是内容的，清单和代码对得上，包里不带图', () => {
-  const at = path.join(__dirname, '../../../artifacts-enter/surv/online'), list = JSON.parse(fs.readFileSync(path.join(at, '清单.json'), 'utf8'))['文件'];
-  assert.deepEqual(Object.fromEntries(list.map((q) => [q['名字'], q['文件']])), S.FILES); assert.deepEqual(Object.keys(S.FILES).sort(), S.MAPS.front.slice().sort());
-  for (const q of list) { const b = fs.readFileSync(path.join(at, q['文件'])); assert.equal(b.length, q['字节']); assert.equal(require('node:crypto').createHash('sha256').update(b).digest('hex').slice(0, 8), /-([0-9a-f]{8})\.webp$/.exec(q['文件'])[1]); }
+const ONLINE = require('../fixtures/enter-survival-online.json').files, PICS = path.join(__dirname, '../../../artifacts-enter/surv/online');
+test('线上的六张：清单和代码对得上，包里不带图', () => {
+  assert.equal(ONLINE.length, 6); assert.deepEqual(Object.fromEntries(ONLINE.map((q) => [q.name, q.file])), S.FILES); assert.deepEqual(Object.keys(S.FILES).sort(), S.MAPS.front.slice().sort());
   fs.readdirSync(DIR).filter((n) => /^survival/.test(n)).forEach((n) => { assert.match(n, /\.js$/); assert.doesNotMatch(fs.readFileSync(path.join(DIR, n), 'utf8'), /base64/, n); });
+});
+// 原图不随包走：没有 artifacts-enter/surv/online 这个目录的地方明说跳过；目录在，就六张都要在、都要对
+test('线上的六张：文件名带的短指纹就是内容的', { skip: fs.existsSync(PICS) ? false : '没有 artifacts-enter/surv/online，核不了图的内容；要核就把那个目录取下来' }, () => {
+  for (const q of ONLINE) { const b = fs.readFileSync(path.join(PICS, q.file)); assert.equal(b.length, q.bytes); assert.equal(require('node:crypto').createHash('sha256').update(b).digest('hex').slice(0, 8), /-([0-9a-f]{8})\.webp$/.exec(q.file)[1]); }
 });
 
 test('省开销的开关：纸没撕开前不涂底下的路，撕开以后和全开一样', async () => {
@@ -143,8 +146,10 @@ test('骰子用掷骰屏自己的：玩家那颗走 makeDie，叫过 seen 才是
 test('落地接着打招呼：掷骰屏那只演到哪一格就画哪一格；没好、或者还在待机又对不上格，就留在自己的待机', async () => {
   let live = null; const pics = [], img = (id) => ({ id, width: 8 * 480, height: 4 * 508 }), idle = img('idle'), talk = { id: 'talk', width: 8 * 560, height: 3 * 560 };
   const x = new Proxy({}, { get: (o, k) => (k === 'drawImage' ? (...a) => pics.push(a) : () => {}), set: () => true }), mk = (w, h) => (w === 512 ? { width: w, height: h, getContext: () => x } : make(w, h));
-  const B = await S.back(opts(fake(), { make: mk, buddy: { src: idle, cols: 8, w: 480, h: 508, frames: 32, now: () => live } })), draw = (t) => { pics.length = 0; B.draw(t); return pics[0]; };
-  assert.equal(draw(3900)[0].id, 'idle');
+  const f = fake(), B = await S.back(opts(f, { make: mk, buddy: { src: idle, cols: 8, w: 480, h: 508, frames: 32, now: () => live } })), draw = (t) => { pics.length = 0; B.draw(t); return pics[0]; };
+  // 自己的待机在显卡里换格，不经过二维画布；取的正好是图里的一整格，两格不一样
+  const cell = (t) => { f.log.length = 0; assert.equal(draw(t), undefined); const c = f.log.find((q) => q[0] === 'uniform4f' && q[1] === 'uC').slice(2), n = c[0] * 8 - .5 / 480, m = c[1] * 4 - .5 / 508; assert.ok(Math.abs(n - Math.round(n)) < 1e-6 && Math.abs(m - Math.round(m)) < 1e-6 && Math.abs((c[2] - c[0]) * 8 - 479 / 480) < 1e-6); return Math.round(m) * 8 + Math.round(n); };
+  const c1 = cell(3900); assert.equal(Math.abs(cell(3900 + 1000 / 12) - c1), 1);
   live = { name: 'idle', img: idle, frame: 20, cols: 8, w: 480, h: 508 }; const a = draw(4070); assert.ok(!a || a[1] !== 4 * 480);
   live = { name: 'talk', img: talk, frame: 0, cols: 8, w: 560, h: 560 }; assert.deepEqual(draw(4300), [talk, 0, 0, 560, 560, 0, 0, 512, 512]);
   live = { ...live, frame: 9 }; assert.deepEqual(draw(4320).slice(1, 3), [560, 560]); assert.equal(draw(4330), undefined);
@@ -164,9 +169,9 @@ test('底色、字色跟掷骰那一屏的皮肤是同一份', () => {
 });
 
 test('不碰 wx、不引别的分包', () => {
-  fs.readdirSync(DIR).filter((n) => /^survival.*\.js$/.test(n)).forEach((n) => {
+  fs.readdirSync(DIR).filter((n) => /^(survival.*|pet-cells)\.js$/.test(n)).forEach((n) => {
     const s = fs.readFileSync(path.join(DIR, n), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(s, /\bwx\s*\./, n);
-    [...s.matchAll(/require\('([^']+)'\)/g)].forEach((m) => assert.match(m[1], /^\.\/survival-/, n));
+    [...s.matchAll(/require\('([^']+)'\)/g)].forEach((m) => assert.match(m[1], /^\.\/(survival-|pet-cells\.js$)/, n));
   });
 });

@@ -1,7 +1,7 @@
 const test = require('node:test'), {assert, seed, frozen, reach, scene, rival, flush, until, shown, WAIT, makeDie, F} = require('./help'), {performance} = require('node:perf_hooks');
 
 test('等 6 秒：一直在滚，没有两段一样；到了以后 3.2 秒内停', async () => {
-  const S = scene(), K = makeDie(S), hop = []; let t = 0; K.on(k => k === 'bounce' && hop.push(t)); K.throw([.4, -1.4]); const P = [];
+  const S = scene(), K = makeDie(S), hop = []; let t = 0; K.on(k => k === 'hit' && hop.push(t)); K.throw([.4, -1.4]); const P = [];
   for (; t < 6000; t += 1000 / 60) { S.tick(1000 / 60); P.push([K.body.p.slice(), K.body.q.slice()]); }
   assert.equal(K.state, 'roll'); assert.ok(hop.length > 8);
   let still = 0; for (let i = 30; i < P.length; i++) { const d = Math.hypot(...[0, 1, 2].map(j => P[i][0][j] - P[i - 1][0][j])); still = d < .02 ? still + 1 : 0; assert.ok(still < 8, '停住了'); }
@@ -88,4 +88,9 @@ test('画得慢：骰子的画布自己一档档降到 2 倍，位置不变；�
     let ms = 0, next = null; const clock = {now: () => ms, raf: f => { next = f; return 1; }, caf() { next = null; }}, cv = F.canvas(), S = require('../engine/scene').createScene({canvas: cv, W: 407, H: 888, dpr: 3, look: 'stardust', pal: 'default', clock});
     const at = S.view.proj(0, 0, 0).x; assert.equal(cv.height, 888 * 3); S.start(); for (let i = 0; i < 140; i++) { ms += 28; next(); } assert.equal(cv.height, 888 * 2); assert.equal(S.dpr, 2); assert.equal(S.view.proj(0, 0, 0).x, at); S.free();
   } finally { global.wx = was; scale.forget(); }
+});
+test('数字图整个小程序只算一次：第二个场景直接用，换了外观才清', () => {
+  const G = require('../engine/glyph'), {createScene} = require('../engine/scene'), F = require('./fake'); G.forget();
+  let n = 0; const mk = look => { const S = createScene({canvas: F.canvas(), W: 390, H: 844, dpr: 1, look, pal: 'default', clock: F.clock(), reduced: true, canvas2d: null}), sh = S.share; S.share = (k, f) => sh(k, /^g\d\|/.test(k) ? () => { const d = f(); seen.add(d); return d; } : f); return S; }, seen = new Set();
+  const run = look => { const S = mk(look); G.atlas(S, S.skin.kind, 20).work(1e9); S.free(); }; run('paper'); n = seen.size; assert.ok(n >= 20); run('paper'); assert.equal(seen.size, n); run('cyber'); assert.ok(seen.size > n); G.forget();
 });

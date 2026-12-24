@@ -10,7 +10,7 @@ function createSim({ lay, hits, seed, on }) {
   const rnd = rng(seed || 1), say = on || (() => {}), { R, s, X0, X1, Y0, Y1 } = lay
   const T = lay.targets.map((p, i) => ({ k: p.k, x: p.x, y: p.y, slot: -1, n: 0, u: 0, p: 0, t: i, hit: -1e9, born: 260 + i * 160, full: 0, f: 0, gone: 0 }))
   const b = { x: lay.start.x, y: lay.start.y, vx: 60, vy: 0, sq: 0, sa: 0, r: 0 }, P = { x: lay.pet.x, y: lay.pet.y, r: lay.pet.r, at: -1e9, w: 0 }
-  const S = { b, T, P, now: 0, trail: [], rings: [], moved: false, over: false, aim: null }
+  const S = { b, T, P, now: 0, trail: [], rings: [], moved: false, over: false, aim: null, grip: null }
   let acc = 0, idle = 0, wall = -1e9, id = 0, half = 0, wind = 0, lastHit = 0
   let tilt = null, tref = null, tstill = 0
 
@@ -44,21 +44,26 @@ function createSim({ lay, hits, seed, on }) {
   const live = () => tilt && tstill < 1600
   const pull = () => (live() ? clamp(0.55 + tilt.y * 0.6, -0.6, 1) : 1)
 
+  /** 撞满了，等服务器：球就地按住，一点不动 */
+  function hold(dt, now) { wind = 0; S.aim = null; b.vx = b.vy = 0; b.sq = b.sq > 0.02 ? b.sq * Math.exp(-dt * 11) : 0; S.trail.shift(); fade(dt, now) }
   function step(dt) {
-    const now = (S.now += dt * 1000), ground = b.y > Y1 - R - 2; tstill += dt * 1000
-    if (wind) { b.vx *= Math.exp(-dt * 12); b.vy *= Math.exp(-dt * 12); b.sq = Math.min(0.3, b.sq + dt * 1.6); b.sa = Math.atan2(S.aim.y - b.y, S.aim.x - b.x); if (now >= wind) { const q = S.aim; wind = 0; S.aim = null; if (q.n < hits) shoot(q, 0, b.y > q.y ? 26 : -8, 0.42, G * pull()) } }
+    const now = (S.now += dt * 1000), grip = S.grip, ground = b.y > Y1 - R - 2; tstill += dt * 1000
+    if (S.over) return hold(dt, now)
+    if (grip) {   // 抓在手里：跟着指尖走，浮在上面一点，不被手指盖住
+      const u = 0.55 / 0.02; b.vx = (clamp(grip[0], X0 + R, X1 - R) - b.x) * u; b.vy = (clamp(grip[1] - 26, Y0 + R, Y1 - R) - b.y) * u; cap(); idle = 0
+    } else if (wind) { b.vx *= Math.exp(-dt * 12); b.vy *= Math.exp(-dt * 12); b.sq = Math.min(0.3, b.sq + dt * 1.6); b.sa = Math.atan2(S.aim.y - b.y, S.aim.x - b.x); if (now >= wind) { const q = S.aim; wind = 0; S.aim = null; if (q.n < hits) shoot(q, 0, b.y > q.y ? 26 : -8, 0.42, G * pull()) } }
     else {
       b.vx += (live() ? tilt.x * 900 : ground ? clamp(P.x - 30 - b.x, -1, 1) * 420 : 0) * dt
       b.vy += G * pull() * dt
     }
     // 6 秒没撞到空着的（一直在晃也算）：球自己往最近的那颗偏，偏到撞上为止
-    if (!wind && lost()) {
+    if (!wind && !grip && lost()) {
       const q = near(), dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy) || 1, k = 1 - Math.exp(-dt * 5)
       b.vx += (dx / d * 520 - b.vx) * k; b.vy += (dy / d * 520 - b.vy) * k
     }
     const air = Math.exp(-dt * 0.16); b.vx *= ground ? Math.exp(-dt * 0.5) : air; b.vy *= air
     const N = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 9))
-    for (let i = 0; i < N; i++) {
+    for (let i = 0; i < N && !S.over; i++) {
       b.x += b.vx * dt / N; b.y += b.vy * dt / N
       let v = 0, nx = 0, ny = 0
       if (b.x < X0 + R) { b.x = X0 + R; v = -b.vx; b.vx = Math.abs(b.vx) * 0.76; nx = 1 } else if (b.x > X1 - R) { b.x = X1 - R; v = b.vx; b.vx = -Math.abs(b.vx) * 0.76; nx = -1 }
@@ -70,13 +75,15 @@ function createSim({ lay, hits, seed, on }) {
       } else {
         for (const q of T) {
           if (q.full) continue
-          const dx = b.x - q.x, dy = b.y - q.y, d = Math.hypot(dx, dy) || 1, r = s * 9 + R; if (d >= r) continue
+          const dx = b.x - q.x, dy = b.y - q.y, d = Math.hypot(dx, dy) || 1, r = s * 9 + R; if (d >= r) { if (d > r + 16) q.near = false; continue }
           const ux = dx / d, uy = dy / d, w = -(b.vx * ux + b.vy * uy); b.x = q.x + ux * r; b.y = q.y + uy * r; if (w <= 0) continue
+          if (grip && q.near) { b.vx += w * ux; b.vy += w * uy; continue }   // 按着蹭不算一直撞：离开一点再撞才是下一下
+          q.near = true
           const m = lost() && w < 150 ? w + 460 : 1.86 * w   // 贴着蹭不算撞：先弹开，再撞回来
           b.vx += m * ux; b.vy += m * uy; boom(b.x - ux * R, b.y - uy * R, w, ux, uy); score(q, w)
         }
         const dx = b.x - P.x, dy = b.y - P.y, d = Math.hypot(dx, dy) || 1
-        if (d < P.r + R && !S.over && now - P.at > 420) {
+        if (d < P.r + R && !S.over && !grip && now - P.at > 420) {
           const ux = dx / d, uy = dy / d, w = -(b.vx * ux + b.vy * uy); b.x = P.x + ux * (P.r + R); b.y = P.y + uy * (P.r + R)
           if (w > 0) { b.vx += 1.5 * w * ux; b.vy += 1.5 * w * uy }
           if (now - P.at > (S.moved ? 900 : 700)) { if (!P.w) P.w = now; if (w > 240 || now - P.w > 340) kick() }
@@ -87,15 +94,23 @@ function createSim({ lay, hits, seed, on }) {
     b.r += b.vx * dt / R; if (!wind) b.sq *= Math.exp(-dt * 11)
     // 停住 2.4 秒，宠物来一脚
     if (!S.over && !wind && Math.hypot(b.vx, b.vy) < 30) { idle += dt; if (idle > 2.4) kick() } else idle = 0
+    if ((half ^= 1)) { S.trail.push([b.x, b.y, id++ % 997]); if (S.trail.length > 16) S.trail.shift() }
+    fade(dt, now)
+  }
+  /** 空心慢慢满、满了飞上去；撞出来的圈散开 */
+  function fade(dt, now) {
     T.forEach((q, i) => {
       q.t += dt; q.u += (q.n / hits - q.u) * (1 - Math.exp(-dt * 10)); q.p *= Math.exp(-dt * 5)
       if (q.full && now > q.full && !q.gone) { q.f = Math.min(1, q.f + dt / 0.46); if (q.f >= 1) { q.gone = now; say('gone', { i }); if (T.every((x) => x.gone)) say('full', {}) } }
     })
-    if ((half ^= 1)) { S.trail.push([b.x, b.y, id++ % 997]); if (S.trail.length > 16) S.trail.shift() }
     S.rings.forEach((r) => { r.t += dt / 0.36 }); while (S.rings[0] && S.rings[0].t >= 1) S.rings.shift()
   }
   Object.assign(S, {
     push, kick, demo, touch,
+    /** 手指抓着的地方；null 松开 */
+    hold(p) { S.grip = p; if (p) touch() },
+    /** 换成这个速度飞出去 */
+    fling(x, y) { b.vx = b.vy = 0; push(x, y); boom(b.x, b.y, Math.min(900, Math.hypot(x, y)), x, y); touch() },
     place(p) { P.x = p.x; P.y = p.y; P.r = p.r },
     /** 倾斜 {x,y}，-1～1；没有感应传 null */
     tilt(v) {
