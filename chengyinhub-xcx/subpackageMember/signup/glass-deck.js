@@ -297,6 +297,15 @@ class GlassDeck {
     this.drag = null; this.nudge = null; this.velocity = 0;
     this.scroll = this.target = this.prevScroll = i; this.index = i;
   }
+  /* 走开再回来:松手那一下、画下一格那一下可能都没来,卡会停在两张中间,也不再动。都当没有,停到现在这一张的正中,重新画 */
+  settle() {
+    if (this.dead || !this.n) return;
+    const mid = !!(this.drag || this.nudge || this.velocity) || this.scroll !== Math.round(this.scroll) || this.target !== this.scroll;
+    if (!mid && !this.raf) return;
+    if (mid) this.jump(clamp(this.wrapOn ? mod(this.index, this.n) : this.index, 0, this.n - 1));
+    this.raf = false; this.turn = (this.turn || 0) + 1;
+    this.kick();
+  }
   freeRes(r) {
     const gl = this.gl;
     r.dead = true;
@@ -480,7 +489,8 @@ class GlassDeck {
   kick() {
     if (this.raf || this.dead) return;
     this.raf = true;
-    this.o.requestFrame(() => { this.raf = false; if (!this.dead) this.frame(); });
+    const turn = this.turn;
+    this.o.requestFrame(() => { if (turn !== this.turn) return; this.raf = false; if (!this.dead) this.frame(); });
   }
   frame() {
     const now = this.o.now();

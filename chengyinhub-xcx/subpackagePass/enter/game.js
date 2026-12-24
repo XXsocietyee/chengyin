@@ -8,12 +8,13 @@ const Land = require('./land.js')
 const DPR = 1.5
 const RISE = 1300    // 掷骰那一屏从开起来到地平线抬到位、骰子落定、淡进来，要这么久
 const LAST = 12000   // 底下一直没画出来也不能一直盖着
+const AGAIN = [1000, 1000, 1500, 2000, 2500]   // 正文没读到（断网那一会儿），盖着的时候隔这么久自己再读一次；都没成就露出来，那一页有「重新加载」
 const AHEAD = 120    // 让开以前这么久，底下那一屏开始画
 
 /** page 是故事页，o = { note 口信, done() 这一步走完, away(note) 按了返回要回票夹 } */
 function create(page, { note, done, away }) {
   const kit = R.kit(note.look), now = () => Date.now(), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
-  let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null, ground = null
+  let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null, ground = null, asks = 0, askAt = 0
   const raf = (fn) => (canvas ? canvas.requestAnimationFrame(fn) : setTimeout(fn, 16)), set = (o) => { if (!dead) page.setData(Object.fromEntries(Object.entries(o).map(([k, v]) => ['enterIn.' + k, v]))) }
 
   function off() {
@@ -35,10 +36,21 @@ function create(page, { note, done, away }) {
   /** 正文、这一局、骰子齐了没有。读不出来、直接到了通关的也算齐：别盖着 */
   function ready() {
     const d = page.data, d1 = d.dice || {}
+    if (retry(d)) return false
     if (d.emptyTip || d.showFinish || casting()) return true
     if (d.loading || (!d.order && d.bootHold)) return false
-    return !d1.on || d1.ready || !!d1.plain
+    const run = page._diceSoon   // 这一局趁路上先读着：等它回来才落地，不然落地以后底下还没有东西，停在那儿不动
+    return !d1.on || !!d1.plain || d1.ready && !(run && !run.over)
   }
+  /** 断了一下：自己再读。登录过期、没报名那些不是断网，直接露出来 */
+  function retry(d) {
+    if (!d.emptyTip || d.emptyKind !== 'error' || !page.reloadPlay || asks >= AGAIN.length || now() - t0 > R.LONGEST) return false
+    if (!askAt) { askAt = now() + AGAIN[asks]; return true }
+    if (now() >= askAt) { asks += 1; askAt = 0; page.reloadPlay() }
+    return true
+  }
+  /** 还有请求在路上 */
+  const more = () => { const d = page.data, run = page._diceSoon; return !!d.loading || !!d.emptyTip && retry(d) || !!(run && run.busy) }
   /** 底下那一屏画出来、站稳了没有 */
   function shown(rise = RISE) { return stood(rise) && scened() && (!under || bare > 1) }   // 掀开了还要再画两格
   /** 进场已经落在那张场景图上了，底下那一屏的也换上了才让开；最多多等 1.5 秒 */
@@ -88,12 +100,12 @@ function create(page, { note, done, away }) {
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } half = null }
     game = null
     if (under) { under.veil(false); bare = 2 }
-    set({ pic: note.pic, cv: false })
+    set(note.short ? { pic: note.pic, cv: false } : { pic: note.pic, cv: false })
     canvas = null
     const look = () => {
       if (dead) return
       if (wantBack && !landed) { home(); return }
-      if (!landed && (ready() || now() - t0 > R.WAIT)) { late(); land() }
+      if (!landed && (ready() || now() - t0 > R.WAIT && !(now() - t0 < R.LONGEST && more()))) { late(); land() }
       if (landed && shown(note.short ? RISE : 0)) { stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
       setTimeout(look, 16)
     }
@@ -107,6 +119,7 @@ function create(page, { note, done, away }) {
     const cv = await new Promise((give) => { setTimeout(give, 1500); wx.createSelectorQuery().in(page).select('#enterIn').fields({ node: true, size: true }).exec((r) => give(r && r[0] && r[0].node)) })   // 查画布有时一直不回话，不能干等
     if (dead) return
     if (!cv) throw new Error('enter 没有画布')
+    set({ near: 1 })   // 图盖着的时候不停住，接着往前推一点。查得到画布就是第一格已经在屏上了：早了没有起点，会一下子跳大
     canvas = cv
     canvas.width = Math.round(W * dpr)
     canvas.height = Math.round(H * dpr)
@@ -126,15 +139,16 @@ function create(page, { note, done, away }) {
     raf(() => { if (dead) return; half.draw(kit.HAND, now()); raf(() => {   // 画布上已经连着两格是同一格了，再撤图：只画一格，真机上可能还没出来
       if (dead) return
       if (wantBack) { home(); return }
-      set({ pic: '' })
+      set({ pic: '', near: 2 })   // 推近的那一点慢慢收回去，镜头自己在往前走，看不出
       game = R.play({
-        kit, half, side: 'back', raf, now, ready, rise: RISE + 100, shown, onLand: land, onLate: late, lost: () => gl.isContextLost(),
+        kit, half, side: 'back', raf, now, ready, more, rise: RISE + 100, shown, onLand: land, onLate: late, lost: () => gl.isContextLost(),
         vib: (v) => { try { wx.vibrateShort({ type: Array.isArray(v) || v > 30 ? 'medium' : 'light', fail() {} }) } catch (e) { /* 不震也行 */ } },
         onBroken: plain,
         onEnd: (how) => { game = null; if (how === 'back') home(); else over() },
       })
     }) })
   }
+  if (note.short) set({ bar: note.go || null })   // 盖着票夹的按钮上条在走
   if (note.short) plain(); else start().catch((e) => { if (e.message !== R.OFF) plain() })
 
   return {

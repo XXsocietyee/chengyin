@@ -11,6 +11,8 @@ const DPR = 1.5, IDLE = 500, HOME = 2500
 const HOLD = 6000      // 东西都下来了，最多再等它备这么久
 const GET = 20000      // 从点下去算，连下载一共最多等这么久，和掷骰那一屏等分包一样
 const DISSOLVE = 420   // 图盖到票夹上要这么久，和 .enter-dim 的淡入一样
+const ROW = ['id', 'ownerType', 'ownerId', 'registrationStatus', 'paymentStatus', 'usableState', 'usableFrom', 'usableUntil', 'expiresAt', 'clearState', 'topicCompleted', 'manualRefundCaseStatus', 'serverNow', 'party', 'refundApplication', 'exploreProgress', 'invitationId', 'topicId', 'topicName', 'topicCover']
+const TOPIC = ['id', 'name', 'imgUrl', 'subtitle', 'productType', 'endDate', 'diceOn', 'lookJson'], some = (o, keys) => Object.fromEntries(keys.filter((k) => o && o[k] !== undefined).map((k) => [k, o[k]]))
 const FONT = '-apple-system,"PingFang SC","Helvetica Neue",sans-serif'
 
 function create(page) {
@@ -217,7 +219,13 @@ function create(page) {
     // 游戏页取分包里的口信要等一下，第一格等不了：图和底色先放在 globalData 上
     const app = getApp().globalData
     app.enter = { pic: note.pic, tint: note.tint, short: note.short, since: now() }
-    wx.redirectTo({ url, fail: () => { R.take(); app.enter = null; fail() } })
+    app.enterTicket = ticket()
+    wx.redirectTo({ url, fail: () => { R.take(); app.enter = app.enterTicket = null; fail() } })
+  }
+  /** 票夹这就关了：现在这张票留在内存里，半路退回来新开的那张票夹先摆它（signup/index.js 的 _leftHand）。只挑排版要的，手机号、入场码不带 */
+  function ticket() {
+    const t = item(), key = t && (t.wSeat ? '_seat' : '_topic'), row = t && ((page[key] || {}).list || []).find((r) => String(t.wSeat ? 'seat-' + r.invitationId : r.id) === String(t.id))
+    return row ? { key, row: Object.assign(some(row, ROW), row.cmsTopic ? { cmsTopic: some(row.cmsTopic, TOPIC) } : null), owner: page._walletOwner, topicId: t.ownerId } : null
   }
   /** 等着的、备好了：换上来演 */
   function begin() {
@@ -253,12 +261,12 @@ function create(page) {
     ahead()
     const mine = cut, left = () => mine !== cut || page._unloaded || page._hidden
     try {
-      const cv = await Promise.race([still(), new Promise((f, drop) => setTimeout(drop, 3000, new Error('慢')))]), pic = await save(cv, 'jpg')
+      const [cv, go] = await Promise.race([Promise.all([still(), query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]), new Promise((f, drop) => setTimeout(drop, 3000, new Error('慢')))]), pic = await save(cv, 'jpg')
       if (left()) return
       if (!pic) throw new Error('票夹没存下')
-      const note = { look: t.wEnter, short: true, pic, tint: tintOf(cv) }
+      const b = go && go[0], note = { look: t.wEnter || t.wSoft, short: true, pic, tint: tintOf(cv), go: b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null }
       quit()
-      page.setData({ enterDim: true, enterPic: pic, enterCut: true })
+      page.setData({ enterDim: true, enterPic: pic, enterCut: true, enterGo: note.go })
       await Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))])
       if (!left()) leave(url, note, () => page.setData({ enterDim: false, enterPic: '', enterCut: false }))
     } catch (e) { quit(); if (!left()) fall() }
@@ -269,7 +277,7 @@ function create(page) {
     /** 点了「开始游戏」。备好了马上演，没备好停着等，等不到、画不了走短版。fall：连短版都不行，照平常开页 */
     go(url, fall) {
       if (game || wait || lift) return
-      if (page.data.reduced || page._enterBad || (page._glass ? page._glass.dead : !page.data.glassWant)) { short(url, fall); return }
+      if (page.data.reduced || (item() || {}).wSoft || page._enterBad || (page._glass ? page._glass.dead : !page.data.glassWant)) { short(url, fall); return }
       if (sig === key() && calm()) { show(0, () => act({ url, fall, by: now() + GET })); return }
       stand({ url, fall }, GET, (w) => {
         if (w.key !== key()) { quit(); return }

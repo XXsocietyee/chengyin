@@ -351,6 +351,8 @@
 .wl-start--wait { background: #2b2b2e; } /* ds-ok: 与 .wl-start--off 同一档灰 */
 .wl-start--wait .wl-start__lbl, .wl-start--wait .wl-start__shine { opacity: 0; }
 .wl-start__bar { position: absolute; left: 90rpx; right: 90rpx; top: 48rpx; height: 8rpx; border-radius: 4rpx; overflow: hidden; background: rgba(255,255,255,.2); } /* ds-ok */
+.wl-start__run.is-loop { width: 40%; animation: wl-run 1.1s ease-in-out infinite alternate; } /* 盖着换页:来回走,过去那一页接着走 */
+@keyframes wl-run { 0% { transform: translateX(0); } 100% { transform: translateX(150%); } }
 .wl-start__run { width: 100%; height: 100%; border-radius: 4rpx; background: #fff; transition: transform .5s ease-out; } /* ds-ok */
 .signup--reduced .wl-lift { transform: none; transition: none; }
 .signup--reduced .wl-shade { display: none; }

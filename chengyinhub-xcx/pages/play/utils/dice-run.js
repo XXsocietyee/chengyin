@@ -29,6 +29,7 @@ const HOME_WAIT = 3000   // 回票夹叫了这么久页面还在，当没换成
 const HOME_TRY = [1000, 2000, 4000]   // 没换成、票夹的分包没取到，隔这么久自己再试
 const RETRY = 1000   // 取失败了，隔这么久自己再取一次
 const OFF = { on: false }   // 开着时 row：返回和标题那一行比胶囊的中线低 4 像素（网页 .tophd；题壳那一行在 q-shell/layout.js ROW）
+const sameAsk = (o) => JSON.stringify(Object.keys(o || {}).sort().map((k) => [k, String(o[k])]))   // 主题号先是地址里带的字，后来是数，当同一个
 const PALS = ['red', 'yellow', 'blue', 'white']
 const after = (name, then) => function (e) { flow[name].call(this, e); if (this._dicePet) this._dicePet[then](); if (this._next && this._next[then]) this._next[then](e) }
 // 不改这一局数值的 POST:步数、队伍足迹、暂停快照、同行的话、问答、领队。改了路线的,/nodes 带回来的版本会变,照样重读
@@ -70,7 +71,21 @@ function methods(req, tools) {
     this._tailOn()
     tap.feel(this)
     require.async('../../playrun/core/fonts.js').then((f) => f.loadFonts(this.data.dice.look), () => {})   // 出发页还开着就开始下手写字，没到先用系统字
+    if (this._enterOn) this._diceEarly()
     this._diceFetch()
+  },
+  /** 从票夹盖着进来的：这一局趁路上先读，总控开起来头一次读就用它（_diceSend）。断了隔一秒再读，盖着的那一层撤了就不再读。busy：头一趟还没回话 */
+  _diceEarly() {
+    const at = this._routeState || {}, o = { topicId: this.data.topicId }
+    if (this.data.activityId) o.activityId = this.data.activityId
+    if (at.sessionId) o.sessionId = at.sessionId
+    const run = this._diceSoon = { key: sameAsk(Object.assign(o, { pet: this.data.dice.pet })), busy: true, over: false }
+    const ask = () => this._diceRead(plain.STATE, 'GET', o).catch((e) => e || {}).then((r) => {
+      run.busy = false
+      if (r.netFail && this._enterOn && !this._playDisposed && this._diceSoon === run) return new Promise((f) => setTimeout(f, RETRY)).then(ask)
+      run.over = true; return r
+    })
+    run.job = ask()
   },
   /** 账号加这一局：变了，晚回来的不再动按钮（utils/act.js） */
   _actWho() { return this._playMember() + '|' + ((this._routeState || {}).sessionId || '') },
@@ -171,6 +186,11 @@ function methods(req, tools) {
   },
   /** 这一局的状态读成了,记下是在路线的哪个版本上读的 */
   _diceSend(url, method, data) {
+    const run = this._diceSoon
+    if (run && url === plain.STATE) { this._diceSoon = null; if (run.key === sameAsk(data)) return run.job }
+    return this._diceRead(url, method, data)
+  },
+  _diceRead(url, method, data) {
     const at = url === plain.STATE ? diceAt(this._routeState) : ''
     return req(url, method, data, undefined, true).then((r) => { if (at && r && Number(r.code) === 200) this._diceSeen = at; return r })
   },
