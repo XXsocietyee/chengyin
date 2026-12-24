@@ -4,9 +4,9 @@
 /* cy-playkit-shout · 喊一嗓子。2026-12-07 kitsC:逐值照 HTML 原型(games.css .lvl.big / .hold,
  * gameskin.css 分段电平条;390 宽稿 ×1.923rpx)。颜色只读台面的 --gk-*(gameskin.wxss)。
  * 动效只走 transition(契约 §6.1 关键帧只减不增)。 */
+.sh, .sh__rim { left: 0; right: 0; bottom: 0; }
 .sh {
-  position: var(--pk-col-pos, absolute);
-  left: 0; right: 0; top: 0; bottom: 0;
+  position: var(--pk-col-pos, absolute); top: 0;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -15,9 +15,8 @@
   color: var(--gk-ink, var(--ink));
   text-align: left;
 }
+.sh__k, .sh__hold, .sh__skip, .sh__res { display: flex; align-items: center; }
 .sh__k {
-  display: flex;
-  align-items: center;
   min-height: 31rpx;                      /* ds-ok 原型 .gk__k 16px */
   padding-right: 85rpx;                   /* ds-ok 原型 44px:让开右上角 32px 种类角标 */
   font-size: var(--cy-type-label);
@@ -30,13 +29,13 @@
 /* 题目 18px:内嵌(卡里)下距 14px;整屏把下面的内容顶到底(原型 .gk--full>.gk__t margin-bottom:auto / padding-bottom 18px)。
    哪一档由故事流那层的 --gkb-tmb / --gkb-tpb 切(pages/play/index.wxss .chfull__kit,变量能穿组件边界)。
    字号只能直接读 --cy-type-*(字号契约),所以整屏那档原型的 22px 没跟,仍是 18px。 */
+.sh__t, .sh__hold { color: var(--gk-ink, var(--ink)); }
 .sh__t {
   padding-right: 58rpx;                   /* ds-ok 原型 30px */
   font-size: var(--cy-type-section-title);
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: calc(var(--cy-type-section-title) * -.005);
-  color: var(--gk-ink, var(--ink));
   margin-bottom: var(--gkb-tmb, auto);
   padding-bottom: var(--gkb-tpb, 35rpx);  /* ds-ok 原型 18px */
 }
@@ -60,19 +59,15 @@
 }
 /* 圆钮:原型 .hold —— 150px,高亮色按「连续喊了几成」顺时针铺满整面,外圈 10px 卡面色。
    小程序渲染层不认锥形渐变(渲成实心灰盘,见 ring-meter):扇面用两半裁切 + 旋转半盘(边框粗 = 半径),只动 transform。 */
+.sh__hold, .sh__skip { flex: none; justify-content: center; }
 .sh__hold {
   position: relative;
-  flex: none;
   width: 288rpx;                          /* ds-ok 原型 150px */
   height: 288rpx;                         /* ds-ok 原型 150px */
   margin: 35rpx auto 15rpx;               /* ds-ok 原型 18px auto 8px */
-  display: flex;
-  align-items: center;
-  justify-content: center;
   border-radius: 50%;
   overflow: hidden;
   background: rgba(127, 127, 127, .15);   /* ds-ok 原型 .hold 底色 */
-  color: var(--gk-ink, var(--ink));
   font-size: var(--cy-type-button);
   font-weight: 600;
   line-height: 1;
@@ -81,42 +76,34 @@
 .sh__half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
 .sh__half--r { right: 0; }
 .sh__half--l { left: 0; }
+.sh__fill, .sh__rim { position: absolute; top: 0; border-radius: 50%; }
 .sh__fill {
-  position: absolute;
-  top: 0;
   width: 200%;
   height: 100%;
   box-sizing: border-box;
-  border-radius: 50%;
   border: 144rpx solid transparent;       /* ds-ok 半径:边框铺满整面 = 扇面 */
 }
 .sh__half--r .sh__fill { left: -100%; border-top-color: var(--gk-hi, var(--accent)); border-right-color: var(--gk-hi, var(--accent)); }
 .sh__half--l .sh__fill { left: 0; border-bottom-color: var(--gk-hi, var(--accent)); border-left-color: var(--gk-hi, var(--accent)); }
 .sh__rim {
-  position: absolute;
-  left: 0; right: 0; top: 0; bottom: 0;
-  border-radius: 50%;
   box-shadow: inset 0 0 0 19rpx var(--gk-card, var(--soft));   /* ds-ok 原型 inset 10px */
 }
 .sh__label { position: relative; }
 .sh__hold--press { transform: scale(.96); }
 .pk--reduced .sh__lvl-i, .pk--reduced .sh__hold { transition: none; }
+.sh__s, .sh__skip { color: var(--gk-mute, var(--sub)); }
 .sh__s {
   font-size: var(--cy-type-body);
   line-height: 1.55;
   text-align: center;
-  color: var(--gk-mute, var(--sub));
   margin: 12rpx 0 19rpx;                  /* ds-ok 原型 .sub 6px 0 10px */
 }
 /* 跳过这一站:次要按钮,描边不填色 */
 .sh__skip {
-  flex: none;
   min-height: 88rpx;
   margin-top: var(--cy-space-2);
-  display: flex; align-items: center; justify-content: center;
   border-radius: var(--cy-radius-pill);
   box-shadow: inset 0 0 0 2rpx var(--gk-mute, var(--sub));
-  color: var(--gk-mute, var(--sub));
   font-size: var(--cy-type-label);
   font-weight: 700;
   transition: opacity .16s ease;
@@ -142,9 +129,7 @@
 .pk--reduced .g-btn { transition: none; }
 /* 结果(原型 gameApi ok / bad 的 .gres):点阵记号 56px + 一句 + 「继续」;错的那条 2.2s 后 .45s 淡出。入场复用 pk-in(不加关键帧)。 */
 .sh__res {
-  display: flex;
   flex-direction: column;
-  align-items: center;
   text-align: center;
   margin-top: 31rpx;                      /* ds-ok 原型 .gres 16px */
 }

@@ -1,10 +1,12 @@
 /* 章末溶解:幕在章节故事流(.chfull 106)之上、章节门(.cf 130)之下;颜色全取宿主 .look--* 的 --lk-*,没配风格落回章节默认黑。 */
-.cd { --e: var(--cy-ease-out); position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 107; overflow: hidden; pointer-events: none; background: transparent; }
-.cd__veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--lk-bg, #000); opacity: 0; transition: opacity var(--vm) var(--cy-ease-standard) var(--vd); } /* ds-ok 原型 .chveil = var(--bg);兜底同 .chfull 纯黑 */
+.cd, .cd__veil { left: 0; top: 0; right: 0; bottom: 0; }
+.cd { --e: var(--cy-ease-out); position: fixed; z-index: 107; overflow: hidden; pointer-events: none; background: transparent; }
+.cd__veil, .cd__p { position: absolute; opacity: 0; }
+.cd__veil { background: var(--lk-bg, #000); transition: opacity var(--vm) var(--cy-ease-standard) var(--vd); } /* ds-ok 原型 .chveil = var(--bg);兜底同 .chfull 纯黑 */
 .is-on .cd__veil { opacity: 1; }
 .is-off .cd__veil { opacity: 0; transition: opacity var(--lift) ease; }
 
-.cd__p { position: absolute; opacity: 0; transform: translate(-50%, -50%); background: rgb(var(--lk-a-rgb, 233,226,208)); } /* ds-ok 粒子取外观强调色,兜底星尘 · 黑 */
+.cd__p { transform: translate(-50%, -50%); background: rgb(var(--lk-a-rgb, 233,226,208)); } /* ds-ok 粒子取外观强调色,兜底星尘 · 黑 */
 .is-on .cd__p { opacity: var(--o); transform: translate(-50%, -50%) translate3d(var(--dx), var(--dy), 0) rotate(var(--r)) scale(var(--sx), var(--sy));
   transition: opacity var(--di) ease-out var(--d), transform var(--t) var(--e) var(--d); }
 .is-fade .cd__p { opacity: 0; transition: opacity var(--do) ease-in, transform var(--t) var(--e) var(--d); }
