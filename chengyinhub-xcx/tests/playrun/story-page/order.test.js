@@ -124,7 +124,7 @@ test('只有一处管先后：别处不许自己打开故事页', () => {
   const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '../../../pages/play'), read = (f) => fs.readFileSync(path.join(dir, f), 'utf8')
   assert.match(read('index.js'), /openChapterFull\(\) \{\n {4}if \(this\._orderWait\(\)\) return;/)
   for (const f of ['utils/dice-run.js', 'utils/dice-plain.js', 'utils/dice-cover.js']) assert.ok(!/openChapterFull|showChapterGate/.test(read(f)), f + ' 自己打开了故事页')
-  assert.match(read('index.wxml'), /class="chfull \{\{pfCls\}\} \{\{order && order !== 'read' \? 'is-wait' : ''\}\}/); assert.match(read('index.wxss'), /\.chfull\.is-wait \.chfull__stage/)
+  assert.match(read('index.wxml'), /class="chfull \{\{pfCls\}\} \{\{dice\.on && timeBanner \? 'is-bar' : ''\}\} \{\{order && order !== 'read' \? 'is-wait' : ''\}\}/); assert.match(read('index.wxss'), /\.chfull\.is-wait \.chfull__stage/)
 })
 
 /** 走到第一章的封面，动效开着；量尺寸给一份假的：滚动区中间在 422，章名和第一段在上面 */
@@ -176,7 +176,7 @@ test('第一章的封面自己往下走：字出齐停 1.6 秒；点一下提前
   assert.ok(c.get('leave')[1] >= c.get('cover')[1], '封面没盖满就走了，底下是地图'); near(a.get('cover')[1], 1030, '盖满')
   assert.equal(d.log.some((x) => x[0] !== 'cap'), false, '后面的章要等玩家点')
   const js = src('pages/playkit/components/chapter-flip/index.js'); assert.match(js, /const FIRST_HOLD_MS = 1600;/); assert.match(js, /const AUTO_GO_MS = 4000;/, '圣诞颂歌的时长不许变')
-  assert.match(src('pages/playkit/components/chapter-flip/index.wxml'), /class="cf__go" wx:if="\{\{!first\}\}"/)
+  assert.match(src('pages/playkit/components/chapter-flip/index.wxml'), /class="cf__go" wx:if="\{\{cap\.end \? cap\.go : !first\}\}"/)
 })
 test('第一章的封面盖满以后才撤地图；撤封面和露出故事页的字是同一下', async (t) => {
   const w = await cover(t), p = w.page; assert.equal(p.data.routeFly.show, true, '封面还没盖满，地图先撤了')
