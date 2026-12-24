@@ -154,7 +154,7 @@ function mount({ gl = true, reduced = false, look = 'stardust', film = look === 
   let cfg;
   global.Behavior = (b) => b;
   global.Component = (c) => { cfg = c; };
-  global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), createOffscreenCanvas: () => canvas() };
+  global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 3 }), createOffscreenCanvas: () => { now += 10; return canvas(); } }; // 画一张算 10 毫秒：备书时一帧干不满 8 毫秒不让帧
   const file = path.join(DIR, 'index.js');
   delete require.cache[file];
   require(file);
@@ -284,10 +284,12 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：�
   const m = mount({ look, film: true, data: { ticket, wait: true } }), d = m.vm.data, moving = () => m.vm._job.film;
   try {
     await until(m, () => m.vm._job.sceneBook, '备好'); await m.run(400); assert.deepEqual([d.wait, d.ready, d.btn, !!moving()], [true, false, '', false], '还没轮到就露面了'); assert.ok(m.log.heavy().slice(0, 4).every((n) => n > 0), `计数没接上 ${m.log.heavy()}`);
-    const was = m.log.heavy(); m.go(); await m.run(48); assert.deepEqual([d.wait, d.ready], [false, true], '备好了却没马上演');
-    await until(m, () => d.btn === '盖章', '盖章'); m.vm.onButton(); await until(m, () => d.btn === '回到票夹', '回到票夹');
-    m.vm._job.film.hand.go(-1); await m.run(1200); m.vm.onButton(); await until(m, () => m.log.events.some(([e]) => e === 'done'), '演完');
-    assert.deepEqual(m.log.heavy(), was, '[解图, 着色器, getImageData, 传大图, 大 setData]'); assert.deepEqual([...new Set(m.vm.marks().map((q) => q.name))], ['pass', 'press', 'tally', 'hand', 'home']); assert.ok(m.vm.marks().every((q) => q.to > q.from && q.worst < 40));
+    const idle = async () => { const { stock } = moving(); for (let i = 0; i < 40; i += 1) { await m.run(48); if (!stock.busy && i > 3) return; } assert.fail('停着的时候备页备不完'); }, same = (was, what) => assert.deepEqual(m.log.heavy(), was, `${what} [解图, 着色器, getImageData, 传大图, 大 setData]`);
+    let was = m.log.heavy(); m.go(); await m.run(48); assert.deepEqual([d.wait, d.ready], [false, true], '备好了却没马上演');
+    while (d.btn !== '盖章') { same(was, '出现'); await m.run(16); } await idle(); was = m.log.heavy(); // 前面各站的页只在停着的时候备
+    m.vm.onButton(); while (d.btn !== '回到票夹') { same(was, '盖章、清点'); await m.run(16); } await idle(); was = m.log.heavy();
+    m.vm._job.film.hand.go(-1); await m.run(16); while (moving().hand.busy) { same(was, '手翻'); await m.run(16); } await idle(); was = m.log.heavy(); m.vm.onButton(); await until(m, () => m.log.events.some(([e]) => e === 'done'), '演完');
+    same(was, '合上'); assert.deepEqual([...new Set(m.vm.marks().map((q) => q.name))], ['pass', 'press', 'tally', 'hand', 'home']); assert.ok(m.vm.marks().every((q) => q.to > q.from && q.worst < 40));
   } finally { m.end(); }
 });
 
@@ -334,12 +336,12 @@ test('点一下跳到下一个要按的地方，紧跟着的第二下不把页�
   try {
     await until(m, () => d.ready, '第一格'); tap(); await m.run(64); assert.equal(d.btn, '盖章');
     m.vm.onButton(); await m.run(64); tap(); tap(); await m.run(64); assert.equal(d.btn, '回到票夹');
-    const hand = () => m.vm._job.film.hand; await m.run(700); assert.equal(hand().at, 1, '连点把页翻走了');
+    const hand = () => m.vm._job.film.hand, first = m.vm._job.sceneBook.sheets || 0; await m.run(700); assert.equal(hand().at, first + 1, '连点把页翻走了');
     // 从上半页往下拖一点就松手
     const F = m.vm._job.sceneBook.F, at = (y) => ({ clientX: 200, clientY: y }), ev = (y, up) => ({ touches: up ? [] : [at(y)], changedTouches: [at(y)] }), mid = 422 + F.open[1];
-    m.vm.onDown(ev(mid - 120)); for (let y = mid - 120; y < mid - 80; y += 5) { m.vm.onMove(ev(y)); await m.run(32); } assert.equal(hand().busy, true); await m.run(200); m.vm.onUp(ev(mid - 80, true)); await m.run(1500); assert.deepEqual([hand().at, hand().busy], [1, false]);
-    m.vm.onDown(ev(mid - 100)); m.vm.onUp(ev(mid - 100, true)); await m.run(1200); assert.equal(hand().at, 0, '点上半页往回翻');
-    m.vm.onButton(); await m.run(200); assert.equal(d.btn, '回到票夹', '还在翻回来'); await until(m, () => d.btn === '', '翻回第二页才合上'); assert.equal(hand().at, 1);
+    m.vm.onDown(ev(mid - 120)); for (let y = mid - 120; y < mid - 80; y += 5) { m.vm.onMove(ev(y)); await m.run(32); } assert.equal(hand().busy, true); await m.run(200); m.vm.onUp(ev(mid - 80, true)); await m.run(1500); assert.deepEqual([hand().at, hand().busy], [first + 1, false]);
+    m.vm.onDown(ev(mid - 100)); m.vm.onUp(ev(mid - 100, true)); await m.run(1200); assert.equal(hand().at, first, '点上半页往回翻');
+    m.vm.onButton(); await m.run(200); assert.equal(d.btn, '回到票夹', '还在翻回来'); await until(m, () => d.btn === '', '翻回第二页才合上'); assert.equal(hand().at, first + 1);
   } finally { m.end(); }
 });
 
@@ -381,10 +383,11 @@ const seen = { seen: true, actions: [{ type: 'share', text: '分享' }, { type: 
 for (const look of ['survival', 'paper', 'stardust', 'cyber']) for (const reduced of [false, true]) test(`${look}${reduced ? ' 减弱动态' : ''}：看过的再进来，第一格就是盖好章的那一页，不重演，手能翻，三个入口都在`, async () => {
   const m = mount({ look, reduced, film: true, data: { ...seen, ticket } }), d = m.vm.data;
   try {
-    await m.beat(); assert.ok(d.blank && !d.ready, '还没备好先出空页'); await until(m, () => d.ready, '第一格'); const { film } = m.vm._job;
-    assert.deepEqual([film.hand.at, d.btn, d.wallet, d.acts.length], [0, '', false, 3]); await m.run(3000); assert.deepEqual([film.hand.at, d.btn, m.log.events.some(([e]) => e === 'done')], [0, '', false], '自己往下演了'); assert.equal(feels(m).length, 0);
+    await m.beat(); assert.ok(d.blank && !d.ready, '还没备好先出空页'); await until(m, () => d.ready, '第一格'); const { film, sceneBook } = m.vm._job, n = sceneBook.sheets || 0; // 盖章那一页排在各站后面
+    assert.deepEqual([film.hand.at, d.btn, d.wallet, d.acts.length], [n, '', false, 3]); await m.run(3000); assert.deepEqual([film.hand.at, d.btn, m.log.events.some(([e]) => e === 'done')], [n, '', false], '自己往下演了'); assert.equal(feels(m).length, 0);
     const slide = async (a, b) => { const ev = (x, up) => ({ touches: up ? [] : [{ clientX: x, clientY: 500 }], changedTouches: [{ clientX: x, clientY: 500 }] }); m.vm.onDown(ev(a)); for (let k = 1; k <= 6; k += 1) { m.vm.onMove(ev(a + (b - a) * k / 6)); await m.run(16); } m.vm.onUp(ev(b, true)); await m.run(1200); };
-    await slide(300, 180); assert.equal(film.hand.at, 1, '往左滑没翻'); await slide(120, 240); assert.equal(film.hand.at, 0, '往右滑没翻回来'); film.hand.go(1); await m.run(1200); assert.equal(film.hand.at, 1); film.hand.go(-1); await m.run(1200); assert.equal(film.hand.at, 0);
+    await slide(300, 180); assert.equal(film.hand.at, n + 1, '往左滑没翻'); await slide(120, 240); assert.equal(film.hand.at, n, '往右滑没翻回来'); film.hand.go(1); await m.run(1200); assert.equal(film.hand.at, n + 1); film.hand.go(-1); await m.run(1200); assert.equal(film.hand.at, n);
+    for (let k = n - 1; k >= 0; k -= 1) { film.hand.go(-1); await until(m, () => film.hand.at === k && !film.hand.busy, `翻回第 ${k} 页`); }
     for (const type of ['again', 'record', 'back']) m.vm.onAct({ currentTarget: { dataset: { type } } }); assert.deepEqual(m.log.events.filter(([e]) => e === 'act').map(([, q]) => q.type), ['again', 'record', 'back']);
   } finally { m.end(); }
   assert.equal(m.log.freed, m.log.made);
@@ -442,4 +445,10 @@ test('不用 fixed，也不用自己是 fixed 的组件；从外到里每一层�
   const views = [...wxml.matchAll(/<(?:view|canvas)\b[^>]*>/g)].map(([t]) => [`.${/class="([\w-]+)/.exec(t)[1]}`, (/style="([^"]*)/.exec(t) || [0, ''])[1]]); assert.ok(views.length > 9);
   // 平页那本的高由里头两张写了高的画布撑开；小三角是边框画的
   views.filter(([c]) => !['.rp__book', '.rp__play'].includes(c)).forEach(([c, inline]) => assert.ok(sized(c, `;${inline}`), `${c} 没写大小`));
+});
+
+test('备书：零碎的几步并在一帧里，不一步让一帧；干满 8 毫秒就让', async () => {
+  const P = require(path.join(DIR, 'paper.js')), { open } = P, seen = {}, m = mount({ look: 'paper', film: true, data: { wait: true } }), real = global.wx.createOffscreenCanvas;
+  P.open = async (o) => { let done = false; const w = Promise.all([1, 2, 3, 4, 5].map(() => o.rest())).then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.small = done; await w; real(); done = false; const b = o.rest().then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.big = done; await b; return open(o); };
+  try { await until(m, () => m.vm._job.sceneBook, '备好'); assert.deepEqual(seen, { small: true, big: false }); } finally { P.open = open; m.end(); }
 });

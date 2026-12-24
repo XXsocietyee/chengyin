@@ -31,6 +31,7 @@ const { skin, rgb } = require('../../skins/index.js');
 const BOOKS = { survival: () => require('./survival.js'), paper: () => require('./paper.js'), stardust: () => require('./stardust.js'), cyber: () => require('./city.js') };
 const lamps = (s) => [s.acc, s.acc2].map((c) => rgb(c).map((v) => v / 255));
 const LATE = 400;        // 点了以后备了这么久还没好，就走短版
+const BUSY = 8;          // 备书的时候一帧干不满这么多毫秒就不让，零碎的几步并在一帧里：让一次手机上就等一帧
 const SHARP = 1.5;       // 画布比页面像素密几倍，四本都照这个量过
 
 const RATIO = 1.63;      // 一页宽比高
@@ -180,7 +181,7 @@ Component({
         photos.forEach((im, i) => { if (im) job.pics.put(list[i].url, im); });
         await this._extra(job, t0);
         if (!alive()) return false;
-        let t = Date.now();
+        let t = Date.now(), woke = t;
         const kept = list.filter((_, i) => photos[i]), ticket = job.seen ? null : this._ticket(); // 看过的不合上，用不着那张票
         const book = await BOOKS[look]().open({
           gl, trip: { ...trip, photos: kept }, photos: photos.filter(Boolean), sw, sh, dpr, still: job.still, alive,
@@ -188,7 +189,7 @@ Component({
           ticket: ticket && { ...ticket, image },
           lamps: lamps(s),
           make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }),
-          rest: () => this._calm(job).then(() => { t = Date.now(); }),
+          rest: async () => { if (Date.now() - woke >= BUSY || (job.film && !job.film.calm)) { await this._calm(job); woke = Date.now(); } t = Date.now(); },
           lap: (step) => { this._time('paint', t, step); t = Date.now(); },
         });
         if (!alive()) { book.off(); return false; }
@@ -228,7 +229,7 @@ Component({
     marks() { return this._marks || []; },
     _ticket() { return (this.data.data || {}).ticket || null; },
     _film(job, trip) {
-      const [, m, d] = trip.date.split('.').map(Number), name = [trip.to || trip.from || trip.route, m && d ? `${m}月${d}日` : ''].filter(Boolean), live = () => this._job === job;
+      const [, m, d] = trip.date.split('.').map(Number), name = [trip.to || trip.from || trip.route, m && d ? `${m}月${d}日` : ''].filter(Boolean), live = () => this._job === job, skip = 1 + job.front - (job.sceneBook.sheets || 0); // 前面那张是封面
       job.film = createFilm({
         book: job.sceneBook, clock: job.clock, stiff: this.data.look === 'cyber', still: job.still, at: job.was, seen: job.seen,
         on: {
@@ -236,6 +237,7 @@ Component({
           button: (btn) => { if (live()) this.setData({ btn, was: btn || this.data.was }); },   // was：淡出的时候字还在
           title: (v) => { if (live()) this.setData({ headOn: v !== null, head: v === null ? this.data.head : (v ? [v] : name).map((t, k) => ({ k, t })) }); },
           wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },
+          page: (i) => { if (live()) this.setData({ say: this._say(job, { up: 2 * (i + skip), down: 2 * (i + skip) + 1 }) }); }, // 读屏念的就是这一页印着的
           feel: (what) => this.fireFeel(what),
           done: () => { job.over = true; this.fireDone(); },
           time: (m) => { this._marks = this.marks().concat(m).slice(-20); console.info('[passport-time]'); },
@@ -337,6 +339,7 @@ Component({
     _say(job, v) {
       const face = job.all[v.down];
       const t = face.trip;
+      if (face.kind === 'end') return [face.book.items.map((q) => q.name).filter(Boolean).join('、'), face.book.clues[face.book.clues.length - 1], face.book.said].filter(Boolean).join('，') || t.route;
       if (face.kind === 'stop') return [...new Set([job.all[v.up], face].flatMap((f) => (f && f.page ? f.page.stops : [])))].map((s) => [s.name, s.time].filter(Boolean).join(' ')).join('，');
       return face.kind === 'cover' ? '护照，合着' : [t.route, t.from, t.to, t.date].filter(Boolean).join('，');
     },

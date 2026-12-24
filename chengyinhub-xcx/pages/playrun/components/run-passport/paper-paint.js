@@ -10,7 +10,7 @@ const ramp = (g, L) => { L.forEach((q) => g.addColorStop(...q)); return g; };
 function tint(u, v) { let r = 0, g = 0, b = 0, w = 0; for (const t of tone.tint) { const a = (u - t[0]) * 1.25, d = v - t[1], k = Math.exp(-(a * a + d * d) * 12) + 1e-5; r += t[2] * k; g += t[3] * k; b += t[4] * k; w += k; } return [r / w, g / w, b / w]; }
 function paper(make, W, H) {
   const nx = 48, ny = 60, F = new Float32Array((nx + 1) * (ny + 1) * 3); for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const v = j / ny * 2 - 1, q = tint(i / nx, v > 0 ? v : 1 + v); F.set(v > 0 ? q : tint(i / nx, .9 + v * .86).map((c) => c + (255 - c) * .12), (j * (nx + 1) + i) * 3); }
-  const w = Math.round(W * 1.5), q = Math.round(H * 3), c = make(w, q), x = c.getContext('2d'), M = x.createImageData(w, q), d = M.data; let o = 0, z = 1;
+  const w = Math.round(W * 1.2), q = Math.round(H * 2.4), c = make(w, q), x = c.getContext('2d'), M = x.createImageData(w, q), d = M.data; let o = 0, z = 1;
   for (let j = 0; j < q; j++) { const fy = (j + .5) / q * ny, J = Math.min(ny - 1, fy | 0), b = fy - J; for (let i = 0; i < w; i++) { const fx = (i + .5) / w * nx, I = Math.min(nx - 1, fx | 0), g = fx - I, k = (J * (nx + 1) + I) * 3, l = k + (nx + 1) * 3; z = z * 16807 % 2147483647; const n = z / 2147483647 - .5; for (let t = 0; t < 3; t++) d[o++] = (F[k + t] * (1 - g) + F[k + 3 + t] * g) * (1 - b) + (F[l + t] * (1 - g) + F[l + 3 + t] * g) * b + n; d[o++] = 255; } }
   x.putImageData(M, 0, 0); return c;
 }

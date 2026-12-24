@@ -2,11 +2,11 @@
 /* 护照的样例玩家，四套画和测试都用这一份。只用《最后一件失物》，人和字都是编的。
    sample(名字) → {run, play, trip}：play 是故事页给的样子，trip 是 model.passport 的结果；
    open(名字, draw) → 书 open(o) 要的 {trip, photos, pages, line, items, clues, said}。draw(url) 把图读好或画好回来，不给就是全没有图。
-   PICS 里是仓库里现成的图，占位用：'/' 开头的是小程序根目录底下的。 */
+   PICS 里是仓库里自己的章节封面，占位用，没有人物、没有别家界面；地址都从小程序根目录算起。 */
 const M = require('../../pages/playrun/components/run-passport/model.js');
 
-const PICS = ['/images/home-hero-club.jpg', '/images/index-figma/nearby-card.jpg', '/images/home-hero-shop.jpg', '/images/home-hero-friends.jpg', '/images/index-figma/reco-hero.jpg', '/images/home-banner-2.jpg'];
-const SITE = '/images/home-route-free-placeholder.jpg', CHAPTER = '/images/home-route-city-placeholder.jpg', COVER = '/images/home-hero-fog.jpg';
+const PICS = [13512, 14313, 13612, 13212, 14411, 14712].map((n) => `/../assets/covers/official-20-chapters/99${n}.jpg`);
+const SITE = '/images/home-route-free-placeholder.jpg', CHAPTER = '/images/home-route-city-placeholder.jpg', COVER = '/../assets/covers/official-20-chapters/9915114.jpg';
 const NAMES = ['旧书店', '失物招领处', '老邮局', '钟楼', '河边长椅', '唱片行', '末班车站', '照相馆', '天桥', '修表铺', '花店', '码头'];
 const LONG = '旧城区第三失物招领处分部', LONGITEM = '写着名字的旧雨伞一把', SAID = '你把它还给了那个一直在等的人。门关上以后，灯还亮着，桌上多了一张没有署名的车票，日期写的是明天，背面只有一句谢谢你。';
 const THINGS = ['旧雨伞', '黄铜钥匙', '半张车票', '怀表', '口琴', '蓝色围巾', '照片底片', '玻璃弹珠', '信封', '发条', '书签', '船票'];

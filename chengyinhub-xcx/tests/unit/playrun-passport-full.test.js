@@ -52,6 +52,11 @@ test('迟到的图补进原来那几个对象，说得出换了哪几个跨页',
   assert.deepEqual(M.late(o, trip, (u) => (u === trip.stops[4].pics[0].url ? 'x' : null)), [], '没换的不说');
 });
 
+test('线索好几段：接成一段，太长的截在整句；一句就太长才截字', () => {
+  const { run } = S.sample('全有'), one = (c) => M.passport(run, { nodes: [], bag: { clues: [c] } }).clues[0], long = '雨'.repeat(40);
+  assert.deepEqual([one('甲\n\n乙。\n丙'), one(`${long}。${long}。`), [...one('雨'.repeat(90))].length], ['甲。乙。丙', `${long}。`, 60]); assert.match(one('雨'.repeat(90)), /…$/);
+});
+
 /* ---------- 平页：每一面都看得见东西 ---------- */
 // 记下画了什么：字的左右上下、图的框
 function pen() {
@@ -73,12 +78,18 @@ for (const name of S.names) for (const got of [im, () => null]) test(`平页 · 
     const T = seen.filter((s) => s.text), I = seen.filter((s) => s.image && s.image.url !== 'seal'), who = `${W} 宽 ${f.kind}`;
     assert.ok(T.length + I.length, `${who} 是空的`);
     T.forEach((s) => { assert.ok(s.l >= -0.5 && s.r <= w + 0.5 && s.t >= -0.5 && s.b <= h + 0.5, `${who} 「${s.text}」出边了 ${JSON.stringify(s)} ${w}×${h}`); if (f.kind !== 'stop') assert.ok(s.size >= w * 0.028 - 0.51 || s.text.length > 8, `${who} 「${s.text}」太小 ${s.size}`); I.forEach((q) => assert.ok(s.r <= q.l + 0.5 || s.l >= q.r - 0.5 || s.b <= q.t + 1 || s.t >= q.b - 1, `${who} 「${s.text}」压在图上`)); });
-    if (f.kind === 'stop') { const all = T.map((s) => s.text).join(''); f.page.stops.forEach((s) => { if (!(f.page.wide && f.top)) assert.ok([...s.name].every((c) => all.includes(c)) && all.includes(s.time), `${who} 少了 ${s.name}`); }); }
+    if (f.kind === 'stop') { const all = T.map((s) => s.text).join(''); f.page.stops.forEach((s) => { if (!(f.page.wide && f.top)) assert.ok([...s.name].every((c) => all.includes(c)) && all.includes(s.time), `${who} 少了 ${s.name}`); if (!(f.page.wide && f.top) && new Set(f.page.stops.map((q) => q.name)).size === f.page.stops.length) assert.equal(all.split(s.name).length, 2, `${who} 站名写了两遍`); }); }
     if (f.kind === 'items' && o.items.length) o.items.forEach((q) => assert.ok(T.map((s) => s.text).join('').includes(q.name), `少了 ${q.name}`));
     if (f.kind === 'items') assert.ok(!T.some((s) => /^\+\d/.test(s.text)));
     if (f.kind === 'end') { const all = T.map((s) => s.text).join(''); if (o.said) assert.ok(all.includes(o.said)); if (o.clues.length) assert.ok(all.includes(o.clues[o.clues.length - 1])); }
     if (f.kind === 'up' && !o.photos.length) { const all = T.map((s) => s.text).join(''); o.line.names.forEach((s) => assert.ok(all.includes(s), `线上少了 ${s}`)); }
   }
+});
+
+test('没有图的站，花纹各不一样；没东西也没图，清点那面盖满这一路的章，不再印一遍线', () => {
+  const { trip } = S.sample('全无'), o = M.contents(trip), F = M.faces([trip], [o]).slice(2), rec = (f) => { const x = pen(), seen = []; const p = new Proxy(x, { get: (t, k) => (k === 'lineTo' ? (a, b) => seen.push([a | 0, b | 0]) : t[k]), set: (t, k, v) => { t[k] = v; return true; } }); paint(p, { w: 360, h: 220 }, f, null, [], DICE); return [JSON.stringify(seen), x.seen.filter((s) => s.text).map((s) => s.text).join('')]; };
+  const all = F.filter((f) => f.kind === 'stop').map((f) => rec(f)[0]); assert.equal(new Set(all).size, all.length);
+  const [lines, words] = rec(F.find((f) => f.kind === 'items')); assert.equal(lines, '[]'); trip.stops.forEach((s) => assert.ok([...s.name].every((c) => words.includes(c))));
 });
 
 /* ---------- 备页 ---------- */
