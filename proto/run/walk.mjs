@@ -1,6 +1,6 @@
 /* 用真的鼠标从票夹一路点到护照，再不刷新走第二遍。每一下都点在按钮的正中，被东西挡住就点不到，会报出来。
    先起服务：python3 -m http.server 8811 --bind 127.0.0.1 --directory proto/run/site
-   node walk.mjs '{"n":2,"w":390,"h":844,"rm":false,"film":"目录","fps":25,"part":"in|out"}'
+   node walk.mjs '{"n":2,"w":390,"h":844,"rm":false,"film":"目录","fps":25,"part":"in|out","look":"stardust|cyber|paper|survival","pal":""}'
      film 逐帧存图（两倍大），every 隔几帧存一张；part 只走前一半（到故事页）或后一半（从结局起）；back 走到哪一步、过多少毫秒点一次返回，例 {"enter":1200,"map":2000}
    时间由脚本拨（和 order.mjs 用同一只钟），机器慢也不丢帧 */
 import {createRequire} from 'module'; import fs from 'fs';
@@ -10,7 +10,7 @@ const b = await pw.chromium.launch({executablePath: process.env.CHROME || undefi
 p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 300)); }); p.on('response', r => r.status() >= 400 && miss.add(r.url().replace(/.*\/\/[^/]*/, ''))); await p.addInitScript(`(${clock})()`);
 await p.goto(`http://127.0.0.1:${PORT}/index.html`); await p.waitForFunction(() => window.RP && document.fonts.status === 'loaded');
 await p.evaluate(([w, h]) => { if (w !== 390 || h !== 844) FIN.size(w, h); fitPhone = () => {}; document.documentElement.style.setProperty('--fit', 1); }, [o.w, o.h]); await p.addStyleTag({content: '.twp{display:none!important}.twb{position:fixed!important;display:block!important;left:0;right:0;bottom:0;top:auto;height:44px;padding:4px!important;background:#101012}.twb button{display:none!important}.twb .to-end{display:block!important;width:100%;min-height:36px!important}.stage{position:fixed!important;inset:0!important;padding:0!important;margin:0!important;display:block!important}.stage>*{margin:0!important}#ph{position:fixed!important;left:0!important;top:0!important;transform:none!important;margin:0!important;border-radius:0!important;box-shadow:none!important}'});
-await p.evaluate(() => { const g = GAMES[0]; STEPS.clear(g.id); RP.go('whole', '15'); }); await p.waitForFunction(() => document.querySelector('.wlt-go') && !document.querySelector('.scr.fade-out')); await p.waitForTimeout(1500); await p.evaluate(() => __ck.man());
+await p.evaluate(([l, c]) => { const g = GAMES[0]; STEPS.clear(g.id); if (l) RP.set(0, l, c); RP.go('whole', '15'); }, [o.look || '', o.pal || '']); await p.waitForFunction(() => document.querySelector('.wlt-go') && !document.querySelector('.scr.fade-out')); await p.waitForTimeout(1500); await p.evaluate(() => __ck.man());
 if (o.film) fs.mkdirSync(o.film, {recursive: true});
 const dt = 1000 / o.fps, log = []; let n = 0, t = 0, last = '', hold = 0, clicks = 0;
 /* 现在能按的东西，和它在哪一步 */
@@ -33,5 +33,5 @@ for (let i = 0; pass < o.n && Date.now() - t0 < (o.max || 110) * 1000; i++) {
   s = await tick(); }
 function S_end() { return s.k === 'ending'; }
 if (o.film) { for (let i = 0; i < 12; i++) await tick(); fs.writeFileSync(o.film + '/log.json', JSON.stringify(log)); }
-console.log(log.map(z => z.press ? `  〔点 ${z.press}〕 ${z.t}` : `${z.k} ${z.t}`).join('\n')); console.log(`走完 ${pass} 遍，点了 ${clicks} 下，${n} 帧，用时 ${Math.round((Date.now() - t0) / 1000)} 秒；报错 ${errs.length}：${[...new Set(errs)].join(' ｜ ')}；${bad.join('；')}\n缺的文件：${[...miss].join(' ')}`);
+console.log((o.look || 'stardust') + ' ' + (o.pal || '')); console.log(log.map(z => z.press ? `  〔点 ${z.press}〕 ${z.t}` : `${z.k} ${z.t}`).join('\n')); console.log(`走完 ${pass} 遍，点了 ${clicks} 下，${n} 帧，用时 ${Math.round((Date.now() - t0) / 1000)} 秒；报错 ${errs.length}：${[...new Set(errs)].join(' ｜ ')}；${bad.join('；')}\n缺的文件：${[...miss].join(' ')}`);
 await b.close(); process.exit(errs.length || bad.length || pass < o.n && !o.part ? 1 : 0);

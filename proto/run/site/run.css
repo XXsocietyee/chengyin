@@ -489,6 +489,13 @@ body.tw{background:#101012}
 /* 飞进去 · 城市：顺楼而上 */
 /* 卷进去 · 星尘：黑洞。画面停稳以前，第一屏的气泡和两行字先不出来 */
 .fin-l.ins-ui~.dz :is(.pm__bub,.dz__lead){opacity:0!important}.fin-l~.dz .dz__lead{transition:opacity .35s}
+/* 卷进去 · 城市：一道门。规矩见 ENTER.md */
+.inc{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* 掷骰那一屏的返回键在最上层，会先一步冒出来：等这一层走了再出来 */
+.dz-back{transition:opacity .22s}.phone:has(>.fin-l>.inc)>.dz-back{opacity:0;pointer-events:none}
+.inp{position:absolute;inset:0;width:100%;height:100%;display:block}
+.phone.inp-dark.light-sb:has(>.fin-l) .sb,.phone.inp-dark.light-sb:has(>.fin-l) .sb i.b{color:#fff!important}.phone.inp-dark.light-sb:has(>.fin-l) .cap{border-color:rgba(255,255,255,.28);background:rgba(0,0,0,.28);color:#fff}
+/* 卷进去 · 末世：这一页就是一张纸。规矩见 ENTER.md */
 /* 护照。【pass】 */
 .bk-scr{background:#1433b8;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .bk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -505,6 +512,17 @@ body.tw{background:#101012}
 .bk-scr[data-book=stardust] .bk-o{color:rgba(226,232,250,.5)}
 .bk-f[data-book=stardust] .bk-n{color:#eef1fb;letter-spacing:.02em}
 .bk-f[data-book=stardust] .bk-o{color:rgba(226,232,250,.5)}
+/* 护照 · 城市。只有底色和标题，画面都在画布上。【pass-cyber】 */
+.phone[data-look=cyber] .bk-n{color:#f2fbfb;letter-spacing:.01em}
+.phone[data-look=cyber] .bk-o{color:rgba(224,244,246,.5)}
+/* 阿蓬起跳时还在夜里，和地图上那一只一样暗 */
+.phone[data-look=cyber] .bk-p{filter:brightness(.62)}
+/* 护照 · 末世。【pass-survival】 */
+[data-look="survival"] .bk-n{color:#f3e7cb}
+[data-look="survival"] .bk-o{color:rgba(243,231,203,.5)}
+.bks-d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+[data-look="survival"] .bk-h{background:radial-gradient(closest-side,rgba(30,16,6,.9) 0,rgba(30,16,6,.76) 52%,rgba(30,16,6,.28) 80%,rgba(30,16,6,0) 100%)}
+[data-look="survival"] .bk-f .bk-o{color:rgba(243,231,203,calc(.5*var(--cr,1)))}
 .lf{position:absolute;inset:0;z-index:95;overflow:hidden;touch-action:none;outline:0;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .lf-bg{position:absolute;inset:-4%;background:rgba(10,8,16,.9) center/100% 100%;opacity:0}.lf-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(62% 36% at 50% 42%,rgba(0,0,0,.18),rgba(0,0,0,.5) 100%)}
 .lf-gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

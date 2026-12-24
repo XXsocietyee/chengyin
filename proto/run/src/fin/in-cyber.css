@@ -1,0 +1,4 @@
+/* 卷进去 · 城市：一道门。规矩见 ENTER.md */
+.inc{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* 掷骰那一屏的返回键在最上层，会先一步冒出来：等这一层走了再出来 */
+.dz-back{transition:opacity .22s}.phone:has(>.fin-l>.inc)>.dz-back{opacity:0;pointer-events:none}
