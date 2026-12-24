@@ -22,15 +22,11 @@ const STATES = [
   { name: '填到最满', props: { run: RUN.max } }, { name: '一颗一下', props: { run: RUN.one } }, { name: '减弱动态', props: { run: RUN.hp, reduced: true } },
   { name: '答错过三次的球', props: { run: RUN.hp, data: { marks: { bad: 3, ok: 0.5 } } } }, { name: '没开掷骰', props: { run: RUN.off } },
 ]
-/** 给 scripts/dice-shot 用：只有画布那一层，宠物和气泡不画 */
-const scene = (run, at, data) => ({ at, mount(env) {
-  const F = require('./engine/fields.js'), { layout } = require('./engine/layout.js'), { createGame } = require('./engine/game.js'), { createPainter } = require('./engine/draw.js'), { tone } = require('./engine/tone.js')
-  const job = F.job(run), lay = layout(env.W, env.H, env.dpr, job, data), cv = env.canvas(env.W, lay.canvas.height, 0, lay.canvas.top); cv.width = lay.canvas.pw; cv.height = lay.canvas.ph
-  const g = createGame({ job, lay, seed: 3, reduced: env.reduced, emit() {} }), paint = createPainter({ ctx: cv.getContext('2d'), lay, skin: tone(env.look, env.pal), marks: data && data.marks }); let last = env.clock.now(), id = 0
-  const loop = () => { const t = env.clock.now(); g.tick(t - last); last = t; paint(g.view()); id = env.clock.raf(loop) }; loop()
-  return { free() { env.clock.caf(id); g.free() } }
-} })
-const scenes = { hp: scene(RUN.hp, [700, 3000]), sta: scene(RUN.sta, [3000]), all: scene(RUN.all, [3000]), from: scene(RUN.hp, [200], { from: { x: 120, y: 420 }, marks: { bad: 3, ok: 0.5 } }) }
-/* 真组件，连气泡一起 */
-scenes.HP归零 = { component: true, props: { run: RUN.hp, petName: '阿蓬' }, steps: [{ wait: 1500 }, { shot: '恢复球' }] }
+/** 给 scripts/dice-shot 用：真组件，没有宠物 */
+const scene = (run, shots, data) => ({ component: true, props: { run, data: data || {}, petName: '阿蓬' }, steps: shots.flatMap(([ms, shot]) => [{ wait: ms }, { shot }]) })
+const back = (stat) => (run) => ({ ...run, stateVersion: 99, stat: { ...run.stat, ...stat }, zero: [], heals: { hp: 9, sta: 9 } })
+const scenes = {
+  HP归零: scene(RUN.hp, [[1500, '恢复球'], [2500, '撞到']]), 体力归零: scene(RUN.sta, [[3000, '撞到']]), 两样都没了: scene(RUN.all, [[3000, '撞到']]), 答错过的球: scene(RUN.hp, [[900, '缺口']], { from: { x: 120, y: 420 }, marks: { bad: 3, ok: 0.5 } }),
+  补回来: { component: true, props: { run: RUN.one, petName: '阿蓬' }, steps: [{ wait: 12000 }, { server: back({ hp: 1 }) }, { wait: 500 }, { shot: '好了' }] },
+}
 module.exports = { RUN, STATES, reply, scenes }

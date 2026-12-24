@@ -82,9 +82,9 @@ function createPet(o) {
   function speak(text, ms, x) {
     hush(); if (!text || tucked || away) return; bub = { text: petLine(text, o.pet), tap: !!(x && x.onTap), at: x && x.at, box: x && x.box, place: (x && x.place) || (quiz ? 'side' : 'head') }; onTap = (x && x.onTap) || null; lay(); after('say', ms || 2800, hush);
   }
-  /* 等着被点：自己先动一下，五秒没人点再动一下；减弱动态时改成一圈不动的亮边 */
+  /* 等着被点：自己先动一下，五秒没人点再动一下，就这两次；减弱动态时改成一圈不动的亮边 */
   function show(first) {
-    const beat = () => { if (reduced) return o.onView({ nudge: 'still' }); nudge ^= 1; o.onView({ nudge: nudge ? 'a' : 'b' }); body.play(jump(8), 520); after('nudge', AGAIN, beat); };
+    let n = 0; const beat = () => { if (reduced) return o.onView({ nudge: 'still' }); nudge ^= 1; o.onView({ nudge: nudge ? 'a' : 'b' }); body.play(jump(8), 520); if (++n < 2) after('nudge', AGAIN, beat); };
     after('nudge', reduced ? 0 : first, beat);
   }
 

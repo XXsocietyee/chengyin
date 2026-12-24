@@ -3,7 +3,7 @@
    以后谁再加一条循环，没写藏起来怎么停，这里就红。 */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..'), DIR = path.join(ROOT, 'pages/playrun');
-const LOOPS = ['dz-up', 'dz-st', 'rp-sent', 'hp-beat', 'hp-last', 'hp-turn', 'hp-blink', 'rmPulse', 'rmTurn', 'rmTap', 'rmSide', 'rmNow', 'rmDot'];
+const LOOPS = ['dz-up', 'dz-st', 'rp-sent', 'hp-beat', 'hp-last', 'hp-turn', 'hp-blink', 'rmDot'];
 
 function files(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -37,7 +37,7 @@ function scan(css) {
 }
 const SHEETS = files(DIR).map((f) => ({ rel: path.relative(DIR, f), ...scan(fs.readFileSync(f, 'utf8')) })).filter((s) => s.loops.length);
 
-test('循环的就是登记过的那 10 条，一条不多', () => {
+test('循环的就是登记过的那 8 条，一条不多', () => {
   assert.deepEqual([...new Set(SHEETS.flatMap((s) => s.loops))].sort(), [...LOOPS].sort());
 });
 
@@ -58,7 +58,7 @@ test('有循环的组件：页面藏起来挂上 away，回来摘掉，根节点
       delete require.cache[js];
       require(js);
       assert.equal(def.data.away, false, home);
-      const c = { ...def.methods, data: { ...def.data }, setData(q) { Object.assign(this.data, q); } };
+      const c = { ...Object.assign({}, ...(def.behaviors || []).map((b) => b && b.methods)), ...def.methods, data: { ...def.data }, setData(q) { Object.assign(this.data, q); } };
       def.pageLifetimes.hide.call(c);
       assert.equal(c.data.away, true, home);
       def.pageLifetimes.show.call(c);

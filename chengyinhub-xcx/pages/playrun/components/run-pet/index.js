@@ -5,7 +5,7 @@ const { store, still } = require('./store.js');
 const { paint, shade } = require('./painter.js');
 const { tint, free } = require('./tint.js');
 const { canvasClock } = require('../../core/clock.js');
-const { sizeCanvas, freeCanvas, freeImage } = require('../../core/canvas.js');
+const { sizeCanvas, pace, freeCanvas, freeImage } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js');
 const { idOf } = require('./pets.js');
 const { PETS } = require('../../core/pet.js');
@@ -39,10 +39,10 @@ Component({
     _build() {
       const d = this.data, key = d.show ? [d.pet, d.mode].join() : ''; if (key === this._key) return;
       this._drop(); this._key = key; if (!key) return; setBig(fontScale());
-      const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2);
+      const win = wx.getWindowInfo();
       this._core = createPet({ base: () => (this._clk ? this._clk.now() : 0),
         make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), W: win.windowWidth, H: win.windowHeight, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
-        sheets: clock => createSheets({ clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
+        sheets: clock => createSheets({ make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
         onView: v => this._show(v), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name === 'tap' ? 'press' : e.name) : this.fireDone(e))
       });
       wx.nextTick(() => this._measure());
@@ -78,7 +78,7 @@ Component({
       this.createSelectorQuery().select('.rp').boundingClientRect().select('.rp__cv').node().exec(r => {
         if (core !== this._core) return; if (r[0] && r[0].width && r[0].height) core.resize(r[0].width, r[0].height);
         const cv = r[1] && r[1].node; if (!cv || this._cv) return;
-        this._k = sizeCanvas(cv, BOX.w, BOX.h, this._dpr); this._clk = canvasClock(cv); this._cv = cv; this._ctx = cv.getContext('2d'); this._last = ''; this._paper(); this._run();
+        this._k = sizeCanvas(cv, BOX.w, BOX.h, 0, this.data.reduced); this._clk = canvasClock(cv); this._cv = cv; this._ctx = cv.getContext('2d'); this._last = ''; this._paper(); this._run();
       });
     },
     /* 头顶那张纸（故事角落）：到了才画，换得快也只留最后一张 */
@@ -94,9 +94,11 @@ Component({
     /* ---- 每帧 ---- */
     _run() {
       if (!this._core || !this._cv || this._hid || this._stopped) return; this._core.resume(); if (this._raf) return;
-      const clk = this._clk, tick = () => { this._raf = clk.raf(tick); this._frame(); }; this._raf = clk.raf(tick);
+      const clk = this._clk, tick = () => { this._raf = clk.raf(tick); this._pace().frame(Date.now()); this._frame(); }; this._raf = clk.raf(tick);
     },
-    _halt() { if (this._raf && this._clk) this._clk.caf(this._raf); this._raf = 0; },
+    /* 跟不上：画布小一档 */
+    _pace() { return this._pc || (this._pc = pace(() => { if (this._cv) { this._k = sizeCanvas(this._cv, BOX.w, BOX.h); this._last = ''; } })); },
+    _halt() { this._pace().rest(); if (this._raf && this._clk) this._clk.caf(this._raf); this._raf = 0; },
     _frame() {
       const core = this._core, f = core.step(); if (core !== this._core || f.key === this._last) return;
       /* 图刚被放掉、还没取回来：留着上一帧，不闪空 */

@@ -15,7 +15,7 @@ module.exports = Object.assign(K.define('ask', {
   },
   on: {
     open(s) { if (s.open) tell(s, { say: s.open }); }, answer(s, a) { s.st = 'you'; s.back = a.back; tell(s, a); },
-    said(s, hit) { if (hit) { K.act(s, 'poke'); K.hop(s, 0); } else K.act(s, 'idle'); /* 答完一句，旁边听的那只抖一下 */ s.idle = 0; if (!s.back && !s.left.length && s.more) K.later(s, 500, 'more'); },
+    said(s, hit) { if (hit) { K.act(s, 'poke'); K.hop(s, 0); } else K.act(s, 'idle'); /* 答完一句，旁边听的那只抖一下 */ K.ask(s); if (!s.back && !s.left.length && s.more) K.later(s, 500, 'more'); },
     more(s) { const t = s.more; s.more = ''; tell(s, { say: t }); }
   },
   input(s, ev) {
@@ -26,8 +26,8 @@ module.exports = Object.assign(K.define('ask', {
   },
   step() {},
   view(s) {
-    const on = s.t < s.talk, move = on && !s.reduced, q = K.propView(s, { mv: { talk: on ? 1 : 0, down: s.t - s.hit < 130 ? 1 : 0 }, rot: move ? +(Math.sin(s.t / 90) * .045).toFixed(4) : 0 }); if (move) q.lift += Math.abs(Math.sin(s.t / 130)) * .05;
+    const on = s.t < s.talk, q = K.propView(s, { mv: { talk: on ? 1 : 0, down: s.t - s.hit < 130 ? 1 : 0 } });   // 答话时站着不动，只在开口那一下缩一缩（tell 里的 hop）
     const ask = s.st === 'you' && !s.over;
-    return { things: [q], log: s.log.slice(-12), dots: 0, fin: ask && !s.back && !s.left.length ? 1 : 0, options: s.over ? [] : ask ? options(s).map(o => o.t) : s.was /* 它想的时候那排先不动 */, hint: ask && !on && options(s).length ? K.hint(s, 'pick', []) : null };
+    return { things: [q], log: s.log.slice(-12), dots: 0, fin: ask && !s.back && !s.left.length ? 1 : 0, options: s.over ? [] : ask ? options(s).map(o => o.t) : s.was /* 它想的时候那排先不动 */, hint: ask && !on && (s.asked != null || !s.open) /* 它先开口，再示范 */ && options(s).length ? K.hint(s, 'pick', []) : null };
   }
 }), { can: leg => list(leg).length > 0 });

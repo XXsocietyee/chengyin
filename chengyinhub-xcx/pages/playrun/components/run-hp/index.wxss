@@ -11,6 +11,7 @@
 .hp__beat--sta { animation: hp-blink 2.8s ease-in-out infinite; }
 .hp__beat.is-last { animation: hp-last .62s ease-in-out infinite; }
 .hp__beat.is-out { animation: none; }
+.hp__beat.is-dim { opacity: .3; }
 .hp__i { position: absolute; left: 0; top: 0; width: 70px; height: 70px; background-repeat: no-repeat; background-size: 100% 100%; }
 .hp__lit { opacity: 0; animation: hp-lit .7s ease-out; }
 .hp__gap { opacity: 0; animation: hp-gap .9s ease-in-out; }

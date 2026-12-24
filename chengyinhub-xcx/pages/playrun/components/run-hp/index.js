@@ -15,7 +15,7 @@ const lit = (k) => block(k, SHAPE[k].d.map((q) => q[0] + q.slice(1).join(' ')).j
 Component({
   options: { virtualHost: true },
   properties: {
-    k: { type: String, value: 'hp' },
+    k: { type: String, value: 'hp' },   // sta：恢复球补体力时，同一个样子换成闪电
     n: { type: Number, value: 0 },
     max: { type: Number, value: 0 },
     name: { type: String, value: '' },
@@ -25,6 +25,7 @@ Component({
     ink: { type: String, value: '' },
     bump: { type: Number, value: 0 },
     calm: { type: Boolean, value: false },
+    dim: { type: Boolean, value: false },   // 一点都没有时压暗
     reduced: { type: Boolean, value: false },
   },
   data: { word: 'HP', color: '', pic: '', lit: '', gap: '', now: [], away: false },
