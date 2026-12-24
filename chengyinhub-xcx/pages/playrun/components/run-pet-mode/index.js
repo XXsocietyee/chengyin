@@ -22,6 +22,7 @@ Component({
   pageLifetimes: { show() { if (this.k) this.k.resume(); if (this.dz) this.dz.start(); this.setData({ away: false }); }, hide() { this.lift0(); if (this.dz) this.dz.stop(); if (this.k) this.k.pause(); this.setData({ away: true }); } },
   observers: {
     face(v) { if (v !== 'road' && v !== 'arrive') this._tied = 0; },   // 托盘拆了，下次重新绑
+    top(v) { if (this.data.on) this.tell('roof', v + 52); },   // 气泡最高只到「故事 / 它」那一排下面
     show(v) { if (this.up) { if (v) this.open(); else this.shut(); } },
     'look, pet, reduced'() { if (this.data.on) this.paint(); },
     data() { if (this.data.on && !this.coming) this.road(); },
@@ -34,7 +35,7 @@ Component({
       this.coming = 1; this.hereAt = null; this.k = createClock(); this.sp = createSprites((w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }), () => { this.sig = this.cap = ''; }); this.w3 = createWords((w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h })); this.mv = M.create(); this.sig = this.cap = ''; this.pr = this.pi = this.fly = this.bite = this.seal = this.bp = null; this.ft = this.k.now(); this.seq = this.seq || {}; this.seen = this.seen || {}; this.mem = this.mem || L.create(); this.rw = this.rw || R.create(); this.w = w.w; this.h = w.h; this.big = w.big; this.askKey = ''; this.r = stillScale(300, 300); this.job = 0; this.eating = 0; this.touchAt = 0; this.taps = 0; this.gs = null; this.playing = this.digging = this.waitNext = this.busyTill = this.slept = 0; this.demoAt = -1e9; this.todo = []; this.rw = R.onRun(this.rw, this.data.run).mem;
       if (this.snack == null) this.snack = d.snack == null ? SNACK : d.snack;
       this.setData({ on: true, top: w.top, snack: this.snack, logTop: w.h <= 660 ? 340 : w.h <= 770 ? 400 : 470, face: 'none', ballOut: false, end: null }, () => {
-        if (!this.data.on) return; this.paint(); this.tell('act', 'talk'); this.coming = this.k.now() + COME; this.come();
+        if (!this.data.on) return; this.paint(); this.tell('roof', this.data.top + 52); this.tell('act', 'talk'); this.coming = this.k.now() + COME; this.come();
       });
     },
     /* 看得见它了才开始（多半是包里那张先到）：别的东西、话、手指圈不能先露，不然像自己飘着。最多等 COME */

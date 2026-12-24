@@ -59,3 +59,21 @@ test('到站扔球：怎么甩都停在它站的那一侧、东西前面，一�
     A.ok(n < 900, '没叼回来'); A.deepEqual(x.e.errors, [])
   }
 })
+test('捡到东西只出一张提示：组件自己那张，有图有字；页面不再放第二份', async () => {
+  const P = path.join(XCX, 'pages/play'), all = ['dice-top.wxml', 'utils/dice-pet.js', 'utils/dice-run.js'].map((f) => fs.readFileSync(path.join(P, f), 'utf8')).join('\n'); A.doesNotMatch(all, /dice\.got|put\(\{ got|got: null/); A.doesNotMatch(all, /reward="\{\{dice/)
+  const x = await open('strike', { road: 1 }); x.i.props({ data: { leg: { ...x.s.data.data.leg, m: 100 }, anchor: 1, art: { base: 'x' } } }); for (let i = 0; i < 700 && !x.s.data.held; i++) await x.wait(16); await x.wait(700); x.s.tapHeld(); await x.wait(100); A.equal(x.i.find((n) => /rm__gain/.test(n.at.class || '')).length, 1); A.match(x.i.text(), /获得 指针/)
+})
+test('气泡：最高只到「故事 / 它」那一排下面；它跳的时候气泡一动不动，也不盖它的脸', async () => {
+  for (const [w, h] of SIZES) for (const pet of PETS) for (const top of [93, 161]) {
+    const x = await stop({ w, h }, 0, 'paper', pet); x.s.setData({ top }); await x.wait(50); x.s.ask({ currentTarget: { dataset: { id: 'spin' } } }); let seen = 0, first = null, cover = 0
+    for (let i = 0; i < 180; i++) { await x.wait(16); const g = x.s.selectComponent('#pet'), d = g.data; if (d.line !== '看好了！') continue; seen++; const m = /left:(-?\d+)px;top:(\d+)px;width:(\d+)px;height:(\d+)px/.exec(d.say).slice(1).map(Number), b = g.box(); first = first || m; A.deepEqual(m, first, `${w} ${pet} 气泡跟着跳`); A.ok(m[1] >= top + 52, `${w} ${pet} 压到切换那一排 ${m[1]}`); A.ok(m[0] >= 0 && m[0] + m[2] <= w)
+      const face = [b.x - b.h * .2, b.top + b.h * .12, b.x + b.h * .2, b.top + b.h * .45]; if (m[0] < face[2] && m[0] + m[2] > face[0] && m[1] < face[3] && m[1] + m[3] > face[1]) cover++ }
+    A.ok(seen > 60); A.ok(cover * 16 <= 160, `${w}×${h} ${pet} top ${top} 盖住脸 ${cover * 16} 毫秒`); A.deepEqual(x.e.errors, [])
+  }
+})
+test('run-hp：三样图形胀到最大（扣到只剩 1 又正好在跳），离右边的字至少 6；字不跟着动', () => {
+  const css = read('run-hp/index.wxss'), num = (re) => +re.exec(css)[1], { SHAPE } = require(path.join(C, 'run-points/engine/glyph.js')), { BOX, LONG } = require(path.join(C, 'run-points/engine/solid.js')), S = require(path.join(C, 'run-hp/size.js'))
+  const text = num(/\.hp__box \{[^}]*width: (\d+)px/), left = num(/\.hp__at \{[^}]*left: (-?\d+)px/), ox = num(/\.hp__at \{[^}]*transform-origin: (\d+)px/), peak = (n) => Math.max(...[...new RegExp(`@keyframes hp-${n} (.*)`).exec(css)[1].matchAll(/scale\(([\d.]+)\)/g)].map((m) => +m[1])), beat = Math.max(peak('beat'), peak('last')), at = Math.max(peak('lose'), peak('gain'))
+  A.equal(text, S.TEXT); for (const [k, q] of Object.entries(SHAPE)) for (const s of [.59, at]) { const x = Math.max(...q.d.flatMap((p) => p.slice(1).filter((_, i) => i % 2 === 0))), r = 35 + (x - q.x) * (LONG / q.s) * 70 / BOX * beat, edge = left + ox + (r - ox) * s; A.ok(text - edge >= 6, `${k} ${s} 只剩 ${(text - edge).toFixed(1)}`) }
+  A.doesNotMatch(css, /\.hp__(k|n|m|one)[^{]*\{[^}]*transition|\.hp__k \{[^}]*animation/)
+})
