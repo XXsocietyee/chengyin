@@ -31,9 +31,9 @@
         <text class="dz__how">{{guideText}}</text>
       </view>
       <block wx:if="{{ask}}">
-        <view class="dz__star2 {{askHint === 'still' ? 'show-still' : ''}}" style="{{askHint === 'still' ? '' : askHint ? ring.go : ring.off}}{{starOn ? ';animation:none' : ''}}" bindtouchstart="onStar" bindtouchend="onStar" bindtouchcancel="onStar" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="花光 {{ask}} 颗幸运，再掷一次" catchtap="onAgain">
-          <view class="dz__stars n{{ask}}"><image wx:for="{{askStars}}" wx:key="id" class="dz__star" src="{{art.star}}" /></view>
-          <text class="dz__word">再掷</text>
+        <view class="dz__star2 {{askHint === 'still' ? 'show-still' : ''}}" style="{{askHint === 'still' ? '' : askHint ? ring.go : ring.off}}{{starOn ? ';animation:none' : ''}}" bindtouchstart="onStar" bindtouchend="onStar" bindtouchcancel="onStar" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="用 {{ask}} 点幸运再掷" catchtap="onAgain">
+          <image class="dz__star" src="{{art.star}}" />
+          <text class="dz__word">用 {{ask}} 点幸运再掷</text>
         </view>
         <view class="dz__quit" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="认了" catchtap="onAccept"><text>认了</text></view>
       </block>

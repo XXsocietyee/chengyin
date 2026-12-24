@@ -96,6 +96,7 @@ function faceStyle(pet, url, look) {
 function create(page, put, soon) {
   let cheered = 0   // 刚从题里回来，已经替这一站高兴过了
   let K, lines, last, run, key, closing, tucked, dead, scene = '', first = true, turn = 0, want = false   // want：点了头像，总控这会儿还不能开（成品图在往回飞），记着
+  try { tucked = !!wx.getStorageSync('dice.pet.tuck') } catch (e) { tucked = false }   // 上次收着，这次进来还收着（run-pet 存的）
   const m0 = {}   // 每一站头一次量到有多远，当这一段的全长
   const seen = {}   // 每一站最后一次量到的：定位丢了接着用，不忽然变成到了
   const got = {}   // 这一趟捡到过哪几站的零件。和网页一样只记在手机里，关掉就忘
@@ -153,7 +154,7 @@ function create(page, put, soon) {
   /** 它的画布已经拿走了，用一张不动的图替它淡出：同屏不多开一块画布 */
   function ghost() {
     if (still() || !K) return
-    const s = `background-image:url(${K.art.petArt(who(), 'idle', 'small').url});${tucked ? 'transform:translateX(83px) rotate(-16deg);' : ''}`   // 收着的样子照网页 hands.css:148
+    const s = `background-image:url(${K.art.petArt(who(), 'idle', 'small').url});${tucked ? 'transform:translateX(72px) rotate(-16deg);' : ''}`   // 收着的样子照网页 hands.css:148
     put({ ghost: s }); later(() => put({ ghost: s + 'opacity:0;transition:opacity .25s' }), 34); later(() => put({ ghost: '' }), 400)
   }
   /** 章首的门还盖着、字还在一个个写：等写完它再走进来 */

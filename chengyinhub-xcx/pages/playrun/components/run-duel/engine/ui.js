@@ -54,12 +54,12 @@ function createUi(o) {
     /* keep：手正按在骰子上。sr 那块盖在骰子上，按着的时候拆掉它，后面的移动和松手就收不到了 */
     hand(on, keep) { put('hand', on); if (!keep) put('sr', on); if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
     cast() { ui.hand(false); },
-    ask(n) { put('ask', n || 0); put('askStars', Array.from({ length: n || 0 }, (_, i) => ({ id: `s${i}` }))); if (!n) put('askHint', ''); },
+    ask(n) { put('ask', n || 0); if (!n) put('askHint', ''); },
     askHint(on) { put('askHint', !on ? '' : still ? 'still' : 'go'); },
     burn(n, gap, ms, to) {
-      /* 从按钮上那几颗原来的位置出发：和 index.wxss 里 dz__stars 的大小、换行对应 */
-      const d = n > 2 ? 19 : n > 1 ? 27 : 32, per = n === 4 ? 2 : 3, rows = Math.ceil(n / per), top = H - safe - 34 - 44 - (rows * (d + 1) + 4 + 15) / 2;
-      stars = Array.from({ length: n }, (_, i) => { const r = Math.floor(i / per), k = Math.min(per, n - r * per); return { x: W / 2 + (i % per - (k - 1) / 2) * (d + 1), y: top + (r + 0.5) * (d + 1), d, id: i }; });
+      /* 一颗接一颗从按钮上那颗星出发：和 index.wxss 里 dz__star2、dz__star 的大小对应，字宽按 17 号七个字、两个空格、一个数 */
+      const d = 28, x = 24 + (W - 48 - 84) / 2 - (d + 6 + 17 * 7.2) / 2 + d / 2, y = H - safe - 34 - 28;
+      stars = Array.from({ length: n }, (_, i) => ({ x, y, d, id: i }));
       put('stars', stars.map(s => ({ id: s.id, x: s.x, y: s.y, d: s.d }))); put('starFly', stars.map(() => '')); stars.forEach((s, i) => tween(i * gap * (ms ? 1 : 0), () => {}, () => lob(s, to, ms, 0.5, 'starFly', i, () => cell('starFly', i, 'display:none'))));
     },
     /* 从故事里飞来的那颗、飞回去的那颗 */
