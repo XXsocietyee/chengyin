@@ -3,7 +3,32 @@
 const SIDE_TOP = 156      // 做完回来，这一块停在离顶多少（网页 kit/core.js done）
 const PAD = 12            // 成品图里第一行字上面空着的（q-story/index.js over）
 
+// 图从正文里那一张的位置长出来：横向、大小和竖向各一根弹簧（网页 base.html lightbox 的 spring2(230, 20)，竖向是 0.78 / 0.88 倍）
+const grow = (px, py, dx, dy, s) => () => {
+  'worklet'
+  return { transform: 'translate(' + dx * (1 - px.value) + 'px,' + dy * (1 - py.value) + 'px) scale(' + (s + (1 - s) * px.value) + ')' }
+}
+const GROW_MS = 1100     // 弹簧停稳以后把绑定放开
+
 module.exports = {
+  /** Skyline 没有 this.animate，点开大图这一段走 worklet。true = 接走了；别的机器、减弱动态照原来的 */
+  _heroGrow(from) {
+    if (this.renderer !== 'skyline' || !wx.worklet || !this.applyAnimatedStyle || this.data.reducedMotion || !from || !from.width || !wx.worklet.spring) return false
+    const mine = this._heroAt = {}, open = () => { if (this._heroAt === mine && !this._playDisposed && this.data.heroBox.show && !this.data.heroBox.on) this.setData({ 'heroBox.on': true }) }
+    setTimeout(open, 300)   // 量不到、绑不上，图也要出来
+    wx.createSelectorQuery().select('.lbx__img').boundingClientRect().exec((res) => {
+      const to = res && res[0], W = wx.worklet
+      if (this._heroAt !== mine || this._playDisposed || !this.data.heroBox.show || this.data.heroBox.on) return
+      if (!to || !to.width) { open(); return }
+      const px = W.shared(0), py = W.shared(0)
+      const up = grow(px, py, from.left + from.width / 2 - (to.left + to.width / 2), from.top + from.height / 2 - (to.top + to.height / 2), from.width / to.width)
+      this.applyAnimatedStyle('.lbx__img', up, { immediate: true }, (r) => {
+        open(); px.value = W.spring(1, { stiffness: 230, damping: 20, mass: 1 }); py.value = W.spring(1, { stiffness: 179.4, damping: 17.6, mass: 1 })
+        setTimeout(() => { if (this._heroAt === mine && !this._playDisposed && r && this.clearAnimatedStyle) try { this.clearAnimatedStyle('.lbx__img', [r.styleId], () => {}) } catch (e) { /* 已经关掉了 */ } }, GROW_MS)
+      })
+    })
+    return true
+  },
   /** 左上角、左边缘侧滑、安卓返回键都到 openLeaveConfirm，先问这里。支线的题开着：收题，正文还停在点开时那一行；选到第几步服务器记着，再点接着做。true = 接住了，不问离开 */
   _sideBack() {
     const d = this.data.dice
