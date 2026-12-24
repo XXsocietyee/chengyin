@@ -18,7 +18,7 @@ function measure(D, i, late) {
     const p = D.low(x, R);   // 最低那个角离地多高
     if (!hand) {
       const e0 = energy(px, {R, g: PLAN.g}), e1 = energy(x, {R, g: PLAN.g}); out.gainE = Math.max(out.gainE, (e1 - e0) / e0);
-      const w0 = Math.hypot(px[6], px[7], px[8]), free = p > .12 && Math.abs(x[4] - px[4] + PLAN.g * DT) < 1e-6; if (free && w0 > .1) { out.spin = Math.max(out.spin, Math.hypot(x[6] - px[6], x[7] - px[7], x[8] - px[8]) / w0); out.para = Math.max(out.para, Math.abs(x[1] - px[1] - px[4] * DT + PLAN.g * DT * DT / 2)); }
+      const w0 = Math.hypot(px[6], px[7], px[8]), free = p > .12 && x[3] === px[3] && x[5] === px[5] && Math.abs(x[4] - px[4] + PLAN.g * DT) < 1e-6; if (free && w0 > .1) { out.spin = Math.max(out.spin, Math.hypot(x[6] - px[6], x[7] - px[7], x[8] - px[8]) / w0); out.para = Math.max(out.para, Math.abs(x[1] - px[1] - px[4] * DT + PLAN.g * DT * DT / 2)); }
       out.sink = Math.min(out.sink, p); if (px[4] > 0 && x[4] <= 0 && p > .02) tops[tops.length - 1].push((px[1] - FL) / 2 / R);   // 离着地、由升转落的那一格就是这一下的最高点
     }
     if (!hand && Math.abs(p) < .004) { const c = D.lowAt(x, R), sx = x[3] + x[7] * c[2] - x[8] * c[1], sz = x[5] + x[6] * c[1] - x[7] * c[0], sp = Math.hypot(x[3], x[5]); slips.push([t, Math.hypot(sx, sz), sp]); }
