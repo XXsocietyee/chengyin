@@ -206,11 +206,42 @@ test('封面淡掉、字先出来的时候天气不断，只压暗；屏底那�
   const css = src('pages/play/index.wxss'), veil = /\.chfull\.ch-cin\.ch-lead \.ch-cin__veil \{ opacity: ([\d.]+); \}/.exec(css); assert.ok(veil && +veil[1] <= 0.7, '整块盖死了'); assert.ok(css.indexOf(veil[0]) > css.indexOf('.chfull.ch-cin--go .ch-cin__veil'))
   assert.match(css, /\.chfull\.ch-cin\.ch-lead \.nxd \{ opacity: 0; \}/); assert.match(src('pages/play/index.js'), /!\(this\.data\.dice\.on && this\.data\.order === 'gate'\)\) this\._playBoot\(\)/, '开机那块黑场盖住天气')
 })
-test('路线图的清单比骰子来得慢：等它到了再往下，这一屏不少；一直不来就不等了', async (t) => {
-  for (const late of [true, false]) {
-    const w = await door(); const p = w.page; let L = null; Object.defineProperty(p, '_flyLayout', { configurable: true, get: () => L, set() {} }); Object.assign(p, { _flyFor: '9', _flyTold: false })
-    await roll(w); await points(w); await w.until(() => p.data.order === 'fly', '到路线图这一步'); await ms(500); assert.equal(p.data.order, 'fly', '没等')
-    if (late) { L = { path: [[0, 0], [1, 1]], stopPts: [[0, 0], [1, 1]] }; await map(w) }
-    await gate(w); check(t, w, late ? ALL : ['dice', 'gate', 'story']); w.close()
-  }
+/* 分完点那一屏路线图：清单取不到也一定有。底用代码画的那套（pages/playkit/utils/fly-land.js），这里不画，只看有没有这一屏、照什么排、后到的清单换不换 */
+const MAN = { path: [[0, 0], [900, 900]], stops: [[0, 0, 0], [900, 900, 1]], W: 1000, H: 1000, km: 2, z: 17, x0: 1, y0: 1, img: { dark: 'd.jpg', light: 'l.jpg' } }
+const GET = { 404: (o) => setTimeout(() => o.success({ statusCode: 404, data: 'x' }), 20), 断网: (o) => setTimeout(() => o.fail({ errMsg: 'request:fail' }), 20), 清单坏了: (o) => setTimeout(() => o.success({ statusCode: 200, data: { path: 'x' } }), 20), 一直不回: () => {} }
+/** o：get 清单怎么回，n 几站，ll 第几站有经纬度 */
+async function bare(o) {
+  const w = await door(), p = w.page, was = global.wx.request, asks = []
+  global.wx.request = (q) => { if (/\/maps\//.test(q.url)) { asks.push(q); (o.get || (() => {}))(q) } else if (was) was(q) }
+  p._playDisposed = false; p._flyFor = ''; p._flyTold = p._flyDrawn = false; p._flyLayout = null
+  const nodes = Array.from({ length: o.n || 4 }, (_, i) => Object.assign({ nodeId: 9001 + i, name: '第' + (i + 1) + '站' }, (o.ll || (() => true))(i) ? { lng: 121 + i * 0.002, lat: 31 + (i % 2) * 0.001 } : {}))
+  const real = p.data.nodes; p.data.nodes = nodes; p._flyPrep(); const back = () => { global.wx.request = was; p.data.nodes = real }
+  return { w, p, asks, back }
+}
+for (const why of Object.keys(GET)) test('分完点：清单' + why + '，路线图照样出来，不等', async (t) => {
+  const { w, p, asks, back } = await bare({ get: GET[why] }); t.after(() => { back(); w.close() })
+  await roll(w); await points(w); await w.until(() => p.data.order === 'fly', '到路线图这一步'); assert.ok(p.data.routeFly.show, '到了这一步，画面没马上出来')
+  assert.equal(p.data.routeFly.drawn, true); const L = p._flyLayout; assert.equal(L.stopPts.length, 4); assert.ok(L.x0 !== null, '有经纬度就照真的排')
+  if (why === '一直不回') { asks[0].success({ statusCode: 200, data: MAN }); await ms(60); assert.equal(p._flyLayout, L, '清单后到，这一次不换'); assert.equal(p.data.routeFly.drawn, true) }
+  back(); await map(w); await gate(w); check(t, w, ALL)
+})
+for (const [name, o] of [['都没有经纬度', { ll: () => false }], ['缺一站经纬度', { ll: (i) => i !== 2 }], ['只有 1 站', { n: 1 }], ['9 站', { n: 9, ll: () => false }]]) test('分完点：' + name + '，照先后排一条弯路，不写公里数', async (t) => {
+  const { w, p, back } = await bare(Object.assign({ get: GET[404] }, o)); t.after(() => { back(); w.close() })
+  await ms(60); const L = p._flyLayout, n = o.n || 4; assert.ok(L.drawn && L.x0 === null && !L.km); assert.equal(L.stopPts.length, n + 1); L.stopPts.forEach((q, i) => assert.ok(!i || q.k > L.stopPts[i - 1].k, '站的先后乱了'))
+  p._topicMeta = {}; p.setData({ order: 'fly' }); assert.ok(p._orderFly()); assert.ok(p.data.routeFly.show); assert.ok(p.data.routeFly.card.stats.every((s) => s.v && s.k !== '公里')); assert.ok(p.data.routeFly.card.stats.some((s) => s.k === '站' && s.v === String(n)))
+  const now = p._layoutNow(); assert.ok(!now || now.x0 !== null, '章间那一段不用弯路')
+})
+test('分完点：路线图上点两下只往下走一次；半路切后台回来还在；走了就不再动', async (t) => {
+  const { w, p, back } = await bare({ get: GET[404] }); t.after(() => { back(); w.close() })
+  await roll(w); await points(w); await w.until(() => p.data.routeFly.show, '路线图'); p.onHide(); await ms(120); assert.equal(p.data.order, 'fly'); assert.ok(p.data.routeFly.show)
+  back(); p.onRouteFlyGo(); p.onRouteFlyGo(); await gate(w); check(t, w, ALL)
+  const b = await bare({}); b.back(); b.p._flyFree(); b.p._playDisposed = true; await ms(2100); assert.ok(!b.p._flyLayout, '走了以后还在备'); b.w.close()
+})
+test('没开掷骰、圣诞颂歌：清单取不到照旧，没有经纬度就跳过', () => {
+  const RF = require('../../../pages/play/utils/route-fly.js'), api = require('../../../pages/play/utils/play-fly.js').methods(), was = global.wx
+  global.wx = { request: (o) => o.success({ statusCode: 404 }) }
+  try { for (const [data, ll] of [[{ dice: { on: false } }, false], [{ dice: { on: false } }, true], [{ dice: { on: true }, carol: true }, false]]) {
+    const p = Object.assign({ data: Object.assign({ topicId: '9', nodes: [0, 1, 2].map((i) => (ll ? { lng: 121 + i * 0.002, lat: 31 } : {})), storyIntro: { brief: true } }, data), setData(o) { Object.assign(this.data, o) } }, api, { _briefBg() {}, _look: null }); p._flyPrep(); clearTimeout(p._flyLate)
+    assert.equal(p._flyReady(), ll); if (!data.dice.on) { assert.ok(!p._flyDrawn); assert.deepEqual(p._flyLayout, ll ? RF.layoutFromCoords([[121, 31], [121.002, 31], [121.004, 31]]) : null) }
+  } } finally { global.wx = was }
 })

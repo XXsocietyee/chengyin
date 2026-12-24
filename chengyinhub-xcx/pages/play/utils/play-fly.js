@@ -15,6 +15,7 @@ const storyResume = require('./story-resume.js');
 
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
 const CN = '一二三四五六七八九十';
+const DICE_WAIT = 2000;   // 开了掷骰:清单最多等这么久,到点就用代码画的底
 // 不是玩法的配置段(服务端投影先写 hintChallenge,再 timer / leaderboard / multiplayer…;每站都开着):不能算成玩法(真机 12-19 第二轮「3 个玩法」)
 const NOT_KIT = ['schemaVersion', 'mistakeCooldownSec', 'hintLadder', 'outcomeRules', 'hintChallenge', 'backgroundMusic', 'present', 'timer', 'leaderboard', 'multiplayer'];
 /** 一站的玩法种类:advancedConfig 里开着的玩法键;到点即完成的站 ''; 是玩法站但读不出种类 → null(总数不写,不写错的) */
@@ -90,25 +91,26 @@ function methods() {
       flowWalk.attachRide(this);
       const id = String(this.data.topicId || '');
       if (!id || this._flyFor === id) return;
-      this._flyFor = id; this._flyTold = false; this._flyLayout = null; this._flyImg = ''; this._flyLocal = '';
+      this._flyFor = id; this._flyTold = this._flyDrawn = false; this._flyLayout = null; this._flyImg = ''; this._flyLocal = '';
       const base = this._flyBase || OSS_MAPS;
       const ready = () => { this._flyTold = true; if (typeof this._maybeLeg === 'function') this._maybeLeg(); };
       // 预览(截图脚本)直接递来本地的同一份清单:开发者工具校验域名时 wx.request 到不了 127.0.0.1,不再退到现算布局
       const pm = this.data.isPreview && this._flyManifest ? RF.layoutFromManifest(JSON.parse(JSON.stringify(this._flyManifest))) : null;
       if (pm) { this._flyLayout = pm; this._flyImg = pm.img ? base + pm.img[this._flyKind()] : ''; this._flyFlat = pm.img && pm.img.flat ? base + pm.img.flat[this._flyKind()] : this._flyImg; this._flyWhy = 'preview manifest'; this._flyPatchKm(); ready(); this._briefBg(); return; }
-      const fallback = () => { if (this._flyFor !== id) return; this._flyLayout = RF.layoutFromCoords((this.data.nodes || []).map((n) => [Number(n.lng || n.longitude), Number(n.lat || n.latitude)]).filter((c) => c[0] && c[1])); this._flyPatchKm(); ready(); };
+      if ((this.data.dice || {}).on) this._flyLate = setTimeout(() => { if (this._flyFor === id && !this._flyTold) { this._flyWhy = 'manifest slow'; this._flyDraw(); } }, DICE_WAIT);
+      const fallback = () => { if (this._flyFor !== id || this._flyDrawn) return; if ((this.data.dice || {}).on) { this._flyDraw(); return; } this._flyLayout = RF.layoutFromCoords((this.data.nodes || []).map((n) => [Number(n.lng || n.longitude), Number(n.lat || n.latitude)]).filter((c) => c[0] && c[1])); this._flyPatchKm(); ready(); };
       try {
         wx.request({
           url: base + id + '.json', dataType: 'json',   // OSS 上的公开静态清单(不是后端接口、不带会话)
           success: (res) => {
-            if (this._flyFor !== id) return;
+            if (this._flyFor !== id || this._flyDrawn) return;   // 已经用上代码画的底了:清单后到,这一次不换
             // 退到现算时把原因记在 _flyWhy,探针能直接读
             const L = RF.layoutFromManifest(res && res.statusCode === 200 ? res.data : null);
             if (!L) { this._flyWhy = 'manifest ' + (res && res.statusCode); fallback(); return; }
             const nodes = this.data.nodes || [];
             const co = nodes.map((n) => { const q = nodeLL(n); return q ? [q.lng, q.lat] : null; }).filter(Boolean);
             const take = (G) => {
-              if (this._flyFor !== id) return;
+              if (this._flyFor !== id || this._flyDrawn) return;
               // code-perf P0-2:GCJ 站点 → WGS 清单(L.dll);清单过期 → 站点现算
               if (G) {
                 L.dll = G.offset(co.length ? co : L.bounds ? [[(L.bounds[0] + L.bounds[2]) / 2, (L.bounds[1] + L.bounds[3]) / 2]] : []);
@@ -119,7 +121,7 @@ function methods() {
               const want = this._flyImg;   // 第六轮:开飞直接用预取下来的本地文件(<image> 不再重下一遍,黑屏 1.5–2s 的主因)
               if (want && wx.getImageInfo) wx.getImageInfo({ src: want, success: (r) => { if (this._flyImg === want && r && r.path) this._flyLocal = r.path; }, fail() {} });
               this._flyFlat = cap(L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : raw, true);   // 平面图;没有就用 3D 底图缩到 1024
-              this._flyPatchKm(); ready();
+              this._flyPatchKm(); clearTimeout(this._flyLate); ready();
             };
             flyGeo().then(take, () => take(null));
           },
@@ -127,6 +129,24 @@ function methods() {
         });
       } catch (e) { fallback(); }
       if (!(this.data.dice || {}).on) this._briefBg();
+    },
+    /** 开了掷骰、清单取不到:照样有路线图。站点都带经纬度就照真的排,不然照先后排一条弯路;底用代码画,掷骰的时候就备着 */
+    _flyDraw() {
+      if (this._flyDrawn || this._playDisposed) return;
+      this._flyDrawn = this._flyTold = true; clearTimeout(this._flyLate);
+      const nodes = this.data.nodes || [], at = nodes.map(nodeLL), all = nodes.length > 1 && at.every(Boolean) && RF.layoutFromCoords(at.map((q) => [q.lng, q.lat]));
+      const L = this._flyLayout = all && all.total > 60 ? Object.assign(all, { drawn: true }) : RF.layoutFromOrder(nodes.length);
+      this._flyImg = this._flyLocal = this._flyFlat = '';
+      this._flyPatchKm();
+      const look = String((this._look || {}).style || 'STARDUST').toLowerCase(), gone = () => this._playDisposed || this._flyLayout !== L, rest = () => new Promise((ok, no) => setTimeout(() => (gone() ? no(new Error('走了')) : ok()), 16));
+      const bad = (e) => { this._flyWhy = 'land ' + (e && (e.message || e.errMsg)); };   // 底画不出来:路线、站点照样走,只有底色
+      try {
+        require.async('../../playkit/utils/fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then((canvas) => {
+          const free = () => { canvas.width = canvas.height = 1; };
+          if (gone()) { free(); return; }
+          wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.9, success: (r) => { free(); if (gone()) return; this._flyLocal = r.tempFilePath; if (this.data.routeFly.show && !this.data.routeFly.img) this.setData({ 'routeFly.img': r.tempFilePath }); }, fail: (e) => { free(); bad(e); } });
+        }).catch(bad);
+      } catch (e) { bad(e); }
     },
     _flyPatchKm() {
       const km = this._routeKm(); const si = this.data.storyIntro;
@@ -137,6 +157,7 @@ function methods() {
     /** 卸载:画布缩 0、图解掉、放掉模块里挂的本页(原生内存不等 GC) */
     _flyFree() {
       if (this._flyT) { clearTimeout(this._flyT); this._flyT = null; }
+      clearTimeout(this._flyLate);
       flowWalk.detachRide(this);
       const z = (c) => { try { if (c) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
       const r = this._flatImgObj; if (r) { try { r.img.src = ''; } catch (e) { /* 已释放 */ } z(r.cv); }
@@ -183,9 +204,7 @@ function methods() {
       } catch (e) { /* 离屏画布不可用:留外观底色 */ }
     },
     /** 有没有路线可飞 */
-    /** 开了掷骰没有出发页可垫:清单可能还没到 */
-    _flyComing() { return !!(this.data.dice || {}).on && !!(this.data.storyIntro || {}).brief && !!this._flyFor && !this._flyTold && !this._flyReady(); },
-    _flyReady() { const L = this._flyLayout; return !this.data.carol && !!(this.data.storyIntro || {}).brief && !!L && !!L.path && L.path.length >= 2; },
+    _flyReady() { const L = this._flyLayout; return !this.data.carol && (!!(this.data.storyIntro || {}).brief || !!(this.data.dice || {}).on) && !!L && !!L.path && L.path.length >= 2; },
     /** 「看路线，出发」之后:有路线就先飞一遍;返回 true = 接管了,done 在「进入第一章」后调 */
     _flyStart(done) {
       const si = this.data.storyIntro || {};
@@ -199,11 +218,11 @@ function methods() {
       const kits = nodes.map(kitOf);
       const games = kits.indexOf(null) >= 0 ? 0 : new Set(kits.filter(Boolean)).size;   // 原型 kitKey:每站玩法种类去重;有站读不出就不写数
       const meta = this._topicMeta || {};
-      const stats = [{ v: String(this._routeKm() || ''), k: '公里' }, meta.totalTime ? { v: String(Math.round(meta.totalTime / 60)), k: '分钟' } : null, { v: String(nodes.length), k: '站' }, games ? { v: String(games), k: '个玩法' } : null].filter(Boolean);
+      const stats = [{ v: String(this._routeKm() || ''), k: '公里' }, meta.totalTime ? { v: String(Math.round(meta.totalTime / 60)), k: '分钟' } : null, { v: String(nodes.length), k: '站' }, games ? { v: String(games), k: '个玩法' } : null].filter((s) => s && (s.v || !L.drawn));   // 弯路没有真的公里数,不写
       const story = look.story || {};
       const c = LC.colorsFor(look);
       this._flyDone = done;
-      this.setData({ routeFly: { show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+      this.setData({ routeFly: { show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         // code-perf P0-3:清单声明了片子才请求
         video: (L.video && FV.clip(this._flyVideoBase, this.data.topicId, look)) || {},   // 没有片子给 {}(属性是 Object,给 null 会报类型告警)
@@ -247,7 +266,7 @@ function methods() {
       return 0;
     },
     _layoutNow() {
-      if (this._flyLayout && this._flyLayout.path && this._flyLayout.path.length >= 2) return this._flyLayout;
+      if (this._flyLayout && this._flyLayout.path && this._flyLayout.path.length >= 2 && this._flyLayout.x0 !== null) return this._flyLayout;   // 照先后排的弯路只给开场用
       const coords = (this.data.nodes || []).map((n) => { const q = nodeLL(n); return q ? [q.lng, q.lat] : null; }).filter(Boolean);
       if (coords.length < 2) return null;
       return RF.layoutFromCoords(coords);
@@ -383,7 +402,7 @@ function methods() {
       const c = LC.colorsFor(look);
       const story = look.story || {};
       this.setData({ routeFly: {
-        show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+        show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), drawn: !!L.drawn, glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         video: {},   // 真机 Q107e:章间不放片子,也得给 {}(属性是 Object,缺省 undefined 报类型告警)
         card: {

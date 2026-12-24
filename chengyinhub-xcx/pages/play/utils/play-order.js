@@ -26,7 +26,6 @@ const AFTER = {
 }
 const EARLY = ['brief', 'dice', 'fly']
 const COVER_TRIES = 60   // 封面一直没盖满（没下到），约 3.6 秒后地图也得撤
-const MAP_WAIT = 2000, MAP_ASK = 100   // 路线图的清单还没到：最多等这么久，多久问一次
 
 const methods = {
   _orderFrom(step) {
@@ -117,16 +116,7 @@ const methods = {
   /** 第一章的开场先看一遍路线地图。没看完就退出的，再进从头放 */
   _orderFly() {
     if (!this.data.isPreview && this._orderOpened()) return false
-    if (this._flyComing()) {   // 清单还在路上：等一等，不少这一屏
-      const by = Date.now() + MAP_WAIT, ask = () => {
-        if (this._playDisposed || this.data.order !== 'fly') return
-        if (this._flyComing() && Date.now() < by) { this._fxTimers = (this._fxTimers || []).concat(setTimeout(ask, MAP_ASK)); return }
-        this._flyTold = true
-        if (!this._orderFly()) this._orderDone('fly')
-      }
-      ask()
-      return true
-    }
+    if (this.data.dice.on && !this.data.carol && !this._flyReady()) this._flyDraw()   // 清单没到、取不到：马上用代码画的底，不等、不少这一屏
     if (!this._flyReady()) return false
     const done = () => this._orderDone('fly')
     if (this._flyStart(done)) this._briefOut()   // 地图压在出发页上面：先挂上再撤底下的，不先空一下
