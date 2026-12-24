@@ -29,7 +29,7 @@ Component({
     petName: { type: String, value: '' },
     geo: { type: Object, value: null },        // {pet: run-pet 的 box()}，css 像素；不给就按原型的位置
   },
-  data: { on: false, vis: false, back: false, away: false, high: 0, labels: {}, aria: '', box: { top: 0, height: 0 }, rows: [], bub: null, talk: false, how: false, wag: false, howTop: 0, k: 1, ink: '', paper: '', how1: '', arcs: '', retry: false },
+  data: { on: false, vis: false, back: false, high: 0, labels: {}, aria: '', box: { top: 0, height: 0 }, rows: [], bub: null, talk: false, how: false, wag: false, howTop: 0, k: 1, ink: '', paper: '', how1: '', arcs: '', retry: false },
   observers: {
     show(v) { if (v) this._open(); else this._close() },
     geo(g) { if (this._game && g && g.pet) this._game.pet(g.pet) },
@@ -45,8 +45,8 @@ Component({
     detached() { this._ready = false; this._close() },
   },
   pageLifetimes: {
-    hide() { this._away = true; this.setData({ away: true }); this._pause() },
-    show() { this._away = false; this.setData({ away: false }); this._resume() },
+    hide() { this._away = true; this._pause() },
+    show() { this._away = false; this._resume() },
   },
   methods: {
     fail() { if (this._game && !this._backed) this._game.fail() },
