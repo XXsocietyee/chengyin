@@ -69,9 +69,9 @@ test('赢了不发灰：一秒内暗场和盖住背景的那层都退完，光�
   for (const kind of KINDS) for (const [n, total, crit] of [[16, 16], [16, 19], [16, 24], [20, 20, true]]) { const p = T.plan({ kind, ok: true, n, total, need: 16, crit }), on = p.tFree + p.Q.stop, a = T.at(p, on + 1000); assert.equal(a.dim, 0); assert.equal(a.wane, 1); assert.ok(a.lit < .35, kind + a.lit); assert.ok(T.at(p, on + 1700).ra1 + T.at(p, on + 1700).ra2 < 1e-6, '圈要退干净'); }
   const p = T.plan({ kind: 'mid', ok: false, n: 4, total: 4, need: 16 }); assert.equal(T.at(p, p.tEnd).wane, 0); assert.ok(T.at(p, p.tEnd).dim > .2);
 });
-test('冲过去几点就多几格，从它那颗头顶穿出来；掷出 20 是十一格', () => {
-  const at = o => T.plan(Object.assign({ kind: 'mid', ok: true, need: 16, n: 16 }, o)); assert.equal(at({ total: 16 }).past, 0); assert.equal(at({ total: 19 }).past, 3); assert.equal(at({ total: 24 }).past, 8); const c = at({ n: 20, total: 20, crit: true }); assert.equal(c.past, 11); assert.ok(Math.abs(T.at(c, c.tEnd).head - 27) < 1e-6);
-  const v = makeView(390, 844), w = road(v, [0, 1.6, -17], [5, 2.2, -28], [-4, 0, -34], 16, null, null, 3, 2.7); assert.equal(w.cells.length, 19); assert.ok(w.cells.slice(16).every((q, i) => q[1] > (i ? w.cells[15 + i][1] : 4)));
+test('多赢几点也只亮满这一串：不往上冲', () => {
+  const at = o => T.plan(Object.assign({ kind: 'mid', ok: true, need: 16, n: 16 }, o)); for (const o of [{ total: 16 }, { total: 19 }, { total: 24 }, { n: 20, total: 20, crit: true }]) { const p = at(o); assert.ok(Math.abs(T.at(p, p.tEnd).head - 16) < 1e-6, '多几点都只亮满这一串，不再往上冲'); }
+  const v = makeView(390, 844), w = road(v, [0, 1.6, -17], [5, 2.2, -28], [-4, 0, -34], 16, null, null); assert.equal(w.cells.length, 16);
 });
 test('engine 不碰 wx、不随机点数、不用定时器、不引依赖', () => { const d = path.join(__dirname, '../engine'); fs.readdirSync(d).filter(f => /\.js$/.test(f)).forEach(f => { const s = fs.readFileSync(path.join(d, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); assert.ok(!/\bwx\.|Math\.random|setTimeout|setInterval|Date\.now|performance\.|new Function|\beval\(|document\.|window\./.test(s), f); (s.match(/require\('([^']+)'\)/g) || []).forEach(q => assert.ok(/'\.\.?\//.test(q), f + q)); }); });
 test('亮几格：赢了亮满要够的那几格，掷出 20 要 22 也亮满 22；没赢掷出几点亮几格', () => {

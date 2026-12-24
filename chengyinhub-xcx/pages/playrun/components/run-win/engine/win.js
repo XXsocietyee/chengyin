@@ -54,15 +54,12 @@ function skinOf(o) { return o.skin || lightOf(o.look, o.pal); }
 function prepareWin(o) { let q = kit(o.scene.gl, skinOf(o).k, o.who || 'peng'); return { free() { if (q) q.drop(); q = null; } }; }
 
 /* 那条路：在屏幕上量，从你那颗的边到它那颗的边，一点一格，匀着排。两颗挨得近，路就往外绕一点，格子才数得清 */
-function road(view, a, b, pet, need, ra, rb, over, rr) {
+function road(view, a, b, pet, need, ra, rb) {
   const dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz) || 1, PX = need < 13 ? 12.5 : need < 19 ? 10 : 8.4, nx = -dz / L, nz = dx / L, away = nx * (pet[0] - (a[0] + b[0]) / 2) + nz * (pet[2] - (a[2] + b[2]) / 2) > 0 ? -1 : 1; let side = away;   // 往背着宠物的那边绕
   const line = bow => { const q = []; let l = 0, o = null; for (let i = 0; i <= 160; i++) { const u = i / 160, w = Math.sin(u * Math.PI) * bow * side, x = a[0] + dx * u + nx * w, z = a[2] + dz * u + nz * w, y = .09, p = view.proj(x, y, z); if (ra && Math.hypot(p.x - ra.x, p.y - ra.y) < ra.r + 5 || rb && Math.hypot(p.x - rb.x, p.y - rb.y) < rb.r + 5) { if (q.length && u > .5) break; q.length = 0; l = 0; o = null; continue; } if (o) l += Math.hypot(p.x - o.x, p.y - o.y); o = p; q.push([x, y, z, l]); } return q; };
   const fit = d => { side = d; let bow = L * .11, q = line(bow); for (let i = 0; i < 26 && (q.length < 2 || q[q.length - 1][3] < need * PX); i++) q = line(bow += .45); let o = 0; q.forEach(e => { const x = view.proj(e[0], e[1], e[2]).x; o = Math.max(o, view.W * .06 - x, x - view.W * .94); }); return [q, o]; };
   let r = fit(away), q0 = r[0]; if (r[1] > 0) { const t = fit(-away); if (t[1] < r[1]) q0 = t[0]; } if (q0.length < 2) q0 = [[a[0], .09, a[2], 0], [b[0], .09, b[2], need * PX]];   // 绕出画面了就换一边绕
   const all = q0[q0.length - 1][3], cells = []; let h = 0; for (let i = 0; i < need; i++) { const l = (i + .5) / need * all; while (h < q0.length - 2 && q0[h + 1][3] < l) h++; const p = q0[h], q = q0[h + 1], u = (l - p[3]) / Math.max(.001, q[3] - p[3]); cells.push([0, 1, 2].map(j => p[j] + (q[j] - p[j]) * u)); }
-  /* 冲过去的那几格：从它那颗头顶上穿出来，接着往上走。多几点就多几格，和前面同一条线 */
-  const bx = view.proj(b[0], b[1] + rr * 1.05, b[2]).x, un = Math.max(9.5, all / need) * Math.hypot(b[0] - (view.dx || 0), b[2] + (view.dz || 0)) / view.f * 1.12, lean = bx > view.W * .8 ? -.35 : bx < view.W * .2 ? .35 : pet[0] > b[0] ? -.3 : .3;
-  for (let j = 0; j < (over || 0); j++) { const t = (j + .9) * un; cells.push([b[0] + lean * t * (.35 + t * .06), b[1] + rr + t * (1 - .012 * t), b[2]]); }
   return { cells, size: clamp(all / need * .80, 5, 11.5) };
 }
 function cellsMesh(gl, cells) { const c = [], k = [], id = [], ix = []; cells.forEach((p, i) => { [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(q => { c.push(p[0], p[1], p[2]); k.push(q[0], q[1]); id.push(i); }); const n = i * 4; ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }); return G.mesh(gl, { c: [3, c], k: [2, k], i: [1, id] }, ix); }
@@ -86,7 +83,7 @@ function playWin(o) {
 
   /* ---------- 画的东西。编不出程序也照样演完，只是没有光 ---------- */
   let K = null, cells = null; try { K = gl ? kit(gl, skin.k, who) : null; } catch (e) { K = null; if (o.onError) o.onError(e); }
-  const way = road(view, A, B, P0, plan.need, at0, rv0, plan.past, rr);
+  const way = road(view, A, B, P0, plan.need, at0, rv0);
   if (K) cells = cellsMesh(gl, way.cells);
 
   const crown = plan.tier === 'crit';   // 掷出 20：光晕画到骰子后面去，尘也不从它前面过，数字谁也盖不住

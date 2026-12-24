@@ -20,7 +20,6 @@ const TALK = 420;   // 输了，这一刻它开口（run-duel/engine/beat.js 的
 /* 赢了，一圈光贴着地漫开：多久走到画面边、走多远、掷出 20 的第二圈晚多久 */
 const RING = { ms: .9, far: 62, next: .42 };
 const ringAt = (e, k) => (e <= 0 ? [0, 0] : [RING.far * Math.pow(e / RING.ms, 1.6), Math.min(1.3, k) * sm(0, .07, e) * (1 - sm(RING.ms * .72, RING.ms * 1.2, e))]);
-const past = (tier, by) => (tier === 'win' || tier === 'big' ? clamp(by, 2, 11) : tier === 'crit' ? 11 : 0);   // 冲过去几格
 const LOUD = { first: .72, mid: .9, end: 1.12 }, GROW = { edge: 1.12, win: .92, big: .86, crit: 1.3, lucky: 1.1 }, ZOOM = { edge: 1.17, win: 1.08, big: 1, crit: 1.24, lucky: 1.2, near: 1.13, far: 1.02 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, out = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), exp = Math.exp;
 
@@ -41,7 +40,7 @@ function plan(o) {
   const tOff = lucky ? tPull : tHead + 72, dark = tier === 'edge' ? 0 : o.quiet ? .004 : clamp((tFree + 8 - tOff) / 90, 0, 1);
   /* 交接：后面还要递线索，就提前把宠物让出去，落定到交接再加上那一段不超过 HAND；光照样演到 tEnd */
   const tHand = o.next > 0 ? Math.min(tEnd, Math.max(o.quiet ? 0 : tFree + turn, HAND - before - o.next)) : null;
-  const p = { kind, tier, ok, lucky, full, again, need, n: o.n, total: o.total, by: o.total - o.need, Q, before, loud, reach, n0, tRun, tHead, tFlip, tPull, tFree, turn, tail, tEnd, tPet, tOff, dark, tHand, late: 0, right: !!o.right, pale: o.pale || 0, look: o.kind3 || 0, past: past(tier, o.total - o.need), quiet: !!o.quiet, cues: [], shots: [], walk: null, warm: null };
+  const p = { kind, tier, ok, lucky, full, again, need, n: o.n, total: o.total, by: o.total - o.need, Q, before, loud, reach, n0, tRun, tHead, tFlip, tPull, tFree, turn, tail, tEnd, tPet, tOff, dark, tHand, late: 0, right: !!o.right, pale: o.pale || 0, look: o.kind3 || 0, quiet: !!o.quiet, cues: [], shots: [], walk: null, warm: null };
   /* 输的时候一秒最多暗 1.1：开头那几下本来就暗得慢，从慢变快的那一刻起才开始限，所以比匀速晚一点 */
   { const T = Math.max(200, tHead * .8); for (let t = 0; t <= T; t += 4) { const k = sm(0, T, t); p.late = Math.min(p.late, (.5 + .12 * k) * k - t / 1000 * 1.1); } }
   cues(p); lens(p); return p;
@@ -62,7 +61,7 @@ function cues(p) {
     act(60, 'cheer'); sq(60, -2); pose(tFlip, 'cheer', 7); sq(tFlip, 1.2); feel(tFlip, 'burn'); sq(tPull, -1.4);          // 手举到一半，看着自己的光被抽走
     add(tFlip, 'tone', 'gold', [], true); add(tFlip, 'die', 'glow', ['luck'], true); add(tOff, 'rival', 'off', [], true); feel(tPull, 'tick');
     let was = 0, at = 0; for (let t = tFlip; t < tPull; t += 8) { const f = (t - tFlip) / Q.pull, h = Math.floor(p.need * f * f * (1.6 - .6 * f)); if (h > was) { was = h; if (t - at > 40) { at = t; feel(t, 'tick'); } } }
-  } else if (ok) { if (tier === 'edge') { add(tHead + 35, 'ring', 'rival'); add(tFree, 'rival', 'glow', [true], true); hop(tFree, 4); } else { add(tOff, 'rival', 'off', [], true); } if (p.past) add(tFree, 'ring', 'rival'); sq(tHead + 35, -.7); feel(tHead + 35, 'hit'); }
+  } else if (ok) { if (tier === 'edge') { add(tHead + 35, 'ring', 'rival'); add(tFree, 'rival', 'glow', [true], true); hop(tFree, 4); } else { add(tOff, 'rival', 'off', [], true); } if (tier !== 'edge') add(tFree, 'ring', 'rival'); sq(tHead + 35, -.7); feel(tHead + 35, 'hit'); }
   /* 你赢，它泄气：愣住 → 看自己的骰子 → 不服 → 垂下去 → 偷看你一眼 */
   if (ok) {
     if (!lucky) add(tFree, 'die', 'glow', [tier === 'crit' ? 'crit' : true], true); add(tFree, 'feel', mine, [], true);
@@ -107,7 +106,7 @@ function at(p, t) {
   const { ok, lucky, full, tier, Q, need, reach, loud, again, look, tFree, tHead, tFlip, tPull } = p;
   const u = { dim: 0, ka: 0, kb: 0, t: 0, R: 0, lit: 0, r1: 0, ra1: 0, r2: 0, ra2: 0, after: 0, au: 0, aR: 0, aP: -99, full: full ? 1 : 0, core: 0, veil: 0, rim: 1, on: 0, petHers: 0, op: 0, head: 0, tot: ok ? 99 : p.total, wane: 0, ember: 0, bright: 1, bk: 0, heat: 0, hers: 0, off: 0, slide: 0, walk: 0, warm: 0 };
   if (p.quiet) { /* 减弱动态：直接是结果。光已经铺开，或停在差的那几格 */
-    Object.assign(u, { heat: ok ? 1 : .2, hers: ok && tier !== 'edge' ? 0 : 1, off: ok ? p.dark : 0, op: 1, head: reach + p.past, ember: ok ? 0 : 1, dim: ok ? 0 : .45, wane: ok ? 1 : 0, ka: ok ? .5 : .16, kb: tier === 'edge' ? .6 : ok ? 0 : .7, petHers: ok ? 0 : .9 });
+    Object.assign(u, { heat: ok ? 1 : .2, hers: ok && tier !== 'edge' ? 0 : 1, off: ok ? p.dark : 0, op: 1, head: reach, ember: ok ? 0 : 1, dim: ok ? 0 : .45, wane: ok ? 1 : 0, ka: ok ? .5 : .16, kb: tier === 'edge' ? .6 : ok ? 0 : .7, petHers: ok ? 0 : .9 });
     if (ok) Object.assign(u, { t: 9, R: 60, lit: .22, on: .7, core: .3 }); if (lucky) Object.assign(u, { au: full ? 1.3 : 1, aR: 90, bk: need }); if (ok) u.after = tier === 'crit' ? .2 : .22; return u; }
   const soft = v => ok ? v : Math.min(v, t / 1000 * 1.1 + p.late), hd = headAt(p, t);   // 输的时候慢慢暗，不砸你一下
   if (lucky && t < tFree) { /* 先输掉：光走不了几格就灭。然后它那颗的光倒着流回来，流到你那颗里变成金的 */
@@ -120,7 +119,7 @@ function at(p, t) {
   if (ok) { /* 放 */
     const f = t - tFree; u.head = lucky ? 0 : reach; u.bk = lucky ? need : 0; u.bright = 1; u.off = p.dark; if (tier === 'edge') u.hers = 1; if (f < Q.stop) { u.dim = .78; u.rim = .86; u.core = 1.35 * loud; u.ka = 1; u.heat = 1; u.op = .6; return u; }
     const g = f - Q.stop, e = g / 1000, tp = p.tPet / 1000, life = exp(-Math.max(0, e - .16) * 2.6), keep = .2 + .8 * life; u.wane = 1; u.t = e; u.R = Math.min(FAR * 1.7, FAR * Math.pow(g / SPREAD, 2.2) * (tier === 'big' ? 1.35 : 1)); u.lit = clamp(loud, .7, 1.1) * keep; u.dim = .72 * (1 - sm(.1, .8, e)); u.on = sm(tp - .03, tp + .05, e) * keep * loud;
-    u.core = .62 * ((look ? .5 : .5 - .24 * sm(.25, .9, e)) + 1.15 * exp(-e * 6)) * loud; u.rim = .86 + .14 * sm(.05, .34, e); u.veil = .8 * loud * exp(-Math.pow((e - .13) / .1, 2)); u.ka = .26 + .5 * life; u.kb = tier === 'edge' ? .55 : 0; u.head += p.past * out(g / 340); u.heat = .8 + .2 * life + .05 * Math.sin(t / 260); u.op = lucky ? .85 : 1;
+    u.core = .62 * ((look ? .5 : .5 - .24 * sm(.25, .9, e)) + 1.15 * exp(-e * 6)) * loud; u.rim = .86 + .14 * sm(.05, .34, e); u.veil = .8 * loud * exp(-Math.pow((e - .13) / .1, 2)); u.ka = .26 + .5 * life; u.kb = tier === 'edge' ? .55 : 0; u.heat = .8 + .2 * life + .05 * Math.sin(t / 260); u.op = lucky ? .85 : 1;
     if (lucky) { /* 地还是暗的，金在缝里走。满幸运：再来一道，铺得更远，天边也暖起来 */
       const q = sm(.5, 1.7, e); u.lit *= full ? .3 : .16; u.dim = .74 + .12 * p.pale - .2 * q * (1 - .8 * p.pale); u.au = (full ? 1.5 : 1.12) * (1 - .22 * q); u.aR = (full ? 118 : 74) * (1 - exp(-e * 2.3)) + 2; u.aP = full && e > .5 ? 100 * (1 - exp(-(e - .5) * 2.1)) : -99; }
     [u.r1, u.ra1] = ringAt(e, p.loud * (tier === 'crit' ? .9 : 1.05)); if (tier === 'crit') [u.r2, u.ra2] = ringAt(e - RING.next, p.loud * .75); u.after = (tier === 'crit' ? .16 : .22) * Math.min(1, loud) * sm(.1, .5, e) * (.25 + .75 * exp(-Math.max(0, e - .6) * 1.1));

@@ -93,15 +93,15 @@ void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x
   float dn=(hzn-v.y)*S.y*.5,D0=9.6*ff/max(dn,1.),hid=max(0.,max(c.r,max(c.g,c.b))-room),see=1.-clamp(dim*(look==1?1.-min(lit,1.)*(1.-smoothstep(R*.8,max(R,.01),d/S.x*60.)):1.),0.,.92);
   if(dn>1.)c=clamp(c+floorAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0),low,lamp)*min(hid,see)*melt(dn)*(1.-pm)*smoothstep(1.,1.25,x),0.,1.);
   gl_FragColor=vec4(c,max(0.,max(c.r,max(c.g,c.b))-room));}`;
-/* 一格一格：要够到几就有几格，掷出几点亮几格。冲过去的那几格（i 不小于 cnt）立着，从它那颗头顶穿出来 */
-const STEP_VS = 'attribute vec3 c;attribute vec2 k;attribute float i;uniform float sz,pxk,tot,ember,cnt;uniform vec2 S;uniform vec3 cam;uniform mat4 vp;varying vec2 u;varying float n;void main(){u=k;n=i;float sz0=sz*(1.+.22*ember*step(tot,i+.5)),s=sz0*distance(c.xz,cam.xz)*pxk;if(i>cnt-.5){gl_Position=vp*vec4(c,1.);gl_Position.xy+=k*sz0*2./S*gl_Position.w;}else gl_Position=vp*vec4(c.x+k.x*s,c.y,c.z-k.y*s*1.55,1.);}';
+/* 一格一格：要够到几就有几格，掷出几点亮几格。 */
+const STEP_VS = 'attribute vec3 c;attribute vec2 k;attribute float i;uniform float sz,pxk,tot,ember;uniform vec3 cam;uniform mat4 vp;varying vec2 u;varying float n;void main(){u=k;n=i;float sz0=sz*(1.+.22*ember*step(tot,i+.5)),s=sz0*distance(c.xz,cam.xz)*pxk;gl_Position=vp*vec4(c.x+k.x*s,c.y,c.z-k.y*s*1.55,1.);}';
 /* 亮的是实心，没走到的是空心：关掉颜色，看实和空就知道走了几格、差几格。底是浅的，外面压一圈深边。aa 是一个像素在格子里有多宽 */
 const STEP_FS = `${HEAD}varying vec2 u;varying float n;uniform float head,tot,op,ember,sec,bright,bk,cnt,pale,sz,dpr;uniform vec3 cA,cF,cX,cU;${FIN}
 float shp(vec2 p){return look==1?max(abs(p.x)*.9+abs(p.y)*.5,abs(p.y))/.60:look==3?max(abs(p.x)*.80,abs(p.y))/.56:length(p)/.60;}
-void main(){float d=length(u),past=step(cnt-.5,n),l=max(clamp(head-n,0.,1.),clamp(n+1.-(cnt-bk),0.,1.)*step(.001,bk)*(1.-past)),m=step(tot,n+.5)*(1.-past)*ember,q=shp(u),aa=max(2.6/max(1.,sz*dpr),.02);
-  float on=1.-smoothstep(1.-aa,1.+aa,q*mix(1.,1.12,past)),ring=(1.-smoothstep(1.-aa,1.+aa,q))*smoothstep(.60-aa,.60+aa,q),h=exp(-d*d*3.);
+void main(){float d=length(u),l=max(clamp(head-n,0.,1.),clamp(n+1.-(cnt-bk),0.,1.)*step(.001,bk)),m=step(tot,n+.5)*ember,q=shp(u),aa=max(2.6/max(1.,sz*dpr),.02);
+  float on=1.-smoothstep(1.-aa,1.+aa,q),ring=(1.-smoothstep(1.-aa,1.+aa,q))*smoothstep(.60-aa,.60+aa,q),h=exp(-d*d*3.);
   float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.),far=1.-smoothstep(1.3-aa,1.3+aa,q);
-  vec3 e=mix(cU,cX,.30*m);float a=ring*(1.-l)*mix(.46,.95+.05*sin(sec*3.+n),m)*(1.-past);vec3 o=e*a;a=max(a,far*(1.-l)*(1.-past)*(1.-pale)*.62);
+  vec3 e=mix(cU,cX,.30*m);float a=ring*(1.-l)*mix(.46,.95+.05*sin(sec*3.+n),m);vec3 o=e*a;a=max(a,far*(1.-l)*(1.-pale)*.62);
   vec3 hc=mix(mix(mix(cA,cF,.18),vec3(1.),.45*hot),cF*.30,pale);float eg=(1.-smoothstep(1.35-aa,1.35+aa,q))*l*(1.-pale);o=mix(o,cF*.16,eg*.55*(1.-on));a=max(a,eg*.55);o=mix(o,hc*mix(mix(.62,1.,clamp(bright,0.,1.)),1.,pale),on*l);a=max(a,on*l);o+=cF*h*l*bright*(.30+.45*hot)*(1.-on)*(1.-.8*pale);
   gl_FragColor=fin(o*op,clamp(a,0.,1.)*op);}`;
 const of = (src, k) => src.replace('#define look LOOK', '#define look ' + k);
