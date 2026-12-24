@@ -1,7 +1,7 @@
 分支：dice/size-a　提交：98e1e3cb2　PR：#762
 结论：改完再合。取不到图时首屏空一大块，还多红一条测试
 
-和 `feat/dice-run`（342a2e16d）试合并 → 没有冲突。和 size-c、d、e 一起合也没有冲突。
+和 `feat/dice-run`（9f2bfd1b9）试合并 → 没有冲突。和 size-c、d、e 一起合也没有冲突。
 
 ### 1. [重要] 取不到图、没网时，两处首屏背景是空的
 - 位置：`subpackageMember/components/cy/profile/index.js:401`、`pages/gerenziliao/gerenziliao.js:89` 的 `heroImg`

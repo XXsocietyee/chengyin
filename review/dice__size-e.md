@@ -1,7 +1,7 @@
 分支：dice/size-e　提交：6543f7d53　PR：#760
 结论：改完再合。取不到图时引导只剩一团光
 
-和 `feat/dice-run`（342a2e16d）试合并 → 没有冲突。
+和 `feat/dice-run`（9f2bfd1b9）试合并 → 没有冲突。
 
 ### 1. [重要] 取不到图、没网时，店员引导中间是空的
 - 位置：`pages/merchant/decor/ai-npc/index.wxml:131`、`:132`

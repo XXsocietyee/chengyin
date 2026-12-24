@@ -1,7 +1,7 @@
-分支：dice/guard　提交：a25ca6921　PR：#746
+分支：dice/guard　提交：d27fbc892（先看完 a25ca6921，后面推的接着验了）　PR：#746
 结论：可以合
 
-和 `dice/questions-integ`（4994db28d，已进 `feat/dice-run` 342a2e16d）试合并 → 没有冲突。
+和 `feat/dice-run`（9f2bfd1b9，`questions-integ` 已经在里面）试合并 → 没有冲突。
 和新的 `dice/pics-a` 放一起，`q-shell/index.wxml` 有一处：图那行留 pics-a 的（多了 `transition-delay`），回复那行留这边的（不回弹、`type="list"`）；`src.gen.js` 重新生成。
 和 `dice/pics-b` 放一起会在 `tests/playrun/cmp-image/six.js` 冲突两处，只是测试工具：手指那行、`INK` 文件名留这边的，存故事位置那两行留 pics-b 的。
 
@@ -17,6 +17,8 @@
 | 第二根落在题上、题外，长按（PR 自带） | 36 | 全过 | PR 说错 23 样，没重跑 |
 
 另外：做题时问要不要线索，只有那句气泡能点，还点得到（`run-pet/index.wxss` 的 `.is-act`）。
+
+新推的：分类真划过一条以后，停手五秒才再示范（以前 2.4 秒就演）。看过代码，别的题不受影响；自带手势 36 样还是全过（挪了那个位置）。
 
 ## 要组长定的（PR 自己提的，看过，属实）
 - 竹简两根手指一上一下捏，网页有，现在没有了。一根照样能做完。

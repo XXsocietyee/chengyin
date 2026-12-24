@@ -1,7 +1,7 @@
 分支：dice/size-d　提交：ccd75572e（先看的 b9016f17d，后面只改了测试）　PR：#763
 结论：改完再合。多红一条测试，取不到图时封面和图标是空的
 
-和 `feat/dice-run`（342a2e16d）试合并 → 没有冲突。
+和 `feat/dice-run`（9f2bfd1b9）试合并 → 没有冲突。
 
 ### 1. [重要] 多红一条旧测试
 - `tests/unit/no-blank-cover-contract.test.js`「无封面必须给分类 3D 图标做封面，不是一块底色」：地址对不上。目标分支是绿的

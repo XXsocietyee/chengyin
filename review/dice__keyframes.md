@@ -1,7 +1,7 @@
 分支：dice/keyframes　提交：e176fb8dc（和先看的 af261b185 比，只并了一次总分支）　PR：#750
 结论：改完再合。总分支往前走了，现在有冲突，还会多红两条
 
-和 `feat/dice-run`（342a2e16d）试合并 → **有冲突**：`run-pet-mode/index.js`、`run-pet-mode/index.wxss`。和更早的 d04a53b98 没有。
+和 `feat/dice-run`（9f2bfd1b9）试合并 → **有冲突**：`run-pet-mode/index.js`、`run-pet-mode/index.wxss`。和更早的 d04a53b98 没有。
 
 ### 1. [重要] 宠物模式那边已经改掉了好几组动画，登记表旧了
 - #738 进来以后，`rmUp`、`rmThrow`、`rmNo`、`rmYes`、`rmPing`、`rmIn`、`rmFl` 七组都没有了，换成了过渡
