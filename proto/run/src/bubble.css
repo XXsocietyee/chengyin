@@ -40,3 +40,9 @@
 .phone[data-look=paper]{--bi-t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14' viewBox='0 0 22 14'%3E%3Cpath fill='%23d3b183' d='M1 3.800L4 5.300 5.300 7.600 7.500 8.800 8.800 11.300 11.200 13.600 13 11.500 14.600 9.200 17 7.400 18.300 5 21 3.800Z'/%3E%3Cpath fill='%23412c1a' d='M1 0V3.200L5.200 4.700 6.600 6.700 8.700 8 9.900 10.300 11.100 11.500 12.200 10.300 13.500 8.200 15.800 6.500 17 4.500 21 3.200V0Z'/%3E%3C/svg%3E")}
 .phone[data-look=survival]{--bi-t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14' viewBox='0 0 22 14'%3E%3Cpath fill='%23272c2d' d='M1 0V3L3.500 4 11 11.600 18.500 4 21 3V0Z'/%3E%3Cpath fill='none' stroke='%23f2aa70' stroke-width='2.1' stroke-linejoin='round' d='M1.300 2.700L11 12.300 20.700 2.700'/%3E%3Cpath stroke='%233a2114' stroke-width='2.3' d='M14.600 8.700L16.800 6.600'/%3E%3C/svg%3E")}
 /* 小图完 */
+
+/* 大小：框随字撑开，不写死宽高、不裁；断行是 bubble.js 排好的，万一量少了就再换一行。后面还有话、点一下能收的，手指点得到 */
+.phone :is(.pm__bub,.pt__bub):not(.is-dots){width:max-content;height:auto;overflow:visible;white-space:pre-wrap;text-wrap:wrap}
+.phone .pt__bub.on:is(.is-more,.is-skip),.phone .pm .pm__bub.is-more{pointer-events:auto;cursor:pointer}
+/* 加成里的小纸条：随字撑高，四行都在；「+几」在它下面，不压字 */
+#ph .dz .dz__slip{height:auto;overflow:visible}#ph .dz .dz__i:has(.dz__slip){height:auto;min-height:38px}#ph .dz .dz__slip i{width:290px;padding:28px 18px;transform:none;zoom:.138}
