@@ -4,7 +4,7 @@
 //   node tests/playrun/cmp-order/wrong.js paper [--gate 目录] [--ways 到底,过缝,晚到] [--json 文件：逐帧的数]
 //   到底：手一直按着捋到底，1.5 秒。过缝：工具过了第一条错的缝再六帧，松手。晚到：结果晚 0.55 秒，没回来就松手。
 // 小程序三种都从裂开那一帧数；网页到底从走过底边（掉心）那一帧数，另两种网页松手不判，从松手数。
-// 「到底」另拍一张「到底后1秒」：两边都从工具走过底边那一帧数，看捋到底以后一不一样。
+// 图名不带手法的就是「到底」。「到底」另拍一张「到底后1秒」：两边都从工具走过底边那一帧数，看捋到底以后一不一样。
 // 每一帧记：工具高、裂了哪几条缝、feel wrong、抖屏、掉没掉心、每条上的字显了多少。
 // 字显了多少：条上那块画布，一行一行比字的笔画里和笔画外差多少，再平均；笔画用网页那边的字形，两边同一份。到过最大值的两成算「显出来」。
 const fs = require('fs'), path = require('path');
@@ -78,7 +78,7 @@ function tell(S) {
     if (r.bad.length) { console.error(way, r.bad.map((e) => e.stack).join('\n')); bad = 1; continue; }
     const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'od-')), pics = { 判错: '判错', '错0.5秒': '错 0.5 秒', 错1秒: '错 1 秒', 错2秒: '错 2 秒' }; if (way === '到底') pics.到底后1秒 = '到底后 1 秒';
     console.log((await gate(r.P, r.H, pics, tmp, 'x')).replace(/^x/gm, `${A.look} ${way} x`)); fs.mkdirSync(dir, { recursive: true });
-    fs.readdirSync(tmp).forEach((f) => { const n = f.slice(4, -4); fs.copyFileSync(path.join(tmp, f), path.join(dir, n === '到底后1秒' ? `${A.look}-4-到底后1秒.jpg` : `${A.look}-${n === '判错' ? 3 : 4}-${n}-${way}.jpg`)); }); fs.rmSync(tmp, { recursive: true });
+    fs.readdirSync(tmp).forEach((f) => { const n = f.slice(4, -4); fs.copyFileSync(path.join(tmp, f), path.join(dir, n === '到底后1秒' ? `${A.look}-4-到底后1秒.jpg` : `${A.look}-${n === '判错' ? 3 : 4}-${n}${way === '到底' ? '' : '-' + way}.jpg`)); }); fs.rmSync(tmp, { recursive: true });
     all[way] = [tell(r.P), tell(r.H)]; console.log(all[way].map((q) => `${A.look} ${way} ${JSON.stringify(q)}`).join('\n')); if (JSONF) all[way + '逐帧'] = [r.P.rows, r.H.rows]; if (r.errs.length) console.log('页面报错：', [...new Set(r.errs)].join('\n'));
   }
   if (JSONF) fs.writeFileSync(JSONF, JSON.stringify(all));
