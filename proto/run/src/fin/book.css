@@ -4,3 +4,7 @@
 .bk-n{position:absolute;left:0;right:0;margin:0;display:flex;justify-content:center;gap:.6em;color:#fff;font:600 21px/1.2 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;white-space:nowrap;pointer-events:none}
 .bk-n b{font-weight:600}
 .bk-o{position:absolute;left:0;right:0;bottom:22px;margin:0;text-align:center;color:rgba(255,255,255,.42);font:400 9px/1.2 "PingFang SC","Noto Sans SC",sans-serif;pointer-events:none}
+/* 整条结尾里的那一本 */
+.bk-f{position:absolute;inset:0;overflow:hidden}.bk-f .bk-n,.bk-f .bk-o{z-index:3}.bk-f .bk-o{bottom:12px}
+.bk-p{position:absolute;transform-origin:50% 96%;pointer-events:none;z-index:2;will-change:transform}
+.bk-t{position:absolute;left:0;top:0;width:0;height:0;z-index:4;pointer-events:none;will-change:transform}
