@@ -34,13 +34,13 @@ const SPEC = {
   luck: [['M', 11.7, 5.6], ['L', 10.3, 9.4], ['L', 5.9, 9.8], ['L', 10.9, 10.2], ['Z']],
 };
 const stack = (k, look, light) => { const t = TINT[light ? 'light' : 'dark'][k]; return (MAKE[look] || MAKE.stardust)(t[0], t[1], !!light); };
-const path = (k, l) => (l.d === 'fold' ? FOLD[k] : l.d === 'spec' ? SPEC[k] : l.d || SHAPE[k].d);
+const path = (k, l) => (l.d === 'fold' ? FOLD[k] : l.d === 'spec' ? SPEC[k] : l.d || SHAPE[k].d), fit = k => LONG / SHAPE[k].s;      // 三样一样大
 
 /** 画一张小图，px 是它的边长（一像素就是一像素）。make(w, h) 要一块小画布 */
 function stamp(make, k, look, light, px) {
   const q = make(px, px), c = q.getContext('2d'), S = SHAPE[k], g = px / BOX; c.lineJoin = c.lineCap = 'round';
   stack(k, look, light).forEach(l => {
-    const z = l.z || 1; c.setTransform(g * z, 0, 0, g * z, px / 2 + (l.x || 0) * g, px / 2 + (l.y || 0) * g); c.translate(-S.x, -S.y); trace(c, k, path(k, l)); c.globalAlpha = l.a == null ? 1 : l.a;
+    const z = (l.z || 1) * fit(k); c.setTransform(g * z, 0, 0, g * z, px / 2 + (l.x || 0) * g, px / 2 + (l.y || 0) * g); c.translate(-S.x, -S.y); trace(c, k, path(k, l)); c.globalAlpha = l.a == null ? 1 : l.a;
     let f = l.c; if (l.to) { f = c.createLinearGradient(0, S.y - LONG / 2, 0, S.y + LONG / 2); f.addColorStop(0, l.c); f.addColorStop(1, l.to); }
     if (l.w) { c.strokeStyle = f; c.lineWidth = l.w / z; c.stroke(); } else { c.fillStyle = f; c.fill(); }
   });
@@ -49,7 +49,7 @@ function stamp(make, k, look, light, px) {
 /** 同一叠写成背景图，给普通视图用。不写渐变 */
 function css(k, look, light) {
   const S = SHAPE[k], n = v => Math.round(v * 100) / 100, D = d => d.map(q => q[0] + q.slice(1).map(n).join(' ')).join('');
-  const body = stack(k, look, light).map(l => { const z = l.z || 1, a = l.a == null ? 1 : l.a, c = l.to ? mix(l.c, l.to, 0.4) : l.c; return `<path d='${D(path(k, l))}' transform='translate(${n(S.x * (1 - z) + (l.x || 0))} ${n(S.y * (1 - z) + (l.y || 0))}) scale(${z})' ${l.w ? `fill='none' stroke='${c}' stroke-width='${n(l.w / z)}' stroke-opacity='${a}'` : `fill='${c}' fill-opacity='${a}'`}/>`; }).join('');
+  const body = stack(k, look, light).map(l => { const z = n((l.z || 1) * fit(k)), a = l.a == null ? 1 : l.a, c = l.to ? mix(l.c, l.to, 0.4) : l.c; return `<path d='${D(path(k, l))}' transform='translate(${n(S.x * (1 - z) + (l.x || 0))} ${n(S.y * (1 - z) + (l.y || 0))}) scale(${z})' ${l.w ? `fill='none' stroke='${c}' stroke-width='${n(l.w / z)}' stroke-opacity='${a}'` : `fill='${c}' fill-opacity='${a}'`}/>`; }).join('');
   return `background-image:url("data:image/svg+xml,${`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${n(S.x - BOX / 2)} ${n(S.y - BOX / 2)} ${BOX} ${BOX}' stroke-linejoin='round' stroke-linecap='round'>${body}</svg>`.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/#/g, '%23')}")`;
 }
 module.exports = { KS, TINT, BOX, LONG, stamp, css };

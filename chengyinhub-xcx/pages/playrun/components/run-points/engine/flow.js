@@ -35,15 +35,18 @@ function createPoints(o) {
   const draw = () => { set({ cells: cells(), cols: cols(count || v), knobs: knobs() }); tell(); if (p.reduced && dust) io.paint(dust); };
   const shape = ready => { dust = createDust({ N, v, lay, W: view.W, top: view.H - UNDER - (p.safe || 0), look: p.look, light: !!p.light, ready, still: !!p.reduced, die: (p.geo && p.geo.die) || restGeo(view).die, rand: o.rand, land, all: open }); };
 
+  /* 宠物站正中；矮屏往后让，脚不踩到那排数字 */
+  const CAM = { dz: 1.2, dx: 0 }, stand = () => { const q = { d: view.home.d - 0.4, x: 0 }, top = view.H - UNDER - (p.safe || 0) - 94; while (view.proj(q.d, 0, 0, CAM).y > top - 6) q.d += 0.5; return q; };
+
   function begin(r) {
     const kept = p.data && p.data.kept;      // 上次按返回时拨到哪：同一局、同一掷、加起来还对得上才用
     N = r.start.base; caps = r.caps; v = kept && kept.at === r.id + ':' + r.start.n && D.fits(kept, N, caps) ? { hp: kept.hp, sta: kept.sta, luck: kept.luck } : D.first(r.suggest, N, caps); lay = D.layout(N, view.W);
     hold = told = null; sway = [0, 0]; touched = false; rush = 1; count = null; walk = null; hit = ''; if (raf) clock.caf(raf); raf = 0;
-    const id = r.id + ':' + r.start.n, slip = handoff.take(id), stood = handoff.stand(id), from = stood || view.home, mid = { d: view.home.d - 0.4, x: 0 };
+    const id = r.id + ':' + r.start.n, slip = handoff.take(id), stood = handoff.stand(id), from = stood || view.home, mid = stand();
     handoff.leave('');      // 接过来就清掉：直接关掉页面再进来，不能还当成刚走到这儿
     if (slip) handoff.drift(L, slip.at, slip.u, q => set({ dust: q }));      // 刚坐扁扬起来的尘，接着散
     /* 输赢都一样高兴：张手拍一下、跳一下，接着看着你说话。没有拍手的动作，用 cheer 接 talk */
-    cue('cam', 'to', { dz: 1.2, dx: 0 }); cue('pet', 'act', 'cheer', p.reduced ? CLAP + CHAT : CLAP); cue('pet', 'say', petSay('deal', p.pet), { ms: SAID });
+    cue('cam', 'to', { ...CAM }); cue('pet', 'act', 'cheer', p.reduced ? CLAP + CHAT : CLAP); cue('pet', 'say', (p.data && p.data.deal) || petSay('deal', p.pet), { ms: SAID });
     if (!p.reduced) L.later(CLAP, () => cue('pet', 'act', 'talk', CHAT), true);
     set({ on: true, gone: false, w: lay.w, ...room(), go: words('go'), sent: false, knobOn: false, ready: false, hot: false });
     /* 台上只剩它和这一条：你的碎掉，它那颗收走。退出再进来（骰子那边还没有位置）不再碎第二次，直接摆好；网页也是 */

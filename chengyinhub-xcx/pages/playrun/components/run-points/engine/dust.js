@@ -9,7 +9,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const spring = u => (u >= 1 ? 1 : 1 - Math.pow(1 - u, 2.4) * Math.cos(u * Math.PI * 2.4));
 
 /** 这一排图形多大、上下错开多少（挤的时候一上一下） */
-const sizeOf = u => Math.min(30, u * 1.56), liftOf = (i, u) => (u < 26 ? (i % 2 ? 1 : -1) * Math.min(13, sizeOf(u) * 0.42) : 0);
+const sizeOf = u => Math.min(29, u * (u < 26 ? 1.5 : 0.98)), liftOf = (i, u) => (u < 26 ? (i % 2 ? 1 : -1) * Math.min(13, sizeOf(u) * 0.42) : 0);
 
 /** o：{N, v, lay, look, light, W, top 这一条的上沿, ready 一上来就是摆好的, still 减弱动态, die:{x, y, r}, rand, land(k) 一个蹦出来了, all() 全停稳了} */
 function createDust(o) {
