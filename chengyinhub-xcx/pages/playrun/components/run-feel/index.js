@@ -8,7 +8,7 @@ const { hpName } = require('../../core/hp.js');
 const { tone } = require('./engine/tone.js');
 const { hold } = require('../run-open/engine/hold.js');
 const { canvasClock } = require('../../core/clock.js');
-const { fitScale, freeCanvas } = require('../../core/canvas.js');
+const { moveScale, freeCanvas } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js');
 
 const svg = (k, col, on) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + d(k) + '" fill="' + (on ? col : 'none') + '" stroke="' + col + '" stroke-width="1.6"/></svg>');
@@ -45,7 +45,7 @@ Component({
     _measure() {
       const w = wx.getWindowInfo(), s = w.windowWidth / 390; let right = 106, top = 63;
       try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) { right = (w.windowWidth - m.left + 12) / s; top = (m.top + m.height / 2) / s - 8.5; } } catch (e) { /* 拿不到胶囊就用设计稿的位置 */ }
-      this._s = s; this._dpr = w.pixelRatio || 2; this._view = { H: w.windowHeight / s, right, top };
+      this._s = s; this._view = { H: w.windowHeight / s, right, top };
     },
     _toDesign(ev) { return ev && ev.at ? Object.assign({}, ev, { at: { x: ev.at.x / this._s, y: ev.at.y / this._s } }) : ev; },
 
@@ -83,7 +83,7 @@ Component({
     },
     _icons(n, pop) { return Array.from({ length: this._n }, (_, i) => ({ i, on: i < n, pop: i === pop })); },
     _open(box, b, cb) {
-      const no = this._try = (this._try || 0) + 1, dpr = fitScale(box.w, box.h, Math.min(2, this._dpr));   // 原型就是 2 倍
+      const no = this._try = (this._try || 0) + 1, dpr = moveScale(box.w, box.h);
       const use = cv => { cv.width = Math.floor(box.w * dpr); cv.height = Math.floor(box.h * dpr); if (cv !== this._cv) this._fast = canvasClock(cv); this._cv = cv; cb({ ctx: cv.getContext('2d'), px: this._s * dpr }); };
       this.setData({ box }, () => {
         if (!this._on || no !== this._try) return;

@@ -250,6 +250,7 @@ public class CmsRegistrationMerchant extends BaseEntity {
     private CmsMemberTemplate cmsTemplateLibrary;
 
 
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties("routeGraphJson")
     private CmsTopic cmsTopic;
 
     private MmsMerchant mmsMerchant;
