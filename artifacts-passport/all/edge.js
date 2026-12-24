@@ -1,0 +1,27 @@
+'use strict';
+// 边角：真的 run-stage 加 run-passport。node edge.js 主题 [输出目录]
+const { start } = require('./kit.js'), path = require('path'); const [, , look, out] = process.argv;
+const on = (k, ...c) => k.page.evaluate((q) => [...document.querySelectorAll('#phone *')].some((e) => typeof e.className === 'string' && q.every((x) => e.className.split(/\s+/).includes(x))), c);
+const until = async (k, fn, what, ms = 9000) => { for (let t = 0; t < ms; t += 50) { if (await fn()) return; await k.adv(50); } throw new Error(`等不到${what}`); };
+const word = (k) => k.page.evaluate(() => { const b = document.querySelector('#phone .rp__btn'); return b && b.className.includes('is-on') ? b.innerText.trim() : ''; });
+const said = async (k, t) => (await k.report()).events.filter((e) => e.name === 'page' && e.detail.type === t).length;
+const go = async (o) => { const k = await start({ look, scale: 1, ...o }); await k.step(0); await k.adv(o.reduced ? 300 : 1500); await k.act({ tap: '.se__go' }); await k.act({ call: ['tell', 'passport'] }); return k; };
+const film = (k) => until(k, async () => await on(k, 'rp__scene') && !(await on(k, 'rp__scene', 'is-off')), '第一格');
+const same = async (k, a, b) => k.page.evaluate(async ([p, q]) => { const f = async (u) => { const i = new Image(); /* 只比书里头：桌面的光一直在走 */ i.src = 'data:image/png;base64,' + u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(40, 260, 310, 380).data; }, s = await f(p), t = await f(q); let n = 0; for (let i = 0; i < s.length; i++) n += Math.abs(s[i] - t[i]); return n / s.length; }, [a.toString('base64'), b.toString('base64')]);
+const need = (ok, m) => { if (!ok) throw new Error(m); };
+const CASES = {
+  '连点、手翻一半松手、返回再进': async () => {
+    const k = await go({}); await film(k); await k.adv(200); await k.act({ tap: [195, 300] }); await k.adv(100); need(await word(k) === '盖章', '点一下没跳到盖章');
+    await k.act({ tap: '.rp__btn' }); await k.adv(50); await k.act({ tap: [195, 300] }); await k.act({ tap: [195, 300] }); await k.adv(100); need(await word(k) === '回到票夹', '第二次没跳到');
+    await k.adv(700); const a = await k.shot(); await k.act({ drag: [195, 300, 195, 370], ms: 400 }); const mid = await k.shot(); await k.adv(1500); const b = await k.shot(); need(await same(k, a, mid) > 1, '手翻没动'); need(await same(k, a, b) < 3, `没落回去 ${await same(k, a, b)}`);
+    if (out) await k.shot(path.join(out, `${look}-手翻一半.png`));
+    await k.act({ call: ['tell', 'back'] }); await k.adv(100); need(!(await on(k, 'rp__scene')), '返回以后还在'); await k.act({ call: ['tell', 'passport'] }); await film(k);
+    for (let i = 0; i < 2; i++) { await k.act({ tap: [195, 300] }); await k.adv(100); await k.act({ tap: '.rp__btn' }); await k.adv(100); } await until(k, () => said(k, 'passport-done'), '演完'); return k; },
+  '切后台再回来': async () => { const k = await go({}); await film(k); await k.adv(2500); const a = await k.shot(); await k.act({ page: 'hide' }); await k.adv(4000, 200); const b = await k.shot(); need(await same(k, a, b) < .01, '后台还在演'); await k.act({ page: 'show' }); await k.adv(50); need(!(await word(k)), '回来跳到头了'); await until(k, () => word(k), '盖章'); return k; },
+  '断网': async () => { const k = await go({ patch: (h) => h.replaceAll("'https://sample/': '/@sample/'", "'https://sample/': '/@none/'") }); await film(k); await until(k, () => word(k), '盖章'); await k.act({ tap: '.rp__btn' }); await until(k, async () => await word(k) === '回到票夹', '回到票夹'); await k.act({ tap: '.rp__btn' }); await until(k, () => said(k, 'passport-done'), '演完'); if (out) await k.shot(path.join(out, `${look}-断网.png`)); return k; },
+  '一张照片都没有': async () => { const k = await go({ scene: '没照片' }); await film(k); await until(k, () => word(k), '盖章'); await k.act({ tap: '.rp__btn' }); await until(k, async () => await word(k) === '回到票夹', '回到票夹'); await k.adv(300); if (out) await k.shot(path.join(out, `${look}-没照片.png`)); return k; },
+  '只有三站': async () => { const k = await go({ scene: '三站' }); await film(k); await k.adv(3000); if (out) await k.shot(path.join(out, `${look}-三站.png`)); await until(k, () => word(k), '盖章'); return k; },
+  '画布画不出来': async () => { const k = await go({ patch: (h) => h.replace('<script>', "<script>const G=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){return /webgl/.test(t)?null:G.call(this,t,o)};</script><script>") }); await until(k, async () => await word(k) === '回到票夹', '平页'); await k.adv(300); await k.act({ tap: [195, 500] }); await k.adv(600); if (out) await k.shot(path.join(out, `${look}-平页.png`)); await k.act({ tap: '.rp__btn' }); await k.act({ call: ['tell', 'x'] }); need(await said(k, 'passport-done') === 1, '没说演完'); return k; },
+  '减弱动态': async () => { const k = await go({ reduced: true, patch: (h) => h.replace(/readReducedMotion\)?\(undefined, \{ fresh: true \}\)/g, 'Boolean(1)') }); await until(k, async () => await word(k) === '回到票夹', '回到票夹', 6000); if (out) await k.shot(path.join(out, `${look}-减弱.png`)); await k.act({ tap: '.rp__btn' }); await until(k, () => said(k, 'passport-done'), '演完', 1500); return k; },
+};
+(async () => { let bad = 0; for (const [n, f] of Object.entries(CASES)) { try { const k = await f(), e = (await k.report()).errors.concat(k.errors).filter((x) => !/em 单位/.test(x)); if (e.length) throw new Error(e[0].slice(0, 200)); console.log(look, '过', n); await k.close(); } catch (e) { bad++; console.log(look, '没过', n, e.message.slice(0, 300)); } } process.exit(bad ? 1 : 0); })();
