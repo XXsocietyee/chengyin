@@ -8,7 +8,7 @@
       <canvas wx:else class="dz__cv" style="{{cv}}" type="webgl" aria-hidden="{{true}}"></canvas>
     </block>
     <block wx:if="{{flat}}">
-      <block wx:for="{{[flatB, flatC, flatA]}}" wx:key="index"><view wx:if="{{item.on}}" class="dz__dot {{item.cls}}" style="{{item.s}}"><image class="dz__d20" src="{{item.src}}" /><text class="dz__num" style="{{item.ink}}">{{item.num}}</text></view></block>
+      <block wx:for="{{[flatB, flatC, flatA]}}" wx:key="id"><view wx:if="{{item.on}}" class="dz__dot {{item.cls}}" style="{{item.s}}"><image class="dz__d20" src="{{item.src}}" /><text class="dz__num" style="{{item.ink}}">{{item.num}}</text></view></block>
     </block>
   </view>
 
@@ -16,10 +16,8 @@
   <view wx:if="{{arrow && !phone}}" class="dz__arrow {{hand ? '' : 'off'}}" style="{{arrowStyle}}" aria-hidden="{{true}}"><view class="dz__up"><image class="dz__upic" src="{{art.arrow}}" /></view></view>
   <view class="dz__bub bub bub--{{look}} {{bubOn ? '' : 'off'}} {{bubOn && bubMore ? 'more' : ''}}" style="{{bubStyle}}" hover-class="{{bubMore ? 'dz--press' : 'none'}}" hover-stay-time="80" catchtap="onBub" aria-role="status" aria-label="{{bubOn ? bubLines : ''}}"><text class="dz__say"><text wx:for="{{num.cut(bubLines)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text><view class="dz__tip bub__tip" style="left:{{tip}}"></view></view>
 
-  <view wx:if="{{why.length}}" class="dz__why {{whyOn ? '' : 'off'}}" style="{{whyStyle}}">
-    <view wx:for="{{why}}" wx:key="index" class="dz__wy" aria-label="{{item.t}}{{item.n}}"><text>{{item.t}}</text><text class="dz__wn {{item.up ? 'up' : ''}}">{{item.n}}</text></view>
-  </view>
   <view class="dz__foot" style="bottom:{{safe}}px">
+    <view class="dz__why {{whyOn ? '' : 'off'}}" style="{{whyStyle}}"><view wx:for="{{why}}" wx:key="t" class="dz__wy"><text>{{item.t}}</text><text class="dz__wn {{item.up ? 'up' : ''}}">{{item.n}}</text></view></view>
     <view class="dz__row {{rowCls}} {{dense ? 'dense' : ''}}" style="{{rowStyle}}">
       <view wx:for="{{row}}" wx:key="id" class="dz__b is-{{item.k}} {{left[index] ? '' : 'used'}}" data-k="{{item.key}}" hover-class="dz--press" hover-stay-time="80" catchtouchstart="onBonus" aria-role="button" aria-label="{{item.t || names[item.k]}}，{{left[index] < 0 ? '扣 ' + -left[index] : '加 ' + left[index]}}">
         <view wx:if="{{item.k === 'clue' && !item.src}}" class="dz__slip" style="{{slip.box}}"><text class="dz__sliptext" style="{{slip.ink}}">{{slip.text}}</text></view>
@@ -39,8 +37,8 @@
           <image wx:if="{{many}}" class="dz__sta" src="{{art.sta}}" />
           <text wx:if="{{many && ask > 0}}" class="dz__word">{{ask}}</text>
         </view>
-        <view wx:if="{{nudge}}" class="dz__quit add" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="花 1 点幸运，加 1，还有 {{nudge}} 点" catchtap="onNudge"><text class="dz__word">+1</text><image class="dz__lk" src="{{art.luck2}}" /><text class="dz__word">{{nudge}}</text></view>
-        <view class="dz__quit {{nudge ? 'three' : ''}}" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="认了" catchtap="onAccept"><text>认了</text></view>
+        <view wx:if="{{nudge}}" class="dz__quit add" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="花 1 点幸运，加 1，还有 {{nudge}} 点" catchtap="onNudge"><text class="dz__word">+1</text><image class="dz__sta one" src="{{art.luck2}}" /><text class="dz__word">{{nudge}}</text></view>
+        <view class="dz__quit {{nudge ? 'slim' : ''}}" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="认了" catchtap="onAccept"><text>认了</text></view>
       </block>
     </view>
   </view>

@@ -70,6 +70,5 @@ else{float nr=exp(-max(rad-.42,0.)*4.5),bd=exp(-pow(abs(dot(o,normalize(cross(fn
 gl_FragColor=vec4(C,op);}`;
 const fs = deriv => (deriv ? '#extension GL_OES_standard_derivatives : enable\nprecision highp float;\n#define FW(v,k) fwidth(v)\n' : 'precision highp float;\n#define FW(v,k) (aaq*k)\n') + BODY;
 const GV = 'attribute vec3 position;uniform mat4 modelMatrix,vp;varying vec2 p;void main(){p=position.xz;gl_Position=vp*modelMatrix*vec4(position,1.);}';
-/* 地上的影子：贴着地是收紧的一块实影，离地越高越大越淡，悬着的时候一直有。和网页 die.js 的 GF 同一条 */
-const GF = 'precision highp float;varying vec2 p;uniform float k,y,so,lt,op;uniform vec3 c,s;void main(){float r=length(p);if(r>4.)discard;float a=1.+y*.5,sh=so*(exp(-r*r/(.62*a*a))*.75+exp(-r*r/(1.5*a*a))*.35)/(a*a);sh=max(sh,min(1.,so*1.9)*exp(-pow(r/.82,5.))*(1.-smoothstep(0.,.55,y)));sh=max(sh,min(.85,so*1.7)*smoothstep(.02,.4,y)*exp(-pow(r/(.80+.32*y),3.))/(1.+.42*y));float z=.75+y,l=z/pow(z*z+r*r,1.5)*.66*smoothstep(4.,1.6,r)*(.25+.75*smoothstep(.45,1.15,r))*k;gl_FragColor=vec4(s*sh+c*l,clamp(sh+l*lt,0.,1.))*op;}';
-module.exports = {VS, fs, GV, GF};
+/* 地上的影子只有 shadow.js 那一份；run-stage 的预编译从这儿拿 */
+module.exports = {VS, fs, GV, GF: require('./shadow').GF};

@@ -18,7 +18,7 @@ function createUi(o) {
   let kin = [], of = [], zoom = 1; const mid = H - safe - (H < 620 ? UPLOW : UP);
   function place() {
     kin = []; of = row.map(b => { const id = key(b); let g = kin.findIndex(k => k.id === id); if (g < 0) { g = kin.length; kin.push({ id, k: b.k, n: 0, t: b.label || '', src: b.k === 'deed' ? icons({ k: 'deed' }) : icons(b) }); } kin[g].n += b.n; return g; });
-    const w = kin.map(k => (k.k === 'clue' ? SLIP : ICON)), sum = (n, g) => w.reduce((a, b) => a + b + n, 0) + g * Math.max(0, kin.length - 1), dense = sum(NUM, GAP) > W - 8, num = dense ? TIGHT : NUM, gap = dense ? 0 : GAP, all = sum(num, gap); zoom = Math.min(1, (W - 4) / all); let x = -all / 2; kin.forEach((k, i) => { k.x = W / 2 + (x + w[i] / 2) * zoom; x += w[i] + num + gap; }); put('dense', dense); put('rowStyle', zoom < 1 ? `transform:scale(${Math.floor(zoom * 1000) / 1000})` : ''); spots = of.map(g => ({ x: kin[g].x, y: mid }));
+    const w = kin.map(k => (k.k === 'clue' ? SLIP : ICON)), sum = (n, g) => w.reduce((a, b) => a + b + n, 0) + g * Math.max(0, kin.length - 1), dense = sum(NUM, GAP) > W - 8, num = dense ? TIGHT : NUM, gap = dense ? 0 : GAP, all = sum(num, gap); zoom = Math.min(1, (W - 3) / all); let x = -all / 2; kin.forEach((k, i) => { k.x = W / 2 + (x + w[i] / 2) * zoom; x += w[i] + num + gap; }); put('dense', dense); put('rowStyle', zoom < 1 ? `transform:scale(${Math.floor(zoom * 1000) / 1000})` : ''); spots = of.map(g => ({ x: kin[g].x, y: mid }));
   }
   /* 从 a 飞到 b()。后面不拖小点 */
   function lob(a, b, ms, s1, key, i, done, z) {
@@ -53,10 +53,10 @@ function createUi(o) {
     },
     hush() { put('rowCls', 'hush'); }, bye() { put('rowCls', 'bye'); },
     /* keep：手正按在骰子上。sr 那块盖在骰子上，按着的时候拆掉它，后面的移动和松手就收不到了 */
-    hand(on, keep) { put('hand', on); if (!keep) put('sr', on); if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
+    hand(on, keep) { put('hand', on); if (!keep) { put('sr', on); if (!on) put('whyOn', on); } if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
     cast() { ui.hand(false); },
     /* 宠物旁边那几行原因 */
-    why(list) { if (list.length) put('why', list); put('whyOn', !!list.length); },
+    why(list) { put('why', list); put('whyOn', true); },
     ask(n, many, nudge) { put('ask', n || 0); if (n) put('nudge', nudge || 0); put('many', !!many); if (!n) put('askHint', ''); },
     askHint(on) { put('askHint', !on ? '' : still ? 'still' : 'go'); },
     burn(n, gap, ms, to, many) {
@@ -66,7 +66,7 @@ function createUi(o) {
       put('stars', stars.map(s => ({ id: s.id, x: s.x, y: s.y, d: s.d }))); put('starFly', stars.map(() => '')); stars.forEach((s, i) => tween(i * gap * (ms ? 1 : 0), () => {}, () => lob(s, to, ms, 0.5, 'starFly', i, () => cell('starFly', i, 'display:none'))));
     },
     /* 花幸运：从「+1」那个钮上的星飞一颗过去 */
-    spark(ms, to) { put('spark', true); const q = { x: W - 24 - 64 - 8 - 34, y: H - safe - 34 - 28 }; put('stars', [{ id: 0, x: q.x, y: q.y, d: 24 }]); put('starFly', ['']); lob(q, to, ms, 0.5, 'starFly', 0, () => cell('starFly', 0, 'display:none')); },
+    spark(ms, to) { put('spark', true); const q = { id: 0, x: W - 130, y: H - safe - 62, d: 24 }; put('stars', [q]); put('starFly', ['']); lob(q, to, ms, 0.5, 'starFly', 0, () => cell('starFly', 0, 'display:none')); },
     /* 从故事里飞来的那颗、飞回去的那颗 */
     dot(d) { put('dotOn', !!d); ui.now = d || null; if (!d) return; ui.dotX = d.x; put('dotCls', d.cls || ''); put('dotNum', d.num || ''); put('dotStyle', `transform:translate(${px(d.x - 70)},${px(d.y - 70)}) scale(${Math.round(d.z * 1000) / 1000}) rotate(${Math.round(d.r)}deg)${d.o < 1 ? ';opacity:' + Math.round(d.o * 100) / 100 : ''}`); },
     arrive(from, home, ms) { const s = Math.max(0.1, from.w / 140), x0 = from.x + from.w / 2, y0 = from.y + from.w / 2; tween(ms, u => { const e = u * u * (3 - 2 * u); ui.dot({ x: x0 + (home.x - x0) * e, y: y0 + (home.y - y0) * e - Math.sin(u * Math.PI) * 74, z: s + ((home.z || 1) - s) * u * u, r: u * u * 380 }); }, () => ui.dot(null)); },
@@ -86,7 +86,7 @@ function createUi(o) {
     tween, hurry() { fast = true; }, calm() { fast = false; },
     /* 每帧：气泡跟着头走，底边在头顶上面，只往上长；tip：箭头从哪儿升起、升多高 */
     step(ms, head, tip, side) {
-      if (last.whyOn && side) put('whyStyle', `bottom:${H - side.y}px;width:${side.w}px`);
+      if (last.whyOn && side) put('whyStyle', `bottom:${H - safe - side}px`);
       [...jobs].forEach(j => { j.t += ms * (fast ? 5 : 1); const u = Math.min(1, j.t / j.ms); if (u === 1) jobs.delete(j); j.f(u); if (u === 1 && j.done) j.done(); });
       if (bubT && clock.now() > bubT) { if (bub.rest) turn(); else { bubT = 0; bub.on = false; put('bubOn', false); } }
       if (bub.on && head) {

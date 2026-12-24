@@ -104,7 +104,7 @@ Component({
         parts: parts.withCanvas(small), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max((win.statusBarHeight || 0) - box.top + 4, cap ? cap.bottom + 6 : 4),   /* 气泡不盖住返回和标题那一行 */ cap, dpr: win.pixelRatio || 2, crop: (top, h, then) => this.setData({ cv: `top:${top}px;height:${h}px` }, then), pet: this.selectComponent('#pet'), tall: tallOf(kind, win.windowHeight), film: canvas && this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
         canvas2d: small, shake: !this._numb && typeof wx.startAccelerometer === 'function' && typeof wx.onAccelerometerChange === 'function', known: heard, listen: on => (on ? this._listen() : this._deaf()),
         icons: b => (b.k === 'hp' ? this.data.art.heart : this.data.art[{ touch: 'luck2', luck: 'luck2', thought: 'thought', mod: 'mod' }[b.k]] || (b.k === 'deed' ? this.data.art.paw : icons[b.k] || (b.k === 'clue' && run.clue ? '' : this.data.art.paw))),
-        set: q => { ['flatA', 'flatB', 'flatC'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k]); }); Object.assign(this._v, q); this._show(q); },
+        set: q => { ['flatA', 'flatB', 'flatC'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k], k); }); Object.assign(this._v, q); this._show(q); },
         act: (type, payload) => this.fireAct(type, payload), feel: name => this.fireFeel(name),
         flat: drawing => { this.setData({ flat: true }); if (!drawing) this._remount(); }, solid: () => { this.setData({ flat: false }); this._later(() => this._warm(), 60); },
         prize: d.prize === true,
@@ -146,7 +146,7 @@ Component({
       if (SELDOM.some(k => k in q)) this.setData(pick(v, SELDOM));
       if (OFTEN.some(k => k in q)) this.setData(pick(v, OFTEN), then);
     },
-    _flat(v) { if (!v) return { on: false }; const [cls, num, s] = v.split('|'); const f = this._stone[cls] || this._stone.cut; return { on: true, cls, num, s, src: f[0], ink: 'color:' + f[1] }; },
+    _flat(v, id) { if (!v) return { id, on: false }; const [cls, num, s] = v.split('|'); const f = this._stone[cls] || this._stone.cut; return { id, on: true, cls, num, s, src: f[0], ink: 'color:' + f[1] }; },
     /* 按了返回：骰子缩回正文，别的淡掉。只收一次；再按、再点、晚到的回执都不算。还没开起来就直接收掉 */
     _back(to, corner) {
       if (this._backed && to && this._s && this._s.aim(to)) this.setData({ none: false }); if (this._backed) this._stroll(corner); if (this._backed || this._parked) return; this._backed = true; if (this._out) return;

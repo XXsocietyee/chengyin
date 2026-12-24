@@ -100,7 +100,7 @@ function makeDie(S, o) {
     breathe(k) { B.want('heat', k == null ? .12 : .1 + .36 * k, 6); },
     /* 掷出 1：磕一下，往旁边一歪，光暗下去。歪着不扶，拿起来、再掷才正 */
     tip() { tip = {t: S.reduced ? 9 : 0, q: B.q.slice()}; B.clear(); B.kick(.6); B.want('lit', .3, 5); B.want('fill', 0, 6); B.want('sm', 0, 6); B.want('heat', 0, 6); B.want('ash', .5, 6); },
-    reset() { if (act) return; tip = null; B.clear(); B.light(false); B.tint(null); B.tex(null); crit = false; ext = null; called = null; mode = 'rest'; },
+    reset() { if (act) return; tip = null; B.p[1] = FL; B.clear(); B.light(false); B.tint(null); B.tex(null); crit = false; ext = null; called = null; mode = 'rest'; },
     free() { if (off) return; off = true; act = null; turn = back = hint = null; fns.clear(); B.free(); }
   };
   B.layer.step = dt => {

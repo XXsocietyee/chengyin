@@ -14,15 +14,15 @@ const tidy = list => (Array.isArray(list) ? list : []).filter(b => b && b.n)
 /* 加的、扣的各算一样，分开摆 */
 const key = b => b.k + (b.n < 0 ? '-' : '');
 /* 掷之前宠物旁边那几行：有原因的里面最要紧的两样，再加为什么掷两颗。up 是往好的那边 */
-const tell = q => (!q ? [] : q.bonus.filter(b => b.label).sort((a, b) => Math.abs(b.n) - Math.abs(a.n)).slice(0, 2).map(b => ({ t: b.label, n: (b.n > 0 ? '+' : '−') + Math.abs(b.n), up: b.n > 0 })).concat(q.mode && q.why ? { t: q.why, n: q.mode === 'advantage' ? '↑' : '↓', up: q.mode === 'advantage' } : []));
-const twin = d => ({ mode: /^(dis)?advantage$/.test(d.mode) ? d.mode : '', why: d.why ? String(d.why) : '' });
+const tell = q => (q ? q.bonus.filter(b => b.label).sort((a, b) => Math.abs(b.n) - Math.abs(a.n)).slice(0, 2).map(b => ({ t: b.label, up: b.n > 0, n: (b.n > 0 ? '+' : '−') + Math.abs(b.n) })).concat(q.why ? { t: q.why, up: q.mode[0] === 'a', n: q.mode[0] === 'a' ? '↑' : '↓' } : []) : []);
+const twin = d => (/^(dis)?advantage$/.test(d.mode) ? { mode: d.mode, why: d.why || '' } : { mode: '', why: '' });
 
 /* 一颗骰子。没有掷过返回 null */
 function readDie(d) {
   if (!d || typeof d.n !== 'number') return null;
-  const r = Array.isArray(d.rolls) && d.rolls.length > 1 ? d.rolls : null;
+  const r = d.rolls || [];
   return {
-    ...twin(d), other: r ? r[r[0] === d.n ? 1 : 0] : 0, fumble: !!d.fumble && !d.ok, canNudge: !!d.canNudge, nudges: num(d.nudges, 0),   // other：两颗里没取的那颗
+    ...twin(d), other: r[1] ? r[r[0] === d.n ? 1 : 0] : 0, fumble: !!d.fumble && !d.ok, canNudge: !!d.canNudge, nudges: num(d.nudges, 0),   // other：两颗里没取的那颗
     n: d.n, need: num(d.need, 0), total: num(d.total, d.n), ok: !!d.ok, crit: !!d.crit, lucky: !!d.lucky,
     luck: num(d.luck, 0), bonus: tidy(d.bonus), canReroll: !!d.canReroll, rerolled: !!d.rerolled, times: num(d.rerolls, d.rerolled ? 1 : 0), many: typeof d.rerolls === 'number',   // many：新后端，一次花 1 点体力、能掷好几次；没有这个数的旧后端还是花光幸运、只掷一次
     final: d.final !== false,

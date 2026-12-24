@@ -7,13 +7,13 @@ const d20 = (a, b, e) => svg(40, `<path fill="${a}" d="M20 1.5 36.5 11v18L20 38.
 const up = c => { const p = 'M32 54V12M17 27 32 12l15 15', l = (k, w) => `<path d="${p}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`; return svg(64, l('#0000003d', 8.5) + l(c, 4.5)); }; /* ds-ok 一圈很淡的暗影，白边不要 */
 /* 「摇一摇手机 / 往上划」那行字和箭头：四套各自的颜色，照网页 guide.css。别的跟正文的字 */
 const HOW = { paper: ['#f6dfae', '#2c1a0c'], survival: ['#ffd2a0'], cyber: ['#b4f4ff'] }, how = (look, ink, light) => (HOW[look] || [])[light ? 1 : 0] || ink; /* ds-ok */
-/* 一颗念头、一张折角的小纸条：和心、闪电、星同一叠图层，只换轮廓。[轮廓, 高光, 深浅两色, 折角和两行字] */
+/* 一颗念头、一张折角的小纸条：和心、闪电、星同一叠图层，只换轮廓。[轮廓, 高光, 颜色, 折角和两行字] */
 const trace = s => s.match(/[MLCZ][^MLCZ]*/g).map(q => [q[0], ...(q.slice(1).match(/[\d.]+/g) || []).map(Number)]);
 const FORM = { /* ds-ok 两样自己的颜色 */
-  thought: ['M7.2 16.2C4.9 16.2 3.6 14.5 3.6 12.9 3.6 11.1 4.9 9.8 6.6 9.7 6.9 7 8.9 5 11.5 5 13.7 5 15.5 6.3 16.1 8.3 18.5 8.2 20.4 9.9 20.4 12.2 20.4 14.5 18.6 16.2 16.3 16.2ZM7.3 17.3C9.9 17.3 9.9 20.9 7.3 20.9 4.7 20.9 4.7 17.3 7.3 17.3Z', 'M7.9 9.4C8 7.6 9.5 6.3 11.3 6.2 12 6.2 12 7.2 11.3 7.3 10.2 7.4 9.3 8.2 9 9.5 8.8 10.2 7.8 10.1 7.9 9.4Z', '#8a78ff', '#cfc6ff'],
-  mod: ['M5.5 4L14.9 4 19 8.1 19 20 5.5 20Z', 'M6.7 5.1L13.5 5.1 13.5 6 6.7 6Z', '#efd9a0', '#fff3d2', 'M14.9 4L19 8.1 14.9 8.1ZM8 11L16.4 11 16.4 12.3 8 12.3ZM8 14.5L13.6 14.5 13.6 15.8 8 15.8Z']
+  thought: ['M7.2 16.2C4.9 16.2 3.6 14.5 3.6 12.9 3.6 11.1 4.9 9.8 6.6 9.7 6.9 7 8.9 5 11.5 5 13.7 5 15.5 6.3 16.1 8.3 18.5 8.2 20.4 9.9 20.4 12.2 20.4 14.5 18.6 16.2 16.3 16.2ZM7.3 17.3C9.9 17.3 9.9 20.9 7.3 20.9 4.7 20.9 4.7 17.3 7.3 17.3Z', 'M7.9 9.4C8 7.6 9.5 6.3 11.3 6.2 12 6.2 12 7.2 11.3 7.3 10.2 7.4 9.3 8.2 9 9.5 8.8 10.2 7.8 10.1 7.9 9.4Z', '#8a78ff'],
+  mod: ['M5.5 4L14.9 4 19 8.1 19 20 5.5 20Z', 'M6.7 5.1L13.5 5.1 13.5 6 6.7 6Z', '#efd9a0', 'M14.9 4L19 8.1 14.9 8.1ZM8 11L16.4 11 16.4 12.3 8 12.3ZM8 14.5L13.6 14.5 13.6 15.8 8 15.8Z']
 };
-const own = (k, look, light) => { const [d, spec, c, hi, ink] = FORM[k]; return solid({ x: 12, y: 12.3, fit: 0.87, fx: 1, d: trace(d), spec: trace(spec) }, layers(c, hi, look, light).concat(ink ? { c: '#000000', a: 0.42, d: trace(ink) } : []), BOX, BOX).slice(22, -2); }; /* ds-ok */
+const own = (k, look, light) => { const [d, spec, c, ink] = FORM[k]; return solid({ x: 12, y: 12.3, fit: 0.87, fx: 1, d: trace(d), spec: trace(spec) }, layers(c, c, look, light).concat(ink ? { c: '#000000', a: 0.42, d: trace(ink) } : []), BOX, BOX).slice(22, -2); }; /* ds-ok */
 function art(look, s, light) {
   const c = how(look, s.ink, light);
   return {

@@ -46,7 +46,7 @@ function createStage(o) {
   };
   /* 优势、劣势：再来一颗，两颗一起掷。外面照旧只跟 die 说话（run-die/engine/pair.js） */
   const twin = () => {
-    if (die.mate) return; const f = plain(), l = flow.luck; [mate, parts3[2]] = layersOf(scene, () => (f ? flatDie : scene.film ? makeFilm : parts.makeDie)(scene, { luck: l, hidden: !seenDie }));
+    if (die.mate) return; const f = plain(); [mate, parts3[2]] = layersOf(scene, () => (f ? flatDie : scene.film ? makeFilm : parts.makeDie)(scene, { luck: flow.luck, hidden: !seenDie }));
     if (!scene.film && !f) mate.body.q = die.body.q.slice(); if (die.seen && lamp.read) mate.seen(); un(); parts.pair(scene, die, mate); un = die.on(hear);
   };
   const icons = o.icons || (() => '');
@@ -95,8 +95,8 @@ function createStage(o) {
     die: {
       gone: () => { broke = true; seenDie = false; show(die, false); melt = { k: 0, ms: 0 }; show(rival, false); lamp.off(); }, heat: v => { hotTo = v; }, show: () => { seenDie = true; die.show(); }, drop: () => { die.abort(); }, face: (t, q) => { face1 = t; die.face(t, q); }, reset: () => { face1 = null; die.reset(); }, kick: v => { hot = v; if (die.body && die.body.kick) die.body.kick(0.8); },
       throw: (v, q) => { landed = false; rollAt = clock.now(); shuf = 0; air.n = air.hand = 0; if (!still) busy = 0; face1 = null; die.throw(v, q); },
-      pair: m => { if (m) twin(); }, tip: () => { if (die.tip) die.tip(); else { die.body.angle = 0.3; die.heat(0); } },
-      land: (n, q) => die.land(n, more(q)).then(r => { if (off || gone) return; grit.calm(); rest(); if (!still && !theirs) pose.x = HOME[1] - 0.95; flow.settled(r); }), abort: () => { const p = die.abort(); if (p && p.then) p.then(() => !off && !gone && flow.back()); },
+      pair: () => twin(), tip: () => { if (die.tip) die.tip(); else (die.flat || {}).rot = 60 * (die.body.angle = 0.3); },
+      land: (n, q) => (more(q), die).land(n, q).then(r => { if (off || gone) return; grit.calm(); rest(); if (!still && !theirs) pose.x = HOME[1] - 0.95; flow.settled(r); }), abort: () => { const p = die.abort(); if (p && p.then) p.then(() => !off && !gone && flow.back()); },
       /* 早就掷完的：直接摆好，亮着结果 */
       place: (n, text, plainly) => { seenDie = true; const m = more({ tense: 0 }), d = die; d.show(); d.throw([0, -1], { tense: 0 }); const p = d.land(n, m); d.skip(); p.then(() => { if (off || d !== die) return; rest(); d.face(String(text), { ms: 0 }); const c = flow.cur; if (!plainly && c) { d.glow(c.crit ? 'crit' : c.lucky ? 'luck' : c.ok); if (c.ok) rival.glow('off'); } }); },
       _: (...a) => { const m = a.pop(); if (die[m]) die[m](...a); }
@@ -202,7 +202,7 @@ function createStage(o) {
     }
     if (theirs) { if (air.nod || air.fo > 0.01) follow(dt); } thaw(ms); age += ms; if (low && age > BEAT.door) { low *= Math.exp(-dt * 4.5); if (low < 0.2) low = 0; ui.sink(low); }
     if (age > BEAT.door || still || !seen0) { if (scene.hid && flow.st === 'wait' && !flow.held && !lamp.read) scene.ink(); scene.tick(ms); } if (off) return; if (wiped) { wiped = false; scene.draw(); } fit(); press(); pet.fit(ms); pet.sync(); pet.next(); lamp.step(dt, die.pos, at); 
-    if (!still) pet.step(dt); ui.step(ms, crown(), rise(), beside()); if (die.flat) ui.flats(three().map(face)); ui.flush();
+    if (!still) pet.step(dt); ui.step(ms, crown(), rise(), beside()); if (die.flat) ui.flats(trio().map(face)); ui.flush();
   }
   /* 分点那一屏：你那颗当场碎掉（光点由 run-points 画），影子、脚边的光一起没，扬一点尘；它那颗在 ms 里缩没，先等 50 毫秒。照网页 open.js */
   let broke = false, melt = null, slept = 0; const show = (k, on) => { (k.flat || k.body).visible = on; }, ACTS = {
@@ -225,7 +225,7 @@ function createStage(o) {
       if (scene.gl && g.q) die.body.q = qn(qm(qa([0, 0, 1], -360 * e * Math.PI / 180), g.q));
     }
     if (to) { g.rival.set(g.fade = 1 - Math.min(1, g.t / OUT)); if (g.mate) g.mate.set(g.fade); }
-    scene.tick(ms); if (off) return; fit(); if (pet.walking) { if (pet.stride(ms) && o.home) o.home(); } else { pet.sync(); pet.next(); } ui.step(ms); if (die.flat) ui.flats(three().map(face)); ui.flush();
+    scene.tick(ms); if (off) return; fit(); if (pet.walking) { if (pet.stride(ms) && o.home) o.home(); } else { pet.sync(); pet.next(); } ui.step(ms); if (die.flat) ui.flats(trio().map(face)); ui.flush();
     if (u === 1 && !pet.walking) { if (raf !== null) clock.caf(raf); raf = null; }
   }
   /* 从这一刻起你那颗归返回管：停在现在的样子，往正文里缩 */
@@ -235,7 +235,7 @@ function createStage(o) {
   /* 箭头：在宠物脚下和骰子头顶中间那一段里升，两头都不碰（ease.js 的 arrow） */
   const rise = () => { const k = here(), b = pet.box(); return arrow(k.x, k.y - k.r + low, b.bottom + low); };
   /* 原因写在宠物右边、它那颗上面：不压你那颗，也不压它的话 */
-  const beside = () => ({ y: Math.round((view.proj(rx, rival.body && rival.body.R * 1.8 || 5, -Rd).y + low - 6) / 4) * 4, w: Math.round(view.W * 0.36) }), three = () => [die, rival].concat(mate || []);
+  const beside = () => Math.round((view.proj(rx, 5, -Rd).y + low - 6) / 4) * 4, trio = () => [die, rival].concat(mate || []);
   const face = k => { const b = k.flat, w = gone && k === die ? gone.die : k === rival && melt && melt.w || null, o = gone && k !== die && gone.fade < 1 ? gone.fade : k !== rival && hushed > 600 ? 0.76 + 0.24 * glow() : 1, q = w ? w.at(k.at()) : k.at(), z = Math.round(q.r / 66 * 100) / 100; return !b.visible ? '' : `${b.tone || (b.luck && k !== rival && +b.num <= b.luck ? 'warm' : b.lit ? 'lit' : 'cut')}|${b.num}|transform:translate(${Math.round(q.x - 70)}px,${Math.round(q.y - 70)}px) scale(${z}) rotate(${Math.round(b.rot % 360)}deg)${o < 1 ? ';opacity:' + Math.round(o * 100) / 100 : ''}`; };
   const later = (ms, f) => ui.tween(ms, () => {}, f);
   const loop = () => { raf = clock.raf(loop); const n = clock.now(), d = n - last; last = n; if (pick && !gone) pick.count(d); scene.beat(n); frame(clamp(d, 1, 50)); };
