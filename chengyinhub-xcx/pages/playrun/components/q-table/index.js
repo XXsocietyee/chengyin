@@ -8,6 +8,7 @@ const { stage } = require('../q-kit/stage.js');
 const pen = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { layout, FOOT } = require('./engine/layout.js');
 const { createModel } = require('./engine/model.js');
 const { createDraw, palette, fontOf } = require('./engine/draw.js');
@@ -43,7 +44,7 @@ Component({
       if (!this.on) return;
       if (!show || !q || !q.columns || !a || !a.w) { this.close(); return; }
       const ask = JSON.stringify([q.q, q.columns, q.rows, q.rules, q.memo]);
-      const key = [ask, look, pal, dice, reduced, a.w, a.h, a.top, a.bottom].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, hold(ask, look, () => this.open())].join('|');
       if (key === this.key) return;
       if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = (k.bad || []).slice(); this.sel = k.sel || null; this.rule = k.rule || 0; this.ask = ask; }   // 换了题；只是转屏、换配色，选着的、错过的还在
       this.close();

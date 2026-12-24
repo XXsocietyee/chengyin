@@ -9,6 +9,7 @@ const { colors } = require('../q-kit/colors.js');
 const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { point, edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { lines: snap, SMALL } = require('../q-kit/break.js');
 const { toList } = require('../q-shell/contract.js');
 const { Model, lines } = require('./engine/model.js');
@@ -37,10 +38,10 @@ Component({
     sync() {
       const { show, look, pal, dice, reduced, area: a, data: d, receipt } = this.properties;
       if (!this.ready) return;
-      if (!show || !d || !a || !a.w) { this.close(); this.path = []; return; }
+      if (!show || !d || !a || !a.w) { this.close(); this.path = []; this.first = ''; return; }
       const q = norm(d);
       const r = receipt || {};
-      const key = [look, pal, dice, reduced, a.w, a.h, a.top, a.bottom].join('|');
+      const key = [look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, hold(`${this.first || (this.first = q.stepId + q.q)}`, look, () => this.sync())].join('|');
       if (key !== this.key) { this.close(); this.key = key; this.open(q, a, r); return; }
       if (!this.m && !this.data.plain) { this.q = q; this.seen = r; return; }   // 画布还在拿
       const was = this.seen;

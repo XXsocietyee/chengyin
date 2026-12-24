@@ -7,6 +7,7 @@
 const { toList } = require('../q-shell/contract.js');
 const { pick, dead } = require('../q-kit/pick.js');
 const { point, edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { shot } = require('../q-kit/shot.js');
 const { createOrder, box } = require('./draw.js');
 
@@ -69,7 +70,7 @@ Component({
       if (!this.on) return;
       const { show, look, pal, dice, reduced, area } = this.data;
       const data = show ? this.question() : null;
-      const key = data ? JSON.stringify([look, pal, dice, reduced, area, data.items]) : '';
+      const key = data ? JSON.stringify([look, pal, dice, reduced, area, data.items, hold(JSON.stringify(data.items), look, () => this.build().catch(() => dead(this)))]) : '';
       if (key === this.key) return;
       const kept = this.game && JSON.stringify(data && data.items) === this.items ? this.game.model.order() : !this.game && this.data.keep ? this.data.keep.order : null; // 转屏、换肤：排到哪还在哪
       this.key = key;

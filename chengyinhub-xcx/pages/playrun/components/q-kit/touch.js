@@ -15,12 +15,14 @@ function point(e, rect) {
 // 题里的手势都从这里过：
 // 1 一次只认一根手指。第二根落下（落在题外面也算），手里的那一下按「被打断」收，两根都作废；抬起一根，再按下的那一根照常。
 // 2 iPhone 从屏幕左边往右划就是返回，关不掉。从离左边 24 以内起手的，不算开始拖：点一下照样算，划过的当没碰；别的手指照常。
+// 3 字体还没到、有字空着的时候不收手：看不见写的是什么，不能算作答。
 // names：这一块的 [按下, 拖, 松手, 被打断]，照组件自己的方法名。一个组件有两块就套两层，手指是同一份账。
 // taps：手指也点得到的那几个 bindtap。作废的手指抬起来时微信可能还补一个 tap，不能当成点了。
 const EDGE = 24, SLIP = 10, LATE = 350;
 const spot = (t) => [t.clientX == null ? t.pageX : t.clientX, t.clientY == null ? t.pageY : t.clientY];
 const each = (l) => Array.from(l || []);
 const has = (l, id) => l.some((t) => t.identifier === id);
+const pen = require('./pen.js');
 function edge(methods, names, taps) {
   const [down, move, up, cancel] = names, was = {};
   names.concat(taps || []).forEach((n) => { was[n] = methods[n]; });
@@ -33,6 +35,7 @@ function edge(methods, names, taps) {
   const jam = (c, g, e, all) => { drop(c, g, e); all.forEach((t) => g.dead.add(t.identifier)); g.free = false; g.foul = e.timeStamp; };
   const out = {};
   out[down] = function onEdgeDown(e) {
+    if (pen.blank()) return undefined;
     const g = book(this), ch = each(e.changedTouches), rest = each(e.touches).filter((t) => !has(ch, t.identifier)), t = ch[0];
     g.dead.forEach((id) => { if (!has(rest, id)) { g.dead.delete(id); g.free = true; } });
     const h = g.hold, lost = h && !has(rest, h.id);
@@ -72,7 +75,7 @@ function edge(methods, names, taps) {
     g.hold = null;
     return was[cancel].call(this, e);
   };
-  (taps || []).forEach((n) => { out[n] = function onEdgeTap(e) { const g = book(this); return g.foul != null && e.timeStamp - g.foul < LATE ? undefined : was[n].call(this, e); }; });
+  (taps || []).forEach((n) => { out[n] = function onEdgeTap(e) { if (pen.blank()) return undefined; const g = book(this); return g.foul != null && e.timeStamp - g.foul < LATE ? undefined : was[n].call(this, e); }; });
   return Object.assign(methods, out);
 }
 

@@ -75,11 +75,8 @@ Component({
       } else m.update(x, now);
       this._flush();
     },
-    // 手写字体整个小程序只装一次。装好以前题已经摆出来、玩家还没碰过的，重开一次换上
-    _font() {
-      const look = this.properties.look; let late = false; Promise.resolve().then(() => { late = true; });
-      loadFonts(look).then((L) => { if (late && L.some(Boolean) && this._ready && this._up && !this._hand && this._m.view().ph === 'play') this._do({ t: 'redo' }); });
-    },
+    // 手写字体整个小程序只装一次。题先出来、字体后到的，各题自己等、自己补字（core/fonts.js hold），这里不重开
+    _font() { loadFonts(this.properties.look); },
     // 题组件真的出来了就告诉故事页；2.5 秒还没有就请它换回原来的画面
     _alive(t0) {
       if (this._up || !this._m.view().open) return;
