@@ -14,6 +14,7 @@
 | `pages/playrun/core/canvas-host.js` | 1 | 掷骰的画布放故事页还是普通页面；手机上一律故事页，只有模拟器换普通页面 | 无（真机已确认故事页拿得到画布） | 接受 |
 | `pages/playrun/core/assets.js` | 2 | 装掷骰的字体：Skyline 页面多装一份给 Skyline 用的 | 无（同一个字体文件，普通文字和画布都用上；真机未验） | 接受 |
 | `pages/playrun/components/run-card/sky.js` | 1 | 纪念卡转起来：手势和弹簧在 UI 线程（worklet） | 无（数值与 WebView 的 `turn.wxs` 相同） | 接受 |
+| `pages/playrun/components/run-points/sky.js` | 1 | 分点的把手跟手：手势和位置在 UI 线程（worklet） | 无（式子与 WebView 的 `drag.wxs` 相同，测试逐点对拍；真机未验） | 接受 |
 | `pages/playrun/components/story-pic/index.js` | 1 | 故事图片随手指揭开：worklet | 无（同一套进度；真机未验） | 接受 |
 | `pages/playrun/components/run-stage/engine/dim.js` | 1 | 掷骰压在题上时，题面变暗：Skyline 用共享变量，WebView 用组件的 animate | 无（同一个终值和时长；真机未验） | 接受 |
 | `pages/playrun/story/reading.js` | 1 | 点停点图放大、收回：Skyline 用共享变量的弹簧 | 无（量不到、减弱动态时两边都走同一条普通过渡；真机未验） | 接受 |

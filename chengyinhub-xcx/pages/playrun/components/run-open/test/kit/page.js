@@ -40,6 +40,9 @@ function bundle(files) {
 const css = f => fs.readFileSync(f, 'utf8').replace(/env\(safe-area-inset-bottom\)/g, '0px').replace(/([\d.]+)rpx/g, (_, n) => `calc(${n} * 100vw / 750)`);
 const NAMES = ['run-open', 'run-points', 'run-ball', 'run-feel'];
 
+// 这里只拍停住的样子：渲染层那几句（wxs、手势组件）拿掉，手指直接交给组件
+const plain = s => s.replace(/<wxs [^>]*>|<\/?pan-gesture-handler[^>]*>| (change:)?grip="[^"]*"/g, '').replace(/\{\{drag\.(\w)(\w*)\}\}/g, (_, a, b) => 'on' + a.toUpperCase() + b);
+
 // 浏览器里那一半：假的小程序和替身。它只在浏览器里跑，放在 browser.txt 里原样塞进页面
 const half = () => fs.readFileSync(path.join(__dirname, 'browser.txt'), 'utf8');
 function build() {
@@ -47,6 +50,6 @@ function build() {
   const js = bundle([...NAMES.map(n => f(n, 'js')), path.join(ROOT, 'run-open/engine/tone.js'), path.join(ROOT, 'run-open/test/kit/duel.js'), path.join(ROOT, 'run-open/test/kit/ground.js')]);
   return `<!doctype html><meta charset="utf-8"><style>${fs.readFileSync(path.join(__dirname, 'stand-in.txt'), 'utf8')}${NAMES.map(n => css(f(n, 'wxss'))).join('\n')}</style><div id="s"><div id="pet"></div><div class="die" id="rv"></div><div class="die" id="me"></div><div id="bub" hidden></div></div><script>${half()}
 inPage();
-${js};window.R=R;window.CACHE=Cc;window.T={${NAMES.map(n => `${JSON.stringify(n)}:${compile(fs.readFileSync(f(n, 'wxml'), 'utf8'))}`).join(',\n')}};</script>`;
+${js};window.R=R;window.CACHE=Cc;window.T={${NAMES.map(n => `${JSON.stringify(n)}:${compile(plain(fs.readFileSync(f(n, 'wxml'), 'utf8')))}`).join(',\n')}};</script>`;
 }
 module.exports = { build, compile };

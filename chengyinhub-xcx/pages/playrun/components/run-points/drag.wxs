@@ -1,0 +1,40 @@
+// 分点的把手跟手（普通页面）：手指一动就在渲染层挪把手，不等 setData；手指照样报给逻辑层，数字、光点、震动都归 engine 算。
+// grip 是逻辑层给的一串：拿着第几个（-1 没拿）、偏多少、两个分界、两个把手停在哪、这一条怎么摆、上限。式子同 engine/deal.js 和 sky.js（测试逐点对拍）。
+// Skyline 的 WXS 不在渲染层，那边 grip 是空的，这里只转手指，把手归 sky.js。
+var GAP = 42;
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+/** r：[左边, 宽, l, u, N, 生命上限, 体力上限, 幸运上限]。回 [两个分界, 两个把手的位置] */
+function spot(r, j, off, a, b, x) {
+  var l = r[2], u = r[3], N = r[4], at = clamp(x - r[0] - off, l, r[1] - l), p = Math.round((at - l - GAP * (j + 0.5)) / u), k;
+  if (j === 0) {
+    a = clamp(p, Math.max(1, N - r[7] - r[6]), Math.min(r[5], N - 1)); b = clamp(b, Math.max(a + 1, N - r[7]), Math.min(N, a + r[6]));
+  } else {
+    b = clamp(p, Math.max(2, N - r[7]), Math.min(N, r[5] + r[6])); a = clamp(a, Math.max(1, b - r[6]), Math.min(r[5], b - 1));
+  }
+  k = [l + a * u + GAP / 2, l + b * u + GAP * 1.5]; k[j] = clamp(at, k[j] - u * 0.62, k[j] + u * 0.62);
+  return [a, b, k[0], k[1]];
+}
+function draw(owner, x0, x1) {
+  var k = [x0, x1], i, h;
+  for (i = 0; i < 2; i++) { h = owner.selectComponent('.rp__h' + i); if (h) h.setStyle({ transform: 'translateX(' + k[i].toFixed(2) + 'px)' }); }
+}
+function grip(v, was, owner) {
+  if (!v || !owner) return;
+  var st = owner.getState(), a = v.split(','), i;
+  for (i = 0; i < a.length; i++) a[i] = a[i] * 1;
+  st.j = a[0]; st.off = a[1]; st.a = a[2]; st.b = a[3]; st.r = a.slice(6);
+  draw(owner, a[4], a[5]);
+}
+function tell(e) {
+  var o = [], t = e.touches && e.touches.length ? e.touches : [], c = e.changedTouches && e.changedTouches[0], i;
+  for (i = 0; i < t.length; i++) o.push({ clientX: t[i].clientX });
+  return { type: e.type, touches: o, changedTouches: c ? [{ clientX: c.clientX }] : [] };
+}
+function down(e, owner) { owner.callMethod('onDown', tell(e)); }
+function move(e, owner) {
+  var st = owner.getState(), t = e.touches && e.touches[0], q;
+  if (t && st.j >= 0) { q = spot(st.r, st.j, st.off, st.a, st.b, t.clientX); st.a = q[0]; st.b = q[1]; draw(owner, q[2], q[3]); }
+  owner.callMethod('onMove', tell(e));
+}
+function up(e, owner) { owner.getState().j = -1; owner.callMethod('onUp', tell(e)); }
+module.exports = { grip: grip, down: down, move: move, up: up, spot: spot };
