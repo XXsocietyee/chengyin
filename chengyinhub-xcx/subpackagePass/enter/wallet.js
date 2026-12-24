@@ -154,7 +154,7 @@ function create(page) {
       onEnd: (how) => {
         game = null
         if (how !== 'turn') { stay(); return }
-        const t = item(), note = { look: t.wEnter, pal: shown.pal, pet: shown.pet, at: shown.at, page: shown.page, pic: shown.file, tint: shown.tint }
+        const t = item(), note = { look: t.wEnter, pal: shown.pal, pet: shown.pet, at: shown.at, page: shown.page, pic: shown.file, tint: shown.tint, keep: half.keep ? half.keep() : null }
         leave(o.url, note, stay)
       },
     }, o))
