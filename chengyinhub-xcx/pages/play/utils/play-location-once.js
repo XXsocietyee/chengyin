@@ -170,11 +170,17 @@ function methods() {
       if (!node || node.done || !placed && !dice || Number(this.data.mode) !== 1 || this.data.isPreview || this.data.isMock
         || this._freeStart() || !(placed ? this._startAskNeeded() : this._startLocationNeeded()) || this._isStoryGame(node)) return false;
       if (dice) { this._savedStart(); if (this._deskStart()) return false; }
-      // CG-ALL-11:选了替代站 / 桌面完成开局,距离与定位由到达请求带 startMode 交服务端判
-      if (typeof this._chosenStartMode === 'function' && this._chosenStartMode()) {
-        if (!dice || this.data.gpsOk) return false;
-        this._setPendingStart(resume); this.onEnableLocation(); return true;   // 替代站也要定位,先开再做题
+      // 开题前已经带着定位过了这道关:持续定位后来断了、人走开了,都不再问,旧读数悄悄重取一次,到没到交服务端判
+      if (dice && this._advancedReadyNodeId === node.nodeId && this._startPassed === this._sessionKey() + ':' + node.nodeId) {
+        if (!isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) return false;
+        this._freshStartFix(resume); return true;
       }
+      if (dice && this._chosenStartMode()) {   // 替代站也要定位:没开就先开再做题
+        if (!this.data.gpsOk) { this._setPendingStart(resume); this.onEnableLocation(); return true; }
+        this._startPassed = this._sessionKey() + ':' + node.nodeId;
+      }
+      // CG-ALL-11:选了替代站 / 桌面完成开局,距离与定位由到达请求带 startMode 交服务端判
+      if (typeof this._chosenStartMode === 'function' && this._chosenStartMode()) return false;
       if (!this.data.gpsOk) {
         this._savedDecline();
         if (dice && this._locAsked && this._startLocationNeeded()) {   // 问过没开:都在开题之前拦下,不留到答完
@@ -189,6 +195,7 @@ function methods() {
       if (isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) { this._freshStartFix(resume); return true; }
       const tooFar = this._startTooFar(node);
       if (tooFar) { this._startRefusal(tooFar, resume); return true; }
+      if (dice) this._startPassed = this._sessionKey() + ':' + node.nodeId;
       return false;
     },
     /** 系统里已授权时静默取一次 */
@@ -196,7 +203,8 @@ function methods() {
     /** 问过、没开定位时点「到达」:不再弹说明,只给一句轻提示;站点卡的主按钮此时已是「扫码到达」 */
     _locationDeclinedToast(resume) {
       // CG-ALL-11:本局还没开局时,给「换个方式开局」(替代站 / 桌面完成),而不只是一句提示
-      if (typeof this._offerStartModes === 'function' && this._offerStartModes(resume)) return;
+      if (resume && this._offerStartModes(resume)) return;
+      if (typeof this._offerStartModes === 'function' && this._offerStartModes()) return;
       cyToast(this._freeStart() || !this._hasStationCodes() ? '定位未开启' : '定位未开启，可扫码到达');
     },
     /** 定位说明里点「扫站点码」:有要到的站就直接打开扫码到达(扫的是站点码);到达规则不变 */

@@ -63,3 +63,7 @@ test('到达没送到就退出，重进：桌面完成不用再选一遍', async
 test('正问着定位切到后台，回来再答：答完接着开题', async (t) => {
   const w = await start(t, { say: () => 'wait' }), p = w.page; w.end(); await w.until(() => w.late, '问'); p.onHide(); await sleep(40); p.onShow(); await sleep(20); await w.watch(() => w.late.success({ confirm: true, cancel: false }), w.can, '题'); clean(assert, w); await through(w, 1)
 })
+test('开题后持续定位断了、人也走远了：答完不问，不弹，旧读数重取一次就到达', async (t) => {
+  const w = await start(t), p = w.page; w.end(); await w.until(w.can, '题'); const n = w.asked.length
+  p.setData({ gpsOk: false }); p._loc = { latitude: 31.3, longitude: 121.4, accuracy: 10, capturedAt: Date.now() - 60000 }; const f = w.fixes; await through(w, 1); assert.equal(w.asked.length, n); assert.equal(w.fixes, f + 1)
+})

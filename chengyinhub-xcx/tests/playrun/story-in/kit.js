@@ -33,7 +33,7 @@ async function open(o) {
   const arrive = p.arrive; w.sent = []; p.arrive = (id, via) => { w.sent.push(Object.assign({ n: Number(id) - 9000 }, p._startModeParams())); if (o.lost && o.lost(w)) { p.recordArrivalNetworkFailure('打卡请求没有送达', { type: 'arrive', nodeId: id, via }); return } arrive(id) }
   p.diegetic = (m) => { w.toasts.push(m) }
   /** 点一下，一直看到 till：每 50 毫秒（页面里的）记一次 */
-  w.watch = async (go, till, why) => { w.tx = 0; const t0 = Date.now(), rows = [], look = () => { const s = onScreen(w), l = rows[rows.length - 1]; if (!l || l[1] !== s) rows.push([Math.round(Date.now() - t0), s]) }; look(); const t = setInterval(look, 5); go(); look(); try { await w.until(() => { look(); return till() }, why, 8000) } finally { clearInterval(t) } w.film = rows; return rows }
+  w.watch = async (go, till, why) => { await w.until(() => ['story', 'quiz'].includes(onScreen(w)), '手点下去以前故事在屏上'); w.tx = 0; const t0 = Date.now(), rows = [], look = () => { const s = onScreen(w), l = rows[rows.length - 1]; if (!l || l[1] !== s) rows.push([Math.round(Date.now() - t0), s]) }; look(); const t = setInterval(look, 5); go(); look(); try { await w.until(() => { look(); return till() }, why, 8000) } finally { clearInterval(t) } w.film = rows; return rows }
   w.node = (n) => p.data.nodes.find((x) => x.nodeId === 9000 + n)
   /** 章末那一行：读完这一章的，先过到下一章 */
   w.end = () => p.onStoryDone()
