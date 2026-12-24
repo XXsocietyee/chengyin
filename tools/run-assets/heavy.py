@@ -31,6 +31,8 @@ def rename(src, out):
     cff.fontNames[0] = f'{NAME}-Heavy'
     top = cff.topDictIndex[0]
     top.FullName, top.FamilyName = f'{NAME} Heavy', NAME
+    for fd in top.FDArray:  # 子字体也各有名字，一样不能带 Source
+        fd.FontName = fd.FontName.replace('SourceHanSansCN', NAME)
     font.flavor = 'woff2'
     font.save(out)
 
