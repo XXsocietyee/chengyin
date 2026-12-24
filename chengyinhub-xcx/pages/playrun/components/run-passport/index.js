@@ -1,9 +1,11 @@
 'use strict';
 /* run-passport · 护照。总控在结局讲完、路线图收掉以后挂它（run-stage 的 passport 那一场，先后在 pages/play/utils/play-order.js）。
-   属性 show look pal reduced data。data：{ trips:[model.passport 的结果], at, ticket }。
+   属性 show look pal reduced data。data：{ trips:[model.passport 的结果], at, ticket, wait }。
+   wait 真：先在底下备好，不露面；放开就演。结局最后一屏的字停住了 run-stage 就给 wait，点了收下再放开。
    data 由外面拼：在故事页用 model.passport(run, 站点接口的 data)，在票夹用 model.load({send, topicId})。
    ticket {image 封面地址, title, sub, tag, go}：回来的那张票和它底下按钮的字，由 story/wallet.js 照票夹页同一套算法给。
    事件：done 演完了，停在票夹那一格；feel{name} 手感；time{step, ms, face} 每一步花了多少毫秒，给真机量用。
+   每段停下时控制台打一条「[passport-time]」（仓库不许带数字），数字在 marks()：最近 20 段的 {name, from, to, worst 最长一格}。真机：getCurrentPages().pop().selectComponent('#diceStage').selectComponent('#run-passport').marks()
    四本书各一个文件，接法在 BOOK.md；走到哪了在 film.js，手翻在 hand.js。
    画布画不出来就换成能翻的平页：一面纸画什么在 page.js，翻页的数在 book.js，翻的那一下在 turn-gl.js，底下一直有「回到票夹」。 */
 const base = require('../../core/base-behavior.js');
@@ -19,6 +21,7 @@ const { skin, rgb } = require('../../skins/index.js');
 
 // 用到哪本才取哪本
 const BOOKS = { survival: () => require('./survival.js'), paper: () => require('./paper.js'), stardust: () => require('./stardust.js'), cyber: () => require('./city.js') };
+const LATE = 400;        // 点了以后备了这么久还没好，就走短版
 const SHARP = 1.5;       // 画布比页面像素密几倍，四本都照这个量过
 
 const RATIO = 1.63;      // 一页宽比高
@@ -37,10 +40,10 @@ function layout(sw, sh) {
 Component({
   options: { virtualHost: true },   // 组件外壳不自成一层：层级和掷骰那几层在同一处比，铺满的是 run-stage 的 .rs
   behaviors: [base],
-  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', barTop: 0, barH: 0 },
+  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0 },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
-'show, data'(show) { if (this._job && this._key === this._sign()) return; if (show) this._open(); else this._close(); },
+'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); return; } if (show) this._open(); else this._close(); },
   },
   lifetimes: {
     attached() { this._ready = true; if (this.data.show) this._open(); },
@@ -60,15 +63,16 @@ Component({
       const job = { all, box: layout(win.windowWidth, win.windowHeight), dpr: win.pixelRatio || 2, sheets: new Map(), book: createBook(all.length, at || 0), clock: canvasClock(null) };
       job.still = !!this.data.reduced;
       job.was = was;
+      job.gone = (this.data.data || {}).wait ? 0 : Date.now();
       this._job = job;
       this._key = this._sign();
       const g = (typeof getApp === 'function' && getApp() || {}).globalData || {};   // 导航实高同票夹页
-      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !!BOOKS[this.data.look] && !at, ready: false, btn: '', headOn: false, wallet: false, go: '', box: job.box, turning: false, faded: false, say: this._say(job, job.book.view()) }, () => this._mount(job));
+      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !!BOOKS[this.data.look] && !at, ready: false, wait: !!(this.data.data || {}).wait, btn: '', headOn: false, wallet: false, go: '', box: job.box, turning: false, faded: false, say: this._say(job, job.book.view()) }, () => this._mount(job));
     },
     async _mount(job) {
       if (this.data.scene) {
         if (await this._scene(job) || this._job !== job) return;
-        this.setData({ scene: false, btn: BACK }, () => this._mount(job)); // 画不出来就用翻页那一套
+        this.setData({ scene: false, btn: job.gone ? BACK : '' }, () => this._mount(job)); // 画不出来就用翻页那一套
         return;
       }
       const [up, down, gl] = await Promise.all(['#up', '#down', '#turn'].map((id) => pickCanvas(this, id)));
@@ -110,10 +114,24 @@ Component({
         });
         if (!alive()) { book.off(); return false; }
         job.sceneBook = book;
-        this._film(job, trip);
+        if (job.gone && !job.was && job.gone + LATE < Date.now()) job.was = { t: book.ms.pass };
+        if (job.gone) this._film(job, trip);
         return true;
       } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; }
     },
+    // data.wait：先在底下备好，不露面。放开了就演；放开以后还要等它备，就走短版，直接从摊开等盖章接，不让人干等再看一遍
+    _wait(job) {
+      const wait = !!(this.data.data || {}).wait;
+      if (wait && job.gone) { this._open(); return; }   // 演到一半退回去的：重新备一本
+      if (wait || job.gone) return;
+      job.gone = Date.now();
+      this.setData({ wait: false });
+      if (job.sceneBook) this._film(job, job.all[1].trip); else if (!this.data.scene && !(this.data.data || {}).at) this.setData({ btn: BACK });
+    },
+    // 按到了没用的地方也轻轻应一下
+    _nod() { this.fireFeel('tick'); },
+    // 真机上读：每一段从第几毫秒到第几毫秒、最长一格
+    marks() { return this._marks || []; },
     _ticket() { return (this.data.data || {}).ticket || null; },
     _film(job, trip) {
       const [, m, d] = trip.date.split('.').map(Number), name = [trip.to || trip.from || trip.route, m && d ? `${m}月${d}日` : ''].filter(Boolean), live = () => this._job === job;
@@ -126,6 +144,7 @@ Component({
           wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },
           feel: (what) => this.fireFeel(what),
           done: () => this.fireDone(),
+          time: (m) => { this._marks = this.marks().concat(m).slice(-20); console.info('[passport-time]'); },
         },
       });
       job.film.run();
@@ -133,6 +152,7 @@ Component({
     onButton() {
       const job = this._job;
       if (!job || !this.data.btn) return;
+      this.fireFeel('press');
       if (job.film) { job.film.press(); return; }
       this.setData({ btn: '' });   // 平页那一套没有合上，直接回去
       this.fireDone();
@@ -276,7 +296,7 @@ Component({
     },
     onUp(e) {
       const job = this._job;
-      if (job && job.film) { job.film.up((e.changedTouches[0] || {}).clientY, Date.now()); if (job.tap) job.film.tap(); job.tap = null; return; }
+      if (job && job.film) { job.film.up((e.changedTouches[0] || {}).clientY, Date.now()); if (job.tap) { job.film.tap(); this._nod(); } job.tap = null; return; }
       if (!job || !job.touch) return;
       const { touch } = job;
       job.touch = null;
@@ -292,8 +312,8 @@ Component({
     // 回来接着走。后台里显卡被收走了就重备一本，从停下的那一刻接
     _wake() {
       const job = this._job;
-      if (!job || !job.film) return;
-      if (job.gl.isContextLost && job.gl.isContextLost()) this._open(true); else job.film.run();
+      if (!job || !job.sceneBook) return;
+      if (job.gl.isContextLost && job.gl.isContextLost()) this._open(true); else if (job.film) job.film.run();
     },
     _close() {
       const job = this._job;

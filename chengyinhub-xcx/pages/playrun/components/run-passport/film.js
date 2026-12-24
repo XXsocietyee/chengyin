@@ -10,13 +10,16 @@ const QUIET = 320;   // 快进以后这么久里的第二下不算，免得连�
 const TITLE = 260;   // 照片落上去以前这么久，标题先出来
 
 /* book BOOK.md 的那本；clock core/clock.js；at 从哪接着走 {i, t, clock, hold}，不给就从头
-   on.frame() 画出第一格了  on.button(字) 出、收按钮  on.title(字 | null)  on.wallet() 票夹那一页的标题和按钮该出来了  on.feel(名字)  on.done() 演完了，停在最后一格 */
+   on.frame() 画出第一格了  on.button(字) 出、收按钮  on.title(字 | null)  on.wallet() 票夹那一页的标题和按钮该出来了  on.feel(名字)  on.done() 演完了，停在最后一格
+   on.time({name, from, to, worst}) 动的一段从第几毫秒到第几毫秒、最长一格 */
 function createFilm({ book, clock, stiff, still, on, at }) {
   const steps = still ? SHORT : STEPS, s = { i: 0, t: 0, clock: 0, hold: false, ...at };
   const hand = createHand({ Z: book.Z, F: book.F, stiff, still, land: () => on.feel('snap') });
-  let raf = 0, last = 0, tick = 0, off = false, over = false, shown = false, quiet = 0, btn = null, title;
+  let raf = 0, last = 0, tick = 0, off = false, over = false, shown = false, quiet = 0, btn = null, title, mark = null;
 
   const name = () => steps[s.i][0], long = () => book.ms[name()], turning = () => s.hold && name() === 'tally';
+  // 打点：一段动起来到停下。手翻也算一段
+  const note = (now, gap) => { const what = over ? '' : turning() ? (hand.busy ? 'hand' : '') : s.hold ? '' : name(); if (mark && mark.name !== what) { on.time({ ...mark, to: Math.round(now) }); mark = null; } if (what && !mark) mark = { name: what, from: Math.round(now), worst: 0 }; else if (mark) mark.worst = Math.max(mark.worst, Math.round(gap)); };
   const say = (v) => { if (v !== btn) { btn = v; on.button(v); } };
   const head = () => {
     const v = name() === 'home' || (name() === 'pass' && !still && s.t < T.pass.rest[0] - TITLE) ? null : (name() === 'tally' && book.title && book.title(s.hold ? long() : s.t)) || '';
@@ -42,6 +45,7 @@ function createFilm({ book, clock, stiff, still, on, at }) {
     walk(shown ? ms : 0);
     if (turning() ? hand.frame(ms) : !s.hold || still || tick % 3 === 0 || !shown) draw(); // 停着等的时候只有桌面在动，三帧画一次
     if (shown) book.pace(gap); else { shown = true; on.frame(); }
+    note(now, gap);
     head(); say(s.hold ? steps[s.i][1] : '');
     if (name() === 'home' && s.t >= (still ? long() / 2 : T.home.side[0])) on.wallet();
     if (over) { off = true; on.done(); return; }

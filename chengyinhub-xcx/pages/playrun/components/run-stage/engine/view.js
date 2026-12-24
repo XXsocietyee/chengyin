@@ -134,9 +134,11 @@ function parts(s) {
     if (step === 'ball') { put('run-ball', bump); put('run-pet'); }
   }
   else if (scene === 'pet') put('run-pet-mode');
-  else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed });
+  else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed }, s.warm && step === 'last' ? { cv: 1 } : null); // 字停住了，写字那块已经拆了，只剩小骰子
   else if (scene === 'card') put('run-card');
-  else if (scene === 'passport') put('run-passport');
+  else if (scene === 'passport') put('run-passport', { wait: false });
+  // 结局的字停着的时候先备好，不露面、不接手指；轮到它了只把 wait 放开
+  if (s.warm && ((scene === 'ending' && step === 'last') || (scene === 'read' && step === 'over'))) put('run-passport', { wait: true });
   else if (scene === 'story' && run.stat && !quiet(run)) put('run-pet');
   // 题开着就一直挂着：剩一颗的那颗要一直跳到这道题做完。没有事的时候它不占画布
   const f = playing(s);
@@ -151,7 +153,7 @@ function view(s) {
   return {
     scene: s.scene, step: s.step, kind: s.kind, focus: f, parts: list, still: s.run ? still(s) : null, notice: s.notice,
     pet: s.lock || s.pet, wait: !!s.flight || (!s.run && !!s.reading), fails: s.fails, why: s.why, timers: timers(s),
-    canvas: list.reduce((n, p) => n + (p.idle ? 0 : CANVAS[p.name]), 0),
+    canvas: list.reduce((n, p) => n + (p.idle ? 0 : p.cv || CANVAS[p.name]), 0),
   };
 }
 

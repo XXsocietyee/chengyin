@@ -129,17 +129,17 @@ test('翻的那张和底下两面对得上：封面背后是第一趟的上页',
 /* ---------- 组件，画布是假的 ---------- */
 function fakeGl(log, canvas) {
   return new Proxy({ canvas, getShaderParameter: () => true, getProgramParameter: () => true, getAttribLocation: () => 0, getActiveUniform: () => ({ name: 'uB', type: 1 }),
-    drawArrays: () => { log.draws += 1; }, drawElements: () => { log.draws += 1; }, createTexture: () => { log.made += 1; return {}; }, texImage2D: () => { log.loads += 1; }, deleteTexture: () => { log.freed += 1; } },
+    drawArrays: () => { log.draws += 1; }, drawElements: () => { log.draws += 1; }, createTexture: () => { log.made += 1; return {}; }, compileShader: () => { log.shaders += 1; }, texImage2D: (...a) => { log.loads += 1; if (a.length > 7 ? a[8] && a[3] * a[4] > 4 : true) log.big += 1; }, deleteTexture: () => { log.freed += 1; } },
   { get: (t, k) => (k in t ? t[k] : /^[A-Z_0-9]+$/.test(String(k)) ? 1 : () => ({})) });
 }
 
-const pen = () => new Proxy({ measureText: (s) => ({ width: s.length * 10 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
+const pen = (log = {}) => new Proxy({ measureText: (s) => ({ width: s.length * 10 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => (log.reads += 1, { data: new Uint8ClampedArray(w * h * 4) }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
 
 function mount({ gl = true, reduced = false, look = 'stardust', film = look === 'cyber', data = {} } = {}) {
-  const log = { made: 0, draws: 0, loads: 0, freed: 0, events: [], open: [] };
+  const log = { made: 0, images: 0, shaders: 0, reads: 0, big: 0, fat: 0, heavy: () => [log.images, log.shaders, log.reads, log.big, log.fat], draws: 0, loads: 0, freed: 0, events: [], open: [] };
   const queue = [];
   const canvas = (type) => {
-    const c = { width: 300, height: 150, createImage: () => ({ width: 40, height: 30, set src(v) { setImmediate(() => this.onload()); } }), getContext: (k) => (k === 'webgl' ? (gl ? fakeGl(log, c) : null) : pen()) };
+    const c = { width: 300, height: 150, createImage: () => (log.images += 1, { width: 40, height: 30, set src(v) { setImmediate(() => this.onload()); } }), getContext: (k) => (k === 'webgl' ? (gl ? fakeGl(log, c) : null) : pen(log)) };
     if (type === 'gl') { c.requestAnimationFrame = (fn) => queue.push(fn); c.cancelAnimationFrame = () => {}; }
     log.open.push(c);
     return c;
@@ -156,7 +156,7 @@ function mount({ gl = true, reduced = false, look = 'stardust', film = look === 
   delete require.cache[file];
   require(file);
   const vm = { ...cfg.behaviors[0].methods, ...cfg.methods, data: { ...structuredClone(cfg.data), reduced, look, show: true, data: { trips: [M.passport(whole, play)], ...data } },
-    setData(p, cb) { Object.assign(this.data, p); if (cb) cb(); },
+    setData(p, cb) { if (JSON.stringify(p).length > 2048) log.fat += 1; Object.assign(this.data, p); if (cb) cb(); },
     triggerEvent(name, detail) { log.events.push([name, detail]); },
     createSelectorQuery: () => { let id; const q = { select: (s) => { id = s; return q; }, fields: () => q, exec: (fn) => fn([nodes[id] ? { node: nodes[id], width: 1, height: 1 } : null]) }; return q; } };
   cfg.lifetimes.attached.call(vm);
@@ -164,8 +164,9 @@ function mount({ gl = true, reduced = false, look = 'stardust', film = look === 
   const run = async (ms) => { for (let t = 0; t < ms; t += 16) { now += 16; queue.splice(0).forEach((f) => f()); await beat(); } };
   const y = (n) => vm.data.box.top + vm.data.box.mid + vm.data.shift + n * vm.data.box.ph;
   const touch = (type, n) => { const t = { clientX: 100, clientY: y(n) }; vm[type]({ touches: type === 'onUp' ? [] : [t], changedTouches: [t] }); };
+  const go = () => { vm.data.data = { ...vm.data.data, wait: false }; watch(); };
   const life = (n) => cfg.pageLifetimes[n].call(vm), watch = () => cfg.observers['show, data'].call(vm, vm.data.show, vm.data.data);
-  return { vm, log, run, beat, touch, watch, hide: () => life('hide'), show: () => life('show'), end() { cfg.lifetimes.detached.call(vm); Object.assign(global, { wx: was.wx, Component: was.Component, Behavior: was.Behavior }); Date.now = was.now; } };
+  return { vm, log, run, beat, touch, watch, go, hide: () => life('hide'), show: () => life('show'), end() { cfg.lifetimes.detached.call(vm); Object.assign(global, { wx: was.wx, Component: was.Component, Behavior: was.Behavior }); Date.now = was.now; } };
 }
 
 test('打开是合着的，点下半页翻开，落稳换回二维画布；画每一面的毫秒数都报出来', async () => {
@@ -256,9 +257,9 @@ const until = async (m, ok, what, max = 9000) => { for (let t = 0; t < max; t +=
 const ticket = { image: 'cover.jpg', title: '最后一件失物', sub: '城市定向', tag: '已通关', go: '查看记录' };
 for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
   test(`${look}：一条走到票夹，停两次；画它的画布都收了，离开贴图放干净`, async () => {
-    const m = mount({ look, film: true, data: { ticket } }), d = m.vm.data;
+    const m = mount({ look, film: true, data: { ticket, wait: true } }), d = m.vm.data;
     try {
-      await until(m, () => d.ready, '第一格');
+      await until(m, () => m.vm._job.sceneBook, '备好'); m.go(); await until(m, () => d.ready, '第一格');
       assert.ok(m.log.open.slice(4).every((c) => c.width === 1), '贴图传完，画它的画布都收了');
       assert.deepEqual([d.scene, d.btn, d.wallet], [true, '', false]);
       await until(m, () => d.btn === '盖章', '盖章'); assert.equal(d.headOn, true); assert.deepEqual(d.head.map((v) => v.t), ['第3处', '12月23日']);
@@ -273,6 +274,32 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
     assert.ok(m.log.freed > 0); assert.equal(m.log.freed, m.log.made); assert.equal(m.vm._job, null);
   });
 }
+
+for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：先在底下备好；动起来以后不解图、不烘图、不编着色器、不传大图、不发大的 setData；每一段有打点`, async () => {
+  const m = mount({ look, film: true, data: { ticket, wait: true } }), d = m.vm.data, moving = () => m.vm._job.film;
+  try {
+    await until(m, () => m.vm._job.sceneBook, '备好'); await m.run(400); assert.deepEqual([d.wait, d.ready, d.btn, !!moving()], [true, false, '', false], '还没轮到就露面了'); assert.ok(m.log.heavy().slice(0, 4).every((n) => n > 0), `计数没接上 ${m.log.heavy()}`);
+    const was = m.log.heavy(); m.go(); await m.run(48); assert.deepEqual([d.wait, d.ready], [false, true], '备好了却没马上演');
+    await until(m, () => d.btn === '盖章', '盖章'); m.vm.onButton(); await until(m, () => d.btn === '回到票夹', '回到票夹');
+    m.vm._job.film.hand.go(-1); await m.run(1200); m.vm.onButton(); await until(m, () => m.log.events.some(([e]) => e === 'done'), '演完');
+    assert.deepEqual(m.log.heavy(), was, '[解图, 着色器, getImageData, 传大图, 大 setData]'); assert.deepEqual([...new Set(m.vm.marks().map((q) => q.name))], ['pass', 'press', 'tally', 'hand', 'home']); assert.ok(m.vm.marks().every((q) => q.to > q.from && q.worst < 40));
+  } finally { m.end(); }
+});
+
+test('点了才开始备、备得慢：走短版，从摊开等盖章接；备好以前不露面；画不出来的那一套也等轮到才露', async () => {
+  const m = mount({ look: 'paper', film: true }), d = m.vm.data; try { await until(m, () => d.ready, '第一格'); await m.run(64); assert.equal(d.btn, '盖章'); assert.ok(!feels(m).includes('slam')); } finally { m.end(); }
+  const w = mount({ look: 'paper', film: true, gl: false, data: { wait: true } }); try { await w.run(200); assert.deepEqual([w.vm.data.wait, w.vm.data.btn], [true, '']); w.go(); assert.equal(w.vm.data.btn, '回到票夹'); } finally { w.end(); }
+});
+
+test('在底下等着的时候切后台、显卡被收走：回来重备一本，轮到了照样演', async () => {
+  const m = mount({ look: 'paper', film: true, data: { ticket, wait: true } }), d = m.vm.data;
+  try { await until(m, () => m.vm._job.sceneBook, '备好'); const old = m.vm._job; old.gl.isContextLost = () => true; m.hide(); m.show(); assert.notEqual(m.vm._job, old, '还拿着画不出来的那本'); await until(m, () => m.vm._job.sceneBook, '重备'); assert.equal(d.wait, true); m.go(); await until(m, () => d.ready, '第一格'); } finally { m.end(); }
+});
+
+test('按下去都应一声：按钮、盖着动画的时候点、等着按的时候点', async () => {
+  const m = mount({ look: 'paper', film: true, data: { wait: true } }), d = m.vm.data, more = (f) => { const n = feels(m).length; f(); return feels(m).slice(n); }, tap = () => { m.touch('onDown', 0.5); m.touch('onUp', 0.5); };
+  try { await until(m, () => m.vm._job.sceneBook, '备好'); m.go(); await m.run(48); assert.deepEqual(more(tap), ['tick']); await m.run(48); assert.deepEqual(more(tap), ['tick'], '等盖章的时候点了没回应'); assert.deepEqual(more(() => m.vm.onButton()), ['press']); } finally { m.end(); }
+});
 
 test('点一下跳到下一个要按的地方，紧跟着的第二下不把页翻走；手翻一半松手落回去；停在第一页按回票夹先翻回来', async () => {
   const m = mount({ look: 'paper', film: true }), d = m.vm.data, tap = () => { m.touch('onDown', 0.5); m.touch('onUp', 0.5); };

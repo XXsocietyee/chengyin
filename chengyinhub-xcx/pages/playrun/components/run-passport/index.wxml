@@ -1,5 +1,5 @@
 <!-- 护照。整条是整屏一张 WebGL；它画不出来才用平页：上下两张二维画布，翻的时候换成 WebGL 那张，落稳再换回来 -->
-<view wx:if="{{on}}" class="rp" catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onCancel"
+<view wx:if="{{on}}" class="rp {{wait ? 'is-wait' : ''}}" catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onCancel"
       aria-role="button" aria-label="{{say}}">
   <canvas wx:if="{{scene}}" type="webgl" id="scene" class="rp__scene {{ready ? '' : 'is-off'}}" aria-hidden="true" />
   <view wx:else class="rp__box" style="top:{{box.top}}px;height:{{box.h}}px">

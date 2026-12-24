@@ -7,7 +7,7 @@ const [, , look, wh = '390x844', scene = '全', out = __dirname] = process.argv,
   const on = (s) => page.evaluate((q) => [...document.querySelectorAll('#phone *')].some((e) => typeof e.className === 'string' && q.every((c) => e.className.split(/\s+/).some((x) => x === c))), s);
   const until = async (fn, what, ms = 9000) => { for (let t = 0; t < ms; t += 50) { if (await fn()) return; await k.adv(50); } throw new Error(`等不到${what}`); };
   const ready = async () => await on(['rp__scene']) && !(await on(['rp__scene', 'is-off'])), btn = () => on(['rp__btn', 'is-on']);
-  await k.step(0); await k.adv(1500); await snap('结局讲完'); await k.act({ tap: '.se__go' }); if (!(await k.report()).events.some((e) => e.detail.type === 'tale-done')) throw new Error('收下以后没说结局讲完'); await k.act({ call: ['tell', 'passport'] }); await until(ready, '第一格'); // 故事页的 play-order.js 轮到护照时说的
+  await k.step(0); await k.adv(1500); await snap('结局讲完'); await k.adv(6000); /* 底下在备护照，备好了再点才走全的那条 */ await k.act({ tap: '.se__go' }); if (!(await k.report()).events.some((e) => e.detail.type === 'tale-done')) throw new Error('收下以后没说结局讲完'); await k.act({ call: ['tell', 'passport'] }); await until(ready, '第一格'); // 故事页的 play-order.js 轮到护照时说的
   let t = 0; const to = async (ms, name) => { await k.adv(ms - t); t = ms; await snap(name); };
   await to(700, '飞进来'); await to(1950, '掀开'); await to(3000, '连翻'); await to(4500, '照片落上去'); await until(btn, '盖章'); await k.adv(400); await snap('等盖章');
   await k.act({ tap: '.rp__btn' }); t = 0; await to(650, '盖章'); await to(1700 + 900, '再翻三张'); await until(btn, '回到票夹'); await k.adv(400); await snap('清点，等回票夹');
