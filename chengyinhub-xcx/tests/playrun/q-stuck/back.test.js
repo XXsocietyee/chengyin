@@ -19,7 +19,7 @@ async function next(w, at, lag) {
   w.lag = lag; const f = w.film(); w.shell.onNext(); const shown = () => w.page.data.chapterParas.some((p) => p.kind === 'game' && String(p.nodeId) === String(9001 + at)) && w.page.data.nodes.some((n) => n.done && n.nodeId === 9000 + at)
   await w.until(shown, '下一站的卡', lag * 3 / 10 + 3000); await sleep(150); f.stop(); return { l: f.l, once: [...once] }
 }
-const WX = require('node:fs').readFileSync(require('node:path').join(X, 'pages/play/index.wxml'), 'utf8'), IF = (re) => new Function('d', 'plim', 'with (d) { return !!(' + re.exec(WX)[1] + ') }'), OUT = IF(/<block wx:if="\{\{([^"]*)\}\}"><view wx:if="\{\{!\(\(dice/), IN = IF(/<view wx:if="\{\{([^"]*)\}\}" id="diceNext" class="nxd" style="position:relative/), ROW = (d, p) => OUT(d, p) && IN(d, p)
+const WX = require('node:fs').readFileSync(require('node:path').join(X, 'pages/play/index.wxml'), 'utf8'), IF = (re) => new Function('d', 'plim', 'with (d) { return !!(' + re.exec(WX)[1] + ') }'), OUT = IF(/<block wx:if="\{\{([^"]*)\}\}"><block wx:if="\{\{!dice\.way\}\}">\s*<view wx:if="\{\{!\(\(dice/), IN = IF(/<view wx:if="\{\{([^"]*)\}\}" class="nxd" style="position:relative/), ROW = (d, p) => OUT(d, p) && IN(d, p)
 const clean = (w, r) => { const seen = [...new Set(r.l.flatMap((x) => x.up))]; BAD.forEach((b) => assert.ok(!seen.includes(b), b + ' 出来了：' + w.line(r.l))); assert.deepEqual(r.once, []) }
 
 for (const lag of [100, 3000, 8000]) test(`第二章第三站，回话 ${lag} 毫秒：老卡不出、不跳到最上面，第四站的卡整个露出来`, async (t) => {
