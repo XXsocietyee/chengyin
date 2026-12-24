@@ -55,7 +55,7 @@ test('没打开（断网）：故事还在，那一站下面有重试，点了�
   off = false; await w.watch(() => w.page.openSheet(w.node(1)), w.can, '题'); clean(assert, w)
 })
 test('玩法一直没消息：等久了把它自己那张带重试的面板放出来，不一直空等', async (t) => {
-  const w = await start(t, { serve2: 1 }); const was = w.app.sendRequest; w.app.sendRequest = (r) => (r.url.includes('/advanced/start') ? undefined : was(r))
+  const w = await start(t); const was = w.app.sendRequest; w.app.sendRequest = (r) => (r.url.includes('/advanced/start') ? undefined : was(r))
   w.end(); await sleep(100); assert.equal(w.page.data.advancedPlay.inline, true); await w.until(() => w.page.data.advancedPlay.inline === false, '放出来', 3000); assert.equal(w.cards, 0)
 })
 
@@ -98,8 +98,9 @@ test('没有玩法、只要到达的站：点了就走到达；读到它不替�
   await w.watch(() => w.end(), () => w.done.has(1), '到站'); assert.equal(w.cards, 0); assert.deepEqual(w.sent, [{ n: 1 }]); assert.deepEqual(w.asked, ['开启定位']); assert.ok(w.film.every((r) => r[1] === 'story'))
 })
 test('到站以后还要检定的：不拿站点卡垫着', async (t) => {
-  const w = await start(t), p = w.page; p.arrive = require('../../helpers/route-playthrough-page.js').loadPageConfig().arrive; const was = w.app.sendRequest, got = []
-  w.app.sendRequest = (r) => (r.url === '/api/play/arrive' ? setImmediate(() => r.success({ code: 500, errorCode: 'CHECK_REQUIRED' })) : r.url === '/api/play/encounter' ? (got.push(1), setImmediate(() => r.success({ code: 200, data: { roleView: { a: 1 } } }))) : was(r))
+  const w = await start(t), p = w.page, was = w.app.sendRequest, got = []
+  p.arrive = require('../../helpers/route-playthrough-page.js').loadPageConfig().arrive; p._withThoughtSync = () => Promise.resolve({ code: 500, errorCode: 'CHECK_REQUIRED' })   // 真的 arrive，回执换成要检定
+  w.app.sendRequest = (r) => (r.url === '/api/play/encounter' ? (got.push(1), setImmediate(() => r.success({ code: 200, data: { roleView: { a: 1 } } }))) : was(r))
   w.end(); await w.until(w.can, '题'); await w.give('choice', true); await w.go(); await w.until(() => p.data.stationRole, '问到检定'); assert.equal(w.cards, 0); assert.equal(got.length, 1)
 })
 test('到站被拦、能申诉的：再点这一站能申诉', async (t) => {
