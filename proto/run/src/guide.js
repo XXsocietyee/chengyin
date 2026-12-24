@@ -28,7 +28,8 @@ const GUIDE = (() => {
   const READ = 2500, AGAIN = 4000, WORD = 1200;   // 大字读多久才换；没动静隔多久再示范；输赢至少停多久
   const PHONE = '<svg viewBox="0 0 44 44" aria-hidden="true"><g><rect x="13" y="5" width="18" height="34" rx="4.500"/><path d="M19.500 34h5"/></g><path class="a" d="M6.500 15.500c-2.200 4-2.200 9 0 13M37.500 15.500c2.200 4 2.200 9 0 13"/></svg>';
   /* 一行大字，站在开场那两行的正中间。shake 时前面有手机 */
-  const line = (pm, shake) => { const e = h('p', {class: 'dz__lead dz__how' + (shake ? '' : ' up'), role: 'status', 'data-noink': ''}); if (shake) e.innerHTML = PHONE; e.append(h('b', {text: shake ? '摇一摇手机' : '往上划，掷出去'})); pm.append(e); return e; };
+  const UP = '<svg viewBox="0 0 44 44" aria-hidden="true"><path class="u" d="M22 37V8M10 20L22 8l12 12"/></svg>';
+  const line = (pm, shake, mid) => { const e = h('p', {class: 'dz__lead dz__how' + (mid ? ' mid' : ''), role: 'status', 'data-noink': ''}); if (shake || mid) e.innerHTML = shake ? PHONE : UP; if (mid) { e.style.top = mid[0] + 'px'; e.style.fontSize = mid[1] + 'px'; } e.append(h('b', {text: shake ? '摇一摇手机' : '往上划，掷出去'})); pm.append(e); return e; };
   const wave = e => { const s = e.querySelector('svg'); if (!s || DICE.still()) return; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); };
   /* 输赢。off() 等它站够了再收 */
   function word(pm, ok, a, b) { const t0 = performance.now(), e = h('div', {class: 'dz__word ' + (ok ? 'ok' : 'no'), role: 'status'}, h('b', {text: ok ? '你赢了！' : '你输了'}), ok && a < b ? null : h('span', {text: a + ' 比 ' + b})); pm.append(e); let gone = null;
