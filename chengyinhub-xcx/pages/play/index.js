@@ -4322,7 +4322,7 @@ Page({
           if (kitHere) {
             items.push({ kind: 'kit', nodeId: b.nodeId, mood: curMood }); kitPlaced = true;
           }
-          if (!readOnly) { pushVoices(b.nodeId); this._quizParas(b.nodeId, (history && history.done === true ? history.story : n.story), (it) => items.push(Object.assign({ mood: curMood, odd: curOdd }, it))); }
+          if (!readOnly) { pushVoices(b.nodeId); this._quizParas(b.nodeId, (history && history.done === true ? history.story : n.story), (it) => items.push(Object.assign({ mood: curMood, odd: curOdd, say: true }, it))); }
           const story = history && history.done === true ? history.story : n.story;
           if (story) push(story, '', history && history.readOnly);
           const read = this._arrivalReadingFor(b.nodeId);   // §27.3 到达读数:作者叙事,接在这一站手记后
@@ -4411,7 +4411,7 @@ Page({
     if (inlineKit && !kitPlaced && !this._playKitNodeId) items.push({ kind: 'kit', mood: curMood });
     // 存量章节没有块流:检定仍可内嵌;完整块流只在其所属的未完成节点处铺。
     if (inlineCheck && !(blocks && blocks.length)) items.push({ kind: 'journeyCheck', nodeId: check.nodeId, mood: curMood });
-    this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
+    storyContinuous.sayOnce(items, this._dice && this._dice.after); this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
     guardFlowDeadEnd(this, items, !readOnly && cutNode, chap0, (n) => storyGameEntry(n, curMood));   // r17-L03 渲染不变量:截断处流末无站卡也无能点的章末行 ⇒ 补站卡 + 上报一次(utils/story-tap.js)
     if (holdCover) flowWalk.placeChapterCover(items, Object.assign({ kind: 'cover', text: '', url: String(chap0.cover) }, this._dicePic(chap0)));
     if (!readOnly && claims.length) this._claimThoughts(claims);
