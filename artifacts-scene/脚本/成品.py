@@ -10,7 +10,7 @@ AM, CY = np.array([1, .52, .10]), np.array([.10, .78, 1.]); xx, yy = np.meshgrid
 def pal(a, p):
     if p == 'default': return a
     bg, ac, a2, _ = [lin(c) for c in SK[p]]; wa = np.maximum(a[..., 0] - a[..., 2], 0) / .9; co = np.maximum(a[..., 2] - a[..., 0], 0) / .9
-    rest = np.maximum(a - wa[..., None] * AM - co[..., None] * CY, 0); g = rest.mean(-1) + .10 * co + .10 * wa; t = bg / bg.mean(); t = t / t.mean() * .7 + .3; q = lambda c, r: c / max(lum(c), .12) * lum(r) * .92
+    rest = np.maximum(a - wa[..., None] * AM - co[..., None] * CY, 0); g = rest.mean(-1) + .10 * co + .10 * wa; t = bg / bg.mean(); z = .3 if p == 'yellow' else .7; t = t / t.mean() * z + 1 - z; q = lambda c, r: c / max(lum(c), .12) * lum(r) * .92
     return g[..., None] * t * 1.12 + np.minimum(co, 9)[..., None] * q(a2, CY) * .9 + wa[..., None] * q(ac, AM) * .9
 def look(a):
     a = a * 1.45; hot = np.minimum(np.maximum(a - .8, 0), 4); a = a + sum(m * np.stack([gf(hot[..., i], s) for i in range(3)], -1) for m, s in ((.035, 14), (.05, 60)))
