@@ -94,3 +94,11 @@ test('前半等故事页：慢慢停在 STAY，画面自己接着动；放行了
     assert.equal(at.at(-1)[0], K.HAND); assert.ok(n - 9000 < K.HAND - K.STAY + 500, k + ' 放行以后不拖')
   })
 })
+test('票夹还没打开就先取：骰子的分包、这一套的图、故事页的分包，按这个先后；哪一套和票夹页认的一样', async () => {
+  const seen = [], req = (p) => (/stuff/.test(p) ? { early: (o) => seen.push('图' + o.style), palOf: () => 'default' } : /pet-choice/.test(p) ? { current: () => 'peng' } : { kit: () => ({}) }), m = { exports: {} }
+  req.async = (p) => { seen.push(/playrun/.test(p) ? 'run' : 'play'); return Promise.resolve({}) }
+  new Function('module', 'exports', 'require', fs.readFileSync(path.join(E, 'ahead.js'), 'utf8'))(m, m.exports, req)
+  await m.exports.fetch('{"style":"paper"}'); assert.deepEqual(seen, ['run', '图PAPER', 'play'])
+  const js = read('subpackageMember/signup/index.js'), at = js.indexOf('function lookStyle(json)'), look = new Function(js.slice(at, js.indexOf('\n}', at) + 2) + ';return lookStyle')()
+  ;['{"style":"cyber"}', '{"style":"旧的"}', '', '坏的', 'null'].forEach((j) => assert.equal(m.exports.lookOf(j), look(j), j))
+})

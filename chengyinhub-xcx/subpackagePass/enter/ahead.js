@@ -27,4 +27,17 @@ async function warm(rest) {
   }
   warmed = true
 }
-module.exports = { warm, get warmed() { return warmed }, pack, has: (name) => !!here[name], RETRY }
+/** 手里有一张还没开局的掷骰票，票夹还没打开：先用到的先取，骰子的分包、这一套的图、故事页的分包。没取到不要紧，进票夹还会再取 */
+async function fetch(json) {
+  if (!(await pack('run'))) return
+  const { early, palOf } = require('./stuff.js'), look = lookOf(json)
+  early({ style: look, who: require('../../utils/pet-choice.js').current(), kit: require('./run.js').kit(look), pal: palOf(json) })
+  await pack('play')
+}
+/** look_json → 哪一套，和票夹页的 lookStyle 一个口径 */
+function lookOf(json) {
+  let s = ''
+  try { s = String((JSON.parse(json || '{}') || {}).style || '').toUpperCase() } catch (e) { s = '' }
+  return ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER'].includes(s) ? s : 'STARDUST'
+}
+module.exports = { fetch, lookOf, warm, get warmed() { return warmed }, pack, has: (name) => !!here[name], RETRY }
