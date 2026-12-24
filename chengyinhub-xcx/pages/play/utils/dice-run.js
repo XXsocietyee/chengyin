@@ -114,7 +114,7 @@ function methods(req, tools) {
       this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }), kit.bag(kit.panelItems, tools))
       kit.reading.into(this)
       this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
-      this._diceLook.laid(); if (this._sky) this._diceSet({ ico: kit.icons(LC.colorsFor(this._look)) })
+      this._diceLook.laid(); if (this._sky) this._diceSet({ ico: kit.icons(LC.colorsFor(this._look), /look--paper.*look-palette--default/.test(this.data.lookClass)) })
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       this._diceWallet = kit.wallet.createWallet({ page: this, send: (url, method, data) => req(url, method, data, undefined, true), put: (ticket) => this._diceBook({ ticket }) })

@@ -2,6 +2,7 @@
 'use strict'
 // 结局 → 路线图 → 护照：真的总控和三个真组件同一页走一遍，两头接缝各拍前后几格。
 // node shots.js --out 图.jpg --look stardust [--size 390x844] [--gap 60] [--still] [--sky]     WEB=网页那份的 proto/run/site（站点图、宠物图从那里拿）  PET=缩好的宠物图目录
+//   --big 拼图大一倍
 //   --sky 照手机的 Skyline：外壳和组件之间每一层都当定位基准、裁边
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright'), { buildPage } = require('../../../scripts/dice-shot/page.js')
 const A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A[i + 1] }, on = (k) => A.includes(k), look = arg('--look', 'stardust'), [w, h] = arg('--size', '390x844').split('x').map(Number), GAP = Number(arg('--gap', 60)), OUT = path.resolve(arg('--out', 'seam.jpg')), WEB = process.env.WEB, PET = process.env.PET
@@ -22,6 +23,6 @@ let map = null; if (on('--base')) { const o = {}; new Function('window', fs.read
   for (let i = 0; i < (Number(arg('--after', 10))); i++) { await snap('路线图 ' + i * GAP); head.push(shots.pop()); await go(GAP) }
   /* 后一头 */ if (!on('--still')) await go(3300); const back = []; s = await st(); n = 0; while (!(s.scene === 'passport' && s.step === 'out') && n++ < 240) { await hold(back, `${s.scene} ${s.step}`); await go(GAP); s = await st(); if (s.scene === 'passport' && !s.step) break } const tail = [...back]
   for (let i = 0; i < 11; i++) { s = await st(); await snap(`${s.scene} ${s.step || '收完'} ${i * GAP}`); tail.push(shots.pop()); await go(GAP) }
-  s = await st(); const q = await b.newPage({ viewport: { width: 1600, height: 600 } }), row = (l) => '<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:14px">' + l.map(([k, d]) => `<div>${k}<img style="width:100%;display:block" src="data:image/jpeg;base64,${d.toString('base64')}"></div>`).join('') + '</div>'; await q.setContent(`<body style="margin:6px;background:#444;color:#fff;font:12px sans-serif">${row(head)}${row(tail)}`); await q.waitForTimeout(200); await q.screenshot({ path: OUT, type: 'jpeg', quality: 82, fullPage: true })
+  s = await st(); const q = await b.newPage({ viewport: { width: 1600, height: 600 }, deviceScaleFactor: on('--big') ? 2 : 1 }), row = (l) => '<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:14px">' + l.map(([k, d]) => `<div>${k}<img style="width:100%;display:block" src="data:image/jpeg;base64,${d.toString('base64')}"></div>`).join('') + '</div>'; await q.setContent(`<body style="margin:6px;background:#444;color:#fff;font:12px sans-serif">${row(head)}${row(tail)}`); await q.waitForTimeout(200); await q.screenshot({ path: OUT, type: 'jpeg', quality: 82, fullPage: true })
   await b.close(); fs.unlinkSync(html); console.log(look, w, '点了以后等', wait, '毫秒；最后', JSON.stringify(s), errs.length ? '报错：' + [...new Set(errs)].join('\n').slice(0, 1500) : '没有报错'); process.exit(errs.length ? 1 : 0)
 })().catch((e) => { console.error(e); process.exit(1) })

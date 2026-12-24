@@ -11,7 +11,7 @@ const { skin } = require('../../run-die/engine/skin.js');
 const DIE = require('../../run-die/engine/shader.js');
 const WIN = require('../../run-win/engine/shaders.js');
 const { lightOf } = require('../../run-win/engine/skin.js');
-const { freeCanvas } = require('../../../core/canvas.js');
+const { freeCanvas, loseContext } = require('../../../core/canvas.js');
 
 const NEAR = 1; // 离骰子一屏开始备
 const FAR = 2; // 滑开两屏放掉
@@ -71,8 +71,7 @@ function createReady({ parts, tick, look, room, pen, gl, art }) {
     if (!glass) return;
     const { canvas, ctx } = glass;
     glass = null;
-    const lose = ctx.getExtension('WEBGL_lose_context');
-    if (lose) lose.loseContext();
+    loseContext(ctx);
     freeCanvas(canvas);
   };
   const empty = () => {

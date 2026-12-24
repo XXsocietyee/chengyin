@@ -10,7 +10,7 @@
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
 const RF = require('./timeline.js');
 const FV = { WAIT_MS: 2500, MAX_MS: 9000 };   // 同 pages/play/utils/fly-video.js：没开播退回动画、片子卡住当播完
-const { beside } = require('./beside.js');   // 开了掷骰:「我」、旗、起点怎么错开
+const BY = require('./beside.js');   // 开了掷骰:「我」、旗、起点怎么摆,镜头怎么让开「跳过」,走过的线连到哪
 const { shift, dimOf } = require('../../utils/far.js');   // 垫在底下的场景远景
 const FS = require('./fly-sky.js');   // Skyline:worklet 在 UI 线程驱动相机与标记(没有 wx.worklet 时退回逐帧 setData)   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
 // 开场彩纸(原型 celebrate):拉回全线后、路线卡之前放一次。第六轮:物理在 playkit(进游玩页即预下载),按需异步载入,不占 pages/play 体积
@@ -21,7 +21,7 @@ const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本�
 const QUICK_WAIT_MS = 900;   // 第一章前这一遍:片子这么久没开播就走动画
 const QUICK_IMG_MS = 300;    // 底图这么久没到就先飞
 const TICK = 33;
-const PAD = { stardust: '#05060c', paper: '#d6c29c', survival: '#8c99a6', cyber: '#0a0c18' };   /* ds-ok 代码画的底四边的颜色:镜头斜着看,图外面接着是它 */
+const PAD = { stardust: '#05060c', paper: '#d6c29c', survival: '#ccd6e1', cyber: '#0a0c18' };   /* ds-ok 代码画的底四边的颜色:镜头斜着看,图外面接着是它 */
 const SKY = 150;   // Skyline:逻辑层写帧间隔(ms),视图层 transition 补间
 const SAMPLE = 50;   // this.animate 取样间隔(ms,时间线时间)
 const STATE_MS = 50; // 离散状态循环
@@ -136,9 +136,11 @@ Component({
       this._leg = leg; this._top = leg ? 0.52 : 0.6;   // 跟随点 = 消失点(原型 VMap top:开场 .6、章间 .52)
       this._tl = leg
         ? RF.legTimeline(L, { W, H, a: card.a, b: card.b, meters: card.meters, minutes: card.minutes, reduced: !!this.data.reducedMotion })
-        : RF.timeline(L, { W, H, quick: this._quick });
+        : card.dice ? BY.opening(L, { W, H, quick: this._quick }) : RF.timeline(L, { W, H, quick: this._quick });
+      const cut = card.dice ? BY.chop(L) : RF.segments(L, 6, 0.6);
+      if (card.dice) { const at = this._tl.frameAt; this._tl.frameAt = (t) => { const f = at(t); f.me = BY.head(cut, f.d); return f; }; }   // 「我」就站在画出来的线头上
       const pts = L.stopPts;
-      this._by = card.dice ? beside(this._tl, L, { W, H, top: this._top, look: this.data.drawn || !this.data.img ? this.data.look : '', long: leg && this._tl.b === pts.length - 1 }) : null;
+      this._by = card.dice ? BY.beside(this._tl, L, { W, H, top: this._top, look: this.data.drawn || !this.data.img ? this.data.look : '', long: leg && this._tl.b === pts.length - 1 }) : null;
       // KNOWN 11:站号按站编;stopPts[0] 是第 1 站时 first = 1
       const first = L.first ? 1 : 0; this._first = first;
       const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1 + first }));
@@ -147,7 +149,7 @@ Component({
       const ms = motionScale(); const tl = this._tl;
       // perf 第五轮:亮线 / 白光不再起跑时给每段挂一条带延时的过渡(几百个待播动画 = 几百个合成层常驻 3D 平面);
       //   _state 每 50ms 只给线头所在段挂 cur、白光经过的几段挂 sw(各自 --lt / --st 一次滑完),走过的段 on 静态亮
-      const segs = RF.segments(L, 6, 0.6).map((g) => {
+      const segs = cut.map((g) => {
         const a = tl.timeAtD ? tl.timeAtD(g.c) : null; const b = tl.timeAtD ? tl.timeAtD(g.c + g.len) : null;
         if (a == null) return Object.assign(g, { ln: 1, lt: 0 });
         return Object.assign(g, { ln: 0, lt: Math.max(0, Math.round(((b == null ? a : b) - a) * ms)) });
@@ -254,11 +256,13 @@ Component({
         const sky = this.renderer === 'skyline';
         this._wk = sky ? FS.start(this, t0) : null;
         this._anim = sky ? !!this._wk : typeof this.animate === 'function' && this._animate(t0);
+        if (this._by && !this._anim) this._litD();   // 逐帧写的时候,线也照这一帧走了多远画
         if (!this._litByD) this.setData({ litMode: 'go', sky, wk: !!this._wk });
         const loop = () => {
           const t = this._now();
           if (t >= this._tl.T_END) { this._settle(this._tl.T_END); return; }
           if (this._anim) this._state(this._tl.frameAt(t)); else this._safeRender(t);
+          if (this._by && !this._anim) { this._timer = setTimeout(loop, TICK); return; }   // 没有补间,线和「我」同一格写,写密一点
           this._timer = setTimeout(loop, this._anim ? (this.data.lite ? STATE_MS_LITE : STATE_MS) : sky ? SKY : TICK);
         };
         loop();
@@ -272,10 +276,10 @@ Component({
       const W = this._W || 390; const H = this._H || 844; const top = this._top || 0.6; const pts = this._pts || [];
       const cam = []; const far = []; const mk = {}; const ring = []; const flag = []; const bar = [];
       const push = (k, v) => { (mk[k] || (mk[k] = [])).push(v); };
-      const rm = this.data.reducedMotion;
-      for (let t = t0; ; t = Math.min(T, t + SAMPLE)) {
+      const rm = this.data.reducedMotion; const step = !this._by ? SAMPLE : this._quick ? 16 : 25; const ts = []; const ds = [];
+      for (let t = t0; ; t = Math.min(T, t + step)) {
         const f = tl.frameAt(t); const c = f.cam; const offset = +((t - t0) / (T - t0 || 1)).toFixed(5);
-        cam.push({ matrix3d: RF.camMatrix(c), offset }); far.push({ translate: shift(c, this._L, W, H), offset });
+        ts.push(offset); ds.push(f.d); cam.push({ matrix3d: RF.camMatrix(c), offset }); far.push({ translate: shift(c, this._L, W, H), offset });
         const at = (q, sc, o = [0, 0]) => { const p = q && RF.project(c, q, W, H, top); return { matrix: p ? [sc, 0, 0, sc, +(p.x + o[0]).toFixed(1), +(p.y + o[1]).toFixed(1)] : [1, 0, 0, 1, -999, -999], offset }; };
         f.pin.forEach((p, i) => { push(i, at(pts[i + 1], p.sc)); (ring[i] || (ring[i] = [])).push({ scale: [p.rs, p.rs], opacity: p.ro, offset }); });
         push('s', at(pts[0], 1)); push('f', at(pts[pts.length - 1], 1)); push('m', at(f.me, 1, this._by ? this._by.me(t) : undefined));
@@ -287,6 +291,7 @@ Component({
       try {
         this.animate('.m3__cam', cam, dur); if (this._farOn()) this.animate('.m3__far', far, dur);
         Object.keys(mk).forEach((k) => this.animate('#mk' + k, mk[k], dur));
+        if (this._by) this._segs.forEach((g, i) => { const k = BY.frames(g, ts, ds); if (k) this.animate('#sg' + i, k.map((q) => ({ translateX: +q[1].toFixed(1), offset: +q[0].toFixed(6) })), dur); });
         ring.forEach((r, i) => this.animate('#mkr' + i, r, dur));
         this.animate('#mkfc', flag, dur);
         if (bar.length) this.animate('.m3eta__bar', bar, dur);
@@ -296,7 +301,7 @@ Component({
     _farOn() { const f = (this.data.bleed || {}).far; return !!(f && f.tiny); },
     _clearAnim() {
       const sels = ['.m3__cam', '.m3__far', '#mkfc', '.m3eta__bar', '.m3lv__b', '#mks', '#mkf', '#mkm'];
-      (this.data.pins || []).forEach((p, i) => sels.push('#mk' + i, '#mkr' + i));
+      (this.data.pins || []).forEach((p, i) => sels.push('#mk' + i, '#mkr' + i)); if (this._by) this._segs.forEach((g, i) => sels.push('#sg' + i));
       sels.forEach((sel) => { try { this.clearAnimation(sel); } catch (e) { /* 节点不在 */ } });
     },
     /** 落到时间线的 t(静态写出),再把动画收掉:先写静态、回调里清,中间不闪回首帧 */
@@ -395,7 +400,7 @@ Component({
       const pvars = '--s:' + sQ(f.cam.s) + (this._litByD ? ';--d:' + f.d.toFixed(1) : '');
       const sg = this._segs || []; let litN = 0; let swA = 0; let swB = 0;
       while (litN < sg.length && sg[litN].c + sg[litN].len <= f.d + 0.1) litN++;
-      const litCur = litN < sg.length && f.d > sg[litN].c ? litN : -1;
+      const litCur = litN < sg.length && f.d > sg[litN].c && (!this._by || this._litByD) ? litN : -1;
       if (!leg && sg.length && sg[0].sa != null) { while (swA < sg.length && t >= sg[swA].sb + 60) swA++; swB = swA; while (swB < sg.length && t >= sg[swB].sa) swB++; }
       const lvN = leg ? f.lvN : f.lvN + (this._first || 0) + (t >= tl.rideEnd ? 1 : 0);
       const eta = f.eta || { m: 0, min: 1 };

@@ -24,7 +24,7 @@ test('进度钟:每个钟一圈分段环(最多 12 段)+ 值/格;没有钟 = 空
 
 test('进度钟画在顶栏进度药丸左边,复用 ring.wxs;没有钟不渲染', () => {
   const w = read('pages/play/index.wxml');
-  assert.match(w, /<view class="hud-clk" wx:for="\{\{hudClocks\}\}" wx:key="key" aria-label="\{\{item\.label\}\} \{\{item\.t\}\}"><image class="hud-clk__r" src="\{\{ring\.svg\(item\.segs\)\}\}"[^>]*\/><text>\{\{item\.t\}\}<\/text><\/view><view class="theme-gpill lk-num"/);
+  assert.match(w, /<view class="hud-clk" wx:for="\{\{hudClocks\}\}" wx:key="key" aria-label="\{\{item\.label\}\} \{\{item\.t\}\}"><image class="hud-clk__r" src="\{\{ring\.svg\(item\.segs\)\}\}"[^>]*\/><text>\{\{item\.t\}\}<\/text><\/view><view class="gpill-hit"[^>]*><view class="theme-gpill lk-num"/);
   assert.match(read('pages/play/utils/play-hud-overlays.js'), /hudRpg: card\.attributes\.length \? rpgCells\(card\) : \[\], hudClocks: hudClocks\(card\),/);
 });
 

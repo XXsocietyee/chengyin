@@ -82,7 +82,7 @@ const EASE_IO = bezier(0.42, 0, 0.58, 1);             // CSS ease-in-out(终点�
 function timeline(L, opt) {
   opt = opt || {}; const W = opt.W || 390; const H = opt.H || 844; const q = !!opt.quick;   // quick:第一章前这一遍,从出现到「进入第一章」能按共 4 秒(QUICK_MS),没有黑幕
   const T_BLACK = q ? 0 : (opt.load == null ? T_LOAD : opt.load) + T_WAIT;
-  const ov = coverView(L, W, H, overview(L, W, H * 0.74)); const total = L.total;
+  const ov = (opt.wide || ((v) => v))(coverView(L, W, H, overview(L, W, H * 0.74))); const total = L.total;
   const pins = Math.max(0, L.stopPts.length - 2);
   const pinD = []; for (let k = 1; k <= pins; k++) pinD.push(routeDist(L, k));
   const SP = q ? 1100 : 2400; const R0 = SP * 0.55; const RIDE = q ? 1500 : clamp(total / 420 * 1000, 3200, 6000); const ACC = q ? 400 : 900; const DEC = q ? 300 : 700;
