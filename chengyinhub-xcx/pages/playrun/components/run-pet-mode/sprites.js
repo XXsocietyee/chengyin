@@ -61,4 +61,4 @@ function createSprites(make, on) {
     free() { Object.keys(pool).forEach(k => { pool[k].width = pool[k].height = 1; delete pool[k]; }); }
   };
 }
-module.exports = { createSprites };
+module.exports = { shine, fill, hull, createSprites };

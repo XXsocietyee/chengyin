@@ -1,32 +1,37 @@
-/* 比大小：你掷一下它掷一下，先赢两把算赢，不会打平。照原型 play3d.js 的 dice；骰子是 dice 组那颗二十面的，所以从 1 比到 20。
-   骰子由组件去滚（view.die），停稳了喂一个 {type:'land'} 进来才往下走；一直没有就过 WAIT 自己走，不会卡住。 */
-const K = require('./_kit.js'), WAIT = 6000, R = 2.35, SIDES = 20;
-const face = s => 1 + Math.floor(K.rnd(s) * SIDES);
-const roll = (s, n, then) => { s.die = { n, k: s.die.k + 1, t0: s.t, on: 1 }; K.buzz(s, 'tick'); K.later(s, WAIT, then); };
+/* 比大小：你掷一下它掷一下，先赢两把算赢，不会打平。照原型 play3d.js 的 dice：六面骰，从 1 比到 6。
+   骰子的滚法在 ../die.js 的 cube，位置和朝向就存在 state 里，停稳了自己往下走。
+   点数：两边都老老实实掷。撞上了它换一个：你 1 它换大，你 6 它换小，你 2～5 它有 LET 的机会换小。这样你每把赢的机会是 (15 + 1 + 4×LET) / 36 = 0.4775，和原来一样。 */
+const K = require('./_kit.js'), { cube } = require('../die.js'), LET = .2975;
+const face = s => 1 + Math.floor(K.rnd(s) * 6);
+/* n 你的，m 它老实掷出来的；a 换大换小，b 换成那一边的第几个，都是 0～1 */
+function other(n, m, a, b) { if (m !== n) return m; const low = n === 6 || n > 1 && a < LET; return low ? 1 + Math.floor(b * (n - 1)) : n + 1 + Math.floor(b * (6 - n)); }
+const roll = (s, n) => { cube.roll(s.die, n, () => K.rnd(s)); K.buzz(s, 'tick'); };
+/* 走到 to 才停；减弱动态直接到 */
 const walk = (s, to, max, dt) => { if (s.reduced) { s.pet.d = to[0]; s.pet.x = to[1]; return true; } return K.go(s, to[1], to[0], dt, max); };
 function you(s) { s.st = 'you'; s.a = s.b = 0; s.idle = 0; }
-module.exports = K.define('dice', {
+const land = {
+  mine(s) { s.a = s.die.n; K.tone(s, 440, .15, .14); K.later(s, 500, 'go'); },
+  his(s) { s.b = s.die.n; s.st = 'show'; const w = s.a > s.b; if (w) s.me++; else s.him++; K.act(s, w ? 'sad' : 'cheer', 1300); K.say(s, w ? 'lose' : 'win'); K.tone(s, w ? 700 : 200, .3, .16); K.later(s, 1500, 'more'); }
+};
+module.exports = Object.assign(K.define('dice', {
   pu: 4.2,
-  init(s) { const D = K.C.distRow(s.cam, .72); Object.assign(s, { D, home: [D + 2, -(s.cam.wide(D + 2) / 2 - 2.4)], me: 0, him: 0, die: { n: SIDES, k: 0, t0: 0, on: 0 }, way: '' }); s.pet.d = s.home[0]; s.pet.x = s.home[1]; you(s); },
+  init(s) { const D = K.C.distRow(s.cam, .72); Object.assign(s, { D, home: [D + 2, -(s.cam.wide(D + 2) / 2 - 2.4)], me: 0, him: 0, die: cube.spawn(D, 0), way: '' }); s.pet.d = s.home[0]; s.pet.x = s.home[1]; you(s); },
   on: {
-    mine(s) { s.die.on = 0; s.a = s.die.n; K.tone(s, 440, .15, .14); K.later(s, 500, 'go'); }, go(s) { s.st = 'him'; s.way = 'to'; },
-    his(s) { s.die.on = 0; s.b = s.die.n; s.st = 'show'; const w = s.a > s.b; if (w) s.me++; else s.him++; s.way = ''; s.pet.flip = false; s.pet.d = s.home[0]; s.pet.x = s.home[1]; s.pet.v = 0; K.act(s, w ? 'sad' : 'cheer', 1300); K.say(s, w ? 'lose' : 'win'); K.tone(s, w ? 700 : 200, .3, .16); K.later(s, 1500, 'more'); },
+    go(s) { s.st = 'him'; s.way = 'to'; },
     more(s) { if (s.me > 1 || s.him > 1) K.end(s, s.me > 1, { word: s.me + ' : ' + s.him }); else you(s); }
   },
-  input(s, ev) {
-    if (ev.type === 'btn' && s.st === 'you') { s.st = 'roll'; roll(s, face(s), 'mine'); }
-    else if (ev.type === 'land' && s.die.on) { const then = s.st === 'roll' ? 'mine' : 'his'; s.die.on = 0; s.tm = s.tm.filter(q => q.name !== then); K.later(s, 0, then); }
-  },
+  input(s, ev) { if (ev.type === 'btn' && s.st === 'you') { s.st = 'roll'; roll(s, face(s)); } },
   step(s, dt) {
-    /* 站到骰子左边再掷：骰子在另一块画布上，永远压在宠物前面 */
-    if (s.way === 'to' && walk(s, [s.D - .5, -(R + s.cam.pu * .34)], 22, dt)) { K.stand(s); K.hop(s, 1); let m = face(s); if (m === s.a) m = m % SIDES + 1; roll(s, m, 'his'); s.way = 'back'; }
+    /* 它站到骰子跟前掷，掷完就往回走 */
+    const c = s.die; if (s.way === 'to' && walk(s, [-c.p[2] - 2.2, c.p[0]], 22, dt)) { K.stand(s); K.hop(s, 1); const m = face(s); roll(s, other(s.a, m, K.rnd(s), K.rnd(s))); s.way = 'back'; }
     else if (s.way === 'back' && walk(s, s.home, 16, dt)) { s.way = ''; s.pet.flip = false; K.stand(s); }
+    const r = cube.step(c, dt, s.reduced); if (r === 'hit') { K.buzz(s, 'bounce'); K.puff(s, -c.p[2], c.p[0], 1); } else if (r) land[s.st === 'roll' ? 'mine' : 'his'](s);
   },
   view(s) {
-    const d = s.die, word = (id, n, x, on) => ({ id, text: String(n), d: s.D + 14, x, u: 8, hv: 5, on: on ? 1 : 0 });
+    const c = s.die, d = -c.p[2], word = (id, n, x, on) => ({ id, text: String(n), d: s.D + 14, x, u: 8, hv: 5, on: on ? 1 : 0 });
     return {
-      things: [].concat(K.dieView(s, d, s.D, 0, R)), words: [].concat(s.a ? word('me', s.a, -8, s.a > s.b && s.b) : [], s.b ? word('him', s.b, 8, s.b > s.a) : []), die: { k: d.k, n: d.n, on: d.on, d: s.D, x: 0, r: R },
+      things: [Object.assign({ id: 'die', img: 'x:cube', die: { p: c.p, q: c.q }, blob: cube.blob(c) }, K.C.put(s.cam, d, c.p[0], 0, 3, 3))], words: [].concat(s.a ? word('me', s.a, -8, s.a > s.b && s.b) : [], s.b ? word('him', s.b, 8, s.b > s.a) : []),
       prog: { n: s.me, of: 2, him: s.him }, btn: s.st === 'you' ? { text: '掷' } : null, hint: s.st === 'you' ? K.hint(s, 'btn', []) : null
     };
   }
-});
+}), { other, LET });
