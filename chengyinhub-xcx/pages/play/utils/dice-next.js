@@ -53,9 +53,11 @@ function create(page, put, now) {
 
   function paint() {
     if (dead) return
-    if (!st || d().navMap) { if (d().dice.next) { put({ next: null }); linked = false } return }
+    if (!st || d().navMap) { if (d().dice.next) { put({ next: null }); linked = false; edges() } return }
     const w = where(d(), st, page._loc), on = clear(d()) || mode !== 'dial' && d().dice.lock && !!going()
+    const fresh = !d().dice.next
     put({ seatH: height(W, w.s === 'noloc'), next: { id: st.nodeId, name: String(st.name), s: w.s, min: w.min, needle: w.needle, map: placed(st), x: 16, y: top(), w: W, mode, seat, top: y, going: going(), back: back && w.s === 'noloc', off: !on } })
+    if (fresh) edges()
     if (!linked) link()
     if (!spot) measure()
   }
@@ -73,6 +75,7 @@ function create(page, put, now) {
     page.createSelectorQuery().select('.fx-story__compass').boundingClientRect((r) => { if (!dead && r && r.height && r.top > 0 && Math.abs(r.top - spot.y) > 0.5) { spot = { y: r.top }; paint() } }).exec()
   }
   /** 展开着的时候正文从卡下面开始，不盖正在读的那几行 */
+  const chart = () => (d().navMap ? d().chrome.contentTop + 272 * W / 750 : 0)   // 小地图和收起它的那颗：字也从它们下面开始，不压半行
   const under = () => (mode === 'open' ? top() + D0 + GAP + height(W, where(d(), st, page._loc).s === 'noloc') + 3 : 0)
   function edges() { if (edge) put({ edge }) }
   function to(m) { if (mode === m) return; mode = m; paint(); edges() }
@@ -166,7 +169,7 @@ function create(page, put, now) {
     },
     locate() { paint(); if (page._diceMapSync) page._diceMapSync() },
     /** 页面量好的两头：展开着时上面让到卡底下 */
-    edge(e) { edge = e; const t = st ? under() : 0; return t > e.top ? { top: t, bottom: e.bottom } : e },
+    edge(e) { edge = e; const t = Math.max(chart(), st ? under() : 0); return t > e.top ? { top: t, bottom: e.bottom } : e },
     get mode() { return mode },
     free() { dead = true; clearInterval(timer); clearTimeout(landT); if (tap) page.onStoryTap = tap },
   }

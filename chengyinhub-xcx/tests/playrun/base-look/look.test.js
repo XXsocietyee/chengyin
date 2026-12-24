@@ -68,3 +68,10 @@ test('慢网：总控有提示条时顶栏下面只剩它；点「再试一次�
   off = false; again(); await w.until(() => !w.stage.c.data.notice && !d().dice.note, '两边都好了', 9000); assert.equal(d().routeNotice, ''); assert.equal(shown(d()), false)
   assert.equal(shown({ loading: false, routeNotice: '网络异常，请重试', dice: { on: false }, storyMap: false }), true, '没开掷骰')
 })
+
+test('大地图底下那张卡跟下一站那张同一身料子；没开掷骰的还是原来的黑底；故事走完罗盘下写「结局」', () => {
+  const css = read('pages/play/index.wxss'), html = read('pages/play/index.wxml'), L = require(path.join(X, 'pages/playrun/components/story-next/look.js'))
+  assert.match(html, /class="story-map__card" style="\{\{dice\.card\}\}"/); assert.match(html, /dice\.walked && allDone \? '结局' : dice\.walked \|\| dice\.near\.text/)
+  for (const [k, was] of [['--nc-card', '#111111'], ['--nk', '#FFFFFF'], ['--nh', '#FFFFFF'], ['--no', '#000000'], ['--nr', '38rpx']]) assert.ok(css.includes(`var(${k}, ${was})`), k)
+  for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (const k of ['--nc-card', '--nk', '--nh', '--no']) assert.match(L.vars(L.tint(look, 'default')), new RegExp(k + ':#[0-9a-fA-F]{6}'))
+})
