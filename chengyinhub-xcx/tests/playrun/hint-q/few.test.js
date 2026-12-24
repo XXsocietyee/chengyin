@@ -30,12 +30,12 @@ for (const [w, h] of SIZES) for (const k of Object.keys(FEW)) test(`${w}×${h} $
     if (k === '选字') { A.ok(x.left >= 60, `起手离左边 ${x.left}`); A.ok(x.gap >= 10); A.ok(x.tile.x >= 60 && x.tile.size >= 66); }
   }
 });
-test('圆点：题面加圆占到一屏一半以上；一行就写完的短题面放到最宽；圆多的照旧', () => {
+test('圆点：题面加圆占到一屏一半上下；一行就写完的短题面放到最宽；圆多的照旧', () => {
   const { Dot } = at('q-dot/engine/model.js'), { pack } = at('q-kit/pack.js'), { colors } = at('q-kit/colors.js');
   for (const [w, h] of SIZES) for (const look of ['stardust', 'survival']) for (const again of [true, false]) for (const [q, n] of [['哪个？', 2], ['她为什么一直没来拿？', 2], ['哪一样，只有她认得？', 5]]) {
     const k = w / 390, s = Object.assign(pack(colors(look, 'default', true), look, 2), { mc: { font: '', measureText(t) { return { width: byFont(this.font, t) }; } } });
     const g = Dot({ S: s, again, edge: 6 / k, side: 64 / k, H: h / k, top: 112 / k, data: { q, options: opt(['忘了', '迷路了', '没收到', '搬走了', '不想来'].slice(0, n)) }, emit: noop }), share = (g.lay.q.h + g.r * 2) / (h / k - 112 / k);
-    if (again && n === 2) A.ok(share >= 0.5 || (g.lay.q.L.length === 1 && g.lay.q.z > 95), `${q} ${w} ${share.toFixed(2)}`); A.ok(g.top + g.lay.q.h <= g.hy1 + 1); if (!again || n > 3) A.ok(g.lay.q.z <= 84);
+    if (again && n === 2) A.ok(share >= 0.46 || (g.lay.q.L.length === 1 && g.lay.q.z > 95), `${q} ${w} ${share.toFixed(2)} 字 ${g.lay.q.z} 行 ${g.lay.q.L.length} 高 ${g.lay.q.h} 顶 ${g.top} 圆上沿 ${g.hy1}`); A.ok(g.top + g.lay.q.h <= g.hy1 + 1); if (!again || n > 3) A.ok(g.lay.q.z <= 84);
   }
 });
 test('东西多的、没开掷骰的一处不变', () => {

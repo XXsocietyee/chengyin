@@ -102,7 +102,7 @@ function Play(o) {
       v.x = cx; v.y = cyy; v.o = v.stub ? v.stub.o : SHIFT[(i * 3) % 8].map((k, j) => k * (j ? 0.6 : 0.2)); // 偏向跟残笔一起来；老题没有，按格号挑，横着少偏，不然切到格子边是一刀直线
       for (let y = 0; y < B.ch; y++) for (let X = 0; X < B.cw; X++) { const q = (cyy + y) * B.RW + cx + X, z = (dist(v, cx + X, cyy + y) - 1) * 0.384 * Math.min(B.cw, B.ch); m.v[q] = z; if (z < 0) id[q] = v.no; }
     });
-    mark(o.area, B.y + (B.py + B.ph) / D + 3, { top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D }, deal);
+    mark(o.area, B.y + (B.py + B.ph) / D + 3, { top: B.y + B.sheet[1] / D, foot: B.y + (B.sheet[1] + B.sheet[3]) / D }, deal, few);
     m0.vs.forEach((v) => { v.off = !!K && K.bad.indexOf(v.i) >= 0; ink(v); });
     // 手指示范时从笔画最多的那一行抹过去
     let top = 0;
@@ -337,7 +337,7 @@ function Play(o) {
     const p = {
       tray: S.tray(L, G.won ? 'won' : wait && G.dim ? 'wait' : ''),
       tiles: m0.tiles.map((b, k) => { const q = L.at(k), off = !!b.v || (tile && (tile.on || tile.up) && tile.b === b); return { k, t: b.t, style: S.tile(C, m, L.size, m0.abc) + S.place(q.x - L.x, q.y - L.y) + (off ? 'opacity:.13;' : '') + (tile && tile.b === b ? 'transform:scale(.95);' : ''), label: b.v ? `${b.t}，已放上，点一下拿回来` : `${b.t}，点一下放进空里` }; }),
-      gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D) + (H.on && H.on.v === v && reduced ? S.glow(C, H.lit) : ''), label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
+      gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D) + (H.on && H.on.v === v && reduced ? S.glow(C, H.lit) : steps && !G.won && !G.wait && v.wrong && m0.char(v) === v.wrong ? S.pale(mat === 'survival' ? C.k : mat === 'stardust' ? '#1b1b1b' : mat === 'cyber' ? C.bg : m.colors.sheet) : ''),   /* ds-ok 画布里的材料色 */ label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
       locked: wait || !!G.won,
     };
     const key = JSON.stringify(p);
@@ -481,6 +481,7 @@ function Play(o) {
     const old = (bad.length ? bad : m0.vs).filter((v) => !v.stub);
     if (old.length) { old.forEach((v) => { v.off = true; ink(v); }); bloom(); m.sync(); if (cy) m.soak(round(old)); }
     G.hurt = now();
+    paint();
     out.set({ said: '不对，换一个字' });
     clock.kick(loop);
   }

@@ -14,7 +14,10 @@ const match = (l, r) => mount({ name: 'match', walk: true, kit: { prompt: '各�
 const sorting = (items) => mount({ name: 'sorting', walk: true, answer: { cats: ['b1', 'b2'], placement: Object.fromEntries(items.map((t, i) => [`i${i + 1}`, i % 2 ? 'b2' : 'b1'])) }, kit: { prompt: '还找得到主人吗？', bins: id('b', ['找得到', '找不到']), items: id('i', items) } });
 const story = (a) => mount({ name: 'story', walk: true, kit: { title: '门关着', body: '里面有人说话，声音很轻。', options: opt(a) } });
 const MULTI = { multi: true, judge: true, answerIds: [], lastOptionIds: [] };
-module.exports = { scenes: {
+const { stubs } = require('../spell-2/stubs.js');
+// 服务器给了残笔的那种（线上就是这种），错字接不上
+const torn = mount({ name: 'spell', walk: true, answer: '渡口', kit: stubs({ type: 'hangman', inputMode: 'pool', title: '捡到的地方？', slots: [0, 1].map((i) => ({ i, kind: 'BLANK', ch: '' })), pool: ['渡', '口', '山', '头'], letterPool: null }, '渡口') });
+module.exports = { scenes: { spell2w: torn,
   pick2: pick(['忘了', '迷路了']), pick4: pick(['她早就忘了这件事', '她找不到这间屋子', '她以为带子没送到', '她已经不住那儿了']),
   multi2: pick(['车票', '手套'], MULTI), multi4: pick(['那盘录音带', '一只旧手套', '半张末班船票', '登记簿'], MULTI),
   image2: image(2), image4: image(4), images2: image(2, MULTI),

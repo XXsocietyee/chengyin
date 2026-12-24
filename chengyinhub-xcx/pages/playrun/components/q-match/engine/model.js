@@ -113,6 +113,7 @@ function createModel(o) {
     if (r.ok || r.off) return;
     r.off = T;
     const { s } = r;
+    if (big && o.step) s.bad = true;   // 弹开以后这一条淡着，看得出刚才错的是哪一对；手再碰就亮回来
     if (hand && hand.s === s) hand.s = null;
     s.vx += KICK[mat];
     drop(o.xs + 6, (r.k + 0.5) * H, 0.9);
@@ -163,6 +164,7 @@ function createModel(o) {
     const k = Math.floor(py / H);
     const s = at(line(py));
     g.rest = 0;
+    S.forEach((q) => { q.bad = false; });
     shows.touch();
     hands += 1;
     hand = { id, s: null, x0: x, y0: py, mv: 0, go: false, left: null, back: [] };
@@ -218,6 +220,7 @@ function createModel(o) {
   function tap(i) {
     const s = S[i];
     if (!s || s.done || g.fin) return;
+    S.forEach((q) => { q.bad = false; });
     shows.touch();
     hands += 1;
     if (s.on && s.on.hold) { resend(); return; }
@@ -386,7 +389,7 @@ function createModel(o) {
       }
     }
     const u = held && !(r && r.t) ? (hand.go ? 1 : 0.6) : s === sel || (want && want.s === s) || (big && nud && nud.s === s) ? 0.6 : 0;     // 一按就拎起来，和点选的一样高
-    const wa = g.fin && !s.done ? 0 : g.al;     // 多出来的，左边全连上以后自己淡掉
+    const wa = g.fin && !s.done ? 0 : s.bad && g.al === 1 ? 0.45 : g.al;     // 多出来的，左边全连上以后自己淡掉
     s.up += (u - s.up) * Math.min(1, dt * 14);
     if (!u && s.up < 0.01) s.up = 0;
     s.al = g.al < 1 || (rm && g.fin) ? wa : s.al + (wa - s.al) * Math.min(1, dt * 7);
