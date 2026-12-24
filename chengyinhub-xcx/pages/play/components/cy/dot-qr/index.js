@@ -51,9 +51,10 @@ Component({
         if (!path) return this._fail()
         const off = wx.createOffscreenCanvas({ type: '2d', width: 300, height: 300 })
         const img = off.createImage()
-        img.onerror = () => { if (epoch === this._epoch) this._fail() }
+        const shut = () => { off.width = off.height = 0; img.src = '' } // BUG-17:取样完就放掉原生位图;还在取的时候走了也要放
+        img.onerror = () => { shut(); if (epoch === this._epoch) this._fail() }
         img.onload = () => {
-          if (epoch !== this._epoch) return
+          if (epoch !== this._epoch) return shut()
           const w = img.width || 300, h = img.height || 300
           off.width = w; off.height = h
           const x = off.getContext('2d')
@@ -61,7 +62,7 @@ Component({
           x.drawImage(img, 0, 0, w, h)
           let m = null
           try { m = matrixFromPixels(x.getImageData(0, 0, w, h).data, w, h) } catch (_) { m = null }
-          off.width = off.height = 0; img.src = '' // BUG-17:取样完就放掉原生位图
+          shut()
           if (!m) return this._fail()
           this._m = m
           this._mount(epoch)

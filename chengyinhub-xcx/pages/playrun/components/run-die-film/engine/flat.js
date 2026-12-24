@@ -15,6 +15,7 @@ function createFlat(o) {
   S.remove = l => { const i = list.indexOf(l); if (i >= 0) list.splice(i, 1); remove(l); };
   S.resize = (w, h, d) => { size(w, h, d); if (canvas) S.dpr = sizeCanvas(canvas, w, h, d || o.dpr || 1); };
   S.draw = () => { if (!g || off) return; g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0); g.clearRect(0, 0, S.view.W, S.view.H); list.filter(l => l.draw2d).sort((a, b) => (a.z || 0) - (b.z || 0) || (a.far && b.far ? a.far() - b.far() : 0)).forEach(l => l.draw2d(g, S.view)); };
+  let napping = false; S.nap = on => { if (off || !canvas || !!on === napping) return; napping = !!on; if (on) freeCanvas(canvas); else { S.resize(S.view.W, S.view.H); S.draw(); } };
   S.tick = ms => { S.art.tick(ms); tick(ms); };
   S.free = () => { if (off) return; free(); off = true; list.length = 0; S.art.free(); freeCanvas(canvas); };
   S.resize(o.W, o.H, o.dpr);

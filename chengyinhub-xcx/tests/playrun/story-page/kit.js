@@ -52,6 +52,7 @@ async function open(o = {}) {
   if (o.rolls) call('POST', '/dev/dice', { n: o.rolls.join(',') })
   H.installGlobals(); Object.assign(global.wx, { createOffscreenCanvas: canvas, onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {} })
   const asks = []; if (o.say) global.wx.showModal = (m) => { asks.push(m); const r = o.say(asks.length, m); if (r !== undefined) m.success({ confirm: r, cancel: !r }) }   // 弹窗问的话。say 回 true 再试、false 不等、不回就一直开着
+  if (o.wx) o.wx(global.wx)   // 账本要数画布：用例自己换几样
   Object.entries(o.store || {}).forEach(([k, v]) => global.wx.setStorageSync(k, v))   // 同一台手机：上次存下的还在
   global.getCurrentPages = () => []
   const app = { globalData: {}, getAuthorization: () => 't', getUserID: () => 1, getRequestErrorMessage: (r, m) => m, sendRequest: (r) => {
