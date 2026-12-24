@@ -1,0 +1,522 @@
+[
+ {
+  "id": "总表-5",
+  "status": "修了待手机验",
+  "commit": "b8d95995c（12-24）",
+  "where": "chengyinhub-xcx/pages/playrun/components/run-stage/index.wxss:1",
+  "test": "chengyinhub-xcx/tests/playrun/guard/rules.test.js（本次跑 20 过；只静态禁 fixed）",
+  "note": "层级效果只能手机看。"
+ },
+ {
+  "id": "总表-6",
+  "status": "修了待手机验",
+  "commit": "b8d95995c 2026-12-24",
+  "where": "chengyinhub-xcx/pages/playrun/components/run-stage/index.wxss:20",
+  "test": "chengyinhub-xcx/tests/playrun/guard/rules.test.js",
+  "note": "宠物外层改成铺满；静态检查拦「没高度的外层只包绝对定位」。rules.test 本次跑过 20/20。"
+ },
+ {
+  "id": "总表-7",
+  "status": "修了待手机验",
+  "commit": "07a626067 2026-12-24",
+  "where": "chengyinhub-xcx/pages/playrun/components/run-open/index.js:10",
+  "test": "chengyinhub-xcx/tests/playrun/guard/rules.test.js",
+  "note": "没有按表里写的把 .dz 降到 0，改法是 run-open 开 virtualHost，让 47 能压过 46。rules.test 查「写了层级的组件都开 virtualHost」。"
+ },
+ {
+  "id": "总表-8",
+  "status": "修了待手机验",
+  "commit": "07a626067 2026-12-24",
+  "where": "chengyinhub-xcx/pages/playrun/components/run-open/index.wxml:11",
+  "test": "无（run-open/test/flow.test.js 只查文字里插了换行符，不查外面有没有 <text>）",
+  "note": "换行符放进了 <text>。把 <text> 去掉不会有测试变红。"
+ },
+ {
+  "id": "总表-9",
+  "status": "修了待手机验",
+  "commit": "64d20463b 2026-12-24",
+  "where": "chengyinhub-xcx/pages/play/index.js:6715；pages/play/utils/play-quiz.js:103",
+  "test": "chengyinhub-xcx/tests/playrun/story-in/tap.test.js",
+  "note": "只对开了掷骰的主题生效；没开掷骰的照旧出站点卡。story-in 本次通过（与 story-back 合跑 85/85）。"
+ },
+ {
+  "id": "总表-11",
+  "status": "修了待手机验",
+  "commit": "cb9279577、be49b8039（12-24）",
+  "where": "chengyinhub-xcx/pages/play/utils/play-order.js:155（_orderLand）",
+  "test": "chengyinhub-xcx/tests/playrun/story-page/order.test.js（封面与露字同一下；本次 42 过）",
+  "note": "测试看先后，不量手机上的黑帧。"
+ },
+ {
+  "id": "总表-12",
+  "status": "修了待手机验",
+  "commit": "de473b169（12-24）",
+  "where": "chengyinhub-xcx/pages/play/utils/dice-run.js:26、80、93",
+  "test": "chengyinhub-xcx/tests/playrun/story-page/wait.test.js（本次 14 过）",
+  "note": "现在最多等 20 秒再问；占网时还会等，只是不再 8 秒退成按钮版。"
+ },
+ {
+  "id": "总表-13",
+  "status": "没修",
+  "commit": "31fcbc81f 12-24（只修了把手跟手：渲染层挪）",
+  "where": "chengyinhub-xcx/pages/playrun/components/run-points/index.wxss:48-50（箭头 10.5×14）；engine/dress.js:15（箭头颜色）；把手在 run-points/sky.js、drag.wxs",
+  "test": "把手：run-points/test/drag.test.js（已跑过；测位置算法与手势接线，不测帧率）；箭头大小/颜色：没有",
+  "note": "箭头尺寸从 12-24 首版(1e2a41bf5)起没改过。改法：index.wxss 的 .rp__ar 放大（约 14×19）并相应调 top/left/right，dress.js:15 加粗、换对比更强的颜色，约 4 行。把手帧率那一半代码已改，待手机录像量。"
+ },
+ {
+  "id": "总表-14",
+  "status": "修了待手机验",
+  "commit": "416ddc025、1e521d906（12-24）",
+  "where": "chengyinhub-xcx/pages/play/utils/play-order.js:189；chengyinhub-xcx/pages/play/utils/play-fly.js:135",
+  "test": "chengyinhub-xcx/tests/playrun/story-page/order.test.js",
+  "note": "与总表-31 同根。"
+ },
+ {
+  "id": "总表-15",
+  "status": "修了待手机验",
+  "commit": "be49b8039 2026-12-24",
+  "where": "chengyinhub-xcx/pages/play/utils/play-order.js:33、163",
+  "test": "chengyinhub-xcx/tests/playrun/story-page/order.test.js",
+  "note": "章名和第一段一出来就在最后位置（chShift 恒 0），其余淡入。本次 42/42。只对开了掷骰的主题。"
+ },
+ {
+  "id": "总表-16",
+  "status": "修了待手机验",
+  "commit": "64d20463b 2026-12-24",
+  "where": "chengyinhub-xcx/pages/play/index.js:6715；pages/play/utils/play-quiz.js:103",
+  "test": "chengyinhub-xcx/tests/playrun/story-in/tap.test.js",
+  "note": "黑和闪的实际时长要手机录屏看。只对掷骰主题。"
+ },
+ {
+  "id": "总表-18",
+  "status": "修了待手机验",
+  "commit": "64d20463b、0dea71aea 2026-12-24",
+  "where": "chengyinhub-xcx/pages/play/utils/play-location-once.js:219；pages/play/index.js:7235",
+  "test": "chengyinhub-xcx/tests/playrun/story-in/start.test.js；tests/playrun/story-land/check.test.js",
+  "note": "story-land/check 本次跑过。真机定位授权框走向要手机验。"
+ },
+ {
+  "id": "总表-19",
+  "status": "修了待手机验",
+  "commit": "055e76aca、cf76eef46 2026-12-24",
+  "where": "chengyinhub-xcx/pages/playrun/story/quiz.js:419（_quizLead）",
+  "test": "chengyinhub-xcx/tests/playrun/story-out/lead.test.js",
+  "note": "本次跑过（与 q-stuck/back 合跑 28/28）。Skyline 量行高是模拟的，要手机验。"
+ },
+ {
+  "id": "总表-22",
+  "status": "修了待手机验",
+  "commit": "d24f57a56（12-24）",
+  "where": "chengyinhub-xcx/pages/playrun/components/run-duel/index.js",
+  "test": "chengyinhub-xcx/pages/playrun/components/run-duel/test/crop.test.js（断言 1776、2 倍；本次 6 过）",
+  "note": "清单里的手机帧数本次没复量，没有手机图。"
+ },
+ {
+  "id": "总表-24",
+  "status": "归别组",
+  "commit": "",
+  "where": "chengyinhub-xcx/pages/play/utils/playkit-view.js:669",
+  "test": "无（本次没找盯这条的）",
+  "note": "归 questions。代码里写明：选项图是 media-asset 引用时只显示文字（有意兜底）。要换成网址的是测试机/服务端；正式服务器给不给网址，本次没核。"
+ },
+ {
+  "id": "总表-28",
+  "status": "修了待手机验",
+  "commit": "de473b169（12-24）",
+  "where": "chengyinhub-xcx/pages/play/utils/dice-run.js:26、93",
+  "test": "chengyinhub-xcx/tests/playrun/story-page/wait.test.js",
+  "note": "「空底为什么要 7 秒」没量；改的是提前取分包、最多等 20 秒、到点先问。"
+ },
+ {
+  "id": "总表-29",
+  "status": "修了待手机验",
+  "commit": "fc2a4a975、212b530be（12-24）",
+  "where": "chengyinhub-xcx/pages/playrun/components/scene-pic/index.js:21",
+  "test": "chengyinhub-xcx/tests/playrun/scene/scene.test.js（先显示包里小图；本次 10 过）",
+  "note": "测试不量地面和骰子谁先上屏。"
+ },
+ {
+  "id": "总表-30",
+  "status": "修了待手机验",
+  "commit": "44703c322（12-24）",
+  "where": "chengyinhub-xcx/pages/play/index.wxml:1929",
+  "test": "没有",
+  "note": "只管开局和分点两屏。"
+ },
+ {
+  "id": "总表-31",
+  "status": "修了待手机验",
+  "commit": "416ddc025（12-24）",
+  "where": "chengyinhub-xcx/pages/play/utils/play-fly.js:101-102、135",
+  "test": "chengyinhub-xcx/tests/playrun/story-page/order.test.js（清单 404 的局也有路线图）",
+  "note": "清单取不到时画代码底图；测试机清单本身是否补上没核。"
+ },
+ {
+  "id": "总表-32",
+  "status": "修了待手机验",
+  "commit": "923f2b6b9 2026-12-24（样式行 cf170f8e0 12-23）",
+  "where": "chengyinhub-xcx/pages/play/index.wxss:2525；pages/play/utils/play-look.js",
+  "test": "chengyinhub-xcx/tests/playrun/base-look/look.test.js",
+  "note": "没带配色名的纸本原来匹配不到深纸规则。look.test 本次 7/7。测试直接喂带 default 的类名，play-look 补类名那一步没见单独断言。"
+ },
+ {
+  "id": "总表-33",
+  "status": "修了待手机验",
+  "commit": "859c0d2f5、0db9583f7 2026-12-24（画的路线图 18969addc）",
+  "where": "chengyinhub-xcx/pages/play/index.js:3922；pages/play/utils/dice-map.js:35",
+  "test": "chengyinhub-xcx/tests/playrun/story-page/compass.test.js",
+  "note": "测试含「留在故事里」能把故事打开。本次 3/3。"
+ },
+ {
+  "id": "总表-44",
+  "status": "查不清",
+  "commit": "16f042909 / 85b3db1e3（12-24，还内存）；9876cf2fc（12-24，离页时屏上画布改为随页面收）",
+  "where": "chengyinhub-xcx/pages/playrun/core/canvas.js:34",
+  "test": "tests/playrun/core/keep-gl.test.js、tests/unit/play-memory-1220.test.js（本次跑过；都不量真机内存）",
+  "note": "差：换最新包后手机上进出一次的内存实测，以及原生堆/显存归属。9876cf2fc 为防闪退收回了“离页时主动还屏上画布”那一部分，是否仍回得到原量要手机量。"
+ },
+ {
+  "id": "总表-45",
+  "status": "修了待手机验",
+  "commit": "04feac2c1 2026-12-24",
+  "where": "chengyinhub-xcx/pages/play/utils/start-wait.js:10",
+  "test": "chengyinhub-xcx/tests/playrun/base-fix/start.test.js",
+  "note": "本次 8/8。没开掷骰的主题行为不变（照旧一点就打开玩法）。"
+ },
+ {
+  "id": "总表-46",
+  "status": "修了待手机验",
+  "commit": "04feac2c1 2026-12-24",
+  "where": "chengyinhub-xcx/pages/play/index.wxml:938",
+  "test": "chengyinhub-xcx/tests/playrun/base-fix/bar.test.js",
+  "note": "本次 7/7。掷骰主题现在点站一般不再出老卡。"
+ },
+ {
+  "id": "总表-52",
+  "status": "查不清",
+  "commit": "未见针对这条的改动（c87282f70 12-23 起 record → 通关页）",
+  "where": "chengyinhub-xcx/pages/playrun/story/host.js:127 → pages/play/utils/dice-run.js:319 _diceFinish → pages/play/index.js:9775 openFinish",
+  "test": "tests/playrun/story-page/page.test.js:40、:108（只查 showFinish / finish 被叫到，不查屏上看得见；本次 20/20 过，不会为本现象变红）",
+  "note": "差：手机上点完这颗后 showFinish、_holdFinishForTrail 返回值、完成面板是否被护照那层盖住。代码上 openFinish 会先清暂存（对得上 run-session/clear），之后哪一步停住读代码定不了。护照页，或应由 finale 看。"
+ },
+ {
+  "id": "总表-53",
+  "status": "没修",
+  "commit": "d3b66603e（12-24）",
+  "where": "chengyinhub-xcx/pages/play/utils/dice-run.js:234；pages/playrun/story/again.js",
+  "test": "tests/playrun/m7-p/again.test.js（本次 6/6）",
+  "note": "只修了一半：能玩却被说成不能玩（d3b66603e，again.test 盯着）。“按下马上有反应”没改：story/again.js 和 utils/theme-records.js:139 replayThemeSession 要连发几次请求，护照上没有等待样子（按下的压感有没有，没核）。动 pages/playrun/story/again.js 和护照按钮（run-stage/engine），按下即出“正在开新一局”，约 10～20 行。“不能再玩就不给按钮”也没做。"
+ },
+ {
+  "id": "总表-56",
+  "status": "查不清",
+  "commit": "候选 284ddfc2c（12-24）",
+  "where": "chengyinhub-xcx/pages/play/utils/play-fly.js:240（_flyHold）",
+  "test": "chengyinhub-xcx/tests/playrun/story-page/order.test.js 只看先后，不量停顿",
+  "note": "差手机逐帧记录确认那一格在做什么；284ddfc2c 把备地图挪到分点屏期间（没备好最多扣 3 秒），没有证据说它消掉了这一格。"
+ },
+ {
+  "id": "总表-57",
+  "status": "修了待手机验",
+  "commit": "ea9e101e5 2026-12-24",
+  "where": "chengyinhub-xcx/pages/play/utils/dice-pet.js；pages/play/dice-top.wxml",
+  "test": "chengyinhub-xcx/tests/playrun/story-land/pet.test.js",
+  "note": "本次 9/9。"
+ },
+ {
+  "id": "总表-58",
+  "status": "归别组",
+  "commit": "b1775c5a9、e9aa1d3b6（12-24）",
+  "where": "chengyinhub-xcx/pages/play/utils/play-quiz.js:298；pages/playrun/story/quiz.js",
+  "test": "tests/playrun/story-back/net.test.js（本次 18/18）",
+  "note": "归 questions（题目）。顺带核到：代码和测试在 base-10 里，待手机验。"
+ },
+ {
+  "id": "总表-59",
+  "status": "修了待手机验",
+  "commit": "04feac2c1（12-24）",
+  "where": "chengyinhub-xcx/pages/play/utils/start-wait.js；pages/play/index.wxml:321",
+  "test": "tests/playrun/base-fix/start.test.js（本次 8/8）",
+  "note": "只改开了掷骰的主题。"
+ },
+ {
+  "id": "总表-60",
+  "status": "修了待手机验",
+  "commit": "04feac2c1（12-24）",
+  "where": "chengyinhub-xcx/pages/play/play-topbar.wxml:2；pages/play/utils/wxs/note-top.wxs；pages/play/utils/dice-run.js:53",
+  "test": "tests/playrun/base-fix/bar.test.js（本次 7/7）",
+  "note": "只改开了掷骰的主题；没开的主题位置一字未变。"
+ },
+ {
+  "id": "总表-62",
+  "status": "修了待手机验",
+  "commit": "64d20463b、0dea71aea 2026-12-24",
+  "where": "chengyinhub-xcx/pages/play/utils/play-location-once.js:219；pages/play/index.js:7235",
+  "test": "chengyinhub-xcx/tests/playrun/story-land/check.test.js",
+  "note": "四套外观第一题以前问，本次通过（land+check 23/23）。"
+ },
+ {
+  "id": "总表-63",
+  "status": "修了待手机验",
+  "commit": "055e76aca、375ba7b73 2026-12-24",
+  "where": "chengyinhub-xcx/pages/playrun/story/quiz.js:419、455",
+  "test": "chengyinhub-xcx/tests/playrun/story-land/check.test.js；tests/playrun/story-out/lead.test.js",
+  "note": "含最后一掷那颗骰子露全。手机上整章重铺跳顶只能模拟，要手机验。"
+ },
+ {
+  "id": "总表-64",
+  "status": "修了待手机验",
+  "commit": "ea9e101e5、90528ed16 2026-12-24",
+  "where": "chengyinhub-xcx/pages/playrun/story/quiz.js；pages/playrun/story/icons.js；pages/play/index.wxss",
+  "test": "chengyinhub-xcx/tests/playrun/story-land/land.test.js",
+  "note": "本次通过。白方块是 Skyline 遮罩图问题，测试只能查用了上色图，要手机验。"
+ },
+ {
+  "id": "总表-67",
+  "status": "修了待手机验",
+  "commit": "9bcbee380（12-24）",
+  "where": "chengyinhub-xcx/pages/playrun/core/run-api.js；pages/play/utils/dice-plain.js",
+  "test": "tests/unit/playrun-dice-wait.test.js（本次 27/27）",
+  "note": "改成骰子接着滚，等满 35 秒。"
+ },
+ {
+  "id": "总表-68",
+  "status": "归别组",
+  "commit": "—",
+  "where": "chengyinhub-xcx/pages/play/utils/dice-run.js _diceGoWallet",
+  "test": "未查",
+  "note": "归 finale（路线图护照进出场），本组未核。"
+ },
+ {
+  "id": "总表-71",
+  "status": "修了待手机验",
+  "commit": "1c0d67ebe、ef2140e59（12-24）",
+  "where": "chengyinhub-xcx/pages/playrun/components/run-duel/index.wxml:3",
+  "test": "chengyinhub-xcx/pages/playrun/components/run-duel/test/sky.test.js；chengyinhub-xcx/tests/playrun/m7-s/backdrop.test.js（本次 3、9 过）",
+  "note": "清单「该怎样」要雨巷场景；之后 f7784d452（业主 12-24）改回城市平底色，雨巷不再垫。「顶上一条黑边」没核到。"
+ },
+ {
+  "id": "总表-73",
+  "status": "修了待手机验",
+  "commit": "ef2140e59（12-24）",
+  "where": "chengyinhub-xcx/pages/play/utils/play-look.js:105、116",
+  "test": "chengyinhub-xcx/tests/playrun/m7-s/backdrop.test.js（封面从不写进底图）",
+  "note": "做法是开了掷骰不再铺封面，不是把渐变做平滑；没开掷骰的主题封面渐隐没核。"
+ },
+ {
+  "id": "总表-75",
+  "status": "修了待手机验",
+  "commit": "fa6d004d1、1671e96de（12-24）",
+  "where": "chengyinhub-xcx/subpackagePass/enter/wallet.js:12、240、269",
+  "test": "chengyinhub-xcx/tests/unit/enter-first.test.js（本次 15 过）",
+  "note": "这条链从票夹接进 pages/play。提交说明自述真机没量。"
+ },
+ {
+  "id": "总表-76",
+  "status": "修了待手机验",
+  "commit": "b8529125e（白）、d24435cc1（黑）（12-24）",
+  "where": "chengyinhub-xcx/pages/play/index.json:7；chengyinhub-xcx/pages/play/index.js:677",
+  "test": "chengyinhub-xcx/tests/unit/enter-first.test.js 只看交接图；底色那一行没有测试",
+  "note": "黑帧有没有归零要手机逐帧量。"
+ },
+ {
+  "id": "总表-80",
+  "status": "没修",
+  "commit": "a3617aebf / 0a1db2b9b（12-24）只修了第二章起",
+  "where": "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:1；index.wxss:211",
+  "test": "tests/playrun/base-look/look.test.js 断言第一章不加压暗（本次 7/7）；没有会为本现象变红的",
+  "note": "动 chapter-flip/index.wxml:1 去掉 cf--dice 的 !first 限制（或另给 .cf--first 写压暗），index.wxss 约 3～6 行；look.test.js 的断言要跟着改，章名走位要复看。"
+ },
+ {
+  "id": "总表-81",
+  "status": "修了待手机验",
+  "commit": "601a44bca（12-24，到位置就揭完）、f7784d452（12-24，故事页不再垫封面）；0e1bb5f16 停手自己合完",
+  "where": "chengyinhub-xcx/pages/playrun/components/story-pic/index.js:165",
+  "test": "tests/playrun/m7-a/story-pic.test.js（本次 24/24，盯“揭完”；“和底图同一张”没有单独测试）",
+  "note": "靠的是整页底图撤掉，不是按“同一张就不放”判断。"
+ },
+ {
+  "id": "总表-82",
+  "status": "修了待手机验",
+  "commit": "38c644824（12-24）",
+  "where": "chengyinhub-xcx/pages/playrun/story/quiz.js；pages/play/utils/run-start-mode.js",
+  "test": "tests/playrun/story-gate/done.test.js、desk.test.js（本次 15/15、6/6）",
+  "note": "只改开了掷骰的主题。"
+ },
+ {
+  "id": "总表-83",
+  "status": "修了待手机验",
+  "commit": "375ba7b73（12-24）",
+  "where": "chengyinhub-xcx/pages/play/index.js:7374 _quizCome",
+  "test": "tests/playrun/q-stuck/back.test.js（本次 15/15）",
+  "note": ""
+ },
+ {
+  "id": "总表-88",
+  "status": "修了待手机验",
+  "commit": "a40f0f6c8（12-24）",
+  "where": "chengyinhub-xcx/pages/play/utils/play-quiz.js:263 _quizRest",
+  "test": "tests/playrun/q-hold/slow.test.js（本次 16/16）；提示只留一条见 base-look/look.test.js（7/7）",
+  "note": "“网络异常”与“还没回来”在这一步是否还叠，要手机慢网验。"
+ },
+ {
+  "id": "总表-91",
+  "status": "修了待手机验",
+  "commit": "601a44bca（12-24）；6637d5f7d 把条件挪到外层",
+  "where": "chengyinhub-xcx/pages/play/index.wxml:353",
+  "test": "没有",
+  "note": "改法是小骰子没掷时不放这张卡；“点它就去掷”没做（二选一即可）。"
+ },
+ {
+  "id": "总表-94",
+  "status": "修了待手机验",
+  "commit": "601a44bca（12-24）",
+  "where": "chengyinhub-xcx/pages/play/index.wxss:2462",
+  "test": "没有",
+  "note": "颜色改为跟 --lk-ink-rgb；出发页自带 atmosphere 类会重设这个变量，米黄底上是否够深必须看手机。"
+ },
+ {
+  "id": "总表-95",
+  "status": "查不清",
+  "commit": "无",
+  "where": "chengyinhub-xcx/subpackageMember/signup/index.js:384",
+  "test": "没有",
+  "note": "票面图直接取接口 cmsTopic.imgUrl；差这两条主题的接口返回里 imgUrl 是否为空，分不出是数据还是代码。06939d4d5 的兜底只管刚走完交过来的票。"
+ },
+ {
+  "id": "总表-100",
+  "status": "没修",
+  "commit": "—",
+  "where": "chengyinhub-xcx/pages/play/theme-backpack.wxss:60（节日章继承面板次级色）；pages/play/index.wxml:284（secondary 按钮）",
+  "test": "没有",
+  "note": "动 pages/play/index.wxss（或 flow.wxss）：纸色底的外观下给 .fest-b 和 .gos__a 的 secondary 按钮用 --lk-ink（覆盖 --cy-comp-btn-secondary-fg），约 3～6 行。根因按样式推断，未渲染核对。"
+ },
+ {
+  "id": "单子8-5",
+  "status": "归别组",
+  "commit": "663cbf1ed 12-24（恢复球改成只能摇）",
+  "where": "chengyinhub-xcx/pages/playrun/components/run-ball/index.js:187（_finish 立即收画面）；index.wxml:6（在场时挡触摸）",
+  "test": "run-ball/test/index.test.js 测只靠摇数到底；「收场后等手指离开」没有测试（这次没跑 run-ball 测试）",
+  "note": "属 pet / questions。现状：base-10 里恢复球只认摇，单子说的“只用手指能玩满”这条路代码里没有；但收场时仍不等手指离开。"
+ },
+ {
+  "id": "单子8-6",
+  "status": "修了待手机验",
+  "commit": "c3bfa6702 12-24",
+  "where": "chengyinhub-xcx/pages/playrun/components/story-die/index.wxml:9；index.wxss:33",
+  "test": "没有（m7-e/story-die.test.js 不断言「掷最后一次」这行字）",
+  "note": "代码里骰子下有「掷最后一次」（骰子飞走时隐藏）。该提交晚于第 8 包记录；手机上字是否画得出没核。"
+ },
+ {
+  "id": "单子8-8",
+  "status": "归别组",
+  "commit": "",
+  "where": "",
+  "test": "没有核",
+  "note": "属 finale。任务书里没有现象描述，也没拿到 C 条原文，没核。"
+ },
+ {
+  "id": "单子8-9",
+  "status": "归别组",
+  "commit": "911fd9fdd 12-24（护照交接那张票）",
+  "where": "chengyinhub-xcx/subpackageMember/signup/index.js:157-207、413-417；pages/playrun/story/wallet.js:60-90",
+  "test": "tests/unit/playrun-wallet.test.js（已跑过；是否覆盖「席位票读回后变回开始游戏」没核）",
+  "note": "属 finale。现状：读回真数据后会把已通关/封面从交接票补上(413-417)；同伴席位、测试票数据这两种是否仍回退没核实。"
+ },
+ {
+  "id": "单子9-1",
+  "status": "归别组",
+  "commit": "38b90deac 12-24",
+  "where": "chengyinhub-xcx/pages/playrun/components/run-die/engine/sim.js:176-177",
+  "test": "run-die/test/strict.test.js（已跑过，通过；按严格模式跑）",
+  "note": "属 pet。现状：修复已在 base-10，待手机验。"
+ },
+ {
+  "id": "单子9-2",
+  "status": "查不清",
+  "commit": "候选 bff630844 12-24（开题时不垫高）",
+  "where": "chengyinhub-xcx/pages/play/utils/story-tail.js（asking / TALL）",
+  "test": "q-stuck/tail-own.test.js、tail.test.js（已跑过；测不到原生闪退）",
+  "note": "任务书这条在「共 4 次：」处截断，四次的场景没有；原生崩溃从代码证不了。差：4 次的复现场景、崩溃栈、新包真机复测。bff630844 的注释说开题垫高会让界面线程死，可能同因，未证实。46b9c4fe8/3d2b04219 只是对照开关不是修复。"
+ },
+ {
+  "id": "单子9-5",
+  "status": "修了待手机验",
+  "commit": "a37840f4c 12-24；后由 49f7076d6 12-24 改成样式过渡",
+  "where": "chengyinhub-xcx/pages/playrun/components/story-next/index.wxml:5；index.js:52-53；move.js:43-54",
+  "test": "tests/playrun/compass/card.test.js（10 条已跑过；含 Skyline 终点写在节点上）",
+  "note": ""
+ },
+ {
+  "id": "单子9-6",
+  "status": "修了待手机验",
+  "commit": "背包 7bd7e2f46 12-24；⋯ a37840f4c 12-24",
+  "where": "chengyinhub-xcx/pages/play/index.wxml（背包 bag.png、more 图标）；pages/playrun/story/icons.js:16-18；chengyinhub-xcx/pages/play/utils/dice-run.js:116",
+  "test": "没有",
+  "note": "背包改成 png；⋯ 仍是 SVG data URI，只对纸本默认色换了反色，手机能否画出没核。"
+ },
+ {
+  "id": "单子9-7",
+  "status": "修了待手机验",
+  "commit": "bff630844 / 49f7076d6 / 6e27ead94 12-24；之后 6a066eb2b（12-24）又去掉两种垫高",
+  "where": "chengyinhub-xcx/pages/play/utils/story-tail.js:56-75（_tailOn）、same()",
+  "test": "q-stuck/tail-own.test.js、tail.test.js（已跑过，通过）",
+  "note": "只去掉了进页头一遍、开题、原样重写这几种垫高；别的变矮时仍会先垫 3000 再收，这段时间划到底是否还见空白没核。"
+ },
+ {
+  "id": "单子9-8",
+  "status": "修了待手机验",
+  "commit": "e62e7096a 12-24",
+  "where": "chengyinhub-xcx/pages/playrun/components/story-air/flash.js:21",
+  "test": "tests/playrun/story-air/quiet-sky.test.js（已跑过，通过）",
+  "note": "story-pic/index.js:154 还有一处对宿主 clearAnimation 没按渲染器挡，是否会走到没核。"
+ },
+ {
+  "id": "单子9-9",
+  "status": "修了待手机验",
+  "commit": "329bdeffe 12-23",
+  "where": "chengyinhub-xcx/pages/play/utils/dice-run.js:314",
+  "test": "tests/playrun/m7-t/plain.test.js:168（已跑过，通过）",
+  "note": "记录项，单子自己写的是正常兜底，没有要改的。"
+ },
+ {
+  "id": "单子9-10",
+  "status": "修了待手机验",
+  "commit": "a37840f4c 12-24；49f7076d6 12-24",
+  "where": "chengyinhub-xcx/pages/playrun/components/story-next/move.js:43-54；index.js:40-48",
+  "test": "tests/playrun/compass/card.test.js:47 起（已跑过：Skyline 展开/收回宽高到位）",
+  "note": ""
+ },
+ {
+  "id": "单子9-11",
+  "status": "修了待手机验",
+  "commit": "7bd7e2f46 12-24",
+  "where": "chengyinhub-xcx/pages/play/dice-top.wxml:2（bag.png / book.png）",
+  "test": "没有",
+  "note": "两张 webp 换成 png。"
+ },
+ {
+  "id": "单子9-12",
+  "status": "归别组",
+  "commit": "87a1e835c 12-24（纸本地址换平纸）",
+  "where": "chengyinhub-xcx/pages/playrun/components/scene-pic/scene.js；run-pet-mode/index.wxml:3 → run-ground",
+  "test": "没有核",
+  "note": "属 pet。代码里地址已换成平纸那套（该提交注明图上线后才并）；远端图实际是不是平纸、手机缓存没核。"
+ },
+ {
+  "id": "单子9-13",
+  "status": "归别组",
+  "commit": "相关 d5efbba1e、ad6db66d0 12-24（纸本气泡垫实底）",
+  "where": "chengyinhub-xcx/pages/playrun/components/run-pet-mode/、run-pet/bubble.js",
+  "test": "没有核",
+  "note": "属 pet。气泡垫了实底；气泡避不避钟楼没核。"
+ },
+ {
+  "id": "单子9-16",
+  "status": "归别组",
+  "commit": "94c330948c 12-24（断网即 late）",
+  "where": "chengyinhub-xcx/pages/play/utils/dice-seat.js:104-105；story-next/index.wxml 的 nc__me 按钮",
+  "test": "tests/playrun/story-entry/seat.test.js:25（已跑过：netOff 时状态变 late）；cut.test.js 测只断开题请求（这次没跑）",
+  "note": "属 questions。现状：代码里断网应显示「再试一次」；请求失败但 netOff 没置位的情况是否也提示没核。"
+ }
+]
