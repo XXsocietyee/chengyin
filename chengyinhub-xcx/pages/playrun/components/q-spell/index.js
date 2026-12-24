@@ -94,10 +94,18 @@ Component({
         set: (p) => {
           if (patch) { Object.assign(patch, p); return; }
           patch = Object.assign({}, p);
-          Promise.resolve().then(() => { const q = patch; patch = null; if (this.live) this.setData(q); });
+          Promise.resolve().then(() => { const q = patch; patch = null; if (this.live) this._send(q); });
         },
         fire: (name, detail) => { if (this.live) this.triggerEvent(name, detail); },
       };
+    },
+    _send(q) {
+      const all = () => {
+        if ('box' in q) this.setData({ box: q.box }); if ('canvas' in q) this.setData({ canvas: q.canvas }); if ('tray' in q) this.setData({ tray: q.tray });
+        if ('tiles' in q) this.setData({ tiles: q.tiles }); if ('gaps' in q) this.setData({ gaps: q.gaps }); if ('ghost' in q) this.setData({ ghost: q.ghost });
+        if ('locked' in q) this.setData({ locked: q.locked }); if ('pad' in q) this.setData({ pad: q.pad }); if ('said' in q) this.setData({ said: q.said });
+      };
+      if (this.groupSetData) this.groupSetData(all); else all();
     },
     // 没做完就关：刮开的、填上的留着，填错还没掉的不留；正在等结果的不留，服务器回来了算它的
     save() {

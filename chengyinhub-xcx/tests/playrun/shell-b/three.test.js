@@ -34,7 +34,7 @@ test('接线：限时那一行、到点的话和按钮；重开发的是旧面�
   P.put({ kit: { ...clone(KITS.choice.kit), sessionId: 's2' } }); await P.go(50); A.deepEqual([P.see('qs__kid').length, P.txt('qs__go')], [1, '']);
 });
 test('接线：次数用完点「重新来过」，局号不变也把题组件重开；上一轮做到哪不带回来', async () => {
-  const P = await shell('choice', { x: { kept: { bad: ['a'] } } }); await P.go(10); A.deepEqual(P.s.data.keep, { bad: ['a'] }); const kid = P.s.selectComponent('.qs__kid');
+  const P = await shell('choice'); P.put({ x: { kept: { bad: ['a'] } } }); await P.go(10); A.deepEqual(P.s.data.keep, { bad: ['a'] }); const kid = P.s.selectComponent('.qs__kid');
   P.put({ kit: { ...P.kit, finished: true, terminal: true, sessionStatus: 'FAILED', canRetry: true } }); await P.go(200); A.equal(P.txt('qs__go'), '重新来过'); P.tap('qs__go');
   P.put({ kit: clone(KITS.choice.kit) }); await P.go(50); const now = P.s.selectComponent('.qs__kid'); A.ok(now); A.notEqual(now, kid); A.deepEqual([P.s.data.keep, P.s.data.phase, P.txt('qs__go')], [null, 'play', '']);
 });
