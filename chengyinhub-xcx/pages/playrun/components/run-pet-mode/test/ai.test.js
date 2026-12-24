@@ -42,7 +42,7 @@ const DIR = 'pages/playrun/components/run-pet-mode/index', RUN = { v: 1, enabled
 function open(o = {}) {
   const e = createEnv({ root: XCX, size: o.size }), i = e.make(DIR, { show: true, look: o.look || 'paper', reduced: !!o.reduced, run: { ...RUN, pet: o.pet || 'peng' }, data: { leg: o.leg === null ? null : { ...LEG, ...o.leg }, anchor: 1, chat: o.chat !== false, art: { base: 'x' }, over: !!o.over } });
   const x = { e, i, self: i.self, go: ms => e.clock.wait(ms), cls: c => i.find(n => String(n.at.class || '').split(/\s+/).includes(c)), asks: () => x.cls('rm__ask').map(n => n), sent: () => i.events.filter(q => q.n === 'act' && q.d.type === 'pet.chat').map(q => q.d.payload), bub: () => { const p = i.self.selectComponent('#pet'); return p ? { line: p.data.line, tag: p.data.tag } : { line: '', tag: '' }; } };
-  const words = n => (n.kids || []).map(q => q.text != null ? q.text : words(q)).join(''); x.other = () => i.find(n => n.at.bindtap === 'chatOpen')[0]; x.words = words;
+  const words = n => (n.kids || []).map(q => q.text != null ? q.text : words(q)).join(''); x.other = () => i.find(n => n.at['data-id'] === 'chat')[0]; x.words = words;
   x.type = t => x.self.chatInput({ detail: { value: t } }); x.keys = h => x.self.chatKeys({ detail: { height: h } }); x.send = () => i.fire(x.cls('rm__send')[0], 'tap'); x.say = t => { i.tap(x.other()); x.type(t); x.send(); }; x.heard = r => x.self.heard(x.sent().at(-1).id, r); return x;
 }
 const clean = x => assert(!x.e.errors.length, x.e.errors.map(q => q.stack || q).join('\n'));
