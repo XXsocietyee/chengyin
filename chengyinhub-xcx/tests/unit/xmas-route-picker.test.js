@@ -219,7 +219,7 @@ test('走完的站卡带坐下来听的提示;更多里有圣诞主题自己的�
   const sql = fs.readFileSync(path.join(XCX, '../sql/draft_20261207_xmas_tree_hunt_31_topics.sql'), 'utf8')
   assert.doesNotMatch(sql, /歇一歇/)   // 不再在故事里重复一段
   assert.match(sql, /坐下来听/)
-  const stop = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.wxml'), 'utf8')
+  const stop = fs.readFileSync(path.join(XCX, 'pages/playkit/components/xmas-finale/stop/index.wxml'), 'utf8')
   assert.match(stop, /<text wx:if="\{\{stop\.done && stop\.sit\}\}" class="xnx__sit">\{\{stop\.sit\}\}<\/text>/)
   const s = memStore({ [XP.COL_KEY]: { ['hk:' + picker.city('hk').trees[0].n]: 1, 'sh:外滩源': 1 } })
   assert.deepEqual(XP.toolsModel([{ nodeId: 1, name: 'A · x', done: true }, { nodeId: 2, name: '利东街 · 8米星光礼物树' }], info, s), { hasNext: true, next: '利东街', city: '香港', book: '1 / 14' })
@@ -253,9 +253,9 @@ test('AU-X10 复制出来的圣诞主题(不在 id 表里)照样有徽章、城�
   assert.equal(ticket.no, 'No.000'); assert.equal(ticket.goLabel, '去选城市'); assert.equal(ticket.url, '/subpackageJourney/pages/xmas/index')
   assert.deepEqual(ticket.stats, [[10, '座城'], [58, '棵树'], ['免费', '多数'], ['圣诞', '外观']])   // 2026-12-08 xmasroutes:+青岛 / 天津 / 西安
   assert.equal(ticket.isXmasTopic(T), true); assert.equal(ticket.isXmasTopic(1), false)
-  const stopJs = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.js'), 'utf8')
+  const stopJs = fs.readFileSync(path.join(XCX, 'pages/playkit/components/xmas-finale/stop/index.js'), 'utf8')
   assert.match(stopJs, /'stop\.done': function/); assert.match(stopJs, /was !== false \|\| !done/); assert.match(stopJs, /\}, 2600\)/)
-  assert.match(fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.wxml'), 'utf8'), /获得徽章 · \{\{stop\.badgeGot\}\} \/ \{\{stop\.badgeTotal\}\}/)
+  assert.match(fs.readFileSync(path.join(XCX, 'pages/playkit/components/xmas-finale/stop/index.wxml'), 'utf8'), /获得徽章 · \{\{stop\.badgeGot\}\} \/ \{\{stop\.badgeTotal\}\}/)
   // 业主 12-14:旧的单张圣诞卡(含「发给朋友」)删掉,收尾页的圣诞照片卡是唯一纪念
   assert.doesNotMatch(fs.readFileSync(path.join(XCX, 'pages/playkit/components/xmas-finale/index.js'), 'utf8'), /shareCard|_openCard/)
 })
