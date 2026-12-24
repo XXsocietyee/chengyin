@@ -1,0 +1,13 @@
+/* 把一句话切成字和数字，数字那几段用主色加粗。cut('掷到 12 就赢') → [{t:'掷到 '},{t:'12',n:true},{t:' 就赢'}] */
+function cut(s) {
+  var out = [], t = '', n = false, i, c, d;
+  s = s ? '' + s : '';
+  for (i = 0; i < s.length; i++) {
+    c = s.charCodeAt(i); d = c > 47 && c < 58;
+    if (t && d !== n) { out.push({ i: out.length, t: t, n: n }); t = ''; }
+    t += s.charAt(i); n = d;
+  }
+  if (t) out.push({ i: out.length, t: t, n: n });
+  return out;
+}
+module.exports = { cut: cut };

@@ -55,9 +55,9 @@ test('条的每一格都是该是的那样，站在自己的位置；拨过去�
   }
 });
 test('把手自己滑一下示范，隔四秒再来一次；数不变；碰了就停', () => {
-  const r = rig(run({ n: 14 })); while (r.f.state !== 'free') r.clock.run(16); const v = r.f.value, K = () => r.f.ui.knobs.map(q => q.x + q.dx).join(), k = K(); let runs = 0, on = false;
+  const r = rig(run({ n: 14 })); while (r.f.state !== 'free') r.clock.run(16); const v = r.f.value, K = () => r.f.ui.knobs.map(q => q.x).join() + r.f.ui.sway, k = K(); let runs = 0, on = false;
   for (let i = 0; i < 1100; i++) { r.clock.run(16); const m = K() !== k; if (m && !on) runs++; on = m; } A.ok(runs >= 2, String(runs)); A.deepEqual(r.f.value, v);
-  r.f.down(r.f.ui.knobs[0].x); A.equal(K(), k); r.f.up(); r.clock.run(9000); A.equal(K(), k, '碰过就不再示范'); const q = rig(run({ n: 20 })); let hot = 0; for (let i = 0; i < 300; i++) { q.clock.run(16); if (q.f.ui.hot) hot++; } A.ok(hot > 10);
+  A.equal(K(), k.replace('true', 'false')); r.f.down(r.f.ui.knobs[0].x); r.f.up(); r.clock.run(9000); A.equal(r.f.ui.sway, false, '碰过就不再示范'); const q = rig(run({ n: 20 })); let hot = 0; for (let i = 0; i < 300; i++) { q.clock.run(16); if (q.f.ui.hot) hot++; } A.ok(hot > 10);
 });
 test('连点十次只交一次；回执到了收场；同一份再来不重演', () => {
   const r = rig(run({ n: 14 })); r.clock.run(2400); r.f.add('hp'); for (let i = 0; i < 10; i++) r.f.go(); A.deepEqual(r.acts, [['points', { hp: 5, sta: 5, luck: 4 }]]);
@@ -113,8 +113,8 @@ test('宽 320～430：图形、数字不出界；画布一边不超过 1365', ()
 test('光点从炸开到散掉都在画布里，上下各剩 20', () => {
   const { createDust } = require('../engine/dust.js');
   for (const [W, H, y0, y1] of [[407, 888, 441, 630], [390, 844, 417, 594], [430, 932, 456, 657], [375, 667, 339, 460], [320, 568, 296, 382]]) for (let i = 0; i < 20; i++) {
-    let z = i + 7, lo = 1e9, hi = 0; const rand = () => (z = z * 48271 % 2147483647) / 2147483647, r = W * 0.17, u = rig(run({ n: 14 }), { W, H }).f.ui, d = createDust({ N: 6 + i % 15, v: { hp: 2, sta: 2, luck: 2 }, lay: D.layout(6 + i % 15, W), W, top: H - 196, light: i % 3 === 0, still: false, die: { x: W / 2, y: i % 2 ? y0 + r : y1 - r, r }, rand, land() {}, pop() {}, count() {}, all() {} });
-    d.smash(); for (let t = 0; t < 200; t++) { if (t === 180) d.leave(); d.step(0.016); for (const g of d.grains) { lo = Math.min(lo, g.y - 5); hi = Math.max(hi, g.y + 5); } }
+    let z = i + 7, lo = 1e9, hi = 0; const rand = () => (z = z * 48271 % 2147483647) / 2147483647, r = W * 0.17, u = rig(run({ n: 14 }), { W, H }).f.ui, d = createDust({ N: 6 + i % 15, v: { hp: 2, sta: 2, luck: 2 }, lay: D.layout(6 + i % 15, W), W, top: H - 196, look: 'stardust', light: i % 3 === 0, still: false, die: { x: W / 2, y: i % 2 ? y0 + r : y1 - r, r }, rand, pop() {}, count() {}, all() {} });
+    d.smash(); for (let t = 0; t < 200; t++) { if (t === 180) d.leave(); d.step(0.016); for (const g of d.grains) { lo = Math.min(lo, g.y - g.s * 2); hi = Math.max(hi, g.y + g.s * 2); } }
     A.ok(lo >= u.top + 20 && hi <= u.top + u.tall - 20, `${W}×${H} 光点 ${lo.toFixed(0)}～${hi.toFixed(0)}，画布 ${u.top}～${u.top + u.tall}`);
   }
 });

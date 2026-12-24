@@ -21,7 +21,7 @@ test('拎着走、话还没说完：60 格气泡跟着走，setData 不超过 2 
   for (const sky of [1, 0]) {
     const x = await open(null, { road: 1, sky }), g = x.s.selectComponent('#pet'), b = x.s.body(), q = x.node('rm__touch'), y = b.top + b.h / 2, seen = []; x.i.fire(q, 'touchstart', { x: b.x, y }); await x.wait(420); assert.ok(g.data.line, '没说话'); const set = g.setData; g.setData = function (d, f) { seen.push(Object.keys(d)); return set.call(this, d, f) }
     const a = x.count(), spots = new Set(); for (let i = 1; i <= 60; i++) { x.i.fire(q, 'touchmove', { x: b.x + i * 1.5, y: y - i * 3 }); await x.tick(); spots.add(sky ? JSON.stringify(x.tied['.rg__say']()) : g.data.say) }
-    assert.ok(spots.size > 25, '气泡没跟着走 ' + spots.size); if (sky) { assert.ok(x.since(a).sets <= 2, x.since(a).sets + ' 次'); const s = g._s.box(), l = x.tied['.rg__say'](); assert.ok(parseFloat(l.top) < s.top) } else seen.forEach((k) => assert.ok(k.length <= 2 || !k.includes('say'), k.join()))
+    assert.ok(spots.size > 25, '气泡没跟着走 ' + spots.size); if (sky) { assert.ok(x.since(a).sets <= 2, x.since(a).sets + ' 次'); const s = g._s.box(), l = x.tied['.rg__say'](); assert.ok(g._h - parseFloat(l.bottom) < s.top) } else seen.forEach((k) => assert.ok(k.length <= 2 || !k.includes('say'), k.join()))
   }
 })
 test('按下去 0.1 秒内一定有反应：小游戏、拎、摸、丢球、喂、快捷回复', async () => { const l = await Promise.all(Object.keys(JOBS).filter((k) => !/恢复球|扣点/.test(k)).map((k) => JOBS[k](k))); l.forEach((r) => { assert.ok(r.ms <= 100, r.name + ' ' + r.ms); assert.equal(r.err, 0, r.name); if (!/d20/.test(r.name)) assert.equal(r.cv, 0, r.name + ' 动的时候新开了 ' + r.cv + ' 块画布') }) })
@@ -49,7 +49,7 @@ test('铺满一屏、自己又不管点击的层，都让点击穿过去；恢�
   FILES.forEach((f) => assert.deepEqual(eats(f, tags(f), read(f + '/index.wxss')).filter((s) => !inside.test(s)), [])); assert.equal(eats('x', ['<view>', '<view class="a">'], '.a { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }').length, 1)
   const css = read('run-ball/index.wxss'); assert.match(css, /\.rb \{[^}]*pointer-events: none/); assert.match(css, /\.rb--on \{[^}]*pointer-events: auto/); assert.match(css, /\.rb\.is-back \{[^}]*pointer-events: none/)
 })
-test('清晰度：恢复球在动也画 3 倍；跟不上时画布换小一档，画好的小图不重烘，球还在原处', async () => {
+test('清晰度：恢复球从屏幕的 3 倍起；跟不上时画布换小一档，画好的小图不重烘，球还在原处', async () => {
   const { world } = require(path.join(C, 'run-open/test/kit/mount.js')), S = require(path.join(XCX, 'utils/canvas-scale.js')), { RUN } = require(path.join(C, 'run-ball/demo.js')); S.forget(); const w = world({ W: 390, H: 844 })
   try {
     const m = w.mount(path.join(C, 'run-ball'), { show: true, run: RUN.hp }); await w.T.go(600); const cv = w.canvases[0]; assert.equal(cv.width, 1170); const n = w.canvases.length, now = m.c._game.now, p = S.pace(() => {}); for (let t = 0; t < 26 * 60; t += 26) p.frame(t); m.c._size(); assert.equal(cv.width, 936); w.T.run(32); assert.equal(w.canvases.length, n); assert.ok(m.c._game.now > now); m.detach()

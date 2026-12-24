@@ -1,6 +1,7 @@
+@import "../../skins/bubble.wxss";
 /* 尺寸和比例照原型 hands.css / pet.css 的 .pm*；颜色看 ink.js，写成 --pr-* */
-.rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px;--t12:12px;--t12h:12.5px;--t14:14px;--t15:15px;--t15h:15.5px;--t16:16px;--t18:18px;--hot:#ff8a2b;--on-hot:#1b0f05;--him:#ff8a2b;--good:#22b455;--bad:#ff3b30;--say:var(--pr-popc);--on-say:var(--pr-ink);--on-fin:#141210;--num:var(--pr-sky)} /* ds-ok 照原型 hands.css 的 .him / .pm__hold，对错两色同 skins 的 OK / NO；四种地面都是这几个 */
-.rm--paper{--r:6px;--say:#2f2b27;--on-say:#f4f4f4;--on-fin:#fff}.rm--cyber{--r:8px}
+.rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px;--t12:12px;--t12h:12.5px;--t14:14px;--t15:15px;--t15h:15.5px;--t16:16px;--t18:18px;--hot:#ff8a2b;--on-hot:#1b0f05;--him:#ff8a2b;--good:#22b455;--bad:#ff3b30;--on-fin:#141210;--num:var(--pr-sky)} /* ds-ok 照原型 hands.css 的 .him / .pm__hold，对错两色同 skins 的 OK / NO；四种地面都是这几个 */
+.rm--paper{--r:6px;--on-fin:#fff}.rm--cyber{--r:8px}
 .rm--survival{--him:#e8590c;--num:#0b0b0c} /* ds-ok 雪地上的橙，照原型 hands.css 140 行 */
 .rm__gnd,.rm__touch{position:absolute;left:0;right:0;top:0;bottom:0}
 .rm__die{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 120px,#000 230px);mask-image:linear-gradient(transparent 120px,#000 230px)} /* ds-ok 遮罩，和地面顶上那一截一起淡进天色 */
@@ -14,10 +15,10 @@
 .rm--stardust .rm__thing.has-sh::before{display:none}
 .rm__word{display:block;width:100%;text-align:center;font-weight:800;line-height:1.16;white-space:nowrap;color:var(--pr-ink)}
 /* 跟东西聊 */
-.rm__log{position:absolute;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:3;width:auto;-webkit-mask-image:linear-gradient(transparent,#000 22px);mask-image:linear-gradient(transparent,#000 22px)}.rm__logs{padding:18px 0 4px}
-.rm__msg{width:fit-content;max-width:270px;margin-bottom:8px;padding:9px 14px;box-sizing:border-box;border-radius:18px;background:var(--say);color:var(--on-say);font-size:var(--t16);line-height:1.5}.rm__msg.is-me{margin-left:auto;background:var(--pr-ink);color:var(--pr-bg)}
+.rm__log{position:absolute;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:3;width:auto;-webkit-mask-image:linear-gradient(transparent,#000 22px);mask-image:linear-gradient(transparent,#000 22px)}.rm__logs{padding:18px 4px 8px}
+.rm__msg{width:fit-content;max-width:var(--say-w,270px);margin-bottom:8px;padding:9px 14px;box-sizing:border-box;border-radius:18px;position:relative;font-size:var(--say,16px);line-height:1.5}.rm__msg.is-me{margin-left:auto}
 .rm__opts{width:auto;height:60px;margin:0 -16px 2px;pointer-events:auto}.rm__optr{display:flex;flex-direction:row;padding:6px 8px 10px 16px}
-.rm__opt{flex:none;height:44px;line-height:44px;margin-right:8px;padding:0 15px;border-radius:22px;background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t15);font-weight:600;white-space:nowrap}.rm__opt.is-fin{background:var(--pr-acc);color:var(--on-fin)}
+.rm__opt{flex:none;height:44px;line-height:41px;margin-right:8px;padding:0 13.5px;border-radius:22px;font-size:var(--opt,15px);font-weight:600;white-space:nowrap}.rm__opt.is-fin{background:var(--pr-acc);color:var(--on-fin)}
 .rm__btn.is-hint,.rm__opt.is-hint{box-shadow:0 0 0 4px rgba(255,138,43,.6);animation:rmPulse 1.2s ease-in-out 1}.rm__btn.is-rest,.rm__opt.is-rest{animation:none}.rm__btn.is-wait{opacity:.55}
 @keyframes rmPulse{50%{transform:scale(1.03);box-shadow:0 0 0 6px rgba(255,138,43,.6)}} /* ds-ok 提示的橙圈，--hot 调淡；动一次，之后圈留着不动 */
 /* 示范 */
@@ -59,7 +60,7 @@
 .rm__asks{pointer-events:auto}.rm__asks.is-up{margin-bottom:10px}
 /* 问话：一行放不下排两行，每行放得下哪几句由 asks.js 算，左右留白和间隔照它写 */
 .rm__row{display:flex;flex-direction:row;height:44px;margin-top:8px}.rm__row.is-0{margin-top:0}
-.rm__ask{flex:none;height:44px;line-height:44px;margin-right:8px;padding:0 14px;border-radius:var(--r);background:var(--pr-popc);color:var(--pr-ink);white-space:nowrap}
+.rm__ask{flex:none;height:44px;line-height:41px;margin-right:8px;padding:0 12.5px;border-radius:var(--r);white-space:nowrap}
 .rm__btn{height:50px;line-height:50px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:var(--t15h);font-weight:600;text-align:center;pointer-events:auto}
 .rm--paper .rm__btn{border-radius:4px}.rm__foot>.rm__btn.is-go{margin:0 16px}
 /* 路上从上往下是球和饼干、问话；到站是问话、球和饼干、回到故事。一共多高写在 run-pet/space.js 的 LOW，改这里要一起改 */
@@ -107,3 +108,10 @@
 .rm--reduced .rm__flash{display:none}
 .rm--reduced .rm__btn.is-down,.rm.rm--reduced .rm-press{transform:none}
 .rm.rm--reduced .rm-press{opacity:.7}
+/* 说点别的：那一排的位置换成一格输入框和发送键，键盘起来只抬这一条 */
+.is-typing .rm__asks,.is-typing.is-arrive .rm__tray{visibility:hidden}
+.rm__away{position:absolute;left:0;right:0;top:0;bottom:0;z-index:7}.rm__away.is-press{background:rgba(0,0,0,.06)} /* ds-ok 按下去整块暗一点点 */
+.rm__type{position:absolute;left:16px;right:16px;bottom:0;z-index:8;display:flex;flex-direction:row;transition:transform .25s var(--cy-ease-out)}
+.rm__in{flex:1;width:0;height:44px;margin-right:8px;padding:0 16px;box-sizing:border-box;border-radius:var(--r);background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t16)}
+.rm__send{flex:none;height:44px;line-height:44px;padding:0 18px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:var(--t15);font-weight:600;transition:transform .12s,opacity .12s}.rm__send.is-wait{opacity:.55}
+.rm--reduced .rm__type,.rm--reduced .rm__send{transition:none}

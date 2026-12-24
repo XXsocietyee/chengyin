@@ -34,6 +34,12 @@
 
 `dice`、`d20` 用 dice 组那颗骰子，玩的时候多一块 WebGL 画布（一共两块），玩完就收；起不来就用画好的那张，照样能玩完。
 
+## 说点别的（默认关）
+- `data.chat` 给 `true` 才出现：问话那排最后多一格，点了换成输入框。总控自己从 `getApp().globalData.features.petNpcChat` 读，只认 `true`，页面不用给。
+- 发出去：`act {type:'pet.chat', payload:{id, text, pet, stop, v:1}}`。回话叫 `heard(id, {ok:true, line, ai:true})` 或 `heard(id, {ok:false, why})`；不叫也行，三秒到了它自己用现成的台词接上。
+- 返回键先叫 `chatFold()`：输入框开着就收起并回 `true`。`back()` 里已经带着。
+- `why` 只用来挑台词：`topic` 说不告诉，`unsafe` 说只管玩，`off` `limit` 说路上那几句，其余请他再说一遍。打的字像是心里难受的，一律用「我心里难受」那两句。
+
 ## 站在场景图上
 - `run-ground` 带 `scene` 和 `dim=0.2`，图、影子、倒影都在它里面；这一屏只铺一层图的平均色，图露出来以前不黑。
 - 这一色没有图、同一套有默认图的（星尘的红黄蓝白），站默认那张。整套没有的（纸本）照旧画原来的地，照旧用 `road()`。

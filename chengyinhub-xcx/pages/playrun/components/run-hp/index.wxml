@@ -1,6 +1,6 @@
 <view class="hp {{reduced ? 'hp--reduced' : ''}} {{away ? 'hp--away' : ''}}" style="color:{{color}}" aria-role="text" aria-label="{{word}} {{n}}/{{max}}">
   <view class="hp__one" wx:for="{{now}}" wx:key="id" aria-hidden="true">
-    <view class="hp__box"><view class="hp__at {{item.did ? 'is-' + item.did : ''}}"><view class="hp__beat {{item.n === 1 && !calm ? 'is-last' : ''}} {{item.n > 0 ? '' : dim ? 'is-out is-dim' : 'is-out'}}">
+    <view class="hp__box"><view class="hp__at {{item.did ? 'is-' + item.did : ''}}"><view class="hp__beat hp__beat--{{k}} {{k === 'hp' && item.n === 1 && !calm ? 'is-last' : ''}} {{item.did === 'gain' ? 'is-more' : ''}} {{item.n > 0 ? '' : dim ? 'is-out is-dim' : 'is-out'}}">
       <view class="hp__i" style="{{pic}}"></view>
       <view wx:if="{{item.did === 'gain'}}" class="hp__i hp__lit" style="{{lit}}"></view>
       <view wx:if="{{item.did === 'lose'}}" class="hp__i hp__gap" style="{{gap}}"></view>

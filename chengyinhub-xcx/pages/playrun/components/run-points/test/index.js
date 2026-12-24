@@ -2,3 +2,5 @@
 require('./points.test.js');
 require('./game.test.js');
 require('./solid.test.js');
+require('./drag.test.js');
+require('./back.test.js');

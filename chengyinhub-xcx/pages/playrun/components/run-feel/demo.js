@@ -29,5 +29,6 @@ module.exports = {
     HP扣一点: real(ev('h1', 'lose', 'hp', 5, 4), [{ wait: 260 }, { shot: '数字在翻' }, { wait: 240 }, { shot: '扣一点中间' }, { wait: 700 }, { shot: '扣完' }]),
     HP只剩1: real(ev('h2', 'last', 'hp', 1, 1), [{ wait: 620 + 150 }, { shot: '只剩1' }]),
     HP加回来: real(ev('h3', 'gain', 'hp', 2, 3), [{ wait: 380 }, { shot: '加回来中间' }, { wait: 700 }, { shot: '加完' }]),
-    lose: scene(ev('s1', 'lose', 'hp', 3, 2), [350, 600, 900]), gain: scene(ev('s2', 'gain', 'luck', 2, 3), [200, 500]), nova: scene(ev('s3', 'nova'), [300]) }
+    得幸运: real(ev('h4', 'gain', 'luck', 2, 3), [{ wait: 70 }, { shot: '平时' }, { wait: 240 }, { shot: '加一点中间' }, { wait: 800 }, { shot: '加完' }]),
+    nova: scene(ev('s3', 'nova'), [300]) }
 };

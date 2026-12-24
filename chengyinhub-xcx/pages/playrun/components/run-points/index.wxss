@@ -34,15 +34,17 @@
 .rp__k { height: 17px; margin-top: 8px; font-size: 14px; line-height: 17px; font-weight: 600; text-align: center; white-space: nowrap; } /* ds-ok */
 
 .rp__bar { position: relative; height: 76px; margin-bottom: 22px; pointer-events: auto; }
-/* 没有画布时的图形、条、把手，坐标和画布同一套 */
+/* 没有画布时的图形、条，坐标和画布同一套 */
 .rp__flat { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
 .rp__i { position: absolute; left: 0; top: 0; background-repeat: no-repeat; background-size: 100% 100%; }
 
-.rp__h { position: absolute; left: 0; top: 0; width: 44px; height: 76px; margin-left: -22px; opacity: 0; transition: opacity .2s, transform .16s var(--cy-ease-run-back); }
+/* 两根把手：各是一张画好的图，手指挪它，不再画。示范时整条一起晃，不挪位置 */
+.rp__h { position: absolute; left: 0; top: 0; width: 44px; height: 76px; margin-left: -22px; opacity: 0; transition: opacity .2s linear, transform .16s var(--cy-ease-run-back); }
 .rp__h.is-on { opacity: 1; }
-.rp__h.is-grab { transition: none; }
-.rp__hk { position: absolute; left: 0; top: 0; width: 44px; height: 76px; background-repeat: no-repeat; background-size: 100% 100%; transition: transform .14s var(--cy-ease-run-back); }
-.rp__h.is-grab .rp__hk { transform: scale(1.1); }
+.rp__hk { position: absolute; left: 0; top: 0; width: 44px; height: 76px; background-repeat: no-repeat; background-size: 100% 100%; transition: transform .08s linear; }
+.rp__h.is-grab { transition: opacity .2s linear; } .rp__h.is-grab .rp__hk { transform: scale(1.1); }
+.rp__bar.is-sway { animation: rp-sway .56s linear; }
+.rp__bar.is-gone { opacity: 0; transform: translateY(-34px); transition: opacity .26s linear, transform .26s ease-in; }
 .rp__ar { position: absolute; top: 31px; width: 10.5px; height: 14px; background-repeat: no-repeat; background-size: 100% 100%; transition: opacity .15s; }
 .rp__ar--l { left: 11px; }
 .rp__ar--r { right: 11px; }
@@ -51,14 +53,16 @@
 /* 能拖了它才浮上来；在那以前这块是空的 */
 .rp__act { position: relative; width: 100%; height: 54px; margin-top: 10px; opacity: 0; transform: translateY(14px); transition: opacity .3s var(--cy-ease-story-focus), transform .3s var(--cy-ease-story-focus); }
 .rp__act.is-up { opacity: 1; transform: none; }
-.rp__btn { height: 54px; line-height: 54px; border-radius: 27px; text-align: center; font-size: 17px; font-weight: 600; background: var(--pr-ink); color: var(--pr-bg); pointer-events: auto; } /* ds-ok */
-.rp__btn.is-down { transform: scale(.97); }
-.rp__btn.is-hot { animation: rp-hot .9s ease-in-out; }
-.rp__btn.is-sent { opacity: .62; animation: rp-sent 2.4s ease-in-out .6s infinite; }
-.rp--reduced .rp__btn { animation: none; } .rp--reduced .rp__act { transition: none; }
+.rp__btn { height: 54px; line-height: 54px; border-radius: 27px; text-align: center; font-size: 17px; font-weight: 600; background: var(--pr-ink); color: var(--pr-bg); pointer-events: auto; transition: transform .3s ease-in-out; } /* ds-ok */
+.rp__btn.is-down { transform: scale(.97); transition: none; }
+.rp__btn.is-hot { transform: scale(1.035); }
+.rp__btn.is-sent { transform: scale(.97); transition: none; animation: rp-sent 2.4s ease-in-out .6s infinite; }
+.rp--reduced .rp__btn { animation: none; transition: none; } .rp--reduced .rp__btn.is-sent { opacity: .62; transition: opacity .01s linear .6s; } .rp--reduced .rp__act { transition: none; }
 .rp--away .rp__btn.is-sent { animation: none; }
-.rp--reduced .rp__btn.is-hot { box-shadow: 0 0 0 4px var(--pr-acc); }
+.rp--reduced .rp__btn.is-hot { transform: none; box-shadow: 0 0 0 4px var(--pr-acc); }
 .rp--reduced .rp__col { transition: none; } .rp--reduced .rp__reel { transition: none; }
-.rp--reduced .rp__h, .rp--reduced .rp__hk, .rp--reduced .rp__ar { transition: none; }
-@keyframes rp-hot { 0% { transform: scale(1); } 35% { transform: scale(1.035); } 70% { transform: scale(1); } 100% { transform: scale(1); } }
-@keyframes rp-sent { 0% { opacity: .62; } 50% { opacity: .34; } 100% { opacity: .62; } }
+.rp--reduced .rp__bar.is-gone, .rp--reduced .rp__h, .rp--reduced .rp__hk, .rp--reduced .rp__ar { transition: none; }
+@keyframes rp-sent { 0% { opacity: 1; } 50% { opacity: .5; } 100% { opacity: 1; } }
+@keyframes rp-sway { 0% { transform: translateX(0px); } 6.25% { transform: translateX(0.45px); } 12.5% { transform: translateX(1.62px); } 18.75% { transform: translateX(3.08px); } 25% { transform: translateX(4.24px); } 31.25% { transform: translateX(4.61px); } 37.5% { transform: translateX(3.92px); } 43.75% { transform: translateX(2.25px); } 50% { transform: translateX(0px); } 56.25% { transform: translateX(-2.25px); } 62.5% { transform: translateX(-3.92px); } 68.75% { transform: translateX(-4.61px); } 75% { transform: translateX(-4.24px); } 81.25% { transform: translateX(-3.08px); } 87.5% { transform: translateX(-1.62px); } 93.75% { transform: translateX(-0.45px); } 100% { transform: translateX(0px); } }
+/* Skyline：能拖以后这几样由 UI 线程自己走，样式里不再缓一遍 */
+.is-sky .rp__h { transition: opacity .2s linear; } .is-sky .rp__col, .is-sky .rp__reel, .is-sky .rp__ar { transition: none; }

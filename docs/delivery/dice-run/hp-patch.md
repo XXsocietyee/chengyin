@@ -9,6 +9,7 @@
 | 答错时顶上那排心 | `run-feel/index.*` | 改了：`run-hp` 一颗心加「HP 4/5」 |
 | 只剩 1，宠物说的话 | `q-shell/cue.js`、`run-pet/pets.js` | 改了：「HP 只剩 1 了，慢慢来。」 |
 | 恢复球的气泡、读屏 | `run-ball/engine/game.js`、`index.js` | 改了：「没 HP 了。摇一摇，撞回来！」 |
+| 得幸运那一排星 | `run-feel` | 改了：一颗星加「幸运 3/5」 |
 | 背包三格的小图形 | `playkit/components/proto-bag` | 改了：掷骰局用分点那屏的材质，没开掷骰的还是原来三张 |
 | 「幸运值」 | `core/hp.js` 的 `statName` | 掷骰局改叫「幸运」 |
 | 背包读数、归零那行、道具「+1」、「已经是满的」 | `panel-items/` | 改了 |
@@ -31,6 +32,12 @@
 - 作者起的名字要靠补丁里 `dice-run.js` 和 `dress.js` 那两处才传得到答错和恢复球；没合之前这两处显示 HP。宠物那句「HP 只剩 1 了」和静态画面固定写 HP。
 
 - 答错不再左右抖，题面也不让开：`run-feel` 不发 `stage` 了，`run-stage` 里接它的 `onStage`、`_quake`、`_dim` 没人用，可以删，这里没删。
+
+## 还排开着的
+| 哪里 | 归谁 |
+|---|---|
+| 恢复球顶上那排空心心、闪电，场上的空心轮廓（`run-ball`） | 11 号 |
+| 掷骰时加成那一排，HP 几点就几颗（`run-duel/engine/fields.js:29`） | 9 号 |
 
 ## 补丁
 在仓库根目录 `git apply`。

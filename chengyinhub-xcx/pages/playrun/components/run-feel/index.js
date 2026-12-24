@@ -1,9 +1,8 @@
-/* 看得见的后果：掉一颗心、只剩一颗、得一颗星、心回来、掷出 20。盖在哪一屏上都行，自己不挡点击。
+/* 看得见的后果：扣 HP、只剩 1、得幸运、补回来、掷出 20。盖在哪一屏上都行，自己不挡点击。
    data.event = {id, type:'lose'|'gain'|'last'|'nova', k, from, to, at}；at 是屏幕像素。data.tint、data.bg：题目自己换了字色底色时传。data.over 为真：这道题做完了。data.duel 为真：现在是掷骰画面，nova 不画。
-   发出：done {id}、feel {name}、没有别的：题不抖，字不让。 */
+   发出：done {id}、feel {name}。题不抖，字不让。 */
 const { makePlayer } = require('./engine/player.js');
 const { rowBox, CAP } = require('./engine/plan.js');
-const { d } = require('./engine/shape.js');
 const { hpName } = require('../../core/hp.js');
 const { tone } = require('./engine/tone.js');
 const { hold } = require('../run-open/engine/hold.js');
@@ -11,14 +10,13 @@ const { canvasClock } = require('../../core/clock.js');
 const { moveScale, freeCanvas } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js');
 
-const svg = (k, col, on) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + d(k) + '" fill="' + (on ? col : 'none') + '" stroke="' + col + '" stroke-width="1.6"/></svg>');
 const NONE = {};
 
 Component({
   options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base],
   properties: { petName: { type: String, value: '' } },
-  data: { say: '', flash: '', red: '', row: null, icons: [], bump: 0, bye: false, box: null, away: false },
+  data: { say: '', flash: '', red: '', row: null, bump: 0, bye: false, box: null, away: false },
   observers: { 'show, look, pal, reduced, data, run'() { this._sync(); } },
   lifetimes: {
     attached() { this._on = true; this._sync(); },
@@ -36,12 +34,12 @@ Component({
       if (!this._on) return;   // 属性初值的 observer 比 attached 早
       const q = this.data.data || NONE; if (!this._view) this._measure();
       this._skin = tone(this.data.look, this.data.pal, q);
-      const now = { skin: this._skin, reduced: this.data.reduced, duel: !!q.duel, name: hpName(this.data.run, q.hpName), max: ((this.data.run || NONE).caps || NONE).hp || CAP.hp }; this._hp = now;
+      const now = { skin: this._skin, reduced: this.data.reduced, duel: !!q.duel, name: hpName(this.data.run, q.hpName), caps: Object.assign({}, CAP, (this.data.run || NONE).caps) }; this._now = now;
       if (!this._p) this._p = makePlayer(Object.assign({ clock: this._clock(), out: this._out(), view: this._view }, now));
       if (q.event) { this._p.set(now); this._p.push(this._toDesign(q.event)); }
       if (this._p) this._p.set(Object.assign({ show: this.data.show, over: !!q.over }, now));
     },
-    /* 宽按 390 的设计稿缩放；一排心避开右上角胶囊 */
+    /* 宽按 390 的设计稿缩放；那一行避开右上角胶囊 */
     _measure() {
       const w = wx.getWindowInfo(), s = w.windowWidth / 390; let right = 106, top = 63;
       try { const m = wx.getMenuButtonBoundingClientRect(); if (m && m.width) { right = (w.windowWidth - m.left + 12) / s; top = (m.top + m.height / 2) / s - 8.5; } } catch (e) { /* 拿不到胶囊就用设计稿的位置 */ }
@@ -68,12 +66,11 @@ Component({
       const px = v => Math.round(v * this._s * 100) / 100;
       return {
         row: r => {
-          if (!r) return this.setData({ row: null, icons: [], bye: false, flash: '' });
-          const h = this._hp, b = rowBox(r.k, this._view, h.name, h.max), c = this._skin[r.k]; this._n = b.n || 0;
-          if (r.k === 'hp') return this.setData({ row: { k: 'hp', n: r.n, max: h.max, name: h.name, bg: this._skin.own, ink: this._skin.tint, x: px(b.x), y: px(b.y), zoom: this._s }, icons: [], bump: 0, bye: false, say: r.say });
-          this.setData({ row: { k: r.k, x: px(b.x), y: px(b.y), size: px(b.size), gap: px(b.gap), full: svg(r.k, c, true), empty: svg(r.k, c, false) }, icons: this._icons(r.n), bye: false, say: r.say });
+          if (!r) return this.setData({ row: null, bye: false, flash: '' });
+          const { name, caps } = this._now, b = rowBox(r.k, this._view, name, caps[r.k]);
+          this.setData({ row: { k: r.k, n: r.n, max: caps[r.k], name: r.k === 'hp' ? name : '', bg: this._skin.own, ink: this._skin.tint, x: px(b.x), y: px(b.y), zoom: this._s }, bump: 0, bye: false, say: r.say });
         },
-        icon: m => { const w = this.data.row; if (w && w.k === 'hp') this.setData(w.n === m.n ? { bump: this.data.bump + 1 } : { 'row.n': m.n }); else this.setData({ icons: this._icons(m.n, m.pop) }); },
+        icon: m => { if (this.data.row.n === m.n) this.setData({ bump: this.data.bump + 1 }); else this.setData({ 'row.n': m.n }); },
         last: () => {}, bye: () => this.setData({ bye: true }),
         hit: () => { this.setData({ flash: this.data.flash === 'a' ? 'b' : 'a', red: this._skin.hit }); },
         feel: name => this.fireFeel(name), done: id => this.fireDone({ id }),
@@ -81,7 +78,6 @@ Component({
         close: () => { this._drop(); this._try = 0; if (this._on) this.setData({ box: null }); }
       };
     },
-    _icons(n, pop) { return Array.from({ length: this._n }, (_, i) => ({ i, on: i < n, pop: i === pop })); },
     _open(box, b, cb) {
       const no = this._try = (this._try || 0) + 1, dpr = moveScale(box.w, box.h);
       const use = cv => { cv.width = Math.floor(box.w * dpr); cv.height = Math.floor(box.h * dpr); if (cv !== this._cv) this._fast = canvasClock(cv); this._cv = cv; cb({ ctx: cv.getContext('2d'), px: this._s * dpr }); };
