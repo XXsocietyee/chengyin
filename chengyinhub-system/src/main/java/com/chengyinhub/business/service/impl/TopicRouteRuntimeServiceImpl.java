@@ -2149,10 +2149,14 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         ObjectNode run = DiceRunEngine.state(state.getDiceRun());
         int stop = DiceRunStory.stop(run, nodeId);
         if (!run.hasNonNull("points")) {
-            // 没掷就已经走过别的站 = 急停那阵子走的局,照老样子走完
-            for (Long done : state.getCompletedNodeIds()) if (!done.equals(nodeId)) return null;
+            // 没掷就到了站 = 不会掷的老版本,或者急停那阵子走的局:这一局照没有掷骰的样子走完
+            if (state.getCompletedNodeIds().stream().allMatch(nodeId::equals)) {
+                CAST_LOG.warn("[掷骰] 没掷开局就到了第一站,这一局按没开走完 topicId={} sessionId={} client={}",
+                        session.getTopicId(), session.getId(), playClient());
+            }
+            return null;
         }
-        if (!run.hasNonNull("points") || stop == 0) {
+        if (stop == 0) {
             throw new ServiceException("这一局要先掷骰子，请更新小程序再继续", HttpStatus.CONFLICT)
                     .setData(Collections.singletonMap("errorCode", "DR_NEED_UPDATE")).setDetailMessage("DR_NEED_UPDATE");
         }
@@ -2162,6 +2166,19 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             if (Integer.valueOf(1).equals(row.getStatus()) && (row.getNodeId() == null || nodeId.equals(row.getNodeId()))) mode = row.getCompletionMode();
         }
         return new DiceArrival(rules, nodeId, stop, mode);
+    }
+
+    /** 日志里分得清是哪个版本:小程序的版本号在微信自带的 Referer 里(0 = 体验版,devtools = 开发者工具),App 看 User-Agent。 */
+    private static String playClient() {
+        org.springframework.web.context.request.ServletRequestAttributes call =
+                com.chengyinhub.common.utils.ServletUtils.getRequestAttributes();
+        if (call == null) return "";
+        String referer = org.apache.commons.lang3.StringUtils.substringAfter(
+                call.getRequest().getHeader("Referer"), "servicewechat.com/");
+        String client = org.apache.commons.lang3.StringUtils.isBlank(referer)
+                ? org.apache.commons.lang3.StringUtils.defaultString(call.getRequest().getHeader("User-Agent"))
+                : "mini/" + org.apache.commons.lang3.StringUtils.substringBetween(referer, "/", "/");
+        return org.apache.commons.lang3.StringUtils.left(client.replaceAll("[^ -~]", ""), 60);
     }
 
     /** 到站:和走站同一次写回。state 是走完这一站以后的,session 的状态已经定了。 */

@@ -310,17 +310,35 @@ class DiceRunWiringTest {
     }
 
     @Test
-    void anOldClientThatNeverRolledIsAskedToUpdateAndLeavesNoTrace() {
+    void anOldClientThatNeverRolledWalksTheWholeRunWithoutDice() throws Exception {
         runtime.state(MEMBER, TOPIC, 0L);
-        String before = session.getStateJson();
+        org.springframework.mock.web.MockHttpServletRequest call = new org.springframework.mock.web.MockHttpServletRequest();
+        call.addHeader("Referer", "https://servicewechat.com/wx0000/107/page-frame.html");
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
+                new org.springframework.web.context.request.ServletRequestAttributes(call));
+        ch.qos.logback.classic.Logger log =
+                (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(TopicRouteRuntimeServiceImpl.class);
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> lines =
+                new ch.qos.logback.core.read.ListAppender<>();
+        lines.start(); log.addAppender(lines);
+        try {
+            wrong(30L, "no");
+            arrive(30L, "SOLVED", "go-1");
+            assertFalse(runtime.diceRunState(MEMBER, TOPIC, 0L, null, null).path("enabled").asBoolean(), "走过站就不再请他掷");
+            ServiceException late = assertThrows(ServiceException.class,
+                    () -> runtime.diceRunAct(MEMBER, TOPIC, 0L, null, "start", JSON.createObjectNode()));
+            assertEquals("DR_OFF", ((Map<?, ?>) late.getData()).get("errorCode"));
+            arrive(20L, "SOLVED", "go-2");
+        } finally {
+            log.detachAppender(lines);
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
 
-        ServiceException refused = assertThrows(ServiceException.class, () -> arrive(30L, "SOLVED", "go-1"));
-
-        assertEquals(409, refused.getCode());
-        assertEquals("DR_NEED_UPDATE", ((Map<?, ?>) refused.getData()).get("errorCode"));
-        assertTrue(refused.getMessage().contains("更新小程序"));
-        assertEquals(before, session.getStateJson());
-        assertTrue(actions.isEmpty());
+        assertTrue(JSON.readTree(session.getStateJson()).path("completedNodeIds").toString().contains("20"));
+        assertFalse(session.getStateJson().contains("diceRun"));
+        long told = lines.list.stream().filter(line -> line.getFormattedMessage().contains("没掷开局就到了第一站")
+                && line.getFormattedMessage().contains("client=mini/107")).count();
+        assertEquals(1, told, "只在第一站记一行,带得出版本号");
     }
 
     @Test
