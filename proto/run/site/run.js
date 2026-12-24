@@ -4434,7 +4434,7 @@ const KEEPS = (() => { const got = new Map(), cl = (v, a, b) => v < a ? a : v > 
   async function stub(T, i, w, D, full) { const st = S.stops[i % S.stops.length], u = STPIC.of(st) || STPIC.word(st, T.look, 60, 64), m = await im1(u), lk = T.look, hh = w * 1.2, c = h('canvas', {width: Math.round(w * D), height: Math.round(hh * D)}), x = c.getContext('2d'), r = rng(T.seed + i * 31), W = c.width, H = c.height; x.fillStyle = {paper: '#f3ead4', stardust: '#e8e8ee', survival: '#c9ccbd', cyber: '#eceeed'}[lk] || '#f3ead4'; x.beginPath();
     if (lk === 'cyber') x.roundRect(0, 0, W, H, W * .05); else if (lk === 'survival') { const q = W * .12; x.moveTo(q, 0); x.lineTo(W - q, 0); x.lineTo(W, q); x.lineTo(W, H - q); x.lineTo(W - q, H); x.lineTo(q, H); x.lineTo(0, H - q); x.lineTo(0, q); } else x.rect(0, 0, W, H); x.fill(); x.globalCompositeOperation = 'destination-out';
     if (lk === 'cyber') { [[0, H * .74], [W, H * .74]].forEach(([a, b]) => { x.beginPath(); x.arc(a, b, W * .055, 0, 7); x.fill(); }); } else if (lk !== 'survival') { const nx = 11, ny = Math.round(nx * H / W), R = W / nx * .29; for (let a = 0; a <= nx; a++) for (const b of [0, H]) { x.beginPath(); x.arc(a * W / nx, b, R, 0, 7); x.fill(); } for (let a = 0; a <= ny; a++) for (const b of [0, W]) { x.beginPath(); x.arc(b, a * H / ny, R, 0, 7); x.fill(); } } else { x.beginPath(); x.arc(W / 2, H * .055, W * .035, 0, 7); x.fill(); }
-    x.globalCompositeOperation = 'source-atop'; const e = W * .1, ph_ = H - e * 2 - (full ? H * .13 : 0); if (m) { const k = Math.max((W - 2 * e) / m.naturalWidth, ph_ / m.naturalHeight), a = (W - 2 * e) / k, b = ph_ / k; x.drawImage(m, (m.naturalWidth - a) / 2, (m.naturalHeight - b) / 2, a, b, e, e, W - 2 * e, ph_); x.fillStyle = {paper: 'rgba(196,150,84,.2)', stardust: 'rgba(40,52,120,.26)', survival: 'rgba(96,104,84,.3)', cyber: 'rgba(20,60,70,.16)'}[lk]; x.fillRect(e, e, W - 2 * e, ph_); }
+    x.globalCompositeOperation = 'source-atop'; const e = W * .1, ph_ = H - e * 2 - (full ? H * .13 : 0); if (m) { const k = Math.max((W - 2 * e) / m.naturalWidth, ph_ / m.naturalHeight), a = (W - 2 * e) / k, b = ph_ / k; x.drawImage(m, (m.naturalWidth - a) / 2, (m.naturalHeight - b) / 2, a, b, e, e, W - 2 * e, ph_); if (lk === 'paper' && RMAP.plain(m)) { /* 整张信纸：拉近一点，纸压深、字压黑，和白边分得开 */ const z = 1.7, u = a / z, v = b / z, p = [(m.naturalWidth - u) / 2, (m.naturalHeight - v) / 2, u, v, e, e, W - 2 * e, ph_]; x.drawImage(m, ...p); x.save(); x.globalCompositeOperation = 'multiply'; x.drawImage(m, ...p); x.fillStyle = '#f8dfae'; x.fillRect(e, e, W - 2 * e, ph_); x.restore(); } x.fillStyle = {paper: 'rgba(196,150,84,.2)', stardust: 'rgba(40,52,120,.26)', survival: 'rgba(96,104,84,.3)', cyber: 'rgba(20,60,70,.16)'}[lk]; x.fillRect(e, e, W - 2 * e, ph_); }
     const d = x.getImageData(0, 0, W, H), f = noise(r, 128); for (let q = 0; q < W * H; q++) { const v = (f(q % W * .8, (q / W | 0) * .11) + f(q % W * .13, (q / W | 0) * .8) - 1) * 15 + (r() - .5) * 7; d.data[q * 4] += v; d.data[q * 4 + 1] += v; d.data[q * 4 + 2] += v; } x.putImageData(d, 0, 0); if (full) { x.fillStyle = {paper: '#4a2a20', stardust: '#1c2350', survival: '#2a2f26', cyber: '#14181c'}[lk]; x.textBaseline = 'middle'; const y = H - e - H * .058, z = H * .062; x.font = `700 ${z}px ${lk === 'cyber' || lk === 'survival' ? '"PingFang SC",sans-serif' : '"Songti SC","STSong",serif'}`; const no = String(i + 1); x.textAlign = 'right'; x.fillText(no, W - e, y); const nw = x.measureText(no).width; x.textAlign = 'left'; const mw = W - 2 * e - nw - z * .6, tw = x.measureText(st.n.name).width; if (tw > mw) x.font = x.font.replace(/[\d.]+px/, z * mw / tw + 'px'); x.fillText(st.n.name, e, y); } return c; }
   /* 掷出的点数：盖上去的一枚小印，用主题自己的墨 */
   const INK = {paper: '#6e2a20', stardust: '#27306e', survival: '#3a4034', cyber: '#14363c'};
@@ -5176,7 +5176,7 @@ const RMAP = (() => {
   /* ---------- 灯牌：那一站的图，厚边、有灯；站名是牌子上的字 ---------- */
   const CW = 384, CP = 288, CN = 76, CH = CP + CN;
   /* 图没到时每一站的纸色；PAGE 是信纸要压到多深，写了的主题才压 */
-  const SLIP = ['#e9d3a4', '#e3cba0', '#edd9b2', '#dfc89c'], PAGE = {cyber: '#f0cf96'};
+  const SLIP = ['#e9d3a4', '#e3cba0', '#edd9b2', '#dfc89c'], PAGE = {cyber: '#f0cf96', paper: '#f8dfae'};
   /* 是不是一整张信纸：到处一样亮，几乎没有明暗 */
   const plain = im => { if (im._pl != null) return im._pl; const c = h('canvas', {width: 12, height: 12}), x = c.getContext('2d'); x.drawImage(im, 0, 0, 12, 12); const d = x.getImageData(0, 0, 12, 12).data; let s = 0, q = 0; for (let i = 0; i < 576; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3; s += l; q += l * l; } s /= 144; return im._pl = s > 150 && Math.sqrt(Math.max(0, q / 144 - s * s)) < 24; };
   async function boards(T, lk) {
@@ -5327,7 +5327,7 @@ const RMAP = (() => {
   }
   /* 最后那一幕 */
   function rest(T) { const el = h('div'), m = make(el, T), c = h('canvas', {width: m.cv.width, height: m.cv.height}); c.done = m.ready.then(() => { m.end(); c.getContext('2d').drawImage(m.cv, 0, 0); rest.box = m.box(); const at = T.stops.map((_, i) => m.at(i)); rest.at = i => at[i]; m.free(); return c; }); return c; }
-  return {prep, show, rest, make, MS, LEAD: 620, get cur() { return cur; }};
+  return {prep, show, rest, make, plain, MS, LEAD: 620, get cur() { return cur; }};
 })();
 /* 走完的第一段：故事那一页贴在最后一站上，镜头升起来，看见整座城；路线从第一站亮到最后一站；停下来时上下正好是护照那两页的边，下一段从这一帧接着退。【pass】 */
 FIN.scene('map', {async build(r, T, c) {
