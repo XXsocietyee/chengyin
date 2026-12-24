@@ -57,7 +57,9 @@
 .rm__part.is-now{box-shadow:0 0 0 3px var(--pr-acc);animation:rmNow 1.5s ease-in-out infinite}
 .rm__asks{height:44px;pointer-events:auto}.rm__asks.is-up{margin-bottom:10px}
 /* 到站：排在饼干和零件中间，不加高，不压它的脚 */
-.rm__asks.is-in{flex:1;width:0;margin-right:10px}.rm__asks.is-in .rm__ask{padding:0 12px}
+.rm__asks.is-in{flex:1;width:0;margin-right:10px;overflow:hidden}.rm__asks.is-in .rm__ask{padding:0 12px}
+/* 窄屏：头一句放得下整句 */
+.is-slim .rm__slot{margin-right:6px}.is-slim .rm__asks.is-in{margin-right:6px}.is-slim .rm__asks.is-in .rm__ask{padding:0 7px}
 .rm__row{display:flex;flex-direction:row}
 .rm__ask{flex:none;height:44px;line-height:44px;margin-right:8px;padding:0 16px;border-radius:var(--r);background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t14);white-space:nowrap}
 .rm__btn{height:50px;line-height:50px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:var(--t15h);font-weight:600;text-align:center;pointer-events:auto}
