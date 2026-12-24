@@ -24,7 +24,7 @@ window.go = () => new Promise((done) => { const c = document.getElementById('gde
     loadImage: (s, cb) => { const i = new Image(); i.onload = () => cb(i); i.onerror = () => cb(null); i.src = s; }, makeCanvas: (a, b) => Object.assign(document.createElement('canvas'), { width: a, height: b }), requestFrame: (f) => Q.push(f), now: () => now, onIndex() {}, onBg() {}, onTap() {} });
   d.setCards([0, 1, 2].map((i) => ({ wKey: 'k' + i, wTitle: '最后一件失物', wSub: '路线 · 可用', wImg: '/proto/assets/dream/cover.jpg' })), 1);
   setTimeout(() => { for (let i = 0; i < 200; i++) { now += 16; Q.splice(0).forEach((f) => f(now)); } const box = (id, e) => { const r = document.getElementById(e || id).getBoundingClientRect(); return { id, x: r.x, y: r.y, w: r.width, h: r.height }; }; const k = 577 * rpx, s = 601 * rpx;
-    done([box('title'), box('back'), box('go'), { id: 'card1', x: 86.5 * rpx, y, w: k, h: 865 * rpx, r: 54 * rpx }, { id: 'card0', x: 86.5 * rpx - s, y, w: k, h: 865 * rpx }, { id: 'card2', x: 86.5 * rpx + s, y, w: k, h: 865 * rpx }]); }, 700); });</script>`;
+    done([box('title'), box('back'), box('go'), { id: 'card0', x: 86.5 * rpx, y, w: k, h: 865 * rpx, r: 54 * rpx }, { id: 'card1', x: 86.5 * rpx - s, y, w: k, h: 865 * rpx }, { id: 'card2', x: 86.5 * rpx + s, y, w: k, h: 865 * rpx }]); }, 700); });</script>`;
 }
 
 /* 数绘制次数、三角形；算一遍处理器花的时间（只有 JS，不含显卡） */
@@ -59,7 +59,7 @@ async function main() {
       console.log(JSON.stringify(r, null, 1)); fs.writeFileSync(path.join(abs, 'bench.json'), JSON.stringify({ r, info }, null, 1));
     }
     if (only === 'only=fill') console.log(JSON.stringify(await p.evaluate(() => [300, 700, 1000, 1200, 1400, 1700, 2000, 2400, 2800, 3000, 3700, 4500].map((t) => { const { A, B, F, K } = window.L, g = t < 3000 ? A.gl : B.gl; if (t < 3000) F.draw(t); else K.draw(t); const w = g.drawingBufferWidth, h = g.drawingBufferHeight, u = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, u); let r = 0, e = 0; for (let i = 0; i < u.length; i += 4) { r += u[i]; e += u[i + 1]; } return [t, +(r / 4 / w / h - 5 / 4).toFixed(2), +(e / 4 / w / h - 5 / 4).toFixed(2)]; }))));
-    if (only === 'only=low') for (const n of [0, 1, 2]) fs.writeFileSync(path.join(abs, `low-${n}.png`), Buffer.from(await p.evaluate((k) => { window.L.F.low(k); return window.at(1500); }, n), 'base64'));
+    if (only === 'only=low') for (const n of [0, 1, 2]) fs.writeFileSync(path.join(abs, `low-${n}.png`), Buffer.from(await p.evaluate((k) => { window.L.F.grade(k); return window.at(1500); }, n), 'base64'));
     if (!only) { /* 交接两格、第 0 格、盖布，逐点比 */
       const d = await p.evaluate(async () => { const { A, B, F, K, base, one } = window.L, px = (c) => { const x = document.createElement('canvas'); x.width = c.width; x.height = c.height; const g = x.getContext('2d'); g.drawImage(c, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; }, diff = (a, b) => { let s = 0, m = 0; for (let i = 0; i < a.length; i++) { const v = Math.abs(a[i] - b[i]); s += v; m = Math.max(m, v); } return { 平均: s / a.length, 最大: m }; };
         F.draw(PAPER.HAND); const f = px(A.c); K.draw(PAPER.HAND); const b = px(B.c), C = one(), cv = await PAPER.cover(base(C.gl)), c = px(cv); F.draw(0); const z = px(A.c), im = window.L.base(A.gl).page.canvas; F.draw(PAPER.HAND - .1); const near = px(A.c); return { 交接两格: diff(f, b), 盖布和后半: diff(c, b), 第0格和票夹: diff(z, px(im)), 交接前0点1毫秒: diff(near, b) }; });

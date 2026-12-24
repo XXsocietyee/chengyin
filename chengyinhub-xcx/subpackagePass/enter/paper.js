@@ -5,16 +5,16 @@
      o：gl, w, h, dpr, make(w, h), rest(), page, die, buddy；纸本另认 pal 配色、seed、art 封面图（没给就从票面上裁）。
      die：两颗骰子的图 {img}，1024×640，大的在左 640 见方，小的在 (656, 0) 360 见方。buddy：{img, cols, w, h}，发呆那一套 32 格。 */
 const T = require('./paper-time.js');
-const { MS, TL, HAND, HOLD, PW, PL, D2R, TS, SWAY, clamp, mix, sm, fold, walk, lampOf, drift, on } = T;
+const { MS, TL, HAND, HOLD, PW, PL, D2R, SWAY, clamp, mix, sm, fold, walk, lampOf, drift, on } = T;
 const { stage } = require('./paper-gl.js');
 const { quad, lantern, longs, inside } = require('./paper-land.js');
 const { PAPER, paperTexture, fibre, dye } = require('./paper-sheet.js');
 const { card } = require('./paper-card.js');
 
 const none = () => Promise.resolve(), KITS = new WeakMap();
-/* 票在哪：没给票夹的画（游戏页那半）就照票夹现在的排法算，两半的镜头才是同一条。数字照 signup/index.js 的 _glassSync、_glassInit */
+/* 票在哪（page-shot.js 里正中那张是 card0）：没给票夹的画（游戏页那半）就照票夹现在的排法算，两半的镜头才是同一条。数字照 signup/index.js 的 _glassSync、_glassInit */
 const ticket = (o) => {
-  const b = ((o.page && o.page.boxes) || []).find((x) => x.id === 'card1'), r = o.w / 750;
+  const b = ((o.page && o.page.boxes) || []).find((x) => x.id === 'card0'), r = o.w / 750;
   return b || { x: 86.5 * r, y: Math.max(o.h / 2 - 414 * r, 290 * r), w: 577 * r, h: 865 * r };
 };
 
@@ -62,7 +62,7 @@ async function front(o) {
     S.draw(dyn); S.bind(3, X.cover); S.draw(body);
   };
   /* 空画两次，把驱动里拖着没编的都逼出来，再停回第一格 */ draw(900); await rest(); draw(2400); await rest(); draw(0);
-  return { draw, off: leave(o, k), low(n) { S.low = n; } };
+  return { draw, off: leave(o, k), grade(n) { S.low = n; } };
 }
 
 /* ---------- 后半：游戏页 ---------- 从同一格接着走到掷骰那屏。门框已经在画外，不用画。
@@ -74,9 +74,9 @@ async function back(o) {
     S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 });
     S.begin(c, Math.PI / 2, W, H, F, l); S.gl.uniform4f(S.L.uFe, 0, 0, 0, 1); S.bind(2, q.X.fib); if (z > -2.4) S.draw(lamp);
   };
-  const draw = (t, live) => { t = Math.max(HAND, t); paint(on(t, extra), t + late, live); };
+  const draw = (t, now, live) => { t = Math.max(HAND, t); paint(on(t, extra), t + late, live); };
   draw(3400); await rest(); draw(HAND);
-  return { draw, foot: inn.foot, off: leave(o, k), low(n) { S.low = n; },
+  return { draw, foot: inn.foot, off: leave(o, k), grade(n) { S.low = n; },
     /* 骰子没到，已经等了 ms：接着往里走，越走越慢，最多 8 秒。到了就照旧 draw(HOLD 以后的时刻)，不会往回跳 */
     wait(ms) { late = clamp(ms, 0, 8000); extra = drift(late); paint(Math.min(TL, HOLD + extra), HOLD + late, null); } };
 }
@@ -84,4 +84,4 @@ async function back(o) {
 /* 交接那一格：票夹停着时先画好存成一张，换页时两边都放它。门里的街，不是平色 */
 async function cover(o) { const b = await back(o), k = KITS.get(o.gl), q = await k.q; b.draw(HAND); const c = q.S.shot(o.make); b.off(); return c; }
 
-module.exports = { MS, HAND, HOLD, TL, OPEN: T.OPEN, LAND: TS, after: T.after, front, cover, back };
+module.exports = { MS, HAND, HOLD, /* 底下那屏从 4240 开始搭，没画出来就停在 4500 */ LAND: T.OPEN, SHOW: TL, GRADES: 2, after: T.after, front, cover, back };

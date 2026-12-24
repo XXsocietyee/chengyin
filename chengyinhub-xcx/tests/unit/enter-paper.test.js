@@ -28,12 +28,12 @@ function make(width, height) {
   const c = { width, height }, x = new Proxy({}, { get: (_, k) => (/ImageData$/.test(k) && k !== 'putImageData' ? (...a) => { const [w, h] = a.slice(-2); return { data: new Uint8ClampedArray(w * h * 4).fill(120) }; } : k === 'putImageData' ? (im) => { c.put = im; } : /Gradient$/.test(k) ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
   c.getContext = () => x; return c;
 }
-const opt = (gl, more) => ({ gl, w: 390, h: 844, dpr: 1.5, make, page: { canvas: make(585, 1266), boxes: [{ id: 'card1', x: 45, y: 206.7, w: 300, h: 449.8 }] }, die: { img: make(1024, 640) }, buddy: { img: make(2880, 1524), cols: 8, w: 360, h: 381 }, pal: 'default', seed: 7, ...more });
+const opt = (gl, more) => ({ gl, w: 390, h: 844, dpr: 1.5, make, page: { canvas: make(585, 1266), boxes: [{ id: 'card0', x: 45, y: 206.7, w: 300, h: 449.8 }] }, die: { img: make(1024, 640) }, buddy: { img: make(2880, 1524), cols: 8, w: 360, h: 381 }, pal: 'default', seed: 7, ...more });
 const see = (d) => d.map(({ land, n, u, head }) => { const k = { ...u, uSh: [(u.uSh || [0])[0]] }; ['uSw', 'uFc', 'uN'].forEach((x) => delete k[x]); return { land, n, k, head }; });
 
 test('交接那一格两半画的是同一样东西：同样的网格、镜头、灯，前半不再画门框', async () => {
   for (const pal of ['default', 'yellow']) for (const [w, h] of [[390, 844], [320, 568]]) {
-    const a = fakeGl(), b = fakeGl(), r = w / 750, box = { id: 'card1', x: 86.5 * r, y: Math.max(h / 2 - 414 * r, 290 * r), w: 577 * r, h: 865 * r };
+    const a = fakeGl(), b = fakeGl(), r = w / 750, box = { id: 'card0', x: 86.5 * r, y: Math.max(h / 2 - 414 * r, 290 * r), w: 577 * r, h: 865 * r };
     const o = opt(a.gl, { pal, w, h }); o.page.boxes = [box]; const f = await P.front(o), k = await P.back(opt(b.gl, { pal, w, h, page: null }));
     a.draws.length = 0; b.draws.length = 0; f.draw(P.HAND); k.draw(P.HAND);
     assert.ok(a.draws.some((d) => d.land)); assert.deepEqual(see(a.draws), see(b.draws)); f.off(); k.off();
@@ -65,10 +65,21 @@ test('收掉以后显卡上的东西都还回去；同一块画布的两份用�
   const g = fakeGl(), o = opt(g.gl), a = await P.back(o), b = await P.back(o); a.off(); a.off(); await null; assert.equal(g.gone, 0); b.draw(3500); b.off(); await new Promise((r) => { setTimeout(r, 0); }); assert.ok(g.gone > 10);
 });
 
-test('省一档只少取影子，画的东西一样不少', async () => { const g = fakeGl(), f = await P.front(opt(g.gl)); g.draws.length = 0; f.draw(1500); const n = g.draws.map((d) => d.n); f.low(1); g.draws.length = 0; f.draw(1500); assert.deepEqual(g.draws.map((d) => d.n), n); f.off(); });
+test('省一档只少取影子，画的东西一样不少', async () => { const g = fakeGl(), f = await P.front(opt(g.gl)); g.draws.length = 0; f.draw(1500); const n = g.draws.map((d) => d.n); f.grade(1); g.draws.length = 0; f.draw(1500); assert.deepEqual(g.draws.map((d) => d.n), n); f.off(); });
 
 test('不碰 wx；没人在页面开头就把它读进来，没开掷骰、减弱动态的时候不会被带进来', () => {
   FILES.forEach((f) => assert.doesNotMatch(fs.readFileSync(path.join(DIR, f), 'utf8'), /\bwx\.|document\.|window\./, f));
   const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.js$/.test(e.name) ? [path.join(d, e.name)] : []));
   [...walk('subpackageMember/signup'), ...walk('pages/play'), 'app.js'].forEach((f) => assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /[^.\w]require\([^)]*enter\/paper/, f));
+});
+
+test('用共用的 run.js 走一遍：票夹走到交接；游戏页等骰子、落地、走完；半路返回倒着折回去', async () => {
+  const run = require(path.join(DIR, 'run.js')), K = run.kit('PAPER'); assert.equal(K, P); assert.ok(P.HAND < P.HOLD && P.HOLD < P.LAND && P.LAND < P.SHOW && P.SHOW < P.MS);
+  const go = (half, o) => new Promise((done) => { let t = 0; const seen = [], q = []; const spy = { ...half, draw(a, n) { seen.push(a); half.draw(a, n); }, wait(ms, n) { seen.push('等' + ms); half.wait(ms, n); } };
+    const h = run.play({ kit: K, half: spy, raf: (f) => q.push(f), now: () => t, onBroken: (e) => { throw e; }, ...o(() => t), onEnd: (how) => done({ how, seen, t }) }); while (q.length) { t += 16; if (t > 1000 && o.back && h.t > 1000) h.back(); q.shift()(); } });
+  const f = await P.front(opt(fakeGl().gl)), a = await go(f, () => ({ side: 'front' })); assert.equal(a.how, 'turn'); assert.equal(a.seen.at(-1), P.HAND);
+  const b = await go(f, Object.assign(() => ({ side: 'front' }), { back: true })); assert.equal(b.how, 'back'); assert.equal(b.seen.at(-1), 0); f.off();
+  const g = fakeGl(), k = await P.back(opt(g.gl, { page: null })), z = []; let land = 0; g.draws.length = 0;
+  const c = await go(k, (now) => ({ side: 'back', ready: () => now() > 3000, onLand: () => { land = now(); } })); assert.equal(c.how, 'done'); assert.ok(land > 3000); assert.ok(c.seen.some((x) => /^等/.test(x)));
+  g.draws.filter((d) => d.land && d.u.uE).forEach((d) => { const v = d.u.uE[0][2]; if (!z.length || z.at(-1) !== v) z.push(v); }); z.forEach((v, i) => assert.ok(!i || v < z[i - 1], '镜头只往前')); k.off();
 });
