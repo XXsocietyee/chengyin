@@ -100,6 +100,16 @@ const A = {
     assert.strictEqual(w.M.view().ph, 'read');
     assert.strictEqual(w.of('step').pop().n, 3);
   },
+  '错一对：报「错」的时候就带上题画到多低，宠物不用等那句话': async () => {
+    const w = await boot();
+    await w.push('r2', 'l0');
+    w.reply();
+    await w.run(1.2);
+    const at = w.out.findIndex((q) => q[0] === 'feel' && q[1].name === 'wrong'), end = w.out.findIndex((q) => q[0] === 'settle');
+    assert.ok(at >= 0 && at < end);
+    assert.ok(w.out[at][1].box && w.out[at][1].box.low > 208);
+    assert.deepStrictEqual(w.out[at][1].box, w.out[end][1].box);
+  },
   '错一对：外壳出那句话，回到能动；判题只记一次': async () => {
     const w = await boot();
     await w.push('r2', 'l0');

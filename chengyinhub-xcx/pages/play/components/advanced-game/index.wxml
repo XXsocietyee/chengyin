@@ -1,4 +1,4 @@
-<block wx:if="{{show && (!hidePanel || error || unknown)}}">
+<block wx:if="{{show && !mute && (!hidePanel || error || unknown)}}">
 <view class="ag-mask" catchtouchmove="noop" bindtap="close" aria-role="button" aria-label="关闭高级玩法" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="ag ag--{{_kind}}">
   <view class="ag__grab"></view>

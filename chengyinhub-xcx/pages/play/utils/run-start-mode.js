@@ -5,6 +5,7 @@
 //   · 只用于城市定向(mode 1)且本局还没开局;自由探索、预览不出
 // index.js 的 UI 门禁基线按行号登记,这里放方法,index.js 只在原行上挂钩(不增删行)。
 const cyModal = require('../../../utils/modal.js');
+const storyResume = require('./story-resume.js');
 const { ARRIVAL_START_RADIUS_TEXT } = require('./arrival-radius.js');
 
 const DESK = 'DESK';
@@ -84,6 +85,13 @@ function methods() {
       if (this._runStartMode === DESK) return true;
       const choice = this._startChoice;
       return !!choice && choice.startMode === DESK && choice.sessionKey === this._sessionKey();
+    },
+    /** 开了掷骰的:选好的开局方式随到达发出去那一刻记进这一局,没送到又重进的不再问一遍。还没答完的不记,下次来可以重选 */
+    _keepStart() { const c = this._chosenStartMode(); if (c) storyResume.patch(this._runSessionScope(), { startChoice: arriveParams(c) }); },
+    _savedStart() {
+      const key = this._sessionKey(), was = this._startChoice;
+      const c = was && was.sessionKey === key ? null : storyResume.read(this._runSessionScope()).startChoice;
+      if (c && c.startMode) this._startChoice = Object.assign({ sessionKey: key }, c);
     },
     _startModeParams() { return arriveParams(this._chosenStartMode()); },
     /** routes16 三轮 P0:玩家点了「暂不开启」又没选开局方式 → 开局那次到达在端上永远发不出去(缺定位),玩完首站故事卡死在 0/N。

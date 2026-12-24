@@ -3,12 +3,16 @@
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const len = (s) => Array.from(String(s || '')).length;
 
-/** win {w,h,dpr,safe} chrome {contentTop,actionTop,actionRight}（utils/nav-safe-area.js） */
+const ROW = 4;   // 开着掷骰的，返回和提示那一行比胶囊的中线低这么多（网页 .tophd 的中线 74，画的胶囊 70）；和故事页的 dice.row 是同一个数
+/** win {w,h,dpr,safe} chrome {contentTop,actionTop,actionRight}（utils/nav-safe-area.js），mid 是胶囊的中线：返回按钮和故事页那颗（cy-back.wxss .cyb--at）落在同一处，进题、回故事时不跳 */
 function frame(win, chrome) {
   const w = win.w, h = win.h, safe = win.safe || 0, roomy = clamp((h - 568) / 276, 0, 1);
-  const side = w < 350 ? 20 : 28, goBottom = Math.max(safe + 10, 20), goH = 52;
-  return { w, h, dpr: Math.min(win.dpr || 1, 3), safe, side, qTop: Math.round(chrome.contentTop + 2 + roomy * 17), qMax: Math.round(h * 0.3),
-    headTop: chrome.actionTop, tipTop: Math.min(chrome.actionTop + 20, Math.round(chrome.contentTop + 2 + roomy * 17) - 38), headRight: chrome.actionRight, goBottom, goH, goTop: h - goBottom - goH, bottom: h - Math.max(safe + 4, 16), readTop: Math.round(chrome.contentTop + 6 + roomy * 3) };
+  // 网页按 390×844 的 iPhone 画：题面离顶 122、整屏的题 112，「继续」离底 44、东西的下沿离底 38（连线 32）。
+  // 安卓状态栏矮、底下没有安全区，照胶囊和安全区算会整个往上、往下跑：和网页一样高的屏（800 起，844 到位）按网页的比例补回来，只多让、不少让。矮的屏一寸都不能浪费，照旧
+  const tall = clamp((h - 800) / 44, 0, 1), far = (now, web) => Math.round(now + Math.max(0, web * h / 844 - now) * tall), up = (now, web) => Math.round(now + Math.max(0, web - now) * tall);
+  const side = w < 350 ? 20 : 28, goBottom = up(Math.max(safe + 10, 20), 44), goH = 52, qTop = far(chrome.contentTop + 2 + roomy * 17, 122);
+  return { w, h, dpr: Math.min(win.dpr || 1, 3), safe, side, qTop, qMax: Math.round(h * 0.3), wholeTop: far(chrome.actionTop + 44 + roomy * 13, 112), matchFoot: up(Math.max(safe - 2, 16), 32),
+    headTop: chrome.actionTop, rowTop: chrome.mid ? Math.round(chrome.mid) - 19 : chrome.actionTop, tipTop: Math.min(chrome.actionTop + 20, qTop - 38), headRight: chrome.actionRight, goBottom, goH, goTop: h - goBottom - goH, bottom: h - up(Math.max(safe + 4, 16), 38), readTop: far(chrome.contentTop + 6 + roomy * 3, 112) };
 }
 /** 题面字号：短的照原型 20，越长越小，再长就在自己那一块里滚 */
 function stem(q, body, f) {
@@ -41,10 +45,10 @@ const below = (f, kind) => (f.w < 390 && SLIM[kind]) || BELOW[kind] || 8 + MSG;
 /** 给题组件的那块地方。qh = 题面真正占的高 */
 function area(f, qh, kind) {
   // peak：选图答对后推近的那张最高到哪，和回复里的成品图同高，收场不再动一下。连线的底边照原型，离屏底 32
-  return { w: f.w, h: f.h, top: Math.ceil(f.qTop + Math.min(qh, f.qMax) + below(f, kind)), bottom: kind === 'match' ? f.h - Math.max(f.safe - 2, 16) : f.bottom, peak: f.readTop, dpr: f.dpr };
+  return { w: f.w, h: f.h, top: Math.ceil(f.qTop + Math.min(qh, f.qMax) + below(f, kind)), bottom: kind === 'match' ? f.h - f.matchFoot : f.bottom, peak: f.readTop, dpr: f.dpr };
 }
 /** 整块都归题组件，只让开返回和提示那一行；高的屏再空一点，标题和原型同高（112） */
-const whole = (f) => ({ w: f.w, h: f.h, top: Math.round(f.headTop + 44 + clamp((f.h - 568) / 276, 0, 1) * 13), bottom: f.bottom, dpr: f.dpr });
+const whole = (f) => ({ w: f.w, h: f.h, top: f.wholeTop, bottom: f.bottom, dpr: f.dpr });
 /** 多选、证据表要交的按钮占着最下面，题组件让到它上面 */
 const under = (a, f, q) => (q && (q.multi || q.kind === 'table') ? Object.assign(a, { bottom: Math.min(a.bottom, f.goTop - 14) }) : a);
 const base = (f, qh) => Math.ceil(f.qTop + Math.min(qh, f.qMax) - 0.01);        // 题面底边，网页是往上取整的
@@ -55,6 +59,7 @@ const rowsOf = (text, w, fs) => String(text || '').split('\n').reduce((n, l) => 
 /** 反馈和提示那几行。两行起铺一层底。三行起题往下让 push 这么多（手一碰就收起、题回原位），不许横着切掉半行；
  * 分类的箱名在最上面一条，底板改成往上盖题面。rows 量过就用量的 */
 function note(text, f, qh, kind, real, n, box) {
+  if (kind === 'choice-dot' || kind === 'story') return {};   // 这两种自己写那句话、自己让位，外壳一动就让了两遍
   const rows = real || rowsOf(text, f.w - f.side * 2, 14.5), y0 = base(f, qh), see = f.qTop + Math.min(qh, f.qMax) + below(f, kind) + (OWN[kind] || 0);
   // 连线：话的下沿再空 20，原型就是这样把整张往下让的；n 是右边几条
   // 网页的连线不铺底：几行就让几行，让完底下不够再把整张缩一点，最小 0.7（kinds/match/kind.js place）
@@ -69,7 +74,14 @@ function note(text, f, qh, kind, real, n, box) {
     return { rows, plate: rows > 1, long, top, pad, h, push: Math.max(0, Math.ceil(over - tall * (1 - k) - 0.01)), fit: { k: Math.round(k * 1000) / 1000, y: Math.round(box.foot) } };
   }
   if (rows < 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: LINE, push: gap };
-  const long = rows > 2, pad = long ? 10 : 2, h = Math.min(rows, Math.floor((f.h * 0.4 - pad * 2) / LINE)) * LINE + pad * 2;
+  const long = rows > 2, pad = long ? 10 : 2; let h = Math.min(rows, Math.floor((f.h * 0.4 - pad * 2) / LINE)) * LINE + pad * 2;
+  // 窄屏的连线、排序：题往下让，底下不够就整张缩一点，每条缩完手指还有 44 高；还不够，话少露几行、在自己那块里滚。最下面那条不许出屏
+  if (long && f.w < 390 && (kind === 'match' || kind === 'order')) {
+    const room = area(f, qh, kind).bottom - see, spare = f.h - 8 - see - room, one = kind === 'match' && n ? Math.min(126, room / n) : room / 8, k = Math.min(1, Math.max(0.7, 44 / one)), most = Math.floor(spare + room * (1 - k)), y = y0 + 4;
+    while (y + h + 6 - see > most && h > LINE * 2 + pad * 2) h -= LINE;
+    const push = Math.max(0, Math.ceil(y + h + 6 - see));
+    return { rows, plate: true, long, top: Math.round(y), pad, h, push, zoom: push > spare ? Math.floor(Math.max(k, 1 - (push - spare) / room) * 1000) / 1000 : 1, from: Math.round(see) };
+  }
   let top = y0 + (long ? 4 : 8); if (long && kind === 'sorting') top = Math.min(top, Math.max(f.headTop + 46, see - 6 - h));
   return { rows, plate: true, long, top: Math.round(top), pad, h, push: long ? Math.max(0, Math.ceil(top + h + 6 - see)) : gap };
 }
@@ -102,4 +114,7 @@ function stand(f, textBottom, story) {
 }
 const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
 
-module.exports = { frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, move, clamp, MSG };
+/** 题的画布照成品图那样挪：整块按图的左上角缩 */
+const tow = (at, m, lag) => `;--qs-ox:${at.x}px;--qs-oy:${at.y}px;--qs-tx:${m.x.toFixed(1)}px;--qs-ty:${m.y.toFixed(1)}px;--qs-tk:${m.k.toFixed(4)};--qs-tl:${lag}ms`;
+
+module.exports = { ROW, tow, frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, move, clamp, MSG };
