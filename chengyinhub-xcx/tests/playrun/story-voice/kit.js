@@ -27,7 +27,7 @@ async function open(s = {}, o = {}) {
   const w = await start(Object.assign({ body: (d) => { body(s)(d); s.route = d.routeState }, serve: serve(s), wx: (wx) => { wx.getSetting = (q) => q.success({ authSetting: { 'scope.werun': s.run !== undefined } }); wx.login = (q) => q.success({ code: 'c' }); wx.getWeRunData = (q) => (s.run ? q.success({ encryptedData: 'e', iv: 'i' }) : q.fail({ errMsg: 'fail' })) } }, o))
   w.s = s; w.pets = []; w.gains = []
   w.rows = () => w.page.data.chapterParas.filter((p) => p.v).map((p) => (p.kind === 'voice' ? p.v.who + '：' + p.v.text : p.v.done ? '想通了：' + p.v.name : p.v.name + '：' + p.v.text))
-  w.row = (k) => w.page.data.chapterParas.find((p) => p.v && p.v.k.includes(k))
+  w.row = (k) => w.page.data.chapterParas.find((p) => p.v && (p.v.k.includes(k) || p.v.who === k))
   w.hear = (k, lit) => w.page.onDiceAct({ detail: { type: 'heard', payload: { k: w.row(k).v.k, lit: !!lit, ms: 800 } } })
   w.again = async () => { w.page.openChapterFull(); await sleep(30) }
   const show = w.page._showGains; w.page._showGains = function (l) { w.gains.push(...l.map((x) => x.t + ' ' + x.s)); return show.call(this, l) }

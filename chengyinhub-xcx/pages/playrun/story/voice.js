@@ -2,7 +2,9 @@
 // 故事里的声音和念头。分包到了就混进故事页（dice-run.js _diceGot），没开掷骰的不混。
 // 出哪一句由服务器按当时的生命、幸运筛好；这里只记住读过的那一句，退出再进、翻回去、后来血变了都还是它。
 // 记在本机这一局里（story-resume.js）：vo[章][哪一处] = { t 字, w 名字, l 亮的, a n o 在哪（spot） }；th.got[key] = 1；th.done[key] = { c 章, a n o 在哪, s 出过了 }
+// 还没报给服务器的也记在这一局里：due.h['章|哪一处的 at'] = 块的 key；due.t[念头 key] = 1。报成了就去掉，没成的留着下次带。发请求的是 index.js 的 _syncThoughts
 const QUIET = 2000      // 声音出完，宠物再安静这么久
+const GATHER = 1500     // 攒这么久报一次
 const LUCKY = 4         // 幸运到这么多，窗外那句亮一点
 const MID = 0.56        // 想通了那一行放在屏幕高的几成以下
 const STOP = ['game', 'kit', 'journeyCheck']   // 还没做完的站：念头不放到它后面
@@ -46,11 +48,12 @@ function lay(items, { kept, thoughts, ch, readAt, under, past, fresh }) {
       used[k] = 1
       if (pin) { it.text = pin.t; it.who = pin.w }
       it.v = { k, who: it.who, text: it.text, old: !!pin, lit: !!(pin && pin.l) }
+      if (b && b.at && b.key) it.v.b = String(b.key)   // 报给服务器的：这一处是哪一块
       if (!pin && b && b.when) it.when = 1
     } else if (it.kind === 'thought') {
       const key = String((b && b.thoughtKey) || ''), t = thoughts.find((x) => String(x.key) === key)
       if (!t) { it.gone = 1; return }
-      Object.assign(it, thoughtRow(t, false, !!got[key]))
+      Object.assign(it, thoughtRow(t, false, !!(got[key] || t.told)))
     }
   })
   const add = (i, it) => { if (i >= 0) items.splice(i, 0, it) }
@@ -58,7 +61,8 @@ function lay(items, { kept, thoughts, ch, readAt, under, past, fresh }) {
   Object.keys(mine).filter((k) => !used[k]).forEach((k) => { const p = mine[k]; add(find(items, p), { kind: 'voice', who: p.w, text: p.t, v: { k, who: p.w, text: p.t, old: true, lit: !!p.l } }) })
   thoughts.filter((t) => t.done).forEach((t) => {
     const was = told[t.key], row = items.findIndex((it) => it.v && it.v.k === 'g:' + t.key)
-    if (was) { if (String(was.c) === ch) add(find(items, was), thoughtRow(t, true, !!was.s)); return }
+    if (was) { if (String(was.c) === ch) add(find(items, was), thoughtRow(t, true, !!(was.s || t.told))); return }
+    if (t.told) return   // 在别的手机上演过了
     if (!fresh) return
     let i
     if (!got[t.key] && row >= 0) i = row + 1   // 还没读到得到的那一行：跟在它下面
@@ -78,7 +82,7 @@ function lay(items, { kept, thoughts, ch, readAt, under, past, fresh }) {
 
 /** 线索里的念头：读到过的才放。想通给的加值服务器给了才写 */
 function clues(thoughts, got, nameOf, names) {
-  return thoughts.filter((t) => got[t.key]).map((t) => ({ id: 'thought-' + t.key, name: t.name, content: t.desc || '',
+  return thoughts.filter((t) => got[t.key] || t.told).map((t) => ({ id: 'thought-' + t.key, name: t.name, content: t.desc || '',
     tag: [t.done && '想通了', ...(t.done && nameOf && Array.isArray(t.bonus) ? t.bonus : []).filter((b) => b && b.k && b.n > 0).map((b) => `${nameOf(b.k, names)} +${b.n}`)].filter(Boolean).join(' · ') }))
 }
 
@@ -86,19 +90,55 @@ function clues(thoughts, got, nameOf, names) {
 function into(page, resume) {
   const scope = () => page._runSessionScope(), read = () => resume.read(scope()), known = () => (page._routeState && page._routeState.thoughts) || []
   if (page._voiceLay) return   // 换成按钮版以后又拿到了骰子：已经混过
-  const was = { prior: page._priorChapters, pos: page._saveReadingPos, panels: page._dicePanels, bag: page._bagView }
+  const was = { prior: page._priorChapters, pos: page._saveReadingPos, panels: page._dicePanels, bag: page._bagView, hide: page._suspendForeground, free: page._diceFree }
   const on = () => page.data.dice.on
+  const fly = {}   // 正在路上的：不再发第二份
+  let gather = 0
+  /** 这一局还没报、也不在路上的 → { at 哪一局, h, t, tag 认在路上的那几条 } */
+  function owing() {
+    const at = scope(), d = resume.read(at).due || {}, tag = JSON.stringify(at), free = (part) => Object.keys(d[part] || {}).filter((k) => !fly[tag + part + k])
+    return { at, tag, all: d, h: free('h'), t: free('t') }
+  }
+  const some = (o) => o.h.length + o.t.length > 0
+  function later() { if (!gather) gather = setTimeout(() => { gather = 0; if (on()) page._syncThoughts([], null, true) }, GATHER) }
+  /** 要走了：还没发的立刻发 */
+  function flush() { clearTimeout(gather); gather = 0; if (on() && some(owing())) page._syncThoughts([], null, 'now') }
+  function owe(part, more) { const due = read().due || {}; later(); return { due: Object.assign({}, due, { [part]: Object.assign({}, due[part], more) }) } }
+  /** 这一次请求带上哪些（index.js _syncThoughts）。没有就是 null；sent(请求) 等它的结果 */
+  page._voiceMarks = function () {
+    const o = owing(), heard = {}, ids = []
+    if (!on() || !some(o)) return null
+    o.h.forEach((k) => { const at = k.slice(k.indexOf('|') + 1); if (!(at in heard)) { heard[at] = o.all.h[k]; ids.push(['h', k]) } })   // 两章里同名的一处，下一次再带
+    o.t.forEach((k) => ids.push(['t', k]))
+    const body = Object.assign({}, ids.length > o.t.length ? { heard } : null, o.t.length ? { told: o.t } : null), land = (on) => ids.forEach(([p, k]) => { if (on) fly[o.tag + p + k] = 1; else delete fly[o.tag + p + k] })
+    return { body, sent(post) {
+      land(true)
+      post.then((r) => {
+        land(false)
+        if (!r || Number(r.code) !== 200 || !r.data) return
+        const due = resume.read(o.at).due
+        if (!due) return
+        const left = { h: Object.assign({}, due.h), t: Object.assign({}, due.t) }
+        ids.forEach(([p, k]) => { delete left[p][k] })
+        resume.patch(o.at, { due: left })
+        if (!page._playDisposed && some(owing())) later()
+      }, () => land(false))
+    } }
+  }
+  page._suspendForeground = function () { flush(); return was.hide.call(this) }
+  page._diceFree = function () { flush(); return was.free.call(this) }   // 卸载：这时页面还没作废
   /** 几处一起定下来 */
   function pin(list) {
-    const kept = read(), ch = String((page.data.chapter || {}).id), vo = Object.assign({}, kept.vo), mine = Object.assign({}, vo[ch]), n = Object.keys(mine).length
-    list.forEach(({ v, lit }) => { if (!mine[v.k]) mine[v.k] = Object.assign({ t: v.text, w: v.who, a: v.a, n: v.n, o: v.o }, lit ? { l: 1 } : null) })
-    if (Object.keys(mine).length > n) { vo[ch] = mine; resume.patch(scope(), { vo }) }
+    const kept = read(), ch = String((page.data.chapter || {}).id), vo = Object.assign({}, kept.vo), mine = Object.assign({}, vo[ch]), n = Object.keys(mine).length, news = {}
+    list.forEach(({ v, lit }) => { if (!mine[v.k] && v.b) news[ch + '|' + v.k.slice(1)] = v.b; if (!mine[v.k]) mine[v.k] = Object.assign({ t: v.text, w: v.who, a: v.a, n: v.n, o: v.o }, lit ? { l: 1 } : null) })
+    if (Object.keys(mine).length > n) { vo[ch] = mine; resume.patch(scope(), Object.assign({ vo }, Object.keys(news).length ? owe('h', news) : null)) }
   }
   const mark = (part, key, value) => { const th = read().th || {}; resume.patch(scope(), { th: Object.assign({}, th, { [part]: Object.assign({}, th[part], { [key]: value }) }) }) }
 
   /** 正文铺好了、还没写到页面上（index.js openChapterFull） */
   page._voiceLay = function (items, readOnly) {
     if (!on()) return
+    if (some(owing())) later()   // 上回没报成的
     const kept = read(), ch = String((page.data.chapter || {}).id), pos = kept.pos || {}
     const put = lay(items, { kept, thoughts: known(), ch, readAt: String(pos.chapterId) === ch ? pos.i : -1, under: this._under && this._under.c === ch ? this._under : null, past: past(kept, ch), fresh: !readOnly && !(page.data.chapter || {}).ending })
     Object.keys(put).forEach((k) => mark('done', k, put[k]))
@@ -142,7 +182,7 @@ function into(page, resume) {
     if (!p || p.v.old || this._playDisposed) return
     if (p.kind === 'voice') { if (this._dicePet) this._dicePet.hush(ms + QUIET); if (!this._chapterReadCursor) pin([{ v: p.v, lit }]) } else {
       const key = k.slice(2), t = known().find((x) => String(x.key) === key) || {}
-      if (p.v.done) mark('done', key, Object.assign({}, ((read().th || {}).done || {})[key], { s: 1 }))
+      if (p.v.done) { mark('done', key, Object.assign({}, ((read().th || {}).done || {})[key], { s: 1 })); resume.patch(scope(), owe('t', { [key]: 1 })) }
       else { mark('got', key, 1); this._showGains([{ g: p.v.name.slice(0, 1), t: '获得 ' + p.v.name, s: t.desc || '' }]); if (this._bagAgain) this._bagAgain() }
     }
     this.setData({ ['chapterParas[' + i + '].v']: Object.assign({}, p.v, { old: true }, lit ? { lit: true } : null) })
