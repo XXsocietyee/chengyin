@@ -27,6 +27,6 @@ const SETS = [['default', '纸本', '乌金笺'], ['blue', '纸本', '牛皮纸'
     await p.setContent(`<body style="margin:0;background:#555"><div id="a" style="width:788px;height:844px;background:url(${url(path.join(now, f))}) 0 -30px"></div></body>`); await save('#a', file + '-整页.jpg')
     await p.setContent(`<body style="margin:0;background:#555"><div id="a" style="display:flex;gap:8px;width:1608px">${[95, 493].map((q) => `<div style="width:800px;height:800px;overflow:hidden"><div style="width:200px;height:200px;transform:scale(4);transform-origin:0 0;image-rendering:pixelated;background:url(${url(path.join(now, f))}) -${q}px -1140px"></div></div>`).join('')}</div></body>`); await save('#a', file + '-放大4倍.jpg')
   }
-  async function save(sel, to) { for (let q = 92; q > 30; q -= 6) { await p.locator(sel).screenshot({ path: to, type: 'jpeg', quality: q }); if (fs.statSync(to).size < 200 * 1024) return } }
+  async function save(sel, to) { for (let q = 92; q > 30; q -= 6) { await p.locator(sel).screenshot({ path: to, type: 'jpeg', quality: q }); if (fs.statSync(to).size < 100 * 1000) return } }
   await br.close()
 })().catch((e) => { console.error(e); process.exit(1) })
