@@ -1,0 +1,15 @@
+// 真样式，图取不到时各处剩什么：左原来（本地图），右现在（线上图取不到）
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const S=process.argv[2],F=S+'/feat/chengyinhub-xcx/';
+const rd=(f)=>{try{return fs.readFileSync(F+f,'utf8')}catch(e){return ''}};
+const css=(l)=>l.map(rd).join('\n').replace(/@import[^;]+;/g,'').replace(/([\d.]+)rpx/g,(m,n)=>(n/2)+'px').replace(/(^|[\s,}>])page(?=[\s,{.])/g,'$1body').replace(/(^|[\s,>+}])view(?=[\s,{.:>])/g,'$1div').replace(/(^|[\s,>+}])image(?=[\s,{.:>])/g,'$1img').replace(/(^|[\s,>+}])text(?=[\s,{.:>])/g,'$1span');
+const im=(p,cls,fit)=>(on)=>`<img class="${cls}" style="object-fit:${fit||'cover'}" ${on?`src="data:image/${p.endsWith('jpg')?'jpeg':'png'};base64,${fs.readFileSync(F+p).toString('base64')}"`:''}>`;
+const T=['style/tokens.wxss','app.wxss'];
+const C=[
+ ['我的主页',[...T,'subpackageMember/components/cy/profile/index.wxss'],(on)=>`<div class="pc-page pc-player pc-self" style="height:400px;position:relative;transform:translate(0)"><div class="pc-hero-bg">${im('subpackageMember/images/mer1.jpg','pc-hero-bg-img')(on)}</div><div class="pc-page-fade"></div></div>`],
+ ['个人资料',[...T,'pages/gerenziliao/gerenziliao.wxss'],(on)=>`<div style="height:360px;position:relative"><div class="rv-bg">${im('pages/gerenziliao/images/mer1.jpg','rv-bg__img')(on)}<div class="rv-bg__fade"></div></div></div>`],
+ ['模板详情无封面',[...T,'pages/templatedetail/templatedetail.wxss'],(on)=>`<div class="xb-page"><div class="xb-head-cover" style="width:120px;height:120px"><div class="xb-head-cover-ph">${im('pages/templatedetail/art/cat/city.png','xb-cover-art','contain')(on)}</div></div><div class="xb-section-title">${im('pages/templatedetail/art/3d/book.png','xb-section-ico','contain')(on)}<span>简介</span></div></div>`],
+ ['店员引导',[...T,'pages/merchant/decor/ai-npc/index.wxss'],(on)=>`<div class="theme-merchant"><div class="ni-stage ni-stage--b0"><div class="ni-glow ni-glow--0"></div>${im('pages/merchant/images/npc-intro/convenience_store.png','ni-o ni-o--k0 ni-o--on','contain')(on)}${im('pages/merchant/images/npc-intro/sparkles.png','ni-o ni-o--sm ni-o--k0 ni-o--on','contain')(on)}</div></div>`],
+ ['俱乐部封面',[...T,'pages/club/detail/index.wxss'],(on)=>`<div class="club-page" style="height:220px;position:relative"><div class="cover-bg"><div class="cover-fallback">${im('pages/club/images/club_cover_default.png','cover-fallback-art')(on)}</div></div></div>`],
+ ['收藏卡片',[...T,'pages/mylike/mylike.wxss'],(on)=>`<div class="favorite-card">${im('pages/mylike/images/mer1.jpg','favorite-card__cover')(on)}<div class="favorite-card__scrim"></div></div>`],
+];
+(async()=>{const b=await chromium.launch();const out=[];for(const [n,l,f] of C)for(const on of [1,0]){const p=await b.newPage({viewport:{width:375,height:410}});await p.setContent(`<style>body{margin:0;background:var(--cy-bg-page,#111)}img:not([src]){visibility:hidden}${css(l)}</style><div class="page">${f(on)}</div>`);await p.waitForTimeout(900);await p.screenshot({path:`${S}/sh/z-${n}-${on}.png`});await p.close()}await b.close()})()
