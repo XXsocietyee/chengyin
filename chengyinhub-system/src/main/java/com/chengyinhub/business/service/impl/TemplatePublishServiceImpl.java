@@ -1370,7 +1370,7 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
                     || !right.get(i).equals(pairs.path(i).path(1).asText())) return false;
         }
         return left.equals(ids(source.path("left"))) && right.equals(ids(
-                com.chengyinhub.business.util.AdvancedGamePublicProjection.displayOrder(source.path("right"))));
+                com.chengyinhub.business.util.AdvancedGamePublicProjection.matchRightOrder(source)));
     }
 
     private static java.util.List<String> ids(Iterable<com.fasterxml.jackson.databind.JsonNode> rows) {

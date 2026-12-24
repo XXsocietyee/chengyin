@@ -788,7 +788,7 @@ Page({
     const id = rowId('step');
     const steps = (this.data.advanced.branch.steps || []).concat({
       id, title: '', body: '', terminal: true,
-      outcomeCode: id, outcomeLabel: '结束本站反馈', options: []
+      outcomeCode: id, outcomeLabel: this.data.gameSection === 'branch' ? '完成节点' : '结束本站反馈', options: []
     });
     this._setBranchSteps(steps);
   },

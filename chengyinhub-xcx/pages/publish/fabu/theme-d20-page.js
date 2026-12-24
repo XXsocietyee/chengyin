@@ -67,6 +67,7 @@ const methods = {
   },
   onD20Toggle(e) {
     try {
+      if (e.detail.value && this.data.diceOn) throw new Error('先关掉掷骰一局');
       this._writeD20Rules(themeD20.setCheckEnabled(this.data.formData.journeyRules, !!e.detail.value));
     } catch (error) {
       this.setData({ d20Enabled: !e.detail.value });

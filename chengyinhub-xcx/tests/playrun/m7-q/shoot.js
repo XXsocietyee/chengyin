@@ -30,6 +30,7 @@ const prep = (kind, dice) => (srv) => {
   srv.answer = (r) => {
     if (/^\/api\/play\/(advanced|help)/.test(r.url)) { let out = null; adv.serve({ method: r.method, url: r.url, data: r.data, success: (x) => { out = x }, fail() {}, successStatusAbnormal: (x) => { out = x } }); return out }
     const res = old(r)
+    if (process.env.FILM_LOG && /check\/run\/(check|state)/.test(r.url)) console.log('判题', r.url.split('/').pop(), JSON.stringify(r.data), JSON.stringify(res && (res.errorCode || res.data && res.data.judge)))
     if (r.url === '/api/play/nodes') { if (!dice) delete res.data.diceRun; if (!dice) res.data.routeState.sessionId = '71'; res.data.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false })); res.data.nodes.forEach((x, i) => { const k = Object.keys(STOP)[i]; x.advancedConfigJson = JSON.stringify({ [DEFS[k].seg]: { enabled: true } }); if (k === 'spell') x.question = J[1].q }) }
     return res
   }

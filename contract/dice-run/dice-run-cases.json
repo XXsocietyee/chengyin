@@ -322,9 +322,22 @@
 {"id":"分类：一次一类，只说第一条分错的，最后两类一次分完","config":{},"stops":3,"dice":[14],"steps":[
 {"op":"start"},{"op":"points","hp":5,"sta":8,"luck":1},
 {"op":"check","stop":1,"seq":0,"kind":"sorting","answer":{"cats":["x","y","z"],"placement":{"a":"x","b":"y","c":"z","d":"x"}},"cat":"y","rows":["d","c","b","a"],"in":["b"],"error":"DR_BAD_REQUEST"},
-{"op":"check","stop":1,"seq":0,"kind":"sorting","answer":{"cats":["x","y","z"],"placement":{"a":"x","b":"y","c":"z","d":"x"}},"cat":"x","rows":["d","c","b","a"],"in":["b","c"],"want":{"judge":{"seq":1,"result":"wrong","bad":["d"],"done":{"placement":{}}},"stat":{"hp":4}}},
-{"op":"check","stop":1,"seq":1,"kind":"sorting","answer":{"cats":["x","y","z"],"placement":{"a":"x","b":"y","c":"z","d":"x"}},"cat":"x","rows":["d","c","b","a"],"in":["a","d"],"want":{"judge":{"seq":2,"result":"step","bad":[],"done":{"placement":{"a":"x","d":"x"}}}}},
-{"op":"check","stop":1,"seq":2,"kind":"sorting","answer":{"cats":["x","y","z"],"placement":{"a":"x","b":"y","c":"z","d":"x"}},"cat":"y","rows":["c","b"],"in":["b"],"want":{"judge":{"seq":3,"result":"solved","done":{"placement":{"a":"x","d":"x","b":"y","c":"z"}}},"stat":{"hp":4}}}
+{"op":"check","stop":1,"seq":0,"kind":"sorting","answer":{"cats":["x","y","z"],"placement":{"a":"x","b":"y","c":"z","d":"x"}},"cat":"x","rows":["d","c","b","a"],"in":["b","c"],"want":{"judge":{"seq":1,"result":"wrong","bad":["d"],"done":{"placement":{},"rounds":0}},"stat":{"hp":4}}},
+{"op":"check","stop":1,"seq":1,"kind":"sorting","answer":{"cats":["x","y","z"],"placement":{"a":"x","b":"y","c":"z","d":"x"}},"cat":"x","rows":["d","c","b","a"],"in":["a","d"],"want":{"judge":{"seq":2,"result":"step","bad":[],"done":{"placement":{"a":"x","d":"x"},"rounds":1}}}},
+{"op":"check","stop":1,"seq":2,"kind":"sorting","answer":{"cats":["x","y","z"],"placement":{"a":"x","b":"y","c":"z","d":"x"}},"cat":"y","rows":["c","b"],"in":["b"],"want":{"judge":{"seq":3,"result":"solved","done":{"placement":{"a":"x","d":"x","b":"y","c":"z"},"rounds":3}},"stat":{"hp":4}}}
+]},
+{"id":"分类：第一类是空的，一条不划就算做完这一类，退出再进照 rounds 接着做","config":{},"stops":3,"dice":[14],"steps":[
+{"op":"start"},{"op":"points","hp":5,"sta":8,"luck":1},
+{"op":"check","stop":1,"seq":0,"kind":"sorting","answer":{"cats":["x","y","z"],"placement":{"a":"y","b":"y","c":"z"}},"cat":"x","rows":["a","b","c"],"in":["a"],"want":{"judge":{"seq":1,"result":"wrong","bad":["a"],"done":{"placement":{},"rounds":0}},"stat":{"hp":4}}},
+{"op":"check","stop":1,"seq":1,"kind":"sorting","answer":{"cats":["x","y","z"],"placement":{"a":"y","b":"y","c":"z"}},"cat":"x","rows":["a","b","c"],"in":[],"want":{"judge":{"seq":2,"result":"step","bad":[],"done":{"placement":{},"rounds":1}},"judges":{"1":{"done":{"placement":{},"rounds":1}}},"stat":{"hp":4}}},
+{"op":"check","stop":1,"seq":2,"kind":"sorting","answer":{"cats":["x","y","z"],"placement":{"a":"y","b":"y","c":"z"}},"cat":"x","rows":["a","b","c"],"in":[],"error":"DR_BAD_REQUEST"},
+{"op":"check","stop":1,"seq":2,"kind":"sorting","answer":{"cats":["x","y","z"],"placement":{"a":"y","b":"y","c":"z"}},"cat":"y","rows":["a","b","c"],"in":["a","b"],"want":{"judge":{"seq":3,"result":"solved","done":{"placement":{"a":"y","b":"y","c":"z"},"rounds":3}}}}
+]},
+{"id":"判错带作者写的那句，判对就收掉，没写就没有","config":{},"stops":3,"dice":[14],"steps":[
+{"op":"start"},{"op":"points","hp":5,"sta":8,"luck":1},
+{"op":"check","stop":1,"seq":0,"kind":"match","answer":[["a","1"],["b","2"],["c","3"]],"fail":"这两样对不上。","pair":["a","2"],"want":{"judge":{"result":"wrong","text":"这两样对不上。"}}},
+{"op":"check","stop":1,"seq":1,"kind":"match","answer":[["a","1"],["b","2"],["c","3"]],"fail":"这两样对不上。","pair":["a","1"],"want":{"judge":{"seq":2,"result":"step"}},"none":{"judge":["text"]}},
+{"op":"check","stop":1,"seq":2,"kind":"match","answer":[["a","1"],["b","2"],["c","3"]],"fail":"","pair":["b","3"],"want":{"judge":{"seq":3,"result":"wrong"}},"none":{"judge":["text"]}}
 ]},
 {"id":"排序：每一条接不上的缝都说，一次只扣一颗心","config":{"safeStops":[2]},"stops":3,"dice":[14],"steps":[
 {"op":"start"},{"op":"points","hp":5,"sta":8,"luck":1},

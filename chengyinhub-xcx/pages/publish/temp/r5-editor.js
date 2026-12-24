@@ -5,7 +5,7 @@ const tools = require('../utils/publish/template-tools.js');
 const matrix = require('../utils/publish/gameplay-support-matrix.js');
 const clone = value => JSON.parse(JSON.stringify(value));
 const PARTICIPATION = [{ key: 'direct', label: '直接参与', value: 0, sub: '直接开始', reason: '' }, { key: 'gps', label: '定位到达', value: 5, sub: '到达节点后开始', reason: '' }, { key: 'scan', label: '扫码参与', value: 4, sub: '扫现场码后开始', reason: '' }];
-const REMOVED = ['branch', 'silentOrder', 'diyName', 'musicCorner', 'slowTask', 'multiplayer'];
+const REMOVED = ['silentOrder', 'diyName', 'musicCorner', 'slowTask', 'multiplayer'];
 const NEW_GAME_DEFAULTS = { 'ballShake.seconds': 12, 'typeIn.seconds': 10, 'photoCheck.maxTries': 3 };
 const LEGACY_LABELS = { 'ballShake.timed': '旧限时开关', 'ballShake.seconds': '旧限时秒数', 'typeIn.seconds': '旧输入限时秒数', 'sort.maxAttempts': '旧排序次数', 'qa.maxTries': '旧答题次数', 'photoCheck.maxTries': '旧拍照次数', 'estimate.maxTries': '旧估值次数', 'pricePair.maxTries': '旧比价次数', 'hiddenObject.maxTries': '旧找物次数' };
 function legacyRows(config) {
@@ -30,7 +30,7 @@ function view(config, validationMethod, support, context, category = '全部') {
     const reason = item.reason || matrix.choice(support, key, matrix.pickAs(config, context), context);
     return Object.assign({}, item, { sub: item.sub || '', disabled: !!reason, reason });
   });
-  const predictNoShop = section === 'predict' && !(context && context.shop) && config.outcomeRules == null; /* 第十一轮 g4 第 5 项:预测站没有承接商家就不提供结果反馈(有了 outcomeRules 要等商家给答案才算完,没商家永远完不了);已配过的旧模板照常列出,作者还能关掉 */ const rows = section && !predictNoShop ? after.paths(config).filter(path => path.startsWith('outcomeRules.') || path.startsWith(section + '.') && !(section === 'qa' && config.qa.mode !== 'PICK') && !(section === 'diceRoll' && config.diceRoll.mode === 'd20')).map(path => {
+  const predictNoShop = section === 'predict' && !(context && context.shop) && config.outcomeRules == null; /* 第十一轮 g4 第 5 项:预测站没有承接商家就不提供结果反馈(有了 outcomeRules 要等商家给答案才算完,没商家永远完不了);已配过的旧模板照常列出,作者还能关掉 */ const rows = section && !predictNoShop && !(section === 'branch' && config.outcomeRules == null) /* 剧情选择的回应写在每一段里 */ ? after.paths(config).filter(path => !path.startsWith('branch.') && (path.startsWith('outcomeRules.') || path.startsWith(section + '.') && !(section === 'qa' && config.qa.mode !== 'PICK') && !(section === 'diceRoll' && config.diceRoll.mode === 'd20'))).map(path => {
     const reason = after.get(config, path)?.nextStepId && support?.outcomeRules?.nextStepId !== 'SETTLED_FEEDBACK' ? '旧后段只读，暂未开放' : after.localReason(config, path);
     return { path, label: path === 'outcomeRules.pass' ? after.once(config) ? '完成之后' : '通过之后' : path === 'outcomeRules.fail' ? '没通过之后' : '选了之后', draft: after.draft(after.get(config, path)), summary: summary(after.get(config, path)), disabled: !!reason, reason };
   }) : [];

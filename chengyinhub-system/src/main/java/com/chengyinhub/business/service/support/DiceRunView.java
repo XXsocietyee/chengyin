@@ -95,7 +95,8 @@ public final class DiceRunView {
         out.set("lead", said(rules.lead, pet));
         out.set("start", said(rules.sayStart, pet));
         out.set("mid", "mid".equals(next) || run.hasNonNull("mid") ? said(rules.sayMid, pet) : NODES.textNode(""));
-        out.set("end", "end".equals(next) || run.hasNonNull("end") ? said(rules.sayEnd, pet) : NODES.textNode(""));
+        // 作者没写就没有这个字段:手机用宠物自己的话
+        if (!rules.sayEnd.isEmpty()) out.set("end", "end".equals(next) || run.hasNonNull("end") ? said(rules.sayEnd, pet) : NODES.textNode(""));
         return out;
     }
 

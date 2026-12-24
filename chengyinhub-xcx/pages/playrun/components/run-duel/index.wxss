@@ -4,6 +4,7 @@
 .dz { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 46; overflow: hidden; opacity: 1; animation: dz-in .54s linear; }
 /* 收场：别的都淡掉，飞回正文的那颗一直是实的 */
 .dz.out { pointer-events: none; }
+.dz--park { opacity: 0; pointer-events: none; animation: none; }
 .out .dz__lens, .out .dz__foot, .out .dz__bub, .out .dz__arrow { opacity: 0; transition: opacity .4s linear; }
 /* 先等 200 毫秒再用 340 毫秒淡入。等的那一段写在关键帧里：Skyline 不认 backwards，用延时会先闪一下 */
 @keyframes dz-in { 0% { opacity: 0; } 37.04% { opacity: 0; } 100% { opacity: 1; } }
@@ -37,7 +38,6 @@
 .many .dz__b.is-hp { width: 28px; }
 .many .dz__b.is-clue { width: 46px; }
 .dz__b.used { visibility: hidden; }
-.dz__b.leap { filter: brightness(1.35); }
 .dz__ic { width: 100%; height: 42px; }
 .is-hp .dz__ic { height: 28px; }
 .many .dz__ic { height: 36px; }
