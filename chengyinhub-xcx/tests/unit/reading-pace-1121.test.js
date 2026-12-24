@@ -141,7 +141,7 @@ test('② 计时器:章节门 / 转场 / 答对 / 勋章 / 结局「关机」/ �
   const md = read('pages/playkit/components/medal-screen/index.js')
   assert.match(md, /Math\.min\(600, 180 \+ \(list \|\| \[\]\)\.length \* 40\)/)
   const page = read('pages/play/index.js')
-  assert.match(page, /setTimeout\(go, RM\.READ_RISE_MS\)/, '开场页淡出后即进正文(原 400)')
+  assert.match(read('pages/play/utils/play-order.js'), /setTimeout\(gone, RM\.READ_RISE_MS\)/, '开场页淡出后即走下一步(原 400)')
   assert.match(page, /setTimeout\(hide, RM\.READ_RISE_MS\)/)
   assert.match(page, /setTimeout\(done, RM\.READ_SWEEP_MS \+ RM\.READ_RISE_MS - 60\)/, '结局「关机」≤600(原 820)')
   assert.ok(RM.READ_SWEEP_MS + RM.READ_RISE_MS - 60 <= RM.CAPS.waitMs)
