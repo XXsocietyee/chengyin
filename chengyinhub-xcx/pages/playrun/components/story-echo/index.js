@@ -54,7 +54,7 @@ Component({
         if (v) press.put(key, v);
         if (!alive()) return;
         this._free();
-        this.setData(v ? { busy: false, dot: v.src } : { busy: false });
+        if (v) this.setData({ busy: false, dot: v.src }); else this.setData({ busy: false });
       });
     },
     /* 一句一句画。换了主题或离开了，手上这句画完就停 */

@@ -13,12 +13,12 @@
     </view>
     <view class="rp__bar" style="width:{{w || 342}}px" catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onUp">
       <block wx:if="{{flat}}"><view class="rp__i rp__ic--{{item.k}}" wx:for="{{cells}}" wx:key="id" style="left:{{item.x || 0}}px" aria-hidden="true"></view></block>
-      <view class="rp__h {{knobOn ? 'is-on' : ''}} {{grab === index ? 'is-grab' : ''}}" wx:for="{{knobs}}" wx:key="j" style="left:{{item.x || 0}}px;transform:translateX({{item.dx || 0}}px)" aria-hidden="true">
+      <view class="rp__h {{knobOn ? 'is-on' : ''}} {{grab === index ? 'is-grab' : ''}}" wx:for="{{knobs}}" wx:key="j" style="transform:translateX({{(item.x || 0) + (item.dx || 0)}}px)" aria-hidden="true">
         <view class="rp__hk"></view>
         <view class="rp__arrow" style="{{hands}}"></view>
       </view>
     </view>
     <!-- 交上了：按钮先走，三个数留到整屏一起收 -->
-    <view class="rp__act {{ready ? 'is-up' : ''}}"><view wx:if="{{ready || sent}}" class="rp__btn {{sent ? 'is-sent' : ''}} {{hot ? 'is-hot' : ''}}" hover-class="{{sent ? 'none' : 'is-down'}}" hover-stay-time="80" bindtap="onGo" aria-role="button" aria-label="{{go}}" aria-disabled="{{sent}}">{{go}}</view></view>
+    <view class="rp__act {{ready || sent ? 'is-up' : ''}}"><view wx:if="{{ready || sent}}" class="rp__btn {{sent ? 'is-sent' : ''}} {{hot ? 'is-hot' : ''}}" hover-class="{{sent ? 'none' : 'is-down'}}" hover-stay-time="80" bindtap="onGo" aria-role="button" aria-label="{{go}}" aria-disabled="{{sent}}">{{go}}</view></view>
   </view>
 </view>
