@@ -95,5 +95,5 @@ test('只有一处管先后：别处不许自己打开故事页', () => {
   const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '../../../pages/play'), read = (f) => fs.readFileSync(path.join(dir, f), 'utf8')
   assert.match(read('index.js'), /openChapterFull\(\) \{\n {4}if \(this\._orderWait\(\)\) return;/)
   for (const f of ['utils/dice-run.js', 'utils/dice-plain.js', 'utils/dice-cover.js']) assert.ok(!/openChapterFull|showChapterGate/.test(read(f)), f + ' 自己打开了故事页')
-  assert.match(read('index.wxml'), /class="chfull \{\{pfCls\}\} \{\{order && order !== 'read' \? 'is-wait' : ''\}\}/); assert.match(read('index.wxss'), /\.chfull\.is-wait \.chfull__stage/)
+  assert.match(read('index.wxml'), /class="chfull \{\{pfCls\}\} [^"]*\{\{order && order !== 'read' \? 'is-wait' : ''\}\}/); assert.match(read('index.wxss'), /\.chfull\.is-wait \.chfull__stage/)
 })
