@@ -420,6 +420,19 @@
      "content": "登记簿里夹着一张明信片，寄给「失物招领处」。"
     },
     {
+     "type": "image",
+     "key": "c2p1",
+     "url": "/images/card.jpg",
+     "altText": "明信片正面，画着河和两盏灯"
+    },
+    {
+     "type": "text",
+     "key": "c2o1",
+     "content": "这间屋子从前是渡口的候船室，墙上还留着一排挂伞的钩子。",
+     "who": "延伸阅读 · 候船室墙上那一排挂伞的钩子是谁钉的",
+     "optional": true
+    },
+    {
      "type": "node",
      "key": "c2n1",
      "nodeIndex": 0
@@ -442,7 +455,8 @@
     {
      "type": "node",
      "key": "c2n3",
-     "nodeIndex": 2
+     "nodeIndex": 2,
+     "locationRequired": false
     }
    ],
    "nodes": [
@@ -741,6 +755,7 @@
         "enabled": true,
         "mode": "PICK",
         "lead": "对岸的灯还亮着",
+        "audioUrl": "/audio/lamp.mp3",
         "title": "她就住在对岸，为什么一直没来拿？",
         "options": [
          {
@@ -988,6 +1003,7 @@
           "body": "你坐在门槛上，听着脚步声。",
           "terminal": true,
           "outcomeCode": "WAIT",
+          "outcomeLabel": "她坐了头班船",
           "options": []
          },
          {
@@ -996,6 +1012,7 @@
           "body": "你抱着录音机，走在前面。",
           "terminal": true,
           "outcomeCode": "GO",
+          "outcomeLabel": "桥上有风",
           "options": []
          }
         ]
