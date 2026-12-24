@@ -1,0 +1,32 @@
+# 只在 dice/story-t-*临时分支上跑：tests/playrun 整套。不进主线。
+name: Playrun tests
+on:
+  push:
+    branches: ['dice/story-t-*']
+permissions:
+  contents: read
+concurrency:
+  group: playrun-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  playrun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            chengyinhub-xcx
+            contract
+            ci
+            tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 跑
+        working-directory: chengyinhub-xcx
+        run: |
+          { find tests/playrun -name '*.test.js' ! -path '*v-1/touch*' ! -path '*m5-2/wiring*'; find pages/playrun -name '*.test.js'; } | sort | xargs -P 4 -I{} sh -c 'o=$(timeout 120 node {} 2>&1) && echo "QT ok {}" || { echo "QT 红 {}"; echo "$o" | grep -aE "^✖|not ok|  error:|expected:|actual:|Error:|^  [+-] |test.js:[0-9]" | head -24 | cut -c1-260 | sed "s/^/QT    /"; }' | tee /tmp/r.txt
+          echo "QT 共 $(grep -c "^QT ok" /tmp/r.txt) 好 $(grep -c "^QT 红" /tmp/r.txt) 红"
+          ! grep -q "^QT 红" /tmp/r.txt
