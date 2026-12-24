@@ -125,6 +125,7 @@ function createHost({ set, page }) {
     'share-failed': () => page.toast('没画好，再试一次'),
     again: () => again(run),
     record: () => page.finish(),
+    route: () => page.panel(),
     'tale-done': () => page.after(),
     'map-done': () => page.after('map'),
     'passport-done': () => page.after('passport'),

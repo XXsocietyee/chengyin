@@ -30,3 +30,8 @@ test('贴纸接上了：四本书都收到；分享图也有；没开掷骰的�
   const s = fs.readFileSync(path.join(P, 'index.js'), 'utf8'), any = fs.readFileSync(path.join(P, 'lib/any-page.js'), 'utf8');
   assert.equal(s.match(/sticker: job\.sticker/g).length, 2); assert.ok(s.indexOf('job.packed = true') < s.indexOf('BOOKS[look]().open({'), '书开了以后还在切'); assert.match(s, /src = job\.open \? '' :/); assert.match(any, /pet: current\(\)/);
 });
+
+test('「回到路线」自己在下面一排；别的几颗并成上面一排，和没开掷骰的那本同一套按钮', () => {
+  const x = fs.readFileSync(path.join(P, 'index.wxml'), 'utf8'), js = fs.readFileSync(path.join(P, 'index.js'), 'utf8');
+  assert.match(x, /wx:if="\{\{!pair && row\}\}" class="rp__pair">[\s\S]*item\.type !== 'route'/); assert.match(x, /pair \|\| row \? item\.type === 'route' : true/); assert.match(js, /row: \(actions \|\| \[\]\)\.length > 2 && actions\.some/);
+});
