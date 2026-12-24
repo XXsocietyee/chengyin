@@ -207,26 +207,26 @@ test('离开页面：计时器和观察器都停', (t) => {
 });
 
 /* ---------- 示范 ---------- */
-test('示范的时刻：露出来 0.6 秒，之后每 5 秒；看不见、点过了、减弱动态都没有', () => {
-  assert.equal(M.hintAt({ on: 1000, last: null }, 'idle', false), 1600);
-  assert.equal(M.hintAt({ on: 1000, last: 3000 }, 'idle', false), 8000);
+test('示范的时刻：露出来 2.38 秒，之后每隔 2.38 秒（网页 3.4 秒一轮，前七成不动）；看不见、点过了、减弱动态都没有', () => {
+  assert.equal(M.hintAt({ on: 1000, last: null }, 'idle', false), 3380);
+  assert.equal(M.hintAt({ on: 1000, last: 3000 }, 'idle', false), 5380);
   assert.equal(M.hintAt({ on: 9000, last: 3000 }, 'idle', false), 9000);
   assert.equal(M.hintAt({ on: null, last: 3000 }, 'idle', false), null);
   ['busy', 'hole', 'done', ''].forEach((s) => assert.equal(M.hintAt({ on: 1, last: null }, s, false), null));
   assert.equal(M.hintAt({ on: 1, last: null }, 'idle', true), null);
 });
-test('示范真的动：歪过去、落回来，五秒没点再来；一碰就停，重新数五秒；离屏不动', (t) => {
+test('示范真的动：歪过去、落回来，没点再来；一碰就停，重新数；离屏不动', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const r = rig(states['mid-idle']);
   const wags = () => r.c.sets.filter((s) => s.rot === -16).length;
-  r.see(1); t.mock.timers.tick(599); assert.equal(wags(), 0);
+  r.see(1); t.mock.timers.tick(2379); assert.equal(wags(), 0);
   t.mock.timers.tick(1); assert.equal(wags(), 1); assert.equal(r.c.data.rot, -16);
   for (let i = 0; i < 4; i += 1) t.mock.timers.tick(272);
   assert.equal(r.c.data.rot, 0);
-  t.mock.timers.tick(4900); assert.equal(wags(), 1);
+  t.mock.timers.tick(2280); assert.equal(wags(), 1);
   t.mock.timers.tick(200); assert.equal(wags(), 2);
   r.c.onTouch(); assert.equal(r.c.data.rot, 0);
-  t.mock.timers.tick(4900); assert.equal(wags(), 2);
+  t.mock.timers.tick(2280); assert.equal(wags(), 2);
   t.mock.timers.tick(200); assert.equal(wags(), 3);
   r.see(0); t.mock.timers.tick(30000); assert.equal(wags(), 3); assert.equal(r.c.data.rot, 0);
 });
