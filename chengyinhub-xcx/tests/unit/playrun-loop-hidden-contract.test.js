@@ -3,7 +3,7 @@
    以后谁再加一条循环，没写藏起来怎么停，这里就红。 */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..'), DIR = path.join(ROOT, 'pages/playrun');
-const LOOPS = ['dz-up', 'dz-st', 'rp-sent', 'hp-beat', 'hp-last', 'hp-turn', 'hp-blink', 'rmDot', 'rp-run'];
+const LOOPS = ['dz-up', 'dz-st', 'rp-sent', 'hp-beat', 'hp-last', 'hp-turn', 'hp-blink', 'rmDot', 'rp-run', 'nc-dot'];
 
 function files(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -38,7 +38,7 @@ function scan(css) {
 const PASS = path.join(ROOT, 'subpackagePass/run-passport');   // 护照也归总控管，只是住在另一个分包
 const SHEETS = [DIR, PASS].flatMap(files).map((f) => ({ rel: path.relative(DIR, f), ...scan(fs.readFileSync(f, 'utf8')) })).filter((s) => s.loops.length);
 
-test('循环的就是登记过的那 9 条，一条不多', () => {
+test('循环的就是登记过的那 10 条，一条不多', () => {
   assert.deepEqual([...new Set(SHEETS.flatMap((s) => s.loops))].sort(), [...LOOPS].sort());
 });
 
@@ -48,7 +48,7 @@ test('每条循环都写了藏起来怎么停，而且压得住', () => {
 
 test('有循环的组件：页面藏起来挂上 away，回来摘掉，根节点认它', () => {
   const homes = SHEETS.map((s) => path.join(DIR, path.dirname(s.rel)));
-  assert.equal(homes.length, 5);
+  assert.equal(homes.length, 6);
   const was = { Component: global.Component, Behavior: global.Behavior };
   let def;
   global.Behavior = (d) => d;
