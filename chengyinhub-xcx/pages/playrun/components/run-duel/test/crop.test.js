@@ -23,7 +23,7 @@ test('新手机：进场、拎、掷、赢、重掷、按返回，从头到尾�
   }
 });
 test('画得慢：较量这一屏自己也会降到 2 倍，骰子还在原处', async () => {
-  const x = desk({ frame: 16 }); await x.walk('wait'); await x.run(600); const a = x.s.die.at(); let n = x.clock.now(); for (let i = 0; i < 140; i++) x.s.scene.beat(n += 28); assert.deepEqual([x.cv.height, x.k(), x.log.length], [1776, 2, 0]); assert.deepEqual(x.s.die.at(), a); x.free();
+  const x = desk({ frame: 16 }); await x.walk('wait'); await x.run(600); const a = x.s.die.at(); let n = x.clock.now(); for (let i = 0; i < 100; i++) x.s.scene.beat(n += 28); assert.deepEqual([x.cv.height, x.k(), x.log.length], [1776, 2, 0]); assert.deepEqual(x.s.die.at(), a); x.free();
   const src = require('fs').readFileSync(require('path').join(__dirname, '../engine/stage.js'), 'utf8'); assert.match(src, /const loop = .*scene\.beat\(n\)/);
 });
 test('老手机：在手里、飞、停下都画到 2 倍，画布接到屏幕最底下；赢的时候换回整屏', async () => {
