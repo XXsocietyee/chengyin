@@ -37,7 +37,7 @@ function tugAt(g, t) {
 function createPet(o) {
   const clock = createClock(o.base || Date.now), now = clock.now, raw = o.sheets ? o.sheets(now) : null;
   const turns = raw && o.make ? createTurns({ sheets: raw, make: o.make }) : null, sheets = raw && Object.create(raw, { get: { value: n => (n === TURN ? turns && turns.image() : raw.get(n)) }, size: { get: () => raw.size } });
-  const actor = createActor({ clock: now, sheets, reduced: o.reduced }), body = createBody({ clock: now, reduced: o.reduced });
+  const actor = createActor({ clock: now, sheets, reduced: o.reduced, fade: o.mode === 'ball' ? 0 : undefined }), body = createBody({ clock: now, reduced: o.reduced });
   const line = createLines(o.pet), quiz = o.mode === 'quiz', data = o.data || {};
   let W = o.W, H = o.H, reduced = !!o.reduced, tucked = !!data.tucked, away = quiz, used = now();
   let jobs = [], wait = {}, P = null, tw = null, scene = '', bub = null, onTap = null, nudge = 0, spin = null, tug = null, tint = { dark: 0, rim: 0, color: LIGHT };
@@ -53,7 +53,8 @@ function createPet(o) {
   /* ---- 站位：脚下的点 x y、倍数 s、歪 r ---- */
   const seat = (right, bottom, s) => ({ x: W - right - CELL.w * (1 - .88) * (1 - s) - CELL.w * s / 2, y: H - bottom - LIFT * s, s, r: 0 });
   const shift = (p, dx, dy) => ({ ...p, x: p.x + dx * p.s, y: p.y + dy * p.s });
-  const home = () => seat(-6, 10, .9);
+  /* 恢复球那一场站大一点：格子 160 宽，离右 8，离底 18（网页 run.css 的 .bb__p） */
+  const home = () => (o.mode === 'ball' ? seat(9.2, 18, 16 / 15) : seat(-6, 10, .9));
   /* 收起来：往右推 92，绕右下角歪 16 度 */
   function tuckSeat() {
     const p = home(), a = -16 * Math.PI / 180, fx = -CELL.w * .38 * p.s, fy = -LIFT * p.s;
