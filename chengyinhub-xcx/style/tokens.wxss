@@ -421,6 +421,7 @@ page {
   --cy-ease-sway-in:    cubic-bezier(.12,0,.39,0);   /* 回到中间 */
   --cy-ease-card-drop:  cubic-bezier(.22,1.25,.36,1); /* 纪念卡落下来 */
   --cy-ease-card-fill:  cubic-bezier(.1,.7,.3,1);     /* 存图时按钮里那条走着的底 */
+  --cy-ease-duel:       cubic-bezier(.2,.8,.3,1);     /* 掷骰屏的提示、大字落位 */
   --cy-ease-run-back:   cubic-bezier(.3,.7,.2,1);    /* 掷骰、分点按返回时退场 */
   --cy-ease-ending:     cubic-bezier(.5,0,.3,1);      /* 结局整屏换字 */
   --cy-ease-ending-off: cubic-bezier(.716,-.066,.839,.763);  /* 结局的旧字飞走 */
