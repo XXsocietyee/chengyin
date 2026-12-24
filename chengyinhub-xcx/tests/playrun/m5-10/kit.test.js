@@ -260,7 +260,8 @@ test('entry：分行、行号、句读不落行首、卷出去的不要', () => 
   const C = colors.colors('cyber', 'blue');
   const c = paper();
   const S = entry.chars(c, [{ text: '一二三四，五六', x: 0, y: 200, w: 40, z: 10, lh: 20 }, { text: '看不见', x: 0, y: 10, w: 90 }, { text: 'x', y: null }], C);
-  assert.deepEqual(S.map((q) => [q.c, q.ln]), [['一', 0], ['二', 0], ['三', 0], ['四', 0], ['，', 0], ['五', 1], ['六', 1]]);
+  // 放不下的句读带着前一个字下去，和正文里浏览器、微信断的一样
+  assert.deepEqual(S.map((q) => [q.c, q.ln]), [['一', 0], ['二', 0], ['三', 0], ['四', 1], ['，', 1], ['五', 1], ['六', 1]]);
   const [w320, w430] = [320, 430].map((w) => entry.fromText(c, '字'.repeat(200), C, { w: w - 56 }));
   assert.ok(w320.every((q) => q.x + q.w <= 292.5) && w430.every((q) => q.x + q.w <= 402.5));
   assert.equal(w320.length, 200);

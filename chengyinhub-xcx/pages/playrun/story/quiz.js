@@ -3,6 +3,7 @@
 // 跟 q-shell/contract.js 一起取，到了就混进故事页。_quizNow = { key, kit, type, nodeId, stop, at, hints, sent, up, done, tail, more }
 const { current: petNow } = require('../../../utils/pet-choice.js')
 const { createStepCheck } = require('../core/step-check.js')
+const { loadFonts } = require('../core/fonts.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
@@ -33,6 +34,8 @@ function answerOf(kit, d, word) {
 /** 参数是故事页那边的 { passed, lookOf, mineMap, req } */
 function methods({ passed, lookOf, mineMap, req }) {
   const m = {
+  /** 分包一到就去装字：纸本的正文和题用同一款文楷，等到开题才装，正读着的那几行会当场换字、重新断行 */
+  _quizFonts() { loadFonts(lookOf(this.data.lookClass)) },
   /* ---------- 开、换、关 ---------- */
   _quizOpen(key, kit, stop) {
     const node = this.data.advancedPlay.node || {}, q = this._quizNow = { key, kit, type: kit.type, nodeId: str(node.nodeId), stop, at: Date.now(), hints: [] }

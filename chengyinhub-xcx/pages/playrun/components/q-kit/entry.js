@@ -85,10 +85,21 @@ function chars(c, from, C, opt) {
         return;
       }
       const cw = pen.width(c, ch, f);
-      if (x > 0 && x + cw > w + 0.5 && NOH.indexOf(ch) < 0) {
-        x = 0;
-        row += 1;
-        ln += 1;
+      if (x > 0 && x + cw > w + 0.5) {
+        // 标点不能打头：前面那个字跟着一起下去，和正文的断行一样
+        let k = r.length;
+        if (NOH.indexOf(ch) >= 0) {
+          while (k > 0 && r[k - 1].ln === ln && NOH.indexOf(r[k - 1].c) >= 0) k -= 1;
+          k = k > 1 && r[k - 1].ln === ln && r[k - 2].ln === ln ? k - 1 : r.length;
+        }
+        if (k < r.length || NOH.indexOf(ch) < 0) {
+          const back = r.slice(k);
+          const from0 = back.length ? back[0].x : 0;
+          row += 1;
+          ln += 1;
+          back.forEach((q) => { q.x += p.x - from0; q.y += lh; q.t += lh; q.ln = ln; });
+          x = back.length ? x - (from0 - p.x) : 0;
+        }
       }
       if (ch.trim()) {
         const mid = p.y + (row + 0.5) * lh;
