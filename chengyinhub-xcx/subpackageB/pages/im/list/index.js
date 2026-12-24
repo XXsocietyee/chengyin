@@ -12,6 +12,7 @@ const subscribe = require('../../../../utils/subscribe.js');
 const discoverNav = require('../../../../utils/discover-nav.js');
 const { reader, sameReader } = require('../../../../utils/user-character.js'); const identitySync = require('../../../../utils/identity-sync.js'); // G-5:头像/名称改完,会话快照随之重拉
 const railSnap = require('../../../../utils/rail-snap.js');
+const dm = require('../../../shared/utils/im-dm-request.js');
 const app = getApp();
 
 Page({
@@ -39,9 +40,14 @@ Page({
     inviteAlertOn: false,
     // M-06 / G-10:商家视角整页浅色,合作邀请做成顶部横滑卡片带;玩家视角保持深色与原邀请行。
     isMerchantView: false,
+    // 12-19 #46:收到的待处理消息请求不混进收件箱,收成一行「消息请求」;点开是本页的 requests=1 视图。
+    requestsMode: false,
+    requestCount: 0,
   },
 
-  onLoad() {
+  onLoad(options) {
+    this._requestsMode = !!options && options.requests === '1';
+    if (this._requestsMode) this.setData({ requestsMode: true });
     const sys = wx.getSystemInfoSync ? wx.getSystemInfoSync() : {};
     const statusBarHeight = (app.globalData && app.globalData.statusBarHeight) || sys.statusBarHeight || 20;
     const navBarHeight = (app.globalData && app.globalData.navBarHeight) || 44;
@@ -215,6 +221,7 @@ Page({
     return String(who.id || '') + '\n' + String(who.token || '');
   },
   _loadInvitesForVisit(force) {
+    if (this._requestsMode) return;
     const key = this._inviteReaderKey();
     if (!this._accountCanReceiveCoopInvites()) {
       this._invitesLoadedKey = key;
@@ -317,13 +324,16 @@ Page({
     // 角标口径必须与全局红点一致:静音会话不计(T1 已让 sumUnread 排除 muted)
     const unread = visible.reduce(function (n, c) { return c.muted == 1 ? n : n + (parseInt(c.unread) || 0); }, 0);
     const pendingIn = this.data.invitesIn.filter(function (it) { return it.status === 0; }).length;
+    const requests = visible.filter(dm.isIncomingRequest);
+    const rows = this._requestsMode ? requests : (requests.length ? visible.filter(function (c) { return !dm.isIncomingRequest(c); }) : visible);
     this.setData({
+      requestCount: requests.length,
       tabs: [
         { key: 'in', label: '收件箱', badge: unread + pendingIn },
         { key: 'out', label: '发件箱', badge: 0 },
       ],
       viewList: this.data.activeTab !== 'in' ? []
-        : visible.map(function (c) { if (c._open || c.offset) { c.offset = 0; c._open = false; } return c; }),
+        : rows.map(function (c) { if (c._open || c.offset) { c.offset = 0; c._open = false; } return c; }),
     });
   },
 
@@ -332,11 +342,18 @@ Page({
     this.refreshView();
   },
 
+  openRequests() {
+    if (this._navigating) return;
+    this._navigating = true;
+    wx.navigateTo({ url: '/subpackageB/pages/im/list/index?requests=1', complete: () => { this._navigating = false; } });
+  },
+
   goPredictInbox() { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/pages/merchant/predict/index', complete: () => { this._navigating = false; } }); },
 
   // 竞猜待答入口:先问身份(能结算竞猜的商家),确认是商家后再由 predict-entry.showIfPending
   // 拉一次待答列表 —— 有待答才出;列表读失败照样出(提醒不能悄悄消失)。L08-146 更正旧注释。
   loadMerchantEntry() {
+    if (this._requestsMode) return;
     // G-4:玩家视角不问商家身份 —— 竞猜待答只给商家,玩家这一行永远不出。
     if (!this.data.isMerchantView) { this._merchantEntryRequestEpoch = (this._merchantEntryRequestEpoch || 0) + 1; this.setData({ canSettlePredict: false }); return; }
     const that = this;
@@ -596,7 +613,8 @@ Page({
       url: '/subpackageB/pages/im/chat/index?conversationId=' + ds.id +
         '&name=' + encodeURIComponent(ds.name || '') +
         '&avatar=' + encodeURIComponent(ds.avatar || '') +
-        '&type=' + (ds.type || 1),
+        '&type=' + (ds.type || 1) +
+        (/^[1-9]\d{0,15}$/.test(String(ds.peer || '')) ? '&peer=' + ds.peer : ''),
     });
   },
 });

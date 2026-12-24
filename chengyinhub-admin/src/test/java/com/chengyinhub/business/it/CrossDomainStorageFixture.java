@@ -237,7 +237,7 @@ final class CrossDomainStorageFixture implements AutoCloseable {
     }
 
     private void installNotifications() throws Exception {
-        ImServiceImpl im = new ImServiceImpl(); set(im, "conversationMapper", sql.getMapper(ImConversationMapper.class));
+        ImServiceImpl im = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(im, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class)); set(im, "conversationMapper", sql.getMapper(ImConversationMapper.class));
         set(im, "memberMapper", sql.getMapper(ImConversationMemberMapper.class)); set(im, "messageMapper", sql.getMapper(ImMessageMapper.class));
         notifications = new OfficialBroadcastServiceImpl(); set(notifications, "broadcastMapper", sql.getMapper(OfficialBroadcastMapper.class));
         set(notifications, "logMapper", sql.getMapper(OfficialBroadcastLogMapper.class)); set(notifications, "memberMapper", sql.getMapper(UmsMemberMapper.class));

@@ -2337,6 +2337,12 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         topicPublicationService.publishApprovedRouteSnapshot(topicId);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void publishApprovedMerchantStops(Long topicId, java.util.Collection<Long> approvedNodeIds) {
+        topicPublicationService.publishApprovedMerchantStops(topicId, approvedNodeIds);
+    }
+
 
 
     /**

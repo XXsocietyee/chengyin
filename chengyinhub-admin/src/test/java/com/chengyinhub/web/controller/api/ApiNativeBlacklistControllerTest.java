@@ -101,7 +101,13 @@ class ApiNativeBlacklistControllerTest {
         assertEquals(Set.of("[POST] /api/im/conversations", "[POST] /api/im/messages", "[POST] /api/im/send",
                 "[POST] /api/im/send-receipt", "[POST] /api/im/read", "[POST] /api/im/delete", "[POST] /api/im/mute",
                 "[POST] /api/im/unread-total", "[POST] /api/im/start", "[POST] /api/im/block", "[POST] /api/im/unblock",
-                "[POST] /api/im/report", "[GET] /api/native/blacklist/list", "[GET] /api/native/blacklist/current",
+                "[POST] /api/im/report",
+                // #445 私信规则与群聊扩展(docs/contracts/im-dm-gate-group-extras-20261219.md)
+                "[POST] /api/im/dm/permission", "[POST] /api/im/dm/requests", "[POST] /api/im/dm/request/accept",
+                "[POST] /api/im/dm/request/decline", "[POST] /api/im/message/edit", "[POST] /api/im/message/recall",
+                "[POST] /api/im/message/pin", "[POST] /api/im/message/unpin", "[POST] /api/im/group/pins",
+                "[POST] /api/im/group/search", "[POST] /api/im/group/slow-mode", "[POST] /api/im/group/settings",
+                "[GET] /api/native/blacklist/list", "[GET] /api/native/blacklist/current",
                 "[GET] /api/native/blacklist/receipt", "[POST] /api/native/blacklist/unblock",
                 "[POST] /api/native/blacklist/settle", "[GET] /api/author-write/receipt"), routes);
         mvc.perform(post("/api/im/unblock").param("target_member_id", "2")).andExpect(jsonPath("$.code").value(200));

@@ -180,7 +180,7 @@ class ImServiceImplTest {
         playTeamMapper = mock(PlayTeamMapper.class);
         clubParticipationGuard = mock(IClubParticipationGuard.class);
         auditTaskService = mock(IAuditTaskService.class);
-        ImServiceImpl service = new ImServiceImpl();
+        ImServiceImpl service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(service, "conversationMapper", conversationMapper);
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "messageMapper", messageMapper);

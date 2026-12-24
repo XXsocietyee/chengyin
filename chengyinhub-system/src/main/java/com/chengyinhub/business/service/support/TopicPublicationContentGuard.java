@@ -387,6 +387,8 @@ public class TopicPublicationContentGuard {
         List<ThemeStateKey> projected = projectDeclarationsInMemory(topic, compiled);
         String frozen = topicRouteRuntimeService.previewPublication(disposable, normalized, projected);
         if (StringUtils.isBlank(frozen)) throw new IllegalStateException("主题发布内容快照为空");
+        // QA-407:与发布写口 persistRouteSnapshot 同一判据,预检就能指名答不出来的那一站。
+        AnswerableStopRule.assertAnswerable(frozen);
     }
 
     /**

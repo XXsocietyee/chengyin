@@ -70,7 +70,7 @@ class ImSendIdempotencyMybatisIntegrationTest {
         messages = session.getMapper(ImMessageMapper.class);
         safety = mock(IWxContentSecurityService.class);
         inbox = mock(IWxContentCallbackInboxService.class);
-        ImServiceImpl target = new ImServiceImpl();
+        ImServiceImpl target = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(target, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(target, "conversationMapper", session.getMapper(ImConversationMapper.class));
         ReflectionTestUtils.setField(target, "memberMapper", session.getMapper(ImConversationMemberMapper.class));
         ReflectionTestUtils.setField(target, "messageMapper", messages);

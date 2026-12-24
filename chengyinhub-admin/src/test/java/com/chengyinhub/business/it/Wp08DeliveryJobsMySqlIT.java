@@ -96,7 +96,7 @@ class Wp08DeliveryJobsMySqlIT {
         resources.add(new ClassPathResource("mapper/quartz/SysJobMapper.xml"));
         factory.setMapperLocations(resources.toArray(ClassPathResource[]::new)); session = new SqlSessionTemplate(factory.getObject());
         notificationMapper = session.getMapper(ImNotificationIntentMapper.class);
-        ImServiceImpl im = new ImServiceImpl();
+        ImServiceImpl im = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(im, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(im,"notificationIntentMapper",notificationMapper);
         ReflectionTestUtils.setField(im,"conversationMapper",session.getMapper(ImConversationMapper.class));
         ReflectionTestUtils.setField(im,"memberMapper",session.getMapper(ImConversationMemberMapper.class));
