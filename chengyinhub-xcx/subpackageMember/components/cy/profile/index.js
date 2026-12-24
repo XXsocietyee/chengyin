@@ -2,6 +2,8 @@ const { seatTarget, seatKey, captureLogin, loginCurrent, seatRecovery } = requir
 const { readPublisherAccess } = require('../../../utils/coop-publisher-access.js'); const pageMotion = require('../../../../utils/page-motion.js');
 const { returnToCoopOrigin } = require('../../../utils/coop-invite-return.js');
 const modal = require('../../../../utils/modal.js');
+const farImg = require('../../../../utils/far-img.js');
+const imgFade = require('../../../../utils/img-fade.js');
 const cyLoading = require('../../../../utils/loading.js');
 const cyToast = require('../../../../utils/toast.js');
 const motion = require('../../../../utils/motion.js');
@@ -252,13 +254,15 @@ function formatBalance(value) {
   return isFinite(amount) ? amount.toFixed(2) : null;
 }
 
+var FREE_COVER = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png';   // 没封面时的默认图;底下 .pc-xbox-cover-wrap 有底色垫着
+
 function pickProjectCover(item) {
-  if (!item) return '/subpackageMember/images/route_free_cover.png';
+  if (!item) return farImg.now(FREE_COVER);
   var raw = item.imgArr || item.imgUrl || item.pics || item.cover || '';
   if (Array.isArray(raw)) raw = raw[0] || '';
   // pics 用 ';' 分隔,imgArr 用 ',' 分隔(见 publish/fabu 的 _setImgArr),两者都要取首张
   if (raw) raw = String(raw).split(/[,;]/)[0];
-  return raw || '/subpackageMember/images/route_free_cover.png';
+  return raw || farImg.now(FREE_COVER);
 }
 
 function fmtShortDate(str) {
@@ -315,7 +319,7 @@ function buildUndertakePreview(rows, limit) {
     return {
       id: Number(row.topicId),
       name: row.topicName || '未命名主题',
-      cover: row.topicImgUrl ? String(row.topicImgUrl).split(/[,;]/)[0] : '/subpackageMember/images/route_free_cover.png',
+      cover: row.topicImgUrl ? String(row.topicImgUrl).split(/[,;]/)[0] : farImg.now(FREE_COVER),
       timeLabel: time.label,
       statusDone: statusText === '已结束',
       statusText: statusText
@@ -391,6 +395,7 @@ Component({
   },
 
   data: {
+    imgOn: {},   // 已经显示出来的图
     canInviteCoop: false,
     coopInviteShow: false,
     // [P0-2] ③ 选章核销面板:交集 ≥2 时装候选章节,商家选完调 scan_qr_code_chapter
@@ -398,7 +403,7 @@ Component({
     stationSheet: { show: false, code: '', items: [] },
     statusBarHeight: getApp().globalData.statusBarHeight,
     navBarHeight: getApp().globalData.navBarHeight,
-    heroImg: '/subpackageMember/images/mer1.jpg',
+    heroImg: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/hero-default/mer1-621d10cd83.jpg',
     userInfo: {},
     categoryList: [],
     casePicsList: [],
@@ -555,6 +560,7 @@ Component({
     attached: function () {
       this._verificationGeneration = (this._verificationGeneration || 0) + 1;
       this._profileAttached = true;
+      farImg.now(FREE_COVER);   // 先取好,列表出来就能用
       this._profileHidden = false;
       this._syncProfileReducedMotion();
       this._identityEpoch = identitySync.identityEpoch();
@@ -639,6 +645,7 @@ Component({
   },
 
   methods: {
+    onImgFadeLoad: function (e) { imgFade.onImgFadeLoad.call(this, e); },
     // 2026-12-14 业主:横滑停手吸到首张卡的位置(步长 = WXML 的 data-snap)
     onRail(e) { require('../../../../utils/rail-snap.js').on(this, e); },
     ensureOrderCardsVisible: function () {

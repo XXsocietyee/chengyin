@@ -71,9 +71,52 @@ function Mat(st, o) {
   return me;
 }
 
-// 残笔的墨形：和 glyph 同一个算法，只是墨多大不用量，用服务器给的 box（千分之一个字）。hole 给了就把缺口里先填满：
-// 灯管要收成中线，断口直接收会缩短、开叉；连着缺口一起收，线就一直走到缺口边上，里面那截画的时候反正抹掉
-function stub(s, w, h, st, hole) {
+// 服务器只给缺口椭圆 0.94 以外的笔画，里面是什么字手机不知道。毛边有的地方缩到椭圆里面，那一条纸上的墨照着已经露出来的那一截顺着往里续：
+// 在 EDGE 这一圈（刚好在断口外面）上找出每一笔，往外看几步认它的走向，沿走向续到 DEEP（毛边最深缩到 0.69）。续的是猜的，不是题里带来的
+const DEEP = 0.6, RING = 720, FAR = 0.45, WIDE = 60, SLIM = 0.12;
+function onward(a, w, h, o, EDGE) {
+  const s = a.slice(), cx = w * (0.5 + o[0]), cy = h * (0.5 + o[1]), rx = w * Math.sqrt(0.152), ry = h * Math.sqrt(0.14), turn = 2 * Math.PI / RING;
+  const at = (k, e) => { const x = Math.round(cx + Math.cos(k * turn) * rx * e), y = Math.round(cy + Math.sin(k * turn) * ry * e); return x >= 0 && x < w && y >= 0 && y < h ? s[y * w + x] : 0; };
+  const pt = (k, e) => [Math.cos(k * turn) * e, Math.sin(k * turn) * e], L = [];
+  let k0 = 0;
+  while (k0 < RING && at(k0, EDGE) > 0.5) k0 += 1;
+  for (let k = k0 + 1, st = -1; k <= k0 + RING; k += 1) {
+    const on = at(k, EDGE) > 0.5;
+    if (on && st < 0) st = k;
+    if (on || st < 0) continue;
+    const c = (st + k - 1) / 2, p = pt(c, EDGE), r = { a: st - 1, b: k, d: [-p[0] / EDGE, -p[1] / EDGE] };
+    let q = Math.round(c), far = null;
+    for (let e = EDGE + 0.02; e < EDGE + 0.15; e += 0.02) {   // 只跟着这一笔走，不把挨着的别的笔算进来
+      const near = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6].find((n) => at(q + n, e) > 0.5);
+      if (near == null) break;
+      let lo = q + near, hi = lo;
+      while (hi - lo < 90 && at(lo - 1, e) > 0.5) lo -= 1;
+      while (hi - lo < 90 && at(hi + 1, e) > 0.5) hi += 1;
+      far = pt((lo + hi) / 2, e); q = Math.round((lo + hi) / 2);
+    }
+    if (far) { const u = p[0] - far[0], v = p[1] - far[1], n = Math.hypot(u, v) || 1; if ((u * r.d[0] + v * r.d[1]) / n > 0.5) r.d = [u / n, v / n]; }   // 贴着边走的那种认不准，直着往圆心续
+    L.push(r); st = -1;
+  }
+  for (let y = 0, i = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1, i += 1) {
+      const X = (x - cx) / rx, Y = (y - cy) / ry, e2 = X * X + Y * Y;
+      if (e2 >= EDGE * EDGE) continue;
+      a[i] = 0;
+      if (e2 < DEEP * DEEP) continue;
+      const e = Math.sqrt(e2);
+      for (let n = 0; n < L.length && !a[i]; n += 1) {
+        const r = L[n], b = X * r.d[0] + Y * r.d[1], t = b + Math.sqrt(b * b - e2 + EDGE * EDGE);   // 逆着走向退回到 EDGE 那一圈
+        if (t > FAR || t > (EDGE - e) * 2.5 || (r.b - r.a > WIDE && e < EDGE - SLIM)) continue;
+        let k = Math.atan2(Y - t * r.d[1], X - t * r.d[0]) / turn;
+        while (k < r.a) k += RING;
+        if (k <= r.b) a[i] = at(Math.round(k), EDGE);
+      }
+    }
+  }
+  return a;
+}
+// 残笔的墨形：和 glyph 同一个算法，只是墨多大不用量，用服务器给的 box（千分之一个字）
+function stub(s, w, h, st, o) {
   const a = new Float32Array(w * h), m = offscreen(w, h), u = h * 0.9 / 1000, [x0, y0, x1, y1] = s.box, gw = (x1 - x0) * u, gh = (y1 - y0) * u;
   if (!m) return a;
   const k = Math.min(1.25, (w * 0.84) / gw, (h * 0.84) / gh), kx = (st ? Math.min(k * st, (w * 0.88) / gw) : k) * u, ky = (st ? Math.min(k * st, (h * 0.9) / gh) : k) * u, c = m.ctx;
@@ -82,9 +125,9 @@ function stub(s, w, h, st, hole) {
   s.d.forEach((r) => { for (let i = 0; i + 1 < r.length; i += 2) c[i ? 'lineTo' : 'moveTo'](w / 2 + (r[i] - (x0 + x1) / 2) * kx, h / 2 + (r[i + 1] - (y0 + y1) / 2) * ky); c.closePath(); });
   c.fill('evenodd');
   const d = c.getImageData(0, 0, w, h).data;
-  for (let i = 0; i < a.length; i++) a[i] = hole && hole(i % w, i / w | 0) ? 1 : d[i * 4 + 3] / 255;
+  for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3] / 255;
   m.canvas.width = m.canvas.height = 1;
-  return a;
+  return onward(a, w, h, o, st ? 1.03 : 0.96);   // 灯牌的字放大了 1.06 倍，断口跟着往外
 }
 
 module.exports = { stub, Mat, glyph: kit.glyph, tube: kit.tube, blur: kit.blur };

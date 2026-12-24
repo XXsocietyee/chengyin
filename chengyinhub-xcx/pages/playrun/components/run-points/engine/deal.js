@@ -41,19 +41,24 @@ function add(v, k, caps) {
 }
 const same = (a, b) => KS.every(k => a[k] === b[k]);
 
-/** 横杠怎么摆：每格多宽、从哪儿起、两个把手在哪。把手挨太近就各让一步 */
+/** 这一条怎么摆：三段中间各空 GAP，把手站在空里；数字站在自己那一段正上方，挨得太近就互相让 */
+const GAP = 42;
 function layout(N, W) {
-  const w = Math.min(342, W - 48), u = Math.min(w / N, 38), l = (w - N * u) / 2;
+  const w = Math.min(342, W - 48), u = Math.min((w - 2 * GAP) / N, 34), l = (w - N * u - 2 * GAP) / 2;
   return {
     w, u, l,
-    cell: i => ({ x: l + i * u + 1, w: u - 2 }),
-    at: x => (x - l) / u,
-    knobs(v) {
-      let a = l + v.hp * u, b = l + (v.hp + v.sta) * u;
-      if (b - a < 26) { const m = clamp((a + b) / 2, 13, w - 13); a = m - 13; b = m + 13; }
-      return [a, b];
+    /** 第 i 个图形的正中 */
+    mid: (i, v) => l + (i + 0.5) * u + (i >= v.hp ? GAP : 0) + (i >= v.hp + v.sta ? GAP : 0),
+    knobs: v => [l + v.hp * u + GAP / 2, l + (v.hp + v.sta) * u + GAP * 1.5],
+    /** 第 j 个把手在 x 时，分界在第几格 */
+    cut: (j, x) => (x - l - GAP * (j + 0.5)) / u,
+    heads(v) {
+      const a = l + v.hp * u, b = l + GAP + (v.hp + v.sta) * u, G = Math.min(92, w / 3), c = [(l + a) / 2, (a + GAP + b) / 2, (b + GAP + w - l) / 2];
+      c[0] = clamp(c[0], 34, w - 34 - 2 * G); c[2] = clamp(c[2], 34 + 2 * G, w - 34); c[1] = clamp(c[1], c[0] + G, c[2] - G);
+      if (c[1] - c[0] < G) c[0] = c[1] - G;
+      return c;
     },
   };
 }
 
-module.exports = { KS, MIN, fits, first, move, add, same, layout };
+module.exports = { KS, MIN, fits, first, move, add, same, layout, GAP };

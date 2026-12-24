@@ -27,7 +27,7 @@ module.exports = defineConfig({
   ],
 
   use: {
-    baseURL: process.env.E2E_BASE_URL || 'http://localhost:80',
+    baseURL: process.env.E2E_BASE_URL || 'http://localhost:8090',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -42,10 +42,10 @@ module.exports = defineConfig({
   ],
 
   webServer: {
-    command: 'npx http-server dist -p 8090 --proxy http://localhost:8080',
+    command: 'npx --yes http-server@14.1.1 dist -p 8090 -a 127.0.0.1 --proxy http://127.0.0.1:8090?',
     port: 8090,
     reuseExistingServer: true,
     timeout: 120000,
-    cwd: './',
+    cwd: '../..',
   },
 })

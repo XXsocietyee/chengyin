@@ -1,6 +1,7 @@
 // 句号题的排字，照搬原型 kinds/choice/play/7-dot.js。长度单位都是「宽 390 的一屏」，画的时候再放大到真机。
 const { fit: base } = require('../../q-kit/pack.js');
 const pen = require('../../q-kit/pen.js');
+const { cuts, prices, punct, HEAD } = require('../../q-kit/break.js');
 
 const LX = 24;                       // 版心左边
 const LW = 342;                      // 版心宽
@@ -63,6 +64,41 @@ function opt(S, t, w, h, a, b) {
   return f;
 }
 
+// 圆里的选项。先照网页排；网页会把 12:45 从中间切开、最后一行剩一个字、把「最后」拆成两行，碰上这几样才换一种断法
+const RUN = /[$¥#]?[A-Za-z0-9À-ɏ]+(?:[’'.%\-:,/&@+]+[A-Za-z0-9À-ɏ]+)*|[\s\S]/gu;   // 连着的英文、数字是一整块
+const size = (s) => s.replace(/\s/g, '').length;
+// 0 都好 | 1 只是拆了一个词 | 2 切了英文数字、标点在行首、最后一行只剩一个字
+function flaw(L, cs) {
+  const no = {};
+  const { cost } = prices(cs);
+  let at = 0;
+  cs.forEach((k, i) => {
+    if (cost[i] === 3) no[at] = 1;
+    for (let j = 1; j < k.length; j += 1) no[at + j] = 2;
+    at += size(k);
+  });
+  at = 0;
+  let r = L.length > 1 && Array.from(L[L.length - 1][0]).filter((c) => !punct(c)).length < 2 ? 2 : 0;
+  L.forEach(([s], i) => {
+    if (i) r = Math.max(r, no[at] || 0, HEAD.indexOf(s[0]) < 0 ? 0 : 2);
+    at += size(s);
+  });
+  return r;
+}
+function round(S, t, w, h, a, b) {
+  const f = opt(S, t, w, h, a, b);
+  const cs = t.match(RUN) || [];
+  const was = f.L.length > 1 ? flaw(f.L, cs) : 0;
+  if (!was) return f;
+  for (let { z } = f; z >= Math.max(b, was < 2 ? f.z * 0.8 : 0); z -= 1) {
+    const wid = (s) => pen.width(S.mc, s, S.font(z));
+    const L = cuts(cs, cs.map(wid), w, { hang: z * 0.35 }).cuts.map(([i, j]) => { const s = cs.slice(i, j).join('').trim(); return [s, wid(s)]; });
+    const wide = Math.max(...L.map((l) => l[1]));
+    if (L.length * z * 1.26 <= h && wide <= w + z * 0.35 && flaw(L, cs) < (z < f.z * 0.8 ? 2 : 1)) return { L, z, lh: z * 1.26, w: wide, h: L.length * z * 1.26 };
+  }
+  return f;
+}
+
 // 居中的行，两头空着的半格不算宽度
 const mid = (f) => (i, l) => {
   const t = l[0].trim();
@@ -78,4 +114,4 @@ function big(S, t, h, a, b) {
   }
 }
 
-module.exports = { LX, LW, fit, opt, big, mid, off, hang };
+module.exports = { LX, LW, fit, opt, round, big, mid, off, hang };

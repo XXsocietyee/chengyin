@@ -2,8 +2,9 @@
 // 连线的着色器，搬自原型 kinds/match/kind.js。一块料子 = 四条边的距离取最近：side 0 左边整张，1 右边一条。
 // 只改了：画布多宽由外面给（XX 茬口、R1 右边，原来写死 390 宽的数）；tr 让一条的字和它落在哪一行分开
 // （原型里知道哪条配哪行，这里不知道，对上以后才把纹理接到那一行）；没用到的几个量去掉。
+// 相纸多一样 nb：上面那条在哪（xy，相对这一条）、它的影子落在这一条上多重（z）、漂开的缝里垫多实的一片纸（w，只画垫纸那一遍给）。
 const VS = 'attribute vec2 a;uniform vec2 S;uniform vec4 V;varying vec2 p;void main(){p=V.xy+(a*.5+.5)*V.zw;vec2 q=p/S*2.-1.;gl_Position=vec4(q.x,-q.y,0.,1.);}';
-const HEAD = `precision highp float;varying vec2 p;uniform sampler2D NZ,X,E;uniform vec2 XZ,O,Cc;uniform vec4 dr[8];uniform float side,rot,H,Nn,hm,T,lt,up,al,fa,gap,fl,cw,mode,XX,R1,tr;uniform vec2 fc;uniform float RR[6],NR[6],BD[6],BL[6],WT[6],TS[6],CY[6],FL[6];uniform vec3 ck,ca,cp,ci,cg,cr;
+const HEAD = `precision highp float;varying vec2 p;uniform sampler2D NZ,X,E;uniform vec2 XZ,O,Cc;uniform vec4 dr[8];uniform float side,rot,H,Nn,hm,T,lt,up,al,fa,gap,fl,cw,mode,XX,R1,tr;uniform vec2 fc;uniform vec4 nb;uniform float RR[6],NR[6],BD[6],BL[6],WT[6],TS[6],CY[6],FL[6];uniform vec3 ck,ca,cp,ci,cg,cr;
 const float L0=16.;float rr,nr,bd,bl,wt,ts,cy,fk;
 float f(vec2 q){return texture2D(NZ,q/512.).r;}float w(vec2 q){return texture2D(NZ,(floor(q)+.5)/512.).a;}
 float se(float y){return (texture2D(E,vec2(fract(y/H),.5)).r-.5)*64.;}float he(float x){return (texture2D(E,vec2(x/(R1+52.),.5)).a-.5)*64.;}
@@ -25,12 +26,13 @@ const MAT = {
   stardust: [`#define OUT(y,s) 0.
 #define CR 2.
 `, `vec2 rip(vec2 q){vec2 o=vec2(0.);for(int i=0;i<8;i++){vec4 d=dr[i];float a=T-d.z;if(d.w<=0.||a<0.||a>3.)continue;vec2 v=q-d.xy;float r=length(v)+.01,x=r-a*300.;o+=v/r*cos(x*.08)*exp(-x*x/4600.)*exp(-a*1.6)*d.w;}return o;}
-void main(){vec2 oo=rip(p),q=un(p+oo*7.);pick(row(q));float n=f(q*1.1),r=smoothstep(0.,1.,(rr-length(vec2(q.x-XX,q.y-row(q)*H-cy))*.42-n*190.+40.)/420.),h2=fin(q,n);float o_=outer(q),d=max(max(o_,tb(q,h2,8.)),seam(q,r,9.)),e=max(max(o_,tb(q,h2,60.)),seam(q,r,60.));vec2 qs=un(p-vec2(0.,8.+16.*up));vec4 o=vec4(0.,0.,0.,smoothstep(18.+24.*up,-18.,max(max(outer(qs),tb(qs,h2,60.)),seam(qs,r,60.)))*.5*nosh(qs,r,h2));
+void main(){vec2 oo=rip(p),q=un(p+oo*7.);pick(row(q));float n=f(q*1.1),r=smoothstep(0.,1.,(rr-length(vec2(q.x-XX,q.y-row(q)*H-cy))*.42-n*190.+40.)/420.),h2=fin(q,n);float o_=outer(q),d=max(max(o_,tb(q,h2,8.)),seam(q,r,9.)),e=max(max(o_,tb(q,h2,60.)),seam(q,r,60.));vec2 qs=un(p-vec2(0.,8.+16.*up));vec4 o=vec4(0.,0.,0.,smoothstep(18.+24.*up,-18.,max(max(outer(qs),tb(qs,h2,60.)),seam(qs,r,60.)))*.5*nosh(qs,r,h2));vec2 qu=q-nb.xy;
+if(nb.w>0.){float xo=max(max(XX+se(q.y)-q.x,q.x-R1),max(XX+se(qu.y)-qu.x,qu.x-R1));gl_FragColor=vec4(cp,1.)*smoothstep(0.,-2.,xo)*smoothstep(5.,3.,q.y-hm*H-he(q.x))*smoothstep(-5.,-3.,qu.y-hm*H-he(qu.x))*nb.w*al;return;}
 float l=.13+.17*f(q*.17+40.)+.05*f(q*1.4);for(int i=0;i<7;i++){float k=float(i);vec2 c=vec2(L0,0.)+vec2(R1-L0,Nn*H)*vec2(fract(k*.377+.11),fract(k*.618+.2));float a=26.+56.*fract(k*.29);l+=(1.-smoothstep(a-8.,a+3.,distance(q,c)))*(.04+.09*fract(k*.71));}
 float ce=cell(q,r),inn=smoothstep(-11.,-13.,ce);vec2 t=tx(q);float tl=l+t.g*.32;tl=mix(tl,1.,smoothstep(.28,.72,t.r));float s0=1.-mix(smoothstep(.25,.75,t.r),t.g*.40,bd)*.88,s1=mix(1.,tl,inn),dv=clamp(r*1.3-s1*.3*(1.-r),0.,1.),sn=mix(s0,s1,dv);
 float sd=abs(q.x-XX-se(q.y));sn=mix(sn,.40,clamp(bd*smoothstep(190.,0.,sd+(n-.5)*150.)*(.5+.6*n),0.,1.)*.8);sn+=(w(q)-.5)*(.045+.06*dv);if(side<.5){float ky=abs(q.y-floor(q.y/H+.5)*H);sn-=(1.-dv)*step(H*.5,q.y)*step(q.y,Nn*H-H*.5)*(1.-smoothstep(.4,1.4,ky))*.22;}
 vec3 c=cp*sn*(.97+.05*f(q*.35+vec2(T*3.,T*2.)));c=mix(c,vec3(1.),smoothstep(-4.,-1.,e)*.35*(1.-smoothstep(0.,1.,inn*dv)));c=mix(c,cp,smoothstep(-7.,-3.,e+(f(q*3.)-.5)*5.)*dv);
-float sp=max(0.,dot(oo,vec2(-.55,-.83)));c+=sp*sp*.42;c-=max(0.,dot(oo,vec2(.55,.83)))*.13;gl_FragColor=over(o,vec4(c,1.)*smoothstep(1.,-1.,d))*al;}`],
+float sp=max(0.,dot(oo,vec2(-.55,-.83)));c+=sp*sp*.42;c-=max(0.,dot(oo,vec2(.55,.83)))*.13;if(nb.z>0.){qu.y-=8.;c*=1.-smoothstep(18.,-18.,max(max(XX+se(qu.y)-qu.x,qu.x-R1),qu.y-hm*H-he(qu.x)))*.5*nb.z*(1.-h2);}gl_FragColor=over(o,vec4(c,1.)*smoothstep(1.,-1.,d))*al;}`],
   // 纸：返潮，两边长到一起
   paper: [`#define OUT(y,s) (f(vec2(s,(y)*3.1))-.5)*11.
 #define CR 3.

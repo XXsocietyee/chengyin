@@ -116,7 +116,8 @@ test('reviewed leaves remain inside existing subpackages and keep their original
     assert.notEqual(owner(moved.to), 'MAIN', moved.to);
     assert.ok(!fs.existsSync(path.join(ROOT, moved.from)), moved.from);
     assert.ok(fs.statSync(path.join(ROOT, moved.to)).isFile(), moved.to);
-    assert.ok(packaged(moved.to), moved.to);
+    // 2026-12-23:d_frametu 只剩没进包的样例数据提到它,文件留在仓库,不再打进包
+    assert.equal(packaged(moved.to), moved.to !== 'pages/club/images/d_frametu.jpg', moved.to);
   }
 });
 

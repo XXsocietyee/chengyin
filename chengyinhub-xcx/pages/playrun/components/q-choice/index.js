@@ -20,6 +20,7 @@ const ROOM = 26;   // 画布比能用的地方上下各多出这么多，放影�
 Component({
   behaviors: [base],
   properties: {
+    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，颜色跟着变
     keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
     phase: { type: String, value: 'play' },
     receipt: { type: Object, value: null },
@@ -27,7 +28,7 @@ Component({
   },
   data: { gl: true, cv: '', rows: [], ink: '', live: '', word: '', plain: '' },
   observers: {
-    'show, look, pal, reduced, area, data.**': function () { this.open(); },
+    'show, look, pal, dice, reduced, area, data.**': function () { this.open(); },
     receipt(r) { this.hear(r); },
   },
   lifetimes: {
@@ -41,11 +42,11 @@ Component({
   },
   methods: edge({
     open() {
-      const { show, area: a, look, pal, reduced, data: q } = this.data;
+      const { show, area: a, look, pal, dice, reduced, data: q } = this.data;
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); return; }
       const ask = JSON.stringify([q.q, q.judge, q.multi, q.options]);
-      const key = [ask, look, pal, reduced, a.w, a.h, a.top, a.bottom, this.data.gl].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, this.data.gl].join('|');
       const hints = (q.hints || []).length;
       if (hints > (this.hints || 0) && this.data.word) this.setData({ word: '' });   // 提示由外壳写在同一行
       this.hints = hints;
@@ -53,7 +54,7 @@ Component({
       if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = Object.assign({}, k.bad); this.kept = k.on || null; this.ask = ask; }   // 换了题；只是转屏、换配色，坏过的还在
       this.close();
       this.key = key;
-      const c = palette(look, pal);
+      const c = palette(look, pal, dice);
       const top = Math.max(0, a.top - UP - ROOM);
       const H = Math.min(a.h, a.bottom + ROOM);
       this.setData({ cv: `top:${top}px;height:${H - top}px`, ink: `font-family:${c.face}${this.data.gl ? `;color:${c.reply}` : ''}`, plain: `top:${a.top - BELOW(a.w) + 10}px;height:${a.bottom - a.top + BELOW(a.w) - 10}px;--qc-side:${a.w < 350 ? 20 : 28}px`, rows: [], live: '', word: '' }, () => {
@@ -63,13 +64,13 @@ Component({
       });
     },
     start(canvas, c, top, H) {
-      const { area: a, look, pal, reduced, data: q } = this.data;
+      const { area: a, look, pal, dice, reduced, data: q } = this.data;
       const font = fontOf(c.face);
       let st = null;
       let draw = null;
       if (canvas) {
         st = stage(canvas, { w: a.w, h: H - top, dpr: Math.min(2, a.dpr || 2), type: 'webgl' });
-        try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, W: a.w, top, H, k: st.dpr }); } catch (_) { draw = null; }
+        try { if (st.gl) draw = createDraw({ gl: st.gl, make2d: st.make2d, look, pal, dice, W: a.w, top, H, k: st.dpr }); } catch (_) { draw = null; }
       }
       // 拿不到 webgl、着色器没编过：换成一列普通的句子，题照样能做完
       if (this.data.gl && !draw) { if (st) st.free(); this.setData({ gl: false }, () => this.open()); return; }
@@ -104,7 +105,7 @@ Component({
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.pen) this.pen.free();
       if (this.st) this.st.free();
-      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null;
+      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null;
       this.busy(false);
     },
     // 透明的一格一格，给读屏用；坏掉的那句在这里写出服务器回的话，慢慢显出来，纸压扁时跟着淡掉
@@ -124,19 +125,20 @@ Component({
     },
     fade() {
       if (!this.see) return;
-      const p = {};
+      let moved = false;
+      const rows = this.data.rows.slice();
       this.m.g.rows.forEach((r, i) => {
         const see = Math.round(Math.max(0, 1 - r.s * 5) * 10) / 10;
-        if (r.said && this.see[i] !== see) { this.see[i] = see; p[`rows[${i}].box`] = this.box(r, see); }
+        if (r.said && rows[i] && this.see[i] !== see) { this.see[i] = see; rows[i] = Object.assign({}, rows[i], { box: this.box(r, see) }); moved = true; }
       });
-      if (Object.keys(p).length) this.setData(p);
+      if (moved) this.setData({ rows });
     },
     kick() {
       if (!this.clk || !this.m) return;
       if (!this.loop) this.loop = (dt, now) => {
         if (!this.m) return false;
         const on = this.m.step(dt, now);
-        if (this.m && this.pen) { this.pen.paint(this.m.g, this.m.height); this.fade(); }
+        if (this.m && this.pen) { this.pen.paint(this.m.g, this.m.height); this.fade(); if (this.m.g.set && !this.pic) this.pic = this.snap(); }
         return on;
       };
       this.clk.kick(this.loop);
@@ -152,15 +154,19 @@ Component({
     },
     settled(d) {
       const seq = this.seen.seq;
-      const { m, pen, st } = this;
+      const { m, pen } = this;
       if (!d.ok) { if (this.data.data.multi) this.say(''); this.triggerEvent('settle', { seq }); return; }
       this.say('选对了');
       if (this.data.word) this.setData({ word: '' });
       if (!pen) { this.triggerEvent('settle', { seq, image: '', at: null }); return; }
-      pen.paint(m.g, m.height);
-      const at = pen.box(m.g);
-      shot(st, { x: at.x, y: at.y - this.top, w: at.w, h: at.h })
-        .then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at }); });
+      if (!this.pic) { pen.paint(m.g, m.height); this.pic = this.snap(); }
+      const { at, image } = this.pic;
+      image.then((src) => { if (this.m === m) this.triggerEvent('settle', { seq, image: src, at }); });
+    },
+    // 要在画完的同一刻叫，隔一帧画布就空了
+    snap() {
+      const at = this.pen.box(this.m.g);
+      return { at, image: shot(this.st, { x: at.x, y: at.y - this.top, w: at.w, h: at.h }).catch(() => '') };
     },
     demo() { if (this.m) { this.m.demo(); this.kick(); } },
     skip() {

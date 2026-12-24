@@ -961,57 +961,9 @@
   },
   {
     "file": "pages/play/index.wxss",
-    "selector": ".finsheet__settle",
-    "decl": "border-radius: var(--cy-comp-btn-radius)",
-    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".finsheet__settle",
-    "decl": "align-items: center",
-    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".finsheet__settle",
-    "decl": "justify-content: center",
-    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".finsheet__settle",
-    "decl": "font-size: var(--cy-type-body)",
-    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".finsheet__settle",
-    "decl": "font-weight: 700",
-    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".finsheet__settle",
-    "decl": "background: var(--cy-color-play-story-text)",
-    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".finsheet__settle",
-    "decl": "color: var(--cy-color-play-story-page)",
-    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
-  },
-  {
-    "file": "pages/play/index.wxss",
     "selector": ".cf-host--fin",
     "decl": "z-index: 320",
     "reason": "死规则:z54 Q111c 结局链两屏后不再叠纪念卡(cy-chapter-flip mode=finale),class cf-host--fin 全仓已无引用(git grep 核过),删除不改任何画面"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".finsheet__settle",
-    "decl": "gap: 16rpx",
-    "reason": "z54 Q111c(结局链两屏):完成面板「查看成绩」→ 结算页不再串在结局后面;原位改成一行 排行榜 / 评价 / 分享卡 三颗按钮(各自直达结算页那一步),外观沿用原按钮,两端都要"
   },
   {
     "file": "pages/play/index.wxss",

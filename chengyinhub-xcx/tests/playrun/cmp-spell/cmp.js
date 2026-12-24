@@ -4,24 +4,31 @@
 //   node tests/playrun/cmp-spell/cmp.js <主题> <配色> --proto <原型目录> --out <放原图的目录> [--word 振威将军第 --miss 0,1] [--only proto|xcx] [--stop 时刻名]
 //   node tests/playrun/cmp-spell/sheet.js … 再拼成大图
 //   加 --long：一套主题一张长图 <主题>.jpg，每格写毫秒；--out 是放长图的目录，--raw 放原图。--stub 照后端的样子给空格子补上残笔，图名多一个「-残笔」
+//   加 --long --probe：不出图，从判错、判对、读回复那一刻起逐帧量两边：整屏抖了多少、题面和「提示」多淡、成品图在哪
+//   加 --long --gate 目录：只走一遍手拖的，另存七张原尺寸单格 <主题>-<序号>-<时刻>.jpg（390×844 的两倍）
 // 两边都用假时钟：帧、定时器、CSS 过渡都按同一个时间走。
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http');
 const { chromium } = require('playwright');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const { back } = require('../m5-0/back.js');
+const { freeze, PUMP_INIT } = require('./css-clock.js');
 const XCX = path.resolve(__dirname, '../../..'), MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A.splice(i, 2)[1]; };
-const PROTO = path.resolve(opt('--proto', process.env.DICE_PROTO || path.join(XCX, '../../proto'))), OUT = path.resolve(opt('--out', path.join(os.tmpdir(), 'cmp-spell'))), WORD = opt('--word', ''), MISS = opt('--miss', '0,1').split(',').map(Number), MORE = opt('--more', '镇武平安'), ONLY = opt('--only', ''), STOP = opt('--stop', ''), RAW = opt('--raw', ''), flag = (k) => A.includes(k) && !!A.splice(A.indexOf(k), 1), LONG = flag('--long'), STUB = flag('--stub');
+const PROTO = path.resolve(opt('--proto', process.env.DICE_PROTO || path.join(XCX, '../../proto'))), OUT = path.resolve(opt('--out', path.join(os.tmpdir(), 'cmp-spell'))), WORD = opt('--word', ''), MISS = opt('--miss', '0,1').split(',').map(Number), MORE = opt('--more', '镇武平安'), ONLY = opt('--only', ''), STOP = opt('--stop', ''), RAW = opt('--raw', ''), GATE = opt('--gate', ''), DPR = GATE ? 2 : 1, flag = (k) => A.includes(k) && !!A.splice(A.indexOf(k), 1), LONG = flag('--long'), STUB = flag('--stub'), PROBE = flag('--probe');
 const [look = 'paper', pal = 'default'] = A, SITE = path.join(PROTO, 'proto/run/site');
 
 const serve = (dir) => new Promise((ok) => { const s = http.createServer((q, r) => { const f = path.join(dir, path.normalize(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(dir) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0, '127.0.0.1', () => ok(s)); });
 
 const COMMON = () => {
-  // 只管题、宠物和扣心；故事页自己的入场动画随它走完，滚动驱动的不碰
-  const mine = new WeakSet();
-  window.PUMP = (ms) => document.getAnimations().forEach((a) => { try { if (a.timeline !== document.timeline || (!mine.has(a) && a.playState === 'finished')) return; if (!mine.has(a)) { mine.add(a); if (!a.effect.target.closest('.jn,.qs,.pt') && !document.querySelector('.qs')) { if (Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); return; } a.pause(); a.currentTime = a.currentTime > 40 ? 0 : a.currentTime || 0; } const t = Number(a.currentTime) + ms, e = a.effect.getComputedTiming().endTime; if (Number.isFinite(e) && t >= e) a.finish(); else a.currentTime = t; } catch (_) { /* 已经没了 */ } });
+  // 不截图的帧先不画（软件显卡太慢）：贴图和参数照样送进去，只记下最后欠着的那一笔；截图前、有人要读这块画布前补画
+  const GP = WebGLRenderingContext.prototype, draw = GP.drawArrays, owe = new Map(), pay = (c) => { const q = owe.get(c); if (q) { owe.delete(c); draw.apply(q[0], q[1]); } };
+  GP.drawArrays = function skip(...a) { if (this.getParameter(this.FRAMEBUFFER_BINDING)) draw.apply(this, a); else owe.set(this.canvas, [this, a]); };
+  window.FLUSH = () => [...owe.keys()].forEach(pay);
+  [[CanvasRenderingContext2D.prototype, 'drawImage'], [GP, 'texImage2D']].forEach(([o, k]) => { const f = o[k]; o[k] = function read(...a) { const c = a.find((v) => v instanceof HTMLCanvasElement); if (c) pay(c); return f.apply(this, a); }; });
+  const rp = GP.readPixels; GP.readPixels = function read(...a) { pay(this.canvas); return rp.apply(this, a); };
+  ['toDataURL', 'toBlob'].forEach((k) => { const f = HTMLCanvasElement.prototype[k]; HTMLCanvasElement.prototype[k] = function read(...a) { pay(this); return f.apply(this, a); }; });
   let el = null;
-  // 手一动，新起的过渡当场按住：机器慢的时候，等下一拍再按，它已经按真时间走完了
+  // 手一动，新起的过渡从这一刻算起
   const send = (t, p) => { if (el) SEND(el, t, p); if (t === 'up') el = null; return Promise.resolve().then(() => PUMP(0)); };
   window.F = { down(p) { el = document.elementFromPoint(p[0], p[1]); return send('down', p); }, move: (p) => send('move', p), up: (p) => send('up', p) };
 };
@@ -44,12 +51,14 @@ function Side(name, page, clip) {
   const S = { t: 0, page, name, shots: {}, info: {} }, isP = name === 'proto', ev = (f, a) => page.evaluate(f, a), dir = path.join(OUT, [look, pal, WORD && 'word'].filter(Boolean).join('-'));
   if (!LONG) fs.mkdirSync(dir, { recursive: true });
   const tick = async (d) => { if (isP) { await page.clock.runFor(d); await ev((m) => PUMP(m), d); } else await ev(async (m) => { await SHOT.to(SHOT.t + m); PUMP(m); }, d); S.t += d; };
-  S.go = async (ms) => { for (let l = Math.round(ms); l > 0; l -= 33) await tick(Math.min(33, l)); };
+  // 一拍一帧，只走 16 的整数倍：零头会让小程序那边多出一个 1 毫秒的碎帧，显影是按帧走的，就比网页快一半；一拍两帧的话，中间那帧起的过渡会差 16 毫秒
+  S.go = async (ms) => { for (let l = Math.max(1, Math.round(ms / 16)); l > 0; l -= 1) await tick(16); };
   // 长图：这一刻是什么状态、走了几毫秒，两边各自量
+  const snap = async (o) => { await ev(() => FLUSH()); return page.screenshot({ clip, ...o }); };
   S.age = () => ev(AGE[name]);
-  S.at = async (tag, st, ms) => { for (let i = 0; i < 900; i++) { const v = await S.age(); if (v[0] === st && v[1] >= ms - 1) { S.shots[tag] = await page.screenshot({ clip }); S.info[tag] = v; return; } await tick(16); } throw new Error(`${name} 等不到 ${st} ${ms}`); };
-  S.now = async (tag) => { S.shots[tag] = await page.screenshot({ clip }); S.info[tag] = await S.age(); };
-  S.shot = async (tag) => { await page.screenshot({ path: path.join(dir, `${tag}-${name}.png`), clip }); if (tag === STOP) throw new Error('停'); };
+  S.at = async (tag, st, ms) => { let was = false; for (let i = 0; i < 900; i++) { const v = await S.age(), over = st === '开场' && was && v[0] !== st; /* 有的主题开场短，没到这一刻就完了：拍刚完的那一刻，图上照实写 */ was = was || v[0] === st; if (over || (v[0] === st && v[1] >= ms - 1)) { S.shots[tag] = await snap(); S.info[tag] = v; return; } await tick(16); } throw new Error(`${name} 等不到 ${st} ${ms}`); };
+  S.now = async (tag) => { S.shots[tag] = await snap(); S.info[tag] = await S.age(); };
+  S.shot = async (tag) => { await snap({ path: path.join(dir, `${tag}-${name}.png`) }); if (tag === STOP) throw new Error('停'); };
   S.until = async (want, max = 9000) => { for (let i = 0; i < max; i += 16) { if ((await ev(SIDE[name].ph)) === want) return; await tick(16); } throw new Error(`${name} 等不到 ${want}，现在是 ${await ev(SIDE[name].ph)}`); };
   S.tile = (t) => ev(SIDE[name].tile, t);
   S.cells = () => ev(SIDE[name].cells);
@@ -57,7 +66,7 @@ function Side(name, page, clip) {
   const io = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
   // 沿着折线走；marks = [[走到几成, 图名]]
   S.path = async (P, ms, marks = []) => { const L = [0], m = marks.slice(); for (let i = 1; i < P.length; i++) L[i] = L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const n = L.length - 1, at = (u) => { const s = io(u) * L[n]; let i = 1; while (i < n && L[i] < s) i++; const k = L[i] > L[i - 1] ? (s - L[i - 1]) / (L[i] - L[i - 1]) : 1; return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; };
-    const N = Math.round(ms / 33); for (let i = 1; i <= N; i++) { await S.move(at(i / N)); await S.go(33); if (m.length && i / N >= m[0][0]) await S.shot(m.shift()[1]); } };
+    const N = Math.round(ms / 32); for (let i = 1; i <= N; i++) { await S.move(at(i / N)); await S.go(32); if (m.length && i / N >= m[0][0]) await S.shot(m.shift()[1]); } };
   S.rub = (c) => { const P = []; for (let j = 0; j <= 6; j++) P.push([c.x + c.w * (j % 2 ? 0.97 : 0.03), c.y + c.h * (0.04 + 0.92 * j / 6)]); return P; };
   S.carry = async (t, c, marks) => { const a = await S.tile(t), b = [c.x + c.w / 2, c.y + c.h / 2 + 26]; if (marks && isP && !LONG) { await page.mouse.move(...a); await page.mouse.down(); await S.go(132); await S.shot('2按下'); await page.mouse.move(5, 5); await page.mouse.up(); } await S.down(a); await S.go(132); if (marks && !isP && !LONG) await S.shot('2按下'); await S.path([a, [(a[0] + b[0]) / 2 + 14, (a[1] + b[1]) / 2], b], 500, marks || []); await S.up(b); };
   // 成品图落在故事里哪儿：网页量好，小程序拿去用（真机由故事页给）
@@ -73,12 +82,22 @@ const AGE = {
   proto: () => { const x = JN.X(), n = JN.now(), T = (window.TT = window.TT || {}), set = (k) => [k, Math.round((n - (T[k] = T[k] == null ? n : T[k])) * 1000)]; if (!x) return ['none', 0]; if (x.ph === 'read') return set('读'); const G = JN.test.spell.G(); if (x.ph === 'open' || !G) return set('开场'); if (G.won) return ['对', Math.round((n - G.won) * 1000)]; if (G.said) return set('错'); return ['能动', Math.round((n - G.t) * 1000)]; },
   xcx: () => { const s = SHOT.live.s, st = s.data.st, k = SHOT.live.kid(), n = SHOT.clock.now() / 1000, T = (window.TT = window.TT || {}), set = (q) => [q, Math.round((n - (T[q] = T[q] == null ? n : T[q])) * 1000)]; if (st.fly) return ['none', 0]; if (st.read) return set('读'); const p = k && k.play; if (!p) return set('开场'); const { G } = p.state(), c = n - (T.off = T.off == null ? n - G.t : T.off); /* 题的钟从画布拿到那一刻起算 */ if (G.won) return ['对', Math.round((c - G.won) * 1000)]; if (G.said) return G.wait ? ['等回执', 0] : set('错'); return ['能动', Math.round((c - G.t) * 1000)]; },
 };
+// 逐帧量：题面挪了多少（整屏抖）、题面多淡、「提示」多淡、成品图或匾的上沿
+const RULER = (p) => { const o = document.querySelector(p ? '#ph' : '#phone').getBoundingClientRect(), q = document.querySelector(p ? '.jn-q' : '.qs__q'), h = document.querySelector(p ? '.jn-h' : '.qs__hint'), m = document.querySelector(p ? '.jn-o' : '.qs__img'), r = q.getBoundingClientRect(), f = (v) => Math.round(v * 100) / 100, op = (e) => (e ? f(Number(getComputedStyle(e).opacity)) : 0); return { x: f(r.left - o.left), y: f(r.top - o.top), q: op(q), h: op(h), m: m && m.getBoundingClientRect().width ? f(m.getBoundingClientRect().top - o.top) : null, w: m ? f(m.getBoundingClientRect().width) : null }; };
+async function probe(S, st, ms, tag) { S.rows = S.rows || {}; const L = S.rows[tag] = []; for (let i = 0; i <= ms / 16; i++) { L.push([(await S.age())[1], await S.page.evaluate(RULER, S.name === 'proto')]); await S.go(16); } }
+async function walkProbe(S, need, badCh) {
+  await S.at('能动以后', '能动', 1300); const c = await S.cells(), L = c.length - 1, rub = async (q) => { const P = S.rub(q); await S.down(P[0]); await S.path(P, 1100); await S.up(P[6]); };
+  for (let i = 0; i < c.length; i++) { await S.carry(i === L ? badCh : need[i], c[i]); await S.go(400); await rub(c[i]); }
+  S.rows = { 站着: [[0, await S.page.evaluate(RULER, S.name === 'proto')]] };
+  await S.at('判错', '错', 0); await probe(S, '错', 2700, '判错'); await S.go(1300); const o = [c[L].x + c[L].w * 0.5, c[L].y + c[L].h * 0.5]; await S.down(o); await S.go(66); await S.up(o); await S.go(300);
+  await S.carry(need[L], c[L]); await S.go(400); await rub(c[L]); await S.at('判对', '对', 0); await probe(S, '对', 320, '判对'); await S.at('读', '读', 0); await probe(S, '读', 800, '读');
+}
 async function walkLong(S, need, badCh) {
   await S.at('开场', '开场', 264); await S.at('开场 ', '开场', 561); await S.at('开场  ', '开场', 858); await S.at('示范最大', '能动', 1325); await S.at('能动以后', '能动', 2000); await S.go(300);
   const c = await S.cells(), L = c.length - 1, rub = async (q, marks) => { const P = S.rub(q); await S.down(P[0]); await S.path(P, 1100, marks); await S.up(P[6]); }, sh = S.shot; S.shot = S.now;
   await S.carry(need[0], c[0], [[0.55, '拖到一半']]); await S.go(99); await S.now('放下'); await S.go(500); await rub(c[0], [[0.6, '摸到一半']]);
   for (let i = 1; i < c.length; i++) { await S.carry(i === L ? badCh : need[i], c[i]); await S.go(400); await rub(c[i]); }
-  await S.at('判错', '错', 0); await S.at('错了以后', '错', 500); await S.at('宠物滑进来', '错', 800); await S.at('错了以后 ', '错', 2000); await S.go(2600); const o = [c[L].x + c[L].w * 0.5, c[L].y + c[L].h * 0.5]; await S.down(o); await S.go(66); await S.up(o); await S.go(300);
+  await S.at('判错', '错', 0); await S.at('错了以后', '错', 500); await S.at('宠物滑进来', '错', 800); if (GATE) await S.at('错1秒', '错', 1000); await S.at('错了以后 ', '错', 2000); await S.go(2600); const o = [c[L].x + c[L].w * 0.5, c[L].y + c[L].h * 0.5]; await S.down(o); await S.go(66); await S.up(o); await S.go(300);
   await S.carry(need[L], c[L]); await S.go(400); await rub(c[L]);
   await S.at('判对', '对', 0); await S.at('答对以后', '对', 1000); await S.at('答对以后 ', '对', 2000); await S.at('读', '读', 264); await S.at('宠物走来', '读', 700); await S.at('站定', '读', 3400); S.shot = sh;
 }
@@ -98,6 +117,20 @@ async function longSheet(b, P, H) {
   if (RAW) { const d = path.join(RAW, `${look}-${pal}${STUB ? '-stub' : ''}`); fs.mkdirSync(d, { recursive: true }); T.forEach((k, i) => [['网页', P], ['小程', H]].forEach(([n, S]) => fs.writeFileSync(path.join(d, `${String(i + 1).padStart(2, '0')}-${k.trim()}-${n}.png`), S.shots[k]))); }
 }
 
+/** 原尺寸单格：左网页右小程序，390×844 的两倍，每张不超过 500 KB */
+async function gateSheet(b, P, H, pick) {
+  fs.mkdirSync(GATE, { recursive: true });
+  const m = await b.newPage({ viewport: { width: 784, height: 844 }, deviceScaleFactor: 2 }), src = (S, k) => `<img src="data:image/png;base64,${S.shots[k].toString('base64')}">`;
+  let i = 0;
+  for (const [n, k] of Object.entries(pick)) {
+    i += 1; if (!P.shots[k] || !H.shots[k]) throw new Error('单格缺 ' + n);
+    await m.setContent(`<style>body{margin:0;background:#666;display:flex;gap:4px}img{width:390px;height:844px;display:block}</style>${src(P, k)}${src(H, k)}`);
+    const f = path.join(GATE, `${look}-${i}-${n}.jpg`); let Q = 92; do { await m.screenshot({ path: f, type: 'jpeg', quality: Q }); Q -= 4; } while (fs.statSync(f).size > 500 * 1000 && Q > 20);
+    console.log(path.basename(f), Math.round(fs.statSync(f).size / 1000) + ' KB', 'Q' + (Q + 4));
+  }
+  await m.close();
+}
+
 async function walk(S, need, badCh) {
   await S.go(264); await S.shot('1开场a'); await S.go(297); await S.shot('1开场b'); await S.go(297); await S.shot('1开场c');
   await S.until('play'); await S.go(700); await S.shot('1开场d'); await S.go(600); await S.shot('1开场e'); await S.go(1300);
@@ -115,11 +148,11 @@ async function walk(S, need, badCh) {
 const FULL = { x: 0, y: 0, width: 390, height: 844 };
 let SEQ = 0;
 async function openProto(b, port, errs, still) {
-  const q = await b.newPage({ viewport: { width: 1300, height: 900 }, reducedMotion: still ? 'reduce' : 'no-preference' }); q.on('pageerror', (e) => errs.push('原型：' + e.message)); await q.clock.install({ time: 1.7e12 }); await q.goto(`http://127.0.0.1:${port}/index.html`); await q.clock.pauseAt(1.7e12 + 6e4); await q.clock.runFor(1000);
+  const q = await b.newPage({ deviceScaleFactor: DPR, viewport: { width: 1300, height: 900 }, reducedMotion: still ? 'reduce' : 'no-preference' }); q.on('pageerror', (e) => errs.push('原型：' + e.message)); await q.clock.install({ time: 1.7e12 }); await q.goto(`http://127.0.0.1:${port}/index.html`); await q.clock.pauseAt(1.7e12 + 6e4); await q.clock.runFor(1000);
   await q.evaluate(([l, c, w, m, more]) => { Element.prototype.setPointerCapture = Element.prototype.releasePointerCapture = () => {}; window.SEND = (el, t, p) => el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: p[0], clientY: p[1] })); RP.set(0, l, c === 'default' ? '' : c);
     if (w) { const o = JN.kinds.spell.open; JN.kinds.spell.open = (x) => { const t = [...w]; x.data = Object.assign({}, x.data, { text: w, miss: m, ans: m.map((i) => t[i]).join(''), pool: m.map((i) => t[i]).concat([...more]) }); o(x); }; } RP.q('spell'); }, [look, pal, WORD, MISS, MORE]);
   await q.evaluate(FONT, ['Rub']);
-  await q.evaluate(COMMON); for (let i = 0; i < 300 && !(await q.evaluate(() => !!JN.X())); i++) await q.clock.runFor(16);
+  await freeze(q); await q.evaluate(COMMON); await q.evaluate(PUMP_INIT); for (let i = 0; i < 300 && !(await q.evaluate(() => !!JN.X())); i++) await q.clock.runFor(16);
   const from = await q.evaluate(() => { const L = []; JN.X().story.forEach((s) => { const l = L[s.ln] || (L[s.ln] = { text: '', x: s.x, y: s.t, z: s.z, h: s.h, lh: s.h, w: 0 }); l.text += s.c; l.w = s.x + s.w - l.x; }); return L.filter(Boolean); });
   const clip = await q.evaluate(() => { const r = document.querySelector('#ph').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; });
   return { q, clip, from };
@@ -127,18 +160,19 @@ async function openProto(b, port, errs, still) {
 async function openXcx(b, errs, from, still) {
   const font = (n) => fs.readFileSync(path.join(SITE, `assets/fonts/${n}.woff2`)).toString('base64'), html = path.join(os.tmpdir(), `cmp-spell-${look}-${pal}-${process.pid}-${SEQ += 1}.html`);
   fs.writeFileSync(html, buildPage(path.join(XCX, 'pages/playrun/components/q-shell')).html + `<style>@font-face{font-family:CyMaShan;src:url(data:font/woff2;base64,${font('mashan')});font-display:block}@font-face{font-family:CyWenKai;src:url(data:font/woff2;base64,${font('wenkai-sub')});font-weight:400 700;font-display:block}</style>`);
-  const s = await b.newPage({ viewport: { width: 390, height: 844 } }); s.on('pageerror', (e) => errs.push('小程序：' + e.message)); await s.route(/pets5-1\/peng\//, (r) => r.fulfill({ path: path.join(SITE, 'pet', /(\w+)@/.exec(r.request().url())[1] + '.webp'), contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' } }));
+  const s = await b.newPage({ deviceScaleFactor: DPR, viewport: { width: 390, height: 844 } }); s.on('pageerror', (e) => errs.push('小程序：' + e.message)); await s.route(/pets5-1\/peng\//, (r) => r.fulfill({ path: path.join(SITE, 'pet', /(\w+)@/.exec(r.request().url())[1] + '.webp'), contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' } }));
   await s.goto('file://' + html); fs.unlinkSync(html); await s.evaluate(() => { document.documentElement.lang = 'zh-CN'; });   // 和网页同一个语言，标点才用同一个字形
-  await s.evaluate(COMMON); await s.evaluate(back(look, pal));
+  await freeze(s); await s.evaluate(COMMON); await s.evaluate(PUMP_INIT); await s.evaluate(back(look, pal));
   await s.evaluate(FONT, ['CyMaShan', 'CyWenKai']);
   await s.evaluate(async ([l, c, lines, w, m, more, still, stubs]) => {
     window.SEND = (el, t, p) => { const x = new Touch({ identifier: 1, target: el, clientX: p[0], clientY: p[1] }); el.dispatchEvent(new TouchEvent({ down: 'touchstart', move: 'touchmove', up: 'touchend' }[t], { bubbles: true, cancelable: true, touches: t === 'up' ? [] : [x], changedTouches: [x] })); };
     await SHOT.open({ scene: 'walk-spell', look: l, pal: c, reduced: still }); BACK(document.getElementById('phone'));
     const L = SHOT.live, d = L.s.properties.data; let kit = d.kit;
     if (w) { const t = [...w]; kit = { type: 'hangman', sessionId: 's1', version: 1, inputMode: 'pool', title: kit.title, slots: t.map((ch, i) => (m.includes(i) ? { i, kind: 'BLANK', ch: '' } : { i, kind: 'PREFILLED', ch })), pool: m.map((i) => t[i]).concat([...more]), solved: false, feedback: '', wrongFeedback: '', failureSeq: 0, mistakeCooldownSec: 0 }; L.opt.answer = w; L.kit = kit; }
+    if (stubs && !kit.slots) { kit = { type: 'hangman', sessionId: 's1', version: 1, inputMode: 'pool', title: kit.title, slots: [...'渡口'].map((ch, i) => ({ i, kind: 'BLANK', ch: '' })), pool: kit.letterPool.chars, solved: false, feedback: '', wrongFeedback: '', failureSeq: 0, mistakeCooldownSec: 0 }; L.opt.answer = '渡口'; }   // 样例是老样子的题（只有字块），残笔跟着格子来，换成有格子的
     if (stubs) { const t = [...(w || '渡口')]; kit = L.kit = { ...kit, slots: kit.slots.map((q, i) => (q.kind === 'BLANK' && stubs[t[i]] ? { ...q, stub: stubs[t[i]] } : q)) }; }
     L.s.setProps({ show: false }); L.s.setProps({ show: true, data: Object.assign({}, d, { kit, from: lines }) });
-    let n = 0; const tick = () => { if (L.acts.length > n) { n = L.acts.length; L.judge(); const j = L.st.run.judge; if (w && j && j.result === 'wrong') L.set({ ...L.kit, wrongFeedback: '船从哪儿开？' }); } SHOT.clock.raf(tick); }; tick();
+    let n = 0; const tick = () => { if (L.acts.length > n) { n = L.acts.length; const o = (L.st.run.judges || {})[L.st.stop]; if (o) delete o.text; /* 真服务器只在判错那次带话，假判题器会一直带着 */ L.judge(); const j = L.st.run.judge; if ((w || stubs) && j && j.result === 'wrong') L.set({ ...L.kit, wrongFeedback: '船从哪儿开？' }); } SHOT.clock.raf(tick); }; tick();
   }, [look, pal, from, WORD, MISS, MORE, !!still, STUB ? require('../spell-2/stubs.js').S : null]);
   return s;
 }
@@ -147,6 +181,12 @@ async function long(b, port, errs, need, badCh) {
     const { q, clip, from } = await openProto(b, port, errs, still), s = await openXcx(b, errs, from, still), L = [Side('proto', q, clip), Side('xcx', s, FULL)];
     await Promise.all(L.map((S) => fn(S).catch((e) => errs.push(`${S.name}：${e.message}`)))); await q.close(); await s.close(); return L;
   };
+  if (PROBE) {
+    const [P, H] = await both((S) => walkProbe(S, need, badCh)), p0 = P.rows.站着[0][1], h0 = H.rows.站着[0][1];
+    ['判错', '判对', '读'].forEach((k) => { console.log(`— ${look} ${k}：毫秒 | 网页 抖 题面 提示 图上沿 图宽 | 小程序 同`); P.rows[k].forEach(([t, a], i) => { const [u, b2] = H.rows[k][i], one = (v, z) => `${(v.x - z.x).toFixed(1)},${(v.y - z.y).toFixed(1)} ${v.q} ${v.h} ${v.m} ${v.w}`; console.log(`${t}/${u} | ${one(a, p0)} | ${one(b2, h0)}`); }); });
+    return;
+  }
+  if (GATE) { const [P, H] = await both((S) => walkLong(S, need, badCh)); await gateSheet(b, P, H, { 开场: '开场  ', 拖到一半: '拖到一半', 判错: '判错', 错1秒: '错1秒', 判对: '判对', 对1秒: '答对以后', 站定: '站定' }); return; }
   const R = await Promise.all([both((S) => walkLong(S, need, badCh)), both((S) => walkTap(S, need, '点按钮 · ')), both((S) => walkTap(S, need, '减弱动态 · '), true)]), all = (i) => ({ shots: Object.assign({}, ...R.map((x) => x[i].shots)), info: Object.assign({}, ...R.map((x) => x[i].info)) });
   await longSheet(b, all(0), all(1));
 }

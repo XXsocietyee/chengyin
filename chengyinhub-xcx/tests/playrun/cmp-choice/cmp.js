@@ -9,6 +9,7 @@ const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const { back } = require('../m5-0/back.js');
+const { still, lines, settle, probe, told } = require('../m5-0/pump.js');
 const XCX = path.resolve(__dirname, '../../..'), A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A.splice(i, 2)[1]; };
 const OUT = path.resolve(opt('--out', path.join(__dirname, 'shots'))), PROTO = path.resolve(opt('--proto', path.join(XCX, '../../proto'))), ONLY = opt('--only', '').split(',').filter(Boolean), LAST = opt('--until', ''), FIRST = A.includes('--first') && A.splice(A.indexOf('--first'), 1), has = (k) => A.includes(k) && !!A.splice(A.indexOf(k), 1), LONG = has('--long'), PLAIN = has('--plain'), STILL = has('--still');
 const [look = 'paper', pal = 'default'] = A;
@@ -20,8 +21,6 @@ const FONT = async () => { const L = [['PingFang SC', 'NotoSansCJKsc'], ['Songti
 const NOGL = () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; };
 /* 两边共用。过渡和动画跟假时钟走；不截图的帧不画（软件显卡太慢），画的内容不变 */
 const COMMON = () => {
-  const seen = new WeakSet();
-  window.PUMP = (ms) => document.getAnimations().forEach((a) => { try { if (!seen.has(a)) { seen.add(a); a.pause(); a.currentTime = 0; return; } const t = Number(a.currentTime) + ms, e = a.effect.getComputedTiming().endTime; if (Number.isFinite(e) && t >= e) a.finish(); else a.currentTime = t; } catch (_) { /* 已经没了 */ } });
   window.DRAW = true; const owed = new Map(); window.PAY = (on) => { window.DRAW = on; if (on) { owed.forEach((x, gl) => { gl.clear(gl.COLOR_BUFFER_BIT); d0.apply(gl, x); }); owed.clear(); } };   // 停着不动的那几帧也要补画出来
   const G = WebGLRenderingContext.prototype, d0 = G.drawArrays; G.drawArrays = function (...x) { if (window.DRAW) d0.apply(this, x); else owed.set(this, x); };
 };
@@ -51,8 +50,8 @@ let homeIs; const HOME = new Promise((ok) => { homeIs = ok; });   // 故事里�
 // 那些时刻：开场和示范从题打开数，后面从判完那一帧数。普通列表和减弱动态没有手势，点读屏按钮
 const MARK = ['开场 1', '开场 2', '开场 3', '能动 2 秒', '示范最大', '拖到一半', '判错', '错 0.5 秒', '错 2 秒', '答对', '对 1 秒', '对 2 秒', '读回复'];
 async function long(S) {
-  const p = S.page, easy = PLAIN || STILL; S.ms = {}; await S.draw(false);
-  const cut = async (k, t0) => { await S.shot(k, 34); S.ms[k] = Math.round(S.t - (t0 || 0)); };
+  const p = S.page, easy = PLAIN || STILL; S.ms = {}; probe(S, S.isP); await S.draw(false);
+  const cut = async (k, t0) => { if (S.mark) { S.mark(k); return; } await S.shot(k, 34); S.ms[k] = Math.round(S.t - (t0 || 0)); };
   const till = async (what, f, max = 200) => { for (let i = 0; i < max; i++) { if (await p.evaluate(f, S.isP)) return; await S.go(17); } throw new Error(what + ' 等不到'); };
   // 点那一句；判错、答对从画面真的有反应那一帧数
   const pick = (i) => p.evaluate(([x, n]) => { const L = x ? document.querySelectorAll('.jn-l button') : document.querySelectorAll('.qc__key').length ? document.querySelectorAll('.qc__key') : document.querySelectorAll('.qc__line'); L[n].click(); }, [S.isP, i]);
@@ -60,10 +59,14 @@ async function long(S) {
   const READ = (x) => (x ? JN.X().ph === 'read' : SHOT.live.s.data.st.read), RIGHT = PLAIN ? READ : (x) => { const s = x ? JN.test.choice.G().st : SHOT.live.kid().m.g.state; return s === 'win' || s === 'done'; };
   for (const [k, ms] of easy ? [['开场 1', 300], ['能动 2 秒', 2300]] : [['开场 1', 300], ['开场 2', 700], ['开场 3', 1200], ['示范最大', 2300], ['能动 2 秒', 4900]]) { await S.go(ms - 34 - S.t); await cut(k); }
   let q = null; if (!easy) { q = await S.geo(); const n = q.length, lo = q[n - 1].y0 + q[n - 1].H - 14; await S.drag([160, lo], [160, lo - len(q, 1, n)], 1080, { '拖到一半': 0.5 }); S.ms['拖到一半'] = 540; } else await pick(0);
-  await till('判错', WRONG); let t0 = S.t; await cut('判错', t0); await S.go(500 - 68); await cut('错 0.5 秒', t0); await S.go(2000 - 34 - (S.t - t0)); await cut('错 2 秒', t0); await S.go(3000);
+  await till('判错', WRONG); let t0 = S.t; await cut('判错', t0); await S.go(500 - 68); await cut('错 0.5 秒', t0); if (process.env.GATE) { await S.go(1000 - 34 - (S.t - t0)); await cut('错 1 秒', t0); } await S.go(2000 - 34 - (S.t - t0)); await cut('错 2 秒', t0); await S.go(3000);
   if (easy) { await S.draw(true); await pick(2); } else { const n = q.length, hi = q[0].y0 + 14, lo = q[n - 1].y0 + q[n - 1].H - 14; await S.drag([230, hi], [230, hi + len(q, 0, 2)], 860); await S.go(140); await S.drag([160, lo], [160, lo - len(q, 3, n)], 640); }
   if (process.env.TRACE) for (let i = 0; i < 60; i++) { await S.go(33); console.log(S.isP ? '网页' : '小程序', Math.round(S.t), await p.evaluate((x) => { const e = document.querySelector(x ? '.ch-a' : '.qc__said'), g = x ? JN.test.choice.G() : SHOT.live.kid() && SHOT.live.kid().m && SHOT.live.kid().m.g; return JSON.stringify([e && +getComputedStyle(x ? e : e.parentElement).opacity, g && (g.st || g.state)]); }, S.isP)); }
-  await till('答对', RIGHT); t0 = S.t; await cut('答对', t0); await S.draw(true); await S.go(1000 - 34 - (S.t - t0)); await cut('对 1 秒', t0); await S.draw(true); await S.go(2000 - 34 - (S.t - t0)); await cut('对 2 秒', t0); await S.draw(true); await till('读回复', READ); await S.go(2600); await cut('读回复', t0);
+  await till('答对', RIGHT); t0 = S.t;
+  // SLOW=6：装作真机，存成品图要花 6 帧（测试台里存图不花时间）
+  // UP=1：不截图，从答对那一帧起每 17 毫秒记一次成品图的上沿，量往上移那一下两边差几帧
+  if (process.env.UP) { const L = []; while (S.t - t0 < 2700) { await S.go(17); const y = await p.evaluate((x) => { const e = document.querySelector(x ? '.jn-o' : '.qs__img'), o = document.querySelector(x ? '#ph' : '#phone'); return e && Math.round((e.getBoundingClientRect().top - o.getBoundingClientRect().top) * 10) / 10; }, S.isP); if (y != null) L.push(`${Math.round(S.t - t0)}:${y}`); } console.log(S.isP ? '网页  ' : '小程序', L.slice(0, 40).join(' '), S.isP ? '' : `慢存 ${await p.evaluate(() => window.SAVED || 0)} 次`); return; }
+  await cut('答对', t0); await S.draw(true); await S.go(1000 - 34 - (S.t - t0)); await cut('对 1 秒', t0); await S.draw(true); while (2000 - 34 - (S.t - t0) > 0) await S.go(Math.min(17, 2000 - 34 - (S.t - t0))); await cut('对 2 秒', t0);   /* 正往上移，一步 33 毫秒会把差一帧拍成差两帧 */ await S.draw(true); await till('读回复', READ); await S.go(2600); await cut('读回复', t0);
 }
 
 async function walk(S) {
@@ -91,24 +94,25 @@ const FN = { 开场: 'open', 拖动: 'drag', 答错: 'wrong', 答对: 'right', �
 
 async function main() {
   const srv = await serve(path.join(PROTO, 'proto/run/site')), url = `http://127.0.0.1:${srv.address().port}`, launch = () => chromium.launch({ executablePath: process.env.DICE_SHOT_BROWSER || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
-  const side = async (name, f) => { const b = await launch(), p = await b.newPage({ viewport: { width: name === 'proto' ? 1300 : 390, height: 900 }, reducedMotion: STILL ? 'reduce' : 'no-preference' }); if (PLAIN) await p.addInitScript(NOGL); p.on('pageerror', (e) => errs.push(name + '：' + e.message)); let S; try { S = await f(p); await walk(S); } catch (e) { if (e.message !== '到此为止') errs.push(name + '：' + e.message); } await b.close(); homeIs(null); storyIs([]); return S; };
+  const side = async (name, f) => { const b = await launch(), p = await b.newPage({ viewport: { width: name === 'proto' ? 1300 : 390, height: 900 }, deviceScaleFactor: process.env.GATE ? 2 : 1, reducedMotion: STILL ? 'reduce' : 'no-preference' }); if (PLAIN) await p.addInitScript(NOGL); p.on('pageerror', (e) => errs.push(name + '：' + e.message)); let S; try { S = await f(p); await walk(S); } catch (e) { if (e.message !== '到此为止') errs.push(name + '：' + e.message); } await b.close(); homeIs(null); storyIs([]); return S; };
   const proto = side('proto', async (p) => {
-    await p.clock.install({ time: 1.7e12 }); await p.goto(url + '/index.html'); await p.evaluate(COMMON); await p.evaluate(FONT); await p.clock.pauseAt(1.7e12 + 60000); await p.evaluate(() => Promise.all(['400 34px Rub', '600 20px "CY WenKai"'].map((f) => document.fonts.load(f, '她'))));
+    await p.clock.install({ time: 1.7e12 }); await p.goto(url + '/index.html'); await p.evaluate(COMMON); await still(p); await p.evaluate(FONT); await p.clock.pauseAt(1.7e12 + 60000); await p.evaluate(() => Promise.all(['400 34px Rub', '600 20px "CY WenKai"'].map((f) => document.fonts.load(f, '她'))));
     await p.evaluate(([l, c]) => { Element.prototype.setPointerCapture = () => {}; Element.prototype.releasePointerCapture = () => {}; let el = null; const go = (t, q) => { if (t === 'down') el = document.elementFromPoint(q[0], q[1]); el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: q[0], clientY: q[1] })); }; window.F = { down: (q) => go('down', q), move: (q) => go('move', q), up: (q) => go('up', q) }; RP.set(0, l, c === 'default' ? '' : c); RP.q('choice'); }, [look, pal]);
-    for (let i = 0; i < 200 && !(await p.evaluate(() => !!JN.X())); i++) await p.clock.runFor(16);
-    storyIs(await p.evaluate(() => JN.X().story.reduce((o, c) => { const l = o[c.ln]; if (l) { l.text += c.c; l.w = c.x + c.w - l.x + 2; } else o[c.ln] = { text: c.c, x: c.x, y: c.t + c.h / 2 - c.z * 0.9, z: c.z, lh: c.z * 1.8, h: c.z * 1.8, f: c.f, col: c.col, w: c.w }; return o; }, [])));
+    await settle(p);
+    storyIs(await p.evaluate(lines));
     const c = await p.evaluate(() => { const r = document.querySelector('#ph').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; }); if (Math.abs(c.w - 390) > 0.5) throw new Error('原型的手机不是 390 宽'); return driver('proto', p, c);
   });
   const shell = side('shell', async (p) => {
     let html = buildPage(path.join(XCX, 'pages/playrun/components/q-shell')); html = html.html || html;
     const n = html.split("? 'choice-dot' : 'choice'").length; html = html.split("DOT_LOOKS.indexOf(look) >= 0 ? 'choice-dot' : 'choice'").join("'choice'"); if (n < 2) throw new Error('没找到选哪种选择题的那一行'); html = html.replace("from: o.entry ? from(o.name, env.W) : []", 'from: window.WALK_FROM');
-    await p.route('**/_shell', (r) => r.fulfill({ contentType: 'text/html', body: html })); await p.route(/\/peng\/.*\.webp/, (r) => { const m = /(\w+)(@\w+)?\.webp/.exec(r.request().url())[1], f = path.join(PROTO, 'proto/run/site/pet', m + '.webp'); return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' } }) : r.abort(); }); await p.goto(url + '/_shell'); await p.evaluate(COMMON); await p.evaluate(back(look, pal)); await p.evaluate(FONT);
+    await p.route('**/_shell', (r) => r.fulfill({ contentType: 'text/html', body: html })); await p.route(/\/peng\/.*\.webp/, (r) => { const m = /(\w+)(@\w+)?\.webp/.exec(r.request().url())[1], f = path.join(PROTO, 'proto/run/site/pet', m + '.webp'); return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' } }) : r.abort(); }); await p.goto(url + '/_shell'); await p.evaluate(COMMON); await still(p); await p.evaluate(back(look, pal)); await p.evaluate(FONT);
     await p.evaluate(() => Promise.all([['CyMaShan', 'mashan'], ['CyWenKai', 'wenkai-sub']].map(([n2, f]) => new FontFace(n2, `url(/assets/fonts/${f}.woff2)`, f === 'mashan' ? {} : { weight: '400 700' }).load().then((x) => document.fonts.add(x)))));
     await p.evaluate((f) => { window.WALK_FROM = f; }, await STORY);
-    await p.evaluate(async ([l, c, rm]) => { let el = null; const go = (t, q) => { if (t === 'touchstart') el = document.elementFromPoint(q[0], q[1]); const x = new Touch({ identifier: 1, target: el, clientX: q[0], clientY: q[1] }); el.dispatchEvent(new TouchEvent(t, { bubbles: true, cancelable: true, touches: t === 'touchend' ? [] : [x], changedTouches: [x] })); }; window.F = { down: (q) => go('touchstart', q), move: (q) => go('touchmove', q), up: (q) => go('touchend', q) }; await SHOT.open({ scene: 'walk-choice', look: l, pal: c, pet: 'peng', reduced: rm }); BACK(document.getElementById('phone')); const L = SHOT.live; let n2 = 0; const tick = () => { if (L.acts.length > n2) { n2 = L.acts.length; L.judge(); } SHOT.clock.raf(tick); }; tick(); }, [look, pal, STILL]);
+    await p.evaluate(async ([l, c, rm, slow]) => { let el = null; const go = (t, q) => { if (t === 'touchstart') el = document.elementFromPoint(q[0], q[1]); const x = new Touch({ identifier: 1, target: el, clientX: q[0], clientY: q[1] }); el.dispatchEvent(new TouchEvent(t, { bubbles: true, cancelable: true, touches: t === 'touchend' ? [] : [x], changedTouches: [x] })); }; window.F = { down: (q) => go('touchstart', q), move: (q) => go('touchmove', q), up: (q) => go('touchend', q) }; await SHOT.open({ scene: 'walk-choice', look: l, pal: c, pet: 'peng', reduced: rm }); BACK(document.getElementById('phone')); if (slow) HTMLCanvasElement.prototype.toTempFilePath = function (o) { const src = this.toDataURL(); let n = slow; const w = () => { n -= 1; if (n > 0) SHOT.clock.raf(w); else { window.SAVED = (window.SAVED || 0) + 1; o.success({ tempFilePath: src }); } }; SHOT.clock.raf(w); }; const L = SHOT.live; let n2 = 0; const tick = () => { if (L.acts.length > n2) { n2 = L.acts.length; L.judge(); } SHOT.clock.raf(tick); }; tick(); }, [look, pal, STILL, Number(process.env.SLOW) || 0]);
     return driver('shell', p, { x: 0, y: 0 });
   });
   const [P, H] = await Promise.all([proto, shell]); srv.close();
+  if (process.env.PROBE) { told(P, H); if (errs.length) console.error(errs.join('\n')); return; }
   fs.mkdirSync(OUT, { recursive: true }); const b = await chromium.launch(), tag = look + (pal === 'default' ? '' : '-' + pal) + (FIRST ? '-first' : '');
   if (LONG) {
     const L = MARK.filter((x) => P.shots[x] || H.shots[x]), n = Math.min(7, L.length), cell = (S, t) => `<figure><p>${S === P ? '网页' : '小程序'} ${S.ms[t] != null ? S.ms[t] + ' ms' : '没拍到'}</p>${S.shots[t] ? `<img src="data:image/png;base64,${S.shots[t]}">` : '<i></i>'}</figure>`, m = await b.newPage({ viewport: { width: n * 498 + 6, height: 900 } });

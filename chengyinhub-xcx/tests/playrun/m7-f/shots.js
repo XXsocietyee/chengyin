@@ -13,7 +13,8 @@ const HOST = path.join(__dirname, 'host');
 const OUT = path.join(__dirname, 'shots');
 const opt = (k) => { const i = process.argv.indexOf(k); return i < 0 ? '' : process.argv[i + 1]; };
 
-const LOOKS = [['stardust', 'default'], ['paper', 'yellow'], ['survival', 'default'], ['cyber', 'default']];
+const ZOOM = Number(opt('--zoom')) || 1;
+const LOOKS = [['stardust', 'default'], ['paper', 'yellow'], ['survival', 'default'], ['cyber', 'default']].filter(([l]) => !opt('--look') || opt('--look').split(',').includes(l));
 
 function tool() {
   const top = fs.mkdtempSync(path.join(os.tmpdir(), 'm7f-tool-'));
@@ -33,6 +34,7 @@ function tool() {
   const patch = (f, a, b) => { const p = path.join(shotDir, f); const s = fs.readFileSync(p, 'utf8'); if (!s.includes(a)) throw new Error(`截图工具变了，${f} 里找不到 ${a}`); fs.writeFileSync(p, s.replace(a, b)); };
   patch('wxml.js', "'tap-gesture-handler'", "'tap-gesture-handler', 'page-container'");
   patch('runtime.js', 'const SILENT = /^(hover-.*', 'const SILENT = /^(hover-.*|max-lines|overflow|show|duration|overlay|custom-style');
+  patch('runtime.js', "renderer: 'webview'", "renderer: 'skyline'");   // 玩家页走 Skyline：截图台已经按它丢掉遮罩、多层底，组件也要知道
   return { host, ...require(path.join(shotDir, 'shot.js')) };
 }
 
@@ -47,6 +49,8 @@ const WEB = {
   本局线索: { open: 'cluesList', done: 3, clue: 1 },
   证据卡: { open: 'evidence', photos: [0, 1, 3, 4], done: 6 },
   没有照片: { open: 'evidence', photos: [], done: 1 },
+  结算: { open: 'recapSheet', stat: [5, 6, 3], done: 8 },
+  结算遗憾: { open: 'recapSheet', stat: [5, 6, 3], done: 8, lose: true },
   获得: { give: 1, done: 2 },
 };
 async function web(browser, site, name, look, pal, file, srcs) {
@@ -70,6 +74,8 @@ async function web(browser, site, name, look, pal, file, srcs) {
     if (w.bag) openBag(w.bag);
     if (w.open === 'cluesList') cluesList();
     if (w.open === 'evidence') evidence();
+    if (w.lose) Object.assign(S.run, { mid: { n: 2, total: 2, ok: true, lucky: true }, end: { n: 3, total: 10, ok: false } });
+    if (w.open === 'recapSheet') { S.score = 720; S.right = 6; recapSheet(); }
     if (w.give) itemGive('cake', '');
   }, [WEB[name], srcs]);
   await page.waitForTimeout(1500);
@@ -103,8 +109,8 @@ async function main() {
   await Promise.all([0, 1, 2].map(async () => { while (jobs.length) await jobs.shift()(); }));
   const url = (f) => `data:image/png;base64,${fs.readFileSync(f).toString('base64')}`;
   for (const name of only) {
-    const page = await browser.newPage({ viewport: { width: 1640, height: 460 } });
-    await page.setContent(`<style>body{margin:0;background:#555;display:flex;gap:4px;padding:4px}img{width:200px;height:433px;object-fit:cover;object-position:bottom}img:nth-child(2n){margin-right:6px}</style>${LOOKS.map(([l]) => `<img src="${url(path.join(tmp, `web-${name}-${l}.png`))}"><img src="${url(mine[name][l])}">`).join('')}`);
+    const page = await browser.newPage({ viewport: { width: 1640 * ZOOM * LOOKS.length / 4, height: 460 * ZOOM } });
+    await page.setContent(`<style>body{margin:0;background:#555;display:flex;gap:4px;padding:4px}img{width:${200 * ZOOM}px;height:${433 * ZOOM}px;object-fit:cover;object-position:bottom}img:nth-child(2n){margin-right:6px}</style>${LOOKS.map(([l]) => `<img src="${url(path.join(tmp, `web-${name}-${l}.png`))}"><img src="${url(mine[name][l])}">`).join('')}`);
     await page.waitForFunction(() => [...document.images].every((i) => i.complete));
     await page.screenshot({ path: path.join(OUT, `${name}.jpg`), type: 'jpeg', quality: 80, fullPage: true });
     await page.close();

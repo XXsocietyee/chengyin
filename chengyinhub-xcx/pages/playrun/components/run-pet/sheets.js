@@ -1,32 +1,41 @@
 /* 取图和放图。不碰 wx：
-   createSheets({ loader, resolve, pet, tier, clock })
+   createSheets({ loader, resolve, pet, tier, clock, store, still })
    loader()                  给一张空图：小程序 () => canvas.createImage()，浏览器 () => new Image()
    resolve(pet, name, tier)  给地址
-   keep(names) 只留这几张：没有的去取，多的立刻放掉。取不到重试一次，再不行 5 秒内不再试，failed() 为真。 */
+   store                     给了就先下到手机里再用，几处共用，见 store.js；不给就直接用网上的地址
+   still                     包里自带的一张站着的地址；一张都还没到的时候画它，名字是 STILL
+   keep(names) 只留这几张：没有的去取，多的立刻放掉。
+   取不到：有 store 的，它自己已经取过三次，这一场不再要，重新进来再取；没有的重试一次，再不行 5 秒内不再试。failed() 为真。 */
+const { STILL } = require('./clips.js');
 const AGAIN = 5000;
 function createSheets(o) {
-  const clock = o.clock || Date.now, all = new Map(), bad = new Map();
+  const clock = o.clock || Date.now, all = new Map(), bad = new Map(); let one = null;
   const drop = e => { e.im.onload = e.im.onerror = null; e.im.src = ''; e.im = null; };
+  const lose = e => { drop(e); all.delete(e.name); bad.set(e.name, o.store ? Infinity : clock()); };
   function open(e) {
-    const im = e.im = o.loader();
+    const im = e.im = o.loader(), url = o.resolve(o.pet, e.name, o.tier);
     im.onload = () => { if (e.im === im) e.ok = true; };
     im.onerror = () => {
-      if (e.im !== im) return; drop(e);
-      if (!e.tried) { e.tried = true; return open(e); }
-      all.delete(e.name); bad.set(e.name, clock());
+      if (e.im !== im) return; if (o.store) o.store.forget(url); if (e.tried) return lose(e);
+      drop(e); e.tried = true; open(e);
     };
-    im.src = o.resolve(o.pet, e.name, o.tier);
+    if (!o.store) { im.src = url; return; }
+    o.store.get(url).then(p => { if (e.im !== im) return; if (p) im.src = p; else lose(e); });
   }
   const failed = n => { const t = bad.get(n); if (t == null) return false; if (clock() - t < AGAIN) return true; bad.delete(n); return false; };
+  function still() {
+    if (!o.still) return null; if (!one) { const im = o.loader(); if (!im) return null; one = { im, ok: false }; im.onload = () => { if (one && one.im === im) one.ok = true; }; im.src = o.still; }
+    return one.ok ? one.im : null;
+  }
   return {
     keep(names) {
       all.forEach((e, n) => { if (names.indexOf(n) < 0) { all.delete(n); drop(e); } });
       names.forEach(n => { if (!all.has(n) && !failed(n)) { const e = { name: n, ok: false, tried: false, im: null }; all.set(n, e); open(e); } });
     },
     ready: n => { const e = all.get(n); return !!(e && e.ok); },
-    get: n => { const e = all.get(n); return e && e.ok ? e.im : null; },
-    failed,
-    clear() { all.forEach(drop); all.clear(); bad.clear(); },
+    get: n => { if (n === STILL) return still(); const e = all.get(n); return e && e.ok ? e.im : null; },
+    failed, still,
+    clear() { all.forEach(drop); all.clear(); bad.clear(); if (one) { drop(one); one = null; } },
     get size() { return all.size; }
   };
 }

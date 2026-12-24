@@ -53,8 +53,8 @@ test('重掷：没过、有幸运、没重掷过才问；花光；掷完不再�
   const s = play(go(Object.assign({}, CASES['mid-again'], { dice: [6, 5] })), true); assert.deepEqual(acts(s), ['roll', 'reroll']); assert.equal(s.of('ui', 'ask').filter(x => x.a[0]).length, 1); assert.equal(s.of('ui', 'burn')[0].a[0], 3); assert.equal(s.flow.result.ok, false);
   for (const k of ['mid-noluck', 'mid-win', 'first-lose', 'mid-lucky']) { const q = play(go(CASES[k])); assert.equal(q.of('ui', 'ask').filter(x => x.a[0]).length, 0, k); assert.equal(acts(q).length, 1, k); }
 });
-test('从落定到能点下一步 ≤ 4000 毫秒（输赢那段按上限 2600 算；它拖到 6000 也不超）', () => {
-  const rows = []; for (const win of [2600, 6000]) for (const k of Object.keys(CASES)) { const s = go(CASES[k], { win }); s.until('wait'); s.flow.cast(); s.until(['ask', 'done']); const ms = s.t - s.flow.landed, own = s.of('win', 'play')[0].t - s.flow.landed; assert.ok(ms <= 4000, k + ' ' + ms); if (win === 2600) rows.push(`${k} 较量 ${own} 合计 ${ms}`); }
+test('从落定到能点下一步 ≤ 4000 毫秒（输赢那段按上限 3500 算；它拖到 6000 也不超）', () => {
+  const rows = []; for (const win of [3500, 6000]) for (const k of Object.keys(CASES)) { const s = go(CASES[k], { win }); s.until('wait'); s.flow.cast(); s.until(['ask', 'done']); const ms = s.t - s.flow.landed, own = s.of('win', 'play')[0].t - s.flow.landed; assert.ok(ms <= 4000, k + ' ' + ms); if (win === 3500) rows.push(`${k} 较量 ${own} 合计 ${ms}`); }
   console.log(rows.join('\n'));
 });
 test('越过门槛的那一颗先停一口气', () => {
@@ -123,4 +123,11 @@ test('假服务器和合同的参考实现一致：20 个点数 × 路上、结�
 test('组件里没有写死的东西：不发请求、不用 eval、engine 不碰 wx、不写死宠物', () => {
   const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), code = ['index.js', 'parts.js'].concat(fs.readdirSync(root + '/engine').map(f => 'engine/' + f));
   for (const f of code) { const t = read(f); assert.ok(!/wx\.request|Math\.random|\beval\(|new Function|three/.test(t), f); assert.ok(!/阿蓬/.test(t.replace(/\/\*[\s\S]*?\*\//g, '')), f); if (/^engine/.test(f)) assert.ok(!/\bwx\./.test(t), f); }
+});
+test('结尾那句：服务器给的是默认的就用网页那句，作者写过的照作者的', () => {
+  const say = c => { const s = go(Object.assign({}, CASES['end-win'], c)); s.until('wait'); return s.of('ui', 'say').map(x => x.a[0]).filter(Boolean)[0]; };
+  assert.equal(say({}), SAY.end); assert.equal(say({ say: '灯还亮着，我等你。' }), '灯还亮着，我等你。');
+});
+test('掷出 20：有加成要收才多等 80 毫秒，开局没有加成就不等，和网页一样', () => {
+  const wait = k => { const s = go(CASES[k]); s.until('wait'); s.flow.cast(); s.until(['ask', 'done']); return s.of('win', 'play')[0].t - s.flow.landed; }; const a = wait('first-20'), b = wait('first-win'), c = wait('mid-20'); assert.ok(Math.abs(a - b) <= 10, a + ' ' + b); assert.ok(c - a >= 80, c + ' ' + a);
 });

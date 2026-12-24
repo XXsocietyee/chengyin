@@ -22,7 +22,7 @@ clock.after(0.7, say);                                               // 返回�
 | `stage.js` | `stage()` → `ctx gl w h dpr make2d image resize free` |
 | `gl.js` | `program quad tex uniforms`，WebGL 1，没有高精度自动退 |
 | `colors.js` | `colors(look, pal)` → `mat pal bg ink k acc gold lt face neon veil` |
-| `touch.js` | `point(e, rect)` → `[x, y]` |
+| `touch.js` | `point(e, rect)` → `[x, y]`；`edge(methods, [按下, 拖, 松手, 被打断], [点])`：题里的手势都从这里过，一次只认一根手指，第二根落下就叫「被打断」；从左边 24 以内起手的只算点 |
 | `mat.js` | `Mat glyph tube blur`，四种材料 |
 | `pack.js` | `pack fit text shape line path at cut worn unpack`，四种画风 |
 | `entry.js` | `enter gait chars fromText`，八种进题 |
