@@ -55,7 +55,7 @@ function kids(w) {
     if (!show) { if (c) { delete w.on[name]; c.gone() } return }
     const props = {}; Object.entries(n.attrs).forEach(([k, v]) => { if (!/^(wx:|bind|class$|style$|id$)/.test(k)) props[camel(k)] = calc(v == null ? '{{true}}' : v, d) })
     if (!c) { c = component(L.using[name], props); w.on[name] = c; if (name === 'cy-chapter-flip' && w.draw) ink(c, w)
-      const say = c.setData; c.setData = (p, cb) => { say(p, cb); w.dirty() }; c.on.go = () => w.page.onRouteFlyGo(); c.on.continue = () => w.page.continueChapterGate(); ['cover', 'leave'].forEach((k) => { c.on[k] = () => { const m = n.attrs['bind:' + k]; if (m) w.page[m]() } }); c.up(); return }
+      const say = c.setData; c.setData = (p, cb) => { say(p, cb); w.dirty() }; c.on.go = () => w.page.onRouteFlyGo(); c.on.continue = (e) => w.page.continueChapterGate(e); c.up(); return }
     const diff = Object.fromEntries(Object.entries(props).filter(([k, v]) => JSON.stringify(c.data[k]) !== JSON.stringify(v))); if (Object.keys(diff).length) c.setData(diff)
   })
 }

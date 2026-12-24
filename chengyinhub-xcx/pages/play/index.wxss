@@ -2738,3 +2738,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-lead .ch-cin__keep { transition: opacity .6s; }
 .chfull.ch-lead.ch-cin--hold .ch-cin__keep, .chfull.ch-lead .nxd { opacity: 0; }
 .chfull.ch-lead.ch-cin--go .nxd { opacity: 1; transition: opacity .9s; }
+.cf-host.cf-host--first { z-index: 134; } /* 第一章的封面压过路线地图 */
+/* 封面淡出、字先出来的时候，右下角收起来的宠物不露 */
+.dice-stage.is-late { opacity: 0; pointer-events: none; }
+.dice-stage.is-late.is-go { opacity: 1; transition: opacity .9s; }

@@ -122,7 +122,7 @@ function browser() {
   const $ = (s) => document.querySelector(s)
   // 接头要量的：章名那一行（封面上的、走着的、故事页的）、第一段各在哪；故事页的天气还剩几成；地图露没露
   const alpha = (el) => { if (!el || getComputedStyle(el).visibility !== 'visible') return 0; let o = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o }
-  const box = (el, by) => { const a = alpha(el); if (a < (by || 0.02)) return null; const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return b.width ? [b.left, b.top, b.height, a].map((v) => +v.toFixed(2)) : null }
+  const box = (el, by) => { if (el) el = document.createTreeWalker(el, 4).nextNode(); const root = el; el = el && el.parentElement; const a = alpha(el); if (a < (by || 0.02)) return null; const r = document.createRange(); r.selectNodeContents(root); const b = r.getBoundingClientRect(); return b.width ? [b.left, b.top, b.height, a].map((v) => +v.toFixed(2)) : null }
   const seam = () => {
     const gate = $('.cf--gate'), veil = $('.ch-cin__veil'), sky = $('.wfx') || $('.look-city') || $('.pw-bg'), g = alpha(gate), map = $('.op')
     return [box($('.chh__t')), box($('.ch-cin__keep')), box($('.cf__line')), box($('.cf__ct')), +(gate ? g : 0).toFixed(2), sky ? +(alpha(sky) * (1 - (veil ? alpha(veil) : 0))).toFixed(2) : -1, map ? +alpha(map).toFixed(2) : 0, +alpha($('.op2__go')).toFixed(2), [...document.querySelectorAll('.nxd, .dice-stage .rp, .s-pages-playrun-components-run-pet-index > *')].some((e) => shown(e)) ? 1 : 0]
