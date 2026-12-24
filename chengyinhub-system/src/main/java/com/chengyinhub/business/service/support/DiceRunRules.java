@@ -404,6 +404,12 @@ public final class DiceRunRules {
         return value.isEmpty() ? null : value;
     }
 
+    /** 配没配大词。老内容里太长的当没配,不拦着打开。 */
+    public static boolean hasWord(JsonNode sort) {
+        String word = sort.path("word").asText("").trim();
+        return !word.isEmpty() && word.codePointCount(0, word.length()) <= MAX_WORD;
+    }
+
     private static void side(JsonNode raw, ObjectNode out, List<String> todo) {
         if (raw == null || raw.isNull()) return;
         if (!raw.isObject()) throw bad("支线", "内容不对，请重新填一次");

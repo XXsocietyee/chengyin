@@ -31,7 +31,7 @@ async function walk(S) {
 }
 (async () => {
   const L = ['屋里太安静了', '夜里看不成书', '信写好了，寄不出去', '那句话只录过一遍'], Q = ['收音机', '台灯', '邮票', '录音带'], id = (p, a, o) => o.map((i) => ({ id: p + (i + 1), label: a[i] }));
-  const r = await both(Object.assign({ kind: 'match', state, walk, still: true, ord: ORD, kit: { kit: { left: id('l', L, [0, 1, 2, 3]), right: id('r', Q, ORD) } } }, A)), tags = Object.keys(r.P.pics).filter(Boolean), name = A.look + (A.pal === 'default' ? '' : '-' + A.pal);
+  const r = await both(Object.assign({ kind: 'match', state, walk, still: true, ord: ORD, kit: { kit: { left: id('l', L, [0, 1, 2, 3]), right: id('r', Q, ORD) } } }, A)); if (!r.P || !r.H) { await r.close(); throw r.bad[0]; } const tags = Object.keys(r.P.pics).filter(Boolean), name = A.look + (A.pal === 'default' ? '' : '-' + A.pal);
   await r.close(); console.log(await sheet(r.P, r.H, tags, path.join(A.out, name + '.jpg'))); console.log(gaps(r.P, r.H, tags)); raw(A.raw, name, r.P, r.H);
   if (r.errs.length) console.log('页面报错：', [...new Set(r.errs)].join('\n')); if (r.bad.length) { console.error(r.bad.map((e) => e.stack).join('\n')); process.exit(1); }
 })().catch((e) => { console.error(e); process.exit(1); });

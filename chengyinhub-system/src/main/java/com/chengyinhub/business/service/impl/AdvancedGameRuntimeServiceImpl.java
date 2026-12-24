@@ -3609,6 +3609,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("finished", st.path("finished").asBoolean(false));
             value.put("passed", st.path("passed").asBoolean(false));
             value.put("lastCorrect", st.path("lastCorrect").asBoolean(false));
+            if (com.chengyinhub.business.service.support.DiceRunRules.hasWord(cfg)) value.put("hasWord", true);
             // routes16 K5:答错还能重来时作者写的 fail.reply(判定写进 lastFeedback),没写不下发
             putText(value, "lastFeedback", st);
             List<String> lastOrder = new ArrayList<>();

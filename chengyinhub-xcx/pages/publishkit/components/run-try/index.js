@@ -5,15 +5,19 @@
 //   pics     [{url, alt}] 故事里已有的图,选图题从里面挑(原型也是从章节图里挑)
 //   endings  [{code, name}] 这条主题的结局,试玩结尾时选看哪一个
 //   readonly 只看,试玩照样能点
+// 真画面在 live.js:总控 run-stage 和题 q-try 都接 fake.js;上不来就退回这里占位的那一套(flat)。
 // 事件 change {value, issues}:即改即发,issues = 还有几处没填好;close:试玩关了。sheetchange {open} 同 run-rules。
 const form = require('./form.js');
 const fake = require('./fake.js');
 const stage = require('./stage.js');
+const live = require('./live.js');
 
 const STEPS = [{ key: 'start', name: '从头' }, { key: 'mid', name: '路上' }, { key: 'side', name: '支线' }, { key: 'zero', name: '归零' }, { key: 'end', name: '结尾' }];
+const d20 = () => 1 + Math.floor(Math.random() * 20);
 const DICE = [{ key: '', name: '随机' }, { key: 'ok', name: '掷过' }, { key: 'no', name: '没掷过' }];
 
 Component({
+  behaviors: [live],
   options: { styleIsolation: 'apply-shared' },
   properties: {
     value: { type: Object, value: null },
@@ -28,6 +32,8 @@ Component({
   data: {
     v: { kinds: [], kind: '', title: null, groups: [], pics: [], cand: null, foot: [], issues: 0, more: '' }, grow: false,
     open: false, kit: null, s: null, steps: [], dice: DICE, step: 'start', want: '', ends: [],
+    live: false, flat: false, paint: '', lk: 'stardust', pl: 'default', top: 56, reduced: false, font: '', into: '',
+    probe: false, staged: false, stagePage: null, tale: null, pets: false, quiz: false, qkit: null, qrun: null, hints: [],
   },
   observers: {
     value(value) {
@@ -40,7 +46,7 @@ Component({
     },
     pics() { this._paint(); },
   },
-  lifetimes: { attached() { this._paint(); this.setData({ grow: true }); } },
+  lifetimes: { attached() { this._paint(); this.setData({ grow: true }); }, detached() { this._quiet(); } },
   pageLifetimes: { hide() { this._commit(); } },
   methods: {
     _paint() {
@@ -89,51 +95,59 @@ Component({
       this._commit();
       const step = e.currentTarget.dataset.step;
       if (step !== 'end' && this._q && this.data.v.issues) { this._tried = true; this._paint(); return; } // 没填完:标出来是哪一栏
+      this._flat = false; // 上次没起来的,这次再试一遍
       this._begin(step, true);
       this.triggerEvent('sheetchange', { open: true });
     },
     _begin(step, fresh) {
-      const ready = this._q && !Object.keys(form.check(this._q)).length ? this._q : null, ends = this.data.endings || [];
+      const ready = this._q && !Object.keys(form.check(this._q)).length ? form.playable(this._q) : null, ends = this.data.endings || [];
       if (fresh || this._end == null) this._end = (ends[0] || {}).code;
       this._zero = step === 'zero' && this.data.step === 'zero' && !fresh && this._zero === 'hp' ? 'sta' : 'hp'; // 再点一次「归零」换成没体力了
-      this._die = () => 1 + Math.floor(Math.random() * 20);
-      const g = this._g = fake.create({ rules: this.data.rules, question: ready, pet: this.data.pet, endingId: this._end, die: () => this._die() });
+      this._die = null;
+      this._over = '';
+      const g = this._g = fake.create({ rules: this.data.rules, question: ready, pet: this.data.pet, endingId: this._end, die: () => (this._die ? this._die() : d20()) });
       let at = step;
       if (at === 'mid' && !g.cfg.hasSide && !g.cfg.hasClue) at = 'end';
       this._play = stage.blankPlay();
-      const run = fake.jump(g, at, this._zero);
+      this._run = fake.jump(g, at, this._zero);
       this.setData({
-        open: true, step, steps: STEPS.filter(x => x.key !== 'side' || g.cfg.hasSide).filter(x => x.key !== 'mid' || g.cfg.hasSide),
+        open: true, flat: !!this._flat, s: null, step, steps: STEPS.filter(x => x.key !== 'side' || g.cfg.hasSide).filter(x => x.key !== 'mid' || g.cfg.hasSide),
         ends: step === 'end' && ends.length > 1 ? ends.map(x => ({ code: x.code, name: x.name, on: x.code === this._end })) : [],
       });
-      this._show(run);
+      if (this._flat) this._show(this._run); else this._live();
     },
+    /** 占位的画面 */
     _show(run) {
-      const q = run.side && !run.side.done ? run.side.question : null;
       this._run = run;
-      this.setData({ kit: q ? stage.kitOf(q) : null, s: stage.view(run, this._play, this.data.look, this.data.pet) });
+      this.setData({ s: stage.view(run, this._play, this.data.look, this.data.pet) });
     },
     onStep(e) { this._begin(e.currentTarget.dataset.key, false); },
     onEnding(e) { this._end = e.currentTarget.dataset.code; this._begin('end', false); },
     onDice(e) { this.setData({ want: e.currentTarget.dataset.key }); },
 
-    /* 【口子】正式组件和占位的画面都走这里:e.detail = {type, payload},type 是合同第 1 节的接口名。
-       q-shell 没掷骰时才发的 kitaction 按整份交收下;hint 是支线的提示;refresh 试玩里没有东西可做,原样再给一次状态。 */
+    /** 做一步:真画面和占位的都从这里过。想看掷过或没掷过的,掷以前把点数定下来 */
+    _serve(type, args) {
+      const n = this.data.want && (type === 'start' || type === 'roll' || type === 'reroll') ? fake.pickDie(this._g, type === 'start' ? 'start' : args.at, this.data.want === 'ok') : 0;
+      this._die = n ? () => n : null;
+      return fake.act(this._g, type, args);
+    },
+    /** 一口气走到下一件事 */
+    _walk() {
+      let run = this._run;
+      do run = fake.act(this._g, 'stop', { stop: run.road.now }); while (run.road.now && !run.canRoll && !run.zero.length);
+      return run;
+    },
+    /* 占位的画面点了什么:e.detail = {type, payload},type 是合同第 1 节的接口名 */
     onAct(e) {
-      const type = e.detail.type === 'kitaction' ? 'side' : e.detail.type, raw = e.detail.payload || {}, p = e.detail.type === 'kitaction' ? raw.detail : raw;
-      if (type === 'close') { this.onClose(); return; }
+      const type = e.detail.type, p = e.detail.payload || {};
       const was = this._run, args = {};
       if (type === 'check') Object.assign(args, p, { seq: (was.judges[0] || { seq: 0 }).seq });
       else if (type === 'hint') Object.assign(args, { stop: 0, seq: was.side ? was.side.hints.length : 0 });
       else if (type === 'side') Object.assign(args, { payload: p, seq: was.side.tries });
       else Object.assign(args, p);
       if (type === 'start') args.pet = this.data.pet;
-      if ((type === 'start' || type === 'roll' || type === 'reroll') && this.data.want) {
-        const n = fake.pickDie(this._g, type === 'start' ? 'start' : args.at, this.data.want === 'ok');
-        this._die = () => n;
-      } else this._die = () => 1 + Math.floor(Math.random() * 20);
       let run;
-      try { run = fake.act(this._g, type, args); } catch (err) { if (!err.code) throw err; run = fake.state(this._g); } // 和真的一样:不该做的不改东西,再给一次现在的状态
+      try { run = this._serve(type, args); } catch (err) { if (!err.code) throw err; run = fake.state(this._g); } // 和真的一样:不该做的不改东西,再给一次现在的状态
       this._play = stage.after(run, this._play, was.judge && was.judge.seq);
       if (type === 'side' && !run.side.done && was.side.question.kit === 'qa') this._play.bad = [p.optionId];
       if (type === 'heal') this._play.hits = 0;
@@ -157,22 +171,22 @@ Component({
         if (this._play.hits >= b.need) fire('heal', { what: b.what, seq: b.what === 'all' ? run.heals.hp + run.heals.sta : run.heals[b.what] }); else this._show(run);
         return;
       }
-      if (m.act === 'walk') { // 一口气走到下一件事
-        let next = run;
-        do next = fake.act(this._g, 'stop', { stop: next.road.now }); while (next.road.now && !next.canRoll && !next.zero.length);
-        this._show(next);
-        return;
-      }
+      if (m.act === 'walk') { this._show(this._walk()); return; }
       fire(m.act, m.at ? { at: m.at } : {});
     },
     onPoint(e) {
       this._play.points = Object.assign({}, this._play.points || this._run.suggest, { [e.currentTarget.dataset.key]: e.detail.value });
       this._show(this._run);
     },
+    noop() {},
     onAgain() { this._begin(this.data.step === 'end' ? 'end' : 'start', false); },
+    /** 真画面左上角的返回:回到挑步骤的那一层,这一局还在 */
+    onBack() { this._run = fake.state(this._g); this._dark(); },
+    onResume() { if (this.data.open && !this.data.live) this._live(); },
     onClose() {
       if (!this.data.open) return;
-      this.setData({ open: false });
+      this._dark();
+      this.setData({ open: false, s: null });
       this.triggerEvent('sheetchange', { open: false });
       this.triggerEvent('close');
     },

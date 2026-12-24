@@ -116,3 +116,16 @@
 .rt-tap { transition: var(--cy-tr-press); }
 .rt-img__i { width: 100%; height: 100%; }
 .rt-go { display: flex; flex-direction: column; gap: var(--cy-space-2); }
+
+/* ---------- 真画面:底色、字色是玩家那套(写在行内的 --pr-*) ---------- */
+.rt-live { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: var(--cy-z-sheet); overflow: hidden; background: var(--pr-bg); }
+.rt-probe { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; }
+.rt-back { position: absolute; left: 24rpx; z-index: 80; display: flex; align-items: center; justify-content: center; width: 88rpx; height: 88rpx; transition: var(--cy-tr-press); }
+.rt-back:not(.cy-pressed), .rt-tale__go:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.rt-tale { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.rt-tale--paper { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", serif; }
+.rt-tale__t { display: block; margin: 0 58rpx 32rpx; font-size: var(--cy-type-section-title); line-height: 1.5; font-weight: 700; }
+.rt-tale__p { margin: 0 58rpx 42rpx; font-size: 31rpx; line-height: 1.9; word-break: break-all; } /* ds-ok 同 story-side 的正文 */
+.rt-tale--paper .rt-tale__p { font-size: 35rpx; line-height: 1.95; } /* ds-ok 同 story-side 纸本 */
+.rt-tale__go { display: flex; align-items: center; justify-content: center; min-height: 96rpx; margin: 64rpx 58rpx 0; border-radius: var(--pr-go-r); background: var(--pr-go); color: var(--pr-go-ink); font-size: var(--cy-type-button); font-weight: 600; transition: var(--cy-tr-press); }
+.rt-tale__b { height: 280rpx; }

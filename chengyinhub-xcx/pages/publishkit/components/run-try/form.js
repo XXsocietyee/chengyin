@@ -56,6 +56,7 @@ function create(kind, pics) {
     { id: 'step_2', body: '拐过两个弯，它坐在一扇门前。', terminal: true, options: [] },
     { id: 'step_3', body: '它跑回来，嘴里多了一片叶子。', terminal: true, options: [] },
   ] });
+  if (kind === 'order' || kind === 'match') Object.assign(c, answers(c));
   const q = { kind, kit: row.kit, config: c };
   if (kind === 'spell') q.q = '少了哪两个字？';
   if (SAID.indexOf(kind) >= 0) q.no = '再想想。';
@@ -63,14 +64,12 @@ function create(kind, pics) {
 }
 const picName = (p, i) => trim(p && (p.alt || p.name)).slice(0, LISTS.options.len) || '第 ' + (i + 1) + ' 张';
 
-/** 算得出来的那几个字段从录入的顺序重算:排序答案、连线答案、分类多余的答案、分支的终点。 */
+/** 算得出来的那几个字段:分类多余的答案、分支的终点。排序和连线的答案不在这里动,见 answers。 */
 function tidy(q) {
   const c = q.config;
   ['q', 'ok', 'no'].forEach(k => { if (!trim(q[k])) delete q[k]; });
   if (q.hints) { q.hints = arr(q.hints).filter(t => trim(t)); if (!q.hints.length) delete q.hints; }
   if (c.extra && !c.extra.length) delete c.extra;
-  if (q.kind === 'order') c.answerOrder = c.items.map(x => x.id);
-  if (q.kind === 'match') c.pairs = c.left.map((x, i) => [x.id, (c.right[i] || {}).id || '']);
   if (q.kind === 'sorting') { const a = {}; c.items.forEach(x => { const b = (c.answer || {})[x.id]; if (c.bins.some(y => y.id === b)) a[x.id] = b; }); c.answer = a; }
   if (q.kind === 'story') {
     c.steps.forEach(s => { s.options = arr(s.options); s.terminal = !s.options.length; if (!s.terminal) { delete s.outcomeCode; delete s.outcomeLabel; } });
@@ -80,7 +79,32 @@ function tidy(q) {
   return q;
 }
 
-const lineUp = (list, ids) => (ids.length === list.length && list.every(x => ids.indexOf(x.id) >= 0) ? ids.map(id => list.find(x => x.id === id)) : list);
+/* 排序、连线:画面从上到下就是答案。打开时先照存着的答案排好;条目加、删、挪了,答案才跟着重写,只改字不动答案(和主线编辑页 advanced-game-config.js 同一个做法) */
+const ids = list => arr(list).map(x => x && x.id);
+const answers = c => (c.items ? { answerOrder: ids(c.items) } : { pairs: c.left.map((x, i) => [x.id, (c.right[i] || {}).id || '']) });
+const shape = q => (q.kind === 'order' ? JSON.stringify(ids(q.config.items)) : q.kind === 'match' ? JSON.stringify([ids(q.config.left), ids(q.config.right)]) : '');
+/** 改条目的都从这里过:前后条目不一样了才重写答案 */
+const moving = fn => (q, ...args) => { const was = shape(q), out = fn(q, ...args); if (shape(out) !== was) Object.assign(out.config, answers(out.config)); return out; };
+/** 答案里有的排在前面,没写到的跟在后面;答案重复、指着没有的条目就原样,不猜 */
+function lineUp(list, order) {
+  const head = order.map(id => list.find(x => x && x.id === id));
+  return new Set(order).size === order.length && head.every(Boolean) ? head.concat(list.filter(x => head.indexOf(x) < 0)) : list;
+}
+/** 右边照左边的次序排;没写到的那几条拿剩下的顺着补,再多的放最后 */
+function lineRight(c) {
+  const to = ids(c.left).map(id => (arr(c.pairs).find(p => Array.isArray(p) && p[0] === id) || [])[1]), known = to.filter(id => id != null);
+  if (lineUp(c.right, known) === c.right) return c.right;
+  const rest = c.right.filter(x => known.indexOf(x.id) < 0), head = to.map(id => (id != null ? c.right.find(x => x.id === id) : rest.shift()));
+  return head.every(Boolean) ? head.concat(rest) : c.right;
+}
+/** 拿去试玩的那一份:答案只写了一部分的,照画面上的次序补齐,不然题做不完。不写回去 */
+function playable(q) {
+  const out = copy(q), c = out.config, whole = (a, b) => a.length === b.length && new Set(a).size === b.length && a.every(x => b.indexOf(x) >= 0);
+  const col = n => arr(c.pairs).map(p => arr(p)[n]), some = (a, b) => new Set(a).size === a.length && a.every(x => b.indexOf(x) >= 0);
+  if (q.kind === 'order' && !whole(arr(c.answerOrder), ids(c.items))) Object.assign(c, answers(c));
+  if (q.kind === 'match' && !(whole(col(0), ids(c.left)) && some(col(1), ids(c.right).concat(ids(c.extra))))) Object.assign(c, answers(c));
+  return out;
+}
 /** 收到的题:认不出、缺段的回 null;缺的列补成空的,免得一份坏草稿打不开 */
 function read(value) {
   const row = value && kindRow(value.kind);
@@ -93,7 +117,7 @@ function read(value) {
   if (q.kind === 'spell') { c.inputMode = 'pool'; c.pool = poolOf(c, c.pool.join('')); }
   // 画面按录入的顺序对答案;别处存的题答案可能不按这个顺序,先照答案排好
   if (q.kind === 'order') c.items = lineUp(c.items, arr(c.answerOrder));
-  if (q.kind === 'match') c.right = lineUp(c.right, c.left.map(x => (arr(c.pairs).find(p => p[0] === x.id) || [])[1]));
+  if (q.kind === 'match') c.right = lineRight(c);
   return tidy(q);
 }
 
@@ -122,12 +146,15 @@ const listMax = (q, k) => {
   if (q.kind === 'sorting' && k === 'items') return CLASSIFY_ITEMS;
   if (q.kind === 'image' && k === 'options') return PIC_MAX;
   if (k === 'extra') return RIGHT_MAX - q.config.right.length;
-  return k === 'left' || k === 'right' ? Math.min(LISTS[k].max, RIGHT_MAX - arr(q.config.extra).length) : LISTS[k].max;
+  if (k === 'right') return RIGHT_MAX - arr(q.config.extra).length;
+  if (k === 'left') return Math.min(LISTS.left.max, arr(q.config.left).length + Math.max(0, RIGHT_MAX - arr(q.config.right).length - arr(q.config.extra).length));
+  return LISTS[k].max;
 };
 const replies = c => ({ ok: str((c.options.find(o => o.correct) || {}).fb), no: str((c.options.find(o => !o.correct) || {}).fb) });
 
-function add(q, k, i) {
+const add = moving((q, k, i) => {
   const c = q.config;
+  if (k === 'left' && c.left.length >= listMax(q, 'left')) return q;
   if (k === 'step') { if (c.steps.length < STEPS_MAX) c.steps.push({ id: freshId(c.steps, 'step_'), body: '', terminal: true, options: [] }); }
   else if (k === 'opt') { const s = c.steps[i]; if (s && s.options.length < STEP_OPTIONS) s.options.push({ id: freshId(s.options, 'opt_'), label: '', nextStepId: '' }); }
   else (k === 'left' ? ['left', 'right'] : [k]).forEach(x => {
@@ -135,11 +162,11 @@ function add(q, k, i) {
     if (c[x].length >= listMax(q, x)) return;
     const row = { id: freshId(c[x].concat(x === 'right' ? arr(c.extra) : x === 'extra' ? c.right : []), LISTS[x].id), label: '' };
     if (x === 'options') Object.assign(row, { fb: replies(c).no, correct: false });
-    c[x].push(row);
+    if (x === 'right') c.right.splice(c.left.length - 1, 0, row); else c[x].push(row); // 右边原来多的那几条留在最后
   });
   return tidy(q);
-}
-function remove(q, k, i, j) {
+});
+const remove = moving((q, k, i, j) => {
   const c = q.config;
   if (k === 'step') {
     const s = c.steps[i];
@@ -148,13 +175,13 @@ function remove(q, k, i, j) {
     c.steps.forEach(x => x.options.forEach(o => { if (o.nextStepId === s.id) o.nextStepId = ''; }));
   } else if (k === 'opt') { if (c.steps[i]) c.steps[i].options.splice(j, 1); }
   else {
-    if (c[k].length <= LISTS[k].min) return q;
+    if (c[k].length <= (k === 'right' ? c.left.length : LISTS[k].min)) return q;
     const said = k === 'options' ? replies(c) : null, gone = c[k][i];
     (k === 'left' ? ['left', 'right'] : [k]).forEach(x => c[x].splice(i, 1));
     if (said && gone && gone.correct) mark(q, 0, said);
   }
   return tidy(q);
-}
+});
 /** 定哪一个是答案;新旧两个答案对换回话,别的错项各自的话不动 */
 function mark(q, i, said) {
   const list = q.config.options, now = list[i], old = list.find(o => o.correct);
@@ -165,11 +192,11 @@ function mark(q, i, said) {
   list.forEach(o => { o.correct = o === now; });
   return q;
 }
-function up(q, i) {
+const up = moving((q, i) => {
   const list = q.config.items;
   if (i > 0) list.splice(i - 1, 0, list.splice(i, 1)[0]);
   return tidy(q);
-}
+});
 /** 分类:这一条归哪类;剧情:这个选项去哪一段 */
 function pick(q, key, id) {
   const [k, i, j] = key.split('.'), c = q.config;
@@ -267,7 +294,7 @@ function view(q, opt) {
   }
   if (q.kind === 'order') out.groups.push(group('items', '按正确的先后', c.items.map((x, i) => Object.assign(row('items', i, x), { n: i + 1, up: i > 0 })), { add: can('items', '加一件') }));
   if (q.kind === 'match') out.groups.push(group('left', '左右一对', c.left.map((x, i) => Object.assign(row('left', i, x), { b: field('right.' + i, '右边 ' + (i + 1), (c.right[i] || {}).label, LISTS.right.len) })), { add: can('left', '加一对'), err: see('left') || see('right') }));
-  if (q.kind === 'match') out.groups.push(group('extra', '多出来的', arr(c.extra).map((x, i) => row('extra', i, x)), { add: can('extra', '加一条') }));
+  if (q.kind === 'match') out.groups.push(group('extra', '多出来的', c.right.map((x, i) => Object.assign(row('right', i, x), { del: true })).slice(c.left.length).concat(arr(c.extra).map((x, i) => row('extra', i, x))), { add: can('extra', '加一条') }));
   if (SAID.indexOf(q.kind) >= 0) out.foot = [field('ok', '答对以后', q.ok, OK_MAX), field('no', '答错以后', q.no, NO_MAX)];
   if (q.kind === 'sorting') {
     const bins = c.bins.map((b, i) => ({ id: b.id, text: trim(b.label) || '第 ' + (i + 1) + ' 类' }));
@@ -285,4 +312,4 @@ function view(q, opt) {
   return out;
 }
 
-module.exports = { KINDS, create, read, setText, add, remove, mark, up, pick, tapPic, check, view, kindRow };
+module.exports = { KINDS, create, read, setText, add, remove, mark, up, pick, tapPic, check, playable, view, kindRow };

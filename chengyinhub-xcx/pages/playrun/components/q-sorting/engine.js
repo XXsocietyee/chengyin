@@ -35,7 +35,7 @@ function createEngine(o) {
       });
     } else if (on[name]) on[name](detail);
   };
-  m = createModel({ data: o.data, area: o.area, look: view.tones.look, face: view.tones.face, measure, reduced: o.reduced, receipt: o.receipt, now: clock.now, emit });
+  m = createModel({ data: o.data, area: o.area, look: view.tones.look, face: view.tones.face, measure, reduced: o.reduced, receipt: o.receipt, kept: o.kept, now: clock.now, emit });
   kick();
   return {
     canvas: o.canvas,

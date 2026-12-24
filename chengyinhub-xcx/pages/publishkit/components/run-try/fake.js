@@ -3,6 +3,7 @@
 // 数和参考实现 contract/dice-run/rules.js 一样(单测拿它逐步对拍);试玩用不到的动作(小游戏、道具、换提示)不做。
 // 「规则」来自正在填的 rules 和 question,没填完也能走。
 const { isLetter } = require('../../../../utils/letter-pool.js');
+const steps = require('../q-try/steps.js');
 const CAP = { hp: 5, sta: 10, luck: 5 };
 const GRADED = ['choice', 'image', 'spell', 'order', 'match', 'sorting', 'estimate'];
 const NAME = { peng: '阿蓬', douya: '豆芽', gudu: '咕嘟', mashu: '麻薯', mian: '绵绵' };
@@ -28,7 +29,7 @@ function create(opt) {
   return {
     cfg, rules: c, side: { title: str(side.title), lines, gift: str(side.gift) }, q, pick: opt.pet, endingId: opt.endingId == null ? null : opt.endingId, die: opt.die,
     ver: 0, stops: cfg.afterStop + 1, now: 1, over: false, pet: null, start: null, points: null, stat: null, mid: null, end: null, branch: null,
-    heals: { hp: 0, sta: 0 }, done: [], misses: {}, log: [], tally: { first: 0, wrong: 0, act: 0 }, judge: null, reply: null, echo: [], word: '',
+    heals: { hp: 0, sta: 0 }, done: [], misses: {}, log: [], tally: { first: 0, wrong: 0, act: 0 }, judge: null, hit: false, reply: null, echo: [], word: '',
   };
 }
 const zero = r => (r.stat ? ['hp', 'sta'].filter(k => r.stat[k] === 0) : []);
@@ -81,46 +82,14 @@ function pickDie(r, at, want) {
 }
 
 /* ---------- 判题:答案只在这里 ---------- */
+// 连线、分类、排序、选字做一步判一步,和主线试玩同一份 q-try/steps.js
 const fold = (c, q) => { const k = str(c).normalize('NFKC'); return q.config.caseSensitive === true ? k : k.toLowerCase(); };
-const sameIds = (a, b) => Array.isArray(a) && a.length === b.length && new Set(a).size === b.length && a.every(x => b.indexOf(x) >= 0);
 const bad = on => { if (on) throw fail('DR_BAD_REQUEST'); };
-const JUDGE = {
-  match(q, done, p) {
-    const pairs = q.config.pairs, extra = arr(q.config.extra), l = arr(p.pair)[0], k = arr(p.pair)[1];
-    bad(!pairs.some(a => a[0] === l) || (!pairs.some(a => a[1] === k) && !extra.some(x => x.id === k)) || done.pairs.some(a => a[0] === l || a[1] === k));
-    if (!pairs.some(a => a[0] === l && a[1] === k)) return { bad: [l, k] };
-    done.pairs.push([l, k]);
-    return { bad: [], solved: done.pairs.length === pairs.length };
-  },
-  sorting(q, done, p, j) {
-    const cats = q.config.bins.map(b => b.id), answer = q.config.answer, left = q.config.items.map(x => x.id).filter(i => !done.placement[i]), n = j.round || 0;
-    bad(p.cat !== cats[n] || !sameIds(p.rows, left) || !Array.isArray(p.in) || p.in.some(i => left.indexOf(i) < 0));
-    const x = p.rows.find(i => (answer[i] === cats[n]) !== (p.in.indexOf(i) >= 0));
-    if (x !== undefined) return { bad: [x] };
-    p.in.forEach(i => { done.placement[i] = cats[n]; });
-    j.round = n + 1;
-    const last = n === cats.length - 2;
-    if (last) p.rows.forEach(i => { if (!done.placement[i]) done.placement[i] = cats[n + 1]; });
-    return { bad: [], solved: last };
-  },
-  order(q, done, p) {
-    const a = q.config.answerOrder;
-    bad(!sameIds(p.order, a));
-    const x = p.order.filter((i, k) => k && a.indexOf(i) !== a.indexOf(p.order[k - 1]) + 1);
-    if (x.length) return { bad: x };
-    done.order = p.order.slice();
-    return { bad: [], solved: true };
-  },
-  spell(q, done, p) {
-    const a = Array.from(q.config.answer), t = Array.from(str(p.text));
-    bad(t.length !== a.length);
-    const x = t.map((ch, i) => (fold(ch, q) === fold(a[i], q) ? -1 : i)).filter(i => i >= 0);
-    if (x.length) return { bad: x };
-    done.text = p.text;
-    return { bad: [], solved: true };
-  },
-};
-const EMPTY = { match: () => ({ pairs: [] }), sorting: () => ({ placement: {} }), order: () => ({ order: [] }), spell: () => ({ text: '' }) };
+/** 排错以后看一眼大词:连着接得上的算一截,只说每一截头一条该在第几(合同第 9 节 peek);作者没填大词就没有 */
+function peek(q, order, cuts) {
+  const text = str(q.config.word).trim(), a = q.config.answerOrder;
+  return text ? { text, at: [order[0]].concat(cuts).reduce((o, id) => Object.assign(o, { [id]: a.indexOf(id) }), {}) } : null;
+}
 /** 作者写的回话:答对以后 / 答错以后 */
 const said = (q, right) => str(right ? q.ok : q.no).trim() || null;
 /** 整份交:和现有玩法提交的一样。回 {right, reply, more} */
@@ -230,16 +199,21 @@ function core(r, type, p) {
     if (r.branch.done || r.branch.hints >= r.cfg.sideHints) throw fail('DR_ORDER');
     r.branch.hints += 1;
   } else if (type === 'check') {
-    const f = r.q && JUDGE[r.q.kind];
-    bad(!f || p.stop !== 0);
+    bad(!r.q || !steps.JUDGE[r.q.kind] || p.stop !== 0);
     if (!r.branch) throw fail('DR_ORDER');
-    const j = r.judge || { stop: 0, kind: r.q.kind, seq: 0, result: '', bad: [], done: EMPTY[r.q.kind]() };
-    if (r.branch.done || p.seq < j.seq || j.result === 'solved') return;
-    bad(p.seq > j.seq);
-    const v = f(r.q, j.done, p.payload || {}, j);
-    r.judge = Object.assign(j, { seq: j.seq + 1, bad: v.bad, result: v.bad.length ? 'wrong' : v.solved ? 'solved' : 'step' });
-    r.reply = v.bad.length ? said(r.q, false) : null;
-    if (v.bad.length) wrong(r);
+    const j = r.judge, seq = j ? j.seq : 0, pay = p.payload || {};
+    if (r.branch.done || p.seq < seq || (j && j.result === 'solved')) return;
+    bad(p.seq > seq);
+    if (pay.again) { // 重新来过:判对的全拿掉
+      r.judge = { stop: 0, kind: r.q.kind, seq: seq + 1, result: '', bad: [], done: steps.EMPTY[r.q.kind]() };
+      r.reply = null;
+      return;
+    }
+    const now = steps.check(r.q, j, 0, pay), no = now.result === 'wrong', eye = no && r.q.kind === 'order' ? peek(r.q, pay.order, now.bad) : null;
+    delete now.peek;
+    r.judge = eye ? Object.assign(now, { peek: eye }) : now;
+    r.reply = no ? said(r.q, false) : null;
+    if (no) wrong(r);
   } else if (type === 'side') {
     if (!r.branch || !r.q) throw fail('DR_ORDER');
     const b = r.branch, graded = GRADED.indexOf(r.q.kind) >= 0;
@@ -255,6 +229,7 @@ function core(r, type, p) {
     } else if (graded) wrong(r);
   } else bad(true);
 }
+/** 掷骰的局每错一步都算一次:生命 −1、答错 +1(合同第 9 节) */
 function wrong(r) {
   r.tally.wrong += 1;
   r.misses[0] = (r.misses[0] || 0) + 1;
@@ -297,6 +272,7 @@ function ending(r) {
 function state(r) {
   const c = r.rules, won = d => !!(d && d.final && d.ok), die = (kind, d) => (d ? Object.assign({ kind }, d) : null), say = (k, def) => (str(c[k]).trim() ? str(c[k]) : def);
   const last = r.now || r.done[r.done.length - 1], j = r.judge && { stop: 0, kind: r.judge.kind, seq: r.judge.seq, result: r.judge.result, bad: r.judge.bad, done: r.judge.done };
+  if (j && r.judge.peek) j.peek = r.judge.peek;
   const out = {
     v: 1, enabled: true, sessionId: r.start ? '1' : null, stateVersion: r.ver, pet: r.pet, phase: phase(r), canRoll: canRoll(r),
     road: { now: r.now, over: r.over, nodeId: String(last), chapterId: '1' }, answers: r.done.map(n => ({ stop: n, nodeId: String(n), kind: null, payload: null })),
