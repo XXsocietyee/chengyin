@@ -73,6 +73,8 @@ public class RegistrationQueryApplication {
     @Autowired(required = false)
     private com.chengyinhub.business.service.IUserInvoiceService userInvoiceService;
     @Autowired(required = false)
+    private com.chengyinhub.business.mapper.CmsTopicMapper cmsTopicMapper;
+    @Autowired(required = false)
     private com.chengyinhub.business.mapper.PlayerBadgeMapper playerBadgeMapper;
     @Autowired(required = false)
     private com.chengyinhub.business.mapper.TopicRouteSessionMapper topicRouteSessionMapper;
@@ -465,6 +467,7 @@ public class RegistrationQueryApplication {
             list = filtered;
             attachOwners(list, topics, activities);
         }
+        attachTicketLook(topics);
         Map<Long, RefundApplication> latestRefunds = latestRegistrationRefunds(member_id);
         for (CmsRegistration reg : list) {
             attachRefundInfoForList(reg);
@@ -494,6 +497,24 @@ public class RegistrationQueryApplication {
             return perkLedgerService.entitlementRowNames(chapterIds);
         } catch (RuntimeException e) {
             return null;
+        }
+    }
+
+    /** 票夹要先知道这张票的外观、配色和有没有掷骰;外观和公开主题列表同一份 lookJson,一次批量读。 */
+    private void attachTicketLook(Map<Long, Optional<CmsTopic>> topics) {
+        Map<Long, CmsTopic> byId = new HashMap<>();
+        for (Optional<CmsTopic> one : topics.values()) one.ifPresent(topic -> byId.put(topic.getId(), topic));
+        if (cmsTopicMapper == null || byId.isEmpty()) return;
+        for (CmsTopic topic : byId.values()) {
+            try {
+                if (com.chengyinhub.business.service.support.DiceRunRules.published(topic.getJourneyRulesJson()) != null) topic.setDiceOn(true);
+            } catch (IllegalArgumentException unreadable) {
+                logger.warn("我的报名:掷骰配置读不出来,当没开 topicId={}", topic.getId());
+            }
+        }
+        for (Map<String, Object> row : cmsTopicMapper.selectTicketFaceByIds(new ArrayList<>(byId.keySet()))) {
+            Object look = row.get("lookJson");
+            byId.get(((Number) row.get("id")).longValue()).setLookJson(look == null ? null : String.valueOf(look));
         }
     }
 

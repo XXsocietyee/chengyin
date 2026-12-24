@@ -1,6 +1,6 @@
 'use strict'
 const test = require('node:test'), assert = require('node:assert')
-const { layout, spread, MAX } = require('../engine/layout.js'), F = require('../engine/fields.js')
+const { fitScale } = require('../../../core/canvas.js'), { layout, spread } = require('../engine/layout.js'), F = require('../engine/fields.js')
 const { createGame } = require('../engine/game.js'), { rng } = require('../engine/sim.js'), { createShake, tiltOf } = require('../engine/sense.js')
 const { RUN, reply } = require('../demo.js')
 
@@ -32,7 +32,7 @@ for (const how of ['shake', 'tilt', 'finger', 'still', 'table']) {
   })
 }
 test('同一个种子，两局一模一样', () => { assert.equal(play(RUN.hp, SIZE[0], 5, 'still', 60), play(RUN.hp, SIZE[0], 5, 'still', 60)) })
-test('空心之间、空心和墙、空心和宠物之间，球都过得去；画布不超 1365', () => {
+test('空心之间、空心和墙、空心和宠物之间，球都过得去；画布按统一的倍数', () => {
   for (const size of SIZE.concat([[375, 667], [412, 1000]])) for (let hp = 1; hp <= 5; hp++) for (let sta = 1; sta <= 5; sta++) for (const zero of [['hp'], ['sta'], ['hp', 'sta']]) {
     const l = layout(size[0], size[1], 3, F.job({ ...RUN.all, zero, stat: { hp: zero.includes('hp') ? 0 : 1, sta: 0 }, healTo: { hp, sta, hits: 3 } })), r = l.s * 9, at = JSON.stringify([size, hp, sta, zero])
     l.targets.forEach((p, i) => {
@@ -40,7 +40,7 @@ test('空心之间、空心和墙、空心和宠物之间，球都过得去；�
       assert.ok(Math.hypot(p.x - l.pet.x, p.y - l.pet.y) - r - l.pet.r > 2 * l.R, '宠物 ' + at)
       l.targets.slice(i + 1).forEach((q) => assert.ok(Math.hypot(p.x - q.x, p.y - q.y) - 2 * r > 2 * l.R, '缝 ' + at + ' ' + (Math.hypot(p.x - q.x, p.y - q.y) - 2 * r)))
     })
-    assert.ok(l.canvas.pw <= MAX && l.canvas.ph <= MAX)
+    assert.ok(Math.abs(l.canvas.pw / l.canvas.width - fitScale(l.canvas.width, l.canvas.height, 3)) < .01 && Math.max(l.canvas.pw, l.canvas.ph) <= 4096)
   }
   assert.equal(spread(10).length, 10)
 })
