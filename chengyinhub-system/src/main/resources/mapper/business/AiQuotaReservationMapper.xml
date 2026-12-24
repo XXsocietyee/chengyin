@@ -36,7 +36,7 @@
   </select>
   <update id="requestAsrNotSentRefund">
     update ai_quota_reservation set state='REFUND_DUE',stage='ASR_NOT_SENT',
-      decision_reason='ASR_NOT_SENT',next_attempt_at=now(3),completed_at=null,updated_at=now(3)
+      decision_reason='ASR_NOT_SENT',next_attempt_at=date_sub(now(3),interval 1 second),completed_at=null,updated_at=now(3)
     where receipt_key=#{receipt} and fence_version=#{fence} and owner_token is null
       and state in ('PREPARED','RESERVED','UNCERTAIN','RETAINED')
       and stage in ('PRE_RESERVE','ASR_STARTED')
