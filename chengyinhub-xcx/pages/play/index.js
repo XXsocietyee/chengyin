@@ -1263,7 +1263,7 @@ Page({
       success: result => { if (result.confirm && this._isPlayAccountCurrent() && store === this._routeActions
         && sessionKey === this._sessionKey() && runtime === String((this._routeState || {}).sessionId || '')) this._resolveRouteAction(kind, nodeId); },
     });
-    this.setData({ routeNotice: '路线状态有更新，正在同步…' });
+    if (!(this.data.dice || {}).on) this.setData({ routeNotice: '路线状态有更新，正在同步…' });   // 开了掷骰的不出这条：自己就同步好了，没同步上才说
     this.refreshRouteState();
     return true;
   },
@@ -8251,7 +8251,7 @@ Page({
   // P0 券断链修复:落袋可见(文案+重震动)+ 可点击一跳到卡券包;停留 5s 给足点击窗口
   // M11 掉落分级·重:券=独立 couponBurst 彩带+重震动,不并入完成庆祝语义
   showCoupon(text) {
-    motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });   // 动效分级:券=重
+    motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion }); if ((this.data.dice || {}).on) { this.diegetic('已放入卡券包'); return; }   // 动效分级:券=重
     const colors = ['#FFFFFF', '#FFFFFF', '#FFFFFF', '#EEEEEE'];
     const couponBurst = [];
     for (let i = 0; i < 22; i++) couponBurst.push({ i, left: Math.round(Math.random() * 100), color: colors[i % colors.length], dur: (1.4 + Math.random() * 1.2).toFixed(2), delay: (Math.random() * 0.4).toFixed(2) });
@@ -8465,7 +8465,7 @@ Page({
     cyToast(reducedMotion ? '已减少动态效果' : '已恢复动态效果');
   },
   _triggerCelebration(moment) {
-    if (!moment) return;
+    if (!moment) return; const won = this.data.medal || {}; if (won.show && (this.data.dice || {}).on) { this.setData({ 'medal.show': false }); this.diegetic('解锁徽章：' + won.name); if (won.coupon) this.showCoupon(won.coupon); }   // 开了掷骰的不出勋章整屏,护照里有
     this._celebrationSeq = (this._celebrationSeq || 0) + 1;
     this.setData({ celebrationEvent: moment + ':' + this._celebrationSeq });
   },
