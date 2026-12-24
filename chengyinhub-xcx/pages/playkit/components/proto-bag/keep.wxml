@@ -1,0 +1,23 @@
+<!-- 一张小收藏:星图徽章 / 天气徽章 / 车票 / 邮票。到站飞入和解锁徽章那一条共用 -->
+    <view wx:if="{{fly.fam === 'stardust'}}" class="tok" aria-hidden="true">
+      <view class="tok__disc{{dice ? ' is-dice' : ''}}"><view class="tok__pic"><image wx:if="{{fly.pic}}" class="tok__img" src="{{fly.pic}}" mode="aspectFill" /></view><image class="tok__sky" src="{{fly.sky}}" /></view>
+      <text class="tok__n" max-lines="1" overflow="ellipsis">{{fly.name}}</text>
+    </view>
+    <view wx:elif="{{fly.fam === 'survival'}}" class="pin" aria-hidden="true">
+      <view class="pin__b"><view class="pin__en" style="{{fly.pinStyle}}"><image class="pin__ic" src="{{fly.pinIc}}" /></view></view>
+      <view class="pin__rb"><text class="pin__t" max-lines="1" overflow="ellipsis">{{fly.name}}</text></view>
+    </view>
+    <view wx:elif="{{fly.fam === 'cyber'}}" class="tkt" aria-hidden="true">
+      <view class="tkt__c">
+        <view class="tkt__band"><text class="tkt__ln">{{fly.line}}</text></view>
+        <view class="tkt__body"><text class="tkt__b" max-lines="1" overflow="ellipsis">{{fly.name}}</text></view>
+        <view class="tkt__mag"></view>
+      </view>
+    </view>
+    <view wx:else class="pst" aria-hidden="true">
+      <view class="pst__in">
+        <view class="pst__pic"><image wx:if="{{fly.pic}}" class="pst__img" src="{{fly.pic}}" mode="aspectFill" /></view>
+        <text class="pst__b" max-lines="1" overflow="ellipsis">{{fly.name}}</text>
+        <view class="pst__ft"><text>{{fly.city}}</text><text>{{fly.no}}</text></view>
+      </view>
+    </view>

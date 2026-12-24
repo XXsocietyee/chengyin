@@ -127,6 +127,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (this.data.dice.on) this.setData({ 'dice.own': [own.lo, own.hi] })
     this._quizRects(['#chapter-block-' + this.data.chapterParas[own.hi].i], (box, [r]) => {
       const node = box && box.node
+      if (this.data.sky && this.data.dice.on) { end(false); return }   // 手机上就地开，不叫滚：这时列表锁着，锁着的一叫滚就归零、翻回第一章（12-24 真机，见 story-tail.js _storyTo）
       if (!node || typeof node.scrollTo !== 'function' || !r || !(r.height > 0)) { end(false); return }
       const to = Math.max(this.data.dice.on ? box.scrollTop : 0, Math.round(box.scrollTop + r.bottom - h * (this.data.dice.on ? AIM_DICE : AIM) / 844)), far = Math.abs(to - box.scrollTop) > 1
       if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })   // 不用滚也叫一次：正在滑的停下来
@@ -348,7 +349,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
       const again = () => { if (left > 0) setTimeout(() => this._quizSpot(q, left - 1), TRY_MS) }
       if (!box || !box.node || !r) { if (box) this._quizLost(box, q.top); again(); return }
       const to = Math.max(0, Math.round(box.scrollTop + r.top - want)), far = Math.abs(to - box.scrollTop) > 1
-      if (far && (q.went !== to || Math.abs(box.scrollTop - q.sat) > 1) && left > 0) { q.went = to; q.sat = box.scrollTop; box.node.scrollTo({ top: to, animated: false }); again(); return }
+      if (far && (q.went !== to || Math.abs(box.scrollTop - q.sat) > 1) && left > 0) { q.went = to; q.sat = box.scrollTop; this._storyTo(box.node, { top: to, animated: false }); again(); return }
       Object.assign(this._quizLaid, { top: r.top, scroll: box.scrollTop })
       const at = q.read.at, x = r.fly ? r.fly.x : r.left + r.width / 2, y = r.fly ? r.fly.y : r.top + r.height / 2, was = q.spot, off = was ? Math.max(Math.abs(x - was.x), Math.abs(y - was.y)) : 9
       if (at && at.w > 0 && off > 0.1) { q.spot = { x, y }; const w = this.data.dice.on ? DOT : r.width; this._quizSync({ home: r.fly || { x: x - w / 2, y: y - w * at.h / at.w / 2, w } }) }
@@ -368,7 +369,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
         if (Date.now() >= this._quizFly + TRY_MS) return
         if (box && box.node && r) {
           const by = (r.fly ? r.fly.y : r.top + r.height / 2) - spot.y
-          if (Math.abs(by) > 1) box.node.scrollTo({ top: Math.max(0, Math.round(box.scrollTop + by)), animated: false })
+          if (Math.abs(by) > 1) this._storyTo(box.node, { top: Math.max(0, Math.round(box.scrollTop + by)), animated: false })
         }
         setTimeout(look, TRY_MS)
       })
@@ -386,7 +387,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
       if (!box || !box.node || this._quizNow && !this._quizNow.done || this._quizLaid !== l) return
       if (this._quizLost(box, l.scroll)) { this._quizLater(l); return }
       if (!r || Math.abs(box.scrollTop - l.scroll) > 2) return
-      if (Math.abs(r.top - l.top) > 1) { l.scroll = Math.round(box.scrollTop + r.top - l.top); box.node.scrollTo({ top: l.scroll, animated: false }) }
+      if (Math.abs(r.top - l.top) > 1) { l.scroll = Math.round(box.scrollTop + r.top - l.top); this._storyTo(box.node, { top: l.scroll, animated: false }) }
     })
     this._quizLead()
     return true
@@ -433,7 +434,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
         if (off()) return
         const node = box && box.node
         if (!node || typeof node.scrollTo !== 'function' || !(box.height > 0)) { again(); return }
-        const H = box.height, go = (top) => { led.went = top; calm = 0; node.scrollTo({ top, animated: !this.data.reducedMotion }) }
+        const H = box.height, go = (top) => { led.went = top; calm = 0; this._storyTo(node, { top, animated: !this.data.reducedMotion }) }
         if (!r || !(r.height > 0)) { if (looks > 2 && looks % 2 && box.scrollTop + H < box.scrollHeight - 1) go(Math.round(box.scrollTop + H / 2)); again(); return }   // 还在很下面，量不到：先往下走半屏
         const floor = H - Math.max(pad(edges({ page: { top: 0, height: H }, bottoms: low })), pad(this.data.dice.edge || { bottom: 0 }))
         const top = Math.round(box.scrollTop + r.bottom - (box.top || 0) - floor)
@@ -454,7 +455,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
   /** 滚动区自己回到了最上面（手机上整章重铺以后会）：放回 top。true = 放了 */
   _quizLost(box, top) {
     if (!box || !box.node || !this.data.dice.on || !(top > 2) || box.scrollTop >= 1) return false
-    box.node.scrollTo({ top, animated: false })
+    this._storyTo(box.node, { top, animated: false })
     return true
   },
   /** 同一章重铺了一遍，或者题刚收走：还停在 top。先直接放一次，免得露出最上面那一帧；手机上晚一拍才回到 0，再看两眼 */
@@ -471,7 +472,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
       this._quizLost(box, top)
       if (left) setTimeout(() => look(left - 1), TRY_MS)
     })
-    if (this._quizBox && typeof this._quizBox.scrollTo === 'function') this._quizBox.scrollTo({ top, animated: false })
+    if (this._quizBox && typeof this._quizBox.scrollTo === 'function') this._storyTo(this._quizBox, { top, animated: false })
     look(3)
   },
   /** 掷骰：做完的题去到站，等的时候停在做完那一屏，不出那张老卡。没到成的放回没做完，再点这一站时走现有弹窗（申诉、改去）。true = 接住了 */

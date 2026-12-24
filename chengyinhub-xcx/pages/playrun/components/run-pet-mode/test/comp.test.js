@@ -21,7 +21,7 @@ async function lose(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s
 it('玩完：盖了章的纸停在举起的手上面，矮屏也不盖住它；路牌整块在正中', async () => {
   for (const [w, h] of [[390, 844], [320, 568]]) {
     const x = open({ data: Object.assign(arrive(), { leg: leg('strike', { m: 0, arrived: true, got: true, thing: 'sign' }) }) }, { size: { w, h } }); await x.e.clock.wait(2500); x.cls('rm__part').forEach(q => x.i.tap(q)); x.i.self.over({ win: true }); await x.e.clock.wait(3000);
-    const c = x.i.self.cam(), q = x.drawn.find(d => d.id === 'paper'), t = c.tall * q.near, low = c.hor + (c.foot - c.hor) * q.near - q.up * t; assert.strictEqual(c.h, h); assert(low <= c.foot - c.tall * 1.05, w + ' 纸的下沿 ' + low + '，手在 ' + (c.foot - c.tall * 1.05)); const p = x.i.self.pr; assert(Math.abs(p.x + 2.9) < .01, '路牌偏右 ' + p.x); clean(x);
+    const c = x.i.self.cam(), q = x.drawn.find(d => d.id === 'paper'), t = c.tall * q.near, low = c.hor + (c.foot - c.hor) * q.near - q.up * t; assert.strictEqual(c.h, h); const b = x.i.self.body(), hand = b.top - c.tall * .07; /* 各只高矮不一，按它自己的头顶量 */ assert(low <= hand + .01 && low > hand - c.tall * .1, w + ' 纸的下沿 ' + low + '，手在 ' + hand); const p = x.i.self.pr; assert(Math.abs(p.x + 2.9) < .01, '路牌偏右 ' + p.x); clean(x);
   }
 });
 it('二十面骰头一回进：没掷以前不报停稳，示范圈留着，五秒再示范一次', async () => {

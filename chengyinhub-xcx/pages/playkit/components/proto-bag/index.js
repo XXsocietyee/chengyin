@@ -10,7 +10,7 @@ const { tabDirection } = require('../../../../behaviors/content-fit.js');
 const { haptic } = require('../../../../utils/motion.js');
 const { motionScale } = require('../../../../utils/motion-scale.js');
 const { hostPage, pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
-const { isDice, lookKind, inkUrl } = require('../../../../components/proto-pop/deckle.js');
+const { isDice, lookKind, inkUrl, sheetUrl } = require('../../../../components/proto-pop/deckle.js');
 const { toList, svgUri, stampModel, bagSkin, lookFamily, lookPalette } = require('./stamps.js');
 
 // 读数卡:原型 hp / sta / luck 三格,图标与色(games.css .stats__c--*)按 key 认,其余属性用星
@@ -79,9 +79,10 @@ if (typeof Component === 'function') Component({
     show: { type: Boolean, value: false },
     anchor: { type: String, value: '.ptb-bag' },
     sheetTop: { type: Number, value: 0 },
+    drop: { type: Object, value: null },   /* 掷骰局刚解锁的徽章 { text, badges:[{code,name}] };没有就是 null */
     carol: { type: Object, value: null },   /* 圣诞颂歌边走边拾的六格(carol-pick 的 bag 事件,carol-items.view):有它就由它占「物品」页 */
   },
-  data: { sheetLook: '', stats: [], stamps: null, counts: { items: 0, pending: 0, stamps: 0, empty: true, pips: false }, empties: [], pips: [], gridItems: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '', ms: 1, dice: '', diceCls: '', inkA: '', inkB: '' },
+  data: { sheetLook: '', stats: [], stamps: null, counts: { items: 0, pending: 0, stamps: 0, empty: true, pips: false }, empties: [], pips: [], gridItems: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '', ms: 1, dice: '', diceCls: '', inkA: '', inkB: '', badge: null },
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const carol = this.data.carol;
@@ -103,6 +104,7 @@ if (typeof Component === 'function') Component({
       this.setData({ dice, diceCls: dice ? ' is-dice look-dice pb--' + dice : '', inkA: ink(false), inkB: ink(true) });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
+    drop(v) { if (v) this._dropIn(v); else this._dropOut(); },
     carol() { this.setData({ bag: this.data.bag }); },   /* 圣诞颂歌六格变了:按同一个 bag 观察器重算格子 */
     'tab, tabs': function (tab, tabs) {
       const i = Math.max(0, toList(tabs).findIndex((t) => t && t.key === tab));
@@ -240,22 +242,43 @@ if (typeof Component === 'function') Component({
       this.setData({ fly, flyPhase: 'picked', flyTo: '' }, () => this._flyToBag());
     },
     _flyToBag() {
+      this._toBag('.pb-fly__card', (to) => { this.setData({ flyPhase: 'tobag', flyTo: to }); this._flyT = setTimeout(() => this._flyEnd(), 680); });
+    },
+    /* 从 from 到顶栏背包的那一下 transform;量不到就往上走 */
+    _toBag(from, done) {
       if (!this._attached) return;
       const page = hostPage(this);
-      const go = (dx, dy) => {
-        if (!this._attached) return;
-        const to = 'translate(' + (Math.round(dx * 10) / 10) + 'px, ' + (Math.round(dy * 10) / 10) + 'px) rotate(11deg) scale(0.14)';
-        this.setData({ flyPhase: 'tobag', flyTo: to });
-        this._flyT = setTimeout(() => this._flyEnd(), 680);
-      };
+      const go = (dx, dy) => { if (this._attached) done('translate(' + (Math.round(dx * 10) / 10) + 'px, ' + (Math.round(dy * 10) / 10) + 'px) rotate(11deg) scale(0.14)'); };
       if (!page || typeof page.createSelectorQuery !== 'function' || typeof this.createSelectorQuery !== 'function') { go(0, -480); return; }
       page.createSelectorQuery().select('.ptb-bag, .dice-ic').boundingClientRect((bag) => {
-        this.createSelectorQuery().select('.pb-fly__card').boundingClientRect((card) => {
+        this.createSelectorQuery().select(from).boundingClientRect((card) => {
           if (!bag || !card || !(bag.width > 0) || !(card.width > 0)) { go(0, -480); return; }
           go(bag.left + bag.width / 2 - (card.left + card.width / 2), bag.top + bag.height / 2 - (card.top + card.height / 2));
         }).exec();
       }).exec();
     },
+    /* 徽章那一条:小收藏的落下、盖印、缩进背包和到站飞入同一套时刻;停多久由玩家定 */
+    _dropIn(v) {
+      clearTimeout(this._dropT);
+      const b = toList(v.badges)[0] || {}, look = this.data.lookClass, m = stampModel([{ id: b.code || 'badge', name: b.name, done: true }], look, ''), r = m.rows[0];
+      const list = m.hidden ? [] : [{ key: r.key, fam: m.fam, pinStyle: m.pinStyle, pinIc: m.pinIc, name: r.name, pic: '', sky: r.sky || '', no: '', city: '', line: '' }], rm = this.data.reducedMotion;
+      this.setData({ badge: { text: v.text || '', pal: lookPalette(look), list, on: rm, out: false, phase: rm ? 'marked' : 'drop', to: '', paper: m.fam === 'paper' ? sheetUrl(358, 132, 11, look) : '' } });
+      if (rm) return;
+      this._dropT = setTimeout(() => { if (!this._attached || !this.data.badge) return; this.setData({ 'badge.on': true, 'badge.phase': 'in' }); this._dropT = setTimeout(() => { if (this._attached && this.data.badge) this.setData({ 'badge.phase': 'marked' }); }, 520); }, 32);
+    },
+    _dropOut() {
+      if (!this.data.badge || this.data.badge.out) return;
+      clearTimeout(this._dropT);
+      if (this.data.reducedMotion) { this.setData({ badge: null }); return; }
+      this.setData({ 'badge.out': true });
+      this._toBag('.pb-drop__i', (to) => {
+        if (!this.data.badge || !this.data.badge.out) return;
+        this.setData({ 'badge.phase': 'tobag', 'badge.to': to });
+        this._dropT = setTimeout(() => { if (this._attached) this.setData({ badge: null }); }, 680);
+      });
+    },
+    onDropOpen() { this.triggerEvent('dropopen'); },
+    onDropNext() { this.triggerEvent('dropnext'); },
     _flyEnd() { if (this._attached) this.setData({ fly: null, flyPhase: 'drop', flyTo: '' }); },
   },
   lifetimes: {
@@ -270,6 +293,7 @@ if (typeof Component === 'function') Component({
       clearTimeout(this._enterT);
       clearTimeout(this._sheetT);
       clearTimeout(this._flyT);
+      clearTimeout(this._dropT);
     },
   },
 });

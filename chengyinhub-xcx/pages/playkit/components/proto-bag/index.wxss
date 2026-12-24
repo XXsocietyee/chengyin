@@ -1,4 +1,5 @@
 @import "../../style/same-accusation.wxss";
+@import "../../../../components/proto-pop/palette.wxss";
 /* 原型背包(games.css .bag2 / .stats / .stamprow / .itile,popskin.css .tok / .pin / .tkt,world.css 的 .sh__top):
    计算样式 px × 750/390 换 rpx。颜色读外观变量 --lk-*(页面根 .play 上的 look--*),没选外观的老主题落回玩家弹层色。
    原型里的 rgba(127,127,127,α) 中性灰是外观无关的定值,逐行标 ds-ok。 */
@@ -211,3 +212,28 @@
 .pb--cyber { --pb-bg: #0B0C0F; } /* ds-ok */
 .pb--cyber .pb-x { border-radius: 19rpx; background: #262830; } /* ds-ok */
 .look-dice .tkt__c::after { content: ""; position: absolute; left: 91%; top: 64%; width: 14rpx; height: 14rpx; margin: -7rpx 0 0 -7rpx; border-radius: 50%; background: #121317; } /* ds-ok 打孔 */
+/* 解锁徽章那一条:底是同一套半屏的料子(单放一层,收走时先淡),小收藏和飞入那张同一张。位置同原来的掉落卡 */
+.pb-drop { position: fixed; left: 32rpx; right: 32rpx; bottom: calc(220rpx + env(safe-area-inset-bottom)); z-index: 120; display: flex; flex-direction: row; align-items: center; gap: 27rpx; padding: 31rpx; box-sizing: border-box; color: var(--pb-ink); opacity: 0; transition: opacity .36s linear; } /* ds-ok */
+.pb-drop.is-in { opacity: 1; }
+.pb-drop.is-rm { opacity: 1; transition: none; }
+.pb-drop__bg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 50rpx; transition: opacity .2s linear; } /* ds-ok */
+.pb-drop__i, .pb-drop__c { position: relative; }
+.pb-drop__i { flex: none; width: 180rpx; display: flex; justify-content: center; }
+.pb-drop__c { flex: 1; min-width: 0; transition: opacity .2s linear; }
+.pb-drop.is-out { pointer-events: none; }
+.pb-drop.is-out .pb-drop__bg, .pb-drop.is-out .pb-drop__c { opacity: 0; }
+.pb-drop .pb-fly__card.is-in, .pb-drop .pb-fly__card.is-marked { transform: translateY(0) rotate(-3deg) scale(1); }
+.pb-drop.is-rm .pb-fly__card { opacity: 1; transform: none; transition: none; }
+.pb-drop__t { display: block; font-size: 31rpx; font-weight: 600; line-height: 1.4; } /* ds-ok */
+.pb-drop__s { display: block; margin-top: 4rpx; font-size: 24rpx; line-height: 1.45; color: var(--pb-mute); } /* ds-ok */
+.pb-drop__a { display: flex; flex-direction: row; gap: 15rpx; margin-top: 19rpx; }
+.pb-drop .pb-sbtn { display: flex; align-items: center; justify-content: center; height: 88rpx; padding: 0 15rpx; font-size: 28rpx; font-weight: 600; white-space: nowrap; } /* ds-ok */
+.pb-drop .pb-sbtn.pri { flex: 1.5; }
+.pb--stardust .pb-drop__bg { background: #12131C; box-shadow: inset 4rpx 4rpx 8rpx -4rpx rgba(0,214,255,.6), inset -4rpx -4rpx 8rpx -4rpx rgba(255,96,64,.55), 0 46rpx 115rpx rgba(0,0,0,.4); } /* ds-ok 同半屏的边光 */
+.pb--paper .pb-drop__bg { border-radius: 0; background-size: 100% 100%; background-repeat: no-repeat; box-shadow: 0 0 62rpx -12rpx var(--lkp-lift, rgba(40,24,6,.34)); } /* ds-ok */
+.pb-drop.pb--paper .pb-sbtn { letter-spacing: 3rpx; } /* ds-ok */
+.pb-drop.pb--paper .pb-drop__t { font-family: "Songti SC", "STSong", "Noto Serif SC", serif; font-weight: 700; }
+.pb--survival .pb-drop__bg { background: var(--lk-bg, #14181A); box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-a, rgba(0,214,255,.42)), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-b, rgba(255,110,70,.38)), 0 54rpx 135rpx var(--lkp-drop, rgba(0,0,0,.34)); } /* ds-ok */
+.pb--survival .pb-drop__bg::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; background: var(--lkp-wx, rgba(30,38,48,.62)); } /* ds-ok 一层天气,底下垫实 */
+.pb--cyber .pb-drop__bg { border-radius: 42rpx; background: #17181C; box-shadow: inset 0 10rpx 0 var(--lk-a, #F3E600), 0 58rpx 154rpx rgba(0,0,0,.5); } /* ds-ok */
+.pb-drop.pb--cyber .pb-fly__mark { display: none; } /* 票上已经打了孔,字不压名字 */

@@ -1,0 +1,8 @@
+{
+  "component": true,
+  "styleIsolation": "isolated",
+  "usingComponents": {
+    "list-sheet": "/pages/playkit/components/list-sheet/index",
+    "cy-icon": "/components/cy/icon/index"
+  }
+}
