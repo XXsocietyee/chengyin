@@ -54,12 +54,24 @@ function open(o) {
     if (st.gl) list.forEach((c) => c && P.drop(c));   // 已经在显卡里了
     return true;
   }
+  const here = new Array(n).fill(false);   // 到了的，取不到的也算（写着字的卡）
+  const size = new Array(n).fill(0);       // 已经给显卡的那张多大
+  // 开着掷骰的：到一张出一张。还没到的照到了的那几张的宽比高占位，免得齐了以后整排挪
+  function part(i) {
+    here[i] = true;
+    const known = imgs.filter(Boolean).map(P.ratio), mid = known.length ? known.reduce((s, v) => s + v, 0) / known.length : 1;
+    const R = m.place(imgs.map((im, k) => (im ? P.ratio(im) : here[k] ? 1.25 : mid)));
+    if (!give(R.map((r, k) => (k === i ? put(k, r) : null)))) return;
+    size[i] = side(R[i]);
+    m.part(R, here, here.map((on, k) => on && !imgs[k]));
+    kick();
+  }
   function start() {
     if (open_ || dead) return;
     open_ = true;
     for (let i = 0; i < n; i += 1) plain[i] = !imgs[i];
     const ar = imgs.map((im) => (im ? P.ratio(im) : 1.25));
-    if (!give(m.place(ar).map((r, i) => put(i, r)))) return;   // 先有图，再亮出来：重进时一亮就要存成品图
+    if (!give(m.place(ar).map((r, i) => (size[i] && Math.abs(side(r) / size[i] - 1) < 0.1 ? null : put(i, r))))) return;   // 先有图，再亮出来：重进时一亮就要存成品图
     imgs.forEach(freeImage);   // 原图用完就放
     imgs.fill(null);
     m.ready(ar, plain);
@@ -70,7 +82,7 @@ function open(o) {
       if (dead) { freeImage(im); return; }
       left -= 1;
       if (im && im.width && im.height) imgs[i] = im;
-      if (!open_) { if (!left) start(); return; }
+      if (!open_) { if (!left) start(); else if (o.dice) part(i); return; }
       if (!imgs[i]) return;
       // 来晚了：占着原来的位置换上去
       plain[i] = false;

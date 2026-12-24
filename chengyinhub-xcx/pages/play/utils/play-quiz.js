@@ -5,6 +5,7 @@
 //   playKit.quiz  'on' 新题面接着 | 'wait' 先不出（取分包、等玩家读完、等骰子那一场演完）| 空 = 现有面板
 //   quiz          { show 页面根上那一个开着, lock 正文不让滚, veil 正文收起（ms 毫秒淡掉，第 lo 到 hi 段一下子收）, fold 正往回收, kept 收回去过、外壳留着, data 给外壳的 }
 const { TYPE_OF, pickPlayKit } = require('./playkit-view.js')
+const { qaOptions } = require('./playkit-questo.js')
 const { mineMap, saidParas } = require('./story-continuous.js')
 const { doneStopCard, compassView } = require('./flow-walk.js')
 const storyResume = require('./story-resume.js')
@@ -61,7 +62,7 @@ function methods(req) {
     const fail = () => { this._quizP = null; if (this._quizHeld && !this._playDisposed) { this._quizOld = this._quizHeld; this._quizAgain() } }   // 正等着它的那一站马上用现有面板
     try {
       this._quizP = Promise.all([require.async('../../playrun/components/q-shell/contract.js'), require.async('../../playrun/story/quiz.js')]).then(([c, live]) => {
-        Object.assign(this, live.methods({ passed, lookOf, mineMap, req, compassView })); this._quizC = c; this._quizP = null; this._quizAgain()
+        Object.assign(this, live.methods({ passed, lookOf, mineMap, req, compassView, opts: qaOptions })); this._quizC = c; this._quizP = null; this._quizAgain()
       }).catch(fail)
       require.async('../../playrun/core/haptic.js').then((h) => { this._quizFeel = h }, () => {})
       return true
@@ -141,6 +142,7 @@ function methods(req) {
     const kit = state && state.kit, q = this._quizNow
     this._quizRaw = state
     if (!kit) return state
+    if (!q && kit.type === 'qa') this._quizPics(null, kit)
     const key = this._quizKey(kit), on = Object.assign({}, state, { quiz: 'on', show: true, card: false, pop: false })
     if (q && q.key === key && this.data.playKit.quiz === 'on') {
       if (q.done) { if (state.readyForBase && !this.data.playKit.readyForBase && this.data.dice.on) this._quizRest(key, SOON_MS); return this.data.dice.on ? Object.assign(on, { show: false }) : on }
@@ -271,7 +273,7 @@ function methods(req) {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
+  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null; this._quizQuit() },
 
   /** 掷骰主题的新题面开着：断网、没交上都由它自己说 */
   _quizMine() { return !!(this.data.dice || {}).on && this._quizOn() },
@@ -311,6 +313,8 @@ function methods(req) {
   onQuizFeel(e) { if (this._quizFeel) this._quizFeel.play(e.detail.name) },
   /* 下面几个分包到了就换成真的：没开过新题面，也就没有要接的 */
   _quizFail() {},
+  _quizPics() {},
+  _quizQuit() {},
   _quizTail() { return false },
   /** 完成卡后面接着那一站的回复。这一次进来答的在内存里，退出过的从手机里取；读不到就不显示 */
   _quizParas(nodeId, story, add) {

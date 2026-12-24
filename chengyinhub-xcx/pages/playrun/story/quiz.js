@@ -5,6 +5,7 @@ const { current: petNow } = require('../../../utils/pet-choice.js')
 const { createStepCheck } = require('../core/step-check.js')
 const { edges, pad } = require('./page-edges.js')
 const { penX: page } = require('../components/q-story/engine/model.js')
+const ahead = require('../components/q-image/engine/ahead.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
@@ -41,9 +42,20 @@ function answerOf(kit, d, word) {
   return typeof d.input === 'string' ? text(d.input) : null
 }
 
-/** 参数是故事页那边的 { passed, lookOf, mineMap, req, compassView } */
-function methods({ passed, lookOf, mineMap, req, compassView }) {
+/** 参数是故事页那边的 { passed, lookOf, mineMap, req, compassView, opts：选项里的图变成能显示的地址 } */
+function methods({ passed, lookOf, mineMap, req, compassView, opts }) {
   const m = {
+  /* ---------- 照片题的图先取好 ---------- */
+  /** node 这一站的图；kit 是开了局以后服务器给的那一份，和 q-image 拿的同一个地址。只有开着掷骰的要 */
+  _quizPics(node, kit) {
+    const o = kit ? kit.options : node && !node.done && opts((((node.advancedConfig || {}).qa || {}).enabled && node.advancedConfig.qa.options) || [])
+    if (!this.data.dice.on || !Array.isArray(o) || kit && passed(kit)) return
+    const urls = o.map((x) => x.img).filter(Boolean)
+    if (urls.length > 1) ahead.want(urls)
+  },
+  /** 这一站答完了：下一站要是照片题，趁读回复先取 */
+  _quizNext(id) { const L = this.data.nodes || [], at = L.findIndex((n) => str(n.nodeId) === id); this._quizPics(L.slice(at + 1).find((n) => !n.done)) },
+  _quizQuit() { ahead.stop() },
   /* ---------- 开、换、关 ---------- */
   _quizOpen(key, kit, stop) {
     const node = this.data.advancedPlay.node || {}, q = this._quizNow = { key, kit, type: kit.type, nodeId: str(node.nodeId), stop, at: Date.now(), hints: [], top: this._storyTop }
@@ -198,7 +210,7 @@ function methods({ passed, lookOf, mineMap, req, compassView }) {
     else if (type === 'check') this._quizStep(q, p.payload)
     else if (type === 'gone') this._quizFolded(q)
     else if (type === 'ink') { q.ink = true; this._quizVeil(q) }
-    else if (type === 'read') { q.read = p; if (this._quizWrote(q)) this._dice.act('written', { stop: q.stop, said: this._quizInk(q) }); this._quizLay(q) }
+    else if (type === 'read') { this._quizNext(q.nodeId); q.read = p; if (this._quizWrote(q)) this._dice.act('written', { stop: q.stop, said: this._quizInk(q) }); this._quizLay(q) }
     else if (type === 'up') this._quizUp(q)
     else if (type === 'fallback') this._quizBack(true)
     else if (type === 'close') { if (this._landGo) this._landGo(); q.shut = !!q.stop; if (q.stop || q.fold) q.folded = true; this.closePlayKit() }

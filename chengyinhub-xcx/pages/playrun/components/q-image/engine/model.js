@@ -61,6 +61,7 @@ function createModel(o) {
   let label = '';
   let lost = false;
   if (many) g.me = new Array(n).fill(false);
+  if (o.dice) g.here = new Array(n).fill(false);   // 哪几张到了；只在等图的时候有
 
   /* ---------- 场。最外一圈格子永远空着：镜头拉远时贴图边上的值会被一直拉长 ---------- */
   function seg(a, b, pa, pb, rad) {
@@ -152,6 +153,16 @@ function createModel(o) {
     R.forEach((r, i) => { r.a = ((TILT[m] || [])[i] || 0) * (Math.PI / 180); });
     return R;
   }
+  /** 到了一张：先摆出来，还不能动手。here 哪几张到了，plain 哪几张是写着字的 */
+  function part(R, here, plain) {
+    if (g.ph !== 'load') return;
+    const old = g.R;
+    g.R = R;
+    light(plain);
+    if (!rm && g.inn > 0.2) { from = { R: old, to: R, t: T }; g.R = old; }
+    g.here = here.slice();
+    o.kick();
+  }
   // 图到齐了（或者等够了）。ar 每张宽比高，plain 哪几张是写着字的
   function ready(ar, plain) {
     if (g.ph !== 'load') return;
@@ -159,6 +170,7 @@ function createModel(o) {
     g.R = place(ar);
     light(plain || []);
     if (!rm && g.inn > 0.2) { from = { R: old, to: g.R, t: T }; g.R = old; }
+    g.here = null;
     g.ph = 'play';
     shown = T;
     if (tail) { const x = tail; tail = ''; restore(x); } else if (owed) demo();
@@ -460,14 +472,15 @@ function createModel(o) {
     if (g.ph === 'load') {
       // 图很快就到的话，占位的样子不露面；减弱动态时不明暗
       if (T - born > 0.25) g.inn = Math.min(1, g.inn + dt * 2.6);
-      g.oth = rm ? 0.5 : 0.5 + 0.2 * Math.sin((T - born) * 3.4);
-      return !rm || g.inn < 1;
+      if (g.here && g.inn > 0) { g.oth = 1; g.wave = rm ? 0.5 : 0.5 + 0.5 * Math.sin((T - born) * 2.4); } else g.oth = rm ? 0.5 : 0.5 + 0.2 * Math.sin((T - born) * 3.4);
+      if (!from) return !rm || g.inn < 1;
     }
     if (from) {
       const u = smooth(0, 0.4, T - from.t);
       g.R = from.to.map((b, i) => { const a = from.R[i]; return { x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), w: mix(a.w, b.w, u), h: mix(a.h, b.h, u), a: b.a }; });
       if (u >= 1) { g.R = from.to; from = null; if (owed) demo(); }
       go = true;
+      if (g.ph === 'load') return true;
     }
     if (g.inn < 1) { g.inn = Math.min(1, g.inn + dt * (rm ? 99 : 2.6)); go = true; }
     if (g.ph !== 'win' && g.ph !== 'end' && g.oth < 1) { g.oth = Math.min(1, g.oth + dt * 3); go = true; }
@@ -532,9 +545,9 @@ function createModel(o) {
 
   // 画面停着时不走帧，T 也停着。外面叫进来先对一次钟：不然停了几秒以后的第一笔会当成按住不动的「看」，示范一闪就过
   const fresh = (fn) => (...a) => { if (o.now && born != null) T = Math.max(T, o.now()); return fn(...a); };
-  g.R = place(new Array(n).fill(1));
+  g.R = place(new Array(n).fill(o.dice ? 0.8 : 1));   // 图还没到的占位：手机拍的多是竖的，到了不用换排
   const lines = () => rings.map((r) => r.Q).concat([line()]);
-  return { g, cw, line, lines, picks, submit: fresh(submit), place, ready: fresh(ready), light, down: fresh(down), move: fresh(move), up: fresh(up), cancel, choose: fresh(choose), rejoin: fresh(rejoin), receive: fresh(receive), restore: fresh(restore), demo: fresh(demo), skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
+  return { g, cw, line, lines, picks, submit: fresh(submit), place, part: fresh(part), ready: fresh(ready), light, down: fresh(down), move: fresh(move), up: fresh(up), cancel, choose: fresh(choose), rejoin: fresh(rejoin), receive: fresh(receive), restore: fresh(restore), demo: fresh(demo), skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
 }
 
 module.exports = { createModel, MATS };
