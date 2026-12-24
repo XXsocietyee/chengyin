@@ -8,6 +8,7 @@ const TONE = require('../../skins/passport-cyber.js');
 
 const TAU = Math.PI * 2, LEAN = .30;   // 图散开的那条边斜多少
 const SMALL = .0235;                   // 最小的字，页宽的倍数，和这本原来最小的一样
+const INKPX = 380;                      // 一枚章最多画多少像素：屏上够清楚，墨那一步不占太久
 const css = (c) => (c ? `rgb(${c.map((v) => Math.round(v * 255)).join(',')})` : TONE.solid);
 const count = (s) => [...String(s || '')].length;
 function box(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
@@ -28,7 +29,7 @@ function inlay(x, im, a, b, w, h, to, { k, make, W, edge }) {
     for (let i = 0; i <= m; i += 1) { const u = (i + 1) / (m + 1), z = gap * (.12 + .74 * u), q = w - (m - i) * gap - z; y.moveTo(q, 0); y.lineTo(q + (i < m ? z : z + s), 0); y.lineTo(q + (i < m ? z : z + s) - s, h); y.lineTo(q - s, h); y.closePath(); }
     y.fill();
   }
-  x.drawImage(c, a, b, w, h); c.width = c.height = 1;
+  y.getImageData(0, 0, 1, 1); x.drawImage(c, a, b, w, h); c.width = c.height = 1;
   x.save(); x.lineWidth = Math.max(1 / k, .8); x.strokeStyle = edge; x.globalAlpha = .9;
   if (!to) { box(x, a, b, w, h, r); x.stroke(); } else {
     if (to < 0) { x.translate(a * 2 + w, 0); x.scale(-1, 1); }
@@ -59,7 +60,7 @@ function etch(name, no, w, h, { edge, k, make }) {
 }
 // 一枚荧光章，外面晕开一圈。top、low 是日期上下两行；小到看不清的那行不印
 async function seal(x, top, low, a, b, d, seed, { k, date, make, rest, W }) {
-  const z = Math.round(d * k), c = make(z, z), s = make(24, 24), r = random(seed);
+  const z = Math.min(INKPX, Math.round(d * k)), c = make(z, z), s = make(24, 24), r = random(seed);
   await stamp(c, { stop: top || '', date, route: d * .0768 >= W * SMALL * .85 ? low || '' : '', ink: TONE.ink, seed }, rest);
   s.getContext('2d').drawImage(c, 2, 2, 20, 20); x.save(); x.translate(a, b); x.rotate((r() - .5) * .3);
   x.globalAlpha = .42; const g = d * 1.2; x.drawImage(s, -g / 2, -g / 2, g, g); x.globalAlpha = 1; x.drawImage(c, -d / 2, -d / 2, d, d); x.drawImage(c, -d / 2, -d / 2, d, d); x.restore(); c.width = c.height = s.width = s.height = 1; await rest();
@@ -70,7 +71,7 @@ function title(x, s, a, b, w, h, big) {
   L.forEach((t) => { x.fillText(t, a, y + f * .59); y += f * 1.18; });
 }
 // 字底下压暗一点，网纹不抢字
-function dim(x, a, b, w, h) { const g = x.createLinearGradient(a, 0, a + w, 0); g.addColorStop(0, shade(0)); g.addColorStop(.18, shade(.34)); g.addColorStop(.82, shade(.34)); g.addColorStop(1, shade(0)); x.fillStyle = g; x.fillRect(a, b, w, h); }
+function dim(x, a, b, w, h) { x.save(); x.translate(a + w / 2, b + h / 2); x.scale(w * .62, h * .62); const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, shade(.42)); g.addColorStop(.55, shade(.30)); g.addColorStop(1, shade(0)); x.fillStyle = g; x.fillRect(-1, -1, 2, 2); x.restore(); }
 
 /* 画一面。face = {stops, wide, up}：up 真是上页（图在右），下页图在左；wide 的上页只有图、下页只有字和章。站名写大字，章里是到站的时间，一面里站名只出现一次。
    o：{seed, no 这一面头一站是第几站, date, route, make, rest, k 放大几倍, lamps 两种灯色} */
@@ -99,7 +100,7 @@ async function chop(s, D, o) { const n = count(s.name), L = n > 6 ? lines(s.name
 /* ---------- 走过的那条线 ---------- */
 // 怎么拐、每站在哪。只有站的先后，不按真方位。回 {nodes, path, pic, cw, f}；pic 是线头落上去的那张图的框
 function track(names, b, W, image) {
-  const n = names.length, cells = n + (image ? 1 : 0), rows = Math.max(1, Math.ceil(cells / 5)); let cols = Math.ceil(cells / rows); if (image && n > 1 && n % cols === 0) cols += 1;
+  const n = names.length, cells = n + (image ? 1 : 0), rows = Math.min(4, Math.ceil(cells / 5)); let cols = Math.ceil(cells / rows); if (image && n > 1 && n % cols === 0) cols += 1;
   const cw = b.w / cols, rh = b.h / Math.ceil(cells / cols), nodes = [], path = [], cut = Math.min(cw * .2, rh * .2), most = Math.max(...names.map(count)), one = rh > W * .3; let pic = null;
   const f = clamp(Math.min(W * (n > 6 ? .036 : .046), (cw - W * .02) / Math.max(1, Math.ceil(most / 2))), W * SMALL, W * .06), room = f * 1.2 * (most * f > cw - W * .02 ? 2 : 1);
   names.forEach((name, i) => {

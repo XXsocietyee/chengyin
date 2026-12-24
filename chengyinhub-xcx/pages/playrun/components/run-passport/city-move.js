@@ -16,7 +16,7 @@ function unfold(t, f, [su, cu], flip = T.pass.flip) {
   const { cover, rest } = T.pass, end = Math.max(cover[1], ...flip.map(([a, d]) => a + d)), set = f(su);
   if (t < end) {
     const o = f(su * u01(t, ...cover)), c = f(cu), k = t < cover[1] ? 0 : u01(t, cover[1], rest[0]);
-    return { ...o, ...riffle(t, flip, -flip.length), sweep: mix(o.sweep, c.sweep, k), shine: mix(o.shine, c.shine, k), show: [0, 0], pop: 0, blank: flip.length > 0 };
+    return { ...o, ...riffle(t, flip, -flip.length), sweep: mix(o.sweep, c.sweep, k), shine: mix(o.shine, c.shine, k), flow: c.flow, show: [0, 0], pop: 0, blank: flip.length > 0 };
   }
   const v = t < rest[0] ? cu : mix(cu, 1, u01(t, ...rest)); return { ...f(v), ...(v < su && { q: set.q, v: set.v }) };
 }

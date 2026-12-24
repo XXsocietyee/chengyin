@@ -180,14 +180,11 @@ async function empty({ seed, Z, D, k, make, rest }) {
   const { W, H } = Z, c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d');
   x.fillStyle = mask.none; x.fillRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; x.lineJoin = x.lineCap = 'round'; await mesh(x, W, H, D, random(seed + 7), rest); return c;
 }
-/* 前面的一张纸：上半是它的背面（下一个跨页的上页），下半是它的正面（这一个跨页的下页）。只画盖在网上的那层，网是公用的那张空白页。
-   i 从 -1 起：-1 是封面里子，只有一面，画布也只有上半。画布由外面收 */
-const seat = (seed, i, up) => (seed % 9973) + i * 37 + (up ? 17 : 0) + 101;
+// 前面第 i 个跨页，上下两面。只画盖在网上的那层，网是公用的那张空白页。画布由外面收
 async function sheet(i, { pages, trip, lamps, seed, Z, k, make, rest }) {
-  const { W, H } = Z, inner = i < 0, c = make(Math.round(W * k), Math.round(H * (inner ? 1 : 2) * k)), x = c.getContext('2d');
-  const before = (at, up) => { const n = (f) => f.stops.length, q = pages.slice(0, at).reduce((v, p) => v + (p.up.wide ? 1 : n(p.up) + n(p.down)), 0); return q + (up || pages[at].up.wide ? 0 : n(pages[at].up)); };
-  const one = async (at, up, y) => { const p = pages[at]; if (!p) return; x.save(); x.setTransform(k, 0, 0, k, 0, y * k); await paintStop(x, Z, { ...(up ? p.up : p.down), up }, { seed: seat(seed, at, up), no: before(at, up), date: trip.date, route: trip.route, make, rest, k, lamps }); x.restore(); };
-  try { await one(i + 1, true, 0); if (!inner) await one(i, false, H); } catch (e) { c.width = c.height = 1; throw e; } return c;
+  const { W, H } = Z, { up, down } = pages[i], n = (f) => f.stops.length, no = pages.slice(0, i).reduce((v, p) => v + (p.up.wide ? 1 : n(p.up) + n(p.down)), 0), c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d');
+  for (const [face, y] of [[up, 0], [down, H]]) { x.save(); x.setTransform(k, 0, 0, k, 0, y * k); await paintStop(x, Z, { ...face, up: !y }, { seed: (seed % 9973) + i * 37 + (y ? 118 : 101), no: no + (y && !up.wide ? n(up) : 0), date: trip.date, route: trip.route, make, rest, k, lamps }); x.restore(); x.getImageData(0, 0, 1, 1); await rest(); } // 读一下，攒着的笔画先落下去，不留到传图那一格
+  return c;
 }
 
 module.exports = { paint, empty, sheet, spots };

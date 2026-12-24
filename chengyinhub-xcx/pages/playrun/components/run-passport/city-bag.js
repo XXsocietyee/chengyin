@@ -105,7 +105,7 @@ function layout({ trip, stops, clues = [], items = [], walk = [], said: end_ = '
     put('clue', clue, false, cw, ch, pad + (dice.length ? 0 : (W - cw) / 2), pad + (th - ch) / 2, -1.2, s, 2.2, (make, D) => slip(make, L, cw, ch, D, seed + 9, lh));
   }
   if (dice.length) {
-    const s = beat(dice.length, '颗骰子'), m = dice.length, X0 = clue ? pad + W * .63 : pad, room = clue ? W * .37 : W, wide = room / m > th * .5 || !clue, z = wide ? Math.min(th * .92, room / (m * .98)) : Math.min(th * .56, room / (m > 1 ? 1.75 : 1));
+    const s = beat(dice.length, '颗骰子'), m = dice.length, X0 = clue ? pad + W * .63 : pad, room = clue ? W * .37 : W, wide = room / m > th * .5 || !clue, z = wide ? Math.min(th * .92, room / (m * .98)) : Math.min(th * .53, room / (m > 1 ? 1.75 : 1));
     dice.forEach((d, i) => { const cx = wide ? X0 + room * (i + .5) / m : X0 + room / 2 + (m > 1 ? (i % 2 ? .43 : -.43) * z : 0), cy = pad + th / 2 + (wide ? (i % 2 ? .05 : -.05) * th : m > 1 ? (i / (m - 1) - .5) * (th - z) : 0); put(`die-${i}`, `掷出 ${d.n}`, false, z, z, cx - z / 2, cy - z / 2, (r() - .5) * 22, s + i * 80, 0, (make, D) => die(make, d.n, Math.round(z * D), seed + i)); });
   }
   if (end) { const s = beat(1, ''), { f, L } = fitText(end, W * .955, bh * .96, w * (top ? .070 : .092), w * .030, 1.36), eh = L.length * f * 1.36; put('said', end, false, W, eh, pad, top ? h - pad - (bh + eh) / 2 : pad + (H - eh) / 2, 0, s, 0, (make, D) => said(make, L, W, eh, f, D)); }
