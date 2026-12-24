@@ -9,7 +9,7 @@
 **收**：
 - `act {type:'open-question', payload:{where:'side'}}`：把 `state` 改成 `opening`，打开 `q-story`。失败改回 `idle`；做完写入 `said` 并改成 `done`。
 - `act {type:'next', payload:{kind, from}}`：`next` 换章，`fin` 去纪念卡。`from = {x,y,w,h,fs}` 是名字此刻在屏幕上的位置，可能是 `null`。没走成不用重置，离开底部再回来、或再点一下就会再发。
-- `feel {name:'press'}`；`done`：支线做完、手写字也画好了，报一次。
+- `feel {name:'press'}`；支线在眼前做完时 `feel {name:'cheer'}`；`done`：支线做完、手写字也画好了，报一次。
 
 **名字走到下一章标题**（`carry.js`）：
 1. 收到 `next` 记下 `from`，换章，关掉新一章标题自己的入场。

@@ -36,6 +36,7 @@ Component({
       const way = m.way ? m.way.kind + '|' + m.way.k + '|' + m.way.title : '';
       if (way !== this._way) { if (this._way && way) this._end.reset(); else this._end = model.arrival(); this._way = way; }
       const first = !this.data.m, still = p.reduced;
+      if (!first && this.data.m.state !== 'done' && m.state === 'done') this.fireFeel('cheer');   // 眼前做完的才震，网页 run.js:65；重进不震
       const echo = m.state === 'done' && (m.said.length || m.answer) ? { station: m.title, kind: m.said.length ? 'said' : 'text', said: m.said, answer: m.answer, misses: m.misses, clean: m.clean } : null;
       this.setData({
         m, lk, echo, ps: m.lines.map((t, k) => ({ k, t })),
