@@ -38,7 +38,7 @@ function ctx2d(cv) {
       const box = (x, y, w, h) => { const p = [at(m, x, y), at(m, x + w, y), at(m, x + w, y + h), at(m, x, y + h)], X = p.map(q => q[0]), Y = p.map(q => q[1]); return { x0: Math.min(...X), x1: Math.max(...X), y0: Math.min(...Y), y1: Math.max(...Y), foot: at(m, x + w / 2, y + h), head: at(m, x + w / 2, y), mirror: m[0] * m[3] - m[1] * m[2] < 0 }; };
       const solid = !/destination|lighter|source-atop|source-in/.test(st.globalCompositeOperation || '');
       if (cvIn) { for (const c of im.content) { const kx = dw / sw, ky = dh / sh, b = box(dx + (c.x0 - sx) * kx, dy + (c.y0 - sy) * ky, (c.x1 - c.x0) * kx, (c.y1 - c.y0) * ky); if (solid) cv.content.push({ ...c, ...b, mirror: c.mirror !== b.mirror, alpha: c.alpha * st.globalAlpha }); } return; }
-      if (!im.act) { cv.content.push({ ...box(dx, dy, dw, dh), thing: im.src, alpha: st.globalAlpha }); return; }
+      if (dw <= 1 && dh <= 1) return; /* 先解图：画一个点 */ if (!im.act) { cv.content.push({ ...box(dx, dy, dw, dh), thing: im.src, alpha: st.globalAlpha }); return; }
       const cw = im.width / 8, chh = im.height / Math.ceil(N[im.act] / 8), f = Math.round(sx / cw) + 8 * Math.round(sy / chh);
       if (Math.abs(sw - cw) > 1 || Math.abs(sh - chh) > 1 || sx + sw > im.width + 1 || sy + sh > im.height + 1 || sx < -1 || sy < -1) cv.env.outside.push(im.act + ' ' + [sx, sy, sw, sh]);
       if (solid) cv.content.push({ ...box(dx, dy, dw, dh), act: im.act, who: im.who, frame: f, alpha: st.globalAlpha, src: im.src });

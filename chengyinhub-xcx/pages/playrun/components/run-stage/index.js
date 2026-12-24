@@ -8,6 +8,7 @@ const { loadFonts } = require('../../core/fonts.js');
 const { createQuake } = require('../../core/quake.js');
 const flow = require('./engine/flow.js');
 const wire = require('./engine/wire.js');
+const talk = require('./engine/chat.js');
 const { dress } = require('./engine/dress.js');
 const { createDim } = require('./engine/dim.js');
 const { haptic } = require('./parts.js');
@@ -17,7 +18,7 @@ const duelParts = require('../run-duel/parts.js');
 const { petArt } = require('../../skins/assets-manifest.js');
 const { store } = require('../run-pet/store.js');
 
-const SLOW = 8000;
+const SLOW = 8000, HOLD = 35000; // HOLD：掷、再掷、认了，和 run-duel 的 NET.wait 一样长
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
 const HANDS = ['run-duel', 'run-points', 'run-ball']; // 有 fail() 的
 const GEO = ['run-open', 'run-points', 'run-ball']; // 要知道骰子和宠物站在哪的
@@ -50,7 +51,7 @@ Component({
   },
   lifetimes: {
     attached() { this._live = true; this._warm(); },
-    detached() { this.stop(); this._live = false; },
+    detached() { this._live = false; this.stop(); },   // 页面正在走，还看得见：只收东西，不改画面
   },
   pageLifetimes: {
     hide() { this._away = true; this._quiet(); this._dice.pause(); },
@@ -75,13 +76,17 @@ Component({
       this._geo = null;
       this._fails = this._s.fails;
       this._reads = this._s.reads;
-      const api = createRunApi({ send, topicId, activityId, sessionId: sessionId || (state && state.run && state.run.sessionId), slow: SLOW, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
+      const api = createRunApi({ send, topicId, activityId, sessionId: sessionId || (state && state.run && state.run.sessionId), slow: SLOW, hold: HOLD, onRun: (run) => { if (this._api === api) this._go({ type: 'run', run }); } });
       this._api = api;
+      this._line = { send, topicId };
       this._listen();
       loadFonts(this.data.look);
       this._go({ type: 'begin' });
     },
-    tell(name, payload) { if (this._s) this._go({ type: 'page', name, payload }); },
+    tell(name, payload) {
+      if (!this._s || (name === 'back' && this.data.d['run-pet-mode'] && this._call('run-pet-mode', 'chatFold'))) return; // 正打着字：先收输入框，再按才离开
+      this._go({ type: 'page', name, payload });
+    },
     // 现在这一份，给另一个总控的 start 或 resume
     state() { return this._s ? flow.pack(this._s) : null; },
     // 普通页面演完，接回来；left 是玩家半路按了返回
@@ -137,6 +142,7 @@ Component({
       if (!this._s.notice && !this._s.flight) Object.keys(this.data.act || {}).forEach((k) => { if (this.data.act[k] === 'again') act.drop(this, k); }); // 那句提示没了，「再试一次」也收
       const d = {};
       v.parts.forEach((p) => { d[p.name] = dress(p, run, this.data.page || {}); });
+      if (d['run-pet-mode'] && talk.on()) d['run-pet-mode'].chat = true;
       GEO.forEach((name) => { if (d[name]) d[name].geo = this._geo || null; });
       const { pet: who, still, notice } = v;
       const { scene, step } = this._s, kept = scene !== 'quiz' || !step ? this.data.kept : step === 'back';   // 倒着收回去的题壳不拆，再点开还记得做过的几步；做完才拆
@@ -286,10 +292,18 @@ Component({
     /* ---------- 子组件 ---------- */
     onAct(e) {
       if (!this._s) return;
-      const { flight, queue } = this._s;
-      this._go({ type: 'act', name: e.detail.type, payload: e.detail.payload });
-      // 一模一样的还在路上，流程没收：震一下、晃一下
-      if (flight && flight.op === e.detail.type && this._s && this._s.flight === flight && this._s.queue.length === queue.length) act.run(this, flight.op, {});
+      const { type, payload } = e.detail;
+      if (type === 'pet.chat') this._chat(payload); // 只是说话，不进流程，也不动这一局
+      else {
+        const { flight, queue } = this._s;
+        this._go({ type: 'act', name: type, payload });
+        // 一模一样的还在路上，流程没收：震一下、晃一下
+        if (flight && flight.op === type && this._s && this._s.flight === flight && this._s.queue.length === queue.length) act.run(this, flight.op, {});
+      }
+    },
+    _chat(q) {
+      const api = this._api;
+      talk.chat(this._line, q).then((res) => { if (this._api === api && this.data.d['run-pet-mode']) this._call('run-pet-mode', 'heard', [q.id, res]); });
     },
     onDone(e) { if (this._s) this._go({ type: 'done', part: e.currentTarget.dataset.part, detail: e.detail }); },
     onFeel(e) {

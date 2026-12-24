@@ -324,6 +324,10 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/run-hp/demo.js",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/scene-pic/HOOK.md",
         "type": "file"
       },
@@ -453,6 +457,10 @@
       },
       {
         "value": "pages/playrun/components/run-feel/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-hp/test",
         "type": "folder"
       },
       {

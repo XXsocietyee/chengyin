@@ -271,7 +271,9 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
       assert.deepEqual([d.wallet, d.go, d.headOn], [true, '查看记录', false]); assert.equal(m.log.events.filter(([e]) => e === 'done').length, 1);
       const { draws } = m.log; await m.run(300); assert.equal(m.log.draws, draws, '停在最后一格就不再画');
     } finally { m.end(); }
-    assert.ok(m.log.freed > 0); assert.equal(m.log.freed, m.log.made); assert.equal(m.vm._job, null);
+    assert.equal(m.vm._job, null); assert.ok(m.log.freed < m.log.made, '换页的动画里最后一格还看得见，先不放');
+    await new Promise((r) => { setTimeout(r, 1050); });
+    assert.ok(m.log.freed > 0); assert.equal(m.log.freed, m.log.made, '走完了放干净');
   });
 }
 
@@ -373,6 +375,12 @@ for (const [name, how, gl2] of [['星尘', { look: 'stardust' }, true], ['城市
     if (how.gl !== false) { assert.equal(lost.length, gl2 ? 1 : 0); assert.equal(main, m.vm._job.gl); const { draws } = m.log; await m.run(300); assert.ok(m.log.draws > draws, '画完屏上不动了'); }
   } finally { m.end(); }
   assert.equal(m.log.freed, m.log.made); assert.ok(m.log.open.slice(4).every((c) => c.width === 1), '画布没收');
+});
+
+test('分享图上的三颗骰子：四套各是各的料，不随输赢变绿变红，数字都看得清', () => {
+  const { stuff } = require(path.join(DIR, 'share.js')), { skin } = require('../../pages/playrun/skins/index.js'), { contrast } = require('../../pages/playrun/core/tint.js'), body = {};
+  for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const p of ['default', 'red', 'yellow', 'blue', 'white']) { const { plain } = stuff(skin(l, p)); body[l + p] = plain.body; [plain.body, plain.face].forEach((g) => assert.ok(contrast(plain.num, g) >= 4, `${l} ${p} ${contrast(plain.num, g)}`)); }
+  assert.equal(new Set(['stardust', 'paper', 'survival', 'cyber'].map((l) => body[`${l}default`])).size, 4); assert.notEqual(body.cyberdefault, body.cyberred, '配色没跟着走');
 });
 
 test('分享图没存成：说一声，按钮还能再点；画到一半走人不再说话', async () => {

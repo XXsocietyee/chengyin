@@ -366,7 +366,7 @@ function secureOwnMedia(url) {
       resolve(response);   // 上一行 again:没过、还在这一站,下一次的先备好
     };
     job.drop = () => resolve({ obsolete: true }); job.fire = () => app.sendRequest({
-      url, method, data, header, hideLoading: true, silentError: !!silentError,
+      timeout: dicePlain.patient(url), url, method, data, header, hideLoading: true, silentError: !!silentError,
       success: (res) => settle(basic && res && Number(res.code) === 520 ? Object.assign({}, res, { httpFail: true, intentUnknown: true }) : res || {}),
       // request-client 对 HTTP 非 200 只调 successStatusAbnormal；必须结束 Promise，
       // 否则首屏加载与节点提交的恢复逻辑会永久等待。

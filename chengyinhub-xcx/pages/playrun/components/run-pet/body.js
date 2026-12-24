@@ -13,6 +13,10 @@ function bezier(a, b, c, d) {
   const f = (p, q, t) => 3 * p * t * (1 - t) * (1 - t) + 3 * q * t * t * (1 - t) + t * t * t;
   return u => { if (u <= 0) return 0; if (u >= 1) return 1; let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (f(a, c, m) < u) lo = m; else hi = m; } return f(b, d, (lo + hi) / 2); };
 }
+/* 收住：阻尼比 1，一次到位，不来回摆，0.35 秒内停死。x 在哪、v 多快、过 h 秒、停在 to → [x, v]。直接算出准数，不看帧率 */
+const W = 28, calm = (x, v, h, to) => { const z = to || 0, d = x - z, c = v + W * d, e = Math.exp(-W * h); return [z + (d + c * h) * e, (v - W * c * h) * e]; };
+/* 推一下多给几倍力：这样收得快，歪到、压到最深的地方还和原来一样 */
+const PUSH = { soft: 2.85, lean: 4.05, squash: 3.23 };
 const OUT = bezier(0, 0, .58, 1), SEG = { linear: u => u, out: OUT, in: bezier(.42, 0, 1, 1) };
 function createBody(o) {
   const clock = (o && o.clock) || Date.now; let reduced = !!(o && o.reduced);
@@ -22,27 +26,26 @@ function createBody(o) {
   const live = () => !!(key || y || vy > 0 || Math.abs(q) > .002 || Math.abs(vq) > .02 || Math.abs(s) > .002 || Math.abs(vs) > .02 || soft());
   const wake = () => { if (!live()) lt = clock(); };
   /* 先跳再弹，跳一帧算一次：和原型一个顺序、一样的步子，不然落地会差一帧 */
-  function leap(h) { if (!h || !y && vy <= 0) return; /* 刚起跳又在同一刻被问了一次位置，不能当成落地 */ vy -= G * h; y += vy * h; if (y <= 0) { y = 0; vq += vy * .22; vy = 0; } }
+  function leap(h) { if (!h || !y && vy <= 0) return; /* 刚起跳又在同一刻被问了一次位置，不能当成落地 */ vy -= G * h; y += vy * h; if (y <= 0) { y = 0; vq += vy * .22 * PUSH.squash; vy = 0; } }
   function tick(h) {
-    f.vx += ((f.tx - f.dx) * 260 - f.vx * 13) * h; f.vy += ((f.ty - f.dy) * 260 - f.vy * 13) * h; f.dx += f.vx * h; f.dy += f.vy * h;
-    vs += (-s * 150 - vs * 8) * h; s += vs * h; vq += (-q * 210 - vq * 11) * h; q += vq * h;
+    [f.dx, f.vx] = calm(f.dx, f.vx, h, f.tx); [f.dy, f.vy] = calm(f.dy, f.vy, h, f.ty); [s, vs] = calm(s, vs, h); [q, vq] = calm(q, vq, h);
   }
   return {
-    hop(n) { if (reduced) return; wake(); vy = 8 + Math.min(n == null ? 1 : n, 4) * 1.7; vq += 2.2; },
-    squash(v) { if (reduced) return; wake(); vq += v; },
-    lean(v) { if (reduced) return; wake(); vs += v * 2.4; },
+    hop(n) { if (reduced) return; wake(); vy = 8 + Math.min(n == null ? 1 : n, 4) * 1.7; vq += 2.2 * PUSH.squash; },
+    squash(v) { if (reduced) return; wake(); vq += v * PUSH.squash; },
+    lean(v) { if (reduced) return; wake(); vs += v * 2.4 * PUSH.lean; },
     press(x, y) { wake(); f.x = x; f.y = y; f.tx = 0; f.ty = PRESS; hand = 1; },
     drag(x, y, dx, dy, still) { wake(); hand = still ? 1 : 2; f.x += (x - f.x) * .35; f.y += (y - f.y) * .35; f.tx = clamp(dx * 3.2, -.16, .16); f.ty = still ? PRESS : clamp(dy * 3.2, -.12, .12); },
     slip() { if (hand) hand = 2; },
     loose() { wake(); hand = 0; f.tx = f.ty = 0; },
-    kick(vx, vy, x, y) { if (reduced) return; wake(); if (x != null) { f.x = x; f.y = y; } f.vx += vx; f.vy += vy; },
+    kick(vx, vy, x, y) { if (reduced) return; wake(); if (x != null) { f.x = x; f.y = y; } f.vx += vx * PUSH.soft; f.vy += vy * PUSH.soft; },
     world(pu, g) { PU = pu; G = g; },
     play(frames, ms) { if (!reduced) key = { frames, ms, t: clock() }; },
     step(at) {
       const now = at == null ? clock() : at; let dt = clamp((now - lt) / 1000, 0, .09); lt = now;
       if (hand) { const e = Math.exp(-dt * 8); f.tx *= e; if (hand === 2) f.ty *= e; }
       if (reduced) { f.dx = f.tx; f.dy = f.ty; f.vx = f.vy = 0; }   // 减弱动态：跟手，不晃
-      else if (live()) { leap(dt); const n = Math.max(1, Math.ceil(dt / .016)); for (let i = 0; i < n; i++) tick(dt / n); if (!soft()) f.dx = f.dy = f.vx = f.vy = 0; if (!live()) q = vq = s = vs = 0; }
+      else if (live()) { leap(dt); const n = Math.max(1, Math.ceil(dt / .016)); for (let i = 0; i < n; i++) tick(dt / n); if (!soft()) f.dx = f.dy = f.vx = f.vy = 0; if (Math.abs(q) < .002 && Math.abs(vq) < .02) q = vq = 0; if (Math.abs(s) < .002 && Math.abs(vs) < .02) s = vs = 0; }
       const g = soft() ? { x: f.x, y: f.y, dx: f.dx, dy: f.dy } : null;
       if (key) {
         const u = (now - key.t) / key.ms; if (u >= 1) key = null; else {
@@ -58,4 +61,4 @@ function createBody(o) {
     get live() { return live(); }
   };
 }
-module.exports = { createBody, bezier };
+module.exports = { createBody, bezier, calm };
