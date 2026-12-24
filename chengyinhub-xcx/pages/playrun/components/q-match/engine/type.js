@@ -3,6 +3,7 @@
 const { mix, smooth, fb } = require('../../q-kit/u.js');
 const { blur } = require('../../q-kit/mat.js');
 const pen = require('../../q-kit/pen.js');
+const { lines, SMALL } = require('../../q-kit/break.js');
 
 const D = 2;          // 着色器里的长度按 2 倍算，和屏幕实际几倍没关系
 const X0 = 8;         // 左边整张从哪开始
@@ -77,21 +78,66 @@ function fit(g, list, w, h, face) {
   return best || last;
 }
 
-/** 字的版面。T = 左边 N 句 + 右边每条一句；half 一半多宽，页面像素 */
-function setType(g, T, mat, half, H, face) {
-  const pad = { paper: 25, cyber: 20 }[mat] || 16;
-  return Object.assign(fit(g, T, half - pad - 17, H - (mat === 'cyber' || mat === 'stardust' ? 26 : 14), face), { pad });
+const PAD = { paper: 25, cyber: 20 };   // 左边的字离纸边多远，别的 16
+// 按词断行的排法：小屏都用它；灯牌有字探到灯管上时也用它。lw、rw 左右各多宽。小屏最小 13，13 也放不下才再小
+function snug(g, T, N, mat, lw, rw, H, face, wide) {
+  const pad = PAD[mat] || 16;
+  const cyber = mat === 'cyber';
+  const room = H - (cyber || mat === 'stardust' ? (wide ? 26 : 20) : 14);
+  let best = null;
+  let last = null;
+  let z0 = 0;
+  for (let z = 19; z >= 10; z -= 0.5) {
+    if (best && (z < z0 - 2.5 || z < 13)) break;
+    const f = `500 ${z}px ${face}`;
+    const lh = z * (z < 15 && !wide ? 1.3 : 1.4);
+    const r = T.map((t, i) => lines(t, i < N ? lw - pad - 17 : rw - 37, (c) => pen.width(g, c, f), { hang: cyber ? 0 : 6 }));
+    const l = r.map((q) => q.L);
+    const n = Math.max(...l.map((a) => a.length));
+    const sum = l.reduce((s, a) => s + a.length, 0);
+    const cost = r.reduce((s, q) => s + q.bad * 3 + q.rough * 0.6 + q.L.length, 0);
+    const ok = n * lh <= room && (n < 4 || z < 15.5) && l.every((a, i) => a.every((s) => pen.width(g, s, f) <= (i < N ? lw - pad - 17 : rw - 37) + (cyber ? 0.6 : 7)));
+    last = { z, lh, l, sum, cost, ok };
+    if (ok && (!best || cost < best.cost)) { best = last; z0 = z0 || z; }
+  }
+  return best || last;
+}
+/** 小屏：茬口往字少的一边挪，换大一点的字。L 是 model.js 的 layout → 换过 xs、lw、rw 的 L */
+function split(g, T, N, mat, L, w, face) {
+  if (w >= SMALL) return L;
+  let best = null;
+  for (let d = 0; d <= L.sw * 0.22; d += 4) {
+    [d, -d].forEach((x, i) => {
+      if (i && !d) return;
+      const lw = L.half - x;
+      const F = snug(g, T, N, mat, lw, L.sw - lw, L.H, face);
+      const score = F.z * (F.ok ? 1 : 0.2) - (F.cost / T.length) * 0.9 - d / 30;
+      if (!best || score > best.score) best = { score, lw };
+    });
+  }
+  return Object.assign({}, L, { xs: X0 + best.lw, lw: best.lw, rw: L.sw - best.lw });
+}
+
+/** 字的版面。T = 左边 N 句 + 右边每条一句；half 一半多宽，页面像素；side = {N, lw, rw} 左右不一样宽时给 */
+function setType(g, T, mat, half, H, face, side) {
+  const pad = PAD[mat] || 16;
+  if (side && side.small) return Object.assign(snug(g, T, side.N, mat, side.lw, side.rw, H, face), { pad });
+  const F = fit(g, T, half - pad - 17, H - (mat === 'cyber' || mat === 'stardust' ? 26 : 14), face);
+  // 灯牌的字四面都有灯管，行尾的标点也要收在里面
+  if (mat === 'cyber' && side && F.l.some((a) => a.some((s) => pen.width(g, s, `500 ${F.z}px ${face}`) > half - pad - 17 + 0.6))) return Object.assign(snug(g, T, side.N, mat, half, half, H, face, true), { pad });
+  return Object.assign(F, { pad });
 }
 
 /** 字的贴图：左半边左边的话，右半边右边的话，一行一格。sh 是合上以后每行往茬口靠多少，靠上去一句话就接起来了 */
-function atlas(make, T, N, mat, half, H, face) {
-  const cw = Math.round(half * D);
+function atlas(make, T, N, mat, half, H, face, side) {
+  const { lw, rw } = side || { lw: half, rw: half };
+  const cw = Math.round(Math.max(lw, rw) * D);   // 两格一样宽，左边窄的时候右头空着
   const h1 = H * D;
   const w = cw * 2;
   const h = h1 * Math.max(N, T.length - N);
   const m = make(w, h);
   const g = m.ctx;
-  const F = setType(g, T, mat, half, H, face);
+  const F = setType(g, T, mat, half, H, face, side);
   const f = `500 ${F.z * D}px ${face}`;
   g.textBaseline = 'middle';
   g.fillStyle = 'rgb(255,255,255)';
@@ -101,8 +147,8 @@ function atlas(make, T, N, mat, half, H, face) {
     const x = r ? cw + 19 * D : F.pad * D;
     const y = (r ? n - N : n) * h1 + h1 / 2 - ((l.length - 1) * F.lh * D) / 2;
     const mw = Math.max(0, ...l.map((t) => pen.width(g, t, f)));
-    l.forEach((t, k) => pen.fill(g, t, x - (/^[「『（《“‘]/.test(t) ? F.z * D * 0.46 : 0), y + k * F.lh * D + F.z * 0.1, f));
-    return r ? -7 * D : Math.max(0, cw - 17 * D - mw - x);
+    l.forEach((t, k) => pen.fill(g, t, x - (mat !== 'cyber' && /^[「『（《“‘]/.test(t) ? F.z * D * 0.46 : 0), y + k * F.lh * D + F.z * 0.1, f));
+    return r ? -7 * D : Math.max(0, Math.round(lw * D) - 17 * D - mw - x);
   });
   const d = g.getImageData(0, 0, w, h).data;   // 只有字，没有别的域名的图
   const a = new Float32Array(w * h);
@@ -115,4 +161,4 @@ function atlas(make, T, N, mat, half, H, face) {
   return { data: o, w, h, cw, sh, F };
 }
 
-module.exports = { D, X0, edges, setType, atlas };
+module.exports = { D, X0, edges, setType, split, atlas };

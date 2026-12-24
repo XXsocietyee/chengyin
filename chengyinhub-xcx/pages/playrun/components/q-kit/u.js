@@ -34,13 +34,14 @@ function spring(s, to, k, c, dt) {
   return s.x;
 }
 
-// 两张 512×512 的噪声：fb 云状，wn 白噪。种子固定，每次一样。第一次用才算，之后共用
+// 两张 512×512 的噪声：fb 云状，wn 白噪。种子固定，每次一样。第一次用才算，之后共用。
+// 手机上整张算要几百毫秒，切成一百来小段：warm() 趁玩家还在读故事一段一段算好，没算完就要用的话 noise() 当场补完
 const N = 512;
 let FB = null;
 let WN = null;
+let todo = null;
 
-function noise() {
-  if (FB) return { fb: FB, wn: WN, n: N };
+function plan() {
   let s = 7;
   const r = () => {
     s = (s * 16807) % 2147483647;
@@ -48,46 +49,84 @@ function noise() {
   };
   FB = new Float32Array(N * N);
   WN = new Float32Array(N * N);
+  todo = [];
+  const cut = (total, size, fn) => {
+    for (let a = 0; a < total; a += size) todo.push(() => fn(a, Math.min(total, a + size)));
+  };
   let amp = 0.5;
   let sum = 0;
-  for (let i = 0; i < N * N; i += 1) WN[i] = r();
+  cut(N * N, N * 16, (a, b) => {
+    for (let i = a; i < b; i += 1) WN[i] = r();
+  });
   for (let c = 8; c <= 256; c *= 2) {
     const g = new Float32Array(c * c);
     const q = N / c;
-    for (let i = 0; i < g.length; i += 1) g[i] = r();
-    for (let y = 0; y < N; y += 1) {
-      const gy = y / q;
-      const y0 = gy | 0;
-      let fy = gy - y0;
-      fy = fy * fy * (3 - 2 * fy);
-      const y1 = (y0 + 1) % c;
+    // 横着那一遍每一列都一样、每 q 行才换：先算好，一个点只剩竖着混一次。数和一个点一个点算的一模一样
+    const at = new Uint16Array(N);
+    const to = new Uint16Array(N);
+    const fx = new Float64Array(N);
+    let low = null;
+    const line = (y0) => {
+      const L = new Float64Array(N);
+      for (let x = 0; x < N; x += 1) L[x] = mix(g[y0 * c + at[x]], g[y0 * c + to[x]], fx[x]);
+      return L;
+    };
+    cut(c * c, N * 16, (a, b) => {
+      for (let i = a; i < b; i += 1) g[i] = r();
+    });
+    todo.push(() => {
       for (let x = 0; x < N; x += 1) {
         const gx = x / q;
-        const x0 = gx | 0;
-        let fx = gx - x0;
-        fx = fx * fx * (3 - 2 * fx);
-        const x1 = (x0 + 1) % c;
-        FB[y * N + x] += amp * mix(
-          mix(g[y0 * c + x0], g[y0 * c + x1], fx),
-          mix(g[y1 * c + x0], g[y1 * c + x1], fx),
-          fy,
-        );
+        at[x] = gx | 0;
+        to[x] = (at[x] + 1) % c;
+        const f = gx - at[x];
+        fx[x] = f * f * (3 - 2 * f);
       }
-    }
-    sum += amp;
-    amp *= 0.56;
+      low = line(0);
+    });
+    cut(c, Math.max(1, 32 / q), (a, b) => {
+      for (let y0 = a; y0 < b; y0 += 1) {
+        const top = low;
+        low = line((y0 + 1) % c);
+        for (let k = 0; k < q; k += 1) {
+          const f = k / q;
+          const fy = f * f * (3 - 2 * f);
+          const row = (y0 * q + k) * N;
+          for (let x = 0; x < N; x += 1) FB[row + x] += amp * mix(top[x], low[x], fy);
+        }
+      }
+    });
+    todo.push(() => {
+      sum += amp;
+      amp *= 0.56;
+    });
   }
-  for (let i = 0; i < FB.length; i += 1) FB[i] = clamp((FB[i] / sum - 0.5) * 2.1 + 0.5);
+  cut(N * N, N * 64, (a, b) => {
+    for (let i = a; i < b; i += 1) FB[i] = clamp((FB[i] / sum - 0.5) * 2.1 + 0.5);
+  });
+}
+
+function noise() {
+  if (!todo) plan();
+  while (todo.length) todo.shift()();
   return { fb: FB, wn: WN, n: N };
+}
+
+// later(fn)：等一小会儿再做，页面给
+function warm(later) {
+  if (!todo) plan();
+  if (!todo.length) return;
+  todo.shift()();
+  later(() => warm(later));
 }
 
 // 取一点的噪声，坐标随便给，会绕回来
 function fb(x, y) {
-  if (!FB) noise();
+  if (!todo || todo.length) noise();
   return FB[((y | 0) & 511) * N + ((x | 0) & 511)];
 }
 function wn(x, y) {
-  if (!WN) noise();
+  if (!todo || todo.length) noise();
   return WN[((y | 0) & 511) * N + ((x | 0) & 511)];
 }
 
@@ -109,4 +148,4 @@ const ease = {
   },
 };
 
-module.exports = { clamp, mix, smooth, lum, hex, mixHex, spring, noise, fb, wn, ease };
+module.exports = { clamp, mix, smooth, lum, hex, mixHex, spring, noise, warm, fb, wn, ease };

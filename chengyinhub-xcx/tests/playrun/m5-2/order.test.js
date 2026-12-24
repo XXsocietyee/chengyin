@@ -36,6 +36,21 @@ function rig(look, over) {
   return { idle: (sec) => { T += sec; }, m, g: m.g, lay, log, run, of, swipe, X };
 }
 
+t('答错以后按一下工具：痕迹收掉，也说一声手来了', () => { const r = rig('survival'); r.run(2.5); r.swipe(0.4); r.m.receipt({ ok: false, wrong: ['b', 'a'], seq: 1 }); r.m.up(); r.run(4); assert(r.g.over); r.log.length = 0; assert(r.m.down([r.m.g.tool.x, r.m.g.tool.y - 8])); assert.deepStrictEqual(r.of('busy'), [true, false]); assert(!r.g.over); });
+LOOKS.forEach((look) => {
+  t(`${look}：捋完接不上，再碰它：工具贴着最后一条底边等痕迹散完，才弹回上面（照网页）`, () => {
+    const r = rig(look, { ids: ['a', 'b', 'd', 'c'] });
+    r.run(2.5); r.swipe(0.4); r.m.receipt({ ok: false, wrong: ['d'], seq: 1 }); r.m.up(); r.m.run();
+    for (let i = 0; i < 600 && !r.g.over; i += 1) r.run(0.0165);
+    r.run(2); assert(r.g.over);
+    r.m.down([r.X, r.g.tool.y - 5]); r.m.up();
+    let n = 0;
+    for (r.run(0.0165); r.g.clr; r.run(0.0165)) { n += 1; assert.strictEqual(r.g.tool.y, r.g.end); }
+    assert(n > 3, '痕迹没在散');
+    r.run(2); assert(Math.abs(r.g.tool.y - r.lay.top - 30) < 14, '没弹回去');
+  });
+});
+
 LOOKS.forEach((look) => {
   t(`${look}：回执没到，工具停在第一道缝前面，不露对错`, () => {
     const r = rig(look);
@@ -95,9 +110,41 @@ t('碰一下工具不算交', () => {
   r.m.up();
   r.run(1);
   assert.strictEqual(r.of('answer').length, 0);
-  assert(r.g.front < r.lay.top);
+  const y = r.g.tool.y;
+  r.run(2);
+  assert.strictEqual(r.g.tool.y, y);
+  r.m.down([100, r.lay.top + r.lay.h * 2.5]); r.run(0.6); r.m.up(); r.run(1);
+  assert(r.g.front < r.lay.top, '挪条以后痕迹要散');
+  assert.strictEqual(r.of('answer').length, 0);
 });
-t('交了松手也会自己捋完；等结果时条拿不动', () => {
+t('没到第一道缝就松手：停住，不交；接着捋才交', () => {
+  const r = rig('paper');
+  r.run(2.5);
+  r.swipe(0.3, r.lay.top + r.lay.h * 0.8 - 20);
+  r.m.up();
+  const y = r.g.tool.y;
+  r.run(3);
+  assert.deepStrictEqual([r.of('answer').length, r.g.tool.y], [0, y]);
+  r.swipe(0.4);
+  assert.strictEqual(r.of('answer').length, 1);
+});
+t('过了缝松手：停在那儿不往下走；看见裂缝又去挪条，才算错', () => {
+  const r = rig('paper', { ids: ['b', 'a', 'c', 'd'] });
+  r.run(2.5);
+  r.swipe(0.4, r.lay.top + r.lay.h * 1.5);
+  r.m.receipt({ ok: false, wrong: ['a'], seq: 1 });
+  r.run(1);
+  r.m.up();
+  const y = r.g.tool.y;
+  r.run(8);
+  assert.deepStrictEqual([r.g.tool.y, r.of('settle').length, Object.keys(r.g.fault)], [y, 0, ['1']]);
+  assert.strictEqual(r.of('busy').pop(), true);
+  assert(r.m.down([100, r.lay.top + r.lay.h * 2.6]));
+  assert.deepStrictEqual(r.of('settle'), [{ seq: 1, ok: false }]);
+  r.m.up(); r.run(1);
+  assert.strictEqual(r.of('settle').length, 1);
+});
+t('等结果时条拿不动；点「从头捋到尾」替他捋完', () => {
   const r = rig('survival');
   r.run(2.5);
   r.swipe(0.3, r.lay.top + r.lay.h);
@@ -105,6 +152,7 @@ t('交了松手也会自己捋完；等结果时条拿不动', () => {
   assert.strictEqual(r.m.down([100, r.lay.top + r.lay.h * 2.5]), false);
   r.run(1);
   r.m.receipt({ ok: false, wrong: null, seq: 1 });
+  r.m.run();
   r.run(4);
   assert.strictEqual(r.of('settle').length, 1);
   assert.strictEqual(r.of('answer').length, 1);
@@ -146,6 +194,14 @@ t('点着也能排：点起一条，再点一个位置；点工具就交', () =>
   r.m.run();
   r.run(0.2);
   assert.deepStrictEqual(r.of('answer'), [{ order: ['a', 'b', 'c', 'd'] }]);
+});
+t('减弱动态：不做示范，条一直整整齐齐', () => {
+  const r = rig('paper', { reduced: true });
+  r.run(1);
+  const y = r.m.at(1).y;
+  assert.strictEqual(r.m.demo(), false);
+  r.run(0.5);
+  assert.strictEqual(r.m.at(1).y, y);
 });
 t('示范只演动作：不换位置、不交；手一碰就停', () => {
   const r = rig('paper');
@@ -309,6 +365,27 @@ const swept = (b) => { b.until(() => b.g.ph === 'play' && !b.g.clr, 6); b.game.m
     assert(Math.abs(got - rowOf(at[i] * lay.h * 2 + k) / 255) < 1e-6, `第 ${i} 条裁错了`);
   });
 }));
+LOOKS.forEach((look) => t(`${look}：开场只有最上面那条露出自己那一截；挪过条就收，一个字都没画`, () => {
+  const lay = layout(['一', '二', '三'], area(), look, 'x', px);
+  const C2 = colors(look, 'default');
+  const path = [];
+  const make = (w, h) => { const c = paper2d([]); const x = new Proxy(c, { get: (o, k) => (k === 'lineTo' ? (...p) => path.push(p) : o[k]), set: (o, k, v) => { o[k] = v; return true; } }); return { canvas: { width: Math.ceil(w), height: Math.ceil(h) }, ctx: x, free() {} }; };
+  const S = createStrips(Object.assign({}, lay, { C: C2, K: palette(C2), make, font: '14px x' }));
+  const parts = lay.L.map((l, i) => S.mk(i, lay.h, [l]));
+  path.length = 0;
+  S.firstJob(parts[0]);
+  assert(path.length > 40 && path.every(([x, y]) => x > 26 && x < 26 + lay.cw && y > 0 && y < lay.h), '那一笔出了自己那一条');
+  const full = (p) => p.M.some((v) => v > 0);
+  assert.deepStrictEqual([full(parts[0]), full(parts[1]), parts[0].solo], [true, false, true]);
+  S.solo(parts[0]);
+  assert.deepStrictEqual([full(parts[0]), parts[0].solo], [false, false]);
+  const b = board(look);
+  b.until(() => b.g.ph === 'play' && !b.g.clr, 6);
+  assert(!b.drew());
+  swept(b);
+  b.game.receipt(MISS); b.game.setPeek(PEEK);
+  b.until(() => b.g.over, 12);
+}));
 LOOKS.forEach((look) => t(`${look}：第一次错，字浮出来了工具才过第一道缝；判以前一个字都没画`, () => {
   const b = board(look);
   swept(b);
@@ -398,5 +475,42 @@ t('地方够的时候，和网页落在同一处', () => {
     const L = layout(four, { w: 390, h: 844, top, bottom: 828 }, 'stardust', 'x', m);
     assert(L.top >= top + 38 && L.top + L.H <= 828, String(top));
   }
+});
+LOOKS.forEach((look) => {
+  // review 09-A：手早就到底，结果晚一秒来，原来停在第一道缝等满 60 秒
+  t(`${look}：捋到底松手，结果晚到，自己走完；对错都一样`, () => {
+    [60, 600, 1000, 3000].forEach((late) => [true, false].forEach((ok) => {
+      const r = rig(look, { ids: ['a', 'b', 'd', 'c'] });
+      r.run(2.5);
+      r.swipe(1.2);
+      r.m.up();
+      r.run(late / 1000);
+      assert(r.g.front < r.lay.top + r.lay.h, '没结果就过了第一道缝');
+      r.m.receipt({ ok, wrong: ok ? null : ['d', 'c'], seq: 1 });
+      r.run(5);
+      assert(r.g.over, `${late} 毫秒到：没走完`);
+      if (!ok) assert.strictEqual(r.of('settle').length, 1);
+    }));
+  });
+  t(`${look}：只捋到一半松手，停着；五秒没动示范一下，痕迹不往前走，再捋接着走`, () => {
+    const r = rig(look);
+    r.run(2.5);
+    r.swipe(0.4, r.lay.top + r.lay.h * 1.5);
+    r.m.receipt({ ok: true, seq: 1 });
+    r.run(0.6);
+    r.m.up();
+    r.run(0.3);
+    const [front, y] = [r.g.front, r.g.tool.y];
+    let most = 0;
+    for (let i = 0; i < 380; i += 1) { r.run(0.0165); most = Math.max(most, r.g.tool.y - y); }
+    assert(most > 8, `没示范：${most}`);
+    assert(!r.g.over && Math.abs(r.g.front - front) < 0.5, '示范把痕迹带走了');
+    r.run(1);
+    assert(Math.abs(r.g.tool.y - y) < 0.5, '示范完没回原处');
+    r.swipe(1);
+    r.m.up();
+    r.run(3);
+    assert(r.g.over);
+  });
 });
 console.log(done.map((n) => `✓ ${n}`).join('\n') + `\n${done.length} 项全过`);

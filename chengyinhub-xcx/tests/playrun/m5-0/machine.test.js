@@ -147,4 +147,8 @@ t('没交上再交一次：竹简、排序接不住，外壳重开它或者马�
 });
 t('减弱动态：不演进场', () => { const s = rig('choice', { stay: true, extra: { reduced: true } }); eq(s.v().ph, 'play'); });
 t('答案不出现在状态里', () => { const s = rig('choice', { kit: { answerText: '暗号', answerId: 'o3' } }); s.ans(KITS.choice.wrong); s.go(1000); assert.ok(!/暗号|answerId/.test(JSON.stringify(s.v()))); eq(s.v().receipt.answer, ''); });
+t('逐字猜词断网后重交，判错了就说错，不说没交上（服务器的失败数会归零）', () => {
+  const s = rig('hangman'); s.ans(KITS.hangman.wrong); s.fail(); eq(s.v().phase, 'off'); assert.ok(s.m.retry(s.now)); s.pull(); const sent = s.sent.length;
+  s.set({ ...s.kit, version: 2, failureSeq: 0, wrongFeedback: '船从哪儿开？' }); eq([s.v().phase, s.v().off], ['wrong', false]); s.go(20000); eq(s.sent.length, sent);
+});
 console.log(n + ' 项全过');
