@@ -351,7 +351,7 @@ for n,y_,l_,t_,k_ in HEADS: S[n]=head(y_,l_,t_,k_)
 # 身子：原画那只，去掉头；尾巴和身子连成一块，边上沾的窗台橙色去掉
 a,b=S['cat']; a=a.copy(); H,W=a.shape[:2]; k=W/b[2]; yy,xx=np.mgrid[0:H,0:W]; px,py=(xx/k+b[0]-87)*11.27,(yy/k+b[1]-248.2)*11.27
 rgb=a[...,:3]*255; org=((rgb[...,0]-rgb[...,2])>76)&(a[...,3]>.01)&((py>690)|(px<215)|(py>600)&(px>560)); org=gaussian_filter(org.astype(np.float32),1.2)
-a*=(1-np.clip(org*2.2-.3,0,1))[...,None]; S['cat']=(a.astype(np.float32),b); m=Image.new('L',(W,H),0); ImageDraw.Draw(m).polygon([((x/11.27+87-b[0])*k,(y/11.27+248.2-b[1])*k) for x,y in [(540,-50),(540,262),(575,330),(640,392),(733,404),(733,456),(1000,456),(1000,-50)]],fill=255); m=gaussian_filter(np.asarray(m).astype(np.float32)/255,1.0); S['catB']=((a*(1-m)[...,None]).astype(np.float32),b)
+a*=(1-np.clip(org*2.2-.3,0,1))[...,None]; S['cat']=(a.astype(np.float32),b); m=Image.new('L',(W,H),0); ImageDraw.Draw(m).polygon([((x/11.27+87-b[0])*k,(y/11.27+248.2-b[1])*k) for x,y in [(498,-50),(498,246),(566,268),(592,330),(640,392),(733,404),(733,456),(1000,456),(1000,-50)]],fill=255); m=gaussian_filter(np.asarray(m).astype(np.float32)/255,1.0); S['catB']=((a*(1-m)[...,None]).astype(np.float32),b)
 
 from PIL import ImageChops
 # ================= 茅屋、草、树：颜色和纸纹取自版画右下那几间，线照它的走法 =================
@@ -419,14 +419,14 @@ def blade(c,x,y,l,b,w,col,k=.55): ink(c,spl([(x,y),(x+b*l*.22,y-l*.5),(x+b*l*.62
 GR3=[(38,72,56,255),(52,92,70,255),(30,52,42,255),(40,34,28,255)]
 for n_ in range(3):
     g=np.random.RandomState(60+n_); c=Lay(-14,4,138,114,3.9)
-    for i in range(105): x=55+g.randn()*13; b=(x-55)/46+g.randn()*.24; l=62+g.rand()*46; b=np.clip(b*l,-15-x+3,121-x)/l; blade(c,x,118.5,l,b,1.05+.5*g.rand(),GR3[g.randint(4)],.5+.12*g.rand())
+    for i in range(105): x=55+g.randn()*13; b=(x-55)/46+g.randn()*.24; l=62+g.rand()*46; b=np.clip(b*l,-15-x+3,121-x)/l; blade(c,x,118.5-7*g.rand()*(1-min(1,abs(x-55)/40)*-.4),l,b,1.05+.5*g.rand(),GR3[g.randint(4)],.5+.12*g.rand())
     for i in range(5+n_):
         x=55+g.randn()*10; b=(x-55)/60+g.randn()*.12; l=96+g.rand()*14; tp=spl([(x,118),(x+b*l*.3,118-l*.6),(x+b*l,118-l)],30); ink(c,tp,.7,.02,.3,0,(84,70,46,255))
         for q in range(26):
             k=q/26; p=tp[int(29*(1-k*.26))]; s_=1 if q%2 else -1; ink(c,[p,(p[0]+s_*(1.2+2.2*k)+b*2.6,p[1]+2.2+3.6*k)],.55,.1,.7,0,(214,196,150,255) if g.rand()<.7 else (120,98,62,255))
     S['sus%d'%n_]=(paperon(c.out(),YG,.85,1.1),[c.x,c.y,c.w,c.h])
     c=Lay(0,0,60,26,8)
-    for i in range(150): x=30+g.randn()*10.5; h_=8+14*g.rand(); ln=(x-30)/26+g.randn()*.2; ln=np.clip(ln*h_,1-x,59-x)/h_; blade(c,x,26.4,h_,ln,.5+.2*g.rand(),GR3[g.randint(4)],.5)
+    for i in range(150): x=30+g.randn()*10.5; h_=8+14*g.rand(); ln=(x-30)/26+g.randn()*.2; ln=np.clip(ln*h_,1-x,59-x)/h_; blade(c,x,26.4-2.6*g.rand(),h_,ln,.5+.2*g.rand(),GR3[g.randint(4)],.5)
     S['tuf%d'%n_]=(c.out(),[c.x,c.y,c.w,c.h])
 g=np.random.RandomState(90); c=Lay(0,0,260,12,6)
 for i in range(1500):
