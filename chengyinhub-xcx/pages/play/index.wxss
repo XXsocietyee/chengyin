@@ -2496,6 +2496,7 @@ page { background: var(--cy-color-bg-page); }
 .fx-story__hd.is-pt { visibility: hidden; } /* 宠物模式用 .dice-bar 那一条，同一个位置，直接换，不叠着淡 */
 .dice-obj { right: 12px; top: 50%; width: 84px; height: 84px; margin-top: -42px; } /* ds-ok 网页 .nx__obj */
 .dice-bar { bottom: auto; z-index: 108; background: none; } /* ds-ok 宠物模式的顶栏,只有按钮接手指 */
+.dice-stage.is-low, .dice-bar.is-low { z-index: 106; } /* 手机上宠物模式开着设置、背包（107）：垫在它们下面，压住故事页（106，排在前面） */
 .dice-bar .fx-story__acts { margin-left: auto; pointer-events: auto; }
 .chfull.dice-bar .compass__dial, .chfull.dice-bar .fx-story__act { background: var(--pop); }
 .chfull.dice-bar .fx-story__act { position: relative; border-radius: var(--r); }
@@ -2540,3 +2541,6 @@ page { background: var(--cy-color-bg-page); }
 /* 天气不断：封面淡掉、字先出来的这一段只把背景压暗，天气照样走；放开时压暗退掉 */
 .chfull.ch-cin.ch-lead .ch-cin__veil { opacity: .6; }
 .chfull.ch-lead.ch-cin--go .ch-cin__veil { opacity: 0; }
+/* 老站卡的「故事」：掷骰的点了回故事 */
+.cover-tag__tap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.cover-tag__tap.is-on { background: rgba(var(--lk-bg-rgb, 0,0,0), .3); }

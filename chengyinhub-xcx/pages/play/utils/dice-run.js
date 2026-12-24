@@ -7,6 +7,7 @@ const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
 const plain = require('./dice-plain.js')
+const act = require('../../../utils/act.js')
 const { id } = require('./orient-score-view.js')
 const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
@@ -42,6 +43,9 @@ ping.came = () => !!live && Date.now() - (live._diceCame || 0) < 1000
 /** 路线到了哪个版本;没有版本号的说不准,每次都读 */
 const diceAt = (r) => (r && r.version > 0 ? id(r.sessionId) + ':' + r.version : NaN)
 
+/** 任何一条请求，服务器回了话就是通了：微信没说「连上了」，总控那条「断网了」也收 */
+function heard(r) { const c = r && !r.netFail && !r.httpFail && live && live._diceStage; if (c && c.heard) c.heard() }
+
 function methods(req, tools) {
   const m = {
   /** /nodes 回来了。第一次：记下开关、去取分包；以后每次：走过站了，重读 */
@@ -56,6 +60,8 @@ function methods(req, tools) {
     require.async('../../playrun/core/fonts.js').then((f) => f.loadFonts(this.data.dice.look), () => {})   // 出发页还开着就开始下手写字，没到先用系统字
     this._diceFetch()
   },
+  /** 账号加这一局：变了，晚回来的不再动按钮（utils/act.js） */
+  _actWho() { return this._playMember() + '|' + ((this._routeState || {}).sessionId || '') },
   /** 取分包。失败先自己再取一次，again 又失败才算没取到；换了一次新的，旧的失败不算 */
   _diceFetch(again) {
     clearTimeout(this._diceNext)
@@ -318,6 +324,7 @@ function methods(req, tools) {
     this._orderDone('dice')
   },
   _diceFree() {
+    act.drop(this)
     if (this._diceT) clearTimeout(this._diceT)
     if (this._diceLate) clearTimeout(this._diceLate)
     if (this._diceNext) clearTimeout(this._diceNext)
@@ -378,4 +385,4 @@ function methods(req, tools) {
 /** 章的序号：开了掷骰的照网页写「第一章」（base.html:4683） */
 const no = (i, on) => (on ? '第' + ('一二三四五六七八九十'[i] || i + 1) + '章' : '第 ' + (i + 1) + ' 章')
 
-module.exports = { STAGE, ping, no, methods, data: { dice: OFF } }
+module.exports = { STAGE, ping, heard, no, methods, data: { dice: OFF } }

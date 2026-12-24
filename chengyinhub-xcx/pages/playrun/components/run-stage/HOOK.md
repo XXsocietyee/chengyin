@@ -64,6 +64,11 @@
 `passport`：`{ play: {topicName, nodes}, ticket }`，走过的站和回来那张票上的字。结局最后一屏的字停住了就拿它在底下备护照（`wait: true`），轮到了才放开，所以开局就要给齐，别等点了收下再给。
 `{ ending, card, petMode, petAt, icons, ball }`：分别并进 `story-ending` 的 `page`、`run-card` / `run-pet-mode` / `run-pet` 的 `data`、`run-duel` 的 `data.icons`、`run-ball` 的 `data`。三颗骰子、编号、日期、写过的话不用给，从 `run` 取。
 
+## 断网那条提示
+- `note-top`：提示条的 top（带单位）。故事页给顶栏底下的位置，见 `pages/play/utils/wxs/note-top.wxs`；不给就贴着状态栏下面。
+- `net-off`：故事页自己已经挂着「网络断了」，这里的「断网了」「还没回来」就不出。
+- `heard()`：故事页任何一条请求回了话就叫一声，断网那条自己收、自己重读。
+
 ## 换掉替身
 - 十个都是真组件了。测试里要替身用 `test/stand-in.js`，不进包。
 - `parts.js`：`core/haptic.js` 到了换掉那一行。
