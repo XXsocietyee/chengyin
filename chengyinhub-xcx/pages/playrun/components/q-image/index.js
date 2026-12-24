@@ -115,9 +115,8 @@ Component({
     },
     // 多选：圈着的那几张，读屏念「已圈」
     names() {
-      const p = {};
-      this.data.rows.forEach((r, i) => { const on = (this.kept || []).indexOf(i) >= 0; if (!!r.on !== on) { p[`rows[${i}].on`] = on; p[`rows[${i}].name`] = on ? `已圈，${r.name}` : r.name.replace(/^已圈，/, ''); } });
-      if (Object.keys(p).length) this.setData(p);
+      const L = this.data.rows, on = (i) => (this.kept || []).indexOf(i) >= 0;
+      if (L.some((r, i) => !!r.on !== on(i))) this.setData({ rows: L.map((r, i) => (!!r.on === on(i) ? r : Object.assign({}, r, { on: on(i), name: on(i) ? `已圈，${r.name}` : r.name.replace(/^已圈，/, '') }))) });
     },
     submit() { if (this.r && (this.data.phase === 'play' || this.data.phase === 'off')) this.r.m.submit(); },
     // 答对以后那几句要占多高，推近的时候给它留出来
