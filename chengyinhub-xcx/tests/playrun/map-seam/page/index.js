@@ -7,7 +7,7 @@ Component({
   properties: { look: { type: String, value: 'stardust' } }, data: { info: null, said: [] },
   lifetimes: { attached() { globalThis.SEAM = this } },
   methods: {
-    begin(o) { this.setData({ info: o.info }, () => { const c = this.selectComponent('#stage'), run = { ...RUN, pet: o.pet || 'peng' }; c.setData({ reduced: !!o.reduced }); Object.assign(c, { _api: {}, _bells: {}, _fails: 0, _reads: 0, _err() {}, _net() {} }); c._s = { ...flow.create({ book: true, reduced: !!o.reduced }), run, seen: run, lock: run.pet, scene: 'ending', step: 'last', resumed: true, fails: 0, reads: 0 }; c._go({ type: 'page', name: 'noop' }); this.c = c }) },
+    begin(o) { this.setData({ info: o.info }, () => { const c = this.selectComponent('#stage'), run = { ...RUN, pet: o.pet || 'peng' }; c.setData({ reduced: !!o.reduced }); Object.assign(c, { _api: {}, _bells: {}, _fails: 0, _reads: 0, _err() {}, _net() {} }); c._s = { ...flow.create({ book: true, map: true, reduced: !!o.reduced }), run, seen: run, lock: run.pet, scene: 'ending', step: 'last', resumed: true, fails: 0, reads: 0 }; c._go({ type: 'page', name: 'noop' }); this.c = c }) },
     take() { this.c._go({ type: 'page', name: 'memento' }) },
     onPage(e) { const to = { 'tale-done': 'map', 'map-done': 'passport' }[e.detail.type]; this.data.said.push(e.detail.type); if (to) this.c.tell(to) },
     state() { const { d } = this.c.data; return { scene: this.c._s.scene, step: this.c._s.step, parts: Object.keys(d).join(' '), said: this.data.said.join(' '), book: ((this.c.selectComponent('#run-passport') || {}).data || {}).ready } },
