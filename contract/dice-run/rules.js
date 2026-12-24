@@ -149,6 +149,8 @@ function leg(r) {
   if (out.ask) out.ask.items.forEach(i => { delete i.give })
   return out
 }
+/** 做成过的每件事是在什么东西上做的，回看用。照 deeds 的先后；那一站没配就只有站号 */
+const made = r => r.cfg.petStops ? r.deeds.slice().sort((a, b) => a - b).map(s => { const p = petAt(r, s) || {}, o = { stop: s }; for (const k of ['thing', 'word', 'part']) if (p[k] !== undefined) o[k] = p[k]; return o }) : []
 /** 走一步。die() 只在真的要掷的时候才叫；重复的请求不叫它，也不改任何东西。
     core 是原来的规则；外面这一层只加记录、计数、道具，不改 core 算出来的数 */
 function step(r, o, die) {
@@ -328,6 +330,6 @@ const shown = j => j.kind === 'sorting' ? Object.assign({}, j, { done: { placeme
 function view(r) {
   const s = JSON.parse(JSON.stringify(r))
   const pet = r.cfg.petStops ? { leg: leg(r) } : {}
-  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), gifts: s.gifts, items: s.items.map(i => i.from ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
+  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
 }
 module.exports = { plainCheck, plainView, LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }

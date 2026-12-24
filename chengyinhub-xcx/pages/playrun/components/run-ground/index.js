@@ -12,7 +12,9 @@ const { createScene } = require('./scene.js');
 const { theme } = require('./themes.js');
 const { createSheets } = require('../run-pet/sheets.js');
 const { idOf } = require('../run-pet/pets.js');
-const { petOf } = require('../../core/pet.js');
+const { PETS } = require('../../core/pet.js');
+/* 读屏用的名字，挂上去就不变，不走 setData */
+const NAMES = Object.keys(PETS).reduce((o, k) => Object.assign(o, { [k]: PETS[k].name }), {});
 const { petArt } = require('../../skins/assets-manifest.js');
 const { pickCanvas, fitScale, freeCanvas } = require('../../core/canvas.js');
 const { view } = require('../run-pet/space.js');
@@ -25,7 +27,7 @@ Component({
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
     reduced: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, data: { type: Object, value: {} }
   },
-  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, pre: false, area: '', sky: '', name: '' },
+  data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, pre: false, area: '', sky: '', names: NAMES },
   observers: {
     'show, pet': function () { if (this._on) this._build(); },
     'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); this._run(); } },
@@ -36,7 +38,7 @@ Component({
   pageLifetimes: { show() { this._hid = false; if (this._s && !this._off) this._run(); }, hide() { this._hid = true; this._halt(); if (this._s) this._s.pause(); }, resize() { this._measure(); } },
   methods: {
     _build() {
-      const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return; this.setData({ name: petOf(d.pet).name });
+      const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return;
       const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2); this._w = win.windowWidth; this._h = win.windowHeight;
       this._s = createScene({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fit().k,
