@@ -14,10 +14,12 @@ const tone = require('../../skins/passport-paper.js');
 
 async function paint(E, B, { trip, sticker }) {
   const { g } = E, { Z: { W, H, E: rim, sw, sh }, k, S, seed, make, rest, lap, photos } = B, kk = Math.min(k, MAX_SIDE / W), w = Math.round(W * k), h = Math.round(H * 2 * k), half = (i) => [0, i * h / 2, w, h / 2];
-  const layer = (up, run) => { const c = make(W * kk, H * kk), x = c.getContext('2d'); x.setTransform(kk, 0, 0, kk, 0, up ? H * kk : 0); run(x, up); return E.tex(c); }, pair = (run) => [1, 0].map((up) => layer(up, run));
-  const base = E.tex(P.paper(make, W, H)), lines = pair((x) => { x.strokeStyle = P.waveInk(x, W, H); P.waves(x, W, H, S, random(seed + 7)); }); lap('纸和底线'); await rest();
-  const art = pair((x, up) => { if (!up) P.bloom(x, W, H, S); P.marks(x, W, H, P.busy(W, H)); }), icons = pair((x) => P.marks(x, W, H)); lap('扭索和图标'); await rest();
-  const ink = layer(0, (x) => P.letters(x, W, H, trip, S)), ring = layer(0, (x) => P.ghost(x, W, H)), z = SEAL.r * 2 * W / .96, mark = (color) => { const s = make(z * k, z * k); seal(s, { stop: trip.to || trip.from, date: trip.date, route: trip.route, ink: color, seed }); return s; }, stamp = E.tex(mark(tone.ink)); lap('字和印'); await rest();
+  const layer = (up, run) => { const c = make(W * kk, H * kk), x = c.getContext('2d'); x.setTransform(kk, 0, 0, kk, 0, up ? H * kk : 0); run(x, up); return E.tex(c); }, pair = async (run, name) => { const L = []; for (const up of [1, 0]) { L.push(layer(up, run)); lap(name); await rest(); } return L; };
+  const base = E.tex(P.paper(make, W, H)); lap('纸'); await rest();
+  const lines = await pair((x) => { x.strokeStyle = P.waveInk(x, W, H); P.waves(x, W, H, S, random(seed + 7)); }, '底线');
+  const art = await pair((x, up) => { if (!up) P.bloom(x, W, H, S); P.marks(x, W, H, P.busy(W, H)); }, '扭索和图标'), icons = await pair((x) => P.marks(x, W, H), '图标');
+  const ink = layer(0, (x) => P.letters(x, W, H, trip, S)), ring = layer(0, (x) => P.ghost(x, W, H)); lap('字'); await rest();
+  const z = SEAL.r * 2 * W / .96, mark = (color) => { const s = make(z * k, z * k); seal(s, { stop: trip.to || trip.from, date: trip.date, route: trip.route, ink: color, seed }); return s; }, stamp = E.tex(mark(tone.ink)); lap('印'); await rest();
   // 一页纸：底线、花、图标正片叠底，再盖印，再是字
   const sheet = (prints, run) => E.into(E.blank(w, h), w, h, (R) => { E.quad(base, R, [0, 0, w, h]); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); prints.forEach((L) => L.forEach((t, i) => E.quad(t, R, half(i)))); E.over(); if (run) run(R); });
   // 没盖印的那一小块另存一份，盖下去才换成盖好的
@@ -27,9 +29,9 @@ async function paint(E, B, { trip, sticker }) {
   E.clean = sheet([lines, icons]); E.w = w; E.h = h; [base, stamp, ink, ring, ...lines, ...art, ...icons].forEach(E.drop); lap('两张纸'); await rest();
   E.pg = await V.pages(E, B, trip, w, h, V.N);
   /* 光扫过去时会亮起彩色的线：扭索和底线；绿色那层是印，刚盖上去的墨是湿的，光要认得出哪儿有墨 */
-  { const f = Math.min(k * .75, MAX_SIDE / (H * 2)), c = make(W * f, H * 2 * f), x = c.getContext('2d'); x.fillStyle = tone.solid; x.fillRect(0, 0, c.width, c.height); x.setTransform(f, 0, 0, f, 0, H * f); x.strokeStyle = tone.foilLine; P.waves(x, W, H, S, random(seed + 7)); P.rose(x, P.flower(W, H), S, tone.foilRose); x.globalCompositeOperation = 'lighter'; const s = mark(tone.foilSeal); x.drawImage(s, SEAL.x * W - z / 2, SEAL.y * H - z / 2, z, z); s.width = s.height = 1; E.fo = E.tex(c); } lap('闪线'); await rest();
-  E.front = E.tex(P.cover(make, W, H, rim, Math.min(k, MAX_SIDE / (W + rim * 2)), S, trip.date.slice(0, 4), random(seed + 3))); lap('封面'); await rest();
-  const rings = E.tex(P.contours(make, sw, sh, Math.min(E.size[0] / sw, MAX_SIDE / Math.max(sw, sh)), seed)); E.desk = E.into(E.blank(...E.size), ...E.size, (R) => { E.once(FIELD, 'field', R, { uC: tone.desk }); E.over(); E.quad(rings, R, [0, 0, ...E.size]); }); E.drop(rings); lap('桌面'); await rest();
+  { const f = Math.min(k * .75, MAX_SIDE / (H * 2)), c = make(W * f, H * 2 * f), x = c.getContext('2d'); x.fillStyle = tone.solid; x.fillRect(0, 0, c.width, c.height); x.setTransform(f, 0, 0, f, 0, H * f); x.strokeStyle = tone.foilLine; P.waves(x, W, H, S, random(seed + 7)); x.getImageData(0, 0, 1, 1); lap('闪线'); await rest(); P.rose(x, P.flower(W, H), S, tone.foilRose); x.globalCompositeOperation = 'lighter'; lap('闪线'); await rest(); const s = mark(tone.foilSeal); x.drawImage(s, SEAL.x * W - z / 2, SEAL.y * H - z / 2, z, z); s.width = s.height = 1; E.fo = E.tex(c); } lap('闪线'); await rest();
+  E.front = E.tex(await P.cover(make, W, H, rim, Math.min(k, MAX_SIDE / (W + rim * 2)), S, trip.date.slice(0, 4), random(seed + 3), async () => { lap('封面'); await rest(); })); lap('封面'); await rest();
+  const rings = E.tex(P.contours(make, sw, sh, Math.min(E.size[0] / sw, MAX_SIDE / Math.max(sw, sh)), seed)); lap('等高线'); await rest(); E.desk = E.into(E.blank(...E.size), ...E.size, (R) => { E.once(FIELD, 'field', R, { uC: tone.desk }); E.over(); E.quad(rings, R, [0, 0, ...E.size]); }); E.drop(rings); lap('桌面'); await rest();
   photos.forEach((im, i) => { const q = SHOT[i], pw = q.w * W, ph = q.q * W, big = (D) => photo(make, tone.print, W, D, im, pw, ph); B.cards.push({ c: big(k), id: 'photo' + i, name: '照片', print: 1, x: q.x * W, y: q.y * W, w: pw, h: ph, r: q.r * RAD, big }); });
   if (sticker) B.cards.push(stick(B, sticker)); lap('照片');
 }
@@ -55,15 +57,18 @@ const light = (o, B) => ({ uPt: B.pt, uSe: [(SEAL.x - .5) * B.Z.W, SEAL.y * B.Z.
 
 /* ---------- 掉帧就省 ----------
    默认全开。每帧隔了多少毫秒喂给它，连着 8 帧超过 24 就省一档，返回现在第几档，不会自己升回去。
-   1 不飞绒毛；2 落地不起褶；3 绒布不动，只剩影子 */
+   1 不飞绒毛；2 落地不起褶，空中的纸取图粗一点；3 绒布不动，只剩影子 */
 function pacer() { let n = 0, save = 0; return (ms) => { n = ms > 24 ? n + 1 : 0; if (n >= 8 && save < 3) { save += 1; n = 0; } return save; }; }
 
 const when = (s) => { const u = s / END, c = 955 / END; return Math.round(PASS.rest[0] + (u - c) / (1 - c) * (PASS.rest[1] - PASS.rest[0])); };
 const land = (L) => L.map(([a, d]) => [Math.round(a + d * .92), 'tick']);
 const X0 = { fs: FS, tone, SH: tone.shell, PG: tone.block, shade: tone.shade, shadeStops: tone.shadeStops, REST, paint, press, tool: P.stamper, stub: P.perforated, calm: Infinity, cues: [[PASS.cover[1], 'snap'], ...land(PASS.flip), [when(DROP[0] + 225), 'tick'], [when(DROP[1] + 225), 'tick']] };
 
+// 每一段多长；减弱动态时是短的那一组
+const LEN = { pass: PASS.ms, press: PRESS.ms, tally: TALLY.ms, home: HOME.ms }, SHORT = { pass: 0, press: 0, tally: 0, home: 320 };
+
 /* scene(名字, t, 钟)：钟是整条走到第几毫秒，等玩家按的时候也接着走，绒布上的光才不停；不给就按这一段的 t 算。
-   t 和钟一样，画出来就一模一样。ticket 见 paper-visa.js，没有就只剩黑底。save 省到第几档，见 pacer */
+   t 和钟一样，画出来就一模一样。ticket 见 paper-visa.js，没有就只剩黑底。save 省到第几档，见 pacer。still 减弱动态 */
 async function start(o) {
   let now = {}, flip = null, save = o.save || 0;
   const back = o.backdrop || (() => {}), X = {
@@ -79,16 +84,25 @@ async function start(o) {
         if (k === 'page' && flip) { const up = u.uF[0] < 0, l = u.uLf[2] && flip.leaves.find((n) => n.t * RAD === u.uLf[0] && n.k === u.uLf[1]), i = l ? l.i + (up ? 1 : 0) : up ? (flip.blank ? 1 : 0) : flip.low; p = i < 0 ? E.pg[i + E.pg.length] : i ? E.clean : E.sheet; }
         draw(k, m, u, p);
       };
+      const ink = E.blank(1, 1, new Uint8Array([5, 5, 5, 255])); E.veil = (al) => { E.over(); E.quad(ink, E.size, [0, 0, ...E.size], al); };
       await paint(E, B, a);
     },
   }, me = {};
-  const b = await book({ ...o, backdrop: back }, X), up = o.ticket && V.lifter(me.E, b.Z, o.ticket);
+  const b = await book({ ...o, backdrop: back }, X), up = o.ticket && V.lifter(me.E, b.Z, o.make, o.ticket);
   me.F = b.F;
+  // 减弱动态：不飞、不翻、绒布不动，直接是每一段最后的样子；合上那一段换成暗下去、票夹亮起来
+  const still = (name, t) => {
+    now = { still: 1 }; const end = name === 'home' ? 'tally' : name;
+    if (name !== 'home' || t < SHORT.home / 2) { b.scene(end, LEN[end] + (end === 'pass' ? PASS.open[0] : 0)); if (name === 'home') me.E.veil(cl(t / (SHORT.home / 2))); return; }
+    b.scene('home', HOME.gone); if (up) up(HOME.ms, cl(t / (SHORT.home / 2) - 1));
+  };
   return {
     ...b,
-    cues: { ...b.cues, tally: land(TALLY.flip), home: [[HOME.shut, 'snap'], ...(up ? [[HOME.hit, 'slam']] : [])] },
+    len: Object.fromEntries(Object.entries(LEN).map(([n, ms]) => [n, o.still ? SHORT[n] : ms])),
+    cues: o.still ? {} : { ...b.cues, tally: land(TALLY.flip), home: [[HOME.shut, 'snap'], ...(up ? [[HOME.hit, 'slam']] : [])] },
     scene(name, t, clk = FROM[name] + t) {
       flip = null;
+      if (o.still) { still(name, t); return; }
       now = { clk, still: o.still, land: name === 'pass' && t < FLIPPED ? (t > PASS.land ? t - PASS.land : null) : 1e6, shut: name === 'home' && t > HOME.shut ? t - HOME.shut : null };
       /* 共用那份在掀开以前走它自己的老飞法，绕过去：整段往后挪，时刻由上面的 open 挪回来 */
       b.scene(name, name === 'pass' ? t + PASS.open[0] : t);

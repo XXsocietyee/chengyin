@@ -14,11 +14,8 @@ window.webBook = async ({ trip, photos, W, H, pal, cover }) => {
   [...ph().children].forEach((e) => { e.style.display = 'none'; }); ph().append(box, top); me.mount(box); top.style.background = 'none';
   for (let e = ph(); e && e !== document.body; e = e.parentNode) { e.style.borderRadius = 0; e.style.boxShadow = 'none'; }
   const k = FIN.hand().ticket, w = await WALLET.make(top, { trip: T, done: true, bare: true }); w.around(1);
-  // 票和章的图，两边用同一份
-  const bare = top.querySelector('.wlt-b'), seal = top.querySelector('.wlt-m'), r = document.createElement('canvas'); r.width = bare.width; r.height = bare.height; { const x = r.getContext('2d'), q = r.width / k.w * k.r, a = r.width, b = r.height; x.beginPath(); x.moveTo(q, 0); x.arcTo(a, 0, a, b, q); x.arcTo(a, b, 0, b, q); x.arcTo(0, b, 0, 0, q); x.arcTo(0, 0, a, 0, q); x.clip(); x.drawImage(bare, 0, 0); }
   window.webFrame = (name, t, clk) => {
     run.t = clk; top.style.visibility = name === 'home' ? '' : 'hidden'; w.card.style.visibility = name === 'home' ? '' : 'hidden'; me[name](t, k); if (name !== 'home') { w.stamp(0, 0); return; }
     top.style.background = t < O.gone ? 'none' : '#050505'; const u = E.out3(seg(t, ...O.rise)), g = t - O.hit, j = g > 0 ? Math.exp(-g / 85) : 0; w.set({ y: (H - k.y + 30) * (1 - u) + 8 * j * Math.cos(g / 27), rz: 3 * (1 - u), s: 1 - .02 * j }); w.stamp(seg(t, O.hit - 330, O.hit), seg(t, O.hit - 420, O.hit - 180));
   };
-  return { k, card: r.toDataURL(), seal: seal.toDataURL(), at: [1 - 80 / 330, 80 / 330, 184 / 330] };
 };
