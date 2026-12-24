@@ -25,11 +25,11 @@ function paints(C) {
   return { pp, ci, flat, gold: lt ? '#7d5410' : C.gold };
 }
 
-/** o = { st, look, pal, T 两边的字, N, H, w, xs, sw, half, y 第一行的顶在画布里多低 } */
+/** o = { st, look, pal, T 两边的字, N, H, w, xs, sw, half, side:{N, lw, rw 左右各多宽, small}, y 第一行的顶在画布里多低 } */
 function openGl(o) {
   const { st, N, H } = o;
   const { gl } = st;
-  const C = colors(o.look, o.pal);
+  const C = colors(o.look, o.pal, o.dice);
   const P = paints(C);
   const prog = program(gl, VS, frag(o.look));
   const q = quad(gl);
@@ -38,7 +38,7 @@ function openGl(o) {
   const nd = new Uint8Array(no.n * no.n * 2);
   for (let i = 0; i < no.fb.length; i += 1) { nd[i * 2] = no.fb[i] * 255; nd[i * 2 + 1] = no.wn[i] * 255; }
   const R1 = (X0 + o.sw) * D;
-  const A = atlas(st.make2d, o.T, N, C.mat, o.half, H, C.face);
+  const A = atlas(st.make2d, o.T, N, C.mat, o.half, H, C.face, o.side);
   const Tx = [
     tex(gl, { w: no.n, h: no.n, data: nd, fmt: LA }, { repeat: true }),
     tex(gl, { w: A.w, h: A.h, data: A.data, fmt: LA }),
@@ -85,10 +85,10 @@ function openGl(o) {
         const near = v.near > 0 ? 66 * D : 30 * D;
         const one = (home, al) => {
           uniforms(gl, prog, {
-            side: 1, hm: home, tr: s.i - home, O: [(g.ox + s.x) * D, oy + (s.y - home * H) * D], Cc: [(o.xs + o.half / 2) * D, (home + 0.5) * HH],
+            side: 1, hm: home, tr: s.i - home, O: [(g.ox + s.x) * D, oy + (s.y - home * H) * D], Cc: [(o.xs + o.side.rw / 2) * D, (home + 0.5) * HH],
             rot: s.r, up: s.up, al, gap: Math.max(0, s.x) * D, mode: v.mode,
           });
-          box((o.xs + g.ox + s.x) * D - near, oy + s.y * D - 60, o.half * D + near + 60, HH + 136);
+          box((o.xs + g.ox + s.x) * D - near, oy + s.y * D - 60, o.side.rw * D + near + 60, HH + 136);
         };
         if (s.fade < 1) one(s.was, s.al);
         one(s.home, s.al * s.fade);
@@ -103,9 +103,9 @@ function openGl(o) {
 function openFlat(o) {
   const { st, N, H } = o;
   const c = st.ctx;
-  const C = colors(o.look, o.pal);
+  const C = colors(o.look, o.pal, o.dice);
   const P = paints(C);
-  const F = setType(c, o.T, C.mat, o.half, H, C.face);
+  const F = setType(c, o.T, C.mat, o.half, H, C.face, o.side);
   const E = edges(C.mat, H, (X0 + o.sw) * D + 52);
   const side = (y) => (E[Math.min(1023, Math.max(0, Math.round((y / H) * 1023))) * 2] / 255 - 0.5) * 32;
   const glow = { paper: C.k, survival: P.gold, stardust: C.k, cyber: C.neon }[C.mat];

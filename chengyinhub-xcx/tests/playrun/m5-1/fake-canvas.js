@@ -12,7 +12,7 @@ function fakeCanvas(w, h) {
     },
     createImageData: (W, H) => ({ data: new Uint8ClampedArray(W * H * 4), width: W, height: H }),
   };
-  ['setTransform', 'translate', 'scale', 'clearRect', 'strokeRect', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'drawImage', 'putImageData'].forEach((k) => { ctx[k] = () => {}; });
+  ['setTransform', 'translate', 'scale', 'clearRect', 'strokeRect', 'beginPath', 'moveTo', 'lineTo', 'closePath', 'fill', 'stroke', 'drawImage', 'putImageData'].forEach((k) => { ctx[k] = () => {}; });
   cv.getContext = (t) => (t === '2d' ? ctx : null);
   return cv;
 }
