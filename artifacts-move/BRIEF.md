@@ -1,8 +1,8 @@
 # 护照组件整块挪进 subpackagePass（最前，包等着它）
 掷骰分包并进题和故事页以后 2079 KB，超过微信一个分包 2048 KB 的上限，第 8 包出不来。只做「挪」，不改样子、不改内容。
-从 `dice/base-8` 最新头开 `dice/passport-move`（这支已经开好），动手前先并一次 `origin/dice/base-8`。
+分支 `dice/passport-move` 已开好。**动手前先并 `origin/dice/base-9`（9209735f，四套护照的新内容都在里头），再读 `artifacts-move/LEAD-1240.md`。** 第 9 包等着它。
 
-1. `pages/playrun/components/run-passport/` 整个 `git mv` 到 `subpackagePass/run-passport/`，**一定用 git mv、第一笔只改名不改内容**，这样 `dice/passport-full` 后面能直接并进来（那支改了这里的几乎每个文件，也加了新文件）。第二笔再改路径。
+1. `pages/playrun/components/run-passport/` 整个 `git mv` 到 `subpackagePass/run-passport/`，**一定用 git mv、第一笔只改名不改内容**，这样别的支后面能直接并进来。第二笔再改路径。
 2. **不加页面**，`app.json` 的 pages 不动。`skins/passport*.js` 五个只有护照用的，也 `git mv` 过去；别处还有人用就写明是谁，留在原处另带一份。
 3. 普通分包之间不能同步 require。它现在要的外头的东西：`core/{assets, base-behavior, canvas, clock, die-mini, tint}.js`、`skins/index.js`、主包的 `utils/geo.js`（主包的可以照旧 require）。每一样先看能不能由总台当参数传进来；要不到的才带一份副本，副本放 `subpackagePass/run-passport/lib/`，并写一条单测：副本和原件逐字节一样，谁改了一边就红。`skins/index.js` 会牵出四套全部配色，别整份带，只取护照要的几项。
 4. `run-passport/model.js` 总台要用，**留在原处**（`pages/playrun/components/run-passport/model.js`）；护照里也要用它的，由总台把算好的结果传进来，或带副本加同样的逐字节单测。
