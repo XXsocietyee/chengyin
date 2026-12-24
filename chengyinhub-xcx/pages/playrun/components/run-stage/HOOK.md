@@ -60,6 +60,18 @@
 
 `{ ending, card, petMode, petAt, icons, ball }`：分别并进 `story-ending` 的 `page`、`run-card` / `run-pet-mode` / `run-pet` 的 `data`、`run-duel` 的 `data.icons`、`run-ball` 的 `data`。三颗骰子、编号、日期、写过的话不用给，从 `run` 取。
 
+## 等服务器的样子：子组件的 `waiting(op, state, no)`
+掷、分点、恢复球的请求由总控发，等着的样子归各组件画。组件有 `waiting` 方法就会被叫，没有照旧：
+| 谁 | `op` |
+|---|---|
+| `run-duel` | `start` `roll` `reroll` `accept` |
+| `run-points` | `points` |
+| `run-ball` | `heal` |
+- `state`：`''` 平时、`'wait'` 0.6 秒还没回、`'again'` 没成或 8 秒没回，那颗按钮的字换成「再试一次」。照 `cy-btn` 的 `act` 画，不改大小。
+- `no`：`true` 是等着的时候又点了，轻轻晃一下，300 毫秒后变回 `false`。震动总控已经给了。
+- 不用自己拦连点：一模一样的一步还在路上，总控不会再发。
+总控自己的 `data.act[op]` 是同一份。提示条没了，`'again'` 也跟着收。
+
 ## 换掉替身
 - 十个都是真组件了。测试里要替身用 `test/stand-in.js`，不进包。
 - `parts.js`：`core/haptic.js` 到了换掉那一行。
