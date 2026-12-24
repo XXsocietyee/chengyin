@@ -90,7 +90,7 @@ function dims(o) {
   return { W, H, side, inner: W - side * 2, top: Math.max(0, +(o && o.top) || 0), bottom: Math.max(0, +(o && o.bottom) || 0) };
 }
 
-/* 收下纪念那一行：先缩字号，再折两行；还放不下就接着折，不截 */
+/* 收下护照那一行：先缩字号，再折两行；还放不下就接着折，不截 */
 function takeRow(text, width) {
   let fs = 24;
   while (fs > 18 && measure(text, fs) > width) fs--;
@@ -158,7 +158,7 @@ function normalize(data, o) {
     said, version, name,
     lines: list(data.lines).map(fill),
     die: version && data.die && typeof data.die === 'object' ? data.die : null,
-    take: fill(data.take).trim() || (name ? '收下《' + name + '》的纪念' : '收下纪念'),
+    take: fill(data.take).trim() || '收下护照',
     font: String(data.font || ''), still: !!data.still,
   };
 }

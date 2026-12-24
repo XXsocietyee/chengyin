@@ -1,4 +1,4 @@
-/* 手按在毛上，和网页一格一格对。下面 web() 里的 flesh 和手指那几句是从 proto/dice-run 的 play3d.js（第 39～43、91～97、128 行）原样抄来的，只把取屏幕坐标换成直接给身高坐标。node test/flesh.test.js */
+/* 手按在毛上，和网页比幅度。网页那三根弹簧会来回摆，业主定了落定不晃，所以只比：跳得一样高、陷得和歪得差不多深；怎么停看 still.test.js。下面 web() 里的 flesh 和手指那几句是从 proto/dice-run 的 play3d.js（第 39～43、91～97、128 行）原样抄来的，只把取屏幕坐标换成直接给身高坐标。node test/flesh.test.js */
 const test = require('node:test'), assert = require('node:assert/strict');
 const { createBody } = require('../body.js'), { warp, split } = require('../mesh.js'), { paint } = require('../painter.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DT = 1000 / 60;
@@ -48,11 +48,10 @@ function run(o, list, ms, each) {
   for (const [k, x, y, n] of list) { if (k === 'd') o.down(...p = [x, y]); else if (k === 'm') for (let i = 0; i < n; i++) { o.move(...p = [p[0] + x, p[1] + y]); f(); } else if (k === 'u') o.up(); else if (k === 't') { o.down(x, y); f(); f(); f(); o.up(); o.touch(x, y); } else if (k === 'h') o.hop(x); else if (k === 'q') o.squash(x); else for (let i = 0; i < x; i++) f(); }
 }
 const steady = () => () => DT, rough = () => { let i = 0; return () => [16, 17, 33, 16, 50, 17, 90][i++ % 7]; };
-for (const [name, list] of Object.entries(PLAY)) test('和网页逐帧一样：' + name, () => {
+for (const [name, list] of Object.entries(PLAY)) test('和网页一样高、差不多深：' + name, () => {
   for (const [PU, g] of [[232 * 9.6 * 603 / 390.26 / 603, 34], [186 * 9.6 / 390.26, 18]]) for (const ms of [steady, rough]) {
-    const a = [], b = []; run(web(PU, g), list, ms(), r => a.push({ A: r.A.slice(), hop: r.hop })); run(ours(PU, g), list, ms(), r => b.push(r)); assert.equal(a.length, b.length);
-    let far = 0, up = 0, moved = 0; a.forEach((q, i) => { up = Math.max(up, Math.abs(q.hop - b[i].hop)); for (let k = 0; k < q.A.length; k += 3) { far = Math.max(far, Math.hypot(q.A[k] - b[i].A[k], q.A[k + 1] - b[i].A[k + 1])); moved = Math.max(moved, Math.hypot(q.A[k] - p0[k], q.A[k + 1] - p0[k + 1])); } });
-    assert.ok(moved > .03, '根本没动'); assert.ok(far < .005, '差了 ' + far); assert.ok(up < .005, '高度差了 ' + up);
+    const a = [], b = [], deep = l => l.reduce((m, r) => { for (let k = 0; k < p0.length; k += 3) m = Math.max(m, Math.hypot(r.A[k] - p0[k], r.A[k + 1] - p0[k + 1])); return m; }, 0); run(web(PU, g), list, ms(), r => a.push({ A: r.A.slice(), hop: r.hop })); run(ours(PU, g), list, ms(), r => b.push(r)); assert.equal(a.length, b.length);
+    a.forEach((q, i) => assert.ok(Math.abs(q.hop - b[i].hop) < .005, '高度差了')); const k = deep(b) / deep(a); assert.ok(deep(b) > .03, '根本没动'); assert.ok(k > .7 && k < 1.35, '深浅是网页的 ' + k.toFixed(2) + ' 倍');
   }
 });
 test('切成块以后，块里每一点离该在的地方不到两个像素', () => {
@@ -80,7 +79,7 @@ function scene(o) {
   const go = k => { let c = 0; for (let i = 0; i < k; i++) { t += DT; if (s.frame()) c++; } return c; }, at = (x, y) => { const b = s.box(), h = b.h / .98; return [b.x + x * h, b.bottom - y * h]; }; go(200); s.pose('idle', 12); go(60); return { s, n, go, at };
 }
 test('弹完以后 frame() 回到和没碰的时候一样少画', () => {
-  const { s, go, at } = scene(), calm = go(120); let p = at(0, .5); s.press(...p); go(6); for (let i = 0; i < 12; i++) { p = [p[0] + 6, p[1]]; s.stroke(...p, 6, 0); go(1); } s.loose(); s.pose('idle', 12); assert.equal(go(30), 30); go(300); assert.ok(go(120) <= calm + 1);
+  const { s, go, at } = scene(), calm = go(120); let p = at(0, .5); s.press(...p); go(6); for (let i = 0; i < 12; i++) { p = [p[0] + 6, p[1]]; s.stroke(...p, 6, 0); go(1); } s.loose(); s.pose('idle', 12); assert.equal(go(6), 6); go(300); assert.ok(go(120) <= calm + 1);
 });
 test('减弱动态：按下去画一次，松手画一次，其余不画；不掉毛', () => {
   const { s, go, at } = scene({ reduced: true }); assert.equal(go(60), 0); s.press(...at(0, .5)); assert.equal(go(60), 1); s.tuft(...at(0, .5)); assert.equal(go(60), 0); s.loose(); assert.equal(go(60), 1); s.prod(...at(0, .9)); assert.equal(go(60), 0);

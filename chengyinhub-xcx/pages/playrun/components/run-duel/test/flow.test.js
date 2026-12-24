@@ -18,19 +18,19 @@ test('随机 1000 局：最后的数、输赢和回执一致，一局每种请�
     assert.equal(s.flow.jobs, 0, tag);
   }
 });
-test('回执 0、300、3000、7900 毫秒到：只发一次，不退回手里', () => {
-  for (const ms of [0, 300, 3000, 7900]) { const s = play(go(CASES['mid-win'], { net: () => ({ ms }) })); assert.deepEqual(acts(s), ['roll']); assert.equal(s.of('die', 'abort').length, 0); assert.equal(s.flow.result.total, 26); }
+test('回执 0、300、3000、7900、34000 毫秒到：只发一次，不退回手里', () => {
+  for (const ms of [0, 300, 3000, 7900, 34000]) { const s = play(go(CASES['mid-win'], { net: () => ({ ms }) })); assert.deepEqual(acts(s), ['roll']); assert.equal(s.of('die', 'abort').length, 0); assert.equal(s.flow.result.total, 26); }
 });
-test('8 秒没到（服务器其实掷了）：退回手里，重读状态，再扔直接演，不再发', () => {
-  const s = go(CASES['mid-win'], { net: (i, k) => (k === 'roll' ? { eaten: 1 } : { ms: 200 }) }); s.until('wait'); s.flow.cast(); s.step(7990); assert.equal(s.flow.st, 'net'); s.step(20); assert.equal(s.of('die', 'abort').length, 1);
-  s.until('wait'); s.step(300); assert.deepEqual(acts(s), ['roll', 'refresh']); s.flow.cast(); assert.equal(s.flow.st, 'roll'); s.until('done'); assert.deepEqual(acts(s), ['roll', 'refresh']); assert.equal(s.flow.result.total, 26);
+test('35 秒没到（服务器其实掷了）：退回手里，重读状态，读到了直接演，不用再扔，不再发', () => {
+  const s = go(CASES['mid-win'], { net: (i, k) => (k === 'roll' ? { eaten: 1 } : { ms: 200 }) }); s.until('wait'); s.flow.cast(); s.step(34990); assert.equal(s.flow.st, 'net'); s.step(20); assert.equal(s.of('die', 'abort').length, 1);
+  s.until('roll'); assert.equal(s.of('die', 'throw').length, 2); s.until('done'); assert.deepEqual(acts(s), ['roll', 'refresh']); assert.equal(s.flow.result.total, 26);
 });
 test('断网再连：没有结果才真的再发；重读没成也不卡', () => {
   const s = go(CASES['mid-win'], { net: i => (i < 2 ? { down: 1 } : { ms: 100 }) }); s.until('wait'); s.flow.cast(); s.step(60); s.until('wait'); s.flow.cast(); s.until('done'); assert.deepEqual(acts(s), ['roll', 'refresh', 'roll']); assert.equal(s.server.raw.mid.n, 18);
   const q = go(CASES['mid-win'], { net: i => (i < 5 ? { lost: 1 } : { ms: 100 }), lostAbort: 1 }); for (let i = 0; i < 6 && q.flow.st !== 'done'; i++) { q.until(['wait', 'done']); q.flow.cast(); q.until(['wait', 'done']); } assert.equal(q.flow.st, 'done');
 });
 test('重读还没回来就又扔了：先等它，有结果就演，不多发', () => {
-  const s = go(CASES['mid-win'], { net: (i, k) => (k === 'roll' ? { eaten: 1 } : { ms: 1500 }) }); s.until('wait'); s.flow.cast(); s.step(8000); s.until('wait'); s.flow.cast(); s.until('done'); assert.deepEqual(acts(s), ['roll', 'refresh']);
+  const s = go(CASES['mid-win'], { net: (i, k) => (k === 'roll' ? { eaten: 1 } : { ms: 1500 }) }); s.until('wait'); s.flow.cast(); s.step(35000); s.until('wait'); s.flow.cast(); s.until('done'); assert.deepEqual(acts(s), ['roll', 'refresh']);
 });
 test('同一回执来两次、三次：只演一次', () => {
   const s = play(go(CASES['mid-win'], { net: () => ({ ms: [100, 150, 2500] }) })); assert.equal(s.of('die', 'land').length, 1); assert.equal(s.of('done').length, 1);
@@ -75,8 +75,8 @@ test('点一下快进：什么都不跳过', () => {
   const a = play(go(CASES['mid-leap'])), s = go(CASES['mid-leap']); s.until('wait'); s.flow.cast(); s.until('sum'); assert.equal(s.flow.tap(), true); s.until('show'); assert.ok(s.t - s.flow.landed < 700); s.flow.tap(); s.until('done'); assert.equal(s.of('ui', 'hit').length, a.of('ui', 'hit').length); assert.equal(s.shown, a.shown);
   const n = go(CASES['mid-win'], { net: () => ({ ms: 2000 }) }); n.until('wait'); n.flow.cast(); assert.equal(n.flow.tap(), false);
 });
-test('示范：轮到你 1 秒内开始，拎起来停、放回去接着数，扔出去收掉；几秒一次由 core/nudge.js 数', () => {
-  for (const reduced of [false, true]) { const s = go(CASES['mid-win'], { reduced }); s.until('wait'); const t = s.t; s.step(11000); const h = s.of('nudge'); assert.deepEqual(h.map(x => x.what), ['start']); assert.ok(h[0].t - t <= 1000); s.flow.grab(); s.flow.release(); s.flow.cast(); assert.deepEqual(s.of('nudge').map(x => x.what), ['start', 'hold', 'free', 'done']); }
+test('示范：轮到你 1 秒内开始，碰过就再也不出；几秒一次由 core/nudge.js 数', () => {
+  for (const reduced of [false, true]) { const s = go(CASES['mid-win'], { reduced }); s.until('wait'); const t = s.t; s.step(11000); const h = s.of('nudge'); assert.deepEqual(h.map(x => x.what), ['start']); assert.ok(h[0].t - t <= 1000); s.flow.grab(); s.flow.release(); s.flow.cast(); assert.deepEqual(s.of('nudge').map(x => x.what), ['start', 'done', 'done']); }
   const a = go(CASES['mid-again']); a.until('wait'); a.flow.cast(); a.until('ask'); a.step(700); assert.deepEqual(a.of('nudge').pop().a, ['ask']);
 });
 test('拎着没松手就被打断：放回手里，不发请求，还能再扔', () => {

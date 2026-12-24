@@ -12,7 +12,7 @@ module.exports = K.define('hop', {
   },
   on: {
     grow, next(s, i) { if (i >= s.seq.length) return K.later(s, 180, 'you'); jump(s, s.seq[i], BEAT[s.lv] * .8, 'shown', i); },
-    you(s) { s.st = 'you'; s.idle = 0; K.act(s, 'idle'); },
+    you(s) { s.st = 'you'; K.ask(s); K.act(s, 'idle'); },
     land(s) {
       const f = s.fly, p = s.pads[f.i]; s.fly = null; s.pet.d = p[0]; s.pet.x = p[1]; K.squash(s, -3);
       if (f.then === 'bad') { K.tone(s, 150, .5, .22); K.buzz(s, 'stomp'); K.act(s, 'sad'); return K.later(s, 900, 'fin', false); }

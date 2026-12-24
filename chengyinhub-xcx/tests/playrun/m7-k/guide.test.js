@@ -50,7 +50,7 @@ test('五只都一样：说话的气泡不会碰到「边走边听」（离底 2
   for (const id of Object.keys(PETS)) for (const [W, H] of [[320, 568], [375, 667], [390, 844], [430, 932]]) for (const k of ['on', 'wake', 'near', 'here', 'walk', 'ok', 'poke']) {
     const line = createLines(id), seen = {}
     const body = createPet({ base: () => 0, W, H, pet: id, mode: 'corner', data: {}, onView: (v) => Object.assign(seen, v), emit() {} })
-    for (let i = 0; i < 4; i++) { const t = line(k); assert.ok(!t.includes('{pet}')); if (id !== 'peng') assert.ok(!t.includes('阿蓬')); body.say(t); worst = Math.min(worst, Number(/bottom:(-?\d+)px/.exec(seen.say)[1])) }
+    for (let i = 0; i < 4; i++) { const t = line(k); assert.ok(!t.includes('{pet}')); if (id !== 'peng') assert.ok(!t.includes('阿蓬')); body.say(t); worst = Math.min(worst, /bottom:/.test(seen.say) ? Number(/bottom:(-?\d+)px/.exec(seen.say)[1]) : H - Number(/top:(\d+)/.exec(seen.say)[1]) - Number(/min-height:(\d+)/.exec(seen.say)[1])) }
   }
   assert.ok(worst > 26 + 48, '气泡最低离底 ' + worst)
 })

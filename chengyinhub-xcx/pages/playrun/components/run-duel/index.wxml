@@ -1,4 +1,5 @@
-<view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{out ? 'out' : ''}} {{back ? 'back' : ''}} {{none ? 'none' : ''}} {{walk ? 'walk' : ''}} {{park ? 'dz--park' : ''}} {{away ? 'dz--away' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+<wxs module="num" src="../run-pet/num.wxs"></wxs>
+<view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{out ? 'out' : ''}} {{back ? 'back' : ''}} {{none ? 'none' : ''}} {{walk ? 'walk' : ''}} {{park ? 'dz--park' : ''}} {{away ? 'dz--away' : ''}} {{low ? 'dz--low' : ''}} {{thin ? 'dz--thin' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
   <view class="dz__lens" style="{{lens}}">
     <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" data="{{body}}" />
     <block wx:for="{{cvs}}" wx:key="id">
@@ -12,19 +13,22 @@
   </view>
 
   <view wx:if="{{sr}}" class="dz__sr" style="{{arrowStyle}}" hover-class="{{hand ? 'dz--press' : 'none'}}" aria-role="button" bindtap="onCast"><text>掷骰，{{who}}掷了 {{need}}</text></view>
-  <view wx:if="{{arrow}}" class="dz__arrow {{hand ? '' : 'off'}}" style="{{arrowStyle}}" aria-hidden="{{true}}"><view class="dz__up"><image class="dz__upic" src="{{art.arrow}}" /></view></view>
-  <view class="dz__bub {{bubOn ? '' : 'off'}}" style="{{bubStyle}}" aria-role="status" aria-label="{{bubOn ? bubLines : ''}}"><text class="dz__say">{{bubLines}}</text><view class="dz__tip" style="left:{{tip}}"></view></view>
-  <view wx:for="{{trails}}" wx:key="id" class="dz__tr" style="left:{{item.x}}px;top:{{item.y}}px;{{item.s}}"></view>
+  <view wx:if="{{arrow && !phone}}" class="dz__arrow {{hand ? '' : 'off'}}" style="{{arrowStyle}}" aria-hidden="{{true}}"><view class="dz__up"><image class="dz__upic" src="{{art.arrow}}" /></view></view>
+  <view class="dz__bub bub bub--{{look}} {{bubOn ? '' : 'off'}} {{bubOn && bubMore ? 'more' : ''}}" style="{{bubStyle}}" hover-class="{{bubMore ? 'dz--press' : 'none'}}" hover-stay-time="80" catchtap="onBub" aria-role="status" aria-label="{{bubOn ? bubLines : ''}}"><text class="dz__say"><text wx:for="{{num.cut(bubLines)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text><view class="dz__tip bub__tip" style="left:{{tip}}"></view></view>
 
   <view class="dz__foot" style="bottom:{{safe}}px">
     <view class="dz__row {{rowCls}}">
-      <view wx:for="{{row}}" wx:key="id" class="dz__b is-{{item.k}} {{used[index] ? 'used' : ''}}" style="{{fly[index]}}" aria-label="{{names[item.k]}}，加 {{item.n}}">
-        <view wx:if="{{item.k === 'clue' && !item.src}}" class="dz__slip"><text class="dz__sliptext">{{clue}}</text></view>
+      <view wx:for="{{row}}" wx:key="id" class="dz__b is-{{item.k}} {{left[index] ? '' : 'used'}}" data-k="{{item.k}}" hover-class="dz--press" hover-stay-time="80" catchtouchstart="onBonus" aria-role="button" aria-label="{{names[item.k]}}，加 {{left[index]}}">
+        <view wx:if="{{item.k === 'clue' && !item.src}}" class="dz__slip" style="{{slip.box}}"><text class="dz__sliptext" style="{{slip.ink}}">{{slip.text}}</text></view>
         <image wx:else class="dz__ic" src="{{item.src}}" mode="aspectFit" data-i="{{index}}" binderror="onLostPic" />
-        <text wx:if="{{item.n > 1}}" class="dz__plus">+{{item.n}}</text>
+        <text class="dz__plus">{{left[index] ? '+' + left[index] : ''}}</text>
       </view>
     </view>
     <view class="dz__act">
+      <view class="dz__guide {{guide ? '' : 'off'}}" aria-role="status" aria-label="{{guide ? guideText : ''}}">
+        <view wx:if="{{phone}}" class="dz__phb"><image class="dz__arcs {{swing ? 'on' : ''}}" src="{{art.arcs}}" /><view class="dz__ph" style="{{swing}}"><view class="dz__ph1"></view><view class="dz__ph2"></view></view></view>
+        <text class="dz__how">{{guideText}}</text>
+      </view>
       <block wx:if="{{ask}}">
         <view class="dz__star2 {{askHint === 'still' ? 'show-still' : ''}}" style="{{askHint === 'still' ? '' : askHint ? ring.go : ring.off}}{{starOn ? ';animation:none' : ''}}" bindtouchstart="onStar" bindtouchend="onStar" bindtouchcancel="onStar" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="花光 {{ask}} 颗幸运，再掷一次" catchtap="onAgain">
           <view class="dz__stars n{{ask}}"><image wx:for="{{askStars}}" wx:key="id" class="dz__star" src="{{art.star}}" /></view>
@@ -34,6 +38,11 @@
       </block>
     </view>
   </view>
+  <view wx:for="{{bits}}" wx:key="id" class="dz__bit is-{{item.k}} {{fly[index] && !used[index] ? 'on' : ''}}" style="left:{{item.x}}px;top:{{item.y}}px;{{fly[index]}}" aria-hidden="{{true}}">
+    <view wx:if="{{item.k === 'clue' && !item.src}}" class="dz__slip" style="{{slip.box}}"><text class="dz__sliptext" style="{{slip.ink}}">{{slip.text}}</text></view>
+    <image wx:else class="dz__ic" src="{{item.src}}" mode="aspectFit" />
+  </view>
   <view wx:for="{{stars}}" wx:key="id" class="dz__fly" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.d}}px;height:{{item.d}}px;margin:{{-item.d / 2}}px"><image class="dz__flyic" style="{{starFly[index]}}" src="{{art.star}}" /></view>
   <view wx:if="{{dotOn}}" class="dz__dot top {{dotCls}}" style="{{dotStyle}}"><image class="dz__d20" src="{{dotSrc || art[dotCls || 'n']}}" /><text class="dz__num" style="{{dotInk}}">{{dotNum}}</text></view>
+  <view wx:if="{{big}}" class="dz__big {{big.cls}}" style="{{big.css}}" aria-role="alert" aria-label="{{big.say}}"><text class="dz__bigw" style="{{big.a}}">{{big.w}}</text><text wx:if="{{big.s}}" class="dz__bign" style="{{big.b}}">{{big.s}}</text></view>
 </view>
