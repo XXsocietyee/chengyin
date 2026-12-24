@@ -69,7 +69,7 @@ vec4 lens(vec2 d,float r,vec4 u,vec4 i){float e=length(d)-r;float in_=ss(.7,-.7,
 `,
 };
 // 开了掷骰的：还没到的图只有一圈细边，里面很淡地一明一暗；图淡进来，它就淡掉
-const WAIT = `vec4 hold(vec2 q){vec4 z=vec4(0.);for(int i=0;i<4;i++){float v=1.-hv(float(i));if(uR[i].z<1.||v<=.001)continue;vec2 l=q-uR[i].xy;float c=cos(uS[i].x),s=sin(uS[i].x);l=vec2(l.x*c+l.y*s,-l.x*s+l.y*c);vec2 e=abs(l)-uR[i].zw+3.;float b=length(max(e,0.))+min(max(e.x,e.y),0.)-3.;z=over(z,pm(uInk,(ss(.6,-.6,b)*(.025+.04*uWv)+ss(1.1,.2,abs(b+.8))*.42)*v));}return z;}`;
+const WAIT = `vec4 hold(vec2 q){vec4 z=vec4(0.);for(int i=0;i<4;i++){float v=1.-hv(float(i));if(uR[i].z<1.||v<=.001)continue;vec2 l=q-uR[i].xy;float c=cos(uS[i].x),s=sin(uS[i].x);l=vec2(l.x*c+l.y*s,-l.x*s+l.y*c);vec2 e=abs(l)-uR[i].zw;float b=max(e.x,e.y);z=over(z,pm(uInk,(ss(.6,-.6,b)*(.025+.04*uWv)+ss(1.1,.2,abs(b+.8))*.42)*v));}return z;}`;
 const MAIN = `${WAIT}void main(){vec2 p=vec2(gl_FragCoord.x,uPx.y-gl_FragCoord.y)/uPx.z+uO;vec2 q=(p-uC.xy)/uC.z;vec4 z=over(scene(q,0.),hold(q));if(uL.w>2.){vec2 d=p-uL.xy;float e=length(d);if(e<uL.w+30.){vec4 i=vec4(0.);if(e<uL.w+4.){float t=e/uL.w;vec2 fq=vec2(uC.w,uL.z)+d*mix(1./2.5,1./1.55,t*t*t*t);i=over(vec4(mix(uBg,vec3(0.),.12)*.96,.96),scene(fq,1.));}z=lens(d,uL.w,z,i);}}if(uE.z>0.){vec2 e=min(p-uE.xy,uE.xy+uE.zw-p)/16.;z*=clamp(e.x,0.,1.)*clamp(e.y,0.,1.);z.a=max(z.a,max(z.r,max(z.g,z.b)));}gl_FragColor=z*uIn;}`;
 // 每张图量一次：最暗 2%、最亮 2%、中间那一档，算出没看过时该提多亮（原型 tone()）
 const TONE = `precision highp float;

@@ -21,7 +21,7 @@ const GAP = 0.28;     // 一起交的：对了以后从上到下一对隔多久
 function layout(n, w, top, bottom, big) {
   if (big) {
     const more = n - big.N, lead = Math.floor(more / 2), rest = more % 2 ? -0.5 : 0, all = bottom - top;
-    const most = all / (n - rest), H = Math.floor(Math.min(250, most, Math.max(56, (all * 0.8) / n)));
+    const H = Math.floor(Math.min(250, all / (n - rest), Math.max(56, (all * 0.8) / n)));
     const sw = w - 34, up = Math.max(top, Math.min(bottom - (n - rest) * H, big.mid - (n * H) / 2));   // 右边那一列静着的时候的顶
     return { H, y: Math.round(up + (lead - rest) * H), sw, xs: X0 + sw / 2, half: sw / 2, lead, rest };
   }

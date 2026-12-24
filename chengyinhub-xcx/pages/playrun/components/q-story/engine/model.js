@@ -69,11 +69,11 @@ function Model(o) {
   const place = (r, y) => { r.y = y; r.lines.forEach((l, i) => { l.y = y + i * r.lh; }); return y + r.h; };
   const sizes = (k) => { const q = Math.min(1, k); return { o: Math.round(20.5 * k * 2) / 2, b: Math.max(13.5, Math.round(16 * q * 2) / 2), t: Math.round(20 * q * 2) / 2, gap: 24 * q, k }; };
   const S = o.W / 390;
-  const brief = (d) => dice && !!d.options.length && d.options.every((x) => { const n = Array.from(String(x.label || '')).length; return n > 0 && n <= LONG; });
+  const brief = (d) => dice && !!d.options.length && d.options.every((x) => x.label && Array.from(x.label).length <= LONG);
   // 短选项多大、从哪起：几句同一列，最长的那句在屏正中，起笔不过 OX
   function short(d, u) {
     if (!brief(d)) return { fs: u.o, x: OX };
-    const em = Math.max(...d.options.map((x) => cells(String(x.label || ''), 100, (c) => o.measure(c, 100, 400)).reduce((a, c) => a + c.w, 0))) / 100;
+    const em = Math.max(...d.options.map((x) => cells(x.label, 100, (c) => o.measure(c, 100, 400)).reduce((a, c) => a + c.w, 0))) / 100;
     const fs = Math.floor(Math.min(BIG * Math.max(1, S) * Math.min(1, u.k), (o.W - OX - EDGE * S - 1) / em) * 2) / 2;
     return { fs, x: Math.max(OX, Math.round((o.W - em * fs) / 2)) };
   }
@@ -263,7 +263,7 @@ function Model(o) {
   function unlure(c) {
     if (!z.lure || !z.lure.all) return;
     z.lure = null;
-    z.m.o.forEach((r) => { if (r === c) r.s = Math.min(r.s, Math.max(r.lo, r.keep)); else if (r.s > Math.max(r.lo, r.keep)) r.off = true; });
+    z.m.o.forEach((r) => { if (r === c) r.s = r.lo; else r.off = r.s > r.lo; });
   }
   /** 示范：短选项从头描到尾再退掉，一条一条轮；长的往前探一小截，自己退回去。最多两轮，碰过就不再出 */
   function demo() {
@@ -362,7 +362,7 @@ function Model(o) {
     let live = !!w;
     if (z.rest && !w && z.rest === c && now - z.up > REST) { z.rest = null; z.auto = c; return true; }
     if (w) m.o.forEach((r) => { if (r !== c && r.keep) back1(r, c); });
-    m.o.forEach((r) => { if (!r.off) return; const lo = Math.max(r.lo, r.keep); r.s = Math.max(lo, r.s - dt * 1400); if (r.s <= lo || r === c) r.off = false; else live = true; });
+    m.o.forEach((r) => { if (r.off) { r.s = Math.max(r.lo, r.s - dt * 1400); r.off = live = r !== c && r.s > r.lo; } });
     if (c && w) { write(c, dt, now); if (z.st !== 'go') return true; } else if (now - z.up > 0.75) {
       m.o.forEach((r) => { const lo = Math.max(r.lo, r.keep); if (r.s > lo) { r.s = Math.max(lo, r.s - dt * (260 + (r.s - lo) * 1.6)); live = true; } });
     } else live = true;

@@ -33,11 +33,8 @@ function layout(ar, y0, y1, W, dice) {
     if (k <= 0) return;
     if (dice && k < 1) {      // 高不够：先收图大的那几行，让各行最小的那张一样大
       const f = rows.map((r, a) => Math.min(...r.map((c) => Math.min(...c.map((j) => wide(c, hs[a]) / Math.sqrt(ar[j]))))) / hs[a]);
-      const at = (v) => hs.map((h, a) => Math.min(h, v / f[a]));
-      let lo = 0;
-      let hi = Math.max(...hs.map((h, a) => h * f[a]));
-      for (let i = 0; i < 24; i += 1) { const v = (lo + hi) / 2; if (at(v).reduce((a, b) => a + b, 0) > hh - gap * (rows.length - 1)) hi = v; else lo = v; }
-      hs = at(lo);
+      const most = hs;
+      for (let v = Math.max(...hs.map((h, a) => h * f[a])); hs.reduce((a, b) => a + b, 0) > hh - gap * (rows.length - 1); v *= 0.998) hs = most.map((h, a) => Math.min(h, v / f[a]));
     } else hs = hs.map((h) => h * k);
     let least = 1e9;
     let small = 1e9;

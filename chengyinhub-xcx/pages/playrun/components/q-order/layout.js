@@ -90,9 +90,13 @@ function layout(labels, area, mat, face, measure, bare, dice) {
     return { fs, cw, L, lh, font, rows, mr, tx, tw };
   };
   if (dice) {
-    const was = h, big = (most) => { for (let fs = most > 1 ? 24 : 26; fs >= 18 && !pick; fs -= 0.5) for (let cw = Math.min(150, Math.round(((h * n) / 3) * 1.12)); cw >= 88 && !pick; cw -= 6) { const a = attempt(fs, cw, fs * 1.36, 14, M.mr, edge); if (a && a.rows <= most && a.L.every((l) => l.length < 2 || real(l[l.length - 1]) > 1)) pick = a; } };
-    [Math.floor(Math.min(250, (room * 0.8) / n) * D) / D, full].forEach((v) => { if (!pick) { h = Math.min(v, full); big(1); if (!pick) big(2); } });
-    if (!pick) h = Math.max(was, Math.min(full, 90));
+    const old = h;
+    const big = (v, most) => {
+      if (!pick) h = Math.min(v, full);
+      for (let fs = 26; fs >= 18; fs -= 0.5) for (let cw = Math.min(150, Math.round(h * n * 0.373)); cw >= 88 && !pick; cw -= 6) { const a = attempt(fs, cw, fs * 1.36, 14, M.mr, edge); if (a && a.rows <= most && a.L.every((l) => l.length < 2 || real(l[l.length - 1]) > 1)) pick = a; }
+    };
+    [Math.floor(Math.min(250, (room * 0.8) / n) * D) / D, full].forEach((v) => { big(v, 1); big(v, 2); });
+    if (!pick) h = Math.max(old, Math.min(full, 90));
   }
   const wide = Math.min(150, Math.round(((h * n) / 3) * 1.12));
   for (let fs = 21; fs >= 12.5 && !pick; fs -= 0.5) {

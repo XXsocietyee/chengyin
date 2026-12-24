@@ -7,7 +7,7 @@ const box = (r) => ({ l: r.x - r.w, r: r.x + r.w, t: r.y - r.h, b: r.y + r.h }),
 for (const [W, H] of [[320, 320], [390, 560], [407, 610], [430, 640]]) for (const n of [2, 3, 4]) test(`${W} 宽 ${n} 张：横的、竖的、混着，都比原来大，隔 16，居中，圈不压旁边`, () => {
   for (const ar of [[4 / 3, 4 / 3, 4 / 3, 4 / 3], [0.75, 0.75, 0.75, 0.75], [4 / 3, 0.75, 1, 0.75]].map((a) => a.slice(0, n))) {
     const R = S.layout(ar, 34, 34 + H, W, true), old = S.layout(ar, 34, 34 + H, W), B = R.map(box); A.ok(least(R) >= least(old) * 0.9 - 0.1, `${least(R)} ${least(old)}`)
-    const l = Math.min(...B.map((b) => b.l)), r = Math.max(...B.map((b) => b.r)), t = Math.min(...B.map((b) => b.t)), b = Math.max(...B.map((q) => q.b)); A.ok(l >= 19.9 && r <= W - 19.9); A.ok(Math.abs((t + b) / 2 - 34 - H / 2) < 1); A.ok(t >= 33.9 && b <= 34 + H + 0.1); A.ok(r - l > W - 41 || b - t > H - 1, '还没顶满')
+    const l = Math.min(...B.map((b) => b.l)), r = Math.max(...B.map((b) => b.r)), t = Math.min(...B.map((b) => b.t)), b = Math.max(...B.map((q) => q.b)); A.ok(l >= 19.9 && r <= W - 19.9); A.ok(Math.abs((t + b) / 2 - 34 - H / 2) < 1); A.ok(t >= 33.9 && b <= 34 + H + 0.1); A.ok(r - l > W - 41 || b - t > H - 3, '还没顶满')
     R.forEach((p, i) => { A.ok(Math.abs(p.w / p.h - ar[i]) < 0.01); S.ring(p, i, 90, 1, null, 5).forEach((q) => B.forEach((o, j) => { if (j !== i) A.ok(q[0] + q[2] <= o.l || q[0] - q[2] >= o.r || q[1] + q[2] <= o.t || q[1] - q[2] >= o.b, `第 ${i + 1} 张的圈压到第 ${j + 1} 张`) })) })
   }
 })

@@ -141,48 +141,48 @@ const EDGE = 28; // 开了掷骰的：字离纸边至少这么远
     放不下先收行距，再缩字；18 还放不下才折行、再小。实在不行回 null，照原来那套 */
 function roomy({ measure, W, H, face, names, items, top, bot }) {
   const n = items.length;
+  const slim = W < SMALL;
   const inner = W / 2 - SIDE;
-  const nw = inner - EDGE - 16;
-  const cut = W < SMALL ? (t, f, mw) => {
-    const r = snap(t, mw, (c) => measure(f, c), { hang: 6 });
-    return Object.assign(r, { w: Math.max(...r.L.map((q) => measure(f, q))) });
-  } : (t, f, mw) => wrap(measure, t, f, mw);
-  const names2 = names.map((t) => t.replace(/\s*·\s*/g, '\n'));
   const room = bot - top;
-  const pack = (s, wide, most, least, lh, thin) => {   // thin：又小又多的，天地也收窄
+  const cut = (t, f, mw) => {
+    if (!slim) return wrap(measure, t, f, mw);
+    const { L } = snap(t, mw, (c) => measure(f, c), { hang: 6 });
+    return { L, w: Math.max(...L.map((q) => measure(f, q))) };
+  };
+  const two = names.map((t) => t.split(/\s*[·\n]\s*/));
+  let got = null;
+  // thin：小屏上又小又多的，天地也收窄
+  const pack = (s, most, least, lh, thin) => {
+    if (got) return;
     const hf = font(heavy(face), s, face);
-    const hl = names2.map((t) => t.split('\n').reduce((a, p) => { const q = cut(p, hf, nw); return { L: a.L.concat(q.L), w: Math.max(a.w, q.w), bad: a.bad + (q.bad || 0) }; }, { L: [], w: 0, bad: 0 }));
-    if (s > 18 && hl.some((h, k) => h.L.length > Math.max(2, names2[k].split('\n').length) || h.bad)) return null;
-    if (hl.some((h) => h.L.some((t) => measure(hf, t.trim()) > nw + 9))) return null;
-    const o = items.map((q) => cut(q.label, font(500, s, face), wide));
-    if (s > 18 && o.some((q) => q.L.length > 1)) return null;
+    const hl = two.map((t) => { const q = t.map((p) => cut(p, hf, inner - EDGE - 16)); return { L: [].concat(...q.map((p) => p.L)), w: Math.max(...q.map((p) => p.w)) }; });
+    const o = items.map((q) => cut(q.label, font(500, s, face), W - (s > 18 ? 158 : 130)));
+    if (hl.some((h, k) => h.w > inner - EDGE - 7 || (s > 18 && h.L.length > Math.max(2, two[k].length))) || (s > 18 && o.some((q) => q.L.length > 1))) return;
     const pitch = s * 1.25;
-    const head = thin ? 16 : 26;
-    const hh = head + Math.max(...hl.map((h) => h.L.length)) * pitch + (thin ? 15 : 22);
-    const tot = lines(o) * s * lh;
-    const tall = (g) => hh + tot + g * (n - 0.65) + Math.max(thin ? 14 : EDGE, g * 0.7);
-    if (tall(least) > room * most) return null;
+    const rows = Math.max(...hl.map((h) => h.L.length));
+    const hh = (thin ? 31 : 48) + rows * pitch;
+    const tall = (g) => hh + lines(o) * s * lh + g * (n - 0.65) + Math.max(thin ? 14 : EDGE, g * 0.7);
+    if (tall(least) > room * most) return;
     let gap = least;
     while (gap < 84 && tall(gap + 0.5) <= room * 0.78) gap += 0.5;
-    return { s, lh, hf, hl, o, pitch, head, hh, gap, h: tall(gap) };
+    got = { s, lh, hf, hl, o, hh, gap, h: tall(gap), nm: { px: s, hf, hl, pitch, y: (thin ? 16 : 26) + pitch / 2, mid: inner / 2, most: rows } };
   };
-  let got = null;
-  for (let s = 26; s >= 13 && !got; s -= 0.5) {
-    const wide = s > 18 ? W - 158 : W - 130;
-    got = pack(s, wide, 0.92, 24, 1.4) || pack(s, wide, 1, W < SMALL ? LEAST : 21, 1.3);
+  for (let s = 26; s >= 13; s -= 0.5) {
+    pack(s, 0.92, 24, 1.4);
+    pack(s, 1, slim ? LEAST : 21, 1.3);
   }
-  for (let s = 15; s >= 13 && !got && W < SMALL; s -= 0.5) got = pack(s, W - 130, 1, 15, 1.3, true);
+  for (let s = 15; slim && s >= 13; s -= 0.5) pack(s, 1, 15, 1.3, true);
   if (!got) return null;
-  const { s, lh, hf, hl, o, pitch, head, hh, gap, h } = got;
-  const y0 = Math.round(Math.max(top, Math.min(bot - h, (H || bot + 58) * 0.55 - h / 2)));
-  let y = y0 + hh + gap * 0.35;
+  const { s, lh, o, gap, h } = got;
+  const y0 = Math.round(Math.max(top, Math.min(bot - h, H * 0.55 - h / 2)));
+  let y = y0 + got.hh + gap * 0.35;
   const rows = o.map((q, i) => {
-    const z = q.L.length * s * lh;
-    const r = { id: items[i].id, t: items[i].label, L: q.L, w: q.w, y0: y, y1: y + z, cx: W / 2, off: 0, side: 0, gx: W / 2, hot: 0, tb: 0 };
-    y += z + gap;
+    const y1 = y + q.L.length * s * lh;
+    const r = { id: items[i].id, t: items[i].label, L: q.L, w: q.w, y0: y, y1, cx: W / 2, off: 0, side: 0, gx: W / 2, hot: 0, tb: 0 };
+    y = y1 + gap;
     return r;
   });
-  return { W, sl: SIDE, sr: W - SIDE, mid: W / 2, top: y0, bot: y0 + h, hh, rows, s, lh, hf, hs: s, hl, nm: { px: s, hf, hl, pitch, y: head + pitch / 2, mid: inner / 2, most: Math.max(...hl.map((q) => q.L.length)) }, face, gap, tall: false, air: Math.max(5, gap / 2 - 1), edge: EDGE };
+  return Object.assign(got, { W, sl: SIDE, sr: W - SIDE, mid: W / 2, top: y0, bot: y0 + h, rows, hs: s, face, tall: false, air: gap / 2 - 1, edge: EDGE });
 }
 
 /** 箱名离线近：线从正中拐向第一条旁边，箱名靠里的下角要让开它。湿痕比别的线宽 */

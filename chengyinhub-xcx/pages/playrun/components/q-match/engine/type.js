@@ -120,17 +120,16 @@ function split(g, T, N, mat, L, w, face) {
 
 /** 开了掷骰的：字从 26 往下找一行放得下的，到 18 还不行就折行，再不行先收行距再缩字，最小 13。字离纸边、茬口 28。放不下回 null */
 function roomy(g, T, N, mat, lw, rw, H, face, k) {
-  const edge = 28 * k, room = H - (mat === 'cyber' ? 30 : 20), mw = (i) => (i < N ? lw : rw) - edge * 2;
+  const cyber = mat === 'cyber', mw = (i) => (i < N ? lw : rw) - 56 * k;
+  let got = null;
   const set = (z, lh, most) => {
-    const f = `500 ${z}px ${face}`, r = T.map((t, i) => lines(t, mw(i), (c) => pen.width(g, c, f), { hang: mat === 'cyber' ? 0 : 6 })), l = r.map((q) => q.L), n = Math.max(...l.map((a) => a.length));
-    const ok = n <= most && n * lh * z <= room && l.every((a, i) => a.every((s) => pen.width(g, s, f) <= mw(i) + (mat === 'cyber' ? 0.6 : 7)));
-    return ok ? { z, lh: z * lh, l, mid: true, bad: r.reduce((s, q) => s + q.bad, 0) } : null;
+    if (got) return;
+    const f = `500 ${z}px ${face}`, l = T.map((t, i) => lines(t, mw(i), (c) => pen.width(g, c, f), { hang: cyber ? 0 : 6 }).L), n = Math.max(...l.map((a) => a.length));
+    if (n <= most && n * lh * z <= H - (cyber ? 30 : 20) && l.every((a, i) => a.every((s) => pen.width(g, s, f) <= mw(i) + (cyber ? 0.6 : 7)))) got = { z, lh: z * lh, l, mid: true };
   };
-  for (let z = 26; z >= 18; z -= 0.5) { const a = set(z, 1.4, 1); if (a) return a; }
-  let last = null;
-  for (let most = 2; most < 5; most += 1) for (let z = 24; z >= 18; z -= 0.5) { const a = set(z, 1.35, most) || set(z, 1.2, most); if (a && !a.bad) return a; last = last || a; }
-  for (let z = 17.5; z >= 13 && !last; z -= 0.5) last = set(z, 1.35, 6) || set(z, 1.2, 6);
-  return last;
+  for (let n = 1; n < 5; n += 1) for (let z = n > 1 ? 24 : 26; z >= 18; z -= 0.5) { set(z, 1.35, n); set(z, 1.2, n); }
+  for (let z = 17.5; z >= 13; z -= 0.5) { set(z, 1.35, 6); set(z, 1.2, 6); }
+  return got;
 }
 
 /** 字的版面。T = 左边 N 句 + 右边每条一句；half 一半多宽，页面像素；side = {N, lw, rw} 左右不一样宽时给 */
