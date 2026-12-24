@@ -16,7 +16,9 @@ const COMMON = () => {
   Element.prototype.animate = function (...x) { const a = an0.apply(this, x); if (this.closest('.jn,.qs')) HOLD1(a); return a; };
   document.addEventListener('transitionrun', (e) => { if (e.target.closest && e.target.closest('.jn,.qs')) e.target.getAnimations({ subtree: !!e.pseudoElement }).forEach(HOLD1); }, true);
   const SEE = () => { const L = window.TRACE, q = L && document.querySelector('.jn-q,.qs__stem'); if (!q) return; const b = q.getBoundingClientRect(); let a = 1; for (let x = q; x && x.id !== 'ph' && x.id !== 'phone'; x = x.parentElement) a *= Number(getComputedStyle(x).opacity); L.push([b.left, b.top, a]); };   // 每一帧题面在哪、多透明
-  window.PUMP = (ms) => { document.getAnimations().forEach((a) => { try { const el = a.effect.target; if (!el.closest('.jn,.qs')) { if (el.closest('#ph') && Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); return; } HOLD1(a); const t = Number(a.currentTime) + ms, e = a.effect.getComputedTiming().endTime; if (Number.isFinite(e) && t >= e) a.finish(); else a.currentTime = t; } catch (_) { /* 已经没了 */ } }); SEE(); };
+  window.PUMP = (ms) => { document.getAnimations().forEach((a) => { try { const el = a.effect.target; if (!el.closest('.jn,.qs')) { if (el.closest('#ph') && Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); return; } HOLD1(a); const t = Number(a.currentTime) + ms, e = a.effect.getComputedTiming().endTime; if (Number.isFinite(e) && t >= e) a.finish(); else a.currentTime = t; } catch (_) { /* 已经没了 */ } }); };
+  // 过渡先走、帧后跑，和浏览器一样：帧里新起的从零算起，下一帧才动。反过来的话，帧里起的会白多走一帧，手指事件里起的不会，抖的那几段就接不上
+  window.SEEN = () => { document.getAnimations().forEach((a) => { try { if (a.effect.target.closest('.jn,.qs')) HOLD1(a); } catch (_) { /* 已经没了 */ } }); SEE(); };
   window.FINGER = (mk) => { let el = null; return { down(p) { el = document.elementFromPoint(p[0], p[1]); mk(el, 'down', p); }, move(p) { if (el) mk(el, 'move', p); }, up(p) { if (el) mk(el, 'up', p); el = null; } }; };
   // 从清屏起，这一帧传的数、画的块都记下来；补的时候整帧重放一遍
   const G = WebGLRenderingContext.prototype, raw = {}, owed = new Map(); let on = true;
@@ -37,16 +39,16 @@ const BOXES = (isP) => { const P = document.querySelector(isP ? '#ph' : '#phone'
 /** 一边。state 在页面里跑，回这种题自己的数（两边同样的键） */
 function driver(page, isP, clip, state) {
   const S = { page, isP, t: 0, pics: {}, log: {}, said: {} };
-  const fine = (n) => page.evaluate(async ([m, c]) => { for (let i = 0; i < c; i++) { await SHOT.to(SHOT.t + m); PUMP(m); } }, [F, n]);
+  const fine = (n) => page.evaluate(async ([m, c]) => { for (let i = 0; i < c; i++) { PUMP(m); await SHOT.to(SHOT.t + m); SEEN(); } }, [F, n]);
   let odd = 0;
-  S.go = async (ms) => { let n = Math.round(ms / F); while (n > 0) { if (isP) { odd ^= 1; await page.clock.runFor(odd ? 17 : 16); await page.evaluate((m) => PUMP(m), F); n -= 1; S.t += F; } else { const c = Math.min(n, 12); await fine(c); n -= c; S.t += F * c; } } };
+  S.go = async (ms) => { let n = Math.round(ms / F); while (n > 0) { if (isP) { odd ^= 1; await page.evaluate((m) => PUMP(m), F); await page.clock.runFor(odd ? 17 : 16); await page.evaluate(() => SEEN()); n -= 1; S.t += F; } else { const c = Math.min(n, 12); await fine(c); n -= c; S.t += F * c; } } };
   S.st = async () => Object.assign({}, await page.evaluate(state), S.rest ? { 抖: await page.evaluate(() => { const a = TRACE[0], b = TRACE[TRACE.length - 1]; return !!a && Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 0.05; }) } : null);
   S.calm = async () => { await page.evaluate(() => { window.TRACE = []; }); S.rest = (await page.evaluate(BOXES, isP)).题面.split(' ').slice(0, 2).map(Number); };   // 没抖的时候题面在哪
   S.zero = () => { S.t0 = S.t; };
   // 从 zero 起第几毫秒截一张
   S.at = async (ms, tag) => { const left = S.t0 + ms - S.t; if (left > F) await S.go(left - F); await page.evaluate(() => PAY(true)); await S.go(F); S.pics[tag] = await page.screenshot({ clip }); S.said[tag] = Math.round(S.t - S.t0); S.log[tag] = Object.assign({}, await S.st(), await page.evaluate(BOXES, isP)); await page.evaluate(() => PAY(false)); };
   // 判错那一下：从 zero 起 0 到 400 毫秒，每两帧（33 毫秒）一张；抖了多少、题面和「提示」多透明一起记下
-  S.burst = async () => { const zero = await page.evaluate(() => TRACE.length - 1); const J = (S.shake = []); for (let i = 0; i <= 12; i++) { const ms = Math.round(i * 2 * F); if (i) { await S.go(F); await page.evaluate(() => PAY(true)); await S.go(F); } else await page.evaluate(() => PAY(true)); S.pics['b' + i] = await page.screenshot({ clip }); await page.evaluate(() => PAY(false)); const q = (await page.evaluate(BOXES, isP)), n = (k) => (q[k] ? [...q[k].split(' ').slice(0, 2).map(Number), Number(q[k].split(' a')[1])] : null); J.push({ ms, 题面: n('题面'), 提示: n('提示') }); } S.more = async () => { await S.go(700); S.trace = await page.evaluate(() => TRACE); S.at0 = zero; }; };
+  S.burst = async () => { const zero = await page.evaluate(() => TRACE.length - 1); const J = (S.shake = []); for (let i = 0; i <= 12; i++) { const ms = Math.round(i * 2 * F); if (i) { await S.go(F); await page.evaluate(() => PAY(true)); await S.go(F); } else await page.evaluate(() => PAY(true)); S.pics['b' + i] = await page.screenshot({ clip }); await page.evaluate(() => PAY(false)); const q = (await page.evaluate(BOXES, isP)), n = (k) => (q[k] ? [...q[k].split(' ').slice(0, 2).map(Number), Number(q[k].split(' a')[1])] : null); J.push({ ms, 题面: n('题面'), 提示: n('提示') }); } S.more = async () => { await S.go(2200); S.trace = await page.evaluate(() => TRACE); S.at0 = zero; }; };
   // 走到 fn(状态) 成立的那一帧，从这里重新数毫秒
   S.until = async (fn, why, max = 15000) => { for (let i = 0; i < max; i += F) { const s = await S.st(); if (s && fn(s)) { S.zero(); return s; } await S.go(F); } throw new Error(`${isP ? '网页' : '小程序'}等不到${why}：${JSON.stringify(await S.st())}`); };
   const hand = (t, p) => page.evaluate(([k, q]) => window.F[k](q), [t, [p[0] + clip.x, p[1] + clip.y]]);
@@ -124,10 +126,10 @@ async function strip(P, H, file, max = 500) {
 
 /** 掉心那一下两边各从哪一刻起、从那一刻数每一帧差多少 */
 function jolt(P, H) {
-  const one = (S) => { const [x, y] = S.trace[0], T = S.trace.map((q) => [q[0] - x, q[1] - y, q[2]]), a = T.findIndex((q) => Math.abs(q[0]) + Math.abs(q[1]) > 0.05), d = T.findIndex((q, i) => i >= a && a >= 0 && q[2] < 0.995); return { T, a, d, from: Math.round((a - S.at0) * F), dim: Math.round((d - S.at0) * F) }; }, p = one(P), h = one(H);
+  const one = (S) => { const [x, y] = S.trace[0], T = S.trace.map((q) => [q[0] - x, q[1] - y, q[2]]), a = T.findIndex((q) => Math.abs(q[0]) + Math.abs(q[1]) > 0.05), d = T.findIndex((q, i) => i >= a && a >= 0 && q[2] < 0.995), min = Math.min(...T.map((q) => q[2])), k = T.findIndex((q) => q[2] <= min + 0.005), l = T.findIndex((q, i) => i > k && q[2] > 0.995); return { T, a, d, from: Math.round((a - S.at0) * F), dim: Math.round((d - S.at0) * F), dark: Math.round((k - S.at0) * F), low: T[k][2], lit: Math.round((l - S.at0) * F) }; }, p = one(P), h = one(H);
   if (p.a < 0 || h.a < 0) return `没抖：网页 ${p.a}，小程序 ${h.a}`;
   const rows = Array.from({ length: 20 }, (_, i) => [Math.round(i * F), p.T[p.a + i], h.T[h.a + i]]).filter((q) => q[1] && q[2]), f = (q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`, far = Math.max(...rows.map((q) => Math.hypot(q[1][0] - q[2][0], q[1][1] - q[2][1])));
-  return `开始抖：判错后 网页 ${p.from} / 小程序 ${h.from} ms；题面开始让开：网页 ${p.dim} / 小程序 ${h.dim} ms（从抖起 ${p.dim - p.from} / ${h.dim - h.from}）\n从抖起逐帧（网页 / 小程序），最多差 ${far.toFixed(1)} 像素：` + rows.map((q) => `${q[0]}: ${f(q[1])} / ${f(q[2])}`).join('；');
+  return `开始抖：判错后 网页 ${p.from} / 小程序 ${h.from} ms；题面开始让开：网页 ${p.dim} / 小程序 ${h.dim} ms；最暗（${p.low.toFixed(2)} / ${h.low.toFixed(2)}）：${p.dark} / ${h.dark} ms；亮回来：${p.lit} / ${h.lit} ms\n从抖起逐帧（网页 / 小程序），最多差 ${far.toFixed(1)} 像素：` + rows.map((q) => `${q[0]}: ${f(q[1])} / ${f(q[2])}`).join('；');
 }
 
 /** 两边的数逐项比，差得比 eps 多的才列 */
