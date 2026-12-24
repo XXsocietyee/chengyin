@@ -335,7 +335,7 @@ function methods(req) {
   /** 完成卡后面接着那一站的回复。这一次进来答的在内存里，退出过的从手机里取；读不到就不显示 */
   _quizParas(nodeId, story, add) {
     if (!(this.data.dice || {}).on) return
-    saidParas((this._quizSaid || {})[str(nodeId)] || (this._mineFor && this._mineFor(nodeId) || {}).said, story, add)
+    saidParas((this._quizSaid || {})[str(nodeId)] || (this._mineFor && this._mineFor(nodeId) || {}).said, story, this._dice && this._dice.after && this._dice.after(nodeId), add)
   },
   _quizNodes(nodes) { return nodes },
   _quizHud() { return null },

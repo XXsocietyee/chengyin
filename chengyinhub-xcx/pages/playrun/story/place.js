@@ -92,12 +92,19 @@ function marksOf(run, asks) {
   return { misses: known.length || run.misses ? known.reduce((n, m) => n + m, 0) : null, clean: done.length ? done.filter((m) => m.clean).length / Math.max(asks || 0, done.length) : null };
 }
 
+/** 最后写的那句后面接的结局：标题、正文，一行一段。故事把它当正文铺在那一行下面，以前存在本机的也走这里 */
+function endOf(run, nodeId, inks) {
+  const at = run.answers.find((x) => same(x.nodeId, nodeId)), stop = at ? at.stop : run.road && same(run.road.nodeId, nodeId) ? run.road.now : 0;
+  const sent = stop ? saidOf(run, stop, inks) : [], q = (sent.length ? sent : (stop && inks && inks[stop]) || []).slice(-1)[0];
+  return (q && q.after) || [];
+}
+
 /** 做完的那一站：玩家当时选的、写的、圈的。写过的话以服务器为准，它那份还没到的先用本机的 */
 function echoOf(run, item, inks, asks) {
   const a = run.answers.find((x) => same(x.nodeId, item.nodeId));
   const stop = a ? a.stop : run.road && same(run.road.nodeId, item.nodeId) ? run.road.now : 0, sent = stop ? saidOf(run, stop, inks) : [];
   const said = sent.length ? sent : (stop && inks && inks[stop]) || [], base = { station: item.name, ...marksOf(run, asks) };
-  if (said.length) return { ...base, kind: 'said', said };
+  if (said.length) return { ...base, kind: 'said', said: said.map((q, i) => (i === said.length - 1 && (q.after || []).length ? { ...q, after: [] } : q)) };   // 最后那句接的结局，正文行里有（endOf），这里不再出；走到一半的几步留着
   if (item.mineImg) return { ...base, kind: 'image', img: item.mineImg };
   return { ...base, kind: 'text', answer: item.mine || (item.same ? item.result : '') };
 }
@@ -120,4 +127,4 @@ function due(run) {
 const resumeAt = (run) => (run && run.enabled && run.sessionId != null && (!run.road.over || run.phase !== 'DONE')
   ? { nodeId: run.road.nodeId, chapterId: run.road.chapterId, over: run.road.over } : null);
 
-module.exports = { asksOf, nodeOf, midAt, pastAt, echoOf, sideOf, inksOf, due, resumeAt };
+module.exports = { asksOf, nodeOf, midAt, pastAt, echoOf, endOf, sideOf, inksOf, due, resumeAt };

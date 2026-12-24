@@ -268,25 +268,25 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
 
   /** 刚点「继续」，题里那句回复还在淡、写的那句还在飞：故事里同一句先空着，它走完再露，不许同时两份。→ [第几段, 到第几段, 多久] */
   _quizTwice(q, text) {
-    const L = this.data.chapterParas || [], at = L.findIndex((x) => x.kind === 'stopdone' && str(x.nodeId) === q.nodeId), said = str(text).split('\n').map((t) => t.trim()), ink = this._quizWrote(q)
+    const L = this.data.chapterParas || [], at = L.findIndex((x) => x.kind === 'stopdone' && str(x.nodeId) === q.nodeId), bare = (t) => str(t).replace(/\u2060/g, '').trim(), said = str(text).split('\n').map(bare), ink = this._quizWrote(q)
     if (at < 0 || !this.data.dice.on || !passed(q.kit) || this.data.reducedMotion) return [1, 0, 0]
     let hi = at
-    while (L[hi + 1] && L[hi + 1].kind === 'text' && said.indexOf(L[hi + 1].text) >= 0) hi += 1
+    while (L[hi + 1] && L[hi + 1].kind === 'text' && said.indexOf(bare(L[hi + 1].text)) >= 0) hi += 1
     return [ink ? at : at + 1, hi, ink ? LAND_MS : FADE_MS]
   },
   /** 剧情选择留在故事里的是写过的那一句，整宽（网页 echo.js settle 的 ec-said）；只有开着掷骰的局有 */
   _quizWrote(q) { return !!(q.stop && q.kit.type === 'branch' && q.read && (q.read.said || []).length) },
 
-  /** 最后写的那句后面接结局的正文：题组件没带就从题里取，不等服务器，不然落地时下面会顶一下 */
+  /** 最后写的那句后面接结局的标题和正文：题组件没带就从题里取，不等服务器，不然落地时下面会顶一下 */
   _quizInk(q) {
-    const said = q.read.said, last = said[said.length - 1], body = str(q.kit.body).split('\n').map((t) => t.trim()).filter(Boolean)
+    const said = q.read.said, last = said[said.length - 1], body = [q.kit.title, q.kit.body].map(str).join('\n').split('\n').map((t) => t.trim()).filter(Boolean)
     return (last.after || []).length || !body.length ? said : said.slice(0, -1).concat(Object.assign({}, last, { after: body }))
   },
 
   /* ---------- 弹回去：玩家读回复的时候，故事已经在底下摆成做完的样子 ---------- */
   _quizKeep(q, text) {
     const tail = q.tail || {}, cls = this.data.lookClass, was = mineMap(this._runSessionScope())[q.nodeId] || {}, hurt = q.slip || q.kit.attempts || q.hints.length
-    const said = { lines: [this._quizWrote(q) ? '' : str(text), str(tail.text)], images: tail.images || [], remember: tail.remember || str(q.kit.remember) }
+    const said = { lines: [str(text), str(tail.text)], images: tail.images || [], remember: tail.remember || str(q.kit.remember) }
     this._quizSaid = Object.assign({}, this._quizSaid, { [q.nodeId]: said })
     if (this.data.dice.on) this._noteMine(q.nodeId, Object.assign({}, was, q.mine, { echo: { look: lookOf(cls), pal: palOf(cls), misses: hurt ? null : 0, clean: !hurt || null }, said }))
   },
