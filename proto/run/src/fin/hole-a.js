@@ -4,7 +4,7 @@
    前半段（票夹页）0 到 CUT；后半段（游戏页）CUT 以后，只用阿蓬、骰子、星、地。CUT 那一格两边都是：纯黑里一颗灯。
    全由时间决定，往回走也对。 */
 {
-  const CUT = 4200, HO = CUT + 480, LS = CUT + 760, TOUCH = CUT + 1500, FADE = TOUCH - 110, SWAP = TOUCH + 140, MS = LS + 800, LAND = LS / MS, HOLD = HO / MS, BK1 = CUT, SPAN = 2.4, PI = Math.PI, RD = PI / 180;
+  const CUT = 4200, HO = CUT + 400, LS = CUT + 610, TOUCH = CUT + 1480, FADE = LS + 880 /* 真的那只这时才开口，早了会叠影 */, SWAP = FADE + 150, MS = LS + 900, LAND = LS / MS, HOLD = HO / MS, BK1 = CUT, SPAN = 2.4, PI = Math.PI, RD = PI / 180;
   const mix = (a, b, u) => a + (b - a) * u, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   /* 单调三次插值：不冲过头 */
   const curve = P => { const n = P.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d[i] = (P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]); m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) { if (d[i - 1] * d[i] <= 0) m[i] = 0; else { const a = P[i][0] - P[i - 1][0], b = P[i + 1][0] - P[i][0]; m[i] = 3 * (a + b) / ((2 * b + a) / d[i - 1] + (b + 2 * a) / d[i]); } }
@@ -12,21 +12,24 @@
 
   /* ---------- 分镜 ---------- */
   const KEY = {
-    /* 离洞多远：ln(距离/洞半径 − 1)。越往后越陡，最后贴着边，天就缩成一点 */
-    x: [[0, 7.2], [350, 5.6], [800, 4.75], [1200, 4.3], [1700, 3.6], [2200, 2.72], [2700, 1.9], [3150, 1.02], [3500, -.1], [3800, -2.0], [4000, -4.8], [4200, -12.5]],
+    /* 洞自己从针尖张开，头 0.7 秒 */ open: [[0, 2.6], [300, .95], [700, 0]],
     D: [[0, 900], [700, 900], [1200, 880], [1800, 760], [2400, 560], [3000, 400]],           // 人离这一页多远（点）
     inc: [[0, 0], [350, 1], [900, 9], [1200, 17], [1700, 45], [2200, 70], [2700, 81], [3200, 83], [3700, 76], [4200, 70]],   // 盘躺下去多少度
     roll: [[0, 0], [500, -1], [1200, -7], [1900, -20], [2600, -33], [3200, -30], [3800, -10], [4200, 0]],
     look: [[0, 0], [2300, 0], [2800, 5], [3200, 26], [3500, 76], [3800, 142], [4000, 176], [4090, 180], [4200, 180]],     // 抬头多少度
     az: [[0, 0], [1200, 6], [2000, 26], [2700, 68], [3300, 128], [4200, 215]],                 // 绕着洞走了多少度
     F: [[0, 900], [1200, 880], [2200, 700], [3000, 500], [3600, 400], [4200, 380]],            // 焦距：越掉越广
-    spin: [[0, 0], [400, .35], [1200, 1.7], [2000, 4.6], [2800, 9.6], [3500, 16.4], [4200, 25.5]],      // 盘最里圈转过多少弧度
     /* 整页：吸走多大一圈；四边被拽进来多少；散成光带几成 */
     eat: [[250, 0], [560, 34], [760, 30], [1200, 78], [1600, 140], [2000, 250], [2400, 440], [2800, 760]],
     edge: [[0, 0], [480, .085], [760, .045], [1200, .16], [1700, .36], [2200, .85], [2700, 1.9]],
     shred: [[700, 0], [1200, .2], [1700, .62], [2300, 1]],
-    disc: [[250, 0], [900, .75], [1500, 1]]};
+    disc: [[120, 0], [600, .75], [1100, 1]]};
+  /* 这两样按速度写，一路只涨不落，再一毫秒一毫秒加起来 */
+  const SPEED = {
+    /* 盘最里圈每秒转多少弧度 */ spin: [0, [[0, .7], [1200, 2.2], [2400, 5.4], [3400, 10], [4200, 18]]],
+    /* 每秒往里掉多少：ln(离洞多远 / 洞半径 − 1) 从 4.75 往下减。最后贴着边，天就缩成一点 */ x: [4.75, [[0, -.2], [800, -.72], [1200, -1.05], [2200, -1.62], [3000, -2.1], [3400, -3.2], [3700, -6], [3900, -13], [4050, -26], [4200, -50]]]};
   const K_ = {}; for (const k in KEY) K_[k] = curve(KEY[k]);
+  for (const k in SPEED) { const [a, P] = SPEED[k], v = curve(P), A = new Float64Array(CUT + 2); A[0] = a; for (let i = 0; i <= CUT; i++) A[i + 1] = A[i] + v(i + .5) / 1000; K_[k] = s => { s = clamp(s, 0, CUT); const i = s | 0; return mix(A[i], A[i + 1], s - i); }; }
   const Z0 = 4.3, ZZ = s => Z0 * Math.pow(1 - clamp((s - BK1) / (TOUCH - BK1), 0, 1), 2.3), OLD = curve([[0, 5400], [.38, 5060], [1.115, 4800], [2.374, 4450], [3.36, 4150], [4.1, 3700]]);
   /* ---------- 光线表：横着是视线和洞的夹角（越靠近洞边越密），竖着是绕了多少角（0 到 2π）。存的是和直线差多少，远处也准 ---------- */
   const NX = 256, NY = 64, HF = new Float32Array(1), HI = new Uint32Array(HF.buffer), half = v => { HF[0] = v; const x = HI[0], s = x >> 16 & 0x8000, e = (x >> 23 & 255) - 112; return e <= 0 ? s : e >= 31 ? s | 0x7bff : s | e << 10 | x >> 13 & 0x3ff; };
@@ -45,24 +48,24 @@
   const SRC = {
     hole: [FULL, '#extension GL_EXT_shader_texture_lod : enable\n#extension GL_OES_standard_derivatives : enable\n' + HD + `varying vec2 v;uniform sampler2D uT,uN,uR,uP;uniform vec4 uS,uH,uG,uE,uC;uniform vec2 uI;uniform mat3 uM;uniform vec3 uK;
 /* uS 屏宽 屏高 中心；uH 距离 洞边角 天的角 焦距；uI 盘的躺角 sin cos；uG 转过多少 盘几成 绕了多少 一个洞半径几点；uE 整页：吸走 四边 散开 还在不在；uC 页面图的左 宽 亮度 星云；uK 封面平均色 */
-float ray(float x,float f,float ct){return texture2D(uT,vec2(x,(f/6.283185*63.+.5)/64.)).r+(cos(f)+sin(f)*ct*sqrt(1.-1./uH.x))/uH.x;}
+float ray(float x,float f,float ct){float l=(cos(f)+sin(f)*ct*sqrt(1.-1./uH.x))/uH.x;if(x<.02)return 1.;if(f<3.1416){if(l>.45&&ct>0.)return 1.;if(l<-.3&&x>.94)return -1.;}return texture2D(uT,vec2(x,(f/6.283185*63.+.5)/64.)).r+l;}
 vec4 lod(sampler2D t,vec2 p,float l){return texture2DLodEXT(t,p,l);}
 /* 盘：一圈一圈细丝，里圈转得快，外圈慢；外面是封面的颜色，往里是银白 */
 vec4 disc(vec2 h,float r,float g,float fw){float lr=log(r),a=atan(h.y,h.x)+uG.z,w=pow(3./r,1.5),f=(a+uG.x*(.22+.6*w))*.159155,sh=.34+uG.x*w*.143;
 float n1=lod(uN,vec2(lr*.34+f,f),clamp(log2(max(fw*1024.*sh,1.)),0.,6.)).r,n2=lod(uN,vec2(lr*1.7+.31,f*2.),clamp(log2(max(fw*1740.,1.)),0.,6.)).r,cl=lod(uN,vec2(lr*.11-f+.2,f+.6),3.).g;
 float clump=.5+.5*sin(6.28318*f*2.+lr*3.4+1.7*sin(6.28318*f+lr*2.));float d=(.10+1.25*n1*n1+.55*n2)*(.35+.55*clump+.6*cl);
-float env=smoothstep(2.4,3.2,r)*smoothstep(19.,8.,r);float lum=pow(3.4/max(r,2.6),.95)*env;
-vec3 ck=lod(uR,vec2(f,clamp((r-3.)/13.,.05,.95)),4.).rgb;ck=mix(ck,uK,.35);float sil=smoothstep(10.5,3.6,r);vec3 c=mix(ck*1.5,vec3(.80,.86,.96),sil*.9);
+d*=mix(1.,.25+1.7*clump*clump,smoothstep(.015,.08,fw));float env=smoothstep(2.4,3.2,r)*smoothstep(16.5,7.,r);float lum=pow(3.4/max(r,2.6),.95)*env;
+vec3 ck=lod(uR,vec2(f,clamp((r-3.)/13.,.05,.95)),4.).rgb;ck=mix(ck,uK,.35);ck=mix(ck,vec3(dot(ck,vec3(.33))),.42);float sil=smoothstep(10.5,3.6,r);vec3 c=mix(ck*1.5,vec3(.80,.86,.96),sil*.9);
 return vec4(c*(d*d*2.2+d*.9)*lum*g*4.2*uG.y,clamp(env*(.32+d*.75),0.,.96)*uG.y);}
 /* 整页：倒着问，这一点的东西原来在页上哪儿。离洞近的先走；四边越靠外拽得越多 */
-vec4 sheet(vec2 h,float r,out float lit){float R=min(r*uG.w,3000.),a=atan(h.y,h.x),q0=R/uS.y*2.;lit=0.;
-float tw=uG.x*(.6*pow(60./(R+60.),1.1)+uE.z*.5*pow(150./(R+150.),1.5));float a0=a+tw;float fing=1.+uE.z*.2*(sin(a0*3.+1.)+.6*sin(a0*7.+2.4)+.4*sin(a0*13.));
+vec4 sheet(vec2 h,float r,float fw,out float lit){float R=min(r*uG.w,3000.),a=atan(h.y,h.x),q0=R/uS.y*2.;lit=0.;
+float tw=uG.x*(.6*pow(60./(R+60.),1.1)+uE.z*.6*pow(260./(R+160.),2.));float a0=a+tw;float fing=1.+uE.z*.2*(sin(a0*3.+1.)+.6*sin(a0*7.+2.4)+.4*sin(a0*13.));
 float A=uE.x*max(fing,.15),r0=pow(pow(R,2.2)+pow(A,2.2),.4545);r0*=1.+uE.y*q0*q0*(1.+.5*uE.z*sin(a0*5.));
 float st=r0/max(R,1.);vec2 dr=vec2(cos(a0),sin(a0)),p=dr*r0;vec2 hs=vec2(uS.x*.5,uS.y*.5),ct=vec2(uS.z-hs.x,hs.y-uS.w);
 vec2 bq=abs(p+ct)-hs+44.;float sd=length(max(bq,0.))+min(max(bq.x,bq.y),0.)-44.;
-/* 旁边两张卡伸到屏幕外的那截也算页上的 */float aa=max(fwidth(sd),1.);float in_=smoothstep(aa,-aa,sd);if(in_<=0.){lit=0.;return vec4(0.);}
-float L=uE.z*clamp(log2(st)*1.3+1.,0.,5.);vec4 c=vec4(0.);float sp=uE.z*uE.z*(26.+.16*r0)*st+uE.z*4.;
-for(int i=0;i<5;i++){vec2 k=dr*max(r0-(float(i)-.6)*sp*.6,2.);k=vec2((k.x+uS.z-uC.x)/uC.y,(uS.w-k.y)/uS.y);c+=lod(uP,k,L);}c*=.2;
+/* 旁边两张卡伸到屏幕外的那截也算页上的 */float aa=clamp(fw*R*1.2,1.,12.);float in_=smoothstep(aa,-aa,sd);if(in_<=0.){lit=0.;return vec4(0.);}
+float L=uE.z*clamp(log2(st)*1.3+1.,0.,5.);vec4 c=vec4(0.);float sp=uE.z*uE.z*(26.+.16*r0)*st+uE.z*4.,jt=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;L+=uE.z;
+for(int i=0;i<5;i++){vec2 k=dr*max(r0-(float(i)-.6+jt)*sp*.6,2.);k=vec2((k.x+uS.z-uC.x)/uC.y,(uS.w-k.y)/uS.y);c+=lod(uP,k,L);}c*=.2;
 float n=lod(uN,vec2(a0*.6366+.1,.3+log(r0)*.05),1.).r*.7+lod(uN,vec2(a0*.3183,.7+log(r0)*.05),2.).r*.7;
 float th=mix(1.,smoothstep(uE.z*.42,uE.z*.42+.35,n+.3*(1.-uE.z)),smoothstep(0.,.35,uE.z));
 c.rgb*=mix(1.,.8+2.6*n,uE.z);c.rgb+=c.a*uK*n*n*.5*uE.z;c.rgb=mix(c.rgb,vec3(.84,.9,1.)*dot(c.rgb,vec3(.33))*1.5,smoothstep(9.,4.,r)*uE.z);
@@ -74,10 +77,10 @@ float R=uH.x,xy=max(length(d.xy),1e-6),bk=atan(xy,d.z),psi=3.1415927-bk;vec2 et=
 float ct=-d.z/xy,sn=xy,b=R*sn/sqrt(max(1.-1./R,1e-9));
 vec3 c=vec3(0.);float al=0.;vec3 N=vec3(0.,uI.x,uI.y),E2=vec3(0.,uI.y,-uI.x);float q=et.y*uI.x,f1=atan(uI.y,-q);
 /* 迎着我们转过来的一侧更亮：准确的红移，只看这条光绕盘轴的角动量 */float bz=b*(et.x*uI.x);
-for(int i=0;i<2;i++){float f=f1+float(i)*3.1415927,u=ray(x,f,ct);if(u<.004||u>.55){if(i==0&&uE.w>0.&&u>0.&&u<=.004){}else continue;}
-float r=1./max(u,1e-5);vec3 p=r*(cos(f)*vec3(0.,0.,1.)+sin(f)*vec3(et,0.));vec2 h=vec2(p.x,dot(p,E2));float fw=clamp(fwidth(u)/u,0.,.5);
+for(int i=0;i<2;i++){float f=f1+float(i)*3.1415927,u=ray(x,f,ct),fw=clamp(fwidth(u)/max(abs(u),.004),0.,.5);if(u<.004||u>.55){if(i==0&&uE.w>0.&&u>0.&&u<=.004){}else continue;}
+float r=1./max(u,1e-5);vec3 p=r*(cos(f)*vec3(0.,0.,1.)+sin(f)*vec3(et,0.));vec2 h=vec2(p.x,dot(p,E2));
 float Om=.70711*pow(u,1.5),g=sqrt(max(1.-1.5*u,.02))/max(1.-Om*bz,.12);g=clamp(g,.2,2.4);float gg=g*g*mix(1.,g,.6);
-vec4 a=u>.05?disc(h,r,gg,fw):vec4(0.);if(i==0&&uE.w>0.){float lit;vec4 pg=sheet(h,r,lit);pg*=uE.w;float o=smoothstep(3.0,7.5-2.*uE.z,r);pg*=mix(1.,o,step(.001,uG.y));a.rgb=a.rgb*(1.-pg.a*.92)+pg.rgb+vec3(.8,.87,1.)*lit*uE.w;a.a=max(a.a,pg.a);}
+vec4 a=u>.05?disc(h,r,gg,fw):vec4(0.);if(i==0&&uE.w>0.){float lit;vec4 pg=sheet(h,r,fw,lit);pg*=uE.w;float o=smoothstep(3.0,7.5-2.*uE.z,r);pg*=mix(1.,o,step(.001,uG.y));a.rgb=a.rgb*(1.-pg.a*.92)+pg.rgb+vec3(.8,.87,1.)*lit*uE.w;a.a=max(a.a,pg.a);}
 c+=(1.-al)*a.rgb;al+=(1.-al)*a.a;}
 /* 天：洞的影子里什么都没有 */float ed=max(fwidth(k),1e-4),out_=smoothstep(-ed,ed,k);
 /* 紧贴洞边那一圈：绕了好几圈才出来的光，很细 */float w=max(fwidth(bk)*.8,.006*min(uH.y,uH.z)),dl=uH.z-bk;float rg=(exp(-pow((dl-w)/w,2.))*.55+exp(-abs(dl)/(w*5.))*.07*out_)*uC.z;c+=(1.-al)*vec3(.88,.93,1.)*rg;
@@ -87,7 +90,6 @@ gl_FragColor=vec4(c,max(al,1.-out_));}`],
     blit: [FULL, HD + 'varying vec2 v;uniform sampler2D uT;void main(){gl_FragColor=texture2D(uT,v*.5+.5);}'],
     /* 星和碎光：一颗一条，从上一刻的位置拖到这一刻 */
     dash: ['attribute vec4 aP;attribute vec4 aC;varying vec2 v;varying vec4 c;varying float l;uniform vec2 uS;void main(){v=aP.zw;c=aC;gl_Position=vec4(aP.x/uS.x*2.-1.,1.-aP.y/uS.y*2.,0.,1.);}', HD + 'varying vec2 v;varying vec4 c;void main(){float r=v.y*v.y,e=exp(-r*5.)*smoothstep(1.,.6,abs(v.y));float a=abs(v.x);e*=smoothstep(1.,.2,a);gl_FragColor=vec4(c.rgb*e*c.a,0.);}'],
-    star: ['attribute vec4 aP;varying float b;varying vec3 c;uniform vec4 uF;uniform vec3 uE;uniform vec3 uD;void main(){vec3 q=aP.xyz-uE*vec3(1.,uD.z,1.);q.z=mod(q.z,1400.)+6.;float low=step(aP.y,0.)*uD.z;b=(1.-low)*smoothstep(6.,60.,q.z)*smoothstep(1400.,900.,q.z)*uD.y;c=mix(vec3(1.,.90,.80),vec3(.80,.89,1.),fract(aP.w*7.3));gl_Position=vec4(q.x*uF.x+q.z*uF.z,q.y*uF.y+q.z*uF.w,0.,q.z);float m=fract(aP.w);gl_PointSize=(3.+m*m*m*15.)*uD.x*(1.+30./(q.z+30.));b*=.35+.65*m;}', HD + 'varying float b;varying vec3 c;void main(){float r=length(gl_PointCoord*2.-1.),e=smoothstep(1.,.6,r);gl_FragColor=vec4((mix(c,vec3(1.),.6)*smoothstep(.30,.12,r)+c*(exp(-r*r*34.)*.55+exp(-r*r*6.)*.20*e))*b,0.);}'],
     dot: ['attribute vec3 aP;varying vec2 v;uniform vec4 uF;uniform vec4 uS;void main(){v=aP.xy;gl_Position=vec4(uS.xy+aP.xy*uS.zw,0.,1.);}', HD + 'varying vec2 v;uniform vec4 uM;void main(){float r=length(v),e=smoothstep(1.,.5,r);gl_FragColor=vec4((mix(uM.rgb,vec3(1.,.86,.66),.55)*smoothstep(.16,.07,r)+uM.rgb*(exp(-r*r*40.)*.6+exp(-r*r*7.)*.16*e))*uM.a,0.);}'],
     pic: ['attribute vec3 aP;attribute vec2 aU;varying vec2 v;uniform vec4 uF;uniform vec3 uE;void main(){v=aU;vec3 q=aP-uE;gl_Position=vec4(q.x*uF.x+q.z*uF.z,q.y*uF.y+q.z*uF.w,0.,q.z);}', HD + 'varying vec2 v;uniform sampler2D uT;uniform float uM,uK;/* uK：离骰子的光远的上半身暗多少 */void main(){vec4 c=texture2D(uT,v)*uM;c.rgb*=1.-uK*smoothstep(.80,.45,v.y);gl_FragColor=c;}'],
     land: [FULL, '#extension GL_OES_standard_derivatives : enable\n' + HD + `varying vec2 v;uniform vec4 uF;uniform vec4 uP;uniform vec3 uBg,uInk,uLit;uniform vec4 uL;uniform vec2 uR;uniform float uT;
@@ -130,10 +132,12 @@ float q=clamp(y*uF.y*uR.y/uR.x,0.,1.);q=q*q*(3.-2.*q);float a1=pl*.27,a2=clamp(s
     const wr = wrap(await img(T.cover)), dc = dice(W, H), petc = h('canvas', {width: 560, height: 560}); await FIN.petReady(['talk']); const st = [], r = rng(77); for (let i = 0; i < 760; i++) st.push((r() * 2 - 1) * 700, r() * 1700 - 850, r() * 1400, r());
     /* 天上的星（方向）和盘面上方的碎光（离洞多远、哪个角、多高） */
     const far = [], bits = []; for (let i = 0; i < 900; i++) { const z = r() * 2 - 1, a = r() * 2 * PI, m = Math.pow(r(), 5); far.push([Math.sqrt(1 - z * z) * Math.cos(a), Math.sqrt(1 - z * z) * Math.sin(a), z, m, r()]); } for (let i = 0; i < 420; i++) bits.push([2.8 + 15 * Math.pow(r(), 1.3), r() * 2 * PI, (r() - .35) * 1.5, r(), r()]);
-    return {cv, gl, P, tex, W, H, D0, F: 603 * Math.max(.72, H / 844), tone: wr.tone, petc, dice: dc && dc.box, hf: hf.HALF_FLOAT_OES, far, bits, T: {ring: tex(wr.o, {w: wr.w, h: wr.q, rs: 1, mip: 1}), nz: tex(threads(), {w: 1024, h: 128, rs: 1, rt: 1, mip: 1}), ray: tex(null, {w: NX, h: NY, type: hf.HALF_FLOAT_OES}), dice: dc && tex(dc.cv, {pre: 1}), pet: tex(petc, {pre: 1})}, B: {quad: buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])), star: buf(new Float32Array(st)), dyn: gl.createBuffer(), dash: gl.createBuffer()}, stars: st.length / 4, key: T.id + T.cover + W + 'x' + H}; }
+    return {cv, gl, P, tex, W, H, D0, F: 603 * Math.max(.72, H / 844), tone: wr.tone, petc, dice: dc && dc.box, hf: hf.HALF_FLOAT_OES, far, bits, T: {ring: tex(wr.o, {w: wr.w, h: wr.q, rs: 1, mip: 1}), nz: tex(threads(), {w: 1024, h: 128, rs: 1, rt: 1, mip: 1}), ray: tex(null, {w: NX, h: NY, type: hf.HALF_FLOAT_OES}), dice: dc && tex(dc.cv, {pre: 1}), pet: tex(petc, {pre: 1})}, B: {quad: buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])), dyn: gl.createBuffer(), dash: gl.createBuffer()}, stars: st.length / 4, sky: new Float32Array(st), key: T.id + T.cover + W + 'x' + H}; }
 
+  /* 清晰度：页面还看得清字的时候画满，散开以后画一半再放大。真机一格超过 19 毫秒就往下降一档，记住 */
+  const QT = [[1, .7, .5], [.5, .42, .34]]; let qi = 0;
   /* 某一刻镜头的全部数。画面、星、三条曲线都从这儿取 */
-  const cam = s => { const o = {}; for (const k in K_) o[k] = K_[k](s); o.R = 1 + Math.exp(o.x); return o; };
+  const cam = s => { const o = {}; for (const k in K_) o[k] = K_[k](s); o.R = 1 + Math.exp(o.x + o.open); return o; };
   /* 镜头朝向：先歪头，再抬头。列是 看出去的右、上、后 在洞坐标里的方向 */
   const turn = o => { const c = Math.cos(o.roll * RD), z = Math.sin(o.roll * RD), a = Math.cos(o.look * RD), b = Math.sin(o.look * RD); return [c, z * a, -z * b * -1, -z, c * a, c * b, 0, -b, a]; };
 
@@ -146,7 +150,7 @@ float q=clamp(y*uF.y*uR.y/uR.x,0.,1.);q=q*q*(3.-2.*q);float a1=pl*.27,a2=clamp(s
       let far = 0, lastS = 0;
       /* 倒着退回来以后，公用层会重搭一遍票夹：先黑一下，题字再重写一遍。拿刚才这一页盖着，搭好写好了再揭；手一碰就揭 */
       const stay = () => { const D = K.D0, c2 = h('canvas', {width: W * D, height: H * D, 'aria-hidden': 'true'}), x = c2.getContext('2d'), k = pc.width / SPAN; x.fillStyle = '#050505'; x.fillRect(0, 0, c2.width, c2.height); x.drawImage(pc, (pc.width - k) / 2, 0, k, pc.height, 0, 0, c2.width, c2.height); c2.style.cssText = `position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .26s;z-index:${rootZ}`; const o = ph(); o.insertBefore(c2, o.querySelector('.sb')); const off = () => { removeEventListener('pointerdown', off, true); c2.style.opacity = 0; setTimeout(() => { c2.remove(); c2.width = c2.height = 1; }, 280); }; addEventListener('pointerdown', off, true); setTimeout(off, 2800); }, rootZ = getComputedStyle(root).zIndex;
-      const mo = new MutationObserver(() => { if (!root.isConnected) { mo.disconnect(); if (far > 12 && lastS < 20 && landed == null) stay(); const x = gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); K.cv.width = K.cv.height = 1; } }); mo.observe(root.parentNode || ph(), {childList: true});
+      const mo = new MutationObserver(() => { if (!root.isConnected) { mo.disconnect(); if (far > 12 && lastS < far - 1 && landed == null) stay(); const x = gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); K.cv.width = K.cv.height = 1; } }); mo.observe(root.parentNode || ph(), {childList: true});
       w.around = () => {};   // 票夹其余的东西由这里吸走，不用公用层淡掉
       const use = k => { gl.useProgram(P[k].p); return P[k].u; }, bind = (p, b, st, L) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i); let o = 0; L.forEach(([n, k]) => { const a = P[p].a[n]; if (a != null) { gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, k, gl.FLOAT, false, st * 4, o * 4); } o += k; }); }, tx = (u, t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, i); }, full = k => { bind(k, B.quad, 2, [['a', 2]]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
       const Q = new Float32Array(20), quad = (x0, y0, z, x1, y1, u0 = 0, v0 = 0, u1 = 1, v1 = 1) => { [[x0, y0, u0, v1], [x1, y0, u1, v1], [x0, y1, u0, v0], [x1, y1, u1, v0]].forEach((p, i) => { Q[i * 5] = p[0]; Q[i * 5 + 1] = p[1]; Q[i * 5 + 2] = z; Q[i * 5 + 3] = p[2]; Q[i * 5 + 4] = p[3]; }); gl.bindBuffer(gl.ARRAY_BUFFER, B.dyn); gl.bufferData(gl.ARRAY_BUFFER, Q, gl.DYNAMIC_DRAW); bind('pic', B.dyn, 5, [['aP', 3], ['aU', 2]]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
@@ -160,31 +164,33 @@ float q=clamp(y*uF.y*uR.y/uR.x,0.,1.);q=q*q*(3.-2.*q);float a1=pl*.27,a2=clamp(s
       const mid = s => { const k = sm(3000, 3900, s); return [mix(CX, LX, k), mix(CY, LY, k)]; };
       /* 一个方向或一个近处的点，此刻落在屏幕哪儿 */
       const put = (o, M, m, e) => { const x = M[0] * e[0] + M[1] * e[1] + M[2] * e[2], y = M[3] * e[0] + M[4] * e[1] + M[5] * e[2], z = M[6] * e[0] + M[7] * e[1] + M[8] * e[2]; return z > -.05 ? null : [m[0] + o.F * x / -z, m[1] - o.F * y / -z]; };
-      function dashes(s, o) { const dt = 26, p = cam(Math.max(0, s - dt)); rays(p.R, null, IB); const A = {o, M: turn(o), m: mid(s), I: IA, i: [Math.sin(o.inc * RD), Math.cos(o.inc * RD)]}, Z = {o: p, M: turn(p), m: mid(s - dt), I: IB, i: [Math.sin(p.inc * RD), Math.cos(p.inc * RD)]}; let n = 0;
-        const add = (a, b, w, k, c) => { if (!a || !b || n >= 2400) return; let dx = a[0] - b[0], dy = a[1] - b[1], l = Math.hypot(dx, dy); if (l > 420 || Math.max(a[0], b[0]) < -20 || Math.min(a[0], b[0]) > W + 20 || Math.max(a[1], b[1]) < -20 || Math.min(a[1], b[1]) > H + 20) return; if (l < .01) { dx = 1; dy = 0; } else { dx /= l; dy /= l; } const e = w * 1.6, ax = a[0] + dx * e, ay = a[1] + dy * e, bx = b[0] - dx * e, by = b[1] - dy * e, nx = -dy * w * 1.6, ny = dx * w * 1.6, al = k * Math.pow(w * 2 / (w * 2 + l), .55), V = [[ax + nx, ay + ny, 1, 1], [ax - nx, ay - ny, 1, -1], [bx + nx, by + ny, -1, 1], [ax - nx, ay - ny, 1, -1], [bx + nx, by + ny, -1, 1], [bx - nx, by - ny, -1, -1]]; V.forEach((q, i) => DV.set([...q, ...c, al], (n * 6 + i) * 8)); n++; };
-        const show = sm(700, 1500, s) * (1 - sm(4080, 4190, s));
+      let nD = 0; const add = (a, b, w, k, c) => { if (!a || !b || nD >= 2400) return; let dx = a[0] - b[0], dy = a[1] - b[1], l = Math.hypot(dx, dy); if (l > 420 || Math.max(a[0], b[0]) < -20 || Math.min(a[0], b[0]) > W + 20 || Math.max(a[1], b[1]) < -20 || Math.min(a[1], b[1]) > H + 20) return; if (l < .01) { dx = 1; dy = 0; } else { dx /= l; dy /= l; } const e = w * 1.6, ax = a[0] + dx * e, ay = a[1] + dy * e, bx = b[0] - dx * e, by = b[1] - dy * e, nx = -dy * w * 1.6, ny = dx * w * 1.6, al = k * Math.pow(w * 2 / (w * 2 + l), .55), V = [[ax + nx, ay + ny, 1, 1], [ax - nx, ay - ny, 1, -1], [bx + nx, by + ny, -1, 1], [ax - nx, ay - ny, 1, -1], [bx + nx, by + ny, -1, 1], [bx - nx, by - ny, -1, -1]]; V.forEach((q, i) => DV.set([...q, ...c, al], (nD * 6 + i) * 8)); nD++; };
+      const flush = () => { if (!nD) return; const u = use('dash'); gl.uniform2f(u.uS, W, H); gl.bindBuffer(gl.ARRAY_BUFFER, B.dash); gl.bufferData(gl.ARRAY_BUFFER, DV.subarray(0, nD * 48), gl.DYNAMIC_DRAW); bind('dash', B.dash, 8, [['aP', 4], ['aC', 4]]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLES, 0, nD * 6); };
+      function dashes(s, o) { const dt = 26, p = cam(Math.max(0, s - dt)); rays(p.R, null, IB); const A = {o, M: turn(o), m: mid(s), I: IA, i: [Math.sin(o.inc * RD), Math.cos(o.inc * RD)]}, Z = {o: p, M: turn(p), m: mid(s - dt), I: IB, i: [Math.sin(p.inc * RD), Math.cos(p.inc * RD)]}; nD = 0;
+        /* 往下掉的人看天：越靠近洞边越亮 */ const blue = Math.min(2.4, Math.pow(1 - 1 / o.R, -.45)), thin = clamp(IA.sky * 2.2, .22, 1), show = blue * sm(700, 1500, s) * (1 - sm(4080, 4190, s));
         /* 远处的星：绕着洞滑 */
         const dir = (C, q, two) => { const a = -C.o.az * RD, x = q[0] * Math.cos(a) - q[1] * Math.sin(a), y = q[0] * Math.sin(a) + q[1] * Math.cos(a), [si, ci] = C.i, X = x, Y = y * ci + q[2] * si, z = -y * si + q[2] * ci, l = Math.hypot(X, Y) || 1e-6, al = Math.atan2(l, z), b = seek(C.I, two ? 2 * PI - al : al), k = Math.sin(b) / l * (two ? -1 : 1); const g = put(C.o, C.M, C.m, [X * k, Y * k, Math.cos(b)]); if (g) g.k = sm(0, .16, 1 - b / C.I.sky); return g; };
-        if (show > 0) for (const q of K.far) { const m = q[3], w = .55 + m * 1.5, col = q[4] < .3 ? [1, .93, .86] : [.84, .91, 1], a = dir(A, q); if (a) add(a, dir(Z, q), w, show * (.6 + 1.2 * Math.sqrt(m)) * a.k, col); }
+        if (show > 0) for (const q of K.far) { const m = q[3], w = (.55 + m * 1.5) * thin, col = q[4] < .3 ? [1, .93, .86] : [.84, .91, 1], a = dir(A, q); if (a) add(a, dir(Z, q), w, show * (.6 + 1.2 * Math.sqrt(m)) * a.k, col); }
         /* 近处的碎光：浮在盘面上，跟着盘转，从两边擦过去 */
-        const near = sm(1300, 2200, s) * (1 - sm(3450, 3900, s)); if (near > 0) for (const q of K.bits) { const at = C => { const a = q[1] - C.o.az * RD - C.o.spin * Math.pow(3 / q[0], 1.5), x = q[0] * Math.cos(a), y = q[0] * Math.sin(a), [si, ci] = C.i, e = [x, y * ci + q[2] * si, -y * si + q[2] * ci - C.o.R], l = Math.hypot(...e); return [put(C.o, C.M, C.m, e.map(v => v / l)), l, e]; }, a = at(A), b = at(Z), l = a[1]; if (PI - Math.atan2(Math.hypot(a[2][0], a[2][1]), a[2][2]) < IA.pc * 1.25 && (l > A.o.R - 1.6 || s > 2900)) continue; const k = q[4] < .45 ? K.tone.map(v => .35 + v * .8) : [.86, .92, 1]; add(a[0], b[0], clamp(3.2 / l, .5, 2.6) * (.5 + q[3]), near * (.25 + .6 * q[3]) * clamp(5 / l, .15, 1), k); }
-        if (!n) return; const u = use('dash'); gl.uniform2f(u.uS, W, H); gl.bindBuffer(gl.ARRAY_BUFFER, B.dash); gl.bufferData(gl.ARRAY_BUFFER, DV.subarray(0, n * 48), gl.DYNAMIC_DRAW); bind('dash', B.dash, 8, [['aP', 4], ['aC', 4]]); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.TRIANGLES, 0, n * 6); }
-      function fall(s) { const o = cam(s), {pc: ps, sky} = rays(o.R, RAY, IA), M = turn(o), m = mid(s), q = s < 1250 ? 1 : .5, f = q === 1 ? null : fbo(q), si = Math.sin(o.inc * RD), ci = Math.cos(o.inc * RD), hold = me.only ? 0 : 1 - sm(2350, 2800, s);
+        const near = sm(1300, 2200, s) * (1 - sm(3150, 3500, s)); if (near > 0) for (const q of K.bits) { const at = C => { const a = q[1] - C.o.az * RD - C.o.spin * Math.pow(3 / q[0], 1.5), x = q[0] * Math.cos(a), y = q[0] * Math.sin(a), [si, ci] = C.i, e = [x, y * ci + q[2] * si, -y * si + q[2] * ci - C.o.R], l = Math.hypot(...e); return [put(C.o, C.M, C.m, e.map(v => v / l)), l, e]; }, a = at(A), b = at(Z), l = a[1]; if (PI - Math.atan2(Math.hypot(a[2][0], a[2][1]), a[2][2]) < IA.pc * 1.25 && l > Math.min(3.2, A.o.R - 1.6)) continue; const k = q[4] < .45 ? K.tone.map(v => .35 + v * .8) : [.86, .92, 1]; add(a[0], b[0], clamp(3.2 / l, .5, 2.6) * (.5 + q[3]), near * (.25 + .6 * q[3]) * clamp(5 / l, .15, 1), k); }
+        flush(); }
+      function fall(s) { const o = cam(s), {pc: ps, sky} = rays(o.R, RAY, IA), M = turn(o), m = mid(s), q = QT[s < 1250 ? 0 : 1][FIN.clk == null ? qi : 0], f = q === 1 ? null : fbo(q), si = Math.sin(o.inc * RD), ci = Math.cos(o.inc * RD), hold = me.only ? 0 : 1 - sm(2350, 2800, s);
         gl.disable(gl.BLEND); const u = use('hole'); if (f) { gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.viewport(0, 0, f.w, f.h); } else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); dashes(s, o); use('hole'); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, K.T.ray); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, NX, NY, 0, gl.RGBA, K.hf, RAY); gl.uniform1i(u.uT, 0); tx(u.uN, K.T.nz, 1); tx(u.uR, K.T.ring, 2); tx(u.uP, pg, 3);
-        gl.uniform4f(u.uS, W, H, m[0], m[1]); gl.uniform4f(u.uH, o.R, ps, sky, o.F); gl.uniform2f(u.uI, si, ci); gl.uniform4f(u.uG, o.spin, o.disc * (1 - sm(3850, 4120, s)), o.az * RD, o.D / o.R); gl.uniform4f(u.uE, o.eat, o.edge, o.shred, hold); gl.uniform4f(u.uC, -(SPAN - 1) / 2 * W, SPAN * W, sm(200, 900, s) * (1 - sm(4110, 4190, s)), sm(900, 2000, s) * (1 - sm(3900, 4150, s))); gl.uniform3f(u.uK, ...K.tone); gl.uniformMatrix3fv(u.uM, false, M); full('hole');
+        gl.uniform4f(u.uS, W, H, m[0], m[1]); gl.uniform4f(u.uH, o.R, ps, sky, o.F); gl.uniform2f(u.uI, si, ci); gl.uniform4f(u.uG, o.spin, o.disc * (1 - sm(3850, 4120, s)), o.az * RD, o.D / o.R); gl.uniform4f(u.uE, o.eat, o.edge, o.shred, hold); gl.uniform4f(u.uC, -(SPAN - 1) / 2 * W, SPAN * W, sm(200, 900, s) * (1 - sm(4110, 4190, s)), sm(900, 2000, s) * (1 - sm(3900, 4150, s)) * Math.min(3, Math.pow(1 - 1 / o.R, -.6))); gl.uniform3f(u.uK, ...K.tone); gl.uniformMatrix3fv(u.uM, false, M); full('hole');
         if (f) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, K.cv.width, K.cv.height); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); dashes(s, o); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); tx(use('blit').uT, f.t, 0); full('blit'); }
         /* 天缩成的那颗星，就是灯 */const a = sm(4060, 4170, s); if (a > 0) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); lamp(a, mix(2.6, 1, sm(3900, CUT, s)), sm(3950, CUT, s)); } gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
       /* 张着手迎你。真的那只一上来就从说话的第 0 格起，这里来回放、倒着数到第 0 格，接上去看不出换过；等过骰子的，把多走的拍子慢慢凑成整圈 */
       const TP = 46000 / 15, wave = s => { const o = mix(q1, Math.round(q1 / TP) * TP, sm(0, 1100, q2)); let f = Math.floor(Math.abs(LS + 860 - s - o) * .015) % 46; if (f > 23) f = 46 - f; return f; };
-      let last = null, landed = null, at0 = 0, vib = 0, waiting = false, q1 = 0, q2 = 0, rt = 0; const TW = 260;
+      let last = null, landed = null, at0 = 0, vib = 0, waiting = false, q1 = 0, q2 = 0, rt = 0, slow = 0, seen = 0; const TW = 260;
       function land(now_, n, a, raw_) { const zz = ZZ(now_) * (1 - .3 * (1 - Math.exp(-q1 / 3500)) * sm(BK1, HO, now_)), d = PF * (Math.exp(zz) - 1), s = OLD(zz), hh = 9.6 + Math.min(120, d * .16), hor = mix(200 + (H - 350) * .4, CY + 8, sm(0, 420, d)) - F * hh / (PF + d), fx = 2 * F / W, fy = 2 * F / H, uF = [fx, fy, 0, 1 - 2 * hor / H]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const lift = sm(4300, 5100, s); gl.clearColor(...BG.map(v => v * lift), 1); gl.clear(gl.COLOR_BUFFER_BIT);
         { const u = use('land'); gl.uniform4f(u.uF, ...uF); gl.uniform4f(u.uP, -d, hh, sm(4500, 5000, s), a * sm(4100, 4700, s)); gl.uniform4f(u.uL, 0, DIE + 1.6, PX, PF + 3); gl.uniform3f(u.uBg, ...BG); gl.uniform3f(u.uInk, ...INK); gl.uniform3f(u.uLit, ...LIT); gl.uniform2f(u.uR, 170, H / 2); gl.uniform1f(u.uT, n / 1000); full('land'); }
-        { const u = use('star'); gl.uniform4f(u.uF, ...uF); gl.uniform3f(u.uE, 0, hh, -d); gl.uniform3f(u.uD, D0, a * (1 - sm(4950, 5400, s)), sm(4300, 4800, s)); bind('star', B.star, 4, [['aP', 4]]); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, K.stars); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
+        /* 星：从灯那儿散开，掉得快就拖尾巴，收住了就是点 */ { const d2 = PF * (Math.exp(ZZ(Math.max(BK1, now_ - 26))) - 1), hh2 = 9.6 + Math.min(120, d2 * .16), h2 = mix(200 + (H - 350) * .4, CY + 8, sm(0, 420, d2)) - F * hh2 / (PF + d2), low = sm(4300, 4800, s), al = a * (1 - sm(4950, 5400, s)), at = (q, D, hy, hz, z) => [W / 2 + F * q[0] / z, hz + F * (hy * low - q[1]) / z]; nD = 0; if (al > 0) for (let i = 0; i < K.stars; i++) { const q = K.sky.subarray(i * 4, i * 4 + 4); if (q[1] < 0 && low > .98) continue; const z = ((q[2] + d) % 1400 + 1400) % 1400 + 6, z2 = z + (d2 - d); if (z > 1395 || z < 6.5) continue; const m = q[3], k = (.35 + .65 * m) * sm(6, 60, z) * (1 - sm(900, 1400, z)) * (q[1] < 0 ? 1 - low : 1); add(at(q, d, hh, hor, z), at(q, d2, hh2, h2, Math.min(z2, z * 3)), (.6 + m * m * m * 1.5) * (1 + 30 / (z + 30)), al * k * mix(1, 2.6, sm(4, 60, d2 - d)), q[3] * 7.3 % 1 < .4 ? [1, .92, .84] : [.84, .91, 1]); } flush(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
         /* 大小、脚底线照 play3d.js 和 dice.js：560 的格子，330 点算一个身高单位，脚底在格子下沿往上 64 */ const g0 = DICE.cur && DICE.cur.g, p0 = (g0 && g0.pu || 186 * PF / F) / 330 /* 多高直接问掷骰那屏，它改大小这里跟着走 */, p1 = p0 * 508, sz = p1 * F / (PF + d), who = sm(11, 26, sz); gl.blendFunc(gl.ONE, gl.ONE);
         if (who < 1) dot(d, hor, hh, p1, sz, 1 - who, 1, 1); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         /* 底下换成真的第一屏以后，用真的那只这一刻的样子 */if (landed != null && !K.act) K.act = [...PET.actors].filter(o => o.cv && o.cv.width === K.petc.width).pop() /* 掷骰那屏在开场以前就摆好了，最后登记的那只就是它 */; let real = landed != null && K.act && K.act.cv; if (real && !K.ok) { try { K.ok = real.getContext('2d').getImageData(280, 346, 1, 1).data[3] > 0; } catch (e) {} } if (!K.ok || K.act.state !== 'talk') real = null; if (!real) { const f = wave(raw_); if (K.petc._f !== f) { K.petc._f = f; const x = K.petc.getContext('2d'); x.clearRect(0, 0, 560, 560); PET.blit(x, PET.sheet('talk'), f); } } const u = use('pic'); gl.uniform4f(u.uF, ...uF); gl.uniform3f(u.uE, 0, hh, -d); gl.uniform1f(u.uM, a * who); gl.uniform1f(u.uK, .25); tx(u.uT, K.T.pet, 0); if (real || K.pf !== K.petc._f) { K.pf = real ? 0 : K.petc._f; gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, real || K.petc); }
         const pw = p0 * 560, ft = p0 * 64; quad(PX - pw / 2, -ft, PF, PX + pw / 2, pw - ft); gl.uniform1f(u.uK, 0); if (K.dice) K.dice.forEach((b, i) => { tx(u.uT, K.T.dice, 0); const x = v => (v - W / 2) * b.d / F, y = v => 9.6 - (v - HZ) * b.d / F; quad(x(b.x), y(b.y + b.h), b.d, x(b.x + b.w), y(b.y), i / 2, 0, (i + 1) / 2, 1); }); }
+      me.dbg = () => ({st: K.act && K.act.state, ok: K.ok, landed, n: PET.actors.size, w: [...PET.actors].map(a => a.cv.width + a.state + a.cv.isConnected), pw: K.petc.width, f: K.petc._f});
       /* 交接那一格：前半段最后一张，也是后半段第一张。小程序换页拿它当盖布 */
       me.cut = () => { gl.viewport(0, 0, K.cv.width, K.cv.height); fall(CUT); const o = h('canvas', {width: K.cv.width, height: K.cv.height}); o.getContext('2d').drawImage(K.cv, 0, 0); return o; }; me.cut2 = () => { gl.viewport(0, 0, K.cv.width, K.cv.height); land(CUT, 0, 0, CUT); const o = h('canvas', {width: K.cv.width, height: K.cv.height}); o.getContext('2d').drawImage(K.cv, 0, 0); return o; };
       return {wait() { waiting = true; if (q1 > 8000 && FIN.run && FIN.run.back) FIN.run.back(); }, frame(u, n) { const dt = last == null ? 16 : clamp(n - last, 0, 60); last = n; let s = u * MS;
@@ -192,7 +198,8 @@ float q=clamp(y*uF.y*uR.y/uR.x,0.,1.);q=q*q*(3.-2.*q);float a1=pl*.27,a2=clamp(s
         /* 换底那一刻公用层会把 u 停住；这里的时间不停 */ if (u >= LAND - 1e-4) { if (landed == null) landed = 0; landed += dt; at0 = Math.max(at0, LS + landed); s = at0; }
         for (const [q, v] of [[480, 14], [1900, [20, 30, 40]], [3500, 50], [TOUCH, 18]]) if (vib < q && s >= q) c.vib(v); vib = Math.max(vib, s); far = Math.max(far, s); lastS = s; gl.viewport(0, 0, K.cv.width, K.cv.height); root.classList.toggle('ins-ui', s < TOUCH); K.cv.style.opacity = landed == null ? 1 : 1 - sm(FADE, SWAP, s);
         if (s < 12 && !me.only || s >= SWAP && landed != null) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return; }
-        if (s < CUT) return fall(s); land(s + off * sm(BK1, HO, s), n, sm(BK1, BK1 + 260, s), s); }}; }};
+        if (FIN.clk == null && s < CUT) { const p = performance.now(); if (rt && p - rt < 200) { slow = slow * .8 + (p - rt) * .2; if (++seen > 8 && slow > 19 && qi < 2) { qi++; seen = 0; slow = 0; } } rt = p; }
+        if (s < CUT) return fall(s); land(s + off * sm(BK1, HO, s), n, sm(BK1, BK1 + 130, s), s); }}; }};
   /* 网址带 ?hole=a 就用这一版 */
   if (new URLSearchParams(location.search).get('hole') === 'a') { const g = DREAM.get; DREAM.get = look => look === 'stardust' ? me : g.call(DREAM, look); }
 }
