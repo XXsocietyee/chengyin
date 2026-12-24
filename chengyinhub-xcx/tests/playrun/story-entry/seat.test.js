@@ -23,6 +23,7 @@ test('goStop：没开掷骰的、做完的、没有的站不接；弹窗问着�
   const p = page(); assert.equal(p.goStop(9), false); let ask = true; p.selectComponent = () => ({ data: { show: ask } }); assert.equal(p.goStop('1'), true); assert.deepEqual(p.data.dice.going, { id: '1', state: 'sent' }); go(100); assert.equal(p.data.dice.going, null); go(9000); assert.equal(p.data.dice.going, null, '看弹窗的时间不算'); ask = false; p._locationRequesting = true; go(100); assert.equal(p.data.dice.going.state, 'sent'); go(700); assert.equal(p.data.dice.going.state, 'wait'); go(7400); assert.equal(p.data.dice.going.state, 'late')
   assert.equal(p.goStop(1), true, '再试一次'); assert.equal(p.did, 2); p.data.advancedPlay = { show: true, node: { nodeId: 1 } }; go(100); assert.equal(p.data.dice.going, null)
   const cut = page(); cut.data.netOff = true; cut.goStop(1); go(100); assert.equal(cut.data.dice.going.state, 'late'); cut._themeHidden = true; go(100); assert.equal(cut.data.dice.going, null, '离页')
+  const next = page(); next.goStop(1); next.data.nodes[0].done = true; next.data.nextNode = N(2); assert.equal(next.goStop(2), true, '上一站的没收掉，挡住了下一站')
   const no = page(); no.goStop(1); go(300); assert.equal(no.data.dice.going, null, '被拦下、说过原因了'); assert.equal(no._goMute(1), false)
 })
 test('gate：整格在屏、服务器认的就是它、字写完了才真；出屏就假', () => {
