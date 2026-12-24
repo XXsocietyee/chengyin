@@ -11,6 +11,7 @@ const { chromium } = require('playwright');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const { back } = require('../m5-0/back.js');
 const { STEPS, TREE, OPEN } = require('./story.js');
+const { freeze, PUMP_INIT } = require('../cmp-spell/css-clock.js');
 const XCX = path.resolve(__dirname, '../../..'), A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A.splice(i, 2)[1]; };
 const OUT = path.resolve(opt('--out', path.join(__dirname, 'shots'))), KEEP = opt('--keep', ''), ONLY = opt('--only', ''), RAW = opt('--raw', ''), GATE = opt('--gate', ''), DPR = GATE ? 2 : 1, LONG = A.includes('--long') && !!A.splice(A.indexOf('--long'), 1), PROTO = path.resolve(opt('--proto', path.join(XCX, '../../proto'))), SITE = path.join(PROTO, 'proto/run/site');
 let SEQ = 0;
@@ -18,9 +19,8 @@ const [look, pal = 'default'] = A, FONTS = path.join(SITE, 'assets/fonts');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const serve = (dir) => new Promise((ok) => { const s = http.createServer((q, r) => { const f = path.join(dir, path.normalize(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(dir) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0, '127.0.0.1', () => ok(s)); });
 
-/* 过渡跟着假时钟走；手指 */
+/* 手指 */
 const COMMON = () => {
-  window.PUMP = (ms) => document.getAnimations().forEach((a) => { try { const el = a.effect.target; if (!el.closest('.jn,.qs,.pt,.nx')) { if (el.closest('#ph') && Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); return; } if (a.playState !== 'paused') { a.pause(); a.currentTime = 0; } const t = Number(a.currentTime) + ms, e = a.effect.getComputedTiming().endTime; if (Number.isFinite(e) && t >= e) a.finish(); else a.currentTime = t; } catch (_) { /* 已经没了 */ } });
   // 不截图的帧不往屏幕上画（软件显卡太慢）。画面每帧都从状态重算，跳过不影响后面
   const G = WebGLRenderingContext.prototype, draw = G.drawArrays; G.drawArrays = function skip(...a) { if (!window.LAZY || this.getParameter(this.FRAMEBUFFER_BINDING)) draw.apply(this, a); };
   window.FINGER = (mk) => { let el = null; return { down(p) { el = document.elementFromPoint(p[0], p[1]); mk(el, 'down', p); }, move(p) { if (el) mk(el, 'move', p); }, up(p) { if (el) mk(el, 'up', p); el = null; } }; };
@@ -52,7 +52,7 @@ function side(name, page) {
 
 async function openProto(b, port, errs, still) {
   const q = await b.newPage({ deviceScaleFactor: DPR, viewport: { width: 1300, height: 900 }, reducedMotion: still ? 'reduce' : 'no-preference' }); q.on('pageerror', (e) => errs.push('网页：' + e.message));
-  await q.clock.install({ time: 1.7e12 }); await q.goto(`http://127.0.0.1:${port}/index.html`); await q.evaluate(COMMON); await q.clock.pauseAt(1.7e12 + 60000);   // 不停住的话，截图花掉的真时间也会算进去
+  await q.clock.install({ time: 1.7e12 }); await q.goto(`http://127.0.0.1:${port}/index.html`); await freeze(q); await q.evaluate(COMMON); await q.evaluate(PUMP_INIT); await q.clock.pauseAt(1.7e12 + 60000);   // 不停住的话，截图花掉的真时间也会算进去
   await q.evaluate(async ([l, c, tree]) => { await Promise.all(['Rub', 'CY WenKai'].map((f) => document.fonts.load(`20px "${f}"`, '渡口'))); Element.prototype.setPointerCapture = () => {}; Element.prototype.releasePointerCapture = () => {}; window.F = FINGER((el, t, p) => el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: p[0], clientY: p[1] }))); const o = QUIZ.open; QUIZ.open = (k, lk, g, pl) => o(k, lk, g, pl, tree); RP.set(0, l, c === 'default' ? '' : c); RP.q('story'); }, [look, pal, TREE]);
   const S = side('proto', q); for (let i = 0; i < 200 && !(await q.evaluate(() => !!JN.X())); i += 1) await q.clock.runFor(16);
   S.clip = await q.evaluate(() => { const r = document.querySelector('#ph').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; });
@@ -62,7 +62,7 @@ async function openProto(b, port, errs, still) {
 async function openShell(b, errs, home, still) {
   const page = buildPage(path.join(XCX, 'pages/playrun/components/q-shell')), f = path.join(os.tmpdir(), `cmp-story-${look}-${pal}-${process.pid}-${SEQ += 1}.html`), face = (n, file) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(FONTS, file)).toString('base64')}) format("woff2");font-display:block}`;
   fs.writeFileSync(f, `${page.html || page}<style>${face('CyMaShan', 'mashan.woff2')}${face('CyWenKai', 'wenkai-sub.woff2')}</style>`);
-  const s = await b.newPage({ deviceScaleFactor: DPR, viewport: { width: 390, height: 844 } }); s.on('pageerror', (e) => errs.push('小程序：' + e.message)); await s.route(/pets5-1\//, (r) => r.fulfill({ path: path.join(SITE, 'pet', /(\w+)@/.exec(r.request().url())[1] + '.webp'), headers: { 'access-control-allow-origin': '*' } })); await s.goto('file://' + f); fs.unlinkSync(f); await s.evaluate(COMMON); await s.evaluate(back(look, pal));
+  const s = await b.newPage({ deviceScaleFactor: DPR, viewport: { width: 390, height: 844 } }); s.on('pageerror', (e) => errs.push('小程序：' + e.message)); await s.route(/pets5-1\//, (r) => r.fulfill({ path: path.join(SITE, 'pet', /(\w+)@/.exec(r.request().url())[1] + '.webp'), headers: { 'access-control-allow-origin': '*' } })); await s.goto('file://' + f); fs.unlinkSync(f); await freeze(s); await s.evaluate(COMMON); await s.evaluate(PUMP_INIT); await s.evaluate(back(look, pal));
   await s.evaluate((l) => { document.documentElement.lang = l; }, 'zh-CN');   // 和网页同一个语言，逗号才用同一个字形
   await s.evaluate(async ([l, c, steps, open, h, tip, still]) => {
     await Promise.all(['CyMaShan', 'CyWenKai'].map((n) => document.fonts.load(`20px ${n}`, '渡口')));

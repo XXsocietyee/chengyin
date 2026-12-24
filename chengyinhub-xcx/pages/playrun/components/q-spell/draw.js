@@ -38,7 +38,7 @@ function Play(o) {
   // 灯牌上的缺口本身看不见，没有残笔就是一块空牌子：空位上弯一圈没亮的管子，放了字就没了
   const ring = (v, x, y) => Math.max(0, 1 - Math.abs(oval(v, x, y) - 0.94) * 0.384 * Math.min(B.cw, B.ch) / Math.max(4, B.cw * 0.018));
   // 缺口外面露着的那几笔
-  const rest = (v) => v.left || (v.left = pipe(stub(v.stub, B.cw, B.ch, cy ? 1.06 : 0, cy ? (x, y) => oval(v, x, y) < 1 : null)));
+  const rest = (v) => v.left || (v.left = pipe(stub(v.stub, B.cw, B.ch, cy ? 1.06 : 0, v.o)));
   // 残笔够不够看出这里缺一个字：缺口四周分八面，六面都有笔画才算够。不够就再给一圈淡的
   const enough = (v) => {
     if (v.see != null) return v.see;
@@ -47,9 +47,8 @@ function Play(o) {
     return (v.see = n.filter((k) => k > B.cw * 0.06).length >= 6);
   };
   const oval = (v, x, y) => { const dx = x / B.cw - 0.5 - v.o[0], dy = y / B.ch - 0.5 - v.o[1]; return Math.sqrt(dx * dx / 0.152 + dy * dy / 0.14); };
-  // 缺口的边：一个毛边的椭圆，0 在边上，负数在里面
-  // 残笔只画到椭圆的 0.94，毛边不能缩得比它还小，不然笔画和缺口之间露出一条白
-  const dist = (v, x, y) => { const e = oval(v, x - v.x, y - v.y), z = e + (fb(x * 1.1 + v.i * 97, y * 1.1) - 0.5) * 0.62; return v.stub ? Math.min(z, e / 0.95) : z; };
+  // 缺口的边：一个毛边的椭圆，和网页同一条。毛边往里缩的地方，残笔由 mat.js 的 stub 顺着续进去，不露白
+  const dist = (v, x, y) => oval(v, x - v.x, y - v.y) + (fb(x * 1.1 + v.i * 97, y * 1.1) - 0.5) * 0.62;
   const inGap = (list) => (x, y) => { const q = y < B.RH && id[(y | 0) * B.RW + (x | 0)]; return !!q && (!list || list.indexOf(m0.vs[q - 1]) >= 0); };
   const tubeIn = (list) => (c, hw) => { const t = inGap(list); return c.px.some((p) => t((p % hw) * 2, (p / hw | 0) * 2)); };
   const near = (x, y) => { const t = inGap(m0.vs.filter((v) => !m0.char(v))); for (let a = -4; a < 5; a += 4) for (let c = -4; c < 5; c += 4) if (t(x + c, y + a)) return true; return false; };
