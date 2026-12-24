@@ -46,6 +46,12 @@ test('两样都归零：数完 HP 接着数体力，都补上了才 done', async
   const w = world(), m = await start(w, { run: RUN.all }); shake(w, 70000, '平常摇', () => heals(m).length); assert.equal(heals(m)[0].payload.what, 'hp'); const a = reply(RUN.all, heals(m)[0].payload); assert.deepEqual(a.zero, ['sta']); m.set({ run: a }); shake(w, 3000); await w.T.go(100); assert.equal(m.of('done').length, 0); assert.equal(m.data.on, true); assert.equal(m.c._game.left, 60)
   shake(w, 70000, '平常摇', () => heals(m).length > 1); assert.deepEqual(heals(m)[1].payload, { what: 'sta', seq: 2, ball: 1 }); m.set({ run: reply(a, heals(m)[1].payload) }); shake(w, 3000); assert.equal(m.of('done').length, 1); assert.deepEqual(w.left(), NONE); w.end()
 })
+test('电脑上喂晃动：和真摇一样数到 0、只补 1 点；喂着的时候真的读数不搅进来；没在这一场喂了没用', async () => {
+  const w = world(), m = await start(w, { run: RUN.hp }), ball = m.c; ball.tryShake(40000, 2.5)
+  for (let i = 0; i < 2100 && !heals(m).length; i++) { w.acc.forEach((q) => q({ x: 0, y: 0, z: -1 })); await w.T.go(20) }
+  assert.deepEqual(heals(m).map((a) => a.payload), [{ what: 'hp', seq: 0, ball: 1 }]); m.detach(); assert.deepEqual(w.left(), NONE); await ball.tryShake(500, 2.5)
+  const s = world(), n = await start(s, { run: RUN.hp }); n.c.tryShake(1000, 0.02); await s.T.go(1500); assert.equal(n.c._game.left, 60, '没使劲也数了'); n.detach(); s.end(); w.end()
+})
 test('没连上：半分钟后出「再试一次」，点了用同一个号', async () => {
   const w = world(), m = await start(w, { run: RUN.hp, data: { kept: { at: '9000001:hp:0', left: 1 } } }); shake(w, 14000, '平常摇', () => heals(m).length); for (let t = 0; t < 60000 && !m.data.retry; t += 16) { m.call('fail'); await w.T.go(16) } assert.equal(m.data.retry, true); const n = heals(m).length; m.call('onRetry'); assert.equal(m.data.retry, false); assert.equal(heals(m).length, n + 1); assert.deepEqual(heals(m)[n], heals(m)[0]); m.detach(); assert.deepEqual(w.left(), NONE); w.end()
 })

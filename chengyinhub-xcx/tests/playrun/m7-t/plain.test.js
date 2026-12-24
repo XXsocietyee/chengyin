@@ -72,6 +72,15 @@ test('再掷：花 1 点体力，幸运不动，用第二次的点数', async (t
   const s = state(w); assert.equal(s.mid.rerolled, true); assert.deepEqual([s.stat.sta, s.stat.luck], [was.sta - 1, was.luck]); assert.equal(list(w).find((b) => b.k === 'mid').num, String(s.mid.total))
 })
 
+test('体力再掷到 0：按钮换成「恢复」，点一下补 1 点，又能接着再掷；幸运从头到尾没动', async (t) => {
+  const w = await plain({ rolls: [15, ...Array(12).fill(6)] }); t.after(() => w.close())
+  await begin(w); await to(w, 'mid'); await press(w, '掷'); const { sta, luck } = state(w).stat
+  for (let i = 1; i <= sta; i++) { assert.deepEqual(names(w), ['再掷', '认了']); await press(w, '再掷'); assert.equal(state(w).mid.rerolls, i) }
+  assert.equal(state(w).stat.sta, 0); assert.deepEqual(names(w), ['恢复', '认了'])
+  await press(w, '恢复'); assert.equal(state(w).stat.sta, 1); assert.deepEqual(names(w), ['再掷', '认了'])
+  await press(w, '再掷'); assert.equal(state(w).mid.rerolls, sta + 1); assert.equal(state(w).stat.luck, luck); assert.equal(state(w).mid.final, false)
+})
+
 test('归零：下一站前面出「恢复」，点一下就好；两样都归零一样一样来', async (t) => {
   const w = await plain({ rolls: [15] }); t.after(() => w.close()); await begin(w); await w.stop()
   for (let i = 0; i < 9 && !state(w).zero.includes('hp'); i++) w.call('GET', '/dev/wrong', { topicId: 1, stop: 2, kind: 'choice' })
