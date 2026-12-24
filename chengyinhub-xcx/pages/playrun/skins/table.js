@@ -129,10 +129,10 @@ module.exports = {
       die: ['#f6ebcf', '#5a2c16', '#a9824f'],
     },
     blue: {
-      bg: '#B08C62', // 跟故事页一样，进出不跳色；网页是 #D2B286。强调色也跟故事页，原来的在这个底上看不清
+      bg: '#D2B286', // 照网页。故事页开了掷骰也换成这个，没开的见 row.js
       ink: '#1E140A',
       mute: '#2A1E12',
-      acc: '#521811',
+      acc: '#8E2A1E',
       acc2: '#2A1E12',
       card: '#BC9A70',
       popc: '#C2A27A',
@@ -141,7 +141,7 @@ module.exports = {
       glass: 'rgba(42,30,18,.08)',
       line: 'rgba(42,30,18,.16)',
       light: true,
-      words: ['#0d3317', '#5e0500', '#3a290d'],
+      words: ['#165325', '#950800', '#5e4316'],
       die: ['#27405f', '#f3e7cd', '#a9bcd2'],
     },
     white: {

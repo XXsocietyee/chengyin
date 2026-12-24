@@ -10,7 +10,7 @@ const { createNudge } = require('../../../core/nudge.js')
 const { fakeClock } = require('../../../core/clock.js')
 const { home, BACK } = require('../../run-duel/engine/ease.js')
 const WAIT = 8000, LEAN = 1000 / 30
-// 撞上那一下整屏抖：第几格挪 at × (x, y) 像素，五格匀着走完 ms 毫秒（原型 ball.js score）。index.wxss 的 rb-a、rb-b 是同一组数
+// 撞上那一下整屏抖：第几格挪 at × (x, y) 像素，五格匀着走完 ms 毫秒（原型 ball.js score）。index.js 的 _shaken、_jolt 都从这里取
 const SHAKE = { ms: 220, x: 5, y: 3, at: [0, 1, -0.7, 0.35, 0] }
 const SAY = {
   hp: ['没心了。摇一摇，撞回来！', '活过来了！'], sta: ['走不动了。摇一摇，撞回来！', '有劲了，走！'], all: ['没心了，也走不动了。\n摇一摇，撞回来！', '活过来了，走！'],

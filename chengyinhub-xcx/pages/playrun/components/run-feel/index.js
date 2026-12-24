@@ -8,23 +8,25 @@ const { tone } = require('./engine/tone.js');
 const { hold } = require('../run-open/engine/hold.js');
 const { canvasClock } = require('../../core/clock.js');
 const { fitScale, freeCanvas } = require('../../core/canvas.js');
+const { createQuake } = require('../../core/quake.js');
 const base = require('../../core/base-behavior.js');
 
 const svg = (k, col, on) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + d(k) + '" fill="' + (on ? col : 'none') + '" stroke="' + col + '" stroke-width="1.6"/></svg>');
 const NONE = {};
 
 Component({
+  options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base],
   properties: { petName: { type: String, value: '' } },
-  data: { say: '', flash: '', red: '', row: null, icons: [], last: false, bye: false, box: null },
+  data: { say: '', flash: '', red: '', row: null, icons: [], last: false, bye: false, box: null, away: false, quake: '' },
   observers: { 'show, look, pal, reduced, data'() { this._sync(); } },
   lifetimes: {
     attached() { this._on = true; this._sync(); },
-    detached() { this._on = false; if (this._p) this._p.free(); this._p = null; this._drop(); if (this._ck) this._ck.free(); this._ck = null; }
+    detached() { this._on = false; if (this._quake) this._quake.free(); if (this._p) this._p.free(); this._p = null; this._drop(); if (this._ck) this._ck.free(); this._ck = null; }
   },
   pageLifetimes: {
-    hide() { if (this._ck) this._ck.pause(); },
-    show() { if (this._ck) this._ck.resume(); }
+    hide() { if (this._ck) this._ck.pause(); this.setData({ away: true }); },
+    show() { if (this._ck) this._ck.resume(); this.setData({ away: false }); }
   },
   methods: {
     play(event) { this._sync(); if (this._p) this._p.push(this._toDesign(event)); },
@@ -61,6 +63,7 @@ Component({
       };
       this._ck = hold(both); return this._ck;
     },
+    _shaker() { return this._quake || (this._quake = createQuake(quake => { if (this._on) this.setData({ quake }); })); },
     _drop() { if (this._fast) this._fast.free(); freeCanvas(this._cv); this._cv = this._fast = null; },
     _out() {
       const px = v => Math.round(v * this._s * 100) / 100, send = (n, v) => this.triggerEvent(n, v);
@@ -72,7 +75,7 @@ Component({
         },
         icon: m => this.setData({ icons: this._icons(m.n, m.pop) }),
         last: v => this.setData({ last: v }), bye: () => this.setData({ bye: true }),
-        hit: () => { this.setData({ flash: this.data.flash === 'a' ? 'b' : 'a', red: this._skin.hit }); send('stage', { type: 'shake', ms: 300 }); },
+        hit: () => { this.setData({ flash: this.data.flash === 'a' ? 'b' : 'a', red: this._skin.hit }); if ((this.data.data || NONE).quiz && !this.data.reduced) this._shaker().go(); send('stage', { type: 'shake', ms: 300 }); },
         dim: ms => send('stage', { type: 'dim', ms: Math.round(ms) }), feel: name => this.fireFeel(name), done: id => this.fireDone({ id }),
         open: (b, cb) => this._open({ x: px(b.x), y: px(b.y), w: px(b.w), h: px(b.h) }, b, cb),
         close: () => { this._drop(); this._try = 0; if (this._on) this.setData({ box: null }); }

@@ -46,6 +46,12 @@
         <view class="sz-attribution__name">龙藏体 Long Cang · SIL Open Font License 1.1</view>
         <view class="sz-attribution__body">Copyright 2018 The LongCang Project Authors · 设计：ZhongQi。故事正文所用字体。</view>
       </view>
+      <view class="sz-attribution__divider"></view>
+      <view class="sz-attribution__block">
+        <view class="sz-attribution__name">Littlest Tokyo · Glen Fox · CC BY 4.0（要求署名）</view>
+        <view class="sz-attribution__body">城市街景底图与动画由该模型渲染，有改动</view>
+        <view class="sz-attribution__link" data-link="https://sketchfab.com/3d-models/littlest-tokyo-94b24a60dc1b48248de50bf087c0f042" bindtap="copyAttributionLink" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="复制 Littlest Tokyo 来源地址">复制来源地址 · sketchfab.com</view>
+      </view>
     </view>
   </view>
 </view>

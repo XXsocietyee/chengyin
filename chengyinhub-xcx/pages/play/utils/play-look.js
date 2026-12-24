@@ -84,6 +84,13 @@ function methods() {
       base.rmAsk = rmAsk;
       return Object.assign(base, this._briefExtra ? this._briefExtra(look, base) : {});
     },
+    /** 开了掷骰没有出发页:只留它顺手做的两件 —— 动效偏好没问过的先照建议、去取路线图 */
+    _introSkip() {
+      const look = this._look, ask = motionAsk.ask(), brief = !!(look && !look.legacy && look.style);
+      if (ask && ask.on && !this.data.reducedMotion) this.setData({ reducedMotion: true });
+      if (brief && this._flyPrep) this._flyPrep();
+      return { show: false, brief };
+    },
     // BUG-17 2026-12-20:远景画布逐帧(_protoWorldFrame / _wxLive / _fallWx)早已没有调用方(index.wxml 无远景画布),删掉;playkit 活天气模块随之不再随包
     /** 读不懂的值回落默认(星尘 + 光圈 + 手写),老主题外观不变。 */
     _applyLook(raw, run) {

@@ -3138,7 +3138,7 @@ Page({
    */
   applyEditingTopic(detail) {
     if (!isEditingTopicPayload(detail)) { this._resetStructureAlts(); return false; }
-    const heldSide = this._adoptServerDraft && diceRun.unfinished(this.data.formData); // 刚存完换版本:没送上去的支线要留住
+    const heldSide = this._adoptServerDraft && diceRun.unfinished(this.data.formData); // 刚存完换版本:没填完的支线,空着的栏要留住
     this._playSetupLoadedFor = ''; // L03-082:换上服务端版本(规则里已无可玩时段)后,下次打开主题详情重读游玩设置
     const topic = detail.topic || {};
     const productType = Number(topic.productType) === 2 ? 2 : 1;
@@ -7802,7 +7802,7 @@ Page({
     let chapters, journeyRules, castConfig;
     try {
       const currentRules = this.data.editScope === 'WHITELIST' ? this.data.formData.journeyRules || ''
-        : diceRun.rulesForSave(this.data.formData, this._routeGraph, !!(options && options.draft));
+        : diceRun.rulesForSave(this.data.formData, this._routeGraph);
       if (this.data.editScope !== 'WHITELIST' && attributeBinding.parse(currentRules).attributeBinding && !this._attributeRegistryWriteReady) {
         throw new Error('请在顶部设置的初始状态中重新读取并确认属性；当前内容已保留在本机');
       }
@@ -8417,16 +8417,11 @@ Page({
         this.setData({ draftSaving: false,
           submitError: err.submitError, submitErrorRetry: err.submitErrorRetry, submitErrorNeedsEdit: err.submitErrorNeedsEdit,
           themeSaveState: 'saved', themeSaveLabel: SAVE_STATE_LABELS.saved });
-        const partSaved = !!diceRun.unfinished(this.data.formData);
-        if (automatic) {
-          if (partSaved && !this._diceHeldTold) cyToast('支线没填完，先只存在本机');
-          this._diceHeldTold = partSaved;
-          return;
-        }
+        if (automatic) return;
         this._resultSheetNext = '';
         this.setData({
           resultSheet: { show: true, kind: 'success', title: recheck ? '已核对上次保存，请再点发布' : '草稿已保存到云端',
-            sub: '已存草稿，可在「我的项目」继续编辑', meta: partSaved ? '支线没填完，先只存在本机' : '',
+            sub: '已存草稿，可在「我的项目」继续编辑', meta: '',
             why: '', duration: RESULT_SHEET_MS }
         });
       },

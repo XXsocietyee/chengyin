@@ -1,5 +1,5 @@
 'use strict'
-// 守住先后：出发页 → 开局骰子、分点 → 第一章的开场（路线地图、章节门）→ 正文。故事页在开场放完以前一帧都不露。
+// 守住先后：开局骰子、分点（开了掷骰没有出发页；没开的先出发页） → 第一章的开场（路线地图、章节门）→ 正文。故事页在开场放完以前一帧都不露。
 // 三种网速，三种进法。每一条都把屏上依次是哪一层、第几毫秒印出来（时间线见 order.js）。
 const test = require('node:test'), assert = require('node:assert/strict')
 const { open, sleep } = require('./kit.js'), { watch, line } = require('./order.js')
@@ -9,6 +9,7 @@ const ms = (n) => new Promise((r) => setTimeout(r, n))   // 页面里的毫秒
 async function door(o = {}) {
   const w = await open(Object.assign({ rolls: [15], stay: true }, o)), p = w.page
   p.data.lookOn = true; p._flyLayout = { path: [[0, 0], [1, 1]], stopPts: [[0, 0], [1, 1]] }
+  p._introSkip = () => ({ show: false, brief: true })   // 配了外观、有路线可看
   const sel = p.selectComponent; p.selectComponent = (s) => (s === '#routeFly' ? { seek() {} } : sel(s))
   w.rows = watch(p); p.loadData(true)
   await w.until(() => p.data.storyIntro.show || p.data.chapterFull, '出发页')
@@ -28,11 +29,11 @@ async function gate(w) { await w.until(() => w.page.data.chapterGate.show, '第�
 /** 依次露过哪几层，空底不算 */
 const seq = (w) => w.rows.map((r) => r.layer).filter((x) => x !== 'wait').filter((x, i, a) => x !== a[i - 1])
 function check(t, w, want) {
-  t.diagnostic(line(w.rows)); const s = seq(w); assert.deepEqual(s.slice(s.indexOf(want[0])), want)
+  t.diagnostic(line(w.rows)); const s = seq(w); if (w.page.data.dice.on) assert.ok(!s.includes('brief'), '开了掷骰还出「看路线，出发」'); assert.deepEqual(s.slice(s.indexOf(want[0])), want)
   const first = w.rows.find((r) => r.layer === 'story'); if (first) assert.ok(first.n, '露出来的是空的一页')
   assert.deepEqual(w.rows.early, [], '返回钮或耳机先露了')
 }
-const ALL = ['brief', 'dice', 'fly', 'gate', 'story']
+const ALL = ['dice', 'fly', 'gate', 'story']
 
 const NETS = [
   ['快', () => ({})],
@@ -43,14 +44,14 @@ for (const [name, net] of NETS) {
     const w = await door(net()); t.after(() => w.close()); fly(w); await roll(w); await points(w); await map(w); await gate(w); check(t, w, ALL)
   })
   test(`网${name}，掷完没分点就退出，再进接着分点`, async (t) => {
-    const a = await door(net()); fly(a); await roll(a); await a.until(() => a.scene === 'points', '分点'); check(t, a, ['brief', 'dice']); const store = a.kept(); a.close()
+    const a = await door(net()); fly(a); await roll(a); await a.until(() => a.scene === 'points', '分点'); check(t, a, ['dice']); const store = a.kept(); a.close()
     const b = await door(Object.assign(net(), { user: a.user, store })); t.after(() => b.close()); fly(b); await b.until(() => b.scene === 'points', '接着分点', 9000); await points(b); await map(b); await gate(b)
     check(t, b, ALL); assert.ok(!b.log.some((l) => /^POST .*\/start$/.test(l)), '又掷了一次')
   })
   test(`网${name}，第一章开场一半就退出，再进从开场的头开始`, async (t) => {
-    const a = await door(net()); fly(a); await roll(a); await points(a); await map(a); await a.until(() => a.page.data.chapterGate.show, '开场'); check(t, a, ['brief', 'dice', 'fly', 'gate']); const store = a.kept(); a.close()
-    const b = await door(Object.assign(net(), { user: a.user, store })); t.after(() => b.close()); fly(b); await map(b); await gate(b); check(t, b, ['brief', 'fly', 'gate', 'story'])
-    const again = b.kept(); b.close(); const c = await door(Object.assign(net(), { user: a.user, store: again })); t.after(() => c.close()); fly(c); await c.until(() => c.page.data.order === 'read', '正文'); check(t, c, ['brief', 'story'])
+    const a = await door(net()); fly(a); await roll(a); await points(a); await map(a); await a.until(() => a.page.data.chapterGate.show, '开场'); check(t, a, ['dice', 'fly', 'gate']); const store = a.kept(); a.close()
+    const b = await door(Object.assign(net(), { user: a.user, store })); t.after(() => b.close()); fly(b); await map(b); await gate(b); check(t, b, ['fly', 'gate', 'story'])
+    const again = b.kept(); b.close(); const c = await door(Object.assign(net(), { user: a.user, store: again })); t.after(() => c.close()); fly(c); await c.until(() => c.page.data.order === 'read', '正文'); check(t, c, ['story'])
   })
 }
 
@@ -65,9 +66,6 @@ test('断网一会儿就好：开局自己再试上，不等换按钮版', async
   let off = true; const w = await door({ net: () => off }); t.after(() => w.close()); fly(w); await ms(3000); assert.equal(w.scene, 'boot'); off = false
   const t0 = Date.now(); await w.until(() => w.scene === 'open', '自己接上开局', 9000); assert.ok(Date.now() - t0 < 2000, '一秒左右就该再试'); assert.equal(w.page.data.dice.plain, null)
   await roll(w); await points(w); await map(w); await gate(w); check(t, w, ALL)
-})
-test('换下一步时不先空一下：骰子出来以后出发页再盖一会儿', async (t) => {
-  const w = await door(); t.after(() => w.close()); w.page.setData({ reducedMotion: false }); fly(w); await w.until(() => w.scene === 'open', '开局', 9000); assert.equal(w.page.data.storyIntro.out, false, '骰子还没画出来，出发页就淡了'); await w.until(() => !w.page.data.storyIntro.show, '出发页撤掉')
 })
 // 没开掷骰的主题照旧（master 的 startStoryIntro）：出发页先淡成空底，淡完了才出人物表、路线
 const PLAIN = { dice: false, topic: 9 }, FADE = require('../../../pages/play/utils/reading-motion.js').READ_RISE_MS
@@ -97,13 +95,20 @@ test('没开掷骰、关了动效：不淡，出发页撤掉再出路线', async
 test('断网，掷完退出再进；开场一半退出再进', async (t) => {
   let off = false; const a = await door({ net: () => off }); fly(a); await roll(a); let store = a.kept(); a.close()
   off = true; const b = await door({ net: () => off, user: a.user, store }); fly(b); await b.until(() => b.page.data.dice.plain, '按钮版', 20000); off = false
-  await press(b, '再试一次'); await press(b, '就这样分'); await map(b); await b.until(() => b.page.data.chapterGate.show, '开场'); check(t, b, ['brief', 'dice', 'fly', 'gate']); store = b.kept(); b.close()
-  off = true; const c = await door({ net: () => off, user: a.user, store }); t.after(() => c.close()); fly(c); await c.until(() => c.page.data.dice.plain, '按钮版', 20000); off = false; await press(c, '再试一次'); await map(c); await gate(c); check(t, c, ['brief', 'dice', 'fly', 'gate', 'story'])
+  await press(b, '再试一次'); await press(b, '就这样分'); await map(b); await b.until(() => b.page.data.chapterGate.show, '开场'); check(t, b, ['dice', 'fly', 'gate']); store = b.kept(); b.close()
+  off = true; const c = await door({ net: () => off, user: a.user, store }); t.after(() => c.close()); fly(c); await c.until(() => c.page.data.dice.plain, '按钮版', 20000); off = false; await press(c, '再试一次'); await map(c); await gate(c); check(t, c, ['dice', 'fly', 'gate', 'story'])
 })
 test('分包没下来：按钮版也在正文前面', async (t) => {
   const pack = Promise.reject(new Error('没下来')); pack.catch(() => {}); const w = await door({ pack }); t.after(() => w.close()); fly(w); await press(w, '掷'); await press(w, '就这样分'); await map(w); await gate(w); check(t, w, ALL)
 })
 
+test('掷完拨过分法、没点「出发」就退出：再进回到分点那屏，不重掷，拨到哪还在哪；点了「出发」再退出，直接看路线地图', async (t) => {
+  const bar = (w) => { const c = w.stage.c && w.stage.c.kids['run-points']; return c && c.data.ready ? c : null }, nums = (c) => c.data.cols.map((x) => x.n)
+  const a = await door(); fly(a); await roll(a); await a.until(() => bar(a), '分点', 9000); const first = nums(bar(a)); bar(a).onAdd({ currentTarget: { dataset: { k: 'hp' } } }); const mine = nums(bar(a)); assert.notDeepEqual(mine, first, '没拨动'); const store = a.kept(); a.close()   // 直接关掉，没按返回
+  const b = await door({ user: a.user, store }); fly(b); await b.until(() => bar(b), '回到分点', 9000); assert.deepEqual(nums(bar(b)), mine, '拨过的没留着'); check(t, b, ['dice']); assert.ok(!b.log.some((l) => /^POST .*\/start$/.test(l)), '又掷了一次')
+  await points(b); assert.deepEqual([b.run.stat.hp, b.run.stat.sta, b.run.stat.luck], mine, '交上去的不是拨的那份'); await b.until(() => b.page.data.routeFly.show, '路线地图'); const again = b.kept(); b.close()
+  const c = await door({ user: a.user, store: again }); t.after(() => c.close()); fly(c); await map(c); await gate(c); check(t, c, ['fly', 'gate', 'story'])
+})
 test('没开掷骰的主题：第一章的开场 → 正文，也不先露；再进不重放', async (t) => {
   const o = { dice: false, topic: 9 }, a = await door(o); fly(a); await map(a); await gate(a); check(t, a, ['brief', 'fly', 'gate', 'story']); const store = a.kept(); a.close()
   const b = await door(Object.assign({ user: a.user, store }, o)); t.after(() => b.close()); await b.until(() => b.page.data.order === 'read', '正文'); check(t, b, ['story'])
@@ -120,4 +125,92 @@ test('只有一处管先后：别处不许自己打开故事页', () => {
   assert.match(read('index.js'), /openChapterFull\(\) \{\n {4}if \(this\._orderWait\(\)\) return;/)
   for (const f of ['utils/dice-run.js', 'utils/dice-plain.js', 'utils/dice-cover.js']) assert.ok(!/openChapterFull|showChapterGate/.test(read(f)), f + ' 自己打开了故事页')
   assert.match(read('index.wxml'), /class="chfull \{\{pfCls\}\} \{\{order && order !== 'read' \? 'is-wait' : ''\}\}/); assert.match(read('index.wxss'), /\.chfull\.is-wait \.chfull__stage/)
+})
+
+/** 走到第一章的封面，动效开着；量尺寸给一份假的：滚动区中间在 422，章名和第一段在上面 */
+async function cover(t, o = {}) {
+  const w = await door(Object.assign({}, o, { dice: false, topic: 9 })); t.after(() => w.close()); const p = w.page
+  const rect = { '.chfull__scroll': { top: 0, height: 844, bottom: 844 }, '.chh': { top: 120, height: 60, bottom: 180 }, '.ch-cin__keep': { top: 200, height: 80, bottom: 280 }, '.chh__t': { left: 30, top: 140, width: 330, height: 31, bottom: 171 } }
+  p.createSelectorQuery = () => { const r = [], q = { select: (s) => { q.s = s; return q }, in: () => q, selectAll: () => { q.s = ''; return q }, boundingClientRect(f) { const b = rect[q.s] || null; r.push([b, f]); return q }, fields(x, f) { r.push([null, f]); return q }, exec(f) { setImmediate(() => { r.forEach(([b, g]) => g && g(b)); if (f) f(r.map((x) => x[0])) }) } }; return q }
+  p.setData({ reducedMotion: false, lookOn: true }); w.enter = []; const set = p.setData; p.setData = (a, cb) => { set(a, cb); if ('chEnter' in a) w.enter.push([p.data.chEnter, p.data.chShift, p.data.chLead]) }
+  fly(w); await w.until(() => p.data.routeFly.show, '路线地图'); if (o.dice !== false) p.setData({ 'dice.on': true })   // 骰子已经掷完了的那一局
+  w.boots = 0; const boot = p._playBoot; p._playBoot = function () { w.boots++; return boot.call(this) }
+  await map(w); await w.until(() => p.data.chapterGate.show, '第一章的封面'); return w
+}
+const src = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../..', f), 'utf8')
+test('没开掷骰的主题：第一章的门、开机那一下、地图的长短都和以前一样', async (t) => {
+  const w = await cover(t, { dice: false }), p = w.page; assert.equal(w.boots, 1, '开机那一下没了'); assert.equal(p.data.chapterGate.first, false, '门自己往下走了'); assert.equal(p.data.routeFly.card.quick, false, '地图变快了')
+  const on = await cover(t); assert.equal(on.boots, 0, '开了掷骰的还有黑幕'); assert.equal(on.page.data.chapterGate.first, true)
+})
+test('第一章：章名和第一段一出来就在最后的位置，一格不动；后到的只淡入', async (t) => {
+  const w = await cover(t), p = w.page; assert.equal(p.data.chapterGate.first, true); p.continueChapterGate()
+  await w.until(() => w.enter.some((e) => e[0] === 'go'), '后面的淡入'); const on = w.enter.filter((e) => e[0])
+  assert.ok(on.length >= 4); assert.deepEqual(on.filter((e) => e[1] !== 0 || e[2] !== true), [], '先挪到屏幕中间再升上去了')
+  const css = src('pages/play/index.wxss'), at = css.indexOf('.chfull.ch-cin.ch-lead .ch-li'); assert.ok(at > css.lastIndexOf('.chfull.ch-cin--go .chh'), '要排在 ch-cin 那几条后面才压得住')
+  assert.match(css.slice(at), /^[^}]*\.chh, [^}]*\.ch-cin__keep, [^}]*\.ch-cin__hide, [^}]*\.ch-route, [^}]*\{ transform: none; \}/)
+  assert.equal(p.data.order, 'read'); assert.equal(p._orderEnter(), false, '后面的章照旧')
+})
+
+/** 真的章节门：没有画布，封面章名量出来在 (118, 690)，故事页那一行在 (30, 141)。t = 组件里的毫秒 */
+async function door2(t, props) {
+  const { component } = require('./mount.js'), t0 = Date.now(), c = component(require('node:path').join(__dirname, '../../../pages/playkit/components/chapter-flip/index'), Object.assign({ mode: 'gate', first: true, info: { number: '01', title: '最后一夜', desc: '天亮以前送完。' }, look: { style: 'STARDUST', palette: 'DEFAULT' } }, props))
+  const log = [], at = () => Date.now() - t0
+  c.createSelectorQuery = () => { const q = { select: (s) => { q.s = s; return q }, fields: () => q, boundingClientRect: (f) => { q.f = f; return q }, exec: (f) => setImmediate(() => { if (q.f) q.f(/cf__ct/.test(q.s) ? { left: 118, top: 690, width: 108, height: 35.15 } : null); if (f) f([null]) }) }; return q }
+  c.on.continue = () => log.push(['done', at()]); const go = c._continue; c._continue = () => { const left = c._left; go.call(c); if (!left && c._left) log.push(['leave', at()]) }
+  let full = false; Object.defineProperty(c, '_full', { get: () => full, set: (v) => { full = v; log.push(['cover', at()]); if (props && props.near) c.setData({ to: TO }) } })
+  const say = c.setData; c.setData = (p, cb) => { if (p.line || p['line.go']) log.push(['line', at(), p.line ? p.line.style : p['line.style']]); if (p.out) log.push(['out', at()]); if (p.capIn) log.push(['cap', at()]); say(p, cb) }
+  t.after(() => c.gone()); c.up(); return { c, log, at, get: (k) => log.find((x) => x[0] === k), all: (k) => log.filter((x) => x[0] === k) }
+}
+const TO = { left: 30, top: 141, width: 330, height: 31.1 }, near = (a, b, why) => assert.ok(Math.abs(a - b) < 250, `${why}：${Math.round(a)}，该是 ${b}`)
+test('封面上的章名走到故事页那一行：从封面的位置起步，只动 transform，走完 0.8 秒才换', async (t) => {
+  const g = await door2(t, { near: true })
+  await ms(1500); g.c.onTap(); await ms(1600); const [a, b] = g.all('line'); assert.ok(a && b, '没有走，两层淡出淡进')
+  assert.match(a[2], /left:30px;top:141px;width:330px;.*translate\(88px,549px\) scale\(1\.13/); assert.match(b[2], /translate\(0px,0px\) scale\(1\)$/)
+  assert.ok(g.get('done')[1] - b[1] >= 780, '没走到就换了'); assert.ok(g.get('out')[1] >= a[1] - 5, '章名还没换上去，封面先淡了')
+  const css = src('pages/playkit/components/chapter-flip/index.wxss'); assert.match(css, /\.cf__ctl\.is-go \{ transition: transform calc\(\.8s\*var\(--ms,1\)\) var\(--cy-ease-standard, ease\); \}/); assert.match(css, /\.cf\.is-line \.cf__ct, [^{]*\{ visibility: hidden; \}/, '封面上那行没藏，会重影')
+  const still = await door2(t, { reducedMotion: true }); await ms(1300); still.c.onTap(); await ms(200); assert.equal(still.all('line').length, 0); assert.ok(still.get('done'), '减弱动态直接到位')
+})
+test('第一章的封面自己往下走：字出齐停 1.6 秒；点一下提前；没盖满以前点了也等盖满；别的章不走', async (t) => {
+  const [a, b, c, d] = await Promise.all([door2(t), door2(t), door2(t), door2(t, { first: false })]); await ms(300); c.c.onTap(); await ms(1500); b.c.onTap(); await ms(3600)
+  near(a.get('leave')[1], a.get('cap')[1] + 1140 + 1600, '自己走的时刻'); near(b.get('leave')[1], 1800, '点一下提前')
+  assert.ok(c.get('leave')[1] >= c.get('cover')[1], '封面没盖满就走了，底下是地图'); near(a.get('cover')[1], 1030, '盖满')
+  assert.equal(d.log.some((x) => x[0] !== 'cap'), false, '后面的章要等玩家点')
+  const js = src('pages/playkit/components/chapter-flip/index.js'); assert.match(js, /const FIRST_HOLD_MS = 1600;/); assert.match(js, /const AUTO_GO_MS = 4000;/, '圣诞颂歌的时长不许变')
+  assert.match(src('pages/playkit/components/chapter-flip/index.wxml'), /class="cf__go" wx:if="\{\{!first\}\}"/)
+})
+test('第一章的封面盖满以后才撤地图；撤封面和露出故事页的字是同一下', async (t) => {
+  const w = await cover(t), p = w.page; assert.equal(p.data.routeFly.show, true, '封面还没盖满，地图先撤了')
+  const real = p.selectComponent, flip = { _full: false }; p.selectComponent = (s) => (s === '#chapterFlip' ? flip : real(s)); await ms(900); assert.equal(p.data.routeFly.show, true, '封面还没盖满，地图先撤了')
+  flip._full = true; await w.until(() => !p.data.routeFly.show, '撤地图'); assert.equal(p.data.chapterGate.show, true); await sleep(20)
+  assert.equal(p.data.chEnter, 'hold'); assert.deepEqual(p.data.chapterGate.to, { left: 30, top: 140, width: 330, height: 31 })
+  const both = []; const set = p.setData; p.setData = (a, cb) => { if (a['chapterGate.show'] === false && p.data.chapterGate.show) both.push(a.order); set(a, cb) }
+  p.continueChapterGate(); assert.deepEqual(both, ['read'], '中间空一下'); assert.equal(p.data.chEnter, 'hold')
+})
+test('第一章前的路线地图：从出现到「进入第一章」能按共 4 秒，第一帧就看得见；章间的骑行不变', () => {
+  const T = require('../../../pages/playkit/components/route-fly/timeline.js'), RF = require('../../../pages/play/utils/route-fly.js')
+  for (const n of [3, 8, 30]) {
+    const L = RF.layoutFromCoords(Array.from({ length: n }, (_, i) => [120 + i * 0.0021, 30 + Math.sin(i * 0.9) * 0.0016])), q = T.timeline(L, { W: 390, H: 844, quick: true }), old = T.timeline(L, { W: 390, H: 844 }), end = q.frameAt(q.cardAt)
+    assert.equal(T.QUICK_MS, 4000); assert.ok(q.T_END <= 4000 && q.cardAt >= q.tweenEnd, n + ' 站放不完：' + q.T_END); assert.equal(q.T_BLACK, 0); assert.ok(q.frameAt(0).cam.s > 0)
+    assert.ok(end.pin.every((p) => p.on), '有站没点亮'); assert.ok(old.T_END > 7000, '别处用的时间线变了')
+  }
+  const wxml = src('pages/playkit/components/route-fly/index.wxml'); assert.match(wxml, /<view wx:if="\{\{!\(card && card\.quick\)\}\}" class="op2__black/, '先黑一下'); assert.match(wxml, /<block wx:if="\{\{!\(card && card\.quick\)\}\}">\s*<view class="m3cloud /, '云比掷骰那屏亮，会亮一下')
+  assert.match(src('pages/play/utils/play-fly.js'), /card: \{ quick: !!\(this\.data\.dice \|\| \{\}\)\.on, city/); assert.equal((src('pages/play/utils/play-fly.js').match(/quick:/g) || []).length, 1, '章间的骑行也变快了')
+})
+test('地图真挂上：第一帧相机就在位，4 秒内能按', async (t) => {
+  const { component } = require('./mount.js'), RF = require('../../../pages/play/utils/route-fly.js'), t0 = Date.now()
+  const c = component(require('node:path').join(__dirname, '../../../pages/playkit/components/route-fly/index'), { layout: RF.layoutFromCoords(Array.from({ length: 6 }, (_, i) => [120 + i * 0.0021, 30 + (i % 2) * 0.001])), video: {}, card: { quick: true, chs: [], stats: [] } })
+  t.after(() => c.gone()); let on = 0; const say = c.setData; c.setData = (p, cb) => { if (p.ready) assert.match(p.cam, /scale/, '第一帧没有相机'); if (p.cardOn && !on) on = Date.now() - t0; say(p, cb) }
+  c.up(); await ms(3600); assert.ok(on && on + 900 <= 4100, '路线卡出来得太晚：' + on)
+})
+test('封面淡掉、字先出来的时候天气不断，只压暗；屏底那条先藏着', () => {
+  const css = src('pages/play/index.wxss'), veil = /\.chfull\.ch-cin\.ch-lead \.ch-cin__veil \{ opacity: ([\d.]+); \}/.exec(css); assert.ok(veil && +veil[1] <= 0.7, '整块盖死了'); assert.ok(css.indexOf(veil[0]) > css.indexOf('.chfull.ch-cin--go .ch-cin__veil'))
+  assert.match(css, /\.chfull\.ch-cin\.ch-lead \.nxd \{ opacity: 0; \}/); assert.match(src('pages/play/index.js'), /!\(this\.data\.dice\.on && this\.data\.order === 'gate'\)\) this\._playBoot\(\)/, '开机那块黑场盖住天气')
+})
+test('路线图的清单比骰子来得慢：等它到了再往下，这一屏不少；一直不来就不等了', async (t) => {
+  for (const late of [true, false]) {
+    const w = await door(); const p = w.page; let L = null; Object.defineProperty(p, '_flyLayout', { configurable: true, get: () => L, set() {} }); Object.assign(p, { _flyFor: '9', _flyTold: false })
+    await roll(w); await points(w); await w.until(() => p.data.order === 'fly', '到路线图这一步'); await ms(500); assert.equal(p.data.order, 'fly', '没等')
+    if (late) { L = { path: [[0, 0], [1, 1]], stopPts: [[0, 0], [1, 1]] }; await map(w) }
+    await gate(w); check(t, w, late ? ALL : ['dice', 'gate', 'story']); w.close()
+  }
 })

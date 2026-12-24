@@ -1,5 +1,4 @@
-const table = require('./table.js');
-const PLAIN_ACC = { survival: { default: '#A99BFF', blue: '#F2CF63', white: '#185F6D' } };
+const { row } = require('./row.js');
 const { lookOf, palOf } = require('../core/look.js');
 const { rgb, lum, contrast, mix } = require('./color.js');
 const { OK, NO, CRIT, LAMP, LUCK, dieResult, dieLook, luckTone, dieFlat } = require('./die.js');
@@ -7,12 +6,11 @@ const { material } = require('./material.js');
 const { choiceSkin } = require('./choice.js');
 
 // 颜色和材质只从这里取。用法见同目录 README.md。
-// dice === false：这一局没开掷骰，末世用故事页原来的主色；不传就是掷骰的
+// dice === false：这个主题没开掷骰，用故事页原来的颜色；不传就是掷骰的
 function skin(look, pal, dice) {
   const l = lookOf(look);
   const p = palOf(pal);
-  const { words, ...c } = table[l][p];
-  if (dice === false) c.acc = (PLAIN_ACC[l] || {})[p] || c.acc;
+  const { words, ...c } = row(look, pal, dice);
   const m = material(l, c);
   // 对、错、提示当文字写时用：浅底各有加深过的一组，深底就是原来的亮色
   const [goodText, badText, tipText] = words || [OK, NO, m.gold];
