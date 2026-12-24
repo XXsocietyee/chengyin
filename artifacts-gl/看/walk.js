@@ -24,7 +24,7 @@ const MEASURE = async (b64) => { const im = await createImageBitmap(await (await
   while (tail < 6 && rows.length < 260 && rows.length <= to) {
     await T.run(STEP)
     const s = await T.page("[p.route.startsWith('sub') ? (d.enterOn ? 'wx' : d.enterDim ? 'wd' : 'w') : d.enterIn && d.enterIn.on ? (d.enterIn.pic ? 'pp' : 'px') : 'p', Math.round(p._enter && p._enter.t || 0), d.order, !!(d.dice && d.dice.ready)]")
-    const mine = rows.length >= from && rows.length <= to, moving = s && (s[0] === 'wx' || s[0] === 'px')
+    const mine = rows.length >= from && rows.length <= to, moving = s && (s[0] === 'px' || s[0] === 'wx' && s[1] < 2150)   // 快换页就照画：下一步里游戏页会开始烤骰子
     await T.skip(moving && !(rows.length + 1 >= from && rows.length + 1 <= to))   // 备东西的时候照画，只有演着的时候才跳
     if (!mine) { rows.push({ ms: (rows.length - 1) * STEP, tag: s ? s[0] + '-' + s[1] : 'none', skip: 1 }); if (s && s[0] === 'px' && s[1]) on = true; if (s && s[0] === 'p' && s[2] === 'dice' && s[3]) tail += 1; continue }
     if (!s) { await grab('none'); continue }
