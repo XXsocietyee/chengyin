@@ -1,0 +1,55 @@
+{
+ "w": 1400,
+ "h": 3100,
+ "scale": 3.1282,
+ "horizon": 787.4,
+ "crop": {
+  "x": 90,
+  "y": 0,
+  "w": 1220,
+  "h": 2712
+ },
+ "layers": {
+  "far": {
+   "x": 0,
+   "y": 0,
+   "w": 1400,
+   "h": 1032,
+   "shift": 3
+  },
+  "mid": {
+   "x": 0,
+   "y": 800,
+   "w": 1400,
+   "h": 1358,
+   "shift": 7
+  },
+  "near": {
+   "x": 0,
+   "y": 1845,
+   "w": 1400,
+   "h": 1255,
+   "shift": 12
+  }
+ },
+ "mask": {
+  "x": 0,
+  "y": 0,
+  "w": 1400,
+  "h": 3100
+ },
+ "light": {
+  "azimuth": 24,
+  "elevation": 13,
+  "color": "#ffd6aa",
+  "ambient": "#4a5568",
+  "note": "azimuth: degrees right of straight ahead, light comes from behind the scene toward the viewer"
+ },
+ "palettes": [
+  "default",
+  "white",
+  "red",
+  "blue",
+  "yellow"
+ ]
+}

@@ -39,8 +39,8 @@ if __name__=='__main__':
     F=float(sys.argv[3]) if len(sys.argv)>3 else 619.4325; HOR=251.7; k=3.1282/q
     w,h=int(1400/q),int((HOR+8)*k)
     x=((np.arange(w)+.5)/k-447.54/2); y=HOR-(np.arange(h)+.5)/k; X,Y=np.meshgrid(x,y)
-    I=sky(np.stack([X,np.full_like(X,F),Y],-1)); np.save(S+'/sky_cam.npy',I)
+    I=sky(np.stack([X,np.full_like(X,F),Y],-1)); np.save(S+'/sky_calc.npy',I)
     W2=1536; a=(np.arange(W2)+.5)/W2*2*np.pi-np.pi; e=np.pi/2-(np.arange(W2//2)+.5)/(W2//2)*np.pi
-    A,E=np.meshgrid(a,e); D=np.stack([np.sin(A)*np.cos(E),np.cos(A)*np.cos(E),np.sin(E)],-1); Q=sky(D,24); np.save(S+'/sky_env.npy',Q)
+    A,E=np.meshgrid(a,e); D=np.stack([np.sin(A)*np.cos(E),np.cos(A)*np.cos(E),np.sin(E)],-1); Q=sky(D,24); np.save(S+'/env_calc.npy',Q)
     f=lambda v:(np.clip(v*1.5/(1+v*.5),0,1)**(1/2.2)*255)[...,::-1]
     cv2.imwrite(S+'/sky.jpg',cv2.resize(f(I),(700,int(700*h/w)))); cv2.imwrite(S+'/env.jpg',f(Q)); print(I.mean((0,1)),I.max())

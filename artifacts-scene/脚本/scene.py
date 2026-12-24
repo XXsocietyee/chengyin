@@ -54,6 +54,9 @@ def scan(x,y,l):
 def blend(x,y): return sm(-.10,.10,fb(x/4.2,y/6.,131,3)+.12*vn(x*3,y*3,133))
 AMP=.21     # 扫描置换拉多高
 # ---- 场景 ----
+if MODE=='mask':
+    # 水面遮罩：每个像素落在水平面哪一点，那里的路面比水面低多少
+    w,h=int(1400/q),int(3100/q); k=K/q; yy=(np.arange(h)+.5)/k; xx=(np.arange(w)+.5)/k-WCSS/2; o=np.zeros((h,w),'f4'); r=np.where(yy>HOR+4)[0]; d=(EYE*F/(yy[r]-HOR))[:,None]*np.ones((1,w)); z,_=H((xx[None]*d/F).ravel(),d.ravel()); o[r]=sm(.004,-.022,z).reshape(d.shape)*sm(HOR+4,HOR+22,yy[r])[:,None]; np.save(S+'/'+OUT+'.npy',o); sys.exit()
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; col=sc.collection; D=bpy.data
 def add(n,me,mat=None):
     o=D.objects.new(n,me); col.objects.link(o)
@@ -95,11 +98,14 @@ def road_mat():
     two=lambda f,s:N.mix(m,img(N,f,LAY[0],s),img(N,f,LAY[1],s))
     c=two('asphalt_02_diff_4k.jpg',True); hgt=two('asphalt_02_disp_4k.exr',False); ro=two('asphalt_02_rough_4k.jpg',False)
     c=N.n('ShaderNodeBrightContrast',{0:c,1:.0,2:.10}).outputs[0]
+    # 第二种柏油：大块铺，带轮胎印和油渍，乘上去打散重复
+    mu=N.n('ShaderNodeVectorMath',{0:img(N,'aerial.jpg',(47.,math.radians(38),.22,.41),True),1:(6.913,7.492,6.775)},operation='MULTIPLY').outputs[0]; c=N.n('ShaderNodeMix',{0:.80,6:c,7:mu},data_type='RGBA',blend_type='MULTIPLY',clamp_result=False).outputs[2]
     # 湿：低处深、亮；高处半干
     wet=N.math('MAXIMUM',low,N.rng(N.noise(.5,4),.44,.60,0.,.85)); c=N.mix(wet,N.mix(.5,c,C(.05,.05,.052)),N.n('ShaderNodeMix',{0:1.,6:c,7:C(.50,.51,.54)},data_type='RGBA',blend_type='MULTIPLY').outputs[2])
     # 漆：石子尖上先磨掉，坑里还留着
     pt=N.math('MULTIPLY',p,N.rng(hgt,.60,.80,1.,.42)); pc=N.mix(.30,C(.62,.61,.56),c); c=N.mix(N.math('MULTIPLY',pt,.92),c,pc)
     c=N.mix(N.rng(crk,.12,.6,0.,1.),c,N.mix(N.rng(N.noise(30.,4,r=.7),.40,.68,0.,1.),C(.007,.0068,.0066),C(.060,.057,.052)))
+    c=N.mix(N.math('MULTIPLY',at('sub'),.90),c,C(.007,.0075,.008))
     b=N.n('ShaderNodeBump',{'Strength':.75,'Distance':AMP*.55,'Height':hgt})
     fa=N.math('MULTIPLY',N.rng(xyz.outputs[1],16.,46.,0.,1.),N.math('SUBTRACT',1.,N.math('MULTIPLY',low,.55))); r=N.math('ADD',N.math('SUBTRACT',N.math('MULTIPLY',ro,.80),N.math('MULTIPLY',wet,.30)),N.math('MULTIPLY',fa,.28)); s=N.n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':r,'IOR':1.5,'Normal':b.outputs[0],'Specular IOR Level':N.math('SUBTRACT',.5,N.math('MULTIPLY',fa,.30)),'Coat Weight':N.math('MULTIPLY',N.math('MULTIPLY',wet,.95),N.math('SUBTRACT',1.,N.math('MULTIPLY',fa,.88))),'Coat Roughness':.13})
     N.t.links.new(s.outputs[0],N.out.inputs[0]); return N.m
@@ -134,11 +140,16 @@ else:
     # 路面：照屏幕的疏密撒点，近处一点对应出图两三个像素
     st=max(2.2,q*1.1)/K; ys=np.concatenate([np.arange(HCSS+14,HOR+9,-st),HOR+9*np.exp(-np.arange(0,40)*.12)]); xs=np.arange(-WCSS/2-16,WCSS/2+16,st); dd=dcss(ys); X=xs[None,:]*dd[:,None]/F; Y=np.repeat(dd[:,None],len(xs),1)
     Z,cr,mm,ed=H(X.ravel(),Y.ravel(),full=True); g=grid('路面',X,Y,Z.reshape(X.shape),road)
-    for nm,v in (('m',mm),('crk',np.clip(cr*1.3,0,1)),('low',sm(.15,.02,base(X.ravel(),Y.ravel())))): g.data.attributes.new(nm,'FLOAT','POINT').data.foreach_set('value',v.astype('f4'))
+    for nm,v in (('sub',sm(.03,-.16,base(X.ravel(),Y.ravel()))),('m',mm),('crk',np.clip(cr*1.3,0,1)),('low',sm(.21,.0,base(X.ravel(),Y.ravel())+.03*fb(X.ravel()*1.3,Y.ravel()*1.3,141,3)))): g.data.attributes.new(nm,'FLOAT','POINT').data.foreach_set('value',v.astype('f4'))
     # 水：平面加雨点的涟漪
     wy=np.concatenate([np.arange(HCSS+14,HOR+9,-st*1.0),HOR+9*np.exp(-np.arange(0,40)*.12)]); wd=dcss(wy); WX=xs[None,:]*wd[:,None]/F; WY=np.repeat(wd[:,None],len(xs),1); WZ=.0010*fb(WX*.8,WY*.5,81,2)*sm(80,30,WY)
-    for (cx,cy,r,a) in [(-1.9,21.6,1.15,1.),(3.9,24.9,1.9,.8),(-5.3,26.8,1.3,.9),(4.7,19.4,.62,1.),(1.6,28.9,.8,.9),(-6.6,33.,2.1,.7),(-4.3,12.4,.34,.8),(7.6,28.4,.9,.9),(-2.4,29.8,2.0,.5),(8,55,2.6,.8),(12.5,61,1.6,.9),(-13,74,3,.8),(3.2,22.2,.32,1.)]:
-        R=np.hypot(WX-cx,WY-cy); lam=.17+.085*r; WZ+=a*.040*lam/.25*np.cos((R-r)/lam*2*np.pi)*np.exp(-((R-r)/(lam*1.35))**2)+a*.016*np.cos((R-r*.45)/lam*2.6*np.pi)*np.exp(-((R-r*.45)/(lam*1.0))**2)
+    # 每一滴：一道清楚的外圈，里面一两道弱的，四周不匀；大小、新旧都不一样
+    # 雨点：每滴两三圈，外圈宽而浅，四周不匀；有两对叠在一起
+    for (cx,cy,r,a) in [(-5.0,27.2,1.5,.8),(-3.7,25.9,.72,1.),(3.9,24.0,1.25,.8),(5.0,23.1,.5,1.),(8.0,28.9,1.2,.6),(9,56,1.9,.8),(-12,74,2.6,.8)]:
+        R=np.hypot(WX-cx,WY-cy); th=np.arctan2(WY-cy,WX-cx); lam=.20+.16*r; un=np.clip(.62+.40*np.sin(th*1+cx*3)+.22*np.sin(th*3+cy),0,1.2)
+        for d_,g_,w_ in ((0,1.,1.),(1.05*lam,.55,.75),(2.0*lam,.25,.6)):
+            q_=r-d_
+            if q_>.08: WZ+=a*g_*un*.017*lam/.25*np.cos((R-q_)/(lam*w_)*2*np.pi)*np.exp(-((R-q_)/(lam*w_*.62))**2)
     W=grid('水',WX,WY,WZ,water_mat())
     # 石子
     rocks=D.collections.new('石头')
@@ -178,15 +189,15 @@ else:
     # 云缝里漏出来的那一束：低、暖、软，和天上橙光同一个方向；不直接照进水里
     from mathutils import Vector
     nw=D.collections.new('不照水'); nw.objects.link(W); nw.collection_objects[0].light_linking.link_state='EXCLUDE'
-    su=D.lights.new('云缝','SUN'); su.energy=.52; su.color=(1,.66,.40); su.angle=math.radians(9); so=D.objects.new('云缝',su); az,el=math.radians(24),math.radians(13)
+    su=D.lights.new('云缝','SUN'); su.energy=.44; su.color=(1,.66,.40); su.angle=math.radians(9); so=D.objects.new('云缝',su); az,el=math.radians(24),math.radians(13)
     so.rotation_euler=Vector((math.sin(az)*math.cos(el),math.cos(az)*math.cos(el),math.sin(el))).to_track_quat('Z','Y').to_euler(); col.objects.link(so); so.light_linking.receiver_collection=nw
     if MODE=='with':
         # 骰子和宠物的替身：镜头看不见，只管影子、倒影和光
         def ico(p,r,m):
             bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=r,location=p,rotation=(.4,.2,.3)); o=bpy.context.object; o.data.materials.append(m); o.visible_camera=False; o.visible_glossy=m.name!='亮骰子'; return o
-        N=Nd('黑骰子'); s=N.n('ShaderNodeBsdfPrincipled',{'Base Color':C(.02,.02,.022),'Roughness':.25}); N.t.links.new(s.outputs[0],N.out.inputs[0]); ico(DIE,DIE[2]/.80,N.m)
+        N=Nd('黑骰子'); s=N.n('ShaderNodeBsdfPrincipled',{'Base Color':C(.02,.02,.022),'Roughness':.25}); N.t.links.new(s.outputs[0],N.out.inputs[0]); ico((DIE[0]-.03,DIE[1]+.05,1.17),1.36,N.m)
         ico((RIV[0],RIV[1],RIV[2]),RIV[2]/.82,flat_mat('亮骰子',(1.,.36,.09),1.15))
-        l=D.lights.new('骰光','POINT'); l.energy=2300; l.color=(1,.42,.13); l.shadow_soft_size=1.3; lo=D.objects.new('骰光',l); lo.location=(RIV[0]-.6,RIV[1]-3.3,2.3); col.objects.link(lo)
+        l=D.lights.new('骰光','POINT'); l.energy=1250; l.color=(1,.42,.13); l.shadow_soft_size=1.3; lo=D.objects.new('骰光',l); lo.location=(RIV[0]-.5,RIV[1]-2.9,1.7); col.objects.link(lo)
         lo.light_linking.receiver_collection=nw
         import json
         def card(nm,d,st):
@@ -197,7 +208,7 @@ else:
          o=add(nm,me,N.m); o.visible_camera=False
         card('pet_card',PET[1],.95); card('riv_card',RIV[1],1.25)
         N=Nd('身子'); s=N.n('ShaderNodeBsdfPrincipled',{'Base Color':C(.45,.12,.02),'Roughness':1.}); N.t.links.new(s.outputs[0],N.out.inputs[0])
-        for p,r in [((PET[0],PET[1]+1.4,5.2),(3.1,1.9,4.8)),((PET[0]-1.7,PET[1]+.5,.75),(1.3,1.2,.72)),((PET[0]+1.7,PET[1]+.5,.75),(1.3,1.2,.72))]:
+        for p,r in [((PET[0],PET[1]+1.4,4.6),(3.4,2.2,4.5)),((PET[0]-1.6,PET[1]+.35,.62),(1.65,1.35,.60)),((PET[0]+1.6,PET[1]+.35,.62),(1.65,1.35,.60))]:
             bpy.ops.mesh.primitive_uv_sphere_add(radius=1,location=p); o=bpy.context.object; o.scale=r; o.data.materials.append(N.m); o.visible_camera=False; o.visible_glossy=False
     # 天
     Q=np.load(S+'/sky_env.npy')[::-1]; h,w,_=Q.shape; im=D.images.new('天',w,h,float_buffer=True); im.colorspace_settings.name='Linear Rec.709'; im.pixels.foreach_set(np.concatenate([Q,np.ones((h,w,1),'f4')],-1).astype('f4').ravel()); im.pack()
