@@ -39,7 +39,7 @@
   // ---- 一局 ----
   function shuf(o, q) { var s = 7, i, j, t; Array.from(q).forEach(function (c) { s = (s * 31 + c.charCodeAt(0)) % 2147483647; }); o = o.slice(); for (i = o.length - 1; i > 0; i--) { s = s * 16807 % 2147483647; j = s % (i + 1); t = o[i]; o[i] = o[j]; o[j] = t; } return o; }
   function open(M, x) {
-    var g = G = { M: M, x: x, S: PACK(x.C, x.mat), Z: JN.gait(x.mat), t0: x.now(), pt: x.now(), ph: 'in', sh: 0, fl: 0, busy: 0, idle: 0, parts: [], d: x.data, top: x.y0, st: x.story }, ch = M.of === 'choice', raw = !ch ? [] : x.data.keep ? x.data.o : shuf(x.data.o, x.data.q), judge = raw.some(function (o) { return o[1]; });
+    var g = G = { M: M, x: x, S: PACK(x.C, x.mat), Z: JN.gait(x.mat), t0: x.now(), pt: x.now(), ph: 'in', fl: 0, busy: 0, idle: 0, parts: [], d: x.data, top: x.y0, st: x.story }, ch = M.of === 'choice', raw = !ch ? [] : x.data.keep ? x.data.o : shuf(x.data.o, x.data.q), judge = raw.some(function (o) { return o[1]; });
     if (ch) g.o = raw.slice(0, 6).map(function (o, i) { return { t: o[0], ok: !judge || !!o[1], re: o[2] || '', i: i, src: x.data.o.indexOf(o) }; }); else g.o = []; g.n = g.o.length; g.vote = ch && !judge;
     var ln = g.st.reduce(function (m, q) { return Math.max(m, q.ln); }, -1); g.end = g.st.filter(function (q) { return q.ln === ln; }); g.nl = ln + 1; if (g.end.length) { g.ey = g.end[0].y; g.ex0 = g.end[0].x; g.ex1 = g.end[g.end.length - 1].x + g.end[g.end.length - 1].w; }
     var v = g.v = U.el('canvas', 'pl-c'); v.width = W * D; v.height = H * D; g.c = v.getContext('2d'); x.live.append(v); x.root.classList.add('ent', 'pl', 'pl-' + M.id); g.finger = U.el('i', 'pl-f'); x.live.append(g.finger);
@@ -47,14 +47,14 @@
     g.ask = function () { x.root.classList.remove('ent'); };
     g.judge = function (o) { if (g.ph !== 'play') return; g.pick = o || null; g.set('judge'); x.root.classList.add('hot'); x.msg.classList.remove('mute'); x.say(''); U.vib(8); M.onjudge && M.onjudge(g, o); };
     /* inl=true：回应已经写在东西自己身上，题面下面那行就不重复显示（读屏仍读得到）。say：不给就用这一项的回应，再不然用题里的 no */
-    g.bad = function (inl, say) { var o = g.pick; if (o && ch) { o.dead = 1; o.dt = x.now(); } g.set('bad'); g.sh = g.Z.shake ? 9 : 4; g.fl = g.Z.blink ? 1 : 0; U.vib([30, 40, 30]); x.msg.classList.toggle('mute', !!inl); x.wrong(say || o && o.re || x.data.no || '', inl ? 0 : .15); };
-    g.good = function () { g.set('good'); g.sh = g.Z.shake ? 5 : 0; g.fl = g.Z.blink ? 1 : 0; U.vib([12, 30, 40]); };
+    g.bad = function (inl, say) { var o = g.pick; if (o && ch) { o.dead = 1; o.dt = x.now(); } g.set('bad'); g.fl = g.Z.blink ? 1 : 0; U.vib([30, 40, 30]); x.msg.classList.toggle('mute', !!inl); x.wrong(say || o && o.re || x.data.no || '', inl ? 0 : .15); };
+    g.good = function () { g.set('good'); g.fl = g.Z.blink ? 1 : 0; U.vib([12, 30, 40]); };
     g.back = function () { g.set('play'); g.idle = 0; x.root.classList.remove('hot'); };
     /* 收尾：把现在画面上 r 这一块当成品，交给外壳显示回应、再落回故事卡。o2 可给 {text,result,choice,img} */
     g.finish = function (r, o2) { o2 = o2 || {}; var c = U.el('canvas'), a = c.getContext('2d'), o = g.pick || {}; r.x = r.x || 0; r.w = r.w || W; c.width = r.w * D; c.height = r.h * D; a.drawImage(v, -r.x * D, -r.y * D); g.over = 1; x.win({ img: o2.img || c, at: r, text: o2.text != null ? o2.text : [o.re, x.data.ok].filter(Boolean).join('\n'), result: o2.result || (g.vote ? '选了 · ' : '答对 · ') + (o.t || x.data.n || '').split(/——|（/)[0], choice: o2.choice != null ? o2.choice : o.src }); };
     g.skip = x.rm || !g.end.length ? 1 : 0; M.init(g);
     (M.keys ? M.keys(g) : g.o.map(function (o) { return [o.t, o.i]; })).forEach(function (k) { var b = U.el('button', 'pl-k', k[0]); b.type = 'button'; b.onclick = function () { play(g, k[1]); }; x.live.append(b); });
-    var id = null; v.onpointerdown = function (e) { if (G !== g || id !== null || g.auto) return; A.on(); g.idle = -1; if (g.ph !== 'play') return; id = e.pointerId; try { v.setPointerCapture(id); } catch (_) {} M.down(g, U.pt(e)); e.preventDefault(); };
+    var id = null; v.onpointerdown = function (e) { if (G !== g || id !== null || g.auto) return; A.on(); g.idle = -1; g.hand = 1; if (g.ph !== 'play') return; id = e.pointerId; try { v.setPointerCapture(id); } catch (_) {} M.down(g, U.pt(e)); e.preventDefault(); };
     v.onpointermove = function (e) { if (G === g && e.pointerId === id && g.ph === 'play') M.move(g, U.pt(e)); };
     v.onpointerup = v.onpointercancel = function (e) { if (e.pointerId !== id) return; id = null; if (G === g && g.ph === 'play') M.up(g, e.type === 'pointercancel'); g.idle = 0; };
     if (x.rm || !g.end.length) { g.t0 = -9; g.set('play'); g.ask(); g.skip = 1; }
@@ -64,16 +64,16 @@
     if (G !== g) return false; var x = g.x, M = g.M, S = g.S, c = g.c, now = x.now(), t = now - g.t0; if (g.over) return false;
     if (g.auto) hand(g, now); g.now = now; g.T = t; g.dt = dt;
     if (g.ph === 'in' && t >= M.inT) { g.set('play'); g.ask(); }
-    if (g.ph === 'play' && g.idle >= 0 && !g.auto) { g.idle += dt; g.tz = g.idle % 5.2 > 3.4 && !x.rm ? (g.idle % 5.2 - 3.4) / 1.8 : 0; } else g.tz = 0;
-    g.stp = 1; g.pend = null; try { M.step(g, dt, now); } finally { g.stp = 0; } if (g.pend) g.set(g.pend); if (g.over || G !== g) return G === g && !g.over; g.sh *= Math.exp(-dt * 9); g.fl *= Math.exp(-dt * 5);
+    if (g.ph === 'play' && g.idle >= 0 && !g.auto) { g.idle += dt; g.tz = !g.hand && g.idle < 10.4 && g.idle % 5.2 > 3.4 && !x.rm ? /* 没碰以前最多示范两次，碰过再也不出 */ (g.idle % 5.2 - 3.4) / 1.8 : 0; } else g.tz = 0;
+    g.stp = 1; g.pend = null; try { M.step(g, dt, now); } finally { g.stp = 0; } if (g.pend) g.set(g.pend); if (g.over || G !== g) return G === g && !g.over; g.fl *= Math.exp(-dt * 5);
     var q = S.mat === 'paper' && !g.held && !g.auto ? Math.floor(now * 15) : -1; if (q >= 0 && q === g.qf && !x.rm) return true; g.qf = q;
-    c.setTransform(D, 0, 0, D, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H); if (g.sh > .3) c.translate((Math.random() - .5) * g.sh * 1.6, (Math.random() - .5) * g.sh); if (g.fl > .06 && Math.sin(now * 80) > .2) c.globalAlpha = .35;
+    c.setTransform(D, 0, 0, D, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H); if (g.fl > .06 && Math.sin(now * 80) > .2) c.globalAlpha = .35;
     M.draw(g, c, S); wear(g, c); return true;
   }
   /* 做旧只磨大块颜色；小字（<34px）由 T.text 自己报位置，那里几乎不磨。还想护住别处就给 g.clear=[[x,y,w,h],…] */
-  function wear(g, c) { var S = g.S, x = texture(S.mat), K = (S.kp || []).concat(g.clear || []); S.kp = []; if (!x) return; var m = S.mat === 'paper', j = m ? (g.qf % 3) * 7 : 0, put = function (a) { c.globalAlpha = a; c.drawImage(x, -j, 0, W, H); if (j) c.drawImage(x, W - j, 0, W, H); }; c.save(); c.setTransform(D, 0, 0, D, 0, 0); c.globalCompositeOperation = 'destination-out'; if (K.length) { c.save(); c.beginPath(); K.forEach(function (r) { c.rect(r[0], r[1], r[2], r[3]); }); c.clip(); put(m ? .16 : .1); c.restore(); K.forEach(function (r) { c.beginPath(); c.rect(0, 0, W, H); c.rect(r[0], r[1], r[2], r[3]); c.clip('evenodd'); }); } put((m ? .5 : .66) * (g.skip ? 1 : U.cl((g.T - .25) / .7))); c.restore(); }
+  function wear(g, c) { var S = g.S, x = texture(S.mat), K = (S.kp || []).concat(g.clear || []); S.kp = []; if (!x) return; var m = S.mat === 'paper', put = function (a) { c.globalAlpha = a; c.drawImage(x, 0, 0, W, H); }; c.save(); c.setTransform(D, 0, 0, D, 0, 0); c.globalCompositeOperation = 'destination-out'; if (K.length) { c.save(); c.beginPath(); K.forEach(function (r) { c.rect(r[0], r[1], r[2], r[3]); }); c.clip(); put(m ? .16 : .1); c.restore(); K.forEach(function (r) { c.beginPath(); c.rect(0, 0, W, H); c.rect(r[0], r[1], r[2], r[3]); c.clip('evenodd'); }); } put((m ? .5 : .66) * (g.skip ? 1 : U.cl((g.T - .25) / .7))); c.restore(); }
   // ---- 演示手：走的是和真手一样的入口 ----
-  function play(g, i) { if (g.auto || g.ph === 'judge' || g.ph === 'good' || g.over) return; g.auto = { i: i, k: -1 }; g.idle = -1; }
+  function play(g, i) { if (g.auto || g.ph === 'judge' || g.ph === 'good' || g.over) return; g.hand = 1; g.auto = { i: i, k: -1 }; g.idle = -1; }
   function ch(g) { return g.M.of === 'choice'; }
   function hand(g, now) { var a = g.auto; if (g.ph !== 'play') { if (g.ph === 'judge' || g.ph === 'good') { g.auto = null; g.finger.classList.remove('on'); } return; }
     if (a.k < 0) { a.list = g.M.hand(g, ch(g) ? g.o.find(function (o) { return o.i === a.i; }) : a.i); a.k = 0; a.t = now; a.dn = 0; } var s = a.list[a.k]; if (!s) { g.auto = null; g.finger.classList.remove('on'); return; } var t = now - a.t; if (t < 0) return; if (typeof s === 'function') { /* 临到那一刻才算手势；末尾写 'again' = 做完再问一遍 */ s = s(g); if (!s) { a.k++; return; } if (s[s.length - 1] === 'again') { s.pop(); a.list.splice(a.k, 0, s); } else a.list[a.k] = s; } var e = s[s.length - 1][0], i = 1; while (i < s.length - 1 && s[i][0] < t) i++; var p = s[i - 1], q = s[i], u = ez.io((t - p[0]) / Math.max(.01, q[0] - p[0])), P = [mix(p[1], q[1], u), mix(p[2], q[2], u)];

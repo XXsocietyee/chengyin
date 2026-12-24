@@ -12,5 +12,5 @@ for p in('default','white','red','blue','yellow'):
 mask=os.path.exists(src+'/mask.webp') and (shutil.copy(src+'/mask.webp',out) or 1) or 0
 li=j['light'];v=li.get('dir')   # 有的给方位角（正前往右多少度，光从那边来），有的给光走的方向
 az,el=(round(math.degrees(math.atan2(-v[0],-v[1]))),li['elevation']) if v else (li['azimuth'],li['elevation'])
-db[look]={'w':w,'h':h,'hz':j['horizon'],'layers':[[l['name'],l['x'],l['y'],l['shift']] for l in L],'mask':mask,'az':az,'el':el,'light':j['light']['color'],'tiny':pals}
+db[look]={'w':w,'h':h,'hz':j['horizon'],'layers':[[l['name'],l['x'],l['y'],l['shift']] for l in L],'mask':mask,'az':az,'el':el,'light':j['light']['color'],'tiny':pals,**({'elw':j['light_white']['elevation']} if 'light_white' in j else {})}
 json.dump(db,open(D,'w'),ensure_ascii=False,indent=1)

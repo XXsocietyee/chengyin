@@ -369,7 +369,7 @@ this.pLens = program(gl, VS_QUAD, FS_LENS, ['uTex', 'uRes', 'uSize', 'uCy', 'uRi
     }
     y -= 10 * k;
     if (c.title) this.drawInk(r, c.title, cw, ch, y, k, d);
-    if (c.mark) { x.save(); x.translate(cw - 80 * k, 80 * k); const sh = x.createRadialGradient(0, 0, 20 * k, 0, 0, 92 * k); sh.addColorStop(0, 'rgba(0,0,0,0.66)'); sh.addColorStop(0.64, 'rgba(0,0,0,0.6)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = sh; x.fillRect(-92 * k, -92 * k, 184 * k, 184 * k); x.rotate(-9 * Math.PI / 180); x.drawImage(c.mark, -66 * k, -66 * k, 132 * k, 132 * k); x.restore(); }
+    if (c.mark) { x.save(); x.translate(cw - 80 * k, 80 * k); const sh = x.createRadialGradient(0, 0, 20 * k, 0, 0, 92 * k); sh.addColorStop(0, 'rgba(238,242,252,0.94)'); sh.addColorStop(0.7, 'rgba(238,242,252,0.9)'); sh.addColorStop(0.76, 'rgba(238,242,252,0)'); x.fillStyle = sh; if (!c.mark.own) x.fillRect(-92 * k, -92 * k, 184 * k, 184 * k); x.rotate(-9 * Math.PI / 180); x.drawImage(c.mark, -66 * k, -66 * k, 132 * k, 132 * k); x.restore(); }
     if (c.tag) {
       const fs = Math.round(14 * k), h = 30 * k, px = 12 * k;
       x.font = 'bold ' + fs + 'px ' + font;
@@ -827,33 +827,38 @@ const WALLET = (() => {
   const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
   /* 看稿用的票夹：正中是这一趟，两边是几条真路线的封面和名字（公开仓库里本来就有的图），只有图和名字 */
   const SIDE = [['s6', '慢走的钟'], ['s7', '雪夜末班'], ['s8', '退潮以前'], ['s5', '阁楼来信']], pic = n => 'assets/sample/' + n + '.jpg';   // 旁边几张只是样例，名字是编的
-  const tickets = (T, mark) => [{wKey: 'me', wTitle: T.name, wSub: '城市定向', wTag: mark ? '已通关' : '', wImg: T.cover, wMark: mark}, ...SIDE.map(([k, n]) => ({wKey: k, wTitle: n, wSub: '城市定向', wImg: pic(k)}))];
+  const tickets = (T, mark, done) => [{wKey: 'me', wTitle: T.name, wSub: '城市定向', wTag: done ? '已通关' : '', wImg: T.cover, wMark: mark}, ...SIDE.map(([k, n]) => ({wKey: k, wTitle: n, wSub: '城市定向', wImg: pic(k)}))];
+  /* 正在往下落的章和它的影子；停下来正好盖在票上那枚的位置（drawCard 里 c.mark 那一行） */
+  function falling(mark, k, dpr) { const q = k.w / 330, z = 92 * q, at = {left: k.x + k.w - 80 * q - z + 'px', top: k.y + 80 * q - z + 'px', width: z * 2 + 'px', height: z * 2 + 'px'}, c = h('canvas', {class: 'wlt-m', width: Math.round(z * 2 * dpr), height: Math.round(z * 2 * dpr)}), x = c.getContext('2d'), sh = h('i', {class: 'wlt-ms'}); x.scale(c.width / 184, c.height / 184); x.translate(92, 92); if (!mark.own) { const g = x.createRadialGradient(0, 0, 20, 0, 0, 92); g.addColorStop(0, 'rgba(238,242,252,.94)'); g.addColorStop(.7, 'rgba(238,242,252,.9)'); g.addColorStop(.76, 'rgba(238,242,252,0)'); x.fillStyle = g; x.fillRect(-92, -92, 184, 184); } x.drawImage(mark, -66, -66, 132, 132); [c, sh].forEach(e => { Object.assign(e.style, at); e.style.visibility = 'hidden'; }); return {c, sh}; }
   async function make(root, o) {
     while (all.length && !all[0].el.isConnected) all.shift().kill();
     const T = o.trip || FIN.trip(), k = FIN.hand().ticket, st = FIN.hand().start, W = ph().offsetWidth, H = ph().offsetHeight, dpr = clamp(window.devicePixelRatio || 1, 2, 3), rm = DICE.still();
-    const el = h('div', {class: 'wlt'}), cv = h('canvas', {class: 'wlt-gl', width: W * dpr, height: H * dpr, 'aria-hidden': 'true'}), ttl = h('div', {class: 'wlt-t', text: '票夹'}), card = h('div', {class: 'wlt-c', role: 'img', 'aria-label': T.name}), go = h('button', {class: 'wlt-go', type: 'button', text: o.done ? '查看记录' : '开始游戏'});
+    const el = h('div', {class: 'wlt'}), cv = h('canvas', {class: 'wlt-gl', width: W * dpr, height: H * dpr, 'aria-hidden': 'true'}), ttl = h('div', {class: 'wlt-t', text: '票夹'}), card = h('div', {class: 'wlt-c', role: 'img', 'aria-label': T.name}), go = h('button', {class: 'wlt-go', type: 'button', text: o.done ? '再走一次' : '开始游戏'});
     Object.assign(card.style, {left: k.x + 'px', top: k.y + 'px', width: k.w + 'px', height: k.h + 'px', borderRadius: k.r + 'px'}); Object.assign(go.style, {left: st.x + 'px', top: st.y + 'px'}); el.append(cv, ttl, card, go); root.append(el);
-    const mark = o.done ? await SEAL.print(T, {color: '#fff', px: 360}) : null, list = tickets(T, mark), [ims] = await Promise.all([Promise.all(list.map(c => load(c.wImg))), document.fonts.load('40px Rub', list.map(c => c.wTitle).join(''))]);
+    const mark = o.done ? await BOOK2.mark(T, 480) /* 护照里刚盖的那一枚 */ : null, list = tickets(T, mark, o.done), [ims] = await Promise.all([Promise.all(list.map(c => load(c.wImg))), document.fonts.load('40px Rub', list.map(c => c.wTitle).join(''))]);
     const gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true}), face = getComputedStyle(ph()).getPropertyValue('--ui') || 'sans-serif', q = [];
     const D = new GLASS.GlassDeck({gl, width: W, height: H, dpr, card: k, gap: 12, band: {top: 0, height: H, screen: H}, font: face, inkFont: 'Rub', reduced: rm, now: () => clk.now(), requestFrame: f => clk.raf(f), makeCanvas: (w, hh) => h('canvas', {width: w, height: hh}), loadImage: (src, cb) => cb(ims[list.findIndex(c => c.wImg === src)]), onIndex: () => on && vibrate(6)});
-    let on = false, dead = false, u0 = -1; D.setCards(list, 0);
+    let on = false, dead = false, u0 = -1; D.setCards(o.bare ? tickets(T, null, 1) : list, 0);
+    /* 章还没落下来的那张票：先画一遍没有章的，再换回来 */ const snap = () => { D.only = 0; D.draw(); const f = h('canvas', {width: Math.round(k.w * dpr), height: Math.round(k.h * dpr)}); f.getContext('2d').drawImage(cv, Math.round(k.x * dpr), Math.round(k.y * dpr), f.width, f.height, 0, 0, f.width, f.height); D.only = -1; return f; }, bare = o.bare ? snap() : null; if (bare) { D.freeRes(D.res.me); delete D.res.me; D.setCards(list, 0); }
     /* 平放的那张：引擎画一遍，存成图 */
-    D.only = 0; D.draw(); const flat = h('canvas', {width: Math.round(k.w * dpr), height: Math.round(k.h * dpr)}); flat.getContext('2d').drawImage(cv, Math.round(k.x * dpr), Math.round(k.y * dpr), flat.width, flat.height, 0, 0, flat.width, flat.height); D.only = -1;
-    const im = h('img', {src: flat.toDataURL(), alt: ''}); card.append(im); try { await im.decode(); } catch (_) {} D.hideCentre = true;
+    const flat = snap();
+    const im = h('img', {src: flat.toDataURL(), alt: ''}); card.append(im); try { await im.decode(); } catch (_) {} D.hideCentre = true; const drop = bare && falling(mark, k, dpr); if (drop) { bare.className = 'wlt-b'; card.append(bare); el.append(drop.sh, drop.c); }
     const pt = e => { const b = cv.getBoundingClientRect(), s = W / b.width; return [(e.clientX - b.left) * s, (e.clientY - b.top) * s, clk.now()]; };
     cv.addEventListener('pointerdown', e => { if (!on) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} D.touchStart(...pt(e)); }); cv.addEventListener('pointermove', e => { if (on && D.drag) D.touchMove(...pt(e)); }); ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, e => { if (on) D.touchEnd(...pt(e), n === 'pointercancel'); }));
     const w = {el, card, go, deck: D,
       around(u) { if (u === u0) return; u0 = u; ttl.style.opacity = go.style.opacity = 1 - u; D.spread = u; D.draw(); },
       set(p) { FIN.put(card, p); },
-      live() { on = true; D.hideCentre = false; card.style.visibility = 'hidden'; if (o.done) D.ink.me = 1; D.kick(); },
+      /* 章往票上落：u 走到 1 就是碰到；影子 v 先到 */
+      stamp(u, v) { if (!drop) return; const on = u >= 1, f = u * u * u; bare.style.visibility = on ? 'hidden' : ''; drop.c.style.visibility = on || u <= 0 ? 'hidden' : ''; drop.sh.style.visibility = on || v <= 0 ? 'hidden' : ''; if (on) return; drop.c.style.opacity = Math.min(1, u * 5); FIN.put(drop.c, {y: -84 * (1 - f), rz: -9 + 5 * (1 - f), s: 1 + .5 * (1 - f)}); drop.sh.style.opacity = v * (.35 + .5 * f); FIN.put(drop.sh, {x: 22 * (1 - f), y: 30 * (1 - f) + 2, s: 1 + .4 * (1 - f)}); },
+      live() { on = true; D.hideCentre = false; if (o.done) D.ink.me = 1; D.draw(); /* 先画上再把平的那张收起来，中间不空一格 */ card.style.visibility = 'hidden'; D.kick(); },
       /* 不在这一趟上就先滑回来；再用 110 毫秒放平，换成平放的那张 */
-      async flat() { D.touchEnd(0, 0, clk.now(), true); on = false; if (D.index) { D.go(0); for (let i = 0; i < 40 && (D.index || Math.abs(D.scroll - Math.round(D.scroll)) > .004); i++) await wait(16); } D.ink.me = 1; D.level(true); await wait(rm ? 0 : GLASS.TILT.flatMs + 20); D.hideCentre = true; card.style.visibility = ''; D.draw(); },
+      async flat() { D.touchEnd(0, 0, clk.now(), true); on = false; if (D.index) { D.go(0); for (let i = 0; i < 40 && (D.index || Math.abs(D.scroll - Math.round(D.scroll)) > .004); i++) await wait(16); } D.ink.me = 1; D.level(true); await wait(rm ? 0 : GLASS.TILT.flatMs + 20); card.style.visibility = ''; /* 平放的那张先画上屏，再收立体的那张；两张一样，叠着看不出来。反过来会空一格 */ await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await wait(16); D.hideCentre = true; D.draw(); },
       kill() { if (dead) return; dead = true; el.remove(); D.destroy(); const x = gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); const i = all.indexOf(w); i >= 0 && all.splice(i, 1); }};
     all.push(w); w.around(0); return w;
   }
   async function show(o = {}) {
-    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = !o.done && DREAM.get(FIN.trip().look); if (pd && pd.prep) pd.prep(FIN.trip());
-    w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) return recapSheet(), w.busy = 0; await w.flat(); STEPS.begin(w); }; return w;
+    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = DREAM.get(FIN.trip().look); if (pd && pd.prep && !DICE.still() /* 减弱动态不演进场，不用备；备到一半票夹收了还会报错 */) pd.prep(FIN.trip());
+    w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) startGame(S.g, true);   /* 走完了再点：同一张票，这一局从头来，票夹不重搭 */ await w.flat(); STEPS.begin(w); }; return w;
   }
   return {make, show, clk};
 })();

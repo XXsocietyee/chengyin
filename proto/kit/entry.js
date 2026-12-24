@@ -3,13 +3,13 @@
 (function () {
   var U = JN.u, E = JN.entry = {}, W = 390, H = 844, cl = U.cl, mix = U.mix, eo = function (x) { x = cl(x); return 1 - Math.pow(1 - x, 3); }, ei = function (x) { x = cl(x); return x * x * x; }, io = function (x) { x = cl(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }; JN.ez = { eo: eo, ei: ei, io: io };
   var sg = function (t, a, b) { return cl((t - a) / (b - a)); };
-  /* 主题的动法：星尘顺滑，纸本一格一格（定格动画），末世带震，城市会闪 */
-  JN.gait = function (mat) { return { t: function (t) { return mat === 'paper' ? Math.floor(t * 15) / 15 : t; }, shake: mat === 'survival' ? 1 : 0, blink: mat === 'cyber' ? 1 : 0 }; };
+  /* 主题的动法：星尘顺滑，纸本一格一格（定格动画），城市会闪。题目里整屏都不晃 */
+  JN.gait = function (mat) { return { t: function (t) { return mat === 'paper' ? Math.floor(t * 15) / 15 : t; }, blink: mat === 'cyber' ? 1 : 0 }; };
   JN.chr = function (c, q, x, y, o) { o = o || {}; if (o.a != null && o.a <= .004) return; c.save(); c.globalAlpha *= (o.a == null ? 1 : o.a) * q.a; c.font = q.f; c.fillStyle = o.col || q.col; c.textBaseline = 'alphabetic'; if (o.r || o.sx != null || o.sy != null) { var cx = x + q.w / 2, cy = y - q.z * .36; c.translate(cx, cy); if (o.r) c.rotate(o.r); c.scale(o.sx == null ? 1 : o.sx, o.sy == null ? 1 : o.sy); c.fillText(q.c, -q.w / 2, q.z * .36); } else c.fillText(q.c, x, y); c.restore(); };
   JN.enter = function (me, fn, done) {
     var v = U.el('canvas', 'jn-e'), c = v.getContext('2d'), t0 = me.now(), Z = JN.gait(me.mat), fin = false; v.width = W * 2; v.height = H * 2; me.root.append(v); Z.C = me.C; Z.last = me.story.reduce(function (m, q) { return Math.max(m, q.ln); }, 0); Z.end = me.story.filter(function (q) { return q.ln === Z.last; });
     Z.mid = Z.end[Z.end.length >> 1]; Z.ly = Z.mid.y; Z.x0 = Z.end[0].x; Z.x1 = Z.end[Z.end.length - 1].x + Z.end[0].w;
-    me.kick(function (dt, now) { var t = Z.t(now - t0); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, W, H); c.globalAlpha = Z.blink && t > .08 && (Math.sin(t * 91) > .82) ? .45 : 1; if (Z.shake) { var k = 3 * Math.max(0, 1 - Math.abs(t - .3) * 5); c.translate((Math.random() - .5) * k, (Math.random() - .5) * k); } if (Z.blink) { c.shadowColor = me.C.acc; c.shadowBlur = 14; }
+    me.kick(function (dt, now) { var t = Z.t(now - t0); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, W, H); c.globalAlpha = Z.blink && t > .08 && (Math.sin(t * 91) > .82) ? .45 : 1; if (Z.blink) { c.shadowColor = me.C.acc; c.shadowBlur = 14; }
       var r = fn(c, t, me, Z); if (r >= 1 && !fin) { fin = true; done(); } if (r >= 2) { v.remove(); return false; } return true; });
   };
   function line(c, p, col, w) { c.strokeStyle = col; c.lineWidth = w; c.lineJoin = c.lineCap = 'round'; c.beginPath(); p.forEach(function (q, i) { i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); }

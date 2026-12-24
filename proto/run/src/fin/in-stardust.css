@@ -1,0 +1,2 @@
+/* 卷进去 · 星尘：黑洞。画面停稳以前，第一屏的气泡和两行字先不出来 */
+.fin-l.ins-ui~.dz :is(.pm__bub,.dz__lead){opacity:0!important}.fin-l~.dz .dz__lead{transition:opacity .35s}

@@ -2,6 +2,13 @@
    SEAL.print(T, {color, px, kind}) → Promise<canvas>，正方形，透明底，只有墨；护照上、票上都用它。kind 不给就按城市选
    SEAL.tool(T, {kind}) → {el(200×200，中心是落点), set(h)}，h=1 悬在上面，h=0 压到纸上。印面约 144 宽，印按 144 盖下去正好对上
    SEAL.ink(T) → 这套配色盖在浅色纸上的墨色
+   SEAL.press(T, {px, color, kind, hit(力), lift(深), vib(毫秒数组)}) → Promise<P>：按住木章往下压。【pass 用这个】
+     P.el    印章，摆在落点上（200×200，中心是落点），自己收手指：pointerdown 就往下走
+     P.print 印在纸上的那张画布（px×px，按 SEAL.size 144 宽摆在同一个落点），一开始是空的；松手抬起的那一刻才写上去
+     P.down() / P.up() 手按下、松开；P.tap() 一次标准的压，给「盖章」按钮和读屏用
+     P.tick(毫秒) 每帧调一次，返回 {h 高度 1～0, p 这一次压了多重 0～1, deep 印已经多深 0～1, busy 还在动没有}
+     轻轻一点只有浅印；按得越久越深（约 0.9 秒到底）；没到底可以再压，第二次会和第一次差一点点，像真的一样
+     hit 在碰到纸的那一下叫一次（溅墨、纸震用它），lift 在离开纸的那一下叫一次（底纹染色用它，参数是印有多深）
    做法：先画一块干净的版（黑），再按材料上墨——橡皮印、烫箔、喷漆、针点。印章在 build 时算一次光影，分层存成图，之后只挪图 */
 const SEAL = (() => {
   const TAU = Math.PI * 2, SIZE = 144, cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, sm = (a, b, v) => { v = cl((v - a) / (b - a)); return v * v * (3 - 2 * v); }, mx = (a, b, u) => a + (b - a) * u;
@@ -100,7 +107,7 @@ const SEAL = (() => {
   }
 
   /* ---------- 印章：算一次光影 ---------- */
-  const TL = 24 * Math.PI / 180, SA = Math.sin(TL), CA = Math.cos(TL), LG = (() => { const v = [-.52, -.5, .74], l = Math.hypot(...v); return v.map(a => a / l); })();
+  const TL = 24 * Math.PI / 180, SA = Math.sin(TL), CA = Math.cos(TL), SH_ = z => DESK.shadow(z); let LG = [-.46, -.62, .636];   /* 灯照 DESK */
   /* 车出来的形状：给一串 [半径, 高]，得到 (半径, 高) 平面上的距离场 */
   function lathe(P) { const q = []; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)], hard = b[2] || c[2]; for (let j = 0; j < (hard ? 1 : 7); j++) { const t = j / 7, f = m => hard ? b[m] : .5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t * t * t); q.push([Math.max(0, f(0)), f(1)]); } } q.push(P[P.length - 1].slice(0, 2));
     const z0 = P[0][1] - 6, z1 = P[P.length - 1][1] + 14, R = Math.max(...P.map(p => p[0])) + 14, W = Math.ceil(R) + 2, H = Math.ceil(z1 - z0) + 2, G = new Float32Array(W * H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { let m = 1e9, ins = false; const z = z0 + j; for (let k = 0; k < q.length - 1; k++) { const [ax, ay] = q[k], [bx, by] = q[k + 1], ex = bx - ax, ey = by - ay, u = cl(((i - ax) * ex + (z - ay) * ey) / (ex * ex + ey * ey + 1e-9)), D = (i - ax - ex * u) ** 2 + (z - ay - ey * u) ** 2; if (D < m) m = D; if ((ay > z) !== (by > z) && i < ax + (z - ay) / (by - ay) * ex) ins = !ins; } G[j * W + i] = (ins ? -1 : 1) * Math.sqrt(m); }
@@ -143,13 +150,71 @@ const SEAL = (() => {
   const memo = {};
   /* 影子：一张近的（实），一张远的（虚） */
   function shade(s, r) { const Q = .5, n = 260, c = cv(n * Q), x = c.getContext('2d'), f = foot(s, 1), m = n * Q, a = new Float32Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) a[j * m + i] = f(i / Q - n / 2, j / Q - n / 2) < 0 ? 1 : 0; const b = blur(a, m, Math.round(r * Q)), im = x.createImageData(m, m); for (let i = 0; i < b.length; i++) { im.data[i * 4 + 3] = b[i] * 255; } x.putImageData(im, 0, 0); return {c, x: -n / 2, y: -n / 2, w: n, h: n}; }
-  function tool(T, o = {}) { T = whole(T);
+  function tool(T, o = {}) { T = whole(T); LG = DESK.L;
     const lk = T.look, s = footOf(T, o), key = [lk, T.pal, s].join(), B = memo[key] || (memo[key] = {near: shade(s, 4), far: shade(s, 17), L: bake(TOOL[lk](T, s, vars(T)), 2)}), el = document.createElement('div'); el.className = 'seal-t';
     const add = l => { const c = cv(l.c.width, l.c.height); c.getContext('2d').drawImage(l.c, 0, 0); Object.assign(c.style, {width: l.w + 'px', height: l.h + 'px', left: 100 + l.x + 'px', top: 100 + l.y + 'px'}); el.append(c); return c; }, near = add(B.near), far = add(B.far), P = B.L.map(l => ({l, c: add(l)})); P.forEach(p => { p.c.style.transformOrigin = `${-p.l.x}px ${-p.l.y - (p.l.q.neck ? 22 : p.l.z) * SA}px`; });
     /* 抬起来：离眼睛近了，整个大一点；看得更斜，柄比座错开得更多，还往右边手的方向歪一点 */
-    const set = h_ => { const u = Math.max(0, h_), Z = u * 62, a = mx(.27, .6, cl(u, 0, 1.4)), k = 1.045 + u * .125, by = 2.5 - Z * a; near.style.opacity = cl(.62 * (1 - u * 2.6)).toFixed(3); near.style.transform = `translate3d(${(3 + Z * .5).toFixed(2)}px,${(4 + Z * .5).toFixed(2)}px,0)`; far.style.opacity = mx(.34, .3, cl(u)).toFixed(3); far.style.transform = `translate3d(${(7 + Z * .62).toFixed(2)}px,${(9 + Z * .66).toFixed(2)}px,0) scale(${(1 + u * .1).toFixed(4)})`;
+    const set = h_ => { const u = Math.max(0, h_), Z = u * 62, a = mx(.27, .6, cl(u, 0, 1.4)), k = 1.045 + u * .125, by = 2.5 - Z * a, S_ = SH_(Z); near.style.opacity = cl(.62 * (1 - u * 2.6)).toFixed(3); near.style.transform = `translate3d(${(2.5 + S_.x).toFixed(2)}px,${(3.4 + S_.y).toFixed(2)}px,0)`; far.style.opacity = mx(.36, S_.o * 1.25, cl(u)).toFixed(3); far.style.transform = `translate3d(${(5 + S_.x).toFixed(2)}px,${(6.7 + S_.y).toFixed(2)}px,0) scale(${(1 + u * .1).toFixed(4)})`;
       for (const {l, c} of P) { if (l.q.neck) { const lean = 66 * u * .07, len = 44 * SA, q = 1 + 66 * (a - SA) / len; c.style.transform = `translate3d(0,${by.toFixed(2)}px,0) skewX(${(-Math.atan(lean / (len * q)) * 57.3).toFixed(2)}deg) scale(${k.toFixed(4)},${(k * q).toFixed(4)})`; } else c.style.transform = `translate3d(${(l.z * u * .07).toFixed(2)}px,${(by - l.z * (a - SA) * k).toFixed(2)}px,0) scale(${(k * (1 + l.z * u * .0007)).toFixed(4)})`; } };
     set(1); return {el, set, size: SIZE};
   }
-  return {print, tool, ink, size: SIZE, kinds: k => (ART[k] || ART.paper).length};
+  /* 压到 p 这么重，印能上来多少：先是受力的一侧和凸起的地方沾上，再慢慢吃满；轻的那次墨也淡 */
+  function part(full, p, sd) { const n = full.width, c = cv(n), x = c.getContext('2d', {willReadFrequently: true}); if (p >= .97) { x.drawImage(full, 0, 0); return c; } x.drawImage(full, 0, 0); const im = x.getImageData(0, 0, n, n), d = im.data, q = rnd(sd), an = q() * TAU, dx = Math.cos(an), dy = Math.sin(an), ox = q() * 90, oy = q() * 90, k = 360 / n, den = mx(.5, 1, sm(.1, .9, p)); for (let y = 0; y < n; y++) for (let X = 0; X < n; X++) { const i = (y * n + X) * 4 + 3; if (!d[i]) continue; const u = X / n - .5, v = y / n - .5, m = fb(X * k * .05 + ox, y * k * .05 + oy), f = ns(X * k * .9, y * k * .9 + ox), need = .3 + (m - .5) * 1.1 + (f - .5) * .42 + (u * dx + v * dy) * .62 + (u * u + v * v) * .5; d[i] *= sm(-.12, .2, p * 1.32 - need) * den; } x.putImageData(im, 0, 0); return c; }
+  async function press(T, o = {}) { const full = await print(T, {color: o.color, px: o.px || 540, kind: o.kind}), t = tool(T, o), out = cv(full.width), y = out.getContext('2d'), P = {el: t.el, print: out, size: SIZE}, vib = v => o.vib && o.vib(v);
+    /* st：up 悬着，fall 往下走，hold 压着，rise 抬起来 */
+    let st = 'up', h_ = 1, vh = 0, p = 0, deep = 0, held = 0, on = false, auto = 0, n = 0, idle = 0, buzz = 0; t.el.style.pointerEvents = 'auto'; t.el.style.touchAction = 'none';
+    const leave = () => { const c = part(full, p, T.seed + n * 31); n++; y.save(); y.translate(out.width / 2, out.width / 2); if (n > 1) { const q = rnd(T.seed + n * 7); y.rotate((q() - .5) * .012); y.translate((q() - .5) * out.width * .007, (q() - .5) * out.width * .007); } y.drawImage(c, -out.width / 2, -out.width / 2); y.restore(); deep = 1 - (1 - deep) * (1 - p); st = 'rise'; vh = 0; vib([8]); o.lift && o.lift(deep); };
+    P.down = () => { on = true; if (st === 'up' || st === 'rise') { st = 'fall'; vh = Math.min(vh, -.8); } }; P.up = () => { on = false; }; P.tap = () => { if (st === 'hold') return; P.down(); auto = 520; };
+    P.tick = dt => { dt = Math.min(34, dt); const s = dt / 1000; if (auto > 0 && st === 'hold') { auto -= dt; if (auto <= 0) on = false; }
+      if (st === 'fall') { vh -= 95 * s; h_ += vh * s; if (h_ <= 0) { const f = Math.min(1, -vh / 14); h_ = 0; st = 'hold'; held = 0; p = .2; buzz = 0; vib([26]); o.hit && o.hit(f); } }
+      else if (st === 'hold') { held += dt; p = Math.min(1, .2 + .8 * (1 - Math.pow(1 - Math.min(1, held / 900), 2.2))); h_ = -.035 * p; if (p - buzz > .25 && p < 1) { buzz = p; vib([5]); } if (!on && held > 60) leave(); }
+      else if (st === 'rise') { vh += (105 * (1 - h_) - 13.5 * vh) * s; h_ += vh * s; if (Math.abs(1 - h_) < .004 && Math.abs(vh) < .03) { h_ = 1; st = 'up'; idle = 0; } } else { idle += dt; }
+      t.set(h_); return {h: h_, p: st === 'hold' ? p : 0, deep, busy: st !== 'up'}; };
+    const pd = e => { e.preventDefault(); e.stopPropagation(); try { t.el.setPointerCapture(e.pointerId); } catch (_) {} P.down(); }; t.el.addEventListener('pointerdown', pd); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(k => t.el.addEventListener(k, () => { if (!auto || auto <= 0) P.up(); })); t.el.addEventListener('click', e => e.stopPropagation());
+    P.clear = () => { y.clearRect(0, 0, out.width, out.width); deep = 0; n = 0; }; return P; }
+  return {print, tool, press, part, ink, size: SIZE, kinds: k => (ART[k] || ART.paper).length};
+})();
+
+/* 护照上那一枚印。【seal 写，pass 用】
+   STAMP.draw(画布, {stop 站名, date 日期（2026.12.23）, route 路线名, ink 墨色, font 字 → 字体, seed 种子, ghost 没盖, mark 'paw'|'die'})
+   画布多大就画多大：宽高按屏幕原像素给（css 宽 × devicePixelRatio），印占满画布、四周留 2%。透明底，只有墨，叠在底纹上就行；同样的参数每次画出来一模一样
+   ghost 为真时只画没盖以前那一圈细虚线，和盖下去的外圈正好重合
+   STAMP.tilt(seed) → 这一枚歪几度（弧度），字和色带已经歪好了，别再转 */
+const STAMP = (() => {
+  const TAU = Math.PI * 2, HEI = '"PingFang SC","Noto Sans SC","Heiti SC",sans-serif', NUM = '"Helvetica Neue","Arial",' + HEI;
+  const rnd = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const tilt = seed => { const r = rnd((seed | 0) + 11); r(); return (6.2 + r() * 2.8) * Math.PI / 180; };
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  /* 一行很粗的字，正中在 (cx, cy)。parts：[字, 字号倍数, 字体]；放不下就整行等比缩小；描一圈边把笔画加粗 */
+  function line(x, parts, cx, cy, fs, max, fat, gap) {
+    const run = f => { let w = 0; const g = []; for (const [s, k, font] of parts) for (const ch of s) { x.font = `${font.startsWith('BkHei') ? 900 : 600} ${f * k}px ${font}`; const m = x.measureText(ch).width; g.push([ch, k, font, w, m]); w += m + f * gap; } return [g, w - f * gap]; };
+    let [g, w] = run(fs); if (w > max) { fs *= max / w; [g, w] = run(fs); }
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.lineWidth = fs * fat || 1; const y = cy + fs * parts[0][1] * .355;
+    for (const [ch, k, font, o] of g) { x.font = `${font.startsWith('BkHei') ? 900 : 600} ${fs * k}px ${font}`; x.fillText(ch, cx - w / 2 + o, y); if (fat) x.strokeText(ch, cx - w / 2 + o, y); }
+    return w; }
+  function paw(x, cx, cy, r) { const e = (a, b, p, q, t) => { x.beginPath(); x.ellipse(cx + a * r, cy + b * r, p * r, q * r, t, 0, TAU); x.fill(); };
+    e(-.70, -.10, .20, .29, -.42); e(-.27, -.56, .21, .32, -.12); e(.27, -.56, .21, .32, .12); e(.70, -.10, .20, .29, .42);
+    x.beginPath(); x.moveTo(cx, cy - .12 * r); x.bezierCurveTo(cx + .34 * r, cy - .12 * r, cx + .66 * r, cy + .38 * r, cx + .56 * r, cy + .66 * r); x.bezierCurveTo(cx + .46 * r, cy + .90 * r, cx + .20 * r, cy + .70 * r, cx, cy + .70 * r); x.bezierCurveTo(cx - .20 * r, cy + .70 * r, cx - .46 * r, cy + .90 * r, cx - .56 * r, cy + .66 * r); x.bezierCurveTo(cx - .66 * r, cy + .38 * r, cx - .34 * r, cy - .12 * r, cx, cy - .12 * r); x.fill(); }
+  function die(x, cx, cy, r) { const P = (k, q) => [cx + Math.sin(k * TAU / 6) * q, cy - Math.cos(k * TAU / 6) * q], o = [0, 1, 2, 3, 4, 5].map(k => P(k, r)), t = [0, 2, 4].map(k => P(k, r * .56)), L = a => { x.beginPath(); a.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.closePath(); }; L(o); x.fill(); x.save(); x.globalCompositeOperation = 'destination-out'; x.lineJoin = x.lineCap = 'round'; x.lineWidth = r * .13; L(t); x.stroke(); [[0, 0], [1, 0], [5, 0], [1, 1], [2, 1], [3, 1], [3, 2], [4, 2], [5, 2]].forEach(([a, b]) => { x.beginPath(); x.moveTo(...o[a]); x.lineTo(...t[b]); x.stroke(); }); x.restore(); }
+  function draw(cv, o) {
+    const x = cv.getContext('2d'), D = Math.min(cv.width, cv.height), R = D * .48, seed = o.seed | 0, r = rnd(seed * 7 + 3), a = tilt(seed), ink = o.ink || '#2536c4', F = o.font || (() => HEI);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, cv.width, cv.height); x.translate(cv.width / 2, cv.height / 2); x.fillStyle = x.strokeStyle = ink;
+    if (o.ghost) { const n = 60, s = TAU * R / n; x.lineWidth = Math.max(1, R * .0125); x.lineCap = 'butt'; x.globalAlpha = .62; x.setLineDash([s * .6, s * .4]); x.beginPath(); x.arc(0, 0, R * .974, 0, TAU); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; return cv; }
+    /* 版 */
+    const ring = (q, w) => { x.lineWidth = w * R; x.beginPath(); x.arc(0, 0, q * R, 0, TAU); x.stroke(); }; ring(.974, .052); ring(.88, .0178);
+    x.save(); x.rotate(a); const bw = .785 * R, bh = .188 * R, c = .046 * R; x.beginPath(); x.moveTo(-bw + c, -bh); x.arcTo(bw, -bh, bw, bh, c); x.arcTo(bw, bh, -bw, bh, c); x.arcTo(-bw, bh, -bw, -bh, c); x.arcTo(-bw, -bh, bw, -bh, c); x.closePath(); x.fill();
+    const d = String(o.date || '').split(/[.\-\/]/), p = d.length > 2 ? [[String(+d[1]), 1, F('1')], ['月', .84, F('月')], [String(+d[2]), 1, F('1')], ['日', .84, F('日')]] : [[String(o.date || ''), .85, HEI]];
+    x.globalCompositeOperation = 'destination-out'; line(x, p, 0, 0, .345 * R, 1.3 * R, 0, .012); x.globalCompositeOperation = 'source-over';
+    line(x, [[o.stop || '', 1, F(o.stop || '')]], 0, -.375 * R, .222 * R, 1.16 * R, 0, .02); line(x, [[o.route || '', 1, HEI]], 0, .325 * R, .160 * R, 1.2 * R, 0, .04); (o.mark === 'die' ? die : paw)(x, 0, .55 * R, .072 * R); x.restore();
+    /* 墨：先让墨往纸里洇一点，边就不齐了；朝一个方向靠边的那段没压实，墨断断续续；里头也不完全匀 */
+    { const W = cv.width, Q = cv.height, I = x.getImageData(0, 0, W, Q), d = I.data, q = Math.max(1, Math.round(R * .006)), n = W * Q, A = new Float32Array(n), B = new Float32Array(n), N = Float32Array.from({length: 4096}, r), nz = (u, v) => { const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, g = (p, s) => N[(j + s & 63) * 64 + (i + p & 63)]; return (g(0, 0) * (1 - a) + g(1, 0) * a) * (1 - b) + (g(0, 1) * (1 - a) + g(1, 1) * a) * b; }; for (let i = 0; i < n; i++) A[i] = d[i * 4 + 3] / 255;
+      for (const [S, D, st] of [[A, B, 1], [B, A, W]]) for (let i = 0; i < n; i++) { let v = 0; for (let k = -q; k <= q; k++) v += S[i + k * st] || 0; D[i] = v / (2 * q + 1); }
+      const f = .35 + r() * .55, fx = Math.cos(f), fy = Math.sin(f), w = .62 / (2 * q + 1), sm = (a, b, v) => { v = (v - a) / (b - a); v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); };
+      for (let j = 0, i = 0; j < Q; j++) for (let k = 0; k < W; k++, i++) { let v = A[i]; if (v < .02) { d[i * 4 + 3] = 0; continue; } const u = (k - W / 2) / R, g = (j - Q / 2) / R, e = nz(u * 46 + 90, g * 46 + 90), h_ = nz(u * 110 + 200, g * 110 + 200), big = nz(u * 7 + 40, g * 7 + 40); v = sm(.5 - w, .5 + w, v + (e - .5) * .13 + (h_ - .5) * .10); const dry = sm(.42, 1.02, u * fx + g * fy + (big - .5) * .5); v *= 1 - dry * (.34 + .62 * sm(.42, .72, h_ * .55 + e * .45)) - (big * .5 + e * .5) * .07; d[i * 4 + 3] = v * 255; }
+      x.putImageData(I, 0, 0); } x.globalCompositeOperation = 'destination-out';
+    const spot = (px, py, q, k) => { x.globalAlpha = k; x.beginPath(); const n = 9, w = r() * TAU; for (let i = 0; i < n; i++) { const t = w + i / n * TAU, z = q * (.86 + r() * .28); x[i ? 'lineTo' : 'moveTo'](px + Math.cos(t) * z, py + Math.sin(t) * z); } x.closePath(); x.fill(); }; x.fillStyle = '#000';
+    const nest = Array.from({length: 9}, () => { const t = r() * TAU, q = Math.sqrt(r()) * R; return [Math.cos(t) * q, Math.sin(t) * q, (.12 + r() * .2) * R]; });
+    for (let i = 0; i < 620; i++) { let px, py; if (i % 5 < 3) { const [u, v, s] = nest[i % 9], t = r() * TAU, q = (r() + r() - 1) * s; px = u + Math.cos(t) * q; py = v + Math.sin(t) * q; } else { const t = r() * TAU, q = Math.sqrt(r()) * R * 1.01; px = Math.cos(t) * q; py = Math.sin(t) * q; } const z = r() * (Math.abs(py) > .2 * R && Math.abs(py) < .52 * R ? .72 : 1); /* 小字那两行不放大白点，笔画不断 */ spot(px, py, R * (.0018 + Math.pow(z, 9) * .011 + z * .0014), .7 + r() * .3); }
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; return cv; }
+  return {draw, tilt};
 })();

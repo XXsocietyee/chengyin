@@ -1,4 +1,4 @@
-/* 末世白、星尘白：地是真的雾天和灰地，字换成浅色的（和场景图配的那一套同一组） */
+/* 末世白：地是真的雾天，字换成浅色的。星尘白是浅底，照旧深字 */
 #ph[data-look="survival"][data-pal="white"]{--bg:#2E3134;--bg-rgb:46,49,52;--ink:#FFFFFF;--ink-rgb:255,255,255;--mute:#E2E5E8;--acc:#FFB08A;--acc-rgb:255,176,138;--acc2:#B9C2C9;--card:#3B3F43;--popc:#474B50;--ctl:#50555A;--dim:#E4E7EA;--glass:rgba(255,255,255,.1);--line:rgba(255,255,255,.18);--light:0}
 /* 原来飘在画面前后的雪、尘、雨是照旧底画的，盖在真地上像噪点；有图的不要 */
-#ph:is([data-look="survival"],[data-look="cyber"],[data-look="stardust"]:not([data-pal="xmas"],[data-pal="white"])) .fxl{display:none!important}
+#ph:is([data-look="survival"],[data-look="cyber"],[data-look="stardust"]:not([data-pal="xmas"])) .fxl{display:none!important}
