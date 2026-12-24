@@ -18,20 +18,31 @@
   <cy-toast id="cy-toast" />
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
-<view class="signup flex-col {{reduced ? 'signup--reduced' : ''}} {{carolStage ? 'sky-' + carolStage : entering ? 'signup--go' : ''}} {{glassOn ? 'signup--glass' : ''}}">
+<view class="signup flex-col {{reduced ? 'signup--reduced' : ''}} {{carolStage ? 'sky-' + carolStage : entering ? 'signup--go' : ''}} {{glassOn || dk.wait(glassWait, walletState, focusState) ? 'signup--glass' : ''}}">
   <!-- UI-17 二次返修(2026-09-18 用户追加):全屏背景 = 当前票主题图(固定层,压在整页下面)。
        卡在导航以下、底部安全区以上的区域里水平垂直居中并整体放大;票名移到卡外、紧贴卡顶之上,
        卡面本身仍然零叠字。 -->
-  <image wx:if="{{wbg[0] && !glassOn}}" src="{{wbg[0]}}" mode="aspectFill" class="ztbg wbg {{wbgOn === 0 ? 'vis' : ''}}" />
-  <image wx:if="{{wbg[1] && !glassOn}}" src="{{wbg[1]}}" mode="aspectFill" class="ztbg wbg {{wbgOn === 1 ? 'vis' : ''}}" />
+  <image wx:if="{{wbg[0] && !glassOn && !dk.wait(glassWait, walletState, focusState)}}" src="{{wbg[0]}}" mode="aspectFill" class="ztbg wbg {{wbgOn === 0 ? 'vis' : ''}}" />
+  <image wx:if="{{wbg[1] && !glassOn && !dk.wait(glassWait, walletState, focusState)}}" src="{{wbg[1]}}" mode="aspectFill" class="ztbg wbg {{wbgOn === 1 ? 'vis' : ''}}" />
   <!-- 玻璃卡带接管后的背景:两张模糊封面,第二张的不透明度跟着拖动渐变(参考 getBackgroundOpacity) -->
-  <image wx:if="{{glassOn && gbgA}}" src="{{gbgA}}" mode="aspectFill" class="ztbg wbg gbg" />
+  <image wx:if="{{glassOn ? gbgA : dk.wait(glassWait, walletState, focusState) && ticketList[currentSwiperTicket].wImg}}" src="{{gbgA || ticketList[currentSwiperTicket].wImg}}" mode="aspectFill" class="ztbg wbg gbg" />
   <image wx:if="{{glassOn && gbgB && gbgB !== gbgA}}" src="{{gbgB}}" mode="aspectFill" class="ztbg wbg gbg" style="opacity: {{gbgMix}};" />
   <video wx:if="{{carolStage && carolStage < 4 && ticketList[currentSwiperTicket].wCarol}}" id="skyFilm" class="sky sky-film {{skyReady ? 'sky-live' : ''}}" src="{{skyLocal || ticketList[currentSwiperTicket].wCarol + 'opening-v2.mp4'}}" autoplay muted="{{skyMuted || skyPaused}}" bindpause="toggleCarol" bindended="finishCarol" controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" enable-progress-gesture="{{false}}" object-fit="cover" binderror="finishCarol" bindtimeupdate="onSkyTime" />
   <view class="signup-scrim wmask"></view>
   <!-- 业主 2026-12-13 玻璃卡带(参考 rit3zh/expo-glass-carousel):背景模糊 / 卡面 / 两侧透镜都在这张 WebGL 画布上(glass-deck.js)。
        画布只占卡带那一条、透明,背景仍是下面两层模糊图;图读完才接管(glassOn),未接管或翻到背面时移出屏(glassAway)。
        减动效 / 不支持 WebGL 时,下面的 WXML 卡带照常工作。 -->
+  <!-- 画布第一格画好以前摆着的卡:照画布的样子排(glass-deck.js 的 drawText / FS_CARD),不接手指;换上画布 0.16 秒后撤 -->
+  <view wx:if="{{dk.wait(glassWait, walletState, focusState)}}" class="wt" style="top: {{glassTop}}px;" aria-hidden="{{true}}">
+    <block wx:for="{{ticketList}}" wx:key="wKey">
+      <view wx:if="{{dk.role(index, currentSwiperTicket, ticketList.length)}}" class="wt__c wt__c--{{dk.role(index, currentSwiperTicket, ticketList.length)}} {{item.wLocked ? 'wc__front--locked' : ''}}">
+        <image wx:if="{{item.wImg && !imgBad[item.wKey]}}" class="wt__im" src="{{item.wImg}}" mode="aspectFill" data-fade-key="{{item.wKey}}" bindload="onImgFadeLoad" binderror="onCardImgErr" />
+        <view class="wt__blur"></view><view class="wt__tint"></view>
+        <text wx:if="{{item.wTag}}" class="wt__tag">{{item.wTag}}</text>
+        <view class="wt__t"><text class="wt__b" style="font-size: {{dk.big(item.wTitle)}}rpx;">{{item.wTitle}}</text><text wx:for="{{dk.lines(item.wSub)}}" wx:for-item="line" wx:for-index="k" wx:key="k" class="wt__s wt__s--{{k}}">{{line}}</text></view>
+      </view>
+    </block>
+  </view>
   <canvas wx:if="{{glassWant}}" type="webgl" id="gdeck" class="gdeck {{glassAway ? 'gdeck--away' : ''}}" style="top: {{glassBandTop}}px; height: {{glassBandH}}px;" disable-scroll="{{true}}"
     bindtouchstart="onGlassStart" bindtouchmove="onGlassMove" bindtouchend="onGlassEnd" bindtouchcancel="onGlassEnd"
     aria-role="button" aria-hidden="{{!glassOn}}" aria-label="{{ticketList.length > 1 ? '第' + (currentSwiperTicket + 1) + '张票，共' + ticketList.length + '张，左右滑动换票，' : ''}}{{ticketList[currentSwiperTicket].wTitle}}{{ticketList[currentSwiperTicket].wTag ? '，' + ticketList[currentSwiperTicket].wTag : ''}}"></canvas>

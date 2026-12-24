@@ -1,0 +1,76 @@
+'use strict';
+// 护照落进票夹以后直接就是票夹：故事页那头护照一直盖到页面换走；票夹那头第一次渲染就是交过来的那张票，真的读到了再换，慢、失败都不露灰壳和空
+const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
+const X = path.resolve(__dirname, '../..'), was = { getApp: global.getApp, Page: global.Page, wx: global.wx, getCurrentPages: global.getCurrentPages };
+let owner = '7', sent = [], page; const G = {};
+global.getApp = () => ({ globalData: G, getImgUrl: (s) => s, getUserID: () => owner, getPageSize: () => 10, getTotalPage: (t, n) => Math.ceil(t / n), getRequestErrorMessage: (r, s) => s, sendRequest: (q) => sent.push(q) });
+global.Page = (p) => { page = p; }; global.wx = { getStorageSync: () => '', setStorageSync() {}, showToast() {} };
+require(path.join(X, 'subpackageMember/signup/index.js')); const W = require(path.join(X, 'pages/playrun/story/wallet.js'));
+test.after(() => Object.assign(global, was));
+
+const row = { id: 31, ownerType: 1, ownerId: 4, registrationStatus: 2, paymentStatus: 2, usableState: 'USABLE', usableUntil: null, clearState: 'CLEARED', topicCompleted: true, cmsTopic: { id: 4, name: '样例路线', imgUrl: 'a.jpg', productType: 1, intro: '介绍' }, memberPhone: '样例手机号', qrcode: '样例入场码' };
+const other = { ...row, id: 40, ownerId: 5, topicCompleted: false, clearState: 'NOT_CLEARED', cmsTopic: { id: 5, name: '别的', imgUrl: 'b.jpg' } };
+async function hand(answer = { code: 200, data: row }, reg = '31') {
+  const w = W.createWallet({ page: { data: { regId: reg, topicId: 4, topicName: '样例路线', topicCover: 'a.jpg', productType: 1 } }, send: async () => { if (!answer) throw new Error('断网'); return answer; }, put() {} });
+  w.ready(); await new Promise((r) => { setImmediate(r); }); return w.hand('7');
+}
+/** 开一张票夹，记下每一次 setData 以后屏上是什么 */
+function open(options = {}) {
+  sent = []; const vm = { ...page, data: structuredClone(page.data), seen: [] };
+  vm.setData = function (p, cb) { for (const [k, v] of Object.entries(p)) if (!/[.[]/.test(k)) this.data[k] = v; const d = this.data, t = d.ticketList[d.currentSwiperTicket]; this.seen.push(d.walletState === 'ready' ? (t ? t.wKey : '空') : d.walletState); if (cb) cb(); };
+  ['_prefetchPlay', '_glassSync', '_lightStart', '_waitLogin'].forEach((k) => { vm[k] = () => {}; }); vm.moves = []; vm._deckSend = (k) => vm.moves.push(k);
+  vm.onLoad(options); vm.onShow(); return vm;
+}
+const of = (type) => sent.filter((q) => q.url === '/api/registration/list' && q.data.owner_type === type).pop(), ok = (type, rows) => of(type).success({ code: 200, data: { rows, total: rows.length } }), bad = (type) => of(type).fail({ errMsg: '样例失败' }, 500);
+const steady = (vm, from = 0) => { const s = vm.seen.slice(from).filter((v) => v !== 'topic-31'); assert.deepEqual(s, [], '中间露了别的'); };
+
+test('交过去的只有排版要的：没有手机号、入场码、介绍', async () => {
+  const h = await hand(); assert.equal(h.key, '_topic'); assert.equal(h.row.id, 31); assert.doesNotMatch(JSON.stringify(h), /手机号|入场码|介绍/);
+});
+test('新开一张：读票以前就是那张票；读到了悄悄换，还停在它；用完就清', async () => {
+  G.walletHand = await hand(); const vm = open({ topicId: '4', regId: '31' }), at = vm.seen.findIndex((v) => v !== 'loading');
+  assert.equal(G.walletHand, null); assert.equal(vm.data.walletState, 'ready'); const t = structuredClone(vm.data.ticketList[0]); assert.equal(t.wTag, '已通关');
+  ok(2, []); ok(1, [structuredClone(other), structuredClone(row)]); steady(vm, at); assert.ok(!(vm._hand && vm._hand.rows._topic));
+  assert.deepEqual(vm.data.ticketList[vm.data.currentSwiperTicket], t, '同一张票一个字没变'); assert.deepEqual(vm.moves.filter((m) => m === 'enter'), [], '不再升一次');
+});
+test('真的里头没有它：以真的为准', async () => {
+  G.walletHand = await hand(); const vm = open({ topicId: '4', regId: '31' }); ok(2, []); ok(1, [structuredClone(other)]);
+  assert.deepEqual(vm.data.ticketList.map((t) => t.id), [40]);
+});
+test('要翻页才读到它：中间不丢', async () => {
+  G.walletHand = await hand(); const vm = open({ topicId: '4', regId: '31' }), at = vm.seen.findIndex((v) => v !== 'loading'), many = Array.from({ length: 10 }, (_, i) => ({ ...other, id: 100 + i }));
+  ok(2, []); of(1).success({ code: 200, data: { rows: many, total: 11 } }); assert.equal(of(1).data.pageNum, 2); ok(1, [structuredClone(row)]); steady(vm, at); assert.equal(vm.data.ticketList.length, 11);
+});
+test('读失败：两条都没读成也还是那张票', async () => {
+  G.walletHand = await hand(null); const vm = open({ topicId: '4', regId: '31' }), at = vm.seen.findIndex((v) => v !== 'loading'); bad(2); bad(1); steady(vm, at); assert.equal(vm.data.walletState, 'ready');
+});
+test('票夹在下面：退回来以前就摆好了，别的票不先没了，读得慢、读失败都不露灰壳', async () => {
+  for (const fail of [false, true]) {
+    G.walletHand = null; const vm = open(); ok(2, []); ok(1, [{ ...structuredClone(row), clearState: 'NOT_CLEARED', topicCompleted: false }, structuredClone(other)]); vm.onHide();
+    const h = await hand(), at = vm.seen.length, went = []; vm.route = 'subpackageMember/signup/index'; global.getCurrentPages = () => [vm, { route: 'pages/play/index' }];
+    global.wx.navigateBack = (o) => { went.push(vm.data.ticketList[vm.data.currentSwiperTicket].wTag); o.success(); };
+    await W.back({ topicId: 4, regId: '31' }, h); assert.deepEqual(went, ['已通关'], '换页以前票上已经是新的字'); vm.onShow(); assert.equal(vm.data.ticketList.length, 2);
+    if (fail) { bad(2); bad(1); } else { ok(2, []); ok(1, [structuredClone(row), structuredClone(other)]); }
+    steady(vm, at); assert.equal(vm.data.ticketList.length, 2); assert.equal(vm.data.walletState, 'ready');
+  }
+});
+test('同伴席位的票：没有报名号也一样；真的读到了换成真的', async () => {
+  const s = { invitationId: 9, ownerType: 1, ownerId: 4, topicName: '样例路线', topicCover: 'a.jpg', inviteePhone: '样例手机号' };
+  for (const [answer, key] of [[{ code: 200, data: [s] }, 'seat-9'], [null, 'seat-0']]) {
+    G.walletHand = await hand(answer, ''); assert.doesNotMatch(JSON.stringify(G.walletHand), /手机号/); const vm = open({ topicId: '4' }); assert.equal(vm.data.walletState, 'ready'); assert.equal(vm.data.ticketList[0].wKey, key);
+    ok(2, []); ok(1, [structuredClone(other)]); assert.equal(vm.data.walletState, 'ready'); assert.equal(vm.data.ticketList[vm.data.currentSwiperTicket].wKey, key);
+    sent.find((q) => /claim-phone/.test(q.url)).success({}); sent.filter((q) => /seat-invitations\/mine/.test(q.url)).pop().success({ code: 200, data: [s] });
+    assert.equal(vm.data.ticketList[vm.data.currentSwiperTicket].wKey, 'seat-9'); assert.equal(vm.data.ticketList.length, 2); assert.equal(vm._hand, null);
+  }
+});
+test('换了人、放久了的不要；没有交接的照旧从读取中开始', async () => {
+  const h = await hand(); for (const x of [{ ...h, owner: '8' }, { ...h, at: Date.now() - 9000 }, null]) { G.walletHand = x; const vm = open({ topicId: '4', regId: '31' }); assert.equal(vm.data.walletState, 'loading'); assert.equal(G.walletHand, null); assert.ok(!vm._hand); ok(2, []); ok(1, [structuredClone(row)]); assert.equal(vm.data.ticketList[0].id, 31); assert.ok(vm.moves.includes('enter')); }
+});
+
+test('故事页那头：护照盖到换走；收尾只收一次；换不成才撤，回到故事最后并说一声；连点、按返回都只走一趟', async () => {
+  const M = require(path.join(X, 'pages/play/utils/dice-run.js')), log = []; let go;
+  const make = () => { const p = { ...M.methods(() => {}, { toast: (s) => log.push(s) }), data: { dice: { on: true }, regId: '31' }, _runSessionScope: () => 'x', _boundPlayOwner: () => '7', _endRunSession: () => log.push('收尾'), setData: () => log.push('写'), _diceKit: { wallet: { back: () => { log.push('走'); return new Promise((ok_, no) => { go = { ok: ok_, no }; }); } } }, _diceStage: { stop: () => log.push('撤'), tell: (n) => log.push(n) }, _diceWallet: { hand: () => null, free() {} }, _plainStop() {} }; return p; };
+  let p = make(); p._diceGoWallet(); p._diceGoWallet(); assert.equal(p._diceBack(), true); assert.deepEqual(log, ['走'], '换页以前什么都不撤');
+  go.no(new Error('样例')); await new Promise((r) => { setImmediate(r); }); assert.deepEqual(log.splice(0), ['走', '收尾', 'back', '跳转失败']); assert.equal(p._diceHome, false);
+  p = make(); p._diceGoWallet(); p._diceFree(); go.ok(); await new Promise((r) => { setImmediate(r); }); assert.deepEqual(log, ['走', '收尾'], '拆页面时也不撤护照');
+});

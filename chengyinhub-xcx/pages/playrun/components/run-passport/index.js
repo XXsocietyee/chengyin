@@ -28,6 +28,7 @@ const RATIO = 1.63;      // 一页宽比高
 const LIFT = 0.42;       // 纸掀起来会比书大，画布上下多留一页的这么多
 const TAP = 6;           // 手指动不到这么多像素算点一下
 const FADE = 160;
+const LEAVE = 1000;      // 演完了换页：动画里最后一格还看得见，走完了再放画布
 
 // 页宽占屏宽 92%，矮屏按高度收
 function layout(sw, sh) {
@@ -47,7 +48,7 @@ Component({
   },
   lifetimes: {
     attached() { this._ready = true; if (this.data.show) this._open(); },
-    detached() { this._ready = false; this._close(); },
+    detached() { this._ready = false; this._close(this._job && this._job.over ? LEAVE : 0); },
   },
   pageLifetimes: { hide() { this._rest(); }, show() { this._wake(); }, resize() { if (this.data.on) this._open(true); } },
   methods: {
@@ -143,7 +144,7 @@ Component({
           title: (v) => { if (live()) this.setData({ headOn: v !== null, head: v === null ? this.data.head : (v ? [v] : name).map((t, k) => ({ k, t })) }); },
           wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },
           feel: (what) => this.fireFeel(what),
-          done: () => this.fireDone(),
+          done: () => { job.over = true; this.fireDone(); },
           time: (m) => { this._marks = this.marks().concat(m).slice(-20); console.info('[passport-time]'); },
         },
       });
@@ -315,15 +316,15 @@ Component({
       if (!job || !job.sceneBook) return;
       if (job.gl.isContextLost && job.gl.isContextLost()) this._open(true); else if (job.film) job.film.run();
     },
-    _close() {
+    _close(later) {
       const job = this._job;
       if (!job) return;
       this._job = null;
       job.clock.free();
       if (job.turn) job.turn.free();
       if (job.film) job.film.off();
-      if (job.sceneBook) job.sceneBook.off();
-      (job.flat || []).concat(job.glCanvas, ...job.sheets.values()).forEach(freeCanvas);
+      const free = () => { if (job.sceneBook) job.sceneBook.off(); (job.flat || []).concat(job.glCanvas, ...job.sheets.values()).forEach(freeCanvas); };
+      if (later) setTimeout(free, later); else free();
       if (this._ready) this.setData({ on: false, turning: false, btn: '', headOn: false, wallet: false });
     },
   },
