@@ -365,11 +365,11 @@ function Play(o) {
     let on = false;
     if (m.I < 1 && !G.wait) { m.I = reduced ? 1 : Math.max(m.I, smooth(0, 0.55, t - G.t)); m.dirty = true; on = true; }
     if (G.demo) { runDemo(t); on = true; }
-    // 在等：头 0.4 秒和网页一样不动，再久就整块轻轻浮着，回执来了落回去
+    // 在等：一交出去就整块轻轻浮着，0.4 秒以后字块盘也暗下来，回执来了落回去
     if (G.wait) {
-      const u = t - G.wait - 0.4;
-      if (u > 0 && !G.dim) { G.dim = true; paint(); }
-      if (u > 0 && !reduced) { m.I = 1 - 0.05 * (1 - Math.cos(u * 3.2)); m.dirty = true; }
+      const u = t - G.wait;
+      if (u > 0.4 && !G.dim) { G.dim = true; paint(); }
+      if (!reduced) { m.I = 1 - 0.05 * (1 - Math.cos(u * 3.2)); m.dirty = true; }
       on = true;
     }
     if (G.hurt) { on = true; if (t - G.hurt >= (cy ? 1.1 : 0.7)) { G.hurt = 0; out.fire('settle', { seq: seen.seq }); } }
@@ -382,7 +382,7 @@ function Play(o) {
     const a = m.step(dt, t);
     if (a) m.draw(t);
     judge(t);
-    return on || a || (!G.said && m0.full() && t - G.idle < 1.2);
+    return on || a || !!G.wait || (!G.said && m0.full() && t - G.idle < 1.2);   // 这一帧刚交出去的也算：石头不像纸会接着洇，不记上就整块停住
   }
 
   // ---------- 对和错 ----------
