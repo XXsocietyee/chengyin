@@ -2,6 +2,7 @@
    不碰 wx，不碰页面：画布、时钟、宠物组件、setData 都由外面给。全场只有这一个循环，stop() 以后什么都不剩。 */
 'use strict';
 const { createFlow } = require('./flow.js'), { createUi } = require('./ui.js'), { petPort } = require('./pet-port.js'), { puffs } = require('./puff.js'), { flatDie, flatRest } = require('./flat.js'), { BEAT } = require('./beat.js'), { createLamp } = require('./lamp.js'), { createNudge } = require('../../../core/nudge.js');
+const { createFlat } = require('../../run-die-film/engine/flat.js'), { makeFilm, restFilm } = require('../../run-die-film/engine/film.js');
 const { rgb } = require('../../../skins/index.js'), { tallOf } = require('./pets.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), soft = (dt, k) => 1 - Math.exp(-dt * k);
 
@@ -9,14 +10,20 @@ function createStage(o) {
   const { parts, kind, clock, run, W, H } = o, still = !!o.reduced; let { look, pal, from } = o;
   let scene, die, rival, dust, view, win = null, past = null, off = false, raf = null, last = 0, un = null, out = null, warm = null, frames = 0, spare = null, shared = false, seenDie = o.park ? kind === 'first' : !from, face1 = null, flow = null, nudge = null, wantHold = !!o.hold;
   let seen0 = !from;
-  const open = canvas => { scene = parts.createScene({ canvas, W, H, dpr: o.dpr, look, pal, reduced: still, clock, canvas2d: o.canvas2d, onLost: () => swap(null) }); view = scene.view; };
+  /* film: {pick, manifest, base}：没有 WebGL、出错、丢了、太慢，换成预先画好的那颗。没给就还是平面的两颗 */
+  const pick = o.film && o.film.pick || null, drawn = () => !!pick && pick.kind === 'film'; let bad = false, spot = null; if (pick) pick.hear(() => { bad = true; });
+  const open = canvas => {
+    const q = { canvas, W, H, dpr: o.dpr, look, pal, reduced: still, clock, canvas2d: o.canvas2d, onLost: () => (pick ? pick.lost() : swap(null)) };
+    scene = canvas && drawn() ? createFlat(Object.assign(q, { film: o.film })) : parts.createScene(q); view = scene.view;
+    if (pick && !scene.film && pick.watch(scene) === 'gl' && plain()) pick.none();
+  };
+  /* 画不了、或者数字写不出来（纸本的字自带，不怕）：换成平面的两颗，数字由普通文字写 */
+  const plain = () => !scene.film && (!scene.gl || (!scene.pen && scene.skin.kind !== 1));
   open(o.canvas);
   const need = run && run.need ? run.need[{ first: 'start', mid: 'mid', end: 'end' }[kind]] : 0, luck0 = kind === 'first' ? 0 : run && run.stat && run.stat.luck || 0;
   const F = view.dist(view.Y(0.4)), Rd = F - 5, rx = W * Rd / view.f * 0.25;
-  /* 画不了、或者数字写不出来（纸本的字自带，不怕）：换成平面的两颗，数字由普通文字写 */
-  const plain = () => !scene.gl || (!scene.pen && scene.skin.kind !== 1);
   const dice = luck => {
-    const f = plain(); die = (f ? flatDie : parts.makeDie)(scene, { luck, hidden: !seenDie }); rival = (f ? flatRest : parts.restDie)(scene, { n: need, d: Rd, x: rx, scale: 1.34 }); dust = puffs(scene, rgb(parts.lightOf(look, pal).g1)); if (f && o.flat) o.flat(!!scene.gl);
+    const f = plain(), m = scene.film; die = (f ? flatDie : m ? makeFilm : parts.makeDie)(scene, { luck, hidden: !seenDie }); rival = (f ? flatRest : m ? restFilm : parts.restDie)(scene, { n: need, d: Rd, x: rx, scale: 1.34 }); dust = puffs(scene, rgb(parts.lightOf(look, pal).g1)); if (f && o.flat) o.flat(!!scene.gl);
     un = die.on((k, d) => { d = d || {}; if (k === 'bounce') { if (!d.wall && !(flow.st !== 'net' && flow.st !== 'roll')) lamp.hit(die.pos, d.v || 0); flow.bounce(d.i || 0, d.v || 0); } if (k === 'slow') flow.slow(d.near); });
     scene.add({ z: 0.5, step() {}, draw: gl => { if (!f) lamp.probe(gl, view, die.at(), flow.st === 'wait' && !flow.held); }, free() {} });
   };
@@ -101,9 +108,9 @@ function createStage(o) {
 
   /* ---------- 每一帧 ---------- */
   function frame(ms) {
-    if (off) return; const dt = Math.min(0.05, ms / 1000), t = clock.now(); flow.tick(); if (off) return;
+    if (off) return; if (bad) { bad = false; swap(null); } const dt = Math.min(0.05, ms / 1000), t = clock.now(); flow.tick(); if (off) return;
     if (++frames === 3 && scene.gl && !warm) try { warm = parts.prepareWin({ scene, look, pal, who: o.who }); } catch (e) { warm = null; }   // 先把输赢那几个程序编好，分出高下那一刻不卡
-    if (spare && (/^(wait|ask)$/.test(flow.st) || (flow.st === 'done' && kind === 'first')) && !flow.held) { const c = spare; spare = null; swap(c); }
+    if (spare && (drawn() || /^(wait|ask)$/.test(flow.st) || (flow.st === 'done' && kind === 'first')) && (drawn() || !flow.held)) { const c = spare; spare = null; swap(c); }
     if (flow.held && finger) die.carry(finger, dt);
     view.dz += (cz - view.dz) * soft(dt, cz <= 0 ? 5 : 3.2); view.dx += (cx - view.dx) * soft(dt, 5);
     charge *= Math.exp(-dt * 1.1); if (flow.held) hotTo = 0.14 + 0.7 * Math.min(1, charge);
@@ -126,16 +133,17 @@ function createStage(o) {
   const rise = () => { const p = die.pos, a = view.proj(p.x, p.y + 2.6, p.z), b = view.proj(p.x, p.y + 5, p.z); return { x: a.x, y: a.y + low, go: a.y - b.y }; };
   const face = k => { const b = k.flat, q = k.at(), z = Math.round(q.r / 66 * 100) / 100; return !b.visible ? '' : `${b.tone || (b.luck && k === die && +b.num <= b.luck ? 'warm' : '')}|${b.num}|transform:translate(${Math.round(q.x - 70)}px,${Math.round(q.y - 70)}px) scale(${z}) rotate(${Math.round(b.rot % 360)}deg)`; };
   const later = (ms, f) => ui.tween(ms, () => {}, f);
-  const loop = () => { raf = clock.raf(loop); const n = clock.now(), d = n - last; last = n; frame(clamp(d, 1, 50)); };
+  const loop = () => { raf = clock.raf(loop); const n = clock.now(), d = n - last; last = n; if (pick) pick.count(d); frame(clamp(d, 1, 50)); };
 
   /* 换一套画布接着演。canvas 为空：显卡丢了，先用平面的两颗，步骤一步不停；新画布来了，等到没有东西在动的时候再换回立体的 */
   function drop3d() { if (un) un(); if (win) { win.free(); win = null; } if (past) past.free(); if (warm) warm.free(); warm = past = null; die.free(); rival.free(); dust.free(); scene.free(); }
   function swap(canvas) {
-    if (off || (!canvas && !scene.gl)) return; spare = null; const { dz, dx } = view, st = flow.st, r = flow.cur, text = face1, lit = win ? true : /^(ask|done)$/.test(st); drop3d(); open(canvas); view.dz = dz; view.dx = dx; frames = 0; dice(flow.luck);
-    if (st === 'net' && flow.asking !== 'accept') die.throw([0, -1]); else if (st === 'roll') { die.throw([0, -1]); DO.die.land(r.n, {}); }
-    else if (r && st !== 'wait' && st !== 'in') { DO.die.place(r.n, text === null ? r.n : text, !lit); if (st === 'show') flow.won(); }
-    else if (flow.held) die.grab();
-    if (scene.gl && !plain() && o.solid) o.solid();
+    if (off || (!canvas && !scene.gl)) return; spare = null; if (scene.gl) spot = Object.assign({}, die.pos); const { dz, dx } = view, st = flow.st, r = flow.cur, text = face1, lit = win ? true : /^(ask|done)$/.test(st); drop3d(); open(canvas); view.dz = dz; view.dx = dx; frames = 0; dice(flow.luck);
+    const stay = () => { if (scene.film && spot) die.move(spot); }, go = () => { stay(); die.throw([0, -1], { late: !!scene.film }); };
+    if (st === 'net' && flow.asking !== 'accept') go(); else if (st === 'roll') { go(); DO.die.land(r.n, {}); }
+    else if (r && st !== 'wait' && st !== 'in') { DO.die.place(r.n, text === null ? r.n : text, !lit); stay(); if (st === 'show') flow.won(); }
+    else if (flow.held) { stay(); die.grab(); }
+    spot = scene.film ? null : spot; if ((scene.film || scene.gl) && !plain() && o.solid) o.solid();
   }
 
   return {
@@ -152,7 +160,7 @@ function createStage(o) {
       ui.sink(low); if (kind === 'end' && !still) pet.drop(7); flow.open(q && q.run || run); if (look === 'survival' && !still) later(325, () => o.feel('tick')); ui.flush(); },   // 末世：那一页倒平的一下轻震。原型的两圈水纹画在写死的坐标上，镜头早走远了，看不见，这里不画
     start() { if (raf !== null || off) return; last = clock.now(); raf = clock.raf(loop); if (nudge) nudge.resume(); }, stop() { hand.up(true); if (raf !== null) clock.caf(raf); raf = null; if (nudge) nudge.pause(); },
     /* 换主题、换配色：同一块画布，颜色全换，演到哪还在哪 */
-    dress(l, p, canvas) { if (off || (l === look && p === pal)) return; look = l; pal = p; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still }); if (canvas && scene.gl) swap(canvas); },
+    dress(l, p, canvas) { if (off || (l === look && p === pal)) return; look = l; pal = p; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still }); if (canvas && (scene.gl || scene.film)) swap(canvas); },
     hold(on) { flow.hold(on); }, revive(canvas) { if (!off) spare = canvas; }, get flat() { return !!die.flat; }, get busy() { return raf !== null; },
     geo() { const b = pet.box(); return { die: here(), rival: rival.at(), pet: { x: b.x, t: b.top, b: b.bottom, w: b.w, h: b.h } }; },
     /* 盖在上面的组件要谁做什么：只认真有的方法 */

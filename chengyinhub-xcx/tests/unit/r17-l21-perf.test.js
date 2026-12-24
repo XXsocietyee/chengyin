@@ -60,12 +60,12 @@ test('P1-4 轨迹:只在大地图 / 导航 / 原生雷达露出时发;读正文�
 
 test('P1-1 飞越:低端机传 lite,不挂模糊 / 毛玻璃、不放彩纸、状态循环 10Hz', () => {
   assert.match(read('pages/play/index.wxml'), /<cy-route-fly [^>]*lite="\{\{liteDevice\}\}"/);
-  const js = read('pages/play/components/route-fly/index.js');
+  const js = read('pages/playkit/components/route-fly/index.js');
   assert.match(js, /lite: \{ type: Boolean, value: false \}/);
   assert.match(js, /const STATE_MS_LITE = 100;/);
   assert.match(js, /this\.data\.reducedMotion \|\| this\.data\.lite\) return;/);
-  assert.match(read('pages/play/components/route-fly/index.wxml'), /\{\{lite \? 'is-lite' : ''\}\}/);
-  const wxss = read('pages/play/components/route-fly/index.wxss');
+  assert.match(read('pages/playkit/components/route-fly/index.wxml'), /\{\{lite \? 'is-lite' : ''\}\}/);
+  const wxss = read('pages/playkit/components/route-fly/index.wxss');
   assert.match(wxss, /\.is-lite \.op2__pop \{ filter:none; -webkit-backdrop-filter:none; backdrop-filter:none; \}/);
   assert.match(wxss, /\.is-lite \.m3cloud__i[^{]*\{ filter:none; \}/);
 });

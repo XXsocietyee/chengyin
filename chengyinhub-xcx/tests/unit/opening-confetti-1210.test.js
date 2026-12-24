@@ -84,13 +84,12 @@ function loadRouteFly(props) {
     require: Object.assign((p) => {
       if (p.endsWith('confetti.js')) return CF
       if (p.endsWith('motion-scale.js')) return require('../../utils/motion-scale.js')
-      if (p.endsWith('route-fly.js')) return require('../../pages/play/utils/route-fly.js')
+      if (p.endsWith('timeline.js')) return require('../helpers/route-fly.js')
       if (p.endsWith('deckle.js')) return {}
-      if (p.endsWith('fly-video.js')) return require('../../pages/play/utils/fly-video.js')
       if (p.endsWith('fly-sky.js')) return { ok: () => false, start: () => null, stop() {} }   // sky-d 1220 Skyline worklet 路径;此处是 WebView 行为
       throw new Error('unexpected require ' + p)
-    }, { async: (p) => { assert.ok(p.endsWith('/playkit/utils/confetti.js'), p); return { then(f) { f(CF); return { catch() {} } } } } }) }
-  vm.runInNewContext(read('pages/play/components/route-fly/index.js'), ctx)
+    }, { async: (p) => { assert.equal(p, '../../utils/confetti.js'); return { then(f) { f(CF); return { catch() {} } } } } }) }
+  vm.runInNewContext(read('pages/playkit/components/route-fly/index.js'), ctx)
   const inst = Object.assign({}, def.methods, {
     data: Object.assign({}, def.data, { glow: '#5AB8FF', reducedMotion: false, card: { city: 'c' }, look: 'stardust' }, props),
     sets: [],
@@ -118,14 +117,14 @@ test('组件:放一次;减弱动效 / 章间 / 对照截图不放', () => {
 })
 
 test('组件:拉回全线结束(tweenEnd)那一帧放,在路线卡之前', () => {
-  const src = read('pages/play/components/route-fly/index.js')
+  const src = read('pages/playkit/components/route-fly/index.js')
   assert.match(src, /if \(live && !leg && t >= tl\.tweenEnd\) this\._celebrate\(\)/)   // perf 第二轮:离散状态循环里判(live = 循环或动画在跑)
   assert.match(src, /scale: MS\.motionScale\(\)/, '慢放走 utils/motion-scale.js')
   assert.match(src, /require\('\.\.\/\.\.\/\.\.\/\.\.\/utils\/motion-scale\.js'\)/)
-  const wxml = read('pages/play/components/route-fly/index.wxml')
+  const wxml = read('pages/playkit/components/route-fly/index.wxml')
   assert.match(wxml, /<canvas type="2d" id="flyFx" class="op2__fx" wx:if="\{\{fx\}\}"/)
   assert.ok(wxml.indexOf('id="flyFx"') < wxml.indexOf('class="op2__popw'), '画布在路线卡之下')
-  assert.match(read('pages/play/components/route-fly/index.wxss'), /\.op2__fx \{[^}]*z-index:3; pointer-events:none;/)
+  assert.match(read('pages/playkit/components/route-fly/index.wxss'), /\.op2__fx \{[^}]*z-index:3; pointer-events:none;/)
   const pkg = JSON.parse(read('package.json'))
   assert.ok(!Object.keys(Object.assign({}, pkg.dependencies, pkg.devDependencies)).some((k) => /confetti/i.test(k)), '不引 canvas-confetti')
 })
