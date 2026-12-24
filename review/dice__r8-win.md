@@ -16,7 +16,7 @@
 - 别的都是两边都要：`layersOf`、`gone`、`tall`、`body`、`canvas2d`、`under`；`feel` 要留 `if (!gone)`，`lens` 要留 `lensAt = l`
 - 把握：读代码追到的；照上面收好以后，镜头往前 0.486、往旁边 0
 
-`run-ground/scene.js` 三处：`setMode` 用 `dice-integ` 的，里面 `viewOf(m, W, H)` 换成这一支的 `seat()`；插纸那行用 `dice-integ` 的，后面补上这一支 `gainBuf` 那一行；`soon`、`stop` 那处两边都要。照这样收，`run-ground` 3 份测试全过。
+`run-ground/scene.js` 三处：`setMode` 用 `dice-integ` 的，里面 `viewOf(m, W, H)` 换成这一支的 `seat()`；插纸那行用 `dice-integ` 的，后面补上这一支 `gainBuf` 那一行；`soon` 要 `dice-integ` 的，`stop` 要**这一支**的（它多还一块画布 `glow`，留错了会漏掉不还）。照这样收，`run-ground` 3 份测试全过。
 
 ## 图
 最后补的 8 对原尺寸图都看了（末世五对，城市、星尘、纸本各一）。光、骰子、宠物都对得上。还明显不一样的：

@@ -5,7 +5,7 @@
 
 | 脚本 | 多少种 | 不对 |
 |---|---|---|
-| `hurry.js` 错了马上改 | 6708 | @@H |
+| `hurry.js` 错了马上改 | 6708 | 0 |
 | `swap.js` 连点不同的题 | 168 | 0，最多两块画布；开关 40 次内存稳住，不剩定时器 |
 | `again.js` 重新来过 | 48 | 0 |
 | `petwait.js` 宠物不来、不回话、被打断 | 648 | 0 |
@@ -17,8 +17,9 @@
 更早一版（questions-integ 9d59661ab 加四个旧提交）也整套跑过，同样全过。
 
 ## 旧测试
-`tests/playrun` 67 份 → 63 份过。红的：
+`tests/playrun` 68 份 → 63 份过。红的：
 - `m7-e/story-die`、`story-page/page`、`m7-i/page`：`feat/dice-run` 自己也红
+- `feel/open`：多出来的 9 条，guard 带来的，见 `dice__guard.md`
 - `guard/hands`：多出来的，只是测试按的位置，挪了就 36 样全过，见 `dice__guard.md`
 - `m5-2/wiring`：`feat/dice-run` 红，合好以后绿了
 
