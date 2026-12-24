@@ -37,7 +37,7 @@ function box(w) {
     return q
   }
   const sel = page.selectComponent
-  page.selectComponent = (s) => { const m = /^#echo-(\d+)$/.exec(s); if (!m) return sel(s); const r = rows().find((x) => x.p.kind === 'stopdone' && String(x.p.nodeId) === m[1]); return r ? { spot: (f) => setImmediate(() => { const k = rect(r); f({ left: 24, top: k.top + 10, width: 12, height: 12 }) }) } : null }
+  page.selectComponent = (s) => { const m = /^#echo-(\d+)$/.exec(s); if (!m) return sel(s); const r = rows().find((x) => x.p.kind === 'stopdone' && String(x.p.nodeId) === m[1]); return r && r.y + r.h > b.top && r.y < b.top + VH ? { spot: (f) => setImmediate(() => { const k = rect(r); f({ left: 24, top: k.top + 10, width: 12, height: 12 }) }) } : null }
   return b
 }
 /** 章底那一块：真的 story-side，看不看得见按盒子滚到哪算 */
@@ -77,12 +77,13 @@ function layers(w) {
 async function start(o) {
   o = Object.assign({ dice: true, rolls: [15, 19, 18] }, o)
   let real = null; const make = H.makePage; H.makePage = (c, r) => { H.makePage = make; real = c.arrive; return make(c, r) }
-  const serve = o.body; if (o.cut) o.body = (d) => { if (serve) serve(d); d.chapters.forEach((c) => { const n = c.blocks.findIndex((b) => b.type === 'node' && !(d.nodes.find((x) => x.nodeId === b.nodeId) || {}).done); if (n >= 0) c.blocks = c.blocks.slice(0, n + 1) }) }   // 真服务器只给到第一个没做完的站
+  const serve = o.body; let far = false; o.body = (d) => { if (far) d.routeState.sessionId = '71'; if (serve) serve(d); if (o.cut) d.chapters.forEach((c) => { const n = c.blocks.findIndex((b) => b.type === 'node' && !(d.nodes.find((x) => x.nodeId === b.nodeId) || {}).done); if (n >= 0) c.blocks = c.blocks.slice(0, n + 1) }) }   // 真服务器只给到第一个没做完的站
   const w = await open(o), page = w.page; w.lag = 0; w.box = box(w); w.side = side(w)
   const send = w.app.sendRequest; w.app.sendRequest = (r) => (w.lag ? setTimeout(() => send(r), w.lag) : send(r))
   // 到站走真的 arrive：请求发出去，回执按假服务器的样子回
   const come = page.arrive; w.deaf = false
-  const raw = w.app.sendRequest; w.app.sendRequest = (r) => { if (r.url === '/api/play/action-context') { r.success({ code: 200, data: { routeSessionId: String(page._routeState.sessionId), expectedRouteVersion: w.done.size + 1 } }); return undefined } if (r.url !== '/api/play/arrive') return raw(r); w.log.push('POST ' + r.url); const q = typeof r.data === 'string' ? JSON.parse(r.data) : r.data; setTimeout(() => {
+  const raw = w.app.sendRequest; w.app.sendRequest = (r) => { if (r.url === '/api/play/action-context') { r.success({ code: 200, data: { routeSessionId: String(page._routeState.sessionId), expectedRouteVersion: w.done.size + 1 } }); return undefined } if (r.url !== '/api/play/arrive' && r.url !== '/api/play/action-receipt') return raw(r);   // 没说清送没送到的，再点一次先问原来那一份
+    w.log.push('POST ' + r.url); const q = typeof r.data === 'string' ? JSON.parse(r.data) : r.data; setTimeout(() => {
     if (w.deaf) { r.fail({ errMsg: 'request:fail' }); return }
     const done = page.onComplete; let got = null; page.onComplete = (_, d) => { got = d }; come(q.nodeId); setTimeout(() => { page.onComplete = done; r.success({ code: 200, intentTerminal: true, data: got }) }, 20) }, w.lag); return undefined }
   page.arrive = real; page._playOwner = '1'; page._boundPlayOwner = () => '1'
@@ -91,6 +92,7 @@ async function start(o) {
   /** 每 50 毫秒看一眼（页面里的时间） */
   w.film = () => { const t0 = Date.now(), l = []; let on = true; (async () => { let next = t0; while (on) { if (Date.now() >= next) { l.push({ at: Date.now() - t0, up: layers(w), top: Math.round(w.box.top) }); next += 50 } await sleep(2) } })(); return { l, t0, stop() { on = false; return l } } }
   w.line = (l) => { const o = []; l.forEach((x) => { const s = x.up.join('+') + '@' + x.top; if (!o.length || o[o.length - 1].s !== s) o.push({ s, at: x.at }) }); return o.map((x) => x.at + ' ' + x.s).join(' → ') }
+  const begin = w.opening; w.opening = async () => { await begin(); far = true; page.loadData(); await sleep(40) }   // 局号要像真的：有局号才会在到站以前先重读一次路线
   w.clear = () => page.setData({ 'chapterGate.show': false, 'storyIntro.show': false })
   const shut = w.close; w.close = () => { w.side.stop(); shut() }
   return w

@@ -7,6 +7,7 @@ const { createStepCheck } = require('../core/step-check.js')
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
 const CALM = 4, LOOKS_MAX = 40   // 新铺的那一行进场时从 .95 放大到 1：连着四次量到一样才算站稳，最多量两秒
+const NEXT = 48               // 下一站的卡离屏底至少这么多
 const DOT = 12                // 行首小记号的宽，网页 echo.css .ec-m
 const FOLD_MS = 900           // 外壳没说收完，最多等这么久
 const STEPS = ['match', 'classify', 'sort', 'hangman']   // 服务器一步一判的四种
@@ -35,7 +36,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   const m = {
   /* ---------- 开、换、关 ---------- */
   _quizOpen(key, kit, stop) {
-    const node = this.data.advancedPlay.node || {}, q = this._quizNow = { key, kit, type: kit.type, nodeId: str(node.nodeId), stop, at: Date.now(), hints: [] }
+    const node = this.data.advancedPlay.node || {}, q = this._quizNow = { key, kit, type: kit.type, nodeId: str(node.nodeId), stop, at: Date.now(), hints: [], top: this._storyTop }
     this._quizDid = Object.assign({}, this._quizDid, { [q.nodeId]: true }); this._quizAsk(q.nodeId)
     if (this._quizLaid && this._quizLaid.id === q.nodeId) this._quizLaid = null
     this.setData({ 'quiz.lock': true })                       // 决定开题这一刻就锁住，手上的惯性也停
@@ -104,6 +105,7 @@ function methods({ passed, lookOf, mineMap, req }) {
       if (!node || typeof node.scrollTo !== 'function' || !r || !(r.height > 0)) { end(false); return }
       const to = Math.max(0, Math.round(box.scrollTop + r.bottom - h * 520 / 844)), far = Math.abs(to - box.scrollTop) > 1
       if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })   // 不用滚也叫一次：正在滑的停下来
+      if (!soft && this._quizNow) this._quizNow.top = far ? to : box.scrollTop
       end(far)
     })
   },
@@ -195,13 +197,13 @@ function methods({ passed, lookOf, mineMap, req }) {
       this._quizKeep(q, p.text)
       this._quizLast = { nodeId: q.nodeId, at: Date.now() }
     }
-    this.setData({ 'quiz.show': false, 'quiz.veil': false, 'quiz.lock': false, 'quiz.lo': 1, 'quiz.hi': 0, 'quiz.ms': 0 })   // 故事一下子就在底下，不淡入
+    this.setData({ 'quiz.show': false, 'quiz.veil': false, 'quiz.lock': false, 'quiz.lo': 1, 'quiz.hi': 0, 'quiz.ms': 0 }, () => { const l = this._quizLaid; if (l && l.id === q.nodeId) { this._quizStay(l.scroll == null ? l.keep : l.scroll); if (l.top == null) this._quizMark(l, TRIES) } })   // 故事一下子就在底下，不淡入
     clearTimeout(this._quizF)
     this._quizF = setTimeout(() => {
       if (this._quizNow === q && q.more && this._quizOn()) { this._quizDrop(); this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain() } else if (!this.data.quiz.show && this.data.quiz.data && (!this._quizNow || this._quizNow === q)) this.setData({ 'quiz.data': null })
     }, FLY_MS)
     if (q.more) return
-    const go = () => { if (now.readyForBase) { this._quizRest(); this.continueStoryGame() } else this._quizBack(false) }   // 没过又不能往下走：现有的终局和重试接着办
+    const go = () => { if (now.readyForBase || this.data.dice.on && passed(q.kit)) { this._quizRest(); this.continueStoryGame() } else this._quizBack(false) }   // 没过又不能往下走：现有的终局和重试接着办
     if (this._quizShow(q)) this._afterR5Verdict = go; else go()
   },
 
@@ -218,7 +220,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     if (!now.readyForBase && !(this._quizRaw && this._quizRaw.readyForBase)) return
     q.laid = true
     this._quizKeep(q, r.text)
-    this._quizLaid = { id: q.nodeId }
+    this._quizLaid = { id: q.nodeId, ch: str((this.data.chapter || {}).id), keep: q.top }
     clearTimeout(this._quizG)
     this._quizG = setTimeout(() => this._quizUnlay(q.nodeId), 20000)
     this.openChapterFull(); this._quizSpot(q, TRIES)
@@ -242,7 +244,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     const l = this._quizLaid, h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667, c = l && this.selectComponent('#echo-' + l.id)
     const end = (r) => this._quizRects([], (box) => cb(box, r, h * 276 / 844))
     if (l && !this.data.dice.on) { this._quizTick(l.id, end); return }
-    if (!c || !c.spot) { cb(null, null, 0); return }
+    if (!c || !c.spot) { this._quizRects([], (box) => cb(box, null, h * 276 / 844)); return }   // 列表里不在屏上的行没有组件，量不到
     c.spot(end)
   },
   /** 那一站完成卡上的勾在哪 */
@@ -257,7 +259,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     this._quizHome((box, r, want) => {
       if (this._quizNow !== q || q.done || !this._quizLaid) return
       const again = () => { if (left > 0) setTimeout(() => this._quizSpot(q, left - 1), TRY_MS) }
-      if (!box || !box.node || !r) { again(); return }
+      if (!box || !box.node || !r) { if (box) this._quizLost(box, q.top); again(); return }
       const to = Math.max(0, Math.round(box.scrollTop + r.top - want)), far = Math.abs(to - box.scrollTop) > 1
       if (far && q.went !== to && left > 0) { q.went = to; box.node.scrollTo({ top: to, animated: false }); again(); return }
       Object.assign(this._quizLaid, { top: r.top, scroll: box.scrollTop })
@@ -271,11 +273,70 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizPin() {
     const l = this._quizLaid
     if (!l) return false
+    if (this.data.dice.on && l.ch !== str((this.data.chapter || {}).id)) return false
+    if (l.top == null && this.data.dice.on) { this._quizLater(l); return true }
     if (l.top != null) this._quizHome((box, r) => {
-      if (!box || !box.node || !r || this._quizNow || Math.abs(box.scrollTop - l.scroll) > 2 || Math.abs(r.top - l.top) <= 1) return
-      box.node.scrollTo({ top: Math.round(box.scrollTop + r.top - l.top), animated: false })
+      if (!box || !box.node || this._quizNow && !this._quizNow.done || this._quizLaid !== l) return
+      if (this._quizLost(box, l.scroll)) { this._quizLater(l); return }
+      if (!r || Math.abs(box.scrollTop - l.scroll) > 2) return
+      if (Math.abs(r.top - l.top) > 1) { l.scroll = Math.round(box.scrollTop + r.top - l.top); box.node.scrollTo({ top: l.scroll, animated: false }) }
+      this._quizNext(l, r.top)
     })
     return true
+  },
+  _quizLater(l) { l.late = (l.late || 0) + 1; if (l.late < 2 * TRIES) setTimeout(() => { if (this._quizLaid === l && !this._playDisposed) this._quizPin() }, TRY_MS) },
+  /** 「继续」点得快，外壳还没量完就收了：现在停在哪、那一行在哪，补记一次 */
+  _quizMark(l, left) {
+    setTimeout(() => this._quizHome((box, r) => {
+      if (this._quizLaid !== l || l.top != null || this._playDisposed) return
+      if (box && r && !this._quizLost(box, l.keep)) Object.assign(l, { top: r.top, scroll: box.scrollTop }); else if (left) this._quizMark(l, left - 1)
+    }), TRY_MS)
+  },
+  /** 滚动区自己回到了最上面（手机上整章重铺以后会）：放回 top。true = 放了 */
+  _quizLost(box, top) {
+    if (!box || !box.node || !this.data.dice.on || !(top > 2) || box.scrollTop >= 1) return false
+    box.node.scrollTo({ top, animated: false })
+    return true
+  },
+  /** 同一章重铺了一遍，或者题刚收走：还停在 top。先直接放一次，免得露出最上面那一帧；手机上晚一拍才回到 0，再看两眼 */
+  _quizStay(top) {
+    if (!this.data.dice.on || !(top > 2)) return
+    const n = this._quizStayN = (this._quizStayN || 0) + 1, ch = str((this.data.chapter || {}).id)
+    const look = (left) => this._quizRects([], (box) => {
+      if (n !== this._quizStayN || this._playDisposed || !box || ch !== str((this.data.chapter || {}).id)) return
+      if (box.node) this._quizBox = box.node
+      this._quizLost(box, top)
+      if (left) setTimeout(() => look(left - 1), TRY_MS)
+    })
+    if (this._quizBox && typeof this._quizBox.scrollTo === 'function') this._quizBox.scrollTo({ top, animated: false })
+    look(3)
+  },
+  /** 这一站真的走完、下一站的卡铺出来了：卡整个露出来。中间的话太长、一屏放不下，就只滚到做完那一行贴着顶，不把没读的滚过去 */
+  _quizNext(l, top) {
+    const ps = this.data.chapterParas || [], at = ps.findIndex((p) => p.kind === 'stopdone' && str(p.nodeId) === l.id), next = ps.slice(at + 1).find((p) => p.kind === 'game' || p.kind === 'kit')
+    if (l.next || at < 0 || !next || !(this.data.nodes || []).some((n) => n.done && str(n.nodeId) === l.id)) return
+    l.next = true
+    const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667, room = top - ((this.data.chrome || {}).contentTop || 60) - 71
+    this._quizRects(['#chapter-game-' + next.nodeId], (box, [r]) => {
+      if (!box || !box.node || Math.abs(box.scrollTop - l.scroll) > 2) return
+      const by = Math.min(room, r && r.height > 0 ? r.bottom - h + NEXT : room)
+      if (by > 1) box.node.scrollTo({ top: Math.round(box.scrollTop + by), animated: !this.data.reducedMotion })
+    })
+  },
+  /** 掷骰：做完的题去到站，等的时候停在做完那一屏，不出那张老卡。没到成的才出来，重试、申诉都在它上面。true = 接住了 */
+  _quizCome(node) {
+    const id = str(node.nodeId)
+    if (!this.data.dice.on || !this.data.chapterFull || !(this._quizDid || {})[id]) return false
+    this._quizCame = id
+    this.onSheetGoTap()
+    if (!this._arrivalWriteInFlight) this._quizLand(id)
+    return true
+  },
+  _quizLand(nodeId) {
+    const id = str(nodeId), n = (this.data.nodes || []).find((x) => str(x.nodeId) === id)
+    if (this._quizCame !== id) return
+    this._quizCame = ''
+    if (!this._playDisposed && n && !n.done) this.setData({ 'sheet.show': true, sheetOut: false })
   },
   /** 铺正文时，这一站先算做完 */
   _quizNodes(nodes) {

@@ -86,7 +86,7 @@ function methods(req) {
     if (!passed(kit) && (kit.terminal || kit.finished)) return state
     const wait = Object.assign({}, state, { quiz: 'wait', show: !this.data.chapterFull && state.show, card: false, pop: false })
     // 早就做完、只差继续的：页面马上接着走，不把题再打开一遍
-    if (state.readyForBase && passed(kit) && !this.data.isPreview) return this.data.chapterFull ? this._quizHold(key, LEFT_MS, wait) : state
+    if (state.readyForBase && passed(kit) && !this.data.isPreview) { if (this.data.chapterFull && this.data.dice.on) { this._quizRest(key); return wait } return this.data.chapterFull ? this._quizHold(key, LEFT_MS, wait) : state }
     if (!this._quizC) return this._quizFetch() ? this._quizHold(key, PACK_MS, wait) : state
     if (!this._quizC.kindOf(kit, lookOf(this.data.lookClass))) return state
     const left = this._quizLeft(kit)
@@ -158,12 +158,19 @@ function methods(req) {
     this._kitStartFull = ''
     const ready = this.data.playKit.readyForBase
     this._quizDrop()
-    if (ready) this._quizRest(); else this.setData({ 'playKit.quiz': '' })
+    if (ready) this._quizRest(); else if (!(this.data.dice.on && this.data.chapterFull && this.data.advancedPlay.node)) this.setData({ 'playKit.quiz': '' })   // 开了掷骰的：页面接着就把 kit 收掉，中间不露老面板
   },
-  _quizRest() {
-    const key = this._quizKey(this.data.playKit.kit)
+  /** 点了继续还没走成。开了掷骰的：题已经过了，老面板不出，停在做完那一屏接着等；上一次没成就自己再走一次 */
+  _quizRest(id, n) {
+    const key = id || this._quizKey(this.data.playKit.kit)
     clearTimeout(this._quizL)
-    this._quizL = setTimeout(() => { const n = this.data.playKit || {}; if (!this._playDisposed && n.quiz && n.kit && this._quizKey(n.kit) === key) this._quizBack(false) }, LEFT_MS)
+    this._quizL = setTimeout(() => {
+      const k = this.data.playKit || {}
+      if (this._playDisposed || !k.quiz || !k.kit || this._quizKey(k.kit) !== key) return
+      if (!this.data.dice.on || !passed(k.kit) || !k.readyForBase && n > 1) { this._quizBack(false); return }
+      this._quizRest(key, (n || 0) + 1)
+      if (!this._advancedReadyIntent) this.continueStoryGame()
+    }, LEFT_MS)
   },
   /** 骰子收起来了，题还开着：换成页面根上那一个 */
   _quizMove() {
@@ -186,6 +193,9 @@ function methods(req) {
   _quizParas() {},
   _quizNodes(nodes) { return nodes },
   _quizPin() { return false },
+  _quizStay() {},
+  _quizCome() { return false },
+  _quizLand() {},
   _quizFold() { return false },
   /** 提示阶梯读回来了 */
   _quizLadder(p) { if (p && p.then) p.then(() => { if (this._quizNow) this._quizSync({ hintOn: this._quizHintOn() }) }, () => {}) },
