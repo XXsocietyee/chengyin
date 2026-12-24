@@ -38,7 +38,7 @@ const INIT = () => {
   const P2 = CanvasRenderingContext2D.prototype, i0 = P2.drawImage; P2.drawImage = function (c, ...x) { owed.forEach((_, gl) => { if (gl.canvas === c) pay(gl); }); return i0.call(this, c, ...x); };
   Element.prototype.setPointerCapture = () => {}; Element.prototype.releasePointerCapture = () => {};
   let el = null; window.HAND = (t, x, y) => { const r = document.querySelector('#ph').getBoundingClientRect(), p = [r.left + x, r.top + y]; if (t === 'down') el = document.elementFromPoint(...p); if (el) el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: p[0], clientY: p[1] })); if (t === 'up') el = null; };
-  let v = 20261224; Math.random = () => (v = (v * 48271) % 2147483647) / 2147483647;   // 随机定死，重拍一样
+  let v = 20261224; Math.random = () => (v = (v * 48271) % 2147483647) / 2147483647;   // 题里的随机定死
   window.STATE = () => {
     const x = JN.X(), o = { x: x ? x.ph : null, wrong: S.wrong, hp: ST().hp }; if (!x) { o.left = !!document.querySelector('.jn'); return o; }
     if (x.kind.id === 'sorting') { const G = x.ph === 'play' && JN.test.sorting.G(); if (G) Object.assign(o, { st: G.ph, can: G.ph === 'draw', tip: G.tip.slice(), rows: G.L.rows.map((r) => ({ y0: r.y0, y1: r.y1, cx: r.cx, w: r.w, ok: r.cls === G.round ? 1 : -1 })), lock: G.lock, top: G.L.top, bot: G.L.bot }); }
@@ -51,7 +51,7 @@ const FONT = async () => { const L = [['PingFang SC', 'NotoSansCJKsc'], ['Songti
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'], env: { ...process.env, FC_LANG: 'zh-cn' } }), p = await b.newPage({ viewport: { width: 1300, height: 940 }, deviceScaleFactor: 2 }), errs = [], rows = [];
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'], env: { ...process.env, FC_LANG: 'zh-cn' } }), p = await b.newPage({ viewport: { width: 1300, height: 941 }, deviceScaleFactor: 2 }), errs = [], rows = [];
   p.on('pageerror', (e) => errs.push(e.message));
   await p.clock.install({ time: 1.7e12 }); await p.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await p.evaluate(INIT); await p.evaluate(FONT);
   await p.addStyleTag({ content: '#ph{border-radius:0!important;-webkit-mask-image:none!important;mask-image:none!important}' });
@@ -59,11 +59,11 @@ const FONT = async () => { const L = [['PingFang SC', 'NotoSansCJKsc'], ['Songti
   await p.evaluate(([k, l, d]) => { RP.set(0, l, ''); QUIZ.open(k, l, GAMES.findIndex((g) => g.id === '9900001'), null, d); }, [kind, look, Q]);
   for (let i = 0; i < 400 && !(await p.evaluate(() => !!JN.X())); i += 1) await p.clock.runFor(16);
   const clip = await p.evaluate(() => { const r = document.querySelector('#ph').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; });
-  console.log(CN, NO, '框', JSON.stringify(clip)); if (clip.width !== W || clip.height !== H || clip.x % 0.5 || clip.y % 0.5) throw new Error('框不是 390×867');
+  console.log(CN, NO, '框', JSON.stringify(clip)); if (clip.width !== W || clip.height !== H || clip.x % 1 || clip.y % 1) throw new Error('框不是 390×867，或者没落在整像素上');
   await p.evaluate(() => { if (JN.X().kind.id === 'sorting') PAY(false); });
   let t = 0, z = 0, odd = 0, ph = 'open', at = null, over = 0; const st = () => p.evaluate(() => STATE());
   // 走一帧。成品刚摆好的那一帧不推动画，图还在原地
-  const tick = async () => { odd ^= 1; await p.clock.runFor(odd ? 17 : 16); const s = await p.evaluate(([f, was]) => { const x = JN.X(), n = x ? x.ph : ''; PUMP(n === 'read' && was !== 'read' ? 0 : f); return n; }, [F, ph]); t += F; over = s === 'read' && ph !== 'read' ? 1 : 0; ph = s; };
+  const tick = async () => { odd ^= 1; await p.clock.runFor(odd ? 17 : 16); const s = await p.evaluate(([f, was]) => { const x = JN.X(), n = x ? x.ph : ''; if (S.world && S.world.flashAt) { S.world.flashAt = 1e9; S.world.strobe = []; } /* 末世不打闪，和网页自己翻页、掷骰时一个办法 */ PUMP(n === 'read' && was !== 'read' ? 0 : f); return n; }, [F, ph]); t += F; over = s === 'read' && ph !== 'read' ? 1 : 0; ph = s; };
   const wake = () => p.evaluate(() => PAY(true));
   const to = async (ms) => { while (z + ms - t > F * 1.5) await tick(); await wake(); await tick(); };
   const until = async (f, why, max = 20000) => { for (let i = 0; i < max; i += F) { const s = await st(); if (f(s)) { z = t; return s; } await tick(); } throw new Error(`等不到${why}：${JSON.stringify(await st())}`); };
