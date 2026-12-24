@@ -3,26 +3,32 @@
 // 一段文字 = 一个 run：沿着行走的长度叫 a，写到哪叫 s；dw 停了多久，tw 什么时候写的，gone 退掉多少，lo 松手以后退回到哪。
 // 不碰画布和 wx。Model({ W, top, bottom, look, measure(字,字号,粗细), reduced, data, now(), on(名字, 值), kept })，kept 是上次没写完就返回时 save() 给的那份
 const { clamp, mix, smooth } = require('../../q-kit/u.js');
+const { breath, demos } = require('../../q-kit/still.js');
 const { cells, flow, even, punct, TAIL } = require('./type.js');
+const { cuts, SMALL } = require('../../q-kit/break.js');
 
 const BIN = 4;
 const HOLD = 0.42;      // 等结果时，写完以后的动作停在这一刻
 
 const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
+/** 版心：左右各空多少。开了掷骰的左边空 44：安卓从屏边往右划就是返回，字从 28 起手会被抢走。没开的照旧 */
+const pad = (w, dice) => { const r = w < 350 ? 24 : 28; return { l: dice === false ? r : 44, r }; };
+
 function Model(o) {
-  const LX = o.W < 350 ? 24 : 28;
-  const TW = o.W - LX * 2;
+  const LX = pad(o.W, o.dice).l;
+  const TW = o.W - LX - pad(o.W, o.dice).r;
   const TOP = o.top;
   const BOT = o.bottom;
   const mat = o.look;
   const bold = mat === 'paper' ? 400 : 600;   // 楷体只有一种粗细，网页也不加粗；写 600 会被系统描粗
   const sparks = mat === 'survival' || mat === 'cyber';
   const rate = () => (o.reduced || z.hurry ? 6 : 1);
+  const shows = demos();
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const z = {
-    v: 0, st: 'in', runs: [], m: null, prev: null, cur: null, z: null, data: null, S: 0, Y: 0, G: 0, pulse: 0, C: [o.W / 2, (TOP + BOT) / 2], hy: [-9, -9], ex: 11, rp: new Float32Array(24), ri: 0, rx: -99, ry: -99, pt: [],
+    v: 0, st: 'in', runs: [], m: null, prev: null, cur: null, z: null, data: null, S: 0, Y: 0, G: 0, dim: 0, C: [o.W / 2, (TOP + BOT) / 2], hy: [-9, -9], ex: 11, rp: new Float32Array(24), ri: 0, rx: -99, ry: -99, pt: [],
     mem: {}, path: [], t0: o.now(), act: 0, hint: '', touched: false, dn: false, up: 0, lost: null, half: null, left: false, lure: null, wait: 0, ready: null, fits: true,
   };
 
@@ -32,7 +38,9 @@ function Model(o) {
     r.text.split('\n').forEach((par) => {
       if (!par) return;
       const cs = cells(par, fs, (c) => o.measure(c, fs, wt));
-      (fair ? even : flow)(cs, TW).forEach((ab) => {
+      // 小屏上按词断，括号里尽量不断；390 照网页
+      const rows = o.W < SMALL ? cuts(cs.map((c) => c.c), cs.map((c) => c.w), TW, { line: 4, even: fair ? 1 : 8 }).cuts : (fair ? even : flow)(cs, TW);
+      rows.forEach((ab) => {
         let w = 0;
         const a = cs.slice(ab[0], ab[1]).map((c) => { const q = { c: c.c, x: w, w: c.w }; w += c.w; return q; });
         r.lines.push({ y: 0, x: LX, w, a0: r.L, cs: a });
@@ -94,6 +102,15 @@ function Model(o) {
     o.on('keys', z.m.o.map((r) => ({ i: r.i, x: LX - 10, y: r.y - 4, w: TW + 20, h: Math.max(44, r.h + 8), t: r.text, on: r === z.lost })));
   }
 
+  // 小屏。末世的纸片边上是毛的：多盖几个像素才盖得全第一个字；前面的引号、括号跟着一起盖
+  function chip(r, c0) {
+    const i = c0.findIndex((c) => TAIL.indexOf(c.c) < 0 && c.c !== '"' && c.c !== "'");
+    const q = c0[Math.max(0, i)];
+    const s = Math.min(q.x + q.w + r.fs * 0.2, r.L > r.fs * 2 ? r.L * 0.75 : r.L * 0.45);
+    r.dw.fill(0.3, 0, Math.ceil(s / BIN) + 1);   // 涂满，不留石头的麻点
+    return s;
+  }
+
   function start(d, prev) {
     const u = fit(d, prev);
     if (!u) { z.fits = false; return false; }
@@ -107,6 +124,7 @@ function Model(o) {
       const c0 = r.lines[0].cs;
       const q = c0[c0.length > 2 && TAIL.indexOf(c0[0].c) >= 0 ? 1 : 0];
       r.s0 = Math.min(q.x + q.w + (sparks ? 0 : 2), r.L * 0.45);
+      if (mat === 'survival' && o.W < SMALL) r.s0 = chip(r, c0);
       r.lo = r.s0;
       r.gone = 1;
       if (old && old[r.id]) r.dw.set(old[r.id].slice(0, r.dw.length));
@@ -201,9 +219,10 @@ function Model(o) {
     wake();
   }
   function ripple(X, Y, k) { z.rx = X; z.ry = Y; z.rp.set([X, Y, o.now() - z.t0, k], (z.ri++ % 6) * 4); }
-  /** 示范：一句往前探一小截，自己退回去 */
+  /** 示范：一句往前探一小截，自己退回去。最多两次，碰过就不再出 */
   function demo() {
-    if (z.st !== 'go' || z.left || z.dn || z.auto || z.lure || o.reduced) return false;
+    if (z.st !== 'go' || z.left || z.dn || z.auto || z.lure || o.reduced || z.touched || !shows.can()) return false;
+    shows.did();
     z.lure = { t: o.now(), i: z.nth = ((z.nth == null ? -1 : z.nth) + 1) % z.m.o.length, n: 1 };
     wake();
     return true;
@@ -262,7 +281,7 @@ function Model(o) {
     m.o.forEach((r) => { r.gone = 0; r.s = r.lo; });
     z.st = 'go';
     z.tg = now;
-    if (!z.touched && !o.reduced) z.lure = { t: now + 1.4, i: 0, n: m.o.length * 3 };
+    if (!z.touched && !o.reduced) { z.lure = { t: now + 1.4, i: 0, n: 1 }; shows.did(); }
   }
   function write(c, dt, now) {
     const to = z.dn ? aim(c, z.fx, z.fy) : c.L;
@@ -322,9 +341,9 @@ function Model(o) {
     c.s = c.L + 40;
     c.gone = 0;
     z.sent = c;
+    z.pt.forEach((q) => { q.l = Math.min(q.l, 0.3); });   // 写完了，飞着的灰和火星赶紧落完
     z.m.o.forEach((r) => { if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
     Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, lost: null, half: null, lure: null });
-    if (mat === 'stardust') ripple(z.C[0], z.C[1], 1.3);
     if (quiet) return;
     o.on('feel', mat === 'survival' ? 'snap' : 'touch');
     o.on('say', '在等结果');
@@ -336,8 +355,7 @@ function Model(o) {
     const c = z.cur;
     c.lo = tail(c);
     c.s = Math.min(c.s, c.L);
-    Object.assign(z, { st: 'go', lost: c, cur: null, up: o.now() - 1, G: 0, pulse: 0 });
-    if (!o.reduced) z.lure = { t: o.now() + 1, i: 0, n: 2 };
+    Object.assign(z, { st: 'go', lost: c, cur: null, up: o.now() - 1, G: 0, dim: 0 });
     keys();
     o.on('say', '没交上，点一下再交');
     wake();
@@ -361,14 +379,9 @@ function Model(o) {
     // 按钟走，不按帧累加，掉帧时快慢才和网页一样；没回来就停在 HOLD，等了多久记在 wait 里
     if (!z.ready) z.wait = Math.max(z.wait, now - z.tc - HOLD);
     const t = (now - z.tc - z.wait) * rate();
-    // 等结果：刚写的这句一直没干，湿的那一段来回走；石头上是裂缝里的金线一明一暗
-    const late = now - z.tc - 0.7;
-    if (!z.ready && late > 0 && !o.reduced) {
-      z.pulse = 0.5 - 0.5 * Math.cos(late * 3.4);
-      const at = ((late / 1.5) % 1) * c.dw.length;
-      for (let b = Math.max(0, Math.floor(at) - 6); b < Math.min(c.dw.length, at); b += 1) c.tw[b] = now;
-      if (mat === 'survival' && rnd() < dt * 26) puff(pos(c, Math.max(0, at) * BIN), 1);
-    } else z.pulse *= Math.max(0, 1 - dt * 5);
+    // 等结果：刚写的这句停住，等久了整句慢慢明暗，没有东西跑
+    for (let i = 3; i < 24; i += 4) z.rp[i] *= Math.exp(-dt * 10);   // 手带起来的水纹赶紧平
+    z.dim = !z.ready && !o.reduced ? breath(now - z.tc) : z.dim * Math.max(0, 1 - dt * 5);
     z.G = Math.max(z.G, smooth(0.05, 1.1, t));
     z.m.o.forEach((r) => { if (r !== c) r.gone = mix(r.g0, 1, smooth(0, 0.8, t)); });
     const fade = smooth(0.55, 1.05, t);
@@ -449,4 +462,4 @@ function Model(o) {
   };
 }
 
-module.exports = { Model, lines };
+module.exports = { Model, pad, lines };

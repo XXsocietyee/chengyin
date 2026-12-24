@@ -24,28 +24,37 @@ function createShake() {
     return { x: m > 1.5 ? -x * dt * 210 : 0, y: m > 1.5 ? y * dt * 210 : 0, m, tilt }
   }
 }
-/** 按住屏幕来回晃：手往右猛地一带，球往左跑；整块场地跟着手挪一点。点一下是朝那边推一把 */
-function createHand(push) {
-  let h = null; const O = [0, 0], OT = [0, 0]
+/** 手指直接玩球（单位都是设计像素）。按在球上就抓住，松手甩出去；从别处划过来碰到球，把它拨走；点一下，球朝那儿跳。
+    sim 要有 b、over、hold(点|null)、fling(vx, vy)、push(x, y)。回的字是刚做成的那件事：grab / bat / fling / tap / '' */
+function createHand(sim, R) {
+  let h = null, bat = -1e9
+  const speed = (q) => { const a = q[0], z = q[q.length - 1], t = Math.max(0.016, (z[2] - a[2]) / 1000); return [(z[0] - a[0]) / t, (z[1] - a[1]) / t] }
+  const add = (p) => { h.q.push(p); while (h.q.length > 2 && p[2] - h.q[0][2] > 90) h.q.shift() }   // 出手快慢只看最后 90 毫秒
   return {
-    O,
     get on() { return !!h },
-    down(x, y, t) { h = { s: [x, y], p: [x, y, t], v: [0, 0], far: 0 } },
-    move(x, y, t) {
-      if (!h) return false
-      const dt = Math.max(0.006, (t - h.p[2]) / 1000), a = Math.min(1, dt / 0.03)
-      const nx = h.v[0] + ((x - h.p[0]) / dt - h.v[0]) * a, ny = h.v[1] + ((y - h.p[1]) / dt - h.v[1]) * a
-      h.far = Math.max(h.far, Math.hypot(x - h.s[0], y - h.s[1]))
-      push(-(nx - h.v[0]) * 0.8, -(ny - h.v[1]) * 0.8)
-      h.v = [nx, ny]; h.p = [x, y, t]
-      OT[0] = clamp((x - h.s[0]) * 0.34, -30, 30); OT[1] = clamp((y - h.s[1]) * 0.34, -30, 30)
-      return h.far > 14
+    get held() { return !!(h && h.held) },
+    down(x, y, t) {
+      h = { s: [x, y], p: [x, y, t], q: [[x, y, t]], far: 0, held: !sim.over && Math.hypot(x - sim.b.x, y - sim.b.y) < R + 26 }
+      if (h.held) sim.hold([x, y]); return h.held ? 'grab' : ''
     },
-    /** 抬手：没怎么动就是点了一下，回点的位置 */
-    up() { const q = h; h = null; return q && q.far < 9 ? q.s : null },
-    drop() { h = null; O[0] = O[1] = OT[0] = OT[1] = 0 },
-    sway(x) { if (!h) OT[0] = x },
-    tick(dt) { for (let i = 0; i < 2; i++) { if (!h) OT[i] *= Math.exp(-dt * 14); O[i] += (OT[i] - O[i]) * (1 - Math.exp(-dt * 26)) } },
+    move(x, y, t) {
+      if (!h) return ''
+      const o = h.p, b = sim.b, dx = x - o[0], dy = y - o[1], L = dx * dx + dy * dy
+      h.p = [x, y, t]; h.far = Math.max(h.far, Math.hypot(x - h.s[0], y - h.s[1])); add(h.p)
+      if (h.held) { sim.hold([x, y]); return '' }
+      const u = L ? clamp(((b.x - o[0]) * dx + (b.y - o[1]) * dy) / L, 0, 1) : 0
+      if (sim.over || t - bat < 160 || Math.hypot(o[0] + dx * u - b.x, o[1] + dy * u - b.y) >= R + 12) return ''
+      const v = speed(h.q); bat = t; sim.fling(v[0], v[1]); return 'bat'
+    },
+    up(t) {
+      const q = h; h = null; if (!q) return ''
+      if (q.held) { sim.hold(null); const v = t - q.p[2] > 90 ? [0, 0] : speed(q.q); if (Math.hypot(v[0], v[1]) > 200) { sim.fling(v[0] * 1.1, v[1] * 1.1); return 'fling' } }
+      if (sim.over || q.far >= 9) return ''
+      const dx = q.s[0] - sim.b.x, dy = q.s[1] - sim.b.y, d = Math.hypot(dx, dy)
+      if (q.held) sim.push(0, -620); else sim.push(dx / d * 560, dy / d * 560 - 120)
+      return 'tap'
+    },
+    drop() { if (h && h.held) sim.hold(null); h = null },
   }
 }
 module.exports = { tiltOf, createShake, createHand }

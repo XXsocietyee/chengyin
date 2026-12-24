@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 
-const ROOT = path.resolve(__dirname, '../..'), DIR = path.join(ROOT, 'pages/playrun/components/run-passport');
+const ROOT = path.resolve(__dirname, '../..'), DIR = path.join(ROOT, 'subpackagePass/run-passport');
 const need = (n) => require(path.join(DIR, n));
 const T = need('times.js'), M = need('survival-move.js'), { measure, fit, FOOT, pose, LIFT } = need('kit.js'), { at } = need('survival.js'), { TOP } = need('print-gl.js'), { FS } = need('survival-gl.js');
 const near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} 不接近 ${b}`);

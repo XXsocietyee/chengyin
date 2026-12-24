@@ -8,6 +8,7 @@ const B = require('./star-back.js')
 module.exports = {
   MS: L.SWAP,            // 完全换成真的那一屏
   HAND: L.HAND,
+  STAY: 2300,            // 故事页还没到，前半停在这儿：贴着盘面，盘接着转
   HOLD: L.HO,            // 骰子没好就停在这儿往前飘
   LAND: L.LS,            // 从这一刻起底下真的那一屏要在画了
   SHOW: L.FADE,          // 真的那一屏没画出来就不变透

@@ -63,7 +63,7 @@ test('过去接着演，演完自己回来，整份状态带回故事页', () =>
   const { page, log, state } = enter();
   assert.deepEqual(log, [['start', { topicId: 7, state }]]);
   assert.equal(page.data.bg, '#D2B286');
-  assert.deepEqual(page.data.story, { img: 'a.jpg', kind: 'pour', dots: [{ i: 0 }] });
+  assert.match(require('node:fs').readFileSync(path.join(__dirname, '../../pages/playrun/index/index.wxml'), 'utf8'), /<scene-pic look="\{\{job\.look\}\}"[^>]*part="story"/, '和故事页同一张底');
   const n = backs;
   page.onView({ detail: { scene: 'boot' } });
   page.onView({ detail: { scene: 'duel' } });

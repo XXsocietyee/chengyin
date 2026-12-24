@@ -18,16 +18,18 @@ const FINE = 2, TIMES = 9;
 function readDie(gl, view, at, paint) {
   const ox = Math.round(gl.drawingBufferWidth / 2 - at.x * FINE), oy = Math.round(gl.drawingBufferHeight / 2 - (view.H - at.y) * FINE); gl.viewport(ox, oy, view.W * FINE, view.H * FINE); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); paint();
   const b = new Uint8Array(4), v = [], u = at.u || at.r / 2.05;   // 点撒在正中一个世界单位里。u：骰子那么远的地方一个世界单位有几个像素，照网页按深度算，不按斜着的距离
-  for (const [x, y] of SPOT) { b[3] = 0; gl.readPixels(Math.round((at.x + x * u) * FINE) + ox, Math.round((view.H - at.y + y * u) * FINE) + oy, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); if (b[3] > 200) v.push(lum(b)); }
+  /* 九点一次读回来：一点一点读，每读一下显卡都要停下来等 */
+  const P = SPOT.map(([x, y]) => [Math.round((at.x + x * u) * FINE) + ox, Math.round((view.H - at.y + y * u) * FINE) + oy]), X = P.map(p => p[0]), Y = P.map(p => p[1]), x0 = Math.min(...X), y0 = Math.min(...Y), w = Math.max(...X) - x0 + 1, h = Math.max(...Y) - y0 + 1, a = new Uint8Array(w * h * 4); gl.readPixels(x0, y0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a);
+  for (const [x, y] of P) { const i = ((y - y0) * w + x - x0) * 4; for (let j = 0; j < 4; j++) b[j] = a[i + j]; if (b[3] > 200) v.push(lum(b)); }
   v.sort((a, c) => a - c); return v.length > 4 ? v[v.length >> 1] : null;
 }
 function createLamp({ pet, ground, still }) {
-  const me = {}, foe = {}; let py = 0, dn = 0; let da = 0, to = 0, tint = null, n = 0, done = false, was = '';
+  const me = {}, foe = {}; let py = 0, dn = 0; let da = 0, to = 0, tint = null, n = 0, i = 0, all = [], done = false, was = '';
   const follow = (q, p, e) => { if (q.x === undefined) { q.x = p.x; q.d = p.d; } q.x += (p.x - q.x) * e; q.d += (p.d - q.d) * e; };
   return {
     /* 挂在骰子画完以后；ready：骰子停在手边、没人碰 */
-    /* 返回真：为了读，画布上的东西擦掉了，整张再画一遍 */
-    probe(gl, view, at, ready, paint) { if (done || !ready) { if (!ready) n = 0; return false; } if (++n < 12) return false; done = true; const all = []; for (let i = 0; i < TIMES; i++) { const v = readDie(gl, view, at, () => paint(i * 3.7)); if (v !== null) all.push(v); } const d = all.length ? all.sort((a, b) => a - b)[all.length >> 1] : null; if (d === null) return true; const w = under(ground, d); to = w.a; tint = w.c.map(Math.round); return true; },
+    /* 返回真：为了读，画布上的东西擦掉了，整张再画一遍。slow：上面盖着、不怕多画，一格只读一个时刻，不挤在一格里卡一下 */
+    probe(gl, view, at, ready, paint, slow) { if (done || !ready) { if (!ready) { n = i = 0; all = []; } return false; } if (++n < 12) return false; do { const v = readDie(gl, view, at, () => paint(i * 3.7)); if (v !== null) all.push(v); } while (++i < TIMES && !slow); if (i < TIMES) return true; done = true; const d = all.length ? all.sort((a, b) => a - b)[all.length >> 1] : null; if (d === null) return true; const w = under(ground, d); to = w.a; tint = w.c.map(Math.round); return true; },
     step(dt, die, body) {
       const e = still ? 1 : 1 - Math.exp(-dt * 6); follow(me, { x: die.x, d: -die.z }, e); follow(foe, body, 1); da += (to - da) * e; if (Math.abs(to - da) < 0.01) da = to;
       const k = [me.x * 8, me.d * 8, foe.x * 8, foe.d * 8, da * 20].map(Math.round).join(); if (k === was) return; was = k;

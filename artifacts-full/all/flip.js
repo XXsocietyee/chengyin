@@ -1,0 +1,3 @@
+// 手翻从头到尾每一格多少毫秒、备一张多少毫秒、同时几张：node flip.js <外观,外观> <样例名> [390x844]。软件渲染，只能互相比
+const { launch } = require('./kit.js'), [, , looks, name, size = '390x844'] = process.argv, S = size.split('x').map(Number);
+(async () => { const k = await launch(); for (const look of looks.split(',')) { const { p, info } = await k.open({ look, name, size: S }); console.log(look, name, JSON.stringify({ 开书: info.all, 开书显存: info.MB, ...await p.evaluate(() => flip()) })); await p.close(); } await k.close(); if (k.errs.length) console.log('报错', [...new Set(k.errs)].join('\n').slice(0, 1500)); })().catch((e) => { console.error(e); process.exit(1); });

@@ -11,8 +11,11 @@ const DIR = path.resolve(ROOT, arg('--dir', 'tests/playrun/fit-320/shell')), OUT
 const LOOKS = arg('--look', 'all') === 'all' ? ['stardust', 'paper', 'survival', 'cyber'] : arg('--look').split(',');
 const SIZES = arg('--size', '320x568,390x844').split(',').map((s) => s.split('x').map(Number));
 
-// 软件显卡很慢：快进时往屏幕上画的那一笔跳过，只有要拍的那一帧才真画
-const FASTGL = () => { const P = WebGLRenderingContext.prototype, draw = P.drawArrays, bind = P.bindFramebuffer; P.bindFramebuffer = function (t, f) { this.off = f; bind.call(this, t, f); }; P.drawArrays = function (...a) { if (!window.FAST || this.off) draw.apply(this, a); }; };
+// 软件显卡很慢：快进时往屏幕上画的那一笔跳过，只有要拍的那一帧才真画。随机数也固定，改前改后才好逐点比
+const FASTGL = () => { let r = 7; Math.random = () => { r = (r * 16807) % 2147483647; return r / 2147483647; }; const P = WebGLRenderingContext.prototype, draw = P.drawArrays, bind = P.bindFramebuffer; P.bindFramebuffer = function (t, f) { this.off = f; bind.call(this, t, f); }; P.drawArrays = function (...a) { if (!window.FAST || this.off) draw.apply(this, a); }; };
+
+// 字号变量在全站的 tokens.wxss 里，rpx 按屏宽换成像素
+const tokens = (w) => fs.readFileSync(path.join(__dirname, '../../../style/tokens.wxss'), 'utf8').replace(/(^|[\s,}])page(?=[\s,{])/g, '$1:root').replace(/([\d.]+)rpx/g, (_, n) => `${n * w / 750}px`);
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -29,7 +32,7 @@ const FASTGL = () => { const P = WebGLRenderingContext.prototype, draw = P.drawA
         await p.route(/^https?:/, (r) => r.abort());
         await p.addInitScript(FASTGL);
         await p.goto(`file://${html}`);
-        await p.addStyleTag({ content: `${css}@font-face{font-family:"PingFang SC";src:local("Noto Sans CJK SC"),local("NotoSansCJKsc-Regular")}` });
+        await p.addStyleTag({ content: `${tokens(j.w)}${css}@font-face{font-family:"PingFang SC";src:local("Noto Sans CJK SC"),local("NotoSansCJKsc-Regular")}` });
         await p.evaluate(() => Promise.all(['CyMaShan', 'CyWenKai', '"PingFang SC"'].map((n) => document.fonts.load(`20px ${n}`, '末班船她').catch(() => 0))));
         const at = await p.evaluate(async (o) => { const i = window.SHOT.info(o.scene); await window.SHOT.open(o); return i.at; }, { scene: j.scene, look: j.look, pal: 'default', pet: 'peng', w: j.w, h: j.h });
         for (const t of at) {

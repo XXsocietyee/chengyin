@@ -1,0 +1,25 @@
+'use strict';
+/* 左网页、右小程序，同一个玩家。WEB=网页的 proto/run/site 目录 node 并排.js 玩家 输出名。
+   网页那版只有「盖章」「清点」两个跨页，前面连翻的是只有章的空页；所以左边是连翻、盖章、清点三格，右边是小程序的每一个跨页 */
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '../..'), WEB = process.env.WEB, [who = '全有', out = 'x'] = process.argv.slice(2), sw = 390, sh = 844, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png' };
+const S = require(path.join(ROOT, 'chengyinhub-xcx/tests/playrun/passport-samples.js')), { trip } = S.sample(who), kit = require(path.join(ROOT, 'chengyinhub-xcx/subpackagePass/run-passport/kit.js'));
+(async () => {
+  const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = u.startsWith('/web/') ? path.join(WEB, u.slice(5)) : path.join(ROOT, u); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : d); }); }).listen(0); await new Promise((ok) => srv.on('listening', ok)); const base = `http://127.0.0.1:${srv.address().port}`;
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errs = [], hear = (p, n) => p.on('pageerror', (e) => errs.push(`${n} ${e.message}`)), url = (u) => u && `/chengyinhub-xcx${u}`;
+  const w = await b.newPage({ viewport: { width: 1500, height: 940 }, deviceScaleFactor: 1.5 }), m = await b.newPage({ viewport: { width: sw, height: sh } }); hear(w, '网页'); hear(m, '小程序');
+  const web = async () => {
+    await w.goto(`${base}/web/index.html`); await w.waitForFunction(() => window.RP && document.fonts.status === 'loaded', null, { timeout: 60000 });
+    return w.evaluate(async ({ trip, photos, stops, clues, seed, sw, sh }) => {
+      FIN.size(sw, sh); RP.set(0, 'cyber', ''); const T = FIN.trip(); T.look = S.fam = 'cyber'; BOOK2.dpr = 0; BOOK2.kit.pick = () => Promise.all(photos.map(BOOK2.kit.img));
+      Object.assign(T, { id: trip.id, seed, map: 'none', name: trip.route, date: trip.date, km: trip.km, ends: [trip.from, trip.to], dice: trip.dice.map((d) => ({ v: d.n })), photos, pet: null, cover: '', clues: clues.map((t) => ({ t })), items: [] });
+      T.stops = stops.map((q, i) => ({ i, name: q.name, pic: q.pic, at: '', done: true, x: Math.sin(i * 1.25) * 120, y: -i * 110 }));
+      const fill = TALLY.fill; TALLY.fill = (q, r) => fill({ ...q, photos: [] }, r); STPIC.of = (s) => (stops[S.stops.indexOf(s)] || {}).pic; window.clock = { t: 0, idle: 0 }; Object.defineProperty(FIN, 'run', { get: () => clock, set() {}, configurable: true });
+      const film = await BOOK2.film(T, { rm: false, live: false, W: sw, H: sh, hand: FIN.hand(), vib() {} }), host = document.createElement('div'); host.style.cssText = `position:fixed;left:0;top:0;z-index:99999;width:${sw}px;height:${sh}px`; const box = document.createElement('div'); host.append(box); film.stay(box); document.body.append(host); await new Promise((r) => setTimeout(r, 300));
+      const cv = document.querySelector('canvas.bk-gl'); return [['连翻', 'pass', 2900, 2900], ['盖章', 'press', 1700, 7300], ['清点', 'tally', 3420, 10720]].map(([n, k, t, c]) => { clock.t = c; film[k](t); return [`网页 ${n}`, cv.toDataURL('image/jpeg', .92)]; });
+    }, { trip, photos: trip.photos.slice(0, 2).map((p) => url(p.url)), stops: trip.stops.map((s) => ({ name: s.name, pic: url((s.pics[0] || {}).url) })), clues: trip.clues, seed: kit.seedOf(trip.id), sw, sh });
+  };
+  const mini = async () => { await m.goto(`${base}/artifacts-full/city/page.html`); return m.evaluate(async ([who, sw, sh]) => { const f = await start({ who, sw, sh, dpr: 1.5, font: '/web/assets/book/heavy.woff2' }), L = []; for (let s = 0; s < f.K + 2; s += 1) { at(s); L.push([`小程序 ${s < f.K ? `各站 ${s + 1}` : s === f.K ? '盖章' : '清点'}`, document.querySelector('canvas').toDataURL('image/jpeg', .92)]); } return L; }, [who, sw, sh]); };
+  const [A, B] = await Promise.all([web().catch((e) => { errs.push(`网页 ${e.message}`); return []; }), mini()]), cells = [...A, ...B], q = await b.newPage({ viewport: { width: 300 * cells.length, height: 300 } });
+  await q.setContent(`<body style="margin:0;background:#333;color:#fff;font:13px sans-serif;display:flex;gap:4px">${cells.map(([n, u], i) => `<div style="flex:1;min-width:0;${i === A.length ? 'border-left:4px solid #fff;padding-left:4px' : ''}">${who}　${n}<div style="aspect-ratio:390/560;overflow:hidden"><img style="width:100%;display:block;margin-top:-40%" src="${u}"></div></div>`).join('')}`); await q.waitForTimeout(300); await q.screenshot({ path: path.isAbsolute(out) ? out : path.join(__dirname, `${out}.jpg`), type: 'jpeg', quality: 86, fullPage: true }); await b.close(); srv.close(); console.log(who, errs.length ? errs.join('\n').slice(0, 1200) : '没有报错');
+})().catch((e) => { console.error(e); process.exit(1); });

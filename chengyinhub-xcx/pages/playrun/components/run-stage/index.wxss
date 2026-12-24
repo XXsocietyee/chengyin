@@ -1,14 +1,14 @@
 /* 手机的 Skyline 里 fixed 会跳到页面根上比层级，普通 view 又是定位基准：外层要铺满，里面一律 absolute */
 .rs { position: absolute; left: 0; top: 0; right: 0; bottom: 0; color: var(--pr-ink); }
-.rs.is-back { opacity: 0; pointer-events: none; transition: opacity .6s ease; } /* 按了返回：0.6 秒退回故事 */
+.rs.is-back { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .6s ease, visibility 0s .6s; } /* 按了返回：0.6 秒退回故事 */
 .rs__still { pointer-events: auto; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48rpx; background-color: var(--pr-bg); }
 .rs__num { font-size: var(--cy-type-data-2xl); line-height: 1.2; font-weight: 700; }
 .rs__text { margin-top: 24rpx; font-size: var(--cy-type-card-title); line-height: 1.7; text-align: center; white-space: pre-line; }
 .rs__rows { display: flex; flex-direction: row; justify-content: center; }
 .rs__row { margin: 0 24rpx; font-size: var(--cy-type-section-title); font-weight: 600; }
 .rs__acts { display: flex; flex-direction: row; justify-content: center; margin-top: 72rpx; }
-.rs__btn { min-width: 220rpx; min-height: 96rpx; margin: 0 16rpx; padding: 0 40rpx; border: 2rpx solid var(--pr-line); border-radius: var(--cy-radius-pill); background-color: transparent; color: var(--pr-ink); font-size: var(--cy-type-button); line-height: 92rpx; }
-.rs__btn--main { border-color: var(--pr-acc); background-color: var(--pr-acc); color: var(--pr-bg); font-weight: 600; }
+/* 按下、等着、再试一次、晃一下都是 cy-btn 自己的，这里只给颜色和大小 */
+.rs__btn { min-width: 220rpx; margin: 0 16rpx; --cy-comp-btn-radius: var(--cy-radius-pill); --cy-btn-font-size: var(--cy-type-button); --cy-comp-btn-primary-bg: var(--pr-acc); --cy-comp-btn-primary-fg: var(--pr-bg); --cy-comp-btn-secondary-bg: var(--pr-line); --cy-comp-btn-secondary-fg: var(--pr-ink); }
 .rs__note { pointer-events: auto; position: absolute; left: 32rpx; right: 32rpx; z-index: 70; display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 96rpx; padding: 16rpx 16rpx 16rpx 40rpx; border-radius: var(--cy-radius-pill); background-color: var(--pr-card); }
 .rs__say { flex: 1; font-size: var(--cy-type-button); color: var(--pr-ink); }
 
@@ -21,3 +21,10 @@
 .rs__pet--on { z-index: 44; opacity: 1; transition: opacity .4s; }
 .rs__pet--bye { z-index: 44; opacity: 0; transition: opacity .4s; }
 .rs__pet.rs__pet--reduced { transition: none; }
+/* 护照在另一个分包：没下完时顶着它位置的是一个 view，样式就是这两面空纸；真组件不自成一层，这几条到不了它身上。纸色同 subpackagePass/run-passport/skins/passport.js 的 blank */
+.rs__book { position: absolute; left: 4%; top: 26%; width: 92%; height: 847rpx; z-index: 45; }
+.rs__book--off { opacity: 0; pointer-events: none; }
+.rs__book--stardust { background: linear-gradient(#141f58 50%, #2a2a78 50%); } /* ds-ok: 纸的颜色 */
+.rs__book--survival { background: linear-gradient(#c4ac7c 50%, #cdb484 50%); } /* ds-ok: 纸的颜色 */
+.rs__book--paper { background: linear-gradient(#e6ebf4 50%, #dfeaf3 50%); } /* ds-ok: 纸的颜色 */
+.rs__book--cyber { background: linear-gradient(#2b3f4c 50%, #263743 50%); } /* ds-ok: 纸的颜色 */

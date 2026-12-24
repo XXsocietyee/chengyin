@@ -31,6 +31,7 @@ Component({
     detached() {
       this._gone = true
       if (this._io) { this._io.disconnect(); this._io = null }
+      this._unseat()
       this._unbindWins()
       this._host = this._g = null
     },
@@ -50,7 +51,7 @@ Component({
 
     _sync() {
       const p = this.properties, n = M.norm(p.data), d = this.data, next = {}
-      if (n.id !== this._id) { this._id = n.id; this._sent = n.seen; this._ended = n.seen; this._full = false; this._loaded = false; this._src = ''; next.fail = false; this._unbindWins(); if (this._g) { this._g.p.value = 0; this._g.fin.value = 0 } }
+      if (n.id !== this._id) { this._id = n.id; this._sent = n.seen; this._ended = n.seen; this._full = false; this._loaded = false; this._src = ''; next.fail = false; this._unbindWins(); this._unseat(); if (this._g) { this._g.p.value = 0; this._g.fin.value = 0 } }
       if (n.seen) this._sent = this._ended = true
       if (n.src !== this._src) { this._src = n.src; this._loaded = false; next.fail = false }   // 卸图(src 空)再装回:_full 还在,不重盖
       next.src = n.src
@@ -85,7 +86,7 @@ Component({
         if (--wait || this._gone || tok !== this._tok || !me || !me.height) return
         if (!box || !box.height) box = { top: 0, height: (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight, scrollTop: 0 }
         const y0 = me.top - box.top + (box.scrollTop || 0)
-        if (this._sky) this._bindSky(y0, me.height, box.height); else this._bindWeb(y0, me.height, box)
+        if (this._sky) { this._bindSky(y0, me.height, box.height); this._seat(box) } else this._bindWeb(y0, me.height, box)
       }
       if (this._host) this._host.createSelectorQuery().select(this._scroll).fields({ rect: true, size: true, scrollOffset: true }).exec((r) => { box = r && r[0]; got() })
       this.createSelectorQuery().select('.sp').boundingClientRect().exec((r) => { me = r && r[0]; got() })
@@ -128,10 +129,24 @@ Component({
       this._wins = null
       if (on && this.clearAnimatedStyle) on.forEach((c) => { if (c.id != null) this.clearAnimatedStyle(c.s, [c.id], () => {}) })
     },
+    /** Skyline 的滚动位置偶尔对不上（正文在上面加了、收了），揭一半就停住。图真到了揭满的高度，不管算到几，都揭完 */
+    _seat(box) {
+      if (this.data.open || this._up) return
+      const H = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight
+      this._up = this.createIntersectionObserver({ thresholds: [0, 0.01] })
+      this._up.relativeToViewport({ top: 9999, bottom: -Math.max(0, H - box.top - 0.48 * box.height) }).observe('.sp', (r) => {
+        if (r.intersectionRatio <= 0 || this._gone || this.data.open || this._late) return
+        const g = this._g, rest = g ? 1 - g.p.value : 0
+        if (rest > 0) g.p.value = wx.worklet.timing(1, { duration: 320 })
+        this._late = setTimeout(() => { this._late = 0; this._onFull() }, rest > 0 ? 340 : 0)
+      })
+    },
+    _unseat() { if (this._up) { this._up.disconnect(); this._up = null } if (this._late) { clearTimeout(this._late); this._late = 0 } },
     /** 揭满:露出底下那张整图、拆掉窗(同一次 setData,不会闪),永远不再盖回。先拆节点再解绑:反过来窗会先跳回框外 */
     _onFull() {
       if (this._gone || this._full) return
       this._full = true
+      this._unseat()
       this.setData({ open: true, go: '' }, () => { this._unbindWins(); this._note() })
     },
     onLoad() { this._loaded = true; this._note() },

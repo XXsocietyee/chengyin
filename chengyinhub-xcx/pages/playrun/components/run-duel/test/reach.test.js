@@ -25,3 +25,13 @@ test('轮到你掷：箭头在宠物脚下和骰子头顶正中，两头空的�
     assert.ok(k.y + k.r * 1.2 < H - 34 - 64 - 44, `${W}×${H} 压到图标`); x.free();
   }
 });
+
+test('从骰子下面往上划也能拎起来；只点一下、往下划、往旁边划都不算', async () => {
+  for (const [kind, look] of [['first', 'stardust'], ['mid', 'paper']]) {
+    seed(4); const x = desk(kind, { look }); await x.until('wait'); await x.go(320);
+    const p = { x: 203.5, y: CY + OLD + 60 }, go = (dx, dy) => { assert.equal(x.s.hand.down(p), false); for (let i = 1; i < 7; i++) x.s.hand.move({ x: p.x + dx * i, y: p.y + dy * i }); };
+    go(0, 0); assert.ok(!x.s.flow.held); x.s.hand.up(false); go(0, 12); assert.ok(!x.s.flow.held); x.s.hand.up(false); go(12, 0); assert.ok(!x.s.flow.held); x.s.hand.up(false);
+    x.s.hand.move({ x: p.x, y: p.y - 80 }); assert.ok(!x.s.flow.held, '松手以后不该还记着');
+    go(0, -14); assert.ok(x.s.flow.held, `${kind} ${look} 往上划没拎起来`); x.s.hand.up(true); x.free();
+  }
+});

@@ -1,0 +1,35 @@
+{
+  "note": "末世进场放线上的六张底图：名字、文件名（带内容指纹）、字节。只有我们自己的图，没有地址和密钥。原图和完整清单在 artifacts-enter/surv/online，由 artifacts-enter/surv/tools 出；换图时这份一起改。",
+  "files": [
+    {
+      "name": "crumple",
+      "file": "crumple-3f891b04.webp",
+      "bytes": 8692
+    },
+    {
+      "name": "shade",
+      "file": "shade-096f2c7d.webp",
+      "bytes": 668
+    },
+    {
+      "name": "wet",
+      "file": "wet-18b3be25.webp",
+      "bytes": 29542
+    },
+    {
+      "name": "tear",
+      "file": "tear-0f352685.webp",
+      "bytes": 13714
+    },
+    {
+      "name": "ridge",
+      "file": "ridge-6b1e25bd.webp",
+      "bytes": 11324
+    },
+    {
+      "name": "fibre",
+      "file": "fibre-c5833421.webp",
+      "bytes": 5436
+    }
+  ]
+}

@@ -20,3 +20,20 @@ await w.leave();                                        // 300 毫秒收灯（�
 - `groundOf(look, pal)`（`engine/skin.js`）给地面没受光时的颜色，`run-duel` 用它算骰子脚下那摊光。
 
 组件外壳 `<run-win>` 给单独演这一段用：先 `attach({scene, die, rival, pet, clock, lens, org})`，再把 `show` 置真；`done {at, n, total, ok, again}`。
+
+## 输赢大字和宠物的话
+- `engine/word.js` 管写什么、多大、放哪、什么颜色；时刻在 `run-duel/engine/beat.js` 的 `BIG`。进来 340、停够 1200、退 200 毫秒，输了 420 毫秒时宠物张手说话，点了快进至少停 600。退干净了 `run-duel` 才往下走（按钮、`done`），所以 `run-open` 的下一句、纸条都排在后面。
+- **总控要接一句**：`run-duel` 的 `data` 里多给 `prize: true`，意思是「这一次赢了真会拿到东西」（开局是线索，路上是支线）。给了才说「赢了有大奖励」「再赢我一次……」；不给，开局只说「掷到 N 就算你赢！」，路上照服务器那句。
+- 现在的合同里没有这个字段：`clue`、`side` 都是赢了以后才下发。要后端在掷之前就给「有没有线索、有没有支线」两个真假值，不带内容。
+
+## 赢了的那一圈光
+光放开以后，一圈贴着地漫开，约 0.9 秒到画面边，掷出 20 走两圈金的。时刻在 `timeline.js` 的 `RING`、`ringAt`，画在 `shaders.js` 的 `RING`，没有 WebGL 时 `flat/field.js` 画同一圈。颜色是 `skin.js` 里 `LIGHT` 的 `r`。以前的尘、碎片、扬尘都删了。
+
+## 两颗之间那条光
+一整条，不分格，照网页 `win.js` 的 `STEP_VS`、`STEP_FS`。走到哪里亮到哪里，没走到的是一根细线，输了差的那截变红；半宽最多 10 像素，不跟远近变。路在 `win.js` 的 `road()`，立体画在 `shaders.js`，没有 WebGL 时 `flat/beam.js` 画同一条，走多远、什么时候都看 `timeline.js` 的 `head tot bk ember bright op`。
+
+## 暗场和宠物
+暗场最多把宠物压暗 `DUSK`（18%）。它的轮廓从真画的那一格取；大图没到、先画包里那张单格的 `still` 时照单格切；切出来是空的就用 `mask.js` 里缩好的几格。
+
+## 输赢大字的材质
+`engine/letter.js` 照网页 `letter.js` 画：纸本、末世、城市各一样，星尘照旧用字。`run-duel` 打开后 0.7 秒开始画，赢、输各一张，存成临时文件先取好；出来那一刻没好就用白字，中途不换。字还在，只是透明，读屏照旧。

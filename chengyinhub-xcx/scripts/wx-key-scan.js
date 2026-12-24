@@ -27,7 +27,6 @@ const KNOWN = {
   'pages/play/cast-play.wxml|{{cast.card.clues.open}}|*this': 'clueView:只收非空 k.text,出口 Array.from(new Set(open))',
   'pages/play/components/scene-roam-discover/index.wxml|{{hotTags}}|*this': 'HOT_TAGS 常量,六个不同标签',
   'pages/play/index.wxml|{{item.stars}}|index': 'user-character.js 星级每项 { index, filled }',
-  'pages/play/index.wxml|{{dice.seals.n}}|*this': 'n 是个数,*this 就是 0..n-1',
   'pages/playrun/components/story-veil/index.wxml|{{slats}}|*this': 'slats = Array.from({length}, (_, i) => i)',
   'pages/play/index.wxml|{{stageEnd.changed}}|*this': 'stage-end:只收非空字符串,Array.from(new Set(...))',
   'pages/play/play-overlays.wxml|{{charOv.view.pop.log}}|*this': 'play-hud-overlays charView:filter(Boolean) + Set 去重',

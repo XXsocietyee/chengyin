@@ -757,6 +757,86 @@
           }
         }
       }
+    },
+    {
+      "name": "enter-run",
+      "source": "pages/playrun",
+      "files": [
+        "components/run-die/engine/body.js",
+        "components/run-die/engine/die.js",
+        "components/run-die/engine/digits.js",
+        "components/run-die/engine/geom.js",
+        "components/run-die/engine/glyph.js",
+        "components/run-die/engine/hand.js",
+        "components/run-die/engine/roll.js",
+        "components/run-die/engine/scene.js",
+        "components/run-die/engine/shader.js",
+        "components/run-die/engine/shadow.js",
+        "components/run-die/engine/sim.js",
+        "components/run-die/engine/skin.js",
+        "components/run-die/engine/view.js",
+        "components/run-duel/engine/thud.js",
+        "components/run-pet/pets.js",
+        "components/run-pet/store.js",
+        "core/canvas.js",
+        "core/gl.js",
+        "core/look.js",
+        "core/pet.js",
+        "core/rng.js",
+        "skins/assets-manifest.js",
+        "skins/choice.js",
+        "skins/color.js",
+        "skins/die.js",
+        "skins/index.js",
+        "skins/material.js",
+        "skins/row.js",
+        "skins/table.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "subpackagePass/run"
+      ]
+    },
+    {
+      "name": "run-passport-lib",
+      "source": "pages/playrun",
+      "files": [
+        "core/assets.js",
+        "core/base-behavior.js",
+        "core/canvas.js",
+        "core/clock.js",
+        "core/die-mini.js",
+        "core/look.js",
+        "core/tint.js",
+        "skins/color.js",
+        "skins/cta.wxss",
+        "skins/row.js",
+        "skins/table.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "subpackagePass/run-passport/lib"
+      ],
+      "trim": {
+        "subpackagePass/run-passport/lib": {
+          "core/assets.js": {
+            "exports": [
+              "createAssets"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "run-passport-model",
+      "source": "pages/playrun/components/run-passport",
+      "files": [
+        "model.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "subpackagePass/run-passport/lib"
+      ]
     }
   ]
 }

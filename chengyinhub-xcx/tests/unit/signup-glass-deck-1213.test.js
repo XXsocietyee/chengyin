@@ -192,3 +192,18 @@ test('页面:背景两层同一封面或比例没变时不 setData', () => {
   fn.call(page, 1, 2, 0.4); fn.call(page, 1, 2, 0.4)
   assert.equal(calls.length, 2)
 })
+
+// 组长字条 11:30：票变少了，停着的那一格不能留在屏外
+const few = (n) => Array.from({ length: n }, (_, i) => ({ wKey: 'k' + i, wTitle: '票 ' + i, wSub: '', wImg: '' }))
+const on = (h, n, why) => { const { deck } = h; assert.ok(Math.abs(deck.scroll - deck.index) < 0.01 && deck.target === deck.index && deck.index >= 0 && deck.index < n, why + ' ' + [deck.scroll, deck.target, deck.index]) }
+test('票变少：2 张停在第 2 张变 1 张，3 张停在第 3 张变 1 张、2 张，都回到屏中间', () => {
+  for (const [from, at, to] of [[2, 1, 1], [3, 2, 1], [3, 2, 2]]) for (const turns of from === 3 ? [0, 3, -3] : [0]) {
+    const h = makeDeck(from); h.deck.jump(at + turns); h.run(200); h.deck.setCards(few(to), Math.min(at, to - 1)); h.run(1200); on(h, to, [from, at, to, turns].join())
+  }
+})
+test('正在拖的时候票变少：停下来还在屏中间；没变少的刷新不打断拖过头的那一下', () => {
+  const h = makeDeck(2); h.deck.jump(1); h.run(100); h.deck.touchStart(200, 400, h.clock.t); for (let i = 1; i <= 5; i++) { h.clock.t += 16; h.deck.touchMove(200 - i * 20, 400, h.clock.t); h.run(0) }
+  h.deck.setCards(few(1), 0); h.run(100); h.deck.touchEnd(80, 400, h.clock.t, false); h.run(1500); on(h, 1, '拖着变少')
+  const k = makeDeck(2); k.deck.touchStart(200, 400, k.clock.t); for (let i = 1; i <= 12; i++) { k.clock.t += 16; k.deck.touchMove(200 + i * 25, 400, k.clock.t); k.run(0) }
+  const was = k.deck.scroll; assert.ok(was < 0); k.deck.setCards(few(2), 0); assert.equal(k.deck.scroll, was); assert.ok(k.deck.drag)
+})

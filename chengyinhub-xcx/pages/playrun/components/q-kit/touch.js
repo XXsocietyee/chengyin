@@ -15,12 +15,15 @@ function point(e, rect) {
 // 题里的手势都从这里过：
 // 1 一次只认一根手指。第二根落下（落在题外面也算），手里的那一下按「被打断」收，两根都作废；抬起一根，再按下的那一根照常。
 // 2 iPhone 从屏幕左边往右划就是返回，关不掉。从离左边 24 以内起手的，不算开始拖：点一下照样算，划过的当没碰；别的手指照常。
+// 3 字体还没到、有字空着的时候不收手：看不见写的是什么，不能算作答。
+// 组件的「按下」回真 = 手里拿住了东西。记在 took 上，外壳看它决定震不震；moves 数手指动了几下，外壳看它还在不在涨：手动着的时候不发不急的 setData。
 // names：这一块的 [按下, 拖, 松手, 被打断]，照组件自己的方法名。一个组件有两块就套两层，手指是同一份账。
 // taps：手指也点得到的那几个 bindtap。作废的手指抬起来时微信可能还补一个 tap，不能当成点了。
 const EDGE = 24, SLIP = 10, LATE = 350;
 const spot = (t) => [t.clientX == null ? t.pageX : t.clientX, t.clientY == null ? t.pageY : t.clientY];
 const each = (l) => Array.from(l || []);
 const has = (l, id) => l.some((t) => t.identifier === id);
+const pen = require('./pen.js');
 function edge(methods, names, taps) {
   const [down, move, up, cancel] = names, was = {};
   names.concat(taps || []).forEach((n) => { was[n] = methods[n]; });
@@ -33,6 +36,7 @@ function edge(methods, names, taps) {
   const jam = (c, g, e, all) => { drop(c, g, e); all.forEach((t) => g.dead.add(t.identifier)); g.free = false; g.foul = e.timeStamp; };
   const out = {};
   out[down] = function onEdgeDown(e) {
+    if (pen.blank()) return undefined;
     const g = book(this), ch = each(e.changedTouches), rest = each(e.touches).filter((t) => !has(ch, t.identifier)), t = ch[0];
     g.dead.forEach((id) => { if (!has(rest, id)) { g.dead.delete(id); g.free = true; } });
     const h = g.hold, lost = h && !has(rest, h.id);
@@ -41,7 +45,7 @@ function edge(methods, names, taps) {
     const p = spot(t);
     g.side = new Set(rest.map((x) => x.identifier));
     g.foul = null;
-    const r = was[down].call(this, only(e, t));
+    const r = was[down].call(this, only(e, t)); this.took = !!r;
     g.hold = { id: t.identifier, t, stop: was[cancel], edge: p[0] < EDGE, x: p[0], y: p[1], far: false };
     return r;
   };
@@ -50,7 +54,7 @@ function edge(methods, names, taps) {
     const t = each(e.changedTouches).find((x) => x.identifier === h.id), extra = h.edge ? [] : more(g, e);
     if (extra.length) { jam(this, g, e, extra); return undefined; }
     if (!t) return undefined;
-    h.t = t;
+    h.t = t; this.moves = (this.moves || 0) + 1;
     if (!h.edge) return was[move].call(this, only(e, t));
     const p = spot(t); if (Math.hypot(p[0] - h.x, p[1] - h.y) > SLIP) h.far = true;
     return undefined;
@@ -69,10 +73,12 @@ function edge(methods, names, taps) {
     const g = book(this), ch = each(e && e.changedTouches);
     ch.forEach((t) => { if (g.dead.delete(t.identifier)) g.free = true; });
     if (g.hold && ch.length && !has(ch, g.hold.id)) return undefined;
+    if (g.hold && !ch.length) g.dead.add(g.hold.id);   // 切出去的：那根还没抬，回来抬起时补的 tap 也不算
+    if (e) g.foul = e.timeStamp;
     g.hold = null;
     return was[cancel].call(this, e);
   };
-  (taps || []).forEach((n) => { out[n] = function onEdgeTap(e) { const g = book(this); return g.foul != null && e.timeStamp - g.foul < LATE ? undefined : was[n].call(this, e); }; });
+  (taps || []).forEach((n) => { out[n] = function onEdgeTap(e) { if (pen.blank()) return undefined; const g = book(this); return g.foul != null && e.timeStamp - g.foul < LATE ? undefined : was[n].call(this, e); }; });
   return Object.assign(methods, out);
 }
 
