@@ -201,6 +201,11 @@ class BuildSchemaMigrationSelectionTest(unittest.TestCase):
             "chengyinhub-admin/sql/migration_20261007_legacy_game_v51_categories.sql",
             selected,
         )
+        # 只把上海圣诞颂歌首站的一行坐标改成空；空库没有该行，不能当成结构重放。
+        self.assertNotIn(
+            "chengyinhub-admin/sql/migration_20261217_xmas_sh_ch1_nocoord.sql",
+            selected,
+        )
         self.assertIn(
             "chengyinhub-admin/sql/migration_approval_governance_20260828.sql",
             selected,
@@ -257,6 +262,37 @@ class BuildSchemaMigrationSelectionTest(unittest.TestCase):
                     build_schema.migrations_after_baseline(build_schema.build_manifest(
                         build_schema.REPO, target_commit="a" * 40,
                         dependency_path=build_schema.REPO / "ci/migration-dependencies.json")["migrations"])
+
+    def test_xmas_shanghai_coordinate_correction_skips_but_persistent_ddl_replays(self):
+        path = "chengyinhub-admin/sql/migration_20261217_xmas_sh_ch1_nocoord.sql"
+        fingerprint = "322e8a96320c003deeadd536233fa9d907ba90d2341c406f9f0d61dc65b03ec8"
+        policy = json.loads(build_schema.SCHEMA_REPLAY_POLICY.read_text(encoding="utf-8"))
+        source = (build_schema.REPO / path).read_bytes()
+        self.assertEqual(fingerprint, policy["dataOnlyMigrations"][path])
+        self.assertEqual(fingerprint, hashlib.sha256(source).hexdigest())
+        for statement in build_schema.split_statements(source.decode("utf-8")):
+            sql = build_schema.executable_statement(statement).strip()
+            if sql:
+                self.assertRegex(sql, r"(?is)^(?:UPDATE|SELECT)\b",
+                                 "do not classify persistent or dynamic DDL as data-only")
+        selected = {item["path"] for item in build_schema.migrations_after_baseline(
+            build_schema.build_manifest(build_schema.REPO, target_commit="a" * 40,
+                dependency_path=build_schema.REPO / "ci/migration-dependencies.json")["migrations"])}
+        self.assertNotIn(path, selected)
+        self.assertIn("chengyinhub-admin/sql/migration_approval_governance_20260828.sql", selected)
+
+    def test_xmas_shanghai_coordinate_correction_rejects_changed_fingerprint(self):
+        path = "chengyinhub-admin/sql/migration_20261217_xmas_sh_ch1_nocoord.sql"
+        policy = json.loads(build_schema.SCHEMA_REPLAY_POLICY.read_text(encoding="utf-8"))
+        policy["dataOnlyMigrations"][path] = "0" * 64
+        manifest = build_schema.build_manifest(build_schema.REPO, target_commit="a" * 40,
+            dependency_path=build_schema.REPO / "ci/migration-dependencies.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            stale = pathlib.Path(tmp) / "policy.json"
+            stale.write_text(json.dumps(policy), encoding="utf-8")
+            with mock.patch.object(build_schema, "SCHEMA_REPLAY_POLICY", stale):
+                with self.assertRaisesRegex(RuntimeError, "data-only 指纹不一致"):
+                    build_schema.migrations_after_baseline(manifest["migrations"])
 
     def test_content_seed_closure_is_excluded_but_its_persistent_schema_still_replays(self):
         names = [
