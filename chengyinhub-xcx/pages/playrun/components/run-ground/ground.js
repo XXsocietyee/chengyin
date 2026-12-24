@@ -106,6 +106,7 @@ function create(make) {
     const a0 = x.globalAlpha; [[2.6, 1.7, 4.6, 2.3, .34], [.2, .35, 3.6, 1.3, .62]].forEach(([X, z, rx, rz, a]) => { const d = Math.max(6, L.pet.d - z), p = pxAt(v, d), y = yOfD(v, d), t = yOfD(v, d + rz * 2), b = yOfD(v, Math.max(5, d - rz * 2)); x.globalAlpha = a0 * a * k; x.drawImage(o.spot.c, 0, 0, 48, 24, v.w / 2 + (L.pet.X + X - rx * 2) * p, t, rx * 4 * p, y - t); x.drawImage(o.spot.c, 0, 24, 48, 24, v.w / 2 + (L.pet.X + X - rx * 2) * p, y, rx * 4 * p, b - y); }); x.globalAlpha = a0;
   }
   function duelJob(v, T, sc) {
+    if (T.kind === 'pic') return { kind: 'pic', v, T, sc, tasks: [], tw: [], rest: homeLight(v) };
     const o = { kind: 'duel', v, T, sc, layer: cv(v.w * sc, (v.h - v.hor) * sc), tasks: [], tw: [], rest: homeLight(v) }, x = o.layer.x, L = o.rest, st = 2; x.setTransform(sc, 0, 0, sc, 0, -v.hor * sc); x.imageSmoothingEnabled = true;
     const once = f => o.tasks.push(() => { f(); return true; }), field = f => o.tasks.push(pixels(Math.ceil(v.w / st), Math.ceil((v.h - v.hor) / st), f, c => { x.drawImage(c.c, 0, v.hor, Math.ceil(v.w / st) * st, Math.ceil((v.h - v.hor) / st) * st); c.c.width = 1; }));
     if (T.kind === 'star') { o.lit = L; stars(o, L, x, o.tw).forEach(once); }
@@ -122,7 +123,8 @@ function create(make) {
     const { v, T } = o, star = T.kind === 'star', w = Math.ceil(v.w / CELL) + 1, h = Math.ceil((v.h - v.hor) / CELL) + 1, key = lightKey(L); if (o.lk === key) return; o.lk = key; if (!o.field) o.field = cv(w, h); if (star && !o.shade) o.shade = cv(w, h);
     const put = (f, dot) => { const im = f.x.createImageData(w, h), q = [0, 0, 0, 0]; for (let y = 0; y < h; y++) { const sy = v.hor + y * CELL, m = melt(v, sy), d = dOfY(v, sy), k = d / focal(v.h); if (m > .003) for (let x = 0; x < w; x++) { q[0] = q[1] = q[2] = q[3] = 0; dot(q, (x * CELL - v.w / 2) * k, d);
       const i = (y * w + x) * 4, a = q[3]; if (a > .001) { im.data[i] = q[0] / a; im.data[i + 1] = q[1] / a; im.data[i + 2] = q[2] / a; im.data[i + 3] = a * m * 255; } } } f.x.putImageData(im, 0, 0); };
-    const tone = (q, X, d) => { if (L.da) over(q, L.dc, cover(L, X, d)); };
+    const tone = (q, X, d) => { if (L.da) over(q, L.dc, cover(L, X, d) * (T.kind === 'pic' ? .5 : 1)); };
+    if (T.kind === 'pic') { put(o.field, tone); return; }
     put(o.field, (q, X, d) => { const g = glowAt(L, X, d); over(q, T.lit, g * T.pool * (o.torn ? (T.light ? .9 : .7) : T.kind === 'sheet' ? 1 + .25 * N(X * 3, (-S0 - d) * 3) : 1)); if (T.kind === 'sheet' && !o.torn) over(q, BLACK, (1 - g) * (T.light ? .035 : .10)); if (!star) tone(q, X, d); }); if (star) put(o.shade, tone);
   }
 
@@ -177,6 +179,7 @@ function create(make) {
   function paintGround(x, v, T, t, cam) {
     cam = cam || {}; if (!job || job.T !== T || job.tasks.length) return false; const a = cam.alpha == null ? 1 : cam.alpha; if (a <= 0) return true; x.save();
     if (job.kind === 'bare') { x.restore(); return true; }
+    if (job.kind === 'pic') { const o = job, L = cam.light || o.rest; if (L.da) { light(o, L); x.globalAlpha = a; x.imageSmoothingEnabled = true; x.drawImage(o.field.c, -CELL / 2, v.hor - CELL / 2, (Math.ceil(v.w / CELL) + 1) * CELL, (Math.ceil((v.h - o.v.hor) / CELL) + 1) * CELL); } x.restore(); return true; }
     if (job.torn) { /* 光、镜头、宠物都没动就合成一张，每帧只贴一次；在动就一层层贴 */
       const o = job, L = cam.light || o.rest, top = cam.top || 0, Y = top + Math.round((v.hor - top) * o.sc) / o.sc, w = (Math.ceil(v.w / CELL) + 1) * CELL, h = (Math.ceil((v.h - o.v.hor) / CELL) + 1) * CELL, eye = cam.eye, k = lightKey(L) + '|' + (eye ? eye.dz.toFixed(3) + ',' + eye.dx.toFixed(3) : '') + '|' + !!cam.gone + '|' + (cam.far || 0), up = o.torn.up;
       const all = c => { c.imageSmoothingEnabled = true; o.torn.put(c, Y, eye, cam.far); light(o, L); c.drawImage(o.field.c, -CELL / 2, Y - CELL / 2, w, h); if (!cam.gone) tread(c, o, L); };

@@ -1,0 +1,34 @@
+/* 真材质的场景图：有哪几套、地址、怎么对上现在的镜头。只有数，不画。怎么用见 HOOK.md。
+   原图 1400×3100，按 390×867 的屏渲：一个页面像素 S0 个图像素，灭点在 (CX, HZ)。地上的东西绕灭点放大还是同一块地，所以什么屏都只绕灭点缩放。 */
+const { focal } = require('../run-ground/lens.js');
+const { view } = require('../run-pet/space.js');
+const { store } = require('../run-pet/store.js');
+const { lookOf, palOf } = require('../../core/look.js');
+const NET = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/finale-scene/v1/', BAG = '/pages/playrun/components/scene-pic/bag/';
+const S0 = 3.1282, F0 = 619.43, CX = 700, HZ = 787.4, W0 = 1400, H0 = 3100, EDGE = 14, NAMES = ['far', 'mid', 'near'];
+/* layers：[从第几行起, 高, 最多错开几个页面像素]；sun：影子往哪倒（x 往右，d 往远），多长（几个身高），多实，多软（影子图多高，越小越软）；wet 倒影多实 */
+const ALL = ['default', 'red', 'yellow', 'blue', 'white'], SETS = {
+  survival: { pals: ALL, layers: [[0, 1032, 3], [800, 1358, 7], [1845, 1255, 12]], sun: { x: -.41, d: -.91, long: 1.5, a: .34, soft: 44 }, wet: .62, live: 'rain' },
+  cyber: { pals: ['default'], layers: [[0, 1010, 4], [830, 1432, 8], [2090, 1010, 12]], sun: { x: .87, d: -.5, long: .78, a: .42, soft: 64 }, wet: .5, live: 'lamp' }
+};
+const setOf = (look, pal) => { const s = SETS[lookOf(look)]; return s && s.pals.includes(palOf(pal)) ? s : null; };
+const url = (look, pal, name) => `${NET}${lookOf(look)}-${palOf(pal)}-${name}.webp`;
+const tiny = (look, pal) => `${BAG}${lookOf(look)}-${palOf(pal)}.jpg`, wet = look => `${BAG}${lookOf(look)}-wet.webp`;
+/** 图盖到屏上。mode：哪一种镜头（run-pet/space.js 的名字），地平线跟着它；也可以直接给地平线的 y。z 一个图像素几个页面像素，x、y 图的左上角，cx、hor 灭点 */
+function fit(W, H, mode) {
+  const hor = typeof mode === 'number' ? mode : view(mode || 'duel', W, H).hor, k = Math.max(focal(H) / F0, (W + EDGE * 2) * S0 / W0, (hor + 2) * S0 / HZ, (H - hor + EDGE) * S0 / (H0 - HZ)), z = k / S0;
+  return { z, x: W / 2 - CX * z, y: hor - HZ * z, cx: W / 2, hor, W, H };
+}
+/** 每一层摆在哪 */
+const boxes = (set, f) => set.layers.map(([y, h]) => ({ x: f.x, y: f.y + y * f.z, w: W0 * f.z, h: h * f.z }));
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/** 镜头压近 dz、往旁边挪 dx（地面单位）时，这一层错开多少：绕灭点放大 k，再横着挪 x */
+function drift(set, i, f, eye) { const m = set.layers[i][2], e = eye || { dz: 0, dx: 0 }; return { k: 1 + m * clamp(e.dz / 1.2, 0, 1) / (f.H - f.hor), x: -m * clamp(e.dx / 4, -1, 1) }; }
+
+/** 先取着，不等。要进掷骰的那一套那一色 */
+function early(look, pal) { if (setOf(look, pal)) NAMES.concat('story').forEach(n => store.get(url(look, pal, n))); }
+/** 三层在手机里的地址；有一张没来就是 null */
+const layers = (look, pal) => Promise.all(NAMES.map(n => store.get(url(look, pal, n)))).then(a => (a.every(Boolean) ? a : null));
+/** 故事页那张压暗的 */
+const story = (look, pal) => (setOf(look, pal) ? store.get(url(look, pal, 'story')) : Promise.resolve(null));
+module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, layers, story, S0, F0, CX, HZ };

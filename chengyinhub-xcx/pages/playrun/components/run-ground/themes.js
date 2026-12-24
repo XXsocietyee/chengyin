@@ -4,6 +4,7 @@
    LAND：宠物模式和到站。四种实地，照原型 play3d.js 的 GROUND；原型里这四种不随配色变。 */
 const { skin } = require('../../skins/index.js');
 const { lookOf, palOf, LOOKS, PALS } = require('../../core/look.js');
+const { setOf } = require('../scene-pic/scene.js');
 const DUEL = {
   stardust: {
     default: { low: [19, 20, 22], lit: [238, 234, 224], ink: [242, 242, 240], sh: '#020202', so: 0.5, pool: 0.27 }, /* ds-ok 画布里的装饰色，照原型 */
@@ -52,11 +53,13 @@ const SHEET = {
 const BACK = { default: [37, 36, 33], red: [237, 229, 213], yellow: [220, 202, 165], blue: [207, 178, 137], white: [234, 230, 222] };
 const KIND = { stardust: 'star', paper: 'sheet', survival: 'weather', cyber: 'street' };
 const cache = {}, WHITE = '#ffffff'; /* ds-ok 画布里的装饰色，照原型 */
-/* 一种地要的全部颜色。mode：duel 掷骰，free / arrive 实地 */
-function theme(look, pal, mode) {
-  const l = lookOf(look), p = palOf(pal), duel = mode === 'duel', key = duel ? l + '.' + p : l + '.land';
+/* scene：别的镜头也站在场景图上（宠物模式），默认只有掷骰。
+   一种地要的全部颜色。mode：duel 掷骰，free / arrive 实地 */
+function theme(look, pal, mode, scene) {
+  const l = lookOf(look), p = palOf(pal), set = (scene || mode === 'duel') && setOf(l, p), duel = mode === 'duel' || !!set, key = duel ? l + '.' + p : l + '.land';
   if (cache[key]) return cache[key];
   const c = skin(l, p), base = { key, duel, look: l, pal: p, wet: 0, rain: 0, snow: 0, sun: 0, neon: 0, light: 0, float: 0, dust: null, ac: rgb(c.acc), ac2: rgb(c.acc2) };
+  if (set) return cache[key] = { ...base, ...DUEL[l][p], kind: 'pic', step: .16, life: 6, rain: 0, snow: 0, sun: 0, neon: 0, wet: set.wet, sunAt: set.sun, live: set.live };   // 有场景图的：地是图，这里只管影子和倒影
   return cache[key] = duel ? { ...base, kind: KIND[l], step: .16, life: 6, ...DUEL[l][p], sheet: l === 'paper' ? SHEET[p] : null, back: l === 'paper' ? BACK[p] : null } : { ...base, ...LAND[l] };
 }
 const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
