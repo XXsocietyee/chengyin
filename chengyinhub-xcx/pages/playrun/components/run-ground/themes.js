@@ -48,7 +48,7 @@ function theme(look, pal, mode, scene) {
   const l = lookOf(look), p = palOf(pal), set = (scene || mode === 'duel') && setOf(l, p), duel = mode === 'duel' || !!set, key = duel ? l + '.' + p : l + '.land';
   if (cache[key]) return cache[key];
   const c = skin(l, p), base = { key, duel, look: l, pal: p, wet: 0, light: 0, float: 0, dust: null, ac: rgb(c.acc), ac2: rgb(c.acc2) };
-  if (set) return cache[key] = { ...base, ...DUEL[l][p], kind: 'pic', step: .16, life: 6, wet: set.wet, sunAt: set.sun, live: set.live };   // 有场景图的：地是图，这里只管影子和倒影
+  if (set) return cache[key] = { ...base, ...DUEL[l][p], kind: 'pic', step: .16, life: 6, wet: set.wet, smear: set.smear, sunAt: set.sun, live: set.live };   // 有场景图的：地是图，这里只管影子和倒影
   return cache[key] = { ...base, ...LAND[l] };
 }
 const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));

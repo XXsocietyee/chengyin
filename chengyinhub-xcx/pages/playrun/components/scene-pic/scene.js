@@ -8,7 +8,7 @@ const NET = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/finale-sce
 const S0 = 3.1282, F0 = 619.43, CX = 700, HZ = 787.4, W0 = 1400, H0 = 3100, EDGE = 14, NAMES = ['far', 'mid', 'near'];
 /* 每种配色：四张图名字里的指纹（远 中 近 故事底），故事底头顶那一条、地平线那一片的平均色。换图只换这里，由 artifacts-wire/tools/pack.py 出；没有的配色照旧画。
    末世的白是浅底深字，故事底那张还是暗的，先不用（少一个指纹就照旧画），等浅的那张来了补上。
-   layers：[从第几行起, 高, 最多错开几个页面像素]；sun：影子往哪倒（x 往右，d 往远），多长（几个身高），多实，多软（影子图多高，越小越软）；far、gold 远骰子往人这边反的那一大片多亮、什么颜色；wet 倒影多实 */
+   layers：[从第几行起, 高, 最多错开几个页面像素]；sun：影子往哪倒（x 往右，d 往远），多长（几个身高），多实，多软（影子图多高，越小越软）；far、gold 远骰子往人这边反的那一大片多亮、什么颜色；wet 倒影多实，smear 粗石砖上的倒影拉糊不当镜子 */
 const SETS = {
   stardust: { pals: {
     default: ['0480dcc8 b53da49f dfb1ba6b f4a166b0', [20, 21, 22], [26, 27, 29]],
@@ -27,13 +27,13 @@ const SETS = {
     red: ['8c315b83 af7dbe75 fed97fb1 93984e45', [50, 46, 52], [64, 55, 55]],
     yellow: ['34d96964 538eb962 b2c596a9 1d437e95', [49, 55, 65], [68, 63, 61]],
     blue: ['4265fb36 0f4f121d 29fd435a a7ad8493', [46, 54, 65], [57, 62, 70]],
-    white: ['72618673 d32ed2df 9c4bdc3a', [71, 73, 75], [82, 83, 84]] }, layers: [[0, 1032, 3], [800, 1358, 7], [1845, 1255, 12]], sun: { x: -.41, d: -.91, long: 1.5, a: .34, soft: 44, far: .82, gold: [226, 150, 72] }, wet: .84, live: 'rain' },
+    white: ['72618673 d32ed2df 9c4bdc3a', [71, 73, 75], [82, 83, 84]] }, layers: [[0, 1032, 3], [800, 1358, 7], [1845, 1255, 12]], sun: { x: -.41, d: -.91, long: 1.5, a: .34, soft: 44, far: 1, gold: [232, 150, 68] }, wet: .84, live: 'rain' },
   cyber: { pals: {
     default: ['00bb79b8 9c838d2e 84bb0a39 66c7b40d', [11, 15, 21], [39, 44, 42]],
     red: ['db5c1ca8 858e2355 dbbfb644 d753700c', [13, 15, 26], [47, 43, 61]],
     yellow: ['cbd2816d 3a5cc1d7 94dbcf12 38caf16c', [30, 12, 14], [65, 41, 38]],
     blue: ['60e28d56 0f0c7d24 625181ef 21c31e53', [15, 17, 19], [41, 48, 55]],
-    white: ['4dd4122a f56e8dbb 6c711c77 e5f17109', [8, 18, 22], [46, 47, 60]] }, layers: [[0, 1010, 4], [830, 1432, 8], [2090, 1010, 12]], sun: { x: .87, d: .5, long: .73, a: .42, soft: 64 }, wet: .58, live: 'lamp' }
+    white: ['4dd4122a f56e8dbb 6c711c77 e5f17109', [8, 18, 22], [46, 47, 60]] }, layers: [[0, 1010, 4], [830, 1432, 8], [2090, 1010, 12]], sun: { x: .87, d: .5, long: .73, a: .42, soft: 64 }, wet: .95, smear: 1, live: 'lamp' }
 };
 const setOf = (look, pal) => { const s = SETS[lookOf(look)]; return s && s.pals[palOf(pal)] ? s : null; };
 const url = (look, pal, name) => `${NET}${lookOf(look)}-${palOf(pal)}-${name}-${SETS[lookOf(look)].pals[palOf(pal)][0].split(' ')[NAMES.concat('story').indexOf(name)]}.webp`;

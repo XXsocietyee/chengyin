@@ -9,24 +9,33 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), WET = 175 / 1400;   // �
 const DROPS = [[380, 1470, 1.2], [860, 1560, 1], [620, 1650, 1.3], [1080, 1450, .8]], LAMP = [238, 565, 74], DUST = 16;
 const TILE = [360, 180];
 function createPic(make) {
-  let face = null, warm = [], cast = null, mir = null, soft = null, F = null, fk = '';
+  let face = null, low = null, warm = [], cast = null, mir = null, soft = null, F = null, fk = '';
   const cv = (o, w, h) => { w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math.ceil(h)); if (!o) { const c = make(w, h); o = { c, x: c.getContext('2d'), key: '' }; } else if (o.c.width !== w || o.c.height !== h) { o.c.width = w; o.c.height = h; o.key = ''; } return o; };
   const geo = (v) => { const k = v.w + '|' + v.h + '|' + v.hor.toFixed(1); if (k !== fk) { fk = k; F = fit(v.w, v.h, v.hor); } return F; };
   const blob = () => { if (soft) return soft.c; soft = cv(null, 64, 64); const g = soft.x.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 1], [.3, .8], [.6, .32], [.82, .08], [1, 0]].forEach(([p, a]) => g.addColorStop(p, 'rgba(0,0,0,' + a + ')')); soft.x.fillStyle = g; soft.x.fillRect(0, 0, 64, 64); return soft.c; };
   /* 骰子照出来的光，一种颜色做一次 */
   const lamp = (c, i = 0) => {
     const k = c.join(), o = warm[i]; if (o && o.key === k) return o; const n = warm[i] = cv(o, TILE[0], TILE[1]); n.key = k; const s = n.x, [W, H] = TILE, r = rng(5); s.globalCompositeOperation = 'source-over'; s.clearRect(0, 0, W, H);
-    s.save(); s.translate(W / 2, H / 2); s.scale(1, H / W); const g = s.createRadialGradient(0, 0, 0, 0, 0, W / 2); [[0, .4], [.22, .26], [.5, .09], [.8, .02], [1, 0]].forEach(([p, a]) => g.addColorStop(p, rgba(c, i ? a * .3 : a))); s.fillStyle = g; s.fillRect(-W / 2, -W / 2, W, W); s.restore();
+    s.save(); s.translate(W / 2, H / 2); s.scale(1, H / W); const g = s.createRadialGradient(0, 0, 0, 0, 0, W / 2); [[0, .38], [.2, .25], [.42, .11], [.65, .035], [.85, .006], [1, 0]].forEach(([p, a]) => g.addColorStop(p, rgba(c, i ? a * .3 : a))); s.fillStyle = g; s.fillRect(-W / 2, -W / 2, W, W); s.restore();
     for (let j = i ? 5200 : 1500; j; j--) { const X = r() * W, Y = r() * H, u = Math.hypot((X / W - .5) * 2, (Y / H - .5) * 2), al = Math.pow(clamp(1 - u, 0, 1), 1.5) * r(); if (al < .04) continue; s.fillStyle = rgba(c.map(n => Math.round(n + (255 - n) * .45)), Math.min(.8, al)); s.fillRect(X, Y, .7 + r() * (i ? 2.6 : 1.5), i ? .4 + r() * .5 : .5 + r() * .6); }
     return n;
   };
+  /* 只留湿的地方：o 这块小画布的左上角在屏上 (X, Y)，一格屏幕像素画 k */
+  function cut(o, wet, v, T, eye, X, Y, k) { const s = o.x, z = geo(v), g = drift(setOf(T.look, T.pal), 1, z, eye), w = z.z / WET * g.k; s.setTransform(k, 0, 0, k, 0, 0); s.globalAlpha = 1; s.globalCompositeOperation = 'destination-in'; s.drawImage(wet, (z.x - z.cx) * g.k + z.cx + g.x - X, (z.y - z.hor) * g.k + z.hor - Y, wet.width * w, wet.height * w); s.globalCompositeOperation = 'source-over'; }
+  /* 粗石砖上的：不像镜子。先缩得很小再竖着拉开，糊成一片颜色，砖缝把它打断，越往下越散 */
+  function smear(x, src, wet, v, T, eye, X, Y, w, h, t, a) {
+    const k = 1; low = cv(low, w * k, h * k); const s = low.x; s.setTransform(1, 0, 0, 1, 0, 0); s.globalCompositeOperation = 'source-over'; s.clearRect(0, 0, low.c.width, low.c.height); s.imageSmoothingEnabled = true;
+    const n = 26; for (let i = 0; i < n; i++) { const u = i / n, b0 = Math.round(u * low.c.height), b1 = Math.round((i + 1) / n * low.c.height), e = (Math.sin(i * 12.99) * 43758.5 % 1) * w * .05 * (.3 + u) + Math.sin(u * 17 + t * .8) * w * .008; s.globalAlpha = Math.pow(1 - u, .9) * (.72 + .28 * Math.abs(Math.sin(i * 7.3))); s.drawImage(src, 0, u * src.height, src.width, src.height / n, e - w * .04 * u, b0, w * (1 + .08 * u), b1 - b0); }
+    if (wet) cut(low, wet, v, T, eye, X, Y, k); x.globalAlpha = a; x.drawImage(low.c, X, Y, w, h); x.globalAlpha = 1;
+  }
   /* 水里那一颗：照它现在的朝向把二十面体倒过来画，亮着的那一面写数；画得小，自己就软了 */
   function glass(x, v, T, q, wet, sc, t, eye, a) {
-    const r = q.r, k = Math.min(sc, .62), S = r * 2.5, n = Math.ceil(S * k), h = q.y - q.cy, top = q.y + h - S / 2; if (top > v.h) return; face = cv(face, n, n); const s = face.x, P = VX.map(p => qv(q.q, p)), at = (p) => [S / 2 + p[0] * r * .98, S / 2 + p[1] * r * .98], c = q.c;
+    const r = q.r, k = T.smear ? 7 / r : Math.min(sc, .62), S = r * 2.5, n = Math.ceil(S * k), h = q.y - q.cy, top = q.y + h - S / 2; if (top > v.h) return; face = cv(face, n, n); const s = face.x, P = VX.map(p => qv(q.q, p)), at = (p) => [S / 2 + p[0] * r * .98, S / 2 + p[1] * r * .98], c = q.c;
     s.setTransform(1, 0, 0, 1, 0, 0); s.globalCompositeOperation = 'source-over'; s.globalAlpha = 1; s.clearRect(0, 0, n, n); s.setTransform(k, 0, 0, k, 0, 0);
     FC.forEach((f) => { const m = qv(q.q, f.n), z = m[2]; if (z < .02) return; const l = 16 + 52 * clamp(m[1] * .7 - m[0] * .25 + z * .25, 0, 1); s.beginPath(); f.v.forEach((i, j) => { const p = at(P[i]); if (j) s.lineTo(p[0], p[1]); else s.moveTo(p[0], p[1]); }); s.closePath(); s.fillStyle = rgba([l, l, l + 3].map(Math.round), 1); s.fill(); s.lineWidth = r * .03; s.strokeStyle = rgba(c, .1 + .3 * q.lit); s.stroke(); });
     const f = NUMF[q.n]; if (f && q.lit > .05) { const m = qv(q.q, f.n), u = qv(q.q, f.up), e = crs(u, m), p = at(m.map(n => n * .78)), g = s.createRadialGradient(p[0], p[1], 0, p[0], p[1], r * .7); g.addColorStop(0, rgba(c, .55 * q.lit)); g.addColorStop(1, rgba(c, 0)); s.globalCompositeOperation = 'source-atop'; s.fillStyle = g; s.fillRect(0, 0, S, S); s.save(); s.transform(e[0], e[1], -u[0], -u[1], p[0], p[1]); s.font = `800 ${Math.round(r * .66)}px sans-serif`; s.textAlign = 'center'; s.textBaseline = 'middle'; s.fillStyle = rgba(c.map(n => Math.round(n + (255 - n) * .4)), Math.min(1, q.lit * 1.3)); s.fillText(String(q.t || q.n), 0, 0); s.restore(); }
-    s.globalCompositeOperation = 'destination-in'; const z = geo(v), g = drift(setOf(T.look, T.pal), 1, z, eye), w = z.z / WET * g.k; s.drawImage(wet, (z.x - z.cx) * g.k + z.cx + g.x - (q.x - S / 2), (z.y - z.hor) * g.k + z.hor - top, wet.width * w, wet.height * w);
+    if (T.smear) { smear(x, face.c, wet, v, T, eye, q.x - S / 2, top + S * .06, S, S * 1.5, t, a * T.wet * .9 * (.3 + .7 * q.lit) * clamp(1 - q.up * .4, 0, 1)); return; }
+    cut(face, wet, v, T, eye, q.x - S / 2, top, k);
     /* 一条一条贴，水面轻轻晃 */
     const N = 18; for (let i = 0; i < N; i++) { const b0 = Math.round(i / N * n), b1 = Math.round((i + 1) / N * n), u = i / N; x.globalAlpha = a * T.wet * (1 - u * .55) * clamp(1 - q.up * .4, 0, 1) * (.55 + .45 * q.lit); x.drawImage(face.c, 0, b0, n, b1 - b0, q.x - S / 2 + Math.sin(u * 21 + t * 1.6) * u * r * .035, top + b0 / k, S, (b1 - b0) / k); }
   }
@@ -46,11 +55,12 @@ function createPic(make) {
     },
     /* 湿地上的倒影：越往远越淡，边上轻轻晃，只留在湿的地方。wet：湿面那张，没到就淡一点整块画 */
     mirror(x, v, T, r, up, m, wet, sc, t, eye, a) {
-      const f = geo(v), top = Math.min(r.tall * 1.12, v.h - r.y), k = Math.min(sc, 1.25), w = m.w, y0 = r.y + up * r.tall; if (top < 4) return; mir = cv(mir, w * k, top * k); const s = mir.x, n = 30; s.setTransform(1, 0, 0, 1, 0, 0); s.globalCompositeOperation = 'source-over'; s.globalAlpha = 1; s.clearRect(0, 0, mir.c.width, mir.c.height); s.setTransform(k, 0, 0, k, 0, 0);
+      const f = geo(v), top = Math.min(r.tall * 1.12, v.h - r.y), k = T.smear ? 15 / r.tall : Math.min(sc, 1.25), w = m.w, y0 = r.y + up * r.tall; if (top < 4) return; mir = cv(mir, w * k, top * k); const s = mir.x, n = T.smear ? 15 : 30; s.setTransform(1, 0, 0, 1, 0, 0); s.globalCompositeOperation = 'source-over'; s.globalAlpha = 1; s.clearRect(0, 0, mir.c.width, mir.c.height); s.setTransform(k, 0, 0, k, 0, 0);
       /* 一条一条倒着贴，每条正好落在整像素上，不叠也不留缝；越往下晃得越开 */
       s.setTransform(1, 0, 0, 1, 0, 0); const rows = mir.c.height; for (let i = 0; i < n; i++) { const b0 = Math.round(i / n * rows), b1 = Math.round((i + 1) / n * rows), hh = b1 - b0, u = (b0 + b1) / 2 / k / r.tall, al = Math.pow(clamp(1 - u * .86, 0, 1), 1.25), sy = (m.fy - b1 / k) * m.k, sh = hh / k * m.k; if (al < .01 || hh < 1 || sy < 0) continue; const dx = (Math.sin(u * 44 + t * 1.5) * .009 + Math.sin(u * 91 - t * 1.1) * .004) * u * r.tall * k; s.globalAlpha = al; s.setTransform(1, 0, 0, -1, dx, b1); s.drawImage(m.c, 0, sy, m.w * m.k, sh, 0, 0, w * k, hh); }
       s.setTransform(k, 0, 0, k, 0, 0); s.globalAlpha = .14; s.globalCompositeOperation = 'source-atop'; s.fillStyle = '#000'; s.fillRect(0, 0, w, top);   /* ds-ok 水里比岸上暗 */
-      s.globalAlpha = 1; if (wet) { const set = setOf(T.look, T.pal), g = drift(set, 1, f, eye), z = f.z / WET * g.k; s.globalCompositeOperation = 'destination-in'; s.drawImage(wet, (f.x - f.cx) * g.k + f.cx + g.x - (r.x - w / 2), (f.y - f.hor) * g.k + f.hor - y0, wet.width * z, wet.height * z); }
+      if (wet && !T.smear) cut(mir, wet, v, T, eye, r.x - w / 2, y0, k);
+      if (T.smear) { smear(x, mir.c, wet, v, T, eye, r.x - w / 2, y0, w, top * 1.25, t, a * T.wet * (wet ? 1 : .4)); return; }
       x.globalAlpha = a * T.wet * (wet ? 1 : .4); x.drawImage(mir.c, r.x - w / 2, y0, mir.c.width / k, mir.c.height / k); x.globalAlpha = 1;
     },
     /* 骰子压在地上。q：{ x, y 贴地那一点在屏上, r 半径, up 离地几个半径, lit 自己多亮 0～1, c 光的颜色, q 朝向, n 亮着的那一面 } */
@@ -75,7 +85,7 @@ function createPic(make) {
       if (T.live === 'dust') { x.fillStyle = rgba(T.lit, 1); for (let i = 0; i < DUST; i++) { const h = i * .618 % 1, k = .35 + h * .65, u = (i * .377 + t * .006 * k) % 1, y = v.hor + (v.h - v.hor) * (.03 + .55 * h * h) + Math.sin(t * .3 + i * 2.1) * 5 * k; x.globalAlpha = a * .3 * k * Math.sin(u * Math.PI) * (.6 + .4 * Math.sin(t * .7 + i)); x.beginPath(); x.arc(u * v.w * 1.1 - v.w * .05, y, .5 + .9 * h, 0, 6.2832); x.fill(); } }
       x.globalAlpha = 1;
     },
-    free() { warm.forEach(o => { if (o) o.c.width = o.c.height = 1; }); warm = []; if (face) { face.c.width = face.c.height = 1; face = null; } [cast, mir, soft].forEach(o => { if (o) o.c.width = o.c.height = 1; }); cast = mir = soft = null; }
+    free() { warm.forEach(o => { if (o) o.c.width = o.c.height = 1; }); warm = []; if (face) { face.c.width = face.c.height = 1; face = null; } [cast, mir, soft, low].forEach(o => { if (o) o.c.width = o.c.height = 1; }); cast = mir = soft = low = null; }
   };
 }
 module.exports = { createPic, S0 };

@@ -77,3 +77,9 @@ test('动的时候：getImageData、解图、新建画布都是 0；换十次配
   const live = () => all.filter((c) => c.width > 1).length, was = live(); for (let i = 0; i < 10; i += 1) { s.skin('survival', i % 2 ? 'red' : 'blue'); run(40, (j) => s.dice([die(j)])) } assert.ok(live() <= was + 1, `画布从 ${was} 涨到 ${live()}`)
   s.stop(); assert.equal(live(), 0)
 })
+test('外壳转给画面的每个方法，画面都真的有', () => {
+  const { createScene } = require(path.join(C, 'run-ground/scene.js')), src = fs.readFileSync(path.join(C, 'run-ground/index.js'), 'utf8'), names = [...new Set([...src.matchAll(/_call\('(\w+)'/g)].map((m) => m[1]))]
+  const x = new Proxy({}, { get: (t, k) => (/Gradient/.test(String(k)) ? () => ({ addColorStop() {} }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: () => true })
+  const s = createScene({ base: () => 1, make: (w, h) => ({ width: w, height: h, getContext: () => x }), W: 390, H: 844, pet: 'peng', look: 'paper', pal: 'default', mode: 'duel', onView() {}, emit() {} })
+  assert.ok(names.length > 20); assert.deepEqual(names.filter((k) => typeof s[k] !== 'function'), []); s.stop()
+})
