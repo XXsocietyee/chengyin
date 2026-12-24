@@ -153,7 +153,7 @@ async function paint({ trip, photos, line, seed, blank, Z, D, k, make, rest, lap
   marks(y, W, H, photos.length ? -6 : 0); await rest();
   const [glow, z] = sheet(), d = SEAL.r * 2 * W / .96, seal = make(d * k, d * k), box = { x: SEAL.x * W - d / 2, y: SEAL.y * H - d / 2, d };
   const end_ = (trip.stops || []).slice(-1)[0] || {}; // 地名在左边写大了，章里那一行是到最后一站的时间
-  await stamp(seal, { stop: end_.time || '', date: trip.date, route: trip.route, ink: mask.green, seed }, rest); await rest();
+  await stamp(seal, { stop: end_.time || '', name: trip.to || trip.from, date: trip.date, route: trip.route, ink: mask.green, seed }, rest); await rest();
   z.drawImage(seal, box.x, box.y, d, d);
   // 一张照片都没有：上页印走过的那条线，光从头流到尾；线头落在最后一站的图上
   const L = photos.length ? null : paintLine(x, { x: W * .035, y: -H * .93, w: W * .93, h: H * .88 }, line, { W, date: trip.date, route: trip.route, text: mask.blue, ink: { to: z, color: mask.red, under: mask.blue, glow: false } });

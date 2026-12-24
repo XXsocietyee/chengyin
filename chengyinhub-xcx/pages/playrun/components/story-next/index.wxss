@@ -5,8 +5,10 @@
 .nc { position: absolute; left: 0; top: 0; width: 46px; height: 46px; pointer-events: auto; }
 .is-off .nc, .is-off .nc__b, .is-off .nc__dial { pointer-events: none; }
 /* 落好了：天上那张藏起来，正文里那张接着，跟着正文滑 */
-.nc-roll { transition: opacity .16s; } .is-gone .nc-roll { opacity: 0; transition: none; } .is-gone .nc, .is-gone .nc__b, .is-gone .nc__dial { pointer-events: none; }
-.is-inn .nc__lab { display: none; }
+.nc-roll { transition: opacity .16s; } .is-gone .nc-roll { display: none; } /* 只变透明不够：手机上里面的层照样接手指，正盖在正文那张上，「我到了」就点不动 */
+.nc-root.is-inn { transition: none; } .is-inn .nc__lab { display: none; }
+/* 手机上外面任何一层写了 none，里面写 auto 也点不到（12-24 真机）：外框只有罗盘或卡那么大，一层都不写 none */
+.is-sky, .is-sky .nc-roll, .is-sky .nc__clip { pointer-events: auto; } .is-sky .nc-roll { width: 100%; height: 100%; }
 .nc__body, .nc__glass, .nc__clip, .nc__art { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .nc__body { transition: transform .12s; }
 .nc.is-down .nc__body { transform: scale(.985); }
@@ -57,7 +59,7 @@
 .nc__me { background: var(--me); color: var(--nk); }
 /* 没给定位：名字一行，两颗按钮一行 */
 .is-noloc .nc__in { flex-direction: column; align-items: stretch; justify-content: center; }
-.is-noloc .nc__t { flex: none; margin: 0 0 9px; }
+.is-noloc .nc__t { flex: none; margin: 0 0 9px; display: flex; flex-direction: row; align-items: center; } .is-noloc .nc__n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .is-noloc .nc__m { flex: none; margin: 0 0 0 10px; }
 .is-noloc .nc__a { flex-direction: row-reverse; }
 .is-noloc .nc__b { flex: 1; min-width: 0; padding: 0 8px; }
 .is-noloc .nc__go { margin-right: 8px; }

@@ -8,7 +8,7 @@ const L = require('./look.js'), M = require('./move.js');
 const TIDY = 700;   // 弹簧停稳要多久
 Component({
   behaviors: [base],
-  data: { m: null, vars: '', art: {}, dial: {}, go: null, z: null, roll: '', away: false, st: {}, pin: '' },
+  data: { m: null, vars: '', art: {}, dial: {}, go: null, z: null, roll: '', away: false, st: {}, pin: '', press: '' },
   pageLifetimes: { hide() { this.setData({ away: true }); }, show() { this.setData({ away: false }); } },
   observers: { 'show, look, pal, reduced, data': function () { this._sync(); } },
   lifetimes: {
@@ -17,7 +17,7 @@ Component({
       this._sky = this.renderer === 'skyline';
       this._sync();
     },
-    detached() { this._up = false; clearTimeout(this._t); clearTimeout(this._u); this._host = null; },
+    detached() { this._up = false; clearTimeout(this._t); clearTimeout(this._u); clearTimeout(this._p); this._host = null; },
   },
   methods: {
     /** 页面接线：host 页面（普通页面跟着滚动要用） */
@@ -28,7 +28,7 @@ Component({
       if (!this._up) return;
       const p = this.properties, d = p.show && p.data && p.data.name ? p.data : null;
       if (!d) { if (this.data.m) this.setData({ m: null, go: null }); this._was = null; return; }
-      const look = lookOf(p.look), pal = palOf(p.pal), s = L.size(d.w, d.s === 'noloc'), key = [look, pal, s.w, s.h].join(), more = { m: Object.assign({}, d, s, { mins: d.min ? d.min + ' 分钟' : '' }) };
+      const look = lookOf(p.look), pal = palOf(p.pal), s = L.size(d.w, d.s === 'noloc'), key = [look, pal, s.w, s.h].join(), more = { m: Object.assign({}, d, s, { ox: d.box ? 0 : d.x, oy: d.box ? 0 : d.y, mins: d.min ? d.min + ' 分钟' : '' }) };
       if (key !== this._key) {
         this._key = key;
         Object.assign(more, { vars: skinVars(look, pal) + ';' + L.vars(L.tint(look, pal)), dial: L.dial(look, pal), z: { w: s.w, h: s.h, ds: s.ds, pad: s.pad, rad: ['paper', 'cyber'].includes(look) ? 3 : L.RAD[look], two: d.s === 'noloc', thin: look === 'stardust' } });   // 撕边、切角画在图里，里面那层只要不露出方角
@@ -40,11 +40,11 @@ Component({
       if (go && this._sky) Object.assign(more, this._pose(go, d));
       this.setData(more);
     },
-    /** Skyline：终点直接写在节点上，路上交给样式过渡。中间那层底色只垫到停稳 */
+    /** Skyline：终点直接写在节点上，路上交给样式过渡，停稳以后每一层再直接定到终点。中间那层底色只垫到停稳 */
     _pose(go, d) {
       const how = go.P ? d.mode : '', out = { st: M.pose(go.to, go.z, how, !!go.P) };
       clearTimeout(this._u);
-      if (go.P) this._u = setTimeout(() => { if (this._up && this.data.m) this.setData({ 'st.mid': M.pose(go.to, go.z, '', false).mid }); }, d.mode === 'dial' ? 260 : TIDY);
+      if (go.P) this._u = setTimeout(() => { if (this._up && this.data.m) this.setData({ st: M.pose(go.to, go.z, '', false) }); }, d.mode === 'dial' ? 260 : TIDY);
       if (go.turn !== null) { this._deg = M.near(this._deg || 0, go.turn); out.pin = M.pin(this._deg, !!go.P || go.swing); }
       return out;
     },
@@ -69,6 +69,17 @@ Component({
       h.animate(sel, [{ translateY: o.s0, ease: 'linear' }, { translateY: o.s0 - end, ease: 'linear' }], 1000, { scrollSource: '.chfull__scroll', orientation: 'vertical', timeRange: 1000, startScrollOffset: 0, endScrollOffset: end });
     },
     _say(type) { const m = this.data.m; if (!m || m.off) return; this.fireFeel('press'); this.fireAct(type, { id: m.id }); },
+    /** 外面替手指说点在屏上哪儿：按颗说。离按钮边 6 以内也算按着 */
+    hit(x, y) {
+      if (!this._up || !this.data.m || this.data.m.off) return;
+      this.createSelectorQuery().select('.nc__go').boundingClientRect().select('.nc__me').boundingClientRect().select('.nc__dial').boundingClientRect().exec((r) => {
+        const m = this.data.m, on = (b) => !!b && b.width > 0 && x >= b.left - 6 && x <= b.right + 6 && y >= b.top - 6 && y <= b.bottom + 6;
+        if (!this._up || !m || !r) return;
+        const k = m.mode === 'dial' ? 'dial' : on(r[0]) ? 'go' : on(r[1]) ? 'me' : on(r[2]) ? 'dial' : '';
+        if (k) { this.setData({ press: k }); clearTimeout(this._p); this._p = setTimeout(() => { if (this._up) this.setData({ press: '' }); }, 160); }
+        if (k === 'me' || k === 'go' && m.s === 'near') this.here(); else if (k === 'go') this.go(); else if (k) this.face(); else this.card();
+      });
+    },
     touch() { this.fireAct('next-touch', {}); },
     noop() {},
     face() { this._say(this.data.m && this.data.m.mode !== 'dial' && this.data.m.s === 'near' ? 'next-here' : 'next-dial'); },

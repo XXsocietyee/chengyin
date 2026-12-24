@@ -18,7 +18,7 @@ Component({
       // 背包单独换过外观的认背包那套，同 proto-bag
       const look = pick(/look-bag--(stardust|paper|survival|cyber)\b/, cls, '') || pick(/(?:^|\s)look--(stardust|paper|survival|cyber)\b/, cls, 'paper');
       const all = pics(look, pick(/look-palette--([a-z]+)/, cls, 'default')), pic = {};
-      g.thoughts.concat(g.people).forEach((r) => { pic[r.s] = all[r.s]; });   // 图很长，只传用得上的
+      g.thoughts.forEach((r) => { pic[r.s] = all[r.s]; });   // 图很长，只传用得上的
       this.setData({ ...g, has, pic, look, light: all.light });
     },
   },

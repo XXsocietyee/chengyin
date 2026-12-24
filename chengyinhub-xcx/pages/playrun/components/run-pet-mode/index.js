@@ -181,10 +181,10 @@ Component({
       const l = this.leg(), at = this.data.face === 'arrive', play = !!l && G.can(l), show = play && this.got() && !this.won() && (l.part || at), tag = show ? W.tagOf(l.part) || (l.part || l.thing ? '' : l.word || '') : '';
       this.setData({ part: show ? { src: tag ? this.sp.tagUrl(tag) : this.src(l.part ? 'p:' + l.part : 'o:' + l.thing + (PARTS[l.thing] && PARTS[l.thing].l.length ? '-all' : ''), 'pic'), text: tag, now: at, fit: T.picFit(tag ? 'tag' : l.part), label: this.partName(l, at) } : null, asks: this.asking(out), askPx: n1(14 * this.big), snack: this.snack });
     },
-    /* 底下那几句。能问的没变就不重排，走一步不会跳；out 是刚问过的那句，换成还没问过的。走完那一屏底下还有一颗大按钮，只放一行 */
+    /* 底下那几句。能问的没变就不重排，走一步不会跳；out 是刚问过的那句，换成还没问过的 */
     asking(out) {
       const n = this.asked = this.asked || {}, l = W.asks(this.ctx()).concat((this.data.data || {}).chat ? { id: Q.CHAT, q: '说点别的' } : []), key = [this.data.face, this.data.fin, ...l.map(q => q.id).sort()].join(); if (out) n[out] = (n[out] || 0) + 1;
-      this.askRows = Q.pack(l.slice().sort((a, b) => (n[a.id] || 0) - (n[b.id] || 0)), { w: this.w - 32, px: n1(14 * this.big), rows: this.data.fin ? 1 : 2, old: key === this.askKey && this.askRows, out, n }); this.askKey = key; return this.askRows.map((l, i) => ({ i, l }));
+      this.askRows = Q.pack(l.slice().sort((a, b) => (n[a.id] || 0) - (n[b.id] || 0)), { w: this.w - 32, px: n1(14 * this.big), rows: 1, old: key === this.askKey && this.askRows, out, n }); this.askKey = key; return this.askRows.map((l, i) => ({ i, l }));
     },
     ctx() { const l = this.leg(), d = this.data.data || {}; return { m: l ? (l.m == null ? l.m0 : l.m) : null, arrived: !!(l && L.here(l)), thing: l ? W.ON[l.thing] || l.word || '' : '', verb: l && G.can(l) ? W.VERB[l.play] : '', voice: d.voice || '', end: !l && !!d.over }; },
     /* 一件一件演，不挤在一起 */

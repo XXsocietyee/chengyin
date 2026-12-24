@@ -4,6 +4,7 @@ const { die, paw } = require('./kit.js');
 const { paintLine, etch, flow, put, LEAST } = require('./paper-stop.js');
 const { rose } = require('./paper-paint.js');
 const { facts, under, rowsOf, stack, write, halves, cells, share, crown, foot, lay, font } = require('./sum-fit.js');
+const { cut } = require('./route-seat.js');
 const tone = require('./skins/passport-paper.js');
 
 const TAU = Math.PI * 2, LINE = tone.rose[0][1];
@@ -59,7 +60,7 @@ async function paintSum(side, sum, o) {
 
 /* ---------- 得到的 ---------- */
 // 一张图照各站的图那样刻成雕线。细一点：gap 跟着 W 走，给它一个小的 W
-const print = (x, im, box, o, fine = .62) => paintLine(x, box, { names: [''], image: im }, { ...o, W: o.W * fine });
+const print = (x, im, box, o, fine = .62, rim = 0) => paintLine(x, box, { names: [''], image: im, rim }, { ...o, W: o.W * fine });
 // 徽章是一枚圆章，外面绕一圈扭索；卡是竖的一张，双线框
 async function gem(x, q, c, kind, no, o) {
   const { W } = o, low = foot(q, c.w, W), h = c.h - low, cx = c.x + c.w / 2, cy = c.y + h / 2, w = kind === 'badge' ? Math.min(c.w, h) : Math.min(c.w, h / 1.32), z = kind === 'badge' ? w : w * 1.32, box = { x: cx - w / 2, y: cy - z / 2, w, h: z };
@@ -106,13 +107,14 @@ async function paintGot(side, got, o) {
 /* ---------- 路线卡 ---------- */
 // 图照各站的图刻成雕线，四边淡进纸里；底下一条双线，结局那句和题名是实心的墨
 async function paintCard(side, card, o) {
-  const { x, W, H } = o, Z = { W, H }, t = { k: 2, ...o }, set = (s, w, h, most, lines) => flow(x, s, w, h, { size: most, least: W * LEAST, lines, lead: 1.32 }), P = lay(card, Z, set), { pic: p } = P;
+  const { x, W, H } = o, Z = { W, H }, t = { k: 2, ...o }, set = (s, w, h, most, lines) => flow(x, s, w, h, { size: most, least: W * LEAST, lines, lead: 1.32 }), rim = card.image.spots ? .03 : 0, P = lay(card, Z, set, { side: W * .004, top: W * .004, bottom: W * .004, rim }), { pic: p } = P, part = cut(card.image, p, t.make);
   await halves(x, Z, 'wide', { up: side === 'wide' ? o.up : side === 'up' }, async (up) => {
     x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); pen(x); if (!up) x.translate(0, -H);
-    await print(x, card.image, p, t, .72);
+    await print(x, part.im, p, t, .72, rim);
     const y = p.y + p.h + H * .010; x.strokeStyle = tone.ink; x.lineWidth = W * .0040; x.beginPath(); x.moveTo(W * .045, y); x.lineTo(W * .955, y); x.stroke(); x.lineWidth = W * .0016; x.beginPath(); x.moveTo(W * .045, y + W * .008); x.lineTo(W * .955, y + W * .008); x.stroke();
     [P.said, P.name].forEach((q) => { if (q) put(x, q, q.x, q.y, 'left'); }); x.restore(); await t.rest();
   });
+  part.off();
 }
 
 module.exports = { paintSum, paintGot, paintCard };

@@ -26,7 +26,7 @@ async function paint(E, B, o) {
   const lines = await pair((x) => { x.strokeStyle = P.waveInk(x, W, H); P.waves(x, W, H, S, random(seed + 7)); }, '底线');
   const art = await pair((x, up) => { if (!up) P.bloom(x, W, H, S); P.marks(x, W, H, P.busy(W, H)); }, '扭索和图标'), bag = await pack(B, o, trip.dice.length);
   const ink = layer(0, (x) => P.letters(x, W, H, trip, S)), ring = layer(0, (x) => P.ghost(x, W, H)); lap('字'); await rest();
-  const z = SEAL.r * 2 * W / .96, mark = async (color) => { const s = make(z * k, z * k); await seal(s, { stop: ((trip.stops || []).slice(-1)[0] || {}).time || '', date: trip.date, route: trip.route, ink: color, seed }, rest); return s; }, stamp = E.tex(await mark(tone.ink)); lap('印'); await rest();
+  const z = SEAL.r * 2 * W / .96, mark = async (color) => { const s = make(z * k, z * k); await seal(s, { stop: ((trip.stops || []).slice(-1)[0] || {}).time || '', name: trip.to || trip.from, date: trip.date, route: trip.route, ink: color, seed }, rest); return s; }, stamp = E.tex(await mark(tone.ink)); lap('印'); await rest();
   // 一页纸：底线、花、图标正片叠底，再盖印，再是字
   const sheet = (prints, run) => E.into(E.blank(w, h), w, h, (R) => { E.quad(base, R, [0, 0, w, h]); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); prints.forEach((L) => L.forEach((t, i) => E.quad(t, R, half(i)))); E.over(); if (run) run(R); });
   // 没盖印的那一小块另存一份，盖下去才换成盖好的

@@ -134,7 +134,8 @@ function trail(names, box, W, x) {
 async function paintLine(x, box, line, o) {
   const W = o.W || box.w / .91, k = o.k || scaleOf(x), names = line.names.length ? line.names : [''];
   if (names.length < 2) {
-    if (line.image) { await print(x, line.image, { ...box, gap: W * .0062 }, (u, v) => sm(0, .10, u) * sm(0, .10, 1 - u) * sm(0, .14, v) * sm(0, .14, 1 - v), { ...o, k }); return; }
+    const a = line.rim || .10, b = line.rim || .14; // 四边淡出多宽：路线卡只许窄窄一圈，站都在里头
+    if (line.image) { await print(x, line.image, { ...box, gap: W * .0062 }, (u, v) => sm(0, a, u) * sm(0, a, 1 - u) * sm(0, b, v) * sm(0, b, 1 - v), { ...o, k }); return; }
     await bud(x, { ...box, w: box.w * .56 }, names[0], 0, { ...o, k }); title(x, W, names[0], box.x + box.w * .78, box.y + box.h / 2, box.w * .42, box.h * .8, 'center', .096); return;
   }
   const T = trail(names, box, W, x), { at, f, h, end } = T, P = [], last = names[names.length - 1];
