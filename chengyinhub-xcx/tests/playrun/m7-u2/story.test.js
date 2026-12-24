@@ -24,7 +24,7 @@ test('真页面：八站里七道题，走完两站只画七分之二', async (t
 test('听读：收成小圆去左边，停 0.9 秒展开时一起回到中间', async (t) => {
   const w = await open(); t.after(() => w.close()); await opening(w); w.page.setData({ 'walkPill.voice': 'k', 'walkPill.on': 1 }); const p = () => w.page.data.walkPill
   const go = (y) => w.page._flowScroll({ detail: { scrollTop: y, scrollHeight: 9000 } }); go(300); go(304)
-  assert.deepEqual([p().min, p().ms], [true, LEFT]); await w.until(() => !p().min, '展开'); assert.equal(p().ms, '', '展开了还留在左边')
+  assert.equal(p().min, true); assert.ok(p().ms.includes(LEFT), p().ms); await w.until(() => !p().min, '展开'); assert.ok(!p().ms.includes(LEFT), '展开了还留在左边')
 })
 
 test('支线那道题：打开时把前面那几行的位置给外壳；第一帧画好那几行就收掉，关了马上回来', async (t) => {

@@ -3,6 +3,7 @@
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const len = (s) => Array.from(String(s || '')).length;
 
+const ROW = 4;   // 开着掷骰的，返回和提示那一行比胶囊的中线低这么多（网页 .tophd 的中线 74，画的胶囊 70）；和故事页的 dice.row 是同一个数
 /** win {w,h,dpr,safe} chrome {contentTop,actionTop,actionRight}（utils/nav-safe-area.js），mid 是胶囊的中线：返回按钮和故事页那颗（cy-back.wxss .cyb--at）落在同一处，进题、回故事时不跳 */
 function frame(win, chrome) {
   const w = win.w, h = win.h, safe = win.safe || 0, roomy = clamp((h - 568) / 276, 0, 1);
@@ -100,4 +101,4 @@ function stand(f, textBottom, story) {
 }
 const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
 
-module.exports = { frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, move, clamp, MSG };
+module.exports = { ROW, frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, move, clamp, MSG };

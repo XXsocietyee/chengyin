@@ -28,6 +28,7 @@ function view(data) {
     /* 下一章没有名字就没有可点的东西：不显示，也不自动走 */
     way: way && way.title ? way : null,
     fly: flyOf(d.fly),
+    stop: d.stop && str(d.stop.name) ? d.stop : null,   // 下一站的地图卡，story-stop 画
   };
 }
 

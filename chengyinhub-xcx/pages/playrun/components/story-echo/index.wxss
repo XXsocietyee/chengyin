@@ -1,6 +1,6 @@
 /* 做完的站：没有盒子。小记号挂在行首外面，后面是玩家的答案，再后面「已完成」。
    左右边距、字号、行高与故事页正文（.chfull.is-proto .chfull__para）一致；颜色取故事页根上的 --lk-*。 */
-.ec { position: relative; margin: 0 18rpx 42rpx; } /* ds-ok 外面 .chfull__para--wide 已经让了 40rpx，加起来和正文一样是 58 */
+.ec { position: relative; margin: -36rpx 18rpx 42rpx; } /* ds-ok 外面 .chfull__para--wide 已经让了 40rpx，加起来和正文一样是 58 */
 .ec--said { margin-bottom: 0; }
 .ec__w { position: relative; }
 .ec__m { position: absolute; left: -38rpx; top: 0; width: 23rpx; height: 59rpx; display: flex; align-items: center; justify-content: center; } /* ds-ok 记号落在第一行正中 */

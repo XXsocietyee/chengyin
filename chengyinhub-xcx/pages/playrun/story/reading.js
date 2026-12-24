@@ -20,12 +20,17 @@ const HAND_MS = 3000      // 玩家滑过以后，至少停这么久、正念的
 const FIRST = { stardust: 1.6, paper: Math.sqrt(2.4), survival: 1.4, cyber: 1.8 }
 const slowBy = (look, n) => (FIRST[look] || 1) / (n > 90 ? (look === 'paper' ? Math.sqrt(1.8) : 1.8) : 1)
 const POLL_MS = 60, NO_TITLE_MS = 420
+const LAND_MS = 3000      // 落地以后这么久里整章又铺一遍，正在出的字接着出，不一下子变成写好的
 const NEXT_MS = 120       // 一段写完，隔一下再写下一段
 
 const methods = {
   /* ---------- 出字 ---------- */
   /** 新开一章、重进：第一段也按主题出字，不直接是写好的。r = 这一段原来的动效 */
   _firstFx(fx, item, i) {
+    const w = this._landWait, was = this._landed
+    if (w && item.kind === 'stopdone' && String(item.nodeId) === w.id) w.at = i
+    if (w && w.at >= 0 && i > w.at) { const r = fx.call(this, item, i); if (r.fx) w.fx[item.text] = r; return Object.assign({}, r, { in: false }) }
+    if (was && was.fx[item.text] && Date.now() - was.t < LAND_MS) { fx.call(this, item, i); return was.fx[item.text] }
     const d = this.data, fresh = !this._chapterReadCursor && (!d.chapterFull || this._shownChapterId !== String((d.chapter || {}).id))
     if (!d.dice.on || !item.routeAfter || !fresh || d.reducedMotion) return fx.call(this, item, i)
     const own = this._isTyped; this._isTyped = () => false   // 这一局打出过也再出一次
@@ -54,9 +59,26 @@ const methods = {
       this.setData({ ['chapterParas[' + i + '].in']: true })
     }, POLL_MS)
   },
+  /* ---------- 从题里回来 ---------- */
+  /** 读回复的时候故事已经铺在底下：这一站后面的几段先不出字，地图卡也先占着位置 */
+  _landHold(id) { if (this.data.dice.on && !this.data.reducedMotion) this._landWait = { id: String(id), at: -1, fx: {} } },
+  /** 点了「继续」：成品图起飞，下面几段从这一刻开始出 */
+  _landGo() {
+    const w = this._landWait
+    if (!w) return
+    this._landWait = null; this._landed = { t: Date.now(), fx: w.fx }
+    if (this._dice) this._dice.paint()
+    if (this._dicePet) this._dicePet.landed()
+    this._settleStory()
+    if (this._sky && w.at >= 0) setTimeout(() => {   // Skyline 不在屏的行量不到，不能一直空着
+      const up = {}; (this.data.chapterParas || []).forEach((p, i) => { if (i > w.at && !p.in) up['chapterParas[' + i + '].in'] = true })
+      if (!this._playDisposed && Object.keys(up).length) this.setData(up)
+    }, 400)
+  },
   /** 章首第一段等章名；纸本一支笔：正写着的写完了，才轮到下一段。true = 这一段先等着 */
   _penBusy(p, i, list, box) {
     if (p.routeAfter && this._firstWait) return true
+    if (this._landWait && this._landWait.at >= 0 && i > this._landWait.at) return true
     if (this.data.dice.look !== 'paper' || p.kind !== 'text' || !p.fx || this.data.readSkip || this.data.reducedMotion) return false
     const t = Date.now(), at = list[this._penAt], away = at && (at.bottom <= box.top || at.top >= box.bottom)   // 正写的那段已经滑出去了，不等它
     if (this._penAt !== i && t < (this._penFree || 0) && !away) {

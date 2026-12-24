@@ -130,6 +130,8 @@ Component({
     },
     /** 写的那句在屏幕上哪里；还没有就是 null */
     where() { const c = this.selectComponent('.sd__echo'); return c ? c.where() : Promise.resolve(null); },
+    /** 地图卡说的，原样往上递 */
+    pass(e) { if (e.type === 'feel') this.fireFeel(e.detail.name); else this.fireAct(e.detail.type, e.detail.payload); },
     told() { if (this._told) return; this._told = true; this.fireDone(); },
   },
 });
