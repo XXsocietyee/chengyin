@@ -39,7 +39,7 @@ const LAYOUT_PROPS = new Set([
    整套退场 —— 它是本仓布局属性动画最大的一处。 */
 /* 2026-10-22 12 → 13:主题详情「故事」标签的章节卡点开展开(业主口述 A10)。展开要把下面的卡往下推,
    只能过渡 height —— transform 不占位,会叠到下一张卡上。同批的进度条宽度、卡内标题上移已改成 transform。 */
-const LAYOUT_ANIMATION_CEILING = 6 // 2026-12-22 r17-L20 c4 P2-3:开袋撕口 .is-snap 的 transition: width 改成 transform(撕口反向平移),7 → 6; 2026-12-08 proto/kitsA:治愈音乐角照原型撤掉波形下那条进度条(transition: width 随之删),8 → 7;2026-11-23 AUDIT-1122 F10 删全局死样式(style/components.wxss 一处过渡随死规则删),9 → 8;2026-10-29 pages/square/list 整页删除(padding-top / height 两处过渡随页面删),11 → 9;2026-10-22 v13 票夹换成卡堆,旧 swiper 的 height 过渡随死样式一起删,13 → 12;2026-10-28 p81 预览进度圆点换成分段条(width 过渡随旧圆点删),12 → 11
+const LAYOUT_ANIMATION_CEILING = 5 // 2026-12-24 减包 size-k:一处布局过渡随走不到的样式删掉,6 → 5; 2026-12-22 r17-L20 c4 P2-3:开袋撕口 .is-snap 的 transition: width 改成 transform(撕口反向平移),7 → 6; 2026-12-08 proto/kitsA:治愈音乐角照原型撤掉波形下那条进度条(transition: width 随之删),8 → 7;2026-11-23 AUDIT-1122 F10 删全局死样式(style/components.wxss 一处过渡随死规则删),9 → 8;2026-10-29 pages/square/list 整页删除(padding-top / height 两处过渡随页面删),11 → 9;2026-10-22 v13 票夹换成卡堆,旧 swiper 的 height 过渡随死样式一起删,13 → 12;2026-10-28 p81 预览进度圆点换成分段条(width 过渡随旧圆点删),12 → 11
 // 2026-09-06 原生弹层全删:新组件 cy-loading-mask 的转圈是唯一新增的一组 @keyframes(替代 39 处 wx.showLoading);
 // cy-toast 进出场按棘轮要求改用 transition,不占 keyframes。129→130。
 /* 2026-09-10 130 → 129:同上,集邮册的 album-page-in 那一组随「收藏夹」退场。
@@ -93,7 +93,7 @@ const LAYOUT_ANIMATION_CEILING = 6 // 2026-12-22 r17-L20 c4 P2-3:开袋撕口 .i
 // AUDIT-1122 F04 第二轮(附录 temp 死样式):模板编辑页删 cg-tile-select(完成方式 tiles 已无节点),135 → 134。
 // 2026-11-24 合并 F02 第二遍与 master:138 − 1(F02 st-shake)− 1(L10-138/L10-180)− 2(判定屏液面 / 气泡)= 134。
 // 2026-11-24 #969 合 master:再减 F04 cg-tile-select 一条,134 → 133。
-const KEYFRAMES_CEILING = 101 // 2026-12-22 integ/r17 合并后实测 101(只降),102 → 101。2026-12-21 Skyline 重做 / 清死代码合入后实测 102(只降),105 → 102。2026-12-09 cy-sheet 升起改视图层弹簧(#58),删 sh-up / sh-fade-in,107 → 105。2026-12-08 首页改版:旧横幅 v3HeroEnter / v3HeroSyncSpin 随旧 hero 删,新增飘雪 hxSnow 一组,108 → 107。 2026-12-07 合入实测:kitsB 删到 111,kitsC 再删 oc-slide / sc-scan / bl-edge,两边都在树上,111 → 108。只降不升。
+const KEYFRAMES_CEILING = 100 // 2026-12-24 减包 size-k:两份一样的动画收成一份,101 → 100。2026-12-22 integ/r17 合并后实测 101(只降),102 → 101。2026-12-21 Skyline 重做 / 清死代码合入后实测 102(只降),105 → 102。2026-12-09 cy-sheet 升起改视图层弹簧(#58),删 sh-up / sh-fade-in,107 → 105。2026-12-08 首页改版:旧横幅 v3HeroEnter / v3HeroSyncSpin 随旧 hero 删,新增飘雪 hxSnow 一组,108 → 107。 2026-12-07 合入实测:kitsB 删到 111,kitsC 再删 oc-slide / sc-scan / bl-edge,两边都在树上,111 → 108。只降不升。
 
 /* 逐条豁免。**不是预算额度** —— 想加一组就得在这里写清楚为什么它不属于本门禁要防的场景,
    由 review 逐条看,而不是把上限往上抬一格了事。抬上限会让棘轮退化成台账:
@@ -186,7 +186,10 @@ const KEYFRAMES_EXEMPT = new Map([
   ['dz-up', 'run-duel 上滑的箭头：等玩家掷时才有，手一碰就没了。'],
   ['dz-st', 'run-duel 要掷到的数：掷以前轻跳两下，掷出去就收。'],
   ['rp-sent', 'run-points 等回执的按钮：只在等服务器那一会儿。'],
-  ['rf-beat', 'run-feel 只剩一颗心：那一排图标在时才跳。'],
+  ['hp-beat', 'run-hp 那颗心平时轻轻跳。业主 2026-12-24 点的：图形自己会动。'],
+  ['hp-turn', 'run-hp 那颗星平时慢慢转一点再回来。'],
+  ['hp-blink', 'run-hp 那道闪电隔一会儿闪一下。'],
+  ['hp-last', 'run-hp 只剩 1 时跳得快一点。'],
   ['rmPulse', '宠物模式该点的按钮：停手 5 秒才出，碰一下就停。'],
   ['rmTurn', '宠物模式转圈的手势：示范时才出现。'],
   ['rmTap', '宠物模式点一下的手势：示范时才出现。'],
@@ -194,15 +197,22 @@ const KEYFRAMES_EXEMPT = new Map([
   ['rmNow', '宠物模式现在该拿的那件：只给当前那一件。'],
   ['rmDot', '宠物模式等回话的三个点：只在等的时候。'],
   /* 几段连着的 5 组。中间有来回，过渡只有一头一尾，会少掉中间那几下。 */
-  ['rf-pop', 'run-feel 掉心、加幸运，从大落回原样再压一下，一次。'],
+  /* run-hp 每变一次换一个 key 重新挂上，挂上那一帧没有上一个样子可以过渡；连扣几点也一次一次看得清。 */
+  ['hp-lose', 'run-hp 扣一点：缩一下再回来，一次。'],
+  ['hp-gain', 'run-hp 加回来：胀一下再回来，一次。'],
+  ['hp-spin', 'run-hp 加一点幸运，星转半圈回正，一次。'],
+  ['hp-gap', 'run-hp 裂开一道、停一下、合上，三段，一次。'],
+  ['hp-lit', 'run-hp 加回来亮一下，亮起又退掉，一次。'],
+  ['hp-down', 'run-hp 数字往下翻，一次。'],
+  ['hp-up', 'run-hp 数字往上翻，一次。'],
+  ['rf-pop', 'run-hint/focus.wxss 做对的那一项鼓一下，一次。'],
   ['ro-hot', '开局停手 5 秒按钮鼓一下，一轮只一次。'],
-  ['rp-hot', '分点停手 5 秒按钮鼓一下，一轮只一次。'],
+  ['rp-sway', '分点的两根把手一起晃一下做示范，一轮最多两次，碰过就再也不晃。'],
   ['dz-in', '骰子台先空 0.2 秒再出来。'],
   ['ro-lead', '开局那句话一个字一个字站起来。'],
   /* 进场、退场 5 组。元素刚挂上，没有上一个样子可以过渡；用过渡要先挂、等一帧、再改，Skyline 上会先闪一帧。 */
   ['dz-on', '箭头淡入。'],
-  ['ro-tr', '开局骰子滚过的影子散掉。'],
-  ['rf-in', '三排图标落下来，一次只有一排。'],
+  ['rf-in', '扣 HP、得幸运那一行落下来，一次。'],
   ['rf-hit-a', '掉心时屏幕边红一下。和 rf-hit-b 轮着用。'],
   ['rf-hit-b', '同 rf-hit-a，轮着用的另一份。'],
   /* 2026-12-04 删除 clubSpecularSpin / clubSpecularSpinRev 两条豁免:#31(d3c696a5)加的俱乐部开场屏

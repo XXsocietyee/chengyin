@@ -47,14 +47,14 @@ test('从开局走到第七站：送、用、丢、装，全由服务器说了�
 
   for (let i = 1; i <= 7; i += 1) { await dev('stop', `stop=${i}&kind=choice&clean=1`); await api.state(); }
   assert.deepEqual(bag().items.map((i) => i.name), ['桂花糕', '护身符', '旧车票', '创可贴', '凉茶', '桂花糕']);
-  assert.deepEqual(bag().pendingRows.map((i) => [i.name, i.fx]), [['护身符', '幸运值 +1']]);
+  assert.deepEqual(bag().pendingRows.map((i) => [i.name, i.fx]), [['护身符', '幸运 +1']]);
   assert.deepEqual([bag().used, bag().capacity], [6, 6]);
   assert.deepEqual(stat(), [4, 2, 5]);
 
   rig.toasts.length = 0;
   assert.equal(await tap('USE', 'run:2'), null);
   assert.equal(await tap('RECEIVE', 'run:7'), null);
-  assert.deepEqual(rig.toasts, ['幸运值已经是满的', '背包满了，先用掉或丢掉一件']);
+  assert.deepEqual(rig.toasts, ['幸运已经是满的', '背包满了，先用掉或丢掉一件']);
   assert.equal((await tap('USE', 'run:1')).ok, true);
   assert.deepEqual([stat(), bag().used, p.data.themeBagBusy], [[4, 4, 5], 5, false]);
   assert.equal((await tap('USE', 'run:4')).ok, true);
@@ -63,5 +63,5 @@ test('从开局走到第七站：送、用、丢、装，全由服务器说了�
   assert.equal((await tap('DISCARD', 'run:3')).ok, true);
   assert.equal(rig.toasts[2], '丢掉了 旧车票');
   assert.deepEqual([bag().items.length, bag().pendingRows.length], [4, 0]);
-  assert.equal(panel.clueRows(p._bagRun.run, p.data.nodes, []).length, 8);
+  assert.deepEqual(panel.clueRows(p._bagRun.run, p.data.nodes, []).map((x) => x.t), [p._bagRun.run.clue], '七站的答案不进线索');
 });

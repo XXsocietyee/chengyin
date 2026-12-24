@@ -27,7 +27,7 @@
   border-color: var(--cy-color-border-subtle);
 }
 
-.src-form__label { display: block; color: var(--cy-color-text-secondary); font-size: var(--cy-type-label); }
+.src-form__label, .src-form__field-label { display: block; color: var(--cy-color-text-secondary); font-size: var(--cy-type-label); }
 .src--merchant .src-form__label { color: var(--cy-color-text-tertiary); }
 
 .src-detail { padding: 26rpx; margin-bottom: 20rpx; }
@@ -90,7 +90,7 @@
 
 .src-form { margin-top: var(--cy-space-1); }
 .src-form__group { padding: 24rpx; }
-.src-form__field-label { display: block; margin-top: 18rpx; color: var(--cy-color-text-secondary); font-size: var(--cy-type-label); }
+.src-form__field-label { margin-top: 18rpx; }
 .src-form__input, .src-form__textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 8rpx; padding: 20rpx; border-radius: var(--cy-radius-sm); background: var(--cy-color-bg-surface-subtle); color: inherit; font-size: var(--cy-type-body); }
 .src-form__input { height: var(--cy-btn-h); min-height: var(--cy-btn-h); padding: 0 20rpx; line-height: var(--cy-leading-normal); }
 .src--merchant .src-form__input, .src--merchant .src-form__textarea { background: var(--cy-color-bg-surface-subtle); }
@@ -112,9 +112,8 @@
   border-radius: var(--cy-scene-card-radius, var(--cy-radius-md));
   padding: var(--cy-scene-card-pad-y, var(--cy-space-3-5)) var(--cy-scene-card-pad-x, var(--cy-space-4));
 }
-.src--player .src-list { gap: var(--cy-scene-card-gap, var(--cy-space-2-5)); }
+.src--player .src-list, .src--player .src-favorites { gap: var(--cy-scene-card-gap, var(--cy-space-2-5)); }
 .src--player .src-detail { margin-bottom: var(--cy-scene-card-gap, var(--cy-space-2-5)); }
-.src--player .src-favorites { gap: var(--cy-scene-card-gap, var(--cy-space-2-5)); }
 .src--player .src-favorite-card {
   background: var(--cy-scene-card-bg, var(--cy-color-bg-elevated));
   border-radius: var(--cy-scene-card-radius, var(--cy-radius-lg));
@@ -158,3 +157,4 @@
 .src-favorite-card__placeholder { transition: var(--cy-tr-press); }
 .src-list__item { transition: var(--cy-tr-press); }
 .src-list__amount { font-variant-numeric: tabular-nums; }
+.src-favorite-card__action.src-favorite-card__action { width: var(--cy-btn-h); } /* 微信给 button:not([size=mini]) 定死 184px，单个类压不过它 */

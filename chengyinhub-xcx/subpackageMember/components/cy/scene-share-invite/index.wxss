@@ -2,14 +2,16 @@
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .siv__qr-frame:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
-.siv {
+.siv, .siv__copy {
   width: 100%;
-  min-height: 100%;
   box-sizing: border-box;
-  padding: 32rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+.siv {
+  min-height: 100%;
+  padding: 32rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
   color: var(--cy-color-text-primary);
   /* 同 scene-roam-history:面板底由 .ss__panel 出,这里再刷一层半透会叠成近实色。 */
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", sans-serif;
@@ -35,15 +37,19 @@
   color: var(--siv-text);
 }
 
-.siv__qr-frame {
-  position: relative;
-  width: 520rpx;
-  height: 520rpx;
-  flex: none;
+.siv__qr-frame, .siv__qr-state, .siv__share {
   box-sizing: border-box;
   display: flex;
   align-items: center;
+  flex: none;
   justify-content: center;
+}
+.siv__qr-frame, .siv__qr-state {
+  width: 520rpx;
+  height: 520rpx;
+}
+.siv__qr-frame {
+  position: relative;
   overflow: hidden;
   border-radius: var(--cy-comp-sheet-invite-qr-radius);
   background: var(--cy-comp-sheet-invite-qr-bg);
@@ -75,14 +81,7 @@
 .siv--reduced .siv__qr, .siv--reduced .siv__ripple, .siv--reduced .siv__logo { transition: none; }
 
 .siv__qr-state {
-  width: 520rpx;
-  height: 520rpx;
-  flex: none;
-  box-sizing: border-box;
-  display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: 16rpx;
   padding: 40rpx;
   border-radius: var(--cy-comp-sheet-invite-missing-radius);
@@ -91,11 +90,6 @@
 }
 
 .siv__copy {
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   margin-top: 32rpx;
   text-align: center;
 }
@@ -119,13 +113,8 @@
 .siv__share {
   width: 640rpx;
   height: 116rpx;
-  flex: none;
-  box-sizing: border-box;
   margin-top: auto;
   padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   border: 2rpx solid var(--siv-border);
   border-radius: var(--cy-comp-sheet-invite-button-radius);
   background: transparent;
@@ -139,3 +128,4 @@
 
 /* BL-71:个人码可点开预览。isolated 组件内全局 .cy-pressed 进不来,照 scene-qr-ticket 本地定义,只减淡不位移。 */
 .cy-pressed { opacity: .88; }
+.siv__share.siv__share { width: 640rpx; } /* 微信给 button:not([size=mini]) 定死 184px，单个类压不过它 */

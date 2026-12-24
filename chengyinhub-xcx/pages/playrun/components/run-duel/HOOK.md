@@ -6,11 +6,11 @@
 <run-duel id="duel" show="{{on}}" hold="{{falling}}" look="{{look}}" pal="{{pal}}" pet="{{run.pet}}" reduced="{{reduced}}" run="{{run}}" result="{{result}}" data="{{duel}}" bind:act bind:done bind:feel />
 ```
 
-- `data`：`{kind:'first'|'mid'|'end', from:{x,y,w}, icons:{deed:{站号:图}, clue, side}}`。`kind` 不给就按 `run` 自己认；`from` 是正文里小骰子的位置。没给图、图取不到用爪印；线索没给图就用 `run.clue` 的字缩成小纸条。
+- `data`：`{kind:'first'|'mid'|'end', from:{x,y,w}, icons:{clue, side}}`。`kind` 不给就按 `run` 自己认；`from` 是正文里小骰子的位置。没给图、图取不到用爪印；线索没给图就用 `run.clue` 的字缩成小纸条。
 - `hold`：真的时候照常淡入、骰子照常落地，但不能抓、没有箭头、不示范。变成假才轮到玩家。故事页那一页倒下去的 560 毫秒用它。减弱动态不用倒，直接给假。
 - **它不铺底色。** 故事页的背景要一直在后面，正文要由故事页自己藏：先把那一页倒下去、字淡到 0，再把 `hold` 放开。不藏，字会从地面后面透出来。
 - `act`：`start {}`、`roll {at}`、`reroll {at}`、`accept {at}`、`refresh {}`。拿到新的一局状态就放进 `run` 或 `result`，两个都放也只演一次。
-- **没成要告诉它**：`selectComponent('#duel').fail(why)`，或者把 `{errorCode}` 放进 `result`。`core/run-api.js` 的 `ok:false` 直接传 `why`。它自己也数 8 秒。
+- **没成要告诉它**：`selectComponent('#duel').fail(why)`，或者把 `{errorCode}` 放进 `result`。`core/run-api.js` 的 `ok:false` 直接传 `why`。它自己数 35 秒（`beat.js` 的 `NET.wait`，和 `run-stage` 的 `HOLD` 一样长）；这段时间里小写的 `slow`、`net` 不理，骰子接着滚，别的（`login`、`update`、`conflict`、`refused`）马上收。
 - `feel {name}`：`stomp grab shake bounce slam crit tick last leap hit win big close luck lose burn press gain`。
 - `done`：`{kind, n, total, need, ok, crit, lucky, rerolled, extra, base}`。另有 `off`（没开掷骰）、`blocked`（现在掷不了，照 `run` 重新决定演哪个）、`resumed`（回来接着分点）。
 - 路上、结尾：`done` 以后自己淡掉，路上那颗在 420 毫秒里飞回 `from`；请等 460 毫秒再拆组件。开局：`done` 以后画面留着给 `run-open`、`run-points`，`show` 变假才收。
@@ -20,6 +20,8 @@
 ## 自己会处理的
 - 页面隐藏、来电：没松手的骰子放回手里，不发请求；回来接着演。
 - 显卡丢了：先换成平面的两颗接着走，同时换一块新画布，等手上没动静再变回立体的；换两次还不行就一直用平面的。没有 WebGL、写不出数字也是平面的，步骤一步不少。
+- 骰子那块画布从头到尾盖整屏，一次都不换大小。只有一边最多 1365 的老手机（`utils/canvas-scale.js`）平时只盖屏幕下面约七成；骰子出了这一段、输赢的光、按返回，自己换回整屏，停稳了再收回来。
+- 手里那颗占屏宽三成三，镜头是它自己那套平的；扔出去 0.7 秒里换成场景的镜头和大小（`run-die/engine/die.js` 的 `hand`）。能按的地方还是原来那么大。
 - 中途换 `look`、`pal`：同一块画布重画，演到哪还在哪。`reduced` 只在打开那一刻看。
 
 ## 依赖
@@ -34,3 +36,28 @@
 2. 收到 `bind:cue` 的 `{who:'page', do:'home'}` 就露出它本人，小箭头用 180 毫秒淡进来。`run-duel` 过 80 毫秒才拆，总控要等到 700 毫秒。
 
 减弱动态不走，也不发 `home`：台上的直接收，右下角那只 240 毫秒淡进来。
+
+## 引导和摇手机
+- 轮到你掷就出「摇一摇手机」，不能摇就出「往上划，掷出去」。开局要等 `run-open` 的 `cue('guide', 'open')`，6 秒没等到自己出。问要不要再掷那一步不出。总控不用做什么。
+- 手一按上骰子（或摇起来），开局那两行马上退：两个组件用 `run-open/engine/touched.js` 直接通气，总控不用接。
+- 满 35 秒没回，骰子才回手边，这句换成「再试一次」；再扔走的还是原来那条路，服务器认得，不多掷。那以后结果才到，直接演，不用再扔。
+- 切到后台的那一段不算进 35 秒。
+- 等回话时再点，只轻震一下，不重复发。
+- 字和时间在 `engine/guide.js`，摇的门槛在 `engine/shake.js` 的 `RULE`，大小位置在 `index.wxss` 的 `.dz__guide`、`.dz__ph`。
+- 监听走 `utils/play-shake.js` 的 `holdAccelerometer`：全小程序一份，读数只给最后开的那个。故事里的硬币、骰子同时开着也不抢，这边放手它们接着听。恢复球和掷骰不同时出现。
+- **别在掷骰盖着的时候让底下的组件重新开监听**：后开的在最上面，读数会被它拿走。
+- 第一次开会走 `pages/play` 自己的 `showPrivacyGate()`，是页内弹窗，不换页。弹着时画面照常。
+
+## 加成那一排
+一样一颗图形配「+几」（`engine/ui.js` 的 `place`），做成的事合成一个掌印，`icons.deed` 不再用。掷完一份一份飞进骰子，数字跟着减；飞的时候点哪样，哪样的下一颗马上飞（`flow.pull`），合计不变。
+路上和结尾，等你掷的时候镜头会自己退一点，让骰子不压着这一排；外面用 `cue('cam', …)` 叫过镜头就照外面的。
+
+## 宠物不出屏、开局的底
+- 谁挪宠物都走 `pet.place`：按这只、这个动作最宽的那一格（`engine/reach.js`）往屏里收，放不下再站远一点，最多小到九成。换了宠物的图要重量那张表，测试用的逐帧宽度在 `test/reach.json`。
+- 开局（连着分点）自己垫一块整屏的实色（场景图还是 run-ground 铺），故事页后面是什么都透不出来；路上、结尾不垫。总控那边能省的见 `docs/delivery/dice-run/cover-patch.md`。
+
+## 骰子落得重（23 号）
+- 数只在 `engine/thud.js`：影子、颗粒、沉、震动等级。和网页 `proto/run/src/thud/core.js` 一个字节不差，改一边就两边一起换。
+- 影子两处画：`run-die/engine/shadow.js`（骰子那块画布）和 `run-ground/pic.js` 的 `dice`（场景图上）。溅在 `engine/puff.js` 的 `thuds`。
+- 听骰子的 `hit {i, k, wall, x, z}`、`reach {ms}`、`flick`；22 号没到以前听老的 `bounce {i, v}`，第一下当 1，后面照比例。
+- 震动用现成的名字：第一下 `stomp`，第二下 `bounce`，再往后不震。结果还没到、一直在滚的时候不震。

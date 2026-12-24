@@ -11,12 +11,12 @@
    一张都还没到的时候，最先要的那一张不扔：动作换得比图到得快，扔了重取就一直看不见它。
    sheets 不传时当作所有图都在（测试用）。clock 返回毫秒，页面隐藏时应当停住。 */
 const { CLIP, FADE, frameAt, STILL, EYES } = require('./clips.js');
-const KEEP = 2, SOON = 40;
+const KEEP = 2, SOON = 40, IN = 120;
 
 function createActor(opt) {
   const o = opt || {}, clock = o.clock || Date.now, sheets = o.sheets || null;
   let reduced = !!o.reduced, fade = o.fade == null ? FADE : o.fade, want = 'idle', wantFlip = false, fix = null, end = 0, warm = [];
-  let cur = null, prev = null, first = null, t0 = 0, fade0 = 0, mix = 1, asked = 0;   // asked：什么时候叫它换的，图现成的就从那一刻算起，不晚一格
+  let cur = null, prev = null, first = null, t0 = 0, fade0 = 0, mix = 1, asked = 0, born = null;   // asked：什么时候叫它换的，图现成的就从那一刻算起，不晚一格；born：头一回画出来是什么时候
 
   const posed = () => fix != null && cur && cur.name === want && cur.flip === wantFlip;
   const frameNow = now => (posed() ? fix : frameAt(cur.name, now - t0, reduced));
@@ -48,6 +48,7 @@ function createActor(opt) {
     if (sheets) sheets.keep([cur && cur.name, prev && prev.name !== STILL && prev.name, !cur && first && first.name, target].concat(warm).filter((n, i, l) => n && l.indexOf(n) === i).slice(0, KEEP));
     mix = prev ? Math.min(1, Math.max(0, (now - fade0) / fade)) : 1;
     last = cur ? { name: cur.name, frame: frameNow(now), flip: cur.flip, prev, mix } : want && sheets && sheets.still && sheets.still() ? { name: STILL, frame: 0, flip: wantFlip, prev: null, mix: 1 } : { name: null, frame: 0, flip: false, prev: null, mix: 1 };
+    if (born == null && last.name) born = now; if (born != null && !reduced && fade && now - born < IN) last.alpha = (now - born) / IN;   // 头一回出来是淡进来的，不蹦出来
     return last;
   }
   let last = { name: null, frame: 0, flip: false, prev: null, mix: 1 };
@@ -61,7 +62,7 @@ function createActor(opt) {
     get busy() { return end > clock(); },
     get posed() { return fix != null; },
     get state() { return last; },
-    key() { return last.name + last.frame + (last.flip ? 'f' : '') + '|' + (last.prev ? last.prev.name + last.mix.toFixed(2) : ''); }
+    key() { return last.name + last.frame + (last.flip ? 'f' : '') + '|' + (last.prev ? last.prev.name + last.mix.toFixed(2) : '') + (last.alpha == null ? '' : last.alpha.toFixed(2)); }
   };
 }
 module.exports = { createActor };

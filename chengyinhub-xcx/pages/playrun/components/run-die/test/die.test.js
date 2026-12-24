@@ -1,7 +1,7 @@
 const test = require('node:test'), {assert, seed, frozen, reach, scene, rival, flush, until, shown, WAIT, makeDie, F} = require('./help'), {performance} = require('node:perf_hooks');
 
 test('等 6 秒：一直在滚，没有两段一样；到了以后 3.2 秒内停', async () => {
-  const S = scene(), K = makeDie(S), hop = []; let t = 0; K.on(k => k === 'bounce' && hop.push(t)); K.throw([.4, -1.4]); const P = [];
+  const S = scene(), K = makeDie(S), hop = []; let t = 0; K.on(k => k === 'hit' && hop.push(t)); K.throw([.4, -1.4]); const P = [];
   for (; t < 6000; t += 1000 / 60) { S.tick(1000 / 60); P.push([K.body.p.slice(), K.body.q.slice()]); }
   assert.equal(K.state, 'roll'); assert.ok(hop.length > 8);
   let still = 0; for (let i = 30; i < P.length; i++) { const d = Math.hypot(...[0, 1, 2].map(j => P[i][0][j] - P[i - 1][0][j])); still = d < .02 ? still + 1 : 0; assert.ok(still < 8, '停住了'); }
@@ -78,7 +78,19 @@ test('连建连拆 30 次：贴图、程序、缓冲、钟都不剩', async () =
   const S = scene({canvas: C}); S.tick(400); let n0; for (let i = 0; i < 30; i++) { const K = makeDie(S); S.tick(900); K.face('25'); S.tick(300); K.free(); if (!i) n0 = S.size.owned; } assert.equal(S.size.owned, n0); S.free();
 });
 
-test('镜头：投影和矩阵说的是同一个地方；画布不超过 1365', () => {
+test('镜头：投影和矩阵说的是同一个地方；画布按统一的倍数', () => {
   const S = scene({canvas: F.canvas(), W: 430, H: 932, dpr: 3}), V = S.view; V.dz = 1.3; V.dx = -.7; const m = V.matrix(), p = [2, 3, -20], c = [0, 1, 3].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]), q = V.proj(...p);
-  assert.ok(Math.abs((c[0] / c[2] + 1) / 2 * 430 - q.x) < 1e-3 && Math.abs((1 - c[1] / c[2]) / 2 * 932 - q.y) < 1e-3); assert.ok(932 * S.dpr <= 1365 + 1e-6); const g = V.ground(V.dist(600), 0); assert.ok(Math.abs(V.proj(...g).y - 600) < 1e-6); S.free();
+  assert.ok(Math.abs((c[0] / c[2] + 1) / 2 * 430 - q.x) < 1e-3 && Math.abs((1 - c[1] / c[2]) / 2 * 932 - q.y) < 1e-3); assert.ok(S.dpr === require('../../../core/canvas.js').moveScale(430, 932)); const g = V.ground(V.dist(600), 0); assert.ok(Math.abs(V.proj(...g).y - 600) < 1e-6); S.free();
+});
+test('画得慢：骰子的画布自己一档档降到 2 倍，位置不变；下一格照样画满', () => {
+  const scale = require('../../../../../utils/canvas-scale.js'), was = global.wx; global.wx = {getWindowInfo: () => ({pixelRatio: 3})}; scale.forget();
+  try {
+    let ms = 0, next = null; const clock = {now: () => ms, raf: f => { next = f; return 1; }, caf() { next = null; }}, cv = F.canvas(), S = require('../engine/scene').createScene({canvas: cv, W: 407, H: 888, dpr: 3, look: 'stardust', pal: 'default', clock});
+    const at = S.view.proj(0, 0, 0).x; assert.equal(cv.height, 888 * 3); S.start(); for (let i = 0; i < 140; i++) { ms += 28; next(); } assert.equal(cv.height, 888 * 2); assert.equal(S.dpr, 2); assert.equal(S.view.proj(0, 0, 0).x, at); S.free();
+  } finally { global.wx = was; scale.forget(); }
+});
+test('数字图整个小程序只算一次：第二个场景直接用，换了外观才清', () => {
+  const G = require('../engine/glyph'), {createScene} = require('../engine/scene'), F = require('./fake'); G.forget();
+  let n = 0; const mk = look => { const S = createScene({canvas: F.canvas(), W: 390, H: 844, dpr: 1, look, pal: 'default', clock: F.clock(), reduced: true, canvas2d: null}), sh = S.share; S.share = (k, f) => sh(k, /^g\d\|/.test(k) ? () => { const d = f(); seen.add(d); return d; } : f); return S; }, seen = new Set();
+  const run = look => { const S = mk(look); G.atlas(S, S.skin.kind, 20).work(1e9); S.free(); }; run('paper'); n = seen.size; assert.ok(n >= 20); run('paper'); assert.equal(seen.size, n); run('cyber'); assert.ok(seen.size > n); G.forget();
 });

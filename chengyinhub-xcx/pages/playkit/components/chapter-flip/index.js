@@ -14,6 +14,7 @@ const ambient = require('./ambient.js');
 // 走原有的无动画分支(motion-scale.js noAnim):内容 / 按钮直接落到终态,不等动画回调
 const NO_CANVAS_MS = 1500;
 const LC = require('../../utils/look-colors.js');
+const { stillScale, moveScale, pace } = require('../../../../utils/canvas-scale.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
 const COVER_MS = 1000;     // 封面淡满（WXSS .cf--gate 1s）。盖满了页面才撤路线地图
 const CAP_MS = 1140;      // 封面的字从开始浮上到出齐：最后一行晚 .24s 起、走 .9s
@@ -84,6 +85,7 @@ Component({
     mode: { type: String, value: 'gate' },          // gate | finale
     autoGo: { type: Boolean, value: false },       // 1.06 圣诞颂歌第一章:开场屏放完自己进正文,不等点
     first: { type: Boolean, value: false },        // 第一章：不放按钮，自己往下走，章名走到故事页那一行（pages/play/utils/play-order.js）
+    lead: { type: Boolean, value: false },         // 开了掷骰的每一章：离开时章名走到故事页那一行；按钮和等玩家点照旧
     to: { type: null, value: null },   // 故事页章名在哪 { left, top, width, height }；{} = 没有
     faces: { type: null, value: [] },              // [{ cover, style:'riso'|'engrave'|'gold', label, photos:[] }],三面
     endInfo: { type: Object, value: null },         // 上一章完成:{ number:'01', kicker, title, stats:[{v,k}] }
@@ -120,11 +122,10 @@ Component({
         if (!item || !item.node) { this._noCanvas(); return; }
         this._booted = true;
         const info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {};
-        const dpr = Math.min(2, Number(info.pixelRatio) || 2);
         const W = item.width, H = item.height, cv = item.node;
-        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-        this._cv = cv; this._ctx = cv.getContext('2d'); this._dpr = dpr;
+        this._cv = cv; this._ctx = cv.getContext('2d'); this._dpr = 0;
         this._W = W; this._H = H; this._S = W / 390;
+        this._size(this.data.reducedMotion); this._pace = pace(() => this._size());
         this._safeB = info.safeArea && info.screenHeight ? Math.max(0, info.screenHeight - info.safeArea.bottom) : 0;
         this._cx = W / 2; this._cy = H * 0.333;
         this._t0 = Date.now();
@@ -186,7 +187,7 @@ Component({
     _free() {
       const z = (c) => { try { if (c && c.width) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
       const un = (im) => { try { if (im) im.src = ''; } catch (e) { /* 已释放 */ } };
-      z(this._cv); (this._art || []).forEach((a) => z(a && a.canvas));
+      z(this._cv); (this._art || []).forEach((a) => z(a && a.canvas)); (this._offs || []).forEach(z); this._offs = []; this._brush = this._fog = null;
       (this._covers || []).forEach(un); un(this._logo);
       (this._sprites || []).forEach((list) => (list || []).forEach((sp) => un(sp && sp.img)));
       this._cv = null; this._ctx = null; this._logo = null;
@@ -204,7 +205,9 @@ Component({
       this._art = []; this._sprites = []; this._dust = null; this._fine = []; this._covers = [];   /* 1219 R5:尘场没生成前是 null —— [] 是真值,门模式第一帧就拿它去画(undefined is not iterable) */
       this._dotShineT = 0;
     },
-    _off(w, h) { return wx.createOffscreenCanvas({ type: '2d', width: w, height: h }); },
+    /* 每块都记着,离开时一起还 */
+    _off(w, h) { const c = wx.createOffscreenCanvas({ type: '2d', width: w, height: h }); (this._offs = this._offs || []).push(c); if (this._gone) c.width = c.height = 0; return c; },
+    _drop(c) { const i = (this._offs || []).indexOf(c); if (i >= 0) this._offs.splice(i, 1); c.width = c.height = 0; },
 
     /** 面图:章节封面 → 灰度 → 印刷处理 → 外框/内框/标签。封面缺失或加载失败时用渐变灰度,面仍是设计过的样子。 */
     _loadFaces() {
@@ -213,7 +216,7 @@ Component({
         const f = toList(this.data.faces)[0];
         if (!f || !f.cover) return;
         const img = this._off(4, 4).createImage();
-        img.onload = () => { if (!this._gone) this._covers[0] = img; };
+        img.onload = () => { if (this._gone) img.src = ''; else this._covers[0] = img; };
         img.src = f.cover;
         return;
       }
@@ -244,14 +247,14 @@ Component({
         const host = this._off(4, 4);
         if (!f.cover) { render(null); return; }
         const img = host.createImage();
-        img.onload = () => { this._covers[i] = img; render(img); };
+        img.onload = () => { if (this._gone) { img.src = ''; return; } this._covers[i] = img; render(img); };
         img.onerror = () => render(null);
         img.src = f.cover;
         // 线刻面上漂浮的老照片:这一章节点自己的照片,最多 3 张。
         // parity-20261207:空数组经组件属性传进来会变成 {}(开发者工具实测),.slice 抛错 → 整道星尘门黑屏;只认真数组
         if (style === 'engrave') (Array.isArray(f.photos) ? f.photos : []).slice(0, 3).forEach((url, k) => {
           const ph = host.createImage();
-          ph.onload = () => { (this._sprites[i] = this._sprites[i] || []).push({ img: ph, k }); };
+          ph.onload = () => { if (this._gone) { ph.src = ''; return; } (this._sprites[i] = this._sprites[i] || []).push({ img: ph, k }); };
           ph.src = url;
         });
       });
@@ -302,7 +305,7 @@ Component({
       this._decode(info, fromEnd ? RM.READ_RISE_MS : RM.READ_STAGGER_MS);   // 原 500 / 300;2026-11-22 业主:章节印(底部转圈的点阵圆)整个去掉
       this._at(() => this.setData({ cta: true }), fromEnd ? RM.READ_TRANSITION_MS : RM.READ_RISE_MS);   // 原 1100 / 900;按钮一出现就能点,屏上任意处本来就能点
       if (this.data.autoGo && this.data.mode === 'gate' && !fromEnd) (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) this._continue(); }, AUTO_GO_MS));
-      if (this.data.first && this.data.mode === 'gate') this._firstClock(info);
+      if ((this.data.first || this.data.lead) && this.data.mode === 'gate') this._firstClock(info);
       // D-46:开场屏不再自己进正文,等玩家点「读下去」(onTap → _continue)。第一章例外。
     },
     _finale() {
@@ -341,13 +344,13 @@ Component({
       else this._at(() => this._assembleLogo(false), 240);
       this._at(() => { this.setData({ quiet: false, cta: true }); this._decode(this.data.info, 0); ambient.start(this, { cx: this._cx, cy: this._cy, rays: true }); }, CARD_AT_MS);   /* 细节打磨 S3:通关卡背后的光芒与光晕 */
     },
-    /** 第一章：盖满了记下来（_full，页面看见了才撤地图），字出齐再停一会儿自己走 */
+    /** 第一章：盖满了记下来（_full，页面看见了才撤地图），第一章字出齐再停一会儿自己走，别的章等玩家点 */
     _firstClock(info) {
       const full = this.data.variant === 'dots' ? 0 : 30 + msScaled(COVER_MS), rm = this.data.reducedMotion;
       const text = this.data.cap && !rm ? msScaled(G.captionAt(this._v, parseInt(info.number, 10) || 0) + CAP_MS) : 0;
       const at = (fn, ms) => (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) fn(); }, ms));
       at(() => { this._full = true; if (this._want) this._continue(); }, full);
-      at(() => this._continue(), Math.max(full, text) + FIRST_HOLD_MS);
+      if (this.data.first) at(() => this._continue(), Math.max(full, text) + FIRST_HOLD_MS);
     },
     /** 封面上的章名走到故事页那一行：换成同字号的一行，从封面的位置起步，只动 transform */
     _walk(to) {
@@ -367,6 +370,7 @@ Component({
       }).exec();
     },
     _fade() {
+      if (this.data.first || this.data.lead) this.triggerEvent('bare');   // 底下的章名先露，淡掉的时候屏上一直有字
       this.setData({ out: true });
       // xfer-gates:外观门照原型 .gate.out 淡出 .8s、900ms 后撤下;老主题圆点门仍按阅读档
       this._at(() => this.triggerEvent('continue'), this._v && this._v !== 'dots' ? msScaled(900) : RM.READ_TRANSITION_MS);   // 原 420
@@ -374,12 +378,12 @@ Component({
     /** 「读下去」/ 点任意处:方块炸散回星点,整屏淡出,交回正文(通关过场不走这里)。 */
     _continue() {
       if (this._left || this.data.mode !== 'gate') return;
-      if (this.data.first && !this._full) { this._want = true; if (this.data.cap) this.setData({ capIn: true }); return; }   // 还没盖满就点了：盖满再走，底下不透出地图
+      if ((this.data.first || this.data.lead) && !this._full) { this._want = true; if (this.data.cap) this.setData({ capIn: true }); return; }   // 还没盖满就点了：盖满再走，底下不透出地图
       this._left = true; ambient.stop(this); if (this._scene) this._scene.show = false; this._brush = null; this._board = null; this._dust = null;
       (this._timers || []).forEach(clearTimeout); this._timers = [];
       clearInterval(this._decodeTimer); this._decodeTimer = 0;
       this._scatter();
-      if (!this.data.first || this.data.reducedMotion) { this._fade(); return; }
+      if (!(this.data.first || this.data.lead) || this.data.reducedMotion) { this._fade(); return; }
       if (this.data.to) { this._walk(this.data.to); return; }   // 盖满那会儿就量好了
       this._wait = setTimeout(() => { if (!this._gone && !this._walked) { this._walked = true; this._fade(); } }, LEAVE_WAIT_MS);   // 页面把故事页章名的位置从 to 递过来就走
     },
@@ -431,6 +435,7 @@ Component({
           const sc = Math.max(cols / img.width, rows / img.height);
           g.drawImage(img, (cols - img.width * sc) / 2, (rows - img.height * sc) / 2, img.width * sc, img.height * sc);
           px = g.getImageData(0, 0, cols, rows).data;
+          this._drop(oc);
         } catch (e) { px = null; }
       }
       const cw = W / cols, ch = h / rows, now = Date.now(), P = [];
@@ -510,7 +515,9 @@ Component({
       const oc = this._off(w, h), g = oc.getContext('2d');
       g.fillStyle = '#fff';   /* ds-ok 取样遮罩,不上屏 */
       draw(g, w, h);
-      return g.getImageData(0, 0, w, h).data;
+      const d = g.getImageData(0, 0, w, h).data;
+      this._drop(oc);
+      return d;
     },
     _assemble({ text, silver, cell, tile, w, h, top, draw, dots }) {
       const S = this._S;
@@ -547,7 +554,7 @@ Component({
     _assembleLogo(instant) {
       if (!this._logo) {
         const img = this._off(4, 4).createImage();
-        img.onload = () => { this._logo = img; this._assembleLogo(instant); };
+        img.onload = () => { if (this._gone) { img.src = ''; return; } this._logo = img; this._assembleLogo(instant); };
         img.src = LOGO_SRC;
         return;
       }
@@ -907,16 +914,22 @@ Component({
     onCardFlip() { if (!this.data.reducedMotion && typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light' }); },
 
     // ---------- 主循环 ----------
+    /** 停着(只剩星星闪)按屏幕真实倍数,在动按动的倍数。改大小会清空画布,紧接着的那一笔马上补满 */
+    _size(still) {
+      const k = (still ? stillScale : moveScale)(this._W, this._H);
+      if (k === this._dpr) return;
+      this._dpr = k; this._cv.width = Math.round(this._W * k); this._cv.height = Math.round(this._H * k);
+    },
     _loop() {
       if (this._gone || this._stopPaint) return;
       // L02-019(业主 2026-11-24 默认 A):方块落定、没有碎片 / 冲击波 / 彩带 / 爆闪时,只剩星空闪烁 ——
       // 改成每 0.1 秒画一帧;一有新动静(点下去碎开、翻页)下一帧就回到逐帧
       if (this._idle(Date.now())) {
-        this._raf = 0;
-        this._slowT = setTimeout(() => { this._slowT = 0; if (!this._gone) { this._paint(Date.now()); this._loop(); } }, IDLE_TICK_MS);
+        this._raf = 0; this._pace.rest();
+        this._slowT = setTimeout(() => { this._slowT = 0; if (!this._gone) { this._size(this._idle(Date.now())); this._paint(Date.now()); this._loop(); } }, IDLE_TICK_MS);
         return;
       }
-      this._raf = this._cv.requestAnimationFrame(() => { this._paint(Date.now()); this._loop(); });
+      this._raf = this._cv.requestAnimationFrame(() => { this._pace.frame(Date.now()); this._size(); this._paint(Date.now()); this._loop(); });
     },
     _idle(now) {
       if (this._v === 'knit' && this.data.mode === 'gate' && !this.data.reducedMotion) return false;   // 圣诞门:雪一直在落

@@ -2,7 +2,7 @@
 const { test, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
 const { offerAccountLink } = require('../../pages/topic/shared/utils/account-link.js')
-const { isJoining, clearJoining } = require('../../pages/topic/shared/utils/account-link-joining.js')
+const { isJoining, clearJoining } = require('../../pages/gerenziliao/shared/utils/account-link-joining.js')
 const { bindWxPhone } = require('../../pages/topic/utils/wx-phone-bind.js')
 
 const PHONE = '13800138001'
@@ -275,8 +275,11 @@ test('弹窗宿主:联系客服只回调、不关弹窗;没传 onContact 的旧�
   assert.equal(vm.data.show, true)
 })
 
-test('两份副本逐字相同', () => {
-  for (const name of ['account-link.js', 'account-link-joining.js']) {
+test('两份副本:account-link 逐字相同,account-link-joining 由资料页那份生成', () => {
+  const copy = 'pages/topic/shared/utils/account-link-joining.js'
+  assert.equal(require('node:fs').readFileSync(require('node:path').join(__dirname, '../..', copy), 'utf8'),
+    require('../../scripts/gen-shared-copies.js').expectedCopy(copy, 'pages/gerenziliao/shared/utils/account-link-joining.js'))
+  for (const name of ['account-link.js']) {
     const read = (p) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages', p, 'shared/utils', name), 'utf8')
     assert.equal(read('topic'), read('gerenziliao'))
   }

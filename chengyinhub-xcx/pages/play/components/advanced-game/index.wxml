@@ -1,4 +1,4 @@
-<block wx:if="{{show && (!hidePanel || error || unknown)}}">
+<block wx:if="{{!mute}}"><block wx:if="{{show && (!hidePanel || error || unknown)}}">
 <view class="ag-mask" catchtouchmove="noop" bindtap="close" aria-role="button" aria-label="关闭高级玩法" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="ag ag--{{_kind}}">
   <view class="ag__grab"></view>
@@ -63,4 +63,4 @@
        玩完(readyForBase)才从底边升起继续钮(故事流里由页面传「继续故事」)。没玩完时不可见、不可点、读屏跳过。 -->
   <view class="ag__footer {{state.readyForBase ? 'is-ready' : ''}} {{reducedMotion ? 'ag__footer--still' : ''}}" wx:if="{{state}}" aria-hidden="{{!state.readyForBase}}"><cy-btn variant="primary" disabled="{{!state.readyForBase}}" bindtap="continueBase">{{continueLabel || '继续基础任务'}}</cy-btn></view>
 </view>
-</block>
+</block></block>

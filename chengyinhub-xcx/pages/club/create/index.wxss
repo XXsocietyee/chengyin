@@ -114,20 +114,22 @@
 /* Logo 探出封面下沿 36rpx,字段要让开。L08-101:原 96rpx + 行内 100rpx 占位并成一条;
    与 .cc-field margin-top 折叠,故加上 space-5,间距不变 */
 .cc-imgs { position: relative; margin-bottom: calc(196rpx + var(--cy-space-5)); }
+.cc-cover, .cc-logo {
+  display: flex;
+  overflow: hidden;
+  background: var(--cy-bg-card-2);
+  align-items: center;
+  justify-content: center;
+}
 .cc-cover {
   /* 封面统一 16:9(原来是写死 280rpx,和其它页的封面比例对不上) */
   width: 100%; aspect-ratio: 16 / 9; height: auto;
   border-radius: var(--cy-radius-md);
-  overflow: hidden;
-  background: var(--cy-bg-card-2);
-  display: flex; align-items: center; justify-content: center;
 }
 .cc-cover image { width: 100%; height: 100%; }
+.cc-ph, .cc-ph-sm { display: flex; align-items: center; color: var(--cy-text-secondary); }
 .cc-ph {
-  color: var(--cy-text-secondary);
   font-size: var(--cy-font-body);
-  display: flex;
-  align-items: center;
   gap: var(--cy-space-1-5);
 }
 .cc-logo {
@@ -135,20 +137,14 @@
   left: var(--cy-space-3-5); bottom: calc(var(--cy-legacy-36) * -1);
   width: 132rpx; height: 132rpx;
   border-radius: 28rpx; /* ds-ok: Logo 方形头像的圆角,介于 radius-md(24)与 lg(32)之间,没有对应档 */
-  overflow: hidden;
-  background: var(--cy-bg-card-2);
   border: 6rpx solid var(--cy-bg-page);
-  display: flex; align-items: center; justify-content: center;
 }
 .cc-logo image { width: 100%; height: 100%; }
 .cc-ph-sm {
-  color: var(--cy-text-secondary);
   font-size: var(--cy-font-caption);
   text-align: center;
   padding: 0 8rpx;
-  display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--cy-space-1);
 }
 
@@ -181,7 +177,8 @@
 
 /* 字段:标签在上、输入在下(step3/step4 重新设计,替代裸 placeholder 输入) */
 .cc-field { margin-top: var(--cy-space-5); }
-.cc-field-label { display: block; font-size: var(--cy-font-label); color: var(--cy-text-secondary); margin-bottom: var(--cy-space-1-5); }
+.cc-field-label, .cc-stepcount, .cc-count { color: var(--cy-text-secondary); font-size: var(--cy-font-label); }
+.cc-field-label { display: block; margin-bottom: var(--cy-space-1-5); }
 .cc-req { color: var(--cy-danger); margin-left: 4rpx; } /* ds-ok: 4rpx 星号贴字像素级微调,非排版间距 */
 /* C-14:名称被占用时,输入框下方红 * + 原因 */
 .cc-field-err { display: flex; align-items: baseline; gap: var(--cy-space-1); margin-top: var(--cy-space-1-5); font-size: var(--cy-font-label); line-height: var(--cy-leading-normal); color: var(--cy-danger); }
@@ -203,9 +200,8 @@
 
 /* ===== 按 G1–G4 稿对齐的头部(2026-09-06) ===== */
 .cc-navright { display: flex; align-items: center; height: 88rpx; padding-right: var(--cy-space-2); }
-.cc-stepcount { font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
 .cc-head { margin-bottom: var(--cy-space-5); }
-.cc-count { margin-top: var(--cy-space-4); font-size: var(--cy-font-label); color: var(--cy-text-secondary); font-variant-numeric: tabular-nums; }
+.cc-count { margin-top: var(--cy-space-4); font-variant-numeric: tabular-nums; }
 
 /* ⚠️ .cc-opt.sel 的「整卡翻白底黑字」是 2026-08-08 用户裁决,2026-09-06 复核时用户再次确认
  * 「不是白描边」—— G1 稿画的是深卡+白描边+实心点,这里**有意不跟稿**。别再来对齐。 */

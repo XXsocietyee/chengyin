@@ -15,14 +15,12 @@
   justify-content: flex-end;
   padding-top: var(--cy-space-2);
 }
+.drs__badge, .drs__chip { border-radius: var(--cy-radius-pill); font-size: var(--cy-type-caption); line-height: 1.4; }
 .drs__badge {
   padding: var(--cy-space-1) var(--cy-space-3);
-  border-radius: var(--cy-radius-pill);
   background: var(--cy-color-brand-soft);
   color: var(--cy-color-brand-strong);
-  font-size: var(--cy-type-caption);
   font-weight: 600;
-  line-height: 1.4;
 }
 
 /* —— 双栏摘要 —— */
@@ -80,11 +78,8 @@
 }
 .drs__chip {
   padding: var(--cy-space-1-5) var(--cy-space-3);
-  border-radius: var(--cy-radius-pill);
   background: var(--cy-color-bg-surface-subtle);
   color: var(--cy-color-text-secondary);
-  font-size: var(--cy-type-caption);
-  line-height: 1.4;
 }
 /* 清除靠右,且用蓝而不是品牌紫 —— 它是操作文字不是选中装饰 */
 .drs__clear {

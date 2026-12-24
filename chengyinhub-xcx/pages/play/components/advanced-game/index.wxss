@@ -5,11 +5,14 @@
 .ag-mask { position: fixed; top:0; right:0; bottom:0; left:0; z-index: var(--cy-z-sheet); background: var(--cy-color-overlay); }
 /* 2026-09-18 顶边复查:token 的 env 在模拟器/无刘海机解析为 0 ⇒ 面板顶落进胶囊行。
    宿主(play 页)量到胶囊底后经 --cy-comp-sheet-max-h 传实测上限,拿不到才退 token。 */
-.ag { position: fixed; z-index: calc(var(--cy-z-sheet) + 1); left: 0; right: 0; bottom: 0; height: min(var(--cy-comp-sheet-full), var(--cy-comp-sheet-max-h, var(--cy-comp-sheet-max-height))); border-radius: var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0; background: var(--cy-bg-page); color: var(--cy-text-title); overflow: hidden; }
+.ag, .ag__footer { left: 0; right: 0; bottom: 0; background: var(--cy-bg-page); }
+.ag { position: fixed; z-index: calc(var(--cy-z-sheet) + 1); height: min(var(--cy-comp-sheet-full), var(--cy-comp-sheet-max-h, var(--cy-comp-sheet-max-height))); border-radius: var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0; color: var(--cy-text-title); overflow: hidden; }
 .ag__grab { width: 72rpx; height: 8rpx; border-radius: var(--cy-radius-pill); background: var(--cy-border-line); margin: 16rpx auto; }
-.ag__head { display: flex; justify-content: space-between; align-items: center; padding: 12rpx 32rpx 24rpx; }
+.ag__head, .ag-card__row { justify-content: space-between; }
+.ag__head, .ag__close, .ag-draw__audio, .ag__ph { display: flex; align-items: center; }
+.ag__head { padding: 12rpx 32rpx 24rpx; }
 .ag__title { display:block; }.ag__title {font-size:var(--cy-font-title);font-weight:800;margin-top:6rpx;}
-.ag__close { position:relative;width:58rpx;height:58rpx;border-radius:50%;background:rgba(var(--lk-ink-rgb, 255,255,255), .1);color:var(--lk-ink, inherit);display:flex;align-items:center;justify-content:center; } /* ds-ok 12-10 同 proto-sheet .sh__x */
+.ag__close { position:relative;width:58rpx;height:58rpx;border-radius:50%;background:rgba(var(--lk-ink-rgb, 255,255,255), .1);color:var(--lk-ink, inherit);justify-content:center; } /* ds-ok 12-10 同 proto-sheet .sh__x */
 /* 触控热区:可见圆 58rpx 不变,透明 ::after 撑到 88rpx(DS §3.2 compact-floating)。
    .ag__head 里同层只有 .ag__eyebrow / .ag__title 两段文字,没有 tap。 */
 .ag__close::after {
@@ -23,17 +26,25 @@
 }
 .ag__scroll { height: calc(min(var(--cy-comp-sheet-full), var(--cy-comp-sheet-max-h, var(--cy-comp-sheet-max-height))) - 210rpx); padding: 0 28rpx; box-sizing:border-box; }
 /* L02-109(业主 2026-11-24 默认 A):状态小标签行单独一套类,不再和下面「状态未知」卡片同名互相串样式 */
-.ag__meta { display:flex;gap:12rpx;flex-wrap:wrap;margin-bottom:20rpx;}.ag__meta-text {background:var(--cy-bg-card-2);padding:8rpx 16rpx;border-radius:var(--cy-radius-pill);font-size:var(--cy-font-caption);}
-.ag-card { background:var(--cy-bg-card);border:1rpx solid var(--cy-border-card);border-radius:var(--cy-radius-md);padding:28rpx;margin-bottom:20rpx; }
-.ag-card__title { display:block;font-size:var(--cy-font-subtitle);font-weight:800; }.ag-card__sub,.ag-card__body {display:block;color:var(--cy-text-secondary);font-size:var(--cy-font-label);margin:10rpx 0 18rpx;line-height:1.6;}
-.ag-card__row,.ag-member,.ag-rank {display:flex;align-items:center;gap:14rpx;}.ag-card__row{justify-content:space-between}.ag-refresh{color:var(--cy-color-brand-strong);}
+.ag__meta, .ag-role { display: flex; flex-wrap: wrap; }
+.ag__meta {gap:12rpx;margin-bottom:20rpx;}.ag__meta-text {background:var(--cy-bg-card-2);padding:8rpx 16rpx;border-radius:var(--cy-radius-pill);font-size:var(--cy-font-caption);}
+.ag-card, .ag__ph-b { background: var(--cy-bg-card); }
+.ag-card {border:1rpx solid var(--cy-border-card);border-radius:var(--cy-radius-md);padding:28rpx;margin-bottom:20rpx; }
+.ag-card__title { display:block;font-size:var(--cy-font-subtitle);font-weight:800; }
+.ag-card__sub, .ag-card__body, .ag-draw__copy { color: var(--cy-text-secondary); font-size: var(--cy-font-label); }
+.ag-card__sub,.ag-card__body {display:block;margin:10rpx 0 18rpx;line-height:1.6;}
+.ag-card__row,.ag-member,.ag-rank {display:flex;align-items:center;gap:14rpx;}.ag-refresh{color:var(--cy-color-brand-strong);}
 .ag-draw,.ag-option,.ag-terminal {padding:20rpx;border-radius:var(--cy-radius-sm);background:var(--cy-bg-card-2);margin:12rpx 0;display:flex;justify-content:space-between;}
-.ag-draw {align-items:center;gap:20rpx}.ag-draw__copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:8rpx;color:var(--cy-text-secondary);font-size:var(--cy-font-label)}.ag-draw__label{color:var(--cy-text-title);font-weight:700}.ag-draw__audio{flex:none;min-width:96rpx;min-height:88rpx;box-sizing:border-box;padding:10rpx 20rpx;display:flex;align-items:center;justify-content:center;border:1rpx solid var(--cy-color-brand-strong);border-radius:var(--cy-radius-pill);color:var(--cy-color-brand-strong);font-size:var(--cy-font-caption)}
+.ag-draw {align-items:center;gap:20rpx}.ag-draw__copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:8rpx}.ag-draw__label{color:var(--cy-text-title);font-weight:700}
+.ag-draw__audio, .ag-role__option { border-radius: var(--cy-radius-pill); color: var(--cy-color-brand-strong); font-size: var(--cy-font-caption); }
+.ag-draw__audio{flex:none;min-width:96rpx;min-height:88rpx;box-sizing:border-box;padding:10rpx 20rpx;justify-content:center;border:1rpx solid var(--cy-color-brand-strong)}
 .ag-option {border:2rpx solid var(--cy-border-line);}.ag-terminal{color:var(--cy-success);}
-.ag-member{padding:14rpx 0;border-bottom:1rpx solid var(--cy-border-card);flex-wrap:wrap}.ag-member__avatar{width:52rpx;height:52rpx;border-radius:50%;}.ag-member__name{flex:1}.ag-member__role{color:var(--cy-text-secondary)}
-.ag-role{width:100%;display:flex;gap:10rpx;flex-wrap:wrap}.ag-role__option{padding:8rpx 16rpx;background:var(--cy-brand-soft);border-radius:var(--cy-radius-pill);color:var(--cy-color-brand-strong);font-size:var(--cy-font-caption);}
-.ag-rank{padding:14rpx 0}.ag-rank__name{flex:1}.ag__loading,.ag__error {padding:24rpx;text-align:center}
-.ag__ph{display:flex;flex-direction:column;align-items:center;gap:24rpx;padding:40rpx 0}.ag__ph-k{font-weight:700;color:var(--cy-text-secondary)}.ag__ph-b{width:100%;height:440rpx;border-radius:var(--cy-radius-lg);background:var(--cy-bg-card)}.ag__error {color:var(--cy-danger)}
+.ag-member{padding:14rpx 0;border-bottom:1rpx solid var(--cy-border-card);flex-wrap:wrap}.ag-member__avatar{width:52rpx;height:52rpx;border-radius:50%;}
+.ag-member__name, .ag-rank__name { flex: 1; }
+.ag-member__role, .ag__ph-k { color: var(--cy-text-secondary); }
+.ag-role{width:100%;gap:10rpx}.ag-role__option{padding:8rpx 16rpx;background:var(--cy-brand-soft);}
+.ag-rank{padding:14rpx 0}.ag__loading,.ag__error {padding:24rpx;text-align:center}
+.ag__ph{flex-direction:column;gap:24rpx;padding:40rpx 0}.ag__ph-k{font-weight:700}.ag__ph-b{width:100%;height:440rpx;border-radius:var(--cy-radius-lg)}.ag__error {color:var(--cy-danger)}
 /* ── unknown 状态条:色只在圆点,不整块染 ──────────────── */
 .ag__status{display:flex;align-items:flex-start;gap:var(--cy-space-2-5);margin:var(--cy-space-2) 0;padding:var(--cy-space-3) var(--cy-space-3-5);border-radius:var(--cy-radius-md);background:var(--cy-bg-card-2);border:1rpx solid var(--cy-border-card);animation:ag-status-in var(--cy-motion-standard) var(--cy-ease-out) both}
 .ag__status-dot{flex:none;width:12rpx;height:12rpx;margin-top:12rpx;border-radius:50%;background:var(--cy-color-status-warning)}
@@ -43,7 +54,7 @@
 /* 只淡入不位移:本组件是 isolated,挂在页面祖先上的 .cy-motion-reduced 够不着这里,
    撤不掉的位移对前庭敏感用户就是硬伤 —— 与其留个没有兜底的 translate,不如不位移。 */
 @keyframes ag-status-in{from{opacity:0}to{opacity:1}}
-.ag__footer { position:absolute;left:0;right:0;bottom:0;padding:20rpx 28rpx calc(20rpx + env(safe-area-inset-bottom));background:var(--cy-bg-page);border-top:1rpx solid var(--cy-border-card); }.ag__pad{height:150rpx;}
+.ag__footer { position:absolute;padding:20rpx 28rpx calc(20rpx + env(safe-area-inset-bottom));border-top:1rpx solid var(--cy-border-card); }.ag__pad{height:150rpx;}
 
 /* isolated 组件的按压反馈类(全局 .cy-pressed 进不来)。 */
 .ag__press { opacity: .72; }
@@ -54,11 +65,7 @@
 .cy-pressed { opacity: .88; }
 
 /* 细节打磨二期 L1/L5/L7 */
-.ag__close { transition: var(--cy-tr-press); }
-.ag-draw__audio { transition: var(--cy-tr-press); }
-.ag-option { transition: var(--cy-tr-press); }
-.ag-role__option { transition: var(--cy-tr-press); }
-.ag-refresh { transition: var(--cy-tr-press); }
+.ag__close, .ag-draw__audio, .ag-option, .ag-role__option, .ag-refresh { transition: var(--cy-tr-press); }
 
 /* 外壳:底栏只在玩完时升起(过渡,不加 keyframes);没玩完时移出屏外、不可点。减弱动态直接出现。 */
 .ag__footer { transition: transform var(--cy-motion-standard) var(--cy-ease-out), opacity var(--cy-motion-standard) var(--cy-ease-out); }

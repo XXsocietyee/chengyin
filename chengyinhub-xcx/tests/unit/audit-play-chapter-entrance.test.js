@@ -92,5 +92,5 @@ test('1.5 放开前的停顿按原型:章名 200ms(arm 32 + 168),第一段显形
   assert.equal(RM.cinHoldMs('cyber', 10), 850, '夜城 ≈35ms/字 + 200')
   assert.equal(RM.cinHoldMs('paper', 0), 300)
   assert.match(js, /later\(32, \(\) => this\.setData\(\{ chEnter: 'arm' \}[\s\S]{0,40}later\(168, \(\) => this\.setData\(\{ chEnter: 'on' \}/)
-  assert.match(js, /later\(playLook\.cinHoldMs\(this\.data\.lookSheet \? 'paper' : this\.data\.lookCity \? 'cyber' : '', firstChars\)/)
+  assert.match(js, /later\(playLook\.cinHoldMs\(this\.data\.lookSheet \? 'paper' : \(this\._look \|\| \{\}\)\.style === 'CYBER' \? 'cyber' : '', firstChars\)/)
 })

@@ -67,7 +67,7 @@ test('P1-9:就地开的玩法开局失败 —— 停骨架,给「重试 / 收起
 test('P1-6:本局结局 / 纪念卡 / 勋章页放过一次后,「查看记录」直接到完成面板', () => {
   const play = read('pages/play/index.js')
   assert.match(play, /if \(!\(this\._finSeen && this\._finSeen\(\)\) && ch && Array\.isArray\(ch\.blocks\)/)
-  assert.match(play, /      if \(this\._finSeen && this\._finSeen\(\)\) finish\(\); else card\(\);/)
+  assert.match(play, /      if \(this\._finSeen && this\._finSeen\(\)\) \{ card\(true\); finish\(\); \} else card\(\);/)   // r17f:不显示结局卡,但在面板后面备好(面板有 ‹、返回回结局)
   assert.match(play, /if \(this\._finSeen && this\._finSeen\(\)\) \{ \/\* review-1221 P1-6 回看不重放 \*\/ \} else this\._xmasFinale\(isShopDay\); if \(this\._markFinSeen\) this\._markFinSeen\(\);/)   // z54 Q111c:纪念卡不再串在结局后面
   assert.match(play, /_markFinSeen\(\) \{ if \(this\.data\.allDone\) storyResume\.patch\(this\._runSessionScope\(\), \{ finSeen: 1 \}\); \}/)
 })
@@ -93,7 +93,7 @@ test('P2-3 / P2-4:纪念卡用时拿不到写「—」、日期取最后一站�
   assert.equal(stat('分钟'), '—'); assert.equal(stat('公里'), '—'); assert.equal(stat('一次答对'), '0', 'B-E5:答对 0 题是真 0')
   assert.match(f.card.kicker, /2026\.12\.03/)
   assert.equal(buildFinale({ nodes: [], minutes: 0.2 }).card.stats.find((s) => s.k === '分钟').v, '1')
-  assert.equal(read('pages/playkit/utils/chapter-flip-data.js'), read('pages/play/utils/chapter-flip-data.js'), '分包副本同步')
+  assert.equal(read('pages/playkit/utils/chapter-flip-data.js'), require('../../scripts/gen-shared-copies.js').expectedCopy('pages/playkit/utils/chapter-flip-data.js', 'pages/play/utils/chapter-flip-data.js'), '分包副本同步')
   const play = read('pages/play/index.js')
   assert.doesNotMatch(play, /_openFinale/, 'z54 Q111c:游玩页不再叠纪念卡(buildFinale 保留)')
   assert.match(play, /if \(this\.setData\) this\.setData\(\{ finishEnding: d && d\.title \? \{ title: String\(d\.title\) \} : null \}\);/)

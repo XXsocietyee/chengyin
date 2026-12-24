@@ -7,7 +7,7 @@ const path = require('node:path')
 
 const root = path.join(__dirname, '..', '..')
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8')
-const keys = require('../../pages/publish/components/topic-state-keys/rules.js')
+const keys = require('../../pages/publishkit/components/topic-state-keys/rules.js')
 
 test('C7: 键名由系统生成且合后端规则;界面只显示名字', () => {
   assert.ok(keys.KEY_NAME.test('clue.ledger_page'))

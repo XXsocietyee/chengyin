@@ -1,5 +1,5 @@
 /* 一颗骰子的身子：网格、地上的影子和光、几盏灯各自往目标走。照搬原型 die.js 的 body()，矩阵和贴图换成自己的。 */
-const G = require('./geom'), {VS, fs, GV, GF} = require('./shader'), {atlas, single} = require('./glyph');
+const {PULL} = require('./view'), G = require('./geom'), {VS, fs, GV} = require('./shader'), {GF, cast} = require('./shadow'), {atlas, single} = require('./glyph');
 const {clamp, ease, VX, FC, INR, NUMF, dot, crs, nrm, qv, qi} = G;
 const RAD = 2.05, FLAT = R => INR * R;
 const col = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -25,10 +25,13 @@ function geo() {
       [[A, a.n], [C, b.n]].forEach(([K, kn]) => { const q = [[K, kn, 0], [M, en, 1], [c, n, .9]]; (dot(crs(sub(M, K), sub(c, K)), n) < 0 ? [q[0], q[2], q[1]] : q).forEach(z => put(z[0], z[1], 0, z[2])); });
     }));
   });
-  const uv = [];
-  F.forEach((k, i) => { const f = NUMF[k]; if (!f) return uv.push(9, 9); const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; uv.push(dot(p, crs(f.up, f.n)), dot(p, f.up)); });
-  return GEO = {position: [P, 3], normal: [N, 3], uv: [uv, 2], num: [F, 1], seam: [E, 1]};
+  const uv = [], T = [];   // top：这一面的字朝哪边是上
+  F.forEach((k, i) => { const f = NUMF[k]; T.push(...(f ? f.up : [0, 0, 0])); if (!f) return uv.push(9, 9); const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; uv.push(dot(p, crs(f.up, f.n)), dot(p, f.up)); });
+  return GEO = {position: [P, 3], normal: [N, 3], uv: [uv, 2], top: [T, 3], num: [F, 1], seam: [E, 1]};
 }
+
+/* 画小了要往下挪多少才还贴着地：离地两个单位以上就不挪 */
+const sink = (R, k, y) => FLAT(R) * (1 - k) * (1 - ease(clamp((y - FLAT(R)) / 2, 0, 1)));
 
 /* q、p、比例 → 模型矩阵 */
 function model(m, p, q, s) {
@@ -45,9 +48,9 @@ function body(S, R, n) {
   const LC = k.luck.map(col), ik = col(k.ink), warm = clamp((ik[0] - ik[2]) * 1.6, 0, 1) * .85, CV = [0, .22, .42, .62, .82, 1.1], gm = col(k.gold), glow0 = col(k.glow);
   const M = new Float32Array(16), VP = new Float32Array(16), GM = new Float32Array(16);
   /* 骰子和地面各自的一套数 */
-  const U = {map: AT.tex, oa: null, ob: null, face: fnum, mx: 0, hasO: 0, t: Math.random() * 40, kind: k.kind, dk: k.dk, heat: 0, lit: 0, rn: 0, ro: 0, rf: 0, sm: 0, fill: 0, front: -.4, dimN: .85, own: 0, gold: 0, lp: [0, 0, 0], eye: [0, 0, 9], fn: NUMF[fnum].n, base: col(k.base), ink: ik, edge: col(k.edge), glow: glow0, res: glow0, key: nrm([-.5, .72, .5]), lk: 0, cv: 0, au: 0, gild: 1, burn: 0, ash: 0, lw: 0, cool: 0, cr: 0, sw: 0, op: 1, lc: LC[0], gm, aaq: .01, modelMatrix: M, vp: VP, cameraPosition: V.eye()};
+  const U = {map: AT.tex, oa: null, ob: null, face: fnum, mx: 0, hasO: 0, t: Math.random() * 40, kind: k.kind, dk: k.dk, heat: 0, lit: 0, rn: 0, ro: 0, rf: 0, sm: 0, fill: 0, front: -.4, dimN: .85, own: 0, gold: 0, lp: [0, 0, 0], eye: [0, 0, 9], fn: NUMF[fnum].n, base: col(k.base), ink: ik, edge: col(k.edge), glow: glow0, res: glow0, key: nrm([-.5, .72, .5]), lk: 0, cv: 0, au: 0, gild: 1, burn: 0, ash: 0, lw: 0, cool: 0, cr: 0, sw: 0, op: 1, low: R, lc: LC[0], gm, aaq: .01, modelMatrix: M, vp: VP, cameraPosition: V.eye()};
   const GU = {k: 0, y: 0, op: 1, so: g.so, lt: g.lt, c: glow0, s: col(g.sh), modelMatrix: GM, vp: VP};
-  const mesh = S.share('die', () => S.mesh({attrs: geo()})), quad = S.share('ground', () => S.mesh({attrs: {position: [[-4, 0, -4, -4, 0, 4, 4, 0, 4, -4, 0, -4, 4, 0, 4, 4, 0, -4], 3]}}));
+  const mesh = S.share('die', () => S.mesh({attrs: geo()})), quad = S.share('ground', () => S.mesh({attrs: {position: [[-6, 0, -6, -6, 0, 6, 6, 0, 6, -6, 0, -6, 6, 0, 6, 6, 0, -6], 3]}}));
   /* 灯：每一盏有目标值和快慢。want 改目标，它自己走过去 */
   const L = {heat: [0, 6], lit: [0, 9], rn: [0, 9], ro: [0, 9], sm: [0, 9], fill: [0, 4], dimN: [.85, 5], gold: [0, 5], gild: [1, 5], ash: [0, 16], lw: [0, 9], cr: [0, 30]}, seq = [];
   let kick = 0, frn = null, morph = null, txt = null, cur = fnum, lg = null, off = false;
@@ -65,6 +68,9 @@ function body(S, R, n) {
 
   const B = {
     R, k, U, p: [0, FLAT(R), 0], q: [0, 0, 0, 1], visible: true,
+    /* 只管画：near 是用几成手里那套镜头（view.js 的 level），small() 是手里那套画多大。贴着地时底下不动，拎起来就回到手指那儿；滚和碰都不知道 */
+    near: 0, small: () => 1,
+    get size() { return 1 - (1 - B.small()) * B.near; }, get mid() { return [B.p[0], B.p[1] - sink(R, B.size, B.p[1]), B.p[2]]; },
     get num() { return cur; },
     want(a, v, r) { L[a][0] = v; if (r) L[a][1] = r; },
     at(ms, f) { seq.push([ms / 1000, f]); }, clear() { seq.length = 0; },
@@ -119,23 +125,24 @@ function body(S, R, n) {
       if (frn) { U.front += dt * frn; if (U.front > 2.5) frn = null; }
       swing(dt);
     },
-    screen() { const [x, y, z] = B.p, c = V.proj(x, y, z), e = V.eye(); return {x: c.x, y: c.y, r: R * V.f / Math.hypot(x - e[0], y - e[1], z - e[2])}; },
+    screen() { const [x, y, z] = B.mid, c = V.proj(x, y, z), e = V.eye(); return {x: c.x, y: c.y, r: R * B.size * V.f / Math.hypot(x - e[0], y - e[1], z - e[2])}; },
     free() { if (off) return; off = true; B.clear(); drop(); S.remove(skinL); S.remove(floorL); }
   };
-  const ready = () => { V.matrix(VP); };
+  const ready = () => { V.matrix(VP, {p: B.mid, u: B.near}); };
   const skinL = {z: 0, step: null, free: () => B.free(), draw(gl) {
-    if (!B.visible) return; ready(); const e = V.eye();
-    model(M, B.p, B.q, R); U.cameraPosition = e; U.eye = qv(qi(B.q), [e[0] - B.p[0], e[1] - B.p[1], e[2] - B.p[2]]).map(v => v / R); U.aaq = 1.4 / Math.max(8, B.screen().r * S.dpr);
-    S.state('mix', true, true); mesh.draw(S.program(VS, fs(S.deriv)).use().set(U));
+    if (!B.visible) return; ready(); const p = B.mid, r = R * B.size, e = V.eye().map((v, i) => p[i] + (v - p[i]) * (1 + (PULL - 1) * B.near));
+    model(M, p, B.q, r); U.cameraPosition = e; U.eye = qv(qi(B.q), [e[0] - p[0], e[1] - p[1], e[2] - p[2]]).map(v => v / r); U.aaq = 1.4 / Math.max(8, B.screen().r * S.dpr);
+    U.low = r; S.state(U.op < 1 ? 'mix' : 'none', true, true); gl.enable(gl.CULL_FACE); mesh.draw(S.program(VS, fs(S.deriv)).use().set(U)); gl.disable(gl.CULL_FACE);   // 实心：不混、只画正面；返回时淡掉那一下才混
   }};
   const floorL = {z: -2, draw(gl) {
-    if (!B.visible) return; ready(); model(GM, [B.p[0], .06, B.p[2]], [0, 0, 0, 1], R);
-    GU.y = Math.max(0, B.p[1] - FLAT(R)) / R; GU.k = clamp(U.heat * .35 + U.lit * .32 + U.sm * .2 + U.fill * .25, 0, 1.3);
+    if (!B.visible) return; ready(); const r = R * B.size; model(GM, [B.p[0], .06, B.p[2]], [0, 0, 0, 1], r);
+    GU.y = Math.max(0, B.p[1] - FLAT(R)) / r; Object.assign(GU, cast(GU.y, S.look)); GU.k = clamp(U.heat * .12 + U.lit * .32 + U.sm * .2 + U.fill * .25, 0, 1.3);
     GU.op = U.op; GU.c = mixc(mixc(U.glow, gm, U.au * U.gild * (1 - U.burn) * .8), U.res, clamp(U.front - .5, 0, 1));
     S.state('pre', true, false); quad.draw(S.program(GV, GF).use().set(GU));
   }};
+  if (!('lift' in B)) Object.defineProperty(B, 'lift', {get: () => Math.max(0, B.p[1] - FLAT(R)) / (2 * R)});   // 离地几颗高
   B.layer = skinL; S.add(floorL); S.add(skinL);
   if (big) B.tex(String(n));
   return B;
 }
-module.exports = {body, RAD, FLAT, mixc};
+module.exports = {body, RAD, FLAT, mixc, sink};

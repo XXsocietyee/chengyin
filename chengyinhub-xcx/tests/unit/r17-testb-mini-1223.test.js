@@ -86,3 +86,32 @@ test('r17 走查:整局走完时 排行榜 / 评价 / 分享卡 那一行不压�
   const pane = w.indexOf('class="fin-pane__more"'), row = w.indexOf('<view class="finsheet__settle"');
   assert.ok(pane > 0 && row > pane && !/<view class="fin-pane/.test(w.slice(pane + 30, row)), '页签之后就是这一行');
 });
+
+test('r17f 真机:Skyline 完成面板分页内容框按实量定高(大数字用类名藏、路线卡等比收、框里能滚);「查看记录」直达面板也有 ‹、返回回结局', () => {
+  const w = read('pages/play/index.wxml');
+  const css = read('pages/play/index.wxss');
+  assert.match(css, /\n\.finsheet--card \.finsheet__grid \.fst--hero, \.finsheet--card \.finsheet__grid \.fst--dup\{ display:none; \}/, 'Skyline 不认相邻兄弟选择器');
+  assert.match(w, /\{\{routeCard\.on && !newLifeOS\.show \? 'finsheet--card' : ''\}\}" wx:if="\{\{showFinish\}\}"/);
+  assert.match(w, /<scroll-view class="fin-pane__sc" scroll-y="\{\{finAll \|\| sky\}\}" style="\{\{finAll \? '' : finFit\.sc\}\}"/);
+  assert.match(w, /<scroll-view scroll-y="\{\{!sky \|\| finFit\.over\}\}"[^>]*class="finsheet /);
+  assert.equal((w.match(/style="\{\{finFit\.rw\}\}"/g) || []).length, 2, '路线卡 / 地图盒');
+  // _finFit:量出来的高给内容框;不够就收路线卡(3:4)
+  const { methods, data } = require('../../pages/play/utils/play-stage-pops.js');
+  const m = typeof methods === 'function' ? methods() : methods;
+  assert.deepEqual(data.finFit, {});
+  const rects = [{ top: 644, height: 100 }, { top: 744, height: 46 }, { top: 658 }, { top: 722 }, { height: 253 }, { bottom: 642 }];
+  global.wx = { getWindowInfo: () => ({ windowHeight: 844 }), createSelectorQuery: () => { const q = { in: () => q, select: () => q, boundingClientRect: () => q, exec: (cb) => cb(rects) }; return q; } };
+  const page = Object.assign({ _sky: true, data: { showFinish: true, finAll: false, finFit: {}, routeCard: { on: true, ready: true } }, setData(o) { Object.assign(this.data, o); } }, m);
+  page._finFit(0);
+  const f = page.data.finFit;
+  assert.equal(f.h, 101); assert.equal(f.rh, 96); assert.equal(f.over, false);
+  assert.match(f.rw, /^height:96px;max-height:none;width:72px;max-width:none$/);
+  rects[0].top = 487; rects[1].top = 588; rects[4].height = 96; page._finFit(0);   // 收完之后再量:同一个结果,不来回跳
+  assert.equal(page.data.finFit, f);
+  page._sky = false; page.data.finFit = {}; page._finFit(0); assert.deepEqual(page.data.finFit, {}, 'WebView 不动');
+  delete global.wx;
+  const js = read('pages/play/index.js');
+  assert.match(js, /if \(this\._finSeen && this\._finSeen\(\)\) \{ card\(true\); finish\(\); \} else card\(\);/, '回看:结局卡在面板后面备好(real、不显示)');
+  assert.match(js, /const card = \(behind\) => \{[^\n]*this\._showEnding\(\{ show: !behind, real: true,/);
+  assert.match(w, /<cy-back-guard show="\{\{showFinish && previewEnding\.real && !finAll\}\}" bind:back="backToEnding" \/>/);
+});

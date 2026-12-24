@@ -1,9 +1,10 @@
 /* list-sheet —— 原型 v4.css .row / .sub / .acts / .sbtn2 + popskin.css 各外观的 .sh .sbtn2(px×750/390)。卡材质在 proto-sheet。无描边。 */
-.ls { display: flex; flex-direction: column; color: inherit; }
-.ls-list { display: flex; flex-direction: column; }
-.ls-row { display: flex; align-items: center; gap: 27rpx; padding: 27rpx 0; border-top: 1rpx solid rgba(127,127,127,.18); } /* ds-ok 原型 .row 14px / gap 14 */
+.ls, .ls-list { display: flex; flex-direction: column; }
+.ls { color: inherit; }
+.ls-row, .ls-i { display: flex; align-items: center; }
+.ls-row { gap: 27rpx; padding: 27rpx 0; border-top: 1rpx solid rgba(127,127,127,.18); } /* ds-ok 原型 .row 14px / gap 14 */
 .ls-row:first-child { border-top: none; } /* ds-ok */
-.ls-i { flex: none; width: 65rpx; height: 65rpx; border-radius: 21rpx; display: flex; align-items: center; justify-content: center; background: rgba(127,127,127,.14); font-size: 25rpx; font-weight: 600; line-height: 1; } /* ds-ok 原型 .row__i 34 / 圆角 11 / 13px */
+.ls-i { flex: none; width: 65rpx; height: 65rpx; border-radius: 21rpx; justify-content: center; background: rgba(127,127,127,.14); font-size: 25rpx; font-weight: 600; line-height: 1; } /* ds-ok 原型 .row__i 34 / 圆角 11 / 13px */
 .ls-b { flex: 1; min-width: 0; }
 .ls-t { display: block; font-size: 29rpx; font-weight: 500; line-height: 1.35; } /* ds-ok 原型 .row__b b 15px */
 .ls-d { display: block; margin-top: 4rpx; font-size: 24rpx; line-height: 1.45; color: var(--tsh-mute, var(--lkp-mute, rgba(127,127,127,.8))); } /* ds-ok 原型 small 12.5px */
@@ -31,3 +32,10 @@
 /* 城市:交通卡按键,主按钮线路色 */
 .ls--cyber .ls-go { border-radius: 19rpx; background: #262830; color: #F4F5F7; letter-spacing: 1.2rpx; } /* ds-ok popskin.css 城市 */
 .ls--cyber .ls-go--pri { background: var(--lk-a, #F3E600); color: #0B0C0F; } /* ds-ok */
+
+/* 开了掷骰的主题:照网页量的数 */
+.look-dice .ls-grid { margin: 0; } /* 原型上下边距是叠掉的,flex 里不会叠 */
+.look-dice .ls-sub { margin-bottom: 0; }
+.look-dice .ls-slot { position: relative; }
+.look-dice .ls-slot__img { position: absolute; left: 12rpx; top: 12rpx; width: calc(100% - 24rpx); height: 237.5rpx; } /* ds-ok 原型照片按 3:4 铺,下边被格子裁掉 */
+.look-dice.ls--paper .ls-go--pri { background-color: transparent; background-size: 100% 100%; font-weight: 700; } /* 撕边、漏墨在 deckle.js inkUrl */

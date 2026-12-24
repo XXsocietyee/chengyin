@@ -1,5 +1,6 @@
+@import "../../skins/bubble.wxss";
 /* 较量。尺寸照原型 run.css、duel.css，单位 px：和画布里的坐标是同一套。颜色从底座 skins/ 来，写在根上。
-   这里不铺底色：故事页自己的背景要透出来，地面只在上面加纹理、光和影 */
+   路上、结尾不铺底：故事页自己的背景要透出来，地面只在上面加纹理、光和影。开局（连着分点）后面还没有故事页，自己垫一张整屏的底 */
 /* ds-ok：掷骰画面的字号、颜色照原型原值，和画布里的坐标同一套 px，不走内容页的 token */
 .dz { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 46; overflow: hidden; opacity: 1; animation: dz-in .54s linear; }
 /* 收场：别的都淡掉，飞回正文的那颗一直是实的 */
@@ -7,7 +8,7 @@
 .dz--park { opacity: 0; pointer-events: none; animation: none; }
 .out .dz__lens, .out .dz__foot, .out .dz__bub, .out .dz__arrow { opacity: 0; transition: opacity .4s linear; }
 /* 按返回：骰子缩回正文（engine/home.js），别的都退掉。这一层还接着手指，收的时候再点不算 */
-.back .dz__ground, .back .dz__bub, .back .dz__arrow, .back .dz__fly { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
+.back .dz__ground, .back .dz__bub, .back .dz__arrow, .back .dz__fly, .back .dz__bit { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
 .back .dz__foot { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--cy-ease-run-back), transform .6s var(--cy-ease-run-back); }
 /* 不知道缩到哪儿：两颗都不缩，整层一起淡掉，和收场一样 */
 .back .dz__lens { transition: opacity .12s linear; }
@@ -21,14 +22,19 @@
 .back.dz--reduced .dz__ground, .back.dz--reduced .dz__bub, .back.dz--reduced .dz__arrow, .back.dz--reduced .dz__foot { opacity: 1; transform: none; transition: none; }
 /* 先等 200 毫秒再用 340 毫秒淡入。等的那一段写在关键帧里：Skyline 不认 backwards，用延时会先闪一下 */
 @keyframes dz-in { 0% { opacity: 0; } 37.04% { opacity: 0; } 100% { opacity: 1; } }
+.dz__sky { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.out .dz__sky { opacity: 0; transition: opacity .4s linear; }
+.back .dz__sky { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
+.back.dz--reduced .dz__sky { opacity: 1; transition: none; }
 .dz__lens { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .dz__ground, .dz__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .dz__cv { z-index: 1; pointer-events: none; }
 
-.dz__bub { position: absolute; left: 0; top: 0; z-index: 3; box-sizing: border-box; border-radius: 22px; background: #fff; box-shadow: 0 10px 26px rgba(0, 0, 0, .14); opacity: 1; transition: opacity .22s; pointer-events: none; } /* ds-ok */
+.dz__bub { position: absolute; left: 0; bottom: 0; z-index: 3; box-sizing: border-box; max-width: 100%; font-family: -apple-system, "PingFang SC", sans-serif; border-radius: 22px; opacity: 1; transition: opacity .22s; pointer-events: none; } /* ds-ok */
 .dz__bub.off { opacity: 0; }
-.dz__say { display: block; color: #111; white-space: pre; font-weight: 500; } /* ds-ok */
-.dz__tip { position: absolute; bottom: -6px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); border-radius: 0 0 4px 0; } /* ds-ok */
+.dz__bub.more { pointer-events: auto; }
+.dz__say { display: block; white-space: pre-wrap; font-weight: 500; } /* ds-ok */
+.dz__tip { position: absolute; bottom: -6px; width: 14px; height: 14px; border-radius: 0 0 4px 0; } /* ds-ok */
 
 .dz__arrow { position: absolute; left: 0; top: 0; z-index: 2; width: 62px; pointer-events: none; opacity: .95; animation: dz-on .333s linear; }
 .dz__arrow.off { opacity: 0; transition: opacity .2s linear; }
@@ -40,26 +46,53 @@
 .dz--reduced .dz__up { animation: none; }
 .dz--reduced .dz__arrow { animation: none; }
 
-.dz__foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 0 24px 34px; pointer-events: none; }
-.dz__row { display: flex; flex-direction: row; justify-content: center; align-items: center; height: 44px; margin: 0 -24px; transition: opacity .22s, transform .22s; }
+.dz__foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 0 24px 34px; }   /* 不写 pointer-events: none：手机上那样写，里面的按钮按不动。按在空的地方照样冒到根上去 */
+.dz__row { display: flex; flex-direction: row; justify-content: center; align-items: center; height: 44px; margin: 0 -24px 34px; transition: opacity .22s, transform .22s; }
 .dz__row.bye { opacity: 0; transform: translateY(14px); }
 .dz__row.hush { opacity: .32; transform: translateY(5px); }
-.dz__b { position: relative; display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 42px; height: 44px; margin: 0 3.5px; }
-.dz__b.is-hp { width: 28px; }
-.dz__b.is-clue { width: 46px; }
-.many .dz__b { width: 36px; margin: 0 1px; }
-.many .dz__b.is-hp { width: 28px; }
-.many .dz__b.is-clue { width: 46px; }
-.dz__b.used { visibility: hidden; }
-.dz__ic { width: 100%; height: 42px; }
-.is-hp .dz__ic { height: 28px; }
-.many .dz__ic { height: 36px; }
-.many .is-hp .dz__ic { height: 28px; }
-.dz__plus { position: absolute; right: -5px; bottom: -1px; color: var(--ink); font-size: 13px; line-height: 13px; font-weight: 800; } /* ds-ok */
-.dz__slip { width: 46px; height: 30px; overflow: hidden; background: #fbf4e2; transform: rotate(-4deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .27); } /* ds-ok */
-.dz__sliptext { display: block; width: 290px; box-sizing: border-box; padding: 28px 18px 0; transform: scale(.159); transform-origin: 0 0; color: #241a10; font-size: 34px; line-height: 49px; font-weight: 600; text-align: center; white-space: pre; } /* ds-ok */
+/* 一样一颗图形配「+几」，宽度和 engine/ui.js 的 ICON、SLIP、NUM、GAP 对应 */
+.dz__b { display: flex; flex-direction: row; flex-shrink: 0; align-items: center; width: 72px; height: 44px; margin: 0 6px; }
+.dz__b.is-clue { width: 84px; }
+.dz__b.used { opacity: 0; transition: opacity .2s; }
+.dz__ic { flex-shrink: 0; width: 34px; height: 34px; }
+.dz__plus { width: 38px; box-sizing: border-box; padding-left: 5px; color: var(--ink); font-size: 22px; line-height: 44px; font-weight: 800; white-space: nowrap; } /* ds-ok */
+/* 飞出去的那一份：平时看不见，飞的时候才出来 */
+.dz__bit { position: absolute; z-index: 6; width: 34px; height: 34px; margin: -17px 0 0 -17px; opacity: 0; pointer-events: none; }
+.dz__bit.is-clue { display: flex; align-items: center; width: 46px; height: 44px; margin: -22px 0 0 -23px; }
+.dz__bit.on { opacity: 1; }
+.dz__slip { flex-shrink: 0; width: 46px; background: #fbf4e2; transform: rotate(-4deg); box-shadow: 0 2px 6px rgba(0, 0, 0, .27); } /* ds-ok */
+.dz__sliptext { display: block; box-sizing: border-box; transform-origin: 0 0; color: #241a10; font-size: 34px; line-height: 49px; font-weight: 600; text-align: center; white-space: pre; } /* ds-ok */
 
-.dz__act { position: relative; height: 54px; margin-top: 10px; }
+.dz--low .dz__row { margin-bottom: 12px; }
+.dz__act { position: relative; height: 54px; }
+/* 轮到你掷：摇一摇手机 / 往上划，掷出去。开局那两行大字退了以后就在它们那儿出 */
+.dz__guide { position: absolute; left: 0; right: 0; bottom: 10px; height: 84px; display: flex; flex-direction: row; align-items: center; justify-content: center; opacity: 1; transform: translateY(0); transition: opacity .36s, transform .36s var(--cy-ease-duel); }
+.dz--low .dz__guide { bottom: -8px; }
+.dz__guide.off { opacity: 0; transform: translateY(10px); transition: opacity .16s, transform .16s; }
+.dz--reduced .dz__guide { transition: none; }
+.dz__guide::before { content: ""; position: absolute; left: -24px; right: -24px; top: -20px; bottom: -40px; z-index: -1; background: linear-gradient(rgba(8, 14, 24, 0) 0, var(--low) 20px); } /* ds-ok 压暗 */
+.dz__how { color: var(--how); font-size: 34px; line-height: 42px; font-weight: 700; white-space: nowrap; } /* ds-ok */
+.dz--thin .dz__how { font-size: 30px; }
+/* 小手机，四套材料各一种：星尘是透亮的壳里几粒星，纸本是剪出来的一片、屏是挖空的，末世是带天线的旧机子，城市是一圈亮线 */
+/* 手机两边各一道弧，晃的时候才亮 */
+.dz__phb { position: relative; flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin: 0 12px 0 -8px; }
+.dz__arcs { position: absolute; left: 0; top: 0; width: 48px; height: 48px; opacity: 0; transition: opacity .18s; }
+.dz__arcs.on, .dz--reduced .dz__arcs { opacity: .8; }
+.dz__ph { position: relative; box-sizing: border-box; width: 24px; height: 40px; border: 2px solid var(--how); border-radius: 7px; transform-origin: 50% 90%; }
+.dz--reduced .dz__ph { transform: rotate(14deg); }
+.dz__ph1, .dz__ph2 { position: absolute; }
+.dz__ph1 { left: 4px; top: 10px; width: 4px; height: 4px; border-radius: 50%; background: var(--how); box-shadow: 7px 8px 0 -1px var(--how); }
+.dz__ph2 { left: 7px; top: 3px; width: 6px; height: 2px; border-radius: 1px; background: var(--how); }
+.look-stardust .dz__ph { box-shadow: 0 0 12px rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .1); } /* ds-ok */
+.look-paper .dz__ph { border: 0; border-radius: 2px; background: var(--how); box-shadow: 2px 3px 0 rgba(0, 0, 0, .22); } /* ds-ok */
+.look-paper .dz__ph1 { left: 4px; top: 6px; width: 16px; height: 25px; border-radius: 1px; background: var(--popc); box-shadow: none; }
+.look-paper .dz__ph2 { left: 9px; top: 34px; background: var(--popc); }
+.look-survival .dz__ph { height: 34px; border-width: 3px; border-radius: 3px; }
+.look-survival .dz__ph1 { left: 3px; top: 3px; width: 12px; height: 9px; border-radius: 0; background: var(--how); box-shadow: none; opacity: .55; }
+.look-survival .dz__ph2 { left: 12px; top: -11px; width: 3px; height: 9px; border-radius: 0; }
+.look-cyber .dz__ph { border: 1.5px solid var(--acc); border-radius: 2px; box-shadow: 0 0 8px var(--acc); }
+.look-cyber .dz__ph1 { left: 3px; top: 7px; width: 15px; height: 12px; border: 1px solid var(--acc); border-width: 1px 0; box-sizing: border-box; border-radius: 0; background: transparent; box-shadow: none; }
+.look-cyber .dz__ph2 { left: 3px; top: 28px; width: 9px; height: 1px; border-radius: 0; background: var(--acc); }
 /* 只给读屏用。原型里点不到它；这里读屏要靠点它，所以缩成两个像素，手指碰不着 */
 /* 读屏用的「掷骰」：看不见，叠在你那颗上，点那儿本来就是拿起来扔 */
 .dz__sr { position: absolute; left: 0; top: 0; width: 62px; min-height: 92px; overflow: hidden; opacity: 0; pointer-events: auto; }
@@ -79,11 +112,6 @@
 .dz__fly { position: absolute; z-index: 6; pointer-events: none; }
 .dz__flyic { width: 100%; height: 100%; }
 
-.dz__tr { position: absolute; z-index: 3; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--ink); pointer-events: none; }
-.look-paper .dz__tr { border-radius: 1px; background: var(--acc); transform: rotate(30deg); }
-.look-survival .dz__tr { width: 2px; height: 12px; border-radius: 0; }
-.look-cyber .dz__tr { width: 9px; height: 3px; border-radius: 0; background: var(--acc); }
-
 .dz__dot { position: absolute; left: 0; top: 0; z-index: 2; width: 140px; height: 140px; transform-origin: 50% 50%; pointer-events: none; }
 .dz__dot.top { z-index: 7; }
 .dz__d20 { width: 140px; height: 140px; }
@@ -94,3 +122,24 @@
 .dz__dot.warm .dz__num { color: var(--warm); }
 .dz__dot.off .dz__num { color: #c9ccd4; } /* ds-ok */
 .dz__dot.off { opacity: .6; }
+
+/* 输赢大字：赢的放大到位，输的落下来，都一次停住，不过头。位置、字号、颜色由 run-win/engine/word.js 给 */
+.dz__big { position: absolute; left: 0; right: 0; z-index: 5; text-align: center; opacity: 1; transform: translateY(0); pointer-events: none; }
+.dz__big.off, .out .dz__big, .back .dz__big { opacity: 0; transform: translateY(10px); transition: opacity .2s ease-in, transform .2s ease-in; }
+.dz--reduced .dz__big.off { transform: none; transition: none; }
+.dz__bigw, .dz__bign { display: block; white-space: nowrap; opacity: 1; transform: scale(1) translateY(0); }
+.dz__bigw { position: relative; font-weight: 800; transition: opacity .14s linear, transform .34s var(--cy-ease-duel); }
+.dz__bign { font-weight: 700; transition: opacity .3s var(--cy-ease-duel) .12s, transform .3s var(--cy-ease-duel) .12s; }
+/* 刚挂上带 pre，下一拍摘掉，自己过渡进来 */
+.win.pre .dz__bigw { opacity: 0; transform: scale(.6); transition: none; }
+.lose.pre .dz__bigw { opacity: 0; transform: translateY(-22px); transition: none; }
+.pre .dz__bign { opacity: 0; transform: translateY(10px); transition: none; }
+.dz--reduced .dz__bigw, .dz--reduced .dz__bign { transition: none; }
+/* 三套材质的字：画好的一张，对着那行字的正中。先在看不见的地方取好，出来那一下不空 */
+.dz__art { position: absolute; left: 50%; }
+.dz__pre { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+/* 纸条跟着外观走：只有纸本是纸，另外三套和它说话的框同一种材质，不留白底黑字 */
+.look-stardust .dz__slip { background: linear-gradient(#353a45 0, #1c2028 100%); color: #f3f6ff; box-shadow: 0 0 0 1px #8b99b1, 0 10px 26px rgba(3, 6, 16, .42); } /* ds-ok */
+.look-survival .dz__slip { background: linear-gradient(#3a4042 0, #272c2d 100%); color: #fbf1e0; box-shadow: 0 0 0 1px #f2aa70, 0 8px 20px rgba(0, 0, 0, .45); } /* ds-ok */
+.look-cyber .dz__slip { background: linear-gradient(#1b1d2e 0, #11121e 100%); color: #f1f8ff; box-shadow: 0 0 0 1.5px #1fa6c6, 0 0 14px rgba(43, 185, 216, .4); } /* ds-ok */
+.look-stardust .dz__sliptext { color: #f3f6ff; } .look-survival .dz__sliptext { color: #fbf1e0; } .look-cyber .dz__sliptext { color: #f1f8ff; } /* ds-ok */

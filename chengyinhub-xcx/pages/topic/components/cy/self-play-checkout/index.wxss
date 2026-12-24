@@ -3,20 +3,26 @@
   transform: translateX(100%); transition: transform .45s cubic-bezier(.2, .82, .2, 1); }
 .ck.is-on { transform: none; }
 .ck-pressed { opacity: .75; }
-.ck__nav { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12rpx; box-sizing: border-box; background: var(--cy-bg-page); z-index: 2; }
-.ck__back { position: absolute; left: var(--cy-page-x); bottom: 12rpx; width: 72rpx; height: 72rpx; border-radius: 50%; background: var(--cy-color-bg-surface); display: flex; align-items: center; justify-content: center; }
+.ck__nav { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12rpx; box-sizing: border-box; z-index: 2; }
+.ck__back, .ck__title {
+  display: flex;
+  justify-content: center;
+  height: 72rpx;
+  align-items: center;
+}
+.ck__back { position: absolute; left: var(--cy-page-x); bottom: 12rpx; width: 72rpx; border-radius: 50%; }
 .ck__chev { width: 18rpx; height: 18rpx; border-left: 4rpx solid var(--cy-color-text-primary); border-bottom: 4rpx solid var(--cy-color-text-primary); transform: rotate(45deg); margin-left: 6rpx; }
-.ck__title { height: 72rpx; display: flex; align-items: center; justify-content: center; font-size: var(--cy-font-title, 34rpx); font-weight: 600; color: var(--cy-color-text-primary); line-height: 72rpx; }
+.ck__title { font-size: var(--cy-font-title, 34rpx); font-weight: 600; color: var(--cy-color-text-primary); line-height: 72rpx; }
 .ck__body { position: relative; flex: 1; min-height: 0; padding: 0 var(--cy-page-x); box-sizing: border-box; }
 .ck__end-space { height: calc(2 * var(--cy-btn-h) + var(--cy-space-6) + env(safe-area-inset-bottom)); } /* CG-ALL-22:最后一行(「1 人自玩」信任行)与底栏之间留足空白 + 安全区 */
-.ck__card { background: var(--cy-bg-card); border-radius: var(--cy-radius-xl); }
-.ck__who { display: flex; align-items: center; justify-content: space-between; padding: 30rpx 32rpx; }
+.ck__who, .ck__row, .ck__fld, .ck__promo-row { display: flex; align-items: center; justify-content: space-between; }
+.ck__who { padding: 30rpx 32rpx; }
 .ck__who-main { display: flex; align-items: baseline; gap: 16rpx; }
 .ck__who-n { font-size: 30rpx; color: var(--cy-color-text-primary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .ck__who-p, .ck__more { font-size: 26rpx; color: var(--cy-color-text-secondary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.ck__row { display: flex; justify-content: space-between; align-items: center; padding: 24rpx 32rpx; line-height: 1.45; }
+.ck__row { padding: 24rpx 32rpx; line-height: 1.45; }
 .ck__total-block { display: flex; flex-direction: column; padding: 24rpx 32rpx 20rpx; }
-.ck__total-lbl { font-size: var(--cy-font-caption, 24rpx); color: var(--cy-color-text-secondary); }
+.ck__total-lbl, .ck__trust-i { font-size: var(--cy-font-caption, 24rpx); color: var(--cy-color-text-secondary); }
 .ck__total-val { margin-top: 8rpx; font-size: 48rpx; font-weight: 800; color: var(--cy-color-text-primary); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ck__k { font-size: 29rpx; color: var(--cy-color-text-secondary); line-height: 1.45; } /* ds-ok: Revolut 明细行字号与行高 */
 .ck__v { font-size: 29rpx; color: var(--cy-color-text-primary); line-height: 1.45; } /* ds-ok: Revolut 明细行字号与行高 */
@@ -29,16 +35,15 @@
 .ck__pay-row { display: flex; align-items: center; gap: 28rpx; }
 .ck__sum { display: flex; flex-direction: column; }
 .ck__sum-k { font-size: 22rpx; color: var(--cy-color-text-secondary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.ck__sum-v { font-size: 44rpx; font-weight: 800; color: var(--cy-color-text-primary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.ck__pay { margin-left: auto; height: var(--cy-btn-h); padding: 0 64rpx; border-radius: var(--cy-radius-pill, 999rpx); display: flex; align-items: center; /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-  background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); font-size: 30rpx; font-weight: 700; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+.ck__sum-v { color: var(--cy-color-text-primary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+.ck__pay { margin-left: auto; border-radius: var(--cy-radius-pill, 999rpx); display: flex; align-items: center; /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */ } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .ck__pay.is-busy { opacity: .6; }
 /* v13 原型对齐:深灰卡 16px 圆角;主题信息「时间 / 地点」小字在上、值在下;合计斜体粗数字 */
 /* ds-ok: 本段颜色照 v13 原型取值 */
 .ck { background: #000; } /* ds-ok */
 .ck__nav { background: var(--cy-comp-nav-scrim); backdrop-filter: blur(12rpx); -webkit-backdrop-filter: blur(12rpx); } /* ds-ok */
 .ck__back { background: rgba(28,28,30,.72); } /* ds-ok */
-.ck__card { background: #19191C; border-radius: 32rpx; border: none; box-shadow: none; } /* ds-ok: Revolut 柔和无描边暗灰卡 */
+.ck__card { background: #19191C; border-radius: 32rpx; } /* ds-ok: Revolut 柔和无描边暗灰卡 */
 .ck__rows { padding: 16rpx 0; }
 .ck__v { font-weight: 500; font-variant-numeric: tabular-nums; }
 .ck__sum-v { font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -55,12 +60,14 @@
 .ck__hero-foot { position: absolute; left: 28rpx; right: 28rpx; bottom: 24rpx; z-index: 1; }
 .ck__name { display: block; font-size: var(--cy-font-title, 36rpx); font-weight: 700; color: var(--cy-color-text-primary); line-height: 1.3; }
 .ck__pills { display: flex; flex-wrap: wrap; gap: var(--cy-space-1-5, 12rpx); margin-top: var(--cy-space-2, 16rpx); }
-.ck__pill { padding: 6rpx 16rpx; border-radius: var(--cy-radius-pill); background: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .92); font-size: var(--cy-font-caption); } /* ds-ok: 封面图上浅色胶囊 */
+.ck__pill, .ck__promo-ok { padding: 6rpx 16rpx; border-radius: var(--cy-radius-pill); font-size: var(--cy-font-caption); }
+.ck__pill { background: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .92); } /* ds-ok: 封面图上浅色胶囊 */
 .ck__opt { position: relative; margin-top: var(--cy-space-4, 24rpx); padding: 28rpx; border-radius: var(--cy-radius-xl); background: var(--cy-bg-card); border: 3rpx solid transparent; }
 .ck__opt-top { display: flex; align-items: center; gap: var(--cy-space-3, 16rpx); min-height: 48rpx; }
 .ck__dot { flex: none; width: 36rpx; height: 36rpx; border-radius: 50%; border: 3rpx solid var(--cy-color-border-strong); box-sizing: border-box; }
 .ck__dot.is-on { border: 11rpx solid var(--cy-color-text-primary); }
-.ck__opt-t { flex: 1; min-width: 0; font-size: var(--cy-font-body, 30rpx); font-weight: 600; color: var(--cy-color-text-primary); }
+.ck__opt-t, .ck__sec-title { color: var(--cy-color-text-primary); font-size: var(--cy-font-body, 30rpx); }
+.ck__opt-t { flex: 1; min-width: 0; font-weight: 600; }
 .ck__opt-p { display: flex; align-items: baseline; gap: var(--cy-space-2, 12rpx); }
 .ck__price { font-size: 36rpx; font-weight: 800; color: var(--cy-color-text-primary); } /* ds-ok: 与底栏合计同一档数字 */
 .ck__opt-l { display: block; margin: 10rpx 0 0 52rpx; font-size: var(--cy-font-caption, 24rpx); color: var(--cy-color-text-secondary); white-space: nowrap; }
@@ -71,7 +78,7 @@
 .ck__ticket::before, .ck__ticket::after { content: ""; position: absolute; top: 50%; width: 28rpx; height: 28rpx; margin-top: -14rpx; border-radius: 50%; background: var(--cy-bg-page); }
 .ck__ticket::before { left: -14rpx; }
 .ck__ticket::after { right: -14rpx; }
-.ck__sec-title { margin: 40rpx 0 18rpx; font-size: var(--cy-font-body, 30rpx); font-weight: 700; color: var(--cy-color-text-primary); }
+.ck__sec-title { margin: 40rpx 0 18rpx; font-weight: 700; }
 .ck__who { margin-top: 0; gap: var(--cy-space-3, 16rpx); }
 .ck__who .ck__k { flex: none; }
 .ck__who-main { flex: 1; min-width: 0; text-align: right; justify-content: flex-end; }
@@ -79,33 +86,40 @@
 .ck__v.is-minus { color: var(--cy-color-status-success); }
 .ck__refused { margin-top: var(--cy-space-4, 24rpx); font-size: var(--cy-font-caption, 24rpx); color: var(--cy-color-status-danger); text-align: center; }
 .ck__trust { display: flex; justify-content: space-around; gap: var(--cy-space-2, 12rpx); margin-top: var(--cy-space-5, 32rpx); padding: 0 var(--cy-space-2, 12rpx); }
-.ck__trust-i { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10rpx; font-size: var(--cy-font-caption, 24rpx); color: var(--cy-color-text-secondary); text-align: center; }
+.ck__trust-i { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10rpx; text-align: center; }
 .ck__pay.is-off { opacity: .4; }
-.ck__member { display: flex; align-items: center; gap: 20rpx; margin: 0 0 var(--cy-space-3); padding: 24rpx 28rpx; border-radius: var(--cy-radius-lg); background: var(--cy-color-status-success-soft); color: var(--cy-color-status-success); font-size: var(--cy-font-body); font-weight: 600; }
+.ck__member, .ck__promo-ok { font-weight: 600; color: var(--cy-color-status-success); background: var(--cy-color-status-success-soft); }
+.ck__member { display: flex; align-items: center; gap: 20rpx; margin: 0 0 var(--cy-space-3); padding: 24rpx 28rpx; border-radius: var(--cy-radius-lg); font-size: var(--cy-font-body); }
 
 /* 细节打磨二期 L1/L5/L7 */
 .ck__price { font-variant-numeric: tabular-nums; }
 .ck__card { box-shadow: none; border: none; }
 /* 1122 结算一屏:参与人缺项在本卡内补(姓名输入 / 微信手机号授权);错误红字在字段下 */
 .ck__fill { margin-top: 0; padding: 0 28rpx; }
-.ck__fld { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-3, 16rpx); min-height: 96rpx; }
+.ck__fld { gap: var(--cy-space-3, 16rpx); min-height: 96rpx; }
 .ck__fld .ck__k { flex: none; }
-.ck__in { flex: 1; min-width: 0; height: 96rpx; text-align: right; font-size: var(--cy-font-body); color: var(--cy-color-text-primary); }
+.ck__in, .ck__bind {
+  color: var(--cy-color-text-primary);
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: var(--cy-font-body);
+}
+.ck__in { height: 96rpx; }
 .ck__ph { color: var(--cy-color-text-tertiary); }
 .ck__fld-err { display: block; padding-bottom: var(--cy-space-3, 16rpx); text-align: right; font-size: var(--cy-font-caption); color: var(--cy-color-status-danger); }
 /* 手机号行整行是 open-type 按钮:清掉微信按钮默认的宽度 / 居中外边距 / 底色,排版同上一行(组件 WXSS 只许类选择器:双类压过默认 button 样式) */
 .ck__fld.ck__fld--btn { width: 100%; margin: 0; padding: 0; border-radius: 0; background: transparent; line-height: normal; text-align: left; font-size: inherit; font-weight: inherit; color: inherit; }
 .ck__fld.ck__fld--btn::after { border: 0; }
 .ck__fld.ck__fld--btn.is-busy { background: transparent; color: inherit; opacity: .5; }
-.ck__bind { flex: 1; min-width: 0; text-align: right; font-size: var(--cy-font-body); font-weight: 500; color: var(--cy-color-text-primary); }
+.ck__bind { font-weight: 500; }
 .ck__fld--btn.is-alert .ck__bind { color: var(--cy-color-status-danger); }
 
 .ck__promo { margin-top: 0; padding: 30rpx 32rpx; display: flex; flex-direction: column; gap: var(--cy-space-2); }
-.ck__promo-row { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); }
+.ck__promo-row { gap: var(--cy-space-2); }
 .ck__promo-in-wrap { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: var(--cy-space-2); }
 .ck__promo-in { flex: 1; min-width: 0; max-width: 280rpx; height: 60rpx; padding: 0 var(--cy-space-2); border-radius: var(--cy-radius-sm); background: var(--cy-color-bg-surface-subtle); color: var(--cy-color-text-primary); font-size: var(--cy-font-body); text-align: right; }
 .ck__promo-btn { flex: none; padding: 0 var(--cy-space-3); height: 60rpx; line-height: 60rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); font-size: var(--cy-font-caption); font-weight: 600; }
 .ck__promo-btn.is-busy { opacity: .55; }
 .ck__promo-right { display: flex; align-items: center; gap: var(--cy-space-2); }
-.ck__promo-ok { padding: 6rpx 16rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-status-success-soft); color: var(--cy-color-status-success); font-size: var(--cy-font-caption); font-weight: 600; }
 .ck__promo-clear { color: var(--cy-color-text-secondary); font-size: var(--cy-font-caption); padding: var(--cy-space-1) var(--cy-space-2); }

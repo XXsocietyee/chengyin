@@ -41,22 +41,23 @@ function add(v, k, caps) {
 }
 const same = (a, b) => KS.every(k => a[k] === b[k]);
 
-/** 这一条怎么摆：三段中间各空 GAP，把手站在空里；数字站在自己那一段正上方，挨得太近就互相让 */
-const GAP = 42;
+/** 上面三列、下面一根条怎么摆。条填满整行，一点一格，两根把手各占 GAP；三列各站在自己那一段正中，挨得太近就互相让 */
+const GAP = 32;
 function layout(N, W) {
-  const w = Math.min(342, W - 48), u = Math.min((w - 2 * GAP) / N, 34), l = (w - N * u - 2 * GAP) / 2;
+  const w = Math.min(342, W - 48), u = (w - 2 * GAP) / N, slim = W < 350, icon = slim ? 34 : 40, size = slim ? 44 : 52, sp = slim ? 7 : 10;
   return {
-    w, u, l,
-    /** 第 i 个图形的正中 */
-    mid: (i, v) => l + (i + 0.5) * u + (i >= v.hp ? GAP : 0) + (i >= v.hp + v.sta ? GAP : 0),
-    knobs: v => [l + v.hp * u + GAP / 2, l + (v.hp + v.sta) * u + GAP * 1.5],
+    w, u, icon, size,
+    /** 第 i 格的正中 */
+    mid: (i, v) => (i + 0.5) * u + (i >= v.hp ? GAP : 0) + (i >= v.hp + v.sta ? GAP : 0),
+    knobs: v => [v.hp * u + GAP / 2, (v.hp + v.sta) * u + GAP * 1.5],
     /** 第 j 个把手在 x 时，分界在第几格 */
-    cut: (j, x) => (x - l - GAP * (j + 0.5)) / u,
+    cut: (j, x) => (x - GAP * (j + 0.5)) / u,
+    /** 三列：c 正中，w 多宽（图形、空、数字），d 数字从哪儿开始 */
     heads(v) {
-      const a = l + v.hp * u, b = l + GAP + (v.hp + v.sta) * u, G = Math.min(92, w / 3), c = [(l + a) / 2, (a + GAP + b) / 2, (b + GAP + w - l) / 2];
-      c[0] = clamp(c[0], 34, w - 34 - 2 * G); c[2] = clamp(c[2], 34 + 2 * G, w - 34); c[1] = clamp(c[1], c[0] + G, c[2] - G);
-      if (c[1] - c[0] < G) c[0] = c[1] - G;
-      return c;
+      const a = v.hp * u, b = GAP + (v.hp + v.sta) * u, q = KS.map(k => icon + sp + size * (v[k] > 9 ? 1.24 : 0.66)), c = [a / 2, (a + GAP + b) / 2, (b + GAP + w) / 2], far = i => (q[i] + q[i + 1]) / 2 + 14;
+      c[0] = Math.max(c[0], q[0] / 2); c[1] = Math.max(c[1], c[0] + far(0)); c[2] = Math.max(c[2], c[1] + far(1));
+      c[2] = Math.min(c[2], w - q[2] / 2); c[1] = Math.min(c[1], c[2] - far(1)); c[0] = Math.min(c[0], c[1] - far(0));
+      return c.map((x, i) => ({ c: x, w: q[i], d: icon + sp }));
     },
   };
 }

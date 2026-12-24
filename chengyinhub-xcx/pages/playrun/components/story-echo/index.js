@@ -52,8 +52,8 @@ Component({
         dot.paint(g, { look: o.look, ink: skin(o.look, o.pal).ink, misses: m.misses, clean: m.clean, scale: k });
       }) : null)).then((v) => {
         if (v) press.put(key, v);
+        this._free();   // 换了一轮也先还：下一张还没轮到画
         if (!alive()) return;
-        this._free();
         if (v) this.setData({ busy: false, dot: v.src }); else this.setData({ busy: false });
       });
     },
@@ -69,7 +69,7 @@ Component({
           if (hit) { this._place(i, hit); next(i + 1); return; }
           press.turn(() => (alive() ? this._draw(i, s, opt) : null)).then((v) => {
             if (v) press.put(key, v);
-            if (!alive()) return;
+            if (!alive()) { this._free(); return; }
             if (v) this._place(i, v); else { this._free(); this.setData({ busy: false }); }
             next(i + 1);
           });
@@ -85,7 +85,7 @@ Component({
         this.setData({ busy: true }, () => {
           this.createSelectorQuery().select('.ec__cv').fields({ node: true }).exec((res) => {
             const cv = res && res[0] && res[0].node;
-            if (!cv) { ok(null); return; }
+            if (!cv || !this._up) { ok(null); return; }
             this._cv = cv;
             const g = cv.getContext('2d');
             if (typeof z === 'function') z = z(g);
@@ -105,8 +105,8 @@ Component({
       });
     },
     _box(sel) { return new Promise((ok) => this.createSelectorQuery().select(sel).boundingClientRect((r) => ok(r)).exec()); },
-    /** 整块的顶边、写的那句的位置，屏幕坐标 */
-    where() { return Promise.all([this._box('.ec'), this._box('.ec__ink')]).then(([box, row]) => (box && row ? { top: box.top, x: row.left, y: row.top, w: row.width } : null)); },
+    /** 整块的顶边、写的那句的位置，屏幕坐标。画好了就从那张图往里收 PAD：图四边的负边距会把外面那一行也撑高，量行不准 */
+    where() { return Promise.all([this._box('.ec'), this._box('.ec__ink'), this._box('.ec__img')]).then(([box, row, img]) => (box && row ? { top: box.top, x: row.left, y: img && img.height > 0 ? img.top + ink.PAD : row.top, w: row.width, drawn: !!(img && img.height > 0) } : null)); },
     _free() { if (this._cv) { this._cv.width = this._cv.height = 0; this._cv = null; } },
     /* 图丢了（临时文件被清）：这一句先显示普通文字，再补画一次 */
     lost(e) {
@@ -120,7 +120,7 @@ Component({
         const o = { look: this.data.lk, pal: model.palOf(p.pal), font: p.font, width: Math.max(120, (r && r.width) || 317) };
         press.drop(model.inkKey(s, o));
         return press.turn(() => (this._up && this._turn === turn ? this._draw(i, s, o) : null)).then((v) => {
-          if (!this._up || this._turn !== turn) return;
+          if (!this._up || this._turn !== turn) { this._free(); return; }
           if (v) { press.put(model.inkKey(s, o), v); this._place(i, v); } else { this._free(); this.setData({ busy: false }); }
         });
       });

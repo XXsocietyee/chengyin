@@ -8,7 +8,9 @@ const { stage } = require('../q-kit/stage.js');
 const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { createModel } = require('./engine/model.js');
+const { tail } = require('./engine/type.js');
 const { createMulti } = require('./engine/multi.js');
 const { createDraw, palette, fontOf } = require('./engine/draw.js');
 
@@ -46,14 +48,16 @@ Component({
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); return; }
       const ask = JSON.stringify([q.q, q.judge, q.multi, q.options]);
-      const key = [ask, look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, this.data.gl].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, this.data.gl, hold(ask, look, () => this.open())].join('|');
       const hints = (q.hints || []).length;
       if (hints > (this.hints || 0) && this.data.word) this.setData({ word: '' });   // 提示由外壳写在同一行
       this.hints = hints;
       if (key === this.key) return;
       if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = Object.assign({}, k.bad); this.kept = k.on || null; this.ask = ask; }   // 换了题；只是转屏、换配色，坏过的还在
       this.close();
+      const wrote = this.wrote === ask; this.wrote = ask;   // 同一题重新排字：竹简已经摊开了，不再卷一遍
       this.key = key;
+      this.flat = wrote;
       const c = palette(look, pal, dice);
       const top = Math.max(0, a.top - UP - ROOM);
       const H = Math.min(a.h, a.bottom + ROOM);
@@ -76,13 +80,14 @@ Component({
       if (this.data.gl && !draw) { if (st) st.free(); this.setData({ gl: false }, () => this.open()); return; }
       const pen = draw ? st.make2d(1, 1).ctx : null;
       const measure = pen ? (t, z, big) => hand.width(pen, t, font(z, big)) : (t, z) => Array.from(t).length * z;
+      this.wide = (t) => measure(t, 14.5, 0);
       this.st = st;
       this.top = top;
       this.pen = draw;
       this.tick = canvasClock(canvas);   // 没有画布时它自己退回定时器
       this.clk = Clock({ clock: this.tick, reduced });
       this.m = (q.multi ? createMulti : createModel)({
-        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw, quick: !draw, now: this.clk.now,
+        options: q.options, judge: q.judge, mat: look, W: a.w, top: a.top - UP, bottom: Math.min(a.h - FOOT, a.bottom + 2), measure, reduced: reduced || !draw, quick: !draw, dice, free: () => this.can(), now: this.clk.now,
         answer: (i) => { this.busy(false); this.say('在等结果'); this.triggerEvent('answer', { answer: q.multi ? { indexes: i } : { index: i } }); },
         ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
         changed: () => { this.kept = this.m.picks(); this.rows(); },
@@ -94,6 +99,7 @@ Component({
       this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
       if (!r.all && r.pick && this.seen.seq && !(r.pick in this.bad)) this.bad[r.pick] = r.text || '';
       Object.keys(this.bad).forEach((id) => this.m.restore({ wrong: id }));
+      if (this.flat) { const { g } = this.m; g.intro = false; g.shown = 1; g.a.x = 0; g.b.x = 0; }
       if (draw) draw.ink(this.m.g);
       if (r.all) this.m.restore({ right: q.multi ? r.picks : r.pick });
       else if (q.multi) this.m.restore({ on: this.kept });
@@ -104,8 +110,8 @@ Component({
       this.key = '';
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.pen) this.pen.free();
-      if (this.st) this.st.free();
-      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null;
+      if (this.st) this.st.free(!this.on);
+      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null; this.napAt = 0; this.unnap = null;
       this.busy(false);
     },
     // 透明的一格一格，给读屏用；坏掉的那句在这里写出服务器回的话，慢慢显出来，纸压扁时跟着淡掉
@@ -118,8 +124,8 @@ Component({
       this.setData({
         rows: m.g.rows.map((r, i) => {
           const gone = r.fail > 0 && !this.data.data.multi;
-          const said = gone ? this.bad[r.id] || '' : '';
-          return { id: r.id, box: this.box(r, first || r !== m.g.sel ? 1 : 0), t: options[i].label, gone, said, on: !!r.on, name: r.on ? `${options[i].label}，已选` : gone ? `${options[i].label}，不是这一句。${said}` : options[i].label };
+          const said = gone ? tail(this.bad[r.id] || '', this.data.area.w - 84, this.wide) : '';
+          return { id: r.id, box: this.box(r, first || r !== m.g.sel ? 1 : 0), t: options[i].label, gone, said, on: !!r.on, name: r.on ? `${options[i].label}，已选` : gone ? `${options[i].label}，不是这一句。${said.replace('\n', '')}` : options[i].label };
         }),
       }, () => { this.see = {}; });
     },
@@ -139,9 +145,18 @@ Component({
         if (!this.m) return false;
         const on = this.m.step(dt, now);
         if (this.m && this.pen) { this.pen.paint(this.m.g, this.m.height); this.fade(); if (this.m.g.set && !this.pic) this.pic = this.snap(); }
+        if (!on) this.nap(now);
         return on;
       };
       this.clk.kick(this.loop);
+    },
+    // 停帧以后到点叫醒，给示范用；一次只挂一个，手碰过、时刻变了就换掉
+    nap(now) {
+      const at = this.m && this.m.due ? this.m.due() : 0;
+      if (at === this.napAt) return;
+      if (this.unnap) this.unnap();
+      this.napAt = at;
+      this.unnap = at ? this.clk.after(at - now, () => { this.napAt = 0; this.unnap = null; this.kick(); }) : null;
     },
     hear(r) {
       if (!this.m || !r) return;
@@ -183,9 +198,11 @@ Component({
 
     can() { return this.m && (this.data.phase === 'play' || this.data.phase === 'off'); },
     onDown(e) {
-      if (!this.can()) return;
-      e.changedTouches.forEach((t) => { if (this.m.down(t.identifier, t.clientX, t.clientY)) this.busy(true); });
+      if (!this.can()) return false;
+      let took = false;
+      e.changedTouches.forEach((t) => { if (this.m.down(t.identifier, t.clientX, t.clientY)) { took = true; this.busy(true); } });
       this.kick();
+      return took;
     },
     onMove(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.move(t.identifier, t.clientX, t.clientY)); this.kick(); } },
     onUp(e) {

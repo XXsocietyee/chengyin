@@ -1,5 +1,5 @@
-// 一块画布，浏览器和微信同一套写法。大小走 playrun/core/canvas.js（单边 ≤ 1365）。
-const { sizeCanvas, freeCanvas } = require('../../core/canvas.js');
+// 一块画布，浏览器和微信同一套写法。大小走 playrun/core/canvas.js。
+const { sizeCanvas, freeCanvas, freeImage, loseContext } = require('../../core/canvas.js');
 
 // 截图和检查时在浏览器里跑：从画布节点自己身上找到网页，小程序里一直是空的
 let page = null;
@@ -23,6 +23,7 @@ function stage(canvas, opts) {
   page = canvas.ownerDocument || page;
   const dpr = sizeCanvas(canvas, o.w, o.h, o.dpr);
   let made = [];
+  let pics = [];
   let dead = false;
   const st = {
     canvas,
@@ -40,7 +41,8 @@ function stage(canvas, opts) {
     image(url) {
       return new Promise((resolve, reject) => {
         const img = typeof canvas.createImage === 'function' ? canvas.createImage() : page.createElement('img');
-        img.onload = () => (dead ? reject(new Error('画布已经放掉')) : resolve(img));
+        pics.push([img, reject]);
+        img.onload = () => resolve(img);
         img.onerror = () => reject(new Error('图没取到'));
         img.src = url;
       });
@@ -52,11 +54,15 @@ function stage(canvas, opts) {
       if (st.ctx) st.ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
       if (st.gl) st.gl.viewport(0, 0, canvas.width, canvas.height);
     },
-    free() {
+    // gone：组件拆了，画布不会再用，WebGL 的画笔也还掉
+    free(gone) {
       if (dead) return;
       dead = true;
       made.forEach(freeCanvas);
       made = [];
+      pics.forEach(([img, no]) => { freeImage(img); no(new Error('画布已经放掉')); });
+      pics = [];
+      if (gone) loseContext(st.gl);
       freeCanvas(canvas);
       st.ctx = null;
       st.gl = null;

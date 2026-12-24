@@ -21,7 +21,7 @@ async function lose(x) { for (let i = 0; i < 1500 && x.i.self.gs; i++) { const s
 it('走一段路：聊一句、刨出来、嗅、到了，各一次；拿走那块只报一次', async () => {
   const x = open(); await hear(x); cheers(x); await x.e.clock.wait(1500); for (let m = 300; m >= 0; m -= 5) { x.i.props({ data: { leg: leg('strike', { m }), anchor: 'A' } }); await x.e.clock.wait(260); } await x.e.clock.wait(9000);
   const n = k => x.i.said.filter(t => k.includes(t)).length, S = require('../lines.js').SAY; assert.strictEqual(n(S.chat), 1, 'chat ' + x.i.said); assert.strictEqual(n(S.dig), 1, 'dig'); assert.strictEqual(n(S.here), 0, 'here'); assert(!x.i.self.selectComponent('#pet').data.line, '到了气泡没收'); assert.strictEqual(n(['好大一口钟。']), 1, 'near');
-  assert(x.cls('rm__held').length, '没顶在头上'); for (let i = 0; i < 10; i++) x.cls('rm__held').forEach(q => x.i.tap(q)); assert.strictEqual(x.acts('pet.take').length, 1); assert.deepStrictEqual(x.acts('pet.take')[0].d.payload, { stop: 3, part: 'hand' }); assert.strictEqual(x.cheer, 1, '到了没欢呼（手里举着东西，收下才跳）'); assert(x.cls('rm__part')[0].at.class.includes('is-now')); clean(x);
+  assert(x.cls('rm__held').length, '没顶在头上'); for (let i = 0; i < 10; i++) x.cls('rm__held').forEach(q => x.i.tap(q)); assert.strictEqual(x.acts('pet.take').length, 1); { const q = x.acts('pet.take')[0].d.payload; assert.strictEqual(q.stop + q.part, '3hand'); assert(/hand/.test(q.art)); }; assert.strictEqual(x.cheer, 1, '到了没欢呼（手里举着东西，收下才跳）'); assert(x.cls('rm__part')[0].at.class.includes('is-now')); clean(x);
 });
 it('赢一局：只发一次 pet.play，等着，回来两次只演一次，自己不加幸运', async () => {
   const x = open({ data: arrive() }); await x.e.clock.wait(2500); for (let i = 0; i < 5; i++) x.cls('rm__part').forEach(q => x.i.tap(q)); assert(x.i.self.gs, '没开始'); await win(x);
@@ -46,7 +46,7 @@ it('六个小游戏都能在组件里开、退，退出不留东西', async () =
 });
 it('进出三十次：anchor 一样，不留计时器；游戏开着、刨到一半也能走', async () => {
   const x = open({ show: false, data: { leg: leg('strike', { m: 100 }), anchor: { ch: 2, y: 9 }, art: { base: 'x' } } });
-  for (let i = 0; i < 30; i++) { if (i === 15) x.i.props({ data: Object.assign(arrive(), { anchor: { ch: 2, y: 9 } }) }); x.i.props({ show: true }); await x.e.clock.wait(i % 3 * 700 + 100); if (i > 15 && i % 2) { x.i.self.start(); await x.e.clock.wait(300); } x.i.tap(x.cls('rm__tab')[0]); x.i.props({ show: false }); await x.e.clock.wait(20); assert.strictEqual(x.e.clock.count(), 0, '第 ' + i + ' 次还有计时器'); assert(!x.cls('rm').length); }
+  for (let i = 0; i < 30; i++) { if (i === 15) x.i.props({ data: Object.assign(arrive(), { anchor: { ch: 2, y: 9 } }) }); x.i.props({ show: true }); await x.e.clock.wait(i % 3 * 700 + 100); if (i > 15 && i % 2) { x.i.self.start(); await x.e.clock.wait(300); } x.i.self.tapClose(); x.i.props({ show: false }); await x.e.clock.wait(20); assert.strictEqual(x.e.clock.count(), 0, '第 ' + i + ' 次还有计时器'); assert(!x.cls('rm').length); }
   const d = x.i.events.filter(q => q.n === 'done'); assert.strictEqual(d.length, 30); d.forEach(q => assert.deepStrictEqual(q.d.anchor, { ch: 2, y: 9 })); clean(x);
 });
 it('返回：开着先回故事（玩着也一样），再按才轮到页面离开', async () => {
@@ -67,7 +67,7 @@ it('球、饼干、摸、戳、拎、问答', async () => {
   const c = x.i.self.body(), at = k => ({ x: c.x, y: c.bottom - c.h * k }), tap = p => { x.i.fire(stage(x), 'touchstart', p); x.i.fire(stage(x), 'touchend', p); }; const gap = () => x.e.clock.wait(1700);   /* 网页里手碰出来的话 700 毫秒内只说第一句，所以隔开点；跳起来也要等它落下 */
   tap(at(.5)); assert(S.poke.includes(x.i.said.at(-1))); tap(at(.9)); assert(S.poke.includes(x.i.said.at(-1)), '太密了还换句'); await gap(); tap(at(.9)); assert(S.head.includes(x.i.said.at(-1))); await gap(); tap(at(.1)); assert(S.foot.includes(x.i.said.at(-1)));
   x.i.fire(stage(x), 'touchstart', at(.5)); await x.e.clock.wait(400); assert(S.lift.includes(x.i.said.at(-1)), '没拎起来'); await x.e.clock.wait(900); x.i.fire(stage(x), 'touchend', at(.5)); await x.e.clock.wait(1500); assert([...S.land, ...S.drop].includes(x.i.said.at(-1)));
-  const n = x.cls('rm__ask').length; assert(n >= 11, '问答 ' + n); for (let i = 0; i < n; i++) { x.i.tap(x.cls('rm__ask')[i]); await x.e.clock.wait(6000); } assert(x.i.said.some(t => t === '我叫{pet}。')); clean(x);
+  const all = require('../lines.js').asks(x.i.self.ctx()), seen = new Set(), id = q => q.at['data-id']; assert(all.length >= 11); for (let i = 0; i < all.length; i++) { const q = x.cls('rm__ask').find(q => !seen.has(id(q))); assert(q, '轮不到新的：' + [...seen]); seen.add(id(q)); x.i.tap(q); await x.e.clock.wait(6000); } assert(x.i.said.some(t => t === '我叫{pet}。')); clean(x);
 });
 it('会动的东西每一样：路上、小游戏里都交得出图和层，没有坏数；图取不到也走得完', async () => {
   const { PARTS } = require('../parts.js'), { VERB } = require('../lines.js'), bad = v => /null|NaN/.test(JSON.stringify(v, (k, q) => k === 'alpha' && q == null || k === 'img' ? 0 : q));
@@ -86,7 +86,7 @@ it('开始玩就转到这个玩法的角度：先盖上新的再撤旧的，图�
 it('掉了图的时候十四个小游戏都不报错', async () => { const X = require('./extra-demo.js').LEG; for (const p of Object.keys(LEG).concat(Object.keys(X))) for (const reduced of [false, true]) { const x = open({ reduced, data: { leg: Object.assign({ play: p, stop: 3, m: 0, m0: 300, arrived: true, got: true, carry: 'card' }, LEG[p] || X[p]), seed: 4, art: null } }, { net: () => ({ ms: 20, fail: true }) }); await x.e.clock.wait(1500); x.i.self.start(); await x.e.clock.wait(4000); clean(x); x.i.self.shut(); assert.strictEqual(x.e.clock.count(), 0, p); } });
 it('页面藏起来：钟停住，回来接着走', async () => { const x = open({ data: arrive() }); await x.e.clock.wait(2500); x.i.tap(x.cls('rm__part')[0]); await x.e.clock.wait(500); x.i.page('hide'); const t = x.i.self.gs.t; assert.strictEqual(x.e.clock.count(), 0); await x.e.clock.wait(9000); assert.strictEqual(x.i.self.gs.t, t); x.i.page('show'); await x.e.clock.wait(500); assert(x.i.self.gs.t > t + 300 && x.i.self.gs.t < t + 700); clean(x); });
 it('reduced：流程不少，示范是不动的', async () => { const x = open({ reduced: true, data: { leg: leg('strike', { m: 100 }), anchor: 1 } }); await x.e.clock.wait(4000); assert(x.cls('rm__held').length); assert(x.cls('rm__held')[0].at.class.includes('is-demo')); assert(x.cls('rm--reduced').length); clean(x); });
-it('五个宠物、没有 run、空 data 都不出错', async () => { for (const pet of ['peng', 'douya', 'gudu', 'mashu', 'mian', '']) { const x = open({ pet, run: null, data: null }); await x.e.clock.wait(3000); assert(x.cls('rm__tab').length === 2); assert(x.cls('rm__asks').length); clean(x); } });
+it('五个宠物、没有 run、空 data 都不出错', async () => { for (const pet of ['peng', 'douya', 'gudu', 'mashu', 'mian', '']) { const x = open({ pet, run: null, data: null }); await x.e.clock.wait(3000); assert(x.cls('rm__asks').length); clean(x); } });
 it('同屏只有一块画布，没有网络请求', async () => { const x = open({ data: arrive() }); await x.e.clock.wait(3000); assert(x.e.wmax <= 1, '画布 ' + x.e.wmax); assert(!x.e.calls.length); });
 /* ---- 拎、扔、溜达、睡（M4-g） ---- */
 const SAYS = require('../lines.js').SAY, road = o => ({ data: { leg: leg('strike', Object.assign({ m: 300, got: true }, o)), anchor: 1, art: { base: 'x' } } });
@@ -126,18 +126,18 @@ it('四十秒没人碰就睡；手按着还睡，点一下松手才醒；到了�
 });
 it('问一句：先想 450 毫秒再答，连点只算一次；在外面先回来再做动作', async () => {
   const x = open(road()); await hear(x); await x.e.clock.wait(3000); const l = track(x), a = () => x.cls('rm__ask').find(n => n.at['data-id'] === 'spin'); x.i.said.length = 0; x.i.tap(a()); x.i.tap(a()); assert.deepStrictEqual(x.i.said, ['…']); await x.e.clock.wait(500); assert.deepStrictEqual(x.i.said, ['…', '看好了！']); assert(l.some(q => q[1] === 'cheer' && q[2] === 1900));
-  await x.e.clock.wait(3000); l.length = 0; press(x, { x: 60, y: 430 }); await x.e.clock.wait(500); x.i.tap(a()); await x.e.clock.wait(3000); const h = l.findIndex(q => q[0] === 'to' && q[2].home), c = l.findIndex(q => q[1] === 'cheer'); assert(h >= 0 && c > h, JSON.stringify(l)); await free(x);
+  await x.e.clock.wait(3000); l.length = 0; press(x, { x: 60, y: 430 }); await x.e.clock.wait(500); assert(!a(), '问过的没换掉'); x.i.self.ask({ currentTarget: { dataset: { id: 'spin' } } }); await x.e.clock.wait(3000); const h = l.findIndex(q => q[0] === 'to' && q[2].home), c = l.findIndex(q => q[1] === 'cheer'); assert(h >= 0 && c > h, JSON.stringify(l)); await free(x);
 });
 /* ---- 吊牌、问话送的东西、走完一章、另外四只说的话（M4-j） ---- */
 it('吊牌：手里、地上画的是同一块，按钮里转成图；转不出来就写名字', async () => {
   const name = '小铃铛', part = 'tag:' + name, x = open({ data: { leg: leg('strike', { m: 100, part }), anchor: 1, art: { base: 'x' } } }), url = c => { const s = c.i.self.sp, t = s.tag; s.tag = function (...a) { const q = t.apply(this, a); q.toDataURL = () => 'data:' + a.join(); return q; }; };
-  url(x); await x.e.clock.wait(6000); const q = x.drawn.find(q => q.id === 'part'); assert(q && q.img && !q.src, '手里不是吊牌'); assert.strictEqual(q.img.width / q.img.height, 1.5); x.i.tap(x.cls('rm__held')[0]); await x.e.clock.wait(100); assert.deepStrictEqual(x.acts('pet.take')[0].d.payload, { stop: 3, part }); assert.strictEqual(x.i.self.data.part.src, 'data:' + name + ',pic'); assert.strictEqual(x.i.self.data.part.label, name); clean(x);
+  url(x); await x.e.clock.wait(6000); const q = x.drawn.find(q => q.id === 'part'); assert(q && q.img && !q.src, '手里不是吊牌'); assert.strictEqual(q.img.width / q.img.height, 1.5); x.i.tap(x.cls('rm__held')[0]); await x.e.clock.wait(100); assert.deepStrictEqual(x.acts('pet.take')[0].d.payload, { stop: 3, part, art: 'data:' + name + ',pic' }); assert.strictEqual(x.i.self.data.part.src, 'data:' + name + ',pic'); assert.strictEqual(x.i.self.data.part.label, name); clean(x);
   const y = open({ data: { leg: leg('catch', { m: 0, arrived: true, got: true, item: part }), seed: 9, art: { base: 'x' } } }); await y.e.clock.wait(2500); y.i.self.start(); await y.e.clock.wait(2500); assert(y.drawn.some(q => q.img && q.img.width === 300), '接的不是吊牌'); assert(!y.drawn.some(q => /tag/.test(q.src || ''))); clean(y);
   const z = open({ data: arrive({ part }) }); z.i.self.sp.tagUrl = () => ''; await z.e.clock.wait(300); z.i.self.tray(); assert.strictEqual(z.i.self.data.part.src, ''); assert(z.i.text().includes(name)); clean(z);
   const w = open({ data: arrive({ thing: null, word: '剪刀', part: '' }) }); url(w); await w.e.clock.wait(300); w.i.self.tray(); assert.strictEqual(w.i.self.data.part.src, 'data:剪刀,pic'); clean(w);
 });
 const talkTo = (o, p) => open(Object.assign({ data: arrive(Object.assign({ play: 'ask', thing: 'radio', part: '', ask: { open: '谁？', items: [{ q: '甲', say: '一' }, { q: '坏的' }, { q: '丙', say: '三', back: [{ t: '嗯', say: '好' }] }] } }, o)) }, p));
-const pickOne = async (x, i) => { for (let n = 0; n < 200 && !x.cls('rm__opt').length; n++) await x.e.clock.tick(33); x.i.tap(x.cls('rm__opt')[i]); x.i.tap(x.cls('rm__opt')[i] || stage(x)); await x.e.clock.wait(100); };
+const pickOne = async (x, i) => { /* 它想的那半秒，那排话还摆着但点了不算（同网页），等它想完再点 */ for (let n = 0; n < 200 && (!x.cls('rm__opt').length || x.i.self.gs && x.i.self.gs.st === 'think'); n++) await x.e.clock.tick(33); x.i.tap(x.cls('rm__opt')[i]); x.i.tap(x.cls('rm__opt')[i] || stage(x)); await x.e.clock.wait(100); };
 it('问话：每问一句发一次 pet.ask，i 是原来第几句；反问的选项不算', async () => {
   const x = talkTo(); await x.e.clock.wait(1500); x.i.self.start(); await pickOne(x, 1); assert.deepStrictEqual(x.acts('pet.ask').map(q => q.d.payload), [{ stop: 3, i: 2 }]); await pickOne(x, 0); assert.strictEqual(x.acts('pet.ask').length, 1, '反问也发了'); await pickOne(x, 0); assert.deepStrictEqual(x.acts('pet.ask').at(-1).d.payload, { stop: 3, i: 0 });
   await pickOne(x, 0); assert.strictEqual(x.acts('pet.ask').length, 2, '「聊完了」也发了'); await x.e.clock.wait(3000); assert(x.i.self.data.end && x.i.self.data.end.win, '没有接口就聊不完'); clean(x);
@@ -152,7 +152,7 @@ it('问话送东西：回来演一次；别站的、答对送的不演；原来�
 });
 it('走完一章：三句都答得上，边说边做说话的动作', async () => {
   const x = open({ data: { leg: null, over: true, anchor: 1 } }); await hear(x); await x.e.clock.wait(4000); const l = track(x);
-  for (const [id, t] of [['what', '这一段走完了，歇会儿？'], ['far', '这一章走完啦。'], ['where', '这一章走完啦。']]) { assert(x.i.self.data.asks.some(q => q.id === id), id); l.length = 0; x.i.self.ask({ currentTarget: { dataset: { id } } }); await x.e.clock.wait(3000); assert.strictEqual(x.i.said.at(-1), t); assert(l.some(q => q[0] === 'act' && q[1] === 'talk'), id); } clean(x);
+  for (const [id, t] of [['what', '这一段走完了，歇会儿？'], ['far', '这一章走完啦。'], ['where', '这一章走完啦。']]) { assert(require('../lines.js').asks(x.i.self.ctx()).some(q => q.id === id), id); l.length = 0; x.i.self.ask({ currentTarget: { dataset: { id } } }); await x.e.clock.wait(3000); assert.strictEqual(x.i.said.at(-1), t); assert(l.some(q => q[0] === 'act' && q[1] === 'talk'), id); } clean(x);
 });
 it('豆芽、咕嘟、麻薯、绵绵：走完全部问答和反应，不说阿蓬才有的角和长毛', async () => {
   const W = require('../lines.js'), KEEP = { mian: ['嘿，别压角。'] };   /* 绵绵这一句 pets.js 没换（业主点过头，不改），写在这里等业主再看一眼 */
@@ -168,7 +168,7 @@ it('到站：走到左边，不是一下子放过去；站好了再欢呼', asyn
   const x = open({ data: { leg: leg('strike', { m: 24, got: true }), anchor: 'A' } }); await x.e.clock.wait(4500); const l = told(x), x0 = x.i.self.tell('at').x; moving(x, 0, { arrived: true, got: true }); await x.e.clock.wait(60); assert(Math.abs(x.i.self.tell('at').x - x0) < .2, '跳过去了'); await x.e.clock.wait(5000);
   assert(!l.some(q => q[0] === 'put')); const go = l.find(q => q[0] === 'to'), yay = l.find(q => q[0] === 'act' && q[1] === 'cheer'); assert(go && yay && yay.at(-1) - go.at(-1) > 200, '没等走到就欢呼'); assert(Math.abs(x.i.self.tell('at').x + .42) < .06, '没站到左边'); clean(x);
 });
-it('一米一米地走：攒够一截才挪，不会一直原地踏步', async () => { const x = open({ data: { leg: leg('strike', { m: 300, got: true }), anchor: 'A' } }); await x.e.clock.wait(3000); const l = told(x); for (let m = 299; m > 250; m--) { moving(x, m, { got: true }); await x.e.clock.wait(60); } const n = l.filter(q => q[0] === 'road').length; assert(n >= 2 && n <= 3, '挪了 ' + n + ' 次'); clean(x); });
+it('一米一米地走：攒够一截才挪，不会一直原地踏步', async () => { const x = open({ data: { leg: leg('strike', { m: 300, got: true }), anchor: 'A' } }); await x.e.clock.wait(3000); const l = told(x); for (let m = 299; m > 250; m--) { moving(x, m, { got: true }); await x.e.clock.wait(60); } const n = l.filter(q => q[0] === 'to' && q[1].near < .9).length; assert(n >= 1 && n <= 3, '走了 ' + n + ' 回'); assert(!l.some(q => q[0] === 'road'), '地又往后退了'); clean(x); });
 it('球：追的时候戳它一下照样叼回来；拎起来球就回托盘；减弱动态直接有结果', async () => {
   const x = open({ data: { leg: null, anchor: 1 } }), self = x.i.self; await hear(x); await x.e.clock.wait(2000); self.throwBall(0, 1.1); await x.e.clock.wait(300); fire(x, 'start', mid(x)); fire(x, 'end', mid(x)); await x.e.clock.wait(300); assert(self.data.ballOut); await x.e.clock.wait(7000); assert(!self.data.ballOut); assert(x.i.said.some(t => require('../lines.js').SAY.fetch.includes(t)), '没叼回来');
   const n = x.i.said.length; self.throwBall(0, 1.1); await x.e.clock.wait(300); fire(x, 'start', mid(x)); await x.e.clock.wait(500); assert(!self.data.ballOut && !self.bp, '拎起来球还在外面'); fire(x, 'end', mid(x)); await x.e.clock.wait(6000); assert(!x.i.said.slice(n).some(t => require('../lines.js').SAY.fetch.includes(t))); clean(x);
@@ -185,7 +185,7 @@ it('整屏那一层：按到宠物、按到东西才有按下去的样子，空�
 });
 it('读屏：念的是这一只自己的名字，要做的事写得出来，没有空着的', async () => {
   const lab = (x, c) => x.cls(c)[0].at['aria-label'];
-  for (const [pet, name] of [['peng', '阿蓬'], ['mian', '绵绵']]) { const x = open({ run: Object.assign({}, RUN, { pet }), data: arrive() }); await x.e.clock.wait(2500); assert.strictEqual(lab(x, 'rm__poke'), '戳一下' + name); assert.strictEqual(lab(x, 'rm__part'), '把指针装上去'); assert.strictEqual(lab(x, 'rm__ck'), '喂一块饼干，还有 3 块'); assert.deepStrictEqual(x.cls('rm__tab').map(n => String(n.at['aria-selected'])), ['false', 'true']); x.i.find(n => n.at['aria-label'] != null).forEach(n => assert(String(n.at['aria-label']).trim() && !/undefined|null|NaN/.test(n.at['aria-label']), n.at.class)); clean(x); }
+  for (const [pet, name] of [['peng', '阿蓬'], ['mian', '绵绵']]) { const x = open({ run: Object.assign({}, RUN, { pet }), data: arrive() }); await x.e.clock.wait(2500); assert.strictEqual(lab(x, 'rm__poke'), '戳一下' + name); assert.strictEqual(lab(x, 'rm__part'), '把指针装上去'); assert.strictEqual(lab(x, 'rm__ck'), '喂一块饼干，还有 3 块'); x.i.find(n => n.at['aria-label'] != null).forEach(n => assert(String(n.at['aria-label']).trim() && !/undefined|null|NaN/.test(n.at['aria-label']), n.at.class)); clean(x); }
   const y = open({ data: arrive({ play: 'ask', thing: 'radio', part: '', ask: require('./extra-demo.js').ASK }) }); await y.e.clock.wait(2500); assert.strictEqual(lab(y, 'rm__part'), '跟收音机聊聊'); clean(y);
 });
 /* node comp.test.js 0/3：只跑三份里的第 0 份；不写就全跑。ONLY=几个字 只跑名字里有它的 */

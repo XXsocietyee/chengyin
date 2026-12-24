@@ -200,7 +200,7 @@ test('V3-05 进度游标看得见:用药丸自己的字色(--lk-bg)而不是与�
   assert.match(bar, /background: var\(--lk-bg, #000000\)/, '游标与药丸底色对比 = 数字的对比');
   assert.doesNotMatch(bar, /--lk-a/);
   assert.match(bar, /height: 6rpx/);
-  assert.match(playWxml(), /<view class="theme-gpill__i" style="transform:scaleX\(\{\{doneCount \/ total\}\}\)"><\/view>/);
+  assert.match(playWxml(), /<view class="theme-gpill__i" style="transform:scaleX\(\{\{\(dice\.sum \|\| doneCount\) \/ total\}\}\)"><\/view>/);
 });
 
 test('V3-11 相册试玩不再死循环:advanced-game 对同一个打开着的节点只开局一次,关掉再开 / 换节点照旧重开', () => {

@@ -2063,10 +2063,6 @@ Component({
 
   goRoam: function () { wx.switchTab({ url: '/pages/roam/index' }); },
 
-  onCompare: function () {
-    wx.navigateTo({ url: '/subpackageP3/pages/growthcenter/index/index' });
-  },
-
   openScene: function (id, params) {
     // L09-011:页内弹层(积分任务 / 章节 / 站点 / 更多 / 分享邀请)都不进脏态,无需「放弃修改」确认。
     var next = getScene(id, params || {});
@@ -2486,7 +2482,6 @@ Component({
     if (id) { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/pages/topic/index/index?id=' + id, complete: () => { this._navigating = false; } }); }
     else this.goProject();
   },
-  goMyJoin: function () { wx.navigateTo({ url: '/subpackageMember/mycanyu/mycanyu' }); },
   goDaily: function () { wx.navigateTo({ url: '/subpackageTools/exploration-goals/index' }); },
   goGrowthCenter: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageP3/pages/growthcenter/index/index', complete: () => { this._navigating = false; } }); },
   goWall: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageP3/pages/badge-wall/index/index?from=profile', complete: () => { this._navigating = false; } }); },

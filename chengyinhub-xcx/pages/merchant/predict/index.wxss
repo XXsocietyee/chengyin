@@ -10,10 +10,9 @@ page { background: var(--cy-bg-page); }
 }
 .pdm-scroll { flex: 1; min-height: 0; }
 .pdm-shell { box-sizing: border-box; padding: 0 var(--cy-page-x) var(--cy-space-8); }
+.pdm-summary, .pdm-day, .pdm-bets { color: var(--cy-text-secondary); font-size: var(--cy-font-caption); }
 .pdm-summary {
   margin: 0 var(--cy-space-1) var(--cy-space-2);
-  color: var(--cy-text-secondary);
-  font-size: var(--cy-font-caption);
 }
 
 .pdm-card {
@@ -39,8 +38,6 @@ page { background: var(--cy-bg-page); }
 }
 .pdm-day {
   margin-top: var(--cy-space-1);
-  color: var(--cy-text-secondary);
-  font-size: var(--cy-font-caption);
 }
 /* 题面是这张卡的主体:商家要靠它想起来这一轮问的是什么 */
 .pdm-q {
@@ -53,37 +50,26 @@ page { background: var(--cy-bg-page); }
 }
 .pdm-bets {
   margin-top: var(--cy-space-2);
-  color: var(--cy-text-secondary);
-  font-size: var(--cy-font-caption);
 }
 
-.pdm-foot {
+.pdm-foot, .pdm-pick-hint {
+  color: var(--cy-text-secondary);
+  font-size: var(--cy-font-caption);
+  margin-top: var(--cy-space-3);
+  padding-top: var(--cy-space-3);
+  border-top: 1rpx solid var(--cy-color-border-subtle);
+}
+.pdm-foot, .pdm-opt {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--cy-space-2);
-  margin-top: var(--cy-space-3);
-  padding-top: var(--cy-space-3);
-  border-top: 1rpx solid var(--cy-color-border-subtle);
-  color: var(--cy-text-secondary);
-  font-size: var(--cy-font-caption);
 }
 .pdm-link { display: flex; align-items: center; gap: var(--cy-space-1); }
 
 /* 展开之后:选项就在题面底下,不跳页也不弹半屏 ——
    给答案这件事只有一步,再套一层容器就是多一次「我在哪」。 */
-.pdm-pick-hint {
-  margin-top: var(--cy-space-3);
-  padding-top: var(--cy-space-3);
-  border-top: 1rpx solid var(--cy-color-border-subtle);
-  color: var(--cy-text-secondary);
-  font-size: var(--cy-font-caption);
-}
 .pdm-opt {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--cy-space-2);
   margin-top: var(--cy-space-2);
   padding: var(--cy-space-3);
   border: 2rpx solid var(--cy-color-border-subtle);

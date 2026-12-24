@@ -30,9 +30,11 @@ test('假时钟：等到点才放行，free 之后不再跑', async () => {
   assert.equal(await clock.wait(10), false);
 });
 
-test('画布任何一边不超过 1365 像素', () => {
-  assert.ok(844 * fitScale(390, 844, 3) <= 1365);
-  assert.equal(fitScale(300, 300, 2), 2);
+test('画布画到几倍从 utils/canvas-scale.js 取；给了倍数的不会超过它', () => {
+  const { stillScale, moveScale } = require('../../utils/canvas-scale.js');
+  assert.equal(fitScale(390, 844), moveScale(390, 844));
+  assert.equal(fitScale(300, 300, 1.5), 1.5);
+  assert.ok(stillScale(390, 844) >= moveScale(390, 844));
 });
 
 test('二十套配色齐全，正文对比度够', () => {

@@ -81,4 +81,6 @@ const RATIO = {'p:crank':1.371,'p:knob':1.106,'p:hand':0.779,'p:rope':1.067,'p:w
 const HELD = {crank:.334,knob:.322,hand:.518,rope:.426,wing:.403,film:.472,lens:.414,stamp:.311,key:.598,ring:.414,leaf:.529,bulb:.391,bucket:.437,brush:.61,coin:.368,windkey:.518,needle:.403,tag:.368};
 /* 躲猫猫左右两根，写法同 TURNED */
 const SIDE = {l:{tree:[[4.72,10.235,.07,-.649],[.485,.937,2.259,.509,1.785]],column:[[4.497,13.012,-.122,-.907]]},r:{tree:[[4.806,10.235,.109,-.649],[.477,.937,2.23,.478,1.785]],column:[[4.497,13.012,.122,-.907]]}};
-module.exports = { PARTS, TURNED, SIDE, AT, RATIO, HELD };
+/* 「问」里离得远的那一套（@12），写法同 TURNED；没单拍的借 15 那套 */
+const ASK = {radio:[[12.322,14.322,.021,-.608],[.318,.696,.394,.499,.497],[.728,.612,.027,.502,.499],[.746,.81,.207,.5,.5]]}, ASK_AT = {radio:[43.4,3.65,1.174,38]};
+module.exports = { PARTS, TURNED, SIDE, ASK, ASK_AT, AT, RATIO, HELD };

@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const need = (n) => require(path.resolve(__dirname, '../../pages/playrun/components/run-passport', n));
+const need = (n) => require(path.resolve(__dirname, '../../subpackagePass/run-passport', n));
 const T = need('times.js');
 const { TOP } = need('print-gl.js');
 const { uni, BG } = need('paper-bg.js');

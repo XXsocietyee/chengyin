@@ -47,7 +47,7 @@ test('全过', async t => t.diagnostic('毫秒 ' + JSON.stringify(await game(1, 
 test('开局没过、补点；路上没过，重掷后过', async t => t.diagnostic('毫秒 ' + JSON.stringify(await game(1, [3, 4, 19, 2], async G => {
   await G.open(); A.deepEqual(G.said, ['我分你 3 点。']); A.equal(G.api.run().start.base, 6); await G.stops(3); await G.api.roll('mid'); A.equal(G.api.run().mid.canReroll, true); await G.api.reroll('mid'); A.equal(G.api.run().mid.ok, true); await G.stops(5); await G.api.roll('end');
 }))));
-test('开局没过、点数够：收回纸条', async () => { await game(4, [8, 18, 18], async G => { await G.open(); A.deepEqual(G.said, ['先不给，路上再问我。']); await G.stops(3); if (G.api.run().canRoll === 'mid') await G.api.roll('mid'); await G.stops(1); if (G.api.run().canRoll === 'mid') await G.api.roll('mid'); await G.api.roll('end'); if (G.api.run().phase === 'ASK') await G.api.accept('end'); }); });
+test('开局没过、点数够：收回纸条', async () => { await game(4, [8, 18, 18], async G => { await G.open(); A.deepEqual(G.said, []); await G.stops(3); if (G.api.run().canRoll === 'mid') await G.api.roll('mid'); await G.stops(1); if (G.api.run().canRoll === 'mid') await G.api.roll('mid'); await G.api.roll('end'); if (G.api.run().phase === 'ASK') await G.api.accept('end'); }); });
 test('两样都归零，一颗球撞回来；球在撞的时候切后台、网断、做了没回，都只补一次', async () => {
   for (const how of ['顺利', '断网', '没回', '慢']) await game(1, [2, 20, 20], async G => {
     await G.open(); const s = G.api.run().stat; for (let i = 0; i < s.hp; i++) G.dev('wrong', { stop: 1 }); for (let i = 0; i < s.sta; i++) G.dev('stop'); await G.api.state(); A.deepEqual(G.api.run().zero, ['hp', 'sta']);

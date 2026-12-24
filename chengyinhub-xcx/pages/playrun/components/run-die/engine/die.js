@@ -2,19 +2,26 @@
    用法见 API.md。 */
 const {clamp, ease, VX, qm, qn, qv, qa, nrm, pose, capPose} = require('./geom');
 const {body, RAD, FLAT, mixc} = require('./body');
-const {createRoll, field} = require('./roll');
+const {createRoll, field, pen} = require('./roll');
+const {crowd, avoid, reel, warm, nudge, arc} = require('./hand');
 
-const stay = new WeakMap();   // 每个场景里放着的别的骰子：别停到人家身上
-const others = S => { if (!stay.has(S)) stay.set(S, new Set()); return stay.get(S); };
+const others = crowd();   // 每个场景里放着的别的骰子：别停到人家身上
 const slerp = (a, b, u) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1; return qn(a.map((v, i) => v + (b[i] * s - v) * u)); };
 /* 掷之前的暗刻字：末世、纸本提亮一成，站在路上也看得见；一掷出去就回 .85，滚和停稳都不变。脚下那摊光要先量一次骰子多亮，量完叫 seen() 才提。照网页 die.js 的 WAITN */
 const WAITN = {1: .45, 2: .60};
+/* 手里那颗：占屏宽 HAND 成，镜头是自己那套平的（view.js 的 level）；本来就没这么大的小屏不放大。WIDE：正着看，骰子有几个半径宽。
+   扔出去 OUT 秒里换成场景的镜头和大小，回到手里 IN 秒换回来。只管画，滚和碰都不知道。z() 是骰子多远；away：在滚、停着；snap：马上换。放图的、平面的两种也用它 */
+const HAND = .33, WIDE = 1.9, OUT = .7, IN = .45;
+function hand(S, B, z) {
+  const V = S.view; let n = B.near = 1; B.small = () => Math.min(1, HAND * V.W * Math.max(4, -z() - V.dz) / (WIDE * RAD * V.f));
+  return (dt, away, snap) => { const to = away ? 0 : 1; n = snap || S.reduced ? to : clamp(to, n - dt / OUT, n + dt / IN); B.near = ease(n); };
+}
 const low = (q, R) => { let m = 0; for (const v of VX) m = Math.min(m, qv(q, v)[1]); return -m * R; };
 
 function makeDie(S, o) {
   o = o || {};
   const V = S.view, R = RAD, FL = FLAT(R), D = o.d || V.dist(V.Y(.93)), B = body(S, R, 20), fns = new Set(), home = {x: V.dx, y: FL, z: -V.dz - D};
-  let mode = '', act = null, vel = [0, 0, 0], w = [0, 0, 0], held = 0, hot = 0, ext = null, y = 0, vy = 0, tm = 0, crit = false, off = false, turn = null, back = null, hint = null, aim = null, fed = false, called = null, lift = false; const wn = WAITN[B.k.kind];
+  let mode = '', act = null, vel = [0, 0, 0], w = [0, 0, 0], held = 0, hot = 0, ext = null, y = 0, vy = 0, tm = 0, crit = false, off = false, turn = null, back = null, hint = null, aim = null, fed = false, called = null, lift = false; const used = [], near = hand(S, B, () => hint ? hint[2] : B.p[2]), wn = WAITN[B.k.kind];
   const az = () => Math.atan2(V.dx - B.p[0], -V.dz - B.p[2]), rest0 = () => B.luck === 5 ? capPose(az()) : pose(B.luck || 20, az());
   const emit = (k, d) => [...fns].forEach(f => f(k, d));
   const still = () => { hint = null; if (turn) { const q = turn; turn = null; q.res(); } };
@@ -23,24 +30,21 @@ function makeDie(S, o) {
   if (o.hidden) B.visible = false; else if (!S.reduced) { y = 9; mode = 'drop'; }
 
   function pull(p, dt) {
-    const s = clamp((p.x - V.W / 2) * D / V.f, -(V.W / 2 - 45) * D / V.f, (V.W / 2 - 45) * D / V.f), h = clamp(9.6 - (p.y - V.hz) * D / V.f, FL, 9), to = [V.dx + s, h, -V.dz - D], K = 190, C = 19, N = Math.max(1, Math.ceil(dt / .008)), e = dt / N, a = vel.slice();
-    for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { vel[j] += ((to[j] - B.p[j]) * K - vel[j] * C) * e; B.p[j] += vel[j] * e; }
-    if (B.p[1] < FL) { B.p[1] = FL; vel[1] = Math.max(0, vel[1]); }
-    w[2] -= (vel[0] - a[0]) * .35; w[0] -= (vel[1] - a[1]) * .22; held += dt; hot += (clamp(.62 * (1 - Math.exp(-held / 1.1)) + clamp(Math.hypot(...vel) / 34, 0, 1) * .55, 0, 1) - hot) * (1 - Math.exp(-dt * 7));
+    const a = vel.slice(); reel(B, V, D, FL, vel, p, dt);
+    w[2] -= (vel[0] - a[0]) * .35; w[0] -= (vel[1] - a[1]) * .22; held += dt; hot = warm(hot, held, vel, dt);
   }
-  function settle(q) { mode = 'rest'; ext = null; act = null; crit = q.n === 20; B.light(true, S.reduced); if (crit) B.want('cr', 1, 60); return q; }
+  function settle(q) { mode = 'rest'; near(0, true, true); ext = null; act = null; crit = q.n === 20; B.light(true, S.reduced); if (crit) B.want('cr', 1, 60); return q; }
 
   const K = {
     body: B, home,
-    get pos() { return {x: B.p[0], y: B.p[1], z: B.p[2]}; }, get r() { return FL; }, get state() { return mode || 'idle'; }, get log() { return act && act.log || K.last; },
+    get pos() { return {x: B.p[0], y: B.p[1], z: B.p[2]}; }, get r() { return FL; }, get size() { return B.size; }, get state() { return mode || 'idle'; }, get log() { return act && act.log || K.last; },
     at: () => B.screen(),
     on(f) { fns.add(f); return () => fns.delete(f); },
     /* 从故事里飞进来，落地 */
     show() { B.visible = true; if (S.reduced) return; y = 1.3; vy = 0; mode = 'drop'; B.kick(.8); },
     /* 轮到你了：自己抬一下、往前送一下，再回来。p 从 0 到 1 是走到哪了，什么时候走由 core/nudge.js 数；0 就是原位。glow 给减弱动态用：不动，亮着等 */
     hint(p) {
-      if (act || mode === 'held' || mode === 'drop' || mode === 'back' || turn) return false; if (!(p > 0)) { if (hint) { B.p = hint; hint = null; B.kick(.3); } return true; } if (!hint) { if (p > .15) return false; hint = B.p.slice(); B.kick(.7); }
-      B.p = [hint[0], hint[1] + 1.5 * Math.sin(Math.PI * p), hint[2] - 2.4 * Math.sin(Math.PI * Math.pow(p, 1.5))]; return true;
+      if (act || mode === 'held' || mode === 'drop' || mode === 'back' || turn) return false; const r = nudge(B, hint, p); hint = r[1]; return r[0];
     },
     wait(on) { ext = on ? .7 : null; }, seen() { lift = true; },
     grab() { if (act || off) return; still(); back = null; if (mode === 'rest') { B.light(false); B.tint(null); B.tex(null); } mode = 'held'; held = 0; vel = [0, 0, 0]; aim = null; },
@@ -49,9 +53,9 @@ function makeDie(S, o) {
     carry(p, dt) { if (act) return; if (mode !== 'held') K.grab(); aim = p; if (dt) { fed = true; pull(p, dt); } },
     /* 松手就滚，这时还不知道点数。v = [横, 竖] 像素/毫秒，没有就是点了一下 */
     throw(v, q) {
-      if (act || off) return; still(); back = null; aim = null; held = 0; mode = 'roll'; crit = false; called = null;
+      if (act || off) return; const inHand = mode === 'held'; still(); back = null; aim = null; held = 0; mode = 'roll'; crit = false; called = null;
       B.light(false); if (wn && B.k.kind === 1) B.U.dimN = .85; B.tint(null); B.tex(null); B.want('heat', .78, 22); B.kick(1); hot = 0; ext = null;
-      act = createRoll(S, B, {v, field: field(V), still: S.reduced, crown: true, avoid: [...others(S)].map(a => { const c = a.at(); return {x: c.x - V.W / 2, y: c.y - V.hz, r: c.r}; }), random: o.random, beat: (k, d) => { if (k === 'slow') B.want('heat', .5, 3); if (k !== 'settle') emit(k, d); }});
+      act = createRoll(S, B, {v, vel: inHand ? vel : null, w: inHand ? w.slice() : null, field: field(V, {D}), still: S.reduced, crown: true, avoid: avoid(V, others(S)), random: o.random, used, beat: (k, d) => { if (k === 'slow') B.want('heat', .5, 3); if (k !== 'settle') emit(k, d); }});
       act.tense = q && q.tense; K.last = act.log;
     },
     /* 服务器的点数到了。没扔过就先替它扔一下；同一把叫两次，回同一个结果 */
@@ -92,6 +96,8 @@ function makeDie(S, o) {
       B.kick(k ? 1 : .35); W('lit', 1, 9); W('gold', t === c.crit ? 1 : 0); W('fill', k ? .9 : .45, 5); W('heat', k ? .34 : .12, 4); W('sm', k ? .7 : .28, 4);
     },
     heat(k) { ext = k == null ? null : clamp(k, 0, 1); },
+    /* 停着等服务器：一明一暗，0～1；null 收掉 */
+    breathe(k) { B.want('heat', k == null ? .12 : .1 + .36 * k, 6); },
     reset() { if (act) return; B.clear(); B.light(false); B.tint(null); B.tex(null); crit = false; ext = null; called = null; mode = 'rest'; },
     free() { if (off) return; off = true; act = null; turn = back = hint = null; fns.clear(); B.free(); }
   };
@@ -99,13 +105,14 @@ function makeDie(S, o) {
     if (off) return; tm += dt; if (act) { act.step(dt); if (off) return; }
     let up = 0;
     if (turn) { turn.t += dt / turn.d; const u = ease(clamp(turn.t, 0, 1)); B.q = slerp(turn.a, turn.b, u); up = low(B.q, R) - FL; if (mode === '') B.p[1] = FL + up; if (u >= 1) { const q = turn; turn = null; q.res(); } }
-    if (back) { back.t += dt / back.d; const u = ease(clamp(back.t, 0, 1)), b = back; B.p = [0, 1, 2].map(j => b.a[j] + (b.to[j] - b.a[j]) * u); B.p[1] += Math.sin(Math.PI * u) * 2.2; B.q = slerp(b.qa, b.qb, u); if (u >= 1) { back = null; mode = ''; B.kick(.6); b.res(); } }
+    if (back) { back.t += dt / back.d; const u = ease(clamp(back.t, 0, 1)), b = back; arc(B, b.a, b.to, u); B.q = slerp(b.qa, b.qb, u); if (u >= 1) { back = null; mode = ''; B.kick(.6); b.res(); } }
     if (mode === 'drop') { vy -= 62 * dt; y += vy * dt; if (y <= 0) { y = 0; if (vy < -5) { B.kick(clamp(-vy / 24, .2, 1)); vy *= -.34; } else { vy = 0; mode = ''; } } B.p[1] = FL + y + up; }
     if (mode === 'held') {
       if (aim && !fed) pull(aim, dt); fed = false;
       const l = Math.hypot(...w); if (l > .01 && !S.reduced) B.q = qn(qm(qa(nrm(w), l * dt), B.q)); w = w.map(q => q * Math.exp(-dt * 2.4)); B.want('heat', .10 + .30 * Math.max(ext || 0, hot), 12); B.want('sm', .22 * Math.max(ext || 0, hot), 10);
     } else if (mode === '') B.want('heat', Math.max(ext || 0, S.reduced ? .12 : .10 + .05 * Math.sin(tm * 1.9)), 4);
     else if (mode === 'roll' && ext != null) B.want('heat', ext, 9);
+    near(dt, mode === 'roll' && !S.reduced || mode === 'rest');   // 减弱动态不滚：点数来以前停在手里，还是手里那么大
     if (wn && lift && mode !== 'roll' && mode !== 'rest') B.want('dimN', wn);
     B.tick(dt);
   };
@@ -128,9 +135,9 @@ function restDie(S, {n, x, d, scale, off: dark}) {
     place(q) { if (act) return; h[0] = B.p[0] = q.x; h[2] = B.p[2] = -q.d; },
     hop(v) { B.kick(.35); if (S.reduced) return; vy = v || 9; y = Math.max(y, .001); },
     roll(q) {
-      const big = +q > 20, k = big ? 20 : Math.max(1, Math.round(+q)), dd = -V.dz - h[2], x0 = h[0] - V.dx, F = field(V, {near: dd - 3.2 * R, far: dd + 1.6 * R}); if (act) act.skip();
-      B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8); F.walls[0] = [1, 0, x0 - 2.6 * R]; F.walls[1] = [-1, 0, -x0 - 2.6 * R]; F.pen = [x0 - 1.617 * R, x0 + 1.617 * R]; y = vy = 0;
-      const a = act = createRoll(S, B, {field: F, still: S.reduced, len: 1.3, beat() {}, launch: (p, r) => ({power: .4, v: [(r() - .5) * 5, 15 * Math.sqrt(R / RAD), (r() - .5) * 4], w: [(r() - .5) * 26, (r() - .5) * 10, (r() - .5) * 26]})});
+      const big = +q > 20, k = big ? 20 : Math.max(1, Math.round(+q)), dd = -h[2], x0 = h[0]; if (act) act.skip();
+      B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8); y = vy = 0;
+      const a = act = createRoll(S, B, {...pen(V, R, dd, x0), still: S.reduced, beat() {}});
       return a.land(k).then(() => { if (!on) return q; if (act === a) act = null; num = q; h[0] = B.p[0]; h[2] = B.p[2]; if (big) B.tex(String(q)); B.light(true, S.reduced); return q; });
     },
     free() { if (!on) return; on = false; act = null; set.delete(K); B.free(); }
@@ -139,4 +146,4 @@ function restDie(S, {n, x, d, scale, off: dark}) {
   set.add(K); B.tick(.001);
   return K;
 }
-module.exports = {makeDie, restDie};
+module.exports = {makeDie, restDie, hand};

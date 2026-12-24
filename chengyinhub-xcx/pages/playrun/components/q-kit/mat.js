@@ -250,6 +250,8 @@ function Mat(x, o) {
     f: new Uint8Array(N),
     W: 0,
     I: 1,
+    dk: 1,
+    calm: false,   // 在等结果：手带起来的水纹赶紧平
     R: new Float32Array(gw * gh),
     Q: new Float32Array(gw * gh),
     C: [w / 2, h / 2],
@@ -554,6 +556,7 @@ function Mat(x, o) {
       for (let n = Math.max(1, Math.round(dt / 0.016)); n > 0; n -= 1) mx = K === 'paper' ? soak() : develop();
       act = mx > 0.03;
       if (K === 'stardust') {
+        if (me.calm) for (let i = 3; i < 32; i += 4) dr[i] *= Math.exp(-dt * 10);
         for (let i = 0; i < 8; i += 1) if (dr[i * 4 + 3] > 0 && now - t00 - dr[i * 4 + 2] < 2.6) act = true;
       }
     }
@@ -594,6 +597,7 @@ function Mat(x, o) {
       T: now - t00,
       W: me.W,
       I: me.I,
+      dk: me.dk,
       lt: C.lt ? 1 : 0,
       uz,
       cb: vec(C.bg),

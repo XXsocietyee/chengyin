@@ -48,7 +48,11 @@ test('正文 scroll-view 是 type="list",每段 / 每张卡 / 章名 / 前几章
   assert.ok(kids.length >= 8, '直接子节点不止一个:' + kids.length);
   assert.match(kids[0].attrs, /^\s*class="chfull__pad"/, '顶部留白仍是第一个子节点(.chfull__pad:first-child)');
   assert.match(kids[kids.length - 1].attrs, /^\s*class="chfull__pad"/, '尾垫仍在滚动容器里、最后一个');
-  for (const k of kids.slice(1, -1)) assert.match(k.attrs, /\blist-item\b/, '直接子节点带 list-item:' + k.attrs.slice(0, 80));
+  // 1224:开了掷骰的,尾垫后面多一截平时高 0 的 #storyTail(story-tail.js:停在底下时正文变矮会卡死,先垫高再撤)
+  const tail = kids[kids.length - 1], pad = kids[kids.length - 2];
+  assert.match(tail.attrs, /wx:if="\{\{dice\.on \|\| tail\}\}" id="storyTail" style="height:\{\{tail\}\}px"/);
+  assert.match(pad.attrs, /^\s*class="chfull__pad"/, '没开掷骰时尾垫还是最后一个');
+  for (const k of kids.slice(1, -2)) assert.match(k.attrs, /\blist-item\b/, '直接子节点带 list-item:' + k.attrs.slice(0, 80));
   assert.doesNotMatch(wxml, /ch-cin__in/);
   // 当前章:每项一行,行里仍是唯一不带条件的 .chfull__para(measureChapter / 显形按段对齐)
   const loop = find(sv, (n) => n.tag === 'block' && /plim\.head\(chapterParas, paraLimit\)/.test(n.attrs));
@@ -57,7 +61,7 @@ test('正文 scroll-view 是 type="list",每段 / 每张卡 / 章名 / 前几章
   // 1221 真机 z33:内嵌玩法行不开 list-item 样式共享(块开后长高、Skyline 按共享样式不重排,要等别的层盖上来才重画)
   // 官方:后续版本会按 wx:for 自动启用样式共享 → 玩法行再换一个类,结构上也不算「相似节点」(sky-a 复核)
   assert.match(row.attrs, /^\s*class="ch-li \{\{item\.kind === 'kit' \|\| item\.kind === 'journeyCheck' \? 'ch-li--kit' : ''\}\}" list-item="\{\{item\.kind !== 'kit' && item\.kind !== 'journeyCheck'\}\}"\s*$/);
-  assert.match(sv.attrs, /style="--ch-shift:\{\{chShift\}\}px"/, '章首入场的整块位移:滚动框给变量,每行 .ch-li 自己带');
+  assert.match(sv.attrs, /style="--ch-shift:\{\{chShift\}\}px["{]/, '章首入场的整块位移:滚动框给变量,每行 .ch-li 自己带');
   const para = row.children.filter((c) => /class="chfull__para /.test(c.attrs));
   assert.equal(para.length, 1);
   assert.doesNotMatch(para[0].attrs, /wx:(if|elif|else)\b/);

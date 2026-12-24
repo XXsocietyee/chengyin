@@ -19,18 +19,18 @@ module.exports = K.define('hide', {
   step(s, dt) {
     if (s.st === 'run' && s.goal !== s.at && K.go(s, px(s, s.goal), s.back, dt, V0[s.lv] + s.round * 3)) {
       s.at = s.goal; s.pet.v = 0; K.tone(s, 300, .05, .07);
-      if (s.left > 0) K.later(s, 90 + K.rnd(s) * 160, 'run'); else { s.st = 'pick'; s.idle = 0; s.touched = 0; s.pet.x = px(s, s.at); K.act(s, 'idle'); K.tone(s, 587, .16, .13); }
+      if (s.left > 0) K.later(s, 90 + K.rnd(s) * 160, 'run'); else { s.st = 'pick'; s.idle = 0; if (!s.round) s.touched = 0; s.pet.x = px(s, s.at); K.act(s, 'idle'); K.tone(s, 587, .16, .13); }
     }
-    if (s.st === 'show') s.pet.x += (px(s, s.at) + s.peek * s.gap * .45 * s.back / s.d - s.pet.x) * Math.min(1, dt * 8);
-    s.w = s.w.map(v => v * Math.exp(-dt * 6));
+    if (s.st === 'show') s.pet.x = K.near(s.pet.x, px(s, s.at) + s.peek * s.gap * .45 * s.back / s.d, 1 - Math.exp(-dt * 12));
+    s.w = s.w.map(v => K.near(v, 0, 1 - Math.exp(-dt * 14), .01));   // 点中的那根原地压一下，不左右抖
   },
   view(s) {
-    const o = K.T.O[s.cover], g = K.T.fit(o, s.cover), z = Math.min(s.gap * .62 / (o.w > 5 ? o.w * .55 : o.w), 13 / o.h), show = s.st === 'pick' && K.demoing(s);
+    const o = K.T.O[s.cover], g = K.T.fit(o, s.cover), z = Math.min(s.gap * .62 / (o.w > 5 ? o.w * .55 : o.w), 13 / o.h);
     /* 藏好以后再退远一点，直到整个身子比柱身窄：不然胳膊露在外面，等于告诉了答案 */
     const deep = Math.max(s.back, s.cam.tall * s.cam.d1 * 1.35 / ((s.cover === 'column' ? 2.2 : o.w * .7) * z * s.cam.f / s.d)), pet = K.petView(s);
     if (s.st === 'pick') pet.pos = K.C.at(s.cam, deep, bx(s, s.at) * deep / s.d);
     return {
-      pet, things: [0, 1, 2].map(i => Object.assign({ id: 'c' + i, img: 'o:' + s.cover, side: 'l r'[i], shadow: [s.gap * .36 / z, s.gap * .2 / z], pick: s.pick === i ? (s.ok ? 'ok' : 'bad') : '', rot: +(Math.sin(s.t / 34) * (s.w[i] * .035 + (show && Math.floor(s.t / 420) % 4 === i ? .012 : 0))).toFixed(4) }, K.C.put(s.cam, s.d, bx(s, i) + g.dx * z, g.y * z, g.w * z, g.h * z))),
+      pet, things: [0, 1, 2].map(i => Object.assign({ id: 'c' + i, img: 'o:' + s.cover, side: 'l r'[i], shadow: [s.gap * .36 / z, s.gap * .2 / z], pick: s.pick === i ? (s.ok ? 'ok' : 'bad') : '', bump: +s.w[i].toFixed(3) }, K.C.put(s.cam, s.d, bx(s, i) + g.dx * z, g.y * z, g.w * z, g.h * z))),
       prog: { n: s.got, of: 3, need: 2 },
       hint: s.st === 'pick' ? K.hint(s, 'tap', [0, 1, 2].map(i => K.spotAt(s, s.d - .5, bx(s, i), o.h * z * .5))) : null
     };

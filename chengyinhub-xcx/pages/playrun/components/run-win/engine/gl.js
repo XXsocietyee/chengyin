@@ -1,15 +1,11 @@
 /* 原生 WebGL1 的几个小工具：编程序、放顶点、画一层。只认 gl，不认场景，也不认 wx。
    这些层一律不开深度：先后靠层的 z，所以不依赖骰子组用的近远裁面。
    画布是透明的，盖在地面和宠物上面。每个着色器都保证 颜色 ≤ 不透明度，浏览器和微信往下叠的时候才不会算错。 */
-function shader(gl, type, src) {
-  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) { const m = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error('run-win shader: ' + m); }
-  return s;
-}
-function program(gl, vs, fs) {
-  const v = shader(gl, gl.VERTEX_SHADER, vs), f = shader(gl, gl.FRAGMENT_SHADER, fs), p = gl.createProgram();
-  gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); gl.deleteShader(v); gl.deleteShader(f);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) { const m = gl.getProgramInfoLog(p); gl.deleteProgram(p); throw new Error('run-win program: ' + m); }
+const { ask: begin, smooth } = require('../../../core/gl.js');
+function program(gl, vs, fs) { return ask(gl, vs, fs)(); }
+/* 先交给驱动编，过几帧再叫给回的那个函数拿 */
+function ask(gl, vs, fs) { const get = begin(gl, vs, fs, 'run-win shader: ', 'run-win program: '), take = () => read(gl, get()); take.drop = get.drop; return take; }
+function read(gl, p) {
   const uni = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
   for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); uni[k] = { at: gl.getUniformLocation(p, a.name), type: a.type, many: a.size > 1 }; }
   return { p, uni, att: {}, free() { gl.deleteProgram(p); } };
@@ -32,7 +28,7 @@ function put(gl, u, v) {
 function gray(gl, n, m, data, full) {
   const F = full ? gl.RGBA : gl.LUMINANCE;
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, F, n, m, 0, F, gl.UNSIGNED_BYTE, data);
-  [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(q => gl.texParameteri(gl.TEXTURE_2D, q[0], q[1])); return { t, free() { gl.deleteTexture(t); } };
+  smooth(gl); return { t, free() { gl.deleteTexture(t); } };
 }
 /* 换掉里面的数，大小不变。full：四个数一格的那种 */
 function regray(gl, m, n, data, full) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, n, full ? gl.RGBA : gl.LUMINANCE, gl.UNSIGNED_BYTE, data); }
@@ -56,4 +52,4 @@ function matrix(v, out) {
 }
 const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
 const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
-module.exports = { EYE, program, mesh, gray, regray, draw, matrix, rgb, hex };
+module.exports = { EYE, program, ask, mesh, gray, regray, draw, matrix, rgb, hex };

@@ -14,17 +14,12 @@
   font-size: var(--cy-font-subtitle);
   font-weight: 700;
 }
+.cdready__section-sub, .cdready__caption { display: block; color: var(--cy-color-text-tertiary); font-size: var(--cy-font-caption); }
 .cdready__section-sub {
-  display: block;
   margin-bottom: 20rpx;
-  color: var(--cy-color-text-tertiary);
-  font-size: var(--cy-font-caption);
 }
 .cdready__caption {
-  display: block;
   margin-top: 20rpx;
   text-align: center;
-  color: var(--cy-color-text-tertiary);
-  font-size: var(--cy-font-caption);
 }
 .cdready__caption--warning { color: var(--cy-color-status-warning); }

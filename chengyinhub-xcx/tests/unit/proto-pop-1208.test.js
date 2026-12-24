@@ -277,7 +277,7 @@ test('r2 背包:顶上恒有三格(生命值 / 体力 / 幸运值);这条线没�
 test('r2 导航弹层:没有烘好的平面图也出(只写站名和定位算得出的距离,不画图、不估);AU-B7 弹层开着时返回键先关这一层', () => {
   const fly = read('pages/play/utils/play-fly.js')
   // mapsheet-r7(REVIEW-r7 #2/#9):原型 mapPopup 总画嵌入地图,所以只有连路线都没有时才退成无图卡;烘图没到也画(底色 + 这一段 + 站针 + 我)
-  assert.match(fly, /if \(!L \|\| !L\.path\) \{ this\.setData\(\{ mapPopup: \{ show: true, info: mapPopupPlain\(node, ni,/)
+  assert.match(fly, /if \(!L \|\| !L\.path \|\| !nodeLL\(node\)\) \{ this\.setData\(\{ mapPopup: \{ show: true, info: mapPopupPlain\(node, ni,/)
   assert.match(fly, /imgSrc: L\.img \? this\._flyFlat : ''/)
   let def = null
   const saved = { Component: global.Component, getCurrentPages: global.getCurrentPages }
@@ -308,5 +308,5 @@ test('AU-09 轻提示:带外观的游玩页按原型 .toast(600 / 行高 1.5 / �
 
 test('r7 背包空态:照原型 stats.js 的文案', () => {
   const wxml = read('pages/playkit/components/proto-bag/index.wxml')
-  assert.match(wxml, /<text class="pb-empty__b">背包还是空的<\/text><text class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。<\/text>/)
+  assert.match(wxml, /<text class="pb-empty__b">\{\{dice \? '还没有' : '背包还是空的'\}\}<\/text><text wx:if="\{\{!dice\}\}" class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。<\/text>/)
 })

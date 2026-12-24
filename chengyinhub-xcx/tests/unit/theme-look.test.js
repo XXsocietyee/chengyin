@@ -9,8 +9,8 @@ const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 const look = require('../../pages/play/utils/theme-look.js')
 const fx = require('../../pages/play/utils/look-fx.js')
 
-test('play 与 publish 两个分包里的 theme-look.js 逐字相同', () => {
-  assert.equal(read('pages/publish/utils/publish/theme-look.js'), read('pages/play/utils/theme-look.js'))
+test('publish 分包里的 theme-look.js 由 play 那份生成,和仓库里的一样', () => {
+  assert.equal(read('pages/publish/utils/publish/theme-look.js'), require('../../scripts/gen-shared-copies.js').expectedCopy('pages/publish/utils/publish/theme-look.js', 'pages/play/utils/theme-look.js'))
 })
 
 test('取值域与后端 ThemeLook.java 一致(风格 / 参数 / 转场 / 字体)', () => {
@@ -82,7 +82,7 @@ test('玩家页:根节点挂风格类、转场层已注册、两张远景画布�
   assert.match(wxml, /<view class="play \{\{lookClass\}\}/)
   assert.match(wxml, /<cy-look-transition id="lookTx" kind="\{\{lookTransition\}\}"/)
   assert.ok(!/id="st(Back|Front)"/.test(wxml), '1.06 业主真机:阅读面不再挂 2d 画布(iOS 同层画布吃滚动)');
-  assert.equal((wxml.match(/<view class="look-tex(?: \{\{wfxKind === 'xmas' \? 'pw-tilt' : ''\}\}" data-tx="-3)?"><\/view>/g) || []).length, 2)
+  assert.equal((wxml.match(/<view class="look-tex(?: \{\{wfxKind === 'xmas' \? 'pw-tilt' : ''\}\}" data-tx="-3" style="\{\{worldFit \? 'display:none' : ''\}\})?"><\/view>/g) || []).length, 2)
   assert.ok(JSON.parse(read('pages/play/index.json')).usingComponents['cy-look-transition'])
   const js = read('pages/play/index.js')
   assert.match(js, /that\._applyLook\(d\.look, d\.diceRun\)/)

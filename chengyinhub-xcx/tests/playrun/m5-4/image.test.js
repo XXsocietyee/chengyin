@@ -106,7 +106,7 @@ test('等结果的时候看不出对错：四种材料，圈对的那张和圈�
     x.draw(x.loop(2));
     x.run(3);
     const { g } = x.m;
-    assert.ok(g.ph === 'wait' && g.wait === 1 && g.win === 0 && g.badT === 0 && !g.bad.some(Boolean));
+    assert.ok(g.ph === 'wait' && g.wait > 0 && g.wait <= 1 && g.win === 0 && g.badT === 0 && !g.bad.some(Boolean));
   });
 });
 
@@ -151,7 +151,7 @@ test('没交上：圈松开、作答还在；点一下圈着的那张，同一�
   assert.deepStrictEqual(x.of('answer')[2], ['answer', 3]);
 });
 
-test('示范不作答，手一碰就停；没交上时示范合拢再松开', () => {
+test('示范不作答，手一碰就停；最多两次，碰过再也不演', () => {
   const x = game();
   x.m.demo();
   x.run(3.4);
@@ -163,10 +163,18 @@ test('示范不作答，手一碰就停；没交上时示范合拢再松开', ()
   assert.deepStrictEqual(x.of('answer'), [['answer', 0]]);
   x.m.receive({ kind: 'back' });
   x.run(1);
+  const rest = x.m.line().length;
   x.m.demo();
-  x.run(3);
+  x.run(0.5);
+  assert.strictEqual(x.m.line().length, rest, '碰过还在演');
+  x.run(2.5);
   assert.strictEqual(x.of('answer').length, 1);
   assert.strictEqual(x.m.g.ph, 'off');
+  const y = game();
+  for (let i = 0; i < 2; i += 1) { y.m.demo(); y.run(5); }
+  y.m.demo();
+  y.run(1);
+  assert.strictEqual(y.m.line().length, 0, '第三次还在演');
 });
 
 test('来电打断：这一笔不算，回到能动', () => {

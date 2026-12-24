@@ -6,6 +6,7 @@ const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { open, ROOM } = require('./engine/run.js');
 
 const SKY = 78;                                          // 镜片最高到这里，再往上是返回和提示
@@ -48,7 +49,7 @@ Component({
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); return; }
       const ask = JSON.stringify([q.q, q.multi, q.options]);
-      const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl, hold(ask, look, () => this.open())].join('|');
       if (key === this.key) return;
       if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = Object.assign({}, k.bad); this.kept = k.on || null; this.ask = ask; }   // 换了题；只是转屏、换配色，圈错过的还在
       this.close();
@@ -78,7 +79,7 @@ Component({
           ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
           changed: (list) => { this.kept = list; this.names(); },
           settle: (d) => this.settled(d),
-          feel: (name) => this.fireFeel(name),
+          feel: (name) => { if (name === 'wrong') this.triggerEvent('feel', { name, box: this.box() }); else this.fireFeel(name); },   // 「错」带上图排到多低：减弱动态的宠物这一刻就来，不等那一圈坏完
           busy: (on) => { if (this.on) this.triggerEvent('busy', { on }); },
           step: (n) => this.triggerEvent('step', { n, total: 1 }),
           loaded: (d) => this.rows(d),
@@ -97,7 +98,7 @@ Component({
       this.key = '';
       if (this.r) { this.r.m.cancel(); this.r.free(); }
       if (this.clk) { this.clk.stop(); this.tick.free(); }
-      if (this.st) this.st.free();
+      if (this.st) this.st.free(!this.on);
       this.r = null; this.clk = null; this.tick = null; this.st = null;
     },
     rows({ R }) {
@@ -134,11 +135,12 @@ Component({
       else if (this.seen.seq > was.seq) m.receive({ kind: 'wrong', over: r.over, answers: (r.answers || []).map((id) => this.data.data.options.findIndex((x) => x.id === id)), pick: this.data.data.options.findIndex((x) => x.id === r.pick) });
       else if (this.seen.fail > was.fail) { this.say('没交上'); m.receive({ kind: 'back' }); }
     },
+    // 宠物站哪要看图排到多低。图一摆好就知道
+    box() { return this.r ? { low: this.top + this.r.m.low(), floor: low(this.data.area), cw: this.r.m.cw() } : null; },
     settled(d) {
       const { seq } = this.seen;
       const { r, top } = this;
-      const { m } = r;
-      const box = { low: top + m.low(), floor: low(this.data.area), cw: m.cw() };
+      const box = this.box();
       if (!d.ok && this.data.data.multi) { this.say(''); this.triggerEvent('settle', { seq, box }); return; }
       if (!d.ok) {
         if (d.pick >= 0) { this.bad[this.data.data.options[d.pick].id] = true; this.say(`第 ${d.pick + 1} 张不是`); }
@@ -156,7 +158,7 @@ Component({
     say(live) { if (this.on) this.setData({ live }); },
 
     at(t) { return [t.clientX, t.clientY - this.top]; },
-    onDown(e) { const t = e.changedTouches[0]; if (this.r) this.r.m.down(t.identifier, this.at(t)); },
+    onDown(e) { const t = e.changedTouches[0]; return !!this.r && !!this.r.m.down(t.identifier, this.at(t)); },
     onMove(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.move(t.identifier, this.at(t))); },
     onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); },
     onCancel() { if (this.r) this.r.m.cancel(); },

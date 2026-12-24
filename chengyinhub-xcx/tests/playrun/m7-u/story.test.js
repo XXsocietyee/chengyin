@@ -1,7 +1,7 @@
 'use strict'
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
 const X = path.join(__dirname, '../../..'), RUN = path.join(X, 'pages/playrun'), read = (f) => fs.readFileSync(path.join(X, f), 'utf8')
-const place = require(path.join(RUN, 'story/place.js')), { sealsOf } = require(path.join(RUN, 'story/seals.js')), hand = require(path.join(RUN, 'story/hand.js')), E = require(path.join(RUN, 'story/page-edges.js'))
+const place = require(path.join(RUN, 'story/place.js')), hand = require(path.join(RUN, 'story/hand.js')), E = require(path.join(RUN, 'story/page-edges.js'))
 const dot = require(path.join(RUN, 'components/story-echo/dot.js')), side = require(path.join(RUN, 'components/story-side/model.js')), dice = require(path.join(X, 'pages/play/utils/dice-run.js'))
 const { open, sleep } = require('../story-page/kit.js')
 
@@ -41,12 +41,6 @@ test('L2-024 箭头 2.6 秒点一次、去 442 毫秒回 728 毫秒；星尘的�
   assert.match(rule('.sd--survival .sd__ui'), /transparent, .*transparent\)/); assert.match(rule('.sd--paper .sd__ui'), /M0 3\.600C30 1\.700/)
 })
 
-test('L2-114 红印只在纸本、只在读正文时；一站一个；服务器没给就没有', () => {
-  const run = { answers: [{}, {}, {}] }; assert.equal(sealsOf(run, 'paper', 'story').n, 3); assert.equal(sealsOf(run, 'paper', 'read').n, 3)
-  ;['stardust', 'survival', 'cyber'].forEach((l) => assert.equal(sealsOf(run, l, 'story'), null)); ['quiz', 'duel', 'pet', 'open', 'card'].forEach((s) => assert.equal(sealsOf(run, 'paper', s), null))
-  assert.equal(sealsOf({ answers: [] }, 'paper', 'story'), null); assert.equal(sealsOf(null, 'paper', 'story'), null)
-})
-
 test('L2-107 开了掷骰写「第一章」，没开一字不差', () => {
   assert.deepEqual([0, 1, 9, 10].map((i) => dice.no(i, true)), ['第一章', '第二章', '第十章', '第11章']); assert.deepEqual([0, 9].map((i) => dice.no(i)), ['第 1 章', '第 10 章'])
 })
@@ -58,13 +52,13 @@ test('L2-020、L2-116 「已完成」一半透明；章首清单不垫卡，只�
 
 const opening = async (w) => { await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局'); if (!w.run.start.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分点'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事') }
 
-test('真页面：手写字体名、红印、第一章都到了页面；左滑进宠物、右滑回来；正文里开着小游戏时不接', async (t) => {
+test('真页面：手写字体名、第一章都到了页面；左滑进宠物、右滑回来；正文里开着小游戏时不接', async (t) => {
   const w = await open({ rolls: [15], look: { style: 'PAPER' } }); t.after(() => w.close()); await opening(w); await w.stop(); const d = () => w.page.data
-  await w.until(() => d().dice.seals, '红印'); assert.equal(d().dice.seals.n, w.done.size); assert.equal(d().chapterCards[0].meta, '第一章'); assert.ok('font' in d().dice && 'kai' in d().dice)
+  await w.until(() => 'font' in d().dice, '字体名'); assert.equal(d().chapterCards[0].meta, '第一章'); assert.ok('font' in d().dice && 'kai' in d().dice)
   const go = (pane, a, b) => { w.page.onDiceHand({ ...ev('touchstart', ...a), currentTarget: { dataset: { pane } } }); w.page.onDiceHand({ ...ev('touchend', ...b), currentTarget: { dataset: { pane } } }) }
   go('story', [300, 600], [290, 300]); go('pet', [300, 400], [200, 400]); await sleep(20); assert.equal(w.scene, 'story', '往上读、在角落宠物上划都不换')
   w.page.data.playKit = { kit: { type: 'qa' } }; go('story', [300, 400], [200, 400]); await sleep(20); assert.equal(w.scene, 'story'); w.page.data.playKit = {}
-  go('story', [300, 400], [200, 404]); await w.until(() => w.scene === 'pet', '往左滑进宠物'); assert.equal(d().dice.seals, null)
+  go('story', [300, 400], [200, 404]); await w.until(() => w.scene === 'pet', '往左滑进宠物')
   await w.until(() => w.stage.c.kids && w.stage.c.kids['run-pet-mode'], '宠物模式挂上'); const pm = w.stage.c.kids['run-pet-mode'], sel = w.stage.c.selectComponent; w.stage.c.selectComponent = (s) => (s === '#run-pet-mode' ? pm : sel.call(w.stage.c, s))
   go('pet', [100, 300], [200, 304]); await w.until(() => w.scene === 'story', '往右滑回故事')
 })

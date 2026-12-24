@@ -8,6 +8,7 @@
      layers   会动的部分，一层一张图：[{ src, x, y, w, px, py, rot, dx, dy, sx, sy, alpha, under }]
               x、y 是这一层的转轴落在整张图的哪里（0..1，左上起）；w 是它的宽占整张图的几分之几
               px、py 是转轴在这一层自己图里的位置（0..1，默认正中）；dx、dy 挪多少，按整张图的宽、高算；under 画在底图后面
+     lamp     自己发光的一面 [x, y, 半径, 蓝]，远处不发灰
      draw     自己画的，draw(画笔, 镜头, 透明度)；变了样要换一个 ph，画面才会重画
    split(near) → { back, front }  远的在前，近的在后；back 先画，再画宠物，再画 front
    boxOf(view, item) → { x, y, w, h }  它在组件里的矩形，css px，点按用同一份
@@ -42,7 +43,7 @@ function createThings(load, now) {
     split(near) { const a = list.map(full); return { back: a.filter(q => q.near <= near), front: a.filter(q => q.near > near) }; },
     shadows(x, v, T, fx, a) {
       air = T.duel ? null : { sky: T.sky, make: fx.make }; if (!T.so) return;
-      list.map(full).forEach(q => { if (q.shadow === 0 || !ratio(q.img)) return; const l = toLand(v, q), h = (q.scale == null ? .3 : q.scale) * toScreen(v, q).tall / pxAt(v, l.d), k = Math.max(.35, 1 - Math.max(0, q.up || 0) * .5), w = h * ratio(q.img) * .62 * k, own = Array.isArray(q.shadow), s = own ? [h * q.shadow[0] * k, h * q.shadow[1] * k] : [w, Math.min(w * .6, w * .3 + .3)]; if (own) l.X += h * (q.shadow[2] || 0); fx.shadow(x, v, l, l.d, s[0], s[1], T, a * .5 * (q.alpha == null ? 1 : q.alpha) * k, { y: LIFT.thing, turn: 0 }); });
+      list.map(full).forEach(q => { if (q.shadow === 0 || !ratio(q.img)) return; const l = toLand(v, q), h = (q.scale == null ? .3 : q.scale) * toScreen(v, q).tall / pxAt(v, l.d), k = Math.max(.35, 1 - Math.max(0, q.up || 0) * .5), w = h * ratio(q.img) * .62 * k, own = Array.isArray(q.shadow), s = own ? [h * q.shadow[0] * k, h * q.shadow[1] * k] : [w, Math.min(w * .6, w * .3 + .3)]; if (own) l.X += h * (q.shadow[2] || 0); fx.shadow(x, v, l, l.d, s[0], s[1], T, a * .5 * (q.alpha == null ? 1 : q.alpha) * k, { y: LIFT.thing, turn: 0, h }); });
     },
     paint(x, v, part, a) {
       part.forEach(q => {
@@ -54,7 +55,12 @@ function createThings(load, now) {
   /* 远处发雾：先单独画好，整个往天的颜色里掺，再贴上去。只有离得远的才走这里 */
   function haze(x, v, q, f, a) {
     const b = boxOf(v, q), n = Math.max(b.w, b.h) * 3, k = Math.min(2, 1300 / n), p = Math.ceil(n * k), X = b.x + b.w / 2 - n / 2, Y = b.y + b.h / 2 - n / 2; if (!veil) veil = air.make(p, p); if (veil.width < p || veil.width > p * 2) veil.width = veil.height = p;
-    const y = veil.getContext('2d'); y.setTransform(1, 0, 0, 1, 0, 0); y.clearRect(0, 0, veil.width, veil.height); y.setTransform(k, 0, 0, k, -X * k, -Y * k); body(y, v, { ...q, alpha: 1 }, 1); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-atop'; y.fillStyle = rgba(air.sky, f); y.fillRect(0, 0, p, p); y.globalCompositeOperation = 'source-over'; x.globalAlpha = a * (q.alpha == null ? 1 : q.alpha); x.drawImage(veil, 0, 0, p, p, X, Y, p / k, p / k); x.globalAlpha = 1;
+    const y = veil.getContext('2d'); y.setTransform(1, 0, 0, 1, 0, 0); y.clearRect(0, 0, veil.width, veil.height); y.setTransform(k, 0, 0, k, -X * k, -Y * k); body(y, v, { ...q, alpha: 1 }, 1); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-atop'; y.fillStyle = rgba(air.sky, f); y.fillRect(0, 0, p, p); if (q.lamp) glow(y, v, q, f, b, k, X, Y); y.globalCompositeOperation = 'source-over'; x.globalAlpha = a * (q.alpha == null ? 1 : q.alpha); x.drawImage(veil, 0, 0, p, p, X, Y, p / k, p / k); x.globalAlpha = 1;
+  }
+  /* 自己发光的那一面比白还亮，掺了雾还是白：这一块照原样再画一遍，不掺雾。lamp = [x, y, 半径, 蓝]，给了蓝就是偏黄的光，只有蓝照吃雾：薄薄盖一层黄 */
+  function glow(y, v, q, f, b, k, X, Y) {
+    const [cx, cy, r, blue] = q.lamp, sky = parseInt(air.sky.slice(5, 7), 16), A = .1; y.save(); y.setTransform(k, 0, 0, k, -X * k, -Y * k); y.beginPath(); y.arc(b.x + cx * b.w, b.y + cy * b.h, r * b.w, 0, Math.PI * 2); y.clip(); y.globalCompositeOperation = 'source-over'; body(y, v, { ...q, alpha: 1 }, 1);
+    if (blue) { y.globalAlpha = 1; y.fillStyle = `rgba(255,255,${Math.round(Math.max(0, blue - f * (blue - sky) / A))},${A})`; y.fillRect(b.x + (cx - r) * b.w, b.y + cy * b.h - r * b.w, r * b.w * 2, r * b.w * 2); } y.restore();
   }
   function body(x, v, q, a) {
         const b = boxOf(v, q), al = a * (q.alpha == null ? 1 : q.alpha);

@@ -1,6 +1,6 @@
 const { applyPreviewAction } = require('../../../../utils/game-preview-action.js');
 const toast = require('../../../../utils/toast.js');
-const { id, integer } = require('../../utils/orient-score-view.js');
+const { id, integer } = require('../../utils/orient-score-view.js'); const { act } = require('../../utils/net-lane.js');
 const photoPending = require('../../utils/advanced-photo-pending.js');
 const clientCapabilities = require('../../utils/client-capabilities.js');
 const { kitTypeLabel } = require('../../utils/play-stage-pops.js');
@@ -40,6 +40,7 @@ Component({
   properties: {
     show: { type: Boolean, value: false },
     hidePanel: { type: Boolean, value: false },
+    mute: { type: Boolean, value: false },   // 新题面开着：出错、断网都由它自己说，这张面板连遮罩都不出（hidePanel 挡不住出错和断网）
     // proto/sheetsA-r8:站点卡按外观换皮(与工具卡 / 背包同一套材质),不再是一张纯黑卡
     look: { type: String, value: '' },
     node: { type: Object, value: null },
@@ -139,7 +140,7 @@ Component({
       return new Promise((resolve, reject) => {
         /* 真机 z49 Q107d:20 秒兜底。传输层自带 12 秒超时,但走到中途被取消 / 重登分支时可能一直不回调,「提交中…」就永远不收。
            比传输超时长一截,只兜「永远不回」;到点按「结果未知」处理(回执核对 / 原样重发),不当成失败发新键。只认第一次收尾。 */
-        let t = 0; const end = (fn) => (v) => { if (t) { clearTimeout(t); t = 0; fn(v); } }, ok = end(resolve), no = end(reject);
+        let t = 0; const off = method === 'POST' && !/\/start$/.test(url) ? act() : null, end = (fn) => (v) => { if (t) { clearTimeout(t); t = 0; if (off) off(); fn(v); } }, ok = end(resolve), no = end(reject);
         t = setTimeout(() => no(new Error('watchdog')), 20000); if (t.unref) t.unref();
         app.sendRequest({
           hideLoading: true,
@@ -178,9 +179,24 @@ Component({
       try { if (wx.getStorageSync('advanced-original:' + [s.memberId, s.topicId, s.activityId, String(node.nodeId)].join(':'))) return false; }
       catch (_) { return false; }
       const promise = this.request('/api/play/advanced/start', 'POST', Object.assign({}, scope, clientCapabilities.declaration()));
-      promise.catch(() => {});
-      this._prefetch = { key, at: Date.now(), promise };
+      this._keep(key, promise);
       return true;
+    },
+    _keep(key, promise) {
+      const p = this._prefetch = { key, at: Date.now(), promise }, bad = () => { p.bad = true; };
+      promise.then(res => { if (!isOk(res)) bad(); }, bad);
+      return p;
+    },
+    /** 掷骰的主题:玩家点了,先开局,回来了页面再打开,start() 接着用这一份。没送到、5xx 回 { netFail },确定不行回 { refused: 原话 } */
+    open(node) {
+      const s = this.sessionRequestContext(), key = this.prefetchKey(node);
+      let p = this._prefetch;
+      try { if (wx.getStorageSync('advanced-original:' + [s.memberId, s.topicId, s.activityId, String(node.nodeId)].join(':'))) return {}; } catch (_) { return {}; }   // 有没确认的原请求:交给 start() 核对
+      const scope = { activityId: integer(this.data.activityId || 0), topicId: integer(this.data.topicId || 0), nodeId: integer(node.nodeId || 0) };
+      if (Object.values(scope).some(value => !value)) return {};
+      if (!p || p.key !== key || p.bad || Date.now() - p.at >= PREFETCH_TTL_MS) p = this._keep(key, this.request('/api/play/advanced/start', 'POST', Object.assign({}, scope, clientCapabilities.declaration())));
+      const no = (res) => { const cant = clientCapabilities.unsupportedNotice(res); return cant || res && res.httpStatus >= 400 && res.httpStatus < 500 ? { refused: safeUserMessage(res, cant || '高级玩法启动失败') } : { netFail: true }; };
+      return p.promise.then(res => (isOk(res) ? {} : no(res)), no);
     },
     /** 取走本站的预发结果(只用一次):只接成功的回包;失败 / 过期 / 不是这一站 = null,start() 照原样自己请求(含原来的一次安静重试)。 */
     takePrefetch(node) {
@@ -494,7 +510,7 @@ Component({
         // c1-P1-4:到期不再静默收起横幅 —— 说一句为什么能重新作答了。
         const wasUnknown = !!this.data.unknown;
         this.expireLocalLock();
-        if (wasUnknown) toast('上次的答案仍未确认，可重新作答');
+        if (wasUnknown && !this.data.mute) toast('上次的答案仍未确认，可重新作答');
       }, left);
       if (this._lockTimer && typeof this._lockTimer.unref === 'function') this._lockTimer.unref();
     },

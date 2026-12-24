@@ -5,9 +5,10 @@ const { pack, unpack } = require('../../q-kit/pack.js');
 const { colors } = require('../../q-kit/colors.js');
 const { lum } = require('../../q-kit/u.js');
 const { offscreen } = require('../../q-kit/stage.js');
-const { MAX_SIDE } = require('../../../core/canvas.js');
+const { stillScale } = require('../../../core/canvas.js');
 const { Dot } = require('./model.js');
 const { draw, words, ground } = require('./draw.js');
+const { SMALL } = require('../../q-kit/break.js');
 
 // o：canvas、area {w,h,top,dpr}、look pal reduced data receipt、clock（截图给假的）、on(名字, 内容)
 //   on：answer {index} · settle {seq, at} · feel 名字 · busy 真假 · tone {bg, ink, dark, ms} · words 行数组或 null · keys 能点的圆
@@ -25,7 +26,7 @@ function Scene(o) {
   let still = false;                         // 字已经交给页面
   let keysAt = '';
   const g = Dot({
-    S, data: o.data, H: area.h / k, top: area.top / k, foot: o.data.multi ? (area.h - area.bottom) / k : 0, reduced: o.reduced, receipt: o.receipt, keep: o.keep,
+    S, small: area.w < SMALL, edge: o.dice === false ? 0 : 6 / k, data: o.data, H: area.h / k, top: area.top / k, foot: o.data.multi ? (area.h - area.bottom) / k : 0, reduced: o.reduced, receipt: o.receipt, keep: o.keep,
     emit(name, x) {
       if (dead) return;
       if (name === 'tone') { const G = x < 0 ? { b: '', f: S.C.ink } : ground(S, x); o.on('tone', { bg: G.b, ink: G.f, dark: dark(G.b || S.bg), ms: 0 }); } else if (name === 'settle') {
@@ -88,11 +89,11 @@ function Scene(o) {
     skip: act(() => { g.skip(); g.moving = true; }),
     receipt: act((r, phase) => g.receipt(r, phase)),
     update: act((d) => g.update(d)),
-    // 成品图：另用一块小画布按 3 倍画，字才清楚。拿不到离屏画布给 null
+    // 成品图：另用一块小画布按屏幕真实倍数画，字才清楚。拿不到离屏画布给 null
     still() {
       const y = g.py - 6;
       const h = g.ch + 12;
-      const D = Math.min(3, MAX_SIDE / 390, MAX_SIDE / h);
+      const D = stillScale(390, h);
       const m = offscreen(Math.floor(390 * D), Math.floor(h * D));
       if (!m) return null;
       const was = S.D;

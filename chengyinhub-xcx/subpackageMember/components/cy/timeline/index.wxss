@@ -1,3 +1,4 @@
+/* 按 pages/merchant/components/cy/timeline 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write */
 :host { display: block; }
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .cyt__head:not(.cy-pressed) { transition: var(--cy-tr-release); }
@@ -87,27 +88,3 @@
 /* 还没走到的那几站整块压暗(参考图 291),不然「未开始」和「已完成」只差一个小圆点。 */
 .cyt__node--todo .cyt__title { color: var(--cy-color-text-secondary); }
 
-/* 横向步骤条(参考图 290/293):圆点串在一条横线上,标题与时间戳挂在下面。 */
-.cyt--horizontal .cyt__body { display: flex; align-items: flex-start; }
-.cyt--horizontal .cyt__node {
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--cy-space-2);
-}
-.cyt--horizontal .cyt__rail {
-  flex-direction: row;
-  align-items: center;
-  width: auto;
-  align-self: stretch;
-}
-.cyt--horizontal .cyt__dot { margin-top: 0; }
-.cyt--horizontal .cyt__line {
-  width: auto;
-  height: 10rpx;
-  min-height: 0;
-  margin: 0 0 0 var(--cy-space-1);
-}
-.cyt--horizontal .cyt__copy { padding: 0 var(--cy-space-3) 0 0; }
-.cyt--horizontal .cyt__title { font-size: var(--cy-type-label); }
-.cyt--horizontal .cyt__meta { font-size: var(--cy-type-micro); }
