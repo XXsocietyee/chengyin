@@ -99,6 +99,7 @@ function createRoll(S, B, o) {
       t += dt * plan.rate[Math.min(plan.n - 1, Math.floor(t * HZ / REC))]; showPlan(t);
       while (idx < plan.hit.length && plan.hit[idx][0] <= t) { bounce(plan.hit[idx][1], plan.hit[idx][2]); idx++; }
       if (!slow && t >= plan.slowAt) { slow = true; B.want('heat', .12, 5); o.beat('slow', {near: plan.near}); }
+      if (n === 20 && o.crown && t > plan.t - .13) { B.face(20); B.want('cr', 1, 30); }   // 停稳那一帧就要读得出，所以早一口气亮
       if (t >= plan.t) end();
     }
   };
