@@ -6,6 +6,7 @@ const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { open, ROOM } = require('./engine/run.js');
 
 Component({
@@ -42,7 +43,7 @@ Component({
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); this.kept = null; return; }
       const ask = JSON.stringify([q.q, q.step, q.left, q.right]);
-      const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl, hold(ask, look, () => this.open())].join('|');
       if (key === this.key) return;
       this.kept = ask === this.ask && this.r ? this.r.m.kept() : this.ask === ask ? this.kept : this.ask == null ? this.data.keep : null;   // 转屏、换配色：条在哪还在哪
       this.ask = ask;

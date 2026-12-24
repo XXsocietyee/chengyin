@@ -76,11 +76,8 @@ Component({
       } else m.update(x, now);
       this._flush();
     },
-    // 手写字体整个小程序只装一次。装好以前题已经摆出来、玩家还没碰过的，重开一次换上
-    _font() {
-      const look = this.properties.look; let late = false; Promise.resolve().then(() => { late = true; });
-      loadFonts(look).then((L) => { if (late && L.some(Boolean) && this._ready && this._up && !this._hand && this._m.view().ph === 'play') this._do({ t: 'redo' }); });
-    },
+    // 手写字体整个小程序只装一次。题先出来、字体后到的，各题自己等、自己补字（core/fonts.js hold），这里不重开
+    _font() { loadFonts(this.properties.look); },
     // 题组件真的出来了就告诉故事页；2.5 秒还没有就请它换回原来的画面
     _alive(t0) {
       if (this._up || !this._m.view().open) return;
@@ -330,9 +327,10 @@ Component({
     onTip() { this._tip(false); this.onHint(); },
     onPetAct(e) { if ((e.detail || {}).type === 'pet.hint') this.onHint(); },
     /* 圆形句号整屏翻色：胶囊和时间跟着换。dark = 这时的底是深的，字用白。bg 是空 = 收尾了，底还给故事，返回按钮的圆底也回来 */
-    onTone(e) { const t = e.detail || {}; if (this._m.view().over) return; this._toned = true; this._bar(!!t.dark, t.ms); this.setData({ ink: t.bg === '' ? '' : t.ink || '', under: t.bg || '' }); },
-    _toneBack() { if (this._toned) { this._toned = false; this.setData({ ink: '', under: '' }); this._bar(!palette(this.properties.look, this.properties.pal).lt, 200); } },
-    _bar(dark, ms) { if (typeof wx.setNavigationBarColor === 'function') wx.setNavigationBarColor({ frontColor: dark ? '#ffffff' : '#000000', backgroundColor: dark ? '#000000' : '#ffffff', animation: { duration: Number(ms) || 0, timingFunc: 'linear' }, fail() {} }); },   /* ds-ok 微信 API 只收这两个字面色 */
+    onTone(e) { const t = e.detail || {}; if (this._m.view().over) return; this._toned = true; this._bar(!!t.dark); this.setData({ ink: t.bg === '' ? '' : t.ink || '', under: t.bg || '' }); },
+    _toneBack() { if (this._toned) { this._toned = false; this.setData({ ink: '', under: '' }); this._bar(!palette(this.properties.look, this.properties.pal).lt); } },
+    // 和页面自己换色那一次同一种写法（play-look.js _syncStatusBar）：不带 animation。没换成就再试一次
+    _bar(dark, again) { this._dark = dark; if (typeof wx.setNavigationBarColor === 'function') wx.setNavigationBarColor({ frontColor: dark ? '#ffffff' : '#000000', backgroundColor: dark ? '#000000' : '#ffffff', fail: () => { if (!again) setTimeout(() => { if (this._dark === dark) this._bar(dark, true); }, 300); } }); },   /* ds-ok 微信 API 只收这两个字面色 */
     noop() {},
   },
 });

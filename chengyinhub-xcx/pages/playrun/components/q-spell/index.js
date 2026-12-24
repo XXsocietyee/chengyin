@@ -3,6 +3,7 @@ const { Clock } = require('../q-kit/clock.js');
 const { toList } = require('../q-shell/contract.js');
 const { pick, dead } = require('../q-kit/pick.js');
 const { edge } = require('../q-kit/touch.js');
+const { hold, brush } = require('../../core/fonts.js');
 const { Play } = require('./draw.js');
 
 const norm = (d) => (d ? Object.assign({}, d, { slots: toList(d.slots), pool: toList(d.pool) }) : null);
@@ -23,7 +24,7 @@ Component({
     area: { type: null, value: null },
     squeeze: { type: null, value: { k: 1, y: 0 } },   // 匾缩到几成、贴着哪条底边
   },
-  data: { webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '' },
+  data: { brush: '', webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '' },
   observers: {
     'show, look, pal, dice, reduced, area, data': function () { this.open(); },
     'phase, receipt': function (phase, receipt) { if (this.play) this.play.apply(phase, receipt); },
@@ -41,7 +42,7 @@ Component({
       const d = this.data, a = d.area, data = norm(d.data);
       if (!this.live) return;
       if (!d.show || !data || !data.slots.length || !a || !a.w) { this.close(); return; }
-      const key = [d.look, d.pal, d.dice, d.reduced, a.w, a.h, a.top, a.bottom, d.webgl].join();
+      const key = [d.look, d.pal, d.dice, d.reduced, a.w, a.h, a.top, a.bottom, d.webgl, hold(JSON.stringify([data.q, data.pool]), d.look, () => this.open())].join();
       if (this.play && key === this.key && this.play.sync(data)) return;
       if (this.key === key && this.opening && JSON.stringify(data) === this.asked) return;
       const keep = !this.play && this.opening && this.asked === JSON.stringify(data) ? this.keep : this.play && this.play.model.same(data) ? this.play.snapshot() : !this.play && !this.asked && d.keep ? Object.assign({}, d.keep, { picks: Object.assign({}, data.done && data.done.picks, d.keep.picks) }) : null;
@@ -52,7 +53,7 @@ Component({
       const mine = (this.opening = {});
       // 手机上没有大小的画布取不到节点：先铺满，画起来再收到该在的地方
       const box = `width:${a.w}px;height:${a.h}px;`;
-      this.setData({ box, canvas: this.data.canvas || `left:0;top:0;${box}`, said: '' }, () => {
+      this.setData({ box, canvas: this.data.canvas || `left:0;top:0;${box}`, said: '', brush: brush() }, () => {
         pick(this, d.webgl ? '#gl' : '#flat').then((r) => {
           if (this.opening !== mine) return;
           this.opening = null;

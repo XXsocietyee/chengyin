@@ -1,6 +1,7 @@
 // 选择题 · 圆形句号（星尘、末世）。只做接线：手和状态在 engine/model.js，画法在 engine/draw.js。接口见 ../q-shell/API.md
 const { pick, dead } = require('../q-kit/pick.js');
 const { point, edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { save } = require('../q-kit/shot.js');
 const { toList } = require('../q-shell/contract.js');
 const { Scene } = require('./engine/scene.js');
@@ -35,7 +36,7 @@ Component({
       if (!this.ready) return;
       if (!show) this.want = false;
       if (!show || !data || !area || !area.w) { this.drop(); return; }
-      const id = [keyOf(data), look, pal, dice, reduced, area.w, area.h, area.top].join('|');
+      const id = [keyOf(data), look, pal, dice, reduced, area.w, area.h, area.top, hold(keyOf(data), look, () => this.sync())].join('|');
       if (id !== this.key) { this.drop(); this.key = id; this.setData({ alive: true }, () => this.open(id)); return; }
       if (!this.scene) return;
       this.scene.update({ hints: toList(data.hints) });

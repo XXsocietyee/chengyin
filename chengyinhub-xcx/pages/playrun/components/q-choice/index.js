@@ -8,6 +8,7 @@ const { stage } = require('../q-kit/stage.js');
 const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { createModel } = require('./engine/model.js');
 const { tail } = require('./engine/type.js');
 const { createMulti } = require('./engine/multi.js');
@@ -47,14 +48,16 @@ Component({
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); return; }
       const ask = JSON.stringify([q.q, q.judge, q.multi, q.options]);
-      const key = [ask, look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, this.data.gl].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, this.data.gl, hold(ask, look, () => this.open())].join('|');
       const hints = (q.hints || []).length;
       if (hints > (this.hints || 0) && this.data.word) this.setData({ word: '' });   // 提示由外壳写在同一行
       this.hints = hints;
       if (key === this.key) return;
       if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = Object.assign({}, k.bad); this.kept = k.on || null; this.ask = ask; }   // 换了题；只是转屏、换配色，坏过的还在
       this.close();
+      const wrote = this.wrote === ask; this.wrote = ask;   // 同一题重新排字：竹简已经摊开了，不再卷一遍
       this.key = key;
+      this.flat = wrote;
       const c = palette(look, pal, dice);
       const top = Math.max(0, a.top - UP - ROOM);
       const H = Math.min(a.h, a.bottom + ROOM);
@@ -96,6 +99,7 @@ Component({
       this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
       if (!r.all && r.pick && this.seen.seq && !(r.pick in this.bad)) this.bad[r.pick] = r.text || '';
       Object.keys(this.bad).forEach((id) => this.m.restore({ wrong: id }));
+      if (this.flat) { const { g } = this.m; g.intro = false; g.shown = 1; g.a.x = 0; g.b.x = 0; }
       if (draw) draw.ink(this.m.g);
       if (r.all) this.m.restore({ right: q.multi ? r.picks : r.pick });
       else if (q.multi) this.m.restore({ on: this.kept });

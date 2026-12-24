@@ -8,6 +8,7 @@
 .qs__title{font-weight:500;white-space:pre-wrap}
 .qs__body{margin-top:6px;font-size:16px;line-height:26px;white-space:pre-wrap} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__m{position:absolute;z-index:2;min-height:44px;pointer-events:none}
+.qs__words{white-space:pre-wrap} /* 末行只剩一个字时 layout.tail 会断开，不写这句 \n 不换行 */
 .qs__say{font-size:14.5px;line-height:21.75px;opacity:.86} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__say.is-bad{opacity:1;font-weight:500}
 .qs__say.is-plate{margin:0 -12px;padding:2px 12px;width:auto;box-sizing:border-box;border-radius:10px;background:var(--pr-popc);opacity:1}
