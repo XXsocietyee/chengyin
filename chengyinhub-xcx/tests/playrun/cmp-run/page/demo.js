@@ -13,7 +13,7 @@ async function stage(env, o) {
   const P = open(env, Object.assign({ src, host(w, p, box) {
     p.st.run.stat.hp = window.CMP.hp || 5;   // 网页从五颗掉到四颗，这边一样；--hp 换别的数
     Object.assign(window.wx, { onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {}, getStorageSync: (k) => (env.reduced && k === 'play_reduced_motion' ? true : ''), setStorageSync() {} });
-    let ver = 1, held = null; const base = { sessionId: 's1', phase: 'PLAY', pet: 'peng', zero: [], canRoll: null, heals: { hp: 0, sta: 0 }, deeds: [], items: [], swaps: 0, echo: [], say: {}, side: null, place: { quiet: [ORDER], noBall: [] }, road: { now: ORDER, over: false, done: [1, 2] } };
+    let ver = 1, held = null; const base = { sessionId: 's1', phase: 'PLAY', pet: 'peng', caps: { hp: 5, sta: 10, luck: 5 }, zero: [], canRoll: null, heals: { hp: 0, sta: 0 }, deeds: [], items: [], swaps: 0, echo: [], say: {}, side: null, place: { quiet: [ORDER], noBall: [] }, road: { now: ORDER, over: false, done: [1, 2] } };
     const full = () => clone(Object.assign({}, base, p.st.run, { stateVersion: ver })), ok = () => ({ code: 200, data: full() });
     const send = (url, method, data) => { if (!/check$/.test(url)) { const late = p.judged && window.CMP.late; if (p.judged) window.EV.push(['重读这一局', env.clock.now()]); return late ? new Promise((r) => { p.at(late, () => r(ok())); }) : Promise.resolve(ok()); } return new Promise((r) => { held = r; p.acts.push({ type: 'check', payload: { stop: data.stop, payload: JSON.parse(data.payload) } }); }); };
     const page = (e) => { const m = e.detail; if (m.type === 'kitaction') p.acts.push({ type: 'kitaction', payload: m.payload }); };

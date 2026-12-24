@@ -3,13 +3,14 @@
 // 判错时的整屏：左网页右小程序，掉心、红边、碎心都由真的那一层自己演。
 //   node tests/playrun/cmp-run/cmp.js <spell|sorting|order|image|choice|choice-dot> <主题> [--host stage|feel] [--gate 目录]
 //   选图、竹简、句号另有：--reduced 减弱动态；--hp 1 开局只剩几颗心；--late 600 服务器每句回话晚多少毫秒；--right 答对，量「提示」和整屏上移；--json 文件 逐帧的数
+//   --before 竹简、句号还没揭晓那一段，看屏幕有没有先抖。
 //   这三种从题自己进「错」那一帧数，不从抖数：减弱动态不抖，抖早抖晚也要量得出来。纸本、城市的选择是 choice，星尘、末世是 choice-dot。
 // stage：外面是真的 run-stage，玩家现在看到的就是这样。feel：只套真的 run-feel，动效全开，题发 feel wrong 那一刻给它，用来量红边和心画得对不对。
 // 两边都从「错」露出来（外壳开始抖）那一帧数：0、100、200、300、600、1000 毫秒拼一条；再逐帧量红边、心、题面。
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
 const { both, args, F } = require('../cmp-sorting/lib.js');
 const { make } = require('../m5-0/gen.js');
-const opt = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv.splice(i, 2)[1]; }, HOST = opt('--host', 'stage'), has = (k) => { const i = process.argv.indexOf(k); return i >= 0 && !!process.argv.splice(i, 1); }, HP = Number(opt('--hp', 5)), LATE = Number(opt('--late', 0)), JSONF = opt('--json', ''), REDUCED = has('--reduced'), RIGHT = has('--right'), kind = process.argv.splice(2, 1)[0], NEW = ['image', 'choice', 'choice-dot'].includes(kind);
+const opt = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : process.argv.splice(i, 2)[1]; }, HOST = opt('--host', 'stage'), has = (k) => { const i = process.argv.indexOf(k); return i >= 0 && !!process.argv.splice(i, 1); }, HP = Number(opt('--hp', 5)), LATE = Number(opt('--late', 0)), JSONF = opt('--json', ''), REDUCED = has('--reduced'), RIGHT = has('--right'), BEFORE = has('--before'), kind = process.argv.splice(2, 1)[0], NEW = ['image', 'choice', 'choice-dot'].includes(kind);
 const { KITS } = require('../m5-0/kits.js'), { ring } = require('../../../pages/playrun/components/q-image/engine/shape.js');
 const A = args(path.join(__dirname, 'gate')), OUT = path.resolve(A.gate || path.join(__dirname, 'gate')), GEN = path.join(__dirname, 'src.gen.js'), MS = [0, 100, 200, 300, 600, 1000], PET = [1500, 2300, 3000, 3800];
 const T = ['姑娘坐下来，按了录音', '船笛响了，她跑下船去', '座位空了，带子还在转', '有人捡起它，送到这儿'];
@@ -38,6 +39,8 @@ const ROWS = (p) => { const G = p ? JN.test.sorting.G() : SHOT.live.kid()._e.mod
 const CHOICE = (p) => (p ? JN.test.choice.G().it.map((q) => ({ y0: q.y0, H: q.H })) : SHOT.live.kid().m.g.rows.map((q) => ({ y0: q.y0, H: q.H })));
 const DOT = (p) => { const g = p ? JN.play.G() : SHOT.live.kid().scene.g; return { C: g.C, RH: g.RH, o: g.o.map((q) => ({ a0: q.a0, need: p ? g.M.need(q) : g.need(q) })) }; };
 const PICS = (p) => (p ? JN.kinds.image._.G().R.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h, a: r.a })) : SHOT.live.kid().r.m.g.R.map((r) => ({ x: r.x, y: r.y + SHOT.live.kid().top, w: r.w, h: r.h, a: r.a })));
+/* --before：还没揭晓那一段。从松手到「错」要多久是量好的（网页、小程序），拍完核一遍 */
+const AHEAD = { choice: [660, 660], 'choice-dot': [1452, 1402] }, EARLY = { choice: [-540, -495, -446, -380, -200, -100], 'choice-dot': [-1290, -1238, -1188, -1100, -600, -100] };
 /* 减弱动态时小程序的句号一帧里就坏完了，看不到 bad 那一段，所以看有没有圆退场 */
 /* 选图、竹简、句号：手照 ../cmp-image/six.js、../cmp-choice/cmp.js、../cmp-dot/cmp.js；从题进「错」（答对：进「对」）那一帧数 */
 async function fresh(S) {
@@ -48,7 +51,8 @@ async function fresh(S) {
   if (kind === 'image') up = await S.drag(ring(g[RIGHT ? 2 : 3], RIGHT ? 2 : 3, 60, 0).map((q) => [q[0], q[1]]), 1300, {}, true, hit);
   if (kind === 'choice') { const n = g.length, lo = g[n - 1].y0 + g[n - 1].H - 14, hi = g[0].y0 + 14; if (RIGHT) { await S.drag([[230, hi], [230, hi + len(0, 2)]], 860); await S.go(140); await S.drag([[160, lo], [160, lo - len(3, n)]], 640); } else await S.drag([[160, lo], [160, lo - len(1, n)]], 1080); }
   if (kind === 'choice-dot') { const q = g.o[RIGHT ? 0 : 2]; await S.drag(Array.from({ length: 25 }, (_, i) => { const a = q.a0 + q.need * i / 24 * 1.02; return [195 + Math.cos(a) * g.RH, g.C + Math.sin(a) * g.RH]; }), 800); }
-  S.lift = await S.page.evaluate(() => EYES.length - 1); if (up && !hit(await S.st())) { await up(); up = null; } if (!hit(await S.st())) await S.until(hit, RIGHT ? '判对' : '判错');
+  S.lift = await S.page.evaluate(() => EYES.length - 1);
+  if (BEFORE) { S.zero(); S.t0 += AHEAD[kind][S.isP ? 0 : 1]; for (const m of EARLY[kind]) await S.at(m, String(m)); await S.until(hit, '判错'); S.eyes = await S.page.evaluate(() => EYES); S.z = S.eyes.findIndex((e) => e.bad); S.ev = []; return; } if (up && !hit(await S.st())) { await up(); up = null; } if (!hit(await S.st())) await S.until(hit, RIGHT ? '判对' : '判错');
   while (!(await S.page.evaluate((r) => EYES.some((e) => (r ? e.ok : e.bad)), RIGHT))) await S.go(F);   // 选图在手指那一下里就判了，走到它自己画出来的那一帧
   S.zero(); S.z = await S.page.evaluate((r) => EYES.findIndex((e) => (r ? e.ok : e.bad)), RIGHT);
   const back = S.t0 - (await S.page.evaluate(() => EYES.length - 1) - S.z) * F; S.t0 = back; if (up) { await S.snap('0'); await up(); }
@@ -85,6 +89,6 @@ function tell(P, H) {
   const text = make('pages/playrun/components/run-stage', '../../../', 'cmp-run/cmp.js'); if (!fs.existsSync(GEN) || fs.readFileSync(GEN, 'utf8') !== text) { fs.writeFileSync(GEN + process.pid, text); fs.renameSync(GEN + process.pid, GEN); }
   const r = await both(Object.assign({ kind, state: { proto: state.proto[kind], shell: state.shell[kind] }, walk, kit: KIT[kind], page: path.join(__dirname, 'page'), host: HOST, hp: HP, late: LATE, reduced: REDUCED, peek: kind === 'order' ? { text: '末班船', at: { a1: 0, a2: 1, a3: 2, a4: 3 } } : null }, A));
   await r.close(); if (r.errs.length) console.log('页面报错：', [...new Set(r.errs)].join('\n')); if (r.bad.length) { console.error(r.bad.map((e) => e.stack).join('\n')); process.exit(1); }
-  if (NEW) { const tag = `${kind}-${A.look}${RIGHT ? '-答对' : ''}${REDUCED ? '-减弱动态' : ''}${HP !== 5 ? `-只剩${HP}颗` : ''}${LATE ? `-晚${LATE}` : ''}`; console.log(await strip(r.P, r.H, path.join(OUT, tag + '.jpg'))); if (!RIGHT) console.log(await strip(r.P, r.H, path.join(OUT, tag + '-宠物.jpg'), 500, PET)); if (JSONF) fs.writeFileSync(JSONF, JSON.stringify({ kind, look: A.look, tag, RIGHT, REDUCED, HP, LATE, P: { eyes: r.P.eyes, z: r.P.z, zr: r.P.zr, lift: r.P.lift }, H: { eyes: r.H.eyes, z: r.H.z, zr: r.H.zr, lift: r.H.lift, ev: r.H.ev } })); return; }
+  if (NEW) { const tag = `${kind}-${A.look}${RIGHT ? '-答对' : ''}${BEFORE ? '-揭晓前' : ''}${REDUCED ? '-减弱动态' : ''}${HP !== 5 ? `-只剩${HP}颗` : ''}${LATE ? `-晚${LATE}` : ''}`; console.log(await strip(r.P, r.H, path.join(OUT, tag + '.jpg'), 500, BEFORE ? EARLY[kind] : MS)); if (BEFORE) { [r.P, r.H].forEach((S) => console.log(S.isP ? '网页' : '小程序', '松手到错', Math.round((S.z - S.lift) * F), '写的', AHEAD[kind][S.isP ? 0 : 1])); return; } if (!RIGHT) console.log(await strip(r.P, r.H, path.join(OUT, tag + '-宠物.jpg'), 500, PET)); if (JSONF) fs.writeFileSync(JSONF, JSON.stringify({ kind, look: A.look, tag, RIGHT, REDUCED, HP, LATE, P: { eyes: r.P.eyes, z: r.P.z, zr: r.P.zr, lift: r.P.lift }, H: { eyes: r.H.eyes, z: r.H.z, zr: r.H.zr, lift: r.H.lift, ev: r.H.ev } })); return; }
   console.log(`${kind} ${A.look} ${HOST}（网页 / 小程序）\n  ${await strip(r.P, r.H, path.join(OUT, `${kind}-${A.look}${HOST === 'stage' ? '' : '-动效全开'}.jpg`))}\n${tell(r.P, r.H)}`); const z = r.H.eyes[r.H.z].t; if (r.H.ev) console.log('  run-stage 做了什么（毫秒，0 是开始抖）：' + r.H.ev.map((e) => `${Math.round(e[1] - z)} ${e[0]}`).join('；'));
 })().catch((e) => { console.error(e); process.exit(1); });
