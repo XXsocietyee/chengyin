@@ -1,4 +1,5 @@
 'use strict';
+/* global T, SCENE, SHOT, DEMO */
 // 真的 run-stage 上把每一颗、每种情形走一遍，边走边量，边截图。
 // node tests/playrun/d20-round-11/walk.js --pets <宠物图目录，下面是 peng/idle.webp> --out <目录> [--look a,b] [--at start,mid,end] [--case 补一点,认输] [--size 390x844] [--reduced] [--big 1.3] [--noshot]
 // 出 <out>/<外观>-<哪颗>-<情形>-<时刻>.jpg 和 <out>/<外观>.json。每条都要：100 毫秒内动起来、停得下来、往下走了、互相不叠、不贴边、加起来等于服务器给的
