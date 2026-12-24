@@ -20,6 +20,7 @@ function states(STATES, z) {
     await step('章末', async () => { await m.adv(4200, 32) })
     await step('章末走开', async () => { await m.ev(() => { const c = window.M7N.self.selectComponent('#chapterFlip'); c.onTap() }); await m.adv(400, 32) })
     await step('章末以后', async () => { await m.adv(2600, 32) })
+    await step('下一章开场', async () => { for (let i = 0; i < 4 && await m.is('d.chapterGate.endOnly || d.routeFly.show || !d.chapterGate.show'); i += 1) { await self(m, 'if (p.data.routeFly.show) p.onRouteFlyGo(); else if (p.data.chapterGate.show) p.continueChapterGate()'); await m.adv(1500, 32) } await m.until('d.chapterGate.show && !d.chapterGate.endOnly', '下一章的门'); await m.adv(2600, 32) })
   } }
   STATES.结局 = { prep: prep(7), async mini(m) {
     const { step } = book(m, await look(m), 'c'); await read(m); m.srv.stop(8, 'story'); await self(m, 'p.loadData()'); await m.adv(1800, 32); await m.until('d.allDone && d.dice.end', '结尾那颗'); await foot(m)
