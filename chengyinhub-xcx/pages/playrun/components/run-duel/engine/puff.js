@@ -28,11 +28,14 @@ if(k<.5){float w=.86+.14*sin(atan(q.y,q.x)*3.+ro*5.),d=length(p)/w;A=1.-smoothst
 else if(k<1.5){float f=abs(cos(ro*1.7)),an=atan(q.y,q.x);vec2 e=q/vec2(1.,max(.2,.8*f));float w=.74+.17*sin(an*2.+v.w*40.)+.07*sin(an*3.+v.w*90.)+.025*sin(an*13.+v.w*50.);A=1.-smoothstep(w-px*2.5,w,length(e));float ed=smoothstep(w-.22,w-.04,length(e));C=mix(c*2.1+vec3(.05,.04,.028),min(vec3(1.),c*1.04+.03),lite)*v.w*(.62+.5*f)*(1.+.28*ed*(1.-lite));}
 else if(k<2.5){float d=max(max(dot(q,vec2(0.,-1.))*1.5,dot(q,vec2(.86,.5))*1.25),dot(q,vec2(-.80,.6))*1.4);A=1.-smoothstep(.9-px*2.,.9,d);float fa=step(q.x*.7,q.y);C=mix(vec3(.30,.145,.075),vec3(.17,.155,.145),step(1.05,v.w))*v.w*(.45+1.35*fa)*mix(1.25,1.,lite)+c*.35*fa;}
 else if(k<3.5){vec2 e=vec2(q.x,q.y*(1.+v.z*4.4));e.y*=1.+.35*q.x;float d=length(e),b=clamp(dot(p,lt)*.8+.45,0.,1.);A=(1.-smoothstep(.55,1.,d))*(.42+.52*b*b);C=mix(c*.6,mix(c*2.,key,.62),b)*v.w+key*(1.-smoothstep(.0,.3,length(e-lt*.3)))*.8;}
-else{float d=length(p);A=exp(-d*d*3.2)*(1.-smoothstep(.7,1.,d))*.42;C=c*mix(2.,1.03,lite)+vec3(.03)*(1.-lite);}
+else{float d=length(p);A=exp(-d*d*3.2)*(1.-smoothstep(.7,1.,d))*.42;C=c*mix(1.4,1.03,lite)+vec3(.03)*(1.-lite);}
 gl_FragColor=vec4(C,clamp(A*al,0.,1.));}`;
 const NAME = { stardust: 'sand', paper: 'scrap', survival: 'rust', cyber: 'drop' }, KEY = { stardust: [0.8, 0.89, 1], paper: [1, 0.91, 0.78], survival: [1, 0.84, 0.67], cyber: [0.66, 0.83, 1] };
-/* low：这块地的颜色 0～255 */
-function thuds(S, look, low) {
+/* 真的地面图上量的：同一套里，地面比「地面的亮处」暗几成。[深底, 白底] */
+const DEEP = { stardust: [0.75, 0.8], paper: [0.55, 0.96], survival: [0.9, 0.55], cyber: [0.8, 0.7] };
+/* low：地面的亮处 0～255；pal 哪种配色 */
+function thuds(S, look, tone, pal) {
+  const deep = (DEEP[look] || DEEP.stardust)[pal === 'white' ? 1 : 0], low = tone.map(v => v * deep);
   const pr = S.gl && S.program(TV, TF), P = pool(77), none = { P, hit: () => 0, calm() {}, free() {} }; if (!pr) return none;
   const F = P.F, D = P.d, dir = DIR[look] || DIR.stardust, name = NAME[look] || 'sand', c = low.map(v => v / 255), lite = clamp(((0.3 * low[0] + 0.59 * low[1] + 0.11 * low[2]) / 255 - 0.42) * 6), h0 = Math.hypot(dir[0] * 0.75, 0.66), lt = [-dir[0] * 0.75 / h0, 0.66 / h0];
   const p = new Float32Array(POOL * 6), a = new Float32Array(POOL * 8), b = new Float32Array(POOL * 8), mesh = S.mesh({ attrs: { p: [p, 3], a: [a, 4], b: [b, 4] }, mode: S.gl.POINTS, dynamic: true });
