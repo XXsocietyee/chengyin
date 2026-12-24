@@ -184,80 +184,80 @@
   "bytes": 32040
  },
  "paper/default/mid": {
-  "file": "paper-default-mid-6c029e7b.webp",
-  "bytes": 108176
+  "file": "paper-default-mid-d107f679.webp",
+  "bytes": 108084
  },
  "paper/default/near": {
-  "file": "paper-default-near-ff4b83fd.webp",
-  "bytes": 113596
+  "file": "paper-default-near-6518b434.webp",
+  "bytes": 113610
  },
  "paper/default/story": {
-  "file": "paper-default-story-f59b5bad.webp",
-  "bytes": 117600
+  "file": "paper-default-story-0c2cc073.webp",
+  "bytes": 117612
  },
  "paper/blue/far": {
-  "file": "paper-blue-far-359da815.webp",
-  "bytes": 40202
+  "file": "paper-blue-far-3889e396.webp",
+  "bytes": 43456
  },
  "paper/blue/mid": {
-  "file": "paper-blue-mid-ae1066b9.webp",
-  "bytes": 103014
+  "file": "paper-blue-mid-6a90b14e.webp",
+  "bytes": 79780
  },
  "paper/blue/near": {
-  "file": "paper-blue-near-c79f113d.webp",
-  "bytes": 114366
+  "file": "paper-blue-near-4e7a74b9.webp",
+  "bytes": 99864
  },
  "paper/blue/story": {
-  "file": "paper-blue-story-237c7c21.webp",
-  "bytes": 95102
+  "file": "paper-blue-story-fc852bdd.webp",
+  "bytes": 101854
  },
  "paper/red/far": {
-  "file": "paper-red-far-79d74961.webp",
-  "bytes": 40216
+  "file": "paper-red-far-3a4b764c.webp",
+  "bytes": 41752
  },
  "paper/red/mid": {
-  "file": "paper-red-mid-f0f3963d.webp",
-  "bytes": 88256
+  "file": "paper-red-mid-b999460e.webp",
+  "bytes": 79852
  },
  "paper/red/near": {
-  "file": "paper-red-near-1e33e3c5.webp",
-  "bytes": 116376
+  "file": "paper-red-near-aedf2965.webp",
+  "bytes": 108950
  },
  "paper/red/story": {
-  "file": "paper-red-story-ae71c58f.webp",
-  "bytes": 95104
+  "file": "paper-red-story-c8aea7f1.webp",
+  "bytes": 118468
  },
  "paper/white/far": {
-  "file": "paper-white-far-745f7214.webp",
-  "bytes": 38338
+  "file": "paper-white-far-f0acb125.webp",
+  "bytes": 43034
  },
  "paper/white/mid": {
-  "file": "paper-white-mid-dedf7240.webp",
-  "bytes": 81540
+  "file": "paper-white-mid-09a971f6.webp",
+  "bytes": 79512
  },
  "paper/white/near": {
-  "file": "paper-white-near-02c24607.webp",
-  "bytes": 111440
+  "file": "paper-white-near-770b3ce7.webp",
+  "bytes": 108260
  },
  "paper/white/story": {
-  "file": "paper-white-story-6ce117a7.webp",
-  "bytes": 94836
+  "file": "paper-white-story-b471de9d.webp",
+  "bytes": 118904
  },
  "paper/yellow/far": {
-  "file": "paper-yellow-far-e5034a5a.webp",
-  "bytes": 36936
+  "file": "paper-yellow-far-c9027d60.webp",
+  "bytes": 45904
  },
  "paper/yellow/mid": {
-  "file": "paper-yellow-mid-a0856093.webp",
-  "bytes": 91806
+  "file": "paper-yellow-mid-4029de65.webp",
+  "bytes": 85852
  },
  "paper/yellow/near": {
-  "file": "paper-yellow-near-4d3a2120.webp",
-  "bytes": 105336
+  "file": "paper-yellow-near-cf1ffc48.webp",
+  "bytes": 108116
  },
  "paper/yellow/story": {
-  "file": "paper-yellow-story-2fa1b6b8.webp",
-  "bytes": 107438
+  "file": "paper-yellow-story-3f5a7474.webp",
+  "bytes": 102470
  },
  "stardust/blue/far": {
   "file": "stardust-blue-far-df00c4f5.webp",
