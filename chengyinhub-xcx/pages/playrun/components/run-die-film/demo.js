@@ -1,5 +1,5 @@
-/* 每个状态的样子。图是 stub/sheets.js 现画的替身；只有这里可以造点数。 */
-const {createFlat} = require('./engine/flat'), {makeFilm, restFilm} = require('./engine/film'), sheets = require('./stub/sheets');
+/* 每个状态的样子。图是 test/stub/sheets.js 现画的替身；只有这里可以造点数。 */
+const {createFlat} = require('./engine/flat'), {makeFilm, restFilm} = require('./engine/film'), sheets = require('./test/stub/sheets');
 
 /* 假装下载：late 毫秒后到，fail 里的下不来 */
 const made = new Map();

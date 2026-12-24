@@ -1,6 +1,6 @@
 /* 骰子的图：照 tools/run-die-film 出的 manifest.json 取，同时在用的大图最多三张（滚、落定、地面，正在下的也算），地面一直留着。取不到给 null，不抛错、不无限等。
    静止的样子不占着大图：从大图里抠出那一格存成小画布，抠完大图就放掉。 */
-const {createAssets} = require('../../../core/assets.js'), {corners} = require('./plain');
+const {createAssets} = require('../../../core/assets.js'), {corners} = require('./plain'), {BLACK} = require('../../../skins/color.js');
 const MAX = 3, SLOW = 6000, FILL = .6127, CELLS = 14, NUMS = Array.from({length: 20}, (_, i) => i + 1), GROUND = ['roll', 'face', 'face-ok', 'face-no', 'crit', 'luck', 'wait'];
 /* 还没扔时手里有 k 颗幸运，朝人的是几：1～4 是那一面，5 是五瓣那朵，0 是 20 */
 const waitNum = k => +k === 5 ? 'cap' : +k || 20;
@@ -99,7 +99,7 @@ function createArt(o) {
       plates.set(id, c); return c;
     },
     /* 同一格压黑的剪影：对手那颗灭下去时盖在上面 */
-    dark(id, src) { id = 'dark/' + id; if (cells.has(id)) return A.have('dark', id.slice(5)).cv; const cv = small(g => { g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000000'; g.fillRect(0, 0, cell, cell); }); return cv && keep(id, {cv}).cv; },
+    dark(id, src) { id = 'dark/' + id; if (cells.has(id)) return A.have('dark', id.slice(5)).cv; const cv = small(g => { g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = BLACK; g.fillRect(0, 0, cell, cell); }); return cv && keep(id, {cv}).cv; },
     /* 太久没下来当作失败，别一直占着 */
     tick(ms) { [...live.values()].forEach(e => { if (!e.over && (e.age += ms) > SLOW) e.end(null); }); },
     free() { if (off) return; off = true; queue.length = 0; live.clear(); cells.forEach(c => { c.cv.width = c.cv.height = 1; }); cells.clear(); if (src) src.free(); }

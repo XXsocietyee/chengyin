@@ -1,6 +1,6 @@
 /* 没有真图时的替身：清单就用出图那边的那一份，图按清单一格一格现画色块骰子。只给 demo 和测试用，不进小程序包。 */
-const {qm, qa, qn, nrm, ease} = require('../../run-die/engine/geom'), {drawDie, rest} = require('../engine/plain'), {waitNum} = require('../engine/art'), {dieLook} = require('../../../skins/index.js'), {mix} = require('../../../skins/color.js');
-const book = require('../../../../../../tools/run-die-film/manifest.json'), CELL = book.cell, AX = nrm([.86, .32, .4]);
+const {qm, qa, qn, nrm, ease} = require('../../../run-die/engine/geom'), {drawDie, rest} = require('../../engine/plain'), {waitNum} = require('../../engine/art'), {dieLook} = require('../../../../skins/index.js'), {mix} = require('../../../../skins/color.js');
+const book = require('../../../../../../../tools/run-die-film/manifest.json'), CELL = book.cell, AX = nrm([.86, .32, .4]);
 
 const manifest = (look, pal) => { const key = `${look}-${pal}`; return JSON.parse(JSON.stringify({...book, sets: {[key]: book.sets[key]}})); };
 const slerp = (a, b, u) => { const s = a.reduce((q, v, i) => q + v * b[i], 0) < 0 ? -1 : 1; return qn(a.map((v, i) => v + (b[i] * s - v) * u)); };

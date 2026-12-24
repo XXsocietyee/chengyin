@@ -4,7 +4,7 @@
    没有图：代码画的那颗站着等，点数一到直接出结果。 */
 const {clamp, ease, FC, NUMF, INR} = require('../../run-die/engine/geom');
 const {field, launch} = require('../../run-die/engine/roll');
-const {createPath} = require('./path'), {waitNum} = require('./art'), {drawDie, drawLabel, rest: posed, front} = require('./plain'), {mix} = require('../../../skins/color.js');
+const {createPath} = require('./path'), {waitNum} = require('./art'), {drawDie, drawLabel, rest: posed, front} = require('./plain'), {mix, BLACK} = require('../../../skins/color.js');
 const RAD = 2.05, MIN = .9, LATE = 1.6, FADE = .09, LIT = 250;
 
 const stay = new WeakMap(), others = S => { if (!stay.has(S)) stay.set(S, new Set()); return stay.get(S); };
@@ -43,7 +43,7 @@ function sprite(S, R, n) {
   /* 重写的数字是亮着的那种颜色 */
   const lit = k => color(k) || T.glow;
   /* 代码画的那颗：颜色跟着同一套规矩 */
-  const palette = k => { const c = color(k), L = B.luck, z = Math.max(dim, out) * .7, d = q => z > .01 ? mix(q, '#000000', z) : q; return {base: d(c ? mix(T.base, c, .4) : T.base), ink: d(T.ink), edge: d(c || T.edge), tone: L ? f => f <= L ? d(T.luck[L - 1]) : null : null}; };
+  const palette = k => { const c = color(k), L = B.luck, z = Math.max(dim, out) * .7, d = q => z > .01 ? mix(q, BLACK, z) : q; return {base: d(c ? mix(T.base, c, .4) : T.base), ink: d(T.ink), edge: d(c || T.edge), tone: L ? f => f <= L ? d(T.luck[L - 1]) : null : null}; };
   function look() {
     if (film) return film;
     const k = B.kind(), {n: n2, text} = B.pic(), tail = '|' + (text == null ? '' : text), g = /^wait/.test(k) ? 'wait' : k === 'crit' ? 'crit' : /^luck/.test(k) ? 'luck' : k ? 'face-' + k : 'face'; let c = k ? A.have(k, n2) : null;
