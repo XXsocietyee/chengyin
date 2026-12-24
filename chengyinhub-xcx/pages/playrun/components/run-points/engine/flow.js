@@ -15,7 +15,7 @@ const CRACK = 130, SOON = 320, LAP = 4200, SWAY = 1300;      // 骰子亮一下�
 /** io: {ui(patch), cue(who, do, args), feel(name), act(type, payload), done(detail), paint(dust) 光点变了，画一遍} */
 function createPoints(o) {
   const { clock, io } = o;
-  let p = { look: 'stardust', data: {} }, view = null, st = '', key = '', seen = 0, N = 0, caps = null, v = null, lay = null, hold = null, stop = null, ui = {}, patch = null;
+  let p = { look: 'stardust', data: {} }, view = null, st = '', key = '', seen = 0, N = 0, caps = null, v = null, lay = null, hold = null, stop = null, ui = {}, patch = null, told = null;
   let dust = null, raf = 0, last = 0, hx = 0, sway = [0, 0], touched = false, live0 = 0, rush = 1, odd = 0, count = null, walk = null;
   const L = createLine(clock, () => !!p.reduced);
   const set = q => { Object.assign(ui, q); patch = Object.assign(patch || {}, q); };
@@ -37,14 +37,15 @@ function createPoints(o) {
   function begin(r) {
     const kept = p.data && p.data.kept;      // 上次按返回时拨到哪：同一局、同一掷、加起来还对得上才用
     N = r.start.base; caps = r.caps; v = kept && kept.at === r.id + ':' + r.start.n && D.fits(kept, N, caps) ? { hp: kept.hp, sta: kept.sta, luck: kept.luck } : D.first(r.suggest, N, caps); lay = D.layout(N, view.W);
-    hold = null; sway = [0, 0]; touched = false; rush = 1; count = null; walk = null; if (raf) clock.caf(raf); raf = 0;
-    const id = r.id + ':' + r.start.n, slip = handoff.take(id), from = handoff.stand(id) || view.home, mid = { d: view.home.d - 0.4, x: 0 };
+    hold = told = null; sway = [0, 0]; touched = false; rush = 1; count = null; walk = null; if (raf) clock.caf(raf); raf = 0;
+    const id = r.id + ':' + r.start.n, slip = handoff.take(id), stood = handoff.stand(id), from = stood || view.home, mid = { d: view.home.d - 0.4, x: 0 };
+    handoff.leave('');      // 接过来就清掉：直接关掉页面再进来，不能还当成刚走到这儿
     if (slip) handoff.drift(L, slip.at, slip.u, q => set({ dust: q }));      // 刚坐扁扬起来的尘，接着散
     if (from.walk) cue('pet', 'act', 'sad');      // 它往回走到一半：不走了，直接去中间
     cue('cam', 'to', { dz: 1.2, dx: 0 }); cue('pet', 'say', '', { ms: 0 });
     set({ on: true, gone: false, w: lay.w, ...room(), go: words('go'), sent: false, knobOn: false, ready: false, hot: false });
-    /* 台上只剩它和这一条：你的碎掉，它那颗收走 */
-    if (p.reduced) { cue('die', 'smash'); cue('rival', 'vanish', 0); cue('pet', 'place', mid); shape(true); st = 'free'; draw(); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true, ready: true, hot: !loose().length }); return; }
+    /* 台上只剩它和这一条：你的碎掉，它那颗收走。退出再进来（骰子那边还没有位置）不再碎第二次，直接摆好；网页也是 */
+    if (p.reduced || !(slip || stood || (p.geo && p.geo.die))) { cue('die', 'smash'); cue('rival', 'vanish', 0); cue('pet', 'place', mid); shape(true); st = 'free'; draw(); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true, ready: true, hot: !loose().length }); return; }
     st = 'pour'; count = { hp: 0, sta: 0, luck: 0 }; walk = { from, mid, t: 0, k: 0 };
     shape(false); draw();
     cue('die', 'heat', 1); cue('rival', 'vanish', 300);
@@ -114,10 +115,13 @@ function createPoints(o) {
     L.later(260, () => { rest(); flush(); io.done({ hp: v.hp, sta: v.sta, luck: v.luck }); });
   }
 
+  /* 拨到哪报出去：松一次手报一次，再进来（关掉小程序也一样）还在那儿 */
+  function keep() { if (told === v) return; told = v; io.act('keep', { part: 'points', state: { at: key.split(':').slice(0, 2).join(':'), hp: v.hp, sta: v.sta, luck: v.luck } }); }
+
   /* 按了返回：拨到哪先报出去，手上的都停，数字、图形、按钮往下退掉（样式 .is-back）。已经交出去的不再交 */
   function quit() {
     if (st === 'back') return;
-    if (v && /^(pour|free|sent)$/.test(st)) io.act('keep', { part: 'points', state: { at: key.split(':').slice(0, 2).join(':'), hp: v.hp, sta: v.sta, luck: v.luck } });
+    if (v && /^(pour|free|sent)$/.test(st)) keep();
     st = 'back'; hold = stop = null; L.clear(); handoff.reset(); if (raf) clock.caf(raf); raf = 0;
     set({ back: true, grab: -1, hot: false, dust: [] });
     L.later(p.reduced ? FADE : BACK, () => { rest(); set({ on: false }); }, true);
@@ -148,12 +152,12 @@ function createPoints(o) {
       touch();
       const q = lay.knobs(v); let j = Math.abs(x - q[0]) <= Math.abs(x - q[1]) ? 0 : 1;
       if (q[1] - q[0] < D.GAP + 2) j = x < (q[0] + q[1]) / 2 ? 0 : 1;
-      hold = { j, off: Math.abs(x - q[j]) < 26 ? x - q[j] : 0 };
+      hold = { j, v, off: Math.abs(x - q[j]) < 26 ? x - q[j] : 0 };
       set({ grab: j }); pull(x); flush();
     },
     move(x) { if (hold && st === 'free') { pull(x); flush(); } },
-    up() { if (!hold) return; hold = null; set({ grab: -1 }); draw(); flush(); },
-    add(k) { if (st === 'pour') return hurry(); if (st !== 'free' || !D.KS.includes(k)) return; touch(); change(D.add(v, k, caps)); draw(); flush(); },
+    up() { if (!hold) return; const was = hold.v; hold = null; set({ grab: -1 }); if (st === 'free' && v !== was) keep(); draw(); flush(); },
+    add(k) { if (st === 'pour') return hurry(); if (st !== 'free' || !D.KS.includes(k)) return; touch(); if (change(D.add(v, k, caps))) keep(); draw(); flush(); },
     go() { if (st === 'pour') return hurry(); if (st !== 'free' || !ui.ready) return; send(); flush(); },
     hurry,
     /** 页面知道这次没交上去（断网、报错）：马上让玩家能再点，不用等满八秒 */

@@ -6,7 +6,7 @@ let seed = 20261223; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x
 
 function rig(r, over) {
   const clock = fakeClock(), o = Object.assign({ W: 390, H: 844, reduced: false }, over), acts = [], cues = [], feels = [], dones = [], duel = createDuel({ W: o.W, H: o.H, n: r.start.n }); let bad = 0, paints = 0;
-  const f = createPoints({ clock, io: { ui: q => { if (/NaN|undefined|Infinity/.test(JSON.stringify(q))) bad++; }, cue: (w, a, g) => cues.push([w, a, g]), feel: x => feels.push(x), act: (t, p) => acts.push([t, p]), done: d => dones.push([clock.now(), d]), paint: () => { paints++; } } });
+  const f = createPoints({ clock, io: { ui: q => { if (/NaN|undefined|Infinity/.test(JSON.stringify(q))) bad++; }, cue: (w, a, g) => cues.push([w, a, g]), feel: x => feels.push(x), act: (t, p) => { if (t !== 'keep') acts.push([t, p]); }, done: d => dones.push([clock.now(), d]), paint: () => { paints++; } } });
   f.update(Object.assign({ show: true, run: r, data: {}, geo: duel.geo() }, o));
   return { f, clock, acts, cues, feels, dones, bad: () => bad, paints: () => paints };
 }
@@ -85,7 +85,7 @@ test('藏起来、拆掉：不留定时器', () => {
 test('真组件：手指事件进，act 出', () => {
   const w = world(), m = w.mount(path.join(__dirname, '..'), { show: true, run: run({ n: 14 }), look: 'cyber' }); w.T.run(2400);
   const x = m.data.knobs[0].x, e = c => ({ touches: [{ clientX: (390 - m.data.w) / 2 + c }] }); m.call('onDown', e(x)); m.call('onMove', e(lay(m, 2))); m.call('onUp'); A.deepEqual(m.data.cols.map(c => c.n), [2, 8, 4]);
-  m.call('onAdd', { currentTarget: { dataset: { k: 'hp' } } }); m.call('onGo'); A.deepEqual(m.of('act'), [{ type: 'points', payload: { hp: 3, sta: 7, luck: 4 } }]); m.detach(); w.T.run(9000); A.deepEqual(w.left(), NONE); w.end();
+  m.call('onAdd', { currentTarget: { dataset: { k: 'hp' } } }); m.call('onGo'); A.deepEqual(m.of('act').filter(q => q.type === 'keep').map(q => q.payload.state.hp), [2, 3], '松一次手报一次'); A.deepEqual(m.of('act').filter(q => q.type !== 'keep'), [{ type: 'points', payload: { hp: 3, sta: 7, luck: 4 } }]); m.detach(); w.T.run(9000); A.deepEqual(w.left(), NONE); w.end();
 });
 const lay = (m, i) => D.layout(14, 390).knobs({ hp: i, sta: 1, luck: 1 })[0];
 test('真组件：切后台再回来、收起、拆掉，什么都不剩，分好的不丢', () => {
@@ -129,4 +129,10 @@ test('没过：折纸塞完那一下坐扁、扬尘，尘从脚边往外飘，�
     for (let i = 0; i < 130; i++) { w.T.run(16); const d = (Q || O).data.dust; if (d.length) { most = Math.max(most, d.length); const x = d.map(q => +q.css.match(/translate\(([\d.-]+)px/)[1]); wide = Math.max(wide, Math.max(...x) - Math.min(...x)); } }
     A.equal(sat, 1); A.equal(most, 4); A.ok(wide > 160 && wide < 280, String(wide)); A.deepEqual((Q || O).data.dust, []); w.end();
   }
+});
+test('退出再进来：骰子那边还没有位置，图形直接摆好，不碎第二次，上次拨的还在；正常掷完照样碎', () => {
+  const R = run({ n: 14 }), kept = { at: R.sessionId + ':14', hp: 5, sta: 5, luck: 4 }, r = rig(R, { geo: null, data: { kept } });
+  A.equal(r.f.state, 'free'); A.deepEqual(r.f.value, { hp: 5, sta: 5, luck: 4 }); A.equal(r.f.ui.ready, true); A.ok(!r.feels.includes('slam'), '又碎了一次');
+  A.deepEqual(r.cues.filter(q => q[0] === 'rival').map(q => q.slice(1)), [['vanish', [0]]]); A.equal(r.cues.filter(q => q[0] === 'cam').pop()[2][0].dz, 1.2); r.clock.run(3000); A.equal(r.f.state, 'free'); r.f.go(); A.deepEqual(r.acts, [['points', { hp: 5, sta: 5, luck: 4 }]]);
+  const n = rig(R); A.equal(n.f.state, 'pour'); n.clock.run(3000); A.ok(n.feels.includes('slam')); A.equal(n.f.state, 'free');
 });
