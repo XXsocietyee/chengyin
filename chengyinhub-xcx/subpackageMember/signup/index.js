@@ -71,7 +71,7 @@ Page({
     ticketList: [],
     imgOn: {}, imgBad: {}, currentSwiperTicket: 0, deckCmd: '', deckStrips: DECK_STRIPS, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // peek 卡带(位姿在 deck.wxs,不进 data)/ 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
     flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, // 2026-10-28 翻面入场码 + 开始游戏
-    glassWant: false, glassWait: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterShow: false, enterDim: false, enterPic: '', enterCut: false, enterWait: '', enterBar: 0, enterBox: null, enterAgain: false, // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
+    glassWant: false, glassWait: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterShow: false, enterDim: false, enterPic: '', enterCut: false, enterGo: null, enterFar: false, enterWait: '', enterBar: 0, enterBox: null, enterAgain: false, // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
     walletState: 'loading', // loading | ready | error | login | empty —— 由两条支线的状态合成
     walletErrorMsg: '',
     focusState: '',
@@ -156,7 +156,8 @@ Page({
   /* 护照演完交过来的那张票(pages/playrun/story/wallet.js 的 hand):一次用完。先拿它摆着,每一条支线读到了真的就换真的;读失败也先摆着它。
      票夹本来就在下面:原来那几张跟着留着,别的票不会先没了再出来。没有交接的,_hand 一直是空的 */
   takeHand() {
-    const h = appGlobal.walletHand;
+    const h = appGlobal.walletHand || this._leftHand();
+    appGlobal.enterTicket = null;
     if (!h) return false;
     appGlobal.walletHand = null;
     if (!h.row || h.owner !== walletOwner() || Date.now() - h.at > HAND_MS) return false;
@@ -176,11 +177,20 @@ Page({
     }
     return true;
   },
+  /* 演着进去、半路退出来的:票夹当时关了,现在是新开的一张。进去以前那张票还在内存里(subpackagePass/enter/wallet.js leave),先摆它,不出灰壳;断网也还是它。
+     这一趟走完了才退的,按走完的写 */
+  _leftHand() {
+    const e = appGlobal.enterTicket;
+    if (!e || !this._wantTopicId || String(e.topicId) !== this._wantTopicId) return null;
+    const p = appGlobal.playPage, d = (p && p.data) || {}, over = d.allDone === true && String(d.topicId) === this._wantTopicId && e.key !== '_seat';
+    return { key: e.key, row: over ? Object.assign({}, e.row, { topicCompleted: true, clearState: 'CLEARED' }) : e.row, owner: e.owner, at: Date.now() };
+  },
   /* 真的列表能换上来了没有:里头有同一条线路(场次)的票、封面也取到了;或者三路都有了结果、就是没有它。
      先对报名号,再对线路,同伴席位排最后。没到时候就给 false,屏上还是交接的那张,位置不动 */
   _handOver(real) {
     const h = this._hand, s = h.show, same = real.filter(t => routeOf(t) === s.route);
-    const t = s.id && real.find(x => exactRegistrationId(x.id) === s.id) || same.find(x => !x.wSeat) || same[0];
+    const own = this._topic || {}, more = own.state === 'loading' || (own.state === 'ready' && own.more);   // 自己的票还没读完:先到的同伴席位、别的单不顶掉屏上这张
+    const t = s.id && real.find(x => exactRegistrationId(x.id) === s.id) || !more && (same.find(x => !x.wSeat) || same[0]);
     if (t) {
       if (t.wImg && s.img && t.wImg !== s.img && h.pic !== t.wImg && typeof wx.getImageInfo === 'function') {   // 换了一张封面:先取下来
         if (h.ask !== t.wImg) { h.ask = t.wImg; const done = () => { if (this._hand === h && h.ask === t.wImg && !this._unloaded) { h.pic = t.wImg; this.rebuildTicketList(); } }; wx.getImageInfo({ src: t.wImg, success: done }); }
@@ -400,7 +410,7 @@ Page({
       const act = Number(s.ownerType) === 2;
       return {
         id: 'seat-' + s.invitationId, kind: act ? 'activity' : 'topic', wSeat: true,
-        registrationStatus: 2, paymentStatus: 2, ownerId: s.ownerId, topicId: s.topicId,
+        registrationStatus: 2, paymentStatus: 2, ownerId: s.ownerId, topicId: s.topicId, topicCompleted: s.topicCompleted === true, clearState: s.clearState,   // 老服务器没有后两格:照旧不写
         cmsTopic: act ? null : { id: s.ownerId, name: s.topicName || '', imgUrl: s.topicCover || '' },
         cmsActivity: act ? { id: s.ownerId } : null,
         wKey: 'seat-' + s.invitationId, wTitle: s.topicName || '—', wImg: s.topicCover || '',
@@ -413,7 +423,7 @@ Page({
       if (!id) return true;
       if (seen.has(id)) return false;
       seen.add(id); return true;
-    }).map(item => {
+    }).map(item => { const at = picOf(item.wImg); return at === item.wImg ? item : Object.assign({}, item, { wImg: at }); }).map(item => {
       if (!won || routeOf(item) !== won.route || (won.id && !item.wSeat && exactRegistrationId(item.id) !== won.id)) return item;
       const more = {};
       if (won.over && !item.topicCompleted) Object.assign(more, { topicCompleted: true, clearState: won.state || 'CLEARED' });
@@ -472,7 +482,7 @@ Page({
     if (!item || this.data.entering || item.wLocked) return; // F13:即将开始 / 退款中的票不能点
     if (item.wGate) { toast(xmasGate.OPEN_DAY + '开放，到时这里就能开始'); return; }
     const kind = item.kind === 'activity' ? 'activity' : 'topic';
-    if (item.wEnter && ds.go && typeof setTimeout === 'function') { this._enterGo(item, kind); return; } // 开了掷骰的主题走进场;没开的照旧往下
+    if ((item.wEnter || item.wSoft) && ds.go && typeof setTimeout === 'function') { this._enterGo(item, kind); return; } // 开了掷骰的主题走进场;没开的照旧往下
     // 2026-10-28「开始游戏」(data-go):按钮填满 → 票卡往前冲出 → 黑色铺满,再进游戏;减动效直接进
     if (!ds.go || this.data.reduced || typeof setTimeout !== 'function') { this._openTicket(item, kind); return; }
     if (this._navigating) return;
@@ -561,7 +571,7 @@ Page({
   },
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
   // z25 冒牌货:封面图加载失败时卡面原来停在黑色占位,改落票夹插画(与没封面同一张)
-  onCardImgErr(e) { const k = e && e.currentTarget && e.currentTarget.dataset.fadeKey; if (k && !this.data.imgBad[k]) this.setData({ ['imgBad.' + k]: true }) },
+  onCardImgErr(e) { const k = e && e.currentTarget && e.currentTarget.dataset.fadeKey; if (k && !this.data.imgBad[k]) { this.setData({ ['imgBad.' + k]: true }); const n = (this._imgTry = this._imgTry || {})[k] || 0; if (n < 3) { this._imgTry[k] = n + 1; setTimeout(() => { if (!this._unloaded) this.setData({ ['imgBad.' + k]: false }); }, [1000, 3000, 8000][n]); } } },
 
   onCardTap(e) {
     if (this.data.entering || Date.now() - (this._deckAt || 0) < DECK_TAP_QUIET_MS) return;
@@ -969,6 +979,7 @@ Page({
     const t = (this.data.ticketList || [])[this.data.currentSwiperTicket];
     if (this._enter && this._enter.check) this._enter.check();   // 等着的时候换了票:放下来
     if (this.data.enterAgain && (!t || t.wKey !== this._enterKey)) this.setData({ enterAgain: false });
+    if (t && t.wSoft && !this._enter && !this._softAsk && typeof require.async === 'function') { this._softAsk = true; this._enterLoad().then(() => this._enter && this._enter.peek && this._enter.peek(), () => { this._softAsk = false; }); } else if (t && t.wSoft && this._enter && this._enter.peek) this._enter.peek();   // 继续游戏、查看记录:换页那几句先取下来,点了不用现等
     if (!t || !t.wEnter || this.data.reduced || this._enterBad) { if (this._enter && !this._enter.busy) this._enter.off(); return; }
     if (this._enter) { this._enter.arm(); return; }
     if (this._enterAsk || typeof require.async !== 'function') return;
@@ -1097,7 +1108,8 @@ function ticketView(item) {
   };
   if (ownerId) view.ownerId = ownerId;
   if (item.kind === 'topic' && xmasGate.isCarol(ownerId) && !view.topicCompleted) view.wCarol = xmasGate.MEDIA;
-  if (item.kind === 'topic' && nested && nested.diceOn === true && !xmasGate.isCarol(ownerId) && !view.topicCompleted && view.wGo === '开始游戏' && Number(item.registrationStatus) !== 1) { view.wEnter = lookStyle(nested.lookJson); view.wLook = nested.lookJson || ''; } // 只有开了掷骰、还没开局的才带;继续游戏、查看记录、待支付照旧
+  if (item.kind === 'topic' && nested && nested.diceOn === true && !xmasGate.isCarol(ownerId) && !view.topicCompleted && view.wGo === '开始游戏' && Number(item.registrationStatus) !== 1) { view.wEnter = lookStyle(nested.lookJson); view.wLook = nested.lookJson || ''; } // 只有开了掷骰、还没开局的才带
+  else if (item.kind === 'topic' && nested && nested.diceOn === true && !xmasGate.isCarol(ownerId) && Number(item.registrationStatus) === 2) view.wSoft = lookStyle(nested.lookJson); // 继续游戏、查看记录:不演,拿票夹这张图盖着换页,不走黑场
   if (item.wGate) { view.wGate = true; view.wGateText = item.wGateText || ''; } // 只有圣诞票开放前才带
   if (Object.prototype.hasOwnProperty.call(item, 'wNoGame')) view.wNoGame = item.wNoGame === true;
   if (item.wSeat) {
@@ -1106,6 +1118,8 @@ function ticketView(item) {
   }
   return view;
 }
+/* 护照先取到手机里的那张封面(playrun/story/wallet.js):同一个地址就用手机里那份,第一格就有图 */
+function picOf(url) { const p = appGlobal.ticketPic; return p && url && p.url === url ? p.path : url; }
 /* 外观:look_json 的 style;没配、读不懂是星尘(与 pages/play/utils/theme-look.js 同一口径) */
 function lookStyle(json) {
   let style = '';

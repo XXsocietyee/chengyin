@@ -69,12 +69,12 @@ test('同一毫秒画两次一样；倒着放也走得通', async () => {
   assert.equal(draws(f, () => F.draw(900)), one);
 });
 
-test('等骰子：一直往前走，满 8 秒不再加，等完接着落地', async () => {
+test('等骰子：一直往前走，满 8 秒不再走、雨接着下，等完接着落地', async () => {
   const f = fake(), B = await S.back(opts(f)); B.draw(S.HOLD);
   const a = draws(f, () => B.wait(500)), b = draws(f, () => B.wait(1000));
   assert.notEqual(a, b);
   B.wait(8000); const c = draws(f, () => B.wait(8000));
-  assert.equal(draws(f, () => B.wait(20000)), c);
+  assert.notEqual(draws(f, () => B.wait(20000)), c, '请求慢，等过了 8 秒也不许停住');
   assert.ok(draws(f, () => B.draw(S.LAND)).length > 0);
 });
 

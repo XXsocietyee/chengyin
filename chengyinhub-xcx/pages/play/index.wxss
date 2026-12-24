@@ -2492,6 +2492,17 @@ page { background: var(--cy-color-bg-page); }
 .enter-in { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 890; }
 .enter-in.is-pic { background: #000; } /* ds-ok 图还没解开的那一格；票夹给了平均色就用它的 */
 .enter-in__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.enter-in.is-near1 { transform: scale(1.05); transition: transform 4s ease-out; } /* 交接图盖着的时候接着往前推,不停住 */
+.enter-in.is-near2 { transform: scale(1); transition: transform .9s ease-in-out; }
+.enter-in__go { position: absolute; border-radius: 52rpx; background: #2b2b2e; } /* ds-ok: 同票夹 .wl-start--wait */
+.enter-in__bar { position: absolute; left: 90rpx; right: 90rpx; top: 48rpx; height: 8rpx; border-radius: 4rpx; overflow: hidden; background: rgba(255,255,255,.2); } /* ds-ok */
+.enter-in__run { width: 40%; height: 100%; border-radius: 4rpx; background: #fff; transform: translateX(0); transition: transform 1.1s ease-in-out; } /* ds-ok */
+.enter-in__run.is-far { transform: translateX(150%); }
+.enter-in__say { display: block; height: 100%; line-height: 104rpx; text-align: center; font-size: 31rpx; font-weight: 700; letter-spacing: 4rpx; color: #fff; } /* ds-ok: 同票夹 .wl-start__lbl */
+.enter-in__card { position: absolute; overflow: hidden; transform: perspective(900px) scale(1) rotateY(0deg); }
+.enter-in__card.is-push { transform: perspective(900px) scale(1.045) rotateY(0deg); transition: transform 6s ease-out; }
+.enter-in.is-flip .enter-in__cv, .enter-in.is-flip .enter-in__go { opacity: 0; transition: opacity .32s ease-out; } /* 查看记录:票翻过去,底下就是护照 */
+.enter-in.is-flip .enter-in__card { transform: perspective(900px) scale(1.06) rotateY(90deg); transition: transform .4s ease-in; }
 /* 掷骰总控:压过故事流(106)和返回钮,低于地图(108)。读正文时只有它自己的按钮接手指 */
 .dice-stage, .dice-ghost { position: fixed; pointer-events: none; }
 .dice-stage { left: 0; top: 0; z-index: 107; }

@@ -207,3 +207,19 @@ test('正在拖的时候票变少：停下来还在屏中间；没变少的刷�
   const k = makeDeck(2); k.deck.touchStart(200, 400, k.clock.t); for (let i = 1; i <= 12; i++) { k.clock.t += 16; k.deck.touchMove(200 + i * 25, 400, k.clock.t); k.run(0) }
   const was = k.deck.scroll; assert.ok(was < 0); k.deck.setCards(few(2), 0); assert.equal(k.deck.scroll, was); assert.ok(k.deck.drag)
 })
+// 字条 112：走开的时候松手没收到、画下一格的回调也没来，回来卡停在两张中间，十几秒不动
+test('走开再回来（interrupt、resume）：手指按着、滑到一半、画布那一格没回话，都停回正中', () => {
+  for (const how of ['按着', '滑着']) for (const lost of [false, true]) {
+    const h = makeDeck(3), raf = h.deck.o.requestFrame; h.deck.touchStart(200, 400, h.clock.t); for (let i = 1; i <= 6; i++) { h.clock.t += 16; h.deck.touchMove(200 - i * 15, 400, h.clock.t); h.run(0) }
+    if (how === '滑着') { h.deck.touchEnd(110, 400, h.clock.t, false); h.run(32) }
+    if (lost) { h.run(16); h.deck.o.requestFrame = () => {}; h.deck.kick() }
+    h.deck.interrupt(); h.deck.o.requestFrame = raf; h.deck.resume(); h.run(1500); on(h, 3, how + lost)
+  }
+})
+// 字条 13:20 第 3 条：有一张票 6 秒了还是灰板——封面那一次没取到，后来再也没人去取
+test('封面没取到：隔 1、3、8 秒自己再取，取到了淡进来；一直取不到就停，不无限地取', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const h = makeDeck(2), asks = []; let ok = false; h.deck.attachImage = (r) => { r.hasImg = true }
+  h.deck.o.loadImage = (src, cb) => { asks.push(src); cb(ok ? { width: 4, height: 6 } : null) }; h.deck.setCards([{ wKey: 'x', wTitle: '甲', wImg: 'x.jpg' }], 0); assert.equal(asks.length, 1); assert.equal(h.deck.pending, 0, '别的票不为它等')
+  t.mock.timers.tick(1000); assert.equal(asks.length, 2); ok = true; t.mock.timers.tick(3000); assert.equal(asks.length, 3); assert.equal(h.deck.imgs['x.jpg'].hasImg, true); assert.ok(h.deck.imgs['x.jpg'].from >= 0); h.run(600); assert.ok(!h.deck.imgs['x.jpg'].from, '淡完了，和一开始就有的一样'); t.mock.timers.tick(20000); assert.equal(asks.length, 3)
+  ok = false; h.deck.setCards([{ wKey: 'y', wTitle: '乙', wImg: 'y.jpg' }], 0); t.mock.timers.tick(1000); t.mock.timers.tick(3000); t.mock.timers.tick(8000); t.mock.timers.tick(60000); assert.equal(asks.filter((s) => s === 'y.jpg').length, 4)
+})

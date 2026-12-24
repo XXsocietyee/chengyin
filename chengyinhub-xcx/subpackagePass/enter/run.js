@@ -24,6 +24,7 @@ const STEP = 50          // 一格最多走这么久，卡一下不会跳过去
 const LONG = 160         // 一直这么慢（不是偶尔卡一下）就放宽到最近几格的平均，最多这么久：不然每格 150 毫秒的手机上，两秒的进场要演六秒
 const BACK = 600         // 倒着放回去一共这么久
 const WAIT = 8000        // 等骰子最多这么久
+const LONGEST = 30000       // 请求还在路上（一个 12 秒算断）就接着等，不撤成黑底的加载页；连它一共最多这么久
 const FAST = 5           // 点一下，快进
 const SLOW = 19          // 平均一格超过这么久就降一档
 const WARM = 8           // 先看这么多格再说
@@ -45,7 +46,7 @@ function take(now) {
 }
 
 /**
- * o：kit half side raf now onEnd(怎么完的)；可选 from（从哪一刻起）、rev（一上来就倒着放）、ready()（骰子好了没有）、rise（底下那一屏要开多久才站稳，来不及就提前开）、
+ * o：kit half side raf now onEnd(怎么完的)；可选 more()（还有请求在路上，等满了也先别撤）、from（从哪一刻起）、rev（一上来就倒着放）、ready()（骰子好了没有）、rise（底下那一屏要开多久才站稳，来不及就提前开）、
  * shown()（底下画出来没有）、onLand()、vib(震法)、onLate()（等满了还没好）、lost()（画布丢了）、onBroken(错)。
  */
 function play(o) {
@@ -91,7 +92,7 @@ function play(o) {
         if (!front && !ok && next > hold && t <= hold) {
           t = hold
           waited += dt
-          if (waited >= WAIT) { late = true; if (o.onLate) o.onLate() }
+          if (waited >= WAIT && !(o.more && waited < LONGEST && o.more())) { late = true; if (o.onLate) o.onLate() }
           half.wait(waited, n)
         } else {
           const was = t
@@ -151,5 +152,5 @@ function createRest({ raf, busy, hurry, now }) {
   return { rest, off() { dead = true }, get dead() { return dead } }
 }
 
-module.exports = { KITS, kit, has, give, take, play, fade, createRest, OFF, STEP, BACK, WAIT, FADE, KEEP,
+module.exports = { KITS, kit, has, give, take, play, fade, createRest, OFF, STEP, BACK, WAIT, LONGEST, FADE, KEEP,
   get grade() { return grade }, resetGrade() { grade = 0 } }
