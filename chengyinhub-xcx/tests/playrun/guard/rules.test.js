@@ -5,7 +5,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const X = path.resolve(process.env.XCX || path.join(__dirname, '../../..')), C = path.join(X, 'pages/playrun/components');
 const { parse } = require('../m5-0/wx.js');
 const KIDS = ['choice', 'dot', 'image', 'match', 'order', 'sorting', 'spell', 'story', 'table'].map((k) => `q-${k}`), ALL = KIDS.concat('q-shell', 'run-pet');
-const read = (d, f) => fs.readFileSync(path.join(C, d, f), 'utf8');
+const BOOK = path.join(X, 'subpackagePass/run-passport'), read = (d, f) => fs.readFileSync(path.join(d === 'run-passport' ? BOOK : path.join(C, d), f), 'utf8');   // 护照住在另一个分包
 const nodes = (d) => { const L = [], go = (list, up) => list.forEach((n) => { if (!n.tag) return; L.push({ n, up }); go(n.kids, up.concat(n)); }); go(parse(read(d, 'index.wxml')), []); return L; };
 const cls = (n) => String(n.at.class || '');
 
@@ -98,7 +98,7 @@ test('playrun 的组件里没有 fixed：它会跳到页面根上比层级，骰
   layers.walk(C, /\.(wxss|wxml)$/).forEach((f) => assert.ok(!/position\s*:\s*fixed/.test(fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '')), path.relative(X, f) + ' 用了 fixed，改 absolute'));
 });
 test('playrun 里没有「外层没高度、里面全是绝对定位」：它在手机上会把里面裁没', () => {
-  layers.walk(path.join(X, 'pages/playrun'), /\.wxml$/).forEach((f) => assert.deepEqual(layers.scan(f), [], path.relative(X, f)));
+  [path.join(X, 'pages/playrun'), BOOK].flatMap((d) => layers.walk(d, /\.wxml$/)).forEach((f) => assert.deepEqual(layers.scan(f), [], path.relative(X, f)));
   // 当时出事的那两处，查得出来
   const css = layers.sheet('.a { position: absolute; top: 0; bottom: 0; } .on { position: absolute; top: 0; bottom: 0; } .rs { color: red; }'), look = (x) => layers.flat(parse2(x), css, (t) => (t === 'run-pet' ? ['position: absolute'] : null)).length;
   assert.equal(look("<view class=\"{{over ? 'on' : ''}}\"><run-pet /></view>"), 1); assert.equal(look('<view class="on"><run-pet /></view>'), 0);
@@ -140,19 +140,13 @@ test('故事页里掷骰的层：层级写死的数，fixed 不套 fixed，盖�
   ROOT.forEach((c) => named(c).forEach((x) => { assert.equal(x.up.length, 0, c + ' 要直接挂在页面根上'); assert.ok(fixed(x.n), c); }));
   const lost = named(TOP); assert.equal(lost.length, 1); assert.deepEqual(lost[0].up.map((n) => n.attrs.class.split(' ')[0]), ['play'], '挂到根上就会压住章节门、背包'); assert.ok(fixed(lost[0].n));
   IN.concat(FLOW).forEach((c) => named(c).forEach((x) => { assert.ok(!fixed(x.n), c); assert.ok(x.up.some((n) => has(n, 'chfull')), c + ' 在故事页里面'); }));
-  const z = (c) => +last(PCSS[c], 'z-index');
+  const z = (c) => +last(PCSS[c], 'z-index'), got = L.find((x) => x.n.tag === 'proto-sheets' && !x.up.length);
   assert.ok(z('dice-lost') > z('chfull') && z('dice-bar') > z('dice-stage'));
-  assert.ok(!L.some((x) => x.n.tag === 'proto-sheets' && !x.up.length), '「获得」只出宠物模式自己那一张，页面根上不再放第二份');
+  assert.ok(+last(got.d, 'z-index') > z('dice-stage'), '「获得」小卡的外壳要高过总控：写在组件里面的层级出不来');
 });
 test('.play 里面的弹层压不过根上的总控：手机上它们开着时总控要让开', () => {
   const stage = named('dice-stage').find((x) => x.n.kids.some((k) => k.tag === 'run-stage')), hid = /\{\{storyMap \|\| sky && \(((?:[^()])*)\)/.exec(stage.n.attrs.class); assert.ok(hid);
   const over = hid[1].split('||').map((s) => s.trim());
   // 会盖在故事页上面的：章节门、路线图、各张半屏和弹窗。新加一种，这里和页面上都要加
-  ['routeFly.show', 'chapterGate.show', 'sessionToolsOpen', 'sheet.show', 'mapPopup.show', 'storyTasks.show', 'kitStart.show', 'casebook.show', 'clueDrawer.show', 'evidence.show', 'cast.bill.show', 'cast.card.show', 'playKit.show && playKit.pop'].forEach((k) => assert.ok(over.includes(k), k + ' 开着时总控没让开'));
-  // 背包、状态卡、设置和各站奖励：掷骰的主题里挂在总控后面、浮在上面（dg-gear），总控不许再藏，藏了宠物模式后面就成了故事页
-  ['pSheet', 'themeBackpackOpen', 'journeyRewards.show', 'charOv.show', 'scoreOv.show'].forEach((k) => assert.ok(!over.includes(k), k + ' 开着时总控不该藏'));
-  const top = named('play-over')[0], at = (c) => L.indexOf(named(c)[0]); assert.equal(top.up.length, 0); assert.equal(top.n.attrs['wx:if'], '{{dice.ready}}');
-  assert.ok(at('play-over') > L.indexOf(stage) && at('play-over') > at('dice-bar')); assert.ok(+last(PCSS['play-over'], 'z-index') > +last(PCSS['dice-bar'], 'z-index'));
-  const page = fs.readFileSync(path.join(PLAY, 'index.wxml'), 'utf8'), over2 = page.slice(page.indexOf('class="play play-over'));
-  ['theme-backpack.wxml', 'play-overlays.wxml'].forEach((f) => { assert.ok(page.includes(`<block wx:if="{{!dice.ready}}"><include src="${f}" /></block>`), f); assert.equal(over2.split(`src="${f}"`).length, 2, f); });
+  ['pSheet', 'themeBackpackOpen', 'routeFly.show', 'chapterGate.show', 'sessionToolsOpen', 'sheet.show', 'mapPopup.show', 'storyTasks.show', 'kitStart.show', 'casebook.show', 'journeyRewards.show', 'clueDrawer.show', 'evidence.show', 'cast.bill.show', 'cast.card.show', 'charOv.show', 'scoreOv.show', 'playKit.show && playKit.pop'].forEach((k) => assert.ok(over.includes(k), k + ' 开着时总控没让开'));
 });

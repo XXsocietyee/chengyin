@@ -59,9 +59,10 @@ test('到站扔球：怎么甩都停在它站的那一侧、东西前面，一�
     A.ok(n < 900, '没叼回来'); A.deepEqual(x.e.errors, [])
   }
 })
-test('捡到东西只出一张提示：组件自己那张，有图有字；页面不再放第二份', async () => {
-  const P = path.join(XCX, 'pages/play'), all = ['dice-top.wxml', 'utils/dice-pet.js', 'utils/dice-run.js'].map((f) => fs.readFileSync(path.join(P, f), 'utf8')).join('\n'); A.doesNotMatch(all, /dice\.got|put\(\{ got|got: null/); A.doesNotMatch(all, /reward="\{\{dice/)
-  const x = await open('strike', { road: 1 }); x.i.props({ data: { leg: { ...x.s.data.data.leg, m: 100 }, anchor: 1, art: { base: 'x' } } }); for (let i = 0; i < 700 && !x.s.data.held; i++) await x.wait(16); await x.wait(700); x.s.tapHeld(); await x.wait(100); A.equal(x.i.find((n) => /rm__gain/.test(n.at.class || '')).length, 1); A.match(x.i.text(), /获得 指针/)
+test('捡到东西只出一张提示：页面那一队出，带图；组件自己不再放第二份', async () => {
+  const x = await open('strike', { road: 1 }), acts = []; x.i.props({ data: { leg: { ...x.s.data.data.leg, m: 100 }, anchor: 1, art: { base: 'x' } } }); const fire = x.s.fireAct; x.s.fireAct = function (t, p) { acts.push([t, p]); return fire.call(this, t, p) }
+  for (let i = 0; i < 700 && !x.s.data.held; i++) await x.wait(16); await x.wait(700); x.s.tapHeld(); await x.wait(100); A.doesNotMatch(x.i.text(), /获得/)
+  const got = acts.filter((a) => a[0] === 'pet.take'); A.equal(got.length, 1); A.equal(got[0][1].part, 'hand'); A.match(got[0][1].art, /hand/)
 })
 test('气泡：最高只到「故事 / 它」那一排下面；它跳的时候气泡一动不动，也不盖它的脸', async () => {
   for (const [w, h] of SIZES) for (const pet of PETS) for (const top of [93, 161]) {

@@ -11,6 +11,9 @@
     "q-shell": "../q-shell/index",
     "run-feel": "../run-feel/index",
     "story-ending": "../story-ending/index",
-    "run-passport": "../run-passport/index"
+    "run-passport": "/subpackagePass/run-passport/index"
+  },
+  "componentPlaceholder": {
+    "run-passport": "view"
   }
 }

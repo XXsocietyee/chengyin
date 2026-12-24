@@ -46,7 +46,7 @@ test('层级：手机上宠物模式开着面板骰子层不藏、压到面板�
     const l = list({ sky, ...d }), at = (f) => l.filter((x) => f(x)), stage = at((x) => /dice-stage/.test(x[1]))
     assert.equal(stage.length, 1); if (sky) { assert.doesNotMatch(stage[0][1], /is-hid/, '骰子层藏了，后面会露出故事页'); assert.match(stage[0][1], /is-low/, '骰子层没压低，会盖住面板') }
     assert.equal(at((x) => /dice-bar/.test(x[1])).length, 1, '顶栏还在')
-    for (const tag of ['bag', 'char', 'proto-sheets']) assert.equal(at((x) => x[0] === tag).length, 1, tag)
+    for (const tag of ['bag', 'char']) assert.equal(at((x) => x[0] === tag).length, 1, tag)
   }
   const off = list({ dice: { on: false } }); for (const tag of ['bag', 'char', 'proto-sheets']) assert.equal(off.filter((x) => x[0] === tag).length, 1)
   const css = read('index.wxss'), low = /\.dice-stage\.is-low[^{]*\{[^}]*z-index: (\d+)/.exec(css)[1], up = /\.dice-stage \{[^}]*z-index: (\d+)/.exec(css)[1]; assert.ok(+low < +up && +low <= 106)

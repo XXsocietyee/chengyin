@@ -95,7 +95,7 @@ function faceStyle(pet, url, look) {
 /** page 故事页；put 写 dice.*；soon 给分包入口带出来的 petKit（句子、东西的名字、地的颜色、图的网址） */
 function create(page, put, soon) {
   let cheered = 0   // 刚从题里回来，已经替这一站高兴过了
-  let K, lines, last, run, key, closing, tucked, dead, scene = '', first = true, turn = 0
+  let K, lines, last, run, key, closing, tucked, dead, scene = '', first = true, turn = 0, want = false   // want：点了头像，总控这会儿还不能开（成品图在往回飞），记着
   const m0 = {}   // 每一站头一次量到有多远，当这一段的全长
   const seen = {}   // 每一站最后一次量到的：定位丢了接着用，不忽然变成到了
   const got = {}   // 这一趟捡到过哪几站的零件。和网页一样只记在手机里，关掉就忘
@@ -192,9 +192,21 @@ function create(page, put, soon) {
     pill()
   }
 
-  const open = () => { if (scene === 'story') page._diceStage.tell('pet-open') }
+  const keepTap = (on) => { if (want !== on) { want = on; put({ held: on }) } }
+  /** 点头像。总控没马上开的只记一次，它能开了自己进；中途按了返回、去做别的就作废 */
+  function open() {
+    if (scene === 'story') { page._diceStage.tell('pet-open'); keepTap(scene === 'story') }
+  }
+  /** 总控说到哪一场了：等着的那一下这时候再试一次，还不行就算了 */
+  function told(v) {
+    view(v)
+    if (!want) return
+    if (scene !== 'story') keepTap(false)
+    else if (v.scene === 'story') later(() => { if (want && scene === 'story') { page._diceStage.tell('pet-open'); keepTap(false) } }, 0)
+  }
   /** 回故事：先一起淡，再让它自己收 */
   function close() {
+    keepTap(false)
     const c = part('#run-pet-mode')
     if (closing) return true
     if (scene !== 'pet') return false
@@ -205,9 +217,12 @@ function create(page, put, soon) {
     later(() => { closing = false; if (scene === 'pet') c.back() }, 450)
     return true
   }
-  /** 捡到了。提示由宠物模式自己那张小卡出（有图有字），这里只记下 */
-  function take({ stop }) {
+  /** 「获得」和背包的排同一队：宠物模式盖着时挂在它上面这一份，走完清掉（罗盘卡看见它还在就不出来） */
+  page._gainOver = (card) => { if (card ? scene !== 'pet' : !page.data.dice.got) return false; put({ got: card }); return true }
+  function take({ stop, part: id, art }) {
     got[run.sessionId + '-' + stop] = 1
+    const n = K && K.things.PN[id]
+    if (n) page._showGains([{ t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0], ...(art ? { art } : null) }])   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
     locate()
   }
   /** 「边走边听」：看故事时收成小圆就去左边，别的场面不出来；做题时页面自己把它淡掉（网页 run.css:29） */
@@ -216,7 +231,7 @@ function create(page, put, soon) {
     if (w.on && (w.ms || '') !== ms) page.setData({ 'walkPill.ms': ms })
   }
   return {
-    view, locate, open, close, pill, back: close, bag: () => page.openThemeBackpack(),
+    view: told, locate, open, close, pill, back: close, bag: () => page.openThemeBackpack(),
     run(next) {
       const k = next && next.road ? next.road.now + ',' + next.road.over : key, moved = key && k !== key
       run = next; key = k

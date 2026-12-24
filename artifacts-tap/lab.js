@@ -1,7 +1,7 @@
 'use strict';
 // 护照那四本和 film.js 直接跑在浏览器里：假的钟，真的 WebGL。ms.js、same.js 用。站名、照片都是编的
-const BOOKS = { survival: require('../chengyinhub-xcx/pages/playrun/components/run-passport/survival.js'), paper: require('../chengyinhub-xcx/pages/playrun/components/run-passport/paper.js'), stardust: require('../chengyinhub-xcx/pages/playrun/components/run-passport/stardust.js'), cyber: require('../chengyinhub-xcx/pages/playrun/components/run-passport/city.js') };
-const F = require('../chengyinhub-xcx/pages/playrun/components/run-passport/film.js');
+const BOOKS = { survival: require('../chengyinhub-xcx/subpackagePass/run-passport/survival.js'), paper: require('../chengyinhub-xcx/subpackagePass/run-passport/paper.js'), stardust: require('../chengyinhub-xcx/subpackagePass/run-passport/stardust.js'), cyber: require('../chengyinhub-xcx/subpackagePass/run-passport/city.js') };
+const F = require('../chengyinhub-xcx/subpackagePass/run-passport/film.js');
 const { fakeClock } = require('../chengyinhub-xcx/pages/playrun/core/clock.js');
 const { passport } = require('../chengyinhub-xcx/pages/playrun/components/run-passport/model.js');
 const { skin, rgb } = require('../chengyinhub-xcx/pages/playrun/skins/index.js');

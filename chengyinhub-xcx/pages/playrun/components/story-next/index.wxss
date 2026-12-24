@@ -1,0 +1,103 @@
+/* 罗盘卡。尺寸、字号、毫秒照网页 proto/run/src/next.css，用 px：卡宽是屏宽减 32，罗盘 46，四套只在料子上不同 */
+.nc-root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; font-family: var(--pr-ui); color: var(--nk); transition: opacity .22s; } /* ds-ok 照网页 */
+.nc-root.is-off { opacity: 0; }
+.nc-roll { position: absolute; left: 0; top: 0; width: 46px; height: 46px; pointer-events: none; }
+.nc { position: absolute; left: 0; top: 0; width: 46px; height: 46px; pointer-events: auto; }
+.is-off .nc, .is-off .nc__b, .is-off .nc__dial { pointer-events: none; }
+.nc__body, .nc__glass, .nc__clip, .nc__art { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.nc__body { transition: transform .12s; }
+.nc.is-down .nc__body { transform: scale(.985); }
+.is-at-dial .nc.is-down .nc__body { transform: scale(.93); }
+.nc__clip { overflow: hidden; border-radius: 23px; pointer-events: none; }
+.nc__glass { border-radius: 23px; pointer-events: none; }
+.nc__plain { background: var(--nc-card); }
+.nc__disc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+.nc__mid { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 23px; opacity: 0; pointer-events: none; background: var(--nc-card); }
+.nc--stardust .nc__mid { background: linear-gradient(170deg, rgba(214,228,255,.3), rgba(190,208,240,.1)); box-shadow: inset 0 0 0 1.2px rgba(255,255,255,.4); } /* ds-ok */
+.nc--paper .nc__mid { box-shadow: inset 0 0 0 1px rgba(255,250,240,.6); } /* ds-ok */
+.nc--survival .nc__mid { background: linear-gradient(172deg, #565c5c, #363b3c 38%, #2a2e30 62%, #3c4142); box-shadow: inset 0 0 0 1.2px rgba(230,236,234,.42); } /* ds-ok */
+.nc--cyber .nc__mid { box-shadow: inset 0 0 0 1.4px var(--nc-rim), 0 0 10px var(--nc-rim); } /* ds-ok */
+.nc__art { opacity: 0; pointer-events: none; }
+/* 一张成图切成四块，各贴着自己的角：长大的时候边和角不变形，长到头正好拼回整张 */
+.nc__q { position: absolute; overflow: hidden; }
+.nc__q--tl { left: -12px; top: -12px; right: 23px; bottom: 23px; }
+.nc__q--tr { right: -12px; top: -12px; width: 35px; bottom: 23px; }
+.nc__q--bl { left: -12px; bottom: -12px; right: 23px; height: 35px; }
+.nc__q--br { right: -12px; bottom: -12px; width: 35px; height: 35px; }
+.nc__im { position: absolute; }
+.nc__im--tl { left: 0; top: 0; } .nc__im--tr { right: 0; top: 0; } .nc__im--bl { left: 0; bottom: 0; } .nc__im--br { right: 0; bottom: 0; }
+.nc__sh { position: absolute; left: 3px; top: 3px; right: 4px; bottom: 5px; border-radius: 23px; pointer-events: none; }
+
+.nc__dial { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: auto; }
+.nc__dial.is-hit .nc__f { opacity: .7; }
+.nc__hit { position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; }
+.nc__f, .nc__pin { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.nc__ptr { transition: opacity .25s, transform .3s cubic-bezier(.2,.8,.2,1); }
+.nc__hub { transition: opacity .25s; }
+.nc__here { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--nh); transform: scale(0); transition: transform .42s cubic-bezier(.3,1.4,.5,1); }
+.nc__ping { position: absolute; left: 0; top: 0; width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 2px var(--nh); opacity: 0; }
+.is-near .nc__here { transform: scale(1); }
+.is-near .nc__ping { animation: nc-here 1.8s cubic-bezier(.2,.8,.2,1) 3; }
+@keyframes nc-here { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(3); } }
+.is-near .nc__ptr { opacity: 0; transform: scale(.3); }
+.is-near .nc__hub, .is-noloc .nc__ptr { opacity: 0; }
+
+.nc__in { position: absolute; left: 0; top: 0; box-sizing: border-box; padding: 0 14px 0 86px; display: flex; flex-direction: row; align-items: center; }
+.nc__t { flex: 1; min-width: 0; margin-right: 10px; opacity: 0; }
+.nc__n { font-size: 17px; line-height: 1.28; font-weight: 700; }
+.nc__m { margin-top: 6px; font-size: 14px; line-height: 1; font-weight: 500; opacity: .8; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nc__a { flex: none; display: flex; flex-direction: row; transform-origin: 100% 50%; opacity: 0; }
+.nc__b { position: relative; box-sizing: border-box; height: 44px; min-width: 84px; padding: 0 16px; border-radius: 22px; display: flex; flex-direction: row; align-items: center; justify-content: center; font-size: 16px; line-height: 1; font-weight: 700; white-space: nowrap; pointer-events: auto; transition: transform .1s, opacity .1s; }
+.is-at-dial .nc__b { pointer-events: none; }
+.nc__b.is-hit { transform: scale(.94); opacity: .86; }
+.nc__go { background: var(--nh); color: var(--no); }
+.nc__me { background: var(--me); color: var(--nk); }
+/* 没给定位：名字一行，两颗按钮一行 */
+.is-noloc .nc__in { flex-direction: column; align-items: stretch; justify-content: center; }
+.is-noloc .nc__t { flex: none; margin: 0 0 9px; }
+.is-noloc .nc__a { flex-direction: row-reverse; }
+.is-noloc .nc__b { flex: 1; min-width: 0; padding: 0 8px; }
+.is-noloc .nc__go { margin-right: 8px; }
+.is-back .nc__me { background: var(--nh); color: var(--no); }
+.is-back .nc__go { background: var(--me); color: var(--nk); }
+.is-small .nc__in { padding: 0 10px 0 72px; }
+.is-small .nc__t { margin-right: 8px; }
+.is-small.is-noloc .nc__t { margin-right: 0; }
+.is-small .nc__n { font-size: 16px; }
+.is-small .nc__b { min-width: 76px; padding: 0 12px; }
+.is-small.is-noloc .nc__b { min-width: 0; padding: 0 8px; }
+.is-small.is-late .nc__b { padding: 0 6px; }
+/* 还没回话：三个点 */
+.nc__p { width: 6px; height: 6px; margin: 0 3px; border-radius: 50%; background: var(--no); animation: nc-dot .9s ease-in-out infinite; }
+.nc__me .nc__p { background: var(--nk); }
+.is-back .nc__me .nc__p { background: var(--no); }
+.nc__p--1 { animation-delay: .15s; } .nc__p--2 { animation-delay: .3s; }
+.is-off .nc__p { animation: none; }
+@keyframes nc-dot { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+
+.nc__lab { position: absolute; width: 120px; text-align: center; font-size: 13px; line-height: 1; font-weight: 700; color: var(--lab); white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 0 6px var(--labg), 0 0 12px var(--labg); opacity: 0; transition: opacity .1s; }
+.is-at-dial .nc__lab { opacity: 1; transition: opacity .15s .12s; }
+.nc-seat { position: absolute; width: 46px; height: 46px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--pr-line); opacity: .7; transition: opacity .3s; }
+.is-at-dial .nc-seat { opacity: 0; }
+
+.nc--stardust .nc__glass { -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
+.nc--paper .nc__sh { box-shadow: 0 1px 2px rgba(40,26,8,.35), 0 8px 14px rgba(40,26,8,.28); } /* ds-ok */
+.nc--paper .nc__n, .nc--paper .nc__m, .nc--paper .nc__b { font-family: var(--pr-face); font-weight: 400; } /* 网页的楷体只有一种粗细 */
+.nc--paper .nc__n { font-size: 18px; }
+.nc--paper.is-small .nc__n { font-size: 16px; }
+.nc--paper .nc__m { font-size: 15px; opacity: .9; }
+.nc--paper .nc__b { border-radius: 3px; }
+.nc--survival .nc__sh { box-shadow: 0 6px 12px rgba(0,0,0,.45); }
+.nc--survival .nc__n { text-shadow: 0 1px 0 rgba(0,0,0,.6); }
+.nc--survival .nc__b { border-radius: 6px; }
+.nc--survival .nc__go { box-shadow: inset 0 1px 0 rgba(255,232,205,.65), inset 0 -2px 0 rgba(90,36,0,.45); } /* ds-ok */
+/* 切角：手机上没有 clip-path，用两道渐变各切一角 */
+.nc--cyber .nc__b { border-radius: 0; background: none; }
+.nc--cyber .nc__go { background: linear-gradient(225deg, transparent 7.07px, var(--nh) 7.07px) top / 100% 50% no-repeat, linear-gradient(45deg, transparent 7.07px, var(--nh) 7.07px) bottom / 100% 50% no-repeat; }
+.nc--cyber .nc__me { background: linear-gradient(225deg, transparent 7.07px, var(--me) 7.07px) top / 100% 50% no-repeat, linear-gradient(45deg, transparent 7.07px, var(--me) 7.07px) bottom / 100% 50% no-repeat; }
+.nc--cyber.is-back .nc__me { background: linear-gradient(225deg, transparent 7.07px, var(--nh) 7.07px) top / 100% 50% no-repeat, linear-gradient(45deg, transparent 7.07px, var(--nh) 7.07px) bottom / 100% 50% no-repeat; }
+.nc--cyber.is-back .nc__go { background: linear-gradient(225deg, transparent 7.07px, var(--me) 7.07px) top / 100% 50% no-repeat, linear-gradient(45deg, transparent 7.07px, var(--me) 7.07px) bottom / 100% 50% no-repeat; }
+
+/* 减弱动态：直接换，不弹 */
+.is-still, .is-still .nc__body, .is-still .nc__ptr, .is-still .nc__here, .is-still .nc__hub, .is-still .nc__lab, .is-still .nc-seat, .is-still .nc__b { transition: none; }
+.is-still .nc__ping, .is-still .nc__p { animation: none; }

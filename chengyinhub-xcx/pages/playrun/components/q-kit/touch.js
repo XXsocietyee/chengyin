@@ -73,6 +73,8 @@ function edge(methods, names, taps) {
     const g = book(this), ch = each(e && e.changedTouches);
     ch.forEach((t) => { if (g.dead.delete(t.identifier)) g.free = true; });
     if (g.hold && ch.length && !has(ch, g.hold.id)) return undefined;
+    if (g.hold && !ch.length) g.dead.add(g.hold.id);   // 切出去的：那根还没抬，回来抬起时补的 tap 也不算
+    if (e) g.foul = e.timeStamp;
     g.hold = null;
     return was[cancel].call(this, e);
   };

@@ -95,6 +95,7 @@ image.tb-avatar{background:transparent}
 .pb-clue__img { aspect-ratio: 4 / 3; height: auto; }
 .pb-clue > image:not(.pb-clue__img) { display: block; width: 100%; margin-top: 12rpx; }
 .look-dice .tb-group.is-none { display: none; } /* 空的一组也占下边距 */
+.look-dice .pb-clue { width: 100%; }
 .look-dice .pb-clue > .tb-clue-copy { margin-top: 0; font-weight: 500; color: var(--lkp-ink, var(--lk-ink)); } /* 原型 .bag2__clue span:上下各 9 */
 .pb-cl-empty { padding: 35rpx 15rpx 15rpx; } /* ds-ok 原型 .bag2__empty b 16px */
 

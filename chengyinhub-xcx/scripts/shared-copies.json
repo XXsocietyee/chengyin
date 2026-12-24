@@ -794,6 +794,47 @@
       "copies": [
         "subpackagePass/run"
       ]
+    },
+    {
+      "name": "run-passport-lib",
+      "source": "pages/playrun",
+      "files": [
+        "core/assets.js",
+        "core/base-behavior.js",
+        "core/canvas.js",
+        "core/clock.js",
+        "core/die-mini.js",
+        "core/look.js",
+        "core/tint.js",
+        "skins/color.js",
+        "skins/cta.wxss",
+        "skins/row.js",
+        "skins/table.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "subpackagePass/run-passport/lib"
+      ],
+      "trim": {
+        "subpackagePass/run-passport/lib": {
+          "core/assets.js": {
+            "exports": [
+              "createAssets"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "run-passport-model",
+      "source": "pages/playrun/components/run-passport",
+      "files": [
+        "model.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "subpackagePass/run-passport/lib"
+      ]
     }
   ]
 }

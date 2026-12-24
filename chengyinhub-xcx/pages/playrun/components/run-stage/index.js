@@ -19,6 +19,7 @@ const { store } = require('../run-pet/store.js');
 
 const SLOW = 8000, HOLD = 35000; // HOLD：掷、再掷、认了，和 run-duel 的 NET.wait 一样长
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
+const BOOK = 15000; // 护照在 subpackagePass，没下完先摆着两面空纸（.rs__book），轮到它以后等这么久
 const HANDS = ['run-duel', 'run-points', 'run-ball']; // 有 fail() 的
 const GEO = ['run-open', 'run-points', 'run-ball']; // 要知道骰子和宠物站在哪的
 const TELL = { start: 'run-duel', roll: 'run-duel', reroll: 'run-duel', accept: 'run-duel', points: 'run-points', heal: 'run-ball' }; // 哪一步的等待归谁画
@@ -250,7 +251,7 @@ Component({
     /* ---------- 钟 ---------- */
     _ring() {
       if (this._away) return;
-      const want = this._v.timers.concat(this._v.parts.map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: MOUNT, part: p.name })));
+      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: p.name === 'run-passport' ? BOOK : MOUNT, part: p.name })));
       const keys = want.map((t) => t.key);
       Object.keys(this._bells).forEach((k) => { if (!keys.includes(k)) this._mute(k); });
       want.forEach((t) => {
@@ -269,7 +270,7 @@ Component({
     /* ---------- 出错和断网 ---------- */
     _listen() {
       this._err = (e) => {
-        const m = /playrun\/components\/([\w-]+)\//.exec(String((e && (e.stack || e.message)) || e));
+        const m = /(?:playrun\/components|subpackagePass)\/([\w-]+)\//.exec(String((e && (e.stack || e.message)) || e));
         const part = m && this._v && this._v.parts.find((p) => p.name === m[1]);
         if (part) this._go({ type: 'broken', part: part.name });
       };

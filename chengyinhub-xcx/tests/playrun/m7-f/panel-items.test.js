@@ -139,6 +139,20 @@ test('PN-017 接了没做完的支线算任务，没接的不出现', () => {
   assert.deepEqual(side(run('走故事', { side: null })), []);
 });
 
+test('PN-021 背包得的和宠物捡的「获得」排一队，不叠着；宠物模式里挂到上面那一份，走完清掉', async () => {
+  const p = rig.page({ nodes: nodes(1), dice: { on: true, scene: 'read' } }), seen = [], set = p.setData, wait0 = global.setTimeout, fire = [];
+  p._gainOver = (card) => { if (card ? p.data.dice.scene !== 'pet' : !p.data.dice.got) return false; p.setData({ 'dice.got': card }); return true; };
+  p.setData = function (v, cb) { ['pReward', 'dice.got'].forEach((k) => { if (k in v) seen.push([k, v[k] && v[k].t]); }); if ('dice.got' in v) this.data.dice.got = v['dice.got']; return set.call(this, v, cb); };
+  global.setTimeout = (f, ms) => (ms > 3000 ? (fire.push(f), 1) : wait0(f, ms));
+  try {
+    p._showGains([{ t: '获得 护身符' }]); p._showGains([{ t: '获得 灯泡' }, { t: '获得 明信片' }]);
+    assert.deepEqual(seen, [['pReward', '获得 护身符']]);
+    p.data.dice.scene = 'pet'; fire.shift()(); assert.deepEqual(seen.at(-1), ['dice.got', '获得 灯泡']); assert.equal(seen.length, 2);
+    p.data.dice.scene = 'read'; fire.shift()(); assert.deepEqual(seen.slice(2), [['dice.got', null], ['pReward', '获得 明信片']]);
+    fire.shift()(); assert.equal(fire.length, 0); assert.equal(p.data.dice.got, null);
+  } finally { global.setTimeout = wait0; }
+});
+
 test('PN-018 线索：大字是内容，小字是谁给的；宠物名字跟着这一局', () => {
   const clues = [{ id: 'c', name: '明信片', blocks: [{ source: '簿子上的名字', text: '我丢了一盘带子。' }] }, { id: 'd', name: '船笛', content: '响了两声。' }, { id: 'e', name: '空的', blocks: [] }];
   for (const [pet, name] of Object.entries({ peng: '阿蓬', douya: '豆芽', gudu: '咕嘟', mashu: '麻薯', mian: '绵绵' })) {

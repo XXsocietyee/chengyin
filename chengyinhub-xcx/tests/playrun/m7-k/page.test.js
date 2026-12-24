@@ -24,7 +24,7 @@ test('没开掷骰：节点、样式、字一个不多一个不少，不取分�
   const n = fetched.length, w = await open({ topic: 9, dice: false }); t.after(() => w.close()); await w.enter()
   assert.equal(fetched.length, n); assert.deepEqual(w.log.filter((l) => l.includes('/check/run/')), []); assert.deepEqual(w.page.data.dice, { on: false }); assert.equal(w.page._dicePet, undefined)
   // 把所有认 dice 的写法从模板里抹掉，就是没加这些以前的模板；两份画出来要一样
-  const clean = page.replace(/ && !dice\.on/g, '').replace(/\{\{!dice\.way\}\}/g, '{{true}}').replace(/ (bindtouchstart|bindtouchend)="\{\{dice[^"]*"/g, '').replace(/\{\{((?!\}\})[\s\S])*?\}\}/g, (m) => (/\bdice\./.test(m) && !/dice\.(mid|end|side|more|echo|ready|lock)\b/.test(m) ? (/^\{\{!?dice/.test(m) || /\? /.test(m) ? '' : m) : m)).replace(/wx:if=""/g, 'wx:if="{{false}}"')
+  const clean = page.replace(/ && !dice\.on/g, '').replace(/dice\.sum \|\| /g, '').replace(/\{\{!dice\.way\}\}/g, '{{true}}').replace(/ (bindtouchstart|bindtouchend)="\{\{dice[^"]*"/g, '').replace(/\{\{((?!\}\})[\s\S])*?\}\}/g, (m) => (/\bdice\./.test(m) && !/dice\.(mid|end|side|more|echo|ready|lock)\b/.test(m) ? (/^\{\{!?dice/.test(m) || /\? /.test(m) ? '' : m) : m)).replace(/wx:if=""/g, 'wx:if="{{false}}"')
   assert.ok(clean.length < page.length - 900)
   const d = { ...w.page.data, lookOn: true, lookClass: 'look--cyber', companionInfo: { name: '伴', idle: 'a.png' }, storyMap: false, sky: false, kitReady: true, walkPill: { voice: 'v', on: 1, min: true } }
   const a = drawn(page, d), b = drawn(clean, d); assert.deepEqual(a, b); assert.ok(a.length > 40); assert.deepEqual(a.filter((s) => /dice-|onDice/.test(s)), [])
@@ -65,7 +65,8 @@ test('挖到零件：出「获得」、记住、下次进来不再挖；下一�
   p.setData({ nextNode: { ...p.data.nextNode, lat: 31.2, lng: 121.4 } }); p._loc = { latitude: 31.202, longitude: 121.4 }; p._dicePet.run(run)
   const leg = d().page.petMode.leg; assert.deepEqual([leg.thing, leg.part, leg.carry, leg.stop, leg.got, leg.done, leg.arrived], ['gate', 'key', 'note', 1, false, false, false]); assert.ok(leg.m > 200 && leg.m < 240); assert.equal(leg.m0, leg.m)
   p._loc = { latitude: 31.201, longitude: 121.4 }; p._dicePet.locate(); assert.ok(d().page.petMode.leg.m < 120); assert.equal(d().page.petMode.leg.m0, leg.m, '一共几米不变')
-  p.onDicePage({ detail: { type: 'pet.take', payload: { stop: 1, part: 'key' } } }); assert.ok(!d().got); assert.ok(!drawn(page, { ...p.data, dice: { ...d(), scene: 'pet' } }).some((x) => x.includes('铜钥匙')), '宠物模式自己出一张，页面不再出一样的'); assert.equal(d().page.petMode.leg.got, true)
+  p.onDicePet({ currentTarget: { dataset: { do: 'open' } } }); await w.until(() => w.scene === 'pet', '宠物模式');
+  p.onDicePage({ detail: { type: 'pet.take', payload: { stop: 1, part: 'key' } } }); { const { k, ...card } = d().got; assert.ok(k); assert.deepEqual(card, { t: '获得 铜钥匙', s: '第 1 站用', g: '铜' }) } { const all = drawn(page, { ...p.data, dice: { ...d(), scene: 'pet' } }); assert.ok(all.findIndex((x) => /^proto-sheets/.test(x) && x.includes('铜钥匙')) > all.findIndex((x) => x.includes('id":"diceStage')), '提示挂在宠物模式上面') } assert.equal(d().page.petMode.leg.got, true)
   p._dicePet.run({ ...run, deeds: [1] }); assert.equal(d().page.petMode.leg.done, true); p._dicePet.run({ ...run, leg: null, road: { ...run.road, now: null, over: true } }); assert.equal(d().page.petMode.leg, null)
 })
 

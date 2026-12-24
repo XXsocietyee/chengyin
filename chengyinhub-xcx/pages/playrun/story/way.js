@@ -52,7 +52,7 @@ function methods({ trail, resume, toast, land }) {
     /* ---------- 下一站的地图卡（网页 base.html nextCard） ---------- */
     /** 这一章接着还有一站、要走过去的：给卡片的数据（story-side 认的 { stop }）。没有就是 null */
     _wayStop() {
-      const d = this.data, next = d.nextNode, ch = d.chapter || {}, nodes = d.nodes || [], last = (d.chapterParas || [])[(d.chapterParas || []).length - 1];
+      const d = this.data, next = d.nextNode, ch = d.chapter || {}, nodes = d.nodes || [], last = (d.chapterParas || []).filter((p) => !p.seat).pop();   // seat：点了站补上的那一行不算，卡留在原处
       if (!next || this._chapterTrailNext || d.isPreview || d.isMock || ch.ending || ch.opening || this._chapterReadCursor || !last || (PENDING.includes(last.kind) && !last.done)) return null;
       const i = nodes.findIndex((n) => same(n.nodeId, next.nodeId)), n = nodes[i], laid = this._quizLaid && nodes.find((x) => same(x.nodeId, this._quizLaid.id));
       // 刚做完、服务器还没回话：nextNode 还是这一站，往后找一站
@@ -87,11 +87,19 @@ function methods({ trail, resume, toast, land }) {
     },
     /** 卡上点了哪个：到了照原来的到站，路线图开原来的弹层，怎么走交给微信地图 */
     _wayStopTap(type) {
-      const c = this.data.dice.way && this.data.dice.way.stop, n = c && (this.data.nodes || []).find((x) => same(x.nodeId, c.id));
-      if (!n || covered(this.data)) return;
-      if (type === 'stop-arrive') this.onStoryDone();
+      const c = this.data.dice.way && this.data.dice.way.stop, wait = this._quizHud && (this._quizHud() || {}).sum, n = c && (this.data.nodes || []).find((x) => same(x.nodeId, c.id));
+      clearTimeout(this._wayW);
+      if (!n || !wait && covered(this.data)) return;
+      if (type === 'stop-arrive') this._wayCome(String(c.id), Date.now());
       else if (type === 'stop-map') this.openMapPopup();
       else if (type === 'stop-how') wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: n.name || '', address: n.address || '', scale: 17 });
+    },
+    /** 去这一站。刚做完的那一站服务器还没回话，就记着这一下，回来了自己开；中途换了站、又碰了屏幕就作废 */
+    _wayCome(id, at) {
+      const d = this.data, c = d.dice.way && d.dice.way.stop;
+      if (this._playDisposed || !c || String(c.id) !== id) return;
+      if (!covered(d) && same((d.nextNode || {}).nodeId, id)) { this.onStoryDone(); return; }
+      if (this._quizHud && this._quizHud() && !(this._dice && this._dice.touched() > at)) this._wayW = setTimeout(() => this._wayCome(id, at), COVER);
     },
     /** 章底要画的。没有下一章是 null。wait：路上那颗还没掷，先让玩家看见它，不自己走 */
     _way(wait) {
@@ -148,11 +156,15 @@ function methods({ trail, resume, toast, land }) {
       this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(got).exec();
     },
     _wayDone() {
-      clearTimeout(this._wayT); clearTimeout(this._wayQ); clearTimeout(this._wayC);
+      clearTimeout(this._wayT); clearTimeout(this._wayQ); clearTimeout(this._wayC); clearTimeout(this._wayW);
       this._wayT = this._wayQ = null; this._waySlow = false;
       if (!this._playDisposed && this.data.dice.fly) this.setData({ 'dice.fly': null });
     },
-    _wayOver() { const ch = this.data.chapter || {}; return !ch.ending && walked(ch, this.data.nodes); },
+    /** 这一章走完了没有。刚做完一站，正文还只发到这一站，看不出后面还有没有：下一站还在这一章就不算 */
+    _wayOver() {
+      const ch = this.data.chapter || {}, hud = this._quizHud(), nodes = this._quizNodes(this.data.nodes || []), id = hud && (hud.sum ? hud.to : (this.data.nextNode || {}).nodeId), to = nodes.find((n) => same(n.nodeId, id));
+      return !ch.ending && walked(ch, nodes) && !(to && !to.done && same(to.chapterId, ch.id));
+    },
     _wayMiss(run) { return missing(this.data, run); },
     _wayTell(name) { toast('还有一站没到：' + name); },
   };

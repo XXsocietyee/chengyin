@@ -5,8 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const DIR = path.resolve(__dirname, '../../pages/playrun/components/run-passport');
-const M = require(path.join(DIR, 'model.js'));
+const DIR = path.resolve(__dirname, '../../subpackagePass/run-passport');
+const M = require(path.join(DIR, 'lib/model.js'));
 const B = require(path.join(DIR, 'book.js'));
 const { createTurn } = require(path.join(DIR, 'turn-gl.js'));
 const samples = require('../../../contract/dice-run/samples.json');
@@ -438,18 +438,18 @@ test('看过的，数据还没到：先是翻开的空页，到了补上；站�
 
 // 故事页是 Skyline：fixed 跳出总控那一层、整层被故事页压住；普通 view 就是定位基准，没写大小的一层高 0，里头的全没了
 test('不用 fixed，也不用自己是 fixed 的组件；从外到里每一层都有大小', () => {
-  const read = (n) => fs.readFileSync(path.join(DIR, n), 'utf8'), css = (fs.readFileSync(path.join(DIR, '../../skins/cta.wxss'), 'utf8') + read('index.wxss').replace('@import "../../skins/cta.wxss";', '')).replace(/\/\*[\s\S]*?\*\//g, ''), wxml = read('index.wxml').replace(/<!--[\s\S]*?-->/g, '');
+  const read = (n) => fs.readFileSync(path.join(DIR, n), 'utf8'), css = (fs.readFileSync(path.join(DIR, 'lib/skins/cta.wxss'), 'utf8') + read('index.wxss').replace('@import "./lib/skins/cta.wxss";', '')).replace(/\/\*[\s\S]*?\*\//g, ''), wxml = read('index.wxml').replace(/<!--[\s\S]*?-->/g, '');
   for (const n of ['index.wxss', 'index.wxml', 'index.js']) assert.doesNotMatch(read(n).replace(/\/\*[\s\S]*?\*\//g, ''), /position\s*:\s*fixed/, n);
-  Object.values(JSON.parse(read('index.json')).usingComponents).forEach((p) => assert.doesNotMatch(fs.readFileSync(path.join(DIR, '../../../..', `${p}.wxss`), 'utf8'), /position\s*:\s*fixed/, p));
+  Object.values(JSON.parse(read('index.json')).usingComponents).forEach((p) => assert.doesNotMatch(fs.readFileSync(path.join(DIR, '../..', `${p}.wxss`), 'utf8'), /position\s*:\s*fixed/, p));
   const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, k, v]) => [k.trim(), v]), sized = (c, inline) => { const all = rules.filter(([k]) => k === c).map(([, v]) => v).join(';') + inline; return /(^|[;\s])width\s*:/.test(all) && /(^|[;\s])height\s*:/.test(all); };
-  assert.match(read('index.js'), /virtualHost: true/); assert.match(fs.readFileSync(path.join(DIR, '../run-stage/index.wxss'), 'utf8'), /\.rs \{ position: absolute; left: 0; top: 0; right: 0; bottom: 0;/, '没有外壳，铺满的靠它');
+  assert.match(read('index.js'), /virtualHost: true/); assert.match(fs.readFileSync(path.join(DIR, '../../pages/playrun/components/run-stage/index.wxss'), 'utf8'), /\.rs \{ position: absolute; left: 0; top: 0; right: 0; bottom: 0;/, '没有外壳，铺满的靠它');
   const views = [...wxml.matchAll(/<(?:view|canvas)\b[^>]*>/g)].map(([t]) => [`.${/class="([\w-]+)/.exec(t)[1]}`, (/style="([^"]*)/.exec(t) || [0, ''])[1]]); assert.ok(views.length > 9);
   // 平页那本的高由里头两张写了高的画布撑开；小三角是边框画的
   views.filter(([c]) => !['.rp__book', '.rp__play'].includes(c)).forEach(([c, inline]) => assert.ok(sized(c, `;${inline}`), `${c} 没写大小`));
 });
 
-test('备书：零碎的几步并在一帧里，不一步让一帧；干满 8 毫秒就让', async () => {
+test('备书：零碎的几步并在一帧里，不一步让一帧；干满 8 毫秒、连着并了三步就让', async () => {
   const P = require(path.join(DIR, 'paper.js')), { open } = P, seen = {}, m = mount({ look: 'paper', film: true, data: { wait: true } }), real = global.wx.createOffscreenCanvas;
-  P.open = async (o) => { let done = false; const w = Promise.all([1, 2, 3, 4, 5].map(() => o.rest())).then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.small = done; await w; real(); done = false; const b = o.rest().then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.big = done; await b; return open(o); };
-  try { await until(m, () => m.vm._job.sceneBook, '备好'); assert.deepEqual(seen, { small: true, big: false }); } finally { P.open = open; m.end(); }
+  P.open = async (o) => { let done = false; const w = Promise.all([1, 2, 3].map(() => o.rest())).then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.small = done; await w; done = false; const v = o.rest().then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.fourth = done; await v; real(); done = false; const b = o.rest().then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.big = done; await b; return open(o); };
+  try { await until(m, () => m.vm._job.sceneBook, '备好'); assert.deepEqual(seen, { small: true, fourth: false, big: false }); } finally { P.open = open; m.end(); }
 });

@@ -39,7 +39,7 @@ test('新写的地方不许自己定 2 倍、1365：都从这一处取', () => {
   // 各组还没换过来的，只许变少
   const LEFT = JSON.parse(fs.readFileSync(path.join(__dirname, 'left.json'), 'utf8')), now = {}
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => { const f = path.join(d, e.name); if (e.isDirectory()) { if (!/^(test|docs)$/.test(e.name)) walk(f) } else if (/\.js$/.test(e.name) && !/(gen|demo)\.js$/.test(e.name)) { const n = (fs.readFileSync(f, 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '').match(RE) || []).length; if (n) now[path.relative(X, f)] = n } });
-  ['pages/play', 'pages/playrun', 'pages/playkit'].forEach((d) => walk(path.join(X, d)))
+  ['pages/play', 'pages/playrun', 'pages/playkit', 'subpackagePass/run-passport'].forEach((d) => walk(path.join(X, d)))
   Object.keys(now).forEach((f) => assert.ok(now[f] <= (LEFT[f] || 0), f + ' 自己写了 2 倍或 1365，改用 utils/canvas-scale.js'))
   Object.keys(LEFT).forEach((f) => assert.equal(now[f] || 0, LEFT[f], f + ' 已经换好了，从 left.json 里划掉'))
 })

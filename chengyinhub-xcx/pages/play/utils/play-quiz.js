@@ -6,7 +6,7 @@
 //   quiz          { show 页面根上那一个开着, lock 正文不让滚, veil 正文收起（ms 毫秒淡掉，第 lo 到 hi 段一下子收）, fold 正往回收, kept 收回去过、外壳留着, data 给外壳的 }
 const { TYPE_OF, pickPlayKit } = require('./playkit-view.js')
 const { mineMap, saidParas } = require('./story-continuous.js')
-const { doneStopCard } = require('./flow-walk.js')
+const { doneStopCard, compassView } = require('./flow-walk.js')
 const storyResume = require('./story-resume.js')
 const cyModal = require('../../../utils/modal.js')
 const cyToast = require('../../../utils/toast.js')
@@ -16,6 +16,7 @@ const PACK_MS = 2500     // 分包这么久没到，这一站用现有面板
 const LEFT_MS = 4000     // 点了继续、这么久还停在这一站：把现有面板放出来，不留空白
 const LOOKS = /\blook--(stardust|paper|survival|cyber)\b/
 const SEAT_MS = 8000     // 玩法这么久没消息，把它自己那张带重试的面板放出来
+const SOON_MS = 50       // 等到了，马上接着走
 const DEAF_MS = 500      // 刚走到这一站的半秒不收点击，防误触
 const OFF = { show: false, veil: false, run: null, data: null }
 
@@ -59,7 +60,7 @@ function methods(req) {
     const fail = () => { this._quizP = null; if (this._quizHeld && !this._playDisposed) { this._quizOld = this._quizHeld; this._quizAgain() } }   // 正等着它的那一站马上用现有面板
     try {
       this._quizP = Promise.all([require.async('../../playrun/components/q-shell/contract.js'), require.async('../../playrun/story/quiz.js')]).then(([c, live]) => {
-        Object.assign(this, live.methods({ passed, lookOf, mineMap, req })); this._quizC = c; this._quizP = null; this._quizAgain()
+        Object.assign(this, live.methods({ passed, lookOf, mineMap, req, compassView })); this._quizC = c; this._quizP = null; this._quizAgain()
       }).catch(fail)
       require.async('../../playrun/core/haptic.js').then((h) => { this._quizFeel = h }, () => {})
       return true
@@ -97,7 +98,7 @@ function methods(req) {
   _quizGo(node) {
     const id = str(node.nodeId), now = this.data.advancedPlay || {}
     if (!(this.data.dice || {}).on) return false
-    if (now.show && now.node && str(now.node.nodeId) === id) { if (now.err) this.retryAdvancedStart(); return true }   // 快点两下
+    if (now.show && now.node && str(now.node.nodeId) === id) { if (now.err) this.retryAdvancedStart(); else if (this._quizWaits()) this._quizPush(); return true }   // 快点两下
     if (this._leadHolds(node.chapterId)) {
       if (this._autoInlined) delete this._autoInlined[id]
       this.diegetic('本章还没开启，等队长放行')
@@ -120,7 +121,7 @@ function methods(req) {
     clearTimeout(this._quizN)
     this._quizN = setTimeout(() => { const a = this.data.advancedPlay || {}; if (!this._playDisposed && a.show && !a.err && str((a.node || {}).nodeId) === id && !(this.data.playKit || {}).kit) this._quizPanel() }, SEAT_MS)
     if (ps.some((p) => (p.kind === 'game' || p.kind === 'kit') && str(p.nodeId) === id)) return
-    this.setData({ ['chapterParas[' + n + ']']: { i: n, kind: 'game', nodeId: node.nodeId, text: node.name || '', url: '', audioKey: 'ch' + n, in: true, dir: 'up', d: 0 }, paraLimit: Math.max(this.data.paraLimit || 0, n + 1) })
+    this.setData({ ['chapterParas[' + n + ']']: { i: n, kind: 'game', seat: 1, nodeId: node.nodeId, text: node.name || '', url: '', audioKey: 'ch' + n, in: true, dir: 'up', d: 0 }, paraLimit: Math.max(this.data.paraLimit || 0, n + 1) })
   },
   /** 玩法自己画的那张面板（留言这类没有题面的、一直没消息的）放出来 */
   _quizPanel() { this._startOpened(); if ((this.data.dice || {}).on && (this.data.advancedPlay || {}).inline) this.setData({ 'advancedPlay.inline': false }) },
@@ -132,6 +133,8 @@ function methods(req) {
   _quizWill(node) { return !!this._quizC && this._quizBad !== this._quizRun() && !!node && !!node.advancedConfig && TYPES.some((t) => (node.advancedConfig[t] || {}).enabled) },
   _quizNode() { return str((this.data.advancedPlay.node || {}).nodeId) },
   _quizOn() { return !!(this.data.playKit || {}).quiz },
+  /** 开了掷骰、题已经过了，只差服务器让往下走：停在做完那一屏等，多久都不出老面板 */
+  _quizWaits() { const k = this.data.playKit || {}; return this._quizMine() && passed(k.kit) },
   /** playKit 的新状态从这里过一遍：接的话改成整屏、旧面板都不出；不接就原样 */
   _quizTake(state) {
     const kit = state && state.kit, q = this._quizNow
@@ -139,18 +142,21 @@ function methods(req) {
     if (!kit) return state
     const key = this._quizKey(kit), on = Object.assign({}, state, { quiz: 'on', show: true, card: false, pop: false })
     if (q && q.key === key && this.data.playKit.quiz === 'on') {
-      if (q.done) return this.data.dice.on ? Object.assign(on, { show: false }) : on
+      if (q.done) { if (state.readyForBase && !this.data.playKit.readyForBase && this.data.dice.on) this._quizRest(key, SOON_MS); return this.data.dice.on ? Object.assign(on, { show: false }) : on }
       const same = kit.type === q.type, shown = same ? kit : finished((this._advancedGameComponent() || { data: {} }).data.state, q) || Object.assign({}, q.kit, { passed: true, solved: true, ended: true })
       q.more = !same && !state.readyForBase   // 全做完时服务端给的又是第一道，不算还有
       this._quizSync({ kit: shown })
       return on
     }
     if (q) this._quizDrop()
+    const idle = this.data.dice.on && this.data.chapterFull && !this.data.isPreview && passed(kit) && this._quizIdle === key
+    if (idle && this._quizOld !== key) { if (state.readyForBase) this._quizRest(key, SOON_MS); return Object.assign({}, state, { quiz: 'wait', show: false, card: false, pop: false }) }   // 过了、正停在做完那一屏等：不再开题，也不出老面板
     if (TYPES.indexOf(kit.type) < 0 || this._quizOld === key || this._quizBad === this._quizRun()) return state
     if (!passed(kit) && (kit.terminal || kit.finished)) return state
     const wait = Object.assign({}, state, { quiz: 'wait', show: !this.data.chapterFull && state.show, card: false, pop: false })
     // 早就做完、只差继续的：页面马上接着走，不把题再打开一遍
     if (state.readyForBase && passed(kit) && !this.data.isPreview) { if (this.data.chapterFull && this.data.dice.on) { this._quizRest(key); return wait } return this.data.chapterFull ? this._quizHold(key, LEFT_MS, wait) : state }
+    if (!this._quizC && passed(kit) && this.data.dice.on && this.data.chapterFull && !this.data.isPreview) { this._quizFetch(); this._quizRest(key); return wait }
     if (!this._quizC) return this._quizFetch() ? this._quizHold(key, PACK_MS, wait) : state
     if (!this._quizC.kindOf(kit, lookOf(this.data.lookClass))) return state
     const left = Math.max(this._quizLeft(kit), (this._quizFly || 0) - Date.now())
@@ -212,6 +218,7 @@ function methods(req) {
   _quizBack(bad) {
     const now = this.data.playKit || {}, raw = this._quizRaw
     if (bad) this._quizBad = this._quizRun()
+    if (this._quizWaits()) { this._quizPark(); return }
     this._quizDrop()
     if (!now.quiz || !raw) return
     this._quizOld = now.kit && !(now.kit.terminal || now.kit.finished && !passed(now.kit)) ? this._quizKey(now.kit) : ''   // 终局的不记：重试是同一个局号，重开还走新题面
@@ -222,20 +229,38 @@ function methods(req) {
     if (!this._quizOn()) return
     this._kitStartFull = ''
     const ready = this.data.playKit.readyForBase
+    if (!ready && this.data.chapterFull && this._quizWaits()) { this._quizPark(); return }
     this._quizDrop()
     if (ready) this._quizRest(); else if (!(this.data.dice.on && this.data.chapterFull && this.data.advancedPlay.node)) this.setData({ 'playKit.quiz': '' })   // 开了掷骰的：页面接着就把 kit 收掉，中间不露老面板
   },
+  /** 题过了，外壳收掉（按了返回、画不出来）：故事摆成做完的样子，接着等 */
+  _quizPark() {
+    const q = this._quizNow
+    if (q && !q.done && this._quizLay) this._quizLay(q, true)
+    this._quizDrop(); this._quizRest()
+    this.setData({ 'playKit.show': false })   // 还开着的话整页算被盖住，等的那几秒是空的
+  },
   /** 点了继续还没走成。开了掷骰的：题已经过了，老面板不出，停在做完那一屏接着等；上一次没成就自己再走一次 */
-  _quizRest(id, n) {
+  _quizRest(id, ms) {
     const key = id || this._quizKey(this.data.playKit.kit)
+    if (this._quizIdle !== key) { this._quizIdle = key; this._quizNot = 0 }
     clearTimeout(this._quizL)
     this._quizL = setTimeout(() => {
       const k = this.data.playKit || {}
       if (this._playDisposed || !k.quiz || !k.kit || this._quizKey(k.kit) !== key) return
-      if (!this.data.dice.on || !passed(k.kit) || !k.readyForBase && n > 1) { this._quizBack(false); return }
-      this._quizRest(key, (n || 0) + 1)
-      if (!this._advancedReadyIntent) this.continueStoryGame()
-    }, LEFT_MS)
+      if (!this._quizWaits()) { this._quizIdle = ''; this._quizBack(false); return }
+      this._quizRest(key)
+      this._quizPush()
+    }, ms == null ? LEFT_MS : ms)
+  },
+  /** 再走一次；服务器还没说能往下走的，再问一次。上一次还在路上就不重发 */
+  _quizPush() {
+    if (this._advancedReadyIntent) return
+    if (this.data.playKit.readyForBase) { this.continueStoryGame(); return }
+    const g = this._advancedGameComponent()
+    if (this._quizAsks || !g || !g.refreshState) return
+    this._quizAsks = true
+    Promise.resolve(g.refreshState()).catch(() => false).then((ok) => { this._quizAsks = false; if (ok && !(this.data.playKit || {}).readyForBase) this._quizNot = (this._quizNot || 0) + 1 })
   },
   /** 骰子收起来了，题还开着：换成页面根上那一个 */
   _quizMove() {
@@ -270,6 +295,7 @@ function methods(req) {
     saidParas((this._quizSaid || {})[str(nodeId)] || (this._mineFor && this._mineFor(nodeId) || {}).said, story, add)
   },
   _quizNodes(nodes) { return nodes },
+  _quizHud() { return null },
   _quizPin() { return false },
   _quizStay() {},
   _quizCome() { return false },

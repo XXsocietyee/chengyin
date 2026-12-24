@@ -16,16 +16,17 @@ const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
-const diceBar = require('./dice-bar.js'), dicePet = require('./dice-pet.js'), leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
+const diceBar = require('./dice-bar.js'), LC = require('./look-colors.js'), dicePet = require('./dice-pet.js'), diceNext = require('./dice-next.js'), leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
 const WAIT = 20000   // 骰子最多等这么久。分包还没来：问要不要再试；来了却没连上：换按钮版
 const BOOT = 8000    // 分包来得晚，也留够这么久给它开局
 const HOME_WAIT = 3000   // 回票夹叫了这么久页面还在，当没换成
+const HOME_TRY = [1000, 2000, 4000]   // 没换成、票夹的分包没取到，隔这么久自己再试
 const RETRY = 1000   // 取失败了，隔这么久自己再取一次
 const OFF = { on: false }   // 开着时 row：返回和标题那一行比胶囊的中线低 4 像素（网页 .tophd；题壳那一行在 q-shell/layout.js ROW）
 const PALS = ['red', 'yellow', 'blue', 'white']
-const after = (name, then) => function (e) { flow[name].call(this, e); if (this._dicePet) this._dicePet[then]() }
+const after = (name, then) => function (e) { flow[name].call(this, e); if (this._dicePet) this._dicePet[then](); if (this._next && this._next[then]) this._next[then](e) }
 // 不改这一局数值的 POST:步数、队伍足迹、暂停快照、同行的话、问答、领队。改了路线的,/nodes 带回来的版本会变,照样重读
 const CALM = /\/(thought\/sync|team\/|run-session\/|reactive\/|npc\/|topic\/|club\/|run\/profile|tag\/|feedback\/|verify\/)/
 let live = null     // 正开着的那一页，给 req 用
@@ -105,7 +106,7 @@ function methods(req, tools) {
       this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }), kit.bag(kit.panelItems, tools))
       kit.reading.into(this)
       this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
-      this._diceLook.laid()
+      this._diceLook.laid(); if (this._sky) this._diceSet({ ico: kit.icons(LC.colorsFor(this._look)) })
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       this._diceWallet = kit.wallet.createWallet({ page: this, send: (url, method, data) => req(url, method, data, undefined, true), put: (ticket) => this._diceBook({ ticket }) })
@@ -113,6 +114,7 @@ function methods(req, tools) {
       const put = (p) => { if (this.data.dice.on && !this._playDisposed) this._diceSet(p) }
       this._diceHead = diceBar.create(this, put)
       this._dicePet = dicePet.create(this, put, Promise.resolve(kit.petKit))
+      this._next = diceNext.create(this, put)
     } catch (e) { this._diceFail(true); return }
     this._plainStop()
     if (this.data.order === 'dice' && this._diceWant) this._diceClock(Math.max(BOOT, this._diceBy - Date.now()))
@@ -166,6 +168,7 @@ function methods(req, tools) {
   },
   _diceSet(patch) {
     if (!this.data.dice.on) return   // 收掉以后才到的，不写
+    if (patch.edge && this._next) patch = Object.assign({}, patch, { edge: this._next.edge(patch.edge) })   // 罗盘卡展开着：正文从它下面开始
     const diff = {}
     Object.keys(patch).forEach((k) => { if (JSON.stringify(this.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k] })
     if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }
@@ -191,7 +194,7 @@ function methods(req, tools) {
       up: () => { if (this.data.order === 'dice') { clearTimeout(this._diceLate); this._orderUp() } },
       lay: () => this._orderDone('dice'),
       stuck: (what) => this._diceStuck(what),
-      restart: () => { this.setData({ chapterParas: [] }); this._orderFrom('dice') },
+      restart: () => { this._quizLaid = null; this.setData({ chapterParas: [] }); this._orderFrom('dice') },
       rise: () => this._diceLook.rise(),
       look: () => this.data.dice.look,
       kid: (s) => (this._diceStage ? (s ? this.selectComponent(s) : this._diceStage) : null),
@@ -209,7 +212,7 @@ function methods(req, tools) {
       after: (step) => (step ? this._afterDone(step) : this._afterFrom('map')),   // 结局讲完以后的先后在 play-order.js
       home: (said, cb) => this._sideHome(said, cb),
       sideFrom: (cb) => this._sideFrom(cb), asks: () => this._diceKit.asksOf(this.data.nodes), walked: () => this._wayOver(),
-      still: () => !!this.data.reducedMotion,
+      still: () => !!this.data.reducedMotion, hud: () => this._quizHud(),
       tilt: () => this._tiltStart(),
       way: (wait) => this._way(wait), nextStop: () => this._wayStop(), stop: (what) => this._wayStopTap(what), next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js
       off: () => this._diceOff(),
@@ -309,21 +312,39 @@ function methods(req, tools) {
     const was = this.data.dice.page.passport || {}, next = Object.assign({}, was, { play: this._diceKit.playOf(this.data, (this._runPanels || {}).run) }, more)
     if (JSON.stringify(next) !== JSON.stringify(was)) this.setData({ 'dice.page.passport': next })
   },
-  /** 护照演完，停在票夹那一格：把票交给票夹，换页。护照一直盖到页面真的换走，收尾在换成以后（_diceFree）。走不了才撤它，回到故事最后 */
+  /** 票夹的分包先下着，护照一出来就叫：没下完就换页，微信会盖灰罩、露出故事页。没取到隔 1、2、4 秒自己再取，还不行护照上写「再试一次」。→ Promise<到了没有> */
+  _diceRoad() {
+    if (this._road) return this._road
+    const get = (n) => Promise.resolve().then(() => require.async('../../../subpackageMember/utils/pay-fail-text.js')).catch((e) => { if (n >= HOME_TRY.length || this._playDisposed) throw e; return new Promise((f) => setTimeout(f, HOME_TRY[n])).then(() => get(n + 1)) })
+    const tell = (road) => { if (!this._playDisposed) this._diceBook({ road }) }
+    tell({ ok: false })
+    return (this._road = get(0).then(() => { tell({ ok: true }); return true }, () => { this._road = null; tell({ ok: false, again: true }); return false }))
+  },
+  /** 护照演完，停在票夹那一格：把票交给票夹，换页。护照一直盖到页面真的换走，收尾在换成以后（_diceFree）。走不了就停在护照上自己再试，不撤它、不露故事页 */
   _diceGoWallet() {
     if (this._diceHome) return
     storyContinuous.markSeen(this._runSessionScope(), 'dice-passport')   // 再进来看记录直接是翻开盖好章的那一页，记录、分享、再走一条线在它底下
     this._diceHome = true
-    const { back } = this._diceKit.wallet, hand = this._diceWallet && this._diceWallet.hand(this._boundPlayOwner())
-    const stay = () => {
-      clearTimeout(this._diceHomeT)
-      if (!this._diceHome || this._playDisposed) return
-      this._diceLeft(); this._diceHome = false
-      this._diceTell('back'); tools.toast('跳转失败')
-    }
-    this._diceHomeT = setTimeout(stay, HOME_WAIT)
-    releaseNativeBackGuards(() => back(this.data, hand).then(() => this._diceLeft(), stay))
+    this._diceHomeGo(0)
   },
+  _diceHomeGo(n) {
+    const live = () => this._diceHome === true && !this._playDisposed
+    this._diceRoad().then((ok) => {
+      if (!ok || !live()) return
+      const { back } = this._diceKit.wallet, hand = this._diceWallet && this._diceWallet.hand(this._boundPlayOwner())
+      let done = false
+      const fail = () => {
+        if (done) return
+        done = true; clearTimeout(this._diceHomeT)
+        if (!live()) return
+        if (n < HOME_TRY.length) this._diceHomeT = setTimeout(() => this._diceHomeGo(n + 1), HOME_TRY[n]); else this._diceBook({ road: { ok: true, again: true } })
+      }
+      this._diceHomeT = setTimeout(fail, HOME_WAIT)
+      releaseNativeBackGuards(() => back(this.data, hand).then(() => { done = true; clearTimeout(this._diceHomeT); this._diceLeft() }, fail))
+    })
+  },
+  /** 护照上点了「再试一次」 */
+  _diceHomeAgain() { this._diceBook({ road: { ok: false } }); if (this._diceHome === true) { this._road = null; this._diceHomeGo(0) } else this._diceRoad() },
   /** 这一局收尾，只收一次 */
   _diceLeft() { if (this._diceHome !== true) return; this._diceHome = 'left'; this._endRunSession() },
   _diceOff() {
@@ -367,6 +388,7 @@ function methods(req, tools) {
   },
   /** 宠物和顶栏收走，屏上留着的也清掉 */
   _dicePetOff() {
+    if (this._next) { this._next.free(); this._next = null; this._diceSet({ next: null }) }
     if (!this._dicePet) return
     this._dicePet.free(); this._diceHead.free(); this._dicePet = this._diceHead = null
     if (this.data.dice.on && !this._playDisposed) this._diceSet({ who: '', name: '', face: '', hud: '', bar: '', backFx: '', shade: '', ghost: '', fade: '', soft: '', at: 0 })
@@ -391,8 +413,9 @@ function methods(req, tools) {
     if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); this._dicePanels(e.detail.run)
     if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { this._diceBook(); this._diceWallet.ready() } },
   onDiceView(e) { if (e.detail.scene === 'ending' && e.detail.step === 'solo') this._diceEndAsk().catch(() => {})
-    if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) this._diceWallet.ready()
-    if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(this._diceStage && this._diceStage.data.notice) },
+    if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) { this._diceWallet.ready(); this._diceRoad() }
+    if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (e.detail.scene === 'quiz' && e.detail.step === 'back') this._quizFold(true)   // 题自己那颗返回：正文和顶栏同一时候淡回来
+    if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(this._diceStage && this._diceStage.data.notice) },
   /** 总控的提示条在顶栏下面：页面自己的路线提示和它同一个位置，让它。玩家点了总控那颗「再试一次」，路线也跟着重读，读回来再放开 */
   _diceNote(on) {
     this._diceNoted = on
@@ -401,11 +424,12 @@ function methods(req, tools) {
     else if (/重试/.test(this.data.routeNotice)) this.refreshRouteState().then(free, free)
     else free()
   },
-  onDicePage(e) { if (e.detail.type === 'note') { this._diceNote(e.detail.payload.on); return } if (e.detail.type === 'keep') { storyResume.patch(this._runSessionScope(), { points: e.detail.payload.state }); return } if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
+  onDicePage(e) { if (e.detail.type === 'wallet-again') { this._diceHomeAgain(); return } if (e.detail.type === 'note') { this._diceNote(e.detail.payload.on); return } if (e.detail.type === 'keep') { storyResume.patch(this._runSessionScope(), { points: e.detail.payload.state }); return } if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
   /** 手指（touchstart / touchend）和顶栏上的几颗：open 进宠物模式、close 回故事、bag 背包 */
   onDicePet(e) {
     const on = this._dicePet, what = e.currentTarget.dataset.do || e.type
     if (on && on[what]) on[what](e)
+    if (this._next && what === 'touchstart') this._next.touch()
     if (this._dice && e.type && e.type.startsWith('touch')) this._dice.hand(e, 'story')   // 往左滑进宠物模式
   },
   // 滚了、走了：原来的照做，再告诉它
@@ -413,6 +437,7 @@ function methods(req, tools) {
   /** 返回：背包、线索开着只收它；宠物模式开着就先回故事，再按一次才问要不要离开 */
   openLeaveConfirm() { if (this._bagBack && this._bagBack()) return; if (this._dicePet && this._dicePet.back()) return; return leave.apply(this, arguments) },
   onDiceAct(e) { const { type, payload } = e.detail; if (this._dice) this._dice.act(type, payload); else if (this._plain) this._plainAct(type, payload) },
+  onDiceNext(e) { if (this._next) this._next.act(e.detail.type) },
   onDiceHand(e) { if (this._dice) this._dice.hand(e, e.currentTarget.dataset.pane) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
 }
