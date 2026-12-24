@@ -848,7 +848,7 @@ const WALLET = (() => {
       set(p) { FIN.put(card, p); },
       /* 章落在票上：u 从 0 到 1，.55 碰到纸。碰到以前是悬着的一枚，影子越来越近；碰到以后就是画在票上的那枚，票跟着沉一下 */
       stamp(u) { if (!seal) return 0; const a = clamp(u / .55, 0, 1), z = 1 - a * a, hit = u >= .55; im.style.opacity = hit ? 1 : 0; seal.style.visibility = u > 0 && !hit ? '' : 'hidden'; seal.style.opacity = clamp(a * 3.4, 0, 1); seal.style.transform = `translate(${(-26 * z).toFixed(2)}px,${(-70 * z).toFixed(2)}px) rotate(${(-9 - 10 * z).toFixed(2)}deg) scale(${(1 + .75 * z).toFixed(4)})`; seal.style.filter = `drop-shadow(${(18 * z).toFixed(1)}px ${(46 * z + 1).toFixed(1)}px ${(16 * z + 1).toFixed(1)}px rgba(0,0,0,.6))`; const d = clamp((u - .55) / .45, 0, 1); return hit ? Math.sin(d * Math.PI * 2) * Math.pow(1 - d, 2) : 0; },
-      live() { on = true; D.hideCentre = false; card.style.visibility = 'hidden'; if (o.done) D.ink.me = 1; D.kick(); },
+      live() { on = true; D.hideCentre = false; if (o.done) D.ink.me = 1; D.draw(); /* 先画上再把平的那张收起来，中间不空一格 */ card.style.visibility = 'hidden'; D.kick(); },
       /* 不在这一趟上就先滑回来；再用 110 毫秒放平，换成平放的那张 */
       async flat() { D.touchEnd(0, 0, clk.now(), true); on = false; if (D.index) { D.go(0); for (let i = 0; i < 40 && (D.index || Math.abs(D.scroll - Math.round(D.scroll)) > .004); i++) await wait(16); } D.ink.me = 1; D.level(true); await wait(rm ? 0 : GLASS.TILT.flatMs + 20); D.hideCentre = true; card.style.visibility = ''; D.draw(); },
       kill() { if (dead) return; dead = true; el.remove(); D.destroy(); const x = gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); const i = all.indexOf(w); i >= 0 && all.splice(i, 1); }};
