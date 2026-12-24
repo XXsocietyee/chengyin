@@ -22,14 +22,16 @@ const OVER = 'float mx(vec3 c){return max(c.r,max(c.g,c.b));}vec4 over(vec3 c,fl
 /* 光放开以后走到哪儿，边一律是软的。ring：一圈贴着地漫开的光，x 走到多远、y 多亮（掷出 20 走两圈，第二圈在 z、w）；走过的地方留一点，慢慢退 */
 const FRONT = 'float front(float d){return R<=0.?0.:1.-smoothstep(R*.8,R,d);}';
 /* 那一圈碰到的是什么。o.x 多亮，o.y 边上压下去多少。星尘推开一圈尘；纸本一层层剪开，每层一道亮边一道影；末世雪被掀起一道，前沿利、后面散；城市一块块石板先后亮。q 离骰子多远，p 地上的坐标，c 这块砖的正中 */
-const GON = 'float gon(vec2 q,float n,float r){float a=atan(q.y,q.x)+r,s=6.2832/n;return length(q)*cos(mod(a,s)-s*.5);}';
-const MATTER = `${GON}vec2 touch(vec2 r,vec2 q,float d,vec2 p,vec2 c){if(r.y<.004)return vec2(0.);float w=1.2+r.x*.17;vec2 o=vec2(0.);
-  if(look==0){float n=N(p*1.3)*.4+N(p*3.7)*.35+N(p*8.3)*.25,g=(d+(N(p*.5)-.5)*r.x*.3-r.x)/w;o=vec2(exp(-g*g)*(.2+1.2*smoothstep(.3,.75,n)),exp(-(g-1.3)*(g-1.3)*2.)*.3);}
-  else if(look==1){for(int i=0;i<4;i++){float f=float(i),R1=r.x*(1.12-.2*f),g=gon(q,9.+f*2.,f*1.7+.4)*1.04-R1,e=max(.18,r.x*.035);o+=vec2(step(g,0.)*exp(g/(r.x*.16+.6))*.42+step(g,0.)*step(-e*.5,g)*.55,step(0.,g)*exp(-g/e)*.34)*(1.-.15*f);}}
-  else if(look==2){float n=N(p*.9)*.4+N(p*3.1)*.3+N(p*9.)*.3,g=(d+(n-.5)*(2.+r.x*.12)-r.x)/w;o=vec2((g>0.?exp(-g*g*9.):exp(-g*g*.8))*(.3+1.1*smoothstep(.25,.75,n)),exp(-(g-.5)*(g-.5)*14.)*.4);}
+const GON = 'float gon(float a,float d,float n,float r){float s=6.2832/n;return d*cos(mod(a+r,s)-s*.5);}';
+const MATTER = `${GON}vec2 seed(vec2 q,vec2 p){if(look==0)return vec2(N(p*1.3)*.4+N(p*3.7)*.35+N(p*8.3)*.25,N(p*.5)-.5);if(look==1)return vec2(atan(q.y,q.x),0.);if(look==2)return vec2(N(p*.9)*.4+N(p*3.1)*.3+N(p*9.)*.3,0.);return vec2(0.);}
+bool by(vec2 r,float d){return r.y>.004&&(look==1?d<r.x*1.3+1.:look==3||abs(d-r.x)<(1.2+r.x*.17)*2.6+r.x*.15+1.);}
+vec2 touch(vec2 r,vec2 K,float d,vec2 c){if(!by(r,d))return vec2(0.);float w=1.2+r.x*.17;vec2 o=vec2(0.);
+  if(look==0){float n=K.x,g=(d+K.y*r.x*.3-r.x)/w;o=vec2(exp(-g*g)*(.2+1.2*smoothstep(.3,.75,n)),exp(-(g-1.3)*(g-1.3)*2.)*.3);}
+  else if(look==1){for(int i=0;i<4;i++){float f=float(i),R1=r.x*(1.12-.2*f),g=gon(K.x,d,9.+f*2.,f*1.7+.4)*1.04-R1,e=max(.18,r.x*.035);o+=vec2(step(g,0.)*exp(g/(r.x*.16+.6))*.42+step(g,0.)*step(-e*.5,g)*.55,step(0.,g)*exp(-g/e)*.34)*(1.-.15*f);}}
+  else if(look==2){float n=K.x,g=(d+(n-.5)*(2.+r.x*.12)-r.x)/w;o=vec2((g>0.?exp(-g*g*9.):exp(-g*g*.8))*(.3+1.1*smoothstep(.25,.75,n)),exp(-(g-.5)*(g-.5)*14.)*.4);}
   else{float h=H(floor(c)+3.),g=(length(c)+h*(2.+r.x*.22)-r.x)/(w*.9);o.x=(g>0.?0.:exp(-g*g*.45))*(.55+.75*h)*(g>-.12?.35:1.);}
   return o*r.y*smoothstep(0.,6.,r.x);}`;
-const RING = 'uniform vec4 ring;uniform vec3 cR;uniform float after;vec2 ringAt(vec2 q,float d,vec2 p,vec2 c){float m=max(ring.x,ring.z);return (max(touch(ring.xy,q,d,p,c),touch(ring.zw,q,d,p,c))+vec2(after*(1.-smoothstep(m*.55,m+.01,d)),0.))/(1.+d*.014);}';
+const RING = 'uniform vec4 ring;uniform vec3 cR;uniform float after;vec2 ringAt(vec2 q,float d,vec2 p,vec2 c){float m=max(ring.x,ring.z);vec2 K=vec2(0.);if(by(ring.xy,d)||by(ring.zw,d))K=seed(q,p);return (max(touch(ring.xy,K,d,c),touch(ring.zw,K,d,c))+vec2(after*(1.-smoothstep(m*.55,m+.01,d)),0.))/(1.+d*.014);}';
 /* 骰子和宠物脚下那两摊光有多亮，照原型 stage.js 的 pl。floorAt：底下那块画布的地在这一点是什么颜色（run-ground 的 light() 同一笔账：灯、纸边上的暗、骰子脚下调过的那摊 dc） */
 const POOL = 'float lampAt(vec2 p){vec2 a=(p-A.xz+vec2(0.,1.6))/vec2(3.3,5.4),b=(p-P.xz+vec2(0.,3.))/vec2(9.,11.);return max(exp(-dot(a,a)),exp(-dot(b,b))*.9)*pool;}uniform vec3 dc;uniform float dca,dusk;vec3 floorAt(vec2 p,vec3 b,vec3 lamp){vec2 a=(p-A.xz+vec2(0.,1.6))/vec2(3.3,5.4);float g=lampAt(p)/max(pool,.01);b=mix(b,lamp,g*pool*(look==1?1.12:1.))*(1.-(1.-g)*dusk);return mix(b,dc,min(1.,exp(-dot(a,a))*1.25)*dca);}';
 const HEAD = 'precision highp float;\n#define look LOOK\n';

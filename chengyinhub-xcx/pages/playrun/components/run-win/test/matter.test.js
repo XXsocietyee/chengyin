@@ -4,7 +4,7 @@ const test = require('node:test'), A = require('node:assert/strict'), S = requir
 let chromium = null; try { chromium = require('playwright').chromium; } catch (e) { /* 没装 */ }
 const cut = (s, a, b) => { const i = s.indexOf(a); return s.slice(i, s.indexOf(b, i)); };
 /* 只取「那一圈碰到什么」那一段，正上方往下看：半径 24，画 48×48 个单位 */
-const only = k => { const g = S.of(S.GROUND_FS, k); return `precision highp float;\n#define look ${k}\nvarying vec2 v;${cut(g, 'float H(vec2 p)', 'uniform sampler2D')}${cut(g, 'float gon(', 'uniform vec4 ring')}void main(){vec2 q=v*24.;float r=floor(q.y/3.),m=mod(r,2.);vec2 c=vec2((floor(q.x/4.5+m*.5)+.5-m*.5)*4.5,(r+.5)*3.);vec2 o=touch(vec2(14.,1.),q,length(q),q,c);gl_FragColor=vec4(o.x*.5,o.y,0.,1.);}`; };
+const only = k => { const g = S.of(S.GROUND_FS, k); return `precision highp float;\n#define look ${k}\nvarying vec2 v;${cut(g, 'float H(vec2 p)', 'uniform sampler2D')}${cut(g, 'float gon(', 'uniform vec4 ring')}void main(){vec2 q=v*24.;float r=floor(q.y/3.),m=mod(r,2.);vec2 c=vec2((floor(q.x/4.5+m*.5)+.5-m*.5)*4.5,(r+.5)*3.);vec2 o=touch(vec2(14.,1.),seed(q,q),length(q),c);gl_FragColor=vec4(o.x*.5,o.y,0.,1.);}`; };
 test('尘圈、剪纸、掀雪、石板：四套各是各的样子，都编得出来', { skip: !chromium && '没有浏览器' }, async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
