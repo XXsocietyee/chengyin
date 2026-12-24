@@ -84,9 +84,10 @@ Read the output in this order:
   - **b9** Every `feature.flag.*` and release switch, and whether it is on.
   - **b10** Public plays with a stop nobody can complete (an App sensor challenge). One summary line, then one line per stop.
   - **b11** The two message tables of a later script, and whether one with an older structure is already there.
+  - **b12** How many event types (活动类型) the event form can offer.
 - **[c]** Table sizes for the tables that get columns or indexes.
 
-What b10 and b11 mean, and what to do:
+What b10, b11 and b12 mean, and what to do:
 
 - **b10, stops nobody can complete.**
   - A stop whose template is an App sensor challenge (validation method 7: `still`, `steps` or `audio_clip`) can never be completed. The server refuses every new sensor result on purpose.
@@ -115,6 +116,12 @@ What b10 and b11 mean, and what to do:
     - the table has another NOT NULL column without a default (`extra_required_columns`, for example `sort_no` in the older `im_message_pin`), so a new row cannot be written.
   - `table_rows_estimate` is the database's estimate, not an exact count.
   - **What to do on `OTHER_STRUCTURE`:** stop. Do not run that script, and ask the backend lead. The known way is to take a backup and then rename the old table aside, so the script can create the new one. On production, the rename needs the owner's yes.
+- **b12, event types.**
+  - The event form in the App and in the mini-program needs at least one event type (`sys_category` type 2, top level, status 1). No script in this repository adds one, so they exist only where an administrator added them.
+  - `event_types_listed` is what the form can offer. `event_type_rows` also counts rows that are switched off or not at the top level.
+  - `OK`: at least one event type is listed.
+  - `NONE_CANNOT_PUBLISH`: the list is empty, and nobody can publish an event from the App or the mini-program.
+  - **What to do on `NONE_CANNOT_PUBLISH`:** tell the owner before the release. The owner chooses the names, and an administrator adds them on the category page of the admin site (类型 活动, 状态 显示, top level). This release adds none.
 
 ### 3 Database scripts, before the new code
 

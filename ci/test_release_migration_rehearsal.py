@@ -293,6 +293,17 @@ class ReleaseMigrationPackTest(unittest.TestCase):
                 self.assertTrue(first in PRECHECK or later in PRECHECK, (table, column))
             self.assertEqual(len(ddl_columns), PRECHECK.count("'%s'" % columns), table)
 
+    def test_precheck_b12_event_types(self):
+        """b12 与活动表单读的列表同口径（type 2、顶层、status 1），且空列表单独报出。"""
+        part_b = PRECHECK[PRECHECK.index("-- [b] questions"):PRECHECK.index("-- [c] size")]
+        statements = [view for view, _ in rehearsal.precheck_statements(PRECHECK) if "'b12_event_types'" in view]
+        self.assertEqual(1, len(statements))
+        self.assertIn("'b12_event_types' AS event_type_check", part_b)
+        for marker in ("c.type = 2", "c.parent_id = 0 AND c.status = 1", "'NONE_CANNOT_PUBLISH'", "FROM sys_category c"):
+            self.assertIn(marker, statements[0])
+        steps = (rehearsal.PACK_DIR / "RELEASE-STEPS.md").read_text(encoding="utf-8")
+        self.assertIn("`NONE_CANNOT_PUBLISH`", steps)
+
     @unittest.skipUnless(subprocess.run(["git", "cat-file", "-e", IM_SCRIPT_COMMIT + "^{commit}"], cwd=ROOT,
                                         capture_output=True).returncode == 0, "script commit not fetched")
     def test_precheck_b11_matches_the_later_script(self):

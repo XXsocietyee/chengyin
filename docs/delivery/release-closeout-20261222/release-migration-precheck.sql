@@ -1254,6 +1254,18 @@ FROM (SELECT e.im_table,
        GROUP BY e.im_table, e.script_columns) x
 ORDER BY x.im_table;
 
+-- b12 event types (活动类型). The event form in the App and in the mini-program needs at least one entry of
+--    /api/category/list with type=2 and parentid=0. The list shows top-level rows with status 1. No script in the repository
+--    adds a type 2 row, so they exist only where an administrator added them.
+--      NONE_CANNOT_PUBLISH  the list is empty: nobody can publish an event from the App or the mini-program.
+--      OK                   at least one event type is listed.
+SELECT /*+ MAX_EXECUTION_TIME(10000) */ 'b12_event_types' AS event_type_check,
+       COUNT(IF(c.parent_id = 0 AND c.status = 1, 1, NULL)) AS event_types_listed,
+       COUNT(*) AS event_type_rows,
+       IF(COUNT(IF(c.parent_id = 0 AND c.status = 1, 1, NULL)) = 0, 'NONE_CANNOT_PUBLISH', 'OK') AS event_type_state
+FROM sys_category c
+WHERE c.type = 2;
+
 -- [c] size of the tables the scripts ALTER or index (table_rows is an estimate)
 SELECT /*+ MAX_EXECUTION_TIME(10000) */ table_name, table_rows, ROUND(data_length / 1024 / 1024, 1) AS data_mb,
        ROUND(index_length / 1024 / 1024, 1) AS index_mb
