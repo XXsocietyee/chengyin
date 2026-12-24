@@ -33,3 +33,9 @@
 .rp__act.is-down, .rp__back--on.is-down { opacity: .8; }
 .rp__act.is-busy { opacity: .5; }
 .rp__head.is-on, .rp__wallet.is-on, .rp__btn.is-on { opacity: 1; }
+/* 等票夹：和进场等着的那颗按钮一个样子（subpackageMember/signup 的 .wl-start--wait） */
+.rp__hold { z-index: 48; }
+.rp__hold.is-run { background: #2b2b2e; } /* ds-ok: 同 .wl-start--wait */
+.rp__line { width: 280rpx; height: 8rpx; border-radius: 4rpx; overflow: hidden; background: rgba(255,255,255,.2); } /* ds-ok */
+.rp__run { width: 40%; height: 100%; border-radius: 4rpx; background: #fff; animation: rp-run 1.2s ease-in-out infinite alternate; } /* ds-ok */
+@keyframes rp-run { from { transform: translateX(0); } to { transform: translateX(150%); } }

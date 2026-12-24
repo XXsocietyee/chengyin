@@ -8,15 +8,18 @@ const STAMP = '盖章', BACK = '回到票夹';
 const STEPS = [['pass', STAMP], ['press', ''], ['tally', BACK], ['home', '']], SHORT = [['pass', ''], ['tally', BACK], ['home', '']], SEEN = [['tally', '']]; // 减弱动态：直接是盖好的；看过的：一直停在那儿，手能翻
 const FRAME = 50;    // 卡了一下也最多往前走这么多毫秒
 const QUIET = 320;   // 快进以后这么久里的第二下不算，免得连点把页翻走
+const GATE = 1700;   // 票夹还没下好：书合上、那口气压完，停在这一刻的封面上等，书退走以前
 const TITLE = 260;   // 照片落上去以前这么久，标题先出来
 
 /* book BOOK.md 的那本；clock core/clock.js；at 从哪接着走 {i, t, clock, hold}，不给就从头；seen 看过的，不演，停在盖好章的那一页
    on.frame() 画出第一格了  on.button(字) 出、收按钮  on.title(字 | null)  on.wallet() 票夹那一页的标题和按钮该出来了  on.feel(名字)  on.done() 演完了，停在最后一格
-   on.page(i) 摊开的是第几个跨页，没有就不叫  on.time({name, from, to, worst}) 动的一段从第几毫秒到第几毫秒、最长一格 */
-function createFilm({ book, clock, stiff, still, on, at, seen }) {
+   on.page(i) 摊开的是第几个跨页，没有就不叫
+   gate() 能回票夹了没有，不给就一直能；on.wait(真假) 停在封面上等着、放行了
+   on.time({name, from, to, worst}) 动的一段从第几毫秒到第几毫秒、最长一格 */
+function createFilm({ book, clock, stiff, still, on, at, seen, gate }) {
   const steps = seen ? SEEN : still ? SHORT : STEPS, s = { i: 0, t: 0, clock: 0, hold: false, ...(seen ? { t: book.ms.tally, clock: T.from.home, hold: true } : null), ...at };
   const stock = createStock(book, () => { hand.touch(); fresh = true; }), hand = createHand({ Z: book.Z, F: book.F, stiff, still, first: seen, land: () => on.feel('snap'), n: book.sheets || 0, ready: stock.ready });
-  let raf = 0, last = 0, tick = 0, idle = false, fresh = false, off = false, over = false, shown = false, quiet = 0, btn = null, title, mark = null, page = null;
+  let raf = 0, last = 0, tick = 0, idle = false, fresh = false, off = false, over = false, shown = false, quiet = 0, held = false, btn = null, title, mark = null, page = null;
 
   const name = () => steps[s.i][0], long = () => book.ms[name()], turning = () => s.hold && name() === 'tally';
   // 打点：一段动起来到停下。手翻也算一段
@@ -27,12 +30,16 @@ function createFilm({ book, clock, stiff, still, on, at, seen }) {
     if (v !== title) { title = v; on.title(v); }
   };
   const feel = (a, b) => ((book.cues || {})[name()] || []).forEach(([ms, what]) => { if (ms > a && ms <= b) on.feel(what); });
+  const stop = () => (still ? 0 : GATE), shut = () => name() === 'home' && s.t <= stop() && !!gate && !gate();
+  const wait = (v) => { if (v !== held) { held = v; if (on.wait) on.wait(v); } };
   // 往前走 ms：到了要按的地方停住，没有按钮的接着下一段
   function walk(ms) {
     s.clock += ms; if (s.hold) return;
     let left = ms;
     while (left >= 0) {
-      const to = Math.min(long(), s.t + left); feel(s.t || -1, to); left -= to - s.t; s.t = to;
+      const far = shut(), to = Math.min(far ? stop() : long(), s.t + left); feel(s.t || -1, to); left -= to - s.t; s.t = to;
+      if (far && s.t >= stop()) { wait(true); return; }
+      wait(false);
       if (s.t < long()) return;
       if (steps[s.i][1]) { s.hold = true; return; }
       if (s.i === steps.length - 1) { over = true; return; }
@@ -68,7 +75,7 @@ function createFilm({ book, clock, stiff, still, on, at, seen }) {
     // 按钮。连点只算一下
     press() { if (!s.hold || off) return; if (name() !== 'tally') { next(); return; } hand.leave(() => { if (s.hold) next(); }); },
     // 点画面：还在演就跳到下一个要按的地方，等着按的时候点别处不算
-    tap() { if (s.hold || off || !shown) return false; const to = steps.findIndex((q, i) => i >= s.i && (q[1] || i === steps.length - 1)); s.i = to; s.t = Math.max(0, long() - .4); quiet = clock.now() + QUIET; return true; },
+    tap() { if (s.hold || held || off || !shown) return false; const to = steps.findIndex((q, i) => i >= s.i && (q[1] || i === steps.length - 1)); s.i = to; s.t = 0; s.t = shut() ? stop() : Math.max(0, long() - .4); quiet = clock.now() + QUIET; return true; },
     down(x, y, t) { if (turning() && clock.now() > quiet) hand.down(x, y, t); },
     move(x, y, t) { hand.move(x, y, t); },
     up(y, t, cut) { hand.up(y, t, cut); },
