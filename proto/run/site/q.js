@@ -95,13 +95,13 @@ window.JNST={};
 (function () {
   var U = JN.u, E = JN.entry = {}, W = 390, H = 844, cl = U.cl, mix = U.mix, eo = function (x) { x = cl(x); return 1 - Math.pow(1 - x, 3); }, ei = function (x) { x = cl(x); return x * x * x; }, io = function (x) { x = cl(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }; JN.ez = { eo: eo, ei: ei, io: io };
   var sg = function (t, a, b) { return cl((t - a) / (b - a)); };
-  /* 主题的动法：星尘顺滑，纸本一格一格（定格动画），末世带震，城市会闪 */
-  JN.gait = function (mat) { return { t: function (t) { return mat === 'paper' ? Math.floor(t * 15) / 15 : t; }, shake: mat === 'survival' ? 1 : 0, blink: mat === 'cyber' ? 1 : 0 }; };
+  /* 主题的动法：星尘顺滑，纸本一格一格（定格动画），城市会闪。题目里整屏都不晃 */
+  JN.gait = function (mat) { return { t: function (t) { return mat === 'paper' ? Math.floor(t * 15) / 15 : t; }, blink: mat === 'cyber' ? 1 : 0 }; };
   JN.chr = function (c, q, x, y, o) { o = o || {}; if (o.a != null && o.a <= .004) return; c.save(); c.globalAlpha *= (o.a == null ? 1 : o.a) * q.a; c.font = q.f; c.fillStyle = o.col || q.col; c.textBaseline = 'alphabetic'; if (o.r || o.sx != null || o.sy != null) { var cx = x + q.w / 2, cy = y - q.z * .36; c.translate(cx, cy); if (o.r) c.rotate(o.r); c.scale(o.sx == null ? 1 : o.sx, o.sy == null ? 1 : o.sy); c.fillText(q.c, -q.w / 2, q.z * .36); } else c.fillText(q.c, x, y); c.restore(); };
   JN.enter = function (me, fn, done) {
     var v = U.el('canvas', 'jn-e'), c = v.getContext('2d'), t0 = me.now(), Z = JN.gait(me.mat), fin = false; v.width = W * 2; v.height = H * 2; me.root.append(v); Z.C = me.C; Z.last = me.story.reduce(function (m, q) { return Math.max(m, q.ln); }, 0); Z.end = me.story.filter(function (q) { return q.ln === Z.last; });
     Z.mid = Z.end[Z.end.length >> 1]; Z.ly = Z.mid.y; Z.x0 = Z.end[0].x; Z.x1 = Z.end[Z.end.length - 1].x + Z.end[0].w;
-    me.kick(function (dt, now) { var t = Z.t(now - t0); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, W, H); c.globalAlpha = Z.blink && t > .08 && (Math.sin(t * 91) > .82) ? .45 : 1; if (Z.shake) { var k = 3 * Math.max(0, 1 - Math.abs(t - .3) * 5); c.translate((Math.random() - .5) * k, (Math.random() - .5) * k); } if (Z.blink) { c.shadowColor = me.C.acc; c.shadowBlur = 14; }
+    me.kick(function (dt, now) { var t = Z.t(now - t0); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, W, H); c.globalAlpha = Z.blink && t > .08 && (Math.sin(t * 91) > .82) ? .45 : 1; if (Z.blink) { c.shadowColor = me.C.acc; c.shadowBlur = 14; }
       var r = fn(c, t, me, Z); if (r >= 1 && !fin) { fin = true; done(); } if (r >= 2) { v.remove(); return false; } return true; });
   };
   function line(c, p, col, w) { c.strokeStyle = col; c.lineWidth = w; c.lineJoin = c.lineCap = 'round'; c.beginPath(); p.forEach(function (q, i) { i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); }
@@ -233,7 +233,7 @@ window.JNST={};
   // ---- 一局 ----
   function shuf(o, q) { var s = 7, i, j, t; Array.from(q).forEach(function (c) { s = (s * 31 + c.charCodeAt(0)) % 2147483647; }); o = o.slice(); for (i = o.length - 1; i > 0; i--) { s = s * 16807 % 2147483647; j = s % (i + 1); t = o[i]; o[i] = o[j]; o[j] = t; } return o; }
   function open(M, x) {
-    var g = G = { M: M, x: x, S: PACK(x.C, x.mat), Z: JN.gait(x.mat), t0: x.now(), pt: x.now(), ph: 'in', sh: 0, fl: 0, busy: 0, idle: 0, parts: [], d: x.data, top: x.y0, st: x.story }, ch = M.of === 'choice', raw = !ch ? [] : x.data.keep ? x.data.o : shuf(x.data.o, x.data.q), judge = raw.some(function (o) { return o[1]; });
+    var g = G = { M: M, x: x, S: PACK(x.C, x.mat), Z: JN.gait(x.mat), t0: x.now(), pt: x.now(), ph: 'in', fl: 0, busy: 0, idle: 0, parts: [], d: x.data, top: x.y0, st: x.story }, ch = M.of === 'choice', raw = !ch ? [] : x.data.keep ? x.data.o : shuf(x.data.o, x.data.q), judge = raw.some(function (o) { return o[1]; });
     if (ch) g.o = raw.slice(0, 6).map(function (o, i) { return { t: o[0], ok: !judge || !!o[1], re: o[2] || '', i: i, src: x.data.o.indexOf(o) }; }); else g.o = []; g.n = g.o.length; g.vote = ch && !judge;
     var ln = g.st.reduce(function (m, q) { return Math.max(m, q.ln); }, -1); g.end = g.st.filter(function (q) { return q.ln === ln; }); g.nl = ln + 1; if (g.end.length) { g.ey = g.end[0].y; g.ex0 = g.end[0].x; g.ex1 = g.end[g.end.length - 1].x + g.end[g.end.length - 1].w; }
     var v = g.v = U.el('canvas', 'pl-c'); v.width = W * D; v.height = H * D; g.c = v.getContext('2d'); x.live.append(v); x.root.classList.add('ent', 'pl', 'pl-' + M.id); g.finger = U.el('i', 'pl-f'); x.live.append(g.finger);
@@ -241,14 +241,14 @@ window.JNST={};
     g.ask = function () { x.root.classList.remove('ent'); };
     g.judge = function (o) { if (g.ph !== 'play') return; g.pick = o || null; g.set('judge'); x.root.classList.add('hot'); x.msg.classList.remove('mute'); x.say(''); U.vib(8); M.onjudge && M.onjudge(g, o); };
     /* inl=true：回应已经写在东西自己身上，题面下面那行就不重复显示（读屏仍读得到）。say：不给就用这一项的回应，再不然用题里的 no */
-    g.bad = function (inl, say) { var o = g.pick; if (o && ch) { o.dead = 1; o.dt = x.now(); } g.set('bad'); g.sh = g.Z.shake ? 9 : 4; g.fl = g.Z.blink ? 1 : 0; U.vib([30, 40, 30]); x.msg.classList.toggle('mute', !!inl); x.wrong(say || o && o.re || x.data.no || '', inl ? 0 : .15); };
-    g.good = function () { g.set('good'); g.sh = g.Z.shake ? 5 : 0; g.fl = g.Z.blink ? 1 : 0; U.vib([12, 30, 40]); };
+    g.bad = function (inl, say) { var o = g.pick; if (o && ch) { o.dead = 1; o.dt = x.now(); } g.set('bad'); g.fl = g.Z.blink ? 1 : 0; U.vib([30, 40, 30]); x.msg.classList.toggle('mute', !!inl); x.wrong(say || o && o.re || x.data.no || '', inl ? 0 : .15); };
+    g.good = function () { g.set('good'); g.fl = g.Z.blink ? 1 : 0; U.vib([12, 30, 40]); };
     g.back = function () { g.set('play'); g.idle = 0; x.root.classList.remove('hot'); };
     /* 收尾：把现在画面上 r 这一块当成品，交给外壳显示回应、再落回故事卡。o2 可给 {text,result,choice,img} */
     g.finish = function (r, o2) { o2 = o2 || {}; var c = U.el('canvas'), a = c.getContext('2d'), o = g.pick || {}; r.x = r.x || 0; r.w = r.w || W; c.width = r.w * D; c.height = r.h * D; a.drawImage(v, -r.x * D, -r.y * D); g.over = 1; x.win({ img: o2.img || c, at: r, text: o2.text != null ? o2.text : [o.re, x.data.ok].filter(Boolean).join('\n'), result: o2.result || (g.vote ? '选了 · ' : '答对 · ') + (o.t || x.data.n || '').split(/——|（/)[0], choice: o2.choice != null ? o2.choice : o.src }); };
     g.skip = x.rm || !g.end.length ? 1 : 0; M.init(g);
     (M.keys ? M.keys(g) : g.o.map(function (o) { return [o.t, o.i]; })).forEach(function (k) { var b = U.el('button', 'pl-k', k[0]); b.type = 'button'; b.onclick = function () { play(g, k[1]); }; x.live.append(b); });
-    var id = null; v.onpointerdown = function (e) { if (G !== g || id !== null || g.auto) return; A.on(); g.idle = -1; if (g.ph !== 'play') return; id = e.pointerId; try { v.setPointerCapture(id); } catch (_) {} M.down(g, U.pt(e)); e.preventDefault(); };
+    var id = null; v.onpointerdown = function (e) { if (G !== g || id !== null || g.auto) return; A.on(); g.idle = -1; g.hand = 1; if (g.ph !== 'play') return; id = e.pointerId; try { v.setPointerCapture(id); } catch (_) {} M.down(g, U.pt(e)); e.preventDefault(); };
     v.onpointermove = function (e) { if (G === g && e.pointerId === id && g.ph === 'play') M.move(g, U.pt(e)); };
     v.onpointerup = v.onpointercancel = function (e) { if (e.pointerId !== id) return; id = null; if (G === g && g.ph === 'play') M.up(g, e.type === 'pointercancel'); g.idle = 0; };
     if (x.rm || !g.end.length) { g.t0 = -9; g.set('play'); g.ask(); g.skip = 1; }
@@ -258,16 +258,16 @@ window.JNST={};
     if (G !== g) return false; var x = g.x, M = g.M, S = g.S, c = g.c, now = x.now(), t = now - g.t0; if (g.over) return false;
     if (g.auto) hand(g, now); g.now = now; g.T = t; g.dt = dt;
     if (g.ph === 'in' && t >= M.inT) { g.set('play'); g.ask(); }
-    if (g.ph === 'play' && g.idle >= 0 && !g.auto) { g.idle += dt; g.tz = g.idle % 5.2 > 3.4 && !x.rm ? (g.idle % 5.2 - 3.4) / 1.8 : 0; } else g.tz = 0;
-    g.stp = 1; g.pend = null; try { M.step(g, dt, now); } finally { g.stp = 0; } if (g.pend) g.set(g.pend); if (g.over || G !== g) return G === g && !g.over; g.sh *= Math.exp(-dt * 9); g.fl *= Math.exp(-dt * 5);
+    if (g.ph === 'play' && g.idle >= 0 && !g.auto) { g.idle += dt; g.tz = !g.hand && g.idle < 10.4 && g.idle % 5.2 > 3.4 && !x.rm ? /* 没碰以前最多示范两次，碰过再也不出 */ (g.idle % 5.2 - 3.4) / 1.8 : 0; } else g.tz = 0;
+    g.stp = 1; g.pend = null; try { M.step(g, dt, now); } finally { g.stp = 0; } if (g.pend) g.set(g.pend); if (g.over || G !== g) return G === g && !g.over; g.fl *= Math.exp(-dt * 5);
     var q = S.mat === 'paper' && !g.held && !g.auto ? Math.floor(now * 15) : -1; if (q >= 0 && q === g.qf && !x.rm) return true; g.qf = q;
-    c.setTransform(D, 0, 0, D, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H); if (g.sh > .3) c.translate((Math.random() - .5) * g.sh * 1.6, (Math.random() - .5) * g.sh); if (g.fl > .06 && Math.sin(now * 80) > .2) c.globalAlpha = .35;
+    c.setTransform(D, 0, 0, D, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H); if (g.fl > .06 && Math.sin(now * 80) > .2) c.globalAlpha = .35;
     M.draw(g, c, S); wear(g, c); return true;
   }
   /* 做旧只磨大块颜色；小字（<34px）由 T.text 自己报位置，那里几乎不磨。还想护住别处就给 g.clear=[[x,y,w,h],…] */
-  function wear(g, c) { var S = g.S, x = texture(S.mat), K = (S.kp || []).concat(g.clear || []); S.kp = []; if (!x) return; var m = S.mat === 'paper', j = m ? (g.qf % 3) * 7 : 0, put = function (a) { c.globalAlpha = a; c.drawImage(x, -j, 0, W, H); if (j) c.drawImage(x, W - j, 0, W, H); }; c.save(); c.setTransform(D, 0, 0, D, 0, 0); c.globalCompositeOperation = 'destination-out'; if (K.length) { c.save(); c.beginPath(); K.forEach(function (r) { c.rect(r[0], r[1], r[2], r[3]); }); c.clip(); put(m ? .16 : .1); c.restore(); K.forEach(function (r) { c.beginPath(); c.rect(0, 0, W, H); c.rect(r[0], r[1], r[2], r[3]); c.clip('evenodd'); }); } put((m ? .5 : .66) * (g.skip ? 1 : U.cl((g.T - .25) / .7))); c.restore(); }
+  function wear(g, c) { var S = g.S, x = texture(S.mat), K = (S.kp || []).concat(g.clear || []); S.kp = []; if (!x) return; var m = S.mat === 'paper', put = function (a) { c.globalAlpha = a; c.drawImage(x, 0, 0, W, H); }; c.save(); c.setTransform(D, 0, 0, D, 0, 0); c.globalCompositeOperation = 'destination-out'; if (K.length) { c.save(); c.beginPath(); K.forEach(function (r) { c.rect(r[0], r[1], r[2], r[3]); }); c.clip(); put(m ? .16 : .1); c.restore(); K.forEach(function (r) { c.beginPath(); c.rect(0, 0, W, H); c.rect(r[0], r[1], r[2], r[3]); c.clip('evenodd'); }); } put((m ? .5 : .66) * (g.skip ? 1 : U.cl((g.T - .25) / .7))); c.restore(); }
   // ---- 演示手：走的是和真手一样的入口 ----
-  function play(g, i) { if (g.auto || g.ph === 'judge' || g.ph === 'good' || g.over) return; g.auto = { i: i, k: -1 }; g.idle = -1; }
+  function play(g, i) { if (g.auto || g.ph === 'judge' || g.ph === 'good' || g.over) return; g.hand = 1; g.auto = { i: i, k: -1 }; g.idle = -1; }
   function ch(g) { return g.M.of === 'choice'; }
   function hand(g, now) { var a = g.auto; if (g.ph !== 'play') { if (g.ph === 'judge' || g.ph === 'good') { g.auto = null; g.finger.classList.remove('on'); } return; }
     if (a.k < 0) { a.list = g.M.hand(g, ch(g) ? g.o.find(function (o) { return o.i === a.i; }) : a.i); a.k = 0; a.t = now; a.dn = 0; } var s = a.list[a.k]; if (!s) { g.auto = null; g.finger.classList.remove('on'); return; } var t = now - a.t; if (t < 0) return; if (typeof s === 'function') { /* 临到那一刻才算手势；末尾写 'again' = 做完再问一遍 */ s = s(g); if (!s) { a.k++; return; } if (s[s.length - 1] === 'again') { s.pop(); a.list.splice(a.k, 0, s); } else a.list[a.k] = s; } var e = s[s.length - 1][0], i = 1; while (i < s.length - 1 && s[i][0] < t) i++; var p = s[i - 1], q = s[i], u = ez.io((t - p[0]) / Math.max(.01, q[0] - p[0])), P = [mix(p[1], q[1], u), mix(p[2], q[2], u)];
@@ -1291,7 +1291,7 @@ window.STREET = (function () { var T = JN.pt, U = JN.u, A = JN.a, W = 390, sg = 
   }
 
   // ---------------------------------------------------------------- 压。a 是上面压掉几句、b 是下面压掉几句（可以是小数）
-  var SP = { paper: [110, 17], survival: [700, 50], cyber: [620, 30], stardust: [70, 9] };
+  var SP = { paper: [110, 20], survival: [700, 50], cyber: [620, 47], stardust: [110, 20] }, FALL = [676, 52]; /* 都不回弹；FALL 是松手压到底那一下 */
   function ht(q) { return (H0 + (q.H - H0) * (1 - q.s)) * q.k; }
   /* 每一句压扁多少、现在在哪。没压的句子留在原处，压扁的往它身上靠 */
   function place() {
@@ -1329,15 +1329,15 @@ window.STREET = (function () { var T = JN.pt, U = JN.u, A = JN.a, W = 390, sg = 
   function verdict(now) {
     var x = G.x, q = G.sel, t = now - G.tj, M = x.mat, any = !x.data.o.some(function (o) { return o[1]; }), ok = q.o[1] || any, S = G.st;
     if (S === 'fall') { if (Math.abs(G.a.x - G.a.t) + Math.abs(G.b.x - G.b.t) < .03 || t > 1.1) { G.a.x = G.a.t; G.b.x = G.b.t; G.a.v = G.b.v = 0; G.st = 'hold'; G.tj = now; JN.a.hush(); JN.a.tock(M === 'cyber' ? 90 : 70, .34); U.vib(26); G.kA = 1; drop(W / 2, G.ja, 1); drop(W / 2, G.jb, 1); } return true; }
-    if (S === 'hold') { var h = x.rm ? .15 : .62, e = U.cl(t / .09), tr = Math.sin(t * 90) * .006 * U.sm(.2, .6, t); q.k = 1 - .13 * e * e + tr; if (t > h) { G.tj = now; if (ok) { G.st = 'win'; G.tw = Math.max(1, Math.min(1.3, (G.mid ? 300 : 302) / q.w)); G.kw = Math.max(1.1, Math.min(1.3, (q.h * G.tw + 46) / q.H)); x.root.classList.add('won'); sing(); U.vib([20, 60, 30]); } else { G.st = 'crush'; x.wrong(' ', 1.1); U.vib([40, 30, 14]); JN.a.tock(M === 'cyber' ? 2300 : 58, .4); if (M === 'survival') [.05, .12, .2].forEach(function (s, i) { x.after(s, function () { JN.a.tock(170 - i * 30, .22); }); }); G.kA = 1.6; drop(W / 2, q.cy, 1); } } return true; }
+    if (S === 'hold') { var h = x.rm ? .15 : .62, e = U.cl(t / .09); q.k = 1 - .13 * e * e; if (t > h) { G.tj = now; if (ok) { G.st = 'win'; G.tw = Math.max(1, Math.min(1.3, (G.mid ? 300 : 302) / q.w)); G.kw = Math.max(1.1, Math.min(1.3, (q.h * G.tw + 46) / q.H)); x.root.classList.add('won'); sing(); U.vib([20, 60, 30]); } else { G.st = 'crush'; x.wrong(' ', 1.1); U.vib([40, 30, 14]); JN.a.tock(M === 'cyber' ? 2300 : 58, .4); if (M === 'survival') [.05, .12, .2].forEach(function (s, i) { x.after(s, function () { JN.a.tock(170 - i * 30, .22); }); }); G.kA = 1.6; drop(W / 2, q.cy, 1); } } return true; }
     if (S === 'crush') { var c = x.rm ? 1 : U.cl(t / .17); G.cr = U.cl(t / .12); q.k = U.mix(.87, H0 / q.H * .8, c * c * c); q.fail = Math.max(.001, U.cl(t / .55) * .5); if (t > (x.rm ? .1 : .62)) { G.st = 'open'; G.tj = now; G.a.t = G.b.t = G.a.c = G.b.c = 0; notch(0); } return true; }
     if (S === 'open') { var u = x.rm ? 1 : U.cl(t / .5), z = 1 - Math.pow(1 - u, 3); G.cr = 1 - U.sm(0, .5, t); q.k = U.mix(H0 / q.H * .8, 1, z); q.fail = .5 + .5 * U.cl(t / (x.rm ? .01 : 1.0)); if (q.fail >= .86 && !q.p) say(q); if (q.fail >= 1 && G.a.x + G.b.x < .05) { q.fail = 1; q.k = 1; G.busy = 0; G.sel = null; G.st = ''; return false; } return true; }
-    if (S === 'win') { var g = U.cl(t / .34), T1 = x.rm ? .02 : M === 'cyber' ? 1.0 : 1.35; var kw = G.kw, ov = x.rm ? 1 : 1 - Math.exp(-t * 6.5) * Math.cos(t * 13); q.k = U.mix(.87, kw, ov); G.ts = U.mix(1, G.tw, ov); G.W = U.cl(t / T1); q.win = U.sm(.0, .8, t / T1); if (t > T1 + .45) { q.k = kw; G.ts = G.tw; q.win = 1; G.W = 1; place(); end(q); } return true; }
+    if (S === 'win') { var g = U.cl(t / .34), T1 = x.rm ? .02 : M === 'cyber' ? 1.0 : 1.35; var kw = G.kw, ov = x.rm ? 1 : 1 - Math.pow(1 - U.cl(t / .3), 3); q.k = U.mix(.87, kw, ov); G.ts = U.mix(1, G.tw, ov); G.W = U.cl(t / T1); q.win = U.sm(.0, .8, t / T1); if (t > T1 + .45) { q.k = kw; G.ts = G.tw; q.win = 1; G.W = 1; place(); end(q); } return true; }
   }
   function end(q) { var M = G.x.mat, m = ({ paper: 18, survival: 8, cyber: 20, stardust: 18 })[M] * D, x0 = Math.max(0, 12 * D - m), y0 = Math.max(0, Math.round((G.y0 - G.c0) * D - m)), w = G.RW - x0 * 2, h = Math.min(G.RH - y0, Math.round((G.y1 - G.y0) * D + m * 2)), z = U.el('canvas'); draw(G.x.now()); z.width = w; z.height = h; z.getContext('2d').drawImage(can, x0, y0, w, h, 0, 0, w, h); var a = q.o[2] || '', b = G.x.data.ok || '', any = !G.x.data.o.some(function (o) { return o[1]; }); G.dead = 1; G.x.win({ img: z, at: { x: x0 / D, y: y0 / D + G.c0, w: w / D, h: h / D }, text: a && b && a !== b ? a + '\n' + b : a || b, result: (any ? '选了 · ' : '答对 · ') + split(q.o[0])[0].replace(/[，。；]$/, ''), alt: q.o[0], choice: q.i }); }
 
   // ---------------------------------------------------------------- 每一帧
-  function spring(j, dt) { var s = SP[G.x.mat], n = Math.max(1, Math.ceil(dt / .008)), h = dt / n, tg = j.t + (j.n || 0); if (G.x.rm) { j.x = tg; j.v = 0; return false; } for (var i = 0; i < n; i++) { j.v += ((tg - j.x) * s[0] - j.v * s[1]) * h; j.x += j.v * h; } if (Math.abs(tg - j.x) < .002 && Math.abs(j.v) < .02) { j.x = tg; j.v = 0; return false; } return true; }
+  function spring(j, dt) { var s = G.st === 'fall' ? FALL : SP[G.x.mat], n = Math.max(1, Math.ceil(dt / .008)), h = dt / n, tg = j.t + (j.n || 0); if (G.x.rm) { j.x = tg; j.v = 0; return false; } for (var i = 0; i < n; i++) { j.v += ((tg - j.x) * s[0] - j.v * s[1]) * h; j.x += j.v * h; } if (Math.abs(tg - j.x) < .002 && Math.abs(j.v) < .02) { j.x = tg; j.v = 0; return false; } return true; }
   function loop(dt, now) {
     if (!G || G.dead) return false; var x = G.x, t = now - G.t0, on = false; if (G.I < 1) { G.I = U.cl(t / (x.mat === 'stardust' ? 1.5 : .8)); on = true; } if (G.intro && t < .25) { place(); draw(now); return true; }
     if (G.nud) { var u = (now - G.nud.t) / .55, w = u >= 1 || u < 0 ? 0 : Math.sin(Math.PI * u) * .26 * (G.nud.k || 1); G.a.n = G.nud.a * w; G.b.n = G.nud.b * w; on = true; if (u >= 1) { G.a.n = G.b.n = 0; G.nud = 0; } } else G.a.n = G.b.n = 0;
@@ -1621,7 +1621,7 @@ JN.face = function (g) { var S = g.S; g.skip = g.x.rm || !g.end.length ? 1 : 0; 
 
   PLAY({ of: 'choice', id: 'dot', name: '句号', inT: 2.05,
     refs: [],
-    init: function (g) { css(); var S = g.S; g.d.h = (g.d.h || []).map(function (h) { return h && h.text || h; }); /* 有的题提示存成 {text} */ g.k = 0; g.rot = { x: 0, v: 0 }; g.hs = { x: 1, v: 0 }; g.ht = { x: 0, v: 0 }; g.full = 0; g.rf = -9; g.lt = -9; g.clear = [[-9, -9, 420, 880]];
+    init: function (g) { css(); var S = g.S; g.d.h = (g.d.h || []).map(function (h) { return h && h.text || h; }); /* 有的题提示存成 {text} */ g.k = 0; g.rot = { x: 0, v: 0 }; g.hs = { x: 1, v: 0 }; g.full = 0; g.rf = -9; g.lt = -9; g.clear = [[-9, -9, 420, 880]];
       g.o.forEach(function (q) { q.s = { x: 1, v: 0 }; q.sw = 0; }); this.ring(g); g.lay = this.lay(g, '');
       var d = g.st.filter(function (q) { return q.c === '。'; }).pop() || g.end[g.end.length - 1]; g.dx = d ? d.x + d.w * .3 : CX; g.dy = d ? d.y - d.z * .12 : 600; g.dz = d ? d.z * .17 : 4; g.dot = d; g.x.q.style.opacity = 0; g.x.msg.style.opacity = 0; if (g.skip) this.tint(g); },
     tint: function (g, no) { var p = document.getElementById('ph'), G = no ? null : this.gr(g, g.k), L = 0; g.x.root.style.color = G ? G.f : ''; g.v.style.background = G ? G.b : ''; p.classList.toggle('cd-full', !!G); p.style.setProperty('--cd', G ? G.f : ''); if (G) { var h = U.mx(G.b, G.b, 0), m = h.match(/[0-9a-f]{2}|\d+/gi).slice(0, 3).map(function (v) { return /^#/.test(h) ? parseInt(v, 16) : +v; }); L = (m[0] * .3 + m[1] * .59 + m[2] * .11) / 255; } p.classList.toggle('cd-inv', !!G && (L > .62) === !g.S.lt && (L > .62 || L < .4)); },
@@ -1643,11 +1643,11 @@ JN.face = function (g) { var S = g.S; g.skip = g.x.rm || !g.end.length ? 1 : 0; 
     // ---- 每一帧 ----
     step: function (g, dt) { var me = this, S = g.S, t = g.t(), m = g.x.msg.textContent; if (g.ph !== 'play' || g.now < g.full) g.qf = -9; if (!g.tn && (g.ph === 'play' || g.T > .9)) { g.tn = 1; me.tint(g); }
       if (m !== g.mt) { g.mt = m; if (m && g.ph === 'play' && m !== g.lay.say) me.swap(g, me.lay(g, m)); }
-      g.o.forEach(function (q) { T.spring(q.s, g.held === q ? (g.at ? 1.1 : 1.05) : 1, 300 * S.k, 15 * S.c, dt); }); T.spring(g.hs, 1, 210, 11, dt); T.spring(g.ht, 0, 170, 9, dt);
-      if (g.ph === 'play') { var z = g.tz ? Math.sin(Math.min(1, g.tz * 1.1) * PI) * .42 : 0, f = live(g)[0]; if (g.held) g.rot.x += (g.to - g.rot.x) * (1 - Math.exp(-dt * 26)); else T.spring(g.rot, z && f ? z * (me.need(f) < 0 ? -1 : 1) : 0, 70 * S.k, 13 * S.c, dt); }
-      if (g.ph === 'judge') { var u = cl(t / g.tt); if (S.mat === 'survival') u = Math.floor(u * 7 + .3) / 7; g.rot.x = g.r0 * (1 - u); g.rot.v = 0; var v = Math.floor(Math.abs(g.r0) * u / .26); if (v !== g.tk) { g.tk = v; A.tock(200, .14); U.vib(3); } var w = cl((t - g.tt) / .62); g.pk.sw = w <= 0 ? 0 : T.eo(w) * (.8 + .2 * w) + Math.sin(g.now * 70) * .012 * w; if (w > 0) A.rub('dt', .3 + w * .7, { lo: 60, hi: 300, gain: .3 });
-        if (t > g.tt + .62) { A.rub('dt', 0); g.rot.x = 0; if (g.pk.ok) { g.o0 = me.pos(g, g.pk); g.set('hit'); A.tock(60, .6); A.bell(330, .08, .16); A.bell(495, .16, .12); U.vib([20, 30, 40]); } else { var s0 = g.pk.sw; g.pk.sw = 0; g.o.forEach(function (q) { if (!q.dead) q.p0 = me.pos(g, q).concat(q.f.z); }); g.pk.sw = s0; g.bad(); g.rf = g.now + .46; me.ring(g); me.swap(g, me.lay(g, g.pk.re || g.d.no || '', 1), .46); g.full = g.now + 1.6; g.hs.v = -5; g.ht.v = 2.2; g.sv = { x: s0, v: -7 }; g.x.live.querySelectorAll('.pl-k')[g.o.indexOf(g.pk)].setAttribute('aria-disabled', 'true'); A.tock(120, .4); g.x.after(.2, function () { A.tock(95, .3); }); } } }
-      if (g.ph === 'bad') { T.spring(g.sv, 0, 230, 8, dt); g.pk.sw = g.sv.x * (1 - sg(t, .4, .6)); if (t > 1.2) { g.pk.sw = 0; g.pk = null; g.back(); } }
+      g.o.forEach(function (q) { T.spring(q.s, g.held === q ? (g.at ? 1.1 : 1.05) : 1, 576, 48, dt); }); T.spring(g.hs, 1, 576, 48, dt); /* 阻尼刚好够，一次到位不来回摆 */
+      if (g.ph === 'play') { var z = g.tz ? Math.sin(Math.min(1, g.tz * 1.1) * PI) * .42 : 0, f = live(g)[0]; if (g.held) g.rot.x += (g.to - g.rot.x) * (1 - Math.exp(-dt * 26)); else T.spring(g.rot, z && f ? z * (me.need(f) < 0 ? -1 : 1) : 0, 576, 48, dt); }
+      if (g.ph === 'judge') { var u = cl(t / g.tt); if (S.mat === 'survival') u = Math.floor(u * 7 + .3) / 7; g.rot.x = g.r0 * (1 - u); g.rot.v = 0; var v = Math.floor(Math.abs(g.r0) * u / .26); if (v !== g.tk) { g.tk = v; A.tock(200, .14); U.vib(3); } var w = cl((t - g.tt) / .62); g.pk.sw = w <= 0 ? 0 : T.eo(cl((t - g.tt) / .34)); if (w > 0) A.rub('dt', .3 + w * .7, { lo: 60, hi: 300, gain: .3 });
+        if (t > g.tt + .62) { A.rub('dt', 0); g.rot.x = 0; if (g.pk.ok) { g.o0 = me.pos(g, g.pk); g.set('hit'); A.tock(60, .6); A.bell(330, .08, .16); A.bell(495, .16, .12); U.vib([20, 30, 40]); } else { var s0 = g.pk.sw; g.pk.sw = 0; g.o.forEach(function (q) { if (!q.dead) q.p0 = me.pos(g, q).concat(q.f.z); }); g.pk.sw = s0; g.bad(); g.rf = g.now + .46; me.ring(g); me.swap(g, me.lay(g, g.pk.re || g.d.no || '', 1), .46); g.full = g.now + 1.6; g.hs.v = -5; g.sv = { x: s0, v: -7 }; g.x.live.querySelectorAll('.pl-k')[g.o.indexOf(g.pk)].setAttribute('aria-disabled', 'true'); A.tock(120, .4); g.x.after(.2, function () { A.tock(95, .3); }); } } }
+      if (g.ph === 'bad') { T.spring(g.sv, 0, 576, 48, dt); g.pk.sw = g.sv.x * (1 - sg(t, .4, .6)); if (t > 1.2) { g.pk.sw = 0; g.pk = null; g.back(); } }
       if (g.ph === 'hit') { if (!g.fl2 && t > .3) { g.fl2 = 1; g.k = 1; me.tint(g); g.k = 0; } if (t > 1.75) { g.k = 1; g.pk.sw = 0; me.tint(g, 1); g.good(); [330, 415, 495, 660].forEach(function (f, i) { A.bell(f, i * .11, .1); }); } }
       if (g.ph === 'good' && t > 1.4) { me.draw(g, g.c, S, 1); g.finish({ y: g.py - 6, h: g.ch + 12 }, {}); } },
     // ---- 画 ----
@@ -1662,7 +1662,7 @@ JN.face = function (g) { var S = g.S; g.skip = g.x.rm || !g.end.length ? 1 : 0; 
     stop: function (g, c, S, G, k) { this.disc(g, c, S, G, CX, 852, (30 + (g.held ? 10 : 0) + (g.tz ? Math.sin(g.tz * PI) * 9 : 0)) * k); },
     // 能玩的那一屏
     spread: function (g, c, S) { var me = this, G = me.gr(g, 0), N = me.gr(g, 1), e = g.now - g.lt, pr = g.pk ? g.pk.sw : 0, my = (QY + g.hy1) / 2; me.ground(g, c, S, G);
-      c.save(); c.translate(LX, my - pr * 12); c.rotate(g.ht.x * .06); c.scale(1, g.hs.x * (1 - pr * .1)); c.translate(-LX, -my); if (e < .14 && g.ol) me.headl(g, c, S, G, N, g.ol, 1 - cl(e / .14), 1); else me.headl(g, c, S, G, N, g.lay, sg(e, .1, .62)); c.restore();
+      c.save(); c.translate(LX, my - pr * 12); c.scale(1, g.hs.x * (1 - pr * .1)); c.translate(-LX, -my); if (e < .14 && g.ol) me.headl(g, c, S, G, N, g.ol, 1 - cl(e / .14), 1); else me.headl(g, c, S, G, N, g.lay, sg(e, .1, .62)); c.restore();
       me.stop(g, c, S, N, 1); var L = live(g), b = g.ph === 'bad' ? sg(g.t(), .46, .98) : 0; if (g.pk) { L = L.filter(function (q) { return q !== g.pk; }); L.push(g.pk); }
       L.forEach(function (q) { var p = me.pos(g, q), sy = 1, s, z = 1; if (q.dead) { var d = g.lay.dot, k = ex(b); if (b > 0) p = [mix(p[0], d[0], k), mix(p[1], d[1], k), mix(p[2], d[2], k)]; s = p[2] / q.p0[2]; sy = 1 - q.sw * .4; } else { s = q.p0 && g.now < g.rf + .55 ? mix(q.p0[3] / q.f.z, 1, ex(sg(g.now, g.rf, g.rf + .55))) : p[2] / g.r; } me.disc(g, c, S, N, p[0], p[1], p[2], { off: S.mat === 'survival' && q.sw > 0 ? 6 + q.sw * 16 : 0 }); if (s > .16) T.text(c, S, q.f, p[0], p[1], { sx: s, sy: s * sy, col: N.f, flat: 1, off: mid(q.f) }); }); },
     // 对了以后的海报：题目让小，答案占满，一个句号
