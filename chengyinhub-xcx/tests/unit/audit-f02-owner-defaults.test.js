@@ -30,7 +30,7 @@ test('L02-019 (owner A): an idle chapter gate repaints every 100 ms instead of e
       data: {}, _gone: false, _cv: { requestAnimationFrame: () => { rafs += 1; return 9; } },
       _turn: null, _flash: 0, _shards: [], _waves: [], _confetti: [], _confettiUntil: 0, _sparks: [{ life: 1 }],
       _tiles: [{ loose: 0, vx: 0.01, vy: 0, x: 10, tx: 10, y: 5, ty: 5, sz: 7, tsz: 7 }],
-      _paint() {},
+      _paint() {}, _pace: { rest() {}, frame() {} },
     });
     Object.keys(def.methods).forEach((k) => { vm[k] = def.methods[k].bind(vm); });
     vm._loop();

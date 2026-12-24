@@ -1,7 +1,7 @@
 'use strict'
 /* 场地：按原型 390×844 的样子铺到任意屏幕。世界单位是「设计像素」，k 是一个单位等于多少 css 像素。
-   画布只盖住会动的那一块（最上面的返回键和标题不盖），任何一边不超过 1365 实际像素。 */
-const { MAX_SIDE, fitScale } = require('../../../core/canvas.js')
+   画布只盖住会动的那一块（最上面的返回键和标题不盖）。 */
+const { fitScale } = require('../../../core/canvas.js')
 const TOP = 108, R = 15
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const POS = [[], [[190, 350]], [[112, 310], [272, 455]], [[94, 290], [292, 350], [128, 505]], [[90, 280], [292, 292], [104, 480], [282, 500]], [[82, 270], [306, 280], [194, 385], [84, 515], [300, 520]]]
@@ -50,7 +50,7 @@ function layout(W, H, dpr, job, opt) {
   const ch = H - TOP * k, scale = fitScale(W, ch, dpr)
   return {
     W, H, k, w, h, R, s, targets, slots, pet, start, X0, X1, Y0, Y1,
-    canvas: { top: TOP * k, width: W, height: ch, pw: Math.min(MAX_SIDE, Math.floor(W * scale)), ph: Math.min(MAX_SIDE, Math.floor(ch * scale)), y: TOP },
+    canvas: { top: TOP * k, width: W, height: ch, pw: Math.floor(W * scale), ph: Math.floor(ch * scale), y: TOP },
   }
 }
-module.exports = { layout, petAt, talkAt, spread, MAX: MAX_SIDE, TOP }
+module.exports = { layout, petAt, talkAt, spread, TOP }
