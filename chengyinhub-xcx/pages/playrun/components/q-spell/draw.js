@@ -26,7 +26,8 @@ function Play(o) {
   const C = colors(o.look, o.pal, o.dice), mat = C.mat, cy = mat === 'cyber';
   const m0 = Model(o.keep ? Object.assign({}, o.data, { done: { picks: o.keep.picks } }) : o.data);
   const now = clock.now;
-  const shows = demos();
+  const steps = o.dice === true;   // 开了掷骰：每一步停手都示范，擦到一半、判错以后也算
+  const shows = demos(steps);
   // said 这一份已经交过或说过错；wait 在等回执，dim 等久了；won 开始收尾的时刻
   const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, dim: false, gl: {} };
   const K = o.keep || null;
@@ -215,6 +216,7 @@ function Play(o) {
     G.wait = t;
     G.dim = false;
     paint();
+    shows.done();
     out.fire('answer', { answer: { picks: m0.picks() } });
   }
 
@@ -238,6 +240,7 @@ function Play(o) {
       hand.mv += d / D;
       if (hand.mv > 7) {
         H.rubbed = true;
+        if (steps) H.n = 0;
         m.line(hand.x, hand.y, p[0], p[1]);
         const v = at(p[0], p[1]);
         if (v) m0.last = v;
@@ -341,10 +344,11 @@ function Play(o) {
   // ---------- 示范 ----------
   function demo() {
     if (!shows.can() || !free() || G.down || tile || (G.demo && !(G.demo.sweep && now() < G.demo.t))) return;
-    const kind = m0.full() ? 'rub' : 'put';
-    if (kind === 'rub' && ready() && !G.cut) return;
+    const bad = steps && m0.full() && ready() ? m0.vs.find((v) => v.wrong && m0.char(v) === v.wrong) : null;   // 判错了还没换：演换一个字，落在错的那格
+    const kind = m0.full() && !bad ? 'rub' : 'put';
+    if (kind === 'rub' && ((ready() && !G.cut) || (steps && !G.cut))) return;   // 开了掷骰的，填满没擦归 tip()
     shows.did();
-    G.demo = { t: Math.max(now(), G.t + 0.75), kind, v: m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))) || m0.vs[0], k: m0.tiles.findIndex((b) => !b.v), p: null };
+    G.demo = { t: Math.max(now(), G.t + 0.75), kind, v: bad || m0.vs.find((v) => !m0.char(v) || (kind === 'rub' && !covered(v))) || m0.vs[0], k: m0.tiles.findIndex((b) => !b.v), p: null };
     clock.kick(loop);
   }
   function stopDemo() { if (!G.demo) return; G.demo = null; pad(0, 0, false); ghost(-1); }
@@ -419,7 +423,7 @@ function Play(o) {
       }
       if (H.on) return true;
     }
-    if (o.dice === false || H.rubbed || H.n >= TIP.most || !free() || G.down || tile || G.demo || G.off || !m0.full()) return false;
+    if (o.dice === false || (H.rubbed && !steps) || H.n >= TIP.most || !free() || G.down || tile || G.demo || G.off || !m0.full()) return false;
     const due = Math.max(G.idle + TIP.first, H.end + TIP.again);
     if (t < due - 1e-6) {
       if (H.due !== due) { if (H.wait) H.wait(); H.due = due; H.wait = clock.after(due - t, () => { H.wait = null; H.due = 0; clock.kick(loop); }); }
@@ -467,6 +471,7 @@ function Play(o) {
   function wrong(ids) {
     const bad = ids ? m0.vs.filter((v) => ids.indexOf(String(v.i)) >= 0) : m0.vs;
     out.fire('feel', { name: 'wrong' });
+    bad.forEach((v) => { v.wrong = m0.char(v); });
     // 匾不动、灯也不灭：错的那格笔画接不上。有残笔的本来就接不上，老题把里面那块错开
     const old = (bad.length ? bad : m0.vs).filter((v) => !v.stub);
     if (old.length) { old.forEach((v) => { v.off = true; ink(v); }); bloom(); m.sync(); if (cy) m.soak(round(old)); }
@@ -522,7 +527,7 @@ function Play(o) {
     tiles,
     tapGap,
     model: m0,
-    state: () => ({ B, L, m, G }),
+    state: () => ({ B, L, m, G, now }),
     /** 外壳给的 phase 和 receipt。seq 涨了演一次，fail 涨了是没交上 */
     apply(phase, r) {
       if (G.dead) return;

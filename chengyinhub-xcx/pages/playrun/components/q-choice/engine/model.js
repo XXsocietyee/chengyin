@@ -341,11 +341,11 @@ function createModel(o) {
     receive(v) { if (g.state === 'fall' || g.state === 'hold') verdict = v; },
     /** 示范：两头各顶一下。减弱动态时由外面给不动的样子 */
     demo() { if (!H.able && !busy() && !still && shows.can()) wantDemo = true; },
-    /** 重进：以前错过的、已经答对的，直接摆好 */
-    restore({ wrong, right }) {
+    /** 重进：以前错过的、已经答对的，直接摆好。back：离开过又回来的，怎么选还要再示范 */
+    restore({ wrong, right, back }) {
       const at = (id) => g.rows.find((q) => q.id === id);
       const bad = wrong && at(wrong);
-      if (bad) { bad.fail = 1; bad.said = true; shows.touch(); H.able = false; }
+      if (bad) { bad.fail = 1; bad.said = true; shows.touch(); if (!back) H.able = false; }
       const q = right && at(right);
       if (!q) return;
       g.intro = false; g.shown = 1;

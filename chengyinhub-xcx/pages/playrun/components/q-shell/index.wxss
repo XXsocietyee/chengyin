@@ -52,6 +52,8 @@
 .qs.is-paper .qs__p.is-lead,.qs.is-paper .qs__go,.qs.is-paper .qs__retry{font-weight:400} /* 文楷只有一个粗细，写 600 手机会自己描粗，网页没有 */
 .qs__go{position:absolute;border-radius:26px;background:var(--qs-k);color:var(--pr-bg);font-size:16px;font-weight:600;line-height:52px;text-align:center;opacity:0;z-index:2;transition:opacity .4s .9s} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
 .qs__go.is-in,.qs__go.is-now{opacity:1}
+.qs__go.is-now.is-try-down{opacity:.6;transform:scale(.94);transition:opacity .2s,transform .2s} /* 停手没交：按钮自己按一下给他看 */
+.qs__go.is-now.is-try-up{transition:opacity .2s,transform .2s}
 /* 给宠物让位：外框不动、裁边，底往左挪一截，字挪一半，看着就是右边收进来 */
 .qs__go.is-next{overflow:hidden;background:none}
 .qs__go.is-next.is-soon{transition-delay:.87s} /* 开着掷骰的：量完回复才铺，晚一拍，从这里找回来 */

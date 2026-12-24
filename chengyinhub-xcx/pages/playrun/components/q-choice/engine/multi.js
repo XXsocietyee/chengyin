@@ -52,7 +52,7 @@ function createMulti(o) {
   let verdict = null;
   let demo = null;               // {i, at}
   let turn = 0;
-  const shows = demos();
+  const shows = demos(o.dice === true);
   let label = '';
   let lost = false;              // 上一次没交上
 
@@ -122,6 +122,7 @@ function createMulti(o) {
     fresh();
     held = null;
     demo = null;
+    shows.done();
     g.state = 'hold';
     tj = now;
     verdict = null;
@@ -141,7 +142,7 @@ function createMulti(o) {
       if (!verdict || t < (still ? 0.15 : HOLD_SEC)) return;
       tj = now;
       g.breath = 0;
-      if (verdict.kind === 'back') { g.state = ''; lost = true; tell(); return; }
+      if (verdict.kind === 'back') { g.state = ''; lost = true; shows.touch(); tell(); return; }
       if (verdict.kind === 'win') { g.state = 'win'; o.feel('right'); return; }
       g.state = 'crush';
       g.hit = on;
