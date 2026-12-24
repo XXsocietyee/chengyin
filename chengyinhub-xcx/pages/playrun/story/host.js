@@ -37,6 +37,7 @@ function createHost({ set, page }) {
   const shaker = createQuake((quake) => set({ quake }));
   let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}', touched = 0;
   let wrote = {};   // 这次打开写过的：站号 → 几句。服务器那份还没来、本机存不下的时候也有
+  let bow = '';   // 最后一掷收场时后面接的那一样到哪一步了，见 run-stage/engine/flow.js 的 bow
   let taleing = false;   // 结局还在铺：这时候点的都不算，不然正文还停在旧的那一页就往下走了
   let veil = false, hold = false, holdT = 0, out = false;   // 支线的题开着，故事收起 | 那句话还在往回飞，正文里的先不出 | 支线那几行已经飞成题了，正文里的先空着
   const ink = createInkMemory(page.who), look = page.look ? page.look() : 'stardust', kid = page.kid || (() => null);
@@ -93,13 +94,22 @@ function createHost({ set, page }) {
     page.up();
     opening = scene === 'duel' ? v.kind : '';
     const last = scene === 'duel' && step === 'leave' && v.kind === 'end' && !!(run && run.end && run.end.final);   // 最后一掷收场，后面是结局：旧的那一页不再立起来
-    const flat = DOWN.includes(scene) && (step !== 'leave' || last);
+    if (scene === 'duel' && v.kind === 'end' && !step) page.tell('tale-early');   // 这一页会在骰子底下先铺结局
+    const next = last && v.tale || '';
+    if (next === 'wait' && !told) {   // 骰子还在屏上，故事页就在底下把结局铺好，铺好了才收场。铺的时候是藏着的
+      told = taleing = true; down = false; bow = next;
+      set({ fall: '', veil: true });
+      page.tale({ over: false, stand: () => { taleing = false; }, shown: () => page.tell('tale-laid'), replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) });
+    }
+    if (next === 'text' && bow === 'wait') { page.rise(); fall('up'); }
+    bow = next;
+    const flat = DOWN.includes(scene) && (step !== 'leave' || last && (!next || next === 'ink'));
     if (flat && !down && ready) { down = true; fall('down'); }   // 开局时故事页还没露过，没有哪一页可倒
     const first = !ready && !flat;
     const tale = scene === 'read' && !told, up = !flat && down;
     if (first) { ready = true; page.lay(); }
     if (up) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else if (!tale) fall('up'); }
-    set({ veil: veil || VEIL.includes(scene) || (tale && !up), lock: !READ.includes(scene) && !(scene === 'quiz' && step === 'leave'), scene });   // 题淡掉就能点、能滚，不等成品图飞完
+    set({ veil: veil || VEIL.includes(scene) || (tale && !up) || next === 'wait' || next === 'last', lock: !READ.includes(scene) && !(scene === 'quiz' && step === 'leave'), scene });   // 题淡掉就能点、能滚，不等成品图飞完
     paint();
     if (balled && !ball) page.tilt();
     listen();
@@ -150,7 +160,7 @@ function createHost({ set, page }) {
   return {
     view,
     run(next) {
-      if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) { ready = told = down = taleing = false; wrote = {}; run = next; set({ fall: '' }); page.restart(); }   // 别的手机又开了一局：从开局重新走，不留在故事页
+      if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) { ready = told = down = taleing = false; bow = ''; wrote = {}; run = next; set({ fall: '' }); page.restart(); }   // 别的手机又开了一局：从开局重新走，不留在故事页
       run = next; paint();
     },
     page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },

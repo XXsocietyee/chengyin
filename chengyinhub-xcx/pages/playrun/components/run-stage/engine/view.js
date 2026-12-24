@@ -98,7 +98,7 @@ function timers(s) {
   if (s.notice && s.notice.brief) add('notice', 2400, { id: s.notice.id });
   if (!s.run || sent(s)) return out;
   if (s.back) { add('leave', 600); return out; } // 按了返回：进来的倒放，演完落回故事
-  if (s.scene === 'duel' && s.step === 'leave') add('leave', 460); // 大骰子飞回正文里
+  if (s.scene === 'duel' && s.step === 'leave' && s.tale !== 'wait') add('leave', 460, { id: s.tale }); // 大骰子飞回正文里
   if (s.scene === 'quiz' && s.step === 'leave') add('leave', 640);
   if (s.scene === 'quiz' && s.step === 'back') add('gone', 900); // 外壳没说收完
   const f = playing(s);
@@ -126,6 +126,9 @@ function timers(s) {
 // 最后一颗停住了、算完了，接下去一定是结局
 const lastDie = (s) => s.scene === 'duel' && s.kind === 'end' && !s.back && !!s.run && s.run.phase === 'DONE' && (s.landed || s.step === 'leave');
 
+// 玩家写过话没有：有就先单写那一句。和 story-ending/model.js 的 fromRun 认的一样
+const spoke = (run) => (run.echo || []).some((q) => q && +q.stop > 0 && q.text);
+
 // 该演的那一件：排在前面、已经放行的
 const playing = (s) => s.feels.find((f) => f.on) || null;
 
@@ -140,7 +143,11 @@ function parts(s) {
   } else if (scene === 'points') {
     put('run-duel', { kind: FIRST });
     put('run-points', s.kept && s.kept.points ? { kept: s.kept.points } : {}); // 拨到一半走了，再进来还在那儿
-  } else if (scene === 'duel') put('run-duel', { kind: s.kind, from: s.from });
+  } else if (scene === 'duel') {
+    const early = s.bare && (s.tale === 'ink' || s.tale === 'last'); // 大骰子那块画布已经收掉，换这一屏的
+    put('run-duel', { kind: s.kind, from: s.from, ...(s.tale ? { tale: s.tale } : null) }, early ? { cv: 1 } : null);
+    if (early) put('story-ending', { part: s.tale === 'ink' ? 'solo' : 'last', resumed: false, soon: true }, { cv: 1 });
+  }
   else if (scene === 'ball') { put('run-ball', s.what ? { ...bump, what: s.what } : bump); put('run-pet'); } else if (scene === 'quiz') {
     put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' || step === 'back' });
     if (step === 'ball') { put('run-ball', bump); put('run-pet'); }
@@ -148,7 +155,7 @@ function parts(s) {
   }
   else if (scene === 'pet') put('run-pet-mode', { touchFail: s.touchFail || 0 });
   else if (scene === 'book') put('run-passport', { seen: true, open: true }); // 走到一半翻开看
-  else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed }, s.warm && step === 'last' ? { cv: 1 } : null); // 字停住了，写字那块已经拆了，只剩小骰子
+  else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed, soon: true }, s.warm && step === 'last' ? { cv: 1 } : null); // 字停住了，写字那块已经拆了，只剩小骰子
   // 结局最后一屏缩进最后一站，才撤；图画不出来就一直留到护照。护照在底下，图走着的时候停手（hush），停下来看全程再接着备
   else if (scene === 'map') { put('run-map'); if (s.last && (step !== 'over' || b['run-map'])) put('story-ending', { part: 'last', resumed: s.resumed }); if (s.book) put('run-passport', { wait: true, seen: false, hush: step !== 'over' }, { idle: true }); }
   // 地图停在看全程那一格，护照在底下备好了再收拢，一起放开
@@ -170,10 +177,10 @@ function view(s) {
   const f = focus(s);
   list.forEach((p) => { p.data = { ...p.data, focus: f, ...(s.back ? { back: true } : null) }; });
   return {
-    scene: s.scene, step: s.step, kind: s.kind, focus: f, parts: list, still: s.run ? still(s) : null, notice: s.notice,
+    scene: s.scene, step: s.step, kind: s.kind, focus: f, parts: list, still: s.run ? still(s) : null, notice: s.notice, tale: s.tale,
     over: ['map', 'passport'].includes(s.scene), pet: s.lock || s.pet, wait: !!s.flight || (!s.run && !!s.reading), fails: s.fails, why: s.why, timers: timers(s),
     canvas: list.reduce((n, p) => n + (p.idle ? 0 : p.cv || (p.data.part === 'last' && s.scene === 'map' ? 1 : CANVAS[p.name])), 0),
   };
 }
 
-module.exports = { SLOT, VISIT, CANVAS, onBall, dieOf, mark, still, timers, view, lastDie };
+module.exports = { SLOT, VISIT, CANVAS, onBall, dieOf, mark, still, timers, view, lastDie, spoke };
