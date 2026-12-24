@@ -322,7 +322,7 @@ function secureOwnMedia(url) {
     });
   }
   if (basic && data && data.routeSessionId == null) {
-    const owner = data._intentOwner, prepared = ready.take({ owner, activityId: data.activityId, topicId: data.topicId, nodeId: data.nodeId, session: data._expectedSessionId, version: data.expectedRouteVersion }); let early = false;
+    const owner = data._intentOwner; let early = false, prepared = ready.take({ owner, activityId: data.activityId, topicId: data.topicId, nodeId: data.nodeId, session: data._expectedSessionId, version: data.expectedRouteVersion });
     const contextQuery = { topicId: data.topicId, nodeId: data.nodeId }, ask = () => askContext(contextQuery);
     if (data.activityId != null) contextQuery.activityId = data.activityId;   // 备好的用上了、服务器却说过期(没有执行):settle 已解绑,同一个动作号照旧先问再交
     const post = () => (prepared ? prepared.then(hit => { early = !!hit; return hit || ask(); }) : ask()).then(response => {
@@ -343,7 +343,7 @@ function secureOwnMedia(url) {
       if (url === '/api/play/puzzle/reveal') return req('/api/play/puzzle/reveal', 'POST', data, header, silentError);
       if (url === '/api/play/sensor-result') return req('/api/play/sensor-result', 'POST', data, header, silentError);
       return req('/api/play/preference/' + data.nodeId + '/submit', 'POST', data, header, silentError);
-    }); return post().then(result => early && actionReady.stale(result) ? req(url, method, data, header, silentError) : result);
+    }); return post().then(result => { if (!early || !actionReady.stale(result)) return result; prepared = null; early = false; return post(); });
   }
   const key = lane.key(url, method, data), twin = key && lane.join(key, later); if (twin) return twin; const job = lane.open({ url, method, key, later }), stopWait = basic ? playFeedback.watchVerdict(url, data) : null;   // r17-L22 判定 30s / 120s 无回包记 verdict_wait
   return job.keep(new Promise((resolve) => {
