@@ -61,7 +61,7 @@ test('开了掷骰的纸本蓝:画布、故事页、编辑页和题里是同一�
 })
 
 test('没开掷骰的纸本蓝做题:题里拿到的还是原来的底;开了的照新的', () => {
-  global.getApp = global.getApp || (() => ({ globalData: {}, getUserID: () => 7 }))
+  global.getApp = global.getApp || (() => ({ globalData: {}, getUserID: () => 7, getAuthorization: () => '', getSession: () => ({ getRevision: () => 1 }) }))
   global.wx = global.wx || { getStorageSync: () => '' }
   const { methods } = require('../../pages/playrun/story/quiz.js')
   const open = (cls) => {
