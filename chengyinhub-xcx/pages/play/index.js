@@ -1328,7 +1328,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
-    this._diceFree(); this._quizFree();
+    playBoot.left(this); this._diceFree(); this._quizFree();
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }

@@ -1,15 +1,27 @@
 'use strict'
-// dice.keepGl：真机对照闪退用的开关。平时照旧还；页面打开过一次，这个进程里就都记得。
-const test = require('node:test'), assert = require('node:assert')
-const file = require.resolve('../../../pages/playrun/core/canvas.js')
-const fresh = () => { delete require.cache[file]; return require(file) }
-const brush = () => { const g = { lost: 0, isContextLost: () => false, getExtension: () => ({ loseContext() { g.lost += 1 } }) }; return g }
-const run = (t, dice) => {
-  global.getCurrentPages = () => (dice === undefined ? [] : [{ data: { dice } }]); t.after(() => { delete global.getCurrentPages })
-  const { loseContext, freeCanvas } = fresh(), g = brush(), c = { width: 300, height: 300 }
-  loseContext(g); global.getCurrentPages = () => [{ data: {} }]; loseContext(g); freeCanvas(c)
-  return [g.lost, c.width]
-}
-test('没有页面、没开：画笔照还，大小照改', (t) => { assert.deepEqual(run(t), [2, 1]); assert.deepEqual(run(t, {}), [2, 1]) })
-test('1：不还画笔，大小照改，换了页也记得', (t) => assert.deepEqual(run(t, { keepGl: 1 }), [0, 1]))
-test('2：连大小也不改', (t) => assert.deepEqual(run(t, { keepGl: 2 }), [0, 300]))
+// 红米真机 1224：题开着就换页，下一次开题整个小程序闪退。离开游玩页时屏上的画布不碰，别的时候照旧还。
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path')
+const root = path.join(__dirname, '../../..'), files = ['pages/playrun', 'subpackagePass/run', 'subpackagePass/run-passport/lib'].map((d) => path.join(root, d, 'core/canvas.js'))
+const fresh = (f) => { delete require.cache[f]; return require(f) }
+const kit = () => { const g = { lost: 0, isContextLost: () => false, getExtension: () => ({ loseContext() { g.lost += 1 } }) }; return { g, on: { width: 300, height: 300, requestAnimationFrame() {} }, off: { width: 300, height: 300 } } }
+const world = (t, page, stack) => { const g = { playPage: page }; global.getApp = () => ({ globalData: g }); global.getCurrentPages = () => stack; t.after(() => { delete global.getApp; delete global.getCurrentPages }); return g }
+const run = (f) => { const { loseContext, freeCanvas } = fresh(f), k = kit(); loseContext(k.g); freeCanvas(k.on); freeCanvas(k.off); return [k.g.lost, k.on.width, k.off.width] }
+const page = (o) => Object.assign({ data: { dice: {} } }, o)
+
+files.forEach((f) => {
+  const name = path.relative(root, f)
+  test(name + '：没有游玩页、还在这一页：都照旧还', (t) => { assert.deepEqual(run(f), [1, 1, 1]); const p = page(); world(t, p, [{}, p]); assert.deepEqual(run(f), [1, 1, 1]) })
+  test(name + '：正在走：屏上的不碰，离屏的照收', (t) => { const p = page({ _playLeft: true }), g = world(t, p, [p]); assert.deepEqual(run(f), [0, 300, 1]); assert.equal(g.glKept, 2) })
+  test(name + '：onUnload 还没到，栈里已经没有它', (t) => { world(t, page(), [{}]); assert.deepEqual(run(f), [0, 300, 1]) })
+  test(name + '：keepGl -1 回到老收法', (t) => { world(t, page({ _playLeft: true, data: { dice: { keepGl: -1 } } }), []); assert.deepEqual(run(f), [1, 1, 1]) })
+})
+test('页面那头：进页就记，走的时候在收骰子以前做记号，走完放手', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const src = fs.readFileSync(path.join(root, 'pages/play/index.js'), 'utf8'), at = src.indexOf('\n  onUnload() {')
+  assert.match(src.slice(at, at + 90), /playBoot\.left\(this\); this\._diceFree\(\)/)
+  const boot = fs.readFileSync(path.join(root, 'pages/play/utils/play-boot.js'), 'utf8'), a = boot.indexOf('function mark('), b = boot.indexOf('function boot(')
+  const { mark, left } = new Function(boot.slice(a, b) + ';return { mark, left }')()
+  const p = page(), g = world(t, null, [p]); mark(p); t.mock.timers.tick(1000); assert.equal(g.playPage, p)
+  left(p); assert.equal(p._playLeft, true); t.mock.timers.tick(3000); assert.equal(g.playPage, null)
+  mark(p); p._playLeft = false; global.getCurrentPages = () => []; t.mock.timers.tick(1000); assert.equal(g.playPage, null)
+})
