@@ -18,6 +18,28 @@ public class PureContentExploreService {
     @Autowired private CmsRegistrationMapper registrationMapper;
     @Autowired private CmsActivityMapper activityMapper;
     @Autowired private PlayerNodeProgressMapper progressMapper;
+    @Autowired private OmsTicketMapper ticketMapper;
+
+    /**
+     * 发布闸用:本路线的站是否由章节核销完成(与验证方式无关)。
+     * 玩法模式与运行期 {@code PlayNodeAccessService.resolveMode} 同口径:先认 product_type,存量 NULL 回落本主题票的 mode;
+     * 自由探索里只有纯内容探索要求每个玩法站 status=1({@link #completedChapters}),其余由
+     * {@code PerkLedgerServiceImpl.isExploreCompleted} 按核销判通关。
+     */
+    public boolean stopsCompleteByRedemption(CmsTopic topic) {
+        if (topic == null || topic.getId() == null) return false;
+        Integer mode = topic.getProductType();
+        if (mode == null) {
+            OmsTicket probe = new OmsTicket();
+            probe.setOwnerType(1L);
+            probe.setOwnerId(topic.getId());
+            List<OmsTicket> tickets = ticketMapper.selectOmsTicketList(probe);
+            if (tickets != null) for (OmsTicket ticket : tickets) {
+                if (ticket != null && ticket.getMode() != null) { mode = ticket.getMode(); break; }
+            }
+        }
+        return Integer.valueOf(ProductType.FREE_EXPLORE).equals(mode) && !isPureContent(topic.getId());
+    }
 
     public boolean isPureContent(Long topicId) {
         CmsTopic topic = topicId == null ? null : topicMapper.selectCmsTopicById(topicId);
