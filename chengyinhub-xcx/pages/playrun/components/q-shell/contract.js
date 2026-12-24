@@ -20,8 +20,8 @@ const str = (v) => (v == null ? '' : String(v));
 /** 这个 kit 用哪种题；'' = 新题不接，照旧走现有组件 */
 function kindOf(kit, look) {
   const k = kit || {};
+  if (k.referenceUrl) return '';                                   // 「看不清？查看资料图」新画面还没有，先用现有画面
   if (k.type === 'qa') {
-    if (k.referenceUrl) return '';                                 // 「看不清？查看资料图」新画面还没有，先用现有画面
     if (k.mode === 'type') return k.letterPool && toList(k.letterPool.chars).length && k.letterPool.answerLength > 0 ? 'spell' : '';
     if (k.mode !== 'pick' || k.audioUrl || k.imageUrl) return '';
     if (tableOf(k)) return 'table';   // 表和选项对不上、又是多选的，照旧当普通选项

@@ -120,7 +120,7 @@ function Machine(opt) {
       if (!same(d, data)) data = d;
     }
     if (over && d && old.terminal && !k2.terminal && !k2.finished && !r.over) {   // 服务器重开了这一局：局号不变，看它不再收着；限时也重新给
-      delete memo[key]; open(Object.assign({}, y, { noEntry: true }), now); delete x.noEntry; return;
+      delete memo[key]; open(Object.assign({}, y, { noEntry: true }), now); delete x.noEntry; emit('redo', { fresh: true }); return;   // 题组件也要重开，不然还锁在上一轮
     }
     if (over) {
       if (r.all) { open(Object.assign({}, y, { noEntry: true }), now); return; }   // 收了以后才知道最后那次是对的
@@ -208,7 +208,7 @@ function Machine(opt) {
   /** 判对的全拿掉了：题组件重开一次，从头做。给它的 seq 不动，不会当成又错一次 */
   function restarted(r) {
     sent = null; last = null; held = null; queue = []; step = null; tried = null; msg = ''; reply = ''; mem.rest = 0;
-    rec = Object.assign({}, r, { seq: rec.seq, fail: rec.fail, ok: false, all: false, wrong: null }); go('play'); emit('pet', { m: 'gone' }); emit('redo');
+    rec = Object.assign({}, r, { seq: rec.seq, fail: rec.fail, ok: false, all: false, wrong: null }); go('play'); emit('pet', { m: 'gone' }); emit('redo', { fresh: true });
   }
   const unsent = () => { sent = null; last = null; held = null; queue = []; rec = Object.assign({}, rec, { fail: rec.fail + 1 }); };
 

@@ -33,6 +33,11 @@ test('接线：限时那一行、到点的话和按钮；重开发的是旧面�
   P.put({ kit: { ...P.kit, terminal: true, canRetry: true, sessionStatus: 'EXPIRED' } }); A.equal(P.txt('qs__go'), '重新来过'); P.tap('qs__go'); A.deepEqual(P.got.pop(), { type: 'kitaction', payload: { type: 'qa', action: 'retry', detail: {} } }); A.equal(P.done.length, 0);
   P.put({ kit: { ...clone(KITS.choice.kit), sessionId: 's2' } }); await P.go(50); A.deepEqual([P.see('qs__kid').length, P.txt('qs__go')], [1, '']);
 });
+test('接线：次数用完点「重新来过」，局号不变也把题组件重开；上一轮做到哪不带回来', async () => {
+  const P = await shell('choice', { x: { kept: { bad: ['a'] } } }); await P.go(10); A.deepEqual(P.s.data.keep, { bad: ['a'] }); const kid = P.s.selectComponent('.qs__kid');
+  P.put({ kit: { ...P.kit, finished: true, terminal: true, sessionStatus: 'FAILED', canRetry: true } }); await P.go(200); A.equal(P.txt('qs__go'), '重新来过'); P.tap('qs__go');
+  P.put({ kit: clone(KITS.choice.kit) }); await P.go(50); const now = P.s.selectComponent('.qs__kid'); A.ok(now); A.notEqual(now, kid); A.deepEqual([P.s.data.keep, P.s.data.phase, P.txt('qs__go')], [null, 'play', '']);
+});
 test('接线：「重新来过」点得到，题从头摆；返回一直能按', async () => {
   const P = await shell('match'), j = (x) => P.put({ run: { v: 1, enabled: false, judges: { 9004: { nodeId: '9004', kind: 'match', ...x } } } }); await P.go(10); j({ seq: 1, result: 'wrong', bad: ['l2', 'r1'], done: { pairs: [['l1', 'r1']] } }); await P.go(6100); A.equal(P.txt('qs__again'), '重新来过'); const kid = P.s.selectComponent('.qs__kid');
   P.tap('qs__again'); A.deepEqual(P.got.pop(), { type: 'check', payload: { nodeId: '9004', payload: { again: true } } }); j({ seq: 2, result: '', bad: [], done: { pairs: [] } }); await P.go(20); A.notEqual(P.s.selectComponent('.qs__kid'), kid); A.equal(P.txt('qs__again'), ''); P.tap('qs__back'); A.equal(P.got.pop().type, 'close');

@@ -38,7 +38,7 @@ async function rounds(S) {
 (async () => {
   const o = Object.assign({ kind: 'sorting', state, walk: three ? rounds : two }, A);
   if (three) { o.mine = { k: 'sorting', q: '哪些还找得到主人？', b: BINS, o: ITEMS, ok: OK, no: '有一件放错了边。', h: ['看看上面有没有字。'] }; o.kit = { kit: {}, answer: { cats: ['b1', 'b2', 'b3'], placement: { i1: 'b1', i2: 'b2', i3: 'b1', i4: 'b3' } } }; }
-  const r = await both(o), tags = Object.keys(r.P.pics), name = `${A.look}${A.pal === 'default' ? '' : '-' + A.pal}${three ? '-three' : ''}`;
+  const r = await both(o); if (!r.P || !r.H) { await r.close(); throw r.bad[0]; } const tags = Object.keys(r.P.pics), name = `${A.look}${A.pal === 'default' ? '' : '-' + A.pal}${three ? '-three' : ''}`;
   await r.close(); console.log(await sheet(r.P, r.H, tags, path.join(A.out, name + '.jpg'))); console.log(gaps(r.P, r.H, tags)); raw(A.raw, name, r.P, r.H);
   if (A.gate && !three) console.log(await gate(r.P, r.H, { 开场: '开场三', 划到一半: '划到一半', 判错: '判错', 错1秒: '错 1', 判对: '判对', 对1秒: '对 1', 站定: '站定' }, path.resolve(A.gate), name));
   if (r.errs.length) console.log('页面报错：', [...new Set(r.errs)].join('\n')); if (r.bad.length) { console.error(r.bad.map((e) => e.stack).join('\n')); process.exit(1); }
