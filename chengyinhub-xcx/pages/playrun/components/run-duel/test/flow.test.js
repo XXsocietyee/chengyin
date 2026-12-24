@@ -128,3 +128,6 @@ test('结尾那句：服务器给的是默认的就用网页那句，作者写�
   const say = c => { const s = go(Object.assign({}, CASES['end-win'], c)); s.until('wait'); return s.of('ui', 'say').map(x => x.a[0]).filter(Boolean)[0]; };
   assert.equal(say({}), SAY.end); assert.equal(say({ say: '灯还亮着，我等你。' }), '灯还亮着，我等你。');
 });
+test('掷出 20：有加成要收才多等 80 毫秒，开局没有加成就不等，和网页一样', () => {
+  const wait = k => { const s = go(CASES[k]); s.until('wait'); s.flow.cast(); s.until(['ask', 'done']); return s.of('win', 'play')[0].t - s.flow.landed; }; const a = wait('first-20'), b = wait('first-win'), c = wait('mid-20'); assert.ok(Math.abs(a - b) <= 10, a + ' ' + b); assert.ok(c - a >= 80, c + ' ' + a);
+});

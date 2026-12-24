@@ -225,7 +225,7 @@ function createFlow(o) {
     };
     const hold = BEAT.hold[0] + (BEAT.hold[1] - BEAT.hold[0]) * (kind === 'first' ? 0 : sure ? 0.2 : tense);
     later(hold, () => {
-      if (d.crit) { emit('ui', 'bye'); tot = d.total; return void later(80, verdict); }
+      if (d.crit && left) { emit('ui', 'bye'); tot = d.total; return void later(80, verdict); }
       if (!left) { if (tot !== d.total) { tot = d.total; emit('die', 'face', String(tot), { ms: 90 }); } return end(); }
       pourIn(A, pour, wing);
       if (li >= 0) later(A.length ? pour * (A.length > 1 ? 1 : 0) + wing + 30 : 0, jump);
