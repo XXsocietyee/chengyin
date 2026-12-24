@@ -72,7 +72,7 @@ async function open(o = {}) {
   page.selectComponent = (s) => {
     if (s !== '#diceStage') return sel(s)
     if (!page.data.dice.ready) return null
-    if (!stage.c) { const c = stage.c = component(path.join(RUN, 'components/run-stage/index')); c.setData({ look: page.data.dice.look, pal: page.data.dice.pal, page: page.data.dice.page }); c.on.run = (e) => page.onDiceRun(e); c.on.view = (e) => { log.push('view ' + e.detail.scene + (e.detail.step ? '/' + e.detail.step : '')); page.onDiceView(e) }; c.on.page = (e) => { log.push('page ' + e.detail.type); page.onDicePage(e) } }
+    if (!stage.c) { const c = stage.c = component(path.join(RUN, 'components/run-stage/index')); c.setData({ remote: !!page.data.dice.remote, look: page.data.dice.look, pal: page.data.dice.pal, page: page.data.dice.page }); c.on.run = (e) => page.onDiceRun(e); c.on.view = (e) => { log.push('view ' + e.detail.scene + (e.detail.step ? '/' + e.detail.step : '')); page.onDiceView(e) }; c.on.page = (e) => { log.push('page ' + e.detail.type); page.onDicePage(e) } }
     return stage.c
   }
   const setData = page.setData; page.setData = (p, cb) => { Object.keys(p).forEach((k) => { if (k === 'dice.fall' && p[k]) log.push('fall ' + p[k].split('#')[0]) }); setData(p, cb) }
