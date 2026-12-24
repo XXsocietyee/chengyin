@@ -44,6 +44,8 @@ public final class DiceRunRules {
     private static final List<String> THINGS = Arrays.asList(("gramo telegraph clock rail portico camera frame mailbox sign gate tree safe "
             + "well meter radio boat seal crate").split(" "));
     private static final List<String> PARTS = Arrays.asList("crank knob hand rope wing film lens stamp key ring leaf bulb bucket brush coin".split(" "));
+    /** 零件叫什么,和 PARTS 一个对一个。 */
+    private static final List<String> PART_NAMES = Arrays.asList("摇把 电键帽 指针 麻绳 铜翅膀 胶卷 镜头 邮票 铜钥匙 门环 梧桐叶 灯泡 水桶 毛笔 旧硬币".split(" "));
     private static final List<String> PLAYS = Arrays.asList("turn code strike catch hide pose fit toss hop light watch dice d20 ask".split(" "));
     private static final List<String> PAPERS = Arrays.asList("card letter poster sketch notice note ticket".split(" "));
     /** 躲猫猫躲在什么后面。 */
@@ -201,6 +203,12 @@ public final class DiceRunRules {
     public static String text(String raw, String pet) {
         if (raw == null) return null;
         return raw.replace("{pet}", petName(pet));
+    }
+
+    /** 零件的名字,不认识的代号是空的。 */
+    static String partName(String part) {
+        int at = PARTS.indexOf(part);
+        return at < 0 ? "" : PART_NAMES.get(at);
     }
 
     public static String petName(String pet) {

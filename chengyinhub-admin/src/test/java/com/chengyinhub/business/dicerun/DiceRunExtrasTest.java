@@ -137,6 +137,31 @@ class DiceRunExtrasTest {
         }
     }
 
+    /** 零件和问话送的东西撞上同一个代号:拿到零件,那一件照样算漏掉。零件自己不算漏。 */
+    @Test
+    void aPartIsNeverCountedAsTheGiftWithTheSameId() throws Exception {
+        Game g = started("{'petStops':{'1':{'thing':'gate','part':'key','play':'ask','ask':{'open':'敲敲看？','items':[{'q':'这是什么','say':'给你的。','give':{'id':'key','name':'旧钥匙'}}]}}}}"
+                .replace('\'', '"'), 14, 4, 8, 2);
+        g.run.putArray("order").add("9001");
+        java.util.Set<String> before = DiceRunExtras.missed(g.rules, g.run);
+        assertTrue(before.contains("key"));
+        assertTrue(g.play("{'op':'take','stop':1}"));
+        assertEquals(before, DiceRunExtras.missed(g.rules, g.run));
+        assertTrue(g.play("{'op':'ask','stop':1,'i':0}"));
+        assertFalse(DiceRunExtras.missed(g.rules, g.run).contains("key"));
+        assertEquals(2, g.view().get("items").size());
+    }
+
+    /** 能配的零件都有名字。 */
+    @Test
+    void everyPartHasAName() throws Exception {
+        for (String part : "crank knob hand rope wing film lens stamp key ring leaf bulb bucket brush coin".split(" ")) {
+            Game g = started("{\"petStops\":{\"1\":{\"thing\":\"gate\",\"part\":\"" + part + "\"}}}", 14, 4, 8, 2);
+            assertTrue(g.play("{'op':'take','stop':1}"));
+            assertFalse(g.view().get("items").get(0).get("name").asText().isEmpty(), part);
+        }
+    }
+
     /** 同一层里的样例:字、道具名和 samples.json 里写的一样。 */
     @Test
     void sampleWordsAndItemsMatch() throws Exception {
@@ -259,6 +284,7 @@ class DiceRunExtrasTest {
             if (Arrays.asList("check", "hint", "look", "item", "ask").contains(op)) return DiceRunExtras.apply(rules, run, op, args(s), answers(s));
             IntSupplier d20 = () -> { assertFalse(dice.isEmpty(), "多掷了一次"); return dice.poll(); };
             if ("touch".equals(op)) return DiceRunExtras.touch(run, road(), s.path("stop").asInt(), d20);
+            if ("take".equals(op)) return DiceRunExtras.take(rules, run, road(), s.path("stop").asInt());
             ObjectNode before = run.deepCopy();
             String at = s.path("at").asText();
             String kind = s.path("kind").asText(null);
