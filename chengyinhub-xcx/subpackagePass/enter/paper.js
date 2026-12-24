@@ -80,7 +80,7 @@ async function front(o) {
 /* ---------- 后半：游戏页 ---------- 从同一格接着走到掷骰那屏。门框已经在画外，不用画。
    live：底下真的那屏开了以后 {up 骰子离地多高, dy 地平线差几个像素}，照它弹 */
 async function back(o) {
-  const k = kit({ ...o, last: true }), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0;
+  o.last = true; const k = kit(o), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0;
   const paint = (t, clock, live) => {
     const [x, y, z, pt, h0] = cam(clamp(t, HAND, TL)), c = { x, y, z, pt, hz: h0 + (live ? live.dy || 0 : 0) }, l = { lit: 1, gl: lampOf(t, z), in: 1, fe: [0, 0, 0, 1] };
     S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 });
