@@ -38,10 +38,10 @@ const T = require('./times.js');
 const sticker = require('./sticker.js');
 const { createSound } = require('./sound.js');
 const prefs = require('../../utils/sound-prefs.js');
-const { poster } = require('./ticket.js');
+const { poster, slot } = require('./ticket.js');
 const { createAssets } = require('./lib/core/assets.js');
 const { skin, rgb } = require('./skin.js');
-const { wall } = require('./stardust-ticket.js');
+const { wall, tone } = require('./stardust-ticket.js');
 
 // 用到哪本才取哪本
 const BOOKS = { survival: () => require('./survival.js'), paper: () => require('./paper.js'), stardust: () => require('./stardust.js'), cyber: () => require('./city.js') };
@@ -250,7 +250,7 @@ Component({
         await this._calm(job); if (this._job !== job) return;
         c = poster(flatPen, ticket, Math.round(sw), Math.round(sh), Math.min(job.dpr, 2, stillScale(sw, sh)), this.data.look === 'stardust' ? wall : undefined); await job.clock.wait(1);
         const path = await new Promise((f) => wx.canvasToTempFilePath({ canvas: c, fileType: 'jpg', quality: .92, success: (r) => f(r.tempFilePath), fail: () => f('') }));
-        if (path && this._job === job) job.poster = { path, title: ticket.title };
+        if (path && this._job === job) job.poster = { path, title: ticket.title, tone: tone(flatPen, ticket.image, slot(sw, sh)) };
       } catch (e) { /* 照旧换过去 */ } finally { if (c) freeCanvas(c); }
     },
     // 这一局的宠物贴纸。没下来就不贴，不多等；走到一半的那本没有盖章那一页，不贴

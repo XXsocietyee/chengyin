@@ -37,7 +37,7 @@
     <block wx:for="{{ticketList}}" wx:key="wKey">
       <view wx:if="{{dk.role(index, currentSwiperTicket, ticketList.length)}}" class="wt__c wt__c--{{dk.role(index, currentSwiperTicket, ticketList.length)}} {{item.wLocked ? 'wc__front--locked' : ''}}">
         <view wx:if="{{item.wImg}}" class="wt__im cy-img-ph"><image class="cy-img-fade {{imgOn[item.wKey] ? 'cy-img-fade--on' : ''}}" src="{{item.wImg}}" mode="aspectFill" data-fade-key="{{item.wKey}}" bindload="onImgFadeLoad" /></view>
-        <view class="wt__blur"></view><view class="wt__tint"></view>
+        <view class="wt__blur"></view><view class="wt__tint" style="{{index === currentSwiperTicket ? handTone : ''}}"></view>
         <text wx:if="{{item.wTag}}" class="wt__tag">{{item.wTag}}</text>
         <view class="wt__t"><text class="wt__b" style="font-size: {{dk.big(item.wTitle)}}rpx;">{{item.wTitle}}</text><text wx:for="{{dk.lines(item.wSub)}}" wx:for-item="line" wx:for-index="k" wx:key="k" class="wt__s wt__s--{{k}}">{{line}}</text></view>
       </view>

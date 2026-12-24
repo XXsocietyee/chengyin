@@ -58,3 +58,8 @@ test('纸本章节门：「第一章」写完停着，纸上的灯影、毛边�
   }
   const on = paint({ style: 'PAPER', dice: true }); assert.ok(longest(on, 2300, 6300, 100) === 0, `停了 ${longest(on, 2300, 6300, 100)} 毫秒`); assert.equal(paint({ style: 'PAPER' })(3000), ''); assert.equal(paint({ style: 'PAPER', dice: true }, true)(3000), '')
 })
+test('画布没好以前垫着的那张票：下半截用护照算好的颜色，不先暗一下；平常进票夹照旧', () => {
+  const vm = land(null, { path: 'p.jpg', title: '样例路线', at: Date.now(), tone: [80, 70, 60] }); clearTimeout(vm._picTimer); clearTimeout(vm._handTimer)
+  assert.match(vm.data.handTone, /rgba\(80,70,60,0\.92\) 100%/); assert.match(vm.data.handTone, /backdrop-filter:none/); assert.equal(wallet.data.handTone, '')
+  assert.match(require('node:fs').readFileSync(path.join(X, 'subpackageMember/signup/index.wxml'), 'utf8'), /wt__tint" style="\{\{index === currentSwiperTicket \? handTone : ''\}\}"/)
+})

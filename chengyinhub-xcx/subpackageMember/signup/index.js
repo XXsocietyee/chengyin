@@ -71,7 +71,7 @@ Page({
     ticketList: [],
     imgOn: {}, imgBad: {}, currentSwiperTicket: 0, deckCmd: '', deckStrips: DECK_STRIPS, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // peek 卡带(位姿在 deck.wxs,不进 data)/ 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
     flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, // 2026-10-28 翻面入场码 + 开始游戏
-    handPic: '', handPicOut: false, // 护照最后那一格,盖着等画布
+    handPic: '', handPicOut: false, handTone: '', // 护照最后那一格,盖着等画布
     glassWant: false, glassWait: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterShow: false, enterDim: false, enterPic: '', enterCut: false, enterGo: null, enterFar: false, enterWait: '', enterBar: 0, enterBox: null, enterAgain: false, // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
     walletState: 'loading', // loading | ready | error | login | empty —— 由两条支线的状态合成
     walletErrorMsg: '',
@@ -187,7 +187,7 @@ Page({
     const name = ((h.row.cmsTopic || {}).name) || h.row.topicName;
     if (!p || p.title !== name || Date.now() - p.at > HAND_MS || this.data.reduced) return;
     const by = Date.now() + HAND_MS; let calm = 0;
-    this.setData({ handPic: p.path, handPicOut: false });
+    this.setData({ handPic: p.path, handPicOut: false, handTone: p.tone ? this._toneOf(p.tone) : '' });
     if (this._picTimer) clearTimeout(this._picTimer);
     const look = () => {
       if (this._unloaded || !this.data.handPic) return;
@@ -198,6 +198,8 @@ Page({
     };
     this._picTimer = setTimeout(look, 60);
   },
+  /* 垫着的那张票下半截压什么颜色:照护照算好的,和画布画出来的一样,换上去不先暗一下 */
+  _toneOf(c) { const at = (a, p) => 'rgba(' + c.join() + ',' + a + ') ' + p + '%', g = 'linear-gradient(180deg,' + [at(0, 0), at(0, 40), at(0.5, 64), at(0.92, 100)].join() + ')'; return 'background:' + g + ';backdrop-filter:none;-webkit-backdrop-filter:none;mask-image:none;-webkit-mask-image:none'; }, /* ds-ok: 颜色从封面算出来 */
   _picOff(now) {
     if (!this.data.handPic || (this.data.handPicOut && !now)) return;
     clearTimeout(this._picTimer);

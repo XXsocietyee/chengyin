@@ -19,6 +19,7 @@ const [look = 'star', name = '记录', out, long = '4600'] = process.argv.slice(
     await T.until(`(()=>{const b=${book};return b&&b.data.ready&&d.enterIn&&!d.enterIn.on})()`, '护照', 20000, 100); fs.writeFileSync(keep, JSON.stringify(await T.pg.evaluate(() => window.WX.G.enterTicket)))
     await T.run(1200); if (name === '慢3') await J.cfg(T, { slow: 3000 }); await T.page('(p._diceBack(),1)')
   }
-  for (let t = 0; t <= +long; t += STEP) { fs.writeFileSync(path.join(out, String(t).padStart(5, '0') + '.png'), await T.shot()); await T.run(STEP) }
+  // BARE=tone 不盖那张图，看垫着的那张；BARE=old 连算好的颜色也不给，就是改前的样子
+  for (let t = 0; t <= +long; t += STEP) { if (process.env.BARE) await T.pg.evaluate((o) => { const w = window.WX.G.walletPic; if (w) { w.path = ''; if (o === 'old') delete w.tone } }, process.env.BARE); fs.writeFileSync(path.join(out, String(t).padStart(5, '0') + '.png'), await T.shot()); await T.run(STEP) }
   const e = T.errors.concat((await T.report()).errors).filter((x) => !/微信单边最多|clearAnimation|this.animate|Skyline/.test(x)), end = await T.page('[p.route, d.handPic ? "图还盖着" : "", d.glassOn]'); await T.close(); console.log(look, name, end.join(), e.slice(0, 3).join(' / ').slice(0, 400)); process.exit(0)
 })().catch((e) => { console.log('台子坏了', look, name, e.message.slice(0, 400)); process.exit(1) })
