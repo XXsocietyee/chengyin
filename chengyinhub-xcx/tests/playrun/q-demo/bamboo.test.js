@@ -94,6 +94,15 @@ test('没碰过：摊开以后停 2 秒示范，一共两次，不多出别的�
   flat(w);
 }));
 
+for (const look of ['paper', 'cyber']) test(`${look}：没碰时示范过一次、在等第二次，这时点一条，还是从松手数 2 秒`, () => shell(look, async (P) => {
+  const left = () => (P.m.due() ? P.m.due() - P.k.clk.now() : 0);
+  for (let i = 0; i < 400 && !(left() > 2.6); i += 1) await P.go(16);   // 第一次演完了，第二次还要等两秒半以上
+  A.ok(left() > 2.6, `还剩 ${left()}`);
+  await P.go(500);   // 纸本这时已经停帧，叫醒第二次的那个挂着
+  await P.touch(1);
+  near((await P.watch(5)).at[0], 2, 0.1, '第一次');
+}));
+
 test('纸本示范完就停帧，不空画', () => shell('paper', async (P) => {
   await P.touch(1); await P.go(12000);
   P.draws = 0; await P.go(3000);

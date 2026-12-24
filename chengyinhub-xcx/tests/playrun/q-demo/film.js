@@ -32,7 +32,7 @@ async function open(root, scene, look, w, h, reduced) {
   await p.evaluate((o) => window.SHOT.open(o), { scene, look, pal: 'default', pet: 'peng', w, h, reduced });
   let t = 0;
   // 快进不画，最后 60 毫秒真画
-  p.go = async (ms) => { t += ms; await p.evaluate(async (x) => { window.FAST = true; if (x > 60) await window.SHOT.to(x - 60); window.FAST = false; await window.SHOT.to(x); const k = window.SHOT.live.kid(), m = k.play && k.play.state().m; if (m) { if (!m.see) { m.see = m.draw; m.draw = (n) => { m.last = n; m.see(n); }; } if (m.last) m.see(m.last); } }, t); };
+  p.go = async (ms) => { t += ms; await p.evaluate(async (x) => { window.FAST = true; if (x > 60) await window.SHOT.to(x - 60); window.FAST = false; await window.SHOT.to(x); const k = window.SHOT.live.kid(), m = k.play && k.play.state().m; if (m) { if (!m.see) { m.see = m.draw; m.draw = (n) => { m.last = n; m.see(n); }; } if (m.last) m.see(m.last); } if (k.pen && k.m) k.pen.paint(k.m.g, k.m.height); }, t); };
   p.shot = async (clip) => p.screenshot(clip ? { clip } : {});
   return p;
 }

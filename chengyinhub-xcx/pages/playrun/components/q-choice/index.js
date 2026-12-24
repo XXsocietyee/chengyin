@@ -107,7 +107,7 @@ Component({
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.pen) this.pen.free();
       if (this.st) this.st.free();
-      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null; this.napping = false;
+      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null; this.napAt = 0; this.unnap = null;
       this.busy(false);
     },
     // 透明的一格一格，给读屏用；坏掉的那句在这里写出服务器回的话，慢慢显出来，纸压扁时跟着淡掉
@@ -146,12 +146,13 @@ Component({
       };
       this.clk.kick(this.loop);
     },
-    // 停帧以后到点叫醒，给示范用；一次只挂一个，手碰过的话醒来再接着等
+    // 停帧以后到点叫醒，给示范用；一次只挂一个，手碰过、时刻变了就换掉
     nap(now) {
       const at = this.m && this.m.due ? this.m.due() : 0;
-      if (!at || this.napping) return;
-      this.napping = true;
-      this.clk.after(at - now, () => { this.napping = false; this.kick(); });
+      if (at === this.napAt) return;
+      if (this.unnap) this.unnap();
+      this.napAt = at;
+      this.unnap = at ? this.clk.after(at - now, () => { this.napAt = 0; this.unnap = null; this.kick(); }) : null;
     },
     hear(r) {
       if (!this.m || !r) return;
