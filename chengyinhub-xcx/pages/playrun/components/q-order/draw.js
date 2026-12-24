@@ -10,6 +10,7 @@ const { createStrips, palette, rgba } = require('./strips.js');
 const { paintTool, spark } = require('./tool.js');
 
 const { clamp: cl, smooth: sm, mix, mixHex, fb } = u;
+const FAINT = 0.4; // 没有大词时痕迹垫在字底下，淡一点，字照样读得清
 const BELOW = 40; // 掉下去的工具可以露到 bottom 下面一点
 
 // 画布盖住组件里的哪一块（px）。组件和截图都用它定大小
@@ -36,7 +37,7 @@ function createOrder(o) {
     return t;
   };
   const ruler = make(8, 8).ctx;
-  const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font));
+  const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font), data.hasWord === false);
   Object.assign(G, { C, K, make, reduced: !!reduced });
   const { W, h, H, n, top, cx } = G;
   const S = createStrips(G);
@@ -55,6 +56,7 @@ function createOrder(o) {
   let slow = 0; // 算一行要几毫秒
   let shown = ''; // 条上切着的大字，对错都算；word 只有答对才有
   let peeked = false;
+  let lone = null; // 开场那一条，自己那一截已经在了
   let dead = false;
   const parts = []; // 和 model 的 s 一一对应，存像素
   const ring = (x, y, a) => { if (!reduced) rg.push({ x, y, t: clock.now(), a }); };
@@ -137,11 +139,11 @@ function createOrder(o) {
     return t;
   }
   function setWord(w) {
-    if (!word) word = put(w, (s) => s.slot);
+    if (!word && !G.bare) word = put(w, (s) => s.slot);
   }
   // 答错过：每条露出自己该有的那一段，之后跟着条走
   function setPeek(p) {
-    if (!p || !p.text || word || o.solved) return;
+    if (!p || !p.text || word || o.solved || G.bare) return;
     peeked = true;
     put(p.text, (s) => p.at[s.id]);
   }
@@ -155,6 +157,7 @@ function createOrder(o) {
     }
     if (parts.filter(Boolean).length < n && !o.solved) return true; // 还在备料，进场等一等
     let busy = model.tick(dt, T) || jobs.length > 0;
+    if (lone && g.moved && !shown) { S.solo(lone); lone = null; } // 挪过条就不再露，等判完
     S.step(T);
     pt = pt.filter((p) => {
       p.l += dt;
@@ -212,7 +215,7 @@ function createOrder(o) {
     }
     c.drawImage(p.base, -P, -P, w, hh);
     if (p.last >= 0) {
-      const a = s.a * (g.clr ? cl(g.clr) : 1);
+      const a = s.a * (g.clr ? cl(g.clr) : 1) * (G.bare ? FAINT : 1);
       c.globalAlpha = a;
       c.drawImage(p.rev, G.rx, -P, G.rw, hh);
       if (p.halo && !s.dead) {
@@ -308,7 +311,7 @@ function createOrder(o) {
     const t = g.tool;
     const a = g.ph === 'in' ? cl((T - g.t - 0.35) / 0.3) : g.go ? 0 : g.ph === 'win' ? cl(1 - (T - g.wt) / 0.3) : 1;
     if (!a) return;
-    const using = (g.hold && g.hold.t) || g.auto || g.sent;
+    const using = (g.hold && g.hold.t) || g.auto || g.waiting;
     let { y } = t;
     let r = m === 'paper' ? Math.max(-0.12, Math.min(0.12, (t.tx - t.x) * 0.01)) : 0;
     if (m === 'survival') y -= 7 * (1 - Math.min(1, g.hit)) * (using ? 1 : 0.4);
@@ -317,9 +320,10 @@ function createOrder(o) {
       r += Math.sin(T * 3.4) * 0.035;
     }
     c.save();
-    c.globalAlpha = a;
+    c.globalAlpha = a * model.faint();
     c.translate(t.x, y);
     c.rotate(r);
+    c.scale(G.ts, G.ts);
     c.drawImage(art.canvas, -art.x, -art.y, art.w, art.h);
     if (m === 'cyber') {
       const lit = using || g.ph === 'show' || g.demo;
@@ -424,6 +428,7 @@ function createOrder(o) {
       jobs.push(() => { parts[s.i] = S.mk(s.i, h, [G.L[s.i]]); });
     });
     setPeek(data.peek);
+    if (!G.bare && !peeked && g.s[0].slot === 0) jobs.push(() => { S.firstJob(lone = parts[0]); });
   }
   clock.kick(tick);
 
