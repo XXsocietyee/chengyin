@@ -23,7 +23,7 @@ Component({
   options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base, sky.behavior],
   properties: host.extra,
-  data: { vars: '', light: false, hand: '', arrows: ['', ''], pics: {}, digs: [], size: 52, icon: 40, back: false, on: false, top: 0, tall: 682, w: 342, parts: [], cols: [], knobs: [{ j: 0, x: 0 }, { j: 1, x: 0 }], grip: '', sky: false, sway: false, knobOn: false, ready: false, sent: false, gone: false, hot: false, grab: -1, go: '', dust: [], flat: false, away: false },
+  data: { vars: '', light: false, hand: '', arrows: ['', ''], pics: {}, digs: [], size: 52, back: false, on: false, top: 0, tall: 682, w: 342, parts: [], cols: [], knobs: [{ j: 0, x: 0 }, { j: 1, x: 0 }], grip: '', sky: false, sway: false, knobOn: false, ready: false, sent: false, gone: false, hot: false, grab: -1, go: '', dust: [], flat: false, away: false },
   observers: {
     'look, pal': function (look, pal) { const d = dress(look, pal); if (d.vars !== this.data.vars) this.setData({ vars: d.vars, light: d.light, hand: grab(d), arrows: d.arrows });
       if (this.data.flat) this._plain(); },
@@ -67,7 +67,7 @@ Component({
       else if (only('grab', 'hot', 'sway')) this.setData({ grab: v.grab, grip: v.grip, hot: v.hot, sway: v.sway }, sent);
       else if (only('dust')) this.setData({ dust: v.dust });
       else if (only('cols', 'knobs')) this.setData({ cols: v.cols, knobs: v.knobs, grip: v.grip }, sent);
-      else this.setData({ back: v.back, on: v.on, top: v.top, tall: v.tall, w: v.w, size: v.size, icon: v.icon, digs: v.digs, cols: v.cols, knobs: v.knobs, grip: v.grip, sway: v.sway, knobOn: v.knobOn, ready: v.ready, sent: v.sent, gone: v.gone, hot: v.hot, grab: v.grab, go: v.go, dust: v.dust }, sent);
+      else this.setData({ back: v.back, on: v.on, top: v.top, tall: v.tall, w: v.w, size: v.size, digs: v.digs, cols: v.cols, knobs: v.knobs, grip: v.grip, sway: v.sway, knobOn: v.knobOn, ready: v.ready, sent: v.sent, gone: v.gone, hot: v.hot, grab: v.grab, go: v.go, dust: v.dust }, sent);
     },
     /* engine 给的那一串，中间插上这一条离屏幕左边多远 */
     _grip() { const g = this._flow.grip; return g ? g.slice(0, 6).concat(this._left(), g.slice(6)) : [-1, 0, 0, 0, 0, 0]; },

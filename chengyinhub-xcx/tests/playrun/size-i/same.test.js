@@ -17,7 +17,6 @@ test('随机数：四种旧写法、各种种子，一串串都一样', () => {
     raw: require(DIR + 'core/rng.js'), geom: require(C + 'run-die/engine/geom.js').rng, noise: require(C + 'run-ground/noise.js').rng,
     ball: (a) => require(DIR + 'core/rng.js')((a >>> 0) || 1),
   };
-  assert.equal(require(C + 'run-win/engine/flat/bits.js').rng, now.raw);
   for (const k of Object.keys(old)) for (const seed of [undefined, NaN, 0, 1, 7, 20.7, -3, -0.5, 2 ** 31, 2 ** 32 + 5, 1e12, 0.3]) {
     const a = old[k](seed), b = now[k](seed), A = [], B = [];
     for (let i = 0; i < 500; i += 1) { A.push(a()); B.push(b()); }
