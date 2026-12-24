@@ -1,6 +1,7 @@
-// 城市那本：一张半透明的卡册，掀开、插照片、盖章、翻到清点那两页、合上。着色器从网页 book-cyber.js（85e9c348、b91d89e3）整段搬来，没有改算法。
+// 城市那本：一张半透明的卡册，飞进来、掀开、连翻几张、插照片、盖章、清点、合上。着色器从网页 book-cyber.js（85bab4f3）整段搬来，没有改算法；空白页那一支是同一份算式去掉算出来是零的几样。
 // 不碰 wx、不碰页面，浏览器里也能跑。颜色都按每一处刻了多少、灯走到哪算，画布里不存颜色。
 const { SEAL, LIFT, EYE, RAD, clamp: cl, mix: mx, smooth: sm, gridOf, rimOf, pose, fold } = require('./kit.js');
+const { CODE, ground } = require('./city-bg.js');
 
 // uSg：图在下页还是上页、法线朝哪；uMv：沿着口子滑进去多少；uLf：手里那一张 [中缝那头的角度, 弯多少, 往哪边偏, 是不是它]
 const VS = `precision highp float;attribute vec3 aP;attribute vec3 aN;attribute vec2 aU;uniform mat3 uM;uniform vec4 uV;uniform vec2 uC;uniform vec3 uF;uniform vec4 uS;uniform vec3 uTr;uniform float uMv;uniform vec2 uSg;uniform vec4 uLf;varying vec3 vP;varying vec3 vN;varying vec2 vU;varying vec2 vL;
@@ -17,7 +18,7 @@ float erf(float x){float s=x<0.?-1.:1.;x=abs(x);float d=1.+x*(.278393+x*(.230389
 float span(float x,float h,float s){return .5*(erf((x+h)/s)-erf((x-h)/s));}
 float rr(vec2 p,vec2 h,float r){vec2 q=abs(p)-h+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float cover(float d){float w=max(length(vec2(dFdx(d),dFdy(d))),1e-4);return clamp(.5-d/w,0.,1.);}
-vec4 four(sampler2D t,vec2 u){vec2 a=dFdx(u)*.25,b=dFdy(u)*.25;return .25*(texture2D(t,u+a*.5+b*1.5)+texture2D(t,u-a*.5-b*1.5)+texture2D(t,u+a*1.5-b*.5)+texture2D(t,u-a*1.5+b*.5));}
+uniform float uLt;/* 省着画到第几档，0 什么都不省 */vec4 four(sampler2D t,vec2 u){if(uLt>1.5)return texture2D(t,u);vec2 a=dFdx(u)*.25,b=dFdy(u)*.25;return .25*(texture2D(t,u+a*.5+b*1.5)+texture2D(t,u-a*.5-b*1.5)+texture2D(t,u+a*1.5-b*.5)+texture2D(t,u-a*1.5+b*.5));}
 /* 卡在夹层里，影子只落到下一层：近、软 */
 float cards(vec2 p){float W=uB.x*2.,k=0.;for(int i=0;i<2;i++){vec4 a=uA[i];if(a.z<=0.)continue;float on=i==0?uN.x:uN.y;vec2 q=uQ[i],l=p-a.xy-vec2(.030,.042)*W;l=vec2(l.x*q.x+l.y*q.y,-l.x*q.y+l.y*q.x);k=1.-(1.-k)*(1.-.62*on*span(l.x,a.z,.050*W)*span(l.y,a.w,.050*W));}return k;}
 /* 上片整块的影子 */
@@ -33,10 +34,11 @@ float edgeLamp(vec2 l){return uW.w*(.62+.38*(1.-smoothstep(-.55,.55,pos(l))));}
 /* 沿口朝哪边：迎光的那道切口亮，别的几乎看不见。翻开那一下灯冲上来，才整圈亮一瞬 */
 float cut(vec2 n){float f=max(dot(normalize(n+1e-5),vec2(-.34,-.94)),0.);return .045+1.15*f*f*f+.85*max(uW.w-1.,0.)+.5*smoothstep(.0,.6,uK.z);}`;
 const FS = {
-  desk: LIB + `uniform float uOnly;uniform float uDk;/* 书在半空：x、y、转了多少、离桌多高 */uniform vec4 uFa;
-    /* 半空那本投下来的影子：越高越大、越淡、越偏；落到底就换成原来那一片 */float bgk(vec2 p,float k){if(uFa.w<=0.)return k;float z=uFa.w,h=uB.y+uB.z,c=cos(uFa.z),s=sin(uFa.z);vec2 q=p-uFa.xy-vec2(.723,.975)*z-vec2(0.,h*.5);q=vec2(c*q.x+s*q.y,-s*q.x+c*q.y);float r=9.+z*.13,m=.88/(1.+z*.0016)*span(q.x,uB.x+uB.z,r)*span(q.y,h*.5,r);return mix(m,max(k,m),smoothstep(12.,0.,z));}
-    void main(){vec3 c=texture2D(uT,vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y)).rgb;float W=uB.x*2.,h=uB.y+uB.z,d=.072*W;vec2 p=vP.xy;float a=span(p.x-.022*W,uB.x+uB.z,.030*W)*span(p.y-h*.5-d,h*.5,.030*W),b=slab(p,d,.030*W),t=span(p.x-.006*W,uB.x+uB.z,.012*W)*span(p.y-h*.5-.014*W,h*.5,.012*W);float k=bgk(p,1.-(1.-.62*a)*(1.-.62*b*(1.-a))*(1.-.45*t));
-    float top=min(0.,-h*uO.x),q=rr(p-vec2(0.,(top+h)*.5+4.),vec2(uB.x+uB.z,(h-top)*.5),uB.w);c*=1.-k*.86;/* 侧面漏出来的光洒在湿地上 */float g=exp(-max(q,0.)/(.055*W))*.17+exp(-max(q,0.)/(.17*W))*.085;vec3 w=CY*g*(.35*uW.w+1.3*max(uW.w-1.,0.))*(.30+2.6*dot(c,vec3(.33)))*smoothstep(-6.,2.,q)*(1.-smoothstep(0.,12.,uFa.w));/* uOnly：只要影子和漏出来的光，不要石板 */gl_FragColor=uOnly>.5?vec4(w,k*.86):vec4(mix(c+w,vec3(.02),uDk),1.);}`,
+  /* 会动的石板。uOnly：0 石板、影子、漏出来的光都要；1 只要影子和光，留着叠上去；2 书是整图（uH、uG 两张混），底下只要石板 */
+  desk: LIB + CODE + `uniform float uOnly;uniform float uDk;uniform float uMx;uniform float uJ;
+    void main(){vec2 at=vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y);if(uOnly>1.5){vec2 v=vec2(at.x,1.-at.y+uJ);vec4 o=texture2D(uH,v);if(uMx>0.)o=mix(o,texture2D(uG,v),uMx);gl_FragColor=vec4(o.a>.996?o.rgb:o.rgb+bg(at)*(1.-o.a),1.);return;}
+    float W=uB.x*2.,h=uB.y+uB.z,d=.072*W;vec2 p=vP.xy;/* 下片的硬壳盖死的地方不用算 */if(uFa.w<=0.&&abs(p.x)<uB.x-9.&&p.y>9.&&p.y<uB.y-9.){gl_FragColor=vec4(0.,0.,0.,1.);return;}vec3 c=uOnly>.5?texture2D(uT,at).rgb:bg(at);float a=span(p.x-.022*W,uB.x+uB.z,.030*W)*span(p.y-h*.5-d,h*.5,.030*W),b=slab(p,d,.030*W),t=span(p.x-.006*W,uB.x+uB.z,.012*W)*span(p.y-h*.5-.014*W,h*.5,.012*W);float k=bgk(p,1.-(1.-.62*a)*(1.-.62*b*(1.-a))*(1.-.45*t));
+    float top=min(0.,-h*uO.x),q=rr(p-vec2(0.,(top+h)*.5+4.),vec2(uB.x+uB.z,(h-top)*.5),uB.w);c*=1.-k*.86;if(uOnly<.5)c=bgd(c);/* 侧面漏出来的光洒在湿地上，还在半空时没有 */float g=exp(-max(q,0.)/(.055*W))*.17+exp(-max(q,0.)/(.17*W))*.085;vec3 w=CY*g*(.35*uW.w+1.3*max(uW.w-1.,0.))*(.30+2.6*dot(c,vec3(.33)))*smoothstep(-6.,2.,q)*(uFa.w>0.?smoothstep(90.,0.,uFa.w):1.);gl_FragColor=uOnly>.5?vec4(w,k*.86):vec4(mix(c+w,vec3(.02),uDk),1.);}`,
   /* 悬着的章落在页上的影子，和 page 里那一句同一个算法 */
   cast: LIB + `uniform vec2 uTl;void main(){float W=uB.x*2.,up=uTl.x/W,q=length(vL-uSt.xy-vec2(.46,.62)*uTl.x*.75)/W-uSt.z/W*1.085;gl_FragColor=vec4(0.,0.,0.,uTl.y*(.62-.9*up)*(1.-smoothstep(-.012-up*.30,.012+up*.30,q))*cover(leaf(vL)));}`,
   /* 硬壳：磨砂、深色，沿口漏光 */
@@ -69,6 +71,13 @@ const FS = {
     /* 印：荧光墨。没照到只有一点影子，亮带走过以后一直亮着 */{float rd=length(vL-uSt.xy)-uSt.z*.974,an=fract(atan(vL.y-uSt.y,vL.x-uSt.x)/6.2832*60.);c+=vec3(.62,.80,.84)*.30*kp*(1.-uK.w)*exp(-rd*rd/.5)*smoothstep(.0,.06,an)*(1.-smoothstep(.55,.61,an));}seal*=uK.w;h.g*=uK.w;/* 湿的时候墨是满的，还会反光 */seal=mix(seal,smoothstep(.04,.45,seal),uWt*.8);{float up=uTl.x/W,q=length(vL-uSt.xy-vec2(.46,.62)*uTl.x*.75)/W-uSt.z/W*1.085;c*=1.-kp*uTl.y*(.62-.9*up)*(1.-smoothstep(-.012-up*.30,.012+up*.30,q));}/* uK.w 印盖了几成：0 还没盖，只有一圈细虚线等着 */float lit=smoothstep(-.02,.20,uW.x-pos(vL)),hot=exp(-pow((uW.x-pos(vL)-.10)/.13,2.))*uW.y;c+=INK*h.g*(.27+.75*uWt)*lit*(1.-seal);c=mix(c,mix(uC0*.9+.10,INK*(1.02-.16*smoothstep(-.35,.55,pos(vL))+.4*hot)+vec3(.30,.32,.42)*uWt*(.55+.8*exp(-pow((pos(vL-uSt.xy)+.10-.25*(1.-uWt))/.06,2.))),lit),seal*mix(.34,.97,lit));
     /* 面上的反光：硬边的一条灯管，旁边一条细的 */float tube=smoothstep(-.105,-.095,ga)*(1.-smoothstep(.06,.10,ga)),thin=smoothstep(.128,.132,ga)*(1.-smoothstep(.142,.150,ga)),sw=exp(-r*r/.010)*uW.y;c+=vec3(.72,.92,1.)*(tube*.055+thin*.075+sw*.30);
     /* 沿口 */c+=ED*exp(-abs(d+.7)/.6)*(.05+1.05*lamp*rl_);c+=ED*.16*exp(-abs(d+.012*W)/.6)*lamp*rl_;c+=(hash(gl_FragCoord.xy)-.5)/160.;c*=under(vL.y);a*=uCl.y;gl_FragColor=vec4(c*a,a);}`,
+  /* 空白的那几页，也就是连翻时的每一张：和 page 同一份算式，去掉江、路线、照片、印、站名（在这几页上都是零），连盖在上面的面板一次画完。uGl：要不要面板 */
+  bare: LIB + `uniform float uF_low;uniform float uGl;uniform vec2 uCl;void main(){float W=uB.x*2.,d=leaf(vL),a=cover(d);if(a<=0.)discard;vec3 n=normalize(vN);vec2 mx_=vec2(leaf(vL+vec2(.5,0.))-d,leaf(vL+vec2(0.,.5))-d)*2.;float bev=smoothstep(-.012*W,0.,d);vec2 bend=-mx_*bev*bev*.030*W;
+    vec2 l1=vL+uVd.xy*2.4+bend*.5,l3=vL+uVd.xy*24.+bend*1.6;vec3 t=four(uT,st(l1)).rgb,k3=vec3(0.);t.b=four(uT,st(vL)).b;if(uLt<.5)k3=four(uT,vec2(1.-st(l3).x,st(l3).y)).rgb;float rl_=cut(mx_),lamp=edgeLamp(vL);
+    vec3 env=texture2D(uD,vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y)).rgb;vec3 c=uC0*.50+.040+env*.66;c+=(uC0*.72+CY*.045)*exp(d/(.10*W))*lamp*(.30+.70*min(rl_,1.));c+=ED*.16*exp(d/(.026*W))*lamp*rl_;c+=uC0*.16*(1.-smoothstep(-.8,.6,pos(vL)));c+=(CY*k3.r+YE*k3.g)*.085+vec3(.5,.7,.75)*k3.b*.022;
+    if(uF_low>.5)c*=1.-.62*slab(vP.xy,0.,1.5)*uO.w;float s=pos(vL),r=s-uW.x,b=n.y*.9-n.x*.35,ga=s+b+uK.y,cy_=.17+.62*exp(-pow((ga+.20)/.19,2.))+1.5*uW.y*exp(-pow((r+.12)/.12,2.)),ye_=.11+.58*exp(-pow((ga-.20)/.19,2.))+1.5*uW.y*exp(-pow((r-.12)/.12,2.));vec3 net=CY*t.r*cy_+YE*t.g*ye_;c+=net*.62;c=mix(c,vec3(.97,1.,1.),t.b);
+    float tube=smoothstep(-.105,-.095,ga)*(1.-smoothstep(.06,.10,ga)),thin=smoothstep(.128,.132,ga)*(1.-smoothstep(.142,.150,ga)),sw=exp(-r*r/.010)*uW.y;c+=vec3(.72,.92,1.)*(tube*.055+thin*.075+sw*.30);c+=ED*exp(-abs(d+.7)/.6)*(.05+1.05*lamp*rl_);c+=ED*.16*exp(-abs(d+.012*W)/.6)*lamp*rl_;c+=(hash(gl_FragCoord.xy)-.5)/160.;
+    vec3 g=net*.30+vec3(.72,.92,1.)*(tube*.075+thin*.10+sw*.30)+vec3(.90,1.,1.)*t.b*.55+uC0*.05;float u=under(vL.y),k=a*uCl.y;gl_FragColor=vec4((c*k*(1.-.09*a*uGl)+g*a*uGl)*u,k+.09*a*uGl*(1.-k));}`,
   /* 夹在卡里的东西：贴着下面那层，上面还隔着一层面板 */
   bit: LIB + `uniform float uI1;void main(){vec4 t=four(uT,vU);float W=uB.x*2.,d=leaf(vL);t.rgb*=.93;t.rgb+=t.a*CY*.05*exp(d/(.05*W))*uW.w;t.rgb*=under(vL.y);gl_FragColor=t*uI1*cover(d);}`,
   /* 盖在它们上面的那层面板：烟色、网、口袋的刻线、一道反光 */
@@ -96,8 +105,8 @@ const ROADFS = `precision highp float;uniform vec2 R;uniform float D,Z;uniform v
 
 // 小图：石板缩到很小，烟色塑料底下透上来的就是它
 const SOFTFS = `precision highp float;uniform vec2 R;uniform sampler2D T;void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=vec3(0.);for(int j=0;j<8;j++)for(int i=0;i<8;i++)c+=texture2D(T,u+(vec2(float(i),float(j))-3.5)/8./R).rgb;gl_FragColor=vec4(c/64.,1.);}`;
-// 整张贴上去：uS 0 贴 T，1 全是 S；uJ 往下挪多少
-const LAYFS = `precision highp float;uniform vec2 R;uniform sampler2D T;uniform sampler2D S;uniform float uS;uniform float uJ;uniform float uUp;void main(){vec2 u=gl_FragCoord.xy/R;u.y=mix(u.y,1.-u.y,uUp)+uJ;vec4 c=texture2D(T,u);if(uS>0.)c=mix(c,texture2D(S,u),uS);gl_FragColor=c;}`;
+// 整张缩一半贴过去
+const LAYFS = `precision highp float;uniform vec2 R;uniform sampler2D T;void main(){gl_FragColor=texture2D(T,gl_FragCoord.xy/R);}`;
 const FLATVS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 
 const INKW = .62;   // 印和它的光晕占多大一块
@@ -128,25 +137,24 @@ function engine(g, B) {
   // 一整张算好存起来：石板和它的小图。行从上往下排，和二维画布的贴图一个方向
   const tri = g.createBuffer(); made.buf.push(tri); g.bindBuffer(g.ARRAY_BUFFER, tri); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
   const bake = (w, h, fs, what, set) => { const t = blank(w, h, null), f = g.createFramebuffer(), p = link(g, FLATVS, fs, ['a'], what); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); g.viewport(0, 0, w, h); g.disable(g.BLEND); g.useProgram(p); set((n) => g.getUniformLocation(p, n)); g.bindBuffer(g.ARRAY_BUFFER, tri); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLES, 0, 3); g.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(f); g.deleteProgram(p); return t; };
-  const lp = link(g, FLATVS, LAYFS, ['a'], 'layer'), lu = {}; g.useProgram(lp); ['R', 'uS', 'uJ', 'uUp'].forEach(n => { lu[n] = g.getUniformLocation(lp, n); }); g.uniform1i(g.getUniformLocation(lp, 'T'), 0); g.uniform1i(g.getUniformLocation(lp, 'S'), 7);
-  const lay = (a, b, k, j, up) => { g.useProgram(lp); g.uniform2f(lu.R, size[0], size[1]); g.uniform1f(lu.uS, k); g.uniform1f(lu.uJ, j); g.uniform1f(lu.uUp, up); bind(0, a); if (b) bind(7, b); g.bindBuffer(g.ARRAY_BUFFER, tri); g.enableVertexAttribArray(0); g.disableVertexAttribArray(1); g.disableVertexAttribArray(2); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLES, 0, 3); };
+  const shrink = (a) => { const p = link(g, FLATVS, LAYFS, ['a'], 'layer'); g.useProgram(p); g.uniform2f(g.getUniformLocation(p, 'R'), size[0], size[1]); g.uniform1i(g.getUniformLocation(p, 'T'), 0); bind(0, a); g.bindBuffer(g.ARRAY_BUFFER, tri); g.enableVertexAttribArray(0); g.disableVertexAttribArray(1); g.disableVertexAttribArray(2); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLES, 0, 3); g.deleteProgram(p); };
   // 画到一张贴图里：底是透明的。fine 先按两倍画再缩回来，细边才不起锯齿
   const target = (w, h, run) => { const t = blank(w, h, null), f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); bind(7, null); g.viewport(0, 0, w, h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); run([w, h]); g.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(f); return t; };
-  const into = (run, fine) => { if (!fine || Math.max(...size) * 2 > g.getParameter(g.MAX_TEXTURE_SIZE)) return target(...size, run); const big = target(size[0] * 2, size[1] * 2, run), t = target(...size, () => { g.disable(g.BLEND); lay(big, null, 0, 0, 0); }); g.deleteTexture(big); made.tex.splice(made.tex.indexOf(big), 1); return t; };
+  const into = (run, fine) => { if (!fine || Math.max(...size) * 2 > g.getParameter(g.MAX_TEXTURE_SIZE)) return target(...size, run); const big = target(size[0] * 2, size[1] * 2, run), t = target(...size, () => { g.disable(g.BLEND); shrink(big); }); g.deleteTexture(big); made.tex.splice(made.tex.indexOf(big), 1); return t; };
   const desk = bake(size[0], size[1], ROADFS, 'road', u => { g.uniform2f(u('R'), sw, sh); g.uniform1f(u('D'), size[1] / sh); g.uniform1f(u('Z'), (B.seed % 89) / 89); g.uniform3fv(u('C'), B.tint); g.uniform3fv(u('A'), B.lamps[0]); g.uniform3fv(u('B'), B.lamps[1]); });
   const soft = bake(26, 56, SOFTFS, 'soft', u => { bind(0, desk); g.uniform1i(u('T'), 0); g.uniform2f(u('R'), 26, 56); });
   const none = blank(1, 1, new Uint8Array(4)), lines = tex(B.lines), front = tex(B.front);
-  [B.glow, B.deep, B.halo, ...[0, 1].map(i => B.pics[i] && B.pics[i].c)].map(c => (c ? tex(c) : none)).concat(soft).forEach((t, i) => bind(i + 1, t));
+  const at = [B.glow, B.deep, B.halo, ...[0, 1].map(i => B.pics[i] && B.pics[i].c)].map(c => (c ? tex(c) : none)).concat(soft); at.forEach((t, i) => bind(i + 1, t));
   // 透明的图自己先乘好，不靠显卡的开关
   const soft4 = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) { const a = d[i]; if (a < 255) for (let j = 1; j < 4; j++) d[i - j] = d[i - j] * a / 255; } return blank(c.width, c.height, new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); };
   // 平放的一样，(x, y) 是正中。网格里 y 是离中缝多远，上页要倒过来
   const card = (q, h, down) => put(gridOf(3, 6, (a, b) => { const x = (a - .5) * q.w, y = (b - .5) * q.h, co = Math.cos(q.r), si = Math.sin(q.r); return [q.x - W / 2 + x * co - y * si, (q.y + x * si + y * co) * (down ? 1 : -1), h]; }, (a, b) => [a, b])), thing = q => ({of: q.of, up: q.up, at: q.at, t: soft4(q.c), m: card(q.up ? {...q, y: q.y - H} : q, 1.2, !q.up)});
   const cards = (B.cards || []).map(q => ({x: q.x, y: q.y, t: soft4(q.c), m: card(q, 1.5)}));
-  return {g, draw, M, lay, into, lines, desk, front, tex, thing, cards, clean: none, off() { g.deleteProgram(lp); made.tex.forEach(t => g.deleteTexture(t)); made.buf.forEach(b => g.deleteBuffer(b)); for (const k in P) g.deleteProgram(P[k].p); }};
+  return {g, draw, bind, M, into, lines, desk, front, tex, thing, cards, clean: none, blank: none, pg: {}, fixed: [B.glow, B.halo].map((_, i) => at[i * 2]), held: [], light: 0, off() { made.tex.forEach(t => g.deleteTexture(t)); made.buf.forEach(b => g.deleteBuffer(b)); for (const k in P) g.deleteProgram(P[k].p); }};
 }
 
 // o 里除了灯、照片、章，还有：a 上片几度（不给就照 q 算）、cam mv dark fall 出现和合上用、shade0 章还没到时先落下的影子 [多高, 多浓]、leaves 半空和翻过去的那几张、low 下页是第几张、
-// lay 清点的东西、cast shade 影子、hide 拿在手里的那样、hand 是不是手在翻
+// fan at blank 连翻的时候：前几张是空白页、停在第几张、上片露着空白页、bg 石板那几个数、lay 清点的东西、cast shade 影子、hide 拿在手里的那样、hand 是不是手在翻
 const NONE = [0, 1, 0], WHOLE = [0, 1], CLEAR = { uCl: [1, 1], uN: [0, 0], uTl: [0, 0] };
 function scene(E_, B, F, o, px) {
   const { g } = E_, { W, H, E, sw, sh } = B.Z, q = o.q, a = (o.a == null ? mx(180, LIFT, q) : o.a) * RAD, P = o.cam || pose(o.v, a, B.Z), tr = P.tr || [0, 0, 0], mv = o.mv || { x: 0, y: 0, k: 1 }, ca = Math.cos(a), sa = Math.sin(a), V = P.R[2], uA = new Float32Array(8), uQ = new Float32Array(4);
@@ -154,32 +162,39 @@ function scene(E_, B, F, o, px) {
   px = px || [g.canvas.width, g.canvas.height]; g.viewport(0, 0, px[0], px[1]); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE);
   const sc = (P.s || mx(F.s0, F.s, o.v)) * mv.k, see = (y, z) => { z = Math.max(.25, Math.abs(z)); return [-V[0] / z / 1.5, -y / z / 1.5, 0]; }, at = P.c || [mx(F.shut[0], F.open[0], o.v), mx(F.shut[1], F.open[1], o.v)];
   const u = {
-    uS: [0, 0, 1, 0], uM: P.M, uTr: tr, uMv: 0, uLf: [0, 0, 0, 0], uLs: NONE, uCl: WHOLE, uDk: o.dark || 0, uFa: o.fall || [0, 0, 0, 0], uV: [sw / 2, sh / 2, EYE, sc], uC: [at[0] + mv.x, at[1] + o.dy * sh + o.jolt + mv.y], uB: [W / 2, H, E, W * .03], uA, uQ,
+    uS: [0, 0, 1, 0], uM: P.M, uTr: tr, uMv: 0, uLf: [0, 0, 0, 0], uLs: NONE, uCl: WHOLE, uGl: 0, uLt: E_.light, uDk: o.dark || 0, ...ground({ ...o.bg, still: E_.light > 2 || (o.bg && o.bg.still) }, B.Z), uFa: o.fall || [0, 0, 0, 0], uV: [sw / 2, sh / 2, EYE, sc], uC: [at[0] + mv.x, at[1] + o.dy * sh + o.jolt + mv.y], uB: [W / 2, H, E, W * .03], uA, uQ,
     uO: [ca, sa, sm(.7, 1, q), 1 - sm(.93, 1, q)], uW: [o.sweep, o.shine, o.flow, o.edge], uZ: px, uK: [1, .30, o.hit, o.seal], uWt: o.wet, uTl: o.shade0 || [o.high, o.tool], uC0: B.tint, uSt: [SEAL.x * W - W / 2, SEAL.y * H, SEAL.r * W], uN: o.show,
   };
   const lo = { ...u, uF: [1, 1, 0], uSg: [1, 1], uF_low: 1, uVd: see(V[1], V[2]) }, hi = { ...u, uF: [-1, ca, sa], uSg: [-1, 1], uF_low: 0, uVd: see(V[1] * ca - V[2] * sa, V[1] * sa + V[2] * ca) };
   const w = (v) => P.R.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]), faces = (A) => { const c = w(fold(0, H / 2, 0, A)).map((v, i) => (v - tr[i]) * sc), n = w([0, Math.sin(A), Math.cos(A)]); return -n[0] * c[0] - n[1] * c[1] + n[2] * (EYE - c[2]) > 0; };
-  return { o, lo, hi, V, see, faces, H, W, inside: faces(a) };
+  return { o, lo, hi, V, see, faces, H, W, shut: a > 176 * RAD, inside: faces(a) };
 }
-const half = ({ draw, M }, k, up) => { draw('side', M.shell, { ...k, uI: [0, 0, 0] }); draw('plate', M.plate, k); draw('side', M.block, { ...k, uI: [1, 1, 1] }); if (up) draw('out', M.out, k); };
+const half = ({ draw, M }, k, up) => { draw('side', M.shell, { ...k, uI: [0, 0, 0] }); draw('plate', M.plate, k); draw('side', M.block, { ...k, uI: [1, 1, 1] }); if (up && k.uN[0] + k.uN[1] > 0) draw('out', M.out, k); };
+// 第几张上画的是什么：负的是盖过章的那几页，0 是照片和印，连翻时停下来以前都是空白
+const sheet = (E_, o, i) => (i < 0 && E_.pg[i]) || (i === 0 ? E_.lines : i < 0 || (o.fan && i < o.at) ? E_.blank : E_.clean);
+// 空白的一页，面板一起画完；上面还要放东西就先不盖面板
+const plain = ({ draw, M }, k, t, glass, m) => draw('bare', m || M.page, { ...k, uGl: glass ? 1 : 0 }, t);
 // 夹进去的东西，再盖上一层面板。东西从口子滑进去，和照片插卡是同一个动作
+const inside = ({ o }, up) => (o.lay || []).some((q) => !!q.up === up && q.on > 0 && q.of !== o.hide);
 function bits({ g, draw, clean, M }, { o, W }, k, up, m) {
   if (m === M.bent && up) g.cullFace(g.BACK); // 上页的东西网格是倒着排的，和纸相反
   (o.lay || []).forEach((q) => { if (!!q.up === up && q.on > 0 && q.of !== o.hide) draw('bit', q.m, { ...k, uI1: q.on, uMv: (up ? 1 : -1) * q.lift / 170 * .055 * W }, q.t); });
   if (m === M.bent && up) g.cullFace(g.FRONT);
   if (!o.open) draw('glass', m || M.page, k, clean);
 }
-// 下页是第几张：第一页有字有印，后面的只有网和口袋
+// 一张空白或者清点的页，连同上面的东西和面板
+function whole(E_, S, k, i, up, m) { const { o } = S, t = sheet(E_, o, i), some = i === 1 && inside(S, up); plain(E_, k, t, !some && !o.open, m); if (some) bits(E_, S, k, up, m); }
+// 下页是第几张：第 0 张有字有印，别的只有网、章和口袋
 function lower(E_, S) {
-  const { draw, M, lines, clean } = E_, { o, lo } = S, L = !o.hand && o.leaves && o.leaves[0]; if (!o.low) { draw('page', M.page, { ...lo, uLs: o.cast || NONE }, lines); return; }
-  const k = { ...lo, ...CLEAR, uLs: o.cast || NONE }; if (L && o.a == null) { const A = (180 - L.t) * RAD; k.uO = [Math.cos(A), Math.sin(A), 0, 1 - sm(.93, 1, L.t / (180 - LIFT))]; }
-  draw('page', M.page, k, clean); if (o.low === 1) bits(E_, S, k, false);
+  const { draw, M, lines } = E_, { o, lo } = S, L = !o.hand && o.leaves && o.leaves[o.leaves.length - 1]; if (!o.low) { draw('page', M.page, { ...lo, uLs: o.cast || NONE }, lines); return; }
+  const k = { ...lo, ...CLEAR, uLs: o.cast || NONE }; if (!o.hand && o.a == null) { const t = L ? L.t : 180, A = (180 - t) * RAD; k.uO = [Math.cos(A), Math.sin(A), 0, 1 - sm(.93, 1, t / (180 - LIFT))]; }
+  whole(E_, S, k, o.low, false);
 }
 // 半空和翻过去的那一张：正面是第 i 页的下半，背面是下一页的上半。自己翻的时候是硬的；手捏着才跟着手弯
 function leaf(E_, S, L) {
-  const { g, draw, M, lines, clean } = E_, { o, lo, V, see, H, W } = S, mean = 180 - L.t - L.k * H / 2 / RAD, A = mean * RAD, cA = Math.cos(A), sA = Math.sin(A), bent = L.k || L.tw, m = bent ? M.bent : M.page;
-  const k = { ...lo, uF: [-1, cA, sA], uF_low: 0, uLs: L.rest && o.shade ? o.shade : NONE, ...(bent && { uLf: [L.t * RAD, L.k, (L.tw || 0) / (W / 2), 1] }) }, back = { ...k, ...CLEAR, uCl: [1, .955], uSg: [-1, 1], uVd: see(V[1] * cA - V[2] * sA, V[1] * sA + V[2] * cA) }, face = { ...k, uSg: [1, -1], uVd: see(-V[1] * cA + V[2] * sA, V[1] * sA + V[2] * cA), ...(L.i && CLEAR) };
-  const over = () => { draw('page', m, back, clean); if (!L.i) bits(E_, S, back, true, m); }, front = () => { draw('page', m, face, L.i ? clean : lines); if (L.i === 1) bits(E_, S, face, false, m); };
+  const { g, draw, M, lines } = E_, { o, lo, V, see, H, W } = S, mean = 180 - L.t - L.k * H / 2 / RAD, A = mean * RAD, cA = Math.cos(A), sA = Math.sin(A), bent = L.k || L.tw, m = bent ? M.bent : M.page;
+  const k = { ...lo, uF: [-1, cA, sA], uF_low: 0, uLs: L.rest && o.shade ? o.shade : NONE, ...(bent && { uLf: [L.t * RAD, L.k, (L.tw || 0) / (W / 2), 1] }) }, vd = see(V[1] * cA - V[2] * sA, V[1] * sA + V[2] * cA), back = { ...k, ...CLEAR, uCl: [1, .955], uSg: [-1, 1], uVd: vd }, face = { ...k, uSg: [1, -1], uVd: see(-V[1] * cA + V[2] * sA, V[1] * sA + V[2] * cA), ...(L.i && CLEAR) };
+  const over = () => { if (L.i === -1) draw('page', m, { ...k, uSg: [-1, 1], uN: [0, 0], uVd: vd }, lines); else whole(E_, S, back, L.i + 1, true, m); }, front = () => { if (L.i) whole(E_, S, face, L.i, false, m); else draw('page', m, face, lines); };
   if (!bent) { if (S.faces(A)) over(); else front(); return; }
   g.enable(g.CULL_FACE); const one = (f, run) => { g.cullFace(f); run(); }, both = [[g.BACK, front], [g.FRONT, over]]; (L.k >= 0 ? both : both.reverse()).forEach((q) => one(...q)); g.disable(g.CULL_FACE);
 }
@@ -187,18 +202,23 @@ const flying = (E_, S) => { if (S.inside) (S.o.leaves || []).forEach((L) => leaf
 const desk = ({ draw, M, desk: t }, { lo, o }, only) => draw('desk', M.desk, { ...lo, ...(o.fall && { uM: o.flat, uTr: [0, 0, 0] }), uOnly: only }, t);
 // 书和它的影子；only 是只要影子不要石板，留着叠到石板上
 function book(E_, S, only, bare) {
-  const { draw, M, lines, front, cards } = E_, { o, lo, hi, inside, W } = S; if (!bare) desk(E_, S, only); draw('plate', M.spine, lo); half(E_, lo); lower(E_, S);
-  if (inside) { half(E_, hi, 1); draw('page', M.page, hi, lines); if (o.pop > 0) cards.forEach((q) => { if (o.hide !== 'sticker') draw('card', q.m, { ...hi, uI1: cl(o.pop * 3), uS: [q.x - W / 2, -q.y, mx(1.28, 1, o.pop), 0] }, q.t); }); flying(E_, S); }
+  const { draw, M, lines, front, cards } = E_, { o, lo, hi, inside, W } = S; if (!bare) desk(E_, S, only); draw('plate', M.spine, lo); half(E_, lo); if (!S.shut) lower(E_, S); // 合严了，里面那一页看不见
+  if (inside) { half(E_, hi, 1); if (o.blank) plain(E_, { ...hi, ...CLEAR }, E_.blank, true); else draw('page', M.page, hi, lines); if (o.pop > 0) cards.forEach((q) => { if (o.hide !== 'sticker') draw('card', q.m, { ...hi, uI1: cl(o.pop * 3), uS: [q.x - W / 2, -q.y, mx(1.28, 1, o.pop), 0] }, q.t); }); flying(E_, S); }
   else { draw('side', M.block, { ...hi, uI: [1, 1, 1] }); draw('side', M.shell, { ...hi, uI: [0, 0, 0] }); draw('front', M.front, hi, front); }
 }
 // 章在最上面
 function seal(E_, lo, o) { const {draw, M} = E_; if (o.tool > 0) { const lay = (z, p, k = 1) => draw('tool', p === 1 ? M.rim : M.tool, {...lo, uS: [0, 0, 1, o.high + z], uTp: p, uTa: o.tool * k}); lay(.5, 0); for (let i = 0; i < 10; i++) lay(2 + i * 1.6, 1); lay(18, 2); } }
 function shoot(E_, B, F, o) { const S = scene(E_, B, F, o); book(E_, S, 0); seal(E_, S.lo, o); }
 
-// 盖章那一拍书已经不动：先画成两张整图，没盖的和撞上那一下沿口全亮的。之后每帧贴图，只有印那一块现算
-function hold(E_, B, F) { const o = {...at(STILL), tool: 0}, one = (hit) => E_.into((px) => book(E_, scene(E_, B, F, {...o, hit}, px), 1), !hit); E_.held = [one(0), one(1)]; }
-function press(E_, B, F, o) { const {g, draw, M, held} = E_, {lo} = scene(E_, B, F, o), j = o.jolt / B.Z.sh;
-  g.disable(g.BLEND); E_.lay(E_.desk, null, 0, 0, 1); g.enable(g.BLEND); E_.lay(held[0], held[1], sm(0, .6, o.hit), j, 0);
+// 书停着不动的时候先画成整图，每帧一遍画完：石板现算，书盖住的地方直接取图。a、b 两张按 mix 混，jolt 整本往下挪几个像素
+function under(E_, S, a, b, mixed, jolt) {
+  const { g, draw, bind, M, fixed } = E_; bind(3, a); if (mixed > 0) bind(1, b); g.disable(g.BLEND);
+  draw('desk', M.desk, { ...S.lo, uOnly: 2, uMx: mixed || 0, uJ: jolt || 0 }, E_.desk); g.enable(g.BLEND); bind(3, fixed[1]); if (mixed > 0) bind(1, fixed[0]);
+}
+// 盖章那一拍：没盖的和撞上那一下沿口全亮的，各一张。之后只有印那一块现算
+function hold(E_, B, F, pop) { const o = {...at(STILL), tool: 0, pop}, one = (hit) => E_.into((px) => book(E_, scene(E_, B, F, {...o, hit}, px), 1), !hit); E_.held[0] = one(0); E_.held[1] = one(1); }
+function press(E_, B, F, o) { const {draw, M, held} = E_, S = scene(E_, B, F, o), {lo} = S;
+  under(E_, S, held[0], held[1], sm(0, .6, o.hit), o.jolt / B.Z.sh);
   if (o.tool > 0 || o.shade0) draw('cast', M.page, lo); if (o.seal > 0) draw('page', M.ink, lo, E_.lines); seal(E_, lo, o); }
 
 /* 4.2 秒三拍：掀开（520～1330，到底轻轻一卡）；两张照片先后从口子插进去（1290、1430）；章压下来（3330），墨先湿亮再收，整本震一下 */
@@ -207,9 +227,10 @@ const rest = {q: 1, v: 1, dy: 0, sweep: 3, shine: 0, flow: 1.2, edge: 1, slip: [
 const at = t => { const h = t - HIT, s1 = out(u01(t, -90, 190)), s2 = out(u01(t, 230, 470)), q = io(u01(t, 520, 1330)), z = t - 1330, late = t > 1100; return {q: q + (z > 0 ? -.022 * Math.exp(-z / 75) * Math.sin(z / 34) : 0), v: io(u01(t, 470, 1360)), dy: .50 * (1 - s1 * .66 - s2 * .34), edge: .30 + .70 * sm(240, 560, t) + .8 * bell(t, 560, 130) + .45 * bell(t, 1400, 120), sweep: late ? mx(-1.15, 1.35, u01(t, 2050, 3050)) : t > 760 ? -1.15 : mx(-.70, .95, u01(t, 40, 740)), shine: late ? sm(2050, 2160, t) * (1 - sm(2840, 3050, t)) : 1 - sm(600, 740, t),
   flow: mx(-.05, 1.2, u01(t, 1420, 2450)), slip: [.14 * (1 - out(u01(t, 1290, 1620))), .14 * (1 - out(u01(t, 1430, 1760)))], show: [sm(1290, 1370, t), sm(1430, 1510, t)], seal: h >= 0 ? 1 : 0, wet: h < 0 ? 0 : 1 - sm(120, 800, h), hit: h < 0 ? 0 : Math.exp(-h / 90), tool: sm(3020, 3110, t) * (1 - sm(150, 330, h)), high: h < 0 ? 120 * (1 - Math.pow(u01(t, 3020, HIT), 2.4)) : 90 * Math.pow(u01(h, 80, 330), 2), jolt: h < 0 ? 0 : 4.5 * Math.exp(-h / 65) * Math.cos(h / 17)}; };
 
-// 停在第二个跨页的那一张：书和影子，没有清点的东西，也还没盖上面板（open）
+// 停在第二个跨页的那一张：书和影子，没有清点的东西，也还没盖上面板（open）。连翻那一段：壳和两片空白页，底下几张不动的都在里头
 function hold2(E_, B, F, o) { E_.held[2] = E_.into((px) => book(E_, scene(E_, B, F, { ...o, open: 1 }, px), 1), true); }
+function hold3(E_, B, F, o) { E_.held[3] = E_.into((px) => book(E_, scene(E_, B, F, o, px), 1), true); }
 // 桌面和书没换姿势：贴整图，再现算会动的那几样。n 是 held 里第几张
-function quick(E_, B, F, o, n) { const { g, held } = E_, S = scene(E_, B, F, o); g.disable(g.BLEND); E_.lay(E_.desk, null, 0, 0, 1); g.enable(g.BLEND); E_.lay(held[n], null, 0, 0, 0); return S; }
+function quick(E_, B, F, o, n) { const S = scene(E_, B, F, o); under(E_, S, E_.held[n]); return S; }
 
-module.exports = { engine, shoot, hold, hold2, quick, press, scene, lower, flying, bits, CLEAR, at, rest, LONG, HIT, STILL };
+module.exports = { engine, shoot, hold, hold2, hold3, quick, press, scene, lower, flying, bits, CLEAR, at, rest, LONG, HIT, STILL };

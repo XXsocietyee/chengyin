@@ -1,7 +1,6 @@
 // 城市那本第二个跨页：每站一张车票，点数刻在卡上，线索是一张热敏纸条，道具印成网点小票；每样都插在一个刻出来的口袋里。
 // 从网页 tally.js、badge.js 的 KEEPS（城市那一支）、book-cyber.js 的 bag 搬来。没有的不出现，剩下的自己占满
 const { RAD, SANS, fat, clamp, mix, smooth, random } = require('./kit.js');
-const { mesh } = require('./city-paint.js');
 const { cast, lines, title } = require('./stardust-bag.js');
 const { mask } = require('../../skins/passport.js');
 const TONE = require('../../skins/passport-cyber.js');
@@ -101,10 +100,10 @@ function solid(make, c, pad, w, h) {
   for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) if (d[(j * n + i) * 4 + 3] > 200) { l = Math.min(l, i); r = Math.max(r, i + 1); t = Math.min(t, j); b = Math.max(b, j + 1); }
   o.width = o.height = 1; return r > l ? [l * W / n - P, t * H / n - P, r * W / n - P, b * H / n - P] : [0, 0, w, h];
 }
-// 画出来，连同刻着口袋的那张底。给 {things: [{of, up, at, c, w, h, x, y 正中, r}], sheet}
-async function fill(list, make, { Z, D, k, seed, rest }) {
+// 画出来，连同刻着口袋的那张底。blank 是只有网的空白页，先画好的。给 {things: [{of, up, at, c, w, h, x, y 正中, r}], sheet}
+async function fill(list, make, { Z, D, k, blank, rest }) {
   const { W, H } = Z, sheet = make(Math.round(W * k), Math.round(H * 2 * k)), x = sheet.getContext('2d'), things = [], d3 = Math.min(D, 3);
-  x.fillStyle = mask.none; x.fillRect(0, 0, sheet.width, sheet.height); x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; x.lineCap = x.lineJoin = 'round'; mesh(x, W, H, D, random(seed + 7)); x.strokeStyle = mask.blue; await rest();
+  x.drawImage(blank, 0, 0); x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = mask.blue; await rest();
   for (const q of list) {
     const raw = q.paint(make, d3, q.w > 118), { c, pad } = q.z ? cast(make, raw, d3, q.z) : { c: raw, pad: 0 };
     things.push({ of: q.id, up: q.up, at: q.at, c, w: q.w + pad * 2, h: q.h + pad * 2, x: q.x + q.w / 2, y: q.y + q.h / 2, r: q.rot * RAD });

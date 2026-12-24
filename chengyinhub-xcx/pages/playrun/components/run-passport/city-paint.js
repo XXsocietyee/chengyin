@@ -145,4 +145,27 @@ async function paint({ trip, photos, seed, Z, D, k, make, rest, lap }) {
   return { lines, deep, glow, halo: soft, front, pics, spare: [seal] };
 }
 
-module.exports = { paint, mesh };
+// 只有网的空白页
+function empty({ seed, Z, D, k, make }) {
+  const { W, H } = Z, c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d');
+  x.fillStyle = mask.none; x.fillRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; x.lineJoin = x.lineCap = 'round'; mesh(x, W, H, D, random(seed + 7)); return c;
+}
+// 前面那几页：走过的每一站盖着一枚，翻过去的就是这一趟。翻得快，用半张的分辨率。stops 是站名，照走的先后，不算最后一站；
+// 一页一页画，画完就交出去 done(第几页, 画布)，显存和画布都不攒着
+const SMALL = .62;
+async function visas({ blank, stops, count, trip, seed, Z, k, make, rest, done }) {
+  const { W, H } = Z, r = random(seed + 63), q = k * SMALL, n = stops.length, name = (i) => stops[i % n];
+  for (let i = 0; i < count; i += 1) {
+    const c = make(Math.round(blank.width * SMALL), Math.round(blank.height * SMALL)), x = c.getContext('2d'); x.drawImage(blank, 0, 0, c.width, c.height);
+    const one = async (stop, up, a) => {
+      const z = SEAL.r * 2 * W * (.92 + .2 * r()) * q, s = make(z, z); stamp(s, { stop, date: trip.date, route: trip.route, ink: mask.blue, seed: seed + i * 7 + up });
+      x.save(); x.translate((up ? .70 - .36 * a + (r() - .5) * .08 : .30 + .38 * a + (r() - .5) * .08) * W * q, (up ? H * (.5 + (r() - .5) * .16) : H * (1.5 + (r() - .5) * .16)) * q); x.rotate((r() - .5) * .62);
+      x.globalAlpha = (.62 + .3 * r()) * .55; x.globalCompositeOperation = 'lighter'; x.drawImage(s, -s.width / 2, -s.height / 2); x.restore(); s.width = s.height = 1; await rest();
+    };
+    if (n) await one(name(i), i % 2, i % 3 ? 1 : 0);
+    if (n > count && i < n - count) await one(name(count + i), 1 - i % 2, i % 2);
+    done(i, c); await rest();
+  }
+}
+
+module.exports = { paint, empty, visas };
