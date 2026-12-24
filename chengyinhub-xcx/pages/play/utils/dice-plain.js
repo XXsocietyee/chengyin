@@ -138,6 +138,8 @@ function methods(req, tools) {
     if (run) this._plainTake(run); else this._plainRead()
   },
   _plainStop() { this._plain = null },
+  /** 开局掷过、点也分好了 */
+  _plainOpened() { const run = this._plain.run; return !!run && !!run.stat && !['START', 'POINTS'].includes(run.phase) },
   _plainAsk(url, method, data) {
     const p = this._plain, run = p && p.run, session = (this._routeState || {}).sessionId || (run && run.sessionId)
     const body = Object.assign({ topicId: this.data.topicId }, this.data.activityId ? { activityId: this.data.activityId } : null, session ? { sessionId: session } : null, data)
@@ -172,6 +174,7 @@ function methods(req, tools) {
     if (p.run && p.run.sessionId && p.run.sessionId !== run.sessionId) { p.told = false; this._diceEnded = false }
     p.run = run
     this._plainPaint()
+    if (this._plainOpened()) this._orderDone('dice')
     if (run.phase === 'DONE' && !p.told && !this._diceEnded) { p.told = true; this._plainTale(run) }
   },
   _plainPaint() {
@@ -182,7 +185,7 @@ function methods(req, tools) {
     this._plainShow(blocks(p.run, ps, ch, this._diceSpot()))
   },
   /** 有按钮要点的时候，上面那条「再试一次」才在 */
-  _plainShow(list) { this._diceSet({ plain: list.map((b) => ({ ...b, ps: (b.text || []).map((t, k) => ({ k, t })) })), lost: !this._diceTrying && list.some((b) => b.k === 'now') }) },
+  _plainShow(list) { this._diceSet({ plain: list.map((b) => ({ ...b, ps: (b.text || []).map((t, k) => ({ k, t })) })), lost: !this._diceTrying && list.some((b) => b.k === 'now') }); if (this.data.order === 'dice') this._orderUp() },
   /** 点了按钮：一次只办一件；没办成就重读，按钮还在，再点就是再来一次 */
   onPlainTap(e) {
     const p = this._plain, d = e.currentTarget.dataset, b = p && ((this.data.dice.plain[d.b] || {}).btns || [])[d.i]

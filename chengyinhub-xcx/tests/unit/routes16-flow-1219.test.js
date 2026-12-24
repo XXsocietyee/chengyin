@@ -315,7 +315,7 @@ test('F-R5d 换章:先单放「第 N 章完成」,点了才起章间骑行(路�
   const cf = read('pages/playkit/components/chapter-flip/index.js')
   assert.match(cf, /if \(this\._stage === 'end' && this\.data\.endOnly\) \{ this\._continue\(\); return; \}/)
   assert.match(read('pages/playkit/components/chapter-flip/index.wxml'), />轻点 · 去下一站 \{\{endCard\.next\}\}</, '完成屏写明点一下去哪')
-  assert.match(read('pages/play/index.js'), /if \(this\.data\.chapterGate\.endOnly\) return this\.setData\(\{ chapterGate: \{ show: false \} \}, this\._chapterEndThen\);/)
+  assert.match(read('pages/play/index.js'), /if \(this\.data\.chapterGate\.endOnly\) return this\.setData\(\{ chapterGate: \{ show: false \} \}, \(\) => \{ if \(this\._chapterEndThen\) this\._chapterEndThen\(\); if \(!this\.data\.chapterGate\.show\) this\._orderDone\('gate'\); \}\);/)
 })
 
 test('Q91c 本局第一张「第 N 章完成」不被当成老存档跳过:进页时已走完的站在路线首次下发时记,不在第一次换章时才取', () => {
