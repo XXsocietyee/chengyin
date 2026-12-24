@@ -1154,55 +1154,55 @@
     "reason": "r17-L05 ③ 有意新增:付款后揭晓层恢复「放进票夹」次按钮(主按钮「开始游戏」),与 e2cf7a06 之前的 .pr__btn--s 原值逐字相同;主题页不是 Skyline 页,两种渲染一致"
   },
   {
-    "file": "pages/play/components/route-fly/index.wxss",
+    "file": "pages/playkit/components/route-fly/index.wxss",
     "selector": ".fv__skip",
     "decl": "position: absolute",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
   },
   {
-    "file": "pages/play/components/route-fly/index.wxss",
+    "file": "pages/playkit/components/route-fly/index.wxss",
     "selector": ".fv__skip",
     "decl": "right: 16px",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
   },
   {
-    "file": "pages/play/components/route-fly/index.wxss",
+    "file": "pages/playkit/components/route-fly/index.wxss",
     "selector": ".fv__skip",
     "decl": "bottom: calc(32px + env(safe-area-inset-bottom))",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
   },
   {
-    "file": "pages/play/components/route-fly/index.wxss",
+    "file": "pages/playkit/components/route-fly/index.wxss",
     "selector": ".fv__skip",
     "decl": "z-index: 6",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
   },
   {
-    "file": "pages/play/components/route-fly/index.wxss",
+    "file": "pages/playkit/components/route-fly/index.wxss",
     "selector": ".fv__skip",
     "decl": "padding: 6px 16px",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
   },
   {
-    "file": "pages/play/components/route-fly/index.wxss",
+    "file": "pages/playkit/components/route-fly/index.wxss",
     "selector": ".fv__skip",
     "decl": "border-radius: 99px",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
   },
   {
-    "file": "pages/play/components/route-fly/index.wxss",
+    "file": "pages/playkit/components/route-fly/index.wxss",
     "selector": ".fv__skip",
     "decl": "background: rgba(0,0,0,.45)",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
   },
   {
-    "file": "pages/play/components/route-fly/index.wxss",
+    "file": "pages/playkit/components/route-fly/index.wxss",
     "selector": ".fv__skip",
     "decl": "color: #fff",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
   },
   {
-    "file": "pages/play/components/route-fly/index.wxss",
+    "file": "pages/playkit/components/route-fly/index.wxss",
     "selector": ".fv__skip",
     "decl": "font-size: 13px",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"

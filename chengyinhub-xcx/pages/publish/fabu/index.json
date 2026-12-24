@@ -28,6 +28,8 @@
     "cy-empty": "/components/cy/empty/index",
     "topic-state-keys": "/pages/publishkit/components/topic-state-keys/index",
     "lines-table": "/pages/publishkit/components/lines-table/index",
+    "run-rules": "/pages/publishkit/components/run-rules/index",
+    "run-try": "/pages/publishkit/components/run-try/index",
     "story-rule-editor": "/pages/publish/components/story-rule-editor/index",
     "attribute-binding-editor": "/pages/publish/components/attribute-binding-editor/index",
     "cy-choice-sheet": "/pages/publish/components/choice-sheet/index",
@@ -42,6 +44,8 @@
     "cy-reward-selector": "view",
     "topic-state-keys": "view",
     "lines-table": "view",
+    "run-rules": "view",
+    "run-try": "view",
     "cy-look-preview": "view"
   },
   "navigationStyle": "custom",

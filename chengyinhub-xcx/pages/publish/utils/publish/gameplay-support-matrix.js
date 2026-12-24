@@ -15,6 +15,7 @@ const CONSTRAINT_COPY = {
   CHALLENGE_ONLY: '感应类玩法只能用作归零挑战，且要有可作答的备选玩法；挑战不扣费、不发奖励、不推进章节',
   FREE_RETRY: '这里的问答和排序不能限制尝试次数'
 };
+const BRANCH_ALONE = '剧情选择不能和扣费、奖励、限次一起用';
 const outcomeAfter = require('./outcome-after.js');   // L04-079:顶层引一次,不在 validate 里三次内联 require
 function authorCopy(m) {
   return m && Object.assign({}, m, { constraints: Object.assign({}, m.constraints, CONSTRAINT_COPY) });
@@ -75,7 +76,7 @@ function toolPolicy(matrix, mainKey, toolKey, advanced, ctx = {}) {
   const field = { cost: 'costs', reward: 'costs', clue: 'costs', uses: 'limitsScope', trade: 'trade', vote: 'vote' }[toolKey];
   if (!row || !field) return '';
   if (ctx.challenge) return '归零挑战不能再设置扣费、次数或效果';
-  if (row.tools[field] === 'UNSUPPORTED' && !(toolKey === 'uses' && advanced.outcomeRules?.version === 1 && row.r5CompletionProof)) return '这种玩法暂时无法确认是否完成';
+  if (row.tools[field] === 'UNSUPPORTED' && !(toolKey === 'uses' && advanced.outcomeRules?.version === 1 && row.r5CompletionProof)) return mainKey === 'branch' ? BRANCH_ALONE : '这种玩法暂时无法确认是否完成';
   if (row.tools[field] === 'WORLD_SHARED_ONLY' && ctx.runtime
     && !(ctx.runtime.runtimeScope === 'TEAM' && ctx.runtime.worldMode === 'WORLD_SHARED')) return matrix.constraints.WORLD_SHARED_ONLY;
   if (['cost', 'reward', 'clue', 'uses'].includes(toolKey) && (advanced.interactionTools || {}).plans?.length)
@@ -161,6 +162,8 @@ function choice(matrix, key, advanced, ctx = {}) {
   if (!matrix) return '';
   const row = matrix.types.concat(matrix.addons).find(row => row.key === key);
   if (!row) return '';
+  // 选中剧情选择会去掉结果规则(applyToConfig),按去掉以后的样子判
+  if (key === 'branch' && !ctx.challenge && !ctx.settled && !row.completionProof) return generic(Object.assign({}, advanced, { outcomeRules: null })) ? BRANCH_ALONE : '';
   if (ctx.challenge && ctx.challengeVersion === 2 && !ZERO_CHALLENGE_GAMEPLAYS.includes(row.section)) return ZERO_CHALLENGE_REASON;
   if (ctx.challenge) return !['SUPPORTED', 'CHALLENGE_ONLY'].includes(row.tools.zeroChallenge) && !(ctx.challengeVersion === 2 && row.r5CompletionProof)
     ? '这种玩法不能用作归零挑战' : generic(advanced) ? '归零挑战不能再设置扣费、次数或效果' : '';
