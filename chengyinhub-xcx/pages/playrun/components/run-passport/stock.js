@@ -1,0 +1,31 @@
+// 前面那几个跨页的画面：停着的时候把翻得到的先备好，翻不到的放掉。显卡里同时最多 MOST 张。只有数，不画、不碰 wx。
+const MOST = 4;
+
+/* book BOOK.md 的那本。tick(at, dir)：停在第 at 个跨页、上一下往 dir 翻的（1 往后，-1 往前），一次只备一张。
+   ready(i)：第 i 个跨页能不能翻出来；最后两个（章、清点）一直在。stale(i) 图到齐了，停着的时候重画。on() 有一张换好了 */
+function createStock(book, on = () => {}) {
+  const n = book.sheets || 0, have = new Set(), old = new Set(), bad = new Map(); // bad：画坏了几回，三回就不再试
+  let job = null, first = true, off = false, peak = 0;
+  // 先是这一页，再是接着翻的那边，再是回头的那边；还装得下就多备一张，连着翻不用等
+  const near = (at, d) => [at, at + d, at - d, at + 2 * d].filter((i) => i >= 0 && i < n).slice(0, MOST);
+  const drop = (i) => { have.delete(i); book.drop(i); };
+  return {
+    get busy() { return !!job; }, get peak() { return peak; }, get held() { return [...have]; },
+    ready: (i) => i >= n || have.has(i),
+    stale(i) { bad.delete(i); if (have.has(i) || job === i + 1) old.add(i); },
+    tick(at, d) {
+      if (job || off || !n) return;
+      const want = near(at, d);
+      if (first) { first = false; for (let i = 0; i < n; i += 1) if (!want.includes(i)) book.drop(i); } // 开场连翻的那几张，用完了
+      [...have].forEach((i) => { if (!want.includes(i)) drop(i); });
+      const i = want.find((k) => !have.has(k) && !(bad.get(k) > 2)), again = i === undefined ? want.find((k) => have.has(k) && old.has(k)) : undefined, k = i === undefined ? again : i;
+      if (k === undefined) return;
+      if (again !== undefined && have.size === MOST) { const far = want[MOST - 1]; if (far !== k) drop(far); } // 换画的时候新旧两张都在
+      old.delete(k); job = k + 1; peak = Math.max(peak, have.size + 1);
+      Promise.resolve().then(() => book.load(k)).then(() => { have.add(k); }, () => { if (!have.has(k)) bad.set(k, (bad.get(k) || 0) + 1); }).then(() => { job = null; if (!off) on(k); });
+    },
+    off() { off = true; },
+  };
+}
+
+module.exports = { createStock, MOST };

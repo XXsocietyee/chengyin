@@ -10,7 +10,7 @@
 | `core/canvas.js` | `pickCanvas fitScale sizeCanvas freeCanvas`，单边 ≤ 1365 | base |
 | `core/look.js` | 四个主题、五个配色、`choiceStyle(look)` 选择题用哪种样子 | base |
 | `core/pet.js` | 五个宠物；台词里的名字写 `{pet}`，显示前过 `petLine(text, pet)` | base |
-| `core/run-api.js` | 掷骰的全部请求，照 `contract/dice-run/`。连点只发一次；回应丢了会重读一局；8 秒没回来给 `why:'slow'`；晚到的旧状态不盖新的。**只有总控用，组件不用** | base |
+| `core/run-api.js` | 掷骰的全部请求，照 `contract/dice-run/`。连点只发一次；回应丢了会重读一局；8 秒没回来给 `why:'slow'`（给了 `hold` 时，掷、再掷、认了等 `hold` 那么久，断网也先不交还，隔 2、4、8 秒重读，没掷成才原样补发）；晚到的旧状态不盖新的。**只有总控用，组件不用** | base |
 | `core/nudge.js` | 「现在该做什么」：进来示范一次，五秒没动再示范，手一碰回原位，减弱动态给不动的样子 | base |
 | `core/touch.js` | 点和拖，坐标换成组件里的，打断能收场 | base |
 | `core/assets.js` | 取图：同一张一次、最多留两张、失败给 null | base |

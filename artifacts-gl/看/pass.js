@@ -16,6 +16,7 @@ const fs = require('fs'), path = require('path'), HAVE = require('./have.js'), {
   for (const d of [700, 1250, 1050, 1500]) { await k.adv(d); await snap('翻开 ' + d) }
   const btn = () => on(['rp__btn', 'is-on']); await until(btn, '盖章'); await k.act({ tap: '.rp__btn' }); for (const d of [650, 1950]) { await k.adv(d); await snap('盖章 ' + d) }
   await until(btn, '回票夹'); await k.act({ tap: '.rp__btn' }); for (const d of [750, 1650, 2200]) { await k.adv(d); await snap('合上 ' + d) }
-  const err = (await k.report()).errors.concat(k.errors); if (warn.length) bad.push(warn[0]); if (err.length) bad.push('报错 ' + err[0].slice(0, 200)); if (!(await on(['rp__scene']))) bad.push('退成平页了')
+  const err = (await k.report()).errors.concat(k.errors).filter((x) => !/Skyline 不认/.test(x));   // 别的部件样式里写了 em，和显卡无关
+  if (warn.length) bad.push(warn[0]); if (err.length) bad.push('报错 ' + err[0].slice(0, 200)); if (!(await on(['rp__scene']))) bad.push('退成平页了')
   console.log(bad.length ? '不过' : '过', '护照', look, kind, n + ' 格', '问过没有的：' + (await page.evaluate(() => window.ASKED)).join(' '), bad.join('；')); await k.close(); process.exit(bad.length ? 1 : 0)
 })().catch((e) => { console.log('不过 护照', look, kind, e.message.slice(0, 300)); process.exit(1) })

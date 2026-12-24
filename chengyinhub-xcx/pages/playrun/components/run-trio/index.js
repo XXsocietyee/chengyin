@@ -46,9 +46,9 @@ Component({
       const box = (q) => 'left:' + (q.x - q.size / 2).toFixed(2) + 'px;top:' + (q.y - q.size / 2).toFixed(2) + 'px;width:' + q.size + 'px;height:' + q.size + 'px;line-height:' + q.size + 'px;font-size:' + (q.size * 0.36).toFixed(1) + 'px;';
       this.setData({ h, art: '', bad: false, said: said ? said.text : '', dice: dice.map((q, i) => ({ k: 'd' + i, css: box(q), say: mini.label(q.die), v: mini.value(q.die) === null ? '' : String(mini.value(q.die)) })) });
       const mine = () => this._live && job === this._job;
-      const finish = (more) => { if (!mine()) return; if (more) this.setData(more); if (!this._told) { this._told = true; this.triggerEvent('done', {}); } };
+      const finish = () => { if (mine() && !this._told) { this._told = true; this.triggerEvent('done', {}); } };
       if (!h) { finish(); return; }
-      layer(draw.W, h, (ctx, tools) => draw.paint(ctx, plan, skin(p.look, p.pal), p.pal, tools)).then((art) => finish({ art }), () => finish({ bad: true }));
+      layer(draw.W, h, (ctx, tools) => draw.paint(ctx, plan, skin(p.look, p.pal), p.pal, tools)).then((art) => { if (mine()) this.setData({ art }); }, () => { if (mine()) this.setData({ bad: true }); }).then(finish);
     },
   },
 });

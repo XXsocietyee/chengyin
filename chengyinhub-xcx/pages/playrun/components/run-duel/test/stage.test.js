@@ -11,9 +11,9 @@ test('落定到能点下一步 ≤ 4000 毫秒：每种结局、四套主题，�
   const rows = []; for (const k of Object.keys(CASES)) { const look = LOOKS[rows.length % 4], x = deal(k, { look }); await x.until('wait'); x.s.flow.cast([0.2, -1.2]); await x.until(['ask', 'done']); const ms = x.clock.now() - x.s.flow.landed; rows.push(`${k} ${Math.round(ms)}`); assert.ok(ms <= 4000, k + ' ' + ms); x.free(); }
   t.diagnostic(rows.join('，'));
 });
-test('赢了画面上亮满要够的格数：结尾要 22，掷出 20 也亮 22 格；冲过去几点再多几格，20 多十一格', async () => {
+test('赢了那条光走满要够的点数：结尾要 22，掷出 20 也走满 22；多几点也不冲过头；输了走到自己的点数', async () => {
   for (const [k, n] of [['end-20', 22], ['end-win', 22], ['mid-win', 16], ['mid-20', 16], ['first-20', 11], ['end-lose', null]]) {
-    const x = deal(k); await to(x, 'net'); await x.until('show'); let top = 0; const w = x.wins[0]; for (let i = 0; i < 200 && x.s.flow.st === 'show'; i++) { top = Math.max(top, w.state.head); await x.go(16); } const c = x.s.flow.cur, by = c.total - n, past = n === null ? 0 : /20$/.test(k) ? 11 : by > 1 ? Math.min(11, by) : 0, want = n === null ? c.total : n + past; assert.ok(Math.floor(top + 0.02) === want, `${k} 亮了 ${top}，要 ${want}`); x.free();
+    const x = deal(k); await to(x, 'net'); await x.until('show'); let top = 0; const w = x.wins[0]; for (let i = 0; i < 200 && x.s.flow.st === 'show'; i++) { top = Math.max(top, w.state.head); await x.go(16); } const c = x.s.flow.cur, want = n === null ? c.total : n; assert.ok(Math.floor(top + 0.02) === want, `${k} 走了 ${top}，要 ${want}`); x.free();
   }
 });
 test('每一步都能随时收掉：图层、程序、着色器、缓冲、贴图、钟全还回去；连着三十局不涨', async () => {
@@ -35,9 +35,9 @@ test('切后台：没松手的放回手里，不发请求；回来能接着扔�
   x.s.flow.cast([0, -1]); await x.go(1200); x.s.stop(); await x.go(20000); x.s.start(); await x.until('done'); assert.equal(x.done.length, 1); assert.equal(x.sent.length, 1); x.free();
   const y = deal('mid-win'); await to(y, 'wait'); y.s.hand.down(y.s.die.at()); await y.go(100); y.s.hand.up(true); await y.go(32); assert.equal(y.sent.length, 0); assert.equal(y.view.hand, true); y.free();
 });
-test('示范只有 core/nudge.js 一套：进来一次，五秒没动再一次；拎着不示范；扔了就没了', async () => {
+test('示范只有 core/nudge.js 一套：进来一次，几秒没动再一次，最多两次；碰过就再也不出', async () => {
   const x = deal('mid-win', { case: { stat: { hp: 4, sta: 5, luck: 0 } } }); await to(x, 'wait'); const ups = async ms => { const at = []; let was = false; for (let t = 0; t < ms; t += 16) { await x.go(16); const on = x.s.die.state === 'idle' && x.s.die.pos.y > x.s.die.r + 0.8; if (on && !was) at.push(t); was = on; } return at; };
-  const a = await ups(8000); assert.equal(a.length, 2, a.join()); assert.ok(a[0] < 1200); assert.ok(a[1] - a[0] >= 5000 && a[1] - a[0] < 6200); x.s.hand.down(x.s.die.at()); await x.go(6500); x.s.hand.up(true); assert.equal((await ups(4500)).length, 0, '放回去重新数五秒'); assert.equal((await ups(2000)).length, 1); x.free();
+  const a = await ups(14000); assert.equal(a.length, 2, a.join()); assert.ok(a[0] < 1200); assert.ok(a[1] - a[0] >= 5000 && a[1] - a[0] < 6200); x.s.hand.down(x.s.die.at()); await x.go(6500); x.s.hand.up(true); assert.equal((await ups(8000)).length, 0, '碰过就不出了'); x.free();
   const y = deal('mid-again'); await to(y, 'ask'); const seen = []; for (let t = 0; t < 7600; t += 16) { await y.go(16); if ((y.view.askHint || seen.length) && seen[seen.length - 1] !== y.view.askHint) seen.push(y.view.askHint); } assert.deepEqual(seen, ['go', '', 'go'], '亮一圈、收好、五秒后再亮一圈'); y.free();
   const z = deal('mid-win', { reduced: true }); await to(z, 'wait'); const p = z.s.die.pos.y; await z.go(1200); assert.equal(z.s.die.pos.y, p); assert.ok(z.s.die.body.U.heat > 0.5, '亮着等'); assert.equal(z.view.hand, true); z.free();
 });
@@ -51,11 +51,11 @@ test('长台词：任何宽度都不盖住宠物的脸、它的骰子、你的�
   const T = ['才 3？', '等等……', '那边好像有东西，要不要看看？', '绵绵说那边好像有东西，灯一亮一灭的，要不要一起过去看看究竟是谁落下的？', '最后一次了。这回你要是再输给我，可得把那张船票拿出来，咱们一起把它还给一直在等的那个人，好不好？', 'I found something over there, shall we go and take a look at it together?'];
   const rows = []; for (const [W, H, top] of [[320, 568, 24], [360, 640, 28], [375, 667, 24], [390, 844, 51], [430, 932, 63]]) for (const text of T) for (const k of ['mid-again', 'end-win', 'first-win']) {
     const cap = { left: W - 97, bottom: top + 36 }, x = deal(k, { W, H, top, cap }); await to(x, 'wait'); x.s.ui.say(text, 0); await x.go(600);
-    const check = tag => { const b = x.s.ui.bub, p = x.pet.box(), m = `${W} ${k} ${tag}「${text.slice(0, 8)}」${JSON.stringify(b)}`; assert.ok(b.lines.length <= 4, m); assert.equal(b.lines.join('').replace(/…$/, '').length > 0, true); assert.ok(b.lines.join('').replace(/ /g, '') === text.replace(/ /g, ''), '字不全 ' + m); const r = { l: b.x - b.w / 2, r: b.x + b.w / 2, t: b.y, b: b.y + b.h }; assert.ok(r.b <= p.top - 11.9, '盖脸 ' + m); assert.ok(r.t >= top - 4, '顶出去了 ' + m); assert.ok(r.l >= 13.5 && r.r <= W - 13.5, m); if (r.t < cap.bottom) assert.ok(r.r <= cap.left, '压胶囊 ' + m);
+    const check = tag => { const b = x.s.ui.bub, p = x.pet.box(), m = `${W} ${k} ${tag}「${text.slice(0, 8)}」${JSON.stringify(b)}`; assert.ok(b.lines.length <= 4, m); assert.equal(b.lines.join('').replace(/…$/, '').length > 0, true); assert.ok((b.lines.join('') + b.rest).replace(/ /g, '') === text.replace(/ /g, ''), '字不全 ' + m); assert.ok(b.size >= 13, '字太小 ' + m); const r = { l: b.x - b.w / 2, r: b.x + b.w / 2, t: b.y, b: b.y + b.h }; assert.ok(r.b <= p.top - 11.9, '盖脸 ' + m); assert.ok(r.t >= top - 4, '顶出去了 ' + m); assert.ok(r.l >= 13.5 && r.r <= W - 13.5, m); if (r.t < cap.bottom) assert.ok(r.r <= cap.left, '压胶囊 ' + m);
       for (const d of [x.s.die.at(), x.s.rival.at()]) { const nx = Math.max(r.l, Math.min(d.x, r.r)), ny = Math.max(r.t, Math.min(d.y, r.b)); assert.ok(Math.hypot(nx - d.x, ny - d.y) >= d.r, '盖骰子 ' + m); } if (k === 'mid-again') rows.push(b.size); };
     check('等你扔'); if (k === 'mid-again') { x.s.ui.say(''); x.s.flow.cast([0, -1]); await x.until('ask'); await x.go(4500); x.s.ui.say(text, 0); await x.go(100); check('走过来'); } x.free();
   }
-  assert.equal(layout('等等……', { W: 390, bottom: 200, top: 20 }).size, 16); assert.ok(Math.min(...rows) >= 10);
+  assert.equal(layout('等等……', { W: 390, bottom: 200, top: 20 }).size, 16); assert.ok(Math.min(...rows) >= 13);
 });
 test('盖在上面的组件：镜头、宠物、骰子都叫得动；扔、落、收从外面叫不动', async () => {
   const x = deal('first-win'); await to(x, 'wait'); x.s.flow.cast([0, -1]); await x.until('done'); await x.go(400); const g = x.s.geo(); assert.ok(g.die.r > 0 && g.rival.r > 0 && g.pet.h > 0); x.s.cue('cam', 'to', [{ dz: -4, dx: 0 }]); await x.go(1500); assert.ok(x.s.scene.view.dz < -3.8); x.s.cue('pet', 'place', [{ d: 20, x: 1 }]); const p = x.pet.at(); await x.go(500); assert.deepEqual(x.pet.at(), p, '做完以后不许自己走回去'); x.s.cue('die', 'face', ['15']); assert.equal(x.s.cue('die', 'throw', [[0, 0]]), undefined); assert.equal(x.done.length, 1); x.free();
@@ -92,7 +92,7 @@ test('没有线索、没过、不是开局：next 是 0，和以前一样等它�
 test('刚交接：点一下快进、切后台、断网重读、画布丢了、直接拆掉，都只报一次 done，东西还干净', async () => {
   for (const how of ['tap', 'back', 'net', 'lost', 'free']) {
     const x = deal('first-win', { playWin: handWin(1200, 2600) }); await to(x, 'show'); const w = x.wins[0];
-    if (how === 'tap') { x.s.hand.down({ x: 5, y: 5 }); await x.go(48); assert.equal(x.done.length, 1, '快进马上交接'); } else await x.until('done');
+    if (how === 'tap') { x.s.hand.down({ x: 5, y: 5 }); await x.go(600); assert.equal(x.done.length, 0, '大字至少留 0.6 秒'); await x.go(480); assert.equal(x.done.length, 1, '大字退完马上交接'); } else await x.until('done');
     if (how === 'back') { x.s.stop(); await x.go(5000); assert.equal(w.left, 1); x.s.start(); }
     if (how === 'net') { x.s.flow.fail('NET'); x.s.flow.receive(x.v.state()); }
     if (how === 'lost') { x.cv.lost = true; await x.go(32); assert.equal(x.s.flat, true); }

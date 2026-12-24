@@ -51,7 +51,9 @@ class Inst {
 }
 
 /* ---------- wxml ---------- */
-function parse(src) {
+/** 外面引的 wxs：read(相对路径) → 源码 */
+function mods(src, read) { const o = {}; src.replace(/<wxs\s+module="(\w+)"\s+src="([^"]+)"/g, (_, k, f) => { const m = { exports: {} }; new Function('module', 'exports', read(f))(m, m.exports); o[k] = m.exports; }); return o; }
+function parse(src, read) {
   const root = { kids: [] }, st = [root], re = /<!--[\s\S]*?-->|<\/([\w-]+)\s*>|<([\w-]+)((?:\s+[\w:.-]+(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*')?)*)\s*(\/?)>|([^<]+)/g; let m;
   while ((m = re.exec(src))) {
     const top = st[st.length - 1];
@@ -60,7 +62,7 @@ function parse(src) {
       top.kids.push(n); if (!m[4]) st.push(n);
     } else if (m[5] && m[5].trim()) top.kids.push({ text: m[5].trim() });
   }
-  if (st.length > 1) throw new Error('wxml 没关：' + st[st.length - 1].tag); return root.kids;
+  if (st.length > 1) throw new Error('wxml 没关：' + st[st.length - 1].tag); return read ? Object.assign(root.kids, { mods: mods(src, read) }) : root.kids;
 }
 const fns = {};
 const calc = (x, s) => (fns[x] = fns[x] || new Function('s', 'with(s){return (' + x + ')}'))(new Proxy(s, { has: () => true, get: (o, k) => (k === Symbol.unscopables ? undefined : o[k]) }));
@@ -90,7 +92,7 @@ function world(o) {
   env.query = (inst) => { const Q = []; let sel = '', all = false; const api = { select(x) { sel = x; all = false; return api; }, selectAll(x) { sel = x; all = true; return api; }, selectViewport() { sel = ''; return api; }, scrollOffset() { return api; }, boundingClientRect(cb) { Q.push([sel, 'rect', cb, all]); return api; }, fields(f, cb) { Q.push([sel, 'fields', cb]); return api; }, node(cb) { Q.push([sel, 'fields', cb]); return api; }, exec(cb) { env.later(() => { const r = Q.map(([x, t, f, many]) => { const one = o.measure && !(many && o.all) ? o.measure(inst, x, t) : null, v = many ? (o.all ? o.all(inst, x) : one ? [one] : []) : one; if (f) f(v); return v; }); if (cb) cb(r); }); } }; return api; };
   const byKey = (i) => (i._els = i._els || new Map());
   function paint(i) {
-    if (!i._live || !i._ast) return; const tree = (i._tree = expand(i._ast, i.data, '')), seen = new Set(); walk(i, tree, i._root, seen);
+    if (!i._live || !i._ast) return; const tree = (i._tree = expand(i._ast, i._ast.mods ? { ...i._ast.mods, ...i.data } : i.data, '')), seen = new Set(); walk(i, tree, i._root, seen);
     byKey(i).forEach((e, k) => { if (!seen.has(k)) { const c = i._kids.get(k); if (c) { i._kids.delete(k); c.detach(); } if (e && e.remove) e.remove(); i._els.delete(k); } });
   }
   function walk(i, list, parent, seen, from) {
