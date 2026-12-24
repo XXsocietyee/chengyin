@@ -1,5 +1,5 @@
-<!-- 归零：句号变成球，摇手机把空着的心（闪电）撞满。照原型 proto/run/src/ball.js。
-     宠物归 pet 组，垫在下面：这里只发 cue。气泡自己画，和原型一样在球前面。跟着手挪的只有球场、宠物和它的气泡：球场画的时候挪，上面那排心不动。 -->
+<!-- 归零：句号变成球，用手指甩球（摇手机也行）把空着的心（闪电）撞满。照原型 proto/run/src/ball.js。
+     宠物归 pet 组，垫在下面：这里只发 cue。气泡自己画，和原型一样在球前面。 -->
 <wxs module="num" src="../run-pet/num.wxs"></wxs>
 <view wx:if="{{on}}" id="field" class="rb {{reduced ? 'rb--reduced' : ''}} {{vis ? 'rb--on' : ''}} {{back ? 'is-back' : ''}}"
       catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onCancel"
@@ -8,7 +8,5 @@
   <view wx:if="{{high}}" class="rb__high" style="opacity:{{high}}" aria-hidden="true"></view>
   <canvas type="2d" id="ball" class="rb__c" style="top:{{box.top}}px;height:{{box.height}}px" aria-hidden="true" />
   <view wx:for="{{rows}}" wx:key="k" class="rb__stat" style="left:{{item.left}}px;top:{{item.top}}px"><run-hp k="{{item.k}}" n="{{item.n}}" max="{{item.max}}" name="{{item.name}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" calm dim /></view>
-  <view class="rb__in" style="{{lean}}">
   <view wx:if="{{bub}}" class="rb__bub bub bub--{{look}} {{talk ? '' : 'is-off'}}" style="right:{{bub.right || 0}}px;bottom:{{bub.bottom || 0}}px;min-width:{{bub.w || 0}}px;min-height:{{bub.h || 0}}px;font-size:{{bub.size || 16}}px" aria-role="status"><text><text wx:for="{{num.cut(bub.text)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text><view class="rb__tip bub__tip"></view></view>
-  </view>
 </view>

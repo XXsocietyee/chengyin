@@ -7,6 +7,7 @@ const { edges, pad } = require('./page-edges.js')
 const { pad: page } = require('../components/q-story/engine/model.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
+const BORN_MS = 1000     // 总控里连外壳都没有：不等满，换页面根上那一个。两次加起来不过 3 秒
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
 const CALM = 4, LOOKS_MAX = 40   // 新铺的那一行进场时从 .95 放大到 1：连着四次量到一样才算站稳，最多量两秒
 const AIM = 520, AIM_DICE = 652   // 这一站最后一行的底停在哪（按 844 高算）。开着掷骰的照网页真停下的地方：正文到这一站就完了，滚到底是 652
@@ -19,6 +20,7 @@ const STEPS = ['match', 'classify', 'sort', 'hangman']   // 服务器一步一�
 const ASK_MS = 1200          // 开题前问判到哪了，最多等这么久；没问到这一道整份交
 const COME_MS = 1500     // 去到站，这么久还没发出去就算没去成
 const NET_MS = 1000, NET_AGAIN = [3000, 6000, 12000]   // 没交上：网刚回来等一秒再交（安卓刚连上那一下常常还不通）；网没说断、就是发不出去的，隔这么久自己再交
+const NOT = 5              // 问了这么多次，服务器都明白回了「还不能往下走」：放回没做完，点得动
 const FLY_MS = 760       // 外壳飞回故事要 620 毫秒，飞完才好打开同一站的下一道
 const PALS = /\blook-palette--(red|yellow|blue|white)\b/
 const palOf = (cls) => (PALS.exec(cls || '') || [0, 'default'])[1]
@@ -38,8 +40,8 @@ function answerOf(kit, d, word) {
   return typeof d.input === 'string' ? text(d.input) : null
 }
 
-/** 参数是故事页那边的 { passed, lookOf, mineMap, req } */
-function methods({ passed, lookOf, mineMap, req }) {
+/** 参数是故事页那边的 { passed, lookOf, mineMap, req, compassView } */
+function methods({ passed, lookOf, mineMap, req, compassView }) {
   const m = {
   /* ---------- 开、换、关 ---------- */
   _quizOpen(key, kit, stop) {
@@ -144,7 +146,8 @@ function methods({ passed, lookOf, mineMap, req }) {
         if (!q.veil && (q.ink || Date.now() - q.at > 600)) this._quizVeil(q)
         if (q.stop && c.selectComponent('.qs__kid')) { this._quizUp(q); return }
       }
-      if (Date.now() - q.at >= DRAW_MS) { this._quizBack(true); return }
+      if (!c && q.stop && Date.now() - q.at >= BORN_MS) { this._quizFall(q); return }
+      if (Date.now() - q.at >= DRAW_MS - (this._quizLate === q.key ? BORN_MS / 2 : 0)) { this._quizBack(true); return }
       this._quizW = setTimeout(look, 60)
     }
     look()
@@ -197,7 +200,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     else if (type === 'ink') { q.ink = true; this._quizVeil(q) }
     else if (type === 'read') { q.read = p; if (this._quizWrote(q)) this._dice.act('written', { stop: q.stop, said: this._quizInk(q) }); this._quizLay(q) }
     else if (type === 'up') this._quizUp(q)
-    else if (type === 'fallback') this._quizBack(true)
+    else if (type === 'fallback') { if (p && p.stop) this._quizFall(q); else this._quizBack(true) }   // 带站号的是总控说的：外壳没起来或坏了；不带的是题自己画不出，换一个壳也一样
     else if (type === 'close') { if (this._landGo) this._landGo(); q.shut = !!q.stop; if (q.stop || q.fold) q.folded = true; this.closePlayKit() }
     else if (type === 'hint') this._quizHint()
     else if (type === 'done') this._quizDone(q, p)
@@ -205,14 +208,14 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizWord(q) { const run = q.stop ? this._diceStage && this._diceStage.data.run : this.data.quiz.run; return q.kit.type === 'sort' && this._quizC ? this._quizC.wordOf({ run, stop: q.stop, node: q.nodeId }) : '' },
 
   /* ---------- 按返回：进来的倒放。题收回成那几行字，位置不动，整章不重铺 ---------- */
-  /** true = 正在往回收，收完再真的关 */
-  _quizFold() {
+  /** true = 正在往回收，收完再真的关。seen：总控已经在收了 */
+  _quizFold(seen) {
     const q = this._quizNow
     if (!q || !q.sent || q.done || q.folded || passed(q.kit) || !this._quizOn() || !this.data.chapterFull) return false
     if (q.fold) return true
     q.fold = true
     clearTimeout(this._quizW)
-    if (q.stop) this._diceStage && this._diceStage.tell('question-back')
+    if (q.stop && !seen) this._diceStage && this._diceStage.tell('question-back')
     this.setData({ 'quiz.show': false, 'quiz.fold': true })
     if (q.veil) this._quizB = setTimeout(() => { if (this._quizNow === q) this.setData({ 'quiz.veil': false }) }, this.data.reducedMotion ? 0 : 300)   // 别的段落先淡回来，会动的那几行还空着
     this._quizW = setTimeout(() => this._quizFolded(q), FOLD_MS)
@@ -222,6 +225,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizDone(q, p) {
     if (this.data.dice.on && !q.laid && passed(q.kit)) { q.read = q.read || { text: p.text }; this._quizLay(q, true) }   // 「继续」点得比回执快，做完的样子还没铺：现在铺，不然这一站没有自己的一行
     q.done = true
+    if (this._quizLaid && this._quizLaid.id === q.nodeId) { clearTimeout(this._quizG); this._quizG = setTimeout(() => this._quizUnlay(q.nodeId), 20000) }   // 读回复用掉的不算：不然等服务器的时候正好到点，做完的样子全退回去一下
     const landed = Date.now(); this._quizLed = null           // 落稳了才有，见 _quizLead
     this._quizFly = landed + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）
     clearTimeout(this._quizW)
@@ -261,13 +265,14 @@ function methods({ passed, lookOf, mineMap, req }) {
   },
   /** 外壳开始读回复、这一站也真的过了：故事先摆成做完的样子，滚到位，量出小记号在哪，告诉外壳 */
   _quizLay(q, now1) {
-    const r = q.read || now1 && {}, at = r && r.at, now = this.data.playKit || {}
+    const r = q.read, at = r && r.at, now = this.data.playKit || {}
     if (!r || q.laid || q.done || q.more || !passed(q.kit) || !this.data.chapterFull || this.data.isPreview) return
     if (!now1 && !now.readyForBase && !(this._quizRaw && this._quizRaw.readyForBase)) return
     q.laid = true
     this._quizKeep(q, r.text)
     this._quizLaid = { id: q.nodeId, ink: this._quizWrote(q), ch: str((this.data.chapter || {}).id), keep: q.top }
     if (this._landHold) this._landHold(q.nodeId)
+    if (this._dice) this._dice.paint()   // 顶上的进度、距离先换好：「继续」点得快，题这一刻就开始淡
     clearTimeout(this._quizG)
     this._quizG = setTimeout(() => this._quizUnlay(q.nodeId), 20000)
     if (this.data.dice.on) this.setData({ 'quiz.land': q.nodeId })   // 服务器还没回来，「去下一站」指着的还是这一站，点了会把老卡叫出来：下一站铺出来以前先不出
@@ -277,11 +282,13 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizUnlay(id) {
     if (this._landGo) this._landGo()
     const now = this._quizNow
-    if (now && !now.done && now.nodeId === id) { this._quizG = setTimeout(() => this._quizUnlay(id), 20000); return }   // 还在读回复，没点继续：不算
+    const wait = this._quizCame === id || this._quizNode() === id && this._quizWaits() && !(this._quizNot >= NOT)   // 请求还在路上：不算没过去
+    if (wait || now && !now.done && now.nodeId === id) { this._quizG = setTimeout(() => this._quizUnlay(id), 20000); return }   // 还在读回复，没点继续：不算
     if (this.data.quiz.land === id) this.setData({ 'quiz.land': '' })
     const l = this._quizLaid, n = (this.data.nodes || []).find((x) => str(x.nodeId) === id)
     if (!l || l.id !== id || n && n.done) return
     this._quizLaid = null
+    if (this._dice) this._dice.paint()
     if (!this._playDisposed && this.data.chapterFull && !this._quizNow) this.openChapterFull()
   },
   /** 没开掷骰的主题，做完那张卡照旧：回复已经在题里读过，剩下的图和「会记住」还用原来那一屏。true = 摆出来了，关掉再往下走 */
@@ -460,6 +467,16 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizNodes(nodes) {
     const l = this._quizLaid
     return l ? nodes.map((n) => (n && !n.done && str(n.nodeId) === l.id ? Object.assign({}, n, { done: true }) : n)) : nodes
+  },
+
+  /** 刚做完、服务器还没回话：走过几站、离再下一站多远，先照它写在顶上，不等回来再跳一下。回来了、没走成都是 null */
+  _quizHud() {
+    const l = this.data.dice.on && this._quizLaid, ns = this.data.nodes || [], i = l ? ns.findIndex((n) => str(n.nodeId) === l.id) : -1
+    if (i < 0) return null
+    if (ns[i].done) return { id: l.id }
+    const to = ns.slice(i + 1).find((n) => !n.done), near = to ? compassView(this._loc, to, 0) : { needle: null, state: '', text: '' }
+    if (to && near.state !== 'here') near.text = this._distText(to)
+    return { id: l.id, sum: ns.filter((n) => n.done).length + 1, near, to: to && to.nodeId }
   },
 
   /* ---------- 作者的回复、配图、会记住 ---------- */

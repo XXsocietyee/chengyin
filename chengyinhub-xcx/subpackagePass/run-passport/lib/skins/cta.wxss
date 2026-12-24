@@ -1,0 +1,4 @@
+/* 底下那颗大按钮，同票夹的 .wl-start。结局的「收下纪念」、护照的「盖章」「回到票夹」用同一份：wxss 顶上写 @import "../../skins/cta.wxss"; class 带 pr-cta。
+   不给颜色是白底黑字，压在护照画出来的桌面上；跟主题走的给 --cta、--cta-ink、--cta-down */
+.pr-cta { position: absolute; left: 50%; bottom: calc(58rpx + env(safe-area-inset-bottom)); width: 460rpx; height: 104rpx; margin-left: -230rpx; border-radius: 52rpx; display: flex; align-items: center; justify-content: center; font-size: 31rpx; font-weight: 700; letter-spacing: 4rpx; color: var(--cta-ink, #111); background: var(--cta, #fff); } /* ds-ok: 同票夹的 .wl-start */
+.pr-cta.is-down { background: var(--cta-down, #e8e8e8); } /* ds-ok: 同 .wl-start__fill */

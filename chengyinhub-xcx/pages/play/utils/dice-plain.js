@@ -93,7 +93,7 @@ const statRows = (run, names) => (run.stat ? ['hp', 'sta', 'luck'].map((k) => ({
 const panelItems = {
   nameOf, itemAct: () => null,
   photos: (run, nodes) => E.evidenceRows(E.evidenceCards(nodes)),
-  clueRows: (run, nodes, clues) => E.clueRows(nodes, clues),
+  clueRows: (run, nodes, clues) => E.clueRows([], clues),
   bag: (base, run) => ({ ...base, names: { ...base.names, hp: nameOf('hp', base.names), luck: nameOf('luck', base.names) }, valueRows: statRows(run, base.names), taskRows: null, healRow: null }),
 }
 const counts = (t, n) => [{ v: t.act + '/' + n, k: '走过的站' }, { v: '' + t.first, k: '一次答对' }]
@@ -263,7 +263,7 @@ function methods(req, tools) {
     const arg = b.op === 'start' ? this.data.dice.pet : b.op === 'points' ? p.run.suggest : b.arg
     this._plainBusy(true)
     const job = b.op === 'read' ? this._plainRead() : (DID[b.op] ? this._plainRoll(b.op, ACTIONS[b.op].params(p.run, ...[].concat(arg))) : this._plainAsk(ACTIONS[b.op].url, 'POST', ACTIONS[b.op].params(p.run, ...[].concat(arg))))
-    tap.wait(this, 'plain', job, (r) => r.why === 'slow' || r.why === 'net')
+    tap.wait(this, 'plain', job, (r) => r.why === 'slow' || r.why === 'net', !!DID[b.op])
     job.then((r) => {
       if (p !== this._plain) return null
       if (!r.why || b.op === 'read') return null

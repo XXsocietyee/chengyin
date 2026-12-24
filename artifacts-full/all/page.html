@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><script>
+const cache = {}, ROOT = '/chengyinhub-xcx/', DIR = ROOT + 'subpackagePass/run-passport/';
+const join = (from, p) => { const a = from.split('/').slice(0, -1); p.split('/').forEach((s) => { if (s === '..') a.pop(); else if (s !== '.') a.push(s); }); return a.join('/'); };
+function load(url) { if (cache[url]) return cache[url].exports; const x = new XMLHttpRequest(); x.open('GET', url, false); x.send(); if (x.status !== 200) throw new Error(url); const m = cache[url] = { exports: {} }; new Function('module', 'exports', 'require', x.responseText + '\n//# sourceURL=' + url)(m, m.exports, (p) => load(join(url, p.endsWith('.js') ? p : p + '.js'))); return m.exports; }
+const image = (u) => new Promise((r) => { const i = new Image(); i.onload = () => i.decode().then(() => r(i)); i.onerror = () => r(null); i.src = u; });
+const wait = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+// cover: { 样例里的地址: 换成哪张 }；edit: 改样例的一段代码
+let t1 = 0, slice = 0, rests = 0, woke = 0, skips = 0;
+window.start = async ({ look = 'paper', name, W, H, dpr, cover = {}, edit, still, raf, busy = true, full = true }) => {
+  await Promise.all([['CyHei', 900, 'chinese-simplified-900'], ['Noto Sans SC', 500, 'chinese-simplified-500'], ['Noto Sans SC', 900, 'chinese-simplified-900']].map(([f, w, n]) => new FontFace(f, `url(/font/noto-sans-sc-${n}-normal.woff2)`, { weight: String(w) }).load().then((v) => document.fonts.add(v), () => {})));
+  const S = load(ROOT + 'tests/playrun/passport-samples.js'), urls = [...S.PICS, S.SITE, S.CHAPTER, S.COVER], got = new Map(await Promise.all(urls.map(async (u) => [u, await image(cover[u] || ROOT.slice(0, -1) + u)]))), q = S.open(name, (u) => got.get(u) || null);
+  if (edit) new Function('q', 'got', edit)(q, got);
+  const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; c.style.cssText = `display:block;width:${W}px;height:${H}px`; document.body.append(c);
+  const gl = c.getContext('webgl', { alpha: false, antialias: true, depth: false, preserveDrawingBuffer: true }), bytes = new Map(), at = { u: 0, t: {} }, M = window.M = { now: 0, peak: 0 }, hook = (n, f) => { const a = gl[n].bind(gl); gl[n] = (...v) => { f(v); return a(...v); }; }, note = (w, h) => { const t = at.t[at.u]; M.now += w * h * 4 - (bytes.get(t) || 0); bytes.set(t, w * h * 4); M.peak = Math.max(M.peak, M.now); };
+  hook('activeTexture', (v) => { at.u = v[0]; }); hook('bindTexture', (v) => { at.t[at.u] = v[1]; }); hook('texImage2D', (v) => note(v[3], v[4])); hook('copyTexImage2D', (v) => note(v[5], v[6])); hook('deleteTexture', (v) => { M.now -= bytes.get(v[0]) || 0; bytes.delete(v[0]); });
+  let t0 = performance.now(), worst = 0; const laps = {}, lap = (n) => { const t = performance.now(), d = t - t0; const l = laps[n] || (laps[n] = [0, 0]); l[0] += d; l[1] = Math.max(l[1], d); worst = Math.max(worst, d); t0 = t; };
+  const o = { gl, sw: W, sh: H, dpr, still, ...q, lamps: ['acc', 'acc2'].map((k) => load(ROOT + 'pages/playrun/skins/index.js').rgb(load(ROOT + 'pages/playrun/skins/index.js').skin(look, 'default')[k]).map((v) => v / 255)), make: (w, h) => { const n = document.createElement('canvas'); n.width = Math.round(w); n.height = Math.round(h); return n; }, rest: async () => { const d = performance.now() - t0; worst = Math.max(worst, d); if (busy && performance.now() - woke < 8 && (skips += 1) <= (window.SKIP || 3)) { t0 = performance.now(); return; } slice = Math.max(slice, performance.now() - t1); await (raf ? new Promise((r) => requestAnimationFrame(r)) : wait()); rests += 1; skips = 0; woke = t0 = t1 = performance.now(); }, lap };
+  rests = 0; const t = performance.now(), book = window.book = await load(DIR + (look === 'cyber' ? 'city' : look) + '.js').open(o), all = performance.now() - t, rough = M.now, times = []; window.gl = gl; window.opened = o;
+  window.go = (k, more = {}) => { book.shot({ a: 7, low: k, leaves: k ? [{ i: k - 1, t: 172.4, k: 0, tw: 0, rest: true }] : [], cast: [0, 1, 0], shade: [0, 1, 0], clock: 14480, ...more }); gl.finish(); return gl.getError(); };
+  window.fetchSheet = async (i) => { t0 = performance.now(); worst = 0; const a = performance.now(); await book.load(i); return [performance.now() - a, worst]; };
+  return { rests, n: book.sheets || 0, all: Math.round(all), laps: Object.fromEntries(Object.entries(laps).map(([k, v]) => [k, v.map(Math.round)])), MB: [rough, M.peak].map((v) => +(v / 1048576).toFixed(1)), error: gl.getError() };
+};
+
+// 平页：每一面一张，上下叠
+window.flat = async ({ name, W, cover = {} }) => {
+  await Promise.all([['CyHei', 900, 'chinese-simplified-900'], ['Noto Sans SC', 500, 'chinese-simplified-500']].map(([f, w, n]) => new FontFace(f, `url(/font/noto-sans-sc-${n}-normal.woff2)`, { weight: String(w) }).load().then((v) => document.fonts.add(v), () => {})));
+  const S = load(ROOT + 'tests/playrun/passport-samples.js'), M = load(ROOT + 'pages/playrun/components/run-passport/model.js'), kit = load(DIR + 'kit.js'), T = load(ROOT + 'subpackagePass/run-passport/skins/passport.js'), dice = load(DIR + 'share.js').stuff(load(ROOT + 'pages/playrun/skins/index.js').skin('paper', 'default')), urls = [...S.PICS, S.SITE, S.CHAPTER, S.COVER], got = new Map(await Promise.all(urls.map(async (u) => [u, await image(cover[u] || ROOT.slice(0, -1) + u)]))), o = S.open(name, (u) => got.get(u) || null);
+  const w = Math.floor(W * .92), h = Math.round(w / 1.63), F = M.faces([o.trip], [o]).slice(2), seal = document.createElement('canvas'), c = document.createElement('canvas'); seal.width = seal.height = 300; await load(DIR + 'stamp.js').draw(seal, { stop: o.trip.to || o.trip.from, date: o.trip.date, route: o.trip.route, ink: T.text, seed: kit.seedOf(o.trip.serial) }, wait);
+  c.width = w * 2; c.height = h * F.length * 2; c.style.cssText = `display:block;width:${w}px`; document.body.append(c); const x = c.getContext('2d'); x.scale(2, 2); F.forEach((f) => { x.save(); load(DIR + 'page.js').paint(x, { w, h }, f, seal, o.photos, dice); x.restore(); x.translate(0, h); });
+};
+/* 手翻：真的 film.js、hand.js、stock.js，从盖章那一页翻到头再翻到尾，每一格画完等显卡做完，记最长的 */
+window.flip = async () => {
+  const { createFilm } = load(DIR + 'film.js'), T = [], loads = [], q = new Map(); let id = 0, now = 0, raf = null;
+  const L = book.load && book.load.bind(book); if (L) book.load = async (i) => { t1 = performance.now(); const a = t1; slice = 0; await L(i); loads.push([Math.round(performance.now() - a), Math.round(Math.max(slice, performance.now() - t1))]); };
+  const film = window.film = createFilm({ book: { ...book, scene: book.scene.bind(book), load: (i) => book.load(i), pace() {} }, clock: { now: () => now, raf: (f) => { raf = f; id += 1; return id; }, caf() { raf = null; } }, seen: true, on: { frame() {}, button() {}, title() {}, wallet() {}, feel() {}, done() {}, time() {} } });
+  window.rest_ = () => film.calm; film.run(); const px = new Uint8Array(4), n = book.sheets || 0, seen = []; let texs = 0;
+  const beat = async () => { now += 16; const f = raf; raf = null; const a = performance.now(); if (f) f(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const d = performance.now() - a; if (film.hand.busy) T.push(d); texs = Math.max(texs, film.stock.held.length); await wait(); };
+  const calm = async (ok, max = 3000) => { for (let i = 0; i < max; i += 1) { await beat(); if (ok() && !film.hand.busy && !film.stock.busy) return; } throw new Error('停在 ' + film.hand.at); };
+  await calm(() => true); for (let i = 0; i < 6; i += 1) await beat(); await calm(() => true);
+  for (let k = n - 1; k >= 0; k -= 1) { film.hand.go(-1); await calm(() => film.hand.at === k); } for (let k = 1; k <= n + 1; k += 1) { film.hand.go(1); await calm(() => film.hand.at === k); }
+  T.sort((a, b) => a - b); const at = (u) => +T[Math.floor((T.length - 1) * u)].toFixed(1);
+  return { 格: T.length, 中位: at(.5), 九成五: at(.95), 最长: at(1), 备一张: loads.map(([a, w]) => `${a}/${w}`).join(' '), 最多几张: Math.max(film.stock.peak, texs), 显存MB: +(M.peak / 1048576).toFixed(1), 错误码: gl.getError() };
+};
+</script>

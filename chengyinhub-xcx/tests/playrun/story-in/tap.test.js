@@ -51,14 +51,16 @@ test('题里按返回：回到故事原来的地方，再点还能开；来回�
     await w.watch(again, w.can, '题'); clean(assert, w)
   }
 })
-test('没打开（断网）：故事还在，那一站下面有重试，点了能开', async (t) => {
+// 开局在按钮里等（start-wait.js）：没回来故事原样留着，八秒写「再试一次」；老面板、空白都不出
+const wait = (w) => (w.page.data.act || {}).task9001, plain = (w) => { assert.equal(w.cards, 0); assert.notEqual(w.page.data.advancedPlay.show, true); assert.equal(require('./kit.js').onScreen(w), 'story') }
+test('没打开（断网）：故事还在，按钮写「再试一次」，网回来点了能开', async (t) => {
   const w = await start(t); let off = true; w.srv.cut = (r) => off && r.url.includes('/advanced/start')
-  w.end(); await w.until(() => w.page.data.advancedPlay.err, '说没打开', 9000); assert.equal(w.cards, 0); assert.equal(w.page.data.advancedPlay.inline, true); assert.equal(w.paras().slice(-1)[0].nodeId, 9001)
+  w.end(); await w.until(() => wait(w) === 'again', '再试一次', 9000); plain(w)
   off = false; await w.watch(() => w.page.openSheet(w.node(1)), w.can, '题'); clean(assert, w)
 })
-test('玩法一直没消息：等久了把它自己那张带重试的面板放出来，不一直空等', async (t) => {
+test('玩法一直没消息：故事还在，等着，久了写「再试一次」，不一直空等', async (t) => {
   const w = await start(t); const was = w.app.sendRequest; w.app.sendRequest = (r) => (r.url.includes('/advanced/start') ? undefined : was(r))
-  w.end(); await sleep(100); assert.equal(w.page.data.advancedPlay.inline, true); await w.until(() => w.page.data.advancedPlay.inline === false, '放出来', 3000); assert.equal(w.cards, 0)
+  w.end(); await w.until(() => wait(w) === 'wait', '等着'); plain(w); await w.until(() => wait(w) === 'again', '再试一次', 9000); plain(w)
 })
 
 /* 老卡上原来的几道关，照样先判 */

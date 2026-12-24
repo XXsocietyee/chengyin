@@ -28,3 +28,6 @@
 - 影子：`run-ground/pic.js` 的 `createPic(make).tread(…)`。
 
 地址只写在 `scene.js`，换图换 `v1`。
+
+## 换镜头
+`mode` 变了不重摆、不重解：整块（`.sp__cam`）绕灭点挪过去，半秒，三次缓出。`run-ground/scene.js` 的 `SHIFT`、`ease` 是同一条曲线、同一段时间，要改两边一起改，`tests/playrun/dg-scene` 逐刻对着。

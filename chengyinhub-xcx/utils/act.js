@@ -21,7 +21,7 @@ function drop(page, key, v) {
   if (key) { put(page, key, v || ''); put(page, key + 'No', '') }
 }
 
-// again 只给认幂等键的接口，send 两次键要一样；mute 不震
+// again: true 只给认幂等键的接口，send 两次键要一样；mute 不震；hold: true 这一步自己会等够、会收（掷骰的 35 秒），这里不到 8 秒就说没成
 function run(page, key, o) {
   const all = page._acts || (page._acts = {}), id = who(page), was = all[key], same = was && was.id === id
   if (!o.mute) press()
@@ -49,7 +49,7 @@ function run(page, key, o) {
     else if (mine()) { drop(page, key); if (o.done) o.done(r) }
   }, bad)
   later(() => mine() && put(page, key, 'wait'), 600)
-  later(lose, 8000)
+  if (!o.hold) later(lose, 8000)
   if (o.early) o.early()
   go()
   return true

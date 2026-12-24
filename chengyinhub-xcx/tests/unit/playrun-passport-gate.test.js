@@ -1,7 +1,7 @@
 'use strict';
 // 护照等票夹：没下好停在合好的封面上，桌面接着动；下好了接着走完。不给 gate 的和原来一样
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
-const D = path.resolve(__dirname, '../../pages/playrun/components/run-passport'), { createFilm } = require(path.join(D, 'film.js')), T = require(path.join(D, 'times.js')), { measure, fit, FOOT } = require(path.join(D, 'kit.js')), Z = measure(390, 844);
+const D = path.resolve(__dirname, '../../subpackagePass/run-passport'), { createFilm } = require(path.join(D, 'film.js')), T = require(path.join(D, 'times.js')), { measure, fit, FOOT } = require(path.join(D, 'kit.js')), Z = measure(390, 844);
 function play({ gate, still = false, open = 1e9 }) {
   let now = 0, q = null, done = 0; const at = [], waits = [], clock = { now: () => now, raf: (f) => { q = f; return 1; }, caf() { q = null; } }, ok = { v: !gate };
   const book = { ms: T.long('paper', still), Z, F: fit(Z, FOOT), scene: (name, t, c) => at.push([name, t, c]), shot() {}, pace() {} };

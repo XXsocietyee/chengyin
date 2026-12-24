@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const DIR = path.resolve(__dirname, '../../pages/playrun/components/run-passport');
+const DIR = path.resolve(__dirname, '../../subpackagePass/run-passport');
 const S = require(path.join(DIR, 'stardust.js'));
 const M = require(path.join(DIR, 'stardust-move.js'));
 const B = require(path.join(DIR, 'stardust-bag.js'));
@@ -112,7 +112,7 @@ test('同一个时刻算出来一模一样，可以倒着拨', () => {
 const inside = (q) => q.x >= 0 && q.y >= 0 && q.x + q.w <= Z.W + 1e-6 && q.y + q.h <= Z.H + 1e-6;
 test('清点：东西都在页里，一样样先后落，在结束前落完', () => {
   const { list } = B.layout({ trip, stops: eight, clues: ['带子走到头，又自己倒了回去'], items: [{ image }, { image }] }, Z, 7);
-  assert.equal(list.length, 8 + 1 + 3 + 2);
+  assert.equal(list.length, 1 + 3 + 2, '背包有东西就不再放站点图');
   assert.ok(list.every(inside));
   assert.ok(list.every((q, i) => !i || q.at >= list[i - 1].at));
   assert.ok(list[list.length - 1].at + 270 + T.tally.items[0] - B.FROM <= T.tally.items[1]);
@@ -212,15 +212,14 @@ test('城市：碰到纸才有印，表上说章走了就真的走了，最后�
 
 test('城市：清点的东西都在页里、都在结束前落完；没有的不占位子', () => {
   const full = CB.layout({ trip, stops: eight, clues: ['带子走到头，又自己倒了回去'], items: [{ image }, { image }] }, Z, 7);
-  assert.equal(full.list.length, 14);
+  assert.deepEqual(full.list.map((q) => q.id), ['item-0', 'item-1', 'clue', 'die-0', 'die-1', 'die-2'], '有背包东西就放东西，不再放车票');
   assert.ok(full.list.every((q) => q.x >= -1 && q.x + q.w <= Z.W + 1 && q.y + q.h <= Z.H + 1));
   assert.ok(full.list.every((q) => q.at + 270 + T.tally.items[0] - CB.FROM <= T.tally.items[1]));
   const few = CB.layout({ trip, stops: [{ image }, { image }] }, Z, 7);
   assert.deepEqual(few.list.map((q) => q.id), ['stop-0', 'stop-1', 'die-0', 'die-1', 'die-2']);
-  for (const { title } of [full, few]) { // 站点图不全，也要把站数完再数别的
-    const said = Array.from({ length: 200 }, (_, i) => title(i * 10));
-    assert.ok(said.some((t) => /^8 张车票.1\.5 公里$/.test(t)) && said.includes('3 颗骰子'));
-  }
+  const said = ({ title }) => Array.from({ length: 200 }, (_, i) => title(i * 10)), a = said(full), b = said(few), c = said(CB.layout({ trip, stops: [], walk: eight }, Z, 7));
+  assert.ok(a.includes('2 件道具') && a.includes('3 颗骰子') && !a.some((t) => /车票/.test(t)), '页上放的是东西，就数东西');
+  assert.ok(b.some((t) => /^8 张车票.1\.5 公里$/.test(t)) && b.includes('3 颗骰子'), '站点图不全，也要把站数完再数别的'); assert.ok(c.some((t) => /^8 枚章.1\.5 公里$/.test(t)));
 });
 
 test('两本给出来的手感名字都认得，时刻都在自己那一段里', () => {

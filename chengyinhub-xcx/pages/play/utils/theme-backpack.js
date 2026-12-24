@@ -180,12 +180,17 @@ function methods(req) {
       this.onDiceAct({ detail: { type: 'heal-open', payload: { zero: this._bagRun.run.zero } } });
       return true;
     },
-    /** 一次来几件,一件件提示 */
+    /** 一次来几件,一件件提示。背包得的和宠物捡的排同一队,不会两张叠着;上面盖着别的画面时由 _gainOver 挂到那一层,回 true 就是接了;给 null 是收掉 */
     _showGains(cards) {
       this._gains = (this._gains || []).concat(cards);
       if (this._gainTimer || !this._gains.length) return;
-      this.setData({ pReward: this._gains.shift() });
-      this._gainTimer = setTimeout(() => { this._gainTimer = null; if (!this._playDisposed) this._showGains([]); }, GAIN_MS);
+      const card = Object.assign(this._gains.shift(), { k: Date.now() }), over = this._gainOver;
+      if (!(over && over(card))) this.setData({ pReward: card });
+      this._gainTimer = setTimeout(() => {
+        this._gainTimer = null; if (this._playDisposed) return;
+        if (this._gainOver) this._gainOver(null);
+        this._showGains([]);
+      }, GAIN_MS);
     },
     _applyZeroHpView(view) {
       const zero = presentZeroHp(view), key = view.sessionId + ':' + (zero && zero.episodeId || '');

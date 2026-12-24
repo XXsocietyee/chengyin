@@ -491,7 +491,7 @@ test('z22/z23 站点过关屏按返回 = 「继续故事」:弹层守卫(onAdvan
   assert.match(w, /<cy-back-guard show="\{\{advancedPlay\.show && !advancedPlay\.inline && !playKit\.show && screen !== 'gamePlay'\}\}" bind:back="onAdvancedClose" \/>/, '安卓返回走 onAdvancedClose')
   // 整屏 kit 的返回(closePlayKit / 收回入口卡)本来就在 readyForBase 时 continueStoryGame
   assert.match(read('pages/play/utils/story-kit-card.js'), /if \(pk\.readyForBase && this\.data\.advancedPlay && this\.data\.advancedPlay\.show\) this\.continueStoryGame\(\);/)
-  assert.match(js, /if \(this\.data\.playKit\.readyForBase\) this\.continueStoryGame\(\);\n      else this\.setData\(\{ advancedPlay: \{ show: false, node: null \}/)
+  assert.match(js, /if \(this\.data\.playKit\.readyForBase\) this\.continueStoryGame\(\);\n      else if \(!this\._quizWaits\(\)\) this\.setData\(\{ advancedPlay: \{ show: false, node: null \}/)
 })
 
 test('z23 _passBackContinue 行为:内嵌玩法过关 → continueStoryGame;弹层玩法过关 → continueBase(主题挑战 / 试玩由 onAdvancedReady 照常收);没过关 → 不接(照旧关或问一句)', () => {

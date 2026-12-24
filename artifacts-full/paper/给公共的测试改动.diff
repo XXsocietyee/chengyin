@@ -1,0 +1,21 @@
+diff --git a/chengyinhub-xcx/tests/unit/playrun-passport.test.js b/chengyinhub-xcx/tests/unit/playrun-passport.test.js
+index fe44727d1..5066d4563 100644
+--- a/chengyinhub-xcx/tests/unit/playrun-passport.test.js
++++ b/chengyinhub-xcx/tests/unit/playrun-passport.test.js
+@@ -312,12 +312,12 @@ test('点一下跳到下一个要按的地方，紧跟着的第二下不把页
+   try {
+     await until(m, () => d.ready, '第一格'); tap(); await m.run(64); assert.equal(d.btn, '盖章');
+     m.vm.onButton(); await m.run(64); tap(); tap(); await m.run(64); assert.equal(d.btn, '回到票夹');
+-    const hand = () => m.vm._job.film.hand; await m.run(700); assert.equal(hand().at, 1, '连点把页翻走了');
++    const hand = () => m.vm._job.film.hand, first = m.vm._job.sceneBook.sheets || 0; await m.run(700); assert.equal(hand().at, first + 1, '连点把页翻走了');
+     // 从上半页往下拖一点就松手
+     const F = m.vm._job.sceneBook.F, at = (y) => ({ clientX: 200, clientY: y }), ev = (y, up) => ({ touches: up ? [] : [at(y)], changedTouches: [at(y)] }), mid = 422 + F.open[1];
+-    m.vm.onDown(ev(mid - 120)); for (let y = mid - 120; y < mid - 80; y += 5) { m.vm.onMove(ev(y)); await m.run(32); } assert.equal(hand().busy, true); await m.run(200); m.vm.onUp(ev(mid - 80, true)); await m.run(1500); assert.deepEqual([hand().at, hand().busy], [1, false]);
+-    m.vm.onDown(ev(mid - 100)); m.vm.onUp(ev(mid - 100, true)); await m.run(1200); assert.equal(hand().at, 0, '点上半页往回翻');
+-    m.vm.onButton(); await m.run(200); assert.equal(d.btn, '回到票夹', '还在翻回来'); await until(m, () => d.btn === '', '翻回第二页才合上'); assert.equal(hand().at, 1);
++    m.vm.onDown(ev(mid - 120)); for (let y = mid - 120; y < mid - 80; y += 5) { m.vm.onMove(ev(y)); await m.run(32); } assert.equal(hand().busy, true); await m.run(200); m.vm.onUp(ev(mid - 80, true)); await m.run(1500); assert.deepEqual([hand().at, hand().busy], [first + 1, false]);
++    m.vm.onDown(ev(mid - 100)); m.vm.onUp(ev(mid - 100, true)); await m.run(1200); assert.equal(hand().at, first, '点上半页往回翻');
++    m.vm.onButton(); await m.run(200); assert.equal(d.btn, '回到票夹', '还在翻回来'); await until(m, () => d.btn === '', '翻回第二页才合上'); assert.equal(hand().at, first + 1);
+   } finally { m.end(); }
+ });
+ 

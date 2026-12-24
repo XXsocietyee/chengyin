@@ -1,0 +1,8 @@
+// 手翻那一下一帧多少毫秒（软件渲染，只能前后互相比）：node frame.js <site 目录>。同一台机器上拿旧版的仓库也跑一遍
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), repo = path.resolve(__dirname, '../..'), web = process.argv[2];
+const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = u.startsWith('/web/') ? path.join(web, u.slice(4)) : u.startsWith('/repo/') ? path.join(repo, u.slice(5)) : path.join(__dirname, u); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': /html$/.test(f) ? 'text/html' : /js$/.test(f) ? 'text/javascript' : 'application/octet-stream' }); r.end(d); }); });
+(async () => {
+  await new Promise((r) => srv.listen(0, r)); const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 }); await p.goto(`http://127.0.0.1:${srv.address().port}/view.html`);
+  await p.evaluate(() => openBook({ who: '全有', W: 390, H: 844, dpr: 1.5 }));
+  console.log(await p.evaluate(() => { const S = book.sheets || 0, px = new Uint8Array(4), T = {}; for (const [n, i] of [['盖章翻到清点', S], ...(S ? [['各站之间', 0], ['各站翻到盖章', S - 1]] : [])]) { const L = []; for (let k = 0; k < 40; k += 1) { const a = performance.now(); turning(i, 10 + k * 4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); L.push(performance.now() - a); } L.sort((x, y) => x - y); T[n] = [L[20], L[39]].map((v) => +v.toFixed(1)); } return JSON.stringify(T); })); await b.close(); srv.close();
+})();

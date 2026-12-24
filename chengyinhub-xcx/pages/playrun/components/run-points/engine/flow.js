@@ -52,7 +52,7 @@ function createPoints(o) {
     /* 输赢都一样高兴：张手拍一下、跳一下，接着看着你说话。没有拍手的动作，用 cheer 接 talk */
     cue('cam', 'to', { ...CAM }); cue('pet', 'act', 'cheer', p.reduced ? CLAP + CHAT : CLAP); const say = () => { if (st === 'pour' || st === 'free') cue('pet', 'say', (p.data && p.data.deal) || petSay('deal', p.pet), { ms: SAID }); };
     L.later(CLAP, () => { if (!p.reduced) cue('pet', 'act', 'talk', CHAT); say(); }, true);      // 手放下来、站定了才开口，气泡不盖脸
-    set({ on: true, gone: false, w: lay.w, size: lay.size, icon: lay.icon, digs: Array.from({ length: Math.max(caps.hp, caps.sta, caps.luck) + 1 }, (_, i) => i), ...room(), go: words('go'), sent: false, knobOn: false, ready: false, hot: false, sway: false });
+    set({ on: true, gone: false, w: lay.w, size: lay.size, icon: lay.icon, digs: Array.from({ length: Math.max(caps.hp, caps.sta, caps.luck) + 1 }, (_, i) => ({ i })), ...room(), go: words('go'), sent: false, knobOn: false, ready: false, hot: false, sway: false });
     /* 台上只剩它和这一条：你的碎掉，它那颗收走。退出再进来（骰子那边还没有位置）不再碎第二次，直接摆好；网页也是 */
     if (p.reduced || !(slip || stood || (p.geo && p.geo.die))) { cue('die', 'smash'); cue('rival', 'vanish', 0); cue('pet', 'place', mid); shape(true); st = 'free'; draw(); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true, ready: true, hot: !!p.reduced && !loose().length }); if (!p.reduced) { cue('pet', 'hop', 1); live0 = clock.now() + SOON; run(); } return; }
     st = 'pour'; count = { hp: 0, sta: 0, luck: 0 }; walk = { from, mid, t: 0, k: 0 };

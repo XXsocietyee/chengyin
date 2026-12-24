@@ -4,8 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const DIR = path.resolve(__dirname, '../../pages/playrun/components/run-passport');
-const M = require(path.join(DIR, 'model.js'));
+const DIR = path.resolve(__dirname, '../../subpackagePass/run-passport');
+const M = require(path.join(DIR, 'lib/model.js'));
 const S = require('../playrun/passport-samples.js');
 const { createStock, MOST } = require(path.join(DIR, 'stock.js'));
 const { createHand, TOP } = require(path.join(DIR, 'hand.js'));
@@ -52,6 +52,11 @@ test('迟到的图补进原来那几个对象，说得出换了哪几个跨页',
   assert.deepEqual(M.late(o, trip, (u) => (u === trip.stops[4].pics[0].url ? 'x' : null)), [], '没换的不说');
 });
 
+test('线索好几段：接成一段，太长的截在整句；一句就太长才截字', () => {
+  const { run } = S.sample('全有'), one = (c) => M.passport(run, { nodes: [], bag: { clues: [c] } }).clues[0], long = '雨'.repeat(40);
+  assert.deepEqual([one('甲\n\n乙。\n丙'), one(`${long}。${long}。`), [...one('雨'.repeat(90))].length], ['甲。乙。丙', `${long}。`, 60]); assert.match(one('雨'.repeat(90)), /…$/);
+});
+
 /* ---------- 平页：每一面都看得见东西 ---------- */
 // 记下画了什么：字的左右上下、图的框
 function pen() {
@@ -73,12 +78,18 @@ for (const name of S.names) for (const got of [im, () => null]) test(`平页 · 
     const T = seen.filter((s) => s.text), I = seen.filter((s) => s.image && s.image.url !== 'seal'), who = `${W} 宽 ${f.kind}`;
     assert.ok(T.length + I.length, `${who} 是空的`);
     T.forEach((s) => { assert.ok(s.l >= -0.5 && s.r <= w + 0.5 && s.t >= -0.5 && s.b <= h + 0.5, `${who} 「${s.text}」出边了 ${JSON.stringify(s)} ${w}×${h}`); if (f.kind !== 'stop') assert.ok(s.size >= w * 0.028 - 0.51 || s.text.length > 8, `${who} 「${s.text}」太小 ${s.size}`); I.forEach((q) => assert.ok(s.r <= q.l + 0.5 || s.l >= q.r - 0.5 || s.b <= q.t + 1 || s.t >= q.b - 1, `${who} 「${s.text}」压在图上`)); });
-    if (f.kind === 'stop') { const all = T.map((s) => s.text).join(''); f.page.stops.forEach((s) => { if (!(f.page.wide && f.top)) assert.ok([...s.name].every((c) => all.includes(c)) && all.includes(s.time), `${who} 少了 ${s.name}`); }); }
+    if (f.kind === 'stop') { const all = T.map((s) => s.text).join(''); f.page.stops.forEach((s) => { if (!(f.page.wide && f.top)) assert.ok([...s.name].every((c) => all.includes(c)) && all.includes(s.time), `${who} 少了 ${s.name}`); if (!(f.page.wide && f.top) && new Set(f.page.stops.map((q) => q.name)).size === f.page.stops.length) assert.equal(all.split(s.name).length, 2, `${who} 站名写了两遍`); }); }
     if (f.kind === 'items' && o.items.length) o.items.forEach((q) => assert.ok(T.map((s) => s.text).join('').includes(q.name), `少了 ${q.name}`));
     if (f.kind === 'items') assert.ok(!T.some((s) => /^\+\d/.test(s.text)));
     if (f.kind === 'end') { const all = T.map((s) => s.text).join(''); if (o.said) assert.ok(all.includes(o.said)); if (o.clues.length) assert.ok(all.includes(o.clues[o.clues.length - 1])); }
     if (f.kind === 'up' && !o.photos.length) { const all = T.map((s) => s.text).join(''); o.line.names.forEach((s) => assert.ok(all.includes(s), `线上少了 ${s}`)); }
   }
+});
+
+test('没有图的站，花纹各不一样；没东西也没图，清点那面盖满这一路的章，不再印一遍线', () => {
+  const { trip } = S.sample('全无'), o = M.contents(trip), F = M.faces([trip], [o]).slice(2), rec = (f) => { const x = pen(), seen = []; const p = new Proxy(x, { get: (t, k) => (k === 'lineTo' ? (a, b) => seen.push([a | 0, b | 0]) : t[k]), set: (t, k, v) => { t[k] = v; return true; } }); paint(p, { w: 360, h: 220 }, f, null, [], DICE); return [JSON.stringify(seen), x.seen.filter((s) => s.text).map((s) => s.text).join('')]; };
+  const all = F.filter((f) => f.kind === 'stop').map((f) => rec(f)[0]); assert.equal(new Set(all).size, all.length);
+  const [lines, words] = rec(F.find((f) => f.kind === 'items')); assert.equal(lines, '[]'); trip.stops.forEach((s) => assert.ok([...s.name].every((c) => words.includes(c))));
 });
 
 /* ---------- 备页 ---------- */
@@ -136,4 +147,30 @@ test('取图：缩小以后原图马上放，一次最多两张；前一张取�
   assert.deepEqual([!!p.get('b'), !!p.get('a'), p.get('c'), p.get('bad2'), p.done], [true, true, null, null, true]); assert.equal(most, 2); assert.equal(open, 0, '原图没放'); assert.ok(more >= 3);
   assert.deepEqual([p.get('a').width, p.get('a').height, p.get('d').width], [640, 480, 320]);
   p.off(); assert.ok(cans.every((c) => c.width === 1)); assert.equal(p.get('a'), null); await p.want(['z']); assert.equal(imgs.some((q) => q.src), false);
+});
+
+test('护照在 subpackagePass：lib 里的副本和掷骰分包的原件一个字节都不差，只有指到主包的那几条路径跟着位置改', () => {
+  const fs = require('node:fs'), X = path.resolve(__dirname, '../..'), LIB = path.join(DIR, 'lib'), walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((q) => (q.isDirectory() ? walk(path.join(d, q.name)) : [path.join(d, q.name)]));
+  const files = walk(LIB).map((f) => path.relative(LIB, f)); assert.equal(files.length, 12);
+  // core/assets.js 只带取图那半（写字那半会牵出 q-kit/pen.js），逐句比在 gen-shared-copies.test.js
+  files.filter((f) => f !== path.join('core', 'assets.js')).forEach((f) => {
+    const from = path.join(X, 'pages/playrun', f === 'model.js' ? 'components/run-passport/model.js' : f), to = path.join(LIB, f);
+    // 原件里指到主包的路径，换成从副本那里走
+    const want = fs.readFileSync(from, 'utf8').replace(/require\('(\.\.?\/[^']+)'\)/g, (all, p) => { const at = path.resolve(path.dirname(from), p); return at.startsWith(path.join(X, 'utils')) ? `require('${path.relative(path.dirname(to), at)}')` : all; });
+    assert.equal(fs.readFileSync(to, 'utf8').replace(/^(\/\/|\/\*)[^\n]*gen-shared-copies[^\n]*\n/, ''), want, `${f}：改了一边，跑 node scripts/gen-shared-copies.js --write`);
+  });
+});
+test('护照自己的文件不去别的分包拿东西；颜色和掷骰分包的一样', () => {
+  const fs = require('node:fs'), X = path.resolve(__dirname, '../..'), all = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((q) => (q.isDirectory() ? all(path.join(d, q.name)) : /\.(js|wxss|json)$/.test(q.name) ? [path.join(d, q.name)] : []));
+  all(DIR).forEach((f) => [...fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:require\('|@import ")(\.[^'"]+)/g)].forEach(([, p]) => { const at = path.resolve(path.dirname(f), p); assert.ok(fs.existsSync(at), `${f} → ${p}`); assert.ok(at.startsWith(path.join(X, 'subpackagePass') + path.sep) || at.startsWith(path.join(X, 'utils') + path.sep), `${path.relative(X, f)} 引了 ${p}`); }));
+  const mine = require(path.join(DIR, 'skin.js')), base = require('../../pages/playrun/skins/index.js');
+  for (const l of ['stardust', 'paper', 'survival', 'cyber', 'x']) for (const p of ['default', 'red', 'yellow', 'blue', 'white']) { const a = mine.skin(l, p), b = base.skin(l, p); ['look', 'pal', 'acc', 'acc2', 'die'].forEach((k) => assert.deepEqual(a[k], b[k], `${l} ${p} ${k}`)); assert.deepEqual(mine.rgb(a.acc), base.rgb(b.acc)); }
+});
+
+test('没下完先是两面空纸，不是空屏；等着备的时候不露，也不催；四套纸色和护照自己的一样；护照抛的错总控认得出', () => {
+  const fs = require('node:fs'), at = path.resolve(__dirname, '../../pages/playrun/components/run-stage'), read = (n) => fs.readFileSync(path.join(at, n), 'utf8'), json = JSON.parse(read('index.json')), css = read('index.wxss'), js = read('index.js'), { blank } = require(path.join(DIR, 'skins/passport.js'));
+  assert.deepEqual([json.usingComponents['run-passport'], json.componentPlaceholder['run-passport']], ['/subpackagePass/run-passport/index', 'view']); assert.match(read('index.wxml'), /<run-passport [^>]*class="rs__book rs__book--\{\{d\['run-passport'\]\.wait \? 'off' : look\}\}"/);
+  assert.match(css, /\.rs__book \{[^}]*width: 92%; height: \d+rpx/); assert.match(css, /\.rs__book--off \{ opacity: 0/); Object.entries(blank).forEach(([k, [a, b]]) => assert.ok(css.includes(`.rs__book--${k} { background: linear-gradient(${a} 50%, ${b} 50%); }`), k));
+  assert.match(fs.readFileSync(path.join(DIR, 'index.js'), 'utf8'), /virtualHost: true/, '真组件自成一层的话，空纸会垫在它底下'); assert.match(js, /filter\(\(p\) => !p\.data\.wait\)/);
+  const re = new RegExp(/const m = \/(.+)\/\.exec/.exec(js)[1]); assert.equal(re.exec('at subpackagePass/run-passport/index.js:9')[1], 'run-passport'); assert.equal(re.exec('at pages/playrun/components/run-duel/index.js:9')[1], 'run-duel');
 });

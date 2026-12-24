@@ -50,8 +50,8 @@ test('二十、幸运、险胜、差一点、骰子停在不同地方：三个�
   for (const k of ['first-20', 'first-edge', 'mid-20', 'mid-lucky', 'mid-near', 'mid-leap', 'end-20', 'end-leap', 'end-lucky']) for (const [W, H, safe] of SIZES) for (const v of [[0.6, -0.4], [-0.7, -2.4]]) { const x = deal(CASES[k], { W, H, safe }); x.safe = safe; x.tag = `${k} ${W}×${H} ${v}`; await x.until('wait'); await x.go(700); x.s.flow.cast(v); await x.until('show'); const T = await watch(x); A.ok(T.over <= 4000, `${x.tag} ${T.over}`); x.free(); }
 });
 test('比分那行：掷出 20 只写「掷出 20」，幸运赢不写，其余写总数比门槛；读屏念的一样；真演一遍也是', async () => {
-  const { textOf } = require('../engine/word.js'); A.deepEqual(textOf({ ok: true, crit: true, n: 20, total: 20, need: 22 }), { w: '你赢了！', s: '掷出 20', say: '你赢了，掷出 20' }); A.equal(textOf({ ok: true, lucky: true, n: 1, total: 1, need: 22 }).s, ''); A.equal(textOf({ ok: false, n: 1, total: 6, need: 22 }).s, '6 比 22');
-  for (const [k, s] of [['end-20', '掷出 20'], ['mid-20', '掷出 20'], ['first-20', '掷出 20'], ['end-lucky', '']]) { const x = deal(CASES[k]); x.safe = 0; x.tag = k; await x.until('wait'); x.s.flow.cast([0.1, -1]); await x.until('show'); A.equal((await watch(x)).word.s, s); x.free(); }
+  const { textOf } = require('../engine/word.js'); A.deepEqual(textOf({ ok: true, crit: true, n: 20, total: 20, need: 22 }), { w: '你赢了！', s: '掷出 20', say: '你赢了，掷出 20' }); A.equal(textOf({ ok: true, lucky: true, n: 5, total: 5, need: 22 }).s, '掷出 5，幸运救场'); A.equal(textOf({ ok: false, n: 1, total: 6, need: 22 }).s, '6 比 22');
+  for (const [k, s] of [['end-20', '掷出 20'], ['mid-20', '掷出 20'], ['first-20', '掷出 20'], ['end-lucky', '掷出 1，幸运救场']]) { const x = deal(CASES[k]); x.safe = 0; x.tag = k; await x.until('wait'); x.s.flow.cast([0.1, -1]); await x.until('show'); A.equal((await watch(x)).word.s, s); x.free(); }
 });
 test('输了张手说话，身子在动；还能再掷就先不说「归我了」', async () => {
   const x = deal(CASES['first-lose']), acts = []; const T = require('../engine/timeline.js'), { BIG: B } = require('../../run-duel/engine/beat.js'); A.equal(T.TALK, B.talk);
