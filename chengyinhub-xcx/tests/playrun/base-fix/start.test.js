@@ -50,9 +50,9 @@ test('服务器说不行：不写「再试一次」，把它的话说出来', as
   const w = await go(t), said = []; global.wx.showToast = (o) => said.push(o.title); w.net.mode = 'no'; w.sheet(); await w.until(() => w.net.starts, '发了'); await ms(1500)
   assert.equal(act(w), ''); assert.equal(w.net.starts, 1); assert.equal(w.page.data.sheet.show, true); never(w)
 })
-test('故事里的「开始」：弹窗留着等，进得去才收；关掉就不进', async (t) => {
-  const w = await go(t), p = w.page; w.card(1); await w.until(() => p.data.kitStart.show, '弹窗'); p.confirmKitStart(); await w.until(() => act(w) === 'again', '再试一次'); assert.equal(p.data.kitStart.show, true); never(w)
-  w.net.mode = 'ok'; p.confirmKitStart(); await w.until(() => p.data.playKit.kit, '题到了'); await ms(800); assert.equal(p.data.kitStart.show, false); never(w)
+test('故事里的「开始」：题直接从正文里长，不出弹窗；断了换「再试一次」，网好了再点能进', async (t) => {
+  const w = await go(t), p = w.page; w.card(1); await w.until(() => act(w) === 'again', '再试一次'); assert.equal(p.data.kitStart.show, false); assert.ok(!p.data.advancedPlay.show); never(w)
+  w.net.mode = 'ok'; w.card(1); await w.until(() => p.data.playKit.kit, '题到了'); await ms(800); assert.equal(p.data.kitStart.show, false); never(w)
 })
 test('读到就自己打开的那一站，断网也不盖；网好了点一下能进', async (t) => {
   const w = await go(t), p = w.page; p._autoInlined = {}; p._autoInline(ID); await w.until(() => act(w) === 'again', '再试一次'); never(w)
