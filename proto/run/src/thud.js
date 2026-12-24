@@ -15,7 +15,7 @@ float s=sin(ro),o=cos(ro);vec2 q=mat2(o,-s,s,o)*p;
 if(k<.5){float w=.86+.14*sin(atan(q.y,q.x)*3.+ro*5.),d=length(p)/w;A=1.-smoothstep(1.-px*1.5,1.,d);C=c*v.w*mix(.45+1.9*clamp(dot(p,lt)*.75+.3,0.,1.),.42+.62*clamp(dot(p,lt)*.75+.35,0.,1.),lite)+key*.07*v.w*(1.-lite);}
 else if(k<1.5){float f=abs(cos(ro*1.7)),an=atan(q.y,q.x);vec2 e=q/vec2(1.,max(.2,.8*f));float w=.74+.17*sin(an*2.+v.w*40.)+.07*sin(an*3.+v.w*90.)+.025*sin(an*13.+v.w*50.);A=1.-smoothstep(w-px*2.5,w,length(e));float ed=smoothstep(w-.22,w-.04,length(e));C=mix(c*2.1+vec3(.05,.04,.028),min(vec3(1.),c*1.04+.03),lite)*v.w*(.62+.5*f)*(1.+.28*ed*(1.-lite));}
 else if(k<2.5){float d=max(max(dot(q,vec2(0.,-1.))*1.5,dot(q,vec2(.86,.5))*1.25),dot(q,vec2(-.80,.6))*1.4);A=1.-smoothstep(.9-px*2.,.9,d);float fa=step(q.x*.7,q.y);C=mix(vec3(.30,.145,.075),vec3(.17,.155,.145),step(1.05,v.w))*v.w*(.45+1.35*fa)*mix(1.25,1.,lite)+c*.35*fa;}
-else if(k<3.5){vec2 e=vec2(q.x,q.y*(1.+v.z*4.4));e.y*=1.+.35*q.x;float d=length(e),b=clamp(dot(p,lt)*.8+.45,0.,1.);A=(1.-smoothstep(.55,1.,d))*(.30+.55*b*b);C=mix(c*.6,mix(c*1.8,key,.45),b)*v.w+key*(1.-smoothstep(.0,.3,length(e-lt*.3)))*.8;}
+else if(k<3.5){vec2 e=vec2(q.x,q.y*(1.+v.z*4.4));e.y*=1.+.35*q.x;float d=length(e),b=clamp(dot(p,lt)*.8+.45,0.,1.);A=(1.-smoothstep(.55,1.,d))*(.42+.52*b*b);C=mix(c*.6,mix(c*2.,key,.62),b)*v.w+key*(1.-smoothstep(.0,.3,length(e-lt*.3)))*.8;}
 else{float d=length(p);A=exp(-d*d*3.2)*(1.-smoothstep(.7,1.,d))*.42;C=c*mix(2.,1.03,lite)+vec3(.03)*(1.-lite);}
 gl_FragColor=vec4(C,clamp(A*al,0.,1.));}`;
   function mount(sc, o) {
@@ -27,7 +27,7 @@ gl_FragColor=vec4(C,clamp(A*al,0.,1.));}`;
     const old = sc.onBeforeRender; sc.onBeforeRender = function (R, s, cam) {
       const now = performance.now(), dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
       /* 镜头往下沉：挪的是镜头，近处动得多、远处不动，天和地还是一块。最近的地面也不超过 3 像素 */
-      const px = still() ? 0 : C.sink(now - sunk, sk); if (px) { cam.position.y -= px * .0175; cam.updateMatrixWorld(); }
+      const px = still() ? 0 : C.sink(now - sunk, sk); if (px) { cam.position.y += px * .0175; cam.updateMatrixWorld(); }
       old && old.apply(this, arguments);
       const n = P.n ? P.step(dt) : 0; m.visible = n > 0; if (!n) return; const c0 = performance.now(), H = R.getDrawingBufferSize(me.v || (me.v = new T.Vector2())).y, D = P.d, F = P.F, e = cam.matrixWorld.elements; u.px.value = H / 2 * cam.projectionMatrix.elements[5];
       for (let i = 0; i < n; i++) { const q = i * F, y = D[q + 1], z = D[q + 8], k = D[q + 10], al = P.alpha(i), h = y / 2; let j = i * 3, r = i * 4;
