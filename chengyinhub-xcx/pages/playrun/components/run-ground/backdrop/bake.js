@@ -2,6 +2,7 @@
 // 后备页的背景从哪来：和故事页同一张（story/ground.js 的星空、纸、天，city-bg 的街景），这里只去叫它，不另画。
 // 静的一层烘成一张图，同一套外观只烘一次。拿不到就给空，页面留着原来的底色。
 const ground = require('../../../story/ground.js');
+const sharp = require('../../../story/sharp.js');
 
 const done = new Map();
 const lookOf = (look, pal) => ({ style: look.toUpperCase(), palette: pal.toUpperCase() });
@@ -16,9 +17,10 @@ async function paint(world, look) {
   const { windowWidth: W, windowHeight: H } = wx.getWindowInfo();
   const g = ground.open(world, look, W, H);
   if (!g) return '';
-  const canvas = wx.createOffscreenCanvas({ type: '2d', width: g.w, height: g.h });
+  const fine = sharp.is(look), s = fine ? sharp.stillScale(g.w, g.h) : 1;   // 星尘默认照屏幕像素烘
+  const canvas = wx.createOffscreenCanvas({ type: '2d', width: Math.round(g.w * s), height: Math.round(g.h * s) });
   try {
-    g.paint(canvas.getContext('2d'));
+    if (fine) sharp.paint(canvas.getContext('2d'), s, g.w, g.h, g.paint); else g.paint(canvas.getContext('2d'));
     return await save(canvas);
   } finally {
     g.free();

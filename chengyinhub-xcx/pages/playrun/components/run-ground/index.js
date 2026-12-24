@@ -20,8 +20,10 @@ const { PETS } = require('../../core/pet.js');
 /* 读屏用的名字，挂上去就不变，不走 setData */
 const NAMES = Object.keys(PETS).reduce((o, k) => Object.assign(o, { [k]: PETS[k].name }), {});
 const { petArt } = require('../../skins/assets-manifest.js');
-const { pickCanvas, fitScale, freeCanvas } = require('../../core/canvas.js');
+const { pickCanvas, fitScale, freeCanvas, stillScale, moveScale, pace } = require('../../core/canvas.js');
+const { is: starry } = require('../../story/sharp.js');
 const { view } = require('../run-pet/space.js');
+const HOLD = 80, RUN = 48;   // 隔这么多毫秒没动算停；连着动这么久才降倍数，碰一下不算
 const NO = () => Promise.resolve(false), HEAD = 150;
 
 const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、不重的属性
@@ -34,7 +36,7 @@ Component({
   data: { line: '', lines: [], say: '', tail: '', kind: '', tap: false, pre: false, area: '', sky: '', ease: 360, names: NAMES },
   observers: {
     'show, pet': function () { if (this._on) this._build(); },
-    'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); this._run(); } },
+    'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); if (!!this._best !== this._fine()) this._size(); this._run(); } },
     mode(m) { if (this._s) { this._s.setMode(m); this._sky(); this._size(); this._run(); } },
     reduced(b) { if (this._s) { this._s.setReduced(b); this._run(); } }
   },
@@ -45,7 +47,7 @@ Component({
       const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return;
       const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2); this._w = win.windowWidth; this._h = win.windowHeight;
       this._s = createScene({
-        W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fit().k,
+        W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fine() ? stillScale(this._w, this._fit().h) : this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         load: () => (this._cv ? this._cv.createImage() : null),
         sheets: clock => createSheets({ clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
@@ -62,6 +64,11 @@ Component({
     },
     /* 掷骰只盖地平线以下加上它的头；实地要画天上的雪和星，盖满 */
     _fit() { const top = this.data.mode === 'duel' && !this._full ? Math.max(0, Math.floor(view('duel', this._w, this._h).hor - HEAD)) : 0; if (!top) this._full = true; return { top, h: this._h - top, k: fitScale(this._w, this._h - top, this._dpr) }; },
+    /* 星尘默认的掷骰：停着照屏幕真实倍数，骰子在动时用在动的倍数。别的外观、别的模式照旧 */
+    _fine() { return this.data.mode === 'duel' && !this._full && starry({ style: this.data.look, palette: this.data.pal }); },
+    _stir(n, a) { if (n === 'glow') { const k = JSON.stringify(a); if (k === this._lit) return; this._lit = k; } else if (!/^(ripple|puff|halo|hold|stroke|fling|road)$/.test(n)) return; const t = Date.now(); if (t - (this._hot || 0) >= HOLD) this._from = t; this._hot = t; },
+    /* 换大小和重画在同一格里做完，不闪；地面纹理照停着的倍数烘过一次，不重烘 */
+    _zoom() { const t = Date.now(), f = this._f, go = t - (this._hot || 0) < HOLD && this._hot - this._from >= RUN, p = this._pace || (this._pace = pace()); if (go) p.frame(t); else p.rest(); const k = go ? Math.min(this._best, moveScale(this._w, f.h)) : this._best; if (k === f.k) return; f.k = k; this._cv.width = Math.floor(this._w * k); this._cv.height = Math.floor(f.h * k); this._s.repaint(); },
     _place() { const f = this._fit(), a = `top:${f.top}px;height:${f.h}px`; if (a !== this.data.area) this.setData({ area: a }); return f; },
     _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c, ease: 360 }); },
     _measure() {
@@ -70,12 +77,12 @@ Component({
         if (this._cv) { this._size(); return this._run(); } pickCanvas(this, '.rg__cv').then(n => { if (s !== this._s || !n || this._cv) return; this._cv = n.canvas; this._ctx = n.canvas.getContext('2d'); this._size(); this._run(); });
       });
     },
-    _size() { const cv = this._cv; if (!cv) return; const f = this._place(), w = Math.floor(this._w * f.k), h = Math.floor(f.h * f.k); this._f = f; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } this._s.top = f.top; this._s.setScale(f.k); this._s.repaint(); },
+    _size() { const cv = this._cv; if (!cv) return; const f = this._place(); this._best = this._fine() ? stillScale(this._w, f.h) : 0; if (this._best) f.k = this._best; const w = Math.floor(this._w * f.k), h = Math.floor(f.h * f.k); this._f = f; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } this._s.top = f.top; this._s.setScale(f.k); this._s.repaint(); },
     /* ---- 每帧 ---- */
     _run() { if (!this._s || !this._cv || this._hid || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
     _halt() { if (this._raf && this._cv) this._cv.cancelAnimationFrame(this._raf); this._raf = 0; },
-    _frame() { const s = this._s; if (!s.frame() || s !== this._s) return; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
-    _call(n, a) { const s = this._s; if (!s) return undefined; if (this._off) { this._off = false; this._run(); } return s[n](...a); },
+    _frame() { const s = this._s; if (this._best) this._zoom(); if (!s.frame() || s !== this._s) return; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
+    _call(n, a) { const s = this._s; if (!s) return undefined; if (this._best) this._stir(n, a); if (this._off) { this._off = false; this._run(); } return s[n](...a); },
     /* ---- 手指 ---- */
     /* 按到它了：身上陷下去；按在空地上什么都没有 */
     onDown(e) { const t = e.touches[0]; this._down = this.press(t.clientX, t.clientY); },
