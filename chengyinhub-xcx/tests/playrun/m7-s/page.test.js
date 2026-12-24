@@ -78,6 +78,17 @@ test('008 顶栏淡影：看不清才压，压到够为止，最多六成；掷�
   assert.match(read('pages/play/index.wxml'), /<view wx:if="\{\{dice\.shade\}\}" class="dice-shade/)
 })
 
+test('008 顶栏淡影由顶栏那边画（utils/dice-bar.js），这里只交出头顶那一条的颜色；没画好就是 null', (t) => {
+  const c = rig(t, 'survival'); c.look.fall('down#1'); assert.equal(c.look.top(), null); assert.ok(!('shade' in c.page.data.dice))
+})
+
+test('退出重进、骰子的包来得慢：开局那只钟的号还留着，正文照样显形；只有新一页刚立起来的那一小会儿不写', () => {
+  const js = read('pages/play/index.js'), body = /\n  _settleStory\(\) \{\n([\s\S]*?)\n {4}const that = this;/.exec(js)[1]
+  const run = (o) => { const p = Object.assign({ data: { chapterFull: true, chapStory: {} }, setData() {} }, o); new Function(body).call(p); return p._revealAt > 0 }
+  assert.equal(run({ _diceLate: 7 }), true, '钟停了，号还在'); assert.equal(run({}), true)
+  assert.equal(run({ _dicePageLate: true }), false); assert.equal(run({ _dicePageLate: false, _diceLate: 7 }), true)
+})
+
 test('009 翻页、掷骰时不打闪：故事页这一层现在没有会打闪的东西；烘的底图也是不打闪的那一帧', () => {
   const files = ['pages/play/index.js'].concat(fs.readdirSync(path.join(X, 'pages/play/utils')).filter((f) => f.endsWith('.js') && f !== 'proto-world.js').map((f) => 'pages/play/utils/' + f), ['pages/playrun/story/backdrop.js'])
   const calls = files.flatMap((f) => (read(f).match(/\b(?:world|protoWorld)\.draw\([^\n]*/g) || []).map((l) => [f, l]))
@@ -95,6 +106,7 @@ test('010 城市：倒下去街景停住，立起来接着动；别的主题、�
 test('011 两头现量：让出最低的控件和最高的控件，渐隐 34', (t) => {
   const a = rig(t, 'paper'); a.look.laid(); a.go(100); const e = a.page.data.dice.edge
   assert.equal(e.top, 165); assert.equal(e.bottom, 844 - 698 + 3);
+  assert.match(read('pages/play/index.wxss'), /^\.chfull\.is-proto\.is-edge \.chfull__scroll \{/m, '前面不能带别的条件：不然只有那种情况才收边')
   // 样式里那条渐变和 page-edges.js 的 mask() 是同一条
   const css = /is-edge \.chfull__scroll \{ -webkit-mask-image: (.*?); mask-image/.exec(read('pages/play/index.wxss'))[1].replace(/var\(--rt\) \+ 34px/, '199px').replace(/var\(--rb\) - 34px/, '183px').replace(/var\(--rt\)/, '165px').replace(/var\(--rb\)/, '149px').replace('calc(199px)', '199px').replace(/, /g, ',')
   assert.ok(require(path.join(X, 'pages/playrun/story/page-edges.js')).mask(e).includes('mask-image:' + css), css)
@@ -118,4 +130,13 @@ test('011、001 Skyline 那两处：钉着的盖两头，倒下去让开；跟�
   a.setData({ fall: 'down#1' }); assert.equal(a.data.down, true); a.setData({ fall: 'up#2' }); assert.equal(a.data.down, false)
   const b = at({ cover: true, color: 'rgb(1,2,3)' }); assert.equal(b.data.bands.length, 0); assert.match(b.data.wave, /rgb\(1%2C2%2C3\)/); assert.equal(b.data.tone, 'rgb(1,2,3)')
   const c = at({ cover: true, look: 'cyber' }); assert.equal(c.data.slats.length, 11); assert.equal(at({ cover: true, look: 'paper' }).data.wave, '')
+})
+
+test('正文放得开：第一次开局、退出重进、骰子的包来得慢、开了减弱动态，等完标题都能量行、显形', async () => {
+  const free = async (w, why) => { await sleep(120); w.page._revealAt = 0; w.page._settleStory(); assert.ok(w.page._revealAt > 0, why + '：正文一直不显示') }
+  const play = async (w) => { await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '掷'); if (!w.run.start.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '正文') }
+  const a = await open({ rolls: [15] }); await play(a); await free(a, '第一次开局'); a.close()
+  const b = await open({ user: a.user, done: a.done }); await b.enter(); await b.until(() => b.scene === 'story', '正文'); await free(b, '退出重进'); b.close()
+  let give; const c = await open({ pack: new Promise((r) => { give = r }) }); await c.enter(); await c.until(() => c.page.data.chapterParas.length, '先给正文'); await free(c, '包来得慢'); give(); await c.until(() => c.stage.c, '骰子到了'); await free(c, '晚到以后'); c.close()
+  const d = await open({ rolls: [15] }); d.page.setData({ reducedMotion: true }); await play(d); await free(d, '减弱动态'); d.close()
 })
