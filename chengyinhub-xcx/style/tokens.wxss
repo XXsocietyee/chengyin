@@ -423,6 +423,7 @@ page {
   --cy-ease-ending-dim: cubic-bezier(.582,.238,.748,.741);   /* 旧字飞走时淡掉 */
   --cy-ease-way:        cubic-bezier(.5,0,.15,1);     /* 路口那句飞到新标题 */
   --cy-ease-slab:       cubic-bezier(.3,.8,.3,1);     /* 题面的字牌挪位 */
+  --cy-ease-star-fly:   cubic-bezier(.333,.225,.667,.506);  /* 故事页的星星迎面飞来,越近越快 */
   --cy-ease-type-off:   cubic-bezier(.4,0,.8,.4);     /* 填字的字条收走 */
   /* —— 弹簧三档(2026-12-05 业主批准的 liquid-rebound 原型 design/prototypes/motion-components) ——
    * 曲线 + 时长成对用:transition: transform var(--cy-motion-spring) var(--cy-spring)。

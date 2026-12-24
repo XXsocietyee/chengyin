@@ -1,0 +1,11 @@
+/* 样式里只写怎么摆；位移、透明度和时长由 engine.js 一段一段写进行内 */
+.sa { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .6s; }
+.sa.is-on, .sa.is-now { opacity: 1; }
+.sa.is-now { transition: none; }
+.sa__o { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none; }
+.sa__o--lean { left: 0; top: 0; right: 0; bottom: 0; transition: transform .45s var(--cy-ease-out), opacity .2s; }
+.sa__o--lean.is-off { opacity: 0; }
+.sa__o--go { transition-property: transform, opacity; transition-timing-function: linear, linear; }
+.sa__o--star { transition-property: transform, opacity; transition-timing-function: var(--cy-ease-star-fly), linear; }
+.sa__l { position: absolute; left: 0; right: 0; top: 0; height: 50%; transform-origin: 50% 0; transition: transform .45s var(--cy-ease-out); }
+.sa__l--b { top: 50%; transform-origin: 50% 100%; }
