@@ -1,0 +1,11 @@
+<!-- 护照。静止时是上下两张二维画布；翻的时候换成 WebGL 那张，落稳再换回来 -->
+<view wx:if="{{on}}" class="rp" catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onCancel"
+      aria-role="button" aria-label="{{say}}">
+  <view class="rp__box" style="top:{{box.top}}px;height:{{box.h}}px">
+    <view class="rp__book {{turning ? 'is-off' : ''}} {{faded ? 'is-faded' : ''}}" style="left:{{box.x}}px;top:{{box.mid - box.ph}}px;width:{{box.pw}}px;transform:translateY({{shift}}px)">
+      <canvas type="2d" id="up" class="rp__page {{up ? '' : 'is-off'}}" style="height:{{box.ph}}px" aria-hidden="true" />
+      <canvas type="2d" id="down" class="rp__page" style="height:{{box.ph}}px" aria-hidden="true" />
+    </view>
+    <canvas type="webgl" id="turn" class="rp__turn {{turning ? '' : 'is-off'}}" aria-hidden="true" />
+  </view>
+</view>
