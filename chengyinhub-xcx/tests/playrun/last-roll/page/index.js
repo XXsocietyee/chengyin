@@ -19,7 +19,7 @@ Component({
   data: { topicId: 4, topicName: '样例路线', topicCover: '', tone: '', worldBg: '', stage: '', text: OLD, ending: false, order: 'read', reducedMotion: false, chapterFull: true, nodes: NAMES.map((name, i) => ({ name, lat: .001 + i * .0009, lng: .001 + (i % 3) * .0011, done: true, doneAt: i + 1, picUrl: '', imgUrl: i % 3 && !C.bare ? `https://web/pic${i}.jpg` : '' })), chapterCards: [], chapter: { id: 1, atmosphereClass: '' }, themeBag: {}, walkPill: {},
     dice: { on: true, ready: true, look: C.look, pal: 'default', scene: 'story', lock: false, veil: false, fall: '', page: { ending: { name: '样例路线' } } } },
   lifetimes: { attached() { globalThis.STORY = this } },
-  methods: Object.assign(keep, { _afterFrom: order.methods._afterFrom, _afterDone: order.methods._afterDone }, {
+  methods: { ...keep, _afterFrom: order.methods._afterFrom, _afterDone: order.methods._afterDone,
     _runSessionScope: () => 's', onDiceFeel() {}, _diceSpot() {}, _playMember: () => '', _boundPlayOwner: () => '', _syncStatusBar() {}, _seatLay() {}, _skyBind() {}, _chapterWeather: () => 'clear', measureChapter() {}, _tiltStart() {}, _wayOver: () => true, _way: () => null, _wayMiss: () => null, _quizHud: () => null, _saveToAlbum() {},
     begin() {
       const { h, hz, f } = { h: 844, ...PF.lens(844) }; this._look = { style: C.look.toUpperCase(), palette: 'DEFAULT', dice: true }; this._lookKey = C.look; this._sky = !C.web
@@ -41,5 +41,5 @@ Component({
     onRun(e) { this._run = e.detail.run; this._dice.run(this._run); if ((this._run || {}).phase === 'DONE') { this._diceBook(); if (globalThis.LOG && !globalThis.LOG.done) globalThis.LOG.done = Date.now(); } },
     onView(e) { const v = e.detail; if (v.scene === 'ending' && v.step === 'solo' || v.scene === 'duel' && v.kind === 'end' && v.step === 'leave' && !v.back) this._diceEndAsk().catch(() => {}); this._dice.view(v); this._diceLook.view() },
     onPage(e) { this._dice.page(e.detail.type, e.detail.payload) },
-  }),
+  },
 })
