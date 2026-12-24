@@ -1,7 +1,7 @@
 # 掷骰收尾 12-24 任务书（每个代理只做自己那一份）
 
 ## 都要守
-- 从 `origin/dice/fix-phone1` 起，自己开分支 `dice/<任务名>`，PR 对 `feat/dice-run`，不自己合。它已经合掉的话就从 `origin/feat/dice-run` 起。
+- 从 `origin/dice/next-1224` 起（它合掉以后从 `origin/feat/dice-run` 起），自己开分支 `dice/<任务名>`，PR 对 `feat/dice-run`，不自己合。
 - 只改这件事要改的，别的不动。没开掷骰的主题一处不变：`node --test chengyinhub-xcx/tests/playrun/m7-aa/same.test.js` 每次改完都跑。
 - 不调高任何上限、不加白名单、不删测试、不放宽断言。包的合计已经超了，能不加字节就不加；主包离上限只剩 16 KB。
 - 手机跑的是 Skyline：`pages/playrun/components` 里不许 `position: fixed`；没有高度的 view 不许只包绝对定位的东西；自己写了层级、直接挂在 run-stage 里的组件要 `virtualHost`。查法在 `tests/playrun/guard/layers.js`。
@@ -74,3 +74,35 @@ Skyline 有两条和网页不一样，工具里看不出：fixed 会跳到页面
 1. 每一个：它改的每一处，现在的 `origin/dice/fix-phone1` 里有没有（可能换了写法）。写成一张表：PR、在不在、在的话在哪个文件哪一行、不在的是什么。用代码核，不看标题猜。
 2. 真的漏了的，搬到一支 `dice/rest`，每个 PR 一个提交，带上它的测试；和后来的写法冲突时以后来的为准，并在表里说明。
 3. 不关别人的 PR，不合。表放 PR 正文，组长照表关。
+
+## tap：按下去就有反应，等的时候有样子（业主最在意，排第一）
+业主原话：Especially regarding the speed of feedback: sometimes the screen stutters, and there are also instances where buttons don't provide any response when clicked. 手机到服务器这条线常要 0.4 到 0.8 秒，差的时候几秒，所以反应不许等网络。
+**第一步先单独开一个 PR，一小时内能合，别的组等着用**：
+1. 一处统一做法，放 `chengyinhub-xcx/utils/act.js`（主包只剩十几 KB，写短，2 KB 以内）：
+   - `press()`：按下去那一刻的轻震，走 `utils/motion.js` 的 `haptic`，减弱动态不震，两次间隔不到 60 毫秒只震一次；掷骰那几屏已有 `pages/playrun/core/haptic.js` 的表，不许重震。
+   - `run(page, key, { early, send, done, fail, again })`：按一下 → 立刻 `press()` 和 `early()`（本来就定了的那一段动画，不含结果）→ 同时 `send()` → 回来 `done(res)`。0.6 秒没回，`page.data.act[key]` 变 `'wait'`；8 秒没回或失败变 `'again'`。等的时候再点：不重发，轻震一下、按钮轻轻晃一下，回 `false`。
+   - 自动再发一次只给 `again: true` 的，也就是服务器认同一个幂等键的接口；两次用同一个键。别的接口失败直接 `'again'`，由玩家点。结果只听服务器的，绝不猜输赢对错。
+   - 离开页面、换账号、换一局以后，晚回来的一律丢掉。
+2. 样子：按钮里出一个安静的等待，不改按钮大小、不盖住字；`'again'` 时按钮的字换成「再试一次」，不另出一层。照仓库里现有的 `cy-btn` 的 `loading` 改，不另起一套。减弱动态也要看得见在等。
+3. 测试：假时钟走 0、0.59、0.61、8 秒；等的时候连点五下只发一次；自动再发只发一次且键一样；离开以后不回写。
+**第二步，第二个 PR**：
+4. 新测试 `tests/unit/tap-feedback.test.js`：扫 `pages/play`、`pages/playrun`、`pages/playkit` 的 wxml，能点（`bind/catch tap`）却没有 `hover-class`（空的也算没有）的就红。先认清三种不算：`catchtap="noop"` 这种只为挡住点击的；`cy-btn`，它里面自己有按下的样子（`components/cy/btn/index.wxml` 的 `btn--press`），改成核对这个组件一直有；画布题上的透明点击块，按下的样子由画布画，要在按下那一刻（touchstart）就画，不是抬手以后。最后一种逐个核对，没有就补（题目归别的组，补不了的在 PR 里列出文件和行）。
+5. 把故事页真的没有反应的补上（用现成的 `cy-pressed`），`run-stage` 的三个按钮也补。每个按钮按下都走 `press()`。
+6. 找「点了像没点」：处理函数里不声不响 `return` 的（正在等、没解锁、没题目、断网）。`pages/play/index.js` 和 `pages/play/utils/*.js`、`pages/playrun/story/*.js`、`run-stage` 都扫，列一张表：入口、什么情况、玩家看到什么；该给反应的改成轻震加现有提示，不加新文字的优先。
+7. 看不见却吃掉点击的层：`dice-stage`、`dice-top`、`playkit` 各层，淡出以后、`is-hid` 时、高度为 0 时都要点得穿。加测试。
+8. 用 `run()` 接上：交答案、分点「就这样分」、掷、恢复球、到站、收进背包、出发、领取。每一处先看它原来的幂等键，没有键的不自动再发。`run-points`、`run-duel`、`run-ball`、题目组件里面的样子归别的组，你只接故事页和 `pages/playrun/story/`、`run-stage` 这一层，留好口子并写进 PR。
+
+## net：网络让路，进页少问，滑动不卡
+量到的（真机 50 分钟）：埋点 302 次，差不多每 10 秒一次；`/api/play/check/run/state` 77 次；`/api/play/nodes`、`theme/state` 各二十多次；没开放的 `orient/scoring/session/N` 和 `…/leaderboard` 各 17 次，每次都回「暂未开放」。线路差时一条要几秒，后面的都排队。
+1. 埋点 `utils/analytics.js`：攒着，每 30 秒或切后台、离开小程序时一起发；玩家的动作还在路上时不发。`payment_success`、`signup_submit` 这种买票的照旧马上发。幂等键、丢弃规则、换账号的保护一条不动，老测试不许删，改时间的写明。同一屏一个事件都没多出来时别开定时器；切后台停定时器。
+2. 没开放的功能不问：服务端回过 `ORIENT_SCORING_DISABLED` 或 `ORIENT_SCORING_NOT_APPLICABLE` 的，这一局不再问；先问得分，得分没开就不问排名。别的「暂未开放」同样处理。先看 `/api/config/features` 有没有现成的开关能判断，有就用它，不改后端。
+3. 进页：把 `pages/play` 从 `onLoad` 到故事能读为止发的请求按先后列出来（测试里的假请求就能数），分成「这一屏要的」和「往后放的」。前一种最多 4 条；其余等画面稳了、玩家没有动作在路上时一条一条发；同一条在路上时不再发第二条，拿同一个结果。每一条写清楚往后放为什么安全：不影响到达判定、考题、锁、续玩。`run/state` 一局为什么要 77 次，查清楚，重复的去掉。
+4. 玩家的动作最先：在 `req` 这一层做，动作在路上时后台那些（埋点、历史、得分、节日、帮助、档案）先不发，动作回来再发；最多等 10 秒，不许饿死。微信同时最多 10 条请求，先查官方文档。
+5. 故事页滑动：找出滑动时每格 `setData` 的地方（`onScroll` 一类），改成渲染层动（wxs 或 worklet）或者节流到变了才发；滑动里不解图、不烘图。前后各数一次：滑 3 秒发了几次 `setData`、多少字节。
+6. 测试：进页请求的名单和条数写死成一张表，多一条就红；动作在路上时后台不发；埋点 30 秒一次、切后台马上发、换账号不串。每一条改动都要证明没开掷骰的主题结果一样。
+第 1、2 条先单独开一个 PR，尽快能合；3 到 6 第二个 PR。
+
+## die-size：开局那颗骰子小一号、端正；换整屏那一下不闪
+从 `origin/dice/canvas-1224` 起，读它的 PR #868。上面 canvas 一节里「12-24 04:00 补一件」的 1 到 6 和 8 归你做（7 不用管）。
+另外：#868 里骰子画布会在「只盖一段」和「整屏」之间来回换，每把至少换一次，手机上会闪。组长正在把 1365 这个上限换成 `core/canvas.js` 里统一的取倍数办法（`moveScale`、`stillScale`，带自动降档，分支 `dice/sharp`），它一到你就并进来：放得下整屏就从头到尾用同一块，不换；放不下的老手机才用「只盖一段」，而且换大小和画新的一格在同一拍里。
+赢的那一下也不许比平时糊。
