@@ -493,8 +493,6 @@ page { background: var(--cy-color-bg-page); }
 /* 要整屏的玩法(摇一摇 / 相册 / 变色就点等):故事流里只留一张入口卡,点开整屏 */
 .chfull__kit .chfull__game-cue{ margin:0 auto; }
 
-.chfull__stats{ flex:none; display:flex; gap:19rpx; margin:31rpx 46rpx 0; padding:31rpx 35rpx;
-  background:#101418; border-radius:35rpx; } /* ds-ok 原型 .g3 gap10 / #101418 / r18 / padding 16 18 */
 /* 终章反转:整章翻成对话框。正文段 = 「我」发出去的消息(右侧气泡),反转块 = 对面的回话(左侧)。
    不做过渡:一下子「塌」成聊天记录本身就是那个反转。 */
 .chfull.is-chat .chfull__para.st-line{ margin-bottom:24rpx; opacity:1; transform:none; filter:none; }
