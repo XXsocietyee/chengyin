@@ -9839,7 +9839,7 @@ Page({
     this.loadFinishResult(finishResultLocal);
   },
   // U08-01:结果词以服务端本局战报为准;迟到响应(换局/换账号/关面板)丢弃
-  loadFinishResult(local) {
+  _journeyReport(query, act) { return req('/api/play/player-journey/report', 'GET', query, undefined, true, act); },   /* 本局战报:完成页和掷骰护照都从这里读 */ loadFinishResult(local) {
     const query = !this.data.isPreview && !this.data.isMock
       ? finishResult.reportQuery(this.data.activityId, this.data.topicId, (this._routeState || {}).sessionId) : null;
     if (!query) return Promise.resolve(null);
@@ -9858,7 +9858,7 @@ Page({
       }
       if (timing && timing.completedAt > 0) this.setData({ finishDateLabel: finishResult.finishDateLabelAt(timing.completedAt) });
     };
-    return req('/api/play/player-journey/report', 'GET', query, undefined, true, 'act').then((response) => {
+    return this._journeyReport(query, 'act').then((response) => {
       const report = finishResult.readReport(response);
       settle(report, report ? 'ok' : 'failed');
       return report;
