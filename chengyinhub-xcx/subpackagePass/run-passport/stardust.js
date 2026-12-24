@@ -164,7 +164,7 @@ async function prepare(o) {
     if (id === 'sticker') { const canvas = make(sticker.width, sticker.height); canvas.getContext('2d').drawImage(sticker, 0, 0); return { canvas, w: c.w, h: c.h }; }
     const i = Number(id.slice(6)); return { canvas: plate(make, photos[i], c.w, c.h, W, 1000 / c.w, seed + i, false), w: c.w, h: c.h };
   };
-  return { Z, F, ms, calm: calm && calm.frame, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(m), get level() { return X.level; }, set level(n) { X.level = n; }, pace: pacer({ slow: 24, run: 8, most: 1, get: () => X.level, set: (n) => { X.level = n; } }), scene, shot, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), off() { if (calm) calm.off(); book.off(); X.off(); }, sheets: N, again, load: book.load, drop: book.drop, get held() { return book.held; } };
+  return { Z, F, ms, calm: calm && calm.frame, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(m), get level() { return X.level; }, set level(n) { X.level = n; }, pace: pacer({ slow: 24, run: 8, most: 1, get: () => X.level, set: (n) => { X.level = n; } }), scene, shot, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), off() { if (calm) calm.off(); book.off(); X.off(); }, spent() { if (X.still.wait) { X.drop(X.still.wait); X.still.wait = null; } }, sheets: N, again, load: book.load, drop: book.drop, get held() { return book.held; } };
 }
 
 module.exports = { open, opening, passing, pressing, desk, closing, wind, cues };

@@ -21,7 +21,7 @@ const TITLE = 260;   // 照片落上去以前这么久，标题先出来
 function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () => 0, open = false }) {
   const steps = seen ? SEEN : still ? SHORT : STEPS, s = { i: 0, t: 0, clock: 0, hold: false, ...(seen ? { clock: T.from.home, hold: true } : null), ...at };
   const stock = createStock(book, () => { hand.touch(); fresh = true; }, tail, open), hand = createHand({ Z: book.Z, F: book.F, stiff, still, land: () => on.feel('snap'), out: () => press(), n: book.sheets || 0, m: tail(), ready: stock.ready });
-  let raf = 0, last = 0, tick = 0, idle = false, fresh = false, off = false, over = false, shown = false, quiet = 0, held = false, btn = null, title, mark = null, page = '', touched = false, past = false, idle0 = 0, fall = still ? Infinity : 0; const STAMPED = book.sheets || 0; // fall：清点的东西落到第几毫秒了，0 是还没翻到过
+  let raf = 0, last = 0, tick = 0, idle = false, fresh = false, off = false, over = false, shown = false, quiet = 0, held = false, btn = null, title, mark = null, page = '', touched = false, past = false, spent = false, idle0 = 0, fall = still ? Infinity : 0; const STAMPED = book.sheets || 0; // fall：清点的东西落到第几毫秒了，0 是还没翻到过
 
   // 手翻那一段没有自己的长短，停住就是
   const name = () => steps[s.i][0], long = () => (name() === 'tally' ? 0 : open && name() === 'home' ? (still ? book.ms.home / 2 : T.home.wait) : book.ms[name()]), rest = () => ({ at: hand.at, items: fall }), turning = () => s.hold && name() === 'tally';
@@ -50,11 +50,12 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
     }
   }
   // 前面那几页只在停着的时候备：等盖章、等着翻。在演、手里拿着纸都不备
-  const calm = () => !off && s.hold && !hand.busy && !hand.held, keep = () => { if (!calm()) return; if (turning()) stock.tick(hand.at, hand.side); else stock.tick(STAMPED, 1); if (on.hush) on.hush(); };
+  const calm = () => !off && s.hold && !hand.busy && !hand.held, keep = () => { if (!calm()) return; if (turning()) stock.tick(hand.at, hand.side); else stock.tick(STAMPED, 1, 2); if (on.hush) on.hush(); };
   function draw() { if (turning()) book.shot({ ...hand.pose(), clock: s.clock, items: fall }); else if (name() === 'home') book.scene('home', s.t, s.clock, rest()); else book.scene(name(), s.t, s.clock); }
   const falling = () => fall > 0 && fall < Infinity;
   // 停着的时候：头一回停在清点那一页，东西才落；停在盖章那一页没人碰，纸角掀一下
   function look(ms) {
+    if (!spent) { spent = true; if (book.spent) book.spent(); }
     if (hand.at > STAMPED) past = true;
     if (fall ? falling() : hand.at === hand.end && !hand.busy) { fall = Math.max(fall, DROP[0]) + ms; if (fall > book.ms.tally) { fall = Infinity; hand.touch(); fresh = true; } }
     if (touched || still || hand.at !== STAMPED || hand.busy) { if (!hand.busy) idle0 = 0; return; }

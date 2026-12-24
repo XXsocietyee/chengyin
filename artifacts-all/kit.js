@@ -14,9 +14,9 @@ async function start({ size = [390, 844], look, scene = '全', reduced = false, 
   let { html } = buildPage(path.join(XCX, dir), true);
   if (!pace) html = html.replace('if (shown) book.pace(gap);', 'if (shown) ;'); // 软件渲染一格要上百毫秒，不让它自己降档
   html = patch(html.replace(/function fsUrl|const fsUrl = \(p\) => /, (m) => m + "p.includes('/@sample/') ? '/sample/' + p.split('/@sample/')[1] : "));
-  html = html.replace('<style>', `<style>@font-face{font-family:CyHei;font-weight:900;src:url(/sample/book/heavy.woff2)}#phone{--cy-page-x:${32 * size[0] / 750}px;--cy-comp-nav-back-size:${64 * size[0] / 750}px}${process.env.SKY ? ':where(.rs,.rp,.rp__head,.rp__wallet,.rp__btn,:is(.rp,.rp__wallet,.rp__btn) :is(wx-view,wx-host)){position:relative;overflow:hidden}' : ''}`);
+  html = html.replace('<style>', `<style>#phone{--cy-page-x:${32 * size[0] / 750}px;--cy-comp-nav-back-size:${64 * size[0] / 750}px}${process.env.SKY ? ':where(.rs,.rp,.rp__head,.rp__wallet,.rp__btn,:is(.rp,.rp__wallet,.rp__btn) :is(wx-view,wx-host)){position:relative;overflow:hidden}' : ''}`);
   const browser = await launch(), o = await openPage(browser, { w: size[0], h: size[1], scale, mounts: { '/page.html': html, '/fs': '/', '/sample': path.join(SAMPLE, 'assets') } }), { page } = o;
-  await page.goto(`${SITE}/page.html`); if (o.errors.length) throw new Error(o.errors.slice(0, 3).join('\n')); await page.evaluate(() => document.fonts.load('900 20px CyHei', '甲'));
+  await page.goto(`${SITE}/page.html`); if (o.errors.length) throw new Error(o.errors.slice(0, 3).join('\n'));
   await page.evaluate((a) => window.SHOT.open(a), { scene, look, pal: 'default', w: size[0], h: size[1], reduced, force: reduced ? ['reduced'] : [] });
   const adv = (ms, step = 50) => page.evaluate(async ([m, s]) => { await window.SHOT.vt.adv(m, s); }, [ms, step]), act = (s) => page.evaluate((x) => window.SHOT.live.step(x), s);
   return { page, adv, act, step: (i) => page.evaluate((n) => window.SHOT.step(n), i), report: () => page.evaluate(() => window.SHOT.report()), errors: o.errors, lost: o.lost, shot: (f) => page.locator('#phone').screenshot(f ? { path: f } : {}), close: () => browser.close() };

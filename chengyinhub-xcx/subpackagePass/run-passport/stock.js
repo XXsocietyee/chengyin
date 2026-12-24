@@ -14,16 +14,17 @@ function createStock(book, on = () => {}, tail = () => 0, here = false) {
     get busy() { return !!job; }, get peak() { return peak; }, get held() { return [...have]; },
     ready: (i) => !ours(i) || have.has(i),
     stale(i) { bad.delete(i); if (have.has(i) || job === i + 1) old.add(i); },
-    tick(at, d) {
+    // most：这会儿最多备几张，等盖章的时候整图还都占着，少备一张
+    tick(at, d, most = MOST) {
       if (job || off || !(n + tail() || here)) return;
-      const want = near(at, d);
+      const want = near(at, d).slice(0, most);
       if (first) { first = false; for (let i = 0; i < n; i += 1) if (!want.includes(i)) book.drop(i); } // 开场连翻的那几张，用完了
       [...have].forEach((i) => { if (!want.includes(i)) drop(i); });
       const i = want.find((k) => !have.has(k) && !(bad.get(k) > 2)), again = i === undefined ? want.find((k) => have.has(k) && old.has(k)) : undefined, k = i === undefined ? again : i;
       if (k === undefined) { // 清点那一页要重排：别的都备好了、人还没翻到它
         if (!redo || at > n) return; const { said } = redo; redo = null; job = -1; Promise.resolve().then(() => book.again(said)).catch(() => {}).then(() => { job = null; if (!off) on(n); }); return;
       }
-      if (again !== undefined && have.size === MOST) { const far = want[MOST - 1]; if (far !== k) drop(far); } // 换画的时候新旧两张都在
+      if (again !== undefined && have.size === MOST) { const far = want[want.length - 1]; if (far !== k) drop(far); } // 换画的时候新旧两张都在
       old.delete(k); job = k + 1; peak = Math.max(peak, have.size + 1);
       Promise.resolve().then(() => book.load(k)).then(() => { have.add(k); }, () => { if (!have.has(k)) bad.set(k, (bad.get(k) || 0) + 1); }).then(() => { job = null; if (!off) on(k); });
     },

@@ -524,3 +524,8 @@ for (const look of TAIL) test(`${look}：路线卡晚到，清点那一页去掉
   } finally { m.end(); }
   await new Promise((q) => { setTimeout(q, 1050); }); assert.equal(m.log.freed, m.log.made);
 });
+for (const look of ['stardust', 'cyber']) test(`${look}：盖完章，掀开和盖章用的整图放掉，之后照样翻、照样合；等盖章的时候最多备两页`, async () => {
+  const m = mount({ look, film: true, data: { ...full(null), wait: true } }), r = reel(m);
+  try { await until(m, () => m.vm._job.hot, '热好'); const b = m.vm._job.sceneBook, { spent } = b; let gone = 0; b.spent = () => { const was = m.log.freed; spent(); gone += m.log.freed - was; }; m.go(); await until(m, () => r.d.btn === '盖章', '盖章'); await m.run(1200); assert.equal(gone, 0); assert.ok(r.film().stock.held.length <= 2); m.vm.onButton(); await until(m, () => r.d.btn === '回到票夹', '盖好'); await m.run(64); assert.equal(gone, look === 'cyber' ? 2 : 1); await r.to(b.sheets + 1); await r.to(b.sheets); m.vm.onButton(); await until(m, r.done, '合好', 2600); } finally { m.end(); }
+  await new Promise((q) => { setTimeout(q, 1050); }); assert.equal(m.log.freed, m.log.made);
+});

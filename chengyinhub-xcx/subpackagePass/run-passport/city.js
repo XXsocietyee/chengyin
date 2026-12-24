@@ -140,7 +140,7 @@ async function start(o) {
     lying.forEach((q) => E.toss(q.t)); E.toss(E.clean); E.clean = page; bag = b; lying = L;
   });
   const drop = (i) => { const t = E.pg[i - K]; if (dead || !t) return; delete E.pg[i - K]; E.toss(t); };
-  return { Z, F, ms, sheets: K, load, drop, again, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(), scene: scene_, shot, calm: E.calm && E.calm.frame, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), get level() { return E.light; }, set level(v) { E.light = v; }, pace: pacer({ ...THRIFT, get: () => E.light, set: (v) => { E.light = v; } }), off: () => { if (!dead) { dead = true; if (E.calm) E.calm.off(); if (lift) lift.off(); E.off(); } } };
+  return { Z, F, ms, spent: () => { [1, 3].forEach((i) => { if (!dead && E.held[i]) { E.toss(E.held[i]); E.held[i] = null; } }); }, sheets: K, load, drop, again, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(), scene: scene_, shot, calm: E.calm && E.calm.frame, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), get level() { return E.light; }, set level(v) { E.light = v; }, pace: pacer({ ...THRIFT, get: () => E.light, set: (v) => { E.light = v; } }), off: () => { if (!dead) { dead = true; if (E.calm) E.calm.off(); if (lift) lift.off(); E.off(); } } };
 }
 
 module.exports = { open, opening, pressing, closing, cues, flips };
