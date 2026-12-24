@@ -13,7 +13,7 @@ const { home, BACK, FADE, keep } = require('../../run-duel/engine/ease.js');
 const ease = u => u * u * (3 - 2 * u);
 const n2 = n => Math.round(n * 100) / 100;
 const px = n => (Math.round(n * 100) / 100) + 'px';
-const TILT = 63;
+const TILT = 63, READ = 1200;   // READ：两行大字出齐以后留多久，再让位给「摇一摇手机」（run-duel/engine/guide.js）
 
 /** 大字多大：按最长那一行撑满，最大 34 */
 function leadSize(lines, W) {
@@ -53,12 +53,14 @@ function createOpen(o) {
     if (c) cue('cam', 'to', { dz: -c, dx: 0 });      // 矮屏：镜头退一点，大字不压骰子
     set({ mode: 'lead', bye: false, leadText: lines.join('，'), leadSize: size,
       lead: lines.map((l, j) => ({ id: j, all: lines.join('，'), chars: [...l].map((t, k) => ({ id: i++, t, ms: Math.round(450 + (k + j * 5) * 42) })) })) });
+    const full = p.reduced ? 900 : Math.max(0, ...ui.lead.map(l => l.chars.length ? l.chars[l.chars.length - 1].ms + 960 : 0));
+    L.later(full + READ, () => { if (st === 'lead') bye(() => cue('guide', 'open')); }, true);
   }
-  function bye() {
+  function bye(then) {
     if (st !== 'lead') return;
     st = 'roll';
     set({ bye: true });
-    L.later(300, () => { if (st === 'roll') set({ mode: '', lead: [] }); });
+    L.later(300, () => { if (st === 'roll') set({ mode: '', lead: [] }); if (then) then(); });
   }
 
   /* ---------- 掷完以后 ---------- */
