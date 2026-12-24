@@ -39,6 +39,8 @@ function pillRest(put, wait, clear) {
       if (d > 0) set(true)
       timer = later(() => set(false), 900)
     },
+    /** 不是手滑的：记下位置，不收 */
+    at(y) { last = y },
     free() { drop(timer) },
   }
 }

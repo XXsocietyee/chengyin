@@ -31,6 +31,7 @@ const vars = (look, pal, dice) => { const c = palette(look, pal, dice); return `
 // 揭晓成对的那一刻就把「提示」收掉的题；别的题等到读回复
 const SHY = ['choice', 'choice-dot', 'spell', 'sorting'];
 
+const LEAD = 50;   // 开着掷骰的：叫它到它真的动，要过两拍（量位置、铺一次），提前这么多叫，和网页同一刻冒头
 const AGAIN = {
   order: (q) => { if (!q.onRun) return false; q.onRun(); return true; },
   choice: (q, d) => { if (!q.onPick || d.index == null) return false; q.onPick({ currentTarget: { dataset: { i: d.index } } }); return true; },
@@ -93,7 +94,7 @@ Component({
       const w = cachedWindowInfo() || {}; let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (_) { menu = null; }
       const W = w.windowWidth || 375, H = w.windowHeight || 667, safe = w.safeArea && w.screenHeight ? Math.max(0, w.screenHeight - w.safeArea.bottom) : 0;
-      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, resolveMenuChrome(w, menu)); this._qh = 0;
+      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, Object.assign(resolveMenuChrome(w, menu), menu && menu.height > 0 ? { mid: menu.top + menu.height / 2 + (this.properties.run && this.properties.run.enabled ? L.ROW : 0) } : null)); this._qh = 0;
       this._pre({ f: this._f });
     },
 
@@ -225,7 +226,7 @@ Component({
       // done 已经发出去了，故事正把那颗小记号摆好、量位置。等到了再飞；一直不给就原地淡掉，不飞去空地方
       const crop = (this.properties.data || {}).stop === 0 && v.at.crop, near = (h) => (crop ? Object.assign({}, h, { y: h.y - crop.y }) : h);   // 支线只带走写的那一句（网页 echo.js landed）
       const go = (n) => { if (this._ph !== 'fly') return; if (this._home) { this._m.flew(this._clk.now()); this._arm(); this.setData({ 'img.crop': crop || null, 'img.move': L.move(L.home(v.at, near(this._home))) }); } else if (n) this._later('fly', 16, () => go(n - 1)); else this.setData({ 'img.lost': true }); };
-      this._later('fly', 16, () => go(18));
+      if (this.data.dice && this._home) go(0); else this._later('fly', 16, () => go(18));   // 开着掷骰的，落点早就量好了：点下去就起飞
     },
 
     /* ---------- 往外做的事 ---------- */
@@ -247,7 +248,7 @@ Component({
       this._off('pet'); const who = () => this.selectComponent('.qs__pet');
       if (x.m === 'gone') { const q = who(); if (q) q.gone(); return; }
       if (x.m === 'good') { this._good(x, kind, c, still); return; }
-      this._later('pet', ms == null ? cue.delay(c, still) : ms, () => {
+      this._later('pet', ms == null ? Math.max(0, cue.delay(c, still) - (this.data.dice ? LEAD : 0)) : ms, () => {
         const q = who(), st = (p.run && p.run.stat) || {}; if (!q) return;
         if (['play', 'wrong', 'judging', 'off'].indexOf(ph()) < 0) return;
         if (BOXED.indexOf(kind) >= 0 && !this._petBox) { this._hold = x; return; }   /* 站哪、缩不缩要看题画到多低，等它 settle 带来 */
