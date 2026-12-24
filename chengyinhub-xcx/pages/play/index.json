@@ -4,6 +4,7 @@
   "navigationStyle": "custom",
   "navigationBarTextStyle": "white",
   "backgroundColor": "#000000",
+  "backgroundColorContent": "#000000",
   "usingComponents": {
     "run-stage": "/pages/playrun/components/run-stage/index",
     "q-shell": "/pages/playrun/components/q-shell/index",
