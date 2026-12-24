@@ -104,7 +104,7 @@ function createHost({ set, page }) {
       replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 
-  const again = createAgain(page);
+  const again = createAgain(page, (state) => { const book = kid() && kid().selectComponent && kid().selectComponent('#run-passport'); if (book && book.waiting) book.waiting('again', state); });
   const PAGE = {
     visit: (p) => page.visit(p.state),
     'die-idle': () => { opening = ''; paint(); },

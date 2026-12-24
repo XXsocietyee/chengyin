@@ -48,3 +48,13 @@ test('组队局照旧不能自己重开', async (t) => {
   const p = await page(t); p.w.page.setData({ themeBag: { sessionId: 's1', scope: 'TEAM', replayAllowed: true } }); p.tap(); await sleep(60)
   assert.deepEqual(p.asked, []); assert.equal(p.went.length, 0)
 })
+test('按下马上让护照等着，没成换成再试一次，成了就一直等到换页', async () => {
+  const { createAgain } = require('../../../pages/playrun/story/again.js'), said = []; let end
+  const go = createAgain({ again: () => new Promise((f) => { end = f }), why: () => '', toast: (t) => said.push('说 ' + t) }, (s) => said.push(s)), run = { sessionId: 's1' }
+  const one = go(run); assert.deepEqual(said, ['wait'], '同一拍就有'); go(run); assert.equal(said.length, 1); await sleep(0); end(false); await one
+  assert.deepEqual(said, ['wait', 'again', '说 这一局暂时不能再玩']); const two = go(run); await sleep(0); end(true); await two; assert.deepEqual(said.slice(3), ['wait'])
+})
+test('服务器说走完了又不许再玩：护照不给这一颗；没说照旧给', () => {
+  const { dress } = require('../../../pages/playrun/components/run-stage/engine/dress.js'), acts = (passport) => dress({ name: 'run-passport', data: {} }, { road: {}, stat: {} }, { passport }).actions.map((a) => a.type)
+  assert.deepEqual(acts({ play: {}, replay: false }), ['share', 'record']); assert.deepEqual(acts({ play: {} }), ['share', 'again', 'record'])
+})

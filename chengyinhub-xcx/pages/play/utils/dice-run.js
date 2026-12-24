@@ -337,6 +337,8 @@ function methods(req, tools) {
     this._bookFor = run.sessionId; this._bookRows = null; this._bookCard = null; this._bookMore = null
     const mine = () => !this._playDisposed && this._bookFor === run.sessionId
     this._journeyBag().then((r) => { if (mine() && Number(r.code) === 200 && r.data) { this._bookRows = r.data.nodes; this._diceBook() } }, () => {})
+    // 服务器说这一局走完了、又不许再玩，护照就不给「再走一条线」；没问到照旧给
+    req('/api/play/theme/state', 'GET', { topicId: this.data.topicId, sessionId: run.sessionId }, undefined, true).then((r) => { const d = r && Number(r.code) === 200 && r.data; if (mine() && d && id(d.sessionId) === id(run.sessionId) && d.status === 'COMPLETED' && d.replayAllowed === false) this._diceBook({ replay: false }) }, () => {})
     const query = finishResult.reportQuery(this.data.activityId, this.data.topicId, run.sessionId)
     if (query) this._journeyReport(query).then((r) => {
       const report = finishResult.readReport(r), { elapsedSeconds } = finishResult.reportTiming(report) || {}
