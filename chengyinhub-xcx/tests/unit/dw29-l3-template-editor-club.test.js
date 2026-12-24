@@ -150,8 +150,10 @@ test('V-11 R2 分节标题用 Fluent Emoji 3D 图标,文字不变', () => {
   for (const [title, src] of want) {
     const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     assert.match(wxml, new RegExp('<image class="xb-section-ico" src="' + esc(src) + '" mode="aspectFit" aria-hidden="true" />\\s*<text>' + esc(title) + '</text>'), title)
-    assert.ok(fs.existsSync(path.join(ROOT, src)), src + ' 不存在')
-    assert.equal(fs.readFileSync(path.join(ROOT, src)).subarray(1, 4).toString(), 'PNG')
+    // 线上的图在仓库留一份原图:docs/delivery/pkg2-1223-cdn-upload/
+    const file = path.join(ROOT, src.replace(/^https:.*\/pkg-2\//, '../docs/delivery/pkg2-1223-cdn-upload/'))
+    assert.ok(fs.existsSync(file), src + ' 不存在')
+    assert.equal(fs.readFileSync(file).subarray(1, 4).toString(), 'PNG')
   }
   for (const old of ['info', 'route', 'check', 'gift', 'image']) {
     assert.doesNotMatch(wxml, new RegExp('<cy-icon name="' + old + '" size="30" />'), '旧线性图标 ' + old + ' 应已换掉')
