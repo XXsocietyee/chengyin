@@ -26,8 +26,9 @@ test('默认分法用服务器的；对不上才自己摆', () => {
   A.deepEqual(D.first({ hp: 1, sta: 10, luck: 3 }, 14, CAPS), { hp: 1, sta: 10, luck: 3 }); A.deepEqual(D.first({ hp: 9, sta: 1, luck: 4 }, 14, CAPS), { hp: 4, sta: 6, luck: 4 });
   for (let N = 6; N <= 20; N++) A.deepEqual(D.first(null, N, CAPS), run({ n: N }).suggest, String(N));
 });
-test('光漏完才能出发：漏的时候点「出发」只是快进，不会交出去', () => {
-  const r = rig(run({ n: 14 })); A.equal(r.f.state, 'pour'); A.equal(r.f.ui.ready, false); r.f.go(); A.equal(r.acts.length, 0); r.clock.run(600); A.equal(r.f.state, 'free'); A.equal(r.f.ui.ready, true); A.equal(r.feels.filter(x => x === 'tick').length, 14);
+test('「出发」一出来就是亮的，和网页一样：漏的时候点它，直接到落完的样子，马上交', () => {
+  const r = rig(run({ n: 14 })); A.equal(r.f.state, 'pour'); A.equal(r.f.ui.ready, true); r.clock.run(200); r.f.go(); A.equal(r.f.state, 'sent'); A.equal(r.acts.length, 1); A.ok(r.f.ui.cells.every(c => !c.css && !c.air)); A.deepEqual(r.f.ui.cols.map(c => c.n), ['hp', 'sta', 'luck'].map(k => run({ n: 14 }).suggest[k])); A.equal(r.f.ui.knobOn, true); r.f.go(); A.equal(r.acts.length, 1);
+  const h = rig(run({ n: 14 })); h.f.hurry(); h.clock.run(600); A.equal(h.f.state, 'free'); A.equal(h.acts.length, 0); A.equal(h.feels.filter(x => x === 'tick').length, 14);
   const q = rig(run({ n: 20 })); while (q.f.state !== 'free') q.clock.run(16); A.ok(q.clock.now() - 1000 <= 1000, q.clock.now()); A.deepEqual(q.f.ui.cols.map(c => c.n), [5, 10, 5]);
 });
 test('手指拖满全程 × 四种宽度：把手不出界，数对得上', () => {

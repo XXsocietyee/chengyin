@@ -14,8 +14,8 @@ const TIME = {
   lucky: { run: 280, last: 0, lose: 260, pull: 320, still: 200, stop: 110 }   // 落在幸运面：先走几格就灭，再把它那颗的光倒着吸回来
 };
 const TAIL = { first: { edge: 1625, win: 1270, big: 880, crit: 2015, near: 850, far: 850, lucky: 1700 }, mid: { edge: 1380, win: 1150, big: 960, crit: 1850, near: 880, far: 880, lucky: 1600 }, end: { edge: 2150, win: 1700, big: 1300, crit: 2500, near: 1500, far: 1750, lucky: 2000 } };
-/* LIMIT：从落定到能点一共不超过这么久（留 150 给一帧的误差）。OWN：这一段自己最多这么久，原型结尾掷出 20 要 3100，压的是收尾 */
-const PACE = { first: 1, mid: .74, end: .86 }, LIMIT = 3850, OWN = 2580, HAND = 3940, AGAIN = 950, STILL = 1300;
+/* LIMIT：从落定到能点一共不超过这么久（留 150 给一帧的误差）。OWN：这一段自己最多这么久，够网页最长的那种演完（结尾掷出 20 是 3100） */
+const PACE = { first: 1, mid: .74, end: .86 }, LIMIT = 3850, OWN = 3500, HAND = 3940, AGAIN = 950, STILL = 1300;
 const LOUD = { first: .72, mid: .9, end: 1.12 }, GROW = { edge: 1.12, win: .92, big: .86, crit: 1.3, lucky: 1.1 }, ZOOM = { edge: 1.17, win: 1.08, big: 1, crit: 1.24, lucky: 1.2, near: 1.13, far: 1.02 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, out = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), exp = Math.exp;
 
@@ -32,8 +32,8 @@ function plan(o) {
   const nl = Math.min(2, reach), n0 = reach - nl, tRun = Q.run * (Q.last ? n0 / need + .25 : reach / need + .15), tHead = lucky ? Q.run : tRun + nl * Q.last, tFlip = tHead + (Q.lose || 0), tPull = tFlip + (Q.pull || 0);
   const tFree = lucky ? tPull + Q.still : ok ? tHead + Q.still : tHead + Q.reach, turn = ok ? Q.stop : Q.ebb, room = Math.min(LIMIT - before, OWN) - tFree - turn;
   const tail = Math.min(again ? AGAIN : TAIL[kind][tier], OWN - tFree - turn, Math.max(700, room)), tEnd = o.quiet ? STILL : tFree + turn + tail, tPet = SPREAD * Math.pow((o.dPet || 10) / FAR, .4545);
-  /* 它那颗灭到几成：网页从光头到了以后 72 毫秒才开始灭，90 毫秒灭完，光一放开就停在那儿。所以大胜、小胜灭不透，还看得见一点 */
-  const tOff = lucky ? tPull : tHead + 72, dark = o.quiet ? 1 : clamp((tFree + 8 - tOff) / 90, 0, 1);
+  /* 它那颗灭到几成：网页从光头到了以后 72 毫秒才开始灭，90 毫秒灭完，光一放开就停在那儿。所以大胜、小胜灭不透，还看得见一点。减弱动态时网页只关灯、不压黑，留一丝丝是为了让它把灯关掉 */
+  const tOff = lucky ? tPull : tHead + 72, dark = o.quiet ? .004 : clamp((tFree + 8 - tOff) / 90, 0, 1);
   /* 交接：后面还要递线索，就提前把宠物让出去，落定到交接再加上那一段不超过 HAND；光照样演到 tEnd */
   const tHand = o.next > 0 ? Math.min(tEnd, Math.max(o.quiet ? 0 : tFree + turn, HAND - before - o.next)) : null;
   const p = { kind, tier, ok, lucky, full, again, need, n: o.n, total: o.total, by: o.total - o.need, Q, before, loud, reach, n0, tRun, tHead, tFlip, tPull, tFree, turn, tail, tEnd, tPet, tOff, dark, tHand, late: 0, right: !!o.right, pale: o.pale || 0, look: o.kind3 || 0, few: ok ? 0 : [0, 1.1, .8, .55, .45, .4][o.need - o.total] || .2, quiet: !!o.quiet, cues: [], shots: [], walk: null, warm: null };
@@ -46,10 +46,10 @@ const headAt = (p, t) => { const Q = p.Q; if (!Q.last) { const u = clamp(t / (p.
 /* 什么时候做什么。who: pet / die / rival / feel / puff / tone。keep：跳过的时候也得补上；其余的跳过就不做了 */
 function cues(p) {
   const { ok, tier, lucky, kind, Q, tFree, tHead, tOff, tFlip, tPull, right, loud, tPet } = p, tEnd = p.tHand == null ? p.tEnd : p.tHand - 20, L = p.cues, add = (t, who, what, a, keep) => L.push({ t, who, what, a: a || [], keep: !!keep });
-  /* 网页写了左右翻，画出来却没翻（翻的时候位置已经算完了），只有光是按翻过来照的。照画出来的样子来：不翻，turn 只给光用 */
-  const pose = (t, k, f, turn) => { add(t, 'pet', 'pose', [k, f, { flip: false }]); L[L.length - 1].turn = !!turn; }, act = (t, k) => add(t, 'pet', 'act', [k]), sq = (t, v) => add(t, 'pet', 'squash', [v]), ln = (t, v) => add(t, 'pet', 'lean', [v]), hop = (t, v) => add(t, 'rival', 'hop', [v]), feel = (t, n) => add(t, 'feel', n), sag = (t, v) => add(t, 'sag', v);
+  const pose = (t, k, f, lit) => add(t, 'pet', 'pose', [k, f, { lit: !!lit }]), act = (t, k) => add(t, 'pet', 'act', [k]), sq = (t, v) => add(t, 'pet', 'squash', [v]), ln = (t, v) => add(t, 'pet', 'lean', [v]), hop = (t, v) => add(t, 'rival', 'hop', [v]), feel = (t, n) => add(t, 'feel', n), sag = (t, v) => add(t, 'sag', v);
   const mine = tier === 'crit' || tier === 'big' ? 'big' : lucky ? 'luck' : tier === 'edge' ? 'close' : ok ? 'win' : 'lose';   // 掷出 20 落定时骰子已经响过 crit，这里是大胜那一下
   if (p.quiet) { add(0, 'die', 'glow', [tier === 'crit' ? 'crit' : lucky ? 'luck' : ok], true); if (lucky) add(0, 'tone', 'gold', [], true); if (ok) add(0, 'rival', 'off', [], true); act(0, ok ? 'sad' : 'cheer'); add(0, 'feel', mine, [], true); p.last = ['act', ok ? 'sad' : 'cheer']; return; }
+  /* lit：网页这几下写了左右翻，可是翻得太晚，画面上没翻，只有照在它身上的光换了一边。照画面做：身子不翻，光换边 */
   /* 光一格一格走过去，手里跟着轻轻响；最后两格重一点 */
   { let was = 0, at = -99; const end = lucky ? tHead : p.tHead; for (let t = 0; t <= end + 16; t += 8) { const h = Math.floor(headAt(p, t) + 1e-6), left = p.reach - h; if (h > was) { was = h; if (t - at > 55 || Q.last && left < 2) { at = t; feel(t, !lucky && left < 2 && Q.last ? 'last' : 'tick'); } } } }
   if (!lucky) { sq(0, -.8); pose(0, 'idle', 10); }
@@ -75,10 +75,10 @@ function cues(p) {
   } else {
     /* 你输，它得意：先装没事 → 憋着抖 → 憋不住 → 发现你在看。还能再掷时只演到装没事 */
     const a = tFree, room = tEnd - a - 20; add(a, 'die', 'glow', [false], true); add(a, 'feel', 'lose', [], true); pose(a + 60, 'idle', 24); sq(a + 60, 1.6);
-    if (p.again) { pose(a + 520, 'sniff', 10, right); pose(a + 900, 'idle', 21); sq(a + 900, 1); p.last = ['pose', 'idle', 21, { flip: false }]; }
-    else if (kind === 'end') { const z = Math.min(1, room / 1800), at = m => a + m * z; pose(at(270), 'sniff', 18, !right); add(at(270), 'shiver', 26); add(at(560), 'shiver', 0); act(at(560), 'cheer'); sq(at(560), -4); add(at(560), 'pet', 'hop', [1.4]); hop(at(560), 8);
-      pose(at(1130), 'idle', 7); sq(at(1130), -1.4); act(at(1290), 'walkf'); p.walk = [at(1290), at(1720)]; pose(at(1720), 'sniff', 5, right); sq(at(1720), -1.6); feel(at(1720), 'gain'); p.warm = at(1720); p.last = ['pose', 'sniff', 5, { flip: false }]; p.turn = right; }   // 收住，走过来，把它那点光分你
-    else { const z = Math.min(kind === 'first' ? .6 : .62, room / 1920), at = m => a + m * z; pose(at(520), 'sniff', 18, !right); add(at(520), 'shiver', 26); add(at(980), 'shiver', 0); sq(at(980), -4); act(at(1090), 'cheer'); add(at(1090), 'pet', 'hop', [2.4]); hop(at(1090), 8); pose(at(1900), 'idle', 7); sq(at(1900), -1.2); p.last = ['pose', 'idle', 7, { flip: false }]; }
+    if (p.again) { pose(a + 520, 'sniff', 10, right); pose(a + 900, 'idle', 21); sq(a + 900, 1); p.last = ['pose', 'idle', 21, { lit: false }]; }
+    else if (kind === 'end') { const z = Math.min(1, room / 1800), at = m => a + m * z; pose(at(330), 'sniff', 18, !right); add(at(330), 'shiver', 26); add(at(640), 'shiver', 0); act(at(640), 'cheer'); sq(at(640), -4); add(at(640), 'pet', 'hop', [1.4]); hop(at(640), 8);
+      pose(at(1130), 'idle', 7); sq(at(1130), -1.4); act(at(1290), 'walkf'); p.walk = [at(1290), at(1720)]; pose(at(1720), 'sniff', 5, right); sq(at(1720), -1.6); feel(at(1720), 'gain'); p.warm = at(1720); p.last = ['pose', 'sniff', 5, { lit: right }]; }   // 收住，走过来，把它那点光分你
+    else { const z = Math.min(kind === 'first' ? .6 : .62, room / 1920), at = m => a + m * z; pose(at(520), 'sniff', 18, !right); add(at(520), 'shiver', 26); add(at(980), 'shiver', 0); sq(at(980), -4); act(at(1090), 'cheer'); add(at(1090), 'pet', 'hop', [2.4]); hop(at(1090), 8); pose(at(1900), 'idle', 7); sq(at(1900), -1.2); p.last = ['pose', 'idle', 7, { lit: false }]; }
   }
   L.forEach((c, i) => { c.i = i; }); L.sort((x, y) => x.t - y.t || x.i - y.i);
 }
@@ -102,7 +102,7 @@ function at(p, t) {
   const { ok, lucky, full, tier, Q, need, reach, loud, again, look, tFree, tHead, tFlip, tPull } = p;
   const u = { dim: 0, ka: 0, kb: 0, t: 0, R: 0, lit: 0, glo: 0, au: 0, aR: 0, aP: -99, full: full ? 1 : 0, core: 0, veil: 0, rim: 1, beams: 0, spin: 0, on: 0, petHers: 0, op: 0, head: 0, tot: ok ? 99 : p.total, few: p.few, ember: 0, bright: 1, bk: 0, dust: -1, amp: 0, heat: 0, hers: 0, off: 0, slide: 0, walk: 0, warm: 0 };
   if (p.quiet) { /* 减弱动态：直接是结果。光已经铺开，或停在差的那几格 */
-    Object.assign(u, { heat: ok ? 1 : .2, hers: ok ? 0 : 1, off: ok ? 1 : 0, op: 1, head: reach, ember: ok ? 0 : 1, dim: .45, ka: ok ? .8 : .2, kb: ok ? 0 : .9, petHers: ok ? 0 : .9 });
+    Object.assign(u, { heat: ok ? 1 : .2, hers: ok ? 0 : 1, off: ok ? p.dark : 0, op: 1, head: reach, ember: ok ? 0 : 1, dim: .45, ka: ok ? .8 : .2, kb: ok ? 0 : .9, petHers: ok ? 0 : .9 });
     if (ok) Object.assign(u, { t: 9, R: 60, lit: lucky ? .3 : .7, on: .7, core: .5 }); if (lucky) Object.assign(u, { au: full ? 1.3 : 1, aR: 90, bk: need }); if (tier === 'crit') Object.assign(u, { beams: 1.6, spin: .556, glo: .5 }); return u; }
   const soft = v => ok ? v : Math.min(v, t / 1000 * 1.1 + p.late), hd = headAt(p, t);   // 输的时候慢慢暗，不砸你一下
   if (lucky && t < tFree) { /* 先输掉：光走不了几格就灭。然后它那颗的光倒着流回来，流到你那颗里变成金的 */

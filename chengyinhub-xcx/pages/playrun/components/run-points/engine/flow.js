@@ -46,9 +46,9 @@ function createPoints(o) {
     if (cz || was.dz || was.dx) cue('cam', 'to', { dz: -cz, dx: was.dx });
     cue('die', 'glow', null);
     set({ on: true, gone: false, w: lay.w, go: words('go'), sent: false, hint: false, knobOn: false, ready: false });
-    if (p.reduced) { cue('die', 'heat', 0.1); draw(); lucky(v.luck, 1); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true }); return free(); }
+    if (p.reduced) { set({ ready: true }); cue('die', 'heat', 0.1); draw(); lucky(v.luck, 1); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true }); return free(); }
     /* 光漏完，骰子就暗了 */
-    st = 'pour';
+    st = 'pour'; set({ ready: true });      // 「出发」一出来就是亮的、能点，和网页一样
     const bx = (view.W - lay.w) / 2, by = view.H - 34 - 64 - safe - 18 - 56 + 28, cnt = { hp: 0, sta: 0, luck: 0 };
     let n = 0;
     cue('die', 'heat', 1);
@@ -69,6 +69,9 @@ function createPoints(o) {
       }));
     }
   }
+
+  /* 光还没落完就点了「出发」：直接到落完的样子，马上走 */
+  function land() { L.clear(); off = []; draw(); set({ knobOn: true, paper: null, fold: null, dust: [] }); cue('die', 'heat', 0.08); lucky(v.luck, 150); }
 
   function free() {
     st = 'free'; L.calm();
@@ -169,7 +172,7 @@ function createPoints(o) {
       flush();
     },
     add(k) { if (st === 'pour') return L.hurry(); if (st !== 'free' || !D.KS.includes(k)) return; touched(); change(D.add(v, k, caps)); flush(); },
-    go() { if (st === 'pour') return L.hurry(); if (st !== 'free') return; send(); flush(); },
+    go() { if (st === 'pour') land(); else if (st !== 'free') return; send(); flush(); },
     hurry() { if (st === 'pour') L.hurry(); },
     /** 页面知道这次没交上去（断网、报错）：马上让玩家能再点，不用等满八秒 */
     fail() { if (st === 'sent') { if (stop) stop(); stop = null; free(); flush(); } },
