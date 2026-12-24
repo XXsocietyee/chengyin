@@ -22,6 +22,8 @@ const ACTIONS = {
   points: { url: '/api/play/check/run/points', params: (run, { hp, sta, luck }) => ({ hp, sta, luck }), landed: (run) => !!run.stat },
   roll: { url: '/api/play/check/run/roll', again: true, params: (run, at) => ({ at }), landed: (run, p) => !!run[p.at] },
   reroll: { url: '/api/play/check/run/reroll', again: true, params: again, landed: (run, p) => !!run[p.at] && (p.seq === undefined ? !!run[p.at].rerolled : run[p.at].rerolls > p.seq) },
+  // 补一点：花 1 点幸运，这一颗合计 +1。seq 只在这一颗里数，再掷以后从 0 数
+  nudge: { url: '/api/play/check/run/nudge', again: true, params: (run, at, seq) => ({ at, seq: seq === undefined ? (run[at] || {}).nudges || 0 : seq }), landed: (run, p) => !!run[p.at] && run[p.at].nudges > p.seq },
   accept: { url: '/api/play/check/run/accept', params: (run, at) => ({ at }), landed: (run, p) => !!(run[p.at] && run[p.at].final) },
   heal: {
     url: '/api/play/check/run/heal',
@@ -30,6 +32,8 @@ const ACTIONS = {
     landed: (run, p) => (p.what === 'all' ? allHeals(run) : run.heals[p.what]) > p.seq,
   },
   deed: { url: '/api/play/check/run/deed', params: (run, stop) => ({ stop }), landed: (run, p) => run.deeds.includes(p.stop) },
+  // 摸一件：花 1 点幸运，每站一次
+  touch: { url: '/api/play/check/run/touch', params: (run, stop) => ({ stop }), landed: (run, p) => (run.touched || []).some((t) => t.stop === p.stop) },
   side: {
     url: '/api/play/check/run/side',
     params: (run, payload) => ({ seq: run.side.tries, payload: JSON.stringify(payload) }),

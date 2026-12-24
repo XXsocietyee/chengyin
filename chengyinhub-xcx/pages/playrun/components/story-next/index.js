@@ -8,48 +8,55 @@ const L = require('./look.js'), M = require('./move.js');
 const TIDY = 700;   // 弹簧停稳要多久
 Component({
   behaviors: [base],
-  data: { m: null, vars: '', art: {}, dial: {}, go: null, z: null, roll: '', away: false },
+  data: { m: null, vars: '', art: {}, dial: {}, go: null, z: null, roll: '', away: false, st: {}, pin: '' },
   pageLifetimes: { hide() { this.setData({ away: true }); }, show() { this.setData({ away: false }); } },
   observers: { 'show, look, pal, reduced, data': function () { this._sync(); } },
   lifetimes: {
     ready() {
       this._up = true;
-      if (this.renderer === 'skyline' && typeof wx !== 'undefined' && wx.worklet && this.applyAnimatedStyle) this._sky = M.sky(this);
+      this._sky = this.renderer === 'skyline';
       this._sync();
     },
-    detached() { this._up = false; clearTimeout(this._t); this._host = null; },
+    detached() { this._up = false; clearTimeout(this._t); clearTimeout(this._u); this._host = null; },
   },
   methods: {
-    /** 页面接线：host 页面，top 滚动位置的共享变量（只有 Skyline 有） */
-    link(o) { this._host = o.host; this._top = o.top; if (this._sky && o.top && this.data.m) this._sky.follow(o.top); },
+    /** 页面接线：host 页面（普通页面跟着滚动要用） */
+    link(o) { this._host = o.host; },
+    /** 正文里那张在屏上哪儿。停在最底时手机不回页面那头的查询，组件自己问才有 */
+    spot(cb) { this.createSelectorQuery().select('.nc-root').boundingClientRect((r) => cb(r && r.width ? r : null)).exec(); },
     _sync() {
       if (!this._up) return;
       const p = this.properties, d = p.show && p.data && p.data.name ? p.data : null;
-      if (!d) { if (this.data.m) this.setData({ m: null, go: null }); this._was = null; if (this._sky) this._sky = M.sky(this); return; }   // 节点没了，下回重新接
+      if (!d) { if (this.data.m) this.setData({ m: null, go: null }); this._was = null; return; }
       const look = lookOf(p.look), pal = palOf(p.pal), s = L.size(d.w, d.s === 'noloc'), key = [look, pal, s.w, s.h].join(), more = { m: Object.assign({}, d, s, { mins: d.min ? d.min + ' 分钟' : '' }) };
       if (key !== this._key) {
         this._key = key;
         Object.assign(more, { vars: skinVars(look, pal) + ';' + L.vars(L.tint(look, pal)), dial: L.dial(look, pal), z: { w: s.w, h: s.h, ds: s.ds, pad: s.pad, rad: ['paper', 'cyber'].includes(look) ? 3 : L.RAD[look], two: d.s === 'noloc', thin: look === 'stardust' } });   // 撕边、切角画在图里，里面那层只要不露出方角
       }
-      if (more.vars) L.art(look, pal, s.w, s.h).then((art) => { if (this._up && this._key === key) this.setData({ art }, () => { if (this._sky) this._sky.late(); }); });
-      const was = this._was, z = more.z || this.data.z, go = this._go(was, d, z); this._was = { mode: d.mode, id: d.id, x: d.x, y: d.y, needle: d.needle, key: this._key, seat: d.seat };
+      if (more.vars) L.art(look, pal, s.w, s.h).then((art) => { if (this._up && this._key === key) this.setData({ art }); });
+      const was = this._was, z = more.z || this.data.z, go = this._go(was, d, z); this._was = { mode: d.mode, id: d.id, x: d.x, y: d.y, needle: d.needle, key: this._key, seat: d.seat, flow: d.flow };
       if (go && !this._sky) more.go = go;
       if (!this._sky && go && go.roll !== undefined) this._rollWeb(go);
-      this.setData(more, () => {
-        if (!this._sky || !this._up) return;
-        if (go) this._sky.go(go);
-        if (this._top) this._sky.follow(this._top);
-      });
+      if (go && this._sky) Object.assign(more, this._pose(go, d));
+      this.setData(more);
+    },
+    /** Skyline：终点直接写在节点上，路上交给样式过渡。中间那层底色只垫到停稳 */
+    _pose(go, d) {
+      const how = go.P ? d.mode : '', out = { st: M.pose(go.to, go.z, how, !!go.P) };
+      clearTimeout(this._u);
+      if (go.P) this._u = setTimeout(() => { if (this._up && this.data.m) this.setData({ 'st.mid': M.pose(go.to, go.z, '', false).mid }); }, d.mode === 'dial' ? 260 : TIDY);
+      if (go.turn !== null) { this._deg = M.near(this._deg || 0, go.turn); out.pin = M.pin(this._deg, !!go.P || go.swing); }
+      return out;
     },
     /** 这一次要怎么走。没变就是 null，直接到位的不带弹簧。罗盘站在哪写在节点上，这里的数都从它算起：一个数都没送到，罗盘也在原地 */
     _go(was, d, z) {
       const to = M.goal({ mode: d.mode, x: 0, y: 0, w: z.w, h: z.h, seat: d.seat && Object.assign({}, d.seat, { x: d.seat.x - d.x, y: d.seat.y - d.y }) }), first = !was || was.id !== d.id && d.mode === 'dial' && was.mode === 'dial', still = this.properties.reduced;
-      const moved = !was || was.mode !== d.mode, same = was && !moved && was.x === d.x && was.y === d.y && was.needle === d.needle && was.key === this._key && was.id === d.id && JSON.stringify(was.seat) === JSON.stringify(d.seat);
+      const moved = !was || was.mode !== d.mode || !!was.flow !== !!d.flow, same = was && !moved && was.x === d.x && was.y === d.y && was.needle === d.needle && was.key === this._key && was.id === d.id && JSON.stringify(was.seat) === JSON.stringify(d.seat);
       if (same) return null;
       const o = { n: this._n = (this._n || 0) + 1, sky: !!this._sky, z, to, turn: d.needle === null || d.needle === undefined ? null : d.needle, push: 0, P: null, swing: !still && !!was };
-      if (moved && was && !still) { o.P = d.mode === 'open' ? M.OPEN : d.mode === 'end' ? M.FLY : M.SHUT; o.push = d.mode === 'dial' ? -160 : 260; } else if (first && !still && was) o.swing = true;
-      if (d.mode === 'end') { o.roll = 1; o.s0 = d.seat.s; } else if (was && was.mode === 'end') { o.roll = 0; o.shift = was.seat.s - (d.top || 0); }
-      if (moved && was) { clearTimeout(this._t); this._t = setTimeout(() => { if (this._up) this.fireAct('next-set', { mode: d.mode }); }, still ? 0 : TIDY); }
+      if (moved && was && !still && !d.flow && !was.flow) { o.P = d.mode === 'open' ? M.OPEN : d.mode === 'end' ? M.FLY : M.SHUT; o.push = d.mode === 'dial' ? -160 : 260; } else if (first && !still && was) o.swing = true;
+      if (d.mode === 'end') { o.roll = 1; o.s0 = d.seat ? d.seat.s : 0; } else if (was && was.mode === 'end' && was.seat) { o.roll = 0; o.shift = was.seat.s - (d.top || 0); }
+      if (moved && was && !d.flow) { clearTimeout(this._t); this._t = setTimeout(() => { if (this._up) this.fireAct('next-set', { mode: d.mode }); }, still ? 0 : TIDY); }
       return o;
     },
     /** 普通页面：落进正文以后交给系统的滚动时间线，滚动不经过这里 */

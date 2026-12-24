@@ -296,6 +296,7 @@ Component({
         const at = (q, sc, o = [0, 0]) => { const p = q && RF.project(c, q, W, H, top); return { matrix: p ? [sc, 0, 0, sc, +(p.x + o[0]).toFixed(1), +(p.y + o[1]).toFixed(1)] : [1, 0, 0, 1, -999, -999], offset }; };
         f.pin.forEach((p, i) => { push(i, at(pts[i + 1], p.sc)); (ring[i] || (ring[i] = [])).push({ scale: [p.rs, p.rs], opacity: p.ro, offset }); });
         push('s', at(pts[0], 1)); push('f', at(pts[pts.length - 1], 1)); push('m', at(f.me, 1, this._by ? this._by.me(t) : undefined));
+        if (this._by) { const q = at(f.me, 1); q.matrix[3] = Math.max(0.001, BY.stem(this._by.me(t))); push('t', q); }   // 杆脚在线头上,长短跟抬起来多少
         const w = f.flag && !rm ? RF.flagWave(t - (this._leg ? 0 : tl.rideEnd)) : { sk: 0, sx: 1 };
         flag.push({ matrix: [w.sx, +(Math.tan(w.sk * Math.PI / 180) * w.sx).toFixed(4), 0, 1, 0, 0], offset });
         if (f.eta) bar.push({ scaleX: f.eta.k, offset });
@@ -314,7 +315,7 @@ Component({
     _farOn() { const f = (this.data.bleed || {}).far; return !!(f && f.tiny); },
     _clearAnim() {
       const sels = ['.m3__cam', '.m3__far', '#mkfc', '.m3eta__bar', '.m3lv__b', '#mks', '#mkf', '#mkm'];
-      (this.data.pins || []).forEach((p, i) => sels.push('#mk' + i, '#mkr' + i)); if (this._by) this._segs.forEach((g, i) => sels.push('#sg' + i));
+      (this.data.pins || []).forEach((p, i) => sels.push('#mk' + i, '#mkr' + i)); if (this._by) sels.push('#mkt'); if (this._by) this._segs.forEach((g, i) => sels.push('#sg' + i));
       sels.forEach((sel) => { try { this.clearAnimation(sel); } catch (e) { /* 节点不在 */ } });
     },
     /** 落到时间线的 t(静态写出),再把动画收掉:先写静态、回调里清,中间不闪回首帧 */
@@ -404,6 +405,7 @@ Component({
       const pts = this._pts || [];
       f.pin.forEach((p, i) => { mv.push('--p' + i + ':' + p.sc, '--rs' + i + ':' + p.rs, '--ro' + i + ':' + p.ro); at(pts[i + 1], i); });
       at(pts[0], 's'); at(pts[pts.length - 1], 'f'); at(f.me, 'm', this._by ? this._by.me(f.t) : undefined);
+      if (this._by) { at(f.me, 't'); mv.push('--kt:' + BY.stem(this._by.me(f.t)).toFixed(1)); }
       if (f.flag && !this.data.reducedMotion) { const w = RF.flagWave(f.t - (this._leg ? 0 : this._tl.rideEnd)); mv.push('--fsk:' + w.sk + 'deg', '--fsx:' + w.sx); }
       const s = shift(c, this._L, W, H);
       this.setData({ cam: RF.camCss(c), farAt: this._farOn() ? 'transform:translate(' + s[0] + 'px,' + s[1] + 'px)' : '', mvars: mv.join(';'), vars: f.eta ? '--ek:' + f.eta.k : '' });

@@ -12,8 +12,8 @@ const BIN = 4;
 const HOLD = 0.42;      // 等结果时，写完以后的动作停在这一刻
 // 开了掷骰的长选项（多于一行，或多于 LONG 个字）：描过的停手不退。过了 DONE 成再松手，隔 REST 秒自己描完；不到的停着等，接着描能续上；改描别的一条，才跟着那一条一点点退
 const LONG = 8, DONE = 0.8, REST = 0.35;
-// 开了掷骰的短选项（都不超过 LONG 个字）：一行放得下就尽量大，最大 BIG，右边至少留 EDGE；几句一起往中间挪，隔开 APART。按 390 宽写的，别的宽照比例
-const BIG = 40, EDGE = 44, APART = 58;
+// 开了掷骰的短选项（都不超过 LONG 个字）：一行放得下就尽量大，从 BIG 里挑一屏放得下的最大一档，先缩选项再缩正文，右边至少留 EDGE；几句一起往中间挪，隔开 APART。按 390 宽写的，别的宽照比例
+const BIG = [64, 56, 48, 40], EDGE = 44, APART = 58;
 const MID = 0.58;       // 开了掷骰的：几条选项整组的中心在屏高的几成
 const SHOW = [0.8, 2.6];     // 短选项的示范：能动以后多久开始、一条占多久，秒
 
@@ -74,7 +74,7 @@ function Model(o) {
   function short(d, u) {
     if (!brief(d)) return { fs: u.o, x: OX };
     const em = Math.max(...d.options.map((x) => cells(x.label, 100, (c) => o.measure(c, 100, 400)).reduce((a, c) => a + c.w, 0))) / 100;
-    const fs = Math.floor(Math.min(BIG * Math.max(1, S) * Math.min(1, u.k), (o.W - OX - EDGE * S - 1) / em) * 2) / 2;
+    const fs = Math.floor(Math.min((u.big || BIG[BIG.length - 1]) * Math.max(1, S) * Math.min(1, u.k), (o.W - OX - EDGE * S - 1) / em) * 2) / 2;
     return { fs, x: Math.max(OX, Math.round((o.W - em * fs) / 2)) };
   }
   function make(d, u) {
@@ -86,8 +86,11 @@ function Model(o) {
   /** 字号只减不增：后面的段落不会忽大忽小。最小也放不下就回 null，换成能滚的普通文字 */
   function fit(d, prev) {
     for (let k = z.z ? z.z.k : 1.36; k > 0.73; k -= 0.04) {
-      const u = sizes(k);
-      if (need(make(d, u), prev, brief(d) && k >= 1 ? APART * S : Math.max(k > 0.8 ? 18 : 12, u.gap - 6)) <= BOT - TOP) return u;
+      const few = brief(d);
+      for (const big of few && k >= 1 ? BIG.filter((v) => !z.z || v <= (z.z.big || v)) : [0]) {
+        const u = Object.assign(sizes(k), big ? { big } : null);
+        if (need(make(d, u), prev, few && k >= 1 ? APART * S : Math.max(k > 0.8 ? 18 : 12, u.gap - 6)) <= BOT - TOP) return u;
+      }
     }
     return null;
   }

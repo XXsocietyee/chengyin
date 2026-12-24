@@ -18,10 +18,16 @@ const asking = (now, d) => {
   const quiz = d.playKit ? d.playKit.quiz : 'playKit.quiz' in d ? d['playKit.quiz'] : now.playKit.quiz
   return !!quiz && !now.quiz.land && !d['quiz.land']
 }
-/** 这几次只是看着像：本来就没有玩法、补在末尾的新一行，正文都不会矮 */
+const id = (n) => (n ? String(n.nodeId) : ''), text = (v) => JSON.stringify(v)
+/** 这几次只是看着像，正文都不会矮：本来就没有玩法、补在末尾的新一行、到站时原样再写一遍的（下一站还是这一站、行没变、站数没少） */
 const same = (now, d, k) => {
-  const row = /^chapterParas\[(\d+)\]$/.exec(k)
-  return k === 'playKit' ? !(d.playKit && d.playKit.kit) && !now.playKit.kit : !!row && Number(row[1]) >= (now.chapterParas || []).length
+  const row = /^chapterParas\[(\d+)\]$/.exec(k), was = now[k] || [], next = d[k] || []
+  if (row) return Number(row[1]) >= (now.chapterParas || []).length
+  if (k === 'playKit') return !(d.playKit && d.playKit.kit) && !now.playKit.kit
+  if (k === 'nextNode') return id(d.nextNode) === id(now.nextNode)
+  if (k === 'chapter' || k === 'allDone') return text(d[k]) === text(now[k])
+  if (k === 'chapterRoute') return next.length >= was.length
+  return k === 'chapterParas' && next.length >= was.length && was.every((p, i) => text(p) === text(next[i]))
 }
 
 /** 量到的 → 接着做什么。end = 正文真正的底，edge = 屏幕的底，at = 停在哪 */

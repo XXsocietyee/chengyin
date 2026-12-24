@@ -4,6 +4,9 @@
 .nc-roll { position: absolute; left: 0; top: 0; width: 46px; height: 46px; pointer-events: none; }
 .nc { position: absolute; left: 0; top: 0; width: 46px; height: 46px; pointer-events: auto; }
 .is-off .nc, .is-off .nc__b, .is-off .nc__dial { pointer-events: none; }
+/* 落好了：天上那张藏起来，正文里那张接着，跟着正文滑 */
+.nc-roll { transition: opacity .16s; } .is-gone .nc-roll { opacity: 0; transition: none; } .is-gone .nc, .is-gone .nc__b, .is-gone .nc__dial { pointer-events: none; }
+.is-inn .nc-seat, .is-inn .nc__lab { display: none; }
 .nc__body, .nc__glass, .nc__clip, .nc__art { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .nc__body { transition: transform .12s; }
 .nc.is-down .nc__body { transform: scale(.985); }

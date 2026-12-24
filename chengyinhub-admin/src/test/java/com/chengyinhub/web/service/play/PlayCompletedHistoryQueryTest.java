@@ -416,4 +416,22 @@ class PlayCompletedHistoryQueryTest {
         game.setOwnerId(owner); game.setPlayInstanceId(instance); game.setStatus(status); game.setScore(91);
         game.setStateJson("{\"answer\":\"SECRET\"}"); return game;
     }
+
+    @Test
+    void conditionalVoicesReadTheRunAndKeepTheHeardLine() throws Exception {
+        ArrayNode blocks = (ArrayNode) snapshot.path("thoughtChapters").get(0).path("blocks");
+        String row = "{\"type\":\"voice\",\"key\":\"%s\",\"who\":\"心\",\"content\":\"%s\",\"at\":\"v1\",\"when\":{\"op\":\"%s\",\"var\":\"dice.hp\",\"value\":2}}";
+        blocks.add(json.readTree(String.format(row, "low", "low line", "LTE")));
+        blocks.add(json.readTree(String.format(row, "high", "high line", "GT")));
+        assertFalse(data(read()).toString().contains("line"), "没开掷骰不给");
+
+        state.putObject("diceRun").putObject("stat").put("hp", 1).put("sta", 1).put("luck", 1);
+        JsonNode low = data(read()).path("chapters").get(0).path("blocks").get(3);
+        assertEquals("{\"type\":\"voice\",\"key\":\"low\",\"content\":\"low line\",\"who\":\"心\",\"at\":\"v1\"}", low.toString());
+
+        state.putObject("heardVoices").put("50:v1", "high");
+        String shown = data(read()).toString();
+        assertTrue(shown.contains("high line") && !shown.contains("low line"));
+        assertFalse(shown.contains("dice."));
+    }
 }

@@ -467,6 +467,60 @@ test('宠物模式赢了算一件事，回来接着走', async () => {
   assert.equal(t.v.scene, 'story');
 });
 
+test('宠物模式里花 1 点幸运摸一件：一站一次，连点只发一回，数字照服务器；故事页上不认', async () => {
+  const t = await opening(table());
+  const stop = t.s.run.road.now;
+  const { luck } = t.s.run.stat;
+  const touch = () => t.go({ type: 'act', name: 'touch', payload: { stop } });
+  const mode = () => t.v.parts.find((p) => p.name === 'run-pet-mode').data;
+  assert.equal(t.s.run.canTouch, true);
+  touch();
+  await t.rest();
+  assert.equal(t.sent.includes('touch'), false);
+  await t.does('run-pet');
+  assert.equal(mode().touchFail, 0);
+  touch();
+  touch();
+  await t.rest();
+  assert.equal(t.sent.filter((x) => x === 'touch').length, 1);
+  assert.deepEqual([t.s.run.stat.luck, t.s.run.touched.map((q) => q.stop), t.s.run.canTouch, mode().touchFail], [luck - 1, [stop], false, 0]);
+});
+
+test('没摸成就告诉宠物一声；断了再摸，服务器只扣一次', async () => {
+  for (const how of ['down', 'lost']) {
+    const t = await opening(table());
+    const stop = t.s.run.road.now;
+    const { luck } = t.s.run.stat;
+    await t.does('run-pet');
+    let bad = 1;
+    t.net = (op) => (op === 'touch' && bad ? how : '');
+    t.go({ type: 'act', name: 'touch', payload: { stop } });
+    await t.rest();
+    if (how === 'down') assert.equal(t.v.parts.find((p) => p.name === 'run-pet-mode').data.touchFail, 1);
+    bad = 0;
+    t.go({ type: 'act', name: 'touch', payload: { stop } });
+    await t.rest();
+    assert.deepEqual([t.s.run.stat.luck, t.s.run.touched.length], [luck - 1, 1], how);
+  }
+});
+
+test('差一点就花幸运：补一次加一，够了就算过；同一次重发只扣一回', async () => {
+  const t = await opening(table(), 14);
+  for (let i = 0; i < 3; i += 1) await walk(t, { clean: 1 });
+  await throwDie(t, 'mid', 7);
+  assert.equal(t.v.focus, 'ask');
+  const far = t.s.run.need.mid - t.s.run.mid.total;
+  const { luck } = t.s.run.stat;
+  assert.equal(t.s.run.mid.canNudge, far <= luck);
+  t.go({ type: 'act', name: 'nudge', payload: { at: 'mid', seq: 0 } });
+  t.go({ type: 'act', name: 'nudge', payload: { at: 'mid', seq: 0 } });
+  await t.rest();
+  assert.equal(t.sent.filter((x) => x === 'nudge').length, 1);
+  assert.deepEqual([far, t.s.run.mid.nudges, t.s.run.mid.ok, t.s.run.stat.luck], [3, 1, false, luck - 1]);
+  for (const seq of [1, 2]) { t.go({ type: 'act', name: 'nudge', payload: { at: 'mid', seq } }); await t.rest(); }
+  assert.deepEqual([t.s.run.mid.nudges, t.s.run.mid.ok, t.s.run.stat.luck], [3, true, luck - 3]);
+});
+
 test('没开掷骰、急停：什么都不出现，急停解除接着走', async () => {
   const t = await table({ topicId: 0 }).open();
   assert.deepEqual([t.v.scene, t.v.parts.length, t.told('off').length], ['off', 0, 1]);

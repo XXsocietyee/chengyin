@@ -76,6 +76,7 @@ public final class DiceRunView {
         out.set("answers", list(run, "answers"));
         out.setAll(DiceRunExtras.view(run, DiceRunRules.petName(pet),
                 stop -> station(snapshot, order.path(stop - 1).asText()).path("nodeName").asText()));
+        out.put("canTouch", DiceRunExtras.canTouch(run, road));
         out.set("words", session == null ? NODES.arrayNode() : DiceRunStory.words(snapshot, run));
 
         if (out.has("leg")) out.set("leg", named(out.get("leg"), pet));

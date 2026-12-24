@@ -90,6 +90,8 @@ public class JourneyStoryValidator {
         private final Set<Long> branchNodeIds;
         /** 会写 sys.outcome 的节点(分支 + 抛硬币 / 掷骰子 / 抽卡);null = 不核对条件里 sys.outcome 的归属。 */
         private final Set<Long> outcomeNodeIds;
+        /** 只有章节正文的条件认掷骰的三个数;结局、线索那些不认。 */
+        private boolean diceVars;
 
         private Context(Set<Long> chapterIds, Set<Long> npcIds, Set<Long> nodeIds, Set<Long> branchNodeIds,
                         Set<Long> outcomeNodeIds) {
@@ -466,7 +468,9 @@ public class JourneyStoryValidator {
      * AND/OR/NOT、ENV_IN、VISIT_COUNT…)。保存期拿不到节点集合,nodeId 归属不核对(运行期不属于本主题即不成立)。
      */
     public static void validateChapterCondition(JsonNode condition, String path) {
-        new JourneyStoryValidator().requireCondition(condition, path, Context.none());
+        Context ctx = Context.none();
+        ctx.diceVars = true;
+        new JourneyStoryValidator().requireCondition(condition, path, ctx);
     }
 
     // ---------- cond(契约 v3 路线图写法) ----------
@@ -520,9 +524,11 @@ public class JourneyStoryValidator {
         String var = condition.path("var").asText("");
         if (var.startsWith(SYS_PREFIX)) {
             requireReadableSysVar(var, path, ctx);
-        } else if (!VAR.matcher(var).matches()) {
+        } else if (!(ctx.diceVars && com.chengyinhub.business.util.ChapterBlockReadSupport.DICE_VARS.contains(var))
+                && !VAR.matcher(var).matches()) {
             throw new IllegalArgumentException(
-                    path + ".var 必须是 clue./relation./counter. 状态键或只读系统变量");
+                    path + ".var 必须是 clue./relation./counter. 状态键或只读系统变量"
+                    + (ctx.diceVars ? "，或掷骰的 dice.hp、dice.sta、dice.luck" : ""));
         }
         JsonNode value = condition.get("value");
         if (value == null || !value.isIntegralNumber() || !value.canConvertToInt()) {

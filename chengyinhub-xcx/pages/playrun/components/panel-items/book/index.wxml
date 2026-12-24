@@ -1,0 +1,22 @@
+<view wx:if="{{pic}}" class="cb cb--{{look}} {{light ? 'is-light' : ''}}">
+  <block wx:if="{{has.t}}">
+    <text class="cb-h">念头</text>
+    <view wx:for="{{thoughts}}" wx:key="index" class="cb-card {{item.done ? 'is-lit' : 'is-shut'}}">
+      <view class="cb-ic" style="{{pic[item.s].b}}" aria-role="img" aria-label="{{item.done ? '想通了' : '还没想通'}}"><view class="cb-ln" style="{{pic[item.s].l}}"></view></view>
+      <view class="cb-c"><text class="cb-n">{{item.name}}</text><text wx:if="{{item.desc}}" class="cb-d">{{item.desc}}</text></view>
+      <text wx:if="{{item.up}}" class="cb-up">{{item.up}}</text>
+    </view>
+  </block>
+  <block wx:if="{{has.p}}">
+    <text class="cb-h">人物</text>
+    <view wx:for="{{people}}" wx:key="index" class="cb-card">
+      <view class="cb-ic" style="{{pic[item.s].b}}"><view class="cb-ln" style="{{pic[item.s].l}}"></view></view>
+      <view class="cb-c"><text class="cb-n">{{item.name}}</text></view>
+      <text class="cb-m">{{item.mood}}</text>
+    </view>
+  </block>
+  <block wx:if="{{has.c}}">
+    <text class="cb-h">代价</text>
+    <view class="cb-slips"><view wx:for="{{costs}}" wx:key="index" class="cb-slip {{index % 2 ? 'is-odd' : ''}}"><view class="cb-tape"></view><text class="cb-s">{{item}}</text></view></view>
+  </block>
+</view>

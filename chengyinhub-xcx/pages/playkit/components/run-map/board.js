@@ -32,9 +32,12 @@ async function boards(o) {
       const l = x.createRadialGradient(W0 / 2, H0 * .5, H0 * .15, W0 / 2, H0 * .5, W0 * .62); l.addColorStop(0, sd ? 'rgba(255,226,168,.26)' : 'rgba(255,240,214,.20)'); l.addColorStop(1, 'rgba(8,8,20,.34)'); x.fillStyle = l; x.fillRect(e, e, W0 - e * 2, H0 - e * 2); if (!sd) { x.strokeStyle = 'rgba(255,246,224,.95)'; x.lineWidth = 2.5; round(x, 13, 13, W0 - 26, H0 - 26, 6); x.stroke(); } }
     /* 站名：一行，字数多就小一点。没有图的牌子上已经是站名，不再写一遍 */
     if (!none) { const pp = lk === 'paper', ff = pp ? '"Songti SC","STSong",serif' : '"PingFang SC",sans-serif', t = s.name.replace(/\s*·\s*/g, '·'); let f = 50; x.font = `800 ${f}px ${ff}`; f = Math.min(f, f * (W0 - 26) / x.measureText(t).width); x.font = `800 ${f}px ${ff}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = pp ? 'rgba(244,232,206,1)' : 'rgba(0,0,0,.9)'; x.shadowBlur = 12; x.fillStyle = pp ? '#2a1a16' : '#fff'; for (let j = 0; j < (pp ? 5 : 2); j++) x.fillText(t, W0 / 2, H0 + N0 / 2); } x.restore(); };
-    /* 图到了才出现；等过 0.9 秒还没到，先用这一站的纸色，到了再淡进来 */
-    const got = pics[i], see = (q) => shows(q, make, () => console.warn('[run-map] 站图画出来是空的')), ok = await Promise.race([got, slow]); im = ok && see(ok) ? ok : null; none = ok !== undefined && !im; tint(); one();
-    if (ok === undefined) got.then(async (q) => { if (moving()) return; if (!q || !see(q)) { none = true; x.clearRect(X, Y, CW, CH); one(); out.v++; return; } im = q; tint(); for (let v = 1; v <= 6; v++) { x.clearRect(X, Y, CW, CH); one(v / 6); out.v++; if (await wait(40) === false || moving()) return; } });
+    /* 图到了才出现；等过 0.9 秒还没到，先用这一站的纸色，到了再补上。在走的时候不动它，记下停了再补。哪一站出错就当它没图，站名也写不出来就只留纸色 */
+    const paint = () => { try { one(); } catch (e) { x.restore(); im = null; none = true; try { x.clearRect(X, Y, CW, CH); one(); } catch (e2) { /* 只少这一站 */ } } };
+    const got = pics[i], see = (q) => shows(q, make, () => console.warn('[run-map] 站图画出来是空的'));
+    let ok; try { ok = await Promise.race([got, slow]); im = ok && see(ok) ? ok : null; } catch (e) { ok = null; im = null; }
+    none = ok !== undefined && !im; tint(); paint();
+    if (ok === undefined) { const come = async (q) => { if (moving()) { if (o.later) o.later(() => come(q)); return true; } im = q && see(q) ? q : null; none = !im; if (im) tint(); x.clearRect(X, Y, CW, CH); paint(); out.v++; if (o.changed) o.changed(); return true; }; got.then(come, () => come(null)).catch(() => {}); }
   }));
   return out;
 }
