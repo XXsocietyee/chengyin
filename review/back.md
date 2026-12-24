@@ -26,3 +26,18 @@
 - 应该：画面是 `quiz` 时，`openLeaveConfirm` 先叫总控 `question-close`（流程里已经有这个动作）。
 
 都是跑出来的。两处都不是 #682、#693 带来的，story-real 上就是这样。story-real 后来合进了 `feat/dice-run`（0cbcd3e85），在那上面重跑，结果一样。
+
+## 又核了一次（`dice/story-real` 47cfa222e，没合任何一条）
+脚本 `review/scripts/15-back-quiz-ball.js`。**两个问题都还在。**
+
+| 哪一屏 | 按返回 | 该怎样 |
+|---|---|---|
+| 主线的题 | 对，回故事 | — |
+| **支线的题** | **不对，弹「要不要离开」** | 回故事 |
+| **恢复球** | **不对，弹「要不要离开」** | 回故事 |
+
+- 主线的题：`pages/play/index.wxml` 1783 行的守卫看 `playKit.show`，题开着是真，所以接住了。
+- 支线的题和恢复球：`playKit.show` 是假，落到 1786 行最后一个守卫。它的条件里没有看 `dice.scene`，直接叫 `openLeaveConfirm`。
+- story-real 的 `pages/play/utils/dice-run.js` 里没有 `openLeaveConfirm`，用的是 `play-look.js:368` 原来那个，一定会问离开。
+- #682 在 `dice-run.js` 里接了一层，但只认宠物模式。六条全合上再跑，这两屏还是不对。
+- #727 以后，球盖在主线题上时按返回会先关题，再按一次就碰到恢复球这一条。
