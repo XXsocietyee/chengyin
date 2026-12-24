@@ -19,11 +19,13 @@ const KINDS = form.KINDS.map((k) => k.kind);
 
 function mount(props) {
   let cfg;
-  global.Component = (c) => { cfg = c; };
+  global.Component = (c) => { cfg = c; c.methods = Object.assign({}, ...c.behaviors.map((b) => b.methods), c.methods); };
+  global.Behavior = (b) => b;
   const file = path.join(DIR, 'index.js');
   delete require.cache[file];
   require(file);
   delete global.Component;
+  delete global.Behavior;
   const events = [];
   const vm = {
     ...cfg.methods,
@@ -31,6 +33,7 @@ function mount(props) {
     setData(patch) { Object.assign(this.data, structuredClone(patch)); },
     triggerEvent(name, detail) { events.push({ name, detail: structuredClone(detail) }); },
   };
+  vm._live = function flat() { this._fall(); }; // 这里测占位的画面;真画面在文件最后
   cfg.observers.value.call(vm, vm.data.value);
   cfg.lifetimes.attached.call(vm);
   const give = (value) => { vm.data.value = structuredClone(value); cfg.observers.value.call(vm, vm.data.value); };
@@ -454,13 +457,7 @@ test('没填完点试玩支线:不进去,标出是哪一栏;还没点之前不�
   assert.ok(vm.data.v.groups[0].rows[4].a.err);
 });
 
-test('给正式题组件的 kit 和现有玩法的样子一样;选择题的样子跟主题走,页面上没有给发布者选的地方', () => {
-  const types = { story: 'branch', spell: 'hangman', order: 'sort', match: 'match', sorting: 'classify', choice: 'qa', image: 'qa' };
-  for (const kind of KINDS) {
-    const { vm } = mount(scenes[kind].props);
-    vm.onTry(at({ step: 'side' }));
-    assert.equal(vm.data.kit.type, types[kind]);
-  }
+test('选择题的样子跟主题走,页面上没有给发布者选的地方', () => {
   for (const [look, want] of [['stardust', 'dot'], ['survival', 'dot'], ['paper', 'strip'], ['cyber', 'strip']]) {
     const { vm } = mount(Object.assign({}, scenes.choice.props, { look }));
     vm.onTry(at({ step: 'side' }));
@@ -469,11 +466,304 @@ test('给正式题组件的 kit 和现有玩法的样子一样;选择题的样�
   assert.doesNotMatch(form.KINDS.map((k) => k.name).join(), /句号|竹简|卷轴/);
 });
 
-test('不发请求、不用定时器;每个绑定都有对应的方法', () => {
+test('不发请求;表单和假服务器不碰 wx、不用定时器;每个绑定都有对应的方法', () => {
   const js = ['index.js', 'form.js', 'fake.js', 'stage.js'].map((f) => fs.readFileSync(path.join(DIR, f), 'utf8')).join('\n');
   assert.doesNotMatch(js, /wx\.|sendRequest|setTimeout|require\([^)]*(demo|contract\/)/);
+  assert.doesNotMatch(fs.readFileSync(path.join(DIR, 'live.js'), 'utf8'), /request|uploadFile/i);
+  const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8') + fs.readFileSync(path.join(DIR, 'live.js'), 'utf8');
+  assert.deepEqual([...new Set(css.match(/Cy[A-Z]\w+/g))].sort(), ['CyMaShan', 'CyWenKai']);
   const { cfg } = mount({});
   const wxml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8');
   for (const m of wxml.matchAll(/bind:?[a-z]+="(?:\{\{[^']*'')?[^"]*?(on[A-Z]\w+)/g)) assert.equal(typeof cfg.methods[m[1]], 'function', m[1]);
   assert.equal(endings.length, 2);
+});
+
+/* ---------- 判题:每错一步都算 ---------- */
+test('每错一步掉一颗心、记一次,对的一步不算;重来以后接着算;选择题每交一次算一次', () => {
+  const g = fake.create({ rules, question: questions.match, die: () => 15 });
+  let run = fake.jump(g, 'side');
+  const hp = run.stat.hp, pair = (l, r) => { run = fake.act(g, 'check', { stop: 0, seq: run.judge ? run.judge.seq : 0, payload: { pair: ['left_' + l, 'right_' + r] } }); };
+  pair(1, 2); pair(1, 3); pair(1, 1); pair(2, 3);
+  assert.deepEqual([run.stat.hp, run.tally.wrong, run.misses[0], run.judge.result], [hp - 3, 3, 3, 'wrong']);
+  run = fake.act(g, 'check', { stop: 0, seq: run.judge.seq, payload: { again: true } });
+  assert.deepEqual([run.judge.done.pairs, run.judge.seq, run.stat.hp], [[], 5, hp - 3]);
+  pair(1, 2); pair(1, 3);
+  assert.deepEqual([run.stat.hp, run.tally.wrong], [Math.max(0, hp - 5), 5]);
+  [1, 2, 3, 4].forEach((n) => pair(n, n));
+  assert.equal(run.judge.result, 'solved');
+  run = fake.act(g, 'side', { seq: 0, payload: { pairs: run.judge.done.pairs } });
+  assert.deepEqual([run.side.done, run.stat.hp], [true, Math.max(0, hp - 5)]);
+  const c = fake.create({ rules, question: questions.choice, die: () => 15 });
+  fake.jump(c, 'side');
+  fake.act(c, 'side', { seq: 0, payload: { optionId: 'opt_1' } });
+  assert.equal(fake.act(c, 'side', { seq: 1, payload: { optionId: 'opt_2' } }).tally.wrong, 2);
+});
+
+test('排序排错、又填了大词才给看一眼,和参考实现一样', () => {
+  const ids = questions.order.config.answerOrder, order = [ids[2], ids[3], ids[0], ids[1]];
+  for (const word of ['末班船', '']) {
+    const q = structuredClone(questions.order); q.config.word = word;
+    const g = fake.create({ rules, question: q, die: () => 15 });
+    fake.jump(g, 'side');
+    const want = R.JUDGE.order(ids, { order: [] }, { order, word }), run = fake.act(g, 'check', { stop: 0, seq: 0, payload: { order } });
+    assert.deepEqual(run.judge.peek, want.peek);
+    assert.ok(!('peek' in fake.act(g, 'check', { stop: 0, seq: 1, payload: { order: ids } }).judge));
+  }
+});
+
+/* ---------- 打开不改写答案 ---------- */
+test('连线右边写得比左边多、排序答案只写了一部分:打开不动、改字不动,加删挪了才重写;试玩都做得完', () => {
+  const m = structuredClone(questions.match);
+  delete m.config.extra;
+  m.config.right.splice(1, 0, { id: 'spare', label: '雨伞' });
+  m.config.pairs.reverse();
+  const got = form.read(m);
+  assert.deepEqual(got.config.pairs, m.config.pairs);
+  assert.deepEqual(got.config.right.map((x) => x.id), ['right_1', 'right_2', 'right_3', 'right_4', 'spare']);
+  assert.deepEqual(form.check(got), {});
+  assert.equal(form.view(got).groups[1].rows[0].a.value, '雨伞', '多的那条看得见');
+  form.setText(got, 'right.4', '伞');
+  assert.deepEqual(got.config.pairs, m.config.pairs);
+  form.add(got, 'left');
+  assert.deepEqual(got.config.right.map((x) => x.label), ['收音机', '台灯', '邮票', '录音带', '', '伞']);
+  assert.deepEqual(got.config.pairs[4], [got.config.left[4].id, got.config.right[4].id]);
+  form.remove(got, 'left', 4);
+  form.remove(got, 'right', 4);
+  assert.deepEqual(got.config.pairs, questions.match.config.pairs);
+  assert.equal(got.config.right.length, 4);
+
+  const o = structuredClone(questions.order);
+  o.config.answerOrder = ['item_3', 'item_1'];
+  const part = form.read(o);
+  assert.deepEqual(part.config.answerOrder, ['item_3', 'item_1']);
+  assert.deepEqual(part.config.items.map((x) => x.id), ['item_3', 'item_1', 'item_2', 'item_4']);
+  form.setText(part, 'items.0', '改字');
+  assert.deepEqual(part.config.answerOrder, ['item_3', 'item_1']);
+  assert.deepEqual(form.playable(part).config.answerOrder, ['item_3', 'item_1', 'item_2', 'item_4']);
+  assert.deepEqual(part.config.answerOrder, ['item_3', 'item_1']);
+  form.up(part, 1);
+  assert.deepEqual(part.config.answerOrder, ['item_1', 'item_3', 'item_2', 'item_4']);
+  const none = structuredClone(questions.match); none.config.pairs = [['left_2', 'right_1']];
+  assert.deepEqual(form.playable(form.read(none)).config.pairs.map((p) => p[1]), ['right_2', 'right_1', 'right_3', 'right_4']);
+  assert.deepEqual(form.playable(form.read(questions.match)), questions.match);
+});
+
+/* ---------- 真画面:总控的流程、请求、题的合同都是真的,只有画画的那层换成机器人 ---------- */
+const PLAY = path.resolve(__dirname, '../../pages/playrun');
+const flow = require(path.join(PLAY, 'components/run-stage/engine/flow.js'));
+const wire = require(path.join(PLAY, 'components/run-stage/engine/wire.js'));
+const { dress } = require(path.join(PLAY, 'components/run-stage/engine/dress.js'));
+const { moves } = require(path.join(PLAY, 'components/run-stage/test/moves.js'));
+const { createRunApi } = require(path.join(PLAY, 'core/run-api.js'));
+const contract = require(path.join(PLAY, 'components/q-shell/contract.js'));
+
+function fakeStage(vm, canvas) {
+  const st = { busy: 0,
+    start({ send, topicId, state }) {
+      const api = st.api = createRunApi({ send, topicId, onRun: (run) => { if (st.api === api) st.go({ type: 'run', run }); } });
+      st.s = Object.assign(flow.create({ pet: vm.data.pet }), state);
+      st.go({ type: 'begin' });
+    },
+    go(ev) {
+      if (st.dead) return;
+      const r = flow.next(st.s, ev);
+      st.s = r.state; st.v = r.view;
+      canvas();
+      if (st.s.seen !== st.seen) { st.seen = st.s.seen; vm.onStageRun({ detail: { run: structuredClone(st.seen) } }); }
+      vm.onStageView({ detail: { scene: st.v.scene, step: st.v.step, focus: st.v.focus, canvas: st.v.canvas } });
+      r.tell.forEach((m) => vm.onStagePage({ detail: m }));
+      if (!r.ask) return;
+      st.busy += 1;
+      const { api } = st;
+      wire.run(api, r.ask).then((res) => { st.busy -= 1; if (st.api === api) st.go({ type: 'answer', id: r.ask.id, res }); });
+    },
+    tell(name, payload) { st.go({ type: 'page', name, payload }); },
+  };
+  return st;
+}
+
+function mountLive(props, { pack = 'ok', canvas = true, stageUp = true } = {}) {
+  let cfg;
+  const wx = { getWindowInfo: () => ({ statusBarHeight: 44 }) }, node = { getContext: () => ({}) }, cache = {}, log = { most: 0, stages: 0 };
+  const load = (file) => {
+    if (cache[file]) return cache[file].exports;
+    const m = cache[file] = { exports: {} }, dir = path.dirname(file), req = (p) => (/^\.\/(live|stage|fake|form)\.js$/.test(p) ? load(path.resolve(dir, p)) : require(path.resolve(dir, p)));
+    req.async = (p) => { assert.ok(fs.existsSync(path.resolve(dir, p)), p); return pack === 'ok' ? Promise.resolve(p.includes('fonts') ? { loadFonts: () => Promise.resolve(['CyMaShan']) } : p.includes('haptic') ? { play() {} } : require(path.resolve(dir, p))) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}); };
+    new Function('module', 'exports', 'require', 'wx', 'Component', 'Behavior', fs.readFileSync(file, 'utf8'))(m, m.exports, req, wx, (c) => { cfg = c; c.methods = Object.assign({}, ...c.behaviors.map((b) => b.methods), c.methods); }, (b) => b);
+    return m.exports;
+  };
+  load(path.join(DIR, 'index.js'));
+  const events = [];
+  let st = null;
+  const vm = Object.assign({}, cfg.methods, {
+    data: structuredClone(Object.assign({}, cfg.data, { look: 'paper', pal: 'yellow', pet: 'mian', pics: [], endings: [], readonly: false }, props)),
+    setData(patch, cb) {
+      Object.assign(vm.data, structuredClone(patch));
+      if (st && !vm.data.staged) { st.dead = true; st.api = null; st = null; }
+      if (!st && vm.data.staged && stageUp) { st = fakeStage(vm, count); log.stages += 1; }
+      count();
+      if (cb) cb();
+    },
+    triggerEvent(name, detail) { events.push({ name, detail }); },
+    selectComponent: (sel) => (sel === '.rt-stage' ? st || {} : null),
+    createSelectorQuery: () => ({ select: () => ({ fields: () => ({ exec: (cb) => cb([canvas ? { node } : null]) }) }) }),
+  });
+  // 现在一共几块画布:试的那块 1、总控报的、角落的宠物 1、题 2
+  function count() { const n = (vm.data.probe ? 1 : 0) + (st && st.v ? st.v.canvas : 0) + (vm.data.pets ? 1 : 0) + (vm.data.quiz ? 2 : 0); log.most = Math.max(log.most, n); }
+  cfg.observers.value.call(vm, vm.data.value);
+  cfg.lifetimes.attached.call(vm);
+  return { vm, log, events, stage: () => st, drop: () => cfg.lifetimes.detached.call(vm), rest: async () => { do for (let i = 0; i < 4; i += 1) await new Promise((r) => { setImmediate(r); }); while (st && st.busy); } };
+}
+
+const RIGHT = { choice: 2, image: 2, story: 0 };
+/** 答一步:照玩家的合同出题、交题。right 假就故意答错 */
+function answer(vm, right) {
+  const run = vm._run, d = contract.question(vm.data.qkit, vm.data.lk, { run, stop: 0 }), send = (x) => vm.onQuizAct({ detail: x.via === 'check' ? { type: 'check', payload: { stop: 0, payload: x.payload } } : { type: 'side', payload: x.detail } });
+  if (!d) { assert.ok(vm.data.qkit.ended); return; }
+  const c = vm._g.q.config, k = d.kind.replace('-dot', ''), say = (a) => { const x = contract.submit(d, a); assert.ok(x, d.kind); send(x); };
+  if (k === 'choice' || k === 'image') { const yes = d.options.findIndex((o) => o.id === c.options[RIGHT[k]].id); say({ index: right ? yes : (yes + 1) % d.options.length }); }
+  if (k === 'story') say({ index: 0 });
+  if (k === 'spell') { const a = Array.from(c.answer); say({ picks: right ? { 0: a[0], 1: a[1] } : { 0: a[1], 1: a[0] } }); }
+  if (k === 'order') say({ order: right ? c.answerOrder : c.answerOrder.slice().reverse() });
+  if (k === 'match') { const left = c.pairs.filter((p) => !d.done.pairs.some((x) => x[0] === p[0])), spare = d.right.find((x) => !c.pairs.some((p) => p[1] === x.id)); say({ pairs: [right ? left[0] : [left[0][0], spare.id]] }); }
+  if (k === 'sorting') { const rows = d.items.filter((x) => !d.done.placement[x.id]).map((x) => x.id), yes = rows.filter((i) => c.answer[i] === 'bin_1'); say({ bin: 'bin_1', rows, in: right ? yes : [] }); }
+  const more = contract.finish(d, vm._run.judges[0]);
+  if (more) send(more);
+}
+/** 机器人走一步,只做画面上现在能做的。回做了什么,'' = 没有东西可做 */
+function robot(h, rnd) {
+  const { vm } = h, st = h.stage(), d = vm.data;
+  if (d.quiz) {
+    if (contract.sideKit(vm._run).ended || vm._run.side.done) { vm.onQuizEnd(); return 'done'; }
+    if (rnd(8) === 0) { vm.onQuizEnd(); return 'close'; }
+    answer(vm, rnd(3) > 0);
+    return 'answer';
+  }
+  assert.ok(st && !d.flat, '真画面掉了');
+  const timer = st.v.timers.find((t) => t.do === 'leave');
+  if (timer) { st.go({ type: 'tick', key: timer.key }); return 'tick'; }
+  assert.equal(st.v.notice, null);
+  assert.equal(st.v.still, null);
+  if (d.tale) {
+    const t = d.tale, die = [t.mid, t.end].find((x) => x && x.state === 'idle');
+    if (die) { vm.onDieAct({ detail: { type: 'open-roll', payload: { kind: die.kind, from: null } } }); return 'die'; }
+    if (t.side && t.side.state === 'idle') { vm.onSideAct({ detail: { type: 'open-question' } }); return 'side'; }
+    if (t.act) { vm.onGo(); return t.act; }
+    return '';
+  }
+  for (const p of st.v.parts.slice().reverse()) {
+    const list = moves(p.name, dress(p, st.s.run, vm.data.stagePage), st.s.run).filter((m) => m.name !== 'share');
+    if (!list.length) continue;
+    const m = list[rnd(list.length)];
+    st.go(m.on === 'act' ? { type: 'act', name: m.name, payload: m.payload } : { type: 'done', part: p.name, detail: m.detail });
+    return p.name;
+  }
+  return '';
+}
+
+test('真画面随机走 500 局:七种题、各种门槛,没有死路,同时最多两块画布', async () => {
+  let seed = 11;
+  const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); };
+  const seen = {}, one = async (i) => {
+    const kind = i % 8 === 7 ? '' : KINDS[i % 8], my = Object.assign({}, rules, { startNeed: 5 + rnd(16), midNeed: 8 + rnd(12), endNeed: 8 + rnd(23), afterStop: 1 + rnd(9), clue: rnd(3) ? '线索' : '', noBallStops: rnd(4) ? [] : [1, 2, 3], side: kind || rnd(2) ? rules.side : { title: '', lines: [] } });
+    const h = mountLive({ value: kind ? questions[kind] : null, rules: my, endings, look: ['stardust', 'paper', 'survival', 'cyber'][i % 4] });
+    h.vm.onTry(at({ step: kind || i % 3 ? ['start', 'mid', 'side', 'zero', 'end'][rnd(kind ? 5 : 2)] : 'start' }));
+    if (i % 5 === 0) h.vm.onDice(at({ key: 'ok' }));
+    await h.rest();
+    for (let k = 0; ; k += 1) {
+      assert.ok(k < 300, '走不完 ' + i);
+      if (h.stage() && h.stage().v.scene === 'card') break;
+      const did = robot(h, rnd);
+      assert.ok(did, '死路 ' + i + ' ' + kind + ' ' + JSON.stringify([h.stage() && h.stage().v.scene, h.vm.data.tale]));
+      seen[did] = (seen[did] || 0) + 1;
+      await h.rest();
+    }
+    assert.equal(h.vm._run.phase, 'DONE');
+    assert.ok(h.log.most <= 2, '画布 ' + h.log.most);
+    h.vm.onClose();
+    assert.deepEqual([h.vm.data.live, h.vm.data.staged, h.stage()], [false, false, null]);
+  };
+  for (let i = 0; i < 500; i += 50) await Promise.all(Array.from({ length: 50 }, (_, k) => one(i + k)));
+  for (const k of ['die', 'side', 'walk', 'answer', 'close', 'ending-bottom', 'run-ball', 'run-points', 'run-duel', 'run-open']) assert.ok(seen[k] > 20, k + ' ' + seen[k]);
+});
+
+test('外观、配色、宠物照传进来的;大写也认', async () => {
+  const h = mountLive({ value: questions.choice, rules, look: 'CYBER', pal: 'RED', pet: 'gudu' });
+  h.vm.onTry(at({ step: 'start' }));
+  await h.rest();
+  assert.deepEqual([h.vm.data.lk, h.vm.data.pl], ['cyber', 'red']);
+  assert.ok(h.vm.data.paint.includes(require(path.join(PLAY, 'skins/index.js')).skin('cyber', 'red').bg));
+  assert.ok(h.vm.data.paint.includes('--lk-ink:' + require(path.join(PLAY, 'skins/index.js')).skin('cyber', 'red').ink), '支线的字色跟着配色,不是写死的浅色');
+  h.stage().go({ type: 'act', name: 'start', payload: {} });
+  await h.rest();
+  assert.equal(h.vm._g.pet, 'gudu');
+  h.vm.onClose();
+  const wxml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8').split('class="rt-live"')[1];
+  for (const tag of ['run-stage', 'q-try', 'run-pet']) assert.match(wxml, new RegExp('<' + tag + ' [^>]*look="{{lk}}" pal="{{pl}}" pet="{{pet}}"'), tag);
+  assert.doesNotMatch(['live.js', 'stage.js', 'index.wxml'].map((f) => fs.readFileSync(path.join(DIR, f), 'utf8')).join(), /阿蓬/);
+});
+
+test('分包没下到、等太久、画布起不来、总控没换上:退回占位,七种题都做得完', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const wait = async (h) => { for (let i = 0; i < 60; i += 1) { t.mock.timers.tick(100); for (let k = 0; k < 6; k += 1) await Promise.resolve(); } assert.equal(h.vm.data.live, false); };
+  for (const opt of [{ pack: 'fail' }, { pack: 'wait' }, { canvas: false }, { stageUp: false }]) for (const kind of KINDS) {
+    const h = mountLive(Object.assign({}, scenes[kind].props), opt);
+    h.vm.onTry(at({ step: 'start' }));
+    await wait(h);
+    assert.deepEqual([h.vm.data.flat, h.vm.data.probe, h.vm.data.staged, h.vm._timers.length], [true, false, false, 0]);
+    h.vm.onDice(at({ key: 'ok' }));
+    assert.ok(playOut(h.vm, SOLVE[kind]).side.done, kind);
+  }
+});
+
+test('题的外壳起不来:从判到的那一步退回占位,接着做完', async () => {
+  for (const kind of KINDS) {
+    const h = mountLive(Object.assign({}, scenes[kind].props));
+    h.vm.onTry(at({ step: 'side' }));
+    await h.rest();
+    h.vm._ask();
+    if (kind === 'match') answer(h.vm, true);
+    h.vm.onQuizFall();
+    assert.deepEqual([h.vm.data.flat, h.vm.data.live, h.vm.data.quiz], [true, false, false]);
+    assert.ok(h.vm.data.s.q, kind);
+    h.vm.onDice(at({ key: 'ok' }));
+    assert.ok(playOut(h.vm, SOLVE[kind]).side.done, kind);
+  }
+});
+
+test('连点、快速开关、换题型再试:画布收干净,没有表还在走,最多两块', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = mountLive(Object.assign({}, scenes.choice.props)), turn = async () => { for (let k = 0; k < 6; k += 1) await Promise.resolve(); };
+  for (let i = 0; i < 40; i += 1) {
+    h.vm.onKind(at({ kind: KINDS[i % 7] }));
+    h.vm.onTry(at({ step: 'side' }));
+    if (i % 3) await h.rest();
+    h.vm._ask(); h.vm._ask();
+    if (i % 4 === 0) { h.vm.onQuizEnd(); h.vm.onQuizEnd(); await turn(); }
+    h.vm.onBack(); h.vm.onResume(); h.vm.onResume();
+    if (i % 2) await turn();
+    h.vm.onClose();
+    assert.deepEqual(['live', 'probe', 'staged', 'quiz', 'pets', 'tale'].map((k) => h.vm.data[k]), [false, false, false, false, false, null], String(i));
+    assert.equal(h.vm._timers.length, 0);
+    assert.equal(h.stage(), null);
+  }
+  await h.rest();
+  assert.equal(h.vm.data.live, false, '晚到的不会再请出来');
+  assert.ok(h.log.most <= 2);
+  h.vm.onTry(at({ step: 'start' }));
+  h.drop();
+  assert.equal(h.vm._timers.length, 0);
+});
+
+test('题照玩家的合同出:七种题 × 四个主题外壳都接;返回再接着玩,这一局还在', async () => {
+  for (const kind of KINDS) for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
+    const h = mountLive(Object.assign({}, scenes[kind].props, { look }));
+    h.vm.onTry(at({ step: 'side' }));
+    await h.rest();
+    h.vm.onSideAct({ detail: { type: 'open-question' } });
+    assert.equal(contract.kindOf(h.vm.data.qkit, h.vm.data.lk), kind === 'choice' && ['stardust', 'survival'].includes(look) ? 'choice-dot' : kind);
+    assert.doesNotMatch(JSON.stringify(h.vm.data.qkit), /"(correct|fb|extra|answer|answerOrder|pairs|word)"/);
+    if (kind === 'choice') { answer(h.vm, false); const hp = h.vm._run.stat.hp; h.vm.onQuizEnd(); await h.rest(); h.vm.onBack(); h.vm.onResume(); await h.rest(); assert.equal(h.vm._run.stat.hp, hp); assert.equal(h.vm.data.tale.side.state, 'idle'); }
+    h.vm.onClose();
+  }
 });
