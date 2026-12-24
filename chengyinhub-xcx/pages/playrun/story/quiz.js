@@ -6,8 +6,7 @@ const { current: petNow } = require('../../../utils/pet-choice.js')
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const FLY_MS = 760       // 外壳飞回故事要 620 毫秒，飞完才好打开同一站的下一道
 const PALS = /\blook-palette--(red|yellow|blue|white)\b/
-// 没开掷骰的主题，题里用故事页原来的颜色（playrun/skins/row.js），不用掷骰那套
-const palOf = (cls) => (PALS.exec(cls || '') || [0, 'default'])[1] + (/\blook-dice\b/.test(cls || '') ? '' : '-plain')
+const palOf = (cls) => (PALS.exec(cls || '') || [0, 'default'])[1]
 const str = (v) => (v == null ? '' : String(v))
 
 /** 参数是故事页那边的 { passed, lookOf, mineMap } */
@@ -20,7 +19,7 @@ function methods({ passed, lookOf, mineMap }) {
     const go = (from) => {
       if (this._quizNow !== q || q.sent) return
       q.sent = true; q.at = Date.now()
-      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn() }, from.length ? { from } : null)
+      const d = Object.assign({ kit: this._quizFeed(q, q.kit), node: q.nodeId, name: str(node.name), stem: str(node.question), hints: [], hintOn: this._quizHintOn(), dice: /\blook-dice\b/.test(this.data.lookClass || '') }, from.length ? { from } : null)
       if (stop) this._dice.quiz(Object.assign({ stop }, d))
       else this.setData({ quiz: { show: true, veil: false, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: petNow(), data: d } })
       this._quizWatch(q)

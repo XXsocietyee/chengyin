@@ -18,6 +18,7 @@ Component({
     show: { type: Boolean, value: false },
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
+    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，颜色跟着变
     pet: { type: String, value: 'peng' },
     reduced: { type: Boolean, value: false },
     data: { type: null, value: null },
@@ -28,7 +29,7 @@ Component({
   },
   data: { zone: null, keys: [], toolKey: null, over: false, live: '' },
   observers: {
-    'show, look, pal, reduced, data, area': function () { this.build().catch(() => dead(this)); },
+    'show, look, pal, dice, reduced, data, area': function () { this.build().catch(() => dead(this)); },
     'phase, receipt, data': function () { this.follow(); },
     note(y) {
       if (!this.game) return;
@@ -66,9 +67,9 @@ Component({
     // 题、主题、大小变了才重来；同一道题只是多了结果，不动
     async build() {
       if (!this.on) return;
-      const { show, look, pal, reduced, area } = this.data;
+      const { show, look, pal, dice, reduced, area } = this.data;
       const data = show ? this.question() : null;
-      const key = data ? JSON.stringify([look, pal, reduced, area, data.items]) : '';
+      const key = data ? JSON.stringify([look, pal, dice, reduced, area, data.items]) : '';
       if (key === this.key) return;
       const kept = this.game && JSON.stringify(data && data.items) === this.items ? this.game.model.order() : !this.game && this.data.keep ? this.data.keep.order : null; // 转屏、换肤：排到哪还在哪
       this.key = key;
@@ -90,7 +91,7 @@ Component({
         return;
       }
       this.game = createOrder({
-        canvas: cv.canvas, look, pal, reduced, area, data, solved, busyMs: Date.now,
+        canvas: cv.canvas, look, pal, dice, reduced, area, data, solved, busyMs: Date.now,
         order: done.length ? done : kept || toList(data.lastOrder).map(String),
         on: (name, detail) => this.hear(name, detail),
       });

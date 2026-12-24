@@ -227,16 +227,14 @@ test('二十套页面颜色和网页最后生效的值一项不差', () => {
 });
 
 test('没开掷骰的纸本蓝：底、强调、对错提示字还是故事页原来的', () => {
-  for (const s of [skin('paper', 'blue-plain'), skin('paper', 'blue', false)]) {
-    assert.deepEqual([s.bg, s.acc, s.go], ['#B08C62', '#521811', '#521811']);
-    assert.deepEqual([s.goodText, s.badText, s.tipText], ['#0d3317', '#5e0500', '#3a290d']);
-    assert.equal(s.pal, 'blue', '组件认的还是蓝');
-    const web = skin('paper', 'blue');
-    for (const k of ['ink', 'mute', 'card', 'popc', 'ctl', 'dim', 'die']) assert.deepEqual(s[k], web[k], k);
-  }
-  assert.equal(choiceSkin('paper', 'blue-plain').sheet, '#e1d2bd');
-  assert.ok(skinVars('paper', 'blue-plain').includes('--pr-bg:#B08C62;'));
-  all((l, p) => { if (`${l}/${p}` !== 'paper/blue' && l !== 'survival') assert.deepEqual(skin(l, `${p}-plain`), skin(l, p)); });
+  const s = skin('paper', 'blue', false), web = skin('paper', 'blue');
+  assert.deepEqual([s.bg, s.acc, s.go], ['#B08C62', '#521811', '#521811']);
+  assert.deepEqual([s.goodText, s.badText, s.tipText], ['#0d3317', '#5e0500', '#3a290d']);
+  assert.equal(s.pal, 'blue', '组件认的还是蓝');
+  for (const k of ['ink', 'mute', 'card', 'popc', 'ctl', 'dim', 'die']) assert.deepEqual(s[k], web[k], k);
+  assert.equal(choiceSkin('paper', 'blue', false).sheet, '#e1d2bd');
+  assert.ok(skinVars('paper', 'blue', false).includes('--pr-bg:#B08C62;'));
+  all((l, p) => { if (`${l}/${p}` !== 'paper/blue' && l !== 'survival') assert.deepEqual(skin(l, p, false), skin(l, p)); });
 });
 
 test('骰子：三色、没亮的数字、过了、没过，和网页算出来的一样', () => {

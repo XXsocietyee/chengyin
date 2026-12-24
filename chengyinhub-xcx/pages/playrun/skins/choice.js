@@ -56,10 +56,10 @@ const SLIP = {
 };
 
 // grounds[0] 是做题时的底，[1] 是答对翻过去的，再往后两张轮着用
-function choiceSkin(look, pal) {
+function choiceSkin(look, pal, dice) {
   const l = lookOf(look);
   const p = palOf(pal);
-  const c = row(look, pal);
+  const c = row(look, pal, dice);
   const m = material(l, c);
   const style = choiceStyle(l);
   if (style === 'choice-dot') return { style, light: c.light, ...DOT[l](c, m.strong) };

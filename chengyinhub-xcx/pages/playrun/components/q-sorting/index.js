@@ -17,6 +17,7 @@ Component({
     show: { type: Boolean, value: false },
     look: { type: String, value: 'stardust' },
     pal: { type: String, value: 'default' },
+    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，颜色跟着变
     reduced: { type: Boolean, value: false },
     data: { type: null, value: null },
     phase: { type: String, value: 'play' },
@@ -27,7 +28,7 @@ Component({
   data: { box: null, flat: false, hits: [], pins: null, ink: '', live: '' },
   observers: {
     'show, data, area': function () { this._sync(); },
-    'look, pal': function () { if (this._e) this._e.skin(this.properties.look, this.properties.pal); },
+    'look, pal, dice': function () { if (this._e) this._e.skin(this.properties.look, this.properties.pal, this.properties.dice); },
     reduced(on) { if (this._e) this._e.model.still(on); },
     receipt(r) { if (this._e) this._e.model.receive(fix(r), (norm(this.properties.data) || {}).done); },
     phase(p) { if (this._e && p === 'judging') this._e.model.waiting(); },
@@ -62,7 +63,7 @@ Component({
       const p = this.properties;
       this._data = d;
       this._e = createEngine({
-        canvas: c.canvas, area: p.area, look: p.look, pal: p.pal, reduced: p.reduced, data: d, receipt: fix(p.receipt), flat: this.data.flat, kept: this._kept,
+        canvas: c.canvas, area: p.area, look: p.look, pal: p.pal, dice: p.dice, reduced: p.reduced, data: d, receipt: fix(p.receipt), flat: this.data.flat, kept: this._kept,
         on: {
           answer: (answer) => this.triggerEvent('answer', { answer }),
           step: (s) => this.triggerEvent('step', s),

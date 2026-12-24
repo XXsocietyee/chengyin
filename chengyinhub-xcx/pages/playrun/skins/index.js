@@ -6,7 +6,7 @@ const { material } = require('./material.js');
 const { choiceSkin } = require('./choice.js');
 
 // 颜色和材质只从这里取。用法见同目录 README.md。
-// dice === false，或者 pal 带 -plain：这个主题没开掷骰，用故事页原来的颜色；不传就是掷骰的
+// dice === false：这个主题没开掷骰，用故事页原来的颜色；不传就是掷骰的
 function skin(look, pal, dice) {
   const l = lookOf(look);
   const p = palOf(pal);

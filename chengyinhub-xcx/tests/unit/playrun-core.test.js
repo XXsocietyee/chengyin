@@ -68,9 +68,9 @@ test('二十套的底和故事页一样，开没开掷骰都不跳色', () => {
   for (const style of LOOKS) {
     for (const palette of PALS) {
       assert.equal(skin(style, palette).bg.toUpperCase(), colorsFor({ style, palette, dice: true }).bg, `${style}/${palette}`);
-      assert.equal(skin(style, `${palette}-plain`).bg.toUpperCase(), colorsFor({ style, palette }).bg, `${style}/${palette} 没开`);
+      assert.equal(skin(style, palette, false).bg.toUpperCase(), colorsFor({ style, palette }).bg, `${style}/${palette} 没开`);
     }
   }
-  const s = skin('paper', 'blue-plain');
+  const s = skin('paper', 'blue', false);
   assert.ok(contrast(s.bg, s.acc) >= 4.5);
 });

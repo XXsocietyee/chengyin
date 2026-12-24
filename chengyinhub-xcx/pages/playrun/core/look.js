@@ -6,10 +6,7 @@ const PALS = ['default', 'red', 'yellow', 'blue', 'white'];
 const CHOICE = { stardust: 'choice-dot', survival: 'choice-dot', paper: 'choice', cyber: 'choice' };
 
 const lookOf = (v) => (LOOKS.includes(v) ? v : 'stardust');
-// 配色后面带 -plain：这个主题没开掷骰，颜色用故事页原来的（见 skins/row.js）。别处一律当原来那个配色
-const PLAIN = /-plain$/;
-const isPlain = (v) => PLAIN.test(v);
-const palOf = (v) => { const p = String(v || '').replace(PLAIN, ''); return PALS.includes(p) ? p : 'default'; };
+const palOf = (v) => (PALS.includes(v) ? v : 'default');
 const choiceStyle = (look) => CHOICE[lookOf(look)];
 
-module.exports = { LOOKS, PALS, lookOf, palOf, isPlain, choiceStyle };
+module.exports = { LOOKS, PALS, lookOf, palOf, choiceStyle };

@@ -68,18 +68,25 @@ test('没开掷骰的主题做题:纸本蓝、末世用故事页原来的颜色;
     const page = Object.assign({ data: { lookClass: cls, advancedPlay: { node: { nodeId: 1 } } }, setData(d) { Object.assign(this.data, d) } }, methods({ passed: () => false, lookOf: (c) => /look--(\w+)/.exec(c)[1], mineMap: () => ({}) }))
     Object.assign(page, { _quizAsk() {}, _quizFrom: (go) => go([]), _quizFeed: (q, kit) => kit, _quizHintOn: () => false, _quizWatch() {} })
     page._quizOpen('k', { type: 'CHOICE' }, 0)
-    return page.data.quiz.pal
+    return page.data.quiz
   }
-  const { skin } = require('../../pages/playrun/skins/index.js')
-  assert.equal(skin('paper', open('look--paper look-palette--blue')).bg, '#B08C62')
-  assert.equal(skin('paper', open('look--paper look-palette--blue look-dice')).bg, '#D2B286')
-  PALS.forEach((p) => ['stardust', 'paper', 'survival', 'cyber'].forEach((l) => {
-    const cls = `look--${l} look-palette--${p}`, c = LC.colorsFor({ style: l, palette: p.toUpperCase() })
-    const s = skin(l, open(cls)), on = skin(l, open(cls + ' look-dice'))
-    assert.equal(s.bg.toUpperCase(), c.bg, cls)
-    if (l === 'survival') assert.equal(s.acc.toUpperCase(), c.a, cls + ' 没开就不用橙')
-    assert.equal(on.acc, skin(l, p).acc, cls)
-  }))
+  const { colors } = require('../../pages/playrun/components/q-kit/colors.js')
+  const slip = require('../../pages/playrun/components/q-choice/engine/draw.js').palette
+  PALS.forEach((p) => ['stardust', 'paper', 'survival', 'cyber'].forEach((l) => ['', ' look-dice'].forEach((on) => {
+    const cls = `look--${l} look-palette--${p}${on}`, q = open(cls), c = LC.colorsFor({ style: l, palette: p.toUpperCase(), dice: !!on })
+    assert.deepEqual([q.look, q.pal, q.data.dice], [l, p, !!on], cls)
+    assert.equal(colors(l, p, q.data.dice).bg.toUpperCase(), c.bg, cls)
+    assert.equal(slip(l, p, q.data.dice).bg.toUpperCase(), c.bg, cls + ' 竹简')
+    if (l === 'survival') assert.equal(colors(l, p, q.data.dice).acc.toUpperCase(), c.a, cls)
+  })))
+  const shell = read('pages/playrun/components/q-shell/index.wxml').match(/<q-[a-z]+ [^>]*>/g)
+  assert.equal(shell.length, 9)
+  shell.forEach((t) => {
+    const name = /<(q-[a-z]+)/.exec(t)[1]
+    assert.match(t, / dice="\{\{dice\}\}"/, name)
+    assert.match(read(`pages/playrun/components/${name}/index.js`), /\n    dice: \{ type: Boolean, value: true \}/, name)
+  })
+  assert.match(read('pages/playrun/components/q-shell/index.js'), /const dice = !!\(p\.run && p\.run\.enabled\) \|\| !!d\.dice/)
 })
 
 test('没配配色、配色读不懂时,开了掷骰按默认那一档', () => {

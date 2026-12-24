@@ -36,11 +36,11 @@ this.setData({ vars: skinVars(look, pal) });
 ## 画布
 | 函数 | 给什么 |
 |---|---|
-| `skin(look, pal, dice)` | `dice` 给 `false`，或者 `pal` 写成 `blue-plain`：这个主题没开掷骰，用故事页原来的颜色（`row.js`）；不传就是掷骰的。上面全部，加 `die`、`dieOk`、`dieNo`（各是 `[底, 数字, 棱]`） |
+| `skin(look, pal, dice)` | `dice` 给 `false`：这个主题没开掷骰，用故事页原来的颜色（`row.js`）；不传就是掷骰的。上面全部，加 `die`、`dieOk`、`dieNo`（各是 `[底, 数字, 棱]`） |
 | `dieLook(look, pal)` | 立体骰子没亮时的全部颜色和里面的光，字段和网页 `DSKIN.look()` 一样 |
 | `dieResult(die, passed)` | 掷完的三色 |
 | `luckTone(look, n)` | n 颗幸运时那几面的颜色；满 5 颗 `gold` 为真；没有给 `null` |
-| `choiceSkin(look, pal)` | 选择题。`style` 是 `choice-dot` 就用 `grounds`（一张张底），是 `choice` 就用 `sheet ink mark wire` |
+| `choiceSkin(look, pal, dice)` | 选择题。`style` 是 `choice-dot` 就用 `grounds`（一张张底），是 `choice` 就用 `sheet ink mark wire` |
 
 ## 字体名
 网络字体要用这两个名字注册：文楷 `CyWenKai`（故事页已在用），毛笔字 `CyMaShan`（马善政）。没下到就是系统楷体。
