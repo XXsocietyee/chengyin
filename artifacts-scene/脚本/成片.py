@@ -10,7 +10,7 @@ def grade(p):
     return np.clip(y + r[..., None] * .0085 * (1 - y.mean(-1, keepdims=True)), 0, 1)
 def layer(p):
     u = cv2.imread(p, -1).astype('f4') / 255; h, w = u.shape[:2]; k = w / 390; m = np.ones((h, w), 'f4'); R = 47; yy, xx = np.mgrid[:h, :w] / k      # 截图外框的圆角不要
-    cx, cy = np.clip(xx, R, 390 - R), np.clip(yy, R, 867 - R); m[np.hypot(xx - cx, yy - cy) > R - 2.5] = 0; m = np.where((xx < 60) & (yy > 14) & (yy < 40), np.where(np.hypot(xx - cx, yy - cy) > R - 2.5, 0, m), m); u[..., 3] *= m; return u
+    cx, cy = np.clip(xx, R, 390 - R), np.clip(yy, R, 867 - R); m[np.hypot(xx - cx, yy - cy) > R - 5] = 0; m = np.where((xx < 60) & (yy > 14) & (yy < 40), np.where(np.hypot(xx - cx, yy - cy) > R - 5, 0, m), m); u[..., 3] *= m; return u
 def over(b, u, sh=None):
     a = u[..., 3:]; c = u[..., :3] * (sh if sh is not None else 1); return b * (1 - a) + c * a
 B, E, D, O = sys.argv[1:5]; save = lambda n, y, q=95: cv2.imencode('.jpg', (np.clip(y, 0, 1) * 255 + .5).astype('u1'), [1, q])[1].tofile(O + '/' + n)
