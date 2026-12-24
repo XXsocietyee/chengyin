@@ -230,7 +230,7 @@ class DiceRunRulesTest {
         assertFalse(bare.has("q") || bare.has("ok") || bare.has("no"));
         refused("最多 60 字", side(spell.replace("票根上写着什么", zi(61))));
         refused("最多 300 字", side(spell.replace("她在等你。", zi(301))));
-        refused("最多 60 字", side(spell.replace("再想想。", zi(61))));
+        refused("最多 300 字", side(spell.replace("再想想。", zi(301))));
     }
 
     @Test
@@ -285,7 +285,7 @@ class DiceRunRulesTest {
         assertTrue(read(side(question("order"))).sideHints.isEmpty());
         assertFalse(clean(side(question("order"))).toString().contains("hints"));
         refused("最多两条", side(asked.replace("\"\"", "\"多一条\"")));
-        refused("60", side(asked.replace("再看钟", zi(61))));
+        refused("120", side(asked.replace("再看钟", zi(121))));
     }
 
     @Test

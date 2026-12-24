@@ -195,7 +195,7 @@ public class CmsTopic extends BaseEntity
     /** 从主题模板复制出的谱系；模板本体与普通主题为 NULL。 */
     private Long sourceTemplateTopicId;
 
-    /** 城市 adcode（城市级 6 位，如 310100）；NULL = 未标注城市，不得推断。 */
+    /** 城市 adcode（城市级 6 位，如 310100）；NULL = 未标注城市；只有发布时按第一站的位置填，作者填过的不动，别处不得推断。 */
     private String cityCode;
 
     /** 首页发现只读派生字段（不落库）：档位/难度、城市名、单人可玩标记与聚合均分。 */
