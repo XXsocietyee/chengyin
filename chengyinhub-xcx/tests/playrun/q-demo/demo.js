@@ -11,4 +11,6 @@ const scenes = {
   spell3: mount({ name: 'spell', walk: true, kit: { type: 'hangman', inputMode: 'pool', title: '登记簿封皮上写着什么？', slots: Array.from('失物招领处').map((c, i) => ({ i, kind: [1, 3, 4].includes(i) ? 'BLANK' : 'PREFILLED', ch: [1, 3, 4].includes(i) ? '' : c })), pool: ['物', '领', '处', '牌', '人', '头'], letterPool: null } }),
 };
 [3, 4, 5, 6].forEach((n) => { scenes[`dot${n}`] = mount({ name: 'choice-dot', kit: { options: TEXT.slice(0, n).map((t, i) => ({ id: `o${i + 1}`, t })) } }); });
+// 竹简三行字；星尘、末世同一道题是句号
+['choice', 'choice-dot'].forEach((name) => { scenes[`three-${name}`] = mount({ name, walk: true, kit: { title: '她为什么一直没来拿？', options: ['她早就忘了这件事', '她找不到这间屋子', '她以为带子没送到'].map((t, i) => ({ id: `o${i + 1}`, t })) } }); });
 module.exports = { scenes, M };

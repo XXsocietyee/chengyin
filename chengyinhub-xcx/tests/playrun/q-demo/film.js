@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// 连续帧和停稳的样子，2 倍。node tests/playrun/q-demo/film.js spell|touch|still|dot --out 目录 --fonts 网页的字体目录 [--before 改以前那一份 chengyinhub-xcx]
+// 连续帧和停稳的样子，2 倍。node tests/playrun/q-demo/film.js spell|touch|still|dot|bamboo|bamboo-touch|bamboo-still|bamboo-before|bamboo-dot --out 目录 --fonts 网页的字体目录 [--before 改以前那一份 chengyinhub-xcx]
 // 先跑 node tests/playrun/m5-0/gen.js（改以前那一份也要跑）。
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -59,6 +59,24 @@ async function strip(look, scene, list, touch, reduced) {
   }
   await p.close(); return out;
 }
+// 竹简：点一条没选成，手停 2 秒开始。时刻从松手那一刻算。句号（星尘、末世）没改，拍的是没碰以前原来就有的那一下，时刻从它开始算
+const SLIP = [1900, 2100, 2200, 2300, 2400, 2500, 2650, 2800, 2900, 3000, 3100, 3300, 7400, 7650];
+const ROLL = [0, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800];
+const finger = (p, i, up) => p.evaluate(([k, u]) => { const c = window.SHOT.live.kid(), q = c.m.g.rows[k], t = { identifier: 1, clientX: 195, clientY: q.y + c.m.height(q) / 2 }; c[u ? 'onUp' : 'onDown']({ touches: u ? [] : [t], changedTouches: [t] }); }, [i, up]);
+async function slip(root, look, { say = '', touch, reduced, pick = 1 }) {
+  const p = await open(root, 'three-choice', look, 390, 867, reduced), out = [], clip = { x: 0, y: 200, width: 390, height: 667 };
+  await p.go(4600); await finger(p, pick); await p.go(80); await finger(p, pick, true);
+  let t = 0; const to = async (ms) => { await p.go(ms - t); t = ms; };
+  for (const ms of touch ? [2300, 2500, 2600] : SLIP) { await to(ms); out.push([`${say}${LOOKS[look]} ${ms} 毫秒`, await p.shot(clip)]); }
+  if (touch) { await finger(p, pick); for (const ms of [2616, 2650, 2700, 2750, 2850, 3000]) { await to(ms); out.push([`手碰上来 ${ms - 2600} 毫秒`, await p.shot(clip)]); } }
+  await p.close(); return out;
+}
+async function roll(look) {
+  const p = await open(HERE, 'three-choice-dot', look, 390, 867), out = [];
+  for (let i = 0; i < 400 && !(await p.evaluate(() => { const k = window.SHOT.live.kid(); return !!(k && k.scene && k.scene.g.show && k.scene.g.show.t >= 0); })); i += 1) await p.go(50);
+  let t = 0; for (const ms of ROLL) { if (ms > t) await p.go(ms - t); t = ms; out.push([`${LOOKS[look]} 原有的 ${ms} 毫秒`, await p.shot()]); }
+  await p.close(); return out;
+}
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--force-color-profile=srgb'] });
@@ -67,6 +85,11 @@ async function strip(look, scene, list, touch, reduced) {
   if (what === 'spell3') await sheet('示范-三个空', FILM.length, await Promise.all(L.map((l) => strip(l, 'spell3', ['物', '领', '处']))), 190);
   if (what === 'touch') await sheet('示范-手碰上来', 9, await Promise.all(L.map((l) => strip(l, 'spell', ['渡', '口'], true))), 240);
   if (what === 'still') await sheet('示范-减弱动态', FILM.length, await Promise.all(L.map((l) => strip(l, 'spell', ['渡', '口'], false, true))), 190);
+  if (what === 'bamboo') await sheet('竹简-示范', SLIP.length, await Promise.all(['paper', 'cyber'].map((l) => slip(HERE, l, {}))), 190);
+  if (what === 'bamboo-touch') await sheet('竹简-手碰上来', 9, await Promise.all(['paper', 'cyber'].map((l) => slip(HERE, l, { touch: true }))), 240);
+  if (what === 'bamboo-still') await sheet('竹简-减弱动态', SLIP.length, await Promise.all(['paper', 'cyber'].map((l) => slip(HERE, l, { reduced: true }))), 190);
+  if (what === 'bamboo-before') await sheet('竹简-城市改前改后', SLIP.length, await Promise.all([[path.resolve(BEFORE), '改前 '], [HERE, '改后 ']].map(([r, say]) => slip(r, 'cyber', { say }))), 190);
+  if (what === 'bamboo-dot') await sheet('句号-原有的示范', ROLL.length, await Promise.all(['stardust', 'survival'].map(roll)), 190);
   if (what === 'dot') for (const [w, h] of [[390, 867], [360, 800], [320, 693]]) {
     const rows = [];
     for (const [root, say] of [[path.resolve(BEFORE), '改前'], [HERE, '改后']]) for (const look of ['stardust', 'survival']) {
