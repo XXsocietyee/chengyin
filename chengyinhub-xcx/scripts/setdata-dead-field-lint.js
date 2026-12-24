@@ -10,15 +10,18 @@
  * roamMapA11y、最后落到 `<free-map accessibility-label="{{roamMapA11y}}">`。
  *
  * ★ 所以本门禁最重要的一条判据是:「wxml 里出现过」≠「屏幕上看得见」。
- *   只落在 aria-* / accessibility-* / alt / title 这类只喂读屏器的属性,或只落在
+ *   只落在 accessibility-* / alt / title 这类只喂读屏器的属性,或只落在
  *   data-* / id 这类只喂事件与框架的属性,或只当 prop 传给一个**自己压根不消费它**的
  *   自定义组件 —— 这三种一律不算"已消费",单独成类报出来,不许直接判过。
+ *
+ *   例外只有 canvas 上的 aria-label:画在画布上的骰子、宠物没有文字节点,那一句就是给读屏器念的,
+ *   算用到(2026-12-23)。组件的 accessibility-label、别的 aria-* 不放行。
  *
  * 分类:
  *   A1 完全死       wxml 零引用,js 也不从 this.data 读它 —— 纯粹白 setData
  *   A2 只当内部状态  wxml 零引用,但 js 自己读 this.data.X —— 不上屏,应该放实例属性而不是 setData
  *                   (goal 就是这类:被 js 拼成读屏文案,从没直接上屏)
- *   B1 只进无障碍属性 全部引用落在 aria- / accessibility- / alt / title —— 读屏器听得到,眼睛看不见
+ *   B1 只进无障碍属性 全部引用落在 aria- / accessibility- / alt / title(canvas 的 aria-label 除外) —— 读屏器听得到,眼睛看不见
  *   B2 只进非渲染属性 全部引用落在 data- / id / wx:key —— 只喂事件和框架,不渲染成内容
  *   C  传给不消费它的组件 全部引用是自定义组件的 prop,而该组件自己的 wxml/js 从不读这个 prop
  *
@@ -68,6 +71,7 @@ function classifyRefs(refs, usingByFile) {
     // 是货真价实的消费。★ 这里踩过一次:早先把 <cy-empty wx:elif="{{!loaded}}"> 的 wx:elif
     // 当成自定义组件的 prop 去问「组件消费了吗」,答案当然是没有,于是 99 个字段被误报成 C 类。
     if (/^wx:/.test(r.attr) || /^model:/.test(r.attr) || r.attr === 'hidden' || r.attr === 'class' || r.attr === 'style') return null;
+    if (r.attr === 'aria-label' && r.tag === 'canvas') return null;   // 画布上没有文字节点,这一句就是画的内容念给读屏器听
     if (S.isNonRenderingAttr(r.attr)) { nonRendering.push(r); continue; }
     const using = usingByFile.get(r.file);
     const base = using && using.get(r.tag);
@@ -186,6 +190,7 @@ function runSelfTest() {
     '    this.setData({ deadProp: 7, livePropX: 8 });',
     '    this.setData({ viaBehaviorLive: 9, viaBehaviorDead: 10, viaBehaviorUnmounted: 11, viaBehaviorCommentTrap: 12 });',
     '    this.setData({ xrW: 1, plainW: 2, xrFoo: 3 });',
+    '    this.setData({ spoken: "骰子停在 7", spokenState: true, spokenToSilent: 1, spokenNever: 2, spokenOnView: 3 });',
     '  },',
     '  useGoal() { return this.data.goal; },',
     '})',
@@ -207,6 +212,11 @@ function runSelfTest() {
     '<commenttrapb-cmp via-behavior="{{viaBehaviorCommentTrap}}" />',
     '<xrc-cmp width="{{xrW}}" foo="{{xrFoo}}" />',
     '<plainw-cmp width="{{plainW}}" />',
+    '<canvas aria-label="{{spoken}}"></canvas>',
+    '<view aria-disabled="{{spokenState}}"></view>',
+    '<silent-cmp aria-label="{{spokenToSilent}}" />',
+    '<view aria-label="{{spokenOnView}}"></view>',
+    '<!-- <view aria-label="{{spokenNever}}"></view> -->',
     '<!-- <view>{{reco.list}}</view> -->',
   ].join('\n');
   fs.writeFileSync(path.join(dir, 'index.wxml'), wxml);
@@ -247,6 +257,11 @@ function runSelfTest() {
     '红 A1:reco 只出现在注释里 ⇒ 完全死': verdict('reco') === 'A1',
     '红 A2:goal 零 wxml 引用但 js 读 this.data.goal': verdict('goal') === 'A2',
     '红 B1:roamMapA11y 只进 accessibility-label': verdict('roamMapA11y') === 'B1',
+    '绿:canvas 的 aria-label 念得到 ⇒ 算用到': verdict('spoken') === 'PASS',
+    '红 B1 负控:别的 aria-* 不放行': verdict('spokenState') === 'B1',
+    '红 B1 负控:组件上的 aria-label 不放行': verdict('spokenToSilent') === 'B1',
+    '红 B1 负控:view 上只剩 aria-label 仍要报': verdict('spokenOnView') === 'B1',
+    '红 A1 负控:aria-label 写在注释里 ⇒ 仍是完全死': verdict('spokenNever') === 'A1',
     '红 B2:onlyDataAttr 只进 data-x': verdict('onlyDataAttr') === 'B2',
     '红 C:deadProp 传给了不消费它的组件': verdict('deadProp') === 'C',
     '绿 C 反面:livePropX 组件真消费 ⇒ 放行': verdict('livePropX') === 'PASS',
@@ -308,4 +323,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { lintRepo, keyOf, CLASS_LABEL };
+module.exports = { lintRepo, keyOf, classifyRefs, CLASS_LABEL };

@@ -1,0 +1,10 @@
+<!-- 只给对照图用，不进包。最下面是网页故事页同一毫秒的底图；上面是真的较量、开局、分点、恢复球；返回和标题是故事页自己的样子（cy-back.wxss），时间和胶囊是系统的，用网页那一份代替。 -->
+<view class="pg">
+  <view class="pg__in" style="{{lean}}"><view class="pg__in pg__bg"></view></view>
+  <view wx:if="{{ball}}" class="pg__in" style="{{petLean}}"><view class="pg__in {{quake ? 'pg--' + quake : ''}}"><run-pet id="pet" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="ball" /></view></view>
+  <run-duel wx:if="{{duel}}" id="run-duel" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{duel}}" result="{{duel}}" data="{{duelData}}" bind:act="onAct" bind:done="onDone" />
+  <run-open wx:if="{{duel && step}}" id="run-open" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{duel}}" data="{{openData}}" geo="{{geo}}" bind:cue="onCue" />
+  <run-ball wx:if="{{ball}}" id="ball" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{ball}}" data="{{null}}" geo="{{geo}}" bind:cue="onCue" />
+  <view class="cyb cyb--at pg__back" style="{{back}}"></view><text class="cyb-t pg__t" style="{{back}}">最后一件失物</text>
+  <view class="pg__sys"></view>
+</view>

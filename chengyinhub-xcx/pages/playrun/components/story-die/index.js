@@ -16,7 +16,7 @@ Component({
   lifetimes: {
     attached() { this._live = true; this._hint = { on: null, last: null }; this._sync(); },
     ready() { this._ready = true; this._watch(); },
-    detached() { this._live = false; this._unwatch(); clearTimeout(this._hintT); clearTimeout(this._doneT); clearTimeout(this._growT); },
+    detached() { this._live = false; this._unwatch(); clearTimeout(this._hintT); clearTimeout(this._doneT); clearTimeout(this._growT); clearTimeout(this._seenT); },
   },
   pageLifetimes: {
     hide() { this._seeDie(false); },
@@ -89,7 +89,8 @@ Component({
     _seen() {
       if (this._told1 || !this.data.v || this.data.v.slot !== 'idle') return;
       this._told1 = true;
-      this.fireAct('mid-seen');
+      // 网页 run.js:54：露出来以后再等 700 毫秒，还在、还没掷才说
+      this._seenT = setTimeout(() => { if (this._live && this.data.v && this.data.v.slot === 'idle') this.fireAct('mid-seen'); }, M.SEEN);
     },
     _seeDie(on) {
       const h = this._hint;

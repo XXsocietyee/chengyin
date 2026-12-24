@@ -47,9 +47,9 @@ function createNudge({ clock, play, still, delay = 5000, length = 1400, reduced 
   };
 
   return {
-    // 这一步开始了，马上示范
-    start() {
-      if (state !== 'on') run(0);
+    // 这一步开始了，马上示范；first：隔多少毫秒再开始
+    start(first = 0) {
+      if (state !== 'on') run(first);
     },
     // 手碰到了：立刻放回原位，重新数五秒
     touch() {

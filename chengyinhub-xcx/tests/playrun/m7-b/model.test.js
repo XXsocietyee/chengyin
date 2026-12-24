@@ -12,7 +12,7 @@ test('做完的站：答案只认传进来的，缺了就留空', () => {
 });
 test('错过几次、一次答对：只认数字和真假，别的当没给；最多九个口', () => {
   const v = (x) => { const r = echo.view(Object.assign({ kind: 'text', answer: '渡口' }, x)); return [r.misses, r.clean]; };
-  assert.deepEqual([v({}), v({ misses: 2, clean: false }), v({ misses: 0, clean: true }), v({ misses: 30 }), v({ misses: -1, clean: 1 }), v({ misses: '2' })], [[null, null], [2, false], [0, true], [9, null], [null, null], [null, null]]);
+  assert.deepEqual([v({}), v({ misses: 2, clean: false }), v({ misses: 0, clean: true }), v({ misses: 30 }), v({ misses: -1, clean: 1.5 }), v({ clean: .5 }), v({ misses: '2' })], [[null, null], [2, false], [0, true], [9, null], [null, null], [null, .5], [null, null]]);
   const s = side.view({ state: 'done', answer: '渡口', misses: 1, clean: false }); assert.deepEqual([s.misses, s.clean], [1, false]);
 });
 test('圆记号的画法：四主题缺几个口就擦几下，一次答对才画圈', () => {

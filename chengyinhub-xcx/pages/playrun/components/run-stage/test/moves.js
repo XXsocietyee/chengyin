@@ -26,7 +26,7 @@ const MOVES = {
   'run-pet': () => [act('宠物', 'pet.tap')],
   'run-pet-mode': (d, run) => (run.road.now && !run.deeds.includes(run.road.now) ? [act('玩赢', 'pet.play', { stop: run.road.now })] : []).concat(done('回到故事')),
   'q-shell': quiz,
-  'run-feel': (d) => [done('', { id: d.event && d.event.id })],
+  'run-feel': (d) => (d.event ? [done('', { id: d.event.id })] : []),
   'story-ending': (d) => (d.part === 'solo' ? [done('继续')] : [act('收下', 'memento')]),
   'run-card': () => [act('分享', 'share'), act('再走一条线', 'again')],
 };

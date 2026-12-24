@@ -1,0 +1,2 @@
+.host { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.fx-story__compass { position: absolute; left: 31rpx; top: 190rpx; width: 100rpx; height: 100rpx; }

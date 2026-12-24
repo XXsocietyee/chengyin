@@ -16,7 +16,7 @@ function Scene(o) {
   const k = area.w / 390;                    // 设计宽 390 → 这台手机
   const st = stage(canvas, { w: area.w, h: area.h, dpr: area.dpr });
   const clock = Clock(o.clock ? { clock: o.clock } : { canvas });
-  const S = pack(colors(o.look, o.pal), o.look, st.dpr * k);
+  const S = pack(colors(o.look, o.pal, o.dice), o.look, st.dpr * k);
   const meter = st.make2d(1, 1);
   S.mc = meter ? meter.ctx : st.ctx;
   let dead = false;
@@ -25,7 +25,7 @@ function Scene(o) {
   let still = false;                         // 字已经交给页面
   let keysAt = '';
   const g = Dot({
-    S, data: o.data, H: area.h / k, top: area.top / k, reduced: o.reduced, receipt: o.receipt,
+    S, data: o.data, H: area.h / k, top: area.top / k, foot: o.data.multi ? (area.h - area.bottom) / k : 0, reduced: o.reduced, receipt: o.receipt, keep: o.keep,
     emit(name, x) {
       if (dead) return;
       if (name === 'tone') { const G = x < 0 ? { b: '', f: S.C.ink } : ground(S, x); o.on('tone', { bg: G.b, ink: G.f, dark: dark(G.b || S.bg), ms: 0 }); } else if (name === 'settle') {
@@ -37,8 +37,8 @@ function Scene(o) {
   const line = (w) => ({ t: w.t, x: w.x * k, y: w.y * k, z: w.z * k, lh: w.lh * k, col: w.col, sw: S.hv ? w.z * k * S.hv : 0 });
   function keys() {
     const on = g.ph === 'play' || g.ph === 'in';
-    const L = on ? g.live().map((q) => { const p = g.arm === q ? [195, g.C + g.RH, g.r] : g.pos(q); return { i: q.i, x: (p[0] - p[2]) * k, y: (p[1] - p[2]) * k, d: p[2] * 2 * k, t: q.t, on: g.arm === q }; }) : [];
-    const id = L.map((b) => `${b.i}${b.on}${Math.round(b.x)}${Math.round(b.y)}`).join();
+    const L = on ? g.live().map((q) => { const p = g.arm === q ? [195, g.C + g.RH, g.r] : g.pos(q); return { i: q.i, x: (p[0] - p[2]) * k, y: (p[1] - p[2]) * k, d: p[2] * 2 * k, t: q.on ? `已选，${q.t}` : q.t, on: g.arm === q }; }) : [];
+    const id = L.map((b) => `${b.i}${b.on}${b.t}${Math.round(b.x)}${Math.round(b.y)}`).join();
     if (id !== keysAt) { keysAt = id; o.on('keys', L); }
   }
   function frame(dt) {
@@ -82,7 +82,9 @@ function Scene(o) {
     up: act(() => g.up()),
     cancel: act(() => g.up(true)),
     tap: act((i) => g.tap(i)),
+    choose: act((i) => g.choose(i)),
     demo: act(() => g.demo()),
+    submit: act(() => { if (g.many) g.many.submit(); }),
     skip: act(() => { g.skip(); g.moving = true; }),
     receipt: act((r, phase) => g.receipt(r, phase)),
     update: act((d) => g.update(d)),

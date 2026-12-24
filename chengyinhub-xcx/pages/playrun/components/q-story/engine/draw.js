@@ -20,7 +20,7 @@ const hintInk = (look, pal, C) => (C.lt && skin(look, pal).tipText) || mixHex(lo
 function createDraw(o) {
   const { gl, W, top } = o;
   const tall = o.H - top;
-  const C = colors(o.look, o.pal);
+  const C = colors(o.look, o.pal, o.dice);
   const hint = hintInk(o.look, o.pal, C);
   const cy = o.look === 'cyber';
   const R = [W, tall];

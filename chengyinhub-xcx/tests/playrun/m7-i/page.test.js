@@ -82,9 +82,10 @@ test('把滚动交给组件：WebView 不给 top；Skyline 没有背景层时自
   assert.equal(got[1].top, w.page._skyTop); assert.ok(w.page._skyGx && w.page._skyGy && w.page._skyBound)
 })
 
-test('分包来得慢、先给了正文：图照原来的样子，到了以后重铺也不再盖上', async (t) => {
-  let give; const pack = new Promise((r) => { give = r }), w = await enter({ rolls: [15], pack }); t.after(() => w.close()); await tapStart(w); await w.until(() => w.page.data.chapterParas.length, '等久了先给正文', 5000)
-  assert.equal(picShown(w), 0); assert.equal(oldCover(w), 1); give(); await w.until(() => w.page.data.dice.ready, '分包到了'); w.page.openChapterFull(); await sleep(30); assert.equal(picShown(w), 0); assert.equal(oldCover(w), 1)
+test('分包来得慢：等它，正文不先露；掷完分完再读，章首图照样盖着', async (t) => {
+  let give; const pack = new Promise((r) => { give = r }), w = await enter({ rolls: [15], pack }); t.after(() => w.close()); w.page.startStoryIntro(); await sleep(400)
+  assert.equal(w.page.data.chapterParas.length, 0); assert.equal(w.page.data.dice.plain, undefined); assert.equal(w.page.data.storyIntro.show, true, '还没有别的可看，出发页先别撤')
+  give(); await w.until(() => w.scene === 'open', '骰子到了'); await opening(w); await w.until(() => w.page.data.order === 'read', '正文'); assert.equal(picShown(w), 1); assert.equal(oldCover(w), 0)
 })
 
 test('走完的人重进、分包没下来：通关页打开，出发页不垫在底下', async (t) => {
@@ -97,7 +98,7 @@ test('第一次进来：出发页没有「接着上次」', async (t) => {
   w.page.onDiceBack(); assert.equal(w.page.data.storyIntro.out, false, '没有这一行时按不动')
 })
 
-test('同一台手机再进来：多一个「接着上次」，点了不飞路线，回到读到的那一段，点数从服务器来', async (t) => {
+test('同一台手机再进来：多一个「接着上次」，点了不飞路线，从这一章的章首读起，点数从服务器来', async (t) => {
   const a = await enter({ rolls: [15] }); await tapStart(a); await opening(a); await a.stop()
   const line = a.page.data.chapterParas.filter((p) => p.kind === 'text').pop(); a.page._saveReadingPos(line); await sleep(2100)
   const stat = a.run.stat, start = a.run.start
@@ -105,16 +106,16 @@ test('同一台手机再进来：多一个「接着上次」，点了不飞路�
   assert.equal(b.stage.c, null, '出发页底下就开局了'); assert.equal(states(b), 1)
   b.page.loadData(false); await sleep(60); assert.equal(b.page.data.storyIntro.show, true); assert.equal(b.stage.c, null, '重读一次就在底下开局')
   let flew = 0; b.page._flyStart = () => { flew += 1; return false }
-  await tapStart(b, true); await b.until(() => b.page.landed.length, '落位'); assert.equal(flew, 0)
-  assert.deepEqual(b.page.landed, ['chapter-block-' + line.i]); assert.deepEqual(b.run.stat, stat); assert.deepEqual(b.run.start, start); assert.equal(b.scene, 'story')
+  await tapStart(b, true); await b.until(() => b.scene === 'story' && b.page.data.chapterParas.length, '进故事'); await sleep(60); assert.equal(flew, 0)
+  assert.deepEqual(b.page.landed, [], '网页从章首开始（echo.js resume），不落到上次那一段'); assert.deepEqual(b.run.stat, stat); assert.deepEqual(b.run.start, start); assert.equal(b.scene, 'story')
   assert.ok(!b.log.some((l) => /^POST .*\/(start|points|roll)$/.test(l)), '又掷了一次')
   b.page.loadData(false); await sleep(100); assert.equal(b.page.data.storyIntro.show, false, '同一次进来又出了一遍出发页')
 })
 
-test('换了手机：本机没有记录，落到服务器说做完的最后一站', async (t) => {
+test('换了手机：本机没有记录，也从这一章的章首读起', async (t) => {
   const a = await enter({ rolls: [15] }); await tapStart(a); await opening(a); await a.stop(); a.close()
   const b = await enter({ user: a.user, done: a.done }); t.after(() => b.close()); await b.until(() => backShown(b), '接着上次')
-  await tapStart(b, true); await b.until(() => b.page.landed.length, '落位'); assert.deepEqual(b.page.landed, ['chapter-game-9001'])
+  await tapStart(b, true); await b.until(() => b.scene === 'story' && b.page.data.chapterParas.length, '进故事'); await sleep(60); assert.deepEqual(b.page.landed, [])
 })
 
 test('掷了一半走开：点「接着上次」接着问要不要重掷', async (t) => {
@@ -138,7 +139,8 @@ test('没开掷骰的主题：不多节点、不发请求、不取分包，正�
   const d = await enter({ topic: 1, rolls: [15] }); await tapStart(d); await opening(d)
   const strip = (l) => l.map((p) => [p.kind, p.text, p.url]); assert.deepEqual(strip(a.page.data.chapterParas), strip(d.page.data.chapterParas)); d.close()
   const text = strip(a.page.data.chapterParas); await a.page.openChapterFull(); assert.deepEqual(strip(a.page.data.chapterParas), text)
-  a.close(); assert.equal(fetched.length, n + 1)
+  a.close(); assert.deepEqual([...new Set(fetched.slice(n))].sort(), ['../../playrun/core/fonts.js', '../../playrun/entry.js'], '开了掷骰的只取这两份：出发页先下手写字和纸本的字，再取骰子')
+  assert.equal(fetched[n], '../../playrun/core/fonts.js'); assert.equal(fetched.slice(n).filter((x) => x.endsWith('/entry.js')).length, 1)
 })
 
 test('没开掷骰的主题重进：和现在一样直接进故事', async (t) => {
@@ -147,5 +149,5 @@ test('没开掷骰的主题重进：和现在一样直接进故事', async (t) =
 })
 
 test('别的行不动：新节点都写在原行里，index.wxml 行数不变', () => {
-  const l = wxml.split('\n'); assert.equal(l.findIndex((x) => x.includes('<story-pic')), 259); assert.equal(l.findIndex((x) => x.includes('bindtap="onDiceBack"')), 583); assert.equal(l.length, 2124); assert.match(l[2121], /id="diceStage"/)
+  const l = wxml.split('\n'); assert.equal(l.findIndex((x) => x.includes('<story-pic')), 247); assert.equal(l.findIndex((x) => x.includes('bindtap="onDiceBack"')), 402); assert.equal(l.length, 1943); assert.match(l[1940], /id="diceStage"/)
 })

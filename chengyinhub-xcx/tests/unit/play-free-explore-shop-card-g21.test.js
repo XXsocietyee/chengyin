@@ -6,7 +6,7 @@ const path = require('node:path')
 const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
-const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
+const wxml = require('../lib/play-wxml').playWxml()
 const wxss = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxss'), 'utf8')
 
 test('本店权益紧跟店铺,排在玩法之前;到店三步说明已删(F08)', () => {

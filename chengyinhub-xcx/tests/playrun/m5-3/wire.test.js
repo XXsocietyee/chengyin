@@ -49,7 +49,7 @@ async function boot(o) {
     const d = { data: v.data, receipt: v.receipt, phase: v.phase, show: v.open };
     const ch = Object.keys(d).filter((k) => JSON.stringify(d[k]) !== JSON.stringify(c.data[k]));
     Object.assign(c.data, d);
-    if (ch.includes('data') || ch.includes('show')) def.observers['show, look, pal, reduced, area, data.**'].call(c);
+    if (ch.includes('data') || ch.includes('show')) def.observers['show, look, pal, dice, reduced, area, data.**'].call(c);
     if (ch.includes('receipt') || ch.includes('data')) def.observers['receipt, data'].call(c, d.receipt);
     if (ch.includes('phase')) def.observers.phase.call(c, d.phase);
   };
@@ -184,7 +184,7 @@ const A = {
     await w.run(0.6);
     await w.push('r1', 'l1');
     w.c.data.pal = 'red';
-    def.observers['show, look, pal, reduced, area, data.**'].call(w.c);
+    def.observers['show, look, pal, dice, reduced, area, data.**'].call(w.c);
     await tick(); await tick(); await w.run(0.5);
     let { g } = w.c.r.m;
     assert.ok(g.R[0].ok && g.R[1].t && g.R[1].sent && !g.R[1].tv);
