@@ -1,0 +1,60 @@
+/* 输赢大字和输了那句：真的状态机、真的骰子、真的输赢那一段，一格一格量。 */
+'use strict';
+const test = require('node:test'), A = require('node:assert/strict'), { rig } = require('../../run-duel/test/rig.js'), { createServer, CASES } = require('../../run-duel/demo.js'), { BIG, BEAT } = require('../../run-duel/engine/beat.js');
+const { words, WORDS } = require('../../../core/pet-words.js'), { inkOf } = require('../engine/word.js'), { contrast, lum } = require('../../../skins/index.js'), { lightOf } = require('../engine/skin.js');
+const SLOT = { first: 'start', mid: 'mid', end: 'end' }, SIZES = [[320, 568, 0], [390, 844, 34], [390, 867, 34]];
+const deal = (c, o) => { const v = createServer(c), run = v.state(); if (c.bare) run.clue = null; return Object.assign(rig(Object.assign({ kind: c.kind, run, net: (t, p) => { const r = v.act(t, p); if (c.bare) r.clue = null; return { ms: 100, run: r }; } }, o)), { v }); };
+const box = (x, y, w, h) => [x, y, x + w, y + h], hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], px = (s, k) => +new RegExp(k + ':([\\d.]+)px').exec(s)[1];
+/* 这一刻画面上各样东西占哪儿。骰子、宠物跟着镜头放大 */
+function scene(x) {
+  const g = x.s.geo(), l = /origin:([-\d.]+)px ([-\d.]+)px;transform:translateY\(([-\d.]+)px\) scale\(([\d.]+)/.exec(x.view.lens || ''), [ox, oy, up, z] = l ? l.slice(1).map(Number) : [0, 0, 0, 1], at = (a, b, w, h) => box((a - ox) * z + ox, (b - oy) * z + oy + up, w * z, h * z), o = {};
+  for (const k of ['die', 'rival']) o[k] = at(g[k].x - g[k].r, g[k].y - g[k].r, g[k].r * 2, g[k].r * 2);
+  o.pet = at(g.pet.x - g.pet.w / 2, g.pet.t, g.pet.w, g.pet.h);
+  const b = x.s.ui.bub; if (b.on && b.w) o.bub = box(b.x - b.w / 2, b.y, b.w, b.h); if (x.view.ask) o.ask = box(0, x.H - x.safe - 122, x.W, 88);
+  const q = x.view.big; if (q) { const f = px(q.a, 'font-size'), w = Math.max([...q.w].length * f, [...q.s].length * px(q.b, 'font-size')); o.big = box((x.W - w) / 2, px(q.css, 'top'), w, px(q.css, 'height')); o.f = f; }
+  return o;
+}
+/* 从停稳演到能动，记下时刻表。hurry：每一格都点一下 */
+async function watch(x, hurry) {
+  const T = { on: 0, off: 0, says: [], over: 0 }, L = x.s.flow.landed; let gone = 0, was = null;
+  for (let i = 0; i < 400; i++) {
+    const t = x.clock.now() - L, q = x.view.big, st = x.s.flow.st, b = x.s.ui.bub;
+    if (st === 'show' && !T.sum) T.sum = t; if (q && !/off/.test(q.cls) && !T.on) { T.on = t; T.word = q; } if (q && /off/.test(q.cls) && !T.off) { T.off = t; gone = t + BIG.out; }
+    if (b.on && b.text !== was) T.says.push([t, b.text]); was = b.on ? b.text : null;
+    if (q && t < (gone || 1e9)) { const o = scene(x); for (const k of ['die', 'rival', 'pet', 'bub', 'ask']) if (o[k]) A.ok(!hit(o.big, o[k]), `${x.tag} ${t} 毫秒 大字压着 ${k} ${o.big.map(Math.round)} / ${o[k].map(Math.round)}`); A.ok(o.big[0] >= 8 && o.big[3] <= x.H - x.safe, x.tag + ' 出边了'); A.ok(o.f >= 32, `${x.tag} 字太小 ${o.f}`); T.f = o.f; }
+    if (/^(ask|done)$/.test(st)) { T.over = t; T.st = st; break; } if (hurry && st === 'show') x.s.hand.down({ x: 5, y: 5 }); await x.go(16);
+  }
+  T.gone = gone; return T;
+}
+const TELL = [
+  ['开局赢有线索', CASES['first-win'], 'win'], ['开局赢没线索', Object.assign({ bare: 1 }, CASES['first-win']), 'win'], ['开局输', CASES['first-lose'], 'lose', 'startLost'],
+  ['路上赢', CASES['mid-win'], 'win'], ['路上输', CASES['mid-noluck'], 'lose', 'midLost'], ['结尾赢', CASES['end-win'], 'win'], ['结尾输', Object.assign({}, CASES['end-lose'], { stat: { hp: 4, sta: 5, luck: 0 } }), 'lose'],
+  ['再掷后赢', CASES['mid-again'], 'win', '', 1], ['再掷后输', Object.assign({}, CASES['mid-again'], { dice: [6, 5] }), 'lose', 'midLost', 1]
+];
+for (const reduced of [false, true]) for (const [name, c, cls, key, twice] of TELL) test(`${name}${reduced ? '（减弱动态）' : ''}：大字、那一句、能动，三个尺寸都不压东西`, async () => {
+  for (const [W, H, safe] of SIZES) {
+    const x = deal(c, { W, H, safe, reduced }); x.safe = safe; x.tag = `${name} ${W}×${H}`; const throwIt = async () => { await x.until('wait'); await x.go(700); x.s.flow.cast([0.1, -1]); await x.until('show'); };
+    await throwIt();
+    if (twice) { const a = await watch(x); A.equal(a.st, 'ask'); A.match(a.word.cls, /lose/); A.ok(a.over >= a.gone); x.s.flow.again(); await throwIt(); }
+    const T = await watch(x), d = x.v.raw[SLOT[c.kind]], sr = `${d.ok ? '你赢了' : '你输了'}，${d.total} 比 ${d.need}`;
+    A.equal(T.word.cls, cls); A.equal(T.word.w, d.ok ? '你赢了！' : '你输了'); A.equal(T.word.s, `${d.total} 比 ${d.need}`); A.equal(T.word.say, sr);
+    A.ok(T.on - T.sum <= 250 - (reduced ? 0 : BIG.in) + 16, `${x.tag} 出来晚了 ${T.on - T.sum}`); A.ok(T.off - T.on >= 1200 + BIG.in - 20, `${x.tag} 只停了 ${T.off - T.on}`); A.ok(T.over >= T.gone - 20, `${x.tag} 没退完就往下走 ${T.over} ${T.gone}`); A.ok(T.over <= 4000, `${x.tag} ${T.over}`);
+    if (key) { A.equal(T.says[0][1], words(key, 'peng')); A.ok(T.says[0][0] - T.on <= 300); A.ok(T.over - T.says[0][0] >= 1200, `${x.tag} 那句只留了 ${T.over - T.says[0][0]}`); } else A.deepEqual(T.says, []);
+    if (W === 390 && H === 844) console.log(`${name}${reduced ? '·减弱' : ''} 大字 ${T.on}～${T.off} 字号 ${T.f}${key ? ' 说话 ' + T.says[0][0] : ''} 能动 ${T.over}`); x.free();
+  }
+});
+test('一直点快进：大字照样看得清，输了那句照样读得完，不晚于 4000', async () => {
+  for (const [name, c, , key] of TELL.slice(0, 7)) for (const reduced of [false, true]) { const x = deal(c, { reduced, safe: 34 }); x.safe = 34; x.tag = name; await x.until('wait'); x.s.flow.cast([0.1, -1]); await x.until('show'); const T = await watch(x, true); A.ok(T.off - T.on >= (key ? 1200 : 600), `${name} ${T.off - T.on}`); A.ok(T.over >= T.gone - 20 && T.over <= 4000); if (key) A.ok(T.over - T.says[0][0] >= 1200); x.free(); }
+});
+test('二十、幸运、险胜、差一点、骰子停在不同地方：三个尺寸都不压东西，也不小于 32', async () => {
+  for (const k of ['first-20', 'first-edge', 'mid-20', 'mid-lucky', 'mid-near', 'mid-leap', 'end-20', 'end-leap', 'end-lucky']) for (const [W, H, safe] of SIZES) for (const v of [[0.6, -0.4], [-0.7, -2.4]]) { const x = deal(CASES[k], { W, H, safe }); x.safe = safe; x.tag = `${k} ${W}×${H} ${v}`; await x.until('wait'); await x.go(700); x.s.flow.cast(v); await x.until('show'); const T = await watch(x); A.ok(T.over <= 4000, `${x.tag} ${T.over}`); x.free(); }
+});
+test('开口那句：没说会送东西就只说门槛，说了才许诺；作者写过的不动', async () => {
+  const say = async (c, o) => { const x = deal(c, o); await x.until('wait'); await x.go(32); const t = x.s.ui.bub.text; x.free(); return t; }, F = { kind: 'first' }, M = { kind: 'mid' };
+  A.equal(await say(F), '掷到 11 就算你赢！'); A.equal(await say(M), '那边好像有东西，要不要看看？'); A.equal(await say(Object.assign({ say: '来，掷。' }, F), {}), '来，掷。'); A.equal(await say(Object.assign({ say: '来，掷。' }, M)), '来，掷。');
+  const { createFlow } = require('../../run-duel/engine/flow.js'); for (const who of Object.keys(WORDS.midLost)) for (const [c, key] of [[{ kind: 'first', need: { start: 9 } }, 'startPrize'], [M, 'midAgain'], [{ kind: 'mid', clue: false }, 'midFirst']]) { const v = createServer(c), out = []; let t = 0; const f = createFlow({ kind: c.kind, now: () => t, who, prize: true, emit: (w, k, a) => { if (k === 'say' && a) out.push(a); } }), r = v.state(); if (c.need) r.say.start = '掷到 9，我给你看样东西。'; f.open(r); for (; t < 1500; t += 16) f.tick(); A.equal(out[0], words(key, who, { n: 9 })); }
+});
+test('颜色：四套外观、五种配色，字和它背后都分得开；赢和输不是同一种', () => {
+  for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const p of ['default', 'red', 'yellow', 'blue', 'white']) { const s = lightOf(l, p), a = inkOf(l, p, { ok: true }), b = inkOf(l, p, { ok: false }), dark = lum(a.c) < lum(s.sky), bg = dark ? [s.g1, s.sky] : [s.sky]; for (const k of [a, b]) for (const g of bg) A.ok(contrast(k.c, g) >= (dark ? 3 : 4.5), `${l}/${p} ${k.c} ${g}`); A.notEqual(a.c, b.c); }
+});
+test('按了返回、中途拆掉：不留定时器，大字不再冒出来', async () => { const x = deal(CASES['mid-win']); await x.until('wait'); x.s.flow.cast(); await x.until('show'); x.s.back(null); const n = x.sets.filter(q => 'big' in q).length; await x.go(3000); A.equal(x.sets.filter(q => 'big' in q).length, n); A.equal(x.s.flow.jobs, 0); x.free(); });

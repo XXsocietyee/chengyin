@@ -31,7 +31,7 @@ function createStage(o) {
   const icons = o.icons || (() => '');
   const ui = createUi({ W, H, safe: o.safe || 0, top: o.top || 0, cap: o.cap, look, clock, reduced: still, set: o.set, icons });
   const port = petPort({ get W() { return view.W; }, get dx() { return view.dx; }, get dz() { return view.dz; }, get f() { return view.f; }, proj: (...a) => view.proj(...a), Y: q => view.Y(q) }, o.pet, (t, ms) => ui.say(t, ms), sizeOf(o.who).top, o.tall), pet = port; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still });
-  flow = createFlow({ kind, get from() { return !!from; }, reduced: still, now: clock.now, tapWin: () => !win || win.tap(), emit: (who, what, ...a) => { if (!off && !gone) (DO[who][what] || DO[who]._)(...a, what); } });
+  flow = createFlow({ kind, get from() { return !!from; }, reduced: still, who: o.who, prize: o.prize, now: clock.now, tapWin: () => !win || win.tap(), emit: (who, what, ...a) => { if (!off && !gone) (DO[who][what] || DO[who]._)(...a, what); } });
 
   /* ---------- 宠物：站位用 d（多远）和 x，身子用 sq（拔高、缩）和 ln（歪） ---------- */
   const HOME = [F, -W * F / view.f * 0.1], pose = { d: HOME[0], x: HOME[1], sq: 0, ln: 0, v: 5, eye: false }, at = pet.here; at.d = HOME[0]; at.x = HOME[1];
@@ -84,7 +84,7 @@ function createStage(o) {
       hold: () => nudge && nudge.pause(), free: () => nudge && nudge.resume(), done: () => { if (nudge) nudge.done(); nudge = null; }
     },
     ui: {
-      say: (t, ms) => ui.say(t, ms), fly: (i, ms, s1) => ui.fly(i, ms, s1, here), burn: (n, gap, ms) => ui.burn(n, gap, ms, here),
+      say: (t, ms) => ui.say(t, ms), big: d => ui.big(d && Object.assign({}, d, { die: here(), rival: rival.at(), look, pal })), fly: (i, ms, s1) => ui.fly(i, ms, s1, here), burn: (n, gap, ms) => ui.burn(n, gap, ms, here),
       arrive: ms => { const q = view.proj(0, die.r || 1.6, -view.dist(view.Y(0.93))); ui.arrive(from, { x: q.x, y: q.y + low }, ms); }, arrived: () => ui.dot(null), regrab: () => { burnHold = false; if (finger) take(finger); },
       cast: () => { ui.calm(); ui.cast(); }, row: l => { ui.row(l); }, _: (...a) => { const m = a.pop(); if (ui[m]) ui[m](...a); }
     }

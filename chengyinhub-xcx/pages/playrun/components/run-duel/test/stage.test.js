@@ -92,7 +92,7 @@ test('没有线索、没过、不是开局：next 是 0，和以前一样等它�
 test('刚交接：点一下快进、切后台、断网重读、画布丢了、直接拆掉，都只报一次 done，东西还干净', async () => {
   for (const how of ['tap', 'back', 'net', 'lost', 'free']) {
     const x = deal('first-win', { playWin: handWin(1200, 2600) }); await to(x, 'show'); const w = x.wins[0];
-    if (how === 'tap') { x.s.hand.down({ x: 5, y: 5 }); await x.go(48); assert.equal(x.done.length, 1, '快进马上交接'); } else await x.until('done');
+    if (how === 'tap') { x.s.hand.down({ x: 5, y: 5 }); await x.go(600); assert.equal(x.done.length, 0, '大字至少留 0.6 秒'); await x.go(480); assert.equal(x.done.length, 1, '大字退完马上交接'); } else await x.until('done');
     if (how === 'back') { x.s.stop(); await x.go(5000); assert.equal(w.left, 1); x.s.start(); }
     if (how === 'net') { x.s.flow.fail('NET'); x.s.flow.receive(x.v.state()); }
     if (how === 'lost') { x.cv.lost = true; await x.go(32); assert.equal(x.s.flat, true); }

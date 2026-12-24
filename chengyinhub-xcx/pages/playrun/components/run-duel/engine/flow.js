@@ -4,7 +4,7 @@
    输出：emit(谁, 做什么, ...)，谁 = die rival pet ui win cam nudge feel act done。示范什么时候开始、收掉只发 nudge，几秒一次由 core/nudge.js 数。
    时间全部走 now()，自己不起定时器，由外面每帧调 tick()。 */
 'use strict';
-const { BEAT, NET, HINT, SAY } = require('./beat.js');
+const { BEAT, BIG, NET, HINT, SAY } = require('./beat.js'), { words } = require('../../../core/pet-words.js');
 const F = require('./fields.js');
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -19,6 +19,7 @@ function createFlow(o) {
   let cur = null, known = null, played = '';   // 正在演的、已经知道但还没演的、演过到哪一把
   let used = false, wait = null, probe = 0;    // 重掷过没有、在等什么、刷新是什么时候发的（0 没在等）
   let checked = false, held = false, landed = 0, tense = 0, tot = 0, left = 0, taunts = 0, luck = 0, row = [], result = null, shut = false, due = false;   // shut：外面还没让动手；due：该轮到你了，在等外面放开
+  let big = null;                              // 输赢大字：{at 哪一刻出来的, off 哪一刻开始退的}
 
   /* ---------- 钟 ---------- */
   /* keep：看门狗和等服务器，不许被「快进」和「减弱动态」压短 */
@@ -76,9 +77,11 @@ function createFlow(o) {
       later(BEAT.fly, () => { emit('ui', 'arrived'); emit('die', 'show'); feel(kind === 'end' ? 'slam' : 'bounce'); pet('flinch', kind === 'end' ? 1 : 0.6); later(BEAT.ready[kind], ready); });
     }); else later(BEAT.ready[kind], ready);
   }
+  /* 开口那句。作者写过的照旧；赢了真会拿到东西（o.prize）才许诺，不知道就只说门槛，路上照服务器那句 */
+  const opening = () => S.say || (kind === 'end' ? SAY.end : kind === 'first' ? words(o.prize ? 'startPrize' : 'startPlain', o.who, { n: S.need }) : o.prize ? words(S.won ? 'midAgain' : 'midFirst', o.who) : S.stock);
   function ready() {
     if (st !== 'in') return; if (shut) { due = true; return; } due = false;
-    say(S.say || (kind === 'end' ? SAY.end : ''), 0); pet('act', 'talk', 1300);
+    say(opening(), 0); pet('act', 'talk', 1300);
     if (luck > 0) emit('die', 'turn', luck, { ms: 460 });
     hand();
   }
@@ -238,16 +241,23 @@ function createFlow(o) {
     emit('cam', 'to', 0, 0); pet('sq', 0); pet('ln', 0); pet('free'); say('');
     const next = kind === 'first' && d.ok && S.clue ? BEAT.clue : 0;      // 后面还要递线索：输赢那段演到交接的时候先放手，余光接着亮
     emit('win', 'play', { next, kind, ok: d.ok, n: d.n, total: d.total, need: d.need, crit: d.crit, lucky: d.lucky, luck: d.luck, again: asks(d), landed, at: base === null ? now() : base });      // at：该开演的那一刻。从这一格算会晚半格，光圈放开那几下看得出来
+    big = { at: base === null ? now() : base, off: 0 }; emit('ui', 'big', d);
+    if (!d.ok && kind !== 'end') later(BIG.in, () => say(words(kind === 'first' ? 'startLost' : 'midLost', o.who), 0), true);      // 输了马上接一句
+    later(BIG.in + BIG.rest, hide, true);
     later(Math.max(300, landed + NET.limit - next - now()), () => { if (st === 'show') { emit('win', 'skip'); won(); } }, true);   // 再慢也不让手干等
   }
   const asks = d => !d.ok && d.canReroll && !d.final && !used && luck > 0;
-  function won() {
-    if (st !== 'show') return;
-    wipe(); rush = false; if (asks(cur)) choose(); else finish();
+  /* 大字停够、退干净了才往下走：按钮、纸条、它的下一句都排在后面。点了快进可以早一点；输了它正说着话，照样让人读完 */
+  function hide() { if (big && !big.off) { big.off = base === null ? now() : base; emit('ui', 'big', null); } }
+  function clear(fn) {
+    if (st !== 'show') return; const t = base === null ? now() : base, w = big; if (!w) return fn();
+    const min = w.at + BIG.in + (rush && cur.ok ? BIG.fast : BIG.rest); if (!w.off && t >= min) hide();
+    const left = w.off ? w.off + BIG.out - t : min - t; if (left > 0) { later(left, () => clear(fn), true); return; } big = null; fn();
   }
+  function won() { clear(() => { wipe(); rush = false; if (asks(cur)) choose(); else finish(); }); }
 
   /* 输赢那段叫我接手：结果先报出去，画面留着 */
-  function handoff() { if (st === 'show' && kind === 'first') finish(); }
+  function handoff() { if (kind === 'first') clear(() => finish()); }
 
   /* ---------- 它一步一步过来收你的骰子。再把骰子拎起来、或者点那几颗星，就是再掷 ---------- */
   function choose() {
