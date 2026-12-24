@@ -47,7 +47,8 @@ function stage(canvas, opts) {
     },
     // 没人碰、只有一点一点的呼吸：字没动，照停稳了画；量出来跟不上的手机照旧
     idle(sec) { return moveScale(1, 1) <= 2 ? st.move(sec) : st.rest(); },
-    rest() { first = 0; eye.rest(); return fit(st.still); },
+    // stay：画布里没有字了，不换大小，省显存，下一次按下去也不用换回来
+    rest(stay) { first = 0; eye.rest(); return stay ? false : fit(st.still); },
     w: o.w,
     h: o.h,
     dpr,

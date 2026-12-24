@@ -45,12 +45,13 @@ function Scene(o) {
     const id = L.map((b) => `${b.i}${b.on}${b.t}${Math.round(b.x)}${Math.round(b.y)}`).join();
     if (id !== keysAt) { keysAt = id; o.on('keys', L); }
   }
+  const paged = !S.glow && !S.hv && mid !== null;   // 停下来字交给页面。灯管的字带光、末世的字描粗过，手机上普通文字做不出来，留在画布上
   const at3 = () => { S.D = st.dpr * k; };
   function frame(dt, now) {
     if (dead) return false;
     const go = g.step(dt);
     if (dead) return false;
-    if (go) st.move(now); else st.rest();
+    if (go) st.move(now); else st.rest(paged && g.ph === 'play');
     at3();
     if (go) {
       draw(g, st.ctx);
@@ -59,7 +60,7 @@ function Scene(o) {
     }
     draw(g, st.ctx);
     if (g.ph === 'play') keys();
-    if (g.ph === 'play' && !S.glow && !S.hv && mid !== null) {   // 灯管的字带光、末世的字描粗过，手机上普通文字做不出来，留在画布上
+    if (g.ph === 'play' && paged) {
       still = true;
       // 普通文字先摆好，再把画布上的字擦掉，中间不闪空
       o.on('words', words(g).map(line), () => { if (still && !dead) draw(g, st.ctx, false); });
