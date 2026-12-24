@@ -20,7 +20,7 @@ index c78436e..f1eed64 100644
     往下一直铺到脚边，地面那层越实、越近，照进来的越少，和网页叠的先后一样。low 是地没受光的颜色，skyc 是天的颜色 */
  const SKY_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform vec3 low,skyc,lamp,P,cam;uniform float hzn,ff,solid,flr,pool;${UNI}${MELT}${NOISE}${SIL}${OVER}${POOL}${FRONT}
 -void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/dn))*melt(dn):0.,w=solid*(1.-ga),D0=9.6*ff/max(dn,1.),fl=flr*ga,pp=dn>1.?lampAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0))*ga:0.,ks=(1.-fl)*(1.-pp),pm=petAt();
-+void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/dn))*melt(dn):0.,w=solid*(1.-ga),D0=9.6*ff/max(dn,1.),fl=flr*ga,pp=dn>1.?lampAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0))*ga:0.,ks=(1.-fl)*(1.-pp),pm=petAt();if(look==1)w*=smoothstep(80.,130.,-dn);
++void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/dn))*melt(dn):0.,w=solid*(1.-ga),D0=9.6*ff/max(dn,1.),fl=flr*ga,pp=dn>1.?lampAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0))*ga:0.,ks=(1.-fl)*(1.-pp),pm=petAt();if(look==1)w*=smoothstep(74.,84.,-dn);
    /* 只有缩好的小轮廓时，贴着它的那一圈不盖实：差一两像素时，露出来的是后面那一页，不是缺一块。照真画的那一格取的轮廓是准的，盖实，不然头顶一圈蓝边 */
    if(cell.z<.9&&dn<90.&&w>.01)w*=1.-max(pm,max(max(petTo(vec2(.05,0.)),petTo(vec2(-.05,0.))),max(petTo(vec2(0.,.05)),petTo(vec2(0.,-.05)))));
    vec3 one=vec3(.333);float own=ks*dot(skyc,one),sh=own/max(.001,own+pp*dot(lamp,one)+(look==1?fl*(1.-pp)*dot(low,one):0.));

@@ -7,5 +7,5 @@ if (!process.argv.includes('--jobs')) process.argv.push('--jobs', path.join(__di
 const src = fs.readFileSync(file, 'utf8').replace(/^#!.*\n/, '\n'), swap = (t, a, b) => { if (t.split(a).length !== 2) throw new Error('pair.js 变了：' + a); return t.replace(a, () => b) }
 let out = swap(src, "require('./gl.js')", "require('../r13-di/gl.js')")
 /* 要别组改的两处（status/r13-di-duel.patch），拍图时先接上：较量把镜头告诉地面；输赢那层天不盖住折纸城。--bare 1 就不接，看没改以前 */
-if (!process.argv.includes('--bare')) { const mark = "html = swap(html, 'pixelRatio: 2'"; out = swap(out, mark, "html = swap(html, 'else view.dx += (cx - view.dx) * soft(dt, 5);', 'else view.dx += (cx - view.dx) * soft(dt, 5); if (o.pet.gaze) o.pet.gaze({ dz: view.dz, dx: view.dx });'); html = swap(html, 'ks=(1.-fl)*(1.-pp),pm=petAt();', 'ks=(1.-fl)*(1.-pp),pm=petAt();if(look==1)w*=smoothstep(80.,130.,-dn);'); " + mark) }
+if (!process.argv.includes('--bare')) { const mark = "html = swap(html, 'pixelRatio: 2'"; out = swap(out, mark, "html = swap(html, 'else view.dx += (cx - view.dx) * soft(dt, 5);', 'else view.dx += (cx - view.dx) * soft(dt, 5); if (o.pet.gaze) o.pet.gaze({ dz: view.dz, dx: view.dx });'); html = swap(html, 'ks=(1.-fl)*(1.-pp),pm=petAt();', 'ks=(1.-fl)*(1.-pp),pm=petAt();if(look==1)w*=smoothstep(74.,84.,-dn);'); " + mark) }
 m._compile(out, file)
