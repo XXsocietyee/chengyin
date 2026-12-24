@@ -7,7 +7,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '../..')
 const PLAY = path.join(ROOT, 'pages/play/index.js'), TRACKER = path.join(ROOT, 'utils/location/bg-tracker.js')
-const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
+const wxml = ['index', 'play-tools'].map((f) => fs.readFileSync(path.join(ROOT, 'pages/play/' + f + '.wxml'), 'utf8')).join('\n')
 const HERE = { latitude: 31.2, longitude: 121.4, accuracy: 10 }
 
 /** 真页面 + 真 bg-tracker,只有 wx 是假的;listeners 是还挂着的持续定位监听 */
