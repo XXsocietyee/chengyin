@@ -21,15 +21,15 @@ uri=lambda w,h,s:'url("data:image/svg+xml,'+urllib.parse.quote(f"<svg xmlns='htt
 GR=lambda a,b:f"<linearGradient id='g' x2='0' y2='1'><stop stop-color='{a}'/><stop offset='.8' stop-color='{b}'/></linearGradient>"
 def paper(rad,s):
     r=random.Random(7);fl=''.join('M%s %sl%s %s'%(f(r.uniform(8,270)),f(r.uniform(8,76)),f(r.uniform(-5,5)),f(r.uniform(-2.5,2.5))) for _ in range(30))
-    return uri(NW,N,GR('#5a4029','#4a3320')+f"<path fill='#d3b183' d='{path(ring(rad,0,s,1.15,4))}'/><path fill='url(#g)' d='{path(ring(rad,1.7,s+1,.8,4))}'/><path stroke='#70522f' stroke-width='.7' d='{fl}'/>")
+    return uri(NW,N,GR('#4f3722','#412c1a')+f"<path fill='#d3b183' d='{path(ring(rad,0,s,1.15,4))}'/><path fill='url(#g)' d='{path(ring(rad,1.7,s+1,.8,4))}'/><path stroke='#5e4327' stroke-width='.7' d='{fl}'/>")
 def iron(rad,s):
     r=random.Random(5);st=''.join('M%s %sh%s'%(f(r.uniform(6,220)),f(r.uniform(8,70)),f(r.uniform(14,52))) for _ in range(12));p=ring(rad,1.3,s,.22,5);chips='';n=len(p);i=r.randint(3,8)
     while i<n-2:   # 磕掉的地方：长短不一，几处挨着，其余是整条
         k=r.choice((1,1,1,2,3));q=p[i:i+k+1];chips+=path(q,'');i+=k+r.choice((2,3,9,14,20))
-    return uri(NW,N,GR('#454b4c','#2f3435')+f"<path fill='url(#g)' d='{path(ring(rad,.4,s+1,.2,8))}'/><path stroke='#586062' stroke-opacity='.5' stroke-width='.7' d='{st}'/><path fill='#6b3519' fill-opacity='.8' d='M3 74q7-6 10 1t9 3q14 1 22 6l-1 6H20Q5 90 3 74ZM258 3q17 0 19 17-6 5-8-2t-9-4q-11-3-24-11ZM120 3h34q-5 5-13 4t-21-4Z'/><path fill='none' stroke='#cf7a3c' stroke-width='2.1' stroke-linejoin='round' d='{path(p)}'/><path fill='none' stroke='#3a2114' stroke-width='2.3' d='{chips}'/>")
+    return uri(NW,N,GR('#3a4042','#272c2d')+f"<path fill='url(#g)' d='{path(ring(rad,.4,s+1,.2,8))}'/><path stroke='#4c5456' stroke-opacity='.5' stroke-width='.7' d='{st}'/><path fill='#57290f' fill-opacity='.8' d='M3 74q7-6 10 1t9 3q14 1 22 6l-1 6H20Q5 90 3 74ZM258 3q17 0 19 17-6 5-8-2t-9-4q-11-3-24-11ZM120 3h34q-5 5-13 4t-21-4Z'/><path fill='none' stroke='#f2aa70' stroke-width='2.1' stroke-linejoin='round' d='{path(p)}'/><path fill='none' stroke='#3a2114' stroke-width='2.3' d='{chips}'/>")
 out=[]
 for look,fn in(('paper',paper),('survival',iron)):out.append('.phone[data-look=%s]{'%look+';'.join(f'--bi-{k}:{fn(v,11+i*5)}' for i,(k,v) in enumerate(SH.items()))+'}')
-tp="<path fill='#d3b183' d='M1 3.800L4 5.300 5.300 7.600 7.500 8.800 8.800 11.300 11.200 13.600 13 11.500 14.600 9.200 17 7.400 18.300 5 21 3.800Z'/><path fill='#4a3320' d='M1 0V3.200L5.200 4.700 6.600 6.700 8.700 8 9.900 10.300 11.100 11.500 12.200 10.300 13.500 8.200 15.800 6.500 17 4.500 21 3.200V0Z'/>"
-ti="<path fill='#2f3435' d='M1 0V3L3.500 4 11 11.600 18.500 4 21 3V0Z'/><path fill='none' stroke='#cf7a3c' stroke-width='2.1' stroke-linejoin='round' d='M1.300 2.700L11 12.300 20.700 2.700'/><path stroke='#3a2114' stroke-width='2.3' d='M14.600 8.700L16.800 6.600'/>"
+tp="<path fill='#d3b183' d='M1 3.800L4 5.300 5.300 7.600 7.500 8.800 8.800 11.300 11.200 13.600 13 11.500 14.600 9.200 17 7.400 18.300 5 21 3.800Z'/><path fill='#412c1a' d='M1 0V3.200L5.200 4.700 6.600 6.700 8.700 8 9.900 10.300 11.100 11.500 12.200 10.300 13.500 8.200 15.800 6.500 17 4.500 21 3.200V0Z'/>"
+ti="<path fill='#272c2d' d='M1 0V3L3.500 4 11 11.600 18.500 4 21 3V0Z'/><path fill='none' stroke='#f2aa70' stroke-width='2.1' stroke-linejoin='round' d='M1.300 2.700L11 12.300 20.700 2.700'/><path stroke='#3a2114' stroke-width='2.3' d='M14.600 8.700L16.800 6.600'/>"
 out+=['.phone[data-look=paper]{--bi-t:'+uri(22,14,tp)+'}','.phone[data-look=survival]{--bi-t:'+uri(22,14,ti)+'}']
 s=open(P).read();A='/* 小图：bubble_art.py 写的，别手改 */\n';B='/* 小图完 */';i=s.index(A)+len(A);open(P,'w').write(s[:i]+'\n'.join(out)+'\n'+s[s.index(B):]);print(sum(map(len,out)))
