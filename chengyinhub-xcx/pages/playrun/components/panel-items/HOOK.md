@@ -1,5 +1,7 @@
 # 背包、线索、证据卡接线（给故事页和总控）
 
+已接（M7-bag）：页面这一侧在 `playrun/story/bag.js`，下表的行号是写表时的，按内容找。
+
 页面上的名字是 `_bagRun`，和 `dice-run.js` 的 `_dice` 是两样东西。没开掷骰就不调 `_applyBagRun`，或给 `enabled:false`，什么都不会变。
 
 | 文件 | 哪里 | 改成 | 为什么 |

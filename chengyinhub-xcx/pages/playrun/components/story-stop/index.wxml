@@ -1,0 +1,11 @@
+<view wx:if="{{m}}" class="st st--{{look}} st--{{look}}-{{pal}} {{on ? 'is-on' : ''}} {{reduced ? 'is-still' : ''}}" style="{{vars}}" bindtap="arrive" hover-class="is-down" hover-stay-time="80" aria-role="button" aria-label="我已到达：{{m.name}}">
+  <view wx:if="{{m.map}}" class="st__map" catchtap="map" hover-class="is-press" hover-stay-time="80" aria-role="button" aria-label="在地图上看{{m.name}}"><image class="st__img" src="{{m.map}}" mode="scaleToFill" /><view class="st__fog"></view></view>
+  <view class="st__b {{m.map ? '' : 'st__b--bare'}} {{m.obj ? 'st__b--obj' : ''}}">
+    <view class="st__k">{{m.k}}</view>
+    <view class="st__t">{{m.name}}</view>
+    <view wx:if="{{m.addr}}" class="st__a">{{m.addr}}</view>
+    <view class="st__r"><view class="st__go">我已到达</view><view wx:if="{{m.where}}" class="st__how" catchtap="how" hover-class="is-press" hover-stay-time="80" aria-role="button" aria-label="怎么走：{{m.name}}">怎么走</view></view>
+    <image wx:if="{{m.obj}}" class="st__obj" src="{{m.obj}}" mode="aspectFit" aria-label="{{m.what}}" />
+  </view>
+</view>
+<view wx:if="{{m}}" class="st__pad"></view>
