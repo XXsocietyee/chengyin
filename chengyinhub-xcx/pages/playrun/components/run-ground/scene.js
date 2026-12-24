@@ -216,7 +216,7 @@ function createScene(o) {
     /* 离地多高，地面单位 */
     get high() { return lift * puOf(L.toLand(v, mover.at()).d); },
     get flying() { return !!toss; },
-    hop(n) { body.hop(n); const r = body.rise(n); leap = { up: r.up, end: now() + r.ms }; if (bub && r.up > bub.up) { bub.up = r.up; lay(); } }, squash: n => body.squash(n), lean: n => body.lean(n), tuck() {},
+    hop(n) { body.hop(n); const r = body.rise(n); leap = { up: r.up, end: now() + r.ms }; if (bub && r.up > bub.up) { bub.up = r.up; bub.fit = null; /* 头顶矮了一截，重排一次 */ lay(); } }, squash: n => body.squash(n), lean: n => body.lean(n), tuck() {},
     good(x) { const p = promise('quiz'); cancel('quiz'); x = x || {}; const one = x.first !== false; s.act(one ? 'cheer' : 'talk', one ? 2600 : 1700); if (one) { body.hop(2); after('quiz', 620, () => body.hop(1)); } const more = say(x.line || line(one ? 'ok' : 'ok2')); after('quiz', reduced ? 0 : (one ? 2600 : 2200) + more, () => settle('quiz', true)); return p; },
     bad(x) { const p = promise('quiz'); cancel('quiz'); x = x || {}; s.act('sad', 2600); const more = say(x.line || line(x.hint ? 'hint' : x.hp === 1 ? 'one' : 'bad'), { ms: x.hint ? 6000 : 2200, tap: x.hint }); if (bub) bub.hint = !!x.hint; after('quiz', reduced ? 0 : (x.hint ? 6000 : 2700) + more, () => settle('quiz', true)); return p; },
     gone() { jobs = []; settle('quiz', false); settle('move', false); hush(); mover.stop(); body.reset(); off = null; sink = 0; lift = liftV = swing = swingV = 0; grip = toss = null; settle('toss', false); if (!away) actor.act('idle'); },
