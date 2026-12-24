@@ -9,6 +9,7 @@ const flow = require('./engine/flow.js');
 const wire = require('./engine/wire.js');
 const talk = require('./engine/chat.js');
 const { dress } = require('./engine/dress.js');
+const { early } = require('../scene-pic/scene.js');
 const { createDim } = require('./engine/dim.js');
 const { haptic } = require('./parts.js');
 const act = require('../../../../utils/act.js');
@@ -183,7 +184,10 @@ Component({
       const { look, pal } = this.data;
       if (scene === 'boot' || scene === 'story') store.warm(this._v ? this._v.pet : this.data.pet, scene === 'boot' ? 'open' : 'story');
       if (['open', 'points', 'duel', 'ball'].includes(scene)) this._dice.pause();
-      else if (scene === 'boot' || (scene === 'story' && this._s.run.canRoll)) this._dice.want({ look, pal, pet: this._v ? this._v.pet : this.data.pet });
+      else if (scene === 'boot' || (scene === 'story' && this._s.run.canRoll)) {
+        this._dice.want({ look, pal, pet: this._v ? this._v.pet : this.data.pet });
+        if (scene === 'story') early(look, pal); // 掷骰那一屏的背景图先取好，进去就能换上
+      }
       else this._dice.drop();
     },
     // 正文里那颗骰子离屏幕几屏、故事在不在滚。量不到就当在眼前、没在滚
