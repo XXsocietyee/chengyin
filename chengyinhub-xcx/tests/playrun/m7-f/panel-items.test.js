@@ -265,3 +265,22 @@ test('体积不过 6 KB，不碰 wx，不写死宠物', () => {
   assert.ok(Buffer.byteLength(text) <= 6144, `${Buffer.byteLength(text)} 字节`);
   assert.doesNotMatch(text, /\bwx\.|阿蓬|示例文字/);
 });
+
+test('背包照掷骰的画面：按钮和题头只在 look-dice 下换；没有 look-dice 的根节点一个字不多', () => {
+  const bagIn = (lookClass, list) => { const c = rig.mount('pages/playkit/components/proto-bag/index.js', { bag: panel.bag({}, run('背包里有东西'), { nodes: list, art: () => '' }), nodes: list, lookClass, show: true }); return find(c.tree(), 'pb')[0][1]; };
+  const list = nodes(3);
+  assert.deepEqual([bagIn('look--paper', list).class, bagIn('look--paper', list).style], ['pb ', '']);
+  const paper = bagIn('look--paper look-palette--yellow look-dice', list);
+  assert.equal(paper.class, 'pb  is-dice pb--paper');
+  assert.match(paper.style, /^--pb-cut:polygon\(/);
+  assert.deepEqual([bagIn('look--cyber look-dice', list).class, bagIn('look--cyber look-dice', list).style], ['pb  is-dice pb--cyber', '']);
+});
+
+test('收藏：掷骰局玩家拍的照片优先、天色压暗；没开的照旧', () => {
+  const { stampModel } = require(rig.at('pages/playkit/components/proto-bag/stamps.js'));
+  const list = nodes(2).map((n) => ({ ...n, picUrl: 'https://example.com/mine.jpg', photo: 'https://example.com/chapter.jpg' }));
+  const pic = (look) => stampModel(list, look, '').rows[0].pic;
+  assert.deepEqual([pic('look--paper look-dice'), pic('look--paper')], ['https://example.com/mine.jpg', 'https://example.com/chapter.jpg']);
+  assert.match(stampModel(list, 'look--survival look-dice', '').pinStyle, /#1A2233/);
+  assert.match(stampModel(list, 'look--survival', '').pinStyle, /#5D707D/);
+});

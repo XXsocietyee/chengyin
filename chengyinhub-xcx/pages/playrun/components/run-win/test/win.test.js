@@ -13,15 +13,15 @@ function stage(o) {
 const settle = async (s, w, max) => { let done = false; w.promise.then(() => { done = true; }); for (let t = 0; t < (max || 6000) && !done; t += 16) { s.go(16); await null; await null; } assert.ok(done, '没有演完'); return w.marks.end; };
 const picture = (s, w) => ({ state: Object.fromEntries(Object.entries(w.state).map(([k, v]) => [k, +v.toFixed(6)])), act: s.pet.s.act, frame: s.pet.s.frame, flip: s.pet.s.flip, shade: [s.pet.s.dark, s.pet.s.rim, s.pet.s.color], at: [s.pet.s.x, s.pet.s.d].map(v => +v.toFixed(4)), die: s.die.lights, rival: Object.assign({}, s.rival.lights, { at: s.rival.pos.map(v => +v.toFixed(4)) }), lens: Object.assign({}, s.lens[s.lens.length - 1], { x: 0, y: 0 }) });
 
-test('6 种结果 × 3 场：自己不超过 2600，从落定算起不超过 4000', async t => {
-  const rows = []; for (const k of KINDS) for (const c of Object.keys(CASES)) for (const again of !CASES[c](k).ok && k !== 'first' ? [false, true] : [false]) { const o = make(k, c, { again }), s = stage(o), w = s.play(), ms = await settle(s, w); rows.push(`${k} ${c}${again ? '（还能再掷）' : ''} ${w.marks.tier} ${ms}，落定起 ${ms + o.before}`); assert.ok(ms <= 2600, rows.at(-1)); assert.ok(ms + o.before <= 4000, rows.at(-1)); w.free(); }
+test('6 种结果 × 3 场：从落定算起不超过 4000；时间够的时候和网页演得一样久', async t => {
+  const rows = []; for (const k of KINDS) for (const c of Object.keys(CASES)) for (const again of !CASES[c](k).ok && k !== 'first' ? [false, true] : [false]) { const o = make(k, c, { again }), s = stage(o), w = s.play(), ms = await settle(s, w); rows.push(`${k} ${c}${again ? '（还能再掷）' : ''} ${w.marks.tier} ${ms}，落定起 ${ms + o.before}`); assert.ok(ms + o.before <= 4000, rows.at(-1)); { const p = T.plan(Object.assign({ dPet: 10 }, o)), full = p.tFree + p.turn + (again ? 950 : T.TAIL[k][p.tier]); if (full + o.before <= T.LIMIT) assert.ok(Math.abs(p.tEnd - full) < 1, rows.at(-1) + ' 网页 ' + full); } w.free(); }
   t.diagnostic(rows.join('\n'));
 });
 test('分级：按差几点，20 和幸运另算；不自己判输赢', () => {
   const tier = o => T.tierOf(Object.assign({ need: 16, n: 10 }, o)); assert.equal(tier({ ok: true, total: 17 }), 'edge'); assert.equal(tier({ ok: true, total: 18 }), 'win'); assert.equal(tier({ ok: true, total: 21 }), 'win'); assert.equal(tier({ ok: true, total: 22 }), 'big'); assert.equal(tier({ ok: false, total: 14 }), 'near'); assert.equal(tier({ ok: false, total: 13 }), 'far'); assert.equal(tier({ ok: true, total: 20, n: 20 }), 'crit'); assert.equal(tier({ ok: true, lucky: true, total: 2, n: 2 }), 'lucky');
 });
 test('掷出几点亮几格，没够到的留在地上', () => {
-  for (const total of [1, 5, 12, 14, 15]) { const p = T.plan({ kind: 'mid', ok: false, n: total, total, need: 16 }); let top = 0; for (let t = 0; t <= p.tHead; t += 4) top = Math.max(top, T.at(p, t).head); top = Math.max(top, T.at(p, p.tHead).head); assert.ok(Math.abs(top - total) < 1e-6, total + ' → ' + top); const e = T.at(p, p.tEnd); assert.equal(e.tot, total); assert.equal(e.ember, 1); assert.ok(e.head < total * .5); }
+  for (const total of [1, 5, 12, 14, 15]) { const p = T.plan({ kind: 'mid', ok: false, n: total, total, need: 16 }); let top = 0; for (let t = 0; t <= p.tHead; t += 4) top = Math.max(top, T.at(p, t).head); top = Math.max(top, T.at(p, p.tHead).head); assert.ok(Math.abs(top - total) < 1e-6, total + ' → ' + top); const e = T.at(p, p.tEnd); assert.equal(e.tot, total); assert.equal(e.ember, 1); assert.equal(e.head, total); }
   for (const total of [16, 19, 24]) { const p = T.plan({ kind: 'mid', ok: true, n: 16, total, need: 16 }); assert.ok(Math.abs(T.at(p, p.tHead + 1).head - 16) < 1e-6); assert.equal(T.at(p, p.tEnd).ember, 0); }
 });
 test('任何时刻 skip 都到同一个终点画面', async () => {
@@ -36,7 +36,7 @@ test('free 以后不剩东西；连演 30 次不涨；半路又来一次先收�
 });
 test('free 打断时 promise 也会完成', async () => { const s = stage(make('mid', '险输')), w = s.play(); s.go(200); w.free(); await w.promise; });
 test('减弱动态：第一帧就是终点画面，镜头不动，feel 照发，时间够看清', async () => {
-  for (const c of Object.keys(CASES)) { const o = make('mid', c, { reduced: true }), s = stage(o), w = s.play(), a = JSON.stringify(picture(s, w)); s.go(16); assert.equal(s.lens.filter(l => l.z !== 1).length, 0); const want = { 二十: 'big', 大胜: 'big', 险胜: 'close', 幸运: 'luck' }[c] || (o.ok ? 'win' : 'lose'); assert.deepEqual(s.feel.map(f => f[1]), [want]); const ms = await settle(s, w); assert.equal(JSON.stringify(picture(s, w)), a, c); assert.ok(ms >= 1250 && ms <= 1350); assert.equal(s.pet.s.log.filter(l => l[0] === 'hop').length, 0); w.free(); }
+  for (const c of Object.keys(CASES)) { const o = make('mid', c, { reduced: true }), s = stage(o), w = s.play(), a = JSON.stringify(picture(s, w)); s.go(16); assert.equal(s.lens.filter(l => l.z !== 1).length, 0); const want = { 二十: 'big', 大胜: 'big', 险胜: 'close', 幸运: 'luck' }[c] || (o.ok ? 'win' : 'lose'); assert.deepEqual(s.feel.map(f => f[1]), [want]); const ms = await settle(s, w); assert.equal(JSON.stringify(picture(s, w)), a, c); assert.ok(ms >= T.STILL - 50 && ms <= T.STILL + 50, ms); assert.equal(s.pet.s.log.filter(l => l[0] === 'hop').length, 0); w.free(); }
 });
 test('还能再掷：停住以后你那颗还亮着一口气，leave 300 毫秒里收干净，马上能再演一次', async () => {
   const s = stage(make('mid', '险输', { again: true })), w = s.play(); await settle(s, w); const h = []; for (let i = 0; i < 200; i++) { s.go(16); h.push(s.die.lights.heat); } assert.ok(Math.min(...h) > .35 && Math.max(...h) - Math.min(...h) > .05); let gone = false; w.leave().then(() => { gone = true; }); s.go(320); await null; await null; assert.ok(gone); assert.equal(s.scene.layers.length, s.layers); const z = s.play({ again: false, ok: true, total: 18, n: 15 }); await settle(s, z); z.free();
@@ -61,14 +61,55 @@ test('交接以后收灯：不跳到终点，300 毫秒收完；骰子的热落�
   let w = null, at = 0; const s = stage(make('first', '险胜', { next: 1264 })), t0 = s.now(); w = s.play({ onHand: () => { at = s.now(); } }); let done = false; w.promise.then(() => { done = true; });
   for (let i = 0; i < 400 && !at; i++) s.go(16); assert.ok(at); const hot = w.state.lit; w.leave(300); assert.equal(w.over, false, '没有跳到终点'); s.go(160); assert.ok(w.state.lit <= hot + .01); s.go(200); await null; await null; assert.ok(done, String(s.now() - t0));
 });
-test('它那颗灭到几成和网页一样：大胜灭不透，险胜、二十灭透；没赢不灭', () => {
+test('它那颗灭到几成和网页一样：大胜灭不透，二十灭透；险胜不灭，两颗一起亮；没赢不灭', () => {
   const d = o => T.plan(Object.assign({ kind: 'mid', need: 16, n: 16 }, o)); const big = d({ ok: true, n: 19, total: 22 }), edge = d({ ok: true, total: 16 }), crit = d({ ok: true, n: 20, total: 20, crit: true }), miss = d({ ok: false, n: 9, total: 9 });
-  assert.ok(big.dark > 0 && big.dark < .5, String(big.dark)); assert.equal(edge.dark, 1); assert.equal(crit.dark, 1); assert.equal(T.at(miss, miss.tEnd).off, 0); assert.equal(T.at(big, big.tEnd).off, big.dark);
+  assert.ok(big.dark > 0 && big.dark < .5, String(big.dark)); assert.equal(edge.dark, 0); assert.ok(edge.cues.some(c => c.who === 'rival' && c.what === 'glow' && c.a[0] === true) && !edge.cues.some(c => c.what === 'off')); assert.equal(crit.dark, 1); assert.equal(T.at(miss, miss.tEnd).off, 0); assert.equal(T.at(big, big.tEnd).off, big.dark);
+});
+test('赢了不发灰：一秒内暗场和盖住背景的那层都退完，光只留在脚边；掷出 20 的碎片一秒半退干净', () => {
+  for (const kind of KINDS) for (const [n, total, crit] of [[16, 16], [16, 19], [16, 24], [20, 20, true]]) { const p = T.plan({ kind, ok: true, n, total, need: 16, crit }), on = p.tFree + p.Q.stop, a = T.at(p, on + 1000); assert.equal(a.dim, 0); assert.equal(a.wane, 1); assert.ok(a.lit < .35, kind + a.lit); if (crit) assert.ok(T.at(p, on + 1500).glo < 1e-6); }
+  const p = T.plan({ kind: 'mid', ok: false, n: 4, total: 4, need: 16 }); assert.equal(T.at(p, p.tEnd).wane, 0); assert.ok(T.at(p, p.tEnd).dim > .2);
+});
+test('冲过去几点就多几格，从它那颗头顶穿出来；掷出 20 是十一格', () => {
+  const at = o => T.plan(Object.assign({ kind: 'mid', ok: true, need: 16, n: 16 }, o)); assert.equal(at({ total: 16 }).past, 0); assert.equal(at({ total: 19 }).past, 3); assert.equal(at({ total: 24 }).past, 8); const c = at({ n: 20, total: 20, crit: true }); assert.equal(c.past, 11); assert.ok(Math.abs(T.at(c, c.tEnd).head - 27) < 1e-6);
+  const v = makeView(390, 844), w = road(v, [0, 1.6, -17], [5, 2.2, -28], [-4, 0, -34], 16, null, null, 3, 2.7); assert.equal(w.cells.length, 19); assert.ok(w.cells.slice(16).every((q, i) => q[1] > (i ? w.cells[15 + i][1] : 4)));
 });
 test('engine 不碰 wx、不随机点数、不用定时器、不引依赖', () => { const d = path.join(__dirname, '../engine'); fs.readdirSync(d).filter(f => /\.js$/.test(f)).forEach(f => { const s = fs.readFileSync(path.join(d, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); assert.ok(!/\bwx\.|Math\.random|setTimeout|setInterval|Date\.now|performance\.|new Function|\beval\(|document\.|window\./.test(s), f); (s.match(/require\('([^']+)'\)/g) || []).forEach(q => assert.ok(/'\.\.?\//.test(q), f + q)); }); });
 test('亮几格：赢了亮满要够的那几格，掷出 20 要 22 也亮满 22；没赢掷出几点亮几格', () => {
   for (const kind of ['first', 'mid', 'end']) for (let need = 11; need <= 22; need++) for (let total = 1; total <= 24; total++) for (const n of [Math.min(20, total), 20]) {
     const crit = n === 20, ok = crit || total >= need, sum = crit ? 20 : total, p = T.plan({ kind, ok, n, total: sum, need, crit }), at = [kind, need, sum, crit].join();
     assert.equal(p.reach, ok ? need : sum, at); assert.ok(Math.abs(T.headAt(p, p.tHead + 1) - p.reach) < .01, at + ' 光头 ' + T.headAt(p, p.tHead + 1));
+  }
+});
+test('补亮照它真画出来的那一格：换了格才重做一次，收场小画布还回去；量不到像素就退回缩好的几格', () => {
+  for (const blind of [false, true]) {
+    const s = stage(make('mid', '大胜')), cvs = []; let read = 0; const im = { width: 2880, height: 1524 }; s.pet.drawn = () => ({ name: 'idle', frame: Math.floor(s.now() / 160) % 8, flip: false, im, squash: 0, lean: 0, tall: 194 });
+    const canvas2d = (w, h) => { const c = { width: w, height: h, getContext: () => ({ clearRect() {}, drawImage() {}, getImageData(x, y, a, b) { read++; if (blind) throw new Error('脏'); return { data: new Uint8ClampedArray(a * b * 4) }; } }) }; cvs.push(c); return c; };
+    const w = s.play({ canvas2d }); s.go(800); assert.equal(cvs.length, 1); assert.ok(blind ? read === 1 : read >= 4 && read <= 7, '量了 ' + read); w.free(); if (!blind) assert.equal(cvs[0].width, 1);
+  }
+});
+test('两种格子的宠物图（480×508、420 方格）：量轮廓时脚底、身高、左右都落在同一处', () => {
+  const { boxOf } = require('../../run-pet/clips.js'), put = []; for (const [w, h] of [[360, 381], [420, 420]]) {
+    const s = stage(make('end', '险胜')), im = { width: w * 8, height: h * 2 }, canvas2d = (a, b) => ({ width: a, height: b, getContext: () => ({ clearRect() {}, drawImage: (...q) => put.push([w, h, ...q.slice(1)]), getImageData: (x, y, c, d) => ({ data: new Uint8ClampedArray(c * d * 4) }) }) });
+    s.pet.drawn = () => ({ name: 'sad', frame: 9, flip: false, im, squash: 0, lean: 0, tall: 180 }); const z = s.play({ canvas2d }); s.go(64); z.free();
+  }
+  const got = [360, 420].map(w => { const [cw, ch, sx, sy, sw, sh, x, y, dw, dh] = put.find(q => q[0] === w), b = boxOf(cw, ch); assert.deepEqual([sx, sy, sw, sh], [cw, ch, cw, ch], '第 10 格在第二行第二个'); return [y + b.foot / b.h * dh, 330 / b.h * dh, x + dw / 2]; });
+  got[0].forEach((v, i) => assert.ok(Math.abs(v - got[1][i]) < .01, got.join(' | ')));
+});
+test('它低头看自己那颗：身子不左右翻，和网页画面上一样', () => {
+  for (const k of KINDS) for (const c of Object.keys(CASES)) for (const right of [true, false]) { const o = make(k, c), p = T.plan(Object.assign({ dPet: 10, right }, o)); assert.ok(p.cues.every(q => q.what !== 'pose' || !(q.a[2] && q.a[2].flip)), k + c); }
+});
+test('比原图还亮的那一份交给宠物那一层自己叠：赢了从骰子那边亮过来，输了靠它那颗亮，收完灯归零；它不认就不给', async () => {
+  for (const [c, ring] of [['险胜', false], ['惨败', true]]) {
+    const s = stage(make('end', c)), got = [], old = s.pet.shade; s.pet.gain = true; s.pet.shade = q => { got.push(q.gain); old(q); }; const w = s.play(); await settle(s, w); const g = got.filter(Boolean); assert.ok(g.length > 3, c); assert.ok(g.every(q => q.at.length === 9 && q.at.every(a => a >= 0 && a <= 1) && !!q.r === ring), c); assert.ok(Math.max(...g.flatMap(q => q.at)) > .15, c);
+    if (ring) assert.ok(g.at(-1).at[0] > g.at(-1).at[4]); else assert.ok(g.some(q => q.at[8] > q.at[0])); w.leave(); s.go(400); assert.equal(got.at(-1), undefined);
+  }
+});
+test('纸本：开演垫上天色挡住故事页，光一放开就收掉，再也不留；城跟着暗、最后回到 0；别的主题不叫', async () => {
+  for (const look of LOOKS) for (const c of Object.keys(CASES)) for (const how of ['演完', '半路', '跳过', '减弱']) {
+    const s = stage(make('mid', c, { look, reduced: how === '减弱' })), L = [], far = []; s.pet.cover = (k, ms) => L.push([k, ms, s.now()]); s.pet.far = k => far.push(k);
+    const w = s.play(), t0 = s.now(), tag = `${look} ${c} ${how}`; if (how === '半路') { s.go(500); w.free(); } else { if (how === '跳过') { s.go(200); w.skip(); } await settle(s, w); s.go(100); w.leave(); s.go(500); }
+    if (look !== 'paper') { assert.deepEqual([L.length, far.length], [0, 0], tag); continue; }
+    if (how === '减弱' && CASES[c]('mid').ok) assert.equal(L.length, 0, tag + '：一上来就是放开以后的样子'); else { assert.equal(L.length, 2, tag + JSON.stringify(L)); assert.match(L[0][0], /^#/); assert.deepEqual([L[0][1], L[0][2]], [how === '减弱' ? 0 : 143, t0]); assert.equal(L[1][0], ''); assert.ok(L[1][1] >= 0 && L[1][1] < 700, tag + L[1][1]); }
+    if (how === '演完' && c === '大胜') assert.ok(L[1][1] > 200, '赢了是慢慢退的 ' + L[1][1]); assert.equal(far[far.length - 1], 0, tag); if (how === '演完') assert.ok(Math.max(...far) > .3, tag);
   }
 });

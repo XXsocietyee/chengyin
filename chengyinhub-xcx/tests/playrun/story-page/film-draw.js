@@ -120,15 +120,37 @@ function browser() {
     return false
   }
   const $ = (s) => document.querySelector(s)
+  // 接头要量的：章名那一行（封面上的、走着的、故事页的）、第一段各在哪；故事页的天气还剩几成；地图露没露
+  const alpha = (el) => { if (!el || getComputedStyle(el).visibility !== 'visible') return 0; let o = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o }
+  const box = (el, by) => { if (el) el = document.createTreeWalker(el, 4).nextNode(); const root = el; el = el && el.parentElement; const a = alpha(el); if (a < (by || 0.02)) return null; const r = document.createRange(); r.selectNodeContents(root); const b = r.getBoundingClientRect(); return b.width ? [b.left, b.top, b.height, a].map((v) => +v.toFixed(2)) : null }
+  const seam = () => {
+    const gate = $('.cf--gate'), veil = $('.ch-cin__veil'), sky = $('.wfx') || $('.look-city') || $('.pw-bg'), g = alpha(gate), map = $('.op')
+    return [box($('.chh__t')), box($('.ch-cin__keep')), box($('.cf__ctl')), box($('.cf__ct')), +(gate ? g : 0).toFixed(2), sky ? +(alpha(sky) * (1 - (veil ? alpha(veil) : 0))).toFixed(2) : -1, map ? +alpha(map).toFixed(2) : 0, +alpha($('.op2__go')).toFixed(2), [...document.querySelectorAll('.nxd, .dice-stage .rp, .s-pages-playrun-components-run-pet-index > *')].some((e) => shown(e)) ? 1 : 0]
+  }
+  // 门上的画布：同一份绘制代码在 node 里跑，一笔一笔送过来照着画
+  const held = {}, real = (v) => (v && v.$ ? held[v.$] : v)
+  window.DRAW = (ops) => ops.forEach((o) => { try {
+    if (o[0] === 'new') { held[o[1]] = document.createElement('canvas'); held[o[1]].width = o[2]; held[o[1]].height = o[3] } else if (o[0] === 'img') { const m = new Image(); m.src = o[2]; held[o[1]] = m } else if (o[0] === 'pen') held[o[1]] = (o[2] === 'cf' ? $('canvas#cf') : held[o[2]]).getContext('2d')
+    else if (o[0] === 'size') { const c = o[1] === 'cf' ? $('canvas#cf') : held[o[1]]; if (c) c[o[2]] = o[3] } else if (o[0] === 'set') held[o[1]][o[2]] = real(o[3]); else { const r = held[o[1]][o[2]](...o[3].map(real)); if (o[4]) held[o[4]] = r }
+  } catch (e) {} })
   window.LOG = []; window.NOW = {}
   window.PATCH = (v, now) => { patch(root, v); window.NOW = now }
   const tick = () => {
     const stage = $('.chfull__stage')
-    window.LOG.push([Date.now(), window.NOW.layer, window.NOW.order, window.NOW.enter, shown(stage) ? 1 : 0, shown($('.fx-story__hd')) ? 1 : 0, stage && shown(stage.querySelector('.chh')) ? 1 : 0, stage && [...stage.querySelectorAll('.ch-cin__hide, .ch-route')].some(shown) ? 1 : 0, $('.st-boot') ? 1 : 0])
+    window.LOG.push([Date.now(), window.NOW.layer, window.NOW.order, window.NOW.enter, shown(stage) ? 1 : 0, shown($('.fx-story__hd')) ? 1 : 0, stage && shown(stage.querySelector('.chh')) ? 1 : 0, stage && [...stage.querySelectorAll('.ch-cin__hide, .ch-route')].some(shown) ? 1 : 0, $('.st-boot') ? 1 : 0].concat(seam()))
     requestAnimationFrame(tick)
   }
   requestAnimationFrame(tick)
   window.RECTS = (list) => list.map(({ s, all }) => { const f = (e) => { const r = e.getBoundingClientRect(); return { id: e.id, dataset: Object.assign({}, e.dataset), left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height, scrollTop: e.scrollTop, scrollLeft: 0, scrollHeight: e.scrollHeight } }; if (s === 'viewport') return { scrollTop: 0, scrollLeft: 0, left: 0, top: 0, width: innerWidth, height: innerHeight, right: innerWidth, bottom: innerHeight }; if (all) return [...document.querySelectorAll(s)].map(f); const e = $(s); return e ? f(e) : null })
 }
+/** 只记不画的画布：画了什么一条条记下，send 收走 */
+function recorder(send) {
+  let n = 0, list = [], due = false
+  const say = (...o) => { list.push(o); if (!due) { due = true; setImmediate(() => { due = false; const l = list; list = []; send(l) }) } }
+  const ref = (v) => (v && v.$ ? { $: v.$ } : v), made = (f) => Object.assign(f || {}, { $: 'o' + (++n) })
+  const pen = (of) => { const p = made(); say('pen', p.$, of); return new Proxy(p, { get: (t, k) => (k === '$' ? t.$ : k in t ? t[k] : k === 'measureText' ? (s) => ({ width: String(s).length * 16 }) : k === 'getImageData' || k === 'createImageData' ? (...a) => { const [w, h] = a.slice(-2); return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) } } : k === 'putImageData' ? () => {} : (...a) => { const r = /^create|^getTransform/.test(String(k)) ? made({ addColorStop: (x, c) => say('call', r.$, 'addColorStop', [x, c]) }) : null; say('call', t.$, k, a.map(ref), r && r.$); return r }), set: (t, k, v) => { t[k] = v; say('set', t.$, k, ref(v)); return true } }) }
+  const canvas = (id, w, h) => { let W = w, H = h, c2 = null; return { $: id, get width() { return W }, set width(v) { W = v; say('size', id, 'width', v) }, get height() { return H }, set height(v) { H = v; say('size', id, 'height', v) }, getContext: () => c2 || (c2 = pen(id)), createImage: () => { const m = made({ width: 800, height: 1000 }); let s = ''; Object.defineProperty(m, 'src', { get: () => s, set: (v) => { s = v; if (v) { say('img', m.$, v); setTimeout(() => m.onload && m.onload(), 30) } } }); return m }, requestAnimationFrame: (f) => setTimeout(f, 33), cancelAnimationFrame: clearTimeout, toDataURL: () => '' } }
+  return { main: () => canvas('cf', 0, 0), off: (w, h) => { const c = canvas('o' + (++n), w, h); say('new', c.$, w, h); return c } }
+}
 const BASE = 'html,body{margin:0;height:100%;overflow:hidden;background:#000}#app *{pointer-events:auto!important}#app{position:absolute;inset:0;overflow:hidden}wx-c{display:inline}img[data-fit=aspectFill]{object-fit:cover}img[data-fit=aspectFit]{object-fit:contain}img[data-fit=widthFix]{height:auto}img{max-width:none}[hidden]{display:none!important}.chfull__scroll{overflow-y:scroll;scrollbar-width:none}'
-module.exports = { tree, style, browser, BASE, PLAY, X, load }
+module.exports = { recorder, tree, style, browser, BASE, PLAY, X, load }

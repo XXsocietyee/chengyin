@@ -305,6 +305,7 @@ def validate(source: str, backend_script: str | None = None, production_workflow
         "backend": "backend",
         "mini_unit": "xcx",
         "mini_static": "xcx",
+        "playrun": "xcx",
         "admin_ui": "ui",
         "admin_ui_contract": "ui",
         "dependency_audit": "dependency",
@@ -341,9 +342,11 @@ def validate(source: str, backend_script: str | None = None, production_workflow
 
     mini = job_block(source, "mini_program")
     for contract in (
-        "    needs: [changes, mini_prepare, mini_unit, mini_static, fast_gates, backend, admin_ui, admin_ui_contract, secret_scan, dependency_audit, migration_layout, migration_safety]\n",
+        "    needs: [changes, mini_prepare, mini_unit, mini_static, playrun, test_inventory, fast_gates, backend, admin_ui, admin_ui_contract, secret_scan, dependency_audit, migration_layout, migration_safety]\n",
         "    if: ${{ always() }}\n",
-        "          required = ['changes', 'fast_gates', 'secret_scan']\n",
+        "          required = ['changes', 'fast_gates', 'secret_scan', 'test_inventory']\n",
+        "              if os.environ['PLAYRUN_MATRIX'] != '[]':\n                  required += ['playrun']\n",
+        "          PLAYRUN_MATRIX: ${{ needs.changes.outputs.playrun_matrix }}\n",
         "              required += ['mini_prepare', 'mini_unit', 'mini_static']\n",
         "              required += ['backend']\n",
         "          UNIT_RESULT: ${{ needs.mini_unit.result }}\n",
@@ -353,6 +356,20 @@ def validate(source: str, backend_script: str | None = None, production_workflow
         "        run: node ci/ci-selected-validation.js summarize\n",
     ):
         assert_contains(mini, contract)
+    playrun = job_block(source, "playrun")
+    for contract in (
+        "        part: ${{ fromJSON(needs.changes.outputs.playrun_matrix) }}\n",
+        "      fail-fast: false\n",
+        "      max-parallel: 20\n",
+        "    runs-on: ubuntu-latest\n",
+        "        run: node ci/run-playrun-tests.js ${{ matrix.part.kind }} ${{ matrix.part.shard }} ${{ matrix.part.of }}\n",
+    ):
+        assert_contains(playrun, contract)
+    inventory = job_block(source, "test_inventory")
+    if "\n    needs:" in inventory or "\n    if:" in inventory:
+        raise AssertionError("test_inventory must remain unconditional")
+    assert_contains(inventory, "        run: node --test ci/test_test_inventory.js\n")
+    assert_contains(inventory, "        run: node ci/test-inventory.js\n")
     unit = job_block(source, "mini_unit")
     for contract in (
         "    name: ${{ github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'selected' && format('PARTIAL SELECTED - Mini shard {0} of 20 partitions', matrix.shard) || (github.event_name == 'pull_request' && format('Mini impacted tests ({0})', matrix.shard) || format('Mini program unit shard ({0}/20)', matrix.shard)) }}\n",
@@ -548,6 +565,10 @@ def main() -> None:
         ("mini parallel " + needle.strip(), remove_from_job(source, job, needle))
         for job, needle in (
             ("mini_program", "              required += ['mini_prepare', 'mini_unit', 'mini_static']\n"),
+            ("mini_program", "                  required += ['playrun']\n"),
+            ("playrun", "        run: node ci/run-playrun-tests.js ${{ matrix.part.kind }} ${{ matrix.part.shard }} ${{ matrix.part.of }}\n"),
+            ("playrun", "fromJSON(needs.changes.outputs.playrun_matrix)"),
+            ("test_inventory", "        run: node ci/test-inventory.js\n"),
             ("mini_program", "              required += ['backend']\n"),
             ("mini_program", "always()"),
             ("mini_unit", "fromJSON(needs.changes.outputs.mini_shards)"),

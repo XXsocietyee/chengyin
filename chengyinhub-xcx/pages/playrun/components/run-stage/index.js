@@ -5,6 +5,7 @@ const { skin, skinVars } = require('../../skins/index.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 const { cachedWindowInfo, resolveMenuChrome } = require('../../../../utils/nav-safe-area.js');
 const { loadFonts } = require('../../core/fonts.js');
+const { createQuake } = require('../../core/quake.js');
 const flow = require('./engine/flow.js');
 const wire = require('./engine/wire.js');
 const { dress } = require('./engine/dress.js');
@@ -51,13 +52,13 @@ Component({
   methods: {
     /* ---------- 故事页叫的 ---------- */
     // send(url, method, data) → Promise<回应体>；state 是另一个总控给的那一份，给了就从那一步接着演
-    start({ send, topicId, activityId, sessionId, state, taleDone }) {
+    start({ send, topicId, activityId, sessionId, state, taleDone, kept }) {
       this._end(); // 不叫 stop：出发页上备好的那颗马上要用
       const w = cachedWindowInfo() || {};
       let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (e) { menu = null; }
       this.setData({ reduced: readReducedMotion(undefined, { fresh: true }), top: resolveMenuChrome(w, menu).contentTop });
-      this._s = { ...flow.create({ pet: this.data.pet, taleDone }), ...state, remote: this.data.remote, reduced: this.data.reduced };
+      this._s = { ...flow.create({ pet: this.data.pet, taleDone }), kept, ...state, remote: this.data.remote, reduced: this.data.reduced };
       this._bells = {};
       this._geo = null;
       this._fails = this._s.fails;
@@ -95,6 +96,7 @@ Component({
       this._hush = false;
       if (this._dim) this._dim.free();
       this._dim = null;
+      if (this._quake) this._quake.free();
       if (this._live) this.setData({ d: {}, run: null, still: null, notice: null, under: false, over: '', quake: '' });
     },
 
@@ -275,7 +277,7 @@ Component({
     onStage(e) {
       const { type, ms } = e.detail;
       const quiz = this._s && this._s.scene === 'quiz';
-      if (type === 'shake' && quiz) this.setData({ quake: this.data.quake === 'a' ? 'b' : 'a' });
+      if (type === 'shake' && quiz) { if (!this._quake) this._quake = createQuake((quake) => this.setData({ quake })); if (!this.data.reduced) this._quake.go(); }
       else if (type === 'shake') this.triggerEvent('page', { type: 'shake', payload: {} });
       else if (type === 'dim' && quiz) { if (!this._dim) this._dim = createDim(); this._dim.run(this.selectComponent('#q-shell'), ms); }
     },
