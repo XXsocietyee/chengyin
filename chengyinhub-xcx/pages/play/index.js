@@ -695,6 +695,7 @@ Page({
       const stack = getCurrentPages(), wallet = stack[stack.length - 2];
       this._carolLead = !!(wallet && wallet._playedIntro && wallet._walletOwner === this._soundMember);
     }
+    if (this._orderNote()) this._orderFrom('enter');   // 从票夹演着进来:第一格就盖着
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
       introSteps: flowWalk.introStepsUnseen(),   // c1-IMPROVE-2
@@ -1327,6 +1328,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
+    if (this._enter) this._enter.off();
     this._diceFree(); this._quizFree();
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
@@ -4578,8 +4580,9 @@ Page({
     // 角色 Cast v1:开场页(开始游戏)在前,起名(C)与人物表(E1)在它之后、正文之前;没有开场页时直接先过角色门
     if (playBoot.carolSkipIntro(this, seen, storyResume)) return;
     if (this.data.storyIntro.show || (this.data.order && this.data.routeFly.show)) return;   // 出发页、飞越还开着:重读一次不往下走
-    if (!Array.isArray(chapter.blocks) || seen) { const go = () => { if (this.data.carol || ['gate', 'read'].includes(this.data.order)) this.openChapterFull(); else this._orderFrom(this.data.dice.on ? 'dice' : 'gate'); }; if (!this._castGate(go)) go(); return; }
-    this.setData({ order: this.data.carol ? '' : 'brief', storyIntro: Object.assign({ show: true, out: false, title: this.data.topicName || chapter.name || '', line: introLine(this.data.topicDesc) }, this._introBrief()) }, () => this._syncStatusBar());
+    const inside = this.data.order === 'enter'; this._enterRead = true;   // 进场还演着:不出出发页,落地以后自己往下走
+    if (!inside && (!Array.isArray(chapter.blocks) || seen)) { const go = () => { if (this.data.carol || ['gate', 'read'].includes(this.data.order)) this.openChapterFull(); else this._orderFrom(this.data.dice.on ? 'dice' : 'gate'); }; if (!this._castGate(go)) go(); return; }
+    this.setData({ order: this.data.carol ? '' : inside ? 'enter' : 'brief', storyIntro: Object.assign({ show: !inside, out: false, title: this.data.topicName || chapter.name || '', line: introLine(this.data.topicDesc) }, this._introBrief()) }, () => this._syncStatusBar());
     if (this.data.carol) this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed) this.startStoryIntro(); }, 3000));   // 试玩:出发前页停 3 秒自己进
   },
   /** 旁白(章节旁白 / 站点语音讲解 / 题面配音 / 故事流音频块)出声时把配乐压低,停了再抬回去。
@@ -5159,7 +5162,8 @@ Page({
   goBackDetail() {
     // 故事页挂着返回守卫(page-container)时 navigateBack 会被它吃掉:先撤守卫再走(无守卫时同步执行)
     releaseNativeBackGuards(() => {
-      if (getCurrentPages().length > 1) wx.navigateBack();
+      if (this._enterFrom) wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) });   // 演着进来的,票夹已经关了:重新开
+      else if (getCurrentPages().length > 1) wx.navigateBack();
       else wx.reLaunch({ url: ticketWalletUrl(this.data.topicId) });
     });
     playBoot.leaveAgain(this);

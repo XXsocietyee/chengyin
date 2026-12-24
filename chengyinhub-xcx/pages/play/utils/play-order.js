@@ -1,5 +1,5 @@
 'use strict'
-// 进一局的先后只有这一处管：出发页 → 开局骰子、分点 → 第一章的开场（路线地图 → 章节门 → 章名和第一段）→ 正文。
+// 进一局的先后只有这一处管：出发页（从票夹演着进来的是 enter，不出出发页）→ 开局骰子、分点 → 第一章的开场（路线地图 → 章节门 → 章名和第一段）→ 正文。
 // 进游戏的飞行（finale 在做）接在 brief 后面，加一行就行。
 // data.order 是现在走到哪一步。一步完了调 _orderDone(那一步)，这里才放下一步，别处不许自己往下走。
 // 走到 read 以前故事页一帧都不露（index.wxml 的 is-wait），openChapterFull 在 gate 以前直接返回。
@@ -8,19 +8,49 @@
 const storyResume = require('./story-resume.js')
 const RM = require('./reading-motion.js')
 const playLook = require('./play-look.js')
+const { ticketWalletUrl } = require('./ticket-wallet-url.js')
 
 // go(page)：开始这一步。true = 接住了，走完自己说；false = 这一步没有，直接下一步
 const STEPS = {
+  enter: { next: 'dice', go: (p) => p._orderCome() },
   brief: { next: 'dice' },
   dice: { next: 'fly', go: (p) => { const on = p._diceOpen(); if (on) p._briefDrift(); return on } },
   fly: { next: 'gate', go: (p) => p._orderFly() },
   gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
 }
-const EARLY = ['brief', 'dice', 'fly']
+const EARLY = ['enter', 'brief', 'dice', 'fly']
 const COVER_TRIES = 60   // 封面一直没盖满（没下到），约 3.6 秒后地图也得撤
 const RISE = 200   // 骰子从说「开局」到画出来要这么久，出发页多盖一会儿，中间不露空底
 
 const methods = {
+  /** 从票夹演着进来的（subpackagePass/enter/wallet.js 留了口信）：第一格就盖着交接那张图，接着演后半。没有口信 = false，照旧从出发页起 */
+  _orderCome() {
+    const app = getApp().globalData || {}, was = this._orderNote()
+    app.enter = null
+    if (!was) return false
+    this.setData({ enterIn: { on: true, cv: true, pic: was.pic, fade: 1 } })
+    const done = () => {   // 出发页那一下该做的在这儿补：记下看过，要起名的先起名
+      if (!this._enterRead) { this.setData({ order: '' }); return }   // 不走这张表的（没读出来、自由探索）：只撤盖布
+      storyResume.patch(this._runSessionScope(), { intro: true })
+      const next = () => this._orderDone('enter')
+      if (!this._castGate(next)) next()
+    }
+    const lost = () => { if (this._playDisposed) return; this.setData({ enterIn: { on: false }, order: '' }); if (this._enterRead) this._openStory() }   // 进场的分包没来：回到出发页
+    require.async('../../../subpackagePass/enter/game.js').then((g) => {
+      if (this._playDisposed) return
+      const note = g.take()
+      if (!note) { lost(); return }
+      this._enter = g.create(this, { note, done, away: () => {
+        g.give(Object.assign({}, note, { home: true })); app.enter = { pic: note.pic, since: Date.now() }
+        wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) + (this.data.topicId ? '&' : '?') + 'enterBack=1' })
+      } })
+    }, lost)
+    this._enterFrom = true
+    return true
+  },
+  _orderNote() { const was = ((getApp() || {}).globalData || {}).enter; return was && Date.now() - was.since < 4000 ? was : null },
+  onEnterTap(e) { const t = (e.touches && e.touches[0]) || {}; if (this._enter) this._enter.tap(t.clientX, t.clientY) },
+  onEnterBack() { if (this._enter) this._enter.back() },
   _orderFrom(step) {
     for (let at = step; STEPS[at]; at = STEPS[at].next) {
       this.setData({ order: at })
@@ -114,4 +144,4 @@ const methods = {
   },
 }
 
-module.exports = { STEPS, methods, data: { order: '' } }   // chLead 用到才有：没开掷骰的主题，页面数据一处不多
+module.exports = { STEPS, methods, data: { order: '' } }   // chLead、enterIn 用到才有：没开掷骰的主题，页面数据一处不多
