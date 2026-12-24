@@ -165,3 +165,43 @@
 
 /* 1.06 业主:背包里那件开局配发物的详情 —— 实物渲染图透视倾斜 + 投影,有立体感 */
 .pb-det__art--cam { width: 360rpx; height: 360rpx; transform: perspective(700rpx) rotateY(-18deg) rotateX(8deg); filter: drop-shadow(0 28rpx 30rpx rgba(0,0,0,.5)); } /* ds-ok 立体感 */
+
+/* ========== 开了掷骰的主题(look-dice,由 look-class 带进来):颜色、字距、圆角照网页 popskin.css / games.css 的数 ==========
+   Skyline 不认 clip-path、@supports,遮罩也抠不出 SVG 的形:齿孔、撕边用 SVG 背景图,打孔用实心圆,彩圈用两层圆叠出来 */
+/* 弹层里的字、底改用弹层材质自己的那一组(--lkp-*,proto-sheet 根上给) */
+.pb.look-dice { --pb-ink: var(--lkp-ink); --pb-ink-rgb: var(--lkp-ink-rgb); --pb-mute: var(--lkp-mute); }
+.look-dice .pb-top { margin-bottom: 15rpx; }
+.look-dice .pb-st__bar { height: 3.85rpx; border-radius: 1.92rpx; } /* ds-ok 原型 2px */
+.look-dice .pb-st__fill { background: var(--pb-mute); border-radius: 1.92rpx; } /* ds-ok 原型 currentColor,这一格的字色 */
+.look-dice .pb-k { letter-spacing: 3.7rpx; } /* ds-ok 原型 .sh__k .16em */
+.look-dice .pb-task .pb-row__s { margin-top: 5rpx; line-height: 41rpx; } /* ds-ok 原型 .bag2__task span 是行内字,行高跟外面 24px,一行合 61 */
+
+.pb--stardust { --pb-bg: #0B0B10; --pb-acc: #FFFFFF; --pb-on-acc: #0B0B10; } /* ds-ok */
+.pb--stardust .pb-x { background: rgba(255,255,255,.1); box-shadow: inset 2rpx 2rpx 2rpx -1rpx rgba(0,214,255,.6), inset -2rpx -2rpx 2rpx -1rpx rgba(255,110,70,.55); } /* ds-ok */
+.pb--stardust .pb-sbtn, .pb--stardust .pb-btn { box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx rgba(0,214,255,.65), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx rgba(255,110,70,.6); } /* ds-ok */
+.pb--stardust .pb-sbtn.pri, .pb--stardust .pb-btn--pri { box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx rgba(0,180,255,.55), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx rgba(255,90,60,.5), 0 15rpx 42rpx rgba(0,0,0,.28); } /* ds-ok */
+.tok__disc.is-dice::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 50%; background: conic-gradient(from 210deg, rgba(0,220,255,0) 0deg, rgba(0,220,255,.9) 24deg, rgba(80,96,255,.8) 42deg, rgba(190,90,255,.45) 58deg, rgba(0,0,0,0) 80deg, rgba(0,0,0,0) 148deg, rgba(255,176,40,.8) 174deg, rgba(255,70,96,.75) 196deg, rgba(0,0,0,0) 222deg, rgba(0,0,0,0) 288deg, rgba(110,255,190,.6) 318deg, rgba(0,220,255,0) 360deg); } /* ds-ok 原型外圈虹彩 */
+.look-dice .tok__pic { box-shadow: inset 0 0 14rpx rgba(0,0,0,.7), 0 0 0 17.4rpx #10121B; } /* ds-ok 图外面这一圈盖住彩圆,只露最外一道边 */
+.look-dice .tok__n { font-size: 22.12rpx; } /* ds-ok 原型 11.5px:七个字正好放不下,截成「…」 */
+
+.pb--paper .pb-k { letter-spacing: 6.9rpx; font-family: "Songti SC", "Noto Serif SC", serif; } /* ds-ok 原型 .3em */
+.pb--paper .pb-x { background: rgba(var(--pb-ink-rgb), .08); }
+.pb--paper .pb-sbtn, .pb--paper .pb-btn { border-radius: 0; background-color: transparent; background-size: 100% 100%; background-repeat: no-repeat; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; font-weight: 700; letter-spacing: 7.2rpx; } /* ds-ok 原型 .24em;形状和色在行内 inkA / inkB */
+.pb--paper .pb-btn { letter-spacing: 6.2rpx; } /* ds-ok */
+.pb--paper .pb-sbtn.pri, .pb--paper .pb-btn--pri { background-color: transparent; color: var(--lkp-lbl); }
+.look-dice .pst { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 88'%3E%3Cpath fill='%23faf6ec' d='M2.5 0h3a2.5 2.5 0 0 0 5 0h3a2.5 2.5 0 0 0 5 0h3a2.5 2.5 0 0 0 5 0h3a2.5 2.5 0 0 0 5 0h3a2.5 2.5 0 0 0 5 0h3a2.5 2.5 0 0 0 5 0h3a2.5 2.5 0 0 0 5 0h3a2.5 2.5 0 0 0 5 0h3a2.5 2.5 0 0 0 2.5 2.5v3a2.5 2.5 0 0 0 0 5v3a2.5 2.5 0 0 0 0 5v3a2.5 2.5 0 0 0 0 5v3a2.5 2.5 0 0 0 0 5v3a2.5 2.5 0 0 0 0 5v3a2.5 2.5 0 0 0 0 5v3a2.5 2.5 0 0 0 0 5v3a2.5 2.5 0 0 0 0 5v3a2.5 2.5 0 0 0 0 5v3a2.5 2.5 0 0 0 0 5v3a2.5 2.5 0 0 0 -2.5 2.5h-3a2.5 2.5 0 0 0 -5 0h-3a2.5 2.5 0 0 0 -5 0h-3a2.5 2.5 0 0 0 -5 0h-3a2.5 2.5 0 0 0 -5 0h-3a2.5 2.5 0 0 0 -5 0h-3a2.5 2.5 0 0 0 -5 0h-3a2.5 2.5 0 0 0 -5 0h-3a2.5 2.5 0 0 0 -5 0h-3a2.5 2.5 0 0 0 -2.5-2.5v-3a2.5 2.5 0 0 0 0-5v-3a2.5 2.5 0 0 0 0-5v-3a2.5 2.5 0 0 0 0-5v-3a2.5 2.5 0 0 0 0-5v-3a2.5 2.5 0 0 0 0-5v-3a2.5 2.5 0 0 0 0-5v-3a2.5 2.5 0 0 0 0-5v-3a2.5 2.5 0 0 0 0-5v-3a2.5 2.5 0 0 0 0-5v-3a2.5 2.5 0 0 0 0-5v-3a2.5 2.5 0 0 0 2.5-2.5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; filter: none; } /* ds-ok 齿孔 */
+.look-dice .pst__b { flex: none; padding-top: 2rpx; margin-top: -2rpx; font-size: 14.42rpx; } /* ds-ok 原型 7.5px */
+.look-dice .pst__ft { flex: none; font-size: 10.58rpx; letter-spacing: .85rpx; overflow: visible; } /* ds-ok 原型 5.5px */
+
+.pb--survival { --pb-bg: #14181A; } /* ds-ok 选中页签的字 */
+.pb--survival .pb-ind { background: #F2F5F4; } /* ds-ok */
+.pb--survival .pb-x { background: rgba(var(--pb-ink-rgb), .16); }
+.pb--survival .pb-sbtn, .pb--survival .pb-btn { background: rgba(var(--pb-ink-rgb), .15); box-shadow: inset 2rpx 2rpx 2.3rpx -1rpx rgba(0,214,255,.45), inset -2rpx -2rpx 2.3rpx -1rpx rgba(255,110,70,.4); } /* ds-ok */
+.pb--survival .pb-sbtn.pri, .pb--survival .pb-btn--pri { background: var(--lkp-go); color: var(--lkp-go-ink); box-shadow: 0 15rpx 38rpx rgba(0,0,0,.2); } /* ds-ok */
+
+.pb--cyber { --pb-bg: #0B0C0F; } /* ds-ok */
+.pb--cyber .pb-k { letter-spacing: 2.76rpx; color: var(--pb-acc); font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok 原型 .12em */
+.pb--cyber .pb-x { border-radius: 19rpx; background: #262830; } /* ds-ok */
+.pb--cyber .pb-sbtn, .pb--cyber .pb-btn { border-radius: 19rpx; background: #262830; letter-spacing: 1.2rpx; } /* ds-ok */
+.pb--cyber .pb-sbtn.pri, .pb--cyber .pb-btn--pri { background: var(--pb-acc); color: #0B0C0F; } /* ds-ok */
+.look-dice .tkt__c::after { content: ""; position: absolute; left: 91%; top: 64%; width: 14rpx; height: 14rpx; margin: -7rpx 0 0 -7rpx; border-radius: 50%; background: #121317; } /* ds-ok 打孔 */
