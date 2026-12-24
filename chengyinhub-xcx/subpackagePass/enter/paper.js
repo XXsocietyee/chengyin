@@ -89,8 +89,8 @@ async function back(o) {
   const draw = (t, now, live) => { t = Math.max(HAND, t); paint(on(t, extra), t + late, live); if (t > TL) inn.veil(1 - sm(TL, MS, t)); };
   draw(3400); await rest(); draw(HAND);
   return { draw, foot: inn.foot, off: leave(o, k), grade(n) { S.low = n; },
-    /* 骰子没到，已经等了 ms：接着往里走，越走越慢，最多 8 秒。到了就照旧 draw(HOLD 以后的时刻)，不会往回跳 */
-    wait(ms) { late = clamp(ms, 0, 8000); extra = drift(late); paint(Math.min(TL, HOLD + extra), HOLD + late, null); } };
+    /* 骰子没到，已经等了 ms：接着往里走，越走越慢，8 秒以后不再走，灯和阿蓬照样动。到了就照旧 draw(HOLD 以后的时刻)，不会往回跳 */
+    wait(ms) { late = Math.max(0, ms); extra = drift(late); paint(Math.min(TL, HOLD + extra), HOLD + late, null); } };
 }
 
 /* 交接那一格：票夹停着时先画好存成一张，换页时两边都放它。门里的街，不是平色 */

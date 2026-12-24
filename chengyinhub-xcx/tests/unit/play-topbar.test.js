@@ -29,11 +29,12 @@ test('雷达:下一站在范围内交给地图画;超出范围给边上指针的
 })
 
 test('人离下一站很远：圆里以下一站为中心，不画「我」也不出指针；近了照旧以人为中心', () => {
-  const set = [], page = Object.assign({ data: { ...topbar.data, navMap: true, fmPlayer: { lat: 40, lng: -74 }, nextNode: { lat: 31.24, lng: 121.47 } }, setData(o) { set.push(o); Object.assign(this.data, o) } }, topbar.methods(() => {}))
+  const set = [], page = Object.assign({ data: { ...topbar.data, dice: { on: true }, navMap: true, fmPlayer: { lat: 40, lng: -74 }, nextNode: { lat: 31.24, lng: 121.47 } }, setData(o) { set.push(o); Object.assign(this.data, o) } }, topbar.methods(() => {}))
   page._refreshNavRim(); assert.deepEqual([page.data.navFar, page.data.navRim], [true, null])
   page.data.fmPlayer = { lat: 31.2304, lng: 121.4737 }; page._refreshNavRim(); assert.equal(page.data.navFar, false); assert.notEqual(page.data.navRim, null)
+  page.data.dice = { on: false }; page.data.fmPlayer = { lat: 40, lng: -74 }; page._refreshNavRim(); assert.deepEqual([page.data.navFar, page.data.navRim === null], [false, false], '没开掷骰的照旧：以人为中心，边上有指针')
   const x = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8')
-  assert.match(x, /player="\{\{navFar \? null : fmPlayer\}\}"/); assert.match(x, /center="\{\{!navFar && fmPlayer/); assert.match(x, /radar__me" wx:if="\{\{!radarImg && !navFar\}\}"/)
+  assert.match(x, /player="\{\{navFar \? null : fmPlayer\}\}"/); assert.match(x, /center="\{\{!navFar && fmPlayer/); assert.match(x, /radar__me" wx:if="\{\{!radarImg && !navFar && !dice.on\}\}"/)
 })
 
 test('案件册:有内容才在顶栏放这颗;打开时关系与日志按主题叫法排好', async () => {
@@ -92,7 +93,7 @@ test('顶栏结构:左上角两档、背包开既有定稿背包、案件册按�
   assert.match(wxml, /<include src="play-topbar\.wxml" \/>/)
   assert.ok(!read('pages/play/play-topbar.wxml').includes('themeBackpackOpen'), '顶栏不碰背包弹层')
   // 掷骰主题只写章节名;别的主题带主题名,结局章不带
-  assert.match(wxml, /<block wx:if="\{\{dice\.on\}\}"><text class="theme-nm"[^>]*>\{\{chapter\.name\}\}<\/text><\/block><block wx:else>\{\{topicName && topicName !== chapter\.name && !chapter\.ending \? topicName \+ ' · ' : ''\}\}\{\{chapter\.name\}\}<\/block>/)
+  assert.match(wxml, /<block wx:if="\{\{dice\.on\}\}"><text class="theme-nm"[^>]*>\{\{chapter\.ending \? '结局' : chapter\.name\}\}<\/text><\/block><block wx:else>\{\{topicName && topicName !== chapter\.name && !chapter\.ending \? topicName \+ ' · ' : ''\}\}\{\{chapter\.name\}\}<\/block>/)
   const java = read('../chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayNodeQueryApplication.java')
   assert.match(java, /data\.put\("topicName", topicForFlow\.getName\(\)\)/, '/api/play/nodes 带主题名')
   assert.match(read('pages/play/index.js'), /topicName: d\.topicName \|\| this\._entryTopicName \|\| ''/)

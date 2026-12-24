@@ -397,7 +397,6 @@ const MATRIX = [
   //   PlayerRunReportApplication 按本人报名/路线会话校验 runId 归属(非本人局 403「无权查看该局」),只读不建局不发奖。
   ['pages/play/index.js', "req('/api/play/player-journey/report', 'GET'", 'required', 'member', 'current-session'],
   ['pages/play/utils/dice-run.js', "req('/api/play/theme/state', 'GET', { topicId: this.data.topicId, sessionId: run.sessionId }", 'required', 'member', 'current-session'],
-  ['pages/play/utils/dice-run.js', "req('/api/play/player-journey/report', 'GET'", 'required', 'member', 'current-session'],
   // 2026-11-10 qx-c3 为 qx-b4 补登(按服务端实际守卫):两者都不在 SecurityConfig 放行清单,落 anyRequest().authenticated()。
   //   预设库 ApiPresetController /gameplay/list 只回平台自带声明(GameplayPresetCatalog.publicView,无会员维度);
   //   素材署名 ApiMediaAssetController /attribution 经 AppMediaReferenceGuard.publicAttribution 只回已审核/官方素材的公开来源视图,不按本人过滤。
@@ -634,7 +633,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-12-23 掷骰主题讲结局时取结局章一处(同 /ending 权限档,已入 MATRIX),54 → 55。
   // 2026-12-24 掷骰局护照战报一处、背包「线索」页后半读案件册一处(与已登记的同端点同权限档,本人本局),55 → 57。
   // 2026-12-24 护照问一次这一局还能不能再玩(同 /theme/state 已登记的权限档,本人本局),57 → 58。
-  assert.equal(wrapperCount, 58, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-24 掷骰局护照战报并进 pages/play/index.js 的 _journeyReport(同端点已登记),dice-run.js 不再自己读,矩阵同删,58 → 57。
+  assert.equal(wrapperCount, 57, 'req 包装 GET 数量变化时必须逐条复核权限并更新矩阵');
   assert.equal(ownMediaWrapperCount, 5, '作者媒体实际GET调用点变化需显式复核');
   assert.equal(MATRIX.length, directCount + wrapperCount + ownMediaWrapperCount);
 

@@ -44,7 +44,7 @@ function where(d, n, loc) {
 /** 故事页在读、上面什么都没有 */
 function clear(d) {
   const s = d.dice || {}
-  return !!d.chapterFull && (!d.order || d.order === 'read') && !s.lock && !s.veil && !s.fly && !s.got && !s.hud && (!s.scene || ['story', 'read', 'off'].includes(s.scene)) && !FLAGS.some((k) => !!d[k]) && !/重试/.test(d.routeNotice || '') && !LAYERS.some((k) => !!(d[k] && d[k].show))
+  return !!d.chapterFull && (!d.order || d.order === 'read') && !s.lock && !s.veil && !s.fly && !s.got && !s.hud && (!s.scene || ['story', 'read', 'off'].includes(s.scene)) && !FLAGS.some((k) => !!d[k]) && !/重试/.test(d.routeNotice || '') && !(d.timeBanner && !s.gate) && !LAYERS.some((k) => !!(d[k] && d[k].show))
 }
 const height = (W, two) => (two ? (W < 360 ? 116 : 108) : W < 360 ? 84 : 88)
 
@@ -88,7 +88,7 @@ function create(page, put, now) {
   }
   /** 展开着的时候正文从卡下面开始，不盖正在读的那几行 */
   const chart = () => (d().navMap ? d().chrome.contentTop + 272 * W / 750 : 0)   // 小地图和收起它的那颗：字也从它们下面开始，不压半行
-  const under = () => (mode === 'open' ? top() + D0 + GAP + height(W, where(d(), st, page._loc).s === 'noloc') + 3 : 0)
+  const under = () => (mode === 'open' ? top() + D0 + GAP + height(W, where(d(), st, page._loc).s === 'noloc') + 3 - (y > 2 ? 0 : SOFT) : 0)   // 正文在最上头时没有字滑到卡底下，渐隐收进卡里，不把章名吃淡
   function edges() { if (edge) put({ edge }) }
   function to(m) { if (mode === m) return; mode = m; flow = false; paint(); edges() }
   function open() { if (!st || mode !== 'dial') return; seen = true; y0 = y; touched = clock(); page.onDiceFeel({ detail: { name: 'tap' } }); to('open') }
@@ -121,7 +121,7 @@ function create(page, put, now) {
     landing = true
     find((s) => {
       if (s === false || dead || !st || mode === 'end') { landing = false; return }
-      seen = true; soft('transition:opacity .16s;opacity:0;')
+      seen = true; soft('transition:opacity .16s;opacity:.3;')   // 淡一点让卡飞过去，不整屏清空
       landT = setTimeout(() => {
         landT = 0
         find((q) => { landing = false; if (dead) return; if (q === false || !st) { soft(''); return } seat = q; endAt = clock(); to('end'); if (!q) rest() })

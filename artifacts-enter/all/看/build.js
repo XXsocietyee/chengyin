@@ -46,6 +46,9 @@ function shadow(dir) {
   fix('wxml.js', [
     ['bad(`<${n.tag}> 没在 index.json 的 usingComponents 里登记，截图工具也没有这个内置组件`)', "n.tag = 'view'"],
     ['if (/^(wx|generic|model|let):/.test(k)) bad(`截图工具没实现 ${k}`);', 'if (/^(wx|generic|model|let):/.test(k)) return;'],
+    // <template name> 写在别的标签里面也认（故事页的都包在最外那层 view 里）
+    ["kids.filter((n) => n.tag === 'template' && n.attrs.name).forEach((n) => { own.set", "const all = (a) => a.reduce((r, n) => r.concat(n.tag === 'template' && n.attrs && n.attrs.name ? [n] : [], all(n.kids || [])), []); all(kids).forEach((n) => { own.set"],
+    ["kids.filter((n) => n.tag === 'template' && n.attrs.name).forEach((n) => { if (!templates", "all(kids).forEach((n) => { if (!templates"],
   ])
   fix('runtime-wx.js', [
     ['return () => { throw R.nope(', 'if (/^(create|get)/.test(String(k))) { const box = new Proxy(function () {}, { get: (q, n) => (n === Symbol.toPrimitive ? () => 0 : n === "then" ? undefined : box), apply: () => box, set: () => true }); return () => box; } return (o) => { if (o && o.complete) later(o.complete, {}); return { abort() {} }; }; return () => { throw R.nope('],

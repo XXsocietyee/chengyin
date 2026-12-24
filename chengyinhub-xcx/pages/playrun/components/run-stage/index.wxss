@@ -22,9 +22,9 @@
 .rs__pet--bye { z-index: 44; opacity: 0; transition: opacity .4s; }
 .rs__pet.rs__pet--reduced { transition: none; }
 
-/* 结局最后一屏变成一张纸，缩到路线图上最后一站那里（网页 rmap.js 的 UP，980 毫秒里的前七成） */
+/* 结局最后一屏：点了收下就盖在最上面。下一屏没好时原样留着往里推，图出来了才变成一张纸，缩到最后一站那里（网页 rmap.js 的 UP，980 毫秒里的前七成） */
 .rs__end { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 29; }
-.rs__end.is-page { z-index: 47; overflow: hidden; pointer-events: none; background-color: var(--pr-bg); transition: background-color .25s, transform .69s var(--cy-ease-ending-page), border-radius .2s, opacity .3s; }
+.rs__end.is-page { z-index: 47; overflow: hidden; pointer-events: none; transition: transform .69s var(--cy-ease-ending-page), border-radius .2s, opacity .3s; }
 /* 护照在另一个分包：没下完时顶着它位置的是一个 view，样式就是这两面空纸；真组件不自成一层，这几条到不了它身上。纸色同 subpackagePass/run-passport/skins/passport.js 的 blank */
 .rs__book { position: absolute; left: 4%; top: 26%; width: 92%; height: 847rpx; z-index: 45; }
 .rs__book--off { opacity: 0; pointer-events: none; }

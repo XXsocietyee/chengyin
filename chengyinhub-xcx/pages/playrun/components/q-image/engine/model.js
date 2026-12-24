@@ -160,6 +160,7 @@ function createModel(o) {
     const old = g.R;
     g.R = R;
     light(plain);
+    from = null;
     if (!rm && g.on.some((v) => v > 0)) { from = { R: old, to: R, t: T }; g.R = old; }   // 一张都还没露面：直接摆好，不看着它挪
     if (g.inn === 0) here.forEach((v, i) => { if (v) g.on[i] = 1; });   // 很快就到的：跟着整张一起浮上来
     g.here = here.slice();
@@ -172,6 +173,7 @@ function createModel(o) {
     g.R = R || place(ar);
     if (g.on && g.inn === 0) g.on.fill(1);
     light(plain || []);
+    from = null;   // 上一次还没挪完的作废，不然下一帧又摆回没到齐时的框
     if (!rm && g.inn > 0.2 && (!g.on || g.on.some((v) => v > 0))) { from = { R: old, to: g.R, t: T }; g.R = old; }
     g.here = null;
     g.ph = 'play';

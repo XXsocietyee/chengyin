@@ -81,7 +81,20 @@ const methods = () => ({
   _tailBack(box, to) {
     if (!box.node || typeof box.node.scrollTo !== 'function') return
     if (this._following) { this._followAt = Date.now(); this._followTo = to; this._followGap = Math.abs(to - box.scrollTop) }
-    box.node.scrollTo({ top: to, animated: !this.data.reducedMotion })
+    this._storyTo(box.node, { top: to, animated: !this.data.reducedMotion })
+  },
+  /** 正文要自己滚，都走这里。手机上列表锁着（scroll-y 是假）时一叫滚就归零、翻回第一章：先放开一下，滚完再锁回（12-24 真机） */
+  _storyTo(node, o) { this._storySlip(() => node.scrollTo(o), o.animated ? 600 : 80) },
+  /** 锁着就先放开，做 f，ms 以后锁回；没锁直接做 */
+  _storySlip(f, ms) {
+    const d = this.data, dice = d.dice || {}, kit = d.playKit || {}
+    if (!d.sky || !dice.on || !(dice.lock || (d.quiz || {}).lock && kit.quiz && kit.show)) { f(); return }
+    clearTimeout(this._slipT)
+    this.setData({ 'dice.slip': true }, () => {
+      if (this._playDisposed) return
+      f()
+      clearTimeout(this._slipT); this._slipT = setTimeout(() => { if (!this._playDisposed) this.setData({ 'dice.slip': false }) }, ms)
+    })
   },
   /** cb(滚动区, 垫的那截从哪开始)；在屏外的给 null */
   _tailRead(cb) {

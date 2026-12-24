@@ -598,19 +598,85 @@ public class RegistrationQueryApplication {
             Integer productType = topic != null && topic.getProductType() != null ? topic.getProductType() : readTopicProductType(topicId);
             if (!Integer.valueOf(ProductType.ORIENTEERING).equals(productType)) return;
             com.chengyinhub.business.domain.PlayerBadge badge = playerBadgeMapper.selectOne(reg.getMemberId(), "TOPIC_FINISH_" + topicId, topicId);
-            if (badge == null) return;
-            Date at = badge.getObtainTime() != null ? badge.getObtainTime() : badge.getCreateTime();
-            if (at != null && reg.getCreateTime() != null && at.before(reg.getCreateTime())) return;
+            if (!clearedOn(badge, reg.getCreateTime(), null)) return;
             // 1.06z:通关后「再玩一次」开了新局(仍在进行) ⇒ 票夹不再写「已通关 / 查看记录」,按进行中的局给「开始游戏」
             if (topicRouteSessionMapper != null) {
                 long actId = Long.valueOf(2L).equals(reg.getOwnerType()) && reg.getOwnerId() != null ? reg.getOwnerId() : 0L;
                 com.chengyinhub.business.domain.TopicRouteSession latest = topicRouteSessionMapper.selectCurrentByOwner(actId, topicId, reg.getMemberId());
-                if (latest != null && Integer.valueOf(com.chengyinhub.business.domain.TopicRouteSession.STATUS_RUNNING).equals(latest.getStatus())
-                        && latest.getCreateTime() != null && (at == null || latest.getCreateTime().after(at))) return;
+                if (!clearedOn(badge, reg.getCreateTime(), latest)) return;
             }
             reg.setTopicCompleted(Boolean.TRUE);
         } catch (RuntimeException unavailable) {
             reg.setTopicCompleted(null);
+        }
+    }
+
+    /** 这枚通关勋章算不算在这张票上:拿票以后得的,并且之后没有又开一局还在走。报名票、同伴席位票共用。 */
+    private static boolean clearedOn(com.chengyinhub.business.domain.PlayerBadge badge, Date since, com.chengyinhub.business.domain.TopicRouteSession latest) {
+        if (badge == null) return false;
+        Date at = badge.getObtainTime() != null ? badge.getObtainTime() : badge.getCreateTime();
+        if (at != null && since != null && at.before(since)) return false;
+        boolean again = latest != null && Integer.valueOf(com.chengyinhub.business.domain.TopicRouteSession.STATUS_RUNNING).equals(latest.getStatus())
+                && latest.getCreateTime() != null && (at == null || latest.getCreateTime().after(at));
+        return !again;
+    }
+
+    /**
+     * 同伴席位票带「已通关」:seats 是 recipientSeats 按本人查出来的那几张,这里只看本人的勋章和本人的局,不放宽可见范围。
+     * 整列表勋章一次、局一次。口径同 {@link #attachTopicCompleted},「下单之后」换成本人领到这一席之后。
+     * 主题没写 product_type 的不补查,两格留 null;读失败也留 null,票照常给。
+     */
+    public void attachSeatCompleted(Long memberId, List<com.chengyinhub.business.domain.vo.SeatInvitationVO> seats) {
+        if (playerBadgeMapper == null || topicRouteSessionMapper == null || memberId == null || memberId <= 0 || seats == null) return;
+        List<com.chengyinhub.business.domain.vo.SeatInvitationVO> mine = new ArrayList<>();
+        Set<Long> topicIds = new LinkedHashSet<>();
+        for (com.chengyinhub.business.domain.vo.SeatInvitationVO seat : seats) {
+            if (seat == null || seat.getTopicId() == null || !memberId.equals(seat.getInviteeMemberId())
+                    || !Integer.valueOf(ProductType.ORIENTEERING).equals(seat.getTopicProductType())) continue;
+            mine.add(seat);
+            topicIds.add(seat.getTopicId());
+        }
+        if (mine.isEmpty()) return;
+        try {
+            Map<Long, com.chengyinhub.business.domain.PlayerBadge> badges = new HashMap<>();
+            List<com.chengyinhub.business.domain.PlayerBadge> owned = playerBadgeMapper.selectListByMember(memberId);
+            if (owned != null) for (com.chengyinhub.business.domain.PlayerBadge badge : owned) {
+                if (badge != null && badge.getSourceId() != null && ("TOPIC_FINISH_" + badge.getSourceId()).equals(badge.getBadgeCode())) badges.putIfAbsent(badge.getSourceId(), badge);
+            }
+            Map<String, com.chengyinhub.business.domain.TopicRouteSession> runs = new HashMap<>();
+            List<com.chengyinhub.business.domain.TopicRouteSession> latest = topicRouteSessionMapper.selectLatestByTopics(memberId, topicIds);
+            if (latest != null) for (com.chengyinhub.business.domain.TopicRouteSession run : latest) {
+                if (run != null) runs.put(run.getActivityId() + ":" + run.getTopicId(), run);
+            }
+            for (com.chengyinhub.business.domain.vo.SeatInvitationVO seat : mine) {
+                boolean session = Long.valueOf(2L).equals(seat.getOwnerType());
+                long activityId = session && seat.getOwnerId() != null ? seat.getOwnerId() : 0L;
+                boolean cleared = clearedOn(badges.get(seat.getTopicId()), seat.getClaimedAt(), runs.get(activityId + ":" + seat.getTopicId()));
+                seat.setTopicCompleted(cleared);
+                seat.setClearState(session ? com.chengyinhub.business.service.support.TicketUsableWindow.NONE
+                        : cleared ? com.chengyinhub.business.service.support.TicketUsableWindow.CLEARED
+                        : com.chengyinhub.business.service.support.TicketUsableWindow.NOT_CLEARED);
+            }
+        } catch (RuntimeException unavailable) {
+            for (com.chengyinhub.business.domain.vo.SeatInvitationVO seat : mine) { seat.setTopicCompleted(null); seat.setClearState(null); }
+        }
+    }
+
+    /** 同伴席位票带外观:只给开了掷骰的主题票,一次批量读,和报名票同一份 lookJson。读失败留 null,票照常给。 */
+    public void attachSeatLook(List<com.chengyinhub.business.domain.vo.SeatInvitationVO> seats) {
+        if (cmsTopicMapper == null || seats == null) return;
+        Map<Long, List<com.chengyinhub.business.domain.vo.SeatInvitationVO>> byTopic = new HashMap<>();
+        for (com.chengyinhub.business.domain.vo.SeatInvitationVO seat : seats) {
+            if (seat != null && seat.getTopicId() != null && Boolean.TRUE.equals(seat.getDiceOn())) byTopic.computeIfAbsent(seat.getTopicId(), id -> new ArrayList<>()).add(seat);
+        }
+        if (byTopic.isEmpty()) return;
+        try {
+            for (Map<String, Object> row : cmsTopicMapper.selectTicketFaceByIds(new ArrayList<>(byTopic.keySet()))) {
+                Object look = row.get("lookJson");
+                for (com.chengyinhub.business.domain.vo.SeatInvitationVO seat : byTopic.get(((Number) row.get("id")).longValue())) seat.setLookJson(look == null ? null : String.valueOf(look));
+            }
+        } catch (RuntimeException unavailable) {
+            logger.warn("同伴席位票:外观读不出来,按默认外观 topics={}", byTopic.keySet());
         }
     }
 

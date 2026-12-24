@@ -6,8 +6,8 @@
      film：这条线照真城市做的片子（playkit/utils/film.js），all 这条线所有的站：最后一格当底，见 real.js；对不上就当没有
      far：星尘、城市垫在底下的掷骰场景远景 { src 手机里已经有的（没有就空）, tiny 包里那张 }
      out：护照的第一格画出来了，从停下来的那一格收拢
-     warm：结局的字一出来就挂上，先备好、看不见、不动；不给了（点了收下）马上演。这时底还没备好就走不带底图的，连那个都没好就让那一页慢慢收着等 2.5 秒，还没好才去护照
-   事件：done 走完了，停在看全程的那一格等着；act { type: 'map', payload: { step } }：wait 点了还没备好、在等（再点一下就不等了）、up 第一格画出来了（带最后一站在屏幕哪儿）、gone 收拢完了、fail 画不出来 */
+     warm：最后一颗骰子停住就挂上，先备好、看不见、不动；不给了（点了收下）马上演。这时底还没备好就走不带底图的，连那个都没好就让结局那一屏留着等，等不到才去护照
+   事件：done 走完了，停在看全程的那一格等着；act { type: 'map', payload: { step } }：ready 先备着的都好了（或者备不好，不用再等）、wait 点了还没备好、在等（再点不算）、up 第一格画出来了（带最后一站在屏幕哪儿）、gone 收拢完了、fail 画不出来 */
 const { open, EXIT } = require('./film.js');
 const { real } = require('./real.js');
 const { dimOf } = require('../../utils/far.js');
@@ -17,8 +17,9 @@ const FRAME = 50;       // 卡了一下也最多往前走这么多毫秒
 const STILL = 1100;     // 减弱动态：直接是走完的样子，停这么久
 const FADE = 400;       // 减弱动态：淡掉
 const LATE = 5000;      // 先备着的时候：站点图最多等多久
-const PAGE = 420;       // 备的时候就坏了：故事那一页缩完要这么久
-const WAIT = 2500;      // 点了还没备好：故事那一页慢慢收着，最多等这么久
+const WAIT = 6000;      // 点了还没备好：结局那一屏留着，最多等这么久
+const SOLID = 1500;     // 演满这么久才认第二下
+const GAP = 16;         // 先备着的时候，一步和一步之间让出一帧
 const PIC = 15000, BASE = 4000;   // 站点图、底图等多久算没有
 /* 控制台只准固定的字（tests/unit/no-sensitive-console.test.js）：一种情形一句，时间分档 */
 const SKIP = {
@@ -82,7 +83,7 @@ Component({
         // 下不来的给 null，画的那边自己用别的顶上
         const image = (src, ms, from = canvas) => (!src || !from ? Promise.resolve(null) : new Promise((ok) => { try { const im = from.createImage(); job.pics.push(im); im.onload = () => ok(im); im.onerror = () => ok(null); later(ms).then(() => ok(null)); im.src = src; } catch (e) { ok(null); } }));
         const far = d.far ? [image(d.far.src, BASE), image(d.far.tiny, BASE)] : null, art = d.art || {}, sheets = Object.keys(art).reduce((a, k) => Object.assign(a, { [k]: image(art[k].url, PIC, pen) }), {});
-        const base = { gl, sw, sh, look: this.data.look, dim: dimOf(this.data.look, this.data.pal), far, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(0), moving: () => !!job.film && !job.warm && (!job.over || job.out >= 0), step: (s) => { job.step = s; }, make }, pics = d.stops.map((s) => image(s.pic, PIC, pen));
+        const base = { gl, sw, sh, look: this.data.look, dim: dimOf(this.data.look, this.data.pal), far, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(job.warm ? GAP : 0), moving: () => !!job.film && !job.warm && (!job.over || job.out >= 0), step: (s) => { job.step = s; }, make }, pics = d.stops.map((s) => image(s.pic, PIC, pen));
         // 先备一份不带底图的：很快，点得早就走它
         if (!job.again) { const bare = await open({ ...base, pics, bare: true, late: 1 }); if (!alive()) { bare.off(); return; } bare.took = Date.now() - job.born; job.bare = bare; if (!job.warm) { this._up(job, bare); return; } }
         if (d.map) job.step = 'pic';
@@ -93,12 +94,12 @@ Component({
         if (!alive() || !(job.again || job.warm)) { film.off(); return; }
         if (town) town.free();
         job.credit = !!town || (!!map && map.pics.every(Boolean)); film.took = Date.now() - job.born;
-        if (job.warm) { job.full = film; film.frame(0, 0); return; }
+        if (job.warm) { job.full = film; film.frame(0, 0); this._tell('ready'); return; }
         this._up(job, film);
       } catch (e) {
         if (!alive() || job.film) return;
         if (job.bare) { if (!job.warm) this._up(job, job.bare); return; }   // 带底图那份坏了：走不带的
-        SKIP[job.why || (e && e.tex ? 'tex' : job.step === 'shader' ? 'shader' : 'other')](); job.bad = true; if (!job.warm) { this._close(); this._tell('fail'); }
+        SKIP[job.why || (e && e.tex ? 'tex' : job.step === 'shader' ? 'shader' : 'other')](); job.bad = true; if (job.warm) this._tell('ready'); else this._quit(job);
       }
     },
     // 点了收下：备到哪儿就从哪儿走；一样都没备好就等一小会儿
@@ -106,12 +107,9 @@ Component({
       job.warm = false;
       const film = job.full || job.bare;
       if (film) { this._up(job, film); return; }
-      if (!job.bad) { this._hold(job); return; }
-      const w = wx.getWindowInfo(); this._tell('up', { x: w.windowWidth / 2, y: w.windowHeight / 2 });
-      job.over = true;
-      const id = setTimeout(() => { if (this._job === job) this._quit(job); }, PAGE); job.held.add(() => clearTimeout(id));
+      if (job.bad) this._quit(job); else this._hold(job);
     },
-    // 等着：故事那一页慢慢收（run-stage 接 wait），这一层接住第二下点击。备好了 _up 接着演；到点还没好才去护照
+    // 等着：结局那一屏往里推（run-stage 接 wait），这一层接住后面的点击，不算数。备好了 _up 接着演；到点还没好才去护照
     _hold(job) {
       if (job.waiting || job.film) return;
       job.waiting = true; this.setData({ wait: true }); this._tell('wait');
@@ -143,8 +141,8 @@ Component({
       job.raf = job.canvas.requestAnimationFrame(step);
     },
     _stop(job) { if (job.raf) job.canvas.cancelAnimationFrame(job.raf); job.raf = 0; },
-    // 还在走就跳到停下来那一格；再点不算
-    onTap() { const job = this._job; if (job && job.waiting && !job.film) { this._quit(job); return; } if (job && job.film && !job.over) job.t = Math.max(job.t, job.film.ms - .4); },
+    // 演满 1.5 秒以后点一下，跳到停下来那一格；早了、再点都不算
+    onTap() { const job = this._job; if (job && job.film && !job.over && job.clk >= SOLID) job.t = Math.max(job.t, job.film.ms - .4); },
     _leave(job) { if (job.out >= 0 || !job.film) return; job.out = 0; this.setData({ gone: true }); },
     _close() {
       const job = this._job;

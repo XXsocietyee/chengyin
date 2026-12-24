@@ -3,29 +3,21 @@
 <view wx:if="{{fly}}" class="pb-fly {{reducedMotion ? 'is-rm' : ''}}{{dice ? ' look-dice' : ''}}" aria-role="status" aria-label="获得{{fly.name}}">
   <view class="pb-fly__card is-{{flyPhase}}{{fly.carol ? ' is-item' : ''}} {{fly.fam === 'paper' ? '' : 'is-light'}}" style="{{fly.start || ''}}{{flyTo ? '--fly-to:' + flyTo + ';' : ''}}">
     <cy-carol-item wx:if="{{fly.carol}}" item="{{fly.id}}" size="{{385}}" flat reduced-motion />
-    <view wx:elif="{{fly.fam === 'stardust'}}" class="tok" aria-hidden="true">
-      <view class="tok__disc{{dice ? ' is-dice' : ''}}"><view class="tok__pic"><image wx:if="{{fly.pic}}" class="tok__img" src="{{fly.pic}}" mode="aspectFill" /></view><image class="tok__sky" src="{{fly.sky}}" /></view>
-      <text class="tok__n" max-lines="1" overflow="ellipsis">{{fly.name}}</text>
-    </view>
-    <view wx:elif="{{fly.fam === 'survival'}}" class="pin" aria-hidden="true">
-      <view class="pin__b"><view class="pin__en" style="{{fly.pinStyle}}"><image class="pin__ic" src="{{fly.pinIc}}" /></view></view>
-      <view class="pin__rb"><text class="pin__t" max-lines="1" overflow="ellipsis">{{fly.name}}</text></view>
-    </view>
-    <view wx:elif="{{fly.fam === 'cyber'}}" class="tkt" aria-hidden="true">
-      <view class="tkt__c">
-        <view class="tkt__band"><text class="tkt__ln">{{fly.line}}</text></view>
-        <view class="tkt__body"><text class="tkt__b" max-lines="1" overflow="ellipsis">{{fly.name}}</text></view>
-        <view class="tkt__mag"></view>
-      </view>
-    </view>
-    <view wx:else class="pst" aria-hidden="true">
-      <view class="pst__in">
-        <view class="pst__pic"><image wx:if="{{fly.pic}}" class="pst__img" src="{{fly.pic}}" mode="aspectFill" /></view>
-        <text class="pst__b" max-lines="1" overflow="ellipsis">{{fly.name}}</text>
-        <view class="pst__ft"><text>{{fly.city}}</text><text>{{fly.no}}</text></view>
-      </view>
-    </view>
+    <block wx:else><include src="keep.wxml" /></block>
     <view wx:if="{{!fly.carol}}" class="pb-fly__mark">{{fly.fam === 'paper' ? '已盖' : '收'}}</view>
+  </view>
+</view>
+<!-- 解锁徽章(掷骰局):一张小收藏落在这一条上、盖印,玩家点了再缩进背包;不点一直在 -->
+<view wx:if="{{badge}}" class="pb-drop pb{{diceCls}} lk--{{dice}} pal--{{badge.pal}} {{badge.on ? 'is-in' : ''}} {{badge.out ? 'is-out' : ''}} {{reducedMotion ? 'is-rm' : ''}}">
+  <view class="pb-drop__bg" style="{{badge.paper ? 'background-image:' + badge.paper : ''}}" aria-hidden="true"></view>
+  <block wx:for="{{badge.list}}" wx:for-item="fly" wx:key="key"><view class="pb-drop__i"><view class="pb-fly__card is-{{badge.phase}} {{fly.fam === 'paper' ? '' : 'is-light'}}" style="{{badge.to ? '--fly-to:' + badge.to : ''}}"><include src="keep.wxml" /><view class="pb-fly__mark">{{fly.fam === 'paper' ? '已盖' : '收'}}</view></view></view></block>
+  <view class="pb-drop__c">
+    <text class="pb-drop__t">{{badge.text}}</text>
+    <text class="pb-drop__s">已记在你的收藏里</text>
+    <view class="pb-drop__a">
+      <view class="pb-sbtn pri" style="{{inkB}}" bindtap="onDropOpen" aria-role="button" aria-label="查看收藏" hover-class="pb-press" hover-stay-time="80">查看收藏</view>
+      <view class="pb-sbtn" style="{{inkA}}" bindtap="onDropNext" aria-role="button" aria-label="继续下一步" hover-class="pb-press" hover-stay-time="80">继续</view>
+    </view>
   </view>
 </view>
 <!-- 原型底部卡:从顶栏背包按钮长出来。头部用自己的「背包 + 关闭」,不要卡上再来一行标题。 -->

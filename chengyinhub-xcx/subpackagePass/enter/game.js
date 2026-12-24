@@ -9,6 +9,8 @@ const Hand = require('./hand.js')
 const DPR = 1.5
 const RISE = 1300    // 掷骰那一屏从开起来到地平线抬到位、骰子落定、淡进来，要这么久
 const LAST = 12000   // 底下一直没画出来也不能一直盖着
+const AGAIN = [1000, 1000, 1500, 2000, 2500]   // 正文没读到（断网那一会儿），盖着的时候隔这么久自己再读一次；都没成就露出来，那一页有「重新加载」
+const FLIP = 420     // 票翻成护照要这么久，和 index.wxss 的 .is-flip 一样
 const AHEAD = 120    // 让开以前这么久，底下那一屏开始画
 
 /** page 是故事页，o = { note 口信, done() 这一步走完, away(note) 按了返回要回票夹 } */
@@ -16,7 +18,7 @@ function create(page, { note, done, away }) {
   const kit = R.kit(note.look), now = () => Date.now(), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const hand = Hand.create({ stale: 600 })   // 这一页只接得到落指和挪动，接不到松手
   let quick = null, feel = null
-  let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null, ground = null
+  let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null, ground = null, asks = 0, askAt = 0, since = now(), again = false
   const raf = (fn) => (canvas ? canvas.requestAnimationFrame(fn) : setTimeout(fn, 16)), set = (o) => { if (!dead) page.setData(Object.fromEntries(Object.entries(o).map(([k, v]) => ['enterIn.' + k, v]))) }
 
   /** 页面现成的空挪动处理（catchtouchmove="noop"）借来听手指，收场还回去：pages/play 一个字节不加 */
@@ -48,10 +50,28 @@ function create(page, { note, done, away }) {
   /** 正文、这一局、骰子齐了没有。读不出来、直接到了通关的也算齐：别盖着 */
   function ready() {
     const d = page.data, d1 = d.dice || {}
+    if (retry(d)) return false
+    if (note.short && d.emptyTip && d.emptyKind === 'error') return false   // 票一直在屏上，按钮写「再试一次」（tired）
     if (d.emptyTip || d.showFinish || casting()) return true
     if (d.loading || (!d.order && d.bootHold)) return false
-    return !d1.on || d1.ready || !!d1.plain
+    const run = page._diceSoon   // 这一局趁路上先读着：等它回来才落地，不然落地以后底下还没有东西，停在那儿不动
+    return !d1.on || !!d1.plain || d1.ready && !(run && !run.over)
   }
+  /** 断了一下：自己再读。登录过期、没报名那些不是断网，直接露出来 */
+  function retry(d) {
+    if (!d.emptyTip || d.emptyKind !== 'error' || !page.reloadPlay || asks >= AGAIN.length || now() - t0 > R.LONGEST) return false
+    if (!askAt) { askAt = now() + AGAIN[asks]; return true }
+    if (now() >= askAt) { asks += 1; askAt = 0; page.reloadPlay() }
+    return true
+  }
+  /** 盖着票夹等了 8 秒还没好：条换成「再试一次」，票不撤；到了照样自己接着走 */
+  function tired() { if (note.short && note.go && !again && now() - since > R.WAIT) { again = true; set({ again }) } }
+  function poke() {
+    again = false; since = now(); asks = askAt = 0; set({ again })
+    if ((page.data.loading || page.data.emptyTip) && page.reloadPlay) page.reloadPlay(); else if (page._diceTell) page._diceTell('stopped')
+  }
+  /** 还有请求在路上 */
+  const more = () => { const d = page.data, run = page._diceSoon; return !!d.loading || !!d.emptyTip && retry(d) || !!(run && run.busy) }
   /** 底下那一屏画出来、站稳了没有 */
   function shown(rise = RISE) { return stood(rise) && scened() && (!under || bare > 1) }   // 掀开了还要再画两格
   /** 进场已经落在那张场景图上了，底下那一屏的也换上了才让开；最多多等 1.5 秒 */
@@ -68,8 +88,17 @@ function create(page, { note, done, away }) {
     if (under && !bare && ((game.t >= (kit.SHOW || kit.LAND || kit.MS) - AHEAD && stood(RISE - AHEAD)) || now() - landAt > LAST)) { under.veil(false); bare = 1; raf(() => raf(() => { bare = 2 })); return }
     if (!bare) raf(veil)
   }
+  /** 走完的再进来直接是护照：它第一格画出来以前，票夹那张图一直盖着，不露空纸、不露底下的故事页和另一个返回 */
+  function booked(d, s) {
+    const book = s && s.selectComponent('#run-passport')
+    if (!(book ? book.data.ready : s && s.data.still)) return false
+    if (d.chEnter && d.chEnter !== 'go') return false   // 章名那几下总控藏着
+    up = up || now()
+    return now() - up > (d.chEnter ? 900 : 0)
+  }
   function stood(rise) {
     const d = page.data, d1 = d.dice || {}, stage = d.order === 'dice' && !d1.plain ? page.selectComponent('#diceStage') : null
+    if (d1.on && d1.scene === 'passport' && !d1.plain) return booked(d, stage || page.selectComponent('#diceStage'))
     if (now() - landAt > LAST) return true
     if (d.order === 'dice' && !d1.plain) {
       const duel = stage && stage.selectComponent('#run-duel')
@@ -102,13 +131,16 @@ function create(page, { note, done, away }) {
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } half = null }
     game = null
     if (under) { under.veil(false); bare = 2 }
-    set({ pic: note.pic, cv: false })
+    set(note.short ? { pic: note.pic, cv: false } : { pic: note.pic, cv: false })
     canvas = null
     const look = () => {
       if (dead) return
-      if (wantBack && !landed) { home(); return }
-      if (!landed && (ready() || now() - t0 > R.WAIT)) { late(); land() }
-      if (landed && shown(note.short ? RISE : 0)) { stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
+      if (wantBack && (!landed || note.short)) { home(); return }
+      tired()
+      if (!landed && (ready() || !note.short && now() - t0 > R.WAIT && !(now() - t0 < R.LONGEST && more()))) { late(); land() }
+      if (landed && shown(note.short ? RISE : 0)) {
+        if (note.card && page.data.dice && page.data.dice.scene === 'passport' && !page.data.reducedMotion) { stopFade = () => {}; set({ flip: 1 }); setTimeout(over, FLIP); return }   // 票翻过去，底下就是画好的护照
+        stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
       setTimeout(look, 16)
     }
     look()
@@ -121,6 +153,7 @@ function create(page, { note, done, away }) {
     const cv = await new Promise((give) => { setTimeout(give, 1500); wx.createSelectorQuery().in(page).select('#enterIn').fields({ node: true, size: true }).exec((r) => give(r && r[0] && r[0].node)) })   // 查画布有时一直不回话，不能干等
     if (dead) return
     if (!cv) throw new Error('enter 没有画布')
+    set({ near: 1 })   // 图盖着的时候不停住，接着往前推一点。查得到画布就是第一格已经在屏上了：早了没有起点，会一下子跳大
     canvas = cv
     canvas.width = Math.round(W * dpr)
     canvas.height = Math.round(H * dpr)
@@ -140,9 +173,9 @@ function create(page, { note, done, away }) {
     raf(() => { if (dead) return; half.draw(kit.HAND, now()); raf(() => {   // 画布上已经连着两格是同一格了，再撤图：只画一格，真机上可能还没出来
       if (dead) return
       if (wantBack) { home(); return }
-      set({ pic: '' })
+      set({ pic: '', near: 2 })   // 推近的那一点慢慢收回去，镜头自己在往前走，看不出
       game = R.play({
-        kit, half, side: 'back', raf, now, ready, rise: RISE + 100, shown, onLand: land, onLate: late, lost: () => gl.isContextLost(),
+        kit, half, side: 'back', raf, now, ready, more, rise: RISE + 100, shown, onLand: land, onLate: late, lost: () => gl.isContextLost(),
         vib: (v) => { try { wx.vibrateShort({ type: Array.isArray(v) || v > 30 ? 'medium' : 'light', fail() {} }) } catch (e) { /* 不震也行 */ } },
         onBroken: plain,
         onEnd: (how) => { game = null; if (how === 'back') home(); else over() },
@@ -150,19 +183,25 @@ function create(page, { note, done, away }) {
       if (kit.TOUCH) listen()
     }) })
   }
+  if (note.short && note.card) { set({ card: note.card }); setTimeout(() => set({ push: 1 }), 80) }   // 票在原处慢慢往前推
+  if (note.short) set({ bar: note.go || null, far: false })   // 盖着票夹的按钮上条来回走
+  const swing = (far) => { if (dead) return; set({ far }); setTimeout(() => swing(!far), 1100) }
+  if (note.short && note.go) setTimeout(() => swing(true), 32)
   if (note.short) plain(); else start().catch((e) => { if (e.message !== R.OFF) plain() })
 
   return {
     off,
     /** 按了返回。true = 接住了，倒着放回交接那一格再回票夹；落地以后归掷骰那一屏 */
     back() {
-      if (dead || landed) return false
+      if (dead || stopFade || landed && !note.short) return false
       if (game) return game.back()
       wantBack = true
       return true
     },
     /** 点屏幕：左上角返回那一块倒着放，别处快进 */
     tap(x, y) {
+      const b = note.go
+      if (again && b && x > b.x && x < b.x + b.w && y > b.y - 8 && y < b.y + b.h + 8) { poke(); return }
       if (x < 60 && y < 110 && this.back()) return
       if (!game) return
       if (!kit.TOUCH) { game.fast(); return }

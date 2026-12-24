@@ -25,6 +25,7 @@ function make(art) {
   Object.assign(LEG2, LEG, MORE); Object.keys(LEG2).filter(G.has).forEach(k => { s['玩_' + k] = Object.assign(p(leg(k, 0, { got: true })), { play: true, at: { turn: 1500, code: 1500, strike: 1700, catch: 4200, hide: 3600, toss: 900 }[k] || 2600 }); });
   s.玩完_等着 = Object.assign(p(leg('turn', 0, { got: true })), { finish: 'win' }); s.玩完_断网 = Object.assign(p(leg('turn', 0, { got: true })), { finish: 'win', at: 7500 });
   s.玩完_幸运 = Object.assign(p(leg('turn', 0, { got: true })), { finish: 'win', reply: Object.assign({}, RUN, { stat: { hp: 4, sta: 6, luck: 3 }, deeds: [3], gifts: [{ stop: 3, k: 'luck', n: 1 }] }) }); s.玩完_没成 = Object.assign(p(leg('turn', 0, { got: true })), { finish: 'lose' });
+  ['catch', 'hide', 'dice'].forEach(k => { if (LEG2[k]) s['玩完_' + k] = Object.assign(p(leg(k, 0, { got: true })), { finish: 'win' }); });   // 举着纸的那一屏，各只宠物都要看：纸不盖眼睛、话不压纸
   /* 摸一件：touch 是要点那颗星，reply 是服务器随后回来的 run，miss 是没成（总控让 data.touchFail 加一） */
   const lk = (o, x) => Object.assign({ props: { show: true, run: Object.assign({}, TOUCH, o), data: { leg: leg('turn', 300), anchor: 1, art, seed: 7 } } }, x), got = (g, o) => lk(null, { touch: true, reply: Object.assign({}, TOUCH, { stat: { hp: 4, sta: 6, luck: 1 }, touched: [Object.assign({ stop: 3 }, g)], canTouch: false }, o) });
   s.摸_能摸 = lk(); s.摸_体力 = got({ got: 'sta' }, { stat: { hp: 4, sta: 7, luck: 1 } }); s.摸_生命 = got({ got: 'hp' }, { stat: { hp: 5, sta: 6, luck: 1 } }); s.摸_下一掷 = got({ got: 'next' }, { next: 2 });
