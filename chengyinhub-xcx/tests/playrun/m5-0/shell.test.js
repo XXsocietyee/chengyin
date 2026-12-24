@@ -74,9 +74,9 @@ t('圆形句号碰过以后再等 3.4 秒示范，不是 3.8 秒；自己演完�
 t('掉心：心飞到题面上碎开的那一段题面暗下去，碎到六成亮回来；没开掷骰、减弱动态不暗', () => {
   const st = (hp, on) => ({ enabled: on, stat: { hp } }), P = page('order', { run: st(3, true) }); P.clk.go(500); const d = () => P.s.data.dim; eq(d(), ''); P.put({ run: 1 }); P.st.run = st(2, true); P.put({}); P.clk.go(560); eq(d(), ''); P.clk.go(60); eq(d(), 'is-dim'); P.clk.go(640); eq(d(), 'is-dim'); P.clk.go(260); eq(d(), 'is-lit'); P.clk.go(300); eq(d(), '');
   [[{ run: st(3, false) }, st(2, false)], [{ run: st(3, true), reduced: true }, st(2, true)]].forEach(([o, to]) => { const Q = page('order', o); Q.clk.go(500); Q.st.run = to; Q.put({}); for (let i = 0; i < 20; i++) { Q.clk.go(100); eq(Q.s.data.dim, ''); eq(Q.s.data.jolt, ''); } }); });
-test('掉一颗心：整屏抖 300 毫秒就停，减弱动态不抖', () => {
+t('掉一颗心：整屏抖 300 毫秒就停，减弱动态不抖', () => {
   const st = (hp) => ({ enabled: true, stat: { hp } }), P = page('order', { run: st(3) }), d = () => P.s.data.jolt; P.clk.go(500); eq(d(), '');
-  P.st.run = st(2); P.put({}); P.clk.go(1); ok(/^translate\(-8px/.test(d()), d()); P.clk.go(40); ok(/^translate\(6\.8px/.test(d()), d()); P.clk.go(140); eq(d(), 'none'); P.clk.go(130); eq(d(), ''); });
+  P.st.run = st(2); P.put({}); P.clk.go(1); eq(d().slice(0, 14), 'translate(-8px'); P.clk.go(40); eq(d().slice(0, 15), 'translate(6.8px'); P.clk.go(140); eq(d(), 'none'); P.clk.go(130); eq(d(), ''); });
 t('没有字飞进来的，题面和「提示」晚一拍才显，好让它淡进来；分类过一轮「提示」一下就回来', () => { const P = page('choice'); eq(P.s.data.entering, true); P.clk.go(20); eq(P.s.data.entering, false); const Q = page('sorting'); Q.clk.go(20); eq(Q.s.data.wonce, false); Q.s.onFeel({ detail: { name: 'right' } }); eq([Q.s.data.won, Q.s.data.wonce], [true, true]); });
 t('重进答对过的题：叫题组件直接摆成完成的样子', () => { const P = page('choice', { kit: { passed: true, attempts: 1, feedback: KITS.choice.ok } }); P.clk.go(50); eq(P.s.data.phase, 'right'); P.clk.go(1600); eq(P.see('qs__go'), 1); });
 t('连开连关 30 次不留定时器', () => { const P = page('choice'); for (let i = 0; i < 30; i++) { P.s.setProps({ show: false }); P.s.setProps({ show: true }); } P.s.setProps({ show: false }); P.clk.go(300); eq(P.clk.left(), 0); });
