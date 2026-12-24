@@ -4206,12 +4206,6 @@ Page({
   onChapterAtmosphereSelect(e) {
     this.setData({ 'chapterForm.atmospherePreset': normalizeAtmosphere(e.currentTarget.dataset.value) });
   },
-  // 章节描述输入框变化处理
-  onChapterDescriptionInputChange(e) {
-    this.setData({
-      'chapterForm.description': e.detail.value
-    });
-  },
 
   onChapterRecruitToggleChange(e) {
     const enabled = !!(e.detail && e.detail.value);
@@ -4252,10 +4246,6 @@ Page({
   onChapterMaxMerchantInput(e) {
     const raw = String((e.detail && e.detail.value) || '').replace(/[^\d]/g, '');
     this.setData({ 'chapterForm.maxMerchant': raw === '' ? 0 : Number(raw) });
-  },
-
-  onChapterRequiredChange(e) {
-    this.setData({ 'chapterForm.required': e.detail.value ? 1 : 0 });
   },
 
   onChapterTermsModeChange(e) {
@@ -5121,15 +5111,6 @@ Page({
       'formData.endDate': formatDate(tomorrow)
     });
   },
-  // 输入框变化处理
-  onInputChange(e) {
-    let {
-      field
-    } = e.currentTarget.dataset;
-    this.setData({
-      [`formData.${field}`]: e.detail.value
-    });
-  },
 
   // 路线介绍输入处理
   onIntroductionChange: function (e) {
@@ -5286,56 +5267,6 @@ Page({
     // 兜底等于「页面上根本没有的缺项」也能切屏 + 滚档区 —— 看着像定位成功,那一格却不在那儿。
     // 空锚点是 focusValidationError / _scrollSheetTo 共用的「不动」信号。
     return '';
-  },
-
-  // 票务信息变化处理
-  onTicketChange(e) {
-    let {
-      field,
-      index
-    } = e.currentTarget.dataset;
-    let value = e.detail.value;
-
-    // 价格和库存需要转换为数字
-    if (field === 'price' || field === 'totalStock') {
-      value = value === '' ? 0 : Number(value);
-      // 确保不为负数
-      value = Math.max(0, value);
-    }
-
-    this.setData({
-      [`formData.tickets[${index}].${field}`]: value
-    }, () => this.refreshPrimaryActionState());
-  },
-
-  onTicketModeChange(e) {
-    const { index, mode } = e.currentTarget.dataset;
-    const newMode = Number(mode);
-    let tickets = [...this.data.formData.tickets];
-    if (newMode === 1) {
-      tickets[index] = { ...tickets[index], mode: 1, startTime: '', endTime: '' };
-    } else {
-      tickets[index] = { ...tickets[index], mode: 2, meetingPoint: '', teamSize: 0 };
-    }
-    this.setData({ 'formData.tickets': tickets }, () => this.refreshPrimaryActionState());
-  },
-
-  // 票务信息变化处理
-  onTicketNumChange(e) {
-    let {
-      field,
-      index
-    } = e.currentTarget.dataset;
-    let value = e.detail.value;
-
-    if (field === 'totalStock' || field === 'teamSize') {
-      value = value === '' ? 0 : Number(value);
-      value = Math.max(0, value);
-    }
-
-    this.setData({
-      [`formData.tickets[${index}].${field}`]: value
-    }, () => this.refreshPrimaryActionState());
   },
 
 
@@ -5527,16 +5458,6 @@ Page({
     this._setImgArr(arr);
   },
 
-  // 上传横版图片
-  uploadHorizontalImage() {
-    let that = this;
-    app.chooseImage(function (res) {
-      that.setData({
-        horizontalImage: res[0]
-      });
-    }, 1, { crop: true, cropScale: '16:9' });
-  },
-
   getUserData: function () {
     let that = this;
     const owner = memberId(app);
@@ -5598,29 +5519,7 @@ Page({
       }
     })
   },
-  // 显示分类选择弹窗
-  showCategoryModal() {
-    this.setData({
-      showCategoryModal: true
-    });
-  },
 
-
-  // 移除分类
-  removeCategory(e) {
-    let index = e.currentTarget.dataset.index;
-    let selectedIds = [...this.data.selectedCategoryIds];
-    let selectedNames = [...this.data.selectedCategoryNames];
-
-    selectedIds.splice(index, 1);
-    selectedNames.splice(index, 1);
-
-    this.setData({
-      selectedCategoryIds: selectedIds,
-      selectedCategoryNames: selectedNames,
-      'formData.categoryIds': selectedIds
-    });
-  },
 
   // 添加票单
   // 打开票种编辑器（index=-1 表示新建）
@@ -5861,16 +5760,6 @@ Page({
     this.setData({ [`editingTicket.${field}`]: value }, () => this.refreshTicketSaveState());
   },
 
-  // 编辑器内模式切换
-  onEditTicketModeChange(e) {
-    const mode = Number(e.currentTarget.dataset.mode);
-    this.setData({
-      'editingTicket.mode': mode,
-      'editingTicket.startTime': '',
-      'editingTicket.endTime': ''
-    }, () => this.refreshTicketSaveState());
-  },
-
   // 退款 toggle
 
   // 与路线日期同步 toggle
@@ -5986,42 +5875,6 @@ Page({
         }, () => that.refreshTicketSaveState());
       }
     });
-  },
-
-  addTicket() {
-    let tickets = [...this.data.formData.tickets];
-
-    tickets.push({
-      name: `票价${tickets.length + 1}`,
-      price: 0,
-      totalStock: 100,
-      mode: this.data.formData.productType || 1,
-      meetingPoint: '',
-      teamSize: 0,
-      startTime: '',
-      endTime: '',
-      description: ''
-    });
-
-    this.setData({
-      'formData.tickets': tickets
-    }, () => this.refreshPrimaryActionState());
-  },
-
-  // 删除票务项
-  removeTicket(e) {
-    const index = e.currentTarget.dataset.index;
-    if (index === 0) {
-      cyToast('至少保留一个票价');
-      return;
-    }
-
-    let tickets = [...this.data.formData.tickets];
-    tickets.splice(index, 1);
-
-    this.setData({
-      'formData.tickets': tickets
-    }, () => this.refreshPrimaryActionState());
   },
 
 
@@ -7335,38 +7188,6 @@ Page({
     });
   },
 
-  // 价格输入处理函数
-  onTicketPriceChange(e) {
-    let {
-      field,
-      index
-    } = e.currentTarget.dataset;
-    let value = e.detail.value;
-
-    // 移除所有非数字和小数点的字符
-    value = value.replace(/[^\d.]/g, '');
-
-    // 确保最多只有一个小数点
-    const dotCount = (value.match(/\./g) || []).length;
-    if (dotCount > 1) {
-      value = value.slice(0, -1);
-    }
-
-    // 限制小数点后最多两位
-    const parts = value.split('.');
-    if (parts.length > 1) {
-      if (parts[1].length > 2) {
-        value = `${parts[0]}.${parts[1].substring(0, 2)}`;
-      }
-    }
-
-    // 转换为数字（允许0）
-    let numericValue = value === '' ? 0 : Number(value);
-
-    this.setData({
-      [`formData.tickets[${index}].${field}`]: numericValue
-    });
-  },
   // ===== 思维阁:念头清单(2026-09-22 与初始状态并排的第二个入口) =====
   // 念头的定义住在 journeyRules.thoughts,正文里的 thought 块只放引用 —— 同一条数据不要两个真源。
   // 配置只编辑文字和步数，存量的得到/应验条件原样保留。
