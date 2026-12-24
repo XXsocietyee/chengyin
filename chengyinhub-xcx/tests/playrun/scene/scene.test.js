@@ -50,10 +50,10 @@ test('先是小的，三张都解好才一起换上；半路换配色，晚到�
   w.change({ pal: 'red' }); assert.equal(w.c.data.on, false); assert.equal(w.c.data.list.length, 0, '旧的三张马上放掉'); w.change({ pal: 'blue' }); w.gets[1].r(A); await settle(); await w.go(900); assert.equal(w.c.data.list.length, 0)
   w.off(); w.gets[2].r(A); await settle(); await w.go(900); assert.equal(w.c.data.list.length, 0); assert.equal(w.left(), 0)
 })
-test('台上在动就不解图、不换图；停半秒以后才换', async () => {
-  const w = mount(); await w.go(600); w.c.busy(); w.gets[0].r(A); await settle()
-  for (let i = 0; i < 60; i += 1) { await w.go(20); w.c.gaze({ dz: i / 60, dx: 0 }); assert.equal(w.c.data.list.length, 0) }
-  await w.go(700); assert.equal(w.c.data.list.length, 3)
+test('进场那一下在动就先不解图，最多让 0.6 秒；换图等停半秒', async () => {
+  const w = mount(); w.c.busy(); w.gets[0].r(A); await settle()
+  for (let i = 0; i < 28; i += 1) { await w.go(20); w.c.gaze({ dz: i / 28, dx: 0 }); assert.equal(w.c.data.list.length, 0) }
+  await w.go(200); assert.equal(w.c.data.list.length, 3)
   w.c.busy(); A.forEach(() => w.c.onLoad()); await w.go(300); assert.equal(w.c.data.on, false); await w.go(500); assert.equal(w.c.data.on, true)
 })
 test('镜头动：每次只写三句位移，几百字节，图一张不换；不动就不写', async () => {
@@ -89,5 +89,9 @@ test('镜头每帧都来报一次：没挪就不算在动，静着的掷骰屏�
   const frames = async (ms, q) => { for (let t = 0; t < ms; t += 20) { w.c.gaze(q(t)); await w.go(20) } }
   await frames(200, (t) => ({ dz: t / 200, dx: 0 })); A.forEach(() => w.c.onLoad()); await frames(300, () => ({ dz: 1, dx: 0 })); assert.equal(w.c.data.on, false); await frames(600, (t) => ({ dz: 1 + (t % 40) / 9000, dx: 0 })); assert.equal(w.c.data.on, true)
   const v = mount(); await v.go(600); v.gets[0].r(A); await settle(); await v.go(40); let i = 0; const on = async (ms) => { for (let t = 0; t < ms; t += 20) { v.c.gaze({ dz: (i += 1) / 10, dx: 0 }); await v.go(20) } }
-  await on(100); A.forEach(() => v.c.onLoad()); await on(1700); assert.equal(v.c.data.on, false); await on(500); assert.equal(v.c.data.on, true)
+  await on(100); A.forEach(() => v.c.onLoad()); await on(1100); assert.equal(v.c.data.on, false); await on(500); assert.equal(v.c.data.on, true)
+})
+test('从进来算起一共只等两秒：摆图、换图两道不各等各的', async () => {
+  const w = mount(); let i = 0; const on = async (ms) => { for (let t = 0; t < ms; t += 20) { w.c.gaze({ dz: (i += 1) / 10, dx: 0 }); await w.go(20) } }
+  w.gets[0].r(A); await settle(); await on(760); assert.equal(w.c.data.list.length, 3, '一直在动，0.6 秒也摆上'); A.forEach(() => w.c.onLoad()); await on(1100); assert.equal(w.c.data.on, false); await on(300); assert.equal(w.c.data.on, true)
 })
