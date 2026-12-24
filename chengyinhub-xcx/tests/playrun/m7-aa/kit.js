@@ -5,7 +5,7 @@ const die = (w, type, payload) => w.page.onDiceAct({ detail: { type, payload } }
 
 async function opening(w) {
   await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局掷出'); if (!w.run.start.final) await w.tap('run-duel', 1)
-  await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事')
+  await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事'); await w.until(() => !['dice', 'fly'].includes(w.page.data.order), '路线图放完')
 }
 async function walk(w, till) { for (let g = 0; !till(w.run); g += 1) { if (g > 20) throw new Error('走不到'); if (w.scene === 'ball') { await w.tap('run-ball'); await w.until(() => !w.run.zero.length, '撞满'); await w.until(() => w.scene === 'story', '回故事') } else await w.stop() } await sleep(150) }
 /** 开局、走到路上那一掷、掷过：支线来了 */

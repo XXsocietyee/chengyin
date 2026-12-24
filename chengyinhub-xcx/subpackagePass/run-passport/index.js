@@ -107,7 +107,7 @@ Component({
     async _mount(job) {
       if (this.data.scene) {
         if (await this._scene(job) || this._job !== job) return;
-        this.setData({ scene: false, btn: job.gone && !job.seen ? BACK : '' }, () => this._mount(job)); // 画不出来就用翻页那一套
+        this.setData({ scene: false, btn: job.gone && !job.seen ? BACK : '' }, () => { this._shown(); this._mount(job); }); // 画不出来就用翻页那一套
         return;
       }
       const [up, down, gl] = await Promise.all(['#up', '#down', '#turn'].map((id) => pickCanvas(this, id)));
@@ -142,9 +142,9 @@ Component({
       });
     },
     _fill(job) {
-      const [book] = job.books, { film, trips } = job, n = book.tail.length, moved = late(book, trips[0], job.pics.get, film ? film.open : !job.flat || (!job.book.moving && !job.touch && job.book.at <= 1 + job.front));
+      const [book] = job.books, { film, trips } = job, n = book.tail.length, said = book.said, moved = late(book, trips[0], job.pics.get, film ? film.open : !job.flat || (!job.book.moving && !job.touch && job.book.at <= 1 + job.front));
       if (film) moved.forEach((i) => film.stock.stale(i));
-      if (book.tail.length > n) { job.all = faces(trips, job.books); job.book.grow(job.all.length); if (film) film.grow(); }
+      if (book.tail.length > n) { job.all = faces(trips, job.books); job.book.grow(job.all.length); if (film) { film.grow(); if (book.said !== said) film.stock.again(book.said); } else if (book.said !== said) job.again = true; }
       if (this.data.ready && job.flat) { if (job.book.moving) job.redo = true; else this._redo(job); }
     },
     /* 路线卡的图由外面画好、晚几秒补进 data：书不重开。人还在盖章那一页或更前面、手里没拿着纸，就在后面加一个跨页；翻过去了这次就没有。
@@ -176,7 +176,7 @@ Component({
     async _ink(job) {
       const { trip } = job.all[1], z = Math.round(SEAL.r * 2 * job.box.pw / 0.96 * (job.k || 1)), c = wx.createOffscreenCanvas({ type: '2d', width: z, height: z });
       job.seal = c;
-      try { await seal(c, { stop: trip.to || trip.from, date: trip.date, route: trip.route, ink: TONE.text, seed: seedOf(trip.serial) }, () => job.clock.wait(1)); } catch (e) { freeCanvas(c); job.seal = null; }
+      try { await seal(c, { stop: trip.to || trip.from, name: trip.to || trip.from, date: trip.date, route: trip.route, ink: TONE.text, seed: seedOf(trip.serial) }, () => job.clock.wait(1)); } catch (e) { freeCanvas(c); job.seal = null; }
     },
     // 整条那本。成了回 true
     async _scene(job) {
@@ -216,7 +216,7 @@ Component({
         job.sceneBook = book;
         if (!job.gone) job.hot = await warm(book, () => job.clock.wait(1).then((ok) => ok && alive() && !job.gone && !job.rest), job.seen) && !job.seen;
         if (!alive()) return false;
-        if (job.gone && !job.film) this._late(job, trip);
+        if (job.gone) { if (!job.film) this._late(job, trip); } else this._shown();   // 备好了：盖在上面的路线图可以收了
         return true;
       } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; } finally { if (assets) assets.free(); }   // 书备好了才放：图一放就空了，先放的话票和照片画出来是黑的、白的
     },
@@ -228,8 +228,10 @@ Component({
       job.gone = Date.now();
       this.setData({ wait: false, ready: !!job.hot });   // 第一格早就在屏上了，露出来就是
       if (job.sceneBook) { this._film(job, job.all[1].trip); return; }
-      if (this.data.scene && !job.seen) this._come(job); else if (!job.seen && !this.data.scene && !(this.data.data || {}).at) this.setData({ btn: BACK });
+      if (this.data.scene && !job.seen) this._come(job); else if (!job.seen && !this.data.scene && !(this.data.data || {}).at) this.setData({ btn: BACK }, () => this._shown());
     },
+    // 路线图还盖在上面：告诉总控备好了、第一格画出来了
+    _shown() { if ((this.data.data || {}).cover) this.fireAct('shown'); },
     // 还没备好：合着的一本先飞进来落下，备着的时候轻轻浮着，不让整屏停住
     async _come(job) {
       const clock = canvasClock(null), { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo(), on = () => this._job === job && !job.film && this.data.scene;
@@ -261,7 +263,7 @@ Component({
       job.film = createFilm({
         tail: () => tail.length, book: job.sceneBook, clock: job.clock, stiff: this.data.look === 'cyber', still: job.still, at: job.was, seen: job.seen, open: job.open, gate: job.open ? undefined : () => this._road().ok,
         on: {
-          frame: () => { if (live()) this.setData({ ready: true, shut: null, near: '', headTop: job.sceneBook.F.title }); },
+          frame: () => { if (live()) this.setData({ ready: true, shut: null, near: '', headTop: job.sceneBook.F.title }, () => this._shown()); },
           button: (btn) => { if (live()) this.setData({ btn, was: btn || this.data.was }); },   // was：淡出的时候字还在
           title: (v) => { if (live()) this.setData({ headOn: v !== null, head: v === null ? this.data.head : (v ? [v] : name).map((t, k) => ({ k, t })) }); },
           wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },
@@ -274,6 +276,7 @@ Component({
           time: (m) => { this._marks = this.marks().concat(m).slice(-20); console.info('[passport-time]'); },
         },
       });
+      if (job.again) job.film.stock.again(job.books[0].said);   // 书备到一半路线卡就到了：清点那页还写着那一句
       job.film.run();
     },
     onButton() {

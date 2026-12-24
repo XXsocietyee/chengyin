@@ -21,10 +21,10 @@ const STEPS = {
 }
 /* 结局讲完、点了「收下护照」以后的先后，也只有这一处管：路线图 → 护照 → 票夹。只有开了掷骰的走；没开的、圣诞颂歌不进来。
    看过一次护照的也不走这张表：从票夹点「查看记录」再进来，直接是翻开、盖好章的那一页（run-stage 的 flow.js），「分享」「再走一条线」「这一趟的记录」在它底下，按返回回到故事最后。
-   【入口】是路线图收掉以后的 _afterDone('map')。结局后的路线图还没有，map 那一行空着，点完直接就是护照；它做好了在那一行加 go，收掉时说 _afterDone('map')，别处不动。
+   【路线图】走完停在看全程那一格，总控说 _afterDone('map')；它盖在上面等护照画出来才收拢，中间不空。
    【演完了】是 _afterDone('passport')，护照停在票夹那一格时总控说的 */
 const AFTER = {
-  map: { next: 'passport' },
+  map: { next: 'passport', go: (p) => { const { play } = (p.data.dice.page || {}).passport || {}; if (!play || !play.nodes.some((n) => n.done && Number(n.latitude) && Number(n.longitude))) return false; p._diceTell('map'); return true } },   // 走过的站没有一站带经纬度：没有图可走，直接护照
   passport: { next: 'wallet', go: (p) => { p._diceTell('passport'); return true } },
   wallet: { go: (p) => { p._diceGoWallet(); return true } },
 }
@@ -32,7 +32,6 @@ const EARLY = ['enter', 'brief', 'dice', 'fly']
 const COVER_TRIES = 60   // 封面一直没盖满（没下到），约 3.6 秒后地图也得撤
 const LEAD = { chEnter: 'hold', chLead: true, chShift: 0 }   // 章名站在最后的位置，别的先藏着
 const SPOT_MS = 40, SPOT_WAIT = 600, SPOT_BARE = 1000, SPOT_COVER = 4000   // 章名的位置：隔多久再量、一次等多久；总共多久：没有封面时、封面盖着时
-const MAP_WAIT = 2000, MAP_ASK = 100   // 路线图的清单还没到：最多等这么久，多久问一次
 
 const methods = {
   _orderFrom(step) {
@@ -183,19 +182,11 @@ const methods = {
   },
   /** 第一章的开场看完了没有：过了章节门就记在本机，走过站的由服务器证明（换手机也认） */
   _orderOpened() { return !!(storyResume.read(this._runSessionScope()).gates || []).length || (this.data.nodes || []).some((n) => n.done) },
+  _orderFlies() { return this.data.isPreview || !this._orderOpened() },
   /** 第一章的开场先看一遍路线地图。没看完就退出的，再进从头放 */
   _orderFly() {
-    if (!this.data.isPreview && this._orderOpened()) return false
-    if (this._flyComing()) {   // 清单还在路上：等一等，不少这一屏
-      const by = Date.now() + MAP_WAIT, ask = () => {
-        if (this._playDisposed || this.data.order !== 'fly') return
-        if (this._flyComing() && Date.now() < by) { this._fxTimers = (this._fxTimers || []).concat(setTimeout(ask, MAP_ASK)); return }
-        this._flyTold = true
-        if (!this._orderFly()) this._orderDone('fly')
-      }
-      ask()
-      return true
-    }
+    if (!this._orderFlies()) return false
+    if (this.data.dice.on && !this.data.carol && !this._flyReady()) this._flyDraw()   // 清单没到、取不到：马上用代码画的底，不等、不少这一屏
     if (!this._flyReady()) return false
     const done = () => this._orderDone('fly')
     if (this._flyStart(done)) this._briefOut()   // 地图压在出发页上面：先挂上再撤底下的，不先空一下

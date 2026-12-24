@@ -78,6 +78,6 @@ test('飞越期间没有返回钮(原型开场 / 章间只有胶囊);预览返�
   assert.match(wxml, /class="preview-back cyb cyb--at \{\{lookClass\}\} \{\{\(chapterFull && chapterGate\.show\) \|\| routeFly\.show \? 'cyb--gate' : ''\}\}"/);
   assert.match(read('pages/play/index.wxss'), /\.preview-back\.cyb--gate \{ opacity: 0; pointer-events: none;/);
   // 正式版返回钮 z-index 106,压在飞越层(133)下面
-  assert.match(wxml, /<cy-route-fly id="routeFly" class="route-fly" style="z-index:133"/);
+  assert.match(wxml, /<cy-route-fly id="routeFly" class="route-fly" style="\{\{routeFly\.hold \? [^"]*z-index:133'\}\}"/);
   assert.match(read('pages/play/index.wxss'), /\.rd-back \{ position: fixed; z-index: 106; \}/);
 });

@@ -63,8 +63,8 @@ function seal(make, T, W, k, seed) {
   };
   const big = (f) => `900 ${f}px ${fat}`;
   x.rotate(tilt(seed)); round(x, -.785, -.188, 1.57, .376, .046); x.fill();
-  x.globalCompositeOperation = 'destination-out'; row(d.length > 2 ? `${+d[1]}月${+d[2]}日` : T.date || T.route, 0, .335, 1.3, big, .012); x.globalCompositeOperation = 'source-over';
-  row(T.to || T.from, -.375, .222, 1.16, big, .02); row(T.date && T.route, .325, .16, 1.2, (f) => `600 ${f}px ${SANS}`, .04); paw(x, 0, .56, .062);
+  x.globalCompositeOperation = 'destination-out'; row(d.length > 2 ? `${+d[1]}月${+d[2]}日` : T.date || T.to || T.from || T.route, 0, .335, 1.3, big, .012); x.globalCompositeOperation = 'source-over';
+  row(((T.stops || []).slice(-1)[0] || {}).time || '', -.375, .222, 1.16, big, .02); row(T.route, .325, .16, 1.2, (f) => `600 ${f}px ${SANS}`, .04); paw(x, 0, .56, .062);
   return c;
 }
 // 骰子的压印：棱是银线，朝灯的面用云母托一点
@@ -164,9 +164,9 @@ async function paint({ bed, trip, photos, sticker, seed, Z, D, k, make, rest, la
     const q = make(Math.round(W * k), Math.round(H * k)), y = q.getContext('2d'), R = W * .40; spare.push(q); y.scale(k, k);
     sphere(y, W * .17, W * .388 + R, R, D, R_, .42); y.globalCompositeOperation = 'destination-in';
     y.fillStyle = ramp(y.createLinearGradient(0, H * .70, 0, H * .84), [[0, TONE.none], [1, TONE.cut(0)]]); y.fillRect(0, 0, W, H);
-    if (trip.km) { // 「走了几公里」那一行后面让开
-      const { c, pad } = softBox(make, W * .215 * k, W * .04 * k, 2 * k, [0, 0, 0, 1]); spare.push(c);
-      y.globalCompositeOperation = 'destination-out'; y.drawImage(c, W * .025 - pad / k, H * .70 - W * .02 - pad / k, c.width / k, c.height / k);
+    if (trip.km) { // 公里数那一行后面让开
+      const { c, pad } = softBox(make, W * .24 * k, W * .07 * k, 2 * k, [0, 0, 0, 1]); spare.push(c);
+      y.globalCompositeOperation = 'destination-out'; y.drawImage(c, W * .025 - pad / k, H * .715 - W * .035 - pad / k, c.width / k, c.height / k);
     }
     x.drawImage(q, 0, 0, W, H);
   }

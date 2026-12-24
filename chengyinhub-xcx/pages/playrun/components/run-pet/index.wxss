@@ -6,10 +6,14 @@
 .rp__body { position: absolute; left: 0; top: 0; width: 198px; height: 205px; transform-origin: 99px 191px; transition: transform .12s, opacity .12s; pointer-events: none; }
 .rp__cv { position: absolute; left: 0; top: 0; width: 198px; height: 205px; pointer-events: none; }
 .rp__hit { position: absolute; left: 50px; top: 82px; width: 104px; height: 121px; pointer-events: auto; }
-.rp__hit.is-tuck { left: 14px; top: 60px; width: 160px; height: 145px; }
-.rp__fold { position: absolute; left: 125px; top: 47px; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; transition: transform .12s, opacity .12s; pointer-events: auto; }
-.rp__knob { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 13px; } /* ds-ok 原型 .pt__fold */
-.rp__chev { width: 7px; height: 7px; margin-left: -3px; box-sizing: border-box; border-top: 2px solid var(--bub-ink); border-right: 2px solid var(--bub-ink); transform: rotate(45deg); } /* ds-ok 原型 .pt__fold */
+.rp__hit.is-tuck { left: 34px; top: 74px; width: 120px; height: 131px; }
+/* 按钮看得见的就是 44（宠物缩成 .9，这里除回来），在它头顶右边 */
+.rp__fold { position: absolute; left: 119px; top: 20px; width: 49px; height: 49px; display: flex; align-items: center; justify-content: center; transition: transform .12s, opacity .12s; pointer-events: auto; }
+.rp__knob { width: 49px; height: 49px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 24.5px; } /* ds-ok 原型 .pt__fold */
+.rp__chev { width: 13px; height: 13px; margin-left: -6px; box-sizing: border-box; border-top: 3px solid var(--bub-ink); border-right: 3px solid var(--bub-ink); border-radius: 1px; transform: rotate(45deg); } /* ds-ok 原型 .pt__fold */
+/* 收着时有话说：头后面亮一下 */
+.rp__lit { position: absolute; left: 66px; top: 104px; width: 60px; height: 60px; border-radius: 30px; background: var(--bub-rim); box-shadow: 0 0 26px 16px var(--bub-rim); opacity: 0; transition: opacity .5s ease; pointer-events: none; } /* ds-ok 原型 .is-lit */
+.rp__lit.on { opacity: .75; }
 /* 网页的气泡长在宠物身上，宠物滑进来它也一起滑；这里气泡另挂，做题时由这一层带着走同一段。别处不给 style，就是一层不挡手的空壳 */
 .rp__ride { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
 .rp__say { position: absolute; pointer-events: none; box-sizing: border-box; font-family: -apple-system, "PingFang SC", sans-serif; font-weight: 600; line-height: 1.4; text-align: center; transition: opacity .2s ease, transform .28s var(--cy-ease-bubble); } /* ds-ok 原型 .pt__bub */
@@ -31,5 +35,5 @@
 .rp-press { opacity: .86; transform: scale(.95); }
 .rp__say.rp-press { opacity: .86; transform: scale(.95); transition-duration: .12s; }
 /* 减弱动态：循环和进出都停，直接是最后的样子；按下去只变淡，不缩 */
-.rp--reduced .rp__body, .rp--reduced .rp__fold, .rp--reduced .rp__say, .rp--reduced .rp__say.is-push, .rp--reduced .rp__say.is-pull { transition: none; }
+.rp--reduced .rp__lit, .rp--reduced .rp__body, .rp--reduced .rp__fold, .rp--reduced .rp__say, .rp--reduced .rp__say.is-push, .rp--reduced .rp__say.is-pull { transition: none; }
 .rp--reduced .rp-press, .rp--reduced .rp__say.rp-press { opacity: .7; transform: none; }

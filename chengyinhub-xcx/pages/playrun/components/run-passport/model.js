@@ -22,7 +22,7 @@ const at = (n) => {
   return p.every((v) => Number.isFinite(v) && v !== 0) ? p : null;
 };
 
-// 走过的站两两之间的直线距离加起来，和通关页那个数同一种算法。有一站没有坐标就不报数
+// 走过的站两两之间的直线距离加起来，和通关页那个数同一种算法。有一站没有坐标就不报数。护照自己不用它：公里数只认 play.sum.km，没有就全本都不写；给要自己拼 sum 的那边用
 function distance(stops) {
   const p = stops.map(at);
   if (p.length < 2 || p.includes(null)) return '';
@@ -31,6 +31,8 @@ function distance(stops) {
   return m >= 1e4 ? (m / 1e3).toFixed(0) : (m / 1e3).toFixed(1);
 }
 
+// 路线图要的：走过的站，照走的先后，带经纬度；没有的那一站是 null，由画面匀在前后两站之间
+const trail = (play, art) => ({ stops: walked(list(play && play.nodes)).map((n) => { const [lat, lng] = at(n) || [null, null]; return { name: place(n.name), pic: n.picUrl || n.imgUrl || '', lat, lng }; }), art: Object.fromEntries(['walkr', 'walkf', 'walkb', 'cheer', 'idle'].map((a) => [a, art(a)])) });
 // 纸条、结局那句：好几行接成一段，超过 LONG 个字截在整句，第一句就太长才截字
 const LONG = 60;
 function whole(v) {
@@ -55,7 +57,8 @@ const LESS = ['steps', 'score', 'best', 'hp', 'stamina', 'luck'];
 const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Number(v));
 function sumOf(sum, done, total) {
   const o = {};
-  ['km', 'minutes', ...LESS].forEach((k) => { const v = num(sum && sum[k]); if (v !== null && (v > 0 || LESS.includes(k))) o[k] = v; });
+  ['km', 'minutes', ...LESS].forEach((k) => { let v = num(sum && sum[k]); if (k === 'km' && v !== null) v = Math.round(v * 10) / 10; // 全本都是这一个数，一位小数
+    if (v !== null && (v > 0 || LESS.includes(k))) o[k] = v; });
   if (o.km === undefined && o.minutes === undefined) return null;
   return { ...o, ...(done ? { done, total } : {}) };
 }
@@ -74,6 +77,7 @@ function passport(run, play) {
   const nodes = list(play && play.nodes);
   const stops = walked(nodes);
   const echo = list(run.echo);
+  const total = !open && run.road && run.road.over ? stops.length : nodes.length, sum = sumOf(play && play.sum, stops.length, total); // 分支线走完了，没走的那几支不算没到
   const said = last(echo.filter((e) => e.stop !== 0)) || last(echo);
   const ago = Number(last(stops) && last(stops).doneAt), pass = run.card || { completedAt: ago > 0 ? new Date(ago + 288e5).toISOString().slice(0, 10) : '' };
   const [date] = text(pass.completedAt).split(' ');
@@ -88,17 +92,17 @@ function passport(run, play) {
     to: stops.length > 1 ? place(last(stops).name) : '',
     stops: stops.map((n) => ({ name: place(n.name), time: clockOf(n.doneAt), pics: pics(n, cover) })), // 照走的先后，前面一站一面
     done: stops.length,
-    total: !open && run.road && run.road.over ? stops.length : nodes.length, // 分支线走完了，没走的那几支不算没到
-    km: distance(stops),
+    total,
+    km: sum && sum.km !== undefined ? String(sum.km) : '',
     dice: [run.start, run.mid, run.end].filter(Boolean).map((d) => ({ n: d.n, ok: !!d.ok, crit: !!d.crit })),
     said: said ? text(said.text) : '',
     open,
     ending: open ? '' : whole(play && play.ending),
-    items: list(bag.items).map((q) => ({ id: q.id, name: text(q.name), url: text(q.image) })).filter((q) => q.name || q.url).slice(0, ITEMS),
+    items: list(bag.items).map((q) => ({ id: q.id, name: q.missed ? '' : text(q.name), url: q.missed ? '' : text(q.image), ...(q.missed ? { missed: true } : {}) })).filter((q) => q.name || q.url || q.missed).slice(0, ITEMS),
     clues: list(bag.clues).filter((c) => typeof c === 'string').map(whole).filter(Boolean),
     photos: open ? [] : stops.filter((n) => n.picUrl).map((n) => ({ url: n.picUrl, mine: true })), // 盖章那一跨页只放玩家拍的，一张没有就印走过的那条线
     got: gotOf(play && play.got),
-    sum: sumOf(play && play.sum, stops.length, !open && run.road && run.road.over ? stops.length : nodes.length),
+    sum,
     card: !open && play && play.card && text(play.card.url) ? { url: text(play.card.url), title: text(play.card.title) } : null, // 图画好了才有，会晚几秒到
   };
 }
@@ -162,9 +166,9 @@ function contents(trip, got = () => null) {
     pages: trip.open ? went.slice(0, at) : spreads(all.slice(0, -1)),
     here: trip.open ? went[at] || blankPages(1)[0] : null,
     line: { names: names.length ? names : [trip.route || trip.date || trip.serial].filter(Boolean), image: end && !trip.open ? end.image : null },
-    items: trip.items.map((q) => ({ id: q.id, name: q.name, image: (q.url && got(q.url)) || null })),
+    items: trip.items.map((q) => ({ id: q.id, name: q.name, image: (q.url && got(q.url)) || null, ...(q.missed ? { missed: true } : {}) })), // missed：没拾到的，只有浅印
     clues: trip.clues.slice(),
-    said: trip.open ? '' : said, // 主题没写结局那句，就用玩家自己写过的那句
+    said: trip.open || (card && said && (trip.clues.length || trip.dice.length)) ? '' : said, // 清点那页写的；路线卡上已经写了就不再写一遍，除非那一面就只剩它。主题没写结局那句，就用玩家自己写过的那句
     sum: trip.sum || null,
     card,
     tail: [...went.slice(at + 1), ...gotPages(mine), ...sumPages(trip.sum), ...cardPages(card)],
@@ -175,7 +179,7 @@ function late(o, trip, got, grow = true) {
   const now = contents(trip, got), moved = [], n = o.pages.length + 1;
   now.tail.forEach((p, i) => {
     const was = o.tail[i];
-    if (!was) { if (grow) { o.tail.push(p); o.card = now.card; } return; }
+    if (!was) { if (grow) { o.tail.push(p); o.card = now.card; o.said = now.said; } return; }
     if (p.kind !== 'got') return;
     ['up', 'down'].forEach((k) => ['badges', 'cards'].forEach((m) => p[k].data[m].forEach((q, j) => { const v = was[k].data[m][j]; if (v.image !== q.image) { v.image = q.image; if (!moved.includes(n + i)) moved.push(n + i); } })));
   });
@@ -207,4 +211,4 @@ const faces = (trips, books = trips.map((t) => contents(t))) => [null, { kind: '
   return [...book.pages.flatMap((p) => [{ kind: 'stop', trip, page: p.up, top: true }, { kind: 'stop', trip, page: p.down }]), ...(book.here ? two(book.here, trip) : ['up', 'down'].map((kind) => ({ kind, trip, book }))), ...book.tail.flatMap((p) => two(p, trip)), ...['items', 'end'].map((kind) => ({ kind, trip, book }))];
 }));
 
-module.exports = { passport, load, faces, place, spreads, contents, late, wants };
+module.exports = { passport, kmOf: (play) => distance(walked(list(play && play.nodes))), trail, load, faces, place, spreads, contents, late, wants };

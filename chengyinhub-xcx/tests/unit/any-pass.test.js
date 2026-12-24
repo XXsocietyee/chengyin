@@ -8,7 +8,7 @@ const M = require('../../subpackagePass/run-passport/lib/model.js')
 const T0 = Date.UTC(2026, 11, 23, 5, 10)
 /** 样例路线：最后一件失物，站名是编的 */
 const body = (more) => (d) => { d.nodes.forEach((n, i) => { n.latitude = 31.2 + i / 500; n.longitude = 121.4 + i / 700; n.doneAt = n.done ? T0 + i * 6e5 : null; n.answer = '不许露的答案' }); if (more) more(d) }
-const REPORT = { completionKind: 'LEGITIMATE_COMPLETION', startedAt: '2026-12-23 13:10:00', completedAt: '2026-12-23 15:40:00', nodes: [], rewards: { nodes: [{ nodeId: 9001, status: 'claimed', reward: '到店券:一杯热茶 · 勋章:样例章 · 探索值 10' }, { nodeId: 9002, status: 'pending', reward: '老板留的一张明信片' }, { nodeId: 9003, status: 'none', reward: null }] } }
+const REPORT = { completionKind: 'LEGITIMATE_COMPLETION', startedAt: '2026-12-23 13:10:00', completedAt: '2026-12-23 15:40:00', nodes: [], rewards: { nodes: [{ nodeId: 9001, status: 'claimed', reward: '到店券:一杯热茶 · 勋章:样例章 · 探索值 10' }, { nodeId: 9002, status: 'pending', claimableAt: 1, reward: '老板留的一张明信片' }, { nodeId: 9003, status: 'none', reward: null }] } }
 const serve = (r) => { if (r.url !== '/api/play/player-journey/report') return false; r.success({ code: 200, data: REPORT }); return true }
 const all = () => new Set([1, 2, 3, 4, 5, 6, 7, 8])
 /** 末章收尾读过了；结局卡开着就点「继续」。原来的完成面板要过这两步 */
@@ -26,7 +26,6 @@ test('走完的城市路线从票夹再进来：直接是翻开盖好章的护�
   assert.ok(!JSON.stringify(trip).includes('不许露的答案')); assert.ok(!w.fetched().some((f) => f.includes('playrun')), '多下了掷骰分包：' + w.fetched())
   assert.deepEqual([trip.sum.minutes, trip.sum.done, trip.sum.total], [150, 8, 8]); ['hp', 'stamina', 'luck', 'score', 'best', 'steps'].forEach((k) => assert.ok(!(k in trip.sum), k))
   assert.deepEqual(trip.got.rewards, [{ name: '一杯热茶', kind: 'coupon', taken: true }, { name: '老板留的一张明信片', kind: 'item', taken: false }]); assert.ok(!trip.open)
-  w.page.onPassAct({ detail: { type: 'route' } }); await sleep(30); assert.ok(!passport(w)); assert.ok(w.left || w.page.data.chapterFull, '「回到路线」没地方去')
 })
 
 test('刚走完：从飞进来开始演，票上的字给到；合上回票夹，不露故事页', async (t) => {
@@ -36,6 +35,16 @@ test('刚走完：从飞进来开始演，票上的字给到；合上回票夹�
   assert.equal(d().seen, false); await w.until(() => d().road.ok && d().ticket, '票和路'); assert.deepEqual([d().ticket.title, d().ticket.go], ['最后一件失物', '查看记录'])
   const went = [], was = wx.redirectTo; t.after(() => { wx.redirectTo = was; global.getCurrentPages = () => [] }); wx.redirectTo = (o) => { went.push(o.url); o.success({}) }; global.getCurrentPages = () => [{ route: 'pages/play/index' }]
   w.page.onPassDone(); w.page.onPassDone(); await sleep(30); assert.equal(went.length, 1); assert.match(went[0], /^\/subpackageMember\/signup\/index\?topicId=9/); assert.ok(passport(w), '换页以前就撤了护照')
+})
+
+test('「回到路线」打开原来那块完成面板，每个入口都点得到；关掉回到护照', async (t) => {
+  const nav = [], w = await start(t, { done: all() }), d = () => w.page.data; await w.enter(); await w.until(() => passport(w), '护照'); w.page.onPassAct({ detail: { type: 'route' } }); await w.until(() => d().showFinish, '完成面板'); assert.ok(!passport(w)); assert.equal(w.asks.length, 0)
+  const to = wx.navigateTo; t.after(() => { wx.navigateTo = to }); wx.navigateTo = (o) => { nav.push(o.url); if (o.complete) o.complete({}) }
+  w.page.openSettlement({ currentTarget: { dataset: { k: 'rank' } } }); w.page.openSettlement({ currentTarget: { dataset: { k: 'rate' } } }); assert.match(nav[0], /settle\/index\?.*step=rank/); assert.match(nav[1], /step=rate/)
+  w.page.setData({ finishRouteRecommendation: { topicId: 12, id: 12, title: '下一条', kind: 'topic' } }); w.page.goFinishRouteRecommendation({ currentTarget: { dataset: { k: 'topic' } } }); assert.equal(nav.length, 3, '下一条路线点不到')
+  const row = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), sheet = row.slice(row.indexOf('class="finsheet '), row.indexOf('<cy-medal-screen')); ['openSettlement', 'goFinishRouteRecommendation', 'replayThemeSession', 'openFinishJournal', 'saveFinishCard', 'shareRouteCard', 'openRunReport', 'closeFinish'].forEach((k) => { assert.ok(sheet.includes(`bindtap="${k}"`), k); assert.equal(typeof w.page[k], 'function', k) })
+  w.page.closeFinish(); await w.until(() => passport(w), '回到护照'); assert.equal(d().showFinish, false); assert.equal(d().pass.data.seen, true); assert.ok(!w.left)
+  w.page.onPassAct({ detail: { type: 'route' } }); await w.until(() => d().showFinish, '还能再开'); w.page.openFinishJournal(); await w.until(() => d().showJournal, '故事回看')
 })
 
 test('从票夹重开的那本合上：回票夹；手机的返回也是合上再走', async (t) => {
@@ -76,7 +85,7 @@ test('真的掷骰局走到一半，点顶上那颗：护照里有这一局的�
 })
 
 test('开了掷骰、走到一半：骰子、HP、体力、幸运都在，没走完的不写编号', () => {
-  const run = { enabled: true, phase: 'STORY', stat: { hp: 4, sta: 9, luck: 1 }, start: { n: 14, ok: true }, echo: [] }, d = { mode: 1, topicName: '最后一件失物', nodes: [1, 2, 3].map((i) => ({ nodeId: i, name: '站' + i, done: i < 3, doneAt: T0 + i, lat: 31 + i / 100, lng: 121 })) }, trip = any.tripOf(d, { run, half: true })
+  const run = { enabled: true, phase: 'STORY', stat: { hp: 4, sta: 9, luck: 1 }, start: { n: 14, ok: true }, echo: [] }, d = { mode: 1, topicName: '最后一件失物', nodes: [1, 2, 3].map((i) => ({ nodeId: i, name: '站' + i, done: i < 3, doneAt: T0 + i, lat: 31 + i / 100, lng: 121 })) }, trip = any.tripOf(d, { run, half: true, sum: { km: 1.1, hp: 4, stamina: 9, luck: 1 } })
   assert.deepEqual([trip.dice, trip.sum.hp, trip.sum.stamina, trip.sum.luck, trip.serial, trip.open, trip.total], [[{ n: 14, ok: true, crit: false }], 4, 9, 1, '', true, 3])
 })
 
@@ -101,10 +110,23 @@ test('圣诞颂歌：没有护照，一个分包都不取，照原来的走', as
   assert.equal(w.page.data.carol, true); assert.equal(w.page.data.pass, undefined); assert.ok(!w.fetched().some((f) => /any\.js|run-passport/.test(f))); assert.equal(w.page._passFinish(), false)
 })
 
+test('公里数只有 sum.km 一个来源，没有就一处都不写；服务器补的四样读到才带', () => {
+  const d = { mode: 1, topicName: '最后一件失物', nodes: [1, 2, 3].map((i) => ({ nodeId: i, name: '站' + i, done: true, doneAt: T0 + i, lat: 31 + i / 100, lng: 121 })), themeBag: { items: [{ id: 'a', name: '伞' }] } }
+  const with_ = any.tripOf(d, { sum: { km: 3.24, minutes: 5 } }), none = any.tripOf(d, { sum: { minutes: 5 } }); assert.deepEqual([with_.km, with_.sum.km], ['3.2', 3.2]); assert.equal(none.km, '', '拿坐标顶了'); assert.ok(!('km' in none.sum)); assert.doesNotMatch(require('../../subpackagePass/run-passport/kit.js').mrz(none), /\dM/)
+  ;['steps'].forEach((k) => assert.ok(!(k in none.sum), k)); assert.equal(none.got, null); assert.deepEqual(none.items.map((q) => !!q.missed), [false])
+  const more = any.tripOf(d, { sum: { km: 1 }, got: { badges: [{ name: '章', image: '' }] }, report: { sum: { steps: 900 }, got: { badgeTotal: 4, cards: [{ name: '卡', image: '' }] }, items: [{ id: 'b', missed: true, name: '不许露' }] } })
+  assert.equal(more.sum.steps, 900); assert.equal(more.got.badgeTotal, 4); assert.equal(more.got.cards.length, 1); assert.deepEqual(more.items[1], { id: 'b', name: '', url: '', missed: true }); assert.doesNotMatch(JSON.stringify(more), /不许露/)
+})
+
+test('护照上没有「走了 … 公里」', () => {
+  const dir = path.join(X, 'subpackagePass/run-passport'), walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((q) => (q.isDirectory() ? walk(path.join(d, q.name)) : /\.(js|wxml)$/.test(q.name) ? [path.join(d, q.name)] : []))
+  walk(dir).forEach((f) => assert.doesNotMatch(fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''), /走了[^'"`]{0,12}公里/, f))
+})
+
 test('自由探索不写「共几站」；没有的不占位；一站都没走过没有护照', () => {
   const node = (i, more) => ({ nodeId: i, name: `${i} · 旧书店${i}`, done: true, doneAt: T0 + i * 6e5, lat: 0, lng: 0, ...more })
   const d = { mode: 2, topicName: '样例街区', nodes: [node(1), node(2), node(3, { done: false })] }, trip = any.tripOf(d, { id: 's' })
-  assert.deepEqual([trip.done, trip.total, trip.km, trip.date], [2, null, '', '2026.12.23']); assert.equal(require('../../subpackagePass/run-passport/kit.js').ofAll(trip), '走过 2 站')
+  assert.deepEqual([trip.done, trip.total, trip.km, trip.date], [2, null, '', '2026.12.23']); assert.equal(require('../../subpackagePass/run-passport/kit.js').nth(trip), '2 站')
   assert.deepEqual([trip.items, trip.clues, trip.photos, trip.said, trip.ending], [[], [], [], '', '']); assert.doesNotMatch(JSON.stringify(trip) + require('../../subpackagePass/run-passport/kit.js').mrz(trip), /undefined|NaN/)
   assert.equal(M.contents(trip).line.names.length, 2); assert.equal(any.tripOf({ nodes: [node(1, { done: false })] }, {}), null)
 })

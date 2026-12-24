@@ -8,4 +8,4 @@
     <image wx:if="{{m.obj}}" class="st__obj" src="{{m.obj}}" mode="aspectFit" aria-label="{{m.what}}" />
   </view>
 </view>
-<view wx:if="{{m}}" class="st__pad"></view>
+<view wx:if="{{m}}" class="st__pad" style="{{foot ? 'height:' + foot + 'px' : ''}}"></view>

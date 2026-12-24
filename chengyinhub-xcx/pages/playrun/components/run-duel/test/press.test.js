@@ -16,3 +16,6 @@ test('飞的时候后面不拖小点：界面数据、标签、样式里都没�
   }
   assert.ok(!/trails|dz__tr/.test(xml + css + js));
 });
+test('按钮上那颗体力是真的图（不带外面那层 url），花的时候飞的也是它；读屏说清楚花什么', () => {
+  const { art } = require('../engine/art.js'); for (const look of ['stardust', 'paper', 'survival', 'cyber']) assert.match(art(look, { ink: '#fff', popc: '#000', acc: '#fff' }, false).sta, /^data:image\/svg\+xml,/); assert.match(xml, /src="\{\{many \? art\.sta : art\.star\}\}"/); assert.match(xml, /再掷，花 1 点体力，还有/); assert.match(xml, /没有体力了，去摇球/);
+});

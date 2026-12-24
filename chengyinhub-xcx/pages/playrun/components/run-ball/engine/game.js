@@ -1,152 +1,106 @@
 'use strict'
-/* 一场归零：撞满 → 交给服务器 → 回执到了才算恢复 → 完。不碰 wx，没有定时器，时间全靠 tick(毫秒)。
-   play 在撞 / wait 撞满了，等回执 / retry 没等到，点一下再交 / cheer 恢复了 / bye 淡出 / over 完 / home 按了返回，球缩回去
-   撞满只是演出，恢复几颗由服务器说了算；同一场永远是同一个 seq，重复交不会多补。 */
+/* 一场归零：摇手机让球碰边，数到 0 → 交给服务器 → 回执到了才算恢复 → 完。不碰 wx，没有定时器，时间全靠 tick(毫秒)。
+   play 在数 / fly 数到 0，那颗心飞上去 / wait 等回执 / retry 半分钟都没连上，等人点按钮 / cheer 恢复了 / bye 淡出 / over 完 / home 按了返回，球缩回去
+   手指碰什么都没用，只有摇手机算数。恢复几点由服务器说了算；同一场永远是同一个 seq，重复交不会多补。
+   手机收不到晃动、画布起不来：说清楚，直接补上放行，不把人卡在这儿。 */
 const F = require('./fields.js')
-const { createSim } = require('./sim.js')
-const { createHand } = require('./sense.js')
+const { createBounce } = require('./bounce.js')
 const { talkAt, petAt } = require('./layout.js')
-const { createNudge } = require('../../../core/nudge.js')
-const { fakeClock } = require('../../../core/clock.js')
+const rng = require('../../../core/rng.js')
 const { home, BACK } = require('../../run-duel/engine/ease.js')
 const { hpLine } = require('../../../core/hp.js')
-const WAIT = 8000
+const WAIT = 8000, AGAIN = [2000, 4000, 8000], TRY = 30000   // 多久算没回；隔多久自己再交；半分钟以内不让人动手
+const NUMB = 4500, ASKED = 30000, FLY = 600
 const SAY = {
-  hp: ['没{hp}了。甩球，撞回来！', '活过来了！'], sta: ['走不动了。甩球，撞回来！', '有劲了，走！'], all: ['没{hp}了，也走不动了。\n甩球，撞回来！', '活过来了，走！'],
-  hand: '抓住球，甩出去！', retry: '没连上，点一下球！',
+  hp: ['没{hp}了。让球碰边，数到 0！', '活过来了！'], sta: ['走不动了。让球碰边，数到 0！', '有劲了，走！'], all: ['都没了。让球碰边，数到 0！', '活过来了，走！'],
+  none: '这台手机感觉不到摇，先补你 1 点！', retry: '没连上，再试一次！',
 }
 
-/** emit(kind, data)：act {type,payload} / feel 名字 / say {text, at} 气泡，null 收起 / cue {who,do,args}/ have {hp, sta} 顶上亮了几颗 / count 还差几下 / bye 淡出，字回来 / done */
+/** emit(kind, data)：act {type,payload} / feel 名字 / say {text, at} 气泡，null 收起 / cue {who,do,args} / have {hp, sta} 顶上显示几点 / count 还差几次 / how 「摇一摇手机」出不出 / retry 按钮出不出 / bye 淡出，字回来 / done */
 function createGame({ job, lay, reduced, seed, emit, kept, name }) {
-  const sim = createSim({ lay, hits: job.hits, seed, on }), T = sim.T, hand = createHand(sim, lay.R), words = SAY[job.what].map((t) => hpLine(t, name))
-  const slots = lay.slots.map((q) => ({ on: q.on })), later = []
-  let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, sensor = false, told = false, shown = 0, hideAt = 0, nudge = null, owed = false, last = null
-  let asked = 0, failed = false
-  const clock = fakeClock()   // 这一局自己的钟：tick 多少走多少，切后台就停
+  const words = SAY[job.what].map((t) => hpLine(t, name)), later = [], stat = {}
+  let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, last = null, hideAt = 0, from = null
+  let asked = 0, first = 0, tries = 0, numb = false, sensed = false, shook = 0, how = false, buzz = -1e9, pop = 0, big = 0, slow = false
+  const q0 = talkAt(lay, words[0]), keep = lay.keep.concat({ x: (q0.l + q0.r) / 2, y: (q0.t + q0.b) / 2, w: q0.r - q0.l, h: q0.b - q0.t })
+  const sim = createBounce({ box: { X0: lay.X0, X1: lay.X1, Y0: lay.Y0, Y1: lay.Y1, R: lay.R }, start: lay.start, pet: lay.pet, need: job.need, left: kept, keep, rnd: rng((seed >>> 0) || 1), on })
+  job.parts.forEach((p) => { stat[p.k] = p.have })
   const say = (t, ms) => { hideAt = now + (ms || 1900 + t.length * 120); emit('say', { text: t, at: talkAt(lay, t) }) }
   const hush = () => { hideAt = 0; emit('say', null) }
-  const pet = (d, ...args) => { emit('cue', { who: 'pet', do: d, args }) }
-  const at = (ms, fn) => later.push([now + ms, fn])
-  const left = () => T.reduce((a, q) => a + (job.hits - q.n), 0)
-  const go = (p) => { ph = p; since = now }
+  const pet = (d, ...args) => emit('cue', { who: 'pet', do: d, args })
+  const at = (ms, fn) => later.push([now + ms, fn]), go = (p) => { ph = p; since = now }
+  const feel = (n) => { buzz = now; emit('feel', n) }, tell = (v) => { if (v !== how) { how = v; emit('how', v) } }
+  pet('act', 'talk', 1700); at(500, () => ph === 'play' && !numb && say(words[0]))
 
-  /** 该动什么：球自己朝空心撞一下，五秒没动再来，最多两次，碰过就再也不出。减弱动态也一样：网页那时只去掉抖，球照样玩 */
-  function show() {
-    let gone = false
-    nudge = createNudge({ clock, play: (p) => { if (!p) gone = false; else if (!gone) { gone = true; owed = shown++ < 2 } } })
-    nudge.start()
-  }
-  /* 上次按返回时撞到哪了，接着撞 */
-  if (kept) {
-    T.forEach((q, i) => { q.n = Math.max(0, Math.min(job.hits, Math.floor(kept[i]) || 0)); q.u = q.n / job.hits; if (q.n < job.hits) return; q.full = q.gone = 1; q.slot = lay.slots.findIndex((o, j) => o.k === q.k && !slots[j].on); if (q.slot >= 0) slots[q.slot].on = true })
-    if (!left()) { sim.over = true; ph = 'full' }
-  }
-  let from = null
-  pet('act', 'talk', 1700); at(500, () => ph === 'play' && say(words[0]))
-  // 掉下来自己就撞上了，那一下就是示范：从那时起数五秒。没撞上，球再自己撞一次
-  at(1100, () => { if (ph !== 'play' || sim.over) return; show(); if (T.some((q) => q.n)) { shown = 1; nudge.touch() } if (sim.moved) nudge.done() })
-
-  /** 顶上每样亮了几颗，变了才说 */
-  const have = () => slots.reduce((n, o, i) => { const k = lay.slots[i].k; n[k] = (n[k] || 0) + (o.on ? 1 : 0); return n }, {})
-  function fill(i) { slots[T[i].slot].on = true; emit('have', have()); emit('feel', 'gain') }
   function on(kind, d) {
-    if (kind === 'wall') { if (d.v > 420) emit('feel', 'wall') }
-    else if (kind === 'hit') { emit('feel', d.full ? 'heal' : 'hit'); emit('count', left()) }
-    else if (kind === 'kick') { emit('feel', 'kick'); pet('act', 'poke', 700); pet('hop', 1) }
-    else if (kind === 'touch') { owed = false; if (nudge) nudge.done() }
-    else if (kind === 'over') ask()
-    else if (kind === 'gone') fill(d.i)
-    else if (kind === 'full') submit()
+    if (kind === 'wall') { if (d.v > 420) feel('wall') }
+    else if (kind === 'bit') feel('hit')
+    else if (kind === 'count') { pop = 1; emit('count', d.left) }
+    else if (kind === 'ten') { if (d.left) { big = 1; feel('heal'); pet('act', 'cheer', 700) } }
+    else if (kind === 'pet') { pet('act', 'poke', 600); pet('hop', 1) }
+    else if (kind === 'over') full()
   }
-  /** 撞够了就交，不等心飞上去：回执多半在路上那 0.7 秒里就到了，最后一颗落位时当场「活过来了」，和网页同一下 */
-  function ask() { if (nudge) nudge.done(); asked = now || 1; failed = false; emit('act', { type: 'heal', payload: { what: job.what, seq: job.seq } }) }
-  /** 都飞上去了，或者点了再交一次 */
-  function submit() {
-    if (!asked) ask()
-    if (ph !== 'play' && ph !== 'retry') return   // 交的时候当场就有了结果
-    if (ok) return win()
-    go('wait'); since = asked; hush(); if (failed) lost()
-  }
+  /** 数到 0：心当场飞上去，同时就交。交得太快服务器不收，等够了再交 */
+  function full() { go('fly'); hush(); tell(false); feel('heal'); const left = numb ? 0 : job.wait - now; if (left > 0) at(left, ask); else ask() }
+  function ask() { if (ok || asked || ph === 'home') return; asked = now || 1; first = first || asked; emit('act', { type: 'heal', payload: F.pay(job, numb) }) }
+  function land() { job.parts.forEach((p) => { stat[p.k] = Math.min(p.cap, p.have + p.n) }); emit('have', { ...stat }); feel('gain'); if (ok) win(); else go('wait') }
+  /** 没成、没回：半分钟以内自己再交，号不变；一直不行才让人点一下 */
   function lost() {
-    if (asked && (ph === 'play' || ph === 'retry')) { failed = true; return }
-    if (ph !== 'wait') return
-    go('retry'); asked = 0; hand.drop(); emit('act', { type: 'refresh', payload: {} }); pet('act', 'sniff', 1600); say(SAY.retry, 6e5)
+    if (!asked || ok) return
+    asked = 0; emit('act', { type: 'refresh', payload: {} })
+    if (now - first < TRY) { at(AGAIN[Math.min(tries++, 2)], ask); return }
+    go('retry'); emit('retry', true); pet('act', 'sniff', 1600); say(SAY.retry, 6e5)
   }
   function win() {
-    go('cheer'); if (nudge) nudge.done()
-    T.forEach((q) => { q.gone = q.gone || now })
-    // 最后亮几颗只看服务器给的数
-    const n = {}; lay.slots.forEach((q, i) => { const o = slots[i], k = (n[q.k] = (n[q.k] || 0) + 1), v = k <= Number(last[q.k]); o.on = v }); emit('have', have())
-    emit('count', 0)
+    go('cheer'); tell(false); emit('retry', false)
+    job.parts.forEach((p) => { const v = Number(last[p.k]); if (Number.isFinite(v)) stat[p.k] = v }); emit('have', { ...stat }); emit('count', 0)   // 最后几点只看服务器给的数
     pet('act', 'cheer', 1800); say(words[1])
   }
-  /** 手指真的碰到球了：话收起来，指尖抖一下 */
-  function did(what) { if (!what) return; if (!sim.moved) hush(); sim.moved = true; emit('feel', 'press') }
+  function pass() { if (numb || ph !== 'play') return; numb = true; tell(false); say(SAY.none, 3200); pet('act', 'talk', 1700); at(2400, () => { if (ph !== 'play') return; sim.over = true; full() }) }
 
   return {
-    sim, hand, slots, have,
-    /** 撞到哪了：每颗几下 */
-    get hits() { return T.map((q) => q.n) },
-    /** 上次就撞满了、还没恢复：直接交 */
-    begin() { if (ph === 'full') { ph = 'play'; submit() } },
+    sim, get phase() { return ph }, get now() { return now }, get left() { return sim.left }, get stat() { return last }, get numb() { return numb },
     /** 按了返回：都停下，球原路缩回掉下来的地方；away 为假就原地缩没 */
-    quit(away) { if (nudge) nudge.free(); nudge = null; later.length = 0; hideAt = 0; hand.drop(); go('home'); const b = sim.b; from = { x: b.x, y: b.y, dx: away ? lay.start.x - b.x : 0, dy: away ? lay.start.y - b.y : 0 }; b.vx = b.vy = b.sq = 0; sim.trail.length = sim.rings.length = 0 },
-    get phase() { return ph }, get now() { return now }, get left() { return left() },
+    quit(away) { later.length = 0; hideAt = 0; tell(false); go('home'); const b = sim.b; from = { x: b.x, y: b.y, dx: away ? lay.start.x - b.x : 0, dy: away ? lay.start.y - b.y : 0 }; b.vx = b.vy = b.sq = 0; sim.trail.length = sim.rings.length = 0 },
     /** 服务器的一局状态来了，来几次都行。更旧的、别的局的不认 */
     receipt(run) {
       if (ph === 'home' || !run || F.session(run) !== job.session || F.version(run) < ver) return
       ver = F.version(run); if (ok || !F.healed(job, run)) return
-      ok = true; last = run.stat || {}; if (ph === 'over' || ph === 'bye' || ph === 'cheer') return
-      if (ph === 'play' && asked) return   // 心还在往上飞，等它落位
-      win()   // 撞到一半别的手机已经补好了，也直接收场
+      ok = true; last = run.stat || {}; if (ph === 'fly') return   // 心还在往上飞，等它落位
+      if (ph !== 'over' && ph !== 'bye' && ph !== 'cheer') { sim.over = true; win() }   // 数到一半别的手机已经补好了，也直接收场
     },
     /** 页面知道请求没成（断网、409）就叫一声，不用等满 8 秒 */
     fail: lost,
-    /** 画布起不来：不让人卡在这儿，直接去恢复 */
-    giveUp() { if (ph === 'play') { T.forEach((q) => { q.n = job.hits; q.u = 1; q.full = q.gone = 1 }); sim.over = true; submit() } },
+    /** 半分钟都没连上，人点了「再试一次」 */
+    again() { if (ph !== 'retry') return; hush(); emit('retry', false); first = 0; tries = 0; go('wait'); ask() },
+    /** 画布起不来、没有感应：不让人卡在这儿 */
+    giveUp: pass,
+    /** 要弹隐私说明：等人看完，不催 */
+    get slow() { return slow }, set slow(v) { slow = !!v },
     /** 宠物站定了，或者走开了 */
-    pet(box) { Object.assign(lay.pet, petAt(box, lay.k, lay.w, lay.h)); sim.place(lay.pet) },
-    /** 服务器最后给的数 */
-    get stat() { return last },
-    free() { if (nudge) nudge.free(); clock.free() },
-    /** 按下去当场就有样子：手指底下荡开一圈；等服务器的时候再点也是这一圈，不重复交 */
-    down(x, y, t) { if (ph === 'retry') { emit('feel', 'press'); return } if (ph !== 'home') sim.rings.push({ x, y, t: 0, v: 0.12 }); did(hand.down(x, y, t)) },
-    move(x, y, t) {
-      if (ph === 'retry') return
-      did(hand.move(x, y, t))
-    },
-    up(t) {
-      if (ph === 'retry') { hush(); return submit() }
-      did(hand.up(t))
-    },
-    cancel() { hand.drop() },
-    /** 手机感应：v = createShake 的结果 */
+    pet(box) { Object.assign(lay.pet, petAt(box, lay.k, lay.w, lay.h)); sim.place({ x: lay.pet.x, y: lay.pet.y, r: lay.pet.r }) },
+    /** 手机感应：v = createShake 的结果，第一条是空的也算收到 */
     shake(v) {
-      if (!v || ph === 'retry') return
-      if (v.m > 1.5) sensor = true
-      if (v.x || v.y) sim.push(v.x, v.y)
-      if (v.m > 9) sim.moved = true
+      sensed = true; if (!v || ph !== 'play' || numb || now < 520 || (now - buzz < 70 && Math.hypot(v.ax, v.ay) < 9)) return   // 自己震的那一下不算手摇
+      if (!sim.shake(v.ax, v.ay, v.dt)) return
+      if (!shook) hush(); shook = now; tell(false)
     },
-    tilt(v) { sim.tilt(v) },
     tick(ms) {
-      const d = Math.max(0, Math.min(80, Number(ms) || 0)); now += d; clock.adv(d)
+      const d = Math.max(0, Math.min(80, Number(ms) || 0)); now += d
       if (ph === 'home') { const e = reduced ? 0 : home((now - since) / BACK); sim.b.x = from.x + from.dx * e; sim.b.y = from.y + from.dy * e; from.s = 1 - e; return }
-      if (hideAt && now >= hideAt) { hideAt = 0; emit('say', null) }
+      if (hideAt && now >= hideAt) hush()
       for (let i = 0; i < later.length; i++) if (later[i][0] <= now) { const f = later.splice(i--, 1)[0][1]; f() }
-      if (ph === 'retry') { const b = sim.b, x = lay.w / 2, y = lay.Y0 + (lay.Y1 - lay.Y0) * 0.36, k = Math.hypot(x - b.x, y - b.y) < 0.5 ? 1 : 1 - Math.exp(-d / 50); b.x += (x - b.x) * k; b.y += (y - b.y) * k; b.vx = b.vy = 0; b.sq = 0; sim.trail.length = 0; sim.rings.length = 0 }
-      else if (ph !== 'bye' && ph !== 'over') {   // 收场时球停在原地淡掉
-        // 示范到点了，球却正被踢着：等它空下来马上补，不丢掉这一次；补完重新数五秒
-        if (owed && ph === 'play') { if (sim.demo()) { if (owed === 'late') nudge.touch(); owed = false } else owed = 'late' }
-        sim.advance(d)
-        if (ph === 'play' && !told && !sim.moved && !sensor && now > 4600) { told = true; say(SAY.hand); pet('act', 'talk', 1200) }
-      }
-      if (ph === 'wait' && now - since > WAIT) lost()
+      if (ph !== 'bye' && ph !== 'over') sim.advance(d)
+      pop *= Math.exp(-d / 110); big *= Math.exp(-d / 200)
+      if (ph === 'play' && !numb) { if (shook ? now - shook > 3500 : now > 1500) tell(true); if (!sensed && now > (slow ? ASKED : NUMB)) pass() }
+      if (ph === 'fly' && now - since >= FLY) land()
+      if (asked && !ok && now - asked > WAIT) lost()
       if (ph === 'cheer' && now - since > (reduced ? 700 : 1500)) { go('bye'); emit('bye') }
       if (ph === 'bye' && now - since > 400) { go('over'); emit('done') }
     },
     view() {
-      return { T, b: sim.b, trail: sim.trail, rings: sim.rings, now: sim.now, call: ph === 'retry' ? now - since : null, wait: asked && !ok && !reduced && (ph === 'play' || ph === 'wait') ? now - asked : 0, size: ph === 'home' && from.s != null ? from.s : 1 }
+      const u = ph === 'fly' ? Math.min(1, (now - since) / FLY) : -1
+      return { b: sim.b, bits: ph === 'play' && !numb ? sim.bits : [], trail: sim.trail, rings: sim.rings, now: sim.now, num: ph === 'play' && !numb ? sim.left : 0, show: Math.min(1, Math.max(0, (now - 200) / 420)), pop, big, fly: u, still: !!reduced, wait: (ph === 'wait') && !reduced ? now - since : 0, size: ph === 'home' && from.s != null ? from.s : 1 }
     },
   }
 }
-module.exports = { createGame, SAY, WAIT }
+module.exports = { createGame, SAY, WAIT, NUMB }

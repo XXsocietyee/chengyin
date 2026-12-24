@@ -98,6 +98,14 @@ class DiceRunRuntimeTest {
     private final IGameSessionRuntimeService teams = mock(IGameSessionRuntimeService.class);
     private final CmsTopic topic = new CmsTopic();
     private final Deque<Integer> dice = new ArrayDeque<>();
+    /** 比真的钟快多少毫秒。 */
+    private long ahead;
+    private final Clock wallClock = new Clock() {
+        @Override public java.time.ZoneId getZone() { return java.time.ZoneOffset.UTC; }
+        @Override public Clock withZone(java.time.ZoneId zone) { return this; }
+        @Override public java.time.Instant instant() { return java.time.Instant.ofEpochMilli(millis()); }
+        @Override public long millis() { return System.currentTimeMillis() + ahead; }
+    };
     private List<CmsRegistration> bought;
     private JdbcTemplate jdbc;
     private TopicRouteSessionMapper table;
@@ -133,7 +141,7 @@ class DiceRunRuntimeTest {
 
         runtime = new TopicRouteRuntimeServiceImpl(watched, topics, nodes, mock(CmsMemberTemplateMapper.class),
                 progress, activities, tickets, mock(PlayerActivityRoleMapper.class), null,
-                () -> 12345L, dice::pop, Clock.systemUTC(), RouteReachabilityProvider.UNKNOWN);
+                () -> 12345L, dice::pop, wallClock, RouteReachabilityProvider.UNKNOWN);
         ReflectionTestUtils.setField(runtime, "sysConfigService", config);
         ReflectionTestUtils.setField(runtime, "gameSessionRuntimeService", teams);
         ReflectionTestUtils.setField(runtime, "playEncounterService", mock(IPlayEncounterService.class));
@@ -698,6 +706,28 @@ class DiceRunRuntimeTest {
         assertEquals("{\"stop\":2,\"thing\":\"mailbox\",\"paper\":\"card\"}", state().path("leg").toString());
         assertEquals("[{\"stop\":1,\"thing\":\"gate\"}]", state().path("made").toString(), "走过去了还记得");
         refused("DR_BAD_REQUEST", 400, () -> act("deed", "stop", 2));
+    }
+
+    @Test
+    void theBallGivesOnePointATimeAndNeverTooSoon() {
+        JsonNode before = started(14);
+        assertEquals("{\"hits\":60,\"n\":1,\"wait\":12}", before.path("healTo").path("ball").toString());
+        int hp = before.path("stat").path("hp").asInt();
+        JsonNode once = act("heal", "what", "hp", "seq", 0, "ball", 1);
+        assertEquals(hp + 1, once.path("stat").path("hp").asInt(), "没归零也能补，只补一点");
+        assertEquals(once, act("heal", "what", "hp", "seq", 0, "ball", 1), "重复交不多补");
+        String stored = row().getStateJson();
+        ahead = 11_000;
+        refused("DR_TOO_SOON", 409, () -> act("heal", "what", "sta", "seq", 0, "ball", 1));
+        assertEquals(stored, row().getStateJson());
+        refused("DR_BAD_REQUEST", 400, () -> act("heal", "what", "all", "seq", 1, "ball", 1));
+        ahead = 12_500;
+        JsonNode sta = act("heal", "what", "sta", "seq", 0, "ball", 1);
+        assertEquals(before.path("stat").path("sta").asInt() + 1, sta.path("stat").path("sta").asInt());
+        ahead = 60_000;
+        assertEquals(5, once.path("stat").path("hp").asInt());
+        refused("DR_ORDER", 409, () -> act("heal", "what", "hp", "seq", 1, "ball", 1)); // 到上限了
+        refused("DR_ORDER", 409, () -> act("heal", "what", "hp", "seq", 1)); // 旧版:没归零照旧不收
     }
 
     @Test

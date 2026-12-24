@@ -53,7 +53,7 @@ async function paint(E, B, { trip, sticker, photos, line }) {
     if (up && !photos.length && one) { x.translate(0, -H); x.save(); x.globalCompositeOperation = 'destination-out'; x.globalAlpha = .8; x.fillStyle = tone.solid; x.fillRect(0, 0, W, H); x.restore(); await paintStop(x, { W, H }, { stops: [{ name: line.names[0], time: '', image: line.image }], wide: true }, { up: 1, k: kk, seed, date: trip.date, route: trip.route, make, rest }); } else if (up && photos.length < 2 && !alone) { const a = photos.length ? W * .455 : W * .045, box = { x: a, y: H * .10 - H, w: W * .955 - a, h: H * .82 }; x.save(); x.globalCompositeOperation = 'destination-out'; x.globalAlpha = .72; x.fillStyle = tone.solid; x.fillRect(a, -H, W - a, H); x.restore(); await paintLine(x, box, same1 ? { ...line, image: null } : line, { W, k: kk, seed, date: trip.date, route: trip.route, make, rest }); }
     full.push(E.tex(c)); lap('底纹'); await rest(); }
   const [c, x] = half(0); P.letters(x, W, H, trip, S); const ink = E.tex(c); lap('字'); await rest(); const z = SEAL.r * 2 * W / .96 * k, s = make(z, z);
-  await seal(s, { stop: ((trip.stops || []).slice(-1)[0] || {}).time || '', date: trip.date, route: trip.route, ink: tone.red, seed }, rest); const stamp = E.tex(s); lap('印'); await rest();
+  await seal(s, { stop: ((trip.stops || []).slice(-1)[0] || {}).time || '', name: trip.to || trip.from, date: trip.date, route: trip.route, ink: tone.red, seed }, rest); const stamp = E.tex(s); lap('印'); await rest();
   E.sheet = compose(E, B, { fs: PAPER, seed, prints: full, al: 1, ink, stamp }); lap('纸'); await rest();
   // 没有图的站不垫公用的底纹，留一张只有纸的
   E.raw = compose(E, B, { fs: PAPER2, seed: seed + 38, prints: [], both: 1 }); { const w = Math.round(W * k), h = Math.round(H * k), g = E.g; E.clean = E.into(E.blank(w, h * 2), w, h * 2, (R) => { E.quad(E.raw, R, [0, 0, w, h * 2]); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); plain.forEach((t, i) => E.quad(t, R, [0, i * h, w, h], .46)); }); } [...plain, ...full, ink, stamp].forEach(E.drop); lap('第二张纸'); await rest();
@@ -239,6 +239,8 @@ async function start(o) {
     const t_ = await stops(E, B, { trip: o.trip, pages: book_() }, i, kf()); if (dead || busy.get(i) !== me) { if (!dead) E.drop(t_); return; }
     busy.delete(i); const had = pg.get(id); if (had) E.drop(had.t); pg.set(id, { t: t_, k: kf(), was }); kept = '';
   }
+  // 清点那一页换一句结局：纸和东西都重来
+  const again = async (said) => { let d = null; const done_ = await base.again(async () => { const q = { ...t, said }; const b = await BAG.pack(q, { W: Z.W, H: Z.H, k: B.S * 1.5, make: B.make, rest: B.rest, seed: B.seed }); d = await closingPage(E, B, { ...q, trip: o.trip }, b.say); box = b; }); E.drop(pg.get('end').t); pg.set('end', { t: d }); now.all = done_; kept = ''; };
   function drop(i) { busy.delete(i); const p = pg.get(i - S); if (!p || dead) return; E.drop(p.t); pg.delete(i - S); kept = ''; }
   function book_() { return [...pages, o.here || null, ...tail]; }
   function seen(i) { const p = book_()[i]; return [p.up, p.down].flatMap(shown); }
@@ -251,7 +253,7 @@ async function start(o) {
     ...base, ms, calm: now.calm && now.calm.frame, cues: o.still ? { pass: [], press: [], tally: [], home: [] } : { ...base.cues, tally: TURN.map(([a, d]) => [Math.round(a + d * .92), 'tick']), home: [[HOME.shut, 'snap'], [HOME.rise[1], 'tick']] }, scene,
     get level() { return lite ? 1 : 0; }, set level(n) { if (!!n !== lite) { lite = !!n; kept = ''; } }, pace: pacer({ ...THRIFT, get: () => (lite ? 1 : 0), set: () => { lite = true; kept = ''; } }),
     shot,
-    sheets: S, load, drop,
+    sheets: S, load, drop, again,
     things: [...base.things.map((q) => { const v = box.list.find((n) => n.id === q.id); return { ...q, s: q.s + S, name: v ? v.name : q.name }; })],
     async lift(id) { const v = box.list.find((q) => q.id === id && !q.of); if (!v) return base.lift(id); return { canvas: await box.big(id, Math.min(1000 / v.w, MAX_SIDE / Math.max(v.w, v.h))), w: v.w, h: v.h }; },
     off: () => { if (dead) return; dead = true; if (now.calm) now.calm.off(); if (low) gl.deleteFramebuffer(low.f); if (card) card.off(); base.off(); },

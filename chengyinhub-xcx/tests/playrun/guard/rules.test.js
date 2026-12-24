@@ -108,9 +108,11 @@ test('总控里直接挂着、自己写了层级的组件都开 virtualHost：�
   const stage = read('run-stage', 'index.wxml'), parts = [...new Set([...stage.matchAll(/<((?:run|story|q)-[\w-]+)/g)].map((m) => m[1]))].filter((d) => !['run-pet', 'q-shell'].includes(d));   // 这两个外面有自己的一层，层级写在那层上
   assert.ok(parts.includes('run-duel') && parts.includes('run-open'));
   parts.forEach((d) => {
+    if (d === 'run-map') return;   // 住在 pages/playkit，下面单查
     const css = layers.sheet(read(d, 'index.wxss')), root = parse2(read(d, 'index.wxml')).filter((n) => n.tag && n.tag !== 'wxs')[0], top = String(root.attrs.class).split(/[\s{]/)[0];
     if (/z-index/.test(css[top] || '')) assert.match(read(d, 'index.js'), /virtualHost: true/, d);
   });
+  assert.match(fs.readFileSync(path.join(X, 'pages/playkit/components/run-map/index.js'), 'utf8'), /virtualHost: true/);
 });
 
 /* ---------- 故事页（pages/play）里掷骰加的那几层：按名单查，线上原来的层不归这里管 ---------- */
@@ -121,7 +123,7 @@ const L = []; (function go(list, up) { list.forEach((n) => { if (!n.tag) return;
 const has = (n, c) => layers.bare(n.attrs.class).split(/\s+/).includes(c), named = (c) => L.filter((x) => has(x.n, c));
 const fixed = (n) => last(layers.declOf(n, PCSS), 'position') === 'fixed';
 test('故事页里掷骰的层：名单上的都在，新加的层要写进名单', () => {
-  const list = ROOT.concat(TOP, IN, FLOW), all = new Set(L.flatMap((x) => layers.bare(x.n.attrs.class).split(/\s+/)).filter((c) => /^dice-/.test(c)));
+  const list = ROOT.concat(TOP, IN, FLOW), all = new Set(L.flatMap((x) => String(x.n.attrs.class || '').split(/[\s'"{}?:]+/)).filter((c) => /^dice-/.test(c)));
   assert.deepEqual([...all].sort(), list.concat('dice-ic').sort());   // 最后一个是里面的小图，不是层
 });
 test('故事页里掷骰的层：里面的东西不会被裁没', () => {

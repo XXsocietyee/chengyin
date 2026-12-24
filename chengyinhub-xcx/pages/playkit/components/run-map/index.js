@@ -1,0 +1,122 @@
+'use strict';
+/* run-map · 结局后的路线图。总控在结局讲完、点了收下以后挂它（run-stage 的 map 那一场），先后在 pages/play/utils/play-order.js。
+   住在 playkit 分包：playrun 只剩几 KB。接法同 run-passport：属性 show look pal pet reduced run data。
+   data：{ stops: [{ name, pic, lat, lng }] 照走的先后, art: { 动作: { url, w, h } } 宠物的图, map 可能没有, out }
+     map：{ meta, pics: [没亮, 亮 1, 亮 2, 亮 3, 高低] } 这条路线自己的底图；没有、或者有一张没下来，用代码画的底
+     far：星尘、城市垫在底下的掷骰场景远景 { src 手机里已经有的（没有就空）, tiny 包里那张 }
+     out：护照的第一格画出来了，从停下来的那一格收拢
+     warm：结局的字一出来就挂上，先备好、看不见、不动；不给了（点了收下）马上演。这时底还没备好就走不带底图的，连那个都没好就让那一页缩掉、直接去护照：点下去不干等
+   事件：done 走完了，停在看全程的那一格等着；act { type: 'map', payload: { step } }：up 第一格画出来了（带最后一站在屏幕哪儿）、gone 收拢完了、fail 画不出来 */
+const { open, EXIT } = require('./film.js');
+const { dimOf } = require('../../utils/far.js');
+const SHARP = 1.5;      // 画布比页面像素密几倍，同护照
+const LIGHT = 1.1;      // 轻一档
+const FRAME = 50;       // 卡了一下也最多往前走这么多毫秒
+const STILL = 1100;     // 减弱动态：直接是走完的样子，停这么久
+const FADE = 400;       // 减弱动态：淡掉
+const LATE = 5000;      // 先备着的时候：站点图最多等多久
+const PAGE = 420;       // 什么都没备好：故事那一页缩完要这么久
+const PIC = 15000, BASE = 4000;   // 站点图、底图等多久算没有
+
+Component({
+  options: { virtualHost: true },   // 自己这一层铺满总控那一层，不另包一层；Skyline 里不用 fixed
+  properties: { show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' }, pet: { type: String, value: 'peng' }, run: { type: Object, value: null }, reduced: { type: Boolean, value: false }, data: { type: Object, value: null } },
+  data: { on: false, ready: false, gone: false, credit: false, say: '', attr: '\u00a9 OpenStreetMap 贡献者' },
+  observers: {
+    // 总控每变一次都重给一遍 data：站没换就不从头来，只看要不要收拢
+    'show, data'(show, data) { const job = this._job; if (job && show && job.key === this._sign() && !(data.warm && !job.warm)) { if (job.warm && !data.warm) this._begin(job); if (data.out) this._leave(job); return; } if (show) this._open(); else this._close(); },
+  },
+  lifetimes: { attached() { this._live = true; if (this.data.show) this._open(); }, detached() { this._live = false; this._close(); } },
+  pageLifetimes: {
+    hide() { const job = this._job; if (job) { job.away = true; this._stop(job); } },
+    // 回来接着走。后台里显卡被收走了就重备一张，从停下的那一刻接
+    show() { const job = this._job; if (!job || !job.away) return; job.away = false; if (job.film && job.gl.isContextLost && job.gl.isContextLost()) this._open(job); else this._go(job); },
+    resize() { if (this._job && this._job.film) this._open(this._job); },
+  },
+  methods: {
+    noop() {},
+    _sign() { return JSON.stringify([this.data.look, ((this.data.data || {}).stops || []).map((s) => [s.name, s.lat, s.lng])]); },
+    _tell(step, more) { this.triggerEvent('act', { type: 'map', payload: { step, ...more } }); },
+    _open(from) {
+      const d = this.data.data || {};
+      if (!this._live || !d.stops || !d.stops.length || (d.warm && !d.stops.some((q) => q.lat != null))) return;   // 没有图可走，不用备
+      this._close();
+      const job = this._job = { key: this._sign(), t: 0, clk: 0, out: -1, raf: 0, held: new Set(), pics: [], sheets: [], warm: !!d.warm };
+      if (from) Object.assign(job, { t: from.t, clk: from.clk, out: from.out, over: from.over, again: true });
+      this.setData({ on: true, ready: false, gone: false, credit: false, say: '走过 ' + d.stops.map((s) => s.name).join('、') }, () => this._mount(job, d));
+    },
+    async _mount(job, d) {
+      const alive = () => this._job === job, later = (ms) => new Promise((ok) => { const id = setTimeout(() => { job.held.delete(q); ok(alive()); }, ms), q = () => { clearTimeout(id); ok(false); }; job.held.add(q); });
+      try {
+        const canvas = await new Promise((ok) => this.createSelectorQuery().select('#scene').fields({ node: true }).exec((r) => ok(r && r[0] && r[0].node)));
+        if (!alive()) return;
+        if (!canvas) throw new Error('run-map: 没有画布');
+        const win = wx.getWindowInfo(), sw = win.windowWidth, sh = win.windowHeight, size = (k) => { canvas.width = Math.round(sw * k); canvas.height = Math.round(sh * k); };
+        job.canvas = canvas; job.size = size; size(Math.min(win.pixelRatio || 2, SHARP));
+        const gl = job.gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false });
+        if (!gl) throw new Error('run-map: 没有 WebGL');
+        // 下不来的给 null，画的那边自己用别的顶上
+        const image = (src, ms) => (!src ? Promise.resolve(null) : new Promise((ok) => { const im = canvas.createImage(); job.pics.push(im); im.onload = () => ok(im); im.onerror = () => ok(null); later(ms).then(() => ok(null)); im.src = src; }));
+        const far = d.far ? [image(d.far.src, BASE), image(d.far.tiny, BASE)] : null, art = d.art || {}, sheets = Object.keys(art).reduce((a, k) => Object.assign(a, { [k]: image(art[k].url, PIC) }), {});
+        const base = { gl, sw, sh, look: this.data.look, dim: dimOf(this.data.look, this.data.pal), far, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(0), moving: () => !job.warm, make: (width, height) => { const c = wx.createOffscreenCanvas({ type: '2d', width, height }); job.sheets.push(c); return c; } }, pics = d.stops.map((s) => image(s.pic, PIC));
+        // 先备一份不带底图的：很快，点得早就走它
+        if (!job.again) { const bare = await open({ ...base, pics, bare: true, late: 1 }); if (!alive()) { bare.off(); return; } job.bare = bare; if (!job.warm) { this._up(job, bare); return; } }
+        const map = d.map ? { meta: d.map.meta, pics: await Promise.all(d.map.pics.map((u) => image(u, BASE))) } : null;
+        if (!alive()) return;
+        const film = await open({ ...base, map, pics, late: job.warm ? LATE : 0, alive: () => alive() && (job.again || job.warm) });
+        if (!alive() || !(job.again || job.warm)) { film.off(); return; }
+        job.credit = !!map && map.pics.every(Boolean);
+        if (job.warm) { job.full = film; film.frame(0, 0); return; }
+        this._up(job, film);
+      } catch (e) { if (alive() && !job.film) { console.warn('[run-map] 画不出来'); job.bad = true; if (!job.warm) { this._close(); this._tell('fail'); } } }
+    },
+    // 点了收下：备到哪儿就从哪儿走，不等
+    _begin(job) {
+      job.warm = false;
+      const film = job.full || job.bare;
+      if (film) { this._up(job, film); return; }
+      const w = wx.getWindowInfo(); this._tell('up', { x: w.windowWidth / 2, y: w.windowHeight / 2 });
+      job.over = true;
+      const id = setTimeout(() => { if (this._job === job) { this._close(); this._tell('fail'); } }, PAGE); job.held.add(() => clearTimeout(id));
+    },
+    _up(job, film) {
+      const alive = () => this._job === job;
+      if (job.film || job.over) return;
+      job.film = film; if (film !== job.full && job.full) job.full.off(); if (film !== job.bare && job.bare) job.bare.off(); job.bare = job.full = null;
+      this._draw(job);
+      this.setData({ ready: true, credit: !!job.credit }, () => { if (!alive()) return; if (!job.again) this._tell('up', film.end()); if ((this.data.data || {}).out) this._leave(job); this._go(job); });
+    },
+    _draw(job) { if (job.out >= 0 && !this.data.reduced) job.film.gone(job.out, job.clk); else job.film.frame(Math.min(job.t, job.film.ms), job.clk); },
+    _go(job) {
+      if (job.raf || !job.film || job.away) return;
+      let last = Date.now(), n = 0;
+      const step = () => {
+        job.raf = 0;
+        if (this._job !== job) return;
+        const now = Date.now(), gap = now - last, ms = Math.min(FRAME, Math.max(0, gap)), end = this.data.reduced ? STILL : job.film.ms; last = now; n += 1;
+        job.t += ms; job.clk += ms; if (job.out >= 0) job.out += ms;
+        if (job.out >= (this.data.reduced ? FADE : EXIT)) { this._close(); this._tell('gone'); return; }
+        const was = job.film.level; if (job.film.pace(gap) !== was) job.size(LIGHT);   // 轻一档：画布小一点，事情一样不少
+        if (!this.data.reduced && (job.t < end || job.out >= 0 || n % 3 === 0)) this._draw(job);   // 停着等的时候只有宠物在动，三帧画一次
+        if (job.t >= end && !job.over) { job.over = true; this._draw(job); this.triggerEvent('done', {}); }
+        if (this._job === job) job.raf = job.canvas.requestAnimationFrame(step);
+      };
+      job.raf = job.canvas.requestAnimationFrame(step);
+    },
+    _stop(job) { if (job.raf) job.canvas.cancelAnimationFrame(job.raf); job.raf = 0; },
+    // 还在走就跳到停下来那一格；再点不算
+    onTap() { const job = this._job; if (job && job.film && !job.over) job.t = Math.max(job.t, job.film.ms - .4); },
+    _leave(job) { if (job.out >= 0 || !job.film) return; job.out = 0; this.setData({ gone: true }); },
+    _close() {
+      const job = this._job;
+      if (!job) return;
+      this._job = null;
+      this._stop(job);
+      job.held.forEach((f) => f());
+      [job.film, job.bare, job.full].forEach((f) => f && f.off());
+      job.pics.forEach((im) => { im.src = ''; }); job.sheets.forEach((c) => { c.width = c.height = 0; });   // 解出来的图、画过的画布都还掉
+      if (job.canvas) { job.canvas.width = 1; job.canvas.height = 1; }
+      if (this._live) this.setData({ on: false, ready: false, gone: false });
+    },
+  },
+});

@@ -104,7 +104,7 @@ function view(run, play, look, pet) {
   if (run.phase === 'ASK') {
     const at = run.end ? 'end' : 'mid';
     s.die = die(run[at]);
-    s.main = { act: 'reroll', at, label: '烧光幸运，再掷' };
+    s.main = run[at].canReroll ? { act: 'reroll', at, label: '再掷' } : { act: 'heal', what: 'sta', label: '恢复体力' };
     s.other = { act: 'accept', at, label: '认了' };
     return s;
   }

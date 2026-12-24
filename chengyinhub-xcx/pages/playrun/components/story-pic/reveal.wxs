@@ -1,4 +1,4 @@
-// WebView:图在屏附近、还没揭满时,每帧看一眼框在哪,动了才写窗和图的 transform;揭满告诉逻辑层一次,从此不再有循环。
+// WebView:图在屏附近、还没揭满时,每帧看一眼框在哪,动了才写窗和图的 transform;手停了 0.2 秒就用 0.36 秒自己追满;揭满告诉逻辑层一次,从此不再有循环。
 // 全程不 setData。式子同 model.js(测试逐点对拍)。
 var clamp = function (x, a, b) { return x < a ? a : (x > b ? b : x); };
 function reveal(y, H) { return H > 0 ? clamp((0.84 - y / H) / 0.36, 0, 1) : 0; }
@@ -7,6 +7,9 @@ function shift(kind, p, i, h) {
   if (kind === 'slat') return (1 - slat(p, i)) * (h / 9 + 1);
   return (1 - p * (kind === 'soft' ? 1.35 : kind === 'melt' ? 1.6 : 1)) * h;
 }
+/** 停手 ms 毫秒以后揭到多少 */
+function rest(p, ms) { var k = clamp((ms - 200) / 360, 0, 1); return p + (1 - p) * k * (2 - k); }
+function due(p, y, h, H) { return y < H && y + h > 0 && (p > 0 || y + h <= H); }
 /** 底下那张由滚动时间线慢慢挪(见 index.js),窗里这张要停在同一个地方 */
 function drift(y, h, H) { return H > 0 ? clamp((y + h / 2 - H / 2) / ((H + h) / 2), -1, 1) * 0.1452 * h : 0; }
 
@@ -22,7 +25,10 @@ function tick(owner, ins, tok) {
   if (!st.on || st.tok !== tok || st.full) return;
   var r = ins.getBoundingClientRect();
   if (r && r.height) {
-    var y = r.top - st.vt, p = Math.max(st.p || 0, reveal(y, st.vh)), d = st.slow && p > 0 ? drift(y, r.height, st.vh) : 0,
+    var now = getDate().getTime(), y = r.top - st.vt, p = Math.max(st.p || 0, reveal(y, st.vh));
+    if (st.y === null || Math.abs(y - st.y) > 0.5) { st.y = y; st.at = now; st.p0 = p; }   // 还在动:跟手
+    else if (due(st.p0, y, r.height, st.vh)) p = Math.max(p, rest(st.p0, now - st.at));   // 停住了:自己合完
+    var d = st.slow && p > 0 ? drift(y, r.height, st.vh) : 0,
     win = p !== st.p || r.height !== st.h;
     if (win || d !== st.d) { st.p = p; st.d = d; st.h = r.height; paint(st, r.height, win); }
     if (p >= 1) { st.full = true; st.on = false; owner.callMethod('_onFull'); return; }
@@ -38,6 +44,7 @@ function go(nv, ov, owner, ins) {
   var at = nv.indexOf('#'), a = nv.substring(0, at).split(','), id = nv.substring(at + 1);
   if (st.id !== id) { st.id = id; st.p = 0; st.full = false; }
   if (st.full) return;
+  st.y = null;
   st.kind = a[0]; st.vt = a[1] * 1; st.vh = a[2] * 1; st.slow = a[3] === '1'; st.h = 0;
   st.w = owner.selectAllComponents('.sp__w') || []; st.c = owner.selectAllComponents('.sp__c') || [];
   tick(owner, ins, st.tok);
@@ -45,4 +52,4 @@ function go(nv, ov, owner, ins) {
 /** 图说里的 {pet} 换成玩家选的宠物名 */
 function fillPet(text, name) { return ('' + (text || '')).split('{pet}').join(name || ''); }
 function label(d, name) { return fillPet(d && d.alt, name) || '章节配图'; }
-module.exports = { go: go, fillPet: fillPet, label: label, reveal: reveal, slat: slat, shift: shift, drift: drift };
+module.exports = { go: go, fillPet: fillPet, label: label, reveal: reveal, slat: slat, shift: shift, drift: drift, rest: rest, due: due };

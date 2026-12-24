@@ -88,7 +88,7 @@ function methods() {
     _introSkip() {
       const look = this._look, ask = motionAsk.ask(), brief = !!(look && !look.legacy && look.style);
       if (ask && ask.on && !this.data.reducedMotion) this.setData({ reducedMotion: true });
-      if (brief && this._flyPrep) this._flyPrep();
+      if ((brief || (this.data.dice || {}).on) && this._flyPrep) this._flyPrep();   // 开了掷骰的没配外观也有路线图
       return { show: false, brief };
     },
     // BUG-17 2026-12-20:远景画布逐帧(_protoWorldFrame / _wxLive / _fallWx)早已没有调用方(index.wxml 无远景画布),删掉;playkit 活天气模块随之不再随包

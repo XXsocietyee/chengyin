@@ -34,29 +34,22 @@ function playOf(d, ending) {
   };
 }
 
-// 只写走完的那几站给的。服务器给的是一句话：「到店券:X · 勋章:Y · 探索值 10」，或者作者写的那句。勋章在徽章那边，探索值不是东西
-function rewardsOf(report, done) {
-  const mine = new Set(done.map((n) => String(n.nodeId))), out = [];
-  list(((report || {}).rewards || {}).nodes).forEach((q) => {
-    if (!mine.has(String(q.nodeId)) || q.status === 'none') return;
-    text(q.reward).split(' · ').forEach((s) => { const m = /^到店券[:：]?(.*)$/.exec(s); if (m) out.push({ name: m[1] || '到店券', kind: 'coupon', taken: q.status === 'claimed' }); else if (s && !/^(勋章[:：]|纪念勋章$|探索值 )/.test(s)) out.push({ name: s, kind: 'item', taken: q.status === 'claimed' }); });
-  });
-  return out;
+// 服务器以后会补的几样，字段名照字条写。读到就带上，读不到没有这个键
+function moreOf(report) {
+  const r = report || {}, { steps } = r.sum || {}, { badgeTotal, cards } = r.got || {};
+  return { sum: steps == null ? {} : { steps }, got: { ...(badgeTotal == null ? {} : { badgeTotal }), ...(list(cards).length ? { cards } : {}) }, items: list(r.items).filter((q) => q.missed).map((q) => ({ id: q.id, missed: true })) };
 }
 
-// 开了掷骰、走到一半：还剩多少。没开掷骰没有这几项
-const lifeOf = ({ stat }) => (stat ? { hp: stat.hp, stamina: stat.sta, luck: stat.luck } : {});
-
-/* data 故事页的 data；id 这一局的号；ending 结局那句；report 战报（读不到是 null）；badges 真拿到的徽章 [{name, img}]；
-   minutes score best 没读到就不给；run 开了掷骰时这一局的状态；half 走到一半。一站都没走过是 null */
-function tripOf(data, { id, ending, report, badges, minutes, score, best, run, half } = {}) {
+/* data 故事页的 data；id 这一局的号；ending 结局那句；report 战报（读不到是 null）；sum、got 是 pages/play/utils/dice-book.js 算的，公里数只有 sum.km 这一个来源；
+   run 开了掷骰时这一局的状态；half 走到一半。一站都没走过是 null */
+function tripOf(data, { id, ending, report, sum, got, run, half } = {}) {
   const free = Number(data.mode) === 2, done = list(data.nodes).filter((n) => n.done);
   if (!done.length) return null;
-  const over = !half, last = Math.max(...done.map((n) => Number(n.doneAt) || 0)), r = report || {}, d = run || {};
-  const day = dayOf((over && (r.completedAt || r.endedAt)) || last), play = { ...playOf(data, over ? ending || r.endingQuote : ''), open: !over };
-  const state = { enabled: true, sessionId: text(id), card: { serial: '', completedAt: day }, road: { over }, echo: list(d.echo), start: d.start, mid: d.mid, end: d.end };
-  const { km } = passport(state, play); // 走过的站连起来的直线，和通关页那个数同一种算法
-  const trip = passport(state, { ...play, sum: { km, minutes, score, best, ...lifeOf(d) }, got: { badges: list(badges).map((b) => ({ name: b.name, image: b.img || b.image })), rewards: rewardsOf(report, done) } });
+  const over = !half, last = Math.max(...done.map((n) => Number(n.doneAt) || 0)), r = report || {}, d = run || {}, more = moreOf(report);
+  const day = dayOf((over && (r.completedAt || r.endedAt)) || last), play = playOf(data, over ? ending || r.endingQuote : '');
+  play.bag.items = play.bag.items.concat(more.items);
+  const trip = passport({ enabled: true, sessionId: text(id), card: { serial: '', completedAt: day }, road: { over }, echo: list(d.echo), start: d.start, mid: d.mid, end: d.end },
+    { ...play, open: !over, sum: { ...sum, ...more.sum }, got: { ...got, ...more.got } });
   if (free) { trip.total = null; if (trip.sum) trip.sum.total = null; } // 自由探索没有终点，不写「共几站」
   return trip;
 }

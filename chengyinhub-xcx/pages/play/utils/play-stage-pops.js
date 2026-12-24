@@ -289,7 +289,7 @@ function methods() {
       const d = this.data;
       const wait = this._finishTrailWait;
       const drop = () => { if (wait && wait.timer) clearTimeout(wait.timer); this._finishTrailWait = null; };
-      if (d.isPreview || d.isMock || Number(d.mode) === 2 || d.showFinish || this._afterEndingChapter || this._chapterReadCursor) { drop(); return false; }
+      if (d.isPreview || d.isMock || Number(d.mode) === 2 || d.showFinish || (this._passBack && this._passBack === this._finishKey()) || this._afterEndingChapter || this._chapterReadCursor) { drop(); return false; }
       const id = (d.chapter || {}).id;
       const card = id == null ? null : (d.chapterCards || []).find((c) => c && !c.history && String(c.id) === String(id));
       const scope = this._runSessionScope();

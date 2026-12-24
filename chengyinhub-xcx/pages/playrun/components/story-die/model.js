@@ -89,9 +89,10 @@ function hintAt(h, slot, reduced) {
 const SEEN = 700;   // 露出来多久才算看见，照网页
 
 /* ---------- 最后一章尽头：跟着手指滚进来 ---------- */
+// 起步 -284rpx：390 宽是 148 像素，网页 150；再远滚着转的时候角会贴到屏边，320 宽要留够 8
 function rolled(p) {
   const q = Math.max(0, Math.min(1, +p || 0));
-  return { x: Math.round((q - 1) * 300), rot: Math.round((q - 1) * 480), op: Math.round((0.25 + q * 0.75) * 100) / 100 };
+  return { x: Math.round((q - 1) * 284), rot: Math.round((q - 1) * 480), op: Math.round((0.25 + q * 0.75) * 100) / 100 };
 }
 
 module.exports = { pieces, dropStop, layout, norm, slotOf, unlocks, outcome, GROW, fromRun, lineIndex, HINT, HINT_MS, hintAt, SEEN, rolled };

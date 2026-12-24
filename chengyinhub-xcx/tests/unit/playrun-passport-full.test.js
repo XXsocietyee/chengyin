@@ -226,3 +226,34 @@ test('点照片：四套、每一站的框都在那一面里；点图是那张�
     [...o.pages, ...(o.here ? [o.here] : [])].forEach((p, at) => [true, false].forEach((up) => { const f = up ? p.up : p.down; boxes(look, f, up).forEach(([l, t, w, h], i) => { assert.ok(l >= 0 && l + w <= 1.001 && t >= 0 && t + h <= 1.001); const x0 = (l + w / 2 - .5) * Z.W, v = (up ? 1 - t - h / 2 : t + h / 2) * Z.H, [a, b] = P.go(up ? fold(x0, v, 0, A) : [x0, v, 0], F.s), url = hit({ look, book, content: o, trip: o.trip, at, x: a + F.open[0] + 195, y: b + F.open[1] + 422, sw: 390, sh: 844 }); assert.equal(url, f.stops[i].mine ? f.stops[i].url : '', `${look} ${name} ${at} ${i}`); }); }));
     assert.equal(hit({ look, book, content: o, trip: o.trip, at: 0, x: 3, y: 3, sw: 390, sh: 844 }), ''); }
 });
+
+/* ---------- 组长 14:25 ---------- */
+test('星尘清点页的站章：1 到 12 站，两种宽，两两至少隔 4 个点，不出边，不小得看不清', () => {
+  const { marksAt } = require(path.join(DIR, 'stardust-stop.js')), far = .545;
+  for (const [w, h] of [[390, 844], [320, 568]]) { const { W, H } = Kit.measure(w, h); for (let n = 1; n <= 12; n += 1) { const { d, at } = marksAt(n, W, H), r = d * far; assert.equal(at.length, n); assert.ok(d > W * (n <= 8 ? .19 : .15), `${n} 站 ${d / W}`); at.forEach(([x, y], i) => { assert.ok(x - r >= 0 && x + r <= W && y - r >= 0 && y + r <= H, `${n} 站第 ${i} 枚出边`); at.slice(i + 1).forEach(([a, b]) => assert.ok(Math.hypot(a - x, b - y) - 2 * r >= 4 - 1e-6, `${n} 站压边`)); }); } }
+});
+test('同一句话只写一遍：有路线卡写在路线卡，没有才写在清点；路线卡晚到，清点那一句跟着去掉；清点下半页就只剩它的时候留着', () => {
+  const { trip, run, play } = S.sample('全有'), o = M.contents(trip, im); assert.deepEqual([o.said, o.card.said], ['', trip.ending]); assert.equal(M.contents(trip).said, trip.ending);
+  const late = M.contents(trip); M.late(late, trip, im, true); assert.deepEqual([late.said, late.card.said], ['', trip.ending]); const no = M.contents(trip); M.late(no, trip, im, false); assert.equal(no.said, trip.ending, '没插进来就还写着');
+  const bare = M.contents({ ...M.passport(run, play), clues: [], dice: [] }, im); assert.equal(bare.said, trip.ending);
+});
+test('清点那页重排：等人还没翻到、别的都备好了才做，只做一次', async () => {
+  const b = rig(2), seen = []; b.again = async (said) => { seen.push(said); }; const s = createStock(b, () => {}, () => 1), sit = async (at) => { for (let i = 0; i < 12; i += 1) { s.tick(at, 1); await beat(); } };
+  s.again(''); await sit(4); assert.deepEqual(seen, []); await sit(2); await sit(2); assert.deepEqual(seen, ['']);
+});
+
+/* ---------- 组长 14:45、14:55 ---------- */
+test('公里数全本只有一个：只认 sum.km，盖章页、数那页、机读行同一个数；没有就都不写；不写「走了 … 公里」', () => {
+  const { run, play } = S.sample('全有'), said = (sum) => { const trip = M.passport(run, { ...play, sum }), o = M.contents(trip, im), text = M.faces([trip], [o]).slice(2).flatMap((f) => { const x = pen(); paint(x, { w: 358, h: 220 }, f, im('seal'), o.photos, DICE); return x.seen.filter((s) => s.text).map((s) => s.text); }); return { trip, text, km: [...new Set(text.filter((t) => /公里/.test(t)))] }; };
+  const a = said({ km: 9.87, minutes: 60 }); assert.notEqual(M.kmOf(play), '9.9'); assert.deepEqual(a.km, ['9.9 公里']); assert.equal(a.text.filter((t) => /公里/.test(t)).length, 2, '盖章页、数那页各一处'); assert.match(Kit.mrz(a.trip), /<9900M/);
+  const b = said({ minutes: 60 }); assert.deepEqual(b.km, []); assert.doesNotMatch(Kit.mrz(b.trip), /\dM/); assert.equal(Kit.mrz(b.trip).length, 40);
+  const fs = require('node:fs'); fs.readdirSync(DIR).filter((f) => f.endsWith('.js')).forEach((f) => assert.doesNotMatch(fs.readFileSync(path.join(DIR, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ''), /走了[^\n]{0,20}公里/, f));
+});
+test('盖章页「几站」「几公里」：四套都够大，320 宽也看得清，不碰站名、不碰章', () => {
+  const City = require(path.join(DIR, 'city-paint.js')); assert.ok(City); for (const [w, h] of [[390, 844], [320, 568]]) { const Z1 = Kit.measure(w, h), F1 = Kit.fit(Z1, Kit.FOOT); assert.ok(Z1.W * Kit.FACT * F1.s >= 13, `${w}：${Z1.W * Kit.FACT * F1.s}`);
+    for (const name of ['全有', '最长', '补齐']) { const { trip } = S.sample(name), x = pen(); Kit.words(x, Z1.W, Z1.H, trip, '#000'); const T = x.seen.filter((s) => s.text), row = (y) => T.filter((s) => Math.abs((s.t + s.b) / 2 / Z1.H - y) < .06); assert.ok(T.every((s) => s.r <= Z1.W * (Kit.SEAL.x - Kit.SEAL.r) + .5), `${name} 压到章`); const ys = [...new Set(T.map((s) => `${s.t.toFixed(1)},${s.b.toFixed(1)}`))].map((v) => v.split(',').map(Number)).sort((a, b) => a[0] - b[0]); ys.slice(1).forEach((v, i) => assert.ok(v[0] >= ys[i][1] - Z1.H * .02, `${name} 两行叠了 ${ys[i]} ${v}`)); assert.ok(row(.15).length); } }
+});
+test('服务器补的四样：给了就出，没拾到的只有浅印、不带名字；没给的不占位', () => {
+  const o = S.open('补齐', im), g = o.tail[0].up.data; assert.deepEqual([g.badgeTotal, g.cards.map((c) => c.name), o.sum.steps, o.items.filter((q) => q.missed).map((q) => [q.name, q.image])], [8, ['旧书店的老板', '守夜人'], 6420, [['', null], ['', null]]]);
+  const { run, play } = S.sample('补齐'), t = M.passport(run, { ...play, bag: { items: [{ id: 1, name: '不该露的名字', image: 'x', missed: true }], clues: [] } }); assert.ok(!JSON.stringify(t).includes('不该露')); const p = S.open('全有', im); assert.deepEqual([p.tail[0].up.data.badgeTotal, p.tail[0].up.data.cards, p.sum.steps, p.items.some((q) => q.missed)], [null, [], undefined, false]);
+});

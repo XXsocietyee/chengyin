@@ -69,6 +69,16 @@ function layoutFromCoords(coords) {
   return { W: Math.max(...xs) - x0 + 520, H: Math.max(...ys) - y0 + 520, path, cum, stopPts, total: cum[cum.length - 1], km: +(cum[cum.length - 1] * mpp / 1000).toFixed(2), x0, y0, z: Z, img: null, baked: false };
 }
 
+/** ③ 站点没有经纬度(或者只有一站):照先后排成一条弯路。不是真地图:没有公里数、没有街名、没有经纬度原点。n 站,前面加一个起点 */
+function layoutFromOrder(n) {
+  const k = Math.max(1, n | 0); const row = 230; const side = 210; const rim = 820;   // rim:四边多铺一圈,镜头拉到全景也不露边
+  const raw = Array.from({ length: k + 1 }, (_, i) => ({ x: rim + side + (i ? side * Math.sin(i * 1.9) : -40), y: rim + (k - i) * row }));
+  const path = smoothPath(roundCorners(raw, 90)); const cum = withCum(path);
+  let from = 0;
+  const stopPts = raw.map((q, j) => { let bi = from; let bd = 1e18; for (let i = from; i < path.length; i++) { const d = (path[i].x - q.x) * (path[i].x - q.x) + (path[i].y - q.y) * (path[i].y - q.y); if (d < bd) { bd = d; bi = i; } } if (!j) bi = 0; if (j === k) bi = path.length - 1; from = Math.min(path.length - 1, bi + 1); return { x: path[bi].x, y: path[bi].y, k: bi }; });
+  return { W: rim * 2 + side * 2, H: rim * 2 + k * row, path, cum, stopPts, total: cum[cum.length - 1], km: 0, x0: null, y0: null, z: Z, img: null, baked: false, drawn: true };
+}
+
 function routeDist(L, k) { return L.cum[L.stopPts[clamp(k, 0, L.stopPts.length - 1)].k]; }
 /** 经纬度落到 stopPts 的最近一站(烘图清单与现算布局都带 x0/y0)。对不上返回 -1。 */
 function stopIndexFor(L, lng, lat) {
@@ -94,4 +104,4 @@ function heading(L, d) {
   const a = routePos(L, clamp(d, 0, L.total)); const b = routePos(L, clamp(d + 70, 0, L.total));
   if (Math.hypot(b.x - a.x, b.y - a.y) < 1) return a.ang; return Math.atan2(b.y - a.y, b.x - a.x);
 }
-module.exports = { layoutPx, layoutFromManifest, layoutFromCoords, routePos, routeDist, stopIndexFor, heading, mercPx };
+module.exports = { layoutPx, layoutFromManifest, layoutFromCoords, layoutFromOrder, routePos, routeDist, stopIndexFor, heading, mercPx };

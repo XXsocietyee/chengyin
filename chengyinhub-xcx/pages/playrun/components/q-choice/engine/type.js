@@ -108,12 +108,12 @@ function fit(label, size, big, pad, width, measure, reply) {
   return { lines, w, h, need: Math.max(h + pad, reply, pad > 20 ? 52 : 40), ok };
 }
 
-/** labels → { rows:[{lines,w,h,need}], z, big, sum, tight }，sum 是最少要多高 */
-function layout(labels, avail, W, measure, judge) {
+/** labels → { rows:[{lines,w,h,need}], z, big, sum, tight }，sum 是最少要多高。less：每行再窄多少 */
+function layout(labels, avail, W, measure, judge, less = 0) {
   const list = W < SMALL ? SLIM : SIZES;
   for (let i = 0; i < list.length; i += 1) {
     const [z, big, tight = 0] = list[i];
-    const rows = labels.map((t) => fit(t, z, big, PAD[tight], W - SIDE, measure, judge ? REPLY[tight] : 0));
+    const rows = labels.map((t) => fit(t, z, big, PAD[tight], W - SIDE - less, measure, judge ? REPLY[tight] : 0));
     const sum = rows.reduce((s, q) => s + q.need, 0);
     if ((sum <= avail && rows.every((q) => q.ok)) || i === list.length - 1) return { rows, z, big, sum, tight: !!tight };
   }

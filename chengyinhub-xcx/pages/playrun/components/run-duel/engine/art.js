@@ -11,7 +11,7 @@ function art(look, s, light) {
   const c = how(look, s.ink, light);
   return {
     n: d20(s.d1, s.d2, s.de), ok: d20(s.dy1, s.dy2, s.dye), no: d20(s.dx1, s.dx2, s.dxe), luck: d20('#7a5410', '#ffd766', '#ffe9a8'), off: d20('#3a3c42', '#4a4d55', '#6b6f78'), /* ds-ok */
-    heart: css('hp', look, light).slice(22, -2),   // 和分点那屏同一颗；外面那层 background-image:url("") 去掉
+    sta: css('sta', look, light).slice(22, -2), heart: css('hp', look, light).slice(22, -2),   // 和分点那屏同一颗；外面那层 background-image:url("") 去掉
     arcs: svg(48, `<path d="M7 16.900c-2.400 4.400-2.400 9.800 0 14.200M41 16.900c2.400 4.400 2.400 9.800 0 14.200" fill="none" stroke="${c}" stroke-width="2.800" stroke-linecap="round"/>`),
     star: svg(24, '<path fill="#34c759" d="M12 3l2.4 5.6 6.1.6-4.6 4 1.4 6-5.3-3.2L6.7 19.2l1.4-6-4.6-4 6.1-.6z"/>'), /* ds-ok */
     paw: svg(24, '<g fill="#f2a65a"><ellipse cx="5.4" cy="11" rx="2.1" ry="2.8"/><ellipse cx="9.6" cy="6.6" rx="2.1" ry="2.9"/><ellipse cx="14.4" cy="6.6" rx="2.1" ry="2.9"/><ellipse cx="18.6" cy="11" rx="2.1" ry="2.8"/><path d="M12 11.2c2.8 0 5.6 3.6 5.6 6.100 0 1.900-1.500 2.700-3 2.700-1.100 0-1.700-.5-2.600-.5s-1.500.5-2.600.5c-1.500 0-3-.8-3-2.700 0-2.500 2.800-6.100 5.600-6.100z"/></g>'), /* ds-ok */

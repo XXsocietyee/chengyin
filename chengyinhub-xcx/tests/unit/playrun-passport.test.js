@@ -24,7 +24,7 @@ test('走完的一局：站名去掉序号，三次点数、写过的那句、�
   assert.deepEqual(p.dice.map((d) => d.n), [whole.start.n, whole.mid.n, whole.end.n]);
   assert.equal(p.serial, whole.card.serial);
   assert.equal(p.said, whole.echo.filter((e) => e.stop !== 0).pop().text);
-  assert.equal(p.km, '2.2');
+  assert.equal(p.km, '', '没给公里数就不写，不自己算'); assert.equal(M.passport(whole, { ...play, sum: { km: 3.24 } }).km, '3.2'); assert.equal(M.kmOf(play), '2.2');
 });
 
 test('照片只收玩家自己拍的，站点图留给各站那几面', () => {
@@ -513,5 +513,19 @@ for (const look of TAIL) for (const reduced of [false, true]) test(`${look}${red
     const { F, Z } = m.vm._job.sceneBook, x = 195 + F.open[0] + (look === 'cyber' ? 1 : -1) * Z.W * F.s * .25, y = r.mid() - Z.H * F.s * .5; await tap(x, y); assert.deepEqual([r.d.big, r.d.photo.length > 0, hand.at], [true, true, n]); m.vm.onPhoto(); assert.equal(r.d.big, false); await m.run(400); assert.equal(hand.at, n, '点照片却翻了页');
     if (!reduced) { await r.to(n + 1); await r.to(n); await r.to(n - 1); } m.vm.onAct({ currentTarget: { dataset: { type: 'back' } } }); await until(m, () => r.acts().length, '合好', 1600); assert.deepEqual([r.acts(), r.done(), r.d.wallet], [['close'], false, false]);
   } finally { m.end(); }
+  await new Promise((q) => { setTimeout(q, 1050); }); assert.equal(m.log.freed, m.log.made);
+});
+
+for (const look of TAIL) test(`${look}：路线卡晚到，清点那一页去掉重复的那句，停着的时候重排，旧的贴图放掉`, async () => {
+  const said = { ...play, ...more, ending: '伞还了回去。' }, of = (card) => [M.passport(whole, { ...said, card })], m = mount({ look, film: true, data: { trips: of(null), ticket, wait: true } }), r = reel(m);
+  try {
+    await r.stamped(); const b = m.vm._job.sceneBook, was = [], { again } = b; const f = r.film(); b.again = async (s) => { was.push(s); const live = m.log.made - m.log.freed; await again(s); was.push(m.log.made - m.log.freed - live); };
+    m.vm.data.data = { ...m.vm.data.data, trips: of({ url: 'map.jpg' }) }; m.watch(); await until(m, () => was.length === 2, '重排'); assert.equal(was[0], ''); assert.ok(was[1] <= 0, `多留了 ${was[1]} 张`); assert.equal(f.hand.end, b.sheets + 4); for (let i = b.sheets + 1; i <= b.sheets + 4; i += 1) await r.to(i); await m.run(2500);
+  } finally { m.end(); }
+  await new Promise((q) => { setTimeout(q, 1050); }); assert.equal(m.log.freed, m.log.made);
+});
+for (const look of ['stardust', 'cyber']) test(`${look}：盖完章，掀开和盖章用的整图放掉，之后照样翻、照样合；等盖章的时候最多备两页`, async () => {
+  const m = mount({ look, film: true, data: { ...full(null), wait: true } }), r = reel(m);
+  try { await until(m, () => m.vm._job.hot, '热好'); const b = m.vm._job.sceneBook, { spent } = b; let gone = 0; b.spent = () => { const was = m.log.freed; spent(); gone += m.log.freed - was; }; m.go(); await until(m, () => r.d.btn === '盖章', '盖章'); await m.run(1200); assert.equal(gone, 0); assert.ok(r.film().stock.held.length <= 2); m.vm.onButton(); await until(m, () => r.d.btn === '回到票夹', '盖好'); await m.run(64); assert.equal(gone, look === 'cyber' ? 2 : 1); await r.to(b.sheets + 1); await r.to(b.sheets); m.vm.onButton(); await until(m, r.done, '合好', 2600); } finally { m.end(); }
   await new Promise((q) => { setTimeout(q, 1050); }); assert.equal(m.log.freed, m.log.made);
 });

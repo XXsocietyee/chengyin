@@ -276,19 +276,20 @@ async function book(o, X) {
     for (const k in X.fs) E.P[k] = E.program(VS, X.fs[k], ['aP', 'aN', 'aU'], k);
     E.draw = (k, m, u, t) => { const g = gl; if (t) E.bind(0, t); E.set(E.P[k], u); g.bindBuffer(g.ARRAY_BUFFER, m.v); [[3, 0], [3, 12], [2, 24]].forEach(([n, f], i) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 32, f); }); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, m.i); g.drawElements(g.TRIANGLES, m.n, g.UNSIGNED_SHORT, 0); };
     lap('着色器'); await rest();
-    const B = { Z, X, F, seed, trip, photos, make, rest, lap, S, k: Math.min(S * 2, 2040 / (H * 2)), cards: [], E, moving: !!o.backdrop }; E.white = E.blank(1, 1, new Uint8Array([255, 255, 255, 255]));
+    const B = { Z, X, F, seed, trip, photos, held: null, make: (w, h) => { const c = make(w, h); if (B.held) B.held.push(c); return c; }, rest, lap, S, k: Math.min(S * 2, 2040 / (H * 2)), cards: [], E, moving: !!o.backdrop }; E.white = E.blank(1, 1, new Uint8Array([255, 255, 255, 255]));
     await X.paint(E, B, o);   // 给 E.sheet clean fo patch front desk，B.cards、B.pt
     E.cards = B.cards.map((c) => { const q = { ...c, m: cardMesh(E.put, W, c), tx: E.tex(c.c) }; c.c = null; return q; });
     lap('贴照片'); await rest();
 
     // 清点
     const mine = photos.map((im, i) => [im, i]).filter(([, i]) => trip.photos[i] && trip.photos[i].mine), art = {
-      stub: (q, D) => stub(make, tone.stub, X.stub, photos[q.n], q.w, D, seed + q.n * 31), snap: (q, D) => snap(make, tone.snap, mine[q.n][0], q.w * D), die: (q, D) => dieInk(make, tone.ink, trip.dice[q.n].n, q.w * D, seed + q.n),
+      stub: (q, D) => stub(B.make, tone.stub, X.stub, photos[q.n], q.w, D, seed + q.n * 31), snap: (q, D) => snap(B.make, tone.snap, mine[q.n][0], q.w * D), die: (q, D) => dieInk(B.make, tone.ink, trip.dice[q.n].n, q.w * D, seed + q.n),
     };
-    let bag = layout({ w: W, h: H, stubs: photos.length, snaps: mine.length, dice: trip.dice.length, seed }).map((q) => { const c = art[q.kind](q, S), k = q.z ? cast(make, tone, c, S, q.z) : { c, pad: 0 }; return { ...q, id: q.kind + q.n, ...k }; });
+    let bag, things; const lay = async () => { bag = layout({ w: W, h: H, stubs: photos.length, snaps: mine.length, dice: trip.dice.length, seed }).map((q) => { const c = art[q.kind](q, S), k = q.z ? cast(B.make, tone, c, S, q.z) : { c, pad: 0 }; return { ...q, id: q.kind + q.n, ...k }; });
     lap('清点的东西'); await rest();
     if (X.bag) bag = X.bag(bag, B);
-    const spot = (q) => [q.x + q.w / 2 - W / 2, q.up ? H - q.y - q.h / 2 : q.y + q.h / 2], things = bag.map((q) => ({ id: q.id, of: q.of, s: 1, up: q.up, at: q.at, m: thingMesh(E.put, q, ...spot(q)), t: E.tex(q.c) }));
+    const was = things, L = []; for (const q of bag) { L.push({ id: q.id, of: q.of, s: 1, up: q.up, at: q.at, m: thingMesh(E.put, q, ...spot(q)), t: E.tex(q.c) }); if (was) await rest(); } things = L; return was; };
+    const spot = (q) => [q.x + q.w / 2 - W / 2, q.up ? H - q.y - q.h / 2 : q.y + q.h / 2]; await lay();
     lap('清点上显卡'); await rest();
     const tool = await toolBake(X.tool(trip), 1.1, make, rest, lap), toolTex = tool.map((l) => { const t = E.tex(l.c); l.c = null; return t; });
     lap('章'); await rest();
@@ -329,9 +330,11 @@ async function book(o, X) {
       if (t >= HOME.gone) { gl.clearColor(.02, .02, .02, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
       const c = closing(t, Z, F, at, first); draw(X.tune('home', t, { ...c, lay: c.a < 120 ? fell(items) : null }, B));
     };
-    const done = lying(things, 1e9);
+    let done = lying(things, 1e9);
+    // 清点那一页的东西重排：备好了才换，旧的放掉。paint() 换那一页的纸
+    const again = async (paint) => { B.held = []; try { await paint(); const was = await lay(); done = lying(things, 1e9); was.forEach((q) => E.drop(q.t)); return done; } finally { B.held.forEach((c) => { c.width = c.height = 1; }); B.held = null; } };
     return {
-      Z, F, cues: { pass: [[PASS.land, 'slam'], ...X.cues], press: [[PRESS.hit, 'slam']] }, scene,
+      Z, F, again, cues: { pass: [[PASS.land, 'slam'], ...X.cues], press: [[PRESS.hit, 'slam']] }, scene,
       shot: (p) => { draw({ a: p.a, low: p.low, leaves: p.leaves, cast: p.cast, shade: p.shade, glow: p.glow, hide: p.hide && (p.hide.id || p.hide), lay: fell(p.items) }); },
       things: [...B.cards.filter((c) => c.id).map((c) => ({ id: c.id, s: 0, up: 1, x: c.x - W / 2, y: -c.y, w: c.w, h: c.h, rz: c.r / RAD, z: c.print ? 0 : 2, name: c.name })), ...bag.filter((q) => !q.of).map((q) => { const [x, y] = spot(q); return { id: q.id, s: 1, up: q.up, x, y, w: q.w, h: q.h, rz: q.rot, z: 0, name: q.kind === 'die' ? `掷出 ${trip.dice[q.n].n}` : q.kind === 'snap' ? '拍的照片' : tone.stub.name }; })],
       lift: async (id) => { const c = B.cards.find((q) => q.id === id), q = c || bag.find((n) => n.id === id); if (!q) return null; const D = Math.min(1000 / q.w, MAX_SIDE / Math.max(q.w, q.h)); return { canvas: c ? c.big(D) : art[q.kind](q, D), w: q.w, h: q.h }; },

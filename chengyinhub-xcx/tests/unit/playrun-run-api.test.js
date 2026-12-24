@@ -200,3 +200,14 @@ test('问话送的东西和答对送的分开认；问了没东西也算问过',
   assert.equal(ACTIONS.ask.landed(run, { stop: 2, i: 0 }), true);
   assert.equal(ACTIONS.ask.landed(run, { stop: 3, i: 0 }), false);
 });
+
+test('再掷：交这一颗已经再掷过几次，做没做成也按次数认；旧后端没有次数，照旧写法', () => {
+  const { reroll, heal } = require('../../pages/playrun/core/contract.js').ACTIONS;
+  const at = (n) => ({ mid: { rerolls: n, rerolled: n > 0 } }), old = (did) => ({ mid: { rerolled: did } });
+  assert.deepEqual([reroll.params(at(0), 'mid'), reroll.params(at(2), 'mid'), reroll.params(at(2), 'mid', 1)], [{ at: 'mid', seq: 0 }, { at: 'mid', seq: 2 }, { at: 'mid', seq: 1 }]);
+  assert.deepEqual([reroll.landed(at(1), { at: 'mid', seq: 1 }), reroll.landed(at(2), { at: 'mid', seq: 1 })], [false, true], '第二次再掷不能当成已经做过');
+  assert.deepEqual(reroll.params(old(false), 'mid'), { at: 'mid' });
+  assert.deepEqual([reroll.landed(old(false), { at: 'mid' }), reroll.landed(old(true), { at: 'mid' })], [false, true]);
+  const run = { heals: { hp: 1, sta: 3 } };
+  assert.deepEqual([heal.params(run, 'sta'), heal.params(run, 'all'), heal.params(run, 'sta', 2, 1)], [{ what: 'sta', seq: 3 }, { what: 'all', seq: 4 }, { what: 'sta', seq: 2, ball: 1 }]);
+});

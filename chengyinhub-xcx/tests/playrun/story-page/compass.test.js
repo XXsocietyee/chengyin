@@ -11,9 +11,14 @@ for (const dice of [true, false]) {
     await w.until(() => p.data.order === 'read', '到正文'); await w.until(() => p.data.chapterFull && p.data.chapterParas.length, '故事'); assert.ok(!(p.data.fmNodes || []).some((n) => n.lat && n.lng), '样例本来就没坐标')
     p._storyTop = 640; const words = p.data.chapterParas.length
     for (let i = 0; i < 2; i += 1) {
-      p.onNavTap(); assert.equal(p.data.mapPopup.show, true, '出导航卡'); assert.equal(p.data.chapterFull, true, '故事没了'); assert.equal(p.data.storyMap, false)
-      const s = p.data.mapPopup.info.stop; assert.ok(s.num >= 1 && s.name, '第几站、站名'); assert.ok(!s.lat)
-      p.closeMapPopup(); assert.equal(p.data.mapPopup.show, false); assert.equal(p.data.chapterFull, true); assert.equal(p._storyTop, 640); assert.equal(p.data.chapterParas.length, words)
+      p.onNavTap(); assert.equal(p.data.chapterFull, true, '故事没了')
+      if (dice) {   // 开了掷骰：画的那张路线图，卡上是下一站
+        assert.deepEqual([p.data.storyMap, p.data.dice.map.flat, p.data.mapPopup.show], [true, true, false]); assert.ok(p.data.dice.map.k && p.data.dice.map.name && !p.data.dice.map.lat); p.closeStoryMap(); assert.deepEqual([p.data.storyMap, p.data.dice.map], [false, null])
+      } else {
+        assert.equal(p.data.mapPopup.show, true, '出导航卡'); assert.equal(p.data.storyMap, false)
+        const s = p.data.mapPopup.info.stop; assert.ok(s.num >= 1 && s.name, '第几站、站名'); assert.ok(!s.lat); p.closeMapPopup(); assert.equal(p.data.mapPopup.show, false)
+      }
+      assert.equal(p.data.chapterFull, true); assert.equal(p._storyTop, 640); assert.equal(p.data.chapterParas.length, words)
     }
     p.openStoryMap(); p.continueNext(); assert.equal(p.data.chapterFull, true, '别的入口也不关故事')
     p.closeChapterFull(); assert.equal(p.data.chapterFull, false); p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, true); p.onLeaveConfirm({ detail: { value: 0 } })

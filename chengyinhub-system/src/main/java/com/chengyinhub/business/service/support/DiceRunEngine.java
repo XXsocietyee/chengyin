@@ -22,6 +22,10 @@ public final class DiceRunEngine {
     private static final int MAX_HP = 5;
     private static final int MAX_STA = 10;
     private static final int MAX_LUCK = 5;
+    /** 恢复球:碰屏幕边几下算一点,一场补几点,从能开始那一刻起最少弹几秒。 */
+    private static final int BALL_HITS = 60;
+    private static final int BALL_GAIN = 1;
+    private static final int BALL_WAIT = 12;
     private static final int MIN_BASE = 6;
     private static final int DEEDS_COUNTED = 3;
     private static final String DEFAULT_PET = "peng";
@@ -108,31 +112,29 @@ public final class DiceRunEngine {
         if (!at.equals(canRoll(c, run, road))) throw order();
         ObjectNode die = throwDie(c, at, bonus(at, stat(run, "hp"), run.get("deeds"), run.get("start").path("ok").asBoolean(),
                 run.path("side").path("done").asBoolean()), stat(run, "luck"), d20);
-        boolean canReroll = !die.get("ok").booleanValue() && stat(run, "luck") > 0;
-        die.put("rerolled", false).put("final", false).put("canReroll", canReroll);
+        die.put("rerolled", false).put("rerolls", 0).put("final", false);
         run.set(at, die);
-        if (!canReroll) settle(c, run, at);
+        if (die.get("ok").booleanValue()) settle(c, run, at);
         return true;
     }
 
-    /** 幸运一次烧光,再掷一次就定了。加成用第一次那份,中间多做的事、掉的心都不算。 */
-    public static boolean reroll(DiceRunRules c, ObjectNode run, String at, IntSupplier d20) {
+    /** 花 1 点体力再掷一次,和出新点数在同一笔里。seq 是这一颗再掷过几次:重发、连点只算一次。加成用第一次那份。 */
+    public static boolean reroll(DiceRunRules c, ObjectNode run, String at, int seq, IntSupplier d20) {
         requireAt(at);
         if (!run.hasNonNull(at)) throw order();
         JsonNode old = run.get(at);
-        if (old.path("rerolled").asBoolean()) return false;
-        if (old.path("final").asBoolean()) {
-            throw old.path("ok").asBoolean() || old.path("luck").asInt() > 0
-                    ? new Refusal("DR_SETTLED", "这一掷已经定了")
-                    : new Refusal("DR_NO_LUCK", "没有幸运可以烧了");
-        }
-        ObjectNode die = throwDie(c, at, (ArrayNode) old.get("bonus").deepCopy(), 0, d20);
-        die.put("rerolled", true);
+        int times = old.path("rerolls").asInt(old.path("rerolled").asBoolean() ? 1 : 0);
+        if (seq < times) return false;
+        if (seq > times) throw badRequest();
+        if (old.path("final").asBoolean()) throw new Refusal("DR_SETTLED", "这一掷已经定了");
+        if (stat(run, "sta") < 1) throw new Refusal("DR_NO_STA", "没有体力可以再掷了");
+        ObjectNode die = throwDie(c, at, (ArrayNode) old.get("bonus").deepCopy(), stat(run, "luck"), d20);
+        die.put("rerolled", true).put("rerolls", times + 1).put("final", false);
         die.putObject("first").put("n", old.get("n").intValue()).put("total", old.get("total").intValue())
                 .put("luck", old.get("luck").intValue());
-        setStat(run, "luck", 0);
+        setStat(run, "sta", stat(run, "sta") - 1);
         run.set(at, die);
-        settle(c, run, at);
+        if (die.get("ok").booleanValue()) settle(c, run, at);
         return true;
     }
 
@@ -161,6 +163,33 @@ public final class DiceRunEngine {
             heals.put(key, heals.get(key).intValue() + 1);
         }
         return true;
+    }
+
+    /** 恢复球弹满一场:只补一点,没归零也能补,补到上限为止。离这场能开始的那一刻太近,不收。
+     *  still = 手机收不到晃动数据,直接放行一点:只在归零的时候给,免得人卡死。 */
+    public static boolean ball(ObjectNode run, String what, int seq, long now, boolean still) {
+        boolean hp = "hp".equals(what);
+        if (!hp && !"sta".equals(what)) throw badRequest();
+        if (!run.hasNonNull("points")) throw order();
+        ObjectNode heals = (ObjectNode) run.get("heals");
+        int times = heals.get(what).intValue();
+        if (seq < times) return false;
+        if (seq > times) throw badRequest();
+        int have = stat(run, what);
+        if (have >= (hp ? MAX_HP : MAX_STA) || have > 0 && !"PLAY".equals(phase(run))) throw order();
+        if (still) {
+            if (have > 0) throw order();
+        } else if (run.hasNonNull("ballAt") && now - run.get("ballAt").longValue() < BALL_WAIT * 1000L) {
+            throw new Refusal("DR_TOO_SOON", "还差一点，再弹一会儿");
+        }
+        setStat(run, what, have + BALL_GAIN);
+        heals.put(what, times + 1);
+        return true;
+    }
+
+    /** 刚归零、刚补完一次:下一场最早从这一刻开始。每次改完这一局、存库以前调。 */
+    public static void mark(ObjectNode run, ObjectNode before, long now) {
+        if (!run.path("heals").equals(before.path("heals")) || !zero(before).containsAll(zero(run))) run.put("ballAt", now);
     }
 
     /** 小游戏赢了。hint = 这一站的题还有没看过的提示,由服务器自己查,不能信手机传的。 */
@@ -225,9 +254,11 @@ public final class DiceRunEngine {
         out.set("stat", copy(run, "stat"));
         out.putObject("caps").put("hp", MAX_HP).put("sta", MAX_STA).put("luck", MAX_LUCK);
         ArrayNode zero = out.putArray("zero");
-        for (String key : zero(run)) zero.add(key);
+        // 结局定了就不用再恢复:体力花光在最后一掷上,也照样看结局
+        if (!"DONE".equals(phase)) for (String key : zero(run)) zero.add(key);
         out.putObject("heals").put("hp", run.path("heals").path("hp").asInt()).put("sta", run.path("heals").path("sta").asInt());
-        out.putObject("healTo").put("hp", c.healHp).put("sta", c.healSta).put("hits", c.healHits);
+        out.putObject("healTo").put("hp", c.healHp).put("sta", c.healSta).put("hits", c.healHits)
+                .putObject("ball").put("hits", BALL_HITS).put("n", BALL_GAIN).put("wait", BALL_WAIT);
         out.putObject("need").put("start", c.startNeed).put("mid", c.midNeed).put("end", c.endNeed);
         ObjectNode place = out.putObject("place").put("afterStop", c.afterStop).put("afterLine", c.afterLine)
                 .put("afterChapter", c.afterChapter).put("afterKey", c.afterKey);
@@ -236,14 +267,21 @@ public final class DiceRunEngine {
         place.set("noBall", array(c.noBallStops));
         out.set("start", copy(run, "start"));
         out.set("suggest", "POINTS".equals(phase) ? suggest(run.get("start").get("base").intValue()) : NODES.nullNode());
-        out.set("mid", copy(run, "mid"));
-        out.set("end", copy(run, "end"));
+        out.set("mid", die(run, "mid"));
+        out.set("end", die(run, "end"));
         out.set("deeds", array(sorted(run.path("deeds"))));
         out.set("made", made(c, run));
         out.set("gifts", run.path("gifts").isArray() ? run.get("gifts").deepCopy() : NODES.arrayNode());
         out.set("side", copy(run, "side"));
         if (c.petStops != null) out.set("leg", leg(c, road));
         return out;
+    }
+
+    /** 没过、还没认、还有体力,才能再掷。体力补回来就又能掷,所以不存,看的时候算。 */
+    private static JsonNode die(ObjectNode run, String at) {
+        JsonNode die = copy(run, at);
+        if (die.isObject()) ((ObjectNode) die).put("canReroll", !die.path("final").asBoolean() && stat(run, "sta") > 0);
+        return die;
     }
 
     /** 做成过的每件事是在什么东西上做的,照 deeds 的先后。那一站没配就只有站号,主题没配宠物模式是空的。 */
@@ -355,7 +393,7 @@ public final class DiceRunEngine {
 
     private static void settle(DiceRunRules c, ObjectNode run, String at) {
         ObjectNode die = (ObjectNode) run.get(at);
-        die.put("final", true).put("canReroll", false);
+        die.put("final", true);
         if ("mid".equals(at) && die.get("ok").booleanValue() && c.hasSide) {
             run.putObject("side").put("tries", 0).put("done", !c.hasSideQuestion);
         }

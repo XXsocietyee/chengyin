@@ -175,6 +175,22 @@ test('全赢：线索、支线、圆满、纪念卡', async () => {
   assert.equal(t.v.scene, 'passport');
 });
 
+test('体力用完还没过：去摇一颗，补完回到掷骰，又能再掷；半路返回也回掷骰', async () => {
+  const t = await opening(table(), 2);
+  for (let i = 0; i < 3; i += 1) await walk(t, { skip: 1 });
+  await throwDie(t, 'mid', 3);
+  while (t.s.run.mid.canReroll) { t.dev('dice', { n: 4 }); await t.does('run-duel', 0); }
+  assert.deepEqual([t.v.scene, t.s.run.phase, t.s.run.zero], ['duel', 'ASK', ['sta']]);   // 不自己弹出来盖住掷骰
+  t.go({ type: 'act', name: 'ball', payload: { what: 'sta' } });
+  assert.deepEqual([t.v.scene, t.v.parts.map((p) => p.name)], ['ball', ['run-ball', 'run-pet']]);
+  assert.equal(t.v.parts[0].data.what, 'sta');
+  await t.page('back');
+  assert.equal(t.v.scene, 'duel');
+  t.go({ type: 'act', name: 'ball', payload: { what: 'sta' } });
+  while (t.v.scene === 'ball') await t.does('run-ball');
+  assert.deepEqual([t.v.scene, t.v.kind, t.s.run.mid.canReroll, t.s.run.mid.final], ['duel', 'mid', true, false]);
+});
+
 test('全输：补到 6、没有支线、遗憾版先读放不下的那几段再到最后一屏', async () => {
   const t = await opening(table(), 2);
   assert.equal(t.s.run.start.extra, 4);
@@ -182,13 +198,17 @@ test('全输：补到 6、没有支线、遗憾版先读放不下的那几段再
   await throwDie(t, 'mid', 3);
   assert.deepEqual([t.v.focus, t.s.run.phase], ['ask', 'ASK']);
   t.dev('dice', { n: 4 });
+  const was = t.s.run.stat;
   await t.does('run-duel', 0);
-  assert.equal(t.s.run.stat.luck, 0);
+  assert.deepEqual(t.s.run.stat, { ...was, sta: was.sta - 1 });
+  assert.equal(t.s.run.mid.final, false);
+  await t.does('run-duel', 1);
   await land(t);
   assert.equal(t.s.run.mid.ok, false);
   assert.equal(t.s.run.side, null);
   await walk(t, { skip: 1 });
-  await throwDie(t, 'end', 2);
+  await throwDie(t, 'end', 4);
+  await t.does('run-duel', 1);
   await land(t);
   await t.does('story-ending');
   assert.deepEqual([t.v.scene, t.v.step], ['read', 'text']);

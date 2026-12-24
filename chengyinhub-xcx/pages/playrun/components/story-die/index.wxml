@@ -6,10 +6,11 @@
         <view class="sd__face" style="background-image:{{v.bg}};transform:rotate({{way.rot + rot}}deg);transition-duration:{{rotMs || 120}}ms"></view>
         <text wx:if="{{v.num !== null}}" class="sd__num sd__num--end" style="color:{{v.ink}}" aria-role="text" aria-label="{{v.say}}">{{v.num}}</text>
       </view>
+      <text wx:if="{{v.slot !== 'hole'}}" class="sd-end__say" aria-hidden="true">掷最后一次</text>
       <view wx:if="{{v.slot === 'idle'}}" class="sd__hit sd__hit--end" bindtouchstart="onTouch" catchtap="onOpen" hover-class="is-down" hover-stay-time="80" aria-role="button" aria-label="{{v.say}}"></view>
     </view>
   </view>
-  <block wx:else>
+  <view wx:else class="{{v.lone ? 'sd-lone is-' + look : ''}}">
     <view class="sd">
       <text class="sd__sr">{{v.text}}</text>
       <block wx:for="{{v.head}}" wx:key="i"><view wx:if="{{item.br}}" class="sd__br"></view><text wx:else class="sd__c" aria-hidden="true">{{item.t}}</text></block>
@@ -25,5 +26,5 @@
       </view>
     </view>
     <view wx:if="{{v.miss}}" class="sd__miss {{grown ? '' : 'is-low'}} {{v.still ? 'is-still' : ''}}">{{v.miss}}</view>
-  </block>
+  </view>
 </block>
