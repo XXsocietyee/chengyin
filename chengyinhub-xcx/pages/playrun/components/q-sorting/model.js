@@ -254,6 +254,13 @@ function createModel(o) {
     const q = G && G.dn;
     if (!q) return;
     G.dn = null;
+    // 划满以后手指点一句：换边（透明按钮只给读屏，手指点不到它）
+    let flipped = false;
+    if (!cut && !q.far && G.full && Math.hypot(q.p[0] - q.s[0], q.p[1] - q.s[1]) < 7) {
+      const y = q.p[1] + G.scroll;
+      const i = rows().findIndex((r) => y > r.y0 - 8 && y < r.y1 + 8);
+      if (i >= G.lock && G.k < i + 1.01) { flip(i); flipped = true; }
+    }
     const end = rows()[rows().length - 1];
     if (!cut && G.ph === 'draw' && end.side && G.raw[1] > (end.y0 + end.y1) / 2) feed(0, 99);
     if (G.ph === 'draw' && G.full) {
@@ -264,6 +271,7 @@ function createModel(o) {
     if (G.ph === 'pull' && G.strain > 0.3) stuck();
     emit('rows');
     kick();
+    return flipped;
   }
 
   /* ---------- 拉：先问，再裂 ---------- */

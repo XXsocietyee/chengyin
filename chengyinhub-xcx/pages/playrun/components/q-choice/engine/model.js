@@ -15,7 +15,6 @@ const HOLD_SEC = 0.62;  // 顶着重量至少这么久才揭晓
 const LATE = 0.05;      // 外壳装上题比原型晚三帧，从这一秒接着数，摊开那一下和原型同一刻
 const SNAP_SEC = 0.2;   // 收场前这么早就不再变样了，先去存成品图：存图要两三帧，等演完再存就比原型晚
 const TIP = { first: 2, again: 4, sec: 1.2, most: 2, back: 0.25, deep: 0.55 };   // 还没选成：手停多久示范、隔多久再来、一次多长、最多几次、手碰上来多久亮回、往里压几句
-const AGAIN_SEC = 3;    // 点过的那句，这么久以内再点一次就选它
 
 const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const mix = (a, b, t) => a + (b - a) * t;
@@ -198,7 +197,6 @@ function createModel(o) {
   }
   function tap(py) {
     const q = g.rows.find((r) => py < r.y + height(r)) || g.rows[n - 1];
-    if (tapped.i === q.i && now - tapped.at < AGAIN_SEC && q.fail < 1) { choose(q.i); return; }
     tapped = { i: q.i, at: now };
     if (!still) nudge = { a: q.i > 0 ? 1 : 0, b: q.i < n - 1 ? 1 : 0, at: now - 0.034, k: 1 };   // 按着时已经往里靠了一点，从那儿接着来
     o.feel('touch');
@@ -216,7 +214,7 @@ function createModel(o) {
     verdict = null;
     o.answer(q.i);
   }
-  // 读屏、点两下：直接压到只剩这一句
+  // 读屏：直接压到只剩这一句。手指点几下都只顶一下
   function choose(i) {
     if (busy() || !g.rows[i] || g.rows[i].fail >= 1) return;
     if (o.now) now = Math.max(now, o.now());   // 停着时不走帧，钟是旧的：不对一次，压下去那一下会直接跳到底
