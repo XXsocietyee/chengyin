@@ -16,15 +16,15 @@ const NONE = {};
 Component({
   behaviors: [base],
   properties: { petName: { type: String, value: '' } },
-  data: { say: '', flash: '', red: '', row: null, icons: [], last: false, bye: false, box: null },
+  data: { say: '', flash: '', red: '', row: null, icons: [], last: false, bye: false, box: null, away: false },
   observers: { 'show, look, pal, reduced, data'() { this._sync(); } },
   lifetimes: {
     attached() { this._on = true; this._sync(); },
     detached() { this._on = false; if (this._p) this._p.free(); this._p = null; this._drop(); if (this._ck) this._ck.free(); this._ck = null; }
   },
   pageLifetimes: {
-    hide() { if (this._ck) this._ck.pause(); },
-    show() { if (this._ck) this._ck.resume(); }
+    hide() { if (this._ck) this._ck.pause(); this.setData({ away: true }); },
+    show() { if (this._ck) this._ck.resume(); this.setData({ away: false }); }
   },
   methods: {
     play(event) { this._sync(); if (this._p) this._p.push(this._toDesign(event)); },

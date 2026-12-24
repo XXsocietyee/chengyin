@@ -9,7 +9,7 @@ const base = require('../../core/base-behavior.js');
 Component({
   behaviors: [base],
   properties: host.extra,
-  data: { vars: '', on: false, w: 342, cells: [], cols: [], knobs: [{ j: 0, x: 0 }, { j: 1, x: 0 }], knobOn: false, ready: false, sent: false, gone: false, hot: false, hint: false, grab: -1, go: '', paper: null, fold: null },
+  data: { vars: '', on: false, w: 342, cells: [], cols: [], knobs: [{ j: 0, x: 0 }, { j: 1, x: 0 }], knobOn: false, ready: false, sent: false, gone: false, hot: false, hint: false, grab: -1, go: '', paper: null, fold: null, away: false },
   observers: {
     'look, pal': function (look, pal) { const vars = tone.vars(look, pal); if (vars !== this.data.vars) this.setData({ vars }); },
     'show, run, data, geo, look, reduced, pet, petName': function () { this._sync(); },
@@ -32,8 +32,8 @@ Component({
     detached() { if (this._flow) this._flow.free(); this._flow = null; if (this._clock) this._clock.free(); this._clock = null; },
   },
   pageLifetimes: {
-    hide() { if (this._clock) this._clock.pause(); },
-    show() { if (this._clock) this._clock.resume(); },
+    hide() { if (this._clock) this._clock.pause(); this.setData({ away: true }); },
+    show() { if (this._clock) this._clock.resume(); this.setData({ away: false }); },
   },
   methods: {
     /* 每帧只送变了的那一两样；换步骤时整份送。字段一个个写出来，检查器才核对得到 */

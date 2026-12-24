@@ -1,5 +1,5 @@
 /* 现在该做什么：主次和状态。各组件 wxss 顶上写 @import "../run-hint/focus.wxss"; 根节点 style 写 skinVars(look, pal)。
-   只管颜色和动静，大小、圆角由组件自己定。一屏只许有一个 rf-main。减弱动态时根节点加 rf--reduced。
+   只管颜色和动静，大小、圆角由组件自己定。一屏只许有一个 rf-main。减弱动态时根节点加 rf--reduced，页面藏起来时加 rf--away。
    行尾带 ds-ok 的是固定的对错色和小尺寸，不跟全站 token 走。 */
 
 /* 当前要点的 */
@@ -34,3 +34,5 @@
 
 .rf--reduced .rf-main, .rf--reduced .rf-ok, .rf--reduced .rf-no, .rf--reduced .rf-wait::after { animation: none; }
 .rf--reduced .rf-wait::after { width: 100%; }
+/* 页面不在眼前：两条循环的停下，回来再接着 */
+.rf--away .rf-main, .rf--away .rf-wait::after { animation: none; }

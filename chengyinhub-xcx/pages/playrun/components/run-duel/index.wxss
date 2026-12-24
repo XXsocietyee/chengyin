@@ -52,6 +52,7 @@
 .dz__star2 { position: absolute; left: 50%; bottom: 0; width: 88px; height: 88px; margin-left: -44px; border-radius: 44px; background: var(--popc); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; animation: dz-st 1.1s ease-in-out infinite; }
 .dz__star2.show-a { box-shadow: 0 0 0 0 var(--ink); animation: dz-st 1.1s ease-in-out infinite, dz-ring-a 1.2s ease-out 1; }
 .dz__star2.show-b { box-shadow: 0 0 0 0 var(--ink); animation: dz-st 1.1s ease-in-out infinite, dz-ring-b 1.2s ease-out 1; }
+.dz--away .dz__up, .dz--away .dz__star2 { animation: none; }   /* 页面不在眼前就不动，回来再接着 */
 .dz--reduced .dz__star2 { animation: none; }
 .dz--reduced .dz__star2.show-still { animation: none; box-shadow: 0 0 0 4px var(--acc); }
 .dz--reduced .dz__star2.show-a { animation: none; }

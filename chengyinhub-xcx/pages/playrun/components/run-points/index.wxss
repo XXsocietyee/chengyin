@@ -46,6 +46,7 @@
 .rp__btn.is-hot { animation: rp-hot .9s ease-in-out; }
 .rp__btn.is-sent { opacity: .62; animation: rp-sent 1.1s ease-in-out infinite; }
 .rp--reduced .rp__btn { animation: none; transition: none; }
+.rp--away .rp__btn.is-sent { animation: none; }
 .rp--reduced .rp__btn.is-hot { box-shadow: 0 0 0 4px var(--pr-acc); }
 .rp--reduced .rp__i { transition: none; }
 .rp--reduced .rp__h { transition: none; }
