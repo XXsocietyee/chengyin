@@ -277,7 +277,7 @@ function sheetCmd(nv, ov, owner, inst) {
   var ds = inst.getDataset() || {};
   var rm = truthy(ds.rm);
   if (c.op === 'flat') {   /* 掷骰:外形不动,只清内容 */
-    st.flat = st.m = { live: true, t0: rm ? -1e9 : now(), sc: scaleOf(inst) };
+    st.flat = st.m = { live: true, t0: rm ? -99999 : now(), sc: scaleOf(inst) };
     flatTick(inst, st.m);
   } else if (c.op === 'open') {
     st.from = null; st.ty = null; st.clip = '';
