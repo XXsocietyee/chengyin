@@ -77,9 +77,9 @@ it('会动的东西每一样：路上、小游戏里都交得出图和层，没�
 it('开始玩就转到这个玩法的角度：先盖上新的再撤旧的，图没到就停在旧角度，减弱动态直接换', async () => {
   const tag = q => +q.src.match(/@(\d+)\.webp$/)[1], prop = x => x.drawn.find(q => q.id === 'prop'), whole = q => (q.layers || []).filter(e => e.w === 1 && e.x === .5), art = { base: 'x' };
   for (const [play, want] of [['strike', 0], ['toss', 0], ['turn', 15], ['code', 15], ['pose', 30]]) for (const reduced of [false, true]) {
-    const x = open({ reduced, data: Object.assign(arrive({ thing: 'mailbox', play }), { art }) }); await x.e.clock.wait(3500); assert.strictEqual(tag(prop(x)), 30, play + ' 到站'); x.i.self.start(); let n = 0;
-    for (let i = 0; i < 40; i++) { await x.e.clock.wait(33); const q = prop(x), o = whole(q); assert((q.alpha == null ? 1 : q.alpha) === 1 && o.length < 2, play + ' 底下那张淡了'); if (o.length) { n++; assert(!reduced, '减弱动态不该叠'); if (tag(q) < tag(o[0])) assert(o[0].under, '旧的盖在新的上面'); } }
-    assert.strictEqual(tag(prop(x)), want, play); assert(!whole(prop(x)).length, play + ' 旧的没撤'); assert(reduced || want === 30 || n > 1, play + ' 没有转的过程'); x.i.self.over({ win: true }); await x.e.clock.wait(2500); assert.strictEqual(tag(prop(x)), 0, play + ' 玩完'); clean(x);
+    const x = open({ reduced, data: Object.assign(arrive({ thing: 'mailbox', play }), { art }) }); await x.e.clock.wait(3500); assert.strictEqual(tag(prop(x)), 30, play + ' 到站'); x.i.self.start(); let n = 0, m = 0, k = 0;
+    for (let i = 0; i < 40; i++) { await x.e.clock.wait(33); const q = prop(x), o = whole(q); assert((q.alpha == null ? 1 : q.alpha) === 1 && o.length < 2, play + ' 底下那张淡了'); if (q.sk) m++; k = o.length ? k + 1 : 0; assert(k < 3, play + ' 重影拖了 ' + k + ' 帧'); if (o.length) { n++; assert(!reduced, '减弱动态不该叠'); if (tag(q) < tag(o[0])) assert(o[0].under, '旧的盖在新的上面'); } }
+    assert.strictEqual(tag(prop(x)), want, play); assert(!whole(prop(x)).length, play + ' 旧的没撤'); assert(reduced || want === 30 || m > 4, play + ' 没有转的过程'); x.i.self.over({ win: true }); await x.e.clock.wait(2500); assert.strictEqual(tag(prop(x)), 0, play + ' 玩完'); clean(x);
   }
   const x = open({ data: Object.assign(arrive({ thing: 'mailbox', play: 'strike' }), { art }) }, { net: u => /@(0|15)\.webp/.test(String(u && u.url || u)) ? { ms: 20, fail: true } : { ms: 20 } }); await x.e.clock.wait(3500); x.i.self.start(); await x.e.clock.wait(1500); assert.strictEqual(tag(prop(x)), 30, '图没到就换了'); assert(!whole(prop(x)).length); clean(x);
 });

@@ -1,6 +1,6 @@
 /* 没有现成图、要当场画的几样：跳的垫子、「对」的影子、拍出来的相片、盖了章的纸、表盘上的点、写着名字的吊牌。画在离屏画布上，当图交给 run-ground。
    make(w, h) 给一张离屏画布，on() 图到了叫一声。一个 key 只画一次，free() 全放掉。 */
-const { petArt } = require('../../skins/assets-manifest.js'), { frameAt, boxOf, NARROW } = require('../run-pet/clips.js');
+const { EYE } = require('./cam.js'), { petArt } = require('../../skins/assets-manifest.js'), { frameAt, boxOf, NARROW } = require('../run-pet/clips.js');
 /* 照 play3d.js 的 GROUND：垫子、亮起来、影子、相片的底 */
 const C = {
   paper: { pad: '#9a7c4c', hot: '#ae3826', face: '#2a1d12', bg: ['#e2cf9f', '#e9dcbb', '#c9b384'] }, cyber: { pad: '#3a4453', hot: '#ff6cc3', face: '#f5f7fb', bg: ['#0c0f15', '#262c37', '#0b0e14'] },
@@ -8,10 +8,9 @@ const C = {
 };
 /* 四种地面都一样的：表盘上的点、相纸、章 */
 const INK = { dot: '#fff', photo: '#fffdf6', stamp: '#a5281b' };
-/* 底色往亮色混 on，再乘上灯光：面和侧面照网页那盏灯量出来的 */
-const DAY = { top: [1.4, 1.4, 1.4], side: [1.12, 1.11, 1.09] }, NIGHT = { top: [2.07, 2.07, 2.07], side: [1.47, 1.49, 1.52] };
-Object.assign(C.paper, DAY); Object.assign(C.survival, DAY); Object.assign(C.cyber, NIGHT); Object.assign(C.stardust, NIGHT);
-const shine = (c, on, k) => 'rgb(' + [1, 3, 5].map((i, n) => { const a = parseInt(c.pad.slice(i, i + 2), 16), b = parseInt(c.hot.slice(i, i + 2), 16); return Math.min(255, Math.round((a + (b - a) * on) * k[n])); }).join() + ')';
+/* 底色往亮色混 on，再乘上灯光。灯照 play3d.js：天光 [白天, 夜里]，地面反光，一盏从左前上方来的直射光；n 是面朝哪 */
+const LAMP = { paper: [.95, .55, '#c9b384'], survival: [.95, .55, '#b4c6d7'], cyber: [1.25, 1, '#7f8796'], stardust: [1.25, 1, '#7f8796'] }, hex = (c, i) => parseInt(c.slice(i, i + 2), 16);
+const shine = (look, on, n) => { const c = C[look], [sky, sun, land] = LAMP[look], k = Math.max(0, (n[1] * 2 + n[2] - n[0]) / Math.sqrt(6)); return 'rgb(' + [1, 3, 5].map(i => { const a = hex(c.pad, i), g = hex(land, i) / 255; return Math.min(255, Math.round((a + (hex(c.hot, i) - a) * on) * (sky * (g + (1 - g) * (n[1] + 1) / 2) + sun * k))); }).join() + ')'; };
 /* 吊牌在灯下的颜色：牌面量自原型，洞和字按同样的比例变。pic 是按钮里那张 */
 const TAG = { paper: [212, 188, 135], survival: [205, 194, 157], cyber: [255, 249, 202], stardust: [255, 249, 202], lit: [255, 255, 255], pic: [252, 224, 165] }, lit = (look, c) => 'rgb(' + c.map((v, i) => Math.min(255, Math.round(v * TAG[look][i] / [230, 211, 166][i]))).join() + ')';
 function createSprites(make, on) {
@@ -22,8 +21,13 @@ function createSprites(make, on) {
   };
   const cell = (x, im, a, f, dx, dy, w) => { const cw = im.width / a.cols, ch = im.height / Math.ceil(a.frames / a.cols); const b = boxOf(cw, ch), k = w / NARROW.w; x.drawImage(im, f % a.cols * cw, Math.floor(f / a.cols) * ch, cw, ch, dx + (NARROW.w - b.w) / 2 * k, dy + (NARROW.foot - b.foot) * k, b.w * k, b.h * k); };
   return {
-    /* e：面压得多扁（高比宽），s：侧面多厚（和宽比） */
-    pad(look, on, e, s) { return get(['pad', look, on, e.toFixed(2), s.toFixed(2)].join(), 200, Math.ceil(200 * (e + s)), '', x => { const ry = 100 * e, d = 200 * s, c = C[look], el = y => { x.beginPath(); x.ellipse(100, y, 99, ry - 1, 0, 0, 7); x.fill(); }; x.fillStyle = shine(c, on, c.side); el(ry + d); x.fillRect(1, ry, 198, d); x.fillStyle = shine(c, on, c.top); el(ry); }); },
+    /* 跳的石头：照网页那根圆柱（上面半径 r，底下大 4%，高 .5，亮的时候沉下去）按镜头投到屏上，偏在一边的自己就斜 */
+    pad: (look, q, f) => (x, v, al) => {
+      const top = .5 - Math.min(.2, q.on * .21), at = (a, r, y) => { const k = f / (q.d - Math.sin(a) * r); return [v.w / 2 + (q.X + Math.cos(a) * r) * k, v.hor + (EYE - y) * k]; }, arc = (r, y) => Array.from({ length: 48 }, (_, i) => at(Math.PI * i / 24, r, y)), fill = (p, c) => { x.fillStyle = c; x.beginPath(); p.forEach((o, i) => (i ? x.lineTo(o[0], o[1]) : x.moveTo(o[0], o[1]))); x.fill(); }, R = q.r * 1.04, up = arc(q.r, top);
+      const g = x.createLinearGradient(at(Math.PI, R, 0)[0], 0, at(0, R, 0)[0], 0); for (let i = 0; i < 9; i++) { const e = Math.acos(i / 4 - 1) + Math.atan(q.X / q.d), t = q.r * .08, L = Math.hypot(1, t); g.addColorStop(i / 8, shine(look, q.on, [Math.cos(e) / L, t / L, Math.sin(e) / L])); } /* 底大上小，侧面略朝上 */
+      x.globalAlpha = al; const all = up.concat(arc(R, top - .5)).sort((a, b) => a[0] - b[0]), half = p => p.reduce((h, o) => { for (let n; (n = h.length) > 1 && (h[n - 1][0] - h[n - 2][0]) * (o[1] - h[n - 2][1]) <= (h[n - 1][1] - h[n - 2][1]) * (o[0] - h[n - 2][0]);) h.pop(); h.push(o); return h; }, []); /* 上下两圈的外轮廓就是侧面 */
+      fill(half(all).concat(half(all.reverse())), g); fill(up, shine(look, q.on, [0, 1, 0])); x.globalAlpha = 1;
+    },
     dot: () => get('dot', 48, 48, '', x => { x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.arc(24, 24, 24, 0, 7); x.fill(); x.fillStyle = INK.dot; x.beginPath(); x.arc(24, 24, 19, 0, 7); x.fill(); }),
     ghost(look, pet, act) { const a = petArt(pet, act, 'small'); return get(['ghost', look, pet].join(), a.w, a.h, a.url, (x, im) => { cell(x, im, a, 0, 0, 0, a.w); x.globalCompositeOperation = 'source-in'; x.fillStyle = C[look].face; x.fillRect(0, 0, a.w, a.h); }); },
     shot(look, pet, id, p) {
