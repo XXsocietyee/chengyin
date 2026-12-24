@@ -386,6 +386,22 @@ body.tw{background:#101012}
 #ph .scr.sky.cin .cin-h{opacity:0!important;transition:none!important}
 /* 整页出来时天色和页头一起慢慢亮 */
 #ph .scr.sky.cin-bg>:is(canvas.world,.world--city),#ph .scr.sky:not(.cin)>:is(canvas.world,.world--city){transition:opacity 1.7s cubic-bezier(.4,0,.6,1)!important}
+/* 引导和输赢的大字：都站在屏幕最下面那一块，同一个位置换字 */
+.dz__how{display:flex;align-items:center;justify-content:center;gap:12px;height:84px;font-size:34px;line-height:1;animation:dzhow .36s cubic-bezier(.2,.8,.3,1) both}.dz__how b{font-weight:700;white-space:nowrap}.dz__how svg{flex:none;width:48px;height:48px;margin-left:-8px;overflow:visible;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.dz__how g{transform-origin:22px 40px}.dz__how .a{opacity:0;stroke-width:2.6}
+.dz__how.go g{animation:dzph 1.2s ease-in-out .3s}.dz__how.go .a{animation:dzpa 1.2s linear .3s}
+@keyframes dzhow{from{opacity:0;transform:translateY(10px)}}@keyframes dzph{0%,100%{transform:none}12%,42%,72%{transform:rotate(-17deg)}27%,57%{transform:rotate(17deg)}87%{transform:rotate(7deg)}}@keyframes dzpa{0%,100%{opacity:0}15%,80%{opacity:.8}}
+.dz__lead.swap{opacity:0;transform:translateY(-8px);transition:opacity .2s,transform .2s ease-in}
+.dz__word{position:absolute;left:24px;right:24px;bottom:calc(44px + env(safe-area-inset-bottom,0px));z-index:5;text-align:center;color:var(--ink);pointer-events:none}.dz__word b{display:block;font:800 60px/1.1 var(--f,var(--ui));letter-spacing:.02em;animation:dzwin .42s cubic-bezier(.2,1.5,.4,1) both}.dz__word span{display:block;margin-top:8px;font:700 22px/1 var(--ui);font-variant-numeric:tabular-nums;animation:dzhow .3s .12s cubic-bezier(.2,.8,.3,1) both}
+.dz__word.no b{animation:dzlose .46s cubic-bezier(.3,.7,.3,1) both}.dz__word.bye{opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s ease-in}.dz__pm[data-gnd=snow] .dz__word{color:#17263b}
+@keyframes dzwin{from{opacity:0;transform:scale(.6)}40%{opacity:1}}@keyframes dzlose{from{opacity:0;transform:translateY(-22px)}60%{opacity:1;transform:translateY(3px)}}
+#ph[data-look=stardust] .dz__pm:not([data-tone=light]) .dz__word b{background:linear-gradient(#fff 30%,#a9f5cb 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 16px #6df0a873)}#ph[data-look=stardust] .dz__pm:not([data-tone=light]) .dz__word.no b{background-image:linear-gradient(#f4f5f8 30%,#9aa1b0 95%);filter:none}
+#ph .dz.stay .dz__word{opacity:0}
+.dz.is-low .dz__word b{font-size:46px}.dz.is-low :is(.dz__word,.dz__how){bottom:26px}.dz.is-nar .dz__how{font-size:30px}
+/* 分点：实心的一整个。把手是一颗白扣子，和图形、数字分得开 */
+.dz__pts.gem .dz__bar,.dz .dz__pts.gem .dz__nums{width:min(346px,calc(100% + 4px));margin-left:50%;transform:translateX(-50%)}
+.dz__pts.gem .dz__bar .rail{stroke:var(--ink);stroke-width:3;opacity:.34}.dz__pts.gem .dz__bar .k{fill:var(--ink)}.dz__pts.gem .dz__bar .v{stroke:var(--bg);stroke-width:2.8}.dz__pts.gem .knob{transform-origin:22px 38px;transition:transform .14s}.dz__pts.gem .held .knob{transform:scale(1.16)}.dz__pts.gem .kb:focus-visible .k{stroke:var(--acc);stroke-width:3}
+.dz__pts.gem .bump{animation:dzbump .22s ease-out}@keyframes dzbump{40%{scale:1.14}}
+@media (prefers-reduced-motion:reduce){.dz__how,.dz__word :is(b,span){animation:none!important}}.phone.reduced :is(.dz__how,.dz__word b,.dz__word span){animation:none!important}
 /* 进游戏、出游戏：公用层。【finale 组长】 */
 .fin-l{position:absolute;inset:0;z-index:80;overflow:hidden;color:var(--ink);opacity:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.fin-l.on{opacity:1}
 .fin-s{position:absolute;inset:0}
