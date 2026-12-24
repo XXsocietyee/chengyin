@@ -29,5 +29,7 @@ function gap(B, v, D) {
   const w = Math.max(44, B.cw / D), h = Math.max(44, B.ch / D);
   return `${place(Math.round(B.x + (v.x + B.cw / 2) / D - w / 2), Math.round(B.y + (v.y + B.ch / 2) / D - h / 2))}width:${w}px;height:${h}px;`;
 }
+// 减弱动态时的示范：那一格亮一下，不挪不擦。on 是这会儿亮不亮
+const glow = (C, on) => `background:radial-gradient(circle,${C.mat === 'cyber' ? C.neon : C.gold}b3 0%,${C.mat === 'cyber' ? C.neon : C.gold}00 70%);opacity:${on ? 1 : 0};transition:opacity .4s;`;
 
-module.exports = { SANS, place, tile, lift, tray, pad, gap };
+module.exports = { SANS, glow, place, tile, lift, tray, pad, gap };
