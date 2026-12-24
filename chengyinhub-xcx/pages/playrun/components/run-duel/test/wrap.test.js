@@ -21,3 +21,11 @@ test('停稳以后外沿离屏边至少 24；够远就一点不挪；推近也�
     for (const m of [1.02, 1.17, 1.26]) { const a = { x: c, r }, o = aim(w, (c + w * 0.7) / 2, m, a); A.ok(o > -1e-6 && o < w + 1e-6, '挪到哪都不露出边'); A.ok(o + (c - r - o) * m >= EDGE - 0.01 && o + (c + r - o) * m <= w - EDGE + 0.01, `${w} ${m} ${c}`); }
   }
 });
+test('发布者写得很长也不卡：200 字、600 字排一次气泡都在一格以内，长句照样不掉字、不留单字', () => {
+  let s = 11; const r = n => { s = s * 48271 % 2147483647; return s % n; };
+  for (const n of [61, 100, 200, 600]) {
+    let t = ''; while ([...t].length < n) t += r(7) ? HAN[r(HAN.length)] : '，。！？'[r(4)]; t = t.replace(/^[，。！？]+/, '我们'); layout(t, { W: 390, bottom: 300, top: 20 });
+    const a = process.hrtime.bigint(), b = layout(t, { W: 390, bottom: 300, top: 20, cap: { left: 280, bottom: 90 } }), ms = Number(process.hrtime.bigint() - a) / 1e6; A.ok(ms < 50, `${n} 字排了 ${ms} 毫秒`); A.ok(b.lines.length <= 4);
+    const out = lines(t, 13); A.equal(out.join(''), t); out.forEach(l => A.ok(real(l) >= 2 && len(l) <= 14.01, JSON.stringify(l)));
+  }
+});
