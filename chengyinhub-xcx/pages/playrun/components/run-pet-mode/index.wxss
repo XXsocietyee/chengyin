@@ -1,6 +1,7 @@
+@import "../../skins/bubble.wxss";
 /* 尺寸和比例照原型 hands.css / pet.css 的 .pm*；颜色看 ink.js，写成 --pr-* */
-.rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px;--t12:12px;--t12h:12.5px;--t14:14px;--t15:15px;--t15h:15.5px;--t16:16px;--t18:18px;--hot:#ff8a2b;--on-hot:#1b0f05;--him:#ff8a2b;--good:#22b455;--bad:#ff3b30;--say:var(--pr-popc);--on-say:var(--pr-ink);--on-fin:#141210;--num:var(--pr-sky)} /* ds-ok 照原型 hands.css 的 .him / .pm__hold，对错两色同 skins 的 OK / NO；四种地面都是这几个 */
-.rm--paper{--r:6px;--say:#2f2b27;--on-say:#f4f4f4;--on-fin:#fff}.rm--cyber{--r:8px}
+.rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px;--t12:12px;--t12h:12.5px;--t14:14px;--t15:15px;--t15h:15.5px;--t16:16px;--t18:18px;--hot:#ff8a2b;--on-hot:#1b0f05;--him:#ff8a2b;--good:#22b455;--bad:#ff3b30;--on-fin:#141210;--num:var(--pr-sky)} /* ds-ok 照原型 hands.css 的 .him / .pm__hold，对错两色同 skins 的 OK / NO；四种地面都是这几个 */
+.rm--paper{--r:6px;--on-fin:#fff}.rm--cyber{--r:8px}
 .rm--survival{--him:#e8590c;--num:#0b0b0c} /* ds-ok 雪地上的橙，照原型 hands.css 140 行 */
 .rm__gnd,.rm__touch{position:absolute;left:0;right:0;top:0;bottom:0}
 .rm__die{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;-webkit-mask-image:linear-gradient(transparent 120px,#000 230px);mask-image:linear-gradient(transparent 120px,#000 230px)} /* ds-ok 遮罩，和地面顶上那一截一起淡进天色 */
@@ -14,10 +15,10 @@
 .rm--stardust .rm__thing.has-sh::before{display:none}
 .rm__word{display:block;width:100%;text-align:center;font-weight:800;line-height:1.16;white-space:nowrap;color:var(--pr-ink)}
 /* 跟东西聊 */
-.rm__log{position:absolute;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:3;width:auto;-webkit-mask-image:linear-gradient(transparent,#000 22px);mask-image:linear-gradient(transparent,#000 22px)}.rm__logs{padding:18px 0 4px}
-.rm__msg{width:fit-content;max-width:270px;margin-bottom:8px;padding:9px 14px;box-sizing:border-box;border-radius:18px;background:var(--say);color:var(--on-say);font-size:var(--t16);line-height:1.5}.rm__msg.is-me{margin-left:auto;background:var(--pr-ink);color:var(--pr-bg)}
+.rm__log{position:absolute;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:3;width:auto;-webkit-mask-image:linear-gradient(transparent,#000 22px);mask-image:linear-gradient(transparent,#000 22px)}.rm__logs{padding:18px 4px 8px}
+.rm__msg{width:fit-content;max-width:270px;margin-bottom:8px;padding:9px 14px;box-sizing:border-box;border-radius:18px;position:relative;font-size:var(--t16);line-height:1.5}.rm__msg.is-me{margin-left:auto}
 .rm__opts{width:auto;height:60px;margin:0 -16px 2px;pointer-events:auto}.rm__optr{display:flex;flex-direction:row;padding:6px 8px 10px 16px}
-.rm__opt{flex:none;height:44px;line-height:44px;margin-right:8px;padding:0 15px;border-radius:22px;background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t15);font-weight:600;white-space:nowrap}.rm__opt.is-fin{background:var(--pr-acc);color:var(--on-fin)}
+.rm__opt{flex:none;height:44px;line-height:41px;margin-right:8px;padding:0 13.5px;border-radius:22px;font-size:var(--t15);font-weight:600;white-space:nowrap}.rm__opt.is-fin{background:var(--pr-acc);color:var(--on-fin)}
 .rm__btn.is-hint,.rm__opt.is-hint{animation:rmPulse 1.2s ease-in-out infinite}.rm__btn.is-wait{opacity:.55}
 @keyframes rmPulse{50%{transform:scale(1.03);box-shadow:0 0 0 5px rgba(255,138,43,.6)}} /* ds-ok 提示的橙圈，--hot 调淡 */
 /* 示范 */
@@ -57,11 +58,11 @@
 .rm__part.is-now{box-shadow:0 0 0 3px var(--pr-acc);animation:rmNow 1.5s ease-in-out infinite}
 .rm__asks{height:44px;pointer-events:auto}.rm__asks.is-up{margin-bottom:10px}
 /* 到站：排在饼干和零件中间，不加高，不压它的脚 */
-.rm__asks.is-in{flex:1;width:0;margin-right:10px;overflow:hidden}.rm__asks.is-in .rm__ask{padding:0 12px}
+.rm__asks.is-in{flex:1;width:0;margin-right:10px;overflow:hidden}.rm__asks.is-in .rm__ask{padding:0 10.5px}
 /* 窄屏：头一句放得下整句 */
-.is-slim .rm__slot{margin-right:6px}.is-slim .rm__asks.is-in{margin-right:6px}.is-slim .rm__asks.is-in .rm__ask{padding:0 7px}
+.is-slim .rm__slot{margin-right:6px}.is-slim .rm__asks.is-in{margin-right:6px}.is-slim .rm__asks.is-in .rm__ask{padding:0 5.5px}
 .rm__row{display:flex;flex-direction:row}
-.rm__ask{flex:none;height:44px;line-height:44px;margin-right:8px;padding:0 16px;border-radius:var(--r);background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t14);white-space:nowrap}
+.rm__ask{flex:none;height:44px;line-height:41px;margin-right:8px;padding:0 14.5px;border-radius:var(--r);font-size:var(--t14);white-space:nowrap}
 .rm__btn{height:50px;line-height:50px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:var(--t15h);font-weight:600;text-align:center;pointer-events:auto}
 .rm--paper .rm__btn{border-radius:4px}.rm__foot>.rm__btn.is-go{margin:0 16px 16px}.is-arrive .rm__tray{margin-bottom:4px}
 .rm__btn.is-ink{background:var(--pr-ink);color:var(--pr-bg)}.rm__btn.is-hold{height:64px;line-height:64px;border-radius:32px;color:var(--pr-sky);font-size:var(--t18);font-weight:700}.rm--paper .rm__btn.is-hold{border-radius:8px}.rm .rm__btn.is-down{background:var(--hot);color:var(--on-hot);transform:scale(.97);animation:none}

@@ -58,7 +58,7 @@ test('有循环的组件：页面藏起来挂上 away，回来摘掉，根节点
       delete require.cache[js];
       require(js);
       assert.equal(def.data.away, false, home);
-      const c = { ...def.methods, data: { ...def.data }, setData(q) { Object.assign(this.data, q); } };
+      const c = { ...Object.assign({}, ...(def.behaviors || []).map((b) => b && b.methods)), ...def.methods, data: { ...def.data }, setData(q) { Object.assign(this.data, q); } };
       def.pageLifetimes.hide.call(c);
       assert.equal(c.data.away, true, home);
       def.pageLifetimes.show.call(c);
