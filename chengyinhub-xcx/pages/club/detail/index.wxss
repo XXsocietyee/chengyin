@@ -446,11 +446,6 @@ page { background: var(--cy-bg-page); }
   color: var(--club-text);
   margin-bottom: var(--cy-space-2-5);
 }
-.overview-empty {
-  font-size: var(--cy-font-label);
-  color: var(--club-text-muted);
-  padding: var(--cy-space-2) 0;
-}
 .governance-actions { display: flex; align-items: center; gap: var(--cy-space-2); margin-top: var(--cy-space-2); }
 .governance-action {
   min-height: var(--cy-btn-h); display: inline-flex; align-items: center;

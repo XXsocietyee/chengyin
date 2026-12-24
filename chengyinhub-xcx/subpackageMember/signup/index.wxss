@@ -184,10 +184,7 @@
 .signup-scrim.wmask { background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.35) 35%, rgba(0,0,0,.82) 78%, #050505 100%); } /* ds-ok */
 .wl-nav { position: fixed; left: var(--cy-page-x); right: var(--cy-page-x); z-index: 95; height: 88rpx; display: flex; align-items: center; gap: var(--cy-space-3); }
 /* r3-visual:左对齐大标题 + 右侧「+」与本人头像(refs4/ticket-holder-frames 顶栏结构) */
-.wl-nav__b { flex: 1; min-width: 0; font-size: 44rpx; font-weight: 700; letter-spacing: 1rpx; color: #fff; } /* ds-ok: 压在用户照片模糊底上,不随主题翻转 */
-.wl-nav__add { width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; color: #fff; } /* ds-ok */
-.wl-nav__add cy-icon { width: 64rpx; height: 64rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.18); backdrop-filter: blur(20rpx); -webkit-backdrop-filter: blur(20rpx); } /* ds-ok */
-.wl-nav__me { width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; }
+.wl-nav__b { flex: 1; min-width: 0; font-size: 44rpx; font-weight: 700; letter-spacing: 1rpx; color: #fff; }
 /* peek 卡带(业主批准 motion-components 原型第 1 节):卡带铺满屏宽,居中卡 577×865 左右各让出 86.5rpx;
    邻卡缩 .86、朝中心转 18°、间距 24 ⇒ 每侧露 62rpx。逐卡 transform 由 deck.wxs 写行内样式,下面的 --p / --n 是它接手前与减动效的静止位。 */
 .deck { position: fixed; left: 0; right: 0; top: calc(50vh - 414rpx); top: max(calc(50vh - 414rpx), 290rpx); height: 865rpx; z-index: 2; }
@@ -297,8 +294,6 @@
 .wl-start { transition: var(--cy-tr-press); }
 
 /* 细节打磨二期 L1/L5/L7 */
-.wl-nav__add { transition: var(--cy-tr-press); }
-.wl-nav__me { transition: var(--cy-tr-press); }
 .wc__qr-tip { transition: var(--cy-tr-press); }
 .team-entry { transition: var(--cy-tr-press); }
 .signup--reduced .cy-img-fade { transition: none; } /* motion-1118 v2:App 内减少动效时票卡封面直接落地 */

@@ -75,19 +75,6 @@ page{ background: var(--cy-bg-page);}
   color: var(--cy-text-body);
 }
 
-.topic .slide1 .slide-txt .jt {
-  margin-top: var(--cy-space-8);
-}
-
-.topic .slide1 .slide-txt .jt image {
-  width: 43rpx;
-  height: 41rpx;
-  -webkit-animation: bounceDown 4s linear infinite;
-  -moz-animation: bounceDown 4s linear infinite;
-  -o-animation: bounceDown 4s linear infinite;
-  animation: bounceDown 4s linear infinite;
-}
-
 /* ==================== 顶部导航栏样式 ==================== */
 .topbar {
   position: fixed;
@@ -230,17 +217,6 @@ page{ background: var(--cy-bg-page);}
   }
 }
 
-/* 调整吸顶标签栏的样式 */
-.sticky-tab-wrapper .tab2 {
-  margin: 0;
-  height: 90rpx;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--cy-bg-card);
-  
-}
-
 /* .sticky-tab-wrapper .tab2 .li 已归一至 .cy-tabs__item(吸顶态容器样式 .sticky-tab-wrapper .tab2 保留) */
 
 /* 页面内的标签栏样式 */
@@ -288,11 +264,6 @@ page{ background: var(--cy-bg-page);}
 /* 修复吸顶后内容被遮挡的问题 */
 .sticky-tab-wrapper.sticky ~ .slide1 {
   margin-top: calc(90rpx + var(--statusBarHeight, 0px) + var(--navBarHeight, 44px)); /* ds-ok: 90rpx=吸顶tab高,尺寸值非留白间距 */
-}
-
-/* 事实卡是第二屏首项；tab 吸顶后要为它留出真实占位，否则第一排章节/用时会被吸顶层盖住。 */
-.sticky-tab-wrapper.sticky ~ .slide2 .statbar {
-  margin-top: calc(90rpx + var(--statusBarHeight, 0px) + var(--navBarHeight, 44px)); /* ds-ok: 与既有吸顶层高度同源 */
 }
 
 /* 原有的主题内容样式 */
@@ -393,13 +364,6 @@ page{ background: var(--cy-bg-page);}
   line-height: 40rpx;
 }
 
-.topic-beta__note {
-  flex: 1;
-  min-width: 0;
-  color: var(--cy-color-text-secondary);
-  font-size: var(--cy-type-caption);
-}
-
 .topic-beta__action {
   flex: none;
 }
@@ -426,17 +390,6 @@ page{ background: var(--cy-bg-page);}
   white-space: nowrap;
 }
 
-.topic-attribution {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--cy-space-1-5);
-  min-width: 0;
-  /* 无分类 chip 时覆盖行只剩这一个孩子,space-between 会把它推去左边;稿要求发起人恒靠右 */
-  margin-left: auto;
-}
-
 .topic-attribution__item {
   display: flex;
   flex: 0 1 auto;
@@ -448,21 +401,6 @@ page{ background: var(--cy-bg-page);}
   box-sizing: border-box;
   border-radius: var(--cy-radius-pill);
   background: var(--cy-color-bg-glass);
-}
-
-/* 2026-09-05:人物那半随「合作者」一起删了(见 index.wxml 的说明),
-   __avatar 的两条规则跟着清掉,只留承接俱乐部那半用的 __icon。 */
-.topic-attribution__icon {
-  width: 40rpx;
-  height: 40rpx;
-  flex-shrink: 0;
-}
-
-.topic-attribution__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--cy-color-text-primary);
 }
 
 /* 移交按钮(仅 isOwner)独占一行,不挤进覆盖行 */
@@ -478,105 +416,6 @@ page{ background: var(--cy-bg-page);}
   color: var(--cy-color-text-secondary);
   font-size: var(--cy-type-caption);
   line-height: var(--cy-leading-normal);
-}
-
-.topic-attribution__value {
-  min-width: 0;
-  /* 长昵称截断上限:约 15 个 16rpx 字,保证 pill 不吃满整行、左侧分类 chip 仍有位置 */
-  max-width: 240rpx;
-  color: var(--cy-color-text-primary);
-  font-size: var(--cy-type-label);
-  line-height: var(--cy-leading-normal);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.topic .det1 .cont .row2 {
-  color: var(--cy-text-inverse);
-  padding: var(--cy-space-4) var(--cy-page-x) var(--cy-space-2-5) var(--cy-page-x);
-  box-sizing: border-box;
-  align-items: flex-end;
-}
-
-.topic .det1 .cont .row2 .col1 .tit {
-  font-size: var(--cy-font-title);
-  font-weight: bold;
-}
-
-.topic .det1 .cont .row2 .col1 .desc {
-  color: var(--cy-text-secondary);
-  font-size: var(--cy-font-caption);
-  margin-top: var(--cy-space-2);
-  line-height: var(--cy-leading-normal);
-}
-
-.topic .det1 .cont .row2 .col2 {
-  width: 200rpx;
-  margin-left: 110rpx; /* ds-ok: 量表外遗留值,复核保留(既有布局/图文对齐值) */
-}
-
-.topic .det1 .cont .row2 .col2 .user image {
-  width: 55rpx;
-  height: 55rpx;
-  border-radius: 50%;
-  margin-right: calc(var(--cy-space-3-5) * -1);
-}
-
-.topic .det1 .cont .row2 .col2 .user .num {
-  width: 55rpx;
-  height: 55rpx;
-  background: var(--cy-bg-card);
-  color: var(--cy-accent);
-  font-weight: 400;
-  font-size: var(--cy-font-caption);
-  border-radius: 50%;
-  border: 2rpx solid #000000;
-}
-
-.topic .det1 .cont .row2 .col2 .user .txt {
-  margin-left: var(--cy-space-2-5);
-}
-
-/* ⚠️ 生效的是这条(比下面那条 .row3 优先级高)。原先只改 .row3 等于没改：
-   8-05 起深色域 --cy-text-inverse=#0A0A0A，压半透黑蒙层就是黑字黑底整条隐身。 */
-.topic .det1 .cont .row3 {
-  padding: var(--cy-space-4) var(--cy-page-x);
-  box-sizing: border-box;
-  color: var(--cy-text-title);
-  background: var(--cy-bg-elevated);
-  overflow-x: auto;
-}
-
-.topic .det1 .cont .row3 .li {
-  min-width: 140rpx;
-  padding: 0 var(--cy-space-3-5);
-  flex-shrink: 0;
-  font-size: var(--cy-font-caption);
-  text-align: center;
-  position: relative;
-}
-
-.topic .det1 .cont .row3 .li .num {
-  font-weight: bold;
-  margin: var(--cy-legacy-10) 0;
-  font-size: var(--cy-font-title);
-}
-
-.topic .det1 .cont .row3 .li::after {
-  content: "";
-  width: 2rpx;
-  height: 46rpx;
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-  /* 同下方 .row3 .li::after：白 .3 在浅色域是白底白线，看不见 */
-  background: var(--cy-color-border-strong);
-}
-
-.topic .det1 .cont .row3 .li:last-child::after {
-  display: none;
 }
 
 .topic .det-type {
@@ -596,36 +435,6 @@ page{ background: var(--cy-bg-page);}
   padding: 0 var(--cy-legacy-14);
 }
 
-.topic .det3 .cont2 {
-  padding: var(--cy-space-3-5) 0;
-  /*border-bottom: 2rpx solid rgba(24, 24, 24, 0.2);*/
-}
-
-.topic .det3 .cont2 .fl .icon {
-  margin-right: var(--cy-space-4);
-}
-
-.topic .det3 .cont2 .fl .icon image {
-  width: 48rpx;
-  height: 48rpx;
-}
-
-.topic .det3 .cont2 .fl .tit {
-  color: var(--cy-brand);
-  font-weight: bold;
-  font-size: var(--cy-font-body);
-}
-
-.topic .det3 .cont2 .jt {
-  flex-shrink: 0;
-  margin-left: var(--cy-space-2);
-}
-
-.topic .det3 .cont2 .jt image {
-  width: var(--cy-space-1-5);
-  height: var(--cy-space-2-5);
-}
-
 .topic .det4 .tab2 {
   margin-bottom: var(--cy-space-4);
 }
@@ -639,10 +448,6 @@ page{ background: var(--cy-bg-page);}
 .topic .det5 .list .li .item .tit {
   font-size: var(--cy-font-body);
   margin: var(--cy-space-1) 0;
-}
-
-.topic .det5 .list .li .item .desc {
-  font-size: var(--cy-font-label);
 }
 
 .topic .det6 .row1 {
@@ -806,50 +611,6 @@ page{ background: var(--cy-bg-page);}
   overflow: hidden;
 }
 
-.david_tgb_con_3s {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cy-space-1-5) var(--cy-space-2-5);
-  margin: var(--cy-space-3-5) 0 var(--cy-legacy-10) 0;
-}
-
-.david_tgb_con_3s_li {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-body);
-}
-
-.david_tgb_con_3s_li cy-icon {
-  flex-shrink: 0;
-  margin-right: var(--cy-legacy-6);
-}
-
-.chart-attr {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cy-space-1-5) var(--cy-space-2-5);
-}
-
-.chart-attr .dd {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  color: var(--cy-color-text-secondary);
-  font-size: var(--cy-type-caption);
-}
-
-.chart-attr .dd cy-icon {
-  flex-shrink: 0;
-  margin-right: var(--cy-legacy-6);
-}
-
-.topic-list .list .li .item .item-box1 {
-  padding: var(--cy-legacy-10);
-  min-height: 160rpx;
-}
-
 .topic .det5 .scroll-list .li {
   position: relative;
 }
@@ -867,58 +628,6 @@ page{ background: var(--cy-bg-page);}
   margin: 0 auto;
 }
 
-.row3 {
-  padding: var(--cy-space-2-5) 0;
-  box-sizing: border-box;
-  /* 8-05 起深色域 --cy-text-inverse=#0A0A0A(白底反色字),配深底=黑字黑底整条隐身;
-     这里要的是「灰底白字」:elevated 灰保证压黑底可见 */
-  color: var(--cy-text-title);
-  background: var(--cy-bg-elevated);
-  overflow-x: auto;
-}
-
-.row3 .li {
-  min-width: 140rpx;
-  padding: 0 var(--cy-space-3-5);
-  flex-shrink: 0;
-  font-size: var(--cy-font-caption);
-  text-align: center;
-  position: relative;
-}
-
-.li .num {
-  font-weight: bold;
-  margin: var(--cy-legacy-10) 0;
-  font-size: var(--cy-font-title);
-}
-
-.rating-stars {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 24rpx;
-}
-
-.row3 .li .rating-stars cy-icon {
-  margin: 0 var(--cy-space-1);
-}
-
-.row3 .li::after {
-  content: "";
-  width: 2rpx;
-  height: 56rpx;
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-  /* 走 token 而不是白 .3：白 .3 在浅色域是白底白线，整条分隔看不见 */
-  background: var(--cy-color-border-strong);
-}
-
-.row3 .li:last-child::after {
-  display: none;
-}
-
 .david_sti {
   margin: var(--cy-space-4) 0 var(--cy-space-2-5) var(--cy-space-3);
 }
@@ -932,18 +641,6 @@ page{ background: var(--cy-bg-page);}
 
 .davidxfxi:last-of-type {
   border-bottom: 0;
-}
-
-.davidomxi {
-  overflow: hidden;
-  padding: 0 var(--cy-page-x) var(--cy-legacy-10) var(--cy-page-x);
-  margin-bottom: var(--cy-space-4);
-  border-bottom: 2rpx solid rgba(0, 0, 0, .1);
-}
-
-.davidomxi:last-of-type {
-  border-bottom: 0;
-  margin-bottom: 0;
 }
 
 .topic-story-paywall {
@@ -1071,23 +768,11 @@ button::after {
   width: 100%;
   height: 100%;
 }
-.route-map-tip {
-  position: absolute;
-  left: var(--cy-space-2);
-  bottom: var(--cy-space-2);
-  padding: var(--cy-legacy-6) var(--cy-space-2);
-  font-size: var(--cy-font-caption);
-  color: #fff;
-  background: rgba(0, 0, 0, 0.45);
-  border-radius: var(--cy-radius-md);
-}
 
 /* M2 自玩票双 SKU 次按钮描边样式已下线(selfplay-2nd/is-locked 全站无引用) */
 
 /* 节点缩略图「N图」角标(节点多图时) */
 .item-pic{ position: relative; }
-.item-pic-badge{ position: absolute; right: var(--cy-legacy-6); bottom: var(--cy-legacy-6); padding: 0 var(--cy-legacy-10); height: 30rpx; line-height: 30rpx;
-  border-radius: 15rpx; background: rgba(0,0,0,.6); color: #fff; font-size: var(--cy-type-micro); } /* ds-ok: 图片压角标既有配色,本次只动字号 */
 
 /* cy-sheet 收编 voteShow(评价路线):保留 .pop pop-vote 内层类,全局 common.wxss 的 .pop-vote 后代尺寸
  * (textarea 260/缩略图 208/上传图标 104/3列网格)照常;页级降级 .pop-vote 自身 chrome + 去 .pop-cont 横向 padding(面板已 --cy-page-x) */
@@ -1146,34 +831,6 @@ button::after {
   box-sizing: border-box;
 }
 
-/* 播放/暂停键:品牌紫在此是「强调/进行中」语义,不是页面主 CTA(全局规范 §3.7 铁律 1) */
-.topic-audio__btn {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--cy-space-6);
-  height: var(--cy-space-6);
-  border-radius: 50%;
-  background: var(--cy-accent);
-  color: var(--cy-text-inverse);
-  font-size: var(--cy-font-body);
-}
-.topic-audio__pause { font-size: var(--cy-type-micro); font-weight: 700; }
-
-.topic-audio__main { flex: 1; }
-
-.topic-audio__title {
-  font-size: var(--cy-font-body);
-  color: var(--cy-text-title);
-}
-
-.topic-audio__meta {
-  margin-top: var(--cy-space-1);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
-}
-
 /* ── 探店日场次卡(det5 内,isExplore 时替代「阵容」花名册)── */
 .sess {
   display: flex;
@@ -1195,37 +852,7 @@ button::after {
 
 /* 减少动态效果:吸顶标签栏的滑入是整条位移,直接到位;吸顶本身与配色照常,反馈不归零。 */
 .topic--reduced .sticky-tab-wrapper.sticky { animation: none; }
-
-/* M2 自玩通行证确认弹层内容 */
-.topic-selfplay__body { display: flex; flex-direction: column; gap: var(--cy-space-3); text-align: left; }
-.topic-selfplay__text { font-size: var(--cy-font-body); color: var(--cy-color-text-secondary); line-height: 1.5; }
-.topic-selfplay__err { display: flex; justify-content: space-between; gap: var(--cy-space-2); font-size: var(--cy-font-caption); color: var(--cy-color-status-danger); }
-.topic-selfplay__hint { font-size: var(--cy-font-caption); color: var(--cy-color-text-secondary); }
-.topic-selfplay__err-act { color: var(--cy-color-text-primary); text-decoration: underline; flex: none; }
 /* 站点卡(稿 214:568,与商家浅色版 181:715 同结构、取玩家域深色 token) */
-.node-card {
-  margin-top: var(--cy-space-3);
-  border-radius: var(--cy-radius-lg);
-  background: var(--cy-bg-card);
-  overflow: hidden;
-}
-.node-card-cover { position: relative; }
-.node-card-img {
-  display: block;
-  width: 100%;
-  height: 320rpx;
-  background: var(--cy-bg-card-2);
-}
-.node-card-tag {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: var(--cy-space-2) var(--cy-space-4);
-  background: var(--cy-comp-scrim);
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-inverse);
-}
 .node-card-foot {
   display: flex;
   flex-direction: column;
@@ -1233,31 +860,9 @@ button::after {
   gap: var(--cy-space-3);
   padding: var(--cy-space-3) var(--cy-space-4);
 }
-.node-card-address {
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
-  line-height: 1.5;
-  word-break: break-all;
-}
-.node-card-who {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-}
 .node-card-name {
   font-size: var(--cy-font-subtitle);
   color: var(--cy-text-title);
-}
-.node-card-place {
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
-}
-.node-card-more {
-  margin-left: var(--cy-space-2);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
 
 /* 稿 214:384「阵容/商家」:横滑人物卡 —— 圆头像 + 名字 + 角色。
@@ -1431,7 +1036,6 @@ button::after {
 .dock-cta { position: fixed; z-index: 60; box-sizing: border-box; border-radius: 999rpx; display: flex; align-items: center; justify-content: center; padding: 0 32rpx; /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
   font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-color-action-primary-fg); background: var(--cy-color-action-primary-bg);
   box-shadow: 0 12rpx 40rpx rgba(0, 0, 0, .45); /* ds-ok:浮层投影 */ }
-.dock-cta.is-merged { opacity: 0; pointer-events: none; } /* 落进详情底栏主按钮后让位给它 */
 .dock-fav { position: fixed; z-index: 120; box-sizing: border-box; border-radius: 999rpx; display: flex; align-items: center; justify-content: center; /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
   color: var(--cy-color-text-primary); background: rgba(0, 0, 0, .25); /* ds-ok:与微信胶囊同款半透明底 */
   border: 1rpx solid rgba(255, 255, 255, .25); /* ds-ok:微信胶囊描边 */ }
@@ -1532,7 +1136,6 @@ button::after {
   -webkit-backdrop-filter: blur(var(--cy-comp-nav-fade-blur-deep));
   backdrop-filter: blur(var(--cy-comp-nav-fade-blur-deep));
 }
-.sticky-tab-wrapper .tab2.ttabs { height: 92rpx; padding: 0; }
 .ttabs__b { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 29rpx; color: #8E8E93; transition: var(--cy-tr-release), color .2s; } /* ds-ok */
 .tab2.ttabs { border-bottom: 0; }
 .ttabs__b.on { color: #fff; font-weight: 600; } /* ds-ok */
@@ -1686,7 +1289,6 @@ button::after {
 .topic .route-top { padding: 0; }
 .topic .rmap { height: 346rpx; margin-top: 23rpx; border-radius: 27rpx; overflow: hidden; position: relative; background: #15171b; } /* ds-ok */
 .topic .rmap .route-map { width: 100%; height: 100%; }
-.topic .rmap .route-map-tip { position: absolute; left: 15rpx; bottom: 12rpx; font-size: var(--cy-type-micro); padding: 4rpx 12rpx; border-radius: 10rpx; background: rgba(0,0,0,.55); color: rgba(255,255,255,.7); } /* ds-ok */
 .topic .route-note { display: flex; gap: 19rpx; align-items: flex-start; margin: 23rpx 0 0; padding: 23rpx 27rpx; border-radius: 27rpx; background: #1C1C1E; font-size: 25rpx; line-height: 1.55; } /* ds-ok */
 .topic .route-note__k { flex: none; margin-top: 2rpx; font-size: 21rpx; font-weight: 700; padding: 6rpx 15rpx; border-radius: 15rpx; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .topic .route-note--city .route-note__k { background: #5B9BFF; color: #000; } /* ds-ok: 固定路线蓝底(业主 12-11:少用橙,城市定向=蓝) */
@@ -1847,9 +1449,6 @@ button::after {
 .topic .det1 .bgt-swiper.cy-img-ph { background: radial-gradient(ellipse 90% 80% at 30% 20%, var(--cy-color-bg-raised), transparent 70%), linear-gradient(160deg, var(--cy-color-play-surface-subtle), var(--cy-color-play-surface-solid)); }
 /* 未解锁章节预告:介绍可读,封面压暗,右上锁标 */
 .topic .story-cc.is-locked .story-cc__img { filter: brightness(.72); }
-
-/* 地图底部说明:单行不换行,抬高避开地图自带标识 */
-.topic .rmap .route-map-tip { bottom: 56rpx; max-width: calc(100% - 30rpx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 /* 章节导读:最多三行 */
 .topic .story-cc__x { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 

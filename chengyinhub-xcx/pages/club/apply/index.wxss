@@ -27,12 +27,6 @@ page { background: var(--cy-bg-page); }
 }
 .prog__seg.on { background: var(--cy-color-text-primary); }
 
-.eyebrow {
-  display: flex; align-items: flex-end; height: 56rpx;
-  padding: 0 var(--cy-page-x);
-  font-size: var(--cy-font-label); color: var(--cy-text-secondary);
-}
-
 /* ===== 字段:标签 + 深色输入槽 ===== */
 .field { padding-top: var(--cy-space-5); }
 .field.mt { padding-top: var(--cy-space-6); }

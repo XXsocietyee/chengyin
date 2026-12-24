@@ -298,14 +298,6 @@
   color: var(--cy-color-text-inverse);
 }
 
-.coop-sub {
-  display: block;
-  margin-top: var(--cy-space-1);
-  font-size: var(--cy-type-label);
-  color: var(--cy-color-text-inverse);
-  opacity: 0.85;
-}
-
 /* 这一颗才让整块图读成「入口」而不是海报 */
 .coop-btn {
   position: absolute;

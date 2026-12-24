@@ -445,16 +445,6 @@
 }
 
 /* ===== 接下来:虚线时间轴 ===== */
-.tl-item { display: flex; gap: var(--cy-space-3); }
-.tl-dot {
-  width: 16rpx;
-  height: 16rpx;
-  border-radius: 50%;
-  background: var(--cy-text-title);
-  flex: none;
-}
-.tl-body { flex: 1; min-width: 0; padding-bottom: var(--cy-space-3-5); }
-.tl-item:last-child .tl-body { padding-bottom: 0; }
 
 /* ===== 开场前要准备 ===== */
 .prep-label {
@@ -692,13 +682,6 @@
   background: var(--cy-text-title);
   color: var(--cy-btn-solid-fg);
   font-weight: 600;
-}
-.drun {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--cy-space-2);
-  margin: var(--cy-space-4) 0 var(--cy-space-2);
 }
 .dempty {
   padding: var(--cy-space-6) var(--cy-space-3);

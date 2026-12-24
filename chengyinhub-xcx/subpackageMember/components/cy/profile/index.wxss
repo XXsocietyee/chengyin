@@ -480,12 +480,6 @@
 .post-composer-ph { font-size: calc(28rpx * var(--cy-type-scale)); color: var(--cy-color-text-secondary); } /* ds-ok: Threads 统一 28rpx 正文 */
 .post-composer-tools { display: flex; align-items: center; gap: var(--cy-space-5); padding-top: var(--cy-space-3); }
 .post-composer-ico { flex: none; color: var(--cy-color-text-primary); }
-.pc-post {
-  background: transparent; border: none;
-  border-radius: 0; padding: var(--cy-space-3) var(--cy-space-1); margin-bottom: var(--cy-space-1);
-  border-bottom: 1rpx solid var(--cy-color-border-subtle);
-}
-.pc-post:last-child { border-bottom: none; }
 
 /* 资料 */
 /* 门店 AI 形象卡(npc_profile scope 2 门店分身)。像素素材放大必须关插值,否则 64px 的图拉到 128rpx

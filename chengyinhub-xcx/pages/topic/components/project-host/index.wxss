@@ -237,9 +237,6 @@
   background: var(--cy-bg-card-2);
 }
 
-
-.tl-item:last-child .tl-body { padding-bottom: 0; }
-
 .prep + .todos {
   margin-top: var(--cy-space-2-5);
   padding-top: var(--cy-space-2-5);
@@ -289,8 +286,6 @@
   color: var(--cy-text-secondary);
   line-height: var(--cy-leading-normal);
 }
-
-.mch + .mch { border-top: 1rpx solid var(--cy-border-card); }
 
 /* ===== 抽屉内容 =====
    ⚠️ 必须放在父组件里,不能放 project-drawer:内容是 slot 传进去的,
@@ -478,13 +473,6 @@
   background: var(--cy-text-title);
   color: var(--cy-btn-solid-fg);
   font-weight: 600;
-}
-.drun {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--cy-space-2);
-  margin: var(--cy-space-4) 0 var(--cy-space-2);
 }
 .dempty {
   padding: var(--cy-space-6) var(--cy-space-3);

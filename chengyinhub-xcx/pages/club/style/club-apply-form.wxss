@@ -20,7 +20,6 @@
 
 
 /* chips */
-.chips { display: flex; flex-wrap: wrap; gap: var(--cy-legacy-18); padding: var(--cy-space-3-5) var(--cy-space-3-5); }
 .chip {
   padding: 16rpx var(--cy-space-4); border-radius: var(--cy-radius-lg);
   background: rgba(120,120,128,0.12); color: var(--cy-text-title);

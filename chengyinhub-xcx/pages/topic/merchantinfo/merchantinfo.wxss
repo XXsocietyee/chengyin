@@ -13,15 +13,6 @@ page {
 }
 
 /* ===== 顶栏 ===== */
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: var(--cy-bg-page);
-}
-.topbar .navBar {
-  position: relative;
-}
 /* 页面基础样式 */
 .topic .slide1 {
   height: 100vh;
@@ -157,94 +148,6 @@ page {
 }
 
 /* ==================== 顶部导航栏样式 ==================== */
-.topic .topbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  z-index: 100;
-  background: transparent;
-  transition: background-color var(--cy-dur) var(--cy-ease);
-}
-
-.topic .topbar.solid {
-  background: var(--cy-bg-card);
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);
-}
-
-.topic .topbar .statusBar.trans {
-  background: transparent;
-  transition: background-color var(--cy-dur) var(--cy-ease);
-}
-
-.topic .topbar.solid .statusBar.trans {
-  background: var(--cy-bg-card);
-}
-
-.topic .topbar .titBar.trans {
-  background: transparent;
-  transition: background-color var(--cy-dur) var(--cy-ease);
-}
-
-.topic .topbar.solid .titBar.trans {
-  background: var(--cy-bg-card);
-}
-
-.topic .topbar .titBar {
-  padding: 0 var(--cy-space-3-5);
-  box-sizing: border-box;
-}
-
-.topic .topbar .titBar .back button {
-  width: 66rpx;
-  height: 66rpx;
-  background: rgba(255, 255, 255, 0.5);
-  border-radius: 50%;
-  transition: background-color var(--cy-dur) var(--cy-ease);
-}
-
-.topic .topbar.solid .titBar .back button {
-  background: var(--cy-bg-page);
-}
-
-.topic .topbar .titBar .back button image {
-  width: var(--cy-space-2-5);
-  height: 25rpx;
-}
-
-.sticky-tab-wrapper.sticky {
-  /* 吸顶时的样式 */
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  /* 2026-09-02:同 topic/index —— 原 999 比所有弹窗档都高,吸顶条会压住弹窗。 */
-  z-index: var(--cy-z-sticky);
-  opacity: 1;
-  visibility: visible;
-  height: auto;
-  /*box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);*/
-  animation: tabSlideDown 0.3s ease-out;
-}
-
-.sticky-nav-bar .sticky-back button {
-  width: 66rpx;
-  height: 66rpx;
-  background: var(--cy-bg-page);
-  border-radius: 50%;
-  border: none;
-  padding: 0;
-  margin: 0;
-}
-
-.sticky-nav-bar .sticky-back button::after {
-  border: none;
-}
-
-.sticky-nav-bar .sticky-back button image {
-  width: var(--cy-space-2-5);
-  height: 25rpx;
-}
 
 /* 吸顶动画 */
 @keyframes tabSlideDown {
@@ -258,37 +161,7 @@ page {
   }
 }
 
-/* 调整吸顶标签栏的样式 */
-.sticky-tab-wrapper .tab2 {
-  margin: 0;
-  height: 90rpx;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--cy-bg-card);
-  
-}
-
 /* .sticky-tab-wrapper .tab2 .li 已归一至 .cy-tabs__item(吸顶容器样式保留) */
-
-/* 页面内的标签栏样式 */
-.det4 .page-tab {
-  /* .hidden 只改 opacity/visibility/height */
-  transition: opacity var(--cy-dur) var(--cy-ease), visibility var(--cy-dur) var(--cy-ease), height var(--cy-dur) var(--cy-ease);
-  opacity: 1;
-  visibility: visible;
-  height: auto;
-  overflow: visible;
-}
-
-.det4 .page-tab.hidden {
-  /* 当吸顶标签显示时，页面内的标签隐藏 */
-  opacity: 0;
-  visibility: hidden;
-  height: 0;
-  overflow: hidden;
-  margin-bottom: 0;
-}
 
 /* 确保页面内容在吸顶时有正确的间距 */
 .topic {
@@ -307,11 +180,6 @@ page {
 }
 
 .topic .slide2 { padding-bottom: var(--cy-space-6); background: var(--cy-bg-page); }
-
-/* 修复吸顶后内容被遮挡的问题 */
-.sticky-tab-wrapper.sticky ~ .slide1 {
-  margin-top: calc(90rpx + var(--statusBarHeight, 0px) + var(--navBarHeight, 44px)); /* ds-ok: 90rpx=吸顶tab高,尺寸值非留白间距 */
-}
 
 /* 原有的主题内容样式 */
 /* 方案一优化版 - 增加更多兼容性处理 */
@@ -418,52 +286,6 @@ page {
   backdrop-filter: blur(var(--cy-space-1))
 }
 
-.topic .det1 .cont .row2 {
-  color: var(--cy-text-inverse);
-  padding: var(--cy-space-4) var(--cy-page-x) var(--cy-space-2-5) var(--cy-page-x);
-  box-sizing: border-box;
-  align-items: flex-end;
-}
-
-.topic .det1 .cont .row2 .col1 .tit {
-  font-size: var(--cy-font-title);
-  font-weight: bold;
-}
-
-.topic .det1 .cont .row2 .col1 .desc {
-  color: var(--cy-text-secondary);
-  font-size: var(--cy-font-caption);
-  margin-top: var(--cy-space-2);
-  line-height: var(--cy-leading-normal);
-}
-
-.topic .det1 .cont .row2 .col2 {
-  width: 200rpx;
-  margin-left: 110rpx; /* ds-ok: 量表外遗留值,复核保留(既有布局/图文对齐值) */
-}
-
-.topic .det1 .cont .row2 .col2 .user image {
-  width: 55rpx;
-  height: 55rpx;
-  border-radius: 50%;
-  margin-right: calc(var(--cy-space-3-5) * -1);
-}
-
-.topic .det1 .cont .row2 .col2 .user .num {
-  width: 55rpx;
-  height: 55rpx;
-  background: var(--cy-bg-card);
-  color: var(--cy-accent);
-  font-weight: 400;
-  font-size: var(--cy-font-caption);
-  border-radius: 50%;
-  border: 2rpx solid var(--cy-text-title);
-}
-
-.topic .det1 .cont .row2 .col2 .user .txt {
-  margin-left: var(--cy-space-2-5);
-}
-
 .topic .det-type {
   font-size: var(--cy-font-subtitle);
   font-weight: bold;
@@ -481,35 +303,6 @@ page {
   padding: 0 var(--cy-legacy-14);
 }
 
-.topic .det3 .cont2 {
-  padding: var(--cy-space-3-5) 0;
-}
-
-.topic .det3 .cont2 .fl .icon {
-  margin-right: var(--cy-space-4);
-}
-
-.topic .det3 .cont2 .fl .icon image {
-  width: var(--cy-space-5);
-  height: var(--cy-space-5);
-}
-
-.topic .det3 .cont2 .fl .tit {
-  color: var(--cy-brand);
-  font-weight: bold;
-  font-size: var(--cy-font-body);
-}
-
-.topic .det3 .cont2 .jt {
-  flex-shrink: 0;
-  margin-left: var(--cy-space-2);
-}
-
-.topic .det3 .cont2 .jt image {
-  width: var(--cy-space-1-5);
-  height: var(--cy-space-2-5);
-}
-
 .topic .det4 .browse-tabs { margin-bottom: 0; }
 
 .topic .muban {
@@ -519,29 +312,9 @@ page {
   background: var(--cy-bg-card);
 }
 
-.topic .det5 .list .li .item .icon image {
-  width: 112rpx;
-  height: 112rpx !important;
-  border-radius: 50%;
-}
-
-.topic .det5 .list .li .item .tit {
-  font-size: var(--cy-font-body);
-  margin: var(--cy-space-1) 0;
-}
-
-.topic .det5 .list .li .item .desc {
-  font-size: var(--cy-font-label);
-}
-
 .topic .det6 .row1 {
   margin: var(--cy-space-3-5) 0 0;
   align-items: flex-start;
-}
-
-.topic .det6 .row1 .star {
-  margin-top: var(--cy-space-3-5);
-  margin-bottom: var(--cy-space-2-5);
 }
 
 .topic .det6 .row1 .col1 {
@@ -561,23 +334,6 @@ page {
   height: 37rpx;
 }
 
-.topic .det6 .row1 .col3 button {
-  width: 130rpx;
-  margin-top: var(--cy-space-2-5);
-  height: 66rpx;
-  color: var(--cy-text-title);
-  background: var(--cy-bg-page);
-  border-radius: var(--cy-radius-lg);
-  font-size: var(--cy-font-label);
-  font-weight: 600;
-}
-
-.topic .det6 .row2 {
-  padding-left: var(--cy-space-2);
-  color: var(--cy-text-title);
-  font-size: var(--cy-font-caption);
-}
-
 .topic .det6 .scroll-list {
   margin: var(--cy-space-2-5) 0;
 }
@@ -586,42 +342,6 @@ page {
   margin-left: var(--cy-space-3-5);
   flex-shrink: 0;
   width: 518rpx;
-}
-
-.topic .det6 .scroll-list .li .item {
-  height: 333rpx;
-  background: var(--cy-bg-card);
-  border-radius: 0rpx;
-  border: 2rpx solid var(--cy-color-border-strong);
-  padding: var(--cy-space-3-5) var(--cy-space-2-5);
-  box-sizing: border-box;
-  white-space: nowrap;
-}
-
-.topic .det6 .scroll-list .li .item .col1 .tit {
-  font-size: var(--cy-font-title);
-  font-weight: bold;
-}
-
-.topic .det6 .scroll-list .li .item .col1 .time {
-  color: var(--cy-text-title);
-  margin-top: var(--cy-space-1);
-}
-
-.topic .det6 .scroll-list .li .item .col2 image {
-  width: var(--cy-space-3);
-  height: var(--cy-space-3);
-  margin-left: var(--cy-space-1-5);
-}
-
-.topic .det6 .scroll-list .li .item .item-desc {
-  margin-top: var(--cy-space-2-5);
-  color: var(--cy-text-title);
-  padding: 0 var(--cy-legacy-14);
-  box-sizing: border-box;
-  font-size: var(--cy-font-label);
-  line-height: var(--cy-leading-normal);
-  white-space: normal;
 }
 
 .topic .bm-btn {
@@ -649,70 +369,8 @@ page {
   opacity: 0.88;
 }
 
-.topic .bm-btn2 {
-  padding: var(--cy-space-4) var(--cy-page-x) var(--cy-space-6) var(--cy-page-x);
-  box-sizing: border-box;
-  bottom: 0;
-  z-index: 21;
-}
-
-.topic .bm-btn2 button {
-  width: 100%;
-  height: var(--cy-space-8);
-  background: var(--cy-btn-solid-bg);
-  color: var(--cy-text-inverse);
-  font-size: var(--cy-font-body);
-  border-radius: var(--cy-radius-lg);
-  font-weight: bold;
-}
-
-.topic .bm-btn2 button:hover {
-  opacity: 0.88;
-}
-
 .topic .tabcont {
   padding-bottom: 0;
-}
-
-.david_tgb {
-  margin: var(--cy-space-4) 0 0 0;
-  overflow: hidden;
-}
-
-.david_tgb_con_3s {
-  overflow: hidden;
-  margin: var(--cy-space-3-5) 0 var(--cy-legacy-10) 0;
-}
-
-.david_tgb_con_3s_li {
-  float: left;
-  margin-right: var(--cy-space-2-5);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-body);
-}
-
-.david_tgb_con_3s_li image {
-  width: var(--cy-space-3);
-  height: var(--cy-space-3);
-  vertical-align: top;
-  margin-right: var(--cy-legacy-6);
-  margin-top: var(--cy-space-1);
-}
-
-.topic-list .list .li .item .item-box1 {
-  padding: var(--cy-legacy-10);
-  min-height: 160rpx;
-}
-
-.topic .det5 .scroll-list .li {
-  position: relative;
-}
-
-.topic .det5 .item {
-  background: rgba(79, 79, 79, 0.1);
-  border-radius: var(--cy-radius-lg);
-  padding: var(--cy-space-1-5) var(--cy-legacy-26);
-  text-align: center;
 }
 
 .davidxian {
@@ -747,11 +405,6 @@ page {
   margin-bottom: var(--cy-space-2);
 }
 
-/* 原有的 tab2 样式 */
-.tab2 {
-  margin-bottom: 0;
-}
-
 /* .tab2 .li 已归一至全局 .cy-tabs__item(下划线走 --cy-tabs-accent 经典定向绿) */
 
 /* 修复按钮样式 */
@@ -783,7 +436,6 @@ page {
 }
 .topic .tabcont > .det3 { padding-top: var(--cy-space-3) !important; }
 .topic .tabcont > .det4 { margin-top: 0; }
-.topic .tabcont > .david_tgb { overflow: visible; }
 
 /* 已读到主题后的缺图态由内容撑高，正常封面和加载骨架保留原尺寸。 */
 .topic .slide1.slide1--no-cover { height: auto; }
@@ -831,16 +483,6 @@ page {
 .guide-place-title { font-size: var(--cy-font-body); font-weight: 600; }
 
 /* ==================== 主题弹窗样式 ==================== */
-/* 弹窗背景遮罩 */
-.lightbox {
-  position: fixed;
-  width: 100%;
-  height: 100%;
-  left: 0;
-  top: 0;
-  z-index: 33;
-  background: rgba(0, 0, 0, .5);
-}
 
 /* 弹窗容器 */
 .pop-topic {
@@ -853,26 +495,10 @@ page {
   padding: 0;
 }
 
-/* 关闭线条 */
-.pop-topic .line {
-  width: 56rpx;
-  height: var(--cy-space-1);
-  background: var(--cy-border-line);
-  border-radius: var(--cy-radius-pill);
-  margin: var(--cy-space-1-5) auto var(--cy-space-1-5);
-}
-
 /* 弹窗内容容器 */
 .pop-topic .pop-cont {
   padding: 0;
   box-sizing: border-box;
-}
-
-/* 弹窗标题区域 */
-.pop-topic .pop-tit {
-  font-size: var(--cy-font-subtitle);
-  font-weight: bold;
-  margin: var(--cy-space-4) 0 var(--cy-space-3-5);
 }
 
 /* 主题弹窗顶部区域 */
@@ -986,58 +612,8 @@ page {
 .merchant-chapter-option.check .merchant-chapter-meta {
   color: inherit;
 }
-
-/* 减少动态效果:吸顶标签栏滑入直接到位。 */
-.mi--reduced .sticky-tab-wrapper.sticky { animation: none; }
-
-/* 站点卡(稿 181:715):宽图 + 图底深色带写玩法名,图下写「商家名（地点名）」与导航按钮。 */
-.node-card {
-  margin-top: var(--cy-space-3);
-  border-radius: var(--cy-radius-lg);
-  background: var(--cy-bg-card);
-  overflow: hidden;
-}
-/* 玩法名压在图的底部:稿上是一条通栏深色带,不是图外单独一行 */
-.node-card-foot {
-  display: flex;
-  align-items: center;
-  gap: var(--cy-space-3);
-  padding: var(--cy-space-3) var(--cy-space-4);
-}
-.node-card-name {
-  font-size: var(--cy-font-subtitle);
-  color: var(--cy-text-title);
-}
 /* 命中区不得小于 44px(X12 门禁):圆钮本身照稿是 56rpx 的小胶囊,
    靠 min-width/min-height 把可点范围撑到 88rpx = 44px。 */
-
-/* 稿 181:575「阵容/商家」:横滑人物卡(与玩家版 214:384 同构,浅色域) */
-.lineup { padding: var(--cy-space-5) 0 var(--cy-space-2); }
-.lineup .det-type { margin: 0 var(--cy-page-x) var(--cy-space-3-5) var(--cy-page-x); }
-.lineup-row { white-space: nowrap; padding: 0 var(--cy-page-x); }
-.lineup-card {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  width: 200rpx;
-  padding: var(--cy-space-4) var(--cy-space-2-5);
-  margin-right: var(--cy-space-2-5);
-  border-radius: var(--cy-radius-lg);
-  background: var(--cy-bg-card);
-  vertical-align: top;
-}
-.lineup-name {
-  margin-top: var(--cy-space-2-5);
-  max-width: 100%;
-  font-size: var(--cy-font-body);
-  font-weight: 600;
-  color: var(--cy-text-title);
-}
-.lineup-role {
-  margin-top: var(--cy-space-1);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-muted);
-}
 
 /* 「我在这条路线上的承接」:从选标的弹层搬进正文后,要按正文的卡片语言排,
    不能沿用弹层里那套贴边列表 —— 它现在跟「节点介绍 / 主题介绍」并排。 */

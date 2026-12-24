@@ -34,21 +34,6 @@
 .sx-rich:not(.cy-pressed),
 .tk-editor__delete:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
-.fabu .tab2 {
-  border-top: 2rpx solid var(--cy-border-card);
-  background: var(--cy-bg-card);
-}
-
-.fabu .tab2.steps {
-  padding: 24rpx 38rpx; /* ds-ok: 未被 wxml 引用的历史遗留样式,不渲染,不追求量表精度 */
-}
-
-.fabu .tab2 .step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
 /* 移除时间轴竖线(原 common.wxss 绘制的 ::before / ::after) */
 
 /* 地址弹窗 */
@@ -191,11 +176,6 @@
   color: var(--cy-text-secondary);
 }
 
-.category-name {
-  font-size: var(--cy-font-body);
-  color: var(--cy-text-title);
-}
-
 /* 选中状态样式 */
 .li.selected .item {
   position: relative;
@@ -205,8 +185,6 @@
 }
 
 /* 地址列表样式 */
-
-.topic-list .list{ overflow: hidden;}
 /* 节点行:去掉时间轴预留的左缩进 */
 /* 定高自包含卡片(为 movable-view 铺路) */
 /* 序号 chip:卡片内左上角,正常流(取消 common 的绝对定位与外圈) */
@@ -270,11 +248,6 @@
   padding: 24rpx 24rpx 200rpx 24rpx; /* ds-ok: 底部滚动净空,刻意留白非随手数值 */
   box-sizing: border-box;
   min-height: 100vh;
-}
-
-/* —— 发布前检查弹层(M4·A) —— */
-.pc-actions {
-  margin-top: var(--cy-space-4);
 }
 /* 两颗并排各占一半(E2:全站按钮位置统一) */
 
@@ -766,33 +739,7 @@ page { background: var(--cy-btn-solid-bg); }
    写在宿主节点上(不穿组件内部),与 coop/invite 的 `cy-page-title + .card` 同一手法。 */
 .slopes-info-page cy-page-title + .pd-section-title { padding-top: 0; }
 
-.pd-list {
-  margin: 0 32rpx var(--cy-space-3-5);
-  --cy-comp-card-radius: var(--cy-radius-lg);
-  --cy-comp-card-pad: 0;
-  border-radius: var(--cy-radius-lg);
-  overflow: hidden;
-}
-
 /* 章节级商家承接工作台：独立于整主题商家池，按章节集中配置。 */
-
-.pd-row {
-  min-height: 106rpx;
-  padding: var(--cy-space-2-5) 24rpx;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: var(--cy-legacy-18);
-  border-bottom: 1rpx solid rgba(255,255,255,0.09);
-}
-
-.pd-row:last-child {
-  border-bottom: 0;
-}
-
-.pd-row:active {
-  background: rgba(255,255,255,0.04);
-}
 
 .pd-row-chevron {
   display: flex;
@@ -855,11 +802,6 @@ page { background: var(--cy-btn-solid-bg); }
   padding: var(--cy-space-4) 0 var(--cy-space-6);
   background: transparent;
   box-sizing: border-box;
-}
-
-.slopes-info-page .pd-list switch {
-  transform: scale(.82);
-  transform-origin: right center;
 }
 
 .fabu.slopes .time-label,
@@ -945,10 +887,6 @@ page { background: var(--cy-btn-solid-bg); }
 .theme-topic-editor .pd-row-chevron,
 .theme-topic-editor .slopes-chevron {
   color: var(--cy-color-text-tertiary);
-}
-
-.theme-topic-editor .pd-row:active {
-  background: var(--cy-color-state-pressed);
 }
 
 /* ⚠️ 原来这四条写的是 `.theme-topic-editor .fabu.slopes X`(后代选择器),而
@@ -1059,10 +997,6 @@ page { background: var(--cy-btn-solid-bg); }
    完成态只换序号圈样式与隐藏「去做」,不加进度条(那是被删掉的隐喻)。 */
 
 /* 弹窗内的主题详情:去掉卡片外边距,让它贴合 sheet 自己的内边距 */
-.pd-topic-detail .pd-list {
-  margin-left: 0;
-  margin-right: 0;
-}
 .pd-completion-rule { display: flex; align-items: center; gap: var(--cy-space-2); padding: var(--cy-space-3) var(--cy-space-4); color: var(--cy-color-text-primary); font-size: var(--cy-font-body); }
 .pd-completion-rule__input { width: 120rpx; height: 72rpx; text-align: center; border: 2rpx solid var(--cy-color-border-strong); border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface-subtle); }
 .pd-completion-rule__input.is-error { border-color: var(--cy-color-status-danger); background: var(--cy-color-status-danger-soft); }
@@ -2101,17 +2035,6 @@ page { background: var(--cy-btn-solid-bg); }
   padding: var(--cy-space-4) 0 var(--cy-space-3);
 }
 
-.node-sheet__back {
-  margin-right: auto;
-  width: 88rpx;
-  height: 88rpx;
-  margin-left: calc(var(--cy-space-1) * -1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--cy-color-text-secondary);
-}
-
 /* 外框 88rpx 是触达下限,里面那颗 72rpx 才是稿子画的圆 —— 两者分开,
    缩视觉不缩热区。 */
 .node-sheet__close {
@@ -2125,16 +2048,6 @@ page { background: var(--cy-btn-solid-bg); }
   color: var(--cy-color-text-primary);
   font-size: var(--cy-type-button);
   font-weight: 600;
-}
-
-.node-sheet__close-circle {
-  width: 72rpx;
-  height: 72rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--cy-color-text-secondary);
-  /* ✕纯字形无圆底(2026-09-18 终裁);热区由 .node-sheet__close 88rpx 承担 */
 }
 
 .node-sheet__done {
@@ -2239,16 +2152,6 @@ page { background: var(--cy-btn-solid-bg); }
 
 .node-card__rv.is-empty { color: var(--cy-color-text-tertiary); }
 
-.node-card__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--cy-space-2);
-  margin-top: var(--cy-space-2-5);
-  padding-top: var(--cy-space-2);
-  border-top: 2rpx solid var(--cy-color-border-subtle);
-}
-
 .node-binding { margin-top: var(--cy-space-3); padding-top: var(--cy-space-3); border-top: 2rpx solid var(--cy-color-border-subtle); }
 .node-binding__row { display: flex; align-items: center; gap: var(--cy-space-3); margin-top: var(--cy-space-3); }
 .node-binding__label { font-size: var(--cy-font-label); color: var(--cy-color-text-primary); }
@@ -2273,13 +2176,6 @@ page { background: var(--cy-btn-solid-bg); }
 .pgrid.node-grp-extra { padding-top: var(--cy-space-2); padding-bottom: var(--cy-space-3); }
 .rt-row-input { flex: 1; min-width: 0; text-align: right; font-size: var(--cy-font-body); color: var(--cy-color-text-primary); }
 
-.node-card__addr {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--cy-font-caption);
-  color: var(--cy-color-text-tertiary);
-}
-
 .node-pill {
   flex: none;
   max-width: 60%;
@@ -2300,16 +2196,6 @@ page { background: var(--cy-btn-solid-bg); }
 .node-pill text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .node-pill:active { opacity: 0.7; }
-
-.node-badge {
-  flex: none;
-  padding: var(--cy-legacy-6) var(--cy-space-2);
-  border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-bg-surface-subtle);
-  color: var(--cy-color-text-tertiary);
-  font-size: var(--cy-font-label);
-  font-variant-numeric: tabular-nums;
-}
 
 /* 2026-09-05 按 Figma:删除节点从一行裸红字提成整宽按钮 —— 和删除章节同一档,
    两个「删除 X」在不同弹窗里长得不一样是没道理的。 */
@@ -2380,12 +2266,6 @@ page { background: var(--cy-btn-solid-bg); }
   gap: var(--cy-space-1);
   background: var(--cy-color-action-primary-bg);
   color: var(--cy-color-action-primary-fg);
-}
-
-/* 圆图标位放缩略图/头像时不再是「图标底」,而是图片本身 */
-.node-card__ico--media {
-  overflow: hidden;
-  background: var(--cy-color-bg-surface-subtle);
 }
 
 .pd-pill-thumb {
@@ -2460,8 +2340,6 @@ page { background: var(--cy-btn-solid-bg); }
   padding-bottom: calc(var(--cy-space-4) + env(safe-area-inset-bottom));
 }
 
-.route-mapping-sheet__titlebar { padding-bottom: var(--cy-space-4); }
-
 .route-mapping-card { padding: 0 var(--cy-space-3-5); }
 
 .route-mapping-row {
@@ -2485,18 +2363,6 @@ page { background: var(--cy-btn-solid-bg); }
   color: var(--cy-color-text-primary);
   font-size: var(--cy-font-body);
   font-weight: 700;
-}
-
-.route-mapping-row__hint {
-  display: block;
-  margin-top: var(--cy-legacy-4);
-  color: var(--cy-color-text-tertiary);
-  font-size: var(--cy-font-caption);
-}
-
-.route-mapping-row__picker {
-  flex: 0 1 58%;
-  min-width: 0;
 }
 
 .route-mapping-row__target {
@@ -2817,15 +2683,6 @@ page { background: var(--cy-btn-solid-bg); }
   color: var(--cy-color-text-secondary);
   font-size: var(--cy-font-caption);
   line-height: 1.7;
-}
-
-/* 稿 S36:下一站弹层顶部那句"这一页只决定玩完之后去哪"。 */
-.route-mapping-sheet__note {
-  display: block;
-  padding: 0 var(--cy-space-4) var(--cy-space-3);
-  color: var(--cy-color-text-tertiary);
-  font-size: var(--cy-font-caption);
-  line-height: 1.6;
 }
 
 /* 初始状态复用专业主题配置的浅色卡片与顶栏。 */
