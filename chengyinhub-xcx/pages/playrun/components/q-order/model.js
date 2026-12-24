@@ -218,7 +218,7 @@ function createModel(o) {
   function receipt(r) {
     if (!g.sent) return;
     g.res = { ok: !!r.ok, wrong: r.wrong && r.wrong.length ? r.wrong.map(String) : null, seq: r.seq };
-    g.lag = g.held ? 0.35 : 0; // 被拦在缝前等过才慢慢跟上手；回执来得快就一直贴着手，和网页同一刻到底
+    g.lag = 0; // 回执来得快就一直贴着手，和网页同一刻到底；被拦在缝前等过的，放行那一帧再慢慢跟（tick）
   }
   function fail() {
     if (!g.sent) return;
@@ -308,6 +308,7 @@ function createModel(o) {
         else w.low = null;
         w.far = ty > g.end - h * 0.35;
         if (!g.sent && !g.over && ty > edge()) send();
+        if (g.held && ty <= lim) g.lag = 0.35; // 缝前放行了（结果到了，或者错位的字备好了）：慢慢跟上手，不一帧跳过去
         g.held = ty > lim;
         if (g.held) ty = lim + 5 * (1 - Math.exp(-(ty - lim) / 60)); // 等：手再往下拽，工具只沉一点点
         if (g.lag > 0) {
