@@ -18,7 +18,7 @@ function states(STATES, z) {
       const res = old(r)
       if (r.url === '/api/play/nodes') {
         const c = res.data.chapters[0], at = c.blocks.findIndex((b) => b.type === 'node')
-        c.cover = PIC + 'dream/cover.jpg'; c.blocks.splice(at, 0, { type: 'text', key: 'x1', content: TEXT }, { type: 'image', key: 'p1', url: PIC + 'photo/waitan-river.jpg', altText: '柜台上的照片' }, { type: 'text', key: 'x2', content: '照片背面有一行铅笔字。' })
+        c.cover = PIC + 'sample/counter.jpg'; c.blocks.splice(at, 0, { type: 'text', key: 'x1', content: TEXT }, { type: 'image', key: 'p1', url: PIC + 'sample/postcard.jpg', altText: '柜台上的照片' }, { type: 'text', key: 'x2', content: '照片背面有一行铅笔字。' })
         res.data.nodes.forEach((x) => { x.address = x.address || '中山东一路 12 号' }); c.blocks.filter((b) => b.type === 'node').forEach((b, i) => { b.locationRequired = i > 0 })
       }
       return res

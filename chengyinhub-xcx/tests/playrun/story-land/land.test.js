@@ -30,9 +30,9 @@ test('题淡掉就能点、能滚：外壳开始淡，锁就放开', async (t) =
   const { all } = await land(t, 1, wear('stardust'), 600), at = all.find((x) => !/opacity:0/.test(x.style)).at
   all.filter((x) => x.at >= at + 20).forEach((x) => { const d = JSON.parse(x.data); assert.equal(d.dice.lock, false, x.at + ' 还锁着'); assert.equal(d.quiz.lock, false) })
 })
-test('第一次点站：老站卡一格不出，地图卡一直在原处', async (t) => {
-  const w = await road(wear('stardust')); t.after(() => w.close()); await w.until(() => w.page.data.dice.way, '地图卡'); const f = watch(w); await w.go(); await sleep(60)
-  f.stop().forEach((x) => { assert.deepEqual(x.cards, [], x.at + ' 老站卡'); const d = JSON.parse(x.data); assert.ok(d.dice.way && d.dice.way.stop.id === 9001, x.at + ' 地图卡没了'); assert.equal(d.sheet.show, false) })
+test('第一次点站：老站卡一格不出，「去起点」卡一直在原处、只有这一张', async (t) => {
+  const w = await road(wear('stardust')); t.after(() => w.close()); const start = (d) => d.chapterParas.filter((x) => x.kind === 'gostart').map((x) => String(x.nodeId)); await w.until(() => start(w.page.data).length, '「去起点」卡'); const f = watch(w); await w.go(); await sleep(60)
+  f.stop().forEach((x) => { assert.deepEqual(x.cards, [], x.at + ' 老站卡'); const d = JSON.parse(x.data); assert.deepEqual(start(d), ['9001'], x.at + ' 「去起点」卡没了'); assert.ok(!d.dice.way, x.at + ' 又出了第二张'); assert.equal(d.sheet.show, false) })
 })
 for (const [name, out] of [['题自己那颗返回', (w) => w.shell.onClose()], ['手机的返回键', (w) => w.page.onGameStageBack()]]) test(`没做完关掉（${name}）：顶栏和正文半路就淡回来，不等外壳收完；没有老站卡`, async (t) => {
   const w = await road(wear('stardust')); t.after(() => w.close()); await w.go(); await sleep(60); const f = watch(w); out(w); await w.until(() => !w.page.data.advancedPlay.show, '收完', 4000); await sleep(60)
@@ -48,7 +48,7 @@ test('次数用完、认了，按返回回故事：没有老站卡，进度没�
   const f = watch(w); w.shell.onClose(); await w.until(() => !w.page.data.advancedPlay.show, '收完', 4000); await sleep(60); const l = f.stop(), at = l.findIndex((x) => !/opacity:0/.test(x.style)); flat(l.slice(at), '变了'); assert.equal(l[at].prog, '0/8'); assert.deepEqual(l[at].cards, []); assert.doesNotMatch(l[at].hd, /is-kit/)
 })
 test('到站没送到：进度退回真的数', async (t) => {
-  const w = await road(wear('stardust')); t.after(() => w.close()); await w.go(); await w.give('choice', true); await w.read(); const real = w.page.refreshRouteState; w.page.refreshRouteState = () => real().then(() => true); w.deaf = true; w.shell.onNext()
+  const w = await road(wear('stardust')); t.after(() => w.close()); await w.go(); const real = w.page.refreshRouteState; w.page.refreshRouteState = () => real().then(() => true); w.deaf = true; await w.give('choice', true); await w.read(); w.shell.onNext()
   await w.until(() => !w.page._quizLaid, '放回没做完', 6000); await sleep(30); assert.ok(!w.page.data.dice.sum); assert.equal(w.page.data.dice.near, null); assert.equal(w.page.data.doneCount, 0)
 })
 test('服务器还没回话就点下一站的卡：记着，回来了自己开；中途碰了屏幕就作废', async (t) => {

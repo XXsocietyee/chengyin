@@ -4,8 +4,8 @@ const test = require('node:test'), assert = require('node:assert/strict')
 const { road, sleep, X } = require('./kit.js')
 for (const l of ['stardust', 'paper', 'survival', 'cyber']) test(l + '：第一题以前问定位，背后是故事，问完进度和下一站都对', async (t) => {
   const w = await road({ look: { style: l.toUpperCase(), palette: 'DEFAULT' }, lookClass: 'look--' + l + ' look-dice' }), p = w.page, seen = []; t.after(() => w.close())
-  global.wx.showModal = (m) => { const d = p.data; seen.push({ title: m.title, quiz: !!(w.shell && w.shell.data.on), old: d.sheet.show || d.screen === 'gamePlay' || !!(d.kitStart || {}).show, story: d.chapterFull && d.order === 'read', stop: d.dice.way && d.dice.way.stop.id }); setTimeout(() => m.success({ confirm: true }), 200) }
-  await w.go(); assert.deepEqual(seen, [{ title: '开启定位', quiz: false, old: false, story: true, stop: 9001 }]); assert.equal(p.data.sheet.show, false); assert.equal(p._quizNow.nodeId, '9001'); assert.equal(p.data.doneCount, 0); assert.ok(!p.data.dice.sum)
+  global.wx.showModal = (m) => { const d = p.data; seen.push({ title: m.title, quiz: !!(w.shell && w.shell.data.on), old: d.sheet.show || d.screen === 'gamePlay' || !!(d.kitStart || {}).show, story: d.chapterFull && d.order === 'read', stop: d.dice.way && d.dice.way.stop.id, start: d.chapterParas.filter((x) => x.kind === 'gostart').map((x) => x.nodeId) }); setTimeout(() => m.success({ confirm: true }), 200) }
+  await w.go(); assert.deepEqual(seen, [{ title: '开启定位', quiz: false, old: false, story: true, stop: null, start: [9001] }]); assert.equal(p.data.sheet.show, false); assert.equal(p._quizNow.nodeId, '9001'); assert.equal(p.data.doneCount, 0); assert.ok(!p.data.dice.sum)
   await w.give('choice', true); await w.read(); w.shell.onNext(); await w.until(() => w.done.has(1) && p.data.nodes[0].done, '走完'); await sleep(80); assert.equal(p.data.nextNode.nodeId, 9002); assert.equal(p.data.dice.way.stop.id, 9002); assert.equal(seen.length, 1, '又问了一次')
 })
 test('第二章做完：留在原地往下走，不跳回最上面', async (t) => {
