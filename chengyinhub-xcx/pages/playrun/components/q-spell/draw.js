@@ -191,8 +191,7 @@ function Play(o) {
   function scrub(list) {
     (list || m0.vs).filter((v) => !covered(v)).forEach((v) => {
       if (cy) { m.co.forEach((c) => { const p = c.px[0]; if (c.t0 < 0 && tubeIn([v])(c, B.RW >> 1)) m.touch((p % (B.RW >> 1)) * 2, (p / (B.RW >> 1) | 0) * 2, true); }); return; }
-      for (let k = 0; k < 6 && !covered(v); k++) for (let y = 0.08; y < 1; y += 0.1) m.line(v.x, v.y + B.ch * y, v.x + B.cw, v.y + B.ch * (y + 0.05), true);
-      m.soak(inGap([v]));
+      for (let k = 0; k < 2; k++) for (let y = 0.08; y < 1; y += 0.1) m.line(v.x, v.y + B.ch * y, v.x + B.cw, v.y + B.ch * (y + 0.05), true);
     });
     G.said = false;
     G.idle = now();
