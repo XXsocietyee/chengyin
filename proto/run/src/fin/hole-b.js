@@ -25,9 +25,9 @@
   /* 镜头绕着轴转了多少，到落地正好一整圈 */
   const GT = 4.35, GP = 4.6, gam = t => t < TT ? GT * Math.pow(t / TT, GP) : TAU - (TAU - GT) * Math.pow(1 - clamp((t - TT) / 1150, 0, 1), GT * GP / TT * 1150 / (TAU - GT));
   const K = {deep: curve([[0, 0], [150, 20], [600, 110], [1200, 330], [2000, 1080], [2600, 1540], [3000, 1720], [3400, DP]]), /* 快到的时候喉咙口朝人张开，那圈光才来得及擦着屏幕四边过去 */ rt: curve([[0, 2], [300, 8], [1200, 15], [2200, 27], [3000, RT], [3500, 40], [3740, 120], [3900, 270]]),
-    /* 焦距和离页多远一起收：页面在屏上只会变大 */ foc: curve([[0, L0], [150, 2584], [600, 2512], [1200, 2300], [2000, 1540], [2600, 900], [3000, 610], [3500, 430], [3900, 410], [4100, 430], [4900, 603]]),
+    /* 焦距和离页多远一起收：页面在屏上只会变大 */ foc: curve([[0, L0], [150, 2584], [600, 2495], [1200, 2265], [2000, 1540], [2600, 900], [3000, 610], [3500, 430], [3900, 410], [4100, 430], [4900, 603]]),
     /* 光弯的半径，屏上几点：黑的圆有多大主要看它 */ bend: curve([[0, 0], [130, 25], [600, 33], [1200, 43], [2000, 60], [2600, 80], [3100, 104], [3500, 126], [3900, 150]]),
-    /* 页上的东西被吸走多大一圈 */ eat: curve([[0, 0], [300, 16], [700, 38], [1200, 64], [2000, 98], [2800, 126], [3400, 146], [3900, 200]]),
+    /* 页上的东西被吸走多大一圈 */ eat: curve([[0, 0], [300, 28], [700, 62], [1200, 94], [2000, 124], [2800, 140], [3400, 152], [3900, 200]]),
     /* 镜头离轴一点点、低头一点点：翻过边那一下 */ off: curve([[600, 0], [2200, 26], [2850, 58], [3300, 44], [3700, 10], [3900, 0]]), tip: curve([[600, 0], [2000, 2], [2800, 8.5], [3200, 7], [3700, 1], [3900, 0]])};
   /* 离洞还有多远；黑的圆在屏上半径几点 */
   const far_ = t => L0 - gone(t), disc_ = t => { const h = K.foc(t) * K.rt(t) / Math.max(far_(t), .5), e = K.bend(t); return (h + Math.sqrt(h * h + 4 * e * e)) / 2; };
@@ -175,17 +175,17 @@ float q=clamp(y*uF.y*uR.y/uR.x,0.,1.);q=q*q*(3.-2.*q);float a1=pl*.27,a2=clamp(s
       const lampAt = (d, a) => { const n = F / (PF + d); return {R: 16 + 78 * n, core: 1.3 + 1.3 * n, a, warm: sm(1300, 500, d)}; };
 
       /* 地上一点在屏上哪里，跟着镜头一起滚 */ const at_ = (k, vy, hh, x, y) => { const n = k.F / (PF + k.d), X = x * n, Y = (hh - y) * n, c = Math.cos(k.g), q = Math.sin(k.g); return [W / 2 + X * c - Y * q, vy + X * q + Y * c]; };
-      /* 换页那一下：全黑，只剩远处一点灯，前后加起来不到 0.1 秒 */ const lone = s => Math.max(1 - sm(TT - 50, TT - 8, s), sm(HAND + 28, HAND + 130, s));
+      /* 换页那一下：全黑，只剩远处一点灯，前后加起来不到 0.1 秒 */ const lone = s => Math.max(1 - sm(TT - 30, TT - 2, s), sm(HAND + 8, HAND + 60, s));
       /* 只剩星和灯的那一刻：前半最后几格和后半头几格都走这里，所以交接那格是同一张 */
       const open_ = (k, vy, x, y, s) => { const b = lone(s); if (b > 0) { sky(k, vy, .95 * b, 0); k.E = [0, 0, 0]; stars(k, vy, b, [0, 0, 0], 0); } const l = lampAt(k.d, 1); lamp(x, y, l.R, l.core, l.a, l.warm); };
       /* 前半段 */
       function fall(s) { const k = cam(s), bare = ME.bare ? 1 : 0, D = K.deep(s), rt = K.rt(s), sh = sm(0, 520, s), vy = CY; START(); if (s >= TT) return open_(k, vy, ...at_(k, vy, HL, PX, HL), s);
         /* 洞心在屏上的位置，黑圆多大 */ const q = [-k.E[0], -k.E[1], -D - k.E[2]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], qz = Math.max(dt(q, k.Z), .5), hx = W / 2 + k.F * dt(q, k.X) / qz, hy = vy - k.F * dt(q, k.Y) / qz, be = K.bend(s) * GS, h0 = k.F * rt / qz, hr = (h0 + Math.sqrt(h0 * h0 + 4 * be * be)) / 2, see = sm(3300, 3620, s) /* 洞里的星几成 */, dk = 1 - see, two = 1 - sm(2150, 2650, s), rs = hr * (1 - .13 * two);
-        gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); const u = use('wall'); eye(u, k, vy); tx(u.uP, pg, 0); gl.uniform4f(u.uW, D, rt, K.eat(s), turned(s)); gl.uniform4f(u.uB, -CX / GS, -(H - CY) / GS, W / GS, H / GS); gl.uniform4f(u.uK, sh, k.v / 60 * .7, K.eat(s) * 1.6, D0); gl.uniform3f(u.uC, ...Q0.tone); gl.uniform1f(u.uBare, bare); bind('wall', B.wall, 2, [['aP', 2]]);
+        gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); const u = use('wall'); eye(u, k, vy); tx(u.uP, pg, 0); gl.uniform4f(u.uW, D, rt, K.eat(s), -turned(s)); gl.uniform4f(u.uB, -CX / GS, -(H - CY) / GS, W / GS, H / GS); gl.uniform4f(u.uK, sh, k.v / 60 * .7, K.eat(s) * 1.6, D0); gl.uniform3f(u.uC, ...Q0.tone); gl.uniform1f(u.uBare, bare); bind('wall', B.wall, 2, [['aP', 2]]);
         const wall = n => { gl.uniform4f(u.uN, hx - W / 2, H / 2 - hy, be, n); gl.drawArrays(gl.TRIANGLE_STRIP, 0, Q0.nw); };
         const box = r => { const z = Q0.cv.width / W, g = Math.max(0, r); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor((hx - g) * z), Math.floor((H - hy - g) * z), Math.ceil(g * 2 * z), Math.ceil(g * 2 * z)); };
         wall(1); if (two > 0) { box(hr + 1); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform4f(u.uK, sh * .8, k.v / 60 * .7, K.eat(s) * 1.6, D0); wall(-1); gl.disable(gl.SCISSOR_TEST); } gl.disable(gl.DEPTH_TEST);
-        { const u = use('bh'); gl.uniform4f(u.uS, W, H, 0, 0); gl.uniform4f(u.uC, hx, hy, rs, D0); gl.uniform4f(u.uG, phi(s), sm(30, 420, s) * (1 - sm(2700, 3350, s)), sm(20, 160, s), 1); gl.uniform3f(u.uK, ...Q0.tone); tx(u.uN, Q0.T.nz, 0); tx(u.uR, Q0.T.ring, 1); full('bh'); }
+        { const u = use('bh'); gl.uniform4f(u.uS, W, H, 0, 0); gl.uniform4f(u.uC, hx, hy, rs, D0); gl.uniform4f(u.uG, -phi(s), sm(30, 420, s) * (1 - sm(2700, 3350, s)), sm(20, 160, s), 1); gl.uniform3f(u.uK, ...Q0.tone); tx(u.uN, Q0.T.nz, 0); tx(u.uR, Q0.T.ring, 1); full('bh'); }
         /* 黑圆里面：灯从头就看得见，快到了才有星 */ box(rs * 1.2); add(); if (see > 0) { const n = lone(s); sky(k, vy, .95 * see * n, rs / k.F); stars(k, vy, see * n, [hx, hy, rs], 0); add(); } gl.disable(gl.SCISSOR_TEST); over(); { const l = lampAt(k.d, sm(120, 500, s)); lamp(hx, hy, Math.min(l.R, rs * .75), l.core, l.a, l.warm); } }
 
       /* 后半段 */
