@@ -44,13 +44,18 @@ function unfold(t, f, su, cu, H) {
   return v < su ? { ...o, q: k.q, v: k.v, bend: k.bend, curl: k.curl } : o;
 }
 
-// 票夹那张票什么时候在哪：给页面摆票用。y 往下挪多少，rz 歪几度，s 放大，seal 章落下来几分（影子先到），side 两边的票进来几分
-function rise(t, sh, top) {
-  const O = T.home, u = 1 - Math.pow(1 - seg(t, ...O.rise), 3), g = t - O.hit, j = g > 0 ? Math.exp(-g / 85) : 0, e = seg(t, ...O.side);
-  return { y: (sh - top + 30) * (1 - u) + 8 * j * Math.cos(g / 27), rz: 3 * (1 - u), s: 1 - .02 * j, seal: seg(t, O.hit - 330, O.hit), shade: seg(t, O.hit - 420, O.hit - 180), side: e < .5 ? 4 * e * e * e : 1 - Math.pow(2 - 2 * e, 3) / 2 };
+// 票夹正中那张票：照 subpackageMember/signup 现在画的（deck 和 wc 那几条样式）。屏宽 750rpx，票 577×865
+const card = (sw, sh) => { const r = sw / 750; return { x: 86.5 * r, y: Math.max(sh / 2 - 414 * r, 290 * r), w: 577 * r, h: 865 * r, r: 54 * r }; };
+// 票升上来：给页面摆票用。y 比停稳时低多少像素，rz 歪几度，side 票夹那一页别的东西（背景、标题、按钮、两边的票）出来几分
+function rise(t, sw, sh) { const O = T.home, k = card(sw, sh), u = 1 - Math.pow(1 - seg(t, ...O.rise), 3), e = seg(t, ...O.side); return { card: k, y: (sh - k.y + 30) * (1 - u), rz: 3 * (1 - u), side: e < .5 ? 4 * e * e * e : 1 - Math.pow(2 - 2 * e, 3) / 2 }; }
+
+// 摊开时给底下的按钮留出 FOOT 那么高（kit.js 的 fit 没留，矮屏会压到按钮）。标题跟着照片上沿走，那一行不挂水珠
+const FOOT = 96;
+function seat({ W, H, E, sw, sh, head, small }, F) {
+  const P1 = pose(1, 0), A = LIFT * RAD, w = W / 2 + E, h = H + E, box = (pts, s) => { const q = pts.map((p) => P1.go(p, s)), n = (k, f) => f(...q.map((v) => v[k])); return [n(0, Math.min), n(0, Math.max), n(1, Math.min), n(1, Math.max)]; };
+  const all = [[-w, h, -13], [w, h, -13], [w, 0, -13], [-w, 0, -13], fold(-w, h, 0, A), fold(w, h, 0, A)], pic = [-1, 1].map((k) => fold(k * W * .46, W * .67, 2, A)), s = Math.min(F.s, (sh - FOOT - head - (small ? 42 : 86)) / (box(all, 1)[3] - box(pic, 1)[2])), b = box(all, s), top = box(pic, s)[2], y0 = head + (small ? 2 : 46) + 40, room = Math.max(0, sh - y0 - (b[3] - top) - 60) * .12;
+  Object.assign(F, { s, open: [-(b[0] + b[1]) / 2, y0 + room - top - sh / 2] });
+  return y0 + room - 33;
 }
 
-// 标题在哪一行：照片的上沿往上让一点，和 kit.js 的 fit 同一套数。那一行不挂水珠
-function title({ W, sh }, F) { const P1 = pose(1, 0), y = [-1, 1].map((k) => P1.go(fold(k * W * .46, W * .67, 2, LIFT * RAD), F.s)[1]); return F.open[1] + sh / 2 + Math.min(...y) - 33; }
-
-module.exports = { BEGIN, END, drop, air, riffle, unfold, rise, title };
+module.exports = { BEGIN, END, drop, air, riffle, unfold, rise, card, seat, FOOT };

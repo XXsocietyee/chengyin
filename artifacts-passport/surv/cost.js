@@ -11,6 +11,6 @@ module.exports = async (m, o, T) => {
     return;
   }
   const R = {};
-  for (const [n, [s, a, b]] of Object.entries(P)) { if (o.only && !o.only.includes(n)) continue; const L = await m.evaluate(([s, a, b, q]) => { const L = []; for (let t = a; t < b; t += q) L.push(miniFrame(s, t, 0)); return L; }, [s, a, b, o.step || 130]); R[n] = { 绘制: med(L.map((q) => q.calls)) + '，最多 ' + Math.max(...L.map((q) => q.calls)), 三角形: Math.round(med(L.map((q) => q.tris))) + '，最多 ' + Math.max(...L.map((q) => Math.round(q.tris))), 传图: Math.max(...L.map((q) => q.ups)), 显存MB: +(L[0].memory / 1048576).toFixed(1), 软件渲染整帧: Math.round(med(L.map((q) => q.all))) + '，最慢 5% ' + Math.round(med(L.map((q) => q.all), .95)) }; }
+  for (const [n, [s, a, b]] of Object.entries(P)) { if (o.only && !o.only.includes(n)) continue; const L = await m.evaluate(([s, a, b, q]) => { const L = []; for (let t = a; t < b; t += q) L.push(miniFrame(s, t, 0)); return L; }, [s, a, b, o.step || 200]); R[n] = { 绘制: med(L.map((q) => q.calls)) + '，最多 ' + Math.max(...L.map((q) => q.calls)), 三角形: Math.round(med(L.map((q) => q.tris))) + '，最多 ' + Math.max(...L.map((q) => Math.round(q.tris))), 传图: Math.max(...L.map((q) => q.ups)), 显存MB: +(L[0].memory / 1048576).toFixed(1), 软件渲染整帧: Math.round(med(L.map((q) => q.all))) + '，最慢 5% ' + Math.round(med(L.map((q) => q.all), .95)) }; }
   console.log(JSON.stringify(R, null, 1).replace(/\n\s{2,}/g, ' '));
 };

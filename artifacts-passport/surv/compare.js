@@ -17,18 +17,21 @@ const spans = (fps, hold) => { const L = []; let idle = 0; for (const n of ['pas
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errs = [], tap = (p, n) => { p.on('pageerror', (e) => errs.push(`${n} ${e.message}`)); p.on('console', (m) => { if ((m.type() === 'error' || /WebGL|GL_INVALID/.test(m.text())) && !/Failed to load|ERR_|GPU stall/.test(m.text())) errs.push(`${n} ${m.text()}`); }); };
   const page = async (w, h, d = dpr) => (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d })).newPage();
   const m = await page(W, H); tap(m, '小程序'); await m.goto(base + '/test.html');
-  const info = await m.evaluate((a) => miniBook(a), { trip, look: 'survival', photos, W, H, dpr, extra: o.extra }); if (o.log) console.log(JSON.stringify({ all: info.all, uniforms: info.most, laps: info.laps, wide: info.wide, memoryMB: info.memory.map((v) => +(v / 1048576).toFixed(1)), error: info.error, cues: info.cues }));
+  const info = await m.evaluate((a) => miniBook(a), { trip, look: 'survival', photos, W, H, dpr, extra: { lite: false, ...o.extra } }); if (o.log) console.log(JSON.stringify({ all: info.all, uniforms: info.most, laps: info.laps, wide: info.wide, memoryMB: info.memory.map((v) => +(v / 1048576).toFixed(1)), error: info.error, cues: info.cues }));
+  if (o.check) { await require('./check.js')(m, { out }, { trip, look: 'survival', photos, W, H, dpr, extra: { lite: false } }); await b.close(); srv.close(); console.log(errs.length ? '报错\n' + [...new Set(errs)].join('\n').slice(0, 1500) : 'WebGL 错误 0'); return; }
   if (o.cost) { await require('./cost.js')(m, o, T); await b.close(); srv.close(); return; }
-  let w = null, clip = null;
+  let w = null, clip = null, cover = '';
   if (!o.solo) {
     w = await page(1500, Math.max(900, H + 60)); tap(w, '网页'); await w.goto(base + '/web/index.html'); await w.waitForFunction(() => window.RP && document.fonts.status === 'loaded');
-    await w.addScriptTag({ path: path.join(__dirname, 'web.js') }); const f = await w.evaluate((a) => webBook(a), { trip, photos, W, H }); if (o.log) console.log('摆法 网页', JSON.stringify(f), '小程序', JSON.stringify(info.F));
+    await w.addScriptTag({ path: path.join(__dirname, 'web.js') }); const f = await w.evaluate((a) => webBook(a), { trip, photos, W, H }); cover = f.cover; if (o.log) console.log('摆法 网页', JSON.stringify(f), '小程序', JSON.stringify(info.F));
     const r = await w.locator('#ph').boundingBox(); clip = { x: r.x, y: r.y, width: W, height: H };
   }
+  // 票夹：左边是网页那一套，右边是小程序现在那一页（组长 02:20 的字条），本来就不一样
+  if (!o.solo) { await m.addScriptTag({ path: path.join(__dirname, 'wallet.js') }); await m.evaluate((a) => miniWallet(a), { W, H, dpr, cover: base + '/web/' + cover, title: trip.route }); }
   const two = async (n, t, idle, kind) => {
-    const pair = [], late = n === 'home' && t >= T.home.rise[0]; let tick = null;
-    if (w) { await w.evaluate(async ([a, c, d]) => { webFrame(a, c, d); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }, [n, t, idle]); pair.push(await w.screenshot({ clip, ...kind })); if (late) { await w.evaluate(() => { webTicket(1); document.documentElement.style.background = document.body.style.background = 'transparent'; for (let e = ph(); e; e = e.parentElement) e.style.background = 'transparent'; document.querySelector('.fin-l.on').style.background = 'transparent'; }); tick = (await w.screenshot({ clip, type: 'png', omitBackground: true })).toString('base64'); await w.evaluate(() => webTicket(0)); } }
-    const q = await m.evaluate(async ([a, c, d, k]) => { const s = miniFrame(a, c, d); let e = document.getElementById('tk'); if (!e) { e = document.createElement('img'); e.id = 'tk'; e.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%'; document.body.append(e); } e.style.display = k ? '' : 'none'; if (k) { e.src = 'data:image/png;base64,' + k; await e.decode(); } return s; }, [n, t, idle, tick]);
+    const pair = [];
+    if (w) { await w.evaluate(async ([a, c, d]) => { webFrame(a, c, d); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }, [n, t, idle]); pair.push(await w.screenshot({ clip, ...kind })); }
+    const q = await m.evaluate(([a, c, d]) => { const s = miniFrame(a, c, d); if (window.miniTicket) miniTicket(a === 'home' ? c : null); return s; }, [n, t, idle]);
     if (q.error) errs.push(`${n}:${t} 错误码 ${q.error}`); pair.push(await m.screenshot(kind)); return { pair, q };
   };
   if (o.video) {

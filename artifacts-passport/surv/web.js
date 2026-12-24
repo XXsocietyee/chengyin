@@ -19,7 +19,5 @@ window.webBook = async ({ trip, photos, W, H }) => {
   const home = await FIN.scenes.home.build(r, T, c), base = { pass: 0, press: BOOK_T.pass.ms, tally: BOOK_T.pass.ms + BOOK_T.press.ms, home: BOOK_T.pass.ms + BOOK_T.press.ms + BOOK_T.tally.ms };
   r.style.visibility = 'hidden';
   window.webFrame = (name, t, idle = 0) => { clk = base[name] + t + idle; const m = Math.min(t, BOOK_T[name].ms); r.style.visibility = name === 'home' ? '' : 'hidden'; if (name === 'home') home.frame(m, BOOK_T.home.ms); else { c.book[name](m); c.book.root.style.visibility = ''; } };
-  // 只留票夹：小程序那边的票由页面摆，拿这一层盖上去看接得准不准
-  window.webTicket = (on) => { c.book.root.style.display = on ? 'none' : ''; r.style.background = on ? 'none' : r.style.background; };
-  return { F: { s: F.s, s0: F.s0, open: F.open, shut: F.shut }, title: F.title };
+  return { cover: T.cover, F: { s: F.s, s0: F.s0, open: F.open, shut: F.shut }, title: F.title };
 };
