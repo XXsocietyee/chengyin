@@ -154,9 +154,6 @@ const DEAL_SPREAD = 14;
 //   背景换成这家的模糊图,文字在卡片落定后依次上滑。WXSS .fx-hero__card 的 transform 过渡
 //   时长必须与此同步(play-seat-hero-contract 锁)。
 const HERO_DUR = 420;
-/* 故事流「快滑」阈值:每帧位移超过它就不就地显形,一律等停下来那一刻再补。
-   18px/frame 是样机定的那条线 —— 再高文字会在飞驰中一闪而过,再低慢滑也被判成快滑。 */
-const STORY_FAST_PX = 18;
 // ③′ 拖拽撕开(2026-08-20):横撕从「点一下自动播」升级为「手指跟随」。
 // tap 四拍原样保留 —— 拖拽是并行入口,不动 PACK_* 那组定稿。
 const TEAR_MAX_PX = 170;    // 撕满需要的水平拖距(px)≈ 卡包宽的 80%
@@ -6725,7 +6722,7 @@ Page({
     const { openText, openState } = resolveOpenState(node);
     const sheetNode = Object.assign({}, node, {
       metaLine: (node.address || '此处') + (biz ? (' · ' + biz) : ''),
-      bizText: biz, openText, openState,
+      openText, openState,
       hasGame: node.hasTemplate,
       // 一句话导语:取第一句,过长才截断并补省略号,不再从句子中间硬切
       gameLede: story ? (sentence.length <= 40 ? sentence : sentence.slice(0, 38) + '…') : '',
@@ -8512,8 +8509,7 @@ Page({
     });
   },
   openJournalFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openJournal()); },
-  /* 自由探索抽屉两行(原型 x-tools):我的权益 = 这趟已领到的券;
-     这个主题是什么 = 主题正文那一屏(mode2 没有章节,openChapterFull 铺的就是主题介绍)。 */
+  /* 自由探索抽屉(原型 x-tools):我的权益 = 这趟已领到的券。 */
   openRightsFromTools() {
     // FE-G3:自由探索的权益就在卡包格子里 —— 关抽屉回到格子层,不跳卡包页
     if (Number(this.data.mode) === 2) {
@@ -8522,7 +8518,6 @@ Page({
     }
     this.setData({ sessionToolsOpen: false }, () => this.goCouponWallet());
   },
-  openThemeFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openChapterFull()); },
 
   /* 自由探索的地图模式(原型 x-run):把卡包让开,露出本页本来就有的地图台、读数卡与底栏 ——
      它们原先被 mode!=2 一律关掉。地图那套是按城市定向写的,自由探索只借它的「看」,
@@ -10303,7 +10298,6 @@ Page({
   },
   /* 第九轮 m2 第 3 项:路线分享卡。真实走过的轨迹优先(首尾各剪 150 米),没有就用完成站的连线;
      单人、队伍、自由探索都一样。路线先在卡上画一遍,再出数字和主题码。不要求分享,也不奖励分享。 */
-  _routeCardReady: () => rcKit(),
   _routeCardModel(city) {
     const ordered = this._reviewOrderedNodes();
     const medals = this.data.finishMedalList || [];

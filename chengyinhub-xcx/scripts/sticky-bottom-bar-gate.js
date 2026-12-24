@@ -53,7 +53,7 @@ const ALLOW = new Set([
   'components/cy/modal-host/index.wxss::.mh-layer.is-sky',             // Skyline 弹窗满屏宿主(z52 sky-a),压暗在 proto-pop(hosted)遮罩
   'components/cy/scene-sheet/index.wxss::.ss',                         // 半屏满屏根,压暗在 .ss__mask
   'components/cy/sheet/index.wxss::.sh',                               // 底部面板满屏根,压暗在 .sh__mask
-  'pages/play/components/story-sheet/index.wxss::.sts',                // 剧情半屏满屏根,压暗在 .sts__scrim,面板 .sts__panel
+  'pages/playkit/components/story-sheet/index.wxss::.sts',                // 剧情半屏满屏根,压暗在 .sts__scrim,面板 .sts__panel
   'pages/play/index.wxss::.couponburst',                               // 满屏券花动画层(pointer-events:none),刻意透明
   'pages/play/index.wxss::.finsheet',                                  // 满屏结算页,底色在同文件另一条 .finsheet{background:var(--cy-color-play-story-page)}
   'pages/play/index.wxss::.cf-host',                                   // 章节门满屏宿主,不透明底在 chapter-flip 的 .cf

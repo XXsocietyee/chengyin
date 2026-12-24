@@ -146,7 +146,7 @@ test('六个代表性状态页的 error/empty/ready 主分支都挂内容淡入'
   const coupon = read('subpackageMember/components/cy/scene-game-coupon-wallet/index.wxml')
   assert.match(coupon, /cy-empty[^>]*class="cy-fade-in"/)
   assert.match(coupon, /wx:else class="wallet-list cy-fade-in"/)
-  const discover = read('pages/play/components/scene-roam-discover/index.wxml')
+  const discover = read('pages/playkit/components/scene-roam-discover/index.wxml')
   assert.match(discover, /class="discover-list cy-fade-in"/)
   assert.match(discover, /cy-empty[^>]*class="cy-fade-in"/)
   const poi = read('subpackageMember/components/cy/scene-roam-poi-detail/index.wxml')

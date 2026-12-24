@@ -113,7 +113,9 @@ function methods() {
     closeStoryTasks() { lkPopOut(this, () => this.setData({ 'storyTasks.show': false })); },
     /** 顶栏角色钮 → 陪伴角色浮卡(utils/play-companion.js;戳、换图、震动都在 components/play-companion 里) */
     openCompanion() {
-      if (this.data.companionInfo && !this.data.companionOpen) this.setData({ companionOpen: true });
+      const open = () => { if (!this._playDisposed && this.data.companionInfo && !this.data.companionOpen) this.setData({ companionOpen: true }); };
+      if (typeof require.async !== 'function') { open(); return; }
+      require.async('../../playkit/utils/companion-poke.js').then(open, () => {});   // 浮卡在 playkit 分包：包到了才开，免得只剩一层空幕挡住故事
     },
     closeCompanion() {
       if (this.data.companionOpen) this.setData({ companionOpen: false });

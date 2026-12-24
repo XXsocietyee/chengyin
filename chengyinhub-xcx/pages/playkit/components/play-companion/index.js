@@ -10,7 +10,7 @@
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
-const { pokeLine, pokeHaptic, TAP_WINDOW_MS, HAPPY_MS } = require('../../utils/play-companion.js');
+const { pokeLine, pokeHaptic, TAP_WINDOW_MS, HAPPY_MS } = require('../../utils/companion-poke.js');
 const { figureUri, partUris } = require('./figures.js');
 
 Component({

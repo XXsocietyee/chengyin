@@ -65,7 +65,7 @@ test('proto-pop:离边 30px(.ppw 24px + 宽 330 封顶),内边距 26/24/20,关�
 })
 
 test('剧情全文卡:离边 8px 对称;关闭圆钮右沿落在正文右沿', () => {
-  const css = read('pages/play/components/story-sheet/index.wxss')
+  const css = read('pages/playkit/components/story-sheet/index.wxss')
   const p = rule(css, '.sts--look .sts__panel')
   near(px(p.left), PROTO.sheet.inset, 'left'); assert.equal(p.left, p.right); assert.equal(p.left, p.bottom)
   const nav = rule(css, '.sts__nav'); assert.equal(nav['padding-left'], nav['padding-right'], '标题行左右内边距对称')
@@ -94,12 +94,12 @@ test('各站奖励 / 我的游玩记录与工具卡同一张原型卡,不再是�
   assert.match(top, /<proto-sheets wx:if="\{\{kitReady\}\}" kind="\{\{pSheet \|\| \(journeyRewards\.show \? 'rewards' : ''\)\}\}"/, '各站奖励 = 原型 listSheet(proto-sheets 车道)')
   assert.match(read('pages/playkit/components/proto-sheets/index.json'), /"proto-sheet": "\/components\/proto-pop\/sheet\/index"/, '同一张原型壳')
   assert.doesNotMatch(top, /<cy-sheet show="\{\{journeyRewards\.show\}\}"/)
-  const tr = read('pages/play/components/cy/theme-records/index.wxml')
+  const tr = read('pages/playkit/components/cy/theme-records/index.wxml')
   assert.equal((tr.match(/<proto-sheet show=/g) || []).length, 2, '列表 / 单局两张卡都是原型壳')
   assert.doesNotMatch(tr, /<cy-sheet\b/)
   assert.match(read('pages/play/index.wxml'), /<cy-theme-records title="\{\{topicName\}\}" look="\{\{lookClass\}\}"/)
 })
 
 test('游玩记录卡的 WXML 不读 .length(视图层读不到,#148)', () => {
-  assert.doesNotMatch(read('pages/play/components/cy/theme-records/index.wxml').replace(/<!--[\s\S]*?-->/g, ''), /\.length\b/)
+  assert.doesNotMatch(read('pages/playkit/components/cy/theme-records/index.wxml').replace(/<!--[\s\S]*?-->/g, ''), /\.length\b/)
 })

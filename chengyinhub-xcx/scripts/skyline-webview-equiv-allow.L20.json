@@ -1,6 +1,6 @@
 [
  {
-  "file": "pages/play/components/story-sheet/index.wxss",
+  "file": "pages/playkit/components/story-sheet/index.wxss",
   "selector": ".sts--look .sts__panel--cyber .sts__step",
   "decl": "color: var(--lk-a, #F3E600)",
   "to": "color: var(--lk-a-text, var(--lk-a, #F3E600))",

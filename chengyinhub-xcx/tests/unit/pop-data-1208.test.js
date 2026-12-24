@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '..', '..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 
 test('这几张卡的 WXML 不读 .length(视图层读不到,#148);条数在 JS 里算好', () => {
-  for (const f of ['pages/play/theme-backpack.wxml', 'pages/play/theme-plan-list.wxml', 'pages/playkit/components/proto-bag/index.wxml', 'pages/play/components/list-sheet/index.wxml']) {
+  for (const f of ['pages/play/theme-backpack.wxml', 'pages/play/theme-plan-list.wxml', 'pages/playkit/components/proto-bag/index.wxml', 'pages/playkit/components/list-sheet/index.wxml']) {
     assert.doesNotMatch(read(f).replace(/<!--[\s\S]*?-->/g, ''), /\.length\b/, f)
   }
   const { countsOf } = require('../../pages/play/utils/theme-backpack.js')

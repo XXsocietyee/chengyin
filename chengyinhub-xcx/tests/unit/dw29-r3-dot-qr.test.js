@@ -7,7 +7,7 @@ const fs = require('fs')
 const path = require('path')
 const ROOT = path.join(__dirname, '../..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
-const { matrixFromPixels, inFinder, waveAt, PALETTE, SWEEP_MS, HOLD_MS } = require('../../pages/play/utils/dot-qr.js')
+const { matrixFromPixels, inFinder, waveAt, PALETTE, SWEEP_MS, HOLD_MS } = require('../../pages/playkit/utils/dot-qr.js')
 
 // 造一个 n×n 的合法外形矩阵(三个「回」字定位块 + 伪随机数据 + 中心留白),按后端那样放大成像素
 function fixture(n, scale, margin, hole) {
@@ -73,14 +73,14 @@ test('彩色波:先从码心往外扫,一圈颜色走完回到黑;颜色都是�
 })
 
 test('票夹背面和分享入场码用同一个 cy-dot-qr;卡内居中;减少动态效果时只画静止黑码', () => {
-  const comp = read('pages/play/components/cy/dot-qr/index.js')
+  const comp = read('pages/playkit/components/cy/dot-qr/index.js')
   assert.match(comp, /readReducedMotion\(\)\) \{ this\._draw\(-1\); return \}/)
   assert.match(comp, /globalCompositeOperation = 'source-in'; x\.fillStyle = INK/, 'logo 压成黑色')
-  assert.match(read('pages/play/components/cy/dot-qr/index.wxml'), /<image class="dq__img" src="\{\{src\}\}"/, '还原失败退回原图')
-  assert.match(read('pages/play/components/cy/dot-qr/index.wxss'), /\.dq__logo-img \{[^}]*filter: brightness\(0\)/, '退回原图时 logo 也是黑的')
+  assert.match(read('pages/playkit/components/cy/dot-qr/index.wxml'), /<image class="dq__img" src="\{\{src\}\}"/, '还原失败退回原图')
+  assert.match(read('pages/playkit/components/cy/dot-qr/index.wxss'), /\.dq__logo-img \{[^}]*filter: brightness\(0\)/, '退回原图时 logo 也是黑的')
   assert.match(read('subpackageMember/signup/index.json'), /"cy-dot-qr": "\/subpackageMember\/components\/cy\/dot-qr\/index"/)
-  assert.match(read('pages/play/components/scene-qr-ticket/index.json'), /"cy-dot-qr": "\/pages\/play\/components\/cy\/dot-qr\/index"/)
+  assert.match(read('pages/playkit/components/scene-qr-ticket/index.json'), /"cy-dot-qr": "\/pages\/playkit\/components\/cy\/dot-qr\/index"/)
   assert.match(read('subpackageMember/signup/index.wxss'), /\.wc__back \{[^}]*justify-content: center;/)
-  assert.match(read('pages/play/components/scene-qr-ticket/index.wxss'), /\.voucher__card \{[^}]*justify-content: center;/)
-  assert.doesNotMatch(read('subpackageMember/signup/index.wxml') + read('pages/play/components/scene-qr-ticket/index.wxml'), /qr-logo/)
+  assert.match(read('pages/playkit/components/scene-qr-ticket/index.wxss'), /\.voucher__card \{[^}]*justify-content: center;/)
+  assert.doesNotMatch(read('subpackageMember/signup/index.wxml') + read('pages/playkit/components/scene-qr-ticket/index.wxml'), /qr-logo/)
 })

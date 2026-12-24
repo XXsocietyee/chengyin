@@ -470,8 +470,9 @@ function mixinEntries(file, seen = new Set()) {
     });
   }
   for (const name of new Set([...masked.matchAll(/\b([A-Za-z_$][\w$]*)\.methods\b/g)].map((m) => m[1]))) {
-    const declared = new RegExp(`(?:const|let|var)\\s+${name.replace(/\$/g, '\\$')}\\s*=\\s*require\\s*\\(`).exec(masked);
-    const rel = declared && /require\s*\(\s*(['"])([^'"]+)\1/.exec(src.slice(declared.index, declared.index + 512));
+    // 点了才取的那种写成 X = clickMixin(() => require.async('…'), […])（pages/play/utils/play-lazy.js），真方法在取的那个文件里。
+    const declared = new RegExp(`(?:const|let|var)\\s+${name.replace(/\$/g, '\\$')}\\s*=\\s*(?:clickMixin\\(\\s*\\(\\)\\s*=>\\s*require\\.async|require)\\s*\\(`).exec(masked);
+    const rel = declared && /require(?:\.async)?\s*\(\s*(['"])([^'"]+)\1/.exec(src.slice(declared.index, declared.index + 512));
     const next = rel && resolveRequireFile(path.dirname(file), rel[2]);
     if (next) out.push(...mixinEntries(next, seen));
   }

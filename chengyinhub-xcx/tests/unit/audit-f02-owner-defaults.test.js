@@ -119,9 +119,9 @@ test('L02-110 (owner A): on cast themes (book chapter heads) the hidden letter d
 
 test('L02-111 (owner A): the story sheet defines .serif itself, with the same family as the page', () => {
   const page = read('pages/play/index.wxss').match(/\.serif \{ font-family:([^;]+);/)[1].replace(/\s+/g, '');
-  const own = read('pages/play/components/story-sheet/index.wxss').match(/\.serif \{ font-family: ([^;]+);/)[1].replace(/\s+/g, '');
+  const own = read('pages/playkit/components/story-sheet/index.wxss').match(/\.serif \{ font-family: ([^;]+);/)[1].replace(/\s+/g, '');
   assert.equal(own, page);
-  assert.match(read('pages/play/components/story-sheet/index.wxml'), /class="sts__title serif"/);
+  assert.match(read('pages/playkit/components/story-sheet/index.wxml'), /class="sts__title serif"/);
 });
 
 test('L02-112 (owner A): backpack, hint pop, spinner and press scaling follow the page reduced-motion class', () => {

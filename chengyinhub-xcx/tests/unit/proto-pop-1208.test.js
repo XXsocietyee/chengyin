@@ -200,10 +200,10 @@ test('导航弹层 = 原型 mapPopup(中性底部卡,从雷达长出来),不是�
 })
 
 test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那一行长出来;外观变量经页面一层带 lookClass 的包裹传进组件', () => {
-  const wxml = read('pages/play/components/story-sheet/index.wxml')
+  const wxml = read('pages/playkit/components/story-sheet/index.wxml')
   assert.match(wxml, /class="sts__panel sts__panel--\{\{kind\}\}" catchtap="noop" change:cmd="\{\{mo\.sheetCmd\}\}" cmd="\{\{cmd\}\}" data-ms="\{\{ms\}\}" data-rm="\{\{reduced\}\}" data-rad="\{\{kind === 'cyber' \? 22 : \(kind === 'paper' \? 0 : 34\)\}\}"/)
   assert.match(wxml, /wx:if="\{\{on\}\}"/, '收回动画跑完才卸')
-  const css = read('pages/play/components/story-sheet/index.wxss')
+  const css = read('pages/playkit/components/story-sheet/index.wxss')
   for (const k of ['stardust', 'paper', 'survival', 'cyber']) assert.match(css, new RegExp('\\.sts__panel--' + k + '\\b'), k)
   assert.match(css, /\.sts--look \.sts__panel \{ animation: none; left: 15rpx; right: 15rpx; bottom: 15rpx;/, '悬浮卡,四角都圆;不再用旧的关键帧入场')
   assert.equal((css.match(/@keyframes/g) || []).length, 2, '没有新增关键帧(原有 sts-dim / sts-rise 只给没有外观的页面)')
@@ -214,8 +214,8 @@ test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那
   global.Component = (d) => { def = d }
   global.getCurrentPages = () => []
   try {
-    delete require.cache[require.resolve('../../pages/play/components/story-sheet/index.js')]
-    require('../../pages/play/components/story-sheet/index.js')
+    delete require.cache[require.resolve('../../pages/playkit/components/story-sheet/index.js')]
+    require('../../pages/playkit/components/story-sheet/index.js')
     const c = Object.assign({ data: Object.assign({}, def.data, { show: true, look: 'look--survival look-palette--blue', reduced: false }), _attached: true,
       setData(o, cb) { Object.assign(this.data, o); if (cb) cb() }, createSelectorQuery() { return { select: () => ({ boundingClientRect: () => ({ exec() {} }) }) } } }, def.methods)
     c._open()
@@ -295,7 +295,7 @@ test('r2 导航弹层:没有烘好的平面图也出(只写站名和定位算得
   assert.match(read('components/proto-pop/index.wxml'), /<cy-back-guard show="\{\{show\}\}" back-guard="\{\{backGuard\}\}" bind:back="onBack" \/>/)   // 默认开(backGuard 缺省 true),圣诞颂歌弹窗由页面守卫兜底时关
   assert.match(read('components/proto-pop/index.js'), /backGuard: \{ type: Boolean, value: true \}/)
   assert.match(read('components/proto-pop/sheet/index.wxml'), /<cy-back-guard show="\{\{show && !out\}\}" bind:back="onBack" \/>/)
-  assert.match(read('pages/play/components/story-sheet/index.wxml'), /<cy-back-guard show="\{\{show\}\}" bind:back="onClose" \/>/)
+  assert.match(read('pages/playkit/components/story-sheet/index.wxml'), /<cy-back-guard show="\{\{show\}\}" bind:back="onClose" \/>/)
 })
 
 test('AU-09 轻提示:带外观的游玩页按原型 .toast(600 / 行高 1.5 / 只淡入);别处的 cy-toast 不变', () => {

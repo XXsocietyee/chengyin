@@ -91,7 +91,7 @@ test('仍进行中的历史行不能请求结果卡；历史读取失败保留�
 });
 test('玩家两入口使用同一模块和独立列表/卡片，所有交互有按压反馈',()=>{
   for(const file of ['pages/play/index.js','pages/topic/index/index.js']) assert.match(fs.readFileSync(xcx(file),'utf8'),/themeRecords\.methods/);
-  const markup=fs.readFileSync(xcx('pages/play/components/cy/theme-records/index.wxml'),'utf8');
+  const markup=fs.readFileSync(xcx('pages/playkit/components/cy/theme-records/index.wxml'),'utf8');
   for(const tag of markup.match(/<[^>]+bind(?:tap|:close)=[^>]+>/g)||[]) if(tag.includes('bindtap')) assert.match(tag,/hover-class="cy-pressed"/);
   assert.doesNotMatch(markup,/服务器|expectedVersion|runtimeScope/);
 });
