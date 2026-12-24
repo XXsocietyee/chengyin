@@ -36,7 +36,7 @@
   </select>
   <update id="requestAsrNotSentRefund">
     update ai_quota_reservation set state='REFUND_DUE',stage='ASR_NOT_SENT',
-      decision_reason='ASR_NOT_SENT',next_attempt_at=now(3),completed_at=null,updated_at=now(3)
+      decision_reason='ASR_NOT_SENT',next_attempt_at=date_sub(now(3),interval 1 second),completed_at=null,updated_at=now(3)
     where receipt_key=#{receipt} and fence_version=#{fence} and owner_token is null
       and state in ('PREPARED','RESERVED','UNCERTAIN','RETAINED')
       and stage in ('PRE_RESERVE','ASR_STARTED')
@@ -54,7 +54,8 @@
   </update>
   <update id="recordOutcome">
     update ai_quota_reservation set state=#{state},stage=case when stage='ASR_STARTED' then stage else 'RESULT_CLASSIFIED' end,decision_reason=#{reason},
-      next_attempt_at=now(3),updated_at=now(3),completed_at=case when #{state}='RETAINED' then now(3) else null end,
+      <!-- 该退的往前记一秒:紧接着那条连接的 now(3) 可能早几十毫秒,相等才领会当场退不掉 -->
+      next_attempt_at=case when #{state}='REFUND_DUE' then date_sub(now(3),interval 1 second) else now(3) end,updated_at=now(3),completed_at=case when #{state}='RETAINED' then now(3) else null end,
       fence_version=fence_version+1,owner_token=null,claim_until=null
     where receipt_key=#{receipt} and (
       (state in ('PREPARED','RESERVED') and owner_token is null and request_lease_until &gt; now(3)
