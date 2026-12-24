@@ -12,5 +12,5 @@ for (const c of clips) {
   const seg = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1))
   const pick = { 1: () => [0, 99, 198, 396, 594, 990, first((x) => x.ph === 'play') + 330, end], 2: () => [down, (down + up) / 2, up, hit + 66, hit + 396, hit + 660, first((x) => x.t > hit && x.pop) + 396, end], 3: () => [down, (down + up) / 2, up].concat(seg(up, read, 4).slice(1, 3), [read + 198, go, end]), 4: () => [0, 99, 198, 330, 495, 627, 990, 3003] }[c[0]]()
   const at = []; pick.map((t) => Math.round(Math.min(t, end) / STEP) * STEP).sort((a, b) => a - b).forEach((t) => { while (at.includes(t)) t += STEP; at.push(t) })
-  execFileSync(process.execPath, [path.join(__dirname, '../m7-q/film-pack.js'), '--film', FILM, '--out', OUT, '--clip', c, '--at', at.join(), '--crf', '23'], { stdio: 'inherit' })
+  execFileSync(process.execPath, [path.join(__dirname, '../m7-q/film-pack.js'), '--film', FILM, '--out', OUT, '--clip', c, '--at', at.join(), '--crf', '24'], { stdio: 'inherit' })
 }

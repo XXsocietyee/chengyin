@@ -5,7 +5,7 @@ const test = require('node:test'), assert = require('node:assert/strict')
 const { open, sleep, KINDS } = require('../m7-q/kit.js')
 const FAR = 700          // 做完那一行在长卷里离顶多远
 const AT = { image: { x: 7, y: 100, w: 377, h: 484 }, choice: { x: 0, y: 286, w: 390, h: 128 }, story: { x: 0, y: 360, w: 390, h: 183, crop: { y: 4, h: 62 } } }
-const SAID = [{ text: '应一声', fs: 27.5, lines: ['应一声'], dwell: '12', after: ['外面没有人。'] }]
+const SAID = [{ text: '应一声', fs: 27.5, lines: ['应一声'], dwell: '12', after: [] }]      // 题组件现在不带结局的正文
 
 async function play(t, kind, look, o) {
   const w = await open(Object.assign({ dice: true, rolls: [15], kinds: [kind], lookClass: 'look--' + look }, o)); t.after(() => w.close()); await w.opening()
@@ -42,8 +42,8 @@ for (const [kind, look, name] of [['image', 'stardust', '图片'], ['image', 'pa
 
 test('剧情选择：留下写过的那一句，整宽，不是小记号；成品图落在同一处；作者的话不重复', async (t) => {
   const r = await play(t, 'story', 'stardust')
-  assert.equal(r.laid.kind, 'said', '读回复时故事底下还没摆成写过的那一句'); assert.deepEqual(r.laid.said.map((s) => [s.text, s.fs, s.after]), [['应一声', 27.5, ['外面没有人。']]])
-  assert.equal(r.echo.kind, 'said'); assert.equal(r.echo.said[0].text, '应一声')
+  assert.equal(r.laid.kind, 'said', '读回复时故事底下还没摆成写过的那一句'); assert.deepEqual(r.laid.said.map((s) => [s.text, s.fs, s.after]), [['应一声', 27.5, ['天亮了。']]], '结局的正文没跟着，等服务器来了才补会顶一下')
+  assert.equal(r.echo.kind, 'said'); assert.deepEqual(r.echo.said, r.laid.said, '落地以后又变了')
   assert.ok(Math.abs(r.img.w - r.win.windowWidth) < 0.1, '整宽，不缩'); assert.deepEqual(r.img.crop, AT.story.crop)
   const x = r.img.x + 28 * r.img.k, y = r.img.y + (r.img.crop.y + 12) * r.img.k        // 图里那句的字从 28 起，那一条上面空 12
   assert.ok(Math.abs(x - 30) <= 1 && Math.abs(y - (r.top + 30)) <= 1, '差 ' + (x - 30) + '、' + (y - r.top - 30)); assert.ok(Math.abs(r.top - r.stop) <= 1); assert.equal(r.moved, 0)

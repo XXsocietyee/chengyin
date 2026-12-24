@@ -163,7 +163,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     else if (type === 'check') this._quizStep(q, p.payload)
     else if (type === 'gone') this._quizFolded(q)
     else if (type === 'ink') { q.ink = true; this._quizVeil(q) }
-    else if (type === 'read') { q.read = p; if (this._quizWrote(q)) this._dice.act('written', { stop: q.stop, said: p.said }); this._quizLay(q) }
+    else if (type === 'read') { q.read = p; if (this._quizWrote(q)) this._dice.act('written', { stop: q.stop, said: this._quizInk(q) }); this._quizLay(q) }
     else if (type === 'up') this._quizUp(q)
     else if (type === 'fallback') this._quizBack(true)
     else if (type === 'close') { q.shut = !!q.stop; if (q.stop || q.fold) q.folded = true; this.closePlayKit() }
@@ -208,6 +208,12 @@ function methods({ passed, lookOf, mineMap, req }) {
 
   /** 剧情选择留在故事里的是写过的那一句，整宽（网页 echo.js settle 的 ec-said）；只有开着掷骰的局有 */
   _quizWrote(q) { return !!(q.stop && q.kit.type === 'branch' && q.read && (q.read.said || []).length) },
+
+  /** 最后写的那句后面接结局的正文：题组件没带就从题里取，不等服务器，不然落地时下面会顶一下 */
+  _quizInk(q) {
+    const said = q.read.said, last = said[said.length - 1], body = str(q.kit.body).split('\n').map((t) => t.trim()).filter(Boolean)
+    return (last.after || []).length || !body.length ? said : said.slice(0, -1).concat(Object.assign({}, last, { after: body }))
+  },
 
   /* ---------- 弹回去：玩家读回复的时候，故事已经在底下摆成做完的样子 ---------- */
   _quizKeep(q, text) {

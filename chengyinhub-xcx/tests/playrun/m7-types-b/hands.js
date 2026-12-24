@@ -111,14 +111,19 @@ const prep = (kind, was) => (srv) => {
     return a
   }
 }
-/** 截图从半路开进来，页面当成重进，这一站要点了才开（dice-cover.js _diceTop）。录的是一路走过来的样子，把这两个记号放掉 */
-const stand = (m, id) => m.ev((n) => { const p = window.M7N.self; [p._autoInlined, p._quizDid].forEach((o) => { if (o) delete o[n] }) }, id)
+/** 截图从半路开进来，页面当成重进：停在章首，这一站要点了才开（dice-cover.js _diceTop）。录的是一路读过来的样子：先滚到这一站（长章的后半截滚到了才铺出来），再把那两个记号放掉 */
+async function stand(m, id) {
+  const there = () => m.ev((n) => { const box = document.querySelector('#phone .chfull__scroll'), e = document.querySelector('#phone #chapter-game-' + n); if (e) e.scrollIntoView({ block: 'end', behavior: 'instant' }); else box.scrollTop = box.scrollHeight; box.dispatchEvent(new Event('scroll')); return !!e }, id)
+  for (let i = 0; !await there(); i += 1) { if (i > 40) throw new Error('滚不到这一站'); await m.adv(128, 32) }
+  await m.adv(1600, 32); await there(); await m.adv(800, 32)
+  await m.ev((n) => { const p = window.M7N.self; [p._autoInlined, p._quizDid].forEach((o) => { if (o) delete o[n] }) }, id)
+}
 /** 顶栏那颗宠物头像是背景图，截图工具不换背景图的网址：直接从缩好的那几张里给 */
 const land = (m) => m.page.route(/\/pets5-1\//, (r) => { const f = path.join(os.tmpdir(), 'm7n-pets', r.request().url().split('/pets5-1/')[1].split('?')[0]); return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', body: fs.readFileSync(f) }) : r.continue() })
 /** 网页滚好等多久再点：字少的站到点会自己开题（run.js playStop 的 1200 + 字数 × 62），要赶在那以前点，两边才是从同一刻算起 */
 const settle = async (w) => Math.min(2600, 1000 + 62 * await w.ev(() => (document.querySelector('#ph .jn-st') || { textContent: '' }).textContent.length))
-/** 网页的点数和小程序一样 */
-const site = (w) => w.ev(() => { (0, eval)('Object.assign(ST(), { hp: 5, sta: 8, luck: 2 }); S.run = Object.assign(S.run || {}, { start: { n: 15, ok: true, v: { hp: 5, sta: 8, luck: 2 } } }); paintStats()') })
+/** 网页的点数和小程序一样；画布上的手写字（Rub）先装好，不然头一次画的是系统字 */
+const site = (w) => w.ev(async (t) => { await document.fonts.load('400 28px Rub', t); (0, eval)('Object.assign(ST(), { hp: 5, sta: 8, luck: 2 }); S.run = Object.assign(S.run || {}, { start: { n: 15, ok: true, v: { hp: 5, sta: 8, luck: 2 } } }); paintStats()') }, ['choice', 'story'].map((k) => face(k).join('')).join(''))
 
 /* 每一帧多量几样：那排心、红边、说的话、继续、宠物、题面、写的那句。[左, 上, 宽, 高, 透明度] */
 const look = (root, S) => {

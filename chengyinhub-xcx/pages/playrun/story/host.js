@@ -104,7 +104,7 @@ function createHost({ set, page }) {
     'die-idle': () => { opening = ''; paint(); },
     off: () => page.off(),
     kitaction: (p) => page.quiz('kitaction', p),
-    'question-done': (p) => { ink.put(run, p.stop, p.said); if (p.stop) page.quiz('done', p); else { land(p); closed(p); } paint(); },
+    'question-done': (p) => { ink.put(run, p.stop, p.stop && wrote[p.stop] || p.said); if (p.stop) page.quiz('done', p); else { land(p); closed(p); } paint(); },
     written: (p) => { if (!asking && scene === 'quiz') { ink.put(run, 0, p.said); paint(); page.home(p.said, (home) => { if (scene === 'quiz' && !asking) page.tell('question-update', { home }); }); } },
     'question-closed': (p) => (p.stop ? page.quiz('close', p) : closed(p)),
     'question-fallback': (p) => (p.stop ? page.quiz('fallback', p) : closed(p)),

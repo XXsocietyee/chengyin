@@ -93,7 +93,7 @@ function states(STATES, z) {
         let r = cam('1-进题'); await r.shot(); await r.roll(3600, async () => (await ph()) === 'play' && (!MORE || await MORE.up.mini(m, kind))); await r.roll(800); r.save()
         if (kind !== 'story') { r = cam('2-答错'); await (PULL[kind] ? PULL[kind](m, z, r, false) : z.give(m, kind, false)); await r.roll(3000); r.save(); if (r.done()) return; await m.adv(1200, 32) }
         r = cam('3-答对'); await (PULL[kind] ? PULL[kind](m, z, r, true) : z.give(m, kind, true)); await r.roll(9000, async () => (await ph()) === 'read'); await r.roll(1500); r.save(); if (r.done()) return
-        r = cam('4-回故事'); await r.shot(); await m.ev((s) => { const c = new Function('M', 'return ' + s)(window.M7N); c._m.next(c._clk.now()); c._flush() }, z.SHELL); await r.roll(4200); r.save()
+        r = cam('4-回故事'); await r.shot(); await m.ev((s) => { const c = new Function('M', 'return ' + s)(window.M7N); c._m.next(c._clk.now()); c._flush(); return window.M7N.vt.adv(1, 1) }, z.SHELL); await r.roll(4200); r.save()
       },
       async web(w) {
         const look = process.argv[process.argv.indexOf('--look') + 1]   // 页面上的主题要到开章才换，不能从页面读
