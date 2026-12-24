@@ -24,3 +24,5 @@
 @media(max-width:1010px){.twb{grid-template-columns:repeat(4,1fr)!important}}
 .dz__how.mid{bottom:auto!important;height:0;gap:.35em}.dz__how.mid svg{width:1.4em;height:1.4em}.dz__how.mid b{text-shadow:0 0 12px var(--bg),0 0 4px var(--bg)}.dz__how.go .u{animation:dzup1 1.1s ease-in-out .3s}@keyframes dzup1{0%,50%,100%{transform:none}25%,75%{transform:translateY(-6px)}}
 .dz__pts.gem canvas.on.zero{opacity:.38!important;animation:none!important}.dz__pm[data-tone=light] .gem .dz__nums b{-webkit-text-stroke:0}
+.dz__pts.gem .dz__bar button svg{transition:transform .1s}.dz__pts.gem .dz__bar button.held svg{transform:scale(1.1)}.dz__pts.gem .dz__nums p{transition:transform .1s}.dz__pts.gem .dz__nums div:active p{transform:scale(1.06)}
+#ph:not([data-look=stardust]) .dz__word :is(b,span){text-shadow:0 0 22px var(--bg),0 1px 5px var(--bg)}
