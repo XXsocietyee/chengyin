@@ -140,4 +140,4 @@ async function open(o) {
     off,
   };
 }
-module.exports = { open, EXIT };
+module.exports = { open, EXIT, CONF };

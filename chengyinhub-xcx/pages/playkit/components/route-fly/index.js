@@ -19,6 +19,7 @@ const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本�
 const QUICK_WAIT_MS = 900;   // 第一章前这一遍:片子这么久没开播就走动画
 const QUICK_IMG_MS = 300;    // 底图这么久没到就先飞
 const TICK = 33;
+const PAD = { stardust: '#0d1636', paper: '#b9b99f', survival: '#a9b8c1', cyber: '#10142c' };   /* ds-ok 代码画的底四边的颜色:镜头斜着看,图外面接着是它 */
 const SKY = 150;   // Skyline:逻辑层写帧间隔(ms),视图层 transition 补间
 const SAMPLE = 50;   // this.animate 取样间隔(ms,时间线时间)
 const STATE_MS = 50; // 离散状态循环
@@ -51,6 +52,7 @@ Component({
   properties: {
     layout: { type: Object, value: null },   // utils/route-fly.js 布局
     img: { type: String, value: '' },        // 底图 URL(没有就只有底色)
+    drawn: { type: Boolean, value: false },  // 代码画的底(pages/playkit/utils/fly-land.js):不是真地图,不写出处;图后到就当场换上,不现画街区
     kind: { type: String, value: 'dark' },   // dark | light(按外观)
     glow: { type: String, value: '#5AB8FF' },/* ds-ok 原型 vmColor 兜底 */
     me: { type: String, value: '我' },
@@ -63,7 +65,7 @@ Component({
     video: { type: Object, value: null },        // 开场视频 { srcs:[本外观, default], posters:[…] }(utils/fly-video.js clip);章间不传
   },
   data: {
-    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', litMode: '', blackOff: false, hazeOn: false, cloudGo: false, lvOn: false, etaOn: false, cardPre: true, legUp: false, flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
+    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', pad: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', litMode: '', blackOff: false, hazeOn: false, cloudGo: false, lvOn: false, etaOn: false, cardPre: true, legUp: false, flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
     vmode: '', vsrc: '', vposter: '', vshow: false, imgHold: false,
     leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
@@ -75,6 +77,7 @@ Component({
     },
     legOn(on) { if (on) { this._tear(); this._rise(); } },   // owner 12-10:章间路线卡也是标准弹层材质,纸本同样要毛边与印字边
     layout() { this._try(); },
+    img(v) { if (v && this.data.drawn && this.data.ready && this.data.src !== v) this.setData({ src: v, imgHold: false }); },
   },
   lifetimes: {
     attached() {
@@ -143,7 +146,7 @@ Component({
       // 章间进终点站:旗子按下一站标红
       const toEnd = leg && this._tl.b === pts.length - 1;
       this.setData({
-        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;' + (leg ? '' : '--bw:' + Math.round(tl.band) + 'px;'), segs, litN: 0, litCur: -1, swA: 0, swB: 0, pins, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px;', ready: true,
+        src: this.data.img, pad: this.data.drawn ? 'background:' + (PAD[this.data.look] || PAD.stardust) : '', persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;' + (leg ? '' : '--bw:' + Math.round(tl.band) + 'px;'), segs, litN: 0, litCur: -1, swA: 0, swB: 0, pins, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px;', ready: true,
         cam: this._quick ? RF.camCss(this._tl.frameAt(0).cam) : '',   // 没有黑幕盖着:第一帧相机就在位
         flagNext: toEnd, flagLab: toEnd ? '终点 · 第' + (this._tl.b + first) + '站' : '终点',
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
@@ -157,7 +160,7 @@ Component({
         if (this._autoplay !== false) this.play();
       });
       // 底图:烘好的图优先;没有就按原型 VMPAL 现画街区。建好之后再取,取不到也不影响开飞
-      if (!this.data.img) this._street();
+      if (!this.data.img && !this.data.drawn) this._street();
     },
     /* ---------- 开场视频 ---------- */
     _vClear() { if (this._vt) clearTimeout(this._vt); this._vt = null; if (this._vmax) clearTimeout(this._vmax); this._vmax = null; if (this._ct) clearTimeout(this._ct); this._ct = null; },
@@ -296,7 +299,7 @@ Component({
       const s = this.data.src || ''; const q = s.indexOf('?x-oss-process'); const r = this._L && this._L.remote;
       if (r && s !== r && !/^https?:/.test(s)) { this.setData({ src: r }); return; }   // 本地预取文件失效:退回网络地址
       if (q > 0) { this.setData({ src: s.slice(0, q) }); return; }   // 现缩不可用:退回原图一次
-      this._imgFail = true; this._street(); this.onImgLoad();
+      this._imgFail = true; if (this.data.drawn) this.setData({ src: '' }); else this._street(); this.onImgLoad();
     },
     /** 现画街区(pages/playkit/utils/fly-street.js,按需异步载入,不占 pages/play 体积) */
     _street() {

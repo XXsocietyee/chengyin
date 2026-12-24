@@ -6,6 +6,7 @@
 .m3__cam { position:absolute; left:50%; top:60%; width:0; height:0; transform-style:preserve-3d; transform-origin:0 0; } /* ds-ok 原型 games.css:336 left 50% top 60% */
 .m3--sky .m3__cam, .m3--sky .mk { transition:transform .15s linear; } /* ds-ok Skyline 飞越:逻辑层 150ms 一帧,线性补间 */
 .m3__plane { position:absolute; left:0; top:0; transform-style:preserve-3d; } /* ds-ok 原型定值 */
+.m3__pad { position:absolute; left:0; top:0; width:100%; height:100%; }
 .m3__img { position:absolute; left:0; top:0; width:100%; height:100%; } /* ds-ok 原型定值 */
 /* 路线:每段一条,灯亮到哪由 --d(沿线屏素)裁;线宽按 1/s 换算成屏幕上的定宽(原型 MapLibre line-width) */
 .seg { position:absolute; border-radius:999px; } /* ds-ok 原型定值 */
