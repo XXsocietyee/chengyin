@@ -419,7 +419,9 @@ Page({
       return Object.assign({}, item, more);
     }).map(walletCard);
     // F13(OR-011 / OR-012=B):一个列表 —— 可用的在前(快过期的先),即将开始的置灰排后;已通关/未通关是标签不是筛选;过期票不进票夹
-    return walletOrder(all.filter(usableTicket));
+    // F13(OR-011 / OR-012=B):一个列表 —— 可用的在前(快过期的先),即将开始的置灰排后;已通关/未通关是标签不是筛选;过期票不进票夹
+    const list = walletOrder(all.filter(usableTicket));
+    return list;
   },
 
   rebuildTicketList() {
