@@ -56,6 +56,7 @@ test('手机自己震的那一下不算手摇：停手以后，震动推不动�
   const x = game({ how: '用力摇' }).go(4000), g = x.g, S = g.sim; let n = 0; for (let i = 0; i < 1500; i++) { const f = x.log.filter((e) => e[0] === 'feel').pop(), buzz = f && g.now - f[2] < 60; if (buzz) n++; g.shake({ ax: buzz ? 7 : 0, ay: 0, dt: 0.02 }); g.tick(20) } assert.ok(n > 0); assert.deepEqual([S.b.vx, S.b.vy], [0, 0])
 })
 test('「摇一摇手机」：1.5 秒出来，一摇就收，停手 3.5 秒再出来；减弱动态也一样', () => { for (const reduced of [false, true]) { const x = game({ reduced }).go(1400); assert.equal(x.of('how').length, 0); x.go(200); assert.deepEqual(x.of('how'), [true]); const y = game({ how: '平常摇', reduced }).go(2400); assert.notEqual(y.of('how').pop(), true) } })
+test('小手机 2.9 秒摇一趟，不摇就一直示范；一摇就停；减弱动态不动', () => { const x = game({}).go(12000), w = x.of('wag'); assert.ok(w.length >= 6, w.length); for (let i = 0; i < 20; i++) { x.g.shake({ ax: i % 6 < 3 ? 30 : -30, ay: 0, dt: .02 }); x.g.tick(20) } assert.equal(x.of('wag').pop(), false); assert.equal(game({ reduced: true }).go(9000).of('wag').length, 0) })
 test('气泡、大字、小手机、宠物两两不压：每种屏、每句话', () => {
   const { setBig } = require('../../../core/measure.js')
   for (const big of [1, 1.3]) for (const z of (setBig(big), SIZE)) for (const run of [RUN.hp, RUN.sta, RUN.oldAll]) { const job = F.job(run), l = layout(z[0], z[1], 2, job); assert.ok(l.num.y - 62 > l.Y0, '数字压到顶上'); for (const t of SAY[job.what]) { const q = talkAt(l, t); assert.ok(l.how + 20 / l.k <= q.t + 2, `${z} ${t} 小手机压气泡 ${l.how + 20 / l.k} ${q.t}`) } }

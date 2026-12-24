@@ -17,3 +17,7 @@
 .qst__o.is-sent { color: var(--qst-acc); border-bottom-color: var(--qst-acc); opacity: 0.7; font-weight: 600; }
 .qst__live { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
 .qst__o.is-press { opacity: 0.6; }
+.qst__wait { position: absolute; display: flex; pointer-events: none; }
+.qst__wait.is-in { position: static; height: 8px; margin-top: 8px; }
+.qst__dot { width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--qst-acc); opacity: 0.3; transition: opacity 0.3s; }
+.qst__dot.is-lit { opacity: 1; }
