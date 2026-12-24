@@ -46,8 +46,8 @@ function clear(d) {
   const s = d.dice || {}
   return !!d.chapterFull && (!d.order || d.order === 'read') && !s.lock && !s.veil && !s.fly && !s.got && !s.hud && (!s.scene || ['story', 'read', 'off'].includes(s.scene)) && !FLAGS.some((k) => !!d[k]) && !/重试/.test(d.routeNotice || '') && !(d.timeBanner && !s.gate) && !(d.rewardDrop && d.rewardDrop.show && s.gate) && !LAYERS.some((k) => !!(d[k] && d[k].show))
 }
-/** 顶栏下面有提示条。正文在最上头时没有字滑到条底下，渐隐收进条里，不把章首那行小字吃淡 */
-const bar = (d) => !!(d.netOff || d.routeCopy || d.routeNotice || d.timeBanner)
+/** 顶栏下面有断网、同步那条（倒计时一直在，章首自己多让一截，见 index.wxss 的 is-bar）。正文在最上头时没有字滑到条底下，渐隐收进条里，不把章首那行小字吃淡 */
+const bar = (d) => !d.timeBanner && !!(d.netOff || d.routeCopy || d.routeNotice)
 const height = (W, two) => (two ? (W < 360 ? 116 : 108) : W < 360 ? 84 : 88)
 
 /** page 故事页，put 写 dice.* */
