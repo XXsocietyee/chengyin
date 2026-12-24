@@ -68,9 +68,6 @@ test('真故事页：开了掷骰的赋值，重读不清空；没开的一直�
 })
 
 test('有场景图的主题：铺那张图，不自己画', async () => {
-  const S = require(path.join(X, 'pages/playrun/components/scene-pic/scene.js')), was = S.story; S.story = async () => 'https://x.test/scene.webp'
-  try {
-    const { log, page, back } = rig({ look: { style: 'SURVIVAL', palette: 'DEFAULT' } }); back.sync(); await tick()
-    assert.equal(page.data.worldBg, 'https://x.test/scene.webp'); assert.ok(page.data.worldFit); assert.equal(log.made.length, 0)
-  } finally { S.story = was }
+  const { log, page, back } = rig({ look: { style: 'SURVIVAL', palette: 'DEFAULT' } }); back.sync(); await tick()
+  assert.match(page.data.worldBg, /survival-default-story/); assert.ok(page.data.worldFit); assert.equal(log.made.length, 0)
 })
