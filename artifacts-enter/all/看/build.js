@@ -63,7 +63,7 @@ function shadow(dir) {
   // 全局样式只要变量：page { … } 换到壳上，往下继承
   const vars = ['app.wxss', 'style/tokens.wxss', 'style/lib.wxss'].map((f) => (fs.readFileSync(path.join(X, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').match(/(?:^|\})\s*page\s*\{[^}]*\}/g) || []).map((q) => q.replace(/^\}/, '').replace(/page/, '.site')).join('\n')).join('\n')
   fs.writeFileSync(path.join(site, 'index.wxss'), vars + '.site { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: #0b0; }')   // 空出来就是绿的，一眼看得见
-  fs.writeFileSync(path.join(site, 'index.js'), `Component({ data: { w: [], p: [] }, lifetimes: { attached() { wx.SITE = this; } }, methods: { go(what, k) { this.setData({ w: what === 'w' ? [{ k }] : [], p: what === 'p' ? [{ k }] : [] }); } } });`)
+  fs.writeFileSync(path.join(site, 'index.js'), `Component({ data: { w: [], p: [] }, lifetimes: { attached() { wx.SITE = this; } }, methods: { app() { return getApp().globalData; }, go(what, k) { this.setData({ w: what === 'w' ? [{ k }] : [], p: what === 'p' ? [{ k }] : [] }); } } });`)
   fs.copyFileSync(path.join(__dirname, 'demo.js'), path.join(site, 'demo.js'))
   return dir
 }
