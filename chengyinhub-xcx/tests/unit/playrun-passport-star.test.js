@@ -8,8 +8,8 @@ const DIR = path.resolve(__dirname, '../../pages/playrun/components/run-passport
 const S = require(path.join(DIR, 'stardust.js'));
 const M = require(path.join(DIR, 'stardust-move.js'));
 const B = require(path.join(DIR, 'stardust-bag.js'));
-const { LATHE } = require(path.join(DIR, 'stardust-gl.js'));
-const { FS, VS } = require(path.join(DIR, 'stardust-fs.js'));
+const { LATHE, ground } = require(path.join(DIR, 'stardust-gl.js'));
+const { FS, VS, DESK, GROUND } = require(path.join(DIR, 'stardust-fs.js'));
 const { measure, fit, LIFT } = require(path.join(DIR, 'kit.js'));
 const T = require(path.join(DIR, 'times.js'));
 
@@ -33,7 +33,7 @@ test('飞进来：从镜头边外面进来，一路往下，碰到桌面那一�
   assert.ok(at[0][1] + F.shut[1] + Z.H < -Z.sh / 2, '一开始整本都在屏幕上边外面');
   assert.ok(at.every((q, i) => !i || q[3] <= at[i - 1][3]), '只往下，不回头');
   assert.ok(at.slice(5, 40).every((q, i) => q[3] < at[i + 4][3]), '中间不停住');
-  assert.equal(M.drop(T.pass.land)[3], 0);
+  assert.ok(Math.abs(M.drop(T.pass.land)[3]) < 1e-9);
   assert.ok(M.drop(T.pass.land + 45)[3] > 4);
   assert.ok([0, 1, 3, 4].every((i) => Math.abs(M.drop(T.pass.open[0])[i]) < 1e-9));
 });
@@ -146,12 +146,48 @@ test('线索断行：一个字不丢，标点不站在行首', () => {
 });
 
 test('着色器：一次最多用两张贴图，用到的变量在手机的下限以内', () => {
-  for (const [k, src] of Object.entries(FS)) {
+  for (const [k, src] of [...Object.entries(FS), ...Object.entries(DESK)]) {
     assert.equal((src.match(/uniform sampler2D/g) || []).length <= 2, true, k);
     const n = [...(VS + src).matchAll(/uniform (?:float|vec2|vec3|vec4|mat3) \w+(?:\[(\d)\])?/g)].reduce((s, m) => s + (/mat3/.test(m[0]) ? 3 : Number(m[1] || 1)), 0);
     assert.ok(n < 128, `${k} ${n}`);
   }
   assert.ok(LATHE.filter((q) => q[2]).length < 20, '整片的层数少，才不会一格画好几遍屏幕');
+});
+
+test('桌面那张网：屏幕上一点换回桌面，再照镜头投回来还是那一点', () => {
+  const { pose } = require(path.join(DIR, 'kit.js')), F = fit(Z), P = pose(1, 0, Z), h = -13 * 1.7, H = ground(P.M, [195, 422, 1250, F.s], F.open);
+  for (const [x, y] of [[-195, -422], [0, 0], [195, 422], [80, -300]]) {
+    const [a, b, w] = [0, 1, 2].map((i) => H[i] * x + H[3 + i] * y + H[6 + i]), q = P.go([a / w, b / w, h], F.s);
+    assert.ok(Math.abs(q[0] + F.open[0] - x) < .01 && Math.abs(q[1] + F.open[1] - y) < .01);
+  }
+  assert.ok(GROUND.includes('uH'));
+});
+
+test('回来的票：停在票夹现在那一页那张票的位置，大小一样，升上来不回头', () => {
+  const css = require('node:fs').readFileSync(path.resolve(__dirname, '../../subpackageMember/signup/index.wxss'), 'utf8');
+  assert.match(css, /\.wc, \.wm \{[^}]*left: 86\.5rpx; width: 577rpx; height: 865rpx/);
+  assert.match(css, /top: max\(calc\(50vh - 414rpx\), 290rpx\)/);
+  for (const [w, h] of [[390, 844], [320, 568]]) {
+    const k = M.ticket(w, h), at = (t) => M.rising(t, w, h);
+    assert.ok(Math.abs(k.w - 577 * w / 750) < 1e-9 && Math.abs(k.y - Math.max(h / 2 - 414 * w / 750, 290 * w / 750)) < 1e-9);
+    assert.equal(at(T.home.rise[0]), null);
+    const end = at(T.home.rise[1]);
+    assert.deepEqual([end.x, end.y, end.w, end.h, end.r], [w / 2, k.y + k.h / 2, k.w, k.h, 0]);
+    let y = Infinity;
+    for (let t = T.home.rise[0] + 10; t <= T.home.ms; t += 20) { assert.ok(at(t).y <= y + 1e-9); y = at(t).y; }
+    assert.equal(at(T.home.gone).wall, 1, '书没了的时候底已经全在');
+  }
+});
+
+test('连着掉帧才轻一档，轻了不升回去；偶尔一格、切后台回来那一格不算', () => {
+  let level = 0;
+  const pace = S.pacer(() => level, (n) => { level = n; }), run = (n, ms) => { for (let i = 0; i < n; i += 1) pace(ms); };
+  run(7, 40); pace(16); run(7, 40); pace(5000);
+  assert.equal(level, 0);
+  run(8, 40);
+  assert.equal(level, 1);
+  run(50, 40); run(200, 16);
+  assert.equal(level, 1);
 });
 
 /* ---------- 城市 ---------- */

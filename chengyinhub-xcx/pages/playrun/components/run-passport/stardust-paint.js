@@ -1,6 +1,6 @@
 // 星尘那本要印上去的东西。摊平的画布不是颜色，是三块版：红 = 银墨，绿 = 烫银，蓝 = 云母，纸和墨都在 stardust-fs.js 里按灯算。
 // 从网页 book-stardust.js（finale/book-flip 85bab4f3）搬来。真实街道、江和路线没搬：现在没有哪条路线带街道数据。
-const { SEAL, SHOT, HEX, LEFT, RAD, SANS, fat, clamp, mix, smooth, random, die, paw, code, words } = require('./kit.js');
+const { SEAL, SHOT, HEX, RAD, SANS, fat, clamp, mix, random, die, paw, code, words } = require('./kit.js');
 const { softBox, cone } = require('./soft.js');
 const { draw: ink } = require('./stamp.js');
 const TONE = require('../../skins/passport-stardust.js');
@@ -17,9 +17,10 @@ const canvas = (make, w, h, D) => { const c = make(Math.round(w * D), Math.round
 
 /* ---------- 底纹 ---------- */
 // 满页两组轨道，各绕各的一颗星；一圈一圈往外，扁的方向慢慢转，两组一交就成了细网
-function orbits(x, W, H, D) {
-  x.lineWidth = hair(D, .3);
+// 四遍，每遍之间让一帧
+async function orbits(x, W, H, D, rest) {
   const go = (k, col) => {
+    x.lineWidth = hair(D, .3);
     for (const [cx, cy, a0, turn, e, o] of [[.20, .28, -.42, .34, .60, .25], [.86, -.52, .52, -.30, .66, .165]]) {
       for (let i = 5; i < 96; i += 1) {
         const a = W * i * .0178, t = a0 + turn * i / 96, b = a * Math.sqrt(1 - e * e), c = a * e * .42, w = .62 + .38 * Math.sin(i * .37 + cx * 9);
@@ -27,7 +28,7 @@ function orbits(x, W, H, D) {
       }
     }
   };
-  for (const [y, k] of [[-H, .4], [0, .72]]) { x.save(); x.beginPath(); x.rect(0, y, W, H); x.clip(); go(k, R_); go(2.2, B_); x.restore(); }
+  for (const [y, k] of [[-H, .4], [0, .72]]) { x.save(); x.beginPath(); x.rect(0, y, W, H); x.clip(); go(k, R_); await rest(); go(2.2, B_); x.restore(); await rest(); }
 }
 // 三组倾角不同的轨道套在一个球上，像浑天仪。交叉的地方自己变密
 function sphere(x, cx, cy, R, D, col, o) {
@@ -140,8 +141,8 @@ function front(make, W, H, E, k, seed, year) {
   return c;
 }
 // 清点那两页的底：同一种轨道，一张大星盘跨过中缝；东西就钉在它上面
-function ledger(x, W, H, D) {
-  x.save(); x.beginPath(); x.rect(0, -H, W, H * 2); x.clip(); orbits(x, W, H, D); const R = W * .47, X = W / 2;
+async function ledger(x, W, H, D, rest) {
+  x.save(); x.beginPath(); x.rect(0, -H, W, H * 2); x.clip(); await orbits(x, W, H, D, rest); const R = W * .47, X = W / 2;
   for (const [q, w, o] of [[1, .55, .55], [.975, .35, .4], [.72, .4, .34], [.44, .4, .3]]) { x.lineWidth = hair(D, w); x.strokeStyle = R_(o); x.beginPath(); x.arc(X, 0, R * q, 0, TAU); x.stroke(); }
   x.lineWidth = hair(D, .4); x.strokeStyle = R_(.5); x.beginPath();
   for (let i = 0; i < 240; i += 1) { const a = i / 240 * TAU, q = R * (i % 20 ? i % 5 ? .988 : .976 : .955); x.moveTo(X + Math.cos(a) * R, Math.sin(a) * R); x.lineTo(X + Math.cos(a) * q, Math.sin(a) * q); }
@@ -161,7 +162,7 @@ async function visas({ clean, names, n, trip, seed, Z: { W, H }, make, rest, lap
       x.save(); x.translate((up ? .70 - .36 * a + (r() - .5) * .08 : .30 + .38 * a + (r() - .5) * .08) * W * k, H * ((up ? .5 : 1.5) + (r() - .5) * .16) * k); x.rotate((r() - .5) * .62); x.globalAlpha = .62 + .3 * r(); x.globalCompositeOperation = 'lighter';
       x.drawImage(s, -s.width / 2, -s.height / 2); x.restore(); s.width = s.height = 1; lap('前面几页的章'); await rest();
     }
-    put(c); lap('前面几页上显卡'); await rest();
+    await put(c); lap('前面几页上显卡'); await rest();
   }
 }
 
@@ -171,7 +172,7 @@ async function paint({ trip, photos, sticker, seed, Z, D, k, make, rest, lap }) 
   const { W, H, E } = Z;
   const sheet = () => { const c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d'); x.fillStyle = TONE.none; x.fillRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; return [c, x]; };
   const [page, x] = sheet(), spare = [];
-  x.save(); x.beginPath(); x.rect(0, -H, W, H * 2); x.clip(); orbits(x, W, H, D); x.restore(); lap('轨道'); await rest();
+  x.save(); x.beginPath(); x.rect(0, -H, W, H * 2); x.clip(); await orbits(x, W, H, D, rest); x.restore(); lap('轨道'); await rest();
 
   { // 站名下面升起一道星球的边，网只在没有字的地方；到机读码那一行前淡掉
     const q = make(Math.round(W * k), Math.round(H * k)), y = q.getContext('2d'), R = W * .40; spare.push(q); y.scale(k, k);
@@ -200,15 +201,15 @@ async function paint({ trip, photos, sticker, seed, Z, D, k, make, rest, lap }) 
   f.globalCompositeOperation = 'lighter'; f.drawImage(s, SEAL.x * W - s.width / k / 2, SEAL.y * H - s.width / k / 2, s.width / k, s.width / k); lap('印');
 
   gem(x, W, H, trip.dice, D);
-  for (const o of [1, .75]) words(x, W, H, trip, R_(o)); // 细字在深纸上显瘦，再压一遍银
+  await rest(); for (const o of [1, .75]) words(x, W, H, trip, R_(o)); // 细字在深纸上显瘦，再压一遍银
   x.save(); x.beginPath(); x.rect(0, H * .1, W * .45, H * .7); x.clip(); for (const o of [1, .8]) words(x, W, H, trip, TONE.bright(o)); x.restore();
   code(x, W, H, trip, R_()); code(x, W, H, trip, R_(.5)); lap('字'); await rest();
 
-  const [clean, y] = sheet(); ledger(y, W, H, D); lap('清点的底'); await rest();
+  const [clean, y] = sheet(); await ledger(y, W, H, D, rest); lap('清点的底'); await rest();
   const cover = front(make, W, H, E, k, seed, trip.date.slice(0, 4)); lap('封面'); await rest();
-  const cards = photos.map((im, i) => { const q = SHOT[i], w = q.w * W, h = q.q * W; return { id: `photo-${i}`, print: true, c: plate(make, im, w, h, W, k, seed + i, true), x: q.x * W, y: q.y * W, w, h, r: q.r * RAD }; });
+  const cards = []; for (const [i, im] of photos.entries()) { const q = SHOT[i], w = q.w * W, h = q.q * W; cards.push({ id: `photo-${i}`, print: true, c: plate(make, im, w, h, W, k, seed + i, true), x: q.x * W, y: q.y * W, w, h, r: q.r * RAD }); await rest(); }
   if (sticker) { const w = 97, h = w * sticker.height / sticker.width, [c, q] = canvas(make, w, h, Math.min(k, 1000 / h)); q.drawImage(sticker, 0, 0, w, h); cards.push({ id: 'sticker', c, x: Math.min(.85 * W, W - w * .5), y: Math.min(-.19 * W, -w * .64), w, h, r: -6 * RAD }); }
-  lap('照片');
+  lap('照片'); await rest();
   return { page, clean, foil, cover, cards, spare, rect: [px / page.width, py / page.height, page.width / n, page.height / n] };
 }
 
