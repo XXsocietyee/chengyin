@@ -205,6 +205,7 @@ const KEYFRAMES_EXEMPT = new Map([
   ['hp-lit', 'run-hp 加回来亮一下，亮起又退掉，一次。'],
   ['hp-down', 'run-hp 数字往下翻，一次。'],
   ['hp-up', 'run-hp 数字往上翻，一次。'],
+  ['rf-pop', 'run-hint/focus.wxss 做对的那一项鼓一下，一次。'],
   ['ro-hot', '开局停手 5 秒按钮鼓一下，一轮只一次。'],
   ['rp-hot', '分点停手 5 秒按钮鼓一下，一轮只一次。'],
   ['dz-in', '骰子台先空 0.2 秒再出来。'],
