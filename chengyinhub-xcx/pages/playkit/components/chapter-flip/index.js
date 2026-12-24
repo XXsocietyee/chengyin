@@ -289,7 +289,7 @@ Component({
     _endGate(end, rows) {
       const n = parseInt(end.number, 10) || 1, f = toList(this.data.faces), pyr = this._v === 'pyramid';
       if (pyr || this._ctx) this._gateIntro(pyr ? { number: '01', faces: [f[0], f[0], f[1]] } : { number: end.number });
-      this.setData({ cap: { end: true, k: end.kicker || '', t: end.title || '', d: end.reward ? '奖励 · ' + end.reward : '', go: end.next ? '去下一站 ' + end.next : '' }, endStats: rows.map((r) => ({ k: r.k, v: String(r.v) })) });
+      this.setData({ cap: { end: true, k: (end.kicker || '').replace(/^第 (\d+) 章/, (_, n) => '第' + G.chineseNo(n) + '章'), t: end.title || '', d: end.reward ? '奖励 · ' + end.reward : '', go: end.next ? '去下一站 ' + end.next : '' }, endStats: rows.map((r) => ({ k: r.k, v: String(r.v) })) });
       this._at(() => this.setData({ capIn: true }), msScaled(G.captionAt(this._v, pyr ? 1 : n)));
     },
     /** 章节开始屏:星点锁成方块章节号(序章没有数字),章眉 / 章名 / 说明 / 数据逐字解码,「读下去」亮起;点了才进。 */
