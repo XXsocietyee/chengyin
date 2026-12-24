@@ -56,6 +56,8 @@ function component(file, props, dataset) {
   c.createSelectorQuery = () => { const r = [], q = { select: () => q, selectAll: () => q, in: () => q, boundingClientRect(f) { const b = { left: 0, top: 0, right: 390, bottom: 844, width: 390, height: 844 }; r.push(b); if (f) f(b); return q }, node(f) { r.push({ node: null }); if (f) f({ node: null }); return q }, fields(o, f) { const b = { node: null, width: 390, height: 844 }; r.push(b); if (f) f(b); return q }, exec(f) { setImmediate(() => { if (c.live && f) f(r) }) } }; return q }
   const life = (n) => all.forEach((d) => { const f = (d.lifetimes || {})[n] || d[n]; if (typeof f === 'function') f.call(c) })
   c.up = () => { if (c._upped) return; c._upped = true; life('created'); life('attached'); c.draw(); life('ready') }
+  /** 这一页切到后台 hide、回来 show：组件自己的 pageLifetimes，里面的子组件一起 */
+  c.pageLife = (n) => { all.forEach((d) => { const f = (d.pageLifetimes || {})[n]; if (f) f.call(c) }); Object.values(kids).forEach((k) => k.pageLife(n)) }
   c.gone = () => { Object.keys(kids).forEach((k) => { kids[k].gone(); delete kids[k] }); life('detached'); c.live = false }
   if (!props) c.up(); return c
 }

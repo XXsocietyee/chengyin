@@ -25,35 +25,77 @@ async function visit(o, rows) {
   p._playOwner = p._playMember()
   const sel = p.selectComponent; p.selectComponent = (s) => (s === '#routeFly' ? { seek() {} } : sel(s))
   global.wx.createVideoContext = () => ({ play() {}, pause() {}, stop() {}, seek() {} })
-  record(p, rows); w.twice = !!o.twice; w.away = !!o.away
+  record(p, rows); w.twice = !!o.twice; w.away = !!o.away; w.rows = rows; w.o = o; w.at = o.at || (() => {})
+  p.goBackDetail = () => { w.left = true }
   p.loadData(true); await w.until(() => p.data.storyIntro.show || p.data.chapterFull, '出发页'); if (p.data.storyIntro.show) p.setData({ 'storyIntro.brief': true })
-  return w
+  if (o.box) { o.box.now = w; return o.box.w }
+  const box = o.box = { now: w }; box.w = new Proxy({}, { get: (_, k) => box.now[k], set: (_, k, v) => { box.now[k] = v; return true } })   // 退出再进换了一页，手里的还是这一个
+  return box.w
+}
+/** 关掉这一页，同一个人、同一台手机再进来。返回新一页记下的屏 */
+async function again(w) { const rows = [], o = Object.assign({}, w.o, { user: w.user, done: w.done, store: w.kept(), rolls: null }); w.close(); await visit(o, rows); return rows }
+/** 按返回一直按到离开：依次回到过哪几屏 */
+async function back(w) {
+  const path = []
+  for (let i = 0; !w.left; i += 1) {
+    if (i > 3) throw new Error('按返回出不去：' + path.join(' → '))
+    if (i) path.push(screenOf(w.page.data))
+    w.page.openLeaveConfirm(); await ms(1500); if (w.page.data.leavePop.show) w.page.onLeaveConfirm({ detail: { value: 1 } })
+  }
+  return path
 }
 /** 点一下。twice：同一下手快点了两次；away：点完就切到后台再回来 */
-async function press(w, f) { f(); if (w.twice) { try { f() } catch (e) { if (!/没有动作/.test(e.message)) throw e } } if (w.away) { w.page.onHide(); await ms(400); w.page.onShow() } }
+async function press(w, f) { f(); if (w.twice) { try { f() } catch (e) { if (!/没有动作/.test(e.message)) throw e } } if (w.away) { w.hide(); await ms(400); w.show() } }
 async function roll(w, key) { await w.tap('run-duel'); await w.until(() => w.run[key], '掷出'); if (!w.run[key].final) await w.tap('run-duel', 1); await w.tap('run-duel') }
 const act = (w, kind) => press(w, () => w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind, from: null } } }))
 
+/** 停在 name 这一屏了：用例自己要在这里做点什么（切后台、退出再进）。没有就什么都不做 */
+const stand = (w, name) => w.at(w, name)
 const LEGS = {
   async start() {},   // 点「开始」进来就是骰子，没有出发页
-  async open(w) { await w.until(() => w.scene === 'open', '开局', 12000); await roll(w, 'start'); await w.tap('run-open'); await w.until(() => w.scene === 'points', '分点') },
-  async points(w) { await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points') },
-  async map(w) { await w.until(() => w.page.data.routeFly.show, '路线地图'); await ms(2000); await press(w, () => w.page.onRouteFlyGo()) },
-  async gate(w) { await w.until(() => w.page.data.chapterGate.show, '第一章的开场'); await ms(1500); if (w.page.data.chapterGate.show) await press(w, () => w.page.continueChapterGate()); await w.until(() => w.page.data.order === 'read', '正文') },
-  async mid(w) { await walk(w, 'mid'); await act(w, 'mid'); await w.until(() => w.scene === 'duel', '路上那颗'); await roll(w, 'mid'); await w.until(() => w.scene === 'story', '回故事') },
-  async end(w) { await walk(w, 'end'); await act(w, 'end'); await roll(w, 'end'); await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); if (w.scene === 'ending') await w.tap('story-ending') },
-  async tale(w) { await w.until(() => w.page.data.chapter.ending && w.page.data.chapterParas.some((x) => x.text === '故事讲完了。'), '结局讲完'); await press(w, () => w.page.onStoryDone()); await w.until(() => w.scene === 'ending', '最后一屏'); await w.tap('story-ending') },
-  async card(w) { await w.until(() => w.scene === 'card', '纪念'); await ms(500) },
+  async open(w) { await w.until(() => w.scene === 'open', '开局', 12000); await stand(w, 'open'); await roll(w, 'start'); await w.tap('run-open'); await w.until(() => w.scene === 'points', '分点') },
+  async points(w) { await stand(w, 'points'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points') },
+  async plain(w) { for (const t of ['再试一次', '掷', '就这样分']) await plain(w, t) },   // 没连上：开局换成按钮版
+  async map(w) { await w.until(() => w.page.data.routeFly.show, '路线地图'); await stand(w, 'fly'); await ms(2000); await press(w, () => w.page.onRouteFlyGo()) },
+  async gate(w) { const up = () => w.until(() => w.page.data.chapterGate.show, '第一章的开场'); await up(); await stand(w, 'gate'); if (w.page.data.routeFly.show && !w.page.data.chapterGate.show) { await ms(2000); w.page.onRouteFlyGo(); await up() } await ms(1500); if (w.page.data.chapterGate.show) await press(w, () => w.page.continueChapterGate()); await w.until(() => w.page.data.order === 'read', '正文') },
+  async read(w) { await w.until(() => w.scene === 'story', '故事'); await ms(1500); await stand(w, 'story') },
+  /** 读完第一章去第二章：「第一章完成」那一屏，再是第二章的门 */
+  async next(w) {
+    while (!w.page._chapterTrailNext) await w.stop()
+    w.page.onStoryDone(); const g = () => w.page.data.chapterGate
+    await w.until(() => g().show && g().endOnly, '第一章完成'); await stand(w, 'over')
+    if (g().endOnly) { await ms(1500); w.page.continueChapterGate() }
+    await w.until(() => g().show && !g().endOnly, '第二章的门'); await stand(w, 'gate2'); await clear(w)
+  },
+  async mid(w) {
+    await walk(w, 'mid'); const go = async () => { await act(w, 'mid'); await w.until(() => w.scene === 'duel', '路上那颗') }
+    await go(); await stand(w, 'duel'); if (w.scene !== 'duel') await go(); await roll(w, 'mid'); await w.until(() => w.scene === 'story', '回故事')
+  },
+  /** 支线的题、宠物模式：不点就不会来 */
+  async side(w) {
+    const go = async () => { await ms(300); w.page.onDiceAct({ detail: { type: 'open-question', payload: { where: 'side' } } }); await w.until(() => w.scene === 'quiz', '支线的题') }
+    await go(); await stand(w, 'quiz'); if (w.scene !== 'quiz') await go(); await w.tap('q-shell'); await w.until(() => w.run.side.done, '支线做完'); await w.tap('q-shell'); await w.until(() => w.scene === 'story', '回故事')
+  },
+  async pet(w) { await ms(300); w.page._diceTell('pet-open'); await w.until(() => w.scene === 'pet', '宠物模式'); await stand(w, 'pet'); if (w.scene === 'pet') { w.page.openLeaveConfirm(); await w.until(() => w.scene === 'story', '回故事') } },
+  async end(w) { await walk(w, 'end'); await act(w, 'end'); await roll(w, 'end'); await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); if (w.scene === 'ending') { await stand(w, 'solo'); if (w.scene === 'ending') await w.tap('story-ending') } },
+  async tale(w) { const told = () => w.until(() => w.page.data.chapter.ending && w.page.data.chapterParas.some((x) => x.text === '故事讲完了。'), '结局讲完'); await told(); await stand(w, 'tale'); await told(); await press(w, () => w.page.onStoryDone()); await w.until(() => w.scene === 'ending', '最后一屏'); await stand(w, 'last'); await w.tap('story-ending') },
+  async card(w) { await w.until(() => w.scene === 'card', '纪念'); await ms(500); await stand(w, 'card') },
+}
+/** 按钮版上的按钮 */
+async function plain(w, t) { const b = () => (w.page.data.dice.plain || [])[0]; await w.until(() => b() && !w.page.data.dice.wait && b().btns[0] && b().btns[0].t === t, '按钮「' + t + '」', 20000); await press(w, () => w.page.onPlainTap({ currentTarget: { dataset: { b: 0, i: 0 } } })) }
+/** 后面几章的开场、章间的骑行盖着：先过了它，底下的点不到 */
+async function clear(w) {
+  if (w.page.data.chapterGate.show) { await ms(1500); w.page.continueChapterGate(); await ms(400) }
+  if (w.page.data.routeFly.show) { await ms(2000); w.page.onRouteFlyGo(); await ms(400) }
 }
 async function walk(w, kind) {
   await w.until(() => w.run, '骰子那层接上', 20000)
   for (let g = 0; w.run.canRoll !== kind; g += 1) {
     if (g > 20) throw new Error('走不到 ' + kind)
-    if (w.page.data.chapterGate.show) { await ms(1500); w.page.continueChapterGate(); await ms(400) }
-    if (w.page.data.routeFly.show) { await ms(2000); w.page.onRouteFlyGo(); await ms(400) }
-    if (w.scene === 'ball') { await w.tap('run-ball'); await w.until(() => !w.run.zero.length && w.scene === 'story', '回故事') } else await w.stop()
+    await clear(w)
+    if (w.scene === 'ball') { await stand(w, 'ball'); await w.until(() => w.scene === 'ball' || !w.run.zero.length, '恢复球'); if (w.scene === 'ball') await w.tap('run-ball'); await w.until(() => !w.run.zero.length && w.scene === 'story', '回故事') } else await w.stop()
   }
-  await sleep(150)
+  await sleep(150); await clear(w)
 }
 async function legs(w, names) { for (const n of names) await LEGS[n](w) }
-module.exports = { visit, legs, LEGS, ms }
+module.exports = { visit, legs, LEGS, ms, again, back, screenOf }
