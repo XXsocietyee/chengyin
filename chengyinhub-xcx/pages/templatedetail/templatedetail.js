@@ -91,9 +91,9 @@ var SCENE_ICON_RULES = [
 function sceneIcon(name) {
   var text = String(name || '');
   for (var i = 0; i < SCENE_ICON_RULES.length; i++) {
-    if (SCENE_ICON_RULES[i][0].test(text)) return '/pages/templatedetail/art/cat/' + SCENE_ICON_RULES[i][1] + '.png';
+    if (SCENE_ICON_RULES[i][0].test(text)) return 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-cat/' + SCENE_ICON_RULES[i][1] + '.png';
   }
-  return '/pages/templatedetail/art/cat/other.png';
+  return 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-cat/other.png';
 }
 
 function buildDetailDisplay(info, categoryText) {
