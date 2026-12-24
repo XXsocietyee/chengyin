@@ -1,0 +1,86 @@
+{
+ "cyber/default/far": {
+  "file": "cyber-default-far-00bb79b8.webp",
+  "bytes": 29016
+ },
+ "cyber/default/mid": {
+  "file": "cyber-default-mid-9c838d2e.webp",
+  "bytes": 142214
+ },
+ "cyber/default/near": {
+  "file": "cyber-default-near-84bb0a39.webp",
+  "bytes": 76712
+ },
+ "cyber/default/story": {
+  "file": "cyber-default-story-66c7b40d.webp",
+  "bytes": 107622
+ },
+ "cyber/default/mask": {
+  "file": "cyber-mask-0a1538a4.webp",
+  "bytes": 14992
+ },
+ "cyber/white/far": {
+  "file": "cyber-white-far-4dd4122a.webp",
+  "bytes": 30050
+ },
+ "cyber/white/mid": {
+  "file": "cyber-white-mid-f56e8dbb.webp",
+  "bytes": 142624
+ },
+ "cyber/white/near": {
+  "file": "cyber-white-near-6c711c77.webp",
+  "bytes": 78382
+ },
+ "cyber/white/story": {
+  "file": "cyber-white-story-e5f17109.webp",
+  "bytes": 106204
+ },
+ "cyber/red/far": {
+  "file": "cyber-red-far-db5c1ca8.webp",
+  "bytes": 27132
+ },
+ "cyber/red/mid": {
+  "file": "cyber-red-mid-858e2355.webp",
+  "bytes": 143450
+ },
+ "cyber/red/near": {
+  "file": "cyber-red-near-dbbfb644.webp",
+  "bytes": 77172
+ },
+ "cyber/red/story": {
+  "file": "cyber-red-story-d753700c.webp",
+  "bytes": 109824
+ },
+ "cyber/blue/far": {
+  "file": "cyber-blue-far-60e28d56.webp",
+  "bytes": 28254
+ },
+ "cyber/blue/mid": {
+  "file": "cyber-blue-mid-0f0c7d24.webp",
+  "bytes": 141726
+ },
+ "cyber/blue/near": {
+  "file": "cyber-blue-near-625181ef.webp",
+  "bytes": 77660
+ },
+ "cyber/blue/story": {
+  "file": "cyber-blue-story-21c31e53.webp",
+  "bytes": 101206
+ },
+ "cyber/yellow/far": {
+  "file": "cyber-yellow-far-cbd2816d.webp",
+  "bytes": 27308
+ },
+ "cyber/yellow/mid": {
+  "file": "cyber-yellow-mid-3a5cc1d7.webp",
+  "bytes": 143864
+ },
+ "cyber/yellow/near": {
+  "file": "cyber-yellow-near-94dbcf12.webp",
+  "bytes": 77028
+ },
+ "cyber/yellow/story": {
+  "file": "cyber-yellow-story-38caf16c.webp",
+  "bytes": 115970
+ }
+}
