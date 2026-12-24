@@ -284,6 +284,9 @@ function createModel(o) {
     }
   }
 
+  // 演完了：题下面那句话跟着它出来。减弱动态时东西 0.1 秒就回去了，话照网页还是等半秒
+  const settleLater = () => { const { seq } = rec; after(0.5, () => emit('settle', { seq })); };
+
   // 拽住了：绷半秒，弹回去。它上面的留着不用重划；没说是哪条就整张弹回，线还在，能改
   function stuck() {
     if (G.ph !== 'pull') return;
@@ -299,7 +302,6 @@ function createModel(o) {
       G.jam = -1;
       G.asked = false;
       G.verdict = null;
-      const { seq } = rec;
       if (all) {
         G.k = 0;
         G.k0 = 0;
@@ -312,10 +314,10 @@ function createModel(o) {
         G.lock = i;
         G.ph = 'back';
       }
-      emit('settle', { seq });
       emit('rows');
       kick();
     });
+    settleLater();
   }
   // 不逐项判、三类以上：错的可能在前几类，回到第一类，每一类的线都还在
   function again() {
@@ -360,7 +362,7 @@ function createModel(o) {
     } else { // 不逐项判才会错在前面：回到第一类，线都还在
       tail = -1;
       emit('feel', 'wrong');
-      after(rm ? 0.1 : 0.5, () => emit('settle', { seq: rec.seq }));
+      settleLater();
       again();
     }
     kick();
