@@ -1,0 +1,21 @@
+/* 宠物的气泡：四套材质都在这里，别处只留位置和大小。数和小程序 skins/bubble.wxss 是同一组，见 docs/delivery/dice-run/bubble-numbers.md
+   b1 顶上的底，b2 底下的底（尖角同色），e 边，t 字，n 数字，m 玩家自己那边的底，mt 它的字，me 它的边 */
+.phone{--bb1:#353a45;--bb2:#1c2028;--bbe:rgba(196,215,248,.66);--bbt:#f3f6ff;--bbn:#ffd27a;--bbm:#3b5b9d;--bbmt:#fff;--bbme:#86a9ee;--bbo:0 0 0 1px rgba(5,8,18,.5),0 10px 26px rgba(3,6,16,.42)}
+.phone[data-look=paper]{--bb1:#5a4029;--bb2:#4a3320;--bbe:#c9a878;--bbt:#fbeed2;--bbn:#f3c45c;--bbm:#8a2b1c;--bbmt:#fff1dc;--bbme:#c9705c;--bbo:0 8px 18px rgba(40,24,8,.36)}
+.phone[data-look=survival]{--bb1:#454b4d;--bb2:#2c3133;--bbe:#c4703a;--bbt:#fbf1e0;--bbn:#ffa25c;--bbm:#8f4014;--bbmt:#fff3e2;--bbme:#e08a4c;--bbo:0 8px 20px rgba(0,0,0,.45)}
+.phone[data-look=cyber]{--bb1:#1b1d2e;--bb2:#11121e;--bbe:#5fe3ff;--bbt:#f1f8ff;--bbn:#f3e600;--bbm:#0b5866;--bbmt:#f0fdff;--bbme:#24e0e8;--bbo:0 0 14px rgba(95,227,255,.42),0 8px 22px rgba(0,0,0,.5)}
+.phone :is(.pm__bub,.pt__bub){color:var(--bbt);background:linear-gradient(180deg,var(--bb1),var(--bb2) calc(100% - 13px));box-shadow:inset 0 0 0 1px var(--bbe),inset 0 1.5px 0 rgba(255,255,255,.22),inset 0 12px 16px -12px rgba(200,216,248,.2),var(--bbo)}
+/* 尖角：只画朝下那一半，盖住边线，和底是同一块 */
+.phone .pm__bub::after{bottom:-7px;border-radius:0 0 3px;box-sizing:border-box;border:solid var(--bbe);border-width:0 1px 1px 0;background:linear-gradient(135deg,transparent 44%,var(--bb2) 44%)}
+.phone .pm__bub i:not(.bub-go){background:var(--bbt);opacity:.8}
+.phone :is(.pm__bub,.pt__bub,.msg:not(.me)) .bub-n{font-weight:800;color:var(--bbn);font-variant-numeric:tabular-nums}
+/* 能点：边换成主色、更亮，句尾一颗圆箭头，按下去会沉 */
+.phone .pt__bub.on.is-act{text-decoration:none;box-shadow:inset 0 0 0 1.5px var(--bbn),inset 0 14px 16px -12px rgba(255,255,255,.3),var(--bbo)}
+.phone .pt__bub.on.is-act:active{transform:scale(.96)}.phone .pt__bub.is-act:focus-visible{outline:2px solid var(--bbn);outline-offset:3px}
+.bub-go{display:inline-block;width:1.25em;height:1.25em;margin:-.1em -.2em -.1em .45em;vertical-align:-.24em;border-radius:50%;background:var(--bbn) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23171a24' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 5.500 4.500 4.500L8 14.500'/%3E%3C/svg%3E") center/100%}
+/* 收放键 */
+.phone .pt__fold{color:var(--bbt)}.phone .pt__fold svg{background:linear-gradient(180deg,var(--bb1),var(--bb2));box-shadow:inset 0 0 0 1px var(--bbe),0 2px 8px rgba(0,0,0,.34)}
+/* 聊天框：宠物的和气泡同一块料，玩家自己的是另一种颜色；底下那排是玩家要说的话，跟玩家那边走 */
+.phone .pm .ai__log .msg{color:var(--bbt);background:linear-gradient(180deg,var(--bb1),var(--bb2));box-shadow:inset 0 0 0 1px var(--bbe)}
+.phone .pm .ai__log .msg.me{color:var(--bbmt);background:var(--bbm);box-shadow:inset 0 0 0 1px var(--bbme)}
+.phone .pm .ai__sugs button:not(.pm__fin){color:var(--bbmt);background:var(--bbm);box-shadow:inset 0 0 0 1px var(--bbme)}
