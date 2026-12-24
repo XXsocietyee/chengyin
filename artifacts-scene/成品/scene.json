@@ -1,0 +1,60 @@
+{
+ "canvas": [
+  1400,
+  3100
+ ],
+ "scale": "1 个 css 点 = 3.1282 像素（屏宽 390 时）；画布上边对齐，左右各多 90 像素，屏底以下多 388 像素",
+ "horizon": 787.4,
+ "layers": {
+  "far": {
+   "file": "far.webp",
+   "x": 0,
+   "y": 0,
+   "w": 1400,
+   "h": 897,
+   "shift": 4
+  },
+  "mid": {
+   "file": "mid.webp",
+   "x": 0,
+   "y": 761,
+   "w": 1400,
+   "h": 999,
+   "shift": 8
+  },
+  "near": {
+   "file": "near.webp",
+   "x": 0,
+   "y": 1500,
+   "w": 1400,
+   "h": 1600,
+   "shift": 12
+  }
+ },
+ "order": [
+  "far",
+  "mid",
+  "near"
+ ],
+ "light": {
+  "from_": "左，略偏前",
+  "azimuth": 16,
+  "elevation": 18,
+  "dir": [
+   0.914,
+   0.262,
+   -0.309
+  ],
+  "axes": "光走的方向：x 右，y 往远处，z 上",
+  "color": "#CCE3FF",
+  "shadow": "往右、略往远处；长度按骰子高的 1.5 倍画，越远越淡越虚"
+ },
+ "palettes": [
+  "default",
+  "white",
+  "red",
+  "blue",
+  "yellow"
+ ],
+ "naming": "<层>-<配色>.webp，default 不带后缀；story-<配色>.webp"
+}

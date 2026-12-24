@@ -1,5 +1,6 @@
 import {open,out} from './base.mjs'; const {b,p,tick}=await open(+(process.argv[3]||2)); const tag=process.argv[3]||'2';
-const Yd=()=>p.evaluate(()=>[DICE.cur.die.body.m.position.y,DICE.cur.die.at().y]);let k=0,q=await Yd(),pr;do{pr=q;await tick(null,50);q=await Yd()}while(k++<90&&(q[0]>1.632||Math.abs(q[1]-pr[1])>.05||Math.abs(q[1]-608)>1));console.log('停稳',k,q);await tick(null,.01);await p.screenshot({path:out+'/now@3.png'});
+const Yd=()=>p.evaluate(()=>[DICE.cur.die.body.m.position.y,DICE.cur.die.at().y]);let k=0,q=await Yd(),pr;do{pr=q;await tick(null,50);q=await Yd()}while(k++<90&&(q[0]>1.632||Math.abs(q[1]-pr[1])>.05||Math.abs(q[1]-608)>1));console.log('停稳',k,q);await tick(null,.01);console.log(await p.evaluate(()=>{const c=DICE.cur,X=c.X,m=c.die.body.m,g=new X.T3.Group(),k=.7538,P=m.parent;g.scale.setScalar(k);g.position.set(m.position.x*(1-k),0,m.position.z*(1-k));P.add(g);g.add(m);return k}));await tick(null,.01);
+await p.screenshot({path:out+'/now@3.png'});
 await p.addStyleTag({content:'html,body,.stage,#ph,#ph>.scr,.dz,.dz__pm{background:transparent!important;background-image:none!important} html{background:transparent!important}'});
 const mode=async m=>{await p.evaluate(m=>{window.__m=m;const X=DICE.cur.X,sc=X.sc,B=[DICE.cur.die.body.m,DICE.cur.rival.body.m];
  if(!window.__lst)window.__lst=(()=>{const l=[];sc.traverse(q=>{if(q.isMesh||q.isPoints)l.push([q,q.visible])});return l})();
