@@ -506,6 +506,22 @@
       {
         "value": "pages/publishkit/components/run-try/demo.js",
         "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/panel-run/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-duel/SHAKE-CHECK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-passport/BOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-pet-mode/games/README.md",
+        "type": "file"
       }
     ],
     "include": []
