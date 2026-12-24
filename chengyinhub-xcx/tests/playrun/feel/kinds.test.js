@@ -14,7 +14,7 @@ const K = {
   sorting: { look: ALL, key: [1], go: async (P) => { const b = P.kid().data.box; P.down([195, b.y + 60]); for (let n = 1; n <= 50; n += 1) { P.move([195, b.y + 60 + n * (b.h - 60) / 50]); await P.go(16); } P.up([195, b.y + b.h]); await P.go(1200); P.kid()._e.model.tap(-1); }, words: 500 },
   match: { look: ALL, key: [0, 4], go: async (P) => { const m = P.kid().r.m; m.tap(0); await P.go(300); m.tapLeft(m.g.S[0].slot === 0 ? 1 : 0); }, words: { cyber: 800, other: 600 } },
   table: { look: ALL, key: [ROW], go: async (P) => { P.kid().m.choose(0); P.kid().kick(); await P.go(300); P.s.onGo(); } },
-  story: { look: ALL, key: [0], go: async (P) => { P.kid().onTap(at(0)); await P.go(1200); P.kid().onTap(at(0)); }, calm: true },
+  story: { look: ALL, key: [0], go: (P) => P.kid().onTap(at(0)), calm: true },
 };
 const only = process.env.KIND ? process.env.KIND.split(',') : Object.keys(K);
 // 一帧里画的东西。时间本身在走不算动
