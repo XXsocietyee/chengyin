@@ -1,4 +1,4 @@
-<view class="cf cf--{{mode}} cf--v-{{variant}} {{palCls}} {{out ? 'is-out' : ''}} {{pre ? 'is-pre' : ''}} {{reducedMotion ? 'cf--reduced' : ''}} {{sky ? 'cf--sky' : ''}}" style="--ms:{{ms}};" bindtap="onTap" hover-class="cf-tap" hover-stay-time="80" aria-role="{{mode === 'gate' ? 'button' : 'dialog'}}" aria-label="{{mode === 'gate' ? (endCard ? endCard.kicker : info.title) + '，轻点继续' : info.title}}">
+<view class="cf cf--{{mode}} cf--v-{{variant}} {{palCls}} {{out ? 'is-out' : ''}} {{pre ? 'is-pre' : ''}} {{reducedMotion ? 'cf--reduced' : ''}} {{first ? 'cf--first' : ''}} {{line ? 'is-line' : ''}} {{sky ? 'cf--sky' : ''}}" style="--ms:{{ms}};" bindtap="onTap" hover-class="cf-tap" hover-stay-time="80" aria-role="{{mode === 'gate' ? 'button' : 'dialog'}}" aria-label="{{mode === 'gate' ? (endCard ? endCard.kicker : info.title) + '，轻点继续' : info.title}}">
   <slot></slot><!-- r7:页面垫进来的世界底图(城市街景 + 压暗 + 署名),绝对定位铺满,画在门内容之下 -->
   <view wx:if="{{!souvenir}}" class="cf__hold" catchtouchmove="noop">
   <view class="cf__amb" wx:if="{{ambient.on}}" aria-hidden="true">
@@ -103,7 +103,7 @@
     <view class="cf__ck">{{cap.k}}</view>
     <view class="cf__ct">{{cap.t}}</view>
     <view class="cf__cd" wx:if="{{cap.d}}">{{cap.d}}</view>
-    <view class="cf__go" catchtap="onTap" aria-role="button" aria-label="开始阅读" hover-class="cf-pressed" hover-stay-time="80">开始阅读</view>
+    <view class="cf__go" wx:if="{{!first}}" catchtap="onTap" aria-role="button" aria-label="开始阅读" hover-class="cf-pressed" hover-stay-time="80">开始阅读</view>
   </view>
   <view class="cf__copy {{startIn ? 'is-in' : ''}} {{quiet ? 'is-quiet' : ''}}" wx:if="{{copy && !info.book && !cap}}" aria-hidden="true">
     <view class="cf__k"><text wx:for="{{copy.k}}" wx:key="i" class="cf__c {{item.n ? 'is-n' : ''}}">{{item.c}}</text></view>
@@ -188,5 +188,6 @@
     </view>
   </view>
 </view>
+<view class="cf__ctl {{line.go ? 'is-go' : ''}} cf__ctl--{{variant}} {{sky ? 'is-sky' : ''}}" style="{{line.style}}" wx:if="{{line}}" aria-hidden="true"><text class="cf__ctl-a">{{line.t}}</text><text class="cf__ctl-b" wx:if="{{variant === 'fog'}}">{{line.t}}</text></view><!-- 第一章的章名：从封面走到故事页那一行，走到了页面换成自己的 -->
 <wxs module="cardx" src="./card.wxs"></wxs>
 <wxs module="prismx" src="../../utils/wxs/gate-prism.wxs"></wxs>

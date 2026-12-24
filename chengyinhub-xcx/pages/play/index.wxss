@@ -2770,3 +2770,19 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
 .chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }
 .chfull__para.is-readch .tfx__c { text-decoration: inherit; } /* 掷骰的主题：逐字出的段念到时也划线，一个字一格接不到段上的那条 */
+/* 第一章从章节门接过来（utils/play-order.js _orderEnter）：章名和第一段一出来就在最后的位置；后到的只淡入，不推动已经出来的字 */
+.chfull.ch-cin.ch-lead .ch-li, .chfull.ch-cin.ch-lead .chh, .chfull.ch-cin.ch-lead .ch-cin__keep, .chfull.ch-cin.ch-lead .ch-cin__hide, .chfull.ch-cin.ch-lead .ch-route, .chfull.ch-cin.ch-lead .chfull__runfoot { transform: none; }
+.chfull.ch-cin.ch-lead .ch-li, .chfull.ch-cin.ch-lead .chh { opacity: 1; transition: none; }
+.chfull.ch-cin.ch-lead .ch-cin__keep { transition: opacity .6s; }
+.chfull.ch-cin.ch-lead .chh__k { transition: opacity .6s; }
+.chfull.ch-lead.ch-cin--hold .ch-cin__keep, .chfull.ch-lead.ch-cin--hold .chh__k, .chfull.ch-cin.ch-lead .nxd { opacity: 0; }
+.chfull.ch-lead.ch-cin--go .nxd { opacity: 1; transition: opacity .9s; }
+/* 封面淡出、字先出来的时候，右下角收起来的宠物不露 */
+.dice-stage.is-late { opacity: 0; pointer-events: none; }
+.dice-stage.is-late.is-go { opacity: 1; transition: opacity .9s; }
+/* 天气不断：封面淡掉、字先出来的这一段只把背景压暗，天气照样走；放开时压暗退掉 */
+.chfull.ch-cin.ch-lead .ch-cin__veil { opacity: .6; }
+.chfull.ch-lead.ch-cin--go .ch-cin__veil { opacity: 0; }
+/* 出发页等骰子：背景那张画（星、纸、街景）自己慢慢推近，别的不动。压在原来的底图上，和它同一张 */
+.brief-drift { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; background-position: center; pointer-events: none; }
+.brief-drift.is-go { transform: scale(1.2); transition: transform 9s linear; }

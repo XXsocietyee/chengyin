@@ -188,7 +188,7 @@
 .cf--v-board .cf__cap { text-shadow: 0 2rpx 27rpx rgba(0,0,0,.6); } /* ds-ok 原型 games.css:283 */
 .cf--v-board .cf__ct { letter-spacing: 0.52rpx; } /* ds-ok 原型定值 */
 .cf--v-fog .cf__go { background: rgba(255,255,255,.92); color: #1B2224; } /* ds-ok 原型定值 */
-.cf--v-fog .cf__cap { color: #F2F5F4; text-shadow: 0 2rpx 31rpx rgba(0,0,0,.55); } /* ds-ok 原型定值 */
+.cf__ctl .cf__ctl-b, .cf--v-fog .cf__cap { color: #F2F5F4; text-shadow: 0 2rpx 31rpx rgba(0,0,0,.55); } /* ds-ok 原型定值 */
 .cf--v-fog .cf__ck, .cf--v-fog .cf__cd { color: rgba(242,245,244,.8); } /* ds-ok 原型定值 */
 .cf--reduced .cf__ck, .cf--reduced .cf__ct, .cf--reduced .cf__cd, .cf--reduced .cf__go { transition: none; opacity: 1; transform: none; }
 .cf--v-pyramid .cf__ct, .cf--v-knit .cf__ct, .cf--v-fog .cf__ct { font-family: inherit; letter-spacing: normal; }
@@ -348,3 +348,16 @@
 .cf--sky .cfs__back { display: none; } /* z36 Q76:Skyline 不认 backface-visibility,背面镜像字压在正面上 → 背面不画 */
 .cf--sky .cf__end { background: rgba(var(--lk-bg-rgb, 31,31,33), .74); } /* ds-ok Q97a:城市外观章门 slot 街景铺满,完成屏 680rpx 以下的字直接压在亮图上 → 单层压暗(Skyline 多层底只画最后一层) */
 .cf--sky .cf__end--xm { background: #001028; } /* ds-ok 圣诞颂歌夜蓝照旧 */
+/* 第一章的封面压过路线地图（133），盖满了才撤地图 */
+.cf.cf--first { z-index: 134; }
+/* 章名那一行：字体字号跟故事页 .chh__t 一样，封面上靠 scale 放大；走的时候只动 transform */
+.cf--first .cf__ct { letter-spacing: normal; }
+.cf--first.cf--v-brush .cf__ct, .cf__ctl--brush { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; }
+.cf.is-line .cf__ct, .cf.is-line .cf__book-t { visibility: hidden; }
+.cf__ctl { position: fixed; z-index: 135; font-size: 46rpx; line-height: 1.3; font-weight: 700; color: var(--lk-ink, #F5F5F2); text-wrap: balance; transform-origin: 0 0; pointer-events: none; } /* ds-ok 同 .chh__t */
+.cf__ctl.is-sky { position: absolute; }
+.cf__ctl.is-go { transition: transform calc(.8s*var(--ms,1)) var(--cy-ease-standard, ease); }
+.cf__ctl-a, .cf__ctl-b { display: block; }
+.cf__ctl .cf__ctl-b { position: absolute; left: 0; top: 0; right: 0; text-shadow: none; }
+/* 末世封面的字色和故事页不是同一个：封面色那份叠在上面退掉，底下那份一直是实的，不会变淡 */
+.cf__ctl--fog.is-go .cf__ctl-b { opacity: 0; transition: opacity calc(.8s*var(--ms,1)) ease; }
