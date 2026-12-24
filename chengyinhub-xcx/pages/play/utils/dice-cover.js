@@ -5,7 +5,7 @@ const imageUrl = require('../../../utils/image-url.js')
 const storyResume = require('./story-resume.js')
 const storyContinuous = require('./story-continuous.js')
 
-function methods(send) {
+function methods(req) {
   const m = {   // 按钮清单只认「const 名字 = 对象」这一种写法
   /** 章首图那一段多带的字段。null = 照原来的图显示：没开掷骰、没配外观、分包没到、这张加载失败过 */
   _dicePic(ch) {
@@ -38,7 +38,7 @@ function methods(send) {
     if (!this.data.dice.on || this._diceBriefed) return false
     this._diceBriefed = true
     if (this.data.allDone && this._finSeen()) return false   // 走完、结算也看过的一局，照旧直接回到结尾
-    if (this._diceP) this._diceP.then(() => this._diceKit && this._diceKit.createRunApi({ send, topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined }).state()).then((run) => {
+    if (this._diceP) this._diceP.then(() => this._diceKit && this._diceKit.createRunApi({ send: (url, method, data) => req(url, method, data, undefined, true), topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined }).state()).then((run) => {
       if (!run || !run.start || !this._dice || this._diceStage || !this.data.storyIntro.show) return
       this._dice.run(run)
       if (this._dice.resumeAt()) this.setData({ 'dice.back': true })
@@ -58,15 +58,7 @@ function methods(send) {
     // 这台手机没记到读到哪一段（换了手机）：落到这一章最后做完的那一站，后面接着的就是没读的；一站都没做就从章首读。落位仍走 _resumeStory
     const last = (this.data.nodes || []).filter((n) => n.done && String(n.chapterId) === here).pop()
     if (last && (!pos || String(pos.chapterId) !== here)) storyResume.patch(scope, { pos: { chapterId: here, i: 0, nodeId: String(last.nodeId) } })
-    this._diceBack = true
     this.startStoryIntro()
-  },
-  /** 从「接着上次」进来的不再飞一遍路线 */
-  _diceDirect() {
-    if (!this._diceBack) return false
-    this._diceBack = false
-    if (this.data.storyIntro.bg) this.setData({ 'storyIntro.bg': '' })
-    return true
   },
   }
   return m

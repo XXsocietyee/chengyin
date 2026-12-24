@@ -490,6 +490,74 @@
       {
         "value": "pages/playrun/core/test",
         "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/panel-items/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-dot/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-dot/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-image/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-match/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-order/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-shell/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-shell/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-sorting/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-spell/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-story/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/q-story/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-die-film/HOOK.md",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-die-film/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-die-film/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/publishkit/components/run-rules/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/publishkit/components/run-try/demo.js",
+        "type": "file"
       }
     ],
     "include": []

@@ -21,4 +21,8 @@ function mix(a, b, t) {
   return `#${hex.join('')}`;
 }
 
-module.exports = { rgb, lum, contrast, mix };
+const WHITE = '#ffffff', BLACK = '#000000', INK = '#1b1c21';
+/** 写在 bg 上的字：想用的颜色看不清，就换黑或白 */
+const inkOn = (bg, ink) => (contrast(bg, ink) >= 3 ? ink : lum(bg) > 0.25 ? INK : WHITE);
+
+module.exports = { rgb, lum, contrast, mix, inkOn, WHITE, BLACK, INK };
