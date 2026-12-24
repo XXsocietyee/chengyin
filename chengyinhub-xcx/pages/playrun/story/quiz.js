@@ -6,8 +6,8 @@ const { current: petNow } = require('../../../utils/pet-choice.js')
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const FLY_MS = 760       // 外壳飞回故事要 620 毫秒，飞完才好打开同一站的下一道
 const PALS = /\blook-palette--(red|yellow|blue|white)\b/
-// 纸本蓝没开掷骰：题的底跟故事页原来的一样，不用掷骰那套
-const palOf = (cls) => { const c = cls || '', p = (PALS.exec(c) || [0, 'default'])[1]; return p === 'blue' && /\blook--paper\b/.test(c) && !/\blook-dice\b/.test(c) ? 'blue-plain' : p }
+// 没开掷骰的主题，题里用故事页原来的颜色（playrun/skins/row.js），不用掷骰那套
+const palOf = (cls) => (PALS.exec(cls || '') || [0, 'default'])[1] + (/\blook-dice\b/.test(cls || '') ? '' : '-plain')
 const str = (v) => (v == null ? '' : String(v))
 
 /** 参数是故事页那边的 { passed, lookOf, mineMap } */

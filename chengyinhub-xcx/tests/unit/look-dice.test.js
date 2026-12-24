@@ -60,12 +60,12 @@ test('开了掷骰的纸本蓝:画布、故事页、编辑页和题里是同一�
   assert.ok(read('pages/publishkit/components/look-preview/index.wxss').includes('.lpv.look-dice.look--paper.look-palette--blue { --lp-bg: #D2B286; --lp-acc: ' + small + '; }'))
 })
 
-test('没开掷骰的纸本蓝做题:题里拿到的还是原来的底;开了的照新的', () => {
+test('没开掷骰的主题做题:纸本蓝、末世用故事页原来的颜色;开了的照掷骰的', () => {
   global.getApp = global.getApp || (() => ({ globalData: {}, getUserID: () => 7, getAuthorization: () => '', getSession: () => ({ getRevision: () => 1 }) }))
   global.wx = global.wx || { getStorageSync: () => '' }
   const { methods } = require('../../pages/playrun/story/quiz.js')
   const open = (cls) => {
-    const page = Object.assign({ data: { lookClass: cls, advancedPlay: { node: { nodeId: 1 } } }, setData(d) { Object.assign(this.data, d) } }, methods({ passed: () => false, lookOf: () => 'paper', mineMap: () => ({}) }))
+    const page = Object.assign({ data: { lookClass: cls, advancedPlay: { node: { nodeId: 1 } } }, setData(d) { Object.assign(this.data, d) } }, methods({ passed: () => false, lookOf: (c) => /look--(\w+)/.exec(c)[1], mineMap: () => ({}) }))
     Object.assign(page, { _quizAsk() {}, _quizFrom: (go) => go([]), _quizFeed: (q, kit) => kit, _quizHintOn: () => false, _quizWatch() {} })
     page._quizOpen('k', { type: 'CHOICE' }, 0)
     return page.data.quiz.pal
@@ -73,7 +73,13 @@ test('没开掷骰的纸本蓝做题:题里拿到的还是原来的底;开了的
   const { skin } = require('../../pages/playrun/skins/index.js')
   assert.equal(skin('paper', open('look--paper look-palette--blue')).bg, '#B08C62')
   assert.equal(skin('paper', open('look--paper look-palette--blue look-dice')).bg, '#D2B286')
-  assert.equal(open('look--paper look-palette--red'), 'red')
+  PALS.forEach((p) => ['stardust', 'paper', 'survival', 'cyber'].forEach((l) => {
+    const cls = `look--${l} look-palette--${p}`, c = LC.colorsFor({ style: l, palette: p.toUpperCase() })
+    const s = skin(l, open(cls)), on = skin(l, open(cls + ' look-dice'))
+    assert.equal(s.bg.toUpperCase(), c.bg, cls)
+    if (l === 'survival') assert.equal(s.acc.toUpperCase(), c.a, cls + ' 没开就不用橙')
+    assert.equal(on.acc, skin(l, p).acc, cls)
+  }))
 })
 
 test('没配配色、配色读不懂时,开了掷骰按默认那一档', () => {
