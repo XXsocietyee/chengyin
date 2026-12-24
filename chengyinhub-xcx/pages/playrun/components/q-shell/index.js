@@ -21,6 +21,7 @@ const { warm } = require('../q-kit/u.js');
 const soon = (ms) => (fn) => { const id = setTimeout(fn, ms); if (id && id.unref) id.unref(); };
 soon(800)(() => warm(soon(16)));
 
+const HOLD = 300;   // 成品图最多等这么久，还没装好就让题的画布先照同一个位移走
 const real = { now: () => Date.now(), after(ms, fn) { const id = setTimeout(fn, Math.max(0, ms)); return () => clearTimeout(id); }, frames: canvasClock };
 const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -53,6 +54,7 @@ const KEPT = new Map();
 const hold = (k, s) => { KEPT.delete(k); if (s) KEPT.set(k, s); if (KEPT.size > 12) KEPT.delete(KEPT.keys().next().value); };
 const DRAW = 2500, LATE = 1300;   // 开题这么久还没画出一格就换回原来的画面；进场演得慢，也至少留 LATE 给题
 const drawn = (q) => { const d = q.data || {}; return drew(q._canvasNode) || d.plain === true || typeof d.plain === 'string' && d.gl === false; };   // 后两种：剧情、选择自己换成一列句子，不用画布，照样能做完
+const IN_MS = 1400;            // 进场最多等这么久（最慢的一种 1.02 秒就该出题）：画布一直不回话，题也照出
 const BACK = 600, WHOLE = (kind) => (kind === 'choice-dot' ? 1.01 : 0.99);   // 倒着收回去演多久；从进场的第几秒往回倒（那一刻字刚好全变成题）
 
 Component({
@@ -201,7 +203,7 @@ Component({
     },
     _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
     // 题面真正占多高，量出来再把下面那块地方给题组件
-    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ roll: r.height > f.qMax + 1, msgTop: L.msgTop(f, r.height), area: L.under(this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind), f, this.data.q) }, () => { if (this._words) this._flush(); }); }); },
+    _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ roll: r.height > f.qMax + 1, msgTop: L.msgTop(f, r.height), area: L.under(this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind, this.data.dice), f, this.data.q) }, () => { if (this._words) this._flush(); }); }); },
     _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
     _later(k, ms, fn) { this._off(k); this._offs[k] = this._clk.after(ms, () => { delete this._offs[k]; if (this._ready) fn(); }); },
     _off(k) { if (this._offs[k]) { this._offs[k](); delete this._offs[k]; } },
@@ -212,12 +214,13 @@ Component({
     _paper(c, v, from) {
       const p = this.properties, ctx = c && c.canvas.getContext('2d'); if (!ctx) return null;
       const f = this._f, k = sizeCanvas(c.canvas, f.w, f.h, f.dpr), clk = this._clk.frames(c.canvas);
-      const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal, this.data.dice), from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '', n: (v.data.options || []).length, foot: v.data.multi ? f.h - f.goTop + 14 : 0 });
+      const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal, this.data.dice), dice: this.data.dice, from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '', n: (v.data.options || []).length, foot: v.data.multi ? f.h - f.goTop + 14 : 0 });
       return { clk, draw: (t) => { ctx.setTransform(k, 0, 0, k, 0, 0); return draw(t); }, free() { clk.free(); freeCanvas(c.canvas); } };
     },
     _enter() {
       const from = C.toList((this.properties.data || {}).from), v = this._m.view(), done = () => { this._m.entered(this._clk.now()); this._flush(); };
       if (!from.length) { done(); return; }
+      this._later('in', IN_MS, () => { if (this._ph !== 'enter' || this._back) return; if (this._entry) this._entry(); done(); });
       pickCanvas(this, '.qs__entry').then((c) => {
         if (!this._ready || this._ph !== 'enter' || this._back) return;
         const o = this._paper(c, v, from); if (!o) { done(); return; }
@@ -255,9 +258,14 @@ Component({
       const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', Object.assign({ image: v.image, at: v.at, text: v.reply }, v.said ? { said: v.said } : null)); this._stand = null; const t0 = this._clk.now();
       const lay = (th, ps) => {
         const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, s = L.stand(f, Math.min(r.textBottom, r.textTop + max), v.kind === 'story'), at = v.at;
-        const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.lag': 0, 'img.move': L.move(r.img), view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
-        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, h: at.h, crop: null, move: '', lag: 0 } : null;
-        this._stand = s; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
+        const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.lag': 0, 'img.move': L.move(r.img), 'img.tow': this.data.img.hold ? L.tow(at, r.img, 0) : '', view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
+        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, h: at.h, crop: null, move: '', lag: 0, hold: !!this.data.dice, tow: '' } : null;
+        this._stand = s; this._run = null; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
+        // 开着掷骰的：图先叠在画布上面装，装好那一刻两样对换，中间没有空的一帧。挪动从对换那一刻起，只补刚才那一两帧，不一下跳过去
+        if (img && img.hold) {
+          this._run = (ok) => { this._run = null; this._off('img'); const lag = -Math.min(34, Math.round(this._clk.now() - t0)); this.setData({ 'img.lag': lag, 'img.move': L.move(r.img), 'view.show': true, 'img.hold': !ok, 'img.tow': ok ? '' : L.tow(at, r.img, lag) }); };
+          this._later('img', HOLD, () => this._run && this._run(false)); return;
+        }
         if (img) this._later('img', 16, /* 摆上、量好才能动，已经晚了一两帧：过渡从那么多毫秒以后接着走，和网页同一刻到同一处 */ () => this.setData({ 'img.lag': -Math.min(200, Math.round(this._clk.now() - t0)), 'img.move': L.move(r.img), 'view.show': true }));
       };
       // 回复刚放进去、还没画出来时量不到：下一帧再量，几次都没有也要把字和按钮放出来。站位照原型把最后一段的 9 像素也算进去；能不能拖按真的字算
@@ -267,6 +275,11 @@ Component({
         const y = a[0].top, ps = a.map((b) => ({ top: b.top - y, height: b.height })), z = ps[ps.length - 1]; lay(z.top + z.height + 9, ps);
       }).exec();
       if (paras) ask(6); else lay(0);
+    },
+    // 成品图装好了、装不出来。摆上去还不到一帧的，下一帧再动，不然没有过渡
+    onPic(e) {
+      const { img } = this.data, ok = e.type !== 'error'; if (!img || !img.hold) return;
+      if (this._run) this._later('img', 16, () => this._run && this._run(ok)); else if (ok) this.setData({ 'img.hold': false, 'img.tow': '' });
     },
     _fly(v) {
       if (!v.image || !v.at) return;

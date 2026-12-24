@@ -5,6 +5,7 @@ const { skinVars } = require('../../skins/index.js');
 
 Component({
   behaviors: [base],
+  properties: { foot: { type: Number, value: 0 } },   // 卡下面留多少，故事页按两头的控件量好给的
   data: { m: null, on: false, vars: '' },
   observers: { 'show, look, pal, data': function () { this._sync(); } },
   lifetimes: {

@@ -29,7 +29,7 @@
 .nc__sh { position: absolute; left: 3px; top: 3px; right: 4px; bottom: 5px; border-radius: 23px; pointer-events: none; }
 
 .nc__dial { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: auto; }
-.nc__dial.is-hit .nc__f { opacity: .7; }
+.nc__dial.is-hit .nc__dish { opacity: .7; }
 .nc__hit { position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; }
 .nc__f, .nc__pin { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .nc__ptr { transition: opacity .25s, transform .3s cubic-bezier(.2,.8,.2,1); }
@@ -101,3 +101,4 @@
 /* 减弱动态：直接换，不弹 */
 .is-still, .is-still .nc__body, .is-still .nc__ptr, .is-still .nc__here, .is-still .nc__hub, .is-still .nc__lab, .is-still .nc-seat, .is-still .nc__b { transition: none; }
 .is-still .nc__ping, .is-still .nc__p { animation: none; }
+.nc--away .nc__p { animation: none; }

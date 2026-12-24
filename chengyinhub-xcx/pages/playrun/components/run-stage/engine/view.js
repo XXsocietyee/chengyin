@@ -26,7 +26,7 @@ const MARK = {
   start: (r) => !!r.start,
   points: (r) => !!r.stat,
   roll: (r, a) => !!r[a.at],
-  reroll: (r, a) => !!(r[a.at] && r[a.at].rerolled),
+  reroll: (r, a) => (r[a.at] || {}).rerolls || !!(r[a.at] || {}).rerolled,
   accept: (r, a) => !!(r[a.at] && r[a.at].final),
   heal: (r) => `${r.heals.hp}-${r.heals.sta}`,
   deed: (r, a) => r.deeds.includes(a.stop),
@@ -79,7 +79,7 @@ function still(s) {
   if (scene === 'duel' && step !== 'leave' && b['run-duel']) {
     const d = dieOf(s);
     if (!d) return { text: run.say[s.kind] || (s.kind === 'end' ? SAY.end : ''), btn: '掷', do: 'roll' };   // 作者没写结尾那句，就没有 say.end
-    return { ...over(d), num: String(d.total), ...(d.final ? { btn: '继续', do: 'next' } : { btn: '重掷', do: 'reroll', btn2: '认了', do2: 'accept' }) };
+    return { ...over(d), num: String(d.total), ...(d.final ? { btn: '继续', do: 'next' } : { ...(d.canReroll ? { btn: '再掷', do: 'reroll' } : { btn: '恢复', do: 'heal' }), btn2: '认了', do2: 'accept' }) };
   }
   if (onBall(s) && b['run-ball'] && run.zero.length) return { rows: stat(run.stat).filter((r) => run.zero.includes(r.k)), btn: '恢复', do: 'heal' };
   if (scene === 'ending' && b['story-ending']) return { text: run.ending.lines.join('\n'), btn: '收下纪念', do: 'memento' };
@@ -132,7 +132,7 @@ function parts(s) {
     put('run-duel', { kind: FIRST });
     put('run-points', s.kept && s.kept.points ? { kept: s.kept.points } : {}); // 拨到一半走了，再进来还在那儿
   } else if (scene === 'duel') put('run-duel', { kind: s.kind, from: s.from });
-  else if (scene === 'ball') { put('run-ball', bump); put('run-pet'); } else if (scene === 'quiz') {
+  else if (scene === 'ball') { put('run-ball', s.what ? { ...bump, what: s.what } : bump); put('run-pet'); } else if (scene === 'quiz') {
     put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' || step === 'back' });
     if (step === 'ball') { put('run-ball', bump); put('run-pet'); }
     if (step === 'leave' && !s.back && !playing(s) && run.stat && !quiet(run)) put('run-pet'); // 成品图往回飞，它同时回到角落里（网页 run.css:25）；掉心、拼星还在演就等演完，同屏不多开一块画布

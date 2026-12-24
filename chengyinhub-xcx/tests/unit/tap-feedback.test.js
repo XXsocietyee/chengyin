@@ -9,7 +9,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8')
 const { sheet, last } = require('../playrun/guard/layers.js')
 
 const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : /\.wxml$/.test(e.name) ? [d + '/' + e.name] : []))
-const FILES = ['pages/play', 'pages/playrun', 'pages/playkit'].flatMap(walk)
+const FILES = ['pages/play', 'pages/playrun', 'pages/playkit', 'subpackagePass/run-passport'].flatMap(walk)
 const attr = (a, k) => { const m = new RegExp('(?:^|\\s)' + k + '="([^"]*)"').exec(a); return m ? m[1] : null }
 /** 一个文件里能点的：标签、点了叫谁、按下的样子（没写是 null）、类名、第几行 */
 function taps(src) {

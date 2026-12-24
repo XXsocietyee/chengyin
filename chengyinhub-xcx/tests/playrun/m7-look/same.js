@@ -25,7 +25,7 @@ const nodes = (X, dir, props) => { const f = path.join(X, dir, 'index.wxml'); re
 const LOOKS = ['stardust', 'paper', 'survival', 'cyber'].flatMap((s) => ['default', 'red', 'white'].map((p) => `look--${s} look-palette--${p}`)).concat('')
 function all(X, more = '') {
   const out = {}, put = (n, dir, props) => { out[n] = nodes(X, dir, props) }
-  for (const l of LOOKS) { const look = l + more, bag = { bag: BAG, tabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], lookClass: look, nodes: NODES, city: '白塔渡口', show: true, sheetOn: true }
+  for (const l of LOOKS) { const look = l + more, bag = { bag: more ? BAG : { ...BAG, healRow: null }, tabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], lookClass: look, nodes: NODES, city: '白塔渡口', show: true, sheetOn: true }
     put(`背包 ${l}`, FILES.背包, bag); put(`背包点开 ${l}`, FILES.背包, { ...bag, detail: BAG.items[0], tab: 'items' })
     put(`底部卡 ${l}`, FILES.底部卡, { show: true, look, kicker: '背包', title: '标题', topGap: 88 }); put(`底部卡中性 ${l}`, FILES.底部卡, { show: true, look, neutral: true, title: '标题' })
     put(`工具卡 ${l}`, FILES.工具卡, { show: true, look }); for (const [n, rows] of [['行', ROWS], ['照片', PICS], ['空', []]]) put(`列表卡${n} ${l}`, FILES.列表卡, { show: true, look, rows, empty: '空的' }) }

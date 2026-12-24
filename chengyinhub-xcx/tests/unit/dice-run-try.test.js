@@ -264,7 +264,7 @@ test('随机走 400 局,每一步的数和参考实现 rules.js 一样', () => {
   let seed = 7;
   const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); };
   const numbers = (v) => ({ phase: v.phase, canRoll: v.canRoll, stat: v.stat, zero: v.zero, heals: v.heals, now: v.road.now, over: v.road.over, tally: v.tally, misses: v.misses, log: v.log.map((l) => [l.k, l.n, l.why]),
-    dice: ['start', 'mid', 'end'].map((k) => v[k] && Object.fromEntries(['n', 'need', 'total', 'ok', 'crit', 'lucky', 'final', 'canReroll', 'extra', 'base', 'luck', 'bonus', 'first', 'rerolled'].map((x) => [x, v[k][x]]))),
+    dice: ['start', 'mid', 'end'].map((k) => v[k] && Object.fromEntries(['n', 'need', 'total', 'ok', 'crit', 'lucky', 'final', 'canReroll', 'extra', 'base', 'luck', 'bonus', 'first', 'rerolled', 'rerolls'].map((x) => [x, v[k][x]]))),
     side: v.side && [v.side.tries, v.side.done, Array.isArray(v.side.hints) ? v.side.hints.length : v.side.hints], judge: v.judge && [v.judge.seq, v.judge.result, v.judge.bad, v.judge.done] });
   const c = questions.match.config;
   let steps = 0;
@@ -278,7 +278,7 @@ test('随机走 400 局,每一步的数和参考实现 rules.js 一样', () => {
       const v = R.view(ref), j = ref.judges[0], seq = j ? j.seq : 0, l = c.left[rnd(4)].id, r = c.right[rnd(4)].id, right = c.pairs.map((p) => p.slice()), whole = rnd(2) ? right : right.map((p, i) => [p[0], right[(i + 1) % 4][1]]);
       const s = v.start ? R.suggest(v.start.base) : { hp: 1, sta: 4, luck: 1 };
       const [op, args, extra] = [
-        ['start', {}], ['points', s], ['stop', { stop: v.road.now }, { clean: false, kind: 'photo' }], ['stop', { stop: v.road.now }, { clean: false, kind: 'photo' }], ['roll', { at: 'mid' }], ['roll', { at: 'end' }], ['reroll', { at: rnd(2) ? 'mid' : 'end' }], ['accept', { at: rnd(2) ? 'mid' : 'end' }],
+        ['start', {}], ['points', s], ['stop', { stop: v.road.now }, { clean: false, kind: 'photo' }], ['stop', { stop: v.road.now }, { clean: false, kind: 'photo' }], ['roll', { at: 'mid' }], ['roll', { at: 'end' }], ['reroll', { at: rnd(2) ? 'mid' : 'end', seq: rnd(3) }], ['accept', { at: rnd(2) ? 'mid' : 'end' }],
         ['heal', { what: ['hp', 'sta', 'all'][rnd(3)], seq: rnd(3) }],
         ['check', { stop: 0, seq, payload: { pair: [l, r] } }, { kind: 'match', pair: [l, r], answer: c.pairs }], ['check', { stop: 0, seq, payload: { pair: [l, r] } }, { kind: 'match', pair: [l, r], answer: c.pairs }],
         ['side', { seq: v.side ? v.side.tries : 0, payload: { pairs: whole } }, { kind: 'match', right: whole === right }],
@@ -318,6 +318,7 @@ test('四种逐项判和参考实现一样', () => {
   }
 });
 
+const tired = (run) => run.phase === 'ASK' && run[run.end ? 'end' : 'mid'].rerolls > 1; // 再掷过两次还没过,就认了
 /** 一路点到底,只点画面上有的东西 */
 function playOut(vm, answer) {
   for (let i = 0; i < 200; i += 1) {
@@ -325,7 +326,7 @@ function playOut(vm, answer) {
     if (run.phase === 'DONE') return run;
     if (s.q) { answer(vm, s.q); continue; }
     assert.ok(s.main && !s.main.off, '卡住了:' + run.phase);
-    vm.onMain(at({}));
+    vm.onMain(at(tired(run) ? { other: true } : {}));
   }
   assert.fail('200 步还没到结局');
 }
@@ -394,7 +395,7 @@ test('试玩:每一步都站得到;归零有没心和没体力两种;结局能�
   assert.equal(vm._run.canRoll, 'mid');
   vm.onDice(at({ key: 'no' }));
   vm.onEnding(at({ code: 'e2' }));
-  while (vm._run.phase !== 'DONE') vm.onMain(at({}));
+  while (vm._run.phase !== 'DONE') vm.onMain(at(tired(vm._run) ? { other: true } : {}));
   assert.deepEqual([vm._run.ending.version, vm.data.s.ends], ['plain', '原来的结局']);
   vm.onClose();
   assert.deepEqual(events.map((e) => e.name), ['sheetchange', 'sheetchange', 'close']);

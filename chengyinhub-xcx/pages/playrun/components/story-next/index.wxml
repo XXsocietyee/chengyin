@@ -1,5 +1,5 @@
 <wxs module="mv" src="./move.wxs"></wxs>
-<view wx:if="{{m}}" class="nc-root nc--{{look}} nc--{{look}}-{{pal}} is-{{m.s}} is-at-{{m.mode}} {{m.small ? 'is-small' : ''}} {{m.off ? 'is-off' : ''}} {{m.back ? 'is-back' : ''}} {{m.going === 'late' ? 'is-late' : ''}} {{reduced ? 'is-still' : ''}}" style="{{vars}}" change:go="{{mv.go}}" go="{{go}}">
+<view wx:if="{{m}}" class="nc-root nc--{{look}} nc--{{look}}-{{pal}} is-{{m.s}} is-at-{{m.mode}} {{m.small ? 'is-small' : ''}} {{m.off ? 'is-off' : ''}} {{m.back ? 'is-back' : ''}} {{m.going === 'late' ? 'is-late' : ''}} {{reduced ? 'is-still' : ''}} {{away ? 'nc--away' : ''}}" style="{{vars}}" change:go="{{mv.go}}" go="{{go}}">
   <view class="nc-seat" style="left:{{m.x}}px;top:{{m.y}}px" aria-hidden="true"></view>
   <view class="nc__lab" style="left:{{m.x - 37}}px;top:{{m.y + 52}}px" aria-hidden="true">{{m.s === 'near' ? '到了' : m.s === 'far' ? m.mins : ''}}</view>
   <view class="nc-roll">
@@ -19,7 +19,7 @@
           </view>
         </view></view>
         <view class="nc__dial" style="width:{{m.ds}}px;height:{{m.ds}}px" catchtap="face" hover-class="is-hit" hover-stay-time="80" aria-role="button" aria-label="下一站：{{m.name}}{{m.s === 'near' ? '，到了' : m.s === 'far' && m.min ? '，走过去 ' + m.mins : ''}}">
-          <image class="nc__f" src="{{dial.face}}" mode="aspectFit" /><view class="nc__here"><view class="nc__ping"></view></view>
+          <image class="nc__f nc__dish" src="{{dial.face}}" mode="aspectFit" /><view class="nc__here"><view class="nc__ping"></view></view>
           <view class="nc__pin"><image class="nc__f nc__ptr" src="{{dial.pin}}" mode="aspectFit" /><image class="nc__f nc__hub" src="{{dial.hub}}" mode="aspectFit" /></view><view class="nc__hit"></view>
         </view>
       </view>

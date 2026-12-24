@@ -17,7 +17,7 @@
 //   page.sideFrom(cb)  支线那几行现在在屏幕上哪里 → cb([…])，进题过场从这些字里长出来   page.asks() 这条路上有几站是有对错的题   page.walked() 眼前这一章的站都走完了
 //   page.hud()   刚做完、服务器还没回话的那一站：{ id, sum 走过几站, near 离再下一站多远 }，顶上先照它写；没有是 null
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
-//   其余 page.share login update leave hint toast：玩家点了哪个就叫哪个
+//   其余 page.share save login update leave hint toast：玩家点了哪个就叫哪个
 //   page.again(这一局) 再开一局，回成没成；page.why() 没成的原因；page.visit(state) 这一场换到普通页面演
 const { createAgain } = require('./again.js');
 const place = require('./place.js');
@@ -122,6 +122,7 @@ function createHost({ set, page }) {
     shake: () => { if (!page.still()) shaker.go(); },
     drift: () => {},   // 那句话往故事里走：故事页等结局铺好了再露（view 里的 shown）
     share: (p) => page.share(p.path),
+    save: (p) => page.save(p.path),
     'share-failed': () => page.toast('没画好，再试一次'),
     again: () => again(run),
     record: () => page.finish(),

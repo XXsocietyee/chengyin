@@ -38,12 +38,14 @@ module.exports = [
     const r = play(c, 'lucky', [15, 1, 1], { side: true }).run
     must(r.mid.ok && r.mid.lucky && r.end.ok && r.end.lucky, '幸运面没赢'); must(['start', 'mid', 'end'].every((k) => typeof r[k].lucky === 'boolean'), '有骰子没有 lucky')
   }],
-  ['3 骰面', '重掷一次，幸运烧光，不能再掷', (c) => {
+  ['3 骰面', '再掷：一次花 1 点体力，幸运不动，同一次重发只算一次，用完就不能再掷', (c) => {
     const p = new Player(c, { user: 'reroll' }); p.dice(15, 7, 8); p.get()
     while (p.run.phase !== 'ASK') p.step({})
-    p.post('reroll', { at: 'mid' }); must(p.run.stat.luck === 0 && p.run.mid.rerolled && p.run.mid.first.n === 7, '重掷没烧幸运或没留下第一次')
-    const was = p.run; p.dice(20); p.post('reroll', { at: 'mid' }); must(same(was, p.run), '又掷了一次'); p.dice(15)
-    must(!p.run.mid.canReroll, '还显示能重掷'); p.finish()
+    const was = p.run.stat; p.post('reroll', { at: 'mid', seq: 0 })
+    must(p.run.stat.sta === was.sta - 1 && p.run.stat.luck === was.luck && p.run.mid.rerolls === 1 && p.run.mid.first.n === 7, '没扣 1 点体力，或动了幸运，或没留下上一颗')
+    const now = p.run; p.dice(20); p.post('reroll', { at: 'mid', seq: 0 }); must(same(now, p.run), '重发的又掷了一次'); p.dice(7, 7, 7, 7, 7, 7)
+    while (p.run.mid.canReroll) p.post('reroll', { at: 'mid', seq: p.run.mid.rerolls })
+    must(p.run.stat.sta === 0 && !p.run.mid.final && p.run.phase === 'ASK', '体力用完该停在问你那里'); p.dice(15); p.finish()
   }],
   ['4 归零', '答错到 0，恢复后回到原来那一步', (c) => {
     const p = new Player(c, { user: 'hp0' }); p.dice(15, 18, 19); p.get()

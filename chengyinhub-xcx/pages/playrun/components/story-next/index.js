@@ -8,7 +8,8 @@ const L = require('./look.js'), M = require('./move.js');
 const TIDY = 700;   // 弹簧停稳要多久
 Component({
   behaviors: [base],
-  data: { m: null, vars: '', art: {}, dial: {}, go: null, z: null, roll: '' },
+  data: { m: null, vars: '', art: {}, dial: {}, go: null, z: null, roll: '', away: false },
+  pageLifetimes: { hide() { this.setData({ away: true }); }, show() { this.setData({ away: false }); } },
   observers: { 'show, look, pal, reduced, data': function () { this._sync(); } },
   lifetimes: {
     ready() {

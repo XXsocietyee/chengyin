@@ -1858,6 +1858,7 @@ page { background: var(--cy-color-bg-page); }
 .look--cyber .tfx--type .tfx__c{ transition:opacity 1ms steps(1, end) calc(var(--i) * 46ms); }
 .chfull__para.tfx--mist{ opacity:1; transform:none; filter:blur(10rpx); transition:filter 1500ms ease-out; }
 .chfull__para.tfx--mist.is-in{ filter:none; }
+.chfull__para.tfx.is-ink{ filter:none; } /* 掷骰的主题另有一套(.ik):整段不糊,虚的那份在每一格里 */
 .tfx--mist .tfx__c{ opacity:0; transition:opacity 700ms ease-out calc(var(--i) * 1ms); }
 .tfx--mist.is-in .tfx__c{ opacity:1; }
 .play--lite .chfull__para.tfx--mist{ filter:none; }
@@ -1917,6 +1918,7 @@ page { background: var(--cy-color-bg-page); }
 .play.play--reduced-motion .chfull__para.tfx .tfx__c{ opacity:1; clip-path:none; color:inherit; text-shadow:none; }
 /* 原型进章:段从模糊里上移清出(0.9s)。逐字的段自己把位移关掉。减弱动态和点一下即走完仍然立刻落定。 */
 .chfull.is-proto .st-line{ transition-duration:900ms, 900ms, 900ms; }
+.chfull.is-proto .st-line.is-pic { filter: none !important; }
 .play--reduced-motion .chfull.is-proto .st-line{ transition:none; opacity:1; transform:none; filter:none; }
 .chfull.is-read-skip.is-proto .st-line{ transition:none; }
 .play--lite .chfull.is-proto .st-line{ filter:none; }
@@ -2503,15 +2505,15 @@ page { background: var(--cy-color-bg-page); }
 .fx-story__hd.is-dz .fx-story__t { visibility: hidden; } /* 上面那一条接着显示，同一个位置 */
 .fx-story__hd.is-pt { visibility: hidden; } /* 宠物模式用 .dice-bar 那一条，同一个位置，直接换，不叠着淡 */
 .dice-obj { right: 12px; top: 50%; width: 84px; height: 84px; margin-top: -42px; } /* ds-ok 网页 .nx__obj */
+.dice-obj.gos__o { top: 23rpx; margin-top: 0; } /* ds-ok 「去起点」卡右上,和卡的上内边距齐 */
+.look-dice .gos__a { text-shadow: none; } /* 白底深字的按钮不带正文的影 */
 .dice-bar { bottom: auto; z-index: 108; background: none; pointer-events: none; } /* ds-ok 宠物模式的顶栏,只有按钮接手指 */
 .dice-stage.is-low, .dice-bar.is-low { z-index: 106; } /* 手机上宠物模式开着设置、背包（107）：垫在它们下面，压住故事页（106，排在前面） */
 .dice-bar .fx-story__acts { margin-left: auto; pointer-events: auto; }
 .chfull.dice-bar .compass__dial, .chfull.dice-bar .fx-story__act { background: var(--pop); }
 .chfull.dice-bar .fx-story__act { position: relative; border-radius: var(--r); }
-.chfull.dice-bar .is-word { width: auto; padding: 0 31rpx; font-size: 29rpx; font-weight: 600; } /* ds-ok 网页 .pm-st:15px、左右 16 */
 /* 看上去 81rpx，手指按 88rpx；「故事」那颗更宽，按满整颗 */
 .dice-bar .fx-story__act::after { content: ''; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); }
-.dice-bar .fx-story__act.is-word::after { width: 100%; } /* ds-ok 同 .ptb-bag */
 /* 纸本:章名不加粗,这一章要走的几站直接写在纸上(网页 base.html:2190、run.css:75) */
 .play.look-dice.look--paper.look-palette--blue .look-tex, .play.look-dice.look--paper.look-palette--red .look-tex, .play.look-dice.look--paper.look-palette--yellow .look-tex, .play.look-dice.look--paper.look-palette--white .look-tex { background: linear-gradient(155.2deg, rgba(255,255,255,0), rgba(255,255,255,.05) 50%, rgba(0,0,0,.04)); } /* ds-ok */
 .play.look-dice .pw-glass { display: none; } /* 网页末世没有这层玻璃 */
@@ -2523,10 +2525,14 @@ page { background: var(--cy-color-bg-page); }
 .play.look-dice.look--paper .chfull.is-proto .ch-route { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */
 .dice-lost { z-index: 107; } /* 按钮版的开局：排在正文前面 */
+.play.look-dice .chfull.is-proto .ch-route__k, .play.look-dice .chfull.is-proto .ch-route__i:not(.is-now), .play.look-dice .chfull .nxd__k, .play.look-dice .chfull .nxd__lk, .play.look-dice .chfull .chprior__fold, .play.look-dice .chfull .chprior__who { color: rgba(var(--lk-ink-rgb), .86); } /* 站名、已完成：和正文一样深浅才够 7:1 */
+.play.look-dice.look--paper .chfull.is-proto .ch-route__k, .play.look-dice.look--paper .chfull.is-proto .ch-route__i, .play.look-dice.look--paper .chfull .nxd__k, .play.look-dice.look--paper .chfull .nxd__lk, .play.look-dice.look--paper .chfull .chprior__fold, .play.look-dice.look--paper .chfull .chprior__who { color: var(--lk-ink); }
+.play.look-dice .chfull__fsentry-title { color: var(--lk-ink); } /* 站名没有底托了：写死的白字在浅色外观上看不见 */
 .dplain { margin: var(--cy-space-6) 0; }
 .dplain__n { margin: 0 var(--cy-space-6) var(--cy-space-4); font-size: var(--cy-type-data-2xl); line-height: 1.2; }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */
-.chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; } /* 揭开就是它的进场，不再跟着正文变淡（网页 run.css:33） */
+.chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; transform: none !important; } /* 揭开就是它的进场，不再跟着正文变淡、缩放（网页 run.css:33）：不然滑着的时候是缩小的，停手才放大，位置也量不准 */
+.chfull.is-proto .hero.is-gone { display: none; } /* 图取不到：不留空框 */
 /* 掷骰那一页：顶栏后面的淡影（网页 stage.css:12）；Skyline 两头由 story-veil 盖；从地面立起来的新一页，底和顶栏一直在，标题跟着页面立（stage.css:8-11） */
 .play--reduced-motion .dice-shade { transition: none; }
 .chfull.is-proto.is-edge .chfull__scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); } /* ds-ok 遮罩只看透明度；两道边现量，网页 stage.css:17 */
@@ -2535,6 +2541,30 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .chfull.is-proto.is-edge .chfull__cap, .play--sky .chfull.is-proto.is-edge .chfull__stage::after { display: none; }
 .chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
 .chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }
+/* 掷骰的主题逐字出(story/ink.js):一个字一格,一格两份字 —— ik__d 是写好的,ik__w 是还湿着 / 还虚着的那一份。只动透明度,Skyline 都认。
+   写完换回一整段系统的字(reading.js _inkDone)。每个字的迟到、末世那段多长写在节点上。 */
+.ik { display: flex; flex-direction: row; flex-wrap: wrap; }
+.ik__c { position: relative; opacity: 0; transition: opacity 90ms linear; }
+.ik__w, .ik__d { white-space: pre; }
+.ik__w { position: absolute; left: 0; top: 0; }
+.is-in .ik__c { opacity: 1; }
+.is-in .ik__w { opacity: 0; }
+/* 纸本:字落下去是湿的,重一点、往纸里洇开一圈,700 毫秒收干 */
+.ik--paper .ik__w { color: var(--lk-wet); text-shadow: 0 0 7rpx rgba(var(--lk-ink-rgb), .8); transition: opacity 700ms var(--cy-ease-story-ink); }
+/* 星尘:一行一行从虚到实 */
+.ik--stardust .ik__c { transition: opacity 300ms ease-out; }
+.ik--stardust .ik__w { color: transparent; text-shadow: 0 0 16rpx rgb(var(--lk-ink-rgb)); transition: opacity 800ms ease-in; }
+.ik--stardust .ik__d, .ik--survival .ik__d { opacity: 0; }
+.ik--stardust .ik__d { transition: opacity 700ms ease-in; }
+/* 末世:字散着一颗颗凝出来,整段从雾里清出来 */
+.ik--survival .ik__c { transition: opacity 700ms ease-out; }
+.ik--survival .ik__w { color: transparent; text-shadow: 0 0 10rpx rgba(var(--lk-ink-rgb), .95); transition: opacity 1500ms ease-out; }
+.ik--survival .ik__d { transition: opacity 1500ms ease-out; }
+.is-in .ik--stardust .ik__d, .is-in .ik--survival .ik__d { opacity: 1; }
+/* 城市:一个字一步到位 */
+.ik--cyber .ik__c { transition: opacity 1ms linear; }
+.is-read-skip .ik__c, .is-read-skip .ik__w, .is-read-skip .ik__d { transition: none; }
+.is-readch .ik__d { text-decoration: inherit; }
 .chfull__para.is-readch .tfx__c { text-decoration: inherit; } /* 掷骰的主题：逐字出的段念到时也划线，一个字一格接不到段上的那条 */
 /* 第一章从章节门接过来（utils/play-order.js _orderEnter）：章名和第一段一出来就在最后的位置；后到的只淡入，不推动已经出来的字 */
 .chfull.ch-cin.ch-lead .ch-li, .chfull.ch-cin.ch-lead .chh, .chfull.ch-cin.ch-lead .ch-cin__keep, .chfull.ch-cin.ch-lead .ch-cin__hide, .chfull.ch-cin.ch-lead .ch-route, .chfull.ch-cin.ch-lead .chfull__runfoot { transform: none; }

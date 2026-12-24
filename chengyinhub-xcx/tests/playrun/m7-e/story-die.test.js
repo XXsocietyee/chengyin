@@ -249,7 +249,9 @@ test('点数对它压到的每个面 ≥ 3:1（四主题 × 五配色 × 赢输�
 test('赢、输、幸运三种颜色各不相同；图里没有数字', () => {
   LOOKS.forEach((l) => PALS.forEach((p) => {
     const f = ['mid-win', 'mid-lose', 'mid-lucky'].map((k) => draw.face(l, p, states[k].data.die));
-    assert.equal(new Set(f.map((x) => x.num)).size, 3, l + p);
+    assert.equal(new Set(f.map((x) => x.edge)).size, 3, l + p + ' 边');
+    // 浅的骰子点数自己变绿变红；深的点数留本色，看边
+    assert.ok(f[0].num !== f[1].num || f.slice(0, 2).every((x) => contrast(x.edge, x.grounds[0]) >= 2), l + p + ' 输赢看不出来');
     f.forEach((x) => assert.ok(!decodeURIComponent(x.bg).includes('<text')));
   }));
 });

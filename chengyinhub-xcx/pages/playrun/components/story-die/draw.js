@@ -32,7 +32,7 @@ function svgPen() {
 
 const cache = {};
 /* solid：棱画实。原型里正文那颗的棱是八成，尽头那颗是实的
- * → { bg: 可以写进 background-image 的值, num: 点数颜色, grounds: 点数压着的几个面 } */
+ * → { bg: 可以写进 background-image 的值, num: 点数颜色, edge: 边的颜色（赢绿、没过红）, grounds: 点数压着的几个面 } */
 function face(look, pal, die, solid) {
   const tone = mini.tone(die);
   const k = [look, pal, tone, solid ? 1 : 0].join('/');
@@ -43,7 +43,7 @@ function face(look, pal, die, solid) {
   // 只给输赢，不给点数：数字不进图
   mini.paint(pen.ctx, { x: 20, y: 20, size: 40 }, die ? { kind: die.kind, ok: die.ok, lucky: die.lucky } : null, colors);
   const c = colors[tone];
-  cache[k] = { bg: `url("data:image/svg+xml,${encodeURIComponent(pen.svg())}")`, num: c.num, grounds: [c.body, c.face] };
+  cache[k] = { bg: `url("data:image/svg+xml,${encodeURIComponent(pen.svg())}")`, num: c.num, edge: c.edge, grounds: [c.body, c.face] };
   return cache[k];
 }
 

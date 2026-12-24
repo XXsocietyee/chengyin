@@ -2192,6 +2192,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 && !com.chengyinhub.business.util.PuzzleScorePolicy.COMPLETION_REVEALED.equals(dice.mode));
         DiceRunEngine.stop(dice.rules, run, diceRoad(session, state, run), dice.stop, kind, clean, skip);
         DiceRunExtras.after(dice.rules, run, before, "stop", dice.stop, kind, clean, skip);
+        DiceRunEngine.mark(run, before, clock.millis());
         DiceRunStory.arrived(session, run, dice.stop, dice.nodeId, kind, dice.mode);
         session.setStateJson(write(state));
     }
@@ -2219,6 +2220,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             ObjectNode before = run.deepCopy();
             DiceRunEngine.wrong(rules, run, stop, answer.kind);
             DiceRunExtras.after(rules, run, before, "wrong", stop, answer.kind, false, false);
+            DiceRunEngine.mark(run, before, clock.millis());
         } else {
             DiceRunStory.keep(run, stop, answer);
         }
@@ -4832,8 +4834,10 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             DiceRun dice = openDice(session);
             if (dice == null || diceStopped(dice)) throw diceOff();
             requireDiceOpen(session);
+            ObjectNode was = dice.run.deepCopy();
             String actionId = diceStep(dice, op, args);
             if (actionId == null) return diceView(dice, null);
+            DiceRunEngine.mark(dice.run, was, clock.millis());
             // 走完的局不再查票:票过期不该挡住结尾那一掷。
             if (session.getStatus() == TopicRouteSession.STATUS_RUNNING) requireDiceTicket(session);
             Date now = new Date(clock.millis());
@@ -4991,16 +4995,23 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                         ? "dr:points" : null;
             case "roll":
                 return DiceRunEngine.roll(rules, run, dice.road, at, d20) ? "dr:roll:" + at : null;
-            case "reroll":
-                if (!DiceRunEngine.reroll(rules, run, at, d20)) return null;
+            case "reroll": {
+                // 不带 seq 的是旧版小程序:只会再掷一次,掷完就定
+                int seq = args.has("seq") ? diceInt(args, "seq") : 0;
+                if (!DiceRunEngine.reroll(rules, run, at, seq, d20)) return null;
+                if (!args.has("seq")) DiceRunEngine.accept(rules, run, at);
                 DiceRunExtras.after(rules, run, before, op, 0, "", false, false);
-                return "dr:reroll:" + at;
+                return "dr:reroll:" + at + ":" + seq;
+            }
             case "accept":
                 return DiceRunEngine.accept(rules, run, at) ? "dr:accept:" + at : null;
             case "heal": {
                 String what = args.path("what").asText();
                 int seq = diceInt(args, "seq");
-                if (!DiceRunEngine.heal(rules, run, what, seq)) return null;
+                // 带 ball 的是弹满六十下那种球,2 是手机收不到晃动数据;不带的旧版小程序照旧
+                int ball = args.path("ball").asInt();
+                if (!(ball == 1 || ball == 2 ? DiceRunEngine.ball(run, what, seq, clock.millis(), ball == 2)
+                        : DiceRunEngine.heal(rules, run, what, seq))) return null;
                 DiceRunExtras.after(rules, run, before, op, 0, "", false, false);
                 return "dr:heal:" + what + ":" + seq;
             }

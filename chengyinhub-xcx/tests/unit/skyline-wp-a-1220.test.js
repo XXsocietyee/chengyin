@@ -48,7 +48,11 @@ test('正文 scroll-view 是 type="list",每段 / 每张卡 / 章名 / 前几章
   assert.ok(kids.length >= 8, '直接子节点不止一个:' + kids.length);
   assert.match(kids[0].attrs, /^\s*class="chfull__pad"/, '顶部留白仍是第一个子节点(.chfull__pad:first-child)');
   assert.match(kids[kids.length - 1].attrs, /^\s*class="chfull__pad"/, '尾垫仍在滚动容器里、最后一个');
-  for (const k of kids.slice(1, -1)) assert.match(k.attrs, /\blist-item\b/, '直接子节点带 list-item:' + k.attrs.slice(0, 80));
+  // 1224:开了掷骰的,尾垫后面多一截平时高 0 的 #storyTail(story-tail.js:停在底下时正文变矮会卡死,先垫高再撤)
+  const tail = kids[kids.length - 1], pad = kids[kids.length - 2];
+  assert.match(tail.attrs, /wx:if="\{\{dice\.on \|\| tail\}\}" id="storyTail" style="height:\{\{tail\}\}px"/);
+  assert.match(pad.attrs, /^\s*class="chfull__pad"/, '没开掷骰时尾垫还是最后一个');
+  for (const k of kids.slice(1, -2)) assert.match(k.attrs, /\blist-item\b/, '直接子节点带 list-item:' + k.attrs.slice(0, 80));
   assert.doesNotMatch(wxml, /ch-cin__in/);
   // 当前章:每项一行,行里仍是唯一不带条件的 .chfull__para(measureChapter / 显形按段对齐)
   const loop = find(sv, (n) => n.tag === 'block' && /plim\.head\(chapterParas, paraLimit\)/.test(n.attrs));

@@ -34,8 +34,8 @@ const hue = (c) => {
 function settled(k, ok) {
   const c = ok ? OK : NO;
   const flip = (tint.contrast(k[0], c) < 2.6 && tint.lum(k[0]) < 0.7) || hue(k[0]) === (ok ? 'g' : 'r');
-  const b = flip ? '#f3f1ed' : k[0];
-  return [b, tint.lum(b) > 0.4 ? (ok ? '#12883b' : '#e0251b') : c, tint.mix(b, c, 0.55)];
+  const b = flip ? '#f3f1ed' : k[0], pale = tint.lum(b) > 0.4;
+  return [b, pale ? (ok ? '#12883b' : '#e0251b') : k[1], pale ? tint.mix(b, c, 0.55) : c];
 }
 function faces(k) {
   const pale = tint.lum(k[0]) > 0.55;

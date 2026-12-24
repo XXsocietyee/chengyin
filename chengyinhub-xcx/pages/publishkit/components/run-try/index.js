@@ -172,7 +172,7 @@ Component({
         return;
       }
       if (m.act === 'walk') { this._show(this._walk()); return; }
-      fire(m.act, m.at ? { at: m.at } : {});
+      fire(m.act, m.at ? { at: m.at } : m.what ? { what: m.what, seq: run.heals[m.what] } : {});
     },
     onPoint(e) {
       this._play.points = Object.assign({}, this._play.points || this._run.suggest, { [e.currentTarget.dataset.key]: e.detail.value });

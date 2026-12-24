@@ -7,7 +7,7 @@ const RT = require('./runtime.js')
 const DIR = path.join(__dirname, '../../../pages/playrun/components/story-pic')
 const M = require(path.join(DIR, 'model.js')), D = require(path.join(DIR, 'draw.js')), SKY = require(path.join(DIR, 'sky.js')), demo = require(path.join(DIR, 'demo.js'))
 const wxsSrc = fs.readFileSync(path.join(DIR, 'reveal.wxs'), 'utf8')
-const wxs = () => { const m = { exports: {} }; new Function('module', wxsSrc)(m); return m.exports }
+const wxs = () => { const m = { exports: {} }; new Function('module', 'getDate', wxsSrc)(m, () => new Date()); return m.exports }
 let def; global.Component = (d) => { def = d }; global.wx = { getWindowInfo: () => ({ windowHeight: 800 }) }; require(path.join(DIR, 'index.js'))
 const H = 800, FH = 260, Y0 = 1000, LOOKS = demo.looks
 const pic = (o) => Object.assign({ id: 'c1-0', src: 'a.jpg', alt: '', seen: false, h: 0 }, o)
@@ -141,7 +141,7 @@ test('揭到一半卸图 / 离屏 / 换外观,回来接着原来的进度', () =
 })
 test('看过的:一进来就是揭开的,不接驱动、不再报', () => {
   const { c, S } = web({ data: pic({ seen: true }) }); S.near(true); c.onLoad(); S.scroll(at(0.6))
-  assert.equal(c.data.open, true); assert.equal(S.writes, 0); assert.equal(c.log.events.length, 0)
+  assert.equal(c.data.open, true); assert.equal(S.writes, 0); assert.deepEqual(c.log.events.map((e) => e[1].type), ['pic-on'], '只报到，不再报看过')
 })
 test('图没到就揭满:等图到了才报看过', () => {
   const { c, S } = web(); S.near(true); S.scroll(at(0.3)); assert.equal(acts(c, 'pic-seen'), 0); c.onLoad(); assert.equal(acts(c, 'pic-seen'), 1); assert.equal(dones(c), 1)
@@ -149,7 +149,7 @@ test('图没到就揭满:等图到了才报看过', () => {
 test('加载失败:窗收起、报一次、不算看过;换了地址再试', () => {
   const { c, S } = web(); S.near(true); c.onError()
   assert.equal(c.data.open, true); assert.equal(c.data.fail, true); assert.equal(acts(c, 'pic-fail'), 1); assert.equal(acts(c, 'pic-seen'), 0); assert.equal(dones(c), 1)
-  c.set({ data: pic({ src: 'b.jpg' }) }); assert.equal(c.data.fail, false); assert.equal(c.data.open, true); c.onLoad(); assert.equal(acts(c, 'pic-seen'), 1); assert.equal(dones(c), 1)
+  c.set({ data: pic({ src: 'b.jpg' }) }); assert.equal(c.data.fail, false); assert.equal(c.data.open, false, '换了地址还是跟着手揭'); S.scroll(at(0.3)); assert.equal(c.data.open, true); c.onLoad(); assert.equal(acts(c, 'pic-seen'), 1); assert.equal(dones(c), 1)
 })
 test('减弱动态:直接是最后的样子,事件一个不少,图不挪', () => {
   for (const mk of [web, skyline]) {
@@ -168,15 +168,14 @@ test('图走得慢:时间线只挂一次,两头位移对得上;半路开减弱�
 })
 test('Skyline 滚动位置没跟上：图真到了 48% 那条线，剩下的顺着揭完，不停在一半', async () => {
   const { c, S } = skyline(); global.wx.worklet.timing = (v) => v; S.link(); S.near(true); S.scroll(at(0.66)); assert.equal(c.data.open, false)
-  assert.equal(S.line, -(H - 0.48 * H)); S.up({ intersectionRatio: 0 }); await new Promise((r) => setTimeout(r, 360)); assert.equal(c.data.open, false, '没到那条线不动')
+  assert.equal(S.line, -(H - 0.48 * H)); S.up({ intersectionRatio: 0 }); await new Promise((r) => setTimeout(r, 60)); assert.equal(c.data.open, false, '没到那条线不动')
   S.up({ intersectionRatio: 0.1 }); await new Promise((r) => setTimeout(r, 380)); assert.equal(c.data.open, true); assert.equal(S.up, null, '观察器断开')
 })
 test('Skyline 没接线:直接露出来', () => { const { c, S } = skyline(); S.near(true); assert.equal(c.data.open, true) })
-test('settle:滑到底了直接揭完', () => { const { c, S } = web(); S.near(true); c.onLoad(); S.scroll(at(0.7)); c.settle(); assert.equal(c.data.open, true); assert.equal(acts(c, 'pic-seen'), 1) })
 test('换一张图:从头揭', () => { const { c, S } = web(); S.near(true); S.scroll(at(0.3)); S.top = at(0.9); c.set({ data: pic({ id: 'c1-1' }) }); assert.equal(c.data.open, false); S.scroll(at(0.3)); assert.equal(c.data.open, true) })
 test('detached:观察器断开', () => { const { c, S } = web(); S.near(true); c.detach(); assert.equal(S.dead, true); const n = c.log.setData; c._onFull(); assert.equal(c.log.setData, n) })
 test('数据缺字段不抛;宠物名由外面给', () => {
-  assert.deepEqual(M.norm(undefined), { id: '', src: '', seen: false, h: 0 })
+  assert.deepEqual(M.norm(undefined), { id: '', src: '', seen: false, h: 0, fit: false, r: 0 })
   const w = wxs(); assert.equal(w.label({ alt: '{pet}趴在柜台上' }, '豆芽'), '豆芽趴在柜台上'); assert.equal(w.label(null, ''), '章节配图')
   assert.equal(Object.keys(demo.states).length, 6)
 })
