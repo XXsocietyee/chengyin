@@ -56,8 +56,6 @@ function tag(make, q, w, h, D, seed) {
 function said(make, L, w, h, f, D) {
   const [c, x] = px(make, w * D, h * D), lh = h / L.length; x.scale(D, D); x.fillStyle = TONE.ink; x.fillRect(0, h * .06, Math.max(2, w * .008), h * .88); x.fillStyle = TONE.solid; x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = `900 ${f}px ${fat}`; L.forEach((t, i) => x.fillText(t, w * .035, lh * (i + .5))); return c;
 }
-// 超长的截在整句；一句都放不下就截在停顿的地方
-function whole(t, most) { const s = String(t).replace(/\s*\n+\s*/g, ' ').trim(), a = [...s]; if (a.length <= most) return s; const q = a.slice(0, most).join(''), at = Math.max(...[...'。！？…」'].map((c) => q.lastIndexOf(c))), b = at > 0 ? at : Math.max(...[...'，；、,'].map((c) => q.lastIndexOf(c))) - 1; return b > 0 ? q.slice(0, b + 1) : q; }
 // 一段话在 w × h 里能排多大：最大 most、最小 least
 function fitText(t, w, h, most, least, lead) { for (let f = most; ; f -= .5) { const L = lines(t, Math.max(4, Math.floor(w / f))); if (f <= least || (L.length * f * lead <= h && Math.max(...L.map(count)) * f <= w + 1)) return { f, L }; } }
 // 点数：直接刻在卡上的一枚小印，荧光墨
@@ -74,10 +72,10 @@ function die(make, n, D, seed) {
 
 /* ---------- 摆 ---------- */
 // 收的和给的同 stardust-bag.js 的 layout；z 是离卡多高，0 是直接刻在卡上
-function layout({ trip, stops, clues = [], items = [], walk = [], said: end_ = '' }, { W: w, H: h }, seed) {
+function layout({ trip, stops, clues = [], items = [], walk = [], said: end = '' }, { W: w, H: h }, seed) {
   const r = random(seed + 41), pad = Math.round(w * .045), W = w - pad * 2, H = h - pad * 2, gap = 9, list = [], beats = [], all = items.filter((e) => e && (e.image || e.name)).slice(0, MOST), has = all.length ? [] : stops.filter((s) => s.image), n = has.length, walked = trip.done || n;
   const put = (id, name, up, a, b, x, y, rot, at, z, paint) => list.push({ id, name, up, w: a, h: b, x, y, rot, at, z, paint });
-  if (walked) beats.push([FROM, walked, Math.min(110, 620 / walked), (i) => `${i} 张车票${trip.km ? `\u2002${(trip.km * i / walked).toFixed(1)} 公里` : ''}`]);
+  if (walked && !all.length) beats.push([FROM, walked, Math.min(110, 620 / walked), (i) => `${i} ${n ? '张车票' : '枚章'}${trip.km ? `\u2002${(trip.km * i / walked).toFixed(1)} 公里` : ''}`]);
   const dt = Math.min(110, 620 / (all.length || n || 1));
   if (all.length) { // 上页：东西排成几格，几件都占满
     const m = all.length, k = 1.36, gap_ = m > 6 ? 6 : 10; let best = null;
@@ -98,7 +96,7 @@ function layout({ trip, stops, clues = [], items = [], walk = [], said: end_ = '
     if (big) one(rest, bw, bh, x0 + wide + gap * 1.8, bot - bh, 1.4, FROM + rest * dt, 5);
   }
   // 下页：上半条是纸条和点数，下半条是那句话；缺一样，别的就排开占满
-  const { dice } = trip, clue = whole(clues[clues.length - 1] || '', dice.length || end_ ? 60 : 100), end = whole(end_, 84), groups = (clue ? 1 : 0) + (dice.length ? 1 : 0) + (end ? 1 : 0); let at = FROM + Math.max((all.length || n) * dt, Math.min(110 * walked, 620)) + 130; const step = groups ? Math.max(150, (TILL - at) / groups) : 0, top = clue || dice.length ? 1 : 0;
+  const { dice } = trip, clue = clues[clues.length - 1], groups = (clue ? 1 : 0) + (dice.length ? 1 : 0) + (end ? 1 : 0); let at = FROM + Math.max((all.length || n) * dt, Math.min(110 * walked, 620)) + 130; const step = groups ? Math.max(150, (TILL - at) / groups) : 0, top = clue || dice.length ? 1 : 0;
   const beat = (m, unit) => { if (unit) beats.push([at, m, Math.min(90, step / 2 / m), (i) => `${i} ${unit}`]); const s = at; at += step; return s; }, long = count(end) > 24, bh = end ? (top ? H * (long ? .47 : .36) : H) : 0, th = H - bh - (end && top ? gap : 0);
   if (clue) {
     const s = beat(clues.length, '条线索'), cw = dice.length ? W * .60 : W * .96, { f, L } = fitText(clue, cw * .88, th * .84, Math.min(th * .22, w * (dice.length ? .052 : .066)), w * .028, 1.42), lh = f * 23 / 15.5, ch = Math.min(th, L.length * lh + 24 * lh / 23);
