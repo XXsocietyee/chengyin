@@ -125,7 +125,7 @@ c=mix(c,bg,(k<.5?.66:k<1.5?.40:.12)*(light>.5?.9:1.));c=mix(c,bg,smoothstep(12.,
       if (n++ % 12 === 0) { list = []; sc.traverse(o => { const U = o.isMesh && o.material.uniforms; if (!U) return; if (U.dimN) list.push(o); else if (U.so && U.lt) U.so.value = Math.min(U.so.value, .16); }); if (toy) list.sort((a, b) => (b === toy.m) - (a === toy.m)); }
       if (toy && toy.m) { hid = !toy.m.visible; const q = toy.m.position; if (!hid) { const v = (py - q.y) / Math.max(dt, .008); if (dn > 2.5 && v <= 0) f.ripple(q.x, q.z, clamp(dn / 24, .25, 1)); dn = v > 0 ? v : 0; py = q.y; } }
       u.da.value += ((hid ? 0 : da) - u.da.value) * e;
-      if (toy && toy.m && !seen && DICE.cur && DICE.cur.st === 'wait') { seen = 1; const m = toy.m, o0 = m.onAfterRender; let k0 = 0; m.onAfterRender = function (R, s, cam) { o0 && o0.apply(this, arguments); if (++k0 < 12) return; m.onAfterRender = o0; const d = look1(R, m, cam), k = DICE.cur && DICE.cur.die; k && k.seen && k.seen(); if (d == null) return; const w = under(K, lit, pool, d); st.die = [d, w.a]; if (w.a) { u.dcr.value = clamp(lumOf(w.c) / lumOf(K.low), .45, 1.9); da = w.a; } }; }
+      if (toy && toy.m && !seen && DICE.cur && DICE.cur.st === 'wait') { seen = 1; const m = toy.m, o0 = m.onAfterRender; let k0 = 0; m.onAfterRender = function (R, s, cam) { o0 && o0.apply(this, arguments); if (++k0 < 12) return; m.onAfterRender = o0; const d = look1(R, m, cam), k = DICE.cur && DICE.cur.die; k && k.seen && k.seen(); if (d == null) return; const w = under(K, lit, pool, d); st.die = [d, w.a]; if (w.a) { u.dcr.value = clamp(lumOf(w.c) / lumOf(K.low), .55, 1.2); da = w.a; } }; }
       f.tick(cam, now); SCENE.sway(cam); };
   }
   /* 掷骰那一局开始时，把场里的把手接过来 */

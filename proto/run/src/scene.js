@@ -37,7 +37,7 @@ const SCENE = (() => {
   }
 
   /* ---------- 三维里的地 ---------- */
-  const LOOK = {survival: {sh: .62, soft: 1.5, ref: .62, rain: 1, base: .30}, cyber: {sh: .50, soft: 1.1, ref: .60, rain: .35, base: .34}, stardust: {sh: .86, soft: .35, ref: 0, rain: 0, base: .22}};
+  const LOOK = {survival: {sh: .62, soft: 1.5, ref: .62, rain: 1, base: .30}, cyber: {sh: .50, soft: 1.1, ref: .60, rain: .35, base: .34}, stardust: {sh: .80, soft: 1., ref: 0, rain: 0, base: .22}};
   const VS = 'varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}';
   const FS = `precision highp float;varying vec3 w;uniform sampler2D tx,mk,pt;uniform vec2 sz,o0,o1,fw,ps;uniform float hz,mix1,t,hasM,ref,rain,shK,soft,base,dim,petOn,pyaw,pool,da,dcr;uniform vec3 ld,pp,lit;uniform vec4 dq[2];uniform vec3 dc[2];uniform vec4 rp[4];uniform vec2 p1;
 #define FK 1937.7087
@@ -47,16 +47,16 @@ vec2 at(vec2 p,vec2 o){vec2 r=p-o;float d=max(.6,dot(r,fw)),x=dot(r,vec2(-fw.y,f
 vec2 up(vec2 u){u.y=u.y>1.?2.-u.y:u.y;return vec2(u.x,1.-u.y);}
 /* 宠物是一张立着的纸：一条光线碰到它的哪里 */
 float pet(vec3 a,vec3 r,vec2 n,float b0,out vec3 col,out float dist){col=vec3(0.);dist=0.;float dn=dot(r.xz,n);if(abs(dn)<.02)return 0.;float s=dot(pp.xz-a.xz,n)/dn;if(s<0.)return 0.;vec3 h=a+r*s;dist=s;float lx=dot(h.xz-pp.xz,vec2(n.y,-n.x))/ps.x,ly=(h.y-pp.y)/ps.y;vec2 u=vec2(lx/1.69697+.5,(ly+.193939)/1.69697);
-if(u.x<-.1||u.x>1.1||u.y<.0||u.y>1.1)return 0.;float b=b0*(.004+.018*s/ps.y),A=0.;vec3 S=vec3(0.);for(int i=0;i<9;i++){float f=float(i),g=f*2.4,q=sqrt(f/9.);vec2 v=u+vec2(cos(g),sin(g))*q*b*3.;if(v.x<0.||v.x>1.||v.y<.02||v.y>1.)continue;vec4 c=texture2D(pt,v);S+=c.rgb*c.a;A+=c.a;}col=A>0.?S/A:vec3(0.);return A/9.;}
+if(u.x<-.1||u.x>1.1||u.y<.0||u.y>1.1)return 0.;float b=b0*(.004+.018*s/ps.y),A=0.;vec3 S=vec3(0.);for(int i=0;i<9;i++){float f=float(i),g=f*2.4,q=sqrt(f/9.);vec2 v=u+vec2(cos(g),sin(g))*q*b*3.;if(v.x<0.||v.x>1.||v.y<.02||v.y>1.)continue;vec4 c=texture2D(pt,v);c.a*=smoothstep(0.,.08,v.x)*smoothstep(1.,.92,v.x)*smoothstep(.02,.12,v.y);S+=c.rgb*c.a;A+=c.a;}col=A>0.?S/A:vec3(0.);return A/9.;}
 void main(){vec2 p=w.xz,u0=at(p,o0),u=u0;vec3 c=texture2D(tx,up(u0)).rgb;if(mix1>0.){vec2 u1=at(p,o1);c=mix(c,texture2D(tx,up(u1)).rgb,mix1);u=mix1>.5?u1:u0;}
-float yy=u0.y*sz.y-hz,ed=smoothstep(10.,70.,yy);if(ed<=0.)discard;
+float yy=u0.y*sz.y-hz,ed=smoothstep(48.,150.,yy);if(ed<=0.)discard;
 float m=hasM>.5?texture2D(mk,up(u)).r:0.;vec3 V=normalize(w-cameraPosition),R=vec3(V.x,-V.y,V.z);float D=length(w-cameraPosition),fr=.35+.65*pow(1.-max(-V.y,0.),3.);
 /* 雨点打在水面上：一圈一圈散开，只在水里 */
 float ring=0.;vec2 rn=vec2(0.);if(m>.05&&rain>0.){for(int i=0;i<2;i++){float s=i==0?.42:.8;vec2 q=p*s+float(i)*5.3,ic=floor(q),f=fract(q)-.5;float r0=H(ic+3.),k=t*(.42+r0*.3)+r0*7.,n=floor(k),a=k-n;if(H(ic+n*1.7+9.)>.55)continue;vec2 j=(vec2(H(ic+n),H(ic+8.+n))-.5)*.5,v=f-j;float r=length(v),R0=a*.30,wd=.013+.02*a,g=exp(-pow((r-R0)/wd,2.))-.5*exp(-pow((r-R0*.62)/wd,2.));g*=(1.-a)*(1.-a);ring+=g;rn+=v/max(r,.01)*g;}ring*=m*rain;rn*=m*rain;}
 for(int i=0;i<4;i++){float a=rp[i].z;if(a>=0.){vec2 v=p-rp[i].xy;float r=length(v),g=rp[i].w*exp(-pow((r-a*11.)/(.18+a*.6),2.))*(1.-a);ring+=g*m*.8;rn+=v/max(r,.01)*g*m;c*=1.+g*.10*(1.-m);}}
 /* 影子：挨着地的一圈最实，顺着主光拖出去越远越散 */
 float occ=0.;vec3 pc;float ds;if(petOn>.5){vec2 n=normalize(ld.xz);float a=pet(vec3(p.x,0.,p.y),ld,n,soft,pc,ds);occ=a*shK*exp(-ds/(ps.y*(.55+.9/max(soft,.3))));
-vec2 q=(p-pp.xz-vec2(0.,.10*ps.y*.3));vec2 rx=vec2(cos(pyaw),-sin(pyaw)),rz=vec2(sin(pyaw),cos(pyaw));q=vec2(dot(q,rx),dot(q,rz))/ps.y;float lift=1./(1.+pp.y*pp.y*.6);float ft=max(exp(-dot(q/vec2(.24,.075),q/vec2(.24,.075))),0.),wd=exp(-dot(q/vec2(.42,.20),q/vec2(.42,.20)));occ=1.-(1.-occ)*(1.-max(ft*.96,wd*.72)*lift);}
+vec2 q=(p-pp.xz-vec2(0.,.10*ps.y*.3));vec2 rx=vec2(cos(pyaw),-sin(pyaw)),rz=vec2(sin(pyaw),cos(pyaw));q=vec2(dot(q,rx),dot(q,rz))/ps.y;float lift=1./(1.+pp.y*pp.y*.6);float ft=max(exp(-dot(q/vec2(.24,.075),q/vec2(.24,.075))),0.),wd=exp(-dot(q/vec2(.42,.20),q/vec2(.42,.20)));occ=1.-(1.-occ)*(1.-max(ft*.98,wd*.80)*lift);}
 vec3 glow=vec3(0.);for(int i=0;i<2;i++){float r=dq[i].w;if(r<=0.)continue;vec3 a=vec3(p.x,0.,p.y)-dq[i].xyz;float b=dot(-a,ld),q2=dot(a,a)-b*b,x=sqrt(max(q2,0.))/r,s=b>0.?shK*(1.-smoothstep(1.-.35*soft*.6,1.+.55*soft,x))*exp(-b/(r*4.2)):0.;float g=length(a.xz)/r,k=max(0.,dq[i].y/r-.8);s=max(s,.97*exp(-pow(g/(.80+k*.5),4.))/(1.+k*2.));s=max(s,.66*exp(-g*g/(1.9+k))/(1.+k*2.));occ=1.-(1.-occ)*(1.-s);glow+=dc[i]*exp(-g*g/11.)*(1.-.7*exp(-g*g/.5));}
 vec2 q1=(p-p1-vec2(0.,-1.))/vec2(3.4,4.6);float g1=exp(-dot(q1,q1));c*=1.-occ*(1.-.35*m*(1.-step(.6,occ)));c+=c*lit*g1*pool*1.6+glow*(c*2.2+.02);c*=mix(1.,dcr,min(1.,g1*1.25)*da);
 /* 水里的倒影：骰子和宠物，照遮罩裁在湿的地方，被雨点打碎 */
@@ -75,7 +75,7 @@ c+=ring*vec3(.16,.17,.18)*(.35+c*3.);c*=1.-dim;gl_FragColor=vec4(c,ed);}`;
       const p = cam.position, dt = Math.min(.05, (now - (g.now || now)) / 1000); g.now = now; g.position.set(p.x, 0, p.z); u.t.value = now / 1000 % 600; if (first) { first = 0; u.o0.value.set(p.x, p.z); cam.getWorldDirection(F); F.y = 0; F.normalize(); u.fw.value.set(F.x, F.z); }
       const dx = p.x - u.o0.value.x, dz = p.z - u.o0.value.y, f = u.fw.value, back = -(dx * f.x + dz * f.y), off = Math.hypot(dx, dz), sp = Math.hypot(p.x - last[0], p.z - last[1]) / Math.max(dt, .004); last = [p.x, p.z]; if (!go && (back > 1.1 || off > 3.2)) go = 1; if (go) { u.o1.value.set(p.x, p.z); const k = u.mix1.value = Math.min(1, u.mix1.value + dt / .32); if (k >= 1 && sp < .25) { u.o0.value.copy(u.o1.value); u.mix1.value = 0; go = 0; } }
       const m = o.pet; u.petOn.value = 0; if (m && m.parent && m.parent.visible && m.visible) { const b = m.parent; u.petOn.value = 1; u.pt.value = m.material.map; u.pp.value.set(b.position.x, Math.max(0, b.position.y), b.position.z); u.ps.value.set(m.scale.x, m.scale.y); u.pyaw.value = b.rotation.y; }
-      const ds = o.dice ? o.dice() : []; [0, 1].forEach(i => { const b = ds[i], q = u.dq.value[i]; if (!b || !b.visible || b.scale.x < .05) { q.w = 0; return; } q.set(b.position.x, b.position.y, b.position.z, b.scale.x * .92); const U = b.material.uniforms, e = U.glow && U.lit ? clamp(U.lit.value, 0, 1.2) * .10 + (U.heat ? clamp(U.heat.value, 0, 1) * .14 : 0) : 0, c = u.dc.value[i]; e ? c.set(U.glow.value.r * e, U.glow.value.g * e, U.glow.value.b * e) : c.set(0, 0, 0); if (!i) { u.p1.value.x += (q.x - u.p1.value.x) * .2; u.p1.value.y += (q.z - u.p1.value.y) * .2; } });
+      const ds = o.dice ? o.dice() : []; [0, 1].forEach(i => { const b = ds[i], q = u.dq.value[i]; if (!b || !b.visible || b.scale.x < .05) { q.w = 0; return; } const U = b.material.uniforms, r = U.low ? U.low.value : b.scale.x; /* 手里那颗画得比碰的小：按画出来的算 */ q.set(b.position.x, Math.max(r * .795, b.position.y - .795 * (b.scale.x - r)), b.position.z - r * .5 * clamp((b.scale.x - r) / b.scale.x * 4, 0, 1), r * .92); const e = U.glow && U.lit ? clamp(U.lit.value, 0, 1.2) * .10 + (U.heat ? clamp(U.heat.value, 0, 1) * .14 : 0) : 0, c = u.dc.value[i]; e ? c.set(U.glow.value.r * e, U.glow.value.g * e, U.glow.value.b * e) : c.set(0, 0, 0); if (!i) { u.p1.value.x += (q.x - u.p1.value.x) * .2; u.p1.value.y += (q.z - u.p1.value.y) * .2; } });
       u.rp.value.forEach(q => { if (q.z >= 0) { q.z += dt * .95; if (q.z > 1) q.z = -1; } });
     }
     let ri = 0; return {mesh: g, u, tick, ripple(x, z, k) { ri = (ri + 1) % 4; u.rp.value[ri].set(x, z, 0, k); }, free() { sc.remove(g); g.geometry.dispose(); g.material.dispose(); blank.dispose(); }};
