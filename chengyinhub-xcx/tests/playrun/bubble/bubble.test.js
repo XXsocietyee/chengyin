@@ -16,16 +16,16 @@ const behind = (look) => { const p = Object.keys(DUEL[look]); return p.flatMap((
 test('字、数字、玩家自己说的，和底的对比都不低于 4.5；底最下面一层是实的，所以后面多亮多暗都一样', () => {
   LOOKS.forEach((l) => {
     const r = rule(l), last = r.match(/background:\s*([^;]+)/g).pop().split('linear-gradient').pop(); assert.ok(!/rgba|transparent/.test(last), l + ' 底是透的');
-    plates(l).forEach((p) => ['--bub-ink', '--bub-n', '--bub-tap'].forEach((k) => assert.ok(contrast(one(r, k), p) >= 4.5, `${l} ${k} 在 ${p} 上 ${contrast(one(r, k), p).toFixed(2)}`)));
-    assert.ok(contrast('#fff6ea', one(r, '--bub-me')) >= 4.5, l + ' 玩家那边');
+    plates(l).forEach((p) => ['--bub-ink', '--bub-n'].forEach((k) => assert.ok(contrast(one(r, k), p) >= 4.5, `${l} ${k} 在 ${p} 上 ${contrast(one(r, k), p).toFixed(2)}`)));
+    assert.ok(contrast(one(r, '--bub-mt'), one(r, '--bub-me')) >= 4.5, l + ' 玩家那边');
   });
 });
 test('和后面分得开：五种配色、实地的天和地，底或边至少一样有 2 倍以上的差', () => {
   LOOKS.forEach((l) => behind(l).forEach((b) => { const r = rule(l), k = Math.max(contrast(one(r, '--bub-rim'), b), contrast(one(r, '--bub-lo'), b)); assert.ok(k >= 2, `${l} 在 ${b} 前 ${k.toFixed(2)}`); }));
 });
-test('尖角和底同一个颜色：底的最后一段就是 --bub-lo', () => LOOKS.forEach((l) => { const r = rule(l), lo = one(r, '--bub-lo'); assert.match(r.match(/background:\s*([^;]+)/g).pop(), new RegExp(lo + ' 58%\\)$')); }));
+test('尖角和底同一个颜色：底的最后一段就是 --bub-lo', () => LOOKS.forEach((l) => { const r = rule(l), lo = one(r, '--bub-lo'); assert.match(r.match(/background:\s*([^;]+)/g).pop(), new RegExp(lo + ' calc\\(100% - 13px\\)\\)$')); }));
 test('能点的有箭头、换了边；不能点的两样都没有；一排里挑的边画在里面', () => {
-  assert.match(css, /\.bub--act::after \{ content/); assert.match(body('.bub--act'), /--bub-rim: var\(--bub-tap\)/); assert.ok(!/\.bub::after|\.bub--(paper|survival|cyber)::after/.test(css)); assert.match(body('.bub--pick'), /border: 1\.5px solid var\(--bub-tap\)/);
+  assert.match(css, /\.bub--act::after \{ content/); assert.match(body('.bub--act'), /--bub-rim: var\(--bub-n\)/); assert.ok(!/\.bub::after|\.bub--(paper|survival|cyber)::after/.test(css)); assert.match(body('.bub--pick'), /border: 1\.5px solid var\(--bub-mr\)/);
   const tap = (f) => assert.match(read(f), /\{\{tap \? 'bub--act' : ''\}\}/, f); tap('components/run-ground/index.wxml'); tap('components/run-pet/index.wxml');
 });
 test('没开掷骰：答题里的宠物和那句线索照旧白底', () => {
