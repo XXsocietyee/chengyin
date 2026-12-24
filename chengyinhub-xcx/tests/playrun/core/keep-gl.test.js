@@ -31,7 +31,7 @@ test('离开游玩页：漂浮物那只走 11 天的钟停掉，再进来重新�
   try {
     const { methods } = require('../../../pages/play/utils/story-sky.js'), { left } = require('../../../pages/play/utils/play-boot.js'), clock = { value: 3 }
     const page = Object.assign({ data: {} }, { _skyOff: methods._skyOff, _skyClock: clock, _skyDotsKey: 'snow:9' })
-    left(page); assert.deepEqual(off, [clock]); assert.equal(page._skyClock, null); assert.equal(page._skyDotsKey, '')
+    left(page); assert.deepEqual(off, [clock]); assert.equal(page._skyClock, null); assert.equal(page._skyAt, 3); assert.equal(page._skyDotsKey, '')
     left(page); assert.equal(off.length, 1)
   } finally { global.wx = was }
 })

@@ -685,7 +685,8 @@ test('漫游模板只在结果确定可重试时显示写请求重试入口', ()
   // 2026-09-22 到达写失败的重试条长在底部读数卡上，随地图层删除后改走全局 toast。
   // 这条断言换成钉死「失败仍然说得出话」——静默失败是本文件要防的第一件事。
   const playJs = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8')
-  assert.match(playJs, /recordArrivalNetworkFailure\(message, attempt\)\s*\{[\s\S]{0,400}?cyToast\(message\)/,
+  assert.match(playJs, /recordArrivalNetworkFailure\(message, attempt\)\s*\{[\s\S]{0,480}?(?:_goMute\(attempt && attempt\.nodeId\)\) return; )?cyToast\(message\)/,   // 掷骰：罗盘那张卡自己写着「再试一次」时不再弹一遍
+   
     '到达/打卡写失败必须可见')
   assert.match(playJs, /recordArrivalHttpUnknown\(message, nodeId[^)]*\)\s*\{[\s\S]{0,600}?cyToast\(/,
     '结果未知必须可见:看不见它的人只会反复点')
