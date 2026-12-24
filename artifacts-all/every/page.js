@@ -21,7 +21,7 @@ const art = fs.mkdtempSync(path.join(os.tmpdir(), 'every-')); fs.mkdirSync(path.
 process.env.ENTER_ART = art; if (!process.env.ENTER_SCENE) delete process.env.ENTER_SCENE;
 const { open } = require(path.join(SEE, 'lib.js'));
 const NAMES = ['旧书店', '失物招领处', '老邮局', '钟楼', '河边长椅', '唱片行', '末班车站', '照相馆'], T0 = Date.UTC(2026, 11, 23, 5, 10);
-const REPORT = { completionKind: 'LEGITIMATE_COMPLETION', startedAt: '2026-12-23 13:10:00', completedAt: '2026-12-23 15:40:00', nodes: [], rewards: { nodes: [{ nodeId: 9001, status: 'claimed', reward: '到店券:一杯热茶' }, { nodeId: 9002, status: 'pending', reward: '老板留的一张明信片' }] } };
+const REPORT = { completionKind: 'LEGITIMATE_COMPLETION', startedAt: '2026-12-23 13:10:00', completedAt: '2026-12-23 15:40:00', nodes: [], rewards: { nodes: [{ nodeId: 9001, status: 'claimed', reward: '到店券:一杯热茶' }, { nodeId: 9002, status: 'pending', claimableAt: 1, reward: '老板留的一张明信片' }] } };
 const RUN = { enabled: true, phase: 'STORY', stat: { hp: 4, sta: 9, luck: 1 }, start: { n: 15, ok: true }, echo: [] }; // 掷骰：开局掷过、分好点，在路上
 let n = 8;
 const body = (d) => {
@@ -32,7 +32,7 @@ const body = (d) => {
 const serve = (r) => (r.url === '/api/play/player-journey/report' && kind !== '老场次' ? { code: 200, data: REPORT } : r.url === '/api/play/journey/ending' && kind !== '老场次' ? { code: 200, data: { title: '灯还亮着', summary: '伞还了回去，雨也停了。' } } : null);
 const visit = async (done, name, act) => {
   if (ONLY && ONLY !== name) return;
-  n = done; const T = await open({ look, body, serve, carol: kind === '颂歌' ? 9920001 : 0, dice: kind === '掷骰', topic: kind === '颂歌' ? 9920001 : 1 });
+  n = done; const T = await open({ w: +(process.env.W || 390), h: +(process.env.H || 844), look, body, serve, carol: kind === '颂歌' ? 9920001 : 0, dice: kind === '掷骰', topic: kind === '颂歌' ? 9920001 : 1 });
   try {
     await T.go(`/pages/play/index?topicId=${T.o.topic}&registrationId=101&entry=ticket`); await T.run(2500);
     await act(T); await T.shot(path.join(OUT, `${kind}-${look}-${name}.png`));
@@ -55,5 +55,6 @@ const quiet = async (T) => { // 照玩家的走法：出发页点开始，路线
   if (kind === '城市') await visit(3, '走到一半-合上', async (T) => { await quiet(T); await T.page("(p.setData({ chapterGameAnchor: 'chapter-block-2' }), 1)"); await T.run(1200); await T.shot(path.join(OUT, `${kind}-${look}-走到一半-打开前.png`)); await T.page('(p.onPassPill(), 1)'); await T.until(BOOK, '护照'); await T.run(600); await T.page('(p.onPassBack(), 1)'); await T.until('!(d.pass && d.pass.on)', '合上回故事', 6000); await T.run(300); });
   if (kind === '掷骰') return;
   if (kind !== '老场次') await visit(8, '走完', async (T) => { await T.page("(p._passClose(), p._passWalking = true, p._chapterTrailRead = {701: 1, 702: 1, 703: 1, 704: 1}, p._passFinish(), 1)"); await T.until(BOOK, '护照'); await T.run(4500); });
+  if (kind === '城市') await visit(8, '回到路线', async (T) => { await T.until(BOOK, '护照'); await T.run(600); await T.page("(p.onPassAct({ detail: { type: 'route' } }), 1)"); await T.until('d.showFinish', '完成面板'); await T.run(3000); });
   await visit(8, '从票夹重开', async (T) => { await T.until(BOOK, '护照'); await T.run(1200); });
 })().catch((e) => { console.error('不过', kind, look, e.message.slice(0, 700)); process.exit(1); });
