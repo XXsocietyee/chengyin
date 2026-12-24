@@ -52,7 +52,7 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._live = true; this._warm(); },
+    attached() { const g = typeof getApp === 'function' && (getApp() || {}).globalData; if (g && g.recTap) g.recTap(this, '台'); this._live = true; this._warm(); },
     detached() { this._live = false; this.stop(); },   // 页面正在走，还看得见：只收东西，不改画面
   },
   pageLifetimes: {

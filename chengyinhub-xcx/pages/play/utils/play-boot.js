@@ -61,15 +61,44 @@ function loadProbe(page) {
 }
 
 /** 画布收的时候要知道这一页是不是正在走（pages/playrun/core/canvas.js going）。拆页和 onUnload 谁先谁后没写明，页面栈也留着看 */
+/* 只给真机对照的记录版，不进正式包。getApp().globalData.diceRec = 1 打开；每一步当场存进手机，崩了重进读 wx.getStorageSync('_rec')。
+   一行：几毫秒 谁 做了什么。谁 = 页3（第 3 次进的游玩页）、壳3、台3；离开以后还在动的后面带「走了」 */
+let turn = 0;
+function recorder(g) {
+  if (g.recTap) return;
+  const ring = [];
+  let t0 = 0;
+  const line = (who, what) => {
+    if (!g.diceRec) return;
+    if (!t0) t0 = Date.now();
+    ring.push((Date.now() - t0) + ' ' + who + ' ' + what); if (ring.length > 90) ring.shift();
+    try { wx.setStorageSync('_rec', ring.join('\n')); } catch (e) { /* 存不下就算了 */ }
+  };
+  const brief = (d) => Object.keys(d || {}).slice(0, 9).map((k) => { const v = d[k]; return k + (v === null || typeof v === 'number' || typeof v === 'boolean' ? '=' + v : typeof v === 'string' && v.length < 16 ? '=' + v : ''); }).join(' ');
+  g.recLine = line;
+  /* globalData.noBind = 一段正则：名字对得上的一律不挂动画，'.' 就是全都不挂。拿来对半找是哪一处 */
+  g.bindTo = (o, name, sel, ...rest) => {
+    const off = g.noBind && new RegExp(g.noBind).test(name + ' ' + sel);
+    line(name + turn + (o._playLeft || o._recGone ? ' 走了' : ''), (off ? '不挂 ' : '挂 ') + sel);
+    return off ? undefined : o.applyAnimatedStyle(sel, ...rest);
+  };
+  g.recTap = (o, name) => {
+    const n = turn, who = () => name + n + (o._playLeft || o._recGone ? ' 走了' : '');
+    [['setData', (d) => '写 ' + brief(d)], ['clearAnimatedStyle', (s) => '摘动画 ' + s]].forEach(([k, say]) => {
+      const was = o[k]; if (typeof was !== 'function') return;
+      try { o[k] = function (...a) { line(who(), say(a[0])); return was.apply(o, a); }; } catch (e) { line(name + n, '包不住 ' + k); }
+    });
+  };
+}
 function mark(page) {
   const g = typeof getApp === 'function' && typeof getCurrentPages === 'function' && (getApp() || {}).globalData;
   if (!g) return;
-  g.playPage = page;
+  g.playPage = page; turn += 1; recorder(g); g.recTap(page, '页'); g.recLine('页' + turn, '进页');
   setTimeout(() => { if (g.playPage === page && !page._playLeft && getCurrentPages().indexOf(page) < 0) g.playPage = null; }, 1000);   // 栈里认不出这一页的基础库：当没这回事，照旧收
 }
 function left(page) {
   const g = typeof getApp === 'function' && (getApp() || {}).globalData;
-  page._playLeft = true; if (page._skyOff) page._skyOff();
+  if (g && g.recLine) g.recLine('页', '离开'); page._playLeft = true; if (page._skyOff) page._skyOff();
   setTimeout(() => { if (g && g.playPage === page) g.playPage = null; }, 3000);
 }
 

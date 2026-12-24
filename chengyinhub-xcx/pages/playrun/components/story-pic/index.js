@@ -137,7 +137,7 @@ Component({
       if (!this._g) this._g = { top: this._top, y0: W.shared(0), H: W.shared(0), h: W.shared(0), p: W.shared(0), fin: W.shared(0) }
       const g = this._g
       g.y0.value = y0; g.h.value = h; g.H.value = H
-      if (!this.properties.reduced && !this.data.fit && !this._drifting) { this._drifting = true; this.applyAnimatedStyle('.sp__im', SKY.driftUpdater(g), { immediate: true }, (r) => { this._driftId = r && r.styleId }) }
+      if (!this.properties.reduced && !this.data.fit && !this._drifting) { this._drifting = true; getApp().globalData.bindTo(this, 'story-pic', '.sp__im', SKY.driftUpdater(g), { immediate: true }, (r) => { this._driftId = r && r.styleId }) }
       if (this.data.open) return
       if (this._fresh) this._sit(); else this._wait()
       if (this._wins) return
@@ -147,7 +147,7 @@ Component({
         if (this._wins !== list) return   // 接到一半就揭满了
         const on = { s: s + w.i, id: null }
         list.push(on)
-        this.applyAnimatedStyle(on.s, SKY.winUpdater(g, band, w.i, !!img, W.runOnJS, done, this.data.fit), { immediate: true }, (r) => { on.id = r && r.styleId; if (this._wins !== list && on.id != null) off(on.s, on.id) })
+        getApp().globalData.bindTo(this, 'story-pic', on.s, SKY.winUpdater(g, band, w.i, !!img, W.runOnJS, done, this.data.fit), { immediate: true }, (r) => { on.id = r && r.styleId; if (this._wins !== list && on.id != null) off(on.s, on.id) })
       }))
     },
     _stopDrift() {

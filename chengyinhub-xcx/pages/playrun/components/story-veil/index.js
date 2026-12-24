@@ -45,14 +45,14 @@ Component({
       const { bands: list, look, h } = this.data, key = JSON.stringify(list.map((b) => [b.y, b.h]));
       if (!this._g || look !== 'paper' || !list.length || !list[0].im || key === this._rolled || typeof this.applyAnimatedStyle !== 'function') return;
       this._rolled = key;
-      list.forEach((b, i) => this.applyAnimatedStyle('#sv' + i, paperUp(this._g, b.y, b.h, h)));
+      list.forEach((b, i) => getApp().globalData.bindTo(this, 'story-veil', '#sv' + i, paperUp(this._g, b.y, b.h, h)));
     },
     _bind() {
       if (this._p || !W || typeof this.applyAnimatedStyle !== 'function') return;
       const { look, h } = this.data;
       this._p = W.shared(0);
-      if (look === 'survival') this.applyAnimatedStyle('.sv__melt', meltUp(this._p, h));
-      if (look === 'cyber') for (let i = 0; i < BARS; i += 1) this.applyAnimatedStyle('#sl' + i, slatUp(this._p, i / BARS));
+      if (look === 'survival') getApp().globalData.bindTo(this, 'story-veil', '.sv__melt', meltUp(this._p, h));
+      if (look === 'cyber') for (let i = 0; i < BARS; i += 1) getApp().globalData.bindTo(this, 'story-veil', '#sl' + i, slatUp(this._p, i / BARS));
     },
     _move(v) {
       this._bind();

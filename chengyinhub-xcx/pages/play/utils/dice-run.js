@@ -433,7 +433,7 @@ function methods(req, tools) {
     if (!skyOn(this)) return
     const { shared } = wx.worklet, { h, hz, f, look } = this.data.dice
     this._diceG = { p: shared(0), H: shared(h), hz: shared(hz), f: shared(f) }
-    this.applyAnimatedStyle('.chfull__stage', PF.fallUpdater(this._diceG, look))
+    getApp().globalData.bindTo(this, 'page-dice-run', '.chfull__stage', PF.fallUpdater(this._diceG, look))
   },
   _diceTip(v) {
     const g = this._diceG

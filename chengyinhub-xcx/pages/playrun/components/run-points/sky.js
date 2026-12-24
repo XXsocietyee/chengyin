@@ -59,7 +59,7 @@ const methods = {
     this._st.value = s;
     if (this._tied === this.data.knobOn) return;
     this._tied = this.data.knobOn; if (!this._tied) return;
-    const v = this._sv, tie = (k, f) => this.applyAnimatedStyle(k, f);
+    const v = this._sv, tie = (k, f) => getApp().globalData.bindTo(this, 'run-points', k, f);
     for (let i = 0; i < 2; i++) tie('.rp__h' + i, knob(this._st, this._ux, v['x' + i], i));
     for (let i = 0; i < 3; i++) { tie('.rp__col' + i, col(v['l' + i], v['w' + i], v['o' + i])); tie('.rp__reel' + i, reel(v['n' + i])); }
     for (let i = 0; i < 4; i++) tie('.rp__ar' + i, dim(v['a' + i]));

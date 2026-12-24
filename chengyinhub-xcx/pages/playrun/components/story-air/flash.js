@@ -2,7 +2,7 @@
 // curve = [[第几毫秒, 多亮], …]，从 0 毫秒开始，最后回到 0。
 const sky = (c, sel, curve) => {
   const { shared, timing, sequence, Easing } = wx.worklet, all = c._lit || (c._lit = {});
-  if (!all[sel]) { const v = all[sel] = shared(0); c.applyAnimatedStyle(sel, () => { 'worklet'; return { opacity: v.value }; }); }
+  if (!all[sel]) { const v = all[sel] = shared(0); getApp().globalData.bindTo(c, 'flash', sel, () => { 'worklet'; return { opacity: v.value }; }); }
   all[sel].value = curve[0][1];
   all[sel].value = sequence(...curve.slice(1).map(([t, k], i) => timing(k, { duration: Math.max(1, t - curve[i][0]), easing: Easing.linear })));
 };

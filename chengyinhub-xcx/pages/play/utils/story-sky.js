@@ -67,7 +67,7 @@ function skyTween(page, sel, mk, ms) {
   try {
     const p = W.shared(0);
     clear();
-    page.applyAnimatedStyle(sel, mk(p), { immediate: true }, (r) => { page[key] = r && r.styleId; });
+    getApp().globalData.bindTo(page, 'page-story-sky', sel, mk(p), { immediate: true }, (r) => { page[key] = r && r.styleId; });
     p.value = W.timing(1, { duration: ms, easing: W.Easing.out(W.Easing.quad) });
     setTimeout(() => { if (!page._playDisposed) clear(); }, ms + 60);
     return true;
@@ -267,7 +267,7 @@ const methods = {
         const key = [span, k, loop, tx, ty].join(',');
         if (this._skyBound[id] === key) return;
         this._skyBound[id] = key;
-        this.applyAnimatedStyle('#' + id, layerUpdater(this._skyTop, this._skyGx, this._skyGy, k, loop, span, tx, ty));
+        getApp().globalData.bindTo(this, 'page-story-sky', '#' + id, layerUpdater(this._skyTop, this._skyGx, this._skyGy, k, loop, span, tx, ty));
       });
     });
     this._skyDots();
@@ -283,7 +283,7 @@ const methods = {
     this._skyDotsKey = kind + ':' + dots.length;
     dots.forEach((d, i) => {
       const sp = dotSpec(kind, d.z);
-      if (sp) this.applyAnimatedStyle('#wfx-' + i, dotUpdater(this._skyClock, H, (Number(d.y) || 0) / 100 * H, sp.v, sp.sx, sp.rot));
+      if (sp) getApp().globalData.bindTo(this, 'page-story-sky', '#wfx-' + i, dotUpdater(this._skyClock, H, (Number(d.y) || 0) / 100 * H, sp.v, sp.sx, sp.rot));
     });
   },
   /** 页面走了、外观换了:漂浮物的钟一走 11 天,不停的话界面线程还在每帧改已经拆掉的节点 */
@@ -302,9 +302,9 @@ const methods = {
     if (!b && !t && !lift) { g.on = false; g.b.value = g.t.value = g.lift.value = 0; return true; }
     if (!g.on) {
       g.on = true;
-      this.applyAnimatedStyle('.plift', fadeUpdater(g.lift));
-      this.applyAnimatedStyle('.pcurl--t', curlUpdater(g.t));
-      this.applyAnimatedStyle('.pcurl--b', curlUpdater(g.b));
+      getApp().globalData.bindTo(this, 'page-story-sky', '.plift', fadeUpdater(g.lift));
+      getApp().globalData.bindTo(this, 'page-story-sky', '.pcurl--t', curlUpdater(g.t));
+      getApp().globalData.bindTo(this, 'page-story-sky', '.pcurl--b', curlUpdater(g.b));
     }
     g.b.value = b; g.t.value = t; g.lift.value = lift;
     return true;

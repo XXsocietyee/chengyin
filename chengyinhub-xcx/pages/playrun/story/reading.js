@@ -194,7 +194,7 @@ const methods = {
       if (!to || !to.width) { open(); return }
       const px = W.shared(0), py = W.shared(0)
       const up = grow(px, py, from.left + from.width / 2 - (to.left + to.width / 2), from.top + from.height / 2 - (to.top + to.height / 2), from.width / to.width)
-      this.applyAnimatedStyle('.lbx__img', up, { immediate: true }, (r) => {
+      getApp().globalData.bindTo(this, 'reading', '.lbx__img', up, { immediate: true }, (r) => {
         open(); px.value = W.spring(1, { stiffness: 230, damping: 20, mass: 1 }); py.value = W.spring(1, { stiffness: 179.4, damping: 17.6, mass: 1 })
         setTimeout(() => { if (this._heroAt === mine && !this._playDisposed && r && this.clearAnimatedStyle) try { this.clearAnimatedStyle('.lbx__img', [r.styleId], () => {}) } catch (e) { /* 已经关掉了 */ } }, GROW_MS)
       })

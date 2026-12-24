@@ -84,9 +84,9 @@ function methods(cfg) {
         const win = (wx.getWindowInfo && wx.getWindowInfo()) || {};
         const k = (win.windowWidth || 375) / 750;
         this.clearAnimatedStyle('.fx-pack__rip', []);
-        this.applyAnimatedStyle('.fx-pack__rip', sealUpdater(this._tearP, k));
-        this.applyAnimatedStyle('.fx-pack__mouth', mouthUpdater(this._tearP, k));
-        this.applyAnimatedStyle('.fx-pack__teeth', teethUpdater(this._tearP, k));
+        getApp().globalData.bindTo(this, 'page-pack-tear-sky', '.fx-pack__rip', sealUpdater(this._tearP, k));
+        getApp().globalData.bindTo(this, 'page-pack-tear-sky', '.fx-pack__mouth', mouthUpdater(this._tearP, k));
+        getApp().globalData.bindTo(this, 'page-pack-tear-sky', '.fx-pack__teeth', teethUpdater(this._tearP, k));
       });
     },
     _packPanGrab() {

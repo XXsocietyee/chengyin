@@ -10,7 +10,7 @@ function createDim() {
     if (!on || on.c !== c) {
       const v = shared(1);
       on = { c, v, off: null };
-      c.applyAnimatedStyle(SEL, () => { 'worklet'; return { opacity: v.value }; });
+      getApp().globalData.bindTo(c, 'dim', SEL, () => { 'worklet'; return { opacity: v.value }; });
     }
     clearTimeout(on.off);
     on.v.value = timing(LOW, { duration: MS });

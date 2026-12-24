@@ -4,7 +4,7 @@ const W = () => (typeof wx !== 'undefined' && wx.worklet) || null;
 const on = c => !!(W() && c.renderer === 'skyline' && typeof c.applyAnimatedStyle === 'function');
 const shared = v => W().shared(v);
 /** 把 sel 绑到一个共享变量上；f 是下面几种 */
-const tie = (c, sel, f, ...p) => c.applyAnimatedStyle(sel, f(...p), { immediate: true });
+const tie = (c, sel, f, ...p) => getApp().globalData.bindTo(c, 'run-pet', sel, f(...p), { immediate: true });
 /* {x, y}：整块挪 */
 const slide = p => () => { 'worklet'; const v = p.value; return { transform: 'translate3d(' + v.x + 'px,' + v.y + 'px,0)' }; };
 /* 气泡 {l, b, tail}，b 离底多高，和 scene.js 一样从底边往上长：它自己的 transform 留给弹出来那一下 */
