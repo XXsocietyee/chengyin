@@ -4013,9 +4013,12 @@ Page({
     this._sceneTarget = storyScene.sceneFor(chapter.atmosphereClass || chapter.atmospherePreset, false);   // L01-088 与开章同一条规则(storyMoodClass 从未被写过)
   },
   /* 罗盘 = 地图切换(2026-09-23 用户裁决,推翻 #1140 的「地图不要了」只针对故事流这一层):
-     点开一张真实小地图(这一站 / 下一站 / 我),再点收回故事流。没有带坐标的地点就别开空地图,照旧回卡包。 */
+     点开一张真实小地图(这一站 / 下一站 / 我),再点收回故事流。没有带坐标的地点就别开空地图。 */
   openStoryMap() {
-    if (!(this.data.fmNodes || []).some((n) => n && n.lat && n.lng)) { this.closeChapterFull(); return; }
+    if (!(this.data.fmNodes || []).some((n) => n && n.lat && n.lng)) {   // 整条路线没坐标:故事留着;只有「等待放行」那一屏照旧收起
+      if (this.data.chapterGate.away) this.closeChapterFull();
+      return;
+    }
     const n = this.data.nextNode;
     // 以下一站为中心;没有下一站(已走完)就用整条路线的中心
     const center = n && n.lat && n.lng ? { lat: Number(n.lat), lng: Number(n.lng) } : this.data.fmCenter;
