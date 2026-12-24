@@ -12,7 +12,7 @@ const { skin, PALS } = { ...require('../../pages/playrun/skins/index.js'), ...re
 function fake({ deriv = true, units = 32 } = {}) {
   const log = [], live = new Set(); let id = 0;
   const base = {
-    drawingBufferWidth: 585, drawingBufferHeight: 1266, canvas: { createImage: () => { const i = { width: 4, height: 4 }; setTimeout(() => i.onload(), 0); return i; } },
+    drawingBufferWidth: 585, drawingBufferHeight: 1266, canvas: {},
     getExtension: (n) => (n === 'OES_standard_derivatives' && !deriv ? null : {}), getShaderParameter: () => true, getProgramParameter: (p, k) => (k === 'LINK_STATUS' ? true : p.names.length),
     getParameter: (k) => (k === 'MAX_TEXTURE_SIZE' ? 4096 : units), checkFramebufferStatus: () => 'FRAMEBUFFER_COMPLETE', getShaderInfoLog: () => '', getProgramInfoLog: () => '',
     createShader: () => ({}), shaderSource: (s, t) => { s.t = t; }, attachShader: (p, s) => { p.names = [...new Set([...(p.names || []), ...[...s.t.matchAll(/uniform\s+(?:highp\s+|mediump\s+)?\w+\s+([^;]+);/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().replace(/\[.*/, '')))])]; },
@@ -27,7 +27,8 @@ function fake({ deriv = true, units = 32 } = {}) {
 }
 const ctx = () => new Proxy({}, { get: (o, k) => (k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: () => true });
 const make = (w, h) => ({ width: w, height: h, getContext: ctx });
-const opts = (f, more) => ({ gl: f.gl, w: 390, h: 844, dpr: 1.5, make, rest: () => new Promise((r) => { setImmediate(r); }), page: { canvas: make(585, 1266), boxes: [{ id: 'card0', x: 45, y: 207, w: 300, h: 450 }] }, buddy: { draw: () => 1 }, ...more });
+const maps = () => Object.fromEntries(S.MAPS.front.map((n) => [n, { width: 4, height: 4 }]));
+const opts = (f, more) => ({ gl: f.gl, w: 390, h: 844, dpr: 1.5, make, maps: maps(), rest: () => new Promise((r) => { setImmediate(r); }), page: { canvas: make(585, 1266), boxes: [{ id: 'card0', x: 45, y: 207, w: 300, h: 450 }] }, buddy: { draw: () => 1 }, ...more });
 const draws = (f, fn) => { f.log.length = 0; fn(); return JSON.stringify(f.log); };
 
 test('钟：交接在 2640，总长 4910，顺序不乱', () => {
@@ -85,6 +86,23 @@ test('减弱动态、没开掷骰、手机给不了：都给回 null，什么也
   assert.equal(await S.front({}), null);
 });
 
+test('底图从外面传进来：少一张、坏一张都报「没备好」，什么也不建；后半和盖布只要两张', async () => {
+  for (const [k, names] of [['front', S.MAPS.front], ['back', S.MAPS.back], ['cover', S.MAPS.back]]) for (const n of names) for (const bad of [undefined, null, { width: 0, height: 0 }]) {
+    const f = fake(), m = maps(); m[n] = bad;
+    await assert.rejects(S[k](opts(f, { maps: m })), (e) => e.code === 'enter-maps' && /没备好/.test(e.message) && e.bad.join() === n);
+    assert.equal(f.live.size, 0);
+  }
+  const f = fake(); await assert.rejects(S.front(opts(f, { maps: undefined })), (e) => e.bad.length === 6); assert.equal(f.live.size, 0);
+  const m = maps(), two = Object.fromEntries(S.MAPS.back.map((n) => [n, m[n]])); assert.ok(await S.back(opts(fake(), { maps: two })));
+});
+
+test('线上的六张：文件名带的短哈希就是内容的，清单和代码对得上，包里不带图', () => {
+  const at = path.join(__dirname, '../../../artifacts-enter/surv/online'), list = JSON.parse(fs.readFileSync(path.join(at, '清单.json'), 'utf8'))['文件'];
+  assert.deepEqual(Object.fromEntries(list.map((q) => [q['名字'], q['文件']])), S.FILES); assert.deepEqual(Object.keys(S.FILES).sort(), S.MAPS.front.slice().sort());
+  for (const q of list) { const b = fs.readFileSync(path.join(at, q['文件'])); assert.equal(b.length, q['字节']); assert.equal(require('node:crypto').createHash('sha256').update(b).digest('hex').slice(0, 8), /-([0-9a-f]{8})\.webp$/.exec(q['文件'])[1]); }
+  fs.readdirSync(DIR).filter((n) => /^survival/.test(n)).forEach((n) => { assert.match(n, /\.js$/); assert.doesNotMatch(fs.readFileSync(path.join(DIR, n), 'utf8'), /base64/, n); });
+});
+
 test('省开销的开关：纸没撕开前不涂底下的路，撕开以后和全开一样', async () => {
   const f = fake(), g = fake(), A = await S.front(opts(f)), B = await S.front(opts(g, { lite: { hide: true } }));
   const on = draws(g, () => B.draw(600)); assert.match(on, /"scissor",0,0,1,1/); assert.match(on, /"disable","SCISSOR_TEST"/);
@@ -112,13 +130,27 @@ test('骰子、阿蓬给烤好的图也认', async () => {
   assert.equal(B.G.dice, true); assert.match(draws(f, () => B.draw(4000)), /"uKd",3/);
 });
 
-test('玩家那颗没点亮：字压到比原来暗得多，引擎有了 own 就照网页的开关走；它那颗不动', async () => {
-  const { createScene } = require('../../pages/playrun/components/run-die/engine/scene.js'), seen = [];
-  const restDie = (own) => (sc, q) => { const U = { base: [.2, .2, .2], edge: [.6, .6, .6], ink: [1, .8, .3], glow: [1, .5, .2], dimN: 0, ...(own ? { own: 0 } : {}) }; seen.push([q.n, U]); return { body: { U, want() {} }, free() {} }; };
-  for (const own of [false, true]) await S.back(opts(fake(), { die: { createScene: (o) => createScene({ ...o, canvas: null }), restDie: restDie(own), need: 11 } }));
-  const [r, me, , me2] = seen.map((q) => q[1]);
-  assert.deepEqual(r.ink, [1, .8, .3]); assert.ok(Math.max(...me.ink) < .2); assert.ok(Math.max(...me.base) < .15);
-  assert.deepEqual([me2.own, me2.dimN, me2.ink[0]], [1, .6, 1]);
+test('骰子用掷骰屏自己的：玩家那颗走 makeDie，叫过 seen 才是没点亮的暗刻字，颜色一个不改；两半烤出同一张', async () => {
+  const { createScene } = require('../../pages/playrun/components/run-die/engine/scene.js'), { makeDie, restDie } = require('../../pages/playrun/components/run-die/engine/die.js'), seen = [];
+  const keep = (k, f) => (sc, q) => { const d = f(sc, q), free = d.free; d.free = () => { const u = d.body.U; seen.push({ k, own: u.own, dimN: u.dimN, t: u.t, ink: u.ink.join(), was: ink[k] }); free(); }; ink[k] = d.body.U.ink.join(); return d; }, ink = {};
+  const die = { createScene: (o) => createScene({ ...o, canvas: null }), makeDie: keep('me', makeDie), restDie: keep('pet', restDie), need: 11 };
+  await S.back(opts(fake(), { die })); await S.front(opts(fake(), { die }));
+  assert.deepEqual(seen.map((q) => q.k), ['pet', 'me', 'pet', 'me']);
+  assert.equal(seen[1].own, 1); assert.ok(Math.abs(seen[1].dimN - 0.6) < 1e-6, String(seen[1].dimN)); assert.equal(seen[1].ink, seen[1].was); assert.equal(seen[0].own, 0);
+  assert.deepEqual(seen.slice(0, 2), seen.slice(2));
+});
+
+test('落地接着打招呼：掷骰屏那只演到哪一格就画哪一格；没好、或者还在待机又对不上格，就留在自己的待机', async () => {
+  let live = null; const pics = [], img = (id) => ({ id, width: 8 * 480, height: 4 * 508 }), idle = img('idle'), talk = { id: 'talk', width: 8 * 560, height: 3 * 560 };
+  const x = new Proxy({}, { get: (o, k) => (k === 'drawImage' ? (...a) => pics.push(a) : () => {}), set: () => true }), mk = (w, h) => (w === 512 ? { width: w, height: h, getContext: () => x } : make(w, h));
+  const B = await S.back(opts(fake(), { make: mk, buddy: { src: idle, cols: 8, w: 480, h: 508, frames: 32, now: () => live } })), draw = (t) => { pics.length = 0; B.draw(t); return pics[0]; };
+  assert.equal(draw(3900)[0].id, 'idle');
+  live = { name: 'idle', img: idle, frame: 20, cols: 8, w: 480, h: 508 }; const a = draw(4070); assert.ok(!a || a[1] !== 4 * 480);
+  live = { name: 'talk', img: talk, frame: 0, cols: 8, w: 560, h: 560 }; assert.deepEqual(draw(4300), [talk, 0, 0, 560, 560, 0, 0, 512, 512]);
+  live = { ...live, frame: 9 }; assert.deepEqual(draw(4320).slice(1, 3), [560, 560]); assert.equal(draw(4330), undefined);
+  live = null; assert.equal(draw(4400)[0].id, 'idle');
+  // 一直没打招呼：透开前也得换过去
+  live = { name: 'idle', img: idle, frame: 20, cols: 8, w: 480, h: 508 }; assert.deepEqual(draw(4760).slice(1, 3), [4 * 480, 2 * 508]);
 });
 
 test('走的时候收干净', async () => {

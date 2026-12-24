@@ -32,8 +32,4 @@ function into(G, t, w, h, deep, fn) {
 }
 /* 满屏一块，aP 是 -1 到 1 */
 function quad(G) { const {gl} = G; gl.bindBuffer(gl.ARRAY_BUFFER, G.fq || (G.fq = buffer(G, gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])))); [1, 2, 3].forEach(i => gl.disableVertexAttribArray(i)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-/* 图从哪儿来：小程序的画布自己会造图，别处由 o.image() 给一张空的。取不到就给 null */
-function image(o, src) {
-  return new Promise(r => { let i = null; try { const c = o.gl.canvas; i = c && c.createImage ? c.createImage() : null; if (!i) { const q = o.make(1, 1); i = q.createImage ? q.createImage() : o.image(); } } catch (e) { r(null); return; } i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
-}
-module.exports = {clamp, mix, IO, E, sg, P, rng, prog, buffer, tex, into, quad, image};
+module.exports = {clamp, mix, IO, E, sg, P, rng, prog, buffer, tex, into, quad};
