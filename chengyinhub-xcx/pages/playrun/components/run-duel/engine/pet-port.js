@@ -33,7 +33,9 @@ function petPort(view, comp, say, top, tall, who, lens, still) {
     at: () => call('at') || { x: 0, near: 0.35 },
     say: (t, q) => say(t, q && q.ms), hush: () => say('')
   };
-  ['act', 'pose', 'to', 'put', 'shade', 'squash', 'lean', 'enter', 'leave', 'stop', 'glow', 'ripple', 'cover', 'far'].forEach(m => { o[m] = (...a) => { if (m === 'act' || m === 'pose') wide(a[0]); if (m === 'put' || m === 'to') { raw = null; was = ''; } if (m === 'squash') a[0] = push(a[0]); return call(m, ...a); }; });
+  ['act', 'pose', 'to', 'put', 'shade', 'squash', 'lean', 'enter', 'leave', 'stop', 'glow', 'ripple', 'cover', 'far', 'focus', 'damp', 'dip'].forEach(m => { o[m] = (...a) => { if (m === 'act' || m === 'pose') wide(a[0]); if (m === 'put' || m === 'to') { raw = null; was = ''; } if (m === 'squash') a[0] = push(a[0]); return call(m, ...a); }; });
+  /* 抬头：把头那一块往上提，up 0～1，x 往左右偏一点。和摸它用的是同一套，不换图、不挪脚，影子不动；给 null 就松开 */
+  o.nod = (up, x) => { const b = comp && comp._s && comp._s.body; if (!b || typeof b.drag !== 'function') return; if (up === null) b.loose(); else b.drag(0, 0.74, (x || 0) / 3.2, 0.085 * up / 3.2, false); };
   /* 跳：高矮按世界坐标算，和骰子同一把尺。组件自带的 hop 是按宠物模式那个小个子定的，掷骰这儿会跳到两倍多高，所以自己算好离地多少再交给 raise */
   /* 输赢那段两块画布要同一格出：地面自己的循环先歇着，由这边每帧叫它画一次，光照着它刚画好的那一格补。lead 一次，直到整场收掉 */
   let leading = false, fresh = false; const can = () => comp && comp._s && comp._cv && comp._ctx && typeof comp._frame === 'function' && typeof comp.rest === 'function';

@@ -55,3 +55,9 @@
 ## 宠物不出屏、开局的底
 - 谁挪宠物都走 `pet.place`：按这只、这个动作最宽的那一格（`engine/reach.js`）往屏里收，放不下再站远一点，最多小到九成。换了宠物的图要重量那张表，测试用的逐帧宽度在 `test/reach.json`。
 - 开局（连着分点）自己垫一块整屏的实色（场景图还是 run-ground 铺），故事页后面是什么都透不出来；路上、结尾不垫。总控那边能省的见 `docs/delivery/dice-run/cover-patch.md`。
+
+## 骰子落得重（23 号）
+- 数只在 `engine/thud.js`：影子、颗粒、沉、震动等级。和网页 `proto/run/src/thud/core.js` 一个字节不差，改一边就两边一起换。
+- 影子两处画：`run-die/engine/shadow.js`（骰子那块画布）和 `run-ground/pic.js` 的 `dice`（场景图上）。溅在 `engine/puff.js` 的 `thuds`。
+- 听骰子的 `hit {i, k, wall, x, z}`、`reach {ms}`、`flick`；22 号没到以前听老的 `bounce {i, v}`，第一下当 1，后面照比例。
+- 震动用现成的名字：第一下 `stomp`，第二下 `bounce`，再往后不震。结果还没到、一直在滚的时候不震。
