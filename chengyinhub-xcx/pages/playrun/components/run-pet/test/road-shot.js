@@ -1,10 +1,10 @@
 /* 路上那一面和网页并排：同一个假时钟（每步 16 毫秒）、同一份数据、同一时刻，两边都用 PET_ART 里同一份宠物图。左网页右小程序；连续帧上网页下小程序。
-   SITE=<网页原版的 site 目录> PET_ART=<里面是 douya/idle.webp> CLOCK=<pet-brief 里的 clock.js> OUT=<放图的目录>
+   SITE=<网页原版的 site 目录> PET_ART=<里面是 douya/idle.webp> CLOCK=<pet-brief 里的 clock.js> OUT=<放图的目录> [PET_PROPS=<paper / snow / night / pic 四个文件夹，新图还没进 tools 的时候用>]
    node test/road-shot.js <剧本,…>     剧本名：路上-宠物[-外观[-宽]]，路上见下面 PLAN，例如 road-douya、touch-mian、arr-peng-cyber、arr-peng-paper-320
    云端没有的动作图两边都给 404，网页会退回站着的样子，那几张不能拿来比：看 json 里的 miss。 */
 /* 下面这些是网页里的，写在 evaluate 里用 */
 const { VC, RP, PET, PETW, BX, ACT, CUR, LEGS, S, window, document, openWalk } = globalThis;
-const fs = require('fs'), path = require('path'), http = require('http'), { SITE, PET_ART, CLOCK, OUT } = process.env, XCX = path.resolve(__dirname, '../../../../..'), T = path.join(XCX, 'tests/playrun/pet'), PROPS = path.join(XCX, '../tools/run-assets/pet-props');
+const fs = require('fs'), path = require('path'), http = require('http'), { SITE, PET_ART, CLOCK, OUT } = process.env, XCX = path.resolve(__dirname, '../../../../..'), T = path.join(XCX, 'tests/playrun/pet'), PROPS = process.env.PET_PROPS || path.join(XCX, '../tools/run-assets/pet-props');
 const MIME = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' }, WIDE = /^(talk|walk|walkr|walks|sniff|cheer)$/;
 const T0 = Date.now(), log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(0) + 's', ...a);
 const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('原文变了，找不到：' + a); return s.replace(a, () => b); };
@@ -23,7 +23,7 @@ const serve = () => new Promise(ok => { const mini = miniPage(), clock = swap(fs
   const u = decodeURIComponent(q.url.split('?')[0]), end = (b, t) => { r.writeHead(200, { 'content-type': t, 'cache-control': 'no-store' }); r.end(b); }, no = () => { r.writeHead(404); r.end(); }, send = f => fs.existsSync(f) && fs.statSync(f).isFile() ? end(fs.readFileSync(f), MIME[path.extname(f)] || 'application/octet-stream') : no();
   const pet = (p, a) => { const f = path.join(PET_ART, p, a + '.webp'); if (!fs.existsSync(f)) { miss.add(p + '/' + a); return no(); } send(f); };
   if (u === '/mini') return end(mini, MIME['.html']);
-  let m = u.match(/^\/props\/(\w+\/[\w@-]+\.webp)$/); if (m) return send(path.join(PROPS, m[1]));
+  let m = u.match(/^\/props\/(\w+\/[\w@-]+\.webp)$/); if (m) { if (!fs.existsSync(path.join(PROPS, m[1]))) miss.add('props/' + m[1]); return send(path.join(PROPS, m[1])); }
   m = u.match(/^\/petimg\/(\w+)\/(\w+)@\w+\.webp$/); if (m) return m[1] === 'peng' && WIDE.test(m[2]) ? send(path.join(PET_ART, 'peng2', m[2] + '@stage.webp')) : pet(m[1], m[2]);
   m = u.match(/^\/pet\/(\w+)\.webp$/); if (m) return pet(who, m[1]);
   if (/\/run-pet\/still\//.test(u)) return no();   // 包里那张不给，省得拍到它
