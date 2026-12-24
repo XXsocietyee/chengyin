@@ -11,7 +11,7 @@
    front → {draw(t, 现在), grade(第几档), off(drop)}；back → {draw(t, 现在), wait(过了几毫秒), grade, off()}。计时、换页、降档归 run.js。
    雨跟着 t 走，不跟真的钟：盖布、前半最后一格、后半第一格才是同一场雨。t 停着的时候（等底下那一屏）雨照下。 */
 const { clamp, mix, sm, slicer } = require('./cyber-math.js')
-const { open, town, TT, LV, QUAL } = require('./cyber-gl.js')
+const { open, town, TT, LV, QUAL } = require('./cyber-gl.js'), { cell } = require('./pet-cell.js')
 const HAND = 2370, BASE = 4160, HOLD = Math.round(.704 * BASE), LAND = .86 * BASE, MS = TT.melt[1], SLICE = 8;
 const FT = 64 / 330 /* 阿蓬的方格 560，脚底离格子底 64 */, U = 1 / 6, EYE = 1.6, DW = 36, NEAR = 2.2, DP = 30 /* 门多厚，页面像素 */;
 const COL = {bg: [.0196, .0235, .0314], ink: [.9, .95, 1], ac: [.5, .9, 1], ac2: [1, .3, .7]};
@@ -132,16 +132,21 @@ async function back(o) {
   const tick = ticker(o), { M, mats } = await ready(o, tick), { F0, y0, at: walk } = path(o), W = o.w, HH = o.h, gl = o.gl, col = colors(o), K = await open(o, [...TOWN, 'con', 'pic', 'dye'], M, mats, tick), X = {q: o.q || 0, K, drift: 0, idle: 0, n: 0, t: -1, at: 0}; drop();
   const px4 = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return new Uint8Array(d.buffer, d.byteOffset, d.byteLength); };
   let dice = null, near = null, far_ = null; if (o.die && o.die.img) { const c = o.make(1024, 512); c.getContext('2d').drawImage(o.die.img, 0, 0, 1024, 512); await tick(); dice = K.tex(1024, 512, px4(c), false, 1); near = o.die.near; far_ = o.die.far; await tick(); }
-  /* 阿蓬：一格一格换。画下一格和传上去分在两帧里 */
-  const peng = o.buddy && o.buddy.img, pc = peng && o.make(560, 560), cw = peng ? peng.width / 8 : 0, ch = cw * 508 / 480; let pk = -1, nx = -1, nd = null; const pet = peng && K.tex(560, 560, null);
-  const cell = k => { const x = pc.getContext('2d'); if (o.buddy.cell) { o.buddy.cell(x, 560, k, null); return px4(pc); } x.clearRect(0, 0, 560, 560); x.drawImage(peng, k % 8 * cw, (k >> 3) * ch, cw, ch, 40, 26, 480, 508); return px4(pc); };
+  /* 阿蓬：整张先传好，换格只在显卡里抄一块（pet-cell.js） */
+  const peng = o.buddy && o.buddy.img, pc = peng && cell(gl, {size: 560}), who = peng && o.buddy.name || 'idle', pick = peng && o.buddy.pick || ((c, f) => ({name: who, frame: f})), pet = pc && pc.t; let lk = '';
+  if (peng) { pc.add(who, peng); await tick(); for (const n of Object.keys(o.buddy.more || {})) { pc.add(n, o.buddy.more[n]); await tick(); } }
+  /* 掷骰那一屏的它从第 0 帧开始动，这边提前对好拍。它露面以后换成它那一格，换一次就停在那一格直到透开，换了动作再换（原来就是这样） */
+  const pose = t => {
+    const ph0 = (t - LAND) * .012 + X.idle * (t < TH ? 1 : 1 - sm(TH, LAND - 60, t)), k0 = (Math.floor(ph0) % 62 + 62) % 62, q = pick(pc, k0 >= 32 ? 62 - k0 : k0), lv = o.buddy.live && o.buddy.live() ? q.name : '';
+    if (lv && lv === lk) return; lk = lv; if (pc.show(q)) K.fresh();
+  };
   const hz = 200 + (HH - 350) * .1, dF = 9.6 * F0 / (200 + (HH - 350) * .4 - hz), dD = 9.6 * F0 / (200 + (HH - 350) * .93 - hz), PU = 186 * clamp(HH / 844, .62, 1.05) * dF / F0, px = -W * dF / F0 * .1, rd = dF - 5, rx = W * rd / F0 * .25, ds = 1 - 3.65 * (.0708 - 1 / dD) /* 图是在 14 米那么近取的；矮屏上它站得远，看着扁一点 */, dz = -.7043 + 2.25 * (1 - ds), nw = {default: [1, 1], yellow: [.7, .6], red: [.7, .7], blue: [.4, .8], white: [.18, .2]}[o.pal] || [1, 1];
   let bn = [.0332, dz, 3.953, 4.3705 * ds], bf = [.0518, -.3565, 5.4132, 4.9331]; if (dice && o.die.cut) { bn = o.die.whole(0); bf = o.die.whole(1); near = o.die.cut(0, ...bn); far_ = o.die.cut(1, ...bf); }   // 横、底、宽、高。现烤的那张整块都用上，地上那圈光才不会被裁出直边
   /* 走过去：接着门口的速度，越走越快，最后稳稳停住。等骰子的时候从 HOLD 那一点接着往前飘，放行以后把剩下的路走完 */
   const TH = HOLD, YH = walk(TH), camAt = (t, dr) => !dr ? walk(t) : t <= TH ? walk(t) + dr * sm(HAND, TH, t) : (YH + dr) * walk(t - 260 * (1 - Math.exp((TH - t) / 260)) * (1 - sm(TH + 300, TT.rest - 100, t))) / YH; /* 重新迈步也是慢慢快起来 */
   X.q && K.size(QUAL[X.q].size);
   const draw = (t, now = 0) => {
-    if (K.dead) return; if (t === X.t) X.n += clamp(now - X.at, 0, 50); X.t = t; X.at = now; const n = t + X.n; K.clear(); if (t >= TT.melt[1]) return; t = Math.max(t, HAND); let z;
+    if (K.dead) return; if (t === X.t) X.n += clamp(now - X.at, 0, 50); X.t = t; X.at = now; const n = t + X.n; if (t >= TT.melt[1]) { K.clear(); return; } t = Math.max(t, HAND); if (peng && t > HAND) pose(t); K.clear(); let z;
     const y = camAt(t, X.drift), far = clamp(-y / DW, 0, 1), k = sm(HAND, TT.stride, t) /* 从门口那份光、雾、雨慢慢换成街里的 */, on = sm(HAND, HAND + 380, t) /* 街里的灯和灯下的阿蓬从雾里显出来 */, end = 1 - sm(.0, .26, far), cy = (HH / 2 - hz) * (1 - sm(0, .92, far)), bob = k * .016 * Math.sin(y * .42) * sm(.02, .2, far) * sm(1, .8, far), e = [0, y, EYE + bob], P = [2 * F0 / W, 2 * F0 / HH, 2 * cy / HH, 0], glow = mix(DOOR.glow, mix(.46, .0, end), k), siz = mix(.20, DOOR.siz, sm(.3, 1, far)), lam = sm(.03, .22, far) * on;
     town(K, M, {e, P, f: F0, G: [glow, siz, mix(DOOR.night, 1 - .3 * end, k), mix(-DW - y + DOOR.clear, 5, k)], N: end, t, n, q: X.q, col, y0, st: sm(0, .17, far), rain: mix(DOOR.rain, sm(.02, .20, far) * mix(.8, 1.5, sm(.5, 1, far)), k), slant: k * .75 * sm(.25, .85, far), fog: mix(DOOR.fog, .026, k),
       floor(z) { gl.uniform2f(z.p1, 0, -130 - dD); gl.uniform2f(z.p2, px, -130 - dF); gl.uniform3f(z.dc, 0, 0, 0); gl.uniform4f(z.uD1, 0, -130 - dD, Math.max(.001, 2.05 * on), .035 * on); gl.uniform4f(z.uD2, rx, -130 - rd, Math.max(.001, 2.747 * on), .81 * on); gl.uniform1f(z.neon, nw[0] * on); gl.uniform1f(z.wet, nw[1]); gl.uniform1f(z.pool, .22 * on); gl.uniform1f(z.uDa, 0); gl.uniform1f(z.uF0, F0); gl.uniform3f(z.ac, ...col.ac); gl.uniform3f(z.ac2, ...col.ac2); gl.uniform3f(z.ink, ...col.ink); gl.uniform3f(z.lit, ...col.lit); },
@@ -149,8 +154,6 @@ async function back(o) {
       lamp(set) { if (lam < .01) return; const ly = dF * U + .4, lx = px * U + .3; let z = set('con'); gl.uniform4f(z.uO, lx, ly, 6.5, 0); gl.uniform2f(z.uR, .16, 2.3); gl.uniform3f(z.uC, .40 * lam, .34 * lam, .23 * lam); K.run('con'); z = set('glo'); gl.uniform4f(z.uO, lx, ly, 6.5, 0); gl.uniform2f(z.uR, 1.5, 1.2); gl.uniform3f(z.uC, .95 * lam, .80 * lam, .58 * lam); K.run('glo'); }});
     /* 阿蓬和两颗骰子 */
     if (on > 0) {
-      const ph0 = (t - LAND) * .012 + X.idle * (t < TH ? 1 : 1 - sm(TH, LAND - 60, t)) /* 掷骰那一屏的它从第 0 帧开始动，这边提前对好拍 */, k0 = (Math.floor(ph0) % 62 + 62) % 62, fold = q => q >= 32 ? 62 - q : q, k1 = fold(k0);
-      const lv = peng && o.buddy.live && o.buddy.live(); if (lv) { const q = lv.name + lv.f; if (pk !== q) { K.put(pet, 560, 560, cell(k1)); pk = q; nx = -1; } } else if (peng) { if (pk !== k1) { K.put(pet, 560, 560, nx === k1 ? nd : cell(k1)); pk = k1; nx = -1; } else if (nx < 0) { nx = fold((k0 + 1) % 62); nd = cell(nx); } }
       const flat = (t_, r_, d_, z_, w2, hh, uv, m) => { z = K.set('pic'); gl.uniform4f(z.uO, r_ * U, d_ * U, z_ * U, m === 2 ? -1 : 1); gl.uniform2f(z.uR, w2 * U, hh * U); gl.uniform4f(z.uC, uv[0], uv[1], uv[2], uv[3]); gl.uniform4f(z.uM, m, .34 * nw[1], 1 - end, n / 1000 % 900); gl.uniform1f(z.uOn, on); gl.bindTexture(gl.TEXTURE_2D, t_); K.run('pic'); }, PH = 560 / 330 * PU, PW = PH, dn = -FT * PU; gl.disable(gl.DEPTH_TEST);
       if (peng) flat(pet, px, dF, dn, PW, PH, [0, 0, 1, 1], 2);
       if (peng) { flat(pet, px, dF, dn, PW, PH, [0, 0, 1, 1], 0); const c = [.498, .902, 1]; z = K.set('dye'); gl.uniform4f(z.uO, px * U, dF * U, dn * U, 1); gl.uniform2f(z.uR, PW * U, PH * U); gl.uniform3f(z.p1, 0, dD, 1.629); gl.uniform3f(z.p2, rx, rd, 2.183); gl.uniform3f(z.c1, ...c); gl.uniform3f(z.c2, ...c); gl.uniform3f(z.uKk, .15, 1.59, .26); gl.uniform1f(z.uOn, on); gl.bindTexture(gl.TEXTURE_2D, pet); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); K.run('dye'); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
@@ -162,7 +165,7 @@ async function back(o) {
   /* 等骰子：每秒飘一米多，先收住脚再匀着飘，到第 8 秒停下 */
   const float = ms => { const s = Math.min(ms, 8000) / 1000; return 7 * (1 - Math.exp(-s / .28)) + 1.5 * s - s * s * 1.5 / 16; };
   draw(TT.stride); await tick(); draw(HAND); X.t = -1; /* 备的时候画的不算停着，雨从交接那一格接着下 */
-  return {draw, wait(ms) { X.drift = float(ms); X.idle = (ms * .012 + 31) % 62 - 31; X.n = ms; X.t = -1; draw(TH); }, grade: grader(X), get q() { return X.q; }, get stat() { return K.stat; }, slice: tick.stat(), off() { K.off(); }};
+  return {draw, wait(ms) { X.drift = float(ms); X.idle = (ms * .012 + 31) % 62 - 31; X.n = ms; X.t = -1; draw(TH); }, grade: grader(X), get q() { return X.q; }, get stat() { return K.stat; }, slice: tick.stat(), off() { if (pc) pc.off(); K.off(); }};
 }
 
 /* 盖布揭开 ms 毫秒以后该画第几毫秒：从停着的那一格慢慢迈步，约半秒回到原来的速度，不窜 */

@@ -10,7 +10,7 @@ const T = require(path.join(DIR, 'paper-time.js'));
 const P = require(path.join(DIR, 'paper.js'));
 const FILES = fs.readdirSync(DIR).filter((f) => /^paper.*\.js$/.test(f));
 
-// 假画布：记下每一次绘制时用的是哪段程序、哪块网格、镜头和灯是多少
+// 假画布：记下每一次绘制时用的是哪段程序、哪块网格、镜头和灯是多少。宠物换格那一笔画在小贴图上，不算
 function fakeGl() {
   let prog = null, buf = null, src = ''; const draws = [], live = new Set(), state = new Map();
   const base = {
@@ -18,7 +18,7 @@ function fakeGl() {
     getProgramParameter: (p, k) => (k === 'ACTIVE_UNIFORMS' ? [...new Set([...p.src.matchAll(/uniform \w+ ([^;]+);/g)].flatMap((m) => m[1].split(',')))].length : true),
     getActiveUniform: (p, i) => ({ name: [...new Set([...p.src.matchAll(/uniform \w+ ([^;]+);/g)].flatMap((m) => m[1].split(',')))][i] }), getUniformLocation: (p, n) => n,
     useProgram: (p) => { prog = p; if (!state.has(p)) state.set(p, {}); }, createBuffer: () => ({ id: 0 }), bindBuffer: (_, b) => { buf = b; }, bufferData: (_, a) => { buf.data = a; }, createTexture: () => ({}),
-    drawArrays: (_, a, n) => draws.push({ land: /折纸城/.test(prog.src), n, u: JSON.parse(JSON.stringify(state.get(prog))), head: Array.from(buf.data.slice(0, 24)) }),
+    drawArrays: (_, a, n) => /uniform float uX/.test(prog.src) || draws.push({ land: /折纸城/.test(prog.src), n, u: JSON.parse(JSON.stringify(state.get(prog))), head: Array.from(buf.data.slice(0, 24)) }),
     drawingBufferHeight: 1266, readPixels: (x, y, w, h, f, t, out) => { for (let i = 0; i < h; i += 1) out.fill(i % 251, i * w * 4, (i + 1) * w * 4); },
   };
   const gl = new Proxy(base, { get(o, k) { if (k in o) return o[k]; if (/^uniform/.test(k)) return (n, ...v) => { state.get(prog)[n] = v.map((x) => (x && x.length ? Array.from(x) : x)); }; if (/^create/.test(k)) return () => { const x = {}; live.add(x); return x; }; if (/^delete/.test(k)) return (x) => { live.delete(x); base.gone = (base.gone || 0) + 1; }; return /^[A-Z_0-9]+$/.test(k) ? k : () => {}; } });

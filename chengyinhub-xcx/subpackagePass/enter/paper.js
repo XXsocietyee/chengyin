@@ -10,6 +10,7 @@ const { stage } = require('./paper-gl.js');
 const { quad, lantern, longs, inside } = require('./paper-land.js');
 const { PAPER, paperTexture, fibre, dye } = require('./paper-sheet.js');
 const { card } = require('./paper-card.js');
+const { cell } = require('./pet-cell.js');
 
 const MS = TL + 240;   /* 网页走到底以后这一层就撤了，底下是真的那一屏；这里用 0.24 秒变透 */
 const none = () => Promise.resolve(), KITS = new WeakMap();
@@ -24,14 +25,16 @@ async function room(o) {
   const rest = o.rest || none, { make } = o, S = stage(o), pal = PAPER[o.pal] ? o.pal : 'default', P = PAPER[pal], W = o.w, H = o.h; await rest();
   const tk = ticket(o), sheet = await paperTexture(make, rest, pal, 410, 864);
   const flip = [0, 1024].map((y) => { const c = make(1024, 1024), x = c.getContext('2d'); x.translate(0, 2048 - y); x.scale(1024 / 410, -2048 / 864); x.drawImage(sheet, 0, 0, 410, 864); return c; }); await rest();   /* 1024×2048 分上下两半画：微信的二维画布一边最多 1365 */
-  const pc = make(420, 420), q = { S, W, H, P, pc, tk, F: 603 * Math.max(.72, H / 844), buddy: o.buddy && { cols: 8, ...o.buddy }, X: {} }; pc.getContext('2d').clearRect(0, 0, 420, 420);
+  const q = { S, W, H, P, tk, F: 603 * Math.max(.72, H / 844), buddy: o.buddy && { name: 'idle', pick: (c, f) => ({ name: 'idle', frame: f }), more: {}, ...o.buddy }, cell: null, X: {} };
   q.X.fib = S.tex(await fibre(make, rest), { mip: 1, wrap: 'repeat' }); await rest(); q.X.sheet = S.tex(flip, { mip: 1, wrap: 'mirror' }); await rest(); q.X.longs = S.tex(longs(P, make), { mip: 1, wrap: 'repeat', alpha: 1 }); await rest();
-  q.X.pet = S.tex(pc, { alpha: 1 });
+  /* 阿蓬：整张先传好，换格只在显卡里抄一块 */ if (q.buddy) { q.cell = cell(S.gl, { size: 420 }); q.cell.add(q.buddy.name, q.buddy.img); await rest(); await teach(q, q.buddy.more, rest); }
   if (o.die) { const c = make(1024, 640), d = c.getContext('2d'); d.clearRect(0, 0, 1024, 640); d.drawImage(o.die.img || o.die, 0, 0, 1024, 640); q.X.dice = S.tex(c, { alpha: 1 }); } await rest();
   q.inn = inside(q); q.cam = walk(W, H, q.F, tk); q.lamp = S.mesh(lantern()); return q;
 }
+/* 掷骰那只会用到的别的图（说话那张）。游戏页那半才给 */
+const teach = async (q, more, rest) => { for (const n of Object.keys(more || {})) { q.cell.add(n, more[n]); await rest(); } };
 const kit = (o) => { let k = KITS.get(o.gl); if (!k) { k = { n: 0, q: room(o) }; KITS.set(o.gl, k); k.q.catch(() => KITS.delete(o.gl)); } k.n += 1; return k; };
-const leave = (o, k) => { let gone = false; return () => { if (gone) return; gone = true; k.n -= 1; if (!k.n) { KITS.delete(o.gl); k.q.then((q) => q.S.free()); } }; };
+const leave = (o, k) => { let gone = false; return () => { if (gone) return; gone = true; k.n -= 1; if (!k.n) { KITS.delete(o.gl); k.q.then((q) => { if (q.cell) q.cell.off(); q.S.free(); }); } }; };
 
 /* ---------- 前半：票夹页 ---------- */
 async function front(o) {
@@ -55,6 +58,7 @@ async function front(o) {
   const face = [tk.x / W, tk.y / H, tk.w / W, tk.h / H], lampAt = lampOf(HAND, 1);
   const draw = (t) => {
     t = clamp(t, 0, HAND); const [cx, cy, z, pt, hz] = cam(t), c = { x: cx, y: cy, z, pt, hz }, a = fold(t) * D2R, lit = sm(0, 260, t), see = sm(1080, 1380, t);
+    if (lit && see > 0) inn.pet(t);
     const set = () => { S.begin(c, a, W, H, F, { lit, gl: sm(200, 1300, t) * mix(1.45, lampAt, sm(1900, HAND, t)), in: sm(300, 1300, t), sw: SWAY.map((f) => f(t)) }); gl.uniform4f(S.L.uFe, 0, 0, 0, sm(900, 1500, t)); gl.uniform4f(S.L.uFc, ...face); S.bind(2, X.fib); }; set();
     /* 第 0 格就是玩家眼前这一屏，一个点不差 */ if (!lit) { S.clear(); S.bind(0, X.page); S.draw(pg); return; }
     const v = new Float32Array(flaps(a)); gl.bindBuffer(gl.ARRAY_BUFFER, dyn.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v); dyn.n = v.length / 12;
@@ -72,7 +76,7 @@ async function back(o) {
   const k = kit(o), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0;
   const paint = (t, clock, live) => {
     const [x, y, z, pt, h0] = cam(clamp(t, HAND, TL)), c = { x, y, z, pt, hz: h0 + (live ? live.dy || 0 : 0) }, l = { lit: 1, gl: lampOf(t, z), in: 1 };
-    S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 });
+    inn.pet(clock); S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 });
     S.begin(c, Math.PI / 2, W, H, F, l); S.gl.uniform4f(S.L.uFe, 0, 0, 0, 1); S.bind(2, q.X.fib); if (z > -2.4) S.draw(lamp);
   };
   const draw = (t, now, live) => { t = Math.max(HAND, t); paint(on(t, extra), t + late, live); if (t > TL) inn.veil(1 - sm(TL, MS, t)); };

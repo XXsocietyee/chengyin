@@ -5,10 +5,10 @@
    die   两种都认：[{src, box: {x, y, w, h}, uv}]，远的在前，烤好的图（和星尘同一份）；或 run-die/engine 的 {createScene, makeDie, restDie, need}，用这块画布现烤。没有就不画
    maps  六张底图，外面取好、解好码：{crumple, shade, wet, tear, ridge, fibre}，文件名见 FILES。front 六张都要，back 和 cover 只要 MAPS.back 那两张；少了就抛 code 'enter-maps'（没备好）
    half  只有 cover 用：备好的前半，有它就不用另备一套
-   buddy {draw(ctx, 毫秒, 上次的记号) → 记号}：往 512 见方的画布上画阿蓬待机那一格，脚在 (256, 约 453)，记号没变就不用重画；或 {src, cols, w, h, frames}（和星尘同一份），来回放。两种都可以再带 now()：掷骰屏那只此刻演到哪一格，见下面
+   buddy {src, frames, name, more: {名字: 图}}：阿蓬待机那张，来回放；more 是掷骰屏那只会换到的别的图。可以再带 now()：掷骰屏那只此刻演到哪一格，见下面
    pal   配色；touch 手指 {down, x, y}，可以不给；lite {hide: 纸没撕开前不画底下的路}，不给就是全开
   减弱动态、没开掷骰、手机给不了要的东西时 front / back 给回 null，走 0.4 秒淡入。 */
-const {sg, tex, into, quad, prog} = require('./survival-gl.js'), T = require('./survival-time.js'), Paper = require('./survival-paper.js'), World = require('./survival-world.js');
+const {sg, tex, into, quad, prog} = require('./survival-gl.js'), T = require('./survival-time.js'), Paper = require('./survival-paper.js'), World = require('./survival-world.js'), {cell} = require('./pet-cell.js');
 /* 掷骰那一屏的底色和字色（playrun/skins 的 bg、ink，测试里对着比），天气照网页 */
 const SKIN = {default: ['#0E1012', '#E4E7E9', 'storm'], red: ['#1C0A0A', '#F3E3E0', 'sand'], yellow: ['#2A1D0C', '#FFF2DC', 'clear'], blue: ['#111A14', '#EAF0E6', 'snow'], white: ['#E3E9EE', '#14202B', 'fog']}; /* ds-ok 画布里的颜色 */
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), skin = pal => { const [b, i, weather] = SKIN[pal] || SKIN.default; return {bg: rgb(b), ink: rgb(i), weather}; };
@@ -70,18 +70,16 @@ function face(G, o, k) {
  into(S, t, 1024, 1024, false, () => { gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.useProgram(p); gl.uniform1i(p.u.uPic, 11); gl.uniform1i(p.u.uWt, 8); gl.uniform1i(p.u.uN, 0); gl.uniform2f(p.u.uPg, W, H); gl.uniform4f(p.u.uBox, k.x, k.y, k.w, k.h); quad(S); });
  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); off(S); return src;
 }
-/* 阿蓬：一格放在 560 见方的正中，脚对脚（和掷骰屏一样）；伸手那几张一格就是 560 见方。
-   now() 是掷骰屏那只此刻的样子 {name, img, frame, cols, w, h, flip}，w h 是一格的像素；没好就给 null。掷骰屏开了以后，等它一打招呼、或者两边待机正好演到同一格，就换成照着它画，
+/* 阿蓬：这一刻该画哪一格，交给 pet-cell.js 的 show。整张先传好，换格不传图。
+   now() 是掷骰屏那只此刻的样子 {name, frame, flip}；没好就给 null，那张没先传过也当没好。掷骰屏开了以后，等它一打招呼、或者两边待机正好演到同一格，就换成照着它画，
    从此跟到底；最迟透开前一定换。这样透开时不换姿势，也不重演 */
-const cell = (x, q) => { const k = 512 / 560, [a, b, w, h] = q.w / q.h > .97 ? [0, 0, 560, 560] : [40, 26, 480, 508]; x.save(); x.clearRect(0, 0, 512, 512); if (q.flip) { x.translate(512, 0); x.scale(-1, 1); } x.drawImage(q.img, q.frame % q.cols * q.w, (q.frame / q.cols | 0) * q.h, q.w, q.h, a * k, b * k, w * k, h * k); x.restore(); };
-function pet(b) {
- if (!b) return null; const idle = b.draw ? b.draw.bind(b) : b.src && ((x, ms, was) => { const L = Math.max(1, 2 * b.frames - 2); let f = Math.floor(ms / 1000 * 12) % L; if (f >= b.frames) f = L - f; if (f !== was) cell(x, {img: b.src, frame: f, cols: b.cols, w: b.w, h: b.h}); return f; });
- let img = null, n = 0, on = false;
- return idle ? {draw(x, ms, was, late) {
-  const q = late == null || !b.now ? null : b.now(); if (!q || !q.img) { on = false; return idle(x, ms, was); }
-  if (!on) { const L = 62; let f = Math.floor(ms / 1000 * 12) % L; if (f > 31) f = L - f; if (!late && q.name === 'idle' && q.frame !== f) return idle(x, ms, was); on = true; }
-  if (q.img !== img) { img = q.img; n++; } const key = [n, q.frame, q.flip ? 1 : 0].join(); if (key !== was) cell(x, q); return key;
- }} : null;
+function pet(b, C) {
+ const name = b.name || 'idle'; let on = false; const f = ms => { const L = Math.max(1, 2 * b.frames - 2), n = Math.floor(ms / 1000 * 12) % L; return n >= b.frames ? L - n : n; };
+ return (ms, late) => {
+  const q = late == null || !b.now ? null : b.now(), k = f(ms); if (!q || !C.has(q.name)) { on = false; return {name, frame: k}; }
+  if (!on) { if (!late && q.name === name && q.frame !== k) return {name, frame: k}; on = true; }
+  return q;
+ };
 }
 /* 降档：第 1 档 1 倍清晰度，纸没撕开前不画底下的路；第 2 档 0.75 倍。事情一样不少 */
 const GRADES = 2, grade = (G, n) => { if (!n) return; const cv = G.gl.canvas, k = [0, 1, .75][Math.min(GRADES, n)]; G.lite = Object.assign({}, G.lite, {hide: true}); if (cv.width > G.W * k) { cv.width = Math.round(G.W * k); cv.height = Math.round(G.H * k); } };
@@ -92,7 +90,7 @@ async function ready(o, half) {
  try {
   gl.getExtension('OES_standard_derivatives'); gl.disable(gl.CULL_FACE); gl.clearColor(0, 0, 0, 0);
   await dice(G, o); await World.build(G, o); await maps(G, o, half); const src = face(G, o, k); await o.rest();
-  G.buddy = pet(o.buddy); if (G.buddy) { G.p2 = o.make(512, 512); G.p2key = G.buddy.draw(G.p2.getContext('2d'), 1400, null); G.pt = tex(G, 2, G.p2, {pre: 1, mip: 1}); await o.rest(); }
+  if (o.buddy) { const b = o.buddy, C = G.cell = cell(gl, {size: 512, mip: 1, unit: 2}); G.trash.push(() => C.off()); C.add(b.name || 'idle', b.src); await o.rest(); for (const n of Object.keys(b.more || {})) { C.add(n, b.more[n]); await o.rest(); } G.buddy = pet(b, C); C.show(G.buddy(1400)); await o.rest(); }
   G.lite = o.lite || {};
   const S = {lk: [0, 0], lv: [0, 0], ex: 0, rt: 0, pn: 0, touch: o.touch}, frame = World.world(G, {ticket: k, skin: skin(o.pal)}, S);
   /* 阿蓬的钟：不管等了多久，落地时都停在掷骰屏开头那一格 */
@@ -108,7 +106,7 @@ async function front(o) {
  try { await Paper.outfit(G, o); tex(G, 10, o.page.canvas); tex(G, 11, R.src); await o.rest(); pap = Paper.sheet(G, k); } catch (e) { off(G); throw e; }
  return {G, off: () => off(G), grade: n => grade(G, n), draw(t) {
   t = Math.min(t, T.HAND);
-  const {gl} = G, hide = G.lite.hide && t < T.TEAR; if (hide) { /* 只铺一层天色：路照算，但一个点都不涂 */ wipe(G, World.WX[skin(o.pal).weather].s); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); }
+  const {gl} = G, hide = G.hid = !!G.lite.hide && t < T.TEAR; if (hide) { /* 只铺一层天色：路照算，但一个点都不涂 */ wipe(G, World.WX[skin(o.pal).weather].s); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); }
    R.world(t, t >= T.SWAP[0]); if (hide) gl.disable(gl.SCISSOR_TEST); if (t < T.HAND) pap(t, G.tp); G.rain();
  }, hand() { this.draw(T.HAND); return grab(G, o.make); }};
 }

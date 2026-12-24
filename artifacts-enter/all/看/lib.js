@@ -32,7 +32,7 @@ const nodesBody = (o, run) => {
 const tickets = (o) => ({ code: 200, data: { total: 3, rows: [['最后一件失物', 1], ['夜航船', 2], ['旧书街', 3]].map(([name, i]) => ({ id: 100 + i, registrationStatus: o.unpaid ? 1 : 2, paymentStatus: o.unpaid ? 1 : 2, ownerType: 1, ownerId: o.carol && i === 1 ? o.carol : i,
   cmsTopic: Object.assign({ id: o.carol && i === 1 ? o.carol : i, name, subtitle: '城市定向', imgUrl: '/img/cover' + i + '.jpg', productType: 1 }, o.ticketDice === false ? {} : { diceOn: true, lookJson: JSON.stringify({ style: LOOKS[o.look], palette: o.pal.toUpperCase() }) }) })) } })
 
-/** o：look pal w h scale，slow（接口慢几毫秒），off()、noPet、noGl……见 walk.js */
+/** o：init 网页自己的代码之前先跑的脚本；look pal w h scale，slow（接口慢几毫秒），off()、noPet、noGl……见 walk.js */
 async function open(o) {
   o = Object.assign({ look: 'star', pal: 'default', w: 390, h: 844, scale: 1, topic: 1, dice: true }, o)
   const { dir, html } = site(), user = 'enter' + process.pid + (++users), b = o.browser || await launch(), log = [], state = { off: false }
@@ -50,11 +50,14 @@ async function open(o) {
   await pg.addInitScript((c) => {
     window.STATE = { off: false }; window.CFG = { slow: c.slow, stuck: c.stuck, off: () => window.STATE.off }
     // 软件显卡一帧几百毫秒：window.SKIP 开着的时候只走逻辑，不真画；要截的那一格关掉再走一步
-    ;['drawArrays', 'drawElements'].forEach((k) => { const f = WebGLRenderingContext.prototype[k]; WebGLRenderingContext.prototype[k] = function (...a) { if (!window.SKIP) f.apply(this, a) } })
+    // 往小贴图里画的照画（宠物换格）：跳过了，后面真画的那一格会用到旧的
+    const small = (g) => !!g.getParameter(g.FRAMEBUFFER_BINDING) && g.getParameter(g.VIEWPORT)[2] <= 560
+    ;['drawArrays', 'drawElements'].forEach((k) => { const f = WebGLRenderingContext.prototype[k]; WebGLRenderingContext.prototype[k] = function (...a) { if (!window.SKIP || small(this)) f.apply(this, a) } })
     if (c.noGl) { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, q) { if (/webgl/.test(t) && window.NOGL && window.NOGL(this)) return null; return g.call(this, t, q) } }
     const get = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (t, q) { return get.call(this, t, /webgl/.test(t) ? Object.assign({}, q, { preserveDrawingBuffer: true }) : q) }
   }, { slow: o.slow, stuck: o.stuck, noGl: o.noGl })
+  if (o.init) await pg.addInitScript({ path: o.init })
   await pg.goto('http://dice.shot/'); if (P.errors.length) throw new Error(P.errors.join('\n').slice(0, 1500))
   if (o.before) await pg.evaluate(o.before)
   await pg.evaluate((c) => window.SHOT.open({ scene: 'site', w: c.w, h: c.h, look: 'stardust', pal: 'default' }), { w: o.w, h: o.h })

@@ -105,6 +105,8 @@ async function open(o, ks, M, mats, tick) {
   if (G.pag) { const a = [], X = 56, Y = 30; for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++) for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) a.push((i + u) / X * 2 - 1, (j + v) / Y * 2 - 1); own('pag', new Float32Array(a)); G.bit = {p: G.pag.p, u: G.pag.u, b: full, n: 4, m: gl.TRIANGLE_STRIP}; await tick(); }
   let cur = null; const stat = K.stat = {draws: 0, tris: 0};
   K.use = k => { const g = G[k]; if (cur === g) return g.u; cur = g; gl.useProgram(g.p); gl.bindBuffer(gl.ARRAY_BUFFER, g.b); g.i && gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i); const a = AT[k === 'bit' ? 'pag' : k], st = sum(a) * 4; let q = 0; for (let i = 0; i < 4; i++) if (a[i]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, a[i], gl.FLOAT, false, st, q); q += a[i] * 4; } else gl.disableVertexAttribArray(i); return g.u; };
+  /* 别的程序在这块画布上画过一笔：摆回来 */
+  K.fresh = () => { cur = null; gl.viewport(0, 0, cv.width, cv.height); gl.enable(gl.BLEND); gl.enable(gl.DEPTH_TEST); };
   K.tri = (m, a, n) => { gl.drawArrays(m, a, n); stat.draws++; stat.tris += m === gl.TRIANGLES ? n / 3 : n - 2; };
   K.run = k => K.tri(G[k].m, 0, G[k].n);
   /* 几段里眼睛还没走过去的，挨着的并成一笔 */

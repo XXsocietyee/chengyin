@@ -28,7 +28,7 @@ function fake({ deriv = true, units = 32 } = {}) {
 const ctx = () => new Proxy({}, { get: (o, k) => (k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: () => true });
 const make = (w, h) => ({ width: w, height: h, getContext: ctx });
 const maps = () => Object.fromEntries(S.MAPS.front.map((n) => [n, { width: 4, height: 4 }]));
-const opts = (f, more) => ({ gl: f.gl, w: 390, h: 844, dpr: 1.5, make, maps: maps(), rest: () => new Promise((r) => { setImmediate(r); }), page: { canvas: make(585, 1266), boxes: [{ id: 'card0', x: 45, y: 207, w: 300, h: 450 }] }, buddy: { draw: () => 1 }, ...more });
+const opts = (f, more) => ({ gl: f.gl, w: 390, h: 844, dpr: 1.5, make, maps: maps(), rest: () => new Promise((r) => { setImmediate(r); }), page: { canvas: make(585, 1266), boxes: [{ id: 'card0', x: 45, y: 207, w: 300, h: 450 }] }, buddy: { src: { width: 2880, height: 1524 }, frames: 32 }, ...more });
 const draws = (f, fn) => { f.log.length = 0; fn(); return JSON.stringify(f.log); };
 
 test('钟：交接在 2640，总长 4910，顺序不乱', () => {
@@ -54,6 +54,7 @@ test('交接前后没有满屏的纸：前后各半秒，每一格都在画路',
 test('手指按着也一样：交接那一格手指不算数', async () => {
   const touch = { down: true, x: 380, y: 100 }, a = fake(), b = fake(), F = await S.front(opts(a, { touch })), B = await S.back(opts(b));
   for (let t = 0; t < S.HAND; t += 16) F.draw(t);
+  F.draw(S.HAND); B.draw(S.HAND);   // 先各画一遍：宠物换不换格看上一格，不比这个
   assert.equal(draws(a, () => F.draw(S.HAND)), draws(b, () => B.draw(S.HAND)));
 });
 
@@ -140,17 +141,18 @@ test('骰子用掷骰屏自己的：玩家那颗走 makeDie，叫过 seen 才是
   assert.deepEqual(seen.slice(0, 2), seen.slice(2));
 });
 
-test('落地接着打招呼：掷骰屏那只演到哪一格就画哪一格；没好、或者还在待机又对不上格，就留在自己的待机', async () => {
-  let live = null; const pics = [], img = (id) => ({ id, width: 8 * 480, height: 4 * 508 }), idle = img('idle'), talk = { id: 'talk', width: 8 * 560, height: 3 * 560 };
-  const x = new Proxy({}, { get: (o, k) => (k === 'drawImage' ? (...a) => pics.push(a) : () => {}), set: () => true }), mk = (w, h) => (w === 512 ? { width: w, height: h, getContext: () => x } : make(w, h));
-  const B = await S.back(opts(fake(), { make: mk, buddy: { src: idle, cols: 8, w: 480, h: 508, frames: 32, now: () => live } })), draw = (t) => { pics.length = 0; B.draw(t); return pics[0]; };
-  assert.equal(draw(3900)[0].id, 'idle');
-  live = { name: 'idle', img: idle, frame: 20, cols: 8, w: 480, h: 508 }; const a = draw(4070); assert.ok(!a || a[1] !== 4 * 480);
-  live = { name: 'talk', img: talk, frame: 0, cols: 8, w: 560, h: 560 }; assert.deepEqual(draw(4300), [talk, 0, 0, 560, 560, 0, 0, 512, 512]);
-  live = { ...live, frame: 9 }; assert.deepEqual(draw(4320).slice(1, 3), [560, 560]); assert.equal(draw(4330), undefined);
-  live = null; assert.equal(draw(4400)[0].id, 'idle');
+test('落地接着打招呼：掷骰屏那只演到哪一格就画哪一格；没好、或者还在待机又对不上格、或者那张没先传过，就留在自己的待机。换格不传图', async () => {
+  let live = null; const f = fake(), idle = { width: 2880, height: 1524 }, talk = { width: 3360, height: 1260 }, B = await S.back(opts(f, { buddy: { src: idle, frames: 32, more: { talk }, now: () => live } }));
+  // 换格那一笔：从大图里取哪一块。按列、行、格子多宽说
+  const draw = (t) => { f.log.length = 0; B.draw(t); assert.ok(!f.log.some((x) => /^(texImage2D|texSubImage2D|compileShader|readPixels)$/.test(x[0])), String(t)); const q = f.log.filter((x) => x[0] === 'uniform4f' && x[1] === 'uC').pop(), h = q && Math.round(1 / q[5]); return q && { wide: h === 3, at: Math.round(q[2] / q[4]) + 8 * Math.round(q[3] / q[5]) }; };
+  assert.equal(draw(3900).wide, false);
+  live = { name: 'idle', frame: 20 }; const a = draw(4070); assert.ok(!a || a.at !== 20);
+  live = { name: 'poke', frame: 3 }; const c = draw(4200); assert.ok(!c || !c.wide);
+  live = { name: 'talk', frame: 0 }; assert.deepEqual(draw(4300), { wide: true, at: 0 });
+  live = { ...live, frame: 9 }; assert.deepEqual(draw(4320), { wide: true, at: 9 }); assert.equal(draw(4330), undefined);
+  live = null; assert.equal(draw(4400).wide, false);
   // 一直没打招呼：透开前也得换过去
-  live = { name: 'idle', img: idle, frame: 20, cols: 8, w: 480, h: 508 }; assert.deepEqual(draw(4760).slice(1, 3), [4 * 480, 2 * 508]);
+  live = { name: 'idle', frame: 20 }; assert.deepEqual(draw(4760), { wide: false, at: 20 });
 });
 
 test('走的时候收干净', async () => {
@@ -164,9 +166,9 @@ test('底色、字色跟掷骰那一屏的皮肤是同一份', () => {
 });
 
 test('不碰 wx、不引别的分包', () => {
-  fs.readdirSync(DIR).filter((n) => /^survival.*\.js$/.test(n)).forEach((n) => {
+  fs.readdirSync(DIR).filter((n) => /^(survival.*|pet-cell)\.js$/.test(n)).forEach((n) => {
     const s = fs.readFileSync(path.join(DIR, n), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(s, /\bwx\s*\./, n);
-    [...s.matchAll(/require\('([^']+)'\)/g)].forEach((m) => assert.match(m[1], /^\.\/survival-/, n));
+    [...s.matchAll(/require\('([^']+)'\)/g)].forEach((m) => assert.match(m[1], /^\.\/(survival-|pet-cell\.js$)/, n));
   });
 });

@@ -76,18 +76,11 @@ const SHAPE = {
 /** 大图里的一格：窄格 360×381，伸手那几张是 420×420 */
 const cellOf = (img, name, frame, flip) => { const w = img.width / 8; return { img, name, frame, flip, cols: 8, w, h: w % 140 ? w * 381 / 360 : w } }
 
-/** 宠物。cell(笔, 多大, 待机第几格, 上次的记号) → 记号：把这一格画在正中。
- *  live() 给回 cellOf 那样的一格就照它画：掷骰那一屏的那只已经在动了，透开以前先换成同一张图、同一格 */
+/** 宠物。pick(换格的那份, 待机第几格) → 该画哪一格 { name, frame, flip }，交给 pet-cell.js 的 show。
+ *  live() 给回 cellOf 那样的一格就照它画：掷骰那一屏的那只已经在动了，透开以前先换成同一张图、同一格。那张没先传过就接着画待机 */
 function pet(img, art) {
-  const b = Object.assign({ img, src: img, live: null }, art)
-  b.cell = (x, size, f, was) => {
-    const q = b.live && b.live(), { img: im, frame: n, w, h } = q || cellOf(img, art.name, f), key = (q ? q.name : '') + n + (q && q.flip ? 'f' : '')
-    if (key === was) return was
-    const k = size / (w === h ? w : w * 7 / 6)   // 脚的位置和个头，窄格宽格一样
-    x.clearRect(0, 0, size, size); x.save(); x.translate(size / 2, size / 2); if (q && q.flip) x.scale(-1, 1)
-    x.drawImage(im, n % 8 * w, Math.floor(n / 8) * h, w, h, -w * k / 2, -h * k / 2, w * k, h * k); x.restore()
-    return key
-  }
+  const b = Object.assign({ img, src: img, live: null, more: {} }, art)
+  b.pick = (C, f) => { const q = b.live && b.live(); return q && C.has(q.name) ? q : { name: art.name, frame: f } }
   b.frame = () => { const q = b.live && b.live(); return q && q.name === art.name ? q.frame : -1 }
   if (art.name === 'talk') { b.w = art.w * 4 / 3; b.h = art.h * 4 / 3 }   // 星尘按 560 见方的原图算大小，线上那张缩过
   return b
@@ -99,8 +92,10 @@ async function stuff(o) {
   const [{ skin }, { petArt }, { store }] = await Promise.all([require.async('../../pages/playrun/skins/index.js'), require.async('../../pages/playrun/skins/assets-manifest.js'), require.async('../../pages/playrun/components/run-pet/store.js')])
   const s = skin(look, pal), c = { bg: rgb(s.bg), ink: rgb(s.ink), acc: rgb(s.acc), acc2: rgb(s.acc2) }, one = (q) => q.map((n) => n / 255), art = petArt(who, act, 'stage')
   const take = (url) => store.get(url).then((p) => { if (!p) throw miss('图'); return pic(canvas, p) }), maps = {}
-  const [img, die] = await Promise.all([take(art.url), Promise.all(urls(o.kit, o.half).map(([n, u]) => take(u).then((im) => { maps[n] = im }))).then(() => bake(Object.assign({}, o, { look })))])
-  return { pal, maps, skin: c, col: { bg: one(c.bg), ink: one(c.ink), ac: one(c.acc), ac2: one(c.acc2) }, die: SHAPE[style](die), buddy: pet(img, Object.assign({ name: act }, art)), image: () => canvas.createImage() }
+  // 后半：掷骰那只一开口就要换到说话那张，也先解好
+  const talk = o.half === 'back' && act !== 'talk' ? take(petArt(who, 'talk', 'stage').url) : null
+  const [img, die, said] = await Promise.all([take(art.url), Promise.all(urls(o.kit, o.half).map(([n, u]) => take(u).then((im) => { maps[n] = im }))).then(() => bake(Object.assign({}, o, { look }))), talk])
+  return { pal, maps, skin: c, col: { bg: one(c.bg), ink: one(c.ink), ac: one(c.acc), ac2: one(c.acc2) }, die: SHAPE[style](die), buddy: Object.assign(pet(img, Object.assign({ name: act }, art)), { more: said ? { talk: said } : {} }), image: () => canvas.createImage() }
 }
 /** 要从线上取的：宠物那张、这一套的底图。票夹一停在这张票上就先叫一次，取下来的存在手机里，不等结果 */
 const urls = (kit, half) => (kit.FILES ? (half ? kit.MAPS[half] : Object.keys(kit.FILES)).map((n) => [n, NET + kit.FILES[n]]) : [])
