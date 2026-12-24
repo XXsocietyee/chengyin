@@ -1,0 +1,9 @@
+[
+ {"file":"pages/play/index.wxss","selector":".dice-bar","decl":"z-index: 107","reason":"只在掷骰的主题里有；排在骰子层后面，同是 107 还在它上面，让面板盖得住"},
+ {"file":"pages/play/index.wxss","selector":".play-over","decl":"position: relative","reason":"掷骰主题的背包、状态卡、设置挂到骰子层后面用的壳，基线里没有这个类；浏览器里背包原来压在宠物模式底下，也要改"},
+ {"file":"pages/play/index.wxss","selector":".play-over","decl":"z-index: 330","reason":"掷骰主题的背包、状态卡、设置挂到骰子层后面用的壳，基线里没有这个类；浏览器里背包原来压在宠物模式底下，也要改"},
+ {"file":"pages/play/index.wxss","selector":".play-over","decl":"width: 0","reason":"掷骰主题的背包、状态卡、设置挂到骰子层后面用的壳，基线里没有这个类；浏览器里背包原来压在宠物模式底下，也要改"},
+ {"file":"pages/play/index.wxss","selector":".play-over","decl":"height: 0","reason":"掷骰主题的背包、状态卡、设置挂到骰子层后面用的壳，基线里没有这个类；浏览器里背包原来压在宠物模式底下，也要改"},
+ {"file":"pages/play/index.wxss","selector":".play-over","decl":"overflow: visible","reason":"掷骰主题的背包、状态卡、设置挂到骰子层后面用的壳，基线里没有这个类；浏览器里背包原来压在宠物模式底下，也要改"},
+ {"file":"pages/play/index.wxss","selector":".play-over","decl":"background: none","reason":"掷骰主题的背包、状态卡、设置挂到骰子层后面用的壳，基线里没有这个类；浏览器里背包原来压在宠物模式底下，也要改"}
+]

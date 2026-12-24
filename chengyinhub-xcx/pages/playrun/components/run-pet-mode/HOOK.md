@@ -25,6 +25,9 @@
 ## 返回
 业主定的：先回故事，再按才离开。页面左上角返回和手机返回键都先调 `this.selectComponent('run-pet-mode').back()`：返回 `true` 就是它自己收起、回故事了，页面别动；返回 `false` 才走离开那一套。玩着小游戏时按也是直接回故事。
 
+## 上面盖着面板
+`freeze(true)` 停在这一格（钟、地面、骰子、循环动画），`freeze(false)` 接着走；和切后台各算各的，两样都没了才走。
+
 ## 事件
 - `done {anchor, snack, end?}`：回到故事。`end` 为真是这一章走完了，故事翻到最后。
 - `act {type:'pet.play', payload:{play, win:true, stop}}`：玩成了，每站一次，输了不发。总控去调 `deed`，把回来的整份状态放进 `run`；`run.gifts` 里有了这一站就演。六秒没回来玩家能再点一次，这时会再发一遍，`deed` 重复发没事。
