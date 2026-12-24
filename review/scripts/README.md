@@ -23,6 +23,8 @@ QROOT=../all node retrycut.js choice       「重新来过」那一下断网，�
 QROOT=../all node petwait.js paper         宠物不来、不回话、被打断，外壳等不等
 QROOT=../all node --expose-gc swap.js      连点不同的题、来回开关：画布、定时器、内存
 XCX=../all/chengyinhub-xcx node hands-more.js   两根假手指：来电、切后台、左边滑进来、返回；ONLY=order HOW=来电 只跑一样
+node away.js ../kf/chengyinhub-xcx           11 条循环：藏起来停不停、回来动不动
+node blank.js <放着 feat 和 sh 的目录>        图取不到时各页剩什么，左原来右现在
 ```
 
 - `qshell.js` 是底座：假时间、假画布、假服务器（判题用合同的 `rules.js`），外壳和题组件是真的。
