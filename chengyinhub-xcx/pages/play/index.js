@@ -6675,7 +6675,7 @@ Page({
     const id = e.currentTarget.dataset.nodeid;
     const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(id));
     const entry = (this.data.chapterParas || []).find((p) => p.kind === 'game' && String(p.nodeId) === String(id));
-    if (!entry || !this._isStoryGame(node) || node.done) return;
+    if ((this.data.dice || {}).on && node && !node.done && this._quizGo(node)) return; if (!entry || !this._isStoryGame(node) || node.done) return;
     const tooFar = this._startTooFar(node);
     if (tooFar) { this._startRefusal(tooFar, () => this.startStoryGame(e)); return; }
     // P-08:带领场里队长还没放行到这一章 —— 先说清楚,不让玩家玩一遍再被服务端静默拒绝
@@ -6792,7 +6792,7 @@ Page({
       cyToast('本场已结束');
       return;
     }
-    if (this._lockedTip(node)) return;
+    if (this._lockedTip(node) || (this.data.dice || {}).on && this._quizTap(node)) return;   // 开了掷骰的不出站点卡:点站就开这一站(play-quiz.js)
     // 全天开放(00:00–23:59)不是有用的营业信息,不挂在地址后(实走复核:每站都写着 00:00–23:59)
     const biz = /^\s*00:00\s*[-–~至]\s*23:59\s*$/.test(String(node.businessTime || '')) ? '' : node.businessTime;
     const story = String(node.story || '');
@@ -6942,7 +6942,7 @@ Page({
     if (!node) return;
     if (this._arrivalWriteUnknown) { this._arrivalUnknownPrompt(); return; }
     // 开局闸(业主 2026-11-13):只看本局是否已开局,与首站是否用高级玩法无关——解开玩法不等于人在起点。
-    const needsLocation = this._startLocationNeeded() && !this._deskStart() && !this._declinedDesk(); if (this._deskAsking) return;   // CG-ALL-11:选了桌面完成就不要定位;routes16 三轮:拒了定位、没码可扫 = 桌面完成(r17 #6 c1 P0-1:没码可扫时先问「按桌面完成?」,不悄悄降级)
+    if ((this.data.dice || {}).on) { if (!this._deskAsking && !this._startAsk(node, () => this.onArriveTap())) { this._keepStart(); this.arrive(node.nodeId, 'arrive'); } return; } const needsLocation = this._startLocationNeeded() && !this._deskStart() && !this._declinedDesk(); if (this._deskAsking) return;   // CG-ALL-11:选了桌面完成就不要定位;routes16 三轮:拒了定位、没码可扫 = 桌面完成(r17 #6 c1 P0-1:没码可扫时先问「按桌面完成?」,不悄悄降级)   // 开了掷骰的:和点站时同一道关(_startAsk),点站问过就不再问
     if (!this.data.gpsOk && !this._isStoryGame(node) && needsLocation) { this._locateThen(() => this.onArriveTap()); return; }   // a1-v3-21 问过不再弹说明;授权后接着到达
     if (needsLocation && this.data.gpsOk && !this._isStoryGame(node) && locOnce.isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) { this._freshStartFix(() => this.onArriveTap()); return; }
     const tooFar = this._chosenStartMode() ? '' : this._startTooFar(node);   // 选了替代站 / 桌面完成:距离由服务端按替代站判
@@ -7084,7 +7084,7 @@ Page({
           const node = that._nodeById(Number(nodeId));
           if (!node) return;
           that._compassCheckResume = { nodeId: node.nodeId, owner: that._playOwner, sessionKey: that._sessionKey() };
-          that.setData({ 'sheet.show': true, 'sheet.node': node, carolSheet: node.nodeId });
+          that.setData({ 'sheet.show': !(that.data.dice || {}).on, 'sheet.node': node, carolSheet: node.nodeId });
           that._probeJourneyCheck(node);
         }
         else if (that._handleRouteConflict(r, 'arrive', nodeId)) return;
@@ -7303,7 +7303,7 @@ Page({
       cyToast(this.data.timeBanner);
       return;
     }
-    if (nodeOverride && nodeOverride.nodeId != null) {
+    if (nodeOverride && nodeOverride.nodeId != null) { if ((this.data.dice || {}).on && this._quizGo(nodeOverride)) return;
       this.setData({ 'sheet.node': nodeOverride, 'sheet.show': this._flowInlineOpen !== String(nodeOverride.nodeId), sheetOut: false }, () => this.startGame());   // proto/flow:就地开的内嵌玩法不闪一下站点卡
       return;
     }
@@ -7351,7 +7351,7 @@ Page({
          退出前做完没点继续、重进时以前会把第一个玩法空白重开(估数显示未答、找东西 0/3),
          再点交就是「这一题已经答过了 / 已经全部找到了」的死循环(2026-10-27 生产实测)。 */
       if (!node.done) this._freshStoryGame = String(node.nodeId);
-      this.setData({ 'sheet.show': false, chapterGameAnchor: '', advancedPlay: { show: true, node, inline: this._flowInlineOpen === String(node.nodeId) } }); this._flowInlineOpen = '';
+      if ((this.data.dice || {}).on) this._quizSeat(node); this.setData({ 'sheet.show': false, chapterGameAnchor: '', advancedPlay: { show: true, node, inline: this._flowInlineOpen === String(node.nodeId) } }); this._flowInlineOpen = '';
       return;
     }
     /* 玩法已通过、本站靠到达收尾(vm 0/5/8/9/10,与 onAdvancedReady 同一白名单):详情卡的「开始任务」
@@ -7449,7 +7449,7 @@ Page({
        放行,于是落到老任务页 —— 那屏只写了 vm 1/2/3/4/6,这三个进来只剩一屏
        标题文字、零按钮的死路。 */
       if (node.vm === 0 || node.vm === 5 || node.vm === 8 || node.vm === 9 || node.vm === 10) {
-        this.setData({ 'sheet.show': true, sheetOut: false });
+        this.setData({ 'sheet.show': !(this.data.dice || {}).on, sheetOut: false });
         this.onSheetGoTap();
       } else {
         this.startGame();
@@ -7476,7 +7476,7 @@ Page({
     }
     this.setData({ advancedPlay: { show: false, node: null },
       playKit: { show: false, kit: null },
-      'sheet.show': !this.data.chapterFull && !!node, 'sheet.node': node || null });
+      'sheet.show': !this.data.chapterFull && !!node && !(this.data.dice || {}).on, 'sheet.node': node || null });
     if (this.data.chapterFull) {
       this.openChapterFull();
     }
@@ -8410,7 +8410,7 @@ Page({
     const guard = this.data.arrivalGuard;
     if (!guard || !(guard.fallbacks || []).some(row => row.nodeId === target)) return;
     const node = this._nodeById(Number(target));
-    if (node && !node.done) this.setData({ 'sheet.show': true, 'sheet.node': node });
+    if (node && !node.done && !((this.data.dice || {}).on && this._quizTap(node))) this.setData({ 'sheet.show': true, 'sheet.node': node });
   },
   // M2 夜间提示(自玩 22:00–06:00):完成结果时刻出,4.6s 自动收;纯展示层,不吃点击不弹窗。
   _flashNightHint() {
@@ -8717,7 +8717,7 @@ Page({
     if (kit && kit.type === 'qa' && kit.passed && submitted && submitted.accepted) kit.acceptedInput = submitted.input;
     if (kit && kit.type === 'qa') kit.remember = (this._castRemember ? this._castRemember(view.trustChanged) : '') || (previous && previous.sessionId != null && String(previous.sessionId) === String(kit.sessionId) && previous.remember) || ''; // 角色信任:判完那次回包才带,同局后续视图沿用
     if (kit && kit.type === 'album' && !kit.done && kit.sessionId === previous.sessionId && kit.version === previous.version) kit.uploaded = !!previous.uploaded;
-    if (!kit) { this.setData({ playKit: { show: false, kit: null } }, () => { if (!active.node.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId) && current()) this.loadHelpLadder(); }); return; }   // routes16 五轮:弹层自己画的玩法(留言站等)也读本站提示阶梯
+    if (!kit) this._quizPanel(); if (!kit) { this.setData({ playKit: { show: false, kit: null } }, () => { if (!active.node.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId) && current()) this.loadHelpLadder(); }); return; }   // routes16 五轮:弹层自己画的玩法(留言站等)也读本站提示阶梯
     /* 内嵌(契约 §1.5):不弹整屏那一层 —— 它已经长在故事流里了(见 openChapterFull 的
        kind:'kit' 段)。show 关掉、kit 留着,那一块绑的就是它。整屏 / 缺字段照旧。 */
     if (this.data.isPreview) {
@@ -9404,7 +9404,7 @@ Page({
       const currentNode = (this.data.nodes || []).find(item => String(item.nodeId) === String(node.nodeId));
       if (!this._isPlayAccountCurrent() || epoch !== this._checkProbeEpoch || loadEpoch !== this._playLoadEpoch
           || params.topicId !== this.data.topicId || params.activityId !== (this.data.activityId || 0)
-          || !sheet.show || !sheet.node || String(sheet.node.nodeId) !== String(node.nodeId)
+          || !(sheet.show || (this.data.dice || {}).on) || !sheet.node || String(sheet.node.nodeId) !== String(node.nodeId)
           || !currentNode || currentNode.done) return;
       if (!(r.code == 200 || r.code == '200') || !r.data) return this._meetRetry(node);
       // F05 角色卡:roleView 与检定无关,先落(没配 roleViews 时服务端不给,这里清掉上一站的)
