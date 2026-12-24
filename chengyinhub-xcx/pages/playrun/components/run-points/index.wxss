@@ -17,8 +17,8 @@
 
 .rp__foot::before { content: ""; position: absolute; left: -24px; right: -24px; top: -90px; bottom: -140px; z-index: -1; pointer-events: none; background: linear-gradient(rgba(8, 14, 24, 0) 0, var(--ro-low) 90px); } /* ds-ok 压暗 */
 /* 按返回：往下退掉。和 run-duel 的 .back 同一条曲线 */
-.is-back .rp__foot { opacity: 0; transform: translateY(26px); transition: opacity .6s cubic-bezier(.3, .7, .2, 1), transform .6s cubic-bezier(.3, .7, .2, 1); }
-.is-back .rp__paper, .is-back .rp__fold { opacity: 0; transition: opacity .6s cubic-bezier(.3, .7, .2, 1); }
+.is-back .rp__foot { opacity: 0; transform: translateY(26px); transition: opacity .6s var(--cy-ease-run-back), transform .6s var(--cy-ease-run-back); }
+.is-back .rp__paper, .is-back .rp__fold { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
 .rp--reduced.is-back { opacity: 0; transition: opacity .2s linear; }
 .rp--reduced.is-back .rp__foot { opacity: 1; transform: none; transition: none; }
 
