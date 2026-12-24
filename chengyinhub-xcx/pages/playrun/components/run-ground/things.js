@@ -57,10 +57,10 @@ function createThings(load, now) {
     const b = boxOf(v, q), n = Math.max(b.w, b.h) * 3, k = Math.min(2, 1300 / n), p = Math.ceil(n * k), X = b.x + b.w / 2 - n / 2, Y = b.y + b.h / 2 - n / 2; if (!veil) veil = air.make(p, p); if (veil.width < p || veil.width > p * 2) veil.width = veil.height = p;
     const y = veil.getContext('2d'); y.setTransform(1, 0, 0, 1, 0, 0); y.clearRect(0, 0, veil.width, veil.height); y.setTransform(k, 0, 0, k, -X * k, -Y * k); body(y, v, { ...q, alpha: 1 }, 1); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-atop'; y.fillStyle = rgba(air.sky, f); y.fillRect(0, 0, p, p); if (q.lamp) glow(y, v, q, f, b, k, X, Y); y.globalCompositeOperation = 'source-over'; x.globalAlpha = a * (q.alpha == null ? 1 : q.alpha); x.drawImage(veil, 0, 0, p, p, X, Y, p / k, p / k); x.globalAlpha = 1;
   }
-  /* 自己发光的那一面比白还亮，掺了雾还是白：把原样再加上去一些，暗的指针、刻度照样发雾。lamp = [x, y, 半径, 蓝]，给了蓝就是偏黄的光，蓝照吃雾 */
+  /* 自己发光的那一面比白还亮，掺了雾还是白：这一块照原样再画一遍，不掺雾。lamp = [x, y, 半径, 蓝]，给了蓝就是偏黄的光，只有蓝照吃雾：薄薄盖一层黄 */
   function glow(y, v, q, f, b, k, X, Y) {
-    const [cx, cy, r, blue] = q.lamp, sky = parseInt(air.sky.slice(5, 7), 16); y.save(); y.setTransform(k, 0, 0, k, -X * k, -Y * k); y.beginPath(); y.arc(b.x + cx * b.w, b.y + cy * b.h, r * b.w, 0, Math.PI * 2); y.clip(); y.globalCompositeOperation = 'lighter'; body(y, v, { ...q, alpha: 1 }, Math.min(1, f * 1.02));
-    if (blue) { y.globalCompositeOperation = 'multiply'; y.fillStyle = `rgb(255,255,${Math.round(blue * (1 - f) + sky * f)})`; y.fillRect(b.x + (cx - r) * b.w, b.y + cy * b.h - r * b.w, r * b.w * 2, r * b.w * 2); } y.restore();
+    const [cx, cy, r, blue] = q.lamp, sky = parseInt(air.sky.slice(5, 7), 16), A = .1; y.save(); y.setTransform(k, 0, 0, k, -X * k, -Y * k); y.beginPath(); y.arc(b.x + cx * b.w, b.y + cy * b.h, r * b.w, 0, Math.PI * 2); y.clip(); y.globalCompositeOperation = 'source-over'; body(y, v, { ...q, alpha: 1 }, 1);
+    if (blue) { y.globalAlpha = 1; y.fillStyle = `rgba(255,255,${Math.round(Math.max(0, blue - f * (blue - sky) / A))},${A})`; y.fillRect(b.x + (cx - r) * b.w, b.y + cy * b.h - r * b.w, r * b.w * 2, r * b.w * 2); } y.restore();
   }
   function body(x, v, q, a) {
         const b = boxOf(v, q), al = a * (q.alpha == null ? 1 : q.alpha);
