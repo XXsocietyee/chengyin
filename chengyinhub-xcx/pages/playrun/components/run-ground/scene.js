@@ -81,10 +81,11 @@ function createScene(o) {
   function cardBox(r) { const im = card && (card.img || things.pic(card.src)); if (!im || !im.width) return null; const h = (im.height > im.width ? CARD.tall : CARD.flat) * r.tall, w = h * im.width / im.height; return { im, w, h, x: r.x, y: r.y - ((s.body.hop || 0) + r.up + CARD.at) * r.tall }; }
 
   /* ---- 气泡 ---- */
+  let leap = { up: 0, end: 0 }, roof = o.roof || 0;   // 这一跳有多高、什么时候落地；气泡最高到哪
   let high = 0;   // 手里举着东西：气泡让到它上面，几个身高
-  function lay() { if (!bub) return; const b = box(), r = rect(), cap = cardBox(r), top = mode === 'duel' ? b.top - Math.max(cap ? cap.h * .5 : 0, high * b.h / .98) : r.y - (body.step().hop + r.up + (high ? 1 + high : card ? HEAD /* 图还没到也按有信算，到了不跳一下 */ : 1)) * r.tall, q = bubble(bub.text, { x: b.x, top, body: b.h, W, H, kind: bub.kind }); const s = `left:${q.left}px;top:${q.top}px;width:${q.w}px;height:${q.h}px;font-size:${q.size}px`; if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text, lines: q.lines, say: s, tail: `left:${q.tail}px`, at: { box: [q.w, q.h, q.size].join(), l: q.left, t: q.top, tail: q.tail }, tap: bub.tap, kind: bub.kind && 'is-' + bub.kind }); }
+  function lay() { if (!bub) return; const b = box(), r = rect(), cap = cardBox(r), top = mode === 'duel' ? b.top - Math.max(cap ? cap.h * .5 : 0, high * b.h / .98) : r.y - (bub.up /* 不跟着跳：一起跳就让出整个高度，等说完 */ + r.up + (high ? 1 + high : card ? HEAD /* 图还没到也按有信算，到了不跳一下 */ : 1)) * r.tall, q = bubble(bub.text, { x: b.x, top, body: b.h, W, H, kind: bub.kind, roof }); const s = `left:${q.left}px;top:${q.top}px;width:${q.w}px;height:${q.h}px;font-size:${q.size}px`; if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text, lines: q.lines, say: s, tail: `left:${q.tail}px`, at: { box: [q.w, q.h, q.size].join(), l: q.left, t: q.top, tail: q.tail }, tap: bub.tap, kind: bub.kind && 'is-' + bub.kind }); }
   function hush() { cancel('say'); if (bub) { bub = null; o.onView({ line: '', lines: [] }); } }
-  function say(text, x) { hush(); if (!text || away) return; const t = petLine(text, o.pet); bub = { text: t, tap: !!(x && x.tap), kind: mode === 'duel' ? '' : x && x.small ? 'small' : 'pop' }; lay(); if (!(x && x.ms === 0)) after('say', (x && x.ms) || 1600 + t.length * 110, hush); }
+  function say(text, x) { hush(); if (!text || away) return; const t = petLine(text, o.pet); bub = { text: t, tap: !!(x && x.tap), kind: mode === 'duel' ? '' : x && x.small ? 'small' : 'pop', up: now() < leap.end ? leap.up : 0 }; lay(); if (!(x && x.ms === 0)) after('say', (x && x.ms) || 1600 + t.length * 110, hush); }
 
   /* ---- 走 ---- */
   function stopWalk() { cancel('move'); settle('move', false); if (/^walk/.test(actor.want || '')) actor.act('idle'); }
@@ -209,13 +210,13 @@ function createScene(o) {
     /* 离地多高，地面单位 */
     get high() { return lift * puOf(L.toLand(v, mover.at()).d); },
     get flying() { return !!toss; },
-    hop(n) { body.hop(n); }, squash: n => body.squash(n), lean: n => body.lean(n), tuck() {},
+    hop(n) { body.hop(n); const r = body.rise(n); leap = { up: r.up, end: now() + r.ms }; if (bub && r.up > bub.up) { bub.up = r.up; lay(); } }, squash: n => body.squash(n), lean: n => body.lean(n), tuck() {},
     good(x) { const p = promise('quiz'); cancel('quiz'); x = x || {}; const one = x.first !== false; s.act(one ? 'cheer' : 'talk', one ? 2600 : 1700); if (one) { body.hop(2); after('quiz', 620, () => body.hop(1)); } say(x.line || line(one ? 'ok' : 'ok2')); after('quiz', reduced ? 0 : one ? 2600 : 2200, () => settle('quiz', true)); return p; },
     bad(x) { const p = promise('quiz'); cancel('quiz'); x = x || {}; s.act('sad', 2600); say(x.line || line(x.hint ? 'hint' : x.hp === 1 ? 'one' : 'bad'), { ms: x.hint ? 6000 : 2200, tap: x.hint }); if (bub) bub.hint = !!x.hint; after('quiz', reduced ? 0 : x.hint ? 6000 : 2700, () => settle('quiz', true)); return p; },
     gone() { jobs = []; settle('quiz', false); settle('move', false); hush(); mover.stop(); body.reset(); off = null; sink = 0; lift = liftV = swing = swingV = 0; grip = toss = null; settle('toss', false); if (!away) actor.act('idle'); },
     /* 点到了什么：气泡、宠物、东西的 id */
     tap(px, py) { const b = box(); if (!away && py > b.top - 6 && py < b.bottom + 8 && Math.abs(px - b.x) < Math.max(26, b.w)) { o.emit('feel', { name: 'press' }); o.emit('act', { type: 'pet.tap' }); return 'pet'; } return ''; },
-    room(k) { high = k || 0; lay(); },
+    room(k) { high = k || 0; lay(); }, roof(y) { roof = y || 0; lay(); },
     bubble() { if (!bub || !bub.tap) return; const h = bub.hint; o.emit('feel', { name: 'press' }); hush(); if (h) { o.emit('act', { type: 'pet.hint' }); cancel('quiz'); settle('quiz', true); } else o.emit('act', { type: 'pet.say.tap' }); },
     /* 地面自己的几样 */
     things(a) { things.set(a); }, warm(a) { things.warm(a); },

@@ -14,7 +14,7 @@ function fit(text, max, top) {
   const l = split(text, max / 12 - 1), b = Array.from(l[1] || ''); while (b.length && len(b.join('') + '…') > max / 12) b.pop(); return { size: 12, lines: [l[0], b.join('') + '…'] };
 }
 function bubble(text, o) {
-  const { wide: WIDE, px: PX, py: PY, size: BIG, top: TOP, gap, dx } = KIND[o.kind || ''];
+  const { wide: WIDE, px: PX, py: PY, size: BIG, gap, dx } = KIND[o.kind || ''], TOP = Math.max(KIND[o.kind || ''].top, o.kind && o.roof || 0);   // roof：宠物模式里「故事 / 它」那一排的下沿
   let max = Math.min(WIDE, o.W - EDGE * 2) - PX * 2, f = fit(text, max, BIG); const size = () => [Math.ceil(Math.max(...f.lines.map(len)) * f.size) + PX * 2 + 2, Math.ceil(f.lines.length * f.size * LINE) + PY * 2]; let [w, h] = size(), top = o.top - h - gap, cx = Math.max(w / 2 + EDGE, Math.min(o.W - w / 2 - EDGE, o.x + dx));
   /* 脸在身子上半截。压到了就放旁边 */
   const eye = o.top + o.body * .05;
