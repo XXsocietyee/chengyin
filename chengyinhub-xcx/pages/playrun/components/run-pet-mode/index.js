@@ -183,7 +183,7 @@ Component({
     /* 离 q 多远，地面单位 */
     off(q) { const v = this.view(), a = LENS.toLand(v, this.tell('at') || q), b = LENS.toLand(v, q); return Math.hypot(a.X - b.X, a.d - b.d); },
     /* 走到 q，真到了才算完；最多等四秒 */
-    async reach(q, max, live) { const k = this.k, end = k.now() + 4000; this.out = 0; await this.tell('to', q, { land: 1, max, tol: .05 }); while (live() && this.off(q) > .32 && k.now() < end) if (!await k.wait(FRAME)) return; },
+    async reach(q, max, live) { const k = this.k, end = k.now() + 4000; this.out = 0; await this.tell('to', q, { land: 1, max, tol: .05 }); while (live() && this.off(q) > .45 /* 追上来差 .4 就停 */ && k.now() < end) if (!await k.wait(FRAME)) return; },
     async dig() {
       const id = ++this.job, k = this.k, fast = this.data.reduced, live = () => this.k === k && this.job === id; this.playing = this.digging = 1; const d = LENS.toLand(this.view(), HOME.free).d + 2.4, X = this.data.face === 'arrive' ? -1.4 : 2.8, soil = Object.assign(this.land(d - .4, X + .6), { n: 2, up: .02 });   // 往前两格多、往边上挪一点，土从脚边扬起来，都照原型
       await this.reach(this.land(d, X), 22, live); if (!live()) { this.playing = 0; return; }
