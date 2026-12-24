@@ -32,7 +32,7 @@ Component({
     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
   },
   data: {
-    ring: RING, starOn: false, live: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], ink: '', art: {}, safe: 0, names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '', body: null,
+    ring: RING, starOn: false, live: false, away: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], ink: '', art: {}, safe: 0, names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '', body: null,
     lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {},
     row: [], used: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: ''
   },
@@ -46,7 +46,7 @@ Component({
     'look, pal': function (l, p) { if (!this._s || this._backed) return; if (this._parked) { this._again(); return; } const c = this._paint(l, p); this.setData({ art: c.art, ink: c.ink }); this._s.dress(l, p, this._cv); if (this._lit) this._warm(); }
   },
   lifetimes: { created() { this._timers = []; }, attached() { this._timers = this._timers || []; if (this.properties.show) this._open(); }, detached() { this._free(); } },
-  pageLifetimes: { hide() { this._hid = true; if (this._s) this._s.stop(); }, show() { this._hid = false; if (this._s && !this._parked) this._s.start(); } },   // stop 会把没松手的骰子放回手里
+  pageLifetimes: { hide() { this._hid = true; if (this._s) this._s.stop(); this.setData({ away: true }); }, show() { this._hid = false; if (this._s && !this._parked) this._s.start(); this.setData({ away: false }); } },   // stop 会把没松手的骰子放回手里
   methods: {
     _paint(look, pal) {
       const s = tint(look, pal), warm = readable(s.d2, '#ff9c4a') === '#ff9c4a' ? '#ff9c4a' : '#c2500a', v = { ink: s.ink, popc: s.popc, acc: s.acc, dn: readable(s.d2, s.dn), warm, dyn: s.dyn, dxn: s.dxn }; /* ds-ok 骰子上幸运数字的颜色 */

@@ -12,7 +12,7 @@ const small = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, h
 Component({
   behaviors: [base],
   properties: host.extra,
-  data: { vars: '', light: false, hands: '', back: false, on: false, top: 0, tall: 682, w: 342, cells: [], cols: [], knobs: [{ j: 0, x: 0, dx: 0 }, { j: 1, x: 0, dx: 0 }], knobOn: false, ready: false, sent: false, gone: false, hot: false, grab: -1, go: '', dust: [], flat: false },
+  data: { vars: '', light: false, hands: '', back: false, on: false, top: 0, tall: 682, w: 342, cells: [], cols: [], knobs: [{ j: 0, x: 0, dx: 0 }, { j: 1, x: 0, dx: 0 }], knobOn: false, ready: false, sent: false, gone: false, hot: false, grab: -1, go: '', dust: [], flat: false, away: false },
   observers: {
     'look, pal': function (look, pal) { const d = dress(look, pal); if (d.vars !== this.data.vars) this.setData({ vars: d.vars, light: d.light, hands: d.hands }); },
     'show, run, data, geo, look, pal, reduced, pet, petName': function () { this._sync(); },
@@ -36,8 +36,8 @@ Component({
     detached() { if (this._flow) this._flow.free(); this._flow = null; if (this._clock) this._clock.free(); this._clock = null; this._drop(); },
   },
   pageLifetimes: {
-    hide() { clearTimeout(this._late); if (this._clock) this._clock.pause(); },
-    show() { if (this._clock) this._clock.resume(); if (this.data.on && !this._cv) this._soon(); },
+    hide() { clearTimeout(this._late); if (this._clock) this._clock.pause(); this.setData({ away: true }); },
+    show() { if (this._clock) this._clock.resume(); this.setData({ away: false }); if (this.data.on && !this._cv) this._soon(); },
   },
   methods: {
     /* 每帧只送变了的那一两样；换步骤时整份送。字段一个个写出来，检查器才核对得到 */

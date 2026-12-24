@@ -64,6 +64,7 @@
 /* 读屏用的「掷骰」：看不见，叠在你那颗上，点那儿本来就是拿起来扔 */
 .dz__sr { position: absolute; left: 0; top: 0; width: 62px; min-height: 92px; overflow: hidden; opacity: 0; pointer-events: auto; }
 .dz__star2 { position: absolute; left: 50%; bottom: 0; width: 88px; height: 88px; margin-left: -44px; border-radius: 44px; background: var(--popc); display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; animation: dz-st 1.1s ease-in-out infinite; }
+.dz--away .dz__up, .dz--away .dz__star2 { animation: none; }   /* 页面不在眼前就不动，回来再接着 */
 .dz--reduced .dz__star2 { animation: none; }
 .dz--reduced .dz__star2.show-still { animation: none; box-shadow: 0 0 0 4px var(--acc); }
 @keyframes dz-st { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.07); } 24% { transform: scale(1); } 36% { transform: scale(1.04); } 48% { transform: scale(1); } }
