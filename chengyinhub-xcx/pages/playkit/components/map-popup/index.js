@@ -6,6 +6,8 @@ const flatMapOf = require('../../utils/flat-map.js');
 const NAV = require('../../utils/nav-live.js');   // 跟着人走 / 没有路线图时画站点和直线
 let FMc = null;
 function ownerOf(comp) { try { return comp.selectOwnerComponent ? comp.selectOwnerComponent() : null; } catch (e) { return null; } }
+/** 跟着人走、站点和直线、真拐角、街名:只给开了掷骰的主题。别的主题这张卡和原来一样 */
+const isLive = (o) => !!(o && o.data && o.data.dice && o.data.dice.on);
 function flatMap(comp) {
   if (FMc) return Promise.resolve(FMc);
   const owner = ownerOf(comp);
@@ -36,12 +38,12 @@ Component({
     info: { type: Object, value: null },   // { layout, imgSrc, kind, si, p, stop:{ num, name, m, min, lat, lng, address, gcj } }
     look: { type: String, value: '' },     // 页面 lookClass:卡面是中性的,卡里的按钮 / 关闭钮按本外观(原型 popskin 也作用在 neutral 卡的按钮上)
   },
-  data: { on: false, out: false, follow: true, map: '', pulse: null, turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [], ms: 1 },
+  data: { on: false, out: false, follow: true, map: '', pulse: null, turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [], ms: 1, live: false },
   observers: {
     info(v) {
       if (!v || (!v.layout && !v.plain)) return;
-      if (v.plain) this._plain(v);   // 没有路线:先写站名和拿得到的距离,图由站点坐标画
-      try { this._paint(); } catch (e) { this._err = String(e && e.message || e); }
+      if (v.plain) this._plain(v);   // 没有路线:先写站名和拿得到的距离;开了掷骰的,图由站点坐标画
+      if (!v.plain || isLive(ownerOf(this))) try { this._paint(); } catch (e) { this._err = String(e && e.message || e); }
       if (this.data.on || this._closing) return;
       if (this._arm) clearTimeout(this._arm);
       this._arm = setTimeout(() => { this._arm = null; if (!this._closing) this.setData({ on: true }); }, 30);
@@ -57,7 +59,8 @@ Component({
   lifetimes: {
     attached() {
       const m = motionScale(); if (m !== 1) this.setData({ ms: m });
-      const o = this._owner = ownerOf(this); if (o) o._navMove = this._hook = () => this._move();   // 页面每次拿到定位叫一声(flow-walk.js _onFlowLocation)
+      const o = this._owner = ownerOf(this); const live = isLive(o); if (live) this.setData({ live });
+      if (live) o._navMove = this._hook = () => this._move();   // 页面每次拿到定位叫一声(flow-walk.js _onFlowLocation)
     },
     detached() { this._quiet(); if (this._arm) clearTimeout(this._arm); if (this._leave) clearTimeout(this._leave); this._arm = this._leave = null; },
   },
@@ -86,7 +89,7 @@ Component({
       if (this._tick) clearTimeout(this._tick); this._tick = null; this._closing = true;
       if (this._owner && this._owner._navMove === this._hook) this._owner._navMove = null;
     },
-    _paint() { this._at = Date.now(); flatMap(this).then((FM) => { this._FM = FM; const o = ownerOf(this); this._now = o && typeof o._flyRF === 'function' ? NAV.now(o._flyRF(), FM, this.data.info, o) : null; loadImg(this, this.data.info.imgSrc, (img) => { if (this._closing) return; try { this._draw(img); } catch (e) { this._err = String(e && e.message || e); } }); }, (e) => { this._err = String(e && e.message || e); }); },
+    _paint() { this._at = Date.now(); flatMap(this).then((FM) => { this._FM = FM; const o = ownerOf(this); this._now = isLive(o) && typeof o._flyRF === 'function' ? NAV.now(o._flyRF(), FM, this.data.info, o) : null; loadImg(this, this.data.info.imgSrc, (img) => { if (this._closing) return; try { this._draw(img); } catch (e) { this._err = String(e && e.message || e); } }); }, (e) => { this._err = String(e && e.message || e); }); },
     _draw(img) {
       const v = this._now ? Object.assign({}, this.data.info, this._now) : this.data.info; const L = v.layout; const st = v.stop || {}; const FM = this._FM;
       if (!L) return;   // 下一站没有坐标:没有图可画
@@ -94,7 +97,7 @@ Component({
       const g = r.g; const k = Math.max(0, Math.min(1, v.p || 0)); const m = v.line ? v.m : Math.max(0, Math.round((st.m || 0) * (1 - k)));
       if (!v.fix) r.o.player = null;
       const at = r.o.player; const sig = [v.si, st.num, v.fix, m, at ? Math.round(at.x) + ',' + Math.round(at.y) : '', this.data.follow, !!img, !!v.line].join();
-      if (sig === this._sig && this.data.map) return; this._sig = sig;   // 画出来还是同一张就不重画
+      if (this.data.live && sig === this._sig && this.data.map) return; this._sig = sig;   // 画出来还是同一张就不重画
       const url = FM.render(MW, MH, 2, (ctx) => FM.draw(ctx, MW, MH, L, img, v.kind, r.view, r.o));
       // KNOWN 9:没有定位不写米数
       if (!v.fix || m <= 0) {
@@ -109,12 +112,12 @@ Component({
         this.setData({ map: url, pulse: pct(FM.pinScreen(L, MW, MH, r.view, v.si + 1)), title: '导航 · 第 ' + st.num + ' 站', arr: 'end', turn: m + ' 米后到达', sub: st.name || '', left: m + ' 米', eta: '约 ' + v.min + ' 分钟 · ' + (st.name || '') });
         return;
       }
-      const bend = g.turn === '到达' ? null : NAV.corner(ownerOf(this)._flyRF(), L, g); const road = NAV.street(L, bend); const toTurn = bend == null ? g.toTurn : bend - g.d;
+      const bend = !this.data.live || g.turn === '到达' ? null : NAV.corner(ownerOf(this)._flyRF(), L, g); const road = bend == null ? '' : NAV.street(L, bend); const toTurn = bend == null ? g.toTurn : bend - g.d;
       this.setData({
         map: url, pulse: pct(FM.pinScreen(L, MW, MH, r.view, v.si + 1)), title: '导航 · 第 ' + (st.num || v.si + 1) + ' 站',
         arr: g.turn === '左转' ? 'l' : g.turn === '右转' ? 'r' : g.turn === '到达' ? 'end' : 's',
         turn: g.turn === '到达' ? m + ' 米后到达' : Math.round(toTurn * (st.m || 0) / Math.max(1, g.b - g.a)) + ' 米后' + g.turn,
-        sub: g.turn === '到达' ? (st.name || '') : road ? '进入 ' + road : '',   // 拿不到街名就不出这一行
+        sub: g.turn === '到达' ? (st.name || '') : !this.data.live ? '前往 ' + (st.name || '') : road ? '进入 ' + road : '',   // 拿不到街名就不出这一行
         left: m + ' 米', eta: '约 ' + Math.max(1, Math.ceil((st.min || 1) * (1 - k))) + ' 分钟 · ' + (st.name || ''),
       });
     },

@@ -70,7 +70,7 @@ test('3 副标题:有街名写「进入 某路」,没有就没有这一行', (t)
   assert.equal((await read({ steps: [{ name: '示例路', at: [turn.x, turn.y] }] })).sub, '进入 示例路')
   assert.equal((await read({ steps: [{ name: '别处的路', at: [GRID.path[12].x, GRID.path[12].y] }] })).sub, '', '不是这个转弯的路名不拿来凑')
   const next = GRID.path[6]; assert.equal((await read({ steps: [{ name: '站那边的路', at: [next.x, next.y] }] })).sub, '', '过了下一站的路名不写')
-  assert.match(fs.readFileSync(path.join(X, 'pages/playkit/components/map-popup/index.wxml'), 'utf8'), /<text class="nav2__s" wx:if="\{\{sub\}\}">/)
+  assert.match(fs.readFileSync(path.join(X, 'pages/playkit/components/map-popup/index.wxml'), 'utf8'), /<text class="nav2__s" wx:if="\{\{sub \|\| !live\}\}">/)
 }))
 
 test('4 「全程」留着:点它收卡,再开全程地图(眼下没有别的常驻入口)', (t) => clock(t, async (adv) => {
@@ -95,4 +95,21 @@ test('开着的时候这一站走完:换成下一站', (t) => clock(t, async (ad
 
 test('第一站没有定位也没有上一站:有图,只有站点', (t) => clock(t, async (adv) => {
   const k = open({ grid: GRID, layout: null, done: 0 }); k.page.openMapPopup(); await settle(); await adv(400); assert.ok(k.view().map); assert.equal(k.view().title, '导航 · 第 1 站'); assert.ok(k.paints[0].texts.includes('1'))
+}))
+
+test('没开掷骰的主题:卡和原来一样——不跟着人走,写「前往 某站」,没有路线就只写站名', (t) => clock(t, async (adv) => {
+  const old = { dice: { on: false } }
+  const k = open({ grid: GRID, layout: baked({ steps: [{ name: '示例路', at: [840, 1040] }] }), done: 2, at: [520, 1330], plain: old })
+  k.page.openMapPopup(); await settle(); await adv(400)
+  assert.equal(k.paints.length, 1); assert.equal(k.view().sub, '前往 ' + NAMES[2], '有街名也不写街名'); assert.equal(k.view().live, false)
+  assert.equal(k.page._navMove, undefined, '页面上没有钩子')
+  const left = k.view().left; for (let i = 1; i <= 20; i += 1) { k.go(520, 1330 - i * 10); await adv(300) }
+  assert.equal(k.paints.length, 1, '人走了也不重画'); assert.equal(k.view().left, left)
+  k.pop().onToggle(); await settle(); assert.equal(k.paints.length, 2, '点图照旧换成全段')
+  // 没有路线:原来就不画图
+  const n = open({ grid: GRID, layout: null, done: 2, at: [520, 1330], plain: old }); n.page.openMapPopup(); await settle(); await adv(400)
+  assert.equal(n.paints.length, 0); assert.equal(n.view().map, ''); assert.equal(n.view().on, true); assert.ok(n.view().eta.includes(NAMES[2]))
+  // 老页面数据里连 dice 都没有
+  const z = open({ grid: GRID, layout: baked(), done: 2, at: [520, 1330], plain: { dice: undefined } }); z.page.openMapPopup(); await settle(); await adv(400)
+  assert.equal(z.view().sub, '前往 ' + NAMES[2]); assert.equal(z.page._navMove, undefined)
 }))

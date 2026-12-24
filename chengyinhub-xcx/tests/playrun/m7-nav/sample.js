@@ -15,6 +15,6 @@ const GRID = (() => {
 /** 走完 done 站、正往下一站去的页面数据 */
 function pageData(L, done) {
   const nodes = NAMES.map((name, i) => Object.assign({ nodeId: 9001 + i, name, address: '', done: i < done }, ll(L.stopPts[i + 1].x, L.stopPts[i + 1].y)))
-  return { nodes, nextNode: nodes[done], lookOn: true, fmNodes: nodes.map((n) => ({ nodeId: n.nodeId, lat: n.lat, lng: n.lng })), fmPolyline: [{ points: nodes.map((n) => ({ latitude: n.lat, longitude: n.lng })) }], fmPlayer: null, mapPopup: { show: false } }
+  return { nodes, nextNode: nodes[done], lookOn: true, dice: { on: true }, fmNodes: nodes.map((n) => ({ nodeId: n.nodeId, lat: n.lat, lng: n.lng })), fmPolyline: [{ points: nodes.map((n) => ({ latitude: n.lat, longitude: n.lng })) }], fmPlayer: null, mapPopup: { show: false } }
 }
 module.exports = { NAMES, ll, manifest, GRID, pageData }
