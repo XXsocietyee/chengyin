@@ -216,10 +216,6 @@
         "type": "file"
       },
       {
-        "value": "pages/playrun/components/run-die-film/demo.js",
-        "type": "file"
-      },
-      {
         "value": "pages/playrun/components/run-die/API.md",
         "type": "file"
       },
