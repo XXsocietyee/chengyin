@@ -36,7 +36,8 @@ function Model(o) {
   const bold = mat === 'paper' ? 400 : 600;   // 楷体只有一种粗细，网页也不加粗；写 600 会被系统描粗
   const sparks = mat === 'survival' || mat === 'cyber';
   const rate = () => (o.reduced || z.hurry ? 6 : 1);
-  const shows = demos();
+  const steps = o.dice === true;   // 开了掷骰：碰过没写完，停手了还示范
+  const shows = demos(steps);
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const z = {
@@ -167,6 +168,7 @@ function Model(o) {
       if (old && old[r.id]) r.dw.set(old[r.id].slice(0, r.dw.length));
     });
     z.half = resume(d.stepId);
+    if (steps) shows.touch();   // 新的一段，重新数
     Object.assign(z, { cur: null, lost: null, sent: null, st: 'in', ti: o.now(), wait: 0, ready: null, dn: false, auto: null });
     lay('');
     o.on('say', [d.q, d.body].filter(Boolean).join('。'));
@@ -227,6 +229,7 @@ function Model(o) {
     const r = near(p[1]);
     unlure(r);
     if (!r) { if (z.hint && z.st === 'go') lay(''); wake(); return false; }
+    shows.touch();
     Object.assign(z, { touched: true, lure: null, cur: r, fx: p[0], fy: p[1], dn: true, mv: 0, sd: r.s, auto: null, at: o.now() });
     o.on('feel', 'touch');
     if (mat === 'stardust') ripple(p[0], p[1], 1);
@@ -258,6 +261,7 @@ function Model(o) {
     if (!r || !free() || z.dn || z.left) return;
     if (z.st === 'in') z.ti -= 9;
     unlure(r);
+    shows.touch();
     Object.assign(z, { touched: true, lure: null, cur: r, auto: r });
     wake();
   }
@@ -270,8 +274,10 @@ function Model(o) {
   }
   /** 示范：短选项从头描到尾再退掉，一条一条轮；长的往前探一小截，自己退回去。最多两轮，碰过就不再出 */
   function demo() {
-    if (z.st !== 'go' || z.left || z.dn || z.auto || z.lure || o.reduced || z.touched || !shows.can()) return false;
+    if (z.st !== 'go' || z.left || z.dn || z.auto || z.lure || o.reduced || (z.touched && !steps) || !shows.can()) return false;
     shows.did();
+    const on = steps ? z.m.o.findIndex((r) => r.keep || r === z.half) : -1;   // 有一条写到一半：从停下的地方往前探
+    if (on >= 0) { z.lure = { t: o.now(), i: on, n: 1 }; wake(); return true; }
     z.lure = z.big ? { t: o.now(), i: 0, n: z.m.o.length, all: true } : { t: o.now(), i: z.nth = ((z.nth == null ? -1 : z.nth) + 1) % z.m.o.length, n: 1 };
     wake();
     return true;
@@ -385,9 +391,10 @@ function Model(o) {
         const e = q % 1;
         m.o.forEach((x) => {
           let g = 0;
+          const lo = Math.max(x.lo, x.keep);
           if (x === r && z.lure.all) g = (smooth(0.02, 0.5, e) - smooth(0.6, 0.8, e)) * (x.L - x.lo);   // 从头描到尾，停一下，退掉
-          else if (x === r && e < 0.62) g = Math.sin(Math.PI * smooth(0, 0.62, e)) * Math.max(0, Math.min(46, x.L - x.lo - 8));
-          const s = x.lo + g;
+          else if (x === r && e < 0.62) g = Math.sin(Math.PI * smooth(0, 0.62, e)) * Math.max(0, Math.min(46, x.L - lo - 8));
+          const s = lo + g;
           if (s > x.s) wetTo(x, s, now); else x.s = s;
         });
       }
@@ -401,6 +408,7 @@ function Model(o) {
     c.s = c.L + 40;
     c.gone = 0;
     z.sent = c;
+    shows.done();
     z.pt.forEach((q) => { q.l = Math.min(q.l, 0.3); });   // 写完了，飞着的灰和火星赶紧落完
     z.m.o.forEach((r) => { r.keep = 0; if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
     Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, lost: null, half: null, lure: null, rest: null });
@@ -415,6 +423,7 @@ function Model(o) {
     const c = z.cur;
     c.lo = tail(c);
     c.s = Math.min(c.s, c.L);
+    shows.touch();
     Object.assign(z, { st: 'go', lost: c, cur: null, up: o.now() - 1, G: 0, dim: 0 });
     keys();
     o.on('say', '没交上，点一下再交');

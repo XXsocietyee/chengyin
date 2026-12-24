@@ -1,7 +1,7 @@
 'use strict';
 // 手和状态。手感、节奏、数值照搬原型 kinds/choice/kind.js；对错只听外面给的回执。
 // 往下推，上面的一句句压扁；往上推，下面的压扁；往回拉就展开。压到只剩一句再松手，重量落在它身上。
-const { layout } = require('./type.js');
+const { layout, roomy } = require('./type.js');
 const { land, breath, demos } = require('../../q-kit/still.js');
 
 const FLAT = 11;        // 压扁以后剩多高
@@ -31,9 +31,10 @@ function createModel(o) {
   const quick = !!o.quick;       // 没有画布的普通列表：没有东西要演，回执一到就算完
   const opts = o.options.slice(0, MOST);
   const avail = o.bottom - o.top - EDGE * 2;
-  const plan = layout(opts.map((q) => q.label), avail, o.W, o.measure, o.judge !== false);
+  const base = layout(opts.map((q) => q.label), avail, o.W, o.measure, o.judge !== false);
+  const plan = (o.dice === true && !quick && roomy(opts.map((q) => q.label), avail, o.W, o.measure, base)) || base;
   const n = opts.length;
-  const grow = Math.max(0, Math.min(avail - plan.sum, plan.sum * 0.42));
+  const grow = plan.grow != null ? plan.grow : Math.max(0, Math.min(avail - plan.sum, plan.sum * 0.42));
   const g = {
     mat, n, plan, FLAT, EDGE,
     mid: plan.rows.every((q) => q.lines.length < 3 && q.w < 220 && q.lines[0].big),   // 都是短词：居中
@@ -341,11 +342,11 @@ function createModel(o) {
     receive(v) { if (g.state === 'fall' || g.state === 'hold') verdict = v; },
     /** 示范：两头各顶一下。减弱动态时由外面给不动的样子 */
     demo() { if (!H.able && !busy() && !still && shows.can()) wantDemo = true; },
-    /** 重进：以前错过的、已经答对的，直接摆好 */
-    restore({ wrong, right }) {
+    /** 重进：以前错过的、已经答对的，直接摆好。back：离开过又回来的，怎么选还要再示范 */
+    restore({ wrong, right, back }) {
       const at = (id) => g.rows.find((q) => q.id === id);
       const bad = wrong && at(wrong);
-      if (bad) { bad.fail = 1; bad.said = true; shows.touch(); H.able = false; }
+      if (bad) { bad.fail = 1; bad.said = true; shows.touch(); if (!back) H.able = false; }
       const q = right && at(right);
       if (!q) return;
       g.intro = false; g.shown = 1;

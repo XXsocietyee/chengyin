@@ -84,6 +84,7 @@ Component({
       this.r.m.restore({ pairs: r.all && pairs.length < q.left.length ? kept.wait.map((x) => x.slice(0, 2)) : pairs, slots: kept.slots, wait: kept.wait });
       this.kept = null;
       this.names();
+      if (this.want && !r.all) this.demo();
     },
     close() {
       this.key = ''; this.held = this.late = false; this.word = null;
@@ -143,13 +144,15 @@ Component({
       const at = { x: d.at.x, y: top + d.at.y, w: d.at.w, h: d.at.h };
       d.image.then((image) => { if (this.r === r) this.triggerEvent('settle', { seq, image, at, box }); });
     },
-    // 外壳进场就叫、每 5 秒叫一次；网页是能动以后 2.2 秒第一次，再每 5 秒，所以每次都晚 2.2 秒动。碰过以后外壳隔 3.6 秒叫，补到 5 秒
+    // 外壳进场就叫、每 5 秒叫一次；网页是能动以后 2.2 秒第一次，再每 5 秒，所以每次都晚 2.2 秒动。碰过以后外壳隔 3.6 秒叫，补到 5 秒；开了掷骰的停 3 秒就叫，不再补
+    // 画布还没到、字体到了又重开：记着，开好就演
     demo() {
+      this.want = this.data.dice;
       if (!this.r) return;
       const { m } = this.r;
       const n = m.touched();
       if (!m.g.split) { m.demo(); return; }
-      this.clk.after(n ? 1.4 : 2.2, () => { if (this.r && this.r.m === m && m.touched() === n) m.demo(); });
+      this.clk.after(n ? (this.data.dice ? 0 : 1.4) : 2.2, () => { if (this.r && this.r.m === m && m.touched() === n) m.demo(); });
     },
     // 判对可能在「没交上」以后才到：外壳直接叫这里，摆成全连上的样子，再说一声演完
     skip() {
@@ -168,7 +171,7 @@ Component({
     free() { this.held = false; if (this.late) { this.late = false; this.names(); } if (this.word != null) { this.setData({ live: this.word }); this.word = null; } },
 
     at(t) { return [t.clientX, t.clientY - this.top - this.r.y]; },
-    onDown(e) { const t = e.changedTouches[0]; this.held = !!this.r; return !!this.r && !!this.r.m.down(t.identifier, this.at(t)); },
+    onDown(e) { const t = e.changedTouches[0]; this.held = !!this.r; this.want = false; return !!this.r && !!this.r.m.down(t.identifier, this.at(t)); },
     onMove(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.move(t.identifier, this.at(t))); },
     onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); this.free(); },
     onCancel() { if (this.r) this.r.m.cancel(); this.free(); },

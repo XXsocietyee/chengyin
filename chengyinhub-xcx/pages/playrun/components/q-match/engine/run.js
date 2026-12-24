@@ -32,7 +32,7 @@ function open(o) {
   };
   const done = () => m.g.R.filter((r) => r.ok).map((r) => [r.k, r.s.i]);
   const m = createModel({
-    mat, N, SN: right.length, H: L.H, xs: L.xs, sw: L.sw, y: L.y, lead: L.lead, rest: L.rest, step: o.step, reduced: o.reduced, rand: o.rand, kick,
+    mat, N, SN: right.length, H: L.H, xs: L.xs, sw: L.sw, y: L.y, lead: L.lead, rest: L.rest, step: o.step, dice: o.dice, reduced: o.reduced, rand: o.rand, kick,
     // 这一对放在最后，前面是已经连上的
     bite: (k, i) => o.answer(done().filter((p) => p[0] !== k).concat([[k, i]])),
     all: (pairs) => o.answer(pairs),

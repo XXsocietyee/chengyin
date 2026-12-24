@@ -27,6 +27,8 @@ const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 // 返回按钮的底：网页是半透明的，纸本浅底偏白、深底偏褐，城市另有切角方块
 const PACE = { 'choice-dot': [3400, 5200], sorting: [2400, 7800, 5000], match: [0, 5000] };   // 示范：能动以后多久第一次、隔多久再来，毫秒，照网页。没写的一进来就演，停手五秒再来。写了第一次的，碰过以后也等那么久；第三个数是真做了一步以后等多久
+const STOP = 3000, DOT = 2000;   // 开着掷骰的：手停这么久就示范下一步，隔多久再来照 PACE。句号的圆要长一秒才好，早一秒叫，也是能动以后 3 秒内
+const TRY = 260;                 // 按钮自己按一下：按下、松开各多久
 const disc = (look, lt) => (look !== 'paper' ? 'var(--pr-glass)' : lt ? 'rgba(255,252,244,.7)' : 'rgba(62,57,51,.82)');   /* ds-ok 原型 .cb 的值 */
 const vars = (look, pal, dice) => { const c = palette(look, pal, dice); return `${skinVars(look, pal, dice)};--qs-k:${c.k};--qs-veil:${c.veil};--qs-disc:${disc(look, c.lt)}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
 
@@ -59,7 +61,7 @@ const BACK = 600, WHOLE = (kind) => (kind === 'choice-dot' ? 1.01 : 0.99);   // 
 
 Component({
   behaviors: [base],
-  data: { squeeze: { k: 1, y: 0 }, thin: false, leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', goWait: false, nod: '', low: false, ink: '', under: '', entering: false, entry: false, won: false, wonce: false, shut: false },
+  data: { squeeze: { k: 1, y: 0 }, thin: false, leaving: false, keep: null, on: false, kind: '', q: null, phase: 'play', receipt: null, area: null, st: {}, img: null, reply: [], pets: false, f: {}, stem: {}, roll: false, view: {}, vars: '', dice: false, msgTop: 0, beat: 0, bare: false, go: '', goWait: false, press: '', nod: '', low: false, ink: '', under: '', entering: false, entry: false, won: false, wonce: false, shut: false },
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
@@ -179,16 +181,21 @@ Component({
     // 现在该做什么：能动就数五秒，不能动就停。示范的样子由题组件演
     _aim(v) {
       if (!v.open || v.ph === 'enter') { if (this._nudge && !v.open) { this._nudge.free(); this._nudge = null; } return; }
-      const [first, every, went] = PACE[v.kind] || [0, 6400], rest = (this._went && went) || first || every - 1400;
+      const on = this.data.dice, [web, every, went] = PACE[v.kind] || [0, 6400], first = on && v.kind === 'choice-dot' ? DOT : web, rest = on ? STOP : (this._went && went) || first || every - 1400;
       this._calm = v.idle ? rest : 0;
       if (!v.idle) { if (this._nudge) this._nudge.pause(); return; }
       if (this._nudge) { this._nudge.start(rest); return; }
-      let up = false; const demo = () => { const q = this._kid(); if (q && q.demo) q.demo(); };
+      let up = false; const demo = () => { if (this.data.dice && this.data.go && !this.data.goWait) { this._try(); return; } const q = this._kid(); if (q && q.demo) q.demo(); };
       this._nudge = createNudge({ delay: every - 1400, clock: { now: () => this._clk.now(), raf: (fn) => this._later('nudge', 60, fn) }, reduced: this.properties.reduced,
         play: (p) => { if (p > 0 && !up) { up = true; demo(); } else if (p === 0) up = false; }, still: (on) => { if (on) demo(); } });
       this._nudge.start(first);
     },
-    _poke() { this._hand = true; const n = this._nudge; if (n && this._calm) { n.pause(); n.start(this._calm); } },
+    // 选好了还没提交：按钮自己按两下，一次停手最多两遍，手一碰就松开。只是样子，不交
+    _try() {
+      if ((this._tries = (this._tries || 0) + 1) > 2) return;
+      const L = ['down', 'up', 'down', 'up', ''], step = (i) => { this.setData({ press: L[i] }); if (i < 4) this._later('press', TRY, () => step(i + 1)); }; step(0);
+    },
+    _poke() { this._tries = 0; if (this._offs.press) { this._off('press'); this.setData({ press: '' }); } this._hand = true; const n = this._nudge; if (n && this._calm) { n.pause(); n.start(this._calm); } },
     _after(was, v) {
       if (!this._ready || this._ph !== v.ph) return;
       if (!v.open) { this._up = this._drawn = this._hand = false; } else if (v.ph !== 'enter' && !this._up && !this._offs.alive) this._alive(this._due());
