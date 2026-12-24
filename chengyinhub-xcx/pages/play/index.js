@@ -5022,7 +5022,7 @@ Page({
       this.setData({ paperCurlB: '0.000', paperCurlT: '0.000', paperLift: '0.000' });
     }
   },
-  onChapterScroll(e) { if (this._narrHand) this._narrHand(); this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
+  onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); if (this._narrHand) this._narrHand(); },
   showChapterGate() {
     const chapter = this.data.chapter || {};
     if (!chapter.id || chapter.ending || (this.data.chapterGate.show && this.data.chapterGate.endOnly)) return; if (this._chapterEndFirst(() => this.showChapterGate())) return;   // z27 西安:完成屏还在屏上时再铺一次(同页重读)不拿下一章的门盖掉它   // 结局章不弹开场门:它不是路线的第 N 章;routes16 五轮:「第 N 章完成」先单独放,点了再放门

@@ -57,7 +57,7 @@ const methods = (send) => ({
   },
   /** 重进：从这一章的章首读起，章名再出一次场（网页 echo.js resume → openChapter）。没做完的那一站不自己打开，点它才接着做。true = 接走了 */
   _diceTop(saved) {
-    if (!this.data.dice.on || !(saved.pos || this.data.doneCount)) return false
+    if (!(this.data.dice || {}).on || !(saved.pos || this.data.doneCount)) return false
     const next = (this.data.nodes || []).find((n) => !n.done), id = next && String(next.nodeId)
     if (id) { this._autoInlined = Object.assign({}, this._autoInlined, { [id]: true }); this._quizDid = Object.assign({}, this._quizDid, { [id]: true }) }
     this._fxAgain = 'enter:' + (this.data.chapter || {}).id
