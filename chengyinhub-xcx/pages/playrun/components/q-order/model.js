@@ -23,7 +23,7 @@ function createModel(o) {
   const base = top + (bare ? -2 : 30); // 工具平时待在哪
   const g = {
     n, ph: o.solved ? 'done' : 'in', t: null, T: 0, front: START, clr: 0, over: false, auto: 0, hold: null, sel: null, p: [0, 0],
-    fault: {}, note: 0, sag: 0, jolt: 0, hit: 0, demo: null, moved: false, sent: null, res: null, phase: 'play', go: 0, wt: 0, idle: 0, rest: 0, nud: null,
+    fault: {}, past: {}, note: 0, sag: 0, run: 0, jolt: 0, hit: 0, demo: null, moved: false, sent: null, res: null, phase: 'play', go: 0, wt: 0, idle: 0, rest: 0, nud: null,
     s: o.ids.map((id, i) => ({ i, id, slot: order.indexOf(id), y: top + order.indexOf(id) * h, vy: 0, x: 0, r: 0, ox: 0, oy: 0, lift: 0, tilt: 0, bt: 0, bb: 0, dead: 0, a: 1 })),
   };
   const rest = () => base + (g.moved && !bare ? Math.max(0, Math.min(12, h - 52)) : 0); // 排过一次，工具就往下坐一点：可以捋了
@@ -124,6 +124,7 @@ function createModel(o) {
     const { seq } = g.res;
     g.sent = null;
     wipe();
+    on('feel', 'wrong');
     on('settle', { seq, ok: false });
   }
 
@@ -233,7 +234,10 @@ function createModel(o) {
     for (let k = 1; k < n; k += 1) {
       const w = at(k);
       const y = top + k * h + w.oy;
-      if (a < y && b >= y) on('step', { n: k, total: n });
+      if (a < y && b >= y) {
+        on('step', { n: k, total: n });
+        g.past[k] = T;
+      }
     }
   }
   // 错在哪几条缝；服务器没说断在哪，就是每一条
@@ -243,11 +247,12 @@ function createModel(o) {
     return hit.length ? hit : all;
   }
   function crack(T) {
+    g.past = {};
     bad().forEach((k) => {
       g.fault[k] = T;
       fx.seam(k, top + k * h + at(k).oy);
     });
-    on('feel', 'wrong');
+    on('feel', 'seam'); // 裂开只震一下；「错」等捋到底，照网页
     if (mat === 'survival') g.jolt = 1.6;
   }
   function finish(T) {
@@ -267,6 +272,7 @@ function createModel(o) {
       fx.win();
       return;
     }
+    on('feel', 'wrong');
     settle = { at: T + (reduced ? 0 : q.wait), seq: res.seq };
   }
 
@@ -277,7 +283,7 @@ function createModel(o) {
     let busy = false;
     const t = T - g.t;
     const w = g.hold;
-    g.end = top + H + 8 + g.sag;
+    g.end = top + H + 8 + (g.sent && !g.over ? g.run : g.sag); // 缝是一起裂的，全张开时最后一条低下去好几像素；捋到底的那条线照网页，只算走过的缝
     if (g.ph === 'in') {
       busy = true;
       g.s.forEach((s) => { s.a = clamp((t - s.slot * 0.07) / 0.3); });
@@ -439,15 +445,19 @@ function createModel(o) {
     });
     // 缝开
     let oy = 0;
+    let run = 0;
     let dead = 0;
     const cuts = g.res && g.res.wrong ? g.res.wrong.length : n - 1; // 底下放不下就把每道缝开小一点
     const gap = Math.min(q.gap, lay.slack / Math.max(1, cuts));
     g.s.slice().sort((a, b) => a.slot - b.slot).forEach((s, k) => {
       const f = k && g.fault[k];
       const next = g.fault[k + 1];
-      const a = f ? (reduced ? 1 : clamp((T - f) / (mat === 'survival' ? 0.1 : mat === 'cyber' ? 0.08 : 0.9))) : 0;
+      const wide = (from) => (from ? (reduced ? 1 : clamp((T - from) / (mat === 'survival' ? 0.1 : mat === 'cyber' ? 0.08 : 0.9))) : 0);
+      const low = (u) => gap * u * (mat === 'survival' ? 1 : u * (2 - u));
+      const a = wide(f);
       if (f) {
-        oy += gap * a * (mat === 'survival' ? 1 : a * (2 - a));
+        oy += low(a);
+        run += low(wide(g.past[k]));
         dead = 1;
         if (T - f < 2.5) busy = true;
       }
@@ -461,6 +471,7 @@ function createModel(o) {
       if (Math.abs(s.oy - oy) > 0.1) busy = true;
     });
     g.sag = oy;
+    g.run = run;
     g.jolt *= Math.exp(-dt * 20);
     g.hit *= Math.exp(-dt * 16);
     if (g.jolt > 0.02 || g.hit > 0.02) busy = true;

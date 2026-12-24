@@ -298,7 +298,7 @@ Component({
     onStep(e) { this._went = true; this._aim(this._m.view()); this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
     onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
     onFeel(e) {
-      const k = (e.detail || {}).name, kind = this._m.view().kind; this.fireFeel(k);   // 「错」也报：故事页从这一刻掉心、抖、让题面暗下去，外壳自己不做，免得做两遍
+      const k = (e.detail || {}).name, kind = this._m.view().kind; if (e.detail && e.detail.quiet) this.triggerEvent('feel', { name: k, quiet: true }); else this.fireFeel(k);   // quiet：排序裂开时震过了，捋到底不再震。「错」也报：故事页从这一刻掉心、抖、让题面暗下去，外壳自己不做，免得做两遍
       if (k === 'right') { if (SHY.indexOf(kind) >= 0) this.setData({ won: true, wonce: true }); if (kind === 'image') this._later('shut', 500, () => this.setData({ shut: true })); }
       if (k === 'wrong') { if (e.detail.box) this._petBox = e.detail.box; if (this._bad) this._badNow(); else this._hurt = true; }   // 站哪要看题画到多低的题，跟着「错」就把 box 带来：减弱动态时宠物这一刻就站出来，不等演完
     },
