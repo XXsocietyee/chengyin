@@ -34,7 +34,7 @@
 
 | 是什么 | 哪张图 | 玩家看不看得见 | 在哪个文件 |
 |---|---|---|---|
-| 照片几乎同时到齐（缓存着、故事里先取好的）时，最后一张被压扁/拉宽：三张的第三张、四张的第四张成了 4:3 横框，图是 3:4 竖的 | `before-after/照片三张-390-*`、`-320-*`（改后下面那张录音机圆盘成了椭圆） | **看得见**。改前没有，是第 10 包新带的 | `pages/playrun/components/q-image/engine/model.js` `ready()`：`g.inn === 0` 时没清 `part()` 留下的 `from`，下一帧被 4:3 占位框盖回去 |
+| 照片几乎同时到齐（缓存着、故事里先取好的）时，最后一张被压扁/拉宽：三张的第三张、四张的第四张成了 4:3 横框，图是 3:4 竖的 | `before-after/照片三张-390-*`、`-320-*`（改后下面那张录音机圆盘成了椭圆）；真页面 `walk/选图.jpg` 前两行右下那张也成了横框（原图都是 900×1200） | **看得见**。改前没有，是第 10 包新带的 | `pages/playrun/components/q-image/engine/model.js` `ready()`：`g.inn === 0` 时没清 `part()` 留下的 `from`，下一帧被 4:3 占位框盖回去 |
 | 减少动态时，回到故事后下一站的卡画在比它座位低 168 像素处（座位 514，卡 682），角落宠物盖住「我到了」，点下去开的是宠物 | `walk/减少动态-剧情.jpg` 第三行；`walk/记录.json` 的 seatBox/cardBox | 这台子上看得见；**手机未定**：台子走网页渲染那条路，故事页在手机上是 Skyline，要真机看 | `pages/playrun/components/story-next/index.js` `_rollWeb` 一带（猜的，没定位到行） |
 | 照片全取不到时，回到故事里圈过的那张只剩一个空框 | `walk/照片全取不到.jpg` 第四行 | 看得见，只在照片取不到时 | `pages/playrun/components/story-echo`（图片地址取不到没有替代，没逐行查） |
 | 剧情八个字的长选项，示范扫过时笔画叠在一起 | `before-after/八个字-*` | 一两秒；改前就这样；浏览器没有手写字体，手机未定 | `components/q-story/engine/` |
@@ -84,4 +84,11 @@ SEVEN_OUT=<目录> node tests/playrun/m7-q/shoot.js --tool <m7-n>/chengyinhub-xc
 
 ## 五、整个 tests/playrun
 
-还没跑。
+`node --test --test-concurrency=3 'tests/playrun/**/*.test.js'`（230 份），两份各跑一遍。
+
+| | 条数 | 过 | 红 |
+|---|---|---|---|
+| ak-10 加本支（跑时头 `d43dafadb`，产品代码同 `972b08730`） | 2120 | 2118 | 2 |
+| base-10 `bff630844` | 2119 | 2116 | 3 |
+
+**新红：0。** 两边都红：`m5-0/shell.test.js`、`mem/leave.test.js`「stardust 走到 start，切后台，离开」（前一条是仓库里 `m5-0/src.gen.js` 没重新生成，报「要跑 gen.js」）。base-10 多红一条「stardust 每一屏停着切后台 5 秒」，ak-10 上是绿的。
