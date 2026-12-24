@@ -6,18 +6,23 @@ const { clamp, mix, smooth } = require('../../q-kit/u.js');
 const { breath, demos } = require('../../q-kit/still.js');
 const { cells, flow, even, punct, TAIL } = require('./type.js');
 const { cuts, SMALL } = require('../../q-kit/break.js');
+const { lead } = require('../../q-kit/lead.js');
 
 const BIN = 4;
 const HOLD = 0.42;      // 等结果时，写完以后的动作停在这一刻
 
 const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
-/** 版心：左右各空多少。开了掷骰的左边空 44：安卓从屏边往右划就是返回，字从 28 起手会被抢走。没开的照旧 */
+/** 题面和正文的版心：左右各空多少。没开掷骰的照旧 */
 const pad = (w, dice) => { const r = w < 350 ? 24 : 28; return { l: dice === false ? r : 44, r }; };
+/** 要写的几句、写好的那句从哪起：开了掷骰的比题面再往里缩一截，起笔离开屏边（q-kit/lead.js） */
+const penX = (w, dice) => Math.max(pad(w, dice).l, lead(w, dice));
 
 function Model(o) {
   const LX = pad(o.W, o.dice).l;
+  const OX = penX(o.W, o.dice);
   const TW = o.W - LX - pad(o.W, o.dice).r;
+  const OW = o.W - OX - pad(o.W, o.dice).r;
   const TOP = o.top;
   const BOT = o.bottom;
   const mat = o.look;
@@ -35,15 +40,16 @@ function Model(o) {
   /* ---------- 排 ---------- */
   function run(k, text, fs, lh, wt, fair) {
     const r = { k, fs, lh, wt, lines: [], L: 0, s: 0, gone: 0, text: String(text || ''), lo: 0 };
+    const [x, tw] = k === 'o' || k === 'p' ? [OX, OW] : [LX, TW];
     r.text.split('\n').forEach((par) => {
       if (!par) return;
       const cs = cells(par, fs, (c) => o.measure(c, fs, wt));
       // 小屏上按词断，括号里尽量不断；390 照网页
-      const rows = o.W < SMALL ? cuts(cs.map((c) => c.c), cs.map((c) => c.w), TW, { line: 4, even: fair ? 1 : 8 }).cuts : (fair ? even : flow)(cs, TW);
+      const rows = o.W < SMALL ? cuts(cs.map((c) => c.c), cs.map((c) => c.w), tw, { line: 4, even: fair ? 1 : 8 }).cuts : (fair ? even : flow)(cs, tw);
       rows.forEach((ab) => {
         let w = 0;
         const a = cs.slice(ab[0], ab[1]).map((c) => { const q = { c: c.c, x: w, w: c.w }; w += c.w; return q; });
-        r.lines.push({ y: 0, x: LX, w, a0: r.L, cs: a });
+        r.lines.push({ y: 0, x, w, a0: r.L, cs: a });
         r.L += w;
       });
     });
@@ -99,7 +105,7 @@ function Model(o) {
   }
   // 每句一个透明按钮，给读屏用
   function keys() {
-    o.on('keys', z.m.o.map((r) => ({ i: r.i, x: LX - 10, y: r.y - 4, w: TW + 20, h: Math.max(44, r.h + 8), t: r.text, on: r === z.lost })));
+    o.on('keys', z.m.o.map((r) => ({ i: r.i, x: OX - 10, y: r.y - 4, w: OW + 20, h: Math.max(44, r.h + 8), t: r.text, on: r === z.lost })));
   }
 
   // 小屏。末世的纸片边上是毛的：多盖几个像素才盖得全第一个字；前面的引号、括号跟着一起盖
@@ -430,7 +436,7 @@ function Model(o) {
     z.st = 'over';
     const a = z.runs[0];
     const b = z.runs[z.runs.length - 1];
-    o.on('over', { at: { x: LX - 12, y: a.y - 16, w: TW + 24, h: b.y + b.h - a.y + 32 }, mine: z.one ? { y: z.cur.y - a.y, h: z.cur.h } : null, said: z.path.map((q) => ({ text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell, after: q.after })) });
+    o.on('over', { at: { x: OX - 12, y: a.y - 16, w: OW + 24, h: b.y + b.h - a.y + 32 }, mine: z.one ? { y: z.cur.y - a.y, h: z.cur.h } : null, said: z.path.map((q) => ({ text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell, after: q.after })) });
   }
 
   /** 走一帧，返回还要不要下一帧 */
@@ -462,4 +468,4 @@ function Model(o) {
   };
 }
 
-module.exports = { Model, pad, lines };
+module.exports = { Model, pad, penX, lines };

@@ -212,7 +212,7 @@ Component({
     _paper(c, v, from) {
       const p = this.properties, ctx = c && c.canvas.getContext('2d'); if (!ctx) return null;
       const f = this._f, k = sizeCanvas(c.canvas, f.w, f.h, f.dpr), clk = this._clk.frames(c.canvas);
-      const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal, this.data.dice), from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '', n: (v.data.options || []).length, foot: v.data.multi ? f.h - f.goTop + 14 : 0 });
+      const draw = opening({ kind: v.kind, look: p.look, C: palette(p.look, p.pal, this.data.dice), dice: this.data.dice, from, w: f.w, h: f.h, y0: f.qTop + this._qh, dpr: k, ctx, avoid: v.data.pool ? v.data.pool.join('') : '', n: (v.data.options || []).length, foot: v.data.multi ? f.h - f.goTop + 14 : 0 });
       return { clk, draw: (t) => { ctx.setTransform(k, 0, 0, k, 0, 0); return draw(t); }, free() { clk.free(); freeCanvas(c.canvas); } };
     },
     _enter() {
