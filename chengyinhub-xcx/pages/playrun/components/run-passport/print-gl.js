@@ -188,12 +188,18 @@ function toolPose(L, h) {
 /* ---------- 清点的东西：上页是这一趟的小票，下页是拍的照片和掷出的点数。没有的不出现，剩下的自己占满 ----------
    从网页 tally.js、badge.js 的 KEEPS 搬来。站名、线索、道具现在没有数据，那几样没搬 */
 const noise = (r, m) => { const N = Float32Array.from({ length: m * m }, r); return (x, y) => { const X = Math.floor(x), Y = Math.floor(y), f = sm(0, 1, x - X), e = sm(0, 1, y - Y), q = (i, j) => N[((j % m + m) % m) * m + (i % m + m) % m]; return (q(X, Y) * (1 - f) + q(X + 1, Y) * f) * (1 - e) + (q(X, Y + 1) * (1 - f) + q(X + 1, Y + 1) * f) * e; }; };
-const fill = (x, im, a, b, w, h) => { const k = Math.max(w / im.width, h / im.height), p = w / k, q = h / k; x.drawImage(im, (im.width - p) / 2, (im.height - q) / 2, p, q, a, b, w, h); };
+const fill = (x, im, a, b, w, h, z = 1) => { const k = Math.max(w / im.width, h / im.height) * z, p = w / k, q = h / k; x.drawImage(im, (im.width - p) / 2, (im.height - q) / 2, p, q, a, b, w, h); };
 // 影子烘进画布：z 是离纸几像素
 function cast(make, tone, c, D, z) { const k = z / .636, x0 = .46 * k, y0 = .62 * k, b = 1.5 + z * .85, m = Math.ceil((Math.max(x0, y0) + b * 2.4) * D), o = make(c.width + 2 * m, c.height + 2 * m), x = o.getContext('2d'); x.shadowColor = tone.shadow(.52 / (1 + z / 46)); x.shadowBlur = b * 1.6 * D; x.shadowOffsetX = x0 * D; x.shadowOffsetY = y0 * D; x.drawImage(c, m, m); freeCanvas(c); return { c: o, pad: m / D }; }
 // 一站的小票
-function stub(make, tone, shape, im, w, D, seed) { const c = make(w * D, w * 1.2 * D), x = c.getContext('2d'), r = random(seed), W = c.width, H = c.height, e = W * .1; x.fillStyle = tone.paper; shape(x, W, H); x.globalCompositeOperation = 'source-atop'; fill(x, im, e, e, W - 2 * e, H - e * 2); x.fillStyle = tone.wash; x.fillRect(e, e, W - 2 * e, H - e * 2);
+function stub(make, tone, shape, im, w, D, seed) { const c = make(w * D, w * 1.2 * D), x = c.getContext('2d'), r = random(seed), W = c.width, H = c.height, e = W * .1; x.fillStyle = tone.paper; shape(x, W, H); x.globalCompositeOperation = 'source-atop'; fill(x, im, e, e, W - 2 * e, H - e * 2); if (tone.letter && letter(make, im)) { /* 拉近一点，纸压深、字压黑，和白边分得开 */ fill(x, im, e, e, W - 2 * e, H - e * 2, 1.7); x.save(); x.globalCompositeOperation = 'multiply'; fill(x, im, e, e, W - 2 * e, H - e * 2, 1.7); x.fillStyle = tone.letter; x.fillRect(e, e, W - 2 * e, H - e * 2); x.restore(); } x.fillStyle = tone.wash; x.fillRect(e, e, W - 2 * e, H - e * 2);
   const d = x.getImageData(0, 0, W, H), f = noise(r, 128); for (let q = 0; q < W * H; q++) { const v = (f(q % W * .8, (q / W | 0) * .11) + f(q % W * .13, (q / W | 0) * .8) - 1) * 15 + (r() - .5) * 7; d.data[q * 4] += v; d.data[q * 4 + 1] += v; d.data[q * 4 + 2] += v; } x.putImageData(d, 0, 0); return c; }
+// 照片：米白边的一张
+function photo(make, tone, W, k, im, w, h) { const b = W * .025, c = make(w * k, h * k), x = c.getContext('2d'); x.scale(c.width / w, c.height / h); x.fillStyle = tone.white; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; fill(x, im, b, b, w - b * 2, h - b * 2); x.lineWidth = .5; x.strokeStyle = tone.line; x.strokeRect(b, b, w - b * 2, h - b * 2); return c; }
+// 贴纸：成品图自己带着卷角和影子，照原来的比例放
+function stick({ Z: { W }, make, S }, im) { const w = 97, h = w * im.height / im.width, big = (D) => { const c = make(w * D, h * D); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c; }; return { c: big(S * 1.5), id: 'sticker', name: '贴纸', x: Math.min(.85 * W, W - w * .5), y: Math.min(-.19 * W, -w * .64), w, h, r: -6 * RAD, t: 2010, big }; }
+// 整张都是字的信纸：很亮，又没什么起伏
+function letter(make, im) { const c = make(12, 12), x = c.getContext('2d'); x.drawImage(im, 0, 0, 12, 12); const d = x.getImageData(0, 0, 12, 12).data; let s = 0, q = 0; for (let i = 0; i < 576; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3; s += l; q += l * l; } s /= 144; freeCanvas(c); return s > 150 && Math.sqrt(Math.max(0, q / 144 - s * s)) < 24; }
 // 拍的照片，方的一张里留着四边
 function snap(make, tone, im, n) { n = Math.round(n); const c = make(n, n), x = c.getContext('2d'), W = n * .8, H = n * .94, a = (n - W) / 2, b = (n - H) / 2, e = W * .055; x.fillStyle = tone.white; x.fillRect(a, b, W, H); fill(x, im, a + e, b + e, W - 2 * e, H - e * 4.2); return c; }
 // 掷出的点数：盖上去的一枚小印
@@ -224,6 +230,7 @@ function layout({ w, h, stubs, snaps, dice, seed }) {
 
 /* ---------- 时刻 → 画什么。都是 t 的算式，同一个 t 画出来一模一样 ---------- */
 const { pass: PASS, press: PRESS, tally: TALLY, home: HOME } = TIMES;
+const SETTLED = 1680;                               // 盖完章几点起一动不动
 const LIFT_AT = PRESS.hit + 80, TK = 1 / 3;         // 章只有印的三分之一大，不挡画面
 // 从半空落下来：影子一直在它要落的地方，越落越快，碰到桌面顿一下。[x, y, 弧度, 高]
 const falling = (t) => { const u = cl((t - PASS.shade) / (PASS.land - PASS.shade)), v = 1 - u * u, g = t - PASS.land; return [-250 * v, -500 * v, -.16 * v + (g > 0 ? .006 * Math.exp(-g / 40) * Math.sin(g / 14) : 0), g > 0 ? (g < 90 ? 4.5 * Math.sin(g / 90 * Math.PI) : 0) : 600 * v]; };
@@ -300,14 +307,14 @@ async function book(o, X) {
       const r = draw(q); if (o.backdrop) return r;
       const t = E.blank(1, 1); E.bind(0, t); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, ...E.size, 0); held.forEach((v) => E.drop(v.t)); held.clear(); held.set(key, { t, r }); return r;
     };
-    const flat = { t: TOP, k: 0 }, CALM = 1700;
+    const flat = { t: TOP, k: 0 }, { calm } = X; // calm：清点那一段从几点起书就不动了
     const scene = (name, t) => {
       if (name === 'pass') { if (t < PASS.open[0]) { const c = fallCam(t, Z, F); draw({ ...X.open(0), ...c }); return; } draw(X.open(t)); drawDust(X.dust && X.dust('pass', t, B)); return; }
       if (name === 'press') {
-        const p = pressing(t); if (t < PRESS.hit) still('wait', X.press(t, p.o, p.g, B)); else if (t < CALM - 20) draw(X.press(t, p.o, p.g, B)); else draw({});
+        const p = pressing(t); if (t < PRESS.hit) still('wait', X.press(t, p.o, p.g, B)); else if (t < SETTLED) draw(X.press(t, p.o, p.g, B)); else draw({});
         drawTool(p); drawDust(X.dust && X.dust('press', t, B)); return;
       }
-      if (name === 'tally') { const q = X.tune('tally', t, { leaf: turning(t, H) }, B); if (t < CALM) { draw({ ...q, lay: lying(things, t) }); return; } const r = still('tally', { leaf: flat }); E.over(); E.bind(1, E.fo); r.bits(1, { ...r.lo, uLf: [TOP * RAD, 0, 1, 0], uF: [-1, 1, 0], uF_low: 0, uA: new Float32Array(8), uO: NIL }, 1, -1, lying(things, t)); r.bits(1, r.lo, 0, 1, lying(things, t)); return; }
+      if (name === 'tally') { const q = X.tune('tally', t, { leaf: turning(t, H) }, B); if (t < calm) { draw({ ...q, lay: lying(things, t) }); return; } const r = still('tally', { leaf: flat }); E.over(); E.bind(1, E.fo); r.bits(1, { ...r.lo, uLf: [TOP * RAD, 0, 1, 0], uF: [-1, 1, 0], uF_low: 0, uA: new Float32Array(8), uO: NIL }, 1, -1, lying(things, t)); r.bits(1, r.lo, 0, 1, lying(things, t)); return; }
       if (t >= HOME.gone) { gl.clearColor(.02, .02, .02, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
       const c = closing(t, Z, F); draw(X.tune('home', t, { ...c, lay: c.a < 120 ? lying(things, 1e9) : null }, B));
     };
@@ -322,4 +329,4 @@ async function book(o, X) {
   } catch (e) { E.off(); throw e; }
 }
 
-module.exports = { book, layout, falling, pressing, closing, turning, lying, ticket, slope, seg, sway: jolt, cardMesh, LIB, FALL, TOP, SPAN, tool: { FOOT, slab: slabOf, lathe, wood, brass, ns, fb }, print: { fill } };
+module.exports = { book, layout, falling, pressing, closing, turning, lying, ticket, slope, seg, sway: jolt, cardMesh, LIB, FALL, TOP, SPAN, tool: { FOOT, slab: slabOf, lathe, wood, brass, ns, fb }, print: { photo, stick } };

@@ -1,7 +1,7 @@
 // 末世那本用二维画布画的：两色没对准的底纹、骰子压印、字、印、旧照片、胶带、回形针、漏版的封面、铁章的形状。
 // 从网页 book-survival.js（ca7b768c）搬来。江、街、红铅笔的路线没搬：没有街道数据
 const { HEX, RAD, SEAL, fat, die, paw, words, code, random, mix: mx, smooth: sm } = require('./kit.js');
-const { tool: { FOOT, slab, lathe, brass, ns, fb }, print: { fill } } = require('./print-gl.js');
+const { tool: { FOOT, slab, lathe, brass, ns, fb } } = require('./print-gl.js');
 const tone = require('../../skins/passport-survival.js');
 
 const TAU = Math.PI * 2;
@@ -45,9 +45,6 @@ function pinch(x, W, H, dice, D) {
 function letters(x, W, H, trip, D) { pinch(x, W, H, trip.dice, D); words(x, W, H, trip, tone.ink); code(x, W, H, trip, tone.ink); x.globalAlpha = .5; code(x, W, H, trip, tone.ink); x.globalAlpha = 1; }
 
 /* ---------- 贴上去的：照片旧了，胶带黄了，回形针锈了 ---------- */
-function photo(make, W, k, im, w, h) {
-  const b = W * .025, c = make(w * k, h * k), x = c.getContext('2d'); x.scale(c.width / w, c.height / h); x.fillStyle = tone.print.white; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; fill(x, im, b, b, w - b * 2, h - b * 2); x.lineWidth = .5; x.strokeStyle = tone.print.line; x.strokeRect(b, b, w - b * 2, h - b * 2); return c;
-}
 function old(c, W, k, R) {
   const x = c.getContext('2d'), w = c.width / k, h = c.height / k, T = tone.old; x.save(); x.setTransform(k, 0, 0, k, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = T.wash; x.fillRect(0, 0, w, h); let g = x.createLinearGradient(0, 0, w * .4, h); T.fade.forEach((q, i) => g.addColorStop(i, q)); x.fillStyle = g; x.fillRect(0, 0, w, h);
   x.globalCompositeOperation = 'source-over'; x.lineCap = x.lineJoin = 'round';
@@ -116,4 +113,4 @@ function stamper() {
   ];
 }
 
-module.exports = { plates, marks, letters, photo, old, tape, clip, stencil, pinned, plaque, stamper };
+module.exports = { plates, marks, letters, old, tape, clip, stencil, pinned, plaque, stamper };

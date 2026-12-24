@@ -2,7 +2,7 @@
 // 从网页 book-survival.js（ca7b768c）搬来，不碰 wx
 const { SEAL, SHOT, RAD, clamp: cl, mix: mx, smooth: sm, random, pose, fold } = require('./kit.js');
 const { pass: PASS, press: PRESS, tally: TALLY } = require('./times.js');
-const { book, seg } = require('./print-gl.js');
+const { book, seg, print: { photo, stick } } = require('./print-gl.js');
 const { PAPER, PAPER2, HOLE, CLOTH, TIN, FS } = require('./survival-gl.js');
 const P = require('./survival-paint.js');
 const { draw: seal } = require('./stamp.js');
@@ -47,11 +47,11 @@ async function paint(E, B, { trip, sticker }) {
 
   // 照片、胶带、回形针。n 记着随机数用到第几个，放大重画时裂纹还在原处
   let n = 0; const R0 = random(seed + 9), R = () => { n += 1; return R0(); };
-  photos.forEach((im, i) => { const q = SHOT[i], a = q.w * W, b = q.q * W, from = n, draw = (D, r) => P.old(P.photo(make, W, D, im, a, b), W, D, r); B.cards.push({ c: draw(k, R), id: 'photo' + i, name: '照片', print: 1, x: q.x * W, y: q.y * W, w: a, h: b, r: q.r * RAD, t: 1400 + i * 170, big: (D) => { const r = random(seed + 9); for (let j = 0; j < from; j++) r(); return draw(D, r); } }); });
+  photos.forEach((im, i) => { const q = SHOT[i], a = q.w * W, b = q.q * W, from = n, draw = (D, r) => P.old(photo(make, tone.print, W, D, im, a, b), W, D, r); B.cards.push({ c: draw(k, R), id: 'photo' + i, name: '照片', print: 1, x: q.x * W, y: q.y * W, w: a, h: b, r: q.r * RAD, t: 1400 + i * 170, big: (D) => { const r = random(seed + 9); for (let j = 0; j < from; j++) r(); return draw(D, r); } }); });
   const pin = (o, of, a, b, r, t) => B.cards.push({ c: o.c, of, x: a * W, y: b * W, w: o.w, h: o.h, r: r * RAD, t });
   if (photos[0]) { pin(P.tape(make, k, W * .150, W * .046, R), 'photo0', SHOT[0].x - .170, SHOT[0].y - .217, -44, 1700); pin(P.tape(make, k, W * .140, W * .046, R), 'photo0', SHOT[0].x + .178, SHOT[0].y + .233, -40, 1770); }
   if (photos[1]) pin(P.clip(make, W, k), 'photo1', SHOT[1].x - .110, SHOT[1].y - .222, 2, 1850);
-  if (sticker) { const a = 97, b = a * sticker.height / sticker.width, draw = (D) => { const q = make(a * D, b * D); q.getContext('2d').drawImage(sticker, 0, 0, q.width, q.height); return q; }; B.cards.push({ c: draw(S * 1.5), id: 'sticker', name: '贴纸', x: Math.min(.85 * W, W - a * .5), y: Math.min(-.19 * W, -a * .64), w: a, h: b, r: -6 * RAD, t: 2010, big: draw }); }
+  if (sticker) B.cards.push(stick(B, sticker));
   lap('照片');
 }
 
@@ -112,6 +112,6 @@ function dust(name, t, B) {
 }
 
 const when = (s) => Math.round(PASS.open[0] + s / END * (PASS.open[1] - PASS.open[0]));
-const X = { fs: FS, soft: 1, tone, SH: tone.shell, PG: tone.block, shade: tone.shade, shadeStops: tone.shadeStops, REST, paint, light, card, open, press, tune, dust, tool: P.stamper, stub: P.plaque, bag: P.pinned, cues: [[when(FLAT), 'snap'], [when(1570), 'tick'], [when(1740), 'tick']] };
+const X = { fs: FS, soft: 1, tone, SH: tone.shell, PG: tone.block, shade: tone.shade, shadeStops: tone.shadeStops, REST, paint, light, card, open, press, tune, dust, tool: P.stamper, stub: P.plaque, bag: P.pinned, calm: CALM, cues: [[when(FLAT), 'snap'], [when(1570), 'tick'], [when(1740), 'tick']] };
 
 module.exports = { open: (o) => book(o, X), at: open, sway, clock, swing };
