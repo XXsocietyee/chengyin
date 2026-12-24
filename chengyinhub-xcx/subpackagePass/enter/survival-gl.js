@@ -32,4 +32,14 @@ function into(G, t, w, h, deep, fn) {
 }
 /* 满屏一块，aP 是 -1 到 1 */
 function quad(G) { const {gl} = G; gl.bindBuffer(gl.ARRAY_BUFFER, G.fq || (G.fq = buffer(G, gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])))); [1, 2, 3].forEach(i => gl.disableVertexAttribArray(i)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-module.exports = {clamp, mix, IO, E, sg, P, rng, prog, buffer, tex, into, quad};
+/* 阿蓬那张大图一次传上去，换一格就在显卡里抄一格，不用再画到二维画布上、读回来、传上去。at 是那一格在 n 见方里的 [左, 上, 宽, 高]，从左上角算；画出来头朝上还是朝下和直接传画布一样 */
+function sheets(G, img, q, n, at) {
+  const {gl} = G, m = gl.getParameter(gl.MAX_TEXTURE_SIZE); if (!(img && img.width <= m && img.height <= m && q.w > 0 && img.height >= q.h * Math.ceil(q.frames / q.cols) - 1)) return null;
+  const one = {gl, trash: G.trash, bytes: 0}, t = tex(one, 15, img, {pre: 1}), W = img.width, H = img.height, p = prog(G, 'attribute vec2 aP;varying vec2 vU;uniform vec4 uC;void main(){vU=mix(uC.xy,uC.zw,aP*.5+.5);gl_Position=vec4(aP,0.,1.);}', 'precision highp float;varying vec2 vU;uniform sampler2D uS;void main(){gl_FragColor=texture2D(uS,vU);}', ['aP'], '阿蓬');
+  return (to, f) => {
+    const x = f % q.cols * q.w, y = (f / q.cols | 0) * q.h; gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, t);
+    if (G.cut) gl.disable(gl.SCISSOR_TEST); into(G, to, n, n, false, () => { gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.clear(gl.COLOR_BUFFER_BIT); gl.viewport(...at.map(Math.round)); gl.useProgram(p); gl.uniform1i(p.u.uS, 15); gl.uniform4f(p.u.uC, (x + .5) / W, (y + .5) / H, (x + q.w - .5) / W, (y + q.h - .5) / H); quad(G); });
+    /* 画路的时候这几样都是开着的，放回去 */ if (G.cut) gl.enable(gl.SCISSOR_TEST); gl.enable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+  };
+}
+module.exports = {sheets, clamp, mix, IO, E, sg, P, rng, prog, buffer, tex, into, quad};
