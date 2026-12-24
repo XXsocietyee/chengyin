@@ -28,3 +28,21 @@
 4. 恢复球地上的心：现在四套都是一圈空心线（虚线、绳子、灯管），业主说了两次要实心。换成 `run-points/engine/solid.js` 那颗心：没点亮时是同一颗实心、压到三成亮，撞到就整颗亮起来、胀一下。顶上那排空心心换成 `run-hp`（`dice/dg-hp`）那一颗加「HP 0/5」。那句改「没 HP 了。摇一摇，撞回来！」。飞的球也要实在的一颗，四套材质各按各的。
 5. 每个能点的地方都有按下的样子，看不见的层不吃点击，写测试。
 草稿 PR 目标 `dice/m4-w`。
+
+---
+# 统一倍数已经有了，照它用（组长转 base 的话）
+
+从 `dice/sharp`（#875）取 `utils/canvas-scale.js` 和它带的 `pages/playrun/core/canvas.js`、`tests/playrun/sharp/`，把那支合进来，别自己再写一份。掷骰分包里从 `core/canvas.js` 取，同名：
+- `stillScale(宽, 高)`：停住的画面、图片、写进贴图里的字。3 倍屏就是 3。
+- `moveScale(宽, 高)`：在动的画布。现在 2.4，跟不上降到 2。
+- `pace(降了叫谁)`：在动的画布每画一格叫 `frame(毫秒)`，停下叫 `rest()`。不到 50 帧自动降并叫你，你按 `moveScale` 重设大小再画。
+- `sizeCanvas(画布, 宽, 高, 0, true)`：停住的。
+- 画布倍数和贴图倍数分开：画布用 moveScale，贴图用 stillScale。纸边、笔画的单位别跟着倍数变，否则变细。
+- 换好的从 `tests/playrun/sharp/left.json` 划掉。新写死 2 倍或 1365 会红。
+- 画布一边能到 4096，整屏放得下，**不用**裁成一段来回换。
+
+拖动的写法和「60 下拖动」的测试在 `dice/drag`（#872，1f1f14aa）：普通页面 wxs，Skyline 用 worklet。直接拿来用，不另写。
+反应速度的统一做法 `utils/act.js` 在 `dice/tap-core`，还没好；没好之前照 fast.md 自己接，留一处好换。
+骰子大小 33% 和透视归 base 的 `dice/die-size`，你别改骰子大小。
+
+改完把这个文件从自己的分支根目录删掉。
