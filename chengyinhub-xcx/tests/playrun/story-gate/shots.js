@@ -21,10 +21,11 @@ function states(STATES, z) {
     }
   }
   const shot = (what, back) => ({ prep: prep(back), async mini(m) {
-    if (back) await m.ev(() => { const g = window.wx.getStorageSync; window.wx.getStorageSync = (k) => (/^cy_story_resume:.*:r(\d+)$/.test(k) ? Object.assign({ runId: /:r(\d+)$/.exec(k)[1], intro: true, gates: ['701'], pos: { chapterId: '701', i: 1, nodeId: '' }, openNodeId: '9001', owe: '9001', startChoice: { startMode: 'DESK' }, mine: { 9001: { img: 'https://shot.test/' + 'boat.jpg', echo: { look: '', pal: '', misses: 0, clean: true }, said: { lines: ['就是这张船票。'], images: [], remember: '' } } } }, g.call(window.wx, k) || {}) : g.call(window.wx, k)) })
+    if (back) await m.ev((o) => { window.__back = o }, { intro: true, gates: ['701'], pos: { chapterId: '701', i: 1, nodeId: '' }, openNodeId: '9001', owe: '9001', startChoice: { startMode: 'DESK' }, mine: { 9001: { img: 'https://shot.test/assets/sample/radio.jpg', echo: { look: '', pal: '', misses: 0, clean: true }, said: { lines: ['就是这张船票。'], images: [], remember: '' } } } })   // 这台手机上次记下的
     await m.until("d.dice.scene === 'story' && d.chapterFull && d.nextNode", '进故事'); await m.adv(2600, 32); if (await m.is('d.chapterGate.show')) await m.ev(() => window.M7N.self.continueChapterGate())
     await m.until("!d.chapterGate.show && d.order === 'read'", '翻开这一章'); await m.adv(6000, 32)
-    await m.ev(() => { const M = window.M7N, e = document.querySelector('#phone .chfull__scroll'); M.self.setData({ paraLimit: 99 }); e.scrollTop = 1e6; e.dispatchEvent(new Event('scroll')) }); await m.adv(2500, 32); await m.ev(() => { document.querySelector('#phone .chfull__scroll').scrollTop = 1e6 }); await m.adv(1200, 32); await m.ev(() => window.SHOT.run(0))
+    await m.ev(() => { const M = window.M7N, e = document.querySelector('#phone .chfull__scroll'); M.self.setData({ paraLimit: 99 }); e.scrollTop = 1e6; e.dispatchEvent(new Event('scroll')) }); await m.adv(2500, 32); await m.ev(() => { document.querySelector('#phone .chfull__scroll').scrollTop = 1e6 }); await m.adv(1200, 32)
+    await m.ev((u) => { const s = window.M7N.self; if (s.data.dice.at) s.setData({ 'dice.obj': u }) }, 'https://shot.test/assets/sample/clock.jpg'); await m.adv(300, 32); await m.ev(() => window.SHOT.run(0))   // 小物件的图在线上，截图台取不到：拿一张样例图占那个位置
     const look = await m.ev(() => (/look--(\w+)/.exec(window.M7N.self.data.lookClass) || [])[1])
     // 白底深字的按钮：字上有没有影，按浏览器算出来的说；小物件压没压到字和按钮
     console.log(what, look, W, N, JSON.stringify(await m.ev(() => { const q = (s) => [...document.querySelectorAll('#phone .chfull__scroll ' + s)], r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round) }, o = q('.dice-obj')[0], d = window.M7N.self.data
@@ -34,4 +35,6 @@ function states(STATES, z) {
   } })
   STATES.去起点 = shot('去起点'); STATES.重进 = shot('重进', true)
 }
-module.exports = { states, H, wx: 'getLocation: (o) => reply(o, 1, { latitude: 31.2, longitude: 121.4, accuracy: 10 })' }
+// 本机存储自己管一份：重进那一屏要带着上次存的
+const STORE = "getStorageSync: (k) => { const S = window.__st = window.__st || {}, m = /^cy_story_resume:.*:r(\\d+)$/.exec(k), v = k in S ? JSON.parse(S[k]) : ''; return m && window.__back ? Object.assign({ runId: m[1] }, window.__back, v || {}) : v }, setStorageSync: (k, v) => { (window.__st = window.__st || {})[k] = JSON.stringify(v) }, removeStorageSync: (k) => { delete (window.__st || {})[k] }, "
+module.exports = { states, H, wx: STORE + 'getLocation: (o) => reply(o, 1, { latitude: 31.2, longitude: 121.4, accuracy: 10 })' }
