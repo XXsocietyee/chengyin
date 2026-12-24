@@ -740,6 +740,12 @@ function createModel(o) {
     }
   }
 
+  if (o.kept && !(o.receipt && o.receipt.all)) {
+    // 接着上次划：判对的几类听服务器的；整份才判的，本机记着
+    const ids = (m) => data.items.reduce((r, q) => { if (m && m[q.id]) r[q.id] = m[q.id]; return r; }, {});
+    if (!data.step) placed = Object.assign(ids(o.kept.placed), placed);
+    Object.keys(o.kept.lines || {}).forEach((k) => { memo[k] = ids(o.kept.lines[k]); });
+  }
   build(resumeRound(), o.now ? o.now() : 0);
   if (rec.all) finish();
   else rest();
@@ -763,9 +769,16 @@ function createModel(o) {
   // 箱名那条的上沿，页面像素：外壳的提示底板不许盖过这里
   const keep = () => Math.round(G.L.top + (pins() ? -4 : 14));
 
+  // 划到哪了：整份才判的带上已经收走的几类，再加这一轮每条在哪边
+  function kept() {
+    const lines = Object.assign({}, memo);
+    if (G.ph !== 'final' && G.ph !== 'done') { lines[G.round] = {}; rows().forEach((r) => { if (r.side) lines[G.round][r.id] = r.side; }); }
+    return { placed: data.step ? {} : Object.assign({}, placed), lines };
+  }
+
   return {
     get G() { return G; },
-    keep,
+    keep, kept,
     down, move, up, tap, hits, pins, demo, undemo, receive, waiting, finish, step,
     look(l, f) { look = l; face = f; },
     still(on) { rm = !!on; },
