@@ -25,8 +25,8 @@ function createPoints(o) {
   const words = k => line(k, p.data, { pet: p.pet, petName: p.petName });
   /* 把手：x 是它的位置，dx 是示范时晃开多少、手里拿着时偏开多少 */
   const knobs = () => lay.knobs(v).map((x, j) => ({ x: n2(x), dx: n2(hold && hold.j === j ? hx - x : sway[j]) }));
-  /* 画布只要下半屏：骰子炸开、落下来都在里面，两倍像素也不超过微信的上限 */
-  const room = () => ({ top: Math.max(0, view.H - 682), tall: Math.min(682, view.H) });
+  /* 画布只要下面 580：骰子炸开、落下来、散掉都在里面，最高的还差 48（test/points.test.js 量着） */
+  const room = () => ({ top: Math.max(0, view.H - 580), tall: Math.min(580, view.H) });
   const can = k => !D.same(v, D.add(v, k, caps));
   const cols = q => { const at = lay.heads(v); return D.KS.map((k, i) => ({ k, name: words(k), n: q[k], x: n2(at[i]), max: !can(k), off: st === 'pour' && !q[k], zero: st !== 'pour' && !q[k] })); };
   const cells = () => Array.from({ length: N }, (_, i) => ({ id: i, k: i < v.hp ? 'hp' : i < v.hp + v.sta ? 'sta' : 'luck', x: n2(lay.mid(i, v)) }));

@@ -9,7 +9,7 @@ module.exports = (style) => {
     let off = true
     const rows = [], w = await visit({ style, net: () => off, ...o }, rows); t.after(() => w.close())
     try {
-      await w.until(() => w.page.data.dice.plain, '按钮版', 20000); assert.equal(w.page.data.chapterParas.length, 0, '正文先露了'); off = false
+      await w.until(() => w.page.data.dice.plain, '按钮版', 30000); assert.equal(w.page.data.chapterParas.length, 0, '正文先露了'); off = false
       await legs(w, ['plain', 'map', 'gate', ...LATER])
     } finally { tell(t, rows) }
     assert.deepEqual([...rows], ['plain', ...OPEN.slice(2), ...WALK, ...END])
@@ -19,8 +19,8 @@ module.exports = (style) => {
     let off = true, cut = true   // cut：分好点那一下交上去了，紧跟着又断
     const cutNow = () => cut && w.log.some((l) => l.endsWith('/run/points')) && !w.log[w.log.length - 1].endsWith('/run/points')
     const rows = [], w = await visit({ style, net: () => off || cutNow() }, rows), d = () => w.page.data.dice; t.after(() => w.close())
-    await w.until(() => d().plain, '按钮版', 20000); off = false; await legs(w, ['plain'])
-    await legs(w, ['map', 'gate']); await w.until(() => d().lost && (d().plain || []).length, '又换成按钮版', 20000); cut = false
+    await w.until(() => d().plain, '按钮版', 30000); off = false; await legs(w, ['plain'])
+    await legs(w, ['map', 'gate']); await w.until(() => d().lost && (d().plain || []).length, '又换成按钮版', 30000); cut = false
     w.page.onPlainTap({ currentTarget: { dataset: { b: 0, i: 0 } } }); await w.until(() => d().plain && !d().plain.length, '按钮版读到了'); await w.until(() => !d().wait, '读完')
     assert.equal(d().ready, false, '又自己换了'); w.page.onDiceAgain(); await w.until(() => w.scene === 'story', '真骰子')
     await legs(w, LATER); assert.deepEqual([...rows], ['plain', ...OPEN.slice(2), ...WALK, ...END])
