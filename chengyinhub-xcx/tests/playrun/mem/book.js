@@ -78,11 +78,11 @@ function createBook() {
 
   /* ---------- 画布 ---------- */
   function canvas(o, by) {
-    let w = px(o.width), h = px(o.height), pen = null, kind = '', deep = 9
+    let w = px(o.width), h = px(o.height), pen = null, kind = '', deep = 1
     const rec = { what: o.node ? '画布' : '离屏画布', by: by || where(), bytes: 0, size: '' }
     const c = {
       get width() { return w }, set width(v) { w = px(v); set() }, get height() { return h }, set height(v) { h = px(v); set() },
-      getContext(t, q) { if (kind && kind !== t) return null; if (!kind && t === 'webgl' && q && q.antialias === false) { deep = 3; kind = t; set() } kind = t; if (o.type === 'webgl' ? t !== 'webgl' : t !== '2d') return null; pen = pen || (t === 'webgl' ? pen3d(c, rec.by) : pen2d(c, rec.by)); return pen },
+      getContext(t, q) { if (kind && kind !== t) return null; if (!kind && t === 'webgl' && o.type === 'webgl') { deep = q && q.antialias === false ? 3 : 9; set() } kind = t; if (o.type === 'webgl' ? t !== 'webgl' : t !== '2d') return null; pen = pen || (t === 'webgl' ? pen3d(c, rec.by) : pen2d(c, rec.by)); return pen },
       createImage: () => image(where()), toDataURL: () => 'data:image/png;base64,AAA',
       requestAnimationFrame: (f) => setTimeout(() => f(Date.now()), 16), cancelAnimationFrame: (i) => clearTimeout(i),
     }
