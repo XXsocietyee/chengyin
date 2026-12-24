@@ -39,6 +39,7 @@ function createScene(o) {
   let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
   let jobs = [], wait = {}, bub = null, lt = now(), last = '', buf = null, was = null, ver = 0, stepped = null;
 
+  let dice = [], rolled = '';   // 台上的骰子，场景图上的影、光、倒影照它画
   let tight = false, eye = null, far = 0; const plain = () => reduced || tight;   // eye：镜头往前压 dz、往旁边挪 dx
 
   /* ---- 钟 ---- */
@@ -170,6 +171,7 @@ function createScene(o) {
     const part = things.split(grip || toss ? 99 : r.near); if (!away) { const p = spot(), q = L.toLand(v, p), h = s.body.hop + r.up, k = clamp(1 - h * 5 / 9, .45, 1) * r.tall / L.pxAt(v, q.d); if (T.kind === 'pic') { if (!sink) pic.tread(x, v, T, { x: r.x, y: r.y, tall: r.tall, up: h }, q, castBuf(r), rise); } else if (T.kind !== 'space' && !sink) fx.shadow(x, v, q, q.d, .62 * k, .27 * k, T, .55); }
     x.restore();
     const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim || tint.gain), m = need && petBuf(r); if (m && T.kind === 'pic') pic.mirror(x, v, T, r, s.body.hop + r.up, m, wetPic(), scale, reduced ? 0 : sec, eye, rise);
+    if (T.kind === 'pic' && dice.length) pic.dice(x, v, T, dice, wetPic(), scale, reduced ? 0 : sec, eye, rise);
     if (T.live && !reduced) pic.live(x, v, T, sec, rise);
     things.paint(x, vt, part.back, 1);
     /* 网页的宠物是一张朝着镜头转的面片：站在边上时，靠外的脚低一点。头上的纸一起斜 */
@@ -229,6 +231,8 @@ function createScene(o) {
     /* 输赢那一层压暗到几分，纸本远处的城照它自己再补一点，见 paper.js */
     far(k) { k = Math.round(clamp(k || 0, 0, 1) * 200) / 200; if (k === far) return; far = k; if (T.kind === 'sheet') ver++; },
     slim() { tight = true; },
+    /* 台上现在有哪几颗骰子、压在哪、多亮，见 pic.js。只有场景图用 */
+    dice(a) { if (T.kind !== 'pic') return; const k = a.map(q => [q.x, q.y, q.cy, q.r].map(n => n.toFixed(1)) + ',' + q.up.toFixed(2) + ',' + q.lit.toFixed(2) + ',' + q.c + q.q.map(n => n.toFixed(2)) + q.t).join('|'); if (k === rolled) return; rolled = k; dice = a; ver++; },
     skin(l, p) { look = l; pal = p; dress(); }, setMode, setScale(k) { if (k === scale) return; scale = pad.k = k; ground.prepare(goal, T, scale); born = null; ver++; },
     setReduced(b) { reduced = !!b; actor.setReduced(b); body.setReduced(b); mover.setReduced(b); if (b) { fx.clear(); cam.s = cam.to; lag = lagV = 0; v = { ...goal }; if (off) { const f = off.end; off = null; f(); } } ver++; },
     resize(w, h) { if (w === W && h === H) return; W = w; H = h; goal = seat(); v = { ...goal }; mover.setView(goal); light = null; fx.free(); ground.prepare(goal, T, scale); born = null; ver++; lay(); },

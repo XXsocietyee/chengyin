@@ -18,7 +18,7 @@ for pal in ('default','red','yellow','blue','white'):
     c.resize((20,44),Image.LANCZOS).save(f'{bag}/{look}-{pal}.jpg',quality=64,optimize=True)
 def tone(pal):   # 故事底头顶那一条、地平线那一片的平均色：顶栏淡影和 Skyline 盖字用
     i=Image.open(f'{src}/story-{pal}.webp').convert('RGB'); return [list(i.crop((90,int(2712*a),1310,int(2712*b))).resize((1,1),Image.BOX).getpixel((0,0))) for a,b in ((.055,.125),(.2,.5))]
-m=Image.open(src+'/mask.webp').convert('L').resize((175,388),Image.LANCZOS)
-if m.getextrema()[1]>40:
+m=os.path.exists(src+'/mask.webp') and Image.open(src+'/mask.webp').convert('L').resize((175,388),Image.LANCZOS)   # 星尘没有湿的地方
+if m:
     a=Image.new('RGBA',m.size,(255,255,255,0)); a.putalpha(m); a.save(f'{bag}/{look}-wet.webp',quality=10,alpha_quality=12,method=6)
 print(look,json.dumps({k:[' '.join(v)]+tone(k) for k,v in tab.items()}))
