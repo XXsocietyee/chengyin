@@ -23,3 +23,21 @@ test('路线地图：分完点露出来第一格就在动，布局先到、后�
   }
 })
 test('路线地图：没开掷骰的那一遍照旧，黑幕退了才动', () => { for (const early of [true, false]) assert.equal(fly({ chs: [], stats: [] }, early)._tl.T_BLACK, 417) })
+
+/* ---------- 护照最后那一格盖着真票夹 ---------- */
+let wallet; const G = {}, was = { getApp: global.getApp, Page: global.Page, wx: global.wx }
+global.getApp = () => ({ globalData: G, getImgUrl: (s) => s, getUserID: () => '7', getPageSize: () => 10, getTotalPage: (t, n) => Math.ceil(t / n), getRequestErrorMessage: (r, s) => s, sendRequest() {} })
+global.Page = (p) => { wallet = p }; global.wx = { getStorageSync: () => '', setStorageSync() {}, showToast() {} }
+require(path.join(X, 'subpackageMember/signup/index.js')); test.after(() => Object.assign(global, was))
+function land(t, pic = { path: 'p.jpg', title: '样例路线', at: Date.now() }) {
+  const vm = { ...wallet, data: structuredClone(wallet.data), setData(p, cb) { for (const [k, v] of Object.entries(p)) if (!/[.[]/.test(k)) this.data[k] = v; if (cb) cb() } }; ['_prefetchPlay', '_glassSync', '_lightStart', '_waitLogin', '_deckSend'].forEach((k) => { vm[k] = () => {} })
+  G.walletPic = pic; G.walletHand = { key: '_topic', owner: '7', at: Date.now(), row: { id: 31, ownerType: 1, ownerId: 4, registrationStatus: 2, paymentStatus: 2, clearState: 'CLEARED', topicCompleted: true, cmsTopic: { id: 4, name: '样例路线', imgUrl: 'a.jpg', productType: 1 } } }
+  vm._walletOwner = '7'; vm._topic = vm._activity = { list: [], state: 'loading' }; vm.takeHand(); return vm
+}
+test('换到票夹：护照最后那一格盖着，画布和左右两张都好了才淡掉；手一碰马上撤；不是这张票的不盖', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] }); const run = (ms) => { for (let i = 0; i < ms; i += 20) t.mock.timers.tick(20) }, vm = land(t); assert.equal(vm.data.handPic, 'p.jpg'); assert.equal(G.walletPic, null); assert.equal(vm._takeNudge(), false, '刚落稳的票不往旁边探')
+  run(3000); assert.equal(vm.data.handPic, 'p.jpg', '票还没读完，不撤'); Object.assign(vm, { _topic: { list: [], state: 'ready' }, _activity: { list: [], state: 'empty' }, _hand: null, _glass: { drawn: true, pending: 1, raf: false } }); vm.data.glassOn = true
+  run(600); assert.equal(vm.data.handPicOut, false, '左右两张的图还在路上'); vm._glass.pending = 0; run(300); assert.equal(vm.data.handPicOut, true); run(400); assert.equal(vm.data.handPic, '')
+  const a = land(t); a._glassPt = () => null; a.onGlassStart({ touches: [] }); assert.equal(a.data.handPic, ''); const b = land(t); run(9000); assert.equal(b.data.handPic, '', '最多盖 8 秒')
+  assert.equal(land(t, { path: 'p.jpg', title: '别的', at: Date.now() }).data.handPic, ''); assert.equal(land(t, null).data.handPic, '')
+})

@@ -20,8 +20,8 @@ function unfold(t, f, [su, cu], flip = T.pass.flip) {
   }
   const v = t < rest[0] ? cu : mix(cu, 1, u01(t, ...rest)); return { ...f(v), ...(v < su && { q: set.q, v: set.v }) };
 }
-// 票从底下升上来：dy 还差多少像素、rz 歪几度；around 票夹那一页别的东西出来几成
-function rising(t, sw, sh) { const { rise, side } = T.home, k = ticket(sw, sh), u = out3(u01(t, ...rise)); return { ...k, dy: (sh - k.y + 30) * (1 - u), rz: 3 * (1 - u), around: io(u01(t, ...side)) }; }
+// 票从底下升上来：dy 还差多少像素、rz 歪几度
+function rising(t, sw, sh) { const { rise } = T.home, k = ticket(sw, sh), u = out3(u01(t, ...rise)); return { ...k, dy: (sh - k.y + 30) * (1 - u), rz: 3 * (1 - u) }; }
 // 合上以后书退到那张票的背后：往哪挪、缩到多大。go 是退了几成
 function away(t, { sw, sh }, F) {
   const { shut, go: G } = T.home, go = io(u01(t, ...G)), k = ticket(sw, sh), s = mix(1, k.w / sw, go), g = t - shut, j = g > 0 ? Math.exp(-g / 75) : 0;

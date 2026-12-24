@@ -99,7 +99,7 @@ test('合上：封面盖到底，书最后停在票的后面', () => {
     assert.ok(Math.abs(S.closing(T.home.shut, z, F).a - 180) < 1e-9);
     const e = S.closing(T.home.go[1], z, F);
     assert.ok(Math.abs(F.shut[0] + e.mv.x) < w / 2 && F.shut[1] + e.mv.y + h / 2 > k.y && F.shut[1] + e.mv.y + h / 2 < k.y + k.h);
-    assert.equal(e.dark, 1);
+    assert.equal(e.dark, undefined, '桌面不先暗下去，直接化成票夹的底');
   }
 });
 

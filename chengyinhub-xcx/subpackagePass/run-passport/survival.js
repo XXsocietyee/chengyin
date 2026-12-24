@@ -214,7 +214,7 @@ async function start(o) {
   const wait = () => show(press(0, { mv: { x: 0, y: 0, k: 1 } }, -1, B));   // 等盖章和章还没碰到纸，书是同一个样子
   const card = lifter(gl, Z, o.make, o.ticket, o.dpr), ms = TIMES.long('survival', o.still); if (card) o.keep(card.off); o.lap('票'); await o.rest();
   if (live && !o.still && !o.once) { const r = now.rest = resting(E, Z, () => now.last, (m, u) => now.raw('desk', m, u, E.desk), () => { lowly(); return low; }); o.keep(r.off); now.calm = createCalm(gl, { size: E.size, desk: r.desk, ready: r.ready, settle: r.settle }); o.keep(now.calm.off); await o.rest(); }
-  const arrive = (t, al) => { if (card && t >= HOME.rise[0]) { const r = M.rise(t, Z.sw, Z.sh); card.draw({ y: r.y, rz: r.rz, s: 1, bg: r.side }, al); } };
+  const arrive = (t, al) => { if (card) card.wall(t, al); if (card && t >= HOME.rise[0]) { const r = M.rise(t, Z.sw, Z.sh); card.draw({ y: r.y, rz: r.rz, s: 1 }, al); } };
   const shot = (p) => { if (dead) return; kept = ''; back(p.clock == null ? TIMES.from.home : p.clock, 1e6); const q = open1({ ...p, first: -S, low: p.low - S, leaves: (p.leaves || []).map((l) => ({ ...l, i: l.i - S })) }, 1); show({ a: q.a, low: q.low, leaves: q.leaves, up: q.up, pins: 1, cast: q.cast, shade: q.shade, hide: p.hide && (p.hide.id || p.hide), lay: [...lying(now.all, p.items == null || p.items === Infinity ? TALLY.ms : p.items), ...now.pins], glow: p.glow }); };
   // 停在第 at 个跨页的样子（从书的第一张数），不给就是清点
   const stay = ({ at = S + last(), items } = {}, clock = 0) => shot({ a: LIFT, low: at, leaves: at ? [{ i: at - 1, t: TOP, k: 0, tw: 0, rest: true }] : [], cast: [0, 1, 0], shade: [0, 1, 0], clock, items });

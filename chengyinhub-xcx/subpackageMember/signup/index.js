@@ -71,6 +71,7 @@ Page({
     ticketList: [],
     imgOn: {}, imgBad: {}, currentSwiperTicket: 0, deckCmd: '', deckStrips: DECK_STRIPS, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // peek 卡带(位姿在 deck.wxs,不进 data)/ 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
     flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, // 2026-10-28 翻面入场码 + 开始游戏
+    handPic: '', handPicOut: false, // 护照最后那一格,盖着等画布
     glassWant: false, glassWait: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterShow: false, enterDim: false, enterPic: '', enterCut: false, enterGo: null, enterFar: false, enterWait: '', enterBar: 0, enterBox: null, enterAgain: false, // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
     walletState: 'loading', // loading | ready | error | login | empty —— 由两条支线的状态合成
     walletErrorMsg: '',
@@ -169,6 +170,8 @@ Page({
     this._topic = { list: [], state: 'loading', err: '' }; this._activity = { list: [], state: 'loading', err: '' }; if (this._seat) this._seat.read = false;   // 手上那几张是旧的,都要重读
     this._wantTopicId = this._focusId = ''; this._explicitFocus = false; this._entered = true;   // 卡已经在那里了,不再升一次
     this.setData({ focusState: '', focusError: '', ['imgOn.' + this._hand.wKey]: true });   // 封面护照刚画过,不再淡入一次
+    this._nudged = true;   // 刚落稳的票不再往旁边探一下,下次进来再探
+    this._picOn(h);
     this.rebuildTicketList();
     const t = (this.data.ticketList || [])[this.data.currentSwiperTicket], mine = this._hand;
     if (mine && t && t.wKey === mine.wKey) {   // 从现在起屏上就是这一张,等真的来了再换
@@ -176,6 +179,31 @@ Page({
       this._handTimer = setTimeout(() => { if (!this._unloaded && this._hand === mine && mine.show) { mine.show = null; this.rebuildTicketList(); } }, HAND_MS);
     }
     return true;
+  },
+  /* 护照最后那一格的图(run-passport/index.js 的 _poster)盖着票夹:画布、左右两张票在底下好了再淡掉,看不出换过。
+     手一碰、点了按钮马上撤;最多盖 HAND_MS */
+  _picOn(h) {
+    const p = appGlobal.walletPic; appGlobal.walletPic = null;
+    const name = ((h.row.cmsTopic || {}).name) || h.row.topicName;
+    if (!p || p.title !== name || Date.now() - p.at > HAND_MS || this.data.reduced) return;
+    const by = Date.now() + HAND_MS; let calm = 0;
+    this.setData({ handPic: p.path, handPicOut: false });
+    if (this._picTimer) clearTimeout(this._picTimer);
+    const look = () => {
+      if (this._unloaded || !this.data.handPic) return;
+      const g = this._glass, set = this.data.glassOn && !this.data.glassWait && g && !g.dead && g.drawn !== false && !g.pending && !g.raf && !(this._hand && this._hand.show) && (this._topic || {}).state !== 'loading' && (this._activity || {}).state !== 'loading';
+      calm = set ? calm + 1 : 0;
+      if (calm > 2 || Date.now() > by || this._glassFailed) { this._picOff(); return; }
+      this._picTimer = setTimeout(look, 60);
+    };
+    this._picTimer = setTimeout(look, 60);
+  },
+  _picOff(now) {
+    if (!this.data.handPic || (this.data.handPicOut && !now)) return;
+    clearTimeout(this._picTimer);
+    if (now) { this.setData({ handPic: '', handPicOut: false }); return; }
+    this.setData({ handPicOut: true });
+    this._picTimer = setTimeout(() => { if (!this._unloaded) this.setData({ handPic: '', handPicOut: false }); }, 340);
   },
   /* 演着进去、半路退出来的:票夹当时关了,现在是新开的一张。进去以前那张票还在内存里(subpackagePass/enter/wallet.js leave),先摆它,不出灰壳;断网也还是它。
      这一趟走完了才退的,按走完的写 */
@@ -258,7 +286,7 @@ Page({
   },
 
   onUnload() {
-    this._unloaded = true;
+    this._unloaded = true; if (this._picTimer) clearTimeout(this._picTimer);
     this._invalidateWalletRequests();
     this._gateTick(false); this._clearQrTimer(); if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
     if (this._glassAwayTimer) clearTimeout(this._glassAwayTimer); if (this._glassWaitTimer) clearTimeout(this._glassWaitTimer);
@@ -477,6 +505,7 @@ Page({
   /* 点开一张票。两种票的落点不同,由 kind 分流 —— 这就是合并列表之后
      唯一还需要区分两类票的地方。 */
   goTicket(e) {
+    this._picOff(true);
     const ds = e.currentTarget.dataset;
     const item = (this.data.ticketList || [])[ds.index];
     if (!item || this.data.entering || item.wLocked) return; // F13:即将开始 / 退款中的票不能点
@@ -964,7 +993,7 @@ Page({
     const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
     return t ? { x: t.x !== undefined ? t.x : t.clientX, y: t.y !== undefined ? t.y : t.clientY } : null;
   },
-  onGlassStart(e) { if (this._glass && e.touches && e.touches.length > 1) { this._glass.interrupt(); return; } const p = this._glassPt(e); if (p && this._glass && !this.data.entering) this._glass.touchStart(p.x, p.y, e.timeStamp); },
+  onGlassStart(e) { this._picOff(true); if (this._glass && e.touches && e.touches.length > 1) { this._glass.interrupt(); return; } const p = this._glassPt(e); if (p && this._glass && !this.data.entering) this._glass.touchStart(p.x, p.y, e.timeStamp); },
   onGlassMove(e) { const p = this._glassPt(e); if (p && this._glass) this._glass.touchMove(p.x, p.y, e.timeStamp); },
   onGlassEnd(e) { const p = this._glassPt(e); if (this._glass) this._glass.touchEnd(p ? p.x : 0, p ? p.y : 0, e.timeStamp, e.type === 'touchcancel'); },
   _bgTo(src) {

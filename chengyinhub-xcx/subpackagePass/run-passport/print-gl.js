@@ -262,7 +262,7 @@ const ticket = (w, h) => { const tw = Math.min(300, 300 * w / 390, (h - 248) / 1
 // 合上：封面越盖越快，碰到底弹起一点点，停住半拍再走。at 停在第几个跨页（0 是盖章，前面各站是负的，first 是最前面那个）就合在哪，不给就是盖章后面那一个
 function closing(t, Z, F, at, first = 0) {
   const c0 = seg(t, 0, HOME.shut), q = 1 - Math.pow(c0, 2.3) * (1.45 - .45 * c0), g = t - HOME.shut, j = jolt(t, HOME.shut, 75), a = mx(180, LIFT, q) - (g > 0 ? 2.2 * Math.sin(seg(g, 0, 150) * Math.PI) : 0), go = seg(t, ...HOME.go, io), k = ticket(Z.sw, Z.sh), s = mx(1, k.w / Z.sw, go);
-  return { q, v: 1 - seg(t, 0, HOME.shut + 40, io), a, go, drop: [0, 1, 2].map(() => [0, 1 - sm(12, 70, a)]), leaf: { t: 180 - a - .6, k: 0 }, ...(at != null && { low: at, leaves: at && at > first ? [{ i: at - 1, t: 180 - a - .6, k: 0, tw: 0 }] : [] }), dark: go, mv: { x: (k.x + k.w / 2 - Z.sw / 2 - F.shut[0]) * go, y: (k.y + k.h * .40 - Z.sh / 2 - F.shut[1] * s) * go + 8 * j * Math.cos(Math.max(0, g) / 26), k: s * (1 - .012 * j) } };
+  return { q, v: 1 - seg(t, 0, HOME.shut + 40, io), a, go, drop: [0, 1, 2].map(() => [0, 1 - sm(12, 70, a)]), leaf: { t: 180 - a - .6, k: 0 }, ...(at != null && { low: at, leaves: at && at > first ? [{ i: at - 1, t: 180 - a - .6, k: 0, tw: 0 }] : [] }), mv: { x: (k.x + k.w / 2 - Z.sw / 2 - F.shut[0]) * go, y: (k.y + k.h * .40 - Z.sh / 2 - F.shut[1] * s) * go + 8 * j * Math.cos(Math.max(0, g) / 26), k: s * (1 - .012 * j) } };
 }
 
 /* ---------- 一本书 ----------

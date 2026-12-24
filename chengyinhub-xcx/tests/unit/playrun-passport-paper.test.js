@@ -66,7 +66,7 @@ test('升上来的票停在现在这一页票夹的位置，背景到那时才�
   const css = require('node:fs').readFileSync(path.resolve(__dirname, '../../subpackageMember/signup/index.wxss'), 'utf8');
   assert.match(css, /\.deck \{[^}]*top: max\(calc\(50vh - 414rpx\), 290rpx\); height: 865rpx/); assert.match(css, /\.wc, \.wm \{[^}]*left: 86\.5rpx; width: 577rpx; height: 865rpx/); assert.match(css, /gbg \{ filter: blur\(120rpx\) saturate\(1\.2\); transform: scale\(1\.15\)/);
   for (const [w, h] of [[390, 844], [320, 568]]) {
-    const k = slot(w, h), a = rise(T.home.rise[0], h, k), z = rise(T.home.ms, h, k); assert.ok(k.y + a.y >= h); near(z.y, 0); near(z.rz, 0); near(z.s, 1); near(z.bg, 1); near(rise(T.home.gone, h, k).bg, 0);
+    const k = slot(w, h), a = rise(T.home.rise[0], h, k), z = rise(T.home.ms, h, k); assert.ok(k.y + a.y >= h); near(z.y, 0); near(z.rz, 0); near(z.s, 1);
     near(k.w, 577 * w / 750); near(k.y, Math.max(h / 2 - 414 * w / 750, 290 * w / 750));
   }
 });
