@@ -20,7 +20,7 @@ test('停稳那一刻三层的位置大小和掷骰那一屏的一模一样', as
 })
 test('图没到：先铺包里那张小的；到了淡进来，不是一下换掉', async () => {
   const a = open({ here: false }); await wait(); a.land.draw(1, null, 0); assert.equal(new Set(a.drew.map((d) => d[0])).size, 1); assert.equal(a.land.full, false)
-  const b = open(); await wait(); b.land.draw(1, null, 0); b.drew.length = 0; b.land.draw(1, null, b.EASE / 2); assert.ok(b.drew.some((d) => d[1] === 0.5))
+  const b = open(); await wait(); b.land.draw(1, null, 100); b.drew.length = 0; b.land.draw(1, null, 100 + b.EASE / 2); assert.ok(b.drew.some((d) => d[1] === 0.5))
 })
 test('这一套没有图：什么都不画；收掉以后贴图一张不剩，也不再画', async () => {
   const a = open({ set: false }); await wait(); a.land.draw(1, null, 0); assert.equal(a.drew.length, 0)
