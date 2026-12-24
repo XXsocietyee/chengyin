@@ -16,6 +16,12 @@ QROOT=../all node accuse.js                指认（要合进 dice/accuse）
 QROOT=../all node keys.js 键盘,排图        键盘来字、排序带图（要合进 dice/v-3）
 QROOT=../all QWH='[[320,568,253,0]]' node keys.js 几何   键盘弹起时匾盖住多少题面，一次只量一种屏
 QROOT=../qi node tap.js 320x568            浏览器里量能点的地方多大、有没有被盖住
+QROOT=../all node again.js                 次数用完点「重新来过」：题组件重没重开、旧进度带没带回来
+QROOT=../all node sortback.js              分类整份交错了、结果没回来就退出再进
+QROOT=../all node limit.js choice,image    限时，真故事页：不答、一亮就按、卡点交对、卡点交错
+QROOT=../all node retrycut.js choice       「重新来过」那一下断网，真故事页；末尾加 old 看旧面板
+QROOT=../all node petwait.js paper         宠物不来、不回话、被打断，外壳等不等
+QROOT=../all node --expose-gc swap.js      连点不同的题、来回开关：画布、定时器、内存
 ```
 
 - `qshell.js` 是底座：假时间、假画布、假服务器（判题用合同的 `rules.js`），外壳和题组件是真的。
