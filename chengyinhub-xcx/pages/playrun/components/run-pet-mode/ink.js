@@ -8,9 +8,12 @@ const INK = {
 };
 const NIGHT = { ...INK.paper, sky: '#1d1916', bg: '#2A1E12', ink: '#EADDBF', popc: '#4B3823', ctl: '#3A2A1A', acc: '#E0A15C', face: '#EADDBF' };   // ds-ok 纸本默认色
 const ink = (look, pal) => (lookOf(look) === 'paper' && pal && palOf(pal) === 'default' ? NIGHT : INK[lookOf(look)]);
+/* 顶栏的字直接压在场景图上：星尘的白是浅底，纸本的黄、蓝底偏深，这几色另给，对比都够 4.5 */
+const BAR = { 'stardust white': { bg: '#F5F6F8', ink: '#111318', popc: '#F5F6F8', acc: '#111318' }, 'paper yellow': { ink: '#1E140A' }, 'paper blue': { ink: '#080502' } };   // ds-ok 场景图上的字
+const bar = (look, pal) => ({ ...ink(look, pal), ...BAR[lookOf(look) + ' ' + palOf(pal)] });
 /* 同名的 --pr-* 只在这一屏里改写；--main、--on 是主按钮的底和字 */
 /* 进度条的底：同一个墨色，淡到两成多 */
 const faint = (c, a) => 'rgba(' + [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join() + ',' + a + ')';
 /* back：站在场景图上时，图露出来以前先是它的平均色 */
 const vars = (look, pal, back) => { const c = ink(look, pal); return 'background:rgb(' + back.join() + ')' + ';' + ['sky', 'bg', 'ink', 'popc', 'ctl', 'acc'].map(k => '--pr-' + k + ':' + c[k]).join(';') + ';--pip:' + (c.pip || c.ink) + ';--bar:' + faint(c.pip || c.ink, c.pip ? .2 : .22) + ';--main:' + c.main + ';--on:' + c.on; };
-module.exports = { ink, vars };
+module.exports = { ink, bar, vars };

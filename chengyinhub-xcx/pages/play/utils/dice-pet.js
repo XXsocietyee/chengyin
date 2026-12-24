@@ -183,7 +183,7 @@ function create(page, put, soon) {
     dress()
     if (scene === 'pet') {
       closing = false
-      put({ ...(K && petBar(K.ink.ink(d().look), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
+      put({ ...(K && petBar(K.ink.bar(d().look, d().pal), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
       fadeIn(0.45); under(turn, 0); watch(turn)
     } else if (was === 'pet') {
       put({ bar: '', backFx: '' })
