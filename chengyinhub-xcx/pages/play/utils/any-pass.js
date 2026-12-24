@@ -50,11 +50,11 @@ const methods = (req) => ({
     if (job && job.free) job.free()
     if (job && this.data.pass && !this._playDisposed) this.setData({ pass: null })
   },
-  /** 完成面板是从护照的「回到路线」开的：关掉回到护照。true = 接住了 */
+  /** 完成面板关掉以后（_reviewAfterFinish）：是从护照的「回到路线」开的就回到护照。true = 接住了 */
   _passAgain() {
     if (!this._passBack || this._passBack !== this._finishKey()) return false
     this._passBack = this._passSkip = ''
-    this._hideFinish(() => this._passOpen('seen'))
+    this._passOpen('seen')
     return true
   },
   /** 护照发来的 done、act、back、feel：都交给分包里那份 */

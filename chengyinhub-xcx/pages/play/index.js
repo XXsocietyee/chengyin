@@ -9870,7 +9870,6 @@ Page({
     }, () => { settle(null, 'failed'); return null; });
   },
   closeFinish() {
-    if (this._passAgain && this._passAgain()) return;   // 从护照的「回到路线」开的:关掉回到护照
     this._hideFinish(() => {
       if (this.data.allDone && !this._canContinueMerchantGames() && !this.data.isPreview && !this.data.isMock && !this._reviewAfterFinish()) this.goBackDetail();   // f-play V3-07:先回故事流只读回看
     });
