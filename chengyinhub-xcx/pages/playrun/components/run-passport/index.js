@@ -16,7 +16,6 @@ const RATIO = 1.63;      // 一页宽比高
 const LIFT = 0.42;       // 纸掀起来会比书大，画布上下多留一页的这么多
 const TAP = 6;           // 手指动不到这么多像素算点一下
 const FADE = 160;
-const INK = '#1d2f8f';
 
 // 页宽占屏宽 92%，矮屏按高度收
 function layout(sw, sh) {
@@ -82,7 +81,7 @@ Component({
         const k = sizeCanvas(c, pw, ph, job.dpr);
         const ctx = c.getContext('2d');
         ctx.scale(k, k);
-        paint(ctx, { w: pw, h: ph }, face, INK);
+        paint(ctx, { w: pw, h: ph }, face);
         job.sheets.set(i, c);
         this._time('paint', t, face.kind);
       }
