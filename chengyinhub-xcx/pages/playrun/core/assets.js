@@ -5,6 +5,8 @@
 //   list  素材清单 skins/assets-manifest.js（宠物 → 动作 → {files, cell, frames, fps, foot}），没给就是空表
 //   wait  多久没下来算失败（毫秒）
 const { baseImgUrl } = require('../../../utils/config.js');
+const pen = require('../components/q-kit/pen.js');
+const woff2 = require('./woff2.js');
 const { freeImage } = require('./canvas.js');
 
 function createAssets({ canvas, base = baseImgUrl, limit = 2, list = {}, wait = 15000 }) {
@@ -141,19 +143,51 @@ const rendererNow = () => {
   return page && page.renderer === 'skyline' ? 'skyline' : 'webview';
 };
 
-// 装字体，成了给字体名，失败给 null。真机上画布只认网址，普通文字只认读成代码的，所以各装一次；
-// 回的是画布那一次，画布要等它好了再重画，普通文字自己会换。
+// 画布那份：真机的画布认不到 loadFontFace 装的字体，直接读字体文件里的轮廓，交给 q-kit/pen.js 描。
+// woff2 去掉目录就是一段 brotli，存成文件让微信解开（readCompressedFile）。回 true 就是能描了
+const canUnzip = (api) => { try { return typeof api.downloadFile === 'function' && typeof api.getFileSystemManager().readCompressedFile === 'function'; } catch (e) { return false; } };
+async function outline(api, family, data) {
+  const disk = api.getFileSystemManager(), root = api.env && api.env.USER_DATA_PATH;
+  if (!data || !root || !canUnzip(api)) return false;
+  if (pen.has(family)) return true;
+  const on = (name, o) => call((q) => disk[name](q), o);
+  const filePath = `${root}/${FONT_DIR}-${family}.br`;
+  try {
+    const buf = api.base64ToArrayBuffer(data), h = woff2.head(buf);
+    if (!await on('writeFile', { filePath, data: buf.slice(h.from, h.from + h.size) })) return false;
+    const r = await on('readCompressedFile', { filePath, compressionAlgorithm: 'br' });
+    if (!r || !r.data || r.data.byteLength !== h.sum) return false;
+    pen.add(family, r.data, { at: h.at, glyph: woff2.glyphs(r.data, h.at.glyf) });
+    return true;
+  } catch (e) {
+    return false;
+  } finally {
+    await on('unlink', { filePath });
+  }
+}
+
+// 装字体，成了给字体名，失败给 null。普通文字用读成代码的装；画布读轮廓自己描，读不了（老微信、开发者工具）再试网址。
+// 回的是画布那一次，那时普通文字也装完了。
 // bytes 是文件该有多大，给了才存在手机里。
 // skyline 只在 Skyline 页面写：普通页面写了，开发者工具里一直不回。
 function loadFont({ family, path, bytes = 0, base = baseImgUrl, api = typeof wx === 'undefined' ? null : wx, renderer = rendererNow() }) {
   if (!path || !api || typeof api.loadFontFace !== 'function') return Promise.resolve(null);
   const url = base + path;
-  once(`${family}|${renderer}`, async () => {
-    const data = await readFont(api, url, path, bytes).catch(() => null);
+  const file = () => once(`${family}|file`, () => readFont(api, url, path, bytes).catch(() => null));
+  const word = once(`${family}|${renderer}`, async () => {
+    const data = await file();
     const scopes = renderer === 'skyline' ? ['webview', 'skyline'] : ['webview'];
     return data && face(api, family, `data:font/${path.split('.').pop()};base64,${data}`, scopes);
   });
-  return once(`${family}|canvas`, () => face(api, family, url, ['native']));
+  const done = once(`${family}|canvas`, async () => {
+    const [data] = await Promise.all([file(), word]);
+    return await outline(api, family, data).catch(() => false) ? family : face(api, family, url, ['native']);
+  });
+  Promise.all([word, done]).then(() => {
+    fonts.delete(`${family}|file`);   // 一两兆的字，装完就放掉
+    if (!pen.has(family) && canUnzip(api)) fonts.delete(`${family}|canvas`);   // 这回没下到：网址那条路回了「成」也不算数，下次再来
+  });
+  return done;
 }
 
-module.exports = { createAssets, loadFont };
+module.exports = { createAssets, loadFont, canUnzip };

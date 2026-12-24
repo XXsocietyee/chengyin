@@ -10,7 +10,7 @@ const { VERT, frag } = require('./shaders.js');
 
 const D = 2;
 const WIRE = '#7fd4ff';
-const BIG = 'CyMaShan,"STKaiti"';   // 短句用的大字
+const BIG = 'CyMaShan,STKaiti,"Kaiti SC",KaiTi';   // 短句用的大字；都没有就用宋体，比黑体近。纸本的正文本来就是手写的楷体
 
 /** 这一题要用的颜色，照原型本题的 build */
 function palette(look, pal, dice) {
@@ -19,7 +19,7 @@ function palette(look, pal, dice) {
   return Object.assign(c, { board: c.lt ? mixHex(c.bg, '#fffdf4', 0.62) : mixHex(c.bg, '#ffffff', 0.1), lamp: c.gold, wire: c.gold, reply: c.k });
 }
 
-const fontOf = (face) => (z, big) => (big ? `400 ${z}px ${BIG},${face}` : `600 ${z}px ${face}`);
+const fontOf = (face) => (z, big) => (big ? `400 ${z}px ${BIG},${/^CyWenKai/.test(face) ? '' : 'serif,'}${face}` : `600 ${z}px ${face}`);
 
 const vec = (h) => hex(h).map((v) => v / 255);
 

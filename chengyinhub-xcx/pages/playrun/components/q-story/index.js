@@ -9,6 +9,7 @@ const { colors } = require('../q-kit/colors.js');
 const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { point, edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { lines: snap, SMALL } = require('../q-kit/break.js');
 const { toList } = require('../q-shell/contract.js');
 const { Model, lines } = require('./engine/model.js');
@@ -37,10 +38,10 @@ Component({
     sync() {
       const { show, look, pal, dice, reduced, area: a, data: d, receipt } = this.properties;
       if (!this.ready) return;
-      if (!show || !d || !a || !a.w) { this.close(); this.path = []; return; }
+      if (!show || !d || !a || !a.w) { this.close(); this.path = []; this.first = this.wrote = ''; return; }
       const q = norm(d);
       const r = receipt || {};
-      const key = [look, pal, dice, reduced, a.w, a.h, a.top, a.bottom].join('|');
+      const key = [look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, hold(`${this.first || (this.first = q.stepId + q.q)}`, look, () => this.sync())].join('|');
       if (key !== this.key) { this.close(); this.key = key; this.open(q, a, r); return; }
       if (!this.m && !this.data.plain) { this.q = q; this.seen = r; return; }   // 画布还在拿
       const was = this.seen;
@@ -83,6 +84,8 @@ Component({
             W: a.w, top: TOP, bottom: BOT, look, reduced, data: this.q, kept: this.properties.keep, now: this.clk.now, on: (n, x) => this.on(n, x),
             measure: (t, z, wt) => hand.width(pen, t, `${wt} ${z}px ${C.face}`),
           });
+          if (this.wrote === this.first && this.m.z.st === 'in') this.m.z.ti -= 9;   // 字体到了重新排字：故事已经在屏上，不再淡进来一遍
+          this.wrote = this.first;
           if (!this.m.z.fits) { this.toPlain(this.q); return; }
           this.kick();
           if (this.seen.all) this.end(this.seen);
