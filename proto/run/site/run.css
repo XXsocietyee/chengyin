@@ -457,6 +457,17 @@ body.tw{background:#101012}
 .bk-scr[data-book=stardust] .bk-o{color:rgba(226,232,250,.5)}
 .bk-f[data-book=stardust] .bk-n{color:#eef1fb;letter-spacing:.02em}
 .bk-f[data-book=stardust] .bk-o{color:rgba(226,232,250,.5)}
+/* 护照 · 末世。【pass-survival】 */
+[data-look="survival"] .bk-n{color:#f3e7cb}
+[data-look="survival"] .bk-o{color:rgba(243,231,203,.5)}
+.bks-d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+[data-look="survival"] .bk-h{background:radial-gradient(closest-side,rgba(30,16,6,.9) 0,rgba(30,16,6,.76) 52%,rgba(30,16,6,.28) 80%,rgba(30,16,6,0) 100%)}
+[data-look="survival"] .bk-f .bk-o{color:rgba(243,231,203,calc(.5*var(--cr,1)))}
+/* 护照 · 城市。只有底色和标题，画面都在画布上。【pass-cyber】 */
+.phone[data-look=cyber] .bk-n{color:#f2fbfb;letter-spacing:.01em}
+.phone[data-look=cyber] .bk-o{color:rgba(224,244,246,.5)}
+/* 阿蓬起跳时还在夜里，和地图上那一只一样暗 */
+.phone[data-look=cyber] .bk-p{filter:brightness(.62)}
 /* 会翻的护照：手指和按钮那一层。【book-turn】 */
 .tn{position:absolute;inset:0;z-index:5;touch-action:none;cursor:grab}.tn:active{cursor:grabbing}
 .tn-b{position:absolute;padding:0;border:0;background:none;border-radius:6px;pointer-events:none;outline:0}.tn-b:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(0,0,0,.55)}

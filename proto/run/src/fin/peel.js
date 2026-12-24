@@ -31,7 +31,7 @@ const PEEL = (() => {
   const roll = (n, draw) => Array.from({length: n}, (_, i) => draw(i / (n - 1)));
 
   /* ---------- 第一个跨页 ---------- */
-  function card(T, q, B, name) { if (q.pet) { const p = q.pet; return {rz: p.rz, name: '阿蓬', it: q, make: async () => { const s = STICK.pet(p.act, p.f, p.src || null, {dir: p.dir, ...(p.src ? {cut: true} : {})}); await s.ready(); return s; }}; }
+  function card(T, q, B, name) { if (q.pet) { const p = q.pet, s = STICK.pet(p.act, p.f, p.src || null, {dir: p.dir, ...(p.src ? {cut: true} : {})}); /* 切白边要算一会儿，趁还在放地图先备好 */ setTimeout(() => s.ready().catch(() => 0), 60); return {rz: p.rz, name: '阿蓬', it: q, make: async () => { await s.ready(); return s; }}; }
     return {name: name[0], facts: [name[1]], it: q, make: () => sheet(q.big || q.c, () => back(T, 900, 900 * q.h / q.w, [name[0], name[1], T.name]), [34 * q.w / q.h, 34, .9])}; }
 
   /* ---------- 第三个跨页 ---------- */
