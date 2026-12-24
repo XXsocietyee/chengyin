@@ -4,7 +4,7 @@
     <view class="sd__t"><text>{{m.title}}</text><view class="sd__u"><view class="sd__ui"></view></view></view>
     <view class="sd__arrow {{m.state === 'opening' ? 'is-gone' : ''}}"><view class="sd__chev"></view></view>
   </view>
-  <story-echo wx:if="{{echo}}" show="{{true}}" look="{{look}}" pal="{{pal}}" run="{{run}}" reduced="{{reduced}}" font="{{font}}" data="{{echo}}" bind:done="told" />
+  <view class="sd__echo" wx:if="{{echo}}"><story-echo show="{{true}}" look="{{look}}" pal="{{pal}}" run="{{run}}" reduced="{{reduced}}" font="{{font}}" data="{{echo}}" bind:done="told" /></view>
   <view class="sd__p" wx:if="{{m.state === 'done' && m.gift}}">{{m.gift}}</view>
   <view class="sd__way sd__way--{{m.way.kind}}" wx:if="{{m.way}}" style="{{take ? 'height:' + (take.base + take.h + 4) + 'px' : ''}}">
     <view class="sd__next" bindtap="go" hover-class="is-down" hover-stay-time="80" aria-role="button" aria-label="{{m.way.kind === 'next' ? '进入下一章：' + m.way.title : m.way.title}}" style="opacity:{{0.1 + p * 0.9}};transform:translateY({{(1 - p) * 46}}px){{take ? ';bottom:' + take.base + 'px;min-height:' + take.h + 'px' : ''}}">
