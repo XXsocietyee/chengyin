@@ -55,6 +55,12 @@
 .m3__haze.on { opacity:1; } /* ds-ok 低机位 1;前后 1.2s ease(games.css:352) */
 .is-leg .m3__haze { transition-duration:1.08s; } /* ds-ok 章间 m3haze:2.52s 起 1.08s 散尽 */
 .m3--light .m3__haze { background:linear-gradient(#eceae4 0, rgba(236,234,228,.85) 12%, rgba(236,234,228,0) 38%); } /* ds-ok */
+/* 第一章前这一遍（开了掷骰）：正在去的那一站、顶上的数字跟主题的主色，顶上压的那一层跟这套的底；配色怎么换都从 --glow 来 */
+.is-dice .mk--stop.pass .m3pin, .is-dice .mk--stop.on .m3pin { background:var(--glow); color:var(--glowt, #111111); } /* ds-ok */
+.is-dice .m3pin__r { box-shadow:0 0 0 2px var(--glow); } /* ds-ok */
+.is-dice .m3lv__b { color:var(--glowl, var(--glow)); }
+.is-dice.look-paper .m3__haze { background:linear-gradient(#45331f 0, rgba(69,51,31,.8) 12%, rgba(69,51,31,0) 38%); } /* ds-ok 纸的褐 */
+.is-dice.look-survival .m3__haze { background:linear-gradient(#33383d 0, rgba(51,56,61,.85) 12%, rgba(51,56,61,0) 38%); } /* ds-ok 灰 */
 .m3__edge { z-index:1; box-shadow:inset 0 0 70px rgba(0,0,0,.55); } /* ds-ok 原型定值 */
 .m3--light .m3__edge { box-shadow:inset 0 0 60px rgba(0,0,0,.12); } /* ds-ok 原型定值 */
 .vm__attr { right:12px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:2; font-size:9.5px; letter-spacing:0.19px; color:rgba(255,255,255,.5); } /* ds-ok 原型定值 */

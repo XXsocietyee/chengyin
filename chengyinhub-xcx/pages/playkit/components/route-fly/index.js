@@ -36,6 +36,11 @@ function buzz() { try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 不
 /** '#RRGGBB' → rgba(…, a) */
 function alpha(hex, a) { const n = parseInt(String(hex || '').replace('#', ''), 16) || 0; return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
 
+/** 主色上面写的字、暗底上写的主色:主色深(纸本的浅纸几套)就用浅字,主色往白里提 */
+function onGlow(hex) {
+  const n = parseInt(String(hex || '').replace('#', ''), 16) || 0, c = [(n >> 16) & 255, (n >> 8) & 255, n & 255], dark = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 < 110;
+  return '--glowt:' + (dark ? '#ffffff' : '#111111') + ';--glowl:' + (dark ? 'rgb(' + c.map((v) => Math.round(v + (255 - v) * 0.5)).join(',') + ')' : hex) + ';';   /* ds-ok */
+}
 /** 2026-12-09 DevTools 实测:layout 里的数组过 properties 后变成 {0:…,1:…} 的类数组对象(stopPts.slice 报错、整屏只剩底色),
  *  这里把「键全是 0..n-1」的对象还原成数组,递归处理。 */
 function arrify(v) {
@@ -53,7 +58,7 @@ Component({
     layout: { type: Object, value: null },   // utils/route-fly.js 布局
     img: { type: String, value: '' },        // 底图 URL(没有就只有底色)
     drawn: { type: Boolean, value: false },  // 代码画的底(pages/playkit/utils/fly-land.js):不是真地图,不写出处;图后到就当场换上,不现画街区
-    bleed: { type: String, value: '' },      // 代码画的底比平面大一圈:摆在哪儿(样式),镜头横过来不露边
+    bleed: { type: Object, value: null },    // 代码画的底 { bleed 比平面大一圈,摆在哪儿(样式); near, at 路两边密一倍的那条和它的位置 }
     kind: { type: String, value: 'dark' },   // dark | light(按外观)
     glow: { type: String, value: '#5AB8FF' },/* ds-ok 原型 vmColor 兜底 */
     me: { type: String, value: '我' },
@@ -147,7 +152,7 @@ Component({
       // 章间进终点站:旗子按下一站标红
       const toEnd = leg && this._tl.b === pts.length - 1;
       this.setData({
-        src: this.data.img, pad: this.data.drawn ? 'background:' + (PAD[this.data.look] || PAD.stardust) : '', persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;' + (leg ? '' : '--bw:' + Math.round(tl.band) + 'px;'), segs, litN: 0, litCur: -1, swA: 0, swB: 0, pins, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px;', ready: true,
+        src: this.data.img, pad: this.data.drawn ? 'background:' + (PAD[this.data.look] || PAD.stardust) : '', persp: onGlow(this.data.glow) + '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;' + (leg ? '' : '--bw:' + Math.round(tl.band) + 'px;'), segs, litN: 0, litCur: -1, swA: 0, swB: 0, pins, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px;', ready: true,
         cam: this._quick ? RF.camCss(this._tl.frameAt(0).cam) : '',   // 没有黑幕盖着:第一帧相机就在位
         flagNext: toEnd, flagLab: toEnd ? '终点 · 第' + (this._tl.b + first) + '站' : '终点',
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
