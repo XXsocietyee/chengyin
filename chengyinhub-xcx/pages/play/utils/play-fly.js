@@ -440,13 +440,6 @@ function methods() {
         if (url) this.setData({ radarImg: url, radarNorth: +(r.view.rot * 180 / Math.PI).toFixed(1) });
       }), () => { this._radarKey = ''; });
     },
-    /** 确定没有烘图:雷达由 playkit/utils/nav-live.js 画站点和直线;画不出照旧出导航卡 */
-    _navLine() {
-      const L = this._flyLayout;
-      if (!this.data.lookOn || !(L || this._flyWhy) || (L && L.img) || !nodeLL((this.data.nodes || [])[this._flatNext()])) return false;
-      try { require.async('../../playkit/utils/nav-live.js').then((N) => N.radar(RF, this)).catch(() => false).then((ok) => { if (!ok) this.openMapPopup(); }); } catch (e) { return false; }
-      return true;
-    },
     /** 点雷达 → 导航弹层(原型 mapPopup) */
     openMapPopup() {
       const L = this._flyLayout; const si = this._flatLeg(); const ni = this._flatNext(); const node = (this.data.nodes || [])[ni];

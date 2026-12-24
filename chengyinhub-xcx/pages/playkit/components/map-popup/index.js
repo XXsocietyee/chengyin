@@ -109,11 +109,12 @@ Component({
         this.setData({ map: url, pulse: pct(FM.pinScreen(L, MW, MH, r.view, v.si + 1)), title: '导航 · 第 ' + st.num + ' 站', arr: 'end', turn: m + ' 米后到达', sub: st.name || '', left: m + ' 米', eta: '约 ' + v.min + ' 分钟 · ' + (st.name || '') });
         return;
       }
+      const road = g.turn === '到达' ? '' : NAV.street(L, g.d + g.toTurn);
       this.setData({
         map: url, pulse: pct(FM.pinScreen(L, MW, MH, r.view, v.si + 1)), title: '导航 · 第 ' + (st.num || v.si + 1) + ' 站',
         arr: g.turn === '左转' ? 'l' : g.turn === '右转' ? 'r' : g.turn === '到达' ? 'end' : 's',
         turn: g.turn === '到达' ? m + ' 米后到达' : Math.round(g.toTurn * (st.m || 0) / Math.max(1, g.b - g.a)) + ' 米后' + g.turn,
-        sub: g.turn === '到达' ? (st.name || '') : '',   // 原型写「进入 某路」:路线清单没有街名,不出这一行
+        sub: g.turn === '到达' ? (st.name || '') : road ? '进入 ' + road : '',   // 拿不到街名就不出这一行
         left: m + ' 米', eta: '约 ' + Math.max(1, Math.ceil((st.min || 1) * (1 - k))) + ' 分钟 · ' + (st.name || ''),
       });
     },

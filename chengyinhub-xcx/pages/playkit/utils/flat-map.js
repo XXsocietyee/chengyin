@@ -37,7 +37,7 @@ function draw(ctx, W, H, L, img, kind, view, o) {
   ctx.translate(W / 2, H / 2); ctx.rotate(view.rot || 0); ctx.scale(s, s); ctx.translate(-view.x, -view.y);
   if (img) ctx.drawImage(img, 0, 0, L.W, L.H);
   const lw = L.line ? 8 / s : Math.max(7, 9 / Math.max(s, 0.5)) * 0.9;   // 站点和直线会缩得很小,线宽按屏幕算
-  if (L.all && L.all.length > 1) { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = M.dim; ctx.lineWidth = lw * 0.5; ctx.beginPath(); L.all.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke(); }
+  if (L.road && L.road.length > 1) { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = M.dim; ctx.lineWidth = lw * 0.5; ctx.beginPath(); L.road.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke(); }
   if (o.leg) {
     const d0 = o.leg[0]; const d1 = o.leg[1]; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.strokeStyle = M.routeC; ctx.lineWidth = lw + 3; routeLine(ctx, L, d0, d1); ctx.stroke();
