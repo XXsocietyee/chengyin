@@ -112,7 +112,7 @@ test('同一个时刻算出来一模一样，可以倒着拨', () => {
 const inside = (q) => q.x >= 0 && q.y >= 0 && q.x + q.w <= Z.W + 1e-6 && q.y + q.h <= Z.H + 1e-6;
 test('清点：东西都在页里，一样样先后落，在结束前落完', () => {
   const { list } = B.layout({ trip, stops: eight, clues: ['带子走到头，又自己倒了回去'], items: [{ image }, { image }] }, Z, 7);
-  assert.equal(list.length, 8 + 1 + 3 + 2);
+  assert.equal(list.length, 1 + 3 + 2, '背包有东西就不再放站点图');
   assert.ok(list.every(inside));
   assert.ok(list.every((q, i) => !i || q.at >= list[i - 1].at));
   assert.ok(list[list.length - 1].at + 270 + T.tally.items[0] - B.FROM <= T.tally.items[1]);
