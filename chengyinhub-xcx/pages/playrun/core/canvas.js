@@ -30,9 +30,20 @@ function sizeCanvas(canvas, w, h, dpr, still) {
   return k;
 }
 
-// 离开时调用：缩到 1×1，让系统收回显存
+// 红米真机 1224：带着开着的 WebGL 画布离开游玩页，拆页那一下还画笔、改大小，下一次开题整个小程序闪退。
+// 所以这一页正在走的时候，屏上的画布都不碰，随页面一起收；同一页里收掉的照旧还。页面那头的记号在 pages/play/utils/play-boot.js。
+// 真机对照：setData({ 'dice.keepGl': -1 }) 回到老收法；getApp().globalData.glKept 是一共放过了几次
+function going() {
+  const g = (typeof getApp === 'function' && (getApp() || {}).globalData) || {}, p = g.playPage;
+  if (!p || (p.data.dice || {}).keepGl === -1) return false;
+  if (!p._playLeft && getCurrentPages().indexOf(p) >= 0) return false;
+  g.glKept = (g.glKept || 0) + 1;
+  return true;
+}
+
+// 离开时调用：缩到 1×1，让系统收回显存。离屏的画布没有自己的帧，什么时候都能收
 function freeCanvas(canvas) {
-  if (!canvas) return;
+  if (!canvas || (typeof canvas.requestAnimationFrame === 'function' && going())) return;
   canvas.width = 1;
   canvas.height = 1;
 }
@@ -46,14 +57,8 @@ function freeImage(img) {
 }
 
 // 这块 WebGL 画布以后不再用了才叫：连画笔一起还。同一块画布再要画笔，拿到的还是还掉的那支
-// 真机对照闪退用：页面 setData({ 'dice.keepGl': true }) 以后，这一次打开小程序里都不还
-let hold = false;
-function kept() {
-  const l = !hold && typeof getCurrentPages === 'function' ? getCurrentPages() : [], p = l[l.length - 1];
-  return (hold = hold || !!(p && p.data && p.data.dice && p.data.dice.keepGl));
-}
 function loseContext(gl) {
-  if (kept()) return;
+  if (gl && going()) return;
   const x = gl && !(gl.isContextLost && gl.isContextLost()) && gl.getExtension('WEBGL_lose_context');
   if (x && x.loseContext) x.loseContext();
 }
