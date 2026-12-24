@@ -109,6 +109,29 @@ class DiceRunEngineTest {
         assertTrue(dice.isEmpty(), "还剩骰子没掷,次数不对");
     }
 
+    @Test
+    void theBallClockStartsWhenAStatReachesZero() {
+        DiceRunRules rules = DiceRunRules.of(JSON.createObjectNode().put("enabled", true));
+        ObjectNode run = DiceRunEngine.state(null);
+        DiceRunEngine.start(rules, run, "peng", () -> 14);
+        JsonNode sum = DiceRunEngine.view(rules, run, new Road(8, 1, false)).get("suggest");
+        DiceRunEngine.points(rules, run, sum.get("hp").intValue(), sum.get("sta").intValue(), sum.get("luck").intValue());
+        ObjectNode before = run.deepCopy();
+        DiceRunEngine.mark(run, before, 5_000L);
+        assertFalse(run.has("ballAt"), "没归零、没补过就不记");
+        ((ObjectNode) run.get("stat")).put("sta", 0);
+        DiceRunEngine.mark(run, before, 5_000L);
+        before = run.deepCopy();
+        DiceRunEngine.mark(run, before, 9_000L);
+        assertEquals(5_000L, run.get("ballAt").longValue(), "一直是零,不往后挪");
+        assertEquals("DR_TOO_SOON", org.junit.jupiter.api.Assertions.assertThrows(DiceRunEngine.Refusal.class,
+                () -> DiceRunEngine.ball(run, "sta", 0, 16_999L, false)).getErrorCode());
+        assertTrue(DiceRunEngine.ball(run, "sta", 0, 17_000L, false));
+        assertEquals(1, run.get("stat").get("sta").intValue());
+        DiceRunEngine.mark(run, before, 17_000L);
+        assertEquals(17_000L, run.get("ballAt").longValue());
+    }
+
     private static boolean step(DiceRunRules c, ObjectNode run, Road[] road, JsonNode s, IntSupplier d20) {
         // 归属由服务层在进引擎以前查;这里替它拦下,真正的归属测试在 M2-b / M2-v
         if ("other".equals(s.path("by").asText())) throw new DiceRunEngine.Refusal("DR_NOT_YOURS", "找不到这一局");
@@ -127,7 +150,7 @@ class DiceRunEngineTest {
                 return true;
             case "deed": return DiceRunEngine.deed(c, run, road[0], stop, s.path("hint").asBoolean());
             case "roll": return DiceRunEngine.roll(c, run, road[0], at, d20);
-            case "reroll": return DiceRunEngine.reroll(c, run, at, d20);
+            case "reroll": return DiceRunEngine.reroll(c, run, at, seq, d20);
             case "accept": return DiceRunEngine.accept(c, run, at);
             case "heal": return DiceRunEngine.heal(c, run, s.path("what").asText(), seq);
             case "side": return DiceRunEngine.side(c, run, seq, s.path("right").asBoolean(), kind);
@@ -245,7 +268,7 @@ class DiceRunEngineTest {
             case "deed": return s.put("stop", r.nextInt(stops + 2)).put("hint", r.nextBoolean());
             case "heal": return s.put("what", new String[]{"hp", "sta", "all", "luck"}[r.nextInt(4)]).put("seq", r.nextInt(4));
             case "side": return s.put("seq", r.nextInt(4)).put("right", r.nextBoolean()).put("kind", kind(r));
-            default: return s.put("at", new String[]{"mid", "end", "start"}[r.nextInt(3)]);
+            default: return s.put("at", new String[]{"mid", "end", "start"}[r.nextInt(3)]).put("seq", r.nextInt(3));
         }
     }
 
@@ -256,7 +279,12 @@ class DiceRunEngineTest {
         switch (view.get("phase").asText()) {
             case "START": return s.put("op", "start");
             case "POINTS": return s.put("op", "points").setAll((ObjectNode) view.get("suggest"));
-            case "ASK": return s.put("op", r.nextBoolean() ? "reroll" : "accept").put("at", view.get("end").isObject() ? "end" : "mid");
+            case "ASK": {
+                String at = view.get("end").isObject() ? "end" : "mid";
+                return view.get(at).get("canReroll").asBoolean() && r.nextBoolean()
+                        ? s.put("op", "reroll").put("at", at).put("seq", view.get(at).get("rerolls").intValue())
+                        : s.put("op", "accept").put("at", at);
+            }
             default:
         }
         if (!view.get("zero").isEmpty()) {

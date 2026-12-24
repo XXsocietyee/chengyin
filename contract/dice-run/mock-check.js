@@ -26,8 +26,11 @@ server.listen(0, '127.0.0.1', async () => {
     ok('支线：没选不收', (await post('side', { seq: 0, payload: '{}' })).errorCode === 'DR_BAD_REQUEST')
     ok('支线提示：点一次给一条，不扣东西', a.data.side.hintLeft === 2 && (a = await post('hint', { stop: 0, seq: 0 })).data.side.hints.length === 1 && a.data.side.hintLeft === 1 && a.data.swaps === 0)
     a = await post('side', { seq: 0, payload: '{"optionId":"a"}' }); ok('支线做完有回礼，名字换成绵绵', a.data.side.done && a.data.side.gift.includes('绵绵') && a.data.echo[0].text.includes('绵绵'))
+    { const b0 = a.data.stat.luck; a = await post('reroll', { at: 'mid', seq: 0 }); ok('再掷重发不多扣，幸运也没扣', a.data.stat.luck === b0 && a.data.mid.rerolls === 1)
+      const s0 = a.data.stat.sta, b1 = await post('heal', { what: 'sta', seq: 0, ball: 1 }), b2 = await post('heal', { what: 'sta', seq: 0, ball: 1 }), b3 = await post('heal', { what: 'sta', seq: 1, ball: 1 })
+      ok('恢复球：一次一点，重发不多补，太快不收；还有的时候不许直接放行', b1.data.stat.sta === s0 + 1 && b2.data.stat.sta === s0 + 1 && b3.errorCode === 'DR_TOO_SOON' && (await post('heal', { what: 'sta', seq: 1, ball: 2 })).errorCode === 'DR_ORDER') }
     for (let i = 0; i < 5; i++) await dev('stop?kind=image')
-    a = await post('roll', { at: 'end' }); look(a.data); ok('结尾没过，没有幸运，直接遗憾', a.data.phase === 'DONE' && a.data.ending.version === 'regret' && a.data.card.serial)
+    a = await post('roll', { at: 'end' }); look(a.data); ok('结尾没过，不自动定', a.data.phase === 'ASK' && a.data.end.canReroll); a = await post('accept', { at: 'end' }); look(a.data); ok('认了就是遗憾', a.data.phase === 'DONE' && a.data.ending.version === 'regret' && a.data.card.serial)
     ok('整局没有漏掉没换的名字', !JSON.stringify(a.data).includes('{pet}'))
     ok('每个阶段的字段和样例一样', Object.values(seen).every(d => { const s = Object.values(S).find(x => x.phase === d.phase); return keys(s) === keys(d) && (!d.start || keys(s.start) === keys(d.start)) }) && Object.keys(seen).length === 5)
     ok('别人看不到这一局', (await post('accept', { at: 'end', sessionId: a.data.sessionId }, { 'x-mock-user': 'other' })).errorCode === 'DR_NOT_YOURS')
