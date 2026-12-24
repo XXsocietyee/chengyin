@@ -23,7 +23,7 @@ const WAIT = 20000   // 骰子最多等这么久。分包还没来：问要不�
 const BOOT = 8000    // 分包来得晚，也留够这么久给它开局
 const HOME_WAIT = 3000   // 回票夹叫了这么久页面还在，当没换成
 const RETRY = 1000   // 取失败了，隔这么久自己再取一次
-const OFF = { on: false }
+const OFF = { on: false }   // 开着时 row：返回和标题那一行比胶囊的中线低 4 像素（网页 .tophd；题壳那一行在 q-shell/layout.js ROW）
 const PALS = ['red', 'yellow', 'blue', 'white']
 const after = (name, then) => function (e) { flow[name].call(this, e); if (this._dicePet) this._dicePet[then]() }
 // 不改这一局数值的 POST:步数、队伍足迹、暂停快照、同行的话、问答、领队。改了路线的,/nodes 带回来的版本会变,照样重读
@@ -56,7 +56,7 @@ function methods(req, tools) {
     if (!on) { if (this.data.dice.on) this._diceOff(); return }
     if (this.data.dice.on) { if (this._plain || this.data.dice.lost || this._diceSeen !== diceAt(d.routeState)) this._diceStopped(); return }   // 动作回来时已经按这个版本读过了,不再读一遍
     const w = wx.getWindowInfo(), H = w.windowHeight, z = PF.lens(H)
-    this.setData({ dice: { on: true, ready: false, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
+    this.setData({ dice: { on: true, ready: false, row: 4, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
       mid: null, side: null, end: null, echo: null, scene: 'boot', page: { ending: { name: d.topicName || '' } } } })
     live = this
     tap.feel(this)
@@ -125,7 +125,7 @@ function methods(req, tools) {
     this._diceNet = this._diceNet === undefined && broken === 'net' && !!this._diceStage   // 自己换回只试一次，又没成就等玩家点
     clearTimeout(this._diceTryT); clearTimeout(this._diceLate); clearTimeout(this._diceNext); this._diceHush()
     if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
-    this._diceStage = this._dice = null; this._diceTrying = false; this._dicePetOff()
+    this._diceStage = this._dice = null; this._diceTrying = false; this._dicePetOff(); if (this._bagOff) this._bagOff()
     this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null, way: null, veil: false, lock: false, lost: true })
     if (this.data.allDone && !this._plain) { this._diceWalked(); return }
     this._plainGo()
@@ -170,6 +170,7 @@ function methods(req, tools) {
     Object.keys(patch).forEach((k) => { if (JSON.stringify(this.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k] })
     if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }
     if (Object.keys(diff).length) this.setData(diff)
+    if (diff['dice.at'] !== undefined && this._dice) this._dice.paint()   // 地图卡上那样东西跟着换
   },
   /** 开局、掷骰、分点、恢复球、宠物、结尾、护照开着时按返回：先回故事。true = 接住了，不离开主题 */
   _diceBack() {
@@ -194,7 +195,7 @@ function methods(req, tools) {
       rise: () => this._diceLook.rise(),
       look: () => this.data.dice.look,
       kid: (s) => (this._diceStage ? (s ? this.selectComponent(s) : this._diceStage) : null),
-      pill: (min) => this.setData({ 'walkPill.min': min }),
+      pill: (min) => { this.setData({ 'walkPill.min': min }); if (this._dicePet) this._dicePet.pill() },   // 展开了就从左边回到中间
       playing: () => { const p = this.data; return !!((p.playKit || {}).kit || (p.playKit || {}).show || (p.advancedPlay || {}).show || p.storyMap) },
       petClose: () => this._dicePet && this._dicePet.close(),
       paras: () => this.data.chapterParas || [],
@@ -207,9 +208,10 @@ function methods(req, tools) {
       finish: () => this._diceFinish(),
       after: (step) => (step ? this._afterDone(step) : this._afterFrom('map')),   // 结局讲完以后的先后在 play-order.js
       home: (said, cb) => this._sideHome(said, cb),
+      sideFrom: (cb) => this._sideFrom(cb), asks: () => this._diceKit.asksOf(this.data.nodes), walked: () => this._wayOver(),
       still: () => !!this.data.reducedMotion,
       tilt: () => this._tiltStart(),
-      way: (wait) => this._way(wait), next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js
+      way: (wait) => this._way(wait), nextStop: () => this._wayStop(), stop: (what) => this._wayStopTap(what), next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js
       off: () => this._diceOff(),
       share: (path) => { if (wx.showShareImageMenu) wx.showShareImageMenu({ path, fail: () => {} }); else wx.previewImage({ urls: [path] }) },
       again: (was) => { this.setData({ themeRecordsState: Object.assign({ scope: (this.data.themeBag || {}).scope }, was), themeRecordsError: '' }); return this.replayThemeSession() },
