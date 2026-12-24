@@ -10,7 +10,7 @@ const at = process.argv.indexOf('--tool'); if (at < 0) throw new Error('要给 -
 const pa = process.argv.indexOf('--proto'), box = { GAMES: [], EXTRA: {}, THEME_REWARD: {}, LEGS: { R: {} }, RUNS: {} }
 vm.runInNewContext(pa > 0 ? fs.readFileSync(path.join(process.argv[pa + 1], 'run/src/mock.js'), 'utf8') : execFileSync('git', ['show', 'origin/proto/dice-run:proto/run/src/mock.js'], { cwd: X, encoding: 'utf8' }), box)
 // 这一站自己的话（网页开题前接在前文后面、题从里面长出来的那几行）：小程序里作者把它写在站卡前面
-const OWN = Object.values(box.GAMES[0].nodes).map((n) => (n._jn && n._jn.s) || n.story || '')
+const OWN = Object.values(box.GAMES[0].nodes).map((n) => (n._jn && typeof n._jn.s === 'string' && n._jn.s) || n.story || '')
 const J = Object.values(box.GAMES[0].nodes).map((n) => n._jn), S = 'abcdefgh', mix = (a) => a.map((_, i) => a[(i * 3 + 1) % a.length]), rows = (a) => a.map((label, i) => ({ id: S[i], label }))
 const pick = (q, img) => { const id = img ? q.a : q.o.findIndex((o) => o[1]); return { seg: 'qa', yes: q.ok, no: q.no, ok: (p) => p.optionId === S[id], right: { index: id }, wrong: { index: id ? 0 : 1 },
   face: () => ({ mode: 'PICK', title: q.q, options: img ? q.im.map((u, i) => ({ id: S[i], label: '', img: 'https://shot.test/' + u, imageUrl: 'https://shot.test/' + u, alt: '第' + (i + 1) + '张' })) : q.o.map((o, i) => ({ id: S[i], label: o[0] })) }) } }
@@ -21,7 +21,7 @@ const DEFS = { image: pick(J[0], 1), choice: pick(J[5]), dot: pick(J[6]),
   order: { seg: 'sort', yes: J[2].ok, no: J[2].no, ok: (p) => same(p.order, order.map((o) => o.id)), right: { order: order.map((o) => o.id) }, wrong: { order: mix(order).map((o) => o.id) }, face: () => ({ prompt: J[2].q, items: mix(order) }) },
   match: { seg: 'match', yes: J[3].ok, no: J[3].no, ok: (p) => same(p.pairs, pairs), right: { pairs }, wrong: { pairs }, face: () => ({ prompt: J[3].q, left, right: [2, 3, 0, 1].map((i) => right[i]) }) },
   sorting: { seg: 'classify', yes: J[4].ok, no: J[4].no, ok: (p) => same(p.placement, put), right: { placement: put }, wrong: { placement: put }, face: () => ({ prompt: J[4].q, bins, items }) },
-  story: { seg: 'branch', face: () => ({ currentStep: { id: 's1', title: st.go.t, body: st.go.b, options: st.go.o.map((o, i) => ({ id: S[i], label: o[0] })) } }) } }
+  story: { seg: 'branch', next: (step, p) => { const o = st.go.o[S.indexOf(p.optionId)], e = st[o[1]]; return { id: o[1], title: e.t, body: e.b, terminal: true, options: [] } }, face: () => ({ currentStep: { id: 's1', title: st.go.t, body: st.go.b, options: st.go.o.map((o, i) => ({ id: S[i], label: o[0] })) } }) } }
 const STOP = { image: 1, spell: 2, order: 3, match: 4, sorting: 5, choice: 6, dot: 7, story: 8 }
 
 const R9 = Object.values(box.LEGS.R)[0], LEG = R9 ? R9.stops.map((x) => ({ thing: x.o, part: x.part, play: x.play, paper: R9.carry })) : []

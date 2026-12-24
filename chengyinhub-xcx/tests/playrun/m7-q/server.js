@@ -32,7 +32,7 @@ function server(o) {
   const s = { on: true, sent: [], sessions: {}, helps: [], seq: 0, cut: null }
   const view = (g) => {
     const seg = {}; g.segs.forEach((k) => { seg[D[k] ? D[k].seg : k] = Object.assign({}, g.state[k]) })
-    const v = { sessionId: g.id, nodeId: g.nodeId, version: g.version, status: g.status || 'RUNNING', canRetry: !!g.canRetry, present: o.present || 'inline', playKit: seg, readyForBase: g.segs.every((k) => g.done[k]), config: o.r5 || o.defs ? { outcomeRulesVersion: 1 } : {} }
+    const v = { sessionId: g.id, nodeId: g.nodeId, version: g.version, status: g.status || 'RUNNING', canRetry: !!g.canRetry, present: o.present || 'inline', playKit: seg, readyForBase: g.segs.every((k) => g.done[k]), config: o.r5 || o.defs && g.segs.indexOf('story') < 0 ? { outcomeRulesVersion: 1 } : {} }
     if (g.outcome) v.outcomeFeedback = g.outcome
     if (g.trust) { v.trustChanged = g.trust; g.trust = null }
     return v
@@ -53,7 +53,7 @@ function server(o) {
     g.keys = Object.assign({}, g.keys, { [body.idempotencyKey]: 1 }); g.version += 1
     const k = g.segs.find((x) => !g.done[x]), K = D[k], st = g.state[k], p = body.payload
     if (!K) { g.done[k] = true; return { code: 200, data: view(g) } }
-    if (k === 'story') {
+    if (k === 'story' && K.next) { st.currentStep = K.next(st.currentStep, p); if (st.currentStep.terminal) g.done[k] = true } else if (k === 'story') {
       const last = st.currentStep.id === 's2'
       st.currentStep = last ? { id: 's3', title: '走出门', body: '天亮了。', terminal: true, options: [] } : { id: 's2', title: '门开了', body: '外面没有人。', options: [{ id: 'm', label: '出去' }, { id: 'n', label: '等天亮' }].slice(0, o.single ? 1 : 2) }
       if (last) g.done[k] = true
