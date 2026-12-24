@@ -233,9 +233,9 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
   }
 
   const rests = new Set();   // 场上还放着别的骰子时，别停到人家身上
-  /* 掷之前的暗刻字：末世、纸本提亮一成（.85 → .75），站在路上也看得见；一掷出去就回 .85，滚和停稳都不变。
+  /* 掷之前的暗刻字：末世、纸本提亮一成（.85 → .60、.45，字芯多 25 上下），站在路上也看得见；一掷出去就回 .85，滚和停稳都不变。
      地面要先量一次骰子多亮来定脚下的深浅（stage.js 的 look1），量完叫 seen() 才提，地面不跟着变 */
-  const WAITN = {1: .75, 2: .75};
+  const WAITN = {1: .45, 2: .60};
   function make(X, {D, hidden, luck: luck0}) {
     X.spawn(D, 20, 0); const t = X.toy, R = RAD, n0 = 20, B = body(X, R, n0); B.U.own.value = 1; const wn = WAITN[B.k.kind]; let lift = 0; X.sc.remove(t.m); t.m = B.m; X.sc.add(B.m); X.add(B.gr); t.sh.visible = false; t.r = FLATY(R); t.run = 0; t.home = X.ahead(D, 0);
     let mode = '', act = null, vel = X.V(0, 0, 0), w = [0, 0, 0], held = 0, hot = 0, ext = null, vy = 0, y = 0, sway = [0, 0], tm = 0, crit = 0, off = false; const home = [0, FLATY(R), -D]; B.put(home, pose(n0, 0)); const G = [0, 0, 0];
