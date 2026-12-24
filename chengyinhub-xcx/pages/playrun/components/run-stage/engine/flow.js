@@ -294,7 +294,8 @@ const PAGE = {
     } else if (s.scene === 'quiz') ACT.close(s);
     else if (!OPENING.includes(s.scene) && !IDLE.includes(s.scene) && s.step !== 'leave') quit(s);
   },
-  act: (s, p) => send(s, p.op, p.args), // 故事页自己的几件：hint {stop}、item {do, stop}
+  act: (s, p) => send(s, p.op, p.args), // 故事页自己的几件：hint {stop}、item {do, stop, from}
+  heal: (s) => { if (s.scene === 'story' && s.run.zero.length) go(s, 'ball'); }, // 背包里那一行：作者写了「这一段不弹球」也能进
 };
 
 const PRESS = {

@@ -15,10 +15,10 @@ test('路径、错误码、提示的字一样', () => {
 
 test('每个动作交的字段一样', () => {
   assert.ok(runs.length >= 10, '样例没读到')
-  const args = { start: ['mian'], points: [{ hp: 5, sta: 6, luck: 4, 多的: 1 }], roll: ['mid', 'end'], reroll: ['mid', 'end'], accept: ['mid', 'end'], heal: ['hp', 'sta'], side: [{ optionId: 'a' }] }
+  const args = { start: ['mian'], points: [{ hp: 5, sta: 6, luck: 4, 多的: 1 }], roll: ['mid', 'end'], reroll: ['mid', 'end'], accept: ['mid', 'end'], heal: ['hp', 'sta'], side: [{ optionId: 'a' }], item: [['use', 1], ['take', 2, 'ask']] }
   assert.deepEqual(Object.keys(args).sort(), Object.keys(plain.ACTIONS).sort(), '新加的动作没比')
   let n = 0
-  runs.forEach(([name, run]) => Object.keys(args).forEach((k) => args[k].forEach((a) => { if (k === 'side' && !run.side) return; n += 1; assert.deepEqual(plain.ACTIONS[k].params(run, a), contract.ACTIONS[k].params(run, a), name + ' ' + k) })))
+  runs.forEach(([name, run]) => Object.keys(args).forEach((k) => args[k].forEach((a) => { if (k === 'side' && !run.side) return; n += 1; assert.deepEqual(plain.ACTIONS[k].params(run, ...[].concat(a)), contract.ACTIONS[k].params(run, ...[].concat(a)), name + ' ' + k) })))
   assert.ok(n > 100)
 })
 
@@ -46,6 +46,23 @@ test('路上那颗放在哪一段后面：各种正文、各种摆法，两边�
     if (canRoll !== 'mid') [null, { ch: 701, kind: 'text', bk: 'b', n: 0 }, { ch: 701, kind: 'text', bk: 'a', n: 1 }, { ch: '702', kind: 'stopdone', node: '9003', n: 0 }].forEach((q) => { const r = { ...run, mid: { final: true } }, u = place.midAt(r, ps, ch, q); if (q && u >= 0 && v < 0) kept += 1; assert.equal(plain.midAt(r, ps, ch, q), u, JSON.stringify([r, ps, ch, q])) })
   }))))))
   assert.ok(n > 10000); assert.ok(kept > 100, '没比到掷过以后的'); assert.ok(hit.has(-1) && hit.size >= 5, '没比到各种位置')
+})
+
+test('背包三格、我的状态、结算：分包没来时用的那份，数和分包里的一样', () => {
+  const items = require(path.join(RUN, 'components/panel-items/index.js')), real = require(path.join(RUN, 'components/panel-run/index.js')), build = require(path.join(X, 'pages/playkit/components/proto-sheets/build.js'))
+  const nodes = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ nodeId: 9000 + n, name: '第' + n + '站', done: n < 4, picUrl: n === 1 ? 'https://example.com/a.jpg' : '' })), art = () => ''
+  let n = 0
+  runs.forEach(([name, run]) => [{}, { hp: '生命', luck: '幸运值' }, { hp: '心气', stamina: '脚力', luck: '手气' }].forEach((names) => {
+    const base = { names, items: [], clues: [], pendingRows: [] }, a = plain.panelItems.bag(base, run), b = items.bag(base, run, { nodes, chapterId: 701, art }); n += 1
+    assert.deepEqual([a.valueRows, a.names], [b.valueRows, b.names], name)
+    assert.deepEqual(plain.panelRun.char(run, { names, total: 8, actions: 3 }), real.char(run, { names, total: 8, actions: 3 }), name)
+    const src = { nodes, sec: 600, km: '3', right: 9, wrong: 9, hpFull: true, names, achievements: ['第一次走完'], endings: [null, { code: (run.ending || {}).endingId || 'x', title: '结局 · 灯亮了' }] }
+    if (!run.tally) return
+    const p = plain.panelRun.sheet('recap', build.recapView(src), run, src), q = real.sheet('recap', build.recapView(src), run, src)
+    assert.deepEqual([p.score, p.line, p.facts, p.ending, p.chips], [q.score, q.line, q.facts, q.ending, q.chips.filter((c) => c !== '全程一次答对')], name)
+    assert.deepEqual(plain.panelRun.sheet('record', build.recordView(src), run, src), real.sheet('record', build.recordView(src), run, src), name)
+  }))
+  assert.ok(n >= 30)
 })
 
 test('按钮和字：每一步都和静态画面的一样', () => {

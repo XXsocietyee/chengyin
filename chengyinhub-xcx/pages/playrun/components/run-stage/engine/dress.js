@@ -35,7 +35,8 @@ function road(run, { way, ...m } = {}) {
 function dress(part, run, page = {}) {
   const d = part.data;
   if (part.name === 'run-duel') return { ...d, icons: page.icons || {} };
-  if (part.name === 'run-points' || part.name === 'run-ball') return { ...d, ...(page.ball && part.name === 'run-ball' ? page.ball : {}) };
+  if (part.name === 'run-feel') return { ...d, hpName: page.hpName || '' };
+  if (part.name === 'run-ball') return { ...d, hpName: page.hpName || '', ...page.ball };
   if (part.name === 'q-shell') return d.stop === 0 ? side(run, d) : d;
   if (part.name === 'run-pet-mode') return { ...road(run, page.petMode), ...d };
   if (part.name === 'run-pet') return { ...page.petAt, ...d };

@@ -37,6 +37,7 @@ function snapshot(page) {
     km: meta.totalMileage || '', ending: end.title || end.name || (endCard ? endCard.title : ''),
     who: (d.companionInfo && d.companionInfo.name) || '',
     achievements: d.finishAchievements || [],
+    names: bag.names,
     hpFull: !(bag.hpEnabled && bag.hp != null && bag.hpMax != null && Number(bag.hp) < Number(bag.hpMax)),   /* 原型 ST() 初值满血:没掉过血(或这局不计生命)就算全满 */
     cover: d.topicCover || '', city: meta.city || '', minutes: meta.totalTime ? meta.totalTime / 60 : 0,
     resolve: Poster.resolveWith(typeof getApp === 'function' ? getApp() : null),
