@@ -258,3 +258,12 @@ test('划到一半返回再进来：这一轮划好的几条还在；整份才�
   const c = rig(3, [0, 1, 2, 0], { step: false }); c.adv(1); c.draw(c.want()); c.m.tap(-1); c.adv(6); A.equal(c.m.G.round, 1);
   const left = c.m.G.L.rows.map((r) => r.id), d = again(c); A.equal(d.G.round, 1); A.deepEqual(d.G.L.rows.map((r) => r.id), left);
 });
+
+test('交出去还没回来就按返回：那一份不存，再进来从头分，不会照着错的再交一次；没交的、看到判错的照存', () => {
+  const c = rig(3, [0, 1, 2, 0], { step: false }); c.adv(1); c.draw(flip(c.want(), 0)); c.m.tap(-1); c.adv(6); A.equal(c.m.G.round, 1); A.ok(c.m.leave().placed);
+  c.draw(c.want()); A.ok(c.m.leave()); c.pull(80); A.equal(c.of('answer').length, 1); A.equal(c.m.leave(), null);
+  const b = createModel({ data: c.data(), area: AREA, look: 'paper', face: 'x', measure, receipt: c.rec(), kept: c.m.leave(), now: () => 0, emit: () => {} });
+  A.equal(b.G.round, 0); A.ok(b.G.L.rows.every((r) => !r.side));
+  c.reply(); c.adv(6); A.ok(c.m.leave());
+  const a = rig(2, [0, 1, 0, 1]); a.adv(1); a.draw(flip(a.want(), 1)); A.ok(a.m.leave()); a.pull(80); A.equal(a.m.leave(), null); a.reply(); a.adv(3); A.ok(a.m.leave());
+});
