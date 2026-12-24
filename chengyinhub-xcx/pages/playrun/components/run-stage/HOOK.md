@@ -72,3 +72,7 @@
 故事页不用接。挂上还没 `start`（出发页开着）就备开局那颗；读故事时 `run.canRoll` 有了、那颗离屏幕不到一屏再备。点开停手，滑开两屏、换场、拆掉就放。
 量位置要故事页的 `.chfull__scroll` 和 `story-die` 的 `.sd__die`，改名要一起改；量不到就当在眼前。
 它给 `run-duel/parts.js` 的 `createScene` 包了一层，让数字图先从备好的里找。
+
+## 宠物模式里说点别的（`engine/chat.js`）
+外面一行都不用加：开关从 `app.globalData.features.petNpcChat` 读（`app.js` 启动时已经把 `/api/config/features` 的回应并进去），请求用 `start` 给的 `send`，发 `POST /api/ai/npc/pet-chat {topicId, text, pet, stop, v:1}`。
+这一句不进流程，不改这一局，没说成也不出提示条。打字时 `tell('back')` 先收输入框，再按才离开。`remote` 的普通页面，左上角返回由系统直接退页，那里收不住。
