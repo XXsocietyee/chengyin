@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('path');
 const DIR = path.join(__dirname, '../../../pages/playrun/components/story-ending'), M = require(DIR + '/model.js'), F = require(DIR + '/flow.js'), D = require(DIR + '/draw.js'), B = require(DIR + '/breaks.js'), R = require(DIR + '/reveal.js');
 const WIN = ['后来那间屋子改成了早餐铺。窗台上留着一台录音机，每天七点五十，有人在里面说一句：「听得见。」'], LOSE = ['八点，车来了，她还没到。', '你把录音机放在门口的台阶上，底下压着登记簿，翻在她那一页。', '车开出去很远，阿蓬还趴在后窗上看。'];
-const at = (look, version, lines) => M.last({ W: 390, H: 844, top: 83, bottom: 34, lines, version, look, die: { total: 24, ok: true }, take: '收下最后一张签' });
+const at = (look, version, lines) => M.last({ W: 390, H: 844, top: 83, bottom: 34, lines, version, look, die: { total: 24, ok: true } });
 const rows = (l) => l.paras.map((p) => p.rows.join('/'));
 
 /* 右边的字都是在网页上逐字量出来的（shots.js 打印的 web.rows） */

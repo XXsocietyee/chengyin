@@ -146,14 +146,14 @@ test('组件', { skip: !ok && '没有浏览器' }, async (t) => {
     const r = await b.page.evaluate(() => { const q = (s) => document.querySelector(s).getBoundingClientRect(), a = q('.ec__pic'), k = q('.ec__k'); return { under: k.top - a.bottom, in: k.left - a.left, w: a.width, h: a.height, mid: (k.top + k.bottom) / 2 - a.bottom }; });
     assert.ok(r.under >= 0 && Math.abs(r.in - 8) < 1 && Math.abs(r.w - 132) < 1 && Math.abs(r.h - 88) < 1 && Math.abs(r.mid - 11) < 2, JSON.stringify(r));
   });
-  await t.test('「收下」那一行：位置照网页，字号和结局那一行一样', async () => {
+  await t.test('章底那一行：位置照网页', async () => {
     await put(b, 'story-side', 'fin', { reduced: true }, 900); await bottom(b);
     const r = await b.page.evaluate(() => { const e = document.querySelector('.sd__title'), q = e.getBoundingClientRect(), c = getComputedStyle(e); return { mid: q.top + q.height / 2, x: q.left + q.width / 2, fs: c.fontSize, fw: c.fontWeight, lh: c.lineHeight }; });
-    const l = require('../../../pages/playrun/components/story-ending/model.js').last({ W: 390, H: 844, take: '收下最后一张签', lines: ['登记簿的最后一行，是她自己签的名。'], version: 'whole' });
+    const M = require('../../../pages/playrun/components/story-ending/model.js'), l = M.takeRow('收下最后一张签', M.dims({ W: 390, H: 844 }).inner);
     assert.ok(Math.abs(r.mid - 630) < 1.5 && Math.abs(r.x - 195) < 1, JSON.stringify(r)); // 网页四套主题停稳后量出来都是 630
-    assert.deepEqual([r.fs, r.fw, r.lh], [l.take.fs + 'px', '700', l.take.lh + 'px']);
+    assert.deepEqual([r.fs, r.fw, r.lh], [l.fs + 'px', '700', l.lh + 'px']);
     await put(b, 'story-side', 'fin', { look: 'paper' });
-    assert.ok(!/WenKai|Kaiti/.test(await b.page.evaluate(() => getComputedStyle(document.querySelector('.sd__title')).fontFamily)), '网页和结局那一行都不用楷体');
+    assert.ok(!/WenKai|Kaiti/.test(await b.page.evaluate(() => getComputedStyle(document.querySelector('.sd__title')).fontFamily)), '网页那一行不用楷体');
   });
   await t.test('对比度：四主题五配色，「已完成」、答案、正文、「第 N 章」都不低于 4.5', async () => {
     const low = await b.page.evaluate(async () => {

@@ -25,6 +25,7 @@ module.exports = [
   () => require('../../../utils/location/bg-tracker.js'),
   () => require('./dice-run.js'),
   () => require('./dice-cover.js'),
+  () => require('./start-wait.js'),
   () => require('./dice-plain.js'),
   () => require('./tap.js'),
   () => require('./play-order.js'),

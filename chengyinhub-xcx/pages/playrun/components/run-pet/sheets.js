@@ -4,13 +4,14 @@
    resolve(pet, name, tier)  给地址
    store                     给了就先下到手机里再用，几处共用，见 store.js；不给就直接用网上的地址
    make(w, h)                给一张离屏画布，图到了先在上面解开；不给就不先解
-   still                     包里自带的一张站着的地址；一张都还没到的时候画它，名字是 STILL
+   still                     一张站着的地址，包里的直接用，线上的走 store；一张都还没到的时候画它，名字是 STILL
    keep(names) 只留这几张：没有的去取，多的立刻放掉。
+   hold(names) 另外还要留着的几张，keep 不放它们；hold([]) 立刻放掉。
    取不到：有 store 的，它自己已经取过三次，这一场不再要，重新进来再取；没有的重试一次，再不行 5 秒内不再试。failed() 为真。 */
 const { STILL } = require('./clips.js');
 const AGAIN = 5000;
 function createSheets(o) {
-  const clock = o.clock || Date.now, all = new Map(), bad = new Map(); let one = null;
+  const clock = o.clock || Date.now, all = new Map(), bad = new Map(); let one = null, kept = [], held = [];
   /* 画一个点，逼它现在就解开，不留到换动作那一格 */
   let dot = null; const thaw = im => { if (!o.make) return; try { dot = dot || o.make(1, 1).getContext('2d'); dot.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); } catch (e) { /* 解不开就到时候再说 */ } };
   const drop = e => { e.im.onload = e.im.onerror = null; e.im.src = ''; e.im = null; };
@@ -27,18 +28,25 @@ function createSheets(o) {
   }
   const failed = n => { const t = bad.get(n); if (t == null) return false; if (clock() - t < AGAIN) return true; bad.delete(n); return false; };
   function still() {
-    if (!o.still) return null; if (!one) { const im = o.loader(); if (!im) return null; one = { im, ok: false }; im.onload = () => { if (one && one.im === im) one.ok = true; }; im.src = o.still; }
+    if (!o.still) return null;
+    if (!one) {
+      const im = o.loader(); if (!im) return null; one = { im, ok: false }; im.onload = () => { if (one && one.im === im) one.ok = true; };
+      if (o.store && /^http/.test(o.still)) o.store.get(o.still).then(p => { if (p && one && one.im === im) im.src = p; }); else im.src = o.still;
+    }
     return one.ok ? one.im : null;
   }
+  function tidy() {
+    const names = kept.concat(held.filter(n => kept.indexOf(n) < 0));
+    all.forEach((e, n) => { if (names.indexOf(n) < 0) { all.delete(n); drop(e); } });
+    names.forEach(n => { if (!all.has(n) && !failed(n)) { const e = { name: n, ok: false, tried: false, im: null }; all.set(n, e); open(e); } });
+  }
   return {
-    keep(names) {
-      all.forEach((e, n) => { if (names.indexOf(n) < 0) { all.delete(n); drop(e); } });
-      names.forEach(n => { if (!all.has(n) && !failed(n)) { const e = { name: n, ok: false, tried: false, im: null }; all.set(n, e); open(e); } });
-    },
+    keep(names) { kept = names; tidy(); },
+    hold(names) { held = names; tidy(); },
     ready: n => { const e = all.get(n); return !!(e && e.ok); },
     get: n => { if (n === STILL) return still(); const e = all.get(n); return e && e.ok ? e.im : null; },
     failed, still,
-    clear() { all.forEach(drop); all.clear(); bad.clear(); if (one) { drop(one); one = null; } },
+    clear() { kept = held = []; all.forEach(drop); all.clear(); bad.clear(); if (one) { drop(one); one = null; } },
     get size() { return all.size; }
   };
 }

@@ -30,7 +30,7 @@ function create({ pet = 'peng', remote = false, taleDone, reduced = false, book 
   return {
     run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
     n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, reads: 0, why: '', notice: null, broken: {}, feels: [],
-    due: null, rest: '', rested: false, hurt: '', read: '', clean: false, gave: '', reduced, // 归零了等多久来球 | 刚做完题，体力的球先等着 | 题里的东西坏没坏 | 题读到哪、是不是一次答对 | 哪一站的星先演过了
+    due: null, rest: '', hold: null, rested: false, hurt: '', read: '', clean: false, gave: '', reduced, // 归零了等多久来球 | 刚做完题，体力的球先等着 | 判错的题，等心一起演 | 题里的东西坏没坏 | 题读到哪、是不是一次答对 | 哪一站的星先演过了
     remote, taleDone, book, shown: false, warm: false, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
   };
 }
@@ -47,7 +47,7 @@ function free(s, which) {
 function go(s, scene, more) {
   s.visit += 1;
   Object.assign(s, { scene, step: '', kind: '', from: null, away: false, parked: null, back: false }, more);
-  Object.assign(s, { hurt: '', read: '', clean: false, rested: false });
+  Object.assign(s, { hurt: '', read: '', clean: false, rested: false, hold: null });
   if (scene === 'passport' && !s.run.card) s.dirty = true; // 编号、日期还没到：先出空页，再要一次
   if (scene !== 'quiz') { s.quiz = null; free(s, () => true); }
   if (scene !== 'quiz' && scene !== 'story') Object.assign(s, { due: null, rest: '' });
@@ -98,6 +98,24 @@ function given(s, run) {
   return done;
 }
 
+// 整份交的题，判定的回话里没有这一局的心，要再读一次才知道。判错的那一份先不给题，马上去读，读回来两样一起给，坏掉和掉心就是同一刻
+const missed = (was, kit) => !kit.passed && !kit.solved && (Number(kit.attempts) || 0) > (Number((was || {}).attempts) || 0);
+const here = (s) => s.feels.some((f) => f.type === 'lose' && !f.on);
+function update(s, p) {
+  const { kit, ...rest } = p, { hold } = s;
+  if (!kit) { s.quiz = { ...s.quiz, ...p }; return; }
+  const same = hold && !missed(hold.kit, kit) && !kit.passed && !kit.solved; // 等着的时候同一份又给了一遍：接着等，不重新数
+  if (same || (missed(s.quiz.kit, kit) && s.run.stat && !here(s))) {
+    s.quiz = { ...s.quiz, ...rest };
+    s.hold = { id: same ? hold.id : `${s.visit}-${s.n}`, kit, n: same ? hold.n : s.n };
+    if (!same) s.dirty = true;
+  } else { s.hold = null; s.quiz = { ...s.quiz, ...p }; }
+}
+function letGo(s) {
+  if (s.hold && s.quiz) s.quiz = { ...s.quiz, kit: s.hold.kit };
+  s.hold = null;
+}
+
 // 掉心、得幸运：只比较两份服务器给的数，不自己加减。掷骰、恢复球、宠物模式里各自会演，不重复
 function noteFeels(s, was, run) {
   if (!was || !was.stat || !run.stat || s.broken['run-feel'] || !SHOWS_STAT.includes(s.scene) || s.step === 'ball') return;
@@ -136,6 +154,7 @@ function take(s, run) {
   }
   if (was && run.stateVersion < was.stateVersion) return; // 晚到的旧状态
   s.run = run;
+  if (s.hold && was && was.stat && run.stat && run.stat.hp < was.stat.hp) letGo(s); // 别处先带来了
   if (run.pet && !s.lock) s.lock = run.pet;
   const owed = s.notice && s.notice.owed;
   if (owed && mark(run, owed) !== owed.mark) s.notice = null; // 以为没成，其实成了
@@ -280,7 +299,7 @@ const PAGE = {
     if (s.broken['q-shell']) { s.tell.push({ type: 'question-fallback', payload: { stop: p.stop } }); return; }
     go(s, 'quiz', { quiz: p, feels: [] });
   },
-  'question-update'(s, p) { if (s.scene === 'quiz') s.quiz = { ...s.quiz, ...p }; },
+  'question-update'(s, p) { if (s.scene === 'quiz') update(s, p); },
   'question-close': (s) => shutQuiz(s),
   'question-back': (s) => ACT.close(s),
   stopped: (s) => { s.dirty = true; }, // 走完一站、答错、看了提示：现有接口改过这一局，重读
@@ -331,6 +350,7 @@ const TICK = {
   gone: (s) => shutQuiz(s),
   feel: (s, t) => { s.feels = s.feels.filter((f) => f.id !== t.id); },
   free: (s, t) => { free(s, (f) => f.id === t.id); },
+  hold: (s) => letGo(s),
   star: (s) => star(s),
   due(s) {
     const { id, k, ms } = s.due;
@@ -350,6 +370,7 @@ const ON = {
     take(s, res.run);
     if (job && job.op === 'state' && res.ok) s.reads += 1;
     if (!job) return; // 同一份回执来第二次
+    if (s.hold && job.op === 'state' && id > s.hold.n) letGo(s); // 判完以后才问的那一次回来了：少没少心都知道了，没读到也不再等
     const again = job.op === 'state' ? s.retry : null;
     if (again) s.retry = null;
     if (job.op === 'state' && res.ok && s.parked && s.parked.fresh && s.run) s.parked = { ver: s.run.stateVersion };
@@ -389,7 +410,7 @@ const ON = {
   online(s) {
     if (s.away) return;
     const n = s.notice;
-    if (n && (n.why === 'net' || n.why === 'slow') && n.btn) PRESS[n.do](s); else if (s.run) s.dirty = true;
+    if (!n || (n.why !== 'net' && n.why !== 'slow')) { if (s.run) s.dirty = true; } else if (n.btn) PRESS[n.do](s); else { s.notice = null; s.dirty = true; }
   },
 };
 
@@ -404,6 +425,7 @@ function settle(s) {
   }
   if ((s.scene === 'pet' && b['run-pet-mode']) || (s.scene === 'points' && b['run-points'] && run.stat)) home(s);
   if (onBall(s) && b['run-ball'] && !run.zero.length) ballOver(s);
+  if (s.scene === 'quiz' && !s.step && s.notice && (s.notice.why === 'net' || s.notice.why === 'slow')) s.notice = null; // 题开着，断网只由题自己说（「再交一次」）；网回来 online 会重读
   if (s.notice && s.notice.why === 'card' && run.card) s.notice = null;
   if (s.back) return;
   const wait = holding(s) || s.parked && (s.parked.fresh || s.parked.ver === run.stateVersion); // 玩家刚从这一步返回

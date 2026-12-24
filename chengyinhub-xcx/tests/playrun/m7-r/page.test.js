@@ -52,7 +52,7 @@ test('球到一半杀掉重进：先把球补完，题还在、还能做', async
 test('减弱动态：不抖、不让字，来球早 1.4 秒，回来还是那道题', async (t) => {
   const w = await open({ kinds: ['choice'], dice: true, rolls: [15], store: { play_reduced_motion: true } }); t.after(() => w.close()); await w.opening(); await heartsTo(w, 1); await w.start(1)
   assert.equal(w.stage.c.data.reduced, true); const shell = w.shell; await broke(w, 'choice')
-  const t0 = Date.now(); await w.until(() => w.stage.c.kids['run-ball'], '来球'); const ms = Date.now() - t0; assert.ok(ms > 1200 && ms < 2400, String(ms)); assert.equal(w.stage.c.data.quake, ''); await w.tap('run-ball'); await w.until(() => !w.stage.c.kids['run-ball'], '球走了', 9000)
+  const t0 = Date.now(); await w.until(() => w.stage.c.kids['run-ball'], '来球'); const ms = Date.now() - t0; assert.ok(ms > 1200 && ms < 2400, String(ms)); await w.tap('run-ball'); await w.until(() => !w.stage.c.kids['run-ball'], '球走了', 9000)
   assert.equal(w.shell, shell); assert.equal(w.scene, 'quiz')
 })
 
@@ -60,9 +60,9 @@ test('答错：只有那一颗心演，题不抖、字不让开，故事那一�
   const w = await open({ kinds: ['choice'], dice: true, rolls: [15] }); t.after(() => w.close()); await w.opening(); await w.start(1)
   const dims = []; w.shell.animate = (sel, f, ms) => dims.push([sel, ms, f.map((x) => x.opacity).join()]); w.call('GET', '/dev/wrong', { topicId: 1, stop: 1, kind: 'choice' }); w.answer(wrongOf('choice'))
   await w.until(() => w.run.stat.hp < 5 && w.stage.c._s.feels.length, '服务器扣了'); w.stage.c.onFeel({ detail: { name: 'wrong' }, currentTarget: { dataset: { part: 'q-shell' } } })
-  await w.until(() => (feel(w) || {}).event, '心在演'); await new Promise((r) => setTimeout(r, 200)); assert.equal(w.stage.c.data.quake || '', ''); assert.deepEqual(dims, []); assert.ok(!w.page.data.dice.quake)
+  await w.until(() => (feel(w) || {}).event, '心在演'); await new Promise((r) => setTimeout(r, 200)); assert.ok(!('quake' in w.stage.c.data)); assert.deepEqual(dims, []); assert.ok(!w.page.data.dice.quake)
   const s = await open({ dice: true, kinds: ['choice'], rolls: [15] }); t.after(() => s.close()); await s.opening(); s.page.setData({ reducedMotion: false }); s.call('GET', '/dev/wrong', { topicId: 1, stop: 1, kind: 'choice' }); s.page._diceStopped()
-  await s.until(() => (feel(s) || {}).event, '故事里心在演'); await new Promise((r) => setTimeout(r, 200)); assert.ok(!s.page.data.dice.quake); assert.equal(s.stage.c.data.quake || '', '')
+  await s.until(() => (feel(s) || {}).event, '故事里心在演'); await new Promise((r) => setTimeout(r, 200)); assert.ok(!s.page.data.dice.quake); assert.ok(!('quake' in s.stage.c.data))
 })
 
 test('答对得星：题收好以后当场拼；满五颗也亮', async (t) => {

@@ -1,3 +1,4 @@
+@import "../../skins/cta.wxss";
 /* 结局。字号、行距、位置由 model.js 按屏高算好写在行内，几时出来由 flow.js、reveal.js 算好；这里只有样子。 */
 .se { position: absolute; left: 0; top: 0; right: 0; z-index: 29; overflow: hidden; color: var(--se-ink); }
 /* 往上走到顶栏那里就淡没了，不压顶栏的字（网页正文的上沿也是这样） */
@@ -15,8 +16,6 @@
 .is-lost .se__row { justify-content: flex-start; }
 .se__t, .se__c { flex: none; display: block; white-space: pre; }
 .se__die { flex: none; display: block; }
-.se__take { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; }
-.se__go { display: block; white-space: pre-wrap; }
 .se--paper .se__body { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", serif; }
 
 /* 星尘：一行一行对上焦 */
@@ -31,4 +30,3 @@
 .se--survival .se__c { transition: opacity 700ms ease-out; }
 
 .is-cut .se__t, .is-cut .se__c, .is-cut .se__ink { transition: none; }
-.se__take.is-down { opacity: .55; }

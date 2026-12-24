@@ -2,6 +2,7 @@
 // 给外壳：keep() → 箱名那条的上沿（页面像素，没开着回 null）。提示、反馈的底板最低只能到这里，箱名要一直看得到。
 const { pick, dead } = require('../q-kit/pick.js');
 const { point, edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { toList } = require('../q-shell/contract.js');
 const { createEngine, boxOf } = require('./engine.js');
 
@@ -48,7 +49,7 @@ Component({
         return;
       }
       const a = p.area;
-      const key = keyOf(d) + [a.w, a.h, a.top, a.bottom].join();
+      const key = keyOf(d) + [a.w, a.h, a.top, a.bottom, hold(keyOf(d), p.look, () => this._sync())].join();
       if (key === this._key) return;
       const ask = keyOf(d);
       this._kept = ask === this._ask ? (this._e ? this._e.model.kept() : this._kept) : this._ask == null ? this.data.keep : null;   // 转屏：划到哪还在哪
@@ -67,7 +68,7 @@ Component({
         on: {
           answer: (answer) => this.triggerEvent('answer', { answer }),
           step: (s) => this.triggerEvent('step', s),
-          feel: (name) => this.triggerEvent('feel', { name }),
+          feel: (name) => this.triggerEvent('feel', name === 'wrong' ? { name, box: this._box() } : { name }),   // 宠物跟着「错」来，站哪这时就得知道，不等演完
           settle: (s) => this._settle(s),
           rows: (i) => this._rows(i),
         },
@@ -104,8 +105,9 @@ Component({
         live: i != null && list[i + 1] ? list[i + 1].label : d.live,
       });
     },
+    _box() { return { bottom: this._e ? this._e.model.G.L.bot : 0 }; },   // 宠物站位要知道纸的下沿
     _settle({ seq, final, at, image }) {
-      const box = { bottom: this._e ? this._e.model.G.L.bot : 0 };  // 宠物站位要知道纸的下沿
+      const box = this._box();
       if (!final) {
         this.triggerEvent('settle', { seq, box });
         return;
@@ -116,15 +118,17 @@ Component({
 
     /* ---------- 手 ---------- */
     onDown(e) {
-      if (!this._e) return;
+      if (!this._e) return false;
       const two = this._held && e.touches && e.touches.length > 1;
       this._lift();                                               // 按着的那一条被换掉时收不到松手，从这一下重新算
-      if (two) return;                                            // 真有第二根手指，先放手
+      if (two) return false;                                       // 真有第二根手指，先放手
       const t = e.changedTouches[0];
       this._held = true;
       this._id = t.identifier;
       this._where();
-      if (this._e.model.down(this._at(t))) this.triggerEvent('busy', { on: true });
+      const took = !!this._e.model.down(this._at(t));
+      if (took) this.triggerEvent('busy', { on: true });
+      return took;
     },
     onMove(e) {
       const t = this._find(e.touches);

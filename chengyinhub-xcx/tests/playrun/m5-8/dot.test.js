@@ -172,8 +172,8 @@ const tests = {
     const s = shell();
     await run(3.4); assert.ok(s.q.demo()); await run(1.6); assert.ok(Math.abs(s.q.scene.g.rot.x) > 0.1);
     await s.drag('b', 0.3); assert.strictEqual(s.q.scene.g.show, null); await run(2);
-    s.q.demo(); let most = 0; for (let i = 0; i < 20; i += 1) { await run(0.05); most = Math.max(most, Math.abs(s.q.scene.g.rot.x)); }
-    assert.ok(most > 0.25 && most < 0.5, `只晃一截，不转到底：${most}`); await run(2); assert.strictEqual(s.q.scene.g.show, null);
+    assert.ok(!s.q.demo(), '碰过再也不演'); let most = 0; for (let i = 0; i < 20; i += 1) { await run(0.05); most = Math.max(most, Math.abs(s.q.scene.g.rot.x)); }
+    assert.strictEqual(most, 0); await run(2); assert.strictEqual(s.q.scene.g.show, null);
     assert.strictEqual(s.sent.length, 0);
     s.close();
   },

@@ -16,7 +16,7 @@
         <view class="ks__m {{kitStart.mode === 'full' ? 'is-on' : ''}}" data-mode="full" bindtap="pickKitMode" aria-role="radio" aria-checked="{{kitStart.mode === 'full'}}" aria-label="全屏" hover-class="cy-pressed" hover-stay-time="80">全屏</view>
       </view>
     </scroll-view>
-    <view class="ks__f"><view class="lk-btn lk-btn--primary" bindtap="confirmKitStart" aria-role="button" aria-label="开始" hover-class="cy-pressed" hover-stay-time="80">开始</view></view>
+    <view class="ks__f"><cy-btn wx:if="{{dice.on}}" class="lk-go" variant="primary" act="{{act['task' + kitStart.nodeId] || ''}}" nudge="{{act['task' + kitStart.nodeId + 'No'] || ''}}" bindtap="confirmKitStart">开始</cy-btn><view class="lk-btn lk-btn--primary" wx:else bindtap="confirmKitStart" aria-role="button" aria-label="开始" hover-class="cy-pressed" hover-stay-time="80">开始</view></view>
   </view>
 </view>
 <!-- 岔路弹窗(proto popShell / .gpopw):分支剧情在故事流里是一张入口卡,点开是压暗(纸本 / 城市再糊一层)的故事上居中一张玩法卡 ——

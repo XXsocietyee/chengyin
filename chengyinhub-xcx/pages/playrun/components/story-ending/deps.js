@@ -1,7 +1,8 @@
 /* 借来的三样：手写字、小骰子、配色 */
-const { skin } = require('../../skins/index.js');
+const { skin, mix } = require('../../skins/index.js');
 
 module.exports = {
+  mix,
   ink: require('../story-echo/ink.js'),
   die: require('../../core/die-mini.js'),
   skin: {
