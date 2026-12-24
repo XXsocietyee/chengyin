@@ -115,7 +115,7 @@ function createModel(o) {
   function down(id, x, py) {
     if (busy() || Object.keys(fingers).length > 1) return false;
     wake();
-    fingers[id] = { y: py, j: null, far: 0 };
+    fingers[id] = { y: py, j: null, far: 0, on: g.rows.find((r) => py < r.y + height(r)) || g.rows[n - 1] };
     return true;
   }
   function move(id, x, py) {
@@ -151,7 +151,7 @@ function createModel(o) {
     const q = g.rows.find((r) => py < r.y + height(r)) || g.rows[n - 1];
     if (tapped.i === q.i && now - tapped.at < AGAIN_SEC && q.fail < 1) { choose(q.i); return; }
     tapped = { i: q.i, at: now };
-    if (!still) nudge = { a: q.i > 0 ? 1 : 0, b: q.i < n - 1 ? 1 : 0, at: now, k: 1 };
+    if (!still) nudge = { a: q.i > 0 ? 1 : 0, b: q.i < n - 1 ? 1 : 0, at: now - 0.034, k: 1 };   // 按着时已经往里靠了一点，从那儿接着来
     o.feel('touch');
   }
   const release = () => { g.a.t = 0; g.b.t = 0; g.a.c = 0; g.b.c = 0; };
@@ -256,7 +256,13 @@ function createModel(o) {
       g.b.n = nudge.b * w;
       on = true;
       if (u >= 1) nudge = null;
-    } else { g.a.n = 0; g.b.n = 0; }
+    } else {
+      // 一按上去，上下就往这一句靠一点；拖开了就跟手走
+      const k = still ? undefined : Object.keys(fingers).find((id) => !fingers[id].j);
+      const i = k === undefined ? -1 : fingers[k].on.i;
+      g.a.n = i > 0 ? 0.05 : 0;
+      g.b.n = i >= 0 && i < n - 1 ? 0.05 : 0;
+    }
     if (spring(g.a, dt)) on = true;
     if (spring(g.b, dt)) on = true;
     if (g.intro) {
