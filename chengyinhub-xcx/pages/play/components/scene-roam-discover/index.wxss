@@ -2,15 +2,19 @@
 @import '../../../../style/fade-in.wxss';
 :host { display: block; height: 100%; }
 .discover-body { height: 100%; min-height: 0; display: flex; flex-direction: column; }
-.discover-search { display: flex; align-items: center; gap: var(--cy-space-2); padding: var(--cy-space-2) 0; flex: none; }
-.discover-search__input { flex: 1; min-width: 0; height: var(--cy-btn-h); box-sizing: border-box; padding: 0 var(--cy-space-3); border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-surface-subtle); color: var(--cy-color-text-primary); font-size: var(--cy-type-body); }
-.discover-search__button { min-height: var(--cy-btn-h); display: flex; align-items: center; padding: 0 var(--cy-space-3); border-radius: var(--cy-radius-pill); background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); font-size: var(--cy-type-label); }
-.discover-tags { flex: none; white-space: nowrap; padding: var(--cy-space-2) 0; }
-.discover-tag { display: inline-flex; align-items: center; min-height: 88rpx; box-sizing: border-box; margin-right: var(--cy-space-2); padding: var(--cy-space-1-5) var(--cy-space-3); border: 1rpx solid var(--cy-color-border-strong); border-radius: var(--cy-radius-sm); color: var(--cy-color-text-secondary); font-size: var(--cy-type-label); }
-.discover-tag--on { border-color: var(--cy-color-action-primary-bg); background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); }
-.discover-list { flex: 1; min-height: 0; padding: var(--cy-space-2) 0; box-sizing: border-box; }
+.discover-search, .discover-tags, .discover-list { padding: var(--cy-space-2) 0; }
+.discover-search { display: flex; align-items: center; gap: var(--cy-space-2); flex: none; }
+.discover-search__input, .discover-search__button { padding: 0 var(--cy-space-3); border-radius: var(--cy-radius-pill); }
+.discover-search__input { flex: 1; min-width: 0; height: var(--cy-btn-h); box-sizing: border-box; background: var(--cy-color-bg-surface-subtle); color: var(--cy-color-text-primary); font-size: var(--cy-type-body); }
+.discover-search__button { min-height: var(--cy-btn-h); display: flex; align-items: center; font-size: var(--cy-type-label); }
+.discover-tags { flex: none; white-space: nowrap; }
+.discover-tag, .discover-stale, .discover-refreshing { align-items: center; min-height: 88rpx; box-sizing: border-box; color: var(--cy-color-text-secondary); }
+.discover-tag { display: inline-flex; margin-right: var(--cy-space-2); padding: var(--cy-space-1-5) var(--cy-space-3); border: 1rpx solid var(--cy-color-border-strong); border-radius: var(--cy-radius-sm); font-size: var(--cy-type-label); }
+.discover-search__button, .discover-tag--on { background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); }
+.discover-tag--on { border-color: var(--cy-color-action-primary-bg); }
+.discover-list { flex: 1; min-height: 0; box-sizing: border-box; }
 .discover-item { display: block; margin-bottom: var(--cy-space-2-5); }
-.discover-stale, .discover-refreshing { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); min-height: 88rpx; box-sizing: border-box; padding: var(--cy-space-2) var(--cy-space-3); border-radius: var(--cy-radius-md); background: var(--cy-color-status-warning-soft); color: var(--cy-color-text-secondary); font-size: var(--cy-type-caption); }
+.discover-stale, .discover-refreshing { flex: none; display: flex; justify-content: space-between; gap: var(--cy-space-2); padding: var(--cy-space-2) var(--cy-space-3); border-radius: var(--cy-radius-md); background: var(--cy-color-status-warning-soft); font-size: var(--cy-type-caption); }
 .discover-refreshing { justify-content: center; background: var(--cy-color-bg-surface-subtle); }
 .discover-stale__action { display: flex; align-items: center; justify-content: center; min-width: 88rpx; min-height: 88rpx; color: var(--cy-color-text-primary); font-weight: 700; }
 
@@ -20,6 +24,4 @@
 .cy-pressed { opacity: .88; }
 
 /* 细节打磨二期 L1/L5/L7 */
-.discover-search__button { transition: var(--cy-tr-press); }
-.discover-tag { transition: var(--cy-tr-press); }
-.discover-stale__action { transition: var(--cy-tr-press); }
+.discover-search__button, .discover-tag, .discover-stale__action { transition: var(--cy-tr-press); }

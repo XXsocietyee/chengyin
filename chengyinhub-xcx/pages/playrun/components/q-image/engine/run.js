@@ -3,6 +3,7 @@
 const { createModel } = require('./model.js');
 const { openGl, openFlat } = require('./draw.js');
 const P = require('./pics.js');
+const { freeImage } = require('../../../core/canvas.js');
 const { colors } = require('../../q-kit/colors.js');
 
 const ROOM = 26;      // 图的四周要多出这么多，放圈的边和光
@@ -59,13 +60,14 @@ function open(o) {
     for (let i = 0; i < n; i += 1) plain[i] = !imgs[i];
     const ar = imgs.map((im) => (im ? P.ratio(im) : 1.25));
     if (!give(m.place(ar).map((r, i) => put(i, r)))) return;   // 先有图，再亮出来：重进时一亮就要存成品图
-    imgs.fill(null);   // 原图用完就放
+    imgs.forEach(freeImage);   // 原图用完就放
+    imgs.fill(null);
     m.ready(ar, plain);
     if (o.loaded) o.loaded({ R: m.home(), plain: plain.slice() });
   }
   options.slice(0, n).forEach((q, i) => {
     P.take(st, q.img).then((im) => {
-      if (dead) return;
+      if (dead) { freeImage(im); return; }
       left -= 1;
       if (im && im.width && im.height) imgs[i] = im;
       if (!open_) { if (!left) start(); return; }
@@ -76,6 +78,7 @@ function open(o) {
       const list = new Array(n).fill(null);
       list[i] = put(i, m.home()[i]);
       const ok = give(list);
+      freeImage(imgs[i]);
       imgs[i] = null;
       if (ok) { if (o.loaded) o.loaded({ R: m.home(), plain: plain.slice() }); kick(); }
     });
@@ -83,7 +86,7 @@ function open(o) {
   clock.after(LATE, start);
   if (!st.gl) pen.pics(options.slice(0, n).map(() => P.blank(st)));
   kick();
-  return { m, kick, free() { dead = true; pen.free(); } };
+  return { m, kick, free() { dead = true; imgs.forEach(freeImage); imgs.fill(null); pen.free(); } };
 }
 
 module.exports = { open, ROOM };

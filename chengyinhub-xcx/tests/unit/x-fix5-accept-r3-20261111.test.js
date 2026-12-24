@@ -14,7 +14,9 @@ test('R3-2 整屏玩法 / 相册 / 判定 / 检定宿主都挂外观类,look-tok
     assert.ok(i >= 0, tag)
     assert.match(wxml.slice(i, i + 200), /class="pk-lookhost \{\{lookClass\}\}"/, tag)
   }
-  for (const f of ['pages/play/look-tokens.wxss', 'pages/publish/fabu/look-tokens.wxss']) {
+  // 减包 size-h(2026-12-24):发布页没有任何组件读这组变量,那份副本不带(l-editor-look-tokens-sync 按组件闭包核)
+  assert.doesNotMatch(read('pages/publish/fabu/look-tokens.wxss').replace(/\/\*[\s\S]*?\*\//g, ''), /--pk-embed|--alb-/)
+  for (const f of ['pages/play/look-tokens.wxss']) {
     const t = read(f)
     assert.match(t, /\.pk-lookhost\.look--cyber \{ --pk-embed-bg:var\(--lk-bg\);/)
     assert.match(t, /\.pk-lookhost\.look--cyber \{ --alb-bg:var\(--lk-bg\);/)

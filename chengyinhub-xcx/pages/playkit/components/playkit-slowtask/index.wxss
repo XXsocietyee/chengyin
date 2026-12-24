@@ -1,5 +1,6 @@
 @import "/pages/playkit/style/playkit.wxss";
 @import "/pages/playkit/style/gk-selfcard.wxss";
+@import "../../style/same-carol-film.wxss";
 
 /* cy-playkit-slowtask · 跨日慢任务(Figma「🌙 低压游戏循环 UX」
  * ← Pokémon Sleep / Focus Friend / Waterllama)
@@ -12,27 +13,19 @@
 .sl { position: relative; padding-top: var(--cy-space-2); }
 /* 右上角的叉号。命中区 88rpx = 44px(X12),图标本身只有 30。 */
 .sl__x { position: absolute; right: 0; top: 0; width: 88rpx; height: 88rpx;
-  display: flex; align-items: center; justify-content: center;
   color: var(--cy-color-text-tertiary); }
 .sl__intro {
   margin-top: var(--cy-space-3);
-  font-size: var(--cy-type-body);
   line-height: 1.7;
   color: var(--cy-color-text-secondary);
 }
 .sl__wait {
   margin-top: var(--cy-space-4);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: var(--cy-space-2);
 }
 .sl__moon {
   width: 128rpx;
   height: 128rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   border-radius: var(--cy-radius-pill);
   border: 2rpx solid var(--gk-hi, var(--cy-color-playkit-slow));
   color: var(--gk-hi, var(--cy-color-playkit-slow));

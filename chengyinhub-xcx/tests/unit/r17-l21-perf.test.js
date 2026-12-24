@@ -255,13 +255,14 @@ test('P2-3 / P1-5 余项:转场轮询替换自己的句柄;切后台断开在屏
   assert.match(read('pages/play/index.js'), /onHide\(\) \{[\s\S]*?finally \{ this\._holdRunServerSave = false; \}\n    if \(typeof this\._skyUnwatch === 'function'\) this\._skyUnwatch\(\);/);
 });
 
-test('P2-1 玩法配图:本桶签名原图按槽位出 ≤2 倍 webp 缩略图,其余原样;出错换回原图一次', () => {
+test('P2-1 玩法配图:本桶签名原图按槽位和屏幕真实倍数出 webp 缩略图,其余原样;出错换回原图一次', () => {
   global.wx = { getWindowInfo: () => ({ pixelRatio: 3 }) };
   global.getApp = () => ({ globalData: {} });
+  require('../../utils/canvas-scale.js').forget();
   const K = require('../../pages/playkit/utils/kit-img.js');
   const raw = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/0123456789abcdef0123456789abcdef.jpg?Expires=1&OSSAccessKeyId=a&Signature=b';
   const out = K.fit(raw, 'half');
-  assert.match(out, /\/api\/common\/img\/480\/webp\/upload\/0123456789abcdef0123456789abcdef\.jpg\?Expires=1&OSSAccessKeyId=a&Signature=b$/, '172px × 2 → 480 档');
+  assert.match(out, /\/api\/common\/img\/640\/webp\/upload\/0123456789abcdef0123456789abcdef\.jpg\?Expires=1&OSSAccessKeyId=a&Signature=b$/, '172px × 3 → 640 档');
   assert.equal(K.fit('/images/x.png', 'half'), '/images/x.png');
   assert.equal(K.fit('', 'half'), '');
   assert.equal(K.fallback(out, raw), raw);

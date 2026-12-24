@@ -25,9 +25,11 @@ function cracks(k, A, org, view) {
   return { lines, cells };
 }
 const G = 'rgb(255,163,31)', M = 'rgb(255,189,82)', W = 'rgb(255,226,151)'; /* ds-ok 金缝的颜色，照 shaders.js */
+/* 地上一点 → 屏幕 */
+const eye = view => { const cz = -(view.dz || 0), cx = view.dx || 0, X = (x, z) => view.W / 2 + (x - cx) * view.f / max(3, cz - z), Y = z => view.hz + 9.6 * view.f / max(3, cz - z); return { X, Y, cz }; };
 /* pen 记着画了几笔 */
 function drawCracks(g, C, k, view, u, pen) {
-  const cz = -(view.dz || 0), cx = view.dx || 0, X = (x, z) => view.W / 2 + (x - cx) * view.f / max(3, cz - z), Y = z => view.hz + 9.6 * view.f / max(3, cz - z), sets = [[], [], []], head = [];
+  const { X, Y } = eye(view), sets = [[], [], []], head = [];
   C.lines.forEach(l => { const r = u.aR - l[4] - l[5] * 7; if (r < .8) return; sets[l[4] < 15 ? 0 : l[4] < 32 ? 1 : 2].push(l); if (l[4] < 36 && (Math.abs(r - 1.6) < 3.2 || Math.abs(u.aP - l[4] - l[5] * 4) < 3)) head.push(l); });
   const path = L => { g.beginPath(); L.forEach(l => { g.moveTo(X(l[0], l[1]), Y(l[1])); g.lineTo(X(l[2], l[3]), Y(l[3])); }); }, stroke = (w, c, a) => { g.lineWidth = w; g.strokeStyle = c; g.globalAlpha = min(1, a); g.stroke(); pen.n++; };
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const thin = k === 0 ? .8 : 1.35, soft = k === 1 ? .7 : k === 2 ? .8 : k === 0 ? .6 : 1;
@@ -45,7 +47,7 @@ function drawPaper(g, A, view, u, pen) {
 }
 /* 城市的石板：光铺到哪，砖缝就黑到哪。光图画不出这么细的线，用同一份砖缝描 */
 function drawJoints(g, C, view, u, pen) {
-  const cz = -(view.dz || 0), cx = view.dx || 0, X = (x, z) => view.W / 2 + (x - cx) * view.f / max(3, cz - z), Y = z => view.hz + 9.6 * view.f / max(3, cz - z);
+  const { X, Y, cz } = eye(view);
   g.save(); g.strokeStyle = 'rgb(0,0,0)'; g.lineCap = 'butt'; /* ds-ok 砖缝 */
   [[0, 17, 5.5, .62], [17, 27, 3, .55], [27, 46, 1.6, .42]].forEach(([a, b, w, al]) => { g.beginPath(); let n = 0; C.lines.forEach(l => { const D = cz - (l[1] + l[3]) / 2; if (D < a || D >= b || u.t - reach(l[4]) < .12) return; n++; g.moveTo(X(l[0], l[1]), Y(l[1])); g.lineTo(X(l[2], l[3]), Y(l[3])); }); if (!n) return; g.lineWidth = w; g.globalAlpha = min(1, al * u.lit); g.stroke(); pen.n++; });
   /* 还没放开：只有你那颗脚下亮着的那一小块看得见砖缝 */

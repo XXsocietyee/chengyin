@@ -45,11 +45,9 @@ page { background: var(--cy-bg-page); }
 
 /* 累计实付(71:308)。B 态服务端给「无查看权限」,字号降一档,别摆出金额的架势。 */
 .cd-paid { margin: 32rpx var(--cy-page-x) 0; }
+.cd-paid-label, .cd-metric-label, .cd-history-time, .cd-record-status { display: block; color: var(--cy-text-secondary); font-size: var(--cy-font-caption); }
 .cd-paid-label {
-  display: block;
-  font-size: var(--cy-font-caption);
   font-weight: 600;
-  color: var(--cy-text-secondary);
 }
 .cd-paid-value {
   display: block;
@@ -81,14 +79,16 @@ page { background: var(--cy-bg-page); }
   gap: 16rpx;
   margin: 24rpx var(--cy-page-x) 0;
 }
+.cd-metric, .cd-record {
+  box-sizing: border-box;
+  min-height: 156rpx;
+  border-radius: var(--cy-radius-lg);
+  background: var(--cy-bg-card);
+}
 .cd-metric {
   flex: 1;
   min-width: 0;
-  box-sizing: border-box;
-  min-height: 156rpx;
   padding: 24rpx;
-  border-radius: var(--cy-radius-lg);
-  background: var(--cy-bg-card);
 }
 .cd-metric-num {
   display: block;
@@ -98,10 +98,7 @@ page { background: var(--cy-bg-page); }
   color: var(--cy-text-title);
 }
 .cd-metric-label {
-  display: block;
   margin-top: 8rpx;
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
 
 /* 参与记录(71:312):白卡行,日期块 38px 宽 */
@@ -110,11 +107,7 @@ page { background: var(--cy-bg-page); }
   display: flex;
   align-items: center;
   gap: 24rpx;
-  box-sizing: border-box;
-  min-height: 156rpx;
   padding: 24rpx 28rpx;
-  border-radius: var(--cy-radius-lg);
-  background: var(--cy-bg-card);
 }
 .cd-record + .cd-record { margin-top: 16rpx; }
 .cd-record-date {
@@ -136,34 +129,28 @@ page { background: var(--cy-bg-page); }
   color: var(--cy-text-secondary);
 }
 .cd-record-body { flex: 1; min-width: 0; }
-.cd-record-title {
+.cd-record-title, .cd-editor-label {
   display: block;
-  font-size: var(--cy-font-body);
   font-weight: 600;
   color: var(--cy-text-title);
+  font-size: var(--cy-font-body);
+}
+.cd-record-title {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .cd-record-status {
-  display: block;
   margin-top: 10rpx;
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
+.cd-records-empty, .cd-notecard { margin: 24rpx var(--cy-page-x) 0; border-radius: var(--cy-radius-lg); background: var(--cy-bg-card); }
 .cd-records-empty {
-  margin: 24rpx var(--cy-page-x) 0;
   padding: 24rpx 0;
-  border-radius: var(--cy-radius-lg);
-  background: var(--cy-bg-card);
 }
 
 /* 标签与备注(71:334) */
 .cd-notecard {
-  margin: 24rpx var(--cy-page-x) 0;
   padding: 24rpx 28rpx;
-  border-radius: var(--cy-radius-lg);
-  background: var(--cy-bg-card);
 }
 .cd-chips { display: flex; flex-wrap: wrap; gap: 12rpx; }
 .cd-chip {
@@ -176,11 +163,9 @@ page { background: var(--cy-bg-page); }
   font-size: var(--cy-font-caption);
   color: var(--cy-text-secondary);
 }
+.cd-note, .cd-editor-hint { display: block; color: var(--cy-text-secondary); font-size: var(--cy-font-label); }
 .cd-note {
-  display: block;
   margin-top: 24rpx;
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-secondary);
 }
 .cd-note--empty { margin-top: 0; }
 .cd-notecard-foot {
@@ -219,19 +204,10 @@ page { background: var(--cy-bg-page); }
 /* —— F 编辑标签与备注弹窗(87:339) —— */
 .cd-editor { padding: 0 8rpx 16rpx; }
 .cd-editor-label {
-  display: block;
   margin-top: 32rpx;
   margin-bottom: 20rpx;
-  font-size: var(--cy-font-body);
-  font-weight: 600;
-  color: var(--cy-text-title);
 }
 .cd-editor-label:first-child { margin-top: 0; }
-.cd-editor-hint {
-  display: block;
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-secondary);
-}
 .cd-editor-cancel { margin-left: 12rpx; color: var(--cy-text-title); text-decoration: underline; }
 .cd-editor-error {
   display: block;
@@ -243,16 +219,15 @@ page { background: var(--cy-bg-page); }
 .cd-chip-x { padding: 0 6rpx; color: var(--cy-text-placeholder); }
 
 /* 新增标签输入框(87:351):44px 高,右侧「添加」 */
+.cd-field, .cd-history {
+  background: var(--cy-bg-page);   /* 稿 87:351 = #f3f4f4,与页底同色 */ margin-top: 20rpx; border-radius: var(--cy-radius-md); }
 .cd-field {
   display: flex;
   align-items: center;
   gap: 16rpx;
-  margin-top: 20rpx;
   padding: 0 28rpx;
   height: 88rpx;
   box-sizing: border-box;
-  border-radius: var(--cy-radius-md);
-  background: var(--cy-bg-page);   /* 稿 87:351 = #f3f4f4,与页底同色 */
 }
 .cd-field-input { flex: 1; min-width: 0; font-size: var(--cy-font-body); color: var(--cy-text-title); }
 .cd-placeholder { color: var(--cy-text-placeholder); }
@@ -291,10 +266,7 @@ page { background: var(--cy-bg-page); }
  * 排版跟上面的分组同一套:靠间距分行,不画横线 —— 稿里整页没有任何分隔线。 */
 /* 与「新增标签」「客户备注」同一套容器语言:同色填充块 + 同圆角,靠间距分行 */
 .cd-history {
-  margin-top: 20rpx;
   padding: 8rpx 28rpx 26rpx;
-  border-radius: var(--cy-radius-md);
-  background: var(--cy-bg-page);
 }
 .cd-history-row {
   display: flex;
@@ -304,7 +276,7 @@ page { background: var(--cy-bg-page); }
 }
 .cd-history-body { flex: 1; min-width: 0; }
 .cd-history-text { display: block; font-size: var(--cy-font-label); color: var(--cy-text-title); }
-.cd-history-time { display: block; margin-top: 6rpx; font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
+.cd-history-time { margin-top: 6rpx; }
 .cd-history-actions { flex-shrink: 0; display: flex; gap: 20rpx; }
 .cd-history-action { font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
 .cd-history-action--danger { color: var(--cy-danger); }

@@ -47,7 +47,7 @@ Component({
       this._job = null;
       if (this._request) this._request.abort();
       this._request = null;
-      if (this._viewer) this._viewer.close();
+      if (this._viewer) this._viewer.close(!this._ready);
       this._viewer = null;
       if (this._ready && this.data.live) this.setData({ live:false });
     },

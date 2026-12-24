@@ -447,10 +447,9 @@ function methods() {
     /** 点雷达 → 导航弹层(原型 mapPopup) */
     openMapPopup() {
       const L = this._flyLayout; const si = this._flatLeg(); const ni = this._flatNext(); const node = (this.data.nodes || [])[ni];
-      if (!node) { this.openStoryMap(); return; }
-      if (!(Number(node.lat || node.latitude) && Number(node.lng || node.longitude))) { this.openStoryMap(); return; }
+      if (!node) return;
       const full = (this.data.fmNodes || []).some((n) => n.lat && n.lng);
-      if (!L || !L.path) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, ni, typeof this._distText === 'function' ? this._distText(node) : '', (this.data.dice || {}).on ? this._flyKind() : '') } }); return; }   // 没有路线:只写站名和距离
+      if (!L || !L.path || !nodeLL(node)) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, ni, typeof this._distText === 'function' ? this._distText(node) : '', (this.data.dice || {}).on ? this._flyKind() : '') } }); return; }   // 没有路线、这一站没坐标:只写站名和距离
       const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = !L.bounds && L.km ? L.km * 1000 / L.total : 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
       const FMm = Math.round((RF.routeDist(L, si + 1) - RF.routeDist(L, si)) * mpp);
       const fix = this._flatFix();

@@ -1,5 +1,6 @@
 @import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
+@import "../../style/same-diyname.wxss";
 
 /* cy-playkit-steps · 计步挑战。2026-12-08 kitsB:逐值照 HTML 原型 KIT.steps(games.css .ring / .sub.c / .gres,390 宽稿 ×1.923rpx)。
  * 颜色只读台面的 --gk-*(gameskin.wxss),内嵌 / 整屏同一套。
@@ -15,28 +16,20 @@
   color: var(--gk-ink, var(--ink));
   text-align: left;
 }
-.sp__k {
-  display: flex;
-  align-items: center;
-  min-height: 31rpx;                      /* ds-ok 原型 .gk__k 16px */
+.sp__k {                      /* ds-ok 原型 .gk__k 16px */
   padding-right: 85rpx;                   /* ds-ok 原型 44px:让开右上角 32px 种类角标 */
-  font-size: var(--cy-type-label);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: calc(var(--cy-type-label) * .04);
-  color: var(--gk-mute, var(--sub));
-  margin-bottom: 19rpx;                   /* ds-ok 原型 10px */
+  color: var(--gk-mute, var(--sub));                   /* ds-ok 原型 10px */
 }
 /* 题目 18px:内嵌(卡里)下距 14px;整屏把下面的内容顶到底(原型 .gk--full>.gk__t margin-bottom:auto / padding-bottom 18px)。
    哪一档由故事流那层的 --gkb-tmb / --gkb-tpb 切(pages/play/index.wxss .chfull__kit,变量能穿组件边界)。
    字号只能直接读 --cy-type-*(字号契约),所以整屏那档原型的 22px 没跟,仍是 18px。 */
+.sp__t, .sp__n { color: var(--gk-ink, var(--ink)); }
 .sp__t {
   padding-right: 58rpx;                   /* ds-ok 原型 30px */
   font-size: var(--cy-type-section-title);
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: calc(var(--cy-type-section-title) * -.005);
-  color: var(--gk-ink, var(--ink));
   margin-bottom: var(--gkb-tmb, auto);
   padding-bottom: var(--gkb-tpb, 35rpx);  /* ds-ok 原型 18px */
 }
@@ -48,27 +41,15 @@
   width: 385rpx;                          /* ds-ok 原型 200px */
   height: 385rpx;                         /* ds-ok 原型 200px */
   margin: 19rpx auto 23rpx;               /* ds-ok 原型 10px auto 12px */
-  display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
 }
-.sp__trk {
-  position: absolute;
-  left: 0; right: 0; top: 0; bottom: 0;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: 23rpx solid rgba(127, 127, 127, .15);   /* ds-ok 原型 .ring 底色 / 12px */
-}
-.sp__half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
-.sp__half--r { right: 0; }
-.sp__half--l { left: 0; }
+.sp__trk, .sp__half, .sp__fill { position: absolute; }
+/* ds-ok 原型 .ring 底色 / 12px */
+.sp__half { top: 0; bottom: 0; width: 50%; overflow: hidden; }
 .sp__fill {
-  position: absolute;
   top: 0;
   width: 200%;
   height: 100%;
-  box-sizing: border-box;
   border-radius: 50%;
   border: 23rpx solid transparent;        /* ds-ok 原型 12px */
   transition: transform .3s ease-out;     /* 步数是一下子刷新回来的:环转过去,不跳 */
@@ -82,21 +63,18 @@
   font-weight: 800;
   line-height: 1;
   letter-spacing: calc(var(--cy-type-data-2xl) * -.03);
-  font-variant-numeric: tabular-nums;
-  color: var(--gk-ink, var(--ink));
 }
+.sp__u, .sp__s { color: var(--gk-mute, var(--sub)); }
 .sp__u {
   position: relative;
   font-size: var(--cy-type-label);
   font-weight: 500;
   line-height: 1.4;
-  color: var(--gk-mute, var(--sub));
 }
+.sp__s, .sp__res-t { font-size: var(--cy-type-body); }
 .sp__s {
-  font-size: var(--cy-type-body);
   line-height: 1.55;
   text-align: center;
-  color: var(--gk-mute, var(--sub));
   margin: 12rpx 0 19rpx;                  /* ds-ok 原型 .sub 6px 0 10px */
 }
 /* 按钮:全玩法共用的 .g-btn,按原型 .sbtn2 改成跟在内容后面的 50px 高整宽胶囊。「继续」= .sbtn2.pri;
@@ -128,9 +106,7 @@
 .pk--reduced .g-btn { transition: none; }
 /* 结果(原型 gameApi ok / bad 的 .gres):点阵记号 56px + 一句 + 「继续」;错的那条 2.2s 后 .45s 淡出。入场复用 pk-in(不加关键帧)。 */
 .sp__res {
-  display: flex;
   flex-direction: column;
-  align-items: center;
   text-align: center;
   margin-top: 31rpx;                      /* ds-ok 原型 .gres 16px */
 }
@@ -138,14 +114,11 @@
 .sp__res-t {
   max-width: 577rpx;                      /* ds-ok 原型 300px */
   margin: 4rpx 15rpx 12rpx;               /* ds-ok 原型 2px 8px 6px */
-  font-size: var(--cy-type-body);
   font-weight: 500;
   line-height: 1.6;
   color: var(--gk-ink, var(--ink));
 }
-.sp .sp__res .g-btn { align-self: stretch; margin-top: 23rpx; }   /* ds-ok 原型 .gres .sbtn2 12px / 100% */
-
-.sp__n { font-family: var(--gk-num-font, inherit); } /* 原型末世 / 城市的读数用等宽字 */
+.sp .sp__res .g-btn { align-self: stretch; margin-top: 23rpx; }   /* ds-ok 原型 .gres .sbtn2 12px / 100% */ /* 原型末世 / 城市的读数用等宽字 */
 
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
 .sp__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */

@@ -81,6 +81,7 @@ async function enter(routeState, done = []) {
   const notProgress = (key) => String(key).startsWith('cy_route_nodes:') || key === 'cy_route_nodes_idx' || String(key).startsWith('p3_analytics_queue_v1') || key === 'cy_run_progress';
   assert.deepEqual(writes.filter((w) => !notProgress(w[0])), [], 'Selecting entry never clears or replaces stored progress');
   assert.ok(writes.every((w) => !String(w[0]).startsWith('cy_route_nodes:') || JSON.parse(w[1].data).nodes.length === 2), 'offline copy is the untouched server response');
+  await new Promise(resolve => setTimeout(resolve, 650));   // 12-24 net:历史往后放,画面稳了 0.6 秒才发(net-lane.js)
   assert.deepEqual(requests.map(request => [request.url, request.method]),
     [['/api/play/nodes', 'GET'], ['/api/play/history', 'GET']], 'Entry reads never submit tasks, unlocks or rewards');
   assert.deepEqual(requests[1].data, { activityId: '0', topicId: '8', routeSessionId: routeState.sessionId },
