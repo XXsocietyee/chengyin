@@ -2,7 +2,7 @@
 // 票夹整屏先画成一张。微信不能截屏，所以照着重画：三张票借 signup/glass-deck.js 自己的画法和它已经读好的图，
 // 背景照 signup/index.wxss 的 .gbg 和 .wmask，标题、队伍、按钮、返回在二维画布上写。
 //
-// shot({ deck, make, rest, W, H, dpr, items, font }) → { canvas, boxes, sides, dpr }
+// shot({ deck, make, rest, W, H, dpr, items, font }) → { canvas, boxes, sides, cover, dpr }
 //   deck  票夹那一份 GlassDeck，停着的时候叫；W、H 整屏多大；make(w, h) 离屏二维画布；rest() 让一帧
 //   items = [{ id: 'title'|'back'|'go'|'line', x, y, w, h, ... }]，位置从页面上量，怎么写见下面 WRITE
 //   boxes 是 items 的位置加 card0（正中）、card1（左）、card2（右）；sides 是左右两张票的小糊图，页面躺倒时屏幕外面那一截用
@@ -14,8 +14,8 @@ const VS = 'attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=ve
 const BG = `precision highp float;varying vec2 v;uniform sampler2D uT;uniform vec2 uS;uniform float uR;uniform vec4 uC;uniform float uA;uniform float uHas;
 void main(){vec2 b=vec2(uS.x+154.*uR,uS.y+154.*uR);float ba=b.x/b.y;vec2 fit=vec2(min(1.,ba/uA),min(1.,uA/ba));vec3 c=vec3(0.);float w=0.;
 vec2 p=vec2(v.x*uS.x,(1.-v.y)*uS.y);
-for(int y=-6;y<=6;y++)for(int x=-6;x<=6;x++){vec2 o=vec2(float(x),float(y));float k=exp(-dot(o,o)*.10125);
-vec2 q=((p-uS*.5)/1.15+o*54.*uR)/b;vec3 s=vec3(.0196);
+for(int y=-9;y<=9;y++)for(int x=-9;x<=9;x++){vec2 o=vec2(float(x),float(y));float k=exp(-dot(o,o)*.045);
+vec2 q=((p-uS*.5)/1.15+o*36.*uR)/b;vec3 s=vec3(.0196);
 if(uHas>.5&&abs(q.x)<.5&&abs(q.y)<.5){vec2 i=.5+q*fit;s=texture2D(uT,clamp((i-uC.xy)/uC.zw,0.,1.)).rgb;}c+=s*k;w+=k;}
 c/=w;float l=dot(c,vec3(.213,.715,.072));c=clamp(l+(c-l)*1.2,0.,1.);float t=1.-v.y;c*=1.-(t<.62?.3:.3+.25*(t-.62)/.38);gl_FragColor=vec4(c,1.);}`
 const COPY = 'precision mediump float;varying vec2 v;uniform sampler2D uT;void main(){gl_FragColor=texture2D(uT,v);}'
@@ -104,6 +104,16 @@ async function shot({ deck, make, rest, W, H, dpr, items, font }) {
       gl.readPixels(0, 0, 20, 30, gl.RGBA, gl.UNSIGNED_BYTE, px); d.data.set(px); y.putImageData(d, 0, 0)   // 小图是头朝上传的，读回来也是头朝上
       return { canvas: cv, x: card.x + s * deck.slot, y: card.y, w: card.w, h: card.h, r: card.r }
     })
+    // 正中那张的封面（没有字），256 见方：星尘拿它的颜色铺光盘
+    let cover = null
+    if (m.img) {
+      const G = 256, ia = crop[2] < 1 ? ca / crop[2] : crop[3] * ca, z = Math.max(G / ia, G * 0.67), iw = Math.round(ia * z), ih = Math.round(z), sq = keep(target(gl, G, G)), px = new Uint8Array(G * G * 4)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sq.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.viewport(Math.round((G - iw) / 2), Math.round((G - ih) / 2), iw, ih); gl.useProgram(copy); tex(copy, m.img); full(copy)
+      gl.readPixels(0, 0, G, G, gl.RGBA, gl.UNSIGNED_BYTE, px)
+      cover = make(G, G)
+      const y = cover.getContext('2d'), d = y.createImageData(G, G)
+      d.data.set(px); y.putImageData(d, 0, 0)
+    }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     // 从显卡读回来：一次一条
     for (let y = 0; y < h; y += ROWS) {
@@ -119,7 +129,7 @@ async function shot({ deck, make, rest, W, H, dpr, items, font }) {
     sides.forEach((s, i) => { if (s) boxes.push({ id: 'card' + (i + 1), x: s.x, y: s.y, w: s.w, h: s.h, r: s.r }) })
     ;(items || []).forEach((o) => { WRITE[o.id](x, o, rpx, face); boxes.push({ id: o.id, x: o.x, y: o.y, w: o.w, h: o.h }) })
     x.setTransform(1, 0, 0, 1, 0, 0)
-    return { canvas, boxes, sides, dpr: D }
+    return { canvas, boxes, sides, cover, dpr: D }
   } finally { free() }
 }
 
