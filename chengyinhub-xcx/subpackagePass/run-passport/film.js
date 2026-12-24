@@ -15,12 +15,13 @@ const TITLE = 260;   // 照片落上去以前这么久，标题先出来
 /* book BOOK.md 的那本；clock core/clock.js；at 从哪接着走 {i, t, clock, hold}，不给就从头；seen 看过的，不演，停在盖好章的那一页
    open 走到一半的书：合好就完，不去票夹
    tail() 盖章和清点中间有几个跨页，grow() 多了一个（只在 open 的时候叫）
-   on.frame() 画出第一格了  on.button(字) 出、收按钮  on.title(字 | null)  on.wallet() 票夹那一页的标题和按钮该出来了  on.feel(名字)  on.done() 演完了，停在最后一格
+   on.frame() 画出第一格了  on.button(字) 出、收按钮  on.title(字 | null)  on.wallet() 票夹那一页的标题和按钮该出来了  on.feel(名字)  on.sound(名字, 多响) 四声  on.done() 演完了，停在最后一格
    gate() 能回票夹了没有，不给就一直能；on.wait(真假) 停在封面上等着、放行了
    on.down() 手里那样贴回去了  on.page(i, 停稳了没有) 摊开的是第几个跨页，没有就不叫  on.hush() 停下来等人、手里没有纸  on.shut() 开始合上  on.time({name, from, to, worst}) 动的一段从第几毫秒到第几毫秒、最长一格 */
 function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () => 0, open = false }) {
+  const sound = (what, k) => { if (on.sound) on.sound(what, k); };
   const steps = seen ? SEEN : still ? SHORT : STEPS, s = { i: 0, t: 0, clock: 0, hold: false, ...(seen ? { clock: T.from.home, hold: true } : null), ...at };
-  const stock = createStock(book, () => { hand.touch(); fresh = true; }, tail, open), hand = createHand({ Z: book.Z, F: book.F, stiff, still, land: () => on.feel('snap'), out: () => press(), n: book.sheets || 0, m: tail(), ready: stock.ready });
+  const stock = createStock(book, () => { hand.touch(); fresh = true; }, tail, open), hand = createHand({ Z: book.Z, F: book.F, stiff, still, land: () => on.feel('snap'), turn: () => sound('turn', 1), out: () => press(), n: book.sheets || 0, m: tail(), ready: stock.ready });
   let raf = 0, last = 0, tick = 0, idle = false, fresh = false, off = false, over = false, shown = false, quiet = 0, held = false, btn = null, title, mark = null, page = '', touched = false, past = false, spent = false, idle0 = 0, fall = still ? Infinity : 0, up = null; const STAMPED = book.sheets || 0; // fall：清点的东西落到第几毫秒了，0 是还没翻到过
 
   // 手翻那一段没有自己的长短，停住就是
@@ -33,6 +34,10 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
     if (v !== title) { title = v; on.title(v); }
   };
   const feel = (a, b) => ((book.cues || {})[name()] || []).forEach(([ms, what]) => { if (ms > a && ms <= b) on.feel(what); });
+  // 四声：落桌、每一张掀起来、章碰到纸、封面合到底。减弱动态没有过程，一出来就是盖好的那一声
+  const HIT = (((book.cues || {}).press || []).find(([, what]) => what === 'slam') || [T.press.hit])[0], N = Math.min(T.pass.flip.length, book.sheets || 0);
+  const NOISE = still ? { pass: [[0, 'stamp', 1]], home: [[0, 'shut', 1]] } : { pass: [[T.pass.land, 'land', 1], [T.pass.cover[0], 'turn', .8], ...T.pass.flip.slice(T.pass.flip.length - N).map(([ms]) => [ms, 'turn', .45])], press: [[HIT, 'stamp', 1]], home: [[T.home.shut, 'shut', 1]] };
+  const noise = (a, b) => (NOISE[name()] || []).forEach(([ms, what, k]) => { if (ms > a && ms <= b) sound(what, k); });
   const stop = () => (still ? 0 : T.home.wait), shut = () => name() === 'home' && s.t <= stop() && !!gate && !gate();
   const wait = (v) => { if (v !== held) { held = v; if (on.wait) on.wait(v); } };
   // 往前走 ms：到了要按的地方停住，没有按钮的接着下一段
@@ -40,7 +45,7 @@ function createFilm({ book, clock, stiff, still, on, at, seen, gate, tail = () =
     s.clock += ms; if (s.hold) return;
     let left = ms;
     while (left >= 0) {
-      const far = shut(), to = Math.min(far ? stop() : long(), s.t + left); feel(s.t || -1, to); left -= to - s.t; s.t = to;
+      const far = shut(), to = Math.min(far ? stop() : long(), s.t + left); feel(s.t || -1, to); noise(s.t || -1, to); left -= to - s.t; s.t = to;
       if (far && s.t >= stop()) { wait(true); return; }
       wait(false);
       if (s.t < long()) return;

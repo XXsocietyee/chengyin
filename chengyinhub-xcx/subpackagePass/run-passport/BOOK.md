@@ -64,3 +64,18 @@
 停在哪一页按「回到票夹」（或者最后一页再往上划）都就地合上，不翻到别处。
 
 样例玩家在 `tests/playrun/passport-samples.js`：`open(名字, 读图)` 回上面这几样。
+
+## 声音
+
+`sound.js` 放，`film.js` 说什么时候：落桌、掀起一张、章碰到纸、封面合到底。跟「音频」那个开关（`utils/sound-prefs.js`），关着一个播放器都不建；减弱动态照响。
+
+`sound/` 里的四个文件都是 [Kenney](https://kenney.nl) 的，CC0 1.0（https://creativecommons.org/publicdomain/zero/1.0/），原样没改，取自 npm 包 `game-sound-effects@0.2.5`：
+
+| 文件 | 原来叫 | 哪一套 |
+|---|---|---|
+| `turn.mp3` | `bookFlip2` | RPG Audio |
+| `land.mp3` | `bookPlace1` | RPG Audio |
+| `stamp.mp3` | `impactSoft_heavy_000` | Impact Sounds |
+| `shut.mp3` | `bookClose` | RPG Audio |
+
+网页那份（`assets/sfx/*.mp3`）没有进公开仓库，这里取不到。

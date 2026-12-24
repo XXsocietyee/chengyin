@@ -69,3 +69,25 @@ test('往下甩是放下，慢慢往下拖不是；两指放大到 4 倍为止�
   const q = rig(false); q.run(1500); q.h.down(1, 200, 200, 0); for (let i = 1; i <= 6; i += 1) q.h.move(1, 200, 200 + i * 25, i * 16); assert.equal(q.h.up(1, 100), 'close');
   const s = rig(true); s.run(16); assert.ok(Math.abs(s.log.at.at[2] - 273) < 1); s.h.close(); assert.equal(s.run(500), 16);
 });
+
+/* ---------- 声音 ---------- */
+const { createSound } = require(path.join(P, 'sound.js')), { createFilm } = require(path.join(P, 'film.js')), T = require(path.join(P, 'times.js'));
+const box = (bad) => { const made = [], api = { createInnerAudioContext() { if (bad === 'none') throw new Error('建不了'); const c = { log: [], play() { if (bad) throw new Error('放不出来'); c.log.push(['play', c.volume]); }, stop() { c.log.push(['stop']); }, destroy() { c.log.push(['destroy']); } }; made.push(c); return c; } }; return { api, made }; };
+test('四声都在护照的分包里，小；关着一个都不建；建不起来、放不出来不抛；走人都收', () => {
+  const { api, made } = box(), s = createSound(api, true); assert.equal(made.length, 5); let size = 0; made.forEach((c) => { assert.match(c.src, /^\/subpackagePass\/run-passport\/sound\/\w+\.mp3$/); size += fs.statSync(path.join(X, c.src)).size; }); assert.ok(size < 30000, `${size}`);
+  s.play('turn'); s.play('turn', .5); const two = made.filter((c) => /turn/.test(c.src)); assert.ok(two.every((c) => c.log.some(([k]) => k === 'play')), '接连两张没轮着来'); s.play('没有的'); s.off(); s.off(); assert.ok(made.every((c) => c.log.filter(([k]) => k === 'destroy').length === 1)); const n = JSON.stringify(made.map((c) => c.log)); s.play('land'); assert.equal(JSON.stringify(made.map((c) => c.log)), n, '走了还响');
+  const off = box(), q = createSound(off.api, false); q.play('turn'); q.hush(); q.off(); assert.equal(off.made.length, 0);
+  for (const bad of ['none', 'play']) { const b = createSound(box(bad).api, true); b.play('stamp'); b.hush(); b.off(); } createSound(undefined, true).play('turn');
+  assert.match(fs.readFileSync(path.join(P, 'BOOK.md'), 'utf8'), /CC0 1\.0[\s\S]*turn\.mp3[\s\S]*land\.mp3[\s\S]*stamp\.mp3[\s\S]*shut\.mp3/, '没写出处');
+});
+function heard({ still = false, seen = false, sheets = 2 } = {}) {
+  let now = 0, q = null; const log = [], clock = { now: () => now, raf: (f) => { q = f; return 1; }, caf() { q = null; } }, book = { ms: T.long('paper', still), Z, F, sheets, cues: still ? { press: [] } : { press: [[T.press.hit, 'slam']] }, scene() {}, shot() {}, pace() {}, load: async () => {}, drop() {} };
+  const film = createFilm({ book, clock, still, seen, on: { frame() {}, button() {}, title() {}, wallet() {}, feel() {}, time() {}, done() {}, sound: (what) => log.push([what, now]) } }); film.run(); const run = (ms) => { const end = now + ms; while (now < end && q) { now += 16; const f = q; q = null; f(); } }; return { film, run, log, names: () => log.map(([n]) => n) };
+}
+test('哪一刻响：落桌、掀封面和每一张、章碰到纸、封面合到底；看过的再进来不重放开场；减弱动态照响', async () => {
+  const p = heard(); p.run(6200); assert.deepEqual(p.names(), ['land', 'turn', 'turn', 'turn']); assert.ok(Math.abs(p.log[0][1] - T.pass.land) < 60); p.film.press(); p.run(2200); assert.equal(p.names().at(-1), 'stamp'); assert.equal(p.log.length, 5);
+  p.film.press(); p.run(3000); assert.equal(p.names().at(-1), 'shut'); assert.equal(p.log.length, 6);
+  const s = heard({ seen: true }); s.run(1000); assert.deepEqual(s.names(), []); for (let i = 0; i < 20; i += 1) { s.run(16); await new Promise((r) => setImmediate(r)); } s.film.hand.go(1); s.run(900); assert.deepEqual(s.names(), ['turn']); s.film.press(); s.run(2500); assert.deepEqual(s.names(), ['turn', 'shut']);
+  const r = heard({ still: true }); r.run(300); assert.deepEqual(r.names(), ['stamp']); r.film.press(); r.run(800); assert.deepEqual(r.names(), ['stamp', 'shut']);
+});
+test('只跟「音频」那一个开关，和故事页读同一份', () => { const s = fs.readFileSync(path.join(P, 'index.js'), 'utf8'); assert.match(s, /createSound\(wx, prefs\.read\(String\(\(app\.getUserID && app\.getUserID\(\)\) \|\| ''\)\)\.musicOn\)/); });

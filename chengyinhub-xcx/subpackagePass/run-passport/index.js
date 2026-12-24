@@ -35,6 +35,8 @@ const { mark } = require('./lib/card.js');
 const { createFilm, warm, BACK } = require('./film.js');
 const T = require('./times.js');
 const sticker = require('./sticker.js');
+const { createSound } = require('./sound.js');
+const prefs = require('../../utils/sound-prefs.js');
 const { createAssets } = require('./lib/core/assets.js');
 const { skin, rgb } = require('./skin.js');
 
@@ -102,6 +104,7 @@ Component({
       const win = wx.getWindowInfo();
       const books = trips.map((t) => contents(t)), all = none ? [] : faces(trips, books); // 图还没到，先是空的，到一张补一张
       const job = { open, all, books, trips, front: none ? 0 : books[0].pages.length, box: layout(win.windowWidth, win.windowHeight), dpr: win.pixelRatio || 2, sheets: new Map(), book: createBook(all.length, seen && !none ? 1 + books[0].pages.length : at || 0), clock: canvasClock(null), seen: !!seen };
+      const app = (typeof getApp === 'function' && getApp()) || {}; job.sound = createSound(wx, prefs.read(String((app.getUserID && app.getUserID()) || '')).musicOn); // 「音频」那个开关，和故事页同一份
       job.from = flatPen(1, 1);   // 图都由它建：手机上 WebGL 画布建的图，二维画布画出来是空的
       job.still = !!this.data.reduced;
       job.was = was;
@@ -283,6 +286,7 @@ Component({
           wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },
           page: (i, set) => { if (!live()) return; const on = set && (tail[i - job.front - 1] || {}).kind === 'card'; if (on !== this.data.pair) this.setData({ pair: on }); this.setData({ say: this._say(job, { up: 2 * (i + skip), down: 2 * (i + skip) + 1 }) }); }, // 读屏念的就是这一页印着的
           feel: (what) => this.fireFeel(what),
+          sound: (what, k) => job.sound.play(what, k),
           wait: (v) => { if (live()) { job.held = v; this._hold(); } },
           hush: () => this._card(job),
           down: () => { if (live() && job.down) job.down(); },
@@ -446,8 +450,9 @@ Component({
       if (!this.data.turning && v.leaf) this.setData({ turning: true, pair: false });
     },
     _turn(job, d) {
-      if (job.turn) { if (job.book.turn(d)) this._run(job); return; }
+      if (job.turn) { if (job.book.turn(d)) { job.sound.play('turn'); this._run(job); } return; }
       if (job.fading || !job.book.can(d)) return;
+      job.sound.play('turn');
       job.fading = true;
       const { reduced } = this.data;
       this.setData({ faded: !reduced });
@@ -519,7 +524,7 @@ Component({
     onCancel() { const job = this._job; if (job && job.film && job.film.holding) { [0, 1, 2, 3, 4].forEach((i) => job.film.holding.up(i, Date.now(), true)); return; } if (job && job.film) { job.film.up(0, Date.now(), true); job.tap = null; } if (job && job.touch) { job.touch = null; job.book.drop(); } },
 
     // 离开这一页时手指可能还按着：放开，让它自己落稳。整条那本停在这一刻
-    _rest() { this.onCancel(); if (this._job) this._job.rest = true; if (this._job && this._job.film) this._job.film.pause(); },
+    _rest() { this.onCancel(); if (this._job) this._job.rest = true; if (this._job && this._job.film) this._job.film.pause(); if (this._job) this._job.sound.hush(); },
     // 回来接着走。后台里显卡被收走了就重备一本，从停下的那一刻接
     _wake() {
       const job = this._job;
@@ -534,7 +539,7 @@ Component({
       this._job = null;
       job.clock.free();
       if (job.turn) job.turn.free();
-      if (job.film) job.film.off();
+      if (job.film) job.film.off(); if (job.over) setTimeout(job.sound.off, 600); else job.sound.off();
       const free = () => {
         if (job.hold) job.hold.off(); if (job.sceneBook) job.sceneBook.off();
         if (job.assets) job.assets.free();
