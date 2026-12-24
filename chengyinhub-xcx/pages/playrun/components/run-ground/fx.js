@@ -4,14 +4,13 @@ const { EYE, focal, yOfD, dOfY, pxAt } = require('./lens.js');
 const { rgba, WHITE } = require('./themes.js');
 const { H, rng, step } = require('./noise.js');
 const { melt, S0 } = require('./ground.js');
-const MAX = { foot: 30, puff: 40, dust: 170, star: 1500, rain: 420, ring: 4, halo: 6, glint: 120 };
+const MAX = { foot: 30, puff: 40, dust: 170, star: 1500, ring: 4, halo: 6, glint: 120 };
 const FOG = [70, 300], LIFT = { foot: .06, halo: .1, pet: .08, thing: .05 };   // 远处发雾；贴地的几样离地一丝，照原型
 const fog = d => step(FOG[0], FOG[1], d);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function createFx(make) {
-  const foot = [], puff = [], ring = [], halo = [], spr = {}, r = rng(77); let n = 0, side = 1, walk = 0, dust = null, star = null, drops = null, glint = null;
+  const foot = [], puff = [], ring = [], halo = [], spr = {}, r = rng(77); let n = 0, side = 1, walk = 0, dust = null, star = null, glint = null;
   const soft = c => { const k = String(c); if (spr[k]) return spr[k]; const m = make(64, 64), x = m.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, rgba(c, 1)); g.addColorStop(.35, rgba(c, .55)); g.addColorStop(1, rgba(c, 0)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return spr[k] = m; };
-  const hoop = c => { const k = 'o' + c; if (spr[k]) return spr[k]; const m = make(32, 32), x = m.getContext('2d'); x.strokeStyle = rgba(c, 1); x.lineWidth = 2.6; x.beginPath(); x.arc(16, 16, 13.8, 0, 6.2832); x.stroke(); return spr[k] = m; };
   /* 太空里镜头自己慢慢浮，地上和空中的东西跟着反着动。照原型 bob */
   const sway = (T, t, still) => (T.kind === 'space' && !still ? Math.sin(t / 1.9) * .25 : 0);
   const push = (a, q, max) => { a.push(q); if (a.length > max) a.shift(); };
@@ -35,7 +34,7 @@ function createFx(make) {
       n += dt;
     },
     clear() { foot.length = puff.length = ring.length = halo.length = 0; walk = 0; side = 1; },
-    free() { this.clear(); Object.keys(spr).forEach(k => { spr[k].width = spr[k].height = 1; delete spr[k]; }); dust = star = drops = glint = null; },
+    free() { this.clear(); Object.keys(spr).forEach(k => { spr[k].width = spr[k].height = 1; delete spr[k]; }); dust = star = glint = null; },
     /* 影子。rx、rz 是地面长度；离正中远的跟着斜，照原型的透视。o：{y 离地多少, turn 0 就不跟着宠物转身} */
     shadow(x, v, q, d, rx, rz, T, a, o) {
       if (!(a > 0)) return; const im = soft(T.sh); if (T.duel) { const p = flat(x, v, q.X, d, 1), w = rx * p[2], h = rz * p[3]; x.globalAlpha = a; x.drawImage(im, p[0] - w, p[1] - h, w * 2, h * 2); x.globalAlpha = 1; return; }
@@ -53,10 +52,7 @@ function createFx(make) {
       halo.forEach(q => { const d = q.s - s0; if (d < 4) return; const z = (.6 + q.t * 1.5) * q.big, o = flat(x, v, q.X, d, z, LIFT.halo - up), i = flat(x, v, q.X, d, z * .8, LIFT.halo - up); x.beginPath(); x.ellipse(o[0], o[1], o[2], o[3], 0, 0, 6.2832); x.moveTo(i[0] + i[2], i[1]); x.ellipse(i[0], i[1], i[2], i[3], 0, 0, 6.2832); x.fillStyle = rgba(T.acc || T.ac, a * .9 * (1 - q.t)); x.fill('evenodd'); });
       if (T.kind === 'snow') { if (!glint) { glint = []; for (let i = 0; i < 126; i++) for (let j = 0; j < 126 && glint.length < MAX.glint; j++) if (H(i, j) > .9965) glint.push([(i + .5) / 7, (j + .5) / 7, H(i + 3, j + 3) * 40]); }
         const f = focal(v.h), d0 = dOfY(v, v.h); x.fillStyle = WHITE; for (let j = Math.floor((s0 + d0) / 18); j * 18 < s0 + 45; j++) glint.forEach(g => { const d = j * 18 + g[1] - s0; if (d < d0 || d > 45) return; const k = f / d, h = v.w / 2 / k, al = .5 * (.5 + .5 * Math.sin((still ? 0 : t) * 2 + g[2])) * (1 - step(10, 45, Math.hypot(d, EYE))) * a; if (al < .03) return; for (let X = g[0] - 36; X < h; X += 18) if (X > -h) { x.globalAlpha = Math.min(1, al * 1.8); x.fillRect(v.w / 2 + X * k, yOfD(v, d), k / 7, Math.max(.6, k / 7 * EYE / d)); } }); x.globalAlpha = 1; }
-      if (T.rain) { if (!drops) { drops = []; const f = focal(v.h); [[.95, 0, 29], [1.7, 5, 25]].forEach(([s, o, far]) => { const d0 = dOfY(v, v.h); for (let d = far; d > d0; d -= 1 / s) { const h = v.w / 2 * d / f; for (let X = -h; X < h; X += 1 / s) { const ix = Math.floor(X * s + o), iy = Math.floor((-S0 - d) * s + o), g = H(ix + 3, iy + 3); drops.push([(ix + .5 - o) / s, S0 + (-(iy + .5 - o) / s - S0), s, g, ix, iy]); } } }); while (drops.length > MAX.rain) drops.splice(Math.floor(r() * drops.length), 1); }
-        const bin = [[], [], [], [], []]; drops.forEach(q => { const w = (still ? 6 : t) * (.75 + q[3] * .5) + q[3] * 7, c = Math.floor(w), ph = w - c, al = T.rain * (1 - ph) * .36, i = Math.floor(al / .36 * 5); if (ph > .85) return; const jx = (H(q[4] + c % 97, q[5] + c % 97) - .5) * .5, js = (H(q[4] + 8 + c % 97, q[5] + 8 + c % 97) - .5) * .5, d = q[1] + js / q[2] - s0; if (d < 6) return; bin[Math.min(4, i)].push(flat(x, v, q[0] + jx / q[2], d, Math.max(.03, ph * .34) / q[2])); });
-        const im = hoop(T.ink); bin.forEach((b, i) => { x.globalAlpha = a * (i + .7) / 5 * .5; b.forEach(p => { if (p[1] < v.hor + 50 && (p[1] - v.hor) / 50 < p[2] % 1) return; const w = p[2] * 1.15, h = Math.max(.6, p[3] * 1.15); x.drawImage(im, p[0] - w, p[1] - h, w * 2, h * 2); }); }); x.globalAlpha = 1; }
-      ring.forEach(q => { const d = q.s - s0, R = q.t * 13, w = .25 + q.t * .9, c = T.kind === 'street' ? T.ac.map(k => k * .6 + 102) : T.kind === 'city' ? T.acc : T.ink || T.acc, amp = (T.kind === 'star' ? .18 : T.kind === 'street' ? .42 : .5) * q.v * (1 - q.t); if (T.kind === 'sheet' || T.kind === 'paper') return;
+      ring.forEach(q => { const d = q.s - s0, R = q.t * 13, w = .25 + q.t * .9, c = T.look === 'cyber' && T.duel ? T.ac.map(k => k * .6 + 102) : T.kind === 'city' ? T.acc : T.ink || T.acc, amp = (T.kind === 'star' ? .18 : T.look === 'cyber' && T.duel ? .42 : .5) * q.v * (1 - q.t); if (T.kind === 'sheet' || T.kind === 'paper') return;
         const loop = rad => { for (let i = 0; i <= 44; i++) { const g = i / 44 * 6.2832, dd = Math.max(5, d + Math.sin(g) * rad), X = v.w / 2 + (q.X + Math.cos(g) * rad) * pxAt(v, dd), Y = yOfD(v, dd); if (i) x.lineTo(X, Y); else x.moveTo(X, Y); } x.closePath(); };
         /* 骰子脚下调过颜色的那一摊盖在圈上面：越靠近骰子圈越淡，照网页的先后 */
         const m = lamp && lamp.da ? melt(v, yOfD(v, d)) : 0, cd = m ? lamp.die.d + 1.6 : 0, ck = m ? pxAt(v, cd) : 0, tone = k => { const g = x.createRadialGradient(0, 0, 0, 0, 0, 2.4); for (let j = 0; j <= 10; j++) g.addColorStop(j / 10, rgba(c, a * amp * k * m * (1 - Math.min(1, Math.exp(-j * j * .0576) * 1.25) * lamp.da))); x.save(); x.translate(v.w / 2 + lamp.die.X * ck, yOfD(v, cd)); x.scale(3.3 * ck, 5.4 * ck * EYE / cd); x.fillStyle = g; x.fill('evenodd'); x.restore(); };

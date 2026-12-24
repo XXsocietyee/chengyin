@@ -128,7 +128,10 @@ Component({
     },
     /* 画面上会变的分两拨：每帧都可能动的位置，和偶尔才换的内容。哪一拨变了就发哪一拨 */
     _show(q, then) {
-      if ('big' in q) this.setData({ big: q.big });
+      if ('big' in q) {
+        const b = q.big, was = this.data.big, up = !!b && !this.data.reduced && !/ off/.test(b.cls) && (!was || / off/.test(was.cls));   // 新出来的：先摆好起步的样子，下一拍放开，自己过渡进来
+        this.setData({ big: up ? Object.assign({}, b, { cls: b.cls + ' pre' }) : b }); if (up) this._later(() => { if (this.data.big && this.data.big.cls === b.cls + ' pre') this.setData({ 'big.cls': b.cls }); }, 20);
+      }
       const v = this._v;
       if (SELDOM.some(k => k in q)) this.setData({ row: v.row, used: v.used, left: v.left, bits: v.bits, rowCls: v.rowCls, hand: v.hand, arrow: v.arrow, sr: v.sr, bubOn: v.bubOn, bubLines: v.bubLines, bubMore: v.bubMore, ask: v.ask, askStars: v.askStars, askHint: v.askHint, stars: v.stars, dotOn: v.dotOn, dotCls: v.dotCls, dotNum: v.dotNum, guide: v.guide, guideText: v.guideText, phone: v.phone });
       if (OFTEN.some(k => k in q)) this.setData({ swing: v.swing, lens: v.lens, bubStyle: v.bubStyle, tip: v.tip, arrowStyle: v.arrowStyle, dotStyle: v.dotStyle, fly: v.fly, starFly: v.starFly, flatA: v.flatA, flatB: v.flatB }, then);

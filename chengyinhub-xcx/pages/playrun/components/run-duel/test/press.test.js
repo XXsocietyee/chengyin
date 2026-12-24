@@ -8,7 +8,7 @@ test('能点的四块（气泡在有下一句时也能点）都有按下的样�
   const def = {}, was = globalThis.Component, beh = globalThis.Behavior, G = require('node:vm').runInThisContext('this'); G.Behavior = d => d; G.Component = d => Object.assign(def, d); try { delete require.cache[require.resolve('../index.js')]; require('../index.js'); } finally { G.Component = was; G.Behavior = beh; }
   const c = { data: {}, setData(q) { Object.assign(c.data, q); } }; for (const [type, on] of [['touchstart', true], ['touchend', false], ['touchstart', true], ['touchcancel', false]]) { def.methods.onStar.call(c, { type }); assert.equal(c.data.starOn, on, type); }
 });
-test('圈不用关键帧：圈是过渡，收起时不带过渡', () => { assert.deepEqual(css.match(/@keyframes [\w-]+/g), ['@keyframes dz-in', '@keyframes dz-on', '@keyframes dz-up', '@keyframes dz-st', '@keyframes dz-win', '@keyframes dz-lose', '@keyframes dz-sub']); const [, off, go] = /RING = \{ off: '([^']*)', go: '([^']*)' \}/.exec(js); assert.ok(!/transition/.test(off)); assert.match(go, /transition:box-shadow 1\.2s ease-out/); });
+test('圈不用关键帧：圈是过渡，收起时不带过渡', () => { assert.deepEqual(css.match(/@keyframes [\w-]+/g), ['@keyframes dz-in', '@keyframes dz-on', '@keyframes dz-up', '@keyframes dz-st']); const [, off, go] = /RING = \{ off: '([^']*)', go: '([^']*)' \}/.exec(js); assert.ok(!/transition/.test(off)); assert.match(go, /transition:box-shadow 1\.2s ease-out/); });
 test('飞的时候后面不拖小点：界面数据、标签、样式里都没有', () => {
   for (const look of ['stardust', 'paper']) for (const reduced of [false, true]) {
     let t = 0, n = 0; const seen = new Set(), ui = createUi({ W: 390, H: 844, safe: 0, look, reduced, clock: { now: () => t }, icons: () => '', set: q => { n++; Object.keys(q).forEach(k => seen.add(k)); } });

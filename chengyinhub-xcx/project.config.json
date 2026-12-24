@@ -336,6 +336,10 @@
         "type": "file"
       },
       {
+        "value": "pages/playrun/components/scene-pic/HOOK.md",
+        "type": "file"
+      },
+      {
         "value": "pages/playrun/components/run-ground/HOOK.md",
         "type": "file"
       },
