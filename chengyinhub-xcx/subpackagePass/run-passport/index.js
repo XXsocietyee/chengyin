@@ -89,7 +89,7 @@ Component({
     _sign() { const { show, data } = this.data; const { at, trips } = data || {}, seen = (data || {}).seen || !!(trips && trips[0] && trips[0].open); return show ? JSON.stringify(seen ? [seen, (trips || []).map((t) => ({ ...t, card: null }))] : [at, (trips || []).map((t) => t && t.id)]) : ''; },
     // from：屏幕大小变了、显卡丢了，从原来那一刻接着
     _open(from) {
-      const { at, wait, actions, trips: given } = this.data.data || {}, open = !!(given && given[0] && given[0].open), seen = !!(this.data.data || {}).seen || open, none = !given || !given.length, trips = none ? [] : given.map((t) => ({ ...t })); // 路线卡后来才补进来，记在自己这份里
+      const { at, wait, actions, trips: given } = this.data.data || {}, open = !!(given && given[0] && given[0].open), seen = !!(this.data.data || {}).seen || open, none = !given || !given.length, trips = none ? [] : given.map((t) => ({ ...t, ...(t.open ? { photos: [], card: null } : null) })); // 路线卡后来才补进来，记在自己这份里
       if (!this._ready || (none && !seen)) return;
       const was = from && this._job && this._job.film ? this._job.film.place : null;
       this._close(true);

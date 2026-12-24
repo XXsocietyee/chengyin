@@ -45,6 +45,8 @@
 `open(o)` 另外收：
 - `pages`：`[{up: 面, down: 面}]`，一个跨页一个。面 = `{stops: [{name, time, image, mine}], wide}`。`image` 可能是 `null`，也可能是缩好的小画布（最长边 640），都能直接 `drawImage`、读 `width` `height`。`wide` 真：这一站占整跨页，`up` 放图、`down` 放字和章，两面是同一站。怎么排的在 `model.js` 的 `spreads`。分享图给的是空的 `[]`。
 - `tail`：`[{kind: 'got' | 'sum' | 'card', up: 面, down: 面}]`，盖章和清点中间的几个跨页，没读到的不在里头。面 = `{kind, side: 'up' | 'down' | 'wide', data}`。**同一个数组后来还会多一个**（路线卡晚到），书每次现读 `tail.length`，别抄一份。
+- `here`：走到一半的书才有（`trip.open`），一个跨页，和 `pages` 里的一样。没有盖章，它就占盖章那个位置（第 `sheets` 个），书翻开在这儿；`open` 里先画好，`load(sheets)`、`drop(sheets)` 也管它。后面 `tail` 里先是没走到的站：`{kind: 'blank', data: {n}}`，只有空章圈，画在 `tail.js`。
+- 新页的画法在各套的 `<套>-sum.js`，由 `tail.js` 的 `onto` 转过去；`tail.js` 的 `paintTail` 是平页用的。
 - `line {names, image}` 走过的那条线；`items [{id, name, image}]` 最多 12 件，图最长边 320；`clues [字]` 最后一条在末尾；`said` 结局那句。`photos` 只有玩家拍的，一张没有就画 `line`。
 
 给回：
