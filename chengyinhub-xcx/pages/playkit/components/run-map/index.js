@@ -3,11 +3,13 @@
    住在 playkit 分包：playrun 只剩几 KB。接法同 run-passport：属性 show look pal pet reduced run data。
    data：{ name: 主题名, stops: [{ name, pic, lat, lng }] 照走的先后, art: { 动作: { url, w, h } } 宠物的图, map 可能没有, out }
      map：{ meta, pics: [没亮, 亮 1, 亮 2, 亮 3, 高低] } 这条路线自己的底图；没有、或者有一张没下来，用代码画的底
+     film：这条线照真城市做的片子（playkit/utils/film.js），all 这条线所有的站：最后一格当底，见 real.js；对不上就当没有
      far：星尘、城市垫在底下的掷骰场景远景 { src 手机里已经有的（没有就空）, tiny 包里那张 }
      out：护照的第一格画出来了，从停下来的那一格收拢
      warm：结局的字一出来就挂上，先备好、看不见、不动；不给了（点了收下）马上演。这时底还没备好就走不带底图的，连那个都没好就让那一页慢慢收着等 2.5 秒，还没好才去护照
    事件：done 走完了，停在看全程的那一格等着；act { type: 'map', payload: { step } }：wait 点了还没备好、在等（再点一下就不等了）、up 第一格画出来了（带最后一站在屏幕哪儿）、gone 收拢完了、fail 画不出来 */
 const { open, EXIT } = require('./film.js');
+const { real } = require('./real.js');
 const { dimOf } = require('../../utils/far.js');
 const SHARP = 1.5;      // 画布比页面像素密几倍，同护照
 const LIGHT = 1.1;      // 轻一档
@@ -85,10 +87,12 @@ Component({
         if (!job.again) { const bare = await open({ ...base, pics, bare: true, late: 1 }); if (!alive()) { bare.off(); return; } bare.took = Date.now() - job.born; job.bare = bare; if (!job.warm) { this._up(job, bare); return; } }
         if (d.map) job.step = 'pic';
         const map = d.map ? { meta: d.map.meta, pics: await Promise.all(d.map.pics.map((u) => image(u, BASE))) } : null;
+        const town = map ? null : await real({ film: d.film, all: d.all, pics, look: this.data.look, pal: this.data.pal, sw, sh, image, wait: BASE, pen, make }).catch(() => null);   // 真底备不成：照旧抽象路线
         if (!alive()) return;
-        const film = await open({ ...base, map, pics, late: job.warm ? LATE : 0, alive: () => alive() && (job.again || job.warm) });
+        const film = await open({ ...base, map, pics, ...town, late: job.warm ? LATE : 0, alive: () => alive() && (job.again || job.warm) });
         if (!alive() || !(job.again || job.warm)) { film.off(); return; }
-        job.credit = !!map && map.pics.every(Boolean); film.took = Date.now() - job.born;
+        if (town) town.free();
+        job.credit = !!town || (!!map && map.pics.every(Boolean)); film.took = Date.now() - job.born;
         if (job.warm) { job.full = film; film.frame(0, 0); return; }
         this._up(job, film);
       } catch (e) {
