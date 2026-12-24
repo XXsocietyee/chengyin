@@ -18,13 +18,13 @@ test('量完怎么做：够不着就撤，露出来先滚回去，不满一屏�
 
 /** 只有滚动区的小台子：手按着、量的时候正文又变、关掉开关 */
 function page(o) {
-  const p = Object.assign({ data: { dice: { on: true }, quiz: {}, playKit: {}, chapterFull: true, tail: 0 }, h: 2000, top: 1200, _sky: true, sets: [] }, o)
+  const p = Object.assign({ data: { dice: { on: true }, quiz: {}, playKit: {}, chapterFull: true, tail: 0 }, h: 2000, top: 1200, _storyAt: 1, _sky: true, sets: [] }, o)
   p.setData = function (d, cb) { p.sets.push(d); for (const k in d) if (/^dice\./.test(k)) p.data.dice[k.slice(5)] = d[k]; else if (k !== 'h') p.data[k] = d[k]; if ('h' in d) p.h = d.h; p.worst = Math.max(p.worst || 0, p.top - Math.max(0, p.h + p.data.tail - VH)); if (cb) cb() }
   p.createSelectorQuery = () => { let s; const q = { select: (x) => { s = x; return q }, boundingClientRect: () => q, fields: () => q, exec: (f) => setImmediate(() => { if (p.busy) p.busy(); if (s === '#storyTail') { if (p.h < p.top + VH) f([{ top: p.h - p.top }]) } else f([{ scrollTop: p.top, bottom: VH, node: { scrollTo: (x) => { p.top = x.top } } }]) }) }; return q }
   return Object.assign(p, T.methods())
 }
 test('手按着不撤、量的时候又变矮不撤旧的、关了开关不垫、没跑在 Skyline 上不动', async () => {
-  const a = page(); a._tailOn(); a._storyTouchAt = Date.now() + 200; a.setData({ 'dice.way': null, h: 1500 }); assert.equal(a.data.tail, T.TALL); a.setData({ 'dice.at': 1 }); assert.ok(a.data.tail > T.TALL); await sleep(400); assert.ok(a.data.tail > 0); await sleep(900); assert.equal(a.data.tail, 0); assert.ok(a.top + VH <= 1500); assert.ok(!(a.worst > 0.5))
+  const a = page(); a._tailOn(); a._storyTouchAt = Date.now() + 200; a.setData({ 'dice.way': null, h: 1500 }); assert.equal(a.data.tail, T.TALL); a.setData({ 'dice.at': 1 }); assert.equal(a.data.tail, T.TALL, '又往上加了'); await sleep(400); assert.ok(a.data.tail > 0); await sleep(900); assert.equal(a.data.tail, 0); assert.ok(a.top + VH <= 1500); assert.ok(!(a.worst > 0.5))
   const b = page(); b._tailOn(); let once = 0; b.busy = () => { if (!once++) { b.busy = null; b.setData({ 'dice.end': null, h: 1100 }) } }; b.setData({ 'dice.way': null, h: 1500 }); await sleep(900); assert.equal(b.data.tail, 0); assert.ok(!(b.worst > 0.5)); assert.ok(b.top + VH <= 1100)
   const c = page(); c.data.dice.noTail = true; c._tailOn(); c.setData({ 'dice.way': null }); assert.equal(c.data.tail, 0)
   const d = page({ _sky: false }); d._tailOn(); d.setData({ 'dice.way': null }); assert.equal(d.sets.length, 1); assert.equal(d.data.tail, 0)

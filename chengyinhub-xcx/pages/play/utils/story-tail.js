@@ -2,17 +2,27 @@
 // 红米真机 1224：故事停在最底下，正文忽然变矮（站卡换成玩法、删一行、字变少），Skyline 的界面线程就死，页面从此不动；够不着底就没事。
 // 所以会让正文变矮的那一次 setData，同一次就在最底下垫高一截；停稳以后量一下，露出垫的那截就往回滚到正文真正的底，再撤掉。
 // 只管开了掷骰、真跑在 Skyline 上的故事页。真机上要比：setData({ 'dice.noTail': true }) 就不垫，{ 'dice.noAnchor': true } 关掉滚动锚定。
-const TALL = 3000    // 垫多高：比一次会掉的都多
-const MORE = 1500    // 还垫着又变矮：再加这么多，总高一次都不减
+const TALL = 3000    // 垫多高：比几次加起来会掉的都多。只垫这一次，不往上加：开一道题会连着变矮好几次，一路加到一万多，真机第二次进页开题界面线程就死
 const SOON = 80      // 隔多久量一次，两次停在同一处才算停稳
 const HOLD = 1500    // 重铺以后，成品字、画过的字还会自己换一次高矮
 const DEAF = 160     // Skyline 不在屏上的不回话：滚动区答了，再等这么久还没回，就是在屏外
 const GAP = 2
-const SHORT = /^(chapterParas(\[\d+\](\.text)?)?|chapterPrior|chapter|chapterRoute|allDone|nextNode|cast|flowHold|playKit(\.(kit|quiz|show|card))?|quiz(\.land)?|dice(\.(way|end|mid|side|echo|plain|at|go|obj|seatH)\b.*)?)$/
+const SHORT = /^(chapterParas(\[\d+\](\.text)?)?|chapterPrior|chapter|chapterRoute|allDone|nextNode|cast|flowHold|playKit(\.(kit|quiz|show|card))?|quiz(\.land)?|dice(\.(way|end|mid|side|echo|plain|at|go|obj|seat|seatH)\b.*)?)$/
 const LATE = /^(chapterParas|dice\.echo\b.*)$/
 
 /** 这一次会不会让正文变矮。说不准的都算会 */
 const may = (d) => Object.keys(d || {}).filter((k) => SHORT.test(k))
+
+/** 正在开题、题盖着：不垫。真机上开题那一下垫高，第二次进页必崩；不垫、停在最底也不冻。交了卷（quiz.land）正文要换成下一站，又开始垫 */
+const asking = (now, d) => {
+  const quiz = d.playKit ? d.playKit.quiz : 'playKit.quiz' in d ? d['playKit.quiz'] : now.playKit.quiz
+  return !!quiz && !now.quiz.land && !d['quiz.land']
+}
+/** 这几次只是看着像：本来就没有玩法、补在末尾的新一行，正文都不会矮 */
+const same = (now, d, k) => {
+  const row = /^chapterParas\[(\d+)\]$/.exec(k)
+  return k === 'playKit' ? !(d.playKit && d.playKit.kit) && !now.playKit.kit : !!row && Number(row[1]) >= (now.chapterParas || []).length
+}
 
 /** 量到的 → 接着做什么。end = 正文真正的底，edge = 屏幕的底，at = 停在哪 */
 function plan({ at, edge, end }) {
@@ -22,17 +32,20 @@ function plan({ at, edge, end }) {
 }
 
 const methods = () => ({
-  /** 开了掷骰以后调一次 */
+  /** 开了掷骰以后调一次。进页头一遍铺正文、还没滑过（_storyAt 空着）不垫：停在最上面够不着底，垫了反而能划进一屏空白 */
   _tailOn() {
     if (this._tailSet || !this._sky) return
     const set = this._tailSet = this.setData
     this._tailTurn = 0
     this.setData = (d, cb) => {
-      const now = this.data, hit = now.dice.on && !now.dice.noTail && (now.chapterFull || d.chapterFull) && !this._playDisposed ? may(d) : []
+      const now = this.data, hit = now.dice.on && !now.dice.noTail && (now.chapterFull || d.chapterFull) && !this._playDisposed && this._storyAt != null && !asking(now, d) ? may(d).filter((k) => !same(now, d, k)) : []
       if (!hit.length) { set.call(this, d, cb); return }
       this._tailTurn += 1
       if (hit.some((k) => LATE.test(k))) this._tailTill = Date.now() + HOLD
-      set.call(this, Object.assign({}, d, { tail: now.tail ? now.tail + MORE : TALL }), cb)
+      const at = this._storyTop || 0
+      if (!now.tail) this._tailFrom = at
+      const deep = now.tail && at - this._tailFrom > now.tail / 2   // 手已经滑进垫的那截里：再接一截，不然还是够着底
+      set.call(this, now.tail >= TALL && !deep ? d : Object.assign({}, d, { tail: deep ? now.tail + TALL : TALL }), cb)
       this._tailSoon(true)
     }
   },
@@ -79,4 +92,4 @@ const methods = () => ({
   _tailBare(h) { return h ? h - (this.data.tail || 0) : h },
 })
 
-module.exports = { methods, plan, may, TALL, HOLD }
+module.exports = { asking, same, methods, plan, may, TALL, HOLD }
