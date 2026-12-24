@@ -13,8 +13,8 @@ def layer(p):
     cx, cy = np.clip(xx, R, 390 - R), np.clip(yy, R, 867 - R); m[np.hypot(xx - cx, yy - cy) > R - 2.5] = 0; m = np.where((xx < 60) & (yy > 14) & (yy < 40), np.where(np.hypot(xx - cx, yy - cy) > R - 2.5, 0, m), m); u[..., 3] *= m; return u
 def over(b, u, sh=None):
     a = u[..., 3:]; c = u[..., :3] * (sh if sh is not None else 1); return b * (1 - a) + c * a
-B, E, D, O = sys.argv[1:5]; save = lambda n, y, q=95: cv2.imencode('.jpg', (np.clip(y, 0, 1) * 255 + .5).astype('u1'), [1, q, 6, 1] if 0 else [1, q])[1].tofile(O + '/' + n)
+B, E, D, O = sys.argv[1:5]; save = lambda n, y, q=95: cv2.imencode('.jpg', (np.clip(y, 0, 1) * 255 + .5).astype('u1'), [1, q])[1].tofile(O + '/' + n)
 s = grade(B); assert s.shape[:2] == (3100, 1400); ph = s[:2712, 90:1310]; ui = layer(D + '/ui3.png'); full = over(ph, ui); np.save(D + '/full.npy', full)
 save('场景-原.jpg', grade(E), 94); new = cv2.resize(full, (780, 1734), interpolation=cv2.INTER_AREA); old = cv2.imread(D + '/now.png').astype('f4') / 255
 save('并排.jpg', np.hstack([old, np.ones((1734, 24, 3), 'f4') * .5, new]), 94)
-save('局部-近.jpg', full[1690:2590, 160:1060]); save('局部-远.jpg', full[640:1540, 320:1220])
+save('局部-近.jpg', full[1690:2590, 160:1060]); save('局部-远.jpg', full[450:1350, 320:1220])
