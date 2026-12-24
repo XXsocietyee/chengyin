@@ -13,7 +13,7 @@ function rig(o = {}) {
     canvasToTempFilePath: (a) => { log.exports.push(a); if (!o.hold) (o.fail ? a.fail() : a.success({ tempFilePath: 'wxfile://tmp/' + log.exports.length + '.jpg' })) },
   })
   const world = { handles: () => o.handles !== false, create: (l, W, H, q) => { log.weather.push(q.weather); return {} }, backdrop: () => (o.xmas ? false : undefined), draw: (w, c, n, reduced) => { log.reduced = reduced }, free: () => { log.freed += 1 } }
-  const page = { data: { worldBg: '' }, _look: Object.assign({ style: 'SURVIVAL', dice: true }, o.look), _lookKey: 'k', wx: '', _chapterWeather() { return this.wx }, _skyBind() { log.bind += 1 }, setData(p, cb) { log.set = (log.set || 0) + 1; Object.assign(this.data, p); if (cb) cb() } }
+  const page = { data: { worldBg: '' }, _look: Object.assign({ style: 'STARDUST', palette: 'RED', dice: true }, o.look), _lookKey: 'k', wx: '', _chapterWeather() { return this.wx }, _skyBind() { log.bind += 1 }, setData(p, cb) { log.set = (log.set || 0) + 1; Object.assign(this.data, p); if (cb) cb() } }
   return { log, page, back: createBackdrop({ world, page }) }
 }
 
@@ -53,7 +53,7 @@ test('没开掷骰、城市、圣诞：不画', async () => {
 })
 
 test('真故事页：开了掷骰的赋值，重读不清空；没开的一直是空', async () => {
-  const look = { style: 'SURVIVAL', palette: 'DEFAULT' }
+  const look = { style: 'STARDUST', palette: 'RED' }
   const seen = async (dice) => {
     // 出发页自己也烘一张，按谁叫的来数
     const w = await open({ dice, look }); let made = 0
@@ -65,4 +65,12 @@ test('真故事页：开了掷骰的赋值，重读不清空；没开的一直�
   }
   const on = await seen(true); assert.equal(on.bg, 'wxfile://tmp/bg.jpg'); assert.equal(on.made, 1); assert.equal(on.got[0], ''); assert.ok(on.got.slice(on.got.indexOf(on.bg)).every(Boolean), '重读一次不闪一下')
   const off = await seen(false); assert.equal(off.bg, ''); assert.ok(off.got.length && off.got.every((x) => x === '')); assert.equal(off.made, 0)
+})
+
+test('有场景图的主题：铺那张图，不自己画', async () => {
+  const S = require(path.join(X, 'pages/playrun/components/scene-pic/scene.js')), was = S.story; S.story = async () => 'https://x.test/scene.webp'
+  try {
+    const { log, page, back } = rig({ look: { style: 'SURVIVAL', palette: 'DEFAULT' } }); back.sync(); await tick()
+    assert.equal(page.data.worldBg, 'https://x.test/scene.webp'); assert.ok(page.data.worldFit); assert.equal(log.made.length, 0)
+  } finally { S.story = was }
 })
