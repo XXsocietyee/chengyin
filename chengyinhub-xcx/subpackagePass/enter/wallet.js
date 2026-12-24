@@ -12,7 +12,7 @@ const DISSOLVE = 420   // 图盖到票夹上要这么久，和 .enter-dim 的淡
 const FONT = '-apple-system,"PingFang SC","Helvetica Neue",sans-serif'
 
 function create(page) {
-  let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = '', doing = '', wait = null, cut = 0
+  let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = '', doing = '', wait = null, cut = 0, lift = false
   const now = () => Date.now(), raf = (fn) => canvas.requestAnimationFrame(fn), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const item = () => (page.data.ticketList || [])[page.data.currentSwiperTicket]
   const key = () => { const t = item(), d = page.data; return t ? JSON.stringify([t.wKey, t.wEnter, t.wLook, t.wTitle, t.wSub, t.wTag, t.wImg, t.wGo, d.ticketList.length, d.currentTeam, current()]) : '' }
@@ -27,6 +27,7 @@ function create(page) {
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } }
     rest = game = half = shown = null
     sig = doing = ''
+    lift = false
   }
   const quit = () => { if (wait) { clearTimeout(wait.timer); clearInterval(wait.glint) } wait = null }
   function off() {
@@ -35,7 +36,7 @@ function create(page) {
     cut += 1
     style = ''
     if (canvas) { canvas.width = canvas.height = 1; canvas = null }
-    if (!page._unloaded && (page.data.enterWant || page.data.enterOn)) page.setData({ enterWant: false, enterOn: false })
+    if (!page._unloaded && (page.data.enterWant || page.data.enterOn)) page.setData({ enterWant: false, enterOn: false, enterShow: false })
   }
 
   const save = (cv, type) => new Promise((give) => wx.canvasToTempFilePath({ canvas: cv, fileType: type || 'png', quality: 0.92, success: (r) => give(r.tempFilePath), fail: () => give('') }))
@@ -120,12 +121,12 @@ function create(page) {
     shown = { kit, page: { canvas: pic.canvas, boxes: pic.boxes }, at: o.at, pal, pet, file, tint: tintOf(end), gl }
     sig = want
     doing = ''
-    if (home) { home = null; page.setData({ enterOn: true, enterDim: false }, () => act({ rev: true })) }
+    if (home) { home = null; show(kit.HAND, () => { page.setData({ enterDim: false }); act({ rev: true }) }) }
     begin()
   }
   /** 停稳了就备。票换了、字变了重备；备好了没变就不动 */
   function arm() {
-    if (game || !item() || !R.has(item().wEnter)) return
+    if (game || lift || !item() || !R.has(item().wEnter)) return
     if (sig && sig === key() || doing && doing === key()) return   // 备好了、正在备同一张：不从头来
     if (wait && wait.key !== key()) quit()   // 等着的时候换了票
     clear()
@@ -138,7 +139,13 @@ function create(page) {
       prepare(mine).catch((e) => { if (mine === turn) { const w = wait; off(); if (e.message !== R.OFF && !e.net) page._enterBad = String(e.message); if (w && e.message !== R.OFF) short(w.url, w.fall) } })   // 这台手机画不了：以后点开始走短版。图没取到的不算，下次停稳再取
     }, IDLE)
   }
-  const stay = () => { page.setData({ enterOn: false }); clear(); arm() }
+  const stay = () => { page.setData({ enterOn: false, enterShow: false }); clear(); arm() }
+  /** 换上来：画布先挪到屏上、几乎透明地画满两格，真的出来了才露，票夹这才算撤。不这样，真机上刚挪过来那一格是黑的 */
+  function show(t, then) {
+    const mine = turn, two = (n) => raf(() => { if (mine !== turn || !half) return; half.draw(t, now()); if (n) two(n - 1); else { lift = false; page.setData({ enterShow: true }); then() } })
+    lift = true
+    page.setData({ enterOn: true, enterShow: false }, () => two(1))
+  }
   function act(o) {
     game = R.play(Object.assign({
       kit: shown.kit, half, side: 'front', raf, now, lost: () => shown.gl.isContextLost(),
@@ -165,8 +172,7 @@ function create(page) {
     if (!wait || !half || sig !== key() || !calm()) return false
     const { url, fall } = wait
     quit()
-    page.setData({ enterOn: true })
-    act({ url, fall })
+    show(0, () => act({ url, fall }))
     return true
   }
 
@@ -194,10 +200,10 @@ function create(page) {
   }
   return {
     arm, off,
-    get busy() { return !!(game || wait) }, get ready() { return !!sig }, get t() { return game ? game.t : 0 },
+    get busy() { return !!(game || wait || lift) }, get ready() { return !!sig }, get t() { return game ? game.t : 0 },
     /** 点了「开始游戏」。备好了马上演，没备好停着等，等不到、画不了走短版。fall：连短版都不行，照平常开页 */
     go(url, fall) {
-      if (game || wait) return
+      if (game || wait || lift) return
       if (page.data.reduced || page._enterBad || !page._glass || page._glass.dead) { short(url, fall); return }
       wait = { url, fall, key: key(), timer: setTimeout(() => { if (wait && wait.key === key()) short(url, fall); else quit() }, HOLD) }
       if (begin()) return

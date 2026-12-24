@@ -68,7 +68,7 @@ Page({
     ticketList: [],
     imgOn: {}, imgBad: {}, currentSwiperTicket: 0, deckCmd: '', deckStrips: DECK_STRIPS, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // peek 卡带(位姿在 deck.wxs,不进 data)/ 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
     flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, // 2026-10-28 翻面入场码 + 开始游戏
-    glassWant: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterDim: false, enterPic: '', enterCut: false, // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
+    glassWant: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterShow: false, enterDim: false, enterPic: '', enterCut: false, // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
     walletState: 'loading', // loading | ready | error | login | empty —— 由两条支线的状态合成
     walletErrorMsg: '',
     focusState: '',

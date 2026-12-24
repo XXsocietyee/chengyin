@@ -17,7 +17,9 @@ const MEASURE = async (b64) => { const im = await createImageBitmap(await (await
   if (how === 'ready' || how === 'slow' || how === 'nogl2') { await T.until('p._enter && (p._enter.ready || p._enterBad)', '备好', 20000); await T.run(300) } else if (how === 'nogl') { await T.until('p._enterBad', '知道画不了', 20000); await T.run(300) } else await T.until(how === 'calm' ? "d.walletState === 'ready'" : 'd.glassOn', '票夹出来', 20000)
   if (how === 'calm') { await T.page('(p.setData({ reduced: true }), p._glassSync(), p._enterArm(), 1)'); await T.run(300) }
   const why = await T.page('p._enterBad'), grab = async (tag) => { const b = await T.pg.screenshot({ type: 'jpeg', quality: 85 }), [max, avg, dev] = await eye.evaluate(MEASURE, b.toString('base64')); fs.writeFileSync(path.join(out, String(rows.length).padStart(3, '0') + '-' + tag + '.jpg'), b); rows.push({ ms: (rows.length - 1) * STEP, tag, max, avg, dev }) }
-  await (from <= 0 ? grab('w-0') : rows.push({ ms: -STEP, tag: 'w-0', skip: 1 })); await T.start()
+  await (from <= 0 ? grab('w-0') : rows.push({ ms: -STEP, tag: 'w-0', skip: 1 }))
+  await T.page("(() => { const G = WebGLRenderingContext.prototype, f = G.clear, set = p.setData, log = (window.LIFT = []); let n = 0, on = false; G.clear = function (m) { if (on && this.canvas.closest && this.canvas.closest('.enter') && this.getParameter(this.FRAMEBUFFER_BINDING) === null) n += 1; return f.call(this, m) }; p.setData = function (o, c) { if (o.enterOn) { on = true; n = 0 } if (o.enterShow) { log.push(n); on = false } return set.call(this, o, c) }; return 1 })()")
+  await T.start()
   let tail = 0, on = false
   while (tail < 6 && rows.length < 260 && rows.length <= to) {
     await T.run(STEP)
@@ -30,9 +32,10 @@ const MEASURE = async (b64) => { const im = await createImageBitmap(await (await
     if (s[0] === 'p' && s[2] === 'dice' && s[3]) tail += 1
     await grab(s[0] + '-' + s[1])
   }
-  const glx = await T.pg.evaluate(() => window.ASKED || []), errors = T.errors.concat((await T.report()).errors).filter((x) => !/微信单边最多/.test(x))
+  const lift = await T.pg.evaluate(() => window.LIFT || []), glx = await T.pg.evaluate(() => window.ASKED || []), errors = T.errors.concat((await T.report()).errors).filter((x) => !/微信单边最多/.test(x))
   // 黑：最亮的点都不到 12，或者平均不到 0.6（整屏黑、只剩一点灯也算）。星尘掉进洞里那一段本来就黑：只放过进场自己的 3300–3450 毫秒，连换页在内最多 4 格（200 毫秒）；游戏页那块画不出来的，要等骰子屏开出来，6 格
   const black = (r) => !r.skip && (r.max < 12 || r.avg < 0.6), own = (r) => look === 'star' && /^(wx|pp|px)-/.test(r.tag) && +r.tag.split('-')[1] >= 3300 && +r.tag.split('-')[1] <= 3450
+  if (lift.some((n) => n < 2) || (rows.some((r) => r.tag.startsWith('wx')) && !lift.length)) bad.push('画布没画满两格就露出来了 ' + lift)
   rows.forEach((r, i) => { const p = rows[i - 1]; if (p && black(r) && black(p) && !(own(r) && own(p))) bad.push('连着两格全黑 ' + r.ms + ' ' + r.tag); if (p && !r.skip && !p.skip && r.dev < 0.8 && p.dev < 0.8 && !(own(r) && own(p))) bad.push('连着两格整片一个颜色 ' + r.ms + ' ' + r.tag) })
   const dark = rows.filter((r) => black(r) && own(r)); if (dark.length > (how === 'nogl2' ? 6 : 4)) bad.push('洞里黑太久 ' + dark.length * STEP)
   if (errors.length) bad.push('报错 ' + errors[0].slice(0, 300))

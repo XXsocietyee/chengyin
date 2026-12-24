@@ -99,7 +99,7 @@ function create(page, { note, done, away }) {
     if (!half) throw new Error('enter 画不了')
     if (dead) { half.off(); return }
     half.draw(kit.HAND, now())
-    raf(() => {   // 画布上已经是同一格了，再撤图
+    raf(() => { if (dead) return; half.draw(kit.HAND, now()); raf(() => {   // 画布上已经连着两格是同一格了，再撤图：只画一格，真机上可能还没出来
       if (dead) return
       if (wantBack) { home(); return }
       set({ pic: '' })
@@ -109,7 +109,7 @@ function create(page, { note, done, away }) {
         onBroken: plain,
         onEnd: (how) => { game = null; if (how === 'back') home(); else over() },
       })
-    })
+    }) })
   }
   if (note.short) plain(); else start().catch((e) => { if (e.message !== R.OFF) plain() })
 
