@@ -249,7 +249,7 @@ function methods(req) {
   /** 题过了，外壳收掉（按了返回、画不出来）：故事摆成做完的样子，接着等 */
   _quizPark() {
     const q = this._quizNow
-    if (q && !q.done && this._quizLay) this._quizLay(q, true)
+    if (q && !q.done && this._quizLay) { q.read = q.read || { text: '' }; this._quizLay(q, true) }   // 外壳还没报「读到回复了」就收的：也要铺，不然站卡一直露着
     this._quizDrop(); this._quizRest()
     this.setData({ 'playKit.show': false })   // 还开着的话整页算被盖住，等的那几秒是空的
   },
