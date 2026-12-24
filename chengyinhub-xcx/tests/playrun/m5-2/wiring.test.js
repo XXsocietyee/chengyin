@@ -56,7 +56,11 @@ const { chromium } = require('playwright');
     const t = [model.g.tool.x, model.g.tool.y - 10];
     me.onDown(touch(t[0], t[1]));
     for (let i = 1; i <= 12; i += 1) { me.onDrag(touch(t[0], t[1] + (i * (L.H + 60)) / 12)); await sleep(25); }
+<<<<<<< f7b624147f5cc45cda437f23c6dbdffb5835092e
     me.onUp(touch(0, 0));
+=======
+    me.onUp({ touches: [], changedTouches: touch(t[0], t[1] + L.H + 60).changedTouches });
+>>>>>>> origin/dice/pics-b
     await until(() => settles().length === 1, 9000);
     spots.push(Object.keys(model.g.fault).join());
     // 2 断网：点着排好再交

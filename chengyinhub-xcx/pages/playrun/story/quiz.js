@@ -33,11 +33,11 @@ function methods({ passed, lookOf, mineMap }) {
     if (!this.data.chapterFull || typeof this.createSelectorQuery !== 'function') { end([]); return }
     setTimeout(() => end([]), 200)
     const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667, paras = this.data.chapterParas || []
-    this.createSelectorQuery().selectAll('.chfull__para').fields({ rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'color', 'opacity'] }).exec((res) => {
+    this.createSelectorQuery().selectAll('.chfull__para').fields({ rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'fontFamily', 'color', 'opacity'] }).exec((res) => {
       const rows = (res && res[0]) || []
       end(rows.length !== paras.length ? [] : rows.map((r, i) => ({ r, p: paras[i] }))
         .filter(({ r, p }) => p && p.kind === 'text' && p.text && r && r.height > 0 && r.top < h && r.top + r.height > 0).slice(-6)
-        .map(({ r, p }) => { const z = parseFloat(r.fontSize) || 17; return { text: p.text, x: r.left, y: r.top, w: r.width, z, lh: parseFloat(r.lineHeight) || z * 1.8, weight: r.fontWeight || 400, col: r.color || '', a: r.opacity == null ? 1 : Number(r.opacity) } }))
+        .map(({ r, p }) => { const z = parseFloat(r.fontSize) || 17; return { text: p.text, x: r.left, y: r.top, w: r.width, z, lh: parseFloat(r.lineHeight) || z * 1.8, weight: r.fontWeight || 400, col: r.color || '', a: r.opacity == null ? 1 : Number(r.opacity), f: r.fontFamily ? `${r.fontWeight || 400} ${z}px ${r.fontFamily}` : '' } }))   // f：作者给故事另选了宋、楷、黑，进场那几行也得是那副字
     })
   },
   /** 外壳开始画，故事正文就收起；题真的出来（up）才不再等，到点还没有就退回。总控还不转发 up，那边看题组件在不在 */

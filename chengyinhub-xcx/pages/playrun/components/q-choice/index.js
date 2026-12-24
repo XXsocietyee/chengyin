@@ -104,7 +104,7 @@ Component({
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.pen) this.pen.free();
       if (this.st) this.st.free();
-      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null;
+      this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null;
       this.busy(false);
     },
     // 透明的一格一格，给读屏用；坏掉的那句在这里写出服务器回的话，慢慢显出来，纸压扁时跟着淡掉
@@ -137,7 +137,7 @@ Component({
       if (!this.loop) this.loop = (dt, now) => {
         if (!this.m) return false;
         const on = this.m.step(dt, now);
-        if (this.m && this.pen) { this.pen.paint(this.m.g, this.m.height); this.fade(); }
+        if (this.m && this.pen) { this.pen.paint(this.m.g, this.m.height); this.fade(); if (this.m.g.set && !this.pic) this.pic = this.snap(); }
         return on;
       };
       this.clk.kick(this.loop);
@@ -153,15 +153,19 @@ Component({
     },
     settled(d) {
       const seq = this.seen.seq;
-      const { m, pen, st } = this;
+      const { m, pen } = this;
       if (!d.ok) { if (this.data.data.multi) this.say(''); this.triggerEvent('settle', { seq }); return; }
       this.say('选对了');
       if (this.data.word) this.setData({ word: '' });
       if (!pen) { this.triggerEvent('settle', { seq, image: '', at: null }); return; }
-      pen.paint(m.g, m.height);
-      const at = pen.box(m.g);
-      shot(st, { x: at.x, y: at.y - this.top, w: at.w, h: at.h })
-        .then((image) => { if (this.m === m) this.triggerEvent('settle', { seq, image, at }); });
+      if (!this.pic) { pen.paint(m.g, m.height); this.pic = this.snap(); }
+      const { at, image } = this.pic;
+      image.then((src) => { if (this.m === m) this.triggerEvent('settle', { seq, image: src, at }); });
+    },
+    // 要在画完的同一刻叫，隔一帧画布就空了
+    snap() {
+      const at = this.pen.box(this.m.g);
+      return { at, image: shot(this.st, { x: at.x, y: at.y - this.top, w: at.w, h: at.h }).catch(() => '') };
     },
     demo() { if (this.m) { this.m.demo(); this.kick(); } },
     skip() {
