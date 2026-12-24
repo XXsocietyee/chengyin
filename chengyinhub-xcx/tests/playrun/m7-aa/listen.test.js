@@ -9,7 +9,7 @@ function make(n, o) {
   const p = Object.assign({ data: Object.assign({ chapterFull: true, dice: { on: true }, playKit: {}, chapterGate: {}, reducedMotion: false, chapterParas: Array.from({ length: n }, (_, i) => Object.assign({ i, kind: 'text', text: '第' + i }, o && o.mute && o.mute.includes(i) ? {} : { voiceKey: 'v' + i, narrationVoice: 'https://x.test/' + i + '.mp3' })) }, o && o.data), top: 0, went: [],
     setData(d) { Object.assign(p.data, d); if (d.chapterGameAnchor) p.went.push(d.chapterGameAnchor) }, _chfullCovered: () => false }, W, R, o && o.old ? { _narrFollow: undefined, _narrOn: undefined, _narrHand: undefined } : {})
   const max = n * LINE - H, rect = (i) => ({ top: i * LINE - p.top, bottom: i * LINE - p.top + LINE, height: LINE })
-  p.roll = (top, mine) => { p.top = Math.max(0, Math.min(max, top)); if (p._narrHand) p._narrHand(); p._settleStory(); if (!mine) p.went.push(p.top) }
+  p.roll = (top, mine) => { p.top = p._storyTop = Math.max(0, Math.min(max, top)); if (p._narrHand) p._narrHand(); p._settleStory(); if (!mine) p.went.push(p.top) }
   p.createSelectorQuery = () => { const r = []; const q = { select: (s) => { q.s = s; return q }, fields: () => { r.push({ top: 0, height: H, scrollTop: p.top, node: { scrollTo: ({ top }) => p.roll(top) } }); return q }, boundingClientRect: () => { r.push(rect(Number(q.s.split('-').pop()))); return q }, exec: (f) => f(r) }; return q }
   p._settleStory = () => { if (!p._storyNarration) return; const L = p.data.chapterParas; p._storyNarration.reveal(...p._narrPick(L, L.map((_, i) => rect(i)), { top: 0, bottom: H, height: H })) }
   const api = { setInnerAudioOption() {} }
@@ -34,6 +34,13 @@ test('玩家自己滑过：先不跟；停一会儿、正念的还在眼前才�
   p.roll(p.top + 60, true); assert.equal(p.went.length, n); p.end(); await sleep(5); assert.equal(p.went.length, n, '刚滑过又被拽走'); assert.ok(p.now)
   await sleep(320); p.end(); await sleep(5); assert.equal(p.went.length, n + 1, '停下来以后没有接着跟')
   await sleep(100); p.roll(2400, true); const m = p.went.length; assert.ok(p.at() >= 0 && p.at() < H, '滑远了就从眼前这段念起'); await sleep(320); p.top = 0; p.end(); await sleep(5); assert.equal(p.went.length, m, '正念的不在眼前还跟')
+})
+
+test('滚得慢：过了 0.9 秒还在往那边走，不当成玩家的手；手一碰就算', async () => {
+  const p = make(20); p._settleStory(); let to = 0; const q = p.createSelectorQuery; p.createSelectorQuery = () => { const x = q(), e = x.exec; x.exec = (f) => e((r) => { r[0].node.scrollTo = (o) => { to = o.top }; f(r) }); return x }
+  p.end(); p.end(); p.end(); assert.ok(to > 200); await sleep(110); for (const k of [0.3, 0.6, 1]) p.roll(to * k, true); assert.equal(p._following, true); assert.equal(p._handAt, 0)
+  p.roll(to + 80, true); assert.equal(p._following, false); assert.ok(p._handAt)
+  const s = make(20); s._settleStory(); s.end(); s._storyTouchAt = Date.now() + 1; s.roll(s.top + 10, true); assert.equal(s._following, false)
 })
 
 test('关掉音频、暂停着、题开着、掷骰着：都不滚', async () => {

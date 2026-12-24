@@ -92,7 +92,7 @@ const methods = {
     const d = this.data, p = d.chapterParas[i]
     if (!d.chapterFull || d.dice.lock || (d.playKit || {}).quiz === 'on' || (d.chapterGate || {}).show || d.chEnter || this._chfullCovered()) return
     const idOf = (q) => (q.nodeId ? 'chapter-game-' + q.nodeId : 'chapter-block-' + q.i), id = idOf(p), eye = idOf(d.chapterParas[look < 0 ? i : look])
-    const mark = () => { this._handAt = 0; this._following = true; this._followAt = Date.now(); if (then) setTimeout(then, FOLLOW_MS) }
+    const mark = (to, gap) => { this._handAt = 0; this._following = true; this._followAt = Date.now(); this._followTo = to; this._followGap = gap || 0; if (then) setTimeout(then, FOLLOW_MS) }
     if (this._sky && !(this._skySeen || {})[id]) {   // Skyline 不在屏的段量不到：露出它前面一段，它自然在下面
       if (look >= 0) return
       mark(); this.setData({ chapterGameAnchor: idOf(d.chapterParas[Math.max(0, i - 1)]) })
@@ -101,15 +101,16 @@ const methods = {
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).select('#' + id).boundingClientRect().select('#' + eye).boundingClientRect().exec((res) => {
       const box = res && res[0], at = res && res[1], on = res && res[2]
       if (this._playDisposed || !box || !at || !box.node || !box.node.scrollTo || (look >= 0 && !(on && on.bottom > box.top + 80 && on.top < box.top + box.height - 40))) return
-      mark()
       const top = Math.max(0, Math.round(box.scrollTop + at.top - box.top - box.height * READ_AT))
+      mark(top, Math.abs(top - box.scrollTop))
       if (Math.abs(top - box.scrollTop) > 2) box.node.scrollTo({ top, animated: !this.data.reducedMotion })
     })
   },
   /** 正文滚了。不是自己滚的，就是玩家的手 */
   _narrHand() {
-    const t = Date.now()
-    if (this._following && t - this._followAt < FOLLOW_MS && !(this._storyTouchAt > this._followAt)) return
+    const t = Date.now(), gap = this._followTo == null ? Infinity : Math.abs(this._storyTop - this._followTo), near = gap < this._followGap   // 滚得慢的机器：还在往要去的地方走，也是自己滚的
+    this._followGap = gap
+    if (this._following && (near || t - this._followAt < FOLLOW_MS) && !(this._storyTouchAt > this._followAt)) return
     this._following = false; this._handAt = t
   },
   /** Skyline 没有 this.animate，点开大图这一段走 worklet。true = 接走了；别的机器、减弱动态照原来的 */
