@@ -46,3 +46,7 @@
 #ph .tophd__t{padding:30px 0 30px 30px;margin:-30px 0 -30px -30px}#ph:not(.is-mp) .tophd__t{padding:30px;margin:-30px}
 /* 收场：台上那只和右下角那只是同一只，交接的时候只许看见一只 */
 #ph.dz-hand .scr>.pt{opacity:0!important;transition:none!important}#ph>.pt{z-index:59;transition:none!important}#ph>.pt .pt__hit{pointer-events:none}#ph>.pt :is(.pt__fold,.pt__bub){opacity:0!important;transition:none!important}#ph:is(.jn-hd,.dz-on)>.pt{opacity:0!important}
+/* 纸条跟着外观走：只有纸本是纸，另外三套和它说话的框同一种材质，不留白底黑字 */
+#ph[data-look=stardust] :is(.dz__paper,.dz__slip) { background: linear-gradient(#353a45 0, #1c2028 100%); color: #f3f6ff; box-shadow: 0 0 0 1px #8b99b1, 0 10px 26px rgba(3, 6, 16, .42); } /* ds-ok */
+#ph[data-look=survival] :is(.dz__paper,.dz__slip) { background: linear-gradient(#3a4042 0, #272c2d 100%); color: #fbf1e0; box-shadow: 0 0 0 1px #f2aa70, 0 8px 20px rgba(0, 0, 0, .45); } /* ds-ok */
+#ph[data-look=cyber] :is(.dz__paper,.dz__slip) { background: linear-gradient(#1b1d2e 0, #11121e 100%); color: #f1f8ff; box-shadow: 0 0 0 1.5px #1fa6c6, 0 0 14px rgba(43, 185, 216, .4); } /* ds-ok */
