@@ -28,14 +28,14 @@ test('进场那一层：自己是 fixed 满屏，里面一个 fixed 都没有，
   ;(part.match(/class="[^"{ ]+/g) || []).slice(1).forEach((c) => assert.doesNotMatch(rule(c.slice(7)), /fixed/, c))
   assert.doesNotMatch(read('components/cy/back-guard/index.wxss'), /position:\s*fixed/)
 })
-test('落地以后从停着起步不窜；底下来不及站稳就提前开，但不早过等骰子那一刻', () => {
-  for (const look of Object.keys(run.KITS)) {
+test('落地以后从停着起步不窜；底下来不及站稳就提前开：骰子好了的过了交接就能开，没好的不早过等骰子那一刻', () => {
+  for (const look of Object.keys(run.KITS)) for (const slow of [false, true]) {
     run.resetGrade(); const K = run.kit(look), q = [], at = []; let n = 0, land = 0
     const half = { draw: (t) => at.push(t), wait() {}, off() {} }
-    run.play({ kit: K, half, side: 'back', raf: (f) => q.push(f), now: () => n, rise: 1400, ready: () => true, onLand: () => { land = at[at.length - 1] }, onEnd() {} })
+    run.play({ kit: K, half, side: 'back', raf: (f) => q.push(f), now: () => n, rise: 1400, ready: () => !slow || n > 2500, onLand: () => { land = at[at.length - 1] }, onEnd() {} })
     while (q.length && n < 9000) { n += 16; q.shift()() }
     if (K.after) assert.ok(at[0] - K.HAND < 8, look + ' 第一步 ' + (at[0] - K.HAND))
-    assert.ok(land > K.HOLD && land <= K.LAND + 17, look); assert.ok(at.every((t, i) => !i || t >= at[i - 1]), look)
+    assert.ok(land > (slow ? K.HOLD : K.HAND) && land <= K.LAND + 17, look); assert.ok(at.every((t, i) => !i || t >= at[i - 1]), look)
   }
 })
 test('画布丢了：说一声坏了，不接着画', () => {

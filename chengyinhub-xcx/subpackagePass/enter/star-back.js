@@ -3,6 +3,7 @@
 // 停稳以后整张慢慢变透，露出底下真的掷骰那一屏。
 const L = require('./star-lens.js')
 const S = require('./star-shade.js')
+const { ground, soon } = require('./land.js')
 const { kit, dashes } = require('./star-gl.js')
 const { clamp, mix, sm, HAND, HO, LS, FADE, SWAP } = L
 
@@ -48,8 +49,9 @@ async function back(o) {
     /** 张着手迎你：来回放，倒着数到第 0 格，正好接上真的那只开口；等过骰子的，把多走的拍子凑成整圈 */
     const pose = (s, q2) => { const e = mix(q1, Math.round(q1 / TP) * TP, sm(0, 1100, q2)), f = Math.floor(Math.abs(LS + 860 - s - e) * 0.015) % 46; return f > 23 ? 46 - f : f }
 
+    const veil = (left) => { if (left < 1) { const u = P.veil.use(); gl.uniform1f(u.uA, left); gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); G.full(P.veil); G.over() } }
     function paint(raw, n) {
-      const s0 = clamp(raw, HAND, SWAP), q2 = q1 ? Math.max(0, s0 - HO) : 0, off = TW * (Math.exp(-q2 / TW) - Math.exp(-q1 / TW)), now = s0 + off * sm(HAND, HO, s0), a = sm(HAND, HAND + 45, s0)
+      const s0 = clamp(raw, HAND, SWAP), q2 = q1 ? Math.max(0, s0 - HO) : 0, off = TW * (Math.exp(-q2 / TW) - Math.exp(-q1 / TW)), now = soon(s0, HO, 4830, 4560) + off * sm(HAND, HO, s0), a = sm(HAND, HAND + 45, s0)
       const zz = L.ZZ(now) * (1 - 0.3 * (1 - Math.exp(-q1 / 3500)) * sm(HAND, HO, now)), d = PF * (Math.exp(zz) - 1), s = OLD(zz), hh = 9.6 + Math.min(120, d * 0.16)
       const hor = mix(200 + (H - 350) * 0.4, CY + 8, sm(0, 420, d)) - F * hh / (PF + d), fx = 2 * F / W, fy = 2 * F / H, fw = 1 - 2 * hor / H, lift = sm(4300, 5100, s)
       gl.viewport(0, 0, CW, CH); G.over()
@@ -79,6 +81,7 @@ async function back(o) {
       // 远得看不出是谁的时候只是一点光
       const sz = at.p1 * F / (PF + d), who = pet ? sm(11, 26, sz) : 0
       if (who < 1) { G.glow(); G.dot(P.dot, L.lampAt(at, d, (1 - who) * (1 + 0.1 * lit * Math.sin(stood / 130) * Math.sin(stood / 47)), 1, 1), W, H); G.over() }
+      veil(ground(s0, SWAP, 220, o.under))
       if (a * who > 0 || (a > 0 && dice.length)) {
         const u = P.pic.use()
         gl.uniform4f(u.uF, fx, fy, 0, fw); gl.uniform3f(u.uE, 0, hh, -d)
@@ -101,7 +104,7 @@ async function back(o) {
         }
       }
       const left = 1 - sm(FADE, SWAP, s0)
-      if (left < 1) { const u = P.veil.use(); gl.uniform1f(u.uA, left); gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); G.full(P.veil); G.over() }
+      veil(left)
     }
     return {
       draw(t, n) { lit = Math.min(lit, clamp(1 - (t - HAND) / 200, 0, 1)); paint(t, n || 0) },

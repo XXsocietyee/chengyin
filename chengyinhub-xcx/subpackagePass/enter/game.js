@@ -105,6 +105,7 @@ function create(page, { note, done, away }) {
     const o = Object.assign(base, await stuff(Object.assign({ style: note.look, kit, half: 'back', pal: note.pal, who: note.pet, canvas }, base)))
     if (dead) return
     o.buddy.live = o.buddy.now = live
+    o.under = () => (up ? now() - up : 0)
     half = await kit.back(o)
     if (!half) throw new Error('enter 画不了')
     if (dead) { half.off(); return }

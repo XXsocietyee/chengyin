@@ -169,6 +169,6 @@ test('不碰 wx、不引别的分包', () => {
   fs.readdirSync(DIR).filter((n) => /^(survival.*|pet-cell)\.js$/.test(n)).forEach((n) => {
     const s = fs.readFileSync(path.join(DIR, n), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(s, /\bwx\s*\./, n);
-    [...s.matchAll(/require\('([^']+)'\)/g)].forEach((m) => assert.match(m[1], /^\.\/(survival-|pet-cell\.js$)/, n));
+    [...s.matchAll(/require\('([^']+)'\)/g)].forEach((m) => assert.match(m[1], /^\.\/(survival-|pet-cell\.js$|land\.js$)/, n));
   });
 });

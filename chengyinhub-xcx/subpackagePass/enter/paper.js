@@ -10,7 +10,7 @@ const { stage } = require('./paper-gl.js');
 const { quad, lantern, longs, inside } = require('./paper-land.js');
 const { PAPER, paperTexture, fibre, dye } = require('./paper-sheet.js');
 const { card } = require('./paper-card.js');
-const { cell } = require('./pet-cell.js');
+const { cell } = require('./pet-cell.js'), { ground } = require('./land.js');
 
 const MS = TL + 240;   /* 网页走到底以后这一层就撤了，底下是真的那一屏；这里用 0.24 秒变透 */
 const none = () => Promise.resolve(), KITS = new WeakMap();
@@ -74,12 +74,12 @@ async function front(o) {
    live：底下真的那屏开了以后 {up 骰子离地多高, dy 地平线差几个像素}，照它弹 */
 async function back(o) {
   const k = kit(o), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0, lit = 0, stood = 0;
-  const paint = (t, clock, live) => {
+  const paint = (t, clock, live, thin = 1) => {
     const [x, y, z, pt, h0] = cam(clamp(t, HAND, TL)), c = { x, y, z, pt, hz: h0 + (live ? live.dy || 0 : 0) }, glim = q.glim = 1 + .06 * lit * Math.sin(stood / 130) * Math.sin(stood / 47), l = { lit: 1, gl: lampOf(t, z) * glim, in: 1 };
-    inn.pet(clock); S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 });
+    inn.pet(clock); S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 }, thin);
     S.begin(c, Math.PI / 2, W, H, F, l); S.gl.uniform4f(S.L.uFe, 0, 0, 0, 1); S.bind(2, q.X.fib); if (z > -2.4) S.draw(lamp);
   };
-  const draw = (t, now, live) => { t = Math.max(HAND, t); lit = Math.min(lit, clamp(1 - (t - HAND) / 200, 0, 1)); paint(on(t, extra), t + late, live); if (t > TL) inn.veil(1 - sm(TL, MS, t)); };
+  const draw = (t, now, live) => { t = Math.max(HAND, t); lit = Math.min(lit, clamp(1 - (t - HAND) / 200, 0, 1)); paint(on(t, extra), t + late, live, ground(t, MS, 380, o.under)); if (t > TL) inn.veil(1 - sm(TL, MS, t)); };
   draw(3400); await rest(); draw(HAND);
   return { draw, foot: inn.foot, off: leave(o, k), grade(n) { S.low = n; },
     /* 停在交接那一格：门里那盏灯轻轻闪，起步以后 0.2 秒收回去 */

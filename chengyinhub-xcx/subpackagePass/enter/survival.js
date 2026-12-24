@@ -8,7 +8,7 @@
    buddy {src, frames, name, more: {名字: 图}}：阿蓬待机那张，来回放；more 是掷骰屏那只会换到的别的图。可以再带 now()：掷骰屏那只此刻演到哪一格，见下面
    pal   配色；touch 手指 {down, x, y}，可以不给；lite {hide: 纸没撕开前不画底下的路}，不给就是全开
   减弱动态、没开掷骰、手机给不了要的东西时 front / back 给回 null，走 0.4 秒淡入。 */
-const {sg, tex, into, quad, prog} = require('./survival-gl.js'), T = require('./survival-time.js'), Paper = require('./survival-paper.js'), World = require('./survival-world.js'), {cell} = require('./pet-cell.js');
+const {sg, tex, into, quad, prog} = require('./survival-gl.js'), T = require('./survival-time.js'), {ground} = require('./land.js'), Paper = require('./survival-paper.js'), World = require('./survival-world.js'), {cell} = require('./pet-cell.js');
 /* 掷骰那一屏的底色和字色（playrun/skins 的 bg、ink，测试里对着比），天气照网页 */
 const SKIN = {default: ['#0E1012', '#E4E7E9', 'storm'], red: ['#1C0A0A', '#F3E3E0', 'sand'], yellow: ['#2A1D0C', '#FFF2DC', 'clear'], blue: ['#111A14', '#EAF0E6', 'snow'], white: ['#E3E9EE', '#14202B', 'fog']}; /* ds-ok 画布里的颜色 */
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), skin = pal => { const [b, i, weather] = SKIN[pal] || SKIN.default; return {bg: rgb(b), ink: rgb(i), weather}; };
@@ -95,6 +95,7 @@ async function ready(o, half) {
   const S = {lk: [0, 0], lv: [0, 0], ex: 0, rt: 0, pn: 0, touch: o.touch}, frame = World.world(G, {ticket: k, skin: skin(o.pal)}, S);
   /* 阿蓬的钟：不管等了多久，落地时都停在掷骰屏开头那一格 */
   const opt = (t, tk) => { const r = ((S.rt + PET / 2) % PET) - PET / 2; return {t, af: Math.max(0, t - T.OPEN), tk, idle: t - T.OPEN + r * (1 - sg(t, T.WAIT, T.OPEN)) + 20 * PET}; };
+  G.thin = 1; G.veil = a => { gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); gl.useProgram(G.fade); gl.uniform1f(G.fade.u.uA, a); quad(G); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); };
   return {G, k, S, src, world: (t, tk) => frame(where(t), 1000 + t + S.rt, opt(t, tk))};
  } catch (e) { off(G); throw e; }
 }
@@ -114,11 +115,11 @@ async function front(o) {
 async function back(o) {
  if (!fits(o)) return null;
  const R = await ready(o, 'back'), {G, S} = R; let was = 0, stood = 0;
- const fade = prog(G, 'attribute vec2 aP;void main(){gl_Position=vec4(aP,0.,1.);}', 'precision mediump float;uniform float uA;void main(){gl_FragColor=vec4(0.,0.,0.,uA);}', ['aP'], '让开');
+ G.fade = prog(G, 'attribute vec2 aP;void main(){gl_Position=vec4(aP,0.,1.);}', 'precision mediump float;uniform float uA;void main(){gl_FragColor=vec4(0.,0.,0.,uA);}', ['aP'], '让开');
  const draw = t => {
   t = Math.max(T.HAND, t); const {gl} = G, out = 1 - sg(t - T.OPEN, ...T.GONE);
-  if (out <= 0) { wipe(G); return; } R.world(t, true); G.rain();
-  if (out < 1) { /* 整层一起淡掉，露出底下真的掷骰屏 */ gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); gl.useProgram(fade); gl.uniform1f(fade.u.uA, out); quad(G); }
+  if (out <= 0) { wipe(G); return; } G.thin = ground(t, T.MS, 440, o.under); R.world(t, true); G.rain();
+  if (out < 1) /* 整层一起淡掉，露出底下真的掷骰屏 */ G.veil(out);
  };
  return {G, off: () => off(G), grade: n => grade(G, n), draw,
   /* 停在交接那一格：雨和火照走，人不动 */ idle(ms) { S.rt += Math.max(0, ms - stood); stood = ms; draw(T.HAND); },

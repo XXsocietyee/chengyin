@@ -58,7 +58,7 @@ function take(now) {
 function play(o) {
   const { kit: K, half, now, raf } = o, front = o.side === 'front'
   const start = front ? 0 : K.HAND, end = front ? K.HAND : K.MS
-  const hold = K.HOLD || K.HAND, show = K.SHOW || K.LAND || K.MS, land = Math.max(hold + 1, Math.min(K.LAND || K.MS, show - (o.rise || 0)))
+  const hold = K.HOLD || K.HAND, show = K.SHOW || K.LAND || K.MS, want = Math.max(K.HAND + 1, Math.min(K.LAND || K.MS, show - (o.rise || 0))), land = Math.max(hold + 1, want)   // 骰子已经好了的，不用过了 HOLD 才开
   const marks = (K.MARKS || []).filter((m) => m[0] >= start && m[0] < end)
   const lap = { n: 0, longest: 0, over50: 0 }
   let t = o.from == null ? (o.rev ? end : start) : o.from
@@ -102,7 +102,7 @@ function play(o) {
           if (!front && landed && t > show && o.shown && !o.shown()) t = Math.max(was, show)
           marks.forEach((m) => { if (was <= m[0] && t > m[0] && o.vib) o.vib(m[1]) })
           half.draw(t, n)
-          if (!front && !landed && t >= land) { landed = true; mark('land'); if (o.onLand) o.onLand() }
+          if (!front && !landed && (t >= land || (ok && t >= want))) { landed = true; mark('land'); if (o.onLand) o.onLand() }
           if (t >= end) { stop(front ? 'turn' : 'done'); return }
         }
       }

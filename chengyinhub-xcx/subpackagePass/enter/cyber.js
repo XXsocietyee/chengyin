@@ -11,7 +11,7 @@
    front → {draw(t, 现在), grade(第几档), off(drop)}；back → {draw(t, 现在), wait(过了几毫秒), grade, off()}。计时、换页、降档归 run.js。
    雨跟着 t 走，不跟真的钟：盖布、前半最后一格、后半第一格才是同一场雨。t 停着的时候（等底下那一屏）雨照下。 */
 const { clamp, mix, sm, slicer } = require('./cyber-math.js')
-const { open, town, TT, LV, QUAL } = require('./cyber-gl.js'), { cell } = require('./pet-cell.js')
+const { open, town, TT, LV, QUAL } = require('./cyber-gl.js'), { cell } = require('./pet-cell.js'), { ground, soon } = require('./land.js')
 const HAND = 2370, BASE = 4160, HOLD = Math.round(.704 * BASE), LAND = .86 * BASE, MS = TT.melt[1], SLICE = 8;
 const FT = 64 / 330 /* 阿蓬的方格 560，脚底离格子底 64 */, U = 1 / 6, EYE = 1.6, DW = 36, NEAR = 2.2, DP = 30 /* 门多厚，页面像素 */;
 const COL = {bg: [.0196, .0235, .0314], ink: [.9, .95, 1], ac: [.5, .9, 1], ac2: [1, .3, .7]};
@@ -147,20 +147,22 @@ async function back(o) {
   X.q && K.size(QUAL[X.q].size);
   const draw = (t, now = 0) => {
     if (K.dead) return; if (t === X.t) X.n += clamp(now - X.at, 0, 50); X.t = t; X.at = now; const n = t + X.n; if (t >= TT.melt[1]) { K.clear(); return; } t = Math.max(t, HAND); if (peng && t > HAND) pose(t); K.clear(); let z;
-    const y = camAt(t, X.drift), far = clamp(-y / DW, 0, 1), k = sm(HAND, TT.stride, t) /* 从门口那份光、雾、雨慢慢换成街里的 */, on = sm(HAND, HAND + 380, t) /* 街里的灯和灯下的阿蓬从雾里显出来 */, end = 1 - sm(.0, .26, far), cy = (HH / 2 - hz) * (1 - sm(0, .92, far)), bob = k * .016 * Math.sin(y * .42) * sm(.02, .2, far) * sm(1, .8, far), e = [0, y, EYE + bob], P = [2 * F0 / W, 2 * F0 / HH, 2 * cy / HH, 0], glow = mix(DOOR.glow, mix(.46, .0, end), k), siz = mix(.20, DOOR.siz, sm(.3, 1, far)), lam = sm(.03, .22, far) * on;
+    const y = camAt(soon(t, HOLD, TT.rest, 3980), X.drift), far = clamp(-y / DW, 0, 1), k = sm(HAND, TT.stride, t) /* 从门口那份光、雾、雨慢慢换成街里的 */, on = sm(HAND, HAND + 380, t) /* 街里的灯和灯下的阿蓬从雾里显出来 */, end = 1 - sm(.0, .26, far), cy = (HH / 2 - hz) * (1 - sm(0, .92, far)), bob = k * .016 * Math.sin(y * .42) * sm(.02, .2, far) * sm(1, .8, far), e = [0, y, EYE + bob], P = [2 * F0 / W, 2 * F0 / HH, 2 * cy / HH, 0], glow = mix(DOOR.glow, mix(.46, .0, end), k), siz = mix(.20, DOOR.siz, sm(.3, 1, far)), lam = sm(.03, .22, far) * on;
     town(K, M, {e, P, f: F0, G: [glow, siz, mix(DOOR.night, 1 - .3 * end, k), mix(-DW - y + DOOR.clear, 5, k)], N: end, t, n, q: X.q, col, y0, st: sm(0, .17, far), rain: mix(DOOR.rain, sm(.02, .20, far) * mix(.8, 1.5, sm(.5, 1, far)), k), slant: k * .75 * sm(.25, .85, far), fog: mix(DOOR.fog, .026, k),
       floor(z) { gl.uniform2f(z.p1, 0, -130 - dD); gl.uniform2f(z.p2, px, -130 - dF); gl.uniform3f(z.dc, 0, 0, 0); gl.uniform4f(z.uD1, 0, -130 - dD, Math.max(.001, 2.05 * on), .035 * on); gl.uniform4f(z.uD2, rx, -130 - rd, Math.max(.001, 2.747 * on), .81 * on); gl.uniform1f(z.neon, nw[0] * on); gl.uniform1f(z.wet, nw[1]); gl.uniform1f(z.pool, .22 * on); gl.uniform1f(z.uDa, 0); gl.uniform1f(z.uF0, F0); gl.uniform3f(z.ac, ...col.ac); gl.uniform3f(z.ac2, ...col.ac2); gl.uniform3f(z.ink, ...col.ink); gl.uniform3f(z.lit, ...col.lit); },
       /* 灯：杆在右边，手臂伸到阿蓬头顶，走到跟前自己就出了画面 */
       lamp(set) { if (lam < .01) return; const ly = dF * U + .4, lx = px * U + .3; let z = set('con'); gl.uniform4f(z.uO, lx, ly, 6.5, 0); gl.uniform2f(z.uR, .16, 2.3); gl.uniform3f(z.uC, .40 * lam, .34 * lam, .23 * lam); K.run('con'); z = set('glo'); gl.uniform4f(z.uO, lx, ly, 6.5, 0); gl.uniform2f(z.uR, 1.5, 1.2); gl.uniform3f(z.uC, .95 * lam, .80 * lam, .58 * lam); K.run('glo'); }});
+    const thin = a => { if (a >= 1) return; gl.disable(gl.DEPTH_TEST); gl.blendColor(0, 0, 0, a); gl.blendFunc(gl.ZERO, gl.CONSTANT_ALPHA); K.set('sky'); K.run('sky'); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); };
     /* 阿蓬和两颗骰子 */
     if (on > 0) {
       const flat = (t_, r_, d_, z_, w2, hh, uv, m) => { z = K.set('pic'); gl.uniform4f(z.uO, r_ * U, d_ * U, z_ * U, m === 2 ? -1 : 1); gl.uniform2f(z.uR, w2 * U, hh * U); gl.uniform4f(z.uC, uv[0], uv[1], uv[2], uv[3]); gl.uniform4f(z.uM, m, .34 * nw[1], 1 - end, n / 1000 % 900); gl.uniform1f(z.uOn, on); gl.bindTexture(gl.TEXTURE_2D, t_); K.run('pic'); }, PH = 560 / 330 * PU, PW = PH, dn = -FT * PU; gl.disable(gl.DEPTH_TEST);
       if (peng) flat(pet, px, dF, dn, PW, PH, [0, 0, 1, 1], 2);
+      thin(ground(t, MS, 200, o.under)); gl.disable(gl.DEPTH_TEST);   /* 街、路、倒影先透开，它们三个照画 */
       if (peng) { flat(pet, px, dF, dn, PW, PH, [0, 0, 1, 1], 0); const c = [.498, .902, 1]; z = K.set('dye'); gl.uniform4f(z.uO, px * U, dF * U, dn * U, 1); gl.uniform2f(z.uR, PW * U, PH * U); gl.uniform3f(z.p1, 0, dD, 1.629); gl.uniform3f(z.p2, rx, rd, 2.183); gl.uniform3f(z.c1, ...c); gl.uniform3f(z.c2, ...c); gl.uniform3f(z.uKk, .15, 1.59, .26); gl.uniform1f(z.uOn, on); gl.bindTexture(gl.TEXTURE_2D, pet); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); K.run('dye'); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
       if (dice) { flat(dice, rx + bf[0], rd, bf[1], bf[2], bf[3], far_, 0); flat(dice, bn[0], dD, bn[1], bn[2], bn[3], near, 0); } /* 骰子站在它前面：手伸过来是被挡住的 */ gl.enable(gl.DEPTH_TEST);
     }
     /* 镜头停稳以后 150 毫秒里整层透开，露出底下掷骰那一屏 */
-    const o_ = 1 - sm(TT.melt[0], TT.melt[1], t); if (o_ < 1) { gl.disable(gl.DEPTH_TEST); gl.blendColor(0, 0, 0, o_); gl.blendFunc(gl.ZERO, gl.CONSTANT_ALPHA); K.set('sky'); K.run('sky'); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); }
+    const o_ = 1 - sm(TT.melt[0], TT.melt[1], t); thin(o_);
   };
   /* 等骰子：每秒飘一米多，先收住脚再匀着飘，到第 8 秒停下 */
   const float = ms => { const s = Math.min(ms, 8000) / 1000; return 7 * (1 - Math.exp(-s / .28)) + 1.5 * s - s * s * 1.5 / 16; };
