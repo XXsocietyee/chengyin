@@ -6,7 +6,7 @@
 const { SEAL, SHOT, HEX, RAD, SANS, fat, mix, random, field, curve, die, paw, code, ofAll } = require('./kit.js');
 const { draw: stamp } = require('./stamp.js');
 const { paintStop, paintLine, trace, setName } = require('./city-stop.js');
-const paintTail = require('./tail.js').onto(require('./city-sum.js'));
+const paintTail = require('./tail.js').onto(require('./city-sum.js'), require('./skins/passport-cyber.js').ink);
 const { mask, shade } = require('./skins/passport.js');
 
 const TAU = Math.PI * 2, LEFT = .045;                // 字离左边多远

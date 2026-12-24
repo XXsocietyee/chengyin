@@ -123,7 +123,7 @@ async function engine(g, B, keep, pause) {
   const sheets = flats.slice(0, 2), [, , front, foil] = flats;
   // N 前面几个跨页是各站的；last() 清点是第几个；early[s] 第 s 个跨页，各站的和盖章后面得到的、数、路线卡；from 开场翻的第一张当成第几个跨页，它的图用第 0 个的
   return {
-    N: B.first, last: B.last, early: [], from: 0, g, draw, plain, lay, into, blank, texIn, target, drop, tex, thing, forget, M, cards, stone, sheets, front, foil, still: {}, level: 0, get view() { return view; },
+    N: B.first, last: B.last, here: B.here, early: [], from: 0, g, draw, plain, lay, into, blank, texIn, target, drop, tex, thing, forget, M, cards, stone, sheets, front, foil, still: {}, level: 0, get view() { return view; },
 off,
   };
 }
@@ -165,8 +165,8 @@ const bits = ({ draw, last }, { o }, s, up, u, turned) => { if (s === last()) (o
 const pinned = ({ draw, cards }, { o, off, W }, u) => cards.forEach((q, i) => { const f = off[i] || [0, 0, 0, 0, 1]; if (f[4] && o.hide !== q.id) draw('card', q.m, { ...u, uD: [f[0] * W, f[1] * W, f[2], f[3]], uE: [q.x - W / 2, -q.y], uA1: f[4], uI1: o.shine * (q.print ? .26 : .14) }, q.t); });
 // 第 s 个跨页的上页、下页用哪张图。站的图还没备好就是一张空纸
 const page = (E_, s, up, u) => {
-  const { draw, M, g, foil, N, early, sheets, from } = E_, t = s === N ? sheets[0] : (s < N ? early[s === from ? 0 : s] : early[s]) || sheets[1];
-  g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, { ...u, ...(s !== N && { uA: EMPTY, uP: [0, 0, 0, 0] }) }, t);
+  const { draw, M, g, foil, N, early, sheets, from } = E_, own = s === N && !E_.here, t = own ? sheets[0] : (s < N ? early[s === from ? 0 : s] : early[s]) || sheets[1];
+  g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, { ...u, ...(!own && { uA: EMPTY, uP: [0, 0, 0, 0] }) }, t);
 };
 const under = ({ N }, o) => (o.low == null ? N : o.low);
 const lower = (E_, S) => { const { o, lo } = S, one = o.leaves && o.leaves.length === 1 && !o.hand ? 1 - .42 * smooth(150, 20, o.leaves[0].t) : 1; page(E_, under(E_, o), false, { ...lo, uA: EMPTY, uLs: o.cast || NONE, uDm: one }); };

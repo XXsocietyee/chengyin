@@ -219,7 +219,7 @@ function scene(E_, B, F, o, px) {
 }
 const half = ({ draw, M }, k, up) => { draw('side', M.shell, { ...k, uI: [0, 0, 0] }); draw('plate', M.plate, k); draw('side', M.block, { ...k, uI: [1, 1, 1] }); if (up && k.uN[0] + k.uN[1] > 0) draw('out', M.out, k); };
 // 第几个跨页刻的是什么：0 是照片和印，last_() 是清点，刻着口袋；别的只有网，各站、得到的、数、路线卡都垫它
-const sheet = (E_, i) => (i === 0 ? E_.lines : i === E_.last_() ? E_.clean : E_.blank);
+const sheet = (E_, i) => (i === 0 && !E_.here ? E_.lines : i === E_.last_() ? E_.clean : E_.blank);
 // 一面网，面板一起画完；上面还要放东西就先不盖面板。art 是各站的图、章、字
 function plain({ draw, bind, M, fixed }, k, t, glass, m, art) { if (art) bind(1, art); draw('bare', m || M.page, { ...k, uGl: glass ? 1 : 0, uAr: art ? 1 : 0 }, t); if (art) bind(1, fixed[0]); }
 // 夹进去的东西，再盖上一层面板。东西从口子滑进去，和照片插卡是同一个动作
@@ -234,15 +234,15 @@ function bits({ g, draw, clean, M }, { o, W }, k, up, m) {
 function whole(E_, S, k, i, up, m) { const { o } = S, some = i === E_.last_() && inside(S, up); plain(E_, k, sheet(E_, i), !some && !o.open, m, E_.pg[i]); if (some) bits(E_, S, k, up, m); }
 // 下页是第几张：第 0 张有字有印，别的只有网、章和口袋
 function lower(E_, S) {
-  const { draw, M, lines } = E_, { o, lo } = S, L = !o.hand && o.leaves && o.leaves[o.leaves.length - 1]; if (!o.low) { draw('page', M.page, { ...lo, uLs: o.cast || NONE }, lines); return; }
+  const { draw, M, lines } = E_, { o, lo } = S, L = !o.hand && o.leaves && o.leaves[o.leaves.length - 1]; if (!o.low && !E_.here) { draw('page', M.page, { ...lo, uLs: o.cast || NONE }, lines); return; }
   const k = { ...lo, ...CLEAR, uLs: o.cast || NONE }; if (!o.hand && o.a == null) { const t = L ? L.t : 180, A = (180 - t) * RAD; k.uO = [Math.cos(A), Math.sin(A), 0, 1 - sm(.93, 1, t / (180 - LIFT))]; }
-  whole(E_, S, k, o.low, false);
+  whole(E_, S, k, o.low || 0, false);
 }
 // 半空和翻过去的那一张：正面是第 i 页的下半，背面是下一页的上半。自己翻的时候是硬的；手捏着才跟着手弯
 function leaf(E_, S, L) {
   const { g, draw, M, lines } = E_, { o, lo, V, see, H, W } = S, mean = 180 - L.t - L.k * H / 2 / RAD, A = mean * RAD, cA = Math.cos(A), sA = Math.sin(A), bent = L.k || L.tw, m = bent ? M.bent : M.page;
-  const k = { ...lo, uF: [-1, cA, sA], uF_low: 0, uLs: L.rest && o.shade ? o.shade : NONE, ...(bent && { uLf: [L.t * RAD, L.k, (L.tw || 0) / (W / 2), 1] }) }, vd = see(V[1] * cA - V[2] * sA, V[1] * sA + V[2] * cA), back = { ...k, ...CLEAR, uCl: [1, E_.pg[L.i + 1] ? 1 : .955], uSg: [-1, 1], uVd: vd }, face = { ...k, uSg: [1, -1], uVd: see(-V[1] * cA + V[2] * sA, V[1] * sA + V[2] * cA), ...(L.i && CLEAR) };
-  const back_ = () => { if (L.i === -1) draw('page', m, { ...k, uSg: [-1, 1], uN: o.hand ? o.show : [0, 0], uVd: vd }, lines); else whole(E_, S, back, L.i + 1, true, m); }, front = () => { if (L.i) whole(E_, S, face, L.i, false, m); else draw('page', m, face, lines); };
+  const k = { ...lo, uF: [-1, cA, sA], uF_low: 0, uLs: L.rest && o.shade ? o.shade : NONE, ...(bent && { uLf: [L.t * RAD, L.k, (L.tw || 0) / (W / 2), 1] }) }, vd = see(V[1] * cA - V[2] * sA, V[1] * sA + V[2] * cA), back = { ...k, ...CLEAR, uCl: [1, E_.pg[L.i + 1] ? 1 : .955], uSg: [-1, 1], uVd: vd }, face = { ...k, uSg: [1, -1], uVd: see(-V[1] * cA + V[2] * sA, V[1] * sA + V[2] * cA), ...((L.i || E_.here) && CLEAR) };
+  const back_ = () => { if (L.i === -1 && !E_.here) draw('page', m, { ...k, uSg: [-1, 1], uN: o.hand ? o.show : [0, 0], uVd: vd }, lines); else whole(E_, S, back, L.i + 1, true, m); }, front = () => { if (L.i || E_.here) whole(E_, S, face, L.i, false, m); else draw('page', m, face, lines); };
   if (!bent) { if (S.faces(A)) back_(); else front(); return; }
   g.enable(g.CULL_FACE); const one = (f, run) => { g.cullFace(f); run(); }, both = [[g.BACK, front], [g.FRONT, back_]]; (L.k >= 0 ? both : both.reverse()).forEach((q) => one(...q)); g.disable(g.CULL_FACE);
 }
@@ -251,7 +251,7 @@ const desk = (E_, { lo, o }, only) => { if (!only) { if (E_.calm && E_.calm.skip
 // 书和它的影子；only 是只要影子不要石板，留着叠到石板上
 function book(E_, S, only, bare) {
   const { draw, M, lines, front, cards } = E_, { o, lo, hi, inside, W } = S; if (!bare) desk(E_, S, only); draw('plate', M.spine, lo); half(E_, lo); if (!S.shut) lower(E_, S); // 合严了，里面那一页看不见
-  if (inside) { half(E_, o.blank ? { ...hi, uN: [0, 0] } : hi, 1); if (o.blank) whole(E_, S, { ...hi, ...CLEAR }, -E_.front_, true); else draw('page', M.page, hi, lines); if (o.pop > 0 && !o.blank) cards.forEach((q) => { if (o.hide !== 'sticker') draw('card', q.m, { ...hi, uI1: cl(o.pop * 3), uS: [q.x - W / 2, -q.y, mx(1.28, 1, o.pop), 0] }, q.t); }); flying(E_, S); }
+  if (inside) { half(E_, o.blank ? { ...hi, uN: [0, 0] } : hi, 1); if (o.blank) whole(E_, S, { ...hi, ...CLEAR }, -E_.front_, true); else if (E_.here) whole(E_, S, { ...hi, ...CLEAR }, 0, true); else draw('page', M.page, hi, lines); if (o.pop > 0 && !o.blank) cards.forEach((q) => { if (o.hide !== 'sticker') draw('card', q.m, { ...hi, uI1: cl(o.pop * 3), uS: [q.x - W / 2, -q.y, mx(1.28, 1, o.pop), 0] }, q.t); }); flying(E_, S); }
   else { draw('side', M.block, { ...hi, uI: [1, 1, 1] }); draw('side', M.shell, { ...hi, uI: [0, 0, 0] }); draw('front', M.front, hi, front); }
 }
 // 章在最上面

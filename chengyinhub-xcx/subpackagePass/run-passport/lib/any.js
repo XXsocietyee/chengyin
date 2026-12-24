@@ -53,11 +53,10 @@ function tripOf(data, { id, ending, report, badges, minutes, score, best, run, h
   const free = Number(data.mode) === 2, done = list(data.nodes).filter((n) => n.done);
   if (!done.length) return null;
   const over = !half, last = Math.max(...done.map((n) => Number(n.doneAt) || 0)), r = report || {}, d = run || {};
-  const day = dayOf((over && (r.completedAt || r.endedAt)) || last), play = playOf(data, over ? ending || r.endingQuote : '');
+  const day = dayOf((over && (r.completedAt || r.endedAt)) || last), play = { ...playOf(data, over ? ending || r.endingQuote : ''), open: !over };
   const state = { enabled: true, sessionId: text(id), card: { serial: '', completedAt: day }, road: { over }, echo: list(d.echo), start: d.start, mid: d.mid, end: d.end };
   const { km } = passport(state, play); // 走过的站连起来的直线，和通关页那个数同一种算法
   const trip = passport(state, { ...play, sum: { km, minutes, score, best, ...lifeOf(d) }, got: { badges: list(badges).map((b) => ({ name: b.name, image: b.img || b.image })), rewards: rewardsOf(report, done) } });
-  if (!over) trip.open = true; // 走到一半
   if (free) { trip.total = null; if (trip.sum) trip.sum.total = null; } // 自由探索没有终点，不写「共几站」
   return trip;
 }

@@ -92,8 +92,8 @@ async function prepare(o) {
   const walked = (trip.stops || []).length ? trip.stops : line.names.map((name) => ({ name })), marks = (x) => paintMarks(x, Z, walked.length ? walked : [{ name: trip.route }], about);
   const bed = make(Math.round(W * k), Math.round(H * 2 * k));
   const art = await paint({ bed, trip, photos: photos.slice(0, 2), sticker, seed, Z, D: dpr, k, make, rest, lap, front: photos.length ? null : road, back: { up: bag.list.some((q) => q.up) ? null : marks, down: bag.list.some((q) => !q.up) ? null : sum } });
-  const B = { Z, seed, first: N, last: lastly, route: wind(trip.done, seed, sw, sh), ...art }, X = await engine(gl, B, (v) => keep(v.off), () => { lap('上显卡'); return rest(); });
-  const book = createSheets({ bed, X, Z, k, D: dpr, pages, tail, seed, trip, make: own, rest, lap }), m = Math.min(MOST, N); keep(book.off); await book.first(); freeCanvas(bed);
+  const B = { Z, seed, first: N, last: lastly, here: !!o.here, route: wind(trip.done, seed, sw, sh), ...art }, X = await engine(gl, B, (v) => keep(v.off), () => { lap('上显卡'); return rest(); });
+  const book = createSheets({ bed, X, Z, k, D: dpr, pages, here: o.here, tail, seed, trip, make: own, rest, lap }), m = Math.min(MOST, N); keep(book.off); await book.first(); freeCanvas(bed);
   const t = { title: trip.route, tag: '已通关', ...o.ticket }, tk = move.ticket(sw, sh), back = [], ink = X.blank(1, 1, new Uint8Array([5, 5, 5, 255])); for (const f of [() => card.face(make, t, tk, Math.min(dpr, stillScale(sw, sh))), () => card.wall(make, t.image, sw, sh)]) { const c = f(); lap('票'); await rest(); back.push(X.tex(c)); freeCanvas(c); lap('票'); await rest(); }
   [art.page, art.clean, art.foil, art.cover, ...art.cards.map((q) => q.c), ...art.spare].forEach(freeCanvas);
   // 里头的动作按「有章那张是 0」算，交给显卡以前换成全书的编号
@@ -146,7 +146,7 @@ async function prepare(o) {
   const shot = (p) => {
     if (backdrop) backdrop(gl); const L = p.leaves || [], lying_ = L.find((q) => q.rest), home = !N || (lying_ ? lying_.i >= N - 1 : !L.length && p.low >= N), leaves = home ? L.filter((q) => q.i >= N) : L;
     const q = { ...REST, ...p, leaves, board: home ? N : 0, bg: desk('tally', T.tally.ms, p.clock == null ? T.from.home : p.clock, still), lay: fell(p.items), hand: true };
-    if (!home && q.a === LIFT) { lit(X, B, F, q); return; } if (q.a !== LIFT || art.cards.some((c) => c.id === q.hide)) { shoot(X, B, F, q); return; }
+    if ((!home || (o.here && !(leaves[0] && leaves[0].rest))) && q.a === LIFT) { lit(X, B, F, q); return; } if (q.a !== LIFT || art.cards.some((c) => c.id === q.hide)) { shoot(X, B, F, q); return; }
     const S = show(q); lower(X, S); bits(X, S, q.low, false, { ...S.lo, uLs: q.cast || [0, 1, 0] }); flying(X, S);
   };
 

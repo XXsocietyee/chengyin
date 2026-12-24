@@ -87,7 +87,7 @@ function createHand({ Z, F, stiff, still, land, out = () => {}, n = 0, m = 0, re
   }
 
   return {
-    get at() { return at(); }, get end() { return END; }, get side() { return side; }, get held() { return !!ptr; }, get owed() { return owed; }, touch() { dirty = true; }, get busy() { return busy(); }, frame, pose: pose_, go,
+    get at() { return at(); }, get end() { return END; }, get side() { return side; }, get held() { return !!ptr; }, get owed() { return owed; }, touch() { dirty = true; }, get busy() { return busy(); }, get still() { return !L.some((q) => moving(q) && !q.soft) && !book.a && !book.v; }, frame, pose: pose_, go,
     // 后面多了一个跨页（路线卡到了）：最后那张空的变成真的一张，再添一张空的
     grow() { END += 1; L.push(sheet(END)); dirty = true; },
     // 停在盖章那一页没人碰：下页的角掀一下。底下那一页还没备好、正忙着就不掀

@@ -65,7 +65,7 @@ function pen() {
   const x = { seen, save: () => stack.push([m, align]), restore: () => { [m, align] = stack.pop(); }, translate: (a, b) => by([1, 0, 0, 1, a, b]), scale: (a, b) => by([a, 0, 0, b, 0, 0]), rotate: (t) => by([Math.cos(t), Math.sin(t), -Math.sin(t), Math.cos(t), 0, 0]),
     set font(v) { font = Number(/([\d.]+)px/.exec(v)[1]); }, set textAlign(v) { align = v; }, measureText: (s) => ({ width: [...String(s)].reduce((w, c) => w + (c.charCodeAt(0) > 255 ? 1 : 0.56), 0) * font }),
     fillText(s, a, b) { const w = x.measureText(s).width, l = align === 'center' ? a - w / 2 : align === 'right' ? a - w : a, [p, q] = at(l, b), [r, t] = at(l + w, b); seen.push({ text: String(s), size: font, l: Math.min(p, r), r: Math.max(p, r), t: Math.min(q, t) - font / 2, b: Math.max(q, t) + font / 2 }); },
-    drawImage(i, ...a) { const [X, Y, w, h] = a.slice(-4), [l, t] = at(X, Y), [r, b] = at(X + w, Y + h); seen.push({ image: i, l, t, r, b }); }, beginPath() { path_ = 0; }, arc() { path_ += 1; }, fill() { if (path_) seen.push({ dot: 1 }); } };
+    drawImage(i, ...a) { const [X, Y, w, h] = a.slice(-4), [l, t] = at(X, Y), [r, b] = at(X + w, Y + h); seen.push({ image: i, l, t, r, b }); }, beginPath() { path_ = 0; }, arc() { path_ += 1; }, fill() { if (path_) seen.push({ dot: 1 }); }, stroke() { if (path_) seen.push({ ring: 1 }); } };
   return new Proxy(x, { get: (t, k) => (k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k, v) => { if (k === 'font' || k === 'textAlign') t[k] = v; return true; } });
 }
 const DICE = stuff(skin('paper', 'default'));
@@ -76,7 +76,7 @@ const drawn = (name, W, got) => {
 for (const name of S.names) for (const got of [im, () => null]) test(`平页 · ${name}${got === im ? '' : '（图全取不到）'}：每一面都有字或图；字不出边、不压图、不小`, () => {
   for (const W of [320, 390, 430]) for (const { f, seen, w, h, o } of drawn(name, W, got)) {
     const T = seen.filter((s) => s.text), I = seen.filter((s) => s.image && s.image.url !== 'seal'), who = `${W} 宽 ${f.kind}`;
-    assert.ok(T.length + I.length, `${who} 是空的`);
+    assert.ok(T.length + I.length + (f.page && f.page.kind === 'blank' ? seen.filter((s) => s.ring).length : 0), `${who} 是空的`);
     T.forEach((s) => { assert.ok(s.l >= -0.5 && s.r <= w + 0.5 && s.t >= -0.5 && s.b <= h + 0.5, `${who} 「${s.text}」出边了 ${JSON.stringify(s)} ${w}×${h}`); if (f.kind !== 'stop' && f.kind !== 'tail') assert.ok(s.size >= w * 0.028 - 0.51 || s.text.length > 8, `${who} 「${s.text}」太小 ${s.size}`); if (!(f.page && f.page.kind === 'card')) I.forEach((q) => assert.ok(s.r <= q.l + 0.5 || s.l >= q.r - 0.5 || s.b <= q.t + 1 || s.t >= q.b - 1, `${who} 「${s.text}」压在图上`)); });
     if (f.kind === 'stop') { const all = T.map((s) => s.text).join(''); f.page.stops.forEach((s) => { if (!(f.page.wide && f.top)) assert.ok([...s.name].every((c) => all.includes(c)) && all.includes(s.time), `${who} 少了 ${s.name}`); if (!(f.page.wide && f.top) && new Set(f.page.stops.map((q) => q.name)).size === f.page.stops.length) assert.equal(all.split(s.name).length, 2, `${who} 站名写了两遍`); }); }
     if (f.kind === 'items' && o.items.length) o.items.forEach((q) => assert.ok(T.map((s) => s.text).join('').includes(q.name), `少了 ${q.name}`));
@@ -206,4 +206,23 @@ test('纸角掀一下：只有下页的外角起来，自己落回去；手一�
     const { h, log, run, mid } = trip2({ stiff }); await run(300); const was = log.land; assert.equal(h.peek(), true); await run(300); const p = h.pose(), l = p.leaves.find((q) => q.i === 4); assert.ok(p.glow > 0 && p.glow < 1); assert.ok(l && l.k > 0 && Math.abs(l.t) < .1 && l.tw === 1, JSON.stringify(l)); assert.equal(h.at, 4); await run(1100); assert.deepEqual([h.busy, h.at, log.land, h.pose().glow], [false, 4, was, undefined]);
     h.peek(); await run(200); h.down(200, mid + 100, 0); h.up(mid + 100, 30); await run(1000); assert.deepEqual([h.at, h.busy], [5, false]);
   }
+});
+
+/* ---------- 走到一半、点照片 ---------- */
+test('走到一半：没有编号、骰子也给书；翻开在最近走过的那一站；没走到的只有空章圈，数对得上，站名一个字不露；没有盖章、结局那句、路线卡', () => {
+  const { run, play, trip } = S.sample('半路'); assert.equal(run.card, null); assert.deepEqual([trip.open, trip.dice, trip.done, trip.total, trip.date], [true, [], 4, 7, '2026.12.23']); assert.equal(M.passport(run, { ...play, open: false }), null, '没说走到一半，没走完的还是没有');
+  const o = M.contents(M.passport(run, { ...play, ending: '不该看见', card: { url: 'x' } }), im); assert.deepEqual([o.pages.length, o.here.up.stops[0].name, o.here.down.stops[0].name, o.said, o.card, o.photos], [1, '老邮局', '钟楼', '', null, undefined]); assert.deepEqual(o.tail.map((p) => [p.up.kind, p.up.data.n]), [['blank', 3], ['sum', undefined]]);
+  assert.ok(!['河边长椅', '唱片行', '末班车站', '不该看见'].some((s) => JSON.stringify([o, trip]).includes(s)));
+  for (let n = 0; n <= 9; n += 1) { const c = M.contents({ ...trip, stops: Array.from({ length: n }, () => trip.stops[0]), total: 9 }), all = [...c.pages, c.here, ...c.tail]; assert.ok(c.here); if (n) assert.equal(new Set(c.here.down.stops).size > 0, true); assert.equal(all.filter((p) => p.up.kind === 'blank').reduce((v, p) => v + p.up.data.n, 0), 9 - n); }
+  const free = M.contents({ ...trip, total: null }); assert.equal(free.tail.some((p) => p.up.kind === 'blank'), false, '自由探索没有总数');
+  assert.deepEqual(M.faces([trip], [o]).slice(2).map((f) => (f.page && f.page.kind) || f.kind), ['stop', 'stop', 'stop', 'stop', 'blank', 'blank', 'sum', 'sum', 'items', 'end']);
+});
+test('走到一半的备页：开书时那一站已经在，翻远了照样放、回来再备，同时不超过 4 张', async () => {
+  const b = rig(2), s = createStock(b, () => {}, () => 3, true), sit = async (at, d) => { for (let i = 0; i < 12; i += 1) { s.tick(at, d); await beat(); } }; b.live.add(2); assert.equal(s.ready(2), true); await sit(2, 1); await sit(5, 1); assert.equal(s.ready(2), false); await sit(3, -1); assert.equal(s.ready(2), true); assert.ok(s.peak <= MOST);
+});
+test('点照片：四套、每一站的框都在那一面里；点图是那张的地址，点别处、不是玩家拍的都不算', () => {
+  const { boxes, hit } = require(path.join(DIR, 'photos.js')), { pose, fold, LIFT } = Kit, P = pose(1, 0, Z), A = LIFT * Math.PI / 180;
+  for (const look of ['cyber', 'paper', 'survival', 'stardust']) for (const name of ['全有', '九站', '半路', '没拍']) { const o = S.open(name, im), book = { Z, F, sheets: o.pages.length, things: [{ id: 'photo-1', x: 40, y: 60, w: 50, h: 60 }] };
+    [...o.pages, ...(o.here ? [o.here] : [])].forEach((p, at) => [true, false].forEach((up) => { const f = up ? p.up : p.down; boxes(look, f, up).forEach(([l, t, w, h], i) => { assert.ok(l >= 0 && l + w <= 1.001 && t >= 0 && t + h <= 1.001); const x0 = (l + w / 2 - .5) * Z.W, v = (up ? 1 - t - h / 2 : t + h / 2) * Z.H, [a, b] = P.go(up ? fold(x0, v, 0, A) : [x0, v, 0], F.s), url = hit({ look, book, content: o, trip: o.trip, at, x: a + F.open[0] + 195, y: b + F.open[1] + 422, sw: 390, sh: 844 }); assert.equal(url, f.stops[i].mine ? f.stops[i].url : '', `${look} ${name} ${at} ${i}`); }); }));
+    assert.equal(hit({ look, book, content: o, trip: o.trip, at: 0, x: 3, y: 3, sw: 390, sh: 844 }), ''); }
 });

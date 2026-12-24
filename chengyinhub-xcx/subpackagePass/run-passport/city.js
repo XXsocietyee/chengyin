@@ -70,12 +70,12 @@ const QUICK = .62;
 const open = (o) => guard(o, start);
 async function start(o) {
   const { gl, trip, sticker = null, sw, sh, dpr, make, lap, still = false } = o, make0 = make, rest = batch(o.rest), photos = (o.photos || []).slice(0, 2), pages = o.pages || [], K = pages.length, tail = o.tail || [], FLIP_ = flips(K), names = (trip.stops || []).map((q) => q.name).filter(Boolean), line = o.line || { names: names.length ? names : [trip.from || trip.route].filter(Boolean), image: null }, { Z, F, E, view, seed, k, blank } = await build({ ...o, photos, line, sticker, rest }), { W, H } = Z, pop = sticker ? 1 : 0;
-  const bag = layout({ trip, stops: o.stops || each(pages, trip, line, photos), clues: o.clues, items: o.items, walk: trip.stops, said: o.said }, Z, seed), { things: drawn, sheet: pocket } = await fill(bag.list, make, { Z, D: dpr, k, blank, rest });
+  const bag = layout({ trip, stops: o.stops || each(o.here && o.here.up.stops ? pages.concat(o.here) : pages, trip, line, photos), clues: o.clues, items: o.items, walk: trip.stops, said: o.said }, Z, seed), { things: drawn, sheet: pocket } = await fill(bag.list, make, { Z, D: dpr, k, blank, rest });
   lap('清点'); E.blank = E.tex(blank); await rest();
   // 各站的那层：E.pg[i - K] 是第 i 个跨页的，0 是照片和印，1 往后是得到的、数、路线卡，再是清点。tail 后来还会多一个
-  E.front_ = K; E.last_ = () => tail.length + 1; const at_ = { trip, lamps: o.lamps, seed, Z };
-  const leaf_ = async (i, q, mk, wait) => { const c = await sheet(i, { ...at_, pages: [...pages, null, ...tail], k: k * q, make: mk, rest: wait }); try { const t = await E.slow(c, wait), old = E.pg[i - K]; if (dead) { E.toss(t); return; } E.pg[i - K] = t; if (old) E.toss(old); } finally { freeCanvas(c); } };
-  let dead = false; for (let i = 0; i < K; i += 1) { await leaf_(i, K > 6 ? .5 : QUICK, make, rest); lap('各站'); } freeCanvas(blank);
+  E.here = !!o.here; const all_ = () => [...pages, o.here || null, ...tail]; E.front_ = K; E.last_ = () => tail.length + 1; const at_ = { trip, lamps: o.lamps, seed, Z };
+  const leaf_ = async (i, q, mk, wait) => { const c = await sheet(i, { ...at_, pages: all_(), k: k * q, make: mk, rest: wait }); try { const t = await E.slow(c, wait), old = E.pg[i - K]; if (dead) { E.toss(t); return; } E.pg[i - K] = t; if (old) E.toss(old); } finally { freeCanvas(c); } };
+  let dead = false; for (let i = 0; i < K; i += 1) { await leaf_(i, K > 6 ? .5 : QUICK, make, rest); lap('各站'); } if (o.here) await leaf_(K, 1, make, rest); freeCanvas(blank);
 
   E.clean = E.tex(pocket); const lying = drawn.map((q) => { const t = E.thing(q); freeCanvas(q.c); return t; }); freeCanvas(pocket); lap('东西上显卡'); await rest(); hold2(E, view, F, { ...REST, ...over_(E.last_()), pop }); lap('清点备好'); await rest();
   const open_ = (u) => opening(u, pop); hold3(E, view, F, unfold(T.pass.cover[1], open_, OPENED, FLIP_)); lap('连翻备好');
@@ -119,7 +119,7 @@ async function start(o) {
     p = { ...p, low: p.low - K, leaves: (p.leaves || []).map((q) => ({ ...q, i: q.i - K })) };
     const N = p.leaves.find((q) => q.i === -1), on = N && N.rest, ahead = p.low < 0 || p.leaves.some((q) => q.i < 0 && !(q.i === -1 && q.rest)); if (on) p.leaves = p.leaves.filter((q) => q !== N); // 停在章那一页：上页就是照片那面，不用再画那张纸
     const L = p.leaves.find((q) => q.i === 0), far = !L && p.leaves.some((q) => q.i > 0 && q.rest), tuck = N && !on ? -.10 * (1 - smooth(95, 170, N.t + N.k * H / 2 / RAD)) : 0, d = tuck || (far ? -.10 : L ? -.10 * smooth(95, 165, L.t + L.k * H / 2 / RAD) : 0), q = { ...back, ...p, a: p.a, slip: [d, d], lay: fell(p.items), hand: true, blank: ahead && K > 0, bg: { clk: p.clock == null ? T.from.home : p.clock, still } };
-    const kept = p.a === LIFT && !/^(photo|sticker)/.test(p.hide || ''), n = far || (L && L.rest) ? 2 : 0; if (ahead || !kept || (d && n !== 2)) shoot(E, view, F, q); else turning(q, n);
+    const kept = p.a === LIFT && !/^(photo|sticker)/.test(p.hide || ''), n = far || (L && L.rest) ? 2 : 0; if (ahead || (o.here && !n) || !kept || (d && n !== 2)) shoot(E, view, F, q); else turning(q, n);
   };
 
   const things = spots(photos.length).map((s, i) => ({ id: `photo-${i}`, s: K, up: 1, x: (s.x - .5) * W, y: -s.y * W, w: s.w * W, h: s.q * W, rz: s.r, z: 0, name: trip.route || '照片' }))
@@ -132,8 +132,8 @@ async function start(o) {
   };
   // 停着的时候叫：第 i 个跨页的两面照整分辨率重画、换上。画到一半人走了就放干净
   const own = async (run) => { const held = [], wait = async () => { await rest(); if (dead) throw new Error('passport: 已经关了'); }; try { await run((w, h) => { const c = make0(w, h); held.push(c); return c; }, wait); } finally { held.forEach(freeCanvas); } };
-  const load = (i) => (dead || !(pages[i] || tail[i - K - 1]) ? Promise.resolve() : own((mk, wait) => leaf_(i, 1, mk, wait)));
-  const drop = (i) => { const t = E.pg[i - K]; if (dead || i === K || !t) return; delete E.pg[i - K]; E.toss(t); };
+  const load = (i) => (dead || !all_()[i] ? Promise.resolve() : own((mk, wait) => leaf_(i, 1, mk, wait)));
+  const drop = (i) => { const t = E.pg[i - K]; if (dead || !t) return; delete E.pg[i - K]; E.toss(t); };
   return { Z, F, ms, sheets: K, load, drop, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(), scene: scene_, shot, calm: E.calm && E.calm.frame, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), get level() { return E.light; }, set level(v) { E.light = v; }, pace: pacer({ ...THRIFT, get: () => E.light, set: (v) => { E.light = v; } }), off: () => { if (!dead) { dead = true; if (E.calm) E.calm.off(); if (lift) lift.off(); E.off(); } } };
 }
 

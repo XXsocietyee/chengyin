@@ -29,6 +29,7 @@ const PLAY = {
   九站: { cover: COVER, ending: '伞还了回去，雨也停了。', bag: { items: thing(8, (i) => (i < 4 ? PICS[i] : '')), clues: CLUES }, nodes: stops(9, mine) },
   十二站: { cover: COVER, ending: '伞还了回去，雨也停了。', bag: { items: thing(12), clues: CLUES }, nodes: stops(12, (i) => (i % 2 ? { imgUrl: SITE } : mine(i))) },
   一站: { cover: COVER, bag: { items: thing(1), clues: [] }, nodes: stops(1, mine) },
+  半路: { open: true, sum: { km: 1.4, minutes: 41 }, cover: COVER, bag: { items: thing(2, (i) => PICS[i]), clues: CLUES.slice(0, 1) }, nodes: [...stops(4, mine), ...stops(7).slice(4).map((n) => ({ ...n, done: false, doneAt: null }))] },   // 走了四站，还有三站
   最空: { nodes: stops(1, () => ({ doneAt: null })) },              // 一站，别的都没有
   最长: { sum: { km: 128.4, minutes: 718, score: 1280, best: 1280, hp: 100, stamina: 20, luck: 100 }, got: { badges: Array.from({ length: 8 }, () => ({ name: LONGITEM })), rewards: Array.from({ length: 6 }, (_, i) => ({ name: LONGITEM, kind: 'item', taken: i % 2 > 0 })) }, card: { url: COVER, title: LONG }, cover: COVER, ending: SAID, bag: { items: thing(12).map((q) => ({ ...q, name: LONGITEM })), clues: [SAID] }, nodes: stops(12, (i) => ({ ...mine(i), name: `${i + 1} · ${LONG}` })) },
 };
@@ -39,6 +40,7 @@ const RUN = {
 
 function sample(name) {
   const bare = name === '最空' || name === '全无', run = { ...RUN, sessionId: `sample-${name}`, echo: bare ? [] : [{ stop: 2, text: '我把伞撑开，里面是干的。' }] };
+  if (name === '半路') Object.assign(run, { card: null, start: null, mid: null, end: null });
   const play = { topicName: '最后一件失物', ...PLAY[name] };
   return { run, play, trip: M.passport(run, play) };
 }

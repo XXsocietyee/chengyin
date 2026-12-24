@@ -166,7 +166,7 @@ const tally = (name, got = pic, more = {}) => { const o = { ...SAMPLES.open(name
 test('清点：上页是东西，一件不漏、最多 12 件；没有东西放车票，连图也没有就把一路的章盖满；下页一直有东西；都不出边、不叠', () => {
   for (const name of SAMPLES.names) for (const got of [pic, () => null]) {
     const { list, o, Z } = tally(name, got), up = list.filter((q) => q.up), down = list.filter((q) => !q.up); assert.ok(up.length && down.length, `${name} 有一面是空的`);
-    assert.deepEqual(kinds(up), [o.items.length ? 'item' : 'stop']); assert.equal(up.length, o.items.length || o.trip.stops.length, name); assert.equal(kinds(down).includes('said'), !!o.said); assert.equal(kinds(down).includes('clue'), !!o.clues.length); assert.equal(down.filter((q) => /^die/.test(q.id)).length, 3);
+    assert.deepEqual(kinds(up), [o.items.length ? 'item' : 'stop']); assert.equal(up.length, o.items.length || o.trip.stops.length, name); assert.equal(kinds(down).includes('said'), !!o.said); assert.equal(kinds(down).includes('clue'), !!o.clues.length); assert.equal(down.filter((q) => /^die/.test(q.id)).length, o.trip.dice.length);
     list.forEach((q) => assert.ok(q.x >= 0 && q.x + q.w <= Z.W && q.y >= 0 && q.y + q.h <= Z.H, `${name} ${q.id} 出边了`));
     for (const L of [up, down]) L.forEach((a, i) => L.slice(i + 1).forEach((b) => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y), round = /^(die|stop)/.test(a.id) && /^(die|stop)/.test(b.id); assert.ok(w <= 1 || h <= 1 || (round && Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) > a.w * .8), `${name} ${a.id} 和 ${b.id} 叠了`); }));
   }
