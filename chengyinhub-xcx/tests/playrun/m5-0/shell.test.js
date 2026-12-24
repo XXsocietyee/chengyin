@@ -79,19 +79,17 @@ t('宠物站到「继续」右边时，话在按钮上面、回复下面，不�
   { const b = say('字'.repeat(30), 660); eq([b.lines.length, b.size, b.h, b.right, b.bottom], [2, 15, 54, 35, 120]); assert.ok(b.w <= 327 && b.left >= 28); eq([say('字', 690).most, say('字', 675).most], [20, 40]); }
   eq(lay.stand(f, 710).mute, true); eq(lay.stand(f, 560).low, false);
 });
-t('掉心等题演出「错」：服务器先说也不抖；题一演就抖，同一刻报给故事页；排序等捋到底；题一直不演 1.5 秒后自己抖', () => {
-  const st = (hp) => ({ enabled: true, stat: { hp } }), go = (kind) => { const P = page(kind, { run: st(3) }); P.felt = []; P.s.fireFeel = (n) => { if (n === 'wrong') P.felt.push(n); }; P.clk.go(1000); TAPS[kind].forEach((x) => { if (!P.posts().length) P.row(x); }); eq(P.s._m.view().ph, 'judging'); P.st.run = st(2); P.put({}); P.clk.go(400); eq(P.s.data.jolt, ''); eq(P.s.data.dim, ''); return P; };
-  const A = go('match'); A.s.onFeel({ detail: { name: 'wrong' } }); assert.ok(A.s.data.jolt); eq(A.felt, ['wrong']); A.clk.go(1200); A.s.data.jolt = 'x'; A.clk.go(2000); eq(A.s.data.jolt, 'x');   // 只抖一次
-  const B = go('order'); B.s.onFeel({ detail: { name: 'wrong' } }); assert.ok(B.s.data.jolt); eq(B.felt, ['wrong']); B.s.onStep({ detail: { n: 4, total: 4 } }); eq(B.felt, ['wrong']);
-  const C = go('match'); C.clk.go(1000); eq(C.s.data.jolt, ''); C.clk.go(200); assert.ok(C.s.data.jolt);
-  const D = page('match', { run: st(3) }); D.clk.go(1000); D.st.run = st(2); D.put({}); assert.ok(D.s.data.jolt);   // 不是答题掉的，当场抖
+t('掉心、抖、题面暗下去只由故事页做：服务器先说，外壳不吭声；题一演出「错」报一次，外壳自己不抖不暗', () => {
+  const st = (hp) => ({ enabled: true, stat: { hp } }), calm = (P) => { eq([P.s.data.jolt, P.s.data.dim], [undefined, undefined]); };
+  ['match', 'order'].forEach((kind) => {
+    const P = page(kind, { run: st(3) }), felt = []; P.s.fireFeel = (n) => { if (n === 'wrong') felt.push(n); };
+    P.clk.go(1000); TAPS[kind].forEach((x) => { if (!P.posts().length) P.row(x); }); eq(P.s._m.view().ph, 'judging');
+    P.st.run = st(2); P.put({}); P.clk.go(400); eq(felt, []); calm(P);
+    P.s.onFeel({ detail: { name: 'wrong' } }); eq(felt, ['wrong']);
+    if (kind === 'order') P.s.onStep({ detail: { n: 4, total: 4 } });
+    for (let i = 0; i < 30; i++) { P.clk.go(100); calm(P); } eq(felt, ['wrong']);
+  });
 });
-t('掉心：心飞到题面上碎开的那一段题面暗下去，碎到六成亮回来；没开掷骰、减弱动态不暗', () => {
-  const st = (hp, on) => ({ enabled: on, stat: { hp } }), P = page('order', { run: st(3, true) }); P.clk.go(500); const d = () => P.s.data.dim; eq(d(), ''); P.put({ run: 1 }); P.st.run = st(2, true); P.put({}); P.clk.go(560); eq(d(), ''); P.clk.go(60); eq(d(), 'is-dim'); P.clk.go(640); eq(d(), 'is-dim'); P.clk.go(260); eq(d(), 'is-lit'); P.clk.go(300); eq(d(), '');
-  [[{ run: st(3, false) }, st(2, false)], [{ run: st(3, true), reduced: true }, st(2, true)]].forEach(([o, to]) => { const Q = page('order', o); Q.clk.go(500); Q.st.run = to; Q.put({}); for (let i = 0; i < 20; i++) { Q.clk.go(100); eq(Q.s.data.dim, ''); eq(Q.s.data.jolt, ''); } }); });
-t('掉一颗心：整屏抖 300 毫秒就停，减弱动态不抖', () => {
-  const st = (hp) => ({ enabled: true, stat: { hp } }), P = page('order', { run: st(3) }), d = () => P.s.data.jolt; P.clk.go(500); eq(d(), '');
-  P.st.run = st(2); P.put({}); P.clk.go(1); eq(d().slice(0, 14), 'translate(-8px'); P.clk.go(40); eq(d().slice(0, 15), 'translate(6.8px'); P.clk.go(140); eq(d().slice(0, 5), 'none;'); P.clk.go(130); eq(d(), ''); });
 t('没有字飞进来的，题面和「提示」晚一拍才显，好让它淡进来；分类过一轮「提示」一下就回来', () => { const P = page('choice'); eq(P.s.data.entering, true); P.clk.go(20); eq(P.s.data.entering, false); const Q = page('sorting'); Q.clk.go(20); eq(Q.s.data.wonce, false); Q.s.onFeel({ detail: { name: 'right' } }); eq([Q.s.data.won, Q.s.data.wonce], [true, true]); });
 t('重进答对过的题：叫题组件直接摆成完成的样子', () => { const P = page('choice', { kit: { passed: true, attempts: 1, feedback: KITS.choice.ok } }); P.clk.go(50); eq(P.s.data.phase, 'right'); P.clk.go(1600); eq(P.see('qs__go'), 1); });
 t('连开连关 30 次不留定时器', () => { const P = page('choice'); for (let i = 0; i < 30; i++) { P.s.setProps({ show: false }); P.s.setProps({ show: true }); } P.s.setProps({ show: false }); P.clk.go(300); eq(P.clk.left(), 0); });
