@@ -4,17 +4,17 @@ const OPENING = (() => {
   const CAP = {hp: 5, sta: 10, luck: 5}, KS = ['hp', 'sta', 'luck'];
   const deal = n => { const v = {hp: Math.round(n * .25), sta: 0, luck: Math.round(n * .25)}; v.sta = n - v.hp - v.luck; while (v.sta > 10) { v.sta--; v.hp < 5 ? v.hp++ : v.luck++; } return v; };
   /* 阿蓬的短句（草稿） */
-  const SAY = {give: '……拿去吧。', keep: '先不给，路上再问我。', none: '没事，路上还有机会。'};
+  const SAY = {give: '……拿去吧。'};
   /* 正拨到哪：半路按返回，就照拨到的这一份算 */
   let mine = null; const settle = r => { r.base = Math.max(6, r.n); r.v = {...(mine || deal(r.base))}; const s = ST(); KS.forEach(k => { s[k] = r.v[k]; }); };
   /* 掷骰这一屏。先摆好（prep，进场在上面演），露出来以后 start 才算开始。掷完报 dice，分完报 points，先后归 STEPS 管 */
   let now = null, dock = null, again = null;   // again：上次掷过、没点出发，直接从分点接着来
   function prep(d) {
     pan = 0; mine = null; now = null; dock = d; const c = R(), me = S, was = again, late = !was && FIN.slow ? sleep(Math.min(FIN.slow, 6e5)) : null;
-    again = null; DICE.open({need: c.need, first: 1, was, stay: 1, wait: d && d.landed, late, settle, lead: was ? '' : c.lead == null ? RUNS.LEAD : c.lead, say: String(c.say || '').replace(/\d+/, c.need), after: (r, x) => {
-      if (was) { now = {r, x}; return split(1); }
+    again = null; DICE.open({need: c.need, first: 1, was, stay: 1, wait: d && d.landed, late, settle, lead: was ? '' : c.lead == null ? RUNS.LEAD : c.lead, say: PETSAY.start(c), lost: PETSAY.t('startLost'), after: (r, x) => {
+      if (was) { now = {r, x}; return split(r.fresh ? 0 : 1); }
       const go = () => { now = {r, x}; keep(r); STEPS.done('dice'); }, extra = r.n < 6 ? 6 - r.n : 0; r.base = Math.max(6, r.n);
-      if (r.ok && c.clue) clue(c, x, go); else if (extra) share(extra, r, x, go); else if (!r.ok && c.clue) tuck(x, go); else { if (!r.ok) x.say(SAY.none, 1500); x.later(r.ok ? 120 : 700, go); }
+      if (r.ok && c.clue) clue(c, x, go); else if (extra) share(extra, r, x, go); else if (!r.ok && c.clue) tuck(x, go); else x.later(r.ok ? 120 : 1100, go);
     }}).then(q => { if (S !== me) return; const r = q && q.off ? q.r : q; if (r) keep(r); if (q && q.off) { paintStats(); return STEPS.done('points', q.off); }
       /* 按了返回：掷过了就算掷过，下回从开场接 */ if (r && STEPS.at === 'dice') STEPS.at = 'points'; STEPS.quit(); });
   }
@@ -44,9 +44,9 @@ const OPENING = (() => {
   }
   /* 输了：它把那张纸在你眼前晃两下，再塞回屁股底下。东西还在它那儿，路上还能赢回来 */
   function tuck(x, go) {
-    if (DICE.still() || x.bare) { x.say(SAY.keep, 1400); return x.later(120, go); }
+    if (DICE.still() || x.bare) return x.later(1100, go);
     const X = x.X, T = X.T3, m = X.add(new T.Mesh(new T.PlaneGeometry(4.6, 3.2), new T.MeshBasicMaterial({color: '#fbf4e2', side: T.DoubleSide, fog: false, transparent: true}))), ln = new T.Mesh(new T.PlaneGeometry(.07, 3.2), new T.MeshBasicMaterial({color: '#cbbd9b', fog: false})); ln.position.z = .02; m.add(ln); m.renderOrder = 12; ln.renderOrder = 13; m.rotation.y = X.yaw();
-    x.raw('talk', 900); X.hop(1); x.say(SAY.keep, 1900); SFX.play('paper', {v: .5}); const put = (d, sx, y) => { const p = X.ahead(d, sx); m.position.set(p[0] - X.ct[0] + X.pos[0] - 0, y, p[1] - X.ct[1] + X.pos[1]); };
+    x.raw('talk', 900); X.hop(1); SFX.play('paper', {v: .5}); const put = (d, sx, y) => { const p = X.ahead(d, sx); m.position.set(p[0] - X.ct[0] + X.pos[0] - 0, y, p[1] - X.ct[1] + X.pos[1]); };
     x.tween(520, u => { const s = Math.min(1, u * 5); put(-1.2, -4.9, 6.4 + Math.sin(u * 13) * .5); m.rotation.z = Math.sin(u * 13) * .34; m.scale.setScalar(s); }, () => { x.raw('sniff', 500); x.tween(220, u => { const k = ease(u); put(-1.2 + 2.6 * k, -4.9 + 4.7 * k, 6.4 - 5 * k); m.rotation.z = k * 1.1; m.scale.setScalar(1 - .35 * k); }, () => { X.del(m); m.material.dispose(); X.squash(-8); X.puff(X.pos[0], X.pos[1], 4); vibrate(22); X.raw('idle'); go(); }); });
   }
   /* 太少了走不动：从它那颗里分几点光给你，它的暗下去，你的数字涨上来 */
@@ -62,15 +62,15 @@ const OPENING = (() => {
   /* 点数：骰子碎成光点，落下来排成一条。一点是一个小图形，心、闪电、星各归各的一段；手拨到哪儿，那儿的光点就散开，流过去，重新拼成另一样 */
   function points(r, x, quick) {
     x.pm.querySelectorAll('.dz__flat').forEach(e => e.remove());   /* 平面的那颗也收掉，台上只剩点数 */
-    const N = r.base, v = mine = quick && r.v ? {...r.v} : deal(N), X = x.X, still = DICE.still() || !!x.bare, PW = x.pm.offsetWidth, bar = h('div', {class: 'dz__bar'}), nums = h('div', {class: 'dz__nums'}), box = h('div', {class: 'dz__pts'}, nums, bar), W0 = Math.min(342, PW - 48), GAP = 42, u = Math.min((W0 - 2 * GAP) / N, 34), L0 = (W0 - N * u - 2 * GAP) / 2, out = {}, tagOf = {}, BH = 76, light = x.pm.dataset.tone === 'light', T = TINT[light ? 'light' : 'dark'];
+    const N = r.base, v = mine = quick && r.v ? {...r.v} : deal(N); if (ph().dataset.look === 'stardust') return SPLIT(r, x, v, quick); const X = x.X, still = DICE.still() || !!x.bare, PW = x.pm.offsetWidth, bar = h('div', {class: 'dz__bar'}), nums = h('div', {class: 'dz__nums'}), box = h('div', {class: 'dz__pts'}, nums, bar), W0 = Math.min(342, PW - 48), GAP = 42, u = Math.min((W0 - 2 * GAP) / N, 34), L0 = (W0 - N * u - 2 * GAP) / 2, out = {}, tagOf = {}, BH = 76, light = x.pm.dataset.tone === 'light', T = TINT[light ? 'light' : 'dark'];
     KS.forEach(k => { const b = h('b'), s = h('span'); s.innerHTML = STAT_IC[k]; s.append(STAT_META[k].n.replace('值', '')); out[k] = b; b.style.color = light ? T[k][0] : T[k][1]; s.firstChild.style.fill = T[k][0]; tagOf[k] = h('div', {class: 'k-' + k}, b, s); if (!still) tagOf[k].style.opacity = 0; nums.append(tagOf[k]); });
     let hold = null, touched = 0, sway = [0, 0];
-    const H = [0, 1].map(j => { const b = h('button', {role: 'slider', 'aria-label': j ? '体力和幸运之间' : '生命和体力之间', 'aria-valuemin': 0, 'aria-valuemax': N, onkeydown: e => { const d = /^Arrow(Right|Up)$/.test(e.key) ? 1 : /^Arrow(Left|Down)$/.test(e.key) ? -1 : 0; if (d) { e.preventDefault(); e.stopPropagation(); touched = 1; b.classList.add('kb'); mv(j, cut(j) + d); } }}); b.innerHTML = '<svg viewBox="0 0 44 76" aria-hidden="true"><path class="w" d="M11 33.500l-4 4.500 4 4.500M33 33.500l4 4.500-4 4.500"/><rect x="15" y="4" width="14" height="68" rx="7"/><path class="g" d="M20 32v12M24 32v12"/></svg>'; bar.append(b); return b; });
+    const H = [0, 1].map(j => { const b = h('button', {role: 'slider', 'aria-label': j ? '体力和幸运之间' : 'HP 和体力之间', 'aria-valuemin': 0, 'aria-valuemax': N, onkeydown: e => { const d = /^Arrow(Right|Up)$/.test(e.key) ? 1 : /^Arrow(Left|Down)$/.test(e.key) ? -1 : 0; if (d) { e.preventDefault(); e.stopPropagation(); touched = 1; b.classList.add('kb'); mv(j, cut(j) + d); } }}); b.innerHTML = '<svg viewBox="0 0 44 76" aria-hidden="true"><path class="w" d="M11 33.500l-4 4.500 4 4.500M33 33.500l4 4.500-4 4.500"/><rect x="15" y="4" width="14" height="68" rx="7"/><path class="g" d="M20 32v12M24 32v12"/></svg>'; bar.append(b); return b; });
     const cut = j => j ? v.hp + v.sta : v.hp, kindOf = i => i < v.hp ? 'hp' : i < v.hp + v.sta ? 'sta' : 'luck';
     const mv = (j, p) => { const o = {...v}; let a = v.hp, b = v.hp + v.sta; if (j === 0) { a = clamp(p, Math.max(0, N - 15), Math.min(5, N)); b = clamp(b, a, a + 10); } else { b = clamp(p, N - 5, Math.min(N, 15)); a = clamp(a, Math.max(0, b - 10), Math.min(5, b)); } b = clamp(b, Math.max(a, N - 5), Math.min(N, a + 10)); a = clamp(a, b - 10, Math.min(5, b)); v.hp = a; v.sta = b - a; v.luck = N - b; if (KS.some(k => o[k] !== v[k])) { r.v = {...v}; STEPS.save(); X.tone(330 + p * 22, .03, .07); vibrate(5); } draw(); };
     /* 数字站在自己那一段的正上方，跟着手走；两段挨得太近就互相让一让 */
     const HX = [0, 0], draw = () => { const a = L0 + v.hp * u, b = L0 + GAP + (v.hp + v.sta) * u; HX[0] = a + GAP / 2; HX[1] = b + GAP / 2; const c = [(L0 + a) / 2, (a + GAP + b) / 2, (b + GAP + W0 - L0) / 2], G = Math.min(92, W0 / 3); c[0] = clamp(c[0], 34, W0 - 34 - 2 * G); c[2] = clamp(c[2], 34 + 2 * G, W0 - 34); c[1] = clamp(c[1], c[0] + G, c[2] - G); if (c[1] - c[0] < G) c[0] = c[1] - G;
-      KS.forEach((k, i) => { if (live) out[k].textContent = v[k]; tagOf[k].style.transform = `translateX(${c[i]}px) translateX(-50%)`; tagOf[k].classList.toggle('zero', live && !v[k]); }); H.forEach((e, j) => { e.setAttribute('aria-valuenow', cut(j)); e.setAttribute('aria-valuetext', '生命 ' + v.hp + '，体力 ' + v.sta + '，幸运 ' + v.luck); if (hold !== j) e.style.left = HX[j] + 'px'; }); grains.forEach(g => { const k = kindOf(g.i); if (g.k !== k) { const d = KS.indexOf(k) > KS.indexOf(g.k) ? 1 : -1; g.k = k; if (g.on === 2 && !still) { g.vx += -d * (60 + Math.random() * 120); g.vy -= 60 + Math.random() * 190; g.lag = Math.random() * .11; } } }); if (still) paint(0); };
+      KS.forEach((k, i) => { if (live) out[k].textContent = v[k]; tagOf[k].style.transform = `translateX(${c[i]}px) translateX(-50%)`; tagOf[k].classList.toggle('zero', live && !v[k]); }); H.forEach((e, j) => { e.setAttribute('aria-valuenow', cut(j)); e.setAttribute('aria-valuetext', 'HP ' + v.hp + '，体力 ' + v.sta + '，幸运 ' + v.luck); if (hold !== j) e.style.left = HX[j] + 'px'; }); grains.forEach(g => { const k = kindOf(g.i); if (g.k !== k) { const d = KS.indexOf(k) > KS.indexOf(g.k) ? 1 : -1; g.k = k; if (g.on === 2 && !still) { g.vx += -d * (60 + Math.random() * 120); g.vy -= 60 + Math.random() * 190; g.lag = Math.random() * .11; } } }); if (still) paint(0); };
     /* ---------- 光点 ---------- */
     const dpr = Math.min(2, window.devicePixelRatio || 1), cv = h('canvas', {class: 'dz__dust', 'aria-hidden': 'true'}), c2 = cv.getContext('2d'), GS = Math.min(30, u * 1.56), M = GS < 18 ? 26 : N > 14 ? 40 : 46, sr = Math.min(light ? 2.2 : 3.1, GS * .13), spr = {}; KS.forEach(k => { spr[k] = dotOf(T[k], light, sr * 2); }); const grains = []; let live = still, by = 0, bx = 0, CH0 = 0; const cnt = {hp: 0, sta: 0, luck: 0}, need = Array(N).fill(0);
     for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) grains.push({i, j, k: kindOf(i), x: 0, y: 0, vx: 0, vy: 0, on: 0, s: .75 + Math.random() * .5, f: Math.random() * 6.28, w: 170 + Math.random() * 120, lag: 0});
@@ -85,7 +85,7 @@ const OPENING = (() => {
     let live0 = 0, leaveBtn0 = 0;
     /* 两颗骰子：你的碎掉，它的收走。台上只剩它和这一条 */
     const mineAt = x.K.at ? x.K.at() : {x: PW / 2, y: 520, r: 60}, kb = x.K.body, rb = x.rival && x.rival.body; x.cam(1.2, 0); const p1 = x.ground(x.HOME[0] - .4, 0); let mv0 = 1; const toMid = dt => { if (mv0 <= 0) return; mv0 -= dt; const k = 1 - Math.exp(-dt * 5); X.pos[0] += (p1[0] - X.pos[0]) * k; X.pos[1] += (p1[1] - X.pos[1]) * k; }; const hide = b => { if (b) { b.m.visible = false; b.gr.visible = false; } };
-    x.mid = 1; x.say(''); place(); draw();
+    x.mid = 1; x.say(''); place(); draw(); GLAD(x, quick, () => cv.isConnected && !touched);
     if (still) { hide(kb); hide(rb); X.pos[0] = p1[0]; X.pos[1] = p1[1]; grains.forEach(g => { g.on = 2; }); H.forEach(b => { b.style.opacity = 1; }); draw(); paint(0); }
     else {
       H.forEach(b => { b.style.opacity = 0; }); KS.forEach(k => { out[k].textContent = 0; tagOf[k].style.opacity = 0; }); let t = 0, t2 = 0, l = performance.now(), broke = 0, landed = 0; kb && kb.kick(1); x.heat(1); rb && ['lit', 'sm', 'fill', 'heat'].forEach(k => rb.want(k, 0, 10));
@@ -97,11 +97,11 @@ const OPENING = (() => {
         if (sway[0] || sway[1]) H.forEach((e, j) => { e.style.transform = `translateX(${sway[j].toFixed(1)}px)`; }); if (broke) paint(n / 1000); requestAnimationFrame(step); }; requestAnimationFrame(step); }
     /* ---------- 手 ---------- */
     const px = e => { const q = bar.getBoundingClientRect(); return (e.clientX - q.left) / q.width * W0; }; let off = 0;
-    bar.addEventListener('pointerdown', e => { if (!live) return; e.preventDefault(); e.stopPropagation(); touched = 1; sway = [0, 0]; H.forEach(b => { b.style.transform = ''; }); const p = px(e); hold = Math.abs(p - HX[0]) <= Math.abs(p - HX[1]) ? 0 : 1; if (Math.abs(HX[0] - HX[1]) < GAP + 2) hold = p < (HX[0] + HX[1]) / 2 ? 0 : 1; off = Math.abs(p - HX[hold]) < 26 ? p - HX[hold] : 0; H.forEach(b => b.classList.remove('kb')); H[hold].classList.add('held'); H[hold].focus({preventScroll: true}); try { bar.setPointerCapture(e.pointerId); } catch (_) {} pull(p); });
+    bar.addEventListener('pointerdown', e => { if (!live) return; e.preventDefault(); e.stopPropagation(); if (!touched) x.say(''); touched = 1; sway = [0, 0]; H.forEach(b => { b.style.transform = ''; }); const p = px(e); hold = Math.abs(p - HX[0]) <= Math.abs(p - HX[1]) ? 0 : 1; if (Math.abs(HX[0] - HX[1]) < GAP + 2) hold = p < (HX[0] + HX[1]) / 2 ? 0 : 1; off = Math.abs(p - HX[hold]) < 26 ? p - HX[hold] : 0; H.forEach(b => b.classList.remove('kb')); H[hold].classList.add('held'); H[hold].focus({preventScroll: true}); try { bar.setPointerCapture(e.pointerId); } catch (_) {} pull(p); });
     const pull = p => { const j = hold; hx1 = clamp(p - off, L0, W0 - L0); mv(j, Math.round((hx1 - L0 - GAP * (j + .5)) / u)); hx1 = clamp(hx1, HX[j] - u * .62, HX[j] + u * .62); H[j].style.left = hx1 + 'px'; };
     bar.addEventListener('pointermove', e => { if (hold != null) pull(px(e)); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => bar.addEventListener(n, () => { if (hold == null) return; H[hold].classList.remove('held'); hold = null; draw(); }));
     /* 光点全落定、数字停住了，按钮才出来；在那以前那块地方是空的 */
-    const leaveBtn = () => { if (!cv.isConnected || x.me.cut) return; const go = x.btn('出发', () => { const s = ST(); KS.forEach(k => { s[k] = v[k]; }); r.v = {...v}; touched = 1; x.act.replaceChildren(); x.raw('poke', 900); X.hop(1); H.forEach(b => { b.style.opacity = 0; }); if (!still) { grains.forEach(g => { g.vy -= 260 + Math.random() * 260; g.lag = .4; }); x.tween(260, q => { gone = q; }); } x.later(260, () => x.close(r)); }, 'pri'); if (!still) go.classList.add('up'); x.act.replaceChildren(go); };
+    const leaveBtn = () => { if (!cv.isConnected || x.me.cut) return; const go = x.btn('出发', () => { x.say(''); const s = ST(); KS.forEach(k => { s[k] = v[k]; }); r.v = {...v}; touched = 1; x.act.replaceChildren(); x.raw('poke', 900); X.hop(1); H.forEach(b => { b.style.opacity = 0; }); if (!still) { grains.forEach(g => { g.vy -= 260 + Math.random() * 260; g.lag = .4; }); x.tween(260, q => { gone = q; }); } x.later(260, () => x.close(r)); }, 'pri'); if (!still) go.classList.add('up'); x.act.replaceChildren(go); };
     x.act.replaceChildren(); if (still || leaveBtn0) leaveBtn();
   }
 
