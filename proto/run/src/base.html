@@ -4801,8 +4801,8 @@ function openChapter() {
   const ch = S.inEnding ? S.ending : S.route[S.ci];
   const el = screen(); const pager = h('div', {class: 'pager'}); el.append(pager);
   const pg1 = h('div', {class: 'page'}), pg2 = h('div', {class: 'page'}); pager.append(pg1, pg2);
-  const cv = h('canvas', {class: 'world'}); el.prepend(cv);
-  const w = new World(cv, S.fam, {img: ch.img || S.g.cover, mode: 'read', chapter: S.ci}); w.trace(S.trace, S.traceMax); w.start(); S.world = w;
+  const sky = STEPS.sky(el), cv = sky ? sky.cv : h('canvas', {class: 'world'}); if (!sky) el.prepend(cv);   /* 第一章接着用掷骰那屏的天气，不重开 */
+  const w = sky || new World(cv, S.fam, {img: ch.img || S.g.cover, mode: 'read', chapter: S.ci}); w.trace(S.trace, S.traceMax); w.start(); S.world = w;
   const rd = h('div', {class: 'rd'}); const inn = h('div', {class: 'rd__in'}); rd.append(inn); pg1.append(rd);
   inn.append(h('div', {class: 'chh'}, h('div', {class: 'chh__k', text: S.inEnding ? '结局' : '第' + chapterNo(S.ci) + '章 · ' + S.g.name}), h('div', {class: 'chh__t', text: ch.name.replace(/^结局 · /, '')})));
   if (!S.inEnding) inn.append(chapterRoute());
@@ -6571,11 +6571,11 @@ themeOpening = function () {
   Object.assign(map.v, {x: ov.x, y: ov.y, s: ov.s * 1.02, rot: 0, tilt: 0}); map.apply(); map.el.classList.add('m3--draw');
   const lv = h('div', {class: 'm3lv', 'aria-live': 'polite'}, h('b', {text: '0'}), h('span', {text: ' / ' + pins.length + ' 关'})); el.append(lv);
   (async () => {
-    await sleep(skipped ? 0 : 250); black.classList.add('off');
-    if (!skipped) { el.classList.add('m3-falling'); await sleep(700); }
+    await sleep(skipped ? 0 : 150); black.classList.add('off');
+    
     /* 2 · spiral down: from top-down, the camera circles inward while it descends and tilts, ending behind you,
        facing the way you will walk (one smooth curve, smootherstep, no linear segments) */
-    { const f = {...map.v}, endRot = -Math.PI / 2 - map.heading(0), turns = -Math.PI * 1.25, dur = 2600, t0 = performance.now(), sm = x => x * x * x * (x * (x * 6 - 15) + 10);
+    { const f = {...map.v}, endRot = -Math.PI / 2 - map.heading(0), turns = -Math.PI * 1.25, dur = 1000, t0 = performance.now(), sm = x => x * x * x * (x * (x * 6 - 15) + 10);
       await new Promise(res => { const step = now => { if (!map.el.isConnected) return res(); const k = sk() ? 1 : clamp((now - t0) / dur, 0, 1), e = sm(k);
         const ang = turns * (1 - e), rr = (1 - e) * 120 / Math.max(.3, map.v.s);   /* the circle tightens as it descends */
         map.v.x = lerp(f.x, S0.x, e) + Math.cos(ang) * rr; map.v.y = lerp(f.y, S0.y, e) + Math.sin(ang) * rr;
@@ -6584,7 +6584,7 @@ themeOpening = function () {
     el.classList.remove('m3-falling'); el.classList.add('m3-low'); lv.classList.add('on');
     /* 3 · one continuous ride at a steady speed: each game point lights up as you pass it (no stopping) */
     let nextPin = 0;
-    await map.ride(0, total, clamp(total / 420 * 1000, 3200, 6000), {skip: sk, ease: x => x < .06 ? x * x / .12 : x > .94 ? 1 - (1 - x) * (1 - x) / .12 : x - .03, onStep: (d, p) => {
+    await map.ride(0, total, clamp(total / 420 * 1000, 1500, 1700), {skip: sk, ease: x => x < .06 ? x * x / .12 : x > .94 ? 1 - (1 - x) * (1 - x) / .12 : x - .03, onStep: (d, p) => {
       map.setLit(d); me.style.left = p.x + 'px'; me.style.top = p.y + 'px';
       while (nextPin < pins.length && d >= routeDist(L, nextPin + 1)) { const pin = pins[nextPin]; pin.classList.add('on', 'm3pass'); setTimeout(() => pin.classList.remove('m3pass'), 300); nextPin++; lv.firstChild.textContent = String(nextPin); lv.classList.remove('bump'); void lv.offsetWidth; lv.classList.add('bump'); vibrate(8); } }});
     lv.firstChild.textContent = String(pins.length); setTimeout(() => lv.classList.remove('on'), 900);
@@ -6592,8 +6592,8 @@ themeOpening = function () {
     done = true; skipped = false; el.classList.remove('m3-low');
     /* 4 · arrive: the flag waves; pull up to see the whole lit route; a light runs the line start → finish */
     flag.classList.add('on'); chime(true, 0); setTimeout(() => chime(true, .6), 140); vibrate([10, 50, 10, 50, 30]);
-    skipBtn.remove(); if ($('#di')) $('#di').classList.remove('isl-quiet'); await map.tween(ov, typeof RM !== 'undefined' && RM.matches ? 1 : 1200, io3);
-    if (!(typeof RM !== 'undefined' && RM.matches)) { el.classList.add('m3-done'); map.sweep.style.setProperty('--len', total.toFixed(0)); pins.forEach((p, i) => p.style.setProperty('--i', i)); await sleep(800); }
+    skipBtn.remove(); if ($('#di')) $('#di').classList.remove('isl-quiet'); await map.tween(ov, typeof RM !== 'undefined' && RM.matches ? 1 : 650, io3);
+    if (!(typeof RM !== 'undefined' && RM.matches)) { el.classList.add('m3-done'); map.sweep.style.setProperty('--len', total.toFixed(0)); pins.forEach((p, i) => p.style.setProperty('--i', i)); await sleep(350); }
     introCard(el, L);
   })();
 };
@@ -6811,12 +6811,12 @@ function vmOpening() {
   Object.assign(map.v, {x: ov.x, y: ov.y, s: ov.s * 1.02, rot: 0, tilt: 0}); map.apply();
   const lv = h('div', {class: 'm3lv', 'aria-live': 'polite'}, h('b', {text: '0'}), h('span', {text: ' / ' + pins.length + ' 关'})); el.append(lv);
   (async () => {
-    await Promise.race([map.loaded, sleep(2500)]); await sleep(skipped ? 0 : 250); black.classList.add('off');
+    await Promise.race([map.loaded, sleep(2500)]); await sleep(skipped ? 0 : 150); black.classList.add('off');
     /* 2+3 · one continuous camera move (owner, round 3: the opening felt stiff and laggy — it used to pause, spiral to
        a full stop, then start riding from rest). Now the spiral descends while the ride is already picking up speed:
        the follow point slides from the overview centre onto the moving walker, so there is never a moment at rest. */
     el.classList.add('m3-low'); lv.classList.add('on');
-    { const f = {...map.v}, turns = -Math.PI * 1.1, SP = 2400, R0 = SP * .55, RIDE = clamp(total / 420 * 1000, 3200, 6000), ACC = 900, DEC = 700,
+    { const f = {...map.v}, turns = -Math.PI * 1.1, SP = 1000, R0 = SP * .55, RIDE = clamp(total / 420 * 1000, 1700, 1900), ACC = 500, DEC = 400,
         smoother = x => x * x * x * (x * (x * 6 - 15) + 10), sm = x => x * x * (3 - 2 * x);
       /* distance ridden after time u (ms since the ride began): accelerate, cruise, settle — velocity is continuous */
       const vmax = total / (RIDE - (ACC + DEC) / 2), dist = u => { if (u <= 0) return 0; if (u < ACC) return vmax * u * u / (2 * ACC);
@@ -6837,8 +6837,8 @@ function vmOpening() {
     done = true; skipped = false; el.classList.remove('m3-low');
     /* 4 · arrive: the flag waves; pull up to the whole lit route; a light runs the line */
     flag.classList.add('on'); chime(true, 0); setTimeout(() => chime(true, .6), 140); vibrate([10, 50, 10, 50, 30]);
-    skipBtn.remove(); if ($('#di')) $('#di').classList.remove('isl-quiet'); await map.tween(ov, rm ? 1 : 1200, io3);
-    if (!rm) { el.classList.add('m3-done'); pins.forEach((p, i) => p.style.setProperty('--i', i)); map.sweep(1250); await sleep(800); }
+    skipBtn.remove(); if ($('#di')) $('#di').classList.remove('isl-quiet'); await map.tween(ov, rm ? 1 : 650, io3);
+    if (!rm) { el.classList.add('m3-done'); pins.forEach((p, i) => p.style.setProperty('--i', i)); map.sweep(1250); await sleep(350); }
     introCard(el, L);
   })();
 }
@@ -6882,15 +6882,19 @@ chapterLeg = function () { if (!vmOK(S.g.id)) return _rasterLeg(); try { vmLeg()
 /* ===== Chapter gates, one per look (same caption + button, different moment) ===== */
 function gateShell(cls, fam) {
   const el = h('section', {class: 'gate gate--' + cls}); ph().insertBefore(el, $('.sb', ph()));
+  if (!S.g.xmas && S.ci === 0 && STEPS.cover()) { void el.offsetWidth; el.classList.add('on'); return {el, w: null}; }   /* 第一章的封面：天气是掷骰那屏接过来的同一份 */
   const cv = h('canvas', {class: 'world'}); el.append(cv);
   const w = new World(cv, fam || S.fam, {img: (S.route[S.ci] && S.route[S.ci].img) || S.g.cover, chapter: S.ci, mode: 'brief'}); w.start();
   setTimeout(() => el.classList.add('on'), 30);
   return {el, w};
 }
 function gateCaption(el, ci, onGo, w, extraOut) {
-  const rt = S.route, n = S.stops.filter(s => s.ci === ci).length;
+  const rt = S.route, n = S.stops.filter(s => s.ci === ci).length, auto = ci === 0 && !S.g.xmas;
+  let went = false; const go = () => { if (went || !el.isConnected) return; went = true; el.classList.add('out'); extraOut && extraOut(); setTimeout(() => { w && w.stop(); el.remove(); }, 900); onGo(); };
   const cap = h('div', {class: 'gate__c'}, h('div', {class: 'gate__k', text: '第' + chapterNo(ci) + '章 · ' + n + ' 站'}), h('div', {class: 'gate__t', text: rt[ci].name}), rt[ci].desc ? h('div', {class: 'gate__d', text: rt[ci].desc}) : null,
-    h('button', {class: 'gate__go', text: '开始阅读', onclick: () => { el.classList.add('out'); extraOut && extraOut(); setTimeout(() => { w && w.stop(); el.remove(); }, 900); onGo(); }}));
+    auto ? null : h('button', {class: 'gate__go', text: '开始阅读', onclick: () => go()}));
+  /* 第一章：标题站稳 1.6 秒自己往下走，点一下提前 */
+  if (auto) { const t = setInterval(() => { if (!el.isConnected) return clearInterval(t); if (!cap.classList.contains('on')) return; clearInterval(t); setTimeout(go, 1600); }, 40); el.addEventListener('click', () => go()); }
   el.append(cap); return cap;
 }
 function chapterGate(ci, onGo) {
@@ -6951,13 +6955,16 @@ function gateFog(ci, onGo) {
   const W = 390, H = 844; const cv = h('canvas', {class: 'gate__fog', width: W, height: H}); el.append(cv); const x = cv.getContext('2d');
   /* no frosted pane (owner, round 3): a layer of this weather's own sky colour, the number wiped out of it */
   { const sky = ((typeof WX !== 'undefined' && WX[WEATHER_OF[S.pal]]) || {sky: ['#1A2233', '#10172A', '#090D18']}).sky, g = x.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, sky[0]); g.addColorStop(.5, sky[1]); g.addColorStop(1, sky[2]); x.globalAlpha = .9; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
+    g.addColorStop(0, sky[0]); g.addColorStop(.5, sky[1]); g.addColorStop(1, sky[2]); x.globalAlpha = ci === 0 && !S.g.xmas ? .42 : .9; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
   /* the number is written in light, like a flash lighting the sky */
   x.fillStyle = 'rgba(226,232,255,.92)';
   const off = document.createElement('canvas'); off.width = W; off.height = H; const o = off.getContext('2d'); o.font = '700 230px "PingFang SC",-apple-system,sans-serif'; o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillText(String(ci + 1), W / 2, H * .34);
   const d = o.getImageData(0, 0, W, H).data, pts = []; for (let yy = 0; yy < H; yy += 6) for (let xx = 0; xx < W; xx += 6) if (d[(yy * W + xx) * 4 + 3] > 128) pts.push([xx, yy]);
   pts.sort((a, b) => (a[1] - b[1]) * .6 + (a[0] - b[0]) * .4);
-  let i = 0; const write = () => { if (!cv.isConnected) return; for (let k = 0; k < 14 && i < pts.length; k++, i++) { x.beginPath(); x.arc(pts[i][0], pts[i][1], 9, 0, 6.29); x.fill(); } if (i < pts.length) requestAnimationFrame(write); else setTimeout(clear, 500); };
+  const mk = (w, hh) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; return c; }, D = 2, sky0 = mk(W, H), num = mk(W * D, H * D), rub = mk(W * D, H * D), nx = num.getContext('2d'), rx = rub.getContext('2d'); sky0.getContext('2d').drawImage(cv, 0, 0); cv.width = W * D; cv.height = H * D; rx.scale(D, D); rx.fillStyle = '#000';
+  /* 抹过的地方是一团团圆，字本身照原来的轮廓描，边不会成锯齿 */
+  const draw = () => { nx.setTransform(D, 0, 0, D, 0, 0); nx.globalCompositeOperation = 'source-over'; nx.clearRect(0, 0, W, H); nx.font = o.font; nx.textAlign = 'center'; nx.textBaseline = 'middle'; nx.fillStyle = 'rgba(226,232,255,.92)'; nx.fillText(String(ci + 1), W / 2, H * .34); nx.globalCompositeOperation = 'destination-in'; nx.setTransform(1, 0, 0, 1, 0, 0); nx.drawImage(rub, 0, 0); x.clearRect(0, 0, W * D, H * D); x.drawImage(sky0, 0, 0, W * D, H * D); x.drawImage(num, 0, 0); };
+  let i = 0; const write = () => { if (!cv.isConnected) return; for (let k = 0; k < 14 && i < pts.length; k++, i++) { rx.beginPath(); rx.arc(pts[i][0], pts[i][1], 13, 0, 6.29); rx.fill(); } draw(); if (i < pts.length) requestAnimationFrame(write); else setTimeout(clear, 500); };
   setTimeout(write, 500);
   let cap = null; const clear = () => { cv.style.transition = 'opacity 1.6s ease'; cv.style.opacity = .5; cap = gateCaption(el, ci, onGo, w); setTimeout(() => cap.classList.add('on'), 400); };
 }
@@ -7966,9 +7973,10 @@ openChapter = function () {
   const pr = rd.getBoundingClientRect(), fit = pr.height / rd.clientHeight;
   const top = Math.min(...keep.map(k => k.getBoundingClientRect().top)), bot = Math.max(...keep.map(k => k.getBoundingClientRect().bottom));
   const dy = ((pr.top + pr.height / 2) - (top + bot) / 2) / fit;
-  inn.style.transform = `translateY(${dy.toFixed(1)}px)`;
+  const sky = el.classList.contains('sky');   /* 第一章：字一开始就站在故事页里的位置，后面页头、阿蓬再来，字一格不动 */
+  if (!sky) inn.style.transform = `translateY(${dy.toFixed(1)}px)`;
   chh && chh.classList.add('cin-t');
-  if (first) { first.style.opacity = 1; first.style.transform = 'none'; first.classList.add('cin-f'); }
+  if (first) { first.style.opacity = 1; if (!sky) first.style.transform = 'none'; first.classList.add('cin-f'); if (sky) first.style.visibility = 'hidden'; }
   let gone = false; const release = () => { if (gone) return; gone = true; if (!S.g.xmas) STEPS.done('words');
     inn.classList.add('cin-go'); inn.style.transform = '';
     el.classList.add('cin-bg');
@@ -7979,9 +7987,10 @@ openChapter = function () {
   el.addEventListener('pointerdown', release, {once: true});
   setTimeout(() => {
     chh && chh.classList.add('on');
+    if (first) first.style.visibility = '';
     const d = first ? revealText(first, fam, first.textContent.length > 90 ? 1.8 : 1) : 0;
-    setTimeout(release, RM.matches ? 0 : 300 + Math.min(d, 900));
-  }, RM.matches ? 0 : light ? 260 : 200);
+    setTimeout(release, RM.matches ? sky ? 900 : 0 : 300 + Math.min(d, 900));
+  }, RM.matches ? 0 : sky ? STEPS.FLY + 40 : light ? 260 : 200);
 };
 
 /* paper: every later line is written in the first time it comes into view */

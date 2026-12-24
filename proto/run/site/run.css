@@ -346,8 +346,16 @@ body.tw{background:#101012}
 .dz__flat{padding:0;border:0;background:none;pointer-events:auto!important;cursor:pointer;-webkit-tap-highlight-color:transparent}.dz__flat b{position:absolute;inset:0;display:grid;place-items:center;font:800 40px/1 var(--ui);color:var(--ink)}.dz__flat:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:30px}
 .dz__bare{position:absolute;left:0;top:0;pointer-events:none}
 /* 字先出来的时候只有字：故事页的顶栏、阿蓬、天色一帧都不先露，放出整页时才淡进来 */
-#ph .scr.cin:not(.cin-hud) :is(.tophd,.hud2,.gauge,.lamp,.seals,.fl,.eggb),#ph .scr.cin:not(.cin-hud)>:is(.pt,.fl,.eggb){opacity:0!important;pointer-events:none!important;transition:none!important}#ph .scr.cin:not(.cin-bg) :is(canvas.world,.fxl,.world--city){opacity:0!important;transition:none!important}#ph .scr.cin.cin-hud>.pt{transition:opacity .9s}
+#ph .scr.cin:not(.cin-hud) :is(.tophd,.hud2,.gauge,.lamp,.seals,.fl,.eggb),#ph .scr.cin:not(.cin-hud)>:is(.pt,.fl,.eggb){opacity:0!important;pointer-events:none!important;transition:none!important}#ph .scr.cin:not(.cin-bg):not(.sky) :is(canvas.world,.world--city),#ph .scr.cin:not(.cin-bg) .fxl{opacity:0!important;transition:none!important}#ph .scr.cin.cin-hud>.pt{transition:opacity .9s}
 #ph .scr.dock+.scr.op{animation-duration:.4s}
+/* 同一份天气：铺在最底下，上面的地图、封面都是透的 */
+#ph.sky-on{background:var(--bg)}#ph>:is(canvas.world,.world--city),#ph .scr.sky>:is(canvas.world,.world--city){opacity:var(--sk,1)!important;filter:none!important;transform:none!important;transition:opacity .9s!important}
+#ph.sky-on .scr.op,#ph.sky-on .scr.op .m3,#ph.sky-on>.gate{background:none}#ph.sky-on .scr.op :is(.m3__haze,.m3__edge,.m3cloud){display:none}#ph.sky-on>.gate{transition-duration:.5s}#ph.sky-on>.gate--fog::after,#ph.sky-on .gate__under{display:none}
+#ph>.st-shade{position:absolute;left:0;right:0;top:0;height:190px;pointer-events:none;opacity:0;transition:opacity .36s}#ph>.st-shade.on{opacity:1}
+#ph .scr.sky.cin{background:var(--bg)!important}#ph .scr.sky .chh{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}#ph .scr.sky.cin .chh__k{animation:skk .5s .25s both}@keyframes skk{from{opacity:0}}
+.sky-t{position:absolute;z-index:61;transform-origin:0 0;pointer-events:none;white-space:pre-wrap;text-wrap:balance}
+.phone.reduced .scr.sky.cin .chh__k{animation:none!important}@media (prefers-reduced-motion:reduce){#ph .scr.sky.cin .chh__k{animation:none}}
+#ph .scr.sky.cin .cin-h{opacity:0!important;transition:none!important}
 /* 进游戏、出游戏：公用层。【finale 组长】 */
 .fin-l{position:absolute;inset:0;z-index:80;overflow:hidden;color:var(--ink);opacity:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.fin-l.on{opacity:1}
 .fin-s{position:absolute;inset:0}
