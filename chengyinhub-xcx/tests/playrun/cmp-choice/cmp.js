@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const { back } = require('../m5-0/back.js');
-const { still, lines } = require('../m5-0/pump.js');
+const { still, lines, settle, probe, told } = require('../m5-0/pump.js');
 const XCX = path.resolve(__dirname, '../../..'), A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A.splice(i, 2)[1]; };
 const OUT = path.resolve(opt('--out', path.join(__dirname, 'shots'))), PROTO = path.resolve(opt('--proto', path.join(XCX, '../../proto'))), ONLY = opt('--only', '').split(',').filter(Boolean), LAST = opt('--until', ''), FIRST = A.includes('--first') && A.splice(A.indexOf('--first'), 1), has = (k) => A.includes(k) && !!A.splice(A.indexOf(k), 1), LONG = has('--long'), PLAIN = has('--plain'), STILL = has('--still');
 const [look = 'paper', pal = 'default'] = A;
@@ -50,8 +50,8 @@ let homeIs; const HOME = new Promise((ok) => { homeIs = ok; });   // 故事里�
 // 那些时刻：开场和示范从题打开数，后面从判完那一帧数。普通列表和减弱动态没有手势，点读屏按钮
 const MARK = ['开场 1', '开场 2', '开场 3', '能动 2 秒', '示范最大', '拖到一半', '判错', '错 0.5 秒', '错 2 秒', '答对', '对 1 秒', '对 2 秒', '读回复'];
 async function long(S) {
-  const p = S.page, easy = PLAIN || STILL; S.ms = {}; await S.draw(false);
-  const cut = async (k, t0) => { await S.shot(k, 34); S.ms[k] = Math.round(S.t - (t0 || 0)); };
+  const p = S.page, easy = PLAIN || STILL; S.ms = {}; probe(S, S.isP); await S.draw(false);
+  const cut = async (k, t0) => { if (S.mark) { S.mark(k); return; } await S.shot(k, 34); S.ms[k] = Math.round(S.t - (t0 || 0)); };
   const till = async (what, f, max = 200) => { for (let i = 0; i < max; i++) { if (await p.evaluate(f, S.isP)) return; await S.go(17); } throw new Error(what + ' 等不到'); };
   // 点那一句；判错、答对从画面真的有反应那一帧数
   const pick = (i) => p.evaluate(([x, n]) => { const L = x ? document.querySelectorAll('.jn-l button') : document.querySelectorAll('.qc__key').length ? document.querySelectorAll('.qc__key') : document.querySelectorAll('.qc__line'); L[n].click(); }, [S.isP, i]);
@@ -98,7 +98,7 @@ async function main() {
   const proto = side('proto', async (p) => {
     await p.clock.install({ time: 1.7e12 }); await p.goto(url + '/index.html'); await p.evaluate(COMMON); await still(p); await p.evaluate(FONT); await p.clock.pauseAt(1.7e12 + 60000); await p.evaluate(() => Promise.all(['400 34px Rub', '600 20px "CY WenKai"'].map((f) => document.fonts.load(f, '她'))));
     await p.evaluate(([l, c]) => { Element.prototype.setPointerCapture = () => {}; Element.prototype.releasePointerCapture = () => {}; let el = null; const go = (t, q) => { if (t === 'down') el = document.elementFromPoint(q[0], q[1]); el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: q[0], clientY: q[1] })); }; window.F = { down: (q) => go('down', q), move: (q) => go('move', q), up: (q) => go('up', q) }; RP.set(0, l, c === 'default' ? '' : c); RP.q('choice'); }, [look, pal]);
-    for (let i = 0; i < 200 && !(await p.evaluate(() => !!JN.X())); i++) await p.clock.runFor(16);
+    await settle(p);
     storyIs(await p.evaluate(lines));
     const c = await p.evaluate(() => { const r = document.querySelector('#ph').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width }; }); if (Math.abs(c.w - 390) > 0.5) throw new Error('原型的手机不是 390 宽'); return driver('proto', p, c);
   });
@@ -112,6 +112,7 @@ async function main() {
     return driver('shell', p, { x: 0, y: 0 });
   });
   const [P, H] = await Promise.all([proto, shell]); srv.close();
+  if (process.env.PROBE) { told(P, H); if (errs.length) console.error(errs.join('\n')); return; }
   fs.mkdirSync(OUT, { recursive: true }); const b = await chromium.launch(), tag = look + (pal === 'default' ? '' : '-' + pal) + (FIRST ? '-first' : '');
   if (LONG) {
     const L = MARK.filter((x) => P.shots[x] || H.shots[x]), n = Math.min(7, L.length), cell = (S, t) => `<figure><p>${S === P ? '网页' : '小程序'} ${S.ms[t] != null ? S.ms[t] + ' ms' : '没拍到'}</p>${S.shots[t] ? `<img src="data:image/png;base64,${S.shots[t]}">` : '<i></i>'}</figure>`, m = await b.newPage({ viewport: { width: n * 498 + 6, height: 900 } });

@@ -12,7 +12,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), http = req
 const { chromium } = require('playwright');
 const { buildPage } = require('../../../scripts/dice-shot/page.js');
 const { back } = require('../m5-0/back.js');
-const { still, lines } = require('../m5-0/pump.js');
+const { still, lines, settle, probe, told } = require('../m5-0/pump.js');
 const XCX = path.resolve(__dirname, '../../..'), A = process.argv.slice(2), opt = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A.splice(i, 2)[1]; };
 const PROTO = path.resolve(opt('--proto', path.join(XCX, '../../proto'))), OUT = path.resolve(opt('--out', path.join(__dirname, 'shots'))), TILE = opt('--tile', ''), RAW = opt('--raw', ''), FIRST = A.includes('--first') && !!A.splice(A.indexOf('--first'), 1), LONG = A.includes('--long') && !!A.splice(A.indexOf('--long'), 1);
 const [look, pal = 'default'] = A, S1 = 16.5, MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -72,7 +72,7 @@ async function first(S, isP) {
 
 // 十二个时刻：前六格从题打开数，后面从判完那一帧数
 async function long(S, isP) {
-  S.ms = {}; const cut = async (k, t0) => { await S.shot(k); S.ms[k] = Math.round(S.t - (t0 || 0)); };
+  S.ms = {}; probe(S, isP); const cut = async (k, t0) => { if (S.mark) { S.mark(k); return; } await S.shot(k); S.ms[k] = Math.round(S.t - (t0 || 0)); };
   for (const [k, ms] of [['开场 1', 660], ['开场 2', 1220], ['开场 3', 1600], ['能动 2 秒', 4050], ['示范最大', 6340]]) { await S.go(ms - S.t); await cut(k); }
   if (process.env.TRACE) for (let i = 0; i < 40; i++) { await S.go(S1); const s = await S.st(); console.log(isP ? '网页' : '小程序', Math.round(S.t), s.rot.toFixed(3)); }
   await S.go(8600 - S.t); S.g = await S.st(); await S.arc(2, 0, 0.5, 400); await cut('拖到一半'); await S.arc(2, 0.5, 1, 400); await S.go(99); await S.up();
@@ -94,7 +94,7 @@ async function main() {
   const watch = (n, p) => p.on('pageerror', (e) => errs.push(n + '：' + e.message));
   const q = await b.newPage({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 2 }); watch('网页', q); await q.clock.install({ time: 1.7e12 }); await q.goto(`http://127.0.0.1:${srv.address().port}/index.html`); await q.evaluate(COMMON); await still(q); await q.evaluate(FONT); await q.clock.pauseAt(1.7e12 + 6e5); await q.clock.runFor(1000);
   await q.evaluate(([l, c]) => { Element.prototype.setPointerCapture = () => {}; Element.prototype.releasePointerCapture = () => {}; window.F = FINGER((el, t, p) => el.dispatchEvent(new PointerEvent('pointer' + t, { pointerId: 91, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, buttons: t === 'up' ? 0 : 1, clientX: p[0], clientY: p[1] }))); RP.set(0, l, c === 'default' ? '' : c); RP.q('choice-dot'); }, [look, pal]);
-  for (let i = 0; i < 300 && !(await q.evaluate(() => !!JN.X())); i++) await q.clock.runFor(16);
+  await settle(q);
   const box = await q.evaluate(() => { const r = document.querySelector('#ph').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; }), P = await side('proto', q, box);
   const tip = await q.evaluate(() => { const h = JN.X().data.h[0]; return h.text || h; }), from = await q.evaluate(lines);
   const m = await b.newPage({ viewport: { width: 400, height: 844 } }); await m.goto(`http://127.0.0.1:${srv.address().port}/pet/none`);
@@ -107,6 +107,7 @@ async function main() {
   const H = await side('shell', s, { x: 0, y: 0, width: 390, height: 844 });
   const shared = {}; shared.home = new Promise((ok) => { shared.put = ok; });
   const fails = (await Promise.all([run(P, true, shared), run(H, false, shared)].map((r) => r.then(() => null, (e) => e)))).filter(Boolean); fs.unlinkSync(html);
+  if (process.env.PROBE) { told(P, H); if (errs.length || fails.length) console.log('报错', errs.concat(fails.map((e) => e.message)).join('\n')); await b.close(); srv.close(); return; }
   P.log.forEach((l, i) => console.log('网页   ' + l + '\n小程序 ' + (H.log[i] || '')));
   fs.mkdirSync(OUT, { recursive: true }); const im = (x) => (x ? `<img src="data:image/png;base64,${x.toString('base64')}">` : '<i></i>');
   if (LONG) {
