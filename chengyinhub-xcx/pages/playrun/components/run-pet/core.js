@@ -151,7 +151,8 @@ function createPet(o) {
   function bad(x) {
     x = x || {}; const p = promise('quiz'); cancel('quiz'); used = now(); unspin(); tug = null;
     if (tucked || (x.hp != null && x.hp < 1)) { if (scene === 'bad') gone(); settle('quiz', false); return p; }
-    const mute = x.line === '', text = x.hint ? x.line || line('hint') : !mute && o.mood && x.hp && o.mood(x.hp) || (x.hp === 1 ? line(o.mood ? 'bad' : 'one') : x.line || line('bad')), hold = x.hint ? 7000 : read(text) + 500;
+    /* 题目自己写了答错的话就先说它，看血那句先欠着，回到故事再说（mood.js）；只剩 1 时题目给的是通用的那句，由看血那句说 */
+    const mute = x.line === '', text = x.hint ? x.line || line('hint') : !mute && o.mood && x.hp && (x.hp === 1 || !x.line) && o.mood(x.hp) || (x.hp === 1 ? line(o.mood ? 'bad' : 'one') : x.line || line('bad')), hold = x.hint ? 7000 : read(text) + 500;
     const say = () => { if (mute) { hush(); return 0; } const more = speak(text, x.hint ? hold - 300 : hold - 500, { at: up, box: x.bub, onTap: x.hint ? take : null, onSkip: x.hint ? null : () => { cancel('quiz'); back(); } }); if (x.hint) show(700); return more; };
     if (!quiz) { actor.act('sad', 2600); const ms = x.hint ? 6000 : 2800; const more = speak(mute ? '' : text, ms, x.hint ? { onTap: () => { o.emit('act', { type: 'pet.hint' }); cancel('quiz'); settle('quiz', true); } } : null); if (x.hint) show(700); after('quiz', ms + more, () => settle('quiz', true)); return p; }
     const by = x.by == null ? .9 : x.by, sp = seat(x.right == null ? 4 : x.right, x.bottom || 0, by), sl = x.slide || {}, side = sl.x || 0, face = H - (o.safe || 0) - 6 + TALL * by * sizeOf(o.pet).top * .54, up0 = shift(sp, 0, sl.up == null ? 46 : sl.up), up = mute ? up0 : { ...up0, y: Math.min(up0.y, face) }, down = shift(sp, side, sl.down == null ? (side ? sl.up || 0 : 170) : sl.down), rise = sl.ms || 500, how = sl.ease || 'up';

@@ -48,7 +48,7 @@ function component(file, props, dataset) {
     if (!show) { if (k) { delete kids[key]; k.gone() } return }
     const pass = {}, ds = {}; Object.entries(t.at).forEach(([n, v]) => { if (n.startsWith('data-')) ds[camel(n.slice(5))] = value(v, c.data); else if (!/^(wx:|bind|catch|class$|style$|id$|aria)/.test(n)) pass[camel(n)] = value(v, c.data) })
     if (k) { const diff = Object.fromEntries(Object.entries(pass).filter(([n, v]) => JSON.stringify(k.data[n]) !== JSON.stringify(v))); if (Object.keys(diff).length) k.setData(diff); return }
-    k = component(t.file, pass, ds); kids[key] = k; k.tag = t; if (component.before) component.before(t.name, k)
+    k = component(t.file, pass, ds); kids[key] = k; k.tag = t; k.selectOwnerComponent = () => c; if (component.before) component.before(t.name, k)
     Object.entries(t.at).forEach(([n, v]) => { const m = /^bind:?(.+)$/.exec(n); if (m) k.ears[m[1]] = (e) => c[v](Object.assign({ currentTarget: { dataset: ds } }, e)) })
     k.up()
   })

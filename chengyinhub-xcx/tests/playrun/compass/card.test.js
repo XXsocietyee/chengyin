@@ -51,6 +51,8 @@ test('Skyline：刚接上那一刻改的数画面收不到，也照样站在返�
     s.go({ z, to: to('dial'), turn: 90, push: 0, P: null }); assert.equal(seen['.nc'][0].transform, 'translate(0.00px,0.00px)'); assert.equal(seen['.nc'][0].width, '46.00px'); assert.equal(seen['.nc__pin'][0].transform, 'rotate(90.00deg)', '第一次就带着对的数')
     s.go({ z, to: to('open'), turn: null, push: 0, P: M.OPEN }); assert.equal(seen['.nc'][1]().width, '46.00px', '刚接上就改，先排着'); await new Promise((r) => setTimeout(r, 260)); assert.equal(seen['.nc'][1]().width, '358.00px')
     s.go({ z, to: to('dial'), turn: null, push: 0, P: M.SHUT }); assert.equal(seen['.nc'][1]().width, '46.00px')
+    for (const k in seen) delete seen[k]; s.late(); assert.deepEqual(Object.keys(seen).sort(), ['.nc__art', '.nc__disc', '.nc__glass', '.nc__mid'], '图后到的那几层补接')
+    for (const k in seen) delete seen[k]; M.sky(c).go({ z, to: to('dial'), turn: 0, push: 0, P: null }); assert.ok(seen['.nc'] && seen['.nc__dial'], '收起再来，换一个新的就全接上')
   } finally { global.wx = now }
   assert.match(require('node:fs').readFileSync(require.resolve('../../../pages/playrun/components/story-next/index.wxml'), 'utf8'), /class="nc-roll" style="left:\{\{m\.x\}\}px;top:\{\{m\.y\}\}px"/)
 })
