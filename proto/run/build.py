@@ -3,6 +3,7 @@ import os,re,shutil
 J=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));r=lambda p:open(os.path.join(J,p)).read();has=lambda p:os.path.exists(os.path.join(J,p))
 import sys
 FIN=('core','stamp','map','keep','seal','pass','tally','morph-paper','morph-stardust','morph-survival','morph-cyber','wallet','draw','dream','dream-a','dream-b','dream-c','dream-c-any','dream-d','dream-e','fly-stardust','fly-paper','fly-survival','fly-cyber','in-stardust','book','book-stardust','badge','sticker','kcard','rmap','join');FJ=('core','stamp','land','land-paper','land-stardust','land-survival','land-cyber','map','keep','seal','tally','pass','wallet','morph','morph-paper','morph-stardust','morph-survival','morph-cyber','draw','hook','desk','dream','dream-a','dream-b','dream-c','dream-c-any','dream-d','dream-e','fly-stardust','fly-paper','fly-survival','fly-cyber','in-stardust','badge','sticker','book','book-stardust','kcard','rmap','sheet')
+FJ=tuple(x for n in FJ for x in ((n,'hole-a') if n=='in-stardust' else (n,)))   # 掉进黑洞 A
 ONE=sys.argv[1] if len(sys.argv)>1 else None;OUT='run/w/'+ONE if ONE else 'run/site'
 """python3 build.py match → 只带 match 那份 pet.js 的单独一页，在 run/w/match，互不影响"""
 if ONE:
