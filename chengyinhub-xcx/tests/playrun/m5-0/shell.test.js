@@ -75,8 +75,8 @@ t('分类：碰一下没划，2.4 秒再示范（照网页）；划过一条以�
 t('宠物站到「继续」右边时，话在按钮上面、回复下面，不压按钮；放不下就不说', () => {
   const lay = require('../../../pages/playrun/components/q-shell/layout.js'), { layout } = require('../../../pages/playrun/components/run-pet/bubble.js'), f = { w: 390, h: 844, goTop: 748, goBottom: 44, side: 28 };
   const say = (text, end) => { const s = lay.stand(f, end), b = layout(text, { x: 348.5, y: 844 - s.bottom, tall: 103.3 * s.by, W: 390, H: 844, place: 'low', act: 'cheer', box: s.bub }); return { ...b, right: 390 - b.left - b.w, top: 844 - b.bottom - b.h, low: s.low, mute: s.mute, most: s.most }; };
-  eq([600 + 60, 690, 702].map((end) => { const b = say('这回咬紧了。', end); assert.ok(b.top >= end + 6, end + ' ' + b.top); return [b.low, b.mute, b.right, b.bottom, b.tail, b.lines.length]; }), [[true, false, 35, 120, 'r', 1], [true, false, 35, 116, 'r', 1], [true, false, 35, 104, 'r', 1]]);
-  { const b = say('字'.repeat(30), 660); eq([b.lines.length, b.right, b.bottom], [2, 35, 120]); assert.ok(b.w <= 327 && b.left >= 28); eq([say('字', 690).most, say('字', 675).most], [21, 99]); }
+  eq([660, 690, 703].map((end) => { const b = say('这回咬紧了。', end); assert.ok(b.top >= end + 4, end + ' ' + b.top); return [b.low, b.mute, b.right, b.bottom, b.tail, b.lines.length]; }), [[true, false, 35, 120, 'b', 1], [true, false, 35, 117, 'b', 1], [true, false, 35, 104, 'b', 1]]);
+  { const b = say('字'.repeat(30), 660); eq([b.lines.length, b.size, b.h, b.right, b.bottom], [2, 15, 54, 35, 120]); assert.ok(b.w <= 327 && b.left >= 28); eq([say('字', 690).most, say('字', 675).most], [20, 40]); }
   eq(lay.stand(f, 710).mute, true); eq(lay.stand(f, 560).low, false);
 });
 t('掉心等题演出「错」：服务器先说也不抖；题一演就抖，同一刻报给故事页；排序等捋到底；题一直不演 1.5 秒后自己抖', () => {

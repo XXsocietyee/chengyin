@@ -148,6 +148,23 @@ test('stage：单边不超过 1365，放掉以后画布缩成 1×1', () => {
   assert.equal(mat.Mat({ C: colors.colors('paper', 'red'), now: () => 0 }, { gl: null, w: 8, h: 8 }), null);
 });
 
+test('纸本：手擦到纸边，水也会干，画面停得下来', () => {
+  const gl = new Proxy({}, { get: (o, k) => {
+    if (typeof k !== 'string' || /^[A-Z0-9_]+$/.test(k)) return k;
+    if (k === 'getProgramParameter') return (_, n) => (n === 'ACTIVE_UNIFORMS' ? 0 : true);
+    if (k === 'getShaderParameter') return () => true;
+    return k === 'isContextLost' ? () => false : () => ({});
+  } });
+  const m = mat.Mat({ C: colors.colors('paper', 'red'), mat: 'paper', now: () => 0 }, { gl, w: 160, h: 120, board: [0, 0, 160, 120], sheet: [0, 0, 160, 120] });
+  assert.ok(m);
+  [[0, 60], [159, 60], [80, 0], [80, 119], [80, 60]].forEach(([x, y]) => { for (let i = 0; i < 12; i += 1) m.touch(x, y, i === 0); });
+  assert.ok(m.Q.some((v) => v > 0.5), '没沾上水');
+  let n = 0;
+  m.dirty = false;
+  while (m.step(0.016, n * 0.016) && n < 3000) n += 1;
+  assert.ok(n > 10 && n < 3000, `${n} 帧还没停`);
+});
+
 test('stage：在微信里用离屏画布和 canvas.createImage', async () => {
   const made = [];
   global.wx = { createOffscreenCanvas: (o) => { const c = { o, getContext: () => ({}) }; made.push(c); return c; } };

@@ -53,6 +53,6 @@ t('回复放不下：收到整行，能拖，拖到底不再渐隐；宠物站�
   const P = page(k, b); P.right([z(150), z(120), z(90)].join('\n')); const v = P.d().view, f = P.d().f; eq(v.more, true, m);
   let y = 0, hit = false; P.d().reply.forEach((x) => { const c = lines(x.t, P.w, 16.5); for (let i = 1; i <= c; i += 1) if (Math.abs(y + i * 28 - v.max) < 0.01) hit = true; y += c * 28 + 9; }); assert.ok(hit, `${m} 高 ${v.max} 不是整行`); assert.ok(v.top + v.max <= f.goTop - 20, m);
   P.s.onRoll({ detail: { scrollTop: 0, scrollHeight: y - 9 } }); assert.ok(!P.d().view.end); P.s.onRoll({ detail: { scrollTop: y - 9 - v.max, scrollHeight: y - 9 } }); eq(P.d().view.end, true);
-  const g = P.pet.filter((x) => x[0] === 'good').pop()[1]; eq([!!g.line, g.by], [f.goTop - v.top - v.max >= 46, 0.5], m); assert.ok(f.w - g.right - 150 * g.by >= f.w - v.right, `${m} 宠物左边 ${f.w - g.right - 150 * g.by}，按钮右边 ${f.w - v.right}`);
+  const g = P.pet.filter((x) => x[0] === 'good').pop()[1]; eq([!!g.line, g.by], [f.goTop - v.top - v.max >= 45, 0.5], m); assert.ok(f.w - g.right - 150 * g.by >= f.w - v.right, `${m} 宠物左边 ${f.w - g.right - 150 * g.by}，按钮右边 ${f.w - v.right}`);
 }, ['choice', 'order', 'match']));
 console.log(n + ' 项全过');

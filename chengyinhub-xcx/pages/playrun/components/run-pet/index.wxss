@@ -16,6 +16,7 @@
 .rp__say--hr, .rp__say--hl { padding-left: 13.5px; text-align: left; box-shadow: 0 7px 22px rgba(0, 0, 0, .2); } /* ds-ok 原型故事角落的气泡 */
 .rp__say--hr { border-radius: 16px 4.5px 16px 16px; transform-origin: 100% 20%; } /* ds-ok 同上 */
 .rp__say--hl { border-radius: 4.5px 16px 16px 16px; transform-origin: 0 20%; } /* ds-ok 同上，翻过来 */
+.rp__say--b { border-radius: 15px 15px 4px 15px; transform-origin: 90% 100%; } /* ds-ok 站在「继续」右边：三边同一份数 */
 .rp__say--t { border-radius: 15px 4px 15px 15px; transform-origin: 100% 0; } /* ds-ok 原型 .is-low 气泡 */
 .rp__line { white-space: nowrap; }
 .rp__say.is-act { pointer-events: auto; text-decoration: underline; }
