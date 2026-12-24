@@ -38,7 +38,7 @@ test('三颗自己轻轻动：心原地跳、闪电亮、星转一点再回来�
   const q = rig(run({ n: 14 }), { reduced: true }); q.clock.run(100); const p = q.paints.length, a = JSON.stringify(q.f.dust.heads); q.clock.run(8000); A.equal(q.paints.length, p); A.equal(JSON.stringify(q.f.dust.heads), a);
 });
 test('把手同向晃，停 4 秒再晃一次，一共两次；碰过就再也不晃', () => {
-  const r = rig(run({ n: 14 })); r.free(); const on = []; let last = false; for (let t = 0; t < 20000; t += 16) { r.clock.run(16); const [a, b] = r.f.ui.knobs; A.equal(a.dx, b.dx); const m = !!a.dx; if (m !== last) on.push(t); last = m; }
+  const r = rig(run({ n: 14 })); r.free(); const on = []; let last = false; for (let t = 0; t < 20000; t += 16) { r.clock.run(16); const [a, b] = r.f.ui.knobs, g = r.f.dust.grips; A.equal(a.dx, b.dx); A.ok(Math.abs(g[0].x - a.x - a.dx) < 0.02 && Math.abs(g[1].x - b.x - b.dx) < 0.02, '画布上的把手没跟着晃'); const m = !!a.dx; if (m !== last) on.push(t); last = m; }
   A.equal(on.length, 4, on.join()); A.ok(Math.abs(on[2] - on[1] - 4000) < 120, on.join()); const q = rig(run({ n: 14 })); q.free(); q.f.add('hp'); for (let t = 0; t < 9000; t += 16) { q.clock.run(16); A.ok(!q.f.ui.knobs[0].dx); }
 });
 test('等服务器：东西的位置一点不动，等多久都一样', () => {
