@@ -111,7 +111,7 @@ function createDraw(o) {
     let row = 0;
     z.runs.forEach((r, ri) => {
       const hd = r.k === 'o' || r.k === 'p';
-      const ex = hd && o.look !== 'survival' ? z.ex : 0;
+      const ex = !hd ? 0 : o.look !== 'survival' ? z.ex : Math.min(z.ex, r.fs * 0.14);   // 手写的字比印刷的高，纸片上下也多盖一点
       let gone = r.gone;
       if (cy && r.k === 'o' && gone > 0.02 && gone < 0.99) { const v = Math.sin(beat * 12.9898 + ri * 78.2) * 43758.5; gone = v - Math.floor(v) < gone * 0.85 ? 0.9 : gone * 0.55; }
       r.lines.forEach((l, li) => {
