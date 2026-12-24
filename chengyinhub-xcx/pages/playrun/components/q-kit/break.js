@@ -11,8 +11,8 @@ const has = (s, c) => !!c && s.indexOf(c) >= 0;
 const punct = (c) => has(HEAD, c) || has(TAIL, c) || c === '/' || c === ' ';
 const word = (c) => /[A-Za-z0-9'%.\-]/.test(c || '');
 
-/** 每个字前面断开要付多少：0 最好，1 说不准是不是词，3 拆了词，20 不行 */
-function prices(cs) {
+/** 每个字前面断开要付多少：0 最好，1 说不准是不是词，3 拆了词，20 不行。web 是 390 宽，行尾的「把」「在」照原来的算 */
+function prices(cs, web) {
   const n = cs.length;
   const cost = new Array(n + 1).fill(1);
   const edge = new Array(n + 1).fill(false);
@@ -40,7 +40,7 @@ function prices(cs) {
     else if (cost[i] < 3) {
       if (has(HEAD, a)) cost[i] = 0.3;
       else if (has(SOFT, b) || (has('上里中', b) && edge[i] && !head[i])) cost[i] = 2.5;   // 船上、登记簿里
-      else if (has(LEAD, a) && !edge[i]) cost[i] = 2.2;
+      else if (has(LEAD, a) && !(web && edge[i])) cost[i] = edge[i] ? 0.95 : 2.2;
       else if (has(SOFT, a) || has(LEAD, b)) cost[i] = 0.35;
       else if (edge[i]) cost[i] = 0.5;
       if (deep[i]) cost[i] += 0.6;
@@ -54,9 +54,9 @@ function prices(cs) {
  * o.hang 收尾的标点可以探出去多少；o.line 多用一行有多贵（默认很贵，行数一定最少）；o.even 各行长短差多少有多要紧
  */
 function cuts(cs, ws, W, o) {
-  const { hang = 0, line = 40, even = 1 } = o || {};
+  const { hang = 0, line = 40, even = 1, web } = o || {};
   const n = cs.length;
-  const { cost, deep } = prices(cs);
+  const { cost, deep } = prices(cs, web);
   const sum = [0];
   ws.forEach((w, i) => sum.push(sum[i] + w));
   const best = [0];

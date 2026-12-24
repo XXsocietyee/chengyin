@@ -10,10 +10,12 @@ const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { point, edge } = require('../q-kit/touch.js');
 const { lines: snap, SMALL } = require('../q-kit/break.js');
+const { readFontScale } = require('../../../../utils/font-scale.js');
 const { toList } = require('../q-shell/contract.js');
 const { Model, lines } = require('./engine/model.js');
 const { createDraw, hintInk } = require('./engine/draw.js');
 
+const BIG = 36, MID = 32;      // 标题和选项、正文的字号，rpx，和 index.wxss 用的两个变量一样大
 const UP = 26;     // 画布比字的上下各多出这么多，放光和晕
 const norm = (d) => ({ q: d.q || '', body: d.body || '', stepId: String(d.stepId || ''), options: toList(d.options), hints: toList(d.hints) });
 
@@ -48,7 +50,7 @@ Component({
       if (r.all && !was.all) this.end(r);
       else if (q.stepId !== this.q.stepId) { this.q = q; this.told = q.hints.length; if (this.data.hint) this.setData({ hint: '' }); this.next(q); } else if ((r.fail || 0) > (was.fail || 0)) this.back();
       const h = q.hints[q.hints.length - 1] || '';
-      if (q.hints.length > this.told) { this.told = q.hints.length; this.setData({ hint: this.fold(h, 16) }, () => { if (this.data.plain) this.jump('qst-hint'); }); if (this.m) this.m.hint(h); }
+      if (q.hints.length > this.told) { this.told = q.hints.length; this.setData({ hint: this.fold(h, MID) }, () => { if (this.data.plain) this.jump('qst-hint'); }); if (this.m) this.m.hint(h); }
     },
     open(q, a, r) {
       const { look, pal, dice, reduced } = this.properties;
@@ -63,7 +65,7 @@ Component({
       this.q = q;
       this.seen = r;
       this.told = q.hints.length;
-      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-ink:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C)};padding:${TOP - a.top}px ${side}px ${Math.max(60, a.h - BOT)}px`, win: `top:${a.top}px;height:${a.h - a.top}px`, keys: [], live: '', hint: this.fold(q.hints[q.hints.length - 1], 16) }, () => {
+      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-ink:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C)};padding:${TOP - a.top}px ${side}px ${Math.max(60, a.h - BOT)}px`, win: `top:${a.top}px;height:${a.h - a.top}px`, keys: [], live: '', hint: this.fold(q.hints[q.hints.length - 1], MID) }, () => {
         pickCanvas(this, '.qst__cv').then((c) => {
           if (this.key !== key || this.m) return;
           let st = null;
@@ -156,13 +158,14 @@ Component({
     toPlain(q) {
       const last = this.path[this.path.length - 1];
       this.free();
-      this.setData({ plain: true, step: { prev: last ? this.fold(last.text, 18) : '', q: this.fold(q.q, 20), body: lines(q.body).map((x, k) => ({ k, t: this.fold(x, 16) })), options: q.options.map((x, k) => ({ k, t: this.fold(x.label, 18) })) }, armed: -1, sent: -1, keys: [] }, () => this.jump('qst-top'));
+      this.setData({ plain: true, step: { prev: last ? this.fold(last.text, BIG) : '', q: this.fold(q.q, BIG), body: lines(q.body).map((x, k) => ({ k, t: this.fold(x, MID) })), options: q.options.map((x, k) => ({ k, t: this.fold(x.label, BIG) })) }, armed: -1, sent: -1, keys: [] }, () => this.jump('qst-top'));
     },
     jump(into) { if (this.ready) this.setData({ into: '' }, () => { if (this.ready) this.setData({ into }); }); },
     // 小屏上普通文字也按词断行。这里没有画布可量，汉字按一个字高算，拉丁字母算宽一点
-    fold(t, z) {
+    fold(t, rpx) {
       const { w } = this.properties.area || {};
       if (!t || !w || w >= SMALL) return t || '';
+      const z = rpx * w / 750 * readFontScale();
       return snap(t, w - (w < 350 ? 48 : 56) - 2, (c) => (c < '\u2000' ? z * 0.62 : z), { line: 4, even: 8 }).L.join('\n');
     },
     onPick(e) {
