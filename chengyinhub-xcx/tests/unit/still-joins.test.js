@@ -48,3 +48,13 @@ test('票夹的标题和按钮跟着票一起出来：票到位的时候它们�
   const show = Number(/\.rp__btn \{[^}]*transition: opacity ([.\d]+)s/.exec(css)[1]) * 1000, at = (t) => { const r = rising(t, 390, 844); return `${r ? Math.round(r.y) : ''} ${Math.round(Math.min(1, Math.max(0, (t - T.side[0]) / show)) * 100)}` }
   assert.ok(T.side[0] > T.rise[0] && T.side[0] < T.rise[1], '票还在往上走就该出来了'); assert.ok(longest(at, T.go[0] + 60, T.side[0] + show) <= 50, `按钮出来以前停了 ${longest(at, T.go[0] + 60, T.side[0] + show)} 毫秒`); assert.ok(T.ms - T.hit < 250, '都到位了还多停')
 })
+
+/* ---------- 纸本章节门 ---------- */
+test('纸本章节门：「第一章」写完停着，纸上的灯影、毛边一直在动；没开掷骰的、减弱动态照旧什么都不画', () => {
+  const F = path.join(X, 'pages/playkit/components/chapter-flip/index.js'), was = { Component: global.Component, wx: global.wx }; let def; global.Component = (d) => { def = d }; global.wx = {}; delete require.cache[F]; require(F); Object.assign(global, was)
+  const paint = (look, reduced) => (t) => {
+    const out = [], ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => { out.push(k + a.map((v) => (typeof v === 'number' ? v.toFixed(1) : v)).join()); return { addColorStop: (n, c) => out.push(n + c) } }), set(o, k, v) { o[k] = v; return true } })
+    const vm = { ...def.methods, _S: 1, _W: 390, _H: 844, _off: () => { throw new Error('没有画布') }, _at() {}, _colors: () => ({ bg: '#1C1A18', ink: '#EEE6D2' }), data: { mode: 'gate', gp: {}, look, reducedMotion: reduced }, setData(p) { Object.assign(this.data, p) } }; vm._v = 'brush'; const now = Date.now; Date.now = () => 1; try { vm._gateIntro({ number: '1' }) } finally { Date.now = now } vm._drawVariant(ctx, t); return out.join('|')
+  }
+  const on = paint({ style: 'PAPER', dice: true }); assert.ok(longest(on, 2300, 6300, 100) === 0, `停了 ${longest(on, 2300, 6300, 100)} 毫秒`); assert.equal(paint({ style: 'PAPER' })(3000), ''); assert.equal(paint({ style: 'PAPER', dice: true }, true)(3000), '')
+})
