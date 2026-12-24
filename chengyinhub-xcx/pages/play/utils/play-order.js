@@ -40,7 +40,12 @@ const methods = {
     if (!this._castGate(go)) go()
   },
   /** 票夹留的口信（subpackagePass/enter/wallet.js）：交接那一格的图 */
-  _enterNote() { const was = ((getApp() || {}).globalData || {}).enter; return was && Date.now() - was.since < 4000 ? was : null },
+  _enterNote() {
+    const g = (getApp() || {}).globalData || {}, was = g.enter
+    if (was && Date.now() - was.since < 4000) return was
+    if (was) g.enter = null   // 放久了的不留到下一次
+    return null
+  },
   /** 从票夹演着进来：第一格就盖着交接那张图，接着演后半。演不成就撤掉，照平常往下走 */
   _enterStart() {
     const was = this._enterNote(), app = getApp().globalData, drop = () => { this._enterOn = false; if (this._playDisposed) return; this.setData({ enterIn: { on: false } }); this._orderDone('enter') }
