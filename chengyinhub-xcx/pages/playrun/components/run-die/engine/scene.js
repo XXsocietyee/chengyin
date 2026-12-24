@@ -3,13 +3,14 @@
    没有 WebGL 时 gl 是 null：什么都不画，但每一步照样走完，不会把人卡住。 */
 const {createView} = require('./view');
 const {skin} = require('./skin');
-const {fitScale, freeCanvas} = require('../../../core/canvas.js');
+const {fitScale, freeCanvas, pace} = require('../../../core/canvas.js'), {link, smooth} = require('../../../core/gl.js');
 
 function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
   const view = createView(W, H), layers = [], owned = new Set(), progs = new Map(), shared = new Map();
   let gl = null, raf = null, last = 0, t = 0, dead = false, lost = false;
   try { gl = canvas && canvas.getContext('webgl', {alpha: true, antialias: true, depth: true, premultipliedAlpha: true}) || null; } catch (e) { gl = null; }
   const deriv = !!(gl && gl.getExtension('OES_standard_derivatives'));
+  const speed = pace(() => { if (gl) S.resize(view.W, view.H); });   // 跟不上就降一档，下一笔马上补满
   const own = o => { owned.add(o); const f = o.free; o.free = () => { if (owned.delete(o)) f(); }; return o; };
 
   const S = {
@@ -31,10 +32,7 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
       const key = vs + '\n//\n' + fs;
       if (progs.has(key)) return progs.get(key);
       if (!gl) return null;
-      const sh = (k, src) => { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) { const m = gl.getShaderInfoLog(s); gl.deleteShader(s); throw new Error('着色器：' + m); } return s; };
-      const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs), id = gl.createProgram();
-      gl.attachShader(id, v); gl.attachShader(id, f); gl.linkProgram(id); gl.deleteShader(v); gl.deleteShader(f);
-      if (!gl.getProgramParameter(id, gl.LINK_STATUS) && !gl.isContextLost()) { const m = gl.getProgramInfoLog(id); gl.deleteProgram(id); throw new Error('程序：' + m); }
+      const id = link(gl, vs, fs, '着色器：', '程序：');
       const U = {}, A = {}, nu = gl.getProgramParameter(id, gl.ACTIVE_UNIFORMS) || 0, na = gl.getProgramParameter(id, gl.ACTIVE_ATTRIBUTES) || 0; let unit = 0;
       for (let i = 0; i < nu; i++) { const q = gl.getActiveUniform(id, i), tex = q.type === gl.SAMPLER_2D, name = q.name.replace('[0]', ''); U[name] = {at: gl.getUniformLocation(id, q.name), type: q.type, size: q.size, unit: tex ? unit++ : -1}; }
       for (let i = 0; i < na; i++) { const q = gl.getActiveAttrib(id, i); A[q.name] = gl.getAttribLocation(id, q.name); }
@@ -82,7 +80,7 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
       const id = gl.createTexture(), F = gray ? gl.LUMINANCE : gl.RGBA, bind = () => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, id); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); };
       bind();
       if (source) gl.texImage2D(gl.TEXTURE_2D, 0, F, F, gl.UNSIGNED_BYTE, source); else gl.texImage2D(gl.TEXTURE_2D, 0, F, w, h, 0, F, gl.UNSIGNED_BYTE, data || new Uint8Array(w * h * (gray ? 1 : 4)));
-      [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+      smooth(gl);
       return own({id, sub(x, y, sw, sh, d) { bind(); gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, sw, sh, F, gl.UNSIGNED_BYTE, d); }, free() { gl.deleteTexture(id); }});
     },
     /* 每个 layer 画之前先说好怎么叠：mix 普通，pre 颜色已经乘过透明度，add 只加亮，none 直接盖。depth 看不看前后，write 记不记前后 */
@@ -111,10 +109,10 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     start() {
       if (dead || raf != null) return;
       last = clock.now();
-      const loop = () => { raf = clock.raf(loop); const n = clock.now(), d = n - last; last = n; S.tick(Math.min(50, Math.max(1, d))); };
+      const loop = () => { raf = clock.raf(loop); const n = clock.now(), d = n - last; last = n; speed.frame(n); S.tick(Math.min(50, Math.max(1, d))); };
       raf = clock.raf(loop);
     },
-    stop() { if (raf != null) clock.caf(raf); raf = null; },
+    stop() { if (raf != null) clock.caf(raf); raf = null; speed.rest(); },
     free() {
       if (dead) return;
       S.stop(); layers.slice().forEach(l => l.free && l.free()); layers.length = 0; dead = true;

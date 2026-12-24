@@ -262,7 +262,7 @@ test('P2-1 玩法配图:本桶签名原图按槽位和屏幕真实倍数出 webp
   const K = require('../../pages/playkit/utils/kit-img.js');
   const raw = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/0123456789abcdef0123456789abcdef.jpg?Expires=1&OSSAccessKeyId=a&Signature=b';
   const out = K.fit(raw, 'half');
-  assert.match(out, /\/api\/common\/img\/750\/webp\/upload\/0123456789abcdef0123456789abcdef\.jpg\?Expires=1&OSSAccessKeyId=a&Signature=b$/, '172px × 3 → 750 档');
+  assert.match(out, /\/api\/common\/img\/640\/webp\/upload\/0123456789abcdef0123456789abcdef\.jpg\?Expires=1&OSSAccessKeyId=a&Signature=b$/, '172px × 3 → 640 档');
   assert.equal(K.fit('/images/x.png', 'half'), '/images/x.png');
   assert.equal(K.fit('', 'half'), '');
   assert.equal(K.fallback(out, raw), raw);
