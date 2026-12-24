@@ -4,7 +4,7 @@
     <canvas type="2d" class="rg__cv" disable-scroll="{{false}}" aria-hidden="true"></canvas>
   </view>
   <slot/>
-  <view wx:if="{{line}}" class="rg__say bub bub--{{look}} {{tap ? 'bub--act' : ''}} {{kind}} {{pre ? 'is-pre' : ''}} {{tap || more ? 'is-act' : ''}}" style="{{say}}" hover-class="{{tap ? 'rg-press' : 'none'}}" hover-stay-time="80" aria-role="{{tap ? 'button' : 'text'}}" aria-live="polite" aria-label="{{tag ? line + '，' + tag : line || ''}}" catchtap="onSay">
+  <view wx:if="{{line}}" class="rg__say bub bub--{{look}} {{tap ? 'bub--act' : ''}} {{kind}} {{pre ? 'is-pre' : ''}} {{tap ? 'is-act' : more ? 'is-act' : ''}}" style="{{say}}" hover-class="{{tap ? 'rg-press' : 'none'}}" hover-stay-time="80" aria-role="{{tap ? 'button' : 'text'}}" aria-live="polite" aria-label="{{tag ? line + '，' + tag : line || ''}}" catchtap="onSay">
     <view wx:if="{{tag}}" class="rg__tag" aria-hidden="true">{{tag}}</view>
     <view class="rg__tip bub__tip" style="{{tail}}"></view>
     <view wx:for="{{lines}}" wx:key="i" class="rg__line"><text><text wx:for="{{num.cut(item.t)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text></view>

@@ -2,7 +2,7 @@
    量不了（没有画布、字体没认出来）才估，往宽里估。big() 是微信里字调大了几倍（1～1.3），所有气泡用这一个数。 */
 const FONT = '-apple-system, "PingFang SC", sans-serif', BOLD = 800, MOST = 1.3;
 let ctx, face = FONT, big = 1, memo = new Map(), ems = new Map();
-const put = c => { memo = new Map(); ems = new Map(); ctx = null; if (c && c.measureText) for (const f of [FONT, 'sans-serif']) { c.font = `600 100px ${f}`; const w = +(c.measureText('国') || {}).width; if (w > 80 && w < 130) { ctx = c; face = f; break; } } return !!ctx; };
+const put = (c, font) => { memo = new Map(); ems = new Map(); ctx = null; if (c && c.measureText) for (const f of [font || FONT, 'sans-serif']) { c.font = `600 100px ${f}`; const w = +(c.measureText('国') || {}).width; if (w > 80 && w < 130) { ctx = c; face = f; break; } } return !!ctx; };
 const open = () => { if (ctx !== undefined) return; let c = null; try { c = wx.createOffscreenCanvas({ type: '2d', width: 8, height: 8 }).getContext('2d'); } catch (e) { c = null; } put(c); };
 /* 估：真机上最宽的那几款字体也装得下 */
 const guess = c => (c.length > 1 ? 1.3 : c === ' ' ? 0.34 : /[ilj.,;:!'|]/.test(c) ? 0.36 : /[mwMW@%]/.test(c) ? 0.98 : /[A-Z]/.test(c) ? 0.76 : /[\x21-\x7e]/.test(c) ? 0.66 : 1);
