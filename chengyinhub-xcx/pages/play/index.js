@@ -2983,14 +2983,14 @@ Page({
       cyToast('身份状态暂未同步');
       return;
     }
-    return this._sendPlayerWrite(input, requestId, { submitting: '正在确认身份…', rejected: '身份确认未被接受', unknown: '身份确认中，请勿重复提交' }, () => {
+    return this._sendPlayerWrite(input, requestId, { submitting: '正在确认身份…', rejected: '身份确认未被接受', unknown: '身份确认中，请勿重复提交', closeRole: true }, () => {
       try {
         this._clearPlayerPending();
         const key = this._roleSeenKey(gameModule.activityId);
         if (key) wx.setStorageSync(key, 1);
       } catch (error) {}
       cyToast.success('身份已确认');
-      return { 'roleCard.show': false, 'gameModule.write': { status: 'confirmed', requestId, message: '身份已确认' } };
+      return '身份已确认';
     });
   },
 
@@ -3285,7 +3285,7 @@ Page({
     return this._sendPlayerWrite(input, requestId, { submitting: '正在记录选择…', rejected: '选择未被接受', unknown: '结果待确认，请勿重复提交' }, () => {
       this._clearPlayerPending();
       cyToast.success('选择已记录');
-      return { 'gameModule.write': { status: 'confirmed', requestId, message: '选择已记录' } };
+      return '选择已记录';
     });
   },
 
@@ -3323,7 +3323,7 @@ Page({
       const evidenceOnly = node.playerTask.inputType === 'PHOTO'
         && node.playerTask.completionPolicy === 'EVIDENCE_ONLY';
       cyToast(evidenceOnly ? '证据已记录' : '任务已提交', { icon: evidenceOnly ? 'none' : 'success' });
-      return { 'gameModule.write': { status: 'confirmed', requestId, message: evidenceOnly ? '证据已记录' : '任务已记录' } };
+      return evidenceOnly ? '证据已记录' : '任务已记录';
     });
   },
 
@@ -3339,7 +3339,7 @@ Page({
       this._rememberPlayerReveal(result.receipt, pending);
       this._clearPlayerPending();
       cyToast(labels.success);
-      return { 'gameModule.write': { status: 'confirmed', requestId, message: labels.confirmed } };
+      return labels.confirmed;
     });
   },
 
@@ -3351,7 +3351,7 @@ Page({
   },
 
   /** 身份 / 选择 / 任务 / 提示与揭晓共用的提交:先存待确认凭据再发,按回执分 已生效 / 未被接受 / 结果未定。
-   *  words = { submitting, rejected, unknown };applied(result, pending) 做各自「已生效」那几步,返回要 setData 的内容。 */
+   *  words = { submitting, rejected, unknown, closeRole };applied(result, pending) 做各自「已生效」那几步,返回那句文案。 */
   _sendPlayerWrite(input, requestId, words, applied) {
     this.setData({ 'gameModule.write': { status: 'submitting', requestId, message: words.submitting } });
     if (!this._savePlayerPending(input)) {
@@ -3365,7 +3365,9 @@ Page({
       const conflictReload = result && result.reasonCode === 'GAME_STATE_CONFLICT';   // L01-075:成功 / 失败分支自己会重读
       const pending = context.pending;
       if (result && result.status === 'success' && matchingPlayerTerminalReceipt(result, pending, 'APPLIED')) {
-        this.setData(applied(result, pending), () => this._loadPlayerGameModule());
+        const write = { status: 'confirmed', requestId, message: applied(result, pending) }, reload = () => this._loadPlayerGameModule();
+        if (words.closeRole) this.setData({ 'roleCard.show': false, 'gameModule.write': write }, reload);
+        else this.setData({ 'gameModule.write': write }, reload);
         return;
       }
       if (result && result.status === 'business-error' && matchingPlayerTerminalReceipt(result, pending, 'FAILED')) {
