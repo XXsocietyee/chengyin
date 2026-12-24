@@ -2,7 +2,7 @@
 // 单位、画布和 stardust-stop.js 的 paintStop 一样，也只交三块版：红 = 银墨，绿 = 烫银，蓝 = 云母。paintSum(side, sum, o)、paintGot(side, got, o)、paintCard(side, card, o)
 // side：'up' 上半页、'down' 下半页、'wide' 整跨页。o 是 paintStop 的那份，再加 x（左上角已经摆好、底下印着轨道的画布）、W、H。
 // wide 时 o.up 真只画上半、假只画下半（左上角都是那半页的角），不给就从上半页的角起两半一起画
-const { fat, random } = require('./kit.js');
+const { fat, random, nameRows } = require('./kit.js');
 const { star, hair, sphere } = require('./stardust-paint.js');
 const { fitName, write } = require('./stardust-stop.js');
 const { lines } = require('./stardust-bag.js');
@@ -64,7 +64,7 @@ async function carve(x, im, [bx, by, bw, bh], path, { k, make, rest }, turn = .5
 // 名字放进一块里：几行、多大。min 是最小的字
 function fitIn(x, s, w, h, hi, most) { const q = fitName(x, s, w, Math.min(hi, h / 1.2), 0, 1); let best = q; for (let n = 2; n <= most; n += 1) { const M = lines(s, Math.ceil([...s].length / n)); x.font = `900 100px ${fat}`; const f = Math.min(hi, h / M.length / 1.2, w / Math.max(...M.map((t) => x.measureText(t).width / 100))); if (f > best.f * 1.1) best = { L: M, f }; } return best; }
 // 没有图的名字刻在圈里、窗里；字会小过 LEAST 的，圈空着，名字写到下面去
-const within = (x, it, w, th, W) => { const r = Math.min(w, th) / 2 * .90, cw = Math.min(w, th * .74) - W * .048, q = it.kind === 'badge' ? fitIn(x, it.name, r * 1.42, r * 1.05, W * .1, 3) : fitIn(x, it.name, cw, th * .7, W * .1, 4); return q.f >= W * L.LEAST ? q : null; };
+const within = (x, it, w, th, W) => { const r = Math.min(w, th) / 2 * .90, cw = Math.min(w, th * .74) - W * .048, q = it.kind === 'badge' ? nameRows(x, it.name, fat, r * 1.42, r * 1.05, W * .1, W * L.LEAST, 1.2) : nameRows(x, it.name, fat, cw, th * .7, W * .1, W * L.LEAST, 1.2); return q.f >= W * L.LEAST ? q : null; };
 const middle = (x, q, X, Y) => write(x, q, X, Y - q.f * .6 * q.L.length + q.f * .02, 'center');
 // 一枚徽章是一颗星：图刻在圆里，外面一圈刻度；一张卡是一扇窗：图刻在方里，四角各一颗小星。没有图就刻名字
 async function piece(x, it, c, W, q) {
@@ -79,7 +79,7 @@ async function piece(x, it, c, W, q) {
     if (it.image) await carve(x, it.image, box, () => x.rect(...box), q); else { x.fillStyle = B_(.2); x.fillRect(...box); if (inner) middle(x, inner, X, b + th / 2); }
     x.strokeStyle = G_(); x.lineWidth = hair(q.D, W * .0036); x.strokeRect(...box); x.strokeStyle = R_(.7); x.lineWidth = hair(q.D, .5); x.strokeRect(A, b, cw, th); x.fillStyle = G_(); for (const [u, v] of [[A, b], [A + cw, b], [A, b + th], [A + cw, b + th]]) star(x, u, v, W * .003, W * .014);
   }
-  if (named) { const t = fitIn(x, it.name, c.room, nh, W * .056, 2); write(x, t, X, b + th + W * .008, 'center'); }
+  if (named) { const t = nameRows(x, it.name, fat, c.room, nh, W * .056, W * L.LEAST, 1.2); write(x, t, X, b + th + W * .008, 'center'); }
 }
 async function things(x, W, H, all, count, q, up) {
   dust(x, W, H, random(q.seed + (up ? 331 : 332))); const top = H * .07, h = H * .86, tw = count ? W * .17 : 0, at = W * .055, bx = at + (tw ? tw + W * .035 : 0);
@@ -107,7 +107,7 @@ async function paintGot(side, got, o) {
   await L.both(x, H, q.up, async (up) => {
     const list = all.length ? all : gifts;
     if (list.length === 1) { // 只有一样：上半是它，下半把字烫满
-      const [it] = list; if (!up) { const s = all.length ? it.name : it.taken ? '已领' : '没领', t = fitIn(x, s, W * .84, H * .62, W * .26, 2); dust(x, W, H, random(q.seed + 352)); arc(x, W, H * .90, H * .075, -1, q.D, 0, 0); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; t.L.forEach((v, i) => foil(x, v, W / 2, H * .43 + (i - (t.L.length - 1) / 2) * t.f * 1.16 + t.f * .36, t.f, q.D)); return; }
+      const [it] = list; if (!up) { const s = all.length ? it.name : it.taken ? '已领' : '没领', t = nameRows(x, s, fat, W * .84, H * .62, W * .26, W * L.LEAST, 1.2); dust(x, W, H, random(q.seed + 352)); arc(x, W, H * .90, H * .075, -1, q.D, 0, 0); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; t.L.forEach((v, i) => foil(x, v, W / 2, H * .43 + (i - (t.L.length - 1) / 2) * t.f * 1.16 + t.f * .36, t.f, q.D)); return; }
       if (all.length) await things(x, W, H, [it.image ? { ...it, name: '' } : it], count, q, up); else await rewards(x, W, H, list, q); return;
     }
     if (all.length) await things(x, W, H, L.halves(all, up, count), up ? count : null, q, up); else await rewards(x, W, H, L.halves(gifts, up), q);

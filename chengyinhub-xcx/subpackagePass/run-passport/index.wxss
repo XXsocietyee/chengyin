@@ -42,6 +42,8 @@
 .rp__acts.is-column .rp__pair .rp__act + .rp__act { margin-left: 16rpx; margin-top: 0; }
 .rp__acts.is-column .rp__pair + .rp__act { margin-left: 0; margin-top: 8rpx; }
 .rp__head.is-on, .rp__wallet.is-on, .rp__btn.is-on { opacity: 1; }
+.rp__acts, .rp__back--on { transition: opacity .3s; }
+.rp__wallet.is-on.is-lifted, .rp__btn.is-on.is-lifted, .rp__back--on.is-lifted, .rp__acts.is-lifted { opacity: .3; pointer-events: none; }   /* 手里拿着一样：跟着书一起暗下去 */
 /* 等票夹：和进场等着的那颗按钮一个样子（subpackageMember/signup 的 .wl-start--wait） */
 .rp__hold { z-index: 48; }
 .rp__hold.is-run { background: #2b2b2e; } /* ds-ok: 同 .wl-start--wait */

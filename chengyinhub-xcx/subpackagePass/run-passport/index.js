@@ -310,7 +310,7 @@ Component({
     },
     onButton() {
       const job = this._job;
-      if (!job || !this.data.btn || this._streak(job)) return;
+      if (!job || !this.data.btn || this.data.lifted || this._streak(job)) return;
       this.fireFeel('press');
       if (job.film) { job.film.press(); return; }
       this.setData({ btn: '' });   // 平页那一套没有合上，直接回去
@@ -321,11 +321,13 @@ Component({
     // 「再走一条线」：故事页说到哪一步了。wait 等着，again 没成
     waiting(op, state) { if (op === 'again' && this.data.asked !== state) this.setData({ asked: state }); },
     onAct(e) {
+      if (this.data.lifted) return;   // 手里拿着一样，这几颗是暗的
       const { type } = e.currentTarget.dataset;
       this.fireFeel('press');
       const { film } = this._job || {};
       if (type === 'share') this._share(this._job); else if (type === 'back' && film) film.press(); else this.fireAct(type === 'back' && this._job && this._job.open ? 'close' : type);
     },
+    onHeld() { const { film } = this._job || {}; if (film && film.holding) film.holding.close(); },
     // 同一本只画一次。画的时候桌面停一停，把手机让给它
     async _share(job) {
       if (!job || this.data.busy) return;
