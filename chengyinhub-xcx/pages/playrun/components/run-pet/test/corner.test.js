@@ -3,7 +3,7 @@ const assert = require('assert'); let T = 0, D = null; const frames = new Map(),
 const im = () => { let s = ''; const o = { width: 240, height: 162 }; Object.defineProperty(o, 'src', { get: () => s, set(v) { s = v; if (v) next.push(() => o.onload && o.onload()); } }); return o; };
 const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
 const cv = { getContext: () => ctx, createImage: im, requestAnimationFrame: f => { frames.set(++id, f); return id; }, cancelAnimationFrame: i => frames.delete(i) };
-global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2 }), getAppBaseInfo: () => ({ fontSizeSetting: 16 }), nextTick: f => next.push(f) }; global.Behavior = d => d; global.Component = d => { D = d; }; require('../index.js');
+global.wx = { createOffscreenCanvas: () => cv, getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2 }), getAppBaseInfo: () => ({ fontSizeSetting: 16 }), nextTick: f => next.push(f) }; global.Behavior = d => d; global.Component = d => { D = d; }; require('../index.js');
 const { layout, setBig } = require('../bubble.js'), { TABLE } = require('../../../core/haptic.js'), { LONG } = require('../demo.js');
 const flush = async () => { while (next.length) next.shift()(); for (let i = 0; i < 4; i++) await null; }, go = async ms => { for (let t = 0; t < ms; t += 16) { T += 16; const l = [...frames.values()]; frames.clear(); l.forEach(f => f(T)); await flush(); } };
 async function make(x) {

@@ -19,7 +19,8 @@
 | run-ground/index.js:41 | `wx.onMemoryWarning` | run-ground | 走时 `off` 同一个函数 | |
 | run-ground/backdrop/bake.js、story/backdrop.js | 烘整屏底图 | 只在烘的时候 | 导完就缩；走了没导完的也缩 | |
 | run-pet/index.js:87 | 头顶那张纸的图 | run-pet | 换一张、走 | 改：都不清 |
-| run-pet/sheets.js、turns.js、tint.js、painter.js | 宠物序列帧、转身拼图、描边、换动作的小画布 | run-pet、run-ground | 换动作就放上一张；走、后台全放 | |
+| run-pet/pool.js | 宠物序列帧，几处共用一份 | run-pet、run-ground | 没有一处在用就放，只留这只的 idle、walk 小图；内存警告时没人用的全放 | 改：各读各的，换一次动作重读一次 |
+| run-pet/sheets.js、turns.js、tint.js、painter.js | 转身拼图、描边、换动作的小画布；序列帧只记自己占着哪几张 | run-pet、run-ground | 换动作、走、后台就不再占着 | |
 | run-pet-mode/sprites.js、words.js、index.js:367 | 影子、相片、立体字、小游戏的骰子 | run-pet-mode | 关掉宠物模式 | |
 | run-points/index.js、engine/dust.js:68 | 光点画布、三张小图 | run-points | 走、分完 | 改：小图不还 |
 | run-ball/index.js:90 | 预先画好的球 | run-ball | 走、恢复完 | 改：不还 |
