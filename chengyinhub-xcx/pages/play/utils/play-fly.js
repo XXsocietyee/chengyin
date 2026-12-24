@@ -90,9 +90,9 @@ function methods() {
       flowWalk.attachRide(this);
       const id = String(this.data.topicId || '');
       if (!id || this._flyFor === id) return;
-      this._flyFor = id; this._flyLayout = null; this._flyImg = ''; this._flyLocal = '';
+      this._flyFor = id; this._flyTold = false; this._flyLayout = null; this._flyImg = ''; this._flyLocal = '';
       const base = this._flyBase || OSS_MAPS;
-      const ready = () => { if (typeof this._maybeLeg === 'function') this._maybeLeg(); };
+      const ready = () => { this._flyTold = true; if (typeof this._maybeLeg === 'function') this._maybeLeg(); };
       // 预览(截图脚本)直接递来本地的同一份清单:开发者工具校验域名时 wx.request 到不了 127.0.0.1,不再退到现算布局
       const pm = this.data.isPreview && this._flyManifest ? RF.layoutFromManifest(JSON.parse(JSON.stringify(this._flyManifest))) : null;
       if (pm) { this._flyLayout = pm; this._flyImg = pm.img ? base + pm.img[this._flyKind()] : ''; this._flyFlat = pm.img && pm.img.flat ? base + pm.img.flat[this._flyKind()] : this._flyImg; this._flyWhy = 'preview manifest'; this._flyPatchKm(); ready(); this._briefBg(); return; }
@@ -126,7 +126,7 @@ function methods() {
           fail: (e) => { this._flyWhy = e && e.errMsg; fallback(); },
         });
       } catch (e) { fallback(); }
-      this._briefBg();
+      if (!(this.data.dice || {}).on) this._briefBg();
     },
     _flyPatchKm() {
       const km = this._routeKm(); const si = this.data.storyIntro;
@@ -183,6 +183,8 @@ function methods() {
       } catch (e) { /* 离屏画布不可用:留外观底色 */ }
     },
     /** 有没有路线可飞 */
+    /** 开了掷骰没有出发页可垫:清单可能还没到 */
+    _flyComing() { return !!(this.data.dice || {}).on && !!(this.data.storyIntro || {}).brief && !!this._flyFor && !this._flyTold && !this._flyReady(); },
     _flyReady() { const L = this._flyLayout; return !this.data.carol && !!(this.data.storyIntro || {}).brief && !!L && !!L.path && L.path.length >= 2; },
     /** 「看路线，出发」之后:有路线就先飞一遍;返回 true = 接管了,done 在「进入第一章」后调 */
     _flyStart(done) {
