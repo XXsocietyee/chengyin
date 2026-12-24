@@ -63,3 +63,6 @@ for w in meta['water']:
     g=lambda a:((a[0]-x0)*KX,(a[1]-y0)*110540);w['p']=pj([g(w['at']),g(w['to'])]).round(4).ravel().tolist()
 open(f'{A}/{key}-{look}.meta.js','w').write('/* '+'© OpenStreetMap 贡献者（ODbL）。proto/run/rmap/make.py 生成 */\n(window.RMAPDATA=window.RMAPDATA||{})["%s-%s"]=%s;\n'%(key,look,json.dumps(meta,ensure_ascii=False,separators=(',',':'))))
 save(f'{T}/{key}-{look}-lit.jpg',lit);save(f'{T}/{key}-{look}-dark.jpg',dark);print('好了',C)
+if not os.environ.get('RMAP_KEEP'):   # 几百兆的中间数据，出完图就删
+    del L,dep,gm,rm
+    for f in(raw,raw+'.lamps',raw+'.cam',bn):os.path.exists(f) and os.remove(f)
