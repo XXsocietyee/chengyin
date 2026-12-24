@@ -57,6 +57,7 @@ function hangmanKit(seg, view) {
     || '';
   return {
     title: s.title || '',
+    prompt: typeof s.prompt === 'string' ? s.prompt : '',
     slots: hangmanSlots(s),
     length: Number.isSafeInteger(s.length) ? s.length : 0,
     blankCount: Number.isSafeInteger(s.blankCount) ? s.blankCount : 0,

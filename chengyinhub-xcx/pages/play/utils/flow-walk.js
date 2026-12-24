@@ -173,6 +173,7 @@ function doneStopCard(n, nodes, mood, mine) {
     k: (n.placeNum != null ? (Number(n.placeNum) > 0 ? '第 ' + Number(n.placeNum) + ' 站 · ' : '') : at >= 0 ? '第 ' + (at + 1) + ' 站 · ' : '') + '已完成',   // 1.06z 复查:与到站半屏、章首清单同一个站号
     name: stripNo(n.name),
     result: skipped ? '已跳过' : noPhoto ? '没拍照，照样算过' : clip60(answer) || '已完成',
+    echo: !skipped && mine && mine.echo ? Object.assign({ station: stripNo(n.name), kind: img ? 'image' : 'text', img, answer: clip60(own) }, mine.echo) : null,
     mine: skipped || same || noPhoto ? '' : clip60(own), mineImg: img, ans: !skipped && !noPhoto && (own && !same || img) ? clip60(answer) : '', same: !skipped && !noPhoto && same,
   }
 }
@@ -324,7 +325,7 @@ function methods() {
       const n = (this.data.nodes || []).filter((x) => x && x.done && sameId(x.chapterId, chapter.id)).length
       const prev = this._flowDone
       this._flowDone = { id: String(chapter.id), n }
-      if (skip || !prev || prev.id !== String(chapter.id) || n <= prev.n) return
+      if (skip || !prev || prev.id !== String(chapter.id) || n <= prev.n || this._quizPin()) return
       this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]
         if (!box || !this.data.chapterFull || !box.node || typeof box.node.scrollTo !== 'function') return

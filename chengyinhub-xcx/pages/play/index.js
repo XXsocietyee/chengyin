@@ -480,7 +480,7 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...diceCover.methods((url, method, data) => req(url, method, data, undefined, true)), ...diceRun.methods(req, { toast: cyToast }), ...dicePlain.methods(req, { toast: cyToast }), ...playOrder.methods, ...playQuiz.methods(), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...playFeedback.methods(), ...feedbackTrack.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...streetKit.methods, ...locHealth.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...diceCover.methods((url, method, data) => req(url, method, data, undefined, true)), ...diceRun.methods(req, { toast: cyToast }), ...dicePlain.methods(req, { toast: cyToast }), ...playOrder.methods, ...playQuiz.methods(req), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...playFeedback.methods(), ...feedbackTrack.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...streetKit.methods, ...locHealth.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {
@@ -4364,7 +4364,7 @@ Page({
     //    已完成的节点就地插入它的手记,顺序才跟作者编排的一致。
     // ⚠️ 也不能再叠一次 chapter.description:它就是块流里首个节点之前那些文字块的投影。
     const blocks = (this.data.chapter && this.data.chapter.blocks) || null;
-    const nodes = this.data.nodes || [];
+    const nodes = this._quizNodes(this.data.nodes || []);
     /* 内嵌玩法(契约 §1.5):作者把它配成「长在故事流里」的 kit,铺成一个 kind:'kit' 段。
        ⚠️ 它必须仍是**一个 .chfull__para** —— measureChapter 用 selectAll('.chfull__para')
        按下标对齐 chapterParas,多一个少一个都让整屏焦点错位(见 WXML 的循环注释)。
@@ -8887,7 +8887,7 @@ Page({
     if (this.data.playKit.show) this.closePlayKit();   // 岔路弹窗也一样:返回 = 先不选,回到故事(同点卡外 .bp__mask)
   },
   closePlayKit() {
-    this._quizShut(); if (this._collapseKitCard()) return; this._stopPlayKitAudio();   // V3-10/53/11:入口卡点开的整屏只收回到卡
+    if (this._quizFold()) return; const still = this._quizNow && this._quizNow.folded && !(this.data.chapterParas || []).some((p) => p.kind === 'kit'); this._quizShut(); if (this._collapseKitCard()) return; this._stopPlayKitAudio();   // V3-10/53/11:入口卡点开的整屏只收回到卡
     if (this._storyOpenNode) {   // 玩家主动退出故事里的玩法:重进不再自动打开
       this._storyOpenNode = false;
       storyResume.patch(this._runSessionScope(), { openNodeId: '' });
@@ -8896,7 +8896,7 @@ Page({
     if (this.data.chapterFull && this.data.advancedPlay.node) {
       if (this.data.playKit.readyForBase) this.continueStoryGame();
       else this.setData({ advancedPlay: { show: false, node: null }, playKit: { show: false, kit: null } });
-      this.openChapterFull();
+      if (!still) this.openChapterFull();
     }
   },
 
@@ -8908,7 +8908,7 @@ Page({
    *  客户端不重推 —— 字段缺失时按 fullscreen,存量模板行为逐字不变。 */
   _inlineKit() {
     const kit = this._kit();
-    return kit.present === 'inline' ? kit : null;
+    return kit.present === 'inline' && !(this._quizLaid && this._quizLaid.id === String(this._playKitNodeId)) ? kit : null;
   },
 
   /** 服务端在照片回执里给了 AI 参考分,就把它挂到这个节点上。

@@ -21,6 +21,8 @@ Component({
     detached() { this._up = false; this._turn = (this._turn || 0) + 1; this._free(); },
   },
   methods: {
+    /** 行首圆记号此刻在屏上的位置，题里的成品图收进它 */
+    spot(cb) { this.createSelectorQuery().select('.ec__m').boundingClientRect((r) => cb(r && r.width > 0 ? r : null)).exec(); },
     _sync() {
       if (!this._up) return;
       const p = this.properties;

@@ -14,7 +14,7 @@ function clock() { let now = 0, L = []; return { now: () => now, after(ms, fn) {
 /** 故事页在支线里做的事只有这些：run 回来就重新过一遍 sideKit */
 function page(kind, side, look) {
   const clk = clock(), P = { clk, got: [], done: [], bad: 0, run: Object.assign(run(), { side: Object.assign({ title: '纸条上的规矩', tries: 0, done: false, reply: null, question: Q[kind] }, side) }) };
-  const env = world({ load: (d) => load(/\/q-(?!shell)[a-z]+$/.test(d) ? SH + '/ph' : /\/run-pet$/.test(d) ? SH + '/pet-ph' : d), before(i) { i._qsClock = clk; }, measure: () => ({ left: 0, top: 0, width: 334, height: 64 }) });
+  const env = world({ load: (d) => load(/\/q-(?!shell)[a-z]+$/.test(d) ? SH + '/ph' : /\/run-pet$/.test(d) ? SH + '/pet-ph' : d), before(i) { i._qsClock = clk; }, measure: (i, sel) => ({ left: 0, top: 0, width: 334, height: sel === '.qs__words' ? 21 : 64 }) });
   const props = () => ({ show: true, look: look || 'paper', pal: 'default', pet: 'mian', reduced: false, run: P.run, data: { kit: C.sideKit(P.run), stop: 0, checkFail: P.bad, hintOn: false, hints: [], from: [] } });
   const s = P.s = env.mount(SH, props(), { act: (e) => P.got.push(e.detail), done: (e) => P.done.push(e.detail), feel() {} });
   P.back = (x) => { P.run = Object.assign({}, P.run, { side: Object.assign({}, P.run.side, x) }); s.setProps(props()); }; P.lost = () => { P.bad += 1; s.setProps(props()); };

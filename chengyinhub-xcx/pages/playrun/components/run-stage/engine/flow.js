@@ -16,7 +16,7 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // 老 iOS 没
 const NOTE = {
   slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成',
 };
-const TO_PAGE = ['kitaction', 'up', 'fallback', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
+const TO_PAGE = ['kitaction', 'ink', 'read', 'up', 'fallback', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
 const SHOWS_STAT = ['story', 'quiz'];
 
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
@@ -154,6 +154,7 @@ function fail(s, job, res) {
 
 const quit = (s) => Object.assign(s, { step: 'leave', back: true, feels: [] });
 const endQuiz = (s) => { s.dirty = true; home(s); };
+const shutQuiz = (s) => { if (s.scene === 'quiz' && s.step !== 'leave') { s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } }); endQuiz(s); } };
 const afterSolo = (s) => {
   go(s, 'read', { step: 'text' }); // 故事页讲结局：照讲，或者换成 lines 里最后一屏放不下的那几段。讲完说一声 ending-bottom
 };
@@ -172,7 +173,7 @@ const DONE = {
   'run-points'(s) { if (s.scene === 'points' && s.run.stat) home(s); },
   'run-ball'(s) { if (s.scene !== 'ball' || s.back) return; if (s.run.zero.length) s.dirty = true; else home(s); },
   'q-shell'(s, d) {
-    if (s.scene !== 'quiz' || s.step === 'leave') return;
+    if (s.scene !== 'quiz' || s.step) return;
     s.tell.push({ type: 'question-done', payload: { stop: s.quiz.stop, ...d } });
     s.dirty = true;
     s.step = 'leave'; // 成品图飞回故事里，飞完再拆
@@ -195,7 +196,8 @@ const ACT = {
   // 问了一句：这一句带不带东西由服务器说
   'pet.ask': (s, p) => send(s, 'ask', { stop: p.stop, i: p.i }),
   refresh: (s) => { s.dirty = true; },
-  close: (s) => { if (s.scene === 'quiz' && s.step !== 'leave') { s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } }); endQuiz(s); } },
+  close: (s) => { if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
+  gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'card'); },
   'pet.tap': (s) => { if (s.scene === 'story' && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
 };
@@ -216,7 +218,8 @@ const PAGE = {
     go(s, 'quiz', { quiz: p, feels: [] });
   },
   'question-update'(s, p) { if (s.scene === 'quiz') s.quiz = { ...s.quiz, ...p }; },
-  'question-close': (s) => ACT.close(s),
+  'question-close': (s) => shutQuiz(s),
+  'question-back': (s) => ACT.close(s),
   stopped: (s) => { s.dirty = true; }, // 走完一站、答错、看了提示：现有接口改过这一局，重读
   'pet-open': (s) => ACT['pet.tap'](s),
   'mid-seen'(s) { if (s.scene === 'story' && s.run.canRoll === 'mid') s.tell.push({ type: 'pet-say', payload: { text: s.run.say.mid } }); },
@@ -254,6 +257,7 @@ const PRESS = {
 const TICK = {
   notice: (s) => { s.notice = null; },
   leave: (s) => (s.back ? landed(s) : home(s)),
+  gone: (s) => shutQuiz(s),
   feel: (s) => { s.feels = s.feels.slice(1); },
   stuck: (s, t) => { s.broken = { ...s.broken, [t.part]: true }; },
   home: (s) => home(s),
@@ -307,7 +311,7 @@ function settle(s) {
   if (!s.run || s.away) return;
   const { broken: b, run } = s;
   if (b['run-feel']) s.feels = [];
-  if (s.scene === 'quiz' && s.step !== 'leave' && b['q-shell']) {
+  if (s.scene === 'quiz' && !s.step && b['q-shell']) {
     s.tell.push({ type: 'question-fallback', payload: { stop: s.quiz.stop } });
     endQuiz(s);
   }
