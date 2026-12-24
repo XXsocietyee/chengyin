@@ -165,7 +165,7 @@ test('第一章前的路线地图：从出现到「进入第一章」能按共 4
     assert.ok(end.pin.every((p) => p.on), '有站没点亮'); assert.ok(old.T_END > 7000, '别处用的时间线变了')
   }
   const wxml = src('pages/playkit/components/route-fly/index.wxml'); assert.match(wxml, /<view wx:if="\{\{!\(card && card\.quick\)\}\}" class="op2__black/, '先黑一下'); assert.match(wxml, /<block wx:if="\{\{!\(card && card\.quick\)\}\}">\s*<view class="m3cloud /, '云比掷骰那屏亮，会亮一下')
-  assert.match(src('pages/play/utils/play-fly.js'), /card: \{ quick: !!this\.data\.dice\.on, city/); assert.equal((src('pages/play/utils/play-fly.js').match(/quick:/g) || []).length, 1, '章间的骑行也变快了')
+  assert.match(src('pages/play/utils/play-fly.js'), /card: \{ quick: !!\(this\.data\.dice \|\| \{\}\)\.on, city/); assert.equal((src('pages/play/utils/play-fly.js').match(/quick:/g) || []).length, 1, '章间的骑行也变快了')
 })
 test('地图真挂上：第一帧相机就在位，4 秒内能按', async (t) => {
   const { component } = require('./mount.js'), RF = require('../../../pages/play/utils/route-fly.js'), t0 = Date.now()
