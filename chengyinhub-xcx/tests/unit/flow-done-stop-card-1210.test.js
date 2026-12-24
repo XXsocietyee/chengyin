@@ -17,7 +17,7 @@ const nodes = [
 
 test('卡面:第 N 站 · 已完成 + 结果;编号按整条路线,站名去掉手写序号', () => {
   const a = flowWalk.doneStopCard(nodes[0], nodes, 'dusk');
-  assert.deepEqual(a, { kind: 'stopdone', nodeId: 11, mood: 'dusk', k: '第 1 站 · 已完成', name: '红砖街角', result: '已完成', mine: '', mineImg: '', ans: '', same: false });
+  assert.deepEqual(a, { kind: 'stopdone', nodeId: 11, mood: 'dusk', k: '第 1 站 · 已完成', name: '红砖街角', result: '已完成', mine: '', mineImg: '', ans: '', same: false, echo: null });
   const b = flowWalk.doneStopCard(nodes[1], nodes, '');
   assert.equal(b.k, '第 2 站 · 已完成');
   assert.equal(b.result, '西爱咸斯路', '完成后服务端下发的那句,去掉首尾空白和换行');

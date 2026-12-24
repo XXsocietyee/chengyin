@@ -1,0 +1,224 @@
+diff --git a/chengyinhub-xcx/pages/play/index.js b/chengyinhub-xcx/pages/play/index.js
+index dfce1ef39..3b68c6a32 100644
+--- a/chengyinhub-xcx/pages/play/index.js
++++ b/chengyinhub-xcx/pages/play/index.js
+@@ -5024,6 +5024,7 @@ Page({
+   },
+   onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
+   showChapterGate() {
++    if (this._diceOpening()) return;   // 开局没掷完就回了故事：直接看到开头那几段和那颗骰子，不盖门
+     const chapter = this.data.chapter || {};
+     if (!chapter.id || chapter.ending || (this.data.chapterGate.show && this.data.chapterGate.endOnly)) return; if (this._chapterEndFirst(() => this.showChapterGate())) return;   // z27 西安:完成屏还在屏上时再铺一次(同页重读)不拿下一章的门盖掉它   // 结局章不弹开场门:它不是路线的第 N 章;routes16 五轮:「第 N 章完成」先单独放,点了再放门
+     const gateScope = JSON.stringify(this._runSessionScope());
+diff --git a/chengyinhub-xcx/pages/play/index.wxml b/chengyinhub-xcx/pages/play/index.wxml
+index b9538bab1..9ec806780 100644
+--- a/chengyinhub-xcx/pages/play/index.wxml
++++ b/chengyinhub-xcx/pages/play/index.wxml
+@@ -357,8 +357,8 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
+                 aria-role="button" aria-label="{{o.n}}，{{o.t}}" aria-disabled="{{item.busy}}" hover-class="cy-pressed" hover-stay-time="80"><text class="chfull__choice-n">{{o.n}}</text><text class="chfull__choice-t cy-story-hand">{{o.t}}</text></view>
+         </view>
+         <!-- 正文段:说话人(who)画在左侧页边、与首行齐平,不拼「某某：」;有配音的台词下面一行「▶︎ 0:08」,改了信任跟一句「X会记住这件事」—— 都在同一个 .chfull__para 里 -->
+-        <story-die wx:elif="{{dice.mid && dice.mid.at === index && item.kind === 'text'}}" show="{{true}}" look="{{dice.look}}" pal="{{dice.pal}}" reduced="{{reducedMotion}}" data="{{dice.mid.d}}" bind:act="onDiceAct" bind:feel="onDiceFeel" /><block wx:else><view wx:if="{{item.who}}" class="chfull__who" data-i="{{item.i}}" catchtap="openCastCard" aria-role="{{item.whoId ? 'button' : 'text'}}" aria-label="{{item.who}}" hover-class="{{item.whoId ? 'cy-pressed' : 'none'}}" hover-stay-time="80">{{item.who}}</view><text class="chfull__cond" wx:if="{{item.cond}}">{{item.cond}}</text><block wx:if="{{item.chars}}"><text wx:for="{{item.chars}}" wx:for-item="c" wx:key="k" class="tfx__c {{c.raw ? 'is-raw' : ''}}" style="--i:{{c.i}};--r:{{c.r}};--dx:{{c.dx}}px;--dy:{{c.dy}}px;--w:{{c.w}}" aria-hidden="true">{{c.ch}}</text></block><block wx:else><text wx:if="{{item.drop}}" class="chfull__drop" aria-hidden="true">{{item.drop}}</text>{{item.drop ? item.rest : item.text}}</block><text wx:if="{{item.chars}}" class="tfx__sr">{{item.text}}</text><view wx:if="{{item.voice}}" class="chfull__vrow" data-i="{{item.i}}" catchtap="playCastLine" aria-role="button" aria-label="播放这一句{{item.dur ? '，' + item.dur : ''}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="play" size="20" /><text wx:if="{{item.dur}}" class="chfull__vrow-t">{{item.dur}}</text></view><view wx:if="{{item.remember}}" class="chfull__remember">{{item.remember}}</view></block>
+-      </view><story-die wx:if="{{dice.mid && dice.mid.at === index && item.kind !== 'text'}}" show="{{true}}" look="{{dice.look}}" pal="{{dice.pal}}" reduced="{{reducedMotion}}" data="{{dice.mid.d}}" bind:act="onDiceAct" bind:feel="onDiceFeel" /><view wx:if="{{dice.side && dice.side.at === index}}" class="dice-side" catchtap="noop"><story-side show="{{true}}" look="{{dice.look}}" pal="{{dice.pal}}" reduced="{{reducedMotion}}" run="{{dice.run}}" data="{{dice.side.d}}" bind:act="onDiceAct" bind:feel="onDiceFeel" /></view><block wx:if="{{dice.plain}}"><include src="dice-plain.wxml" /></block></view></block><!-- proto/read-r7b 原型 first.after(cr):路线清单挂在第一段的下一项上、排在循环体第一个(段落 view 之前),屏上紧跟第一段;一项仍一个 .chfull__para -->
++        <story-die wx:elif="{{dice.mid && dice.mid.at === index && item.kind === 'text'}}" class="dice-mid" show="{{true}}" look="{{dice.look}}" pal="{{dice.pal}}" reduced="{{reducedMotion}}" data="{{dice.mid.d}}" bind:act="onDiceAct" bind:feel="onDiceFeel" /><block wx:else><view wx:if="{{item.who}}" class="chfull__who" data-i="{{item.i}}" catchtap="openCastCard" aria-role="{{item.whoId ? 'button' : 'text'}}" aria-label="{{item.who}}" hover-class="{{item.whoId ? 'cy-pressed' : 'none'}}" hover-stay-time="80">{{item.who}}</view><text class="chfull__cond" wx:if="{{item.cond}}">{{item.cond}}</text><block wx:if="{{item.chars}}"><text wx:for="{{item.chars}}" wx:for-item="c" wx:key="k" class="tfx__c {{c.raw ? 'is-raw' : ''}}" style="--i:{{c.i}};--r:{{c.r}};--dx:{{c.dx}}px;--dy:{{c.dy}}px;--w:{{c.w}}" aria-hidden="true">{{c.ch}}</text></block><block wx:else><text wx:if="{{item.drop}}" class="chfull__drop" aria-hidden="true">{{item.drop}}</text>{{item.drop ? item.rest : item.text}}</block><text wx:if="{{item.chars}}" class="tfx__sr">{{item.text}}</text><view wx:if="{{item.voice}}" class="chfull__vrow" data-i="{{item.i}}" catchtap="playCastLine" aria-role="button" aria-label="播放这一句{{item.dur ? '，' + item.dur : ''}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="play" size="20" /><text wx:if="{{item.dur}}" class="chfull__vrow-t">{{item.dur}}</text></view><view wx:if="{{item.remember}}" class="chfull__remember">{{item.remember}}</view></block>
++      </view><story-die wx:if="{{dice.mid && dice.mid.at === index && item.kind !== 'text'}}" class="dice-mid" show="{{true}}" look="{{dice.look}}" pal="{{dice.pal}}" reduced="{{reducedMotion}}" data="{{dice.mid.d}}" bind:act="onDiceAct" bind:feel="onDiceFeel" /><view wx:if="{{dice.side && dice.side.at === index}}" class="dice-side" catchtap="noop"><story-side show="{{true}}" look="{{dice.look}}" pal="{{dice.pal}}" reduced="{{reducedMotion}}" run="{{dice.run}}" data="{{dice.side.d}}" bind:act="onDiceAct" bind:feel="onDiceFeel" /></view><block wx:if="{{dice.plain}}"><include src="dice-plain.wxml" /></block></view></block><!-- proto/read-r7b 原型 first.after(cr):路线清单挂在第一段的下一项上、排在循环体第一个(段落 view 之前),屏上紧跟第一段;一项仍一个 .chfull__para -->
+       <!-- 2026-11-24 业主:故事流里除了「我已到达」和答题确认不留按钮。章末 / 玩完 = 点屏幕继续(onStoryTap),不出「继续探索 / 继续故事」 -->
+       <!-- E2 页脚(2026-11-21 业主「字压在一起」):跟在章末流里,不再钉在屏底压住最后一段 -->
+       <view class="ch-li" list-item><view class="chfull__runfoot" wx:if="{{cast.on && cast.footer}}" aria-hidden="true">{{cast.footer}}</view><story-die wx:if="{{dice.end && allDone && !chapter.ending && chapterParas.length <= paraLimit}}" show="{{true}}" look="{{dice.look}}" pal="{{dice.pal}}" reduced="{{reducedMotion}}" data="{{dice.end}}" bind:act="onDiceAct" bind:feel="onDiceFeel" /><block wx:if="{{dice.plain && chapterParas.length <= paraLimit}}"><include src="dice-plain.wxml" /></block>
+diff --git a/chengyinhub-xcx/pages/play/utils/dice-cover.js b/chengyinhub-xcx/pages/play/utils/dice-cover.js
+index 4976a63c8..43c01b8b2 100644
+--- a/chengyinhub-xcx/pages/play/utils/dice-cover.js
++++ b/chengyinhub-xcx/pages/play/utils/dice-cover.js
+@@ -57,13 +57,13 @@ const methods = (send) => ({
+     // 这台手机没记到读到哪一段（换了手机）：落到这一章最后做完的那一站，后面接着的就是没读的；一站都没做就从章首读。落位仍走 _resumeStory
+     const last = (this.data.nodes || []).filter((n) => n.done && String(n.chapterId) === here).pop()
+     if (last && (!pos || String(pos.chapterId) !== here)) storyResume.patch(scope, { pos: { chapterId: here, i: 0, nodeId: String(last.nodeId) } })
+-    this._diceBack = true
++    this._diceResume = true
+     this.startStoryIntro()
+   },
+   /** 从「接着上次」进来的不再飞一遍路线 */
+   _diceDirect() {
+-    if (!this._diceBack) return false
+-    this._diceBack = false
++    if (!this._diceResume) return false
++    this._diceResume = false
+     if (this.data.storyIntro.bg) this.setData({ 'storyIntro.bg': '' })
+     return true
+   },
+diff --git a/chengyinhub-xcx/pages/play/utils/dice-run.js b/chengyinhub-xcx/pages/play/utils/dice-run.js
+index 3006f6f82..b4798da5e 100644
+--- a/chengyinhub-xcx/pages/play/utils/dice-run.js
++++ b/chengyinhub-xcx/pages/play/utils/dice-run.js
+@@ -5,6 +5,7 @@ const PF = require('./page-fall.js')
+ const { skyOn } = require('./story-sky.js')
+ const { current } = require('../../../utils/pet-choice.js')
+ const finishShown = require('./finish-shown.js')
++const seat = require('./dice-seat.js')
+ const plain = require('./dice-plain.js')
+ const cover = require('./dice-cover.js')
+ const storyContinuous = require('./story-continuous.js')
+@@ -108,9 +109,27 @@ function methods(req, tools) {
+   _diceBack() {
+     const d = this.data.dice
+     if (!d.on || !d.ready || !this._diceStage || ['boot', 'story', 'read', 'off'].includes(d.scene)) return false
++    this._diceCalm = true   // 开局按返回才第一次铺正文：直接给字，不演翻章
+     this._diceTell('back')
++    this._diceCalm = false
++    if (d.scene === 'open' || d.scene === 'points') this._diceSeat(0)
+     return true
+   },
++  /** 开局、分点按返回：正文这时才铺，铺好了量第一站前面那颗，告诉总控骰子缩到哪。那一页正在立起来，量到的换回立直以后的位置 */
++  _diceSeat(n) {
++    const again = () => { if (n < 12 && this._diceStage && !this._playDisposed) setTimeout(() => this._diceSeat(n + 1), 16) }
++    const c = this.selectComponent('.dice-mid'), { h: H, hz, f, scene } = this.data.dice
++    if (scene !== 'open' && scene !== 'points') return
++    if (!c || !c.seat) { again(); return }
++    this.createSelectorQuery().select('.chfull__stage').boundingClientRect((p) => c.seat((r) => {
++      const at = p && r && seat.rest(r, p, { H, hz, f })
++      if (!at) { again(); return }
++      if (at.y < H * 0.75 || n > 8) { this._diceTell('back-at', { from: at }); return }
++      // 第一站前面的话超过一屏：往下挪到看得见那颗，再量一次
++      this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, scrollOffset: true }, (q) => { if (q && q.node && q.node.scrollTo) q.node.scrollTo({ top: (q.scrollTop || 0) + at.y - H * 0.55, animated: false }) }).exec(() => { n = Math.max(n, 7); again() })
++    })).exec()
++  },
++  _diceOpening() { return !!this._dice && this._dice.opening() },
+   _diceTell(name, payload) {
+     if (name === 'ending-bottom') storyContinuous.markSeen(this._runSessionScope(), 'dice-tale')   // 讲完了，重进不再讲
+     if (this._diceStage) this._diceStage.tell(name, payload)
+@@ -118,7 +137,7 @@ function methods(req, tools) {
+   _dicePage() {
+     return {
+       tell: (name, payload) => this._diceTell(name, payload),
+-      lay: () => { clearTimeout(this._diceLate); this._diceFresh = true; this.openChapterFull() },
++      lay: () => { clearTimeout(this._diceLate); this._diceFresh = !this._diceCalm; this._diceCalm = false; this.openChapterFull() },
+       paras: () => this.data.chapterParas || [],
+       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
+       chapterId: () => (this.data.chapter || {}).id,
+diff --git a/chengyinhub-xcx/pages/play/utils/dice-seat.js b/chengyinhub-xcx/pages/play/utils/dice-seat.js
+new file mode 100644
+index 000000000..0b46fa7bf
+--- /dev/null
++++ b/chengyinhub-xcx/pages/play/utils/dice-seat.js
+@@ -0,0 +1,13 @@
++'use strict'
++// 那一页倒着、正在立起来的时候量到的位置，换回立直以后的位置。变形的式子和 page-fall.wxs 是同一条：底边不动，离底边 d 的一行按透视缩到 hz 那边。
++// rest(骰子的框, 那一页的框, {H, hz, f}) → {x, y, w}；w 固定 68rpx。量不出来是 null
++function rest(r, page, { H, hz, f }, W = page.width) {
++  const line = (d, a) => { const s = f / (f + d * Math.sin(a)); return { y: hz + (H - hz - d * Math.cos(a)) * s, s } }
++  const solve = (g, lo, hi) => { const up = g(hi) > g(lo); for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if ((g(m) < 0) === up) lo = m; else hi = m } return (lo + hi) / 2 }
++  if (!(r.width > 0) || !(H > 0)) return null
++  const a = page.top < 0.5 ? 0 : solve((q) => line(H, q).y - page.top, 0, Math.PI / 2), w = W * 68 / 750
++  const at = (y) => solve((q) => line(q, a).y - y, -0.6 * f, 2 * H), top = at(r.top), low = at(r.top + r.height), d = (top + low) / 2, near = line(low, a).s, far = line(top, a).s
++  const flat = (x, out) => W / 2 + (x - W / 2) / (out ? near : far), R = r.left + r.width   // 框的左右边落在近的那条边还是远的那条边
++  return { x: (flat(r.left, r.left < W / 2) + flat(R, R > W / 2)) / 2 - w / 2, y: H - d - w / 2, w }
++}
++module.exports = { rest }
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js b/chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js
+index 1df066aec..f361177b8 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js
++++ b/chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js
+@@ -230,6 +230,7 @@ const PAGE = {
+     else if (s.scene === 'quiz') ACT.close(s);
+     else if (!IDLE.includes(s.scene) && s.step !== 'leave') quit(s);
+   },
++  'back-at'(s, { from }) { if (s.back && (s.scene === 'open' || s.scene === 'points')) s.from = from; }, // 正文刚铺好，第一站前面那颗量到了
+   act: (s, p) => send(s, p.op, p.args), // 故事页自己的几件：hint {stop}、item {do, stop}
+ };
+ 
+@@ -278,7 +279,8 @@ const ON = {
+     if (again && s.run && mark(s.run, again) === again.mark) send(s, again.op, again.args);
+   },
+   act(s, { name, payload }) {
+-    if (s.back && name !== 'keep') return; // 正往回走，手上的不算
++    if (name === 'keep' && payload && payload.part) { s.kept = { ...s.kept, [payload.part]: payload.state }; return; } // 分点拨到哪、恢复球撞了几下
++    if (s.back && name !== 'keep' && !(name === 'roll' || name === 'start')) return; // 正往回走，手上的不算；已经扔出去、还没来得及问的那一掷照问
+     if (TO_PAGE.includes(name)) s.tell.push({ type: name, payload: payload || {} });
+     else if (s.run && has(ACT, name)) ACT[name](s, payload || {});
+   },
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js b/chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js
+index 60ad48720..0340d349c 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js
++++ b/chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js
+@@ -105,15 +105,16 @@ function timers(s) {
+ function parts(s) {
+   const { scene, step, run, broken: b } = s;
+   const list = [];
++  const kept = (k) => (s.kept && s.kept[k] ? { kept: s.kept[k] } : {});
+   const put = (name, data, more) => { if (!b[name]) list.push({ name, data: data || {}, ...more }); };
+   if (scene === 'open') {
+     put('run-duel', { kind: FIRST });
+     put('run-open', { step: step === 'after' ? 'after' : run.start || (s.flight && s.flight.op === 'start') ? 'roll' : 'lead' });
+   } else if (scene === 'points') {
+     put('run-duel', { kind: FIRST });
+-    put('run-points');
++    put('run-points', kept('points'));
+   } else if (scene === 'duel') put('run-duel', { kind: s.kind, from: s.from });
+-  else if (scene === 'ball') { put('run-ball'); put('run-pet'); } else if (scene === 'quiz') put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' });
++  else if (scene === 'ball') { put('run-ball', kept('ball')); put('run-pet'); } else if (scene === 'quiz') put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' });
+   else if (scene === 'pet') put('run-pet-mode');
+   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed });
+   else if (scene === 'card') put('run-card');
+@@ -126,7 +127,7 @@ function parts(s) {
+ function view(s) {
+   const list = s.run && s.scene !== 'off' && !sent(s) ? parts(s) : [];
+   const f = focus(s);
+-  list.forEach((p) => { p.data = { ...p.data, focus: f, ...(s.back ? { back: true } : null) }; });
++  list.forEach((p) => { p.data = { ...p.data, focus: f, ...(s.back ? { back: true } : null), ...(s.back && s.from ? { from: s.from } : null) }; });
+   return {
+     scene: s.scene, step: s.step, kind: s.kind, focus: f, parts: list, still: s.run ? still(s) : null, notice: s.notice,
+     pet: s.lock || s.pet, wait: !!s.flight || (!s.run && !!s.reading), fails: s.fails, why: s.why, timers: timers(s),
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml b/chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml
+index e7d0ff7fb..9cff73880 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml
++++ b/chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml
+@@ -1,4 +1,4 @@
+-<view class="rs {{back ? 'is-back' : ''}}" style="{{vars}}">
++<view class="rs {{back && !d['run-duel'] && !d['run-ball'] ? 'is-back' : ''}}" style="{{vars}}">
+   <run-duel wx:if="{{d['run-duel']}}" id="run-duel" data-part="run-duel" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" data="{{d['run-duel']}}" result="{{run}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+   <run-open wx:if="{{d['run-open']}}" id="run-open" data-part="run-open" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" data="{{d['run-open']}}" geo="{{d['run-open'].geo}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+   <run-points wx:if="{{d['run-points']}}" id="run-points" data-part="run-points" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{who}}" reduced="{{reduced}}" run="{{run}}" data="{{d['run-points']}}" geo="{{d['run-points'].geo}}" bind:act="onAct" bind:done="onDone" bind:feel="onFeel" bind:cue="onCue" bind:overflow="onOverflow" />
+diff --git a/chengyinhub-xcx/pages/playrun/components/story-die/index.js b/chengyinhub-xcx/pages/playrun/components/story-die/index.js
+index d0f7e1821..7f6aaa066 100644
+--- a/chengyinhub-xcx/pages/playrun/components/story-die/index.js
++++ b/chengyinhub-xcx/pages/playrun/components/story-die/index.js
+@@ -123,6 +123,9 @@ Component({
+       this._plan();
+     },
+ 
++    /** 这颗现在在屏上哪 */
++    seat(cb) { this.createSelectorQuery().select('.sd__die').boundingClientRect((r) => cb(this._live ? r : null)).exec(); },
++
+     /* ---------- 点 ---------- */
+     onOpen() { this._open(); },
+     /* 滑到底停稳时由页面调，和点一下一样，只认一次 */
+diff --git a/chengyinhub-xcx/pages/playrun/story/host.js b/chengyinhub-xcx/pages/playrun/story/host.js
+index e90c9343f..2de1fe128 100644
+--- a/chengyinhub-xcx/pages/playrun/story/host.js
++++ b/chengyinhub-xcx/pages/playrun/story/host.js
+@@ -29,6 +29,7 @@ function createHost({ set, page }) {
+     if (run.canRoll === 'mid') page.spot(at);   // 掷完还在这里
+     const draw = (kind, text) => {
+       const d = die.fromRun(run, { kind, text });
++      if (d && d.state === 'opening' && opening !== kind) return { ...d, state: 'idle' };   // 还没答要不要重掷就回来了：那颗要在，点了接着问
+       return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;
+     };
+     const gate = place.gateAt(run, paras);   // 开局没掷完就回了故事：小骰子摆在第一站前，后面的先不出
+@@ -48,7 +49,7 @@ function createHost({ set, page }) {
+     if (scene !== 'quiz') asking = false;
+     step = v.step;
+     if (scene === 'boot') return;
+-    opening = scene === 'duel' ? v.kind : '';
++    opening = scene === 'duel' ? v.kind : scene === 'open' || scene === 'points' ? 'start' : '';
+     const flat = DOWN.includes(scene) && step !== 'leave';
+     if (flat && !down) { down = true; fall('down'); }
+     const first = !ready && !flat;
+@@ -88,6 +89,8 @@ function createHost({ set, page }) {
+     run(next) { run = next; paint(); },
+     page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },
+     paint,
++    /** 开局、分点还没走完 */
++    opening: () => !!run && run.enabled && ['START', 'POINTS'].includes(run.phase),
+     /** 主线的一站是第几站：现在该去的，或者走过的。这一份状态里没有就是 0 */
+     stopOf(nodeId) {
+       if (!run || !run.enabled) return 0;

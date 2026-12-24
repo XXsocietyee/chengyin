@@ -7,6 +7,7 @@ const RUN = path.resolve(__dirname, '../../pages/playrun');
 const store = {};
 const went = [];
 let backs = 0;
+global.getCurrentPages = () => [{ data: { lookCity: 'a.jpg', wfxKind: 'pour', wfxDots: [{ i: 0 }] } }, {}];
 global.wx = {
   getStorageSync: (k) => store[k],
   setStorageSync: (k, v) => { store[k] = v; },
@@ -62,6 +63,7 @@ test('过去接着演，演完自己回来，整份状态带回故事页', () =>
   const { page, log, state } = enter();
   assert.deepEqual(log, [['start', { topicId: 7, state }]]);
   assert.equal(page.data.bg, '#B08C62');
+  assert.deepEqual(page.data.story, { img: 'a.jpg', kind: 'pour', dots: [{ i: 0 }] });
   const n = backs;
   page.onView({ detail: { scene: 'boot' } });
   page.onView({ detail: { scene: 'duel' } });
@@ -77,6 +79,14 @@ test('玩家自己按返回，故事页知道是半路走的', () => {
   const { page, log } = enter();
   page.onUnload();
   assert.deepEqual(log.slice(1), [['stop'], ['back', 'now', true]]);
+});
+
+test('页面收了以后总控才说的话，照样到故事页，不报错', () => {
+  const { page, log } = enter();
+  page.onUnload();
+  page.onStagePage({ detail: { type: 'run' } });
+  page.onStagePage({ detail: { type: 'leave' } });
+  assert.deepEqual(log.slice(3), [['page', 'run'], ['page', 'leave']]);
 });
 
 test('画面还没好就返回：任务要收掉，再开一次还能进', () => {

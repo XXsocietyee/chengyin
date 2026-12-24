@@ -12,14 +12,13 @@ let def; global.Component = (d) => { def = d }; global.wx = { getWindowInfo: () 
 const H = 800, FH = 260, Y0 = 1000, LOOKS = demo.looks
 const pic = (o) => Object.assign({ id: 'c1-0', src: 'a.jpg', alt: '', seen: false, h: 0 }, o)
 
-/** WebView:真 index.js + 真 reveal.wxs,数每个盖层节点的 setStyle */
+/** WebView:真 index.js + 真 reveal.wxs,数每扇窗、窗里每张图的 setStyle */
 function web(props, o) {
-  const w = wxs(), S = { top: 0, writes: 0, raf: [], anim: [], dead: false }
+  const w = wxs(), S = { top: 0, writes: 0, wins: 0, raf: [], anim: [], dead: false }
   const rect = () => ({ top: Y0 - S.top, height: FH })
   const root = { _s: {}, getState() { return this._s }, getBoundingClientRect: rect }
-  const el = () => ({ setStyle(s) { S.writes += 1; S.last = s.transform } })
-  const nine = Array.from({ length: 9 }, el), one = [el()]
-  const owner = { selectAllComponents: (s) => (c.data.open ? [] : s === '.sp__sl' ? (c.data.plate ? [] : nine) : c.data.plate ? one : []), requestAnimationFrame: (f) => S.raf.push(f), callMethod: (n) => c[n]() }
+  const els = (s) => c.data.wins.map(() => ({ setStyle(o) { S.writes += 1; if (s === '.sp__w') { S.wins += 1; S.last = o.transform } } }))
+  const owner = { selectAllComponents: (s) => (c.data.open ? [] : els(s)), requestAnimationFrame: (f) => S.raf.push(f), callMethod: (n) => c[n]() }
   let was
   const q = (get) => () => { const x = { select: () => x, fields: () => x, boundingClientRect: () => x, exec: (cb) => cb([get()]) }; return x }
   const c = RT.make(def, {
@@ -55,6 +54,7 @@ function skyline(props) {
 }
 const acts = (c, t) => c.log.events.filter((e) => e[0] === 'act' && e[1].type === t).length
 const dones = (c) => c.log.events.filter((e) => e[0] === 'done').length
+const num = (s) => +/translateY\((-?[\d.]+)px\)/.exec(s)[1]
 const at = (r) => Y0 - r * H   // 框顶落在屏高 r 处的滚动位置
 
 test('进度:84% 处开始、48% 处揭满,任意顺序喂都只增不减', () => {
@@ -69,38 +69,39 @@ test('三份式子逐点一致:model / WXS / worklet', () => {
     const p = M.reveal(y, H)
     assert.equal(w.reveal(y, H), p)
     const g = { top: W.shared(0), y0: W.shared(y), H: W.shared(H), h: W.shared(FH), p: W.shared(0), fin: W.shared(0) }
-    assert.equal(SKY.plateUpdater(g, -1, (f) => f, () => {})().transform, 'translateY(' + (p * -100).toFixed(2) + '%)')
-    for (let i = 0; i < 9; i += 1) {
-      assert.ok(Math.abs(w.slat(p, i) - M.slat(p, i)) < 1e-12)
-      assert.equal(SKY.plateUpdater(g, i, (f) => f, () => {})().transform, 'scaleY(' + (1 - M.slat(p, i)).toFixed(4) + ')')
+    const d = M.drift(y, FH, H)
+    assert.ok(Math.abs(w.drift(y, FH, H) - d) < 1e-9)
+    for (const [k, band] of [['soft', 0.35], ['flat', 0], ['melt', 0.6], ['slat', -1]]) for (let i = 0; i < (k === 'slat' ? 9 : 1); i += 1) {
+      const t = M.shift(k, p, i, FH)
+      assert.ok(Math.abs(w.slat(p, i) - M.slat(p, i)) < 1e-12); assert.ok(Math.abs(w.shift(k, p, i, FH) - t) < 1e-9)
+      assert.ok(Math.abs(num(SKY.winUpdater(g, band, i, false, (f) => f, () => {})().transform) - t) < 0.006, k + ' 窗')
+      assert.ok(Math.abs(num(SKY.winUpdater(g, band, i, true, (f) => f, () => {})().transform) - (d - t)) < 0.006, k + ' 图')
     }
-    assert.equal(SKY.driftUpdater(g)().transform, 'translateY(' + M.drift(y, FH, H).toFixed(1) + 'px)')
+    assert.equal(SKY.driftUpdater(g)().transform, 'translateY(' + d.toFixed(2) + 'px)')
   }
 })
 
-test('盖板平移 = 原型遮罩:星尘、末世、纸本每个高度的露出程度一样', () => {
+test('取景窗平移 = 原型遮罩:四种边每个高度的露出程度一样', () => {
+  const cl = (v) => M.clamp(v, 0, 1)
   for (let p = 0; p <= 1.0001; p += 0.05) {
-    for (let u = 0; u <= 1.0001; u += 0.05) {   // u = 离框底的高度
-      const down = 1 - u + p * (1 + D.BAND.soft)   // 盖板坐标(从板顶往下,框高为 1)
-      const alpha = 1 - M.clamp((down - 1) / D.BAND.soft, 0, 1)
-      const proto = M.clamp((u - (p * 1.35 - 0.35)) / 0.35, 0, 1)
-      assert.ok(Math.abs(alpha - proto) < 1e-6)
+    for (let u = 0; u <= 1.0001; u += 0.05) {   // u = 离框底的高度;框高按 1 算
+      const deep = (k) => 1 - u - M.shift(k, p, 0, 1)   // 这一点在窗里离窗顶多深
+      assert.ok(Math.abs(cl(deep('soft') / 0.35) - (1 - cl((u - (p * 1.35 - 0.35)) / 0.35))) < 1e-6, '星尘')
+      if (Math.abs(u - p) > 1e-6) assert.equal(deep('flat') > 0, u < p, '纸本')
     }
-    for (let x = 0; x <= 1; x += 0.1) {
-      const bottom = 1 + D.BAND.melt * D.wave(x) - p * (1 + D.BAND.melt)
-      assert.ok(Math.abs(M.clamp(1 - bottom, 0, 1) - M.clamp(p * 1.6 - D.wave(x) * 0.6, 0, 1)) < 1e-9)
-    }
+    for (let x = 0; x <= 1; x += 0.1) assert.ok(Math.abs(cl(1 - M.shift('melt', p, 0, 1) - 0.6 * D.wave(x)) - cl(p * 1.6 - D.wave(x) * 0.6)) < 1e-9, '末世')
+    for (let i = 0; i < 9; i += 1) { const cell = FH / 9; assert.ok(Math.abs((cell + 1 - M.shift('slat', p, i, FH)) - cl(p * 1.8 - i / 9 * 0.8) * (cell + 1)) < 1e-9, '城市') }
   }
   for (let x = 0; x <= 1; x += 0.01) assert.ok(D.wave(x) >= 0 && D.wave(x) <= 1)
-  assert.equal(D.BAND.flat, 0)
+  assert.equal(M.BAND.flat, 0)
   assert.deepEqual(LOOKS.map(D.edge), ['soft', 'flat', 'melt', 'slat'])
 })
 
 for (const look of LOOKS) {
   test('WebView ' + look + ':只增不减;揭满后来回 200 次一次样式都不写,也不 setData', () => {
     const { c, S } = web({ look }); S.near(true)
-    S.scroll(at(0.7)); const half = S.last, n = S.writes; assert.ok(n > 0)
-    S.scroll(at(0.8)); S.scroll(at(0.75)); assert.equal(S.last, half); assert.equal(S.writes, n, '往回滑不写')
+    S.scroll(at(0.7)); const half = S.last, n = S.wins; assert.ok(n > 0)
+    S.scroll(at(0.8)); S.scroll(at(0.75)); assert.equal(S.last, half); assert.equal(S.wins, n, '往回滑窗不写(窗里的图跟着底下那张慢慢挪)')
     const sd = c.log.setData; S.scroll(at(0.65)); S.scroll(at(0.6)); assert.equal(c.log.setData, sd, '揭的过程不 setData')
     c.onLoad(); S.scroll(at(0.4)); assert.equal(c.data.open, true)
     const w = S.writes, d = c.log.setData
@@ -109,9 +110,9 @@ for (const look of LOOKS) {
     S.near(false); S.near(true); S.scroll(at(0.9)); assert.equal(S.writes, w); assert.equal(c.data.open, true)
     assert.equal(acts(c, 'pic-seen'), 1); assert.equal(dones(c), 1)
   })
-  test('Skyline ' + look + ':只增不减;揭满后来回 200 次盖层一次都不写,也不 setData', () => {
+  test('Skyline ' + look + ':只增不减;揭满后来回 200 次窗一次都不写,也不 setData', () => {
     const { c, S } = skyline({ look }); S.link(); S.near(true)
-    const sel = look === 'cyber' ? '.sp__sl--0' : '.sp__pl'
+    const sel = '.sp__w--0'
     S.scroll(at(0.7)); const half = S.last[sel]
     S.scroll(at(0.8)); assert.equal(S.last[sel], half)
     c.onLoad(); S.scroll(at(0.4)); assert.equal(c.data.open, true)
@@ -134,8 +135,9 @@ test('图卸了再装:不重盖、不重报;框高不变', () => {
 test('揭到一半卸图 / 离屏 / 换外观,回来接着原来的进度', () => {
   const { c, S } = web(); S.near(true); S.scroll(at(0.6)); const half = S.last
   c.set({ data: pic({ src: '' }) }); S.near(false); S.scroll(at(2)); S.near(true); S.scroll(at(0.8)); assert.equal(S.last, half)
-  const k = skyline(); k.S.link(); k.S.near(true); k.S.scroll(at(0.6)); const h2 = k.S.last['.sp__pl']
-  k.S.scroll(at(0.8)); k.c.set({ look: 'paper' }); assert.equal(k.S.last['.sp__pl'], h2)
+  const k = skyline(); k.S.link(); k.S.near(true); k.S.scroll(at(0.6)); const h2 = k.S.last['.sp__w--0']
+  k.S.scroll(at(0.8)); k.c.set({ look: 'paper' }); const p = (t, band) => (1 - num(t) / FH) / (1 + band)   // 边宽不一样,比的是进度
+  assert.ok(Math.abs(p(k.S.last['.sp__w--0'], 0) - p(h2, 0.35)) < 1e-3); assert.ok(p(h2, 0.35) > 0.5)
 })
 test('看过的:一进来就是揭开的,不接驱动、不再报', () => {
   const { c, S } = web({ data: pic({ seen: true }) }); S.near(true); c.onLoad(); S.scroll(at(0.6))
@@ -144,7 +146,7 @@ test('看过的:一进来就是揭开的,不接驱动、不再报', () => {
 test('图没到就揭满:等图到了才报看过', () => {
   const { c, S } = web(); S.near(true); S.scroll(at(0.3)); assert.equal(acts(c, 'pic-seen'), 0); c.onLoad(); assert.equal(acts(c, 'pic-seen'), 1); assert.equal(dones(c), 1)
 })
-test('加载失败:盖层收起、报一次、不算看过;换了地址再试', () => {
+test('加载失败:窗收起、报一次、不算看过;换了地址再试', () => {
   const { c, S } = web(); S.near(true); c.onError()
   assert.equal(c.data.open, true); assert.equal(c.data.fail, true); assert.equal(acts(c, 'pic-fail'), 1); assert.equal(acts(c, 'pic-seen'), 0); assert.equal(dones(c), 1)
   c.set({ data: pic({ src: 'b.jpg' }) }); assert.equal(c.data.fail, false); assert.equal(c.data.open, true); c.onLoad(); assert.equal(acts(c, 'pic-seen'), 1); assert.equal(dones(c), 1)
@@ -164,7 +166,7 @@ test('图走得慢:时间线只挂一次,两头位移对得上;半路开减弱�
   const t = M.timeline(200, FH, H); assert.equal(t.start, 0); assert.ok(Math.abs(t.from - M.drift(200, FH, H)) < 1e-9)
   c.set({ reduced: true }); assert.equal(S.cleared, sel)
 })
-test('Skyline 没接线:不留盖层', () => { const { c, S } = skyline(); S.near(true); assert.equal(c.data.open, true) })
+test('Skyline 没接线:直接露出来', () => { const { c, S } = skyline(); S.near(true); assert.equal(c.data.open, true) })
 test('settle:滑到底了直接揭完', () => { const { c, S } = web(); S.near(true); c.onLoad(); S.scroll(at(0.7)); c.settle(); assert.equal(c.data.open, true); assert.equal(acts(c, 'pic-seen'), 1) })
 test('换一张图:从头揭', () => { const { c, S } = web(); S.near(true); S.scroll(at(0.3)); S.top = at(0.9); c.set({ data: pic({ id: 'c1-1' }) }); assert.equal(c.data.open, false); S.scroll(at(0.3)); assert.equal(c.data.open, true) })
 test('detached:观察器断开', () => { const { c, S } = web(); S.near(true); c.detach(); assert.equal(S.dead, true); const n = c.log.setData; c._onFull(); assert.equal(c.log.setData, n) })
@@ -173,7 +175,7 @@ test('数据缺字段不抛;宠物名由外面给', () => {
   const w = wxs(); assert.equal(w.label({ alt: '{pet}趴在柜台上' }, '豆芽'), '豆芽趴在柜台上'); assert.equal(w.label(null, ''), '章节配图')
   assert.equal(Object.keys(demo.states).length, 6)
 })
-test('盖层底色和故事页 --lk-bg 一致', () => {
+test('底色和故事页 --lk-bg 一致', () => {
   const css = fs.readFileSync(path.join(DIR, '../../../play/look-tokens.wxss'), 'utf8'), BG = require(path.join(DIR, '../../skins/table.js')).table || require(path.join(DIR, '../../skins/table.js'))
   Object.keys(BG).forEach((l) => Object.keys(BG[l]).forEach((p) => assert.match(css, new RegExp('\\.look--' + l + '\\.look-palette--' + p + ',[^\\n]*--lk-bg:' + BG[l][p].bg + ';', 'i'))))
 })

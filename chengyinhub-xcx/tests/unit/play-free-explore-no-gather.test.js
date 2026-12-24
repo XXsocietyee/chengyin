@@ -8,7 +8,7 @@ const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
 const js = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8')
-const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
+const wxml = require('../lib/play-wxml').playWxml()
 
 test('集合屏在 freeEntry 时不显示', () => {
   const m = wxml.match(/<view class="leadgather" wx:if="\{\{([^}]*)\}\}">/)

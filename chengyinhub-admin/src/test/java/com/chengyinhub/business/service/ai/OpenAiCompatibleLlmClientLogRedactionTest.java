@@ -84,4 +84,19 @@ class OpenAiCompatibleLlmClientLogRedactionTest {
         assertNoLeak(thrown);
         assertTrue(thrown.getMessage().contains("phase=parse"));
     }
+
+    @Test
+    void 模型名被拒时日志写出用的是哪个名字() throws Exception {
+        OpenAiCompatibleLlmClient client = clientReturning(400, "{\"error\":\"Model Not Exist " + SECRET + "\"}");
+        assertNoLeak(assertThrows(RuntimeException.class, () -> client.chat("sys", "user")));
+        assertTrue(logs.list.stream().anyMatch(e -> e.getFormattedMessage().contains("先核对模型名")
+                && e.getFormattedMessage().contains("model=qwen-plus") && e.getFormattedMessage().contains("httpStatus=400")));
+    }
+
+    @Test
+    void 别的失败不提模型名() throws Exception {
+        OpenAiCompatibleLlmClient client = clientReturning(503, "{}");
+        assertThrows(RuntimeException.class, () -> client.chat("sys", "user"));
+        assertTrue(logs.list.stream().noneMatch(e -> e.getFormattedMessage().contains("先核对模型名")));
+    }
 }

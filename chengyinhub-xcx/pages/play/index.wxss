@@ -2679,6 +2679,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull__para.is-reading { text-decoration: underline; text-decoration-color: rgba(var(--lk-a-rgb, 255, 255, 255), .55); text-decoration-thickness: 3rpx; text-underline-offset: 12rpx; } /* ds-ok 原型定值 */
 
 .chfull.is-gated .chfull__scroll { visibility: hidden; }
+.chfull.is-wait .chfull__stage, .chfull.is-wait .fx-story__hd { visibility: hidden; } /* 先后没走到正文：故事页不露（utils/play-order.js） */
 
 .chfull.is-proto { background-color: var(--lk-bg, #000); } /* ds-ok: 外观底色兜底 */
 .play--sky { --xm-bf: none; } /* Q81a:圣诞颂歌站卡 .xnx 底色不透明,模糊看不见;Skyline 列表行里的背景模糊快滑后整个故事流图层不画 */
@@ -2720,12 +2721,54 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .fin-pane.is-all .fsec__h{ display:block; }
 .play--sky .fin-pane .frow{ padding:18rpx 31rpx; }
 /* 掷骰总控:压过故事流(106)和返回钮,低于地图(108)。读正文时只有它自己的按钮接手指 */
-.dice-stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 107; pointer-events: none; }
+.dice-stage { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 107; pointer-events: none; }
 .dice-stage.is-on { pointer-events: auto; }
-.dice-stage.is-hid { visibility: hidden; pointer-events: none; }
+.dice-stage.is-back { opacity: 0; pointer-events: none; transition: opacity .6s ease; }
+.dice-stage.is-hid { visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .25s, visibility 0s .25s; }
+/* 掷骰的主题:宠物的进出、顶栏。数值照网页 run.css:29,64、stage.css:12、site/pet.css、site/hands.css:55-57,148,160 */
+.dice-stage.is-game { transform: scale(.62); transform-origin: calc(100% - 12px) calc(100% - 10px); transition: transform .35s linear; } /* ds-ok 网页 .pt.is-game,以它脚边为准 */
+.dice-ghost { position: fixed; right: -4px; bottom: 10px; z-index: 106; width: 135px; height: 143px; pointer-events: none; background-size: 800% 400%; background-position: 57.14% 33.33%; transform-origin: 88% 100%; } /* ds-ok 待机第 13 格,大小同 run-pet 的角落 */
+.dice-shade { position: absolute; left: 0; right: 0; top: 0; height: 190px; z-index: 1; pointer-events: none; transition: opacity .36s; } /* ds-ok 网页 .st-shade */
+.is-dz .fx-story__compass, .is-dz .radar__fold, .is-dz .hud2, .is-dz .fx-story__acts { opacity: 0; pointer-events: none; transition: var(--cy-tr-press), opacity .25s; }
+.fx-story__hd.is-dz .fx-story__t { visibility: hidden; } /* 上面那一条接着显示，同一个位置 */
+.fx-story__hd.is-pt { visibility: hidden; } /* 宠物模式用 .dice-bar 那一条，同一个位置，直接换，不叠着淡 */
+.fx-story__chr.is-none { display: none; }
+.dice-obj { position: absolute; right: 12px; top: 50%; width: 84px; height: 84px; margin-top: -42px; pointer-events: none; } /* ds-ok 网页 .nx__obj */
+.dice-bar { bottom: auto; z-index: 108; background: none; pointer-events: none; } /* ds-ok 宠物模式的顶栏,只有按钮接手指 */
+.dice-bar .fx-story__acts { margin-left: auto; pointer-events: auto; }
+.chfull.dice-bar .compass__dial, .chfull.dice-bar .fx-story__act { background: var(--pop); }
+.chfull.dice-bar .fx-story__act { position: relative; border-radius: var(--r); }
+.chfull.dice-bar .is-word { width: auto; padding: 0 31rpx; font-size: 29rpx; font-weight: 600; } /* ds-ok 网页 .pm-st:15px、左右 16 */
+/* 看上去 81rpx，手指按 88rpx；「故事」那颗更宽，按满整颗 */
+.dice-bar .fx-story__act::after { content: ''; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); }
+.dice-bar .fx-story__act.is-word::after { width: 100%; }
+.dice-ic { width: 38rpx; height: 38rpx; } /* ds-ok 同 .ptb-bag */
+/* 纸本的红印:罗盘下面那一行,站多了自己叠起来;正文从印下面才露(网页 stage.css:16-18) */
+.dice-seals { position: absolute; left: 76px; right: 16px; height: 22px; margin-top: 46px; display: flex; pointer-events: none; }
+.fx-story__hd.is-kit .dice-seals { display: none; }
+.dice-seal { flex: 0 1 26px; min-width: 0; height: 22px; opacity: .92; transform: rotate(-8deg); transform-origin: 11px 50%; }
+.dice-seal image { display: block; width: 22px; height: 22px; }
+.has-seals .chfull__scroll.st-scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - 135rpx), transparent); mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - 135rpx), transparent); } /* ds-ok 渐隐遮罩，#000 只当不透明用 */
+.play--sky .chfull.is-proto.has-seals .chfull__cap { height: calc(var(--rt) + 34px); background: linear-gradient(rgba(var(--lk-bg-rgb), 1) var(--rt), rgba(var(--lk-bg-rgb), 0)); }
+/* 纸本:章名不加粗,这一章要走的几站直接写在纸上(网页 base.html:2190、run.css:75) */
+.play.look-dice.look--paper .chfull.is-proto .chh__k, .play.look-dice.look--paper .chfull.is-proto .chh__t { font-weight: 400; }
+.play.look-dice.look--paper.look-palette--default .chfull.is-proto .fx-story__act { background: rgba(var(--lk-ink-rgb), .11); } /* ds-ok 乌金笺是深纸，顶栏的圆钮跟着深（网页并排量的） */
+.play.look-dice .chfull.is-proto .theme-gpill { font-family: sans-serif; } /* 网页 .gpill 四套都用界面字 */
+.play.look-dice.look--paper .chfull.is-proto .ch-route { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */
 .dice-lost { position: fixed; left: var(--cy-space-4); right: var(--cy-space-4); z-index: 107; }
+.dice-front { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; } /* 按钮版的开局：排在正文前面 */
 .dplain { margin: var(--cy-space-6) 0; }
 .dplain__n { margin: 0 var(--cy-space-6) var(--cy-space-4); text-align: center; font-size: var(--cy-type-data-2xl); line-height: 1.2; font-weight: 700; color: var(--lk-ink, var(--cy-color-text-primary)); }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */
 .chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; } /* 揭开就是它的进场，不再跟着正文变淡（网页 run.css:33） */
+/* 掷骰那一页：顶栏后面的淡影（网页 stage.css:12）；Skyline 两头由 story-veil 盖；从地面立起来的新一页，底和顶栏一直在，标题跟着页面立（stage.css:8-11） */
+.play--reduced-motion .dice-shade { transition: none; }
+.chfull.is-proto.is-edge .chfull__scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); } /* ds-ok 遮罩只看透明度；两道边现量，网页 stage.css:17 */
+.dice-veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; }
+.play--sky .chfull.is-proto.is-edge .chfull__cap, .play--sky .chfull.is-proto.is-edge .chfull__stage::after { display: none; }
+.chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
+.chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }
+/* ===== 掷骰:故事里掉心,这一页抖一下(网页 feel.js:46) ===== */
+@keyframes dq-a{0%{transform:none}12.6%{transform:translate(-15.4rpx,-4.6rpx)}26.6%{transform:translate(13.1rpx,-3.9rpx)}42.5%{transform:translate(-8.5rpx,-2.5rpx)}61.6%{transform:translate(4.6rpx,-1.4rpx)}100%{transform:none}}@keyframes dq-b{0%{transform:none}12.6%{transform:translate(-15.4rpx,-4.6rpx)}26.6%{transform:translate(13.1rpx,-3.9rpx)}42.5%{transform:translate(-8.5rpx,-2.5rpx)}61.6%{transform:translate(4.6rpx,-1.4rpx)}100%{transform:none}}
+.chfull__para.is-readch .tfx__c { text-decoration: inherit; } /* 掷骰的主题：逐字出的段念到时也划线，一个字一格接不到段上的那条 */
