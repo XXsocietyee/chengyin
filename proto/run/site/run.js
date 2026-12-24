@@ -4921,6 +4921,7 @@ const BOOK2 = (() => {
     return {g, draw, M, cards, lines: tex(B.L), desk: tex(B.desk), front: null, tex, off() { const e = g.getExtension('WEBGL_lose_context'); e && e.loseContext(); }}; }
 
   function shoot(E_, B, F, D, o) { const {g, draw, M} = E_, {W, H, E, sw, sh} = B.Z, q = o.q, a = mx(180, K.LIFT, q) * RAD, P = K.pose(o.v, a, B.Z), ca = Math.cos(a), sa = Math.sin(a), V = P.R[2], uA = new Float32Array(8), uQ = new Float32Array(4); B.pics.forEach((c, i) => { uA.set([c.x - W / 2, c.y - o.slip[i] * W, c.w / 2, c.h / 2], i * 4); uQ.set([Math.cos(c.r), Math.sin(c.r)], i * 2); });
+    /* 标题等书翻开再出 */ const hd = g.canvas.parentNode && g.canvas.parentNode.querySelector('.bk-n'); if (hd) hd.style.opacity = o.title;
     g.viewport(0, 0, g.canvas.width, g.canvas.height); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE);
     const sc = mx(F.s0, F.s, o.v), see = (y, z) => { z = Math.max(.25, Math.abs(z)); return [-V[0] / z / 1.5, -y / z / 1.5, 0]; }, u = {uS: [0, 0, 1, 0], uM: P.M, uV: [sw / 2, sh / 2, K.eye, sc], uC: [mx(F.shut[0], F.open[0], o.v), mx(F.shut[1], F.open[1], o.v) + o.dy * sh], uB: [W / 2, H, E, W * .03], uA, uQ, uO: [ca, sa, sm(.7, 1, q), 1 - sm(.93, 1, q)], uW: [o.sweep, o.shine, o.flow, o.edge], uZ: [g.canvas.width, g.canvas.height], uK: [1, .30, 0, o.seal == null ? BOOK2.ghost ? 0 : 1 : o.seal], uC0: B.tint, uSt: [SEAL.x * W - W / 2, SEAL.y * H, SEAL.r * W], uN: o.show}, lo = {...u, uF: [1, 1, 0], uF_low: 1, uVd: see(V[1], V[2])}, hi = {...u, uF: [-1, ca, sa], uF_low: 0, uVd: see(V[1] * ca - V[2] * sa, V[1] * sa + V[2] * ca)};
     draw('desk', M.desk, lo, E_.desk); const half = (k, up) => { draw('side', M.shell, {...k, uI: [0, 0, 0]}); draw('plate', M.plate, k); draw('side', M.block, {...k, uI: [1, 1, 1]}); if (up) draw('out', M.out, k); draw('page', M.page, k, E_.lines); }; draw('plate', M.spine, lo); half(lo);
@@ -4929,9 +4930,9 @@ const BOOK2 = (() => {
 
   /* 翻开，3.3 秒：像从闸机里吐出来——先快，顿一下，再推到位，光同时从封面上扫过去；边上一圈灯亮一瞬；掀开，到底轻轻一卡；两张卡从口子插进去，贴纸按上；光从起点流到终点；亮带走一遍，停住。
      印：BOOK2.ghost 开着就是还没盖，那里只有一圈细虚线。结尾要盖的时候给 seal 0 → 1，再让 sweep 走过去，它就亮起来 */
-  const rest = {q: 1, v: 1, dy: 0, sweep: 3, shine: 0, flow: 1.2, edge: 1, slip: [0, 0], show: [1, 1], pop: 1}, u01 = (t, a, b) => cl((t - a) / (b - a)), out = u => 1 - Math.pow(1 - u, 3), io = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2, bell = (t, a, w) => Math.exp(-(((t - a) / w) ** 2));
+  const rest = {q: 1, v: 1, dy: 0, sweep: 3, shine: 0, flow: 1.2, edge: 1, slip: [0, 0], show: [1, 1], pop: 1, title: 1}, u01 = (t, a, b) => cl((t - a) / (b - a)), out = u => 1 - Math.pow(1 - u, 3), io = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2, bell = (t, a, w) => Math.exp(-(((t - a) / w) ** 2));
   const at = t => { const s1 = out(u01(t, -90, 190)), s2 = out(u01(t, 230, 470)), q = io(u01(t, 520, 1330)), z = t - 1330, late = t > 1100, b = u01(t, 1790, 2060) - 1; return {q: q + (z > 0 ? -.022 * Math.exp(-z / 75) * Math.sin(z / 34) : 0), v: io(u01(t, 470, 1360)), dy: .50 * (1 - s1 * .66 - s2 * .34), edge: .30 + .70 * sm(240, 560, t) + .8 * bell(t, 560, 130) + .45 * bell(t, 1400, 120), sweep: late ? mx(-1.15, 1.35, u01(t, 2050, 3050)) : t > 760 ? -1.15 : mx(-.70, .95, u01(t, 40, 740)), shine: late ? sm(2050, 2160, t) * (1 - sm(2840, 3050, t)) : 1 - sm(600, 740, t),
-    flow: mx(-.05, 1.2, u01(t, 1420, 2450)), slip: [.14 * (1 - out(u01(t, 1290, 1620))), .14 * (1 - out(u01(t, 1430, 1760)))], show: [sm(1290, 1370, t), sm(1430, 1510, t)], pop: b <= -1 ? 0 : 1 + 2.2 * b * b * b + 1.2 * b * b}; };
+    flow: mx(-.05, 1.2, u01(t, 1420, 2450)), slip: [.14 * (1 - out(u01(t, 1290, 1620))), .14 * (1 - out(u01(t, 1430, 1760)))], show: [sm(1290, 1370, t), sm(1430, 1510, t)], title: sm(1330, 1620, t), pop: b <= -1 ? 0 : 1 + 2.2 * b * b * b + 1.2 * b * b}; };
   BOOK2.look.cyber = {paint, engine, shoot, at, rest, long: 3300};
 })();
 
