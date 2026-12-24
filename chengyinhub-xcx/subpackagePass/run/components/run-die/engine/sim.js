@@ -173,7 +173,8 @@ function heft(o) {
   const one = () => {   // 走一格
     px.set(x); at++;
     if (mode === 'push' || mode === 'twist') {
-      mode === 'twist' ? tip(x, l, left) : l.q ? serve(x, l, left) : push(x, l.v, l.w, left); if (--left) return; for (let i = 0; i < 2000 && !P.best; i++) seek(P, 0);   // 再慢也要算完一把才松手
+      if (left) { mode === 'twist' ? tip(x, l, left) : l.q ? serve(x, l, left) : push(x, l.v, l.w, left); if (--left) return; }   // 减到 0 就停在这儿：后面要是报错，再进来也不许接着往下减，不然 skip 出不来
+      for (let i = 0; i < 2000 && !P.best; i++) seek(P, 0);   // 再慢也要算完一把才松手
      
       const b = P.best || {...judge0, x0: P.base.slice()}; at0 = at; log.tried += P.tried; mode = mode === 'twist' ? 'plan' : 'fly'; take(b); x.set(live.x); P = null; return;
     }
