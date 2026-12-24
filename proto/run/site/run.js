@@ -1598,9 +1598,9 @@ const BUDDY = (() => {
   }
   /* 正文（没有就是那张成品）到哪一行为止。按排版算，不量还在动的样子 */
   const floor = x => { const l = x.txt.lastElementChild; if (l) return Math.min(732, x.txt.offsetTop + l.offsetTop + l.offsetHeight); const v = x.out && (x.out.style.transform.match(/-?[\d.]+(?:e-?\d+)?/g) || []).map(Number); return v && v.length > 2 ? x.o.at.y + v[1] + x.o.at.h * v[2] : 560; };
-  /* 站在「继续」右边时气泡放哪，和 App 同一份数（390×844）：右边离屏幕 35，最宽 327，下沿离屏幕底 120，放不下往下挪、最低 104，最多两行；还放不下这句就不说 */
-  const SAY = {pad: 11, fs: 15, lh: 20, py: 7, max: 327, at: 120, low: 104};
-  const place = (t, y) => { const a = WRAP.lines(t, (SAY.max - SAY.pad * 2) / SAY.fs - .2), b = Math.min(SAY.at, 844 - y - 3 - a.length * SAY.lh - SAY.py * 2); return a.length > 2 || b < SAY.low ? null : {t: a.join('\n'), b: Math.floor(b)}; };
+  /* 站在「继续」右边时气泡放哪，和 App 同一份数（390×844）：右边离屏幕 35，最宽 327，下沿离屏幕底 120，放不下往下挪、最低 104，离正文至少 6，最多两行；还放不下这句就不说 */
+  const SAY = {pad: 14, fs: 14, lh: 19.6, py: 6, max: 327, at: 120, low: 104};
+  const place = (t, y) => { const a = WRAP.lines(t, (SAY.max - SAY.pad * 2) / SAY.fs), b = Math.min(SAY.at, 844 - y - 6 - a.length * SAY.lh - SAY.py * 2); return a.length > 2 || b < SAY.low ? null : {t: a.join('\n'), b: Math.floor(b)}; };
   function good(first) {
     const p = P(), x = X(); if (!p || !x) return; clearTimeout(bt); clearTimeout(out); p.el.querySelector('.pt__bub').classList.remove('on');
     /* 连线、选图一直站在「继续」右边；别的题站在它上面，回复长、上面没地方，也站到右边 */
