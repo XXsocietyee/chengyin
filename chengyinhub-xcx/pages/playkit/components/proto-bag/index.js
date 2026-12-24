@@ -65,6 +65,7 @@ function carolSlots(carol, city) {
   }
   return list;
 }
+const dropKey = (v) => (v.text || '') + '|' + toList(v.badges).map((b) => b.code || b.name).join();
 if (typeof Component === 'function') Component({
   options: { multipleSlots: true },
   behaviors: [reducedMotionBehavior, pressOriginBehavior],
@@ -104,7 +105,13 @@ if (typeof Component === 'function') Component({
       this.setData({ dice, diceCls: dice ? ' is-dice look-dice pb--' + dice : '', inkA: ink(false), inkB: ink(true) });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
-    drop(v) { if (v) this._dropIn(v); else this._dropOut(); },
+    /* 页面别处一变也会把同一枚再递一遍:在场的不重落。站的小收藏还在飞,等它进了背包再出 */
+    drop(v) {
+      this._dropHold = v && this.data.fly ? v : null;
+      if (!v) { this._dropOut(); return; }
+      if (this._dropHold || (this.data.badge && !this.data.badge.out && this._dropKey === dropKey(v))) return;
+      this._dropIn(v);
+    },
     carol() { this.setData({ bag: this.data.bag }); },   /* 圣诞颂歌六格变了:按同一个 bag 观察器重算格子 */
     'tab, tabs': function (tab, tabs) {
       const i = Math.max(0, toList(tabs).findIndex((t) => t && t.key === tab));
@@ -259,7 +266,7 @@ if (typeof Component === 'function') Component({
     },
     /* 徽章那一条:小收藏的落下、盖印、缩进背包和到站飞入同一套时刻;停多久由玩家定 */
     _dropIn(v) {
-      clearTimeout(this._dropT);
+      clearTimeout(this._dropT); this._dropKey = dropKey(v);
       const b = toList(v.badges)[0] || {}, look = this.data.lookClass, m = stampModel([{ id: b.code || 'badge', name: b.name, done: true }], look, ''), r = m.rows[0];
       const list = m.hidden ? [] : [{ key: r.key, fam: m.fam, pinStyle: m.pinStyle, pinIc: m.pinIc, name: r.name, pic: '', sky: r.sky || '', no: '', city: '', line: '' }], rm = this.data.reducedMotion;
       this.setData({ badge: { text: v.text || '', pal: lookPalette(look), list, on: rm, out: false, phase: rm ? 'marked' : 'drop', to: '', paper: m.fam === 'paper' ? sheetUrl(358, 132, 11, look) : '' } });
@@ -279,7 +286,11 @@ if (typeof Component === 'function') Component({
     },
     onDropOpen() { this.triggerEvent('dropopen'); },
     onDropNext() { this.triggerEvent('dropnext'); },
-    _flyEnd() { if (this._attached) this.setData({ fly: null, flyPhase: 'drop', flyTo: '' }); },
+    _flyEnd() {
+      if (!this._attached) return;
+      this.setData({ fly: null, flyPhase: 'drop', flyTo: '' });
+      const v = this._dropHold; this._dropHold = null; if (v) this._dropIn(v);
+    },
   },
   lifetimes: {
     attached() {
