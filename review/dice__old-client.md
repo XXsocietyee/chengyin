@@ -1,5 +1,9 @@
-分支：dice/old-client　提交：2984ba0ae79a58aacd044480ddb02671464291d1　PR：#754
-结论：**改完再合**。产品代码是对的，只差一行：它自己新加的那条测试是红的。另外要和 #753 一起进，或者排在 #753 后面。
+分支：dice/old-client　提交：5e6fb8b8b（头一遍审的是 2984ba0ae）　PR：#754
+结论：**可以合**，但要和 #753 一起进，或者排在 #753 后面（见第 2 条）。
+
+**5e6fb8b8b 又验了一遍**：第 1 条照着改了。和 `feat/dice-run` 9f2bfd1b9 试合并没有冲突，`DiceRunWiringTest` 23 条、`DiceRunRuntimeTest` 40 条全过。另外只改了日志里一个逗号。
+
+下面是头一遍（2984ba0ae）的记录。
 
 合并：和 `feat/dice-run` d04a53b98 试合并，没有冲突。
 
@@ -11,7 +15,7 @@
 
 没跑：`*IT` 和真库的（不起数据库）、`RaceFuzzTest`、`RaceSabotageTest`、真机老版本。
 
-### 1. [重要] 新加的测试自己就是红的
+### 1. [重要，已改] 新加的测试自己就是红的
 - 位置：`chengyinhub-admin/src/test/java/com/chengyinhub/business/dicerun/DiceRunWiringTest.java:330`
 - 触发：跑 `DiceRunWiringTest`，`anOldClientThatNeverRolledWalksTheWholeRunWithoutDice` 报空指针：`ServiceException.getData()` 是 null。
 - 为什么：`DR_OFF` 走 `castCoded`（`TopicRouteRuntimeServiceImpl.java:4760`），错误码放在 `detailMessage` 里，不在 `data` 里。

@@ -15,7 +15,8 @@ async function one(root) {
     p.setData = function (q, cb) { raw.call(p, q, () => { look(); if (cb) cb() }) }
     p.loadData(true); await ms(250); if (p.data.storyIntro.show) p.setData({ 'storyIntro.brief': true })
     await act(p, w); await ms(300)
-    out.push({ name, seq: rows.map((r) => r.l), times: rows.map((r) => r.l + '@' + r.at).join(' '), paras: p.data.chapterParas.map((x) => x.text || x.kind).join('|'), order: p.data.order })
+    const end = Date.now() - t0, seen = rows.filter((r, i) => r.l !== '空底' && (i + 1 < rows.length ? rows[i + 1].at : end) - r.at >= 60).map((r) => r.l)   // 一闪就过（不到 60 毫秒）的和空底不算
+    out.push({ name, seq: seen.filter((l, i) => l !== seen[i - 1]), times: rows.map((r) => r.l + '@' + r.at).join(' '), paras: p.data.chapterParas.map((x) => x.text || x.kind).join('|'), order: p.data.order })
     const store = w.kept(); w.close(); return { store, user: w.user }
   }
   const start = async (p) => { if (p.data.storyIntro.show) p.startStoryIntro(); await ms(700) }
