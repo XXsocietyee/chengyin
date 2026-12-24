@@ -130,6 +130,7 @@ function parts(s) {
   else if (scene === 'ball') { put('run-ball', bump); put('run-pet'); } else if (scene === 'quiz') {
     put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' || step === 'back' });
     if (step === 'ball') { put('run-ball', bump); put('run-pet'); }
+    if (step === 'leave' && !s.back && !playing(s) && run.stat && !quiet(run)) put('run-pet'); // 成品图往回飞，它同时回到角落里（网页 run.css:25）；掉心、拼星还在演就等演完，同屏不多开一块画布
   }
   else if (scene === 'pet') put('run-pet-mode');
   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed });

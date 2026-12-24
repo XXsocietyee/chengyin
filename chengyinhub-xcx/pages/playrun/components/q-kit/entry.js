@@ -60,7 +60,7 @@ function stroke(c, p, col, w) {
 const NOH = '，。、；：？！）」』》”’…—,.;:?!)';
 
 // 外壳给的几段字和位置 → 一个字一个字的位置。
-// from：[{ text, x, y, w, h?, z 字号, lh 行高, f? 字体, weight?, col?, a? }]，x y w h 是那一段在屏幕上的框，页面像素。
+// from：[{ text, x, y, w, h?, z 字号, lh 行高, ls? 字距, f? 字体, weight?, col?, a? }]，x y w h 是那一段在屏幕上的框，页面像素。
 // o：top、bottom 只收整屏里这一段的字（卷出去的不要），limit 最多几个字，从后往前留
 function chars(c, from, C, opt) {
   const o = Object.assign({ top: 96, bottom: 840, limit: 500 }, opt);
@@ -73,6 +73,7 @@ function chars(c, from, C, opt) {
     const z = p.z || 17;
     const lh = p.lh || z * 1.8;
     const w = p.w || 1e9;
+    const gap = p.ls || 0;   // 正文的字距
     const f = p.f || `${p.weight || 400} ${z}px ${C.face}`;
     let x = 0;
     let row = 0;
@@ -85,10 +86,21 @@ function chars(c, from, C, opt) {
         return;
       }
       const cw = pen.width(c, ch, f);
-      if (x > 0 && x + cw > w + 0.5 && NOH.indexOf(ch) < 0) {
-        x = 0;
-        row += 1;
-        ln += 1;
+      if (x > 0 && x + cw > w + 0.5) {
+        // 标点不能打头：前面那个字跟着一起下去，和正文的断行一样
+        let k = r.length;
+        if (NOH.indexOf(ch) >= 0) {
+          while (k > 0 && r[k - 1].ln === ln && NOH.indexOf(r[k - 1].c) >= 0) k -= 1;
+          k = k > 1 && r[k - 1].ln === ln && r[k - 2].ln === ln ? k - 1 : r.length;
+        }
+        if (k < r.length || NOH.indexOf(ch) < 0) {
+          const back = r.slice(k);
+          const from0 = back.length ? back[0].x : 0;
+          row += 1;
+          ln += 1;
+          back.forEach((q) => { q.x += p.x - from0; q.y += lh; q.t += lh; q.ln = ln; });
+          x = back.length ? x - (from0 - p.x) : 0;
+        }
       }
       if (ch.trim()) {
         const mid = p.y + (row + 0.5) * lh;
@@ -97,7 +109,7 @@ function chars(c, from, C, opt) {
           f, z, col: p.col || C.ink, a: p.a == null ? 1 : p.a, ln, p: pi,
         });
       }
-      x += cw;
+      x += cw + gap;
     });
   });
   c.restore();
