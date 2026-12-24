@@ -18,6 +18,7 @@ import com.chengyinhub.business.mapper.CmsTopicChapterMapper;
 import com.chengyinhub.business.mapper.CmsTopicNodeMapper;
 import com.chengyinhub.business.mapper.ThemeStateKeyMapper;
 import com.chengyinhub.business.service.support.ChapterNarrativeBlocks;
+import com.chengyinhub.business.service.support.DiceRunRules;
 import com.chengyinhub.business.domain.JourneyStory;
 import com.chengyinhub.business.util.ChapterBlockReadSupport;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
@@ -227,7 +228,7 @@ final class TopicRoutePublicationCompiler {
         withCurrentContent(topic.getId(), () -> {
             derivingDeclarations = true;
             try {
-                String compiled = compileCurrentTemplateRules(currentContent.topic);
+                String compiled = compileCurrentTemplateRules(withoutCompiledRun(currentContent.topic));
                 if (compiled != null) registerTemplateClues(validator.readTree(compiled), currentContent.topic);
             } finally { derivingDeclarations = false; }
             return null;
@@ -235,7 +236,7 @@ final class TopicRoutePublicationCompiler {
     }
 
     public String compileTemplateRules(CmsTopic topic) {
-        return withCurrentContent(topic.getId(), () -> compileCurrentTemplateRules(currentContent == null ? topic : currentContent.topic));
+        return withCurrentContent(topic.getId(), () -> compileCurrentTemplateRules(withoutCompiledRun(currentContent == null ? topic : currentContent.topic)));
     }
 
     private String compileCurrentTemplateRules(CmsTopic topic) {
@@ -247,10 +248,12 @@ final class TopicRoutePublicationCompiler {
         JourneyTemplateProbe probe = new JourneyTemplateProbe(actual);
         ObjectNode configs = JSON.createObjectNode(); boolean configured = false;
         boolean stateRules = JourneyRules.parse(topic.getJourneyRulesJson()).hasRuntimeState();
+        // 任务局里不掷骰:开了掷骰就不因站上的玩法编任务;真用了只有任务局才有的,发布时由 assertDiceFits 说
+        boolean dice = DiceRunRules.published(topic.getJourneyRulesJson()) != null;
         for (CmsTopicNode node : actual) {
             JsonNode config = readBlockConfig(probe.configs().get(node.getTemplateId()));
             configs.set(String.valueOf(node.getId()), config == null ? JSON.createObjectNode() : config);
-            configured |= hasTemplateInteraction(config, stateRules);
+            configured |= !dice && hasTemplateInteraction(config, stateRules);
         }
         ObjectNode chapterDefinition = null;
         String authorJson = topic.getThemeRuntimeConfigJson();
@@ -270,7 +273,7 @@ final class TopicRoutePublicationCompiler {
                 throw publicationInvalid(new IllegalArgumentException(context.toString(),invalid));
             }
         }
-        if(!configured && topic.getThemeRuntimeConfigJson()!=null && (topic.getThemeRuntimeConfigJson().contains("interactionRules") || topic.getThemeRuntimeConfigJson().contains("interactionTools") || topic.getThemeRuntimeConfigJson().contains("outcomeRules"))) {
+        if(!configured && !dice && topic.getThemeRuntimeConfigJson()!=null && (topic.getThemeRuntimeConfigJson().contains("interactionRules") || topic.getThemeRuntimeConfigJson().contains("interactionTools") || topic.getThemeRuntimeConfigJson().contains("outcomeRules"))) {
             ObjectNode sceneDefinition=ThemeRuntimeConfig.parseDraft(topic.getThemeRuntimeConfigJson());
             for(JsonNode scene:sceneDefinition.path("scenes"))for(JsonNode block:scene.path("nodeConfigs"))configured |= hasTemplateInteraction(block, stateRules);
         }
@@ -492,12 +495,63 @@ final class TopicRoutePublicationCompiler {
 
     /** 第十一轮 h5:D20 三档站点要主题打开「d20 检定」才掷得出骰子;没开时发布就拒,不让玩家进站后对着空屏。 */
     private void assertCheckStationsEnabled(CmsTopic topic, List<CmsTopicNode> liveNodes, JourneyTemplateProbe probe) {
-        if (JourneyRules.parse(topic.getJourneyRulesJson()).isCheckEnabled()) return;
+        // 开了掷骰就开不了 d20 检定,叫作者去开是死路;由 assertDiceFits 说清楚
+        if (JourneyRules.parse(topic.getJourneyRulesJson()).isCheckEnabled() || DiceRunRules.published(topic.getJourneyRulesJson()) != null) return;
         for (CmsTopicNode node : liveNodes) {
             JsonNode config = readBlockConfig(probe.configs().get(node.getTemplateId()));
             if (config != null && config.has("outcomeRules") && config.path("check").path("enabled").asBoolean())
                 throw new IllegalArgumentException("节点 " + node.getId() + "（" + node.getName() + "）：D20 检定要先在主题设置里打开「d20 检定」");
         }
+    }
+
+    /** 后端自己编的那份任务存在草稿里,作者看不见也删不掉;后来开了掷骰就去掉它。作者动过一处的整份留着。 */
+    private CmsTopic withoutCompiledRun(CmsTopic topic) {
+        String raw = topic.getThemeRuntimeConfigJson();
+        if (raw == null || !raw.contains("\"node_") || DiceRunRules.published(topic.getJourneyRulesJson()) == null) return topic;
+        ObjectNode definition = ThemeRuntimeConfig.parseDraft(raw);
+        if (!compiledRun(definition.path("gameplayRuntime"))) return topic;
+        definition.remove("gameplayRuntime");
+        CmsTopic clean = new CmsTopic();
+        org.springframework.beans.BeanUtils.copyProperties(topic, clean);
+        clean.setThemeRuntimeConfigJson(definition.toString());
+        return clean;
+    }
+
+    /** 和 compileCurrentTemplateRules 编出来的一模一样:每站一条任务、每章一幕、全做完才算,没有别的东西。 */
+    private static boolean compiledRun(JsonNode game) {
+        JsonNode survival = game.path("survival");
+        if (game.size() != 4 || game.path("quests").size() == 0 || !"PLAYER".equals(game.path("runtimeScope").asText()) || survival.size() != 2
+                || !"BLOCK_HP_COST".equals(survival.path("zeroHpPolicy").asText()) || !"BLOCK_OVERFLOW".equals(survival.path("actionLimitPolicy").asText())) return false;
+        for (JsonNode act : game.path("acts")) {
+            JsonNode done = act.path("completionRule");
+            if (act.size() != 3 || !act.path("actKey").asText().matches("route_nodes|chapter_\\d+") || done.size() != 1 || !"ALL".equals(done.path("type").asText())) return false;
+        }
+        for (JsonNode quest : game.path("quests")) {
+            if (quest.size() != 5 || !quest.has("nodeId") || !quest.has("actKey")) return false;
+            for (String key : Arrays.asList("questKey", "locationKey", "settlementSlot")) if (!quest.path(key).asText().matches("node_\\d+")) return false;
+        }
+        return true;
+    }
+
+    /** 掷骰和任务局不能一起开(一起开会悄悄不掷),发布时说清楚是哪一站、哪一样。 */
+    private void assertDiceFits(CmsTopic topic, List<CmsTopicNode> liveNodes, JourneyTemplateProbe probe, String compiled) {
+        if (DiceRunRules.published(topic.getJourneyRulesJson()) == null) return;
+        ObjectNode definition = ThemeRuntimeConfig.parseDraft(compiled);
+        for (CmsTopicNode node : liveNodes) {
+            boolean clash = hasTemplateInteraction(readBlockConfig(probe.configs().get(node.getTemplateId())), false);
+            if (definition != null) for (JsonNode scene : definition.path("scenes")) {
+                JsonNode block = scene.path("nodeConfigs").get(String.valueOf(node.getId()));
+                clash |= hasTemplateInteraction(block, false);
+            }
+            if (clash) throw diceClash(GameplaySupportMatrix.stationLabel(node.getId(), node.getName()) + "用了检定、扣费、奖励或接着的下一段，不能和掷骰一起用，请去掉一样");
+        }
+        if (definition != null && definition.path("gameplayRuntime").path("quests").size() > 0) {
+            throw diceClash("章节完成要求和任务规则不能和掷骰一起用，请去掉一样");
+        }
+    }
+
+    private static IllegalArgumentException diceClash(String reason) {
+        return TopicPublicationContentException.invalid(PublicationProblem.CODE_JOURNEY_RULES_INVALID, "journeyRulesJson.diceRun", new IllegalArgumentException(reason));
     }
 
     /** 这条结果反馈要动通用局:检定、预测、分支,或结果行带数值费用/效果、进入下一段。 */
@@ -742,6 +796,7 @@ final class TopicRoutePublicationCompiler {
         for(Map.Entry<Long,String> entry:publicationProbe.configs().entrySet())authorValidator.assertQaAudio(entry.getValue());
         assertCheckStationsEnabled(topic, liveNodes, publicationProbe);
         String compiled = compileTemplateRules(topic);
+        assertDiceFits(topic, liveNodes, publicationProbe, compiled);
         ObjectNode authoredDefinition=ThemeRuntimeConfig.parseDraft(topic.getThemeRuntimeConfigJson());
         if(authoredDefinition!=null)for(JsonNode scene:authoredDefinition.path("scenes"))for(JsonNode block:scene.path("nodeConfigs"))if(block.path("outcomeRules").path("version").asInt()==1)authorValidator.validateAndNormalize(block.toString());
         CmsTopic publish = new CmsTopic();

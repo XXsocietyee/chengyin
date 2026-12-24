@@ -2197,6 +2197,17 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void fillCityCode(Long topicId, Long ownerId, String cityCode) {
+        CmsTopic topic = cmsTopicMapper.selectCmsTopicByIdForUpdate(topicId);
+        if (topic == null || !ownerId.equals(topic.getMemberId()) || StringUtils.isNotBlank(topic.getCityCode())) return;
+        CmsTopic patch = new CmsTopic();
+        patch.setId(topicId);
+        patch.setCityCode(cityCode);
+        cmsTopicMapper.updateCmsTopic(patch);
+    }
+
+    @Override
     public int graduateBeta(Long topicId) {
         // 竞态安全:仅当前确在 Beta 期(beta_flag=1)才清,重复点击/并发只成功一次
         return cmsTopicMapper.graduateBetaIfBeta(topicId);
@@ -2763,6 +2774,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         // 3. 保存主题基本信息
         CmsTopic topic = new CmsTopic();
         BeanUtils.copyProperties(dto, topic);
+        topic.setCityCode(com.chengyinhub.business.domain.vo.PublicTopicListVO.requireCityCode(dto.getCityCode()));
         mediaPublicationGuard.requireTopic(memberId, topic, !saveDraft);
         requireChapterDraftMedia(dto.getChapters(), memberId, !saveDraft);
         normalizeTeamConfig(topic);
@@ -3284,6 +3296,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         //    productType 这一列由 ProductSourceWiringTest 两处计数盯着,其余字段没有门禁。
         CmsTopic patch = new CmsTopic();
         BeanUtils.copyProperties(dto, patch);
+        patch.setCityCode(com.chengyinhub.business.domain.vo.PublicTopicListVO.requireCityCode(dto.getCityCode()));
         mediaPublicationGuard.requireTopic(memberId, patch, !draft);
         requireChapterDraftMedia(dto.getChapters(), memberId, !draft);
         // 路线图引用节点；必须等本次节点重建取得 nodeIdMap 后由专用 CAS 写口落库。
