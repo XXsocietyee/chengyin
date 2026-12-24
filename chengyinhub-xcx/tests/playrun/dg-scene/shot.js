@@ -6,8 +6,8 @@ const send = (r, f) => (fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp'
 ;(async () => {
   const [out, file] = process.argv.slice(2), list = JSON.parse(fs.readFileSync(file, 'utf8')), made = {}, b = await launch(); fs.mkdirSync(out, { recursive: true }); let bad = 0
   const one = async () => { for (let q = list.shift(); q; q = list.shift()) {
-    const w = q.w || 390, h = q.h || 867, S = q.scene || '远', dir = path.join(X, 'pages/playrun/components', q.comp || 'run-pet-mode'), html = (made[dir] = made[dir] || buildPage(dir, true)).html.replace("make({ base: '' })", 'make()')
-    const { page, errors, close } = await openPage(b, { w, h, scale: q.scale || 2, mounts: { '/page.html': html, '/fs': '/' } })
+    const w = q.w || 390, h = q.h || 867, S = q.scene || '远', dir = path.join(X, 'pages/playrun/components', q.comp || 'run-pet-mode'), html = (made[dir] = made[dir] || buildPage(dir, true)).html.replace(/make\(\{ base: '' \}\)/g, 'make(undefined)')
+    const { page, errors, lost, close } = await openPage(b, { w, h, scale: q.scale || 2, mounts: { '/page.html': html, '/fs': '/' } })
     await page.route(/finale-scene\/v1\//, (r) => (q.net === 'off' ? r.abort() : send(r, path.join(HERE, 'artifacts-wire/upload', path.basename(new URL(r.request().url()).pathname)))))
     await page.route(/\/pets5-1\//, (r) => { const [pet, f] = new URL(r.request().url()).pathname.split('/').slice(-2); return PETS && /@stage/.test(f) ? send(r, path.join(PETS, pet, f.split('@')[0] + '.webp')) : r.abort() })
     await page.route(/\/ground-1\//, (r) => send(r, path.join(HERE, 'tools/run-assets/pet-props', new URL(r.request().url()).pathname.split('/').slice(-2).join('/'))))
@@ -18,6 +18,7 @@ const send = (r, f) => (fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp'
       for (const t of at) { await page.evaluate((k) => window.SHOT.to(k), t); await page.waitForTimeout(700); await page.evaluate((k) => window.SHOT.to(k), t + 1200); await page.waitForTimeout(80); await page.locator('#phone').screenshot({ path: path.join(out, q.out + (at.length > 1 ? '-' + t : '') + '.png') }) }
     } catch (e) { bad += 1; console.log(q.out, e.message.slice(0, 500)) }
     if (errors.length) { bad += 1; console.log(q.out, [...new Set(errors)].slice(0, 3).join('\n').slice(0, 600)) }
+    if (process.env.LOG) console.log(q.out, [...lost].join('\n').slice(0, 1500))
     await close()
   } }
   await Promise.all([one(), one()]); await b.close(); if (bad) process.exitCode = 1

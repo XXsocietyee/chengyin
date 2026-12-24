@@ -113,7 +113,7 @@ test('宽 320～430：图形、数字不出界；画布一边不超过 1365', ()
 test('光点从炸开到散掉都在画布里，上下各剩 20', () => {
   const { createDust } = require('../engine/dust.js');
   for (const [W, H, y0, y1] of [[407, 888, 441, 630], [390, 844, 417, 594], [430, 932, 456, 657], [375, 667, 339, 460], [320, 568, 296, 382]]) for (let i = 0; i < 20; i++) {
-    let z = i + 7, lo = 1e9, hi = 0; const rand = () => (z = z * 48271 % 2147483647) / 2147483647, r = W * 0.17, u = rig(run({ n: 14 }), { W, H }).f.ui, d = createDust({ N: 6 + i % 15, v: { hp: 2, sta: 2, luck: 2 }, lay: D.layout(6 + i % 15, W), W, top: H - 196, light: i % 3 === 0, still: false, die: { x: W / 2, y: i % 2 ? y0 + r : y1 - r, r }, rand, land() {} });
+    let z = i + 7, lo = 1e9, hi = 0; const rand = () => (z = z * 48271 % 2147483647) / 2147483647, r = W * 0.17, u = rig(run({ n: 14 }), { W, H }).f.ui, d = createDust({ N: 6 + i % 15, v: { hp: 2, sta: 2, luck: 2 }, lay: D.layout(6 + i % 15, W), W, top: H - 196, light: i % 3 === 0, still: false, die: { x: W / 2, y: i % 2 ? y0 + r : y1 - r, r }, rand, land() {}, pop() {}, count() {}, all() {} });
     d.smash(); for (let t = 0; t < 200; t++) { if (t === 180) d.leave(); d.step(0.016); for (const g of d.grains) { lo = Math.min(lo, g.y - 5); hi = Math.max(hi, g.y + 5); } }
     A.ok(lo >= u.top + 20 && hi <= u.top + u.tall - 20, `${W}×${H} 光点 ${lo.toFixed(0)}～${hi.toFixed(0)}，画布 ${u.top}～${u.top + u.tall}`);
   }

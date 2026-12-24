@@ -49,9 +49,9 @@ test('铺满一屏、自己又不管点击的层，都让点击穿过去；恢�
   FILES.forEach((f) => assert.deepEqual(eats(f, tags(f), read(f + '/index.wxss')).filter((s) => !inside.test(s)), [])); assert.equal(eats('x', ['<view>', '<view class="a">'], '.a { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }').length, 1)
   const css = read('run-ball/index.wxss'); assert.match(css, /\.rb \{[^}]*pointer-events: none/); assert.match(css, /\.rb--on \{[^}]*pointer-events: auto/); assert.match(css, /\.rb\.is-back \{[^}]*pointer-events: none/)
 })
-test('清晰度：恢复球在动画 2.4 倍；跟不上时画布换小一档，画好的小图不重烘，球还在原处', async () => {
+test('清晰度：恢复球在动也画 3 倍；跟不上时画布换小一档，画好的小图不重烘，球还在原处', async () => {
   const { world } = require(path.join(C, 'run-open/test/kit/mount.js')), S = require(path.join(XCX, 'utils/canvas-scale.js')), { RUN } = require(path.join(C, 'run-ball/demo.js')); S.forget(); const w = world({ W: 390, H: 844 })
   try {
-    const m = w.mount(path.join(C, 'run-ball'), { show: true, run: RUN.hp }); await w.T.go(600); const cv = w.canvases[0]; assert.equal(cv.width, 936); const n = w.canvases.length, now = m.c._game.now, p = S.pace(() => {}); for (let t = 0; t < 26 * 60; t += 26) p.frame(t); m.c._size(); assert.equal(cv.width, 780); w.T.run(32); assert.equal(w.canvases.length, n); assert.ok(m.c._game.now > now); m.detach()
+    const m = w.mount(path.join(C, 'run-ball'), { show: true, run: RUN.hp }); await w.T.go(600); const cv = w.canvases[0]; assert.equal(cv.width, 1170); const n = w.canvases.length, now = m.c._game.now, p = S.pace(() => {}); for (let t = 0; t < 26 * 60; t += 26) p.frame(t); m.c._size(); assert.equal(cv.width, 936); w.T.run(32); assert.equal(w.canvases.length, n); assert.ok(m.c._game.now > now); m.detach()
   } finally { S.forget(); w.end() }
 })
