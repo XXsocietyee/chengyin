@@ -2748,7 +2748,7 @@ page { background: var(--cy-color-bg-page); }
 .fx-story__hd.is-kit .dice-seals { display: none; }
 .dice-seal { flex: 0 1 26px; min-width: 0; height: 22px; opacity: .92; transform: rotate(-8deg); transform-origin: 11px 50%; }
 .dice-seal image { display: block; width: 22px; height: 22px; }
-.has-seals .chfull__scroll.st-scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - 135rpx), transparent); mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - 135rpx), transparent); }
+.has-seals .chfull__scroll.st-scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - 135rpx), transparent); mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - 135rpx), transparent); } /* ds-ok 渐隐遮罩，#000 只当不透明用 */
 .play--sky .chfull.is-proto.has-seals .chfull__cap { height: calc(var(--rt) + 34px); background: linear-gradient(rgba(var(--lk-bg-rgb), 1) var(--rt), rgba(var(--lk-bg-rgb), 0)); }
 /* 纸本:章名不加粗,这一章要走的几站直接写在纸上(网页 base.html:2190、run.css:75) */
 .play.look-dice.look--paper .chfull.is-proto .chh__k, .play.look-dice.look--paper .chfull.is-proto .chh__t { font-weight: 400; }
