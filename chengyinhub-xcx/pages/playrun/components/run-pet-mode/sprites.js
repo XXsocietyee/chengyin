@@ -21,11 +21,11 @@ function createSprites(make, on) {
   };
   const cell = (x, im, a, f, dx, dy, w) => { const cw = im.width / a.cols, ch = im.height / Math.ceil(a.frames / a.cols); const b = boxOf(cw, ch), k = w / NARROW.w; x.drawImage(im, f % a.cols * cw, Math.floor(f / a.cols) * ch, cw, ch, dx + (NARROW.w - b.w) / 2 * k, dy + (NARROW.foot - b.foot) * k, b.w * k, b.h * k); };
   return {
-    /* 跳的石头：照网页那根圆柱按镜头投到屏上，亮的时候沉下去 */
+    /* 跳的石头：照网页那根圆柱按镜头投到屏上，亮的时候沉下去；沉到地面以下的那一截看不见，不画；太空没有地面，照画 */
     pad: (look, q, f) => (x, v, al) => {
-      const top = .5 - Math.min(.2, q.on * .21), at = (a, r, y) => { const k = f / (q.d - Math.sin(a) * r); return [v.w / 2 + (q.X + Math.cos(a) * r) * k, v.hor + (EYE - y) * k]; }, arc = (r, y) => Array.from({ length: 48 }, (_, i) => at(Math.PI * i / 24, r, y)), R = q.r * 1.04, up = arc(q.r, top);
+      const top = .5 - Math.min(.2, q.on * .21), at = (a, r, y) => { const k = f / (q.d - Math.sin(a) * r); return [v.w / 2 + (q.X + Math.cos(a) * r) * k, v.hor + (EYE - y) * k]; }, arc = (r, y) => Array.from({ length: 48 }, (_, i) => at(Math.PI * i / 24, r, y)), low = look === 'stardust' ? top - .5 : Math.max(0, top - .5), R = q.r * (1.04 - .08 * (low - top + .5)), up = arc(q.r, top);
       const g = x.createLinearGradient(at(Math.PI, R, 0)[0], 0, at(0, R, 0)[0], 0); for (let i = 0; i < 9; i++) { const e = Math.acos(i / 4 - 1) + Math.atan(q.X / q.d), t = q.r * .08, L = Math.hypot(1, t); g.addColorStop(i / 8, shine(look, q.on, [Math.cos(e) / L, t / L, Math.sin(e) / L])); } /* 底大上小，侧面略朝上 */
-      x.globalAlpha = al; /* 上下两圈的外轮廓就是侧面 */ fill(x, g, hull(up.concat(arc(R, top - .5)))); fill(x, shine(look, q.on, [0, 1, 0]), up); x.globalAlpha = 1;
+      x.globalAlpha = al; /* 上下两圈的外轮廓就是侧面 */ fill(x, g, hull(up.concat(arc(R, low)))); fill(x, shine(look, q.on, [0, 1, 0]), up); x.globalAlpha = 1;
     },
     /* 敲的长短条：照网页那根横着的圆柱投到屏上，朝外的一头是弯的，朝中间的看得见圆头 */
     bar: (look, q, f) => (x, v, al) => {

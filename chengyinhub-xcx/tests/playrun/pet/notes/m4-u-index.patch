@@ -1,7 +1,16 @@
 diff --git a/chengyinhub-xcx/pages/playrun/components/run-pet-mode/index.js b/chengyinhub-xcx/pages/playrun/components/run-pet-mode/index.js
-index 972ac157..4fdbec50 100644
+index 972ac157..4a196244 100644
 --- a/chengyinhub-xcx/pages/playrun/components/run-pet-mode/index.js
 +++ b/chengyinhub-xcx/pages/playrun/components/run-pet-mode/index.js
+@@ -100,7 +100,7 @@ Component({
+     turnTo(name, ms) {
+       const to = this.gs ? T.faceOf(this.gs.id) : this.data.face === 'end' ? 0 : T.ROAD, w = this.vw && this.vw.name === name ? this.vw : (this.vw = { name, y: T.ROAD, key: T.ROAD, to: T.ROAD }), flat = { a: to, b: to, u: 0 };
+       if (w.to !== to) { if (to === w.key) w.key = w.to; w.to = to; w.go = 0; }   /* 转到一半又要转回去：起点换成刚才要去的那头 */ if (w.y === to) return flat;
+-      if (!w.go) { if (!this.ready(this.faces(name, to))) return w.y === w.key || w.u == null ? { a: w.key, b: w.key, u: 0 } : { a: w.a, b: w.b, u: w.u }; w.go = 1; w.mid = Math.abs(w.y - to) > 15 && T.VIEW[15][name].l.length < 6 && this.ready(this.faces(name, 15)); }
++      if (!w.go) { if (!this.ready(this.faces(name, to))) return w.y === w.key || w.u == null ? { a: w.key, b: w.key, u: 0 } : { a: w.a, b: w.b, u: w.u }; w.go = 1; w.mid = to !== 12 /* 「问」退得远，中间不过近处那一套 */ && Math.abs(w.y - to) > 15 && T.VIEW[15][name].l.length < 6 && this.ready(this.faces(name, 15)); }
+       w.y += (to - w.y) * (1 - Math.exp(-ms / 1000 * 7)); if (this.data.reduced || Math.abs(w.y - to) < .6) { w.y = w.key = to; return flat; }
+       const k = w.mid ? [30, 15, 0] : [Math.max(w.key, to), Math.min(w.key, to)], n = k.findIndex((q, i) => w.y <= q && w.y >= k[i + 1]), hi = k[Math.max(0, n)], lo = k[Math.max(0, n) + 1], down = to < w.y;
+       w.a = down ? hi : lo; w.b = down ? lo : hi; w.u = clamp((w.y - w.a) / (w.b - w.a), 0, 1); return { a: w.a, b: w.b, u: w.u };
 @@ -318,7 +318,7 @@ Component({
      start() {
        const l = this.leg(); if (!this.k || this.gs || !l || !L.here(l) || !G.can(l)) return; this.job++; this.playing = 0; this.todo = []; if (this.data.held) this.take(); else if (!this.got()) { this.mine().got = 1; this.fireAct('pet.take', { stop: l.stop, part: l.part }); }
