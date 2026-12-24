@@ -3633,7 +3633,7 @@ html[data-rm="1"] .phone.is-app .di{transition:none}
 .gk.sg .sg-skip{margin-top:10px}
 .gk.sg-won .sg-skip,.gk.gk-won .sg-skip{display:none}
 </style>
-<link rel="stylesheet" href="pet.css"><link rel="stylesheet" href="hands.css"><link rel="stylesheet" href="run.css?1b793e">
+<link rel="stylesheet" href="pet.css"><link rel="stylesheet" href="hands.css"><link rel="stylesheet" href="run.css?2876c0">
 <div class="stage">
   <div class="fitbox"><div class="phone" id="ph" data-look="home"></div></div>
   <div class="side" id="side"><div class="caption"><b>微信小程序</b>同一套世界与玩法。导航交给地图 App，到达提醒用订阅消息，分享卡发朋友圈。</div></div>
@@ -4753,7 +4753,7 @@ function storyHud(el, getP, onChar) {
   el.append(h('div', {class: 'hud2'}, navBox, h('div', {class: 'hud2__r'}, pill, bag, chr, tools)));
   return {
     update(p) {
-      const st = S.next(); const left = st && st.ci === S.ci && !S.inEnding ? Math.max(0, Math.round(st.m * (1 - clamp(p, 0, 1)))) : null;
+      const st = S.next(); p = window.legP ? legP(p) : p; const left = st && st.ci === S.ci && !S.inEnding ? Math.max(0, Math.round(st.m * (1 - clamp(p, 0, 1)))) : null;
       const setT = (n, v) => { if (n.textContent !== v) n.textContent = v; };
       setT(dist, left == null ? (S.inEnding ? '结局' : '本章走完') : left > 20 ? left + ' 米' : '到了');
       if (nav._dial) { const L = cityLayout(S.g); const pp = playerPos(L, p); const tgt = L.stopPts[Math.min(S.si + 1, L.stopPts.length - 1)]; nav._dial.style.setProperty('--a', (Math.atan2(tgt.y - pp.y, tgt.x - pp.x) * 180 / Math.PI + 90) + 'deg'); }
@@ -4780,7 +4780,7 @@ function mapPopup() {
       turn.textContent = gd.turn === '到达' ? Math.max(0, m) + ' 米后到达' : gd.toTurn + ' 米后' + gd.turn; sub.textContent = gd.turn === '到达' ? st.n.name : '进入 ' + gd.street;
       left.textContent = m + ' 米'; eta.textContent = '约 ' + Math.max(1, Math.ceil(st.min * (1 - sim))) + ' 分钟 · ' + st.n.name; setTimeout(tick, 300); };
     const lab = h('span', {class: 'mapv__lab', text: '跟随'}); const mv = h('div', {class: 'mapv', onclick: () => { follow = !follow; lab.textContent = follow ? '跟随' : '全段'; }}, cv, lab);
-    v.append(shTop('导航 · 第 ' + (st.i + 1) + ' 站', v), h('div', {class: 'nav2'}, arrow, h('div', {}, turn, sub)), mv, h('div', {class: 'nav2__foot'}, h('div', {}, left, eta)), h('div', {class: 'acts'}, P.mp ? sbtn('导航去这里', () => openInMaps(st), 'pri w') : null, sbtn('好的', () => v.close(), (P.mp ? '' : 'pri ') + 'w')));
+    v.append(shTop('导航 · 第 ' + (st.i + 1) + ' 站', v), h('div', {class: 'nav2'}, arrow, h('div', {}, turn, sub)), mv, h('div', {class: 'nav2__foot'}, h('div', {}, left, eta)), h('div', {class: 'acts'}, P.mp && S.g.xmas ? sbtn('导航去这里', () => openInMaps(st), 'pri w') : null, sbtn('好的', () => v.close(), (P.mp && S.g.xmas ? '' : 'pri ') + 'w')));
     tick();
   }, {cls: 'neutral' + (S.mapKind === 'light' ? ' light' : '')});
 }
@@ -10741,4 +10741,4 @@ function xmCards() { const cs = XCARDS.get();
 <script src="hands.js"></script>
 <script src="q.js?83ca29"></script>
 <script>boot = function () { chrome(); }; boot();</script>
-<script src="run.js?296203"></script>
+<script src="run.js?f3315d"></script>
