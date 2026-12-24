@@ -1,12 +1,11 @@
 // 开了掷骰的故事页，后面那一层照网页原型 proto/run/src/base.html 画：纸（paperTexture、drawRules）、天（World.d_survival）、星云。
 // 参数表用故事页 proto-world.js 的 PAPER、WX，不另抄；没开掷骰的主题不走这里。
-//   open(world, look, W, H, { weather, bleed }) → { w, h, x, y, ink, paint(ctx), free() }
-//     w、h 这张图多大；x、y 屏幕左上角在图上的哪里。页面上铺多大就烘多大，不拉伸，纸纹才不糊。bleed 为 false 只要一屏大
+//   open(world, look, W, H, { weather }) → { w, h, x, y, ink, paint(ctx), free() }
+//     w、h 这张图多大；x、y 屏幕左上角在图上的哪里。页面上铺多大就烘多大，不拉伸，纸纹才不糊
 const TILE = 256;                      // 纸齿那一块：四边接得上，平铺，不整屏逐像素算
 const PAD = 32, SIDE = 8;              // index.wxss：.pw-bg 四边多出 32，.pw-sheet.pw-tilt 左右多出 8
 const SHEET = 10;                      // 网页的纸比屏幕四边大 10
-const LIFT = 48;                       // 纸齿提亮、压暗的颜色离纸色多远。越大越透明，太透明存不下小数
-const T = 9;                           // 云飘了几秒的那一帧
+const T = 9;                           // 云飘了、星云转了几秒的那一帧
 
 /* 和原型同一个随机数，同样的种子出同一张纸 */
 function rng(seed) { let a = seed >>> 0 || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -24,20 +23,20 @@ function glow(x, cx, cy, r0, r1, stops, box) {
 function fall(x, W, y0, y1, h, stops) { const g = x.createLinearGradient(0, y0, 0, y1); stops.forEach(([at, color]) => g.addColorStop(at, color)); x.fillStyle = g; x.fillRect(-PAD, y0 ? y0 : -PAD, W + PAD * 2, h); }
 
 /* ---------- 纸本 ---------- */
-/** 纸齿：随机高度和上下左右平均一次，左上减右下当明暗。写进 d（RGBA，n×n）：亮的地方是比纸亮的半透明色，暗的反过来 */
+/** 纸齿：随机高度和上下左右平均一次，左上减右下当明暗。纸色加上明暗写进 d（RGBA，n×n），不透明：半透明的叠上去，每个像素舍掉的零头会让整张纸暗一级 */
 function tooth(d, n, P, r) {
-  const N = n * n, raw = new Float32Array(N), hgt = new Float32Array(N), up = Math.min(LIFT, 255 - Math.max(...P.base)), down = Math.min(LIFT, Math.min(...P.base));
-  const hi = P.base.map((v) => v + up), lo = P.base.map((v) => v - down), k = P.grain * 4;
-  for (let i = 0; i < N; i += 1) raw[i] = r();
-  for (let y = 0; y < n; y += 1) {
-    const row = y * n, above = ((y + n - 1) % n) * n, below = ((y + 1) % n) * n;
-    for (let x = 0; x < n; x += 1) hgt[row + x] = (raw[row + x] * 2 + raw[row + (x + n - 1) % n] + raw[row + (x + 1) % n] + raw[above + x] + raw[below + x]) / 6;
+  const N = n * n, raw = new Float32Array(N), hgt = new Float32Array(N), k = P.grain * 4;
+  for (let i = 0; i < N; i += 1) hgt[i] = raw[i] = r();
+  // 网页是就地平均：左边和上面用的是已经平均过的。先从接缝外面跑 8 格热身，四边才接得上
+  for (let y = -8; y < n; y += 1) {
+    const row = ((y + n) % n) * n, above = ((y + n - 1) % n) * n, below = ((y + n + 1) % n) * n;
+    for (let x = -8; x < n; x += 1) { const q = (x + n) % n; hgt[row + q] = (raw[row + q] * 2 + hgt[row + (q + n - 1) % n] + raw[row + (q + 1) % n] + hgt[above + q] + raw[below + q]) / 6; }
   }
   for (let y = 0; y < n; y += 1) {
     const row = y * n, above = ((y + n - 1) % n) * n, below = ((y + 1) % n) * n;
     for (let x = 0; x < n; x += 1) {
-      const s = (hgt[above + (x + n - 1) % n] - hgt[below + (x + 1) % n]) * k + (r() - 0.5) * P.grain, c = s > 0 ? hi : lo, j = (row + x) * 4;
-      d[j] = c[0]; d[j + 1] = c[1]; d[j + 2] = c[2]; d[j + 3] = Math.min(255, Math.round(Math.abs(s) / (s > 0 ? up : down) * 255));
+      const s = (hgt[above + (x + n - 1) % n] - hgt[below + (x + 1) % n]) * k + (r() - 0.5) * P.grain, j = (row + x) * 4;
+      d[j] = P.base[0] + s; d[j + 1] = P.base[1] + s; d[j + 2] = P.base[2] + s; d[j + 3] = 255;
     }
   }
 }
@@ -53,6 +52,10 @@ function noise(x, W, H, cell, alpha, r, dark) {
 function paper(x, W, H, P, kind) {
   const r = rng(kind.length * 31 + 7), area = W * H / (390 * 844);
   x.fillStyle = `rgb(${P.base.join(',')})`; x.fillRect(0, 0, W, H);
+  try {   // 网页最后才加纸齿；先铺它再画纤维，看着一样，不用再读一遍整屏
+    via(TILE, TILE, (t) => { const id = t.createImageData(TILE, TILE); tooth(id.data, TILE, P, rng(5)); t.putImageData(id, 0, 0); },
+      (t) => { for (let y = 0; y < H; y += TILE) for (let q = 0; q < W; q += TILE) x.drawImage(t, q, y); });
+  } catch (e) { /* 旧基础库写不了像素：少一层纸齿 */ }
   try { [[150, 1], [52, 0.6], [18, 0.35]].forEach(([cell, a]) => { noise(x, W, H, cell, P.cloud * a, r, false); noise(x, W, H, cell, P.cloud * a * (P.light ? 0.8 : 1.2), r, true); }); } catch (e) { /* 旧基础库写不了像素：少一层深浅 */ }
   const n = kind === 'blue' ? 3000 : P.fibN;   // 牛皮纸：参数表为整屏逐根画压到了 1600，网页是 3000
   for (let i = 0; i < n * area; i += 1) {
@@ -73,10 +76,6 @@ function paper(x, W, H, P, kind) {
     for (let j = 0; j < k; j += 1) { const a = j / k * 6.28 + r(), q = s * (0.4 + r() * 0.8); x.lineTo(px + Math.cos(a) * q, py + Math.sin(a) * q); }
     x.fill();
   }
-  try {
-    via(TILE, TILE, (t) => { const id = t.createImageData(TILE, TILE); tooth(id.data, TILE, P, r); t.putImageData(id, 0, 0); },
-      (t) => { for (let y = 0; y < H; y += TILE) for (let q = 0; q < W; q += TILE) x.drawImage(t, q, y); });
-  } catch (e) { /* 旧基础库写不了像素：少一层纸齿 */ }
   if (kind === 'red') [[24, 1.3, 0.5], [28, 0.6, 0.38]].forEach(([at, w, a]) => { x.lineWidth = w; x.strokeStyle = `rgba(178,46,36,${a})`; [at, W - at].forEach((q) => { x.beginPath(); x.moveTo(q, 0); x.lineTo(q, H); x.stroke(); }); });
 }
 
@@ -120,20 +119,27 @@ function sky(x, W, H, P, kind) {
   fall(x, W, 0, H, H + PAD * 2, [[0, rgba(v, 0)], [0.2, rgba(v, a * 0.35)], [0.4, rgba(v, a)], [1, rgba(v, a)]]);
 }
 
+/* ---------- 星尘 ---------- */
+/** 星云：网页一直在慢慢转，这里取第 9 秒那一帧。正着贴，每个像素的零头都往下舍，会暗两级 */
+function nebula(x, W, H, neb) {
+  if (!neb) return;
+  x.save(); x.globalAlpha = 0.9; x.translate(W / 2, H / 2); x.rotate(T * 0.004); x.drawImage(neb, -W * 0.7, -H * 0.7, W * 1.4, H * 1.4); x.restore();
+}
+
 /* ---------- 给底图用的 ---------- */
-function open(world, look, W, H, { weather, bleed } = {}) {
-  const style = String(look.style).toUpperCase(), pal = String(look.palette || 'DEFAULT').toUpperCase(), full = bleed !== false;
+function open(world, look, W, H, { weather } = {}) {
+  const style = String(look.style).toUpperCase(), pal = String(look.palette || 'DEFAULT').toUpperCase();
   const base = world.create(look, W, H, { weather }), ink = base.C && base.C.ink, free = () => world.free(base);
   if (base.fam === 'xmas') { free(); return null; }
   if (style === 'PAPER') {
-    const x = full ? SIDE : 0, kind = world.PAPER[pal] ? pal.toLowerCase() : 'white';
-    return { w: W + x * 2, h: H, x, y: 0, ink, free, paint(c) { c.save(); c.translate(x - SHEET, -SHEET); paper(c, W + SHEET * 2, H + SHEET * 2, world.PAPER[kind.toUpperCase()], kind); c.restore(); } };
+    const kind = world.PAPER[pal] ? pal.toLowerCase() : 'white';
+    return { w: W + SIDE * 2, h: H, x: SIDE, y: 0, ink, free, paint(c) { c.save(); c.translate(SIDE - SHEET, -SHEET); paper(c, W + SHEET * 2, H + SHEET * 2, world.PAPER[kind.toUpperCase()], kind); c.restore(); } };
   }
-  const p = full ? PAD : 0;
+  const p = PAD;
   return { w: W + p * 2, h: H + p * 2, x: p, y: p, ink, free, paint(c) {
     c.save(); c.translate(p, p);
     if (style === 'SURVIVAL') sky(c, W, H, world.WX[base.weather] || world.WX.storm, base.weather);
-    else { c.fillStyle = `rgb(${base.C.bg.join(',')})`; c.fillRect(-p, -p, W + p * 2, H + p * 2); world.backdrop(base, c); world.draw(base, c, Date.now(), true); }   // 减弱动态那一帧：星点停着
+    else { c.fillStyle = `rgb(${base.C.bg.join(',')})`; c.fillRect(-p, -p, W + p * 2, H + p * 2); nebula(c, W, H, base.neb); world.draw(base, c, Date.now(), true); }   // 减弱动态那一帧：星点停着
     c.restore();
   } };
 }

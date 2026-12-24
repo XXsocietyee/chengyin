@@ -17,6 +17,7 @@ module.exports = {
     },
     async web(w) {
       await w.ev(() => { setInterval(() => { if (typeof S !== 'undefined' && S && S.world) { S.world.flashAt = 1e9; S.world.strobe = []; S.world.glowAt = 1e9 } }, 20) })
+      await w.ev(() => document.documentElement.style.setProperty('--fit', 1))   // 审阅页把手机框缩小了一点，会把纸纹抹平
       await w.go('pic'); await w.adv(6000); await w.ev(() => { document.querySelector('#ph .rd').scrollTop = 420 }); await w.adv(3000)
       await w.snap('整页')
       await w.ev((t) => { const s = document.createElement('style'); s.textContent = t; document.head.append(s) }, css('#ph canvas.world,#ph .world--city,#ph .world--city *,#ph .fxl', '#ph *'))
