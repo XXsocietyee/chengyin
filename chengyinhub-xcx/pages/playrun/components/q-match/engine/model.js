@@ -41,8 +41,10 @@ function createModel(o) {
   let di = 0;
   let hand = null;      // 手里的 {id, s, x0, y0, px, py, gx, gy, mv, go, left}
   let sel = null;       // 点选的那条
+  let want = null;      // {s, k}：点了左边，那一行还咬着上一条；它弹开以后再过去
   let nud = null;       // 示范：哪条、到几点
   let later = [];
+  let hands = 0;        // 碰过几下
   let early = false;    // 撕开以前就叫了示范
 
   const at = (k) => S.find((s) => s.slot === k);
@@ -89,6 +91,7 @@ function createModel(o) {
     o.feel('snap');
     o.count(n);
     o.moved();
+    if (want && want.k === r.k) { if (!sel) sel = want.s; want = null; }   // 那一行原来是对的：手里这条留着，另找地方
     if (n === N) { g.fin = T; g.fy = (r.k + 0.5) * H; }
   }
   function letGo(r) {
@@ -102,6 +105,7 @@ function createModel(o) {
     g.lv = mat === 'survival' ? -90 : mat === 'cyber' ? -30 : 0;
     drop(o.xs + 6, (r.k + 0.5) * H, 0.9);
     o.feel('touch');
+    if (want && want.k === r.k) { const w = want; want = null; fly(w.s, w.k); }
   }
 
   /* ---------- 服务器 ---------- */
@@ -144,10 +148,12 @@ function createModel(o) {
     const x = px - g.ox;
     const k = Math.floor(py / H);
     const s = at(k);
+    hands += 1;
     hand = { id, s: null, x0: x, y0: py, mv: 0, go: false, left: null };
     if (x < o.xs + 4 && !(s && x > o.xs + s.x - 12)) hand.left = k;
     else if (s && !s.done && s.on && s.on.hold) { resend(); hand.again = true; } else if (s && !s.done && !fixed(R[k])) {
       if (s.on) free(s.on);
+      if (want && want.s === s) { want = null; }
       Object.assign(hand, { s, px: s.x, py: s.y, gx: s.x, gy: s.y });
       nud = null;
       drop(x, py, 0.45);
@@ -193,9 +199,11 @@ function createModel(o) {
   function tap(i) {
     const s = S[i];
     if (!s || s.done || g.fin) return;
+    hands += 1;
     if (s.on && s.on.hold) { resend(); return; }
     if (fixed(R[s.slot])) return;
     if (s.on) free(s.on);
+    if (want && want.s === s) want = null;
     sel = sel === s ? null : s;
     o.feel('touch');
     o.moved();
@@ -204,9 +212,15 @@ function createModel(o) {
   function tapLeft(k) {
     if (R[k] && R[k].hold) { resend(); return; }
     const s = sel;
-    if (!s || k < 0 || k >= N || busyRow(R[k]) || g.fin) return;
-    if (at(k) !== s) put(s, k);
+    if (!s || k < 0 || k >= N || g.fin || R[k].ok || (busyRow(R[k]) && !R[k].sent)) return;
     sel = null;
+    if (busyRow(R[k])) { want = { s, k }; o.moved(); o.kick(); return; }
+    want = null;
+    fly(s, k);
+  }
+  function fly(s, k) {
+    if (s.done || s.on || busyRow(R[k]) || g.fin) return;
+    if (at(k) !== s) put(s, k);
     after(rm ? 0.02 : 0.34, () => { if (s.slot === k && !s.on && !s.done && !(hand && hand.s === s)) bite(R[k], s); });
   }
 
@@ -338,7 +352,7 @@ function createModel(o) {
       tx = Math.max(s.slot < N ? 0 : -60, hand.gx - (hand.mv > 2 || rm ? 0 : 3));     // 一按就往茬口动一点，不等拖开
       ty = hand.gy;
       tr = mat === 'cyber' ? 0 : clamp(Math.abs(s.vy) / 1300) * (s.vy > 0 ? 0.035 : -0.035);
-    } else if (nud && nud.s === s) tx = nud.x; else if (s === sel) tx = Math.max(2, lo - 9);   // 点选的往茬口探一点，深底上影子看不见
+    } else if (nud && nud.s === s) tx = nud.x;
     if (mat === 'stardust' && !rm && !s.done && !held && lo && !(r && busyRow(r))) { ty += Math.sin(T * 0.9 + s.i * 2) * 1.2; tr += Math.sin(T * 0.7 + s.i) * 0.005; go = true; }
     if (rm && !held) {
       if (Math.abs(tx - s.x) + Math.abs(ty - s.y) > 0.1) go = true;
@@ -354,7 +368,7 @@ function createModel(o) {
         if (s.x < 0 && s.slot < N) { s.x = 0; s.vx *= mat === 'survival' ? -0.15 : 0; }
       }
     }
-    const u = held && !(r && r.t) ? (hand.go ? 1 : 0.6) : s === sel ? 0.6 : 0;     // 一按就拎起来，和点选的一样高
+    const u = held && !(r && r.t) ? (hand.go ? 1 : 0.6) : s === sel || (want && want.s === s) ? 0.6 : 0;     // 一按就拎起来，和点选的一样高
     const wa = g.fin && !s.done ? 0 : g.al;     // 多出来的，左边全连上以后自己淡掉
     s.up += (u - s.up) * Math.min(1, dt * 14);
     if (!u && s.up < 0.01) s.up = 0;
@@ -387,13 +401,14 @@ function createModel(o) {
     g, look, step, down, move, up, tap, tapLeft, receive, back, rejoin, resend, restore, kept,
     cancel: () => up(null, true),
     sel: () => sel,
+    touched: () => hands,
     // 没人动：最上面那条自己往里探一下，再退回来。没交上时动的是没交上的那条
     demo() {
       if (hand || g.fin || rm) return;
       if (!g.split) { early = true; return; }          // 外壳一进场就叫，纸还没撕开：和原型一样进场 2.2 秒再动
       const h = R.find((r) => r.hold);
       const s = h ? h.s : S.filter((q) => !q.done && !q.on).sort((a, b) => a.slot - b.slot)[0];
-      if (h) { h.hold = false; later.push({ at: null, sec: 0.5, fn: () => { if (h.t && !h.tv && !h.off) h.hold = true; } }); } else if (s && !sel) nud = { s, t: null, x: 5 };   // 画面闲着时钟没走，从醒来那一帧起算
+      if (h) { h.hold = false; later.push({ at: null, sec: 0.5, fn: () => { if (h.t && !h.tv && !h.off) h.hold = true; } }); } else if (s && !sel && !want) nud = { s, t: null, x: 5 };   // 画面闲着时钟没走，从醒来那一帧起算
       o.kick();
     },
     /** 直接摆成演完的样子。pairs 是服务器说对的那几对；判对来晚了，手上可能已经换过别的 */

@@ -19,7 +19,9 @@ module.exports = {
   // 气泡：它缩到 .44，网页把气泡放大 2.27 倍补回来，这里直接写放大以后的数
   bub: { right: 132, bottom: 44, max: 476.7, size: 34.05, pad: [25, 34.05] },
   // draw.js 摆好匾就来记一笔
-  mark(area, foot) { last = { area: Object.assign({}, area), foot }; },
+  mark(area, foot, sheet) { last = { area: Object.assign({}, area), foot, sheet }; },
+  /** 匾整张的上下沿，外壳排话要用。没摆好回 null */
+  sheet(area) { return last && area && same(last.area, area) ? last.sheet || null : null; },
   /** area 是题组件的 area；box = { H 屏幕高, n 候选字个数 } */
   spot(area, box) {
     const L = tray((box && box.n) || 8, area), H = (box && box.H) || area.h; // L.y 比真的字块低 2（draw.js 把盘子往上提了 2）

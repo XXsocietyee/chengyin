@@ -1,5 +1,5 @@
 .qs { position: absolute; left: 0; top: 0; }
-.qs__b { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.qs__b { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transition: transform .25s; }
 .qs__c { position: absolute; }
 .qs__g { position: absolute; border-radius: 12px; }
 .qs__g--on { background: var(--pr-ink); opacity: .12; }

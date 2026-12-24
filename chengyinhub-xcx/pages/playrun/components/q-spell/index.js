@@ -20,6 +20,7 @@ Component({
     phase: { type: String, value: 'play' },
     receipt: { type: null, value: null },
     area: { type: null, value: null },
+    squeeze: { type: null, value: { k: 1, y: 0 } },   // 匾缩到几成、贴着哪条底边
   },
   data: { webgl: true, box: '', canvas: '', tray: '', pad: '', ghost: null, tiles: [], gaps: [], locked: false, said: '' },
   observers: {
@@ -108,7 +109,9 @@ Component({
     skip() { if (this.play) this.play.skip(); },
 
     pt(e) { const t = spot(e), o = this.at || { left: 0, top: 0 }; return [t.clientX - o.left, t.clientY - o.top]; },
-    onDown(e) { if (!this.play) return; if (e.touches && e.touches.length > 1) { this.play.board.cancel(); return; } this.play.board.down(...this.pt(e)); },
+    onDown(e) { if (!this.play) return; if (e.touches && e.touches.length > 1) { this.play.board.cancel(); return; } this.play.board.down(...this.un(this.pt(e))); },
+    // 匾正缩着：手指的位置换回没缩的时候
+    un([x, y]) { const s = this.data.squeeze || {}, k = s.k || 1, c = ((this.data.area || {}).w || 0) / 2; return k === 1 ? [x, y] : [c + (x - c) / k, s.y + (y - s.y) / k]; },
     onMove(e) { if (this.play) this.play.board.move(...this.pt(e)); },
     onUp() { this.handled = Date.now(); if (this.play) this.play.board.up(); },
     onCancel() { if (this.play) this.play.board.cancel(); },

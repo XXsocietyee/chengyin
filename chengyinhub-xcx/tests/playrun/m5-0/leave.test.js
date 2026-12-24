@@ -43,3 +43,6 @@ test('成品图对准那颗小记号：左边对齐、正中对齐', () => {
   eq(L.home({ x: 18, y: 110, w: 354, h: 490 }, { x: 9, y: 262, w: 13, h: 13 }).k, 13 / 354);
   const at = { x: 18, y: 110, w: 354, h: 490 }, to = { x: 9, y: 262, w: 13, h: 13 }, m = L.home(at, to); eq(at.x + m.x, 9); assert.ok(Math.abs(at.y + m.y + at.h * m.k / 2 - 268.5) < 1e-9);
 });
+test('玩家把宠物收起来了：做题时不出来', () => {
+  const P = page('match', { petOff: true }); P.clk.go(3000); eq(P.s.data.pets, false); P.show(true, {}); eq(P.s.data.pets, true);
+});

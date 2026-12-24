@@ -28,6 +28,7 @@ function createEngine(o) {
   const emit = (name, detail) => {
     if (dead) return;
     if (name === 'kick') kick();
+    else if (name === 'layer') view.layer(m.G);
     else if (name === 'final') {
       clock.after(0, () => {
         if (on.settle) on.settle(Object.assign({ seq: detail.seq, final: true }, view.keep(m.G)));

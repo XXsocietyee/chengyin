@@ -3,12 +3,15 @@
 //                                                          错：裂到那一条拽住 held → 弹回 back → draw
 // 不碰画布和 wx。时间是秒，由外面走 step(dt, now)。
 const { clamp, mix, smooth } = require('../q-kit/u.js');
-const { sheet, strips, pathOf, lenAt, sigOf } = require('./layout.js');
+const { SMALL } = require('../q-kit/break.js');
+const { sheet, strips, pathOf, lenAt, sigOf, curve } = require('./layout.js');
 
 const PULL = 32; // 手拉多远裂开一条
 const AUTO = 300; // 手松开以后自己接着裂，px/秒（原型读屏按钮那条路的速度）
 const BANK = 440; // 等结果时手多拉的那一截，结果到了再补上的速度
 const AIR = { paper: [9, 0], survival: [5, 5], stardust: [0, 0], cyber: [0, 0] }; // 两半裂开后各退多少
+const EASE = curve(0.25, 0.1, 0.25, 1); // CSS 的 ease
+const SLIDE = curve(0.5, 0, 0.8, 0.4); // 换下一类时这张往左退
 const noop = () => {};
 
 // o = { data, area, look, face, measure, reduced, receipt, now(), emit(name, detail) }
@@ -25,7 +28,7 @@ function createModel(o) {
   let rec = o.receipt || { seq: 0, fail: 0, all: false };
   let last = null; // 上一次交出去的那条线
   let timers = [];
-  let told = '';
+  let told = '0'; // 一条没分时不报：外壳把 step 当成玩家动了手，示范会晚四秒
   let tail = -1; // 剩下几类都没有条目：不再出空纸，自己一类一类问完。正在问第几类
   let G = null;
 
@@ -47,6 +50,7 @@ function createModel(o) {
   const lastRound = () => G.round >= data.bins.length - 2;
   const asks = () => data.step || lastRound();
   const bottom = () => area.bottom - 20;
+  const head = () => area.top + (W < SMALL ? 10 : 10.5); // 网页：题面底边 + 18 + 两行话 43.5
 
   function tell() {
     const n = Object.keys(placed).length + (G.ph === 'final' ? 0 : rows().filter((r) => r.side).length);
@@ -59,12 +63,12 @@ function createModel(o) {
   function build(k, now) {
     const left = data.items.filter((q) => !placed[q.id]);
     const names = [data.bins[k].label, data.bins.slice(k + 1).map((b) => b.label).join('\n')];
-    const L = sheet({ measure, W, face, names, items: left, top: area.top + 10, bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
+    const L = sheet({ measure, W, face, names, items: left, top: head(), bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
     const tip = [L.mid, L.top + L.hh];
     G = {
       L, W, now, born: now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,
       tip: tip.slice(), raw: tip.slice(), dot: tip.slice(), dotR: 0,
-      dl: [0, 0], dr: [0, 0], I: rm ? 1 : 0, out: 0, k: 0, k0: 0, dk: 0, fy: L.top - 40, fs: 0,
+      dl: [0, 0], dr: [0, 0], I: rm ? 1 : 0, out: 0, leave: null, swap: null, under: 0, k: 0, k0: 0, dk: 0, fy: L.top - 40, fs: 0,
       W1: 0, gold: 0, reach: 0, strain: 0, jam: -1, gap: 0, scroll: 0, zoom: 1, grab: 1, far: 0,
       asked: false, verdict: null, bank: 0, demo: null, len: 1, maxLen: 0, path: null, paths: null, dirty: true, fresh: true,
     };
@@ -348,8 +352,7 @@ function createModel(o) {
       if (G.ph === 'final') after(0.02, () => emit('final', { seq: rec.seq }));
       else {
         emit('feel', 'right');
-        G.fade = true;
-        after(rm ? 0.02 : 0.4, () => compose(false));
+        compose(false);
       }
     } else if (r.ok) {
       const k = tail + 1;
@@ -371,7 +374,7 @@ function createModel(o) {
     }
     if (!lastRound()) {
       const { seq } = rec;
-      G.leave = true;
+      G.leave = 0;
       after(rm ? 0.02 : 0.42, () => {
         build(G.round + 1, G.now);
         if (data.step) emit('settle', { seq });
@@ -384,15 +387,15 @@ function createModel(o) {
       emit('final', { seq: rec.seq });
       return;
     }
-    // 三类以上：这一张淡下去，合成的那张浮上来
-    G.fade = true;
-    after(rm ? 0.02 : 0.4, () => compose(false));
+    compose(false); // 三类以上：这一张淡下去，合成的那张同时浮上来
   }
 
   function compose(now, hold) {
-    const { L, paths } = strips({ measure, W, face, bins: data.bins, items: data.items, placement: placed, top: area.top + 10, look, sigs, now: G.now });
+    const swap = now || rm ? null : 0;
+    if (swap === 0) emit('layer');
+    const { L, paths } = strips({ measure, W, face, bins: data.bins, items: data.items, placement: placed, top: head(), look, sigs, now: G.now });
     Object.assign(G, {
-      L, paths, path: null, fade: false, leave: false, out: 0, ph: 'final', I: now || rm ? 1 : 0, W1: 1, gold: 1, reach: 700, fy: L.bot + 400, fs: 3,
+      L, paths, path: null, swap, under: 1, leave: null, out: 0, ph: 'final', I: now || rm ? 1 : 0, W1: 1, gold: 1, reach: 700, fy: L.bot + 400, fs: 3,
       dot: [-300, -300], dotR: 0, gap: { paper: 9, survival: 10 }[look] || 0, len: 1, maxLen: 1, dl: [0, 0], dr: [0, 0], scroll: 0, jam: -1, strain: 0, dirty: true, fresh: true,
     });
     fit();
@@ -564,10 +567,16 @@ function createModel(o) {
     const R = L.rows;
     const e = ease(dt, 16);
     const e2 = ease(dt, 9);
-    if (G.fade) G.I = Math.max(0, G.I - dt * 2.9);
-    else if (G.leave) {
-      G.out = Math.min(1, G.out + dt / 0.42);
-      G.I = Math.max(0, G.I - dt / 0.34);
+    if (G.swap != null) { // 两张叠着换：旧的 0.34 秒淡完，新的 0.4 秒浮上来
+      G.swap += dt;
+      G.I = EASE(G.swap / 0.4);
+      G.under = 1 - EASE(G.swap / 0.34);
+      if (G.swap >= 0.4) G.swap = null;
+      act = true;
+    } else if (G.leave != null) {
+      G.leave += dt;
+      G.out = SLIDE(G.leave / 0.42);
+      G.I = 1 - EASE(G.leave / 0.34);
     } else if (G.I < 1) {
       G.I = rm ? 1 : Math.min(1, G.I + dt * 2.4);
       act = true;
