@@ -244,6 +244,8 @@
 .op.op--sky .op2__pop::after { display: none; }
 /* r17 #6 常驻「跳过」:右下角(避开胶囊与中上读数)、在视频与黑幕之上 */
 .fv__skip { right:16px; bottom:calc(32px + env(safe-area-inset-bottom)); z-index:6; padding:6px 16px; border-radius:99px; background:rgba(0,0,0,.45); color:#fff; font-size:13px; } /* ds-ok 压在视频上的过场控件:固定深底白字 */
+.is-dice .fv__skip { transition:opacity .2s; }
+.is-hush .fv__skip { opacity:0; }
 /* r17-L21(c5 P1-1):低端机(benchmarkLevel 1–19)不在移动的 3D 相机上叠模糊 / 毛玻璃,改不透明底;观感只少一层柔光 */
 .is-lite .m3cloud__i, .is-lite .op2__popw.pre .op2__s, .is-lite .op2__pop::after { filter:none; }
 .is-lite .op2__popw.pre { --cb:0px; }
