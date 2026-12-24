@@ -73,7 +73,7 @@ test('题卡直接按 imageUrl 渲染，图片后到也不依赖旧的 hasImage 
 });
 
 test('零共享免费次数不否认作者配置的免费提示，提示面板使用实底', () => {
-  const help = require('../../pages/play/utils/play-help-panel.js');
+  const help = require('../helpers/play-acts.js').ready('play-help-panel');
   const result = help.project({ enabled: true, remainingFreeUses: 0, layers: [{ level: 1, type: 'TEXT', usable: true, costPoints: 0 }] });
   assert.equal(result.rows[0].action, '免费');
   assert.match(read('pages/play/play-help.wxml'), /helpPanel.freeLeft > 0/);

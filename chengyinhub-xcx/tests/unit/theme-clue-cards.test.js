@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 global.wx = { getStorageSync: () => '', setStorageSync: () => {}, showToast: () => {} };
 global.getApp = () => ({ globalData: {} });
-const backpack = require('../../pages/play/utils/theme-backpack.js');
+const backpack = require('../helpers/play-acts.js').ready('theme-backpack');
 const plans = require('../../pages/play/utils/theme-plans.js');
 
 test('服务端回读的线索：范围单列，正文与图片按来源原样保留；没有 clues 时与旧行为一致', () => {

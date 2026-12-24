@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 global.getApp = () => ({ globalData: {} });
 global.wx = {showToast(){}};
 const editor = require('../../pages/publish/fabu/theme-runtime.js');
-const player = require('../../pages/play/utils/theme-backpack.js');
+const player = require('../helpers/play-acts.js').ready('theme-backpack');
 const rules = require('../../pages/publish/utils/publish/story-initial-state.js');
 function page() {
  const p = { data: Object.assign({}, JSON.parse(JSON.stringify(editor.data)), { formData: { chapters: [{name:'一'},{name:'二'}], journeyRules: '', themeRuntimeConfig: '' }, popChapterIndex:0,popChapterAction:1 }),

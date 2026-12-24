@@ -53,7 +53,7 @@ test('回包:网络失败是未知,服务端拒绝保留原文', () => {
 test('面板:未知重试沿用原 requestId;跳过二次确认文案;不画共享计时/全队分数', () => {
   const js = fs.readFileSync(path.join(__dirname, '../../pages/playkit/utils/coop-help-acts.js'), 'utf8');
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/theme-backpack.wxml'), 'utf8');
-  const bag = fs.readFileSync(path.join(__dirname, '../../pages/play/utils/theme-backpack.js'), 'utf8');
+  const bag = ['play/utils/theme-backpack.js', 'playkit/utils/theme-backpack-acts.js'].map((f) => fs.readFileSync(path.join(__dirname, '../../pages', f), 'utf8')).join('\n');
   assert.match(js, /sheet\.unknown\.operation === 'USE' && sheet\.unknown\.level === level \? sheet\.unknown\.requestId/);
   assert.match(wxml, /本题记 0 分并标辅助完成/);
   assert.doesNotMatch(wxml.slice(wxml.indexOf('§26.1')), /elapsedMillis|puzzleScore|全队计时|全队分数/);

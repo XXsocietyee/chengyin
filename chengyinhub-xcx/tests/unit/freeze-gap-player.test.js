@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 global.wx = { getStorageSync() {}, showToast() {} };
 global.getApp = () => ({ globalData: {} });
-const bag = require('../../pages/play/utils/theme-backpack');
+const bag = require('../helpers/play-acts.js').ready('theme-backpack');
 const trade = require('../helpers/play-acts.js').ready('theme-trade');
 const read = file => fs.readFileSync(path.join(__dirname, '../../pages/play', file), 'utf8');
 const fuel = { id: 'fuel', kind: 'ITEM', name: '燃料', quantity: 3, slotCost: 2 };

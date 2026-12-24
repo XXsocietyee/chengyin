@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const gameplay = require('../../pages/play/utils/theme-gameplay.js');
-const backpack = require('../../pages/play/utils/theme-backpack.js');
+const backpack = require('../helpers/play-acts.js').ready('theme-backpack');
 
 const toasts = [];
 global.wx = { showToast(options) { toasts.push(options.title); } };

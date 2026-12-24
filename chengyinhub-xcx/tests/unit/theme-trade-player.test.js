@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const trade = require('../helpers/play-acts.js').ready('theme-trade');
-const bag = require('../../pages/play/utils/theme-backpack.js');
+const bag = require('../helpers/play-acts.js').ready('theme-backpack');
 global.wx = { showToast() {} };
 
 // GameplayCooperationEngineTest: nodeTradeRequiresBothTeamsAtTheSameEnabledNodeAndExplainsReadback.
