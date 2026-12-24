@@ -7,7 +7,8 @@
     <view wx:if="{{step.q}}" class="qst__t">{{step.q}}</view>
     <view wx:for="{{step.body}}" wx:key="k" class="qst__b">{{item.t}}</view>
     <view wx:if="{{hint}}" id="qst-hint" class="qst__b qst__h">{{hint}}</view>
-    <view wx:for="{{step.options}}" wx:key="k" class="qst__o {{index === armed ? 'is-on' : ''}} {{sent >= 0 ? (index === sent ? 'is-sent' : 'is-gone') : ''}}" data-i="{{index}}" bindtap="onPick" aria-role="button" hover-class="is-press" hover-stay-time="80">{{item.t}}</view>
+    <view wx:for="{{step.options}}" wx:key="k" class="qst__o {{index === armed ? 'is-on' : ''}} {{sent >= 0 ? (index === sent ? 'is-sent' : 'is-gone') : ''}}" data-i="{{index}}" bindtap="onPick" aria-role="button" hover-class="is-press" hover-stay-time="80">{{item.t}}<view wx:if="{{dots && index === sent}}" class="qst__wait is-in"><view wx:for="{{[0, 1, 2]}}" wx:for-item="n" wx:key="*this" class="qst__dot {{dots.k === n ? 'is-lit' : ''}}" /></view></view>
   </view></scroll-view>
+  <view wx:if="{{dots && !plain}}" class="qst__wait" style="{{ink}};padding:0;{{dots.at}}" aria-hidden="true"><view wx:for="{{[0, 1, 2]}}" wx:key="*this" class="qst__dot {{dots.k === item ? 'is-lit' : ''}}" /></view>
   <view class="qst__live" aria-live="polite">{{live}}</view>
 </view>
