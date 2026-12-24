@@ -8,7 +8,7 @@ const { buildPage } = require(path.join(X, 'scripts/dice-shot/page.js')), { SITE
     const t0 = Date.now(), dir = path.join(X, 'pages/playrun/components', q.comp || 'run-duel'), made = pages[dir] || (pages[dir] = buildPage(dir, true)), w = q.w || 390, h = q.h || 844
     const { page, errors, close } = await openPage(b, { w, h, scale: q.scale || 2, mounts: { '/page.html': made.html, '/fs': '/' } })
     const PET = process.env.PETS || ''
-    await page.route(/finale-scene\/v1\//, async (r) => { if (q.net === 'off') return r.abort(); const f = path.join(R, 'artifacts-wire/upload', path.basename(new URL(r.request().url()).pathname)); return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) }) : r.abort() })
+    await page.route(/finale-scene\/v1\//, async (r) => { if (q.net === 'off') return r.abort(); const f = path.join(process.env.UP || path.join(R, 'artifacts-wire/upload'), path.basename(new URL(r.request().url()).pathname)); return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) }) : r.abort() })
     if (PET) await page.route(/pets5-/, (r) => { const f = path.join(PET, new URL(r.request().url()).pathname.split('/').slice(-3).join('-')); return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) }) : r.abort() })
     page.on('console', (m) => process.env.LOG && console.log(q.out, m.text().slice(0, 300)))
     await page.goto(SITE + '/page.html')

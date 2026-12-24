@@ -51,7 +51,7 @@ const SHEET = {
 };
 /* 纸本远处那座城往后淡成什么颜色：网页取故事那一屏上沿的平均色，这是跑出来的数 */
 const BACK = { default: [37, 36, 33], red: [237, 229, 213], yellow: [220, 202, 165], blue: [207, 178, 137], white: [234, 230, 222] };
-const KIND = { stardust: 'star', paper: 'sheet' };
+const KIND = { paper: 'sheet' };
 const cache = {}, WHITE = '#ffffff'; /* ds-ok 画布里的装饰色，照原型 */
 /* scene：别的镜头也站在场景图上（宠物模式），默认只有掷骰。
    一种地要的全部颜色。mode：duel 掷骰，free / arrive 实地 */

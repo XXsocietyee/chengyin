@@ -2,7 +2,7 @@
 import sys,os,json,shutil,hashlib,glob
 from PIL import Image, ImageFilter
 src,look=sys.argv[1:3]; root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..')
-up=os.path.join(root,'artifacts-wire/upload'); bag=os.path.join(root,'chengyinhub-xcx/pages/playrun/components/scene-pic/bag')
+up=os.environ.get('UP') or os.path.join(root,'artifacts-wire/upload'); bag=os.path.join(root,'chengyinhub-xcx/pages/playrun/components/scene-pic/bag')
 j=json.load(open(src+'/scene.json')); L=j['layers']; L={l['name']:l for l in L} if isinstance(L,list) else L
 tab={}
 def put(f,pal,n):
