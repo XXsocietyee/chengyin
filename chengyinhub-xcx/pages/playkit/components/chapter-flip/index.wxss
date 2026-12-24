@@ -208,7 +208,7 @@
 .cf--v-fog .cf__ck, .cf--v-fog .cf__cd { color: rgba(242,245,244,.8); } /* ds-ok 原型定值 */
 /* 开了掷骰的主题,第二章起的封面(cf--dice):字底下铺一条底色,街景整张压暗,字和点阵章号都从图里分出来。底图最亮(纯白)时这几行字也 >= 7:1。
    这条底就是 .cf__cap 自己的背景,跟着字的行数长;层级比街景署名低一级,署名照样看得见 */
-.cf--dice .cf__cap { --cap-rgb: var(--lk-bg-rgb, 31,31,33); left: 0; right: 0; bottom: 0; z-index: 2; padding: 120rpx 58rpx calc(100rpx + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(var(--cap-rgb), 0), rgba(var(--cap-rgb), .9) 110rpx); } /* ds-ok 回落原型底色 */
+.cf--dice .cf__cap { --cap-rgb: var(--lk-bg-rgb, 31,31,33); left: 0; right: 0; bottom: 0; z-index: 2; padding: 120rpx 58rpx calc(100rpx + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(var(--cap-rgb), 0), rgba(var(--cap-rgb), .9) 110rpx); text-shadow: none; } /* ds-ok 回落原型底色 */
 .cf--dice.cf--v-fog .cf__cap { --cap-rgb: 10,16,20; } /* ds-ok 同 .fog__low */
 .cf--dice .cf__ck, .cf--dice .cf__cd { color: inherit; }
 .cf--dice .cf__ct { text-shadow: none; }

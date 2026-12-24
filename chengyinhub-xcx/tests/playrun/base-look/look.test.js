@@ -22,6 +22,13 @@ test('第二章起的封面：字、按钮的字、点阵章号都 >= 7:1 / 4.5:
   }
 })
 
+test('开始阅读：停稳以后没有阴影、没有缩放，也只有一份', () => {
+  const css = read(FLIP + '.wxss'), wxml = read(FLIP + '.wxml')
+  assert.match(rule(css, '.cf--dice .cf__cap'), /text-shadow: none;/, '城市、末世的字影会传给按钮里的字')
+  assert.match(css, /\.cf__cap\.is-in \.cf__go \{ opacity: 1; transform: none; \}/)
+  assert.equal(wxml.split('>开始阅读<').length, 2)
+})
+
 test('只有开了掷骰的第二章起才换样子：开关从页面的外观带过来，规则都挂在 cf--dice 下', () => {
   const page = Object.assign({ data: {} }, require(path.join(X, 'pages/play/utils/play-fly.js')).methods())
   page._look = { style: 'CYBER', palette: 'DEFAULT' }; assert.equal(page._gateLook().dice, false)
