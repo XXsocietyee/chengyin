@@ -4,8 +4,7 @@
 // 服务器回 0.1 秒、3 秒、10 秒、断网四种。假手机、假时钟（../feel/phone.js），不是真机：node tests/playrun/q-quick/table.js [小程序目录] [题,题]
 const path = require('path'), root = path.resolve(process.argv[2] || path.join(__dirname, '../../..')), HERE = __dirname;
 process.chdir(root);
-const { ready } = require(path.join(root, 'tests/playrun/feel/phone.js')), { SEND } = require(path.join(HERE, 'hands.js'));
-const LOOK = { choice: 'paper', 'choice-dot': 'stardust', image: 'survival', spell: 'cyber', order: 'stardust', sorting: 'paper', match: 'cyber', story: 'survival' };
+const { ready } = require(path.join(root, 'tests/playrun/feel/phone.js')), { SEND, ONE: LOOK } = require(path.join(HERE, 'hands.js'));
 const only = process.argv[3] ? process.argv[3].split(',') : Object.keys(LOOK), sec = (ms) => (ms == null ? '没有' : ms < 1000 ? `${Math.round(ms)} 毫秒` : `${(ms / 1000).toFixed(1)} 秒`);
 // 会变样的：画布上画的、着色器的数、送到界面的按下样子。时间自己在走不算
 const seen = (s) => s.split(';').filter((x) => x && (!/^setData/.test(x) || /"nod":"|"ghost":\{/.test(x)) && !/^(T|t|time|uT|uTime),/.test(x)).join(';');

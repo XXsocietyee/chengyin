@@ -280,7 +280,8 @@ Component({
       if (took) {
         if (!(now - this._feltAt < 16)) { this.fireFeel('touch'); this._owe = true; }
         if (this.properties.reduced && DULL.indexOf(v.kind) >= 0) { this.setData({ nod: 'soft' }); this._later('nod', 160, () => this.setData({ nod: '' })); }
-        return;
+        if (v.ph !== 'judging' || v.kind !== 'sorting') return;     // 分类交了还能接着拉，可是没判以前拉不动：也回应一下
+        this._nod(); return;
       }
       if (v.ph === 'judging' || v.ph === 'wrong') { this.fireFeel('touch'); this._nod(); }
     },

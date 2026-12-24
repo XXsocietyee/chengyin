@@ -3,6 +3,8 @@
 const at = (i) => ({ currentTarget: { dataset: { i } } });
 const ALL = ['paper', 'stardust', 'survival', 'cyber'];
 const LOOKS = { choice: ['paper', 'cyber'], 'choice-dot': ['stardust', 'survival'], image: ALL, spell: ALL, order: ALL, sorting: ALL, match: ALL, story: ALL };
+// 量快慢时每种题挑一套，四套都轮到
+const ONE = { choice: 'paper', 'choice-dot': 'stardust', image: 'survival', spell: 'cyber', order: 'stardust', sorting: 'paper', match: 'cyber', story: 'survival' };
 const SEND = {
   choice: async (P) => { P.kid().onPick(at(0)); },
   'choice-dot': async (P) => { P.kid().onTap(at(2)); },
@@ -13,4 +15,4 @@ const SEND = {
   match: async (P) => { const { m } = P.kid().r; m.tap(0); await P.go(300); m.tapLeft(m.g.S[0].slot === 0 ? 1 : 0); },
   story: async (P) => { P.kid().onTap(at(0)); },
 };
-module.exports = { LOOKS, SEND, ALL };
+module.exports = { LOOKS, ONE, SEND, ALL };

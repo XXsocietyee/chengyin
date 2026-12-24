@@ -162,7 +162,7 @@ function createModel(o) {
     if (hand.left != null && !rm) g.lv += 80;     // 按住左边，那张纸跟着动一点
     o.busy(true);
     o.kick();
-    return true;
+    return !!hand.s || hand.left != null || !!hand.again;   // 拿不动的（在等的、咬死的、空处）回假：外壳知道这一下没拿住东西
   }
   function move(id, [px, py]) {
     if (!hand || hand.id !== id) return;
