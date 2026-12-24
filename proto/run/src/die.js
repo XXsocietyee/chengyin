@@ -275,7 +275,7 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
   const DYE_FS = `precision highp float;varying vec2 u;varying vec3 w;uniform sampler2D pet;uniform vec3 p1,p2,c1,c2,rt,nm;uniform float k1,k2,amb;
   float lu(vec2 q){vec4 t=texture2D(pet,q);return dot(t.rgb,vec3(.3,.59,.11))*t.a;}
   vec3 lamp(vec3 P,vec3 c,float k,vec3 n,vec3 tx,float l,float ed,float R){vec3 v=P-w,d=vec3(dot(v,rt),v.y,dot(v,nm));float r=length(d);d/=max(r,.01);float wr=clamp((dot(n,d)+.18)/1.18,0.,1.);float at=1./(1.+pow(r/R,3.4))*exp(-max(0.,w.y-P.y-1.2)/HH);float side=max(0.,dot(normalize(n.xy+1e-4),normalize(d.xy+1e-4)))*ed;return c*k*at*(wr*wr*(tx*.95+vec3(l)*.75+.05)+side*(.45+l)*1.1);}
-  void main(){vec4 t=texture2D(pet,u);if(t.a<.12)discard;vec2 e=vec2(.0052,.0050),b=vec2(.045,.043);float l=lu(u);
+  void main(){vec4 t=texture2D(pet,u);if(t.a<.12)discard;vec2 e=vec2(.00446,.00454),b=vec2(.0386,.0390);float l=lu(u);
     vec2 g=vec2(lu(u+vec2(e.x,0.))-lu(u-vec2(e.x,0.)),lu(u+vec2(0.,e.y))-lu(u-vec2(0.,e.y)));vec2 a=vec2(texture2D(pet,u+vec2(b.x,0.)).a-texture2D(pet,u-vec2(b.x,0.)).a,texture2D(pet,u+vec2(0.,b.y)).a-texture2D(pet,u-vec2(0.,b.y)).a);
     vec3 n=normalize(vec3(-a*1.05-g*2.6,.62));float ed=clamp(length(a),0.,1.);vec3 o1=lamp(p1,c1,k1,n,t.rgb,l,ed,RR1),o=o1+lamp(p2,c2,k2,n,t.rgb,l,ed,RR2);o*=.45+1.*smoothstep(.05,.6,l);o=.78*(1.-exp(-o*.95));float om=max(o.r,max(o.g,o.b)),hue=clamp((length(c1-vec3(1.,.48,.16))-.05)*3.6,0.,1.)*smoothstep(.0,.55,max(o1.r,max(o1.g,o1.b)));gl_FragColor=vec4(o*t.a,clamp(amb*(1.-clamp(om*1.6,0.,1.))+mix(.50,.74,step(.9,c1.r)*step(c1.g,.4))*hue,0.,.8)*t.a);}`;
   function dye(X, mine, hers) {
