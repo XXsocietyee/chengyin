@@ -29,7 +29,7 @@ function virtual() {
 }
 const pen = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
 
-/** o：{W, H, noCanvas, noSensor:'gone'|'refuse', wx} */
+/** o：{W, H, noCanvas, noSensor:'gone'|'refuse', wx, wire(组件) 装之前再接几样} */
 function world(o = {}) {
   const T = virtual(), W = o.W || 390, H = o.H || 844, w = { T, frames: new Map(), acc: new Set(), mot: new Set(), accOn: 0, motOn: 0, canvases: [], order: [] };
   let n = 0;
@@ -56,6 +56,7 @@ function world(o = {}) {
     const B = def.behaviors || [], P = Object.assign({}, ...B.map(b => b.properties), def.properties), M = Object.assign({}, ...B.map(b => b.methods), def.methods);
     const c = Object.assign({ data: JSON.parse(JSON.stringify(def.data || {})), events: [], sets: 0 }, M); let live = false; const nodes = {};
     Object.keys(P).forEach(k => { c.data[k] = k in props ? props[k] : P[k].value; });
+    if (o.wire) o.wire(c);
     const fire = keys => Object.keys(def.observers || {}).forEach(k => { const ks = k.split(',').map(s => s.trim()); if (ks.some(x => keys.includes(x))) def.observers[k].apply(c, ks.map(x => c.data[x])); });
     c.setData = (d, cb) => {
       if (!live && c.gone) c.late = (c.late || 0) + 1;
@@ -69,7 +70,7 @@ function world(o = {}) {
       const q = { select(s) { sel = s; return q; }, boundingClientRect(f) { const r = size(); out.push(r); if (f) f(r); return q; }, fields(f) { if (f.node) { if (!o.noCanvas && !nodes[sel]) nodes[sel] = canvas(); out.push(o.noCanvas ? null : Object.assign(size(), { node: nodes[sel] })); } else out.push(size()); return q; }, exec(f) { if (f) f(out); return q; } };
       return q;
     };
-    fire(Object.keys(P)); live = true; def.lifetimes.attached.call(c);
+    if (def.lifetimes.created) def.lifetimes.created.call(c); fire(Object.keys(P)); live = true; def.lifetimes.attached.call(c);
     return {
       c, get data() { return c.data; }, set: d => c.setData(d), call: (m, ...a) => c[m](...a),
       of: name => JSON.parse(JSON.stringify(c.events.filter(e => e[0] === name).map(e => e[1] === undefined ? null : e[1]))),
