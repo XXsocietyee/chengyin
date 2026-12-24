@@ -19,14 +19,11 @@
 .rm__opt{min-height:44px;line-height:44px;margin-top:8px;border-radius:var(--r);background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t15);font-weight:600;text-align:center;pointer-events:auto}
 .rm__btn.is-hint,.rm__opt.is-hint{animation:rmPulse 1.2s ease-in-out infinite}.rm__btn.is-down{background:var(--hot);color:var(--on-hot);transform:scale(.97);animation:none}.rm__btn.is-wait{opacity:.55}
 @keyframes rmPulse{50%{transform:scale(1.03);box-shadow:0 0 0 5px rgba(255,138,43,.6)}} /* ds-ok 提示的橙圈，--hot 调淡 */
-/* 敲的那一排 */
-.rm__mark{position:absolute;left:0;top:0;border-radius:4px/50%;background-color:var(--face);background-image:linear-gradient(rgba(255,255,255,.12),rgba(0,0,0,.3));opacity:.22;transition:opacity .12s,background-color .12s} /* ds-ok 横着的短柱：上亮下暗 */
-.rm__mark.is-on1{opacity:1}.rm__mark.is-on2{opacity:1;background-color:var(--lit)}
 /* 示范 */
 .rm__cues{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:0;transition:opacity .2s linear}.rm__cues.is-on{opacity:1;transition-duration:.33s}
 .rm__cue{position:absolute}
 .rm__cue.is-turn{animation:rmTurn 1.85s linear infinite}
-.rm__cue.is-tap{animation:rmTap .77s ease-out infinite}.rm__cue.is-side{animation:rmSide 2.4s ease-in-out infinite}
+.rm__cue.is-tap{animation:rmTap .77s linear infinite}.rm__cue.is-side{animation:rmSide 2.4s ease-in-out infinite}
 .rm__cue.is-still{animation:none}
 
 /* 顶在头上的那块 */
@@ -51,8 +48,7 @@
 .rm--paper .rm__ball{background:radial-gradient(circle at 34% 28%,#fff,#efe4c8 45%,#b89f6e);box-shadow:0 6px 14px rgba(0,0,0,.28)} /* ds-ok 这种地面自己的球，照原型 */
 .rm--survival .rm__ball{background:radial-gradient(circle at 34% 28%,#fff,#eef4f9 50%,#a9bccd);box-shadow:0 5px 14px rgba(30,55,85,.45)} /* ds-ok 这种地面自己的球，照原型 */
 .rm--cyber .rm__ball{background:radial-gradient(circle at 36% 30%,#ffd9f0,#ff5fbf 45%,#7a1f6b);box-shadow:0 0 18px rgba(255,95,191,.6)} /* ds-ok 这种地面自己的球，照原型 */
-.rm__ck,.rm__plus{display:flex}
-.rm__ck{position:relative;width:52px;height:52px;pointer-events:auto;transition:transform .3s ease-out}
+.rm__ck{display:flex;position:relative;width:52px;height:52px;pointer-events:auto;transition:transform .3s ease-out}
 .rm__ck.is-out .rm__cookie{opacity:.35}
 .rm__cookie{width:46px;height:46px;margin:3px;border-radius:50%;box-shadow:0 5px 12px rgba(0,0,0,.28);background:radial-gradient(circle at 34% 32%,#4a2a14 0,#4a2a14 9%,transparent 10%),radial-gradient(circle at 64% 26%,#4a2a14 0,#4a2a14 8%,transparent 9%),radial-gradient(circle at 70% 58%,#4a2a14 0,#4a2a14 10%,transparent 11%),radial-gradient(circle at 42% 66%,#4a2a14 0,#4a2a14 9%,transparent 10%),radial-gradient(circle at 36% 28%,#e0a760,#c98a45 60%,#a96c30)} /* ds-ok 饼干的颜色，照原型 */
 .rm__n{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--pr-ink);color:var(--pr-sky);font-size:var(--t12);font-weight:700;line-height:20px;text-align:center}
@@ -76,13 +72,13 @@
 .rm__bar{height:6px;border-radius:3px;background:var(--bar);overflow:hidden;margin-bottom:12px}
 .rm__fill{width:100%;height:100%;background:var(--pip);transform-origin:0 50%;transition:transform .2s linear}
 /* 玩完 */
-.rm__won{display:flex;flex-direction:row;align-items:center;justify-content:center;height:52px;margin-bottom:12px}
+.rm__won{display:flex;flex-direction:row;align-items:center;justify-content:center;height:40px;margin-bottom:12px}.rm__won .rm__cookie{width:40px;height:40px;margin:0 2px}
 .rm__toast,.rm__won{transition:transform .4s,opacity .4s}.rm__toast.is-pre,.rm__won.is-pre{opacity:0;transform:scale(.8);transition:none}
 .rm__gain{position:absolute;right:12px;z-index:6;max-width:260px;display:flex;flex-direction:row;align-items:center;padding:9px 13px 9px 9px;border-radius:18px 6px 18px 18px;background:var(--pr-popc);color:var(--pr-ink);box-shadow:0 14px 40px rgba(0,0,0,.4);transition:transform .6s cubic-bezier(.2,1.2,.3,1),opacity .3s;pointer-events:none}.rm__gain.is-pre{opacity:0;transform:translateX(120%)} /* ds-ok 影子，照原型 .rwd */
 .rm__tile{flex:none;width:48px;height:48px;padding:3px;box-sizing:border-box;margin-right:12px;border-radius:14px;background:#efe4c9;box-shadow:0 5px 12px rgba(0,0,0,.2)} /* ds-ok 装东西的小格子，照原型 .itile */
 .rm__gn{font-size:var(--t15);line-height:1.3;font-weight:700}.rm__gt{font-size:var(--t12h);line-height:1.4;font-weight:500;opacity:.62}
-.rm__plus{position:relative;width:52px;height:52px}
-.rm__gift{min-width:88px;height:44px;margin-left:14px;padding:0 16px;box-sizing:border-box;border-radius:22px;background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t15);font-weight:700;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+/* 外框透明，只管按得到 */
+.rm__gift{height:44px;margin-left:16px;display:flex;align-items:center;pointer-events:auto}.rm__chip{height:33px;padding:0 14px;border-radius:20px;background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t15);line-height:33px;font-weight:700;display:flex;align-items:center}
 .rm__gift.is-done{transition:transform .3s ease-out}.rm__gift.is-bump{transform:scale(1.08);transition:transform .2s ease-out}
 .rm__wait{display:flex;flex-direction:row}.rm__d{width:7px;height:7px;margin:0 3px;border-radius:50%;background:var(--pr-ink);animation:rmDot 1s infinite}.rm__d.d2{animation-delay:.15s}.rm__d.d3{animation-delay:.3s}
 .rm__finder{position:absolute;left:44px;right:44px;top:43%;bottom:120px;z-index:2;pointer-events:none}
@@ -99,7 +95,7 @@
 .rm .rm__btn.is-wait.rm-press{opacity:.5}
 .rm__held.is-press{--cue:.9}
 /* 减弱动态：循环和进出都停，直接是最后的样子；示范换成不动的高亮；按下去只变淡，不缩 */
-.rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm__tab,.rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__cue,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__gain,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__mark,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
+.rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm__tab,.rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__cue,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__gain,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
 .rm--reduced .rm__btn.is-hint,.rm--reduced .rm__opt.is-hint{animation:none;box-shadow:0 0 0 4px var(--pr-acc)}
 .rm--reduced .rm__ball.is-demo{box-shadow:0 0 0 3px var(--pr-acc)}
 .rm--reduced .rm__held.is-demo .rm__heldcue{animation:none;opacity:1}
