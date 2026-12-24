@@ -275,7 +275,7 @@ const methods = {
   /** 落到当前章章名(前几章铺在上面时,开页 / 换章不能停在第 1 章) */
   _landCurrent() {
     if (!(this.data.chapterPrior || []).length) return
-    const go = (id) => this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: id }))
+    const aim = (id) => this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: id })), go = (id) => (this._storySlip ? this._storySlip(() => aim(id), 300) : aim(id))   // 掷完接着换章：列表还锁着，不放开对不准
     go('chapter-cur')
     if (!this.data.sky || !(this.data.dice || {}).on) return
     // Skyline 的列表不排屏外的行，里层那个锚点找不到就原地不动：没动过就先滚到那一行，再对准；玩家碰过就不抢
