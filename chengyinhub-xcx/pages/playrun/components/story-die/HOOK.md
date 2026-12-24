@@ -12,7 +12,7 @@
 | 收到 | 做什么 |
 |---|---|
 | `act open-roll {kind, from:{x,y,w}}` | **先**把这一份 `d.state` 改成 `opening`，锁住滚动，再开 `run-duel`，`from` 原样给它（屏幕像素；量不到是 null，从屏幕中间出）。`run.zero` 不为空先进恢复球 |
-| `act mid-seen` | 700ms 后还没掷，就让宠物说 `run.say.mid` |
+| `act mid-seen` | 露出来满 700ms、还没点才发，收到就让宠物说 `run.say.mid`，页面不用再等 |
 | `act side-ready` | 在这一段后面放 `story-side`（`run.side` 为 null 就不放）。重进页面也会发 |
 | `done {kind}` | 可以往下走。`end` 的收到 `run-duel` 的 done 后直接进结局就行，不必等它 |
 | `feel {name:'press'}` | 轻震一下（原型 10ms） |

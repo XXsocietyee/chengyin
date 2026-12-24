@@ -1,25 +1,34 @@
-/* 结局。字号、行距、位置由 model.js 按屏高算好写在行内；这里只有样子和过渡。 */
+/* 结局。字号、行距、位置由 model.js 按屏高算好写在行内，几时出来由 flow.js、reveal.js 算好；这里只有样子。 */
 .se { position: fixed; left: 0; top: 0; right: 0; overflow: hidden; color: var(--se-ink); }
-.se__solo { position: absolute; left: 0; top: 0; right: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; opacity: 0; transform: translateY(-32%); transition: opacity 340ms ease-out, transform 600ms var(--cy-ease-ending); pointer-events: none; }
-.se__solo.is-on { opacity: 1; transform: translateY(0); pointer-events: auto; }
+/* 往上走到顶栏那里就淡没了，不压顶栏的字（网页正文的上沿也是这样） */
+.se__fade { position: absolute; left: 0; top: 0; right: 0; pointer-events: none; }
+.se__solo { position: absolute; left: 0; top: 0; right: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.se__solo.is-on { pointer-events: auto; }
 .se__ink { transition: transform 420ms ease-out; }
 .se__ink.is-nudge { transform: translateY(-14px); }
 .se__cv { display: block; }
 .se__plain { display: block; text-align: center; white-space: pre-wrap; font-family: "STKaiti", "KaiTi", "Kaiti SC", serif; }
-.se__last { position: absolute; left: 0; top: 0; right: 0; box-sizing: border-box; display: flex; flex-direction: column; pointer-events: none; }
-.se__last.is-on { pointer-events: auto; }
-.se__body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: stretch; text-align: center; }
-.se__body.is-lost { text-align: left; }
-.se__p { opacity: 0; transform: translateY(14px); transition: opacity 420ms ease-out, transform 420ms ease-out; }
-.is-on .se__p { opacity: 1; transform: translateY(0); }
-.se__t { display: block; white-space: pre-wrap; }
-.se__end { display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.is-lost .se__end { justify-content: flex-start; }
-.se__die { flex: none; display: block; margin-left: 8px; }
-.se__take { flex: none; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; opacity: 0; transform: translateY(24px); transition: opacity 300ms ease-out, transform 300ms ease-out; }
-.is-on .se__take { opacity: 1; transform: translateY(0); }
-.se__go { transition: transform 420ms ease-out; }
-.se__go.is-nudge { transform: translateY(-9px); }
+.se__last { position: absolute; left: 0; top: 0; right: 0; opacity: 0; pointer-events: none; }
+.se__last.is-on { opacity: 1; pointer-events: auto; }
+.se__body { position: absolute; }
+.se__row { display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.is-lost .se__row { justify-content: flex-start; }
+.se__t, .se__c { flex: none; display: block; white-space: pre; }
+.se__die { flex: none; display: block; }
+.se__take { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; }
+.se__go { display: block; white-space: pre-wrap; }
 .se--paper .se__body { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", serif; }
-.is-cut .se__solo, .is-cut .se__p, .is-cut .se__take { transition: none; }
-.se__take.is-down .se__t { opacity: .55; }
+
+/* 星尘：一行一行对上焦 */
+.se__t { opacity: 0; filter: blur(10px); transition: opacity 900ms cubic-bezier(.2, .8, .2, 1), filter 900ms cubic-bezier(.2, .8, .2, 1); }
+.is-go .se__t { opacity: 1; filter: blur(0); }
+.se__c { opacity: 0; transition: opacity 1ms linear; }
+.is-go .se__c { opacity: 1; }
+/* 纸本：墨先是湿的，深一点、往外洇一点，再干 */
+.se--paper .se__c { color: var(--se-wet); text-shadow: 0 0 .5px var(--se-bleed), 0 0 2.5px var(--se-seep); transition: opacity 30ms linear, color 700ms cubic-bezier(.3, .6, .3, 1), text-shadow 700ms cubic-bezier(.3, .6, .3, 1); }
+.se--paper .is-go .se__c { color: var(--se-ink); text-shadow: 0 0 0 transparent, 0 0 0 transparent; }
+/* 末世：字乱着凝出来 */
+.se--survival .se__c { transition: opacity 700ms ease-out; }
+
+.is-cut .se__t, .is-cut .se__c, .is-cut .se__ink { transition: none; }
+.se__take.is-down { opacity: .55; }

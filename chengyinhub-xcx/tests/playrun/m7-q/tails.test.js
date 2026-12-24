@@ -14,10 +14,10 @@ test('作者的回复、图、会记住：不弹判定框，按先后接在完�
   assert.ok(p.every((x, i) => x.i === i)); assert.deepEqual(w.verdicts, [])
 })
 
-test('成品图当完成卡的图，自己选的那句还在', async (t) => {
+test('做完只留小记号和自己选的那句，成品图不留在故事里', async (t) => {
   const w = await open(); t.after(() => w.close()); await w.enter(); await w.start(1); await w.give('choice', true); await w.until(() => w.ph === 'read', '读回复')
   w.page.onQuizDone({ detail: { kind: 'choice', first: true, text: '就是这张船票。', image: 'wxfile://tmp/a.jpg' } }); await w.until(() => w.done.has(1), '走完'); await w.at(2)
-  const c = w.paras().find((x) => x.kind === 'stopdone'); assert.equal(c.mineImg, 'wxfile://tmp/a.jpg'); assert.equal(c.mine, '选项b'); assert.equal(w.paras().filter((x) => x.text === '就是这张船票。').length, 1)
+  const c = w.paras().find((x) => x.kind === 'stopdone'); assert.equal(c.mineImg, ''); assert.equal(c.echo.kind, 'text'); assert.equal(c.echo.answer, '选项b'); assert.equal(c.mine, '选项b'); assert.equal(w.paras().filter((x) => x.text === '就是这张船票。').length, 1)
 })
 
 for (const dice of [false, true]) test((dice ? '掷骰' : '不掷骰') + '：提示照阶梯一条一条出，不弹面板；看答案先说一句；断网再点是同一份', async (t) => {

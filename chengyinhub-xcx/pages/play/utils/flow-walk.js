@@ -173,6 +173,7 @@ function doneStopCard(n, nodes, mood, mine) {
     k: (n.placeNum != null ? (Number(n.placeNum) > 0 ? '第 ' + Number(n.placeNum) + ' 站 · ' : '') : at >= 0 ? '第 ' + (at + 1) + ' 站 · ' : '') + '已完成',   // 1.06z 复查:与到站半屏、章首清单同一个站号
     name: stripNo(n.name),
     result: skipped ? '已跳过' : noPhoto ? '没拍照，照样算过' : clip60(answer) || '已完成',
+    echo: !skipped && mine && mine.echo ? Object.assign({ station: stripNo(n.name), kind: img ? 'image' : 'text', img, answer: clip60(own) }, mine.echo) : null,
     mine: skipped || same || noPhoto ? '' : clip60(own), mineImg: img, ans: !skipped && !noPhoto && (own && !same || img) ? clip60(answer) : '', same: !skipped && !noPhoto && same,
   }
 }
@@ -292,6 +293,7 @@ function methods() {
     },
     /** 页面已有的定位回调里调(不新开定位)。只在读数变了才 setData。 */
     _onFlowLocation() {
+      if (this._navMove) this._navMove();   // 开着的导航弹层跟着走(map-popup)
       if (PF.has('hud') && this.data.chapterFull) return   // 读的时候不刷罗盘 / 距离读数
       const next = compassView(this._loc, this.data.nextNode, 0)
       const cur = this.data.flowCompass || {}
@@ -324,7 +326,7 @@ function methods() {
       const n = (this.data.nodes || []).filter((x) => x && x.done && sameId(x.chapterId, chapter.id)).length
       const prev = this._flowDone
       this._flowDone = { id: String(chapter.id), n }
-      if (skip || !prev || prev.id !== String(chapter.id) || n <= prev.n) return
+      if (skip || !prev || prev.id !== String(chapter.id) || n <= prev.n || this._quizPin()) return
       this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]
         if (!box || !this.data.chapterFull || !box.node || typeof box.node.scrollTo !== 'function') return
@@ -371,7 +373,7 @@ function methods() {
         // opening-v2 已播过同一混音的前 10.1 秒，只接这一版首章。
         if (!again && /\/xmas-narr-1-91bcda-s1(?:-80k)?\.m4a(?:\?|$)/.test(tracks[0].url)) tracks[0].startTime = 10.1
       }
-      return [tracks, again]
+      return this._following ? [tracks, again, true] : [tracks, again]
     },
     /** 2026-12-14 业主「边走边听 = 后台念 + 正文里能暂停、继续,没有另一页」:旁白在手上 → 暂停 ⇄ 继续;不在手上 → 从屏上这一段念到本章末(念过的也再念)。 */
     onWalkVoice() { const sn = this._storyNarration; if (sn && sn.held()) { if (sn.playing()) sn.pause(); else sn.resume() } else { this._narrAt = 0; this._narrAgain = Date.now() + 1500; this.measureChapter() } },
@@ -379,6 +381,7 @@ function methods() {
       const d = this.data
       if (!d.chapterFull || !d.walkPill.voice) return   // 胶囊不在屏上就不写
       const det = (e && e.detail) || {}
+      if (this._dice) { this._dice.scroll(det.scrollTop); return }   // 掷骰的主题照网页:停 0.9 秒就展开
       this._pillState = this._pillState || { last: 0, acc: 0, min: false }
       if (!this._flowViewH) { try { this._flowViewH = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight || 0 } catch (err) { this._flowViewH = 0 } }
       const min = pillTuck(this._pillState, det.scrollTop, det.scrollHeight, this._flowViewH)
