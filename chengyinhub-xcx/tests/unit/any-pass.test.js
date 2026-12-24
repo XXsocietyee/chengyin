@@ -51,7 +51,7 @@ test('走到一半点顶上的「2/7」：打开这一局的护照，结局不�
   const story = () => JSON.stringify([w.page.data.chapterFull, w.page.data.chapterParas, w.page.data.chapterGameAnchor, w.page.data.order]), was = story()
   w.page.onPassPill(); await w.until(() => passport(w), '护照'); const trip = w.page.data.pass.data.trips[0]
   assert.deepEqual([trip.open, trip.done, trip.total, trip.stops.length, trip.ending], [true, 2, 8, 2, '']); assert.deepEqual(w.page.data.pass.data.actions, []); assert.ok(!w.log.includes('GET /api/play/journey/ending'), '没走完就去问了结局'); assert.ok(!w.fetched().some((f) => f.includes('playrun')))
-  w.page.onPassAct({ detail: { type: 'back' } }); assert.ok(!passport(w)); assert.equal(story(), was); assert.ok(!w.left); assert.equal(w.page._finSeen(), false, '没走完就记成看过了')
+  w.page.onPassAct({ detail: { type: 'close' } }); assert.ok(!passport(w), '书合好了没回故事'); assert.equal(story(), was); assert.ok(!w.left); assert.equal(w.page._finSeen(), false, '没走完就记成看过了')
   w.page.onPassPill(); await w.until(() => passport(w), '再点还能开'); w.page.onPassBack(); assert.ok(!passport(w)); assert.equal(story(), was)
 })
 

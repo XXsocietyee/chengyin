@@ -40,13 +40,19 @@ const visit = async (done, name, act) => {
   } finally { await T.close(); }
 };
 const BOOK = "d.pass && d.pass.on && p.selectComponent('#passBook') && p.selectComponent('#passBook').data.ready";
-const quiet = async (T) => { await T.page("(p.setData({ 'storyIntro.show': false, 'chapterGate.show': false, 'routeFly.show': false }), p.data.chapterFull || p.openChapterFull && p.openChapterFull(), 1)"); await T.run(2500); };
+const quiet = async (T) => { // 照玩家的走法：出发页点开始，路线地图、章节门点过去，到正文
+  await T.page("(p.data.storyIntro.show && p.startStoryIntro(), 1)"); await T.run(2500);
+  for (let i = 0; i < 6 && !(await T.page("d.chapterFull && !d.chapterGate.show && !d.routeFly.show && d.chapterParas.length")); i += 1) { await T.page("(d.routeFly.show && p.onRouteFlyGo(), d.chapterGate.show && p.continueChapterGate(), !d.chapterFull && !d.storyIntro.show && p.openChapterFull(), 1)"); await T.run(2000); }
+  await T.run(1500);
+};
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   if (kind === '颂歌') { await visit(3, '走到一半', quiet); await visit(3, '点了顶上那颗', async (T) => { await quiet(T); await T.page('(p.onPassPill && p.onPassPill(), 1)'); await T.run(1500); }); await visit(8, '走完', (T) => T.run(3000));
     await visit(8, '完成页', async (T) => { await T.page('(p._lifeEndingShown = true, p._lifeEndingShownScope = JSON.stringify([p._boundPlayOwner(), p._sessionKey(), String((p._routeState || {}).sessionId || "")]), p._chapterTrailRead = {701: 1, 702: 1, 703: 1, 704: 1}, p.openFinish(), 1)'); await T.until('d.showFinish', '完成页'); await T.run(3000); });
     await visit(8, '票夹', async (T) => { await T.go('/subpackageMember/signup/index'); await T.run(3500); }); return; }
   if (kind !== '老场次') await visit(3, '走到一半', async (T) => { if (kind !== '自由') await quiet(T); if (kind === '掷骰') await T.page("(p.setData({ 'dice.scene': 'story' }), p._runPanels = { run: a }, 1)", RUN); await T.page('(p.onPassPill(), 1)'); await T.until(BOOK, '护照'); await T.run(1200); });
+  if (kind === '城市') await visit(3, '走到一半-往后翻', async (T) => { await quiet(T); await T.page('(p.onPassPill(), 1)'); await T.until(BOOK, '护照'); await T.run(600); await T.pg.evaluate(() => window.SHOT.live.step({ drag: [195, 560, 195, 300], ms: 260 })); await T.run(2500); });
+  if (kind === '城市') await visit(3, '走到一半-合上', async (T) => { await quiet(T); await T.page("(p.setData({ chapterGameAnchor: 'chapter-block-2' }), 1)"); await T.run(1200); await T.shot(path.join(OUT, `${kind}-${look}-走到一半-打开前.png`)); await T.page('(p.onPassPill(), 1)'); await T.until(BOOK, '护照'); await T.run(600); await T.page('(p.onPassBack(), 1)'); await T.until('!(d.pass && d.pass.on)', '合上回故事', 6000); await T.run(300); });
   if (kind === '掷骰') return;
   if (kind !== '老场次') await visit(8, '走完', async (T) => { await T.page("(p._passClose(), p._passWalking = true, p._chapterTrailRead = {701: 1, 702: 1, 703: 1, 704: 1}, p._passFinish(), 1)"); await T.until(BOOK, '护照'); await T.run(4500); });
   await visit(8, '从票夹重开', async (T) => { await T.until(BOOK, '护照'); await T.run(1200); });

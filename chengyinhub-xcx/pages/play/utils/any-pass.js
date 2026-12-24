@@ -122,7 +122,7 @@ const methods = (req) => ({
   },
   onPassAct(e) {
     const { type, path } = e.detail, job = this._passJob
-    if (type === 'back') this.onPassDone()
+    if (type === 'back' || type === 'close') this.onPassDone()   // 书自己合好了才说；close 是走到一半的那本
     else if (type === 'route') this._passLeave()
     else if (type === 'share') { if (wx.showShareImageMenu) wx.showShareImageMenu({ path, fail: () => {} }); else wx.previewImage({ urls: [path] }) }
     else if (type === 'share-failed') toast('没画好，再试一次')
@@ -132,8 +132,7 @@ const methods = (req) => ({
   onPassBack() {
     const job = this._passJob, book = job && this.selectComponent('#passBook')
     if (!job || job.home) return
-    if (job.kind === 'open') { this._passClose(); return }
-    if (job.kind === 'seen') { if (book && book.data.leaving) return; if (book && book.onAct) book.onAct({ currentTarget: { dataset: { type: 'back' } } }); else this.onPassDone(); return }
+    if (job.kind !== 'first') { if (book && book.data.leaving) return; if (book && book.onAct) book.onAct({ currentTarget: { dataset: { type: 'back' } } }); else this.onPassDone(); return }
     this._passLeave()
   },
   /** 收起来，留在这条路线：城市路线回故事里回看，自由探索就在底下 */
