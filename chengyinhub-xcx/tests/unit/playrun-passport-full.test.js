@@ -77,7 +77,7 @@ for (const name of S.names) for (const got of [im, () => null]) test(`平页 · 
   for (const W of [320, 390, 430]) for (const { f, seen, w, h, o } of drawn(name, W, got)) {
     const T = seen.filter((s) => s.text), I = seen.filter((s) => s.image && s.image.url !== 'seal'), who = `${W} 宽 ${f.kind}`;
     assert.ok(T.length + I.length, `${who} 是空的`);
-    T.forEach((s) => { assert.ok(s.l >= -0.5 && s.r <= w + 0.5 && s.t >= -0.5 && s.b <= h + 0.5, `${who} 「${s.text}」出边了 ${JSON.stringify(s)} ${w}×${h}`); if (f.kind !== 'stop') assert.ok(s.size >= w * 0.028 - 0.51 || s.text.length > 8, `${who} 「${s.text}」太小 ${s.size}`); I.forEach((q) => assert.ok(s.r <= q.l + 0.5 || s.l >= q.r - 0.5 || s.b <= q.t + 1 || s.t >= q.b - 1, `${who} 「${s.text}」压在图上`)); });
+    T.forEach((s) => { assert.ok(s.l >= -0.5 && s.r <= w + 0.5 && s.t >= -0.5 && s.b <= h + 0.5, `${who} 「${s.text}」出边了 ${JSON.stringify(s)} ${w}×${h}`); if (f.kind !== 'stop' && f.kind !== 'tail') assert.ok(s.size >= w * 0.028 - 0.51 || s.text.length > 8, `${who} 「${s.text}」太小 ${s.size}`); if (!(f.page && f.page.kind === 'card')) I.forEach((q) => assert.ok(s.r <= q.l + 0.5 || s.l >= q.r - 0.5 || s.b <= q.t + 1 || s.t >= q.b - 1, `${who} 「${s.text}」压在图上`)); });
     if (f.kind === 'stop') { const all = T.map((s) => s.text).join(''); f.page.stops.forEach((s) => { if (!(f.page.wide && f.top)) assert.ok([...s.name].every((c) => all.includes(c)) && all.includes(s.time), `${who} 少了 ${s.name}`); if (!(f.page.wide && f.top) && new Set(f.page.stops.map((q) => q.name)).size === f.page.stops.length) assert.equal(all.split(s.name).length, 2, `${who} 站名写了两遍`); }); }
     if (f.kind === 'items' && o.items.length) o.items.forEach((q) => assert.ok(T.map((s) => s.text).join('').includes(q.name), `少了 ${q.name}`));
     if (f.kind === 'items') assert.ok(!T.some((s) => /^\+\d/.test(s.text)));
@@ -113,7 +113,7 @@ test('画坏了再试两回，不一直试；走了以后不再叫', async () =>
 /* ---------- 手翻 ---------- */
 const Z = Kit.measure(390, 844), F = Kit.fit(Z, Kit.FOOT);
 for (const n of [0, 1, 4, 9]) for (const still of [false, true]) test(`前面 ${n} 张${still ? '，减弱动态' : ''}：从尾翻到头、从头翻到尾，每一格要画的都备好了，画面不跳`, async () => {
-  const b = rig(n, 2), s = createStock(b), h = createHand({ Z, F, n, still, first: true, land() {}, ready: s.ready });
+  const b = rig(n, 2), s = createStock(b), h = createHand({ Z, F, n, still, land() {}, ready: s.ready });
   const see = () => { const p = h.pose(), rest = p.leaves.filter((l) => l.rest), need = [p.low, ...p.leaves.flatMap((l) => (l.rest ? [l.i + 1] : [l.i, l.i + 1])), ...(rest.length ? [] : [0])]; need.filter((i) => i < n).forEach((i) => assert.ok(s.ready(i), `第 ${i} 张没备好就要画`)); assert.ok(rest.length <= 1); };
   const wait = async (ok) => { for (let i = 0; i < 900; i += 1) { if (!h.busy) s.tick(h.at, h.side); await beat(); h.frame(16); if (h.at !== n || s.ready(n - 1)) see(); if (ok() && !h.busy) return; } assert.fail(`停在 ${h.at}`); };
   assert.equal(h.at, n);
@@ -124,17 +124,18 @@ for (const n of [0, 1, 4, 9]) for (const still of [false, true]) test(`前面 ${
 });
 
 test('没备好先不翻，记着这一下，好了自己翻；手拖也一样', async () => {
-  let ok = false; const h = createHand({ Z, F, n: 2, first: true, land() {}, ready: (i) => i >= 2 || ok }), run = (ms) => { for (let t = 0; t < ms; t += 16) h.frame(16); };
+  let ok = false; const h = createHand({ Z, F, n: 2, land() {}, ready: (i) => i >= 2 || ok }), run = (ms) => { for (let t = 0; t < ms; t += 16) h.frame(16); };
   h.go(-1); run(500); assert.deepEqual([h.at, h.owed], [2, -1]); ok = true; run(1200); assert.deepEqual([h.at, h.owed, h.busy], [1, 0, false]);
   ok = false; const y = 422 + F.open[1]; h.down(200, y - 120, 0); h.move(200, y - 60, 100); run(100); h.up(y - 60, 200); run(600); assert.equal(h.at, 1); ok = true; run(1200); assert.equal(h.at, 0);
 });
 
-for (const from of [0, 1, 3, 4]) test(`停在第 ${from} 页按「回到票夹」：一秒内到清点那一页，露出来的都备好了`, async () => {
-  const n = 4, b = rig(n), s = createStock(b), h = createHand({ Z, F, n, first: true, land() {}, ready: s.ready }), sit = async () => { for (let i = 0; i < 12; i += 1) { s.tick(h.at, h.side); await beat(); } };
+for (const from of [0, 1, 3, 4]) test(`停在第 ${from} 页按「回到票夹」：不翻到别处，马上就地合上；半空的那张先落完，露出来的都备好了`, async () => {
+  const n = 4, b = rig(n), s = createStock(b), h = createHand({ Z, F, n, land() {}, ready: s.ready }), sit = async () => { for (let i = 0; i < 12; i += 1) { s.tick(h.at, h.side); await beat(); } };
   await sit(); while (h.at > from) { h.go(-1); for (let t = 0; t < 900; t += 16) h.frame(16); await sit(); }
-  let left = false, t = 0; h.leave(() => { left = true; });
+  let left = 0; h.leave(() => { left += 1; }); assert.deepEqual([left, h.at], [1, from]); if (from < n) { h.go(1); h.frame(16); assert.equal(h.busy, true); }
+  let t = 0; left = false; h.leave(() => { left = true; }); const to = h.at;
   while (!left && t < 2000) { h.frame(16); t += 16; const p = h.pose(); [p.low, ...p.leaves.flatMap((l) => (l.rest ? [l.i + 1] : [l.i, l.i + 1]))].filter((i) => i < n).forEach((i) => assert.ok(s.ready(i), `${t} 毫秒，第 ${i} 张没备`)); }
-  assert.ok(left && t < 1000, `${t}`); assert.equal(h.at, n + 1); const { leaves, low } = h.pose(); assert.deepEqual([leaves.map((l) => l.i), low], [[n], n + 1]); assert.ok(leaves[0].t > TOP - 1);
+  assert.ok(left && t < 1000, `${t}`); assert.equal(h.at, to); const { leaves, low } = h.pose(); assert.deepEqual([leaves.map((l) => l.i), low], [to ? [to - 1] : [], to]); if (to) assert.ok(leaves[0].t > TOP - 1);
 });
 
 /* ---------- 取图 ---------- */
@@ -173,4 +174,35 @@ test('没下完先是两面空纸，不是空屏；等着备的时候不露，�
   assert.match(css, /\.rs__book \{[^}]*width: 92%; height: \d+rpx/); assert.match(css, /\.rs__book--off \{ opacity: 0/); Object.entries(blank).forEach(([k, [a, b]]) => assert.ok(css.includes(`.rs__book--${k} { background: linear-gradient(${a} 50%, ${b} 50%); }`), k));
   assert.match(fs.readFileSync(path.join(DIR, 'index.js'), 'utf8'), /virtualHost: true/, '真组件自成一层的话，空纸会垫在它底下'); assert.match(js, /filter\(\(p\) => !p\.data\.wait\)/);
   const re = new RegExp(/const m = \/(.+)\/\.exec/.exec(js)[1]); assert.equal(re.exec('at subpackagePass/run-passport/index.js:9')[1], 'run-passport'); assert.equal(re.exec('at pages/playrun/components/run-duel/index.js:9')[1], 'run-duel');
+});
+
+/* ---------- 盖章后面的几页、自己划、就地合上 ---------- */
+test('页序：各站、盖章、得到的、数、路线卡、清点；没读到的整个不要；一半没有另一半占满；放不下再开一个跨页', () => {
+  const kinds = (name, got = im) => S.open(name, got).tail.map((p) => p.kind), flat = (name) => { const o = S.open(name, im); return M.faces([o.trip], [o]).slice(2).map((f) => (f.page && f.page.kind) || f.kind); };
+  assert.deepEqual(kinds('全有'), ['got', 'sum', 'card']); assert.deepEqual(kinds('全有', () => null), ['got', 'sum'], '图取不到就没有路线卡'); assert.deepEqual(kinds('没拍'), ['sum']); assert.deepEqual(kinds('全无'), []); assert.deepEqual(kinds('最长'), ['got', 'got', 'sum', 'card']);
+  assert.deepEqual(flat('全有').slice(-10), ['up', 'down', 'got', 'got', 'sum', 'sum', 'card', 'card', 'items', 'end']);
+  const [a, b] = S.open('最长', im).tail; assert.deepEqual([a.up.data.badges.length, a.down.data.rewards.length, b.up.data.badges.length, b.down.data.rewards.length], [6, 4, 2, 2]); assert.deepEqual([b.up.data.badgeGot, b.up.data.badgeTotal], [8, 24]);
+  const { run } = S.sample('全有'), sum = (q) => M.contents(M.passport(run, { nodes: [], sum: q })).tail[0];
+  assert.equal(sum(null), undefined); assert.equal(sum({ steps: 9, hp: 3 }), undefined, '距离和用时都没有'); assert.equal(sum({ km: 0, minutes: 0 }), undefined); const w = sum({ km: 2 }); assert.deepEqual([w.up.side, w.down.side], ['wide', 'wide']); const p = sum({ km: 2, hp: 0, luck: null, best: 'x' }); assert.deepEqual([p.up.side, p.down.side, p.up.data], ['up', 'down', { km: 2, hp: 0 }]);
+  const one = M.contents(M.passport(run, { nodes: [], got: { badges: [], rewards: [{ name: '热饮券', kind: 'x' }, { kind: 'card' }] } })).tail; assert.deepEqual([one.length, one[0].up.side, one[0].up.data.rewards], [1, 'wide', [{ name: '热饮券', kind: 'item', taken: false }]]);
+});
+test('路线卡迟到：没翻过盖章就补上，翻过去了不插', () => {
+  const { trip } = S.sample('全有'), url = trip.card.url, a = M.contents(trip), b = M.contents(trip), got = (u) => (u === url ? im(u) : null); M.late(a, trip, got, false); assert.deepEqual(a.tail.map((p) => p.kind), ['got', 'sum']); M.late(b, trip, got, true); assert.deepEqual(b.tail.map((p) => p.kind), ['got', 'sum', 'card']); assert.equal(b.card.image.url, url); M.late(b, trip, got, true); assert.equal(b.tail.length, 3);
+});
+const M2 = 3, trip2 = (more = {}) => { const b = rig(4), s = createStock(b, () => {}, () => M2), log = { out: 0, land: 0 }, h = createHand({ Z, F, n: 4, m: M2, land() { log.land += 1; }, out() { log.out += 1; }, ready: s.ready, ...more }), run = async (ms) => { for (let t = 0; t < ms; t += 16) { h.frame(16); if (!h.busy && !h.held) s.tick(h.at, h.side); await beat(); } };
+  const mid = 422 + F.open[1], drag = async (a, z) => { h.down(200, mid + a, 0); for (let i = 1; i <= 10; i += 1) { h.move(200, mid + a + (z - a) * i / 10, i * 16); await run(16); } h.up(mid + z, 160); await run(1000); }; return { b, s, h, log, run, drag, mid }; };
+test('自己划：从盖章一页页往上划到清点，再划回第一站；显卡里同时不超过 4 张；最后一页再往上划就是合上，点一下不是', async () => {
+  const { h, log, run, drag, s, mid } = trip2(); await run(300); assert.deepEqual([h.at, h.end], [4, 8]);
+  for (let i = 5; i <= 8; i += 1) { await drag(150, -120); assert.equal(h.at, i); } assert.equal(log.out, 0);
+  h.down(200, mid + 100, 0); h.up(mid + 100, 40); await run(900); assert.deepEqual([h.at, log.out], [8, 0]); await drag(150, 120); assert.equal(log.out, 0, '只划了一点'); await drag(150, -60); assert.deepEqual([h.at, log.out], [8, 1]);
+  for (let i = 7; i >= 0; i -= 1) { await drag(-150, 120); assert.equal(h.at, i); } assert.ok(s.peak <= MOST);
+});
+test('减弱动态也能划、能合上；路线卡到了多一页', async () => {
+  const { h, log, run, drag } = trip2({ still: true }); await run(300); h.grow(); assert.equal(h.end, 9); for (let i = 5; i <= 9; i += 1) { h.go(1); await run(100); } assert.equal(h.at, 9); await drag(150, -60); assert.equal(log.out, 1); assert.equal(h.peek(), false, '不掀');
+});
+test('纸角掀一下：只有下页的外角起来，自己落回去；手一碰马上放下，这一下照样能翻', async () => {
+  for (const stiff of [false, true]) {
+    const { h, log, run, mid } = trip2({ stiff }); await run(300); const was = log.land; assert.equal(h.peek(), true); await run(300); const p = h.pose(), l = p.leaves.find((q) => q.i === 4); assert.ok(p.glow > 0 && p.glow < 1); assert.ok(l && l.k > 0 && Math.abs(l.t) < .1 && l.tw === 1, JSON.stringify(l)); assert.equal(h.at, 4); await run(1100); assert.deepEqual([h.busy, h.at, log.land, h.pose().glow], [false, 4, was, undefined]);
+    h.peek(); await run(200); h.down(200, mid + 100, 0); h.up(mid + 100, 30); await run(1000); assert.deepEqual([h.at, h.busy], [5, false]);
+  }
 });
