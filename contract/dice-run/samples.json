@@ -2671,7 +2671,7 @@
    "kind": "mid",
    "n": 12,
    "need": 16,
-   "luck": 0,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -2733,10 +2733,10 @@
   "words": [],
   "log": [
    {
-    "k": "luck",
-    "n": -2,
+    "k": "sta",
+    "n": -1,
     "why": "reroll",
-    "text": "重掷 -2"
+    "text": "重掷 -1"
    },
    {
     "k": "sta",
@@ -2866,7 +2866,7 @@
   "stat": {
    "hp": 4,
    "sta": 6,
-   "luck": 0
+   "luck": 2
   },
   "caps": {
    "hp": 5,
@@ -2918,9 +2918,9 @@
   "suggest": null,
   "mid": {
    "kind": "mid",
-   "n": 2,
+   "n": 3,
    "need": 16,
-   "luck": 0,
+   "luck": 2,
    "bonus": [
     {
      "k": "hp",
@@ -2948,7 +2948,7 @@
      "n": 2
     }
    ],
-   "total": 9,
+   "total": 10,
    "ok": false,
    "crit": false,
    "lucky": false,
@@ -2982,10 +2982,10 @@
   "words": [],
   "log": [
    {
-    "k": "luck",
-    "n": -2,
+    "k": "sta",
+    "n": -1,
     "why": "reroll",
-    "text": "重掷 -2"
+    "text": "重掷 -1"
    },
    {
     "k": "sta",

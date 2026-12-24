@@ -10296,6 +10296,7 @@ Page({
   },
   /* 第九轮 m2 第 3 项:路线分享卡。真实走过的轨迹优先(首尾各剪 150 米),没有就用完成站的连线;
      单人、队伍、自由探索都一样。路线先在卡上画一遍,再出数字和主题码。不要求分享,也不奖励分享。 */
+  _routeCardReady: () => rcKit(),
   _routeCardModel(city) {
     const ordered = this._reviewOrderedNodes();
     const medals = this.data.finishMedalList || [];

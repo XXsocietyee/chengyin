@@ -7,7 +7,7 @@ function duel(data, run) {
   const at = data.kind === 'first' ? 'start' : data.kind;
   const d = run[at];
   if (!d) return [act('掷', at === 'start' ? 'start' : 'roll', at === 'start' ? {} : { at })];
-  if (!d.final) return [act('重掷', 'reroll', { at }), act('认了', 'accept', { at })];
+  if (!d.final) return [d.canReroll ? act('再掷', 'reroll', { at }) : act('去摇球', 'ball', { what: 'sta' }), act('认了', 'accept', { at })];
   return [done('继续', { kind: data.kind, n: d.n, total: d.total, ok: d.ok })];
 }
 

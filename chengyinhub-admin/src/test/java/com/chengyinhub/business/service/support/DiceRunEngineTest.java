@@ -110,7 +110,7 @@ class DiceRunEngineTest {
     }
 
     @Test
-    void theBallClockStartsWhenAStatReachesZero() {
+    void theBallClockStartsWhenAStatReachesZero() throws Exception {
         DiceRunRules rules = rules(JSON.createObjectNode());
         ObjectNode run = DiceRunEngine.state(null);
         DiceRunEngine.start(rules, run, "peng", () -> 14);
