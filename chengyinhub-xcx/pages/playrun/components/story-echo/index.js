@@ -12,7 +12,7 @@ Component({
     font: { type: String, value: '' },   // 手写字体名；页面确认字体装好了再传，没装好传空
     data: { type: null, value: null },
   },
-  data: { m: null, lk: 'stardust', pl: 'default', rows: [], dot: '', bare: false, busy: false },
+  data: { m: null, lk: 'stardust', pl: 'default', rows: [], dot: '', bare: false, busy: false, noPic: false },
   observers: {
     'show, look, pal, font, data': function () { this._sync(); },
   },
@@ -38,12 +38,14 @@ Component({
       this._free();
       const rows = m.said.map((s, k) => ({ k, text: s.text, after: (s.after || []).map((t, i) => ({ k: i, t })), h: Math.round(Math.max(1, s.lines.length) * s.fs * 1.42), img: '', w: 0, ih: 0 }));
       const face = press.get(model.dotKey(m, o));   // 画过的一出来就是它；没画过先空着，画不出来才是素圆
-      this.setData({ m, lk, pl: pal, rows, dot: face ? face.src : '', bare: false, busy: false }, () => {
+      this.setData({ m, lk, pl: pal, rows, dot: face ? face.src : '', bare: false, busy: false, noPic: false }, () => {
         this._mark(m, { look: lk, pal }, turn);
         if (!m.said.length) { this._done(m); return; }
         this._write(m, { look: lk, pal, font: p.font }, turn);
       });
     },
+    /* 圈过的那张取不到：不出框，别的照旧 */
+    lostPic() { this.setData({ noPic: true }); },
     /* 行首那个圆记号。没画好以前空着，画不出来是一个素圆 */
     _mark(m, o, turn) {
       const key = this._face = model.dotKey(m, o), alive = () => this._up && this._turn === turn && this._face === key, hit = press.get(key);

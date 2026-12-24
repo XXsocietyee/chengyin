@@ -335,7 +335,7 @@ function methods(req) {
   onQuizAct(e) { this._quizHear(e.detail.type, e.detail.payload || {}) },
   onQuizDone(e) { this._quizHear('done', e.detail || {}) },
   _quizHear() {},
-  onQuizFeel(e) { if (this._quizFeel) this._quizFeel.play(e.detail.name) },
+  onQuizFeel(e) { if (this._quizFeel) this._quizFeel.play(e.detail.name); if (this._quizSound) this._quizSound.hear(e.detail) },
   /* 下面几个分包到了就换成真的：没开过新题面，也就没有要接的 */
   _quizFail() {},
   _quizPics() {},

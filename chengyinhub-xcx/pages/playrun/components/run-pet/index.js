@@ -134,7 +134,7 @@ Component({
     carry(src) { if ((src || '') === (this._src || '')) return; this._src = src || ''; this._paper(); },
     act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
     put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); },
-    say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck(...a) { this._call('tuck', a); }, gone() { this._call('gone', []); },
+    say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck(...a) { this._call('tuck', a); }, gone() { this._call('gone', []); }, calm() { this._call('calm', []); }, tucked() { return !!(this._core && this._core.tucked); },
     to(...a) { return this._call('to', a) || NO(); }, enter(...a) { return this._call('enter', a) || NO(); }, leave(...a) { return this._call('leave', a) || NO(); },
     good(...a) { return this._call('good', a) || NO(); }, bad(...a) { return this._call('bad', a) || NO(); },
     at() { return this._core ? this._core.at() : { x: 0, near: 1 }; }, box() { return this._core ? this._core.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },

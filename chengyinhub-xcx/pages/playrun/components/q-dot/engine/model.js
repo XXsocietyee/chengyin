@@ -52,7 +52,7 @@ function Dot(o) {
   let verdict = null;
   let tick = 0;
   let early = false;
-  const shows = demos();
+  const shows = demos(o.again === true);
   const lim = o.edge ? CX - o.edge - (o.data.multi ? 3.2 : 0) : 0;   // 圆的外沿横着最远到哪；多选点亮了外面还有一圈边
   const inside = o.small ? near : round;   // 圆里的字，小屏按词断
   let lead = IN - FROM;               // 外壳从题装上就开始数示范，原型从圆长好才数：没碰过之前，每次晚这么多
@@ -93,6 +93,8 @@ function Dot(o) {
     const h = g.hy1 - g.top;
     if (!say) {
       const r = { say: '', q: big(S, g.q, h, 84, 13), over: 0 };
+      // 开了掷骰、圆少题面又短：题面加圆不到一屏一半的，题面再放大
+      if (o.again && live().length <= 3 && r.q.h + g.r * 2 < (g.H - g.top - (o.foot || 0)) * 0.5) { const more = big(S, g.q, h, 124, 13); if (more.L.length <= r.q.L.length + 1) r.q = more; }
       const l = r.q.L[r.q.L.length - 1];
       r.over = r.q.h - h;
       if (dot) r.dot = [LX + l[1] + r.q.z * 0.5, g.top + r.q.h - r.q.lh / 2 + r.q.z * 0.3, 0];
@@ -205,6 +207,8 @@ function Dot(o) {
     g.arm = null;
     g.lost = false;
     g.pk = q;
+    g.show = null;
+    shows.done();
     g.r0 = g.rot.x;
     g.tt = 0.34 + Math.abs(g.r0) * 0.2;
     sent = true;
@@ -243,8 +247,9 @@ function Dot(o) {
     if (!shows.can()) return false;
     if (g.many) return g.many.demoGo();
     if (g.ph === 'in') { early = true; return true; }      // 圆还没长好，长好了马上演
-    if (g.ph !== 'play' || g.held || g.arm || g.show || o.reduced) return false;
+    if (g.ph !== 'play' || g.held || g.show || o.reduced || (g.arm && !o.again)) return false;
     shows.did();
+    if (g.arm) { g.show = { q: g.arm, t: 0, press: true }; g.moving = true; return true; }   // 点过一下，停在最底下了：它自己按下去、弹起来，再点一下就是交
     g.show = { q: live()[0], t: -lead / 1.8 };
     g.moving = true;
     return true;
@@ -279,6 +284,7 @@ function Dot(o) {
   function dropped() {
     sent = false;
     g.lost = true;
+    shows.touch();
     g.arm = g.pk;
     g.rot.v = 0;
     g.moving = true;
@@ -310,7 +316,7 @@ function Dot(o) {
     g.now += dt;
     g.fl *= Math.exp(-dt * 5);
     const T = t();
-    g.o.forEach((q) => { sit(q.s, g.held === q ? (g.at ? 1.1 : 1.05) : 1, dt, 0.002); });
+    g.o.forEach((q) => { sit(q.s, g.held === q ? (g.at ? 1.1 : 1.05) : g.show && g.show.press && g.show.q === q ? 1 - 0.16 * Math.sin(clamp(g.show.t) * 2 * PI) ** 2 : 1, dt, 0.002); });
     sit(g.hs, 1, dt, 0.002);
     if (g.ph === 'in' && T > IN - FROM) set('play');
     if (g.ph === 'play') {
@@ -320,8 +326,8 @@ function Dot(o) {
       if (g.show) {
         const w = g.show;
         w.t += dt / 1.8;
-        to = w.t < 0 ? 0 : Math.sin(clamp(w.t * 1.1) * Math.PI) * 0.42 * (need(w.q) < 0 ? -1 : 1);
-        if (w.t >= 1) { g.show = null; to = 0; }
+        if (!w.press) to = w.t < 0 ? 0 : Math.sin(clamp(w.t * 1.1) * Math.PI) * 0.42 * (need(w.q) < 0 ? -1 : 1);
+        if (w.t >= 1) { g.show = null; if (!w.press) to = 0; }
       }
       if (g.held) g.rot.x += (g.to - g.rot.x) * (1 - Math.exp(-dt * 26));
       else sit(g.rot, to, dt, 0.008);
@@ -343,7 +349,7 @@ function Dot(o) {
         if (!verdict) { if (g.ph === 'judge') set('wait'); } else {
           g.breath = null;
           g.rot.x = 0;
-          if (verdict.ok) { g.o0 = pos(g.pk); poster(); set('hit'); } else fall();
+          if (verdict.ok) { g.o0 = pos(g.pk); poster(); set('hit'); emit('feel', 'heal'); } else fall();   /* 胀破那一下两连震 [20,30,40] */
           verdict = null;
         }
       }

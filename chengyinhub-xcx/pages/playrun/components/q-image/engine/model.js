@@ -48,7 +48,8 @@ function createModel(o) {
   let dm = null;          // 示范 {k:'lens'|'ring'|'gap', t, P, i}
   let owed = false;       // 图还没到就叫了示范
   let first = true;
-  const shows = demos();
+  const shows = demos(o.dice === true);
+  let half = -1;          // 圈到一半松了手的是哪张：示范接着绕它，绕到合上（开了掷骰）
   let cyc = Math.floor(((o.seed == null ? Math.random() : o.seed) % 1) * n);
   let slip = 0;           // 圈松开了多少
   let slipTo = 0;
@@ -238,7 +239,7 @@ function createModel(o) {
     o.kick();
     if (s.m === 'pen') {
       const c = s.void ? null : S.loopOf(g.R, s.p, 4.95, 0.42);
-      if (c && c !== -2) { st = s; shut(c); } else fade = true;
+      if (c && c !== -2) { st = s; shut(c); } else { fade = true; if (o.dice) half = around(s.p); }
       return;
     }
     if (T - s.t < 0.26 && s.len < 12) {
@@ -248,6 +249,11 @@ function createModel(o) {
       if (i >= 0) look(s.at);
       g.lens.hold = T + 1.3;
     } else g.lens.to = 0;
+  }
+  // 这一笔绕着的是哪张：笔迹的正中离哪张最近
+  function around(P) {
+    const x = P.reduce((a, p) => a + p[0], 0) / P.length, y = P.reduce((a, p) => a + p[1], 0) / P.length;
+    return g.R.reduce((a, r, i) => (Math.hypot(r.x - x, r.y - y) < Math.hypot(g.R[a].x - x, g.R[a].y - y) ? i : a), 0);
   }
   // 来电、下拉：这一笔不算
   function cancel() {
@@ -279,13 +285,13 @@ function createModel(o) {
     o.busy(false);
     hand();
   }
-  function hand() { if (many) { g.ph = 'play'; changed(); o.feel('snap'); return; } g.ph = 'wait'; t1 = T; o.feel('snap'); o.step(1); o.answer(g.pick); o.kick(); }
+  function hand() { half = -1; if (many) { g.ph = 'play'; changed(); o.feel('snap'); return; } shows.done(); g.ph = 'wait'; t1 = T; o.feel('snap'); o.step(1); o.answer(g.pick); o.kick(); }
   function rejoin(send) { if (g.ph !== 'off') return; dm = null; slipTo = 0; if (send) hand(); else { g.ph = 'wait'; t1 = T; o.kick(); } }
   const picks = () => rings.map((r) => r.i).sort((a, b) => a - b);
   function tell() { const s = !many || g.ph !== 'play' || !rings.length ? '' : lost ? '重试' : '提交'; if (s !== label) { label = s; o.ready(s); } }
   function changed() { lost = false; tell(); o.changed(picks()); o.step(rings.length); o.kick(); }
   function drop(i) { rings = rings.filter((r) => r.i !== i); g.lens.to = 0; g.lens.hold = 0; wipe(); o.feel('touch'); changed(); }
-  function submit() { if (!many || g.ph !== 'play' || !rings.length) return; cancel(); stopDemo(); wipe(); lost = false; g.ph = 'wait'; t1 = T; tell(); o.feel('snap'); o.answer(picks()); o.kick(); }
+  function submit() { if (!many || g.ph !== 'play' || !rings.length) return; cancel(); stopDemo(); wipe(); lost = false; shows.done(); g.ph = 'wait'; t1 = T; tell(); o.feel('snap'); o.answer(picks()); o.kick(); }
   const circle = (list) => { rings = []; list.forEach((i) => { if (i >= 0 && i < n) close(S.ring(g.R[i], i, 90, m, null, rim), i); }); wipe(); };
   // 不用手指画：读屏点一下就圈上
   function choose(i) { if ((g.ph !== 'play' && g.ph !== 'off') || from || !(i >= 0 && i < n)) return; shows.touch(); stopDemo(); if (many && rings.some((r) => r.i === i)) { drop(i); return; } cancel(); close(S.ring(g.R[i], i, 90, m, null, rim), i); hand(); }
@@ -312,7 +318,7 @@ function createModel(o) {
       drops = m === 1 ? S.drips(ring.Q) : null;
       bits = m === 2 ? S.shards(ring.Q) : null;
       o.feel('wrong');
-    } else if (g.ph === 'wait') { g.ph = 'off'; slipTo = GAP; }
+    } else if (g.ph === 'wait') { g.ph = 'off'; slipTo = GAP; shows.touch(); }
     o.kick();
   }
   function receiveMany(r) {
@@ -332,7 +338,7 @@ function createModel(o) {
       drops = m === 1 ? [].concat(...rings.map((q) => S.drips(q.Q))) : null;
       bits = m === 2 ? [].concat(...rings.map((q) => S.shards(q.Q))) : null;
       o.feel('wrong');
-    } else if (g.ph === 'wait') { g.ph = 'play'; lost = true; }
+    } else if (g.ph === 'wait') { g.ph = 'play'; lost = true; shows.touch(); }
     tell();
     o.kick();
   }
@@ -418,7 +424,7 @@ function createModel(o) {
     if (st || dm || (g.ph !== 'play' && g.ph !== 'off')) return;
     owed = false;
     shows.did();
-    dm = { k: g.ph === 'off' ? 'gap' : first && !rm ? 'lens' : 'ring', t: Math.max(T, shown + 0.55), at: 0, i: free(cyc % n) };
+    dm = { k: g.ph === 'off' ? 'gap' : first && !rm && half < 0 ? 'lens' : 'ring', t: Math.max(T, shown + 0.55), at: 0, i: free(half >= 0 ? half : cyc % n), all: half >= 0 };
     if (g.ph === 'play') first = false;
     o.kick();
   }
@@ -436,7 +442,7 @@ function createModel(o) {
       return;
     }
     if (!dm.P) { dm.P = S.ring(g.R[dm.i], dm.i, 90, m, side && [side, W - side], rim); wipe(); }
-    const k = rm ? 65 : Math.floor(smooth(-0.15, 1.2, t) * 64);
+    const most = dm.all ? 90 : 64, k = rm ? most : Math.floor(smooth(-0.15, 1.2, t) * most);
     while (dm.at < k) { seg(dm.P[dm.at], dm.P[dm.at + 1], 0.5, 0.5); dm.at += 1; g.fin = dm.P[dm.at].slice(0, 2); if (!rm) { g.touch = Math.max(g.touch, 0.4); g.tube = 1; } }
     if (t > (rm ? 1.6 : 1.45)) stopDemo();
   }

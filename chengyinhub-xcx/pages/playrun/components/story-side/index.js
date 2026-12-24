@@ -89,7 +89,7 @@ Component({
         });
       }
       if (m.way) {
-        if (!reduced) eye('.sd__way', model.STEPS, (r) => { const v = Math.round(model.rise(r.intersectionRatio) * 100) / 100; if (v !== this.data.p) this.setData({ p: v }); });
+        eye('.sd__way', model.STEPS, (r) => { const v = Math.round(model.rise(r.intersectionRatio) * 100) / 100; this._farAt(v > 0.12); if (!reduced && v !== this.data.p) this.setData({ p: v }); });
         eye('.sd__end', [0, 0.5, 1], (r) => { this._end.see(r.intersectionRatio > 0, now()); this._settle(); });
         this._below();
       }
@@ -116,8 +116,10 @@ Component({
     },
     /* 页面愿意的话，滚动时叫一下：手还在动就重新数。不叫也能用 */
     moved() { this._end.move(now()); this._settle(); },
+    /* 名字升过一成二，屏上那条「边走边听」让开（网页 echo.js:80、echo.css:32） */
+    _farAt(on) { if (on !== !!this._far) { this._far = on; this.fireAct('far', { on }); } },
     _stop() {
-      this._rest(); clearTimeout(this._tEnd);
+      this._farAt(false); this._rest(); clearTimeout(this._tEnd);
       (this._io || []).forEach((io) => io.disconnect());
       this._io = []; this._eyes = '';
     },
