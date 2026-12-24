@@ -66,6 +66,7 @@ function left(page) {
 }
 
 /* 只给真机分步对照，不进正式包。globalData.diceOff 写一个名字，或用逗号连几个；空着就是原样。offHit 记真的拦下几次
+   start 回来那一拍的（改在 index.wxml 的 diag.*）：guard 返回守卫那几个原生容器 | scroll 列表照样许滚 | still 星点和打闪不停钟 | kit 旧面板组件不拆 | cover 故事整层不换样子 | seat 空位不藏
    loc 定位确认 | card 罗盘卡退场 | fade 正文整片褪掉 | lines 只不藏会动的那几行 | dim 只不把整片调成透明 | air 星点和雾（进页前设） | entry 进场画布 | kid 答题区画布 | pets 题旁宠物 | canvas 上面三块画布都不挂 */
 function steps(page) {
   const g = (getApp() || {}).globalData; if (!g) return;
@@ -74,6 +75,9 @@ function steps(page) {
   const quiz = () => page._going || page._quizNow || (page.data.advancedPlay || {}).show, bare = () => off('canvas') || off('kid');
   const wrap = () => {
     if (page._playLeft || page._playDisposed) { clearInterval(t); return; }
+    const s = String(g.diceOff || ''), mine = ['guard', 'scroll', 'still', 'kit', 'cover', 'seat'].filter(off);
+    if (page._diagS !== s) { page._diagS = s; page.setData({ diag: mine.reduce((o, k) => Object.assign(o, { [k]: true }), {}) }); }
+    over('_quizOpen', (was, a) => { ['guard', 'scroll', 'still', 'kit', 'cover', 'seat'].filter((k) => (page.data.diag || {})[k]).forEach(hit); return was(...a); });
     over('_startAsk', (was, a) => { if (!off('loc')) return was(...a); hit('loc'); return false; });
     over('_goRun', (was, a) => {
       const x = a[0], n = (page.data.nodes || []).find((v) => String(v.nodeId) === x.id);
