@@ -50,3 +50,8 @@ test('开了掷骰的深纸：返回、背包、更多都是米白底墨色图�
     b.view('duel', ''); await new Promise((r) => setTimeout(r, 60)); assert.match(d.shade, /^opacity:1;/); assert.equal(d.backFx, want); b.free()
   }
 })
+
+test('纸本的红印整套没了：页面、样式、数据、分包文件里一处不剩', () => {
+  const files = []; (function walk(d) { fs.readdirSync(path.join(X, d), { withFileTypes: true }).forEach((f) => (f.isDirectory() ? walk(d + '/' + f.name) : /\.(js|wxml|wxss)$/.test(f.name) && files.push(d + '/' + f.name))) })('pages/play'); files.push('pages/playrun/story/host.js', 'pages/playrun/story/look.js')
+  assert.deepEqual(files.filter((f) => /dice-seal|has-seals|dice\.seals|sealsOf|story\/seals/.test(read(f))), []); assert.equal(fs.existsSync(path.join(X, 'pages/playrun/story/seals.js')), false)
+})
