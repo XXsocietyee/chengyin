@@ -40,7 +40,7 @@ test('落卡时字藏成透明，手机报空位不在：不算；字回来还�
 })
 test('手指只到空位这一层：按点在哪替卡说', () => {
   const at = [], p = page({ selectComponent: (s) => (s === '#nextCard' ? { hit: (x, y) => at.push([x, y]) } : null) }); p._seatTap({ detail: { x: 1, y: 2 } }); assert.deepEqual(at, [], '还没有那张卡')
-  p.data.dice.inn = {}; p._seatTap({ detail: { x: 1, y: 2 } }); p._seatTap({ changedTouches: [{ clientX: 3, clientY: 0 }], detail: { x: 9, y: 9 } }); assert.deepEqual(at, [[1, 2], [3, 0]]); const w = read('pages/play/index.wxml'); assert.match(w, /id="nextSeat"[^>]*bindtouchstart="onNextDown" catchtap="onNextTap"/); assert.match(w, /data-card="diceNav" bindtouchstart="onNextDown" catchtap="onNextTap"><story-next id="diceNav"/)
+  p.data.dice.inn = {}; p._seatTap({ detail: { x: 1, y: 2 } }); p._seatTap({ changedTouches: [{ clientX: 3, clientY: 0 }], detail: { x: 9, y: 9 } }); assert.deepEqual(at, [[1, 2], [3, 0]]); const w = read('pages/play/index.wxml'); assert.match(w, /id="nextSeat"[^>]*bindtouchstart="onNextDown" catchtap="onNextTap"/); assert.match(w, /data-card="diceNav"[^>]*bindtouchstart="onNextDown" catchtap="onNextTap"[^>]*><story-next id="diceNav"/)
   const low = []; p.selectComponent = () => ({ down: (x) => low.push(x) }); p._seatTap({ detail: { x: 7, y: 2 } }, 'down'); assert.deepEqual(low, [7], '按下去就先变样'); const taken = read('pages/play/index.js'); ['onNextTap', 'onNextDown'].forEach((k) => assert.ok(!new RegExp('^  ' + k + '\\(', 'm').test(taken), k + ' 和页面自己的重名'))
   const nav = []; p.data.dice.inn = null; p.selectComponent = (s) => (s === '#diceNav' ? { hit: (x) => nav.push(x) } : null); p._seatTap({ currentTarget: { dataset: { card: 'diceNav' } }, detail: { x: 5, y: 6 } }); assert.deepEqual(nav, [5], '顶栏那颗罗盘也一样')
 })

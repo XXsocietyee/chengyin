@@ -29,8 +29,8 @@ function rimPointer(player, target, heading) {
   if (meters(player, target) <= RIM_METERS) return null;
   return Math.round(((bearing(player, target) - (heading || 0)) % 360 + 360) % 360);
 }
-const far = (d) => { const p = d.fmPlayer, t = d.nextNode; return !!(p && t && p.lat && t.lat && meters(p, t) > FAR_METERS); };
-/** 圆里要的两样:边上指针、是不是离得太远(太远时没有指针,也不画「我」) */
+const far = (d) => { const p = d.fmPlayer, t = d.nextNode; return !!(d.dice && d.dice.on && p && t && p.lat && t.lat && meters(p, t) > FAR_METERS); };
+/** 圆里要的两样:边上指针、是不是离得太远(太远时没有指针,也不画「我」;只管开了掷骰的,别的主题照旧) */
 const rim = (d, heading) => { const navFar = far(d); return { navFar, navRim: navFar ? null : rimPointer(d.fmPlayer, d.nextNode, heading) }; };
 const REL = { ally: '信任', neutral: '中立', guarded: '戒备' };
 function hhmm(at) { const t = Number(at) > 0 ? chinaParts(Number(at)) : null; if (!t) return ''; const p = (n) => (n < 10 ? '0' : '') + n; return p(t.hours) + ':' + p(t.minutes); }  // L02-077
@@ -47,7 +47,7 @@ const ok = (res) => res && (res.code == 200 || res.code == '200') && res.data;
 const nonEmpty = (cb) => !!cb && ['facts', 'relations', 'costs', 'log'].some((k) => Array.isArray(cb[k]) && cb[k].length);
 
 const data = {
-  navMap: false, navHeading: 0, navRim: null, navFar: false,
+  navMap: false, navHeading: 0, navRim: null,
   hasCasebook: false,
   casebook: { show: false, loading: false, error: '', facts: [], relations: [], costs: [], log: [], found: 0, total: 0 },
   journeyRewards: { show: false, loading: false, error: '', rows: [] },

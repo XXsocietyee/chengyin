@@ -13,8 +13,10 @@ async function walk(o) {
   const pin = (q) => { const f = q._applyLook, set = () => { Object.assign(q.data, { carol: !!o.carol, reducedMotion: !!o.reduced, lookOn: true, lookClass: 'look--' + o.style.toLowerCase() }); q._look = { style: o.style, palette: 'DEFAULT' } }; q._applyLook = function () { f.apply(this, arguments); set() }; q._syncStoryFx = () => {}; q.showChapterGate = () => {}; set(); return set }, again = pin(p)
   const rects = (n) => Array.from({ length: n }, (_, i) => ({ top: 150 + i * 90, bottom: 220 + i * 90, height: 70, width: 340, left: 24 }))
   p.createSelectorQuery = global.wx.createSelectorQuery = () => { const r = []; let s = ''; const q = { in: () => q, select: (x) => { s = x; return q }, selectAll: (x) => { s = x; return q }, scrollOffset: () => q, node: () => q, fields: () => { r.push({ top: 0, bottom: 844, height: 844, width: 390, scrollTop: 0, scrollHeight: 3000, node: { scrollTo: (a) => went.push(a.top) } }); return q }, boundingClientRect: () => { r.push(s === '.hero' ? [{ top: 260, bottom: 700, height: 440, width: 390, left: 0 }] : s === '.st-line' || s === '.chfull__para' ? rects(p.data.chapterParas.length) : { top: 0, bottom: 844, height: 844, width: 390, left: 0 }); return q }, exec: (f) => setImmediate(() => f && f(r)) }; return q }
-  const mark = async (name) => { again(); await sleep(260); const d = clean(p.data); delete d.dice; out.push({ name, data: d, log: w.log.slice(), went: went.slice(), narr: p._storyNarration ? [p._storyNarration.held(), p._storyNarration.isOn()] : null }) }
-  await w.enter(); await mark('进故事')
+  const mark = async (name, ms = 260) => { again(); await sleep(ms); const d = clean(p.data); delete d.dice; out.push({ name, data: d, log: w.log.slice(), went: went.slice(), narr: p._storyNarration ? [p._storyNarration.held(), p._storyNarration.isOn()] : null }) }
+  await w.enter(); let seen = 0; for (let i = 0; i < 400 && !o.reduced && !(seen && !p.data.chEnter); i += 1) { seen = seen || p.data.chEnter ? 1 : 0; await sleep(4) }   // 开场那一下演完再记，机器忙闲都一样
+  await mark('进故事', o.reduced ? 260 : 20)
+ 
   p._tapSettledAt = Date.now(); p.onStoryTap({ target: { dataset: { hero: 'https://x.test/p0.jpg', cap: '' } }, detail: { y: 300 } }); await mark('刚滑停点图')
   p.onStoryTap({ target: { dataset: { hero: 'https://x.test/p0.jpg', cap: '' } }, detail: { y: 300 } }); await mark('再点图'); p.closeHeroPic(); await mark('关图')
   p.onChapterScroll({ detail: { scrollTop: 420, scrollHeight: 3000 } }); await mark('滑'); p.skipReveal(); await mark('点一下')
