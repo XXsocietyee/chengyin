@@ -61,6 +61,15 @@ test('断网，新开一局：按钮版的骰子接上，也在正文前面', as
   await w.until(() => w.page.data.dice.plain, '按钮版', 20000); assert.equal(w.page.data.chapterParas.length, 0); off = false
   await press(w, '再试一次'); await press(w, '掷'); await press(w, '就这样分'); await map(w); await gate(w); check(t, w, ALL)
 })
+test('断网一会儿就好：开局自己再试上，不等换按钮版', async (t) => {
+  let off = true; const w = await door({ net: () => off }); t.after(() => w.close()); fly(w); await ms(3000); assert.equal(w.scene, 'boot'); off = false
+  const t0 = Date.now(); await w.until(() => w.scene === 'open', '自己接上开局', 9000); assert.ok(Date.now() - t0 < 2000, '一秒左右就该再试'); assert.equal(w.page.data.dice.plain, null)
+  await roll(w); await points(w); await map(w); await gate(w); check(t, w, ALL)
+})
+test('换下一步时不先空一下：骰子出来以后出发页再盖一会儿；直接看地图的，地图挂上了才撤出发页', async (t) => {
+  const w = await door(); t.after(() => w.close()); w.page.setData({ reducedMotion: false }); fly(w); await w.until(() => w.scene === 'open', '开局', 9000); assert.equal(w.page.data.storyIntro.out, false, '骰子还没画出来，出发页就淡了'); await w.until(() => !w.page.data.storyIntro.show, '出发页撤掉')
+  const n = await door({ dice: false, topic: 9 }); t.after(() => n.close()); n.page.setData({ reducedMotion: false }); fly(n); assert.equal(n.page.data.routeFly.show, true); assert.equal(n.page.data.storyIntro.show, true); await n.until(() => !n.page.data.storyIntro.show, '出发页撤掉'); assert.equal(n.page.data.order, 'fly')
+})
 test('断网，掷完退出再进；开场一半退出再进', async (t) => {
   let off = false; const a = await door({ net: () => off }); fly(a); await roll(a); let store = a.kept(); a.close()
   off = true; const b = await door({ net: () => off, user: a.user, store }); fly(b); await b.until(() => b.page.data.dice.plain, '按钮版', 20000); off = false
