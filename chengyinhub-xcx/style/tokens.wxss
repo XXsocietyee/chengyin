@@ -417,6 +417,7 @@ page {
   --cy-ease-bubble-tip: cubic-bezier(.3,1.2,.4,1);    /* 气泡顶出旧的 / 接上新的 */
   --cy-ease-card-drop:  cubic-bezier(.22,1.25,.36,1); /* 纪念卡落下来 */
   --cy-ease-card-fill:  cubic-bezier(.1,.7,.3,1);     /* 存图时按钮里那条走着的底 */
+  --cy-ease-run-back:   cubic-bezier(.3,.7,.2,1);    /* 掷骰、分点按返回时退场 */
   --cy-ease-ending:     cubic-bezier(.5,0,.3,1);      /* 结局整屏换字 */
   /* —— 弹簧三档(2026-12-05 业主批准的 liquid-rebound 原型 design/prototypes/motion-components) ——
    * 曲线 + 时长成对用:transition: transform var(--cy-motion-spring) var(--cy-spring)。
