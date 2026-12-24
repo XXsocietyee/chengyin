@@ -26,6 +26,7 @@
     "tools-sheet": "./components/tools-sheet/index",
     "cy-cast-moment": "/pages/playkit/components/cast-moment/index",
     "list-sheet": "/pages/playkit/components/list-sheet/index",
+    "lead-sheet": "/pages/playkit/components/lead-sheet/index",
     "cy-skeleton": "/components/cy/skeleton/index",
     "cy-celebrate": "/components/cy/celebrate/index",
     "cy-slide-confirm": "/pages/playkit/components/slide-confirm/index",
@@ -248,6 +249,7 @@
     "cy-scene-roam-discover": "view",
     "cy-theme-records": "view",
     "list-sheet": "view",
+    "lead-sheet": "view",
     "cy-play-companion": "view",
     "xmas-stop": "view"
   }

@@ -33,7 +33,7 @@ test('人离下一站很远：圆里以下一站为中心，不画「我」也�
   page._refreshNavRim(); assert.deepEqual([page.data.navFar, page.data.navRim], [true, null])
   page.data.fmPlayer = { lat: 31.2304, lng: 121.4737 }; page._refreshNavRim(); assert.equal(page.data.navFar, false); assert.notEqual(page.data.navRim, null)
   const x = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8')
-  assert.match(x, /player="\{\{navFar \? null : fmPlayer\}\}"/); assert.match(x, /center="\{\{!navFar && fmPlayer/); assert.match(x, /radar__me" wx:if="\{\{!radarImg && !navFar\}\}"/)
+  assert.match(x, /player="\{\{navFar \? null : fmPlayer\}\}"/); assert.match(x, /center="\{\{!navFar && fmPlayer/); assert.match(x, /radar__me" wx:if="\{\{!radarImg && !navFar && !dice.on\}\}"/)
 })
 
 test('案件册:有内容才在顶栏放这颗;打开时关系与日志按主题叫法排好', async () => {

@@ -268,6 +268,7 @@ Component({
         this._stage = 'end';
         this._rot = 0;
         const rows = (end.rows || []).slice(0, 3);
+        if (this.data.endOnly && this.data.look && this.data.look.dice && this._v !== 'dots' && this._v !== 'knit') { this._endGate(end, rows); return; }
         // 圣诞颂歌(星尘 · 圣诞外观):整屏一张底(本章插画虚化)+ 花环 + 挂球里的本章插画;不出圆点章节号、不出「下一站」那行字。xm = 花环图地址
         const xm = this._v === 'knit' ? xmGarland() : '';
         this.setData({
@@ -281,6 +282,14 @@ Component({
       } else {
         this._toStart(false);
       }
+    },
+    /** 掷骰局的「第 N 章完成」:章号就用这一套开场的那一种(三棱锥 / 毛笔竖写 / 大数字 / 站牌点阵),字和按钮也是开场那一组;进出同开场。
+     *  三棱锥正对的是刚走完这一章的图;点哪里都走(根节点 onTap) */
+    _endGate(end, rows) {
+      const n = parseInt(end.number, 10) || 1, f = toList(this.data.faces), pyr = this._v === 'pyramid';
+      if (pyr || this._ctx) this._gateIntro(pyr ? { number: '01', faces: [f[0], f[0], f[1]] } : { number: end.number });
+      this.setData({ cap: { end: true, k: end.kicker || '', t: end.title || '', d: end.reward ? '奖励 · ' + end.reward : '', go: end.next ? '去下一站 ' + end.next : '' }, endStats: rows.map((r) => ({ k: r.k, v: String(r.v) })) });
+      this._at(() => this.setData({ capIn: true }), msScaled(G.captionAt(this._v, pyr ? 1 : n)));
     },
     /** 章节开始屏:星点锁成方块章节号(序章没有数字),章眉 / 章名 / 说明 / 数据逐字解码,「读下去」亮起;点了才进。 */
     _toStart(fromEnd) {
@@ -720,7 +729,7 @@ Component({
         // 星尘:三棱锥,三面 = 上一章 / 这一章 / 通关面;第一章直接升起正对,之后从上一章那面转过来一面(原型 gatePyramid)
         // xfer-gates:真 CSS 3D 三棱锥(原型 prism.js),不再是画布上的 2D 投影;转动在 utils/wxs/gate-prism.wxs
         const ci = Math.max(0, (parseInt(info.number, 10) || 1) - 1);
-        const pyr = G.prismLayout(toList(this.data.faces), ci, S); if (rm) pyr.rise = false;
+        const pyr = G.prismLayout(toList(info.faces || this.data.faces), ci, S); if (rm) pyr.rise = false;
         // Skyline 没有 clip-path / preserve-3d,各面铺成重叠矩形(真机 kmgs):只留正对的一面,平卡不转
         if (this.data.sky) { const f = pyr.faces[ci % 3]; pyr.faces = [{ i: 0, img: f.img, style: f.style.replace(/transform:[^;]*;/, '') }]; }
         this.setData({ pyr, prism: this.data.sky ? null : G.prismMotion(ci, S, rm, motionScale()) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });

@@ -263,8 +263,8 @@ test('题下发时没有答案', () => {
 test('随机走 400 局,每一步的数和参考实现 rules.js 一样', () => {
   let seed = 7;
   const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); };
-  const numbers = (v) => ({ phase: v.phase, canRoll: v.canRoll, stat: v.stat, zero: v.zero, heals: v.heals, now: v.road.now, over: v.road.over, tally: v.tally, misses: v.misses, log: v.log.map((l) => [l.k, l.n, l.why]),
-    dice: ['start', 'mid', 'end'].map((k) => v[k] && Object.fromEntries(['n', 'need', 'total', 'ok', 'crit', 'lucky', 'final', 'canReroll', 'extra', 'base', 'luck', 'bonus', 'first', 'rerolled', 'rerolls'].map((x) => [x, v[k][x]]))),
+  const numbers = (v) => ({ phase: v.phase, canRoll: v.canRoll, canTouch: v.canTouch, touched: v.touched, next: v.next, stat: v.stat, zero: v.zero, heals: v.heals, now: v.road.now, over: v.road.over, tally: v.tally, misses: v.misses, log: v.log.map((l) => [l.k, l.n, l.why]),
+    dice: ['start', 'mid', 'end'].map((k) => v[k] && Object.fromEntries(['n', 'need', 'total', 'ok', 'crit', 'lucky', 'final', 'canReroll', 'extra', 'base', 'luck', 'bonus', 'first', 'rerolled', 'rerolls', 'nudges', 'canNudge'].map((x) => [x, v[k][x]]))),
     side: v.side && [v.side.tries, v.side.done, Array.isArray(v.side.hints) ? v.side.hints.length : v.side.hints], judge: v.judge && [v.judge.seq, v.judge.result, v.judge.bad, v.judge.done] });
   const c = questions.match.config;
   let steps = 0;
@@ -279,11 +279,12 @@ test('随机走 400 局,每一步的数和参考实现 rules.js 一样', () => {
       const s = v.start ? R.suggest(v.start.base) : { hp: 1, sta: 4, luck: 1 };
       const [op, args, extra] = [
         ['start', {}], ['points', s], ['stop', { stop: v.road.now }, { clean: false, kind: 'photo' }], ['stop', { stop: v.road.now }, { clean: false, kind: 'photo' }], ['roll', { at: 'mid' }], ['roll', { at: 'end' }], ['reroll', { at: rnd(2) ? 'mid' : 'end', seq: rnd(3) }], ['accept', { at: rnd(2) ? 'mid' : 'end' }],
+        ['nudge', { at: rnd(2) ? 'mid' : 'end', seq: rnd(3) }],
         ['heal', { what: ['hp', 'sta', 'all'][rnd(3)], seq: rnd(3) }],
         ['check', { stop: 0, seq, payload: { pair: [l, r] } }, { kind: 'match', pair: [l, r], answer: c.pairs }], ['check', { stop: 0, seq, payload: { pair: [l, r] } }, { kind: 'match', pair: [l, r], answer: c.pairs }],
         ['side', { seq: v.side ? v.side.tries : 0, payload: { pairs: whole } }, { kind: 'match', right: whole === right }],
         ['hint', { stop: 0, seq: rnd(3) }],
-      ][rnd(13)];
+      ][rnd(14)];
       if (op === 'stop' && !args.stop) continue;
       let a = '', b = '';
       try { R.step(ref, Object.assign({ op }, args, extra), () => dieNow); } catch (e) { a = e.code; }

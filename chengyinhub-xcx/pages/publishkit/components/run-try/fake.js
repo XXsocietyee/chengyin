@@ -45,6 +45,8 @@ function canRoll(r) {
   if (!r.mid && hasMid(r)) return 'mid';
   return r.over ? 'end' : '';
 }
+/** 能不能摸一件,同 rules.js 的 canTouch。试玩不做摸(没有宠物模式),所以没有摸过的站,「下一掷 +2」也总能得 */
+const canTouch = r => !!r.points && r.now > 0 && !zero(r).length && r.stat.luck > 0;
 function suggest(total) {
   const v = { hp: Math.floor(total * 0.25 + 0.5), sta: 0, luck: Math.floor(total * 0.25 + 0.5) };
   v.sta = total - v.hp - v.luck;
@@ -72,8 +74,10 @@ function settle(r, at) {
   r[at].final = true;
   if (at === 'mid' && r.mid.ok && r.cfg.hasSide) r.branch = { tries: 0, hints: 0, done: !r.cfg.hasSideQuestion, step: r.q && r.q.kind === 'story' ? r.q.config.startStepId : '' };
 }
+/** 没过、还没认,差的点数不超过手里的幸运,才能花幸运补 */
+const canNudge = (r, d) => !d.final && d.need - d.total <= r.stat.luck;
 // 没过、还没认、还有体力,才能再掷
-const again = (r, d) => d && Object.assign(d, { canReroll: !d.final && r.stat.sta > 0 });
+const again = (r, d) => d && Object.assign(d, { canReroll: !d.final && r.stat.sta > 0, nudges: d.nudges || 0, canNudge: canNudge(r, d) });
 /** 想看掷过或没掷过时,挑一个真能这样的点数;先用原型的 18 和 6。怎么掷都一样的门槛,就给最接近的。 */
 function pickDie(r, at, want) {
   const prev = r[at], list = at === 'start' ? [] : prev ? prev.bonus : bonus(r, at), luck = at === 'start' ? 0 : r.stat.luck;
@@ -122,14 +126,14 @@ function whole(r, p) {
   return { right: c.items.every(x => (p.placement || {})[x.id] === c.answer[x.id]) };
 }
 
-const WHY = { wrong: '答错', clean: '一次答对', reroll: '重掷', heal: '撞回来的' };
+const WHY = { wrong: '答错', clean: '一次答对', reroll: '重掷', heal: '撞回来的', nudge: '差一点，补上' };
 /** 走一步,type 就是合同的接口名;stop 是「走完一站」(真的走站在现有接口里) */
 function act(r, type, p0) {
   const p = p0 || {}, was = r.stat && Object.assign({}, r.stat), before = JSON.stringify(r, skipDie);
   core(r, type, p);
   if (was) {
     ['hp', 'sta', 'luck'].forEach(k => {
-      const n = r.stat[k] - was[k], why = type === 'heal' || type === 'reroll' ? type : k === 'sta' ? 'stop' : k === 'hp' ? 'wrong' : 'clean';
+      const n = r.stat[k] - was[k], why = type === 'heal' || type === 'reroll' || type === 'nudge' ? type : k === 'sta' ? 'stop' : k === 'hp' ? 'wrong' : 'clean';
       if (n) r.log.unshift({ k, n, why, stop: type === 'stop' ? p.stop : 0, text: (WHY[why] || '走到第 ' + p.stop + ' 站') + (n > 0 ? ' +' : ' ') + n });
     });
     r.log.length = Math.min(r.log.length, 12);
@@ -140,7 +144,7 @@ function act(r, type, p0) {
 const skipDie = (k, v) => (k === 'rules' || k === 'q' || k === 'ver' ? undefined : v);
 function core(r, type, p) {
   const at = p.at;
-  if (['roll', 'reroll', 'accept'].indexOf(type) >= 0) bad(at !== 'mid' && at !== 'end');
+  if (['roll', 'reroll', 'nudge', 'accept'].indexOf(type) >= 0) bad(at !== 'mid' && at !== 'end');
   if (type === 'start') {
     if (r.start) return;
     const n = r.die(), need = r.cfg.startNeed, base = Math.max(6, n);
@@ -182,8 +186,20 @@ function core(r, type, p) {
     if (d.final) throw fail('DR_SETTLED');
     if (r.stat.sta < 1) throw fail('DR_NO_STA');
     r.stat.sta -= 1;
-    r[at] = Object.assign(roll(r, at, d.bonus), { rerolled: true, rerolls: d.rerolls + 1, final: false, first: { n: d.n, total: d.total, luck: d.luck } });
+    r[at] = Object.assign(roll(r, at, d.bonus.filter(b => b.k !== 'luck')), { rerolled: true, rerolls: d.rerolls + 1, final: false, first: { n: d.n, total: d.total, luck: d.luck } });
     if (r[at].ok) settle(r, at);
+  } else if (type === 'nudge') { // 差一点:1 点幸运换总点数 +1,骰面不重判
+    const d = r[at], n = d ? d.nudges || 0 : 0;
+    if (!d) throw fail('DR_ORDER');
+    if (p.seq < n) return;
+    bad(p.seq !== n);
+    if (d.final) throw fail('DR_SETTLED');
+    if (!canNudge(r, d)) throw fail('DR_NO_LUCK');
+    r.stat.luck -= 1;
+    d.nudges = n + 1;
+    d.total += 1;
+    d.bonus = d.bonus.filter(b => b.k !== 'luck').concat({ k: 'luck', n: d.nudges });
+    if (d.total >= d.need) { d.ok = true; settle(r, at); }
   } else if (type === 'accept') {
     if (!r[at]) throw fail('DR_ORDER');
     if (!r[at].final) settle(r, at);
@@ -283,7 +299,7 @@ function state(r) {
     stat: r.stat, caps: CAP, zero: phase(r) === 'DONE' ? [] : zero(r), heals: r.heals, healTo: r.cfg.heal, need: { start: r.cfg.startNeed, mid: r.cfg.midNeed, end: r.cfg.endNeed },
     place: { afterStop: r.cfg.afterStop, afterLine: int(c.afterLine, 1), afterChapter: str(c.afterChapter), afterKey: str(c.afterKey), ...(c.afterPara ? { afterPara: c.afterPara } : {}), quiet: arr(c.quietStops), noBall: arr(c.noBallStops) },
     start: die('start', r.start), suggest: phase(r) === 'POINTS' ? suggest(r.start.base) : null, mid: again(r, die('mid', r.mid)), end: again(r, die('end', r.end)),
-    deeds: [], made: [], gifts: [], items: [], passes: {}, swaps: 0, judge: j, judges: j ? { 0: j } : {}, words: r.word ? [{ stop: 0, text: r.word }] : [], log: r.log, tally: r.tally, misses: r.misses,
+    deeds: [], made: [], gifts: [], items: [], passes: {}, swaps: 0, touched: [], next: 0, canTouch: canTouch(r), judge: j, judges: j ? { 0: j } : {}, words: r.word ? [{ stop: 0, text: r.word }] : [], log: r.log, tally: r.tally, misses: r.misses,
     say: { lead: say('lead', '跟我摇骰子\n决定你的点数'), start: say('sayStart', '掷到 ' + r.cfg.startNeed + '，我给你看样东西。'), mid: say('sayMid', '那边好像有东西，要不要看看？'), ...(str(c.sayEnd).trim() ? { end: str(c.sayEnd) } : {}) },
     hasClue: r.cfg.hasClue,
     clue: r.cfg.hasClue && (won(r.start) || won(r.mid)) ? str(c.clue) : null,

@@ -9,6 +9,7 @@ const flow = require('./engine/flow.js');
 const wire = require('./engine/wire.js');
 const talk = require('./engine/chat.js');
 const { dress } = require('./engine/dress.js');
+const { early } = require('../scene-pic/scene.js');
 const { createDim } = require('./engine/dim.js');
 const { haptic } = require('./parts.js');
 const act = require('../../../../utils/act.js');
@@ -68,13 +69,13 @@ Component({
   methods: {
     /* ---------- 故事页叫的 ---------- */
     // send(url, method, data) → Promise<回应体>；state 是另一个总控给的那一份，给了就从那一步接着演
-    start({ send, topicId, activityId, sessionId, state, taleDone, kept, passport, map }) {
+    start({ send, topicId, activityId, sessionId, state, taleDone, kept, passport, map, home }) {
       this._end(); // 不叫 stop：出发页上备好的那颗马上要用
       const w = cachedWindowInfo() || {};
       let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (e) { menu = null; }
       this.setData({ reduced: readReducedMotion(undefined, { fresh: true }), top: resolveMenuChrome(w, menu).contentTop });
-      this._s = { ...flow.create({ pet: this.data.pet, taleDone, book: passport, map }), kept, ...state, remote: this.data.remote, reduced: this.data.reduced };
+      this._s = { ...flow.create({ pet: this.data.pet, taleDone, book: passport, map, home }), kept, ...state, remote: this.data.remote, reduced: this.data.reduced };
       this._bells = {};
       this._geo = null;
       this._fails = this._s.fails;
@@ -190,7 +191,10 @@ Component({
       const { look, pal } = this.data;
       if (scene === 'boot' || scene === 'story') store.warm(this._v ? this._v.pet : this.data.pet, scene === 'boot' ? 'open' : 'story');
       if (['open', 'points', 'duel', 'ball'].includes(scene)) this._dice.pause();
-      else if (scene === 'boot' || (scene === 'story' && this._s.run.canRoll)) this._dice.want({ look, pal, pet: this._v ? this._v.pet : this.data.pet });
+      else if (scene === 'boot' || (scene === 'story' && this._s.run.canRoll)) {
+        this._dice.want({ look, pal, pet: this._v ? this._v.pet : this.data.pet });
+        if (scene === 'story') early(look, pal); // 掷骰那一屏的背景图先取好，进去就能换上
+      }
       else this._dice.drop();
     },
     // 正文里那颗骰子离屏幕几屏、故事在不在滚。量不到就当在眼前、没在滚

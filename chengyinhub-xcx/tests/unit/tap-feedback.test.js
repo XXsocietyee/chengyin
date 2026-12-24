@@ -29,7 +29,9 @@ const WHOLE = [
   'pages/play/play-stage.wxml closeKitStart', 'pages/play/play-stage.wxml closePlayKit', 'pages/play/play-stage.wxml onKitAreaTap', 'pages/play/play-topbar.wxml closeStoryTasks', 'pages/play/theme-backpack.wxml closeCoopHelp',
   'pages/playkit/components/carol-arrive/index.wxml close', 'pages/playkit/components/chapter-flip/index.wxml onRecapClose', 'pages/playkit/components/play-stage/index.wxml onStageTap',
   'pages/playkit/components/playkit-accusation/index.wxml onConfirmCancel', 'pages/playkit/components/playkit-accusation/index.wxml onCloseClue', 'pages/playkit/components/team-social/index.wxml onToggle',
-  'pages/playkit/components/run-map/index.wxml onTap',   'pages/playkit/components/xmas-finale/index.wxml skip', 'pages/playkit/components/xmas-finale/index.wxml backToDone',
+  'pages/playkit/components/run-map/index.wxml onTap',
+  'pages/play/index.wxml onNextTap', 'pages/play/index.wxml onNextTap',   // 下一站那张卡（顶栏一张、正文里一张）：手指落下由 bindtouchstart 交给卡，按下的样子卡自己画
+    'pages/playkit/components/xmas-finale/index.wxml skip', 'pages/playkit/components/xmas-finale/index.wxml backToDone',
 ]
 // 画布题上的透明点击块：手指先落在 bindtouchstart 上，按下的样子由画布画
 const CANVAS = {
