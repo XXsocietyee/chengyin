@@ -106,13 +106,12 @@ Component({
       w.a = down ? hi : lo; w.b = down ? lo : hi; w.u = clamp((w.y - w.a) / (w.b - w.a), 0, 1); return { a: w.a, b: w.b, u: w.u };
     },
     /* 一样大件：底图加会动的层，绕脚底歪。q 的位置是按路上那一套图算的，这里换成眼下这个角度的。
-       转的时候两套图放在同一个框里，都按眼下的角度斜好（sk），上沿对齐了再换，两样叠着只有一帧 */
+       转的时候两套图放在同一个框里，都按眼下的角度斜好（sk），走到一半直接换，不叠着 */
     whole(name, q, mv, ms) {
       const prop = q.id === 'prop', m = prop ? this.mv : M.create(), still = this.data.reduced, c = this.cam(), t = this.k.now() / 1000; if (prop) M.step(m, mv, ms / 1000);
       const { a, b, u } = !T.VIEW[0][name] ? { a: T.ROAD, b: T.ROAD, u: 0 } : prop ? this.turnTo(name, ms) : (v => ({ a: v, b: v, u: 0 }))(T.VIEW[q.side] && T.VIEW[q.side][name] && this.ready(this.faces(name, q.side)) ? q.side : 0) /* 两边的图没到先用正面的 */, o = T.O[name], f = T.fit(o, name), fa = T.fit(o, name, a), fb = T.fit(o, name, b), mix = k => fa[k] + (fb[k] - fa[k]) * u, w = mix('w'), h = mix('h'), dx = mix('dx'), z = q.scale / f.h, tall = c.tall * q.near;
-      const late = u > .5, main = late ? b : a, fm = late ? fb : fa, over = late ? a : b, al = clamp(late ? (.55 - u) * 10 : (u - .45) * 10, 0, 1), slope = y => (C.EYE - h * z * tall * c.d1 / q.near / c.f / 2) / (c.d1 / q.near) * Math.tan(y / 100), sk = a === b ? 0 : slope(this.vw.y) - slope(main), so = slope(main) - slope(over), date = new Date(Math.floor(Date.now() / 1000) * 1000), draw = v => M.draw(name, m, mv, { t, still, date, view: v }), d = draw(main), pics = (l, v) => l.map(e => Object.assign(e, { src: this.src(e.pic + '@' + v) }));
+      const late = u > .5, main = late ? b : a, fm = late ? fb : fa, slope = y => (C.EYE - h * z * tall * c.d1 / q.near / c.f / 2) / (c.d1 / q.near) * Math.tan(y / 100), sk = a === b ? 0 : slope(this.vw.y) - slope(main), date = new Date(Math.floor(Date.now() / 1000) * 1000), draw = v => M.draw(name, m, mv, { t, still, date, view: v }), d = draw(main), pics = (l, v) => l.map(e => Object.assign(e, { src: this.src(e.pic + '@' + v) }));
       const rot = (q.rot || 0) + d.rot, bump = still ? 0 : q.bump || 0, press = q.press && !d.layers.length ? .03 : 0, up = (q.lift || 0) + (mix('y') - f.y) * z + (this.ground === 'stardust' && !still ? .4 * (c.foot - c.hor) / (C.EYE * c.tall) * (Math.sin(t / 1.5) - .625 * Math.sin(t / 1.9)) : 0), layers = pics(d.layers, main);
-      if (al > 0 && a !== b) { const fo = late ? fa : fb, sy = fo.w / fo.h * fm.h / fm.w, more = late ? { under: 1 } : {}; layers.push(...[{ src: this.src('o:' + name + '@' + over), x: .5, y: .5, w: 1, px: .5, py: .5 }, ...pics(draw(over).layers, over)].map(e => Object.assign(e, more, { sk: so, dy: (e.dy || 0) + so * (e.x - .5) * w / h, sy: (e.sy == null ? 1 : e.sy) * sy, alpha: (e.alpha == null ? 1 : e.alpha) * al }))); }
       return { id: q.id, src: this.src('o:' + name + '@' + main), x: q.x + (dx - f.dx) * z * tall / (c.w / 2) + Math.sin(rot) * h * z * tall / c.w, near: q.near, scale: h * z, up, rot, sk, sx: d.k * (1 + bump * .08) * (w / h) / (fm.w / fm.h), sy: d.k * (1 - bump * .1 - press), shadow: q.shadow ? [(q.shadow[0] || .62 * o.w) / h, (q.shadow[1] || 3.6) / h, -dx / h] : 0, alpha: q.alpha, layers };
     },
     /* 小游戏里的一样 → things 的几条 */
