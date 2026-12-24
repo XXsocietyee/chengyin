@@ -52,7 +52,7 @@ function through(ctx, pad, tall, alpha, parts, draw) {
 function paint(ctx, st, sheets, rect, opts) {
   const o = opts || {}, im = st && st.name && sheets.get(st.name); if (!im || !(rect.tall > 0)) return false;
   const s = rect.tall / BODY, hop = o.hop || 0, q = clamp(+o.squash || 0, -.4, .35), k = Array.isArray(o.squash) ? o.squash : [1 - q * .7, 1 + q];
-  ctx.save(); if (o.alpha != null) ctx.globalAlpha *= o.alpha;
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha *= o.alpha; if (st.alpha != null) ctx.globalAlpha *= st.alpha;
   if (o.shadow) shade(ctx, rect, hop, o.shadow);
   const base = ctx.globalAlpha;
   ctx.translate(rect.x, rect.y - hop * rect.tall);

@@ -6,7 +6,7 @@ const { createBody, bezier } = require('./body.js');
 const { createLines } = require('./pets.js');
 const { petLine } = require('../../core/pet.js');
 const { layout, web } = require('./bubble.js'), { read } = require('../../core/lines.js');
-const { createTurns, TURN } = require('./turns.js');
+const { createTurns } = require('./turns.js');
 const { FADE } = require('./clips.js');
 const { boxOf } = require('./painter.js');
 const { sizeOf } = require('./pets.js');
@@ -25,7 +25,7 @@ function createClock(base) {
   return { now: () => (held == null ? base() - off : held), pause() { if (held == null) held = base() - off; }, resume() { if (held != null) { off = base() - held; held = null; } }, get paused() { return held != null; } };
 }
 
-/* o: { base 毫秒钟, sheets(clock)→取图, make(w,h)→小画布, W, H, pet, mode, reduced, data, onView(patch), emit(name, detail) } */
+/* o: { base 毫秒钟, sheets(clock)→取图, W, H, pet, mode, reduced, data, onView(patch), emit(name, detail) } */
 /* 没说灯是什么颜色，就是白的 */
 const LIGHT = '#ffffff';
 /* 拽一下：整段先慢后快再慢，中间几格匀着走，和网页 animate(…, {easing:'ease-in-out'}) 一样 */
@@ -35,8 +35,7 @@ function tugAt(g, t) {
   const e = SWAY(u) * (g.x.length - 1), i = Math.min(g.x.length - 2, Math.floor(e)); return g.x[i] + (g.x[i + 1] - g.x[i]) * (e - i);
 }
 function createPet(o) {
-  const clock = createClock(o.base || Date.now), now = clock.now, raw = o.sheets ? o.sheets(now) : null;
-  const turns = raw && o.make ? createTurns({ sheets: raw, make: o.make }) : null, sheets = raw && Object.create(raw, { get: { value: n => (n === TURN ? turns && turns.image() : raw.get(n)) }, size: { get: () => raw.size } });
+  const clock = createClock(o.base || Date.now), now = clock.now, sheets = o.sheets ? o.sheets(now) : null, turns = sheets ? createTurns({ sheets }) : null;
   const actor = createActor({ clock: now, sheets, reduced: o.reduced, fade: o.mode === 'ball' ? 0 : undefined }), body = createBody({ clock: now, reduced: o.reduced });
   const line = createLines(o.pet), quiz = o.mode === 'quiz', data = o.data || {};
   let W = o.W, H = o.H, reduced = !!o.reduced, tucked = !!data.tucked, away = quiz, used = now();
@@ -100,7 +99,7 @@ function createPet(o) {
     if (!spin) return actor.step(); const u = t - spin.t, L = spin.acts.length * spin.ms;
     if (u < L) { const a = actor.step(), s = turns.at(u, spin); if (!s.prev && a.name && u < FADE) { s.prev = { name: a.name, frame: a.frame, flip: a.flip }; s.mix = u / FADE; } else if (!spin.rest) { spin.rest = 1; actor.rest(); actor.warm(['idle']); } if (spin.rest) actor.step(); return s; }
     const l = { ...turns.at(L - 1, spin), prev: null, mix: 1 }; if (!spin.back) { actor.step(); if (!sheets.ready('idle') && !sheets.failed('idle') && u < L + LATE) return l; spin.back = t; actor.warm([]); actor.act('idle'); }
-    const b = actor.step(), m = (t - spin.back) / FADE; if (m >= 1 || !b.name) { if (m >= 1) unspin(); return b.name ? b : l; } return { ...b, prev: { name: TURN, frame: l.frame, flip: l.flip }, mix: m };
+    const b = actor.step(), m = (t - spin.back) / FADE; if (m >= 1 || !b.name) { if (m >= 1) unspin(); return b.name ? b : l; } return { ...b, prev: { name: l.name, frame: l.frame, flip: l.flip }, mix: m };
   }
 
   function park() { away = true; scene = ''; actor.rest(); actor.warm(quiz && !tucked ? ['walk', 'sad'] : []); }
@@ -126,7 +125,7 @@ function createPet(o) {
       if (th) actor.act(th.act, th.ms); else if (first) {
         actor.act('cheer', 2600); if (f) body.play(f.list.map(k => ({ at: k[0], sx: k[1], sy: k[2], up: Math.abs(k[3] || 0) / TALL, e: k[4] || 'linear' })), f.ms); else body.play(jump(low ? 10 : 34), 520);
         after('quiz', Math.max(620, f ? f.ms : 0), () => body.play(jump(low ? 6 : 20), 520));
-        if (turning) after('quiz', x.turns.at == null ? 1250 : x.turns.at, () => { if (turns.ready) spin = { t: now(), acts: x.turns.acts, ms: x.turns.ms || 105, cw: !!x.turns.cw }; });
+        if (turning) after('quiz', x.turns.at == null ? 1250 : x.turns.at, () => { if (turns.ready) spin = { t: now(), acts: x.turns.acts, ms: x.turns.ms || 105, cw: !!x.turns.cw }; else turns.free(); });
       } else if (text) actor.act('talk', 1700);
       const more = text ? speak(text, hold, { place: low ? 'low' : 'side', box: x.bub }) : 0;
       after('quiz', hold + more, () => { actor.warm([]); settle('quiz', true); });
@@ -225,7 +224,7 @@ function createPet(o) {
     step() {
       for (let g = 0; g < 50; g++) { const t = now(); let k = -1; jobs.forEach((j, i) => { if (j.t <= t && (k < 0 || j.t < jobs[k].t)) k = i; }); if (k < 0) break; jobs.splice(k, 1)[0].fn(); }
       if (!quiz && !away && !tw && actor.want === 'idle' && !actor.posed && now() - used > SLEEP) actor.act('sleep');
-      if (turns) { turns.pull(); const w = !spin && turns.want(); if (w && actor.want === 'cheer') actor.warm([w]); }
+      if (turns && (spin || actor.want === 'cheer')) turns.pull();
       const t = now(), turned = !!spin, st = whirl(t), b = body.step(), g = tug, sway = g ? tugAt(g, t) : 0; if (g && t >= g.t + g.ms) tug = null; if (sway) b.tug = { x: sway, r: sway * g.turn }; if (bub && bub.act !== actor.want) lay();
       return { st, body: b, tint, key: (turned ? [st.name, st.frame, st.flip, st.prev ? st.prev.name + st.mix.toFixed(2) : ''].join() : actor.key()) + '|' + [tint.dark, tint.rim, tint.color] + '|' + b.hop.toFixed(3) + [].concat(b.squash).map(v => v.toFixed(3)) + b.lean.toFixed(3) + sway.toFixed(2) };
     },
