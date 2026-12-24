@@ -1,5 +1,5 @@
 /* 假画布：图是假的，但记得每一笔从哪张图的哪一格来，测试才能自己反算画的是几 */
-const assert = require('node:assert/strict'), {createFlat} = require('../engine/flat'), {makeFilm, restFilm} = require('../engine/film'), sheets = require('../stub/sheets'), {createScene} = require('../../run-die/engine/scene'), D = require('../../run-die/engine/die'), G = require('../../run-die/test/fake');
+const assert = require('node:assert/strict'), {createFlat} = require('../engine/flat'), {makeFilm, restFilm} = require('../engine/film'), sheets = require('./sheets'), {createScene} = require('../../run-die/engine/scene'), D = require('../../run-die/engine/die'), G = require('../../run-die/test/fake');
 const DT = 1000 / 60, flush = async (k = 8) => { for (let i = 0; i < k; i++) await null; };
 function ctx(cv, tap) {
   let path = null;

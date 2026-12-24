@@ -1,5 +1,5 @@
 'use strict'
-const test = require('node:test'), assert = require('node:assert/strict'), E = require('../../../pages/play/utils/page-edges.js')
+const test = require('node:test'), assert = require('node:assert/strict'), E = require('../../../pages/playrun/story/page-edges.js')
 const box = (top, height, width = 100) => ({ top, height, width, bottom: top + height })
 const page = box(0, 844, 390)
 test('上面让到最低的控件,下面让到最高的控件;看不见的不算', () => {

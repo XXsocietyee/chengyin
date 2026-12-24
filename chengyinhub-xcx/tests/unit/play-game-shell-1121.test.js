@@ -1,6 +1,7 @@
 // 玩法外壳(2026-11-21 业主:「游戏要顺滑,主题要一致自然」):整屏玩法的抬头 / 引子、玩完才出的「继续故事」、
 // 结果屏的故事口吻与淡出回到故事流。纯函数在 pages/play/utils/game-shell.js,组件行为用假 Component 跑真实定义。
 const test = require('node:test')
+const { playWxml } = require('../lib/play-wxml.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -104,8 +105,8 @@ test('页面挂钩:会话视图刷新时 playKit 带上抬头;内嵌 / 没 kit �
   assert.equal(state.head.station, '第2站')
   assert.equal(state.show, true, '原有字段原样保留')
   assert.equal(api._withShellHead.call(page, { show: false, kit: null }).head, null)
-  assert.match(read('pages/play/index.js'), /playKit: this\._withShellHead\(kitCard\.playKitState\(/)
-  assert.match(read('pages/play/index.wxml'), /<cy-playkit id="playKit"[^>]*shell-head="\{\{playKit\.head \|\| null\}\}"/)
+  assert.match(read('pages/play/index.js'), /playKit: this\._quizTake\(this\._withShellHead\(kitCard\.playKitState\(/)
+  assert.match(playWxml(), /<cy-playkit id="playKit"[^>]*shell-head="\{\{playKit\.head \|\| null\}\}"/)
 })
 
 test('回到故事流:淡入走 this.animate 的交叉淡切(200ms ≤ 240ms);减弱动态 / 不在故事流不动', () => {
@@ -177,7 +178,7 @@ test('外观纹理只有一份:故事流 .look-tex 与整屏台面都读 --lk-te
 })
 
 test('故事流里的「继续故事」:玩的时候不可见不可点(不是灰掉的死按钮),玩完淡入;只用过渡', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   assert.doesNotMatch(wxml, /wx:elif="\{\{playKit\.readyForBase && advancedPlay\.show\}\}"/)
   // 2026-11-24 业主:不留「继续故事」钮 —— 玩完点玩法区任意处回故事(onKitAreaTap → continueStoryGame)
   assert.doesNotMatch(wxml, /chfull__continue/)
@@ -196,8 +197,8 @@ test('高级玩法面板:底栏不再是灰掉的「先完成上面的玩法」,
   const def = loadComponent('pages/play/components/advanced-game/index.js')
   assert.equal(def.properties.continueLabel.value, '')
   assert.equal(def.properties.reducedMotion.value, false)
-  assert.match(read('pages/play/index.wxml'), /<cy-advanced-game id="advancedGame"[^>]*reduced-motion="\{\{reducedMotion\}\}"/)
-  assert.match(read('pages/play/index.wxml'), /<cy-advanced-game id="advancedGame"[^>]*continue-label="\{\{chapterFull \? '继续故事' : ''\}\}"/)
+  assert.match(playWxml(), /<cy-advanced-game id="advancedGame"[^>]*reduced-motion="\{\{reducedMotion\}\}"/)
+  assert.match(playWxml(), /<cy-advanced-game id="advancedGame"[^>]*continue-label="\{\{chapterFull \? '继续故事' : ''\}\}"/)
 })
 
 test('结果屏:作者反馈一句(原型 .gres__t)、「X会记住这件事」留着,点一下先淡出(≤240ms)再回故事;减弱动态直接收', async () => {
@@ -224,7 +225,7 @@ test('结果屏:作者反馈一句(原型 .gres__t)、「X会记住这件事」�
   assert.match(read('pages/play/components/play-verdict/index.wxss'), /\.pv__text \{[^}]*font-weight: 500;\s*line-height: 1\.6;/)
   assert.match(wxss, /\.pv--closable \.pv__fill \{ background: var\(--pk-embed-bg, var\(--cy-color-bg-page\)\); \}/, '跟外观,没外观回落原暗底')
   assert.match(wxss, /\.pv \{ transition: opacity var\(--cy-motion-fade-swap\)/)
-  const page = read('pages/play/index.wxml')
+  const page = playWxml()
   assert.match(page, /<cy-play-verdict class="pk-lookhost \{\{lookClass\}\}"[^>]*remember="\{\{r5Verdict\.remember\}\}" cta-label="\{\{r5Verdict\.cta\}\}"/)
 })
 

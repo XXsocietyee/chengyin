@@ -190,7 +190,7 @@ test('颂歌树站卡(含最后一棵)点卡 = 到站半屏,不进 startStoryGam
 test('拍照审核入口卡在故事流里(playKit.show + card)时:故事返回画出来,点它收回入口卡回故事、不弹离开确认', () => {
   const back = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8').split('\n').find((l) => l.includes('class="rd-back cyb'))
   const cond = back.match(/wx:if="\{\{([^"]*)\}\}"/)[1]
-  const show = (d) => Function('d', 'with (d) { return (' + cond + ') }')(Object.assign({ chapterFull: true, lookOn: true, isPreview: false, storyMap: false, chapterGate: {}, advancedPlay: {}, album: {}, heroBox: {}, screen: '' }, d))
+  const show = (d) => Function('d', 'with (d) { return (' + cond + ') }')(Object.assign({ order: '', dice: {}, chapterFull: true, lookOn: true, isPreview: false, storyMap: false, chapterGate: {}, advancedPlay: {}, album: {}, heroBox: {}, screen: '' }, d))
   assert.equal(!!show({ playKit: { show: true, card: true, pop: false } }), true, '入口卡状态有返回')
   assert.equal(!!show({ playKit: { show: true, card: false, pop: false } }), false, '整屏玩法用玩法自己的返回(同一时刻一枚)')
   const calls = []

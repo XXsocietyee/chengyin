@@ -1,0 +1,15 @@
+/* 按返回：骰子连影子一起从它现在的位置缩回正文里那颗。只改它自己那几层怎么画，画布上别的东西不动。
+   mine(scene, make) 记下 make() 里往场景加了哪几层；shrink(scene, 那几层) → 每帧 set({x, y, s})：原来 (a.x, a.y) 那一点挪到 (x, y)，大小乘 s。 */
+'use strict';
+function mine(scene, make) { const list = [], add = scene.add; scene.add = l => { list.push(l); return add(l); }; try { return [make(), list]; } finally { scene.add = add; } }
+function shrink(scene, list, a) {
+  const V = scene.view, q = { x: a.x, y: a.y, s: 1 };
+  const matrix = V.matrix, moved = o => { const m = matrix(o), s = q.s, x = 2 * (q.x - s * a.x) / V.W - 1 + s, y = 1 - s - 2 * (q.y - s * a.y) / V.H; for (let c = 0; c < 16; c += 4) { m[c] = s * m[c] + x * m[c + 3]; m[c + 1] = s * m[c + 1] + y * m[c + 3]; } return m; };
+  list.forEach(l => {
+    const { draw, draw2d } = l; l.step = null;   // 停在这一刻的样子，不再滚
+    if (draw) l.draw = (...p) => { V.matrix = moved; try { draw(...p); } finally { V.matrix = matrix; } };
+    if (draw2d) l.draw2d = (g, v) => { g.save(); g.translate(q.x, q.y); g.scale(q.s, q.s); g.translate(-a.x, -a.y); draw2d(g, v); g.restore(); };
+  });
+  return { set(x, y, s) { q.x = x; q.y = y; q.s = Math.max(0.001, s); }, at: p => ({ x: q.x + (p.x - a.x) * q.s, y: q.y + (p.y - a.y) * q.s, r: p.r * q.s }) };
+}
+module.exports = { mine, shrink };

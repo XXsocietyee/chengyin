@@ -18,7 +18,7 @@ function tags(file) {
   const using = JSON.parse(fs.readFileSync(file + '.json', 'utf8')).usingComponents || {}, src = fs.existsSync(file + '.wxml') ? fs.readFileSync(file + '.wxml', 'utf8') : '', out = []
   Object.keys(using).forEach((name) => { for (const m of src.matchAll(new RegExp('<' + name + '\\s([^>]*?)/?>', 'g'))) {
     const at = {}; for (const a of m[1].matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) at[a[1]] = a[2] === undefined ? '{{true}}' : a[2]
-    out.push({ name, file: path.join(path.dirname(file), using[name]), at })
+    out.push({ name, file: using[name][0] === '/' ? path.join(__dirname, '../../..', using[name]) : path.join(path.dirname(file), using[name]), at })
   } }); return out
 }
 /** 离屏画布：画什么都收下，不出图 */

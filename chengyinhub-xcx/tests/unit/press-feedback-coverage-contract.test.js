@@ -166,7 +166,8 @@ function surveyAll(overrides = {}) {
 // 2026-11-24 业主决策 L06-170:闲置的广场 activity-picker 组件删除,其两处挡板随之出表,41 → 39。
 // 两边合并后:41 − 11 − 2 = 28(按实测)。
 // 2026-12-17 +2:proto-pop / proto-sheet 面板的 noop 挡板(已登记进 SWALLOWER_CEILING),28 → 30。
-const RATCHET = 30
+// 2026-12-23 +3:故事里支线、翻回的支线、路口那三块外面各一层 noop 挡板(点里面不当成点故事),30 → 33。里面的按钮自己有按下反馈。
+const RATCHET = 33
 /** 实测剩下的 9 处全部是 bindtap="noop" 的弹窗挡板(吞点击防穿透关闭)。
  *  挡板本身不是动作,给它按压态就是伪造可交互暗示 —— 所以它们**永远**留在这张表上,
  *  作为「已判定为不该有反馈」的登记,而不是被悄悄移出分母。 */
@@ -193,7 +194,8 @@ const SWALLOWER_CEILING = {
   // 2026-09-10 旅程手记照原型 journalScreen 重做成半屏:本体带一个防穿透挡板。
   // 2026-09-11 游玩页 12 个 .psheet + 2 个 .sheet 也换完,挡板 1 → 15。
   // 2026-11-23 AUDIT-1122 L01-123:12 个 .psheet 宿主并成一个,挡板 15 → 4。
-  'pages/play/index.wxml': 4,
+  // 2026-12-23 掷骰主题的支线(两处)和路口外面的挡板,4 → 7。
+  'pages/play/index.wxml': 7,
   // 2026-09-11 组局照原型重做:八层壳各一个防穿透挡板(含工具抽屉与主题半屏)。
   // 2026-09-11 补上原型 h-place(别人打过卡的地方)半屏,8 → 9。
   // 2026-09-15 地图组队 P 方案:只剩队伍卡 / 队长审批 / 我的队伍 / 主题半屏四层,9 → 4。
@@ -225,6 +227,7 @@ const CANVAS_HIT_CEILING = {
   [`${PLAYRUN}q-order/index.wxml`]: { n: 2, hits: [['q-order__key', 'model.js', 'function tap(k) {', 'g.sel = s'], ['q-order__tool', 'model.js', 'function run() {', 'tool.y = ']] },
   [`${PLAYRUN}q-sorting/index.wxml`]: { n: 1, hits: [['qso__hit', 'model.js', 'function tap(i) {', 'flip(i)']] },
   [`${PLAYRUN}q-table/index.wxml`]: { n: 3, hits: [['qt__key', 'engine/model.js', 'function pick(i, x) {', 'g.sel = i'], ['qt__key', 'engine/model.js', 'function toggle(i) {', 'g.open = '], ['qt__cut', 'engine/model.js', 'function strike(i, on, dir) {', 'r.struck = on']] },
+  [`${PLAYRUN}run-ground/index.wxml`]: { n: 1, hits: [['rg__pad', 'index.js', 'onDown(e) {', 'this.press(']] },   // 戳宠物:毛跟着陷下去
   [`${PLAYRUN}q-story/index.wxml`]: { n: 1, hits: [['qst__key', 'engine/model.js', 'function tap(i) {', 'auto: r']] },
 }
 const LOOKS_LIKE = /(?:^|[;{\s])(?:background(?:-[a-z]+)?|border(?!-radius)(?:-[a-z]+)*|box-shadow|outline)\s*:\s*(?!none|0\b|transparent)/
@@ -255,7 +258,7 @@ function canvasHitProblems(entry, wxml, wxss, script) {
   for (const element of elements) {
     if (!entry.hits.some(([name]) => element.classes.includes(name))) problems.push(`${element.classes.join(' ')} 没登记`)
     const nested = [...element.inside.matchAll(/<view\b[^>]*\bclass="([^"]*)"[^>]*>/g)].map((m) => m[1])
-    if (element.inside.replace(/<\/?view\b[^>]*>/g, '').trim() || nested.some((c) => !entry.hits.some(([name]) => c.split(/\s+/).includes(name)))) problems.push(`${element.classes.join(' ')} 里面有字或图,看得见`)
+    if (element.inside.replace(/<\/?(?:view|canvas)\b[^>]*>/g, '').trim() || nested.some((c) => !entry.hits.some(([name]) => c.split(/\s+/).includes(name)))) problems.push(`${element.classes.join(' ')} 里面有字或图,看得见`)
     if (LOOKS_LIKE.test(element.style)) problems.push(`${element.classes.join(' ')} 行内样式有底色或边框`)
     for (const name of element.classes) {
       for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

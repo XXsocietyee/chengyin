@@ -1,0 +1,2478 @@
+{
+ "星尘 做完第 1 站": {
+  "正文": [
+   [
+    "view",
+    {
+     "id": "chapter-block-0",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--gather ch-cin__keep",
+     "style": "--d:0s;--cin-i:0"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "1"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "章"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "开"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "头。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "第1章开头。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9001",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:1"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9001,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 1 站 · 已完成，第1站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 1 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-block-2",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--gather",
+     "style": "--d:0s;--cin-i:2"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "走"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "过"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "1"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "站。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "走过第1站。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-block-3",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--gather",
+     "style": "--d:0s;--cin-i:3"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "往"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "前"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "走。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "往前走。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9002",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:4"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "chfull__game-cue",
+       "data-nodeid": 9002,
+       "data-origin": "story",
+       "catchtap": "openKitStart",
+       "aria-role": "button",
+       "aria-label": "进入:第2站",
+       "hover-class": "cy-pressed",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "view",
+        {
+         "class": "chfull__fsentry-title"
+        },
+        [
+         "第2站"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ],
+  "前几章": []
+ },
+ "星尘 翻回第一章": {
+  "正文": [
+   [
+    "view",
+    {
+     "id": "chapter-block-0",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--gather ch-cin__keep",
+     "style": "--d:0s;--cin-i:0"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "2"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "章"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "开"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "头。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "第2章开头。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9003",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:1"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "chfull__game-cue",
+       "data-nodeid": 9003,
+       "data-origin": "story",
+       "catchtap": "openKitStart",
+       "aria-role": "button",
+       "aria-label": "进入:第3站",
+       "hover-class": "cy-pressed",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "view",
+        {
+         "class": "chfull__fsentry-title"
+        },
+        [
+         "第3站"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ],
+  "前几章": [
+   [
+    "view",
+    {
+     "class": "chprior__w"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9001,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 1 站 · 已完成，第1站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 1 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "class": "chprior__w"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9002,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 2 站 · 已完成，第2站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 2 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ]
+ },
+ "纸本 做完第 1 站": {
+  "正文": [
+   [
+    "view",
+    {
+     "id": "chapter-block-0",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--type ch-cin__keep",
+     "style": "--d:0s;--cin-i:0"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.72;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "1"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:1.45;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "章"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:2.17;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "开"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:2.89;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:14.5",
+       "aria-hidden": "true"
+      },
+      [
+       "头。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "第1章开头。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9001",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:1"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9001,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 1 站 · 已完成，第1站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 1 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-block-2",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--type",
+     "style": "--d:0s;--cin-i:2"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "走"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.72;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "过"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:1.45;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:2.17;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "1"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:2.89;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:14.5",
+       "aria-hidden": "true"
+      },
+      [
+       "站。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "走过第1站。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-block-3",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--type",
+     "style": "--d:0s;--cin-i:3"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "往"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.72;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "前"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:1.45;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:14.5",
+       "aria-hidden": "true"
+      },
+      [
+       "走。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "往前走。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9002",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:4"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "chfull__game-cue",
+       "data-nodeid": 9002,
+       "data-origin": "story",
+       "catchtap": "openKitStart",
+       "aria-role": "button",
+       "aria-label": "进入:第2站",
+       "hover-class": "cy-pressed",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "view",
+        {
+         "class": "chfull__fsentry-title"
+        },
+        [
+         "第2站"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ],
+  "前几章": []
+ },
+ "纸本 翻回第一章": {
+  "正文": [
+   [
+    "view",
+    {
+     "id": "chapter-block-0",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--type ch-cin__keep",
+     "style": "--d:0s;--cin-i:0"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.72;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "2"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:1.45;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "章"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:2.17;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:33.3",
+       "aria-hidden": "true"
+      },
+      [
+       "开"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:2.89;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:14.5",
+       "aria-hidden": "true"
+      },
+      [
+       "头。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "第2章开头。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9003",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:1"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "chfull__game-cue",
+       "data-nodeid": 9003,
+       "data-origin": "story",
+       "catchtap": "openKitStart",
+       "aria-role": "button",
+       "aria-label": "进入:第3站",
+       "hover-class": "cy-pressed",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "view",
+        {
+         "class": "chfull__fsentry-title"
+        },
+        [
+         "第3站"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ],
+  "前几章": [
+   [
+    "view",
+    {
+     "class": "chprior__w"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9001,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 1 站 · 已完成，第1站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 1 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "class": "chprior__w"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9002,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 2 站 · 已完成，第2站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 2 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ]
+ },
+ "末世 做完第 1 站": {
+  "正文": [
+   [
+    "view",
+    {
+     "id": "chapter-block-0",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--mist ch-cin__keep",
+     "style": "--d:0s;--cin-i:0;--mist:889ms"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:107.05;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:142.09;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "1"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:177.13;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "章"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:212.16;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "开"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:247.2;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "头。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "第1章开头。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9001",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:1"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9001,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 1 站 · 已完成，第1站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 1 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-block-2",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--mist",
+     "style": "--d:0s;--cin-i:2;--mist:889ms"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:107.05;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "走"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:142.09;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "过"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:177.13;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:212.16;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "1"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:247.2;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "站。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "走过第1站。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-block-3",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--mist",
+     "style": "--d:0s;--cin-i:3;--mist:876ms"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:103.52;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "往"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:159.98;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "前"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:216.45;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "走。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "往前走。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9002",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:4"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "chfull__game-cue",
+       "data-nodeid": 9002,
+       "data-origin": "story",
+       "catchtap": "openKitStart",
+       "aria-role": "button",
+       "aria-label": "进入:第2站",
+       "hover-class": "cy-pressed",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "view",
+        {
+         "class": "chfull__fsentry-title"
+        },
+        [
+         "第2站"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ],
+  "前几章": []
+ },
+ "末世 翻回第一章": {
+  "正文": [
+   [
+    "view",
+    {
+     "id": "chapter-block-0",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--mist ch-cin__keep",
+     "style": "--d:0s;--cin-i:0;--mist:889ms"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:107.05;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:142.09;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "2"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:177.13;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "章"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:212.16;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "开"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:247.2;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "头。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "第2章开头。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9003",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:1"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "chfull__game-cue",
+       "data-nodeid": 9003,
+       "data-origin": "story",
+       "catchtap": "openKitStart",
+       "aria-role": "button",
+       "aria-label": "进入:第3站",
+       "hover-class": "cy-pressed",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "view",
+        {
+         "class": "chfull__fsentry-title"
+        },
+        [
+         "第3站"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ],
+  "前几章": [
+   [
+    "view",
+    {
+     "class": "chprior__w"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9001,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 1 站 · 已完成，第1站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 1 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "class": "chprior__w"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9002,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 2 站 · 已完成，第2站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 2 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ]
+ },
+ "城市 做完第 1 站": {
+  "正文": [
+   [
+    "view",
+    {
+     "id": "chapter-block-0",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--type ch-cin__keep",
+     "style": "--d:0s;--cin-i:0"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.42;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "1"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.85;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "章"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:1.27;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "开"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:1.69;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "头。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "第1章开头。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9001",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:1"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9001,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 1 站 · 已完成，第1站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 1 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-block-2",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--type",
+     "style": "--d:0s;--cin-i:2"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "走"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.42;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "过"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.85;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:1.27;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "1"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:1.69;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "站。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "走过第1站。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-block-3",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--type",
+     "style": "--d:0s;--cin-i:3"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "往"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.42;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "前"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.85;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "走。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "往前走。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9002",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:4"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "chfull__game-cue",
+       "data-nodeid": 9002,
+       "data-origin": "story",
+       "catchtap": "openKitStart",
+       "aria-role": "button",
+       "aria-label": "进入:第2站",
+       "hover-class": "cy-pressed",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "view",
+        {
+         "class": "chfull__fsentry-title"
+        },
+        [
+         "第2站"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ],
+  "前几章": []
+ },
+ "城市 翻回第一章": {
+  "正文": [
+   [
+    "view",
+    {
+     "id": "chapter-block-0",
+     "class": "chfull__para st-line cy-story-hand is-in tfx tfx--type ch-cin__keep",
+     "style": "--d:0s;--cin-i:0"
+    },
+    [
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "第"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.42;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "2"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:0.85;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "章"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:1.27;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "开"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__c",
+       "style": "--i:1.69;--r:0.500;--dx:-55.0px;--dy:0.0px;--w:0",
+       "aria-hidden": "true"
+      },
+      [
+       "头。"
+      ]
+     ],
+     [
+      "text",
+      {
+       "class": "tfx__sr"
+      },
+      [
+       "第2章开头。"
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "id": "chapter-game-9003",
+     "class": "chfull__para st-line chfull__para--wide is-in",
+     "style": "--d:0s;--cin-i:1"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "chfull__game-cue",
+       "data-nodeid": 9003,
+       "data-origin": "story",
+       "catchtap": "openKitStart",
+       "aria-role": "button",
+       "aria-label": "进入:第3站",
+       "hover-class": "cy-pressed",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "view",
+        {
+         "class": "chfull__fsentry-title"
+        },
+        [
+         "第3站"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ],
+  "前几章": [
+   [
+    "view",
+    {
+     "class": "chprior__w"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9001,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 1 站 · 已完成，第1站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 1 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   [
+    "view",
+    {
+     "class": "chprior__w"
+    },
+    [
+     [
+      "view",
+      {
+       "class": "nxd",
+       "data-nodeid": 9002,
+       "catchtap": "onDoneStopTap",
+       "aria-role": "button",
+       "aria-label": "第 2 站 · 已完成，第2站，你的答案 选项b，答案 已完成",
+       "hover-class": "nxd--press",
+       "hover-stay-time": "80"
+      },
+      [
+       [
+        "text",
+        {
+         "class": "nxd__k"
+        },
+        [
+         "第 2 站 · 已完成"
+        ]
+       ],
+       [
+        "view",
+        {
+         "class": "nxd__r"
+        },
+        [
+         [
+          "view",
+          {
+           "class": "nxd__ok",
+           "aria-hidden": "true"
+          },
+          [
+           [
+            "cy-icon",
+            {
+             "name": "check",
+             "size": "24"
+            },
+            []
+           ]
+          ]
+         ],
+         [
+          "view",
+          {
+           "class": "nxd__t"
+          },
+          [
+           [
+            "view",
+            {
+             "class": "nxd__l"
+            },
+            [
+             [
+              "text",
+              {
+               "class": "nxd__lk"
+              },
+              [
+               "你的答案"
+              ]
+             ],
+             [
+              "text",
+              {},
+              [
+               "选项b"
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ]
+ }
+}

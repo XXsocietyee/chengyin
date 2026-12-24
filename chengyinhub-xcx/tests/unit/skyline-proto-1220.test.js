@@ -61,7 +61,7 @@ test('Skyline 分支:is-sky 类与 sky-a 同一写法;长列表 scroll-view;多�
 })
 
 test('play 场景半屏:宿主挂 is-sky;min() 高度在 Skyline 换 80vh 单值;正文 Skyline 进 scroll-view、WebView 原样', () => {
-  const w = read('pages/play/index.wxml'), css = read('style/proto-sheet.wxss')
+  const w = require('../lib/play-wxml').playWxml(), css = read('style/proto-sheet.wxss')
   assert.match(w, /<view class="play-scene-host \{\{sky \? 'is-sky' : ''\}\}"/)
   assert.match(w, /<scroll-view wx:if="\{\{sky\}\}" class="psheet__sv" scroll-y type="list"[^>]*><include src="play-scenes\.wxml" \/><\/scroll-view>\s*<block wx:else><include src="play-scenes\.wxml" \/><\/block>/)
   const tpl = read('pages/play/play-scenes.wxml')
@@ -78,7 +78,7 @@ test('扫码图标:遮罩画在 ::before 上(Skyline 下 view 带 animation-* �
   assert.match(icons, /@supports \(display:block\)\{ \.pic--scan::before\{ background:currentColor; \} \}/)
   assert.ok(!icons.split('\n').some((l) => l.startsWith('.pic--scan{')), '宿主节点本身不再挂遮罩')
   assert.match(read('scripts/gen-proto-icons.py'), /\.pic--%s::before\{ content:""; display:block; width:100%%; height:100%%; background:linear-gradient\(currentColor,currentColor\) center\/92%% 92%% no-repeat;/)
-  assert.match(read('pages/play/index.wxml'), /class="dic pic pic--scan"/)
+  assert.match(require('../lib/play-wxml').playWxml(), /class="dic pic pic--scan"/)
 })
 
 test('删掉的死规则真的没人用(图标五枚、头像行、两档按钮、商家卡两条)', () => {
