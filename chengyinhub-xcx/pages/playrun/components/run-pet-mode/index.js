@@ -386,11 +386,11 @@ Component({
     bare() { this.setData({ things: [], hint: null, cueOn: false, prog: null, bar: null, btn: null, log: [], dots: false, options: [], finder: false, end: null, gift: null }); },
     /* 返回键：页面先调它。开着就先回故事，返回 true */
     back() { if (!this.k) return false; this.close(); return true; },
-    quit() { if (!this.k || !this.gs && !this.data.end) return; this.fireFeel('press'); this.job++; this.playing = 0; this.busyTill = 0; this.seal = this.keep = null; this.leave(); this.road(); },
+    quit() { if (!this.k || !this.gs && !this.data.end) return; this.fireFeel('press'); this.job++; this.playing = 0; this.busyTill = 0; this.seal = this.keep = null; this.leave(); this.tell('act', 'idle'); this.road(); },
     over(r) {
       const l = this.leg() || {}, play = this.gs.id, k = this.k, win = !!r.win, paper = win && l.carry && !r.keep; if (r.keep) this.keep = this.g.view(this.gs).things.filter(q => q.img === 'x:shot'); this.leave(); this.job++; const id = this.job; this.setData({ face: 'end', mode: C.END }); this.tell('put', { x: 0, near: 1.01 });   // 原型 near2：Y(.97)
 
-      if (win) { this.mine().done = 1; this.snack++; this.tell('act', 'cheer', 3600); this.tell('hop', 3); this.fireFeel('cheer'); } else this.tell('act', 'sad', 2600);
+      if (win) { this.mine().done = 1; this.snack++; this.tell('act', 'cheer'); this.tell('hop', 3); this.fireFeel('cheer'); } else this.tell('act', 'sad');   // 网页在玩完那一屏一直做着，不回待机
       this.scene(); if (paper) { this.seal = k.now(); if (this.src('c:' + l.carry)) this.stamp(); }
       k.after(paper && !this.data.reduced ? 850 : 30, () => { if (this.job !== id) return; if (paper) { this.fireFeel('hit'); this.tell('squash', -4); } if (win) this.say('done'); this.setData({ end: { win, ask: play === 'ask' }, wonPre: win && !this.data.reduced, snack: this.snack }); this.soon(() => this.setData({ wonPre: false })); });
       this.pay(R.finish(this.rw, { play, win, stop: l.stop }, this.data.run));

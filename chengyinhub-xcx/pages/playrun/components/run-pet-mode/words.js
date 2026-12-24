@@ -67,7 +67,7 @@ function createWords(make) {
       const dt = clamp(o.dt || 0, 0, .09); clock += (o.dt || 0) * 1000; if (o.look !== look) { look = o.look; Object.keys(pool).forEach(k => { pool[k].width = pool[k].height = 1; delete pool[k]; }); } walk = o.walk || 0;
       const up = b => b.down == null;
       want.forEach(q => { let b = list.find(e => e.id === q.id && up(e) && e.text === q.text); if (!b) { if (q.down) return; b = { id: q.id, key: ++seq, text: q.text, s: walk + q.d, x: q.x, u: q.u, a: .001, av: 0, hop: 0, hv: o.still ? 0 : q.hv || 0, y: 0, op: 1, born: clock, down: null, tone: q.on ? 1 : 0 }; list.push(b); } b.on = q.on ? 1 : 0; b.v = q.v; if (q.down) { b.down = clock; b.av = q.v || -1.4; } });
-      list.forEach(b => { if (up(b) && !want.some(q => q.id === b.id && q.text === b.text)) { b.down = clock; b.av = b.v || -1.4; } });
+      list.forEach(b => { if (up(b) && !want.some(q => q.id === b.id && q.text === b.text)) { b.down = clock; b.av = !o.quick && b.v || -1.4; } });
       if (o.quick) list.forEach(b => { if (b.quick == null && !want.some(q => q.id === b.id)) b.quick = clock; });
       for (let n = Math.max(1, Math.ceil(dt / .02)), i = 0; i < n; i++) list.forEach(b => move(b, dt / n, o));
       for (let i = list.length - 1; i >= 0; i--) if (list[i].dead) list.splice(i, 1);
