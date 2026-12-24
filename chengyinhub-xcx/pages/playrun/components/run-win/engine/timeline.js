@@ -14,8 +14,8 @@ const TIME = {
   lucky: { run: 280, last: 0, lose: 260, pull: 320, still: 200, stop: 110 }   // 落在幸运面：先走几格就灭，再把它那颗的光倒着吸回来
 };
 const TAIL = { first: { edge: 1625, win: 1270, big: 880, crit: 2015, near: 850, far: 850, lucky: 1700 }, mid: { edge: 1380, win: 1150, big: 960, crit: 1850, near: 880, far: 880, lucky: 1600 }, end: { edge: 2150, win: 1700, big: 1300, crit: 2500, near: 1500, far: 1750, lucky: 2000 } };
-/* LIMIT：从落定到能点一共不超过这么久（留 150 给一帧的误差）。OWN：这一段自己最多这么久，原型结尾掷出 20 要 3100，压的是收尾 */
-const PACE = { first: 1, mid: .74, end: .86 }, LIMIT = 3850, OWN = 2580, HAND = 3940, AGAIN = 950, STILL = 1300;
+/* LIMIT：从落定到能点一共不超过这么久（留 150 给一帧的误差）。OWN：这一段自己最多这么久，够网页最长的那种演完（结尾掷出 20 是 3100） */
+const PACE = { first: 1, mid: .74, end: .86 }, LIMIT = 3850, OWN = 3500, HAND = 3940, AGAIN = 950, STILL = 1300;
 const LOUD = { first: .72, mid: .9, end: 1.12 }, GROW = { edge: 1.12, win: .92, big: .86, crit: 1.3, lucky: 1.1 }, ZOOM = { edge: 1.17, win: 1.08, big: 1, crit: 1.24, lucky: 1.2, near: 1.13, far: 1.02 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, out = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3), exp = Math.exp;
 

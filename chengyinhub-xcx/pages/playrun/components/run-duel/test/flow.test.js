@@ -53,8 +53,8 @@ test('重掷：没过、有幸运、没重掷过才问；花光；掷完不再�
   const s = play(go(Object.assign({}, CASES['mid-again'], { dice: [6, 5] })), true); assert.deepEqual(acts(s), ['roll', 'reroll']); assert.equal(s.of('ui', 'ask').filter(x => x.a[0]).length, 1); assert.equal(s.of('ui', 'burn')[0].a[0], 3); assert.equal(s.flow.result.ok, false);
   for (const k of ['mid-noluck', 'mid-win', 'first-lose', 'mid-lucky']) { const q = play(go(CASES[k])); assert.equal(q.of('ui', 'ask').filter(x => x.a[0]).length, 0, k); assert.equal(acts(q).length, 1, k); }
 });
-test('从落定到能点下一步 ≤ 4000 毫秒（输赢那段按上限 2600 算；它拖到 6000 也不超）', () => {
-  const rows = []; for (const win of [2600, 6000]) for (const k of Object.keys(CASES)) { const s = go(CASES[k], { win }); s.until('wait'); s.flow.cast(); s.until(['ask', 'done']); const ms = s.t - s.flow.landed, own = s.of('win', 'play')[0].t - s.flow.landed; assert.ok(ms <= 4000, k + ' ' + ms); if (win === 2600) rows.push(`${k} 较量 ${own} 合计 ${ms}`); }
+test('从落定到能点下一步 ≤ 4000 毫秒（输赢那段按上限 3500 算；它拖到 6000 也不超）', () => {
+  const rows = []; for (const win of [3500, 6000]) for (const k of Object.keys(CASES)) { const s = go(CASES[k], { win }); s.until('wait'); s.flow.cast(); s.until(['ask', 'done']); const ms = s.t - s.flow.landed, own = s.of('win', 'play')[0].t - s.flow.landed; assert.ok(ms <= 4000, k + ' ' + ms); if (win === 3500) rows.push(`${k} 较量 ${own} 合计 ${ms}`); }
   console.log(rows.join('\n'));
 });
 test('越过门槛的那一颗先停一口气', () => {

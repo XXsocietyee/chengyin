@@ -13,8 +13,8 @@ function stage(o) {
 const settle = async (s, w, max) => { let done = false; w.promise.then(() => { done = true; }); for (let t = 0; t < (max || 6000) && !done; t += 16) { s.go(16); await null; await null; } assert.ok(done, '没有演完'); return w.marks.end; };
 const picture = (s, w) => ({ state: Object.fromEntries(Object.entries(w.state).map(([k, v]) => [k, +v.toFixed(6)])), act: s.pet.s.act, frame: s.pet.s.frame, flip: s.pet.s.flip, shade: [s.pet.s.dark, s.pet.s.rim, s.pet.s.color], at: [s.pet.s.x, s.pet.s.d].map(v => +v.toFixed(4)), die: s.die.lights, rival: Object.assign({}, s.rival.lights, { at: s.rival.pos.map(v => +v.toFixed(4)) }), lens: Object.assign({}, s.lens[s.lens.length - 1], { x: 0, y: 0 }) });
 
-test('6 种结果 × 3 场：自己不超过 2600，从落定算起不超过 4000', async t => {
-  const rows = []; for (const k of KINDS) for (const c of Object.keys(CASES)) for (const again of !CASES[c](k).ok && k !== 'first' ? [false, true] : [false]) { const o = make(k, c, { again }), s = stage(o), w = s.play(), ms = await settle(s, w); rows.push(`${k} ${c}${again ? '（还能再掷）' : ''} ${w.marks.tier} ${ms}，落定起 ${ms + o.before}`); assert.ok(ms <= 2600, rows.at(-1)); assert.ok(ms + o.before <= 4000, rows.at(-1)); w.free(); }
+test('6 种结果 × 3 场：从落定算起不超过 4000；时间够的时候和网页演得一样久', async t => {
+  const rows = []; for (const k of KINDS) for (const c of Object.keys(CASES)) for (const again of !CASES[c](k).ok && k !== 'first' ? [false, true] : [false]) { const o = make(k, c, { again }), s = stage(o), w = s.play(), ms = await settle(s, w); rows.push(`${k} ${c}${again ? '（还能再掷）' : ''} ${w.marks.tier} ${ms}，落定起 ${ms + o.before}`); assert.ok(ms + o.before <= 4000, rows.at(-1)); { const p = T.plan(Object.assign({ dPet: 10 }, o)), full = p.tFree + p.turn + (again ? 950 : T.TAIL[k][p.tier]); if (full + o.before <= T.LIMIT) assert.ok(Math.abs(p.tEnd - full) < 1, rows.at(-1) + ' 网页 ' + full); } w.free(); }
   t.diagnostic(rows.join('\n'));
 });
 test('分级：按差几点，20 和幸运另算；不自己判输赢', () => {

@@ -31,7 +31,8 @@ function createScene(o) {
   let lift = 0, liftV = 0, held = true, card = null;   // 拎起来离地几个身高；头上带的那张纸
   const size = sizeOf(o.pet), pin = PIN * size.top;   // 这一只的个头
   let grip = null, toss = null, swing = 0, swingV = 0; const pad = { make, c: null, k: scale };   // 手里拎着它、把它扔出去了、晃了多少
-  let goal = viewOf(mode, W, H), v = { ...goal }, T = theme(look, pal, mode), old = null; const pos = (o.data && o.data.pos) || homeOf(mode, goal), mover = createMover({ view: goal, at: pos, clock: now, reduced });
+  const seat = () => { const q = viewOf(mode, W, H), t = mode === 'duel' && o.data && o.data.tall; return t ? { ...q, tall: t } : q; };   // data.tall：掷骰时站在最近处有多高
+  let goal = seat(), v = { ...goal }, T = theme(look, pal, mode), old = null; const pos = (o.data && o.data.pos) || homeOf(mode, goal), mover = createMover({ view: goal, at: pos, clock: now, reduced });
   let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
   let jobs = [], wait = {}, bub = null, lt = now(), last = '', buf = null, was = null, ver = 0, stepped = null;
 
@@ -103,7 +104,7 @@ function createScene(o) {
   function dress() {
     const n = theme(look, pal, mode); if (n === T) return; if (old) old.g.free(); old = null; if (reduced || !ground.ready) ground.free(); else old = { g: ground, T, t: now() }; if (n.key !== T.key) { fx.free(); } T = n; ground = create(make); ground.prepare(goal, T, scale); born = null; ver++;
   }
-  function setMode(m) { if (m === mode) return; mode = m; actor.setFade(cut(m)); goal = viewOf(m, W, H); if (reduced) v = { ...goal }; light = null; dress(); const h = homeOf(m, goal); if (!away) { if (reduced) mover.place(h); else mover.to(h).then(() => { if (!mover.moving && /^walk/.test(actor.want || '')) actor.act('idle'); }); } mover.setView(goal); }
+  function setMode(m) { if (m === mode) return; mode = m; actor.setFade(cut(m)); goal = seat(); if (reduced) v = { ...goal }; light = null; dress(); const h = homeOf(m, goal); if (!away) { if (reduced) mover.place(h); else mover.to(h).then(() => { if (!mover.moving && /^walk/.test(actor.want || '')) actor.act('idle'); }); } mover.setView(goal); }
 
   /* ---- 每帧一次 ---- */
   function frame() {
@@ -199,7 +200,7 @@ function createScene(o) {
     glow(q) { if (!q) { light = null; } else { const h = homeLight(goal), a = q.die && L.toLand(goal, q.die), b = q.pet && L.toLand(goal, q.pet); light = { die: a || h.die, pet: b || h.pet, dc: q.dc, da: q.da || 0 }; } ver++; },
     skin(l, p) { look = l; pal = p; dress(); }, setMode, setScale(k) { if (k === scale) return; scale = pad.k = k; ground.prepare(goal, T, scale); born = null; ver++; },
     setReduced(b) { reduced = !!b; actor.setReduced(b); body.setReduced(b); mover.setReduced(b); if (b) { fx.clear(); cam.s = cam.to; lag = lagV = 0; v = { ...goal }; if (off) { const f = off.end; off = null; f(); } } ver++; },
-    resize(w, h) { if (w === W && h === H) return; W = w; H = h; goal = viewOf(mode, w, h); v = { ...goal }; mover.setView(goal); light = null; fx.free(); ground.prepare(goal, T, scale); born = null; ver++; lay(); },
+    resize(w, h) { if (w === W && h === H) return; W = w; H = h; goal = seat(); v = { ...goal }; mover.setView(goal); light = null; fx.free(); ground.prepare(goal, T, scale); born = null; ver++; lay(); },
     repaint() { last = ''; }, pause() { clock.pause(); if (sheets) sheets.clear(); }, resume() { if (clock.paused) { clock.resume(); lt = now(); last = ''; if (!ground.ready) { ground.prepare(goal, T, scale); } } },
     stop() { s.gone(); clock.pause(); if (sheets) sheets.clear(); if (old) old.g.free(); old = null; ground.free(); born = null; fx.free(); things.clear(); card = null; if (pad.c) { pad.c.width = pad.c.height = 1; pad.c = null; } if (buf) { buf.c.width = buf.c.height = 1; if (buf.t) buf.t.width = buf.t.height = 1; buf = null; } last = ''; },
     sheets, actor, get view() { return v; }, get ready() { return ground.ready && born != null; }, get pending() { return Object.keys(wait).length; }, get jobs() { return jobs.length; }, get cam() { return cam; }, get theme() { return T; }, get pics() { return things.size; }
