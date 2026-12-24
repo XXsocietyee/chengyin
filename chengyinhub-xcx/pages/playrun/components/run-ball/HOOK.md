@@ -6,7 +6,8 @@
 ```
 - `run.zero` 不空就放上来。走到终点站不会归零，不用管。
 - `data.from`：`{x, y}`，屏幕像素，球从这儿掉（段尾那个字、骰子的位置）。不给就从场地上边中间掉。**要在 `show` 之前给好。**
-- `data.marks`：`{bad: 答错几次, ok: 一次答对的比例 0～1}`，画在球上，可不给。用 `run.tally` 算：`bad = tally.wrong`，`ok = tally.first ÷ 做过的有对错的题数`。
+- `data.marks`：`{bad: 答错几次}`，球上就缺几口，可不给。`bad = run.tally.wrong`。`ok` 传了也不画。
+- `data.hpName`：作者给 HP 起的名字，可不给。顶上写「HP 0/5」，用 `run-hp`。
 - `geo.pet`：`run-pet` 的 `box()` 原样给，晚一点到也行。气泡自己画，跟着宠物的头顶走，不用再接 `say`；球从气泡后面过，不会停在底下。
 - `act`：撞够了马上发 `heal {what:'hp'|'sta'|'all', seq}`，不等心飞上去（还有 0.7 秒）；从这一刻起球就地按住，一点不动，0.6 秒没回只慢慢明暗。回执先到也等落位才欢呼；没等到时 `refresh {}`。没成就叫 `fail()`，球回到中间等人点；不叫 8 秒后自己来。
 - `cue`：`pet` 的 `act hop`；`page.quiet(true|false)` 让正文、题目的字先退下去、再回来（球开始淡出的同时就发 `false`，比 `done` 早 0.4 秒）。

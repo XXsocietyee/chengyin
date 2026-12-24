@@ -20,7 +20,7 @@ const { PETS } = require('../../core/pet.js');
 /* 读屏用的名字，挂上去就不变，不走 setData */
 const NAMES = Object.keys(PETS).reduce((o, k) => Object.assign(o, { [k]: PETS[k].name }), {});
 const { petArt } = require('../../skins/assets-manifest.js');
-const { pickCanvas, fitScale, freeCanvas } = require('../../core/canvas.js');
+const { pickCanvas, moveScale, stillScale, pace, freeCanvas } = require('../../core/canvas.js');
 const { view } = require('../run-pet/space.js'), sky = require('../run-pet/sky.js');
 const NO = () => Promise.resolve(false), HEAD = 150;
 
@@ -43,7 +43,7 @@ Component({
   methods: {
     _build() {
       const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return;
-      const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2); this._w = win.windowWidth; this._h = win.windowHeight;
+      const win = wx.getWindowInfo(); this._w = win.windowWidth; this._h = win.windowHeight;
       this._s = createScene({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
@@ -63,7 +63,7 @@ Component({
       if (up) s.soon(() => { if (this._s === s && this.data.pre) this.setData({ pre: false }); });
     },
     /* 掷骰只盖地平线以下加上它的头；实地要画天上的雪和星，盖满 */
-    _fit() { const top = this.data.mode === 'duel' && !this._full ? Math.max(0, Math.floor(view('duel', this._w, this._h).hor - HEAD)) : 0; if (!top) this._full = true; return { top, h: this._h - top, k: fitScale(this._w, this._h - top, this._dpr) }; },
+    _fit() { const top = this.data.mode === 'duel' && !this._full ? Math.max(0, Math.floor(view('duel', this._w, this._h).hor - HEAD)) : 0; if (!top) this._full = true; return { top, h: this._h - top, k: (this.data.reduced ? stillScale : moveScale)(this._w, this._h - top) }; },
     _place() { const f = this._fit(), a = `top:${f.top}px;height:${f.h}px`; if (a !== this.data.area) this.setData({ area: a }); return f; },
     _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c, ease: 360 }); },
     _measure() {
@@ -72,10 +72,12 @@ Component({
         if (this._cv) { this._size(); return this._run(); } pickCanvas(this, '.rg__cv').then(n => { if (s !== this._s || !n || this._cv) return; this._cv = n.canvas; this._ctx = n.canvas.getContext('2d'); this._size(); this._run(); });
       });
     },
-    _size() { const cv = this._cv; if (!cv) return; const f = this._place(), w = Math.floor(this._w * f.k), h = Math.floor(f.h * f.k); this._f = f; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } this._s.top = f.top; this._s.setScale(f.k); this._s.repaint(); },
+    _size() { const cv = this._cv; if (!cv) return; const f = this._place(), w = Math.floor(this._w * f.k), h = Math.floor(f.h * f.k); this._f = f; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } this._s.top = f.top; if (!this._less) this._s.setScale(f.k); this._s.repaint(); },
     /* ---- 每帧 ---- */
-    _run() { if (!this._s || !this._cv || this._hid || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
-    _halt() { if (this._raf && this._cv) this._cv.cancelAnimationFrame(this._raf); this._raf = 0; },
+    /* 跟不上：画布小一档，烘好的地不重烘，不闪 */
+    _pace() { return this._pc || (this._pc = pace(() => { this._less = 1; this._size(); })); },
+    _run() { if (!this._s || !this._cv || this._hid || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); this._pace().frame(Date.now()); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
+    _halt() { this._pace().rest(); if (this._raf && this._cv) this._cv.cancelAnimationFrame(this._raf); this._raf = 0; },
     _frame() { const s = this._s; if (!s.frame() || s !== this._s) return; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
     _call(n, a) { const s = this._s; if (!s) return undefined; if (this._off) { this._off = false; this._run(); } return s[n](...a); },
     /* ---- 手指 ---- */
@@ -91,6 +93,8 @@ Component({
     say(...a) { this._call('say', a); }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, room(...a) { this._call('room', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._call('glow', a); }, gaze(...a) { this._call('gaze', a); }, far(...a) { this._call('far', a); },
     to(...a) { return this._call('to', a) || NO(); }, enter(...a) { return this._call('enter', a) || NO(); }, leave(...a) { return this._call('leave', a) || NO(); }, good(...a) { return this._call('good', a) || NO(); }, bad(...a) { return this._call('bad', a) || NO(); },
     cover(c, ms) { if (c) this._under = c; if (!this._under || !theme(this.data.look, this.data.pal, this.data.mode).duel) return; const n = this._under; this.setData({ sky: c || `rgba(${[1, 3, 5].map(i => parseInt(n.slice(i, i + 2), 16)).join()},0)`, ease: Math.max(0, ms || 0) }); },
+    /* 画布一点有几个像素：自己画进来的东西（立着的字）按它对齐 */
+    zoom() { return this._f ? this._f.k : 0; },
     at() { return this._s ? this._s.at() : { x: 0, near: 1 }; }, box() { return this._s ? this._s.box() : { x: 0, top: 0, bottom: 0, w: 0, h: 0 }; },
     /* 刚改完就画，不等下一帧：小游戏里点下去才跟手。同一刻再到这一帧，没变就不重画 */
     flush() { if (this._raf) this._frame(); },

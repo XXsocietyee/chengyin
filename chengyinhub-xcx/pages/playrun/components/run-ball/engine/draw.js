@@ -29,12 +29,12 @@ function face(make, skin, bad, px) {
 
 /** makeCanvas(w, h) 给一块离屏画布；没有就画成一整块纯色。画完记得 draw.free() */
 function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
-  const L = TRAIL[skin.look] ? skin.look : 'stardust', px = lay.canvas.pw / lay.w, { s, R } = lay, kept = [], pic = {}
+  const L = TRAIL[skin.look] ? skin.look : 'stardust', { s, R } = lay, kept = [], pic = {}
   const make = (w, h) => { const cv = makeCanvas(Math.ceil(w), Math.ceil(h)); kept.push(cv); return cv }, bad = clamp(Math.floor((marks || {}).bad) || 0, 0, 9)
   const free = () => { kept.forEach((cv) => { cv.width = cv.height = 1 }); kept.length = 0 }
   const z = R / O * BOX, cell = s * CELL
   try {
-    if (makeCanvas) { const w = Math.ceil(BOX * cell * px); lay.rows.forEach((q) => { pic[q.k] = [stamp(make, q.k, L, skin.light, w), stamp(make, q.k, 'lit', skin.light, w)] }); pic.ball = face(make, skin, bad, Math.ceil(z * 3)) }
+    if (makeCanvas) { const w = Math.ceil(BOX * cell * lay.canvas.pw / lay.w); lay.rows.forEach((q) => { pic[q.k] = [stamp(make, q.k, L, skin.light, w), stamp(make, q.k, 'lit', skin.light, w)] }); pic.ball = face(make, skin, bad, Math.ceil(z * 3)) }
   } catch (e) { free(); pic.ball = null; lay.rows.forEach((q) => { pic[q.k] = null }) }
 
   /** 一颗：m 一格几像素，a 几成亮，lit 撞上那一下再亮几成 */
@@ -46,7 +46,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
   }
   /** V = {T, b, trail, rings, now, off:[x,y] 球场挪了多少, call: 球在等人点, wait: 交上去多久了还没回} */
   function draw(V) {
-    const c = ctx, off = V.off || [0, 0]
+    const c = ctx, off = V.off || [0, 0], px = lay.canvas.pw / lay.w
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, lay.canvas.pw, lay.canvas.ph)
     c.setTransform(px, 0, 0, px, off[0] * px, (off[1] - TOP) * px)
     V.T.forEach((q) => {

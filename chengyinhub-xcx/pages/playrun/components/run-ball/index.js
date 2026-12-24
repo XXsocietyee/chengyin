@@ -10,7 +10,7 @@ const { createPainter } = require('./engine/draw.js')
 const { tiltOf, createShake } = require('./engine/sense.js')
 const { tone } = require('./engine/tone.js')
 const { canvasClock } = require('../../core/clock.js')
-const { pickCanvas, freeCanvas } = require('../../core/canvas.js')
+const { pickCanvas, fitScale, pace, freeCanvas } = require('../../core/canvas.js')
 const { hpName, hpLine, statName } = require('../../core/hp.js')
 const base = require('../../core/base-behavior.js')
 const { lines, SAY } = require('../run-duel/engine/bubble.js')
@@ -118,6 +118,8 @@ Component({
       this.setData({ back: true, talk: false }); this._quiet(false)
       this._gone = canvasClock(null); this._gone.wait(this.data.reduced ? FADE : BACK).then((ok) => { if (ok && this._job === my) this._close() })
     },
+    /** 跟不上：画布小一档，画好的小图不动 */
+    _size() { const c = this._job && this._job.lay && this._job.lay.canvas, cv = this._cv; if (!c || !cv) return; const k = fitScale(c.width, c.height); cv.width = c.pw = Math.floor(c.width * k); cv.height = c.ph = Math.floor(c.height * k) },
     _wipe() { if (this._paint) this._paint.free(); freeCanvas(this._cv); this._cv = this._paint = null },
     _unwatch() { if (this._watch) { this._watch.free(); this._watch = null } },
 
@@ -151,6 +153,7 @@ Component({
       const t = this._clock.now(), ms = this._last == null ? 16 : t - this._last; this._last = t
       g.tick(ms)
       if (this._game !== g) return   // 这一格里演完了
+      if (this._paint) { if (!this._pc) this._pc = pace(() => this._size()); this._pc.frame(Date.now()) }
       if (this._paint) this._paint(Object.assign(g.view(), { off: this._at || [0, 0] }))
       this._id = this._clock.raf(this._tick)
     },
@@ -162,7 +165,7 @@ Component({
       if (this._cv && !this._backed) { this._unwatch(); const w = (this._watch = canvasClock(null)); w.wait(NOCV).then((ok) => { if (ok && this._watch === w) { this._watch = null; this._dead() } }) }
     },
     _pause() {
-      this._unwatch()
+      this._unwatch(); if (this._pc) this._pc.rest()
       if (this._id != null) this._clock.caf(this._id)
       this._id = null; this._deaf()
       if (this._game) this._game.cancel()
