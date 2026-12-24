@@ -9,6 +9,7 @@ const P = require('./survival-paint.js');
 const { draw: seal } = require('./stamp.js');
 const { MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
 const { lifter } = require('./ticket.js');
+const { createCalm } = require('./calm.js');
 const tone = require('../../skins/passport-survival.js');
 const { pass: PASS, press: PRESS, tally: TALLY, home: HOME } = TIMES;
 
@@ -137,10 +138,10 @@ async function start(o) {
     async paint(e, b, q) {
       E = e; B = b; ({ Z, F } = b); await paint(E, B, q); pg = await visas(E, B, q);
       gl.useProgram(E.P.page.p); gl.uniform1i(gl.getUniformLocation(E.P.page.p, 'uSn'), 3);
-      const raw = E.draw; E.draw = (k, m, u, t) => {
+      const raw = now.raw = E.draw; E.draw = (k, m, u, t) => {
         if (k === 'card' && now.bare) return;
         u.uLt = lite ? 1 : 0;
-        if (k === 'desk' && live) { E.over(); const n = { ...u, ...now.bg }; if (lite) small((R) => raw(k, m, { ...n, uZ: R }, E.desk)); else raw(k, m, n, E.desk); return; }
+        if (k === 'desk' && live) { if (now.calm && now.calm.skip) return; E.over(); const n = { ...u, ...now.bg }; if (now.calm && now.calm.dry) n.uBg = [...n.uBg.slice(0, 3), 2]; now.last = [m, n]; if (lite) small((R) => raw(k, m, { ...n, uZ: R }, E.desk)); else raw(k, m, n, E.desk); return; }
         if (k !== 'page') { raw(k, m, u, t); return; }
         const under = !u.uF_low && u.uLf[2] < .5 && covered();
         raw(k, m, { ...u, uHid: under ? 1 : now.hid }, sheet(u, t));
@@ -168,6 +169,7 @@ async function start(o) {
   };
   const wait = () => show(press(0, { mv: { x: 0, y: 0, k: 1 } }, -1, B));   // 等盖章和章还没碰到纸，书是同一个样子
   const card = lifter(gl, Z, o.make, o.ticket, o.dpr), ms = TIMES.long('survival', o.still); if (card) o.keep(card.off); o.lap('票'); await o.rest();
+  if (live && !o.still && !o.once) { now.calm = createCalm(gl, { size: E.size, scale: .4, dry: true, desk: (clk, R, dry) => { const [m, u] = now.last; now.raw('desk', m, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1000 % 3600, dry ? 2 : 1], uZ: R }, E.desk); } }); o.keep(now.calm.off); await o.rest(); }
   const arrive = (t, al) => { if (card && t >= HOME.rise[0]) { const r = M.rise(t, Z.sw, Z.sh); card.draw({ y: r.y, rz: r.rz, s: 1, bg: r.side }, al); } };
   const scene = (name, at, clock = TIMES.from[name] + at) => {
     if (dead) return;
@@ -188,10 +190,10 @@ async function start(o) {
   back(0, 1e6); base.scene('home', 0);   // 先要一次清点的东西，顺便把着色器在显卡上热一遍
   scene('pass', 0);                        // 屏幕上留下的是空桌面，不会闪出摊开的书
   return {
-    ...base, ms, cues: o.still ? { pass: [], press: [], tally: [], home: [] } : { ...base.cues, tally: TALLY.flip.map(([a, d]) => [Math.round(a + d * .92), 'tick']), home: [[HOME.shut, 'snap'], [HOME.rise[1], 'tick']] }, scene,
+    ...base, ms, calm: now.calm && now.calm.frame, cues: o.still ? { pass: [], press: [], tally: [], home: [] } : { ...base.cues, tally: TALLY.flip.map(([a, d]) => [Math.round(a + d * .92), 'tick']), home: [[HOME.shut, 'snap'], [HOME.rise[1], 'tick']] }, scene,
     get level() { return lite ? 1 : 0; }, set level(n) { if (!!n !== lite) { lite = !!n; kept = ''; } }, pace: pacer({ ...THRIFT, get: () => (lite ? 1 : 0), set: () => { lite = true; kept = ''; } }),
     shot: (p) => { if (dead) return; kept = ''; back(p.clock == null ? TIMES.from.home : p.clock, 1e6); base.shot(p); },
-    off: () => { if (dead) return; dead = true; if (low) gl.deleteFramebuffer(low.f); if (card) card.off(); base.off(); },
+    off: () => { if (dead) return; dead = true; if (now.calm) now.calm.off(); if (low) gl.deleteFramebuffer(low.f); if (card) card.off(); base.off(); },
   };
 }
 

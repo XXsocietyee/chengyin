@@ -6,6 +6,7 @@ const OPEN = '「“『（', CLOSE = '」”』）', STOP = '。！？!?…';
 const NOHEAD = '，。、；：！？）」』》】”’…—·,.;:!?)%', NOTAIL = '（「『《【“‘(';
 const MAX_LINES = 4, MAX_CHARS = 96;   // 原型 echo.js epilogue：最后一屏最多四句、九十六个字
 const MIN_FS = 15, TAKE_H = 44, DIE = 40;
+const TAKE = '收下纪念', CTA = { h: 104 / 750, low: 58 / 750 };   // 底下那颗按钮：高、离底边多远，都是屏宽的几成，同 skins/cta.wxss
 const PAIRED = '，。、；：！？「」『』《》（）【】';
 /* 字距照网页：星尘 .01em，另外三套 .02em。末世、城市比星尘多断一行就是差在这里 */
 const GAP = { stardust: 0.01, paper: 0.02, survival: 0.02, cyber: 0.02 };
@@ -90,7 +91,7 @@ function dims(o) {
   return { W, H, side, inner: W - side * 2, top: Math.max(0, +(o && o.top) || 0), bottom: Math.max(0, +(o && o.bottom) || 0) };
 }
 
-/* 收下护照那一行：先缩字号，再折两行；还放不下就接着折，不截 */
+/* story-side 章底那一行：先缩字号，再折两行；还放不下就接着折，不截 */
 function takeRow(text, width) {
   let fs = 24;
   while (fs > 18 && measure(text, fs) > width) fs--;
@@ -119,8 +120,7 @@ function stack(a, k, d, o) {
    放不下先收间距和字号（不小于 15），再把最前面的句子留给故事流；不截断，不滚动 */
 function last(o) {
   const d = dims(o), look = GAP[o.look] ? o.look : 'stardust', version = o.version, die = version ? o.die : null, by = d.H / 844;
-  const take = takeRow(o.take, d.inner), head = [], low = d.bottom + Math.max(16, Math.round(d.H * 0.055)), top = d.top + HUD;
-  const room = d.H - top - 24 - take.h - low;
+  const head = [], top = d.top + HUD, takeTop = Math.floor(d.H - d.bottom - d.W * (CTA.low + CTA.h)), room = takeTop - 24 - top;
   let a = [];
   (o.lines || []).forEach((p) => String(p).split('\n').forEach((t) => { a = a.concat(split(t)); }));
   while (a.length > 1 && (a.length > MAX_LINES || a.join('').length > MAX_CHARS)) head.push(a.shift());
@@ -132,9 +132,8 @@ function last(o) {
   }
   let s = { paras: [], h: 0 };
   for (let k = 20; k >= 0 && a.length; k--) { s = stack(a, k / 20, d, { version, die, look }); if (s.h <= room) break; }
-  const at = 269 * by - (s.h + (version === 'regret' ? 0 : 34)) / 2, y = Math.round(Math.max(top, at)), want = 584.75 * by + y - at - take.h / 2;
-  const takeTop = Math.round(Math.min(d.H - low - take.h, Math.max(want, y + s.h + 24)));
-  return { paras: s.paras, h: s.h, room, y, takeTop, take, head, side: d.side, W: d.W, H: d.H, ls: GAP[look], top };
+  const at = 269 * by - (s.h + (version === 'regret' ? 0 : 34)) / 2, y = Math.round(Math.max(top, Math.min(at, takeTop - 24 - s.h)));
+  return { paras: s.paras, h: s.h, room, y, takeTop, head, side: d.side, W: d.W, H: d.H, ls: GAP[look], top };
 }
 
 /* 第一屏那句话能占多大 */
@@ -158,14 +157,13 @@ function normalize(data, o) {
     said, version, name,
     lines: list(data.lines).map(fill),
     die: version && data.die && typeof data.die === 'object' ? data.die : null,
-    take: fill(data.take).trim() || '收下护照',
     font: String(data.font || ''), still: !!data.still,
   };
 }
-const keyOf = (m) => (m ? JSON.stringify([m.said && m.said.text, m.said && m.said.dwell, m.version, m.lines, m.die, m.take]) : '');
+const keyOf = (m) => (m ? JSON.stringify([m.said && m.said.text, m.said && m.said.dwell, m.version, m.lines, m.die]) : '');
 
 /* 接口回的一局状态 → 本组件的 data。
-   page = { name, take, closing: 原结局最后一段, inks: { 站号: 本机记下的笔迹 }, font, resumed: 进页面时结局已经定了 } */
+   page = { name, closing: 原结局最后一段, inks: { 站号: 本机记下的笔迹 }, font, resumed: 进页面时结局已经定了 } */
 function fromRun(run, page) {
   const e = run && run.ending, p = page || {};
   if (!e || (run.end && run.end.final !== true)) return null;
@@ -176,8 +174,8 @@ function fromRun(run, page) {
     said: q ? (ink && ink.text === q.text ? ink : { text: q.text }) : null,
     name: p.name || '', lines: own.length ? own : list(p.closing),
     version: VERSIONS[e.version] || '', die: VERSIONS[e.version] ? run.end || null : null,
-    take: p.take || '', font: p.font || '', still: !!p.resumed,
+    font: p.font || '', still: !!p.resumed,
   };
 }
 
-module.exports = { MIN_FS, TAKE_H, HUD, MAX_LINES, MAX_CHARS, measure, paired, fillPet, split, wrap, last, soloBox, normalize, keyOf, fromRun };
+module.exports = { TAKE, takeRow, dims, MIN_FS, TAKE_H, HUD, MAX_LINES, MAX_CHARS, measure, paired, fillPet, split, wrap, last, soloBox, normalize, keyOf, fromRun };
