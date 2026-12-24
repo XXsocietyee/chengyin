@@ -1,4 +1,5 @@
 // 合上以后升上来的那张票：位置照小程序现在这一页票夹（subpackageMember/signup 的 .deck、.wc、.gbg、.signup-scrim），那边改了这里要跟。不碰 wx
+const { stillScale } = require('../../core/canvas.js');
 const { device } = require('./print-gl.js');
 const { face } = require('./stardust-ticket.js');
 const { ticket: slot } = require('./stardust-move.js');
@@ -19,7 +20,7 @@ const FS = 'precision highp float;varying vec2 v;uniform sampler2D uT;uniform fl
 // draw({y 往下多少, rz 歪几度, s 大小, bg 底多亮}, al 整个看得见几成)；veil(几成) 盖一层黑
 function lifter(gl, { sw, sh }, make, t, dpr) {
   if (!t) return null;
-  const E = device(gl), k = slot(sw, sh), P = E.program(VS, FS, ['a'], 'ticket'), c = E.tex(face(make, t, k, Math.min(dpr, 2))), m = t.image && E.tex(mist(make, t.image, sw, sh)), ink = E.blank(1, 1, new Uint8Array([5, 5, 5, 255])); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  const E = device(gl), k = slot(sw, sh), P = E.program(VS, FS, ['a'], 'ticket'), c = E.tex(face(make, t, k, Math.min(dpr, stillScale(sw, sh)))), m = t.image && E.tex(mist(make, t.image, sw, sh)), ink = E.blank(1, 1, new Uint8Array([5, 5, 5, 255])); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   const put = (q, x, y, w, h, rz, al) => { const a = rz * Math.PI / 180; E.bind(0, q); E.set(P, { uR: [sw, sh], uQ4: [x, y, w, h], uCS: [Math.cos(a), Math.sin(a)], uAl: al }); E.plain(); }, ready = () => { E.over(); gl.disable(gl.CULL_FACE); };
   return {
     draw(r, al = 1) { ready(); if (m && r.bg > 0) put(m, sw / 2, sh / 2, sw, sh, 0, r.bg * al); put(c, k.x + k.w / 2, k.y + k.h / 2 + r.y, k.w * r.s, k.h * r.s, r.rz, al); },

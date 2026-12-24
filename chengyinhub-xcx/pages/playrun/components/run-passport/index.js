@@ -160,7 +160,7 @@ Component({
     // 拿不到 WebGL 就淡过去，不影响看
     _bend(job, canvas, w, h) {
       try {
-        const k = fitScale(w, h, Math.min(job.dpr, 2)); // 翻的时候看不出两倍和三倍
+        const k = fitScale(w, h, job.dpr);
         canvas.width = Math.round(w * k);
         canvas.height = Math.round(h * k);
         const ctx = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true });
