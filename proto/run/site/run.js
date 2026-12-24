@@ -231,39 +231,45 @@ const DIE = (() => {
     FC.forEach(f => f.v.forEach(i => put(at(VX[i], f), f.n, f.num, 0)));
     for (let i = 0; i < 20; i++) for (let j = i + 1; j < 20; j++) { const a = FC[i], b = FC[j], s = a.v.filter(q => b.v.includes(q)); if (s.length !== 2) continue; const n = nrm(mid(a.n, b.n)), A = s.map(q => at(VX[q], a)), C = s.map(q => at(VX[q], b)), M = s.map((q, z) => { const m = mid(A[z], C[z]), up = dot(VX[q], n) * .22 + dot(m, n) * .78 - dot(m, n); return [0, 1, 2].map(w => m[w] + n[w] * up); }), tri = (p, q, r) => { const c = crs([0, 1, 2].map(w => q[0][w] - p[0][w]), [0, 1, 2].map(w => r[0][w] - p[0][w])), o = dot(c, n) < 0 ? [p, r, q] : [p, q, r]; o.forEach(z => put(z[0], z[1], 0, z[2])); }; [[A, a.n], [C, b.n]].forEach(([K, kn]) => { tri([K[0], kn, 0], [K[1], kn, 0], [M[1], n, 1]); tri([K[0], kn, 0], [M[1], n, 1], [M[0], n, 1]); }); }
     VX.forEach((v, i) => { const fs = FC.filter(f => f.v.includes(i)), n = nrm(v), ed = []; fs.forEach((a, x) => fs.forEach((b, y) => { if (y > x && a.v.filter(q => b.v.includes(q)).length === 2) ed.push([a, b]); })); const c = [0, 1, 2].map(w => v[w] * .965); ed.forEach(([a, b]) => { const en = nrm(mid(a.n, b.n)), A = at(v, a), C = at(v, b), m0 = mid(A, C), up = dot(v, en) * .22 + dot(m0, en) * .78 - dot(m0, en), M = [0, 1, 2].map(w => m0[w] + en[w] * up); [[A, a.n], [C, b.n]].forEach(([K, kn]) => { const q = [[K, kn, 0], [M, en, 1], [c, n, .9]], cr = crs([0, 1, 2].map(w => q[1][0][w] - K[w]), [0, 1, 2].map(w => c[w] - K[w])); (dot(cr, n) < 0 ? [q[0], q[2], q[1]] : q).forEach(z => put(z[0], z[1], 0, z[2])); }); }); });
-    const g = new T3.BufferGeometry(), uv = []; for (let i = 0; i < F.length; i++) { const f = NUMF[F[i]]; if (!f) { uv.push(9, 9); continue; } const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], r = crs(f.up, f.n); uv.push(dot(p, r), dot(p, f.up)); } [['position', P, 3], ['normal', N, 3], ['uv', uv, 2], ['num', F, 1], ['seam', E, 1]].forEach(([k, a, n]) => g.setAttribute(k, new T3.Float32BufferAttribute(a, n))); return g; };
+    const g = new T3.BufferGeometry(), uv = [], top = []; for (let i = 0; i < F.length; i++) { const f = NUMF[F[i]]; top.push(...(f ? f.up : [0, 0, 0])); if (!f) { uv.push(9, 9); continue; } const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], r = crs(f.up, f.n); uv.push(dot(p, r), dot(p, f.up)); } [['position', P, 3], ['normal', N, 3], ['uv', uv, 2], ['top', top, 3], ['num', F, 1], ['seam', E, 1]].forEach(([k, a, n]) => g.setAttribute(k, new T3.Float32BufferAttribute(a, n))); return g; };
 
-  const VS = 'attribute float num,seam;varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;void main(){o=position;n=normal;q=uv;f=num;e=seam;wn=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}';
-  const FSH = `precision highp float;varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;uniform sampler2D map,oa,ob;uniform float face,mx,hasO,t,dk,kind,heat,lit,sm,fill,front,dimN,gold,lk,cv,au,gild,burn,ash,lw,cool;uniform vec3 eye,fn,base,ink,edge,glow,res,key,lc,gm;
+  const VS = 'uniform mat4 vp;attribute vec3 top;attribute float num,seam;varying vec3 o,n,wn,w;varying vec2 q,ld;varying float f,e;void main(){vec3 u=mat3(modelMatrix)*top,r=mat3(modelMatrix)*cross(top,normal),D=(vec4(-.35,.9,-.5,0.)*viewMatrix).xyz;vec2 g=vec2(dot(r,D),dot(u,D));ld=g/max(length(g),.001);o=position;n=normal;q=uv;f=num;e=seam;wn=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=vp*p;}';
+  const FSH = `precision highp float;varying vec3 o,n,wn,w;varying vec2 q;varying vec2 ld;varying float f,e;uniform sampler2D map,oa,ob;uniform float face,mx,hasO,t,dk,kind,heat,lit,sm,fill,front,dimN,gold,lk,cv,au,gild,burn,ash,lw,cool,low;uniform vec3 camAt,eye,fn,base,ink,edge,glow,res,key,lc,gm;
 float H(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float N3(vec3 p){vec3 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(mix(H(i),H(i+vec3(1,0,0)),u.x),mix(H(i+vec3(0,1,0)),H(i+vec3(1,1,0)),u.x),u.y),mix(mix(H(i+vec3(0,0,1)),H(i+vec3(1,0,1)),u.x),mix(H(i+vec3(0,1,1)),H(i+vec3(1,1,1)),u.x),u.y),u.z);}
-float at(vec2 p){vec2 c=vec2(p.x/.64+.5,.5-p.y/.8);if(c.x<.01||c.x>.99||c.y<.01||c.y>.99)return -1.;if(hasO>.5&&abs(f-face)<.5){float a=texture2D(oa,c).r*2.-1.,b=texture2D(ob,c).r*2.-1.;float g=N3(vec3(p*26.,3.))-.5;return mix(a,b,clamp(mx*1.6-.3+g*.6*(1.-abs(mx*2.-1.)),0.,1.))-.55*(1.-abs(mx*2.-1.))*(.35+g);}float i=f-1.;vec2 k=vec2(mod(i,5.),floor(i/5.+.01));return texture2D(map,(k+c)/vec2(5.,4.)).r*2.-1.;}
+float at(vec2 p){vec2 c=vec2(p.x/.64+.5,.5-p.y/.8);if(c.x<.01||c.x>.99||c.y<.01||c.y>.99)return -1.;if(hasO>.5&&abs(f-face)<.5){float a=texture2D(oa,c).r*2.-1.,b=texture2D(ob,c).r*2.-1.;float g=N3(vec3(p*26.,3.))-.5;return mix(a,b,clamp(mx*1.6-.3+g*.6*(1.-abs(mx*2.-1.)),0.,1.))-.55*(1.-abs(mx*2.-1.))*(.35+g);}float i=floor(f-.5),kr=floor((i+.5)/5.);vec2 k=vec2(i-kr*5.,kr);return texture2D(map,(k+c)/vec2(5.,4.)).r*2.-1.;}
 /* 金：随着转动和视线，从暗铜扫到亮白 */
 vec3 mtl(vec3 r,vec2 p){float a=.5+.5*sin(r.y*5.+r.x*3.5+p.y*6.+p.x*3.);a=a*a*(3.-2.*a);float sw=pow(max(0.,sin(t*.8-(p.x+p.y)*2.2)),30.);return (a<.5?mix(gm*vec3(.80,.70,.52),gm,a*2.):mix(gm,mix(gm,vec3(1.,.98,.9),.72),a*2.-1.))+sw*.35;}
 float st4(vec2 p,float r){p=abs(p)/r;return smoothstep(0.,.22,1.-pow(p.x+.0001,.52)-pow(p.y+.0001,.52));}
-void main(){vec3 N=normalize(n),V=normalize(eye-o),W=normalize(wn),L=normalize(key),VW=normalize(cameraPosition-w);float d=max(dot(W,L),0.),hm=.5+.5*W.y,fr=pow(1.-max(dot(W,VW),0.),3.);
+void main(){vec3 N=normalize(n),V=normalize(eye-o),W=normalize(wn),L=normalize(key),VW=normalize(camAt-w);float d=max(dot(W,L),0.),hm=.5+.5*W.y,fr=pow(1.-max(dot(W,VW),0.),3.);
 float E=clamp(e,0.,1.);float me=(f>.5&&abs(f-face)<.5)?1.:0.;vec3 fc=fn*.795;float rad=length(o-fc),fo=smoothstep(-.35,.95,dot(normalize(o),fn));float go=smoothstep(front,front-.35,rad);
 /* 幸运：第几面亮了几分；烧掉时从里面一块块化开，边上还红着 */
 float la=(f>.5&&f<5.5)?clamp(lk-f+1.,0.,1.):0.,kp=1.,em=0.;if(burn>.001){float bn=N3(o*6.+3.)*.62+N3(o*17.)*.38,bf=.17+burn*.66;kp=smoothstep(bf,bf+.05,bn);em=exp(-abs(bn-bf-.02)*26.)*smoothstep(1.,.8,burn);}
 float bloom=la*(1.-la)*4.,A=max(au*kp,me*lw),gs=max(au*kp*gild,lw);la=max(la*kp,me*lw)*(1.-.35*dimN*(1.-me));vec3 RV=reflect(-VW,W);
 vec3 G=mix(mix(glow,gm,gs*.8),res,go);
-/* 肚子里的光 */
-vec3 rd=refract(-V,N,.7),I=vec3(0.);float h=heat;
-if(kind<.5){float a=0.,c2=cos(t*.55),s2=sin(t*.55);vec3 st=vec3(0.);for(int i=0;i<6;i++){vec3 p=o+rd*(.10+.23*float(i));float r=length(p),tw=2.4*(1.-r);float c=cos(tw),s=sin(tw);p.xz=mat2(c2,-s2,s2,c2)*p.xz;p.xy=mat2(c,-s,s,c)*p.xy;float z=N3(p*3.1+vec3(0.,t*.12,0.));a+=smoothstep(.42,.88,z)*smoothstep(1.,.15,r)*.34+exp(-r*r*7.)*.12;vec3 g=p*(7.+float(i)*.7),k=floor(g);float v=H(k+7.);if(v>.86){vec3 j=fract(g)-.5-(vec3(H(k+1.),H(k+2.),H(k+3.))-.5)*.5;st+=mix(vec3(1.),G,.35)*exp(-dot(j,j)*70.)*(.55+.45*sin(t*3.+v*90.))*smoothstep(1.02,.7,r);}}I=G*(a*a*1.25+a*.42);I*=1./(1.+1.15*dot(I,vec3(.33)));I+=st*1.2;}
-else if(kind<1.5){float b=length(cross(o,rd));float fb=N3(o*vec3(20.,5.,20.))*.55+N3(o*vec3(6.,24.,9.)+4.)*.45;I=(mix(G,vec3(1.,.96,.82),.30*exp(-b*b*6.))*(exp(-b*b*2.2)*1.25+.20))*(.50+.85*fb);}
-else if(kind<2.5){vec3 p=o*2.7;p+=.35*(N3(p*1.7)-.5);float a=1.-abs(2.*N3(p)-1.),b=1.-abs(2.*N3(p*2.3+9.)-1.);float cr=smoothstep(.84,.985,a)+.55*smoothstep(.88,.99,b);float br=.45+.75*N3(o*2.2+vec3(0.,-t*.35,t*.2));I=mix(G,vec3(1.,.93,.75),.35*smoothstep(.8,1.4,cr*br))*cr*br*1.35+G*.10*br;}
-else{vec3 ax=vec3(0.,1.,0.);vec3 cr=cross(rd,ax);float l=max(length(cr),.05);float b=abs(dot(o,cr))/l;float al=clamp(1.2-abs(dot(o+rd*.8,ax))*1.1,0.,1.);float fl=step(.06,N3(vec3(t*9.,1.,1.)));I=(mix(G,vec3(1.),.55)*smoothstep(.10,.045,b)*.9+G*exp(-b*5.5)*.55)*al*mix(1.,fl,step(h,.6));}
-/* 外壳 */
-float lm=dot(base,vec3(.3,.59,.11));vec3 B=mix(base,edge,E*.42*(1.-.55*lm));float sh=.40+.34*hm+.42*d;if(kind>.5&&kind<1.5)B*=.93+.12*N3(o*vec3(26.,7.,26.));if(kind>1.5&&kind<2.5)B*=.72+.5*N3(o*7.)*N3(o*19.+3.)+.12;vec3 C=B*sh*mix(1.,dk,lm);
-C*=1.-(kind<1.5?.46:.30)*lit;float tr=kind<.5?.86:kind<1.5?.42:kind<2.5?.55:.35;C*=1.-tr*clamp(h,0.,1.);C+=I*h;
-vec3 Hh=normalize(L+VW);float gl=(1.-.9*me*max(lit,h))*(1.-.45*lit)*(kind<.5?.8:kind<1.5?.16:kind<2.5?.22:1.15);C+=gl*(pow(max(dot(W,Hh),0.),kind>2.5?120.:70.)*.55+fr*(.16+.2*W.y));
+/* 实心料：什么都不透，体量全靠明暗。料的底色自己定，配色只染一点；配色给的是深字，就用那个浅底，字才看得清 */
+float h=heat,lm=dot(base,vec3(.3,.59,.11)),dark=smoothstep(.2,.45,dot(ink,vec3(.3,.59,.11)));vec3 M,cold=vec3(.76,.86,1.);float gls=0.,pw=60.,rim0=0.;
+if(kind<.5){M=vec3(.030,.032,.038);W=normalize(W+.05*(vec3(N3(o*3.),N3(o*3.+7.),N3(o*3.+13.))-.5));gls=1.;pw=150.;rim0=.85;}
+else if(kind<1.5){vec3 ax=vec3(.577,.577,.577);float sd=smoothstep(.93,.70,abs(dot(normalize(n),ax))),ly=dot(o,ax)*17.,k=abs(fract(ly)-.5)*2.,fb=step(.80,N3(o*vec3(46.,9.,46.)+3.));M=vec3(.340,.300,.236)*mix(1.,(.34+.66*smoothstep(.0,.26,k))*(.88+.24*H(vec3(floor(ly),1.,1.))),sd)*(.94+.12*N3(o*70.))+fb*.018;gls=.04;pw=12.;rim0=.10;}
+else if(kind<2.5){/* 磨痕顺着一个方向；漆从边上一块块掉，露出铁和一圈锈 */vec2 g=f>.5?vec2(dot(q,vec2(.6,-.8)),dot(q,vec2(.8,.6))):vec2(o.y+o.x,o.z);float br=N3(vec3(g.x*95.,g.y*3.,f)),b2=N3(vec3(g.x*30.,g.y*1.6,f+9.)),ed=f>.5?max(-q.y,max(.866*q.x+.5*q.y,-.866*q.x+.5*q.y)):.3,ch=ed+(N3(vec3(q*13.,f+2.))-.5)*.10+(N3(vec3(q*42.,f))-.5)*.035,wo=smoothstep(.250,.258,ch),ru=smoothstep(.226,.250,ch)*(1.-wo*.75),sc=smoothstep(.80,.90,br)*smoothstep(.45,.7,b2);W=normalize(W+.10*(br-.5)*vec3(.8,.3,-.5));
+M=mix(vec3(.128,.131,.137)*(.80+.40*br)*(.86+.28*b2),vec3(.250,.242,.232)*(.70+.60*br),max(wo,sc*.45));M=mix(M,vec3(.190,.098,.052),ru*.8);gls=.16+.22*wo;pw=22.;rim0=.30;}
+else{float sp=H(floor(o*52.));M=vec3(.092,.102,.122)*(.84+.32*N3(o*5.))+.055*step(.90,sp)-.02*step(sp,.10);gls=.30;pw=42.;rim0=.38;}
+/* 没亮的字：末世是旧铜，城市是冷灰带一点青；配色给深字的不动 */
+vec3 ik=mix(ink,kind>2.5?vec3(.60,.73,.77):vec3(.57,.40,.26),kind>1.5?dark*.9:0.)*(kind>.5&&kind<1.5?1.+.3*dark:1.);
+M=mix(base*dk*.70*mix(vec3(1.),M/(kind>.5&&kind<1.5?vec3(.340,.300,.236):vec3(max(dot(M,vec3(.333)),.01))),kind>.5&&kind<1.5?.75:.35)*(.86+.24*N3(o*7.)),max(M+(base-vec3(lm))*.42,vec3(.012)),dark);
+d=max(dot(W,L),0.);hm=.5+.5*W.y;fr=pow(1.-max(dot(W,VW),0.),3.);vec3 Hh=normalize(L+VW),SR=reflect(-VW,W);
+/* 受光面、背光面、地上反上来的一点、贴地那圈压暗 */
+float sh=.24+.22*hm+1.15*d+.20*max(-W.y,0.);sh*=mix(.50,1.,smoothstep(0.,.55,w.y/low));vec3 C=M*sh;
+C+=gls*(1.-.85*me*lit)*(pow(max(dot(W,Hh),0.),pw)*.75*vec3(1.,.985,.96)+cold*(smoothstep(.30,.62,SR.y)*smoothstep(1.,.70,SR.y)*.085+smoothstep(.86,.90,dot(SR,normalize(vec3(-.62,.62,.48))))*.22)*(kind<.5?1.:.25));
+C+=cold*fr*rim0*(.10+.34*(.5+.5*W.x)+.12*hm)*(1.-.7*me*lit);
+{float bv=smoothstep(.12,.85,E),fa=clamp(.5+.5*dot(W,normalize(L+VW*.35)),0.,1.);vec3 ec=edge*.85+.22*dot(edge,vec3(.33));if(kind>2.5)ec=mix(ec,mix(ink,vec3(1.,.36,.72),.5),.7*smoothstep(.60,.80,N3(o*1.9+5.)));C+=ec*bv*(.085+.30*fa*fa)*(kind>.5&&kind<1.5?.72:1.);}
 /* 棱上的金：每套一种长法 */
 float nk=0.;if(gs>.002){float gd=smoothstep(.05,.55,E);vec3 mz=mtl(RV,o.xy*1.5+o.z);if(kind<.5)C=mix(C,mz*.95,gs*gd*.9);else if(kind<1.5){float lf=smoothstep(.26,.44,N3(o*9.)*.75+N3(o*24.)*.25);C=mix(C,mz*(.84+.22*N3(o*30.)),gs*smoothstep(.0,.3,E)*lf);nk=smoothstep(.70,.76,N3(o*9.+2.)*.7+N3(o*33.)*.3);}
 else if(kind<2.5){vec3 p=o*3.1;p+=.35*(N3(p*1.7)-.5);float v=smoothstep(.93,.985,1.-abs(2.*N3(p)-1.)),fl=.65+.5*N3(o*3.+vec3(0.,-t*.5,0.));C=mix(C,mix(gm,vec3(1.,.95,.7),.5*fl)*fl*1.1,gs*smoothstep(.35,.8,E+.35*(N3(o*13.)-.5)));nk=v;}
 else{float pu=pow(.5+.5*sin(dot(o,vec3(5.,8.,3.))-t*3.),8.);C=mix(C,gm*(.75+.9*pu)+pu*.25,gs*smoothstep(.35,.75,E));}}
 if(gs>.002&&kind<.5){vec3 g=o*13.,kk=floor(g),j=fract(g)-.5;float v=H(kk+11.);if(v>.80)nk=exp(-dot(j,j)*26.)*pow(.5+.5*sin(t*2.6+v*160.+dot(RV,vec3(9.))),4.)*1.6;}
 /* 刻在面上的数 */
-if(f<.5)C+=vec3(1.,.42,.10)*em*au*.8;if(f>.5){float s=at(q),aa=max(fwidth(s),.004)*.75,inn=smoothstep(-aa,aa,s-.0);vec2 k=vec2(-.007,.007);float bev=clamp((at(q+k)-at(q-k))*2.6,-1.,1.);float rim=smoothstep(.22,.0,abs(s));vec3 nc=ink*(.62+.5*hm)*(lm>.55&&dot(ink,vec3(.33))>.7?1.:1.);if(kind>.5&&kind<1.5)nc=mix(nc,base*.05,smoothstep(.06,.34,h)*.97*(1.-lit*me));nc=mix(nc,vec3(dot(nc,vec3(.3,.59,.11)))*vec3(.97,1.,1.06),cool*kp*(1.-lit*me));
+if(f<.5)C+=vec3(1.,.42,.10)*em*au*.8;if(f>.5){float s=at(q),aa=max(fwidth(s),.004)*.75,inn=smoothstep(-aa,aa,s-.0);/* 刻进去：ld 是画面里的上。上边那道坎的影子落在字里，下边那道坎接住光，字外下沿再亮一线。太斜、太小看不清的地方收掉，不碎成点 */float fd=1.-smoothstep(.06,.18,aa), ua=at(q+ld*.020),ub=at(q-ld*.011),ca=fd*inn*(1.-smoothstep(-.03,.13,ua)),wl=fd*inn*(1.-smoothstep(-.03,.05,ub)),lp=fd*(1.-inn)*smoothstep(-.04,.05,at(q+ld*.009));float il=dot(ink,vec3(.3,.59,.11));vec3 ig=mix(mix(ik,G,il<.4?1.:.35),vec3(1.),.12),nc=mix(mix(C*.45,ig,clamp(.44+1.1*h,0.,1.)*(.78+.22*smoothstep(.0,.3,s))),mix(C*.30,ik*(.24+.52*sh)*(1.-.45*clamp(sm,0.,1.)*(1.-me)),mix(.42,.86,dark)),.85);nc=mix(nc,vec3(dot(nc,vec3(.3,.59,.11)))*vec3(.97,1.,1.06),cool*kp*(1.-lit*me));
 vec3 ll=lc*(.72+.36*hm)*(1.+.35*h),mg=mtl(RV,q);if(kind>.5&&kind<1.5)mg*=.92+.20*N3(vec3(q*30.,2.));else if(kind>1.5&&kind<2.5){float fl=N3(vec3(q*9.-vec2(0.,t*.35),1.));mg=mix(gm*vec3(.95,.72,.5),mix(gm,vec3(1.,.96,.78),.75),smoothstep(.15,.8,fl))*1.05;}else if(kind>2.5)mg=mix(gm,vec3(1.,.97,.8),smoothstep(.05,.28,s)*.7)*1.04;vec3 lin=mix(ll,mg,A);float LN=0.,cw=max(cv,me*lw*1.1);
 if(gs>.002)C=mix(C,mg,nk*gs*(1.-la)*smoothstep(-.12,-.42,s)*(kind<.5?1.:.8)*(1.-.8*lit));
 if(la>.001){vec3 pl=mix(base*.42,vec3(.062,.052,.05),smoothstep(.10,.32,lm));C=mix(C,pl*sh+gm*(.018+.05*A)+C*.10*h,la*.94);
@@ -276,31 +282,46 @@ else{ln=smoothstep(ap*1.3,0.,abs(ed-.252)-.006)*co;float pd=min(length(c1),min(l
 LN=clamp(ln,0.,1.)*la*(1.-inn);C=mix(C,lin*(1.+.25*A),clamp(ln,0.,1.)*la*(1.-inn));C+=lin*exp(-clamp(-s,0.,1.)*6.)*(.05+.11*cv+.12*A)*la*(1.-inn);nc=mix(nc,lin,la);nc+=lc*bloom*.8;C+=lc*bloom*.25;}
 C+=vec3(1.,.42,.10)*em*step(.002,max(clamp(lk-f+1.,0.,1.)*step(f,5.5),au*.5))*1.1;
 float con=abs(lm-dot(ink,vec3(.3,.59,.11)));
-C*=1.-(.34*smoothstep(-.16,.0,s)*(1.-inn))*(con<.35?1.:.45);if(kind>.5&&kind<1.5)rim*=1.-smoothstep(.06,.34,h);else C*=1.-.62*h*(1.-lit)*(1.-inn)*smoothstep(-.62,-.04,s)*step(.35,dot(ink,vec3(.33)));C=mix(C,mix(nc,C*.55,clamp(dimN*(1.-me),0.,1.)),inn);C+=rim*bev*.20*(1.-.7*lit*me);
-if(me>.5&&lit>.001){float hot=smoothstep(-.02,.34,s);float gr=kind<.5?.84+.32*N3(vec3(q*34.,t*.8)):kind<1.5?.86+.22*N3(vec3(q*vec2(60.,16.),1.)):kind<2.5?.74+.5*N3(vec3(q*20.,t*1.1)):1.;vec3 core=mix(mix(G,mg*1.15,lw*.55),vec3(1.),(kind>2.5?.86:.66)*hot*(1.-.30*go)*(1.-.35*gold))*(1.08+.12*gold)*gr;float o1=clamp(-s,0.,1.),bl=exp(-o1*7.)*.50+exp(-o1*2.4)*.13;C=mix(C,C*mix(.42,.24,lm),lit*(1.-inn));core/=mix(1.,max(1.,max(core.r,core.g)),gold);C=mix(C,core,inn*lit);C+=G*bl*(1.-inn)*lit*(.8+.2*gr);C=mix(C,min(mg*1.12,vec3(1.)),LN*lw*lit);}
-if(me>.5){float r2=dot(q-vec2(0.,LFT),q-vec2(0.,LFT));C+=G*fill*(exp(-r2*8.)*.16+.05);}}
+C*=1.-(.34*smoothstep(-.16,.0,s)*(1.-inn))*(con<.35?1.:.45);if(kind<.5||kind>1.5)C*=1.-.62*h*(1.-lit)*(1.-inn)*smoothstep(-.62,-.04,s)*step(.35,dot(ink,vec3(.33)));C=mix(C,nc,inn);C*=1.-.80*ca*(1.-.6*lit*me);C+=(wl*.16+lp*.13)*(.45+.55*sh)*mix(vec3(1.),ik,.35)*(1.-lit*me);
+if(me>.5&&lit>.001){float hot=smoothstep(-.02,.34,s);float gr=kind<.5?.84+.32*N3(vec3(q*34.,t*.8)):kind<1.5?.86+.22*N3(vec3(q*vec2(60.,16.),1.)):kind<2.5?.74+.5*N3(vec3(q*20.,t*1.1)):1.;vec3 core=mix(mix(G,mg*1.15,lw*.55),vec3(1.),(kind>2.5?.86:.66)*hot*(1.-.30*go)*(1.-.35*gold))*(1.08+.12*gold)*gr;float o1=clamp(-s,0.,1.),bl=exp(-o1*7.)*.50+exp(-o1*2.4)*.13;C=mix(C,C*mix(.42,.24,lm),lit*(1.-inn));core/=mix(1.,max(1.,max(core.r,core.g)),gold);C=mix(C,core*(1.-.38*ca)+wl*.10,inn*lit);C+=G*bl*(1.-inn)*lit*(.8+.2*gr);C=mix(C,min(mg*1.12,vec3(1.)),LN*lw*lit);}
+if(me>.5){float r2=dot(q-vec2(0.,LFT),q-vec2(0.,LFT));C+=G*fill*(exp(-r2*8.)*.08+.02);}}
 /* 缝：光先从棱里漏出来，靠近那一面的最亮 */
 float se=pow(E,kind>2.5?2.4:1.5)*sm*(.16+.84*fo);C+=mix(G,vec3(1.),kind>2.5?.55*smoothstep(.7,1.,E):.18*E)*se*(kind>2.5?1.05:.62);
 C=mix(C,vec3(dot(C,vec3(.3,.59,.11)))*.62,ash);
 gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
   /* 地上：一点影子，一点从骰子肚子里漏出来的光。离地越高越散 */
-  const GV = 'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', GF = 'precision highp float;varying vec2 p;uniform float k,y,so,lt;uniform vec3 c,s;void main(){float r=length(p);if(r>4.)discard;float a=1.+y*.5,sh=so*(exp(-r*r/(.62*a*a))*.75+exp(-r*r/(1.5*a*a))*.35)/(a*a);float z=.75+y,l=z/pow(z*z+r*r,1.5)*.66*smoothstep(4.,1.6,r)*(.25+.75*smoothstep(.45,1.15,r))*k;gl_FragColor=vec4(s*sh+c*l,clamp(sh+l*lt,0.,1.));}';
+  const GV = 'uniform mat4 vp;varying vec2 p;void main(){p=position.xz;gl_Position=vp*modelMatrix*vec4(position,1.);}', GF = 'precision highp float;varying vec2 p;uniform float k,y,so,lt;uniform vec3 c,s;void main(){float r=length(p);if(r>4.)discard;float a=1.+y*.5,sh=so*(exp(-r*r/(.62*a*a))*.75+exp(-r*r/(1.5*a*a))*.35)/(a*a);float z=.75+y,l=z/pow(z*z+r*r,1.5)*.66*smoothstep(4.,1.6,r)*(.25+.75*smoothstep(.45,1.15,r))*k;gl_FragColor=vec4(s*sh+c*l,clamp(sh+l*lt,0.,1.));}';
   /* ---------- 一颗骰子的身子：网格、地上的影子和光、几盏灯各自往目标走 ---------- */
   let GEO3 = null; const ease = t => t * t * (3 - 2 * t), RAD = 2.05, FLATY = R => INR * R;
   const camAt = X => [X.ct[0], 9.6, X.ct[1]], yq = X => [0, Math.sin(X.yaw() / 2), 0, Math.cos(X.yaw() / 2)];
   /* 世界 ↔ 站的地方：x 向右、z 朝自己 */
   const toL = (X, p) => { const a = X.yaw(), c = Math.cos(a), s = Math.sin(a), x = p[0] - X.ct[0], z = p[2] - X.ct[1]; return [x * c - z * s, p[1], x * s + z * c]; }, toW = (X, p) => { const a = X.yaw(), c = Math.cos(a), s = Math.sin(a); return [X.ct[0] + p[0] * c + p[2] * s, p[1], X.ct[1] - p[0] * s + p[2] * c]; };
+  /* 手里那颗自己的镜头：正对着它，退到 PULL 倍远、视角跟着收窄，所以中心还在原处、一样大，只是不再上小下大。m 是场景那套（投影 × 镜头），p 骰子中心，e 眼睛，u 用几成；
+     两套都按「中心那一点的 w 是 1」对齐再混，中间每一刻中心都不动。和小程序 run-die/engine/view.js 的 level 同一条 */
+  const PULL = 4;
+  function level(m, p, e, u, X) {
+    const at = j => m[j] * p[0] + m[4 + j] * p[1] + m[8 + j] * p[2] + m[12 + j], D = at(3), v = [0, 1, 2].map(i => e[i] - p[i]), L = Math.hypot(...v), c = v.map(q => q / L), n = Math.hypot(c[0], c[2]), a = [c[2] / n, 0, -c[0] / n], b = [c[1] * a[2], c[2] * a[0] - c[0] * a[2], -c[1] * a[0]];
+    const x0 = at(0) / D, y0 = at(1) / D, d = m[2] * e[0] + m[6] * e[1] + m[10] * e[2] + m[14], k = (at(2) - d) / D, kx = 2 * X.f() / D / X.W(), ky = 2 * X.f() / D / X.H(), dt = q => dot(q, p);
+    for (let i = 0; i < 4; i++) { const w = i < 3 ? -c[i] / (PULL * L) : 1 + dt(c) / (PULL * L), x = i < 3 ? a[i] : -dt(a), y = i < 3 ? b[i] : -dt(b), t = [x0 * w + kx * x, y0 * w + ky * y, k * w + (i < 3 ? 0 : d / D), w]; for (let j = 0; j < 4; j++) m[i * 4 + j] = m[i * 4 + j] / D * (1 - u) + t[j] * u; }
+  }
+  /* 手里那颗：占屏宽 HAND 成；本来就没这么大的小屏不放大。WIDE：正着看，骰子有几个半径宽。扔出去 OUT 秒里换成场景的镜头和大小，回到手里 IN 秒换回来 */
+  const HAND = .33, WIDE = 1.9, OUT = .7, IN = .45;
   function body(X, R, n) {
     const T = X.T3, k = DSKIN.look(), v3 = c => new T.Color(c), num = String(n), big = +n > 20 || !NUMF[+n], fnum = big ? 20 : +n, tx = t => { const [w, h] = CELL, s = glyph(t, k.kind), d = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) { d[i * 4] = s[i]; d[i * 4 + 3] = 255; } return lin(new T.DataTexture(d, w, h, T.RGBAFormat), T); };
-    const U = {map: {value: atlas(T, k.kind)}, oa: {value: null}, ob: {value: null}, face: {value: fnum}, mx: {value: 0}, hasO: {value: 0}, t: {value: Math.random() * 40}, kind: {value: k.kind}, dk: {value: k.dk}, heat: {value: 0}, lit: {value: 0}, sm: {value: 0}, fill: {value: 0}, front: {value: -.4}, dimN: {value: 0}, gold: {value: 0}, eye: {value: X.V(0, 0, 9)}, fn: {value: X.V(...NUMF[fnum].n)}, base: {value: v3(k.base)}, ink: {value: v3(k.ink)}, edge: {value: v3(k.edge)}, glow: {value: v3(k.glow)}, res: {value: v3(k.glow)}, key: {value: X.V(-.5, .72, .5)}, lk: {value: 0}, cv: {value: 0}, au: {value: 0}, gild: {value: 1}, burn: {value: 0}, ash: {value: 0}, lw: {value: 0}, cool: {value: 0}, lc: {value: v3(k.luck[0])}, gm: {value: v3(k.gold)}};
+    const VP = {value: new T.Matrix4()}, U = {vp: VP, low: {value: R}, camAt: {value: X.V(0, 0, 0)}, map: {value: atlas(T, k.kind)}, oa: {value: null}, ob: {value: null}, face: {value: fnum}, mx: {value: 0}, hasO: {value: 0}, t: {value: Math.random() * 40}, kind: {value: k.kind}, dk: {value: k.dk}, heat: {value: 0}, lit: {value: 0}, sm: {value: 0}, fill: {value: 0}, front: {value: -.4}, dimN: {value: 0}, gold: {value: 0}, eye: {value: X.V(0, 0, 9)}, fn: {value: X.V(...NUMF[fnum].n)}, base: {value: v3(k.base)}, ink: {value: v3(k.ink)}, edge: {value: v3(k.edge)}, glow: {value: v3(k.glow)}, res: {value: v3(k.glow)}, key: {value: X.V(-.5, .72, .5)}, lk: {value: 0}, cv: {value: 0}, au: {value: 0}, gild: {value: 1}, burn: {value: 0}, ash: {value: 0}, lw: {value: 0}, cool: {value: 0}, lc: {value: v3(k.luck[0])}, gm: {value: v3(k.gold)}};
     /* 幸运几颗：颜色一颗比一颗暖，刻线一颗比一颗长；原来就偏黄的数字让一让，把暖色留给幸运 */
     const LC = k.luck.map(v3), ik = v3(k.ink), warm = clamp((ik.r - ik.b) * 1.6, 0, 1) * .85, CV = [0, .22, .42, .62, .82, 1.1]; let lg = null; const lset = v => { const i = Math.floor(v), u = v - i; U.lk.value = v; U.cv.value = CV[i] + ((CV[i + 1] || CV[i]) - CV[i]) * u; U.au.value = ease(clamp((v - 4.25) / .75, 0, 1)); U.cool.value = clamp(v, 0, 1) * warm; const a = LC[clamp(i - 1, 0, 4)], b = LC[clamp(i, 0, 4)]; U.lc.value.copy(a).lerp(b, i ? u : 0); };
-    const m = new T.Mesh(GEO3 || (GEO3 = geo(T)), new T.ShaderMaterial({uniforms: U, vertexShader: VS, fragmentShader: FSH, transparent: true, depthWrite: true, extensions: {derivatives: true}})); m.geometry = m.geometry.clone(); m.scale.setScalar(R); m.frustumCulled = false;
-    const GU = {k: {value: 0}, y: {value: 0}, so: {value: X.G.t === 3 ? 0 : X.G.t === 1 ? .8 : .62}, lt: {value: X.G.t === 0 ? .55 : 0}, c: {value: v3(k.glow)}, s: {value: v3(X.G.sh)}}, gr = new T.Mesh(new T.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), new T.ShaderMaterial({uniforms: GU, vertexShader: GV, fragmentShader: GF, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor})); gr.renderOrder = -2; gr.frustumCulled = false;
+    const m = new T.Mesh(GEO3 || (GEO3 = geo(T)), new T.ShaderMaterial({uniforms: U, vertexShader: VS, fragmentShader: FSH, transparent: true, blending: T.NoBlending, depthWrite: true, extensions: {derivatives: true}})); m.geometry = m.geometry.clone(); m.scale.setScalar(R); m.frustumCulled = false;
+    const GU = {vp: VP, k: {value: 0}, y: {value: 0}, so: {value: X.G.t === 3 ? 0 : X.G.t === 1 ? .8 : .62}, lt: {value: X.G.t === 0 ? .55 : 0}, c: {value: v3(k.glow)}, s: {value: v3(X.G.sh)}}, gr = new T.Mesh(new T.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), new T.ShaderMaterial({uniforms: GU, vertexShader: GV, fragmentShader: GF, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor})); gr.renderOrder = -2; gr.frustumCulled = false;
     /* 灯：每一盏有目标值和快慢。want 改目标，它自己走过去 */
     const L = {heat: [0, 6], lit: [0, 9], sm: [0, 9], fill: [0, 4], dimN: [0, 5], gold: [0, 5], gild: [1, 5], ash: [0, 16], lw: [0, 9]}, seq = []; let kick = 0, frn = null, morph = null, txt = null, cur = fnum; const tmp = X.V(0, 0, 0), inv = new T.Quaternion();
     const want = (a, v, r) => { L[a][0] = v; if (r) L[a][1] = r; }, at = (ms, f) => seq.push([ms / 1000, f]);
-    const B = {m, gr, U, k, R, want, get num() { return cur; },
+    /* 只管画：m 的位置和大小照旧归滚和碰，画之前才换成手里那套。near 用几成，small() 是手里那套画多大；贴着地时底下不动，拎起来就回到手指那儿 */
+    const sized = () => 1 - (1 - B.small()) * B.near, sink = () => FLATY(m.scale.x) * (1 - sized()) * (1 - ease(clamp((m.position.y - FLATY(m.scale.x)) / 2, 0, 1)));
+    const see = cam => { const p = B.mid, e = cam.position; VP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (B.near) level(VP.value.elements, p, [e.x, e.y, e.z], B.near, X); };
+    m.onBeforeRender = (r, s, cam) => { see(cam); const p = B.mid, k = 1 + (PULL - 1) * B.near, e = cam.position, v = m.matrixWorld.elements, z = sized(); for (let i = 0; i < 12; i++) if (i % 4 < 3) v[i] *= z; v[13] = p[1]; U.camAt.value.set(p[0] + (e.x - p[0]) * k, p[1] + (e.y - p[1]) * k, p[2] + (e.z - p[2]) * k); };
+    gr.onBeforeRender = (r, s, cam) => see(cam);
+    const B = {m, gr, U, k, R, want, near: 0, small: () => 1, get size() { return sized(); }, get mid() { return [m.position.x, m.position.y - sink(), m.position.z]; }, get num() { return cur; },
       face(num2) { cur = num2; U.face.value = num2; U.fn.value.set(...NUMF[num2].n); },
       tex(a) { [U.oa, U.ob].forEach(q => q.value && q.value.dispose()); if (a == null) { U.hasO.value = 0; U.oa.value = U.ob.value = null; txt = null; return; } txt = a; U.oa.value = tx(a); U.ob.value = tx(a); U.mx.value = 0; U.hasO.value = 1; },
       kick(v) { kick = Math.min(1, Math.max(kick, v)); },
@@ -315,10 +336,10 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
       tick(dt) { U.t.value += dt; for (let i = 0; i < seq.length; i++) if ((seq[i][0] -= dt) <= 0) { const f = seq[i][1]; seq.splice(i--, 1); f(); } kick *= Math.exp(-dt * 5.5); for (const a in L) { const q = L[a]; U[a].value += (q[0] + (a === 'heat' ? kick * .55 : a === 'sm' ? kick * .35 : a === 'fill' ? kick * .5 : 0) - U[a].value) * (1 - Math.exp(-dt * q[1])); }
         if (lg) { lg.t += dt / lg.d; const u = clamp(lg.t, 0, 1); if (lg.burn) U.burn.value = u; else lset(lg.a + (lg.to - lg.a) * u); if (u >= 1) { const q = lg; lg = null; U.burn.value = 0; lset(q.to); q.res(); } }
         if (morph) { morph.t += dt / morph.d; U.mx.value = ease(clamp(morph.t, 0, 1)); if (morph.t >= 1) { const q = morph; morph = null; q.res(); } } if (frn) { U.front.value += dt * frn; if (U.front.value > 2.5) frn = null; }
-        const c = camAt(X), p = m.position, s = m.scale.x; inv.copy(m.quaternion).conjugate(); tmp.set(c[0] - p.x, c[1] - p.y, c[2] - p.z).applyQuaternion(inv).divideScalar(Math.max(.01, s)); U.eye.value.copy(tmp); const a = X.yaw(); U.key.value.set(-.5 * Math.cos(a) + .5 * Math.sin(a), .72, .5 * Math.sin(a) + .5 * Math.cos(a)).normalize();
-        gr.visible = m.visible; gr.position.set(p.x, .06, p.z); gr.scale.setScalar(Math.max(.01, s)); GU.y.value = Math.max(0, p.y - FLATY(s)) / Math.max(.01, s); GU.k.value = clamp(U.heat.value * .35 + U.lit.value * .32 + U.sm.value * .2 + U.fill.value * .25, 0, 1.3); GU.c.value.copy(U.glow.value).lerp(U.gm.value, U.au.value * U.gild.value * (1 - U.burn.value) * .8).lerp(U.res.value, clamp(U.front.value - .5, 0, 1)); },
+        const p = m.position, q = B.mid, c = camAt(X).map((v, i) => q[i] + (v - q[i]) * (1 + (PULL - 1) * B.near)), s = m.scale.x * sized(); inv.copy(m.quaternion).conjugate(); tmp.set(c[0] - q[0], c[1] - q[1], c[2] - q[2]).applyQuaternion(inv).divideScalar(Math.max(.01, s)); U.eye.value.copy(tmp); U.low.value = s; const a = X.yaw(); U.key.value.set(-.5 * Math.cos(a) + .5 * Math.sin(a), .72, .5 * Math.sin(a) + .5 * Math.cos(a)).normalize();
+        gr.visible = m.visible; gr.position.set(p.x, .06, p.z); gr.scale.setScalar(Math.max(.01, s)); GU.y.value = Math.max(0, p.y - FLATY(m.scale.x)) / Math.max(.01, s); GU.k.value = clamp(U.heat.value * .12 + U.lit.value * .32 + U.sm.value * .2 + U.fill.value * .25, 0, 1.3); GU.c.value.copy(U.glow.value).lerp(U.gm.value, U.au.value * U.gild.value * (1 - U.burn.value) * .8).lerp(U.res.value, clamp(U.front.value - .5, 0, 1)); },
       put(p, q) { const w = toW(X, p), y = qm(yq(X), q); m.position.set(...w); m.quaternion.set(...y); },
-      at2() { const p = m.position, c = X.proj(p.x, p.y, p.z), e = camAt(X); return {x: c.x, y: c.y, r: m.scale.x * X.f() / Math.hypot(p.x - e[0], p.y - e[1], p.z - e[2])}; },
+      at2() { const p = B.mid, c = X.proj(...p), e = camAt(X); return {x: c.x, y: c.y, r: m.scale.x * sized() * X.f() / Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2])}; },
       light(on, quick) { B.clear(); want('ash', 0, 16); if (!on) { want('lw', 0, 7); want('gild', 1, 5); } if (!on) { want('sm', 0, 7); want('lit', 0, 7); want('fill', 0, 6); want('dimN', 0, 5); want('heat', .0, 4); return; } if (quick) { want('sm', .55, 30); want('lit', 1, 30); want('fill', .7, 30); want('dimN', .8, 30); want('heat', .3, 30); return; } want('heat', .22, 5); want('sm', 1, 8); want('dimN', .85, 5); at(150, () => want('lit', 1, 7)); at(430, () => want('fill', .8, 5)); at(620, () => { want('sm', .55, 3); want('heat', .34, 3); }); },
       free() { B.clear(); B.tex(null); m.geometry.dispose(); m.material.dispose(); gr.geometry.dispose(); gr.material.dispose(); }};
     if (big) B.tex(num); return B;
@@ -357,15 +378,16 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
     X.spawn(D, 20, 0); const t = X.toy, R = RAD, n0 = 20, B = body(X, R, n0); X.sc.remove(t.m); t.m = B.m; X.sc.add(B.m); X.add(B.gr); t.sh.visible = false; t.r = FLATY(R); t.run = 0; t.home = X.ahead(D, 0);
     let mode = '', act = null, vel = X.V(0, 0, 0), w = [0, 0, 0], held = 0, hot = 0, ext = null, vy = 0, y = 0, sway = [0, 0], tm = 0, crit = 0, off = false; const home = [0, FLATY(R), -D]; B.put(home, pose(n0, 0)); const G = [0, 0, 0];
     if (hidden) B.m.visible = false; else if (!X.still()) { y = 9; vy = 0; mode = 'drop'; }
+    let near = B.near = 1; B.small = () => Math.min(1, HAND * X.W() * Math.max(4, -toL(X, B.m.position.toArray())[2]) / (WIDE * RAD * X.f()));
     let turn = null; if (luck0) { B.setLuck(luck0, {ms: 0}); B.put(home, capPose(0)); }
     const o = {
-      get pos() { return B.m.position; }, get r() { return FLATY(R); }, get home() { return X.toy ? X.toy.home : t.home; }, get log() { return B.log; }, body: B,
+      get pos() { return B.m.position; }, get r() { return FLATY(R); }, get size() { return B.size; }, get home() { return X.toy ? X.toy.home : t.home; }, get log() { return B.log; }, body: B,
       show() { B.m.visible = true; if (X.still()) return; y = 1.3; vy = 0; mode = 'drop'; B.kick(.8); },   // 从故事里飞进来落地
       spin(dx, dy) { w[1] += dx * .30; w[0] += dy * .30; const l = Math.hypot(...w); if (l > 13) w = w.map(q => q * 13 / l); },
       /* 拎着：像用一根有劲的皮筋吊着，手先走、骰子后到，停手还会晃两下；里面的光随力气和时间升起来 */
       carry([q, h], dt) { mode = 'held'; const m = B.m.position, K = 190, C = 19, N = Math.max(1, Math.ceil(dt / .008)), s = dt / N, a0 = vel.clone(); for (let i = 0; i < N; i++) { vel.x += ((q[0] - m.x) * K - vel.x * C) * s; vel.y += ((h - m.y) * K - vel.y * C) * s; vel.z += ((q[1] - m.z) * K - vel.z * C) * s; m.x += vel.x * s; m.y += vel.y * s; m.z += vel.z * s; } if (m.y < FLATY(R)) { m.y = FLATY(R); vel.y = Math.max(0, vel.y); } const yaw = X.yaw(), ax = (vel.x - a0.x) * Math.cos(yaw) - (vel.z - a0.z) * Math.sin(yaw), ay = vel.y - a0.y; w[2] -= ax * .35; w[0] -= ay * .22; held += dt; const sp = vel.length(); hot += (clamp(.62 * (1 - Math.exp(-held / 1.1)) + clamp(sp / 34, 0, 1) * .55, 0, 1) - hot) * (1 - Math.exp(-dt * 7)); },
       /* v = 甩出去的速度 [横, 竖]（像素/毫秒），没有就是点一下；n = 要停在几。onBeat：throw / bounce / slow / settle */
-      throw(v, n, onBeat, q) { held = 0; mode = 'roll'; B.light(false); B.tint(null); B.tex(null); B.want('heat', .3 + hot * .5, 5); hot = 0; const beat = onBeat || (() => {}); act = rollBody(X, B, {v, n, tense: q && q.tense, beat: (k, d) => { if (k === 'slow') B.want('dimN', .4, 4); beat(k, d); }, field: field(X), avoid: [...rests].filter(q => q.X === X).map(q => { const a = q.at(); return {x: a.x - X.W() / 2, y: a.y - X.hz(), r: a.r}; }), still: X.still()}); crit = n === 20 ? 1 : 0; return act.promise.then(q => { mode = 'rest'; ext = null; B.light(true, X.still()); return q; }); },
+      throw(v, n, onBeat, q) { held = 0; mode = 'roll'; B.light(false); B.tint(null); B.tex(null); B.want('heat', .3 + hot * .5, 5); hot = 0; const beat = onBeat || (() => {}); act = rollBody(X, B, {v, n, tense: q && q.tense, beat: (k, d) => { if (k === 'slow') B.want('dimN', .4, 4); beat(k, d); }, field: field(X), avoid: [...rests].filter(q => q.X === X).map(q => { const a = q.at(); return {x: a.x - X.W() / 2, y: a.y - X.hz(), r: a.r}; }), still: X.still()}); crit = n === 20 ? 1 : 0; return act.promise.then(q => { mode = 'rest'; near = B.near = 0; ext = null; B.light(true, X.still()); return q; }); },
       skip() { if (act) act.skip(); },   // 点一下快进：直接到落定，朝向和数字都对
       /* 幸运 n 颗（0～5）。{ms} 多久变完，{burn} 一次烧光 */
       luck(n, q) { return B.setLuck(n, q); },
@@ -382,6 +404,7 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
         if (mode === 'drop') { vy -= 62 * dt; y += vy * dt; if (y <= 0) { y = 0; if (vy < -5) { B.kick(clamp(-vy / 24, .2, 1)); vy *= -.34; } else { vy = 0; mode = ''; } } m.position.y = FLATY(R) + y + up; }
         if (mode === 'held') { const l = Math.hypot(...w); if (l > .01) { const q = qm(yq(X), qm(qa(nrm(w), l * dt), qm(qi(yq(X)), m.quaternion.toArray()))); m.quaternion.set(...qn(q)); } w = w.map(q => q * Math.exp(-dt * 2.4)); B.want('heat', Math.max(ext || 0, hot), 12); B.want('sm', Math.max(ext || 0, hot) * .8, 10); }
         else if (mode === '' ) { B.want('heat', Math.max(ext || 0, .10 + .05 * Math.sin(tm * 1.9)), 4); } else if (mode === 'roll' && ext != null) B.want('heat', ext, 9);
+        { const to = mode === 'roll' || mode === 'rest' ? 0 : 1; near = X.still() ? to : clamp(to, near - dt / OUT, near + dt / IN); B.near = ease(near); }
         B.tick(dt); },
       free() { if (off) return; off = true; B.free(); }
     };
@@ -404,9 +427,9 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
 /* 分出高下之后的那一下。【输赢组】dice.js 在点数算完以后叫一次，等它演完再往下走。
    WIN.play({X, die, rival, pm, el, say, later, ok, n, total, need, crit, kind:'first'|'mid'|'end', again}) → Promise
 
-   一条规则，输赢共用：你那颗骰子里的光，沿着地面朝阿蓬那颗走，要够到几就有几格，掷出几点亮几格。
+   一条规则，输赢共用：你那颗骰子里的光，沿着地面朝阿蓬那颗走，要够到几就走多远。格数只用来算光走到哪、震几下，画面上不画。
    够到了 → 压灭它，全场暗到底，停一口气，光从你那颗里放开，照到它、照到地、照到整个画面。
-   没够到 → 光走到哪儿停在哪儿，退回来，差的那几格留在地上。不写字。
+   没够到 → 光走到哪儿停在哪儿，退回来。不写字。
    四套主题同一条规则，光碰到的东西不同：星尘推开的是尘，纸本是一层层剪开的纸，末世是掀起来的雪，城市是一块块亮起来的石板。 */
 const WIN = (() => {
   /* 毫秒。根据：
@@ -490,14 +513,6 @@ const WIN = (() => {
   const PET_FS = `precision highp float;varying vec2 u;uniform sampler2D pet;uniform vec2 dir;uniform float on,hers;${UNI}
   void main(){float a=texture2D(pet,u).a;if(a<.12)discard;vec3 c=texture2D(pet,u).rgb;float g=clamp(.55+dot(u-.5,dir)*.9,0.,1.25),e=a-texture2D(pet,u+dir*.022).a,h=clamp(1.1-length(u-vec2(.5+dir.x*.42,.08))*1.5,0.,1.);
     float k=clamp(on*g+hers*h,0.,1.);gl_FragColor=vec4((c*(cA*on*g*.5+cB*hers*h*.5)+mix(cA,cF,.4)*max(e,0.)*on*.75)*a,dim*(1.-k)*a);}`;
-  /* 一格一格 */
-  const STEP_VS = 'attribute vec3 c;attribute vec2 k;attribute float i;uniform float sz,fl,pxk,tot,ember,few;varying vec2 u;varying float n;uniform float yaw;void main(){u=k;n=i;vec4 q;float sz0=sz*(1.+few*ember*step(tot,i+.5));if(fl>.5){vec4 e=viewMatrix*vec4(c,1.);e.xy+=k*sz0*(-e.z)*pxk;q=e;}else{float D=distance(c.xz,cameraPosition.xz),s=sz0*D*pxk;vec2 r=vec2(cos(yaw),sin(yaw)),f=vec2(sin(yaw),-cos(yaw));vec2 o=r*k.x*s+f*k.y*s*1.9;q=viewMatrix*vec4(c.x+o.x,c.y,c.z+o.y,1.);}gl_Position=projectionMatrix*q;}';
-  const STEP_FS = `precision highp float;varying vec2 u;varying float n;uniform float head,tot,op,ember,t,bright,bk,cnt;uniform int look;uniform vec3 cA,cF,cX,cU;
-  void main(){float d=length(u),l=max(clamp(head-n,0.,1.),clamp(n+1.-(cnt-bk),0.,1.)),m=step(tot,n+.5)*ember,s,h=exp(-d*d*3.2);
-    if(look==1){s=step(max(abs(u.x)*.9+abs(u.y)*.5,abs(u.y)),.52);h*=mix(.4,1.,m);}else if(look==3){s=smoothstep(.62,.5,max(abs(u.x)*.62,abs(u.y)*1.9));}else if(look==2)s=smoothstep(.62,.42,d);else s=smoothstep(mix(.42,.72,m),mix(.22,.5,m),d);
-    float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.);float un=(look==1?s*step(.3,max(abs(u.x)*.9+abs(u.y)*.5,abs(u.y))):s*smoothstep(.16,.4,d))*.55*(1.-l);
-    vec3 c=mix(cU,cX,m);float a=un*mix(1.,1.5,m);vec3 o=c*a+cX*h*m*(.34+.12*sin(t*3.+n))*(1.-l);o+=(cA*s*(.75+.5*hot)+cF*h*(.4+.6*hot))*l*bright;
-    gl_FragColor=vec4(o*op,clamp(a+s*l*.9,0.,1.)*op);}`;
   /* 尘和雪 */
   const DUST_VS = `attribute vec3 dir;attribute vec4 q;uniform float t,Rm,px;uniform int look;uniform vec3 A;varying float o;varying float h;void main(){vec3 p;float s;h=q.x;
     if(look==2){float r=3.+q.x*46.,b=${(SPREAD / 1000).toFixed(3)}*pow(r/${FAR}.,.4545),k=t-b-q.y*.05,g=13.;float v=(4.+7.*q.z)*(1.-q.x*.35);p=A+vec3(dir.x,0.,dir.z)*(r+(1.5+3.*q.w)*max(k,0.));p.y=.1+v*k-g*k*k*.5;o=step(0.,k)*step(0.,p.y)*smoothstep(0.,.05,k)*.95;s=.34+.5*q.w;}
@@ -524,7 +539,7 @@ const WIN = (() => {
     /* 画布是透明的：光只加颜色、不加不透明度，浏览器往页面上叠的时候会算错，地上就掉出一圈黑弧。
        所以演的时候最后补一层：哪儿透，就补上页面本来的天空色。看着一样，整张画布却是实的 */
     const solid = mesh(quad(), new T.ShaderMaterial({uniforms: {k: {value: 0}, c: {value: C((getComputedStyle(X.act.cv.isConnected ? X.act.cv : document.querySelector('.dz') || ph()).getPropertyValue('--sky') || '#0f0f10').trim())}}, vertexShader: FULL('0.'), fragmentShader: 'precision mediump float;uniform float k;uniform vec3 c;void main(){gl_FragColor=vec4(c*k,k);}', depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneMinusDstAlphaFactor, blendDst: T.OneFactor, blendSrcAlpha: T.OneMinusDstAlphaFactor, blendDstAlpha: T.OneFactor}), 99); sc.add(solid);
-    const s = S = {solid: solid.material.uniforms.k, X, T, L, U, Gu, Pu, scr, pet, po, sky, air, fan, all, live: 1, C, pale, bub: null, z: 1, vz: 0, zt: 1, kick: 0, flip: 0, sag: 0, keys: [], act0: null, tick: null, steps: null, dust: null, busy: 0};
+    const s = S = {solid: solid.material.uniforms.k, X, T, L, U, Gu, Pu, scr, pet, po, sky, air, fan, all, live: 1, C, pale, bub: null, z: 1, vz: 0, zt: 1, kick: 0, flip: 0, sag: 0, keys: [], act0: null, tick: null, dust: null, busy: 0};
     const prev = sc.onBeforeRender, V4 = new T.Vector4(), M = new T.Matrix4(); let lt = performance.now();
     s.hook = function (r, scn, cam) { prev && prev.call(this, r, scn, cam); if (!s.live) return; const now = performance.now(), dt = clamp((now - lt) / 1000, .001, .05); lt = now;
       try { frame(s, now, dt, cam, V4, M); } catch (e) { s.free(); throw e; } }; sc.onBeforeRender = s.hook;
@@ -543,26 +558,11 @@ const WIN = (() => {
     const p = s.pet; if (p) { const pv = p.parent, y = pv.rotation.y; if (s.act0 && X.act.state !== s.act0) { s.act0 = null; s.flip = 0; s.sag = 0; } if (s.flip) p.scale.x *= -1; if (s.sag) X.sh.vq += s.sag * 210 * dt; if (s.shiver) X.sh.vs += Math.sin(now / 21) * s.shiver * dt;
       Gu.P.value.copy(pv.position); Gu.pn.value.set(Math.sin(y), Math.cos(y)); const g = p.geometry.parameters || {}; Gu.psz.value.set((g.width || 1.45) * Math.abs(p.scale.x), (g.height || 1.54) * p.scale.y); Gu.pf.value = Math.sign(p.scale.x) || 1;
       const a = V4.set(pv.position.x, p.scale.y * .5, pv.position.z, 1).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix), dx = (scr.D.value.x - a.x / a.w) * W, dy = (scr.D.value.y - a.y / a.w) * H, l = Math.hypot(dx, dy) || 1; Pu.dir.value.set(dx / l * (Math.sign(p.scale.x) || 1), dy / l); }
-    if (s.steps) { const q = s.steps.material.uniforms; q.t.value = now / 1000 % 1000; s.steps.visible = s.show && q.op.value > .004; }
-    s.all.forEach(q => { if (q !== s.steps && q !== s.dust) q.visible = s.show; }); s.fan.visible = s.show && U.glo.value > .01;
+    s.all.forEach(q => { if (q !== s.dust) q.visible = s.show; }); s.fan.visible = s.show && U.glo.value > .01;
   }
   /* 屏幕上一点落在地上的哪里。用摆阿蓬同一套算法，不用知道镜头在哪 */
   const ground = (X, p) => { const hz = X.hz(), D = X.dist(p.y, hz), q = X.ahead(D, (p.x - X.W() / 2) * D / X.f()); return [q[0], q[1]]; };
 
-  function steps(s, need, ra, rb) {
-    const {T, X} = s; if (s.steps) { s.steps.parent.remove(s.steps); s.steps.geometry.dispose(); s.steps.material.dispose(); s.all.splice(s.all.indexOf(s.steps), 1); }
-    /* 在屏幕上量：从你那颗的边到它那颗的边，一点一格，匀着排。两颗挨得近，路就往外绕一点，格子才数得清 */
-    const a = s.U.A.value, b = s.rv, fly = X.G.t === 3 ? 1 : 0, dx = b[0] - a.x, dz = b[2] - a.z, L = Math.hypot(dx, dz) || 1, pos = [], c = [], k = [], ix = [], id = [], PX = 6.6;
-    const nx = -dz / L, nz = dx / L, px = X.pos[0] - (a.x + b[0]) / 2, pz = X.pos[1] - (a.z + b[2]) / 2, away = nx * px + nz * pz > 0 ? -1 : 1; let side = away;   // 往背着阿蓬的那边绕
-    const line = bow => { const q = []; let l = 0, o = null; for (let i = 0; i <= 160; i++) { const u = i / 160, w = Math.sin(u * Math.PI) * bow * side, x = a.x + dx * u + nx * w, z = a.z + dz * u + nz * w, y = fly ? a.y + (b[1] - a.y) * u : .09, p = X.proj(x, y, z); if (ra && Math.hypot(p.x - ra.x, p.y - ra.y) < ra.r + 5 || rb && Math.hypot(p.x - rb.x, p.y - rb.y) < rb.r + 5) { if (q.length && u > .5) break; q.length = 0; l = 0; o = null; continue; } if (o) l += Math.hypot(p.x - o.x, p.y - o.y); o = p; q.push([x, y, z, l]); } return q; };
-    const fit = d => { side = d; let bow = L * .11, q = line(bow); for (let i = 0; i < 26 && (q.length < 2 || q[q.length - 1][3] < need * PX); i++) q = line(bow += .45); let o = 0; q.forEach(e => { const x = X.proj(e[0], e[1], e[2]).x; o = Math.max(o, X.W() * .07 - x, x - X.W() * .93); }); return [q, o]; };
-    let [q0, off] = fit(away); if (off > 0) { const t = fit(-away); if (t[1] < off) q0 = t[0]; } if (q0.length < 2) q0 = [[a.x, .09, a.z, 0], [b[0], .09, b[2], need * PX]];   // 绕出画面了就换一边绕
-    const all = q0[q0.length - 1][3]; let h = 0;
-    for (let i = 0; i < need; i++) { const l = (i + .5) / need * all; while (h < q0.length - 2 && q0[h + 1][3] < l) h++; const p = q0[h], q = q0[h + 1], u = (l - p[3]) / Math.max(.001, q[3] - p[3]), x = p[0] + (q[0] - p[0]) * u, y = p[1] + (q[1] - p[1]) * u, z = p[2] + (q[2] - p[2]) * u; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(q => { pos.push(0, 0, 0); c.push(x, y, z); k.push(q[0], q[1]); id.push(i); }); const n = i * 4; ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('c', new T.Float32BufferAttribute(c, 3)); g.setAttribute('k', new T.Float32BufferAttribute(k, 2)); g.setAttribute('i', new T.Float32BufferAttribute(id, 1)); g.setIndex(ix);
-    const span = all / need, m = new T.ShaderMaterial({uniforms: {head: {value: 0}, tot: {value: 99}, op: {value: 0}, ember: {value: 0}, few: {value: 0}, t: {value: 0}, bright: {value: 1}, bk: {value: 0}, cnt: {value: need}, look: {value: s.L.k}, cA: s.U.cA, cF: s.U.cF, cX: {value: s.C('#ff4a32')}, cU: {value: s.C('#ffffff')}, sz: {value: clamp(span * .82, 4.6, 11)}, fl: {value: fly}, pxk: {value: 1 / X.f()}, yaw: {value: X.yaw() * -1}}, vertexShader: STEP_VS, fragmentShader: STEP_FS, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor});
-    const q = s.steps = new T.Mesh(g, m); q.renderOrder = -1; q.frustumCulled = false; s.all.push(q); X.sc.add(q); return m.uniforms;
-  }
   function dust(s, amp) {
     const {T, X} = s; if (s.L.k !== 0 && s.L.k !== 2 || s.dust) return s.dust && s.dust.material.uniforms; const n = s.L.k ? 620 : 900, d = [], q = [], p = new Float32Array(n * 3), r = Math.random;
     for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, y = s.L.k ? 0 : r() * 2 - 1, c = Math.sqrt(1 - y * y); d.push(Math.cos(a) * c, y, Math.sin(a) * c); q.push(s.L.k ? Math.pow(r(), 1.5) : .25 + .75 * Math.sqrt(r()), r(), r(), r()); }
@@ -585,12 +585,12 @@ const WIN = (() => {
       rv.heat && rv.heat(0); if (b && b.want) { ['lit', 'sm', 'fill', 'heat'].forEach(q => b.want(q, 0, 16)); b.want('dimN', 1, 16); } ember((performance.now() - offed) / 90); }, ember = q => s.ink && s.ink.forEach(o => o[0].value.copy(o[1]).lerp(o[2], clamp(q, 0, 1)));   // 压灭就是真的灭
     const pose = (k, f, o) => { X.view(k, f); s.act0 = k; s.flip = o && o.flip ? 1 : 0; }, live = (k, ms) => { X.raw(k, ms); s.act0 = k; s.flip = 0; };
     const right = s.rv[0] === undefined ? 1 : X.rt()[0] * (s.rv[0] - X.pos[0]) + X.rt()[1] * (s.rv[2] - X.pos[1]) > 0 ? 1 : 0;   // 它那颗在它哪一边
-    const st = steps(s, need, die && die.at && die.at(), rv && rv.at && rv.at()), reach = Math.min(need, Math.max(0, total)); st.tot.value = ok ? 99 : total; st.few.value = ok ? 0 : [0, 1.1, .8, .55, .45, .4][-by] || .2;
+    const reach = Math.min(need, Math.max(0, total));
     const marks = {tier, before: Math.round(before)}; if (full) marks.full = 1; API.last = {marks, tier};
     U.dim.value = 0; U.R.value = 0; U.lit.value = 0; U.t.value = 0; scr.beams.value = 0; U.glo.value = 0; U.au.value = 0; U.full.value = full ? 1 : 0; scr.veil.value = 0; scr.core.value = 0; scr.rim.value = 1; X.sh.vq = 0; { const g = lucky ? GOLD : [s.L.a, s.L.f]; s.gold = [s.C(s.L.a), s.C(s.L.f), s.C(GOLD[0]), s.C(GOLD[1])]; if (!lucky) { U.cA.value.set(g[0]); U.cF.value.set(g[1]); } }
 
     /* 减弱动态：直接是结果。光已经铺开（或停在差的那几格），阿蓬已经是那个样子 */
-    if (quiet) { die && die.glow && die.glow(lucky ? 'luck' : ok); if (lucky) { U.cA.value.set(GOLD[0]); U.cF.value.set(GOLD[1]); U.au.value = full ? 1.3 : 1; U.aR.value = 90; U.aP.value = -99; st.bk.value = need; } hot(ok ? 1 : .2); hers(ok ? 0 : 1); st.op.value = 1; st.head.value = reach; st.ember.value = ok ? 0 : 1; U.dim.value = .45; U.ka.value = ok ? .8 : .2; U.kb.value = ok ? 0 : .9; s.Pu.hers.value = ok ? 0 : .9; if (ok) { U.t.value = 9; U.R.value = 60; U.lit.value = lucky ? .3 : .7; s.Pu.on.value = .7; scr.core.value = .5; } live(ok ? 'sad' : 'cheer', 0); SFX.cue(cueOf(ok, kind === 'end' && !c.again)); vibrate(ok ? 40 : 20); marks.free = 0; marks.tail = STILL; return new Promise(res => { const f = () => { el && el.removeEventListener('pointerdown', f, true); s.busy = 0; res(); }; el && el.addEventListener('pointerdown', f, true); setTimeout(f, STILL); }); }
+    if (quiet) { die && die.glow && die.glow(lucky ? 'luck' : ok); if (lucky) { U.cA.value.set(GOLD[0]); U.cF.value.set(GOLD[1]); U.au.value = full ? 1.3 : 1; U.aR.value = 90; U.aP.value = -99; } hot(ok ? 1 : .2); hers(ok ? 0 : 1); U.dim.value = .45; U.ka.value = ok ? .8 : .2; U.kb.value = ok ? 0 : .9; s.Pu.hers.value = ok ? 0 : .9; if (ok) { U.t.value = 9; U.R.value = 60; U.lit.value = lucky ? .3 : .7; s.Pu.on.value = .7; scr.core.value = .5; } live(ok ? 'sad' : 'cheer', 0); SFX.cue(cueOf(ok, kind === 'end' && !c.again)); vibrate(ok ? 40 : 20); marks.free = 0; marks.tail = STILL; return new Promise(res => { const f = () => { el && el.removeEventListener('pointerdown', f, true); s.busy = 0; res(); }; el && el.addEventListener('pointerdown', f, true); setTimeout(f, STILL); }); }
 
     return new Promise(res => {
       const t0 = performance.now(); let over = false, fired = 0, phase = 'run', tEnd = 1e9, hold = c.again ? .42 : .14; const key = (t, f) => s.keys.push([t, f]);
@@ -630,39 +630,39 @@ const WIN = (() => {
       s.tick = (now, dt) => { const t = now - t0; if (over) s.keys.length = 0; while (s.keys.length && s.keys[0][0] <= t) s.keys.shift()[1]();
         const al = s.alive, hd = head(t);
         if (lucky && t < tFree) { /* 先输掉：光走不了几格就灭。然后它那颗的光倒着流回来，流到你那颗里变成金的 */
-          const d0 = sm(0, 260, t), out0 = sm(tHead, tFlip, t), f = clamp((t - tFlip) / Q.pull, 0, 1), pull = f * f * (1.6 - .6 * f), got = sm(tPull, tPull + 90, t), G = s.gold; st.op.value = d0 * (1 - .75 * got); st.head.value = hd * (1 - out0); st.bk.value = need * pull; st.bright.value = .55 + .75 * sm(0, .1, f); U.dim.value = (.6 + .1 * out0 + .12 * got) * d0;
+          const d0 = sm(0, 260, t), out0 = sm(tHead, tFlip, t), f = clamp((t - tFlip) / Q.pull, 0, 1), pull = f * f * (1.6 - .6 * f), got = sm(tPull, tPull + 90, t), G = s.gold; U.dim.value = (.6 + .1 * out0 + .12 * got) * d0;
           U.ka.value = .2 * (1 - out0) + .62 * pull * (1 - .55 * got); scr.core.value = .16 * (1 - out0) + .62 * pull * (1 - .35 * got); hot(.12 * (1 - out0) + .8 * pull); const mineOf = 1 - pull; U.kb.value = .72 * mineOf; s.Pu.hers.value = .85 * mineOf; if (f < 1) hers(.6 * mineOf + .02); else hers(0);
           if (t >= tFlip && phase === 'run') { phase = 'pull'; U.cA.value.copy(G[2]); U.cF.value.copy(G[3]); die && die.glow && die.glow('luck'); s.zt = ZOOM.lucky * (full ? 1.05 : 1); { const a = die && die.at && die.at(); if (a) s.focus = [a.x / X.W() * 2 - 1, 1 - a.y / X.H() * 2]; } marks.flip = Math.round(t); }
           if (f > 0 && f < 1) { const n1 = Math.floor(need * pull); if (n1 > lastHead) { lastHead = n1; if (t - tick0 > 40) { tick0 = t; vibrate(5); } } }
           if (got && !fired) { fired = 1; vibrate(8); if (X.G.t < 3) X.puff(s.rv[0], s.rv[2], 1, HERS, .4); } return; }
         if (t < tFree) { /* 收：只剩两颗骰子和中间那条路 */
-          const u = sm(0, Math.max(200, tHead * .8), t), dead = ok ? sm(tHead, tHead + 70, t) : 0; st.op.value = sm(0, 120, t); U.dim.value = (.5 + .12 * u + (tier === 'crit' ? .1 : 0) + .1 * dead) * u; U.ka.value = (.26 + .3 * (hd / need)) * (1 - .72 * dead); U.kb.value = .5 * u * (1 - dead); s.Pu.hers.value = .55 * u * (1 - dead); scr.core.value = (.3 + .3 * hd / need) * (1 - .62 * dead); hot((.35 + .3 * hd / need) * (1 - .55 * dead)); if (dead < 1) hers((.6 + .1 * Math.sin(t / 60)) * (1 - dead)); else hers(0);
-          let h2 = hd; if (!ok && t > tHead && Q.last) { const k = (t - tHead) / Q.reach; h2 = reach + .62 * Math.sin(Math.min(1, k * 1.25) * Math.PI / 2) * (1 - sm(.8, 1, k)) + .05 * Math.sin(t / 18) * (k < .85 ? 1 : 0); st.tot.value = 99; } st.head.value = h2; if (Math.floor(hd) > lastHead) { lastHead = Math.floor(hd); if (t - tick0 > 55 || Q.last && reach - lastHead < 2) { tick0 = t; vibrate(reach - lastHead < 2 && Q.last ? 9 : 4); } }
+          const u = sm(0, Math.max(200, tHead * .8), t), dead = ok ? sm(tHead, tHead + 70, t) : 0; U.dim.value = (.5 + .12 * u + (tier === 'crit' ? .1 : 0) + .1 * dead) * u; U.ka.value = (.26 + .3 * (hd / need)) * (1 - .72 * dead); U.kb.value = .5 * u * (1 - dead); s.Pu.hers.value = .55 * u * (1 - dead); scr.core.value = (.3 + .3 * hd / need) * (1 - .62 * dead); hot((.35 + .3 * hd / need) * (1 - .55 * dead)); if (dead < 1) hers((.6 + .1 * Math.sin(t / 60)) * (1 - dead)); else hers(0);
+          if (Math.floor(hd) > lastHead) { lastHead = Math.floor(hd); if (t - tick0 > 55 || Q.last && reach - lastHead < 2) { tick0 = t; vibrate(reach - lastHead < 2 && Q.last ? 9 : 4); } }
           if (dead && !fired) { fired = 1; vibrate(6); X.squash(-.7); if (X.G.t < 3) X.puff(s.rv[0], s.rv[2], 1, HERS, .4); if (tier === 'crit') s.zt = ZOOM.crit * 1.03; }
-          if (ok) st.bright.value = 1 - .8 * dead; soft(dt); return; }
+           soft(dt); return; }
         if (ok) { /* 放 */
           if (phase === 'run' || phase === 'pull') { phase = 'free'; if (!lucky && die && die.glow) die.glow(true); hers(0); s.kick = 0; dust(s, loud); SFX.cue(cueOf(true, kind === 'end' || lucky)); vibrate(lucky ? [30, 30, 60, 30, 90] : tier === 'crit' ? [50, 40, 40, 40, 110] : tier === 'edge' ? [70, 40, 40] : [45]); marks.freeAt = Math.round(t); }
-          const f = t - tFree; if (f < Q.stop) { U.dim.value = .78; scr.rim.value = .25; scr.core.value = 1.35 * loud; U.ka.value = 1; hot(1); st.op.value = .6; return; }
+          const f = t - tFree; if (f < Q.stop) { U.dim.value = .78; scr.rim.value = .25; scr.core.value = 1.35 * loud; U.ka.value = 1; hot(1); return; }
           if (phase === 'free') { phase = 'go'; s.zt = 1; s.vz = -2.4 * loud; s.kick = -.02 * loud; }
           const g = f - Q.stop, e = g / 1000, w = Math.pow(g / SPREAD, 2.2); U.t.value = e; U.R.value = Math.min(FAR * 1.7, FAR * w * (tier === 'big' ? 1.35 : 1)); const life = Math.exp(-Math.max(0, e - .35) * .85), keep = .4 + .6 * life; U.lit.value = clamp(loud, .7, 1.1) * keep; U.dim.value = .72 * (1 - .55 * sm(.3, 1.6, e)) * al; s.Pu.on.value = sm(tPet / 1000 - .03, tPet / 1000 + .05, e) * keep * loud; s.Pu.hers.value = 0; U.kb.value = 0;
-          scr.core.value = ((s.L.k ? .5 : .5 - .24 * sm(.25, .9, e)) + 1.15 * Math.exp(-e * 6)) * loud * al; scr.rim.value = sm(.05, .34, e); scr.veil.value = .8 * loud * Math.exp(-Math.pow((e - .13) / .1, 2)) * al; U.ka.value = (.55 + .45 * life) * al; hot(.8 + .2 * life + .05 * Math.sin(now / 260)); st.op.value = Math.max(0, .6 - e * 4); U.lit.value *= al < 1 ? al : 1;
+          scr.core.value = ((s.L.k ? .5 : .5 - .24 * sm(.25, .9, e)) + 1.15 * Math.exp(-e * 6)) * loud * al; scr.rim.value = sm(.05, .34, e); scr.veil.value = .8 * loud * Math.exp(-Math.pow((e - .13) / .1, 2)) * al; U.ka.value = (.55 + .45 * life) * al; hot(.8 + .2 * life + .05 * Math.sin(now / 260)); U.lit.value *= al < 1 ? al : 1;
           if (lucky) { /* 地还是暗的，金在缝里走。满幸运：再来一道，铺得更远，天边也暖起来 */
             const q = sm(.5, 1.7, e); U.lit.value *= full ? .3 : .16; U.dim.value = (.74 + .12 * s.pale - .2 * q * (1 - .8 * s.pale)) * al; U.au.value = (full ? 1.5 : 1.12) * (1 - .22 * q) * al; U.aR.value = (full ? 118 : 74) * (1 - Math.exp(-e * 2.3)) + 2; U.aP.value = full && e > .5 ? 100 * (1 - Math.exp(-(e - .5) * 2.1)) : -99; if (full && e > .5 && !s.two) { s.two = 1; s.kick = -.012; vibrate(26); X.squash(-2.4); } }
           if (tier === 'crit') { scr.beams.value = e; U.glo.value = sm(0, .06, e) * (1 - sm(1.1, 2.7, e) * .72) * al; scr.spin.value = e * .16 + .3; if (e > .62 && !s.two) { s.two = 1; s.kick = -.014; vibrate(30); X.squash(-3); } }
           if (s.dust) { s.dust.material.uniforms.t.value = e; s.dust.material.uniforms.amp.value = loud * al * (lucky && s.L.k === 2 ? .45 * Math.exp(-e * .9) : 1); if (lucky) s.dust.material.uniforms.cF = U.cF; }
           slide(1.7 * loud * out((g - tPet) / 260) * (1 - .35 * sm(.9, 1.5, e))); }
         else { /* 退 */
-          if (phase === 'run') { phase = 'ebb'; die && die.glow && die.glow(false); st.tot.value = total; s.zt = 1; SFX.cue(cueOf(false, kind === 'end' && !c.again)); vibrate(16); marks.freeAt = Math.round(t); }
-          const u = clamp((t - tFree) / Q.ebb, 0, 1), b = 1 - sm(0, 1, u); st.head.value = reach * (c.again ? hold + (1 - hold) * b : b); st.ember.value = sm(.1, .8, u); const wm = s.warm ? sm(0, 500, now - s.warm) : 0, br = .5 + .5 * Math.sin(now / 420);
+          if (phase === 'run') { phase = 'ebb'; die && die.glow && die.glow(false); s.zt = 1; SFX.cue(cueOf(false, kind === 'end' && !c.again)); vibrate(16); marks.freeAt = Math.round(t); }
+          const u = clamp((t - tFree) / Q.ebb, 0, 1), b = 1 - sm(0, 1, u); const wm = s.warm ? sm(0, 500, now - s.warm) : 0, br = .5 + .5 * Math.sin(now / 420);
           U.ka.value = (.12 + .42 * b + (c.again ? .16 * br * (1 - b) : 0) + .5 * wm) * al; scr.core.value = (.12 + .3 * b + (c.again ? .1 * br : 0) + .3 * wm) * al; hot(hold + (.55 - hold) * b + (c.again ? .1 * br : 0) + .5 * wm); hers(.7 + .3 * u); U.kb.value = .5 + .45 * sm(.2, 1, u) + .25 * wm; s.Pu.hers.value = .55 + .4 * sm(.2, 1, u);
-          U.dim.value = (.62 - .34 * sm(.3, 1, u) - .1 * wm) * (al < 1 ? al : 1); if (s.walk) wk = Math.min(1, wk + dt * 2.1); if (mine && kind === 'end' && wk) { const k = sm(0, 1, wk) * 3.4 * (.25 + 1.5 * room); const R = X.rt(), o = (right ? -1 : 1) * k * .3, u = room * sm(0, 1, wk); if (body && room) { const q = nudge(u); body.position.x = q[0]; body.position.z = q[1]; } st.op.value = Math.max(0, 1 - 1.3 * sm(0, 1, wk)); X.pos[0] = pet0[0] - away[0] * k + R[0] * o; X.pos[1] = pet0[1] - away[1] * k + R[1] * o; } }
+          U.dim.value = (.62 - .34 * sm(.3, 1, u) - .1 * wm) * (al < 1 ? al : 1); if (s.walk) wk = Math.min(1, wk + dt * 2.1); if (mine && kind === 'end' && wk) { const k = sm(0, 1, wk) * 3.4 * (.25 + 1.5 * room); const R = X.rt(), o = (right ? -1 : 1) * k * .3, u = room * sm(0, 1, wk); if (body && room) { const q = nudge(u); body.position.x = q[0]; body.position.z = q[1]; } X.pos[0] = pet0[0] - away[0] * k + R[0] * o; X.pos[1] = pet0[1] - away[1] * k + R[1] * o; } }
         soft(dt); clear(); if (t >= tEnd) fin();
         /* 又掷了：把上一把的痕迹收掉 */
         const cu = DICE.cur && DICE.cur.st; if (over && (cu === 'wait' || cu === 'roll')) leave(); }; });
   }
   const cueOf = (ok, end) => ok ? end ? 'win' : 'pass' : end ? 'end' : 'fail';
   /* 收场：300 毫秒里把暗的、亮的都收掉，然后撒手。阿蓬、骰子、镜头都还给叫它的人 */
-  function leave(ms) { const s = S; if (!s || !s.live) return Promise.resolve(); if (s.bye) return s.bye; const u = s.U, q = [s.solid, u.dim, u.au, u.ka, u.kb, u.lit, u.glo, s.scr.core, s.scr.veil, s.Pu.on, s.Pu.hers, ...(s.steps ? [s.steps.material.uniforms.op] : []), ...(s.dust ? [s.dust.material.uniforms.amp] : [])], v = q.map(x => x.value), t0 = performance.now(), T = DICE.still() ? 1 : ms || 300; s.keys = []; s.flip = 0; s.sag = 0; s.shiver = 0; s.zt = 1;
+  function leave(ms) { const s = S; if (!s || !s.live) return Promise.resolve(); if (s.bye) return s.bye; const u = s.U, q = [s.solid, u.dim, u.au, u.ka, u.kb, u.lit, u.glo, s.scr.core, s.scr.veil, s.Pu.on, s.Pu.hers, ...(s.dust ? [s.dust.material.uniforms.amp] : [])], v = q.map(x => x.value), t0 = performance.now(), T = DICE.still() ? 1 : ms || 300; s.keys = []; s.flip = 0; s.sag = 0; s.shiver = 0; s.zt = 1;
     return s.bye = new Promise(res => { const end = () => { s.free(); res(); }; s.tick = now => { const k = 1 - sm(0, T, now - t0); q.forEach((x, i) => { x.value = v[i] * k; }); if (s.ink) s.ink.forEach(o => o[0].value.copy(o[1]).lerp(o[2], k)); if (now - t0 >= T) s.tick = null, Promise.resolve().then(end); }; setTimeout(end, T + 400); }); }
   const API = {play, leave, TIME, TAIL, last: null, get stage() { return S; }};
   return API;
@@ -781,14 +781,14 @@ const DICE = (() => {
         if (kind === 'end' && !still()) { later(330, () => { vibrate(45); SFX.play('knock', {v: .6}); X.puff(X.pos[0], X.pos[1], 7); X.squash(-9); rival && rival.hop && rival.hop(12); foe(1); later(420, () => foe(.8)); }); } else foe(.8);
         if (o.from) later(kind === 'end' ? 420 : 0, () => arrive(o.from)); else later(BEAT.ready[kind], ready);
         const dot = () => { const d = h('i', {class: 'dz__dot'}); d.innerHTML = D20; pm.append(d); return d; };
-        function arrive(r) { const c = X.proj(K.home[0], K.r, K.home[1]), d = dot(), s = Math.max(.1, r.w / 140), x0 = r.x + r.w / 2, y0 = r.y + r.w / 2; pose.eye = () => d._x || x0;
-          tween(BEAT.fly, u => { const e = u * u * (3 - 2 * u), x = d._x = x0 + (c.x - x0) * e, y = y0 + (c.y - y0) * e - Math.sin(u * Math.PI) * 74, z = s + (1 - s) * u * u; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${u * u * 380}deg)`; }, () => { d.remove(); if (!X.toy) return; K.show(); SFX.play('die', {v: .9}); SFX.play('knock', {v: .4}); vibrate(kind === 'end' ? 26 : 12); flinch(kind === 'end' ? 1 : .6); later(BEAT.ready[kind], ready); }); }
-        let cue = null; const arrow = () => { cue = X.cue('up', () => X.toy && !held && me.st === 'wait' ? X.V(K.pos.x, K.pos.y + 2.6, K.pos.z) : null); };
+        function arrive(r) { const c = K.at(), d = dot(), s = Math.max(.1, r.w / 140), x0 = r.x + r.w / 2, y0 = r.y + r.w / 2; pose.eye = () => d._x || x0;
+          tween(BEAT.fly, u => { const e = u * u * (3 - 2 * u), x = d._x = x0 + (c.x - x0) * e, y = y0 + (c.y - y0) * e - Math.sin(u * Math.PI) * 74, z = s + (K.size - s) * u * u; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${u * u * 380}deg)`; }, () => { d.remove(); if (!X.toy) return; K.show(); SFX.play('die', {v: .9}); SFX.play('knock', {v: .4}); vibrate(kind === 'end' ? 26 : 12); flinch(kind === 'end' ? 1 : .6); later(BEAT.ready[kind], ready); }); }
+        let cue = null; const arrow = () => { cue = X.cue('up', () => X.toy && !held && me.st === 'wait' ? X.V(K.pos.x, K.body.mid[1] + 2.6 * K.size, K.pos.z) : null); };
         function ready() { if (me.st !== 'in') return; me.st = 'wait'; rush = 0; taunt = now() + 2000; say(kind === 'end' ? o.sayEnd || SAY.end : o.say, 0); raw('talk', 1300); arrow(); if (!o.first) turn(ST().luck, 460); act.replaceChildren(btn('掷', () => cast(), 'sr')); }
 
         /* ---------- 拎起、甩出去 ---------- */
         const at = p => { const x = clamp((p.x - X.W() / 2) * D / X.f(), -px(150, D), px(150, D)), y = clamp(9.6 - (p.y - hz) * D / X.f(), K.r, 9); return [X.ahead(D, x), y]; };
-        const mine = p => { const c = K.at ? K.at() : X.proj(K.pos.x, K.pos.y, K.pos.z); return Math.hypot(p.x - c.x, p.y - c.y) < 96; };
+        const mine = p => [K.at(), X.proj(K.pos.x, K.pos.y, K.pos.z)].some(c => Math.hypot(p.x - c.x, p.y - c.y) < 96);   // 画小了，能按的地方不跟着小：原来那一圈照旧，再加上画着的这一圈
         const grab = p => { held = {l: p, h: [[p.x, p.y, now()]], mv: 0, p}; charge = 0; if (K.grab) K.grab(); else X.toy.run = 0; say(''); a.set('idle'); seen = ''; watch(); step(HOME[0] - 1.6, HOME[1], 4); pose.sq = -.06; vibrate(10); SFX.cue('grab'); };
         g.down = p => { if (me.st === 'ask' && mine(p)) return again(p); if (me.st === 'wait') { if (!held && mine(p)) grab(p); return; } if (me.st === 'roll' || me.st === 'sum' || o.after && me.st === 'done') hurry(); };
         g.move = p => { if (!held) return; const m = Math.hypot(p.x - held.p.x, p.y - held.p.y); K.spin(p.x - held.p.x, p.y - held.p.y); held.mv += m; charge = Math.min(1.1, charge + m / 620); if (held.mv > (held.tk || 40)) { held.tk = held.mv + 46; SFX.play('die', {v: .16, rate: 1.25}); vibrate(3); flinch(.18); } held.p = p; held.h.push([p.x, p.y, now()]); if (held.h.length > 6) held.h.shift(); };
