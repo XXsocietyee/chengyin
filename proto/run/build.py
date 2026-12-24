@@ -1,6 +1,8 @@
 """在 join-1222/run 里跑 python3 build.py → site/index.html + site/q.js + site/run-*.js。宠物模式原文件不改，只在后面接上题和掷骰。"""
 import os,re,shutil
 J=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));r=lambda p:open(os.path.join(J,p)).read();has=lambda p:os.path.exists(os.path.join(J,p))
+# 场景图（scene.js、scene.json、scene.css）跟着 skin.js、stage.css 一起进来：单独一行，和别组改的那几行长的不打架
+_r=r;r=lambda p:(('const SCENE_DATA='+_r('run/src/scene.json').replace('\n','')+';\n'+_r('run/src/scene.js')) if p=='run/src/skin.js' else '')+_r(p)+(_r('run/src/scene.css') if p=='run/src/stage.css' else '')
 import sys
 FIN=('core','stamp','map','keep','seal','pass','tally','morph-paper','morph-stardust','morph-survival','morph-cyber','wallet','draw','dream','dream-a','dream-b','dream-c','dream-c-any','dream-d','dream-e','fly-stardust','fly-paper','fly-survival','fly-cyber','in-stardust','in-cyber','in-paper','in-survival','book','book-stardust','book-cyber','book-survival','book-hand','badge','sticker','kcard','rmap','join');FJ=('core','stamp','land','land-paper','land-stardust','land-survival','land-cyber','map','keep','seal','tally','pass','wallet','morph','morph-paper','morph-stardust','morph-survival','morph-cyber','draw','hook','desk','dream','dream-a','dream-b','dream-c','dream-c-any','dream-d','dream-e','fly-stardust','fly-paper','fly-survival','fly-cyber','in-stardust','hole-a','in-cyber','in-paper','in-survival','in-wire','badge','sticker','peel','book-time','book-bg','book-hand','book','book-stardust','book-cyber','book-survival','kcard','rmap','sheet')
 ONE=sys.argv[1] if len(sys.argv)>1 else None;OUT='run/w/'+ONE if ONE else 'run/site'

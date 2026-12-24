@@ -381,6 +381,10 @@ html.only{overflow:hidden}.only body{background:#0a0a0c}.only .twp,.only .twb,.o
 #ph .scr.sky.cin .cin-h{opacity:0!important;transition:none!important}
 /* 整页出来时天色和页头一起慢慢亮 */
 #ph .scr.sky.cin-bg>:is(canvas.world,.world--city),#ph .scr.sky:not(.cin)>:is(canvas.world,.world--city){transition:opacity 1.7s cubic-bezier(.4,0,.6,1)!important}
+/* 末世白：地是真的雾天，字换成浅色的。星尘白是浅底，照旧深字 */
+#ph[data-look="survival"][data-pal="white"]{--bg:#2E3134;--bg-rgb:46,49,52;--ink:#FFFFFF;--ink-rgb:255,255,255;--mute:#E2E5E8;--acc:#FFB08A;--acc-rgb:255,176,138;--acc2:#B9C2C9;--card:#3B3F43;--popc:#474B50;--ctl:#50555A;--dim:#E4E7EA;--glass:rgba(255,255,255,.1);--line:rgba(255,255,255,.18);--light:0}
+/* 原来飘在画面前后的雪、尘、雨是照旧底画的，盖在真地上像噪点；有图的不要 */
+#ph:is([data-look="survival"],[data-look="cyber"],[data-look="stardust"]:not([data-pal="xmas"])) .fxl{display:none!important}
 /* 引导和输赢的大字：都站在屏幕最下面那一块，同一个位置换字 */
 .dz__how{display:flex;align-items:center;justify-content:center;gap:12px;height:84px;font-size:34px;line-height:1;animation:dzhow .36s cubic-bezier(.2,.8,.3,1) both}.dz__how b{font-weight:700;white-space:nowrap}.dz__how svg{flex:none;width:48px;height:48px;margin-left:-8px;overflow:visible;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.dz__how g{transform-origin:22px 40px}.dz__how .a{opacity:0;stroke-width:2.6}
 .dz__how.go g{animation:dzph 1.2s ease-in-out .3s}.dz__how.go .a{animation:dzpa 1.2s linear .3s}
