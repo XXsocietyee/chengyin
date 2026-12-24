@@ -95,7 +95,7 @@ test('做题时宠物身上没有接手的一块，气泡只有能点的时候�
 /* ---------- 手机的 Skyline：骰子那几层不许被故事页盖住、不许被裁没（12-24 真机） ---------- */
 const layers = require('./layers.js'), parse2 = require('../story/lib/wxml.js').parse;
 test('playrun 的组件里没有 fixed：它会跳到页面根上比层级，骰子整层就看不见了', () => {
-  layers.walk(C, /\.(wxss|wxml)$/).forEach((f) => assert.ok(!/position\s*:\s*fixed/.test(fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '')), path.relative(X, f) + ' 用了 fixed，改 absolute'));
+  [C, BOOK].flatMap((d) => layers.walk(d, /\.(wxss|wxml)$/)).forEach((f) => assert.ok(!/position\s*:\s*fixed/.test(fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '')), path.relative(X, f) + ' 用了 fixed，改 absolute'));
 });
 test('playrun 里没有「外层没高度、里面全是绝对定位」：它在手机上会把里面裁没', () => {
   [path.join(X, 'pages/playrun'), BOOK].flatMap((d) => layers.walk(d, /\.wxml$/)).forEach((f) => assert.deepEqual(layers.scan(f), [], path.relative(X, f)));
@@ -123,7 +123,7 @@ const L = []; (function go(list, up) { list.forEach((n) => { if (!n.tag) return;
 const has = (n, c) => layers.bare(n.attrs.class).split(/\s+/).includes(c), named = (c) => L.filter((x) => has(x.n, c));
 const fixed = (n) => last(layers.declOf(n, PCSS), 'position') === 'fixed';
 test('故事页里掷骰的层：名单上的都在，新加的层要写进名单', () => {
-  const list = ROOT.concat(TOP, IN, FLOW), all = new Set(L.flatMap((x) => layers.bare(x.n.attrs.class).split(/\s+/)).filter((c) => /^dice-/.test(c)));
+  const list = ROOT.concat(TOP, IN, FLOW), all = new Set(L.flatMap((x) => String(x.n.attrs.class || '').split(/[\s'"{}?:]+/)).filter((c) => /^dice-/.test(c)));
   assert.deepEqual([...all].sort(), list.concat('dice-ic').sort());   // 最后一个是里面的小图，不是层
 });
 test('故事页里掷骰的层：里面的东西不会被裁没', () => {

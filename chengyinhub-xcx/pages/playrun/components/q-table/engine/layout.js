@@ -2,10 +2,10 @@
 // 证据表排版。纯函数，单位是页面像素。measure(字, 字号, 重) → 宽。
 // 上面几条规则，下面一张表：表头不动，行放不下时在表里上下拖。
 const { wrap } = require('../../q-choice/engine/type.js');
+const { lead: edge } = require('../../q-kit/lead.js');
 
 const SIDE = 12;        // 表离屏幕边
 const PAD = 13;         // 表的里边距
-const LEAD = 44;        // 开了掷骰的，第一列的字离屏边这么远：从字上往右划，安卓不会当成返回
 const GAP = 9;          // 两列之间
 const ROW = 44;         // 一行至少这么高，手指点得准
 const CHIPS = 38;       // 规则收成一排编号时多高
@@ -31,7 +31,7 @@ function columns(o, z, wide) {
 function layout(o) {
   const x = SIDE;
   const w = o.W - SIDE * 2;
-  const lead = o.dice === false ? PAD : LEAD - x;
+  const lead = o.dice === false ? PAD : edge(o.W, o.dice, true) - x;   // 开了掷骰的，从第一列的字上往右划，安卓不会当成返回
   const wide = w - PAD - lead;
   const rz = o.W < 350 ? 13 : 14;
   const rlh = Math.round(rz * 1.5);

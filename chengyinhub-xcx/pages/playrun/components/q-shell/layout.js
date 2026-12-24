@@ -42,10 +42,11 @@ const BELOW = { choice: 47, order: 24, spell: 46, match: 46, image: 50, sorting:
 const SLIM = { choice: 60, spell: 56, match: 56, sorting: 60 };
 const OWN = { order: 38, image: 8, sorting: 10 };        // 组件自己又往下加的那一段
 const below = (f, kind) => (f.w < 390 && SLIM[kind]) || BELOW[kind] || 8 + MSG;
+const TRAY = 34;   // 开了掷骰的选字：字块最后一排离底边（安全区以上）至少这么多。组件自己又往上收 2
 /** 给题组件的那块地方。qh = 题面真正占的高 */
-function area(f, qh, kind) {
+function area(f, qh, kind, dice) {
   // peak：选图答对后推近的那张最高到哪，和回复里的成品图同高，收场不再动一下。连线的底边照原型，离屏底 32
-  return { w: f.w, h: f.h, top: Math.ceil(f.qTop + Math.min(qh, f.qMax) + below(f, kind)), bottom: kind === 'match' ? f.h - f.matchFoot : f.bottom, peak: f.readTop, dpr: f.dpr };
+  return { w: f.w, h: f.h, top: Math.ceil(f.qTop + Math.min(qh, f.qMax) + below(f, kind)), bottom: kind === 'match' ? f.h - f.matchFoot : kind === 'spell' && dice ? Math.min(f.bottom, f.h - f.safe - TRAY + 2) : f.bottom, peak: f.readTop, dpr: f.dpr };
 }
 /** 整块都归题组件，只让开返回和提示那一行；高的屏再空一点，标题和原型同高（112） */
 const whole = (f) => ({ w: f.w, h: f.h, top: f.wholeTop, bottom: f.bottom, dpr: f.dpr });
@@ -64,7 +65,7 @@ function note(text, f, qh, kind, real, n, box) {
   // 连线：话的下沿再空 20，原型就是这样把整张往下让的；n 是右边几条
   // 网页的连线不铺底：几行就让几行，让完底下不够再把整张缩一点，最小 0.7（kinds/match/kind.js place）
   let gap = 0; if (kind === 'match' && n && f.w >= 390 && rows < 7) {
-    const all = area(f, qh, kind).bottom - see, one = Math.floor(Math.min(126, all / n)), y = see + Math.max(0, (all - n * one) * 0.36); gap = Math.max(0, Math.round(y0 + 30 + rows * LINE - y));
+    const all = area(f, qh, kind).bottom - see, one = box ? box.one : Math.floor(Math.min(126, all / n)), y = box ? box.y : see + Math.max(0, (all - n * one) * 0.36); gap = Math.max(0, Math.round(y0 + 30 + rows * LINE - y));
     const room = f.h - 18 - y - gap; if (rows > 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: rows * LINE, push: gap, zoom: n * one > room ? Math.round(Math.max(0.7, room / (n * one)) * 1000) / 1000 : 1, from: Math.round(y) };
   }
   // 选字：匾真正的上下沿 box 由题组件量好给来。话压不到匾就什么都不动；压到了把匾往下缩（最小 0.7），字块一个都不挪
@@ -114,4 +115,7 @@ function stand(f, textBottom, story) {
 }
 const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
 
-module.exports = { ROW, frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, move, clamp, MSG };
+/** 题的画布照成品图那样挪：整块按图的左上角缩 */
+const tow = (at, m, lag) => `;--qs-ox:${at.x}px;--qs-oy:${at.y}px;--qs-tx:${m.x.toFixed(1)}px;--qs-ty:${m.y.toFixed(1)}px;--qs-tk:${m.k.toFixed(4)};--qs-tl:${lag}ms`;
+
+module.exports = { ROW, tow, frame, stem, tail, note, rowsOf, whole28, area, whole, under, msgTop, read, home, stand, move, clamp, MSG };

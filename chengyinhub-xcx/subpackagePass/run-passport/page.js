@@ -3,6 +3,7 @@
 const SANS = '"CyHei","PingFang SC","Noto Sans SC",sans-serif';
 const TONE = require('./skins/passport.js');
 const mini = require('./lib/core/die-mini.js');
+const { paintTail } = require('./tail.js');
 const { SEAL, random, seedOf } = require('./kit.js');
 const L = 0.045, FULL = 0.91, SMALL = 0.028; // 都是页宽的倍数：左边留多少、一行多长、最小的字
 
@@ -140,6 +141,7 @@ function paint(ctx, { w, h }, face, seal, photos, dice) {
   }
   ctx.fillStyle = TONE.text;
   if (kind === 'stop') { stop(ctx, w, h, face); return; }
+  if (kind === 'tail') { paintTail(ctx, { W: w, H: h }, face.page, !!face.top, TONE.text); return; }
   if (kind === 'items') {
     const all = [...new Set(book.pages.flatMap((p) => [...p.up.stops, ...p.down.stops]))].concat({ name: trip.stops.length ? trip.stops[trip.stops.length - 1].name : '', image: book.line.image }).filter((s) => s.image);
     if (book.items.length || all.length) grid(ctx, w, h, (book.items.length ? book.items : all).slice(0, 12)); else marks(ctx, w, h, trip);

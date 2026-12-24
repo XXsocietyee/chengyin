@@ -25,7 +25,7 @@ page { background: var(--cy-color-bg-page); }
   width: 100vw;
   height: 100vh;
   z-index: 0;
-  animation: ti-bloom var(--cy-motion-slow) var(--cy-ease-out) both;
+  animation: cy-fade-in var(--cy-motion-slow) var(--cy-ease-out) both;
 }
 
 /* 拿不到精选时的加载 / 失败 / 空态 */
@@ -92,10 +92,6 @@ page { background: var(--cy-color-bg-page); }
 .ti--reduced-motion .ti-cta { animation: none !important; }
 .ti--reduced-motion { transition: none !important; }
 
-@keyframes ti-bloom {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
-}
 @keyframes ti-rise {
   0% { opacity: 0; transform: translateY(20rpx); }
   100% { opacity: 1; transform: translateY(0); }

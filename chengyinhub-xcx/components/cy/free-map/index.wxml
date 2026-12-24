@@ -1,5 +1,5 @@
 <view class="fmap-wrap">
-  <map id="fmap" wx:for="{{mapInstances}}" wx:key="generation" class="fmap" data-generation="{{item.generation}}"
+  <map id="fmap" wx:for="{{mapInstances}}" wx:key="generation" class="fmap fmap-tapsurface" data-generation="{{item.generation}}"
        aria-role="img" aria-label="{{accessibilityLabel}}"
        longitude="{{_center.lng}}" latitude="{{_center.lat}}" scale="{{_scale}}"
        markers="{{scene === 'explore' ? mapMarkers : markers}}"
@@ -9,7 +9,7 @@
        enable-zoom="{{interactive}}" enable-scroll="{{interactive}}"
        enable-poi="{{true}}" enable-building="{{tilt3d}}" enable-3D="{{tilt3d}}"
        subkey="{{subkey}}" layer-style="{{layerStyle}}"
-       bindupdated="onUpdated" bindabilitysuccess="onStyleReady" bindmarkertap="onMarkerTap" bindcallouttap="onCalloutTap"
+       bindtap="onMapTap" hover-class="none" bindupdated="onUpdated" bindabilitysuccess="onStyleReady" bindmarkertap="onMarkerTap" bindcallouttap="onCalloutTap"
        bindregionchange="onRegionChange" bindpoitap="onPoiTap">
     <cover-view slot="callout">
       <cover-view wx:for="{{photoCallouts}}" wx:key="id" marker-id="{{item.id}}" class="fmap-photo">

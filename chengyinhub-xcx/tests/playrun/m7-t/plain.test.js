@@ -61,15 +61,24 @@ test('全赢：开局、分点、路上、支线、结尾都按得动，走到�
 
 test('全输：不重掷，认了；遗憾版换字，照样通关', async (t) => {
   const w = await plain({ rolls: [2, 6, 6] }); t.after(() => w.close())
-  await begin(w); await to(w, 'mid'); await press(w, '掷'); assert.deepEqual(names(w), ['重掷', '认了']); await press(w, '认了')
+  await begin(w); await to(w, 'mid'); await press(w, '掷'); assert.deepEqual(names(w), ['再掷', '认了']); await press(w, '认了')
   assert.equal(state(w).mid.final, true); const mid = list(w).find((b) => b.k === 'mid'); assert.equal(mid.word, '没过'); assert.ok(mid.text.includes(state(w).miss)); assert.ok(!list(w).some((b) => b.k === 'side'))
   await to(w, 'end'); await press(w, '掷'); await press(w, '认了'); assert.equal(state(w).ending.version, 'regret'); await finish(w); assert.ok(!paras(w).includes('故事讲完了。'), '遗憾版没换字')
 })
 
-test('重掷：幸运烧光，用第二次的点数', async (t) => {
+test('再掷：花 1 点体力，幸运不动，用第二次的点数', async (t) => {
   const w = await plain({ rolls: [15, 6, 19] }); t.after(() => w.close())
-  await begin(w); await to(w, 'mid'); await press(w, '掷'); await press(w, '重掷')
-  const s = state(w); assert.equal(s.mid.rerolled, true); assert.equal(s.stat.luck, 0); assert.equal(list(w).find((b) => b.k === 'mid').num, String(s.mid.total))
+  await begin(w); await to(w, 'mid'); await press(w, '掷'); const was = state(w).stat; await press(w, '再掷')
+  const s = state(w); assert.equal(s.mid.rerolled, true); assert.deepEqual([s.stat.sta, s.stat.luck], [was.sta - 1, was.luck]); assert.equal(list(w).find((b) => b.k === 'mid').num, String(s.mid.total))
+})
+
+test('体力再掷到 0：按钮换成「恢复」，点一下补 1 点，又能接着再掷；幸运从头到尾没动', async (t) => {
+  const w = await plain({ rolls: [15, ...Array(12).fill(6)] }); t.after(() => w.close())
+  await begin(w); await to(w, 'mid'); await press(w, '掷'); const { sta, luck } = state(w).stat
+  for (let i = 1; i <= sta; i++) { assert.deepEqual(names(w), ['再掷', '认了']); await press(w, '再掷'); assert.equal(state(w).mid.rerolls, i) }
+  assert.equal(state(w).stat.sta, 0); assert.deepEqual(names(w), ['恢复', '认了'])
+  await press(w, '恢复'); assert.equal(state(w).stat.sta, 1); assert.deepEqual(names(w), ['再掷', '认了'])
+  await press(w, '再掷'); assert.equal(state(w).mid.rerolls, sta + 1); assert.equal(state(w).stat.luck, luck); assert.equal(state(w).mid.final, false)
 })
 
 test('归零：下一站前面出「恢复」，点一下就好；两样都归零一样一样来', async (t) => {
@@ -97,7 +106,7 @@ test('登录过期：说登录过期，登回来接着', async (t) => {
 
 test('杀掉重进：正问要不要重掷、结尾没掷、结局没读完，都接得上', async (t) => {
   const a = await plain({ rolls: [15, 6, 18] }); await begin(a); await to(a, 'mid'); await press(a, '掷'); a.close()
-  const b = await plain({ user: a.user, done: a.done, rolls: [18] }); assert.deepEqual(names(b), ['重掷', '认了']); await press(b, '认了'); await to(b, 'end'); b.close()
+  const b = await plain({ user: a.user, done: a.done, rolls: [18] }); assert.deepEqual(names(b), ['再掷', '认了']); await press(b, '认了'); await to(b, 'end'); b.close()
   const c = await open({ user: a.user, done: a.done, pack: dead(), ending: ENDING, rolls: [18] }); await c.enter(); await c.until(() => D(c).lost && names(c).length, '接着结尾'); assert.equal(c.page.finishes, 0, '没掷结尾就去了通关')
   await press(c, '掷'); if (names(c).includes('认了')) await press(c, '认了'); await c.until(() => c.page.data.chapter.ending, '结局'); c.close()
   const d = await open({ user: a.user, done: a.done, pack: dead(), ending: ENDING }); t.after(() => d.close()); await d.enter(); await finish(d)

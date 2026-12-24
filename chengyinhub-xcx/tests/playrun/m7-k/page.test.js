@@ -17,7 +17,7 @@ async function opening(w, held) {
 }
 const kid = (w, n) => w.stage.c.kids[n], spy = (c, log) => { for (const n of ['act', 'say', 'enter', 'tuck']) { const f = c[n]; c[n] = (...a) => { log.push([n, ...a]); return f.apply(c, a) } } }
 /** 这一屏真的画出来的节点（只看故事页自己的 wxml） */
-const drawn = (src, data) => { const out = []; W.walk(W.expand(W.parse(src), { ...data, plim: { head: (l) => l, end: () => true }, img: { one: (x) => x, fit: (x) => x }, lk: { rows: () => [] }, hud: { topBanner: () => '' }, helpHere: { on: () => false }, slines: {}, pfall: {}, ring: { svg: () => '' } }), (n) => { if (n.text != null) { out.push(n.text); return } const at = {}; for (const k in n.at) { const v = typeof n.at[k] === 'string' ? n.at[k].replace(/\s+/g, ' ').trim() : n.at[k]; if (v !== '' && v != null) at[k] = v } out.push(n.tag + JSON.stringify(at)) }); return out }
+const drawn = (src, data) => { const out = []; W.walk(W.expand(W.parse(src), { ...data, plim: { head: (l) => l, end: () => true, go: () => false }, img: { one: (x) => x, fit: (x) => x }, lk: { rows: () => [] }, hud: { topBanner: () => '' }, helpHere: { on: () => false }, slines: {}, pfall: {}, ring: { svg: () => '' } }), (n) => { if (n.text != null) { out.push(n.text); return } const at = {}; for (const k in n.at) { const v = typeof n.at[k] === 'string' ? n.at[k].replace(/\s+/g, ' ').trim() : n.at[k]; if (v !== '' && v != null) at[k] = v } out.push(n.tag + JSON.stringify(at)) }); return out }
 const find = (data, re) => drawn(page, data).filter((s) => re.test(s))
 
 test('没开掷骰：节点、样式、字一个不多一个不少，不取分包、不发请求', async (t) => {
@@ -85,7 +85,7 @@ test('没定位也开得了小游戏：一次都没量到算到了；量到过�
 test('下一站卡片右边：有图才让出位置，只在下一站那张', async () => {
   const w = await open({ rolls: [15] }); await opening(w); const base = { ...w.page.data, sky: false }, n = base.nextNode.nodeId, para = [{ kind: 'game', nodeId: n, text: '甲', go: '去' }, { kind: 'game', nodeId: 1, text: '乙', go: '去' }]; w.close()
   const on = { ...base, chapterParas: para, paraLimit: 99, dice: { ...base.dice, at: n, obj: 'o-gate.webp', what: '大门', room: 'padding-right:104px;' } }
-  assert.equal(find(on, /^image.*dice-obj.*大门/).length, 2, '站点卡一张、章末「去下一站」一张'); assert.equal(find(on, /padding-right:104px/).length, 2)
+  assert.equal(find(on, /^image.*dice-obj.*大门/).length, 1, '站点卡一张；章末那张归罗盘那块'); assert.equal(find(on, /padding-right:104px/).length, 1)
   assert.equal(find({ ...on, dice: base.dice }, /padding-right:104px|dice-obj/).length, 0)
 })
 

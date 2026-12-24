@@ -3,11 +3,12 @@
 // 交了以后：对，没抽的压扁、抽出来的归位撑大；错，抽出来的一起被撞回去，墨晃开又收拢，不说是哪几根。
 const { layout } = require('./type.js');
 const { land, breath, sit, demos } = require('../../q-kit/still.js');
+const { lead } = require('../../q-kit/lead.js');
 const { EDGE, FLAT, WIN_SEC, HOLD_SEC } = require('./model.js');
 
 const OUT = 30;         // 抽出来多远
 const INSET = 10;       // 整卷比单选窄一点，抽出来才有地方去
-const LEFT = 48;        // 字从哪里起
+const LEFT = 48;        // 字从哪里起；开了掷骰的再往里，从字上往右抽不会变成返回
 const SHOW_SEC = 1.7;   // 次数用完、服务器给了答案：摆出来看多久
 
 const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -19,7 +20,8 @@ function createMulti(o) {
   const mat = o.mat === 'cyber' ? 'cyber' : 'paper';
   const still = !!o.reduced;
   const avail = o.bottom - o.top - EDGE * 2;
-  const plan = layout(o.options.map((q) => q.label), avail, o.W, o.measure, false);
+  const left = Math.max(LEFT, lead(o.W, o.dice));
+  const plan = layout(o.options.map((q) => q.label), avail, o.W, o.measure, false, left - LEFT);
   // 矮屏加长字：下面还有按钮，放不下就把每根的上下空收紧，不伸到按钮底下
   if (plan.sum > avail) {
     const text = plan.rows.reduce((s, q) => s + q.h, 0);
@@ -30,8 +32,8 @@ function createMulti(o) {
   const n = o.options.length;
   const grow = Math.max(0, Math.min(avail - plan.sum, plan.sum * 0.42));
   const g = {
-    mat, n, plan, FLAT, EDGE, inset: INSET, left: LEFT, out: OUT,
-    mid: plan.rows.every((q) => q.lines.length < 3 && q.w < 220 && q.lines[0].big),
+    mat, n, plan, FLAT, EDGE, inset: INSET, left, out: OUT,
+    mid: plan.rows.every((q) => q.lines.length < 3 && q.w < 220 && q.lines[0].big && (o.W - q.w) / 2 >= left),
     shown: still ? 1 : 0, breath: 0, glow: 0, dust: 0, spill: 0, stretch: 1, press: 0, one: null, jaw: [0, 0], state: '', over: false,
   };
   let y = o.top + EDGE + (avail - plan.sum - grow) * 0.55;

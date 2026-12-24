@@ -8,7 +8,7 @@ const STATE = '/api/play/check/run/state'
 const SLOW = 8000
 // 掷、再掷、认了：等 35 秒。断网也不马上放弃，隔 2、4、8 秒重读，确实没掷才原样补发（同 core/run-api.js 的 stay）
 const HOLD = 35000, AGAIN = [2000, 4000, 8000]
-const DID = { start: (run) => run.start, roll: (run, p) => run[p.at], reroll: (run, p) => run[p.at] && run[p.at].rerolled, accept: (run, p) => run[p.at] && run[p.at].final }
+const DID = { start: (run) => run.start, roll: (run, p) => run[p.at], reroll: (run, p) => run[p.at] && (p.seq === undefined ? run[p.at].rerolled : run[p.at].rerolls > p.seq), accept: (run, p) => run[p.at] && run[p.at].final }
 /** 这几步的请求自己等多久（毫秒）：默认 12 秒就断，会把还在路上的结果丢掉。别的接口不变 */
 const patient = (url) => (/\/check\/run\/(start|roll|reroll|accept)$/.test(url) ? 60000 : undefined)
 
@@ -16,9 +16,9 @@ const ACTIONS = {
   start: { url: '/api/play/check/run/start', params: (run, pet) => ({ pet }) },
   points: { url: '/api/play/check/run/points', params: (run, p) => ({ hp: p.hp, sta: p.sta, luck: p.luck }) },
   roll: { url: '/api/play/check/run/roll', params: (run, at) => ({ at }) },
-  reroll: { url: '/api/play/check/run/reroll', params: (run, at) => ({ at }) },
+  reroll: { url: '/api/play/check/run/reroll', params: (run, at) => ({ at, ...((run[at] || {}).rerolls === undefined ? {} : { seq: run[at].rerolls }) }) },
   accept: { url: '/api/play/check/run/accept', params: (run, at) => ({ at }) },
-  heal: { url: '/api/play/check/run/heal', params: (run, what) => ({ what, seq: run.heals[what] }) },
+  heal: { url: '/api/play/check/run/heal', params: (run, what, seq, ball) => ({ what, seq: seq !== undefined ? seq : run.heals[what], ...(ball ? { ball } : {}) }) },
   side: { url: '/api/play/check/run/side', params: (run, payload) => ({ seq: run.side.tries, payload: JSON.stringify(payload) }) },
   item: { url: '/api/play/check/run/item', params: (run, what, stop, from) => ({ do: what, stop, ...(from ? { from } : {}) }) },
 }
@@ -120,6 +120,7 @@ const rows = (stat, keys) => keys.map((k) => ({ k, t: NAMES[k] + ' ' + stat[k] }
 const face = (d) => ({ num: String(d.kind === 'start' ? d.n : d.total), word: d.ok ? '过了' : '没过' })
 const lines = (...all) => all.reduce((a, x) => a.concat(String(x || '').split('\n')), []).filter(Boolean)
 const btn = (t, op, arg) => ({ t, op, arg })
+const cure = (run, k) => ((run.healTo || {}).ball ? [k, undefined, 2] : k)   // 按钮版摇不了：点一下补一颗，照合同记 2
 const END = '这回，我可不让你。'   // 作者没写结尾那句，服务器就不给 say.end。抄自 run-duel/engine/beat.js 的 SAY.end
 
 /** 支线的题：只有「选一个」能用按钮答，别的题型不出按钮（支线不做也走得完） */
@@ -136,12 +137,12 @@ function due(run) {
   if (run.phase === 'POINTS') return { where: 'next', ...face(run.start), text: lines(run.clue), rows: rows(run.suggest, ['hp', 'sta', 'luck']), btns: [btn('就这样分', 'points')] }
   if (run.phase === 'ASK') {
     const at = run.end ? 'end' : 'mid'
-    return { where: at, ...face(run[at]), btns: [btn('重掷', 'reroll', at), btn('认了', 'accept', at)] }
+    return { where: at, ...face(run[at]), btns: [run[at].canReroll ? btn('再掷', 'reroll', at) : btn('恢复', 'heal', cure(run, 'sta')), btn('认了', 'accept', at)] }
   }
   if (run.phase === 'DONE') return null
   const quiet = !run.road.over && ((run.place || {}).noBall || []).includes(run.road.now)   // 作者写了去这一站的路上不弹；要掷的时候照样先恢复
   if (run.zero.length && (!quiet || run.canRoll)) {
-    return { where: quiet ? run.canRoll : 'next', rows: rows(run.stat, [run.zero[0]]), btns: [btn('恢复', 'heal', run.zero[0])] }
+    return { where: quiet ? run.canRoll : 'next', rows: rows(run.stat, [run.zero[0]]), btns: [btn('恢复', 'heal', cure(run, run.zero[0]))] }
   }
   if (run.canRoll) return { where: run.canRoll, text: lines(run.say[run.canRoll] || (run.canRoll === 'end' ? END : '')), btns: [btn('掷', 'roll', run.canRoll)] }
   return null
@@ -254,7 +255,7 @@ function methods(req, tools) {
     this._plainDo(b)
   },
   /** 背包里点的：用、丢、装，和归零那一行 */
-  _plainAct(type, d) { if (!this._plain.run) this._freeBagJob(); else if (type === 'item') this._plainDo(btn('', type, [d.do, d.stop, d.from])); else if (type === 'heal-open') this._plainDo(btn('', 'heal', d.zero[0])) },
+  _plainAct(type, d) { if (!this._plain.run) this._freeBagJob(); else if (type === 'item') this._plainDo(btn('', type, [d.do, d.stop, d.from])); else if (type === 'heal-open') this._plainDo(btn('', 'heal', cure(this._plain.run, d.zero[0]))) },
   _plainDo(b) {
     const p = this._plain
     if (p.busy) { this._freeBagJob(); return }
@@ -263,7 +264,7 @@ function methods(req, tools) {
     const arg = b.op === 'start' ? this.data.dice.pet : b.op === 'points' ? p.run.suggest : b.arg
     this._plainBusy(true)
     const job = b.op === 'read' ? this._plainRead() : (DID[b.op] ? this._plainRoll(b.op, ACTIONS[b.op].params(p.run, ...[].concat(arg))) : this._plainAsk(ACTIONS[b.op].url, 'POST', ACTIONS[b.op].params(p.run, ...[].concat(arg))))
-    tap.wait(this, 'plain', job, (r) => r.why === 'slow' || r.why === 'net')
+    tap.wait(this, 'plain', job, (r) => r.why === 'slow' || r.why === 'net', !!DID[b.op])
     job.then((r) => {
       if (p !== this._plain) return null
       if (!r.why || b.op === 'read') return null

@@ -18,6 +18,6 @@ module.exports = {
     } catch (e) { /* 老基础库没有：不打闪，别的照动 */ }
   },
   stop(c, sels) {
-    sels.forEach((sel) => { try { if (c._lit && c._lit[sel]) c._lit[sel].value = 0; else if (c.clearAnimation) c.clearAnimation(sel, { opacity: true }); } catch (e) { /* 节点已经没了 */ } });
+    sels.forEach((sel) => { try { if (c._lit && c._lit[sel]) c._lit[sel].value = 0; else if (c.renderer !== 'skyline' && c.clearAnimation) c.clearAnimation(sel, { opacity: true }); } catch (e) { /* 节点已经没了 */ } });
   },
 };

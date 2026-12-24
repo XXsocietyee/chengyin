@@ -55,10 +55,10 @@ function createPet(o) {
   const shift = (p, dx, dy) => ({ ...p, x: p.x + dx * p.s, y: p.y + dy * p.s });
   /* 恢复球那一场站大一点：格子 160 宽，离右 8，离底 18（网页 run.css 的 .bb__p） */
   const home = () => (o.mode === 'ball' ? seat(9.2, 18, 16 / 15) : seat(-6, 10, .9));
-  /* 收起来：往右推 92，绕右下角歪 16 度 */
+  /* 收起来：往右推 80，绕右下角歪 16 度，露半个头 */
   function tuckSeat() {
     const p = home(), a = -16 * Math.PI / 180, fx = -CELL.w * .38 * p.s, fy = -LIFT * p.s;
-    return { ...p, x: p.x - fx + fx * Math.cos(a) - fy * Math.sin(a) + 92 * p.s, y: p.y - fy + fx * Math.sin(a) + fy * Math.cos(a), r: -16 };
+    return { ...p, x: p.x - fx + fx * Math.cos(a) - fy * Math.sin(a) + 80 * p.s, y: p.y - fy + fx * Math.sin(a) + fy * Math.cos(a), r: -16 };
   }
   const floor = () => { const h = home(); return { w: W, h: H, hor: h.y - 150, foot: h.y, tall: TALL * h.s }; };
   const ground = q => { const g = toScreen(floor(), q); return { x: g.x, y: g.y, s: g.tall / TALL, r: 0 }; };
@@ -88,8 +88,11 @@ function createPet(o) {
   function turn() { if (!bub || !bub.rest) return false; bub.text = bub.rest; bub.rest = ''; lay(); hold(); return true; }
   function hush(cut) { cancel('say'); cancel('nudge'); onTap = null; if (bub || cut) { bub = null; o.onView({ line: '', nudge: '', more: false, cut: !!cut }); } }
   function speak(text, ms, x) {
-    hush(); if (!text || tucked || away) return 0; bub = { text: petLine(text, o.pet), rest: '', ms: ms || 2800, tap: !!(x && x.onTap), at: x && x.at, box: x && x.box, place: (x && x.place) || (quiz ? 'side' : 'head'), skip: x && x.onSkip }; onTap = (x && x.onTap) || null; lay(); hold(); return late();
+    hush(); if (text && tucked && !quiz && !away) glint(); if (!text || tucked || away) return 0; bub = { text: petLine(text, o.pet), rest: '', ms: ms || 2800, tap: !!(x && x.onTap), at: x && x.at, box: x && x.box, place: (x && x.place) || (quiz ? 'side' : 'head'), skip: x && x.onSkip }; onTap = (x && x.onTap) || null; lay(); hold(); return late();
   }
+  /* 收着的时候有话说：不说，边上亮一下。离上一下不到六秒就算了 */
+  let lit = -1e4;
+  function glint() { if (now() - lit < 6000) return; lit = now(); o.onView({ lit: true }); if (!reduced) body.play(jump(5), 520); after('lit', 900, () => o.onView({ lit: false })); }
   /* 等着被点：自己先动一下，五秒没人点再动一下，就这两次；减弱动态时改成一圈不动的亮边 */
   function show(first) {
     let n = 0; const beat = () => { if (reduced) return o.onView({ nudge: 'still' }); nudge ^= 1; o.onView({ nudge: nudge ? 'a' : 'b' }); body.play(jump(8), 520); if (++n < 2) after('nudge', AGAIN, beat); };
@@ -148,8 +151,8 @@ function createPet(o) {
   function bad(x) {
     x = x || {}; const p = promise('quiz'); cancel('quiz'); used = now(); unspin(); tug = null;
     if (tucked || (x.hp != null && x.hp < 1)) { if (scene === 'bad') gone(); settle('quiz', false); return p; }
-    const mute = x.line === '', text = x.line || (x.hint ? line('hint') : x.hp === 1 ? line('one') : line('bad')), hold = x.hint ? 7000 : read(text) + 500;
-    const say = () => { if (mute) { hush(); return 0; } const more = speak(!x.hint && x.hp === 1 ? line('one') : text, x.hint ? hold - 300 : hold - 500, { at: up, box: x.bub, onTap: x.hint ? take : null, onSkip: x.hint ? null : () => { cancel('quiz'); back(); } }); if (x.hint) show(700); return more; };
+    const mute = x.line === '', text = x.hint ? x.line || line('hint') : !mute && o.mood && x.hp && o.mood(x.hp) || (x.hp === 1 ? line(o.mood ? 'bad' : 'one') : x.line || line('bad')), hold = x.hint ? 7000 : read(text) + 500;
+    const say = () => { if (mute) { hush(); return 0; } const more = speak(text, x.hint ? hold - 300 : hold - 500, { at: up, box: x.bub, onTap: x.hint ? take : null, onSkip: x.hint ? null : () => { cancel('quiz'); back(); } }); if (x.hint) show(700); return more; };
     if (!quiz) { actor.act('sad', 2600); const ms = x.hint ? 6000 : 2800; const more = speak(mute ? '' : text, ms, x.hint ? { onTap: () => { o.emit('act', { type: 'pet.hint' }); cancel('quiz'); settle('quiz', true); } } : null); if (x.hint) show(700); after('quiz', ms + more, () => settle('quiz', true)); return p; }
     const by = x.by == null ? .9 : x.by, sp = seat(x.right == null ? 4 : x.right, x.bottom || 0, by), sl = x.slide || {}, side = sl.x || 0, face = H - (o.safe || 0) - 6 + TALL * by * sizeOf(o.pet).top * .54, up0 = shift(sp, 0, sl.up == null ? 46 : sl.up), up = mute ? up0 : { ...up0, y: Math.min(up0.y, face) }, down = shift(sp, side, sl.down == null ? (side ? sl.up || 0 : 170) : sl.down), rise = sl.ms || 500, how = sl.ease || 'up';
     const back = () => { hush(); go(down, side ? 450 : 420, 'down'); scene = 'back'; after('quiz', reduced ? 0 : side ? 460 : 430, () => { park(); settle('quiz', true); }); };
@@ -185,7 +188,7 @@ function createPet(o) {
   const pace = (side, d, leave) => (side === 'bottom' ? (leave ? 420 : 500) : side === 'left' ? Math.max(1400, Math.min(2200, d * 5)) : leave ? 1200 : 1400);
   function enter(x) {
     const side = (x && x.from) || 'right', p = promise('move'), h = quiz ? seat(4, 0, .9) : home(), a = outside(h, side), ms = pace(side, Math.abs(h.x - a.x)); cancel('move'); cancel('quiz'); settle('quiz', false); hush();
-    if (tucked) { tucked = false; o.onView({ tucked }); } used = now(); away = false; scene = 'in';
+    if (tucked) { tucked = false; o.onView({ tucked, lit: false }); } used = now(); away = false; scene = 'in';
     const end = () => { if (quiz) actor.act('idle'); else { actor.act('poke', 1200); speak(line('on')); } o.emit('done', {}); settle('move', true); };
     if (reduced) { go(h, 0); end(); return p; }
     const how = side === 'left' ? 'walkr' : side === 'bottom' ? 'idle' : 'walk'; go(a, 0); actor.rest(); actor.act(how);
@@ -198,7 +201,7 @@ function createPet(o) {
     if (side !== 'bottom') actor.act(side === 'left' ? 'walk' : 'walkr'); go(b, ms, side === 'bottom' ? 'down' : 'linear'); after('move', ms, end); return p;
   }
   function tuck(on) {
-    on = !!on; if (quiz || on === tucked) return; halt(); cancel('quiz'); settle('quiz', false); hush(); used = now(); tucked = on; o.onView({ tucked });
+    on = !!on; if (quiz || on === tucked) return; halt(); cancel('quiz'); settle('quiz', false); hush(); used = now(); tucked = on; cancel('lit'); o.onView({ tucked, lit: false }); if (o.onTuck) o.onTuck(on);
     if (away) { away = false; actor.act('idle'); } go(on ? tuckSeat() : home(), 450, 'tuck');
   }
 
@@ -222,6 +225,8 @@ function createPet(o) {
     say(text, x) { used = now(); speak(text, x && x.ms, x && x.tap ? { onTap: () => o.emit('act', { type: 'pet.say.tap' }) } : null); },
     hop(n) { const up = 10 + Math.min(n == null ? 1 : n, 4) * 6; body.play([{ at: 0 }, { at: .18, sx: 1.06, sy: .92 }, { at: .5, up: up / TALL, sx: .96, sy: 1.05 }, { at: .82, sx: 1.05, sy: .94 }, { at: 1 }], 520); },
     shade(q) { const n = v => Math.max(0, Math.min(1, v || 0)); tint = { dark: n(q && q.dark), rim: n(q && q.rim), color: (q && q.color) || LIGHT }; },
+    /* HP 只剩 1：坐低一点，抬眼看顶上那颗心（待机第 7 帧） */
+    low(on) { body.low(on); actor.stare(on ? 7 : 0); },
     squash: v => body.squash(v), lean: v => body.lean(v),
     /* 每帧一次。返回给 painter 的东西；key 没变就不用画 */
     step() {

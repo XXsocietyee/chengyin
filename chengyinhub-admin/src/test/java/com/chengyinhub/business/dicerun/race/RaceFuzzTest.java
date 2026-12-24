@@ -162,7 +162,7 @@ class RaceFuzzTest {
             int now = road.path("now").asInt();
             for (String at : new String[]{"mid", "end"}) {
                 if (at.equals(seen.path("canRoll").asText())) for (int i = 0; i < 4; i++) can.add(act("roll", "at", at));
-                if (seen.path(at).path("canReroll").asBoolean()) { can.add(act("reroll", "at", at)); can.add(act("reroll", "at", at)); can.add(act("accept", "at", at)); }
+                if (seen.path(at).path("canReroll").asBoolean()) { for (int i = 0; i < 2; i++) can.add(act("reroll", "at", at, "seq", seen.path(at).path("rerolls").asInt())); can.add(act("accept", "at", at)); }
             }
             JsonNode heals = seen.path("heals");
             for (JsonNode zero : seen.path("zero")) can.add(act("heal", "what", zero.asText(), "seq", heals.path(zero.asText()).asInt()));
@@ -190,7 +190,7 @@ class RaceFuzzTest {
             String at = choice.nextBoolean() ? "mid" : "end";
             switch (choice.nextInt(11)) {
                 case 0: return act("roll", "at", at);
-                case 1: return act("reroll", "at", at);
+                case 1: return act("reroll", "at", at, "seq", choice.nextInt(3));
                 case 2: return act("accept", "at", at);
                 case 3: return act("heal", "what", new String[]{"hp", "sta", "all"}[choice.nextInt(3)], "seq", choice.nextInt(4));
                 case 4: return act("deed", "stop", choice.nextInt(RaceTheme.STOPS + 2));

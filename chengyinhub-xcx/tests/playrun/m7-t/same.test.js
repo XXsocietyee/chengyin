@@ -15,7 +15,7 @@ test('路径、错误码、提示的字一样', () => {
 
 test('每个动作交的字段一样', () => {
   assert.ok(runs.length >= 10, '样例没读到')
-  const args = { start: ['mian'], points: [{ hp: 5, sta: 6, luck: 4, 多的: 1 }], roll: ['mid', 'end'], reroll: ['mid', 'end'], accept: ['mid', 'end'], heal: ['hp', 'sta'], side: [{ optionId: 'a' }], item: [['use', 1], ['take', 2, 'ask']] }
+  const args = { start: ['mian'], points: [{ hp: 5, sta: 6, luck: 4, 多的: 1 }], roll: ['mid', 'end'], reroll: ['mid', 'end'], accept: ['mid', 'end'], heal: ['hp', 'sta', ['sta', undefined, 2]], side: [{ optionId: 'a' }], item: [['use', 1], ['take', 2, 'ask']] }
   assert.deepEqual(Object.keys(args).sort(), Object.keys(plain.ACTIONS).sort(), '新加的动作没比')
   let n = 0
   runs.forEach(([name, run]) => Object.keys(args).forEach((k) => args[k].forEach((a) => { if (k === 'side' && !run.side) return; n += 1; assert.deepEqual(plain.ACTIONS[k].params(run, ...[].concat(a)), contract.ACTIONS[k].params(run, ...[].concat(a)), name + ' ' + k) })))

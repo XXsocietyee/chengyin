@@ -5,11 +5,13 @@
 const { clamp, mix, smooth } = require('../q-kit/u.js');
 const { SMALL } = require('../q-kit/break.js');
 const { breath, demos } = require('../q-kit/still.js');
+const { lead } = require('../q-kit/lead.js');
 const { sheet, strips, pathOf, lenAt, sigOf, curve } = require('./layout.js');
 
 const PULL = 32; // 手拉多远裂开一条
 const AUTO = 300; // 手松开以后自己接着裂，px/秒（原型读屏按钮那条路的速度）
 const TUG = { first: 1.5, again: 4, sec: 1.3, most: 2, open: { paper: 1.9, survival: 1.9, stardust: 2.9, cyber: 2 }, out: 12 }; // 划完没撕：手停多久示范、隔多久再来、一次多长、最多几次、裂开几条、往外退几像素
+const GO = 0.7; // 开了掷骰的：划完松手停这么久还没动，自己裂开交上去；这当中手再按下来就接着改
 const BANK = 440; // 等结果时手多拉的那一截，结果到了再补上的速度
 const AIR = { paper: [9, 0], survival: [5, 5], stardust: [0, 0], cyber: [0, 0] }; // 两半裂开后各退多少
 const EASE = curve(0.25, 0.1, 0.25, 1); // CSS 的 ease
@@ -49,9 +51,21 @@ function createModel(o) {
   const band = (r) => [r.y0 - 7, r.y1 + 5];
   const inner = W / 2 - 24;
   // side：-1 线走左边（句子归右），1 线走右边（句子归左）
-  const push = (r, sd) => sd * -Math.max(0, Math.min(62, inner - 17 - r.w / 2));
+  const push = (r, sd) => sd * -Math.max(0, Math.min(62, inner - (G && G.L.edge || 17) - r.w / 2));
   const lim = (r, sd) => r.cx + sd * (r.w / 2 + 13) + push(r, sd);
   const lane = (r, sd) => (sd < 0 ? (24 + lim(r, sd)) / 2 + 8 : (W - 24 + lim(r, sd)) / 2 - 8);
+  // 划到一半松手：线头亮着等人接着划。停在离屏边太近的地方，就顺着空当往里收一点，再往另一边划不会变成返回
+  const side = lead(W, o.dice);
+  function park() {
+    if (!side || G.full) return;
+    const w = G.raw, R = rows(), i = R.findIndex((r) => w[1] >= band(r)[0] && w[1] <= r.y1 + 6);
+    const at = i < 0 ? w[0] : R[i].ux, x = Math.max(side, Math.min(W - side, at));
+    if (x === at || i === R.length - 1) return;   // 最后一条旁边只剩往下，不用收
+    if (i >= 0) w[1] = Math.min(R[i].y1 + 6, R[i + 1].y0 - 8);
+    w[0] = x;
+    G.parked = true;
+    G.dirty = true;
+  }
   const lineTop = () => (G.lock ? rows()[G.lock - 1].y1 + 8 : G.L.top + G.L.hh);
   const lastRound = () => G.round >= data.bins.length - 2;
   const asks = () => data.step || lastRound();
@@ -69,12 +83,12 @@ function createModel(o) {
   function build(k, now) {
     const left = data.items.filter((q) => !placed[q.id]);
     const names = [data.bins[k].label, data.bins.slice(k + 1).map((b) => b.label).join('\n')];
-    const L = sheet({ measure, W, face, look, names, items: left, top: head(), bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
+    const L = sheet({ measure, W, H: area.h, dice: o.dice, face, look, names, items: left, top: head(), bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
     const tip = [L.mid, L.top + L.hh];
     G = {
       L, W, now, born: now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,
       tip: tip.slice(), raw: tip.slice(), dot: tip.slice(), dotR: 0,
-      dl: [0, 0], dr: [0, 0], I: rm ? 1 : 0, out: 0, leave: null, swap: null, under: 0, k: 0, k0: 0, dk: 0, tug: 0, glow: 0, fy: L.top - 40, fs: 0,
+      dl: [0, 0], dr: [0, 0], I: rm ? 1 : 0, out: 0, leave: null, swap: null, under: 0, k: 0, k0: 0, dk: 0, tug: 0, go: 0, glow: 0, fy: L.top - 40, fs: 0,
       W1: 0, gold: 0, reach: 0, strain: 0, jam: -1, gap: 0, scroll: 0, zoom: 1, grab: 1, far: 0,
       asked: false, askT: 0, breath: 0, verdict: null, bank: 0, demo: null, len: 1, maxLen: 0, path: null, paths: null, dirty: true, fresh: true,
     };
@@ -91,6 +105,7 @@ function createModel(o) {
   // 直接把线摆成这样；读屏按钮、改一条、重来都走这里
   function setLine(sides, now) {
     const R = rows();
+    G.parked = false;
     let end = -1;
     R.forEach((r, i) => {
       if (r.side !== sides[i]) r.tb = G.now;
@@ -108,6 +123,7 @@ function createModel(o) {
     G.full = R.every((r) => r.side);
     if (end >= 0) G.raw = [R[end].ux, G.full ? R[end].y1 + 12 : Math.min(R[end].y1 + 6, R[end + 1].y0 - 8)];
     G.ph = G.full ? 'pull' : 'draw';
+    park();
     if (now) G.tip = G.full ? [mix(G.raw[0], G.L.mid, 0.3), G.L.bot + 12] : G.raw.slice();
     G.dirty = true;
   }
@@ -175,12 +191,14 @@ function createModel(o) {
   // p 是组件里的位置；纸比屏幕长时纸会自己走，所以量距离时加上 scroll
   function down(p) {
     if (!G || G.dn || (G.ph !== 'draw' && G.ph !== 'pull')) return false;
+    G.go = 0;
     shows.touch();
     wake();
     undemo();
     calm();
     const y = p[1] + G.scroll;
     const near = (d) => Math.hypot(p[0] - G.tip[0], y - Math.min(G.tip[1], d ? G.L.bot : 1e6)) < (d ? 56 : 110);
+    G.parked = false;
     G.dn = { p, s: p, far: 0, mode: G.ph, near: near(false), edit: G.ph === 'pull' && !G.asked && G.k - G.k0 < 0.9 && near(true) };
     G.far = 0;
     G.grab = p[0] < sideX(y) ? -1 : 1;
@@ -235,7 +253,11 @@ function createModel(o) {
     G.dn = null;
     const end = rows()[rows().length - 1];
     if (!cut && G.ph === 'draw' && end.side && G.raw[1] > (end.y0 + end.y1) / 2) feed(0, 99);
-    if (G.ph === 'draw' && G.full) G.ph = 'pull';
+    if (G.ph === 'draw' && G.full) {
+      G.ph = 'pull';
+      if (!cut && o.dice !== false && q.mode === 'draw') G.go = G.now + GO;
+    }
+    if (G.ph === 'draw') park();
     if (G.ph === 'pull' && G.strain > 0.3) stuck();
     emit('rows');
     kick();
@@ -627,7 +649,11 @@ function createModel(o) {
       G.dirty = true;
     }
     playDemo(dt, now);
-    if (tug(now)) act = true;
+    if (G.go) {
+      act = true;
+      if (G.ph !== 'pull' || G.asked || G.off) G.go = 0;
+      else if (now >= G.go) { G.go = 0; pull(PULL * 0.6); }
+    } else if (tug(now)) act = true;
     G.dk = G.tug * (TUG.open[look] || 2);
 
     // 绷着等：过不去第一条，也看不出对错；拉到哪停在哪，等久了只有明暗
@@ -663,7 +689,7 @@ function createModel(o) {
     }
     R.forEach((r) => {
       const b = band(r);
-      if (r.side && w[1] >= b[0] && w[1] <= b[1] + 2.5) tx = r.ux; // 多一点：刚过这一条就停手时，线头还贴着线
+      if (r.side && !G.parked && w[1] >= b[0] && w[1] <= b[1] + 2.5) tx = r.ux; // 多一点：刚过这一条就停手时，线头还贴着线
       const { off, gx } = r;
       mv(r, 'off', push(r, r.side) - r.side * TUG.out * G.tug * clamp((G.fy - r.y0) / 60 + 0.5), e2);
       if (r.side) {

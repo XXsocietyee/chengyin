@@ -1,0 +1,115 @@
+'use strict'
+// 一站只有一个入口：正文最后一句后面那一格空位（#nextSeat）。罗盘卡（dice-next.js）落在里面；它出不来的站，空位里自己放一张。两张都叫 goStop。
+// 只有 dice.on 时才写，没开掷骰的不会走到这里。和罗盘卡约好的几样在 data.dice：
+//   seat   { id, name, h 多高, see 看不看得见, own 自己放那一张, map 有坐标, addr }   null = 没有下一站
+//   gate   空位整格在屏上、这一章的字也写完了        seatH  卡多高，罗盘卡写
+//   going  { id, state }：sent 刚点、wait 0.6 秒还没回、late 8 秒没回或者没发出去；null 没在等      beat 三个点亮到第几个
+const { station } = require('./dice-next.js')
+const { PENDING_KINDS } = require('./story-tap.js')
+const H = 88, OWN = 196        // 卡没量出来以前；自己放的那一张带两颗按钮，换成罗盘卡时按它占过的高留着
+const LOOK = 100, WAIT = 600, LATE = 8000, REST = 3   // 隔这么久看一眼；连着几眼什么都没在路上，就是被拦下了
+const BEAT = 320
+const str = (v) => (v == null ? '' : String(v))
+const same = (a, b) => a != null && b != null && String(a) === String(b)
+const placed = (n) => !!(Number(n.lat) && Number(n.lng))
+
+/** 接下来去哪一站。branch 分支路线，往哪走只有服务器知道。laid：刚做完、服务器还没回话的那一站，nextNode 还停在它上面，往后找一站 */
+function nextStop(d, laid, branch) {
+  const next = d.nextNode, ch = d.chapter || {}, nodes = d.nodes || [], last = (d.chapterParas || []).filter((p) => !p.seat).pop()
+  if (!next || d.allDone || d.isPreview || d.isMock || ch.ending || ch.opening || !last) return null
+  const i = nodes.findIndex((n) => same(n.nodeId, next.nodeId)), to = laid && same(laid, next.nodeId) || nodes[i] && nodes[i].done && !branch ? nodes.slice(i + 1).find((n) => !n.done) : nodes[i]
+  if (!to || to.done || !to.name) return null
+  return PENDING_KINDS.includes(last.kind) && !last.done && !(last.kind === 'game' && same(last.nodeId, to.nodeId)) ? null : to   // 正文停在这一站自己那一块，也从空位进
+}
+/** 空位只增不减：正文没接长以前，矮了、没有下一站了都照原来的高占着，只是看不见。正文停在最底下时突然变矮，真机会卡死 */
+function lay(was, to, want, sign) {
+  const old = was && was.sign === sign ? was : null, own = old && old.own && !(to && to.own) ? OWN : 0
+  if (to) return Object.assign({}, to, { see: true, sign, h: Math.max(want, own, old ? old.h : 0) })
+  return old ? Object.assign({}, old, { see: false, own: false, h: Math.max(old.h, own) }) : null
+}
+
+const methods = {
+  /* ---------- 空位 ---------- */
+  _seatLay() {
+    const d = this.data, x = d.dice
+    if (!x || !x.on || this._playDisposed) return
+    const laid = (this._quizLaid || {}).id, to = this._chapterTrailNext || this._chapterReadCursor ? null : nextStop(d, laid, (this._routeState || {}).routeMode === 'BRANCH_GRAPH')
+    const sign = [(d.chapter || {}).id, (d.chapterPrior || []).length, (d.chapterParas || []).filter((p) => !p.seat).length].join()
+    const mine = to && { id: to.nodeId, name: String(to.name), addr: String(to.address || ''), map: placed(to), own: !x.seatH || !station(Object.assign({}, d, { nextNode: to })) }
+    const seat = lay(x.seat, mine, x.seatH || H, sign)
+    this._diceSet({ seat })
+    if (!seat) { this._seatOff(); return }
+    if (!this._seatIO && typeof this.createIntersectionObserver === 'function') {
+      const io = this._seatIO = this.createIntersectionObserver({ thresholds: [0, 0.5, 0.99, 1] })
+      io.relativeToViewport().observe('#nextSeat', (r) => { if (this._seatIO !== io) return; this._seatIn = !!r && r.intersectionRatio >= 0.99; this._seatGate() })
+    }
+    this._seatGate()
+  },
+  /** 整格在屏上、服务器认的下一站就是它、字也都写完了，罗盘卡才好落进来 */
+  _seatGate() {
+    clearTimeout(this._seatT)
+    const d = this.data, x = d.dice, s = x && x.seat, last = (d.chapterParas || []).filter((p) => !p.seat).pop() || {}
+    if (!x || !x.on || this._playDisposed) return
+    const near = !!(this._seatIn && s && s.see && same((d.nextNode || {}).nodeId, s.id))
+    const wrote = !this._landWait && !(d.chapterParas.length > d.paraLimit) && last.in !== false && Date.now() >= (this._penFree || 0)
+    this._diceSet({ gate: near && wrote })
+    if (near && !wrote) this._seatT = setTimeout(() => this._seatGate(), LOOK)
+  },
+  _seatOff() {
+    clearTimeout(this._seatT)
+    if (this._seatIO) { try { this._seatIO.disconnect() } catch (e) { /* 已经断开 */ } }
+    this._seatIO = null; this._seatIn = false
+    this._diceSet({ gate: false })
+  },
+  _seatGo() { const s = this.data.dice.seat; if (s) this.goStop(s.id) },
+  /** 只打开地图带路 */
+  _seatNav() {
+    const s = this.data.dice.seat, n = s && (this.data.nodes || []).find((x) => same(x.nodeId, s.id))
+    if (n && placed(n)) wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: n.name || '', address: n.address || '', scale: 17 })
+  },
+
+  /* ---------- 点了「到了」 ---------- */
+  /** 卡上「到了」「我到了」都叫它。定位和距离还是 _startAsk 那一道关，过了直接开题。true = 接住了；正在进的时候再叫是 false */
+  goStop(nodeId) {
+    if (this._going) this._goLook(this._going)   // 上一次已经进去了、做完了的，先收掉
+    const d = this.data, id = str(nodeId), now = this._going, n = (d.nodes || []).find((x) => same(x.nodeId, id))
+    if (!d.dice || !d.dice.on || this._playDisposed || now && now.state !== 'late' && (d.dice.going || this._goAsking()) || !n || n.done || (this._quizLaid || {}).id === id) return false
+    const acts = this._acts || {}, g = this._going = { id, at: Date.now(), state: '', ran: false, rest: 0, old: [acts['task' + id], acts.arrive] }
+    clearInterval(this._goT)
+    this._goSay(g, 'sent')
+    this._goT = setInterval(() => this._goLook(g), LOOK)
+    this._goRun(g)
+    return true
+  },
+  _goSay(g, state) {
+    if (g.state !== state) { g.state = state; this._diceSet({ going: { id: g.id, state } }) }
+    if (state === 'wait' && !this.data.reducedMotion) this._diceSet({ beat: Math.floor((Date.now() - g.at) / BEAT) % 3 })
+  },
+  /** 走原来章末那一下的路。上一站服务器还没回话的，等它回来 */
+  _goRun(g) {
+    if (g.ran || !same((this.data.nextNode || {}).nodeId, g.id)) return
+    g.ran = true
+    Promise.resolve(this.continueChapterStory()).catch(() => {})
+  },
+  _goLook(g) {
+    if (this._going !== g) return
+    const d = this.data, a = d.advancedPlay || {}, acts = this._acts || {}
+    if (this._playDisposed || this._themeHidden || !d.dice.on || a.show && same((a.node || {}).nodeId, g.id) || d.screen === 'gamePlay' || (d.nodes || []).some((n) => n.done && same(n.nodeId, g.id))) { this._goEnd(); return }
+    if (this._goAsking()) { g.asked = true; if (d.dice.going) this._diceSet({ going: null }); return }   // 正问着玩家：不是在等服务器
+    this._goRun(g)
+    const mine = [['task' + g.id, 0], ['arrive', 1]].map(([k, i]) => (acts[k] && acts[k] !== g.old[i] ? { k, a: acts[k] } : null)).filter(Boolean)
+    const lost = mine.some(({ k, a: j }) => j.over && (d.act || {})[k] === 'again')
+    const busy = !g.ran || mine.some(({ a: j }) => !j.over) || this._chapterContinuing || this._arrivalWriteInFlight || this._locationRequesting || this._fixing || this._startCmd === g.id
+    if (g.asked && busy) { g.asked = false; g.at = Date.now(); g.state = ''; this._goSay(g, 'sent') }   // 问完了，接着等
+    const t = Date.now() - g.at
+    if (!g.asked && (lost || t >= LATE || d.netOff)) { this._goSay(g, 'late'); return }
+    if (busy) g.rest = 0; else if ((g.rest += 1) >= REST) { this._goEnd(); return }   // 被拦下、说过原因了
+    if (!g.asked && t >= WAIT) this._goSay(g, 'wait')
+  },
+  _goAsking() { const c = this.selectComponent && this.selectComponent('#cy-modal-host'); return !!(c && c.data && c.data.show || this.data.startModeSheetShow) },
+  _goEnd() { clearInterval(this._goT); this._going = null; if (this.data.dice && this.data.dice.on) this._diceSet({ going: null }) },
+  /** 等着的时候按钮自己会说，别处不再弹一句 */
+  _goMute(nodeId) { return !!this._going && this._going.id === str(nodeId) },
+}
+
+module.exports = { methods, nextStop, lay }

@@ -28,11 +28,12 @@ function melt() {
 const MASK = { soft: () => mask(135, ramp(135, 0, 35, 40)), flat: () => '', melt: () => mask(160, melt()) }
 const pct = (v) => +(v * 100).toFixed(3) + '%'
 /** 每扇窗的静态样式:b 不动的外框,w 窗(一开始推到框外),c 图(和底下那张同样大小、同样位置)。没接上驱动时就停在框外 */
-function wins(look) {
+function wins(look, fit) {   // fit:图和框一样大,不裁不挪;不然图高 132%,上下各藏 16%
+  const over = fit ? 0 : 0.16, tall = fit ? 1 : 1.32
   const k = edge(look)
-  if (k !== 'slat') { const H = 1 + BAND[k]; return [{ i: 0, b: 'top:0;height:100%', w: 'height:' + pct(H) + ';transform:translateY(' + pct(1 / H) + ');' + MASK[k](), c: 'top:' + pct(-0.16 / H) + ';height:' + pct(1.32 / H) }] }
+  if (k !== 'slat') { const H = 1 + BAND[k]; return [{ i: 0, b: 'top:0;height:100%', w: 'height:' + pct(H) + ';transform:translateY(' + pct(1 / H) + ');' + MASK[k](), c: 'top:' + pct(-over / H) + ';height:' + pct(tall / H) }] }
   // 从下往上数。每条多 1px 压住下一条的顶,免得缝里漏;图的尺寸按多出来的 1px 扣回去
-  return Array.from({ length: SLATS }, (_, i) => { const t = SLATS - 1 - i, top = -0.16 * SLATS - t; return { i, b: 'top:' + pct(t / SLATS) + ';height:calc(' + pct(1 / SLATS) + ' + 1px)', w: 'height:100%;transform:translateY(100%)', c: 'top:calc(' + pct(top) + ' + ' + n2(-top) + 'px);height:calc(' + pct(1.32 * SLATS) + ' - ' + n2(1.32 * SLATS) + 'px)' } })
+  return Array.from({ length: SLATS }, (_, i) => { const t = SLATS - 1 - i, top = -over * SLATS - t; return { i, b: 'top:' + pct(t / SLATS) + ';height:calc(' + pct(1 / SLATS) + ' + 1px)', w: 'height:100%;transform:translateY(100%)', c: 'top:calc(' + pct(top) + ' + ' + n2(-top) + 'px);height:calc(' + pct(tall * SLATS) + ' - ' + n2(tall * SLATS) + 'px)' } })
 }
 /** Skyline 上图的下沿渐隐(WebView 用 index.wxss 里的渐变遮罩) */
 const foot = () => mask(100, ramp(100, 100, 72, 40))

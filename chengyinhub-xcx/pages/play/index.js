@@ -797,6 +797,7 @@ Page({
     if (!node || !node.hasAdvanced || node.done) return;
     const active = this.data.advancedPlay || {};
     if (active.show && active.node && String(active.node.nodeId) === String(node.nodeId)) return;
+    this._quizPics(node);   // 照片题：看得见这一站的卡，图先取好
     const game = this._advancedGameComponent();
     if (game && typeof game.prefetch === 'function') game.prefetch(node);
   },
@@ -1327,7 +1328,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
-    this._diceFree(); this._quizFree();
+    playBoot.left(this); this._diceFree(); this._quizFree();
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
@@ -3918,7 +3919,7 @@ Page({
   },
   /* 罗盘 = 地图切换(2026-09-23 用户裁决,推翻 #1140 的「地图不要了」只针对故事流这一层):
      点开一张真实小地图(这一站 / 下一站 / 我),再点收回故事流。没有带坐标的地点就别开空地图。 */
-  openStoryMap() {
+  openStoryMap() { if (this._diceMapOpen && this._diceMapOpen()) return;
     if (!(this.data.fmNodes || []).some((n) => n && n.lat && n.lng)) {   // 整条路线没坐标:故事留着;只有「等待放行」那一屏照旧收起
       if (this.data.chapterGate.away) this.closeChapterFull();
       return;
@@ -3932,7 +3933,7 @@ Page({
   closeStoryMap() {
     // P-08 第五轮 D:从「等待放行」屏「返回地图」过来的,「回到故事」回到等待屏(仍被挡着),已放行就照常翻转门进章
     if (this.data.chapterGate.show && this.data.chapterGate.away) { this.backToChapterHold(); return; }
-    this.setData({ storyMap: false });
+    this.setData({ storyMap: false }); if (this.data.dice.map) { this.setData({ 'dice.map': null }); this.foldNavMap(); }
   },
   /** P-08 第五轮 D(业主):等待放行屏最底下「返回地图」—— 收起等待屏、打开地图。章节门不撤(仍挂着这一章),
    *  放行由带领轮询接着走 _releaseChapterGate;没有带坐标的地点时 openStoryMap 会退回关故事流,记一笔放行时再打开。 */
@@ -3949,8 +3950,8 @@ Page({
     });
   },
   /** 导航交给微信地图:站内不接管导航(#1140 的口径,退出小程序用外部地图零损失)。 */
-  openNextStopNav() { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
-    const n = this.data.nextNode;
+  openNextStopNav(to) { if (this._navHaptic) this._navHaptic();   // proto-1208 原型 openInMaps vibrate(10)
+    const n = to && to.lat ? to : (this.data.storyMap && this.data.dice.map) || this.data.nextNode;
     if (!n || !n.lat || !n.lng) return;
     wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: n.name || '', address: n.address || '', scale: 17 });
   },
@@ -4411,9 +4412,9 @@ Page({
     if (inlineKit && !kitPlaced && !this._playKitNodeId) items.push({ kind: 'kit', mood: curMood });
     // 存量章节没有块流:检定仍可内嵌;完整块流只在其所属的未完成节点处铺。
     if (inlineCheck && !(blocks && blocks.length)) items.push({ kind: 'journeyCheck', nodeId: check.nodeId, mood: curMood });
-    storyContinuous.sayOnce(items, this._dice && this._dice.after); this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
+    storyContinuous.sayOnce(items); this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
     guardFlowDeadEnd(this, items, !readOnly && cutNode, chap0, (n) => storyGameEntry(n, curMood));   // r17-L03 渲染不变量:截断处流末无站卡也无能点的章末行 ⇒ 补站卡 + 上报一次(utils/story-tap.js)
-    if (holdCover) flowWalk.placeChapterCover(items, Object.assign({ kind: 'cover', text: '', url: String(chap0.cover) }, this._dicePic(chap0)));
+    if (holdCover) flowWalk.placeChapterCover(items, Object.assign({ kind: 'cover', text: '', url: String(chap0.cover) }, this._dicePic(chap0))); this._dicePics(items, chap0.id);
     if (!readOnly && claims.length) this._claimThoughts(claims);
     // 只读回看一屏可读内容都没有(只有封面或空):不开空故事页,交给回看方按走完离开
     if (readOnly && !wasOpen && !items.some((item) => item.kind !== 'cover' && item.kind !== 'divider')) {
@@ -6983,13 +6984,14 @@ Page({
       arrivalRequestId = payload.routeActionId;
       return req('/api/play/arrive', 'POST', payload);
     }, isCurrent))
+      .then((r) => (that._quizSent === String(nodeId) ? that._quizTook(r) : r))   // 掷骰:判对那一刻在后面交的,回话留到点「继续」再办(playrun/story/quiz.js)
       .then((r) => {
         // L01-022:先别放行。成功分支里抛错时,catch 还要能认出这次写入仍是当前这一次。
         if (!isCurrent() || (r && r.obsolete)) return;
         if (r.code == 200 || r.code == '200') {
           committed = true;
           that._resolveRouteAction('arrive', nodeId);
-          that.setData({ arrivalGuard: NO_GUARD });
+          that.setData({ arrivalGuard: NO_GUARD }); that._cardOf = '';   // 收下了：站点卡用不着了，商家日也不出
           that._noteArrivalReading(nodeId, r.data && r.data.arrivalReading);
           // 完整结算回执的 done 是完成计数；只有纯到店回执才进入商家三步条。
           const completedReceipt = r.data && typeof r.data.firstTime === 'boolean' && Number.isInteger(r.data.done) && String(r.data.nodeId) === String(nodeId);
@@ -7029,7 +7031,7 @@ Page({
         if (!isCurrent() || committed || !notSent) return;
         that.recordArrivalNetworkFailure('打卡请求没有送达', { type: 'arrive', nodeId, via });
       }).finally(() => {
-        that._finishRouteWriteContext(context); that._quizLand(nodeId);
+        that._finishRouteWriteContext(context); that._quizLand(nodeId); that._cardBack(nodeId);
       });
   },
   checkin(nodeId, code, source) {
@@ -7103,7 +7105,7 @@ Page({
       this._arrivalUnknown = { kind: attempt.type, nodeId: attempt.nodeId, via: attempt.via };
       return this._readGenericProof(attempt && attempt.nodeId, '打卡结果待确认，请勿重复提交', 'arrive');
     }
-    cyToast(message);
+    if (this._goMute && this._goMute(attempt && attempt.nodeId)) return; cyToast(message);
   },
   /** E-B2:结果待确认时点到达/扫码不能再静默 —— 重复提示并给「核对一次」(原命令回读,不重发) */
   _arrivalUnknownPrompt() {
@@ -7341,7 +7343,7 @@ Page({
     const current = () => scopeCurrent() && this.data.advancedPlay === active
       && active.show && active.node === node && this._advancedGameComponent() === context.component;
     // 玩法作答可能更新路线变量和版本，收尾写入前先读取新的权威版本。
-    if (!this.data.isPreview && !this.data.isMock
+    if (!this.data.isPreview && !this.data.isMock && this._quizSent !== String(node.nodeId)
         && this._routeState
         && (this._routeState.routeMode === 'BRANCH_GRAPH' || this._routeState.sessionId)) {
       if (!(await this.refreshRouteState())) { if (this._advancedReadyIntent === context) this._advancedReadyIntent = null; return; }
@@ -7369,8 +7371,8 @@ Page({
        放行,于是落到老任务页 —— 那屏只写了 vm 1/2/3/4/6,这三个进来只剩一屏
        标题文字、零按钮的死路。 */
       if (node.vm === 0 || node.vm === 5 || node.vm === 8 || node.vm === 9 || node.vm === 10) {
-        if (this._quizCome(node)) return;
-        this.setData({ 'sheet.show': !(this.data.dice || {}).on, sheetOut: false });
+        if (this._quizCome(node) || this._cardLate(node)) return;
+        this.setData({ 'sheet.show': false, sheetOut: false });
         this.onSheetGoTap();
       } else {
         this.startGame();
@@ -8777,10 +8779,10 @@ Page({
   onStoryTap(e) {
     if (this._quizSkip() || (this.data.dice.on && this.openHeroPic(e))) return; if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; } if (this.openHeroPic && this.openHeroPic(e)) return;   // proto-1208 点在章节图上 = 看大图,不翻页
     if (this.data.advancedPlay.show && this.data.playKit.kit && this.data.playKit.readyForBase) { this.continueStoryGame(); return; }
-    const endReady = !(this.data.dice || {}).way && storyEndReady(this.data.chapterParas);
+    const endReady = !(this.data.dice || {}).way && !(this.data.dice || {}).seat && storyEndReady(this.data.chapterParas);
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
       const box = res && res[0];
-      if (!box || !this.data.chapterFull) return;
+      if (!box || !this.data.chapterFull) return; box.scrollHeight = this._tailBare(box.scrollHeight);
       // Skyline type=list 的 scrollHeight 是估值(结局章 40 段估多 500px+),到底了也算不到底 → 同一章、离估计末尾一屏内、隔 300ms 以上再点一下位置没动 = 到底
       const key = (this.data.chapter || {}).id + ':' + Math.round(box.scrollTop), now = Date.now();
       const stuck = key === this._tapKey && now - this._tapAt > 300 && box.scrollTop + 2 * box.height >= box.scrollHeight; this._tapKey = key; this._tapAt = now;
@@ -10296,6 +10298,7 @@ Page({
   },
   /* 第九轮 m2 第 3 项:路线分享卡。真实走过的轨迹优先(首尾各剪 150 米),没有就用完成站的连线;
      单人、队伍、自由探索都一样。路线先在卡上画一遍,再出数字和主题码。不要求分享,也不奖励分享。 */
+  _routeCardReady: () => rcKit(),
   _routeCardModel(city) {
     const ordered = this._reviewOrderedNodes();
     const medals = this.data.finishMedalList || [];

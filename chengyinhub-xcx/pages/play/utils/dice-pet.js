@@ -96,6 +96,7 @@ function faceStyle(pet, url, look) {
 function create(page, put, soon) {
   let cheered = 0   // 刚从题里回来，已经替这一站高兴过了
   let K, lines, last, run, key, closing, tucked, dead, scene = '', first = true, turn = 0, want = false   // want：点了头像，总控这会儿还不能开（成品图在往回飞），记着
+  try { tucked = !!wx.getStorageSync('dice.pet.tuck') } catch (e) { tucked = false }   // 上次收着，这次进来还收着（run-pet 存的）
   const m0 = {}   // 每一站头一次量到有多远，当这一段的全长
   const seen = {}   // 每一站最后一次量到的：定位丢了接着用，不忽然变成到了
   const got = {}   // 这一趟捡到过哪几站的零件。和网页一样只记在手机里，关掉就忘
@@ -106,6 +107,14 @@ function create(page, put, soon) {
   const still = () => page.data.reducedMotion, calm = () => (still() ? 'transition:none' : '')
   const pet = (name, args) => { const c = scene === 'story' && part('#pet'); if (c && c[name]) { last = c; c[name](...args) } }
   const g = guide({ now: Date.now, later, drop, pet, line: (k) => (lines ? lines(k) : '') })
+
+  /** 设置、背包这些浮在宠物模式上面时，它停在那一格；收起来接着走。开关面板的地方很多，所以在宠物模式里每 0.1 秒看一眼 */
+  function watch(mine) {
+    if (mine !== turn) return
+    const c = part('#run-pet-mode'), p = page.data, on = !!(p.pSheet || p.themeBackpackOpen || ['charOv', 'helpPanel', 'journeyRewards'].some((k) => (p[k] || {}).show))
+    if (c && c.freeze) c.freeze(on)
+    later(() => watch(mine), 100)
+  }
 
   const who = () => (run && run.pet) || d().pet
   const setPage = (more) => put({ page: { ...d().page, ...more } })
@@ -145,7 +154,7 @@ function create(page, put, soon) {
   /** 它的画布已经拿走了，用一张不动的图替它淡出：同屏不多开一块画布 */
   function ghost() {
     if (still() || !K) return
-    const s = `background-image:url(${K.art.petArt(who(), 'idle', 'small').url});${tucked ? 'transform:translateX(83px) rotate(-16deg);' : ''}`   // 收着的样子照网页 hands.css:148
+    const s = `background-image:url(${K.art.petArt(who(), 'idle', 'small').url});${tucked ? 'transform:translateX(72px) rotate(-16deg);' : ''}`   // 收着的样子照网页 hands.css:148
     put({ ghost: s }); later(() => put({ ghost: s + 'opacity:0;transition:opacity .25s' }), 34); later(() => put({ ghost: '' }), 400)
   }
   /** 章首的门还盖着、字还在一个个写：等写完它再走进来 */
@@ -175,9 +184,9 @@ function create(page, put, soon) {
     if (scene === 'pet') {
       closing = false
       put({ ...(K && petBar(K.ink.ink(d().look), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
-      fadeIn(0.45); under(turn, 0)
+      fadeIn(0.45); under(turn, 0); watch(turn)
     } else if (was === 'pet') {
-      put({ bar: '', backFx: '', got: null })
+      put({ bar: '', backFx: '' })
       g.skip(1200); later(() => put({ soft: '' }), 400)
     }
     if (scene === 'story') { if (first) put({ fade: calm() || HIDE }); else if (was !== 'ball' && v.scene !== 'quiz') fadeIn(0.3); arrive(turn, 0) } else if (scene !== 'pet') put({ fade: calm() })
@@ -211,10 +220,10 @@ function create(page, put, soon) {
   }
   /** 「获得」和背包的排同一队：宠物模式盖着时挂在它上面这一份，走完清掉（罗盘卡看见它还在就不出来） */
   page._gainOver = (card) => { if (card ? scene !== 'pet' : !page.data.dice.got) return false; put({ got: card }); return true }
-  function take({ stop, part: id }) {
+  function take({ stop, part: id, art }) {
     got[run.sessionId + '-' + stop] = 1
     const n = K && K.things.PN[id]
-    if (n) page._showGains([{ t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0] }])   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
+    if (n) page._showGains([{ t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0], ...(art ? { art } : null) }])   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
     locate()
   }
   /** 「边走边听」：看故事时收成小圆就去左边，别的场面不出来；做题时页面自己把它淡掉（网页 run.css:29） */

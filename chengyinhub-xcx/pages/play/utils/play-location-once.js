@@ -193,16 +193,17 @@ function methods() {
       if (this._playLocationDeclined) { done(); return; }
       if (this._loc && !isStaleFix(this._loc, Date.now(), this._staleFixFailedAt) || typeof wx.getLocation !== 'function') { done(); return; }
       const key = this._sessionKey();
-      cyLoading.show('正在定位');   // routes16 N3:重取期间有反馈,高精度最多等 8 秒
+      this._fixing = true;
+      if (!this._going) cyLoading.show('正在定位');   // routes16 N3:重取期间有反馈,高精度最多等 8 秒。掷骰的卡上自己在等
       wx.getLocation({
         type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000,
         success: (loc) => {
-          cyLoading.hide();
+          cyLoading.hide(); this._fixing = false;
           if (key !== this._sessionKey() || this._playDisposed) return;
           this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
           this._updateNear(); done();
         },
-        fail: () => { cyLoading.hide(); if (key !== this._sessionKey() || this._playDisposed) return; this._staleFixFailedAt = Date.now(); done(); },
+        fail: () => { cyLoading.hide(); this._fixing = false; if (key !== this._sessionKey() || this._playDisposed) return; this._staleFixFailedAt = Date.now(); done(); },
       });
     },
     /** 首站开局前要不要先问定位。2026-11-23 业主「题目已经打开了,「开启定位」才盖在题上」:原来只看「本局有没有完成站」,

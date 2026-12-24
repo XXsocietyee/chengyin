@@ -3,7 +3,8 @@
 // 卡自己怎么画、怎么走在 playrun/components/story-next。和正文末尾那一头约好的几样都在 data.dice：
 //   seatH  卡多高（px），卡一挂上就写          gate   末尾的空位进没进屏，另一头写
 //   going  {id, state}：sent 按下、wait 三个点、late 再试一次，另一头写
-const IDLE = 6000, READ = 3000, SCROLL = 14, DOWN = 24, CALM = 160, FREE = 450, TICK = 100
+const { compassView } = require('./flow-walk.js')
+const IDLE = 6000, SCROLL = 14, CALM = 160, TICK = 100
 const PACE = 80        // 一分钟走多少米（网页 next.js WALK_M）
 const FADE = 160       // 落下来以前，字先淡这么久
 const D0 = 46, GAP = 6 // 罗盘直径；卡离罗盘多远。同组件 move.js
@@ -13,20 +14,23 @@ const FLAGS = ['storyMap', 'sessionToolsOpen', 'showJournal', 'showFinish', 'net
 const same = (a, b) => a != null && b != null && String(a) === String(b)
 const placed = (n) => !!(Number(n.lat) && Number(n.lng))
 
-/** 下一站。没有、不在这一章、在家（一站要走过去的都没有）都是 null */
+/** 下一站。没有、不在这一章都是 null。在家（这一站不用走过去）就写后面第一个要走过去的，ahead：只指路，不算到站 */
 function station(d) {
-  const n = d.nextNode, ch = d.chapter || {}
-  if (!n || d.allDone || d.isPreview || d.isMock || ch.ending || ch.opening || ch.home || n.home) return null
-  const to = (d.nodes || []).find((x) => same(x.nodeId, n.nodeId)) || n
-  if (to.done || !to.name || (to.chapterId != null && ch.id != null && !same(to.chapterId, ch.id)) || (!placed(n) && !to.address)) return null
-  return Object.assign({}, to, { lat: n.lat, lng: n.lng })
+  const n = d.nextNode, ch = d.chapter || {}, all = d.nodes || []
+  if (!n || d.allDone || d.isPreview || d.isMock || ch.ending || ch.opening) return null
+  const i = all.findIndex((x) => same(x.nodeId, n.nodeId)), to = all[i] || n
+  if (to.done || (to.chapterId != null && ch.id != null && !same(to.chapterId, ch.id))) return null
+  if (to.name && (placed(n) || to.address)) return Object.assign({}, to, { lat: n.lat, lng: n.lng })
+  const far = all.slice(i + 1).find((x) => !x.done && x.name && placed(x))
+  return far ? Object.assign({}, far, { ahead: true }) : null
 }
 /** 远、到了、没定位；几分钟 */
 function where(d, n, loc) {
-  const c = d.flowCompass || {}
-  if (c.state === 'here') return { s: 'near', min: 0, needle: null }
+  const c = (n.ahead ? compassView(loc, n, 0) : d.flowCompass) || {}
+  if (n.ahead && (!d.gpsOk || !loc || c.needle == null)) return { s: 'far', min: 0, needle: null }
+  if (c.state === 'here' && !n.ahead) return { s: 'near', min: 0, needle: null }
   if (!d.gpsOk || !loc || !placed(n) || c.needle == null) return { s: 'noloc', min: 0, needle: null }
-  const v = /^([\d.]+)\s*(公里|千米|km|米|m)/i.exec(c.text || d.storyDistText || ''), m = v ? Number(v[1]) * (/公里|千米|km/i.test(v[2]) ? 1000 : 1) : 0
+  const v = /^([\d.]+)\s*(公里|千米|km|米|m)/i.exec(c.text || (n.ahead ? '' : d.storyDistText) || ''), m = v ? Number(v[1]) * (/公里|千米|km/i.test(v[2]) ? 1000 : 1) : 0
   return { s: 'far', min: m ? Math.max(1, Math.ceil(m / PACE)) : 0, needle: c.needle }
 }
 /** 故事页在读、上面什么都没有 */
@@ -39,12 +43,11 @@ const height = (W, two) => (two ? (W < 360 ? 116 : 108) : W < 360 ? 84 : 88)
 /** page 故事页，put 写 dice.* */
 function create(page, put, now) {
   const clock = now || Date.now, W = wx.getWindowInfo().windowWidth
-  let mode = 'dial', st = null, seen = false, moved = false, at = 0, free = 0, touched = 0, last = 0, y0 = 0, top0 = 0, y = 0, calm = 0, back = false, seat = null, asking = false, tried = 0, ate = -1e9, edge = null, spot = null, linked = false, dead = false, landT = 0
+  let mode = 'dial', st = null, seen = false, touched = 0, last = 0, y0 = 0, y = 0, calm = 0, back = false, seat = null, asking = false, tried = 0, ate = -1e9, edge = null, spot = null, linked = false, dead = false, landT = 0, was = ''
   const d = () => page.data
-  const talking = () => { const c = page._diceStage && page._diceStage.selectComponent && page._diceStage.selectComponent('#pet'); return !!(c && c.data && c.data.say) }
-  const calmNow = () => clear(d()) && !page._chEnterPending && !talking()
-  /** 第一段出完了没有 */
-  const wrote = () => { const p = (d().chapterParas || []).find((x) => x && x.kind === 'text'); return !page._firstWait && (!p || p.in !== false) && clock() >= (page._penFree || 0) }
+  const calmNow = () => clear(d()) && !page._chEnterPending
+  /** 同一站换了章也算新的：每章开头都弹一次 */
+  const tag = (n) => (n ? [(d().chapter || {}).id, n.nodeId].join('|') : '')
   const top = () => (spot ? spot.y : d().chrome.contentTop)
   const going = () => { const g = d().dice.going; return g && st && same(g.id, st.nodeId) && ['sent', 'wait', 'late'].includes(g.state) ? g.state : '' }
 
@@ -86,7 +89,7 @@ function create(page, put, now) {
       if (told) return; told = true; clearTimeout(late); asking = false
       const a = r && r[0], b = r && r[1]
       if (dead || !a || !a.width || !(d().dice.gate)) return
-      cb({ x: Math.round(a.left), y: Math.round(a.top * 10) / 10, s: b ? b.scrollTop || 0 : y, max: b && b.scrollHeight ? Math.max(0, b.scrollHeight - b.height) : 0 })
+      cb({ x: Math.round(a.left), y: Math.round(a.top * 10) / 10, s: b ? b.scrollTop || 0 : y, max: b && b.scrollHeight ? Math.max(0, b.scrollHeight - (d().tail || 0) - b.height) : 0 })
     }
     page.createSelectorQuery().select('#nextSeat').boundingClientRect().select('.chfull__scroll').fields({ rect: true, size: true, scrollOffset: true }).exec(got)
   }
@@ -103,33 +106,28 @@ function create(page, put, now) {
   function tick() {
     if (dead || page._playDisposed || page._themeHidden) return
     const n = clock(), next = station(d())
-    if (!same(next && next.nodeId, st && st.nodeId)) {
-      if (st) { calm = n + 1700; back = false }
+    if (tag(next) !== was) {
+      was = tag(next); if (st) { calm = n + (mode === 'dial' ? 0 : 700); back = false }   // 旧的那张先缩回去
       if (mode !== 'dial') { mode = 'dial'; soft(''); edges() }
-      st = next; seen = moved = false; at = n; free = 0; top0 = y; seat = null
+      st = next; seen = false; seat = null
       if (st && d().navMap && page.foldNavMap) page.foldNavMap()
     } else if (next) st = next
     paint()
     if (!st) return
     if (!d().dice.gate) lift()
     if (!calmNow() || n < calm) {
-      free = 0; at = Math.max(at, n - 1200)
       if (mode === 'open') { if (clear(d())) touched = Math.max(touched, n - IDLE + 1500); else shut() }
       return
     }
-    if (!free) free = n
     if (d().dice.gate && mode !== 'end' && n - tried > 500) { tried = n; land() }
     if (mode === 'end' && d().dice.gate && n - tried > 1000 && n - last > CALM) { tried = n; find((q) => { if (mode === 'end' && seat && Math.abs(q.y + q.s - seat.y - seat.s) > 1) { seat = q; paint() } }) }
     if (mode === 'open' && where(d(), st, page._loc).s !== 'near' && n - touched > IDLE) { shut(); return }
-    if (seen || mode !== 'dial' || d().dice.gate) return
-    if (!wrote()) { at = n; return }
-    if (n - free < FREE) return
-    if ((moved && n - last > CALM) || n - at > READ) open()
+    if (!seen && mode === 'dial' && !d().dice.gate) open()
   }
 
   /** 到了、我到了：交给页面的 goStop；还没有它就走 story-stop 的那一条 */
   function here() {
-    if (!st || going() === 'sent' || going() === 'wait') return false
+    if (!st || st.ahead || going() === 'sent' || going() === 'wait') return false
     if (typeof page.goStop === 'function') return page.goStop(st.nodeId) === true
     const w = d().dice.way
     if (page._wayStopTap && w && w.stop && same(w.stop.id, st.nodeId)) page._wayStopTap('stop-arrive'); else page.onStoryDone()
@@ -137,6 +135,7 @@ function create(page, put, now) {
   }
   function leave() {
     if (!st || !placed(st)) return
+    if (st.ahead) { page.openNextStopNav(st); return }
     const w = d().dice.way
     if (where(d(), st, page._loc).s === 'noloc') back = true
     if (page._wayStopTap && w && w.stop && same(w.stop.id, st.nodeId)) page._wayStopTap('stop-how'); else page.openNextStopNav()
@@ -146,7 +145,11 @@ function create(page, put, now) {
     touched = clock()
     if (type === 'next-here') here()
     else if (type === 'next-go') leave()
-    else if (type === 'next-dial') { if (mode === 'dial') open(); else page.openMapPopup() }
+    else if (type === 'next-dial') {
+      if (mode === 'dial' && st && where(d(), st, page._loc).s === 'near') { open(); return }   // 已经到了：先给「到了」那张
+      if (mode === 'open') { mode = 'dial'; edges() }
+      page.onNavTap()   // 罗盘 → 小地图
+    }
     else if (type === 'next-set' && mode === 'end') soft('transition:opacity .22s;')
   }
   const tap = page.onStoryTap
@@ -158,14 +161,14 @@ function create(page, put, now) {
     touch() { if (mode === 'open') { shut(); ate = clock() } },
     scroll(e) {
       y = ((e && e.detail) || {}).scrollTop || 0; last = clock()
-      if (mode === 'open' && Math.abs(y - y0) > SCROLL) shut()
-      if (y > top0 + DOWN) moved = true
+      if (page._following) y0 = y   // 正文自己跟着往下走，不是玩家的手
+      else if (mode === 'open' && Math.abs(y - y0) > SCROLL) shut()
     },
-    locate() { paint() },
+    locate() { paint(); if (page._diceMapSync) page._diceMapSync() },
     /** 页面量好的两头：展开着时上面让到卡底下 */
     edge(e) { edge = e; const t = st ? under() : 0; return t > e.top ? { top: t, bottom: e.bottom } : e },
     get mode() { return mode },
     free() { dead = true; clearInterval(timer); clearTimeout(landT); if (tap) page.onStoryTap = tap },
   }
 }
-module.exports = { create, station, where, clear, height, IDLE, READ }
+module.exports = { PACE, create, station, where, clear, height, IDLE }

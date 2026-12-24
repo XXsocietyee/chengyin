@@ -137,7 +137,7 @@ Component({
       const api = this._api;
       const job = wire.run(api, ask, SLOW);
       // 样子归 act 管，发几次、认不认键归 run-api 管，这里不让它再发
-      if (ask.op !== 'state') act.run(this, ask.op, { mute: true, send: () => job.then((res) => ({ netFail: !res.ok && (res.why === 'slow' || res.why === 'net') })) });
+      if (ask.op !== 'state') act.run(this, ask.op, { mute: true, hold: /^(start|roll|reroll|accept)$/.test(ask.op), send: () => job.then((res) => ({ netFail: !res.ok && (res.why === 'slow' || res.why === 'net') })) });
       job.then((res) => { if (this._api === api) this._go({ type: 'answer', id: ask.id, res }); });
     },
     _paint() {

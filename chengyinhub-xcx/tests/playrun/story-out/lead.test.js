@@ -32,7 +32,7 @@ async function done(t, o) {
   for (let last = -1, calm = 0; calm < 20; calm = s.top === last ? calm + 1 : 0) { last = s.top; await sleep(50) }
   return { w, s }
 }
-const NEXT = '#chapter-game-9002', ends = (s, k, floor) => { const [a, b] = s.seen(k); assert.ok(b <= floor && b > floor - 3, k + ' 的底在 ' + b + '，该在 ' + floor + ' 上面一点'); return a }
+const NEXT = '#nextSeat', ends = (s, k, floor) => { const [a, b] = s.seen(k); assert.ok(b <= floor && b > floor - 3, k + ' 的底在 ' + b + '，该在 ' + floor + ' 上面一点'); return a }
 
 test('短正文：下一站整行露出来，做完那一行还在屏上；飞着的时候不动', async (t) => {
   const { s } = await done(t, { at: { [NEXT]: [2060, 110] } })
@@ -60,7 +60,7 @@ test('有支线：露全的是支线的入口；做完了的支线不算', async
   const b = await done(t, { at: { [NEXT]: [2100, 110], '.sd__go': [1700, 60] }, data: side('done') }); ends(b.s, NEXT, 797)
 })
 const last = (d) => { d.chapterParas = d.chapterParas.filter((p) => p.kind !== 'game') }
-test('要走过去的下一站：地图卡整张露出来，卡下面留的空不算', async (t) => { const { s } = await done(t, { at: { '.st': [2100, 300] }, data: (d) => { last(d); d.dice.way = { stop: { id: 9002 } } } }); ends(s, '.st', 797) })
+test('要走过去的下一站：空位整格露出来，下面留的空不算', async (t) => { const { s } = await done(t, { at: { [NEXT]: [2100, 88] }, data: last }); ends(s, NEXT, 797) })
 test('章末：下一章的名字整个露出来，做完那一行还在；离底还远，不会自己翻章', async (t) => {
   const { s } = await done(t, { at: { '.sd__next': [2060, 65] }, end: 2517, data: (d) => { last(d); d.dice.way = { way: { kind: 'next', title: '第二章' } } } })
   ends(s, '.sd__next', 797); assert.ok(ROW - s.top > 100); assert.ok(2517 - s.top > 844 + 100, '滚到底了，会自己翻章')

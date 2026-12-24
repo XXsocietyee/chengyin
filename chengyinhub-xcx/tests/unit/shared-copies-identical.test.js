@@ -48,3 +48,11 @@ test('各分包 shared/ 里同名副本逐字一致;裁过的那几份由规范�
   }
   assert.deepEqual(drift, [], '副本分叉了:改一份就同步改全部');
 });
+
+test('副本里引用的文件都在:清单漏登一份,那个分包一加载就断', () => {
+  const lost = [], has = (t) => [t, t + '.js', t + '/index.js', t + '.json'].some((x) => fs.existsSync(x) && fs.statSync(x).isFile());
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []));
+  const dirs = new Set(manifest.families.flatMap((f) => f.copies || []).map((d) => path.join(ROOT, d)).filter((d) => fs.existsSync(d) && fs.statSync(d).isDirectory()));
+  for (const d of dirs) for (const f of walk(d)) for (const m of fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '').matchAll(/\brequire\(\s*['"](\.[^'"]+)['"]\s*\)/g)) if (!has(path.join(path.dirname(f), m[1]))) lost.push(path.relative(ROOT, f) + ' → ' + m[1]);
+  assert.deepEqual(lost, []);
+});

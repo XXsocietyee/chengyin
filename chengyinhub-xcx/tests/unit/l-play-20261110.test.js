@@ -303,7 +303,7 @@ test('城市定向地点卡:整屏照片 + 玻璃面板(lk-pop),返回在左上,
   assert.doesNotMatch(wxml.slice(wxml.indexOf('C. 节点详情卡'), wxml.indexOf('任务页(p03 重做')), /share|分享/, '地点卡没有分享')
   assert.match(read('pages/play/index.js'), /\}, this\._sheetFacts\(node\)\);/)
   assert.match(wxml, /class="chfull__game-cue" data-nodeid="\{\{item\.nodeId\}\}" data-origin="story" catchtap="openKitStart"/)
-  assert.match(wxml, /<view class="theme-gpill lk-num" wx:if="\{\{total > 0\}\}"/)
+  assert.match(wxml, /<view class="gpill-hit" wx:if="\{\{total > 0\}\}"[^>]*><view class="theme-gpill lk-num"/)
 })
 
 test('背包插图与入场码适中码块', () => {

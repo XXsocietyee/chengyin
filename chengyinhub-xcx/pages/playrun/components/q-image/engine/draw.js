@@ -106,7 +106,7 @@ function openGl(st, look, pal, up, top, dice) {
       uniforms(gl, prog, {
         uR, uS, uQa, uQb, uQw, uZ: [g.zw, g.zh], uPx: [st.canvas.width, st.canvas.height, st.dpr, top], uO: [0, top - up], uE: g.edge && g.crop ? [g.edge[0], g.edge[1] + top, g.edge[2], g.edge[3]] : [0, 0, 0, 0],
         uT: m.now() % 600, uInkB: Math.max(0, g.ink), uWait: g.wait, uWin: g.win, uBad: g.badT, uOth: g.oth, uIn: g.inn,
-        uL: [L.x, L.y + top, L.fy + top, L.r], uC: [g.cam[0], g.cam[1] + top * (1 - g.cam[2]), g.cam[2], L.fx], uJ: [g.join[0], g.join[1] + top, 0], uP: [g.fin[0], g.fin[1] + top, g.touch], uMe: [0, 1, 2, 3].map((i) => (mine(g, i) ? 1 : 0)), uTube: g.tube,
+        uL: [L.x, L.y + top, L.fy + top, L.r], uC: [g.cam[0], g.cam[1] + top * (1 - g.cam[2]), g.cam[2], L.fx], uJ: [g.join[0], g.join[1] + top, 0], uP: [g.fin[0], g.fin[1] + top, g.touch], uMe: [0, 1, 2, 3].map((i) => (mine(g, i) ? 1 : 0)), uTube: g.tube, uHv: [0, 1, 2, 3].map((i) => (g.on && i < g.n ? g.on[i] : 1)), uWv: g.wave || 0,
       });
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -143,8 +143,19 @@ function openFlat(st, look, pal, up, dice) {
       const me = mine(g, i);
       const bad = Math.max(fadeBad(g, i), me ? smooth(0, 1.1, g.badT) * 0.5 : 0);
       const on = all ? 1 : Math.max(0.5 + 0.5 * seen(g, r), me ? smooth(0, 0.8, g.win) : 0);
+      const come = g.on ? g.on[i] : 1;
       tile(r, () => {
-        const base = c.globalAlpha * (me ? 1 : g.oth);
+        if (come < 1) {   // 还没到：一圈细边，里面很淡
+          const was = c.globalAlpha;
+          c.fillStyle = c.strokeStyle = C.ink;
+          c.lineWidth = 1;
+          c.globalAlpha = was * (1 - come) * (0.025 + 0.04 * (g.wave || 0));
+          c.fillRect(-r.w, -r.h, r.w * 2, r.h * 2);
+          c.globalAlpha = was * (1 - come) * 0.42;
+          c.strokeRect(-r.w + 0.5, -r.h + 0.5, r.w * 2 - 1, r.h * 2 - 1);
+          c.globalAlpha = was;
+        }
+        const base = c.globalAlpha * (me ? 1 : g.oth) * come;
         c.globalAlpha = base;
         c.fillStyle = C.lt ? mixed(C.bg, C.ink, 0.12) : mixed(C.bg, C.ink, 0.16);
         c.fillRect(-r.w - 3, -r.h - 3, r.w * 2 + 6, r.h * 2 + 6);

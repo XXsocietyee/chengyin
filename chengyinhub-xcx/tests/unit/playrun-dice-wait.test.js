@@ -131,7 +131,7 @@ async function plainTable(t, how) {
     const p = how(op, Date.now() - t0.at, t0.at) || { ms: 60 }, lost = { code: 'fail', netFail: true }; if (p.down) { setTimeout(resolve, 50, lost); return; }
     const res = JSON.parse(JSON.stringify(call(user, method, url, Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]))))); setTimeout(resolve, p.ms || 60, p.eaten ? lost : res);
   });
-  const page = { data: { topicId: 4, dice: { pet: 'mian', plain: null, wait: false }, chapterParas: [], chapter: {} }, ...plain.methods(req, { toast: (x) => toasts.push(x) }), _diceSet(p) { Object.assign(this.data.dice, p); if ('wait' in p) seen.push(p.wait); }, _diceSpot() {}, _orderDone() {}, _diceRejoin() {}, _orderUp() {}, _diceOff() {} };
+  const page = { data: { topicId: 4, dice: { pet: 'mian', plain: null, wait: false }, chapterParas: [], chapter: {} }, ...plain.methods(req, { toast: (x) => toasts.push(x) }), _diceSet(p) { Object.assign(this.data.dice, p); if ('wait' in p) seen.push(p.wait); }, _diceSpot() {}, _dicePanels() {}, _freeBagJob() {}, _orderDone() {}, _diceRejoin() {}, _orderUp() {}, _diceOff() {} };
   const run = async (ms) => { for (let i = 0; i < ms; i += STEP) { t.mock.timers.tick(STEP); await flush(); } };
   page._plainGo(); await run(300); const tap = () => page.onPlainTap({ currentTarget: { dataset: { b: 0, i: 0 } } });
   return { page, posts, toasts, seen, run, tap: () => { t0.at = Date.now(); for (let i = 0; i < 5; i += 1) tap(); }, state: () => call(user, 'GET', '/api/play/check/run/state', T).data };

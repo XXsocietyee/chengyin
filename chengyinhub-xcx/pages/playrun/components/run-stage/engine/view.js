@@ -6,7 +6,7 @@ const { SAY } = require('../../run-duel/engine/beat.js');
 const SLOT = { mid: 'mid', end: 'end' };
 const FIRST = 'first';
 // remote 时要送到普通页面去演的
-const VISIT = ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'map', 'passport'];
+const VISIT = ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'map', 'passport', 'book'];
 // 恢复球在不在：自己一场，或者盖在还没做完的题上
 const onBall = (s) => s.scene === 'ball' || (s.scene === 'quiz' && s.step === 'ball');
 const HOLD = 300; // 判错了等心，最多这么久，等不到题照演
@@ -26,7 +26,7 @@ const MARK = {
   start: (r) => !!r.start,
   points: (r) => !!r.stat,
   roll: (r, a) => !!r[a.at],
-  reroll: (r, a) => !!(r[a.at] && r[a.at].rerolled),
+  reroll: (r, a) => (r[a.at] || {}).rerolls || !!(r[a.at] || {}).rerolled,
   accept: (r, a) => !!(r[a.at] && r[a.at].final),
   heal: (r) => `${r.heals.hp}-${r.heals.sta}`,
   deed: (r, a) => r.deeds.includes(a.stop),
@@ -55,7 +55,7 @@ function focus(s) {
   if (onBall(s)) return run.zero.length ? 'ball' : 'watch';
   if (scene === 'quiz') return step ? 'watch' : 'question';
   if (scene === 'pet') return 'pet';
-  if (scene === 'map') return 'watch';
+  if (scene === 'map' || scene === 'book') return 'watch';
   if (scene === 'passport') return scene;
   if (scene === 'ending') return step === 'solo' ? 'watch' : 'memento';
   if (scene === 'read') return step === 'text' ? 'ending-text' : 'memento';
@@ -80,7 +80,7 @@ function still(s) {
   if (scene === 'duel' && step !== 'leave' && b['run-duel']) {
     const d = dieOf(s);
     if (!d) return { text: run.say[s.kind] || (s.kind === 'end' ? SAY.end : ''), btn: '掷', do: 'roll' };   // 作者没写结尾那句，就没有 say.end
-    return { ...over(d), num: String(d.total), ...(d.final ? { btn: '继续', do: 'next' } : { btn: '重掷', do: 'reroll', btn2: '认了', do2: 'accept' }) };
+    return { ...over(d), num: String(d.total), ...(d.final ? { btn: '继续', do: 'next' } : { ...(d.canReroll ? { btn: '再掷', do: 'reroll' } : { btn: '恢复', do: 'heal' }), btn2: '认了', do2: 'accept' }) };
   }
   if (onBall(s) && b['run-ball'] && run.zero.length) return { rows: stat(run.stat).filter((r) => run.zero.includes(r.k)), btn: '恢复', do: 'heal' };
   if (scene === 'ending' && b['story-ending']) return { text: run.ending.lines.join('\n'), btn: '收下纪念', do: 'memento' };
@@ -135,12 +135,13 @@ function parts(s) {
     put('run-duel', { kind: FIRST });
     put('run-points', s.kept && s.kept.points ? { kept: s.kept.points } : {}); // 拨到一半走了，再进来还在那儿
   } else if (scene === 'duel') put('run-duel', { kind: s.kind, from: s.from });
-  else if (scene === 'ball') { put('run-ball', bump); put('run-pet'); } else if (scene === 'quiz') {
+  else if (scene === 'ball') { put('run-ball', s.what ? { ...bump, what: s.what } : bump); put('run-pet'); } else if (scene === 'quiz') {
     put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' || step === 'back' });
     if (step === 'ball') { put('run-ball', bump); put('run-pet'); }
     if (step === 'leave' && !s.back && !playing(s) && run.stat && !quiet(run)) put('run-pet'); // 成品图往回飞，它同时回到角落里（网页 run.css:25）；掉心、拼星还在演就等演完，同屏不多开一块画布
   }
   else if (scene === 'pet') put('run-pet-mode');
+  else if (scene === 'book') put('run-passport', { seen: true, open: true }); // 走到一半翻开看
   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed }, s.warm && step === 'last' ? { cv: 1 } : null); // 字停住了，写字那块已经拆了，只剩小骰子
   else if (scene === 'map') { put('run-map'); if (s.last && step !== 'over') put('story-ending', { part: 'last', resumed: s.resumed }); } // 结局最后一屏缩进最后一站，才撤
   // 地图停在看全程那一格，护照在底下备好了再收拢，一起放开

@@ -83,7 +83,8 @@ test('顶栏结构:左上角两档、背包开既有定稿背包、案件册按�
   assert.match(wxml, /bindtap="openJourneyRewards"[^>]*aria-label="各站奖励"/)
   assert.match(wxml, /<include src="play-topbar\.wxml" \/>/)
   assert.ok(!read('pages/play/play-topbar.wxml').includes('themeBackpackOpen'), '顶栏不碰背包弹层')
-  assert.match(wxml, /\{\{topicName && topicName !== chapter\.name \? topicName \+ ' · ' : ''\}\}\{\{chapter\.name\}\}/)
+  // 掷骰主题只写章节名;别的主题带主题名,结局章不带
+  assert.match(wxml, /<block wx:if="\{\{dice\.on\}\}"><text class="theme-nm"[^>]*>\{\{chapter\.name\}\}<\/text><\/block><block wx:else>\{\{topicName && topicName !== chapter\.name && !chapter\.ending \? topicName \+ ' · ' : ''\}\}\{\{chapter\.name\}\}<\/block>/)
   const java = read('../chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayNodeQueryApplication.java')
   assert.match(java, /data\.put\("topicName", topicForFlow\.getName\(\)\)/, '/api/play/nodes 带主题名')
   assert.match(read('pages/play/index.js'), /topicName: d\.topicName \|\| this\._entryTopicName \|\| ''/)

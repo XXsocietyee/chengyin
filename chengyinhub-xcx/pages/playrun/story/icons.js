@@ -12,9 +12,9 @@ const P = {
 const pic = (d, hex) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path d='${d}' stroke='${hex}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>`)
 const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255].reduce((s, v, i) => s + [0.2126, 0.7152, 0.0722][i] * (v / 255 <= 0.03928 ? v / 255 / 12.92 : Math.pow((v / 255 + 0.055) / 1.055, 2.4)), 0) }
 
-/** c 是这套外观的 { a 主色, ink 字色, bg 底色 }（pages/play/utils/look-colors.js） */
-function icons(c) {
+/** c 是这套外观的 { a 主色, ink 字色, bg 底色 }（pages/play/utils/look-colors.js）；solid = 圆钮是实心的字色（深纸那套），图标反过来用底色 */
+function icons(c, solid) {
   const on = lum(c.a) > 0.179 ? '#0B0B0C' : '#FFFFFF', white = '#FFFFFF'   /* ds-ok 同 look-tokens.wxss 的 --lk-on-a */
-  return { more: pic(P.more, c.ink), play: pic(P.play, c.ink), ok: pic(P.check, on), tick: pic(P.check, c.bg), back: pic(P.back, c.bg), flag: pic(P.flag, white), go: pic(P.go, white) }
+  return { more: pic(P.more, solid ? c.bg : c.ink), play: pic(P.play, c.ink), ok: pic(P.check, on), tick: pic(P.check, c.bg), back: pic(P.back, c.bg), flag: pic(P.flag, white), go: pic(P.go, white) }
 }
 module.exports = { icons }

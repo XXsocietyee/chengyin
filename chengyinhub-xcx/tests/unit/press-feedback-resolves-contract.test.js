@@ -74,9 +74,25 @@ function unresolved(wxmlPath) {
   // 2026-12-08 第二轮:片段不只叫 body.wxml(盲品的 btns.wxml 也是被 index.wxml include 的)—— 凡是自己没有 wxss、同目录有宿主 index.wxss 的片段都按宿主查
   if (!css && path.basename(wxmlPath) !== 'index.wxml') css = readCss(path.join(path.dirname(wxmlPath), 'index.wxss'))
   if (!isolated) css += readCss(path.join(ROOT, 'app.wxss'))
-  return [...new Set(hoverClasses(fs.readFileSync(wxmlPath, 'utf8')))]
-    .filter((c) => !new RegExp('\\.' + c.replace(/-/g, '\\-') + '\\s*[,{:]').test(css))
+  const wxml = fs.readFileSync(wxmlPath, 'utf8')
+  return [...new Set(hoverClasses(wxml))].filter((c) => !defines(css, wxml, c))
 }
+
+/** 按压类写在自己身上,或写成「.外层.按压类 .里面的类 {…}」让里面那层动;后一种里面的类必须真在这份 wxml 里 */
+function defines(css, wxml, cls) {
+  const name = '\\.' + cls.replace(/-/g, '\\-')
+  if (new RegExp(name + '\\s*[,{:]').test(css)) return true
+  return [...css.matchAll(new RegExp(name + '\\s+\\.([\\w-]+)\\s*\\{\\s*[\\w-]+\\s*:', 'g'))]
+    .some(([, child]) => new RegExp('class="[^"]*(?<![\\w-])' + child + '(?![\\w-])').test(wxml))
+}
+
+test('写在里面那层的按压样式:里面的类真在才算,不在、空规则、只是名字像都不算', () => {
+  const wxml = '<view class="nc" hover-class="is-down"><view class="nc__body {{a}}" /></view>'
+  assert.equal(defines('.nc.is-down .nc__body { transform: scale(.98); }', wxml, 'is-down'), true)
+  assert.equal(defines('.nc.is-down .nc__gone { transform: scale(.98); }', wxml, 'is-down'), false)
+  assert.equal(defines('.nc.is-down .nc__body { }', wxml, 'is-down'), false)
+  assert.equal(defines('.nc.is-downy .nc__body { opacity: 1; }', wxml, 'is-down'), false)
+})
 
 test('每个 hover-class 都必须在该文件真能取到的样式表里有定义', () => {
   const dead = []

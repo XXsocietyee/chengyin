@@ -175,6 +175,22 @@ test('全赢：线索、支线、圆满、纪念卡', async () => {
   assert.equal(t.v.scene, 'passport');
 });
 
+test('体力用完还没过：去摇一颗，补完回到掷骰，又能再掷；半路返回也回掷骰', async () => {
+  const t = await opening(table(), 2);
+  for (let i = 0; i < 3; i += 1) await walk(t, { skip: 1 });
+  await throwDie(t, 'mid', 3);
+  while (t.s.run.mid.canReroll) { t.dev('dice', { n: 4 }); await t.does('run-duel', 0); }
+  assert.deepEqual([t.v.scene, t.s.run.phase, t.s.run.zero], ['duel', 'ASK', ['sta']]);   // 不自己弹出来盖住掷骰
+  t.go({ type: 'act', name: 'ball', payload: { what: 'sta' } });
+  assert.deepEqual([t.v.scene, t.v.parts.map((p) => p.name)], ['ball', ['run-ball', 'run-pet']]);
+  assert.equal(t.v.parts[0].data.what, 'sta');
+  await t.page('back');
+  assert.equal(t.v.scene, 'duel');
+  t.go({ type: 'act', name: 'ball', payload: { what: 'sta' } });
+  while (t.v.scene === 'ball') await t.does('run-ball');
+  assert.deepEqual([t.v.scene, t.v.kind, t.s.run.mid.canReroll, t.s.run.mid.final], ['duel', 'mid', true, false]);
+});
+
 test('全输：补到 6、没有支线、遗憾版先读放不下的那几段再到最后一屏', async () => {
   const t = await opening(table(), 2);
   assert.equal(t.s.run.start.extra, 4);
@@ -182,13 +198,17 @@ test('全输：补到 6、没有支线、遗憾版先读放不下的那几段再
   await throwDie(t, 'mid', 3);
   assert.deepEqual([t.v.focus, t.s.run.phase], ['ask', 'ASK']);
   t.dev('dice', { n: 4 });
+  const was = t.s.run.stat;
   await t.does('run-duel', 0);
-  assert.equal(t.s.run.stat.luck, 0);
+  assert.deepEqual(t.s.run.stat, { ...was, sta: was.sta - 1 });
+  assert.equal(t.s.run.mid.final, false);
+  await t.does('run-duel', 1);
   await land(t);
   assert.equal(t.s.run.mid.ok, false);
   assert.equal(t.s.run.side, null);
   await walk(t, { skip: 1 });
-  await throwDie(t, 'end', 2);
+  await throwDie(t, 'end', 4);
+  await t.does('run-duel', 1);
   await land(t);
   await t.does('story-ending');
   assert.deepEqual([t.v.scene, t.v.step], ['read', 'text']);
@@ -577,6 +597,26 @@ test('开局和分点跳不过去', async () => {
   await t.page('open-roll', { kind: 'mid' });
   await t.page('memento');
   assert.deepEqual([t.v.scene, t.v.focus], ['open', 'die']);
+});
+
+test('走到一半点进度：护照翻开在最近那一站，合上、按返回都回故事，搁着的球不自己弹', async () => {
+  const t = table(); await opening(t); await walk(t, { clean: 1 });
+  const sent = t.sent.length;
+  await t.page('book');
+  assert.deepEqual([t.v.scene, t.v.focus, t.v.parts.map((p) => p.name)], ['book', 'watch', ['run-passport']]);
+  const [p] = t.v.parts; assert.deepEqual([p.data.open, p.data.seen], [true, true]);
+  const nodes = [{ nodeId: 1, name: '一', done: true, doneAt: 1767000000000 }, { nodeId: 2, name: '二', done: false }];
+  const [trip] = dress(p, t.s.run, { passport: { play: { nodes } } }).trips;
+  assert.equal(trip.open, true); assert.equal(trip.total, 2);
+  t.go({ type: 'act', name: 'close' }); assert.equal(t.v.scene, 'story');
+  await t.page('book'); await t.page('back'); assert.equal(t.v.scene, 'story');
+  await t.page('question', { stop: t.s.run.road.now, kit: {} }); await t.page('book'); assert.equal(t.v.scene, 'quiz', '题开着点不到');
+  await t.page('question-close');
+  await t.page('book'); t.go({ type: 'broken', part: 'run-passport' }); assert.equal(t.v.scene, 'story', '画不出来就回故事');
+  await t.page('book'); assert.equal(t.v.scene, 'story');
+  assert.ok(!t.sent.slice(sent).some((op) => op !== 'state'), '看一眼不改这一局');
+  t.s.broken = {}; t.s.parked = { hold: true, at: t.s.run.road.now }; const held = t.s.parked;
+  await t.page('book'); t.go({ type: 'act', name: 'close' }); assert.deepEqual(t.s.parked, held);
 });
 
 test('看过护照的再进来：直接是翻开盖好章的那一页，返回再点还是它；编号没到先空着，读不到给重试', async () => {

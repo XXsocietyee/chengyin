@@ -2,7 +2,8 @@
 const {clamp} = require('./geom');
 /* 每个场景里放着的别的骰子：别停到人家身上。两套骰子各记各的 */
 const crowd = () => { const stay = new WeakMap(); return S => { if (!stay.has(S)) stay.set(S, new Set()); return stay.get(S); }; };
-const avoid = (V, set) => [...set].map(a => { const c = a.at(); return {x: c.x - V.W / 2, y: c.y - V.hz, r: c.r}; });
+/* 人家那颗在画面上哪儿，按镜头平时站的地方算：停稳时镜头就在那儿 */
+const avoid = (V, set) => [...set].map(({body: b}) => { const k = V.f / -b.p[2]; return {x: b.p[0] * k, y: (9.6 - b.p[1]) * k, r: b.R * k}; });
 /* 像用一根有劲的皮筋吊着：p 是手指在屏幕上的位置，D 离镜头多远，FL 贴地时多高；vel 就地改 */
 function reel(B, V, D, FL, vel, p, dt) {
   const m = (V.W / 2 - 45) * D / V.f, to = [V.dx + clamp((p.x - V.W / 2) * D / V.f, -m, m), clamp(9.6 - (p.y - V.hz) * D / V.f, FL, 9), -V.dz - D], N = Math.max(1, Math.ceil(dt / .008)), e = dt / N;

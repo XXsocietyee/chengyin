@@ -118,8 +118,9 @@ function haze(x, W, H, bare) {
   glow(x, W * 0.55, H * 0.16, 0, W * 0.5, [[0, 'rgba(253,247,221,.9)'], [0.35, 'rgba(253,247,221,.35)'], [1, 'rgba(253,247,221,0)']]);
   if (!bare) smog(x, W, H);
 }
-// 压字的那层纱，数同网页 veil；雾用故事页定过的 .6（网页 .34，字看不清）
-const VEIL = { clear: [[13, 31, 66], 0.34], snow: [[13, 23, 41], 0.42], storm: [[4, 6, 14], 0.22], rain: [[14, 26, 40], 0.3], fog: [[240, 242, 240], 0.6] };
+// 压字的那层纱。网页的数（晴 .34、雪 .42、雨 .3、雾 .34）字和底只差 1.6 到 2.7 倍，看不清；加深到正文处处 4.5 倍以上，从顶栏底下就压满
+const VEIL = { clear: [[13, 31, 66], 0.58], snow: [[13, 23, 41], 0.64], storm: [[4, 6, 14], 0.22], rain: [[14, 26, 40], 0.56], fog: [[240, 242, 240], 0.6] };
+const DEEP = { clear: 1, snow: 1, rain: 1 };
 /** 天。bare：会动的（云、光芒、霾）不画，story/air.js 另外烘 */
 function sky(x, W, H, P, kind, bare) {
   fall(x, W, 0, H, H + PAD * 2, [[0, P.sky[0]], [0.5, P.sky[1]], [1, P.sky[2]]]);
@@ -133,7 +134,7 @@ const nearer = (c) => [c[0], c[1], c[2] * 0.8];
 function veil(x, W, H, kind) {
   const c = kind === 'fog' ? [244, 242, 236] : [14, 22, 34], [v, a] = VEIL[kind];
   fall(x, W, 0, H * 0.42, H * 0.42 + PAD, [[0, rgba(c, kind === 'fog' ? 0.2 : 0.16)], [1, rgba(c, 0)]]);
-  fall(x, W, 0, H, H + PAD * 2, [[0, rgba(v, 0)], [0.2, rgba(v, a * 0.35)], [0.4, rgba(v, a)], [1, rgba(v, a)]]);
+  fall(x, W, 0, H, H + PAD * 2, DEEP[kind] ? [[0, rgba(v, a * 0.25)], [0.06, rgba(v, a * 0.4)], [0.12, rgba(v, a * 0.65)], [0.18, rgba(v, a * 0.86)], [0.26, rgba(v, a * 0.97)], [0.34, rgba(v, a)], [1, rgba(v, a)]] : [[0, rgba(v, 0)], [0.2, rgba(v, a * 0.35)], [0.4, rgba(v, a)], [1, rgba(v, a)]]);
 }
 
 /* ---------- 星尘 ---------- */

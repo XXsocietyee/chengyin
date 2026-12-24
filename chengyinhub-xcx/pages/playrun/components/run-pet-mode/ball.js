@@ -7,4 +7,9 @@ function step(b, ms) {
   for (let i = 0; i < n; i++) { o.t += dt; o.vy -= o.g * dt; o.d += o.vd * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += dt * 7; if (o.y < R) { o.y = R; if (o.vy < -3) o.hit++; o.vy = Math.abs(o.vy) > 3 ? -o.vy * .5 : 0; o.vx *= .7; o.vd *= .7; } }
   return o;
 }
-module.exports = { R, start, step };
+/* 让它停在 d、x 的 [近, 远]、[左, 右] 里。往前往旁边的路和初速成正比，先滚到底量一遍再按比例收 */
+function aim(b, to) {
+  let e = Object.assign({}, b, { vx: 1 }); for (let i = 0; i < 900 && (e.y > R || Math.abs(e.vy) + e.vd > .5); i++) e = step(e, 17);
+  const x = clamp(b.x + b.vx * (e.x - b.x), to.x[0], to.x[1]); return Object.assign({}, b, { vd: b.vd * (clamp(e.d, to.d[0], to.d[1]) - b.d) / (e.d - b.d), vx: (x - b.x) / (e.x - b.x) });
+}
+module.exports = { R, start, step, aim };

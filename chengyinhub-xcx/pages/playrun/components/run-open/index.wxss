@@ -58,3 +58,8 @@
 .ro__btn.is-hot { animation: ro-hot .9s ease-in-out; }
 .ro--reduced .ro__btn.is-hot { animation: none; box-shadow: 0 0 0 4px var(--pr-acc); }
 @keyframes ro-hot { 0% { transform: scale(1); } 35% { transform: scale(1.035); } 70% { transform: scale(1); } 100% { transform: scale(1); } }
+/* 纸条跟着外观走：只有纸本是纸，另外三套和它说话的框同一种材质，不留白底黑字 */
+.ro--stardust .ro__paper { background: linear-gradient(#353a45 0, #1c2028 100%); color: #f3f6ff; box-shadow: 0 0 0 1px #8b99b1, 0 10px 26px rgba(3, 6, 16, .42); } /* ds-ok */
+.ro--survival .ro__paper { background: linear-gradient(#3a4042 0, #272c2d 100%); color: #fbf1e0; box-shadow: 0 0 0 1px #f2aa70, 0 8px 20px rgba(0, 0, 0, .45); } /* ds-ok */
+.ro--cyber .ro__paper { background: linear-gradient(#1b1d2e 0, #11121e 100%); color: #f1f8ff; box-shadow: 0 0 0 1.5px #1fa6c6, 0 0 14px rgba(43, 185, 216, .4); } /* ds-ok */
+.ro--stardust .ro__leaf { background: #2a2f39; } .ro--survival .ro__leaf { background: #343a3c; } .ro--cyber .ro__leaf { background: #1b1d2e; } /* ds-ok 塞回去的那张同一种料 */

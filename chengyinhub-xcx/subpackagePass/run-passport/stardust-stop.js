@@ -125,16 +125,24 @@ async function mark(x, s, X, Y, d, W, { seed, date, route, k, make, rest, name, 
     if (gilt) { q.globalCompositeOperation = 'source-in'; q.fillStyle = G_(); q.fillRect(-2, -2, 4, 4); x.drawImage(c, X - d / 2, Y - d / 2, d, d); }
   } finally { free(c); } await rest();
 }
+// 这一路的章各盖在哪、多大：几行错开着排，挑最大的。方的那种斜过来最占地方，按它留；两枚之间至少空 GAP 个点。只有数
+const GAP = 4, HALF = .545, MOST = 12; // HALF：一枚章斜着最远伸到多宽的几成
+function marksAt(n, W, H) {
+  let best = null;
+  for (let rows = 1; rows <= Math.min(4, n); rows += 1) {
+    const from = Array.from({ length: rows + 1 }, (_, i) => Math.round(i * n / rows)), cols = Math.max(...from.slice(1).map((v, i) => v - from[i])), even = rows > 1 && n % rows === 0 ? .5 : 0;
+    for (let d = Math.min(H * .86, W * .5); d > W * .06 && (!best || d > best.d); d *= .985) {
+      const m = d * HALF + 1, gx = Math.min(d * 1.5, (W - 2 * m) / Math.max(1, cols - 1 + even)), gy = rows > 1 ? (H - 2 * m) / (rows - 1) : 0; if (gy < 0 || gx < 0) continue;
+      const at = Array.from({ length: n }, (_, i) => { const q = from.findIndex((v, k) => i < from[k + 1]), c = from[q + 1] - from[q]; return [W / 2 + (i - from[q] - (c - 1) / 2 + (even ? (q % 2 ? .25 : -.25) : 0)) * gx, rows > 1 ? m + q * gy : H / 2 + (n > 1 ? (i % 2 ? .5 : -.5) * (H - 2 * m) : 0)]; });
+      if (at.every((a, i) => at.slice(i + 1).every((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) >= 2 * HALF * d + GAP))) { best = { d, at }; break; }
+    }
+  }
+  return best;
+}
 // 这一路的章，缩小了错开着盖满一面
 async function paintMarks(x, { W, H }, stops, o) {
-  const all = stops.length > 12 ? Array.from({ length: 12 }, (_, i) => stops[Math.round(i * (stops.length - 1) / 11)]) : stops, n = all.length, rows = n < 4 ? 1 : n < 7 ? 2 : 3, r = random((o.seed || 7) + 77);
-  const cols = Math.ceil(n / rows), gx = rows === 1 ? W * .94 / n : W * .97 / (cols + .5), d = Math.min(rows === 1 ? H * .86 : W * (rows === 2 ? .335 : .25), gx * (rows === 1 ? 1 : 1.12)), gy = rows === 1 ? 0 : (H * .98 - d) / (rows - 1);
-  const from = Array.from({ length: rows + 1 }, (_, i) => Math.round(i * n / rows)), even = rows > 1 && n % rows === 0;
-  for (let i = 0; i < n; i += 1) { // 一行一行错开半枚
-    const q = from.findIndex((v, j) => i < from[j + 1]), m = from[q + 1] - from[q], slip = even ? (q % 2 ? .25 : -.25) : 0;
-    const X = W / 2 + (i - from[q] - (m - 1) / 2 + slip) * gx, Y = H / 2 + (q - (rows - 1) / 2) * gy + (rows === 1 && n > 1 ? (i % 2 ? .5 : -.5) * (H * .94 - d) : 0) + (r() - .5) * H * .02;
-    await mark(x, all[i], Math.max(d * .52, Math.min(W - d * .52, X)), Math.max(d * .51, Math.min(H - d * .51, Y)), d, W, { ...o, seed: (o.seed || 7) + i * 29, nth: i, name: true });
-  }
+  const all = stops.length > MOST ? Array.from({ length: MOST }, (_, i) => stops[Math.round(i * (stops.length - 1) / (MOST - 1))]) : stops, { d, at } = marksAt(all.length, W, H);
+  for (let i = 0; i < all.length; i += 1) await mark(x, all[i], ...at[i], d, W, { ...o, seed: (o.seed || 7) + i * 29, nth: i, name: true });
 }
 
 /* ---------- 一面 ---------- */
@@ -204,4 +212,4 @@ async function paintLine(x, { x: bx, y: by, w, h }, line, o) {
 }
 const rest_ = (o) => (o.rest ? o.rest() : null);
 
-module.exports = { paintStop, paintLine, paintMarks, fitName, write, small, LEAST };
+module.exports = { paintStop, paintLine, paintMarks, marksAt, fitName, write, small, LEAST };

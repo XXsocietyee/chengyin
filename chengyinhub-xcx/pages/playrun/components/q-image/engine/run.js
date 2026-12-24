@@ -4,6 +4,7 @@ const { createModel } = require('./model.js');
 const { openGl, openFlat } = require('./draw.js');
 const P = require('./pics.js');
 const { freeImage } = require('../../../core/canvas.js');
+const { inBox } = require('./shape.js');
 const { colors } = require('../../q-kit/colors.js');
 
 const ROOM = 26;      // 图的四周要多出这么多，放圈的边和光
@@ -23,7 +24,7 @@ function open(o) {
   let dead = false;
   const kick = () => { if (!dead) clock.kick(loop); };
   const m = createModel({
-    n, look: o.look, W: o.W, H: o.H, y0: ROOM + 8, y1: o.y1 || o.H - 22, up: o.up, peak: o.peak, floor: o.floor, top: o.top || 0, room: o.room, reduced: o.reduced, multi: o.multi, ready: o.ready, changed: o.changed, seed: o.seed, say: o.say, now: clock.now, kick,
+    n, look: o.look, dice: o.dice, W: o.W, H: o.H, y0: ROOM + 8, y1: o.y1 || o.H - 22, up: o.up, peak: o.peak, floor: o.floor, top: o.top || 0, room: o.room, reduced: o.reduced, multi: o.multi, ready: o.ready, changed: o.changed, seed: o.seed, say: o.say, now: clock.now, kick,
     answer: o.answer, feel: o.feel, busy: o.busy, step: o.step,
     settle(d) {
       if (!d.ok || !d.at) { o.settle(d); return; }
@@ -54,15 +55,33 @@ function open(o) {
     if (st.gl) list.forEach((c) => c && P.drop(c));   // 已经在显卡里了
     return true;
   }
+  const here = new Array(n).fill(false);   // 到了的，取不到的也算（写着字的卡）
+  const size = new Array(n).fill(0);       // 已经给显卡的那张多大
+  // 开着掷骰的：到一张出一张。还没到的按 4:3 占位。占位露过面以后格子就不再挪，后到的缩在自己那一格里
+  let cells = null;
+  function lay() {
+    if (!o.dice) return m.place(imgs.map((im) => (im ? P.ratio(im) : 1.25)));
+    if (!cells || m.g.inn === 0) cells = m.place(imgs.map((im) => (im ? P.ratio(im) : 4 / 3)));
+    return cells.map((c, i) => (imgs[i] ? inBox(c, P.ratio(imgs[i])) : c));
+  }
+  function part(i) {
+    here[i] = true;
+    const R = lay();
+    if (!give(R.map((r, k) => (k === i ? put(k, r) : null)))) return;
+    size[i] = side(R[i]);
+    m.part(R, here, here.map((on, k) => on && !imgs[k]));
+    kick();
+  }
   function start() {
     if (open_ || dead) return;
     open_ = true;
     for (let i = 0; i < n; i += 1) plain[i] = !imgs[i];
     const ar = imgs.map((im) => (im ? P.ratio(im) : 1.25));
-    if (!give(m.place(ar).map((r, i) => put(i, r)))) return;   // 先有图，再亮出来：重进时一亮就要存成品图
+    const R = lay();
+    if (!give(R.map((r, i) => (size[i] && Math.abs(side(r) / size[i] - 1) < 0.1 ? null : put(i, r))))) return;   // 先有图，再亮出来：重进时一亮就要存成品图
     imgs.forEach(freeImage);   // 原图用完就放
     imgs.fill(null);
-    m.ready(ar, plain);
+    m.ready(ar, plain, o.dice ? R : null);
     if (o.loaded) o.loaded({ R: m.home(), plain: plain.slice() });
   }
   options.slice(0, n).forEach((q, i) => {
@@ -70,7 +89,7 @@ function open(o) {
       if (dead) { freeImage(im); return; }
       left -= 1;
       if (im && im.width && im.height) imgs[i] = im;
-      if (!open_) { if (!left) start(); return; }
+      if (!open_) { if (!left) start(); else if (o.dice) part(i); return; }
       if (!imgs[i]) return;
       // 来晚了：占着原来的位置换上去
       plain[i] = false;

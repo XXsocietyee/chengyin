@@ -9,7 +9,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8')
 const { sheet, last } = require('../playrun/guard/layers.js')
 
 const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : /\.wxml$/.test(e.name) ? [d + '/' + e.name] : []))
-const FILES = ['pages/play', 'pages/playrun', 'pages/playkit'].flatMap(walk)
+const FILES = ['pages/play', 'pages/playrun', 'pages/playkit', 'subpackagePass/run-passport'].flatMap(walk)
 const attr = (a, k) => { const m = new RegExp('(?:^|\\s)' + k + '="([^"]*)"').exec(a); return m ? m[1] : null }
 /** 一个文件里能点的：标签、点了叫谁、按下的样子（没写是 null）、类名、第几行 */
 function taps(src) {
@@ -155,22 +155,24 @@ test('等着、8 秒、又点了、晚到：都只跟着那一条请求走，不
 
 /* ---------- 总控 run-stage ---------- */
 const { component } = require('../playrun/story-page/mount.js')
-test('总控：同一步还在路上又点了只发一次、晃一下；子组件有 waiting 就告诉它；断了自己在后台补，还是等着，结束收干净', async () => {
+test('总控：同一步还在路上又点了只发一次、晃一下；子组件有 waiting 就告诉它；断了照旧等着、原样补发，满 35 秒才换成再试一次，结束收干净', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const go = async (n) => { for (let i = 0; i < n; i += 50) { t.mock.timers.tick(50); for (let k = 0; k < 4; k += 1) await new Promise((r) => setImmediate(r)) } }
   const G = global, keep = { wx: G.wx, app: G.getApp, pages: G.getCurrentPages }
   const buzz = []
   G.wx = Object.assign({}, G.wx, { vibrateShort: (o) => buzz.push(o.type), getStorageSync: () => '', getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), getMenuButtonBoundingClientRect: () => null, createOffscreenCanvas: () => ({ getContext: () => null }), onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {}, loadFontFace() {} })
   G.getCurrentPages = () => []
   try {
     const { call } = require('../../../contract/dice-run/mock-server.js')
-    const c = component(path.join(ROOT, 'pages/playrun/components/run-stage/index')), posts = []
+    const c = component(path.join(ROOT, 'pages/playrun/components/run-stage/index')), posts = [], sent = []
     let hold = null
     const send = (url, method, data) => {
       if (method === 'GET') return Promise.resolve(JSON.parse(JSON.stringify(call('tap1', method, url, data))))
-      posts.push(url.split('/').pop())
+      posts.push(url.split('/').pop()); sent.push(JSON.stringify([url, data]))
       return new Promise((r) => { hold = r })
     }
     c.start({ send, topicId: 4 })
-    for (let i = 0; i < 40 && !c.data.d['run-duel']; i += 1) await new Promise((r) => setTimeout(r, 5))
+    for (let i = 0; i < 40 && !c.data.d['run-duel']; i += 1) await go(50)
     const told = [], duel = c.selectComponent('#run-duel')
     duel.waiting = (...a) => told.push(a)
     const cast = { detail: { type: 'start', payload: {} } }
@@ -178,17 +180,15 @@ test('总控：同一步还在路上又点了只发一次、晃一下；子组�
     assert.deepEqual(posts, ['start'])
     assert.equal(c.data.act.startNo, 'no')
     assert.deepEqual(told[0], ['start', '', true])
-    await new Promise((r) => setTimeout(r, 660))
+    const t0 = Date.now(); await go(700)
     assert.equal(c.data.act.start, 'wait')
     assert.ok(told.some((a) => a[1] === 'wait'))
-    hold({ netFail: true, code: 520, intentNotExecuted: true })
-    await new Promise((r) => setTimeout(r, 30))
-    // 掷骰这几步断了网不交还：隔 2、4、8 秒先重读，没做成才原样补发一次（core/run-api.js 的 hold）
-    assert.equal(c.data.act.start, 'wait')
-    assert.deepEqual(posts, ['start'], '没重读之前不补发')
-    await new Promise((r) => setTimeout(r, 2100))
-    assert.deepEqual(posts, ['start', 'start'], '重读到没开局，补发一次')
-    assert.equal(c.data.act.start, 'wait')
+    // 一直断：每次都补发同一份，满 35 秒之前按钮一直是「等着」
+    while (Date.now() - t0 < 34500) { if (hold) { const h = hold; hold = null; h({ netFail: true, code: 520, intentNotExecuted: true }) } await go(100); assert.equal(c.data.act.start, 'wait', `${Date.now() - t0} 毫秒就不等了`) }
+    assert.ok(sent.length >= 3, '没有补发'); sent.forEach((q) => assert.equal(q, sent[0], '补发的和头一次不一样'))
+    assert.ok(!told.some((a) => a[1] === 'again'))
+    await go(1000)
+    assert.equal(c.data.act.start, 'again')
     c.stop()
     assert.deepEqual(c.data.act, {})
   } finally { G.wx = keep.wx; G.getApp = keep.app; G.getCurrentPages = keep.pages }

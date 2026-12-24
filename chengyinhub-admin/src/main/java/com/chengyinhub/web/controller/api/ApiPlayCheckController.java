@@ -202,8 +202,10 @@ public class ApiPlayCheckController extends BaseController {
 
     @Operation(summary = "掷骰一局:幸运烧光再掷一次")
     @PostMapping("/run/reroll")
-    public AjaxResult runReroll(String topicId, String activityId, String sessionId, String at) {
-        return run(topicId, activityId, sessionId, "reroll", args().put("at", at));
+    public AjaxResult runReroll(String topicId, String activityId, String sessionId, String at, String seq) {
+        ObjectNode args = args().put("at", at);
+        if (seq != null) args.put("seq", number(seq));
+        return run(topicId, activityId, sessionId, "reroll", args);
     }
 
     @Operation(summary = "掷骰一局:不重掷")
@@ -214,8 +216,10 @@ public class ApiPlayCheckController extends BaseController {
 
     @Operation(summary = "掷骰一局:归零以后恢复")
     @PostMapping("/run/heal")
-    public AjaxResult runHeal(String topicId, String activityId, String sessionId, String what, String seq) {
-        return run(topicId, activityId, sessionId, "heal", args().put("what", what).put("seq", number(seq)));
+    public AjaxResult runHeal(String topicId, String activityId, String sessionId, String what, String seq, String ball) {
+        ObjectNode args = args().put("what", what).put("seq", number(seq));
+        if (ball != null) args.put("ball", number(ball));
+        return run(topicId, activityId, sessionId, "heal", args);
     }
 
     @Operation(summary = "掷骰一局:跟宠物做成一件事")

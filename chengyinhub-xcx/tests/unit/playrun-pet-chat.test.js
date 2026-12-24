@@ -31,7 +31,7 @@ async function enter(flag, answer) {
   stage.self.tell('pet-open');
   await e.clock.wait(6000);
   const pet = () => [...stage.kids.values()].find((k) => k.tag === 'run-pet-mode');
-  const other = () => pet().find((n) => n.at.bindtap === 'chatOpen')[0];
+  const other = () => pet().find((n) => n.at['data-id'] === 'chat')[0];
   const say = (t) => { pet().tap(other()); pet().self.chatInput({ detail: { value: t } }); pet().self.chatSend(); };
   const bub = () => { const { line, tag } = pet().self.selectComponent('#pet').data; return { line, tag }; };
   return { e, stage, pet, other, say, bub, sent, scene: () => stage.self._s.scene };

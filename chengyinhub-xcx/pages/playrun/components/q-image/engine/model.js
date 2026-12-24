@@ -4,6 +4,7 @@
 const { clamp, mix, smooth } = require('../../q-kit/u.js');
 const { breath, demos } = require('../../q-kit/still.js');
 const S = require('./shape.js');
+const { lead } = require('../../q-kit/lead.js');
 
 const MATS = { stardust: 0, paper: 1, survival: 2, cyber: 3 };
 const TILT = { 1: [-1.5, 1.1, 0.8, -1.2], 3: [1.1, -0.9, -0.6, 1.3] };
@@ -19,6 +20,8 @@ const GAP = 0.14;     // 没交上时圈松开多少
 function createModel(o) {
   const m = MATS[o.look] || 0;
   const { W, H, n } = o;
+  const side = lead(o.W, o.dice);   // 示范起笔离左右屏边至少这么远
+  const rim = o.dice ? 5 : 11;      // 自己画的圈离图边多远：图挨得近，圈画在图边上
   const rm = !!o.reduced;
   const sky = LENS - (o.up || -6);
   const fw = Math.ceil(W * K);
@@ -59,6 +62,7 @@ function createModel(o) {
   let label = '';
   let lost = false;
   if (many) g.me = new Array(n).fill(false);
+  if (o.dice) { g.here = new Array(n).fill(false); g.on = new Array(n).fill(0); }   // here 哪几张到了，只在等图的时候有；on 每张淡进来多少，没淡满的画一圈细边
 
   /* ---------- 场。最外一圈格子永远空着：镜头拉远时贴图边上的值会被一直拉长 ---------- */
   function seg(a, b, pa, pb, rad) {
@@ -146,17 +150,30 @@ function createModel(o) {
 
   /* ---------- 图 ---------- */
   function place(ar) {
-    const R = S.layout(ar, o.y0, o.y1, W);
-    R.forEach((r, i) => { r.a = ((TILT[m] || [])[i] || 0) * (Math.PI / 180); });
+    const R = S.layout(ar, o.y0, o.y1, W, o.dice);
+    R.forEach((r, i) => { r.a = ((TILT[m] || [])[i] || 0) * (o.dice ? 0.4 : 1) * (Math.PI / 180); });
     return R;
   }
-  // 图到齐了（或者等够了）。ar 每张宽比高，plain 哪几张是写着字的
-  function ready(ar, plain) {
+  /** 到了一张：先摆出来，还不能动手。here 哪几张到了，plain 哪几张是写着字的 */
+  function part(R, here, plain) {
     if (g.ph !== 'load') return;
     const old = g.R;
-    g.R = place(ar);
+    g.R = R;
+    light(plain);
+    if (!rm && g.inn > 0.2) { from = { R: old, to: R, t: T }; g.R = old; }
+    if (g.inn === 0) here.forEach((v, i) => { if (v) g.on[i] = 1; });   // 占位还没露过面：跟着整张一起浮上来
+    g.here = here.slice();
+    o.kick();
+  }
+  // 图到齐了（或者等够了）。ar 每张宽比高，plain 哪几张是写着字的
+  function ready(ar, plain, R) {
+    if (g.ph !== 'load') return;
+    const old = g.R;
+    g.R = R || place(ar);
+    if (g.on && g.inn === 0) g.on.fill(1);
     light(plain || []);
     if (!rm && g.inn > 0.2) { from = { R: old, to: g.R, t: T }; g.R = old; }
+    g.here = null;
     g.ph = 'play';
     shown = T;
     if (tail) { const x = tail; tail = ''; restore(x); } else if (owed) demo();
@@ -267,9 +284,9 @@ function createModel(o) {
   function changed() { lost = false; tell(); o.changed(picks()); o.step(rings.length); o.kick(); }
   function drop(i) { rings = rings.filter((r) => r.i !== i); g.lens.to = 0; g.lens.hold = 0; wipe(); o.feel('touch'); changed(); }
   function submit() { if (!many || g.ph !== 'play' || !rings.length) return; cancel(); stopDemo(); wipe(); lost = false; g.ph = 'wait'; t1 = T; tell(); o.feel('snap'); o.answer(picks()); o.kick(); }
-  const circle = (list) => { rings = []; list.forEach((i) => { if (i >= 0 && i < n) close(S.ring(g.R[i], i, 90, m), i); }); wipe(); };
+  const circle = (list) => { rings = []; list.forEach((i) => { if (i >= 0 && i < n) close(S.ring(g.R[i], i, 90, m, null, rim), i); }); wipe(); };
   // 不用手指画：读屏点一下就圈上
-  function choose(i) { if ((g.ph !== 'play' && g.ph !== 'off') || from || !(i >= 0 && i < n)) return; shows.touch(); stopDemo(); if (many && rings.some((r) => r.i === i)) { drop(i); return; } cancel(); close(S.ring(g.R[i], i, 90, m), i); hand(); }
+  function choose(i) { if ((g.ph !== 'play' && g.ph !== 'off') || from || !(i >= 0 && i < n)) return; shows.touch(); stopDemo(); if (many && rings.some((r) => r.i === i)) { drop(i); return; } cancel(); close(S.ring(g.R[i], i, 90, m, null, rim), i); hand(); }
 
   /* ---------- 回来了 ---------- */
   function receive(r) {
@@ -279,7 +296,7 @@ function createModel(o) {
       if (g.ph === 'load') { tail = { right: r.pick, play: true }; return; }
       cancel();
       stopDemo();
-      if (!ring || (r.pick >= 0 && r.pick !== g.pick)) { const i = r.pick >= 0 ? r.pick : g.pick; if (i < 0) { g.ph = 'end'; o.settle({ ok: true, at: null }); return; } close(S.ring(g.R[i], i, 90, m), i); }
+      if (!ring || (r.pick >= 0 && r.pick !== g.pick)) { const i = r.pick >= 0 ? r.pick : g.pick; if (i < 0) { g.ph = 'end'; o.settle({ ok: true, at: null }); return; } close(S.ring(g.R[i], i, 90, m, null, rim), i); }
       slipTo = 0; if (slip) { slip = 0; trace(0); }
       g.ph = 'win'; t1 = T; g.wait = 0; end = shape(); o.feel('right');
     } else if (r.kind === 'wrong') {
@@ -347,7 +364,7 @@ function createModel(o) {
     (x.wrong || []).forEach((i) => { if (i >= 0) g.bad[i] = SPOIL[m]; });
     if (x.right >= 0) {
       if (x.play) { receive({ kind: 'win', pick: x.right }); return; }
-      close(S.ring(g.R[x.right], x.right, 90, m), x.right);
+      close(S.ring(g.R[x.right], x.right, 90, m, null, rim), x.right);
       end = shape();
       finish();
     } else if (x.right === -1 && x.done) { g.ph = 'end'; o.settle({ ok: true, at: null }); }
@@ -376,6 +393,7 @@ function createModel(o) {
   }
   function finish() {
     from = null;
+    if (g.on) g.on.fill(1);
     g.inn = 1; g.win = 3; g.oth = 0; g.cam = [end.x, end.y, end.z]; g.ph = 'end';
     const M = 12;
     const x = Math.max(0, end.at.x - M);
@@ -410,12 +428,12 @@ function createModel(o) {
     if (t < 0) return;
     if (dm.k === 'gap') { slipTo = t < (rm ? 1.2 : 0.75) ? 0 : GAP; if (t > 1.3) dm = null; return; }
     if (dm.k === 'lens') {
-      if (t < 1.5) { const a = g.R[0]; const b = g.R[1]; const u = smooth(0.25, 1.3, t); look([mix(a.x - a.w * 0.3, b.x + b.w * 0.2, u), mix(a.y, b.y, u)]); return; }
+      if (t < 1.5) { const a = g.R[0]; const b = g.R[1]; const u = smooth(0.25, 1.3, t); look([mix(Math.max(side, a.x - a.w * 0.3), b.x + b.w * 0.2, u), mix(a.y, b.y, u)]); return; }
       g.lens.to = 0;
       dm = { k: 'ring', t: T, at: 0, i: dm.i };
       return;
     }
-    if (!dm.P) { dm.P = S.ring(g.R[dm.i], dm.i, 90, m); wipe(); }
+    if (!dm.P) { dm.P = S.ring(g.R[dm.i], dm.i, 90, m, side && [side, W - side], rim); wipe(); }
     const k = rm ? 65 : Math.floor(smooth(-0.15, 1.2, t) * 64);
     while (dm.at < k) { seg(dm.P[dm.at], dm.P[dm.at + 1], 0.5, 0.5); dm.at += 1; g.fin = dm.P[dm.at].slice(0, 2); if (!rm) { g.touch = Math.max(g.touch, 0.4); g.tube = 1; } }
     if (t > (rm ? 1.6 : 1.45)) stopDemo();
@@ -455,17 +473,19 @@ function createModel(o) {
     if (born == null) born = T;
     const L = g.lens;
     let go = false;
+    if (g.on) g.on.forEach((v, i) => { if (v < 1 && (!g.here || g.here[i])) { g.on[i] = rm ? 1 : Math.min(1, v + dt * 2.6); go = true; } });
     if (g.ph === 'load') {
       // 图很快就到的话，占位的样子不露面；减弱动态时不明暗
       if (T - born > 0.25) g.inn = Math.min(1, g.inn + dt * 2.6);
-      g.oth = rm ? 0.5 : 0.5 + 0.2 * Math.sin((T - born) * 3.4);
-      return !rm || g.inn < 1;
+      if (g.here && g.inn > 0) { g.oth = 1; g.wave = rm ? 0.5 : 0.5 + 0.5 * Math.sin((T - born) * 2.4); } else g.oth = rm ? 0.5 : 0.5 + 0.2 * Math.sin((T - born) * 3.4);
+      if (!from) return !rm || g.inn < 1 || go;
     }
     if (from) {
       const u = smooth(0, 0.4, T - from.t);
       g.R = from.to.map((b, i) => { const a = from.R[i]; return { x: mix(a.x, b.x, u), y: mix(a.y, b.y, u), w: mix(a.w, b.w, u), h: mix(a.h, b.h, u), a: b.a }; });
       if (u >= 1) { g.R = from.to; from = null; if (owed) demo(); }
       go = true;
+      if (g.ph === 'load') return true;
     }
     if (g.inn < 1) { g.inn = Math.min(1, g.inn + dt * (rm ? 99 : 2.6)); go = true; }
     if (g.ph !== 'win' && g.ph !== 'end' && g.oth < 1) { g.oth = Math.min(1, g.oth + dt * 3); go = true; }
@@ -530,9 +550,9 @@ function createModel(o) {
 
   // 画面停着时不走帧，T 也停着。外面叫进来先对一次钟：不然停了几秒以后的第一笔会当成按住不动的「看」，示范一闪就过
   const fresh = (fn) => (...a) => { if (o.now && born != null) T = Math.max(T, o.now()); return fn(...a); };
-  g.R = place(new Array(n).fill(1));
+  g.R = place(new Array(n).fill(o.dice ? 4 / 3 : 1));   // 图还没到的占位
   const lines = () => rings.map((r) => r.Q).concat([line()]);
-  return { g, cw, line, lines, picks, submit: fresh(submit), place, ready: fresh(ready), light, down: fresh(down), move: fresh(move), up: fresh(up), cancel, choose: fresh(choose), rejoin: fresh(rejoin), receive: fresh(receive), restore: fresh(restore), demo: fresh(demo), skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
+  return { g, cw, line, lines, picks, submit: fresh(submit), place, part: fresh(part), ready: fresh(ready), light, down: fresh(down), move: fresh(move), up: fresh(up), cancel, choose: fresh(choose), rejoin: fresh(rejoin), receive: fresh(receive), restore: fresh(restore), demo: fresh(demo), skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
 }
 
 module.exports = { createModel, MATS };

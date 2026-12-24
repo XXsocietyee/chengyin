@@ -28,7 +28,7 @@ test('写过的话：回声、支线、结局同一份笔迹；关掉重进还�
   await to(a, (r) => r.canRoll === 'end')
   // 最后一站是剧情选择：题开着，写完
   a.stage.c.tell('question', { stop: 8, kit: {} }); await a.until(() => a.scene === 'quiz', '最后一题'); wrote(a, LAST); await a.until(() => a.scene === 'story', '回故事'); await sleep(60)
-  const echo = () => dice(a).echo[9008].said[0]; assert.deepEqual([echo().fs, echo().lines, echo().dwell], [28, LAST.lines, LAST.dwell]); assert.deepEqual(echo().after, ['你把门虚掩着，灯没有关。'], '服务器给了接的正文就用服务器的')
+  const echo = () => dice(a).echo[9008].said[0]; assert.deepEqual([echo().fs, echo().lines, echo().dwell], [28, LAST.lines, LAST.dwell]); assert.deepEqual(echo().after, []); assert.deepEqual(a.page._dice.after(9008), ['你把门虚掩着，灯没有关。'], '服务器给了接的正文就用服务器的')
   assert.ok(mine(log).length); assert.deepEqual(Object.keys(dice(a).page.ending.inks), ['0', '8'])
   const saved = JSON.stringify(global.wx.getStorageSync(KEY)); assert.ok(!saved.includes('undefined')); a.close()
 

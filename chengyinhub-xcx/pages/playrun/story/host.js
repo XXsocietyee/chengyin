@@ -11,13 +11,12 @@
 //   page.after()  结局讲完、点了收下；page.after('map')  路线图走完了；page.after('passport')  护照演完了。接着去哪在 pages/play/utils/play-order.js
 //   page.look() 主题   page.kid(sel) 页面上的组件，不给 sel 就是总控，没有是 null   page.pill(min) 听读收成小圆、展开   page.playing() 正文里正开着小游戏
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
-//   page.nextStop() 下一站的地图卡    page.stop(what) 卡上点了哪个
 //   page.way(wait) 章底下一章的名字   page.next(from) 进下一章   page.miss(run) page.tellMiss(name) 还差哪一站，都在 way.js
 //   page.home(said, cb)  支线那句写好了：把故事停到那一块，量出它在屏幕上哪里 → cb({x,y,w})       page.still()  减弱动态开着
 //   page.sideFrom(cb)  支线那几行现在在屏幕上哪里 → cb([…])，进题过场从这些字里长出来   page.asks() 这条路上有几站是有对错的题   page.walked() 眼前这一章的站都走完了
 //   page.hud()   刚做完、服务器还没回话的那一站：{ id, sum 走过几站, near 离再下一站多远 }，顶上先照它写；没有是 null
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
-//   其余 page.share login update leave hint toast：玩家点了哪个就叫哪个
+//   其余 page.share save login update leave hint toast：玩家点了哪个就叫哪个
 //   page.again(这一局) 再开一局，回成没成；page.why() 没成的原因；page.visit(state) 这一场换到普通页面演
 const { createAgain } = require('./again.js');
 const place = require('./place.js');
@@ -30,7 +29,7 @@ const { pillRest } = require('./page-edges.js');
 const hand = require('./hand.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
-const VEIL = ['ending', 'map', 'passport', 'pet'];           // 那一页先收起
+const VEIL = ['ending', 'map', 'passport', 'book', 'pet'];           // 那一页先收起
 const READ = ['story', 'read', 'off'];            // 玩家在读
 const LOOK_MS = 240;                              // 隔这么久看一眼宠物在不在说话
 
@@ -64,7 +63,7 @@ function createHost({ set, page }) {
     const echo = {};
     prior.reduce((a, c) => a.concat(c.items || []), paras).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks, asks); });
     const early = page.miss && page.miss(run), hud = page.hud && page.hud();
-    set({ font, kai, sum: hud && hud.sum || 0, near: hud && hud.near || null, walked: page.walked && page.walked() ? '本章走完' : '', way: (page.way && page.way(!!mid && mid.state !== 'done')) || (page.nextStop && page.nextStop()) || null, mid: mid && { at, d: mid }, side: mid && own ? { at, d: own } : null, past: was && { c: old.c, k: old.k, d: was, side: own }, end: draw('end', '') || (early ? { kind: 'end', text: '', ask: '', state: opening === 'end' ? 'opening' : 'idle', die: null, miss: '', early } : null), echo });
+    set({ font, kai, sum: hud && hud.sum || 0, near: hud && hud.near || null, walked: page.walked && page.walked() ? '本章走完' : '', way: (page.way && page.way(!!mid && mid.state !== 'done')) || null, mid: mid && { at, d: mid }, side: mid && own ? { at, d: own } : null, past: was && { c: old.c, k: old.k, d: was, side: own }, end: draw('end', '') || (early ? { kind: 'end', text: '', ask: '', state: opening === 'end' ? 'opening' : 'idle', die: null, miss: '', early } : null), echo });
   }
 
   /** 宠物的话太长、压到听读那颗了：听读先让开，说完再回来（网页 stage.js:125） */
@@ -122,6 +121,7 @@ function createHost({ set, page }) {
     shake: () => { if (!page.still()) shaker.go(); },
     drift: () => {},   // 那句话往故事里走：故事页等结局铺好了再露（view 里的 shown）
     share: (p) => page.share(p.path),
+    save: (p) => page.save(p.path),
     'share-failed': () => page.toast('没画好，再试一次'),
     again: () => again(run),
     record: () => page.finish(),
@@ -163,7 +163,6 @@ function createHost({ set, page }) {
     act(type, payload) {
       const p = payload || {};
       if (type === 'next') { page.next(p.from); return; }
-      if (type.startsWith('stop-')) { page.stop(type); return; }
       const early = type === 'open-roll' && p.kind === 'end' && page.miss && page.miss(run);
       if (early) { opening = 'end'; paint(); page.tellMiss(early); setTimeout(() => { opening = ''; paint(); }, 60); return; }   // 骰子只认 opening → idle 才放开
       if (type === 'open-roll') { opening = p.kind; paint(); page.tell('open-roll', p); }
@@ -199,8 +198,8 @@ function createHost({ set, page }) {
     touched: () => touched,
     showing: () => scene !== 'boot',
     ready: () => ready,
-    /** 做完那一行里已经写着的结局正文 */
-    after: (nodeId) => (run && run.enabled ? (place.echoOf(run, { nodeId }, Object.assign({}, wrote, ink.all(run)), 0).said || []).reduce((a, q) => a.concat(q.after || []), []) : []),
+    /** 写的那句后面接的结局，正文行里铺 */
+    after: (nodeId) => (run && run.enabled ? place.endOf(run, nodeId, Object.assign({}, wrote, ink.all(run))) : []),
     resumeAt: () => place.resumeAt(run),
   };
 }

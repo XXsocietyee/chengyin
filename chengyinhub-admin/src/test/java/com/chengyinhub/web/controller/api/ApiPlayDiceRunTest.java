@@ -53,7 +53,7 @@ class ApiPlayDiceRunTest {
                 {"start", "pet=douya", "{\"pet\":\"douya\"}"},
                 {"points", "hp=5&sta=8&luck=1", "{\"hp\":5,\"sta\":8,\"luck\":1}"},
                 {"roll", "at=mid", "{\"at\":\"mid\"}"},
-                {"reroll", "at=end", "{\"at\":\"end\"}"},
+                {"reroll", "at=end&seq=1", "{\"at\":\"end\",\"seq\":1}"},
                 {"accept", "at=end", "{\"at\":\"end\"}"},
                 {"heal", "what=hp&seq=0", "{\"what\":\"hp\",\"seq\":0}"},
                 {"deed", "stop=2", "{\"stop\":2}"},
@@ -70,6 +70,9 @@ class ApiPlayDiceRunTest {
             verify(service).diceRunAct(eq(MEMBER), eq(TOPIC), eq(null), eq(99L), eq(step[0]), args.capture());
             assertEquals(step[2], args.getValue().toString(), step[0]);
         }
+        http.perform(form(post("/api/play/check/run/heal"), "what=sta&seq=1&ball=1").param("topicId", "10").param("sessionId", "97"))
+                .andExpect(status().isOk());
+        verify(service).diceRunAct(MEMBER, TOPIC, null, 97L, "heal", JsonNodeFactory.instance.objectNode().put("what", "sta").put("seq", 1).put("ball", 1));
         http.perform(form(post("/api/play/check/run/item"), "do=drop&stop=2&from=ask").param("topicId", "10").param("sessionId", "98"))
                 .andExpect(status().isOk());
         verify(service).diceRunAct(MEMBER, TOPIC, null, 98L, "item", JsonNodeFactory.instance.objectNode().put("do", "drop").put("stop", 2).put("from", "ask"));
@@ -87,11 +90,11 @@ class ApiPlayDiceRunTest {
     @Test
     void refusalsKeepTheirCodeAndErrorCode() {
         when(service.diceRunAct(any(), any(), any(), any(), eq("reroll"), any()))
-                .thenThrow(new ServiceException("没有幸运可以烧了", 409).setDetailMessage("DR_NO_LUCK"));
-        AjaxResult result = controller.runReroll("10", null, "99", "end");
+                .thenThrow(new ServiceException("没有体力可以再掷了", 409).setDetailMessage("DR_NO_STA"));
+        AjaxResult result = controller.runReroll("10", null, "99", "end", null);
         assertEquals(409, result.get(AjaxResult.CODE_TAG));
-        assertEquals("DR_NO_LUCK", result.get("errorCode"));
-        assertEquals("没有幸运可以烧了", result.get(AjaxResult.MSG_TAG));
+        assertEquals("DR_NO_STA", result.get("errorCode"));
+        assertEquals("没有体力可以再掷了", result.get(AjaxResult.MSG_TAG));
     }
 
     @Test

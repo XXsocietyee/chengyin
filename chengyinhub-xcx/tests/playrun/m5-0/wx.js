@@ -121,7 +121,7 @@ function world(o) {
     return prev;
   }
   const place = (p, e, prev) => { const at = prev ? prev.nextSibling : p.firstChild; if (at !== e) p.insertBefore(e, at); };
-  function bind(i, e) { ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((t) => e.addEventListener(t, (ev) => fire(i, e._n, t, ev), { passive: true })); e.addEventListener('click', (ev) => fire(i, e._n, 'tap', ev)); }
+  function bind(i, e) { ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((t) => e.addEventListener(t, (ev) => fire(i, e._n, t, ev), { passive: true })); e.addEventListener('click', (ev) => fire(i, e._n, 'tap', ev)); if (e.tagName === 'IMG') ['load', 'error'].forEach((t) => e.addEventListener(t, (ev) => fire(i, e._n, t, ev))); }
   function fire(i, n, t, ev) { const h = n && n.on && n.on[t]; if (!h) return false; const w = wxsOf(i, h.fn); (w ? (e) => w(e, owner(i)) : i[h.fn])({ type: t, timeStamp: ev ? ev.timeStamp : undefined, detail: {}, touches: ev && ev.touches ? Array.from(ev.touches) : [{}], changedTouches: ev && ev.changedTouches ? Array.from(ev.changedTouches) : [{}], currentTarget: { dataset: n.data } }); if (h.stop && ev && ev.stopPropagation) ev.stopPropagation(); return true; }
   function make(file, host, root) { const i = new Inst(file.def, env, host); i._ast = file.wxml; i._using = file.using; i._wxs = file.wxs; i._dir = file.dir; i._root = root; env.insts.push(i); return i; }
   /** 打开一个组件；on 是事件表 */

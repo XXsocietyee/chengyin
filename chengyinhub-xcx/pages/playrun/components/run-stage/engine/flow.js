@@ -17,7 +17,7 @@ const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // 老 iOS 没
 const NOTE = {
   slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成',
 };
-const TO_PAGE = ['kitaction', 'ink', 'read', 'up', 'written', 'fallback', 'hint', 'drift', 'overflow', 'share', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
+const TO_PAGE = ['kitaction', 'ink', 'read', 'up', 'written', 'fallback', 'hint', 'drift', 'overflow', 'share', 'save', 'share-failed', 'again', 'record', 'pet.take', 'pet.story', 'pet.hint', 'pet.say.tap'];
 const SHOWS_STAT = ['story', 'quiz'];
 // 恢复球什么时候来，照网页：心归零先过 900（proto/run/src/base.html:8449），那时还在题里再等 1900，不在（或减弱动态）再等 500；体力从点「继续」起 1700（ball.js:80）
 const WAIT_BALL = { zero: 900, quiz: 1900, hp: 500, sta: 1700 };
@@ -46,7 +46,7 @@ function free(s, which) {
 
 function go(s, scene, more) {
   s.visit += 1;
-  Object.assign(s, { scene, step: '', kind: '', from: null, away: false, parked: null, back: false }, more);
+  Object.assign(s, { scene, step: '', kind: '', what: '', from: null, away: false, parked: null, back: false }, more);
   Object.assign(s, { hurt: '', read: '', clean: false, rested: false, hold: null });
   if (scene === 'passport' && !s.run.card) s.dirty = true; // 编号、日期还没到：先出空页，再要一次
   if (scene !== 'quiz') { s.quiz = null; free(s, () => true); }
@@ -267,20 +267,25 @@ const DONE = {
 };
 const shut = (s) => { if (s.shown) Object.assign(s, { book: false, shown: false }); go(s, 'read', { step: 'over' }); };   // 合上回故事。演完过一遍的，再开就是看过的
 
+// 走到一半翻开的护照合上：故事停在原来那一行，先前搁着的事照样搁着
+const shutBook = (s) => { go(s, 'story', { parked: s.held || null }); s.held = null; };
+
 const ACT = {
   start: (s) => send(s, 'start', { pet: s.pet }),
   points: (s, p) => send(s, 'points', { hp: p.hp, sta: p.sta, luck: p.luck }),
   roll: (s, p) => send(s, 'roll', { at: p.at }),
-  reroll: (s, p) => send(s, 'reroll', { at: p.at }),
+  reroll: (s, p) => send(s, 'reroll', { at: p.at, seq: p.seq }),
   accept: (s, p) => send(s, 'accept', { at: p.at }),
-  heal: (s, p) => send(s, 'heal', { what: p.what }),
+  heal: (s, p) => send(s, 'heal', { what: p.what, seq: p.seq, ball: p.ball }),
+  // 再掷的次数用完了，去摇一颗回来：掷骰先拆掉（同屏少两块画布），补完或返回，照服务器说的「在问你」再进来
+  ball: (s, p) => { if (s.scene === 'duel' && s.step !== 'leave' && s.run.phase === 'ASK' && s.run.zero.includes(p.what)) go(s, 'ball', { what: p.what }); },
   check: (s, p) => send(s, 'check', { stop: p.stop, payload: p.payload }),
   side: (s, p) => send(s, 'side', { payload: p }),
   'pet.play': (s, p) => send(s, 'deed', { stop: p.stop }),
   // 问了一句：这一句带不带东西由服务器说
   'pet.ask': (s, p) => send(s, 'ask', { stop: p.stop, i: p.i }),
   refresh: (s) => { s.dirty = true; },
-  close: (s) => { if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
+  close: (s) => { if (s.scene === 'book') shutBook(s); else if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'passport'); } }, // 收下以后去哪由故事页定，见 play-order.js
   back: (s) => PAGE.back(s),
@@ -318,14 +323,21 @@ const PAGE = {
   memento: (s) => ACT.memento(s),
   map(s) { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'map', { last: s.scene === 'ending' }); },
   passport(s) { if (s.run.phase === 'DONE' && ['ending', 'read', 'map'].includes(s.scene)) go(s, 'passport', { step: s.scene === 'map' && !s.broken['run-map'] ? 'in' : '' }); },
+  // 顶上那颗进度点了
+  book(s) {
+    if (s.scene === 'read' && s.step === 'over') ACT.memento(s);
+    else if (s.scene === 'story' && !s.feels.some((f) => f.on) && !s.due && !s.rest && !s.broken['run-passport']) { const held = s.parked; go(s, 'book', { feels: [] }); s.held = held; }
+  },
   // 左上角、左边缘侧滑、安卓返回键都走这里
   back(s) {
+    if (s.scene === 'book') { shutBook(s); return; }
     if (['map', 'passport'].includes(s.scene) || (s.scene === 'ending' && s.step === 'last')) shut(s);
     else if (s.scene === 'quiz' && s.step === 'ball') { // 球盖在题上：题和球一起放下，回故事停着
       s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } });
       go(s, 'story', { want: null, parked: { hold: true, at: s.run.road.now } });
       s.dirty = true;
     } else if (s.scene === 'quiz') ACT.close(s);
+    else if (s.scene === 'ball' && s.run.phase === 'ASK') home(s); // 从掷骰过来的，回掷骰
     else if (!OPENING.includes(s.scene) && !IDLE.includes(s.scene) && s.step !== 'leave') quit(s);
   },
   act: (s, p) => send(s, p.op, p.args), // 故事页自己的几件：hint {stop}、item {do, stop, from}
@@ -345,7 +357,7 @@ const PRESS = {
   reroll: (s) => send(s, 'reroll', { at: s.kind }),
   accept: (s) => send(s, 'accept', { at: s.kind }),
   points: (s) => send(s, 'points', { ...s.run.suggest }),
-  heal: (s) => send(s, 'heal', { what: s.run.zero.length > 1 ? 'all' : s.run.zero[0] }),
+  heal: (s) => { const one = s.scene === 'duel' ? 'sta' : s.run.zero[0]; send(s, 'heal', (s.run.healTo || {}).ball ? { what: one, ball: 2 } : { what: s.run.zero.length > 1 ? 'all' : one }); },
   memento: (s) => ACT.memento(s),
   back: (s) => PAGE.back(s),
   again: (s) => { s.tell.push({ type: 'again' }); },
@@ -434,6 +446,7 @@ function settle(s) {
     s.tell.push({ type: 'question-fallback', payload: { stop: s.quiz.stop } });
     endQuiz(s);
   }
+  if (s.scene === 'book' && b['run-passport']) shutBook(s);
   if ((s.scene === 'pet' && b['run-pet-mode']) || (s.scene === 'points' && b['run-points'] && run.stat)) home(s);
   if (onBall(s) && b['run-ball'] && !run.zero.length) ballOver(s);
   if (s.scene === 'map' && s.step !== 'over' && b['run-map']) mapped(s);

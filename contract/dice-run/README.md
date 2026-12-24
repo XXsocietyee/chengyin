@@ -16,9 +16,9 @@
 | POST | `start` | `pet=peng\|douya\|gudu\|mashu\|mian` | 开局那一掷。没有局就先建局。宠物从这一刻起定死，中途换了下一局才算。没传 `pet` 就用会员选过的那只，再没有就是阿蓬 |
 | POST | `points` | `hp` `sta` `luck` | 分点 |
 | POST | `roll` | `at=mid\|end` | `canRoll` 等于这个值时 |
-| POST | `reroll` | `at` | `canReroll=true` 时，幸运一次烧光 |
+| POST | `reroll` | `at` `seq` | `canReroll=true` 时，花 1 点体力再掷一次，有几点就能再掷几次。`seq` 传这一颗的 `rerolls`；重发只扣一次。没过也不自动定，不想掷了走 `accept`。不传 `seq` 是旧版：只再掷一次，掷完就定 |
 | POST | `accept` | `at` | 不重掷，认了 |
-| POST | `heal` | `what=hp\|sta\|all` `seq` | 球撞满以后。`seq` 传 `heals[what]`；`all` 是一颗球补齐所有归零的，`seq` 传 `heals.hp+heals.sta` |
+| POST | `heal` | `what=hp\|sta\|all` `seq` | 球撞满以后。`seq` 传 `heals[what]`；`all` 是一颗球补齐所有归零的，`seq` 传 `heals.hp+heals.sta`。带 `ball=1` 是弹满 `healTo.ball.hits` 下的球：`what` 只收 `hp`、`sta`，一次补 `ball.n` 点，没归零也能补，补到上限为止；离上次补完或归零那一刻不到 `ball.wait` 秒回 `DR_TOO_SOON`，过一秒再交同一个 `seq`。手机收不到晃动数据的带 `ball=2`：不看这个时间，只在那一样归零时收。`healTo` 里没有 `ball` 就是还不认它的后端 |
 | POST | `deed` | `stop`（第几站，从 1 数） | 宠物模式里这一段路的小游戏赢了。算做成一件事，同时发奖励，都在这一次里。每站一次，再玩再赢也不再给 |
 | POST | `side` | `seq` `payload`（JSON 字符串） | 交支线那道题。`seq` 传 `side.tries` |
 | POST | `check` | `stop` `seq` `payload`（JSON 字符串） | 逐项判题：连线、分类、排序、选字，有没有掷骰都能用。没有掷骰的局传 `nodeId`。见第 9 节。`seq` 传 `judges[站号].seq`，没有就是 0；支线的题 `stop=0` |
@@ -49,7 +49,7 @@
   "caps": {"hp":5,"sta":10,"luck":5},
   "zero": ["sta"],              // 归零的，要先进恢复球。两样都归零就两样都在
   "heals": {"hp":0,"sta":1},    // 各恢复过几次，也是下一次 heal 的 seq
-  "healTo": {"hp":2,"sta":3,"hits":3},        // 撞回几颗、每颗撞几下
+  "healTo": {"hp":2,"sta":3,"hits":3,"ball":{"hits":60,"n":1,"wait":12}},        // 撞回几颗、每颗撞几下
   "need": {"start":11,"mid":16,"end":22},
   "place": {"afterStop":3,"afterLine":1,"afterChapter":"","afterKey":"",   // 骰子长在第几站之后、哪一段的末尾。正文（`text`）和一章的结语（`type=cap` 且 `cap=end`）都能放；这一站之后、下一站之前跨到下一章开头也能放。`afterLine` 只数正文，不数结语，放在结语后面要写 `afterKey`。afterKey 是正文段落的 key，有就用它，没有才用第几段。段落 key 只在一章里不重复，要和 afterChapter（章 id）一起认；没写章，就只在这一站到下一站之间找，绝不在整条路线里找。作者写了 `afterPara` 才多一个 `"afterPara":2`：骰子放在 afterKey 那一块的第 2 段后面，从 1 数；没有这个字段就是最后一段后面
             "quiet":[2],"noBall":[5]},        // 宠物安静的站；去这几站的路上不弹撞球，等到下一站再弹
@@ -90,7 +90,7 @@
   "lucky": false,               // 落在幸运面上
   "luck": 4,                    // 掷的那一刻有几颗幸运，1～luck 是幸运面。开局没有这个字段
   "bonus": [{"k":"hp","n":1},{"k":"deed","n":1,"stop":2},{"k":"clue","n":2},{"k":"side","n":2}],
-  "canReroll": false, "rerolled": false, "final": true,
+  "canReroll": false, "rerolled": false, "rerolls": 0, "final": true,
   "first": {"n":8,"total":9,"luck":1},        // 重掷过才有：重掷以前那一次
   "extra": 3, "base": 6         // 只有开局有：宠物补了几点、一共可以分几点
 }
@@ -164,6 +164,8 @@
 | `DR_OFF` | 409 | 这个主题没开掷骰，或是多人局 |
 | `DR_ORDER` | 409 | 还没轮到这一步 |
 | `DR_ZERO` | 409 | 归零了，先恢复 |
+| `DR_NO_STA` | 409 | 没有体力可以再掷 |
+| `DR_TOO_SOON` | 409 | 恢复球弹得太快，过一秒再交，不用报错 |
 | `DR_NO_LUCK` | 409 | 没有幸运可以烧 |
 | `DR_SETTLED` | 409 | 已经定了 |
 | `DR_FULL` | 409 | 已经是满的，东西没用掉 |

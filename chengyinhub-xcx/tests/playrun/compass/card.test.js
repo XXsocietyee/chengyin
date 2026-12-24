@@ -43,3 +43,14 @@ test('真页面，开了掷骰：读到正文自己出一次；goStop 接住', a
   await w.until(() => p.data.order === 'read' && p.data.dice.next, '卡挂上', 9000); assert.equal(p.data.dice.next.s, 'noloc'); assert.equal(p.data.dice.seatH, 108)
   await w.until(() => p.data.dice.next.mode === 'open', '自己出来', 9000); const got = []; p.goStop = (id) => { got.push(id); return true }; p.onDiceNext({ detail: { type: 'next-here' } }); assert.deepEqual(got, [p.data.nextNode.nodeId])
 })
+
+test('Skyline：刚接上那一刻改的数画面收不到，也照样站在返回键下面；点开、收回都走得到', async () => {
+  const now = global.wx, seen = {}; global.wx = { worklet: { shared: (value) => ({ value }), spring: (to) => to, withDelay: (_, v) => v, delay: (_, v) => v } }
+  try {
+    const c = { applyAnimatedStyle(sel, f) { seen[sel] = [f(), f] } }, s = M.sky(c), z = { w: 358, h: 88, ds: 60, pad: 13, rad: 3, two: false, thin: false }, to = (mode) => M.goal({ mode, x: 0, y: 0, w: 358, h: 88, seat: null })
+    s.go({ z, to: to('dial'), turn: 90, push: 0, P: null }); assert.equal(seen['.nc'][0].transform, 'translate(0.00px,0.00px)'); assert.equal(seen['.nc'][0].width, '46.00px'); assert.equal(seen['.nc__pin'][0].transform, 'rotate(90.00deg)', '第一次就带着对的数')
+    s.go({ z, to: to('open'), turn: null, push: 0, P: M.OPEN }); assert.equal(seen['.nc'][1]().width, '46.00px', '刚接上就改，先排着'); await new Promise((r) => setTimeout(r, 260)); assert.equal(seen['.nc'][1]().width, '358.00px')
+    s.go({ z, to: to('dial'), turn: null, push: 0, P: M.SHUT }); assert.equal(seen['.nc'][1]().width, '46.00px')
+  } finally { global.wx = now }
+  assert.match(require('node:fs').readFileSync(require.resolve('../../../pages/playrun/components/story-next/index.wxml'), 'utf8'), /class="nc-roll" style="left:\{\{m\.x\}\}px;top:\{\{m\.y\}\}px"/)
+})

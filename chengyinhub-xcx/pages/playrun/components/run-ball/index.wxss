@@ -3,7 +3,6 @@
 .rb { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 45; opacity: 0; pointer-events: none; transition: opacity .4s; }   /* 看不见的时候不吃点击 */
 .rb--on { opacity: 1; pointer-events: auto; }
 .rb__high { position: absolute; left: 0; right: 0; top: 0; height: 230px; background: linear-gradient(rgb(8, 14, 24) 72%, rgba(8, 14, 24, 0)); pointer-events: none; } /* ds-ok 压暗 */
-.rb__in { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
 /* 按返回：和 run-duel 的 .back 同一条曲线 */
 .rb.is-back { opacity: 0; pointer-events: none; transition: opacity .6s var(--cy-ease-run-back); }
 .rb--reduced.is-back { opacity: 0; transition: opacity .2s linear; }
@@ -16,3 +15,32 @@
 .rb__tip { position: absolute; right: 42px; bottom: -6px; width: 14px; height: 14px; border-radius: 0 0 3px 0; } /* ds-ok 原型 .pm__bub::after */
 /* 只给读屏念：还差几下 */
 .rb__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+/* 小手机和「摇一摇手机」：四套各一只，和掷骰那屏同一只 */
+.rb__how { position: absolute; left: 0; right: 0; height: 40px; display: flex; flex-direction: row; align-items: center; justify-content: center; pointer-events: none; opacity: 1; transition: opacity .25s; }
+.rb__how.is-off { opacity: 0; }
+.rb__shake { font-size: 26px; line-height: 40px; font-weight: 700; white-space: nowrap; text-shadow: 0 0 12px var(--paper), 0 0 4px var(--paper); } /* ds-ok */
+.rb__phb { position: relative; flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 10px 0 -8px; }
+.rb__arcs { position: absolute; left: 0; top: 0; width: 40px; height: 40px; opacity: 0; }
+.rb__ph { position: relative; box-sizing: border-box; width: 24px; height: 40px; border: 2px solid var(--ink); border-radius: 7px; transform-origin: 50% 90%; }
+.rb__ph.is-go { animation: rb-ph 1.22s ease-in-out; }
+.rb__arcs.is-go { animation: rb-arc 1.27s linear; }
+@keyframes rb-ph { 0%, 100% { transform: rotate(0); } 14%, 48%, 82% { transform: rotate(-17deg); } 31%, 65% { transform: rotate(17deg); } }
+@keyframes rb-arc { 0%, 100% { opacity: 0; } 14%, 82% { opacity: .8; } }
+.rb--away .rb__ph.is-go, .rb--away .rb__arcs.is-go { animation: none; }   /* 页面藏起来就停，回来再接着 */
+.rb--reduced .rb__ph { animation: none; transform: rotate(14deg); }
+.rb--reduced .rb__arcs { animation: none; opacity: .8; }
+.rb__ph1, .rb__ph2 { position: absolute; }
+.rb__ph1 { left: 4px; top: 10px; width: 4px; height: 4px; border-radius: 50%; background: var(--ink); }
+.rb__ph2 { left: 7px; top: 3px; width: 6px; height: 2px; border-radius: 1px; background: var(--ink); }
+.rb--paper .rb__ph { border: 0; border-radius: 2px; background: var(--ink); box-shadow: 2px 3px 0 rgba(0, 0, 0, .22); } /* ds-ok */
+.rb--paper .rb__ph1 { left: 4px; top: 6px; width: 16px; height: 25px; border-radius: 1px; background: var(--paper); }
+.rb--paper .rb__ph2 { left: 9px; top: 34px; background: var(--paper); }
+.rb--survival .rb__ph { height: 34px; border-width: 3px; border-radius: 3px; }
+.rb--survival .rb__ph1 { left: 3px; top: 3px; width: 12px; height: 9px; border-radius: 0; opacity: .55; }
+.rb--survival .rb__ph2 { left: 12px; top: -11px; width: 3px; height: 9px; border-radius: 0; }
+.rb--cyber .rb__ph { border-width: 1.5px; border-radius: 2px; box-shadow: 0 0 8px var(--ink); }
+.rb--cyber .rb__ph1 { left: 3px; top: 7px; width: 15px; height: 12px; border-radius: 0; border: 1px solid var(--ink); border-width: 1px 0; box-sizing: border-box; background: transparent; }
+.rb--cyber .rb__ph2 { left: 3px; top: 28px; width: 9px; height: 1px; border-radius: 0; }
+/* 半分钟都没连上才出 */
+.rb__btn { position: absolute; left: 50%; width: 168px; height: 52px; margin-left: -84px; border-radius: 26px; line-height: 52px; text-align: center; font-size: 17px; font-weight: 600; } /* ds-ok */
+.rb__btn--on { transform: scale(.97); }
