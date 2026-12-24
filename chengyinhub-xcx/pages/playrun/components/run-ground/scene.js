@@ -7,7 +7,7 @@ const { createActor } = require('../run-pet/actor.js');
 const { createBody } = require('../run-pet/body.js');
 const { createMover } = require('../run-pet/mover.js');
 const { paint: paintPet, boxOf, PIN } = require('../run-pet/painter.js');
-const { warp } = require('../run-pet/mesh.js'), { boxOf: cellOf } = require('../run-pet/clips.js');
+const { warp } = require('../run-pet/mesh.js'), { boxOf: cellOf, gridOf } = require('../run-pet/clips.js');
 const { createLines, FUR, idOf, sizeOf, zoneOf } = require('../run-pet/pets.js');
 const { petLine } = require('../../core/pet.js');
 const { view: viewOf, toScreen } = require('../run-pet/space.js');
@@ -132,9 +132,9 @@ function createScene(o) {
   }
 
   /* ---- 画 ---- */
-  const imK = im => { const w = im.width / 8; return w / cellOf(w, im.height / Math.round(im.height / w)).w * 330; };   // 这张图里身子有多少像素高
+  const imK = name => { const im = s.sheets.get(name), [c, r] = gridOf(name), w = im.width / c; return w / cellOf(w, im.height / r).w * 330; };   // 这张图里身子有多少像素高
   function petBuf(r) { // 要压暗、描边或者有倒影时，先单独画在一张小画布上
-    const w = r.tall * 1.7, h = r.tall * 1.7, k = Math.min(scale, 1.2 * imK(s.sheets.get(s.st.name)) / r.tall, 1300 / w), pw = Math.ceil(w * k), ph = Math.ceil(h * k), fy = h - r.tall * .2; if (!buf || buf.w !== pw || buf.h !== ph) { if (!buf) buf = { c: make(pw, ph), t: null }; else { buf.c.width = pw; buf.c.height = ph; } buf.w = pw; buf.h = ph; buf.key = ''; buf.x = buf.c.getContext('2d'); } const x = buf.x, key = [actor.key(), k, r.tall, s.body.squash, s.body.lean, s.body.swing, s.body.soft && Object.values(s.body.soft), tint.dark, tint.rim, tint.color].join(); if (buf.key === key) return { c: buf.c, k, w, h, fy }; buf.key = key; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, pw, ph); x.setTransform(k, 0, 0, k, 0, 0); const ok = paintPet(x, s.st, sheets, { x: w / 2, y: fy, tall: r.tall }, { squash: s.body.squash, lean: s.body.lean, soft: s.body.soft, swing: s.body.swing, pin, pad });
+    const w = r.tall * 1.7, h = r.tall * 1.7, k = Math.min(scale, 1.2 * imK(s.st.name) / r.tall, 1300 / w), pw = Math.ceil(w * k), ph = Math.ceil(h * k), fy = h - r.tall * .2; if (!buf || buf.w !== pw || buf.h !== ph) { if (!buf) buf = { c: make(pw, ph), t: null }; else { buf.c.width = pw; buf.c.height = ph; } buf.w = pw; buf.h = ph; buf.key = ''; buf.x = buf.c.getContext('2d'); } const x = buf.x, key = [actor.key(), k, r.tall, s.body.squash, s.body.lean, s.body.swing, s.body.soft && Object.values(s.body.soft), tint.dark, tint.rim, tint.color].join(); if (buf.key === key) return { c: buf.c, k, w, h, fy }; buf.key = key; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, pw, ph); x.setTransform(k, 0, 0, k, 0, 0); const ok = paintPet(x, s.st, sheets, { x: w / 2, y: fy, tall: r.tall }, { squash: s.body.squash, lean: s.body.lean, soft: s.body.soft, swing: s.body.swing, pin, pad });
     if (ok && (tint.dark || tint.rim)) { /* 从骰子那边照过来：右下亮，左上暗，和原型 PET_FS 一个方向 */
       if (!buf.t || buf.t.width !== pw || buf.t.height !== ph) { if (buf.t) { buf.t.width = pw; buf.t.height = ph; } else buf.t = make(pw, ph); } const e = buf.t.getContext('2d'), cw = r.tall * 480 / 330, ch = r.tall * 508 / 330, d = [cw * .0154, ch * .0132]; e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = 'source-over'; e.clearRect(0, 0, pw, ph); if (tint.rim) { e.drawImage(buf.c, 0, 0); e.globalCompositeOperation = 'source-in'; e.fillStyle = tint.color; e.fillRect(0, 0, pw, ph); e.globalCompositeOperation = 'destination-out'; e.drawImage(buf.c, -d[0] * k, -d[1] * k); e.globalCompositeOperation = 'source-over'; }
       const cx = w / 2, cy = fy - ch * (.5 - CELL_FOOT), g = x.createLinearGradient(cx - .7 * cw * .6, cy - .6 * ch * .6, cx + .7 * cw * .6, cy + .6 * ch * .6), li = x.createLinearGradient(cx - .7 * cw * .6, cy - .6 * ch * .6, cx + .7 * cw * .6, cy + .6 * ch * .6); for (let i = 0; i <= 4; i++) { const u = clamp(.55 + (i / 4 - .5) * 1.0, 0, 1); g.addColorStop(i / 4, 'rgba(0,0,0,' + (tint.dark * (1 - clamp(tint.rim * u, 0, 1))).toFixed(3) + ')'); li.addColorStop(i / 4, rgba(tint.color, tint.rim * u * .22)); }
@@ -213,6 +213,8 @@ function createScene(o) {
     /* 隔一帧再做 */
     soon(fn) { after('soon', 34, fn); },
     stop() { s.gone(); clock.pause(); if (sheets) sheets.clear(); if (old) old.g.free(); old = null; ground.free(); born = null; fx.free(); things.clear(); card = null; if (pad.c) { pad.c.width = pad.c.height = 1; pad.c = null; } if (buf) { buf.c.width = buf.c.height = 1; if (buf.t) buf.t.width = buf.t.height = 1; buf = null; } last = ''; },
+    /* 它有没有得画了；图取不到也算，免得一直等 */
+    seen() { return !!actor.state.name || sheets && sheets.failed('idle'); },
     sheets, actor, get view() { return v; }, get ready() { return ground.ready && born != null; }, get pending() { return Object.keys(wait).length; }, get jobs() { return jobs.length; }, get cam() { return cam; }, get theme() { return T; }, get pics() { return things.size; }
   };
   actor.act('idle'); return s;

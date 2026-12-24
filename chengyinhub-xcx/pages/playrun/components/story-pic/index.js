@@ -17,7 +17,7 @@ Component({
     petName: { type: String, value: '' },
     data: { type: null, value: null },   // { id, src, alt, seen, h }
   },
-  data: { sky: false, src: '', box: '', open: false, fail: false, plate: '', slats: [], fade: '', go: '' },
+  data: { sky: false, src: '', box: '', open: false, fail: false, wins: [], foot: '', fade: '', go: '' },
   observers: {
     'show, look, pal, reduced, data': function () { this._sync() },
   },
@@ -25,13 +25,13 @@ Component({
     attached() {
       const W = typeof wx !== 'undefined' && wx.worklet
       this._sky = !!(this.renderer === 'skyline' && W && typeof this.applyAnimatedStyle === 'function')
-      if (this._sky) this.setData({ sky: true })
+      if (this._sky) this.setData({ sky: true, foot: D.foot() })
     },
     ready() { this._watch() },
     detached() {
       this._gone = true
       if (this._io) { this._io.disconnect(); this._io = null }
-      this._unbindCover()
+      this._unbindWins()
       this._host = this._g = null
     },
   },
@@ -50,25 +50,19 @@ Component({
 
     _sync() {
       const p = this.properties, n = M.norm(p.data), d = this.data, next = {}
-      if (n.id !== this._id) { this._id = n.id; this._sent = n.seen; this._ended = n.seen; this._full = false; this._loaded = false; this._src = ''; next.fail = false; this._unbindCover(); if (this._g) { this._g.p.value = 0; this._g.fin.value = 0 } }
+      if (n.id !== this._id) { this._id = n.id; this._sent = n.seen; this._ended = n.seen; this._full = false; this._loaded = false; this._src = ''; next.fail = false; this._unbindWins(); if (this._g) { this._g.p.value = 0; this._g.fin.value = 0 } }
       if (n.seen) this._sent = this._ended = true
       if (n.src !== this._src) { this._src = n.src; this._loaded = false; next.fail = false }   // 卸图(src 空)再装回:_full 还在,不重盖
       next.src = n.src
-      next.box = n.h ? 'height:' + n.h + 'px;padding-bottom:0' : ''
+      next.box = n.h ? 'height:' + n.h + 'px;padding-bottom:0;' : ''
       next.open = !!(n.seen || p.reduced || this._full)
-      const hex = skin(p.look, p.pal).bg, key = p.look + hex
-      if (key !== this._skin) {
-        this._skin = key
-        next.plate = D.plate(p.look, hex)
-        next.slats = next.plate ? [] : D.slats(hex)
-        next.fade = D.fade(hex)
-        this._unbindCover()
-      }
+      next.fade = D.fade(skin(p.look, p.pal).bg)
+      if (p.look !== this._look) { this._look = p.look; next.wins = D.wins(p.look); this._unbindWins() }
       if (next.open || !p.show) next.go = ''
       const changed = Object.keys(next).some((k) => next[k] !== d[k]), v = Object.assign({}, d, next)
       if (p.reduced) this._stopDrift()
-      const after = () => { if (this._near) this._drive(); this._note() }
-      if (changed) this.setData({ src: v.src, box: v.box, open: v.open, fail: v.fail, plate: v.plate, slats: v.slats, fade: v.fade, go: v.go }, after); else after()
+      const after = () => { if (this.data.open) this._unbindWins(); if (this._near) this._drive(); this._note() }
+      if (changed) this.setData({ src: v.src, box: v.box, open: v.open, fail: v.fail, wins: v.wins, fade: v.fade, go: v.go }, after); else after()
     },
     _watch() {
       if (this._gone) return
@@ -83,7 +77,7 @@ Component({
     _drive() {
       if (this._gone || !this.properties.show) return
       const open = this.data.open
-      if (this._sky && !this._top) { if (!open) this._onFull(); return }   // 没接线就没有滚动位置:直接露出来,不留盖层
+      if (this._sky && !this._top) { if (!open) this._onFull(); return }   // 没接线就没有滚动位置:直接露出来
       if (open && (this.properties.reduced || !this._host)) return
       const tok = this._tok = (this._tok || 0) + 1
       let me = null, box = null, wait = this._host ? 2 : 1
@@ -97,8 +91,9 @@ Component({
       this.createSelectorQuery().select('.sp').boundingClientRect().exec((r) => { me = r && r[0]; got() })
     },
     _bindWeb(y0, h, box) {
-      if (!this.data.open) this.setData({ go: [D.edge(this.properties.look), box.top, box.height].join() + '#' + this._id })
-      if (this.properties.reduced || !this._host || !this.id || typeof this._host.animate !== 'function') return
+      const slow = !this.properties.reduced && !!this._host && !!this.id && typeof this._host.animate === 'function'
+      if (!this.data.open) this.setData({ go: [D.edge(this.properties.look), box.top, box.height, slow ? 1 : 0].join() + '#' + this._id })
+      if (!slow) return
       const t = M.timeline(y0, h, box.height), key = t && [t.start, t.end, h].join()
       if (!t || key === this._driftKey) return
       this._driftKey = key
@@ -112,10 +107,15 @@ Component({
       const g = this._g
       g.y0.value = y0; g.h.value = h; g.H.value = H
       if (!this.properties.reduced && !this._drifting) { this._drifting = true; this.applyAnimatedStyle('.sp__im', SKY.driftUpdater(g), { immediate: true }, (r) => { this._driftId = r && r.styleId }) }
-      if (this.data.open || this._cover) return
-      const done = this._onFull.bind(this), sel = this.data.plate ? ['.sp__pl'] : this.data.slats.map((s) => '.sp__sl--' + s.i)
-      this._cover = sel.map((s) => ({ s, id: null }))
-      this._cover.forEach((c, i) => this.applyAnimatedStyle(c.s, SKY.plateUpdater(g, this.data.plate ? -1 : i, W.runOnJS, done), { immediate: true }, (r) => { c.id = r && r.styleId }))
+      if (this.data.open || this._wins) return
+      const done = this._onFull.bind(this), k = D.edge(this.properties.look), band = k === 'slat' ? -1 : M.BAND[k]
+      const list = this._wins = [], off = (s, id) => this.clearAnimatedStyle(s, [id], () => {})
+      this.data.wins.forEach((w) => ['.sp__w--', '.sp__c--'].forEach((s, img) => {
+        if (this._wins !== list) return   // 接到一半就揭满了
+        const on = { s: s + w.i, id: null }
+        list.push(on)
+        this.applyAnimatedStyle(on.s, SKY.winUpdater(g, band, w.i, !!img, W.runOnJS, done), { immediate: true }, (r) => { on.id = r && r.styleId; if (this._wins !== list && on.id != null) off(on.s, on.id) })
+      }))
     },
     _stopDrift() {
       if (this._driftKey && this._host && this._host.clearAnimation) this._host.clearAnimation('#' + this.id + ' >>> .sp__im')
@@ -123,27 +123,25 @@ Component({
       this._driftKey = ''
       this._drifting = false
     },
-    _unbindCover() {
-      const on = this._cover
-      this._cover = null
+    _unbindWins() {
+      const on = this._wins
+      this._wins = null
       if (on && this.clearAnimatedStyle) on.forEach((c) => { if (c.id != null) this.clearAnimatedStyle(c.s, [c.id], () => {}) })
     },
-    /** 揭满:拆盖层,永远不再盖回 */
+    /** 揭满:露出底下那张整图、拆掉窗(同一次 setData,不会闪),永远不再盖回。先拆节点再解绑:反过来窗会先跳回框外 */
     _onFull() {
       if (this._gone || this._full) return
       this._full = true
-      this._unbindCover()
-      this.setData({ open: true, go: '' }, () => this._note())
+      this.setData({ open: true, go: '' }, () => { this._unbindWins(); this._note() })
     },
     onLoad() { this._loaded = true; this._note() },
     onError() {
       this._full = true
-      this._unbindCover()
-      this.setData({ fail: true, open: true, go: '' })
+      this.setData({ fail: true, open: true, go: '' }, () => this._unbindWins())
       this.triggerEvent('act', { type: 'pic-fail', payload: { id: this._id } })
       this._end()
     },
-    /** 图到了、盖层也收了、人也到了,才算看过。每张只报一次 */
+    /** 图到了、也揭满了、人也到了,才算看过。每张只报一次 */
     _note() {
       if (this._sent || this._gone || !this._loaded || !this._near || !this.data.open || !this.properties.show) return
       this._sent = true

@@ -328,7 +328,7 @@ function Machine(opt) {
       msg: ph === 'read' || ph === 'fly' ? '' : msg, bad,
       wait: ph === 'judging' && !!sent && (sent.at == null || now - sent.at >= T.wait),
       reply: ph === 'read' || ph === 'fly' ? reply : '', off: ph === 'off', first: !missed && !hinted, step, over, secs: secs(), btn: over && canRetry() ? '重新来过' : '继续', redo: !data || !canAgain() ? '' : mem.rest > now ? Math.ceil((mem.rest - now) / 1000) + ' 秒后重试' : '重新来过', redoOff: mem.rest > now,
-      image: out.image || '', at: out.at || null, wrongs, instant, again: ph === 'off' && last ? last.detail || {} : null, ready: ready(), idle: (ph === 'play' || ph === 'off') && !hold,
+      image: out.image || '', at: out.at || null, said: out.said || null, wrongs, instant, again: ph === 'off' && last ? last.detail || {} : null, ready: ready(), idle: (ph === 'play' || ph === 'off') && !hold,
     };
   }
   const drain = () => { const f = fx; fx = []; return f; };

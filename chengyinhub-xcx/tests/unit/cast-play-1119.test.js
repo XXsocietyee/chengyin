@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const fs = require('node:fs')
+const { playWxml } = require('../lib/play-wxml.js')
 const path = require('node:path')
 
 const storage = {}
@@ -177,7 +178,7 @@ test('分支玩法:开了角色在阅读栏里就地选(不弹窗);没开角色�
 })
 
 test('结构约束:一个 item 一个 .chfull__para;不再拼「某某：」;没开角色的节点都挂在 cast.on 下', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   assert.equal((wxml.match(/class="chfull__para st-line/g) || []).length, 1)
   const loop = wxml.slice(wxml.indexOf('class="chfull__para st-line'), wxml.indexOf('<view class="chfull__end"'))
   assert.ok(/chfull__vrow/.test(loop) && /chfull__remember/.test(loop) && /chfull__who/.test(loop), '配音行 / 记住这件事 / 页边名字都在同一个段里')

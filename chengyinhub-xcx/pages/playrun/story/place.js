@@ -21,6 +21,20 @@ function spotAt(q, paras, chapterId) {
   let n = q.n;
   return paras.findIndex((x) => x.kind === q.kind && x.bk === q.bk && n-- === 0);
 }
+/** 掷过的那颗已经在前几章里：第几章的第几段。chapters = [{ id, items }]，items 里 k 是段号。不在前几章是 null */
+function pastAt(run, chapters, spot) {
+  if (!run.mid || run.canRoll === 'mid') return null;
+  let hit = null;
+  chapters.forEach((c) => {
+    const L = c.items || [];
+    if (!L.length) return;   // 收起的章，点开再放
+    let i = spotAt(spot, L, c.id);
+    if (i < 0 && spot && same(spot.ch, c.id)) i = spot.node != null ? L.findIndex((x) => same(x.nodeId, spot.node)) : L.length - 1;   // 记过在这一章，那一段后来改了
+    if (i < 0 && !spot) i = midIn(run, L, c.id);
+    if (i >= 0) hit = { c: c.id, k: L[i].k, item: L[i] };
+  });
+  return hit;
+}
 /** 骰子长在哪一段后面：这一章的段落里的下标，不在这一章就是 -1 */
 function midIn(run, paras, chapterId) {
   const p = run.place;
@@ -61,10 +75,18 @@ function markOf(run, one, stop) {
   return { misses: typeof n === 'number' ? n : first ? 0 : null, clean: one && typeof one.clean === 'boolean' ? one.clean : first ? true : null };
 }
 
+/** 记号画的是这一整局（网页 dot.js:7）：一共错了几次缺几个口，一次答对的占走完的几成画多长的弧。
+    服务器没给的站不算进去，一站都没给就是 null，画素圆。剧情选择没有对错，也不算 */
+function marksOf(run) {
+  const each = run.answers.filter((a) => a.kind !== 'story').map((a) => markOf(run, a, a.stop)), side = run.side ? markOf(run, run.side, 0) : {};
+  const known = (run.misses ? Object.values(run.misses) : each.concat(side).map((m) => m.misses)).filter((n) => typeof n === 'number'), done = each.filter((m) => m.clean !== null || typeof m.misses === 'number');
+  return { misses: known.length || run.misses ? known.reduce((n, m) => n + m, 0) : null, clean: done.length ? done.filter((m) => m.clean).length / done.length : null };
+}
+
 /** 做完的那一站：玩家当时选的、写的、圈的 */
 function echoOf(run, item, inks) {
   const a = run.answers.find((x) => same(x.nodeId, item.nodeId));
-  const said = a ? saidOf(run, a.stop, inks) : [], base = { station: item.name, ...(a ? markOf(run, a, a.stop) : { misses: null, clean: null }) };
+  const said = a ? saidOf(run, a.stop, inks) : [], base = { station: item.name, ...marksOf(run) };
   if (said.length) return { ...base, kind: 'said', said };
   if (item.mineImg) return { ...base, kind: 'image', img: item.mineImg };
   return { ...base, kind: 'text', answer: item.mine || (item.same ? item.result : '') };
@@ -73,7 +95,7 @@ function echoOf(run, item, inks) {
 function sideOf(run, state, inks) {
   const s = run.side;
   if (!s) return null;
-  return { title: s.title, lines: s.lines, gift: s.gift, state: s.done ? 'done' : state || 'idle', said: saidOf(run, 0, inks), ...markOf(run, s, 0) };
+  return { title: s.title, lines: s.lines, gift: s.gift, state: s.done ? 'done' : state || 'idle', said: saidOf(run, 0, inks), ...marksOf(run) };
 }
 
 /** 现在该自己打开哪一场：开局、分点、正问要不要重掷、归零。'' = 让玩家继续读 */
@@ -88,4 +110,4 @@ function due(run) {
 const resumeAt = (run) => (run && run.enabled && run.sessionId != null && (!run.road.over || run.phase !== 'DONE')
   ? { nodeId: run.road.nodeId, chapterId: run.road.chapterId, over: run.road.over } : null);
 
-module.exports = { nodeOf, midAt, echoOf, sideOf, inksOf, due, resumeAt };
+module.exports = { nodeOf, midAt, pastAt, echoOf, sideOf, inksOf, due, resumeAt };

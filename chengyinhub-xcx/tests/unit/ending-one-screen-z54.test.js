@@ -33,7 +33,7 @@ test('结局主视觉:徽章没配图时借路线真图(封面 → 章节封面 
 });
 
 test('结局:顶上只留胶囊那一行(padding-top = contentTop)、勋章区按屏高收、有 ‹;字形闪光只在没真图时出', () => {
-  const w = read('pages/play/index.wxml');
+  const w = require('../lib/play-wxml').playWxml();
   assert.match(w, /style="padding-top:\{\{previewEnding\.real \? chrome\.contentTop \+ 'px' :/);
   assert.doesNotMatch(w, /pv-ending__spk|<cy-frames/, '结局不再叠闪光 / 玻璃序列帧')
   assert.match(w, /<view class="play-back cyb cyb--at pv-ending__back" wx:if="\{\{previewEnding\.show && previewEnding\.real\}\}" style="top:\{\{chrome\.backMid\}\}px;[^"]*" bindtap="goBackDetail" aria-role="button" aria-label="返回"/);   // z54 Q111c:结局 ‹ = 离开(完成面板的 ‹ 才回结局)
@@ -46,7 +46,7 @@ test('结局:顶上只留胶囊那一行(padding-top = contentTop)、勋章区�
 });
 
 test('结局:第一下安卓返回 = ‹ = 离开(z54 Q111c 两屏链:完成面板返回才回结局);整页离开守卫给结局和圣诞收尾页让位(确认框原来压在它们下面看不见)', () => {
-  const w = read('pages/play/index.wxml');
+  const w = require('../lib/play-wxml').playWxml();
   assert.match(w, /<cy-back-guard show="\{\{previewEnding\.show && previewEnding\.real\}\}" bind:back="goBackDetail" \/>/);
   const leave = /<cy-back-guard show="\{\{([^}]*)\}\}" bind:back="openLeaveConfirm" \/>/.exec(w)[1];
   assert.ok(leave.includes('!previewEnding.show'));
@@ -94,7 +94,7 @@ test('z54 Q111c 结局链两屏:完成面板 ‹ / 返回回结局,「继续」�
   assert.equal(buildFinishMedals({ allDone: true, reward: { finishMedalName: '守字人' } })[0].img, '', '没给真图就照旧(主视觉回落字形)')
   const css = read('pages/playkit/components/finish-medals/index.wxss')
   assert.match(css, /\.ms__hex \{[^}]*border-radius: 50%;/); assert.doesNotMatch(css, /clip-path|mix-blend-mode/)
-  const w = read('pages/play/index.wxml')
+  const w = require('../lib/play-wxml').playWxml()
   assert.match(w, /data-k="share" bindtap="openPSheet" aria-role="button" aria-label="生成分享卡"/)
   assert.match(js, /wx\.navigateTo\(\{ url: '\/subpackageJourney\/pages\/settle\/index\?' \+ q \+ \(k \? '&step=' \+ k : ''\)/)
 })
@@ -105,5 +105,5 @@ test('z54 Q111d 三条 P3:背包徽章名 Skyline 单行省略、地点卡 ‹ �
   assert.match(bag, /<text class="tkt__b" max-lines="1" overflow="ellipsis">\{\{item\.name\}\}<\/text>/, '车票(「1 · 三张一样的通」那一类)')
   assert.match(read('pages/play/play-stage.wxss'), /\.sheet\.sheet--game \.sheet-x \{ left: 24rpx; right: auto; background: rgba\(0, 0, 0, \.36\); color: #FFFFFF; \}/)
   assert.match(read('pages/play/proto-rows.wxss'), /\.tsh-host \.drow--static \{ min-height: 0; padding: 4rpx 27rpx 19rpx; background: none; \}/)
-  assert.match(read('pages/play/index.wxml'), /<view class="drow drow--static" wx:if="\{\{mode!=2\}\}" data-t="l2" aria-role="text" aria-label="本局读数">/, '没有 bindtap / hover-class')
+  assert.match(require('../lib/play-wxml').playWxml(), /<view class="drow drow--static" wx:if="\{\{mode!=2\}\}" data-t="l2" aria-role="text" aria-label="本局读数">/, '没有 bindtap / hover-class')
 })

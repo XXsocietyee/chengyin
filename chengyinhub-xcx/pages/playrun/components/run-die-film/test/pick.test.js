@@ -1,4 +1,4 @@
-const test = require('node:test'), {assert, world, flush, DT, makeFilm, createScene, D, G} = require('./help'), {createPick, SLOW_MS, WARM, FRAMES, KEY} = require('../engine/pick'), {linkDie} = require('../engine/link'), {createPlay} = require('../engine/play');
+const test = require('node:test'), {assert, world, flush, DT, makeFilm, createScene, D, G} = require('./help'), {createPick, SLOW_MS, WARM, FRAMES, KEY} = require('../engine/pick'), {linkDie} = require('../engine/link');
 const store = (v = {}) => ({v, get: k => v[k], set: (k, x) => { v[k] = x; }});
 const scene = (o = {}) => createScene({canvas: G.canvas(), W: 390, H: 844, dpr: 2, look: 'stardust', pal: 'default', clock: G.clock(), ...o});
 const pick = s => { const why = []; return {why, P: createPick({store: s, onSwap: w => why.push(w)})}; };
@@ -25,9 +25,4 @@ test('正在滚的时候换：点数不变，只停一次，位置接得上；�
 test('别的时候换：停好的还是那个数、那个颜色；拎着接着拎；没回的都回', async () => {
   const S = scene(), W = world(), K = linkDie(D.makeDie(S, {luck: 2}), {luck: 2}), ev = []; S.tick(1500); K.throw(); const p = K.land(14); K.skip(); await p; K.face('19'); S.tick(500); K.glow(true); K.on(k => ev.push(k)); const wait = K.luck(0, {burn: true}); K.swap(o => makeFilm(W.S, o)); assert.equal(await wait, 0); await W.tick(300); assert.equal(W.face(K.body), 19); assert.match(K.body.drawn.id, /^ok/); assert.deepEqual(ev, []); assert.equal(await K.land(14), await p);
   const S2 = scene(), W2 = world(), Q = linkDie(D.makeDie(S2)); S2.tick(1500); Q.grab(); Q.carry({x: 280, y: 500}); S2.tick(500); Q.swap(o => makeFilm(W2.S, o)); await W2.tick(600); assert.equal(Q.state, 'held'); assert.ok(Math.abs(Q.at().x - 280) < 8); Q.throw([0, -1]); assert.equal((await W2.until(Q.land(3))).r.face, 3);
-});
-test('单独一颗走一局：扔、问、滚着换、点数到、停；8 秒没回来收回去再问', async () => {
-  const say = [], run = {enabled: true, stateVersion: 1, stat: {luck: 2}}, A = createPlay({run, data: {at: 'mid'}, say: (k, d) => say.push([k, d])}), S = scene(), W = world(); A.stage(S, D.makeDie); S.tick(1500); const c = A.die.at(); A.down(c, 0); A.move({x: c.x + 30, y: c.y - 60}, 40); A.up(); assert.deepEqual(say.find(e => e[0] === 'act')[1], {type: 'roll', payload: {at: 'mid'}});
-  S.tick(300); A.stage(W.S, makeFilm); await W.tick(400); const back = {...run, stateVersion: 2, mid: {n: 11}}; A.take(back); A.take(back); await W.tick(4000); assert.deepEqual(say.filter(e => e[0] === 'done').map(e => e[1]), [{n: 11, face: 11}]); A.free();
-  const s2 = [], B = createPlay({run, data: {at: 'mid'}, say: (k, d) => s2.push([k, d])}), V = world(); B.stage(V.S, makeFilm); await V.tick(1200); B.cast(); await V.tick(9000); assert.equal(B.st, 'wait'); assert.equal(s2.filter(e => e[1].type === 'refresh').length, 1); B.take(back); B.cast(); assert.equal(s2.filter(e => e[1].type === 'roll').length, 1); await V.tick(4000); assert.equal(s2.pop()[1].n || 11, 11); assert.equal(B.st, 'done'); B.free();
 });

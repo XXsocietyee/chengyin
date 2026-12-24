@@ -44,7 +44,7 @@ test('A#26 / B-L2: list-sheet rows 不按 Array 声明 —— 类数组对象进
 })
 
 test('A#20: 顶栏背包角标读 themeBag.counts,不在 WXML 里取 .length', () => {
-  const w = read('pages/play/index.wxml')
+  const w = require('../lib/play-wxml').playWxml()
   const line = w.split('\n').find((l) => l.includes('class="pbag-n"'))
   assert.ok(line)
   assert.doesNotMatch(line, /themeBag\.(items|clues)\.length/)
@@ -60,7 +60,7 @@ test('A#3: 设置卡开关开 = 原型 .tg.on #34C759,与工具卡音频开关�
 })
 
 test('A#14: 工具卡「我的游玩记录」排在设置之前(原型 openTools 顺序)', () => {
-  const w = read('pages/play/index.wxml')
+  const w = require('../lib/play-wxml').playWxml()
   assert.match(w, /data-k="record" aria-role="button" aria-label="我的游玩记录" hover-class="cy-pressed" hover-stay-time="80" data-t="c9"/)
   const css = read('pages/play/proto-rows.wxss')
   const order = (sel) => Number((css.match(new RegExp(sel.replace(/[.[\]"=]/g, (c) => '\\' + c) + ' \\{ order: (-?\\d+); \\}')) || [])[1])
@@ -70,7 +70,7 @@ test('A#14: 工具卡「我的游玩记录」排在设置之前(原型 openTools
 })
 
 test('A#15: 工具卡行副标题照原型 —— 各站奖励 done / total;提示 = 下一站名', () => {
-  const w = read('pages/play/index.wxml')
+  const w = require('../lib/play-wxml').playWxml()
   assert.match(w, /<text class="dt">各站奖励<\/text><text class="ds">\{\{doneCount\}\} \/ \{\{total\}\}<\/text>/)
   assert.match(w, /<text class="dt">提示<\/text><text class="ds">\{\{nextNode && nextNode\.name \? nextNode\.name : '没有进行中的站'\}\}<\/text>/)
 })
@@ -86,7 +86,7 @@ test('A#18: 工具卡「回到主题列表」与返回键同一个确认框(leav
 })
 
 test('A#23: 罗盘下的距离 —— 本章没有下一站写「本章走完」,全部走完写「结局」,不空着', () => {
-  const w = read('pages/play/index.wxml')
+  const w = require('../lib/play-wxml').playWxml()
   assert.match(w, /<text class="compass__dist [^>]*wx:if="\{\{flowCompass\.state === 'here' \|\| storyDistText \|\| \(!nextNode && total\)\}\}">\{\{flowCompass\.state === 'here' \? flowCompass\.text : \(nextNode \? storyDistText : \(allDone \? '结局' : '本章走完'\)\)\}\}<\/text>/)
 })
 
@@ -206,7 +206,7 @@ test('C-B6(仍在用的部分): 胶囊沿用原型 walkArr 那条曲线 cubic-be
 
 
 test('C-B8: 停站卡「导航」与「我已到达」同高、同一条中线(同 #308)', () => {
-  const w = read('pages/play/index.wxml')
+  const w = require('../lib/play-wxml').playWxml()
   assert.match(w, /<view class="\{\{mode!=2 \? 'sheet-row sheet-row--cy' : ''\}\}"><view class="lk-btn lk-btn--ghost"/)
   const css = read('pages/play/play-stage.wxss')
   assert.match(css, /\.sheet-row--cy \{ align-items: center; \}/)
@@ -258,7 +258,7 @@ test('LEAD-1 星尘岔路弹窗卡 = 原型 --gk-pop(近不透明),故事不从�
 })
 
 test('LEAD-1 岔路弹窗开着时故事的返回键仍在(压在遮罩下),整屏玩法开着才收', () => {
-  const w = read('pages/play/index.wxml')
+  const w = require('../lib/play-wxml').playWxml()
   const line = w.split('\n').find((l) => l.includes('class="rd-back cyb'))
   assert.match(line, /!\(playKit\.show && !playKit\.pop\)/)
   assert.doesNotMatch(line, /&& !playKit\.show &&/)
@@ -278,7 +278,7 @@ test('LEAD-1 截图 harness:章首入场走完(settleRead)才挂玩法,同玩家
 })
 
 test('LEAD-1 岔路弹窗开着时系统返回 = 先不选回到故事,不离开游玩页;故事页返回守卫让位', () => {
-  const w = read('pages/play/index.wxml')
+  const w = require('../lib/play-wxml').playWxml()
   assert.match(w, /<cy-back-guard show="\{\{playKit\.show \|\| \(journeyCheck\.show && journeyCheck\.present !== 'inline'\)\}\}" bind:back="onGameStageBack" \/>/)
   const story = w.match(/<cy-back-guard show="\{\{([^}]*)\}\}" bind:back="openLeaveConfirm" \/>/)[1]
   assert.match(story, /&& !playKit\.show &&/, '弹窗开着时不弹离开确认(会被 z900 的弹窗盖住)')
@@ -290,7 +290,7 @@ test('LEAD-1 岔路弹窗开着时系统返回 = 先不选回到故事,不离开
 /* ---------- lead 12-10 sweep 2 ---------- */
 
 test('LEAD-3 工具卡「音频」行恒在(全局偏好,业主 12-13 旁白与音乐合并),不因本局没配乐而压暗', () => {
-  const w = read('pages/play/index.wxml')
+  const w = require('../lib/play-wxml').playWxml()
   const shelf = w.slice(w.indexOf('<view class="tsh-shelf">'), w.indexOf('</tools-sheet>'))
   assert.doesNotMatch(shelf, /musicAvailable \? '' : 'is-off'/)
   assert.doesNotMatch(shelf, /wx:if="\{\{narrationAvailable\}\}"/)
@@ -303,7 +303,7 @@ test('LEAD-4 设置卡与工具卡是同一个「音频」开关:同名、同小
   const sound = v.toggles.filter((t) => /音|旁白/.test(t.t)).map((t) => [t.key, t.t, t.d, t.on])
   assert.deepEqual(sound, [['audio', '音频', '旁白、音乐和音效', false]])
   assert.ok(!v.toggles.some((t) => /角色语音|主题配乐/.test(t.t + t.d)))
-  const w = read('pages/play/index.wxml')
+  const w = require('../lib/play-wxml').playWxml()
   assert.match(w, /<text class="dt">音频<\/text><text class="ds">旁白、音乐和音效<\/text>[\s\S]{0,200}catchtap="toggleSound"/)
   assert.doesNotMatch(w, /catchtap="toggleNarration"|catchtap="toggleThemeBgm"/)
   // 设置卡的开关走页面同一组处理函数,翻完按页面数据重画

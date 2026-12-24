@@ -3,7 +3,7 @@
 .qs__c { position: absolute; }
 .qs__g { position: absolute; border-radius: 12px; }
 .qs__g--on { background: var(--pr-ink); opacity: .12; }
-.qs__t { position: absolute; transition: opacity .35s, transform .5s cubic-bezier(.4, 0, .8, .4); }
+.qs__t { position: absolute; transition: opacity .35s, transform .5s var(--cy-ease-type-off); }
 .qs__k { position: absolute; text-align: center; font-family: CyMaShan, STKaiti, "Kaiti SC", KaiTi, serif; transition: opacity .16s, transform .12s; }
 .qs__k--on { transform: scale(.95); }
 .qs__h { position: absolute; z-index: 4; text-align: center; font-family: CyMaShan, STKaiti, "Kaiti SC", KaiTi, serif; pointer-events: none; }

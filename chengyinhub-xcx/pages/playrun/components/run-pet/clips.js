@@ -23,4 +23,6 @@ function cellAt(f, tier) { const t = TIER[tier] || TIER.small; return { x: f % C
 /* 一格有多大、脚在多高，都按原型的像素算（身高 330）。伸手、甩手那几张出了 480×508，换成 560×560 的方格子，脚的位置和大小不变；看长宽比就知道是哪种 */
 const NARROW = { w: 480, h: 508, foot: 470 }, WIDE = { w: 560, h: 560, foot: 496 };
 const boxOf = (w, h) => w / h > .97 ? WIDE : NARROW;
-module.exports = { boxOf, NARROW, WIDE, CLIP, TIER, COLS, FADE, frameAt, cellAt };
+/* 包里那张站着的：只有一格，是待机的第 EYES 帧，真图到了从这一帧接着放，看不出换 */
+const STILL_NAME = 'still', EYES = CLIP.idle.still, gridOf = name => (name === STILL_NAME ? [1, 1] : [COLS, Math.ceil((CLIP[name] || CLIP.walk).n / COLS)]);   // 转身拼的那一张也是两行
+module.exports = { STILL: STILL_NAME, EYES, gridOf, boxOf, NARROW, WIDE, CLIP, TIER, COLS, FADE, frameAt, cellAt };

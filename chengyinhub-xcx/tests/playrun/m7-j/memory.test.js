@@ -44,7 +44,7 @@ test('存储坏了、满了、里面是别的东西：不报错，这一次打�
 
 test('回声：服务器的字，配本机的笔迹；字对不上就按默认，不张冠李戴', () => {
   const run = makeRun(), item = { nodeId: 9008, name: '天亮以前' }
-  assert.deepEqual(place.echoOf(run, item, { 8: [SAID] }), { station: '天亮以前', misses: 0, clean: true, kind: 'said', said: [{ stop: 8, ...SAID }] })
+  assert.deepEqual(place.echoOf(run, item, { 8: [SAID] }), { station: '天亮以前', misses: 5, clean: 0, kind: 'said', said: [{ stop: 8, ...SAID }] })
   assert.deepEqual(place.echoOf(run, item, { 8: [{ ...SAID, text: '把门留着' }] }).said, [run.echo[1]])
   assert.deepEqual(place.echoOf(run, item, {}).said, [run.echo[1]]); assert.deepEqual(place.echoOf(run, item).said, [run.echo[1]])
   const bare = makeRun({ echo: [{ stop: 8, text: SAID.text }] }); assert.deepEqual(place.echoOf(bare, item, { 8: [SAID] }).said[0].after, SAID.after, '服务器没给接的正文时用本机那份')
@@ -55,17 +55,15 @@ test('一站写了几句：各配各的；服务器只剩最后一句也配得�
   assert.deepEqual(place.echoOf(makeRun(), { nodeId: 9008 }, { 8: [a, SAID] }).said.map((q) => q.lines), [SAID.lines])
   assert.deepEqual(place.inksOf(two, { 0: [SIDE], 8: [a, SAID] }), { 8: { text: SAID.text, fs: 26, lines: SAID.lines, dwell: SAID.dwell } })
 })
-test('圆记号：只用服务器给的；没给、给错类型都是 null，不推算', () => {
+test('圆记号：按整一局算（m7-u L2-021）；没给、给错类型都是 null，不推算', () => {
   const run = makeRun(), at = (r, n) => { const e = place.echoOf(r, { nodeId: n, name: '' }); return [e.misses, e.clean] }
-  assert.deepEqual(at(run, 9007), [3, false]); assert.deepEqual(at(run, 9008), [0, true]); assert.deepEqual(at(run, 1), [null, null])
+  assert.deepEqual(at(run, 9007), [5, 0]); assert.deepEqual(at(run, 9008), [5, 0]); assert.deepEqual(at(run, 1), [5, 0])   // 3 + 0 + 支线 2；剧情选择不算对错
   const no = makeRun({ answers: [{ stop: 7, nodeId: '9007' }], tally: { wrong: 5, first: 1 }, log: [{ stop: 7 }], side: { ...run.side, misses: undefined, clean: undefined } })
   assert.deepEqual(at(no, 9007), [null, null]); assert.deepEqual([place.sideOf(no, 'idle').misses, place.sideOf(no, 'idle').clean], [null, null])
-  assert.deepEqual(at(makeRun({ answers: [{ stop: 7, nodeId: '9007', misses: '3', clean: 1 }] }), 9007), [null, null])
-  const s = place.sideOf(run, 'idle', { 0: [SIDE] }); assert.deepEqual([s.misses, s.clean, s.said[0].dwell], [2, false, SIDE.dwell])
-  const table = makeRun({ answers: [{ stop: 7, nodeId: '9007' }, { stop: 8, nodeId: '9008' }], side: { ...run.side, misses: undefined, clean: undefined }, misses: { 7: 4, 0: 1 } })
-  assert.deepEqual(at(table, 9007), [4, null]); assert.deepEqual(at(table, 9008), [null, null]); assert.equal(place.sideOf(table).misses, 1)
-  const clean = makeRun({ answers: [{ stop: 7, nodeId: '9007', payload: { index: 1 } }, { stop: 8, nodeId: '9008', payload: null }], side: { ...run.side, done: true, misses: undefined, clean: undefined }, misses: {} })
-  assert.deepEqual(at(clean, 9007), [0, true]); assert.deepEqual(at(clean, 9008), [null, null]); assert.equal(place.sideOf(clean).clean, true)
+  assert.deepEqual(at(makeRun({ side: null, answers: [{ stop: 7, nodeId: '9007', misses: '3', clean: 1 }] }), 9007), [null, null])
+  const s = place.sideOf(run, 'idle', { 0: [SIDE] }); assert.deepEqual([s.misses, s.clean, s.said[0].dwell], [5, 0, SIDE.dwell])
+  const table = makeRun({ answers: [{ stop: 6, nodeId: '9006', payload: { index: 1 } }, { stop: 7, nodeId: '9007', payload: { index: 1 } }, { stop: 8, nodeId: '9008', payload: null }], misses: { 7: 4, 0: 1 } })
+  assert.deepEqual(at(table, 9006), [5, 0.5]); assert.deepEqual(at(makeRun({ answers: [{ stop: 7, nodeId: '9007', payload: { index: 1 } }], misses: {} }), 9007), [0, 1])
 })
 
 test('结局、纪念卡拿到同一份笔迹；字不一样就不用', () => {

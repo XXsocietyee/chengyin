@@ -75,7 +75,7 @@ test('接线:进故事流时读一次,到站完成 / 通关各出一句;旁白�
   assert.match(idx, /if \(this\._festLoad\) this\._festLoad\(this\.data\.topicId, this\._festCity\);/);
   assert.match(idx, /that\._festCity = d\.city \|\| '';/);
   assert.match(idx, /if \(this\._festLine\) this\._festLine\('checkin_success'\);/);
-  assert.match(idx, /this\._endTeamTrail\(\); if \(this\._festLine\) this\._festLine\('finish'\);/);
+  assert.match(idx, /this\._endTeamTrail\(\); if \(this\._diceHoldFinish\(\)\) return;[^\n]*\n\s*if \(this\._festLine\) this\._festLine\('finish'\);/);   // 结尾那一掷没做完时通关页等它，那句也跟着等
   assert.match(read('pages/play/play-topbar.wxml'), /<view wx:if="\{\{festLine\}\}" class="fest-line"[^>]*aria-live="polite">\{\{festLine\}\}<\/view>/);
   assert.match(read('pages/play/index.wxml'), /<text class="fest-b" wx:if="\{\{festBadge\}\}">\{\{festBadge\}\}<\/text>/);
 });
