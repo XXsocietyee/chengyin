@@ -3,8 +3,8 @@
 const { verdict } = require('../../../core/contract.js');
 
 const CALL = {
-  start: (a) => [a.pet], points: (a) => [a], roll: (a) => [a.at], reroll: (a) => [a.at, a.seq], accept: (a) => [a.at], heal: (a) => [a.what, a.seq, a.ball],
-  deed: (a) => [a.stop], ask: (a) => [a.stop, a.i], side: (a) => [a.payload], check: (a) => [a.stop, a.payload], hint: (a) => [a.stop], item: (a) => [a.do, a.stop, a.from],
+  start: (a) => [a.pet], points: (a) => [a], roll: (a) => [a.at], reroll: (a) => [a.at, a.seq], nudge: (a) => [a.at, a.seq], accept: (a) => [a.at], heal: (a) => [a.what, a.seq, a.ball],
+  deed: (a) => [a.stop], touch: (a) => [a.stop], ask: (a) => [a.stop, a.i], side: (a) => [a.payload], check: (a) => [a.stop, a.payload], hint: (a) => [a.stop], item: (a) => [a.do, a.stop, a.from],
 };
 // 读不回来的原因和写的同一套口径：contract.js 的 verdict
 const SOFT = { unknown: 'net', unsent: 'net', ok: 'net' };

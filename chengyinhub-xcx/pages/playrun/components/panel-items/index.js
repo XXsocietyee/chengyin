@@ -76,4 +76,11 @@ function itemAct(run, id, op, names) {
   if (op === 'RECEIVE' && bagged(run) >= CAP) return { say: '背包满了，先用掉或丢掉一件' };
   return { name: it.name, payload: { do: { USE: 'use', DISCARD: 'drop', RECEIVE: 'take' }[op], stop: it.stop, ...(it.from && { from: it.from }) } };
 }
-module.exports = { photos, bag, clueRows, itemAct, nameOf };
+// 「线索」页后半（book/）：念头、人物、代价。加几只写服务器给这一局算进掷骰的那几条，没配的主题、旧后端都不写
+function book(run, thoughts, casebook) {
+  const { relations, costs } = casebook || {}, b = { relations: list(relations), costs: list(costs) };
+  const odds = [run.ahead, run.end, run.mid].reduce((all, d) => all.concat(list(d && d.bonus)), []).filter((o) => o.k === 'thought');
+  b.thoughts = list(thoughts).map((t) => ({ name: t.name, desc: t.desc, done: t.done, plus: (odds.find((o) => (o.key ? o.key === t.key : o.label === t.name)) || {}).n || 0 }));
+  return b.thoughts.length || b.relations.length || b.costs.length ? b : null;
+}
+module.exports = { book, photos, bag, clueRows, itemAct, nameOf };

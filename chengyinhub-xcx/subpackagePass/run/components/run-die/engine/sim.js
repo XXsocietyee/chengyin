@@ -223,4 +223,4 @@ function spot(o, x, d, y) {
   if (lap(x1, d1) > 0) { let bd = 1e9, bx = x1, bz = d1; for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) { const q = o.zone.near + (o.zone.far - o.zone.near) * j / 16, h = half(q), p = -h + 2 * h * i / 16, m = Math.hypot(p - x, q - d) + lap(p, q) * 9; if (m < bd) { bd = m; bx = p; bz = q; } } x1 = bx; d1 = bz; }
   return {x: x1, d: d1, lap: lap(x1, d1), out: Math.hypot(x1 - x, d1 - d)};
 }
-module.exports = {heft, launch, judge, energy, body0, run, spot, low, lowAt, PLAN};
+module.exports = {serve, heft, launch, judge, energy, body0, run, spot, low, lowAt, PLAN};

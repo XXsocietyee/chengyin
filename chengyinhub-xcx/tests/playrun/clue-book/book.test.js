@@ -16,8 +16,8 @@ test('三组按念头、人物、代价排；空的整组不出，标题也不�
   const s = text(put(S.all)), i = at(s, '"念头"', '"人物"', '"代价"'); assert.ok(i[0] > 0 && i[0] < i[1] && i[1] < i[2], String(i))
   for (const [k, on] of [['thoughts', '念头'], ['relations', '人物'], ['costs', '代价']]) { const one = text(put({ [k]: S.all[k] })); for (const t of ['念头', '人物', '代价']) assert.equal(one.includes(`"${t}"`), t === on, k + t) }
 })
-test('没想通的不剧透：画面和组件数据里都没有那句话；想通的是全文加 +1', () => {
-  const [a, b] = S.T, c = put({ thoughts: [a, { ...b, desc: '剧透的那一句' }] })
+test('没想通的不剧透：画面和组件数据里都没有那句话；想通的是全文，加几只写给了的', () => {
+  const [a0, b] = S.T, a = { ...a0, plus: 1 }, c = put({ thoughts: [a, { ...b, desc: '剧透的那一句' }] })
   assert.doesNotMatch(text(c) + JSON.stringify(c.data.thoughts), /剧透/); assert.ok(text(c).includes(a.desc)); assert.equal(text(c).split('"+1"').length, 2)
   assert.doesNotMatch(text(put({ thoughts: [b] })), /\+1/); assert.equal(groups({ thoughts: [{ name: 'x', desc: 'y', done: 'false' }] }).thoughts[0].done, false)
 })
@@ -56,4 +56,22 @@ test('接好以后：现有线索在前；没有 clueBook 时这一页和现在�
 test('panel-items 用的是 story-voice 那一份：线索小字带得上 tag', () => {
   const { clueRows } = require(rig.at('pages/playrun/components/panel-items/index.js')), { run } = require('../m7-f/story.js')
   assert.equal(clueRows(run('走故事'), [], [{ id: 'a', name: '念头', content: '一句话', tag: '想通了' }])[0].d, '念头 · 想通了')
+})
+test('加几只写服务器算进这一局的：没配、旧后端都没有「+1」；配了几就写几，按名字或键认', () => {
+  const { book } = require(rig.at('pages/playrun/components/panel-items/index.js')), T = [{ key: 'a', name: '伞', desc: '一句', done: true }, { key: 'b', name: '灯', done: false }]
+  assert.equal(book({}, [], null), null); assert.equal(book({}, null, {}), null); assert.deepEqual(book({}, T, null).relations, [])
+  const n = (run) => { const c = put(book(run, T, {})); return c.data.thoughts.map((t) => t.up).join() + (/"\+\d"/.exec(text(c)) || [''])[0] }
+  assert.equal(n({}), ',')
+  assert.equal(n({ ahead: { bonus: [{ k: 'thought', n: 2, key: 'a', label: '伞' }] } }), '+2,"+2"')
+  assert.equal(n({ mid: { bonus: [{ k: 'thought', n: 1, label: '伞' }] } }), '+1,"+1"')
+  assert.equal(put(book({ ahead: { bonus: [{ k: 'thought', n: 1, key: 'b' }] } }, T, {})).data.thoughts[1].up, '')
+})
+test('打开背包才问案件册：没读到只剩手里有的，急停就收走，旧的回话不算', async () => {
+  const jar = []; const bar = require(rig.at('pages/play/utils/play-topbar.js')), make = bar.methods || bar.playTopbarMethods || bar
+  const p = { data: { topicId: 1 }, setData(d) { Object.assign(this.data, d) }, _routeState: { sessionId: 's1', thoughts: [{ name: '伞', done: true, desc: '一句' }] } }
+  Object.assign(p, make((url) => new Promise((ok, no) => jar.push({ url, ok, no })))); await p.loadClueBook(); assert.equal(jar.length, 0, '没开掷骰的局不问')
+  p._bagRun = { run: {}, panel: require(rig.at('pages/playrun/components/panel-items/index.js')) }
+  let job = p.loadClueBook(); assert.equal(p.data.clueBook.thoughts.length, 1); jar[0].no(new Error('断网')); await job; assert.deepEqual([p.data.clueBook.relations, p.data.clueBook.costs], [[], []])
+  const old = p.loadClueBook(); job = p.loadClueBook(); jar[2].ok({ code: 200, data: { relations: S.R, costs: S.C } }); jar[1].ok({ code: 200, data: { relations: [] } }); await job; await old
+  assert.equal(p.data.clueBook.relations.length, S.R.length); assert.ok(jar.every((q) => q.url === '/api/play/journey/casebook'))
 })

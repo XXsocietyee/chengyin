@@ -19,6 +19,12 @@ test('四十把：两颗都朝着自己的点数停，一起停，没有穿过�
 test('慢手机：一帧只够算一小段，照样两颗都停对、不报错', async () => {
   const was = Date.now; let t = 0; Date.now = () => (t += 50); try { for (let i = 0; i < 12; i++) { seed(i + 50); const q = two(), n = 1 + i, m = 20 - i; fair(await go(q, n, m, {wait: i % 3 * 1300}), n, m); q.S.free(); } } finally { Date.now = was; }
 });
+test('怎么都停不好的两颗：试满就用手上那把，不会一直算下去', async () => {
+  const sim = require('../engine/sim'), f = require.resolve('../engine/pair'), kept = require.cache[f], {run} = sim; delete require.cache[f]; sim.run = (S, n) => { run(S, n); S.over = false; };
+  const P = require(f); sim.run = run; require.cache[f] = kept;
+  seed(4); const S = scene({canvas: F.canvas()}), r = rival(S), A = makeDie(S, {luck: 3}), B = makeDie(S, {luck: 3}); P.pair(S, A, B); for (let i = 0; i < 40; i++) S.tick(16);
+  const q = await go({S, r, A, B}, 12, 5); assert.equal(q.n, 12); assert.deepEqual(q.face, [12, 5]); S.free();
+});
 test('反例：各滚各的，上面那条查得出来', async () => {
   let red = 0; for (let i = 0; i < 6; i++) { seed(i + 3); const q = two(), r = await go(q, 5, 9, {split: true}); assert.equal(r.both, 0); try { fair(r, 5, 9); } catch (e) { red++; } q.S.free(); } assert.ok(red > 0);
 });
