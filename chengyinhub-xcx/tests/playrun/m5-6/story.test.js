@@ -23,7 +23,7 @@ function play(d, over) {
   // 顺着第 i 句写到 part，写完按住 hold 秒
   s.write = (i, part, o) => {
     const r = s.m.z.m.o[i];
-    const x = Object.assign({ from: r.s, hold: 0.5 }, o);
+    const x = Object.assign({ from: s.m.z.lure ? r.lo : r.s, hold: 0.5 }, o);
     s.m.down(s.spot(r, x.from));
     for (let a = x.from; a <= r.L * part && s.m.z.dn; a += 4) { s.m.move(s.spot(r, a)); s.run(1 / 60); }
     if (part === 1) s.m.move([s.spot(r, r.L)[0] + 8, s.spot(r, r.L)[1]]);

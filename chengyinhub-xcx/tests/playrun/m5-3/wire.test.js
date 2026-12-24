@@ -70,7 +70,7 @@ async function boot(o) {
     const k = c.data.data.left.findIndex((r) => r.id === lid);
     const { H } = m.g;
     const ev = (p) => ({ changedTouches: [{ identifier: 1, clientX: p[0], clientY: p[1] + c.top + y }] });
-    const p = [280, (m.g.S[i].slot + 0.5) * H];
+    const p = [280, (m.g.S[i].slot + m.g.rest + 0.5) * H];
     c.onDown(ev(p));
     for (let n = 1; n <= 10; n += 1) { c.onMove(ev([280, p[1] + ((k + 0.5) * H - p[1]) * (n / 10)])); await w.run(0.017); }   // eslint-disable-line no-await-in-loop
     await w.run(0.25);
