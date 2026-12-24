@@ -4141,7 +4141,7 @@ DREAM.of.b = (() => {
       else{float n=texture2D(W,q*.16+c.yz,1.).g*.65+texture2D(W,q*.4+c.zy,1.).g*.35;float a=smoothstep(1.,0.,r+(.5-n)*1.3)*(1.-r*r);a*=c.x*(.3+n);vec3 k=S2*(.45+1.1*n+q.y*.35);gl_FragColor=vec4(sqrt(k)*a,a);}}`;
 
   /* 上屏：过水面那一下的糊，水里的晃，最后退潮。y 从上往下 0..1 */
-  const POST = `precision highp float;varying vec2 s;uniform vec2 R;uniform sampler2D D,W;uniform float N,G;uniform vec4 K;uniform vec4 I;
+  const POST = `precision highp float;varying vec2 s;uniform vec2 R;uniform sampler2D D,W;uniform float N,G;uniform vec4 K;uniform vec4 I;uniform float LN;
     float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
     void main(){vec2 u=gl_FragCoord.xy/R;float y=1.-u.y,al=1.;vec2 o=vec2(0.);
       vec2 g=vec2(texture2D(W,vec2(s.x*.5,s.y*.5+N*.05),2.).g,texture2D(W,vec2(s.y*.5+.4,s.x*.5-N*.045),2.).g)-.5;
@@ -4151,6 +4151,7 @@ DREAM.of.b = (() => {
         al=smoothstep(-.0016,.0016,e);
         /* 水有厚度：边上一道鼓起来的水唇，上缘亮、里面先暗后透 */
         float lp=smoothstep(.030,.0,abs(e-.016));br=(exp(-pow((e-.0035)*260.,2.))*.85+exp(-pow((e-.024)*150.,2.))*.22)*(.35+.9*texture2D(W,vec2(s.x*.8+N*.05,.2),1.).g);dk=1.-.45*lp;}
+      if(LN>-1.){float l=LN+.05*sin(s.x*5.+1.)+.03*sin(s.x*11.+N*9.),e=y-l;float b=exp(-e*e*260.);o+=vec2(.05*sin(s.x*9.),-.16)*b*sign(e);br+=exp(-pow(e*62.,2.))*.75+b*.16;dk*=1.-.35*exp(-pow((e-.045)*24.,2.));}
       vec4 c;if(K.x>.01){c=vec4(0.);float j=ign(gl_FragCoord.xy+G)*6.283;for(int i=0;i<16;i++){float f=float(i)+.5,a=f*2.39996+j;c+=texture2D(D,u+o+vec2(cos(a)*R.y/R.x,sin(a))*sqrt(f/16.)*K.x*.028);}c/=16.;}else c=texture2D(D,u+o);
       c.rgb*=dk*(1.-I.y*dot(s,s)*1.5);c*=al;c.rgb+=vec3(.70,.86,.90)*br;c.a=clamp(c.a+br*.8,0.,1.);
       gl_FragColor=vec4(c.rgb+(ign(gl_FragCoord.xy*1.3+G)-.5)/220.*c.a,c.a);}`;
@@ -4162,7 +4163,7 @@ DREAM.of.b = (() => {
   function path(t, st, P, o) {
     if (t < IN) { const a = clamp(t / IN, 0, 1), k = .05 * E.io(clamp(a / .75, 0, 1)) + .95 * Math.pow(clamp((a - .52) / .48, 0, 1), 2.3), g = Math.pow(a, 2.2); o.y = st.y * (1 - k) + .0005; o.x = mix(st.x, P.x, g); o.z = mix(st.z, P.z, g); o.p = -Math.PI / 2; o.r = 0; return o; }
     const s = clamp((t - IN) / (FOOT - IN), 0, 1), q = 1 - Math.pow(1 - s, 1.75), k = E.io(s); o.y = -.02 - (DEEP - EYE - .02) * q; o.x = mix(P.x, 1.35, k); o.z = mix(P.z, -.55, k);
-    const tum = E.io(clamp((t - IN + .05) / .44, 0, 1)), lev = E.io(clamp((t - 2.12) / (FOOT - 2.12), 0, 1)); o.p = (mix(mix(-90, 74, tum), -7, lev) - 17 * Math.sin(Math.PI * clamp((t - 2.95) / .95, 0, 1))) * Math.PI / 180; o.r = .34 * Math.sin(Math.PI * clamp((t - IN) / 1.25, 0, 1)) * (1 - lev) - .05 * Math.sin(Math.PI * clamp((t - 2) / 1.3, 0, 1));
+    const tum = E.io(clamp((t - IN + .07) / .33, 0, 1)), lev = E.io(clamp((t - 2.12) / (FOOT - 2.12), 0, 1)); o.p = (mix(mix(-90, 74, tum), -7, lev) - 17 * Math.sin(Math.PI * clamp((t - 2.95) / .95, 0, 1))) * Math.PI / 180; o.r = .34 * Math.sin(Math.PI * clamp((t - IN) / 1.25, 0, 1)) * (1 - lev) - .05 * Math.sin(Math.PI * clamp((t - 2) / 1.3, 0, 1));
     if (t > FOOT) { const e = t - FOOT; o.y -= .05 * Math.exp(-e * 5) * Math.sin(e * 11); } return o;
   }
 
@@ -4207,7 +4208,7 @@ DREAM.of.b = (() => {
     const put = (n, t, sx, sy, z, size, rot, spin, drag, flap = 0) => { const o = basis(path(t, st, P, {})), vx = sx * asp / F * z, vy = sy / F * z, q = PART[n]; return {n, t, x: o.x + vx, y: o.y + vy * o.cp + z * o.sp, z: o.z - vy * o.sp + z * o.cp, w: size * q[2] / q[3] * (n === 'bar' ? .8 : 1), h: size, rot, spin, drag, flap, ph: R() * 6, ox: 0, oy: 0, vx: 0, vy: 0, cy: o.y, cx: o.x, cz: o.z}; };
     /* 只有三样。木条：破口里先看见它在底下，翻身时贴着镜头过去，是一道大黑影；毛巾：中间，舒展着往上；猫：很小，背着亮口，回头看你一眼 */
     const at = (n, x, y, z, size, rot, spin, sh, flap = 0) => ({n, t: 1.6, x, y, z, w: size * PART[n][2] / PART[n][3], h: size, rot, spin, drag: 0, flap, sh, ph: R() * 6, ox: 0, oy: 0, vx: 0, vy: 0, cy: 0, cx: 0, cz: 0, fix: 1});
-    const things = [Object.assign(at('bar', P.x - .05, -1.25, P.z - .02, 1.5, [.25, .3, .75], [.1, .1, .5], .55), {lead: 1, dx: -1.15}), Object.assign(put('bar', 1.80, .20, .04, .44, 1.25, [.4, .2, .42], [.3, .1, .55], .30), {sh: .10, dx: .75}), Object.assign(put('tow', 2.34, .17, -.17, 1.9, .86, [.15, .3, -.62], [.06, .22, .30], .70, .13), {sh: .85}), at('cat', .02, -1.05, -.05, .66, [0, .1, .30], [.02, .02, -.06], .22, .012)];
+    const things = [Object.assign(at('bar', P.x - .05, -1.25, P.z - .02, 1.5, [.25, .3, .75], [.1, .1, .5], .55), {lead: 1, dx: -1.15}), Object.assign(put('bar', 1.80, .20, .04, .44, 1.25, [.4, .2, .42], [.3, .1, .55], .30), {sh: .10, dx: .75}), Object.assign(put('tow', 2.34, .17, -.17, 1.9, .86, [.15, .3, -.62], [.06, .22, .30], .70, .13), {sh: .85}), at('cat', .02, -1.05, -.05, .66, [0, .1, .30], [.02, .02, -.06], .22, .012)]; if (!/dream\/cover/.test(T.cover || '')) things.length = 0;
 
     /* 气泡、浮尘、沙：都预先分好，每帧只改数 */
     const NB = 120, NM = 64, NS = 46, ND = NB + NM + NS, db = new Float32Array(ND * 6 * 8), dbuf = gl.createBuffer(), seq = [0, 1, 2, 2, 1, 3]; gl.bindBuffer(gl.ARRAY_BUFFER, dbuf); gl.bufferData(gl.ARRAY_BUFFER, db.byteLength, gl.DYNAMIC_DRAW);
@@ -4238,7 +4239,7 @@ DREAM.of.b = (() => {
       was = tc.down; basis(cam); cam.cr = Math.cos(cam.r); cam.sr = Math.sin(cam.r); acc = Math.min(.05, acc + dt); while (acc > 1 / 240) { step(); acc -= 1 / 240; } if (t < FOOT - .2) wave();
       once('in', t >= IN - .03, () => c.vib([16, 40, 9])); once('rise', t >= .98, () => { inN = sec; for (let i = 0; i < 56; i++) { const a = R() * 6.283, q = .05 + R() * .5, s = .008 + .034 * Math.pow(R(), 3); bubble(P.x + Math.cos(a) * q, -.25 - R() * 2.3, P.z + Math.sin(a) * q, s, .5 + s * 14); } });
       /* 翻身那一下：自己带下来的气从眼前往上跑，一串一串，不是撒一把 */
-      once('gulp', t >= IN + .05, () => { for (let g = 0; g < 5; g++) { const z = .5 + g * .32, vx = (R() - .5) * asp / F * z * .8, vy = -(.1 + R() * .35) / F * z, q = basis(path(IN + .34, st, P, tmp)); for (let i = 0; i < 9; i++) bubble(q.x + vx + (R() - .5) * .16 * z, q.y + vy * q.cp + z * q.sp - .05 * i, q.z - vy * q.sp + z * q.cp + (R() - .5) * .16 * z, .004 + .03 * Math.pow(R(), 3), .5 + R() * .5); } });
+      once('gulp', t >= IN + .05, () => { for (let g = 0; g < 5; g++) { const z = .5 + g * .32, vx = (R() - .5) * asp / F * z * .8, vy = -(.1 + R() * .35) / F * z, q = basis(path(IN + .28, st, P, tmp)); for (let i = 0; i < 9; i++) bubble(q.x + vx + (R() - .5) * .16 * z, q.y + vy * q.cp + z * q.sp - .05 * i, q.z - vy * q.sp + z * q.cp + (R() - .5) * .16 * z, .004 + .03 * Math.pow(R(), 3), .5 + R() * .5); } });
       once('foot', t >= FOOT, () => { footN = sec; c.vib([10, 34, 24]); });
       once('land', u >= LAND, () => { landN = sec; });
       if (!above && !rev && tc.down && t < FOOT && fr % 5 === 0) { const z = 1 + R() * .5, vx = fx / F * z, vy = fy / F * z; bubble(cam.x + vx, cam.y + vy * cam.cp + z * cam.sp, cam.z - vy * cam.sp + z * cam.cp, .006 + R() * .012, .5); }
@@ -4274,8 +4275,8 @@ DREAM.of.b = (() => {
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const x = bind(pr.over); gl.uniform4f(x.P, P.x, P.z, hole, dent); gl.uniform1f(x.K, k.r / k.w); gl.uniform1f(x.Q, wet ? 1 : 0); full();
       }
       gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, RW, RH);
-      const x = bind(pr.post, 6), e = t - IN, soft = e < -.1 ? 0 : e < .05 ? seg(e, -.1, .05) : Math.exp(-(e - .05) * 10), td = u < LAND ? 0 : clamp(Math.max((sec - landN - .04) / 1.54, seg(u, LAND + .1, 1)), 0, 1);
-      gl.uniform4f(x.K, soft > .015 ? soft : 0, above ? 0 : 1 - .3 * calm, u >= LAND ? -.08 + 1.2 * (.5 - .5 * Math.cos(Math.PI * Math.pow(td, .80))) : -2, Math.sin(Math.PI * td)); gl.uniform4f(x.I, .4 * Math.sin(sec * 2.1) * (1 - td) + sway.x * .8, above ? 0 : .55, 0, 0); full();
+      const x = bind(pr.post, 6), e = t - IN, soft = e < -.1 ? 0 : e < .05 ? seg(e, -.1, .05) : Math.exp(-(e - .05) * 15), td = u < LAND ? 0 : clamp(Math.max((sec - landN) / 1.54, seg(u, LAND + .1, 1)), 0, 1);
+      gl.uniform4f(x.K, soft > .015 ? soft : 0, above ? 0 : 1 - .3 * calm, u >= LAND ? -.03 + 1.15 * (.5 - .5 * Math.cos(Math.PI * Math.pow(td, .70))) : -2, Math.sin(Math.PI * td)); gl.uniform1f(x.LN, t > IN - .05 && t < IN + .20 ? 1.15 - 1.35 * seg(t, IN - .05, IN + .20) : -2); gl.uniform4f(x.I, .4 * Math.sin(sec * 2.1) * (1 - td) + sway.x * .8, above ? 0 : .55, 0, 0); full();
       once('shake', td > .60, () => { shakeN = sec; c.vib([6, 30, 6, 30, 6]); });
       const sk = did.shake ? sec - shakeN : 9; if (sk < .75) { qn = 0; const cr = cam.cr, sr = cam.sr; cam.cr = 1; cam.sr = 0; for (const g of sand) { if (g.s > .62) continue; const a = Math.PI * (.04 + .92 * g.t), v = .22 + .34 * g.d, x0 = (-.045 + Math.cos(a) * (.10 + v * sk)) , y0 = .10 + Math.sin(a) * (.07 + v * .8 * sk) - .95 * sk * sk, rr = .003 + .006 * g.u * 4; quad(x0, y0, rr * (1 - sk * .5), rr * (1.15 - sk * .5), 1, 0, 0, 1); } gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const q = bind(pr.dots); gl.uniform3f(q.S1, .55, .62, .66); dots(); cam.cr = cr; cam.sr = sr; gl.disable(gl.BLEND); }
       if (u >= 1) { gone = true; free(kt); }
