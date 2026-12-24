@@ -64,8 +64,8 @@ const tests = {
     assert.deepStrictEqual(s.got('answer'), [{ index: 1 }]);
     assert.strictEqual(s.m.z.st, 'set');
   },
-  写到一半松手退回去() {
-    const s = play();
+  短选项写到一半松手退回去() {
+    const s = play(S('a', '还有十分钟', '你打算怎么办？', '把门留着吧', '给她送过去'));
     s.run(2);
     s.write(0, 0.7);
     const r = s.m.z.m.o[0];
@@ -244,7 +244,7 @@ const tests = {
     s.write(0, 0.6, { keep: true });
     s.m.up(true);
     s.run(4);
-    assert.ok(s.m.z.m.o[0].s < s.m.z.m.o[0].s0 + 1);
+    assert.ok(s.m.z.m.o[0].s < s.m.z.m.o[0].L * 0.7);   // 长的停在描到的地方（q-long），不往下写
     assert.strictEqual(s.got('answer').length, 0);
   },
   提示插在正文下面() {

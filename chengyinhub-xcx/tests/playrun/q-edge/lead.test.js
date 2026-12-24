@@ -45,7 +45,7 @@ for (const from of [SAFE, INSIDE]) test(`剧情：从 ${from} 起手往右一口
 test('剧情：写好的那句挪到页顶时还在同一列，不横着跳', () => {
   const s = K.story('paper', 360), x = s.m.z.m.o[0].lines[0].x;
   s.m.tap(0); s.c.go(2); s.m.next({ stepId: 'b', q: '', body: '门开了一条缝。', options: [{ id: 'c', label: '进去' }, { id: 'd', label: '等一等' }], hints: [] }); s.c.go(4);
-  A.equal(s.m.z.prev.lines[0].x, x); A.equal(s.m.z.m.o[0].lines[0].x, x);
+  A.equal(s.m.z.prev.lines[0].x, x); A.ok(s.m.z.m.o[0].lines[0].x >= SAFE);   // 下一段的短选项自己往中间挪（q-long），不跟上一句同列
 });
 
 for (const from of [SAFE, INSIDE]) test(`选字：从 ${from} 起手来回擦，三个空都擦开、交上`, () => {

@@ -43,6 +43,7 @@
 .qs__r{position:absolute;z-index:2}
 .qs__r.is-more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),rgba(0,0,0,.15));mask-image:linear-gradient(#000 calc(100% - 34px),rgba(0,0,0,.15))} /* ds-ok 遮罩，不是颜色 */
 .qs__p{margin-bottom:9px;font-size:16.5px;line-height:28px;white-space:pre-wrap;opacity:0;transition:opacity .6s} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
+.qs__row{min-height:1em;white-space:normal} /* 手动断开的一行自己一块，太长照样在屏内折 */
 .qs__p.is-last{margin-bottom:0}
 .qs__p.is-lead{font-weight:600}
 .qs__r.is-in .qs__p{opacity:1}

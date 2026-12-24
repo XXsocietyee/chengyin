@@ -180,7 +180,7 @@ const methods = {
     c.where().then((r) => {
       if (this._playDisposed) return
       if (!r) { if (!(again > 4)) setTimeout(() => this._sideHome(said, cb, (again || 0) + 1), 120); return }   // 服务器那份还没铺进来
-      const give = (dy) => cb({ x: r.x - penX(W), y: r.y - dy - PAD, w: W })
+      const give = (dy) => cb({ x: r.x - ((said && said[0] && said[0].x) || penX(W)), y: r.y - dy - PAD, w: W })
       const far = r.top - Math.max(SIDE_TOP, ((this.data.chrome || {}).contentTop || 0) + 24)
       this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]
