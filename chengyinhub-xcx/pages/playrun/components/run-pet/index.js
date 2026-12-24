@@ -12,9 +12,7 @@ const { PETS } = require('../../core/pet.js');
 /* 读屏用的名字，挂上去就不变，不走 setData */
 const NAMES = Object.keys(PETS).reduce((o, k) => Object.assign(o, { [k]: PETS[k].name }), {});
 const { petArt } = require('../../skins/assets-manifest.js');
-const { setBig } = require('./bubble.js');
-/* 微信里的字号设置换成倍数，和 utils/font-scale.js 一样算；不引它是因为对拍的工具只装 pages/playrun */
-const fontScale = () => { const i = wx.getAppBaseInfo ? wx.getAppBaseInfo() : null; return Math.max(1, Math.min(1.3, ((i && +i.fontSizeSetting) || 16) / 16)); };
+const { readBig } = require('../../core/measure.js');
 const NO = () => Promise.resolve(false);
 /* 照原型：影子比脚下的点偏右 3、低 5.4；头顶那张纸的中心偏右 3，比头顶低 8，露出一截插在头后面 */
 const SH = { x: 3, y: 5.4 }, CARD = { x: 3, down: 8.1, size: 44 }, HAT = .98, FADE = 200;
@@ -25,7 +23,7 @@ const RISE = 34, NOD = [[208, 'translateY(-5px) scale(1.07)'], [182, 'scale(.98)
 Component({
   behaviors: [base],
   properties: { mode: { type: String, value: 'corner' }, plain: { type: Boolean, value: false } },   // plain：没开掷骰的主题，气泡照旧
-  data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', nod: '', pre: false, move: '', tucked: false, names: NAMES },
+  data: { line: '', lines: [], say: '', tail: 'r', tap: false, more: false, nudge: '', nod: '', pre: false, move: '', tucked: false, names: NAMES },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
@@ -38,10 +36,10 @@ Component({
   methods: {
     _build() {
       const d = this.data, key = d.show ? [d.pet, d.mode].join() : ''; if (key === this._key) return;
-      this._drop(); this._key = key; if (!key) return; setBig(fontScale());
+      this._drop(); this._key = key; if (!key) return; readBig();
       const win = wx.getWindowInfo(); this._dpr = Math.min(win.pixelRatio || 2, 2);
       this._core = createPet({ base: () => (this._clk ? this._clk.now() : 0),
-        make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), W: win.windowWidth, H: win.windowHeight, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
+        make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), W: win.windowWidth, H: win.windowHeight, safe: win.safeArea ? Math.max(0, win.screenHeight - win.safeArea.bottom) : 0, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
         sheets: clock => createSheets({ clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
         onView: v => this._show(v), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name === 'tap' ? 'press' : e.name) : this.fireDone(e))
       });
@@ -54,9 +52,9 @@ Component({
       if (p.line) { if (!d.line || this._bye === 2) this._how = !corner ? (d.reduced ? ' is-quiet' : '') : this._out ? ' is-pull' : ''; this._bye = 0; }
       else if (p.line === '' && d.line && corner && this._clk) { delete p.line; if (!this._bye) { this._bye = 1; wx.nextTick(() => this._fade()); } }
       if (p.line || p.tail) p.tail = this._tail + (this._how || '');
-      const v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, nudge: d.nudge, ...p, ...(p.lines && { lines: rows(p.lines) }) };
+      const v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, more: d.more, nudge: d.nudge, ...p, ...(p.lines && { lines: rows(p.lines) }) };
       const up = !!(v.line && !d.line && !d.reduced && this._clk), beat = p.nudge && p.nudge !== 'still' && !d.reduced;
-      this.setData({ move: v.move, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, nudge: v.nudge, pre: up || (d.pre && !!v.line) });
+      this.setData({ move: v.move, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, more: v.more, nudge: v.nudge, pre: up || (d.pre && !!v.line) });
       if (up) this._rise(); if (p.nudge === '') this._nods = 0; else if (beat) this._nod();
     },
     /* 新挂上去的气泡：先摆在出发的样子，隔一帧再放开，过渡才会播 */

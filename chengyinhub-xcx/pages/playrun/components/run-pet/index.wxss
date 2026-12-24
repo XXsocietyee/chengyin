@@ -14,12 +14,11 @@
 .rp__say--r { border-radius: 18px 18px 5px 18px; transform-origin: 90% 100%; } /* ds-ok 原型气泡的尖角 */
 .rp__say--l { border-radius: 18px 18px 18px 5px; transform-origin: 10% 100%; } /* ds-ok 原型气泡的尖角 */
 /* 故事角落：原型的数乘上那时的大小 .9 */
-.rp__say--hr, .rp__say--hl { padding-left: 13.5px; text-align: left; } /* ds-ok 原型故事角落的气泡 */
+.rp__say--hr, .rp__say--hl { text-align: left; } /* ds-ok 原型故事角落的气泡 */
 .rp__say--hr { border-radius: 16px 4.5px 16px 16px; transform-origin: 100% 20%; } /* ds-ok 同上 */
 .rp__say--hl { border-radius: 4.5px 16px 16px 16px; transform-origin: 0 20%; } /* ds-ok 同上，翻过来 */
 .rp__say--b { border-radius: 15px 15px 4px 15px; transform-origin: 90% 100%; } /* ds-ok 站在「继续」右边：三边同一份数 */
 .rp__say--t { border-radius: 15px 4px 15px 15px; transform-origin: 100% 0; } /* ds-ok 原型 .is-low 气泡 */
-.rp__line { white-space: nowrap; }
 .rp__say.is-act { pointer-events: auto; }
 /* 收掉：淡出去、往下沉一点；弹出来倒着走一遍。收起和叫回来：跟着身子一起转。身子绕自己右下角转，换算到气泡的右上角就是挪 50、30 再转 */
 .rp__say.is-bye, .rp__say.is-pre { opacity: 0; transform: translateY(8px) scale(.94); }
