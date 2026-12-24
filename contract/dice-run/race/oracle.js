@@ -16,13 +16,9 @@ const same = (a, b) => {
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
   const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(x => x in b && same(a[x], b[x]))
 }
-<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
 const FIELDS = ['pet', 'phase', 'canRoll', 'stat', 'zero', 'heals', 'start', 'mid', 'end', 'deeds', 'gifts', 'items', 'passes', 'swaps', 'touched', 'next', 'canTouch', 'judge', 'judges', 'tally']
-=======
-const FIELDS = ['pet', 'phase', 'canRoll', 'stat', 'zero', 'heals', 'start', 'mid', 'end', 'deeds', 'gifts', 'items', 'passes', 'swaps', 'judge', 'judges', 'tally']
 /** 配了才有的那几样,原样交给 rules.js */
 const ODDS = ['bonusCap', 'thoughtBonus', 'mods', 'advantageIf', 'disadvantageIf', 'outcomeTags']
->>>>>>> origin/d20
 /** 骰子上的 kind 只是说这是哪一颗,rules.js 里没有 */
 const die = d => { if (!d) return d; const { kind, ...rest } = d; return rest }
 const pick = v => Object.assign(Object.fromEntries(FIELDS.map(k => [k, v[k]])), { start: die(v.start), mid: die(v.mid), end: die(v.end) }, { road: { now: v.road.now, over: v.road.over }, side: v.side && { tries: v.side.tries, done: v.side.done }, log: LOG(v.log) }, v.ahead ? { ahead: v.ahead } : {})

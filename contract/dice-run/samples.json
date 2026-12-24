@@ -5650,7 +5650,9 @@
    "rerolled": false,
    "rerolls": 0,
    "final": true,
-   "canReroll": false
+   "canReroll": false,
+   "nudges": 0,
+   "canNudge": false
   },
   "end": null,
   "deeds": [
@@ -5667,6 +5669,9 @@
   "items": [],
   "passes": {},
   "swaps": 0,
+  "touched": [],
+  "next": 0,
+  "canTouch": false,
   "judge": null,
   "judges": {},
   "words": [],

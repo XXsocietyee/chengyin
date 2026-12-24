@@ -118,18 +118,9 @@ public final class DiceRunEngine {
         if (run.hasNonNull(at)) return false;
         if (!zero(run).isEmpty()) throw new Refusal("DR_ZERO", "归零了，先撞回来再掷");
         if (!at.equals(canRoll(c, run, road))) throw order();
-<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
-        ArrayNode bonus = bonus(at, stat(run, "hp"), run.get("deeds"), run.get("start").path("ok").asBoolean(),
-                run.path("side").path("done").asBoolean());
-        // 摸来的「下一掷 +2」,这一掷用掉
-        int next = run.path(NEXT).asInt();
-        if (next > 0) bonus.addObject().put("k", "touch").put("n", next);
-        ObjectNode die = throwDie(c, at, bonus, stat(run, "luck"), d20);
-        run.remove(NEXT);
-=======
         DiceRunOdds.Plan plan = DiceRunOdds.plan(c, run, at, story);
-        ObjectNode die = plan.mark(throwDie(c, at, plan.bonus(bonus(run, at)), stat(run, "luck"), () -> plan.roll(d20)));
->>>>>>> origin/d20
+        ObjectNode die = plan.mark(throwDie(c, at, bonus(run, at, plan), stat(run, "luck"), () -> plan.roll(d20)));
+        run.remove(NEXT);
         die.put("rerolled", false).put("rerolls", 0).put("final", false);
         run.set(at, die);
         if (die.get("ok").booleanValue()) settle(c, run, at);
@@ -151,12 +142,8 @@ public final class DiceRunEngine {
         if (seq > times) throw badRequest();
         if (old.path("final").asBoolean()) throw new Refusal("DR_SETTLED", "这一掷已经定了");
         if (stat(run, "sta") < 1) throw new Refusal("DR_NO_STA", "没有体力可以再掷了");
-<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
-        ObjectNode die = throwDie(c, at, withoutLuck(old.get("bonus")), stat(run, "luck"), d20);
-=======
         DiceRunOdds.Plan plan = DiceRunOdds.plan(c, run, at, story);
-        ObjectNode die = plan.mark(throwDie(c, at, (ArrayNode) old.get("bonus").deepCopy(), stat(run, "luck"), () -> plan.roll(d20)));
->>>>>>> origin/d20
+        ObjectNode die = plan.mark(throwDie(c, at, withoutLuck(old.get("bonus")), stat(run, "luck"), () -> plan.roll(d20)));
         die.put("rerolled", true).put("rerolls", times + 1).put("final", false);
         die.putObject("first").put("n", old.get("n").intValue()).put("total", old.get("total").intValue())
                 .put("luck", old.get("luck").intValue());
@@ -240,11 +227,7 @@ public final class DiceRunEngine {
 
     /** 刚归零、刚补完一次:下一场最早从这一刻开始。每次改完这一局、存库以前调。 */
     public static void mark(ObjectNode run, ObjectNode before, long now) {
-<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
         // 开局那一步才有 heals,不算补过
-=======
-        // 开局才摆上 heals,那不算补过
->>>>>>> origin/d20
         if (before.has("heals") && !run.path("heals").equals(before.path("heals")) || !zero(before).containsAll(zero(run))) run.put("ballAt", now);
     }
 
@@ -406,6 +389,14 @@ public final class DiceRunEngine {
 
     static ArrayNode bonus(ObjectNode run, String at) {
         return bonus(at, stat(run, "hp"), run.get("deeds"), run.get("start").path("ok").asBoolean(), run.path("side").path("done").asBoolean());
+    }
+
+    /** 这一掷全部的加成。摸来的「下一掷 +2」是花幸运换的,接在最后,不受封顶。 */
+    static ArrayNode bonus(ObjectNode run, String at, DiceRunOdds.Plan plan) {
+        ArrayNode out = plan.bonus(bonus(run, at));
+        int next = run.path(NEXT).asInt();
+        if (next > 0) out.addObject().put("k", "touch").put("n", next);
+        return out;
     }
 
     static ArrayNode bonus(String at, int hp, JsonNode deeds, boolean startOk, boolean sideDone) {

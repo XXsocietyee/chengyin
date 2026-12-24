@@ -5040,6 +5040,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 int seq = diceInt(args, "seq");
                 if (!DiceRunEngine.nudge(rules, run, at, seq)) return null;
                 DiceRunExtras.after(rules, run, before, op, 0, "", false, false);
+                diceTags(dice, before);
                 // 再掷以后 seq 从 0 重新数,编号里要带上是第几次掷的那一颗
                 return "dr:nudge:" + at + ":" + run.path(at).path("rerolls").asInt() + ":" + seq;
             }

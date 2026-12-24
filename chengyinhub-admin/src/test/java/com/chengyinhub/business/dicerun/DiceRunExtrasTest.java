@@ -283,14 +283,9 @@ class DiceRunExtrasTest {
                     break;
                 }
                 case "deed": changed = DiceRunEngine.deed(rules, run, road(), stop, s.path("hint").asBoolean()); break;
-<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
-                case "roll": changed = DiceRunEngine.roll(rules, run, road(), at, d20); break;
-                case "reroll": changed = DiceRunEngine.reroll(rules, run, at, seq, d20); break;
-                case "nudge": changed = DiceRunEngine.nudge(rules, run, at, seq); break;
-=======
                 case "roll": changed = DiceRunEngine.roll(rules, run, road(), at, d20, story); break;
                 case "reroll": changed = DiceRunEngine.reroll(rules, run, at, seq, d20, story); break;
->>>>>>> origin/d20
+                case "nudge": changed = DiceRunEngine.nudge(rules, run, at, seq); break;
                 case "accept": changed = DiceRunEngine.accept(rules, run, at); break;
                 case "heal": changed = DiceRunEngine.heal(rules, run, s.path("what").asText(), seq); break;
                 case "side": clean = s.path("right").asBoolean(); changed = DiceRunEngine.side(rules, run, seq, clean, kind); if (changed) choose(s); break;

@@ -167,7 +167,7 @@ public final class DiceRunOdds {
         if (c.odds == null || at.isEmpty()) return;
         Plan plan = plan(c, run, at, story);
         ObjectNode out = view.putObject("ahead");
-        out.set("bonus", plan.bonus(DiceRunEngine.bonus(run, at)));
+        out.set("bonus", DiceRunEngine.bonus(run, at, plan));
         plan.say(out);
     }
 

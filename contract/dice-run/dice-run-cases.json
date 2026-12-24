@@ -609,7 +609,6 @@
 {"op":"check","stop":1,"seq":0,"kind":"order","word":"末班船","answer":["a","b","c","d"],"order":["c","d","a","b"],"want":{"judge":{"result":"wrong","bad":["a"],"peek":{"text":"末班船","at":{"c":2,"a":0}}},"stat":{"hp":4}}},
 {"op":"check","stop":1,"seq":1,"kind":"order","word":"末班船","answer":["a","b","c","d"],"order":["a","b","c","d"],"want":{"judge":{"stop":1,"kind":"order","seq":2,"result":"solved","bad":[],"done":{"order":["a","b","c","d"]}}}}
 ]},
-<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
 {"id":"差一点就花幸运：连着花到够，照原来的定下来；重发、连点只扣一次","config":{"afterStop":1},"stops":3,"dice":[14,8],"steps":[
 {"op":"start"},
 {"op":"points","hp":4,"sta":8,"luck":2},
@@ -749,7 +748,16 @@
 {"op":"item","do":"drop","stop":3,"want":{"stat":{"hp":5,"sta":10,"luck":5},"canTouch":true}},
 {"op":"touch","stop":6,"want":{"stat":{"hp":5,"sta":10,"luck":4},"touched":[{"stop":1,"got":"next"},{"stop":6,"got":"item","id":"cake"}],"canTouch":false}},
 {"op":"touch","stop":7,"error":"DR_FULL"}
-=======
+]},
+{"id":"摸来的 +2 和幸运补的点不受封顶；补过去那一颗也照掷过打标签","config":{"afterStop":1,"bonusCap":2,"outcomeTags":{"mid":{"ok":"tag.found","no":"tag.missed"}}},"stops":3,"dice":[14,3,11],"steps":[
+{"op":"start"},
+{"op":"points","hp":4,"sta":6,"luck":4},
+{"op":"touch","stop":1,"want":{"next":2}},
+{"op":"stop","stop":1,"kind":"image","clean":false,"want":{"ahead":{"bonus":[{"k":"clue","n":2},{"k":"touch","n":2}]}}},
+{"op":"roll","at":"mid","want":{"next":0,"mid":{"total":15,"ok":false,"canNudge":true,"bonus":[{"k":"clue","n":2},{"k":"touch","n":2}]}},"tags":[]},
+{"op":"nudge","at":"mid","seq":0,"want":{"mid":{"total":16,"ok":true,"final":true,"bonus":[{"k":"clue","n":2},{"k":"touch","n":2},{"k":"luck","n":1}]}},"tags":["tag.found"]},
+{"op":"nudge","at":"mid","seq":0,"same":true,"tags":["tag.found"]}
+]},
 {"id":"旧局和没配的主题：掷之前不多给，掷出 1 也没有记号","config":{"afterStop":1,"hasClue":true},"stops":2,"dice":[1,1,1],"steps":[
 {"op":"start","none":{"start":["rolls","mode","why","fumble"]}},
 {"op":"points","hp":2,"sta":4,"luck":0},
@@ -883,7 +891,6 @@
 {"op":"wrong","stop":2,"kind":"choice"},
 {"op":"stop","stop":2,"kind":"story","clean":true,"want":{"canRoll":"mid","ahead":{"bonus":[{"k":"hp","n":1},{"k":"clue","n":2}]}}},
 {"op":"wrong","stop":3,"kind":"choice","want":{"canRoll":"","zero":["hp"]},"bare":["ahead"]}
->>>>>>> origin/d20
 ]}
 ]
 }

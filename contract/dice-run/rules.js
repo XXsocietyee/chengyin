@@ -80,11 +80,12 @@ function cap(list, max) {
 /** 这一刻掷 at 那一颗:加成(顺序 hp deed clue side thought mod)、掷几颗、为什么。真掷和掷之前给看的都走这里 */
 function plan(r, at) {
   const c = r.cfg, list = bonus(at, { hp: r.stat.hp, deeds: r.deeds, startOk: r.start.ok, sideDone: !!(r.side && r.side.done) })
-  if (!odds(c)) return { bonus: list }
+  const next = r.next ? [{ k: 'touch', n: r.next }] : []   // 摸来的「下一掷 +2」是花幸运换的，不受封顶
+  if (!odds(c)) return { bonus: list.concat(next) }
   if (c.thoughtBonus) (c.thoughts || []).forEach(t => { if (r.story.tags.includes('thought.' + t.key + '.done')) list.push({ k: 'thought', n: c.thoughtBonus, key: t.key, label: t.name }) })
   ;(c.mods || []).forEach(m => { if ((m.at || ['mid', 'end']).includes(at) && pass(r, m.when)) list.push({ k: 'mod', n: m.value, label: m.label }) })
   const hit = k => ((c[k] || {})[at] || []).find(x => pass(r, x)), good = hit('advantageIf'), bad = hit('disadvantageIf'), one = good && bad ? null : good || bad
-  const out = { bonus: cap(list, c.bonusCap) }
+  const out = { bonus: cap(list, c.bonusCap).concat(next) }
   if (one) { out.mode = good ? 'advantage' : 'disadvantage'; if (one.label) out.why = one.label }
   return out
 }
@@ -130,11 +131,7 @@ const look = (j, v, o) => { if (v.peek) j.peek = v.peek; else delete j.peek; if 
 const plainView = s => ({ v: 1, enabled: false, judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, Object.assign(shown(j), { left: s.limit ? Math.max(0, s.limit - s.tries) : null })])) })
 
 function create(cfg, stops) {
-<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
-  return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], asked: [], askGone: [], touched: [], touchGone: [], next: 0, misses: {}, passes: {}, swaps: 0, judges: {}, judgeAt: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 } }
-=======
-  return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], asked: [], askGone: [], misses: {}, passes: {}, swaps: 0, judges: {}, judgeAt: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 }, story: { tags: [], vars: {}, held: {}, trust: {}, chosen: [] } }
->>>>>>> origin/d20
+  return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], asked: [], askGone: [], touched: [], touchGone: [], next: 0, misses: {}, passes: {}, swaps: 0, judges: {}, judgeAt: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 }, story: { tags: [], vars: {}, held: {}, trust: {}, chosen: [] } }
 }
 const zero = r => r.stat ? ['hp', 'sta'].filter(k => r.stat[k] === 0) : []
 /** 路上那一掷有没有：骰子放的那一站走过，而且有支线；或者只有线索、开局又没赢到。
@@ -161,14 +158,10 @@ function canRoll(r) {
   if (!r.mid && hasMid(r)) return 'mid'
   return r.over ? 'end' : ''
 }
-<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
 /** 没过、还没认，差的点数不超过手里的幸运，才能花幸运补；归零时先恢复 */
 const canNudge = (r, d) => !d.final && d.need - d.total <= r.stat.luck
-function throwDie(r, at, n, list) {
-=======
 function throwDie(r, at, die, same) {
   const p = plan(r, at), list = same || p.bonus, d = twice(p, die)
->>>>>>> origin/d20
   const need = at === 'mid' ? r.cfg.midNeed : r.cfg.endNeed, luck = r.stat.luck
   return fumble(r.cfg, Object.assign({ need, luck, bonus: list }, d, judge(d.n, need, list.reduce((s, b) => s + b.n, 0), luck)))
 }
@@ -309,13 +302,8 @@ function core(r, o, die) {
       if (r[o.at]) return r
       if (r.points && zero(r).length) throw err('DR_ZERO')
       if (canRoll(r) !== o.at) throw err('DR_ORDER')
-<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
-      const d = r[o.at] = throwDie(r, o.at, die(), bonus(o.at, { hp: r.stat.hp, deeds: r.deeds, startOk: r.start.ok, sideDone: !!(r.side && r.side.done) }).concat(r.next ? [{ k: 'touch', n: r.next }] : []))
-      r.next = 0; d.rerolled = false; d.rerolls = 0; d.final = false
-=======
       const d = r[o.at] = throwDie(r, o.at, die)
-      d.rerolled = false; d.rerolls = 0; d.final = false
->>>>>>> origin/d20
+      r.next = 0; d.rerolled = false; d.rerolls = 0; d.final = false
       if (d.ok) settle(r, o.at)
       return r
     }
@@ -329,11 +317,7 @@ function core(r, o, die) {
       if (r.stat.sta < 1) throw err('DR_NO_STA')
       r.stat.sta--
       const first = { n: d.n, total: d.total, luck: d.luck }
-<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
-      r[o.at] = Object.assign(throwDie(r, o.at, die(), d.bonus.filter(b => b.k !== 'luck')), { rerolled: true, rerolls: d.rerolls + 1, final: false, first })
-=======
-      r[o.at] = Object.assign(throwDie(r, o.at, die, d.bonus), { rerolled: true, rerolls: d.rerolls + 1, final: false, first })
->>>>>>> origin/d20
+      r[o.at] = Object.assign(throwDie(r, o.at, die, d.bonus.filter(b => b.k !== 'luck')), { rerolled: true, rerolls: d.rerolls + 1, final: false, first })
       if (r[o.at].ok) settle(r, o.at)
       return r
     }
@@ -463,12 +447,8 @@ function view(r) {
   const s = JSON.parse(JSON.stringify(r)), done = phase(r) === 'DONE'
   for (const k of ['mid', 'end']) if (s[k]) Object.assign(s[k], { canReroll: !s[k].final && s.stat.sta > 0, nudges: s[k].nudges || 0, canNudge: canNudge(r, r[k]) })
   const pet = r.cfg.petStops ? { leg: leg(r) } : {}
-<<<<<<< 5ea52e0304449becc431a5dceb36bd808aa58386
-  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from === 'ask' ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, touched: s.touched, next: s.next, canTouch: canTouch(r), judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
-=======
   /* 掷之前就看得见:只给现在能掷的那一颗 */
   if (odds(r.cfg) && canRoll(r)) pet.ahead = plan(r, canRoll(r))
-  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
->>>>>>> origin/d20
+  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from === 'ask' ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, touched: s.touched, next: s.next, canTouch: canTouch(r), judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
 }
 module.exports = { plainCheck, plainView, LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, cap, judge, create, step, view }
