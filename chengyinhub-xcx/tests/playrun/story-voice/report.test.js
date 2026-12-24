@@ -1,7 +1,7 @@
 'use strict'
 // 读到的、演过的报给服务器：真故事页，走 index.js 现有的 _syncThoughts。钟快十倍，攒的 1.5 秒这里是 150 毫秒。
-const test = require('node:test'), assert = require('node:assert/strict')
-const { open, read, sleep, T, SAY, H } = require('./kit.js')
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
+const { open, read, sleep, T, SAY, H, X } = require('./kit.js')
 const AT = (d) => d.chapters[0].blocks.forEach((b) => { if (b.type === 'voice') b.at = 's' + b.key[1] })
 const marks = (s) => (s.sync || []).filter((x) => x.heard || x.told).map(({ heard, told }) => Object.assign({}, heard && { heard }, told && { told })), WAIT = 230
 const go = async (t, s = {}, o) => { const w = await open(Object.assign({ after: AT, t: false }, s), o); if (t) t.after(() => w.close()); await read(w); return w }
@@ -55,13 +55,13 @@ test('还在路上的时候交答案：等它回来就交，不为它读步数�
 })
 test('想通了演过：带 told，只一次；回来的 told 不让整章重铺', async (t) => {
   const w = await go(t, { t: undefined }); await w.until(() => w.row('g:'), '认领到了'); w.hear('g:'); await sleep(WAIT); assert.deepEqual(marks(w.s), [], '得到那一行不报')
-  w.s.thoughts = [Object.assign({}, T, { progress: 100, done: true })]; w.page.loadData(); await w.until(() => w.row('d:'), '想通了'); await sleep(WAIT); assert.deepEqual(marks(w.s), [], '没演不报')
+  w.s.thoughts = [Object.assign({}, T, { progress: 100, done: true })]; w.page.loadData(); await w.until(() => w.row('d:'), '想通了'); assert.equal(w.page.data.themeBag.clues.find((c) => c.name === T.name).tag, '想通了', '背包跟着写上'); await sleep(WAIT); assert.deepEqual(marks(w.s), [], '没演不报')
   w.hear('d:'); w.hear('规矩'); w.s.thoughts = [Object.assign({ told: true }, w.s.thoughts[0])]; let laid = 0; const lay = w.page.openChapterFull; w.page.openChapterFull = function (...a) { laid += 1; return lay.apply(this, a) }
   await sleep(WAIT); assert.deepEqual(marks(w.s), [{ heard: { s1: 'v1' }, told: ['door'] }]); assert.equal(laid, 0); await w.again(); await sleep(WAIT); assert.equal(marks(w.s).length, 1); assert.equal(w.row('d:').v.old, true, '这台手机演过的还在原处')
 })
 test('服务器说演过、这台手机没有记录：不再演，不弹获得，线索里照样有', async (t) => {
   const w = await go(t, { t: undefined, thoughts: [Object.assign({}, T, { progress: 100, done: true, told: true, bonus: [{ k: 'luck', n: 1 }] })] }); assert.equal(w.row('d:'), undefined); assert.equal(w.row('g:').v.old, true)
-  w.hear('g:'); await sleep(WAIT); assert.deepEqual(w.gains, []); assert.deepEqual(marks(w.s), []); w.page._bagAgain(); assert.equal(w.page.data.themeBag.clues.find((c) => c.name === T.name).tag, '想通了 · 幸运 +1')
+  w.hear('g:'); await sleep(WAIT); assert.deepEqual(w.gains, []); assert.deepEqual(marks(w.s), []); w.page._bagAgain(); assert.equal(w.page.data.themeBag.clues.find((c) => c.name === T.name).tag, '想通了 · 幸运 +1'); assert.match(fs.readFileSync(path.join(X, 'pages/play/theme-backpack.wxml'), 'utf8'), /wx:if="\{\{bagRunOn && item\.tag\}\}"[^>]*>\{\{item\.tag\}\}</, '背包那一页也写着')
 })
 test('两章里同名的一处：分两次带，都报到', async (t) => {
   const w = await go(t), kept = Object.keys(w.kept()).find((k) => k.startsWith('cy_story_resume:')); global.wx.setStorageSync(kept, Object.assign({}, global.wx.getStorageSync(kept), { due: { h: { '1|s1': 'a', '2|s1': 'b' }, t: {} } })); await w.again(); await sleep(WAIT * 2); assert.deepEqual(marks(w.s), [{ heard: { s1: 'a' } }, { heard: { s1: 'b' } }])

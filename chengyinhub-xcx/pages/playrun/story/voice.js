@@ -142,6 +142,7 @@ function into(page, resume) {
     const kept = read(), ch = String((page.data.chapter || {}).id), pos = kept.pos || {}
     const put = lay(items, { kept, thoughts: known(), ch, readAt: String(pos.chapterId) === ch ? pos.i : -1, under: this._under && this._under.c === ch ? this._under : null, past: past(kept, ch), fresh: !readOnly && !(page.data.chapter || {}).ending })
     Object.keys(put).forEach((k) => mark('done', k, put[k]))
+    if (Object.keys(put).length && this._bagAgain) this._bagAgain()   // 线索里那一行也写上「想通了」
   }
   page._priorChapters = function (readOnly) {
     const list = was.prior.call(this, readOnly)
