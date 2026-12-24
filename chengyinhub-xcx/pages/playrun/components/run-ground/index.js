@@ -4,7 +4,7 @@
      raise(h)     离地几个身高，给 0 就松手掉下来；carry(地址)  头上顶一张图，不给就拿掉；room(k)  手里举着东西，气泡再往上让 k 个身高，给 0 收回
      press(x, y) stroke(x, y, dx, dy) loose()  手指按在身上、来回摸、松开，毛跟着陷下去、歪过去、弹回来；prod(x, y) 点一下，返回 head / belly / foot；tuft(x, y) 飘一撮毛
      hold(x, y)   拎着跟手指走；fling(vx, vy) 松手扔出去 → Promise：fly / drop / land。位置是屏幕 css px，快慢是 px/秒，y 往上为正
-     road(n)      镜头往前走 n（原型里一整段路是 130），纹理往后退，宠物自己追上来
+     road(n, at)  镜头往前走 n（原型里一整段路是 130），纹理往后退，宠物自己追上来；at 是先摆到这段路的哪里
      ripple({x, near, v})  地上荡开一圈，骰子落地时用；puff({x, near, n, color, up}) 扬尘，up 是离地几个身高
      halo({x, near, big})  脚下扩开一圈强调色，到站和敲中时用
      glow({die:{x,near}, pet:{x,near}, dc, da})  掷骰时两摊光照在哪；dc、da 是骰子脚下那一摊要变成的颜色和多实，骰子和地一样亮时用；不传恢复 */

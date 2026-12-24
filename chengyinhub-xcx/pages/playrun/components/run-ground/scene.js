@@ -118,7 +118,7 @@ function createScene(o) {
     if (!held && lift > 0) { const PU = puOf(L.toLand(v, mover.at()).d); liftV += pull() * dt; lift = Math.max(0, lift - liftV * dt / PU); if (!lift) { body.squash(-liftV * .22); liftV = 0; } }
     /* 镜头往前 */
     if (cam.to !== cam.s) { const d = cam.to - cam.s, ds = reduced || d < .02 ? d : d * (1 - Math.exp(-dt * 1.9)); cam.s += ds; }
-    if (lag) { lagV += (Math.min(Math.max(20, lag * 2.6), lag * 3.4 + 1) - lagV) * (1 - Math.exp(-dt * 7)); lag = Math.max(0, lag - lagV * dt); if (lag < .4) { lag = lagV = 0; if (/^walk/.test(actor.want || '') && !mover.moving) actor.act('idle'); } }
+    if (lag) { /* 最多落到镜头前 6；到站这一段最快 24，脚印才留在眼前，都同网页 */ lag = Math.min(lag, Math.max(0, L.toLand(v, mover.at()).d + cam.to - cam.s - 6)); lagV += (Math.min(mode === 'arrive' ? 24 : Math.max(20, lag * 2.6), lag * 3.4 + 1) - lagV) * (1 - Math.exp(-dt * 7)); lag = Math.max(0, lag - lagV * dt); if (lag < .4) { lag = lagV = 0; if (/^walk/.test(actor.want || '') && !mover.moving) actor.act('idle'); } }
     carryOn(dt);
     const m = mover.step(t); if (m.moving) { if (actor.want !== m.act || actor.wantFlip !== m.flip) { if (stepped !== m.act + m.flip) { actor.act(m.act, 0, { flip: m.flip }); stepped = m.act + m.flip; } } } else { stepped = null; if (lag > .3 && actor.want !== 'walkb') actor.act('walkb'); }
     if (!T.duel) body.world(puOf(14), T.kind === 'space' ? 18 : 34); const st = actor.step(t), b = body.step(t), p = spot(), land = L.toLand(v, p), q = { X: land.X, s: cam.s + land.d };
@@ -200,7 +200,7 @@ function createScene(o) {
     /* 离地几个身高。给 0 就松手，自己掉下来，落地压一下；减弱动态直接落地 */
     raise(h) { h = Math.max(0, h || 0); if (h) { held = true; lift = h; liftV = 0; } else { held = false; if (reduced) lift = liftV = 0; } },
     /* 头上顶一张图；不给就拿掉 */
-    carry(src) { card = src ? (typeof src === 'string' ? { src } : { img: src }) : null; ver++; }, road(n) { n = Math.max(0, n || 0); cam.to += n; if (reduced) cam.s = cam.to; else lag += n; },
+    carry(src) { card = src ? (typeof src === 'string' ? { src } : { img: src }) : null; ver++; }, road(n, at) { if (at != null) cam.s = cam.to = at; n = Math.max(0, n || 0); cam.to += n; if (reduced) cam.s = cam.to; else lag += n; },
     ripple(q) { if (reduced) return; const l = L.toLand(v, q); fx.ring({ X: l.X, s: cam.s + l.d }, q.v); }, puff(q) { if (reduced || T.kind === 'space' && !q.color) return; const l = L.toLand(v, q); fx.puff({ X: l.X, s: cam.s + l.d }, q.n || 3, q.color, (q.up || 0) * toScreen(v, q).tall / L.pxAt(v, l.d)); },
     halo(q) { if (reduced) return; const l = L.toLand(v, q); fx.halo({ X: l.X, s: cam.s + l.d }, q.big); },
     glow(q) { if (!q) { light = null; } else { const h = homeLight(goal), a = q.die && L.toLand(goal, q.die), b = q.pet && L.toLand(goal, q.pet); light = { die: a || h.die, pet: b || h.pet, dc: q.dc, da: q.da || 0 }; } ver++; },
