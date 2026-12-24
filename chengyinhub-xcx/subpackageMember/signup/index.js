@@ -1032,6 +1032,8 @@ Page({
     if (this.data.enterDim && !this._unloaded) this.setData({ enterDim: false, enterCut: false });
   },
   onEnterTap(e) { const p = this._glassPt(e); if (p && this._enter) this._enter.tap(p.x, p.y); },
+  onEnterMove(e) { const p = this._glassPt(e); if (p && this._enter) this._enter.drag(p.x, p.y); },
+  onEnterUp(e) { if (this._enter) this._enter.lift(e.type === 'touchcancel'); },
 
   /* 进页:卡带从下面升上来;新卡到账(arrive):从右上方斜着落进来。减动效不播 */
   _playEnter(arrive) {
