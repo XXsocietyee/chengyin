@@ -33,6 +33,7 @@ const BOOKS = { survival: () => require('./survival.js'), paper: () => require('
 const lamps = (s) => [s.acc, s.acc2].map((c) => rgb(c).map((v) => v / 255));
 const LATE = 400;        // 点了以后备了这么久还没好，就走短版
 const BUSY = 8;          // 备书的时候一帧干不满这么多毫秒就不让，零碎的几步并在一帧里：让一次手机上就等一帧
+const JOIN = 3;          // 最多连着并几步：画布的活是攒着的，并多了最后一次全算出来，一卡就是一百毫秒
 const SHARP = 1.5;       // 画布比页面像素密几倍，四本都照这个量过
 
 const RATIO = 1.63;      // 一页宽比高
@@ -182,7 +183,7 @@ Component({
         photos.forEach((im, i) => { if (im) job.pics.put(list[i].url, im); });
         await this._extra(job, t0);
         if (!alive()) return false;
-        let t = Date.now(), woke = t;
+        let t = Date.now(), woke = t, joined = 0;
         const kept = list.filter((_, i) => photos[i]), ticket = job.seen ? null : this._ticket(); // 看过的不合上，用不着那张票
         const book = await BOOKS[look]().open({
           gl, trip: { ...trip, photos: kept }, photos: photos.filter(Boolean), sw, sh, dpr, still: job.still, alive,
@@ -190,7 +191,7 @@ Component({
           ticket: ticket && { ...ticket, image },
           lamps: lamps(s),
           make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }),
-          rest: async () => { if (Date.now() - woke >= BUSY || (job.film && !job.film.calm)) { await this._calm(job); woke = Date.now(); } t = Date.now(); },
+          rest: async () => { joined += 1; if (joined > JOIN || Date.now() - woke >= BUSY || (job.film && !job.film.calm)) { await this._calm(job); woke = Date.now(); joined = 0; } t = Date.now(); },
           lap: (step) => { this._time('paint', t, step); t = Date.now(); },
         });
         if (!alive()) { book.off(); return false; }

@@ -448,8 +448,8 @@ test('不用 fixed，也不用自己是 fixed 的组件；从外到里每一层�
   views.filter(([c]) => !['.rp__book', '.rp__play'].includes(c)).forEach(([c, inline]) => assert.ok(sized(c, `;${inline}`), `${c} 没写大小`));
 });
 
-test('备书：零碎的几步并在一帧里，不一步让一帧；干满 8 毫秒就让', async () => {
+test('备书：零碎的几步并在一帧里，不一步让一帧；干满 8 毫秒、连着并了三步就让', async () => {
   const P = require(path.join(DIR, 'paper.js')), { open } = P, seen = {}, m = mount({ look: 'paper', film: true, data: { wait: true } }), real = global.wx.createOffscreenCanvas;
-  P.open = async (o) => { let done = false; const w = Promise.all([1, 2, 3, 4, 5].map(() => o.rest())).then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.small = done; await w; real(); done = false; const b = o.rest().then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.big = done; await b; return open(o); };
-  try { await until(m, () => m.vm._job.sceneBook, '备好'); assert.deepEqual(seen, { small: true, big: false }); } finally { P.open = open; m.end(); }
+  P.open = async (o) => { let done = false; const w = Promise.all([1, 2, 3].map(() => o.rest())).then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.small = done; await w; done = false; const v = o.rest().then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.fourth = done; await v; real(); done = false; const b = o.rest().then(() => { done = true; }); for (let i = 0; i < 20; i += 1) await null; seen.big = done; await b; return open(o); };
+  try { await until(m, () => m.vm._job.sceneBook, '备好'); assert.deepEqual(seen, { small: true, fourth: false, big: false }); } finally { P.open = open; m.end(); }
 });
