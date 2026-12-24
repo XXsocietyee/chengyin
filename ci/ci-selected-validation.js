@@ -7,7 +7,7 @@ const crypto = require('node:crypto')
 const cp = require('node:child_process')
 const discovery = require('./xcx-unit-manifest')
 const ROOT = path.resolve(__dirname, '..')
-const JOBS = ['fast_gates', 'backend', 'mini_unit', 'mini_static', 'admin_ui', 'admin_ui_contract',
+const JOBS = ['fast_gates', 'backend', 'mini_unit', 'mini_static', 'playrun', 'admin_ui', 'admin_ui_contract',
   'dependency_audit', 'migration_layout', 'migration_safety']
 const SCHEMA = 'CY-CI-SELECTION-1'
 const need = (ok, code) => { if (!ok) throw new Error(code) }
@@ -50,7 +50,7 @@ function currentManifest() {
 
 function selectedSummary(plan, needs, receipts) {
   const problems = []
-  for (const job of ['changes', 'secret_scan', ...plan.jobs]) {
+  for (const job of ['changes', 'secret_scan', 'test_inventory', ...plan.jobs]) {
     if (!needs[job] || needs[job].result !== 'success') problems.push('SELECTED_JOB_NOT_SUCCESS:' + job)
   }
   for (const job of JOBS.filter(job => !plan.jobs.includes(job))) {

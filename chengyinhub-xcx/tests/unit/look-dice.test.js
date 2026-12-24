@@ -1,4 +1,4 @@
-// 开了掷骰的末世主题:故事页、画布、玩法卡片和掷骰那一层是同一个橙;没开的一字不变
+// 开了掷骰的末世主题:故事页、画布、玩法卡片和掷骰那一层是同一个橙;纸本蓝换成网页的底和强调。没开的一字不变
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
@@ -37,10 +37,57 @@ test('没开掷骰的主题一字不变', () => {
   assert.deepEqual(LC.colorsFor({ style: 'SURVIVAL', palette: 'DEFAULT' }), { a: '#A99BFF', ink: '#E4E7E9', bg: '#0E1012' })
   assert.equal(LC.colorsFor({ style: 'SURVIVAL', palette: 'BLUE' }).a, '#F2CF63')
   assert.equal(LC.colorsFor({ style: 'SURVIVAL', palette: 'WHITE' }).a, '#185F6D')
+  assert.deepEqual(LC.colorsFor({ style: 'PAPER', palette: 'BLUE' }), { a: '#521811', ink: '#2A1E12', bg: '#B08C62' })
   ;['STARDUST', 'PAPER', 'CYBER'].forEach((style) => PALS.forEach((p) => {
+    if (style + p === 'PAPERblue') return
     const look = { style, palette: p.toUpperCase() }
     assert.deepEqual(LC.colorsFor(Object.assign({ dice: true }, look)), LC.colorsFor(look), style + p)
   }))
+})
+
+test('开了掷骰的纸本蓝:画布、故事页、编辑页和题里是同一个底、同一个强调', () => {
+  const s = SKINS.paper.blue
+  assert.deepEqual([s.bg.toUpperCase(), s.acc.toUpperCase()], ['#D2B286', '#8E2A1E'])
+  assert.deepEqual(LC.colorsFor({ style: 'PAPER', palette: 'BLUE', dice: true }), { a: '#8E2A1E', ink: '#2A1E12', bg: '#D2B286' })
+  const lines = read('pages/play/look-tokens.wxss').split('\n').filter((l) => l.startsWith('.look-dice.look--paper'))
+  assert.equal(lines.length, 1, '别的四档不写')
+  assert.ok(lines[0].startsWith('.look-dice.look--paper.look-palette--blue, .look-dice.look--paper .atmosphere--blue {'))
+  ;['--lk-bg:#D2B286;', '--lk-bg-rgb:210,178,134;', '--look-bg:#D2B286;', '--atmo-bg:#D2B286;', '--lk-a:#8E2A1E;', '--lk-a-rgb:142,42,30;', '--look-a:#8E2A1E;'].forEach((x) => assert.ok(lines[0].includes(x), x))
+  const small = /--lk-a-text:(#\w+);/.exec(lines[0])[1], p = gen.dice('PAPER', 'BLUE')
+  ;[p.bg, p.card].forEach((g) => assert.ok(gen.contrast(small, g) >= 4.5, '小字用加深的那一档'))
+  assert.ok(gen.contrast(p.ink, p.bg) >= 4.5 && gen.contrast(p.a, p.onA) >= 4.5)
+  assert.ok(read('pages/publish/fabu/look-sheet.wxss').includes('.look-dice .look-pal--paper .atmosphere-swatch--blue{ background:#D2B286; color:' + small + '; }'))
+  assert.ok(read('pages/publishkit/components/look-preview/index.wxss').includes('.lpv.look-dice.look--paper.look-palette--blue { --lp-bg: #D2B286; --lp-acc: ' + small + '; }'))
+})
+
+test('没开掷骰的主题做题:纸本蓝、末世用故事页原来的颜色;开了的照掷骰的', async () => {
+  global.getApp = global.getApp || (() => ({ globalData: {}, getUserID: () => 7, getAuthorization: () => '', getSession: () => ({ getRevision: () => 1 }) }))
+  global.wx = global.wx || { getStorageSync: () => '' }
+  const { methods } = require('../../pages/playrun/story/quiz.js')
+  const open = async (cls) => {
+    const page = Object.assign({ data: { lookClass: cls, advancedPlay: { node: { nodeId: 1 } } }, setData(d) { Object.assign(this.data, d) } }, methods({ passed: () => false, lookOf: (c) => /look--(\w+)/.exec(c)[1], mineMap: () => ({}) }))
+    Object.assign(page, { _quizAsk() {}, _quizFrom: (go) => go([]), _quizFeed: (q, kit) => kit, _quizHintOn: () => false, _quizWatch() {}, _quizAim: (on, then) => then(false) })
+    page._quizOpen('k', { type: 'CHOICE' }, 0)
+    await new Promise((r) => setTimeout(r, 0))   // 开题先量位置，下一拍才给数据
+    return page.data.quiz
+  }
+  const { colors } = require('../../pages/playrun/components/q-kit/colors.js')
+  const slip = require('../../pages/playrun/components/q-choice/engine/draw.js').palette
+  for (const p of PALS) for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const on of ['', ' look-dice']) {
+    const cls = `look--${l} look-palette--${p}${on}`, q = await open(cls), c = LC.colorsFor({ style: l, palette: p.toUpperCase(), dice: !!on })
+    assert.deepEqual([q.look, q.pal, q.data.dice], [l, p, !!on], cls)
+    assert.equal(colors(l, p, q.data.dice).bg.toUpperCase(), c.bg, cls)
+    assert.equal(slip(l, p, q.data.dice).bg.toUpperCase(), c.bg, cls + ' 竹简')
+    if (l === 'survival') assert.equal(colors(l, p, q.data.dice).acc.toUpperCase(), c.a, cls)
+  }
+  const shell = read('pages/playrun/components/q-shell/index.wxml').match(/<q-[a-z]+ [^>]*>/g)
+  assert.equal(shell.length, 9)
+  shell.forEach((t) => {
+    const name = /<(q-[a-z]+)/.exec(t)[1]
+    assert.match(t, / dice="\{\{dice\}\}"/, name)
+    assert.match(read(`pages/playrun/components/${name}/index.js`), /\n    dice: \{ type: Boolean, value: true \}/, name)
+  })
+  assert.match(read('pages/playrun/components/q-shell/index.js'), /const dice = !!\(p\.run && p\.run\.enabled\) \|\| !!d\.dice/)
 })
 
 test('没配配色、配色读不懂时,开了掷骰按默认那一档', () => {
@@ -73,7 +120,7 @@ test('没开掷骰的题面:skin 第三个参数给 false,主色和故事页没�
     assert.equal(skin('survival', p).acc, SKINS.survival[p].acc)
     assert.deepEqual(skin('survival', p, true), skin('survival', p))
     assert.ok(skinVars('survival', p, false).includes('--pr-acc:' + skin('survival', p, false).acc))
-    ;['stardust', 'paper', 'cyber'].forEach((l) => assert.deepEqual(skin(l, p, false), skin(l, p)))
+    ;['stardust', 'paper', 'cyber'].forEach((l) => { if (l + p !== 'paperblue') assert.deepEqual(skin(l, p, false), skin(l, p)) })
   })
 })
 

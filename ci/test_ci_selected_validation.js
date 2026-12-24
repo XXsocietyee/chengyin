@@ -9,8 +9,8 @@ const full = { event: 'workflow_dispatch', scope: 'full', jobs: '', shards: '[]'
 const input = { ...full, scope: 'selected', jobs: 'backend,mini_unit,mini_static', shards: '[1,7]' }
 const id = { sourceSha: 'a'.repeat(40), runId: '123', runAttempt: '2' }
 const plan = () => ({ schema: gate.SCHEMA, ...id, ...gate.select(input), manifest: { files: 300, sha256: 'b'.repeat(64) } })
-const needs = p => Object.fromEntries(['changes', 'secret_scan', ...gate.JOBS].map(job =>
-  [job, { result: ['changes', 'secret_scan', ...p.jobs].includes(job) ? 'success' : 'skipped' }]))
+const needs = p => Object.fromEntries(['changes', 'secret_scan', 'test_inventory', ...gate.JOBS].map(job =>
+  [job, { result: ['changes', 'secret_scan', 'test_inventory', ...p.jobs].includes(job) ? 'success' : 'skipped' }]))
 const receipts = p => p.shards.map(shard => ({ schema: gate.SCHEMA, ...id, scope: p.scope, shard,
   unitStepOutcome: 'success', verdict: 'PASS_SELECTED_SHARD', manifestSha256: p.manifest.sha256 }))
 
@@ -46,7 +46,7 @@ test('selected jobs and exact shard receipts sign only PARTIAL, never full CI', 
 
 test('missing/unexecuted jobs, foreign, duplicate and incomplete mini evidence are red', () => {
   const p = plan()
-  for (const job of ['changes', 'secret_scan', ...p.jobs]) {
+  for (const job of ['changes', 'secret_scan', 'test_inventory', ...p.jobs]) {
     for (const result of ['failure', 'cancelled', 'skipped', undefined]) {
       const n = needs(p); n[job] = result ? { result } : undefined
       assert.equal(gate.selectedSummary(p, n, receipts(p)).verdict, 'FAIL')
@@ -90,9 +90,10 @@ test('actual CI keeps native 20-way runner, unconditional secret scan, full requ
     'ci-selected-mini-${{ matrix.shard }}-a${{ github.run_attempt }}']) assert.ok(unit.includes(token), token)
   const secret = job('secret_scan')
   assert.doesNotMatch(secret, /\n    (if|needs):/)
+  assert.doesNotMatch(job('test_inventory'), /\n    (if|needs):/)
   const mini = job('mini_program')
   for (const token of ['PARTIAL SELECTED CI summary', "if: ${{ needs.changes.outputs.selected != 'true' }}",
-    "required = ['changes', 'fast_gates', 'secret_scan']", "required += ['mini_prepare', 'mini_unit', 'mini_static']", "required += ['backend']",
+    "required = ['changes', 'fast_gates', 'secret_scan', 'test_inventory']", "required += ['playrun']", "required += ['mini_prepare', 'mini_unit', 'mini_static']", "required += ['backend']",
     'CI_NEEDS: ${{ toJSON(needs) }}', 'ci-selected-summary-${{ github.run_attempt }}']) assert.ok(mini.includes(token), token)
   // 会被 if 跳过的必过门禁必须是固定名字:跳过时 GitHub 不展开 name 表达式,PR 会一直等一个不存在的名字
   const fixedNames = { backend: 'Backend tests', admin_ui: 'Admin UI build gate',

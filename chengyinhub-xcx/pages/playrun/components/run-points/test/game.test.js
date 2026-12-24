@@ -12,7 +12,7 @@ async function game(topicId, dice, play, size) {
   const api = createRunApi({ topicId, onRun: r => { if (live) live.set({ run: r }); }, send: (url, method, data) => new Promise((ok, no) => {
     if (method === 'POST') posts.push(url.split('/').pop()); if (dead > 0) { dead--; return; }          // 一直没回来
     const a = call(user, method, url, data); setTimeout(() => (a.drop ? no(new Error('断网')) : ok(a)), 120); }) });
-  const wire = m => { live = m; m.c.on = (n, d) => { if (n !== 'act') return; if (d.type === 'refresh') { api.state().catch(() => {}); return; } const P = d.payload; (d.type === 'heal' ? api.heal(P.what) : api[d.type](P)).then(r => { if (!r.ok && live === m && m.c.fail) m.call('fail', r.why); }); }; };
+  const wire = m => { live = m; m.c.on = (n, d) => { if (n !== 'act' || d.type === 'keep') return; if (d.type === 'refresh') { api.state().catch(() => {}); return; } const P = d.payload; (d.type === 'heal' ? api.heal(P.what) : api[d.type](P)).then(r => { if (!r.ok && live === m && m.c.fail) m.call('fail', r.why); }); }; };
   const until = async (f, name, ms = 90000) => { for (let t = 0; t < ms; t += 64) { if (f()) return; await w.T.go(64); } A.fail('等不到：' + name); };
   // 时间是假的：等服务器的时候替它往前走
   const ask = async p => { let ok = false, v, e; p.then(x => { ok = true; v = x; }, x => { ok = true; e = x; }); await until(() => ok, '服务器'); if (e) throw e; return v; };

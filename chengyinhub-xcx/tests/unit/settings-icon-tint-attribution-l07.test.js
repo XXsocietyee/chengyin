@@ -14,13 +14,14 @@ test('设置页商家视角所有菜单图标同色(ink),不再 tint=""', () => 
   assert.match(read('pages/shezhi/shezhi.wxss'), /\.theme-merchant \.sz-logout-icon\s*\{[^}]*brightness\(0\)/)
 })
 
-test('素材署名从设置页移到关于页底部,三项许可署名齐全', () => {
+test('素材署名从设置页移到关于页底部,许可署名齐全', () => {
   const settings = read('pages/shezhi/shezhi.wxml')
   const about = read('pages/shezhi/about/index.wxml')
   assert.doesNotMatch(settings, /素材署名|sz-attribution/)
   assert.doesNotMatch(read('pages/shezhi/shezhi.js'), /copyAttributionLink/)
   assert.match(about, /game-icons\.net[\s\S]*Creative Commons BY 3\.0[\s\S]*Lord Berandas/)
   assert.match(about, /Luis Zuno[\s\S]*CC0 1\.0/)
+  assert.match(about, /Littlest Tokyo · Glen Fox · CC BY 4\.0/)
   assert.match(about, /Lucide 图标 · ISC License[\s\S]*Cole Bemis · MIT License/)
   assert.match(read('pages/shezhi/about/index.js'), /copyAttributionLink/)
 })

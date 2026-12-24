@@ -21,7 +21,7 @@
  *     下沉 subpackageRoam,宿主经 componentPlaceholder 异步引用,进漫游 / 玩法页时预下载 subpackageRoam;
  *   - 只被单个分包用到的主包文件下沉到该分包;被 2~3 个分包同步 require 的纯函数工具 / 纯展示组件(不发请求、无模块级状态)
  *     各放一份逐字副本到用它的分包(见下方 COPY_GROUPS,规范实现 = 第一份);
- *   - 两张兜底封面图(route_free_cover / mer1)放进引用它们的分包;
+ *   - 两张兜底封面图(route_free_cover / mer1)2026-12-23 起在线上,各分包不再各带一份;
  *   - pages/publish 的非首屏组件(外观预览 / 过场 / 章节门 / 建成页 / 状态键 / 奖励选择…)移到只放组件的新分包 pages/publishkit,
  *     宿主走占位,进 fabu / temp 时预下载。
  * ⑤ 体积:主包与每个分包 est ≤ 1950KB;主包另按基线棘轮。
@@ -295,10 +295,6 @@ const COPY_GROUPS = [
   ['pages/playkit/components/cy/spin-card', 'subpackageP3/components/cy/spin-card'],
   ['pages/publish/utils/publish/theme-look.js', 'pages/publishkit/utils/publish/theme-look.js'],
   ['pages/publish/components/topic-state-keys/rules.js', 'pages/publishkit/components/topic-state-keys/rules.js'],
-  ['subpackageMember/images/route_free_cover.png', 'pages/club/images/route_free_cover.png',
-    'subpackageA/images/route_free_cover.png', 'subpackageB/images/route_free_cover.png'],
-  ['subpackageMember/images/mer1.jpg', 'pages/club/images/mer1.jpg', 'pages/gerenziliao/images/mer1.jpg',
-    'pages/mylike/images/mer1.jpg', 'pages/publish/images/mer1.jpg'],
 ];
 // 这些原主包路径不得再出现(防止有人把副本又放回主包,主包重新超限)
 const RETIRED_MAIN = ['utils/topic-route-preview.js', 'components/cy/theme-records', 'utils/orient-score-view.js',

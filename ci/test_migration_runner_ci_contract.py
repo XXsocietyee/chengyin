@@ -753,6 +753,8 @@ class MigrationRunnerCiContractTest(unittest.TestCase):
         self.assertIn("ci.test_review_wording_seeded_text_mysql_integration.ReviewWordingSeededTextMysqlIntegrationTest", gate)
         self.assertIn('"$atomic_ran" -lt 78', gate)
         self.assertIn('"$atomic_ran" -lt 80', gate)
+        self.assertIn("ci.test_community_legacy_projection_delta_mysql_integration.CommunityLegacyProjectionDeltaMysqlIntegrationTest", gate)
+        self.assertIn('"$atomic_ran" -lt 87', gate)
         self.assertIn('"$atomic_ran" -lt 41', gate)
         self.assertIn("bash ci/funds-mysql-it-gate.sh atomic-migration", workflow)
         self.assertIn("CHENGYIN_TEST_MYSQL_HOST: 127.0.0.1", workflow)
@@ -847,16 +849,16 @@ class MigrationRunnerCiContractTest(unittest.TestCase):
         ]
         self.assertGreaterEqual(len(test_methods), 7)
 
-    def test_atomic_gate_accepts_eighty_unskipped_tests_and_rejects_skips(self):
-        # 第十一轮 h2:种子文字改名演练入闸,下限 78 → 80;79 条(少跑一条)必须红。
+    def test_atomic_gate_accepts_eighty_seven_unskipped_tests_and_rejects_skips(self):
+        # 社区旧数据补差演练入闸,下限 80 → 87;86 条(少跑一条)必须红。
         result = self.run_atomic_gate_with_unittest_result(
-            "Ran 80 tests in 0.001s\n\nOK\n", 0)
+            "Ran 87 tests in 0.001s\n\nOK\n", 0)
 
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn("实际执行 80 条", result.stdout + result.stderr)
-        short = self.run_atomic_gate_with_unittest_result("Ran 79 tests in 0.001s\n\nOK\n", 0)
+        self.assertIn("实际执行 87 条", result.stdout + result.stderr)
+        short = self.run_atomic_gate_with_unittest_result("Ran 86 tests in 0.001s\n\nOK\n", 0)
         self.assertNotEqual(0, short.returncode)
-        self.assertIn("应至少80条", short.stdout + short.stderr)
+        self.assertIn("应至少87条", short.stdout + short.stderr)
         for count, skips in ((41, 41), (78, 1), (78, 78)):
             with self.subTest(count=count, skipped=skips):
                 skipped = self.run_atomic_gate_with_unittest_result(
@@ -865,7 +867,7 @@ class MigrationRunnerCiContractTest(unittest.TestCase):
                 self.assertIn("skipped=0", skipped.stdout + skipped.stderr)
 
     def test_atomic_gate_rejects_old_thirty_five_and_incomplete_forty_tests(self):
-        for count in (35, 40, 41, 48, 49, 56, 63, 64, 67, 68, 77):
+        for count in (35, 40, 41, 48, 49, 56, 63, 64, 67, 68, 77, 80):
             with self.subTest(count=count):
                 result = self.run_atomic_gate_with_unittest_result(
                     "Ran %d tests in 0.001s\n\nOK\n" % count, 0)

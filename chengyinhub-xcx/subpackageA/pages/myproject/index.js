@@ -1,5 +1,6 @@
 const toast = require('../../../utils/toast.js'); const pageMotion = require('../../../utils/page-motion.js');
 const roleGuard = require('../../../utils/roleGuard.js');
+const farImg = require('../../../utils/far-img.js');
 const imgFade = require('../../../utils/img-fade.js'); // motion-1118 v2:封面在占位色上淡入
 function openAddress() { return require('../../../utils/open-address.js') }
 const app = getApp();
@@ -94,6 +95,7 @@ function currentRead(page, sessionRecovery) {
 
 Page({
   data: {
+    far: {},   // 线上的默认图,取好才有
     imgOn: {},
     typeTabs: TYPE_TABS,
     operationScope: '',
@@ -125,6 +127,7 @@ Page({
 
   onLoad(options) {
     options = options || {};
+    farImg.fill(this, { free: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png' });
     this._ownerId = String(app.getUserID() || '');
     this._ownerToken = authorization();
     // 2026-09-23 裁决(CU-C-22):俱乐部主理人可发独立单场活动,原来全站没有新建入口。
