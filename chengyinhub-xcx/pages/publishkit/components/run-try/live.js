@@ -6,7 +6,7 @@ const fake = require('./fake.js');
 const stage = require('./stage.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 
-const WAIT = { pack: 4000, canvas: 1500, mount: 1500 }; // 最多等多久
+const WAIT = { pack: 4000, canvas: 1500, back: 1500, mount: 1500 }; // 最多等多久
 // 总控里宠物那两件还是替身、宠物模式也不在试玩里:都不出。角落的宠物由这里自己放
 const START = { broken: { 'run-pet': true, 'run-pet-mode': true } };
 
@@ -18,14 +18,16 @@ module.exports = Behavior({
       this._quiet();
       const turn = this._turn;
       this.setData({
-        probe: false, staged: false, quiz: false, tale: null, pets: false, live: true, lk: String(this.data.look || 'stardust').toLowerCase(), pl: String(this.data.pal || 'default').toLowerCase(),
+        probe: false, staged: false, quiz: false, tale: null, pets: false, back: false, air: true, live: true, lk: String(this.data.look || 'stardust').toLowerCase(), pl: String(this.data.pal || 'default').toLowerCase(),
         top: (w.statusBarHeight || 44) + 12, reduced: readReducedMotion(undefined, { fresh: true }),
       }, () => this._enter(turn));
     },
     /** 收干净:没回来的作废,表停掉,画布跟着组件一起拆 */
     _dark() {
       this._quiet();
-      if (this.data.live) this.setData({ probe: false, staged: false, quiz: false, tale: null, pets: false, live: false });
+      if (!this.data.live) return;
+      this.setData({ air: false }); // 背景里飘的先停,再拆
+      this.setData({ probe: false, staged: false, quiz: false, tale: null, pets: false, back: false, live: false });
     },
     _quiet() {
       this._turn = (this._turn || 0) + 1;
@@ -54,10 +56,10 @@ module.exports = Behavior({
         const s = kit.skins.skin(this.data.lk, this.data.pl);
         // story-side 的字色从故事页的 --lk-* 拿,这里没有故事页,自己给
         const lk = ';--lk-ink:' + s.ink + ';--lk-ink-rgb:' + kit.skins.rgb(s.ink).join() + ';--lk-a:' + s.acc + ';--lk-a-rgb:' + kit.skins.rgb(s.acc).join();
-        this.setData({ probe: true, paint: kit.skins.skinVars(this.data.lk, this.data.pl) + lk + ';background:' + s.bg + ';color:' + s.ink }, () => this._probe().then(ok => {
+        this.setData({ probe: true, paint: kit.skins.skinVars(this.data.lk, this.data.pl) + lk + ';background:' + s.bg + ';color:' + s.ink }, () => Promise.all([this._probe(), this._bake()]).then(([ok, back]) => { // 背景那块画布烘完就放掉,总控再上来
           if (!mine()) return;
           if (!ok) { this._fall(); return; }
-          this.setData({ probe: false }, () => { if (mine()) this._mount(); });
+          this.setData({ probe: false, back }, () => { if (mine()) this._mount(); });
         }));
         kit.fonts.loadFonts(this.data.lk).then(list => { if (mine() && list.indexOf('CyMaShan') >= 0) this.setData({ font: 'CyMaShan' }); });
       }).catch(() => { if (mine()) this._fall(); });
@@ -70,6 +72,13 @@ module.exports = Behavior({
         require.async('../../../playrun/skins/index.js'), require.async('../../../playrun/core/fonts.js'), require.async('../../../playrun/core/haptic.js'),
         require.async('../../../playrun/components/story-die/model.js'), require.async('../../../playrun/components/q-shell/contract.js'),
       ]).then(m => (this._kit = { skins: m[0], fonts: m[1], haptic: m[2], die: m[3], contract: m[4] }));
+    },
+    /** 垫在底下的背景(玩家后备页那一层)先烘好。太久或没烘成就只留底色 */
+    _bake() {
+      return new Promise(resolve => {
+        this._later(WAIT.back, () => resolve(false));
+        require.async('../../../playrun/components/run-ground/backdrop/bake.js').then(m => m.backdrop(this.data.lk, this.data.pl)).then(r => resolve(!!r), () => resolve(false));
+      });
     },
     /** 先放一块 1×1 的试试画布,拿得到再上真的 */
     _probe() {

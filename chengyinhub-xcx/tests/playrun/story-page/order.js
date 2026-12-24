@@ -1,8 +1,9 @@
 'use strict'
 // 记下每一毫秒屏上最上面是哪一层。只看页面数据，规则照 index.wxml 的层级和显示条件抄：
-// 出发页 121、飞越 133、章节开场 130、骰子 107 压在故事页上面；故事页自己不透明又没被开场盖住，就算露出来了。
+// 出发页 121（没开掷骰才有）、飞越 133、章节开场 130（第一章的封面 134）、骰子 107 压在故事页上面；故事页自己不透明又没被开场盖住，就算露出来了。
 
 function layerOf(d) {
+  if (d.chapterFull && d.chapterGate.show && d.chapterGate.first) return 'gate'   // 第一章的封面 134，压过地图
   if (d.routeFly && d.routeFly.show) return 'fly'
   if (d.chapterFull && d.chapterGate.show) return 'gate'
   if (d.storyIntro.show) return 'brief'
@@ -19,8 +20,8 @@ const extra = ['<view class="rd-back', '<cy-walk-player'].map((tag) => {
   const f = new Function('d', 'with (d) { return !!(' + m[1].replace(/([\w\]])\.(?=[a-zA-Z_])/g, '$1?.') + ') }')   // 没有的数据当没有，同小程序
   return (d) => f(new Proxy(d, { has: (_, k) => typeof k === 'string' && k !== 'undefined' }))
 })
-/** 还没轮到正文，返回钮或耳机先露了。按钮版的开局要留着返回 */
-const early = (d) => !!d.order && d.order !== 'read' && !(d.order === 'dice' && d.dice.plain) && extra.some((f) => f(d))
+/** 还没轮到正文，返回钮或耳机先露了。骰子还没画出来、按钮版的开局，要留着返回 */
+const early = (d) => !!d.order && d.order !== 'read' && !(d.order === 'dice' && (d.dice.plain || d.dice.scene === 'boot')) && extra.some((f) => f(d))
 /** 每次 setData 以后看一眼。返回 [{ at, layer, n }]，n 是故事页铺着几段；rows.early 是先露了的时刻 */
 function watch(page) {
   const t0 = Date.now(), rows = Object.assign([], { early: [] }), raw = page.setData

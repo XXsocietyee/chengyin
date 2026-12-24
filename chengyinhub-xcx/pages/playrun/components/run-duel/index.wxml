@@ -1,20 +1,21 @@
-<view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{out ? 'out' : ''}} {{back ? 'back' : ''}} {{park ? 'dz--park' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
+<wxs module="num" src="../run-pet/num.wxs"></wxs>
+<view wx:if="{{live}}" class="dz look-{{look}} {{reduced ? 'dz--reduced' : ''}} {{out ? 'out' : ''}} {{back ? 'back' : ''}} {{none ? 'none' : ''}} {{walk ? 'walk' : ''}} {{park ? 'dz--park' : ''}} {{away ? 'dz--away' : ''}}" style="{{ink}}" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
   <view class="dz__lens" style="{{lens}}">
-    <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" />
+    <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" data="{{body}}" />
     <block wx:for="{{cvs}}" wx:key="id">
       <canvas wx:if="{{film}}" class="dz__cv" type="2d" aria-hidden="{{true}}"></canvas>
       <canvas wx:else class="dz__cv" type="webgl" aria-hidden="{{true}}"></canvas>
     </block>
     <block wx:if="{{flat}}">
-      <view wx:if="{{flatB.on}}" class="dz__dot {{flatB.cls}}" style="{{flatB.s}}"><image class="dz__d20" src="{{art[flatB.pic]}}" /><text class="dz__num">{{flatB.num}}</text></view>
-      <view wx:if="{{flatA.on}}" class="dz__dot {{flatA.cls}}" style="{{flatA.s}}"><image class="dz__d20" src="{{art[flatA.pic]}}" /><text class="dz__num">{{flatA.num}}</text></view>
+      <view wx:if="{{flatB.on}}" class="dz__dot {{flatB.cls}}" style="{{flatB.s}}"><image class="dz__d20" src="{{flatB.src}}" /><text class="dz__num" style="{{flatB.ink}}">{{flatB.num}}</text></view>
+      <view wx:if="{{flatA.on}}" class="dz__dot {{flatA.cls}}" style="{{flatA.s}}"><image class="dz__d20" src="{{flatA.src}}" /><text class="dz__num" style="{{flatA.ink}}">{{flatA.num}}</text></view>
     </block>
   </view>
 
   <view wx:if="{{sr}}" class="dz__sr" style="{{arrowStyle}}" hover-class="{{hand ? 'dz--press' : 'none'}}" aria-role="button" bindtap="onCast"><text>掷骰，{{who}}掷了 {{need}}</text></view>
   <view wx:if="{{arrow}}" class="dz__arrow {{hand ? '' : 'off'}}" style="{{arrowStyle}}" aria-hidden="{{true}}"><view class="dz__up"><image class="dz__upic" src="{{art.arrow}}" /></view></view>
-  <view class="dz__bub {{bubOn ? '' : 'off'}}" style="{{bubStyle}}" aria-role="status" aria-label="{{bubOn ? bubLines : ''}}"><text class="dz__say">{{bubLines}}</text><view class="dz__tip" style="left:{{tip}}"></view></view>
-  <view wx:for="{{trails}}" wx:key="id" class="dz__tr" style="left:{{item.x}}px;top:{{item.y}}px"></view>
+  <view class="dz__bub bub bub--{{look}} {{bubOn ? '' : 'off'}}" style="{{bubStyle}}" aria-role="status" aria-label="{{bubOn ? bubLines : ''}}"><text class="dz__say"><text wx:for="{{num.cut(bubLines)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text><view class="dz__tip bub__tip" style="left:{{tip}}"></view></view>
+  <view wx:for="{{trails}}" wx:key="id" class="dz__tr" style="left:{{item.x}}px;top:{{item.y}}px;{{item.s}}"></view>
 
   <view class="dz__foot" style="bottom:{{safe}}px">
     <view class="dz__row {{rowCls}}">
@@ -26,7 +27,7 @@
     </view>
     <view class="dz__act">
       <block wx:if="{{ask}}">
-        <view class="dz__star2 {{askHint ? 'show-' + askHint : ''}}" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="花光 {{ask}} 颗幸运，再掷一次" catchtap="onAgain">
+        <view class="dz__star2 {{askHint === 'still' ? 'show-still' : ''}}" style="{{askHint === 'still' ? '' : askHint ? ring.go : ring.off}}{{starOn ? ';animation:none' : ''}}" bindtouchstart="onStar" bindtouchend="onStar" bindtouchcancel="onStar" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="花光 {{ask}} 颗幸运，再掷一次" catchtap="onAgain">
           <view class="dz__stars n{{ask}}"><image wx:for="{{askStars}}" wx:key="id" class="dz__star" src="{{art.star}}" /></view>
           <text class="dz__word">再掷</text>
         </view>

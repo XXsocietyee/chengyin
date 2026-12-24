@@ -24,7 +24,7 @@ const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、�
 const RISE = 34, NOD = [[208, 'translateY(-5px) scale(1.07)'], [182, 'scale(.98)'], [130, 'scale(1)']];
 Component({
   behaviors: [base],
-  properties: { mode: { type: String, value: 'corner' } },
+  properties: { mode: { type: String, value: 'corner' }, plain: { type: Boolean, value: false } },   // plain：没开掷骰的主题，气泡照旧
   data: { line: '', lines: [], say: '', tail: 'r', tap: false, nudge: '', nod: '', pre: false, move: '', tucked: false, names: NAMES },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },

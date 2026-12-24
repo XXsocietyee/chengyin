@@ -7,6 +7,7 @@ const base = require('../../core/base-behavior.js');
 
 // data：step: lead 请你掷 | roll 出手了 | after 输赢演完了；hasClue；lead give keep none share clue
 Component({
+  options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base],
   properties: host.extra,
   data: { vars: '', back: false, mode: '', lead: [], leadSize: 34, bye: false, paper: null, dust: [], btn: '', hot: false, sparks: [], trails: [] },

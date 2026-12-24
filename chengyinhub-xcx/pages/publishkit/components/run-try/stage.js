@@ -123,7 +123,7 @@ function view(run, play, look, pet) {
     return s;
   }
   if (run.canRoll) {
-    s.say = run.say[run.canRoll];
+    s.say = run.say[run.canRoll] || (run.canRoll === 'end' ? '这回，我可不让你。' : ''); // 作者没写结尾那句，就没有 say.end
     s.main = { act: 'roll', at: run.canRoll, label: '掷' };
     return s;
   }

@@ -16,6 +16,7 @@ page { background: var(--xm-bg); height: 100%; overflow: hidden; }
 .xc { position: relative; height: 100vh; overflow: hidden; color: var(--xm-ink); background: var(--xm-bg); }
 .xm-mapslot { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xm-bg); }
 .xc-nomap { position: absolute; left: 0; right: 0; top: 40%; z-index: 4; text-align: center; font-size: var(--xm-f13); font-weight: 500; color: var(--xm-mute); }
+.xc-osm { position: absolute; right: 38rpx; bottom: calc(4rpx + env(safe-area-inset-bottom)); z-index: 4; font-size: var(--xm-f10); line-height: 27rpx; color: var(--xm-mute); pointer-events: none; } /* 底图数据出处:落在面板下沿到屏底的 35rpx 空条里,不碰树、起点和路线 */
 .xc-tophd { position: absolute; left: 0; right: 0; top: 0; z-index: 5; pointer-events: none; background: linear-gradient(var(--xm-tophd), var(--xm-sh0)); }
 
 /* 面板 */

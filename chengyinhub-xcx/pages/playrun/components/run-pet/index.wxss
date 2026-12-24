@@ -1,3 +1,4 @@
+@import "../../skins/bubble.wxss";
 /* 数值照原型 site/pet.css 的 .pt*，画布四周多留了一圈，脚下的点在 (99,191) */
 .rp { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; pointer-events: none; }
 .rp__pet { position: absolute; left: -99px; top: -191px; width: 198px; height: 205px; transform-origin: 99px 191px; pointer-events: none; }
@@ -7,20 +8,19 @@
 .rp__hit { position: absolute; left: 50px; top: 82px; width: 104px; height: 121px; pointer-events: auto; }
 .rp__hit.is-tuck { left: 14px; top: 60px; width: 160px; height: 145px; }
 .rp__fold { position: absolute; left: 125px; top: 47px; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; transition: transform .12s, opacity .12s; pointer-events: auto; }
-.rp__knob { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 13px; background: rgba(255, 255, 255, .92); box-shadow: 0 2px 8px rgba(0, 0, 0, .2); } /* ds-ok 原型 .pt__fold */
-.rp__chev { width: 7px; height: 7px; margin-left: -3px; box-sizing: border-box; border-top: 2px solid #111; border-right: 2px solid #111; transform: rotate(45deg); } /* ds-ok 原型 .pt__fold */
-.rp__say { position: absolute; pointer-events: none; box-sizing: border-box; background: #fff; color: #111; font-family: -apple-system, "PingFang SC", sans-serif; font-weight: 600; line-height: 1.4; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); text-align: center; transition: opacity .2s ease, transform .28s var(--cy-ease-bubble); } /* ds-ok 原型 .pt__bub */
+.rp__knob { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 13px; } /* ds-ok 原型 .pt__fold */
+.rp__chev { width: 7px; height: 7px; margin-left: -3px; box-sizing: border-box; border-top: 2px solid var(--bub-ink); border-right: 2px solid var(--bub-ink); transform: rotate(45deg); } /* ds-ok 原型 .pt__fold */
+.rp__say { position: absolute; pointer-events: none; box-sizing: border-box; font-family: -apple-system, "PingFang SC", sans-serif; font-weight: 600; line-height: 1.4; text-align: center; transition: opacity .2s ease, transform .28s var(--cy-ease-bubble); } /* ds-ok 原型 .pt__bub */
 .rp__say--r { border-radius: 18px 18px 5px 18px; transform-origin: 90% 100%; } /* ds-ok 原型气泡的尖角 */
 .rp__say--l { border-radius: 18px 18px 18px 5px; transform-origin: 10% 100%; } /* ds-ok 原型气泡的尖角 */
 /* 故事角落：原型的数乘上那时的大小 .9 */
-.rp__say--hr, .rp__say--hl { padding-left: 13.5px; text-align: left; box-shadow: 0 7px 22px rgba(0, 0, 0, .2); } /* ds-ok 原型故事角落的气泡 */
+.rp__say--hr, .rp__say--hl { padding-left: 13.5px; text-align: left; } /* ds-ok 原型故事角落的气泡 */
 .rp__say--hr { border-radius: 16px 4.5px 16px 16px; transform-origin: 100% 20%; } /* ds-ok 同上 */
 .rp__say--hl { border-radius: 4.5px 16px 16px 16px; transform-origin: 0 20%; } /* ds-ok 同上，翻过来 */
 .rp__say--b { border-radius: 15px 15px 4px 15px; transform-origin: 90% 100%; } /* ds-ok 站在「继续」右边：三边同一份数 */
 .rp__say--t { border-radius: 15px 4px 15px 15px; transform-origin: 100% 0; } /* ds-ok 原型 .is-low 气泡 */
 .rp__line { white-space: nowrap; }
-.rp__say.is-act { pointer-events: auto; text-decoration: underline; }
-.rp__say.is-nstill { box-shadow: 0 0 0 4px rgba(255, 255, 255, .5), 0 8px 24px rgba(0, 0, 0, .3); } /* ds-ok 减弱动态时的静止高亮 */
+.rp__say.is-act { pointer-events: auto; }
 /* 收掉：淡出去、往下沉一点；弹出来倒着走一遍。收起和叫回来：跟着身子一起转。身子绕自己右下角转，换算到气泡的右上角就是挪 50、30 再转 */
 .rp__say.is-bye, .rp__say.is-pre { opacity: 0; transform: translateY(8px) scale(.94); }
 .rp__say.is-bye { pointer-events: none; }

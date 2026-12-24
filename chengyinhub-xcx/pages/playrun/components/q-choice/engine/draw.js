@@ -1,5 +1,5 @@
 'use strict';
-// 画。o = { gl, make2d(w,h)→{canvas,ctx}, look, pal, W, top, H, k }
+// 画。o = { gl, make2d(w,h)→{canvas,ctx}, look, pal, dice, W, top, H, k }
 //   画布盖住 top～H 这一段，宽 W；k 是画布的像素倍数。着色器里的坐标一律是页面像素 × 2。
 const { noise, hex, mixHex } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
@@ -13,10 +13,9 @@ const WIRE = '#7fd4ff';
 const BIG = 'CyMaShan,"STKaiti"';   // 短句用的大字
 
 /** 这一题要用的颜色，照原型本题的 build */
-function palette(look, pal) {
-  const c = colors(look, pal);
+function palette(look, pal, dice) {
+  const c = colors(look, pal, dice);
   if (c.mat === 'cyber') return Object.assign(c, { board: mixHex('#101219', c.lt ? '#2a2c36' : c.bg, 0.3), lamp: c.neon, wire: WIRE, reply: '#b9bfca' });
-  if (c.pal === 'blue') c.bg = '#d2b286';   // 纸色照网页的底来调；skins 里的底是跟故事页的，只差这一种   ds-ok 画布里的材料色
   return Object.assign(c, { board: c.lt ? mixHex(c.bg, '#fffdf4', 0.62) : mixHex(c.bg, '#ffffff', 0.1), lamp: c.gold, wire: c.gold, reply: c.k });
 }
 
@@ -28,7 +27,7 @@ function createDraw(o) {
   const { gl, W } = o;
   const tall = o.H - o.top;
   const mat = o.look === 'cyber' ? 'cyber' : 'paper';
-  const c = palette(o.look, o.pal);
+  const c = palette(o.look, o.pal, o.dice);
   const font = fontOf(c.face);
   const prog = program(gl, VERT, frag(mat));
   const plate = quad(gl);

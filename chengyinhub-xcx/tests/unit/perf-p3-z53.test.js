@@ -28,7 +28,7 @@ test('地点卡站序药丸跟胶囊同一行,任何胶囊位置都不压到返�
 });
 
 test('背包徽章名:Skyline 的单行省略走 text 的 max-lines / overflow(CSS text-overflow 在 Skyline 不生效)', () => {
-  const wxml = read('pages/playkit/components/proto-bag/index.wxml');
+  const wxml = read('pages/playkit/components/proto-bag/index.wxml') + read('pages/playkit/components/proto-bag/stamps.wxml');
   assert.match(wxml, /<text class="tok__n" max-lines="1" overflow="ellipsis">\{\{item\.name\}\}<\/text>/);
   assert.match(wxml, /<text class="pin__t" max-lines="1" overflow="ellipsis">\{\{item\.name\}\}<\/text>/);
   const wxss = read('pages/playkit/components/proto-bag/index.wxss');

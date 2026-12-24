@@ -4,7 +4,7 @@ const { face, value } = require('./draw.js');
 
 const TEXT = '架子顶上轻轻响了一声，有张纸条飘下来，落在阿蓬头上。';
 const LAST = '过了很久，对岸传来一声：「听得见。」';
-const say = { mid: '砸到我了！要不要看看写的什么？', end: '最后一次，我陪你掷。' };
+const say = { mid: '砸到我了！要不要看看写的什么？' };
 const MISS = '阿蓬把纸条顶在头上走了两步，一阵风从门缝里进来，纸条飘进了柜子底下。';
 const die = (kind, n, need, total, ok, more) => ({ kind, n, need, total, ok, crit: n === 20, lucky: false, luck: 2, bonus: [], canReroll: false, rerolled: false, final: true, ...more });
 const RUN = {
