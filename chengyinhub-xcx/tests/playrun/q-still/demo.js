@@ -67,8 +67,18 @@ function shift(a, b, r) {
   for (let p = 0; p < 4; p += 1) { let k = p; for (let q = p + 1; q < 4; q += 1) if (Math.abs(A[q][p]) > Math.abs(A[k][p])) k = q; [A[p], A[k]] = [A[k], A[p]]; if (Math.abs(A[p][p]) < 1e-6) return [0, 0]; for (let q = 0; q < 4; q += 1) { if (q === p) continue; const f = A[q][p] / A[p][p]; for (let s = p; s < 5; s += 1) A[q][s] -= f * A[p][s]; } }
   return [A[2][4] / A[2][2], A[3][4] / A[3][3]];
 }
+/** 一帧跳好几个像素时光流算不准：把每一列加起来（竖着时每一行），左右挪 −12～12 像素找对得最齐的。对不齐多少就当没挪 */
+function jump(a, b, down) {
+  const { w, h } = a, n = down ? h : w, m = down ? w : h, P = [a, b].map((s) => { const o = new Float64Array(n); for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) o[down ? y : x] += s[y * w + x] / m; return o; });
+  const cost = (s) => { let e = 0, k = 0; for (let i = 12; i < n - 12; i += 1) { const d = P[1][i] - P[0][i - s]; e += d * d; k += 1; } return e / k; }, c0 = cost(0); let best = 0, low = c0;
+  for (let s = -12; s <= 12; s += 1) { const e = cost(s); if (e < low) { low = e; best = s; } } return low < c0 * 0.4 ? best : 0;
+}
 /** 来回几趟：换一次方向、每趟不小于 0.3 像素算一次 */
-function swings(L) { let n = 0, dir = 0, top = L[0] || 0; L.forEach((v) => { if (dir >= 0 && v > top) top = v; else if (dir <= 0 && v < top) top = v; if (Math.abs(v - top) > 0.3) { const d = Math.sign(v - top); if (dir && d !== dir) n += 1; dir = d; top = v; } }); return n; }
+function swings(L) {
+  let n = 0, dir = 0, top = L[0] || 0;            // top：这一趟走到的最远处
+  L.forEach((v) => { if (!dir) { if (Math.abs(v - top) > 0.3) { dir = Math.sign(v - top); top = v; } } else if ((v - top) * dir > 0) top = v; else if (Math.abs(v - top) > 0.3) { n += 1; dir = -dir; top = v; } });
+  return n;
+}
 
 const F = 16;
 window.STILL = async (o) => {
@@ -89,7 +99,7 @@ window.STILL = async (o) => {
     if (cv && k && !P.s.data.st.read) { const s = snap(cv, bg), r = cv.getBoundingClientRect(), ph = document.getElementById('phone').getBoundingClientRect(), q = chosen(P, name); if (q) q[1] -= r.top - ph.top; if (!told && !s.some((v) => v !== s[0])) throw new Error('画布是空的'); frames.push({ t: SHOT.t - t0, s, q }); }
     dom().forEach((v, i) => { side = Math.max(side, Math.abs(v - d0[i])); }); await new Promise((r) => { setTimeout(r, 0); });
     // 不攒太多：每帧只留和上一帧的差，等结果那一段另和交卷前一刻比
-    const n = frames.length; if (n > 1) { const a = frames[n - 2], b = frames[n - 1]; if (a.s && b.s && a.s.w === b.s.w && a.s.h === b.s.h) { b.w = shift(a.s, b.s, null); b.c = b.q ? shift(a.s, b.s, b.q) : b.w; } else { b.w = [0, 0]; b.c = [0, 0]; } if (told && n - 2 >= out.told) a.s = null; }
+    const n = frames.length; if (n > 1) { const a = frames[n - 2], b = frames[n - 1]; if (a.s && b.s && a.s.w === b.s.w && a.s.h === b.s.h) { b.w = shift(a.s, b.s, null); b.j = told ? [jump(a.s, b.s), jump(a.s, b.s, true)] : [0, 0]; } else { b.w = [0, 0]; b.j = [0, 0]; } if (told && n - 2 >= out.told) a.s = null; }
   }
   const T = out.told == null ? frames.length : out.told, W = frames.slice(0, T), last = W[W.length - 1];
   // 等的时候。停死 = 最后一次还差 0.05 像素以上的时刻
@@ -101,7 +111,7 @@ window.STILL = async (o) => {
     const L = D.filter((f) => f.t >= (P.s.data.kind === 'choice-dot' || out.kind === 'choice-dot' ? 1400 : 600)), top = (p, i) => Math.max(0, ...L.map((f) => Math.abs(f[p][i]))); Object.assign(out, { waitX: top('c', 0), waitY: top('c', 1), allX: top('w', 0), allY: top('w', 1), pts: D.map((f) => [Math.round(f.t), +f.c[0].toFixed(2), +f.c[1].toFixed(2)]) });
   }
   // 回执到了以后：一帧一帧接起来
-  const R = frames.slice(T).filter((f) => f.w), run = (i) => { let v = 0; return R.map((f) => (v += Math.abs(f.w[i]) < 0.02 ? 0 : f.w[i])); }, X = run(0), Y = run(1);
+  const R = frames.slice(T).filter((f) => f.w), run = (i) => { let v = 0; return R.map((f) => (v += f.j[i] || (Math.abs(f.w[i]) < 0.02 ? 0 : f.w[i]))); }, X = run(0), Y = run(1);
   out.after = { swingX: swings(X), swingY: swings(Y), wideX: X.length ? Math.max(...X) - Math.min(...X) : 0, side };
   const tail = R.slice(-30); out.tail = [0, 1].map((i) => Math.max(0, ...tail.map((f) => Math.abs(f.w[i]))));
   P.free(); return out;
