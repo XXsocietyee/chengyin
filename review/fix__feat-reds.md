@@ -1,5 +1,27 @@
-分支：fix/feat-reds　提交：0b8ba3794（完整号见 DONE.tsv）　PR：#755
-结论：**改完再合**。内容没问题，只差收一处冲突：那个测试文件 feat 已经修好了，用 feat 的就行。
+分支：fix/feat-reds　提交：ef216875a（头一遍审的是 0b8ba3794）　PR：#755
+结论：**改完再合**。只差一条测试；内容都对，没有改松，也没有改坏产品。
+
+## 又验了一遍（ef216875a，和 `feat/dice-run` 9f2bfd1b9 试合并，没有冲突）
+上次的冲突收好了。新加的几件逐条看过：
+| 改了什么 | 看下来 |
+|---|---|
+| 演示、测试文件不打进包，替身图挪进 `test/` | 对。没有正式代码引用它们；`pages/playrun` 小了 4.7 KB |
+| 骰子的黑、白、墨色从 `skins/color.js` 取 | 对。算法和数值都没变 |
+| 掷骰的请求路径写全、`left/right` 换成宽高 | 对。结果一样 |
+| 选字的分包副本重新生成 | 对。`gen-shared-copies`、`play-package-split-guard` 都变绿 |
+| 节日那句的测试 | 对，**这才是该改的地方**：产品不动，测试认「先等结尾骰子，再说台词」。#745 正好反过来，见 `review/fix__story-reds.md` |
+| 章末行的测试 | 对，不松。和 #745 改了同一行，会冲突 |
+
+`pages/play` 1824.8 KB，上限 1950。没开掷骰的主题不受影响。
+
+### 1. [重要] 多红了一条
+- 位置：`chengyinhub-xcx/tests/unit/play-game-shell-1121.test.js:107`；起因在 `pages/play/index.js:8741`
+- 触发：跑这个文件，「页面挂钩：会话视图刷新时 playKit 带上抬头」红。feat 上是绿的。
+- 为什么：`playKit` 外面多包了一层 `_quizTake(...)`，测试写死了 `playKit: this._withShellHead(`。产品没坏。
+- 应该：测试改成认得出外面那一层，别把「带上抬头」这一条删掉。
+- 把握：跑出来的。
+
+下面是头一遍（0b8ba3794）的记录。
 
 合并：和 `feat/dice-run` d04a53b98 **有一处冲突**：`chengyinhub-admin/src/test/java/com/chengyinhub/business/service/support/MerchantGameTemplateSeedContractTest.java`。
 - 为什么：#740 已经把同一处修进 feat 了，两边改的是同一件事，查的也一样（路径要在客户端的表里、原文件要在仓库里），只是写法不同。
