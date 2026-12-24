@@ -87,7 +87,7 @@ Component({
       let ctx = null; try { ctx = cv && cv.getContext('2d') } catch (e) { ctx = null }
       if (ctx) try {
         this._cv = cv; cv.width = lay.canvas.pw; cv.height = lay.canvas.ph
-        const makeCanvas = typeof wx.createOffscreenCanvas === 'function' ? (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }) : null
+        const makeCanvas = typeof wx.createOffscreenCanvas === 'function' ? (w, h) => (this._ball = wx.createOffscreenCanvas({ type: '2d', width: w, height: h })) : null
         this._paint = createPainter({ ctx, lay, skin: tone(d.look, d.pal), marks: d.data && d.data.marks, makeCanvas })
       } catch (e) { freeCanvas(cv); this._cv = this._paint = ctx = null }
       this._clock.free(); this._clock = canvasClock(ctx ? cv : null)
@@ -100,7 +100,7 @@ Component({
     /** 画布给了却一帧都不走：换普通的钟，直接去恢复 */
     _dead() {
       const g = this._game; if (!g) return
-      freeCanvas(this._cv); this._cv = this._paint = null; this._clock.free(); this._clock = canvasClock(null); this._id = null
+      freeCanvas(this._cv); freeCanvas(this._ball); this._ball = this._cv = this._paint = null; this._clock.free(); this._clock = canvasClock(null); this._id = null
       g.giveUp(); this._resume()
     },
     /* 上次撞到哪：同一局、同一场才算数 */
@@ -212,7 +212,7 @@ Component({
       if (this._gone) { this._gone.free(); this._gone = null }
       if (this._game) this._game.free()
       if (this._clock) this._clock.free()
-      freeCanvas(this._cv)
+      freeCanvas(this._cv); freeCanvas(this._ball); this._ball = null
       this._game = this._paint = this._job = this._clock = this._cv = null
       this._quiet(false)
       if (this.data.on && this._ready) this.setData({ on: false, vis: false, back: false, bub: null, talk: false })

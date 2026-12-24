@@ -51,7 +51,9 @@ Component({
       this.asked = JSON.stringify(data);
       this.keep = keep;
       const mine = (this.opening = {});
-      this.setData({ box: `width:${a.w}px;height:${a.h}px;`, said: '', brush: brush() }, () => {
+      // 手机上没有大小的画布取不到节点：先铺满，画起来再收到该在的地方
+      const box = `width:${a.w}px;height:${a.h}px;`;
+      this.setData({ box, canvas: this.data.canvas || `left:0;top:0;${box}`, said: '', brush: brush() }, () => {
         pick(this, d.webgl ? '#gl' : '#flat').then((r) => {
           if (this.opening !== mine) return;
           this.opening = null;
@@ -86,7 +88,7 @@ Component({
     close() {
       this.opening = null;
       this.key = '';
-      if (this.play) this.play.free();
+      if (this.play) this.play.free(!this.live);
       this.play = null;
     },
     // 一帧里的几次改动合成一次 setData

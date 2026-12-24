@@ -108,7 +108,7 @@ Component({
       this.key = '';
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.pen) this.pen.free();
-      if (this.st) this.st.free();
+      if (this.st) this.st.free(!this.on);
       this.clk = null; this.tick = null; this.pen = null; this.st = null; this.m = null; this.pic = null;
       this.busy(false);
     },

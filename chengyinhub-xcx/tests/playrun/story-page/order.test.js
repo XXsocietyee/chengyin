@@ -214,3 +214,9 @@ test('路线图的清单比骰子来得慢：等它到了再往下，这一屏�
     await gate(w); check(t, w, late ? ALL : ['dice', 'gate', 'story']); w.close()
   }
 })
+test('章首入场放过一次、第一章的门还开着：门没关就不算走完，关了才到正文', async (t) => {
+  const w = await door(); t.after(() => w.close()); const p = w.page; await roll(w); await points(w); await map(w)
+  await w.until(() => p.data.chapterGate.show && p.data.order === 'gate', '第一章的开场')
+  Object.assign(p.data, { lookOn: true, reducedMotion: false }); p._fxFirst = () => false; assert.equal(p._scheduleChapterEntrance(false, false), true); assert.equal(p.data.order, 'gate')   // 上回停在门上退出，再进就是「放过了」
+  await ms(1500); if (p.data.chapterGate.show) p.continueChapterGate(); await w.until(() => p.data.order === 'read', '正文')
+})

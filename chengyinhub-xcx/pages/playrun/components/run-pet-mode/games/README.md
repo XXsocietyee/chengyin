@@ -5,7 +5,7 @@
   { id, start(o), input(state, ev), step(state, ms), view(state) }
 全是纯函数：不碰 wx，不改传进来的 state，同一个种子和同一串输入，结果一样。node 里能把一局玩完。
 
-start(o)   o = {seed, w, h, lv, leg, reduced}。w h 是组件宽高（css px），lv 难度从 0 起，leg 见 ../leg.js
+start(o)   o = {seed, w, h, lv, leg, reduced, now}。now 是组件的钟，示范的节拍从它算起。w h 是组件宽高（css px），lv 难度从 0 起，leg 见 ../leg.js
 input      ev = {type:'down'|'move'|'up'|'cancel', x, y, t}  x y 是组件里的 css px，t 毫秒（可不给）
               | {type:'btn'}  点了 view.btn      | {type:'hold', on}  按住 / 松开 view.btn（btn.hold 时）
 step       过了 ms 毫秒
@@ -15,7 +15,7 @@ view       {
   things: [{id, img:'o:clock', text?, x, near, scale, wide, lift, rot, alpha, shadow, bump, mv}]   mv：对它做了什么，见 ../move.js
           img：o: 立着的，p: 缺的那块，c: 纸，x: 球、水滴和现画的（../sprites.js）。scale 高、wide 宽、lift 离地，都以「站在同一处的宠物身高」为 1
   prog:   {n, of, him?}   bar: 0～1   btn: {text, hold?}
-  hint:   现在该做什么的示范 {kind:'turn'|'tap'|'up'|'side', at:[{x, near, lift, far}], u, still, rise}，没有就是 null。rise：箭头一遍往上走多少像素
+  hint:   现在该做什么的示范 {kind:'turn'|'tap'|'up'|'side', at:[{x, near, lift, far, sway}], u, ms, still, rise}，没有就是 null。u 是这一遍走到哪、ms 是一遍多久，sway 是左右箭头往一边走多少像素，rise 是往上的箭头一遍走多少像素
   dial: 正点的表盘    finder: true 取景框
   over, fx: [{i, k:'feel'|'say'|'hop'|'squash'|'lean'|'puff'|'ring'|'flash', …}]   i 只增不减，组件演过的不再演
 }

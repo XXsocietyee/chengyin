@@ -98,7 +98,7 @@ Component({
       this.key = '';
       if (this.r) { this.r.m.cancel(); this.r.free(); }
       if (this.clk) { this.clk.stop(); this.tick.free(); }
-      if (this.st) this.st.free();
+      if (this.st) this.st.free(!this.on);
       this.r = null; this.clk = null; this.tick = null; this.st = null;
     },
     rows({ R }) {

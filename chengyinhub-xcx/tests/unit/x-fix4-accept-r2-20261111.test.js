@@ -27,7 +27,9 @@ test('N-6 骰子内嵌块与整屏台面读外观色,不再是暗色外观里的
 })
 
 test('N-7 玩家页根在 look 下给出 --pk-embed-*;抽卡屏/详情读外观色,不再亮蓝/浅灰', () => {
-  for (const f of ['pages/play/look-tokens.wxss', 'pages/publish/fabu/look-tokens.wxss']) {
+  // 减包 size-h(2026-12-24):发布页没有任何组件读这组变量,那份副本不带(l-editor-look-tokens-sync 按组件闭包核)
+  assert.doesNotMatch(read('pages/publish/fabu/look-tokens.wxss').replace(/\/\*[\s\S]*?\*\//g, ''), /--pk-embed/)
+  for (const f of ['pages/play/look-tokens.wxss']) {
     const t = read(f)
     assert.match(t, /\.play\.look--stardust,[^{]*\.pk-lookhost\.look--cyber \{ --pk-embed-bg:var\(--lk-bg\); --pk-embed-ink:var\(--lk-ink\);/)
     assert.match(t, /--pk-embed-accent:var\(--lk-a\);/)
@@ -91,8 +93,13 @@ test('N-14 夜城霓虹参数(青粉/红青)真的改 --lk-a/--lk-b;显式配色
     const idx = (re) => t.search(re)
     const base = idx(/^\.look--cyber \{/m)
     const neon = idx(/^\.look--cyber\.look-neon--cyan_pink \{ --lk-a:#2DE2E6;/m)
-    const palBlue = idx(/^\.look--cyber\.look-palette--blue,/m)
+    const palBlue = idx(/^\.look--cyber\.look-palette--blue[ ,]/m)
     assert.ok(base >= 0 && neon > base && neon < palBlue, '霓虹规则在基础之后、配色规则之前')
+    if (f.includes('publish')) { // 减包 size-h:发布页没有 .atmosphere-- 章节配色,那半个选择器不带
+      assert.match(t, /\.look--cyber\.look-neon--cyan_pink\.look-palette--default \{ --lk-a:#2DE2E6;/)
+      assert.match(t, /\.look--cyber\.look-neon--red_cyan\.look-palette--default \{ --lk-a:#FF2E4C;/)
+      continue
+    }
     assert.match(t, /\.look--cyber\.look-neon--cyan_pink\.look-palette--default, \.look--cyber\.look-neon--cyan_pink \.atmosphere--default \{ --lk-a:#2DE2E6;/)
     assert.match(t, /\.look--cyber\.look-neon--red_cyan\.look-palette--default, \.look--cyber\.look-neon--red_cyan \.atmosphere--default \{ --lk-a:#FF2E4C;/)
   }

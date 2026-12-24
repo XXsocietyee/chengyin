@@ -12,10 +12,10 @@
 .ckd-head { display: flex; align-items: flex-start; gap: var(--cy-space-3); padding: var(--cy-space-3) 0 var(--cy-space-4); }
 .ckd-ava { flex: none; }
 .ckd-head-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 6rpx; }
-.ckd-name { font-size: var(--cy-font-label); font-weight: 700; }
+.ckd-name, .ckd-topic-name { font-size: var(--cy-font-label); font-weight: 700; }
 .ckd-session { color: var(--cy-color-text-secondary); font-size: var(--cy-font-caption); }
 .ckd-phone-row { display: flex; align-items: center; gap: var(--cy-space-2); }
-.ckd-phone { color: var(--cy-color-text-primary); font-size: var(--cy-font-caption); }
+.ckd-phone, .ckd-v { color: var(--cy-color-text-primary); font-size: var(--cy-font-caption); }
 /* 没权限时那一格是说明文字,压成次级色,别看着像一个可复制的号码 */
 .ckd-phone--masked { color: var(--cy-color-text-tertiary); }
 .ckd-head-state { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 4rpx; }
@@ -26,22 +26,20 @@
 .ckd-state--PENDING { color: var(--cy-color-status-warning); }
 .ckd-state--CONTACTED { color: var(--cy-color-status-warning); }
 .ckd-state--REFUNDED { color: var(--cy-color-text-tertiary); }
-.ckd-state-time { color: var(--cy-color-text-tertiary); font-size: var(--cy-font-caption); }
+.ckd-state-time, .ckd-topic-time, .ckd-k, .ckd-topic-order { color: var(--cy-color-text-tertiary); font-size: var(--cy-font-caption); }
 
 .ckd-card { box-sizing: border-box; padding: var(--cy-space-4); border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-raised); }
 .ckd-topic { display: flex; gap: var(--cy-space-3); }
 .ckd-cover { flex: none; width: 234rpx; height: 160rpx; border-radius: var(--cy-radius-md); background: var(--cy-color-bg-elevated); }
 .ckd-cover--empty { background: var(--cy-color-bg-elevated); }
 .ckd-topic-main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 8rpx; }
-.ckd-topic-time { color: var(--cy-color-text-tertiary); font-size: var(--cy-font-caption); }
-.ckd-topic-name { font-size: var(--cy-font-label); font-weight: 700; }
-.ckd-topic-order { color: var(--cy-color-text-tertiary); font-size: var(--cy-font-caption); word-break: break-all; }
+.ckd-topic-order { word-break: break-all; }
 
 .ckd-divider { height: 1rpx; margin: var(--cy-space-4) 0; background: var(--cy-color-border-subtle); }
 
 .ckd-kv { display: flex; align-items: baseline; justify-content: space-between; gap: var(--cy-space-3); padding: var(--cy-space-2) 0; }
-.ckd-k { flex: none; color: var(--cy-color-text-tertiary); font-size: var(--cy-font-caption); }
-.ckd-v { flex: 1; min-width: 0; color: var(--cy-color-text-primary); font-size: var(--cy-font-caption); text-align: right; }
+.ckd-k { flex: none; }
+.ckd-v { flex: 1; min-width: 0; text-align: right; }
 .ckd-v--amount { font-weight: 700; }
 .ckd-v--verified { color: var(--cy-color-status-success); }
 /* 已退款把实付压成中性:钱退回去了,再用强调色显示原价会读成还欠着 */

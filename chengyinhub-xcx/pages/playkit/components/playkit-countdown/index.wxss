@@ -1,18 +1,12 @@
 @import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
+@import "../../style/same-ballshake.wxss";
 
 /* cy-playkit-countdown · 倒计时。2026-12-07 kitsC:逐值照 HTML 原型(games.css .gk--full / .cd / .cd__oil /
  * .sbtn2.pri.w;390 宽稿 ×1.923rpx)。整屏:标题在上、margin-bottom:auto 把油灯与按钮压到底;
  * 内嵌(--pk-col-pos:relative)时没有多余高度,自然顺排。颜色只读台面的 --gk-*,油色是道具色。
  * 2026-12-08 kitsB:到点的结果行照原型 .gres;主按钮字号 / 圆角 / 光晕跟外观(--gk-btn-r / --gk-sel-sh);油位连续退(每拍把下一秒的油位交给 1s 线性过渡)。
  * 外层 .oc-sc 只管滚动:内容比屏高时停在最下面(原型结果出来后 scrollIntoView),不高时与原来逐像素一样。 */
-.oc-sc {
-  position: var(--pk-col-pos, absolute);
-  left: 0; right: 0; top: 0; bottom: 0;
-  display: flex;
-  flex-direction: column-reverse;
-  overflow-y: var(--pk-col-overflow, auto);
-}
 .oc {
   flex: 1 0 auto;
   display: flex;
@@ -52,9 +46,6 @@
   border-radius: 115rpx 115rpx 58rpx 58rpx;   /* ds-ok 原型 60px 60px 30px 30px */
   overflow: hidden;
   background: var(--gk-tile, var(--soft));
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 /* 油位:从灯底缩(scaleY),渐变始终铺满剩油(原型 .cd__oil height:p × 100%)。数字不加关键帧。
    走着的时候每拍交下一秒的油位、1s 线性过渡 = 连续往下退;没在走(开局前 / 到点后 / 重开那一下)直接到位。 */
@@ -71,7 +62,6 @@
   font-size: var(--cy-type-data-2xl);    /* 原型 .cd b 40px,最近的全站档;数字不加关键帧 */
   font-weight: 700;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
   color: #FFF;                            /* ds-ok 原型 .cd b 白字压油 */
   text-shadow: 0 4rpx 15rpx rgba(0, 0, 0, .4);   /* ds-ok 原型 0 2px 8px */
 }
@@ -100,7 +90,6 @@
 /* 结果行(原型 games.css .gres / .gmark--d / .gres__t / .gres .sbtn2):绿勾 + 一句 +「继续」 */
 .oc__res {
   flex: none;
-  display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;

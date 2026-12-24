@@ -1,33 +1,50 @@
 // 取图和字体。失败给 null，不抛错，组件自己画静止的样子、用系统字体。
 // createAssets({ canvas, base, limit, list, wait }) → { image(path), clip(pet, act), drop(path), free() }
-//   同一张只下一次；同时最多留 limit 张大图，最久没用的先放掉
+//   同一张只下一次；同时最多留 limit 张大图，最久没用的先放掉。放掉就把 src 清空：图解开以后在手机的原生内存里，等回收要等很久
 //   base  不给就用现有配置里的图片地址
 //   list  素材清单 skins/assets-manifest.js（宠物 → 动作 → {files, cell, frames, fps, foot}），没给就是空表
 //   wait  多久没下来算失败（毫秒）
 const { baseImgUrl } = require('../../../utils/config.js');
 const pen = require('../components/q-kit/pen.js');
 const woff2 = require('./woff2.js');
+const { freeImage } = require('./canvas.js');
 
 function createAssets({ canvas, base = baseImgUrl, limit = 2, list = {}, wait = 15000 }) {
-  const held = new Map(); // path → 取图的 Promise，越靠后越新
+  const held = new Map(); // path → 取图的 Promise，越靠后越新。job.img 是那张图
   let dead = false;
+
+  const quit = (path) => {
+    const job = held.get(path);
+    held.delete(path);
+    if (job && job.quit) job.quit();
+  };
 
   const evict = () => {
     for (const path of [...held.keys()]) {
       if (held.size <= limit) return;
-      held.delete(path);
+      quit(path);
     }
   };
 
-  const load = (path) =>
-    new Promise((resolve) => {
+  const load = (path) => {
+    let quitNow = null;
+    const job = new Promise((resolve) => {
       let timer = null;
-      const settle = (img) => {
+      let img = null;
+      const settle = (got) => {
         clearTimeout(timer);
-        resolve(img);
+        if (!got) quitNow();
+        resolve(got);
+      };
+      quitNow = () => {
+        if (!img) return;
+        freeImage(img);
+        img = null;
+        clearTimeout(timer);
+        resolve(null); // 还在等的也别等了
       };
       try {
-        const img = canvas.createImage();
+        img = canvas.createImage();
         timer = setTimeout(() => settle(null), wait);
         img.onload = () => settle(img);
         img.onerror = () => settle(null);
@@ -36,6 +53,9 @@ function createAssets({ canvas, base = baseImgUrl, limit = 2, list = {}, wait = 
         settle(null);
       }
     });
+    job.quit = quitNow;
+    return job;
+  };
 
   const assets = {
     image(path) {
@@ -46,10 +66,12 @@ function createAssets({ canvas, base = baseImgUrl, limit = 2, list = {}, wait = 
         held.set(path, old);
         return old;
       }
-      const job = load(path).then((img) => {
+      const got = load(path);
+      const job = got.then((img) => {
         if (!img && held.get(path) === job) held.delete(path); // 失败不记住，下次还能再取
         return dead ? null : img;
       });
+      job.quit = got.quit;
       held.set(path, job);
       evict();
       return job;
@@ -58,12 +80,10 @@ function createAssets({ canvas, base = baseImgUrl, limit = 2, list = {}, wait = 
     clip(pet, act) {
       return (list[pet] && list[pet][act]) || null;
     },
-    drop(path) {
-      held.delete(path);
-    },
+    drop: quit,
     free() {
       dead = true;
-      held.clear();
+      [...held.keys()].forEach(quit);
     },
   };
   return assets;

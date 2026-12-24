@@ -228,6 +228,7 @@ function haptic(options) {
       fail: function () {}
     });
     if (request && typeof request.catch === 'function') request.catch(function () {});
+    haptic.at = Date.now(); // 上一次震在什么时候，act.js 的 press 看它
     return true;
   } catch (e) {
     return false;

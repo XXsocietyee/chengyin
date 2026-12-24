@@ -19,7 +19,7 @@
 
 .reward-selector__meta { margin-bottom: var(--cy-legacy-14); }
 
-.reward-selector__label {
+.reward-selector__label, .reward-sheet__name {
   color: var(--cy-color-text-primary);
   font-size: var(--cy-type-body);
   font-weight: 600;
@@ -63,12 +63,6 @@
 
 .reward-sheet__copy { flex: 1; display: flex; flex-direction: column; gap: var(--cy-space-1); min-width: 0; }
 
-.reward-sheet__name {
-  color: var(--cy-color-text-primary);
-  font-size: var(--cy-type-body);
-  font-weight: 600;
-}
-
 .reward-sheet__check { flex: none; width: 40rpx; height: 40rpx; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2rpx solid var(--cy-color-border-strong); border-radius: var(--cy-radius-pill); }
 .reward-sheet__check.is-on { background: var(--cy-color-text-primary); border-color: var(--cy-color-text-primary); }
 .reward-sheet__check.is-on::after { content: ''; width: var(--cy-space-1-5); height: var(--cy-space-1-5); border-radius: var(--cy-radius-pill); background: var(--cy-color-text-inverse); }
@@ -81,10 +75,9 @@
 /* ===== 创建优惠券 / 体验卡(半屏 sheet 内容) ===== */
 .create-form { padding-bottom: var(--cy-space-2); }
 .create-field { padding: var(--cy-space-2-5) 0; }
+.create-field__label, .create-field__input, .create-picker, .create-field__textarea { color: var(--cy-color-text-primary); font-size: var(--cy-font-body); }
 .create-field__label {
   margin-bottom: var(--cy-space-2);
-  color: var(--cy-color-text-primary);
-  font-size: var(--cy-font-body);
   font-weight: 600;
 }
 .create-field__req { color: var(--cy-color-status-danger); margin-left: 4rpx; }
@@ -96,38 +89,30 @@
   flex: 1;
   min-width: 0;
 }
-.create-field__input {
-  width: 100%;
-  height: var(--cy-btn-h);
+.create-field__input, .create-picker, .create-field__textarea, .create-field__number {
   box-sizing: border-box;
-  padding: 0 var(--cy-space-3-5);
   border: 2rpx solid var(--cy-color-border-subtle);
   border-radius: var(--cy-radius-md);
   background: var(--cy-bg-card-2);
-  color: var(--cy-color-text-primary);
-  font-size: var(--cy-font-body);
+}
+.create-field__input, .create-picker {
+  height: var(--cy-btn-h);
+  padding: 0 var(--cy-space-3-5);
+}
+.create-field__input {
+  width: 100%;
 }
 .create-field__textarea {
   width: 100%;
   height: 128rpx;
-  box-sizing: border-box;
   padding: var(--cy-space-2-5) var(--cy-space-3-5);
-  border: 2rpx solid var(--cy-color-border-subtle);
-  border-radius: var(--cy-radius-md);
-  background: var(--cy-bg-card-2);
-  color: var(--cy-color-text-primary);
-  font-size: var(--cy-font-body);
   line-height: var(--cy-leading-normal);
 }
 .create-field__placeholder,
 .create-picker__placeholder { color: var(--cy-color-text-secondary); }
 .create-field__number {
   height: var(--cy-btn-h);
-  box-sizing: border-box;
   padding: 0 var(--cy-space-3-5);
-  border: 2rpx solid var(--cy-color-border-subtle);
-  border-radius: var(--cy-radius-md);
-  background: var(--cy-bg-card-2);
   display: flex;
   align-items: center;
 }
@@ -155,17 +140,9 @@
 .create-date__ph { color: var(--cy-color-text-secondary); }
 .create-date__sep { margin: 0 var(--cy-space-1-5); color: var(--cy-color-text-secondary); }
 .create-picker {
-  height: var(--cy-btn-h);
-  box-sizing: border-box;
-  padding: 0 var(--cy-space-3-5);
-  border: 2rpx solid var(--cy-color-border-subtle);
-  border-radius: var(--cy-radius-md);
-  background: var(--cy-bg-card-2);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: var(--cy-color-text-primary);
-  font-size: var(--cy-font-body);
 }
 .create-picker__arrow { color: var(--cy-color-text-tertiary); font-size: var(--cy-type-section-title); }
 .create-picker--fixed { color: var(--cy-color-text-secondary); }

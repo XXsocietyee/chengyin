@@ -2,7 +2,7 @@
    leg = {thing, part, play, count, m, m0, arrived, got, done, stop?}，m 由外面传进来，这里不定位。
    const mem = create();  const r = update(mem, leg);  r.mem 留着下次用，r.events 是这一次该演的。
    事件：{k:'chat'|'dig'|'near'|'here', say: 类别, line: 固定的一句}。每件事在一段路里只发生一次；换了一段就重新算。 */
-const { NEAR } = require('./lines.js');
+const { NEAR, chatOf } = require('./lines.js');
 const SNIFF = 90, HERE = 20, CHAT = .8, DIG = .55;
 const ROAD = 130, REST = 27, STEP = 8 / ROAD;   // 东西一开始在镜头前多远（原型里的单位），到了还剩多远；攒够 STEP 才往前挪一截，照原型：定位一米一米地来，它不会一直原地踏步
 const has = leg => !!(leg && (leg.thing || leg.word || leg.play || leg.m0));
@@ -23,7 +23,7 @@ function update(mem, leg) {
   if (key) {
     const at = u >= 1, m = leg.m == null ? leg.m0 : leg.m, m0 = Math.max(1, leg.m0 || m || 1);
     if (at) { once('chat'); once('near'); }      // 直接就到了：路上那几句不补
-    if (!at && m > SNIFF && m < m0 * CHAT) once('chat', { say: 'chat' });
+    if (!at && m > SNIFF && m < m0 * CHAT) { const line = chatOf(leg.stop); once('chat', line ? { say: 'chat', line } : { say: 'chat' }); }
     if (leg.part && !leg.got && (at || m <= m0 * DIG)) once('dig', { say: 'dig' });
     if (!at && m <= SNIFF) { once('chat'); once('near', NEAR[leg.thing] ? { line: NEAR[leg.thing] } : { say: 'near' }); }
     if (at) once('here', { say: 'here' });

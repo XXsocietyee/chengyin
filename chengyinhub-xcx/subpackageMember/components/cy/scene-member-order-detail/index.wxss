@@ -1,3 +1,5 @@
+@import '../../../style/order-detail.wxss';
+
 /* H10 详情卡样式沿用原页面。两处改动:
    ①去掉页面 chrome(nav-bar / 隐形 page-title / statusBar 占位),顶部交给 scene-sheet;
    ②主 CTA 改成底部 sticky 条(§3.2 固定底部主 CTA)。
@@ -33,12 +35,10 @@
    那时候头图上只压两行字(状态 + 一句提示),现在按稿压的是「金额 / 路线名 / 时间 / 药丸」
    四行约 238rpx,贴着底边往上长就会顶进状态栏和微信胶囊里(实拍拍到 ¥69.00 压在胶囊上)。
    加高到稿值之后,这一摞的顶边落在 98px 左右,正好在返回键那一行的下面。 */
+.hero, .od-sk__hero { width: 100%; height: 474rpx; background: var(--cy-bg-card); }
 .hero {
   position: relative;
-  width: 100%;
-  height: 474rpx;
   overflow: hidden;
-  background: var(--cy-bg-card);
 }
 
 .hero-img {
@@ -119,7 +119,6 @@
   display: block;
 }
 /* 1.06 订单详情加载骨架:与真页头图(474rpx)和 .ocard 同一位置 */
-.od-sk__hero { width: 100%; height: 474rpx; background: var(--cy-bg-card); }
 .od-sk__card { margin: 31rpx 31rpx 0; height: 220rpx; border-radius: 31rpx; background: rgba(255, 255, 255, .06); } /* ds-ok */
 .od-sk__card--short { height: 150rpx; }
 
@@ -153,16 +152,14 @@
 .order-timeline-step:last-child::after { display: none; }
 .order-timeline-dot { position: relative; z-index: 1; width: 22rpx; height: 22rpx; margin-top: 4rpx; border: 3rpx solid var(--cy-border-card); border-radius: 50%; background: var(--cy-scene-card-bg, var(--cy-color-bg-surface-strong)); box-sizing: border-box; }
 .order-timeline-copy { display: flex; flex-direction: column; gap: var(--cy-space-1); }
-.order-timeline-title { color: var(--cy-text-title); font-size: var(--cy-font-label); font-weight: 600; }
-.order-timeline-time { color: var(--cy-text-secondary); font-size: var(--cy-font-caption); }
+.order-timeline-title, .link-label { color: var(--cy-text-title); font-size: var(--cy-font-label); font-weight: 600; }
+.order-timeline-time, .ent-status, .stamp-sub { color: var(--cy-text-secondary); font-size: var(--cy-font-caption); }
 .order-timeline-step.is-done .order-timeline-dot { border-color: var(--cy-text-title); background: var(--cy-text-title); }
 .order-timeline-step.is-current .order-timeline-dot { border-color: var(--cy-text-title); }
 
+.card-desc, .refund-sub { margin-top: 12rpx; color: var(--cy-text-body); line-height: var(--cy-leading-normal); }
 .card-desc {
-  margin-top: 12rpx;
   font-size: var(--cy-font-label);
-  color: var(--cy-text-body);
-  line-height: var(--cy-leading-normal);
 }
 
 .section-title {
@@ -183,24 +180,20 @@
   padding: var(--cy-space-1-5) 0;
 }
 
-.link-label {
-  font-size: var(--cy-font-label);
-  font-weight: 600;
-  color: var(--cy-text-title);
-}
-
 .link-chevron {
   font-size: var(--cy-font-title);
   color: var(--cy-text-secondary);
   line-height: 1;
 }
 
-.ent-row {
-  display: flex;
-  justify-content: space-between;
+.ent-row, .award-row {
   align-items: center;
+  display: flex;
   padding: 16rpx 0;
   border-bottom: 1rpx solid var(--cy-border-card);
+}
+.ent-row {
+  justify-content: space-between;
 }
 
 .ent-row:last-child {
@@ -208,16 +201,9 @@
   padding-bottom: 0;
 }
 
+.ent-name, .award-name { font-size: var(--cy-font-label); color: var(--cy-text-title); flex: 1; }
 .ent-name {
-  flex: 1;
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-title);
   padding-right: 16rpx;
-}
-
-.ent-status {
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
 
 /* 批5 完局面:图鉴 / 通关奖励到账明细 / 回访入口 */
@@ -242,28 +228,19 @@
   border-color: var(--cy-brand);
 }
 
-.stamp-name {
+.stamp-name, .revisit-club, .refund-org {
   font-size: var(--cy-font-label);
   color: var(--cy-text-title);
 }
 
 .stamp-sub {
   margin-top: var(--cy-space-1);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
 
-.stamp-progress {
+.stamp-progress, .revisit-next {
   margin-top: var(--cy-space-2);
   font-size: var(--cy-font-caption);
   color: var(--cy-text-secondary);
-}
-
-.award-row {
-  display: flex;
-  align-items: center;
-  padding: 16rpx 0;
-  border-bottom: 1rpx solid var(--cy-border-card);
 }
 
 .award-row:last-child {
@@ -278,12 +255,6 @@
   border-radius: var(--cy-radius-pill);
 }
 
-.award-name {
-  flex: 1;
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-title);
-}
-
 .award-amount {
   font-size: var(--cy-font-label);
   color: var(--cy-brand);
@@ -294,11 +265,6 @@
   font-size: var(--cy-font-caption);
   color: var(--cy-text-secondary);
   line-height: var(--cy-leading-normal);
-}
-
-.revisit-club {
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-title);
 }
 
 .revisit-actions {
@@ -318,12 +284,6 @@
   border-radius: var(--cy-radius-pill);
 }
 
-.revisit-next {
-  margin-top: var(--cy-space-2);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
-}
-
 /* 有下期才是可点的 —— 没有下期时它是一句说明,不做成看起来能点的钮 */
 .revisit-next--on {
   color: var(--cy-brand);
@@ -337,22 +297,15 @@
 }
 
 .refund-sub {
-  margin-top: 12rpx;
   font-size: var(--cy-font-caption);
-  color: var(--cy-text-body);
-  line-height: var(--cy-leading-normal);
 }
 
 .refund-org {
   margin-top: 16rpx;
-  font-size: var(--cy-font-label);
-  color: var(--cy-text-title);
 }
 
 .secondary-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
   margin: 8rpx 0 24rpx;
 }
 
@@ -373,10 +326,6 @@
   margin: 0;
 }
 
-.sec-btn--disabled {
-  opacity: var(--cy-opacity-disabled);
-}
-
 /* 危险动作描边,不用实底——避免和主 CTA(去支付/查看票夹)抢视觉重量 */
 .sec-danger {
   color: var(--cy-danger);
@@ -392,77 +341,24 @@
 /* ===== 稿 578:2298(D07)的明细语言 =====
    段标题在卡外(17px 粗),卡内是一串「左标签 右值」的行,行间一条 1px 线。
    稿上的死数:卡 r18 / 卡内左右 16 / 行高 20 + 上下 14 / 标签 11 次色 / 值 12 主色。 */
-.sec-title {
-  margin: var(--cy-space-5) 0 var(--cy-space-3);
-  font-size: 34rpx;            /* ds-ok:稿 17px,card-title(16)与 sheet-title(22)之间没有这一档 */
-  font-weight: 600;
-  color: var(--cy-color-text-primary);
-}
 .ocard {
-  padding: 0 var(--cy-space-4);
-  border-radius: var(--cy-radius-xl);   /* 稿 r18 = 36rpx;xl(40)最近,lg(32)比稿方 2px */
-  background: var(--cy-color-bg-surface);
   /* V3-02:卡后面直接接 cy-card(权益/报名与客服)时原来零间距连成一块;补同 .order-card 的卡距。
      后面接 .sec-title 时与它的 margin-top 折叠,原间距不变。 */
   margin-bottom: var(--cy-scene-card-gap, var(--cy-space-3));
 }
 .orow {
   display: flex;
-  align-items: flex-start;
-  gap: var(--cy-space-3);
-  min-height: 40rpx;
-  padding: 28rpx 0;            /* 稿 14px */
-  border-bottom: 1rpx solid var(--cy-color-border-subtle);
 }
 /* 最后一行不画线:稿上卡底是留白,不是一条悬空的线 */
-.orow:last-child { border-bottom: none; }
 .orow-k {
-  flex: none;
   /* r2 a3-v3-02/03 业主「灰色看不清」:字段名 11px 三级灰 → 12px 二级灰(#C7C7C7,卡底上 ≥10:1) */
   font-size: var(--cy-font-label);
-  font-weight: 500;
   color: var(--cy-color-text-secondary);
-}
-.orow-v {
-  flex: 1;
-  min-width: 0;
-  text-align: right;
-  font-size: var(--cy-font-label);
-  font-weight: 500;
-  color: var(--cy-color-text-primary);
-  word-break: break-all;
 }
 .orow-v--link { color: var(--cy-info); }
 
-/* 稿 578:2338/2339:合计这一行标签加粗、值放大到 17px —— 卡里唯一要被记住的数 */
-.orow--total .orow-k { font-weight: 600; color: var(--cy-color-text-primary); font-size: var(--cy-font-label); }
-.orow--total .orow-v { font-size: 34rpx; font-weight: 600; }  /* ds-ok:稿 17px,同 .sec-title */
-
 /* 稿 578:2313 状态卡 */
-.state-notice { padding: var(--cy-space-3-5) var(--cy-space-4); margin-top: var(--cy-space-4); }.state-notice__head { display: flex; align-items: center; gap: var(--cy-space-3); }
-.state-notice__k {
-  flex: 1; min-width: 0;
-  font-size: var(--cy-font-body);   /* 稿 14px */
-  font-weight: 600;
-  color: var(--cy-color-text-primary);
-}
-/* 右上角那个词跟着状态换色,与头图药丸同一套映射(statusTone) */
-.state-notice__tag {
-  flex: none;
-  font-size: var(--cy-font-caption);
-  font-weight: 600;
-  color: var(--cy-color-text-tertiary);
-}
-.state-notice__tag--warning { color: var(--cy-color-status-warning); }
-.state-notice__tag--success { color: var(--cy-color-status-success); }
-.state-notice__tag--info    { color: var(--cy-color-status-info); }
-.state-notice__s {
-  display: block;
-  margin-top: var(--cy-space-2);
-  font-size: var(--cy-font-caption);
-  color: var(--cy-color-text-tertiary);
-  line-height: var(--cy-leading-normal);
-}
+.state-notice { padding: var(--cy-space-3-5) var(--cy-space-4); }.state-notice__head { display: flex; }
 
 /* 稿 578:2340/2342:并排两颗次级键,h48 r16 */
 .sec-pair {

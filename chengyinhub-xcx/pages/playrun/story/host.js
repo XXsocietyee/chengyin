@@ -6,8 +6,9 @@
 //   page.restart() 换了一局，从开局重新走
 //   page.paras() page.prior() 现在铺着的正文、前几章 [{ id, items }]   page.chapterId()
 //   page.rise()  接下来立起来的是新的一页：标题先到
-//   page.tale({ replace, lines, stand, shown })  讲结局，要铺了叫 stand，铺好了叫 shown：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
+//   page.tale({ over, replace, lines, stand, shown })  讲结局（over：走完重进，从最后一屏、纪念卡退回来的，正文还没铺过），要铺了叫 stand，铺好了叫 shown：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
 //                                 page.finish()  打开原来的记录面板
+//   page.after()  结局讲完、收下纪念了；page.after('passport')  护照演完了。接着去哪在 pages/play/utils/play-order.js
 //   page.look() 主题   page.kid(sel) 页面上的组件，不给 sel 就是总控，没有是 null   page.pill(min) 听读收成小圆、展开   page.playing() 正文里正开着小游戏
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
 //   page.way(wait) 章底下一章的名字   page.next(from) 进下一章   page.miss(run) page.tellMiss(name) 还差哪一站，都在 way.js
@@ -27,7 +28,7 @@ const { sealsOf } = require('./seals.js');
 const hand = require('./hand.js');
 
 const DOWN = ['open', 'points', 'duel'];          // 那一页倒成地面
-const VEIL = ['ending', 'card', 'pet'];           // 那一页先收起
+const VEIL = ['ending', 'card', 'passport', 'pet'];           // 那一页先收起
 const READ = ['story', 'read', 'off'];            // 玩家在读
 const LOOK_MS = 240;                              // 隔这么久看一眼宠物在不在说话
 
@@ -88,14 +89,14 @@ function createHost({ set, page }) {
     const flat = DOWN.includes(scene) && step !== 'leave';
     if (flat && !down && ready) { down = true; fall('down'); }   // 开局时故事页还没露过，没有哪一页可倒
     const first = !ready && !flat;
-    const tale = scene === 'read' && step === 'text' && !told, up = !flat && down;
+    const tale = scene === 'read' && !told, up = !flat && down;
     if (first) { ready = true; page.lay(); }
     if (up) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else if (!tale) fall('up'); }
     set({ veil: veil || VEIL.includes(scene) || (tale && !up), lock: !READ.includes(scene), scene });
     paint();
     if (balled && !ball) page.tilt();
     listen();
-    if (tale) { told = true; page.tale({ stand: up ? () => { page.rise(); fall('up'); } : null, shown: up ? null : () => set({ veil: false }),   // 结局那一章铺好了才立起来、才露出来，不先露出旧的一页
+    if (tale) { told = true; page.tale({ over: step === 'over', stand: up ? () => { page.rise(); fall('up'); } : null, shown: up ? null : () => set({ veil: false }),   // 结局那一章铺好了才立起来、才露出来，不先露出旧的一页
       replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 
@@ -120,6 +121,8 @@ function createHost({ set, page }) {
     'share-failed': () => page.toast('没画好，再试一次'),
     again: () => again(run),
     record: () => page.finish(),
+    'tale-done': () => page.after(),
+    'passport-done': () => page.after('passport'),
     'pet.hint': () => page.hint(),
     hint: () => (asking ? page.quiz('hint') : page.hint()),
     login: () => page.login(),

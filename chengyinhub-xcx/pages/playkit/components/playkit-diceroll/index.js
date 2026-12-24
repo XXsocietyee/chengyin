@@ -212,7 +212,7 @@ Component({
     _destroyD20() {
       this._d20Key = null;
       this._d20Version = (this._d20Version || 0) + 1;
-      if (this._d20) this._d20.dispose();
+      if (this._d20) this._d20.dispose(!this._d20Mounted);
       this._d20 = null;
       clearTimeout(this._d20Timeout);
     },
@@ -250,7 +250,7 @@ Component({
     _destroyD6() {
       this._d6Key = null;
       this._d6Version = (this._d6Version || 0) + 1;
-      if (this._d6) this._d6.dispose();
+      if (this._d6) this._d6.dispose(!this._d20Mounted);
       this._d6 = null;
     },
     /** 六面骰的画布(整屏 / 内嵌各一块,同 id #d6Canvas,两套构图互斥)。已有点数就直接摆好,不重播 */
