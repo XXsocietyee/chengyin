@@ -370,6 +370,7 @@ function methods() {
       // 走下面两条会「继续故事 / 收玩法」—— 骑行中(_legHold)都是空操作,返回键与左上 ‹ 就什么也不做
       const rf = this.data.routeFly, leg = !!(rf && rf.show && rf.card && rf.card.leg);
       if (!leg && this._passBackContinue && this._passBackContinue()) return;   // z23
+      if (!leg && this._sideBack && this._sideBack()) return;   // 掷骰支线的题开着:先回故事
       if (!leg && this.data.chapterFull && this.data.playKit.show && this.data.playKit.card) { this.closePlayKit(); return; }   // 真机 Q104a:故事流里出入口卡(拍照审核 · 打开相机)时左上是故事返回 = 收回入口卡回故事,不问要不要离开
       // 真机 z53 Q110b:走完了、收尾层盖着整页 —— 不再问离开(确认框在它底下,颂歌局 _queueCarol 直接吞掉),返回就回票夹
       if (this.data.showFinish && (this.data.carol || (this.data.xmasFinale || {}).show)) { this.goBackDetail(); return; }

@@ -4,6 +4,13 @@ const SIDE_TOP = 156      // 做完回来，这一块停在离顶多少（网页
 const PAD = 12            // 成品图里第一行字上面空着的（q-story/index.js over）
 
 module.exports = {
+  /** 左上角、左边缘侧滑、安卓返回键都到 openLeaveConfirm，先问这里。支线的题开着：收题，正文还停在点开时那一行；选到第几步服务器记着，再点接着做。true = 接住了，不问离开 */
+  _sideBack() {
+    const d = this.data.dice
+    if (!d.on || d.scene !== 'quiz' || !d.side && !(d.past && d.past.side) || (this._quizNow && this._quizNow.stop)) return false
+    this._diceTell('question-close')
+    return true
+  },
   /** 支线那句写好了，题还盖着：把故事停到那一块，量出那句在哪，外壳照着飞。量不到就不给，外壳用自己的老位置 */
   _sideHome(said, cb, again) {
     const c = this.selectComponent('#diceSide'), W = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowWidth
