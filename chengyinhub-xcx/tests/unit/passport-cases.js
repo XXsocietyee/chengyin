@@ -505,6 +505,22 @@ for (const look of TAIL) {
     } finally { m.end(); }
   });
 }
+test('拿着东西：返回和底下那排跟着暗、点不动；手机返回手势先贴回去；贴回去再亮', async () => {
+  const S = require('../playrun/passport-samples.js'), m = mount({ look: 'cyber', film: true, data: { trips: [{ ...S.sample('半路').trip, photos: [{ url: 'mine.jpg', mine: true }] }], ticket } }), r = reel(m), tap = async (x, y) => { const e = { clientX: x, clientY: y }; m.vm.onDown({ touches: [e] }); m.vm.onUp({ touches: [], changedTouches: [e] }); await m.run(64); };
+  try {
+    await until(m, () => r.d.ready, '第一格'); await until(m, () => m.vm._job.pics.done, '图');
+    const { F, Z } = m.vm._job.sceneBook, film = r.film(), x = 195 + F.open[0] + Z.W * F.s * .25, y = r.mid() - Z.H * F.s * .5;
+    await tap(x, y); await until(m, () => film.holding, '拿起来'); await m.run(800);
+    m.vm.onAct({ currentTarget: { dataset: { type: 'back' } } }); m.vm.onButton(); await m.run(900);
+    assert.deepEqual([!!film.holding, r.acts()], [true, []], '暗着的按钮还点得动');
+    m.vm.onHeld(); await until(m, () => !film.holding, '返回手势贴回去', 700); assert.deepEqual([r.d.lifted, r.acts()], [false, []]);
+  } finally { m.end(); }
+  const read = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../subpackagePass/run-passport', f), 'utf8'), wxml = read('index.wxml'), css = read('index.wxss');
+  for (const name of ['rp__wallet', 'rp__btn ', 'rp__back--on', 'rp__acts']) assert.match(wxml, new RegExp(`class="[^"]*${name}[^"]*(\\{\\{[^}]*\\}\\}[^"]*)*\\{\\{lifted \\? 'is-lifted' : ''\\}\\}`), name);
+  assert.doesNotMatch(css, /\.rp__(wallet|btn)\.is-lifted/, '没露面的那两层不许被带出来');
+  assert.match(css, /\.is-lifted[^{]*\{[^}]*opacity: \.3;[^}]*pointer-events: none;/);
+  assert.match(wxml, /<cy-back-guard show="\{\{lifted\}\}" bind:back="onHeld"/);
+});
 test('路线卡后来才补进来：书不重开、不闪；晚到的加在后面，正拿着纸到的放下再加，翻过头才到的这次没有，一直没到就没有', async () => {
   for (const [how, tail] of [['晚到', 3], ['拿着纸', 3], ['翻过头', 2], ['没到', 2], ['看过的', 3]]) {
     const again = how === '看过的', m = mount({ look: 'cyber', film: true, data: { ...full(null), ...(again ? seen : { wait: true }) } }), r = reel(m), give = () => { m.vm.data.data = { ...m.vm.data.data, trips: full({ url: 'map.jpg', title: 'x' }).trips }; m.watch(); };
