@@ -5,7 +5,7 @@ const phone = require('../feel/phone.js'), { KITS } = phone, V = require('../v-1
 const C = path.resolve(__dirname, '../../../pages/playrun/components'), ALL = ['stardust', 'paper', 'survival', 'cyber'];
 KITS.multi = Object.assign({ look: 'paper' }, V.KITS.multi); KITS.pics = Object.assign({ look: 'paper' }, V.KITS.pics);
 /** 宠物那块画布不听：它自己在呼吸、说话 */
-const ready = async (name, look) => { const P = await phone.ready(name, look); P.deaf = /rp|pet/; return P; };
+const ready = async (name, look) => { const P = await phone.ready(name, look); P.deaf = /rp|pet/; P.deep = true; return P; };
 const at = (i) => ({ currentTarget: { dataset: { i } } });
 const some = async (P, L) => { for (const i of L) { const k = P.kid(); if (k.m) { k.m.choose(i); k.kick(); } else if (k.scene) k.scene.tap(i); else k.r.m.choose(i); await P.go(300); } await P.go(600); P.s.onGo(); };
 // 怎么答错一次

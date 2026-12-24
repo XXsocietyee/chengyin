@@ -308,6 +308,7 @@ function createModel(o) {
     g.lx += g.lv * dt;
     if (Math.abs(g.lx) + Math.abs(g.lv) > 0.05) go = true; else { g.lx = 0; g.lv = 0; }
     R.forEach((r) => { if (r.t && row(r)) go = true; });
+    if (R.some((r) => r.t && r.sent && !r.tv && !r.hold)) for (let i = 3; i < 32; i += 4) g.dr[i] *= Math.exp(-dt * 10);   // 在等：手带起来的水纹赶紧平
     if (hand && hand.s) go = true;
     if (mat === 'stardust') for (let i = 0; i < 8; i += 1) if (g.dr[i * 4 + 3] > 0 && g.T - g.dr[i * 4 + 2] < 2.6) go = true;
     if (nud) { if (nud.t == null) nud.t = T + 0.38; if (T > nud.t) nud = null; go = true; }

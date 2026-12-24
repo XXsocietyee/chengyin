@@ -18,6 +18,7 @@ function glOf(P) {
     if (k === 'shaderSource') return (_, s) => { src.push(s); s.replace(/uniform\s+(?:highp\s+|mediump\s+|lowp\s+)?(\w+)\s+([^;]+);/g, (_1, t, l) => l.split(',').forEach((n) => { const a = n.trim().replace(/\[.*$/, ''); if (!names.some((q) => q.name === a)) names.push({ name: a, type: KIND[t] || t }); })); };
     if (k === 'getProgramParameter') return (_, n) => (n === 'ACTIVE_UNIFORMS' ? names.length : true); if (k === 'getActiveUniform') return (_, i) => names[i]; if (k === 'getUniformLocation') return (_, n) => String(n);
     if (k === 'getShaderParameter') return () => true; if (k === 'isContextLost') return () => false;
+    if (k === 'bufferData' && P.deep) return (_, d) => { if (d && d.length) P.ink('buf' + Array.from(d, (v) => Math.round(v * 100) / 100).join()); };
     if (/^uniform/.test(k)) return (...a) => P.ink(a.map(num).join()); if (k === 'drawArrays') return () => { P.draws += 1; P.ink('画'); };
     return () => ({});
   }, set: (o, k, v) => { o[k] = v; return true; } });

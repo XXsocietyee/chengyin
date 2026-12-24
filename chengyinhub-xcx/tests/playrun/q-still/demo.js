@@ -78,11 +78,11 @@ window.STILL = async (o) => {
   for (let i = 0; i < 90 && !(P.s.data.kind && P.kid() && P.s.data.phase === 'play'); i += 1) await go(96); await go(3600);
   const n0 = P.acts.length; await CASES[name].go(P, o.how, go); window.FAST = false;
   for (let i = 0; i < 500 && P.acts.length === n0; i += 1) await go(F); if (P.acts.length === n0) throw new Error('没交出去');
-  if (o.film) return { P };
+  if (o.film) return true;
   const t0 = SHOT.t, out = { name, look: o.look, how: o.how, wait: o.wait, kind: P.s.data.kind, W: [], S: [] }, frames = []; let told = false;
   // 屏幕上的普通东西横着挪没挪：外壳最外层、题面、题那一层
   const dom = () => ['.qs', '.qs__stem', '.qs__kid'].map((s) => { const e = document.querySelector(`#phone ${s}`); return e ? e.getBoundingClientRect().left : 0; }); const d0 = dom(); let side = 0;
-  const end = o.wait + 3000;
+  const end = o.wait + (o.how === 'right' ? 4200 : 3000);   // 答对的收场长一点
   while (SHOT.t - t0 < end) {
     if (!told && SHOT.t - t0 >= o.wait) { told = true; out.told = frames.length; P.judge(); }
     SHOT.clock.adv(F); SHOT.t += F; const cv = canvasOf(), k = P.kid(); if (!cv || !k || P.s.data.st.read) { out.read = Math.round(SHOT.t - t0); await new Promise((r) => { setTimeout(r, 0); }); if (cv && !k) break; }
@@ -106,4 +106,6 @@ window.STILL = async (o) => {
   const tail = R.slice(-30); out.tail = [0, 1].map((i) => Math.max(0, ...tail.map((f) => Math.abs(f.w[i]))));
   P.free(); return out;
 };
+/** 拍图用：往前走 ms；judge 回执到了 */
+window.WALKON = async (ms, judge) => { if (judge) SHOT.live.judge(); for (let t = 0; t < ms; t += F) await SHOT.to(SHOT.t + F); };
 module.exports = { scenes, CASES };

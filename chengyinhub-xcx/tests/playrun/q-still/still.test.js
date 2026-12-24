@@ -20,6 +20,7 @@ const BACK = [
   ['choice', 'survival', 'q-dot/engine/model.js', "g.pk.sw = g.ph === 'wait' ? 1 :", "g.pk.sw = g.ph === 'wait' ? 1 + Math.sin(g.now * 70) * 0.012 :"],
   ['choice', 'stardust', 'q-dot/engine/model.js', "g.pk.sw = g.ph === 'wait' ? 1 :", "g.pk.sw = g.ph === 'wait' ? 1 - 0.05 * (1 - Math.cos(T * 3)) :"],
   ['order', 'paper', 'q-order/draw.js', '    c.translate(t.x, y);', '    c.translate(t.x, y + (g.waiting ? Math.sin(T * 5) * 1.6 : 0));'],
+  ['story', 'cyber', 'q-story/engine/draw.js', " && !(z.st === 'set' && !z.ready)", ''],
   ['sorting', 'paper', 'q-sorting/model.js', "    mv(G, 'fy', fy,", "    if (mute) fy += 3.5 * Math.sin(now * 19);\n    mv(G, 'fy', fy,"],
 ];
 BACK.forEach(([name, look, file, from, to]) => test(`${name} ${look}：把 ${file} 里的抖加回去，上面那条会红`, () => {

@@ -384,6 +384,7 @@ function Play(o) {
       if (G.pic) { if (t - G.won <= 2.1) return true; end(); return false; }
       on = true;
     }
+    m.calm = !!G.wait;
     const a = m.step(dt, t);
     if (a) m.draw(t);
     judge(t);

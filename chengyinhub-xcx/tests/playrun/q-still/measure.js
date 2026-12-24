@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // 选完以后还晃不晃：每种题 × 四套外观，逐帧量。用法：
+//   node tests/playrun/q-still/table.js 量.json… > 表        把量出来的写成表
 //   node tests/playrun/q-still/measure.js [--name choice,multi] [--look paper] [--how right,wrong] [--wait 100,3000] [--n 3] [--out 量.json]
 const fs = require('fs'), http = require('http'), path = require('path');
 const { chromium } = require('playwright');
