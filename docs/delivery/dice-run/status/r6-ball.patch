@@ -1,0 +1,36 @@
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-pet/core.js b/chengyinhub-xcx/pages/playrun/components/run-pet/core.js
+index b863f15d2..04d8fed7a 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-pet/core.js
++++ b/chengyinhub-xcx/pages/playrun/components/run-pet/core.js
+@@ -29,7 +29,7 @@ function createClock(base) {
+ function createPet(o) {
+   const clock = createClock(o.base || Date.now), now = clock.now, raw = o.sheets ? o.sheets(now) : null;
+   const turns = raw && o.make ? createTurns({ sheets: raw, make: o.make }) : null, sheets = raw && Object.create(raw, { get: { value: n => (n === TURN ? turns && turns.image() : raw.get(n)) }, size: { get: () => raw.size } });
+-  const actor = createActor({ clock: now, sheets, reduced: o.reduced }), body = createBody({ clock: now, reduced: o.reduced });
++  const actor = createActor({ clock: now, sheets, reduced: o.reduced, fade: o.mode === 'ball' ? 0 : undefined }), body = createBody({ clock: now, reduced: o.reduced });
+   const line = createLines(o.pet), quiz = o.mode === 'quiz', data = o.data || {};
+   let W = o.W, H = o.H, reduced = !!o.reduced, tucked = !!data.tucked, away = quiz, used = now();
+   let jobs = [], wait = {}, P = null, tw = null, scene = '', bub = null, onTap = null, nudge = 0, spin = null, tint = { dark: 0, rim: 0, color: '#ffffff' };
+@@ -45,7 +45,8 @@ function createPet(o) {
+   /* ---- 站位：脚下的点 x y、倍数 s、歪 r ---- */
+   const seat = (right, bottom, s) => ({ x: W - right - CELL.w * (1 - .88) * (1 - s) - CELL.w * s / 2, y: H - bottom - LIFT * s, s, r: 0 });
+   const shift = (p, dx, dy) => ({ ...p, x: p.x + dx * p.s, y: p.y + dy * p.s });
+-  const home = () => seat(-6, 10, .9);
++  /* 恢复球那一场站大一点：格子 160 宽，右边出去 2，离底 18（原型 run.css .bb__p） */
++  const home = () => (o.mode === 'ball' ? seat(-.8, 18, 16 / 15) : seat(-6, 10, .9));
+   /* 收起来：往右推 92，绕右下角歪 16 度 */
+   function tuckSeat() {
+     const p = home(), a = -16 * Math.PI / 180, fx = -CELL.w * .38 * p.s, fy = -LIFT * p.s;
+diff --git a/chengyinhub-xcx/pages/playrun/components/run-pet/index.js b/chengyinhub-xcx/pages/playrun/components/run-pet/index.js
+index e7764047f..99c508bb7 100644
+--- a/chengyinhub-xcx/pages/playrun/components/run-pet/index.js
++++ b/chengyinhub-xcx/pages/playrun/components/run-pet/index.js
+@@ -85,7 +85,7 @@ Component({
+       const core = this._core, f = core.step(); if (core !== this._core || f.key === this._last) return;
+       /* 图刚被放掉、还没取回来：留着上一帧，不闪空 */
+       if (f.st.name && !core.sheets.get(f.st.name)) return; this._last = f.key;
+-      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); if (!dye && f.st.name) shade(c, sh, f.body.hop, 1); this._pin(c, f.body.hop);
++      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); if (!dye && f.st.name && this.data.mode !== 'ball') shade(c, sh, f.body.hop, 1); this._pin(c, f.body.hop);
+       paint(c, f.st, core.sheets, at, { ...f.body, shadow: 0 }); if (!dye || !f.st.name) return;
+       tint(c, { cv: this._cv, w: BOX.w, h: BOX.h, k, ...at }, t, (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }));
+       c.globalCompositeOperation = 'destination-over'; shade(c, sh, f.body.hop, 1); c.globalCompositeOperation = 'source-over';

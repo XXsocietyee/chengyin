@@ -3,9 +3,9 @@
 const test = require('node:test'), assert = require('node:assert/strict')
 const { open, KINDS, sleep } = require('./kit.js')
 
-test('作者的回复、图、会记住：不弹判定框，按先后接在完成卡后面', async (t) => {
-  const w = await open({ r5: true, trust: true, mute: true }); t.after(() => w.close()); w.page._castRemember = (x) => (x ? '阿蓬会记住这件事' : '')
-  await w.enter(); await w.start(1)
+test('掷骰：作者的回复、图、会记住不弹判定框，按先后接在完成卡后面', async (t) => {
+  const w = await open({ dice: true, rolls: [15], r5: true, trust: true, mute: true }); t.after(() => w.close()); w.page._castRemember = (x) => (x ? '阿蓬会记住这件事' : '')
+  await w.opening(); await w.start(1)
   w.answer(KINDS.choice.wrong); await w.until(() => w.shell._m.view().msg === '不是这一张。', '答错的那句是作者写的')
   await w.give('choice', true); await w.until(() => w.ph === 'read', '读回复'); assert.equal(w.shell._m.view().reply, '她把船票收好了。'); assert.deepEqual(w.verdicts, [])
   await w.go(); await w.until(() => w.done.has(1), '走完'); await w.at(2)
@@ -14,10 +14,23 @@ test('作者的回复、图、会记住：不弹判定框，按先后接在完�
   assert.ok(p.every((x, i) => x.i === i)); assert.deepEqual(w.verdicts, [])
 })
 
-test('成品图当完成卡的图，自己选的那句还在', async (t) => {
-  const w = await open(); t.after(() => w.close()); await w.enter(); await w.start(1); await w.give('choice', true); await w.until(() => w.ph === 'read', '读回复')
+test('没开掷骰：回复在题里读过，图和会记住照旧那一屏，关掉才往下走；故事里不多接', async (t) => {
+  const w = await open({ r5: true, trust: true, mute: true }), D = w.page.data; t.after(() => w.close()); w.page._castRemember = (x) => (x ? '阿蓬会记住这件事' : '')
+  await w.enter(); await w.start(1); await w.give('choice', true); await w.until(() => w.ph === 'read', '读回复'); assert.equal(w.shell._m.view().reply, '她把船票收好了。'); assert.deepEqual(w.verdicts, [], '题还开着就弹了')
+  await w.go(); await w.until(() => D.r5Verdict.show, '那一屏'); assert.equal(w.verdicts.length, 1); assert.deepEqual([D.r5Verdict.kind, D.r5Verdict.text, D.r5Verdict.images.length, D.r5Verdict.remember], ['win', '', 3, '阿蓬会记住这件事'])
+  await sleep(200); assert.equal(w.done.has(1), false, '没关就往下走了'); w.page.closeR5Verdict(); await w.until(() => w.done.has(1), '走完'); await w.at(2)
+  const p = w.paras(), at = p.findIndex((x) => x.kind === 'stopdone'); assert.equal(p[at + 1].text, '走过第1站。'); assert.equal(D.r5Verdict.show, false); assert.equal(w.verdicts.length, 1)
+})
+
+test('没开掷骰：没有图也没有会记住的，不弹，直接往下走', async (t) => {
+  const w = await open(); t.after(() => w.close()); await w.enter(); await w.start(1); await w.give('choice', true); await w.go(); await w.until(() => w.done.has(1), '走完'); await w.at(2)
+  assert.deepEqual(w.verdicts, []); const c = w.paras().find((x) => x.kind === 'stopdone'); assert.equal(c.echo, null); assert.equal(c.mine, '选项b')
+})
+
+test('掷骰：做完只留小记号和自己选的那句，成品图不留在故事里', async (t) => {
+  const w = await open({ dice: true, rolls: [15] }); t.after(() => w.close()); await w.opening(); await w.start(1); await w.give('choice', true); await w.until(() => w.ph === 'read', '读回复')
   w.page.onQuizDone({ detail: { kind: 'choice', first: true, text: '就是这张船票。', image: 'wxfile://tmp/a.jpg' } }); await w.until(() => w.done.has(1), '走完'); await w.at(2)
-  const c = w.paras().find((x) => x.kind === 'stopdone'); assert.equal(c.mineImg, 'wxfile://tmp/a.jpg'); assert.equal(c.mine, '选项b'); assert.equal(w.paras().filter((x) => x.text === '就是这张船票。').length, 1)
+  const c = w.paras().find((x) => x.kind === 'stopdone'); assert.equal(c.mineImg, ''); assert.equal(c.echo.kind, 'text'); assert.equal(c.echo.answer, '选项b'); assert.equal(c.mine, '选项b'); assert.equal(w.paras().filter((x) => x.text === '就是这张船票。').length, 1)
 })
 
 for (const dice of [false, true]) test((dice ? '掷骰' : '不掷骰') + '：提示照阶梯一条一条出，不弹面板；看答案先说一句；断网再点是同一份', async (t) => {

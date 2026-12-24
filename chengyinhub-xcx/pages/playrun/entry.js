@@ -3,7 +3,18 @@ module.exports = {
   createRunApi: require('./core/run-api.js').createRunApi,
   canvasClock: require('./core/clock.js').canvasClock,
   haptic: require('./core/haptic.js'),
+  diceVisit: require('./story/dice-visit.js'),
   createHost: require('./story/host.js').createHost,
+  createLook: require('./story/look.js').createLook,
+  way: require('./story/way.js').methods,
+  reading: require('./story/reading.js'),
   canvasHost: require('./core/canvas-host.js'),
   visit: require('./core/visit.js'),
+  // 角落里的宠物和它的顶栏要的：名字和句子、东西叫什么、地的颜色、图的地址（pages/play/utils/dice-pet.js）
+  petKit: {
+    pets: require('./components/run-pet/pets.js'),
+    things: require('./components/run-pet-mode/lines.js'),
+    ink: require('./components/run-pet-mode/ink.js'),
+    art: require('./skins/assets-manifest.js'),
+  },
 };

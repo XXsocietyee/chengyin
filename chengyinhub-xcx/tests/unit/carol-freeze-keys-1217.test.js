@@ -40,7 +40,9 @@ test('逐字表的 k 在一段里不重复(星尘一行同一时刻也不撞)', 
 
 test('圣诞颂歌:不播开场路线飞越,也不播章间骑行', () => {
   const fly = read('pages/play/utils/play-fly.js');
-  assert.match(fly, /if \(this\.data\.carol\) return false;/);
+  assert.match(fly, /_flyReady\(\) \{ [^\n]*return !this\.data\.carol && [^\n]*\},\n/);
+  assert.match(fly, /_flyReady\(\) \{ const L = this\._flyLayout; return !this\.data\.carol && /);
+  assert.match(fly, /if \(!this\._flyReady\(\)\) return false;/);
   assert.match(fly, /this\.data\.reducedMotion \|\| this\._flyDone \|\| this\.data\.carol\) return false;/);
 });
 
@@ -79,7 +81,7 @@ test('分包组件等 subpackagePlaykit 下到本机再创建(不走占位替换
   assert.match(read('pages/play/utils/play-boot.js'), /require\.async\('\.\.\/\.\.\/playkit\/utils\/reading-motion\.js'\)\.then\(done/);   // 小程序没有 wx.loadSubpackage
   const wxml = read('pages/play/index.wxml');
   assert.ok(wxml.includes('wx:for="{{plim.head(chapterParas, paraLimit)}}"'), '1.06:故事流按 paraLimit 分批画');
-  ['<cy-carol-pick wx:if="{{kitReady && carol', 'wx:if="{{kitReady && chapterFull && walkPill.voice'].forEach((s) => assert.ok(wxml.includes(s), s));
+  ['<cy-carol-pick wx:if="{{kitReady && carol', 'wx:if="{{kitReady && chapterFull && (!order || order === \'read\') && walkPill.voice'].forEach((s) => assert.ok(wxml.includes(s), s));
   assert.ok(read('pages/play/theme-backpack.wxml').includes('<proto-bag wx:if="{{kitReady}}"'));
   assert.ok(read('pages/play/play-topbar.wxml').includes('<proto-sheets wx:if="{{kitReady}}"'));
 });

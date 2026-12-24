@@ -10,8 +10,7 @@
 .ec__line { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; min-height: 59rpx; }
 .ec__line--said { align-items: center; }
 .ec__a { font-size: 31rpx; line-height: 1.9; font-weight: 600; color: var(--lk-ink, #F2F2F0); margin-right: 16rpx; } /* ds-ok 同正文 */
-.ec__k { font-size: 23rpx; line-height: 59rpx; font-weight: 500; color: rgba(var(--lk-ink-rgb, 242,242,240), .72); } /* ds-ok 原型 12px；对比度不低于 4.5:1 */
-.ec--paper-blue .ec__k { color: rgba(var(--lk-ink-rgb, 42,30,18), .94); } /* ds-ok 牛皮纸的底和墨离得近，淡了就看不清 */
+.ec__k { font-size: 23rpx; line-height: 59rpx; font-weight: 500; color: var(--lk-ink, #F2F2F0); opacity: .5; } /* ds-ok 原型 echo.css:51，12px、一半透明 */
 /* 选图题：图在上，「已完成」在图下面，往里缩一点 */
 .ec__line--pic { flex-direction: column; align-items: flex-start; }
 .ec__line--pic .ec__k { margin-left: 15rpx; line-height: 46rpx; } /* ds-ok 原型 8px */
@@ -27,5 +26,7 @@
 .ec--survival .ec__p { letter-spacing: .02em; }
 .ec--cyber .ec__p { letter-spacing: .02em; }
 
+/* 文楷只有一种粗细，不让系统硬加粗（网页同样不加） */
+.ec--paper .ec__a { font-weight: 400; }
 /* 只在画的那一下存在：不占地方，也看不见 */
 .ec__cv { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

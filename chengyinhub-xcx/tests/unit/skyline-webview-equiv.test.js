@@ -53,3 +53,29 @@ test('Skyline Q53 match 连线:形状与填色在 ::before(遮罩经行内 --ma-
   assert.match(s, /\.ma__lines \.ma__line \{[^}]*background: transparent;/);
   assert.match(s, /\.ma__lines \.ma__line::before \{ content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var\(--gk-hi\); -webkit-mask-image: var\(--ma-m\); mask-image: var\(--ma-m\);/);
 });
+
+test('只跳过 pages/playrun 这一个目录:旧页面改了、删了、搬进来改了仍会被抓,名字像的目录也抓;playrun 自己写坏了也抓', () => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { execFileSync, spawnSync } = require('node:child_process');
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'equiv-')), mini = path.join(repo, 'chengyinhub-xcx');
+  const git = (...a) => execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a], { stdio: 'pipe' });
+  const put = (f, s) => { const p = path.join(mini, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
+  const long = Array.from({ length: 20 }, (_, i) => `.m${i} { color: #00${i + 10}; }`).join('\n');
+  try {
+    git('init', '-q'); put('scripts/skyline-webview-equiv.js', fs.readFileSync(path.join(__dirname, '../../scripts/skyline-webview-equiv.js')));
+    put('pages/play/index.wxss', '.a { color: #000; }'); put('pages/topic/old.wxss', long); git('add', '-A'); git('commit', '-qm', 'base'); git('tag', 'base');
+    const run = (change) => {
+      git('checkout', '-q', '-f', 'base'); git('clean', '-qfd'); Object.entries(change).forEach(([f, s]) => (s === null ? fs.rmSync(path.join(mini, f)) : put(f, s))); git('add', '-A');
+      const r = spawnSync(process.execPath, [path.join(mini, 'scripts/skyline-webview-equiv.js'), '--base', 'base'], { encoding: 'utf8' }); return [r.status, r.stdout];
+    };
+    const fresh = { 'pages/playrun/components/x/index.wxss': '.x { color: #fff; }' };
+    assert.equal(run(fresh)[0], 0, 'playrun 新写的不比');
+    for (const [why, change, say] of [
+      ['旧页面改了颜色', { ...fresh, 'pages/play/index.wxss': '.a { color: #111; }' }, /✗ pages\/play\/index\.wxss/],
+      ['旧页面加了没门的样式', { ...fresh, 'pages/play/index.wxss': '.a { color: #000; }\n.b { top: 0; }' }, /✗ pages\/play\/index\.wxss/],
+      ['旧样式文件删了', { ...fresh, 'pages/play/index.wxss': null }, /pages\/play\/index\.wxss: 文件被删了/],
+      ['旧文件搬进 playrun 又改了', { 'pages/topic/old.wxss': null, 'pages/playrun/old.wxss': long.replace('#0010', '#fff') }, /✗ pages\/playrun\/old\.wxss/],
+      ['名字像的目录', { 'pages/playrunner/a.wxss': '.x { color: #fff; }' }, /✗ pages\/playrunner\/a\.wxss/],
+      ['playrun 花括号没闭合', { 'pages/playrun/a.wxss': '.x { color: #fff;' }, /编译:/],
+    ]) { const [code, out] = run(change); assert.equal(code, 1, why); assert.match(out, say, why); }
+  } finally { fs.rmSync(repo, { recursive: true, force: true }); }
+});

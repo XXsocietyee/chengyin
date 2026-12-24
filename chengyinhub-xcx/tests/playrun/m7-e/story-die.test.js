@@ -149,15 +149,17 @@ test('掷完的、藏着的都点不动', () => {
 });
 
 /* ---------- 露出来 ---------- */
-test('露出来只发一次 mid-seen；重复进出、刷新都不再发；掷过的不发', () => {
+test('露出来只发一次 mid-seen；重复进出、刷新都不再发；掷过的不发', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const r = rig(states['mid-idle']);
   assert.deepEqual(r.live[0].m, { top: -130, bottom: -220 });
   r.see(0.5, 1); assert.equal(r.count('mid-seen'), 0);
-  r.see(1); r.see(0); r.see(1);
+  r.see(1); t.mock.timers.tick(M.SEEN - 1); assert.equal(r.count('mid-seen'), 0); t.mock.timers.tick(1); assert.equal(r.count('mid-seen'), 1);
+  r.see(0); r.see(1);
   r.c.give({ data: { ...states['mid-idle'].data } });
-  r.pageLife('hide'); r.pageLife('show'); r.see(1);
+  r.pageLife('hide'); r.pageLife('show'); r.see(1); t.mock.timers.tick(5000);
   assert.equal(r.count('mid-seen'), 1);
-  const d = rig(states['mid-lose']); d.see(1); assert.equal(d.count('mid-seen'), 0);
+  const d = rig(states['mid-lose']); d.see(1); t.mock.timers.tick(5000); assert.equal(d.count('mid-seen'), 0);
 });
 
 /* ---------- 掷完 ---------- */

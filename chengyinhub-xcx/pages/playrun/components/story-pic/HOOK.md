@@ -24,4 +24,4 @@ this.selectAllComponents('.story-pic').forEach((c) => c.link({ host: this, scrol
 - `act { type:'pic-seen', payload:{id} }`:按「局 + 章 + 图」记本地(`storyContinuous.markSeen(scope, 'pic:' + id)`),下次把 `seen` 传 true。
 - `act { type:'pic-fail', payload:{id} }`:缩略图失败就换原图地址再给一次 `src`;不换就空着,不留黑块。
 - `done`:这张演完,每张一次;`seen` 为真的不发。没有 `feel`。
-- 空样子:`data` 缺失或 `src` 为空 = 框在、盖层在、没有图。
+- 空样子:`data` 缺失或 `src` 为空 = 框在、里面空着，背景照常露出来。
