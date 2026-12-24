@@ -23,12 +23,22 @@ function shot(ctx, im, x, y, w, h) {
 }
 
 
-// 折行：一行最多 n 个字，两行差不多长
-const rows = (s, n) => { const a = [...s], k = Math.ceil(a.length / n), m = Math.ceil(a.length / k); return Array.from({ length: k }, (_, i) => a.slice(i * m, i * m + m).join('')); };
+// 折行：一行最多 n 个字，几行差不多长；附近有标点就断在标点后面，标点不放行首
+const STOP = /[。！？，、；：」』”…]/;
+function rows(s, n) {
+  const a = [...s], out = []; let i = 0;
+  while (i < a.length) {
+    const left = a.length - i, m = Math.ceil(left / Math.ceil(left / n)); let e = Math.min(a.length, i + m);
+    if (e < a.length) { for (let k = Math.min(a.length, i + n); k > i + n * 0.6; k -= 1) if (STOP.test(a[k - 1]) && !STOP.test(a[k] || '')) { e = k; break; } while (e > i + 1 && STOP.test(a[e])) e -= 1; }
+    out.push(a.slice(i, e).join('')); i = e;
+  }
+  return out;
+}
 // 一段字放进一格：能多大就多大，折行，不小于 least。mid 居中
 function block(ctx, s, b, least, most, weight, mid) {
   if (!s) return 0;
-  let f = most; const n = () => Math.max(1, Math.floor(b.w / f / 1.02));
+  let f = most; const n = () => Math.max(1, Math.floor(b.w / f / 1.02)), one = b.w / [...s].length / 1.02;
+  if (one >= Math.max(least, most * 0.55) && [...s].length <= 8) f = Math.min(f, one); // 地名、东西名：缩一点能放一行就不拆
   while (f > least && rows(s, n()).length * f * 1.35 > b.h) f -= 0.5;
   const list = rows(s, n()), y0 = b.y + (mid ? (b.h - list.length * f * 1.35) / 2 : 0);
   ctx.textAlign = mid ? 'center' : 'left';
@@ -77,16 +87,17 @@ function stop(ctx, w, h, { trip, page, top }) {
     block(ctx, q.name, { x, y: h * 0.66, w: a - w * 0.17, h: h * 0.24 }, w * 0.03, w * 0.048, 800); mark(ctx, q, trip, x + a - w * 0.076, h * 0.775, w * 0.072);
   });
 }
-// 走过的那条线：站名一格一格来回排，点连成一条，最后一点连到最后一站的图上
+// 走过的那条线：第一站在左上，从左到右、再换行，换行的线从两行中间拐过去，最后一点连到最后一站的图上。只有一站就不画线，图或站名占满
 function route(ctx, w, { names, image }, b) {
-  const n = names.length, side = image ? (n > 8 ? 0.2 : 0.32) * w : 0, a = b.w - (side ? side + w * 0.03 : 0), len = Math.max(...names.map((s) => [...s].length)), per = Math.max(2, Math.ceil(len / 2));
+  if (names.length === 1) { const a = image ? b.w * 0.6 : 0; if (image) shot(ctx, image, b.x, b.y, a, b.h); block(ctx, names[0], { x: b.x + (a && a + w * 0.03), y: b.y, w: b.w - (a && a + w * 0.03), h: b.h }, w * SMALL, w * 0.12, 800, true); return; }
+  const n = names.length, side = image ? (n > 8 ? 0.2 : 0.26) * w : 0, a = b.w - (side ? side + w * 0.03 : 0), len = Math.max(...names.map((s) => [...s].length)), per = Math.max(2, len <= 6 ? len : Math.ceil(len / 2));
   let best = null;
-  for (let c = 1; c <= Math.min(5, n); c += 1) { const r = Math.ceil(n / c), f = Math.min(a / c / per / 1.08, (b.h / r - w * 0.034) / (len > per ? 2.7 : 1.35), w * 0.05); if (!best || f > best.f) best = { c, r, f }; }
-  const { c, r, f } = best, P = names.map((_, i) => { const j = Math.floor(i / c), k = i % c; return [b.x + ((j % 2 ? c - 1 - k : k) + 0.5) * a / c, b.y + b.h * j / r + w * 0.014]; }), end = P[n - 1];
-  ctx.strokeStyle = ctx.fillStyle = TONE.text; ctx.lineWidth = w * 0.004; ctx.globalAlpha = 0.5; ctx.beginPath(); P.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
+  for (let c = 1; c <= Math.min(5, n); c += 1) { const r = Math.ceil(n / c), f = Math.min(a / c / per / 1.08, (b.h / r - w * 0.046) / (len > per ? 2.7 : 1.35), w * 0.05); if (!best || f > best.f) best = { c, r, f }; }
+  const { c, r, f } = best, P = names.map((_, i) => { const j = Math.floor(i / c), k = i % c; return [b.x + (k + 0.5) * a / c, b.y + b.h * j / r + w * 0.014]; }), end = P[n - 1];
+  ctx.strokeStyle = ctx.fillStyle = TONE.text; ctx.lineWidth = w * 0.004; ctx.globalAlpha = 0.5; ctx.beginPath(); P.forEach((p, i) => { if (!i) { ctx.moveTo(p[0], p[1]); return; } const o = P[i - 1]; if (p[1] !== o[1] && c > 1) { const y = p[1] - w * 0.024, e = w * 0.02; ctx.bezierCurveTo(o[0] + a / c * 0.6, o[1], o[0] + a / c * 0.5, y, o[0], y); ctx.lineTo(p[0], y); ctx.bezierCurveTo(p[0] - e * 1.5, y, p[0] - e * 1.5, p[1], p[0], p[1]); } else ctx.lineTo(p[0], p[1]); });
   if (image) ctx.lineTo(b.x + b.w - side, end[1]);
   ctx.stroke(); ctx.globalAlpha = 1;
-  P.forEach(([x, y], i) => { ctx.beginPath(); ctx.arc(x, y, w * (i === n - 1 ? 0.013 : 0.009), 0, Math.PI * 2); ctx.fill(); block(ctx, names[i], { x: x - a / c * 0.48, y: y + w * 0.018, w: a / c * 0.96, h: b.h / r }, f, f, 600, true); });
+  P.forEach(([x, y], i) => { ctx.beginPath(); ctx.arc(x, y, w * (i === n - 1 ? 0.013 : 0.009), 0, Math.PI * 2); ctx.fill(); block(ctx, names[i], { x: x - a / c * 0.48, y: y + w * 0.016, w: a / c * 0.96, h: Math.min(b.h / r - w * 0.044, f * 3) }, f, f, 600, true); });
   if (image) shot(ctx, image, b.x + b.w - side, b.y, side, b.h);
 }
 // 一格一样：有图印图，底下写名字；没图就是一枚签，名字写在签上
@@ -138,8 +149,9 @@ function paint(ctx, { w, h }, face, seal, photos, dice) {
   if (kind === 'up') {
     line(ctx, trip.route, x, h * 0.12, w * 0.028, max, 500);
     if (!(photos || []).length) { const own = trip.said && book.said !== trip.said && book.line.names.length <= 8; route(ctx, w, book.line, { x, y: h * 0.2, w: max, h: h * (own ? 0.58 : 0.72) }); ctx.fillStyle = TONE.text; if (own) line(ctx, trip.said, x, h * 0.88, w * 0.04, max, 400); return; }
-    (photos || []).forEach((im, i) => shot(ctx, im, x + i * w * 0.465, h * 0.21, w * 0.445, h * 0.56));
-    line(ctx, trip.said, x, h * 0.88, w * 0.04, max, 400);
+    const say = book && book.said === trip.said ? '' : trip.said, one = photos.length === 1, tall = h * (say ? 0.56 : 0.7); // 只有一张就放大居中
+    photos.forEach((im, i) => shot(ctx, im, one ? x + w * 0.1 : x + i * w * 0.465, h * 0.21, w * (one ? 0.71 : 0.445), tall));
+    line(ctx, say, x, h * 0.88, w * 0.04, max, 400);
     return;
   }
   const small = w * 0.028, side = seal ? w * (SEAL.x - SEAL.r - 0.04) - x : max;   // 盖着章，字让开它
