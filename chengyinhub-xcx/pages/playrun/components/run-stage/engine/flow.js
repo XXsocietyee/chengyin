@@ -411,6 +411,7 @@ function settle(s) {
   }
   if ((s.scene === 'pet' && b['run-pet-mode']) || (s.scene === 'points' && b['run-points'] && run.stat)) home(s);
   if (onBall(s) && b['run-ball'] && !run.zero.length) ballOver(s);
+  if (s.scene === 'quiz' && !s.step && s.notice && (s.notice.why === 'net' || s.notice.why === 'slow')) s.notice = null; // 题开着，断网只由题自己说（「再交一次」）；网回来 online 会重读
   if (s.back) return;
   const wait = holding(s) || s.parked && (s.parked.fresh || s.parked.ver === run.stateVersion); // 玩家刚从这一步返回
   if (s.scene === 'story' && wait && run.phase === 'DONE') go(s, 'read', { step: 'text' }); // 结尾其实掷完了

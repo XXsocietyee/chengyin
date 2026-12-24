@@ -15,6 +15,7 @@ const DOT = 12                // 行首小记号的宽，网页 echo.css .ec-m
 const FOLD_MS = 900           // 外壳没说收完，最多等这么久
 const STEPS = ['match', 'classify', 'sort', 'hangman']   // 服务器一步一判的四种
 const ASK_MS = 1200          // 开题前问判到哪了，最多等这么久；没问到这一道整份交
+const NET_MS = 1000, NET_AGAIN = [3000, 6000, 12000]   // 没交上：网刚回来等一秒再交（安卓刚连上那一下常常还不通）；网没说断、就是发不出去的，隔这么久自己再交
 const FLY_MS = 760       // 外壳飞回故事要 620 毫秒，飞完才好打开同一站的下一道
 const PALS = /\blook-palette--(red|yellow|blue|white)\b/
 const palOf = (cls) => (PALS.exec(cls || '') || [0, 'default'])[1]
@@ -146,7 +147,20 @@ function methods({ passed, lookOf, mineMap, req }) {
   },
   /** 外壳把会动的字画出来了：正文里那几行同一拍收掉，其余 0.3 秒淡出 */
   _quizVeil(q) { if (q.veil) return; q.veil = true; this.setData(Object.assign({ 'quiz.veil': true, 'quiz.ms': 300 }, q.lo == null ? null : { 'quiz.lo': q.lo, 'quiz.hi': q.hi })) },
-  _quizUp(q) { if (!q || q.up) return; q.up = true; clearTimeout(this._quizW); this._quizVeil(q) },
+  _quizUp(q) { if (!q || q.up) return; q.up = true; clearTimeout(this._quizW); this._quizVeil(q); if (this.data.dice.on) this._quizNet(q) },
+  /** 没交上的那一份，网好了自己原样再交，走的就是「再交一次」那颗按钮。每秒看一眼：切后台回来、网断断续续都在这一处。
+   只交服务器认同一次的：逐项判靠 seq，整份交靠幂等键（q.same，_quizFail 里认）。还在路上、还在核对的不催 */
+  _quizNet(q) {
+    clearTimeout(this._quizK)
+    if (this._quizNow !== q || q.done || this._playDisposed) return
+    const c = q.stop ? this._diceStage && this._diceStage.selectComponent('#q-shell') : this.selectComponent('#qShell'), g = (this._advancedGameComponent() || {}).data || {}
+    const off = !!(c && c.data.st && c.data.st.off), sure = q.via !== 'kit' || q.same && !g.acting && !g.readingBack && (!g.unknown || g.originalRetryable), now = Date.now()
+    if (this.data.netOff) { q.cut = true; q.offAt = 0; q.tries = 0 }
+    else if (!off || !sure) q.offAt = 0
+    else if (!q.offAt) q.offAt = now
+    if (off && q.offAt && now - q.offAt >= (q.cut ? NET_MS : NET_AGAIN[Math.min(q.tries || 0, NET_AGAIN.length - 1)]) - 20) { q.tries = (q.tries || 0) + 1; q.offAt = 0; q.cut = false; c.onRetry() }
+    this._quizK = setTimeout(() => this._quizNet(q), NET_MS)
+  },
   /** 页面这边变了的告诉外壳 */
   _quizSync(patch) {
     const q = this._quizNow
@@ -163,7 +177,8 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizFail(why) {
     const q = this._quizNow, k = (this.data.playKit || {}).kit, g = this._advancedGameComponent && this._advancedGameComponent()
     if (!q || !k || k.type !== q.type) return false
-    this._quizSync({ kit: k, same: why === 'OFFLINE' || g && g.data.originalRetryable ? k.failureSeq : null })
+    q.same = why === 'OFFLINE' || why === 'LOCK_RELEASED' || !!(g && g.data.originalRetryable)   // 编号由局号、版本、动作、答案算出来（play-action-key.js），锁到期以后再交还是同一个
+    this._quizSync({ kit: k, same: q.same ? k.failureSeq : null })
     return !!this.data.dice.on && !q.done
   },
 
@@ -171,6 +186,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizHear(type, p) {
     const q = this._quizNow
     if (!q || q.done) return
+    if (type === 'kitaction' || type === 'check') { q.via = type === 'check' ? type : 'kit'; q.same = false }
     if (type === 'kitaction') { q.mine = answerOf(q.kit, p.detail, this._quizWord(q)) || q.mine; if (q.moved) this._quizFresh(q).then(() => { if (this._quizNow === q) this.onPlayKitAction({ detail: p }) }); else this.onPlayKitAction({ detail: p }) }
     else if (type === 'check') this._quizStep(q, p.payload)
     else if (type === 'gone') this._quizFolded(q)

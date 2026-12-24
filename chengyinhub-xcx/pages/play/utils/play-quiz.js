@@ -232,7 +232,16 @@ function methods(req) {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
+  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
+
+  /** 掷骰主题的新题面开着：断网、没交上都由它自己说 */
+  _quizMine() { return !!(this.data.dice || {}).on && this._quizOn() },
+  /** 报了断网就不发，直接告诉题面没交上。true = 接住了 */
+  _quizCut() {
+    if (!this.data.netOff || !this._quizMine()) return false
+    this.setData({ 'playKit.kit.failureSeq': (this.data.playKit.kit.failureSeq || 0) + 1 }); this._quizFail('OFFLINE')
+    return true
+  },
 
   /* ---------- 外壳说的 ---------- */
   onQuizAct(e) { this._quizHear(e.detail.type, e.detail.payload || {}) },
