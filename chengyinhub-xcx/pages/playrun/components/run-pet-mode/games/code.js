@@ -30,7 +30,7 @@ module.exports = K.define('code', {
     return {
       things: [K.propView(s, { press: s.down, mv: { down: s.down, open: s.round / 3 } })], prog: { n: s.round, of: 3 }, left: s.life,
       marks: s.seq.map((q, i) => Object.assign({ long: q, on: s.lit[i] }, K.C.put(s.cam, d, K.clamp(X, -.9, .9) + shape(s, i), y - .42 * big(i), (q ? 2.3 : .85) * big(i), .84 * big(i)))),
-      hint: s.st === 'you' && !s.t0 && s.k === 0 && !s.round ? { kind: 'tap', at: [K.spotAt(s, d, X, s.prop.top * .62)], u: +((s.t % 1400) / 1400).toFixed(3), still: s.reduced } : null
+      hint: s.st === 'you' && !s.t0 && s.k === 0 && !s.round ? { kind: 'tap', at: [K.spotAt(s, d - 2, X, s.prop.top * .62)], u: +((s.t % 1400) / 1400).toFixed(3), still: s.reduced } : null
     };
   }
 });

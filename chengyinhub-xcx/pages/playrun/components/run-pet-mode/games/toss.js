@@ -1,6 +1,7 @@
 /* 投：往上一甩，落进口里才算。投进五成七就赢。照原型 play3d.js 的 toss。 */
 const K = require('./_kit.js'), DS = [20, 24, 28], NEARD = 7.2;
-const rise = (h, px) => h && Object.assign(h, { rise: Math.round(px) });
+/* 往上走的时候离镜头越来越平，牌子也跟着小一点 */
+const rise = (s, h, y) => { if (h) { h.rise = Math.round(2.4 * s.cam.f / (NEARD - .1)); h.at[0].far = K.spotAt(s, NEARD - .1, 0, y + (h.still ? 0 : h.u * 2.4)).far; } return h; };
 const rest = s => K.C.EYE - (s.cam.h - 205 - s.cam.hor) * NEARD / s.cam.f;
 module.exports = K.define('toss', {
   pu: 3.4,
@@ -28,6 +29,6 @@ module.exports = K.define('toss', {
     const img = K.T.itemImg(s.leg.item || s.leg.carry || 'card'), things = [K.propView(s)], [iw, ih] = K.T.itemBox(img), y0 = rest(s), c = s.cam, demo = K.demoing(s) && s.cur && !s.s0, u0 = s.t % 1400 / 1400;
     if (s.cur) things.push(Object.assign({ id: 'i' + s.cur, img, rot: 0 }, K.C.put(c, NEARD, s.px, y0 - ih * .31 + (s.reduced ? 0 : Math.sin(s.t / 420) * .08) + (demo ? Math.sin(Math.min(1, u0 * 1.6) * Math.PI) * 1.1 : 0), iw * .62, ih * .62)));
     if (s.fly) { const F = s.fly, u = Math.min(1, F.u), d = NEARD + (s.D - NEARD) * u * F.pw, y = y0 + (s.prop.mouth * .95 - y0) * u + Math.sin(u * Math.PI) * 5 * F.pw, z = .62 + u * .3, k = Math.cos(u * 9); things.push(Object.assign({ id: 'i' + F.id, img, rot: +(-u * 3).toFixed(3), sy: +(Math.abs(k) < .06 ? .06 : k).toFixed(3) }, K.C.put(c, d, F.ax * u, y - ih * z / 2, iw * z, ih * z))); }
-    return { things, prog: { n: s.n, of: s.all, need: s.need }, left: s.left, last: s.last, hint: s.cur && !s.s0 ? rise(K.hint(s, 'up', K.spotAt(s, NEARD - .1, 0, y0 + 1), 1111), 2.4 * c.f / (NEARD - .1)) : null };
+    return { things, prog: { n: s.n, of: s.all, need: s.need }, left: s.left, last: s.last, hint: s.cur && !s.s0 ? rise(s, K.hint(s, 'up', K.spotAt(s, NEARD - .1, 0, y0 + 1), 1111), y0 + 1) : null };
   }
 });
