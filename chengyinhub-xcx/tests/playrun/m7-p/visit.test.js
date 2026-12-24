@@ -58,7 +58,7 @@ test('普通页面打不开：接回来，不卡住', async (t) => {
 test('故事页收了以后，那边的话和状态都不再接', () => {
   fresh()
   const log = [], real = { start: () => log.push('start'), stop: () => log.push('stop'), resume: () => log.push('resume'), tell: () => log.push('tell') }
-  const s = dv.join(real, { look: () => ({ look: 'paper' }), hear: () => log.push('hear') }); wx.navigateTo = () => {}
+  const s = dv.join(real, { data: { dice: { look: 'paper', pal: 'blue', pet: 'mian', page: {} } }, onDicePage: () => log.push('hear') }); wx.navigateTo = () => {}
   s.start({ topicId: 1 }); s.open({ scene: 'duel' }); const job = visit.now(); assert.equal(job.look, 'paper'); assert.deepEqual(job.start, { topicId: 1 })
   s.stop(); job.onPage({ type: 'quiet' }); visit.close(null, true); s.open({}); assert.equal(visit.now(), null); assert.deepEqual(log, ['start', 'stop'])
 })

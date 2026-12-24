@@ -99,7 +99,7 @@ function methods(req, tools) {
     if (this._playDisposed || !this.data.dice.ready || !this._diceWant || this._diceStage) return
     const c = this.selectComponent('#diceStage')
     if (!c || !c.start) { if (tries < 40) setTimeout(() => this._diceStart(tries + 1), 100); else this._diceFail(true); return }
-    const s = this._diceStage = this.data.dice.remote ? this._diceKit.diceVisit.join(c, { look: () => { const { look, pal, pet, page } = this.data.dice; return { look, pal, pet, page } }, hear: (d) => this.onDicePage({ detail: d }) }) : c
+    const s = this._diceStage = this.data.dice.remote ? this._diceKit.diceVisit.join(c, this) : c
     try { s.start({ send: (url, method, data) => req(url, method, data, undefined, true),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined,
       taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale') }) } catch (e) { this._diceFail(true) }

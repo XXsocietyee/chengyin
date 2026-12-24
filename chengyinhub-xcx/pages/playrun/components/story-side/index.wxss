@@ -45,6 +45,3 @@
 
 .is-still .sd__p, .is-still .sd__go, .is-still .sd__next, .is-still .sd__ui, .is-still .sd__arrow { transition: none; }
 .sd__go.is-down .sd__t, .sd__go.is-down .sd__arrow, .sd__next.is-down .sd__name { opacity: .55; }
-/* 支线按下去整行缩一点，同网页 .nx:active（base.html:994）。行上写着逐句的延时，按压要立刻动 */
-.is-on .sd__go.is-down { transform: scale(.985); transition: transform 90ms ease-out; transition-delay: 0ms !important; }
-.is-still.is-on .sd__go.is-down { transition: none; }

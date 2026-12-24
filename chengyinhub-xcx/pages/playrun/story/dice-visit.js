@@ -1,7 +1,6 @@
 // 故事页拿不到画布时：总控的几场整屏放到普通页面（playrun/index）里演，演完接回来。平时用不到。
 // where(page)     → 'here' | 'page'，问不出来就当故事页能画
-// join(stage, o)  → 给故事页用的总控，叫法和真的一样；话会送到正在演的那一个
-//   o.look()   { look, pal, pet, page }，同总控的属性      o.hear({ type, payload })  那边总控的 page，照平时的接
+// join(stage, page)  → 给故事页用的总控，叫法和真的一样；话会送到正在演的那一个。那边总控的 page 照平时进 page.onDicePage
 const { pick } = require('../core/canvas-host.js');
 const visit = require('../core/visit.js');
 
@@ -13,7 +12,7 @@ function where(page) {
   }
 }
 
-function join(stage, { look, hear }) {
+function join(stage, page) {
   let args = null;
   const away = () => (visit.now() || {}).stage || null;
   return {
@@ -25,7 +24,12 @@ function join(stage, { look, hear }) {
     // 总控说 visit 的时候叫。故事页已经收了（args 空了）就不接
     open(state) {
       if (!args) return;
-      visit.open({ ...look(), start: args, state, onPage: (e) => { if (args) hear(e); }, onBack: (s, left) => { if (args) stage.resume(s, left); } });
+      const { look, pal, pet, page: papers } = page.data.dice;
+      visit.open({
+        look, pal, pet, page: papers, start: args, state,
+        onPage: (detail) => { if (args) page.onDicePage({ detail }); },
+        onBack: (s, left) => { if (args) stage.resume(s, left); },
+      });
     },
   };
 }
