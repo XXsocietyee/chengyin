@@ -166,8 +166,16 @@ Component({
       if (this._ears) return
       const ears = (this._ears = {}), g = this._game, feed = createShake(), numb = () => { if (this._ears === ears) g.giveUp() }   // 玩家拒绝、机型没有：说清楚，直接补
       if (wx.getPrivacySetting) try { wx.getPrivacySetting({ success: (r) => { if (this._ears === ears) g.slow = !!(r && r.needAuthorization) } }) } catch (e) { /* 没有就算了 */ }
-      ears.release = holdAccelerometer(wx, (a) => { if (this._ears === ears) g.shake(feed(a, Date.now())) }, numb)
+      ears.hear = (a) => { if (this._ears === ears) g.shake(feed(a, Date.now())) }
+      ears.release = holdAccelerometer(wx, (a) => { if (!ears.fed) ears.hear(a) }, numb)
       if (!ears.release) numb()
+    },
+    /** 手机组从电脑上验计数用，画面里没有地方会调：照 g 这么大的力摇 ms 毫秒，走的就是上面真晃动那条路；这会儿真的读数先不听 */
+    async tryShake(ms, g) {
+      const ears = this._ears, clk = this._clock, t0 = Date.now(); if (!ears || !ears.hear || ears.fed) return
+      ears.fed = true
+      for (let t = 0; t < ms && this._ears === ears; t = Date.now() - t0) { const w = t * .02; ears.hear({ x: g * Math.sin(w), y: g * .6 * Math.sin(w * .7 + 1), z: -1 }); await clk.wait(20) }
+      ears.fed = false
     },
     _deaf() {
       const ears = this._ears; if (!ears) return
