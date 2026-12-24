@@ -20,7 +20,7 @@ const draw = (k, t, step) => p.evaluate(async ([k, t, step]) => { const e = FIN.
 const box = await p.locator('#ph').boundingBox(), shot = n => p.screenshot({path: `${dir}/${NAME}-${n}.jpg`, type: 'jpeg', quality: 90, clip: {x: Math.round(box.x), y: Math.round(box.y), width: 390, height: 867}});
 let n = 0; const PREV = {press: 'pass', home: 'tally', pass: 'map', tally: 'press'};
 if (mode !== '手翻') {
-  const c = (T.pass.cover[0] + T.pass.cover[1]) / 2, f = T.pass.flip, m = (f[0][0] + f[f.length - 1][0] + f[f.length - 1][1]) / 2;
+  const c = {stardust: 2020, cyber: 1850, paper: 1975, survival: 1985}[look] /* 封面立起来的那一刻，各套掀的快慢不同，每 50 毫秒扫一遍看出来的 */, f = T.pass.flip, m = (f[0][0] + f[f.length - 1][0] + f[f.length - 1][1]) / 2;
   const KEY = {pass: [T.pass.land, c, m], press: [HIT], tally: [], home: [T.home.shut, T.home.rise[1]]}, want = only && JSON.parse(only);
   for (const k of Object.keys(SEG)) { const ms = T[k].ms; let ts = [];
     if (want) ts = want[SEG[k]] || []; else if (mode === '关键') ts = KEY[k].flatMap(t => [t - 33, t, t + 33]).filter(t => Math.round(t) % 200); else { for (let t = 0; t < ms; t += 200) ts.push(t); ts.push(ms); }
@@ -29,10 +29,10 @@ if (mode !== '手翻') {
 } else {
   /* 清点停稳，书归手；真的按下、往下拖，把第二页往前翻回第一页；每停一处，弹性那点弯度走稳了才截 */
   await p.evaluate(() => { window.__f = async (k, dt = 33) => { for (let i = 0; i < k; i++) { FIN.clk += dt; await new Promise(r => requestAnimationFrame(r)); } }; FIN.run.t = FIN.run.P.find(x => x.k === 'tally').a + BOOK_T.tally.ms - 40; });
-  await p.evaluate(async () => { for (let i = 0; i < 60 && !TURN.dbg.on; i++) await __f(1); await __f(12); });
+  await p.evaluate(async () => { for (let i = 0; i < 60 && !TURN.dbg.on; i++) await __f(1); await __f(3); });
   const X = box.x + 195, y0 = box.y + 867 * .33, say = []; await p.mouse.move(X, y0); await p.mouse.down();
-  let y = y0; for (const [name, deg] of [['翻起一点', 25], ['一半', 90], ['快翻过去', 150]]) { let got = 0; for (; y < box.y + 860; ) { y += 8; await p.mouse.move(X, y); got = await p.evaluate(async () => { await __f(2); return TURN.dbg.TOP - TURN.dbg.L[0].m; }); if (got >= deg) break; }
-    got = await p.evaluate(async () => { await __f(14); return TURN.dbg.TOP - TURN.dbg.L[0].m; }); await shot('护照手翻-' + name); n++; say.push(`${name} 手指 y ${Math.round(y0 - box.y)}→${Math.round(y - box.y)}，翻了 ${got.toFixed(0)}°`); }
+  let y = Math.round(y0 - box.y); for (const [name, to] of [['翻起一点', 306], ['一半', 406], ['快翻过去', 566]]) { for (const q of to === 306 ? [to] : [(y + to) / 2, to]) { await p.mouse.move(X, box.y + q); await p.evaluate(() => __f(1)); } y = to;
+    const got = await p.evaluate(async () => { await __f(8); return TURN.dbg.TOP - TURN.dbg.L[0].m; }); await shot('护照手翻-' + name); n++; say.push(`${name} 手指 y 286→${to}，翻了 ${got.toFixed(0)}°`); }
   console.log(say.join('；'));
 }
 await b.close(); console.log(NAME, mode, n + ' 张', errs.length ? '报错：' + [...new Set(errs)].join('\n') : '没有报错'); process.exit(errs.length ? 1 : 0);
