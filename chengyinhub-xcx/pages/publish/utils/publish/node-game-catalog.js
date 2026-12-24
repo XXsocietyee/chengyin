@@ -21,7 +21,7 @@ const GROUPS = [
       { key: 'qaShot', icon: 'camera', label: '拍照打卡', sub: '给一句提示词，玩家拍一张交上来', section: 'qa', mode: 'SHOT', validationMethod: 2 },
       /* UG-01 逐字猜词:按槽位补空白格或整词作答;答案、别名、预填格只在服务端,判定 SUBMIT_HANGMAN。 */
       { key: 'hangman', icon: 'edit', label: '逐字猜词', sub: '按格子补出缺的字', section: 'hangman', validationMethod: 0 },
-      { key: 'branch', icon: 'switch-chapter', label: '分支剧情', sub: '界面和问答一样，只是选项决定下一段', section: 'branch', validationMethod: 0 },
+      { key: 'branch', icon: 'switch-chapter', label: '剧情选择', sub: '选项决定下一段故事', section: 'branch', validationMethod: 0 },
     ],
   },
   {
@@ -117,6 +117,7 @@ const form = (key, label, gameKey) => ({ key, label, gameKey });
 const BASE_GAMES = [
   { key: 'choice', label: '选项问答', category: '问答', icon: 'check', forms: [form('text', '文字选项', 'qaPick'), form('image', '图片选项', 'pricePair'), form('taste', '闭眼盲品', 'blindTaste'), form('reveal', '到期揭晓', 'predict')] },
   { key: 'text', label: '文字问答', category: '问答', icon: 'edit', gameKey: 'qaText', sub: '出一道题，玩家打字作答' },
+  Object.assign({}, ALL.find(item => item.key === 'branch'), { category: '问答', gameKey: 'branch' }),
   { key: 'photo', label: '拍照', category: '问答', icon: 'camera', forms: [form('checkin', '拍照打卡', 'qaShot'), form('review', '拍照审核', 'photoCheck'), form('card', '拍物成卡', 'objectCard')] },
   { key: 'random', label: '随机结果', category: '互动', icon: 'gift', forms: [form('coin', '抛硬币', 'coin'), form('dice', '掷骰子', 'dice'), form('cards', '翻卡', 'random')] },
   { key: 'check', label: 'D20', category: '挑战', icon: 'star', forms: [form('tier', 'D20 三档难度', 'check'), form('d20', 'D20 自定难度', 'd20')] },
@@ -317,6 +318,14 @@ function applyToConfig(advanced, key, options) {
     if (name === 'branch' && game.section !== 'branch' && next.outcomeRules?.version === 1) return;
     next[name].enabled = Boolean(game.section && name === game.section);
   });
+  if (game.section === 'branch') {
+    // 剧情选择的回应写在每一段里,服务端不认它配结果规则(outcome-after.validate 同口径)
+    if (!GAME_SECTIONS.some((name) => name !== 'branch' && next[name] && next[name].enabled)) delete next.outcomeRules;
+    // 第一次选它:第一段就带两个选项。写过的一个字不动
+    if (!(options && options.demo) && JSON.stringify(next.branch) === JSON.stringify(Object.assign({}, advancedGameConfig.defaultConfig().branch, { enabled: true }))) {
+      next.branch.steps = [{ id: 'start', title: '', body: '', terminal: false, options: ['opt_1', 'opt_2'].map((id) => ({ id, label: '', nextStepId: '', score: 0 })) }];
+    }
+  }
   /* mode 判别(qa 三条 / photoCheck 两条)必须整段重来:选中带 mode 的玩法就写进去,
      选中同段里**不带** mode 的那条(拍照审核)就把上一手留下的 mode 删掉。
      留着 'CARD' 的话,detectGame 会把人刚改的选择又认回成藏品卡 —— 改完保存,玩法没换。

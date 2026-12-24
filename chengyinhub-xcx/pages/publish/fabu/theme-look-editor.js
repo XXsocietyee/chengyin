@@ -62,16 +62,22 @@ function groups(n, chapters) {
   ];
 }
 
-function view(raw, chapters, adv) {
+/** 主题开没开掷骰:开了的末世整页用橙,预览和色板跟着玩家页走。 */
+function diceOn(form) {
+  try { const run = JSON.parse(form.journeyRules || '{}').diceRun; return !!run && run.enabled === true; } catch (_) { return false; }
+}
+
+function view(raw, chapters, adv, dice) {
   const n = themeLook.normalizeLook(raw), style = themeLook.styleOf(n.style), palette = effectivePalette(n, chapters);
   const label = (list, v) => (list.find((x) => x[0] === v) || [, ''])[1];
   const xmas = themeLook.isXmas(n);
   const preset = presets.matchPreset(n);
   const c0 = themeLook.chapterLook(n, 0);
   return {
-    look: Object.assign({}, n, { palette }),
+    look: Object.assign({}, n, { palette }, dice ? { dice: true } : {}),
+    dice: !!dice,
     // 真组件(proto-sheet)用的外观类:与玩家页根节点同一份 lookClass
-    cls: themeLook.lookClass(Object.assign({}, n, { palette })),
+    cls: themeLook.lookClass(Object.assign({}, n, { palette })) + (dice ? ' look-dice' : ''),
     themed: !!n.palette,
     xmas,
     adv: !!adv,
@@ -97,14 +103,14 @@ function view(raw, chapters, adv) {
 const data = { lookSheetShow: false, lookAdv: false, lookPop: false, lookPopOut: false, lookView: view(null) };
 
 const methods = {
-  _refreshLookView() { this.setData({ lookView: view(this.data.formData.look, this.data.formData.chapters, this.data.lookAdv) }); },
+  _refreshLookView() { this.setData({ lookView: view(this.data.formData.look, this.data.formData.chapters, this.data.lookAdv, diceOn(this.data.formData)) }); },
   openLookEditor() { this._refreshLookView(); this.setData({ lookSheetShow: true, 'mounted.look': true }); },
   closeLookEditor() { clearTimeout(this._lookPopT); this.setData({ lookSheetShow: false, lookPop: false, lookPopOut: false }); },
   _patchLook(fn) {
     const n = themeLook.normalizeLook(this.data.formData.look);
     fn(n);
     const raw = themeLook.serializeLook(n);
-    this.setData({ 'formData.look': raw, lookView: view(raw, this.data.formData.chapters, this.data.lookAdv) });
+    this.setData({ 'formData.look': raw, lookView: view(raw, this.data.formData.chapters, this.data.lookAdv, diceOn(this.data.formData)) });
   },
   // 一键预设:整组换成这套(作者写的每章天气 / 时段、故事读数、底图保留)
   onLookPreset(e) {
@@ -176,4 +182,4 @@ const methods = {
   _lookPayload() { return themeLook.serializeLook(this.data.formData.look); },
 };
 
-module.exports = { data, methods, view, groups, fontCls, paletteRow, PALETTE_HEADS };
+module.exports = { data, methods, view, diceOn, groups, fontCls, paletteRow, PALETTE_HEADS };

@@ -149,3 +149,67 @@ test('选字的题干:写了才存,清掉就没有这个键;选项回话到 300 
   q.qa.options[0].fb += '字'
   assert.match(cfg.validate(q), /300/)
 })
+
+const catalog = require('../../pages/publish/utils/publish/node-game-catalog.js')
+const support = require('../../pages/publish/utils/publish/gameplay-support-matrix.js')
+const r5 = require('../../pages/publish/temp/r5-editor.js')
+const supportTable = require('./fixtures/gameplay-support-matrix.json').data
+
+test('剧情选择在「问答」里选得到,写过成功反馈的题也能换过来', () => {
+  const rows = catalog.PICKER_GROUPS.find((g) => g.title === '问答').items
+  assert.equal(rows.find((x) => x.gameKey === 'branch').label, '剧情选择')
+  const qa = catalog.applyToConfig(cfg.defaultConfig(), 'qaPick')
+  qa.outcomeRules = { version: 1, pass: { reply: '对' }, fail: {} }
+  const item = r5.view(qa, 0, supportTable, {}).gameGroups.find((g) => g.title === '问答').items.find((x) => x.pickKey === 'branch')
+  assert.equal(item.reason, '')
+  assert.equal(catalog.applyToConfig(qa, 'branch').outcomeRules, undefined)
+})
+
+test('新选剧情选择:第一段带两个选项,没写完有话说,写完能存、再打开一样', () => {
+  const m = catalog.applyToConfig(cfg.defaultConfig(), 'branch')
+  assert.equal(m.branch.steps.length, 1)
+  assert.equal(m.branch.steps[0].options.length, 2)
+  assert.equal(cfg.validate(m), '剧情的每个选项都要写字，并选好去哪一段')
+  Object.assign(m.branch.steps[0], { title: '还有十分钟', body: '你打算怎么办？' })
+  m.branch.steps[0].options.forEach((x, i) => Object.assign(x, { label: '办法' + i, nextStepId: 'e' }))
+  m.branch.steps.push({ id: 'e', title: '到了', body: '门开着。', terminal: true, outcomeCode: 'e', outcomeLabel: '完成节点', options: [] })
+  assert.equal(cfg.validate(m), '')
+  const saved = cfg.serialize(m)
+  assert.deepEqual(cfg.parse(saved).value.branch, m.branch)
+  assert.deepEqual(catalog.applyToConfig(m, 'branch').branch, m.branch)
+})
+
+test('老的剧情选择:打开再存一字不变,不列配置原文,不列用不了的结果反馈', () => {
+  const old = { schemaVersion: 1, branch: { enabled: true, startStepId: 's', note: 'keep', steps: [{ id: 's', title: '门口', body: '它停下来。', terminal: false, options: [{ id: 'o', label: '跟上去', nextStepId: 'e', score: 2, opaque: [1] }] }, { id: 'e', title: '到了', body: '到了。', terminal: true, outcomeCode: 'END', outcomeLabel: '到了' }] } }
+  const json = JSON.stringify(old), model = cfg.parse(json).value
+  assert.equal(cfg.serializeChanges(model, json), json)
+  const v = r5.view(model, 0, supportTable, {})
+  assert.deepEqual(v.legacyRows, [])
+  assert.deepEqual(v.afterRows, [])
+})
+
+test('没有分支能力的作者:列表里没有剧情选择', () => {
+  const listed = (noBranch) => r5.view(cfg.defaultConfig(), 0, supportTable, {}, '全部', noBranch).gameGroups.some((g) => g.items.some((x) => x.pickKey === 'branch'))
+  assert.equal(listed(false), true)
+  assert.equal(listed(true), false)
+})
+
+test('剧情选择和扣费、限次互相挡住,任务站里也选不了', () => {
+  const ALONE = '剧情选择不能和扣费、奖励、限次一起用'
+  const reason = (config, ctx) => support.choice(supportTable, 'branch', support.pickAs(config, ctx), ctx)
+  const paid = Object.assign(cfg.defaultConfig(), { interactionRules: { hpCost: 1 } })
+  assert.equal(reason(paid, {}), ALONE)
+  assert.match(reason(cfg.defaultConfig(), { settled: true }), /确认不了，请换一种玩法/)
+  assert.equal(reason(cfg.defaultConfig(), {}), '')
+  const story = catalog.applyToConfig(cfg.defaultConfig(), 'branch')
+  for (const key of ['cost', 'reward', 'clue', 'uses']) assert.equal(support.toolPolicy(supportTable, 'branch', key, story, {}), ALONE, key)
+  const row = { validationMethod: 0, advancedConfigJson: Object.assign({}, story, { interactionRules: { hpCost: 1 } }) }
+  assert.notEqual(support.validate(supportTable, row), '')
+})
+
+test('选择题的「每个结果单独回复」只列写过的', () => {
+  const m = catalog.applyToConfig(cfg.defaultConfig(), 'qaPick')
+  assert.equal(r5.view(m, 0, supportTable, {}).optionAfterRows.length, 0)
+  m.qa.options[1].after = { reply: '换一句' }
+  assert.deepEqual(r5.view(m, 0, supportTable, {}).optionAfterRows.map((x) => x.path), ['qa.options.1.after'])
+})

@@ -44,7 +44,7 @@ function style(look, p, H, hz, f) {
 function fall(nv, ov, owner, ins) {
   var st = ins.getState(), ds = ins.getDataset(), to, ms, from, t0, tok, look = ds.look;
   st.tok = tok = (st.tok || 0) + 1;
-  var put = function (p) { st.p = p; ins.setStyle(style(look, p, ds.h * 1, ds.hz * 1, ds.f * 1)); };
+  var put = function (p) { st.p = p; ins.setStyle(style(look, p, ds.h * 1 || 0, ds.hz * 1 || 0, ds.f * 1 || 0)); };
   if (!nv || !owner) { if (st.p) put(0); return; }
   to = nv.indexOf('down') === 0 ? 1 : 0;
   var end = function () { put(to); owner.callMethod('onPageFall', { dir: to ? 'down' : 'up' }); };

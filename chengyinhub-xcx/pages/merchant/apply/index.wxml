@@ -23,7 +23,7 @@
   <view class="intro intro--merchant {{morphing ? 'intro--out' : 'cy-rise-in'}}"
         wx:if="{{bootstrapState === 'ready' && mode==='form' && (introMode || morphing)}}">
     <view class="intro-hero" aria-hidden="true">
-      <image class="intro-hero__img" src="../images/merchant_coop_banner.jpg" mode="aspectFill" />
+      <image class="intro-hero__img" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/page-art/merchant-coop-banner-0c13f705e4.jpg" mode="aspectFill" />
       <view class="intro-hero__scrim"></view>
     </view>
     <!-- 2026-12-03 走查2:标题置于页面上方，配图改为全幅沉浸背景渐变融合 -->
