@@ -76,6 +76,10 @@ function arrival() {
     },
     /* 换了下一章：重新算，但记得此刻是不是正停在底部 */
     reset() { away = !bottom; fired = false; sent = -1e9; },
+    /* 量过了：这一刻底线在屏幕下面（微信的观察器一开始就看不见时不回话） */
+    out() { away = true; },
+    /* 重铺把组件换掉了：滑没滑过接着算，此刻在不在底部等新的观察器说 */
+    keep() { bottom = false; fired = false; },
     /* 又滑动了（页面愿意告诉的话）：重新数 */
     move(now) { if (bottom && !fired) since = now; },
     /* 到点了没有 */
