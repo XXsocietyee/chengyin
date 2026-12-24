@@ -61,7 +61,7 @@ typedef struct {f3 al,n;Rad em;float wet,sg,F0;int leaf;float an;int wat;} Surf;
 static f3 tint(const Prism*p){return F3(p->r,p->g,p->b);}
 static void wall(const Hit*h,f3 p,Surf*s){
   const Prism*b=P+h->id;const Edge*e=E+h->e;int sd=SD[h->id],ty=b->ty;float z=p.z-b->z0,H=b->z1-b->z0,u=h->u;s->al=tint(b);
-  if(ty==ROOFBOX){float g=fmodf(z*4,1)<.5?.8f:1;s->al*=g;return;} if(ty==TANK)return;if(ty==COPPER||ty==STONE){float k=.35f+.9f*expf(-z/3.2f);float rb=fmodf(u,1.1f)<.16f?.6f:1;s->al*=rb;s->em.v[3]=(ty==STONE?F3(1,.62,.25):F3(.30,1,.62)*.55f+F3(1,.6,.22)*.35f)*k*.95f*rb;if((int)b->fl==5)s->al=F3(.45,.10,.08),s->em.v[3]*=F3(1,.35,.25);if((int)b->fl==9&&z>1.2f&&z<H-1.2f){float q=fabsf(h->u-e->u-e->L/2),r=sqrtf(q*q+(z-H/2)*(z-H/2))*2.1f/(H*.40f);q*=2.1f/(H*.40f);if(r<2.1f){s->al=r>1.8f||(q<.16f&&z>H/2)||(fabsf(z-H/2)<.16f*H*.19f&&h->u>e->u+e->L/2&&q<1.3f)?F3(.04,.03,.03):F3(.85,.82,.74);}if(r<2.1f)s->em.v[3]=r>1.8f?F3(.2,.12,.05):F3(1,.93,.74)*2.6f*((q<.14f&&z>H/2)||(fabsf(z-H/2)<.14f&&h->u>e->u+e->L/2&&q<1.3f)?.1f:1);}return;}
+  if(ty==ROOFBOX){float g=fmodf(z*4,1)<.5?.8f:1;s->al*=g;return;} if(ty==TANK)return;if(ty==COPPER||ty==STONE){float k=.35f+.9f*expf(-z/3.2f);float rb=fmodf(u,1.1f)<.16f?.6f:1;s->al*=rb;s->em.v[3]=(ty==STONE?F3(1,.62,.25):F3(.30,1,.62)*.55f+F3(1,.6,.22)*.35f)*k*.95f*rb;if((int)b->fl==5)s->al=F3(.45,.10,.08),s->em.v[3]*=F3(1,.35,.25);if((int)b->fl==9&&z>1.2f&&z<H-1.2f){float q=fabsf(h->u-e->u-e->L/2),r=sqrtf(q*q+(z-H/2)*(z-H/2))*2.1f/(H*.40f);q*=2.1f/(H*.40f);if(r<2.1f){s->al=r>1.8f||(q<.16f&&z>H/2)||(fabsf(z-H/2)<.16f*H*.19f&&h->u>e->u+e->L/2&&q<1.3f)?F3(.03,.025,.025):F3(.85,.82,.74);}if(r<2.1f)s->em.v[3]=r>1.8f?F3(.2,.12,.05):F3(1,.93,.74)*2.6f*((q<.14f&&z>H/2)||(fabsf(z-H/2)<.14f&&h->u>e->u+e->L/2&&q<1.3f)?.1f:1);}return;}
   if(ty==UMB){s->em.v[2]=tint(b)*.02f;return;}
   if(ty==DECK){s->al=F3(.24,.24,.24);return;}
   if(ty==TRUSS){s->al=F3(.45,.44,.46);s->em.v[3]=F3(1.f,.16f,.28f)*(.35f+.5f*expf(-z/6));return;}
@@ -121,7 +121,7 @@ static void surf_(const Hit*h,f3 p,Surf*s){
   }else{const Ball*b=Q+h->id;s->leaf=1;float r=h3(floorf(p.x*3.1f),floorf(p.y*3.1f),floorf(p.z*3.1f)),v=h3(h->id/9,2,3);s->al=(v<.72f?F3(.040,.052,.024):F3(.078,.056,.026))*(.4f+1.1f*r);s->n=nz(h->n+F3(r-.5f,h3(floorf(p.y*3.1f),floorf(p.x*3.1f),7)-.5f,.2f));}
 }
 static void snow(const Hit*h,f3 p,Surf*s){
-  if(WX==1){for(int i=2;i<4;i++)s->em.v[i]=F3(0,0,0);int q=h->k==2||h->k==3?(int)P[h->id].ty:-1;if(q==SIGN||q==SCREEN)s->al=F3(.08,.085,.10);if(q==STONE)s->al*=1.7f;if(q==COPPER)s->al*=1.5f;}
+  if(WX==1){for(int i=2;i<4;i++)s->em.v[i]=F3(0,0,0);int q=h->k==2||h->k==3?(int)P[h->id].ty:-1;if(q==SIGN||q==SCREEN)s->al=F3(.08,.085,.10);if(q==STONE){s->al*=1.7f;if((int)P[h->id].fl==9&&s->al.x>1.2f)s->em.v[4]=F3(1.f,.80f,.46f)*4.2f;}if(q==COPPER)s->al*=1.5f;}
   if(WX!=2)return;s->em.v[2]=s->em.v[3]=F3(0,0,0);if(h->k==2){float r=h3(h->id,floorf(p.z/3.4f),floorf(h->u/3.2f));if(r>.045f)s->em.v[4]=F3(0,0,0);else s->em.v[4]*=F3(1,.62,.30);}
   int ty=h->k==2||h->k==3?(int)P[h->id].ty:-1;if(ty==SIGN||ty==SCREEN)s->al=F3(.10,.11,.12);
   if(h->k==1&&s->wat){float wx=p.x*.030f+fbm(p.x*.02f,p.y*.02f,4)*2,wy=p.y*.022f+fbm(p.x*.02f,p.y*.02f,6)*2,b1=9,b2=9;int wi=floorf(wx),wj=floorf(wy);for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){float q=wi+a+h3(wi+a,wj+b,71)-wx,w=wj+b+h3(wi+a,wj+b,72)-wy,e=q*q+w*w;if(e<b1){b2=b1;b1=e;}else if(e<b2)b2=e;}float gap=sqrtf(b2)-sqrtf(b1),c=ss(.10f,.14f,gap)*(h3(floorf(p.x*.004f+3),floorf(p.y*.004f),7)*.0f+(h3(floorf(p.x*.004f+3),1,1)>=0&&fbm((wi+.5f)*.17f,(wj+.5f)*.15f,75)>.42f?1.f:0.f));s->al=s->al*(1-c)+F3(.62,.68,.76)*(c*(.75f+.4f*ns(p.x*.8f,p.y*.8f,74)));s->F0*=1-c;if(c>.5f){s->wat=0;s->wet=0;s->n=F3(0,0,1);}return;}
@@ -169,6 +169,7 @@ int main(int c,char**v){
   W=atoi(v[3]);Hh=atoi(v[4]);SPP=atoi(v[5]);TH=atoi(v[6]);float gx=atof(v[7]),gy=atof(v[8]),hz=atof(v[9]),pi=atof(v[10])*M_PI/180,az=atof(v[11])*M_PI/180;tv=tanf(atof(v[12])*M_PI/360);WX=atoi(v[13]);cx0=cy0=0;cw=W;chh=Hh;if(c>17){cx0=atoi(v[14]);cy0=atoi(v[15]);cw=atoi(v[16]);chh=atoi(v[17]);}
   fw=F3(sinf(az)*cosf(pi),cosf(az)*cosf(pi),-sinf(pi));eye=F3(gx,gy,0)-fw*(hz/sinf(pi));rt=F3(cosf(az),-sinf(az),0);upv=F3(sinf(az)*sinf(pi),cosf(az)*sinf(pi),cosf(pi));
   if(WX==3)for(int i=0;i<nP;i++){int t=P[i].ty;if(t==CAR||t==UMB||t==SIGN||t==SCREEN||(t==ROOFBOX&&((SD[i]&7)!=0||P[i].z1-P[i].z0>5)))P[i].z0=P[i].z1=-9;}
+  for(int i=0;i<nL;i++){int k=L[i].k;if(WX==2?k==4:k==5){L[i]=L[--nL];i--;}else if(k==5)L[i].k=4;}
   CW=ceilf((X1-X0)/CS);CH=ceilf((Y1-Y0)/CS);
   BIN(ce,cei,nE,{Edge*e=E+i;ax=fminf(e->x0,e->x1)-.01f;bx=fmaxf(e->x0,e->x1)+.01f;ay=fminf(e->y0,e->y1)-.01f;by=fmaxf(e->y0,e->y1)+.01f;},({Edge*e=E+i;float mx=X0+(x+.5f)*CS,my=Y0+(y+.5f)*CS;fabsf((mx-e->x0)*(e->y1-e->y0)-(my-e->y0)*(e->x1-e->x0))/(e->L+1e-6f)<CS*.72f;}))
   BIN(cp,cpi,nP,{Prism*p=P+i;ax=ay=1e9;bx=by=-1e9;for(int k=0;k<(int)p->en;k++){Edge*e=E+(int)p->e0+k;ax=fminf(ax,e->x0);bx=fmaxf(bx,e->x0);ay=fminf(ay,e->y0);by=fmaxf(by,e->y0);}},1)

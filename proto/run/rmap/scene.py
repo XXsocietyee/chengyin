@@ -223,6 +223,9 @@ def route_lamps():
             if free(pt) and ground(pt)!=WAT:
                 if far('lamp',pt,13):light(pt,6.4,np.array([1,.58,.25]),430*rng.uniform(.9,1.1),34,4)
                 break
+# 雪夜的马灯：沿路线一盏接一盏，隔 20 米，靠一边放，路中间留给脚印；只有雪夜用（第 5 类）
+_x,_t=dens(ll(R0),20);_nr=np.c_[-_t[:,1],_t[:,0]]
+for a,b in zip(_x,_nr):light(a+b*3.4,2.4,np.array([1,.58,.25]),190,17,5)
 for c,n,p in sorted(surf,key=lambda r:r[0]):
     st,hh,I,rad=(26,10,1150,48) if c<2 else (24,8,760,42) if c==2 else (22,4.6,190,24);x,t=dens(p,st)
     for k,(a,b) in enumerate(zip(x,t)):

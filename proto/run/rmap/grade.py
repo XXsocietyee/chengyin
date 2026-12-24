@@ -2,7 +2,7 @@
 import numpy as np,cv2,json
 CH=18
 def load(f,w,h):
-    a=np.fromfile(f,np.float16).reshape(h,w,CH).astype(np.float32);return a[...,:15].reshape(h,w,5,3),a[...,15],a[...,16],a[...,17]
+    a=np.memmap(f,np.float16,'r',shape=(h,w,CH));g=lambda i:a[...,i].astype(np.float32);return a[...,:15].astype(np.float32).reshape(h,w,5,3),g(15),g(16),g(17)
 def aces(x):return np.clip((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0,1)
 def blur(x,s):
     k=max(1,int(s/3));
@@ -53,29 +53,34 @@ def moon(L,dep,lamps,on=1):
     h,w=dep.shape;S=w/1536;c=L[:,:,0]*1.0+L[:,:,4]*.05;c=c*np.array([.86,.96,1.18],np.float32)
     if on:
         k=L[:,:,1]+stars((h,w),lamps,16,S,{4});k=k*np.array([1.0,.93,.86],np.float32)*.42;c=c+k*.95+.05*blur(k,3*S+.3)+.04*blur(k,16*S)+.045*blur(k,60*S)
+    ck=np.where(L[:,:,4].sum(-1,keepdims=True)>2.2,L[:,:,4],0)*.30;c=c+ck+.16*blur(ck,3*S+.3)+.12*blur(ck,14*S)+.10*blur(ck,46*S)
     c=fog(c,dep,dep.min()*1.05,dep.max(),[.007,.012,.028],.55)+sky_stars(h,w,L,dep);return grade(c,3.3,1.12,(.010,.014,.036),(.96,1,1.08))
 def storm(L,dep,lamps,on=1):
     """末世：大雪停电。天光发灰，路线上是一盏盏马灯，雪把光兜住"""
     h,w=dep.shape;S=w/1536;c=L[:,:,0]*1.0+L[:,:,4]*.35
     if on:
-        k=L[:,:,1]*np.array([1,.62,.34],np.float32)*.052+stars((h,w),lamps,14,S,{4});c=c+k+.05*blur(k,4*S+.3)+.05*blur(k,24*S)+.05*blur(k,70*S)
+        k=L[:,:,1]*np.array([1,.62,.34],np.float32)*.075+stars((h,w),lamps,26,S,{4});hd=lamps.copy();hd[:,2]=(lamps[:,2]==0)&(lamps[:,3]==4);kh=stars((h,w),hd,40,S,{4});c=c+blur(kh,2.2*S+.2)*1.3+.5*blur(kh,7*S);c=c+k+.06*blur(k,3*S+.3)+.035*blur(k,12*S)
     f=.02+.60*np.clip((dep-dep.min())/(dep.max()-dep.min())-.12,0,1)[...,None]**1.5;c=np.maximum(c-.006,0)*1.12;c=c*(1-f)+np.array([.040,.052,.074],np.float32)*f
     return grade(c,4.3,.80,(.030,.042,.064),(.98,1,1.05))
 CTX={}   # make.py 放进来：路线（米）、名楼
 def engrave(L,dep,lamps,on=1):
     """纸本：真街道刻成的老鸟瞰图。墨线从真轮廓来，明暗用排线；路线两旁画细，远处减线减色；颜色是手涂的，顺着屋顶的边走笔，留白边"""
     h,w=dep.shape;S=w/2048;cls=L[:,:,1,0].round();kind=L[:,:,1,1].round();N=L[:,:,2];idh=L[:,:,3,0];z=L[:,:,3,1];win=L[:,:,3,2];X,Y,ang=L[:,:,4,0],L[:,:,4,1],L[:,:,4,2];lum=(L[:,:,0]*[.3,.6,.1]).sum(-1);yy,xx=np.mgrid[0:h,0:w].astype(np.float32)
+    hide=(cls==34)&(kind!=1)&((idh*7919)%1>.5);hide=cv2.dilate(hide.astype(np.uint8),np.ones((3,3),np.uint8))>0
+    if hide.any():
+        _,lb=cv2.distanceTransformWithLabels(hide.astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);iy,ix=np.nonzero(~hide);src=np.zeros(lb.max()+1,np.int64);src[lb[iy,ix]]=iy*w+ix;q=src[lb[hide]];L.reshape(h*w,5,3)[np.flatnonzero(hide)]=L.reshape(h*w,5,3)[q];dep=dep.copy();dep[hide]=dep.reshape(-1)[q];cls=L[:,:,1,0].round();kind=L[:,:,1,1].round();N=L[:,:,2];idh=L[:,:,3,0];z=L[:,:,3,1];win=L[:,:,3,2];X,Y,ang=L[:,:,4,0],L[:,:,4,1],L[:,:,4,2];lum=(L[:,:,0]*[.3,.6,.1]).sum(-1)
     nz_=lambda s,k:cv2.resize(np.random.RandomState(k).rand(max(2,int(h/s)),max(2,int(w/s))).astype(np.float32),(w,h),interpolation=cv2.INTER_CUBIC)
     gx=lambda a:np.maximum(np.abs(a-np.roll(a,1,1)),np.abs(a-np.roll(a,1,0)))
     boat=cls==38;water=((cls==2)&(kind==1));wall=(kind==2)&~boat;roof=(kind==3)&~boat;tree=kind==4;mark=(cls==42)|(cls==43)
     # 离走过的路多远（米）：眼睛该看的地方画足
-    R=np.array(CTX.get('route',[[0,0]]),np.float32);x0,y0=-1400,-1700;m=np.full((1000,860),255,np.uint8);cv2.polylines(m,[np.int32((R-[x0,y0])/4)],False,0,1);far=cv2.distanceTransform(m,cv2.DIST_L2,5)*4;far=cv2.remap(far,((X-x0)/4).astype(np.float32),((Y-y0)/4).astype(np.float32),cv2.INTER_LINEAR,borderValue=900);foc=np.clip(1-(far-75-60*(nz_(120*S,2)-.5))/190,0,1);foc=foc*foc*(3-2*foc);foc=np.where(mark,np.maximum(foc,.9),foc);foc=cv2.GaussianBlur(foc.astype(np.float32),(0,0),5*S)
+    R=np.array(CTX.get('route',[[0,0]]),np.float32);x0,y0=-1400,-1700;m=np.full((1000,860),255,np.uint8);cv2.polylines(m,[np.int32((R-[x0,y0])/4)],False,0,1);far=cv2.distanceTransform(m,cv2.DIST_L2,5)*4;far=cv2.remap(far,((X-x0)/4).astype(np.float32),((Y-y0)/4).astype(np.float32),cv2.INTER_LINEAR,borderValue=900);foc=np.clip(1-(far-125-50*(nz_(120*S,2)-.5))/170,0,1);foc=foc*foc*(3-2*foc);foc=np.where(mark,np.maximum(foc,.9),foc);foc=cv2.GaussianBlur(foc.astype(np.float32),(0,0),5*S)
     # 墨线：外轮廓粗，折角细
     sil=np.clip(gx(np.minimum(dep,9e3))/11-.3,0,1);fold=np.clip(gx(N).sum(-1)*1.7,0,1);idb=np.clip(gx(idh)*2.2-.05,0,1)*(~tree)
     sm=cv2.dilate(((cls==34)|(cls==40)).astype(np.uint8),np.ones((3,3),np.uint8))>0;curve=(cls==43)&(np.abs(N[...,2]-.5)>.02);fold=np.where(curve,fold*.12,fold)
+    big=cv2.dilate(cv2.morphologyEx((water|boat).astype(np.uint8),cv2.MORPH_OPEN,np.ones((max(3,int(40*S)),)*2,np.uint8)),np.ones((max(3,int(14*S)),)*2,np.uint8))>0
     shore=cv2.morphologyEx((water|boat).astype(np.uint8),cv2.MORPH_GRADIENT,np.ones((3,3),np.uint8))*(~boat);road=.5*(gx(((kind==1)&((cls==1)|(cls==4)|(cls==5)))*1.)>.5)
     e=np.maximum(np.maximum(fold*.8,idb*.9),np.maximum(sil,road));e=np.where(sm,e*.45,e);e=np.where(tree,np.clip(e*.5,0,.55),e);heavy=cv2.GaussianBlur(cv2.dilate(sil.astype(np.float32),np.ones((2,2),np.uint8)),(0,0),.7*S+.2)
-    ink=(cv2.GaussianBlur(e.astype(np.float32),(0,0),.6*S+.2)*1.15+heavy*.35*foc)*(.75+.45*nz_(26*S,1))*(.26+.74*foc);ink=np.maximum(ink,cv2.GaussianBlur(shore.astype(np.float32),(0,0),.8*S)*1.1)
+    ink=(cv2.GaussianBlur(e.astype(np.float32),(0,0),.6*S+.2)*1.15+heavy*.35*foc)*(.75+.45*nz_(26*S,1))*(.26+.74*foc);ink=np.maximum(ink,cv2.GaussianBlur(shore.astype(np.float32),(0,0),.8*S)*np.where(big,1.1,.12+.5*foc))
     # 排线：迎光留白，背光才刻；远处只留最暗的
     dk=np.clip(1-lum/np.where(roof,.30,np.where(wall,.30,.20)),0,1);dk=np.where((kind==1)&(cls!=3),dk*.24,np.where(kind==1,dk*.6,dk));dk=np.clip(dk-(1-foc)*.36,0,1);wob=nz_(70*S,2)*8*S;p=6.4*S;ha=np.abs(((yy+xx*.55+wob)/p)%1-.5)*2;hv=np.abs((z/1.45)%1-.5)*2;hb=np.abs(((yy-xx*.8+wob)/(p*1.15))%1-.5)*2
     a=np.where(wall,hv,ha);t=np.clip(dk*1.15-.30,0,.85);hat=np.clip((t-a+.12)/.24,0,1)*(t>.02);hat=np.maximum(hat,np.clip((np.clip(dk*1.5-1.0,0,.7)-hb+.1)/.2,0,1));hat=np.where(cls==43,hat*.6,hat);hat=np.where(tree,np.clip((dk-.40)*1.6,0,.8)*(nz_(3.4*S,4)>.5),hat)*(~water)
@@ -93,10 +98,10 @@ def engrave(L,dep,lamps,on=1):
     def put(m,c,k):
         nonlocal wash;wash*=1-np.clip(k*m,0,1)[...,None]*(1-np.array(c,np.float32))
     for m,c in((roof&(idh<.40),(.86,.56,.43)),(roof&(idh>=.40)&(idh<.62),(.91,.78,.52)),(roof&(idh>=.62)&(idh<.80),(.68,.76,.75)),(roof&(idh>=.80),(.88,.80,.70))):put(m&~mark,c,st)
-    put(wall&~mark,(.95,.86,.72),(.75+.35*br)*np.clip(di/2.5,0,1)*(.2+.8*foc));cu=cls==42;put(cu,(.42,.66,.56),.75+.4*br);put((cls==43)&(N[...,2]>.52),(.95,.83,.58),.85+0*br);put((cls==43)&(N[...,2]<=.52),(.98,.92,.80),.8+0*br);redm=(cls==43)&(L[:,:,0,0]>L[:,:,0,1]*1.9);put(redm,(.80,.36,.28),.9+0*br)
+    put(cls==34,(.90,.80,.66),.9+0*br);put(wall&~mark,(.95,.86,.72),(.75+.35*br)*np.clip(di/2.5,0,1)*(.2+.8*foc));cu=cls==42;put(cu,(.42,.66,.56),.75+.4*br);put((cls==43)&(N[...,2]>.52),(.95,.83,.58),.85+0*br);put((cls==43)&(N[...,2]<=.52),(.98,.92,.80),.8+0*br);redm=(cls==43)&(L[:,:,0,0]>L[:,:,0,1]*1.9);put(redm,(.80,.36,.28),.9+0*br)
     soft=lambda m,s:cv2.GaussianBlur(m.astype(np.float32),(0,0),s*S+.2);put(soft(tree|((cls==3)&(kind==1)),2.2)*(.35+.65*foc),(.70,.77,.55),.70+.45*nz_(60*S,14))
     # 江色：贴岸深、往江心淡，淡到只剩纸
-    wd=np.clip(1-d/430,0,1);put(soft(water,1.4)*(.10+.90*wd**1.25),(.50,.69,.71),.92+.16*nz_(260*S,15)+.10*(nz_(22*S,16)-.5));put(boat&(kind==3),(.80,.48,.38),.8+0*br)
+    wd=np.clip(1-d/430,0,1);put(soft(water,1.4)*np.where(big,1,.25+.5*foc)*(.10+.90*wd**1.25),(.50,.69,.71),.92+.16*nz_(260*S,15)+.10*(nz_(22*S,16)-.5));put(boat&(kind==3),(.80,.48,.38),.8+0*br)
     c=paper*wash;I=np.array([.175,.125,.115],np.float32);wn=np.where(wall,win*.60*(.10+.90*foc),0);clock=(cls==43)&wall;wn=np.where(clock,np.clip(win*1.9,0,.97),wn)
     ln=np.maximum(np.clip(ink,0,1),np.maximum(hat*.60*(.35+.65*foc),wn));ln=np.maximum(ln,wl*.60);ln*=.84+.28*nz_(5*S,20);ln=np.clip(ln,0,1)[...,None]
     if not on:   # 还没走到：铅笔稿，纸上只有灰线，没有颜色
