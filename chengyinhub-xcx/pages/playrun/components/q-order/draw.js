@@ -78,6 +78,7 @@ function createOrder(o) {
     reduced,
     order: o.order,
     solved: o.solved,
+    dice: o.dice,
     on,
     fx: {
       ready: () => !jobs.length, // 错位的字做好了，工具就越过第一道缝；字在它走过的地方接着浮，等浮完才走会比网页晚 0.2 秒到底
@@ -313,7 +314,7 @@ function createOrder(o) {
     const a = g.ph === 'in' ? cl((T - g.t - 0.35) / 0.3) : g.go ? 0 : g.ph === 'win' ? cl(1 - (T - g.wt) / 0.3) : 1;
     if (!a) return;
     const using = (g.hold && g.hold.t) || g.auto || g.waiting;
-    let { y } = t;
+    let y = t.y + (g.dip || 0);
     const r = m === 'paper' ? Math.max(-0.12, Math.min(0.12, (t.tx - t.x) * 0.01)) : 0;
     if (m === 'survival') y -= 7 * (1 - Math.min(1, g.hit)) * (using ? 1 : 0.4);
     c.save();

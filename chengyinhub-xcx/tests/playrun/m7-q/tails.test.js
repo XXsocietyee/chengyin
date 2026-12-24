@@ -40,7 +40,7 @@ for (const dice of [false, true]) test((dice ? '掷骰' : '不掷骰') + '：提
   await w.until(() => q().hintOn, '有提示'); w.shell.onHint(); await say('看看柜子。')
   let off = true; w.srv.cut = (r) => off && r.url.endsWith('/use'); w.shell.onHint(); await say('网络不好，提示没拿到。再点一下。'); off = false; w.shell.onHint(); await say('第二格。')
   w.shell.onHint(); await say('再点一下看答案，这一站记 0 分。'); assert.equal(w.srv.helps.length, 2); w.shell.onHint(); await say('是选项b。')
-  await w.until(() => q().hintOn === false, '没有了'); assert.deepEqual(w.srv.helps.map((h) => [h.level, h.confirmZeroScore]), [[1, undefined], [2, undefined], [3, true]])
+  await w.until(() => q().hintLeft === false, '没有了'); assert.equal(q().hintOn, true, '看过了按钮还在，能重看'); assert.deepEqual(w.srv.helps.map((h) => [h.level, h.confirmZeroScore]), [[1, undefined], [2, undefined], [3, true]])
   assert.equal(w.page.data.helpPanel.show, false); assert.equal(boxes, 0)
 })
 

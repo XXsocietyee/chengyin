@@ -167,6 +167,7 @@ function createHost({ set, page }) {
     /** 骰子、支线、下一章这几个组件要做的事 */
     act(type, payload) {
       const p = payload || {};
+      if (type === 'far') { set({ far: !!p.on }); return; }
       if (type === 'next') { page.next(p.from); return; }
       if (type === 'heard') { page.heard(p); return; }
       const early = type === 'open-roll' && p.kind === 'end' && page.miss && page.miss(run);

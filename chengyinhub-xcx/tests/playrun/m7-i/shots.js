@@ -8,8 +8,8 @@ const { chromium } = require('playwright')
 const clock = { setTimeout, now: Date.now }   // kit 会把钟调快十倍，走完数据就调回来，不然截图等不对
 const PLAY = path.join(__dirname, '../../../pages/play/utils'), ICON = path.join(__dirname, '../../../components/cy/icon')
 const { page: layout, style } = require('./render.js'), { open, sleep, X } = require('../story-page/kit.js')
-const SITE = path.resolve(process.argv[2] || ''), OUT = path.join(__dirname, 'shots'), DIR = path.join(X, 'pages/playrun/components/story-pic'), M7A = path.join(__dirname, '../m7-a')
-const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8'), { skin } = require(path.join(DIR, '../../skins/index.js'))
+const SITE = path.resolve(process.argv[2] || ''), OUT = path.join(__dirname, 'shots'), DIR = path.join(X, 'pages/playkit/components/story-pic'), M7A = path.join(__dirname, '../m7-a')
+const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8'), { skin } = require(path.join(DIR, '../../../playrun/skins/index.js'))
 const LEAD = 240   // 正文短，图一进章就已经揭了一半（网页 64%、小程序 61%~65% 屏高）；要看从头揭，两边在图上方垫同样一段空
 const LOOKS = ['stardust', 'paper', 'survival', 'cyber'], CN = { stardust: '星尘', paper: '纸本', survival: '末世', cyber: '城市' }, AT = [0.84, 0.75, 0.66, 0.57, 0.46]   // 框顶在屏高的几分之几：没揭、四分之一、一半、四分之三、揭满
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
@@ -48,7 +48,7 @@ const BOOT = (() => {
   const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/__me') { r.setHeader('content-type', 'text/html'); r.end('<!doctype html><meta charset=utf-8><body>'); return } const f = path.join(SITE, path.normalize(u === '/' ? 'index.html' : u)); fs.readFile(f, (e, b) => { if (e) { r.statusCode = 404; r.end(); return } r.setHeader('content-type', TYPE[path.extname(f)] || 'application/octet-stream'); r.end(b) }) })
   await new Promise((k) => srv.listen(0, '127.0.0.1', k))
   const base = 'http://127.0.0.1:' + srv.address().port, br = await chromium.launch(), files = {}, cell = {}, log = []
-  fs.readdirSync(DIR).filter((f) => f.endsWith('.js')).forEach((f) => { files[f] = read(f) }); files['skin.js'] = 'module.exports = { skin: () => window.SKIN }'
+  fs.readdirSync(DIR).filter((f) => f.endsWith('.js')).forEach((f) => { files[f] = read(f) })
   const world = ['proto-world.js', 'look-colors.js'].map((f) => [f, fs.readFileSync(path.join(PLAY, f), 'utf8')])
   const code = { files, rt: fs.readFileSync(path.join(M7A, 'runtime.js'), 'utf8'), css: '', wxml: read('index.wxml'), wxs: read('reveal.wxs') }, CSS = style() + read('index.wxss') + ['icons.wxss', 'index.wxss'].map((f) => fs.readFileSync(path.join(ICON, f), 'utf8').replace(/@import[^;]*;|:host\s*\{[^}]*\}/g, '')).join('\n')
   const cut = 'const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),pc=' + /pc = (v => [^,]+),/.exec(PROTO)[1] + ';' + /const WAVE = .*/.exec(PROTO)[0] + /const cut = \{[\s\S]*?\n  \};/.exec(PROTO)[0]
@@ -89,7 +89,7 @@ const BOOT = (() => {
       await p.waitForTimeout(700); cell[key] = await p.screenshot(); await c.close(); return
     }
     const pic = d.chapterParas.find((x) => x.pic)
-    if (pic) { await p.evaluate((s) => { window.SKIN = s }, skin(look, 'default')); await p.evaluate(BOOT + '(' + JSON.stringify({ ...code, state: { show: true, look, pal: 'default', reduced: !!reduced, data: pic.pic }, bg: '' }) + ')') }
+    if (pic) { await p.evaluate(BOOT + '(' + JSON.stringify({ ...code, state: { show: true, look, bg: skin(look, 'default').bg, reduced: !!reduced, data: pic.pic }, bg: '' }) + ')') }
     for (let i = 0; i < at.length; i += 1) {
       const r = await p.evaluate(async (v) => { const st = document.querySelector('.chfull__scroll'), h = document.querySelector('.dice-cover, .hero'), y = () => h.getBoundingClientRect().top - st.getBoundingClientRect().top; const to = st.scrollTop + y() - v * st.clientHeight; for (let k = 0; k < 6; k += 1) { st.scrollTop += (to - st.scrollTop) * 0.5; await new Promise(requestAnimationFrame) } st.scrollTop = to; await new Promise((f) => setTimeout(f, 160)); return { y: +(y() / st.clientHeight).toFixed(2), 窗: document.querySelectorAll('.sp__w').length } }, at[i])
       cell[key + i] = await p.screenshot(); if (pic && !reduced) Object.assign(r, await same(p, look, at[i], cell[key + i])); log.push('小程序 ' + key + i + ' ' + JSON.stringify(r))

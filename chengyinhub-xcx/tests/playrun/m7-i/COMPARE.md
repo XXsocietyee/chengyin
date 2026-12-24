@@ -1,6 +1,6 @@
 # M7-i 网页对照表 · 章首图揭开、接着上次
 
-网页出处都在 `proto/run/src/`。「组件」指 `pages/playrun/components/story-pic/`（揭开本身的逐条对照在 `../m7-a/COMPARE.md`，这里只列接进故事页的部分）。图在 `shots/`。
+网页出处都在 `proto/run/src/`。「组件」指 `pages/playkit/components/story-pic/`（揭开本身的逐条对照在 `../m7-a/COMPARE.md`，这里只列接进故事页的部分）。图在 `shots/`。
 
 | 元素 | 网页出处 | 小程序文件 | 状态 | 差在哪 |
 |---|---|---|---|---|

@@ -172,8 +172,10 @@ const tests = {
     const s = shell();
     await run(3.4); assert.ok(s.q.demo()); await run(1.6); assert.ok(Math.abs(s.q.scene.g.rot.x) > 0.1);
     await s.drag('b', 0.3); assert.strictEqual(s.q.scene.g.show, null); await run(2);
-    assert.ok(!s.q.demo(), '碰过再也不演'); let most = 0; for (let i = 0; i < 20; i += 1) { await run(0.05); most = Math.max(most, Math.abs(s.q.scene.g.rot.x)); }
-    assert.strictEqual(most, 0); await run(2); assert.strictEqual(s.q.scene.g.show, null);
+    // 开了掷骰：碰过没做成的不算会了，手停了重新数，还是最多两遍（hint-q，2026-12-24）
+    for (let n = 0; n < 2; n += 1) { assert.ok(s.q.demo(), '手停了再演'); await run(2.6); assert.strictEqual(s.q.scene.g.show, null); }
+    assert.ok(!s.q.demo(), '两遍以后不演'); let most = 0; for (let i = 0; i < 20; i += 1) { await run(0.05); most = Math.max(most, Math.abs(s.q.scene.g.rot.x)); }
+    assert.strictEqual(most, 0);
     assert.strictEqual(s.sent.length, 0);
     s.close();
   },
