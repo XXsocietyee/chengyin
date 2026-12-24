@@ -219,6 +219,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   },
   _quizFolded(q) { if (this._quizNow !== q || !q.fold || q.folded) return; q.folded = true; this.closePlayKit() },
   _quizDone(q, p) {
+    if (this.data.dice.on && !q.laid) { q.read = q.read || { text: p.text }; this._quizLay(q) }   // 「继续」点得比回执快，故事还没摆成做完的样子：现在摆
     q.done = true
     const landed = Date.now(); this._quizLed = null           // 落稳了才有，见 _quizLead
     this._quizFly = landed + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）
@@ -423,7 +424,8 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizStay(top) {
     if (!this.data.dice.on) return
     const land = this.data.quiz.land
-    if (land && (!this._quizNow || this._quizNow.done) && (this.data.nodes || []).some((x) => x.done && str(x.nodeId) === land)) this.setData({ 'quiz.land': '' })
+    if (land && (!this._quizNow || this._quizNow.done) && (this.data.nodes || []).some((x) => x.done && str(x.nodeId) === land)
+      && (this._chapterTrailNext || !this.data.nextNode || (this.data.chapterParas || []).some((p) => p.kind === 'game' || p.kind === 'kit'))) this.setData({ 'quiz.land': '' })
     if (!(top > 2)) return
     const n = this._quizStayN = (this._quizStayN || 0) + 1, ch = str((this.data.chapter || {}).id)
     const look = (left) => this._quizRects([], (box) => {
