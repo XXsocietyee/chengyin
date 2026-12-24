@@ -112,6 +112,7 @@ Component({
         this.triggerEvent('settle', { seq, box });
         return;
       }
+      this.setData({ live: '全部分对了' });   // 读屏：和别的题一样，对了说一句
       const e = this._e;
       image.then((src) => { if (this._in && e === this._e) this.triggerEvent('settle', { seq, image: src, at, box }); });
     },
