@@ -85,7 +85,7 @@ function states(STATES, z) {
     await step('护照停下', async () => { await m.adv(9000, 32) })
   } }
   STATES.旁 = { prep: prep(5), async mini(m) {
-    const l = await look(m), { step } = book(m, l, 'e'); await read(m)
+    const l = await look(m), { step } = book(m, l, 'c'); await read(m)
     await step('题', async () => { await self(m, 'p.goStop(9006)'); const host = "(M.self.selectComponent('#cy-modal-host') || { data: {} }).data"; for (let k = 0; k < 40 && !(await m.is(z.PH + " === 'play'")); k += 1) { if (await m.is(host + '.show')) await self(m, "p.selectComponent('#cy-modal-host').onConfirm()"); await m.adv(500, 32) } await m.until(z.PH + " === 'play'", '题'); await m.adv(2800, 32) })
     await step('读回复', async () => { await shell(m, 'c.onAnswer({ detail: { answer: a } })', z.DEFS.choice.right); await m.until(z.PH + " === 'read'", '读回复', 30000); await m.adv(3200, 32) })
     await step('点了继续半秒', async () => { await shell(m, 'c.onNext()'); await m.until('d.doneCount === 6', '6/8', 20000); await m.adv(500, 32) })

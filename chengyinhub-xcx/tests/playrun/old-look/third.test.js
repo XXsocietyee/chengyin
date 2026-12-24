@@ -21,9 +21,10 @@ test('断网、离线副本那两条有名字可量，量正文上沿的名单�
 test('提示条在、正文在最上头：渐隐收进条里，章首小字不变淡；往下滑就让足，回到头再收', (t) => {
   const w = open(); t.after(() => w.close()); const e = { top: 231, bottom: 178 }, puts = () => w.log.filter((x) => x && x.edge).length
   w.scroll(0); assert.equal(w.c.edge(e).top, w.mode === 'open' ? w.c.edge(e).top : 231); w.c.touch(); assert.equal(w.mode, 'dial'); assert.equal(w.c.edge(e).top, 231, '没有条：照旧')
-  for (const k of ['netOff', 'routeCopy', 'routeNotice', 'timeBanner']) {
+  for (const k of ['netOff', 'routeCopy', 'routeNotice']) {
     w.d[k] = '有'; w.scroll(0); assert.equal(w.c.edge(e).top, 211, k); const n = puts(); w.scroll(60); assert.equal(puts(), n + 1, '离开最上头重写一次'); assert.equal(w.c.edge(e).top, 231); w.scroll(90); assert.equal(puts(), n + 1, '滑着不反复写'); w.scroll(0); assert.equal(puts(), n + 2); w.d[k] = ''
   }
+  w.d.timeBanner = '距'; w.scroll(0); assert.equal(w.c.edge(e).top, 231, '倒计时照旧'); w.d.timeBanner = ''
   w.d.netOff = true; w.d.navMap = true; assert.ok(w.c.edge(e).top >= 231, '小地图开着：字不能钻到地图底下')
 })
 test('解锁徽章那一条在：落在章底的卡让开，点了「继续」回来；卡还在上面时不受影响', (t) => {
@@ -35,6 +36,16 @@ test('解锁徽章那一条：背包、更多、换个方式开局、这一趟�
   const e = attr(read('pages/play/theme-backpack.wxml'), '<proto-bag', 'drop'), d = { dice: { on: true }, rewardDrop: { show: true }, sessionToolsOpen: false, themeBackpackOpen: false, startModeSheetShow: false, showFinish: false }
   assert.equal(run(e, d), d.rewardDrop); for (const k of ['sessionToolsOpen', 'themeBackpackOpen', 'startModeSheetShow', 'showFinish']) assert.equal(run(e, Object.assign({}, d, { [k]: true })), null, k); assert.equal(run(e, Object.assign({}, d, { dice: { on: false } })), null)
   const m = /\.pb-drop \{[^}]*bottom: calc\((\d+)px \+ env/.exec(read('pages/playkit/components/proto-bag/index.wxss')); assert.ok(m && +m[1] > 153, '那颗上沿离底 153')
+})
+test('解锁徽章：同一枚再递一遍不从头落；站的小收藏先飞完；收走、换一枚照常', () => {
+  const was = global.Component; let def; global.Component = (d) => { def = d }; const id = require.resolve(path.join(X, 'pages/playkit/components/proto-bag/index.js')); delete require.cache[id]; require(id); global.Component = was
+  const c = Object.assign({}, def.methods, { _attached: true, data: { fly: null, badge: null }, ins: [], outs: 0, setData(o) { Object.assign(this.data, o) }, _dropOut() { this.outs += 1; this.data.badge = null } }), real = def.methods._dropIn
+  c._dropIn = function (v) { this.ins.push(v.badges[0].code); this.data.reducedMotion = true; this.data.lookClass = 'look-dice look--paper'; real.call(this, v) }
+  const drop = (v) => def.observers.drop.call(c, v), v = (code) => ({ text: '解锁徽章：' + code, badges: [{ code, name: code }] })
+  drop(v('A')); drop(v('A')); drop(v('A')); assert.deepEqual(c.ins, ['A']); drop(v('B')); assert.deepEqual(c.ins, ['A', 'B'])
+  drop(null); assert.equal(c.outs, 1); drop(v('B')); assert.deepEqual(c.ins, ['A', 'B', 'B'], '收走以后再来照常')
+  drop(null); c.data.fly = {}; drop(v('C')); drop(v('C')); assert.equal(c.ins.length, 3, '小收藏还在飞'); c._flyEnd(); assert.equal(c.ins[3], 'C'); c._flyEnd(); assert.equal(c.ins.length, 4)
+  c.data.fly = {}; c.data.badge = null; drop(v('D')); drop(null); c._flyEnd(); assert.equal(c.ins.length, 4, '等着的时候收走就不出了')
 })
 test('章首那行小字：下一站的卡盖在上面、小地图开着时收掉，不透出半行；别的时候照旧，没开掷骰的不动', () => {
   const src = read('pages/play/index.wxml'), e = attr(src, '<text class="chh__k" style="', 'style'), next = (o) => Object.assign({ mode: 'open', s: 'noloc', off: false }, o), at = (dice, navMap) => run(e, { dice, navMap: !!navMap })

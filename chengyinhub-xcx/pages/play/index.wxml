@@ -1256,7 +1256,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <free-map id="routemap" class="finsheet__routemap" wx:if="{{routeMap.points.length && !routeCard.error}}" nodes="{{[]}}" fit="{{true}}" fit-points="{{routeMap.points}}" fit-padding="{{[96, 72, 400, 72]}}"
                 map-polyline="{{routeMap.lines}}" scale="14" center="{{fmCenter}}" subkey="{{routeMap.subkey}}" layer-style="{{routeMap.layerStyle}}" tone="{{routeMap.tone}}" palette="{{routeMap.palette}}"
                 show-controls="{{false}}" show-photo-callouts="{{false}}" interactive="{{false}}" bindupdated="onRouteMapUpdated" />
-      <canvas type="2d" id="routecv" class="finsheet__routecv" aria-role="img" aria-label="路线卡"></canvas>
+      <canvas type="2d" id="routecv" class="finsheet__routecv" style="{{dice.on && !routeCard.ready ? 'background:#000' : ''}}" aria-role="img" aria-label="路线卡"></canvas>
       <image class="finsheet__map-fallback" wx:if="{{routeCard.error && finishSnap && !routeCard.ready}}" src="{{finishSnap}}" mode="aspectFit" aria-role="img" aria-label="路线连线预览" />
       <view class="finsheet__map-error" wx:if="{{routeCard.error && !finishSnap}}" bindtap="retryRouteThumb" hover-class="cy-pressed" hover-stay-time="80">路线预览暂未生成 · 重试</view>
     </view>
