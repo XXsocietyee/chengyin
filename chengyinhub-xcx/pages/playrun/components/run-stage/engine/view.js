@@ -38,6 +38,7 @@ function focus(s) {
   if (s.notice && s.notice.btn) return 'notice';
   if (scene === 'off') return 'story';
   if (!run || s.away) return 'wait';
+  if (s.back) return 'watch';
   if (s.flight) return 'wait';
   if (still(s)) return 'still';
   const die = scene === 'open' || scene === 'duel' ? dieOf(s) : null;
@@ -61,7 +62,7 @@ function focus(s) {
 // 子组件坏了，给一个能继续的静态画面。开局和分点在这里也一步不少
 function still(s) {
   const { scene, step, run, broken: b } = s;
-  if (!run || s.away) return null;
+  if (!run || s.away || s.back) return null;
   const stat = (v) => [{ k: 'hp', name: '生命', n: v.hp }, { k: 'sta', name: '体力', n: v.sta }, { k: 'luck', name: '幸运', n: v.luck }];
   if (sent(s)) return scene === 'open' ? { text: run.say.lead, btn: '掷', do: 'visit' } : { num: String(run.start.base), btn: '分点数', do: 'visit' };
   const over = (d) => ({ num: String(d.n), ok: d.ok, text: d.ok ? '过了' : '没过' });
@@ -85,6 +86,7 @@ function timers(s) {
   const add = (what, ms, more) => out.push({ key: `${what}:${s.visit}:${(more && more.id) || ''}`, ms, do: what, ...more });
   if (s.notice && s.notice.brief) add('notice', 2400, { id: s.notice.id });
   if (!s.run || sent(s)) return out;
+  if (s.back) { add('leave', 600); return out; } // 按了返回：进来的倒放，演完落回故事
   if (s.scene === 'duel' && s.step === 'leave') add('leave', 460); // 大骰子飞回正文里
   if (s.scene === 'quiz' && s.step === 'leave') add('leave', 640);
   if (s.feels.length) add('feel', 5000, { id: s.feels[0].id });
@@ -110,11 +112,11 @@ function parts(s) {
     put('run-duel', { kind: FIRST });
     put('run-points');
   } else if (scene === 'duel') put('run-duel', { kind: s.kind, from: s.from });
-  else if (scene === 'ball') { put('run-ball'); put('run-pet'); } else if (scene === 'quiz') put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' });
+  else if (scene === 'ball') { put('run-ball', s.kept && s.kept.ball ? { kept: s.kept.ball } : {}); put('run-pet'); } else if (scene === 'quiz') put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' });
   else if (scene === 'pet') put('run-pet-mode');
   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed });
   else if (scene === 'card') put('run-card');
-  else if (scene === 'story' && !quiet(run)) put('run-pet');
+  else if (scene === 'story' && run.stat && !quiet(run)) put('run-pet');
   // 题里已经有两块画布，掉心只动那一排图标，不再开画布
   if (s.feels.length) put('run-feel', { event: s.feels[0], over: scene !== 'quiz' }, { calm: scene === 'quiz' });
   return list;
@@ -123,7 +125,7 @@ function parts(s) {
 function view(s) {
   const list = s.run && s.scene !== 'off' && !sent(s) ? parts(s) : [];
   const f = focus(s);
-  list.forEach((p) => { p.data = { ...p.data, focus: f }; });
+  list.forEach((p) => { p.data = { ...p.data, focus: f, ...(s.back ? { back: true } : null) }; });
   return {
     scene: s.scene, step: s.step, kind: s.kind, focus: f, parts: list, still: s.run ? still(s) : null, notice: s.notice,
     pet: s.lock || s.pet, wait: !!s.flight || (!s.run && !!s.reading), fails: s.fails, why: s.why, timers: timers(s),

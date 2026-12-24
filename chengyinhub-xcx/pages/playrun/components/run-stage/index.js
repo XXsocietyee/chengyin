@@ -28,7 +28,7 @@ Component({
     remote: { type: Boolean, value: false }, // 这一页拿不到画布，要画布的几步送到普通页面演
     page: { type: Object, value: null }, // 故事页手里的资料，见 HOOK.md
   },
-  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, calm: false, gone: false, still: null, notice: null, wait: false, top: 0 },
+  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, calm: false, gone: false, still: null, notice: null, wait: false, top: 0, back: false },
   observers: {
     'look, pal'(look, pal) { this.setData({ vars: skinVars(look, pal) }); },
     page() { if (this._s) this._paint(); },
@@ -114,9 +114,9 @@ Component({
       v.parts.forEach((p) => { d[p.name] = dress(p, run, this.data.page || {}); });
       GEO.forEach((name) => { if (d[name]) d[name].geo = this._geo || null; });
       const { pet: who, still, notice, wait } = v;
-      const now = { run, d, calm: v.parts.some((p) => p.calm), gone: v.parts.some((p) => p.hidden), who, still, notice, wait };
+      const now = { run, d, calm: v.parts.some((p) => p.calm), gone: v.parts.some((p) => p.hidden), who, still, notice, wait, back: !!this._s.back };
       const after = () => { if (this._v === v) this._after(v); };
-      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, calm: now.calm, gone: now.gone, who, still, notice, wait }, after);
+      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, calm: now.calm, gone: now.gone, who, still, notice, wait, back: now.back }, after);
       else {
         if (d['run-duel'] && this._s.reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
         after();
@@ -188,7 +188,7 @@ Component({
       want.forEach((t) => {
         if (this._bells[t.key]) return;
         this._bells[t.key] = canvasClock(null);
-        this._bells[t.key].wait(t.ms).then((ok) => {
+        this._bells[t.key].wait(t.do === 'leave' && this._s.back && this.data.reduced ? 200 : t.ms).then((ok) => { // 减弱动态 200 毫秒就淡完了
           if (!ok || !this._s) return;
           if (!t.part || t.do) this._go({ type: 'tick', key: t.key });
           else if (!this.selectComponent(idOf(t.part))) this._go({ type: 'broken', part: t.part });

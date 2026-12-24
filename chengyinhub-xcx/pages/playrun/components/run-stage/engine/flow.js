@@ -31,7 +31,7 @@ function create({ pet = 'peng', remote = false, taleDone } = {}) {
 
 function go(s, scene, more) {
   s.visit += 1;
-  Object.assign(s, { scene, step: '', kind: '', from: null, away: false, parked: null }, more);
+  Object.assign(s, { scene, step: '', kind: '', from: null, away: false, parked: null, back: false }, more);
   if (scene !== 'quiz') s.quiz = null;
   if (s.notice && !s.notice.btn) s.notice = null;
 }
@@ -115,6 +115,19 @@ function pullBack(s, left) {
   }
 }
 
+// 玩到一半按了返回：每一屏都先演完退场再落到故事里，停着，不自己再开。掷出去的照算，回执到了也不弹
+const IDLE = ['boot', 'story', 'read', 'off'];
+const OPENING = ['open', 'points']; // 还没到正文，没有故事可回：故事页自己问要不要离开
+const holding = (s) => !!s.parked && !!s.parked.hold && (s.run.phase !== 'PLAY' || s.run.road.now === s.parked.at);
+function landed(s) {
+  const { scene, kind, want, run } = s;
+  if (scene === 'ending') { afterSolo(s); return; }
+  if (scene === 'pet') s.tell.push({ type: 'pet-done', payload: {} });
+  go(s, 'story', { want: null, parked: { hold: true, at: run.road.now } });
+  const at = scene === 'duel' ? !(run[kind] && run[kind].final) && kind : want && want.kind;
+  if (at) s.tell.push({ type: 'die-idle', payload: { kind: at } });
+}
+
 function send(s, op, args) {
   const key = JSON.stringify([op, args]);
   if ([s.flight].concat(s.queue).some((q) => q && JSON.stringify([q.op, q.args]) === key)) return; // 连点
@@ -139,6 +152,7 @@ function fail(s, job, res) {
   s.notice = n;
 }
 
+const quit = (s) => Object.assign(s, { step: 'leave', back: true, feels: [] });
 const endQuiz = (s) => { s.dirty = true; home(s); };
 const afterSolo = (s) => {
   go(s, 'read', { step: 'text' }); // 故事页讲结局：照讲，或者换成 lines 里最后一屏放不下的那几段。讲完说一声 ending-bottom
@@ -156,14 +170,14 @@ const DONE = {
   },
   'run-open'(s) { if (s.scene === 'open' && s.step === 'after') home(s); },
   'run-points'(s) { if (s.scene === 'points' && s.run.stat) home(s); },
-  'run-ball'(s) { if (s.scene !== 'ball') return; if (s.run.zero.length) s.dirty = true; else home(s); },
+  'run-ball'(s) { if (s.scene !== 'ball' || s.back) return; if (s.run.zero.length) s.dirty = true; else home(s); },
   'q-shell'(s, d) {
     if (s.scene !== 'quiz' || s.step === 'leave') return;
     s.tell.push({ type: 'question-done', payload: { stop: s.quiz.stop, ...d } });
     s.dirty = true;
     s.step = 'leave'; // 成品图飞回故事里，飞完再拆
   },
-  'run-pet-mode'(s, d) { if (s.scene === 'pet') { s.tell.push({ type: 'pet-done', payload: d }); home(s); } },
+  'run-pet-mode'(s, d) { if (s.scene === 'pet' && !s.back) { s.tell.push({ type: 'pet-done', payload: d }); home(s); } },
   'story-ending'(s) { if (s.scene === 'ending' && s.step === 'solo') afterSolo(s); },
   'run-feel'(s, d) { s.feels = s.feels.filter((f) => f.id !== d.id); },
 };
@@ -208,7 +222,12 @@ const PAGE = {
   'mid-seen'(s) { if (s.scene === 'story' && s.run.canRoll === 'mid') s.tell.push({ type: 'pet-say', payload: { text: s.run.say.mid } }); },
   'ending-bottom'(s) { if (s.scene === 'read' && s.step === 'text') go(s, 'ending', { step: 'last' }); },
   memento: (s) => ACT.memento(s),
-  back(s) { if (s.scene === 'card' || (s.scene === 'ending' && s.step === 'last')) go(s, 'read', { step: 'over' }); },
+  // 左上角、左边缘侧滑、安卓返回键都走这里
+  back(s) {
+    if (s.scene === 'card' || (s.scene === 'ending' && s.step === 'last')) go(s, 'read', { step: 'over' });
+    else if (s.scene === 'quiz') ACT.close(s);
+    else if (!OPENING.includes(s.scene) && !IDLE.includes(s.scene) && s.step !== 'leave') quit(s);
+  },
   act: (s, p) => send(s, p.op, p.args), // 故事页自己的几件：hint {stop}、item {do, stop}
 };
 
@@ -234,7 +253,7 @@ const PRESS = {
 
 const TICK = {
   notice: (s) => { s.notice = null; },
-  leave: (s) => home(s),
+  leave: (s) => (s.back ? landed(s) : home(s)),
   feel: (s) => { s.feels = s.feels.slice(1); },
   stuck: (s, t) => { s.broken = { ...s.broken, [t.part]: true }; },
   home: (s) => home(s),
@@ -257,6 +276,8 @@ const ON = {
     if (again && s.run && mark(s.run, again) === again.mark) send(s, again.op, again.args);
   },
   act(s, { name, payload }) {
+    if (name === 'keep' && payload && payload.part) { s.kept = { ...s.kept, [payload.part]: payload.state }; return; } // 恢复球撞了几下，再打开接着
+    if (s.back && name !== 'roll') return; // 正往回走，手上的不算；已经扔出去、还没来得及问的那一掷照问
     if (TO_PAGE.includes(name)) s.tell.push({ type: name, payload: payload || {} });
     else if (s.run && has(ACT, name)) ACT[name](s, payload || {});
   },
@@ -292,7 +313,8 @@ function settle(s) {
     endQuiz(s);
   }
   if ((s.scene === 'pet' && b['run-pet-mode']) || (s.scene === 'points' && b['run-points'] && run.stat) || (s.scene === 'ball' && b['run-ball'] && !run.zero.length)) home(s);
-  const wait = s.parked && (s.parked.fresh || s.parked.ver === run.stateVersion); // 玩家刚从这一步返回
+  if (s.back) return;
+  const wait = holding(s) || s.parked && (s.parked.fresh || s.parked.ver === run.stateVersion); // 玩家刚从这一步返回
   if (s.scene === 'story' && wait && run.phase === 'DONE') go(s, 'read', { step: 'text' }); // 结尾其实掷完了
   if (s.scene === 'story' && !wait && (run.phase !== 'PLAY' || (!s.feels.length && ballDue(s)))) home(s);
   if (s.scene === 'ending' && s.step === 'solo' && (b['story-ending'] || !run.echo.length)) afterSolo(s); // 没写过话，没有第一屏

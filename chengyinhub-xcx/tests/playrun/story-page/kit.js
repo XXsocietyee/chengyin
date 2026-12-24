@@ -55,7 +55,8 @@ async function open(o = {}) {
   global.getCurrentPages = () => []
   const app = { globalData: {}, getAuthorization: () => 't', getUserID: () => 1, getRequestErrorMessage: (r, m) => m, sendRequest: (r) => {
     log.push(r.method + ' ' + r.url)
-    setImmediate(() => {
+    const later = o.slow && r.url.startsWith('/api/play/check/run/') ? (f) => setTimeout(f, o.slow) : setImmediate   // slow：骰子的接口慢几毫秒（页面里的）
+    later(() => {
       if (o.serve && o.serve(r)) return      // 现有玩法接口的假回应，用例自己给
       if (r.url === '/api/play/nodes') return r.success(nodesBody(o, done))
       if (r.url === '/api/play/journey/ending') return r.success({ code: 200, data: ending ? { title: '结局', chapter: ending } : null })
@@ -75,7 +76,8 @@ async function open(o = {}) {
     if (!stage.c) { const c = stage.c = component(path.join(RUN, 'components/run-stage/index')); c.setData({ look: page.data.dice.look, pal: page.data.dice.pal, page: page.data.dice.page }); c.on.run = (e) => page.onDiceRun(e); c.on.view = (e) => { log.push('view ' + e.detail.scene + (e.detail.step ? '/' + e.detail.step : '')); page.onDiceView(e) }; c.on.page = (e) => { log.push('page ' + e.detail.type); page.onDicePage(e) } }
     return stage.c
   }
-  const setData = page.setData; page.setData = (p, cb) => { Object.keys(p).forEach((k) => { if (k === 'dice.fall' && p[k]) log.push('fall ' + p[k].split('#')[0]) }); setData(p, cb) }
+  const setData = page.setData; page.setData = (p, cb) => { Object.keys(p).forEach((k) => { if (k === 'dice.fall' && p[k]) log.push('fall ' + p[k].split('#')[0]) }); setData(p, cb)
+    if (p.chapterGate && p.chapterGate.show && page.data.order === 'gate' && !o.stay) setTimeout(() => { if (!page._playDisposed && page.data.chapterGate.show) page.continueChapterGate() }, 100) }   // 第一章的开场：玩家点一下进正文；stay 时用例自己点
   const w = { page, log, done, call, stage, user, asked, H, app,
     get run() { return stage.c && stage.c._s && stage.c._s.run }, get scene() { return page.data.dice.scene },
     async until(fn, why, ms = 4000) { const t = now(); while (!fn()) { if (now() - t > ms) throw new Error('等不到：' + why + '；现在 ' + w.scene + ' ' + JSON.stringify(log.slice(-8))); await sleep(5) } },
@@ -88,7 +90,7 @@ async function open(o = {}) {
       await w.until(() => { if (!c.live || hit(shown ? 'done' : '')) return true; if (!shown) press(); return false }, part + (shown ? ' 演完' : ' 有反应'), 9000)
       log.push('hand ' + part + ' ' + JSON.stringify((hit('') || [])[1] || {}))
     },
-    async enter() { page.loadData(true); await sleep(30); if (page.data.storyIntro.show) { log.push('intro'); page.setData({ 'storyIntro.show': false }); page.openChapterFull() } await sleep(20) },
+    async enter() { page.loadData(true); await sleep(30); if (page.data.storyIntro.show) { log.push('intro'); page.startStoryIntro() } await sleep(20) },
     /** 走完下一站；这一章读完了先点「下一章」 */
     async stop(kind) { if (page._chapterTrailNext) { page.onStoryDone(); await sleep(60) } const n = done.size + 1; call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: kind || 'image' }); done.add(n); page.loadData(); await sleep(170) },
     kept: () => Object.fromEntries(global.wx.getStorageInfoSync().keys.map((k) => [k, global.wx.getStorageSync(k)])),
