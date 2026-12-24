@@ -90,6 +90,7 @@ function createUi(o) {
     get spots() { return spots; }, get bub() { return Object.assign({}, bub.fit, { x: ui.bx, y: ui.by, on: bub.on, text: bub.text }); }, get busy() { return jobs.size; },
     free() { jobs.clear(); trails = []; patch = {}; dirty = false; }
   };
+  put('big', null);   // 上一场的大字别留到这一场
   return ui;
 }
 module.exports = { createUi, len };
