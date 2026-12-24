@@ -22,8 +22,8 @@ function rnd() {
 }
 
 /* ---------- 1) 逐段渐隐 + 章节图倾斜 ---------- */
-// left:离最底下还有多少(只有掷骰的主题给,底下的留白收短了);最后一屏的字不再跟着变淡,不然最后几行停在半明半暗
-function lines(host, ins, star, left) {
+// FX.left:离最底下还有多少(只有掷骰的主题给,底下的留白收短了);最后一屏的字不再跟着变淡,不然最后几行停在半明半暗
+function lines(host, ins, star) {
   if (!host.getBoundingClientRect) return;
   if (!star && off('hero')) return;
   var box = host.getBoundingClientRect(), H = box.height || 1;
@@ -42,7 +42,7 @@ function lines(host, ins, star, left) {
         continue;
       }
       pst.off = 0;
-      var t = clamp((y - H * 0.56) / (H * 0.36), 0, 1) * (left >= 0 ? clamp(left / (H * 0.3), 0, 1) : 1), u = clamp((H * 0.3 - y) / (H * 0.2), 0, 1);
+      var t = clamp((y - H * 0.56) / (H * 0.36), 0, 1) * (FX.left >= 0 ? clamp(FX.left / (H * 0.3), 0, 1) : 1), u = clamp((H * 0.3 - y) / (H * 0.2), 0, 1);
       var o = (1 - t * t) * (1 - u * 0.92);
       // 章节图那一段只跟着变淡:位移和缩放交给下面的倾斜(原型里 heroTilt 每帧盖掉 onScroll 给图写的 transform)
       if (hero) el.setStyle({ opacity: o.toFixed(2) });
@@ -240,7 +240,8 @@ function scroll(e, ins) {
   PF = ds.pf || '';
   if (ds.sky == 1) { ins.callMethod('onChapterScroll', { detail: { scrollTop: top, scrollHeight: e.detail.scrollHeight } }); return; }
   if (ds.rm != 1) {
-    lines(host, ins, !!ds.star && !off('lines'), ds.dice == 1 && e.detail.scrollHeight && host.getBoundingClientRect ? Math.max(0, e.detail.scrollHeight - top - host.getBoundingClientRect().height) : -1);
+    FX.left = ds.dice == 1 && e.detail.scrollHeight && host.getBoundingClientRect ? Math.max(0, e.detail.scrollHeight - top - host.getBoundingClientRect().height) : -1;
+    lines(host, ins, !!ds.star && !off('lines'));
     if (!off('bgfx')) surfaces(host, ins, top);
     // 往下读 = 字往上走:这一下位移变成一阵往上的风(星尘 9、圣诞 3.5),只对会被风带起的两种生效
     if (FX.kind === 'star' || FX.kind === 'xmas') {

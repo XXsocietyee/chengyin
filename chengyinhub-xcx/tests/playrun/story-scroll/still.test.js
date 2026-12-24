@@ -77,3 +77,4 @@ test('停手那一段三份式子一样：model、wxs；0.56 秒正好满', () =
   for (let p = 0; p <= 1; p += 0.1) for (let ms = 0; ms < 700; ms += 20) assert.equal(m.exports.rest(p, ms), M.rest(p, ms)); assert.equal(M.rest(0.3, 200), 0.3); assert.equal(M.rest(0.3, 560), 1)
   for (const y of [-300, 100, 650, 760, 900]) for (const p of [0, 0.4]) for (const h of [90, 300]) assert.equal(m.exports.due(p, y, h, H), M.due(p, y, h, H))
 })
+test('合完那一下不跳：挪着的那一层自己不带会变的样式，露出来只改里面的图', () => { const w = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8'); assert.match(w, /<view class="sp__im" aria-hidden="true"><image [^>]*style="\{\{open \? '' : 'opacity:0'\}\}"/) })

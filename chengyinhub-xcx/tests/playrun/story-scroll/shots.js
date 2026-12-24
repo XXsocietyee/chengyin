@@ -4,7 +4,7 @@
 // 底图：git show origin/scene/{star,paper,surv,city}:artifacts-scene/成品/story-<色>.webp，sha256 前八位和 scene.js 里的一样，就是线上那 20 张。浏览器画的，Skyline 和真机没有验。
 const fs = require('node:fs'), path = require('node:path'), S = require('../../../pages/playrun/components/scene-pic/scene.js')
 const PIC = 'https://shot.test/assets/', COVER = PIC + 'dream/cover.jpg'
-const PICS = { 横: PIC + 'photo/waitan-river.jpg', 竖: PIC + 'dream/any/portrait.jpg', 站: PIC + 'photo/waitan-peace.jpg' }
+const PICS = { 横: PIC + 'photo/waitan-river.jpg', 竖: PIC + 'dream/any/portrait.jpg', 站: PIC + 'sample/counter.jpg' }
 
 function states(STATES, z) {
   const OUT = path.resolve(process.argv[process.argv.indexOf('--out') + 1]), notes = []
@@ -22,6 +22,9 @@ function states(STATES, z) {
   /** 每一张图：上沿在屏高几成、揭到几成 */
   const seen = (m) => m.ev(() => { const r = document.querySelector('#phone .chfull__scroll').getBoundingClientRect(); return [...document.querySelectorAll('#phone .sp')].map((e) => { const b = e.getBoundingClientRect(), s = e.inst || e.owner, w = e.querySelector('.sp__w'); return { y: +((b.top - r.top) / r.height).toFixed(3), h: Math.round(b.height), 满: !w, 类: e.className.replace(/\s+/g, ' ') } }) })
   const roll = async (m, to, ms) => { const from = await m.ev(() => document.querySelector('#phone .chfull__scroll').scrollTop), n = Math.round(ms / 16); for (let i = 1; i <= n; i += 1) { await m.ev((t) => { document.querySelector('#phone .chfull__scroll').scrollTop = t }, from + (to - from) * i / n); await m.adv(16, 16) } }
+  STATES.错动 = { prep, async mini(m) {   // 合完那一下，窗里那张和底下那张要在同一个地方
+    await enter(m); const { y, H } = await topOf(m, 1); await roll(m, y - 0.9 * H, 400); await roll(m, y - 0.66 * H, 240); const q = () => m.ev(() => { const e = document.querySelectorAll('#phone .sp')[1], t = (s) => { const x = e.querySelector(s); return x && Math.round(x.getBoundingClientRect().top * 10) / 10 }; return [t('.sp__im'), t('.sp__c'), document.querySelector('#phone .chfull__scroll').scrollTop, e.getBoundingClientRect().top] })
+    for (let i = 0; i < 38; i += 1) { if (i % 6 === 0 || i > 32) console.log(i * 16, JSON.stringify(await q())); await m.adv(16, 16) } } }
   STATES.查 = { prep, async mini(m) { await enter(m); console.log(await look(m), JSON.stringify(await seen(m)), JSON.stringify(await m.ev(() => ({ bg: window.M7N.self.data.worldBg, fit: window.M7N.self.data.worldFit, city: window.M7N.self.data.lookCity, paras: window.M7N.self.data.chapterParas.map((p) => [p.kind, p.pic && p.pic.id, p.pic && p.pic.r]) })))) } }
   const { spawnSync } = require('node:child_process'), os = require('node:os')
   /** 连续帧拼一条：每格写停手以后的毫秒（负的是手还在动） */
@@ -42,6 +45,14 @@ function states(STATES, z) {
       const s = (await seen(m))[i]; console.log(l, name, '停手 592 毫秒：' + (s.满 ? '满' : '没满'), JSON.stringify(s)); if (!s.满) throw new Error(name + '没满'); strip('揭开-' + name + '-' + l, shots, 11, 200)
     }
     if (n < 4) throw new Error('图少了')
+  },
+  // 网页的章首图，同一只手。图上面垫一截空，从没揭开始滑；假时间里浏览器不按时发滚动事件，scroll.js 监听里做的那一步（记下刚动过、叫醒）直接替它做
+  async web(w) {
+    await w.page.addStyleTag({ content: '#ph .rd .hero{margin-top:420px!important}' }); await w.go('pic'); await w.adv(5600)
+    const l = await w.ev(() => document.querySelector('#ph [data-look]')?.dataset.look || document.querySelector('#ph').dataset.look || document.querySelector('[data-look]').dataset.look), shots = [], cut = async (t) => { await w.ev(async () => { await window.__vt.paint(); await window.__vt.paint() }); shots.push([t, await w.page.screenshot({ clip: await w.box() })]) }
+    const to = async (r, ms) => { for (let i = Math.round(ms / 16); i > 0; i -= 1) { await w.ev(([v, k]) => { const rd = document.querySelector('#ph .rd'), h = rd.querySelector('.hero'), z = rd.getBoundingClientRect().height / rd.clientHeight, y = (h.getBoundingClientRect().top - rd.getBoundingClientRect().top) / z; rd.scrollTop += (y - v * rd.clientHeight) / k }, [r, i]); await w.ev(() => { document.querySelector('#ph .rd')._mv = performance.now(); LENS.kick() }); await w.adv(16) } }
+    await to(0.95, 400); await w.adv(800); await w.ev(() => { const s = document.querySelector('#ph .rd .lens'); (0, eval)('S').t0 += 1; s._p = s._to = 0; s.classList.remove('lens--on') }); await to(0.9, 400); for (const [r, t] of [[0.8, -240], [0.74, -160], [0.68, -80], [0.66, 0]]) { await to(r, 80); await cut(t) }
+    let t = 0; for (const at of [192, 256, 320, 384, 448, 560, 592]) { await w.adv(at - t); t = at; await cut(at) } console.log(l, '网页停手 592 毫秒揭到', await w.ev(() => document.querySelector('#ph .rd .lens')._p)); strip('网页-' + l, shots, 11, 200)
   } }
   // 停住：开头、中间、最底下。顺手量最底下的留白
   STATES.停住 = { prep, async mini(m) {

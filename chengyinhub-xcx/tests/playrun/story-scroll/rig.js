@@ -44,7 +44,7 @@ function stage(list, { sky = false, look = 'stardust', reduced = false, link = t
   }
   S.go = (ms) => { for (const end = now + ms; now < end;) { now += STEP; anims.forEach((a) => { const k = Math.min(1, (now - a.at) / a.ms); a.put(a.from + (a.to - a.from) * k); if (k >= 1) { anims.delete(a); a.end() } }); timers.filter((t) => t.at <= now).sort((a, b) => a.at - b.at).forEach((t) => { clear(t.id); t.f() }); S.pics.forEach((p) => p.look()); const f = S.raf; S.raf = []; f.forEach((g) => g()) } }
   /** 手把正文拖到 t，用 ms 毫秒 */
-  S.scroll = (t, ms) => { const from = S.top, n = Math.max(1, Math.round(ms / STEP)); for (let i = 1; i <= n; i += 1) { S.top = from + (t - from) * i / n; if (sky) { top.value = S.top; S.pics.forEach((p) => p.c.moved()) } S.go(STEP) } }
+  S.scroll = (t, ms) => { const from = S.top, n = Math.max(1, Math.round(ms / STEP)); for (let i = 1; i <= n; i += 1) { S.top = from + (t - from) * i / n; if (sky) { top.value = S.top; S.pics.forEach((p) => { if (p.c.moved) p.c.moved() }) } S.go(STEP) } }
   S.moving = () => S.pics.filter((p) => !p.c.data.open && p.y0 - S.top < H && now - p.moving < STEP * 1.5 && p.moving).length
   S.drop = (P) => { P.c.detach(); S.pics = S.pics.filter((x) => x !== P) }
   S.shift = (dy) => S.pics.forEach((p) => { p.y0 += dy })   // 上面的正文加了、收了，没人告诉组件

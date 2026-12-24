@@ -1917,6 +1917,7 @@ page { background: var(--cy-color-bg-page); }
 .play.play--reduced-motion .chfull__para.tfx .tfx__c{ opacity:1; clip-path:none; color:inherit; text-shadow:none; }
 /* 原型进章:段从模糊里上移清出(0.9s)。逐字的段自己把位移关掉。减弱动态和点一下即走完仍然立刻落定。 */
 .chfull.is-proto .st-line{ transition-duration:900ms, 900ms, 900ms; }
+.chfull.is-proto .st-line.is-pic { filter: none !important; }
 .play--reduced-motion .chfull.is-proto .st-line{ transition:none; opacity:1; transform:none; filter:none; }
 .chfull.is-read-skip.is-proto .st-line{ transition:none; }
 .play--lite .chfull.is-proto .st-line{ filter:none; }
@@ -2533,7 +2534,7 @@ page { background: var(--cy-color-bg-page); }
 .dplain { margin: var(--cy-space-6) 0; }
 .dplain__n { margin: 0 var(--cy-space-6) var(--cy-space-4); font-size: var(--cy-type-data-2xl); line-height: 1.2; }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */
-.chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; transform: none !important; filter: none !important; } /* 揭开就是它的进场，不再跟着正文变淡、缩放（网页 run.css:33）：不然滑着的时候是缩小的，停手才放大，位置也量不准 */
+.chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; transform: none !important; } /* 揭开就是它的进场，不再跟着正文变淡、缩放（网页 run.css:33）：不然滑着的时候是缩小的，停手才放大，位置也量不准 */
 .chfull.is-proto .hero.is-gone { display: none; } /* 图取不到：不留空框 */
 /* 掷骰那一页：顶栏后面的淡影（网页 stage.css:12）；Skyline 两头由 story-veil 盖；从地面立起来的新一页，底和顶栏一直在，标题跟着页面立（stage.css:8-11） */
 .play--reduced-motion .dice-shade { transition: none; }
