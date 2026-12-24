@@ -54,14 +54,14 @@ async function mini(b, j, w, html) {
     const d = window.__d = await until(() => find((c) => c._s && c._s.flow && c._s.flow.st === 'wait'), 600)
     if (!j.throw) return
     await SHOT.vt.adv(900, 30); Math.random = __rng(j.seed || 5); d._s.flow.cast(j.throw)
-    if (j.from === 'land') { const F = 1000 / 60 + 1e-7; let t = 0; for (let i = 0; i < 500 && /^(net|roll)$/.test(d._s.flow.st); i++) { await SHOT.vt.adv(F, F); t += F; (window.__tr = window.__tr || []).push([Math.round(t), d._s.flow.st, +d._s.geo().cam.dx.toFixed(3), +d._s.geo().cam.dz.toFixed(3)].join()) } window.__roll = t; window.__at = [d._s.die.pos, d._s.geo().cam] }
+    if (j.from === 'land') { const F = 1000 / 60 + 1e-7; let t = 0; for (let i = 0; i < 500 && /^(net|roll)$/.test(d._s.flow.st); i++) { await SHOT.vt.adv(F, F); t += F; } window.__roll = t; window.__at = [d._s.die.pos, d._s.geo().cam] }
   }, [j, w.land])
   let n = 0; for (const s of w.shots) {
     for (; (n + 1) * F <= s.at + 0.1; n++) { const ev = hand(j, n); await page.evaluate(async ([ev, F, W]) => { const b = window.__b; if (ev && b._game) { const p = { clientX: W / 2 + ev[1], clientY: 420 }; if (ev[0] === 'up') b.onUp({ touches: [], changedTouches: [p] }); else b[ev[0] === 'down' ? 'onDown' : 'onMove']({ touches: [p], changedTouches: [p] }) } await SHOT.vt.adv(F, F) }, [ev, F, j.w]) }
     await page.evaluate(async (q) => { for (const [sel, u] of q) { const im = new Image(); im.src = u; await im.decode(); document.querySelector(sel).style.backgroundImage = `url(${u})` } await SHOT.vt.paint() }, [['.pg__bg', '/__bg/' + encodeURIComponent(path.basename(s.bg))], ['.pg__sys', '/__bg/' + encodeURIComponent(path.basename(s.sys))]])
     s.mini = path.join(o.out, `${j.name}-小程序-${j.label}${s.at}毫秒.png`); await page.locator('#phone').screenshot({ path: s.mini }); fs.unlinkSync(s.bg); fs.unlinkSync(s.sys)
   }
-  const info = await page.evaluate(() => { const s = window.__d && window.__d._s; return s ? { roll: window.__roll, at: window.__at, tr: (window.__tr || []).filter((x, i) => i % 12 === 0 || i > 140), st: s.flow.st, k: s.die.at(), pos: s.die.pos, cam: s.geo().cam, lens: window.__d.data.lens, bub: window.__d.data.bubLines } : {} }), rep = await page.evaluate(() => SHOT.report()); await close()
+  const info = await page.evaluate(() => { const s = window.__d && window.__d._s; return s ? { roll: window.__roll, at: window.__at, st: s.flow.st, k: s.die.at(), pos: s.die.pos, cam: s.geo().cam, lens: window.__d.data.lens, bub: window.__d.data.bubLines } : {} }), rep = await page.evaluate(() => SHOT.report()); await close()
   const bad = [...new Set([...errors, ...rep.errors, ...[...lost].map((u) => '没取到 ' + u)])]; if (bad.length) console.log('小程序报错', j.name, bad.slice(0, 6)); return info
 }
 ;(async () => {
@@ -70,6 +70,7 @@ async function mini(b, j, w, html) {
   const dir = o.xcx ? path.join(XCX, '../docs/delivery/dice-run/tools/jia-page') : __dirname, page = buildPage(dir, true), swap = (s, a, b) => { if (!s.includes(a)) throw new Error('源码变了：' + a); return s.split(a).join(b) }
   let html = page.html.replace('<script>', () => `<script>window.__rng=${rng.toString()};</script><script>`)
   html = swap(html, 'pixelRatio: 2', 'pixelRatio: 3'); html = swap(html, 'const hitAt = b.hit[0][0], f = NUMF[b.face], N = b.n, T = b.turn; plan = b;', 'const hitAt = b.hit[0][0], f = NUMF[b.face], N = b.n, T = b.turn; plan = b; if (globalThis.__land && globalThis.__land.length) { const [lx, lz] = globalThis.__land.shift(), e = (N - 1) * 3; b.shift[0] = lx - b.P[e]; b.shift[2] = lz - b.P[e + 2]; }')
+  html = swap(html, 'p[0] += plan.shift[0] * c; p[2] += plan.shift[2] * c; }', 'p[0] += (plan.shift[0] - (globalThis.__land ? V.dx : 0)) * c; p[2] += (plan.shift[2] + (globalThis.__land ? V.dz : 0)) * c; }')   // 落点按镜头原来的位置算，两边同一个数
   const b = await launch(), only = o.only && o.only.split(',')
   const list = JOBS.filter((j) => !only || only.some((q) => j.name.startsWith(q)))
   try { await Promise.all(Array.from({ length: 3 }, async () => { while (list.length) { const j = { w: 390, h: 844, pal: 'default', label: '', ...list.shift() }; try { const t0 = Date.now(), w = await web(b, j), t1 = Date.now(), m = await mini(b, j, w, html); console.log(j.name, `网页 ${t1 - t0} 小程序 ${Date.now() - t1}`, JSON.stringify({ web: w.info, land: w.land, mini: m })) } catch (e) { console.log(j.name, '没拍成', e.message.split('\n').slice(0, 3).join(' | ')); process.exitCode = 1 } } })) } finally { await b.close() }
