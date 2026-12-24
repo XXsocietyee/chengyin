@@ -1,0 +1,3 @@
+- `city.json`：真实街道、楼、水面、绿地的示范块，来自 © OpenStreetMap 贡献者，ODbL 1.0（https://www.openstreetmap.org/copyright）。和分支 `finale/map-real` 的 `assets/rmap/demo-city.json` 同一份；不含经纬度，路线和站是编的示范线。示范块以外的楼是代码随机补的。
+- `dice.webp`：这个仓库自己的掷骰那一屏里两颗骰子的画面，去掉背景。
+- 楼面、窗里的屋子和人、天、水、灯都是着色器现画的，没有用别人的图。封面、站点图、阿蓬用的是这一趟自己的图。
