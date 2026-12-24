@@ -87,7 +87,7 @@ Component({
     close() {
       this.opening = null;
       this.key = '';
-      if (this.play) this.play.free();
+      if (this.play) this.play.free(!this.live);
       this.play = null;
     },
     // 一帧里的几次改动合成一次 setData

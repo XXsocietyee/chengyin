@@ -3,11 +3,11 @@
    没有 WebGL 时 gl 是 null：什么都不画，但每一步照样走完，不会把人卡住。 */
 const {createView} = require('./view');
 const {skin} = require('./skin');
-const {fitScale, freeCanvas, pace} = require('../../../core/canvas.js'), {link, smooth} = require('../../../core/gl.js');
+const {fitScale, freeCanvas, loseContext, pace} = require('../../../core/canvas.js'), {link, smooth} = require('../../../core/gl.js');
 
 function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
   const view = createView(W, H), layers = [], owned = new Set(), progs = new Map(), shared = new Map();
-  let gl = null, raf = null, last = 0, t = 0, dead = false, lost = false;
+  let gl = null, pad = null, raf = null, last = 0, t = 0, dead = false, lost = false;
   try { gl = canvas && canvas.getContext('webgl', {alpha: true, antialias: true, depth: true, premultipliedAlpha: true}) || null; } catch (e) { gl = null; }
   const deriv = !!(gl && gl.getExtension('OES_standard_derivatives'));
   const speed = pace(() => { if (gl) S.resize(view.W, view.H); });   // 跟不上就降一档，下一笔马上补满
@@ -91,7 +91,7 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
       depth ? gl.enable(gl.DEPTH_TEST) : gl.disable(gl.DEPTH_TEST); gl.depthMask(!!write);
     },
     /* 画字用的二维小画布的笔。建不出来、画上去读不回来，都是 null：纸本照样有字（digits.js），别的主题由 run-duel 换平面骰子 */
-    get pen() { return S.share('pen', () => { try { const q = canvas2d && canvas2d(128, 160), c = q && q.getContext('2d', {willReadFrequently: true}); if (!c) return null; c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); return c.getImageData(1, 1, 1, 1).data[3] ? c : null; } catch (e) { return null; } }); }, /* ds-ok 试笔，不是颜色 */
+    get pen() { return S.share('pen', () => { try { const q = pad = canvas2d && canvas2d(128, 160), c = q && q.getContext('2d', {willReadFrequently: true}); if (!c) return null; c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); return c.getImageData(1, 1, 1, 1).data[3] ? c : null; } catch (e) { return null; } }); }, /* ds-ok 试笔，不是颜色 */
 
     draw() {
       if (!gl || dead) return;
@@ -113,10 +113,11 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
       raf = clock.raf(loop);
     },
     stop() { if (raf != null) clock.caf(raf); raf = null; speed.rest(); },
-    free() {
+    /* keep：同一块画布马上再开一个场景（换主题），画笔留着 */
+    free(keep) {
       if (dead) return;
       S.stop(); layers.slice().forEach(l => l.free && l.free()); layers.length = 0; dead = true;
-      [...owned].forEach(o => o.free()); shared.clear(); progs.clear(); freeCanvas(canvas);
+      [...owned].forEach(o => o.free()); shared.clear(); progs.clear(); freeCanvas(pad); pad = null; if (!keep) loseContext(gl); freeCanvas(canvas);
     }
   };
   /* 贴图还没好时先垫一张 1×1 的黑 */

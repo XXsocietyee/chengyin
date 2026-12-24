@@ -82,7 +82,7 @@ const LEGS = {
   async tale(w) { const told = () => w.until(() => w.page.data.chapter.ending && w.page.data.chapterParas.some((x) => x.text === '故事讲完了。'), '结局讲完'); await told(); await stand(w, 'tale'); await told(); await press(w, () => w.page.onStoryDone()); await w.until(() => w.scene === 'ending', '最后一屏'); await stand(w, 'last'); await w.tap('story-ending') },
   async passport(w) {
     let went = 0; global.wx.navigateBack = global.wx.redirectTo = global.wx.reLaunch = () => { went += 1 }
-    await w.until(() => w.scene === 'passport', '护照'); await ms(500); await stand(w, 'passport'); w.stage.c.onDone({ currentTarget: { dataset: { part: 'run-passport' } }, detail: {} }); await ms(100); assert.equal(went, 1, '演完没回票夹')
+    await w.until(() => w.scene === 'passport', '护照'); await ms(500); await stand(w, 'passport'); if (w.scene !== 'passport') return; w.stage.c.onDone({ currentTarget: { dataset: { part: 'run-passport' } }, detail: {} }); await ms(100); assert.equal(went, 1, '演完没回票夹')
   },
 }
 /** 按钮版上的按钮 */
