@@ -253,6 +253,22 @@ class CmsTopicSysVarPublishGateTest {
         assertTrue(com.chengyinhub.business.service.support.TopicGraphTestWiring.shared(service).publishDraft(TOPIC_ID));
     }
 
+    /** 普通站用剧情选择,没写 outcomeRules:能发布,发布的那一份里带着它。 */
+    @Test
+    void aStoryChoiceOnAnOrdinaryStationPublishes() {
+        publishDraftWithBlock("{\"schemaVersion\":1,\"branch\":{\"enabled\":true,\"startStepId\":\"s1\",\"steps\":["
+                + "{\"id\":\"s1\",\"body\":\"伞还湿着\",\"options\":[{\"id\":\"a\",\"label\":\"撑开它\",\"nextStepId\":\"s2\"}]},"
+                + "{\"id\":\"s2\",\"body\":\"里面掉出一张票\",\"terminal\":true,\"options\":[]}]}}");
+        when(keyMapper.selectByTopicId(TOPIC_ID)).thenReturn(currentRows(Collections.<ThemeStateKey>emptyList()));
+
+        com.chengyinhub.business.service.support.TopicPublicationTestFixtures.wire(service);
+        assertTrue(com.chengyinhub.business.service.support.TopicGraphTestWiring.shared(service).publishDraft(TOPIC_ID));
+
+        org.mockito.ArgumentCaptor<String> published = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(topicMapper).publishRouteSnapshot(eq(TOPIC_ID), published.capture(), any(Date.class));
+        assertTrue(String.valueOf(published.getValue()).contains("\"startStepId\":\"s1\""), published.getValue());
+    }
+
     private void publishDraftWithBlock(String advancedConfigJson) {
         when(topicMapper.clearDraftIfDraft(TOPIC_ID)).thenReturn(1);
         when(topicMapper.selectCmsTopicById(TOPIC_ID)).thenReturn(simpleDraft());

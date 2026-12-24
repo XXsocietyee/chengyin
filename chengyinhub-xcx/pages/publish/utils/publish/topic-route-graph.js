@@ -4,7 +4,8 @@ const vocabulary = require('./story-vocabulary.js');
 
 const ROUTE_MODES = Object.freeze({ LINEAR: 'LINEAR', BRANCH_GRAPH: 'BRANCH_GRAPH' });
 const TRIGGER_TYPES = Object.freeze(['CHOICE', 'PREFERENCE_RESULT', 'ADVANCED_RESULT']);
-const CONDITION_OPERATORS = Object.freeze(['EQ', 'NE', 'GT', 'GTE', 'LT', 'LTE', 'HAS_TAG', 'NODE_COMPLETED', ...vocabulary.conditions]);
+const CONDITION_OPERATORS = Object.freeze(['EQ', 'NE', 'GT', 'GTE', 'LT', 'LTE', 'HAS_TAG', 'NODE_COMPLETED', 'ITEM_HELD', 'ITEM_ACQUIRED', ...vocabulary.conditions]);
+const ITEM_OPERATORS = Object.freeze(['ITEM_HELD', 'ITEM_ACQUIRED']);
 const EFFECT_OPERATORS = Object.freeze(['SET', 'INC', 'ADD_TAG', ...vocabulary.effects]);
 const PURCHASE_KINDS = Object.freeze([1, 2, 3]);
 const ROLE_CODES = Object.freeze(['NAVIGATOR', 'OBSERVER', 'RECORDER', 'NEGOTIATOR', 'DECODER']);
@@ -111,6 +112,7 @@ function normalizeCondition(condition) {
     return raw.nodeKey && !raw.nodeId ? { op, nodeKey: reference } : { op, nodeId: reference };
   }
   if (op === 'HAS_TAG') return { op, value: stringId(raw.value || raw.tag) };
+  if (ITEM_OPERATORS.includes(op)) return { op, itemId: stringId(raw.itemId), quantity: raw.quantity };
   return { var: stringId(raw.var || raw.variable || raw.name), op, value: raw.value };
 }
 
@@ -239,6 +241,10 @@ function validate(input, nodes, context) {
         errors.push(routeError('MISSING_CONDITION_VALUE', '标签条件必须填写标签', {
           edgeId: edge.id, field: field + '.value'
         }));
+      } else if (ITEM_OPERATORS.includes(condition.op)) {
+        // 同 TopicRouteConfigValidator:物品代码 + 1 至 999 的整数
+        if (!/^[a-z][a-z0-9_]{0,31}$/.test(condition.itemId || '')) error(field + '.itemId', '物品代码格式不正确');
+        if (!Number.isInteger(condition.quantity) || condition.quantity < 1 || condition.quantity > 999) error(field + '.quantity', '数量须为1至999的整数');
       } else if (!['NODE_COMPLETED', 'HAS_TAG'].includes(condition.op)) {
         if (!Object.prototype.hasOwnProperty.call(graph.variables, condition.var)) {
           errors.push(routeError('UNDECLARED_CONDITION_VAR', '条件必须选择已声明变量', {
@@ -469,6 +475,10 @@ function conditionValue(condition, state, depth = 0) {
   if (vocabulary.conditions.includes(condition.op)) return vocabulary.conditionValue(condition, state, conditionValue, depth);
   if (condition.op === 'HAS_TAG') return (state.tags || []).includes(condition.value);
   if (condition.op === 'NODE_COMPLETED') return (state.completedNodeIds || []).map(stringId).includes(stringId(condition.nodeId));
+  if (ITEM_OPERATORS.includes(condition.op)) {
+    const items = (state.themeRuntime || {})[condition.op === 'ITEM_HELD' ? 'inventory' : 'acquired'] || {};
+    return Number(items[condition.itemId] || 0) >= condition.quantity;
+  }
   const actual = (state.variables || {})[condition.var];
   if (condition.op === 'EQ') return actual === condition.value;
   if (condition.op === 'NE') return actual !== condition.value;

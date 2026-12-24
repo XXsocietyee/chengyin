@@ -30,6 +30,8 @@ module.exports = {
   /** 递纸条时镜头退了多少、偏了多少：分点要从原来的地方重新算，不能在上面再退 */
   moved(key, dz, dx) { cam = { key, dz, dx }; },
   camera(key) { return cam.key === key ? cam : { key, dz: 0, dx: 0 }; },
+  /** 按了返回：递到一半的不要了，镜头也从头算 */
+  reset() { slot = null; cam = { key: '', dz: 0, dx: 0 }; },
   FALL: 300, STOW: 220, fall, sit,
   give(q) { slot = Object.assign({ born: Date.now() }, q); },
   take(key) { const q = slot; slot = null; if (!q || q.key !== key || Date.now() - q.born > FRESH) return null; if (q.taken) q.taken(); return q; },

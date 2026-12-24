@@ -1,4 +1,4 @@
-<view class="ro ro--{{look}} {{reduced ? 'ro--reduced' : ''}}" style="{{vars}}" wx:if="{{mode}}">
+<view class="ro ro--{{look}} {{reduced ? 'ro--reduced' : ''}} {{back ? 'is-back' : ''}}" style="{{vars}}" wx:if="{{mode}}">
   <!-- 还在演的时候，点哪儿都是快进 -->
   <view class="ro__tap" wx:if="{{(mode === 'clue' && !btn) || mode === 'share'}}" hover-class="{{btn ? 'is-down' : 'none'}}" bindtap="onHurry" aria-role="button" aria-label="快进"></view>
 

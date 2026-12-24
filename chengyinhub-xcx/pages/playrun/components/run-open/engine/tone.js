@@ -7,5 +7,7 @@ const SKY = {
   survival: { default: '#2a3348', red: '#7d8d9f', yellow: '#47699c', blue: '#a7b1be', white: '#b3b2aa' }, /* ds-ok 原型的天空色 */
   cyber: { default: '#07070b', red: '#171527', yellow: '#140d0d', blue: '#0f1319', white: '#0c1018' }, /* ds-ok 原型的天空色 */
 };
-const vars = (look, pal) => { const s = skin(look, pal); return `${skinVars(look, pal)};--ro-sky:${SKY[s.look][s.pal]}`; };
-module.exports = { skin, vars, SKY };
+/* 末世黄、红、蓝三种天色偏亮，下面那几行字背后压一层暗，压到小字也有 4.5 倍。和网页 proto/run/src/stage.js 的 LOW 是同一张表 */
+const LOW = { survival: { yellow: 0.28, red: 0.1, blue: 0.08 } }, low = (look, pal) => (LOW[look] || {})[pal] || 0;
+const vars = (look, pal) => { const s = skin(look, pal); return `${skinVars(look, pal)};--ro-sky:${SKY[s.look][s.pal]};--ro-low:rgba(8,14,24,${low(s.look, s.pal)})`; }; /* ds-ok 压暗 */
+module.exports = { skin, vars, SKY, low };

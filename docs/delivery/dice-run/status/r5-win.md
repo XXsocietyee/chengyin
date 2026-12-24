@@ -31,7 +31,7 @@ STATUS: PARTIAL 还差：真机没验；结尾那一段宠物比网页小、末�
 - 宠物轮廓按真正画出来的那一帧，换动作叠着的两张都算（r5-duel 说的「头没了」）。
 - 网页写了左右翻、画出来没翻，照画出来的样子，不翻。
 - 减弱动态时它那颗只关灯、不压黑。
-- `label` 收进 `card`，加了 `hover-class`：`setdata` 和按压两道检查不再报 `run-win`。
+- 组件外壳 `index.*` 主干已经删了，照主干的来。
 
 ## 还差的
 | 差什么 | 谁的 |
@@ -48,7 +48,7 @@ STATUS: PARTIAL 还差：真机没验；结尾那一段宠物比网页小、末�
 试过又放弃的：让 `run-ground` 先把宠物提亮再压。红色本来就顶到头，反而发黄，还露出接缝。
 
 ## 测试
-`run-win` 23 条全过。`run-duel`：stage 18、flow 加 games 33、index 7 全过。落点四份没跑。
+合进最新 `dice/dice-integ` 以后：`run-win` 20 条、`run-duel` 的 stage 19、flow 加 games 33 全过。`run-duel` 的 index 7 条是合并前过的，之后没再跑；落点四份没跑。图和颜色的数也都是合并前量的，合并后没有重拍。
 `press-feedback`、`reduced-motion` 两份还红 4 条，没有一条提到 `run-win`。
 没跑、没验：真机、开发者工具、Skyline、帧率、手感、读屏。
 

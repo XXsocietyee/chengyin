@@ -1,1 +1,0 @@
-<view wx:if="{{card.on}}" class="rw" hover-class="{{card.on ? 'rw--on' : 'none'}}" catchtap="onTap" aria-role="button" aria-label="{{card.label}}" aria-live="polite"></view>

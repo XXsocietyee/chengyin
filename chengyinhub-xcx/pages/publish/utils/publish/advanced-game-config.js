@@ -1483,10 +1483,10 @@ function validateNormalized(model, opts) {
   if (model.branch.enabled) {
     const steps = Array.isArray(model.branch.steps) ? model.branch.steps : [];
     const ids = new Set(steps.map(step => step.id));
-    if (!steps.length || !ids.has(model.branch.startStepId)) return '分支剧情必须配置有效起点';
+    if (!steps.length || !ids.has(model.branch.startStepId)) return '剧情选择至少写一段';
     const outcomeCodes = new Set();
     for (const step of steps) {
-      if (!step.id || (!step.terminal && !(step.options || []).length)) return '分支剧情的非终点必须配置选项';
+      if (!step.id || (!step.terminal && !(step.options || []).length)) return '剧情没结束的段落要有选项';
       if (step.terminal) {
         if (!KEY_PATTERN.test(String(step.outcomeCode || ''))) {
           return '分支终点 outcomeCode 只能使用1至64位字母、数字、下划线和短横线';
@@ -1495,7 +1495,7 @@ function validateNormalized(model, opts) {
         outcomeCodes.add(step.outcomeCode);
       }
       for (const option of (step.options || [])) {
-        if (!option.id || !option.label || !ids.has(option.nextStepId)) return '分支选项必须指向有效步骤';
+        if (!option.id || !option.label || !ids.has(option.nextStepId)) return '剧情的每个选项都要写字，并选好去哪一段';
       }
     }
   }
@@ -2367,6 +2367,19 @@ function entriesKept(section, before, model) {
   const was = before[section], now = model[section];
   return !!was && !!now && !!was.enabled && !!now.enabled && ids(was) === ids(now);
 }
+/** 旧编辑页存的没填完的草稿:条目加过、删过,答案还停在以前。旧编辑页只在末尾加,所以剩下的答案和画面先后一致、
+ *  新条目都在末尾,才算这种,可以照画面重算;别的残缺答案不猜,留着原样。 */
+function answersStale(section, dst) {
+  const ids = (key) => (dst[key] || []).map((row) => row && row.id);
+  const grown = (list, known) => {
+    const kept = known.filter((id) => list.indexOf(id) >= 0);
+    return kept.length > 0 && (kept.length < known.length || kept.length < list.length)
+      && JSON.stringify(list.slice(0, kept.length)) === JSON.stringify(kept);
+  };
+  if (section === 'sort') return Array.isArray(dst.answerOrder) && grown(ids('items'), dst.answerOrder);
+  if (!Array.isArray(dst.pairs) || !dst.pairs.every(Array.isArray)) return false;
+  return grown(ids('left'), dst.pairs.map((pair) => pair[0])) && grown(ids('right'), dst.pairs.map((pair) => pair[1]));
+}
 function withDerivedKeys(preserved, serialized, before, model) {
   if (!preserved || !serialized) return preserved;
   const out = typeof preserved === 'string' ? JSON.parse(preserved) : preserved;
@@ -2375,7 +2388,7 @@ function withDerivedKeys(preserved, serialized, before, model) {
   Object.keys(DERIVED_KEYS).forEach((section) => {
     const src = fresh[section];
     const dst = out[section];
-    if (!src || !src.enabled || !dst || typeof dst !== 'object' || entriesKept(section, before, model)) return;
+    if (!src || !src.enabled || !dst || typeof dst !== 'object' || (entriesKept(section, before, model) && !answersStale(section, dst))) return;
     DERIVED_KEYS[section].forEach((key) => {
       if (JSON.stringify(dst[key]) === JSON.stringify(src[key])) return;
       dst[key] = src[key];

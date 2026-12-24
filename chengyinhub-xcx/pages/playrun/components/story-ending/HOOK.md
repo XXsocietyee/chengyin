@@ -4,7 +4,7 @@
 
 `page = { name, take, closing, inks, font, resumed }`
 - `take` 收下那行字，没有就用「收下《name》的纪念」；`closing` 原结局最后一段，`run.ending.lines` 为空时用，用了它故事流里就别再放这一段。
-- `inks` 本机记下的笔迹 `{ 站号: {text,fs,lines,dwell} }`，可不给；`font` 手写字体加载后的名字，可不给。
+- `inks` 本机记下的笔迹 `{ 站号: {text,fs,lines,dwell} }`，可不给，`story/host.js` 已经写进 `page.ending.inks`；`font` 手写字体加载后的名字，可不给。
 - `resumed` 进页面第一次读状态时结局就已经有了：给 true，直接是最后的样子，不用先演 solo。
 
 | 事件 | 页面做什么 |

@@ -35,10 +35,14 @@ const merchantGameAssets = Object.freeze([
   'https://www.chengyinhub.com/prod-api/profile/merchant-game-covers/travel-partner-decisions.jpg',
   'https://www.chengyinhub.com/prod-api/profile/merchant-game-covers/travel-safety-bingo.jpg',
   'https://www.chengyinhub.com/prod-api/profile/merchant-game-covers/route-badge-story.jpg',
-  '/pages/play/audio/merchant-games/rhythm-one.mp3',
-  '/pages/play/audio/merchant-games/rhythm-two.mp3',
-  '/pages/play/audio/merchant-games/rhythm-three.mp3'
 ]);
+
+// 三段节奏音频在 OSS;原文件存在 docs/delivery/pkg-1223-cdn-upload
+const RHYTHM = Object.freeze({
+  '/audio/merchant-games/rhythm-one.mp3': 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/rhythm/rhythm-one-d6c70e1198.mp3',
+  '/audio/merchant-games/rhythm-two.mp3': 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/rhythm/rhythm-two-f654303fb7.mp3',
+  '/audio/merchant-games/rhythm-three.mp3': 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/rhythm/rhythm-three-f87f9f1a47.mp3',
+});
 
 const merchantGameAssetSet = new Set(merchantGameAssets);
 
@@ -50,12 +54,9 @@ function legacyMerchantGameImageUrl(path) {
 }
 
 function bundledMerchantGameAudioPath(path) {
-  // 服务端配置(含存量库值)仍下发 /audio/merchant-games/*;#1103 起实体素材下沉到本分包,
-  // 播放前必须映射到分包内路径,映射不到(未打包)返回空串由调用方拦截。
-  if (typeof path !== 'string' || !path.startsWith('/audio/merchant-games/')) return '';
-  const relocated = '/pages/play' + path;
-  return merchantGameAssetSet.has(relocated) ? relocated : '';
+  // 服务端配置(含存量库值)仍下发 /audio/merchant-games/*,播放前换成 OSS 地址;认不出的返回空串由调用方拦截。
+  return (typeof path === 'string' && Object.prototype.hasOwnProperty.call(RHYTHM, path) && RHYTHM[path]) || '';
 }
 
 
-module.exports = { merchantGameAssets, bundledMerchantGameAudioPath, legacyMerchantGameImageUrl };
+module.exports = { merchantGameAssets, RHYTHM, bundledMerchantGameAudioPath, legacyMerchantGameImageUrl };

@@ -55,4 +55,9 @@ test('样式：没有新动画、没有标签选择器；不写死宠物名', ()
   ['demo.js', 'index.js', 'index.wxml', 'flow.js', 'draw.js'].forEach((f) => assert.doesNotMatch(fs.readFileSync(DIR + '/' + f, 'utf8'), /阿蓬/));
   assert.doesNotMatch(fs.readFileSync(DIR + '/index.js', 'utf8'), /console\.|wx\.vibrate|wx\.request/);
 });
+test('整段换掉：那句话让开以后，同一个组件接着出最后几行，能收下', (t) => {
+  const { i, go } = start(t, '圆满', { part: 'solo' }); go(4000); assert.equal(i.data.on, false);
+  i.update({ part: 'last', show: true }); go(4000); assert.equal(i.data.on, true); assert.equal(i.data.at, 'last'); assert.ok(i.data.last);
+  i.onTake(); assert.equal(count(i, 'act:memento'), 1); i.detach();
+});
 test('没写过话却叫它演 solo：马上说 done，不卡住', (t) => { const { i } = start(t, '没写过话', { part: 'solo' }); assert.equal(count(i, 'done'), 1); assert.equal(i.data.on, false); i.detach(); });

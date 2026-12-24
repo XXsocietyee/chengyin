@@ -1,0 +1,19 @@
+{
+  "component": true,
+  "usingComponents": {
+    "cy-icon": "/components/cy/icon/index",
+    "cy-sheet": "/components/cy/sheet/index",
+    "cy-switch": "/components/cy/switch/index",
+    "cy-inline-error": "/components/cy/inline-error/index",
+    "cy-sheet-nav": "/pages/publish/components/sheet-nav/index",
+    "cy-list-group": "/pages/publish/components/list-group/index",
+    "cy-list-row": "/pages/publish/components/list-row/index",
+    "cy-stepper": "/pages/publish/components/stepper/index"
+  },
+  "componentPlaceholder": {
+    "cy-sheet-nav": "view",
+    "cy-list-group": "view",
+    "cy-list-row": "view",
+    "cy-stepper": "view"
+  }
+}

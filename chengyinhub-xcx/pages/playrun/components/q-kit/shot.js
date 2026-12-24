@@ -42,17 +42,22 @@ function shot(st, box) {
     im.data.set(upright(px, w, h));
     off.ctx.putImageData(im, 0, 0);
   } else off.ctx.putImageData(st.ctx.getImageData(x, y, w, h), 0, 0);
-  const free = () => { off.canvas.width = 1; off.canvas.height = 1; };
+  return save(off.canvas);
+}
+
+/** 一整块离屏画布存成图，存完就放掉。返回临时文件路径，存不下来给空串 */
+function save(canvas) {
+  const free = () => { canvas.width = 1; canvas.height = 1; };
   return new Promise((resolve) => {
     const o = {
-      destWidth: w, destHeight: h, fileType: 'png',
+      destWidth: canvas.width, destHeight: canvas.height, fileType: 'png',
       success: (r) => { free(); resolve(r.tempFilePath); },
       fail: () => { free(); resolve(''); },
     };
     // 离屏画布有自己的导出（印章相机线上就这么用），老版本没有才走全局那个
-    if (typeof off.canvas.toTempFilePath === 'function') off.canvas.toTempFilePath(o);
-    else wx.canvasToTempFilePath(Object.assign({ canvas: off.canvas }, o));
+    if (typeof canvas.toTempFilePath === 'function') canvas.toTempFilePath(o);
+    else wx.canvasToTempFilePath(Object.assign({ canvas }, o));
   });
 }
 
-module.exports = { shot, upright };
+module.exports = { shot, save, upright };

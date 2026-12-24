@@ -1,0 +1,6 @@
+<view class="play {{lookClass}} host">
+  <include src="../../../../pages/play/theme-backpack.wxml" />
+  <list-sheet wx:if="{{clueDrawer.show}}" look="{{lookClass}}" kicker="本局线索" title="你已经知道的" rows="{{clueDrawer.rows}}" empty="完成站点后，答案和选择会记在这里。" reduced-motion="{{reducedMotion}}" bind:close="closeClueDrawer" />
+  <list-sheet wx:if="{{evidence.show}}" look="{{lookClass}}" kicker="证据卡" title="{{evidence.count}} 张" rows="{{evidence.rows}}" empty="打卡站拍的照片会变成证据卡。" reduced-motion="{{reducedMotion}}" bind:close="closeEvidenceCards" />
+  <proto-sheets kind="" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" reward="{{pReward}}" />
+</view>
