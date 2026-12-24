@@ -67,7 +67,7 @@ function methods(req, tools) {
   /** 等到点了。玩家说不等了才换按钮版；问着的时候骰子来了，就收掉这一问接着开局 */
   _diceSlow() {
     if (this._playDisposed || this.data.order !== 'dice' || this._plain) return
-    if (this._dice) { this._diceFail(true); return }
+    if (this._dice) { this._diceFail('net'); return }
     this._diceAsk = true
     cyModal.show({ title: '没连上', content: '骰子还没拿到', confirmText: '再试一次', cancelText: '不等了', success: (r) => {
       if (!this._diceAsk || this._playDisposed) return
@@ -102,9 +102,10 @@ function methods(req, tools) {
     this._diceSet({ lost: false, plain: null, wait: false })
     kit.diceVisit.where(this).then((w) => { this._diceFar = w === 'page'; if (this._dice) this.setData({ 'dice.ready': true }, () => this._diceStart(0)) })
   },
-  /** 分包没来，或者（broken）来了却起不来：换成按钮版，上面一条「再试一次」。还没开局的，按钮照样排在正文前面 */
+  /** 分包没来，或者（broken）来了却起不来：换成按钮版，上面一条「再试一次」。还没开局的，按钮照样排在正文前面。broken 是 'net'：画面好好的，只是没连上 */
   _diceFail(broken) {
     if (this._playDisposed || !this.data.dice.on || (this._dice && !broken)) return
+    this._diceNet = this._diceNet === undefined && broken === 'net' && !!this._diceStage   // 自己换回只试一次，又没成就等玩家点
     clearTimeout(this._diceTryT); clearTimeout(this._diceLate); clearTimeout(this._diceNext); this._diceHush()
     if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
     this._diceStage = this._dice = null; this._diceTrying = false; this._dicePetOff()
@@ -120,8 +121,11 @@ function methods(req, tools) {
       this._plainGo(r.run)
     })
   },
-  onDiceAgain() {
-    if (this._dice || this._diceTrying || (this._plain && this._plain.busy)) return
+  onDiceAgain() { if (!(this._plain && this._plain.busy)) this._diceRetry() },
+  /** 只是没连上才换的按钮版：开局按完、网也回来了，后面自己换回真骰子，不用玩家去点 */
+  _diceRejoin(run) { if (this._diceNet && this.data.order !== 'dice' && run.phase !== 'DONE') this._diceRetry() },
+  _diceRetry() {
+    if (this._dice || this._diceTrying) return
     this._diceTrying = this._diceWant = true
     this._diceSet({ lost: false })
     this._diceBy = Date.now() + WAIT
@@ -216,7 +220,7 @@ function methods(req, tools) {
   },
   /** 开局还没出来就卡住了：只是没连上，每秒自己再试，到点还不行换按钮版；要登录、要更新的马上换，那边有按钮 */
   _diceStuck(what) {
-    if (what !== 'reread' || Date.now() > this._diceBy) { this._diceFail(true); return }
+    if (what !== 'reread' || Date.now() > this._diceBy) { this._diceFail('net'); return }
     clearTimeout(this._diceT)
     this._diceT = setTimeout(() => { if (this._diceStage) this._diceStage.onPress({ currentTarget: { dataset: { on: 'notice', do: what } } }) }, 1000)
   },
@@ -235,12 +239,12 @@ function methods(req, tools) {
   _diceTail() { return this.data.dice.on && !!this._dice && (this.data.dice.veil || (this.data.chapter || {}).ending && this._dice.tail()) },
   /** 讲结局。照讲：原来的结局章，后面接 lines；整段换掉（replace）：只留原来的图，字换成 lines。lines 是最后一屏放不下的那几段。什么都没有就直接到最后一屏 */
   _diceTale(o) {
-    const { replace, lines, stand, shown } = Object.assign({ replace: false, lines: [] }, o), more = lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))
+    const { over, replace, lines, stand, shown } = Object.assign({ replace: false, lines: [] }, o), more = lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))
     const end = () => this._diceTell('ending-bottom')
     const play = (ch) => {
       const own = (ch && Array.isArray(ch.blocks) && ch.blocks) || [], blocks = (replace ? own.filter((b) => b && (b.type === 'image' || b.type === 'dream')) : own).concat(more)
       if (stand) stand()
-      if (!blocks.length) { end(); return }
+      if (!blocks.length) { if (over && shown) shown(); end(); return }
       this._playEndingChapter(Object.assign({ id: 'dice-ending', name: '' }, ch, { blocks }, replace ? { audioUrl: '' } : {}, { chapterId: (ch || {}).id }), end)   // 原来的旁白念的是原来的字
       if (shown) this.setData({}, shown)   // 排在铺结局那几次后面
     }

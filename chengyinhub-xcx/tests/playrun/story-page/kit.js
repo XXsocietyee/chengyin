@@ -94,6 +94,8 @@ async function open(o = {}) {
     async enter() { page.loadData(true); await sleep(30); if (page.data.storyIntro.show) { log.push('intro'); page.startStoryIntro() } await sleep(20) },
     /** 走完下一站；这一章读完了先点「下一章」 */
     async stop(kind) { if (page._chapterTrailNext) { page.onStoryDone(); await sleep(60) } const n = done.size + 1; call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: kind || 'image' }); done.add(n); page.loadData(); await sleep(170) },
+    /** 切到后台、回来：页面和总控都收得到 */
+    hide() { page.onHide(); if (stage.c) stage.c.pageLife('hide') }, show() { page.onShow(); if (stage.c) stage.c.pageLife('show') },
     kept: () => Object.fromEntries(global.wx.getStorageInfoSync().keys.map((k) => [k, global.wx.getStorageSync(k)])),
     close() { if (stage.c) stage.c.stop(); page._playDisposed = true; page._diceFree() } }
   return w
