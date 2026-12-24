@@ -105,8 +105,8 @@ Component({
       });
     },
     _box(sel) { return new Promise((ok) => this.createSelectorQuery().select(sel).boundingClientRect((r) => ok(r)).exec()); },
-    /** 整块的顶边、写的那句的位置，屏幕坐标 */
-    where() { return Promise.all([this._box('.ec'), this._box('.ec__ink')]).then(([box, row]) => (box && row ? { top: box.top, x: row.left, y: row.top, w: row.width } : null)); },
+    /** 整块的顶边、写的那句的位置，屏幕坐标。画好了就从那张图往里收 PAD：图四边的负边距会把外面那一行也撑高，量行不准 */
+    where() { return Promise.all([this._box('.ec'), this._box('.ec__ink'), this._box('.ec__img')]).then(([box, row, img]) => (box && row ? { top: box.top, x: row.left, y: img && img.height > 0 ? img.top + ink.PAD : row.top, w: row.width, drawn: !!(img && img.height > 0) } : null)); },
     _free() { if (this._cv) { this._cv.width = this._cv.height = 0; this._cv = null; } },
     /* 图丢了（临时文件被清）：这一句先显示普通文字，再补画一次 */
     lost(e) {
