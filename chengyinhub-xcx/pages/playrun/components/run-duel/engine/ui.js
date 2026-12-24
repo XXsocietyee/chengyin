@@ -41,7 +41,8 @@ function createUi(o) {
       });
     },
     hush() { put('rowCls', (row.length > 8 ? 'many ' : '') + 'hush'); }, bye() { put('rowCls', (row.length > 8 ? 'many ' : '') + 'bye'); },
-    hand(on) { put('hand', on); put('sr', on); if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
+    /* keep：手正按在骰子上。sr 那块盖在骰子上，按着的时候拆掉它，后面的移动和松手就收不到了 */
+    hand(on, keep) { put('hand', on); if (!keep) put('sr', on); if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
     cast() { ui.hand(false); },
     ask(n) { put('ask', n || 0); put('askStars', Array.from({ length: n || 0 }, (_, i) => ({ id: `s${i}` }))); if (!n) put('askHint', ''); },
     askHint(on) { if (still) put('askHint', on ? 'still' : ''); else put('askHint', last.askHint === 'a' ? 'b' : 'a'); },

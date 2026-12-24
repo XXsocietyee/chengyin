@@ -1,7 +1,7 @@
 'use strict'
 const { ok, un, miss } = require('../lib/ctx'), P = require('../lib/play'), { phone } = require('../lib/env')
 exports.meta = { id: 3, area: ['duel'], title: '较量', basis: 'm3-b「随机 1000 局一致」「都不多发、不多扣、不卡死」；接口第 12 节 1～5（没有 rid，发 refresh）' }
-exports.shards = 4
+exports.shards = 8
 const KIND = ['start', 'mid', 'end']
 /* 画面终点对不对：落的面、传给输赢的数、最后写在骰子上的合计、震动名 */
 function judge(o) {
