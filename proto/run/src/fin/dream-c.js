@@ -19,7 +19,8 @@
    五、K.free() 放掉它的贴图和着色器（整个 gl 都要丢的话不用叫）。 */
 DREAM.tail = (() => {
   const DIR = 'assets/dream/c/', HX = 120, HY = 186, G = 232, TILT = -.2, S = (...a) => FIN.seg(...a);
-  const load = s => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = s; });
+  /* 取图：能用 createImageBitmap 就在后台解码，上传时主线程不卡；flat = 不预乘透明（木纹、纸纹那张要原值） */
+  const load = async (s, flat) => { if (window.createImageBitmap) try { const b = await (await fetch(s)).blob(); return await createImageBitmap(b, {premultiplyAlpha: flat ? 'none' : 'premultiply', colorSpaceConversion: 'none'}); } catch (_) {} return new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = s; }); }, rest = () => new Promise(r => setTimeout(r, 0));
   /* 四个主题：地 [星点, 雪, 湿路, 旧木地]，夜色 n，门光 g */
   const LOOK = {stardust: {th: [1, 0, 0, 0], n: [.31, .33, .45], g: [.86, .92, 1.1]}, survival: {th: [0, 1, 0, 0], n: [.32, .37, .46], g: [1.12, .84, .56]}, cyber: {th: [0, 0, 1, 0], n: [.22, .34, .48], g: [.62, 1.06, 1.05]}, paper: {th: [0, 0, 0, 1], n: [.42, .35, .32], g: [1.22, .96, .62]}};
   const VS = `attribute vec3 aP;attribute vec2 aU;attribute vec4 aC;attribute vec2 aM;uniform vec2 uR,uF,uSl;uniform vec3 uO,uE;uniform float uZ;uniform mat3 uV;varying vec3 vP;varying vec2 vU,vM,vL;varying vec4 vC;
@@ -73,7 +74,7 @@ gl_FragColor=vec4(c.rgb*(kd>.5&&kd<1.5?uA:a),(kd>.5&&kd<1.5?c.a*uA:a));}`;
     return {V: new Float32Array(V), O}; };
 
   let art = null;
-  const prep = () => art || (art = Promise.all([load(DIR + 'night.webp'), load(DIR + 'tile.webp'), load('pet/walkf.webp'), fetch(DIR + 'atlas.json').then(r => r.json())]).then(([im, tile, pet, J]) => { /* 阿蓬的影子：就是它走路那张图，只留轮廓。换宠物只换图 */ const pc = h('canvas', {width: 1024, height: 512}), x = pc.getContext('2d'); for (let i = 0; i < 8; i++) { const f = i * 2; x.drawImage(pet, f % 8 * 480, (f >> 3) * 508, 480, 508, (i % 4) * 256 + 14, (i >> 2) * 256 + 6, 228, 242); } return {im, tile, pc, J}; }).catch(e => { art = null; throw e; }));
+  const prep = () => art || (art = Promise.all([load(DIR + 'night.webp'), load(DIR + 'tile.webp', 1), load('pet/walkf.webp'), fetch(DIR + 'atlas.json').then(r => r.json())]).then(([im, tile, pet, J]) => { /* 阿蓬的影子：就是它走路那张图，只留轮廓。换宠物只换图 */ const pc = h('canvas', {width: 1024, height: 512}), x = pc.getContext('2d'); for (let i = 0; i < 8; i++) { const f = i * 2; x.drawImage(pet, f % 8 * 480, (f >> 3) * 508, 480, 508, (i % 4) * 256 + 14, (i >> 2) * 256 + 6, 228, 242); } return {im, tile, pc, J}; }).catch(e => { art = null; throw e; }));
   const PATH = [[0, 1300], [500, 1000], [950, 760], [1300, 600], [1700, 380], [2050, 190], [2300, 90]];
   const make = (gl, A, o) => {
     const {V, O} = mesh(o.sky ? {...A.J, sky: o.sky} : A.J), sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x; }, pr = gl.createProgram(), vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS); gl.attachShader(pr, vs); gl.attachShader(pr, fs); ['aP', 'aU', 'aC', 'aM'].forEach((n, i) => gl.bindAttribLocation(pr, i, n)); gl.linkProgram(pr); gl.useProgram(pr);
@@ -100,7 +101,8 @@ gl_FragColor=vec4(c.rgb*(kd>.5&&kd<1.5?uA:a),(kd>.5&&kd<1.5?c.a*uA:a));}`;
     return me; };
   /* land 那一刻公用层把 u 停住 500 毫秒；这里把停住的时间补回来，镜头不停 */
   const clock = land => { let ln = 0; return (t, n) => { if (t >= land - .01 && !ln) ln = n; return t + (ln ? Math.min(500, n - ln) : 0); }; };
-  return {prep, make, clock, curve, gy, G, HX, HY, LOOK};
+  /* 图不再要了就丢（下次 prep 重新取） */ const drop = () => { const a = art; art = null; a && a.then(q => [q.im, q.tile].forEach(b => b.close && b.close())).catch(() => 0); };
+  return {prep, drop, load, rest, make, clock, curve, gy, G, HX, HY, LOOK};
 })();
 
 /* 入梦 c：走进画。版画拆成十几层放进真的三维里，透视镜头走进去。
@@ -108,7 +110,7 @@ gl_FragColor=vec4(c.rgb*(kd>.5&&kd<1.5?uA:a),(kd>.5&&kd<1.5?c.a*uA:a));}`;
    单位 = 封面像素；z=0 是票面，往里为正，y 朝下。田尽头那间屋的窗里是第二份同样的世界，缩到 K 倍，真的穿过去。
    猫、毛巾、碗、签、远山、人群是从高清扫描里抠的，其余照它重画，来历见 assets/dream/c/SOURCES.md */
 { const DIR = 'assets/dream/c/', D0 = 660, K = .1125, HUT = [-61, -60, 1700], SHJ = [70, -47 - DREAM.tail.G, 1900];
-  const load = s => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = s; });
+  const {load, rest} = DREAM.tail;
   const VS = `attribute vec3 aP;attribute vec2 aU;attribute vec4 aC;attribute vec2 aM;uniform vec2 uPv,uR,uS,uF,uC;uniform vec3 uO,uE;uniform float uB;uniform mat3 uV;varying vec3 vP;varying vec2 vU,vM;varying vec4 vC;
 void main(){vec2 d=(aP.xy-uPv)*uS;vec3 p=vec3(d.x*uR.x-d.y*uR.y,d.x*uR.y+d.y*uR.x,0.)+vec3(uPv,aP.z)+uO;p.x+=uB*aM.y;vP=p;vU=aU;vC=aC;vM=aM;vec3 q=uV*(p-uE);gl_Position=vec4(q.x*uF.x+uC.x*q.z,-q.y*uF.y+uC.y*q.z,q.z-1.,q.z);}`;
   /* aM.x：0 实色带木纹 1 贴图 2 田 3 天 4 票面（从中间化开）；aM.y：纹理多重 */
@@ -194,7 +196,7 @@ if(kd>.5&&kd<4.5&&(kd<1.5||kd>3.8))gl_FragColor=vec4(c.rgb*a,c.a*a);else gl_Frag
 
   /* 重的活全在 prep：取图、编着色器、传贴图、抠票上的字。票夹一开就做，点「开始游戏」只摆第一帧 */
   let kit = null;
-  const prep = T => { const W = ph().offsetWidth, H = ph().offsetHeight, id = [T.id, T.name, T.cover, W, H].join(); if (kit && kit.id === id && !kit.used) return kit.p; if (kit && !kit.used) kit.free(); const me = kit = {id, used: 0, idle: 0, free() { clearInterval(this.tm); const x = this.gl && this.gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); this.gl = null; if (kit === this) kit = null; }};
+  const prep = T => { const W = ph().offsetWidth, H = ph().offsetHeight, id = [T.id, T.name, T.cover, W, H].join(); if (kit && kit.id === id && !kit.used) return kit.p; if (kit && !kit.used) kit.free(); const me = kit = {id, used: 0, idle: 0, free() { clearInterval(this.tm); const x = this.gl && this.gl.getExtension('WEBGL_lose_context'); x && x.loseContext(); this.gl = null; if (this.cv) this.cv.width = this.cv.height = 1; DREAM.tail.drop(); if (kit === this) kit = null; }};
     /* 用完了，或者人离开票夹没点，就把显卡里的东西还回去 */
     me.tm = setInterval(() => { if (me.cv && me.cv.isConnected) { me.seen = 1; return; } if (me.used ? me.seen : !document.querySelector('.wlt') && ++me.idle > 3) me.free(); }, 700);
     me.p = make(T, W, H, me); me.p.catch(() => me.free()); return me.p; };
@@ -206,7 +208,7 @@ if(kd>.5&&kd<4.5&&(kd<1.5||kd>3.8))gl_FragColor=vec4(c.rgb*a,c.a*a);else gl_Frag
     const vb = gl.createBuffer(), use = () => { gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, vb); [[3, 0], [2, 3], [4, 5], [2, 9]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 44, o * 4); }); }; use(); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
     const L = {}; 'uPv uR uS uF uC uO uE uV uT uG uL uN uK uA uQ uW uX uB uLt uGt'.split(' ').forEach(n => { L[n] = gl.getUniformLocation(pr, n); }); const an = gl.getExtension('EXT_texture_filter_anisotropic');
     const tex = (im, pot, rep) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !rep); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); const k = rep ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, k); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, k); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, pot ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (pot) { gl.generateMipmap(gl.TEXTURE_2D); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(rep ? 8 : 2, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); } return t; };
-    const TX = [tex(iA, 1), tex(iB, 1), tex(fc), tex(art.im, 1), null, tex(iN, 1)], TG = tex(art.tile, 1, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, TG); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(L.uT, 0); gl.uniform1i(L.uG, 1);
+    const TX = []; /* 一张一张传，中间让出主线程 */ for (const [k, im, pot] of [[0, iA, 1], [1, iB, 1], [2, fc, 0], [3, art.im, 1], [5, iN, 1]]) { TX[k] = tex(im, pot); await rest(); } [iA, iB, iN].forEach(b => b.close && b.close()); const TG = tex(art.tile, 1, 1); await rest(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, TG); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(L.uT, 0); gl.uniform1i(L.uG, 1);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0);
     me.cv = cv; /* 空画一遍，免得第一帧才真正编译 */ gl.uniform1f(L.uA, 0); gl.drawArrays(gl.TRIANGLES, 0, V.length / 11); gl.uniform1f(L.uA, 1);
     const Z = DREAM.tail.make(gl, art, {look: T.look, W, H, dpr, F: D0 * tk.w / 320, path: PATH, side: [HUT[0] - SHJ[0], HUT[1] - 31 - SHJ[1]], tex: {im: TX[3], tile: TG}, grow: s => FIN.mix(.17, 1, FIN.seg(s, 60, 520, FIN.E.io)), at: s => { const k = 1 - FIN.seg(s, 60, 520, FIN.E.io); return [(HUT[0] - SHJ[0]) * k, 0, 0]; }}); Z.pose([0, 0, -900], 0, 0, 0, 600, 0); Z.back(); Z.front(); use(); gl.clear(gl.COLOR_BUFFER_BIT);
