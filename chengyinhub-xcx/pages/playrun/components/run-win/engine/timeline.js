@@ -58,7 +58,7 @@ function cues(p) {
   { let was = 0, at = -99; const end = lucky ? tHead : p.tHead; for (let t = 0; t <= end + 16; t += 8) { const h = Math.floor(headAt(p, t) + 1e-6), left = p.reach - h; if (h > was) { was = h; if (t - at > 55 || Q.last && left < 2) { at = t; feel(t, !lucky && left < 2 && Q.last ? 'last' : 'tick'); } } } }
   if (!lucky) { sq(0, -.8); pose(0, 'idle', 10); }
   if (lucky) {
-    act(60, 'cheer'); sq(60, -2); pose(tFlip, 'cheer', 7); sq(tFlip, 1.2); feel(tFlip, 'burn'); sq(tPull, -1.4);          // 手举到一半，看着自己的光被抽走
+    act(60, 'cheer'); sq(60, -2); pose(Math.min(tFlip, 390), 'cheer', 5); sq(tFlip, 1.2); feel(tFlip, 'burn'); sq(tPull, -1.4);          // 手举到一半，看着自己的光被抽走；举到头的那几格不用，镜头正推近，会伸到屏幕外面
     add(tFlip, 'tone', 'gold', [], true); add(tFlip, 'die', 'glow', ['luck'], true); add(tOff, 'rival', 'off', [], true); feel(tPull, 'tick');
     let was = 0, at = 0; for (let t = tFlip; t < tPull; t += 8) { const f = (t - tFlip) / Q.pull, h = Math.floor(p.need * f * f * (1.6 - .6 * f)); if (h > was) { was = h; if (t - at > 40) { at = t; feel(t, 'tick'); } } }
   } else if (ok) { if (tier === 'edge') { add(tHead + 35, 'ring', 'rival'); add(tFree, 'rival', 'glow', [true], true); hop(tFree, 4); } else { add(tOff, 'rival', 'off', [], true); } if (tier !== 'edge') add(tFree, 'ring', 'rival'); sq(tHead + 35, -.7); feel(tHead + 35, 'hit'); }
@@ -71,8 +71,8 @@ function cues(p) {
     pose(a + 560 * z, 'sniff', 5, right); ln(a + 560 * z, right ? .7 : -.7);                                      // 低头看那颗
     if (!brief) { const b = a + 900 * z, c = a + 1130 * z; pose(b, 'sniff', 10, right); sq(b, -2.4); hop(b, 3); ln(b, right ? 1 : -1);   // 拱一下，不亮
       pose(c, 'poke', 4, !right); sq(c, -4.5); hop(c, 6); feel(c, 'bounce'); sq(a + 1240 * z, 3.4); }                  // 再来一下，还是不亮
-    const s = a + (brief ? 1000 : 1500) * z; act(s, 'sad'); sq(s, 2.6); sag(s, -.075);                              // 一口气放掉
-    if (!brief) { const b = a + 2080 * z, c = a + 2440 * z; pose(b, 'idle', 21); sag(b, -.05); sq(b, 1.4); act(c, 'sad'); sag(c, -.09); sq(c, -1.8); }   // 抬眼看你，被逮到，又低下去
+    const s = a + (brief ? 1000 : 1500) * z; act(s, 'sad'); sq(s, 2.6); sag(s, -.03);                              // 一口气放掉；这套图本来就蹲着，再压只压一点点，不然脸是扁的
+    if (!brief) { const b = a + 2080 * z, c = a + 2440 * z; pose(b, 'idle', 21); sag(b, -.02); sq(b, 1.4); act(c, 'sad'); sag(c, -.035); sq(c, -1.8); }   // 抬眼看你，被逮到，又低下去
     if (tier === 'crit' && p.tail > 640) { feel(tFree + Q.stop + 620, 'slam'); sq(tFree + Q.stop + 620, -3); }
     if (p.full && p.tail > 520) { feel(tFree + Q.stop + 500, 'slam'); sq(tFree + Q.stop + 500, -2.4); }
     p.last = ['act', 'sad'];

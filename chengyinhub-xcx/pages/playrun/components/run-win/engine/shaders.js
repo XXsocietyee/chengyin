@@ -5,7 +5,8 @@
    4 look 写成常量，每套主题只编自己那一份。 */
 const SPREAD = 620, FAR = 150;   // 光从骰子走到天边要多久、多远；离得越远走得越快，屏幕上看是匀的
 const DUSK = '.18';   // 暗场里宠物最多暗掉这么多：它在说话、在看你，要一直看得清
-const NOISE = 'float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,e=9.,h=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=vec2(H(i+g),H(i+g+17.));float d=length(g+o-f);if(d<a){e=b;b=a;a=d;h=H(i+g+5.);}else if(d<b){e=b;b=d;}else if(d<e)e=d;}return vec3(b-a,h,e-a);}';
+/* H 只喂整数，中间每一步都是整数：有的手机把 (i+g)*k 拆成 i*k+g*k 算，带小数的写法两边差一点点，同一格从两边看就不是同一个数，裂纹在格子边上断开 */
+const NOISE = 'float J(float x){return mod((x*34.+1.)*x,289.);}float H(vec2 p){return fract(J(J(mod(p.x,289.))+mod(p.y,289.))/41.);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}vec3 vor(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,e=9.,h=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=vec2(H(i+g),H(i+g+17.));float d=length(g+o-f);if(d<a){e=b;b=a;a=d;h=H(i+g+5.);}else if(d<b){e=b;b=d;}else if(d<e)e=d;}return vec3(b-a,h,e-a);}';
 const UNI = 'uniform float dim,ka,kb,t,R,lit,gain,au,aR,aP,full;uniform vec3 A,B,cA,cF,cB;uniform vec4 petBox;uniform vec2 res;uniform float vh,onp;';
 /* 一个坐着的身子：u 0～1 从左到右，y 0～1 从脚到头 */
 /* 宠物的轮廓。能拿到它这一刻真画的那一格就用那一格（win.js 的 live），拿不到用切图缩出来的小轮廓（mask.js）：cell 是贴图里从哪起、是哪一种（0 没有，.5 缩好的，1 真画的）、朝哪边，cel2 是正在淡掉的上一个动作（同一张贴图），fade 是新的、旧的各剩多实，bend 是压扁、歪了多少，w 是框有几个身高；没有就两个椭圆。

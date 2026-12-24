@@ -97,7 +97,7 @@
 /* 只给读屏用。原型里点不到它；这里读屏要靠点它，所以缩成两个像素，手指碰不着 */
 /* 读屏用的「掷骰」：看不见，叠在你那颗上，点那儿本来就是拿起来扔 */
 .dz__sr { position: absolute; left: 0; top: 0; width: 62px; min-height: 92px; overflow: hidden; opacity: 0; pointer-events: auto; }
-.dz__star2 { position: absolute; left: 0; right: 84px; bottom: 0; height: 56px; border-radius: 28px; background: var(--how); display: flex; flex-direction: row; align-items: center; justify-content: center; pointer-events: auto; animation: dz-st 1.1s ease-in-out infinite; }
+.dz__star2 { position: absolute; left: 0; right: 84px; bottom: 0; height: 56px; border-radius: 28px; background: var(--how); display: flex; flex-direction: row; align-items: center; justify-content: center; pointer-events: auto; animation: dz-st 1.1s ease-in-out 2; }   /* 出来时跳两下，之后不动 */
 .dz--away .dz__up, .dz--away .dz__star2 { animation: none; }   /* 页面不在眼前就不动，回来再接着 */
 .dz--reduced .dz__star2 { animation: none; }
 .dz--reduced .dz__star2.show-still { animation: none; box-shadow: 0 0 0 4px var(--acc); }
