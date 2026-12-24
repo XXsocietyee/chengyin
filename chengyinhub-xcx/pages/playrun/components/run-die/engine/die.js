@@ -99,7 +99,9 @@ function makeDie(S, o) {
     /* 停着等服务器：一明一暗，0～1；null 收掉 */
     breathe(k) { B.want('heat', k == null ? .12 : .1 + .36 * k, 6); },
     /* 掷出 1：磕一下，往旁边一歪，光暗下去。歪着不扶，拿起来、再掷才正 */
-    tip() { tip = {t: S.reduced ? 9 : 0, q: B.q.slice()}; B.clear(); B.kick(.6); B.want('lit', .3, 5); B.want('fill', 0, 6); B.want('sm', 0, 6); B.want('heat', 0, 6); B.want('ash', .5, 6); },
+    tip() { tip = {t: S.reduced ? 9 : 0, q: B.q.slice()}; K.dusk(.3, .5); B.kick(.6); },
+    /* 暗下去：字还剩几成亮、面灰几成 */
+    dusk(lit, ash) { B.clear(); Object.entries({lit, ash, fill: 0, sm: 0, heat: 0}).forEach(q => B.want(...q, 6)); },
     reset() { if (act) return; tip = null; B.p[1] = FL; B.clear(); B.light(false); B.tint(null); B.tex(null); crit = false; ext = null; called = null; mode = 'rest'; },
     free() { if (off) return; off = true; act = null; turn = back = hint = null; fns.clear(); B.free(); }
   };

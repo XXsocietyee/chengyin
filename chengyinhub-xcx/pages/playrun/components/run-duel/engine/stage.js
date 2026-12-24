@@ -47,7 +47,7 @@ function createStage(o) {
   /* 优势、劣势：再来一颗，两颗一起掷。外面照旧只跟 die 说话（run-die/engine/pair.js） */
   const twin = () => {
     if (die.mate) return; const f = plain(); [mate, parts3[2]] = layersOf(scene, () => (f ? flatDie : scene.film ? makeFilm : parts.makeDie)(scene, { luck: flow.luck, hidden: !seenDie }));
-    if (!scene.film && !f) mate.body.q = die.body.q.slice(); if (die.seen && lamp.read) mate.seen(); un(); parts.pair(scene, die, mate); un = die.on(hear);
+    if (!scene.film && !f) mate.body.q = die.body.q.slice(); if (lamp.read && mate.seen) mate.seen(); un(); parts.pair(scene, die, mate); un = die.on(hear);
   };
   const icons = o.icons || (() => '');
   const ui = createUi({ W, H, safe: o.safe || 0, top: o.top || 0, cap: o.cap, look, clock, reduced: still, set: o.set, icons });

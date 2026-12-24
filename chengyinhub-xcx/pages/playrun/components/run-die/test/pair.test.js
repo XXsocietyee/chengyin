@@ -29,6 +29,10 @@ test('停稳以后：留下的在前，另一颗退到旁边，两颗和对手�
     assert.ok(q.A.body.U.lit > .9 && q.B.body.U.lit < .5 && q.B.body.U.lit > .2, tag); assert.deepEqual([q.A.body.num, q.B.body.num], [15, 6]); q.S.free();
   }
 });
+test('停稳往两边让的时候：不从对方身子里穿过去，让完朝人的还是那两个数', async () => {
+  let cross = 0; for (let i = 0; i < 40; i++) { seed(i + 1); const q = two(), n = 1 + i % 20, m = 1 + i * 7 % 20; await go(q, n, m, {v: [Math.sin(i), -1.4]}); if (q.A.body.p[0] < q.B.body.p[0]) cross++; let near = 9; for (let k = 0; k < 40; k++) { q.S.tick(16); near = Math.min(near, Math.hypot(...q.A.body.p.map((v, j) => v - q.B.body.p[j])) / 2 / q.A.body.R); } assert.ok(near > .84, i + ' 穿过去了 ' + near); assert.deepEqual([q.A, q.B].map(K => shown(K.body, q.S.view).num), [n, m], '第 ' + i); q.S.free(); }
+  assert.ok(cross > 0, '没碰上要换边的');
+});
 test('连掷二十次：显卡上的东西一个不涨，换数字的那两张小图除外；全收掉一个不剩', async () => {
   const one = scene({canvas: F.canvas()}), k = makeDie(one, {luck: 3}); one.tick(16); const q = two(), at = live(q.canvas); q.r.free(); const base = live(q.canvas); one.free(); assert.equal(q.canvas.live.Buffer, k ? 7 : 0, '网格共用一份');
   for (let i = 0; i < 20; i++) { await go(q, 1 + i, 20 - i); q.A.face(String(i)); q.S.tick(400); q.A.reset(); q.A.face(null, {ms: 0}); q.A.turn(3, {ms: 60}); for (let j = 0; j < 30; j++) q.S.tick(16); assert.ok(live(q.canvas) <= base + 2, `第 ${i + 1} 次 ${live(q.canvas)}，起先 ${base}`); }

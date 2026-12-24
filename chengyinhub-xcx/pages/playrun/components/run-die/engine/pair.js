@@ -56,21 +56,21 @@ function twin(size) {
 /* 停稳以后，从镜头平时站的地方算 [横, 远]：留下的往前、偏右一点，另一颗退到左后边。再往右就压到对手那颗 */
 const TIDY = .34, FRONT = 1.2, BESIDE = -3.4;
 function pair(S, A, B) {
-  const W = S.view.W, two = [A, B], bods = two.map(K => K.body), [a, b] = bods, gl = !!a.U, flat = B.flat || b, Y = INR * a.R, gap = W * HOLD + 10, rolling = A.state === 'roll'; let to = null, from, t = 1, tm = 0, sway = 0, was, called;
+  const W = S.view.W, two = [A, B], bods = two.map(K => K.body), [a, b] = bods, gl = !!a.U, flat = B.flat || b, Y = INR * a.R, gap = W * HOLD + 10, rolling = A.state === 'roll'; let to = null, from, t = 1, tm = 0, sway = 0, was, called, turn, over; const az = p => Math.atan2(-p[0], -p[2]);
   two.forEach((K, i) => { (K.flat || K.body).hold = HOLD; if (gl) K.home.x += (i ? 1 : -1) * gap / 2 * A.home.z / S.view.f; });
   if (rolling) B.throw([0, -1]);   // 已经在滚了才知道是两颗：这一把各滚各的
   if (gl) { const T = twin(() => bods.map(q => q.size)); two.forEach((K, i) => { K.heft = T(i); if (!/roll|rest/.test(K.state)) K.body.p[0] = K.home.x; }); Object.defineProperty(A, 'pos', {get() { const [x, y, z] = to ? to[0] : a.p; return {x, y, z}; }}); }
   else { const base = a.screen || A.at; two.forEach((K, i) => { const f = y => { const c = base(y), r = c.r, u = to ? ease(t) : 0, w = r * (1.04 + sway * .4) * (1 - u); c.x += (i ? -w - r * 2.12 * u : w) + u * Math.max(0, r * 3.1 + 8 - c.x); if (i) { c.y -= r * .34 * u; c.r *= 1 - .12 * u; } return c; }; if (a.screen) K.body.screen = f; else K.at = f; }); }   // 不走物理的：都照主的那条路，左右各让半颗，一碰一碰
-  const move = () => { const u = ease(t); bods.forEach((q, i) => { q.p = from[i].map((v, j) => v + (to[i][j] - v) * u + (j === 1 ? Math.sin(Math.PI * u) * .5 : 0)); }); };
+  const move = () => { const u = ease(t); bods.forEach((q, i) => { q.p = from[i].map((v, j) => v + (to[i][j] - v) * u + (j === 1 ? Math.sin(Math.PI * u) * (i ? over : .5) : 0)); q.q = qm(qa([0, 1, 0], turn[i][1] * u), turn[i][0]); }); };   // 跟着转一点，那一面一直对着人；挨得近、要换边，就让副的跳着让开
   /* 主的亮着，副的暗下去，点数还看得清 */
   const seat = () => {
     to = 1; t = S.reduced ? 1 : 0;
-    if (gl) { const d = clamp(-a.p[2] - 1.2, 1.6 - A.home.z, 3 - A.home.z); from = bods.map(q => q.p); to = [[FRONT, Y, -d], [BESIDE, Y, -d - 2.4]]; move(); b.clear(); [['lit', .36], ['ash', .35], ['sm', 0], ['fill', 0], ['heat', 0]].forEach(q => b.want(...q, 7)); } else if (B.flat) flat.tone = 'off'; else b.off(.4);
+    if (gl) { const d = clamp(-a.p[2] - 1.2, 1.6 - A.home.z, 3 - A.home.z); from = bods.map(q => q.p); to = [[FRONT, Y, -d], [BESIDE, Y, -d - 2.4]]; turn = bods.map((q, i) => [q.q, az(to[i]) - az(q.p)]); over = a.p[0] - b.p[0] < 4 ? 7 : .5; move(); B.dusk(.36, .35); } else if (B.flat) flat.tone = 'off'; else b.off(.4);
   };
   ['show', 'hint', 'grab', 'spin', 'throw', 'abort', 'skip', 'luck', 'turn', 'reset', 'breathe', 'seen', 'heat'].forEach(m => { const f = A[m]; A[m] = (...q) => { if (/^(gr|th|re)/.test(m)) { to = null; flat.visible = true; if (b.off) b.off(0); } if (m !== 'heat' || !to) B[m](...q); return f(...q); }; });
   const {land, carry, on, free} = A;
   A.land = (n, q) => { const p = land(n, q), k = q && q.other; if (p !== was) { was = p; flat.visible = !!k; called = Promise.all([p, B.land(k || n, q)]).then(r => { if (k) seat(); return r[0]; }); } return called; };
-  A.carry = (p, dt) => { const s = B.home.x < A.home.x ? -1 : 1, x = clamp(p.x, s < 0 ? 45 + gap : 45, W - 45 - (s < 0 ? 0 : gap)); carry({x, y: p.y}, dt); B.carry({x: x + s * gap, y: p.y}, dt); };
+  A.carry = (p, dt) => { const {y} = p, x = clamp(p.x, 45 + gap, W - 45); carry({x: gl ? x : x - gap / 2, y}, dt); B.carry({x: x - gap, y}, dt); };   // 手指在主的那颗上，副的在左边跟着
   A.on = f => { const x = on(f), y = B.on((n, d) => n === 'hit' && !d.both && f(n, d)); return () => { x(); y(); }; };
   const L = S.add({z: .1, step(dt) { tm += dt; const n = A.state === 'roll' && !S.reduced ? Math.abs(Math.sin(tm * 5)) : 0; if (!gl && n < .1 && sway >= .1) bods.forEach(q => q.kick && q.kick(.6)); sway = n; if (to && t < 1) { t = Math.min(1, t + dt / TIDY); if (gl) move(); } }, draw() {}, free() {}});
   A.mate = B; A.free = () => { S.remove(L); B.free(); free(); };
