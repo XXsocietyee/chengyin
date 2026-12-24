@@ -2163,7 +2163,7 @@ Page({
           const cy = it.top + it.height / 2 - box.top;
           const inView = that.data.reducedMotion || (it.bottom > box.top + 80 && it.top < box.bottom - 40);
           if (ln.in && !inView && !chapterFull) return { ...ln, in: false, dir: cy < 0 ? 'down' : 'up', d: 0 };   // STORY-FLOW 1211 业主:故事流显形只在第一次读到时播,回滚不重演
-          if (!ln.in && inView) { const d = (order++) * playLook.READ_STAGGER_S; if (chapterFull && ln.fx === 'decode') that._decodeLine(i); if (chapterFull && ln.typedKey) that._markTyped(ln.typedKey); return { ...ln, in: true, dir, d }; }
+          if (chapterFull && !ln.in && inView && that._penBusy && that._penBusy(ln, i, list, box)) return ln; if (!ln.in && inView) { const d = (order++) * playLook.READ_STAGGER_S; if (chapterFull && ln.fx === 'decode') that._decodeLine(i); if (chapterFull && ln.typedKey) that._markTyped(ln.typedKey); return { ...ln, in: true, dir, d }; }
           return ln;
         });
         // 只发显形状态中真正改变的路径,不把文字、图片与玩法配置整表重传。

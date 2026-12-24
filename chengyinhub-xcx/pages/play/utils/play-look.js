@@ -412,6 +412,7 @@ function methods() {
       this._tapSettledAt = busy && !this.data.readSkip ? Date.now() : 0;
       this._settleDecode();
       if (!this.data.readSkip) this.setData({ readSkip: true });
+      if (this._penT) this._penSkip();   // 掷骰纸本:等着写的几段也一起出来
     },
     _resumeReveal() {
       if (this.data.readSkip) this.setData({ readSkip: false });

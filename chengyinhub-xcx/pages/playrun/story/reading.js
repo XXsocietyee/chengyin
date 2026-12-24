@@ -14,7 +14,54 @@ const READ_AT = 0.38      // 正念的那一段停在屏幕高的几成（网页
 const FOLLOW_MS = 900     // 自己滚的这一下最多这么久，这期间的滚动不算玩家的
 const HAND_MS = 3000      // 玩家滑过以后，至少停这么久、正念的那段又在眼前，才接着跟
 
-module.exports = {
+// 章首第一段比后面的写得慢（网页 base.html openChapter：一倍速，超过 90 字 1.8 倍；后面的段按主题 1.4～2.4 倍，play-look.js _textFx 里已经除过）。
+// 纸本的快慢是开方的，别的按倍数
+const FIRST = { stardust: 1.6, paper: Math.sqrt(2.4), survival: 1.4, cyber: 1.8 }
+const slowBy = (look, n) => (FIRST[look] || 1) / (n > 90 ? (look === 'paper' ? Math.sqrt(1.8) : 1.8) : 1)
+const NEXT_MS = 120       // 一段写完，隔一下再写下一段
+
+const methods = {
+  /* ---------- 出字 ---------- */
+  /** 新开一章、重进：第一段也按主题出字，不直接是写好的。r = 这一段原来的动效 */
+  _firstFx(fx, item, i) {
+    const d = this.data, fresh = !this._chapterReadCursor && (this._diceFirst || !d.chapterFull || this._shownChapterId !== String((d.chapter || {}).id))
+    if (!d.dice.on || !item.routeAfter || !fresh || d.reducedMotion) return fx.call(this, item, i)
+    const own = this._isTyped; this._isTyped = () => false   // 这一局打出过也再出一次
+    let r; try { r = fx.call(this, item, i) } finally { this._isTyped = own }
+    if (!r.chars) return r
+    const k = slowBy(d.dice.look, Array.from(item.text).length)
+    r.chars.forEach((c) => { c.i = +(c.i * k).toFixed(2); c.w = +(c.w * k).toFixed(1) })
+    if (r.mist) r.mist = Math.round((r.mist - 500) * k + 500)
+    this._firstGo(item.text, 0)
+    return Object.assign(r, { in: false })
+  },
+  /** 平时量到它在屏上就开始出；量不到（列表还没画出来）也不能一直空着 */
+  _firstGo(text, n) {
+    clearTimeout(this._firstT)
+    this._firstT = setTimeout(() => {
+      if (this._playDisposed) return
+      if ((this.data.chapterGate || {}).show || !this.data.chapterFull) { if (n < 600) this._firstGo(text, n + 1); return }   // 封面还盖着，翻开再说
+      const i = (this.data.chapterParas || []).findIndex((p) => p.routeAfter && p.text === text)
+      if (i >= 0 && !this.data.chapterParas[i].in) this.setData({ ['chapterParas[' + i + '].in']: true })
+    }, 900)
+  },
+  /** 纸本一支笔：正写着的写完了，才轮到下一段。true = 这一段先等着 */
+  _penBusy(p, i, list, box) {
+    if (this.data.dice.look !== 'paper' || p.kind !== 'text' || !p.fx || this.data.readSkip || this.data.reducedMotion) return false
+    const t = Date.now(), at = list[this._penAt], away = at && (at.bottom <= box.top || at.top >= box.bottom)   // 正写的那段已经滑出去了，不等它
+    if (this._penAt !== i && t < (this._penFree || 0) && !away) {
+      clearTimeout(this._penT)
+      this._penT = setTimeout(() => { this._penT = 0; if (!this._playDisposed) this._settleStory() }, this._penFree - t + 10)
+      return true
+    }
+    const c = p.chars && p.chars[p.chars.length - 1]
+    this._penAt = i; this._penFree = t + (c ? c.i * 46 + c.w : 500) + NEXT_MS
+    return false
+  },
+  /** 点了一下：等着的也都出来 */
+  _penSkip() { clearTimeout(this._penT); this._penT = 0; this._penFree = 0; this._settleStory() },
+
+  /* ---------- 听读 ---------- */
   /** 念到这一段了：页面跟过去。玩家自己滑过就先不跟 */
   _narrFollow(key) {
     const i = (this.data.chapterParas || []).findIndex((p) => p.voiceKey === key)
@@ -99,3 +146,12 @@ module.exports = {
     })
   },
 }
+
+/** 混进故事页。显字那一处要包住原来的，别的直接加 */
+function into(page) {
+  const fx = page._textFx
+  Object.assign(page, methods)
+  if (fx) page._textFx = function (item, i) { return methods._firstFx.call(this, fx, item, i) }
+}
+
+module.exports = Object.assign({ into }, methods)

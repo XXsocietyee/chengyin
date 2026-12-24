@@ -45,7 +45,7 @@ function methods(req, tools) {
     clearTimeout(this._diceTryT); this._diceTrying = false
     try {
       this._diceKit = kit
-      Object.assign(this, kit.reading)
+      kit.reading.into(this)
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       if (this._diceEarly) this._dice.late(true)
@@ -160,7 +160,7 @@ function methods(req, tools) {
     this.openChapterFull()
   },
   /** 开场那一掷以后的第一次铺，按新开的一章算 */
-  _diceOpenFresh() { const f = !!this._diceFresh; this._diceFresh = false; return f },
+  _diceOpenFresh() { const f = this._diceFirst = !!this._diceFresh; this._diceFresh = false; return f },
   _diceLaid() { if (this._dice) { this._dice.paint(); this._dicePicLink() } else this._plainPaint() },
   _diceStopped() {
     // 没理「再试一次」就往前走了：按钮路自己接上
