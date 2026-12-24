@@ -1,19 +1,25 @@
+cyber 一行：二维画布 15331 次（地 15325），读回 85 次 1.2 百万 点，上传 78 次 10.6 百万 点，最大一张 0.4 百万，编译 56 份
 cyber 像素多的
-  4.39 百万 ×1 texImage2D P.:10<K.cells:9114<back:8944<start:33902
-  4.19 百万 ×16 texSubImage2D P.:10<open:9108<back:8938<start:33902
-  0.63 百万 ×2 getImageData P.:10<px4:8939<cell:8945<draw:8961
-  0.63 百万 ×2 texImage2D P.:10<K.put:9104<draw:8961<step:7972
-  0.52 百万 ×1 getImageData P.:10<px4:8939<back:8940<start:33902
-  0.52 百万 ×1 texImage2D P.:10<K.put:9104<K.tex:9105<back:8940
-  0.41 百万 ×1 texImage2D P.:10<texture:10614<http:11857<share:10560
-  0.41 百万 ×20 texSubImage2D P.:10<sub:10616<work:11858<http:11859
-  0.06 百万 ×1 putImageData P.:10<Array.:54764<work:54907<frame:54050
+  4.39 百万 ×32 texSubImage2D P.@台子<fill@enter/pet-cells.js<K.cells@enter/cyber-gl.js<back@enter/cyber.js
+  4.19 百万 ×16 texSubImage2D P.@台子<open@enter/cyber-gl.js<back@enter/cyber.js<start@enter/game.js
+  0.63 百万 ×2 getImageData P.@台子<px4@enter/cyber.js<cell@enter/cyber.js<draw@enter/cyber.js
+  0.63 百万 ×2 texImage2D P.@台子<K.put@enter/cyber-gl.js<draw@enter/cyber.js<step@enter/run.js
+  0.52 百万 ×1 getImageData P.@台子<px4@enter/cyber.js<back@enter/cyber.js<start@enter/game.js
+  0.52 百万 ×2 texImage2D P.@台子<K.put@enter/cyber-gl.js<K.tex@enter/cyber-gl.js<back@enter/cyber.js
+  0.41 百万 ×1 texImage2D P.@台子<texture@engine/scene.js<http@engine/glyph.js<share@engine/scene.js
+  0.41 百万 ×20 texSubImage2D P.@台子<sub@engine/scene.js<work@engine/glyph.js<http@engine/glyph.js
 次数多的
-  ×1820 drawImage P.:10<mirror:54089<paint:54101<_frame:53904
-  ×828 fill P.:10<slab:54779<joints:54800<http:54846
-  ×81 readPixels P.:10<readDie:52953<probe:52962<draw:51947
-  ×72 fill P.:10<slab:54779<joints:54801<http:54846
-  ×71 clearRect P.:10<_frame:53904<tick:53902<guard:826
-  ×71 drawImage P.:10<shadow:55202<paint:54099<_frame:53904
-  ×70 drawImage P.:10<layer:52775<paint:52807<paint:54107
-  ×69 drawImage P.:10<put:54924<paintGround:54925<paint:54097
+  ×4158 drawImage P.@台子<smear@run-ground/pic.js<glass@run-ground/pic.js<http@run-ground/pic.js
+  ×2430 drawImage P.@台子<smear@run-ground/pic.js<mirror@run-ground/pic.js<paint@run-ground/scene.js
+  ×1386 fill P.@台子<http@run-ground/pic.js<匿名:<glass@run-ground/pic.js
+  ×1386 stroke P.@台子<http@run-ground/pic.js<匿名:<glass@run-ground/pic.js
+  ×1350 drawImage P.@台子<mirror@run-ground/pic.js<paint@run-ground/scene.js<_frame@run-ground/index.js
+  ×1078 fillText P.@台子<http@run-ground/pic.js<匿名:<glass@run-ground/pic.js
+  ×667 fillRect P.@台子<lamp@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×636 drawImage P.@台子<spot@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×284 drawImage P.@台子<http@run-ground/pic.js<匿名:<dice@run-ground/pic.js
+  ×180 drawImage P.@台子<spot@run-ground/pic.js<tread@run-ground/pic.js<paint@run-ground/scene.js
+  ×154 clearRect P.@台子<glass@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×154 clearRect P.@台子<smear@run-ground/pic.js<glass@run-ground/pic.js<http@run-ground/pic.js
+  ×154 drawImage P.@台子<cut@run-ground/pic.js<smear@run-ground/pic.js<glass@run-ground/pic.js
+  ×137 createRadialGradient P.@台子<glass@run-ground/pic.js<http@run-ground/pic.js<匿名:

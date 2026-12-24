@@ -1,23 +1,21 @@
+paper 一行：二维画布 3887 次（地 3843），读回 104 次 3.9 百万 点，上传 115 次 13.2 百万 点，最大一张 0.4 百万，编译 32 份
 paper 像素多的
-  4.39 百万 ×1 texImage2D P.:10<put:9504<tex:9507<atlas:9663
-  3.70 百万 ×21 getImageData P.:10<bytes:9473<put:9504<draw:9677
-  3.70 百万 ×21 texImage2D P.:10<put:9504<draw:9677<paint:9420
-  3.41 百万 ×28 texSubImage2D P.:10<load:9516<one:9365<room:9366
-  0.66 百万 ×5 texSubImage2D P.:10<load:9516<one:9365<room:9368
-  0.41 百万 ×1 texImage2D P.:10<texture:10614<http:11857<share:10560
-  0.41 百万 ×20 texSubImage2D P.:10<sub:10616<work:11858<http:11859
-  0.33 百万 ×1 getImageData P.:10<paperCanvas:30351<prep:30280<create:30263
-  0.33 百万 ×1 putImageData P.:10<paperCanvas:30353<prep:30280<create:30263
-  0.21 百万 ×55 putImageData P.:10<http:55112<Array.:55066<work:54907
-  0.18 百万 ×1 getImageData P.:10<bytes:9473<put:9504<tex:9507
-  0.18 百万 ×1 texImage2D P.:10<put:9504<tex:9507<room:9367
-  0.13 百万 ×6 putImageData P.:10<Array.:55094<work:54907<frame:54050
-  0.12 百万 ×2 getImageData P.:10<mean:7109<bake:7124<http:7147
+  4.39 百万 ×32 texSubImage2D P.@台子<fill@enter/pet-cells.js<room@enter/paper.js
+  4.06 百万 ×33 texSubImage2D P.@台子<load@enter/paper-gl.js<one@enter/paper.js<room@enter/paper.js
+  3.70 百万 ×21 getImageData P.@台子<bytes@enter/paper-gl.js<put@enter/paper-gl.js<draw@enter/paper-land.js
+  3.70 百万 ×21 texImage2D P.@台子<put@enter/paper-gl.js<draw@enter/paper-land.js<paint@enter/paper.js
+  0.41 百万 ×1 texImage2D P.@台子<texture@engine/scene.js<http@engine/glyph.js<share@engine/scene.js
+  0.41 百万 ×20 texSubImage2D P.@台子<sub@engine/scene.js<work@engine/glyph.js<http@engine/glyph.js
+  0.18 百万 ×1 getImageData P.@台子<bytes@enter/paper-gl.js<put@enter/paper-gl.js<tex@enter/paper-gl.js
+  0.18 百万 ×2 texImage2D P.@台子<put@enter/paper-gl.js<tex@enter/paper-gl.js<room@enter/paper.js
 次数多的
-  ×4624 drawImage P.:10<strips:54867<http:55127<Array.:55066
-  ×290 stroke P.:10<http:55136<Array.:55066<work:54907
-  ×240 stroke P.:10<paperCanvas:30319<prep:30280<create:30263
-  ×112 drawImage P.:10<http:54839<匿名:<tread:54839
-  ×81 readPixels P.:10<readDie:52953<probe:52962<draw:51947
-  ×76 fill P.:10<http:55125<http:55118<Array.:55065
-  ×70 fill P.:10<paperCanvas:30348<prep:30280<create:30263
+  ×1584 fill P.@台子<live@run-ground/pic.js<paint@run-ground/scene.js<_frame@run-ground/index.js
+  ×667 fillRect P.@台子<lamp@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×532 drawImage P.@台子<spot@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×316 drawImage P.@台子<http@run-ground/pic.js<匿名:<dice@run-ground/pic.js
+  ×198 drawImage P.@台子<trail@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×196 drawImage P.@台子<spot@run-ground/pic.js<tread@run-ground/pic.js<paint@run-ground/scene.js
+  ×99 clearRect P.@台子<_frame@run-ground/index.js<tick@run-ground/index.js<guard@台子
+  ×99 drawImage P.@台子<trail@run-ground/pic.js<tread@run-ground/pic.js<paint@run-ground/scene.js
+  ×98 drawImage P.@台子<layer@run-pet/painter.js<paint@run-pet/painter.js<paint@run-ground/scene.js
+  ×81 readPixels P.@台子<readDie@engine/lamp.js<probe@engine/lamp.js<draw@engine/stage.js
