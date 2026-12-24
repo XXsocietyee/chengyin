@@ -153,12 +153,12 @@ function dots(world, kind) {
   const [n, all, slant] = FALLS[kind], r = rng(31), out = [], sn = slant / Math.hypot(1, slant), cs = 1 / Math.hypot(1, slant), snow = kind === 'snow';
   for (let i = 0; i < n; i += 1) {
     const z = Math.pow(r(), snow ? 1.8 : 2.2), more = Math.round((i + 1) * all / n) - Math.round(i * all / n) - 1, sh = [];
-    const L = kind === 'rain' ? 9 + z * 22 : 18 + z * 60, rad = z < 0.55 ? 1 + z * 2.4 : z < 0.9 ? 2.6 + (z - 0.55) * 9 : 6 + (z - 0.9) * 70, soft = snow && z > 0.55, color = snow ? '#fff' : 'rgb(225,233,242)';
+    const L = kind === 'rain' ? 9 + z * 22 : 18 + z * 60, rad = z < 0.55 ? 1 + z * 2.4 : z < 0.9 ? 2.6 + (z - 0.55) * 9 : 6 + (z - 0.9) * 70, soft = snow && z > 0.55, color = snow ? '#fff' : 'rgb(225,233,242)';   /* ds-ok 原型 weather.js 雨丝、雪片 */
     // 影子跟着节点一起斜，先把屏上的位移转回去
     for (let k = 0; k < more; k += 1) { const x = (r() - 0.5) * 780, y = (r() - 0.5) * 40; sh.push(`${(x * cs + y * sn).toFixed(0)}px ${(y * cs - x * sn).toFixed(0)}px ${soft ? (rad * 0.8).toFixed(1) + 'px ' + (-rad * 0.5).toFixed(1) + 'px' : '0'} ${color}`); }
     const o = snow ? (z > 0.9 ? 0.55 : z > 0.55 ? 0.8 : 0.55 + z * 0.4) : 0.12 + z * 0.22, thick = kind === 'rain' ? 0.5 + z * 0.6 : 0.7 + z * 1.3;
     out.push({ i, x: +(r() * 100).toFixed(2), y: +(r() * 100).toFixed(2), z: +z.toFixed(3), d: +(snow ? rad * 2 : L / cs).toFixed(1), o: +o.toFixed(2),
-      s: `${snow ? (soft ? '' : ';background:#fff') : `;width:${thick.toFixed(1)}px!important;border-radius:0;background:${color}`};box-shadow:${sh.join(',')}` });
+      s: `${snow ? (soft ? '' : ';background:#fff') : `;width:${thick.toFixed(1)}px!important;border-radius:0;background:${color}`};box-shadow:${sh.join(',')}` }); /* ds-ok */
   }
   return out;
 }
