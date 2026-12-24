@@ -1,5 +1,6 @@
 const modal = require('../../utils/modal.js');
 const toast = require('../../utils/toast.js');
+const farImg = require('../../utils/far-img.js');
 const app = getApp();
 const community = require('../../utils/community-post-api.js').createClient(app, wx);
 const { isRecordList } = require('../../utils/response-shape.js');
@@ -17,6 +18,7 @@ Page({
    * 页面的初始数据
    */
   data: {
+    far: {},   // 线上的默认图,取好才有
     // 标题要紧接导航下沿，就得有个占位撑出导航高（与 search2 同一写法）。
     // 兜底 20/44 是 iOS 常见值，globalData 没算出来时不至于让标题压在导航下。
     statusBarHeight: (app.globalData || {}).statusBarHeight || 20,
@@ -49,6 +51,7 @@ Page({
   onLoad(options) {
     this.syncViewTheme();
     this.syncCommunityTab();
+    farImg.fill(this, { hero: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/hero-default/mer1-621d10cd83.jpg' });
     this.loadLikeData();
   },
 
