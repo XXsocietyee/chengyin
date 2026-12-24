@@ -30,6 +30,8 @@
 
 /* stamps.js 收藏行 */
 .pb-sr { margin: 0 0 27rpx; }
+.pb-sr--in { margin: 27rpx 0 0; }
+.pb-heal { margin: 0 0 27rpx; }
 .pb-sr__h { align-items: baseline; }
 .pb-sr__t { font-size: 27rpx; } /* ds-ok 原型 14px */
 .pb-sr__c, .pb-slot__n, .pb-row__s { font-size: 24rpx; /* ds-ok 原处已标 */ } /* ds-ok 原型 12.5px */
