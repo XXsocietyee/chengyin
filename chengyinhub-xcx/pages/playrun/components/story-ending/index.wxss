@@ -31,4 +31,4 @@
 .se--survival .se__c { transition: opacity 700ms ease-out; }
 
 .is-cut .se__t, .is-cut .se__c, .is-cut .se__ink { transition: none; }
-.se__take.is-down .se__go { opacity: .55; }
+.se__take.is-down { opacity: .55; }

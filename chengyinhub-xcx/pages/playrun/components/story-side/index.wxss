@@ -46,7 +46,8 @@
 .sd__end { position: absolute; left: 0; right: 0; bottom: 0; height: 4rpx; pointer-events: none; }
 
 .is-still .sd__p, .is-still .sd__go, .is-still .sd__next, .is-still .sd__ui, .is-still .sd__arrow { transition: none; }
-.sd__go.is-down .sd__t, .sd__go.is-down .sd__arrow, .sd__next.is-down .sd__name { opacity: .55; }
+.is-on .sd__go.is-down { opacity: .55; transition: none; }
+.sd__next.is-down .sd__name { opacity: .55; }
 /* 做完那一下：写的那句飞到了才换成正文里的字，得到的那一行跟着浮上来 */
 .sd__echo { display: block; }
 .sd__echo.is-held { opacity: 0; }
