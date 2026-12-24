@@ -34,7 +34,9 @@
 .qs__time{position:absolute;height:44px;margin-top:-1px;font-size:14px;font-weight:500;line-height:44px;z-index:4;pointer-events:none;transition:opacity .3s .2s} /* ds-ok 和「提示」同一档，跟主题走 --pr-* */
 .qs__img{position:absolute;transform-origin:0 0;transition:transform .7s cubic-bezier(.3,.7,.2,1);z-index:2}
 .qs__img.is-lost{opacity:0;transition:opacity .25s}
-.qs__pic{display:block;width:100%;height:100%}
+.qs__pic{display:block;width:100%;height:100%;transition:opacity .2s}
+.qs__one{position:absolute;left:0;right:0;overflow:hidden}
+.qs__cut{position:absolute;left:0}
 .qs__r{position:absolute;z-index:2}
 .qs__r.is-more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),rgba(0,0,0,.15));mask-image:linear-gradient(#000 calc(100% - 34px),rgba(0,0,0,.15))} /* ds-ok 遮罩，不是颜色 */
 .qs__p{margin-bottom:9px;font-size:16.5px;line-height:28px;white-space:pre-wrap;opacity:0;transition:opacity .6s} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
@@ -62,5 +64,5 @@
 .qs.is-leave{pointer-events:none}
 .qs.is-leave .qs__veil{opacity:0;transition:opacity .34s .24s}
 .qs__img.is-lost{opacity:0;transition:opacity .25s}
-.qs.is-still .qs__kid,.qs.is-still .qs__img,.qs.is-still .qs__p,.qs.is-still .qs__go,.qs.is-still .qs__slab,.qs.is-still .qs__word,.qs.is-still .qs__veil,.qs.is-still .qs__q,.qs.is-still .qs__hint,.qs.is-still .qs__time{transition:none}
+.qs.is-still .qs__kid,.qs.is-still .qs__img,.qs.is-still .qs__pic,.qs.is-still .qs__p,.qs.is-still .qs__go,.qs.is-still .qs__slab,.qs.is-still .qs__word,.qs.is-still .qs__veil,.qs.is-still .qs__q,.qs.is-still .qs__hint,.qs.is-still .qs__time{transition:none}
 .qs__tip.is-in.is-press,.qs__back.is-press,.qs__hint.is-press,.qs__retry.is-press,.qs__go.is-in.is-press,.qs__go.is-now.is-press{opacity:.6;transition:opacity .08s}

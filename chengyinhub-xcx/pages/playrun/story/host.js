@@ -4,13 +4,14 @@
 //   page.tell(name, payload)  跟总控说话          page.lay()     开局完了，轮到正文（第一次）
 //   page.up()    掷骰的画面在屏上了               page.stuck(do) 开局还没出来就卡住了，do 是那条提示上的按钮
 //   page.restart() 换了一局，从开局重新走
-//   page.paras() page.prior() 现在铺着的正文、前几章   page.chapterId()
+//   page.paras() page.prior() 现在铺着的正文、前几章 [{ id, items }]   page.chapterId()
 //   page.rise()  接下来立起来的是新的一页：标题先到
 //   page.tale({ replace, lines, stand })  讲结局，铺好了叫 stand：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
 //                                 page.finish()  打开原来的记录面板
 //   page.look() 主题   page.kid(sel) 页面上的组件，不给 sel 就是总控，没有是 null   page.pill(min) 听读收成小圆、展开   page.playing() 正文里正开着小游戏
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
 //   page.way(wait) 章底下一章的名字   page.next(from) 进下一章   page.miss(run) page.tellMiss(name) 还差哪一站，都在 way.js
+//   page.home(said, cb)  支线那句写好了：把故事停到那一块，量出它在屏幕上哪里 → cb({x,y,w})       page.still()  减弱动态开着
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
 //   其余 page.share login update leave hint toast：玩家点了哪个就叫哪个
 //   page.again(这一局) 再开一局，回成没成；page.why() 没成的原因；page.visit(state) 这一场换到普通页面演
@@ -31,6 +32,7 @@ const LOOK_MS = 240;                              // 隔这么久看一眼宠物
 
 function createHost({ set, page }) {
   let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, quake = '', ready = false, n = 0, told = false, asking = false, sent = '{}';
+  let veil = false, hold = false, holdT = 0;   // 支线的题开着，故事收起 | 那句话还在往回飞，正文里的先不出
   const ink = createInkMemory(page.who), look = page.look ? page.look() : 'stardust', kid = page.kid || (() => null);
   const swipe = hand.createSwipe(hand.wide), rest = pillRest((min) => { if (kid()) page.pill(min); });
   let font = '', kai = '', spoke = '', watch = 0;
@@ -38,8 +40,8 @@ function createHost({ set, page }) {
   loadFonts(look).then((list) => { font = list.includes('CyMaShan') ? 'CyMaShan' : ''; kai = list.includes('CyWenKai') ? 'CyWenKai' : ''; if (kid() && run) set({ font, kai }); });
 
   function paint() {
-    if (!run || !run.enabled) { set({ mid: null, side: null, end: null, echo: null, way: null }); return; }
-    const paras = page.paras(), inks = ink.all(run), last = place.inksOf(run, inks), sig = JSON.stringify(last);
+    if (!run || !run.enabled) { set({ mid: null, side: null, past: null, end: null, echo: null, way: null }); return; }
+    const paras = page.paras(), prior = page.prior(), inks = ink.all(run), last = place.inksOf(run, inks), sig = JSON.stringify(last);
     if (sig !== sent) { sent = sig; set({ 'page.ending.inks': last, 'page.card.inks': last }); }
     const at = place.midAt(run, paras, page.chapterId(), page.spot());
     if (run.canRoll === 'mid') page.spot(at);   // 掷完还在这里
@@ -49,11 +51,14 @@ function createHost({ set, page }) {
       return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;
     };
     const mid = at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
-    const won = !!mid && mid.state === 'done' && run.mid.ok;
+    // 掷完已经读到后面的章：骰子和支线留在前几章里原来那一段
+    const old = at < 0 ? place.pastAt(run, prior, page.spot()) : null, was = old && draw('mid', old.item.kind === 'text' ? old.item.text : '');
+    const won = [mid, was].some((d) => !!d && d.state === 'done') && run.mid.ok;
+    const own = won && run.side ? Object.assign(place.sideOf(run, side, inks), hold ? { hold } : null) : null;
     const echo = {};
-    paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks); });
+    prior.reduce((a, c) => a.concat(c.items || []), paras).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks); });
     const early = page.miss && page.miss(run);
-    set({ font, kai, seals: sealsOf(run, look, scene), way: page.way ? page.way(!!mid && mid.state !== 'done') : null, mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', '') || (early ? { kind: 'end', text: '', ask: '', state: opening === 'end' ? 'opening' : 'idle', die: null, miss: '', early } : null), echo });
+    set({ font, kai, seals: sealsOf(run, look, scene), way: page.way ? page.way(!!mid && mid.state !== 'done') : null, mid: mid && { at, d: mid }, side: mid && own ? { at, d: own } : null, past: was && { c: old.c, k: old.k, d: was, side: own }, end: draw('end', '') || (early ? { kind: 'end', text: '', ask: '', state: opening === 'end' ? 'opening' : 'idle', die: null, miss: '', early } : null), echo });
   }
 
   /** 宠物的话太长、压到听读那颗了：听读先让开，说完再回来（网页 stage.js:125） */
@@ -70,6 +75,8 @@ function createHost({ set, page }) {
     const was = scene, balled = ball;
     scene = v.scene;
     if (scene !== 'quiz') asking = false;
+    if (scene !== 'quiz' || v.step === 'leave' || v.step === 'back') fold(false);
+    if (scene !== 'quiz' && scene !== 'story') set({ fold: '' });
     step = v.step;
     ball = scene === 'ball' || (scene === 'quiz' && step === 'ball');
     if (balled && !ball) set({ quiet: false });
@@ -82,7 +89,7 @@ function createHost({ set, page }) {
     const tale = scene === 'read' && step === 'text' && !told, up = !flat && down;
     if (first) { ready = true; page.lay(); }
     if (up) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else if (!tale) fall('up'); }
-    set({ veil: VEIL.includes(scene), lock: !READ.includes(scene), scene });
+    set({ veil: veil || VEIL.includes(scene), lock: !READ.includes(scene), scene });
     paint();
     if (balled && !ball) page.tilt();
     listen();
@@ -96,12 +103,13 @@ function createHost({ set, page }) {
     'die-idle': () => { opening = ''; paint(); },
     off: () => page.off(),
     kitaction: (p) => page.quiz('kitaction', p),
-    'question-done': (p) => { ink.put(run, p.stop, p.said); if (p.stop) page.quiz('done', p); else closed(p); paint(); },
+    'question-done': (p) => { ink.put(run, p.stop, p.said); if (p.stop) page.quiz('done', p); else { land(p); closed(p); } paint(); },
+    written: (p) => { if (!asking && scene === 'quiz') { ink.put(run, 0, p.said); paint(); page.home(p.said, (home) => { if (scene === 'quiz' && !asking) page.tell('question-update', { home }); }); } },
     'question-closed': (p) => (p.stop ? page.quiz('close', p) : closed(p)),
     'question-fallback': (p) => (p.stop ? page.quiz('fallback', p) : closed(p)),
     ink: () => { if (asking) page.quiz('ink'); },
     read: (p) => { if (asking) page.quiz('read', p); },
-    up: () => { if (asking) page.quiz('up'); },
+    up: () => { if (asking) page.quiz('up'); else if (scene === 'quiz') { fold(true); set({ veil }); } },
     fallback: () => (asking ? page.quiz('fallback') : page.tell('question-close')),
     quiet: (p) => set({ quiet: !!p.on }),
     shake: () => { quake = quake === 'a' ? 'b' : 'a'; set({ quake }); },
@@ -116,6 +124,13 @@ function createHost({ set, page }) {
     update: () => page.update(),
     leave: () => page.leave(),
   };
+  /** 支线的题画出来了，正文和顶栏淡掉；关掉、飞回来的时候淡回来（网页 kit/core.js open、done、leave） */
+  function fold(on) { if (veil === on) return; veil = on; set({ fold: on ? 'in' : 'out' }); }
+  /** 飞着的是那张成品图，到了才换成正文里的字。没有图、减弱动态就不飞 */
+  function land(p) {
+    clearTimeout(holdT); hold = !!p.image && !page.still();
+    if (hold) holdT = setTimeout(() => { hold = false; paint(); }, 560);
+  }
   function closed({ stop }) { if (stop === 0 && side === 'opening') { side = 'idle'; paint(); } }
 
   return {

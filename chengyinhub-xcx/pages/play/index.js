@@ -2100,7 +2100,7 @@ Page({
     this._storyVel = Math.abs(top - (this._storyTop || 0)) / dt * 16;
     this._storyDir = top >= (this._storyTop || 0) ? 'up' : 'down';
     this._storyTop = top;
-    this._storyAt = now; this._resumeReveal();
+    this._storyAt = now; this._resumeReveal(); if (this._narrHand) this._narrHand();
     if (!this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': true });
     if (this._settleTimer) clearTimeout(this._settleTimer);
     this._settleTimer = setTimeout(() => this._settleStory(), 24);
@@ -2163,7 +2163,7 @@ Page({
           const cy = it.top + it.height / 2 - box.top;
           const inView = that.data.reducedMotion || (it.bottom > box.top + 80 && it.top < box.bottom - 40);
           if (ln.in && !inView && !chapterFull) return { ...ln, in: false, dir: cy < 0 ? 'down' : 'up', d: 0 };   // STORY-FLOW 1211 业主:故事流显形只在第一次读到时播,回滚不重演
-          if (!ln.in && inView) { const d = (order++) * playLook.READ_STAGGER_S; if (chapterFull && ln.fx === 'decode') that._decodeLine(i); if (chapterFull && ln.typedKey) that._markTyped(ln.typedKey); return { ...ln, in: true, dir, d }; }
+          if (chapterFull && !ln.in && inView && that._penBusy && that._penBusy(ln, i, list, box)) return ln; if (!ln.in && inView) { const d = (order++) * playLook.READ_STAGGER_S; if (chapterFull && ln.fx === 'decode') that._decodeLine(i); if (chapterFull && ln.typedKey) that._markTyped(ln.typedKey); return { ...ln, in: true, dir, d }; }
           return ln;
         });
         // 只发显形状态中真正改变的路径,不把文字、图片与玩法配置整表重传。
@@ -2238,7 +2238,7 @@ Page({
   _resumeStory() {
     if (this._chapterReadCursor || !this._isPlayAccountCurrent() || this._resumeTried || this.data.isPreview || this.data.isMock) return;
     this._resumeTried = true; if (this.data.doneCount > 0 && !this.data.allDone) cyToast('从第' + (this.data.doneCount + 1) + '站继续'); // review-1221 P1-2:重进先说从哪一站接着走
-    const saved = storyResume.read(this._runSessionScope());
+    const saved = storyResume.read(this._runSessionScope()); if (this._diceTop(saved)) return;
     const paras = this.data.chapterParas || [];
     const openId = String(saved.openNodeId || '');
     const open = openId && (this.data.nodes || []).find((n) => String(n.nodeId) === openId && !n.done);
@@ -4734,7 +4734,7 @@ Page({
     if (this._storyNarration) return this._storyNarration;
     this._storyNarration = storyNarration.createStoryNarration({
       on: this.data.themeBgmOn !== false, meta: () => storyNarration.narrMeta(this.data),   // 2026-12-14 悬浮窗 / 锁屏:章名、主题名、封面
-      onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); }, onHeld: (h) => { if (!this._playDisposed) this.setData({ 'walkPill.held': h }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
+      onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); }, onPlay: (k) => { if (this._narrFollow) this._narrFollow(k); }, onDry: (k) => { if (this._narrOn) this._narrOn(k); }, onHeld: (h) => { if (!this._playDisposed) this.setData({ 'walkPill.held': h }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
       duck: (on) => {
         this._voiceDucking = on;
         this._duckBgm('storyVoice', on);
@@ -8857,7 +8857,7 @@ Page({
      章末且已读到底 → 进下一章 / 下一站 / 结局(原「继续探索」);否则往下翻大半屏。
      正文里能点的东西(名字、相册、音频、延伸阅读、选项、玩法卡)都是 catchtap,不会连带翻页。 */
   onStoryTap(e) {
-    if (this._quizSkip()) return; if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; } if (this.openHeroPic && this.openHeroPic(e)) return;   // proto-1208 点在章节图上 = 看大图,不翻页
+    if (this._quizSkip() || (this.data.dice.on && this.openHeroPic(e))) return; if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; } if (this.openHeroPic && this.openHeroPic(e)) return;   // proto-1208 点在章节图上 = 看大图,不翻页
     if (this.data.advancedPlay.show && this.data.playKit.kit && this.data.playKit.readyForBase) { this.continueStoryGame(); return; }
     const endReady = !(this.data.dice || {}).way && storyEndReady(this.data.chapterParas);
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {

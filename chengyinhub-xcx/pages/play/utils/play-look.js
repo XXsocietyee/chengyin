@@ -310,6 +310,7 @@ function methods() {
     onHeroPicLoad() {
       const box = this.data.heroBox || {};
       if (!box.show || box.on) return;
+      if (this._heroGrow && this._heroGrow(this._heroFrom)) return;
       const from = this._heroFrom, still = !!this.data.reducedMotion || !from || !from.width || typeof this.animate !== 'function' || this.renderer === 'skyline' || typeof wx === 'undefined' || !wx.createSelectorQuery;
       if (still) { this.setData({ 'heroBox.on': true }); return; }
       wx.createSelectorQuery().select('.lbx__img').boundingClientRect().exec((res) => {
@@ -412,6 +413,7 @@ function methods() {
       this._tapSettledAt = busy && !this.data.readSkip ? Date.now() : 0;
       this._settleDecode();
       if (!this.data.readSkip) this.setData({ readSkip: true });
+      if (this._penT) this._penSkip();   // 掷骰纸本:等着写的几段也一起出来
     },
     _resumeReveal() {
       if (this.data.readSkip) this.setData({ readSkip: false });

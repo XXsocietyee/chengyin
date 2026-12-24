@@ -54,13 +54,14 @@ function methods(req, tools) {
     clearTimeout(this._diceTryT); this._diceTrying = false
     try {
       this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }))
+      kit.reading.into(this)
       this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
       this._diceLook.laid()
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       if (['gate', 'read'].includes(this.data.order)) this._dice.laid()   // 正文已经铺着了
       const put = (p) => { if (this.data.dice.on && !this._playDisposed) this._diceSet(p) }
-      this._diceTop = diceBar.create(this, put)
+      this._diceHead = diceBar.create(this, put)
       this._dicePet = dicePet.create(this, put, Promise.resolve(kit.petKit))
     } catch (e) { this._diceFail(true); return }
     this._plainStop()
@@ -135,13 +136,15 @@ function methods(req, tools) {
       playing: () => { const p = this.data; return !!((p.playKit || {}).kit || (p.playKit || {}).show || (p.advancedPlay || {}).show || p.storyMap) },
       petClose: () => this._dicePet && this._dicePet.close(),
       paras: () => this.data.chapterParas || [],
-      prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
+      prior: () => this.data.chapterPrior || [],
       chapterId: () => (this.data.chapter || {}).id,
       who: () => { const user = this._boundPlayOwner(); return user && user === this._playMember() ? { user, topic: this.data.topicId } : null },
       spot: (at) => this._diceSpot(at),
       tale: (o) => this._diceTale(o),
       ending: () => (this.data.dice.page || {}).ending || {},
       finish: () => this._diceFinish(),
+      home: (said, cb) => this._sideHome(said, cb),
+      still: () => !!this.data.reducedMotion,
       tilt: () => this._tiltStart(),
       way: (wait) => this._way(wait), next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js
       off: () => this._diceOff(),
@@ -259,7 +262,7 @@ function methods(req, tools) {
   /** 宠物和顶栏收走，屏上留着的也清掉 */
   _dicePetOff() {
     if (!this._dicePet) return
-    this._dicePet.free(); this._diceTop.free(); this._dicePet = this._diceTop = null
+    this._dicePet.free(); this._diceHead.free(); this._dicePet = this._diceHead = null
     if (this.data.dice.on && !this._playDisposed) this._diceSet({ who: '', name: '', face: '', hud: '', bar: '', backFx: '', shade: '', ghost: '', fade: '', soft: '', at: 0, got: null })
   },
   // 倒下、立起：WebView 由 page-fall.wxs 画，Skyline 走共享变量
@@ -279,7 +282,7 @@ function methods(req, tools) {
   },
   onPageFall() {},
   onDiceRun(e) { if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run) },
-  onDiceView(e) { if (this._dice) { this._dice.view(e.detail); this._quizAgain() } if (this._dicePet) { this._diceTop.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view() },
+  onDiceView(e) { if (this._dice) { this._dice.view(e.detail); this._quizAgain() } if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view() },
   onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload); if (this._dicePet) this._dicePet.page(e.detail.type, e.detail.payload) },
   /** 手指（touchstart / touchend）和顶栏上的几颗：open 进宠物模式、close 回故事、bag 背包 */
   onDicePet(e) {

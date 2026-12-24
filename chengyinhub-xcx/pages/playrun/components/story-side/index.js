@@ -120,6 +120,8 @@ Component({
         this.fireAct('next', { kind, from });
       }).exec();
     },
+    /** 写的那句在屏幕上哪里；还没有就是 null */
+    where() { const c = this.selectComponent('.sd__echo'); return c ? c.where() : Promise.resolve(null); },
     told() { if (this._told) return; this._told = true; this.fireDone(); },
   },
 });
