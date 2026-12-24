@@ -1,6 +1,7 @@
 package com.chengyinhub.business.dicerun.regress;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import com.chengyinhub.web.controller.api.ApiAdvancedPlayController;
 import com.chengyinhub.web.controller.api.ApiPlayCheckController;
@@ -58,7 +59,10 @@ class FullThemeTest {
                 round++;
                 playing = false;
                 stage.inside(() -> {
-                    try { run(); } catch (Exception | AssertionError stop) { refused.add("第 " + round + " 局断在 " + where + ":" + stop); }   // 断了也把前面对出来的列全
+                    try { run(); } catch (Exception | AssertionError stop) {
+                        if (!playing) throw stop;   // 主题没存成、没发成,后面都是空的,对下去没有意义
+                        refused.add("第 " + round + " 局断在 " + where + ":" + stop);   // 玩到一半断了,前面对出来的照列
+                    }
                     return null;
                 });
             }
@@ -99,6 +103,7 @@ class FullThemeTest {
     // ---------- 作者 ----------
     private void write() throws Exception {
         stage.login(AUTHOR);
+        int before = refused.size();
         ObjectNode topic = OldTheme.JSON.createObjectNode().put("saveDraft", 1).put("publishMode", "simple").put("productType", 1)
                 .put("startDate", "2026-12-19 00:00:00").put("endDate", "2026-12-31 00:00:00").put("selfPlay", 1).put("selfPlayPrice", 0).put("routeMode", "LINEAR");
         topic.setAll((ObjectNode) full.path("topic").deepCopy());
@@ -117,6 +122,7 @@ class FullThemeTest {
             list.add(c);
         }
         topicId = data(post("保存草稿", ApiTopicController.class, "/api/topic/v2/create", topic)).path("topicId").asLong();
+        went(before);
         for (JsonNode key : full.path("keys")) {
             stage.db.insert("theme_state_key", OldTheme.row("topic_id", topicId, "state_key", key.path("key").asText(), "key_type", key.path("type").asText(),
                     "scope", "run", "label", key.path("label").asText()));
@@ -140,11 +146,18 @@ class FullThemeTest {
         for (JsonNode end : story.path("ending").path("endings")) ((ObjectNode) end).put("chapterId", chapters.get(end.path("chapterId").asText().substring(1)));
         topic.put("id", topicId).put("configVersion", saved.path("topic").path("configVersion").asLong()).put("journeyRules", rules.toString()).put("journeyStory", story.toString());
         post("再存一次", ApiTopicController.class, "/api/topic/v2/update", topic);
+        went(before);
         JsonNode again = data(form("编辑页再读回", ApiTopicController.class, "POST", "/api/topic/edit-detail", "id", topicId));
         kept("编辑页", again, rules, story);
         post("原样再存一次", ApiTopicController.class, "/api/topic/v2/update", topic.put("configVersion", again.path("topic").path("configVersion").asLong()));
         form("发布", ApiTopicController.class, "POST", "/api/topic/publish-draft", "id", topicId);
+        went(before);
         kept("发布以后", data(form("发布以后读回", ApiTopicController.class, "POST", "/api/topic/edit-detail", "id", topicId)), rules, story);
+    }
+
+    /** 存或者发被拒了就停在这里,只报后端那一句;已经对出来的栏附在后面。 */
+    private void went(int before) {
+        if (refused.size() > before) fail(refused.get(before) + (lost.isEmpty() ? "" : "\n之前对出来 " + lost.size() + " 栏:" + lost));
     }
 
     /** 这一站要不要到场;不用到场的不许带坐标。 */
