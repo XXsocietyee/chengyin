@@ -3,12 +3,12 @@
 ```xml
 <run-stage id="stage" look="{{look}}" pal="{{pal}}" pet="{{petPicked}}" page="{{stagePage}}" bind:run="onRun" bind:view="onStageView" bind:page="onStagePage" />
 ```
-进到开了掷骰的主题才挂。挂好以后 `selectComponent('#stage').start({ send, topicId, activityId, sessionId })`，`send(url, method, data)` 用故事页现有的请求函数。结局正文讲到一半退出的，重进时多传 `taleDone: false`，先走 `read`，页面讲完照旧说 `ending-bottom`；讲完了传 `true`，不传等于讲完。离开页面自己收。`stop()` 提前收，换一局再 `start` 一次。
+进到开了掷骰的主题才挂。挂好以后 `selectComponent('#stage').start({ send, topicId, activityId, sessionId })`，`send(url, method, data)` 用故事页现有的请求函数。结局正文讲到一半退出的，重进时多传 `taleDone: false`，先走 `read`，页面讲完照旧说 `ending-bottom`；讲完了传 `true`，不传等于讲完。`passport: true`：结局讲完接着演护照；看过一次的不传，照旧是纪念卡。离开页面自己收。`stop()` 提前收，换一局再 `start` 一次。
 
 ## 它说的
 - `run {run}`：故事页该显示的那一份。掷骰演完才给，正文不会提前露出点数。`story-die`、`story-side`、三项数值都用它。
 - `view {scene, step, kind, focus, canvas, pet}`：
-  - `scene`：`boot` 读取中、`off` 不掷骰、`open` 开局、`points` 分点、`story` 看故事、`duel` 掷骰、`ball` 恢复球、`quiz` 做题、`pet` 宠物模式、`ending`、`read` 结局正文、`card` 纪念卡。不是 `story`、`read`、`off` 时锁住滚动。
+  - `scene`：`boot` 读取中、`off` 不掷骰、`open` 开局、`points` 分点、`story` 看故事、`duel` 掷骰、`ball` 恢复球、`quiz` 做题、`pet` 宠物模式、`ending`、`read` 结局正文、`passport` 护照、`card` 纪念卡。不是 `story`、`read`、`off` 时锁住滚动。
   - `focus`：现在该动的是谁。`stop` 去下一站、`mid-die` / `end-die` 正文里那颗骰子、`side` 支线、`ending-text` 往下看结局、`memento` 收下纪念，这几样在故事页上，照它把那一个做成最显眼的。其余在总控里：`die points clue ask ball question pet card notice still`；`wait` 等服务器，`watch` 看着就行。
   - `canvas`：总控已经占了几块画布。是 2 的时候故事页别再开。
 - `page {type, payload}`：
@@ -22,6 +22,8 @@
 | `quiet {on}` | 恢复球进出，正文退下去 / 回来 |
 | `shake` | 不在题里的时候掉了心：故事那一页抖 300 毫秒。题里的抖总控自己做 |
 | `drift` `overflow {text}` | 照 `story-ending/HOOK.md` |
+| `tale-done` | 结局讲完、点了收下，还有护照要演：照 `play-order.js` 的 `AFTER` 往下走，轮到护照了 `tell('passport')` |
+| `passport-done` | 护照演完，停在票夹那一格 |
 | `share {path}` `share-failed` `again` `record` | 照 `run-card/HOOK.md` |
 | `pet.take` `pet.story` `pet-done {anchor, snack}` | 照 `run-pet-mode/HOOK.md` |
 | `login` `update` `leave` | 重新登录、更新小程序、返回 |
@@ -45,6 +47,7 @@
 | `pet-open` | 从别处进宠物模式 |
 | `ending-bottom` | `focus` 是 `ending-text` 时，原结局滑到底 |
 | `memento` | 故事页上点了收下 |
+| `passport` | 轮到护照了（路线图收掉以后）。没有护照可演就进纪念卡 |
 | `back` | 玩家按了返回（左上角、左边缘侧滑、安卓返回键同一个出口）。开局、分点、掷骰、恢复球、宠物、结尾、纪念卡都认；题由故事页自己收：组件的 `data.back` 变成 `true`、`view` 的 `step` 变成 `leave`，600 毫秒后落回 `story` 停着，不自己再开；掷出去的照算。在故事里不归它管 |
 
 ## `remote`：这一页拿不到画布
@@ -58,7 +61,20 @@
 ## `page` 属性（故事页的资料，都可以不给）
 `petMode` 只用给 `way`：`{m, m0, arrived, turn}`，还有几米、到没到；不给就当到了。立着什么、玩哪个，总控自己从 `run.leg` 取。
 
+`passport`：`{ play: {topicName, nodes}, ticket }`，走过的站和回来那张票上的字。结局最后一屏的字停住了就拿它在底下备护照（`wait: true`），轮到了才放开，所以开局就要给齐，别等点了收下再给。
 `{ ending, card, petMode, petAt, icons, ball }`：分别并进 `story-ending` 的 `page`、`run-card` / `run-pet-mode` / `run-pet` 的 `data`、`run-duel` 的 `data.icons`、`run-ball` 的 `data`。三颗骰子、编号、日期、写过的话不用给，从 `run` 取。
+
+## 等服务器的样子：子组件的 `waiting(op, state, no)`
+掷、分点、恢复球的请求由总控发，等着的样子归各组件画。组件有 `waiting` 方法就会被叫，没有照旧：
+| 谁 | `op` |
+|---|---|
+| `run-duel` | `start` `roll` `reroll` `accept` |
+| `run-points` | `points` |
+| `run-ball` | `heal` |
+- `state`：`''` 平时、`'wait'` 0.6 秒还没回、`'again'` 没成或 8 秒没回，那颗按钮的字换成「再试一次」。照 `cy-btn` 的 `act` 画，不改大小。
+- `no`：`true` 是等着的时候又点了，轻轻晃一下，300 毫秒后变回 `false`。震动总控已经给了。
+- 不用自己拦连点：一模一样的一步还在路上，总控不会再发。
+总控自己的 `data.act[op]` 是同一份。提示条没了，`'again'` 也跟着收。
 
 ## 换掉替身
 - 十个都是真组件了。测试里要替身用 `test/stand-in.js`，不进包。

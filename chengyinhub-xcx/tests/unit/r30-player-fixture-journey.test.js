@@ -92,7 +92,7 @@ function fixture(image = 'https://assets.example.test/original-question.jpg') {
   }
   return { page, requests, pending, previews, storage, scope, route, snapshots,
     reviseLive() { revised = true; },
-    async enter() { const p = page(); p.loadData(true); await tick(); assert.equal(p._loadCommitted, true); return p; },
+    async enter(clock) { const p = page(); p.loadData(true); await tick(); assert.equal(p._loadCommitted, true); if (clock) for (let i = 0; i < 6; i++) { clock.tick(600); await tick(); } return p; },   // clock:历史往后放 0.6 秒才发(net-lane.js),把时间拨过去
     async accept() {
       assert.equal(pending.length, 1, 'only one transport write while the answer is in flight');
       const request = pending.shift(); phase++;
@@ -158,7 +158,7 @@ test('synthetic two-chapter journey: fresh choice, duplicate guard, saved resume
   assert.equal(storyResume.read(f.scope).trails['101'], true);
   const saved = storyResume.read(f.scope);
   f.reviseLive();
-  p = await f.enter();
+  p = await f.enter(t.mock.timers);
   p.continueChapterGate();
   assert.equal(p.data.chapter.id, 202);
   assert.equal(p.data.chapterGameAnchor, 'chapter-game-22');
@@ -184,7 +184,7 @@ test('synthetic two-chapter journey: fresh choice, duplicate guard, saved resume
   assert.equal(p.data.doneCount, 2);
   const writes = () => f.requests.filter(r => r.method === 'POST');
   assert.equal(writes().length, 2);
-  p = await f.enter();
+  p = await f.enter(t.mock.timers);
   assert.equal(p.data.allDone, true);
   assert.equal(p.finishEntries, 1, 'completion reentry goes to the existing finish entry');
   assert.equal(p.data.nextNode, null);

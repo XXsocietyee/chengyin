@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const questo = require('../../pages/playkit/utils/playkit-questo.js');
+const questo = require('../../pages/play/utils/playkit-questo.js');
 const view = require('../../pages/play/utils/playkit-view.js');
 const vocabulary = require('../../pages/publish/utils/publish/story-vocabulary.js');
 const route = require('../../pages/publish/utils/publish/topic-route-graph.js');

@@ -1,5 +1,5 @@
 'use strict'
-// 真的故事页 + 真的总控 + 真的结局和纪念卡，对着合同的假服务器走。题的外壳还没换成真的，「写完」由这里照它的事件发
+// 真的故事页 + 真的总控 + 真的结局，对着合同的假服务器走。题的外壳还没换成真的，「写完」由这里照它的事件发
 const test = require('node:test'), assert = require('node:assert/strict')
 const kit = require('../story-page/kit.js'), { sleep } = kit, { KEY } = require('../../../pages/playrun/story/ink-memory.js')
 const LAST = { text: '把门留着，等她自己来拿', fs: 28, lines: ['把门留着，', '等她自己来拿'], dwell: '1190011900', after: [] }
@@ -19,7 +19,7 @@ async function roll(w, kind) { w.page.onDiceAct({ detail: { type: 'open-roll', p
 const turn = async (w, i) => { const p = w.page; p.setData({ chapter: p._chapterFromCard(p.data.chapterCards[i]) }, () => p.openChapterFull()); await sleep(120) }
 const wrote = (w, said) => w.stage.c.onDone({ currentTarget: { dataset: { part: 'q-shell' } }, detail: { kind: 'story', image: '', said: [said] } })
 
-test('写过的话：回声、支线、结局、纪念卡同一份笔迹；关掉重进还在；别人看不到', async (t) => {
+test('写过的话：回声、支线、结局同一份笔迹；关掉重进还在；别人看不到', async (t) => {
   const a = await open({ rolls: [15, 19, 18] }); t.after(() => a.close()); const log = spy()
   await opening(a); await to(a, (r) => r.canRoll === 'mid'); await roll(a, 'mid'); await a.until(() => a.scene === 'story', '回故事')
   a.page.onDiceAct({ detail: { type: 'open-question', payload: { where: 'side' } } }); await a.until(() => a.scene === 'quiz', '支线题'); await a.tap('q-shell'); await a.until(() => a.run.side.done, '交上')
@@ -36,13 +36,12 @@ test('写过的话：回声、支线、结局、纪念卡同一份笔迹；关�
   const keep = global.wx.getStorageSync(KEY), d = await open({ user: a.user, done: a.done }); t.after(() => d.close()); global.wx.setStorageSync(KEY, keep); d.app.getUserID = () => 2; d.page._playOwner = '2'
   await d.enter(); await d.until(() => d.page.data.chapterParas.length, '正文'); await d.until(() => d.scene === 'story', '接着上次'); await turn(d, 3); const q = dice(d).echo[9008].said[0]; assert.equal(q.text, LAST.text); assert.equal(q.dwell, undefined); d.close()
 
-  // 同一个人关掉重进：掷结尾，看结局和纪念卡
+  // 同一个人关掉重进：掷结尾，看结局
   const b = await open({ user: a.user, done: a.done, rolls: [18] }); t.after(() => b.close()); global.wx.setStorageSync(KEY, keep)
   await b.enter(); await b.until(() => b.scene === 'story', '接着上次'); await turn(b, Math.ceil(b.run.place.afterStop / 2) - 1); assert.equal(dice(b).side.d.said[0].dwell, SIDE.dwell); await turn(b, 3); assert.equal(dice(b).echo[9008].said[0].dwell, LAST.dwell)
   await roll(b, 'end'); await b.until(() => b.scene === 'ending' && b.stage.c.kids['story-ending'], '那句话')
   const e = b.stage.c.kids['story-ending']; assert.equal(e._m.said.text, LAST.text); assert.equal(e._m.said.dwell, LAST.dwell)
-  await b.tap('story-ending'); await b.until(() => b.scene === 'ending' && (b.stage.c.data.d['story-ending'] || {}).part === 'last', '最后一屏'); await b.tap('story-ending'); await b.until(() => b.scene === 'card' && b.stage.c.kids['run-card'], '纪念卡')
-  const c = b.stage.c.kids['run-card']._d; assert.equal(c.said.dwell, LAST.dwell); assert.deepEqual(c.said.lines, LAST.lines); assert.equal(c.sideSaid.dwell, SIDE.dwell); b.close()
+  await b.tap('story-ending'); await b.until(() => b.scene === 'ending' && (b.stage.c.data.d['story-ending'] || {}).part === 'last', '最后一屏'); await b.tap('story-ending'); await b.until(() => b.scene === 'passport', '护照'); b.close()
 })
 
 test('没有掷骰的主题：不读不写这份存储，页面数据一个字段都不多', async (t) => {

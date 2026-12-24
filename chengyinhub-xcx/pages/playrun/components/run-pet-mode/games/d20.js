@@ -5,13 +5,13 @@ module.exports = K.define('d20', {
   pu: 3.5,
   init(s, leg) { const D = K.C.distRow(s.cam, .8); K.place(s, 27, 1.6, .92); K.side(s, D + 1.5); Object.assign(s, { D, dx: s.pet.x * -.28, need: K.clamp(leg.dc || [8, 11, 14][s.lv], 2, 20), die: { n: 20, k: 0, t0: 0, on: 0 }, st: 'wait' }); K.hop(s, 1); },
   on: {
-    done(s) { const n = s.die.n, ok = n >= s.need; s.die.on = 0; s.st = 'show'; K.act(s, ok ? 'cheer' : 'sad', 1500); if (ok) K.hop(s, 2); K.tone(s, ok ? 700 : 200, .3, .16); K.buzz(s, n === 20 ? 'crit' : ok ? 'hit' : 'stomp'); K.shock(s); K.later(s, 1500, 'fin'); },
+    done(s) { const n = s.die.n, ok = n >= s.need; s.die.on = 0; s.st = 'show'; K.act(s, ok ? 'cheer' : 'sad'); if (ok) K.hop(s, 2); K.tone(s, ok ? 700 : 200, .3, .16); K.buzz(s, n === 20 ? 'crit' : ok ? 'hit' : 'stomp'); K.shock(s); K.later(s, 1500, 'fin'); },
     fin(s) { K.end(s, s.die.n >= s.need, { n: s.die.n }); }
   },
   input(s, ev) {   // 按按钮，或者直接点骰子
     if (ev.type === 'land' && s.die.on) { s.die.on = 0; s.tm = s.tm.filter(q => q.name !== 'done'); K.later(s, 0, 'done'); return; }
     if (s.st !== 'wait') return; const p = K.C.px(s.cam, s.D, s.dx, R * .8); if (ev.type !== 'btn' && !(ev.type === 'down' && Math.hypot(ev.x - p.x, ev.y - p.y) < 80)) return;
-    s.st = 'roll'; K.act(s, 'sniff', 1500); K.buzz(s, 'tick'); s.die = { n: 1 + Math.floor(K.rnd(s) * 20), k: s.die.k + 1, t0: s.t, on: 1 }; K.later(s, WAIT, 'done');
+    s.st = 'roll'; K.act(s, 'sniff'); K.buzz(s, 'tick'); s.die = { n: 1 + Math.floor(K.rnd(s) * 20), k: s.die.k + 1, t0: s.t, on: 1 }; K.later(s, WAIT, 'done');
   },
   step() {},
   view(s) {

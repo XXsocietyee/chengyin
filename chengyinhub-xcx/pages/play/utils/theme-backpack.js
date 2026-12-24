@@ -27,6 +27,7 @@ const { itemArtFor } = require('./item-art.js');
 const { evidenceCards } = require('./evidence-cards.js');
 const toast = require('../../../utils/toast.js');
 const { haptic } = require('../../../utils/motion.js');
+const tap = require('./tap.js');
 const gameplay = require('./theme-gameplay.js');
 const rewards = require('./theme-rewards.js');
 const trade = require('./theme-trade.js');
@@ -147,7 +148,7 @@ function methods(req) {
         if (same) this._showGains(gainCards(prev, next));
       }
       this.setData({ bagRunOn: on, evidenceCount: on ? this._bagRun.panel.photos(run, this.data.nodes).length : evidenceCards(this.data.nodes).length });
-      if (!job) return;
+      if (!job || (was && run === was.run)) return;   // 手里这一份重排的,不算回来了
       this._freeBagJob();
       if (on && job.operation !== 'RECEIVE' && !this.data.themeBag.items.some(i => i.id === job.id)) bagFeedback(job.operation, { items: [job] }, job.id, this.data.reducedMotion);
     },
@@ -267,7 +268,7 @@ function methods(req) {
     },
     _applyThemeView(view, quiet) {
       this._themeRaw = view;
-      if (this._bagRun) view = Object.assign({}, view, { awaitingChallenge: false, zeroHp: null });   // 掷骰局归零只有恢复球
+      if (this._bagRun) view = Object.assign({}, view, { hpName: this._bagRun.panel.nameOf('hp', { hp: view.hpName }), awaitingChallenge: false, zeroHp: null });   // 掷骰局归零只有恢复球；没起名字的叫 HP，费用、效果那些字一起换
       const previous = this.data.themeBag;
       if (previous.sessionId === view.sessionId) { const ids = new Set((previous.events || []).map(e => e.id)); const added = (view.events || []).find(e => !ids.has(e.id)); if (added) toast(added.name || '获得新线索'); }
       const bare = present(view, this.data.nodes), next = this._bagRun ? this._bagView(bare) : bare;
@@ -342,12 +343,14 @@ function methods(req) {
     },
     _stopThemePoll() { if (this._themeTimer) clearInterval(this._themeTimer); this._themeTimer = null; },
     refreshThemeBackpack() {
+      const later = this._themeWait ? 2 : 0; this._themeWait = false;   // 进页那一次往后放(net-lane.js);别处来要就马上发
       if (this.data.isMock || this.data.isPreview) return Promise.resolve(false);
       if (this.data.themeBag.scope === 'TEAM') return this._loadPlayerGameModule();
       if (!this.data.topicId) return Promise.resolve(false);
-      if (this._themeLoading) return this._themeLoading;
+      if (this._themeLoading && (later || !this._themeLate)) return this._themeLoading;
+      this._themeLate = !!later;
       const epoch = this._themeEpoch || 0;
-      const loading = req('/api/play/theme/state', 'GET', Object.assign({ topicId: this.data.topicId }, this._sessionParams()), null, true).then(res => {
+      const loading = req('/api/play/theme/state', 'GET', Object.assign({ topicId: this.data.topicId }, this._sessionParams()), null, true, later).then(res => {
         if (epoch !== (this._themeEpoch || 0)) return false;
         if (res.code == 200 && res.data) {
           if (this.data.themeBag.scope === 'TEAM') return false;
@@ -590,8 +593,8 @@ function methods(req) {
       const sheet = this.data.themeRewardPreview;
       if (!sheet || sheet.loading || sheet.error || !sheet.pack || sheet.pack.overflow || this._themeSending) return Promise.resolve(false);
       this._themeCommandError = '';
-      return this._themeGameplayCommand({ ...sheet.input, previewVersion: sheet.pack.previewVersion,
-        expectedVersion: sheet.basis.version, expectedRevision: sheet.basis.revision, authorityEpoch: sheet.basis.authorityEpoch }).then(ok => {
+      return tap.wait(this, 'claim', this._themeGameplayCommand({ ...sheet.input, previewVersion: sheet.pack.previewVersion,
+        expectedVersion: sheet.basis.version, expectedRevision: sheet.basis.revision, authorityEpoch: sheet.basis.authorityEpoch })).then(ok => {
         if (ok) this.closeThemeRewardPreview();
         else if (!this.data.themeBagUnknown && /预览.*过期|本局已更新|REVISION|STALE/.test(this._themeCommandError || '')) {
           return this._readThemeRewardPreview(sheet.input).then(loaded => {
@@ -622,7 +625,7 @@ function methods(req) {
     confirmThemePendingClaim() {
       const sheet = this.data.themePendingClaim;
       if (!sheet || sheet.invalid || this._themeSending) return Promise.resolve(false);
-      return this._themeCommand('RECEIVE', sheet.source, rewards.selection(sheet.owned)).then(ok => {
+      return tap.wait(this, 'claim', this._themeCommand('RECEIVE', sheet.source, rewards.selection(sheet.owned))).then(ok => {
         if (ok) this.setData({ themePendingClaim: null });
         else this.setData({ 'themePendingClaim.error': this.data.themeBagError || '领取失败，请确认库存后重试' });
         return ok;

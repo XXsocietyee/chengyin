@@ -10,7 +10,14 @@ const ROOT = path.resolve(__dirname, '../..');
 const app = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
 const roots = (app.subPackages || app.subpackages || []).map((s) => s.root.replace(/\/$/, ''));
 
-test('各分包 shared/ 里同名副本逐字一致', () => {
+// 减包 size-h(2026-12-24):登记在 shared-copies.json 里「只留用到的部分」的那几份,比「由规范源重新生成一遍」;
+// 规范源必须是同名的另一份 shared/ 副本。没登记裁剪的照旧逐字比。
+const manifest = require('../../scripts/shared-copies.json');
+const gen = require('../../scripts/gen-shared-copies.js');
+const TRIMMED = new Map(manifest.families.flatMap((f) => Object.entries(f.trim || {}).flatMap(([dir, rules]) => Object.keys(rules)
+  .map((file) => [path.posix.join(dir, file), path.posix.join(f.source, file)]))));
+
+test('各分包 shared/ 里同名副本逐字一致;裁过的那几份由规范源生成', () => {
   const groups = new Map();
   for (const r of roots) {
     const base = path.join(ROOT, r, 'shared');
@@ -29,8 +36,15 @@ test('各分包 shared/ 里同名副本逐字一致', () => {
   const drift = [];
   for (const [key, list] of groups) {
     const norm = (p) => fs.readFileSync(p, 'utf8').replace(/require\('[^']*'\)/g, "require('…')").replace(/@import\s+'[^']*'/g, "@import '…'");
-    const first = norm(list[0]);
-    for (const p of list.slice(1)) if (norm(p) !== first) drift.push(key + ' ≠ ' + path.relative(ROOT, p));
+    const rel = (p) => path.relative(ROOT, p).split(path.sep).join('/');
+    for (const p of list.filter((x) => TRIMMED.has(rel(x)))) {
+      const source = TRIMMED.get(rel(p));
+      assert.ok(list.some((x) => rel(x) === source) && !TRIMMED.has(source), rel(p) + ' 的规范源要是没裁过的同名副本');
+      if (fs.readFileSync(p, 'utf8') !== gen.expectedCopy(rel(p), source)) drift.push(key + ' ≠ ' + rel(p));
+    }
+    const full = list.filter((x) => !TRIMMED.has(rel(x)));
+    const first = norm(full[0]);
+    for (const p of full.slice(1)) if (norm(p) !== first) drift.push(key + ' ≠ ' + path.relative(ROOT, p));
   }
   assert.deepEqual(drift, [], '副本分叉了:改一份就同步改全部');
 });

@@ -18,7 +18,7 @@ const PICA = [['aP', 3], ['aU', 2]]
  * o.die = [{ src, box: {d, x, y, w, h}, uv: [左, 上, 右, 下], win }]，远的在前，见 star-die.js。没有就不画骰子。
  */
 async function back(o) {
-  const { gl, w: W, h: H, buddy, die } = o, rest = o.rest || (() => Promise.resolve()), G = kit(gl, ['OES_standard_derivatives'])
+  const { gl, w: W, h: H, buddy, die } = o, rest = o.rest || (() => Promise.resolve()), G = kit(gl)
   try {
     const at = L.place(W, H, o.at), { F, PF, PX, HZ, CY } = at, CW = gl.drawingBufferWidth, CH = gl.drawingBufferHeight
     const P = { land: G.program(S.LAND), dot: G.program(S.DOT), pic: G.program(S.PIC), veil: G.program(S.VEIL) }, D = dashes(G, W, H, 760), dyn = G.buffer()

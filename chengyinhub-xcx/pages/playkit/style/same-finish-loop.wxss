@@ -1,0 +1,24 @@
+/* finish-loop、hangman、objectcard、play-report、team-social、timewindow 这几个组件之间一字不差的样式，只留这一份；类名各归各的组件，互相碰不到。
+ * 排在组件自己的样式前面，次序由 scripts/wxss-merge-check.js 核对。 */
+.fl__row, .fl__end, .ts-m, .ts-n, .ts-row, .hm__board, .hm__how, .hm__res, .rpw__hd, .rpw__x, .oc__live--off, .oc__row, .oc__dot, .tw__head, .tw__badge { display: flex; align-items: center; }
+.fl__k, .fl__t, .ts-chip, .ts-n__t, .ts-num, .ts-res, .rpw__t, .oc__title { color: var(--cy-color-text-primary); }
+.fl__k, .fl__t, .ts-n__t, .ts-res, .hm__sep, .hm__pass, .hm__how-body, .hm__again, .tw__window, .tw__after { font-size: var(--cy-type-body); }
+.ts-own, .ts-s, .ts-num__u, .ts-h, .hm__how-body, .tw__after { color: var(--cy-color-text-secondary); }
+.fl__n, .fl__p, .fl__copy, .ts-chip, .ts-own, .ts-s, .ts-num__u, .ts-x, .ts-meta { font-size: var(--cy-type-caption); }
+.ts-n__t, .ts-s, .oc__v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-dot, .hm__stage, .hm__how-body, .hm__q, .rpw__panel, .rp__row, .rp__note, .oc__live--off { box-sizing: border-box; }
+.fl__row, .fl__end, .ts-row, .rpw__hd { justify-content: space-between; }
+.fl__k, .ts-chip--hot, .ts-num, .ts-h, .ts-opt--on, .ts-res, .hm__q, .rpw__t, .tw__window { font-weight: 700; }
+.fl__n, .fl__p, .ts-x, .ts-meta { color: var(--cy-color-text-tertiary); }
+.hm__how, .rp__ft { flex-direction: column; gap: var(--cy-space-2); }
+.rpw, .rpw__mask, .oc__dim, .oc__sheet { left: 0; right: 0; bottom: 0; }
+.hm__stage, .hm__board, .hm__again, .oc__live--off, .tw__badge { justify-content: center; }
+.ts-mt, .oc__bar-cell, .tw__headcopy { flex: 1; min-width: 0; }
+.ts-av, .ts-av__i, .rpw__x { width: 88rpx; height: 88rpx; }
+.fl__row, .rpw__hd { margin-bottom: var(--cy-space-2); }
+.fl__cells, .ts-bar, .hm__stage, .oc__bar--one, .oc__ai, .oc__round, .tw__count { display: flex; }
+.ts-res, .hm__again { margin-top: var(--cy-space-2); }
+.hm__q, .oc__title { font-size: var(--cy-type-sheet-title); }
+.ts-meta, .tw__window { margin-top: var(--cy-space-1); }
+.hm--reduced .hm__res, .oc--reduced .oc__dim { transition: none; }
+.ts-chip, .tw__badge { border-radius: var(--cy-radius-pill); }

@@ -1,3 +1,4 @@
+// 按 pages/merchant/shared/utils 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
 /**
  * 资料/形象审核回执文案(W10b #25)· 只把后端回执翻成一句话,不自己推断状态。
  *
@@ -22,18 +23,4 @@ function memberAvatarText(receipt) {
   }
   return '';
 }
-
-/** 门店 AI 形象:人设审核 + 玩家此刻能否看到 + 形象图复核,分开说,互不推断。 */
-function merchantNpcText(receipt) {
-  if (!receipt || receipt.hasProfile !== true) return '';
-  var parts = [];
-  if (receipt.review === 'PENDING') parts.push('审核通过前玩家看不到这个形象');
-  else if (receipt.review === 'REJECTED') parts.push('未通过审核，玩家看不到这个形象');
-  else if (receipt.review === 'APPROVED') parts.push(receipt.playerVisible === true ? '玩家现在能看到这个形象' : '形象已过审，但当前未启用');
-  if (receipt.avatarReview === 'PENDING') parts.push('形象图片安全复核中');
-  else if (receipt.avatarReview === 'REJECTED') parts.push('形象图片未通过安全复核，请换一张');
-  else if (receipt.avatarReview === 'APPROVED') parts.push('形象图片已通过安全复核');
-  return parts.join('；');
-}
-
-module.exports = { memberAvatarText: memberAvatarText, merchantNpcText: merchantNpcText };
+module.exports = { memberAvatarText: memberAvatarText };

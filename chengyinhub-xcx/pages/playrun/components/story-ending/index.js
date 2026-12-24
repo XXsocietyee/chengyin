@@ -1,4 +1,4 @@
-// 结局：先把玩家写过的最后一句单独还给他，再给结局最后几行、结尾那颗骰子、收下纪念。只接线，算法都在 model / flow / draw。
+// 结局：先把玩家写过的最后一句单独还给他，再给结局最后几行、结尾那颗骰子、收下护照。只接线，算法都在 model / flow / draw。
 const model = require('./model.js');
 const flow = require('./flow.js');
 const draw = require('./draw.js');
@@ -177,6 +177,7 @@ Component({
         if (!this._live || this._flow !== n) return;
         if (!cv) { done(null); return; }
         const scale = draw.scaleFor(w, h, this._screen.dpr);
+        (this._cvs = this._cvs || []).push(cv);
         cv.width = Math.ceil(w * scale); cv.height = Math.ceil(h * scale);
         done(cv, cv.getContext('2d'), scale);
       });
@@ -207,6 +208,7 @@ Component({
     _stopInk() { clearTimeout(this._ink_t); this._ink_t = 0; },
     _drop() {
       clearTimeout(this._timer); clearTimeout(this._nt); clearTimeout(this._gt); this._stopInk();
+      (this._cvs || []).forEach((c) => { c.width = c.height = 1; }); this._cvs = null;
       this._flow = null; this._cv = null; this._from = null; this._armed = undefined;
       if (this._live) this.setData({ at: '', cut: false, go: false, move: '', nudge: false, plain: false });
     },

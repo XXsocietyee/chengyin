@@ -1,0 +1,43 @@
+<!doctype html><meta charset="utf-8"><title>小程序版单独一页</title>
+<style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="c"></canvas>
+<script>
+// 把小程序的 CommonJS 原样跑起来：只给 require，不给 wx
+const ROOT = '/chengyinhub-xcx/pages/playrun/', mods = {};
+function load(path) {
+  if (mods[path]) return mods[path].exports;
+  const x = new XMLHttpRequest(); x.open('GET', path, false); x.send(); if (x.status !== 200) throw new Error('没有 ' + path);
+  const m = mods[path] = { exports: {} }, dir = path.slice(0, path.lastIndexOf('/') + 1);
+  new Function('require', 'module', 'exports', x.responseText + '\n//# sourceURL=' + path)((p) => load(new URL(p, location.origin + dir).pathname), m, m.exports);
+  return m.exports;
+}
+const image = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+const make = (w, h) => { if (w > 1365.5 || h > 1365.5) throw new Error('画布太大 ' + w + '×' + h); const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
+async function start({ look, sw, sh, dpr, trip, photos, stops, items, clues, font, times, lamps, still, count }) {
+  const f = await new FontFace('CyHei', `url(${font})`, { weight: '900' }).load(); document.fonts.add(f);
+  const T = load(ROOT + 'components/run-passport/times.js'); if (times) Object.assign(T.press, times);
+  const c = document.getElementById('c'); c.width = Math.round(sw * dpr); c.height = Math.round(sh * dpr); c.style.width = sw + 'px';
+  const gl = c.getContext('webgl', { alpha: false, antialias: true, depth: false, preserveDrawingBuffer: true }), laps = {}, blocks = [], used = { tex: 0, bytes: 0 }; if (count) tally(gl); const mark = { t: performance.now(), name: '' }, ti = gl.texImage2D.bind(gl); gl.texImage2D = (...a) => { used.tex++; const w = a.length > 6 ? a[3] : a[5].width, h = a.length > 6 ? a[4] : a[5].height; a.length && (used.bytes += w * h * 4); ti(...a); }; let t = performance.now();
+  const each = (a) => a && Promise.all(a.map(async (s) => ({ ...s, image: s.pic ? await image(s.pic) : null })));
+  const book = await load(ROOT + `components/run-passport/${look}.js`).open({ gl, trip, photos: await Promise.all(photos.map(image)), sw, sh, dpr, make, lamps, stops: await each(stops), items: await each(items), clues,
+    still, rest: () => { blocks.push([+(performance.now() - mark.t).toFixed(1), '到「' + mark.name + '」以后']); return new Promise((r) => setTimeout(() => { t = mark.t = performance.now(); r(); })); }, lap: (n) => { mark.name = n; laps[n] = Math.round((laps[n] || 0) + performance.now() - t); t = performance.now(); } });
+  Object.assign(window, { load, gl, book, laps, canvas: c });
+  blocks.sort((a, b) => b[0] - a[0]); return { laps, blocks: blocks.slice(0, 8), rests: blocks.length, used, things: book.things, error: gl.getError(), max: [gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS), gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS)] };
+}
+// 数像素：每个着色器换成只画白，一次绘制一次绘制地数它真的算了多少个像素（重叠的重复算；石板提前收工的不算）
+function tally(gl) {
+  const KIND = ['desk', 'cast', 'plate', 'front', 'side', 'out', 'page', 'bare', 'bit', 'glass', 'card', 'tool'], name = new Map(), src = gl.shaderSource.bind(gl), make_ = gl.createProgram.bind(gl), use = gl.useProgram.bind(gl); let cur = '';
+  gl.createProgram = () => { const p = make_(); name.set(p, KIND[name.size] || 'x'); return p; }; gl.useProgram = (p) => { cur = name.get(p); use(p); };
+  gl.shaderSource = (s, t) => src(s, !/gl_FragColor/.test(t) || !/varying vec3 vP/.test(t) ? t : /uOnly/.test(t) ? t.replace('o.rgb:o.rgb+bg(at)*(1.-o.a),1.)', 'vec3(0.):vec3(1.),1.)').replace(/gl_FragColor=uOnly>\.5\?vec4\(w,k\*\.86\).*?;\}$/, 'gl_FragColor=uOnly>.5?vec4(0.):vec4(1.);}') : t.replace(/void main\(\)\{[\s\S]*$/, 'void main(){gl_FragColor=vec4(1.);}'));
+  window.counted = null; const de = gl.drawElements.bind(gl), px = new Uint8Array(4 * gl.canvas.width * gl.canvas.height);
+  gl.drawElements = (...a) => { if (!counted) { de(...a); return; } gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); de(...a); gl.readPixels(0, 0, gl.canvas.width, gl.canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, px); let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i]) n++; counted[cur] = (counted[cur] || 0) + n; };
+}
+// 小程序现在的票夹页：卡面跑的是 subpackageMember/signup/glass-deck.js 原文件，背景、压暗、标题、按钮照它的 index.wxss 写。只为看合上以后接得上接不上
+async function wallet({ sw, sh, dpr, title, sub, pic }) {
+  const r = sw / 750, G = load('/chengyinhub-xcx/subpackageMember/signup/glass-deck.js'), Deck = G.GlassDeck || G, k = book.ticket(0), el = document.createElement('div'), top = k.y - 40, H = k.h + 88 * 1; document.body.style.cssText = 'margin:0;position:relative;overflow:hidden;background:#050505';
+  el.innerHTML = `<div class="b" style="position:absolute;inset:0;opacity:0"><img src="${pic}" style="position:absolute;top:${-77 * r}px;left:${-77 * r}px;width:calc(100% + ${154 * r}px);height:calc(100% + ${154 * r}px);object-fit:cover;filter:blur(${120 * r}px) saturate(1.2);transform:scale(1.15)"><i style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3) 0%,rgba(0,0,0,.3) 62%,rgba(0,0,0,.55) 100%)"></i></div><canvas class="g" style="position:absolute;left:0;top:${top}px;width:${sw}px;height:${H}px;visibility:hidden"></canvas><div class="u" style="position:absolute;inset:0;opacity:0;font-family:'PingFang SC','Noto Sans SC',sans-serif"><b style="position:absolute;left:${32 * r}px;top:${64 + 20 * r}px;font-size:${44 * r}px;color:#fff">票夹</b><b style="position:absolute;left:50%;bottom:${58 * r}px;width:${460 * r}px;height:${104 * r}px;margin-left:${-230 * r}px;border-radius:${52 * r}px;background:#fff;color:#111;font-size:${32 * r}px;display:flex;align-items:center;justify-content:center">开始游戏</b></div>`;
+  el.style.cssText = `position:absolute;left:0;top:0;width:${sw}px;height:${sh}px;overflow:hidden;pointer-events:none`; document.body.append(el); const q = (s) => el.querySelector(s), c = q('.g'); c.width = Math.round(sw * dpr); c.height = Math.round(H * dpr);
+  const wake = [], deck = new Deck({ gl: c.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: true }), width: sw, height: H, dpr, card: { x: k.x, y: 40, w: k.w, h: k.h, r: k.r }, gap: 24 * r, band: { top, height: H, screen: sh }, loadImage: (u, cb) => { const i = new Image(); i.onload = () => cb(i); i.onerror = () => cb(null); i.src = u; }, makeCanvas: make, requestFrame: (f) => requestAnimationFrame(f), now: () => performance.now(), onIndex() {}, onBg() {}, onTap() {} });
+  deck.setCards([{ wKey: 'a', wTitle: title, wSub: sub, wImg: pic }], 0); await new Promise((ok) => setTimeout(ok, 900));
+  window.back = (name, t) => { const on = name === 'home' && t >= 1900, p = book.ticket(name === 'home' ? t : 0); c.style.visibility = on ? '' : 'hidden'; c.style.transform = `translate3d(0,${p.dy}px,0) rotate(${p.rz}deg)`; q('.b').style.opacity = q('.u').style.opacity = on ? p.around : 0; }; back('pass', 0);
+}
+</script>

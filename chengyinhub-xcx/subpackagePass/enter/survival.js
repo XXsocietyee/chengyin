@@ -59,7 +59,7 @@ async function dice(G, o) {
   into(G, t0, cv.width, cv.height, true, () => S.draw()); d.free(); await o.rest();
   gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, t0); put(i, [0, 1, 1, 0], 0, 0, w, h); await o.rest();
  }
- S.free(); off(big); G.dice = true;
+ S.free(true); off(big); G.dice = true;
 }
 /* 路上那张票：从票夹那张画里裁，再用同一套雨打花。1024 见方，躺平了要多级缩小才不闪 */
 function face(G, o, k) {

@@ -69,11 +69,14 @@ function create(canvas, width, data, fallback) {
     if (frame) canvas.cancelAnimationFrame(frame);
     frame=speed=null;
   }
-  function close() {
+  // gone:组件拆了,画布不会再用,画笔也还掉(同一块画布再要,拿到的还是还掉的那支)
+  function close(gone) {
     dead=true; stop();
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.useProgram(null); gl.deleteProgram(prog); gl.deleteTexture(tex);
     gl.deleteBuffer(vb); gl.deleteBuffer(ib);
+    if (gone) { const x=gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+    canvas.width = canvas.height = 1;
   }
   let q, d;
   function draw() {

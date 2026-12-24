@@ -11,10 +11,16 @@
 .lb .lb-card { --pm-l: var(--pm-x, 0); }
 .lb-card__gradient { background: linear-gradient(180deg, rgba(0,0,0,.24) 0%, rgba(0,0,0,.14) 32%, rgba(0,0,0,.7) 60%, rgba(0,0,0,.94) 100%); } /* ds-ok 仅图片装饰遮罩:与俱乐部卡 .cc__gradient 同四段 */
 .lb-card__logo { background: #FFFFFF; color: #111111; font-size: var(--cy-type-label); font-weight: 900; } /* ds-ok 卡上的「城」标(白底墨字) */
-.lb-card__free { padding: 6rpx 14rpx; border-radius: var(--cy-radius-md); background: #CDFF71; color: #121213; font-size: var(--cy-type-caption); font-weight: 800; line-height: 28rpx; } /* ds-ok 柠檬绿 ¥0 价签(proto) */
+.lb-card__free, .lb-card__tag {
+  padding: 6rpx 14rpx;
+  border-radius: var(--cy-radius-md);
+  font-size: var(--cy-type-caption);
+  line-height: 28rpx;
+}
+.lb-card__free { background: #CDFF71; color: #121213; font-weight: 800; } /* ds-ok 柠檬绿 ¥0 价签(proto) */
 .lb-card__city { display: flex; align-items: center; gap: 8rpx; font-size: var(--cy-type-label); line-height: 30rpx; color: var(--cy-color-photo-card-city-fg); }
 .lb-card__data { gap: 10rpx; color: var(--cy-color-photo-card-data-fg); }
 .lb-card__bottom { align-items: flex-end; gap: 16rpx; }
 .lb-card__tags { display: flex; flex: 1; flex-wrap: wrap; gap: 12rpx; min-width: 0; }
-.lb-card__tag { padding: 6rpx 14rpx; border-radius: var(--cy-radius-md); background: var(--cy-color-photo-card-tag-glass); color: var(--cy-comp-photo-card-muted); font-size: var(--cy-type-caption); line-height: 28rpx; }
+.lb-card__tag { background: var(--cy-color-photo-card-tag-glass); color: var(--cy-comp-photo-card-muted); }
 @media (prefers-reduced-motion: reduce) { .lb-card { transition: none; filter: none; translate: none; } .lb-kind { transition: none; } }

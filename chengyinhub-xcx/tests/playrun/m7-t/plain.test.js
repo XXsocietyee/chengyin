@@ -21,7 +21,7 @@ async function press(w, t) {
 async function plain(o) {
   const w = await open({ pack: dead(), ending: ENDING, ...o }); await w.enter()
   await w.until(() => D(w).lost, '提示条'); assert.equal(w.page.data.order === 'read' || !w.page.data.chapterParas.length, true, '还没开局就露了正文'); assert.equal(D(w).veil, false); assert.equal(D(w).lock, false)
-  w.page.onDiceAgain(); await w.until(() => list(w).length, '按钮路')
+  w.page.onDiceAgain(); await w.until(() => list(w).length && !w.page._diceTrying, '按钮路')
   return w
 }
 async function begin(w) { await press(w, '掷'); assert.deepEqual(names(w), ['就这样分']); await press(w, '就这样分'); assert.ok(!names(w).length) }
@@ -49,7 +49,7 @@ test('全赢：开局、分点、路上、支线、结尾都按得动，走到�
   const w = await plain({ rolls: [15, 19, 18] }); t.after(() => w.close())
   assert.equal(w.stage.c, null); assert.deepEqual(names(w), ['掷']); assert.equal(D(w).lost, true)
   await press(w, '掷'); const first = list(w)[0]; assert.equal(first.num, '15'); assert.equal(first.word, '过了')
-  assert.deepEqual(first.rows.map((r) => r.t), Object.entries({ 生命: 'hp', 体力: 'sta', 幸运: 'luck' }).map(([n, k]) => n + ' ' + state(w).suggest[k]))
+  assert.deepEqual(first.rows.map((r) => r.t), Object.entries({ HP: 'hp', 体力: 'sta', 幸运: 'luck' }).map(([n, k]) => n + ' ' + state(w).suggest[k]))
   await press(w, '就这样分'); assert.ok(state(w).stat); assert.equal(D(w).lost, false, '读故事时提示条还挡着')
   await to(w, 'mid'); assert.equal(w.page.data.chapterParas[list(w)[0].at].bk, 't' + state(w).place.afterStop)
   await press(w, '掷'); assert.equal(list(w).find((b) => b.k === 'mid').num, String(state(w).mid.total))
@@ -167,7 +167,7 @@ test('掷完结尾，结局没拿到：问要不要再试，拿到了照讲；�
 })
 
 test('分包没回音又没理提示条就走了一站：按钮路自己接上', async (t) => {
-  const w = await open({ pack: new Promise(() => {}) }); t.after(() => w.close()); await w.enter(); await w.until(() => D(w).lost, '提示条', 9000)
+  const w = await open({ pack: new Promise(() => {}), say: () => false }); t.after(() => w.close()); await w.enter(); await w.until(() => D(w).lost, '提示条', 9000)
   w.page._diceStopped(); await w.until(() => names(w).includes('掷'), '按钮')
 })
 
@@ -177,8 +177,8 @@ test('老系统没有的全局函数删掉，照样从开局走到通关', async
   const w = await plain({ rolls: [15, 19, 18] }); t.after(() => w.close()); await begin(w); await to(w, 'mid'); await press(w, '掷'); await to(w, 'end'); await press(w, '掷'); await finish(w); assert.equal(Object.hasOwn, undefined)
 })
 
-test('分包一直没回音：八秒换按钮版，再试也没回音还是按钮版，正文一直没先露', async (t) => {
-  const w = await open({ pack: new Promise(() => {}) }); t.after(() => w.close()); await w.enter()
+test('分包一直没回音，玩家不想再等：换按钮版，再试也没回音还是按钮版，正文一直没先露', async (t) => {
+  const w = await open({ pack: new Promise(() => {}), say: () => false }); t.after(() => w.close()); await w.enter()
   await w.until(() => D(w).lost && names(w).includes('掷') && !D(w).wait, '按钮版', 9000); assert.equal(w.page.data.chapterParas.length, 0); w.page.onDiceAgain(); await w.until(() => D(w).lost, '又没回音', 9000); await begin(w); await w.until(() => w.page.data.order === 'read' && w.page.data.chapterParas.length, '正文')
 })
 

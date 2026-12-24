@@ -1,3 +1,4 @@
+// 按 pages/play/utils 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
 // 圈层主题候选表(BL-183)。主包已满(3 MiB 发版棘轮):pages/play 与 pages/topic 两个分包各留一份完全相同的副本
 // (分包之间不能互相 require),tests/unit/circle-theme-copies-identical.test.js 保证两份逐字一致 —— 改一份必须同步另一份。
 const ROLE_LABELS = {
@@ -5,13 +6,9 @@ const ROLE_LABELS = {
   REST: '补给/休息',
   EXPRESSION: '社交/表达',
 }
-
-const PRIMARY_THEME_CODES = ['FITNESS', 'MIDLIFE', 'DATE', 'FRIENDS', 'SHANGHAI']
-
 function candidate(code, name, merchant, supply, role) {
   return { code, name, merchant, supply, role, roleLabel: ROLE_LABELS[role] || role }
 }
-
 const THEMES = {
   FITNESS: {
     name: '一起动起来',
@@ -112,11 +109,9 @@ const THEMES = {
     }],
   },
 }
-
 function themeOf(themeCode) {
   return THEMES[String(themeCode || '').toUpperCase()] || null
 }
-
 function validateSelection(themeCode, candidateCodes) {
   const theme = themeOf(themeCode)
   if (!theme) return { ok: false, message: '这不是可配置的圈层主题' }
@@ -135,24 +130,4 @@ function validateSelection(themeCode, candidateCodes) {
   }
   return { ok: true, message: '' }
 }
-
-function interactionsFor(themeCode, selectedCodes) {
-  const theme = themeOf(themeCode)
-  if (!theme) return []
-  const selected = new Set(selectedCodes || [])
-  const selectedCandidates = theme.candidates.filter((item) => selected.has(item.code))
-  return theme.interactions.map((item) => Object.assign({}, item, {
-    choices: item.source === 'selectedCandidates'
-      ? selectedCandidates.map((candidate) => ({ value: candidate.code, label: candidate.name }))
-      : item.choices,
-  }))
-}
-
-module.exports = {
-  ROLE_LABELS,
-  PRIMARY_THEME_CODES,
-  THEMES,
-  themeOf,
-  validateSelection,
-  interactionsFor,
-}
+module.exports = { themeOf, validateSelection };

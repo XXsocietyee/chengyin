@@ -76,6 +76,13 @@ public final class DiceRunSide {
         return own.isEmpty() ? question.path(right ? "ok" : "no").asText("") : own;
     }
 
+    /** 答错说的那句:作者给这个错答单写了就用那句,没写用 {@link #reply}。 */
+    public static String wrong(JsonNode question, JsonNode payload, DiceRunJudge.WrongReply authored) {
+        String typed = payload.path("input").asText(payload.path("text").asText(""));
+        String own = authored.of(config(question), question.path("kit").asText(), typed);
+        return own.isEmpty() ? reply(question, payload, false) : own;
+    }
+
     /** 选了一项。选项不在现在这一步里,就是没认出来。 */
     public static Step choose(JsonNode question, JsonNode side, JsonNode payload) {
         String from = at(question, side);

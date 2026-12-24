@@ -8,12 +8,13 @@
   transition: -webkit-clip-path .95s cubic-bezier(.3, .7, .2, 1), clip-path .95s cubic-bezier(.3, .7, .2, 1), opacity .6s; }
 .pcw--out .pcw__fill { -webkit-clip-path: circle(160% at 50% 91.7%); clip-path: circle(160% at 50% 91.7%); opacity: 0; }
 /* 点阵纹(.gwash__dots:8px 一格的白点,.45s 后 .5s 淡到 .55) */
-.pcw__dots { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0;
+.pcw__dots, .pcw__c, .pcw__ring { position: absolute; opacity: 0; }
+.pcw__dots { left: 0; top: 0; right: 0; bottom: 0;
   background-image: radial-gradient(rgba(255, 255, 255, .6) 2rpx, transparent 3rpx); background-size: 15rpx 15rpx; } /* ds-ok 原型 .gwash__dots 1px 点 / 8px 格 */
 .pcw--on .pcw__dots { opacity: .55; transition: opacity .5s .45s; }
 .pcw--out .pcw__dots { transition: opacity .5s; }
 /* 正中偏上(top 44%):26px 转圈 + 「审核中」14px/600 白字,间距 10px;.5s 后 .4s 淡入 */
-.pcw__c { position: absolute; left: 0; right: 0; top: 44%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; opacity: 0; }
+.pcw__c { left: 0; right: 0; top: 44%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; }
 .pcw--on .pcw__c { opacity: 1; transition: opacity .4s .5s; }
 .pcw--out .pcw__c { transition: opacity .4s; }
 .pcw__spin { width: 50rpx; height: 50rpx; box-sizing: border-box; border-radius: 50%; border: 6rpx solid #0b2a10; border-width: 6rpx 6rpx 2rpx 2rpx; } /* Skyline:圆角元素四边 border-color / border-style 须一致(官方 wxss 属性表),否则画成方括号;Skyline 改成同色、右上两边粗(宽度可不一致)的环照样转;虚线 / 点线环 Skyline 画成方框(DevTools 实测),WebView 由 @supports 还原原样 */ /* ds-ok 原型 .gwash__spin 26px / 3px 深绿 */
@@ -21,7 +22,7 @@
 .pcw--on .pcw__spin { transform: rotate(36000deg); transition: transform 80s linear; }
 .pcw__t { margin-top: 19rpx; font-size: var(--cy-type-body); font-weight: 600; line-height: 1; color: #fff; } /* ds-ok 原型 .gwash__c span 白字,上留 10px */
 /* 判完那一圈光环(.gwash__ring:60px,屏高 30% 处;scale .2 → 12 由 wash.wxs 写) */
-.pcw__ring { position: absolute; left: 50%; top: 30%; width: 115rpx; height: 115rpx; margin: -58rpx 0 0 -58rpx; border-radius: 50%; opacity: 0; transform: scale(.2);
+.pcw__ring { left: 50%; top: 30%; width: 115rpx; height: 115rpx; margin: -58rpx 0 0 -58rpx; border-radius: 50%; transform: scale(.2);
   box-shadow: 0 0 0 4rpx rgba(255, 255, 255, .85), 0 0 58rpx 15rpx rgba(190, 255, 140, .5), inset 0 0 38rpx rgba(255, 255, 255, .4); } /* ds-ok 原型 .gwash__ring 60px 与三层光 */
 /* 减少动态效果:不漫、不糊、不转,整层淡入淡出(wash.wxs 写宿主 opacity) */
 .pcw--rm .pcw__fill { -webkit-clip-path: none; clip-path: none; filter: none; transition: none; }

@@ -218,6 +218,23 @@ class DiceRunRuntimeTest {
         refused("DR_NOT_YOURS", 404, () -> act("points", "hp", 5, "sta", 8, "luck", 1));
     }
 
+    /** 开局以前就说有没有线索:没有就不演递纸条。字本身照旧赢了才给。 */
+    @Test
+    void theStartSaysWhetherThereIsAClueToWin() throws Exception {
+        JsonNode before = state();
+        assertEquals("START", before.path("phase").asText());
+        assertTrue(before.get("hasClue").asBoolean());
+        assertTrue(before.get("clue").isNull());
+        JsonNode won = started(14);
+        assertTrue(won.get("hasClue").asBoolean());
+        assertEquals("压着半张船票。", won.path("clue").asText());
+
+        old(dice(STORY).replace("'clue':'压着半张船票。',", ""));
+        JsonNode none = runtime.diceRunState(OTHER, TOPIC, null, null, null);
+        assertEquals("START", none.path("phase").asText());
+        assertTrue(none.get("hasClue").isBoolean() && !none.get("hasClue").asBoolean());
+    }
+
     @Test
     void startCreatesTheRunOnceAndNeverThrowsAgain() {
         roll(14, 3);
@@ -232,6 +249,25 @@ class DiceRunRuntimeTest {
         assertEquals("[\"50\",\"40\",\"30\",\"20\",\"10\"]", run().path("order").toString());
         assertEquals("dr:start", jdbc.queryForObject("select action_id from topic_route_action", String.class));
         assertEquals(first, state());
+    }
+
+    /** 宠物聊天认的那一只:本人、正走着、开局定下的;别人的、没开局的、走完的、急停的都没有。 */
+    @Test
+    void theChattingPetIsTheOneThisRunStartedWith() {
+        assertNull(runtime.diceRunPet(ME, TOPIC));
+        roll(14);
+        act("start", "pet", "gudu");
+        assertEquals("gudu", runtime.diceRunPet(ME, TOPIC));
+        assertNull(runtime.diceRunPet(OTHER, TOPIC));
+        assertNull(runtime.diceRunPet(ME, TOPIC + 1));
+        assertNull(runtime.diceRunPet(null, TOPIC));
+        when(config.selectConfigByKey(DiceRunHints.BYPASS_KEY)).thenReturn("true");
+        assertNull(runtime.diceRunPet(ME, TOPIC));
+        when(config.selectConfigByKey(DiceRunHints.BYPASS_KEY)).thenReturn(null);
+        jdbc.update("update topic_route_session set activity_id=55");
+        assertEquals("gudu", runtime.diceRunPet(ME, TOPIC), "活动里的局也算");
+        jdbc.update("update topic_route_session set status=1");
+        assertNull(runtime.diceRunPet(ME, TOPIC));
     }
 
     @Test

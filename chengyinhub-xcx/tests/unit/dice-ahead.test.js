@@ -1,0 +1,49 @@
+'use strict'
+// 票夹、主题详情先把骰子的分包取下来：手里有开了掷骰的才取，一次进来只取一次，路径真的指到那个分包。
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), Module = require('node:module')
+const X = path.join(__dirname, '../..'), ENTRY = path.join(X, 'pages/playrun/entry.js'), got = []
+const compile = Module.prototype._compile
+Module.prototype._compile = function (src, file) {
+  if (!file.endsWith('utils/dice-ahead.js')) return compile.call(this, src, file)
+  global.__ahead = (id) => { got.push(path.join(path.dirname(file), id)); return Promise.reject(new Error('断网')) }   // 取不到也不许冒出来
+  return compile.call(this, 'require.async = global.__ahead;' + src, file)
+}
+/** 票夹在沙箱里跑：只看它取骰子的分包 */
+const asyncIn = (dir) => Object.assign((id) => { throw new Error('unexpected require: ' + id) }, { async: (id) => { if (/playrun/.test(id)) got.push(path.join(X, dir, id)); return Promise.reject(new Error('断网')) } })
+const vm = require('../helpers/ui-sandbox-vm.js')
+const pause = () => new Promise((r) => setImmediate(r))
+
+function wallet() {
+  const asks = []; let config
+  const box = { getApp: () => ({ globalData: {}, getUserID: () => 'a', getImgUrl: (x) => x, getPageSize: () => 10, getTotalPage: (n, s) => Math.ceil(n / s), getRequestErrorMessage: (r, m) => m, sendRequest: (r) => { if (!/seat-invitations/.test(r.url)) asks.push(r) } }),
+    Page: (p) => { config = p }, setTimeout: () => 1, require: asyncIn('subpackageMember/signup'), wx: { showToast() {}, navigateTo() {} }, console }
+  vm.createContext(box); vm.runInContext(fs.readFileSync(path.join(X, 'subpackageMember/signup/index.js'), 'utf8'), box)
+  const page = Object.assign({}, config, { data: JSON.parse(JSON.stringify(config.data)) }); page.setData = (p) => Object.assign(page.data, p)
+  const give = (from, topics) => asks.slice(from).forEach((r) => { r.success({ code: 200, data: r.url === '/api/team/my' ? [] : { rows: /list/.test(r.url) && r === asks[from + 1] ? topics : [], total: 1 } }); if (r.complete) r.complete() })
+  return { page, asks, give }
+}
+const ticket = (id, on) => ({ id, paymentStatus: 2, registrationStatus: 2, cmsTopic: Object.assign({ id: 10 + id, name: '最后一件失物' }, on === undefined ? {} : { diceOn: on }) })
+
+test('票夹：有开了掷骰的票就取一次，切出去再回来不再取', async () => {
+  got.length = 0; const w = wallet(); w.page.onLoad({}); w.give(0, [ticket(1), ticket(2, true)]); await pause()
+  assert.equal(w.page.data.ticketList.length, 2); assert.deepEqual(got, [ENTRY]); assert.ok(fs.existsSync(ENTRY))
+  const n = w.asks.length; w.page.onHide(); w.page.onShow(); w.give(n, [ticket(2, true)]); await pause(); assert.equal(w.page.data.ticketList.length, 1); assert.equal(got.length, 1)
+})
+test('票夹：没有这种票不取；回来以后多了一张才取', async () => {
+  got.length = 0; const w = wallet(); w.page.onLoad({}); w.give(0, [ticket(1), ticket(2, false)]); await pause(); assert.equal(w.page.data.ticketList.length, 2); assert.deepEqual(got, [])
+  const n = w.asks.length; w.page.onHide(); w.page.onShow(); w.give(n, [ticket(1), ticket(3, true)]); await pause(); assert.deepEqual(got, [ENTRY])
+})
+
+function detail() {
+  const asks = [], file = path.join(X, 'pages/topic/index/index.js'); let config
+  global.wx = new Proxy({ getStorageSync: () => '', createSelectorQuery: () => { const q = { in: () => q, select: () => q, selectAll: () => q, boundingClientRect: () => q, scrollOffset: () => q, exec() {} }; return q } }, { get: (o, k) => (k in o ? o[k] : () => {}) })
+  global.getApp = () => ({ globalData: { statusBarHeight: 20, navBarHeight: 44 }, getUserType: () => 1, getUserID: () => 500, getImgUrl: (x) => x, tips() {}, sendRequest: (r) => asks.push(r) }); global.Page = (c) => { config = c }
+  delete require.cache[file]; require(file)
+  const page = Object.assign({}, config, { data: JSON.parse(JSON.stringify(config.data)), setData(p, cb) { Object.assign(this.data, p); if (cb) cb.call(this) } })
+  page._later = () => {}
+  return { page, load(rules) { page.data.id = 42; page.getData(); asks.filter((r) => r.url === '/api/topic/info-to-user').pop().success({ code: 200, data: { id: 42, name: '最后一件失物', productType: 1, chaptersList: [], omsTicketList: [], journeyRules: rules } }) } }
+}
+test('主题详情：这条主题开了掷骰才取，刷新不再取', async () => {
+  got.length = 0; const a = detail(); a.load('{"schemaVersion":1,"diceRun":{"enabled":true,"v":1}}'); await pause(); assert.equal(a.page.data.topicLoaded, true); assert.deepEqual(got, [ENTRY]); a.load('{"diceRun":{"enabled":true,"v":1}}'); assert.equal(got.length, 1)
+  for (const rules of [undefined, null, '', '{"schemaVersion":1}', '{"diceRun":{"enabled":false}}', '不是 JSON']) { got.length = 0; const b = detail(); b.load(rules); await pause(); assert.equal(b.page.data.topicLoaded, true, String(rules)); assert.deepEqual(got, [], String(rules)) }
+})

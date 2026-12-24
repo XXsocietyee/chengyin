@@ -1,3 +1,4 @@
+// 按 pages/playkit/components/cy-illus 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
 // cy-illus 插图集(2026-11-10 launch 底座 qx-base)。
 // 逐字移植自 docs/delivery/questo-ui-20261109/proto/game/icons.js(业主批准的原型):
 // 两层 —— 底层白色有机形(blob),上层粗黑描边 + 白填充 + 柠檬绿点缀的手绘物件(figure)。全部原创 SVG。
@@ -7,7 +8,6 @@
 'use strict';
 var B = require('./art-b.js');
 var NAMES = B.NAMES;
-
 /* l-play 2026-11-10 修:原型里 LN + ' stroke="…"' 这种写法会在同一个标签上出现两个同名属性,HTML 解析器容忍(取第一个),
    但 <image> 加载 SVG 走 XML 解析,重复属性 = 不合法 → 物件层整张不出(只剩白色底形)。这里按 HTML 的取法去重(保留第一个),画面与原型一致。 */
 function dedupeAttrs(svg) {
@@ -21,7 +21,6 @@ function uri(body) {
   return 'data:image/svg+xml;charset=utf8,' + encodeURIComponent(dedupeAttrs('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" overflow="visible">' + body + '</svg>'));
 }
 function has(name) { return B.has(name); }
-var ORDER = ['clue', 'badge', 'stamp', 'key', 'success', 'fail', 'wait', 'team', 'seat', 'pass', 'points', 'seal', 'trophy', 'compass', 'backpack', 'bookmark', 'envelope', 'star', 'locked', 'unlocked', 'hourglass', 'gem', 'sparkles', 'question', 'rays'];
 var B_CACHE = {};
 /** 地影单独作 blob(bare 时不画),其余整枚作 fg(给只要一张图的宿主,如分享卡);layers 给组件逐层做动作。 */
 function layersB(key) {
@@ -36,4 +35,4 @@ function layersB(key) {
 }
 /** 未知名字回落「线索」。 */
 function layers(name) { return layersB(has(name) ? name : 'clue'); }
-module.exports = { NAMES: NAMES, LIST: ORDER, B_LIST: B.LIST, layers: layers, has: has, isB: B.has, dedupeAttrs: dedupeAttrs };
+module.exports = { layers: layers };
