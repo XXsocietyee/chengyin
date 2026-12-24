@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>题从故事里长出来</title>
+<meta name="claude:search" content="城瘾的可点击手机样机。上面选星尘、纸本、末世、城市四套主题，看票怎么带你进游戏、护照长什么样，看走完以后的整条结尾，也能从头玩一整局。画面是一部手机，每一段都能重放。">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#0a0a0c;color:#f2f2f2;font:16px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:center;align-items:center;padding:10px 12px;flex:none}
+nav div{display:flex;background:#1b1b1f;border-radius:14px;padding:4px}
+a,button{min-height:44px;padding:0 16px;display:inline-flex;align-items:center;border:0;border-radius:10px;background:none;color:#b9b9c0;font:inherit;text-decoration:none;cursor:pointer;white-space:nowrap}
+a[aria-current]{background:#f2f2f2;color:#111;font-weight:600}
+button{color:#f2f2f2;background:#1b1b1f;border-radius:14px}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+main{flex:1;min-height:0;position:relative}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0a0a0c}
+p{position:absolute;inset:0;margin:auto;height:24px;text-align:center;color:#8d8d95}
+@media(max-width:480px){nav{gap:6px 8px;padding:8px}a,button{padding:0 9px;font-size:15px}}
+</style>
+</head>
+<body>
+<nav><div id="kinds"></div><div id="looks"></div><button id="again" type="button">重放</button></nav>
+<main><p id="wait">正在打开</p></main>
+<script>
+{
+  const KINDS = [['in', '进游戏'], ['pass', '护照'], ['end', '走完以后'], ['play', '玩一整局'], ['before', '原来那页']];
+  const LOOKS = [['stardust', '星尘'], ['paper', '纸本'], ['survival', '末世'], ['cyber', '城市']];
+  const $ = id => document.getElementById(id);
+  const read = () => { const [k, l] = location.hash.slice(1).split('-'); return [KINDS.some(x => x[0] === k) ? k : 'in', LOOKS.some(x => x[0] === l) ? l : 'stardust']; };
+  const links = (box, list, on, href) => $(box).replaceChildren(...list.map(([k, n]) => { const a = document.createElement('a'); a.textContent = n; a.href = href(k); if (k === on) a.setAttribute('aria-current', 'page'); return a; }));
+  /* 四个页签都是 play.html 这一份，差别只在 # 后面。换页签整个重开，声音和动画不会留在后面 */
+  const open = () => {
+    const [k, l] = read(), v = document.createElement('iframe'), old = document.querySelector('iframe');
+    links('kinds', KINDS, k, x => `#${x}-${l}`);
+    links('looks', LOOKS, l, x => `#${k}-${x}`);
+    $('looks').style.display = k === 'before' ? 'none' : '';
+    v.title = '手机样机'; v.allow = 'autoplay'; v.src = k === 'before' ? 'before.html' : `play.html#${k}-${l}`;
+    old && old.remove(); document.querySelector('main').append(v);
+  };
+  $('again').onclick = open;
+  addEventListener('hashchange', open);
+  open();
+}
+</script>
+</body>
+</html>
