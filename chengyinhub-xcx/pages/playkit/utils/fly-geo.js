@@ -3,6 +3,7 @@
 //   offset(L, coords):这条路线 GCJ − WGS 的经纬度差(取站点中心算一次;几公里内变化在米级),写到布局 L.dll,route-fly.js layoutPx 减掉它。
 //   fits(L, n, coords):清单还对得上这些站吗 —— 站数 = 站点数或多一个起点、各站离最近烘图站中位距离 ≤ 60 屏素、落到的烘图站不重复(换过站的旧清单常把几站吸到同一个点)。
 'use strict';
+const { stillScale } = require('../../../utils/canvas-scale.js');
 
 /** GCJ-02 → WGS-84(常用的 6378245 / ee 反算) */
 function gcjToWgs(lng, lat) {
@@ -46,14 +47,13 @@ function fits(L, nodeCount, coords) {
   return !ds.length || (ds[ds.length >> 1] <= 60 && hit.size >= ds.length - 1);
 }
 
-/** 真机 12-19 第三轮:底图贴图封顶。3D 地面长边 ≤ 2048(GLES 保证的最小纹理边长,也是重烘后的尺寸;再按屏幕 dpr≤2 收),平面图 ≤ 1024。
+/** 真机 12-19 第三轮:底图贴图封顶。3D 地面长边 ≤ 2048(GLES 保证的最小纹理边长,也是重烘后的尺寸;再按屏幕真实倍数收),平面图 ≤ 1024。
  *  清单带 iw/ih(重烘后)或 W×pr 已在上限内 → 原图;否则本桶 maps/ 下的公开图拼 x-oss-process 现缩(不放大)。 */
 function capped(url, L, prefix, flat) {
   if (!url || !prefix || url.indexOf(prefix) !== 0 || url.indexOf('?') >= 0 || !L) return url;
   let cap = 1024;
   if (!flat) {
-    let dpr = 2; try { dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2; } catch (e) { /* 用 2 */ }
-    cap = Math.min(2048, Math.ceil(Math.max(L.W, L.H) * Math.min(2, dpr) / 256) * 256);
+    cap = Math.min(2048, Math.ceil(Math.max(L.W, L.H) * stillScale() / 256) * 256);
     if (Math.max(L.iw || L.W * (L.pr || 2), L.ih || L.H * (L.pr || 2)) <= cap) return url;
   }
   return url + '?x-oss-process=image/resize,l_' + cap;
