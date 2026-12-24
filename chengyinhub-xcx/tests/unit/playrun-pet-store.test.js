@@ -127,10 +127,11 @@ test('提前下：开局那几张一次两张，叫几遍都只下一轮', async
   p.store.warm('peng', 'open');
   await p.run(500);
   assert.equal(p.log.length, 2);
-  await p.run(5000);
+  await p.run(9000);
   p.store.warm('peng', 'open');
   await p.run(5000);
-  assert.equal(p.log.length, 4);
+  assert.equal(p.log.length, 10);
+  assert.equal(p.store.size, 10);
   assert.ok(p.log.some((x) => x.url === URL_A));
 });
 
