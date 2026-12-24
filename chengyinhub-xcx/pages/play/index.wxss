@@ -1568,6 +1568,7 @@ page { background: var(--cy-color-bg-page); }
 .story-map__spot{ position:absolute; box-sizing:border-box; border-radius:50%; }
 .story-map__spot--press{ background:rgba(255,255,255,.28); } /* ds-ok 按住时压在画上的一层亮 */
 .story-map__spot.is-on{ border:2px solid #FFFFFF; } /* ds-ok 选中的那一站 */
+.story-map__map--off .story-map__spot{ opacity:.5; } /* 按在空白处:选中的圈先淡下去,松手就取消 */
 /* 第九轮 m2 第 2 项:同场队伍头像一排(原型 m-team .mz-rail),点一队地图跟随 */
 .fx-card3d__back, .team-rail, .finsheet__records { display: flex; flex-direction: column; gap: var(--cy-space-3); }
 .team-rail, .story-map__card { position: absolute; right: var(--cy-page-x); }

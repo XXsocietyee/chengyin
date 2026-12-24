@@ -445,7 +445,7 @@ test('罗盘点开小地图;没有带坐标的地点时故事不关;导航交给
   assert.match(wxml, /<free-map class="fx-story__radar-map"[^>]*rotate="\{\{navHeading\}\}"/, '雷达跟朝向转')
   assert.match(wxml, /class="radar__fold" wx:if="\{\{\(navMap && !playKit\.kit && !journeyCheck\.show\)\}\}"[^>]*catchtap="foldNavMap"/)
   // 有坐标的走真地图；掷骰、又一站坐标都没有的，走画出来的那张
-  assert.match(wxml, /<view wx:if="\{\{dice\.map\.flat\}\}" class="story-map__map story-map-tapsurface" bindtap="onDiceMapBlank" hover-class="none">/)
+  assert.match(wxml, /<view wx:if="\{\{dice\.map\.flat\}\}" class="story-map__map" bindtap="onDiceMapBlank" /)
   assert.match(wxml, /<free-map class="story-map__map" wx:elif="\{\{storyMap\}\}"/)
 })
 
