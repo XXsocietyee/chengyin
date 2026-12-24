@@ -369,7 +369,7 @@ this.pLens = program(gl, VS_QUAD, FS_LENS, ['uTex', 'uRes', 'uSize', 'uCy', 'uRi
     }
     y -= 10 * k;
     if (c.title) this.drawInk(r, c.title, cw, ch, y, k, d);
-    if (c.mark) { x.save(); x.translate(cw - 80 * k, 80 * k); const sh = x.createRadialGradient(0, 0, 20 * k, 0, 0, 92 * k); sh.addColorStop(0, 'rgba(238,242,252,0.94)'); sh.addColorStop(0.7, 'rgba(238,242,252,0.9)'); sh.addColorStop(0.76, 'rgba(238,242,252,0)'); x.fillStyle = sh; x.fillRect(-92 * k, -92 * k, 184 * k, 184 * k); x.rotate(-9 * Math.PI / 180); x.drawImage(c.mark, -66 * k, -66 * k, 132 * k, 132 * k); x.restore(); }
+    if (c.mark) { x.save(); x.translate(cw - 80 * k, 80 * k); if (!c.mark.own) /* 主题自己带底的印（荧光墨要深底）不再垫白 */ { const sh = x.createRadialGradient(0, 0, 20 * k, 0, 0, 92 * k); sh.addColorStop(0, 'rgba(238,242,252,0.94)'); sh.addColorStop(0.7, 'rgba(238,242,252,0.9)'); sh.addColorStop(0.76, 'rgba(238,242,252,0)'); x.fillStyle = sh; x.fillRect(-92 * k, -92 * k, 184 * k, 184 * k); } x.rotate(-9 * Math.PI / 180); x.drawImage(c.mark, -66 * k, -66 * k, 132 * k, 132 * k); x.restore(); }
     if (c.tag) {
       const fs = Math.round(14 * k), h = 30 * k, px = 12 * k;
       x.font = 'bold ' + fs + 'px ' + font;
