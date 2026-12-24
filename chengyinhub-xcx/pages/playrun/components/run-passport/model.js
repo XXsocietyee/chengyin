@@ -118,10 +118,23 @@ function late(o, trip, got) {
     s.image = v.image; s.mine = v.mine;
     if (!moved.includes(i)) moved.push(i);
   })));
+  o.line.image = now.line.image;
+  o.items.forEach((q, i) => { q.image = now.items[i].image; });
   return moved;
 }
+// 要取哪些图，先要紧的：封面（谁都能拿它垫）、最后一站、背包、再从离盖章那一页近的往前。each(一串地址, 是不是背包里的)
+function wants(trip, each) {
+  const urls = (s) => s.pics.map((p) => p.url), back = trip.stops.slice().reverse(), cover = back.length ? last(urls(back[0])) : '';
+  if (cover) each([cover]);
+  if (back.length) each(urls(back[0]));
+  trip.items.forEach((q) => { if (q.url) each([q.url], true); });
+  back.slice(1).forEach((s) => { if (s.pics.length) each(urls(s)); });
+}
 
-// 一本书的每一面，从封面往后：封面单独一张硬的；每一趟占一对，上页、下页
-const faces = (trips) => [null, { kind: 'cover', trip: trips[0] }].concat(...trips.map((trip) => [{ kind: 'up', trip }, { kind: 'down', trip }]));
+// 平页那一套的每一面，从封面往后：封面单独一张硬的；各站的面，再是盖章的上下页、清点的上下页。books 是每一趟的 contents
+const faces = (trips, books = trips.map((t) => contents(t))) => [null, { kind: 'cover', trip: trips[0] }].concat(...trips.map((trip, i) => {
+  const book = books[i];
+  return [...book.pages.flatMap((p) => [{ kind: 'stop', trip, page: p.up, top: true }, { kind: 'stop', trip, page: p.down }]), ...['up', 'down', 'items', 'end'].map((kind) => ({ kind, trip, book }))];
+}));
 
-module.exports = { passport, load, faces, place, spreads, contents, late };
+module.exports = { passport, load, faces, place, spreads, contents, late, wants };
