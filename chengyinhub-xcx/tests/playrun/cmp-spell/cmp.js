@@ -52,7 +52,8 @@ function Side(name, page, clip) {
   const S = { t: 0, page, name, shots: {}, info: {} }, isP = name === 'proto', ev = (f, a) => page.evaluate(f, a), dir = path.join(OUT, [look, pal, WORD && 'word'].filter(Boolean).join('-'));
   if (!LONG) fs.mkdirSync(dir, { recursive: true });
   const tick = async (d) => { if (isP) { await page.clock.runFor(d); await ev((m) => PUMP(m), d); } else await ev(async (m) => { await SHOT.to(SHOT.t + m); PUMP(m); }, d); S.t += d; };
-  S.go = async (ms) => { for (let l = Math.round(ms); l > 0; l -= 33) await tick(Math.min(33, l)); };
+  // 只走 16 的整数倍：零头会让小程序那边多出一个 1 毫秒的碎帧，显影是按帧走的，就比网页快一半
+  S.go = async (ms) => { for (let l = Math.max(1, Math.round(ms / 32 * 2) / 2); l > 0; l -= 1) await tick(l < 1 ? 16 : 32); };
   // 长图：这一刻是什么状态、走了几毫秒，两边各自量
   const snap = async (o) => { await ev(() => FLUSH()); return page.screenshot({ clip, ...o }); };
   S.age = () => ev(AGE[name]);
@@ -66,7 +67,7 @@ function Side(name, page, clip) {
   const io = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
   // 沿着折线走；marks = [[走到几成, 图名]]
   S.path = async (P, ms, marks = []) => { const L = [0], m = marks.slice(); for (let i = 1; i < P.length; i++) L[i] = L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const n = L.length - 1, at = (u) => { const s = io(u) * L[n]; let i = 1; while (i < n && L[i] < s) i++; const k = L[i] > L[i - 1] ? (s - L[i - 1]) / (L[i] - L[i - 1]) : 1; return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; };
-    const N = Math.round(ms / 33); for (let i = 1; i <= N; i++) { await S.move(at(i / N)); await S.go(33); if (m.length && i / N >= m[0][0]) await S.shot(m.shift()[1]); } };
+    const N = Math.round(ms / 32); for (let i = 1; i <= N; i++) { await S.move(at(i / N)); await S.go(32); if (m.length && i / N >= m[0][0]) await S.shot(m.shift()[1]); } };
   S.rub = (c) => { const P = []; for (let j = 0; j <= 6; j++) P.push([c.x + c.w * (j % 2 ? 0.97 : 0.03), c.y + c.h * (0.04 + 0.92 * j / 6)]); return P; };
   S.carry = async (t, c, marks) => { const a = await S.tile(t), b = [c.x + c.w / 2, c.y + c.h / 2 + 26]; if (marks && isP && !LONG) { await page.mouse.move(...a); await page.mouse.down(); await S.go(132); await S.shot('2按下'); await page.mouse.move(5, 5); await page.mouse.up(); } await S.down(a); await S.go(132); if (marks && !isP && !LONG) await S.shot('2按下'); await S.path([a, [(a[0] + b[0]) / 2 + 14, (a[1] + b[1]) / 2], b], 500, marks || []); await S.up(b); };
   // 成品图落在故事里哪儿：网页量好，小程序拿去用（真机由故事页给）
