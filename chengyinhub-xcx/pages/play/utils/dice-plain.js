@@ -263,7 +263,7 @@ function methods(req, tools) {
     const arg = b.op === 'start' ? this.data.dice.pet : b.op === 'points' ? p.run.suggest : b.arg
     this._plainBusy(true)
     const job = b.op === 'read' ? this._plainRead() : (DID[b.op] ? this._plainRoll(b.op, ACTIONS[b.op].params(p.run, ...[].concat(arg))) : this._plainAsk(ACTIONS[b.op].url, 'POST', ACTIONS[b.op].params(p.run, ...[].concat(arg))))
-    tap.wait(this, 'plain', job, (r) => r.why === 'slow' || r.why === 'net')
+    tap.wait(this, 'plain', job, (r) => r.why === 'slow' || r.why === 'net', !!DID[b.op])
     job.then((r) => {
       if (p !== this._plain) return null
       if (!r.why || b.op === 'read') return null

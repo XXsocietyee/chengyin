@@ -17,10 +17,9 @@ const { readBig } = require('../../core/measure.js')
 // 加速度计全小程序共用一份计数，放手才不会把故事里的硬币、骰子一起关掉
 const { holdAccelerometer } = require('../../../../utils/play-shake.js')
 
-const sky = require('../run-pet/sky.js')
 const { BACK, FADE } = require('../run-duel/engine/ease.js')
 const NOCV = 1500   // 这么久还没有能用的画布，就不等了
-const HOW = '。摇手机，或者按住屏幕来回晃', labelsOf = (name) => ({ hp: hpLine('把{hp}撞满', name) + HOW, sta: '把体力撞满' + HOW, all: hpLine('把{hp}和体力撞满', name) + HOW })   // 读屏用，开的时候定一次；补好以后没有可做的，就不念
+const HOW = '。用手指甩球，或者摇手机', labelsOf = (name) => ({ hp: hpLine('把{hp}撞满', name) + HOW, sta: '把体力撞满' + HOW, all: hpLine('把{hp}和体力撞满', name) + HOW })   // 读屏用，开的时候定一次；补好以后没有可做的，就不念
 
 // data：{from:{x, y} 球从屏幕上哪儿掉下来, marks:{bad, ok} 这一路答错几次、一次答对的比例，画在球上, back: 按了返回, kept: 上次按返回时报的那一份}
 Component({
@@ -30,7 +29,7 @@ Component({
     petName: { type: String, value: '' },
     geo: { type: Object, value: null },        // {pet: run-pet 的 box()}，css 像素；不给就按原型的位置
   },
-  data: { on: false, vis: false, back: false, high: 0, lean: '', labels: {}, aria: '', box: { top: 0, height: 0 }, rows: [], bub: null, talk: false },
+  data: { on: false, vis: false, back: false, high: 0, labels: {}, aria: '', box: { top: 0, height: 0 }, rows: [], bub: null, talk: false },
   observers: {
     show(v) { if (v) this._open(); else this._close() },
     geo(g) { if (this._game && g && g.pet) this._game.pet(g.pet) },
@@ -58,7 +57,7 @@ Component({
       const my = (this._job = { job })
       this._clock = canvasClock(null)
       this._clock.wait(NOCV).then((ok) => { if (ok && this._job === my && !this._game) this._start(my, null, my.rect || this._screen()) })   // 查场地、查画布都可能一直不回话
-      this._at = null; this.setData({ labels: labelsOf(hpName(this.data.run, (this.data.data || {}).hpName)), on: true, vis: false, back: false, high: tone(this.data.look, this.data.pal).high, lean: '', aria: '' }, () => { if (this._job === my) this._mount(my, 0) })
+      this.setData({ labels: labelsOf(hpName(this.data.run, (this.data.data || {}).hpName)), on: true, vis: false, back: false, high: tone(this.data.look, this.data.pal).high, aria: '' }, () => { if (this._job === my) this._mount(my, 0) })
     },
 
     _screen() { let w = null; try { w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync() } catch (e) { w = null } return { left: 0, top: 0, width: (w && w.windowWidth) || 390, height: (w && w.windowHeight) || 844 } },
@@ -114,7 +113,6 @@ Component({
       const g = this._game, my = this._job; if (!g) { this._close(); return }
       if (g.phase === 'play' || g.phase === 'wait' || g.phase === 'retry') this.fireAct('keep', { part: 'ball', state: { at: [my.job.session, my.job.what, my.job.seq, my.job.hits].join(':'), hits: g.hits } })
       this._unwatch(); this._deaf(); g.quit(!!(this.data.data || {}).from)
-      if (this._off) this._lean({ x: 0, y: 0 })
       this.setData({ back: true, talk: false }); this._quiet(false)
       this._gone = canvasClock(null); this._gone.wait(this.data.reduced ? FADE : BACK).then((ok) => { if (ok && this._job === my) this._close() })
     },
@@ -124,14 +122,6 @@ Component({
     _unwatch() { if (this._watch) { this._watch.free(); this._watch = null } },
 
     _quiet(on) { if (!!this._dim === on) return; this._dim = on; this._emit('cue', { who: 'page', do: 'quiet', args: [on] }) },
-    /** 场景跟着手挪：球场自己挪，底图、宠物由总控挪同样多（css 像素）。宠物往右最多 6，手不被屏边切掉；上面那排心、返回、胶囊不动 */
-    _lean(v) {
-      const k = this._job.lay.k, x = +(v.x * k).toFixed(1), y = +(v.y * k).toFixed(1); this._off = !!(x || y); this._at = this._off ? [v.x, v.y] : null
-      const p = { x: Math.min(6, x), y }
-      if (sky.on(this)) { if (this._slid) this._slid.value = p; else { this._slid = sky.shared(p); sky.tie(this, '.rb__in', sky.slide, this._slid) } } else this.setData({ lean: this._off ? 'transform:translate(' + p.x + 'px,' + y + 'px)' : '' })
-      this._emit('cue', { who: 'page', do: 'lean', args: [{ x, y, pet: Math.min(6, x) }] })
-    },
-
     _rows: (rows, n) => rows.map((r) => ({ ...r, n: n[r.k] || 0 })),
     _emit(kind, v) {
       if (kind === 'feel') this.fireFeel(v)
@@ -140,7 +130,6 @@ Component({
       else if (kind === 'say') {
         if (!v) { if (this.data.talk) this.setData({ talk: false }) } else this.setData({ bub: { text: v.at.lines.join('\n'), right: v.at.right, bottom: v.at.bottom, w: v.at.wide, h: v.at.high, size: v.at.size } }, () => { if (this._game) this.setData({ talk: true }) })
       }
-      else if (kind === 'lean') this._lean(v)
       else if (kind === 'have') { const rows = this._rows(this.data.rows, v); if (rows.some((r, i) => r.n !== this.data.rows[i].n)) this.setData({ rows }) }
       else if (kind === 'count') this.setData({ aria: '还差' + v + '下' })
       else if (kind === 'bye') { this.setData({ vis: false }); this._quiet(false) }   // 球淡出的同时字就回来
@@ -154,7 +143,7 @@ Component({
       g.tick(ms)
       if (this._game !== g) return   // 这一格里演完了
       if (this._paint) { if (!this._pc) this._pc = pace(() => this._size()); this._pc.frame(Date.now()) }
-      if (this._paint) this._paint(Object.assign(g.view(), { off: this._at || [0, 0] }))
+      if (this._paint) this._paint(g.view())
       this._id = this._clock.raf(this._tick)
     },
     _resume() {
@@ -199,12 +188,11 @@ Component({
     _finish() { const j = this._job && this._job.job, s = this._game && this._game.stat; this._close(); this.fireDone({ what: j ? j.what : '', stat: s || null }) },
     _close() {
       this._pause()
-      if (this._off) this._lean({ x: 0, y: 0 })
       if (this._gone) { this._gone.free(); this._gone = null }
       if (this._game) this._game.free()
       if (this._clock) this._clock.free()
       this._wipe()
-      this._game = this._job = this._clock = this._slid = null
+      this._game = this._job = this._clock = null
       this._quiet(false)
       if (this.data.on && this._ready) this.setData({ on: false, vis: false, back: false, rows: [], bub: null, talk: false })
     },
@@ -213,7 +201,7 @@ Component({
     _pt(e) { const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]); if (!t || !this._job || !this._job.lay) return null; const k = this._job.lay.k, r = this._rect; return [(t.clientX - r.left) / k, (t.clientY - r.top) / k] },
     onDown(e) { if (this._backed) return; const p = this._pt(e); if (p && this._game && (!e.touches || e.touches.length < 2)) this._game.down(p[0], p[1], Date.now()) },
     onMove(e) { if (this._backed) return; const p = this._pt(e); if (p && this._game) this._game.move(p[0], p[1], Date.now()) },
-    onUp(e) { if (this._game && !this._backed && !(e.touches && e.touches.length)) this._game.up() },
+    onUp(e) { if (this._game && !this._backed && !(e.touches && e.touches.length)) this._game.up(Date.now()) },
     onCancel() { if (this._game) this._game.cancel() },
   },
 })

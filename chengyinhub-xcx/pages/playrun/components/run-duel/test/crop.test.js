@@ -26,15 +26,15 @@ test('画得慢：较量这一屏自己也会降到 2 倍，骰子还在原处',
   const x = desk({ frame: 16 }); await x.walk('wait'); await x.run(600); const a = x.s.die.at(); let n = x.clock.now(); for (let i = 0; i < 100; i++) x.s.scene.beat(n += 28); assert.deepEqual([x.cv.height, x.k(), x.log.length], [1776, 2, 0]); assert.deepEqual(x.s.die.at(), a); x.free();
   const src = require('fs').readFileSync(require('path').join(__dirname, '../engine/stage.js'), 'utf8'); assert.match(src, /const loop = .*scene\.beat\(n\)/);
 });
-test('老手机：在手里、飞、停下都画到 2 倍，画布接到屏幕最底下；赢的时候换回整屏', async () => {
+test('老手机：在手里、停下都画到 2 倍，画布接到屏幕最底下；飞的时候、赢的时候换成整屏', async () => {
   seed(3); const x = desk({ memory: OLD }); assert.equal(await x.walk('wait'), 'wait'); await x.run(64); assert.ok(x.k() >= 1.99, x.k()); assert.equal(x.top() + x.log[x.log.length - 1][1], 888);
-  x.s.flow.cast([0.15, -1.3]); await x.walk('sum'); assert.ok(x.k() >= 1.99); assert.equal(x.log.length, 1, '一路上不换');
-  await x.walk('show'); await x.run(64); assert.deepEqual([x.top(), x.cv.width, x.cv.height], [0, 625, 1365]); await x.walk('done'); await x.run(600); assert.equal(x.log.length, 2); x.free();
+  x.s.flow.cast([0.15, -1.3]); await x.walk('sum'); assert.equal(x.log.length, 2, '一出手就换成整屏，抛得高也不切'); await x.run(64); assert.ok(x.k() >= 1.99); assert.equal(x.log.length, 3, '停稳了收回来');
+  await x.walk('show'); await x.run(64); assert.deepEqual([x.top(), x.cv.width, x.cv.height], [0, 625, 1365]); await x.walk('done'); await x.run(600); assert.equal(x.log.length, 4); x.free();
 });
-test('老手机随手扔五十把：一下都不切掉，超出去的不到一成', async () => {
+test('老手机随手扔五十把：一下都不切掉，每把只换过去、收回来各一次', async () => {
   seed(11); let out = 0;
-  for (let i = 0; i < 50; i++) { const x = desk({ memory: OLD, case: { dice: [1 + i % 20] } }); await x.walk('wait'); await x.run(320); x.s.flow.cast([Math.random() * 4 - 2, -Math.random() * 4]); await x.walk('sum'); if (x.log.length > 1) out++; await x.run(64); assert.ok(x.k() >= 1.99, '停稳了要收回来'); x.free(); }
-  assert.ok(out < 5, out + ' 把');
+  for (let i = 0; i < 50; i++) { const x = desk({ memory: OLD, case: { dice: [1 + i % 20] } }); await x.walk('wait'); await x.run(320); x.s.flow.cast([Math.random() * 4 - 2, -Math.random() * 4]); await x.walk('sum'); if (x.log.length !== 2) out++; await x.run(64); assert.ok(x.k() >= 1.99, '停稳了要收回来'); x.free(); }
+  assert.equal(out, 0, out + ' 把');
 });
 test('老手机拎到上面去、按返回：换回整屏；再掷回到手里又收回来', async () => {
   seed(5); const x = desk({ memory: OLD, case: { dice: [5, 15], deeds: [] } }); await x.walk('wait'); await x.run(320); const p = x.s.die.at(); x.s.hand.down(p); for (let i = 1; i <= 20; i++) { x.s.hand.move({ x: p.x, y: p.y - i * 25 }); await x.walk('', 32); } assert.equal(x.top(), 0);

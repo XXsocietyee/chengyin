@@ -43,8 +43,8 @@ test('一来就示范，五秒没动，纸条自己再示范一次；收下以�
   for (let i = 0; i < 400; i++) { r.clock.run(16); if (r.f.ui.paper.css !== at) moved++; if (r.f.ui.hot) hot++; }
   A.ok(moved > 20 && hot > 20); r.f.keep(); r.clock.run(1000); const n = r.log.length; r.clock.run(12000); A.equal(r.log.length, n); A.equal(r.clock.size(), 0);
 });
-test('输了：收回去说一句；没掷过也没线索的，只说一句', () => {
-  const r = rig('输了收回去'); r.clock.run(2000); A.deepEqual(r.says, ['先不给，路上再问我。']); A.equal(r.dones.length, 1); A.equal(r.dones[0][1].clue, false); A.ok(r.dones[0][0] - 1000 < 800); A.equal(r.f.ui.mode, '');
+test('输了：纸举起来再塞回去，发布者没写就不说话；没掷过也没线索的，只说一句', () => {
+  const r = rig('输了收回去'); r.clock.run(300); A.equal(r.f.ui.mode, 'tuck'); r.clock.run(1700); A.deepEqual(r.says, []); A.equal(r.dones.length, 1); A.equal(r.dones[0][1].clue, false); A.ok(r.dones[0][0] - 1000 < 800); A.equal(r.f.ui.mode, '');
   const q = rig('输了本来就没线索'); q.clock.run(2000); A.deepEqual(q.says, ['没事，路上还有机会。']); A.equal(q.dones.length, 1);
 });
 test('补几点只认回执：1～5 都补到 6，数字一点一点涨', () => {

@@ -176,7 +176,7 @@ function createOpen(o) {
   /* 输了：它把那张纸举到你眼前，再塞回屁股底下。东西还在它那儿，路上还能赢回来 */
   function tuck(r) {
     st = 'tuck';
-    say('keep', p.reduced ? 1400 : 1900);
+    if (p.data && p.data.keep) say('keep', p.reduced ? 1400 : 1900);   // 只有发布者自己写了才说；不写就只把纸举起来再塞回去，不多一句
     if (p.reduced) { io.feel('clue'); return L.later(120, () => { st = 'done'; done({ clue: false }); }); }
     cue('pet', 'act', 'talk', 900);
     L.later(0, () => wave(r));      // 下一格再摆纸：这一刻外面给的 geo 还是上一步的，宠物已经不在那儿了

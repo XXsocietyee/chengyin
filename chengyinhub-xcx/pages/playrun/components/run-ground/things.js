@@ -43,7 +43,7 @@ function createThings(load, now) {
     split(near) { const a = list.map(full); return { back: a.filter(q => q.near <= near), front: a.filter(q => q.near > near) }; },
     shadows(x, v, T, fx, a) {
       air = T.duel ? null : { sky: T.sky, make: fx.make }; if (!T.so) return;
-      list.map(full).forEach(q => { if (q.shadow === 0 || !ratio(q.img)) return; const l = toLand(v, q), h = (q.scale == null ? .3 : q.scale) * toScreen(v, q).tall / pxAt(v, l.d), k = Math.max(.35, 1 - Math.max(0, q.up || 0) * .5), w = h * ratio(q.img) * .62 * k, own = Array.isArray(q.shadow), s = own ? [h * q.shadow[0] * k, h * q.shadow[1] * k] : [w, Math.min(w * .6, w * .3 + .3)]; if (own) l.X += h * (q.shadow[2] || 0); fx.shadow(x, v, l, l.d, s[0], s[1], T, a * .5 * (q.alpha == null ? 1 : q.alpha) * k, { y: LIFT.thing, turn: 0 }); });
+      list.map(full).forEach(q => { if (q.shadow === 0 || !ratio(q.img)) return; const l = toLand(v, q), h = (q.scale == null ? .3 : q.scale) * toScreen(v, q).tall / pxAt(v, l.d), k = Math.max(.35, 1 - Math.max(0, q.up || 0) * .5), w = h * ratio(q.img) * .62 * k, own = Array.isArray(q.shadow), s = own ? [h * q.shadow[0] * k, h * q.shadow[1] * k] : [w, Math.min(w * .6, w * .3 + .3)]; if (own) l.X += h * (q.shadow[2] || 0); fx.shadow(x, v, l, l.d, s[0], s[1], T, a * .5 * (q.alpha == null ? 1 : q.alpha) * k, { y: LIFT.thing, turn: 0, h }); });
     },
     paint(x, v, part, a) {
       part.forEach(q => {
