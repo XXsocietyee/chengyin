@@ -42,11 +42,11 @@ test('一直没到：20 秒以后落回原处、写「再试一次」，不换�
   assert.deepEqual(w.gone, []); assert.equal(w.lit.at(-1), '再试'); assert.equal(w.W.busy, false)
   w.P.give.play(true); await w.go(200); assert.deepEqual(w.gone, [], '没再点就不自己走'); w.W.go('/play', () => {}); await w.go(1000); assert.deepEqual(w.gone, ['/play'])
 })
-test('骰子的分包没取到是没网，不是这台手机不行：以后还演', async (t) => {
-  const w = wallet(t), gl = {}; global.wx.createSelectorQuery = () => { const q = { in: () => q, select: () => ({ fields: () => q }), exec: (f) => f([{ node: { width: 1, height: 1, getContext: () => gl } }]) }; return q }
-  w.W.go('/play', () => {}); await w.go(1200); assert.ok(w.P.asks.run >= 1, '票夹停好就取')
-  w.P.give.run(false); await w.go(300); w.P.give.run(false); await w.go(300)
-  assert.equal(w.page._enterBad, undefined); assert.deepEqual(w.gone, []); assert.equal(w.lit.at(-1), '再试'); assert.equal(w.W.busy, false)
+test('图没取到是没网，不是这台手机不行：以后还演；故事页的分包也没到就落回去写「再试一次」', async (t) => {
+  const w = wallet(t, { stuff: () => Promise.reject(Object.assign(new Error('图没取到'), { net: true })) }), gl = {}; global.wx.createSelectorQuery = () => { const q = { in: () => q, select: () => ({ fields: () => q }), exec: (f) => f([{ node: { width: 1, height: 1, getContext: () => gl } }]) }; return q }
+  w.W.go('/play', () => {}); await w.go(1200); assert.ok(w.P.asks.run >= 1, '票夹停好就取'); assert.equal(w.page._enterBad, undefined); assert.deepEqual(w.gone, [])
+  for (let i = 0; i < 6; i += 1) { if (w.P.give.play) w.P.give.play(false); await w.go(300) }
+  assert.deepEqual(w.gone, []); assert.equal(w.lit.at(-1), '再试'); assert.equal(w.W.busy, false)
 })
 test('等着的时候换了票：不走了', async (t) => {
   const w = wallet(t, { reduced: true }); w.W.go('/play', () => {}); await w.go(500); w.page.data.currentSwiperTicket = 1; w.P.give.play(true); await w.go(1000)
@@ -56,8 +56,13 @@ test('票夹那半用的图包住了故事页那半的：前半备好，后半�
   const run = require(path.join(E, 'run.js'))
   Object.keys(run.KITS).forEach((k) => { const K = run.kit(k); if (K.FILES) K.MAPS.back.forEach((n) => assert.ok(K.MAPS.front.includes(n), k + n)) })
 })
-test('票夹停好就预下载进场的分包，原来那两个还在', () => {
-  assert.deepEqual(JSON.parse(read('app.json')).preloadRule['subpackageMember/signup/index'].packages, ['subpackagePass', 'subpackageActivity', 'subpackagePlaykit'])
+test('没有掷骰票的人进票夹，不多下一个字节：进场的分包不写死在预下载里，看到有掷骰的票才取', () => {
+  assert.deepEqual(JSON.parse(read('app.json')).preloadRule['subpackageMember/signup/index'].packages, ['subpackageActivity', 'subpackagePlaykit'])
+  assert.match(read('subpackageMember/signup/index.js'), /if \(!t \|\| !t\.wEnter \|\| this\.data\.reduced/)
+})
+test('票飞起来要的那一小块在票的分包里：不等骰子那个大分包', () => {
+  const s = read('subpackagePass/enter/stuff.js'); assert.deepEqual((s.match(/require\.async\('[^']+'/g) || []), ["require.async('../../pages/playrun/components/scene-pic/scene.js'"])
+  for (const m of s.matchAll(/require\('(\.\.\/run\/[^']+)'\)/g)) assert.ok(fs.existsSync(path.join(E, m[1])), m[1])
 })
 test('先跑好的那份单子，和故事页开头 require 的一份不差', () => {
   const src = read('pages/play/index.js'), dir = path.join(X, 'pages/play'), of = (code, d) => [...new Set([...code.matchAll(/\brequire\('([^']+)'\)/g)].map((m) => path.join(d, m[1])))]
@@ -98,7 +103,14 @@ test('票夹还没打开就先取：骰子的分包、这一套的图、故事�
   const seen = [], req = (p) => (/stuff/.test(p) ? { early: (o) => seen.push('图' + o.style), palOf: () => 'default' } : /pet-choice/.test(p) ? { current: () => 'peng' } : { kit: () => ({}) }), m = { exports: {} }
   req.async = (p) => { seen.push(/playrun/.test(p) ? 'run' : 'play'); return Promise.resolve({}) }
   new Function('module', 'exports', 'require', fs.readFileSync(path.join(E, 'ahead.js'), 'utf8'))(m, m.exports, req)
-  await m.exports.fetch('{"style":"paper"}'); assert.deepEqual(seen, ['run', '图PAPER', 'play'])
+  await m.exports.fetch('{"style":"paper"}'); assert.deepEqual(seen, ['图PAPER', 'run', 'play'])
   const js = read('subpackageMember/signup/index.js'), at = js.indexOf('function lookStyle(json)'), look = new Function(js.slice(at, js.indexOf('\n}', at) + 2) + ';return lookStyle')()
   ;['{"style":"cyber"}', '{"style":"旧的"}', '', '坏的', 'null'].forEach((j) => assert.equal(m.exports.lookOf(j), look(j), j))
+})
+test('玩家在等的时候：攒够 12 毫秒或六块才让一帧；没在等，每一小块都让', async () => {
+  const run = require(path.join(E, 'run.js')); let n = 0, frames = 0, wait = true
+  const { rest, off } = run.createRest({ raf: (f) => { frames += 1; n += 16; setImmediate(f) }, hurry: () => wait, now: () => n })
+  for (let i = 0; i < 30; i += 1) { n += 1; await rest() }
+  assert.ok(frames >= 2 && frames <= 5, String(frames)); wait = false; frames = 0; for (let i = 0; i < 5; i += 1) await rest(); assert.equal(frames, 5)
+  wait = true; off(); await assert.rejects(rest(), /enter-off/)
 })

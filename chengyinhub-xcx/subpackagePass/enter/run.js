@@ -135,13 +135,17 @@ function fade({ set, raf, now, then, ms, out }) {
 
 /**
  * 备东西时用：每做完一小块 await rest()，让一帧；手指在滑（busy() 给真）就一直让。
+ * 玩家点了在等（hurry() 给真）：攒够 SLICE 毫秒、最多连着 RUN 块就让一帧，不为每一小块都等一格。
  * off() 以后再 await 会抛 OFF，外面接住就当没备过。
  */
 const OFF = 'enter-off'
-function createRest({ raf, busy }) {
-  let dead = false
+const SLICE = 12, RUN = 6
+function createRest({ raf, busy, hurry, now }) {
+  const clock = now || Date.now
+  let dead = false, at = clock(), ran = 0
   const rest = () => new Promise((give, drop) => {
-    const look = () => { if (dead) drop(new Error(OFF)); else if (busy && busy()) raf(look); else give() }
+    const look = () => { if (dead) drop(new Error(OFF)); else if (busy && busy()) raf(look); else { at = clock(); ran = 0; give() } }
+    if (hurry && hurry() && clock() - at < SLICE && ran < RUN) { ran += 1; if (dead) drop(new Error(OFF)); else if (!(busy && busy())) { give(); return } }
     raf(look)
   })
   return { rest, off() { dead = true }, get dead() { return dead } }

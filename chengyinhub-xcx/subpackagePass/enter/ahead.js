@@ -1,5 +1,5 @@
 'use strict'
-// 新装的手机第一次点要的两个大分包，票夹停好时就在后台取。骰子的先取：它到了票就飞；故事页的飞的时候接着取（wallet.js）。
+// 新装的手机第一次点，后面要的两个大分包，票夹停好时就在后台取。票飞起来用不着它们（要的那一小块在 ../run），飞的时候接着取（wallet.js）。
 // 图不在这儿等：票夹那半备好的时候，故事页要的图也都下来了（末世 MAPS.back 都在 MAPS.front 里，宠物是同一张）。
 const SLICE = 8
 const RETRY = 1000   // 没取到，隔这么久自己再取一次
@@ -27,12 +27,11 @@ async function warm(rest) {
   }
   warmed = true
 }
-/** 手里有一张还没开局的掷骰票，票夹还没打开：先用到的先取，骰子的分包、这一套的图、故事页的分包。没取到不要紧，进票夹还会再取 */
+/** 手里有一张还没开局的掷骰票，票夹还没打开：先用到的先取，这一套的图、骰子的分包、故事页的分包。没取到不要紧，进票夹还会再取 */
 async function fetch(json) {
-  if (!(await pack('run'))) return
   const { early, palOf } = require('./stuff.js'), look = lookOf(json)
   early({ style: look, who: require('../../utils/pet-choice.js').current(), kit: require('./run.js').kit(look), pal: palOf(json) })
-  await pack('play')
+  if (await pack('run')) await pack('play')
 }
 /** look_json → 哪一套，和票夹页的 lookStyle 一个口径 */
 function lookOf(json) {
