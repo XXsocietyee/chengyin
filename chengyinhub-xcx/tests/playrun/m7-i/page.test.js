@@ -97,7 +97,7 @@ test('第一次进来：出发页没有「接着上次」', async (t) => {
   w.page.onDiceBack(); assert.equal(w.page.data.storyIntro.out, false, '没有这一行时按不动')
 })
 
-test('同一台手机再进来：多一个「接着上次」，点了不飞路线，回到读到的那一段，点数从服务器来', async (t) => {
+test('同一台手机再进来：多一个「接着上次」，点了不飞路线，从这一章的章首读起，点数从服务器来', async (t) => {
   const a = await enter({ rolls: [15] }); await tapStart(a); await opening(a); await a.stop()
   const line = a.page.data.chapterParas.filter((p) => p.kind === 'text').pop(); a.page._saveReadingPos(line); await sleep(2100)
   const stat = a.run.stat, start = a.run.start
@@ -105,16 +105,16 @@ test('同一台手机再进来：多一个「接着上次」，点了不飞路�
   assert.equal(b.stage.c, null, '出发页底下就开局了'); assert.equal(states(b), 1)
   b.page.loadData(false); await sleep(60); assert.equal(b.page.data.storyIntro.show, true); assert.equal(b.stage.c, null, '重读一次就在底下开局')
   let flew = 0; b.page._flyStart = () => { flew += 1; return false }
-  await tapStart(b, true); await b.until(() => b.page.landed.length, '落位'); assert.equal(flew, 0)
-  assert.deepEqual(b.page.landed, ['chapter-block-' + line.i]); assert.deepEqual(b.run.stat, stat); assert.deepEqual(b.run.start, start); assert.equal(b.scene, 'story')
+  await tapStart(b, true); await b.until(() => b.scene === 'story' && b.page.data.chapterParas.length, '进故事'); await sleep(60); assert.equal(flew, 0)
+  assert.deepEqual(b.page.landed, [], '网页从章首开始（echo.js resume），不落到上次那一段'); assert.deepEqual(b.run.stat, stat); assert.deepEqual(b.run.start, start); assert.equal(b.scene, 'story')
   assert.ok(!b.log.some((l) => /^POST .*\/(start|points|roll)$/.test(l)), '又掷了一次')
   b.page.loadData(false); await sleep(100); assert.equal(b.page.data.storyIntro.show, false, '同一次进来又出了一遍出发页')
 })
 
-test('换了手机：本机没有记录，落到服务器说做完的最后一站', async (t) => {
+test('换了手机：本机没有记录，也从这一章的章首读起', async (t) => {
   const a = await enter({ rolls: [15] }); await tapStart(a); await opening(a); await a.stop(); a.close()
   const b = await enter({ user: a.user, done: a.done }); t.after(() => b.close()); await b.until(() => backShown(b), '接着上次')
-  await tapStart(b, true); await b.until(() => b.page.landed.length, '落位'); assert.deepEqual(b.page.landed, ['chapter-game-9001'])
+  await tapStart(b, true); await b.until(() => b.scene === 'story' && b.page.data.chapterParas.length, '进故事'); await sleep(60); assert.deepEqual(b.page.landed, [])
 })
 
 test('掷了一半走开：点「接着上次」接着问要不要重掷', async (t) => {

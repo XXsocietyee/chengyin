@@ -2,7 +2,6 @@
 // 掷骰主题在故事页上的两处：章首图随手指揭开（组件 story-pic）、出发页的「接着上次」。由 dice-run.js 并进页面。
 // 没开掷骰时每个方法都直接返回：不加字段、不发请求。
 const imageUrl = require('../../../utils/image-url.js')
-const storyResume = require('./story-resume.js')
 const storyContinuous = require('./story-continuous.js')
 
 const methods = (send) => ({
@@ -53,12 +52,17 @@ const methods = (send) => ({
   onDiceBack() {
     const si = this.data.storyIntro
     if (!si.show || si.out || !this.data.dice.back) return
-    const scope = this._runSessionScope(), here = String((this.data.chapter || {}).id), pos = storyResume.read(scope).pos
-    // 这台手机没记到读到哪一段（换了手机）：落到这一章最后做完的那一站，后面接着的就是没读的；一站都没做就从章首读。落位仍走 _resumeStory
-    const last = (this.data.nodes || []).filter((n) => n.done && String(n.chapterId) === here).pop()
-    if (last && (!pos || String(pos.chapterId) !== here)) storyResume.patch(scope, { pos: { chapterId: here, i: 0, nodeId: String(last.nodeId) } })
     this._diceBack = true
     this.startStoryIntro()
+  },
+  /** 重进：从这一章的章首读起，章名再出一次场（网页 echo.js resume → openChapter）。没做完的那一站不自己打开，点它才接着做。true = 接走了 */
+  _diceTop(saved) {
+    if (!this.data.dice.on || !(saved.pos || this.data.doneCount)) return false
+    const next = (this.data.nodes || []).find((n) => !n.done), id = next && String(next.nodeId)
+    if (id) { this._autoInlined = Object.assign({}, this._autoInlined, { [id]: true }); this._quizDid = Object.assign({}, this._quizDid, { [id]: true }) }
+    this._fxAgain = 'enter:' + (this.data.chapter || {}).id
+    this._landCurrent()
+    return true
   },
   /** 从「接着上次」进来的不再飞一遍路线 */
   _diceDirect() {

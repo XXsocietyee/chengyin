@@ -199,6 +199,7 @@ const methods = {
   /** 一次性:没看过 → 记下并返回 true(该播);看过 / 服务端证明已过 → false。试玩每次都播。 */
   _fxFirst(key, passed) {
     if (this.data.isPreview || this.data.isMock) return true
+    if (this._fxAgain === key) { this._fxAgain = ''; return true }   // 掷骰的主题重进，章名再出一次场
     const scope = this._runSessionScope()
     if (passed || seen(scope, key)) { markSeen(scope, key); return false }
     markSeen(scope, key)

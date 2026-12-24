@@ -2238,7 +2238,7 @@ Page({
   _resumeStory() {
     if (this._chapterReadCursor || !this._isPlayAccountCurrent() || this._resumeTried || this.data.isPreview || this.data.isMock) return;
     this._resumeTried = true; if (this.data.doneCount > 0 && !this.data.allDone) cyToast('从第' + (this.data.doneCount + 1) + '站继续'); // review-1221 P1-2:重进先说从哪一站接着走
-    const saved = storyResume.read(this._runSessionScope());
+    const saved = storyResume.read(this._runSessionScope()); if (this._diceTop(saved)) return;
     const paras = this.data.chapterParas || [];
     const openId = String(saved.openNodeId || '');
     const open = openId && (this.data.nodes || []).find((n) => String(n.nodeId) === openId && !n.done);
