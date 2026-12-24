@@ -8,7 +8,10 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 
@@ -225,6 +228,32 @@ public final class DiceRunExtras {
         out.set("misses", run.path("misses").isObject() ? run.get("misses").deepCopy() : NODES.objectNode());
         out.putObject("tally").put("first", run.path("tally").path("first").asInt())
                 .put("wrong", run.path("tally").path("wrong").asInt()).put("act", run.path("tally").path("act").asInt());
+        return out;
+    }
+
+    /**
+     * 这一局能得到、一次都没得到过的物品编号,和 {@link #view} 里 items 的 id 是同一套。用掉、丢掉、还放在外面没收的都算得到过。
+     * 能得到的:每一站答对送的或摸到的那一件,加上问话会送的;同一个编号在哪一站得到都算。
+     */
+    public static Set<String> missed(DiceRunRules c, JsonNode run) {
+        Set<String> out = new LinkedHashSet<String>();
+        Set<String> got = new HashSet<String>();
+        for (JsonNode one : run.path("items")) got.add(one.path("id").asText());
+        for (String gone : Arrays.asList("gone", TOUCH + "Gone")) {
+            for (JsonNode stop : run.path(gone)) got.add(Item.at(stop.asInt()).name());
+        }
+        for (int stop = 1; stop <= run.path("order").size(); stop++) {
+            out.add(Item.at(stop).name());
+            JsonNode pet = c.petStops == null || !c.petStops.containsKey(stop) ? NODES.objectNode() : c.petStops.get(stop);
+            if (!ASK.equals(pet.path("play").asText())) continue;
+            for (JsonNode one : pet.path("ask").path("items")) {
+                String id = one.path("give").path("id").asText("");
+                if (id.isEmpty()) continue;
+                out.add(id);
+                if (has(run.path(ASK + "Gone"), stop)) got.add(id);
+            }
+        }
+        out.removeAll(got);
         return out;
     }
 
