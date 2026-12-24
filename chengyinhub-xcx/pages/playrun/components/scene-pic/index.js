@@ -26,7 +26,7 @@ Component({
     _place(more) {
       const win = wx.getWindowInfo(), f = this._f = fit(win.windowWidth, win.windowHeight, this.data.mode), css = b => `left:${n2(b.x)}px;top:${n2(b.y)}px;width:${n2(b.w)}px;height:${n2(b.h)}px`, all = { x: f.x, y: f.y, w: 1400 * f.z, h: 3100 * f.z }, one = this.data.part === 'story', bs = boxes(this._set, f), src = this._src;
       const at = b => `transform-origin:${n2(f.cx - b.x)}px ${n2(f.hor - b.y)}px`;
-      this.setData({ cam: '', box: css(all), cap: css({ x: f.x, y: bs[0].y - bs[0].h + 1, w: bs[0].w, h: bs[0].h }), list: !src ? [] : one ? [{ i: 0, src: src[0], css: css(all) }] : src.map((s, i) => ({ i, src: s, css: css(bs[i]) + ';' + at(bs[i]) })), moves: ['', '', ''], ...more });
+      this.setData({ cam: '', box: css(all), cap: css({ x: f.x, y: bs[0].y - bs[0].h + 1, w: bs[0].w, h: bs[0].h }), list: !src ? [] : one ? [{ i: 0, src: src[0], css: css(all) }] : src.map((s, i) => ({ i, src: s, css: css(bs[i]) + ';' + at(bs[i]) })), moves: ['', '', ''], small: more ? more.small : this.data.small, on: more ? more.on : this.data.on });
     },
     /* 换镜头：摆好的图不动，整块绕原来的灭点挪过去、放大，和 run-ground/scene.js 的宠物同一条曲线、同一段时间 */
     _shift() { const win = wx.getWindowInfo(), f = this._f, g = fit(win.windowWidth, win.windowHeight, this.data.mode), y = n2(g.hor - f.hor), k = Math.round(g.z / f.z * 1e4) / 1e4, cam = y || k !== 1 ? `transform-origin:${n2(f.cx)}px ${n2(f.hor)}px;transform:translateY(${y}px) scale(${k})` : this.data.cam ? `transform-origin:${n2(f.cx)}px ${n2(f.hor)}px;transform:translateY(0) scale(1)` : ''; if (cam !== this.data.cam) { this.busy(); this.setData({ cam }); } },
