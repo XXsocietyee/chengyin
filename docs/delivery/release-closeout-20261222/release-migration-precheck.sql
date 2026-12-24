@@ -965,35 +965,86 @@ ORDER BY config_key;
 
 -- b10 stops nobody can complete: App sensor challenge (validation_method 7: sensor type still / steps / audio_clip).
 --    The server refuses every new sensor result on purpose (SensorChallengeServiceImpl): such a stop can never be completed.
+--    Plays are sorted the same way as the publishing rule of #852 (AnswerableStopRule.problems with
+--    PureContentExploreService.stopsCompleteByRedemption):
+--      IN_STORE_TICKET  free explore (product_type 2, or no product_type and the play's first ticket with a mode has mode 2)
+--                       that is NOT pure content: the chapter redemption completes the stop. Listed apart.
+--      NEVER            every other public play, INCLUDING pure-content free explore (product_type 2, no complete_rule_json,
+--                       every chapter recruit_enabled 0 / not PERK / no offer, no visible stop with a merchant, every required
+--                       chapter has a game stop): there every game stop needs status 1, so a sensor stop blocks the play.
+--      TEAM_TASK        a stop that a task of a gameplayRuntime.runtimeScope = TEAM play points to (quests[].nodeId):
+--                       staff or redemption confirm the arrival and the task finishes the stop. Listed apart.
 --    What players get: a public play (status 1, user_status 1, not deleted, not a template, not a draft) whose published head
 --    cms_topic.published_route_graph_json has runtimeSnapshotVersion = 1 is frozen at publication: the stop's method is
---    nodeAnswers.<stopId>.templatePresentation.validationMethod (top-level validationMethod in older snapshots). Every other
---    public play reads the template live: cms_topic_node (status 1) -> cms_member_template. A running game keeps its own frozen
+--    nodeAnswers.<stopId>.templatePresentation.validationMethod (top-level validationMethod in older snapshots), its tasks are
+--    themeConfig.gameplayRuntime. Every other public play reads the template live: cms_topic_node (status 1) ->
+--    cms_member_template, tasks from published_theme_runtime_config_json.gameplayRuntime. A running game keeps its own frozen
 --    copy: topic_route_session.config_snapshot_json (status 0 = running) and game_session.module_config_snapshot_json
---    (PREPARING / READY / RUNNING). The photo filter (validation_method 2 with a sensor type) is not counted.
---    In-store plays (product_type 2, or no product_type and the play's first ticket with a mode has mode 2) are counted apart:
---    there the ticket redemption completes the stop, the game is an optional layer after scanning in (PlayNodeQueryApplication B5).
+--    (PREPARING / READY / RUNNING); running_* count games of NEVER plays with a sensor stop that no TEAM task points to.
+--    The photo filter (validation_method 2 with a sensor type) is not counted.
 --    Output: ids, counts and fixed words only. Nothing is changed: an affected play goes to the owner before the release.
 SELECT /*+ MAX_EXECUTION_TIME(60000) */ 'b10_sensor_stops' AS sensor_check,
-       COUNT(DISTINCT IF(s.route_kind = 'ROUTE', s.play_id, NULL)) AS public_plays_affected,
-       COALESCE(SUM(s.route_kind = 'ROUTE'), 0) AS affected_stops,
+       COUNT(DISTINCT IF(s.route_kind = 'ROUTE' AND s.team_task = 0, s.play_id, NULL)) AS public_plays_affected,
+       COALESCE(SUM(s.route_kind = 'ROUTE' AND s.team_task = 0), 0) AS affected_stops,
        (SELECT COUNT(DISTINCT r.id)
           FROM topic_route_session r
           JOIN JSON_TABLE(JSON_KEYS(r.config_snapshot_json, '$.nodeAnswers'), '$[*]' COLUMNS (node_key VARCHAR(32) PATH '$')) k
-          LEFT JOIN cms_topic t ON t.id = r.topic_id
+          LEFT JOIN (
+-- BEGIN b10 PLAY KIND (the same block is used four times in b10)
+SELECT t.id AS play_id,
+       IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
+                                        AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2
+          AND NOT (t.product_type <=> 2 AND t.complete_rule_json IS NULL
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id
+                                     AND (NOT (c.recruit_enabled <=> 0) OR c.terms_mode <=> 'PERK'
+                                          OR EXISTS (SELECT 1 FROM merchant_chapter_offer f WHERE f.chapter_id = c.id)))
+                   AND EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1))
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.merchant_member_id > 0)
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1
+                                     AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.chapter_id = c.id
+                                                       AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.template_id > 0))),
+          'IN_STORE', 'ROUTE') AS route_kind
+  FROM cms_topic t
+-- END b10 PLAY KIND
+               ) pk ON pk.play_id = r.topic_id
          WHERE r.status = 0 AND k.node_key REGEXP '^[0-9]+$'
-           AND COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = r.topic_id
-                                           AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) <> 2
+           AND NOT (pk.route_kind <=> 'IN_STORE')
+           AND NOT (JSON_UNQUOTE(JSON_EXTRACT(JSON_EXTRACT(r.config_snapshot_json, '$.themeConfig.gameplayRuntime'), '$.runtimeScope')) <=> 'TEAM'
+            AND (JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(r.config_snapshot_json, '$.themeConfig.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), CAST(k.node_key AS JSON))
+                 OR JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(r.config_snapshot_json, '$.themeConfig.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), JSON_QUOTE(k.node_key))))
            AND CASE WHEN JSON_CONTAINS_PATH(r.config_snapshot_json, 'one', CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
                     THEN JSON_EXTRACT(r.config_snapshot_json, CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
                     ELSE JSON_EXTRACT(r.config_snapshot_json, CONCAT('$.nodeAnswers."', k.node_key, '".validationMethod')) END = 7) AS running_personal_runs,
        (SELECT COUNT(DISTINCT g.id)
           FROM game_session g
           JOIN JSON_TABLE(JSON_KEYS(g.module_config_snapshot_json, '$.nodeAnswers'), '$[*]' COLUMNS (node_key VARCHAR(32) PATH '$')) k
-          LEFT JOIN cms_topic t ON t.id = g.topic_id
+          LEFT JOIN (
+-- BEGIN b10 PLAY KIND (the same block is used four times in b10)
+SELECT t.id AS play_id,
+       IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
+                                        AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2
+          AND NOT (t.product_type <=> 2 AND t.complete_rule_json IS NULL
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id
+                                     AND (NOT (c.recruit_enabled <=> 0) OR c.terms_mode <=> 'PERK'
+                                          OR EXISTS (SELECT 1 FROM merchant_chapter_offer f WHERE f.chapter_id = c.id)))
+                   AND EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1))
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.merchant_member_id > 0)
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1
+                                     AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.chapter_id = c.id
+                                                       AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.template_id > 0))),
+          'IN_STORE', 'ROUTE') AS route_kind
+  FROM cms_topic t
+-- END b10 PLAY KIND
+               ) pk ON pk.play_id = g.topic_id
          WHERE g.status IN ('PREPARING', 'READY', 'RUNNING') AND k.node_key REGEXP '^[0-9]+$'
-           AND COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = g.topic_id
-                                           AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) <> 2
+           AND NOT (pk.route_kind <=> 'IN_STORE')
+           AND NOT (JSON_UNQUOTE(JSON_EXTRACT(JSON_EXTRACT(g.module_config_snapshot_json, '$.themeConfig.gameplayRuntime'), '$.runtimeScope')) <=> 'TEAM'
+            AND (JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(g.module_config_snapshot_json, '$.themeConfig.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), CAST(k.node_key AS JSON))
+                 OR JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(g.module_config_snapshot_json, '$.themeConfig.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), JSON_QUOTE(k.node_key))))
            AND CASE WHEN JSON_CONTAINS_PATH(g.module_config_snapshot_json, 'one', CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
                     THEN JSON_EXTRACT(g.module_config_snapshot_json, CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
                     ELSE JSON_EXTRACT(g.module_config_snapshot_json, CONCAT('$.nodeAnswers."', k.node_key, '".validationMethod')) END = 7) AS running_team_games,
@@ -1001,27 +1052,70 @@ SELECT /*+ MAX_EXECUTION_TIME(60000) */ 'b10_sensor_stops' AS sensor_check,
        (SELECT COUNT(*) FROM cms_template_library WHERE validation_method = 7) AS library_templates_vm7,
        COUNT(DISTINCT IF(s.route_kind = 'IN_STORE', s.play_id, NULL)) AS in_store_plays,
        COALESCE(SUM(s.route_kind = 'IN_STORE'), 0) AS in_store_stops,
+       COALESCE(SUM(s.route_kind = 'ROUTE' AND s.team_task = 1), 0) AS team_task_stops,
        200 AS listed_rows_limit
 FROM (
 -- BEGIN b10 SENSOR STOPS OF PUBLIC PLAYS (the same block is in the list below)
-SELECT p.play_id, p.route_kind, CAST(k.node_key AS UNSIGNED) AS stop_id, 'SNAPSHOT' AS source,
-       JSON_UNQUOTE(JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".sensorType'))) AS sensor_type
-  FROM (SELECT t.id AS play_id, t.published_route_graph_json AS graph,
-               IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
-                                              AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2, 'IN_STORE', 'ROUTE') AS route_kind
+SELECT p.play_id, pk.route_kind, CAST(k.node_key AS UNSIGNED) AS stop_id, 'SNAPSHOT' AS source,
+       JSON_UNQUOTE(JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".sensorType'))) AS sensor_type,
+       IF((JSON_UNQUOTE(JSON_EXTRACT(JSON_EXTRACT(p.graph, '$.themeConfig.gameplayRuntime'), '$.runtimeScope')) <=> 'TEAM'
+            AND (JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(p.graph, '$.themeConfig.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), CAST(k.node_key AS JSON))
+                 OR JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(p.graph, '$.themeConfig.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), JSON_QUOTE(k.node_key)))), 1, 0) AS team_task
+  FROM (SELECT t.id AS play_id, t.published_route_graph_json AS graph
           FROM cms_topic t
          WHERE t.status = 1 AND t.user_status = 1 AND t.del_flag = 0 AND t.is_template = 0 AND t.is_draft = 0
            AND JSON_EXTRACT(t.published_route_graph_json, '$.runtimeSnapshotVersion') = 1) p
+  JOIN (
+-- BEGIN b10 PLAY KIND (the same block is used four times in b10)
+SELECT t.id AS play_id,
+       IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
+                                        AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2
+          AND NOT (t.product_type <=> 2 AND t.complete_rule_json IS NULL
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id
+                                     AND (NOT (c.recruit_enabled <=> 0) OR c.terms_mode <=> 'PERK'
+                                          OR EXISTS (SELECT 1 FROM merchant_chapter_offer f WHERE f.chapter_id = c.id)))
+                   AND EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1))
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.merchant_member_id > 0)
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1
+                                     AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.chapter_id = c.id
+                                                       AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.template_id > 0))),
+          'IN_STORE', 'ROUTE') AS route_kind
+  FROM cms_topic t
+-- END b10 PLAY KIND
+       ) pk ON pk.play_id = p.play_id
   JOIN JSON_TABLE(JSON_KEYS(p.graph, '$.nodeAnswers'), '$[*]' COLUMNS (node_key VARCHAR(32) PATH '$')) k
  WHERE k.node_key REGEXP '^[0-9]+$'
    AND CASE WHEN JSON_CONTAINS_PATH(p.graph, 'one', CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
-            THEN JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
-            ELSE JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".validationMethod')) END = 7
+                    THEN JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
+                    ELSE JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".validationMethod')) END = 7
 UNION ALL
-SELECT t.id, IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
-                                            AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2, 'IN_STORE', 'ROUTE'),
-       n.id, 'LIVE_TEMPLATE', m.sensor_type
+SELECT t.id, pk.route_kind, n.id, 'LIVE_TEMPLATE', m.sensor_type,
+       IF((JSON_UNQUOTE(JSON_EXTRACT(JSON_EXTRACT(CASE WHEN JSON_VALID(t.published_theme_runtime_config_json) THEN t.published_theme_runtime_config_json END, '$.gameplayRuntime'), '$.runtimeScope')) <=> 'TEAM'
+            AND (JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(CASE WHEN JSON_VALID(t.published_theme_runtime_config_json) THEN t.published_theme_runtime_config_json END, '$.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), CAST(n.id AS JSON))
+                 OR JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(CASE WHEN JSON_VALID(t.published_theme_runtime_config_json) THEN t.published_theme_runtime_config_json END, '$.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), JSON_QUOTE(CAST(n.id AS CHAR))))), 1, 0)
   FROM cms_topic t
+  JOIN (
+-- BEGIN b10 PLAY KIND (the same block is used four times in b10)
+SELECT t.id AS play_id,
+       IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
+                                        AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2
+          AND NOT (t.product_type <=> 2 AND t.complete_rule_json IS NULL
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id
+                                     AND (NOT (c.recruit_enabled <=> 0) OR c.terms_mode <=> 'PERK'
+                                          OR EXISTS (SELECT 1 FROM merchant_chapter_offer f WHERE f.chapter_id = c.id)))
+                   AND EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1))
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.merchant_member_id > 0)
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1
+                                     AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.chapter_id = c.id
+                                                       AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.template_id > 0))),
+          'IN_STORE', 'ROUTE') AS route_kind
+  FROM cms_topic t
+-- END b10 PLAY KIND
+       ) pk ON pk.play_id = t.id
   JOIN cms_topic_node n ON n.topic_id = t.id AND n.status = 1
   JOIN cms_member_template m ON m.id = n.template_id
  WHERE t.status = 1 AND t.user_status = 1 AND t.del_flag = 0 AND t.is_template = 0 AND t.is_draft = 0
@@ -1030,46 +1124,91 @@ SELECT t.id, IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE 
 -- END b10 SENSOR STOPS OF PUBLIC PLAYS
 ) s;
 
--- b10 list: one line per affected stop, at most 200 per kind; a 201st line per kind says MORE_NOT_LISTED=<how many more>.
---    completes = NEVER (nobody can complete it) or IN_STORE_TICKET (the ticket redemption completes it; listed apart).
+-- b10 list: one line per stop, at most 200 per kind; a 201st line per kind says MORE_NOT_LISTED=<how many more>.
+--    completes = NEVER (nobody can complete it), TEAM_TASK or IN_STORE_TICKET (completed another way; listed apart).
 SELECT /*+ MAX_EXECUTION_TIME(60000) */ l.completes, IF(l.line_no > 200, NULL, l.play_id) AS play_id,
        IF(l.line_no > 200, NULL, l.stop_id) AS stop_id, IF(l.line_no > 200, NULL, l.sensor_type) AS sensor_type,
        IF(l.line_no > 200, CONCAT('MORE_NOT_LISTED=', l.lines_total - 200), l.source) AS source
 FROM (
-SELECT IF(s.route_kind = 'IN_STORE', 'IN_STORE_TICKET', 'NEVER') AS completes, s.play_id, s.stop_id,
+SELECT c.completes, c.play_id, c.stop_id, c.sensor_type, c.source,
+       ROW_NUMBER() OVER (PARTITION BY c.completes ORDER BY c.play_id, c.stop_id) AS line_no,
+       COUNT(*) OVER (PARTITION BY c.completes) AS lines_total
+FROM (
+SELECT CASE WHEN s.route_kind = 'IN_STORE' THEN 'IN_STORE_TICKET' WHEN s.team_task = 1 THEN 'TEAM_TASK' ELSE 'NEVER' END AS completes,
+       s.play_id, s.stop_id,
        CASE WHEN s.sensor_type IN ('still', 'steps', 'audio_clip') THEN s.sensor_type
-            WHEN s.sensor_type IS NULL OR s.sensor_type = '' THEN 'NONE' ELSE 'OTHER' END AS sensor_type,
-       s.source, ROW_NUMBER() OVER (PARTITION BY s.route_kind ORDER BY s.play_id, s.stop_id) AS line_no,
-       COUNT(*) OVER (PARTITION BY s.route_kind) AS lines_total
+            WHEN s.sensor_type IS NULL OR s.sensor_type = '' THEN 'NONE' ELSE 'OTHER' END AS sensor_type, s.source
 FROM (
 -- BEGIN b10 SENSOR STOPS OF PUBLIC PLAYS (the same block is in the summary above)
-SELECT p.play_id, p.route_kind, CAST(k.node_key AS UNSIGNED) AS stop_id, 'SNAPSHOT' AS source,
-       JSON_UNQUOTE(JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".sensorType'))) AS sensor_type
-  FROM (SELECT t.id AS play_id, t.published_route_graph_json AS graph,
-               IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
-                                              AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2, 'IN_STORE', 'ROUTE') AS route_kind
+SELECT p.play_id, pk.route_kind, CAST(k.node_key AS UNSIGNED) AS stop_id, 'SNAPSHOT' AS source,
+       JSON_UNQUOTE(JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".sensorType'))) AS sensor_type,
+       IF((JSON_UNQUOTE(JSON_EXTRACT(JSON_EXTRACT(p.graph, '$.themeConfig.gameplayRuntime'), '$.runtimeScope')) <=> 'TEAM'
+            AND (JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(p.graph, '$.themeConfig.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), CAST(k.node_key AS JSON))
+                 OR JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(p.graph, '$.themeConfig.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), JSON_QUOTE(k.node_key)))), 1, 0) AS team_task
+  FROM (SELECT t.id AS play_id, t.published_route_graph_json AS graph
           FROM cms_topic t
          WHERE t.status = 1 AND t.user_status = 1 AND t.del_flag = 0 AND t.is_template = 0 AND t.is_draft = 0
            AND JSON_EXTRACT(t.published_route_graph_json, '$.runtimeSnapshotVersion') = 1) p
+  JOIN (
+-- BEGIN b10 PLAY KIND (the same block is used four times in b10)
+SELECT t.id AS play_id,
+       IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
+                                        AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2
+          AND NOT (t.product_type <=> 2 AND t.complete_rule_json IS NULL
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id
+                                     AND (NOT (c.recruit_enabled <=> 0) OR c.terms_mode <=> 'PERK'
+                                          OR EXISTS (SELECT 1 FROM merchant_chapter_offer f WHERE f.chapter_id = c.id)))
+                   AND EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1))
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.merchant_member_id > 0)
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1
+                                     AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.chapter_id = c.id
+                                                       AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.template_id > 0))),
+          'IN_STORE', 'ROUTE') AS route_kind
+  FROM cms_topic t
+-- END b10 PLAY KIND
+       ) pk ON pk.play_id = p.play_id
   JOIN JSON_TABLE(JSON_KEYS(p.graph, '$.nodeAnswers'), '$[*]' COLUMNS (node_key VARCHAR(32) PATH '$')) k
  WHERE k.node_key REGEXP '^[0-9]+$'
    AND CASE WHEN JSON_CONTAINS_PATH(p.graph, 'one', CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
-            THEN JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
-            ELSE JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".validationMethod')) END = 7
+                    THEN JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".templatePresentation.validationMethod'))
+                    ELSE JSON_EXTRACT(p.graph, CONCAT('$.nodeAnswers."', k.node_key, '".validationMethod')) END = 7
 UNION ALL
-SELECT t.id, IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
-                                            AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2, 'IN_STORE', 'ROUTE'),
-       n.id, 'LIVE_TEMPLATE', m.sensor_type
+SELECT t.id, pk.route_kind, n.id, 'LIVE_TEMPLATE', m.sensor_type,
+       IF((JSON_UNQUOTE(JSON_EXTRACT(JSON_EXTRACT(CASE WHEN JSON_VALID(t.published_theme_runtime_config_json) THEN t.published_theme_runtime_config_json END, '$.gameplayRuntime'), '$.runtimeScope')) <=> 'TEAM'
+            AND (JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(CASE WHEN JSON_VALID(t.published_theme_runtime_config_json) THEN t.published_theme_runtime_config_json END, '$.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), CAST(n.id AS JSON))
+                 OR JSON_CONTAINS(COALESCE(JSON_EXTRACT(JSON_EXTRACT(CASE WHEN JSON_VALID(t.published_theme_runtime_config_json) THEN t.published_theme_runtime_config_json END, '$.gameplayRuntime'), '$.quests[*].nodeId'), JSON_ARRAY()), JSON_QUOTE(CAST(n.id AS CHAR))))), 1, 0)
   FROM cms_topic t
+  JOIN (
+-- BEGIN b10 PLAY KIND (the same block is used four times in b10)
+SELECT t.id AS play_id,
+       IF(COALESCE(t.product_type, (SELECT o.mode FROM oms_ticket o WHERE o.owner_type = 1 AND o.owner_id = t.id
+                                        AND o.mode IS NOT NULL ORDER BY o.id LIMIT 1), 1) = 2
+          AND NOT (t.product_type <=> 2 AND t.complete_rule_json IS NULL
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id
+                                     AND (NOT (c.recruit_enabled <=> 0) OR c.terms_mode <=> 'PERK'
+                                          OR EXISTS (SELECT 1 FROM merchant_chapter_offer f WHERE f.chapter_id = c.id)))
+                   AND EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1))
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.merchant_member_id > 0)
+                   AND EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1)
+                   AND NOT EXISTS (SELECT 1 FROM cms_topic_chapter c WHERE c.topic_id = t.id AND c.required = 1
+                                     AND NOT EXISTS (SELECT 1 FROM cms_topic_node n WHERE n.topic_id = t.id AND n.chapter_id = c.id
+                                                       AND n.status = 1 AND (n.merchant_member_id IS NULL OR n.node_audit_status = 1) AND n.template_id > 0))),
+          'IN_STORE', 'ROUTE') AS route_kind
+  FROM cms_topic t
+-- END b10 PLAY KIND
+       ) pk ON pk.play_id = t.id
   JOIN cms_topic_node n ON n.topic_id = t.id AND n.status = 1
   JOIN cms_member_template m ON m.id = n.template_id
  WHERE t.status = 1 AND t.user_status = 1 AND t.del_flag = 0 AND t.is_template = 0 AND t.is_draft = 0
    AND NOT (JSON_EXTRACT(t.published_route_graph_json, '$.runtimeSnapshotVersion') <=> 1)
    AND m.validation_method = 7
 -- END b10 SENSOR STOPS OF PUBLIC PLAYS
-) s) l
+) s) c) l
 WHERE l.line_no <= 201
-ORDER BY l.completes DESC, l.line_no;
+ORDER BY FIELD(l.completes, 'NEVER', 'TEAM_TASK', 'IN_STORE_TICKET'), l.line_no;
 
 -- b11 two message tables of a later script (chengyinhub-admin/sql/migration_20261219_im_dm_gate_group_extras.sql, not in this
 --    package yet; it comes with the next refresh). It creates im_message_revision and im_message_pin with CREATE TABLE IF NOT

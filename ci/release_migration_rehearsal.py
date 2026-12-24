@@ -306,6 +306,44 @@ SENSOR_PROBE_ROWS = [
     "(98952, 98952, 98912, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98922', JSON_OBJECT('validationMethod', 7))), 'FINISHED', 1, "
     "NOW(), NOW())",
 ]
+# #852 口径（AnswerableStopRule + PureContentExploreService）：
+#   纯内容自由探索 98961（product_type 2、无 complete_rule_json、唯一章节不招募 / TRAFFIC 档（列缺省 PERK 即非纯内容）/ 无报价、必选章有玩法站、
+#   无商家站）上的传感器站 98981 判 NEVER，且其进行中个人局 98944 计入 running_personal_runs；
+#   再给同一玩法加一个已过审的商家站 98982 → 不再是纯内容，98981 改判 IN_STORE_TICKET、98944 不再计入。
+SENSOR_PROBE_PURE = [
+    "INSERT INTO cms_topic(id, name, member_id, status, user_status, del_flag, is_template, is_draft, product_type, "
+    "published_config_version, complete_rule_json) VALUES (98961, 'rehearsal-title-pure', 100000, 1, 1, 0, 0, 0, 2, 1, NULL)",
+    "INSERT INTO cms_topic_chapter(id, topic_id, sort_id, recruit_enabled, terms_mode, required, blocks) "
+    "VALUES (98971, 98961, 1, 0, 'TRAFFIC', 1, '[]')",
+    "INSERT INTO cms_topic_node(id, topic_id, chapter_id, name, sort_id, template_id, status) VALUES "
+    "(98981, 98961, 98971, 'rehearsal-title-n9', 1, 98901, 1)",
+    "INSERT INTO topic_route_session(id, activity_id, topic_id, member_id, config_version, config_snapshot_json, state_json, "
+    "status, seed, create_time, update_time) VALUES (98944, 0, 98961, 98801, 1, JSON_OBJECT('nodeAnswers', JSON_OBJECT('98981', "
+    "JSON_OBJECT('validationMethod', 7, 'sensorType', 'still'))), '{}', 0, 1, NOW(3), NOW(3))",
+]
+SENSOR_PROBE_SHOP = [
+    "INSERT INTO cms_topic_node(id, topic_id, chapter_id, name, sort_id, template_id, status, merchant_member_id, node_audit_status) "
+    "VALUES (98982, 98961, 98971, 'rehearsal-title-n10', 2, 98905, 1, 98801, 1)",
+]
+#   组队任务玩法 98962（发布快照，themeConfig.gameplayRuntime.runtimeScope = TEAM，任务指向 98983）：98983 判 TEAM_TASK，
+#   没有任务指向的 98984 判 NEVER；进行中团队局 98953 只含 98983（不计），98954 含 98984（计入）。
+TEAM_RUNTIME = ("JSON_OBJECT('gameplayRuntime', JSON_OBJECT('runtimeScope', 'TEAM', 'quests', "
+                "JSON_ARRAY(JSON_OBJECT('nodeId', 98983, 'actKey', 'a1'))))")
+SENSOR_PROBE_TEAM = [
+    "INSERT INTO cms_topic(id, name, member_id, status, user_status, del_flag, is_template, is_draft, product_type, "
+    "published_config_version, published_route_graph_json) VALUES (98962, 'rehearsal-title-team', 100000, 1, 1, 0, 0, 0, 1, 1, "
+    "JSON_OBJECT('runtimeSnapshotVersion', 1, 'themeConfig', " + TEAM_RUNTIME + ", 'nodeAnswers', JSON_OBJECT("
+    "'98983', JSON_OBJECT('validationMethod', 7, 'sensorType', 'still'), "
+    "'98984', JSON_OBJECT('validationMethod', 7, 'sensorType', 'steps'))))",
+    "INSERT INTO cms_topic_node(id, topic_id, name, sort_id, template_id, status) VALUES "
+    "(98983, 98962, 'rehearsal-title-n11', 1, 98905, 1), (98984, 98962, 'rehearsal-title-n12', 2, 98905, 1)",
+    "INSERT INTO game_session(id, activity_id, topic_id, club_id, module_config_snapshot_json, status, prepared_by, create_time, "
+    "update_time) VALUES "
+    "(98953, 98953, 98962, 1, JSON_OBJECT('themeConfig', " + TEAM_RUNTIME + ", 'nodeAnswers', JSON_OBJECT('98983', "
+    "JSON_OBJECT('validationMethod', 7))), 'RUNNING', 1, NOW(), NOW()), "
+    "(98954, 98954, 98962, 1, JSON_OBJECT('themeConfig', " + TEAM_RUNTIME + ", 'nodeAnswers', JSON_OBJECT('98984', "
+    "JSON_OBJECT('validationMethod', 7))), 'RUNNING', 1, NOW(), NOW())",
+]
 # 再加 202 个实时模板站点（同一公开玩法 98919），证明列表每类最多 200 行、第 201 行写出还剩几行。
 SENSOR_PROBE_MANY = [
     "INSERT INTO cms_topic(id, name, member_id, status, user_status, del_flag, is_template, is_draft, product_type, "
@@ -1725,7 +1763,7 @@ def main():
         member_vm7, library_vm7 = cur.fetchone()
         zero = {"public_plays_affected": 0, "affected_stops": 0, "running_personal_runs": 0, "running_team_games": 0,
                 "member_templates_vm7": member_vm7, "library_templates_vm7": library_vm7, "in_store_plays": 0,
-                "in_store_stops": 0, "listed_rows_limit": 200}
+                "in_store_stops": 0, "team_task_stops": 0, "listed_rows_limit": 200}
         absent = {"im_message_pin": ["ABSENT", None, None, None], "im_message_revision": ["ABSENT", None, None, None]}
         scenarios = []
 
@@ -1753,14 +1791,35 @@ def main():
                                  ["NEVER", 98912, 98924, "audio_clip", "SNAPSHOT"],
                                  ["IN_STORE_TICKET", 98914, 98926, "still", "LIVE_TEMPLATE"],
                                  ["IN_STORE_TICKET", 98916, 98928, "audio_clip", "LIVE_TEMPLATE"]]) and ok
+        base_never = [["NEVER", 98911, 98921, "still", "LIVE_TEMPLATE"], ["NEVER", 98912, 98922, "steps", "SNAPSHOT"],
+                      ["NEVER", 98912, 98924, "audio_clip", "SNAPSHOT"]]
+        base_store = [["IN_STORE_TICKET", 98914, 98926, "still", "LIVE_TEMPLATE"],
+                      ["IN_STORE_TICKET", 98916, 98928, "audio_clip", "LIVE_TEMPLATE"]]
+        for sql in SENSOR_PROBE_PURE:
+            cur.execute(sql)
+        ok = scenario("pure-content free explore without a shop: NEVER, its running personal run counted",
+                      dict(affected, public_plays_affected=3, affected_stops=4, running_personal_runs=2),
+                      base_never + [["NEVER", 98961, 98981, "still", "LIVE_TEMPLATE"]] + base_store) and ok
+        for sql in SENSOR_PROBE_SHOP:
+            cur.execute(sql)
+        store_three = base_store + [["IN_STORE_TICKET", 98961, 98981, "still", "LIVE_TEMPLATE"]]
+        ok = scenario("the same play with one approved shop stop: IN_STORE_TICKET, running run no longer counted",
+                      dict(affected, in_store_plays=3, in_store_stops=3), base_never + store_three) and ok
+        for sql in SENSOR_PROBE_TEAM:
+            cur.execute(sql)
+        team = dict(affected, public_plays_affected=3, affected_stops=4, running_team_games=2, in_store_plays=3,
+                    in_store_stops=3, team_task_stops=1)
+        ok = scenario("TEAM task play: stop a task points to = TEAM_TASK, the other = NEVER; running games likewise",
+                      team, base_never + [["NEVER", 98962, 98984, "steps", "SNAPSHOT"],
+                                          ["TEAM_TASK", 98962, 98983, "still", "SNAPSHOT"]] + store_three) and ok
         for sql in SENSOR_PROBE_MANY:
             cur.execute(sql)
-        got_list_ok = scenario("205 affected stops: 200 lines and a MORE line",
-                               dict(affected, public_plays_affected=3, affected_stops=205))
+        got_list_ok = scenario("206 NEVER stops: 200 lines and a MORE line",
+                               dict(team, public_plays_affected=4, affected_stops=206))
         many = sensor_im_answers().get("list") or []
         never = [r for r in many if r[0] == "NEVER"]
-        if len(never) != 201 or never[-1] != ["NEVER", None, None, None, "MORE_NOT_LISTED=5"] or \
-                [r[0] for r in many[201:]] != ["IN_STORE_TICKET", "IN_STORE_TICKET"]:
+        if len(never) != 201 or never[-1] != ["NEVER", None, None, None, "MORE_NOT_LISTED=6"] or \
+                [r[0] for r in many[201:]] != ["TEAM_TASK"] + ["IN_STORE_TICKET"] * 3:
             got_list_ok = False
             scenarios[-1]["problems"].append("limit")
         ok = got_list_ok and ok
@@ -1786,7 +1845,7 @@ def main():
         if not ok:
             return fail("b10 / b11 预检回答与探针输入不符，或预检改动了库", probe=scenarios)
         print("[8b] b10 / b11：%d 个场景（无受影响玩法、三种传感器各一、拍照滤镜不计、快照优先于实时模板、进行中个人局 / 团队局、"
-              "探店另列、200 行上限；IM 表 ABSENT / NEW_STRUCTURE / OTHER_STRUCTURE 含多出的 NOT NULL 列）全部符合，"
+              "探店另列、纯内容自由探索判 NEVER、加商家站后改判探店、组队任务站另列 TEAM_TASK、200 行上限；IM 表 ABSENT / NEW_STRUCTURE / OTHER_STRUCTURE 含多出的 NOT NULL 列）全部符合，"
               "每次整份预检前后全库指纹不变" % len(scenarios))
         cur.execute("DROP DATABASE `%s`" % probe_schema)
     finally:

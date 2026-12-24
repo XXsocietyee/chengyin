@@ -96,9 +96,14 @@ What b10 and b11 mean, and what to do:
     - the number of public plays affected and of such stops;
     - the running personal and team games with one;
     - the number of sensor templates in the member and library template tables;
-    - the same play and stop counts for in-store plays.
+    - the same play and stop counts for in-store plays;
+    - `team_task_stops`: sensor stops that a task of a team task play points to.
   - The list gives play id, stop id, sensor type and where the stop was read. It shows at most 200 lines per kind. A last line `MORE_NOT_LISTED=<n>` says how many more there are.
-  - `completes = NEVER`: nobody can finish this stop. `completes = IN_STORE_TICKET`: an in-store play, where the ticket redemption completes the stop and the game is only an extra after scanning in. These are listed apart and do not block players.
+  - Plays are sorted the same way as the publishing rule of #852:
+    - `completes = NEVER`: nobody can finish this stop. This includes **free-explore plays without a shop** (pure content: no completion rule, no chapter with recruiting, `PERK` terms or an offer, no approved stop with a merchant, and every required chapter has a game stop). There every game stop must be finished, and nothing redeems a ticket.
+    - `completes = IN_STORE_TICKET`: a free-explore play with a shop, where the chapter redemption completes the stop and the game is only an extra after scanning in.
+    - `completes = TEAM_TASK`: a stop that a task of a team task play (`gameplayRuntime.runtimeScope = TEAM`) points to. Staff or the redemption confirm the arrival, and the task finishes the stop. A stop in the same play that no task points to is still `NEVER`.
+    - `IN_STORE_TICKET` and `TEAM_TASK` lines are listed apart and do not block players. The `running_*` counts include pure-content plays and leave out stops a team task points to.
   - **What to do:** if `public_plays_affected` or `running_*` is above 0, show the `NEVER` lines to the owner before the release. Nothing is changed automatically, and this release does not change those plays.
 - **b11, message tables of a later script.**
   - The script `migration_20261219_im_dm_gate_group_extras.sql` is **not in this package yet**. It comes with the next refresh, and this check is there so its answer is known in advance.
