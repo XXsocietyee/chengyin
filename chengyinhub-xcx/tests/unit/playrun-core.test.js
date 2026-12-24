@@ -63,11 +63,14 @@ test('宠物图地址拼得对', () => {
   assert.match(petStill('peng'), /\/peng\/still@small\.webp$/);
 });
 
-test('二十套的底和故事页一样，进出不跳色', () => {
+test('二十套的底和故事页一样，开没开掷骰都不跳色', () => {
   const { colorsFor } = require(path.resolve(RUN, '../play/utils/look-colors.js'));
   for (const style of LOOKS) {
-    for (const palette of PALS) assert.equal(skin(style, palette).bg.toUpperCase(), colorsFor({ style, palette }).bg, `${style}/${palette}`);
+    for (const palette of PALS) {
+      assert.equal(skin(style, palette).bg.toUpperCase(), colorsFor({ style, palette, dice: true }).bg, `${style}/${palette}`);
+      assert.equal(skin(style, `${palette}-plain`).bg.toUpperCase(), colorsFor({ style, palette }).bg, `${style}/${palette} 没开`);
+    }
   }
-  const s = skin('paper', 'blue');
+  const s = skin('paper', 'blue-plain');
   assert.ok(contrast(s.bg, s.acc) >= 4.5);
 });

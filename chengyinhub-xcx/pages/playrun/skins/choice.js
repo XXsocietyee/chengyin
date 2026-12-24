@@ -1,4 +1,4 @@
-const table = require('./table.js');
+const { row } = require('./row.js');
 const { lookOf, palOf, choiceStyle } = require('../core/look.js');
 const { mix } = require('./color.js');
 const { material } = require('./material.js');
@@ -59,7 +59,7 @@ const SLIP = {
 function choiceSkin(look, pal) {
   const l = lookOf(look);
   const p = palOf(pal);
-  const c = table[l][p];
+  const c = row(look, pal);
   const m = material(l, c);
   const style = choiceStyle(l);
   if (style === 'choice-dot') return { style, light: c.light, ...DOT[l](c, m.strong) };

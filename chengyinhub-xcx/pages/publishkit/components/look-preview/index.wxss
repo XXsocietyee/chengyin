@@ -43,6 +43,7 @@
 .lpv.look-dice.look--survival.look-palette--default { --lp-acc: #FF8A3D; } /* ds-ok 掷骰 · 雷暴 */
 .lpv.look-dice.look--survival.look-palette--blue { --lp-acc: #FFB35C; } /* ds-ok 掷骰 · 雪 */
 .lpv.look-dice.look--survival.look-palette--white { --lp-acc: #9F4117; } /* ds-ok 掷骰 · 雾 */
+.lpv.look-dice.look--paper.look-palette--blue { --lp-bg: #D2B286; --lp-acc: #661E16; } /* ds-ok 掷骰 · 牛皮纸 */
 /* gen:look-palettes END preview */
 .lpv.look--cyber.look-neon--yellow_cyan { --lp-title: #F3E600; --lp-acc: #F3E600; --lp-acc2: #24E0E8; } /* ds-ok */
 .lpv.look--cyber.look-neon--cyan_pink { --lp-title: #2DE2E6; --lp-acc: #2DE2E6; --lp-acc2: #FF3B6B; } /* ds-ok */
