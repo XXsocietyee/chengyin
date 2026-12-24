@@ -264,7 +264,7 @@ Component({
     _read(v) {
       const paras = this.data.reply.length; this._said = v.reply; this.fireAct('read', Object.assign({ image: v.image, at: v.at, text: v.reply }, v.said ? { said: v.said } : null)); this._stand = null; const t0 = this._clk.now();
       const lay = (th, ps) => {
-        const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, story = v.kind === 'story', ink = story && ps ? L.inkOf(f, this.data.reply.map((x) => x.t), ps, r.textTop, max, 16.5, 28) : null, at = v.at;
+        const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, story = v.kind === 'story', ink = story && ps && !more ? L.inkOf(f, this.data.reply.map((x) => x.t), ps, r.textTop, max, 16.5, 28) : null, at = v.at;   // 能滚的长回复字会动，不找缝蹲
         if (ink && v.image && r.img) ink.push([at.x + r.img.x, at.x + r.img.x + at.w * r.img.k, at.y + r.img.y, at.y + r.img.y + at.h * r.img.k]);   // 写好的那张也算挡着
         const s = L.stand(f, Math.min(r.textBottom, r.textTop + max), story, ink);
         const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.lag': 0, 'img.move': L.move(r.img), 'img.tow': this.data.img.hold ? L.tow(at, r.img, 0) : '', view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
