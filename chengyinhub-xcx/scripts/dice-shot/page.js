@@ -53,7 +53,7 @@ function boot() {
         const vt = makeVTime(false);
         this.vt = vt;
         this.live = await openComponent({ box, W, H, vt, name: o.scene, look: o.look, pal: o.pal, pet: o.pet || 'peng', reduced: !!o.reduced, force: o.force || [] });
-        this.steps = SCENES(DEMO)[o.scene].steps || [];
+        this.steps = this.live.steps;   // 和开场同一份 demo：有的场景里带着假服务器
         return;
       }
       this.vt = null;

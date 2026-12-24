@@ -55,10 +55,10 @@ function createPet(o) {
   const shift = (p, dx, dy) => ({ ...p, x: p.x + dx * p.s, y: p.y + dy * p.s });
   /* 恢复球那一场站大一点：格子 160 宽，离右 8，离底 18（网页 run.css 的 .bb__p） */
   const home = () => (o.mode === 'ball' ? seat(9.2, 18, 16 / 15) : seat(-6, 10, .9));
-  /* 收起来：往右推 92，绕右下角歪 16 度 */
+  /* 收起来：往右推 80，绕右下角歪 16 度，露半个头 */
   function tuckSeat() {
     const p = home(), a = -16 * Math.PI / 180, fx = -CELL.w * .38 * p.s, fy = -LIFT * p.s;
-    return { ...p, x: p.x - fx + fx * Math.cos(a) - fy * Math.sin(a) + 92 * p.s, y: p.y - fy + fx * Math.sin(a) + fy * Math.cos(a), r: -16 };
+    return { ...p, x: p.x - fx + fx * Math.cos(a) - fy * Math.sin(a) + 80 * p.s, y: p.y - fy + fx * Math.sin(a) + fy * Math.cos(a), r: -16 };
   }
   const floor = () => { const h = home(); return { w: W, h: H, hor: h.y - 150, foot: h.y, tall: TALL * h.s }; };
   const ground = q => { const g = toScreen(floor(), q); return { x: g.x, y: g.y, s: g.tall / TALL, r: 0 }; };
@@ -88,8 +88,11 @@ function createPet(o) {
   function turn() { if (!bub || !bub.rest) return false; bub.text = bub.rest; bub.rest = ''; lay(); hold(); return true; }
   function hush(cut) { cancel('say'); cancel('nudge'); onTap = null; if (bub || cut) { bub = null; o.onView({ line: '', nudge: '', more: false, cut: !!cut }); } }
   function speak(text, ms, x) {
-    hush(); if (!text || tucked || away) return 0; bub = { text: petLine(text, o.pet), rest: '', ms: ms || 2800, tap: !!(x && x.onTap), at: x && x.at, box: x && x.box, place: (x && x.place) || (quiz ? 'side' : 'head'), skip: x && x.onSkip }; onTap = (x && x.onTap) || null; lay(); hold(); return late();
+    hush(); if (text && tucked && !quiz && !away) glint(); if (!text || tucked || away) return 0; bub = { text: petLine(text, o.pet), rest: '', ms: ms || 2800, tap: !!(x && x.onTap), at: x && x.at, box: x && x.box, place: (x && x.place) || (quiz ? 'side' : 'head'), skip: x && x.onSkip }; onTap = (x && x.onTap) || null; lay(); hold(); return late();
   }
+  /* 收着的时候有话说：不说，边上亮一下。离上一下不到六秒就算了 */
+  let lit = -1e4;
+  function glint() { if (now() - lit < 6000) return; lit = now(); o.onView({ lit: true }); if (!reduced) body.play(jump(5), 520); after('lit', 900, () => o.onView({ lit: false })); }
   /* 等着被点：自己先动一下，五秒没人点再动一下，就这两次；减弱动态时改成一圈不动的亮边 */
   function show(first) {
     let n = 0; const beat = () => { if (reduced) return o.onView({ nudge: 'still' }); nudge ^= 1; o.onView({ nudge: nudge ? 'a' : 'b' }); body.play(jump(8), 520); if (++n < 2) after('nudge', AGAIN, beat); };
@@ -185,7 +188,7 @@ function createPet(o) {
   const pace = (side, d, leave) => (side === 'bottom' ? (leave ? 420 : 500) : side === 'left' ? Math.max(1400, Math.min(2200, d * 5)) : leave ? 1200 : 1400);
   function enter(x) {
     const side = (x && x.from) || 'right', p = promise('move'), h = quiz ? seat(4, 0, .9) : home(), a = outside(h, side), ms = pace(side, Math.abs(h.x - a.x)); cancel('move'); cancel('quiz'); settle('quiz', false); hush();
-    if (tucked) { tucked = false; o.onView({ tucked }); } used = now(); away = false; scene = 'in';
+    if (tucked) { tucked = false; o.onView({ tucked, lit: false }); } used = now(); away = false; scene = 'in';
     const end = () => { if (quiz) actor.act('idle'); else { actor.act('poke', 1200); speak(line('on')); } o.emit('done', {}); settle('move', true); };
     if (reduced) { go(h, 0); end(); return p; }
     const how = side === 'left' ? 'walkr' : side === 'bottom' ? 'idle' : 'walk'; go(a, 0); actor.rest(); actor.act(how);
@@ -198,7 +201,7 @@ function createPet(o) {
     if (side !== 'bottom') actor.act(side === 'left' ? 'walk' : 'walkr'); go(b, ms, side === 'bottom' ? 'down' : 'linear'); after('move', ms, end); return p;
   }
   function tuck(on) {
-    on = !!on; if (quiz || on === tucked) return; halt(); cancel('quiz'); settle('quiz', false); hush(); used = now(); tucked = on; o.onView({ tucked });
+    on = !!on; if (quiz || on === tucked) return; halt(); cancel('quiz'); settle('quiz', false); hush(); used = now(); tucked = on; cancel('lit'); o.onView({ tucked, lit: false }); if (o.onTuck) o.onTuck(on);
     if (away) { away = false; actor.act('idle'); } go(on ? tuckSeat() : home(), 450, 'tuck');
   }
 

@@ -1,11 +1,10 @@
 'use strict'
-/* 二维画布。心、闪电是分点那屏同一叠实心材质，球是同一叠换成圆的；都在开场前画成小图，动的时候只贴图。
+/* 二维画布。心、闪电是分点那屏同一叠实心材质，球是同一叠换成圆的；都在开场前画成小图，动的时候只贴图；大数字换了才重画。
    坐标是设计像素，和 layout 一样，颜色从外面传。 */
 const { seed, TAU } = require('./shape.js')
 const { TOP } = require('./layout.js')
 const { BOX, LONG, stamp, layers, mix, print } = require('../../run-points/engine/solid.js')
 const { SHAPE, trace } = require('../../run-points/engine/glyph.js')
-const CELL = 15 / LONG, DIM = 0.3   // 材质一格合轮廓几格；没点亮时几成亮
 const ez = (t) => 1 - Math.pow(1 - t, 3), clamp = (v, a, b) => (v < a ? a : v > b ? b : v)
 const dot = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill() }
 
@@ -27,44 +26,47 @@ function face(make, skin, bad, px) {
   g.globalCompositeOperation = 'source-over'; return cv
 }
 
-/* 同一个轮廓压黑 */
-function dark(cv) { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#05060a'; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; return cv } /* ds-ok 垫在底下的黑 */
 /** makeCanvas(w, h) 给一块离屏画布；没有就画成一整块纯色。画完记得 draw.free() */
 function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
-  const L = TRAIL[skin.look] ? skin.look : 'stardust', { s, R } = lay, kept = [], pic = {}
+  const L = TRAIL[skin.look] ? skin.look : 'stardust', { R } = lay, kept = [], pic = {}
   const make = (w, h) => { const cv = makeCanvas(Math.ceil(w), Math.ceil(h)); kept.push(cv); return cv }, bad = clamp(Math.floor((marks || {}).bad) || 0, 0, 9)
   const free = () => { kept.forEach((cv) => { cv.width = cv.height = 1 }); kept.length = 0 }
-  const z = R / O * BOX, cell = s * CELL
+  const z = R / O * BOX, S0 = 40 / LONG, S1 = 150 / LONG, px0 = lay.canvas.pw / lay.w, ks = lay.slots.map((o) => o.k)   // 场上的小心多大、飞上去那颗多大
+  let num = null, had = -1
   try {
-    if (makeCanvas) { const w = Math.ceil(BOX * cell * lay.canvas.pw / lay.w); lay.rows.forEach((q) => { pic[q.k] = [stamp(make, q.k, L, skin.light, w), stamp(make, q.k, 'lit', skin.light, w), skin.light ? null : dark(stamp(make, q.k, L, false, w))] }); pic.ball = face(make, skin, bad, Math.ceil(z * 3)) }
-  } catch (e) { free(); pic.ball = null; lay.rows.forEach((q) => { pic[q.k] = null }) }
+    if (makeCanvas) { ks.forEach((k) => { pic[k] = [stamp(make, k, L, skin.light, Math.ceil(BOX * S0 * px0)), stamp(make, k, L, skin.light, Math.ceil(Math.min(640, BOX * S1 * px0)))] }); pic.ball = face(make, skin, bad, Math.ceil(z * 3)); num = make(300 * px0, 180 * px0) }
+  } catch (e) { free(); pic.ball = num = null; ks.forEach((k) => { pic[k] = null }) }
 
-  /** 一颗：m 一格几像素，a 几成亮，lit 撞上那一下再亮几成，under 底下垫的那层黑多实：没点亮也是实心的，不透出场景图里的灯 */
-  function one(c, k, m, a, lit, under) {
-    const p = pic[k], w = BOX * m
-    if (!p) { const S = SHAPE[k]; c.globalAlpha = a; c.scale(m / CELL, m / CELL); c.translate(-S.x, -S.y); trace(c, S.d); c.fillStyle = skin.col[k]; c.fill(); return }
-    if (p[2] && under > 0.02) { c.globalAlpha = under; c.drawImage(p[2], -w / 2, -w / 2, w, w) }
-    c.globalAlpha = a; c.drawImage(p[0], -w / 2, -w / 2, w, w)
-    if (lit > 0.02) { c.globalAlpha = lit; c.drawImage(p[1], -w / 2, -w / 2, w, w) }
+  function one(c, k, x, y, m, a) {
+    c.save(); c.globalAlpha = a; c.translate(x, y); const p = pic[k], w = BOX * m
+    if (p) c.drawImage(p[m > S0 * 1.4 ? 1 : 0], -w / 2, -w / 2, w, w)
+    else { const S = SHAPE[k]; c.scale(m * LONG / 15, m * LONG / 15); c.translate(-S.x, -S.y); trace(c, S.d); c.fillStyle = skin.col[k]; c.fill() }
+    c.restore()
   }
-  /** V = {T, b, trail, rings, now, off:[x,y] 球场挪了多少, call: 球在等人点, wait: 交上去多久了还没回} */
+  const digits = (c, n) => { c.font = '800 132px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = skin.light ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.55)'; c.shadowBlur = 24 * px0; c.fillStyle = skin.ink; c.fillText(String(n), 0, 6) }   /* ds-ok 字底下垫一层 */
+  /** 大数字：换了才重画一次小图，每帧只贴 */
+  function count(c, V) {
+    const s = (1 + 0.05 * V.pop + 0.16 * V.big) * (V.still ? 1 / (1 + 0.05 * V.pop + 0.16 * V.big) : 1); c.save(); c.globalAlpha = ez(V.show); c.translate(lay.num.x, lay.num.y); c.scale(s, s)
+    if (!num) digits(c, V.num)
+    else { if (had !== V.num) { had = V.num; const g = num.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, num.width, num.height); g.setTransform(px0, 0, 0, px0, num.width / 2, num.height / 2); digits(g, V.num) } c.drawImage(num, -150, -90, 300, 180) }
+    c.restore()
+  }
+  /** V = game.view()。大数字垫在最下面，球从它上面过 */
   function draw(V) {
     const c = ctx, px = lay.canvas.pw / lay.w
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, lay.canvas.pw, lay.canvas.ph)
     c.setTransform(px, 0, 0, px, 0, -TOP * px)
-    V.T.forEach((q) => {
-      if (q.gone) return
-      const e = ez(clamp((V.now - q.born) / 420, 0, 1)); if (e <= 0) return
-      let { x, y } = q, m = cell
-      if (q.f) { const u = q.f * q.f * (3 - 2 * q.f), o = lay.slots[q.slot]; x += (o.x - x) * u; y += (o.y - y) * u; m += (o.cell - m) * u }   // 飞到顶上那一颗：同一个地方、一样大
-      c.save(); c.translate(x, y); const kk = (1 + q.p * 0.2) * (0.6 + 0.4 * e); c.scale(kk, kk)
-      one(c, q.k, m, Math.max(q.p, e * (DIM + (1 - DIM) * q.u)), q.p * 0.5, e * (1 - q.u) * 0.85); c.restore()
+    if (V.num > 0 && V.show > 0) count(c, V)
+    V.bits.forEach((q, i) => {
+      const k = ks[i % ks.length], e = ez(clamp((V.now - q.born) / 260, 0, 1)), u = q.at ? (V.now - q.at) / 320 : 1
+      if (e > 0) one(c, k, q.x, q.y + (V.still ? 0 : Math.sin(V.now / 420 + q.x) * 2), S0 * (0.5 + 0.5 * e), e)
+      if (u < 1) one(c, k, q.px, q.py, S0 * (1 + 0.7 * ez(u)) * 0.82, 1 - u)
     })
+    if (V.fly >= 0) { const u = V.fly * V.fly * (3 - 2 * V.fly); lay.slots.forEach((o, i) => { const x0 = lay.num.x + (lay.slots.length > 1 ? (i ? 80 : -80) : 0); one(c, o.k, x0 + (o.x - x0) * u, lay.num.y + (o.y - lay.num.y) * u, S1 + (o.cell - S1) * u, Math.min(1, V.fly * 6)) }) }
     if (V.trail.length > 1) { c.save(); TRAIL[L](c, V.trail, skin.ink, px); c.restore() }
     V.rings.forEach((r) => { c.save(); c.globalAlpha = (1 - r.t) * 0.7 * Math.min(1, 0.4 + r.v); c.strokeStyle = skin.ink; c.lineWidth = 2.4 * (1 - r.t); c.beginPath(); c.arc(r.x, r.y, 8 + (22 + 46 * r.v) * ez(r.t), 0, TAU); c.stroke(); c.restore() })
     const b = V.b, v = Math.hypot(b.vx, b.vy), st = Math.min(0.22, v / 6500)
-    if (V.call != null) { const t = V.call < 2600 ? (V.call / 1300) % 1 : 0.4; c.save(); c.globalAlpha = (1 - t) * 0.8; c.strokeStyle = skin.ink; c.lineWidth = 2.4; c.beginPath(); c.arc(b.x, b.y, 30 + 34 * ez(t), 0, TAU); c.stroke(); c.restore() }
-    c.save(); c.translate(b.x, b.y); if (V.call != null) c.scale(1.7, 1.7); if (V.size < 1) c.scale(Math.max(0.001, V.size), Math.max(0.001, V.size))
+    c.save(); c.translate(b.x, b.y); if (V.size < 1) c.scale(Math.max(0.001, V.size), Math.max(0.001, V.size))
     if (b.sq > 0.02) { c.rotate(b.sa); c.scale(1 - b.sq, 1 + b.sq * 0.7); c.rotate(-b.sa) } else if (st > 0.03) { const a = Math.atan2(b.vy, b.vx); c.rotate(a); c.scale(1 + st, 1 - st * 0.7); c.rotate(-a) }
     if (V.wait > 600) c.globalAlpha = 1 - 0.15 * (1 - Math.cos((V.wait - 600) / 2400 * TAU))   // 等久了只慢慢明暗
     if (bad) c.rotate(b.r)   // 光总从左上来，只有缺了口的才看得出在滚

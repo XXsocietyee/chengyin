@@ -24,6 +24,7 @@ function createServer(o) {
   };
   const text = t => t.replace(/\{pet\}/g, PET[pet]);
   function state() {
+    if (!o.old) ['mid', 'end'].forEach(k => { if (s[k]) s[k].canReroll = !s[k].final && s.stat.sta > 0; });
     const open = ['mid', 'end'].find(k => s[k] && !s[k].final);
     return JSON.parse(JSON.stringify({
       v: 1, enabled: !o.off, pet, sessionId: 'demo', stateVersion: s.ver, phase: !s.start ? 'START' : !s.points ? 'POINTS' : open ? 'ASK' : s.end ? 'DONE' : 'PLAY',
@@ -35,7 +36,12 @@ function createServer(o) {
   function act(type, p) {
     log.push(type); p = p || {};
     if (type === 'start') { if (!s.start) { const n = roll(), base = Math.max(6, n); s.start = { kind: 'start', n, need: need.start, total: n, ok: n === 20 || n >= need.start, crit: n === 20, lucky: false, bonus: [], extra: base - n, base, canReroll: false, rerolled: false, final: true }; s.ver++; } return state(); }
-    if (type === 'roll') { if (!s[p.at]) { const d = die(p.at); d.rerolled = false; d.canReroll = !d.ok && s.stat.luck > 0; d.final = !d.canReroll; s[p.at] = d; s.ver++; } return state(); }
+    if (type === 'roll') { if (!s[p.at]) { const d = die(p.at); d.rerolled = false; if (o.old) { d.canReroll = !d.ok && s.stat.luck > 0; d.final = !d.canReroll; } else { d.rerolls = 0; d.final = d.ok; } s[p.at] = d; s.ver++; } return state(); }
+    if (type === 'reroll' && !o.old) {
+      const d = s[p.at]; if (!d || p.seq < d.rerolls) return state(); if (d.final) return { errorCode: 'DR_SETTLED' }; if (s.stat.sta < 1) return { errorCode: 'DR_NO_STA' };
+      s.stat.sta--; const e = die(p.at); s[p.at] = Object.assign(e, { rerolled: true, rerolls: d.rerolls + 1, final: e.ok, first: { n: d.n, total: d.total, luck: d.luck } }); s.ver++; return state();
+    }
+    if (type === 'ball') { s.stat.sta++; s.ver++; return state(); }      // 总控开恢复球、补 1 点那一段，这里当场补上
     if (type === 'reroll') { const d = s[p.at]; if (d && !d.rerolled && !d.final) { s.stat.luck = 0; s[p.at] = Object.assign(die(p.at), { rerolled: true, canReroll: false, final: true, first: { n: d.n, total: d.total, luck: d.luck } }); s.ver++; } return state(); }
     if (type === 'accept') { const d = s[p.at]; if (d && !d.final) { d.final = true; d.canReroll = false; s.ver++; } return state(); }
     return state();
@@ -67,6 +73,7 @@ Object.keys(CASES).forEach(k => {
   const c = CASES[k]; scenes[k] = one(c, { steps: [{ wait: 1800 }, ...cast(c.kind === 'first' ? 'start' : 'roll'), { wait: SHOWN[k] || 4200 }, { shot: '演完' }], proto: web(c, { cast: true, wait: SHOWN[k] || 4200 }) });
 });
 scenes['再掷'] = one(CASES['mid-again'], { steps: [{ wait: 1800 }, ...cast('roll'), { wait: 7000 }, { shot: '问你' }, { tap: '.dz__star2' }, { wait: 240 }, { shot: '烧掉' }, { wait: 1800 }, ...cast('reroll'), { wait: 4200 }, { shot: '再掷完' }] });
+scenes['去摇球'] = one(Object.assign({}, CASES['mid-again'], { dice: [6], stat: { hp: 4, sta: 0, luck: 3 } }), { steps: [{ wait: 1800 }, ...cast('roll'), { wait: 7000 }, { shot: '没体力了' }, { tap: '.dz__star2' }, { expect: 'act', type: 'ball' }, { server: reply }, { wait: 200 }, { shot: '补上了' }] });
 scenes['不肯重掷'] = one(CASES['mid-again'], { steps: [{ wait: 1800 }, ...cast('roll'), { wait: 7000 }, { tap: '.dz__quit' }, { expect: 'act', type: 'accept' }, { server: reply }, { wait: 200 }, { shot: '认了' }] });
 scenes['断网'] = one(CASES['mid-win'], { steps: [{ wait: 1800 }, { call: ['onCast'] }, { expect: 'act', type: 'roll' }, { wait: 600 }, { call: ['fail', 'NET'] }, { wait: 1200 }, { shot: '回手里' }] });
 
