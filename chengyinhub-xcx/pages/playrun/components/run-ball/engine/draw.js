@@ -55,7 +55,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
       let { x, y } = q, m = cell
       if (q.f) { const u = q.f * q.f * (3 - 2 * q.f), o = lay.slots[q.slot]; x += (o.x - off[0] - x) * u; y += (o.y - off[1] - y) * u; m += (o.cell - m) * u }   // 飞到顶上那一颗：同一个地方、一样大
       c.save(); c.translate(x, y); const kk = (1 + q.p * 0.2) * (0.6 + 0.4 * e); c.scale(kk, kk)
-      one(c, q.k, m, e * Math.max(q.p, DIM + (1 - DIM) * q.u), q.p * 0.5); c.restore()
+      one(c, q.k, m, Math.max(q.p, e * (DIM + (1 - DIM) * q.u)), q.p * 0.5); c.restore()
     })
     if (V.trail.length > 1) { c.save(); TRAIL[L](c, V.trail, skin.ink, px); c.restore() }
     V.rings.forEach((r) => { c.save(); c.globalAlpha = (1 - r.t) * 0.7 * Math.min(1, 0.4 + r.v); c.strokeStyle = skin.ink; c.lineWidth = 2.4 * (1 - r.t); c.beginPath(); c.arc(r.x, r.y, 8 + (22 + 46 * r.v) * ez(r.t), 0, TAU); c.stroke(); c.restore() })
