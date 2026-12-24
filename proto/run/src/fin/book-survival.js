@@ -5,6 +5,8 @@ BOOK2.look.survival = (() => {
   const INK = '#1b1813', RED = '#b01d17', PEN = [199, 44, 30], A = '196,84,42', B_ = '36,112,112';
   /* 路线在两页上的位置：占两页总高多少、原点的 x、最低处的 y（页宽的倍数）。北在上 */
   const ROAD = {h: .90, x: .545, y: .522};
+  /* 桌面：过审那张静图的蓝灰铁皮。和纸本的朱红一样是自己的颜色，不跟票的封面走 */
+  const tone = {h: 225, s: 32.24, rgb: [0.1478, 0.1738, 0.2521]};
   let K = null;
 
   /* ---------- 显卡画一张：frag 里 p 是页宽的倍数，左上角是 (0, 0) ---------- */
@@ -101,7 +103,7 @@ BOOK2.look.survival = (() => {
   /* ---------- 摊平的两页 ---------- */
   async function paint(T, Z, kit, film) { K = kit; const {cv, SHOT, RAD} = K, {sw, sh, D, W, H, k} = Z, ms = {}; let t0 = performance.now(); const lap = n => { const t = performance.now(); ms[n] = Math.round(t - t0); t0 = t; }, beat = async () => { await new Promise(r => setTimeout(r)); t0 = performance.now(); }, seed = T.seed || 1, mk = T.map || 'demo';
     const map = fetch(`assets/rmap/${mk}-schematic.json`).then(r => r.ok ? r.json() : null).catch(() => null).then(g => g || K.lines(T));
-    const [, tone, , ps, G, ...pets] = await Promise.all([K.hei(), DESK.tone(T), null, BOOK2.bare ? [] : K.pick(T), map, ...(BOOK2.bare || T.pet == null ? [] : BOOK2.PETS.filter(q => q.on).map(q => K.sticker(q, D * 1.5)))]); lap('等图');
+    const [, , , ps, G, ...pets] = await Promise.all([K.hei(), null, null, BOOK2.bare ? [] : K.pick(T), map, ...(BOOK2.bare || T.pet == null ? [] : BOOK2.PETS.filter(q => q.on).map(q => K.sticker(q, D * 1.5)))]); lap('等图');
     const c = cv(W * k, H * 2 * k), x = c.getContext('2d'), sy = H * 2 / W; x.imageSmoothingQuality = 'high'; x.drawImage(bake(c.width, c.height, 1, sy, seed, PAPER), 0, 0); lap('纸'); await beat();
     x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'multiply'; { const q = cv(c.width, c.height), y = q.getContext('2d'); y.setTransform(k, 0, 0, k, 0, H * k); plates(y, W, H, D); marks(y, W, H); if (G) land(y, W, H, D, k, G, rng(seed + 21)); y.globalCompositeOperation = 'destination-out'; y.fillStyle = '#000'; y.globalAlpha = .34; y.fillRect(W * .035, H * .24, W * .40, H * .40); y.globalAlpha = .5; y.beginPath(); if (!BOOK2.ghost) y.arc(K.SEAL.x * W, K.SEAL.y * H, K.SEAL.r * W * .97, 0, 7); y.fill(); y.fillRect(W * .035, H * .872, W * .93, H * .046); x.drawImage(q, 0, -H, W, H * 2); } lap('底纹'); await beat();
     x.globalCompositeOperation = 'source-over'; const len = G ? K.walked(G, T).len : (T.km || 0) * 1000; 
@@ -223,12 +225,12 @@ BOOK2.look.survival = (() => {
   function film(me, o) { const {hk, B, F, cue, snd, root, HIT, jolt} = o, {cl, sm, mx, SEAL: S} = K, {W} = B.Z, now = {k: '', t: 0}, dust = K.cv(B.Z.sw * B.Z.D, B.Z.sh * B.Z.D), R = rng(B.T.seed + 31), D = {ball: ball(), puff: []}; dust.className = 'bks-d'; dust.style.zIndex = 5; dust.style.display = 'none'; root.append(dust);
     for (let i = 0; i < 60; i++) { const n = R() * 6.283, [x, y] = spot(rest, B, F, Math.cos(n) * .36, Math.sin(n) * .36), big = i < 12; D.puff.push({t: HIT, x, y, a: n, v: big ? 26 : 18 + R() * R() * 80, r: big ? 13 + R() * 16 : .4 + R() * R() * 1.4, big, l: 300 + R() * 560, w: R() * 9, g: 8 + R() * 36, k: R()}); }
     /* 提灯：被震一下，晃几下停住。段末正好回到原位 */ const swing = (t, a, b, s) => { if (t <= a || t >= b) return [0, 0]; const u = (t - a) / (b - a), e = Math.pow(1 - u, 1.6) * sm(0, .12, u) * s, w = (t - a) / 1000 * 6.28 / .82; return [Math.sin(w) * .5 * e, Math.sin(w * .9 + .6) * .18 * e]; };
-    hk.tune = q => { const {k, t} = now; if (k === 'pass') { q.t = t + 215; delete q.drop; q.sw = swing(t, 860, 2280, .75); }
+    hk.tune = q => { const {k, t} = now; if (o.rm) return q; if (k === 'pass') { q.t = t + 215; if (q.plate) q.plate = [1, cl((t - 140) / 920), q.plate[2]]; delete q.drop; q.sw = swing(t, 860, 2280, .75); }
       else if (k === 'press') { const p = t - HIT; q.sheet = null; q.over = null; q.wet = 0; q.rm = o.TK * 1.16; q.sw = swing(t, HIT, 1680, .9); q.ink = p < 0 ? [0, 0, 0, 0] : p >= 890 ? rest.ink : [.12 + .87 * (1 - Math.pow(1 - cl((p - 60) / 640), 2)), 1 - sm(380, 890, p), Math.exp(-Math.max(0, p - 130) / 170), 1]; q.rg = p < 0 ? 0 : S.r * W * mx(o.TK, 1.35, FIN.E.out2(cl((p - 60) / 300))); if (q.mv) { q.mv = {...q.mv, y: q.mv.y * 1.5, x: p > 0 ? 2.4 * jolt(t, HIT, 70) * Math.sin(p / 15) : 0}; } }
       else if (k === 'tally') q.sw = swing(t, 120, 1700, .35);
-      else if (k === 'home' && q.a != null && q.q < 1 && q.q > 0) { /* 软布面：外沿慢半拍才跟过来 */ const b = -Math.min(q.a - 3, 58 * Math.sin(Math.PI * cl(1 - q.q))) * (1 - sm(120, 168, q.a)); q.bend = b * K.RAD; q.curl = b < -1 && q.a < 100 ? 1 : 0; if (q.leaf) q.leaf = {...q.leaf, k: -q.bend / B.Z.H}; }
+      else if (k === 'home' && q.a != null && q.q < 1 && q.q > 0) { /* 软布面：外沿慢半拍才跟过来 */ const b = -Math.min(q.a - 3, 58 * Math.sin(Math.PI * cl(1 - q.q))) * (1 - sm(120, 168, q.a)); q.bend = b * K.RAD; q.curl = b < -1 && q.a < 100 ? 1 : 0; q.drop = [0, 1, 2].map(() => [0, 1 - sm(42, 78, q.a)]) /* 露在外面的照片边，趁甩起来那一下收掉 */; if (q.leaf) q.leaf = {...q.leaf, k: -q.bend / B.Z.H}; }
       return q; };
-    for (const k of ['open', 'pass', 'press', 'tally', 'home']) { const f = me[k]; me[k] = (t, a) => { now.k = k; now.t = k === 'home' ? t * 1900 / 1500 : t; const p = t - HIT; if (k === 'press' && !o.rm && p > 0 && p < 900) drift(D, dust, t, B); else dust.style.display = 'none'; if (k === 'pass' && !o.rm) cue('pass2', t, [[1805, () => snd('tick', {v: .35})], [1965, () => snd('knock', {v: .45})]]); return f(t, a); }; } }
+    for (const k of ['open', 'pass', 'press', 'tally', 'home']) { const f = me[k]; me[k] = (t, a) => { now.k = k; now.t = k === 'home' ? t * 1900 / 1500 : t; const p = t - HIT; if (k === 'press' && !o.rm && p > 0 && p < 900) drift(D, dust, t, B); else dust.style.display = 'none'; if (k === 'pass' && !o.rm) root.style.setProperty('--cr', sm(500, 900, t).toFixed(3)); else root.style.removeProperty('--cr'); if (k === 'pass' && !o.rm) cue('pass2', t, [[1805, () => snd('tick', {v: .35})], [1965, () => snd('knock', {v: .45})]]); return f(t, a); }; } }
 
   const X = {lay, bag, film, print: RED, seal: {kind: 0}, paint: (T, Z, kit, film) => { if (!X.fs) { X.fs = make(kit.LIB); X.vs = bendVS(kit.VS); } return paint(T, Z, kit, film); }, fs: null, vs: null, mesh, light, card, front, over, at, REST: rest, LONG, SH: [.20, .205, .12], PG: [.78, .68, .47]};
   return X;
