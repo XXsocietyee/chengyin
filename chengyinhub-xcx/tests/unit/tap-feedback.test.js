@@ -20,6 +20,8 @@ function taps(src) {
   }
   return out
 }
+/** 样式连它 @import 的一起 */
+const whole = (f) => read(f).replace(/@import\s+["']([^"']+)["'];?/g, (_, p) => (p[0] === '/' ? '' : whole(path.posix.join(path.posix.dirname(f), p))))
 /** 一个选择器的全部声明：同一串里和别人写在一起的也算 */
 const declOf = (css, sel) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((x) => x.trim() === sel)).map((m) => m[2]).join(';')
 const pressed = (x) => !!x.hover && !/^(none)?$/.test(x.hover.trim())
@@ -91,18 +93,21 @@ test('看不见的层点得穿：藏起来、淡出以后不吃点击，也不�
 test('playkit、playrun 里整屏盖着的层：淡没了的那一档不接手指', () => {
   const bad = []
   FILES.filter((f) => /components\//.test(f) && !/^pages\/play\//.test(f)).forEach((f) => {
-    const css = (() => { try { return read(f.replace(/wxml$/, 'wxss')) } catch (e) { return '' } })().replace(/\/\*[\s\S]*?\*\//g, '')
+    const css = (() => { try { return whole(f.replace(/wxml$/, 'wxss')) } catch (e) { return '' } })().replace(/\/\*[\s\S]*?\*\//g, '')
     const outer = (/<view[^>]*class="([\w-]+)/.exec(read(f)) || [])[1]
     if (/pointer-events:\s*none/.test(declOf(css, '.' + outer))) return   // 最外层就不接手指
     for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) m[1].split(',').forEach((s) => {
       const hit = /^\.([\w-]+)\.(is-out|out|is-hid|is-off|is-bye|is-gone)$/.exec(s.trim())
       if (!hit || last(m[2], 'opacity') !== '0' || !new RegExp('<view[^>]*class="' + hit[1] + '[ "]').test(read(f))) return   // 画布上的点会冒到它外面那一层，不算吃掉
-      const own = declOf(css, s.trim())
-      const d = declOf(css, '.' + hit[1]), full = /^(absolute|fixed)$/.test(last(d, 'position')) && ['left', 'top'].every((k) => last(d, k) === '0' || last(d, 'inset') === '0')
+      // 位置可能写在同一个节点的别的类上：把它写死的几个类合起来看
+      const all = [...read(f).matchAll(new RegExp('<view[^>]*class="(' + hit[1] + '[ "][^"]*)', 'g'))].flatMap((x) => x[1].replace(/\{\{[^}]*\}\}|"/g, ' ').split(/\s+/).filter(Boolean))
+      const own = declOf(css, s.trim()), d = [...new Set(all)].map((c) => declOf(css, '.' + c)).join(';')
+      const full = /^(absolute|fixed)$/.test(last(d, 'position')) && ['left', 'top'].every((k) => last(d, k) === '0' || last(d, 'inset') === '0')
       if (full && !/pointer-events:\s*none|visibility:\s*hidden|display:\s*none/.test(d + ';' + own)) bad.push(f + ' ' + s.trim())
     })
   })
-  assert.deepEqual(bad, [])
+  // 章节门淡出 0.9 秒就整个拆掉（chapter-flip/index.js _fade），这 0.9 秒里故意接着手指：点两下的第二下不该落到正文上
+  assert.deepEqual(bad, ['pages/playkit/components/chapter-flip/index.wxml .cf.is-out'])
 })
 
 /* ---------- tap.js ---------- */
