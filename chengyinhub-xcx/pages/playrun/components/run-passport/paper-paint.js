@@ -48,9 +48,9 @@ function pressed(x, W, H, dice, D) {
 }
 function letters(x, W, H, trip, D) { pressed(x, W, H, trip.dice, D); words(x, W, H, trip, tone.ink); code(x, W, H, trip, tone.ink); }
 // 封面：近黑的紫，发亮的扭索花，正中一个小徽记，两边是年份的两半
-function cover(make, W, H, E, k, D, year, R) {
+async function cover(make, W, H, E, k, D, year, R, beat) {
   const w = W + E * 2, h = H + E, T = tone.cover, c = make(w * k, h * k), x = c.getContext('2d'); x.scale(c.width / w, c.height / h); x.fillStyle = ramp(x.createLinearGradient(0, 0, w, h), T.base); x.fillRect(0, 0, w, h);
-  x.save(); x.translate(E, h / 2); x.strokeStyle = T.wave; waves(x, W, H, D, R); x.restore(); x.globalAlpha = .62; rose(x, { x: w / 2, y: h / 2, r0: W * .1, R: W * .285 }, D, ramp(x.createLinearGradient(w * .12, 0, w * .88, h), T.rose)); x.globalAlpha = 1;
+  x.save(); x.translate(E, h / 2); x.strokeStyle = T.wave; waves(x, W, H, D, R); x.restore(); x.getImageData(0, 0, 1, 1); await beat(); x.globalAlpha = .62; rose(x, { x: w / 2, y: h / 2, r0: W * .1, R: W * .285 }, D, ramp(x.createLinearGradient(w * .12, 0, w * .88, h), T.rose)); x.globalAlpha = 1; x.getImageData(0, 0, 1, 1); await beat();
   x.strokeStyle = x.fillStyle = T.text; x.lineWidth = 1.1; x.lineJoin = 'round'; const z = W * .058; x.beginPath(); HEX.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](w / 2 + p[0] * z, h / 2 + p[1] * z)); x.closePath(); x.stroke(); paw(x, w / 2, h / 2, z * .46);
   x.font = `900 ${W * .085}px ${fat}`; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(year.slice(0, 2), W * .105 + E, h / 2 + W * .004); x.fillText(year.slice(2), W * .895 + E, h / 2 + W * .004); return c;
 }
