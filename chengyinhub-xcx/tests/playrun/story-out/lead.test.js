@@ -3,7 +3,7 @@
 // 页面、总控、外壳、算带多少的都是真的；这里没有版面，每一样在长卷里的位置由用例给，滚动真的改位置。
 const test = require('node:test'), assert = require('node:assert/strict')
 const { open, sleep } = require('../m7-q/kit.js')
-const ID = '9001', ROW = 1500, FLY = 760
+const ID = '9001', ROW = 1500
 
 /** 一块会滚的正文。at = { 选择器: [长卷里离顶, 高] }，low = 宠物那几块在屏上的 [离顶, 高] */
 function paper(w, o) {
@@ -28,7 +28,9 @@ async function done(t, o) {
   if (o.still) w.page.data.reducedMotion = true
   if (o.data) { const real = w.page._quizAhead; w.page._quizAhead = function () { o.data(w.page.data); return real.call(this) } }   // 换一种接下来该点的
   s.sets.length = 0; await w.go(); s.from = s.top; s.t = Date.now()
-  await w.until(() => w.done.has(1) && !w.page.data.quiz.data, '落地'); if (o.then) await o.then(w, s); await sleep(o.long || 350); return { w, s }
+  await w.until(() => w.done.has(1) && !w.page.data.quiz.data, '落地'); if (o.then) await o.then(w, s); // 停住一秒才算带完（机器忙的时候慢一点）
+  for (let last = -1, calm = 0; calm < 20; calm = s.top === last ? calm + 1 : 0) { last = s.top; await sleep(50) }
+  return { w, s }
 }
 const NEXT = '#chapter-game-9002', ends = (s, k, floor) => { const [a, b] = s.seen(k); assert.ok(b <= floor && b > floor - 3, k + ' 的底在 ' + b + '，该在 ' + floor + ' 上面一点'); return a }
 
@@ -39,7 +41,7 @@ test('短正文：下一站整行露出来，做完那一行还在屏上；飞�
 })
 test('本来就整行露着：不动', async (t) => { const { s } = await done(t, { at: { [NEXT]: [1650, 110] } }); assert.deepEqual([s.sets.length, s.top], [0, s.from]) })
 test('长正文：两样放不下，先保证下一站', async (t) => { const { s } = await done(t, { at: { [NEXT]: [2900, 110] } }); ends(s, NEXT, 797) })
-test('手机上不在屏上的行量不到：先往下走，量到了再停准', async (t) => { const { s } = await done(t, { at: { [NEXT]: [2900, 110] }, blindBelow: true, long: 700 }); ends(s, NEXT, 797) })
+test('手机上不在屏上的行量不到：先往下走，量到了再停准', async (t) => { const { s } = await done(t, { at: { [NEXT]: [2900, 110] }, blindBelow: true }); ends(s, NEXT, 797) })
 test('宠物和它的话：停在它们上面', async (t) => {
   const { s } = await done(t, { at: { [NEXT]: [2060, 110] }, low: { '.rp__hit': [700, 120], '.rp__fold': [690, 30], '.rp__say': [630, 50] } }); ends(s, NEXT, 630 - 47)
 })
@@ -59,8 +61,8 @@ test('有支线：露全的是支线的入口；做完了的支线不算', async
 })
 const last = (d) => { d.chapterParas = d.chapterParas.filter((p) => p.kind !== 'game') }
 test('要走过去的下一站：地图卡整张露出来，卡下面留的空不算', async (t) => { const { s } = await done(t, { at: { '.st': [2100, 300] }, data: (d) => { last(d); d.dice.way = { stop: { id: 9002 } } } }); ends(s, '.st', 797) })
-test('章末：下一章的名字升到位，差一点到底，不会自己翻章', async (t) => {
-  const { s } = await done(t, { at: { '.sd__way': [1800, 717] }, end: 2517, data: (d) => { last(d); d.dice.way = { way: { kind: 'next', title: '第二章' } } } })
-  const [a, b] = s.seen('.sd__way'), ratio = (844 - a) / (b - a); assert.ok(ratio >= 0.98, '名字还没升到位 ' + ratio); assert.ok(b - 2 > 844, '底线露出来了，会自己翻章')
+test('章末：下一章的名字整个露出来，做完那一行还在；离底还远，不会自己翻章', async (t) => {
+  const { s } = await done(t, { at: { '.sd__next': [2060, 65] }, end: 2517, data: (d) => { last(d); d.dice.way = { way: { kind: 'next', title: '第二章' } } } })
+  ends(s, '.sd__next', 797); assert.ok(ROW - s.top > 100); assert.ok(2517 - s.top > 844 + 100, '滚到底了，会自己翻章')
 })
-test('最后一章走完：结尾那颗骰子滚到位', async (t) => { const { s } = await done(t, { at: { '.sd-end__run': [2300, 433] }, data: (d) => { last(d); d.dice.way = null; d.dice.end = { state: 'idle' } } }); const [a, b] = s.seen('.sd-end__run'); assert.ok((844 - a) / (b - a) > 0.98 && b > 846) })
+test('最后一章走完：结尾那颗骰子整个露出来', async (t) => { const { s } = await done(t, { at: { '.sd-end__at': [2300, 67] }, data: (d) => { last(d); d.dice.way = null; d.dice.end = { state: 'idle' } } }); ends(s, '.sd-end__at', 797) })

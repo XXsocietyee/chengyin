@@ -14,7 +14,7 @@
       <text wx:if="{{!v.noChips}}" class="ps__h">成就</text>
       <view wx:if="{{!v.noChips}}" class="rc__chips"><text class="rc__chip" wx:for="{{v.chips || []}}" wx:key="*this">{{item}}</text></view>
       <text class="ps__h">{{v.stamps}}</text>
-      <scroll-view wx:if="{{stamps && counts.stamps}}" type="list" scroll-x enhanced show-scrollbar="{{false}}" class="pb is-dice look-dice pb-sr__l"><view class="pb-sr__in"><include src="../proto-bag/stamps.wxml" /></view></scroll-view>
+      <scroll-view wx:if="{{stamps && counts.stamps}}" type="list" scroll-x enhanced show-scrollbar="{{false}}" class="pb is-dice pb-sr__l"><view class="pb-sr__in"><include src="../proto-bag/stamps.wxml" /></view></scroll-view>
     </block>
     <block wx:else>
       <view wx:if="{{v.hasRows}}" class="ps__list">

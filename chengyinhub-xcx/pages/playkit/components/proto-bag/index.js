@@ -10,8 +10,8 @@ const { tabDirection } = require('../../../../behaviors/content-fit.js');
 const { haptic } = require('../../../../utils/motion.js');
 const { motionScale } = require('../../../../utils/motion-scale.js');
 const { hostPage, pressOriginBehavior } = require('../../../../components/proto-pop/origin.js');
-const { lookKind, inkUrl } = require('../../../../components/proto-pop/deckle.js');
-const { toList, svgUri, stampModel, bagSkin, lookFamily, isDice } = require('./stamps.js');
+const { isDice, lookKind, inkUrl } = require('../../../../components/proto-pop/deckle.js');
+const { toList, svgUri, stampModel, bagSkin, lookFamily } = require('./stamps.js');
 
 // 读数卡:原型 hp / sta / luck 三格,图标与色(games.css .stats__c--*)按 key 认,其余属性用星
 const STAT_ORDER = { hp: 0, stamina: 1, sta: 1, luck: 2 };
@@ -81,7 +81,7 @@ if (typeof Component === 'function') Component({
     sheetTop: { type: Number, value: 0 },
     carol: { type: Object, value: null },   /* 圣诞颂歌边走边拾的六格(carol-pick 的 bag 事件,carol-items.view):有它就由它占「物品」页 */
   },
-  data: { sheetLook: '', stats: [], stamps: null, counts: { items: 0, pending: 0, stamps: 0, empty: true, pips: false }, empties: [], pips: [], gridItems: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '', ms: 1, dice: '', inkA: '', inkB: '' },
+  data: { sheetLook: '', stats: [], stamps: null, counts: { items: 0, pending: 0, stamps: 0, empty: true, pips: false }, empties: [], pips: [], gridItems: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '', ms: 1, dice: '', diceCls: '', inkA: '', inkB: '' },
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const carol = this.data.carol;
@@ -99,7 +99,7 @@ if (typeof Component === 'function') Component({
     },
     lookClass(v) {   // 开了掷骰才有值;不带时节点和样式同原来
       const dice = isDice(v) ? lookKind(bagSheetLook(v)) : '', ink = (pri) => (dice === 'paper' ? 'background-image:' + inkUrl(160, 50, pri ? 7 : 3, v, pri) : '');
-      this.setData({ dice, inkA: ink(false), inkB: ink(true) });
+      this.setData({ dice, diceCls: dice ? ' is-dice look-dice pb--' + dice : '', inkA: ink(false), inkB: ink(true) });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
     carol() { this.setData({ bag: this.data.bag }); },   /* 圣诞颂歌六格变了:按同一个 bag 观察器重算格子 */

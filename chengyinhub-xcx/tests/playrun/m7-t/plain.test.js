@@ -21,7 +21,7 @@ async function press(w, t) {
 async function plain(o) {
   const w = await open({ pack: dead(), ending: ENDING, ...o }); await w.enter()
   await w.until(() => D(w).lost, '提示条'); assert.equal(w.page.data.order === 'read' || !w.page.data.chapterParas.length, true, '还没开局就露了正文'); assert.equal(D(w).veil, false); assert.equal(D(w).lock, false)
-  w.page.onDiceAgain(); await w.until(() => list(w).length, '按钮路')
+  w.page.onDiceAgain(); await w.until(() => list(w).length && !w.page._diceTrying, '按钮路')
   return w
 }
 async function begin(w) { await press(w, '掷'); assert.deepEqual(names(w), ['就这样分']); await press(w, '就这样分'); assert.ok(!names(w).length) }
@@ -167,7 +167,7 @@ test('掷完结尾，结局没拿到：问要不要再试，拿到了照讲；�
 })
 
 test('分包没回音又没理提示条就走了一站：按钮路自己接上', async (t) => {
-  const w = await open({ pack: new Promise(() => {}) }); t.after(() => w.close()); await w.enter(); await w.until(() => D(w).lost, '提示条', 9000)
+  const w = await open({ pack: new Promise(() => {}), say: () => false }); t.after(() => w.close()); await w.enter(); await w.until(() => D(w).lost, '提示条', 9000)
   w.page._diceStopped(); await w.until(() => names(w).includes('掷'), '按钮')
 })
 
@@ -177,8 +177,8 @@ test('老系统没有的全局函数删掉，照样从开局走到通关', async
   const w = await plain({ rolls: [15, 19, 18] }); t.after(() => w.close()); await begin(w); await to(w, 'mid'); await press(w, '掷'); await to(w, 'end'); await press(w, '掷'); await finish(w); assert.equal(Object.hasOwn, undefined)
 })
 
-test('分包一直没回音：八秒换按钮版，再试也没回音还是按钮版，正文一直没先露', async (t) => {
-  const w = await open({ pack: new Promise(() => {}) }); t.after(() => w.close()); await w.enter()
+test('分包一直没回音，玩家不想再等：换按钮版，再试也没回音还是按钮版，正文一直没先露', async (t) => {
+  const w = await open({ pack: new Promise(() => {}), say: () => false }); t.after(() => w.close()); await w.enter()
   await w.until(() => D(w).lost && names(w).includes('掷') && !D(w).wait, '按钮版', 9000); assert.equal(w.page.data.chapterParas.length, 0); w.page.onDiceAgain(); await w.until(() => D(w).lost, '又没回音', 9000); await begin(w); await w.until(() => w.page.data.order === 'read' && w.page.data.chapterParas.length, '正文')
 })
 

@@ -346,6 +346,9 @@ public interface ITopicRouteRuntimeService {
      */
     JsonNode diceRunState(Long memberId, Long topicId, Long activityId, Long sessionId, String pet);
 
+    /** 这个人在这个主题里正走着的那一局(自玩或活动)定下的是哪只宠物;没有这样的局、局已走完、掷骰急停都是 null。只读。 */
+    String diceRunPet(Long memberId, Long topicId);
+
     /**
      * 掷骰一局走一步,回走完以后的整份状态;重复的请求回现在的,不重掷、不多扣。
      *
