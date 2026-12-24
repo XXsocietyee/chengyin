@@ -20,3 +20,25 @@
 #ph:not(.jn-hd) .scr:has(.rd)>.pt:not(.is-game) .pt__bub{right:118px;bottom:auto;top:12px;max-width:236px;border-radius:18px 5px 18px 18px;transform-origin:100% 20%}
 #ph:not(.jn-hd) .scr.st-tall .walkpill{opacity:0!important;pointer-events:none!important}
 .phone.reduced .scr .rd{transition:none}
+/* 返回：在场景上面，推近、震动、变暗都碰不到它 */
+#ph>.dz-back{z-index:62}#ph.dz-bk .scr>.tophd{visibility:hidden!important}
+:is(.dz__pts,.dz__lead)::before{content:"";position:absolute;left:-24px;right:-24px;top:-90px;bottom:-140px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(8,14,24,0),rgba(8,14,24,var(--low,0)) 90px)}.dz__pts{position:relative;isolation:isolate}.dz__lead{isolation:isolate}
+.dz__act{position:relative;z-index:1}
+/* 进场还没落地：掷骰那一屏已经在底下摆好，先不露面 */
+#ph.dz-pre>:is(.dz.walk,.dz-back){opacity:0!important;transition:none!important}#ph .dz.walk.dz-dock{opacity:1;transition:none}#ph .dz.walk.dz-dock.out{opacity:0;transition:opacity .5s linear}
+#ph>.dz-back{transition:opacity .3s}#ph .scr.dock{background:var(--bg);opacity:1!important}#ph .scr.dock.fade-out{animation:none!important;z-index:0}
+#ph .dz.stay :is(.dz__foot,.dz__lead,.pm__bub){opacity:0!important;pointer-events:none!important;transition:opacity .25s}#ph .dz.stay{pointer-events:none!important}
+/* 平面骰子 */
+.dz__flat{padding:0;border:0;background:none;pointer-events:auto!important;cursor:pointer;-webkit-tap-highlight-color:transparent}.dz__flat b{position:absolute;inset:0;display:grid;place-items:center;font:800 40px/1 var(--ui);color:var(--ink)}.dz__flat:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:30px}
+.dz__bare{position:absolute;left:0;top:0;pointer-events:none}
+/* 字先出来的时候只有字：故事页的顶栏、阿蓬、天色一帧都不先露，放出整页时才淡进来 */
+#ph .scr.cin:not(.cin-hud) :is(.tophd,.hud2,.gauge,.lamp,.seals,.fl,.eggb),#ph .scr.cin:not(.cin-hud)>:is(.pt,.fl,.eggb){opacity:0!important;pointer-events:none!important;transition:none!important}#ph .scr.cin:not(.cin-bg):not(.sky) :is(canvas.world,.world--city),#ph .scr.cin:not(.cin-bg) .fxl{opacity:0!important;transition:none!important}#ph .scr.cin.cin-hud>.pt{transition:opacity .9s}
+#ph .scr.dock+.scr.op{animation-duration:.4s}
+/* 同一份天气：铺在最底下，上面的地图、封面都是透的 */
+#ph.sky-on{background:var(--bg)}#ph>:is(canvas.world,.world--city),#ph .scr.sky>:is(canvas.world,.world--city){opacity:var(--sk,1)!important;filter:none!important;transform:none!important;transition:opacity .9s!important}
+#ph.sky-on .scr.op,#ph.sky-on .scr.op .m3,#ph.sky-on>.gate{background:none}#ph.sky-on .scr.op :is(.m3__haze,.m3__edge,.m3cloud){display:none}#ph.sky-on>.gate{transition-duration:.5s}#ph.sky-on>.gate--fog::after,#ph.sky-on .gate__under{display:none}
+#ph>.st-shade{position:absolute;left:0;right:0;top:0;height:190px;pointer-events:none;opacity:0;transition:opacity .36s}#ph>.st-shade.on{opacity:1}
+#ph .scr.sky.cin{background:var(--bg)!important}#ph .scr.sky .chh{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}#ph .scr.sky.cin .chh__k{animation:skk .5s .25s both}@keyframes skk{from{opacity:0}}
+.sky-t{position:absolute;z-index:61;transform-origin:0 0;pointer-events:none;white-space:pre-wrap;text-wrap:balance}
+.phone.reduced .scr.sky.cin .chh__k{animation:none!important}@media (prefers-reduced-motion:reduce){#ph .scr.sky.cin .chh__k{animation:none}}
+#ph .scr.sky.cin .cin-h{opacity:0!important;transition:none!important}

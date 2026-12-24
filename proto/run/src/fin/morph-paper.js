@@ -1,6 +1,6 @@
 /* 「纸本」的变法。morph-a
    进：票是一封三乘三折好的信。封面往左翻，露出写着字的那一面；右、上、下三折依次从背后翻出来，字越露越多，
-   再走近，铺满，折痕抚平，留下故事页的标题和第一行，位置和故事页一样。
+   再走近，铺满，折痕抚平，成了掷骰的那块地，阿蓬已经在那儿。
    出：合上的护照高正好是票的一半，封面往上一翻，展开就是那张票。
    每一片折成几条，位置都在这里自己算（MO.mat），不用嵌套的立体，画的先后也自己排；小程序和 App 照着公式搬。 */
 const MO = (() => {
@@ -20,30 +20,22 @@ const MO = (() => {
   const url = (c, t) => new Promise(r => { const u = c.toDataURL(t || 'image/jpeg', .9), i = new Image(); i.onload = i.onerror = () => r(u); i.src = u; });
   const cv = (w, hh) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(hh); return c; };
   const bg = (u, w, hh, x, y, css) => { const e = h('i', {}); e.style.cssText = `background-image:url(${u});background-size:${w}px ${hh}px;background-position:${-x}px ${-y}px;` + (css || ''); return e; };
-  /* 故事页开场的样子：标题和第一行，直接用故事页自己的样式排，位置也照它那样居中 */
-  const page = (r, T, c) => { const g = S.g, i = S.ci || 0, ch = (S.route || g.chapters || [])[i] || {}, bl = ch.blocks || [], n = bl.findIndex(b => b.k === 'node'), ls = bl.slice(0, n < 0 ? 2 : n).filter(b => b.k === 'text').flatMap(b => String(b.text).split(/\n+/)).map(t => t.trim()).filter(Boolean);
-    const chh = h('div', {class: 'chh'}, h('div', {class: 'chh__k', text: '第' + chapterNo(i) + '章 · ' + (g.name || '')}), h('div', {class: 'chh__t', text: ch.name || g.name || ''})), ln = h('p', {class: 'ln', text: ls[0] || g.name || ''}), inn = h('div', {class: 'rd__in'}, chh, h('div', {class: 'grp'}, ln)), e = h('div', {class: 'rd mo-t', 'data-noink': '1'}, inn); r.append(e);
-    const b = e.getBoundingClientRect(), k = b.width / c.W || 1, A = chh.getBoundingClientRect(), B = ln.getBoundingClientRect(), dy = (b.top + b.height / 2 - (A.top + B.bottom) / 2) / k; inn.style.transform = `translateY(${dy.toFixed(1)}px)`; return {e, ln, rest: ls.slice(1), k}; };
-  /* 铺开以后直接到故事页：标题和第一行已经写好了，别再从头写一遍。中间隔着掷骰的话不算 */
-  let landed = -1e9; const _oc = openChapter; openChapter = function () { const r = _oc.apply(this, arguments); if (performance.now() - landed > 900 || !SCR) return r; landed = -1e9; const t = SCR.querySelector('.chh'), l = SCR.querySelector('.ln.cin-f') || SCR.querySelector('.grp .ln'); if (t) { t.style.transition = 'none'; t.classList.add('on'); } if (l) { const rt = revealText; revealText = function (e) { if (e !== l) return rt.apply(this, arguments); revealText = rt; e._revealed = true; return 0; }; } return r; };
   /* 回票夹：护照合好、停下的那一刻才接（BOOK.CLOSE 毫秒，整段 1800，我从 200 算起），它合得快我就接得早 */
   const from = u => { const a = Math.max(0, ((typeof BOOK === 'object' && BOOK.CLOSE || 260) - 200) / 1600); return u < a ? -1 : clamp((u - a) / (1 - a), 0, 1); };
-  return {R, mat, front, copy, url, cv, bg, page, from, land: () => { landed = performance.now(); }};
+  return {R, mat, front, copy, url, cv, bg, from};
 })();
 
 MORPH.of.paper = (() => {
-  const {R, mat, front, copy, url, cv, bg, page} = MO, {seg, mix, E} = FIN, LT = [-.36, -.52, .775];
+  const {R, mat, front, copy, url, cv, bg} = MO, {seg, mix, E} = FIN, LT = [-.36, -.52, .775];
   const css = (r, n) => getComputedStyle(r).getPropertyValue(n).trim();
   const kindOf = T => T.pal in PAPER ? T.pal : 'white';
   /* 信纸的里面：和故事那一屏同一种纸。整张 3×3 折，三排共用一张图，翻着用 */
   const inner = (k, w, hh, W) => { const c = cv(w, hh), x = c.getContext('2d'); x.drawImage(paperTexture(k, Math.round(w), Math.round(hh), true), 0, 0); if (PAPER[k].ruled) { x.translate((w - W) / 2 - 10, 0); drawRules(x, W + 20, hh); } return c; };
-  /* 信上的字，一排一张透明的图：标题和第一行照故事页的位置描，后面几句接着往下写，右上角一个邮戳。坐标以整张信的正中为原点 */
-  const write = async (r, T, w, hh, c) => { const P = page(r, T, c), bx = P.e.getBoundingClientRect(), z = Math.min(1.5, 1365 / w), ink = getComputedStyle(P.ln).color, rows = [0, 1, 2].map(i => { const q = cv(w * z, hh * z), x = q.getContext('2d'); x.scale(z, z); x.translate(w / 2, hh * (1.5 - i)); return x; }), all = f => rows.forEach(x => { x.save(); f(x); x.restore(); });
-    const tw = document.createTreeWalker(P.e, NodeFilter.SHOW_TEXT), rg = document.createRange(); let n; while ((n = tw.nextNode())) { const s = getComputedStyle(n.parentElement), chs = [...n.data].map((q, i) => { rg.setStart(n, i); rg.setEnd(n, i + 1); const b = rg.getBoundingClientRect(); return [q, (b.left - bx.left) / P.k - c.W / 2, (b.top - bx.top) / P.k - c.H / 2]; }); all(x => { x.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; x.fillStyle = s.color; x.globalAlpha = .72; chs.forEach(([q, a, b]) => x.fillText(q, a, b + x.measureText(q).fontBoundingBoxAscent)); }); }
-    const s = getComputedStyle(P.ln), fs = parseFloat(s.fontSize), lh = fs * 1.95, x0 = 30 - c.W / 2, mw = c.W - 60; let y = (P.ln.getBoundingClientRect().bottom - bx.top) / P.k - c.H / 2 + lh * .9; const m = rows[0]; m.font = `${s.fontWeight} ${fs}px ${s.fontFamily}`;
-    P.rest.slice(0, 6).forEach(t => { let l = ''; const put = () => { const q = l; if (q) all(x => { x.font = m.font; x.fillStyle = ink; x.globalAlpha = .5; x.fillText(q, x0, y); }); y += lh; l = ''; }; [...t].forEach(q => { if (m.measureText(l + q).width > mw && !'，。、；：！？）」』》…—'.includes(q)) put(); l += q; }); put(); y += lh * .35; });
+  /* 信上只有这条线的名字和一个邮戳，一排一张透明的图。故事里的话一句都不先露 */
+  const write = async (r, T, w, hh, c) => { const z = Math.min(1.5, 1365 / w), ink = css(r, '--ink') || '#222', rows = [0, 1, 2].map(i => { const q = cv(w * z, hh * z), x = q.getContext('2d'); x.scale(z, z); x.translate(w / 2, hh * (1.5 - i)); return x; }), all = f => rows.forEach(x => { x.save(); f(x); x.restore(); });
+    const fs = Math.min(46, (c.W - 72) / Math.max(1, [...T.name].length)); await document.fonts.load(`${fs}px Rub`, T.name).catch(() => 0); all(x => { x.font = `${fs}px Rub`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ink; x.globalAlpha = .82; x.fillText(T.name, 0, 0); });
     const sl = await SEAL.print(T, {color: css(r, '--acc') || ink, px: 420}).catch(() => 0), sx = c.W / 2 - 92, sy = -c.H / 2 + Math.min(168, c.H * .2); all(x => { x.translate(sx, sy); x.rotate(-.2); x.globalAlpha = .6; if (sl) x.drawImage(sl, -66, -66, 132, 132); x.strokeStyle = css(r, '--acc') || ink; x.lineWidth = 1.5; x.globalAlpha = .42; for (let i = 0; i < 5; i++) { x.beginPath(); for (let a = 0; a <= 150; a += 4) { const q = -30 + i * 15 + Math.sin(a / 11) * 3.4; a ? x.lineTo(-74 - a, q) : x.moveTo(-74, q); } x.stroke(); } });
-    P.e.remove(); return Promise.all(rows.map(x => url(x.canvas, 'image/webp'))); };
+    return Promise.all(rows.map(x => url(x.canvas, 'image/webp'))); };
   /* 图印在纸上：四边露出没印到的纸，边不齐，纸纹透上来 */
   const print = (T, k, w, hh) => { const c = cv(w * 2, hh * 2), x = c.getContext('2d'), rd = rng(T.seed % 7919 + 3), pt = paperTexture(k, Math.round(w), Math.round(hh), true), m = 11; x.scale(2, 2);
     x.drawImage(pt, 0, 0, w, hh); x.globalCompositeOperation = 'destination-out'; x.beginPath(); const P = []; const run = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2.4); for (let i = 0; i < n; i++) P.push([mix(ax, bx, i / n) + (rd() - .5) * .9, mix(ay, by, i / n) + (rd() - .5) * .9]); }; run(m, m, w - m, m); run(w - m, m, w - m, hh - m); run(w - m, hh - m, m, hh - m); run(m, hh - m, m, m); P.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill();
@@ -70,9 +62,8 @@ MORPH.of.paper = (() => {
     const left = fold(1, w1, h1, 7, (d, s) => { const e = h('i', {}), f = face(); f.style.left = -d + 'px'; e.append(f); return [e, inBg(1, w1 - d - s, 0, 'transform:scaleX(-1)')]; }), flat = add(piece(w1, h1, copy(w.card, 0, 0, w1, h1), h('i', {style: `background:url(${uPr}) 0 0/100% 100%`})));
     /* 折痕：两条竖的两条横的 */
     const cr = [-1, 1].flatMap(s => [['x', s], ['y', s]]).map(([d, s]) => { const e = piece(d === 'x' ? 26 : W3, d === 'x' ? h1 * 3 : 26); e.append(h('i', {style: `background:linear-gradient(${d === 'x' ? 90 : 180}deg,${PAPER[k].light ? 'rgba(60,34,6,0),rgba(60,34,6,.16) 46%,rgba(40,20,0,.34) 50%,rgba(255,250,235,.5) 53%,rgba(255,250,235,0)' : 'rgba(0,0,0,0),rgba(0,0,0,.4) 46%,rgba(0,0,0,.7) 50%,rgba(255,226,170,.2) 53%,rgba(255,226,170,0)'})`})); e.o = d === 'x' ? [s * w1 / 2 - 13, -h1 * 1.5, .1] : [-W3 / 2, s * h1 / 2 - 13, .1]; return add(e); });
-    /* 最后那一屏：和故事后面的纸同一张，同一个位置，上面是故事页的标题和第一行 */
-    const last = h('canvas', {class: 'mo-f', width: c.W, height: c.H}); { const g = last.getContext('2d'), t = paperTexture(k, c.W + 20, c.H + 20); g.drawImage(t, -10, -10); if (PAPER[k].ruled) { g.translate(-10, -10); drawRules(g, c.W + 20, c.H + 20); g.setTransform(1, 0, 0, 1, 0, 0); } const l = g.createLinearGradient(0, 0, c.W, c.H); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(.5, PAPER[k].light ? 'rgba(255,255,255,.05)' : 'rgba(255,240,200,.03)'); l.addColorStop(1, 'rgba(0,0,0,.04)'); g.fillStyle = l; g.fillRect(0, 0, c.W, c.H); r.append(last); }
-    const pg = page(r, T, c).e;
+    /* 最后那一屏：掷骰的那块地，阿蓬和骰子都在了 */
+    const last = c.dock.cv; last.className = 'mo-f'; r.append(last);
 
     const X = [1, 0, 0], Y = [0, 1, 0], show = (e, on) => { const v = on ? 'inherit' : 'hidden'; if (e._v !== v) { e._v = v; e.style.visibility = v; } return on; };
     let V = null, br = 0, b0 = 0; const lay = (e, o, ax, ay) => { const m = mat(V, o, ax || X, ay || Y); e.style.transform = m.css; return m; };
@@ -95,8 +86,7 @@ MORPH.of.paper = (() => {
       if (show(mid, on)) { lay(mid, [-w1 / 2 - 1.5, -h1 / 2 - 1.5, 0]); cover(left, op, z0 * (1 - fl), 84); back(right, 1, w1 / 2, 1, rt * rest, 70); back(top, 0, -h1 / 2 + 1.5, -1, tp * rest, 62); back(bot, 0, h1 / 2 - 1.5, 1, bo * rest, 66); } else [left, right, top, bot].forEach(hide);
       if (show(shL, on && op > 0 && op < .62)) { const q = clamp(Math.cos(op * Math.PI) + .35, .05, 1); lay(shL, [-w1 / 2, -h1 / 2, z0 * .6], [q, 0, 0]); shL.style.opacity = (1 - op * 1.6) * .9; }
       cr.forEach((e, i) => { if (show(e, (i % 2 ? tp > .97 && bo > .97 : tp > .97 && bo > .97 && op > .97) && fl < 1)) { lay(e, e.o); e.style.opacity = (1 - fl) * seg(u, .55, .6) * .85; } });
-      last.style.opacity = seg(u, .82, .96).toFixed(3); pg.style.opacity = seg(u, .8, .96).toFixed(3); w.card.style.visibility = u > .004 ? 'hidden' : '';
-      if (u >= 1) MO.land();
+      last.style.opacity = seg(u, .74, .97, E.io).toFixed(3); w.card.style.visibility = u > .004 ? 'hidden' : '';
     }
     return {frame, wait(n) { b0 = b0 || n; const t = (n - b0) / 1000; br = (Math.sin(t * 1.9) * .055 + Math.sin(t * 4.3) * .014) * Math.min(1, t); }};
   }
