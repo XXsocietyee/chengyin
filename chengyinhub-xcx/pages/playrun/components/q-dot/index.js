@@ -65,7 +65,7 @@ Component({
       else if (name === 'busy') this.triggerEvent('busy', { on: x });
       else if (name === 'ready') this.triggerEvent('ready', { on: !!x, label: x });
       else if (name === 'tone') { this.setData({ bg: x.bg }); this.triggerEvent('tone', x); } else if (name === 'keys') this.setData({ keys: x });
-      else if (name === 'words') this.setData(x ? { still: true, lines: x.map((w, k) => ({ k, t: w.t, css: css(w) })) } : { still: false }, then);
+      else if (name === 'words') { if (x) this.setData({ still: true, lines: x.map((w, k) => ({ k, t: w.t, css: css(w) })) }, then); else this.setData({ still: false }, then); }
       else if (name === 'settle') { if (x.at) this.shoot(x); else this.triggerEvent('settle', x); }
     },
     // 成品图按 3 倍另画一张，字才清楚
@@ -97,5 +97,5 @@ Component({
     demo() { if (this.scene) return this.scene.demo(); this.want = true; return true; },
     skip() { if (this.scene) this.scene.skip(); },
     submit() { if (this.scene && (this.properties.phase === 'play' || this.properties.phase === 'off')) this.scene.submit(); },
-  }, ['onDown', 'onMove', 'onUp', 'onCancel']),
+  }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onTap']),
 });

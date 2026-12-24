@@ -35,7 +35,7 @@ const MSG = 44;
 // 竹简 y0+47；排序的工具要让开两行话，是 y0+62（组件自己加 38）；选字、连线 y0+46；分类 y0+61（组件加 10）；选图 y0+58（组件加 8）
 const BELOW = { choice: 47, order: 24, spell: 46, match: 46, image: 50, sorting: 51 };
 // 比 390 窄的屏，一句话常常要占两行：下面那块多让一点，两行正好放得下，不贴着题。390 起照原型
-const SLIM = { choice: 58, spell: 54, match: 54, sorting: 58 };
+const SLIM = { choice: 60, spell: 56, match: 56, sorting: 60 };
 const OWN = { order: 38, image: 8, sorting: 10 };        // 组件自己又往下加的那一段
 const below = (f, kind) => (f.w < 390 && SLIM[kind]) || BELOW[kind] || 8 + MSG;
 /** 给题组件的那块地方。qh = 题面真正占的高 */
@@ -47,18 +47,19 @@ function area(f, qh, kind) {
 const whole = (f) => ({ w: f.w, h: f.h, top: Math.round(f.headTop + 44 + clamp((f.h - 568) / 276, 0, 1) * 13), bottom: f.bottom, dpr: f.dpr });
 /** 多选、证据表要交的按钮占着最下面，题组件让到它上面 */
 const under = (a, f, q) => (q && (q.multi || q.kind === 'table') ? Object.assign(a, { bottom: Math.min(a.bottom, f.goTop - 14) }) : a);
-const msgTop = (f, qh) => Math.round(f.qTop + Math.min(qh, f.qMax) + 10);
-const LINE = 21;
+const base = (f, qh) => Math.ceil(f.qTop + Math.min(qh, f.qMax) - 0.01);        // 题面底边，网页是往上取整的
+const msgTop = (f, qh) => base(f, qh) + 10;
+const LINE = 21.75;
 /** 占几行：汉字和全角标点算一个字宽，英文数字算 0.56 */
 const rowsOf = (text, w, fs) => String(text || '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(Array.from(l).reduce((s, x) => s + (x < '\u2000' ? 0.56 : 1), 0) * fs / w - 0.01)), 0);
 /** 反馈和提示那几行。两行起铺一层底。三行起题往下让 push 这么多（手一碰就收起、题回原位），不许横着切掉半行；
  * 分类的箱名在最上面一条，底板改成往上盖题面。rows 量过就用量的 */
 function note(text, f, qh, kind, real, n, box) {
-  const rows = real || rowsOf(text, f.w - f.side * 2, 14.5), y0 = f.qTop + Math.min(qh, f.qMax), see = y0 + below(f, kind) + (OWN[kind] || 0);
+  const rows = real || rowsOf(text, f.w - f.side * 2, 14.5), y0 = base(f, qh), see = f.qTop + Math.min(qh, f.qMax) + below(f, kind) + (OWN[kind] || 0);
   // 连线：话的下沿再空 20，原型就是这样把整张往下让的；n 是右边几条
   // 网页的连线不铺底：几行就让几行，让完底下不够再把整张缩一点，最小 0.7（kinds/match/kind.js place）
   let gap = 0; if (kind === 'match' && n && f.w >= 390 && rows < 7) {
-    const all = area(f, qh, kind).bottom - see, one = Math.floor(Math.min(126, all / n)), y = see + Math.max(0, (all - n * one) * 0.36); gap = Math.max(0, Math.round(y0 + 30 + rows * 21.75 - y));
+    const all = area(f, qh, kind).bottom - see, one = Math.floor(Math.min(126, all / n)), y = see + Math.max(0, (all - n * one) * 0.36); gap = Math.max(0, Math.round(y0 + 30 + rows * LINE - y));
     const room = f.h - 18 - y - gap; if (rows > 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: rows * LINE, push: gap, zoom: n * one > room ? Math.round(Math.max(0.7, room / (n * one)) * 1000) / 1000 : 1, from: Math.round(y) };
   }
   // 选字：匾真正的上下沿 box 由题组件量好给来。话压不到匾就什么都不动；压到了把匾往下缩（最小 0.7），字块一个都不挪
@@ -91,12 +92,13 @@ function read(f, at, th, board) {
 function home(at, to) {
   const k = to.w / at.w; return { x: to.x - at.x, y: to.y + (to.h ? (to.h - at.h * k) / 2 : 0) - at.y, k };
 }
-/** 答对时宠物站哪：回复下面有地方就站在「继续」上面；没地方就站到它右边，按钮让开（buddy.js good）。mute：那时话在按钮底下那条空里，要 32 高，没有就不说 */
+/** 答对时宠物站哪：回复下面有地方就站在「继续」上面；没地方就站到它右边，按钮让开（buddy.js good）。mute：那时话在它头顶、回复和按钮之间，要 45 高，没有就不说；most：放得下几个字，两行要 66 高 */
 function stand(f, textBottom, story) {
   // 剧情选择：脚正好踩在「继续」上沿，最大 .86，挡着字就小一点，小到 .5 还放不下就不来（原型 kinds/story/pet.js floor）
   if (story) { const k = Math.min(0.86, (f.goTop - textBottom) / 112); return { low: k < 0.5, mute: true, by: Math.round(Math.max(0.5, k) * 100) / 100, right: 4, bottom: Math.round(f.h - f.goTop), goRight: f.side }; }
   const by0 = clamp((f.goTop - 8 - textBottom) / 150, 0.5, 0.92), low = by0 <= 0.7, by = low ? 0.5 : by0;
-  return { low, mute: low && f.goBottom < 36, by: Math.round(by * 100) / 100, right: 4, bottom: low ? f.goBottom - 4 : Math.round(f.h - f.goTop - by * 9), goRight: low ? 98 : f.side };
+  return { low, mute: low && f.goTop - textBottom < 45, most: low ? Math.floor((Math.min(327, f.w - 63) - 26) / 15) * (f.goTop - textBottom < 66 ? 1 : 2) : 99, by: Math.round(by * 100) / 100, right: 4, bottom: low ? f.goBottom - 4 : Math.round(f.h - f.goTop - by * 9), goRight: low ? 98 : f.side,
+    ...(low ? { bub: { right: 35, max: Math.min(327, f.w - 63), bottom: f.h - f.goTop + 24, least: f.h - f.goTop + 8, roof: Math.floor(f.h - textBottom) - 4 } } : {}) };   // 三边同一份数：390×844 上右边离 35、最宽 327、离底 120，最低 104，左边至少留 28，离回复 4，字 15 不缩
 }
 const move = (m) => 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px) scale(' + m.k.toFixed(4) + ')';
 
