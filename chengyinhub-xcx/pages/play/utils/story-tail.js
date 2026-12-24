@@ -13,7 +13,7 @@ const LATE = /^(chapterParas|dice\.echo\b.*)$/
 /** 这一次会不会让正文变矮。说不准的都算会 */
 const may = (d) => Object.keys(d || {}).filter((k) => SHORT.test(k))
 
-/** 正在开题、题盖着：不垫。真机上开题那一下垫高，第二次进页必崩；不垫、停在最底也不冻。交了卷（quiz.land）正文要换成下一站，又开始垫 */
+/** 点了「到了」到题出来（页面的 _going）、正在开题、题盖着：不垫。到站垫一下，非首次 2 次崩 1；不垫 10 次不崩也不冻（12-24 红米）。真机上开题那一下垫高，第二次进页必崩；不垫、停在最底也不冻。交了卷（quiz.land）正文要换成下一站，又开始垫 */
 const asking = (now, d) => {
   const quiz = d.playKit ? d.playKit.quiz : 'playKit.quiz' in d ? d['playKit.quiz'] : now.playKit.quiz
   return !!quiz && !now.quiz.land && !d['quiz.land']
@@ -45,7 +45,7 @@ const methods = () => ({
     const set = this._tailSet = this.setData
     this._tailTurn = 0
     this.setData = (d, cb) => {
-      const now = this.data, hit = now.dice.on && !now.dice.noTail && (now.chapterFull || d.chapterFull) && !this._playDisposed && this._storyAt != null && !asking(now, d) ? may(d).filter((k) => !same(now, d, k)) : []
+      const now = this.data, hit = now.dice.on && !now.dice.noTail && (now.chapterFull || d.chapterFull) && !this._playDisposed && this._storyAt != null && !this._going && !asking(now, d) ? may(d).filter((k) => !same(now, d, k)) : []
       if (!hit.length) { set.call(this, d, cb); return }
       this._tailTurn += 1
       if (hit.some((k) => LATE.test(k))) this._tailTill = Date.now() + HOLD
