@@ -25,6 +25,9 @@ ROOT=<检出目录> node review/scripts/1-mid-die.js 往回翻    # 只跑名字
 | 16-plain-nodes.js | 没开掷骰的主题：新旧两份模板逐个节点比（另给 `BASE=`） |
 | 17-text-shows.js | 头一次、重进、分包慢，正文有没有显出来 |
 | 18-auto-open.js | 题滑到眼前会不会自己打开 |
+| 19-back-ball-on-quiz.js | 恢复球盖在题上时按返回，要按几下（要带 #727） |
+| 20-swipe-back-quiz.js | 左滑进宠物、题按返回再点、做到一半重进（掷骰和没开掷骰） |
+| 21-plain-reenter.js | 没开掷骰的主题停在第一章开场退出再进，屏上依次是哪一层 |
 
 打印「坏」就是这条走法不对，退出码 1。
 `mount.js` 是给 10 用的假小程序，照抄 story-real 的那一份。
