@@ -5,14 +5,14 @@
    t.pull()        每帧叫一次：到了就拼进去
    t.at(ms, {acts, ms, cw})  转到 ms 毫秒时画什么：{name, frame, flip, prev, mix}，转完是 null
    t.free() */
-const { COLS, FADE } = require('./clips.js');
+const { COLS, FADE, boxOf, WIDE } = require('./clips.js');
 const TURN = 'turn', FPS = 20;
 function createTurns(o) {
   let list = [], got = {}, cv = null, n = 0;
   const cell = name => got[name] * 2;
   function put(name, im) {
-    const w = im.width / COLS, h = im.height / 2; if (!cv) { cv = o.make(w * COLS, h * 2); if (!cv) return; }
-    const c = cv.getContext('2d'), i = n * 2; for (let f = 0; f < 2; f++) c.drawImage(im, f * w, 0, w, h, (i + f) % COLS * w, Math.floor((i + f) / COLS) * h, w, h);
+    const w = im.width / COLS, h = im.height / 2, b = boxOf(w, h), k = w / b.w, W = Math.round(WIDE.w * k), H = Math.round(WIDE.h * k), dx = (WIDE.w - b.w) / 2 * k, dy = (WIDE.foot - b.foot) * k; if (!cv) { cv = o.make(W * COLS, H * 2); if (!cv) return; }   // 两种格子混着拼：都放进方格子，脚对脚
+    const c = cv.getContext('2d'), i = n * 2; for (let f = 0; f < 2; f++) c.drawImage(im, f * w, 0, w, h, (i + f) % COLS * W + dx, Math.floor((i + f) / COLS) * H + dy, w, h);
     got[name] = n++;
   }
   /* 背对着那一格的正中间左右翻：前一半照走的方向，后一半翻过来；正脸不翻 */

@@ -16,7 +16,7 @@ Component({
   data: {
     on: false, vars: '', skinCls: '', face: 'road', mode: 'free', home: { pos: HOME.free }, top: 96, name: '', ic: {}, cue: {},
     prop: null, held: null, part: null, asks: [], snack: SNACK, ballOut: false, ballDrag: '', ckDrag: '', demo: '', toss: '', shake: '',
-    things: [], marks: [], hint: null, cueOn: false, prog: null, bar: null, btn: null, finder: false, log: [], dots: false, options: [], pick: false, flash: 0, flashGo: 0, end: null, wonPre: false, gift: null, bump: false, toast: '', toastPre: false, way: null, fin: false, dieOn: false, hit: ''
+    things: [], marks: [], hint: null, cueOn: false, prog: null, bar: null, btn: null, finder: false, log: [], dots: false, options: [], pick: false, flash: 0, flashGo: 0, end: null, wonPre: false, gift: null, bump: false, toast: '', toastPre: false, gain: null, gainPre: false, way: null, fin: false, dieOn: false, hit: ''
   },
   lifetimes: { attached() { this.up = 1; if (this.data.show) this.open(); }, detached() { this.shut(); this.up = 0; } },
   pageLifetimes: { show() { if (this.k) this.k.resume(); if (this.dz) this.dz.start(); }, hide() { this.lift0(); if (this.dz) this.dz.stop(); if (this.k) this.k.pause(); } },
@@ -69,7 +69,7 @@ Component({
     /* ---------- 路上 ---------- */
     road(first) {
       const l = this.leg(), was = this.mem.key, r = L.update(this.mem, l && this.mine0(l)); this.mem = r.mem;
-      if (was !== r.mem.key && was != null) { if (this.gs) this.leave(); this.my = null; this.digging = 0; this.job++; this.playing = 0; this.todo = []; this.setData({ held: null, end: null, gift: null, face: 'none' }); this.pr = null; }
+      if (was !== r.mem.key && was != null) { if (this.gs) this.leave(); this.my = null; this.digging = 0; this.job++; this.playing = 0; this.todo = []; this.owe = null; this.setData({ held: null, end: null, gift: null, gain: null, face: 'none' }); this.pr = null; }
       if (this.gs || this.data.face === 'end') return;
       const at = !!(l && L.here(l)), face = at ? 'arrive' : 'road', turned = face !== this.data.face;
       this.setData({ face, mode: at ? 'arrive' : 'free', home: { pos: at ? HOME.arrive : HOME.free } }); if (first) this.tell('put', at ? HOME.arrive : HOME.free); else if (turned) this.out = 1;   // 走过去，不是直接放过去
@@ -152,8 +152,8 @@ Component({
     /* 话先说，人先站回家门口再做动作，照原型 brain() 里的 pend */
     async react(e) {
       const id = ++this.job, k = this.k, live = () => this.k === k && this.job === id, [act, ms] = { chat: ['talk', 1900], near: ['sniff', 2200], here: ['cheer', 2800] }[e.k];
-      this.playing = 1; if (e.k === 'here') this.fireFeel('arrive'); this.say(e.k, e.line); { const q = HOME[this.data.mode], p = this.pr; if (this.off(q) > 1.6 || p && p.d !== p.to[0]) await this.reach(q, 24, live); } if (!live()) return;
-      this.playing = 0; if (this.data.held) { this.tell('pose', 'cheer', 5); this.onHead(); } else this.tell('act', act, ms); this.busyTill = k.now() + (this.data.reduced ? 300 : e.k === 'here' ? 2800 : 2200); k.after(100, () => this.next());
+      this.playing = 1; if (e.k === 'here') { this.fireFeel('arrive'); this.talk++; this.tell('hush'); } else this.say(e.k, e.line); { const q = HOME[this.data.mode], p = this.pr; if (this.off(q) > 1.6 || p && p.d !== p.to[0]) await this.reach(q, 24, live); } if (!live()) return;
+      this.playing = 0; if (this.data.held) { this.owe = [act, ms]; this.tell('pose', 'cheer', 5); this.onHead(); } else this.tell('act', act, ms); this.busyTill = k.now() + (this.data.reduced ? 300 : e.k === 'here' ? 2800 : 2200); k.after(100, () => this.next());
     },
     /* 离 q 多远，地面单位 */
     off(q) { const v = this.view(), a = LENS.toLand(v, this.tell('at') || q), b = LENS.toLand(v, q); return Math.hypot(a.X - b.X, a.d - b.d); },
@@ -172,8 +172,13 @@ Component({
     onHead() { const b = this.body(), s = 66; if (this.data.held) this.setData({ 'held.st': 'transform:translate3d(' + n1(b.x - s / 2) + 'px,' + n1(b.bottom - b.h / .98 * 1.22 - s / 2) + 'px,0)' }); },
     body() { const b = this.tell('box'); if (b && b.h) return b; const c = C.make(this.w, this.h, this.data.mode), p = this.tell('at') || HOME.free, t = c.tall * p.near, y = c.hor + (c.foot - c.hor) * p.near; return { x: c.w / 2 * (1 + p.x), top: y - t * .98, bottom: y, w: t * .55, h: t * .98 }; },
     take() {
-      const l = this.leg(); if (!this.data.held || !l) return; const m = this.mine(); m.got = 1; if (this.hold) { const now = this.k.now(), c = this.cam(), f = this.fly = { img: 'p:' + l.part, t: now, x: this.hold.x, y: this.hold.y, s: this.hold.s, a: now / 900, d: LENS.toLand(this.view(), this.tell('at') || HOME.free).d, to: [c.w - 48, c.h - 108] }; this.createSelectorQuery().select('.rm__tray').boundingClientRect(q => { if (q && q.width) f.to = [q.right - 32, q.top + q.height / 2]; }).exec(); } this.setData({ held: null }); this.tell('act', 'poke', 700); this.fireFeel('hit'); this.last = this.k.now();
+      const l = this.leg(); if (!this.data.held || !l) return; const m = this.mine(); m.got = 1; if (this.hold) { const now = this.k.now(), c = this.cam(); this.fly = { img: 'p:' + l.part, t: now, x: this.hold.x, y: this.hold.y, s: this.hold.s, a: now / 900, d: LENS.toLand(this.view(), this.tell('at') || HOME.free).d, to: [c.w * .67, c.h * .17] }; } this.setData({ held: null }); const w = this.owe; this.owe = null; if (w) { this.tell('act', ...w); this.busyTill = this.k.now() + w[1] + 200; } else this.tell('act', 'poke', 700); this.gain(l); this.fireFeel('hit'); this.last = this.k.now();
       this.fireAct('pet.take', { stop: l.stop, part: l.part }); this.tray();
+    },
+    /* 收进来的那件：右上滑进来一张小卡 */
+    gain(l) {
+      const n = this.gn = (this.gn || 0) + 1, t = W.tagOf(l.part); this.setData({ gain: { src: t ? this.sp.tagUrl(t) : this.src('p:' + l.part, 'pic'), n: '获得 ' + (t || W.PN[l.part] || ''), t: '第 ' + l.stop + ' 站用 · 已装进背包' }, gainPre: true });
+      this.soon(() => this.setData({ gainPre: false })); this.k.after(2600, () => { if (this.gn === n) this.setData({ gainPre: true }); }); this.k.after(3200, () => { if (this.gn === n) this.setData({ gain: null }); });
     },
     tapHeld() { this.take(); },
     /* 一段一段地动：每一段交给过渡去走，走完再给下一段 */

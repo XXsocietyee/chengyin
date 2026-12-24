@@ -1,5 +1,5 @@
 /* 尺寸和比例照原型 hands.css / pet.css 的 .pm*；颜色看 ink.js，写成 --pr-* */
-.rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px;--t12:12px;--t14:14px;--t15:15px;--t16:16px;--t18:18px;--hot:#ff8a2b;--on-hot:#1b0f05;--him:#ff8a2b;--good:#22b455;--bad:#ff3b30} /* ds-ok 照原型 hands.css 的 .him / .pm__hold，对错两色同 skins 的 OK / NO；四种地面都是这几个 */
+.rm{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;color:var(--pr-ink);--r:26px;--t12:12px;--t12h:12.5px;--t14:14px;--t15:15px;--t16:16px;--t18:18px;--hot:#ff8a2b;--on-hot:#1b0f05;--him:#ff8a2b;--good:#22b455;--bad:#ff3b30} /* ds-ok 照原型 hands.css 的 .him / .pm__hold，对错两色同 skins 的 OK / NO；四种地面都是这几个 */
 .rm--paper{--r:6px}.rm--cyber{--r:8px}
 .rm--survival{--him:#e8590c} /* ds-ok 雪地上的橙，照原型 hands.css 140 行 */
 .rm__gnd,.rm__touch{position:absolute;left:0;right:0;top:0;bottom:0}
@@ -79,6 +79,9 @@
 /* 玩完 */
 .rm__won{display:flex;flex-direction:row;align-items:center;justify-content:center;height:52px;margin-bottom:12px}
 .rm__toast,.rm__won{transition:transform .4s,opacity .4s}.rm__toast.is-pre,.rm__won.is-pre{opacity:0;transform:scale(.8);transition:none}
+.rm__gain{position:absolute;right:12px;z-index:6;max-width:260px;display:flex;flex-direction:row;align-items:center;padding:9px 13px 9px 9px;border-radius:18px 6px 18px 18px;background:var(--pr-popc);color:var(--pr-ink);box-shadow:0 14px 40px rgba(0,0,0,.4);transition:transform .6s cubic-bezier(.2,1.2,.3,1),opacity .3s;pointer-events:none}.rm__gain.is-pre{opacity:0;transform:translateX(120%)} /* ds-ok 影子，照原型 .rwd */
+.rm__tile{flex:none;width:48px;height:48px;padding:3px;box-sizing:border-box;margin-right:12px;border-radius:14px;background:#efe4c9;box-shadow:0 5px 12px rgba(0,0,0,.2)} /* ds-ok 装东西的小格子，照原型 .itile */
+.rm__gn{font-size:var(--t15);line-height:1.3;font-weight:700}.rm__gt{font-size:var(--t12h);line-height:1.4;font-weight:500;opacity:.62}
 .rm__plus{position:relative;width:52px;height:52px}
 .rm__gift{min-width:88px;height:44px;margin-left:14px;padding:0 16px;box-sizing:border-box;border-radius:22px;background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t15);font-weight:700;display:flex;align-items:center;justify-content:center;pointer-events:auto}
 .rm__gift.is-done{transition:transform .3s ease-out}.rm__gift.is-bump{transform:scale(1.08);transition:transform .2s ease-out}
@@ -97,7 +100,7 @@
 .rm .rm__btn.is-wait.rm-press{opacity:.5}
 .rm__held.is-press{--cue:.9}
 /* 减弱动态：循环和进出都停，直接是最后的样子；示范换成不动的高亮；按下去只变淡，不缩 */
-.rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm__tab,.rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__cue,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__mark,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
+.rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm__tab,.rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__cue,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__gain,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__mark,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
 .rm--reduced .rm__btn.is-hint,.rm--reduced .rm__opt.is-hint{animation:none;box-shadow:0 0 0 4px var(--pr-acc)}
 .rm--reduced .rm__ball.is-demo{box-shadow:0 0 0 3px var(--pr-acc)}
 .rm--reduced .rm__held.is-demo .rm__heldcue{animation:none;opacity:1}
