@@ -128,31 +128,43 @@ class FullThemeTest {
                     "scope", "run", "label", key.path("label").asText()));
         }
         JsonNode saved = data(form("编辑页读回", ApiTopicController.class, "POST", "/api/topic/edit-detail", "id", topicId));
+        bind(topic, saved);
+        post("再存一次", ApiTopicController.class, "/api/topic/v2/update", topic);
+        went(before);
+        JsonNode again = data(form("编辑页再读回", ApiTopicController.class, "POST", "/api/topic/edit-detail", "id", topicId));
+        bind(topic, again);
+        kept("编辑页", again, topic);
+        post("原样再存一次", ApiTopicController.class, "/api/topic/v2/update", topic);
+        form("发布", ApiTopicController.class, "POST", "/api/topic/publish-draft", "id", topicId);
+        went(before);
+        // 主题已经开始,编辑页那个接口按规矩不给进;发布以后回读走这一个
+        JsonNode published = data(form("发布以后读回", ApiTopicController.class, "POST", "/api/topic/author-saved-detail", "id", topicId));
+        went(before);
+        bind(topic, published);
+        kept("发布以后", published, topic);
+    }
+
+    /** 每存一次,章和站都换新号:照刚读回来的号,把要存的这一份、骰子放的那一章、两个结局章都换过来。 */
+    private void bind(ObjectNode topic, JsonNode saved) {
+        nodes.clear();
+        chapters.clear();
         int c = 0;
         for (JsonNode chapter : saved.path("chapters")) {
-            ObjectNode mine = (ObjectNode) list.get(c);
+            ObjectNode mine = (ObjectNode) topic.path("chapters").get(c);
+            JsonNode wrote = full.path("chapters").path(c++);
             mine.put("id", chapter.path("id").asLong());
-            chapters.put(full.path("chapters").path(c).path("key").asText(), chapter.path("id").asLong());
+            chapters.put(wrote.path("key").asText(), chapter.path("id").asLong());
             int n = 0;
             for (JsonNode node : chapter.path("cmsTopicNodeList")) {
-                nodes.put(full.path("chapters").path(c).path("nodes").path(n).path("key").asText(), node.path("id").asLong());
+                nodes.put(wrote.path("nodes").path(n).path("key").asText(), node.path("id").asLong());
                 ((ObjectNode) mine.path("nodes").get(n++)).put("id", node.path("id").asLong());
             }
-            c++;
         }
         ObjectNode rules = full.path("rules").deepCopy(), dice = dice(), story = full.path("story").deepCopy();
         dice.put("afterChapter", String.valueOf(chapters.get(dice.path("afterChapter").asText().substring(1))));
         rules.set("diceRun", dice);
         for (JsonNode end : story.path("ending").path("endings")) ((ObjectNode) end).put("chapterId", chapters.get(end.path("chapterId").asText().substring(1)));
         topic.put("id", topicId).put("configVersion", saved.path("topic").path("configVersion").asLong()).put("journeyRules", rules.toString()).put("journeyStory", story.toString());
-        post("再存一次", ApiTopicController.class, "/api/topic/v2/update", topic);
-        went(before);
-        JsonNode again = data(form("编辑页再读回", ApiTopicController.class, "POST", "/api/topic/edit-detail", "id", topicId));
-        kept("编辑页", again, rules, story);
-        post("原样再存一次", ApiTopicController.class, "/api/topic/v2/update", topic.put("configVersion", again.path("topic").path("configVersion").asLong()));
-        form("发布", ApiTopicController.class, "POST", "/api/topic/publish-draft", "id", topicId);
-        went(before);
-        kept("发布以后", data(form("发布以后读回", ApiTopicController.class, "POST", "/api/topic/edit-detail", "id", topicId)), rules, story);
     }
 
     /** 存或者发被拒了就停在这里,只报后端那一句;已经对出来的栏附在后面。 */
@@ -173,14 +185,14 @@ class FullThemeTest {
     }
 
     /** 作者写的和存下来的一栏一栏比。 */
-    private void kept(String when, JsonNode saved, JsonNode rules, JsonNode story) throws Exception {
+    private void kept(String when, JsonNode saved, JsonNode wrote) throws Exception {
         JsonNode topic = saved.path("topic");
         for (Map.Entry<String, JsonNode> one : full.path("topic").properties()) {
             boolean look = "look".equals(one.getKey());
-            same(when, "主题." + one.getKey(), one.getValue(), look ? parsed(topic.path("lookJson")) : topic.path(one.getKey()));
+            same(when, "主题." + one.getKey(), one.getValue(), look ? parsed(saved.path("look")) : topic.path(one.getKey()));
         }
-        same(when, "骰子", rules.path("diceRun"), parsed(topic.path("journeyRulesJson")).path("diceRun"));
-        same(when, "结局", story, parsed(topic.path("journeyStoryJson")));
+        same(when, "骰子", parsed(wrote.path("journeyRules")).path("diceRun"), parsed(saved.path("journeyRules")).path("diceRun"));
+        same(when, "结局", parsed(wrote.path("journeyStory")), parsed(saved.path("journeyStory")));
         int c = 0;
         for (JsonNode chapter : full.path("chapters")) {
             JsonNode mine = saved.path("chapters").path(c++);

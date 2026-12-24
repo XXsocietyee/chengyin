@@ -77,6 +77,7 @@ class ApiTopicPublishCityTest {
         org.mockito.InOrder order = inOrder(topics);
         order.verify(topics).fillCityCode(7001L, 901L, "310100");
         order.verify(topics).publishDraftWithReview(7001L, 901L, null);
+        verify(nodes).selectCmsTopicNodeList(any());   // 站点只查一次:审文字和填城市用同一份
     }
 
     @Test void theAuthorsCityStays() {
