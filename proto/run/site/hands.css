@@ -182,3 +182,6 @@
 .phone .in-pet .nav__d{visibility:hidden}
 /* 太空里是红白皮球,不发光 */
 .phone .pm[data-gnd=space] .pm__ball{background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.55),transparent 34%),linear-gradient(168deg,#e2492f 34%,#fff6e6 35% 63%,#c93a22 64%);box-shadow:none}
+/* 到站以后也能问：排在饼干和零件中间，不加高；玩的时候 pm__bar 整条收起，它跟着走 */
+.pm__quick{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.pm__quick::-webkit-scrollbar{display:none}
+.phone .pm__quick button{flex:none;height:44px;padding:0 12px;border:0;border-radius:26px;background:var(--popc);color:var(--ink);font:500 14px/1 var(--ui);white-space:nowrap}.phone [data-look=paper] .pm__quick button,.phone[data-look=paper] .pm__quick button{border-radius:6px}.phone [data-look=cyber] .pm__quick button,.phone[data-look=cyber] .pm__quick button{border-radius:8px}
