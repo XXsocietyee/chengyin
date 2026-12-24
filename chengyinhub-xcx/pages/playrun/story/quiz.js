@@ -427,9 +427,9 @@ function methods({ passed, lookOf, mineMap, req, resume, isStaleFix, stamp, done
   /** 同一章重铺了一遍，或者题刚收走：还停在 top。先直接放一次，免得露出最上面那一帧；手机上晚一拍才回到 0，再看两眼 */
   _quizStay(top) {
     if (!this.data.dice.on) return
-    const land = this.data.quiz.land, next = this.data.nextNode   // 下一站要走过去的，正文里本来就没有它的卡，不等
+    const land = this.data.quiz.land, next = this.data.nextNode   // 重读完了、下一站要走过去的：正文里本来就没有它的卡，不等
     if (land && (!this._quizNow || this._quizNow.done) && (this.data.nodes || []).some((x) => x.done && str(x.nodeId) === land)
-      && (this._chapterTrailNext || !next || str(next.nodeId) !== land && !this._isStoryGame((this.data.nodes || []).find((x) => str(x.nodeId) === str(next.nodeId)) || next) || (this.data.chapterParas || []).some((p) => p.kind === 'game' || p.kind === 'kit'))) this.setData({ 'quiz.land': '' })
+      && (this._chapterTrailNext || !next || str(next.nodeId) !== land && this._playLoadSettled === this._playLoadStarted && !this._isStoryGame((this.data.nodes || []).find((x) => str(x.nodeId) === str(next.nodeId)) || next) || (this.data.chapterParas || []).some((p) => p.kind === 'game' || p.kind === 'kit'))) this.setData({ 'quiz.land': '' })
     if (!(top > 2)) return
     const n = this._quizStayN = (this._quizStayN || 0) + 1, ch = str((this.data.chapter || {}).id)
     const look = (left) => this._quizRects([], (box) => {
