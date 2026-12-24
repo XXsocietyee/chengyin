@@ -1,6 +1,6 @@
 'use strict'
 // 整趟每一屏的先后：从点「开始」到最后一屏，按顺序记下屏上最上面的是哪一屏。骰子那层再分到开局、分点、掷、题、结局。
-const { open, sleep } = require('./kit.js'), { layerOf } = require('./order.js')
+const assert = require('node:assert/strict'), { open, sleep } = require('./kit.js'), { layerOf } = require('./order.js')
 const ms = (n) => new Promise((r) => setTimeout(r, n))   // 页面里的毫秒
 
 /** 屏名。空底（下一屏还没画出来）记成 wait，不算一屏 */
@@ -80,7 +80,10 @@ const LEGS = {
   async pet(w) { await ms(300); w.page._diceTell('pet-open'); await w.until(() => w.scene === 'pet', '宠物模式'); await stand(w, 'pet'); if (w.scene === 'pet') { w.page.openLeaveConfirm(); await w.until(() => w.scene === 'story', '回故事') } },
   async end(w) { await walk(w, 'end'); await act(w, 'end'); await roll(w, 'end'); await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); if (w.scene === 'ending') { await stand(w, 'solo'); if (w.scene === 'ending') await w.tap('story-ending') } },
   async tale(w) { const told = () => w.until(() => w.page.data.chapter.ending && w.page.data.chapterParas.some((x) => x.text === '故事讲完了。'), '结局讲完'); await told(); await stand(w, 'tale'); await told(); await press(w, () => w.page.onStoryDone()); await w.until(() => w.scene === 'ending', '最后一屏'); await stand(w, 'last'); await w.tap('story-ending') },
-  async card(w) { await w.until(() => w.scene === 'card', '纪念'); await ms(500); await stand(w, 'card') },
+  async passport(w) {
+    let went = 0; global.wx.navigateBack = global.wx.redirectTo = global.wx.reLaunch = () => { went += 1 }
+    await w.until(() => w.scene === 'passport', '护照'); await ms(500); await stand(w, 'passport'); w.stage.c.onDone({ currentTarget: { dataset: { part: 'run-passport' } }, detail: {} }); await ms(100); assert.equal(went, 1, '演完没回票夹')
+  },
 }
 /** 按钮版上的按钮 */
 async function plain(w, t) { const b = () => (w.page.data.dice.plain || [])[0]; await w.until(() => b() && !w.page.data.dice.wait && b().btns[0] && b().btns[0].t === t, '按钮「' + t + '」', 20000); await press(w, () => w.page.onPlainTap({ currentTarget: { dataset: { b: 0, i: 0 } } })) }

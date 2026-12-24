@@ -1,8 +1,8 @@
 'use strict'
-// 每一屏的先后，两种不顺的：开局没连上；分点、第一章开场、故事里各退出一次再进。都要走到纪念，后面和有网、不退出时一屏不差。
+// 每一屏的先后，两种不顺的：开局没连上；分点、第一章开场、故事里各退出一次再进。都要走到护照，后面和有网、不退出时一屏不差。
 const test = require('node:test'), assert = require('node:assert/strict')
 const { visit, legs, again, back } = require('./screens.js'), { OPEN, WALK, END, tell } = require('./screens-table.js')
-const LATER = ['mid', 'end', 'tale', 'card'], starts = (w) => w.log.filter((l) => /^POST .*\/start$/.test(l)).length
+const LATER = ['mid', 'end', 'tale', 'passport'], starts = (w) => w.log.filter((l) => /^POST .*\/start$/.test(l)).length
 
 module.exports = (style) => {
   for (const [way, o] of Object.entries({ 断网: {}, '断网，减弱动态': { reduced: true } })) test(`${style} ${way}：开局换成按钮版，后面自己换回真骰子`, async (t) => {
@@ -26,7 +26,7 @@ module.exports = (style) => {
     await legs(w, LATER); assert.deepEqual([...rows], ['plain', ...OPEN.slice(2), ...WALK, ...END])
   })
 
-  test(`${style} 接着玩：做过的不重放，没做完的从那一屏的头开始，走到纪念`, async (t) => {
+  test(`${style} 接着玩：做过的不重放，没做完的从那一屏的头开始，走到护照`, async (t) => {
     const first = [], w = await visit({ style }, first), seen = [first]; t.after(() => { seen.forEach((rows) => tell(t, rows)); w.close() })
     const leave = async () => { assert.deepEqual(await back(w), []); seen.push(await again(w)) }
     await legs(w, ['open']); await leave()                                                        // 停在分点
