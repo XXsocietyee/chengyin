@@ -11,6 +11,7 @@ const { sheet, strips, pathOf, lenAt, sigOf, curve } = require('./layout.js');
 const PULL = 32; // 手拉多远裂开一条
 const AUTO = 300; // 手松开以后自己接着裂，px/秒（原型读屏按钮那条路的速度）
 const TUG = { first: 1.5, again: 4, sec: 1.3, most: 2, open: { paper: 1.9, survival: 1.9, stardust: 2.9, cyber: 2 }, out: 12 }; // 划完没撕：手停多久示范、隔多久再来、一次多长、最多几次、裂开几条、往外退几像素
+const GO = 0.7; // 开了掷骰的：划完松手停这么久还没动，自己裂开交上去；这当中手再按下来就接着改
 const BANK = 440; // 等结果时手多拉的那一截，结果到了再补上的速度
 const AIR = { paper: [9, 0], survival: [5, 5], stardust: [0, 0], cyber: [0, 0] }; // 两半裂开后各退多少
 const EASE = curve(0.25, 0.1, 0.25, 1); // CSS 的 ease
@@ -87,7 +88,7 @@ function createModel(o) {
     G = {
       L, W, now, born: now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,
       tip: tip.slice(), raw: tip.slice(), dot: tip.slice(), dotR: 0,
-      dl: [0, 0], dr: [0, 0], I: rm ? 1 : 0, out: 0, leave: null, swap: null, under: 0, k: 0, k0: 0, dk: 0, tug: 0, glow: 0, fy: L.top - 40, fs: 0,
+      dl: [0, 0], dr: [0, 0], I: rm ? 1 : 0, out: 0, leave: null, swap: null, under: 0, k: 0, k0: 0, dk: 0, tug: 0, go: 0, glow: 0, fy: L.top - 40, fs: 0,
       W1: 0, gold: 0, reach: 0, strain: 0, jam: -1, gap: 0, scroll: 0, zoom: 1, grab: 1, far: 0,
       asked: false, askT: 0, breath: 0, verdict: null, bank: 0, demo: null, len: 1, maxLen: 0, path: null, paths: null, dirty: true, fresh: true,
     };
@@ -190,6 +191,7 @@ function createModel(o) {
   // p 是组件里的位置；纸比屏幕长时纸会自己走，所以量距离时加上 scroll
   function down(p) {
     if (!G || G.dn || (G.ph !== 'draw' && G.ph !== 'pull')) return false;
+    G.go = 0;
     shows.touch();
     wake();
     undemo();
@@ -251,7 +253,10 @@ function createModel(o) {
     G.dn = null;
     const end = rows()[rows().length - 1];
     if (!cut && G.ph === 'draw' && end.side && G.raw[1] > (end.y0 + end.y1) / 2) feed(0, 99);
-    if (G.ph === 'draw' && G.full) G.ph = 'pull';
+    if (G.ph === 'draw' && G.full) {
+      G.ph = 'pull';
+      if (!cut && o.dice !== false && q.mode === 'draw') G.go = G.now + GO;
+    }
     if (G.ph === 'draw') park();
     if (G.ph === 'pull' && G.strain > 0.3) stuck();
     emit('rows');
@@ -644,7 +649,11 @@ function createModel(o) {
       G.dirty = true;
     }
     playDemo(dt, now);
-    if (tug(now)) act = true;
+    if (G.go) {
+      act = true;
+      if (G.ph !== 'pull' || G.asked || G.off) G.go = 0;
+      else if (now >= G.go) { G.go = 0; pull(PULL * 0.6); }
+    } else if (tug(now)) act = true;
     G.dk = G.tug * (TUG.open[look] || 2);
 
     // 绷着等：过不去第一条，也看不出对错；拉到哪停在哪，等久了只有明暗
