@@ -56,6 +56,7 @@ function driver(page, isP, clip, state) {
   S.until = async (fn, why, max = 15000) => { for (let i = 0; i < max; i += F) { const s = await S.st(); if (s && fn(s)) { S.zero(); return s; } await S.go(F); } throw new Error(`${isP ? '网页' : '小程序'}等不到${why}：${JSON.stringify(await S.st())}`); };
   // 手指事件里起的动画当场按住，不然等下一帧时会按真时间走掉（末世画得慢，那圈红光整个漏过）
   const hand = (t, p) => page.evaluate(([k, q]) => { window.F[k](q); PUMP(0); }, [t, [p[0] + clip.x, p[1] + clip.y]]);
+  S.hand = hand;   // 自己一帧一帧走手的（cmp-order/wrong.js）用
   // keep：走完不松手；stop(状态)：走到它成立就停在那儿不松手，从那一帧数毫秒。
   // 沿一串点走；mid = {几成: 名字} 走到那里截一张
   S.drag = async (P, ms, mid = {}, keep, stop) => {
