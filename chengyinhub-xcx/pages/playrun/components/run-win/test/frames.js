@@ -26,7 +26,7 @@ async function web(b, look, name) {
       if (still) document.querySelector('#ph').classList.add('reduced'); if (W !== 390) Object.assign(document.querySelector('#ph').style, { width: W + 'px', height: H + 'px' }); const D = DICE.open, P = WIN.play;
       DICE.open = o => { Object.assign(ST(), { hp: q.hp || 3, luck: q.luck || 0, sta: 5 }); o.bonus = q.kind === 'first' ? [] : Array.from({ length: q.hp || 3 }, () => ({ k: 'hp', n: 1 })); DICE.force = q.n; const r = D(o); DICE.force = q.n; window.__me = DICE.cur; return r; };
       WIN.play = c => { const X = c.X, m = X.toy.m.position, s = X.sc, r = c.rival.body.m.position, k = p => [Math.round(p.x * 1e4) / 1e4, Math.round((-130 - p.z) * 1e4) / 1e4];
-        window.__at = { W: X.W(), H: X.H(), dz: -130 - X.ct[1], dx: X.ct[0], before: performance.now() - c.landed, die: [m.x, m.y, m.z + 130], rival: k(r), pet: [X.pos[0], -130 - X.pos[1]], opt: { kind: c.kind, ok: c.ok, n: c.n, total: c.total, need: c.need, crit: c.crit, lucky: c.lucky, luck: c.luck, again: false } };
+        window.__at = { under: { c: STAGE.g3.u.dc.value.toArray().map(v => v * 255), a: STAGE.g3.u.da.value }, W: X.W(), H: X.H(), dz: -130 - X.ct[1], dx: X.ct[0], before: performance.now() - c.landed, die: [m.x, m.y, m.z + 130], rival: k(r), pet: [X.pos[0], -130 - X.pos[1]], opt: { kind: c.kind, ok: c.ok, n: c.n, total: c.total, need: c.need, crit: c.crit, lucky: c.lucky, luck: c.luck, again: false } };
         c.again = false; window.__t0 = performance.now(); const p = P(c); p.then(() => { window.__end = performance.now() - window.__t0; }); return p.then(() => new Promise(() => {})); };   // 演完停在那儿，不往下走
       RP.set(0, look, pal); RP.go(q.kind === 'first' ? 'start' : q.kind, '');
     }, [q, look, PAL, still, W, H]);

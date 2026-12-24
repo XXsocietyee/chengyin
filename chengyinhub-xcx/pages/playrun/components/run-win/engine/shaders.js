@@ -78,10 +78,14 @@ const PET_FS = `${HEAD}varying vec2 v;uniform vec3 pc;uniform float own;${UNI}${
 void main(){float pm=petAt();if(pm<.01){gl_FragColor=vec4(0.);return;}vec3 m=petLit();
   float k=min(m.r,min(m.g,m.b)),a=1.-min(k,1.),e=max(k-1.,0.)*.25*(1.-own);gl_FragColor=fin(pc*(m-k)+min(pc*2.,1.)*e,a+e)*pm;}`;
 /* 空气：骰子周围的光晕、放开那一下 */
-const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim,hzn;${UNI}${SIL}${LIT}
+const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim,hzn,ff;uniform vec3 low,lamp,P,cam;${UNI.replace('full;', 'full,pool;')}${SIL}${LIT}${MELT}${POOL}
 void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);
   /* 它身上、光还没照到的地上，那层暗已经有不透明度了，加光时先用掉这一份，不再往上垒，不然放开那一下底下就看不见了 */
-  c=clamp(c,0.,1.);float pm=petAt(),room=v.y<hzn?dim*.85*clamp(veil*4.,0.,1.)*smoothstep(R*2.,R*4.+20.,d/S.x*60.):0.;if(pm>.01){vec3 m=petLit();room=mix(room,clamp(1.-max(m.r,max(m.g,m.b)),0.,1.),pm);}gl_FragColor=vec4(c,max(0.,max(c.r,max(c.g,c.b))-room));}`;
+  c=clamp(c,0.,1.);float pm=petAt(),room=v.y<hzn?dim*.85*clamp(veil*4.,0.,1.)*smoothstep(R*2.,R*4.+20.,d/S.x*60.):0.;if(pm>.01){vec3 m=petLit();room=mix(room,clamp(1.-max(m.r,max(m.g,m.b)),0.,1.),pm);}
+  /* 地还透着的地方（骰子自己身上不算），光一亮就把底下的颜色挡掉一份：挡掉多少补多少。纸本的光只把暗的揭开、不往上加，照到的地方地全透着 */
+  float dn=(hzn-v.y)*S.y*.5,D0=9.6*ff/max(dn,1.),hid=max(0.,max(c.r,max(c.g,c.b))-room),see=1.-clamp(dim*(look==1?1.-min(lit,1.)*(1.-smoothstep(R*.8,max(R,.01),d/S.x*60.)):1.),0.,.92);
+  if(dn>1.)c=clamp(c+floorAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0),low,lamp)*min(hid,see)*melt(dn)*(1.-pm)*smoothstep(1.,1.25,x),0.,1.);
+  gl_FragColor=vec4(c,max(0.,max(c.r,max(c.g,c.b))-room));}`;
 /* 掷出 20：二十个面，一面一片光，从骰子里推出去。不做放射线。beams 决定推多远，glo 决定还剩多亮 */
 const FAN_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform vec3 low;uniform float beams,spin,edge,hzn;${UNI}${MELT}${NOISE}${SIL}${OVER}
 void main(){vec2 q=(v-D)*S*.5;float a=atan(q.y,q.x)/6.2832*20.+spin,k0=floor(a);vec3 c=vec3(0.);float dk=0.;
