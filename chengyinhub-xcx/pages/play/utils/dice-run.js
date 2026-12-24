@@ -52,7 +52,7 @@ function methods(req, tools) {
     if (this.data.dice.on) { if (this._plain || this.data.dice.lost || this._diceSeen !== diceAt(d.routeState)) this._diceStopped(); return }   // 动作回来时已经按这个版本读过了,不再读一遍
     const w = wx.getWindowInfo(), H = w.windowHeight, z = PF.lens(H)
     this.setData({ dice: { on: true, ready: false, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
-      mid: null, side: null, end: null, echo: null, scene: 'boot', page: { ending: { name: d.topicName || '' }, card: { title: d.topicName || '', photo: d.topicCover || '' } } } })
+      mid: null, side: null, end: null, echo: null, scene: 'boot', page: { ending: { name: d.topicName || '' } } } })
     live = this
     tap.feel(this)
     require.async('../../playrun/core/fonts.js').then((f) => f.loadFonts(this.data.dice.look), () => {})   // 出发页还开着就开始下手写字，没到先用系统字
@@ -166,7 +166,7 @@ function methods(req, tools) {
     if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }
     if (Object.keys(diff).length) this.setData(diff)
   },
-  /** 开局、掷骰、分点、恢复球、宠物、结尾、纪念卡开着时按返回：先回故事。true = 接住了，不离开主题 */
+  /** 开局、掷骰、分点、恢复球、宠物、结尾、护照开着时按返回：先回故事。true = 接住了，不离开主题 */
   _diceBack() {
     const d = this.data.dice
     if (this.data.order === 'dice') { this.goBackDetail(); return true }   // 还没有故事可回：直接离开，掷过的服务器记着
@@ -251,9 +251,9 @@ function methods(req, tools) {
     clearTimeout(this._diceT)
     this._diceT = setTimeout(() => { if (this._diceStage) this._diceStage.tell('stopped') }, 120)
   },
-  /** 通关先等结尾那一掷和纪念卡 */
+  /** 通关先等结尾那一掷和护照 */
   _diceHoldFinish() { return !!this.data.dice && this.data.dice.on && !this._diceEnded && (!this._dice || this._dice.holds()) },
-  /** 故事页最底下那一下归不归掷骰。上面已经盖着结局、纪念了就归它：快点两下的第二下不算 */
+  /** 故事页最底下那一下归不归掷骰。上面已经盖着结局、护照了就归它：快点两下的第二下不算 */
   _diceTail() { return this.data.dice.on && !!this._dice && (this.data.dice.veil || (this.data.chapter || {}).ending && this._dice.tail()) },
   /** 讲结局。照讲：原来的结局章，后面接 lines；整段换掉（replace）：只留原来的图，字换成 lines。lines 是最后一屏放不下的那几段。什么都没有就直接到最后一屏 */
   _diceTale(o) {
@@ -303,7 +303,7 @@ function methods(req, tools) {
   },
   /** 护照演完，停在票夹那一格：收尾，回票夹。走不了就回到故事最后，不卡在那一格 */
   _diceGoWallet() {
-    storyContinuous.markSeen(this._runSessionScope(), 'dice-passport')   // 再进来看记录就是纪念卡，那里有记录、分享、再走一条线
+    storyContinuous.markSeen(this._runSessionScope(), 'dice-passport')   // 再进来看记录直接是翻开盖好章的那一页，记录、分享、再走一条线在它底下
     this._endRunSession()
     releaseNativeBackGuards(() => this._diceKit.wallet.back(this.data).catch(() => this._diceTell('back')))
   },

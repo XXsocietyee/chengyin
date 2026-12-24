@@ -675,7 +675,7 @@ test('真画面随机走 500 局:七种题、各种门槛,没有死路,同时最
     await h.rest();
     for (let k = 0; ; k += 1) {
       assert.ok(k < 300, '走不完 ' + i);
-      if (h.stage() && h.stage().v.scene === 'card') break;
+      if (h.stage() && h.stage().v.scene === 'passport') break;
       const did = robot(h, rnd);
       assert.ok(did, '死路 ' + i + ' ' + kind + ' ' + JSON.stringify([h.stage() && h.stage().v.scene, h.vm.data.tale]));
       seen[did] = (seen[did] || 0) + 1;

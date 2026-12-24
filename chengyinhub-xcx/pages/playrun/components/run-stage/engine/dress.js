@@ -3,25 +3,11 @@
 const { sideKit } = require('../../q-shell/contract.js');
 const { passport } = require('../../run-passport/model.js');
 
-const last = (list) => list[list.length - 1] || null;
-
 // 支线的题：题面在 run.side 里，外壳的 sideKit 转成 kit；run 每次回来再过一遍
 const side = (run, d) => (d.kit ? d : { ...d, kit: sideKit(run), name: (run.side || {}).title });
 
-function card(run, page) {
-  const { ending } = run;
-  const echo = run.echo || [];
-  return {
-    actions: [{ type: 'share', text: '分享' }, { type: 'again', text: '再走一条线' }, { type: 'record', text: '这一趟的记录' }],
-    ...page.card,
-    dice: [run.start, run.mid, run.end].filter(Boolean),
-    serial: run.card ? run.card.serial : '',
-    date: run.card ? run.card.completedAt : '',
-    said: last(echo.filter((e) => e.stop !== 0)),
-    sideSaid: last(echo.filter((e) => e.stop === 0)),
-    closing: last(ending.lines) || (page.ending || {}).closing || '',
-  };
-}
+// 护照翻开那一页底下的入口，看过的再进来才有
+const ACTIONS = [{ type: 'share', text: '分享' }, { type: 'again', text: '再走一条线' }, { type: 'record', text: '这一趟的记录' }];
 
 // 宠物模式里的这一段路：立着什么、玩哪个由服务器给（run.leg），还有几米、到没到由故事页给（page.petMode.way：{m, m0, arrived, turn}）。
 // 没有米数就当到了：开局以后各站不再要定位，不然东西永远差一步。服务器叫 paper 的，组件叫 carry
@@ -41,8 +27,7 @@ function dress(part, run, page = {}) {
   if (part.name === 'run-pet-mode') return { ...road(run, page.petMode), ...d };
   if (part.name === 'run-pet') return { ...page.petAt, ...d };
   if (part.name === 'story-ending') return { ...page.ending, ...d };
-  if (part.name === 'run-card') return { ...card(run, page), ...d };
-  if (part.name === 'run-passport') { const { play, ticket } = page.passport || {}, trip = passport(run, play); return { trips: trip ? [trip] : [], ticket, ...d }; }
+  if (part.name === 'run-passport') { const { play, ticket, actions = ACTIONS } = page.passport || {}, trip = passport(run, play); return { trips: trip ? [trip] : [], ticket, actions, ...d }; }
   return d;
 }
 
