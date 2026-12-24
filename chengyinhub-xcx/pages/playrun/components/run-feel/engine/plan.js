@@ -57,4 +57,6 @@ function plan(ev, { view, skin, reduced }) {
   }
   return out(T, tail);
 }
-module.exports = { plan, rowBox, CAP, NAME, BYE, GAP, TYPES: ['lose', 'gain', 'last', 'nova'] };
+/* 掉一颗心，题面什么时候让开、让多久。外壳照这个暗题面 */
+const HURT = { at: LEAD + FLY, ms: Object.keys(BREAK).reduce((o, k) => { o[k] = BREAK[k] * .6; return o; }, {}) };
+module.exports = { HURT, plan, rowBox, CAP, NAME, BYE, GAP, TYPES: ['lose', 'gain', 'last', 'nova'] };
