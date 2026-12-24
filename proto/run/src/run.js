@@ -35,7 +35,7 @@ const RUN = (() => {
   const endOf = s => { const o = s.n._jn.s || {}, k = Object.values(o).filter(x => x.e), es = S.g.chapters.filter(c => c.end), t = s.result || ''; const i = k.findIndex(x => t.includes(x.t.replace(/^结局 · /, '')) || x.t.includes(t)); return es[i] || es[0]; };
 
   /* ---------- 开局 ---------- */
-  const _route = showRoute; showRoute = function () { if (!S.g.xmas && S.ci === 0 && !FP().start && !S.inEnding) return OPENING.start(); _route.apply(this, arguments); };
+  const _route = showRoute; showRoute = function () { if (!S.g.xmas && S.ci === 0 && !S.inEnding) return STEPS.from(FP().start || !STEPS.rolls() ? 'opening' : 'dice'); _route.apply(this, arguments); };
   const gotClue = c => { if (c.clue && !S.clues.some(k => k.id === 'peng')) S.clues.push({id: 'peng', t: c.clue, who: '阿蓬', av: '蓬', time: '线索'}); };
   /* ---------- 加成：剩下的心，和一路上跟阿蓬做过的事 ---------- */
   const deeds = () => { if (!S._legs) return []; return S.stops.filter(s => S._legs[s.i] && S._legs[s.i].done).map(s => LEGS.of(s)).slice(-3); };
@@ -44,9 +44,9 @@ const RUN = (() => {
 
   /* ---------- 途中 ---------- */
   const die = (n, ok, lucky) => { const e = h('span', {class: 'dz-die' + (lucky ? ' lucky' : ok ? '' : ' no'), 'aria-label': '掷出 ' + n}); e.innerHTML = DICE.D20; e.append(h('b', {text: String(n)})); return e; };
-  const _open = openChapter; openChapter = function () { const r = _open.apply(this, arguments); if (!S || S.g.xmas || !SCR || !SCR.querySelector('.rd')) return r; S.inEnding ? epilogue() : (OPENING.dot(), mid()); return r; };
+  const _open = openChapter; openChapter = function () { const r = _open.apply(this, arguments); if (!S || S.g.xmas || !SCR || !SCR.querySelector('.rd')) return r; S.inEnding ? epilogue() : mid(); return r; };
   function mid() {
-    const c = R(), s = S.stops[c.after - 1], f = FP(); if (!s || s.ci !== S.ci || !lines(c.side).length && !c.clue) return;
+    const c = R(), s = S.stops[c.after - 1], f = FP(); if (c.dice === false || !s || s.ci !== S.ci || !lines(c.side).length && !c.clue) return;
     const card = SCR.querySelector('.nx[data-i="' + s.i + '"]'), grp = card && card.closest('.grp').nextElementSibling, at0 = spots().filter(x => x[0] === c.after), q = at0[Math.min(c.p || 1, at0.length) - 1], p = grp && q && [...grp.querySelectorAll('.ln')].find(l => l.textContent.trim().endsWith(q[2])); if (!p) return;
     if (f.mid && f.mid.ok || f.start && f.start.ok && !lines(c.side).length) return side(p, c); if (f.mid) return void p.append(die(f.mid.total));
     const t = p.lastChild; if (t && t.nodeType === 3) t.data = t.data.replace(/。\s*$/, '');
@@ -71,7 +71,7 @@ const RUN = (() => {
   /* 一章讲完，接着就是下一章：中间不再停在地图和封面上，标题自己走过去 */
   const _leave = leaveChapter; leaveChapter = function () { const f = FP(); if (S.g.xmas) return _leave.apply(this, arguments); if (S._leaving || f.busy) return; const pend = !S.inEnding && S.stops.find(s => s.ci === S.ci && !s.done); if (pend) return toast('还有一站没到：' + pend.n.name);
     if (S.inEnding) return ECHO.carry(() => finale(), '.sc__tt'); if (S.ci < S.route.length - 1) { S.ci++; return ECHO.carry(() => openChapter(), '.chh'); }
-    const go = () => { S.ending = S.ending || S.g.chapters.find(x => x.end); S.inEnding = true; openChapter(); }; if (f.end) return go();
+    const go = () => { S.ending = S.ending || S.g.chapters.find(x => x.end); S.inEnding = true; openChapter(); }; if (f.end || R().dice === false) return go();
     f.busy = 1; const c = R(), b = SCR.querySelector('.ec-go'), k = ph().getBoundingClientRect(), z = k.width / ph().offsetWidth, q = b && b.offsetParent ? b.getBoundingClientRect() : {left: k.left + 172 * z, top: k.top + 600 * z, width: 46 * z, height: 46 * z}; const y = clamp((q.top + q.height / 2 - k.top) / z, 200, 780), x = (q.left + q.width / 2 - k.left) / z; if (b) b.style.visibility = 'hidden';
     DICE.open({need: c.end, end: 1, say: '最后一次，我陪你掷。', bonus: bonus(1), from: {x: x - 23, y: y - 23, w: 46}}).then(r => { f.busy = 0; if (!r) { if (b) b.style.visibility = ''; return; } f.end = r; S.ending = tail(S.ending || S.g.chapters.find(x => x.end), r.ok); go(); }); };
   /* 选的结局不变；掷过了是圆满的那一版，没掷过是留着遗憾的那一版 */
@@ -82,5 +82,5 @@ const RUN = (() => {
 
   /* 可以放骰子的地方：每一站后面的每一段，用段尾几个字认 */
   const spots = () => { const o = []; S.stops.slice(0, -1).forEach(s => { const c = S.route[s.ci], i = c.blocks.findIndex(b => b.id === s.nid); let n = 0; for (let j = i + 1; j < c.blocks.length && c.blocks[j].k !== 'node'; j++) if (c.blocks[j].k === 'text') lines(c.blocks[j].text).forEach(t => o.push([s.i + 1, ++n, t.slice(-14)])); }); return o; };
-  return {tail, nm, R, spots, data, odds, get deal() { return OPENING.deal; }, bonus, start: () => OPENING.start(), FP, jn, CH, gotClue, die};
+  return {tail, nm, R, spots, data, odds, get deal() { return OPENING.deal; }, bonus, FP, jn, CH, gotClue, die};
 })();

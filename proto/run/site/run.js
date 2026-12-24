@@ -361,6 +361,7 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
     let turn = null; if (luck0) { B.setLuck(luck0, {ms: 0}); B.put(home, capPose(0)); }
     const o = {
       get pos() { return B.m.position; }, get r() { return FLATY(R); }, get home() { return X.toy ? X.toy.home : t.home; }, get log() { return B.log; }, body: B,
+      vis(v) { B.m.visible = B.gr.visible = !!v; },
       show() { B.m.visible = true; if (X.still()) return; y = 1.3; vy = 0; mode = 'drop'; B.kick(.8); },   // 从故事里飞进来落地
       spin(dx, dy) { w[1] += dx * .30; w[0] += dy * .30; const l = Math.hypot(...w); if (l > 13) w = w.map(q => q * 13 / l); },
       /* 拎着：像用一根有劲的皮筋吊着，手先走、骰子后到，停手还会晃两下；里面的光随力气和时间升起来 */
@@ -688,7 +689,7 @@ const WRAP = (() => {
   return Object.assign((t, per) => lines(t, per).join('\n'), {lines, len, SAY: 13});
 })();
 /* 左上角的返回：和故事页同一个，一直在最上面，场景怎么推近、怎么震都不带着它。点了回到故事，不是退出主题 */
-const BACK = fn => { const t = SCR && SCR.querySelector('.tophd__t'), e = h('div', {class: 'tophd dz-back'}, circleBtn('back', () => { vibrate(8); fn(); }, '返回故事'), h('div', {class: 'tophd__t', text: t ? t.textContent : ''})); document.querySelectorAll('.dz-back').forEach(q => q.remove()); ph().insertBefore(e, $('.sb', ph())); ph().classList.add('dz-bk'); return () => { if (!e.isConnected) return; e.remove(); if (!document.querySelector('.dz-back')) ph().classList.remove('dz-bk'); }; };
+const BACK = (fn, label) => { const t = SCR && SCR.querySelector('.tophd__t'), e = h('div', {class: 'tophd dz-back'}, circleBtn('back', () => { vibrate(8); fn(); }, label || '返回故事'), h('div', {class: 'tophd__t', text: t ? t.textContent : ''})); document.querySelectorAll('.dz-back').forEach(q => q.remove()); ph().insertBefore(e, $('.sb', ph())); ph().classList.add('dz-bk'); return () => { if (!e.isConnected) return; e.remove(); if (!document.querySelector('.dz-back')) ph().classList.remove('dz-bk'); }; };
 /* 掷骰这一场：你和阿蓬的较量。它那颗已经掷好，亮在脚边；你把自己的拎起来扔出去，够到它就赢。【较量组】
    DICE.open({need, say, bonus:[{k:'hp'|'pic'|'side', src, n}], from:矩形, first:是不是开局, end:是不是结尾}) → Promise<{n,total,ok,re}>
    外面靠这些：DICE.cur.st（in / wait / roll / sum / show / ask / done）、DICE.cur.cast()、DICE.force。 */
@@ -718,7 +719,7 @@ const DICE = (() => {
   };
   /* 阿蓬的短句（草稿，发布者填的 say 优先） */
   const SAY = {fool: n => '才 ' + n + '？', end: '这回，我可不让你。', edge: '别停那儿！', wait: '等等……', ask: '认输？', re: '还来？'};
-  let cur = null;
+  let cur = null; const LATE = 6000;   // 骰子最多等这么久
 
   PLAY3.GAMES.push({k: 'fate', n: '掷骰', run: (X, g, ui) => ui.fate(X, g)});
 
@@ -740,20 +741,39 @@ const DICE = (() => {
       const leg = {o: null, word: '\u2003', carry: null, m: 0, m0: 1, got: 1, done: 0, arrived: true, play: 'fate', i: 0, mark: 1, st: {}};
       const g3 = PLAY3.mount(pm, a, {leg: () => leg, start() {}, take() {}, done() {}, ballBack() {}, on: () => el.isConnected, say() {}, head: hd => { const w = bub.offsetWidth, x = clamp(hd.x + 18, w / 2 + 14, pm.offsetWidth - w / 2 - 14); bub.style.transform = `translate(${x - w / 2}px,${Math.max(112, hd.y - bub.offsetHeight - 12)}px)`; bub.style.setProperty('--t', clamp(hd.x - x, -w / 2 + 22, w / 2 - 22) + 'px'); }});
       const wipe = () => { clearTimeout(bt); g3 && g3.off(); me.die && me.die.free(); me.rival && me.rival.free(); PET.actors.delete(a); el.remove(); };
-      const close = r => { if (me.shut) return; me.shut = 1; unback(); say(''); el.classList.add('out'); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); setTimeout(wipe, 460); SFX.play('whoosh', {v: .7}); if (cur === me) cur = null; res(r); };
+      /* o.stay：交出去以后自己最后那一格先留着，等下一步露面了再撤（STEPS 管），中间不露底 */
+      const close = r => { if (me.shut) return; me.shut = 1; unback(); say(''); if (o.stay && r && !me.cut) { el.classList.add('stay'); if (cur === me) cur = null; res({r, off: () => { me.cut = 1; el.classList.add('out'); setTimeout(wipe, 520); }}); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); return; } el.classList.add('out'); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); setTimeout(wipe, 460); SFX.play('whoosh', {v: .7}); if (cur === me) cur = null; res(r); };
       const drop0 = () => { unback(); wipe(); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); cur = null; };   // 半路换一局：不给结果，直接收掉
-      const unback = BACK(() => me.back()), me = cur = {kill: drop0, el, a, g3, say, close, o, st: 'in', foot, row, act,
+      const unback = BACK(() => me.back(), o.first ? '返回票夹' : ''), me = cur = {kill: drop0, el, a, g3, say, close, o, st: 'in', foot, row, act,
         /* 还没掷：回到故事，小骰子还在原来的地方，点了接着掷。掷出去了、点数定了：照算 */
         back() { if (me.shut) return; const r = me.got || null; me.cut = 1; me.st = 'done'; act.replaceChildren(); if (r && o.settle) o.settle(r); me.fly ? me.fly(r) : close(r); }};
+      if (!g3 && o.first) return bare();
       if (!g3) { const n = roll(), lucky = !o.first && n < 20 && n <= ST().luck, t = lucky || n === 20 ? n : n + (o.bonus || []).reduce((s, b) => s + b.n, 0); close({n, total: t, ok: lucky || n === 20 || t >= N, re: 0, lucky}); return; }   // 没有 WebGL 时直接给结果，故事照走
-      requestAnimationFrame(() => el.classList.add('on'));
+      if (o.wait) el.classList.add('dz-dock', 'on'); else requestAnimationFrame(() => el.classList.add('on'));
       const leadPx = Math.max(20, Math.min(34, Math.floor((pm.offsetWidth - 48) / Math.max(1, ...String(o.lead || '').split('\n').map(l => [...l].length)))));
-      const lead = o.lead ? h('p', {class: 'dz__lead', 'aria-label': o.lead.replace(/\n/g, '，')}, ...WRAP.lines(o.lead, (pm.offsetWidth - 48) / leadPx).filter(Boolean).map((l, j) => h('span', {'aria-hidden': 'true'}, ...[...l].map((t, i) => { const e = h('i', {text: t}); e.style.setProperty('--i', i + j * 5); return e; })))) : null; if (lead) { lead.style.fontSize = leadPx + 'px'; pm.append(lead); }
+      const lead = o.lead ? h('p', {class: 'dz__lead', 'aria-label': o.lead.replace(/\n/g, '，')}, ...WRAP.lines(o.lead, (pm.offsetWidth - 48) / leadPx).filter(Boolean).map((l, j) => h('span', {'aria-hidden': 'true'}, ...[...l].map((t, i) => { const e = h('i', {text: t}); e.style.setProperty('--i', i + j * 5); return e; })))) : null; if (lead) { lead.style.fontSize = leadPx + 'px'; if (o.wait) o.wait.then(() => el.isConnected && me.st === 'in' && pm.append(lead)); else pm.append(lead); }
       const ord = {hp: 0, pic: 1, clue: 2, side: 3}, bon = (o.bonus || []).slice().sort((a, b) => (ord[a.k] ?? 1) - (ord[b.k] ?? 1)).map(b => { const e = h('span', {class: 'dz__b is-' + b.k, 'aria-label': b.t || ''}), t = b.k === 'clue' && (RUN.R().clue || ''); if (t) e.append(h('span', {class: 'dz__slip'}, h('i', {text: WRAP(t, 7.4)}))); else if (b.src) e.append(h('img', {src: b.src, alt: ''})); else e.innerHTML = STAT_IC.hp; if (b.n > 1) e.append(h('b', {text: '+' + b.n})); b.el = e; return b; }), plus = bon.reduce((s, b) => s + b.n, 0);
       row.append(...bon.map(b => b.el)); if (bon.length > 8) row.classList.add('many');
       const btn = (t, fn, c) => h('button', {class: 'dz__btn ' + (c || ''), text: t, onclick: e => { e.stopPropagation(); vibrate(8); fn(); }});
       const ui = {ask() {}, pips() {}, bar() {}, btn() {}, hold() {}, finder() {}, flash() {}, end() {}, fate(X, g) { me.X = X; me.g = g; fate(X, g); }};
       setTimeout(() => el.isConnected && g3.play('fate', 0, ui), 60);
+
+      /* 平面骰子：三维的那颗拿不到时用。点一下，原地翻几圈，停在一个数上 */
+      function flat(host, at, begin, end) {
+        begin(); me.st = 'wait'; say(o.say, 0); const p = at(), b = h('button', {class: 'dz__dot dz__flat', 'aria-label': '掷'}); b.innerHTML = D20; const pose = (y, s, r) => { b.style.transform = `translate(${p.x - 70}px,${p.y - 70 + y}px) scale(${s}) rotate(${r}deg)`; }; pose(0, .94, 0); host.append(b); if (!still()) b.animate([{opacity: 0, translate: '0 -60px'}, {opacity: 1, translate: '0 0'}], {duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)'});
+        me.cast = () => { if (me.st !== 'wait') return; me.st = 'roll'; b.disabled = true; say(''); vibrate(10); SFX.play('whoosh', {v: .8}); lead && lead.classList.add('bye'); const n = roll(), r = me.got = {n, total: n, ok: n >= N, re: 0, lucky: false}, T = still() ? 1 : 1100, t0 = now(), num = h('b'); b.append(num);
+          const f = () => { if (!el.isConnected || me.cut) return; const u = Math.min(1, (now() - t0) / T), k = 1 - Math.pow(1 - u, 3); num.textContent = String(u < 1 ? 1 + Math.floor(k * 61) % 20 : n); num.style.transform = `rotate(${-(k * 1080)}deg)`; pose(-Math.abs(Math.sin(k * Math.PI * 2)) * 60 * (1 - k), .94, k * 1080); if (u < 1) return requestAnimationFrame(f); me.st = 'done'; SFX.cue('slam'); vibrate(26); b.classList.add('done'); setTimeout(() => { if (el.isConnected && !me.cut) end(r); }, still() ? 200 : 800); }; f(); };
+        b.addEventListener('click', e => { e.stopPropagation(); me.cast(); }); me.die0 = {pose, p};
+      }
+      /* 连三维都没有：同一块地上，阿蓬和骰子都画成平的，后面收纸条、分点还是原来那几屏 */
+      function bare() {
+        const W = pm.offsetWidth, H = pm.offsetHeight, y0 = H * .62, dot = {x: W / 2, y: y0 + 50, r: 66}, cv = a.cv; cv.className = 'dz__bare'; cv.style.cssText = `width:200px;left:${W / 2 - 130}px;top:${H * .4 - 90}px`; pm.prepend(cv); host0(); el.classList.add('dz-dock', 'on'); a.set('idle');
+        const later = (ms, fn) => setTimeout(() => el.isConnected && !me.cut && fn(), still() ? Math.min(ms, 120) : ms), tween = (ms, f, done) => { const t0 = now(), k = () => { if (!el.isConnected || me.cut) return; const u = still() ? 1 : Math.min(1, (now() - t0) / ms); f(u); u < 1 ? requestAnimationFrame(k) : done && done(); }; k(); }, no = () => 0, X = new Proxy({}, {get: () => no});
+        const btn = (t, fn, c) => h('button', {class: 'dz__btn ' + (c || ''), text: t, onclick: e => { e.stopPropagation(); vibrate(8); fn(); }}), K = {at: () => dot, pos: {x: 0, y: 0, z: 0}, r: 2};
+        const x = {bare: 1, X, K, rival: null, turn: no, HOME: [0, 0], local: () => [10, 0], ground: () => [0, 0], say, act, row, foot, pm, el, btn, later, tween, lob: (e, x, y, ms, s, done) => done(), cam: no, raw: (k, ms) => a.set(k, ms), view: no, heat: no, foe: no, close: () => close(me.r), me, still};
+        (o.wait || Promise.resolve()).then(() => later(400, () => { const l = o.lead ? h('p', {class: 'dz__lead', text: WRAP(o.lead, 9)}) : null; if (l) { l.style.cssText = 'font-size:32px;white-space:pre'; pm.append(l); } bub.style.transform = `translate(${W / 2 - 60}px,${H * .4 - 150}px)`; flat(pm, () => dot, no, r => { l && l.remove(); me.r = r; o.after(r, x); }); }));
+      }
+      function host0() { const K = STAGE.ink && STAGE.ink(); if (K) Object.entries(K).forEach(([k, v]) => pm.style.setProperty('--' + k, v)); }
 
       function fate(X, g) {
         const hz = X.hz(), D = X.dist(X.Y(.93), hz), F = X.dist(X.Y(.40), hz), px = (n, d) => n * d / X.f();
@@ -773,7 +793,7 @@ const DICE = (() => {
         const EDGE = 26, BRING = 360; let bring = null, landed = 0;
         const keep = (z, x) => { if (!landed) return x; const [d, l] = local(K.pos), g = d - (z < 0 ? z : Math.max(z, cz)), f = X.f(), m = X.W() / 2 - EDGE - DIE._.RAD * f / g; return clamp(x, l - m * g / f, l + m * g / f); };
         /* ---------- 两颗骰子 ---------- */
-        const K = me.die = DIE.make(X, {D, hidden: !!o.from, heat: 0, luck: o.first ? 0 : ST().luck}), RX = .25, Rd = F - 5, rx = X.W() * Rd / X.f() * RX, rival = me.rival = DIE.rest ? DIE.rest(X, {n: N, d: Rd, x: rx, scale: 1.34}) : null;
+        const K = me.die = DIE.make(X, {D, hidden: !!o.from || !!o.late, heat: 0, luck: o.first ? 0 : ST().luck}), RX = .25, Rd = F - 5, rx = X.W() * Rd / X.f() * RX, rival = me.rival = DIE.rest ? DIE.rest(X, {n: N, d: Rd, x: rx, scale: 1.34}) : null;
         let hk = .1, ht = .1, rk = 0, rq = kind === 'end' ? 0 : .8, rt = 0; const heat = v => { ht = v; }, foe = v => { rq = v; };
 
         /* ---------- 阿蓬：看着、护着、不敢看。站位用 d（多远）和 x，身子用 sq（拔高、缩）和 ln（歪） ---------- */
@@ -806,10 +826,12 @@ const DICE = (() => {
 
         /* ---------- 进场：开局轻快；路上从故事里飞过来；结尾它先一屁股坐下来，把自己那颗震亮 ---------- */
         if (kind === 'end' && !still()) { later(330, () => { vibrate(45); SFX.play('knock', {v: .6}); X.puff(X.pos[0], X.pos[1], 7); X.squash(-9); rival && rival.hop && rival.hop(12); foe(1); later(420, () => foe(.8)); }); } else foe(.8);
-        if (o.from) later(kind === 'end' ? 420 : 0, () => arrive(o.from)); else later(BEAT.ready[kind], ready);
+        if (o.from) later(kind === 'end' ? 420 : 0, () => arrive(o.from)); else if (o.wait) land0(); else later(BEAT.ready[kind], ready);
         const dot = () => { const d = h('i', {class: 'dz__dot'}); d.innerHTML = D20; pm.append(d); return d; };
         function arrive(r) { const c = X.proj(K.home[0], K.r, K.home[1]), d = dot(), s = Math.max(.1, r.w / 140), x0 = r.x + r.w / 2, y0 = r.y + r.w / 2; pose.eye = () => d._x || x0;
           tween(BEAT.fly, u => { const e = u * u * (3 - 2 * u), x = d._x = x0 + (c.x - x0) * e, y = y0 + (c.y - y0) * e - Math.sin(u * Math.PI) * 74, z = s + (1 - s) * u * u; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${u * u * 380}deg)`; }, () => { d.remove(); if (!X.toy) return; K.show(); SFX.play('die', {v: .9}); SFX.play('knock', {v: .4}); vibrate(kind === 'end' ? 26 : 12); flinch(kind === 'end' ? 1 : .6); later(BEAT.ready[kind], ready); }); }
+        /* 从进场接过来：画面露出来以后才开始。骰子还没到，就在这块地上等它，阿蓬照样喘气；到了从手边落下来。等不到，用平面的那颗接着掷 */
+        async function land0() { me.late = !!o.late; if (o.late && rival && rival.body) rival.body.m.visible = rival.body.gr.visible = false; await o.wait; if (!o.late) return later(BEAT.ready[kind], ready); const ok = await Promise.race([o.late.then(() => 1), new Promise(r => setTimeout(r, LATE))]); if (!el.isConnected || me.cut) return; me.late = false; if (!ok) return flat(pm, () => K.at ? K.at() : {x: 195, y: 560, r: 66}, () => { me.flat = 1; foe(.8); }, r => out(r)); K.vis(1); K.show(); if (rival && rival.body) { rival.body.m.visible = rival.body.gr.visible = true; rival.hop && rival.hop(6); } SFX.play('die', {v: .9}); vibrate(12); flinch(.6); later(BEAT.ready[kind], ready); }
         let cue = null; const arrow = () => { cue = X.cue('up', () => X.toy && !held && me.st === 'wait' ? X.V(K.pos.x, K.pos.y + 2.6, K.pos.z) : null); };
         function ready() { if (me.st !== 'in') return; me.st = 'wait'; rush = 0; taunt = now() + 2000; say(kind === 'end' ? o.sayEnd || SAY.end : o.say, 0); raw('talk', 1300); arrow(); if (!o.first) turn(ST().luck, 460); act.replaceChildren(btn('掷', () => cast(), 'sr')); }
 
@@ -883,7 +905,7 @@ const DICE = (() => {
         /* ---------- 交还给故事：路上那颗再飞回它原来那个字后面 ---------- */
         function out(r) {
           const ctx = {X, K, rival, turn, rx, Rd, clear, local, ground: (d, sx) => [c0[0] + A[0] * d + R[0] * sx, c0[1] + A[1] * d + R[1] * sx], say, act, row, foot, pm, el, btn, later, tween, lob, cam, pose, step, raw, view, home, heat, foe, kind, HOME, F, D, close: () => close(r), a, me, still};
-          if (o.after) { calm(); me.free = 0; me.still = 1; return o.after(r, ctx); }
+          if (o.after) { if (!me.flat) calm(); me.free = 0; me.still = 1; return o.after(r, ctx); }
           if (kind !== 'mid' || !o.from || !K.at || still()) return close(r);
           fly(r);
         }
@@ -971,7 +993,7 @@ const RUN = (() => {
   const endOf = s => { const o = s.n._jn.s || {}, k = Object.values(o).filter(x => x.e), es = S.g.chapters.filter(c => c.end), t = s.result || ''; const i = k.findIndex(x => t.includes(x.t.replace(/^结局 · /, '')) || x.t.includes(t)); return es[i] || es[0]; };
 
   /* ---------- 开局 ---------- */
-  const _route = showRoute; showRoute = function () { if (!S.g.xmas && S.ci === 0 && !FP().start && !S.inEnding) return OPENING.start(); _route.apply(this, arguments); };
+  const _route = showRoute; showRoute = function () { if (!S.g.xmas && S.ci === 0 && !S.inEnding) return STEPS.from(FP().start || !STEPS.rolls() ? 'opening' : 'dice'); _route.apply(this, arguments); };
   const gotClue = c => { if (c.clue && !S.clues.some(k => k.id === 'peng')) S.clues.push({id: 'peng', t: c.clue, who: '阿蓬', av: '蓬', time: '线索'}); };
   /* ---------- 加成：剩下的心，和一路上跟阿蓬做过的事 ---------- */
   const deeds = () => { if (!S._legs) return []; return S.stops.filter(s => S._legs[s.i] && S._legs[s.i].done).map(s => LEGS.of(s)).slice(-3); };
@@ -980,9 +1002,9 @@ const RUN = (() => {
 
   /* ---------- 途中 ---------- */
   const die = (n, ok, lucky) => { const e = h('span', {class: 'dz-die' + (lucky ? ' lucky' : ok ? '' : ' no'), 'aria-label': '掷出 ' + n}); e.innerHTML = DICE.D20; e.append(h('b', {text: String(n)})); return e; };
-  const _open = openChapter; openChapter = function () { const r = _open.apply(this, arguments); if (!S || S.g.xmas || !SCR || !SCR.querySelector('.rd')) return r; S.inEnding ? epilogue() : (OPENING.dot(), mid()); return r; };
+  const _open = openChapter; openChapter = function () { const r = _open.apply(this, arguments); if (!S || S.g.xmas || !SCR || !SCR.querySelector('.rd')) return r; S.inEnding ? epilogue() : mid(); return r; };
   function mid() {
-    const c = R(), s = S.stops[c.after - 1], f = FP(); if (!s || s.ci !== S.ci || !lines(c.side).length && !c.clue) return;
+    const c = R(), s = S.stops[c.after - 1], f = FP(); if (c.dice === false || !s || s.ci !== S.ci || !lines(c.side).length && !c.clue) return;
     const card = SCR.querySelector('.nx[data-i="' + s.i + '"]'), grp = card && card.closest('.grp').nextElementSibling, at0 = spots().filter(x => x[0] === c.after), q = at0[Math.min(c.p || 1, at0.length) - 1], p = grp && q && [...grp.querySelectorAll('.ln')].find(l => l.textContent.trim().endsWith(q[2])); if (!p) return;
     if (f.mid && f.mid.ok || f.start && f.start.ok && !lines(c.side).length) return side(p, c); if (f.mid) return void p.append(die(f.mid.total));
     const t = p.lastChild; if (t && t.nodeType === 3) t.data = t.data.replace(/。\s*$/, '');
@@ -1007,7 +1029,7 @@ const RUN = (() => {
   /* 一章讲完，接着就是下一章：中间不再停在地图和封面上，标题自己走过去 */
   const _leave = leaveChapter; leaveChapter = function () { const f = FP(); if (S.g.xmas) return _leave.apply(this, arguments); if (S._leaving || f.busy) return; const pend = !S.inEnding && S.stops.find(s => s.ci === S.ci && !s.done); if (pend) return toast('还有一站没到：' + pend.n.name);
     if (S.inEnding) return ECHO.carry(() => finale(), '.sc__tt'); if (S.ci < S.route.length - 1) { S.ci++; return ECHO.carry(() => openChapter(), '.chh'); }
-    const go = () => { S.ending = S.ending || S.g.chapters.find(x => x.end); S.inEnding = true; openChapter(); }; if (f.end) return go();
+    const go = () => { S.ending = S.ending || S.g.chapters.find(x => x.end); S.inEnding = true; openChapter(); }; if (f.end || R().dice === false) return go();
     f.busy = 1; const c = R(), b = SCR.querySelector('.ec-go'), k = ph().getBoundingClientRect(), z = k.width / ph().offsetWidth, q = b && b.offsetParent ? b.getBoundingClientRect() : {left: k.left + 172 * z, top: k.top + 600 * z, width: 46 * z, height: 46 * z}; const y = clamp((q.top + q.height / 2 - k.top) / z, 200, 780), x = (q.left + q.width / 2 - k.left) / z; if (b) b.style.visibility = 'hidden';
     DICE.open({need: c.end, end: 1, say: '最后一次，我陪你掷。', bonus: bonus(1), from: {x: x - 23, y: y - 23, w: 46}}).then(r => { f.busy = 0; if (!r) { if (b) b.style.visibility = ''; return; } f.end = r; S.ending = tail(S.ending || S.g.chapters.find(x => x.end), r.ok); go(); }); };
   /* 选的结局不变；掷过了是圆满的那一版，没掷过是留着遗憾的那一版 */
@@ -1018,7 +1040,7 @@ const RUN = (() => {
 
   /* 可以放骰子的地方：每一站后面的每一段，用段尾几个字认 */
   const spots = () => { const o = []; S.stops.slice(0, -1).forEach(s => { const c = S.route[s.ci], i = c.blocks.findIndex(b => b.id === s.nid); let n = 0; for (let j = i + 1; j < c.blocks.length && c.blocks[j].k !== 'node'; j++) if (c.blocks[j].k === 'text') lines(c.blocks[j].text).forEach(t => o.push([s.i + 1, ++n, t.slice(-14)])); }); return o; };
-  return {tail, nm, R, spots, data, odds, get deal() { return OPENING.deal; }, bonus, start: () => OPENING.start(), FP, jn, CH, gotClue, die};
+  return {tail, nm, R, spots, data, odds, get deal() { return OPENING.deal; }, bonus, FP, jn, CH, gotClue, die};
 })();
 
 /* 开局三屏：掷骰 → 阿蓬交出线索 → 点数分成三份。【较量组】从 run.js 里搬出来的，纸条是它推过来的，横杠是骰子里的光漏下来的 */
@@ -1030,21 +1052,18 @@ const OPENING = (() => {
   const SAY = {give: '……拿去吧。', keep: '先不给，路上再问我。', none: '没事，路上还有机会。'};
   /* 正拨到哪：半路按返回，就照拨到的这一份算 */
   let mine = null; const settle = r => { r.base = Math.max(6, r.n); r.v = {...(mine || deal(r.base))}; const s = ST(); KS.forEach(k => { s[k] = r.v[k]; }); };
-  /* 还没掷就回到故事：小骰子摆在第一站前面，点了接着掷；没掷完，第一站以后先不出 */
-  function dot() {
-    if (S.ci || FP().start || !FP().held) return; const card = SCR.querySelector('.nx'), grp = card && card.closest('.grp'), p = grp && [...grp.querySelectorAll('.ln')].filter(l => l.compareDocumentPosition(card) & 4).pop(); if (!p) return;
-    const late = [card]; for (let e = grp.nextElementSibling; e; e = e.nextElementSibling) late.push(e); late.forEach(e => e.classList.add('dz-late'));
-    const b = h('button', {class: 'dz-dot', 'aria-label': '接着掷'}); b.innerHTML = DICE.D20; p.append(b);
-    b.addEventListener('click', e => { e.stopPropagation(); if (b.disabled) return; b.disabled = true; vibrate(10); stopReading && stopReading(); const q = b.getBoundingClientRect(), k = ph().getBoundingClientRect(), z = k.width / ph().offsetWidth; start({x: (q.left - k.left) / z, y: (q.top - k.top) / z, w: q.width / z}, () => { b.disabled = false; }, () => { b.remove(); late.forEach(e => e.classList.remove('dz-late')); const rd = SCR.querySelector('.rd'); rd && rd.dispatchEvent(new Event('scroll')); STAGE.edges(); }); });
-  }
-  function start(from, keep, go) {
-    pan = 0; mine = null;
-    const c = R();
-    DICE.open({need: c.need, first: 1, from, settle, lead: c.lead == null ? RUNS.LEAD : c.lead, say: String(c.say || '').replace(/\d+/, c.need), after: (r, x) => {
-      const go = () => { x.row.remove(); x.act.replaceChildren(); points(r, x); }, extra = r.n < 6 ? 6 - r.n : 0; r.base = Math.max(6, r.n);
+  /* 掷骰这一屏。先摆好（prep，进场在上面演），露出来以后 start 才算开始。掷完报 dice，分完报 points，先后归 STEPS 管 */
+  let now = null, dock = null;
+  function prep(d) {
+    pan = 0; mine = null; now = null; dock = d; const c = R(), me = S, late = FIN.slow ? sleep(Math.min(FIN.slow, 6e5)) : null;
+    DICE.open({need: c.need, first: 1, stay: 1, wait: d && d.landed, late, settle, lead: c.lead == null ? RUNS.LEAD : c.lead, say: String(c.say || '').replace(/\d+/, c.need), after: (r, x) => {
+      const go = () => { now = {r, x}; keep(r); STEPS.done('dice'); }, extra = r.n < 6 ? 6 - r.n : 0; r.base = Math.max(6, r.n);
       if (r.ok && c.clue) clue(c, x, go); else if (extra) share(extra, r, x, go); else if (!r.ok && c.clue) tuck(x, go); else { if (!r.ok) x.say(SAY.none, 1500); x.later(r.ok ? 120 : 700, go); }
-    }}).then(r => { S.opened = true; if (!r) { FP().held = 1; return keep ? keep() : openChapter(); } FP().start = r; if (r.ok) gotClue(c); go ? (go(), paintStats()) : openChapter(); });
+    }}).then(q => { if (S !== me) return; const r = q && q.off ? q.r : q; if (r) keep(r); if (q && q.off) { paintStats(); return STEPS.done('points', q.off); }
+      /* 按了返回：掷过了就算掷过，下回从开场接 */ if (r && STEPS.at === 'dice') STEPS.at = 'points'; STEPS.quit(); });
   }
+  const keep = r => { FP().start = r; if (r.ok) gotClue(R()); };
+  const start = async () => { if (!DICE.cur || !dock) { await DOCK.make(1); } DOCK.land(); };
   /* 地上一点在屏幕上的位置和远近（d 从镜头原来的位置算起，x 往右） */
   const spot = (x, d, sx, y) => { const X = x.X, A = X.fw(), R = X.rt(), p = x.ground(d, sx), c = X.ct, z = (p[0] - c[0]) * A[0] + (p[1] - c[1]) * A[1]; const q = X.proj(p[0], y || 0, p[1]); return {x: q.x, y: q.y, k: X.f() / Math.max(4, z)}; };
   /* 镜头退多远：退到两颗骰子都在下面那块东西的上沿以上，纸条、横杠、按钮谁也盖不着它们 */
@@ -1052,7 +1071,7 @@ const OPENING = (() => {
   const ease = u => u * u * (3 - 2 * u);
   /* 赢了：它不情愿地把纸条从自己脚边推过来。走两步，停下来舍不得，再走两步，最后一把推到你手里 */
   function clue(c, x, go) {
-    const e = h('div', {class: 'dz__paper', role: 'status', text: WRAP(c.clue, (Math.min(334, x.pm.offsetWidth - 48) - 44) / 21)}), X = x.X, still = DICE.still(); e.style.visibility = 'hidden'; x.pm.append(e); const H = e.offsetHeight, W = e.offsetWidth, PW = x.pm.offsetWidth, mx = PW / 2, endY = x.pm.offsetHeight - 106 - H / 2, cz = back(x, endY - H / 2, 4);
+    const e = h('div', {class: 'dz__paper', role: 'status', text: WRAP(c.clue, (Math.min(334, x.pm.offsetWidth - 48) - 44) / 21)}), X = x.X, still = DICE.still() || x.bare; e.style.visibility = 'hidden'; x.pm.append(e); const H = e.offsetHeight, W = e.offsetWidth, PW = x.pm.offsetWidth, mx = PW / 2, endY = x.pm.offsetHeight - 106 - H / 2, cz = back(x, endY - H / 2, 4);
     const ready = () => { e.style.transform = `translate(${mx}px,${endY}px) translate(-50%,-50%) rotate(-1.2deg)`; e.style.visibility = ''; e.classList.add('dz__clue', 'mine'); x.act.replaceChildren(x.btn('收进背包', keep, 'pri')); };
     let got = 0; const keep = () => { if (got) return; got = 1; x.act.replaceChildren(); vibrate(14); SFX.play('paper', {v: .5}); go(); x.tween(300, u => { const k = u * u; e.style.transform = `translate(${mx}px,${endY + k * 330}px) translate(-50%,-50%) rotate(${-1.2 - k * 9}deg) scale(${1 - k * .45},${(1 - k * .45) * (1 - .5 * Math.min(1, u * 2))})`; }, () => e.remove()); };
     if (still) return ready();
@@ -1069,7 +1088,7 @@ const OPENING = (() => {
   }
   /* 输了：它把那张纸在你眼前晃两下，再塞回屁股底下。东西还在它那儿，路上还能赢回来 */
   function tuck(x, go) {
-    if (DICE.still()) { x.say(SAY.keep, 1400); return x.later(120, go); }
+    if (DICE.still() || x.bare) { x.say(SAY.keep, 1400); return x.later(120, go); }
     const X = x.X, T = X.T3, m = X.add(new T.Mesh(new T.PlaneGeometry(4.6, 3.2), new T.MeshBasicMaterial({color: '#fbf4e2', side: T.DoubleSide, fog: false, transparent: true}))), ln = new T.Mesh(new T.PlaneGeometry(.07, 3.2), new T.MeshBasicMaterial({color: '#cbbd9b', fog: false})); ln.position.z = .02; m.add(ln); m.renderOrder = 12; ln.renderOrder = 13; m.rotation.y = X.yaw();
     x.raw('talk', 900); X.hop(1); x.say(SAY.keep, 1900); SFX.play('paper', {v: .5}); const put = (d, sx, y) => { const p = X.ahead(d, sx); m.position.set(p[0] - X.ct[0] + X.pos[0] - 0, y, p[1] - X.ct[1] + X.pos[1]); };
     x.tween(520, u => { const s = Math.min(1, u * 5); put(-1.2, -4.9, 6.4 + Math.sin(u * 13) * .5); m.rotation.z = Math.sin(u * 13) * .34; m.scale.setScalar(s); }, () => { x.raw('sniff', 500); go(); x.tween(220, u => { const k = ease(u); put(-1.2 + 2.6 * k, -4.9 + 4.7 * k, 6.4 - 5 * k); m.rotation.z = k * 1.1; m.scale.setScalar(1 - .35 * k); }, () => { X.del(m); m.material.dispose(); X.squash(-8); X.puff(X.pos[0], X.pos[1], 4); vibrate(22); X.raw('idle'); }); });
@@ -1079,6 +1098,7 @@ const OPENING = (() => {
     x.say('我分你 ' + k + ' 点。', 1900); x.raw('poke', 1000); let n = r.n, left = k; const a = x.rival && x.rival.at ? x.rival.at() : {x: 262, y: 380};
     for (let i = 0; i < k; i++) x.later(260 + i * 130, () => { const s = h('i', {class: 'dz__sp'}); s.style.left = a.x + 'px'; s.style.top = a.y + 'px'; x.pm.append(s); const q = x.K.at ? x.K.at() : {x: 195, y: 520}; x.X.squash(-2.4); x.foe(.8 - .5 * (i + 1) / k); x.lob(s, q.x, q.y, 300, .5, () => { s.remove(); n++; left--; x.K.face && x.K.face(String(n), {ms: 90}); x.heat(1); vibrate(8); x.X.tone(330 + n * 30, .12, .1); if (!left) x.later(260, go); }); });
   }
+  const split = () => { const {r, x} = now; x.row.remove(); x.act.replaceChildren(); points(r, x); };
   /* 点数落成一条横杠，两个把手拨开三份 */
   function points(r, x) {
     const N = r.base, v = mine = deal(N), bar = h('div', {class: 'dz__bar'}), nums = h('div', {class: 'dz__nums'}), box = h('div', {class: 'dz__pts'}, nums, bar), W0 = Math.min(342, x.pm.offsetWidth - 48), u = Math.min(W0 / N, 38), L0 = (W0 - N * u) / 2, cell = [], out = {};
@@ -1095,12 +1115,12 @@ const OPENING = (() => {
     bar.addEventListener('pointermove', e => { if (d != null) mv(d, Math.round((px(e) - L0) / u)); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => bar.addEventListener(n, () => { d = null; }));
     x.foot.insertBefore(box, x.act); draw(); back(x, x.pm.offsetHeight - 34 - 64 - box.offsetHeight);
     /* 骰子里的光一点一点漏下来，落成横杠；光漏完，骰子就暗了 */
-    x.K.glow && x.K.glow(null); if (DICE.still()) { x.heat(.1); lucky(v.luck, 1); } else { const z = bar.getBoundingClientRect(), p = x.pm.getBoundingClientRect(), f = p.width / x.pm.offsetWidth, q = x.K.at ? x.K.at() : {x: 195, y: 520}, by = (z.top - p.top) / f + 28, bx = (z.left - p.left) / f; let n = 0; KS.forEach(k => { out[k].textContent = 0; }); const cnt = {hp: 0, sta: 0, luck: 0}; H.forEach(b => { b.style.opacity = 0; }); x.heat(1);
+    x.K.glow && x.K.glow(null); if (DICE.still() || x.bare) { x.heat(.1); lucky(v.luck, 1); } else { const z = bar.getBoundingClientRect(), p = x.pm.getBoundingClientRect(), f = p.width / x.pm.offsetWidth, q = x.K.at ? x.K.at() : {x: 195, y: 520}, by = (z.top - p.top) / f + 28, bx = (z.left - p.left) / f; let n = 0; KS.forEach(k => { out[k].textContent = 0; }); const cnt = {hp: 0, sta: 0, luck: 0}; H.forEach(b => { b.style.opacity = 0; }); x.heat(1);
       cell.forEach((e, i) => { const k = e.className.slice(2), ex = bx + L0 + (i + .5) * u, dx = q.x - ex, dy = q.y - by; e.style.opacity = 0; x.later(60 + 560 * Math.pow(i / N, .72), () => { e.style.opacity = 1; e.classList.add('air'); x.tween(330, t => { const m = ease(t), r = 1 - m; e.style.transform = `translate(${dx * r + Math.sin(t * Math.PI) * (dx > 0 ? 22 : -22)}px,${dy * (1 - t * t)}px) scale(${1 + r * (12 / Math.max(6, u - 2) - 1)},${1 - r * .57})`; }, () => { e.style.transform = ''; e.classList.remove('air'); n++; out[k].textContent = ++cnt[k]; if (k === 'luck') lucky(cnt.luck, 150); x.heat(1 - .92 * n / N); x.X.tone(330 + i * 22, .03, .05); vibrate(4); if (n === N) { draw(); H.forEach(b => { b.style.transition = 'opacity .18s'; b.style.opacity = 1; }); } }); }); }); }
     x.act.replaceChildren(x.btn('出发', () => { const s = ST(); KS.forEach(k => { s[k] = v[k]; }); r.v = {...v}; x.act.replaceChildren(); x.raw('poke', 900); x.X.hop(1); x.later(260, () => x.close(r)); }, 'pri'));
   }
 
-  return {start, dot, deal, points, clue, SAY};
+  return {prep, start, share: split, deal, points, clue, SAY};
 })();
 /* 掷到一半按返回：这一掷收干净，不留在首页上 */
 { const _homeDz = showHome; showHome = function () { DICE.cur && DICE.cur.kill && DICE.cur.kill(); return _homeDz.apply(this, arguments); }; }
@@ -1219,13 +1239,14 @@ const ECHO = (() => {
   /* 翻回来的章节：做完的站，自己那几行字还在 */
   const _oc = openChapter; openChapter = function () { const r = _oc.apply(this, arguments), scr = SCR; if (!S || S.g.xmas || !scr || !scr.querySelector('.rd')) return r; if (!S.inEnding) S.stops.forEach(s => { const c = s.done && s.n._jn && scr.querySelector('.nx[data-i="' + s.i + '"]'), b = c && c.previousElementSibling; if (!c || b && b.classList.contains('jn-st')) return; JN.tell(s, s.n._jn); c.style.display = ''; const t = c.previousElementSibling; if (t && t.classList.contains('jn-st')) t.className = 'ec-st'; }); way(scr); return r; };
   /* 关掉再回来：出发页多一个「接着上次」，回到那一章，写过的都在 */
-  const sk = () => 'cy-at-' + S.g.id, snap = () => { if (!S || S.g.xmas || !S.run || !S.run.start) return; const d = {}; S.stops.forEach(s => { if (s.done) d[s.i] = [s.result || '', s.score || 0]; }); const {busy, ...run} = S.run; try { localStorage.setItem(sk(), JSON.stringify({ci: S.ci, d, run, st: ST(), clues: S.clues, trace: S.trace, score: S.score, legs: S._legs, end: !!S.inEnding})); } catch (_) {} };
+  const sk = () => 'cy-at-' + S.g.id, snap = () => { if (!S || S.g.xmas || !S.run || !S.run.start && STEPS.rolls()) return; const d = {}; S.stops.forEach(s => { if (s.done) d[s.i] = [s.result || '', s.score || 0]; }); const {busy, ...run} = S.run; try { localStorage.setItem(sk(), JSON.stringify({ci: S.ci, d, run, st: ST(), clues: S.clues, trace: S.trace, score: S.score, legs: S._legs, end: !!S.inEnding})); } catch (_) {} };
   const _oc2 = openChapter; openChapter = function () { const r = _oc2.apply(this, arguments); snap(); return r; };
   const _pc2 = paintCard; paintCard = function (el, st) { _pc2(el, st); if (st.done) snap(); };
   const _fn = finale; finale = function () { try { localStorage.removeItem(sk()); } catch (_) {} return _fn.apply(this, arguments); };
   function resume(o) { S.stops.forEach(s => { if (o.d[s.i]) { s.done = true; [s.result, s.score] = o.d[s.i]; } }); S.run = o.run; Object.assign(ST(), o.st); S.clues = o.clues || S.clues; S.trace = o.trace; S.score = o.score; S._legs = o.legs || {}; S.ci = o.ci; const n = S.stops.findIndex(s => !s.done); S.si = n < 0 ? S.stops.length : n; S.opened = true; if (o.end) { S.ending = RUN.tail(S.g.chapters.find(x => x.end), !o.run.end || o.run.end.ok); S.inEnding = true; } openChapter(); }
   const _sb = showBrief; showBrief = function () { _sb.apply(this, arguments); let o = null; try { o = JSON.parse(localStorage.getItem(sk())); } catch (_) {} const a = SCR && SCR.querySelector('.brief__acts'); if (o && o.run && a && !S.g.xmas) a.append(btn('接着上次', () => resume(o), 'ghost')); };
-  return {INK, keep, said, lastSaid, sideSaid, settle, landed, carry, epilogue, card, split, answer, load, put};
+  const saved = () => { try { const o = JSON.parse(localStorage.getItem(sk())); return o && (o.run || STEPS.rolls() === false) ? o : null; } catch (_) { return null; } };
+  return {resume, saved, INK, keep, said, lastSaid, sideSaid, settle, landed, carry, epilogue, card, split, answer, load, put};
 })();
 
 /* 舞台组：故事和掷骰是同一个世界，控件不压字。
@@ -1292,7 +1313,7 @@ over(dc,min(1.,g1*1.25)*da);A.a*=rise;gl_FragColor=A;}`;
   /* 顶栏的字压在亮天上看不清：头顶那一条往反方向压一点，正好压到看得清为止 */
   /* 下面那几行字：末世黄、红、蓝三种天色偏亮，字背后压一层暗，压到小字也有 4.5 倍。小程序 run-open/engine/tone.js 是同一张表 */
   const LOW = {survival: {yellow: .28, red: .1, blue: .08}};
-  function shade(host, K) { host.style.setProperty('--low', (LOW[look()] || {})[pal()] || 0); const c = shot(24, 52), top = avg(c, .055, .125), il = lum(K.ink), to = il > .4 ? [0, 0, 0] : [255, 255, 255]; let a = 0; while (a < .6 && con(il, lum(mix(top, to, a))) < 4.8) a += .02; const w = SCR && SCR.querySelector('canvas.world'); if (SCR) SCR.querySelectorAll('.st-shade').forEach(e => e.remove()); if (a && w) { const e = h('i', {class: 'st-shade'}); e.style.backgroundImage = `linear-gradient(rgba(${to},${a.toFixed(2)}) 96px,rgba(${to},0) 190px)`; w.after(e); requestAnimationFrame(() => e.classList.add('on')); } ph().classList.toggle('dz-key', a > 0); }
+  let TOP = null; function shade(host, K) { host.style.setProperty('--low', (LOW[look()] || {})[pal()] || 0); const c = shot(24, 52), top = avg(c, .055, .125), il = lum(K.ink), to = il > .4 ? [0, 0, 0] : [255, 255, 255]; let a = 0; while (a < .6 && con(il, lum(mix(top, to, a))) < 4.8) a += .02; TOP = a ? {to, a: a.toFixed(2)} : null; const w = SCR && SCR.querySelector('canvas.world'); if (SCR) SCR.querySelectorAll('.st-shade').forEach(e => e.remove()); if (a && w) { const e = h('i', {class: 'st-shade'}); e.style.backgroundImage = `linear-gradient(rgba(${to},${a.toFixed(2)}) 96px,rgba(${to},0) 190px)`; w.after(e); requestAnimationFrame(() => e.classList.add('on')); } ph().classList.toggle('dz-key', a > 0); }
 
   /* 铺在地上的东西（我的地面、别人打在地上的光）到了远处一律融进背景：按屏幕上离地平线多少像素算，所以多亮都没有硬边 */
   const MELT = 170, fwd = T3 && new T3.Vector3();
@@ -1367,7 +1388,66 @@ over(dc,min(1.,g1*1.25)*da);A.a*=rise;gl_FragColor=A;}`;
     const p = scr.querySelector('.walkpill'); let y0 = rd.scrollTop, t = 0; rd.addEventListener('scroll', () => { const y = rd.scrollTop, d = y - y0; y0 = y; if (!p) return; clearTimeout(t); if (d > 0) p.classList.add('min'); t = setTimeout(() => p.isConnected && p.classList.remove('min'), 900); }, {passive: true});
     return r; };
   addEventListener('resize', () => edges());
-  return {edges, tip, skin, shot, get g3() { return G3; }, get X() { return X; }, MS};
+  return {edges, tip, skin, shot, get top() { return TOP; }, ink: () => skin(PLAY3.groundOf ? PLAY3.groundOf() : 'paper').G.ink, get g3() { return G3; }, get X() { return X; }, MS};
+})();
+
+/* 进游戏的先后，只在这里管。enter 进场 → dice 掷开局骰子 → points 分点 → opening 第一章的开场 → words 第一章的字先出来 → story 故事页。
+   别的文件不决定下一步去哪，只报「这一步完了」：STEPS.done('dice')。没开掷骰的主题（RUNS[id].dice === false）少中间两步，先后一样。
+   走到哪记在本机，退出再进接着没走完的那一步；S.opened 也由这里统一记。圣诞颂歌不走这里。 */
+const STEPS = (() => {
+  const ALL = ['enter', 'dice', 'points', 'opening', 'words', 'story'], key = () => 'cy-step-' + S.g.id, on = () => !!S && !S.g.xmas, rolls = () => RUN.R().dice !== false, order = () => rolls() ? ALL : ALL.filter(k => k !== 'dice' && k !== 'points');
+  let at = null, off = null;   // off：上一步最后那一格，等下一步露面了才撤
+  const save = () => { const {start} = S.run || {}, {hp, sta, luck} = ST(); try { localStorage.setItem(key(), JSON.stringify({at, start, st: {hp, sta, luck}, clues: S.clues})); } catch (_) {} };
+  const load = () => { try { return JSON.parse(localStorage.getItem(key())); } catch (_) { return null; } };
+  const clear = id => { try { localStorage.removeItem('cy-step-' + id); localStorage.removeItem('cy-at-' + id); } catch (_) {} };
+  const cover = f => { const o = off; off = f || null; o && o(); };
+  /* 每一步怎么开始。返回的 Promise 在这一步的画面露出来以后完成 */
+  const STEP = {
+    dice: () => OPENING.start(),
+    points: () => OPENING.share(),
+    opening: async () => { DOCK.leave(); themeOpening(); const me = S, k = SCR && SCR.querySelector('.op2__black'), bk = BACK(quit, '返回票夹'); off1 = bk; if (k) for (let i = 0; i < 200 && S === me && k.isConnected && !k.classList.contains('off'); i++) await sleep(20); },
+    words: async () => { off1 && off1(); off1 = null; openChapter(); },
+    story: () => { if (!SCR || !SCR.querySelector('.rd')) { off1 && off1(); off1 = null; const o = ECHO.saved(); o ? ECHO.resume(o) : openChapter(); } }
+  };
+  let off1 = null;
+  const go = async k => { at = k; S.opened = ALL.indexOf(k) >= ALL.indexOf('opening'); save(); const f = off, me = S; off = null; await STEP[k](); f && f(); return S === me; };
+  /* 这一步完了。keep：把自己最后那一格留着，下一步露面以后叫它才撤 */
+  const done = (k, keep) => { if (!on() || k !== at) return null; const o = order(); if (keep) off = keep; return go(o[o.indexOf(k) + 1]); };
+  /* 票夹里点了「开始游戏」：从没走完的那一步接着来，看过的不重放 */
+  function begin(w) {
+    const o = load(); at = 'enter'; if (!o || !order().includes(o.at) || o.at === 'enter') return FIN.enter(w, {});
+    if (o.start) { S.run = {...S.run, start: o.start}; Object.assign(ST(), o.st); S.clues = o.clues || S.clues; }
+    /* 掷过了、还没分完就退出：照当时拨到的那一份算，不再掷 */
+    const to = o.at === 'points' ? 'opening' : o.at; return FIN.enter(w, {to, run: () => go(to)});
+  }
+  /* 半路退出：回到票夹 */
+  function quit() { if (!on()) return; save(); off1 && off1(); off1 = null; cover(null); DOCK.drop(); document.querySelectorAll('#ph>.gate').forEach(e => e.remove()); WALLET.show({trip: FIN.trip()}); }
+  addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented || !on() || !SCR) return; if (at === 'opening' && SCR.matches('.op')) { e.preventDefault(); quit(); } else if (DICE.cur && DICE.cur.o.first) { e.preventDefault(); DICE.cur.back(); } });
+  const _st = startGame; startGame = function () { at = null; off = null; off1 && off1(); off1 = null; DOCK.drop(); return _st.apply(this, arguments); };
+  const _hm = showHome; showHome = function () { at = null; off = null; off1 && off1(); off1 = null; DOCK.drop(); return _hm.apply(this, arguments); };
+  const _fn = finale; finale = function () { if (on()) clear(S.g.id); return _fn.apply(this, arguments); };
+  return {ALL, begin, done, quit, clear, save, rolls, from: k => go(k), get at() { return at; }, set at(k) { at = k; }};
+})();
+
+/* 落点：掷骰的那块地。进场一开始就在票夹底下摆好（天、地、阿蓬、它脚边的骰子），进场的最后一格画的就是它，画完撤掉，露出来的是同一处。
+   DOCK.make() → {cv 这一刻的样子，每帧更新；die 骰子在屏幕上的位置和大小，没有骰子是 null；show(v) 骰子露不露}；DOCK.land()：露出来；DOCK.drop()：半路不进了，收掉 */
+const DOCK = (() => {
+  let cur = null;
+  async function make(dice) {
+    drop(); const old = SCR, el = h('div', {class: 'scr dock'}), wc = h('canvas', {class: 'world'}), ch = S.route[0] || {}, W = ph().offsetWidth, H = ph().offsetHeight, D = Math.min(2, 1365 / H), cv = h('canvas', {width: Math.round(W * D), height: Math.round(H * D)}), x = cv.getContext('2d'); el.append(wc); ph().insertBefore(el, old && old.isConnected ? old : $('.sb', ph()));
+    const w = new World(wc, S.fam, {img: ch.img || S.g.cover, mode: 'read', chapter: 0}), me = cur = {el, old, w, cv, W, H, die: null, show() {}}; SCR = el; S.world = w; w.nextShoot = 1e9; w.start(); el._cleanup = () => { w.stop(); if (S && S.world === w) S.world = null; };
+    let go; me.landed = new Promise(r => { go = r; }); me.go = go;
+    if (dice) { ph().classList.add('dz-pre'); OPENING.prep(me); for (let i = 0; i < 60 && cur === me && DICE.cur && DICE.cur.g3 && !DICE.cur.die; i++) await sleep(16); const d = DICE.cur; if (d && d.die && d.die.at) { const a = d.die.at(); me.die = {x: a.x, y: a.y, r: a.r}; me.show = v => { if (d.die && d.die.vis && !d.late) d.die.vis(v); }; } }
+    /* 每一帧把底下那一屏照样画一张。三维那层画完当帧才读得到，所以排在它后面 */
+    const f = () => { if (cur !== me || me.on) return; paint(); requestAnimationFrame(f); }, paint = me.paint = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = getComputedStyle(ph()).getPropertyValue('--bg').trim() || '#000'; x.fillRect(0, 0, cv.width, cv.height); [...el.querySelectorAll('canvas')].concat(DICE.cur && DICE.cur.o.first ? [...DICE.cur.el.querySelectorAll('.pm__3d,.dz__bare,canvas')].slice(0, 1) : []).forEach((c, i) => { try { if (c.width) x.drawImage(c, 0, 0, cv.width, cv.height); } catch (_) {} if (c === wc) shade(x, me); }); };
+    requestAnimationFrame(f); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return me;
+  }
+  /* 顶上那一条压暗，和 stage.js 里的一样 */
+  const shade = (x, me) => { const q = STAGE.top; if (!q || !me.el.querySelector('.st-shade')) return; const k = me.cv.height / me.H, g = x.createLinearGradient(0, 96 * k, 0, 190 * k); g.addColorStop(0, `rgba(${q.to},${q.a})`); g.addColorStop(1, `rgba(${q.to},0)`); x.fillStyle = g; x.fillRect(0, 0, me.cv.width, 190 * k); };
+  function land() { const me = cur; if (!me || me.on) return; me.on = 1; me.show(1); ph().classList.remove('dz-pre'); if (me.old && me.old !== me.el) { me.old._cleanup && me.old._cleanup(); me.old.remove(); } me.go(); }
+  const leave = () => { ph().classList.remove('dz-pre'); cur = null; };
+  function drop() { const me = cur; if (!me) return; leave(); if (DICE.cur && DICE.cur.o.first) DICE.cur.kill(); me.el._cleanup(); me.el.remove(); if (SCR === me.el) SCR = me.old && me.old.isConnected ? me.old : null; }
+  return {make, land, leave, drop, get cur() { return cur; }};
 })();
 
 /* 看得见的后果：掉一颗心、只剩一颗、一次答对得一颗星、掷出 20。哪种题都走这里，题自己不用管。
@@ -1849,19 +1929,20 @@ const FIN = (() => {
     if (me.dead) return; await WALLET.show({done: true, trip: T}); if (me.dead) return; /* 票夹画好了再撤，不闪黑 */ el.remove(); if (run === me) run = null;
   }
 
-  /* ---------- 进游戏：票夹 → 票变成这个主题的开场。ready：底下那一屏好了没有 ---------- */
-  async function enter(w, open) {
-    kill(); const T = trip(), el = h('div', {class: 'fin-l on', 'data-look': T.look, 'data-pal': T.pal}), hd = hand(), me = run = {el, T, t: 0}; ph().insertBefore(el, $('.sb', ph()));
-    const dr = DREAM.get(T.look), tc = dr && DREAM.hands(el), c = {hand: hd, W: W(), H: H(), rm: rm(), touch: tc, vib: p => vibrate(p)}, m = dr && !rm() ? dr.build(el, T, c, w) : MORPH.build(el, T, c, w), D = rm() ? 400 : (dr || MORPH).ms || 2000, HOLD = rm() ? 1 : (dr || MORPH).hold || .55, LAND = dr && !rm() ? dr.land || .8 : 1;
-    let ready = 0, rate = 1, opened = 0, l = now(), u = 0; me.m = m && m.then ? await m : m; if (me.dead) return; Promise.resolve(FIN.slow ? sleep(FIN.slow) : 0).then(() => { ready = 1; }); if (tc) tc.tap = () => { rate = 5; };
+  /* ---------- 进游戏：票夹 → 票变成这个主题的开场，落在掷骰的那块地上。先后归 STEPS 管，这里只演进场，演完报一声。
+     o.to、o.run：接着上次，直接去那一步，这时只有一下很短的淡入 ---------- */
+  async function enter(w, o = {}) {
+    kill(); const T = trip(), quick = !!o.to, dice = quick ? o.to === 'dice' : STEPS.rolls(), dk = await DOCK.make(dice), still = rm() || quick, el = h('div', {class: 'fin-l on', 'data-look': T.look, 'data-pal': T.pal}), hd = hand(), me = run = {el, T, t: 0}; ph().insertBefore(el, $('.sb', ph()));
+    const dr = !quick && DREAM.get(T.look), tc = dr && DREAM.hands(el), c = {hand: hd, W: W(), H: H(), rm: still, dock: dk, touch: tc, vib: p => vibrate(p)}, m = dr && !rm() ? dr.build(el, T, c, w) : MORPH.build(el, T, c, w), D = still ? 400 : (dr || MORPH).ms || 2000, HOLD = still ? 1 : (dr || MORPH).hold || .55, LAND = dr && !rm() ? dr.land || .8 : 1;
+    let ready = dr ? 0 : 1, rate = 1, opened = 0, shown = 0, l = now(), u = 0; me.m = m && m.then ? await m : m; if (me.dead) return DOCK.drop(); if (dr) Promise.resolve(FIN.slow ? sleep(Math.min(FIN.slow, 6000)) : 0).then(() => { ready = 1; }); if (tc) tc.tap = () => { rate = 5; }; else el.addEventListener('click', () => { rate = 5; });
     /* 途中按返回：倒着放回票夹，0.6 秒；底下已经换成第一屏就不归这里管 */
     let rev = 0; me.back = () => { if (opened || rev) return !!rev; return rev = 1, true; };
     me.draw = v => { w.around(seg(v, 0, .3, E.out2)); me.m.frame(v, now()); ph().classList.toggle('light-sb', v > .6 && !!(PAL_LIGHT[T.look] || {})[T.pal]); };
-    /* LAND 这一刻整屏必须盖满：底下换成游戏第一屏，之后这一层可以透开，露出来的就是真的那一屏 */
-    const land = () => { if (opened) return; opened = now(); open(); w.kill && w.kill(); };
-    const end = await new Promise(res => { const f = () => { if (me.dead) return res(); const n = now(), dt = Math.min(50, n - l); l = n; tc && tc.tick(n); let nx = rev ? u - dt * Math.max(.0002, me.u0 / 600) : u + dt / D * rate; if (rev && nx <= 0) return res('back'); if (!rev) me.u0 = nx; if (!ready && nx > HOLD) { nx = HOLD; me.m.wait && me.m.wait(n); } if (dr && nx >= LAND) { land(); if (n - opened < 500) nx = Math.min(nx, LAND); } u = Math.min(1, nx); me.draw(u); if (u >= 1) return res(); frame1(f); }; frame1(f); });
-    tc && tc.off(); if (me.dead) return; if (end === 'back') { el.remove(); run = null; w.kill && w.kill(); return WALLET.show(); } if (opened) { el.remove(); if (run === me) run = null; return; }
-    land(); await sleep(rm() ? 30 : 120); el.animate([{opacity: 1}, {opacity: 0}], {duration: rm() ? 160 : 480, easing: 'ease-out', fill: 'forwards'}); await sleep(rm() ? 170 : 490); el.remove(); if (run === me) run = null;
+    /* LAND 这一刻整屏必须盖满：底下换成真的那一屏，之后这一层可以透开。下一步是开场的话，等它画出来了才透开 */
+    const land = () => { if (opened) return; opened = now(); w.kill && w.kill(); DOCK.land(); const q = quick ? o.run() : STEPS.done('enter'); Promise.resolve(q).then(() => { shown = 1; }); };
+    const end = await new Promise(res => { const f = () => { if (me.dead) return res(); const n = now(), dt = Math.min(50, n - l); l = n; tc && tc.tick(n); let nx = rev ? u - dt * Math.max(.0002, me.u0 / 600) : u + dt / D * rate; if (rev && nx <= 0) return res('back'); if (!rev) me.u0 = nx; if (!ready && nx > HOLD) { nx = HOLD; me.m.wait && me.m.wait(n); } if (dr && nx >= LAND) { land(); if (!shown || n - opened < 100) nx = Math.min(nx, LAND); } u = Math.min(1, nx); me.draw(u); if (u >= 1) return res(); frame1(f); }; frame1(f); });
+    tc && tc.off(); if (me.dead) return; if (end === 'back') { el.remove(); run = null; w.kill && w.kill(); DOCK.drop(); return WALLET.show(); }
+    if (!opened) { land(); for (let i = 0; i < 400 && !shown; i++) await sleep(16); el.style.pointerEvents = 'none'; const ms = dice ? 160 : 480; el.animate([{opacity: 1}, {opacity: 0}], {duration: ms, easing: 'linear', fill: 'forwards'}); await sleep(ms + 10); } el.remove(); if (run === me) run = null;
   }
 
   /* ---------- 看稿和截图用 ---------- */
@@ -3596,7 +3677,7 @@ const WALLET = (() => {
   }
   async function show(o = {}) {
     clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = !o.done && DREAM.get(FIN.trip().look); if (pd && pd.prep) pd.prep(FIN.trip());
-    w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) return recapSheet(), w.busy = 0; await w.flat(); FIN.enter(w, o.open || (() => showRoute())); }; return w;
+    w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) return recapSheet(), w.busy = 0; await w.flat(); STEPS.begin(w); }; return w;
   }
   return {make, show, clk};
 })();
@@ -3608,14 +3689,14 @@ const MORPH = {of: {}, cur: null,
   async face(T, w, hh, D, done, wl) { /* 票夹自己有一张平放的图就直接用它，一个像素都不差 */ const own = wl && wl.card && wl.card.querySelector(':scope > img'); if (own && !wl.card.querySelector('.wlt-ct')) { try { await own.decode(); } catch (e) {} const c = h('canvas', {width: Math.round(w * D), height: Math.round(hh * D)}); c.getContext('2d').drawImage(own, 0, 0, c.width, c.height); return c; }  const c = h('canvas', {width: Math.round(w * D), height: Math.round(hh * D)}), x = c.getContext('2d'); x.scale(D, D); const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = T.cover || 'data:,'; }); x.fillStyle = '#1c1d1f'; x.fillRect(0, 0, w, hh); if (im) { const k = Math.max(w / im.width, hh / im.height); x.drawImage(im, (w - im.width * k) / 2, (hh - im.height * k) / 2, im.width * k, im.height * k); } const g = x.createLinearGradient(0, 0, 0, hh); [[.4, 0], [.64, .45], [1, .86]].forEach(q => g.addColorStop(q[0], `rgba(0,0,0,${q[1]})`)); x.fillStyle = g; x.fillRect(0, 0, w, hh);
     if (done) { const p = await SEAL.print(T, {color: '#fff', px: 360}); x.save(); x.translate(w - 14 - 66, 14 + 66); x.rotate(-9 * Math.PI / 180); x.globalAlpha = .92; x.drawImage(p, -66, -66, 132, 132); x.restore(); } return c; },
   wx() { return (typeof WEATHER_OF !== 'undefined' && WEATHER_OF[S.pal]) || 'storm'; }, get ms() { return (this.cur || {}).ms || 1900; }, get hold() { return (this.cur || {}).hold || .55; },
-  plain: {build(r, T, c) { const e = h('div', {}); e.style.cssText = 'position:absolute;inset:0;background:var(--bg)'; r.append(e); return {frame(u) { const k = c.hand.ticket, v = FIN.seg(u, .3, 1, FIN.E.io); e.style.clipPath = `inset(${k.y * (1 - v)}px ${k.x * (1 - v)}px ${(c.H - k.y - k.h) * (1 - v)}px ${k.x * (1 - v)}px round ${k.r * (1 - v)}px)`; e.style.opacity = FIN.seg(u, .1, .3); }}; }, out(r, T, c, w) { return {frame(u) { w.card.style.opacity = FIN.seg(u, 0, .5); w.set({s: FIN.mix(.8, 1, FIN.seg(u, 0, .7, FIN.E.out3))}); }}; }},
-  build(r, T, c, w) { this.cur = !c.rm && this.of[T.look] || null; const m = this.cur || this.plain; return c.rm ? {frame: (v => u => { v.style.opacity = u; })(r.appendChild(h('div', {style: 'position:absolute;inset:0;background:var(--bg)'})))} : m.build(r, T, c, w); }};
+  plain: {build(r, T, c) { const e = h('div', {}, Object.assign(c.dock.cv, {className: 'mo-dock'})); e.style.cssText = 'position:absolute;inset:0;background:var(--bg)'; r.append(e); return {frame(u) { const k = c.hand.ticket, v = FIN.seg(u, .3, 1, FIN.E.io); e.style.clipPath = `inset(${k.y * (1 - v)}px ${k.x * (1 - v)}px ${(c.H - k.y - k.h) * (1 - v)}px ${k.x * (1 - v)}px round ${k.r * (1 - v)}px)`; e.style.opacity = FIN.seg(u, .1, .3); }}; }, out(r, T, c, w) { return {frame(u) { w.card.style.opacity = FIN.seg(u, 0, .5); w.set({s: FIN.mix(.8, 1, FIN.seg(u, 0, .7, FIN.E.out3))}); }}; }},
+  build(r, T, c, w) { this.cur = !c.rm && this.of[T.look] || null; const m = this.cur || this.plain; return c.rm ? {frame: (v => u => { v.style.opacity = u; })(r.appendChild(Object.assign(c.dock.cv, {className: 'mo-dock'})))} : m.build(r, T, c, w); }};
 /* 出：开头是合上的护照（hand.book），结尾是票夹，票上盖着章 */
 FIN.scene('home', {async build(r, T, c) { r.style.background = '#050505'; const w = await WALLET.make(r, {trip: T, done: true}), m = await (!c.rm && (MORPH.of[T.look] || {}).out ? MORPH.of[T.look] : MORPH.plain).out(r, T, c, w); return {frame(t, D) { const u = c.rm ? FIN.seg(t, 160, D) : FIN.seg(t, 200, D); r.style.opacity = c.rm || t >= 200 ? 1 : 0; /* 前 200 毫秒是护照自己合上，由 pass 画 */ w.around(1 - FIN.seg(u, .4, 1, FIN.E.io)); m.frame(u); }}; }});
 
 /* 「纸本」的变法。morph-a
    进：票是一封三乘三折好的信。封面往左翻，露出写着字的那一面；右、上、下三折依次从背后翻出来，字越露越多，
-   再走近，铺满，折痕抚平，留下故事页的标题和第一行，位置和故事页一样。
+   再走近，铺满，折痕抚平，成了掷骰的那块地，阿蓬已经在那儿。
    出：合上的护照高正好是票的一半，封面往上一翻，展开就是那张票。
    每一片折成几条，位置都在这里自己算（MO.mat），不用嵌套的立体，画的先后也自己排；小程序和 App 照着公式搬。 */
 const MO = (() => {
@@ -3635,30 +3716,22 @@ const MO = (() => {
   const url = (c, t) => new Promise(r => { const u = c.toDataURL(t || 'image/jpeg', .9), i = new Image(); i.onload = i.onerror = () => r(u); i.src = u; });
   const cv = (w, hh) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(hh); return c; };
   const bg = (u, w, hh, x, y, css) => { const e = h('i', {}); e.style.cssText = `background-image:url(${u});background-size:${w}px ${hh}px;background-position:${-x}px ${-y}px;` + (css || ''); return e; };
-  /* 故事页开场的样子：标题和第一行，直接用故事页自己的样式排，位置也照它那样居中 */
-  const page = (r, T, c) => { const g = S.g, i = S.ci || 0, ch = (S.route || g.chapters || [])[i] || {}, bl = ch.blocks || [], n = bl.findIndex(b => b.k === 'node'), ls = bl.slice(0, n < 0 ? 2 : n).filter(b => b.k === 'text').flatMap(b => String(b.text).split(/\n+/)).map(t => t.trim()).filter(Boolean);
-    const chh = h('div', {class: 'chh'}, h('div', {class: 'chh__k', text: '第' + chapterNo(i) + '章 · ' + (g.name || '')}), h('div', {class: 'chh__t', text: ch.name || g.name || ''})), ln = h('p', {class: 'ln', text: ls[0] || g.name || ''}), inn = h('div', {class: 'rd__in'}, chh, h('div', {class: 'grp'}, ln)), e = h('div', {class: 'rd mo-t', 'data-noink': '1'}, inn); r.append(e);
-    const b = e.getBoundingClientRect(), k = b.width / c.W || 1, A = chh.getBoundingClientRect(), B = ln.getBoundingClientRect(), dy = (b.top + b.height / 2 - (A.top + B.bottom) / 2) / k; inn.style.transform = `translateY(${dy.toFixed(1)}px)`; return {e, ln, rest: ls.slice(1), k}; };
-  /* 铺开以后直接到故事页：标题和第一行已经写好了，别再从头写一遍。中间隔着掷骰的话不算 */
-  let landed = -1e9; const _oc = openChapter; openChapter = function () { const r = _oc.apply(this, arguments); if (performance.now() - landed > 900 || !SCR) return r; landed = -1e9; const t = SCR.querySelector('.chh'), l = SCR.querySelector('.ln.cin-f') || SCR.querySelector('.grp .ln'); if (t) { t.style.transition = 'none'; t.classList.add('on'); } if (l) { const rt = revealText; revealText = function (e) { if (e !== l) return rt.apply(this, arguments); revealText = rt; e._revealed = true; return 0; }; } return r; };
   /* 回票夹：护照合好、停下的那一刻才接（BOOK.CLOSE 毫秒，整段 1800，我从 200 算起），它合得快我就接得早 */
   const from = u => { const a = Math.max(0, ((typeof BOOK === 'object' && BOOK.CLOSE || 260) - 200) / 1600); return u < a ? -1 : clamp((u - a) / (1 - a), 0, 1); };
-  return {R, mat, front, copy, url, cv, bg, page, from, land: () => { landed = performance.now(); }};
+  return {R, mat, front, copy, url, cv, bg, from};
 })();
 
 MORPH.of.paper = (() => {
-  const {R, mat, front, copy, url, cv, bg, page} = MO, {seg, mix, E} = FIN, LT = [-.36, -.52, .775];
+  const {R, mat, front, copy, url, cv, bg} = MO, {seg, mix, E} = FIN, LT = [-.36, -.52, .775];
   const css = (r, n) => getComputedStyle(r).getPropertyValue(n).trim();
   const kindOf = T => T.pal in PAPER ? T.pal : 'white';
   /* 信纸的里面：和故事那一屏同一种纸。整张 3×3 折，三排共用一张图，翻着用 */
   const inner = (k, w, hh, W) => { const c = cv(w, hh), x = c.getContext('2d'); x.drawImage(paperTexture(k, Math.round(w), Math.round(hh), true), 0, 0); if (PAPER[k].ruled) { x.translate((w - W) / 2 - 10, 0); drawRules(x, W + 20, hh); } return c; };
-  /* 信上的字，一排一张透明的图：标题和第一行照故事页的位置描，后面几句接着往下写，右上角一个邮戳。坐标以整张信的正中为原点 */
-  const write = async (r, T, w, hh, c) => { const P = page(r, T, c), bx = P.e.getBoundingClientRect(), z = Math.min(1.5, 1365 / w), ink = getComputedStyle(P.ln).color, rows = [0, 1, 2].map(i => { const q = cv(w * z, hh * z), x = q.getContext('2d'); x.scale(z, z); x.translate(w / 2, hh * (1.5 - i)); return x; }), all = f => rows.forEach(x => { x.save(); f(x); x.restore(); });
-    const tw = document.createTreeWalker(P.e, NodeFilter.SHOW_TEXT), rg = document.createRange(); let n; while ((n = tw.nextNode())) { const s = getComputedStyle(n.parentElement), chs = [...n.data].map((q, i) => { rg.setStart(n, i); rg.setEnd(n, i + 1); const b = rg.getBoundingClientRect(); return [q, (b.left - bx.left) / P.k - c.W / 2, (b.top - bx.top) / P.k - c.H / 2]; }); all(x => { x.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; x.fillStyle = s.color; x.globalAlpha = .72; chs.forEach(([q, a, b]) => x.fillText(q, a, b + x.measureText(q).fontBoundingBoxAscent)); }); }
-    const s = getComputedStyle(P.ln), fs = parseFloat(s.fontSize), lh = fs * 1.95, x0 = 30 - c.W / 2, mw = c.W - 60; let y = (P.ln.getBoundingClientRect().bottom - bx.top) / P.k - c.H / 2 + lh * .9; const m = rows[0]; m.font = `${s.fontWeight} ${fs}px ${s.fontFamily}`;
-    P.rest.slice(0, 6).forEach(t => { let l = ''; const put = () => { const q = l; if (q) all(x => { x.font = m.font; x.fillStyle = ink; x.globalAlpha = .5; x.fillText(q, x0, y); }); y += lh; l = ''; }; [...t].forEach(q => { if (m.measureText(l + q).width > mw && !'，。、；：！？）」』》…—'.includes(q)) put(); l += q; }); put(); y += lh * .35; });
+  /* 信上只有这条线的名字和一个邮戳，一排一张透明的图。故事里的话一句都不先露 */
+  const write = async (r, T, w, hh, c) => { const z = Math.min(1.5, 1365 / w), ink = css(r, '--ink') || '#222', rows = [0, 1, 2].map(i => { const q = cv(w * z, hh * z), x = q.getContext('2d'); x.scale(z, z); x.translate(w / 2, hh * (1.5 - i)); return x; }), all = f => rows.forEach(x => { x.save(); f(x); x.restore(); });
+    const fs = Math.min(46, (c.W - 72) / Math.max(1, [...T.name].length)); await document.fonts.load(`${fs}px Rub`, T.name).catch(() => 0); all(x => { x.font = `${fs}px Rub`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ink; x.globalAlpha = .82; x.fillText(T.name, 0, 0); });
     const sl = await SEAL.print(T, {color: css(r, '--acc') || ink, px: 420}).catch(() => 0), sx = c.W / 2 - 92, sy = -c.H / 2 + Math.min(168, c.H * .2); all(x => { x.translate(sx, sy); x.rotate(-.2); x.globalAlpha = .6; if (sl) x.drawImage(sl, -66, -66, 132, 132); x.strokeStyle = css(r, '--acc') || ink; x.lineWidth = 1.5; x.globalAlpha = .42; for (let i = 0; i < 5; i++) { x.beginPath(); for (let a = 0; a <= 150; a += 4) { const q = -30 + i * 15 + Math.sin(a / 11) * 3.4; a ? x.lineTo(-74 - a, q) : x.moveTo(-74, q); } x.stroke(); } });
-    P.e.remove(); return Promise.all(rows.map(x => url(x.canvas, 'image/webp'))); };
+    return Promise.all(rows.map(x => url(x.canvas, 'image/webp'))); };
   /* 图印在纸上：四边露出没印到的纸，边不齐，纸纹透上来 */
   const print = (T, k, w, hh) => { const c = cv(w * 2, hh * 2), x = c.getContext('2d'), rd = rng(T.seed % 7919 + 3), pt = paperTexture(k, Math.round(w), Math.round(hh), true), m = 11; x.scale(2, 2);
     x.drawImage(pt, 0, 0, w, hh); x.globalCompositeOperation = 'destination-out'; x.beginPath(); const P = []; const run = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 2.4); for (let i = 0; i < n; i++) P.push([mix(ax, bx, i / n) + (rd() - .5) * .9, mix(ay, by, i / n) + (rd() - .5) * .9]); }; run(m, m, w - m, m); run(w - m, m, w - m, hh - m); run(w - m, hh - m, m, hh - m); run(m, hh - m, m, m); P.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill();
@@ -3685,9 +3758,8 @@ MORPH.of.paper = (() => {
     const left = fold(1, w1, h1, 7, (d, s) => { const e = h('i', {}), f = face(); f.style.left = -d + 'px'; e.append(f); return [e, inBg(1, w1 - d - s, 0, 'transform:scaleX(-1)')]; }), flat = add(piece(w1, h1, copy(w.card, 0, 0, w1, h1), h('i', {style: `background:url(${uPr}) 0 0/100% 100%`})));
     /* 折痕：两条竖的两条横的 */
     const cr = [-1, 1].flatMap(s => [['x', s], ['y', s]]).map(([d, s]) => { const e = piece(d === 'x' ? 26 : W3, d === 'x' ? h1 * 3 : 26); e.append(h('i', {style: `background:linear-gradient(${d === 'x' ? 90 : 180}deg,${PAPER[k].light ? 'rgba(60,34,6,0),rgba(60,34,6,.16) 46%,rgba(40,20,0,.34) 50%,rgba(255,250,235,.5) 53%,rgba(255,250,235,0)' : 'rgba(0,0,0,0),rgba(0,0,0,.4) 46%,rgba(0,0,0,.7) 50%,rgba(255,226,170,.2) 53%,rgba(255,226,170,0)'})`})); e.o = d === 'x' ? [s * w1 / 2 - 13, -h1 * 1.5, .1] : [-W3 / 2, s * h1 / 2 - 13, .1]; return add(e); });
-    /* 最后那一屏：和故事后面的纸同一张，同一个位置，上面是故事页的标题和第一行 */
-    const last = h('canvas', {class: 'mo-f', width: c.W, height: c.H}); { const g = last.getContext('2d'), t = paperTexture(k, c.W + 20, c.H + 20); g.drawImage(t, -10, -10); if (PAPER[k].ruled) { g.translate(-10, -10); drawRules(g, c.W + 20, c.H + 20); g.setTransform(1, 0, 0, 1, 0, 0); } const l = g.createLinearGradient(0, 0, c.W, c.H); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(.5, PAPER[k].light ? 'rgba(255,255,255,.05)' : 'rgba(255,240,200,.03)'); l.addColorStop(1, 'rgba(0,0,0,.04)'); g.fillStyle = l; g.fillRect(0, 0, c.W, c.H); r.append(last); }
-    const pg = page(r, T, c).e;
+    /* 最后那一屏：掷骰的那块地，阿蓬和骰子都在了 */
+    const last = c.dock.cv; last.className = 'mo-f'; r.append(last);
 
     const X = [1, 0, 0], Y = [0, 1, 0], show = (e, on) => { const v = on ? 'inherit' : 'hidden'; if (e._v !== v) { e._v = v; e.style.visibility = v; } return on; };
     let V = null, br = 0, b0 = 0; const lay = (e, o, ax, ay) => { const m = mat(V, o, ax || X, ay || Y); e.style.transform = m.css; return m; };
@@ -3710,8 +3782,7 @@ MORPH.of.paper = (() => {
       if (show(mid, on)) { lay(mid, [-w1 / 2 - 1.5, -h1 / 2 - 1.5, 0]); cover(left, op, z0 * (1 - fl), 84); back(right, 1, w1 / 2, 1, rt * rest, 70); back(top, 0, -h1 / 2 + 1.5, -1, tp * rest, 62); back(bot, 0, h1 / 2 - 1.5, 1, bo * rest, 66); } else [left, right, top, bot].forEach(hide);
       if (show(shL, on && op > 0 && op < .62)) { const q = clamp(Math.cos(op * Math.PI) + .35, .05, 1); lay(shL, [-w1 / 2, -h1 / 2, z0 * .6], [q, 0, 0]); shL.style.opacity = (1 - op * 1.6) * .9; }
       cr.forEach((e, i) => { if (show(e, (i % 2 ? tp > .97 && bo > .97 : tp > .97 && bo > .97 && op > .97) && fl < 1)) { lay(e, e.o); e.style.opacity = (1 - fl) * seg(u, .55, .6) * .85; } });
-      last.style.opacity = seg(u, .82, .96).toFixed(3); pg.style.opacity = seg(u, .8, .96).toFixed(3); w.card.style.visibility = u > .004 ? 'hidden' : '';
-      if (u >= 1) MO.land();
+      last.style.opacity = seg(u, .74, .97, E.io).toFixed(3); w.card.style.visibility = u > .004 ? 'hidden' : '';
     }
     return {frame, wait(n) { b0 = b0 || n; const t = (n - b0) / 1000; br = (Math.sin(t * 1.9) * .055 + Math.sin(t * 4.3) * .014) * Math.min(1, t); }};
   }
@@ -3733,18 +3804,14 @@ MORPH.of.paper = (() => {
   return {ms: 2100, hold: HOLD, build, out, warm: bake};
 })();
 
-/* 星尘。进：票从左下角碎成星尘，被一股风带成一条星河，再收拢成故事的第一行字；最后一格就是故事页的底和那行字。
+/* 星尘。进：票从左下角碎成星尘，被一股风带成一条星河，再收拢成阿蓬脚边的那颗骰子；最后一格就是掷骰的那块地。
    出：护照一合上就碎，星尘直接落成票夹里那张盖过章的票，散和聚叠着走，中间不停。【F5b】 */
-/* 故事页打开时的样子，星尘和末世都接到它上面：底用故事页自己的 World 画一帧，字用故事页自己的排版量。
-   → {bg 一屏大的底, el 第一行字（真的 DOM，默认看不见）, cs 每个字 {c,x,y,w,h}（y 是基线）, font, px 字号, light} */
+/* 落点，星尘和末世都接到它上面：底是掷骰的那块地（c.dock.cv，每帧在动），字是这条线的名字，量好每个字的位置。故事里的话一句都不先露。
+   → {bg 一屏大的底, el 那行字（真的 DOM，只用来量，一直看不见）, cs 每个字 {c,x,y,w,h}（y 是基线）, font, px 字号, light} */
 MORPH.page = async (root, c) => {
-  const W = c.W, H = c.H, D = Math.min(2, 1365 / H), ch = (S.route && S.route[0]) || S.g.chapters[0], b = (ch.blocks || []).find(q => (q.k === 'text' || q.k === 'optional') && String(q.text).trim()), txt = b ? String(b.text).split(/\n+/).map(t => t.trim()).filter(Boolean)[0] : S.g.name;
-  const w = new World(h('canvas'), S.fam, {img: ch.img || S.g.cover, mode: 'read', chapter: 0}), bg = h('canvas', {width: Math.round(W * D), height: Math.round(H * D)}), x = bg.getContext('2d'), light = !!(PAL_LIGHT[S.fam] || {})[S.pal];
-  /* 不要流星、不打闪：先画一次把天气建好，再画打开那一刻的 */
-  w.nextShoot = 1e9; w.dt = .001; w.t = 0; w.draw(); w.flashAt = w.glowAt = 1e9; w.t = performance.now() / 1000 + 3; w.draw(); x.drawImage(w.cv, 0, 0, bg.width, bg.height);
-  if (S.fam === 'stardust') { const r = rng(13), kx = W / 390, ky = H / 844; x.setTransform(D * kx, 0, 0, D * ky, 0, 0); for (let i = 0; i < 14; i++) { const z = .2 + r() * .8, X = r() * 390, Y = r() * 844; r(); r(); r(); r(); const s = dotSprite(.7 + z * 1.9, light ? '70,72,96' : '255,248,232'), a = s.width / 2; x.globalAlpha = .35 + z * .5; x.drawImage(s, X - a / 2, Y - a / 2, a, a); } x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; }
-  const ln = h('p', {class: 'ln'}); if (b && b.who) ln.append(h('span', {class: 'who', text: b.who})); const tn = document.createTextNode(txt); ln.append(tn);
-  const el = h('div', {class: 'mo-pg', 'aria-hidden': 'true'}, h('div', {class: 'rd'}, h('div', {class: 'rd__in'}, h('div', {class: 'chh'}, h('div', {class: 'chh__k', text: '第' + chapterNo(0) + '章 · ' + S.g.name}), h('div', {class: 'chh__t', text: ch.name})), h('div', {class: 'grp'}, ln)))); root.append(el);
+  const W = c.W, H = c.H, D = Math.min(2, 1365 / H), txt = S.g.name, bg = c.dock.cv, light = !!(PAL_LIGHT[S.fam] || {})[S.pal];
+  const ln = h('p', {class: 'ln'}), tn = document.createTextNode(txt); ln.append(tn); ln.style.textAlign = 'center';
+  const el = h('div', {class: 'mo-pg', 'aria-hidden': 'true'}, h('div', {class: 'rd'}, h('div', {class: 'rd__in'}, h('div', {class: 'chh'}, h('div', {class: 'chh__t', text: S.g.name})), h('div', {class: 'grp'}, ln)))); root.append(el);
   const cs = getComputedStyle(ln), font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; try { await document.fonts.load(font, txt); await document.fonts.load('28px Rub', txt); } catch (_) {}
   /* 只取排出来的第一行；同一段后面的行和页上别的东西一起出来 */
   const P0 = ph().getBoundingClientRect(), z = P0.width / ph().offsetWidth, g = document.createRange(), m = h('canvas').getContext('2d'), out = []; m.font = font; const fm = m.measureText('国'), as = fm.fontBoundingBoxAscent / (fm.fontBoundingBoxAscent + fm.fontBoundingBoxDescent); let top = null, n = 0;
@@ -3752,7 +3819,7 @@ MORPH.page = async (root, c) => {
   if (n < txt.length) { const rest = tn.splitText(n), s = h('span', {class: 'rest'}); rest.replaceWith(s); s.append(rest); }
   /* 星尘的故事页，靠下的行本来就淡一点、低一点（矮屏才碰得到） */
   if (S.fam === 'stardust' && out.length) { const mid = top + out[0].h / 2, t = clamp((mid - H * .56) / (H * .36), 0, 1); if (t > 0) { ln.style.transform = `translate3d(0,${(t * 34).toFixed(1)}px,0) scale(${(1 - t * .1).toFixed(3)})`; el.style.setProperty('--o', 1 - t * t); el._o = 1 - t * t; out.forEach(q => { q.y += t * 34; }); } }
-  el.style.opacity = 0; return {bg, el, cs: out, font, px: parseFloat(cs.fontSize), color: cs.color, light, D, show(v) { el.style.opacity = (v * (el._o || 1)).toFixed(3); }};
+  el.style.opacity = 0; return {bg, el, cs: out, font, px: parseFloat(cs.fontSize), color: cs.color, light, D};
 };
 MORPH.of.stardust = {ms: 2900, hold: .5,
   /* 票切成小格，每格一颗星；src 是另一张图（护照），格子一一对应 */
@@ -3772,18 +3839,20 @@ MORPH.of.stardust = {ms: 2900, hold: .5,
     const {seg, mix, E} = FIN, W = c.W, H = c.H, pg = await MORPH.page(root, c), m = await this.grid(root, T, c, false, w), {x, D, P, k, Z, r} = m; root.insertBefore(m.cv, pg.el);
     /* 字的落点：把那行字放大描一遍，挑出有墨的点 */
     const Q = 4, x0 = Math.min(...pg.cs.map(q => q.x)), x1 = Math.max(...pg.cs.map(q => q.x + q.w)), y0 = pg.cs[0].y - pg.px * 1.1, tw = x1 - x0, tc = h('canvas', {width: Math.ceil(tw * Q) + 8, height: Math.ceil(pg.px * 1.6 * Q)}), y = tc.getContext('2d', {willReadFrequently: true}); y.scale(Q, Q); y.font = pg.font; pg.cs.forEach(q => y.fillText(q.c, q.x - x0, q.y - y0)); const im = y.getImageData(0, 0, tc.width, tc.height).data, ink = []; for (let b = 1; b < tc.height; b += 3) for (let a = 1; a < tc.width; a += 3) if (im[(b * tc.width + a) * 4 + 3] > 110) ink.push([x0 + a / Q, y0 + b / Q]);
+    /* 收拢的地方是那颗骰子：先成它的边，再填满，散开就是真的那颗 */
+    const di = c.dock.die || {x: W / 2, y: H * .62, r: 40}; { ink.length = 0; const V = Array.from({length: 6}, (_, i) => { const a = i / 6 * 6.2832 - 1.5708; return [di.x + Math.cos(a) * di.r, di.y + Math.sin(a) * di.r]; }), T3 = [[0, -.44], [.6, .36], [-.6, .36]].map(q => [di.x + q[0] * di.r, di.y + q[1] * di.r]), L = (a, b, n) => { for (let i = 0; i < n; i++) { const t = i / n; ink.push([mix(a[0], b[0], t) + (r() - .5) * 1.6, mix(a[1], b[1], t) + (r() - .5) * 1.6]); } }; V.forEach((v, i) => L(v, V[(i + 1) % 6], 90)); T3.forEach((v, i) => { L(v, T3[(i + 1) % 3], 70); }); [[0, 0], [1, 1], [2, 1], [3, 1], [3, 2], [4, 2], [5, 2], [1, 0], [5, 0]].forEach(([a, b]) => L(V[a], T3[b], 30)); }
     for (let i = ink.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [ink[i], ink[j]] = [ink[j], ink[i]]; }
     /* 星河：从左下弯到右上。一半的星尘进星河，其余在路上熄掉 */
     const mid = s => H * (.80 - .56 * s) + Math.sin(s * 6.0 + .6) * H * .045, live = P.filter(p => p.n < .6), far = P.filter(p => p.n >= .6), nt = Math.min(ink.length, Math.round(live.length * .86));
     P.forEach(p => { const s = p.q = clamp(p.f * .8 + r() * .5 - .12, -.08, 1.08), wd = H * (.04 + .105 * Math.sin(clamp(s, 0, 1) * Math.PI)) * (r() < .25 ? 2.4 : 1); p.s0 = s; p.o = p.g * wd; p.s = p.f * .62 + r() * r() * .12; p.sz = .9 + p.z * p.z * 2.1; p.big = 0; p.cx = (r() - .3) * 120; p.cy = -40 - r() * 130; });
-    live.forEach((p, i) => { p.t = i < nt ? ink[i % ink.length] : null; p.late = p.t ? (p.t[0] - x0) / Math.max(1, tw) * .42 + r() * .2 : 0; p.sw = (r() - .5) * 190; if (!p.t || r() < .06) p.big = 1; });
+    live.forEach((p, i) => { p.t = i < nt ? ink[i % ink.length] : null; p.late = p.t ? (p.t[0] - di.x + di.r) / (2 * di.r) * .42 + r() * .2 : 0; p.sw = (r() - .5) * 190; if (!p.t || r() < .06) p.big = 1; });
     /* 星河里的雾光：和星尘同色，提前糊好 */
     const hz = (() => { const n = 6, a = h('canvas', {width: Math.ceil(W / n), height: Math.ceil(H / n)}), q = a.getContext('2d'); P.forEach((p, i) => { if (i % 4) return; const X = p.s0 * W / n, Y = (mid(p.s0) + p.o * .5) / n, R = 7 + p.z * 8, g = q.createRadialGradient(X, Y, 0, X, Y, R), cc = p.col.slice(4, -1); g.addColorStop(0, `rgba(${cc},${m.light ? .1 : .13})`); g.addColorStop(1, `rgba(${cc},0)`); q.fillStyle = g; q.fillRect(X - R, Y - R, R * 2, R * 2); }); /* 缩小再放大两回，边就化开了 */ const b = h('canvas', {width: 13, height: 28}), y = b.getContext('2d'), o = h('canvas', {width: a.width, height: a.height}), e = o.getContext('2d'); y.imageSmoothingQuality = e.imageSmoothingQuality = 'high'; y.drawImage(a, 0, 0, 13, 28); e.drawImage(b, 0, 0, o.width, o.height); e.globalAlpha = .35; e.drawImage(a, 0, 0); return o; })();
     const txt = w.card.querySelector('.wlt-ct') || h('i'); let dr = 0, l = 0;
     return {frame(u) {
-      txt.style.opacity = 1 - seg(u, 0, .1); w.card.style.opacity = u > .03 ? 0 : 1; pg.show(seg(u, .85, .95, E.io)); x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, W, H); if (u <= .03) return; x._f = '';
+      txt.style.opacity = 1 - seg(u, 0, .1); w.card.style.opacity = u > .03 ? 0 : 1; if (u < .84) c.dock.show(0); else c.dock.show(1); x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, W, H); if (u <= .03) return; x._f = '';
       const v = seg(u, .03, .5), base = seg(u, .1, .46, E.io), ga = seg(u, .5, .93), tm = dr + u * 1.6; if (base > 0) { x.globalAlpha = base; x.drawImage(pg.bg, 0, 0, W, H); }
-      const hv = seg(v, .3, 1, E.io), hg = seg(ga, .05, .75, E.io); if (hv > 0 && hg < 1) { x.globalAlpha = hv * (1 - hg) * (m.light ? .2 : .3); const ky = mix(1, .25, hg), cy = mix(H * .52, pg.cs[0].y, hg); x.drawImage(hz, Math.sin(tm * .7) * 6 - 8, cy - H * .52 * ky, W + 16, H * ky); }
+      const hv = seg(v, .3, 1, E.io), hg = seg(ga, .05, .75, E.io); if (hv > 0 && hg < 1) { x.globalAlpha = hv * (1 - hg) * (m.light ? .2 : .3); const ky = mix(1, .25, hg), cy = mix(H * .52, di.y, hg); x.drawImage(hz, Math.sin(tm * .7) * 6 - 8, cy - H * .52 * ky, W + 16, H * ky); }
       x.globalAlpha = 1; if (v < .8) m.tiles(m.face, k.x, k.y, k.w, k.h, k.r, p => v < p.s);
       if (ga >= 1 && u >= 1) return;
       const fade = 1 - seg(u, .87, .96), sd = tm * .022;
@@ -3807,7 +3876,7 @@ MORPH.of.stardust = {ms: 2900, hold: .5,
 MORPH.shut = () => clamp(((typeof BOOK !== 'undefined' && BOOK.CLOSE || 260) - 200) / 1600, 0, .3);
 function rrect(x, a, b, w, hh, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + hh, r); x.arcTo(a + w, b + hh, a, b + hh, r); x.arcTo(a, b + hh, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 
-/* 末世。进：天气从票的四边爬进来，票成了一块蒙住的玻璃，镜头贴上去，有人用手指写下故事的第一行字；镜头退开，雾散了，那行字就留在故事页上。
+/* 末世。进：天气从票的四边爬进来，票成了一块蒙住的玻璃，镜头贴上去，有人用手指写下这条线的名字；镜头退开，雾散了，阿蓬和骰子就在前面。
    出：护照一合上就蒙住，缩成票那么大，雾从中间散开，是盖过章的票。天气跟着配色：雪、雨、雷雨、雾、晴天的尘。【F5c】 */
 MORPH.of.survival = {ms: 3300, hold: .4,
   async make(root, T, c, done, wl) {
@@ -3852,7 +3921,7 @@ MORPH.of.survival = {ms: 3300, hold: .4,
     const pen = (y, v, gx) => { y.lineCap = y.lineJoin = 'round'; y.lineWidth = pg.px * .088 + gx * 2; y.strokeStyle = y.fillStyle; y.beginPath(); for (const d of segs) { if (d[4] > v) break; y.moveTo(d[0], d[1]); y.lineTo(d[2] + .01, d[3]); } y.stroke(); };
     const txt = w.card.querySelector('.wlt-ct') || h('i'); let dr = 0, l = 0;
     return {frame(u) {
-      txt.style.opacity = 1 - seg(u, .04, .14); w.card.style.opacity = u > .02 ? 0 : 1; pg.show(seg(u, .82, .92, E.io)); x.setTransform(D, 0, 0, D, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H); if (u <= .02) return;
+      txt.style.opacity = 1 - seg(u, .04, .14); w.card.style.opacity = u > .02 ? 0 : 1; x.setTransform(D, 0, 0, D, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H); if (u <= .02) return;
       const mist = seg(u, .02, .3) * 1.25, zoom = seg(u, .14, .4, E.io), wr = seg(u, .5, .8), push = seg(u, .38, .54, E.io) * (1 - seg(u, .78, .97, E.io)), clear = seg(u, .8, .985), pic = 1 - seg(u, .3, .62), tm = dr + u * 2;
       const a = mix(k.x, 0, zoom), b = mix(k.y, 0, zoom), ww = mix(k.w, W, zoom), hh = mix(k.h, H, zoom);
       /* 镜头：跟着手走 */
@@ -3930,9 +3999,7 @@ MORPH.of.cyber = (() => {
     B.forEach((e, i) => { const s = S[Math.min(i, S.length - 1)]; e.i = i; e.s = s; e.n = rd() < .42; e.P = [(tk.x + e.x + e.w / 2 - K.cx) * k, EYE - (tk.y + e.y + e.h / 2 - K.hz) * k, zt]; e.t0 = .17 + i / B.length * .37 + rd() * .05; e.du = .25 + rd() * .05; e.l0 = .02 + (1 - e.r / 10) * .1 + rd() * .06; e.ph = rd() * 6.3; e.q = Math.PI * 1.5 * (rd() < .5 ? 1 : -1 / 3); e.v = (rd() - .5) * 1.1; }); const rows = [...new Set(S.map(s => s.r))].sort((a, b) => b - a), used = {}; B.forEach(e => { (used[e.s.r] = used[e.s.r] || new Set()).add(e.s.x); });
     const left = S.slice(B.length), yz = z => K.hz + K.f * EYE / z, quad = s => { const a = s.z - BH / 2, b = s.z + BH / 2, q = (X, z) => [K.cx + X * K.f / z, yz(z)]; return [q(s.x - BW / 2, b), q(s.x + BW / 2, b), q(s.x + BW / 2, a), q(s.x - BW / 2, a)]; }, trace = p => { x.beginPath(); p.forEach((w, j) => j ? x.lineTo(...w) : x.moveTo(...w)); x.closePath(); }; B.forEach(e => { e.Q = quad(e.s); }); left.forEach(s => { s.Q = quad(s); s.t0 = .6 + (s.z - 40) / 20 * .14 + rd() * .06; }); const zf = Math.max(...S.map(s => s.z)) + BH / 2, yf = yz(zf);
     let ph = 0, l = 0, amp = 0;
-    const pg = MO.page(root, T, c).e;   /* 地铺好，故事页的标题和第一行亮起来，位置和故事页一样 */
     function frame(u) {
-      pg.style.opacity = (u < .8 ? 0 : u < .83 ? .5 : u < .85 ? .15 : seg(u, .85, .97, E.out2) * .8 + .2).toFixed(3); if (u >= 1) MO.land();
       const wob = amp * (u <= HOLD + 1e-6 ? 1 : 1 - seg(u, HOLD, HOLD + .12)), nw = ph + u * 5; txt.style.opacity = 1 - seg(u, 0, .1); w.card.style.opacity = u > .1 ? 0 : 1; L.clear(); if (u <= 0) return;
       const bg = seg(u, .12, .5); if (bg > 0) { x.fillStyle = ca(C.bg, bg); x.fillRect(0, 0, c.W + 1, c.H + 1); }
       /* 已经铺好的 */
@@ -3945,7 +4012,7 @@ MORPH.of.cyber = (() => {
       if (rest.length) { x.save(); x.beginPath(); rrect(x, tk.x, tk.y, tk.w, tk.h, tk.r); x.clip(); for (const e of rest) { const X = tk.x + e.x, Y = tk.y + e.y, li = seg(u, e.l0, e.l0 + .03) * (1 - .62 * seg(u, e.l0 + .03, e.l0 + .12)), on = li * (.8 + .2 * Math.sin(nw * 1.7 + e.ph)) + wob * .22 * Math.max(0, Math.sin(ph * 2.2 + e.ph)), n = e.n ? C.ac : C.ac2, g = gap * seg(u, e.l0, e.l0 + .06); if (u > .1) x.drawImage(face, e.x * L.D, e.y * L.D, e.w * L.D, e.h * L.D, X + g, Y + g, e.w - g * 2, e.h - g * 2); if (on > .01) { x.fillStyle = ca(mc(n, [255, 255, 255], .2), on * .42); x.fillRect(X + g, Y + g, e.w - g * 2, e.h - g * 2); x.strokeStyle = ca(mc(n, [255, 255, 255], .5), on * .95); x.lineWidth = 1.1; x.strokeRect(X + g + .5, Y + g + .5, e.w - g * 2 - 1, e.h - g * 2 - 1); } } x.restore(); }
       /* 正在飞的：远的先画 */
       fly.map(e => { const t = seg(u, e.t0, e.t0 + e.du), m = t * t * (1.7 - .7 * t), y = E.in2(t), hop = Math.sin(Math.PI * t), z = mix(e.P[2], e.s.z, m); return {e, t, z, P: [mix(e.P[0], e.s.x, m), mix(e.P[1], 0, y) + hop * 5.5 + wob * Math.sin(ph * 1.7 + e.ph) * .5 * hop, z], q: e.q * E.io(clamp(t * 1.06, 0, 1)) + wob * Math.sin(ph * 1.3 + e.ph) * .16 * hop, v: e.v * hop, m}; }).sort((a, b) => b.z - a.z).forEach(o => { const e = o.e; brick(x, K, o.P, mix(e.w * k / 2, BW / 2, o.m), mix(e.h * k / 2, BH / 2, o.m), .55 * seg(o.t, 0, .15) * (1 - seg(o.t, .85, 1)) + .01, o.q, o.v, skin(x, C, e, .35 + .65 * Math.sin(Math.PI * Math.min(1, o.t * 1.1)), face, L.D)); });
-      const dim = seg(u, .84, 1) * .72; if (dim > 0) { x.fillStyle = ca(C.bg, dim); x.fillRect(0, 0, c.W + 1, c.H + 1); }   /* 故事页是暗底：地暗下去，字才读得清 */
+const dk = seg(u, .8, .97, E.io); if (dk > 0) { x.globalAlpha = dk; x.drawImage(c.dock.cv, 0, 0, c.W, c.H); x.globalAlpha = 1; }   /* 砖铺齐了，底下就是掷骰的那块地：阿蓬和骰子走到光里来 */
     }
     return {frame, wait(n) { if (l) { const d = Math.min(50, n - l) / 1000; ph += d; amp = Math.min(1, amp + d * 1.6); } l = n; }};
   }
@@ -4137,7 +4204,7 @@ const shut=()=>[L,R].forEach(e=>e.classList.remove('open')),X=()=>E('button',{cl
 const G=()=>GAMES[ri],C=()=>RUNS[G().id],lk0=()=>look||lookKeyOf(G()),id=()=>step==='q'?'join~'+qk+'~'+lk0():'run~'+step,V=()=>VD[id()]||(VD[id()]={st:'',no:'',dirty:false,msg:''});
 /* 直接站到某一步：前面的站都算走过，点数给一份普通的 */
 let qk='choice',qa_=null,own=null;
-const go=(s,f)=>{QUIZ.stop();BUDDY.gone();HEAL.stop();SFX.load(look||lookKeyOf(G()));step=s||step;if(f!=null)force=f;shut();clearTimeout(tm);DICE.cur&&DICE.cur.kill();DICE.force=+force||null;JN.leave&&JN.X()&&JN.leave();document.querySelectorAll('#ph .jn,#ph .rwd,#ph .popw').forEach(e=>e.remove());ph().classList.remove('jn-on','jn-hd');PICK=ri;OVR={style:look||null,pal:pal||null};const g=G(),c=C();S&&(S.run={});const dm=step.startsWith('dream-')?step.slice(6):null;DREAM.pick=dm;FIN.cover=dm?DREAM.cov[DREAM.cv||'']:null;startGame(g);
+const go=(s,f)=>{QUIZ.stop();BUDDY.gone();HEAL.stop();SFX.load(look||lookKeyOf(G()));step=s||step;if(f!=null)force=f;shut();clearTimeout(tm);DICE.cur&&DICE.cur.kill();DICE.force=+force||null;JN.leave&&JN.X()&&JN.leave();document.querySelectorAll('#ph .jn,#ph .rwd,#ph .popw').forEach(e=>e.remove());ph().classList.remove('jn-on','jn-hd');PICK=ri;OVR={style:look||null,pal:pal||null};const g=G(),c=C();S&&(S.run={});const dm=step.startsWith('dream-')?step.slice(6):null;DREAM.pick=dm;STEPS.clear(g.id);FIN.cover=dm?DREAM.cov[DREAM.cv||'']:null;startGame(g);
  if(step==='whole'||step==='wallet'||dm)return paint();if(step==='book'||step==='kcard'||step==='rmap'){S.stops.forEach(t=>{t.done=true});ST().items=['cake','charm','ticket'].map(id=>({id}));S.t0=Date.now()-52*6e4;({book:BOOK2,kcard:KCARD,rmap:RMAP})[step].show(FIN.trip());return paint()}if(step==='draw'){DRAW.show({pics:S.stops.slice(0,3).map(stampPic)});return paint()}S.opened=true;if(step==='start'){showRoute();return paint()}
 if(step==='q')return tm=setTimeout(()=>{QUIZ.open(qk,look||lookKeyOf(g),ri,pal,own&&own.k===qk?own.d:null);if(qa_!=null){const a=qa_;qa_=null;QUIZ.play(a)}},60),paint();if(step==='pic'||step==='feel')return see(),paint();if(step==='zero')return zero(),paint();if(step==='snd'){S.run={start:{n:15,ok:true,v:{hp:5,sta:8,luck:2}}};openChapter();return paint()}
  const last=step==='end'||step==='fin'||step==='out',n=last?S.stops.length:c.after;for(let i=0;i<n;i++){const t=S.stops[i];t.done=true;t.result='已完成';S.trace++}S.si=n;S.ci=last?S.route.length-1:S.stops[c.after-1].ci;Object.assign(ST(),{hp:4,sta:4,luck:3});if(step==='out'){S.t0=Date.now()-52*6e4;S.stops.forEach((q,i)=>q.at='2'+(i>4?1:0)+':'+String(i>4?(i-5)*9+4:i*11+9).padStart(2,'0'));ST().items=['cake','charm','ticket'].map(id=>({id}));S.clues=[{t:c.clue||'线索'}]}S._legs={};[1,2].forEach(i=>{S._legs[i]={got:1,done:1}});S.run={start:{n:12,ok:true,v:{hp:3,sta:6,luck:3}}};

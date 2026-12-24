@@ -1,15 +1,11 @@
-/* 星尘。进：票从左下角碎成星尘，被一股风带成一条星河，再收拢成故事的第一行字；最后一格就是故事页的底和那行字。
+/* 星尘。进：票从左下角碎成星尘，被一股风带成一条星河，再收拢成阿蓬脚边的那颗骰子；最后一格就是掷骰的那块地。
    出：护照一合上就碎，星尘直接落成票夹里那张盖过章的票，散和聚叠着走，中间不停。【F5b】 */
-/* 故事页打开时的样子，星尘和末世都接到它上面：底用故事页自己的 World 画一帧，字用故事页自己的排版量。
-   → {bg 一屏大的底, el 第一行字（真的 DOM，默认看不见）, cs 每个字 {c,x,y,w,h}（y 是基线）, font, px 字号, light} */
+/* 落点，星尘和末世都接到它上面：底是掷骰的那块地（c.dock.cv，每帧在动），字是这条线的名字，量好每个字的位置。故事里的话一句都不先露。
+   → {bg 一屏大的底, el 那行字（真的 DOM，只用来量，一直看不见）, cs 每个字 {c,x,y,w,h}（y 是基线）, font, px 字号, light} */
 MORPH.page = async (root, c) => {
-  const W = c.W, H = c.H, D = Math.min(2, 1365 / H), ch = (S.route && S.route[0]) || S.g.chapters[0], b = (ch.blocks || []).find(q => (q.k === 'text' || q.k === 'optional') && String(q.text).trim()), txt = b ? String(b.text).split(/\n+/).map(t => t.trim()).filter(Boolean)[0] : S.g.name;
-  const w = new World(h('canvas'), S.fam, {img: ch.img || S.g.cover, mode: 'read', chapter: 0}), bg = h('canvas', {width: Math.round(W * D), height: Math.round(H * D)}), x = bg.getContext('2d'), light = !!(PAL_LIGHT[S.fam] || {})[S.pal];
-  /* 不要流星、不打闪：先画一次把天气建好，再画打开那一刻的 */
-  w.nextShoot = 1e9; w.dt = .001; w.t = 0; w.draw(); w.flashAt = w.glowAt = 1e9; w.t = performance.now() / 1000 + 3; w.draw(); x.drawImage(w.cv, 0, 0, bg.width, bg.height);
-  if (S.fam === 'stardust') { const r = rng(13), kx = W / 390, ky = H / 844; x.setTransform(D * kx, 0, 0, D * ky, 0, 0); for (let i = 0; i < 14; i++) { const z = .2 + r() * .8, X = r() * 390, Y = r() * 844; r(); r(); r(); r(); const s = dotSprite(.7 + z * 1.9, light ? '70,72,96' : '255,248,232'), a = s.width / 2; x.globalAlpha = .35 + z * .5; x.drawImage(s, X - a / 2, Y - a / 2, a, a); } x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; }
-  const ln = h('p', {class: 'ln'}); if (b && b.who) ln.append(h('span', {class: 'who', text: b.who})); const tn = document.createTextNode(txt); ln.append(tn);
-  const el = h('div', {class: 'mo-pg', 'aria-hidden': 'true'}, h('div', {class: 'rd'}, h('div', {class: 'rd__in'}, h('div', {class: 'chh'}, h('div', {class: 'chh__k', text: '第' + chapterNo(0) + '章 · ' + S.g.name}), h('div', {class: 'chh__t', text: ch.name})), h('div', {class: 'grp'}, ln)))); root.append(el);
+  const W = c.W, H = c.H, D = Math.min(2, 1365 / H), txt = S.g.name, bg = c.dock.cv, light = !!(PAL_LIGHT[S.fam] || {})[S.pal];
+  const ln = h('p', {class: 'ln'}), tn = document.createTextNode(txt); ln.append(tn); ln.style.textAlign = 'center';
+  const el = h('div', {class: 'mo-pg', 'aria-hidden': 'true'}, h('div', {class: 'rd'}, h('div', {class: 'rd__in'}, h('div', {class: 'chh'}, h('div', {class: 'chh__t', text: S.g.name})), h('div', {class: 'grp'}, ln)))); root.append(el);
   const cs = getComputedStyle(ln), font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; try { await document.fonts.load(font, txt); await document.fonts.load('28px Rub', txt); } catch (_) {}
   /* 只取排出来的第一行；同一段后面的行和页上别的东西一起出来 */
   const P0 = ph().getBoundingClientRect(), z = P0.width / ph().offsetWidth, g = document.createRange(), m = h('canvas').getContext('2d'), out = []; m.font = font; const fm = m.measureText('国'), as = fm.fontBoundingBoxAscent / (fm.fontBoundingBoxAscent + fm.fontBoundingBoxDescent); let top = null, n = 0;
@@ -17,7 +13,7 @@ MORPH.page = async (root, c) => {
   if (n < txt.length) { const rest = tn.splitText(n), s = h('span', {class: 'rest'}); rest.replaceWith(s); s.append(rest); }
   /* 星尘的故事页，靠下的行本来就淡一点、低一点（矮屏才碰得到） */
   if (S.fam === 'stardust' && out.length) { const mid = top + out[0].h / 2, t = clamp((mid - H * .56) / (H * .36), 0, 1); if (t > 0) { ln.style.transform = `translate3d(0,${(t * 34).toFixed(1)}px,0) scale(${(1 - t * .1).toFixed(3)})`; el.style.setProperty('--o', 1 - t * t); el._o = 1 - t * t; out.forEach(q => { q.y += t * 34; }); } }
-  el.style.opacity = 0; return {bg, el, cs: out, font, px: parseFloat(cs.fontSize), color: cs.color, light, D, show(v) { el.style.opacity = (v * (el._o || 1)).toFixed(3); }};
+  el.style.opacity = 0; return {bg, el, cs: out, font, px: parseFloat(cs.fontSize), color: cs.color, light, D};
 };
 MORPH.of.stardust = {ms: 2900, hold: .5,
   /* 票切成小格，每格一颗星；src 是另一张图（护照），格子一一对应 */
@@ -37,18 +33,20 @@ MORPH.of.stardust = {ms: 2900, hold: .5,
     const {seg, mix, E} = FIN, W = c.W, H = c.H, pg = await MORPH.page(root, c), m = await this.grid(root, T, c, false, w), {x, D, P, k, Z, r} = m; root.insertBefore(m.cv, pg.el);
     /* 字的落点：把那行字放大描一遍，挑出有墨的点 */
     const Q = 4, x0 = Math.min(...pg.cs.map(q => q.x)), x1 = Math.max(...pg.cs.map(q => q.x + q.w)), y0 = pg.cs[0].y - pg.px * 1.1, tw = x1 - x0, tc = h('canvas', {width: Math.ceil(tw * Q) + 8, height: Math.ceil(pg.px * 1.6 * Q)}), y = tc.getContext('2d', {willReadFrequently: true}); y.scale(Q, Q); y.font = pg.font; pg.cs.forEach(q => y.fillText(q.c, q.x - x0, q.y - y0)); const im = y.getImageData(0, 0, tc.width, tc.height).data, ink = []; for (let b = 1; b < tc.height; b += 3) for (let a = 1; a < tc.width; a += 3) if (im[(b * tc.width + a) * 4 + 3] > 110) ink.push([x0 + a / Q, y0 + b / Q]);
+    /* 收拢的地方是那颗骰子：先成它的边，再填满，散开就是真的那颗 */
+    const di = c.dock.die || {x: W / 2, y: H * .62, r: 40}; { ink.length = 0; const V = Array.from({length: 6}, (_, i) => { const a = i / 6 * 6.2832 - 1.5708; return [di.x + Math.cos(a) * di.r, di.y + Math.sin(a) * di.r]; }), T3 = [[0, -.44], [.6, .36], [-.6, .36]].map(q => [di.x + q[0] * di.r, di.y + q[1] * di.r]), L = (a, b, n) => { for (let i = 0; i < n; i++) { const t = i / n; ink.push([mix(a[0], b[0], t) + (r() - .5) * 1.6, mix(a[1], b[1], t) + (r() - .5) * 1.6]); } }; V.forEach((v, i) => L(v, V[(i + 1) % 6], 90)); T3.forEach((v, i) => { L(v, T3[(i + 1) % 3], 70); }); [[0, 0], [1, 1], [2, 1], [3, 1], [3, 2], [4, 2], [5, 2], [1, 0], [5, 0]].forEach(([a, b]) => L(V[a], T3[b], 30)); }
     for (let i = ink.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [ink[i], ink[j]] = [ink[j], ink[i]]; }
     /* 星河：从左下弯到右上。一半的星尘进星河，其余在路上熄掉 */
     const mid = s => H * (.80 - .56 * s) + Math.sin(s * 6.0 + .6) * H * .045, live = P.filter(p => p.n < .6), far = P.filter(p => p.n >= .6), nt = Math.min(ink.length, Math.round(live.length * .86));
     P.forEach(p => { const s = p.q = clamp(p.f * .8 + r() * .5 - .12, -.08, 1.08), wd = H * (.04 + .105 * Math.sin(clamp(s, 0, 1) * Math.PI)) * (r() < .25 ? 2.4 : 1); p.s0 = s; p.o = p.g * wd; p.s = p.f * .62 + r() * r() * .12; p.sz = .9 + p.z * p.z * 2.1; p.big = 0; p.cx = (r() - .3) * 120; p.cy = -40 - r() * 130; });
-    live.forEach((p, i) => { p.t = i < nt ? ink[i % ink.length] : null; p.late = p.t ? (p.t[0] - x0) / Math.max(1, tw) * .42 + r() * .2 : 0; p.sw = (r() - .5) * 190; if (!p.t || r() < .06) p.big = 1; });
+    live.forEach((p, i) => { p.t = i < nt ? ink[i % ink.length] : null; p.late = p.t ? (p.t[0] - di.x + di.r) / (2 * di.r) * .42 + r() * .2 : 0; p.sw = (r() - .5) * 190; if (!p.t || r() < .06) p.big = 1; });
     /* 星河里的雾光：和星尘同色，提前糊好 */
     const hz = (() => { const n = 6, a = h('canvas', {width: Math.ceil(W / n), height: Math.ceil(H / n)}), q = a.getContext('2d'); P.forEach((p, i) => { if (i % 4) return; const X = p.s0 * W / n, Y = (mid(p.s0) + p.o * .5) / n, R = 7 + p.z * 8, g = q.createRadialGradient(X, Y, 0, X, Y, R), cc = p.col.slice(4, -1); g.addColorStop(0, `rgba(${cc},${m.light ? .1 : .13})`); g.addColorStop(1, `rgba(${cc},0)`); q.fillStyle = g; q.fillRect(X - R, Y - R, R * 2, R * 2); }); /* 缩小再放大两回，边就化开了 */ const b = h('canvas', {width: 13, height: 28}), y = b.getContext('2d'), o = h('canvas', {width: a.width, height: a.height}), e = o.getContext('2d'); y.imageSmoothingQuality = e.imageSmoothingQuality = 'high'; y.drawImage(a, 0, 0, 13, 28); e.drawImage(b, 0, 0, o.width, o.height); e.globalAlpha = .35; e.drawImage(a, 0, 0); return o; })();
     const txt = w.card.querySelector('.wlt-ct') || h('i'); let dr = 0, l = 0;
     return {frame(u) {
-      txt.style.opacity = 1 - seg(u, 0, .1); w.card.style.opacity = u > .03 ? 0 : 1; pg.show(seg(u, .85, .95, E.io)); x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, W, H); if (u <= .03) return; x._f = '';
+      txt.style.opacity = 1 - seg(u, 0, .1); w.card.style.opacity = u > .03 ? 0 : 1; if (u < .84) c.dock.show(0); else c.dock.show(1); x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, W, H); if (u <= .03) return; x._f = '';
       const v = seg(u, .03, .5), base = seg(u, .1, .46, E.io), ga = seg(u, .5, .93), tm = dr + u * 1.6; if (base > 0) { x.globalAlpha = base; x.drawImage(pg.bg, 0, 0, W, H); }
-      const hv = seg(v, .3, 1, E.io), hg = seg(ga, .05, .75, E.io); if (hv > 0 && hg < 1) { x.globalAlpha = hv * (1 - hg) * (m.light ? .2 : .3); const ky = mix(1, .25, hg), cy = mix(H * .52, pg.cs[0].y, hg); x.drawImage(hz, Math.sin(tm * .7) * 6 - 8, cy - H * .52 * ky, W + 16, H * ky); }
+      const hv = seg(v, .3, 1, E.io), hg = seg(ga, .05, .75, E.io); if (hv > 0 && hg < 1) { x.globalAlpha = hv * (1 - hg) * (m.light ? .2 : .3); const ky = mix(1, .25, hg), cy = mix(H * .52, di.y, hg); x.drawImage(hz, Math.sin(tm * .7) * 6 - 8, cy - H * .52 * ky, W + 16, H * ky); }
       x.globalAlpha = 1; if (v < .8) m.tiles(m.face, k.x, k.y, k.w, k.h, k.r, p => v < p.s);
       if (ga >= 1 && u >= 1) return;
       const fade = 1 - seg(u, .87, .96), sd = tm * .022;

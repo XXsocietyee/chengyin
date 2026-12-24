@@ -14,7 +14,7 @@ const WRAP = (() => {
   return Object.assign((t, per) => lines(t, per).join('\n'), {lines, len, SAY: 13});
 })();
 /* 左上角的返回：和故事页同一个，一直在最上面，场景怎么推近、怎么震都不带着它。点了回到故事，不是退出主题 */
-const BACK = fn => { const t = SCR && SCR.querySelector('.tophd__t'), e = h('div', {class: 'tophd dz-back'}, circleBtn('back', () => { vibrate(8); fn(); }, '返回故事'), h('div', {class: 'tophd__t', text: t ? t.textContent : ''})); document.querySelectorAll('.dz-back').forEach(q => q.remove()); ph().insertBefore(e, $('.sb', ph())); ph().classList.add('dz-bk'); return () => { if (!e.isConnected) return; e.remove(); if (!document.querySelector('.dz-back')) ph().classList.remove('dz-bk'); }; };
+const BACK = (fn, label) => { const t = SCR && SCR.querySelector('.tophd__t'), e = h('div', {class: 'tophd dz-back'}, circleBtn('back', () => { vibrate(8); fn(); }, label || '返回故事'), h('div', {class: 'tophd__t', text: t ? t.textContent : ''})); document.querySelectorAll('.dz-back').forEach(q => q.remove()); ph().insertBefore(e, $('.sb', ph())); ph().classList.add('dz-bk'); return () => { if (!e.isConnected) return; e.remove(); if (!document.querySelector('.dz-back')) ph().classList.remove('dz-bk'); }; };
 /* 掷骰这一场：你和阿蓬的较量。它那颗已经掷好，亮在脚边；你把自己的拎起来扔出去，够到它就赢。【较量组】
    DICE.open({need, say, bonus:[{k:'hp'|'pic'|'side', src, n}], from:矩形, first:是不是开局, end:是不是结尾}) → Promise<{n,total,ok,re}>
    外面靠这些：DICE.cur.st（in / wait / roll / sum / show / ask / done）、DICE.cur.cast()、DICE.force。 */
@@ -44,7 +44,7 @@ const DICE = (() => {
   };
   /* 阿蓬的短句（草稿，发布者填的 say 优先） */
   const SAY = {fool: n => '才 ' + n + '？', end: '这回，我可不让你。', edge: '别停那儿！', wait: '等等……', ask: '认输？', re: '还来？'};
-  let cur = null;
+  let cur = null; const LATE = 6000;   // 骰子最多等这么久
 
   PLAY3.GAMES.push({k: 'fate', n: '掷骰', run: (X, g, ui) => ui.fate(X, g)});
 
@@ -66,20 +66,39 @@ const DICE = (() => {
       const leg = {o: null, word: '\u2003', carry: null, m: 0, m0: 1, got: 1, done: 0, arrived: true, play: 'fate', i: 0, mark: 1, st: {}};
       const g3 = PLAY3.mount(pm, a, {leg: () => leg, start() {}, take() {}, done() {}, ballBack() {}, on: () => el.isConnected, say() {}, head: hd => { const w = bub.offsetWidth, x = clamp(hd.x + 18, w / 2 + 14, pm.offsetWidth - w / 2 - 14); bub.style.transform = `translate(${x - w / 2}px,${Math.max(112, hd.y - bub.offsetHeight - 12)}px)`; bub.style.setProperty('--t', clamp(hd.x - x, -w / 2 + 22, w / 2 - 22) + 'px'); }});
       const wipe = () => { clearTimeout(bt); g3 && g3.off(); me.die && me.die.free(); me.rival && me.rival.free(); PET.actors.delete(a); el.remove(); };
-      const close = r => { if (me.shut) return; me.shut = 1; unback(); say(''); el.classList.add('out'); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); setTimeout(wipe, 460); SFX.play('whoosh', {v: .7}); if (cur === me) cur = null; res(r); };
+      /* o.stay：交出去以后自己最后那一格先留着，等下一步露面了再撤（STEPS 管），中间不露底 */
+      const close = r => { if (me.shut) return; me.shut = 1; unback(); say(''); if (o.stay && r && !me.cut) { el.classList.add('stay'); if (cur === me) cur = null; res({r, off: () => { me.cut = 1; el.classList.add('out'); setTimeout(wipe, 520); }}); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); return; } el.classList.add('out'); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); setTimeout(wipe, 460); SFX.play('whoosh', {v: .7}); if (cur === me) cur = null; res(r); };
       const drop0 = () => { unback(); wipe(); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); cur = null; };   // 半路换一局：不给结果，直接收掉
-      const unback = BACK(() => me.back()), me = cur = {kill: drop0, el, a, g3, say, close, o, st: 'in', foot, row, act,
+      const unback = BACK(() => me.back(), o.first ? '返回票夹' : ''), me = cur = {kill: drop0, el, a, g3, say, close, o, st: 'in', foot, row, act,
         /* 还没掷：回到故事，小骰子还在原来的地方，点了接着掷。掷出去了、点数定了：照算 */
         back() { if (me.shut) return; const r = me.got || null; me.cut = 1; me.st = 'done'; act.replaceChildren(); if (r && o.settle) o.settle(r); me.fly ? me.fly(r) : close(r); }};
+      if (!g3 && o.first) return bare();
       if (!g3) { const n = roll(), lucky = !o.first && n < 20 && n <= ST().luck, t = lucky || n === 20 ? n : n + (o.bonus || []).reduce((s, b) => s + b.n, 0); close({n, total: t, ok: lucky || n === 20 || t >= N, re: 0, lucky}); return; }   // 没有 WebGL 时直接给结果，故事照走
-      requestAnimationFrame(() => el.classList.add('on'));
+      if (o.wait) el.classList.add('dz-dock', 'on'); else requestAnimationFrame(() => el.classList.add('on'));
       const leadPx = Math.max(20, Math.min(34, Math.floor((pm.offsetWidth - 48) / Math.max(1, ...String(o.lead || '').split('\n').map(l => [...l].length)))));
-      const lead = o.lead ? h('p', {class: 'dz__lead', 'aria-label': o.lead.replace(/\n/g, '，')}, ...WRAP.lines(o.lead, (pm.offsetWidth - 48) / leadPx).filter(Boolean).map((l, j) => h('span', {'aria-hidden': 'true'}, ...[...l].map((t, i) => { const e = h('i', {text: t}); e.style.setProperty('--i', i + j * 5); return e; })))) : null; if (lead) { lead.style.fontSize = leadPx + 'px'; pm.append(lead); }
+      const lead = o.lead ? h('p', {class: 'dz__lead', 'aria-label': o.lead.replace(/\n/g, '，')}, ...WRAP.lines(o.lead, (pm.offsetWidth - 48) / leadPx).filter(Boolean).map((l, j) => h('span', {'aria-hidden': 'true'}, ...[...l].map((t, i) => { const e = h('i', {text: t}); e.style.setProperty('--i', i + j * 5); return e; })))) : null; if (lead) { lead.style.fontSize = leadPx + 'px'; if (o.wait) o.wait.then(() => el.isConnected && me.st === 'in' && pm.append(lead)); else pm.append(lead); }
       const ord = {hp: 0, pic: 1, clue: 2, side: 3}, bon = (o.bonus || []).slice().sort((a, b) => (ord[a.k] ?? 1) - (ord[b.k] ?? 1)).map(b => { const e = h('span', {class: 'dz__b is-' + b.k, 'aria-label': b.t || ''}), t = b.k === 'clue' && (RUN.R().clue || ''); if (t) e.append(h('span', {class: 'dz__slip'}, h('i', {text: WRAP(t, 7.4)}))); else if (b.src) e.append(h('img', {src: b.src, alt: ''})); else e.innerHTML = STAT_IC.hp; if (b.n > 1) e.append(h('b', {text: '+' + b.n})); b.el = e; return b; }), plus = bon.reduce((s, b) => s + b.n, 0);
       row.append(...bon.map(b => b.el)); if (bon.length > 8) row.classList.add('many');
       const btn = (t, fn, c) => h('button', {class: 'dz__btn ' + (c || ''), text: t, onclick: e => { e.stopPropagation(); vibrate(8); fn(); }});
       const ui = {ask() {}, pips() {}, bar() {}, btn() {}, hold() {}, finder() {}, flash() {}, end() {}, fate(X, g) { me.X = X; me.g = g; fate(X, g); }};
       setTimeout(() => el.isConnected && g3.play('fate', 0, ui), 60);
+
+      /* 平面骰子：三维的那颗拿不到时用。点一下，原地翻几圈，停在一个数上 */
+      function flat(host, at, begin, end) {
+        begin(); me.st = 'wait'; say(o.say, 0); const p = at(), b = h('button', {class: 'dz__dot dz__flat', 'aria-label': '掷'}); b.innerHTML = D20; const pose = (y, s, r) => { b.style.transform = `translate(${p.x - 70}px,${p.y - 70 + y}px) scale(${s}) rotate(${r}deg)`; }; pose(0, .94, 0); host.append(b); if (!still()) b.animate([{opacity: 0, translate: '0 -60px'}, {opacity: 1, translate: '0 0'}], {duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)'});
+        me.cast = () => { if (me.st !== 'wait') return; me.st = 'roll'; b.disabled = true; say(''); vibrate(10); SFX.play('whoosh', {v: .8}); lead && lead.classList.add('bye'); const n = roll(), r = me.got = {n, total: n, ok: n >= N, re: 0, lucky: false}, T = still() ? 1 : 1100, t0 = now(), num = h('b'); b.append(num);
+          const f = () => { if (!el.isConnected || me.cut) return; const u = Math.min(1, (now() - t0) / T), k = 1 - Math.pow(1 - u, 3); num.textContent = String(u < 1 ? 1 + Math.floor(k * 61) % 20 : n); num.style.transform = `rotate(${-(k * 1080)}deg)`; pose(-Math.abs(Math.sin(k * Math.PI * 2)) * 60 * (1 - k), .94, k * 1080); if (u < 1) return requestAnimationFrame(f); me.st = 'done'; SFX.cue('slam'); vibrate(26); b.classList.add('done'); setTimeout(() => { if (el.isConnected && !me.cut) end(r); }, still() ? 200 : 800); }; f(); };
+        b.addEventListener('click', e => { e.stopPropagation(); me.cast(); }); me.die0 = {pose, p};
+      }
+      /* 连三维都没有：同一块地上，阿蓬和骰子都画成平的，后面收纸条、分点还是原来那几屏 */
+      function bare() {
+        const W = pm.offsetWidth, H = pm.offsetHeight, y0 = H * .62, dot = {x: W / 2, y: y0 + 50, r: 66}, cv = a.cv; cv.className = 'dz__bare'; cv.style.cssText = `width:200px;left:${W / 2 - 130}px;top:${H * .4 - 90}px`; pm.prepend(cv); host0(); el.classList.add('dz-dock', 'on'); a.set('idle');
+        const later = (ms, fn) => setTimeout(() => el.isConnected && !me.cut && fn(), still() ? Math.min(ms, 120) : ms), tween = (ms, f, done) => { const t0 = now(), k = () => { if (!el.isConnected || me.cut) return; const u = still() ? 1 : Math.min(1, (now() - t0) / ms); f(u); u < 1 ? requestAnimationFrame(k) : done && done(); }; k(); }, no = () => 0, X = new Proxy({}, {get: () => no});
+        const btn = (t, fn, c) => h('button', {class: 'dz__btn ' + (c || ''), text: t, onclick: e => { e.stopPropagation(); vibrate(8); fn(); }}), K = {at: () => dot, pos: {x: 0, y: 0, z: 0}, r: 2};
+        const x = {bare: 1, X, K, rival: null, turn: no, HOME: [0, 0], local: () => [10, 0], ground: () => [0, 0], say, act, row, foot, pm, el, btn, later, tween, lob: (e, x, y, ms, s, done) => done(), cam: no, raw: (k, ms) => a.set(k, ms), view: no, heat: no, foe: no, close: () => close(me.r), me, still};
+        (o.wait || Promise.resolve()).then(() => later(400, () => { const l = o.lead ? h('p', {class: 'dz__lead', text: WRAP(o.lead, 9)}) : null; if (l) { l.style.cssText = 'font-size:32px;white-space:pre'; pm.append(l); } bub.style.transform = `translate(${W / 2 - 60}px,${H * .4 - 150}px)`; flat(pm, () => dot, no, r => { l && l.remove(); me.r = r; o.after(r, x); }); }));
+      }
+      function host0() { const K = STAGE.ink && STAGE.ink(); if (K) Object.entries(K).forEach(([k, v]) => pm.style.setProperty('--' + k, v)); }
 
       function fate(X, g) {
         const hz = X.hz(), D = X.dist(X.Y(.93), hz), F = X.dist(X.Y(.40), hz), px = (n, d) => n * d / X.f();
@@ -99,7 +118,7 @@ const DICE = (() => {
         const EDGE = 26, BRING = 360; let bring = null, landed = 0;
         const keep = (z, x) => { if (!landed) return x; const [d, l] = local(K.pos), g = d - (z < 0 ? z : Math.max(z, cz)), f = X.f(), m = X.W() / 2 - EDGE - DIE._.RAD * f / g; return clamp(x, l - m * g / f, l + m * g / f); };
         /* ---------- 两颗骰子 ---------- */
-        const K = me.die = DIE.make(X, {D, hidden: !!o.from, heat: 0, luck: o.first ? 0 : ST().luck}), RX = .25, Rd = F - 5, rx = X.W() * Rd / X.f() * RX, rival = me.rival = DIE.rest ? DIE.rest(X, {n: N, d: Rd, x: rx, scale: 1.34}) : null;
+        const K = me.die = DIE.make(X, {D, hidden: !!o.from || !!o.late, heat: 0, luck: o.first ? 0 : ST().luck}), RX = .25, Rd = F - 5, rx = X.W() * Rd / X.f() * RX, rival = me.rival = DIE.rest ? DIE.rest(X, {n: N, d: Rd, x: rx, scale: 1.34}) : null;
         let hk = .1, ht = .1, rk = 0, rq = kind === 'end' ? 0 : .8, rt = 0; const heat = v => { ht = v; }, foe = v => { rq = v; };
 
         /* ---------- 阿蓬：看着、护着、不敢看。站位用 d（多远）和 x，身子用 sq（拔高、缩）和 ln（歪） ---------- */
@@ -132,10 +151,12 @@ const DICE = (() => {
 
         /* ---------- 进场：开局轻快；路上从故事里飞过来；结尾它先一屁股坐下来，把自己那颗震亮 ---------- */
         if (kind === 'end' && !still()) { later(330, () => { vibrate(45); SFX.play('knock', {v: .6}); X.puff(X.pos[0], X.pos[1], 7); X.squash(-9); rival && rival.hop && rival.hop(12); foe(1); later(420, () => foe(.8)); }); } else foe(.8);
-        if (o.from) later(kind === 'end' ? 420 : 0, () => arrive(o.from)); else later(BEAT.ready[kind], ready);
+        if (o.from) later(kind === 'end' ? 420 : 0, () => arrive(o.from)); else if (o.wait) land0(); else later(BEAT.ready[kind], ready);
         const dot = () => { const d = h('i', {class: 'dz__dot'}); d.innerHTML = D20; pm.append(d); return d; };
         function arrive(r) { const c = X.proj(K.home[0], K.r, K.home[1]), d = dot(), s = Math.max(.1, r.w / 140), x0 = r.x + r.w / 2, y0 = r.y + r.w / 2; pose.eye = () => d._x || x0;
           tween(BEAT.fly, u => { const e = u * u * (3 - 2 * u), x = d._x = x0 + (c.x - x0) * e, y = y0 + (c.y - y0) * e - Math.sin(u * Math.PI) * 74, z = s + (1 - s) * u * u; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${u * u * 380}deg)`; }, () => { d.remove(); if (!X.toy) return; K.show(); SFX.play('die', {v: .9}); SFX.play('knock', {v: .4}); vibrate(kind === 'end' ? 26 : 12); flinch(kind === 'end' ? 1 : .6); later(BEAT.ready[kind], ready); }); }
+        /* 从进场接过来：画面露出来以后才开始。骰子还没到，就在这块地上等它，阿蓬照样喘气；到了从手边落下来。等不到，用平面的那颗接着掷 */
+        async function land0() { me.late = !!o.late; if (o.late && rival && rival.body) rival.body.m.visible = rival.body.gr.visible = false; await o.wait; if (!o.late) return later(BEAT.ready[kind], ready); const ok = await Promise.race([o.late.then(() => 1), new Promise(r => setTimeout(r, LATE))]); if (!el.isConnected || me.cut) return; me.late = false; if (!ok) return flat(pm, () => K.at ? K.at() : {x: 195, y: 560, r: 66}, () => { me.flat = 1; foe(.8); }, r => out(r)); K.vis(1); K.show(); if (rival && rival.body) { rival.body.m.visible = rival.body.gr.visible = true; rival.hop && rival.hop(6); } SFX.play('die', {v: .9}); vibrate(12); flinch(.6); later(BEAT.ready[kind], ready); }
         let cue = null; const arrow = () => { cue = X.cue('up', () => X.toy && !held && me.st === 'wait' ? X.V(K.pos.x, K.pos.y + 2.6, K.pos.z) : null); };
         function ready() { if (me.st !== 'in') return; me.st = 'wait'; rush = 0; taunt = now() + 2000; say(kind === 'end' ? o.sayEnd || SAY.end : o.say, 0); raw('talk', 1300); arrow(); if (!o.first) turn(ST().luck, 460); act.replaceChildren(btn('掷', () => cast(), 'sr')); }
 
@@ -209,7 +230,7 @@ const DICE = (() => {
         /* ---------- 交还给故事：路上那颗再飞回它原来那个字后面 ---------- */
         function out(r) {
           const ctx = {X, K, rival, turn, rx, Rd, clear, local, ground: (d, sx) => [c0[0] + A[0] * d + R[0] * sx, c0[1] + A[1] * d + R[1] * sx], say, act, row, foot, pm, el, btn, later, tween, lob, cam, pose, step, raw, view, home, heat, foe, kind, HOME, F, D, close: () => close(r), a, me, still};
-          if (o.after) { calm(); me.free = 0; me.still = 1; return o.after(r, ctx); }
+          if (o.after) { if (!me.flat) calm(); me.free = 0; me.still = 1; return o.after(r, ctx); }
           if (kind !== 'mid' || !o.from || !K.at || still()) return close(r);
           fly(r);
         }

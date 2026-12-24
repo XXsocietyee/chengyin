@@ -62,7 +62,7 @@ over(dc,min(1.,g1*1.25)*da);A.a*=rise;gl_FragColor=A;}`;
   /* 顶栏的字压在亮天上看不清：头顶那一条往反方向压一点，正好压到看得清为止 */
   /* 下面那几行字：末世黄、红、蓝三种天色偏亮，字背后压一层暗，压到小字也有 4.5 倍。小程序 run-open/engine/tone.js 是同一张表 */
   const LOW = {survival: {yellow: .28, red: .1, blue: .08}};
-  function shade(host, K) { host.style.setProperty('--low', (LOW[look()] || {})[pal()] || 0); const c = shot(24, 52), top = avg(c, .055, .125), il = lum(K.ink), to = il > .4 ? [0, 0, 0] : [255, 255, 255]; let a = 0; while (a < .6 && con(il, lum(mix(top, to, a))) < 4.8) a += .02; const w = SCR && SCR.querySelector('canvas.world'); if (SCR) SCR.querySelectorAll('.st-shade').forEach(e => e.remove()); if (a && w) { const e = h('i', {class: 'st-shade'}); e.style.backgroundImage = `linear-gradient(rgba(${to},${a.toFixed(2)}) 96px,rgba(${to},0) 190px)`; w.after(e); requestAnimationFrame(() => e.classList.add('on')); } ph().classList.toggle('dz-key', a > 0); }
+  let TOP = null; function shade(host, K) { host.style.setProperty('--low', (LOW[look()] || {})[pal()] || 0); const c = shot(24, 52), top = avg(c, .055, .125), il = lum(K.ink), to = il > .4 ? [0, 0, 0] : [255, 255, 255]; let a = 0; while (a < .6 && con(il, lum(mix(top, to, a))) < 4.8) a += .02; TOP = a ? {to, a: a.toFixed(2)} : null; const w = SCR && SCR.querySelector('canvas.world'); if (SCR) SCR.querySelectorAll('.st-shade').forEach(e => e.remove()); if (a && w) { const e = h('i', {class: 'st-shade'}); e.style.backgroundImage = `linear-gradient(rgba(${to},${a.toFixed(2)}) 96px,rgba(${to},0) 190px)`; w.after(e); requestAnimationFrame(() => e.classList.add('on')); } ph().classList.toggle('dz-key', a > 0); }
 
   /* 铺在地上的东西（我的地面、别人打在地上的光）到了远处一律融进背景：按屏幕上离地平线多少像素算，所以多亮都没有硬边 */
   const MELT = 170, fwd = T3 && new T3.Vector3();
@@ -137,5 +137,5 @@ over(dc,min(1.,g1*1.25)*da);A.a*=rise;gl_FragColor=A;}`;
     const p = scr.querySelector('.walkpill'); let y0 = rd.scrollTop, t = 0; rd.addEventListener('scroll', () => { const y = rd.scrollTop, d = y - y0; y0 = y; if (!p) return; clearTimeout(t); if (d > 0) p.classList.add('min'); t = setTimeout(() => p.isConnected && p.classList.remove('min'), 900); }, {passive: true});
     return r; };
   addEventListener('resize', () => edges());
-  return {edges, tip, skin, shot, get g3() { return G3; }, get X() { return X; }, MS};
+  return {edges, tip, skin, shot, get top() { return TOP; }, ink: () => skin(PLAY3.groundOf ? PLAY3.groundOf() : 'paper').G.ink, get g3() { return G3; }, get X() { return X; }, MS};
 })();

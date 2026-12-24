@@ -336,9 +336,15 @@ body.tw{background:#101012}
 .phone.reduced .scr .rd{transition:none}
 /* 返回：在场景上面，推近、震动、变暗都碰不到它 */
 #ph>.dz-back{z-index:62}#ph.dz-bk .scr>.tophd{visibility:hidden!important}
-.dz-late{display:none!important}
 :is(.dz__pts,.dz__lead)::before{content:"";position:absolute;left:-24px;right:-24px;top:-90px;bottom:-140px;z-index:-1;pointer-events:none;background:linear-gradient(rgba(8,14,24,0),rgba(8,14,24,var(--low,0)) 90px)}.dz__pts{position:relative;isolation:isolate}.dz__lead{isolation:isolate}
 .dz__act{position:relative;z-index:1}
+/* 进场还没落地：掷骰那一屏已经在底下摆好，先不露面 */
+#ph.dz-pre>:is(.dz.walk,.dz-back){opacity:0!important;transition:none!important}#ph .dz.walk.dz-dock{opacity:1;transition:none}#ph .dz.walk.dz-dock.out{opacity:0;transition:opacity .5s linear}
+#ph>.dz-back{transition:opacity .3s}#ph .scr.dock{background:var(--bg);opacity:1!important}#ph .scr.dock.fade-out{animation:none!important;z-index:0}
+#ph .dz.stay :is(.dz__foot,.dz__lead,.pm__bub){opacity:0!important;pointer-events:none!important;transition:opacity .25s}#ph .dz.stay{pointer-events:none!important}
+/* 平面骰子 */
+.dz__flat{padding:0;border:0;background:none;pointer-events:auto!important;cursor:pointer;-webkit-tap-highlight-color:transparent}.dz__flat b{position:absolute;inset:0;display:grid;place-items:center;font:800 40px/1 var(--ui);color:#fff}.dz__flat:focus-visible{outline:2px solid var(--acc);outline-offset:6px;border-radius:30px}
+.dz__bare{position:absolute;left:0;top:0;pointer-events:none}
 /* 进游戏、出游戏：公用层。【finale 组长】 */
 .fin-l{position:absolute;inset:0;z-index:80;overflow:hidden;color:var(--ink);opacity:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.fin-l.on{opacity:1}
 .fin-s{position:absolute;inset:0}
@@ -415,7 +421,7 @@ body.tw{background:#101012}
 .mo-c>*{position:absolute!important;left:0!important;top:0!important;margin:0!important;transform:none!important;opacity:1!important;visibility:inherit!important;box-shadow:none!important}
 .mo-f{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
 .mo-t{position:absolute!important;z-index:7;inset:0!important;overflow:hidden!important;pointer-events:none;background:none!important;opacity:0}
-.mo-cv{position:absolute;left:0;top:0;width:100%;height:100%}.mo-pg{position:absolute;inset:0;pointer-events:none}.mo-pg .chh,.mo-pg .who,.mo-pg .rest{visibility:hidden}.mo-pg .ln{transition:none!important}.mo-pg .rd{transition:none!important}
+.mo-dock{position:absolute;left:0;top:0;width:100%;height:100%}.mo-cv{position:absolute;left:0;top:0;width:100%;height:100%}.mo-pg{position:absolute;inset:0;pointer-events:none}.mo-pg .chh,.mo-pg .who,.mo-pg .rest{visibility:hidden}.mo-pg .ln{transition:none!important}.mo-pg .rd{transition:none!important}
 .mo-pg{transform-origin:0 0}
 /* 「城市」的变法全画在一块画布上，不用样式。morph-a */
 /* 票夹。【卡片手感】纯黑底；卡是画布画的 */

@@ -1,4 +1,4 @@
-/* 末世。进：天气从票的四边爬进来，票成了一块蒙住的玻璃，镜头贴上去，有人用手指写下故事的第一行字；镜头退开，雾散了，那行字就留在故事页上。
+/* 末世。进：天气从票的四边爬进来，票成了一块蒙住的玻璃，镜头贴上去，有人用手指写下这条线的名字；镜头退开，雾散了，阿蓬和骰子就在前面。
    出：护照一合上就蒙住，缩成票那么大，雾从中间散开，是盖过章的票。天气跟着配色：雪、雨、雷雨、雾、晴天的尘。【F5c】 */
 MORPH.of.survival = {ms: 3300, hold: .4,
   async make(root, T, c, done, wl) {
@@ -43,7 +43,7 @@ MORPH.of.survival = {ms: 3300, hold: .4,
     const pen = (y, v, gx) => { y.lineCap = y.lineJoin = 'round'; y.lineWidth = pg.px * .088 + gx * 2; y.strokeStyle = y.fillStyle; y.beginPath(); for (const d of segs) { if (d[4] > v) break; y.moveTo(d[0], d[1]); y.lineTo(d[2] + .01, d[3]); } y.stroke(); };
     const txt = w.card.querySelector('.wlt-ct') || h('i'); let dr = 0, l = 0;
     return {frame(u) {
-      txt.style.opacity = 1 - seg(u, .04, .14); w.card.style.opacity = u > .02 ? 0 : 1; pg.show(seg(u, .82, .92, E.io)); x.setTransform(D, 0, 0, D, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H); if (u <= .02) return;
+      txt.style.opacity = 1 - seg(u, .04, .14); w.card.style.opacity = u > .02 ? 0 : 1; x.setTransform(D, 0, 0, D, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, W, H); if (u <= .02) return;
       const mist = seg(u, .02, .3) * 1.25, zoom = seg(u, .14, .4, E.io), wr = seg(u, .5, .8), push = seg(u, .38, .54, E.io) * (1 - seg(u, .78, .97, E.io)), clear = seg(u, .8, .985), pic = 1 - seg(u, .3, .62), tm = dr + u * 2;
       const a = mix(k.x, 0, zoom), b = mix(k.y, 0, zoom), ww = mix(k.w, W, zoom), hh = mix(k.h, H, zoom);
       /* 镜头：跟着手走 */

@@ -6480,7 +6480,7 @@ function introCard(el, L) {
     h('div', {class: 'op2__t', text: S.g.name}),
     h('div', {class: 'op2__stats'}, h('div', {}, h('b', {text: km}), '公里'), h('div', {}, h('b', {text: mins}), '分钟'), h('div', {}, h('b', {text: S.stops.length}), '站'), h('div', {}, h('b', {text: games}), '个玩法')),
     h('div', {class: 'op2__chs'}, S.route.map((c, i) => h('div', {}, h('i', {text: chapterNo(i)}), h('span', {text: c.name}), h('em', {text: S.stops.filter(s => s.ci === i).length + ' 站'})))),
-    h('button', {class: 'op2__go', text: '进入第一章', onclick: () => { pop.classList.add('out'); setTimeout(() => chapterGate(0, () => openChapter()), 300); }}));
+    h('button', {class: 'op2__go', text: '进入第一章', onclick: () => { pop.classList.add('out'); setTimeout(() => chapterGate(0, () => STEPS.done('opening')), 300); }}));
   const w = h('div', {class: 'op2__popw'}, pop); el.append(w); setTimeout(() => w.classList.add('on'), 30);
 }
 /* chapter 2+: a short glide from where you are to the next stop */
@@ -7969,7 +7969,7 @@ openChapter = function () {
   inn.style.transform = `translateY(${dy.toFixed(1)}px)`;
   chh && chh.classList.add('cin-t');
   if (first) { first.style.opacity = 1; first.style.transform = 'none'; first.classList.add('cin-f'); }
-  let gone = false; const release = () => { if (gone) return; gone = true;
+  let gone = false; const release = () => { if (gone) return; gone = true; if (!S.g.xmas) STEPS.done('words');
     inn.classList.add('cin-go'); inn.style.transform = '';
     el.classList.add('cin-bg');
     hide.forEach((x, i) => setTimeout(() => x.classList.remove('cin-h'), 160 + Math.min(i, 8) * 40));

@@ -46,9 +46,7 @@ MORPH.of.cyber = (() => {
     B.forEach((e, i) => { const s = S[Math.min(i, S.length - 1)]; e.i = i; e.s = s; e.n = rd() < .42; e.P = [(tk.x + e.x + e.w / 2 - K.cx) * k, EYE - (tk.y + e.y + e.h / 2 - K.hz) * k, zt]; e.t0 = .17 + i / B.length * .37 + rd() * .05; e.du = .25 + rd() * .05; e.l0 = .02 + (1 - e.r / 10) * .1 + rd() * .06; e.ph = rd() * 6.3; e.q = Math.PI * 1.5 * (rd() < .5 ? 1 : -1 / 3); e.v = (rd() - .5) * 1.1; }); const rows = [...new Set(S.map(s => s.r))].sort((a, b) => b - a), used = {}; B.forEach(e => { (used[e.s.r] = used[e.s.r] || new Set()).add(e.s.x); });
     const left = S.slice(B.length), yz = z => K.hz + K.f * EYE / z, quad = s => { const a = s.z - BH / 2, b = s.z + BH / 2, q = (X, z) => [K.cx + X * K.f / z, yz(z)]; return [q(s.x - BW / 2, b), q(s.x + BW / 2, b), q(s.x + BW / 2, a), q(s.x - BW / 2, a)]; }, trace = p => { x.beginPath(); p.forEach((w, j) => j ? x.lineTo(...w) : x.moveTo(...w)); x.closePath(); }; B.forEach(e => { e.Q = quad(e.s); }); left.forEach(s => { s.Q = quad(s); s.t0 = .6 + (s.z - 40) / 20 * .14 + rd() * .06; }); const zf = Math.max(...S.map(s => s.z)) + BH / 2, yf = yz(zf);
     let ph = 0, l = 0, amp = 0;
-    const pg = MO.page(root, T, c).e;   /* 地铺好，故事页的标题和第一行亮起来，位置和故事页一样 */
     function frame(u) {
-      pg.style.opacity = (u < .8 ? 0 : u < .83 ? .5 : u < .85 ? .15 : seg(u, .85, .97, E.out2) * .8 + .2).toFixed(3); if (u >= 1) MO.land();
       const wob = amp * (u <= HOLD + 1e-6 ? 1 : 1 - seg(u, HOLD, HOLD + .12)), nw = ph + u * 5; txt.style.opacity = 1 - seg(u, 0, .1); w.card.style.opacity = u > .1 ? 0 : 1; L.clear(); if (u <= 0) return;
       const bg = seg(u, .12, .5); if (bg > 0) { x.fillStyle = ca(C.bg, bg); x.fillRect(0, 0, c.W + 1, c.H + 1); }
       /* 已经铺好的 */
@@ -61,7 +59,7 @@ MORPH.of.cyber = (() => {
       if (rest.length) { x.save(); x.beginPath(); rrect(x, tk.x, tk.y, tk.w, tk.h, tk.r); x.clip(); for (const e of rest) { const X = tk.x + e.x, Y = tk.y + e.y, li = seg(u, e.l0, e.l0 + .03) * (1 - .62 * seg(u, e.l0 + .03, e.l0 + .12)), on = li * (.8 + .2 * Math.sin(nw * 1.7 + e.ph)) + wob * .22 * Math.max(0, Math.sin(ph * 2.2 + e.ph)), n = e.n ? C.ac : C.ac2, g = gap * seg(u, e.l0, e.l0 + .06); if (u > .1) x.drawImage(face, e.x * L.D, e.y * L.D, e.w * L.D, e.h * L.D, X + g, Y + g, e.w - g * 2, e.h - g * 2); if (on > .01) { x.fillStyle = ca(mc(n, [255, 255, 255], .2), on * .42); x.fillRect(X + g, Y + g, e.w - g * 2, e.h - g * 2); x.strokeStyle = ca(mc(n, [255, 255, 255], .5), on * .95); x.lineWidth = 1.1; x.strokeRect(X + g + .5, Y + g + .5, e.w - g * 2 - 1, e.h - g * 2 - 1); } } x.restore(); }
       /* 正在飞的：远的先画 */
       fly.map(e => { const t = seg(u, e.t0, e.t0 + e.du), m = t * t * (1.7 - .7 * t), y = E.in2(t), hop = Math.sin(Math.PI * t), z = mix(e.P[2], e.s.z, m); return {e, t, z, P: [mix(e.P[0], e.s.x, m), mix(e.P[1], 0, y) + hop * 5.5 + wob * Math.sin(ph * 1.7 + e.ph) * .5 * hop, z], q: e.q * E.io(clamp(t * 1.06, 0, 1)) + wob * Math.sin(ph * 1.3 + e.ph) * .16 * hop, v: e.v * hop, m}; }).sort((a, b) => b.z - a.z).forEach(o => { const e = o.e; brick(x, K, o.P, mix(e.w * k / 2, BW / 2, o.m), mix(e.h * k / 2, BH / 2, o.m), .55 * seg(o.t, 0, .15) * (1 - seg(o.t, .85, 1)) + .01, o.q, o.v, skin(x, C, e, .35 + .65 * Math.sin(Math.PI * Math.min(1, o.t * 1.1)), face, L.D)); });
-      const dim = seg(u, .84, 1) * .72; if (dim > 0) { x.fillStyle = ca(C.bg, dim); x.fillRect(0, 0, c.W + 1, c.H + 1); }   /* 故事页是暗底：地暗下去，字才读得清 */
+const dk = seg(u, .8, .97, E.io); if (dk > 0) { x.globalAlpha = dk; x.drawImage(c.dock.cv, 0, 0, c.W, c.H); x.globalAlpha = 1; }   /* 砖铺齐了，底下就是掷骰的那块地：阿蓬和骰子走到光里来 */
     }
     return {frame, wait(n) { if (l) { const d = Math.min(50, n - l) / 1000; ph += d; amp = Math.min(1, amp + d * 1.6); } l = n; }};
   }
