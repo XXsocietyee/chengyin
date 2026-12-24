@@ -988,8 +988,8 @@ Page({
     write.raw = rawWrite;
     if (this.data.isPreview || this.data.isMock
         || (!this._thoughtSyncPending && !(this._routeState && this._routeState.thoughtCount > 0) && !(this.data.themeBag || {}).stepEggs)) return write();
-    const pendingClaim = this._thoughtSyncPending || Promise.resolve(true);
-    const synced = pendingClaim.then(ok => current() && ok && this._syncThoughts([], isCurrent)).catch(() => false);
+    const pendingClaim = this._thoughtSyncPending || Promise.resolve(true), steps = !pendingClaim.only || this._routeState.thoughtCount > 0 || !!(this.data.themeBag || {}).stepEggs;   // 只有「读过、演过」在路上:等它回来就提交,不为它读步数
+    const synced = pendingClaim.then(ok => current() && ok && (!steps || this._syncThoughts([], isCurrent))).catch(() => false);
     // F-R2S-01:微信运动授权/登录/读数回调可能迟迟不回,步数同步最多等这么久,之后照常提交玩家动作。
     let timer = null;
     const bounded = new Promise((resolve) => {
@@ -999,7 +999,7 @@ Page({
     return bounded.then(ok => {
       clearTimeout(timer);
       if (!current()) return { obsolete: true };
-      if (!ok) cyToast('步数暂未同步，仍可继续游玩');
+      if (!ok && steps) cyToast('步数暂未同步，仍可继续游玩');
       return write();
     });
   },
@@ -3864,7 +3864,7 @@ Page({
     fresh.forEach((k) => { this._thoughtClaimed[k] = true; });
     this._syncThoughts(fresh);
   },
-  _syncThoughts(claim, isCurrent) {
+  _syncThoughts(claim, isCurrent, only) {   // only:掷骰那边只来报读过、演过的(playrun/story/voice.js),不读步数;'now' 是离开页面前,不排队
     if (this.data.isPreview || this.data.isMock) return Promise.resolve(true);
     const owner = this._boundPlayOwner(), params = Object.assign({}, this._sessionParams());
     const topicId = this.data.topicId, sessionKey = this._sessionKey(params);
@@ -3877,24 +3877,24 @@ Page({
     const releaseClaims = () => { if (current()) claim.forEach((k) => { if (claimed && this._thoughtClaimed === claimed) delete claimed[k]; }); };
     // L01-003:主题轮询每 10–30 秒就来一次空认领的步数同步,每次都 wx.login + 读运动 + POST + 整章重排。
     // 轮询来的(不带 isCurrent)两分钟内最多传一次;提交动作前(_withThoughtSync)和有认领时照常同步。
-    if (!claim.length && typeof isCurrent !== 'function' && this._stepSyncAt
+    if (!claim.length && !only && typeof isCurrent !== 'function' && this._stepSyncAt
       && Date.now() - this._stepSyncAt < STEP_POLL_SYNC_MIN_MS) return Promise.resolve(true);
     const sync = () => {
       if (!current()) return Promise.resolve(false);
-      if (!claim.length) this._stepSyncAt = Date.now();
-      return this._weRunCipher(current).then((cipher) => {
-      if (!current()) return false;
-      if (cipher === false) { releaseClaims(); return false; }
-      if (!claim.length && !cipher) return true;       // 未授权运动:继续正常游玩,使用未应验结局
-      return req('/api/play/journey/thought/sync', 'POST', Object.assign({ topicId },
-        params, { claim }, cipher || {}), { 'content-type': 'application/json' }).then((res) => {
+      if (!claim.length && !only) this._stepSyncAt = Date.now();
+      const send = (cipher) => { if (!current()) return false;
+      if (cipher === false && !(claim.length && this.data.dice.on)) { releaseClaims(); return false; }
+      if (!claim.length && !cipher && !only) return true;       // 未授权运动:继续正常游玩,使用未应验结局
+      const marks = this._voiceMarks && (only || !this.data.allDone) ? this._voiceMarks() : null; if (only && !marks) return true;   // 走完的局带着步数会被整条拒掉,那时只单独报
+      const post = req('/api/play/journey/thought/sync', 'POST', Object.assign({ topicId },
+        params, { claim }, cipher || {}, marks && marks.body), { 'content-type': 'application/json' }); if (marks) marks.sent(post); return post.then((res) => {
         if (!current()) return false;
         if ((res.code == 200 || res.code == '200') && res.data) {
-          const thoughtsBefore = JSON.stringify((this._routeState && this._routeState.thoughts) || []);
+          const thoughtsNow = () => JSON.stringify((this._routeState && this._routeState.thoughts) || [], (k, v) => (k === 'told' ? undefined : v)), thoughtsBefore = thoughtsNow();   // told 只是记账,不为它重排
           this._applyRouteState(res.data, () => {
             if (!current()) return;
             // 伏笔没变就不重排整章(重排会把整段故事流再 setData 一遍并重启粒子)
-            if (this.data.chapterFull && JSON.stringify((this._routeState && this._routeState.thoughts) || []) !== thoughtsBefore) this.openChapterFull();
+            if (this.data.chapterFull && thoughtsNow() !== thoughtsBefore) this.openChapterFull();
             if (this.data.chapStory.show) this._refreshChapStoryThoughts();
           });
           return true;
@@ -3902,12 +3902,12 @@ Page({
         // 失败:放开这几个的认领标记,下次读到再认领;不弹错 —— 伏笔晚一点出现不影响游玩
         releaseClaims();
         return false;
-      });
-    }).catch(() => { releaseClaims(); return false; });
-    };
+      }); };
+      return (only ? Promise.resolve(send(null)) : this._weRunCipher(current).then(send)).catch(() => { releaseClaims(); return false; });
+    }; if (only === 'now') return sync();
     // 认领与到站同步串行:先拿到伏笔,再同步步数,最后才提交可能结束本局的动作。
-    const pending = (this._thoughtSyncPending || Promise.resolve()).then(sync);
-    this._thoughtSyncPending = pending;
+    const before = this._thoughtSyncPending, pending = (before || Promise.resolve(true)).then((ok) => (only ? sync().then(() => ok) : sync()));   // 报读过的没发成,不算前面的认领没成
+    this._thoughtSyncPending = pending; if (only && (!before || before.only)) pending.only = true;
     pending.then(() => { if (this._thoughtSyncPending === pending) this._thoughtSyncPending = null; });
     return pending;
   },
@@ -3957,7 +3957,7 @@ Page({
   // 2026-12-04:#47(9421a19c)撤掉底部悬浮操作坞,地图在左上角、线索册/提示收进顶栏;坞专用的 onDockMap / onDockHint 已无绑定,一并删除
   /* 原型 stop.js cluesList:底部卡「本局线索 · 你已经知道的」,行 = 完成的站 + 收集到的线索(list-sheet);背包刷新回来再重排一次 */
   openClueDrawer() {
-    const rows = () => evidenceKit.clueRows(this.data.nodes, (this.data.themeBag || {}).clues, this._bagRun);
+    const rows = () => evidenceKit.clueRows(this.data.nodes, this._voiceWith ? this._voiceWith((this.data.themeBag || {}).clues) : (this.data.themeBag || {}).clues, this._bagRun);
     this.setData({ sessionToolsOpen: false, clueDrawer: { show: true, rows: rows() } });
     if (this.data.themeBag && this.data.themeBag.sessionId && typeof this.refreshThemeBackpack === 'function') {
       Promise.resolve(this.refreshThemeBackpack()).then(() => {
@@ -4381,14 +4381,14 @@ Page({
           curOdd = Math.max(0, Math.min(3, Number(b.level) || 0));   // 标记块,同 mood 不产出 item
         } else if (b.type === 'voice' && STORY_VOICE_COLORS[b.who] && b.content) {
           items.push({ kind: 'voice', who: (curOdd >= 3 && STORY_VOICE_ALT[b.who]) || b.who, color: STORY_VOICE_COLORS[b.who],
-            text: applyStoryVars(String(b.content), vars), mood: curMood, odd: curOdd, cond: condOf(b) });
+            text: applyStoryVars(String(b.content), vars), mood: curMood, odd: curOdd, cond: condOf(b), ...(this._voiceLay && { src: b }) });
         } else if (b.type === 'thought' && !readOnly) {
           // 原型 gainThought「得到一个念头」。真玩家只认服务端已下发的念头(没得到的不露名字 = 防剧透);
           // 试玩认草稿里配的。查不到就不出卡,不画空壳。
           const known = this.data.isPreview ? (this._previewThoughts || [])
             : ((this._routeState && this._routeState.thoughts) || []);
           const t = known.find((x) => x && String(x.key) === String(b.thoughtKey));
-          if (t) items.push({ kind: 'thought', name: String(t.name || ''), desc: String(t.desc || ''), need: Number(t.need) || 0, mood: curMood });
+          if (t) items.push({ kind: 'thought', name: String(t.name || ''), desc: String(t.desc || ''), need: Number(t.need) || 0, mood: curMood, ...(this._voiceLay && { src: b }) });
           else if (!this.data.isPreview && b.thoughtKey) claims.push(String(b.thoughtKey));   // 读到了 ⇒ 向服务端认领
         }
       } if (i >= blocks.length) endCaps.forEach((b) => push(b.content, condOf(b), false, '', b));   // 章节结语(cap:end)
@@ -4410,7 +4410,7 @@ Page({
     if (inlineKit && !kitPlaced && !this._playKitNodeId) items.push({ kind: 'kit', mood: curMood });
     // 存量章节没有块流:检定仍可内嵌;完整块流只在其所属的未完成节点处铺。
     if (inlineCheck && !(blocks && blocks.length)) items.push({ kind: 'journeyCheck', nodeId: check.nodeId, mood: curMood });
-    storyContinuous.sayOnce(items); this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
+    storyContinuous.sayOnce(items); if (this._voiceLay) this._voiceLay(items, readOnly); this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
     guardFlowDeadEnd(this, items, !readOnly && cutNode, chap0, (n) => storyGameEntry(n, curMood));   // r17-L03 渲染不变量:截断处流末无站卡也无能点的章末行 ⇒ 补站卡 + 上报一次(utils/story-tap.js)
     if (holdCover) flowWalk.placeChapterCover(items, Object.assign({ kind: 'cover', text: '', url: String(chap0.cover) }, this._dicePic(chap0))); this._dicePics(items, chap0.id);
     if (!readOnly && claims.length) this._claimThoughts(claims);
@@ -7106,7 +7106,7 @@ Page({
       this._arrivalUnknown = { kind: attempt.type, nodeId: attempt.nodeId, via: attempt.via };
       return this._readGenericProof(attempt && attempt.nodeId, '打卡结果待确认，请勿重复提交', 'arrive');
     }
-    if (this._goMute && this._goMute(attempt && attempt.nodeId)) return; cyToast(message);
+    if (!this._goMute || !this._goMute(attempt && attempt.nodeId)) cyToast(message);
   },
   /** E-B2:结果待确认时点到达/扫码不能再静默 —— 重复提示并给「核对一次」(原命令回读,不重发) */
   _arrivalUnknownPrompt() {
