@@ -1,7 +1,8 @@
 // 故事页这一侧：总控（run-stage）说到哪一场了，这里定那一页什么时候倒、什么时候立、骰子和支线放在哪一段。
 // 不发请求、不算规则、不碰微信。createHost({ set, page })
 //   set(patch)  写进页面的 dice.*
-//   page.tell(name, payload)  跟总控说话          page.lay()     把正文铺出来（第一次）
+//   page.tell(name, payload)  跟总控说话          page.lay()     开局完了，轮到正文（第一次）
+//   page.up()    掷骰的画面在屏上了               page.stuck(do) 开局还没出来就卡住了，do 是那条提示上的按钮
 //   page.paras() page.prior() 现在铺着的正文、前几章   page.chapterId()
 //   page.tale({ replace, lines })  讲结局：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
 //                                 page.finish()  打开原来的记录面板
@@ -31,13 +32,11 @@ function createHost({ set, page }) {
       const d = die.fromRun(run, { kind, text });
       return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;
     };
-    const gate = place.gateAt(run, paras);   // 开局没掷完就回了故事：小骰子摆在第一站前，后面的先不出
-    const mid = gate >= 0 ? { state: opening === 'start' ? 'opening' : 'idle', kind: 'start', die: null, miss: '', text: paras[gate].kind === 'text' ? paras[gate].text : '', ask: String((run.say && run.say.lead) || '').replace(/\s*\n\s*/g, '，') }
-      : at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
-    const won = gate < 0 && !!mid && mid.state === 'done' && run.mid.ok;
+    const mid = at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
+    const won = !!mid && mid.state === 'done' && run.mid.ok;
     const echo = {};
     paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks); });
-    set({ gate, mid: mid && { at: gate >= 0 ? gate : at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', ''), echo });
+    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', ''), echo });
   }
 
   const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };
@@ -47,10 +46,11 @@ function createHost({ set, page }) {
     scene = v.scene;
     if (scene !== 'quiz') asking = false;
     step = v.step;
-    if (scene === 'boot') return;
+    if (scene === 'boot') { if (v.notice && v.notice.do && !ready) page.stuck(v.notice.do); return; }
+    page.up();
     opening = scene === 'duel' ? v.kind : '';
     const flat = DOWN.includes(scene) && step !== 'leave';
-    if (flat && !down) { down = true; fall('down'); }
+    if (flat && !down && ready) { down = true; fall('down'); }   // 开局时故事页还没露过，没有哪一页可倒
     const first = !ready && !flat;
     if (first) { ready = true; page.lay(); }
     if (!flat && down) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else fall('up'); }
@@ -84,7 +84,10 @@ function createHost({ set, page }) {
 
   return {
     view,
-    run(next) { run = next; paint(); },
+    run(next) {
+      if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) ready = told = down = false;   // 又开一局：从开局重新走
+      run = next; paint();
+    },
     page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },
     paint,
     /** 主线的一站是第几站：现在该去的，或者走过的。这一份状态里没有就是 0 */
@@ -110,8 +113,9 @@ function createHost({ set, page }) {
     },
     /** 掷完结尾以前，原来的通关先别出来 */
     holds: () => !run || run.phase !== 'DONE' || scene !== 'off',
-    /** 等得太久：先让玩家读 */
-    late(laid) { if (!ready && scene === 'boot') { ready = true; if (!laid) page.lay(); set({ veil: false, lock: false }); } },
+    /** 正文已经铺着了（换成按钮版以后又拿到了骰子） */
+    laid() { ready = true; },
+    showing: () => scene !== 'boot',
     ready: () => ready,
     resumeAt: () => place.resumeAt(run),
   };

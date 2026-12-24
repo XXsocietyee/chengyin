@@ -2679,6 +2679,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull__para.is-reading { text-decoration: underline; text-decoration-color: rgba(var(--lk-a-rgb, 255, 255, 255), .55); text-decoration-thickness: 3rpx; text-underline-offset: 12rpx; } /* ds-ok 原型定值 */
 
 .chfull.is-gated .chfull__scroll { visibility: hidden; }
+.chfull.is-wait .chfull__stage, .chfull.is-wait .fx-story__hd { visibility: hidden; } /* 先后没走到正文：故事页不露（utils/play-order.js） */
 
 .chfull.is-proto { background-color: var(--lk-bg, #000); } /* ds-ok: 外观底色兜底 */
 .play--sky { --xm-bf: none; } /* Q81a:圣诞颂歌站卡 .xnx 底色不透明,模糊看不见;Skyline 列表行里的背景模糊快滑后整个故事流图层不画 */
@@ -2726,6 +2727,7 @@ page { background: var(--cy-color-bg-page); }
 .dice-stage.is-hid { visibility: hidden; pointer-events: none; }
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */
 .dice-lost { position: fixed; left: var(--cy-space-4); right: var(--cy-space-4); z-index: 107; }
+.dice-front { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; } /* 按钮版的开局：排在正文前面 */
 .dplain { margin: var(--cy-space-6) 0; }
 .dplain__n { margin: 0 var(--cy-space-6) var(--cy-space-4); text-align: center; font-size: var(--cy-type-data-2xl); line-height: 1.2; font-weight: 700; color: var(--lk-ink, var(--cy-color-text-primary)); }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */

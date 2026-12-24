@@ -117,13 +117,14 @@ function pullBack(s) {
 
 // 玩到一半按了返回：每一屏都先演完退场再落到故事里，停着，不自己再开。掷出去的照算，回执到了也不弹
 const IDLE = ['boot', 'story', 'read', 'off'];
+const OPENING = ['open', 'points']; // 还没到正文，没有故事可回：故事页自己问要不要离开
 const holding = (s) => !!s.parked && !!s.parked.hold && (s.run.phase !== 'PLAY' || s.run.road.now === s.parked.at);
 function landed(s) {
   const { scene, kind, want, run } = s;
   if (scene === 'ending') { afterSolo(s); return; }
   if (scene === 'pet') s.tell.push({ type: 'pet-done', payload: {} });
   go(s, 'story', { want: null, parked: { hold: true, at: run.road.now } });
-  const at = scene === 'open' || scene === 'points' ? !run.stat && 'start' : scene === 'duel' ? !(run[kind] && run[kind].final) && kind : want && want.kind;
+  const at = scene === 'duel' ? !(run[kind] && run[kind].final) && kind : want && want.kind;
   if (at) s.tell.push({ type: 'die-idle', payload: { kind: at } });
 }
 
@@ -168,7 +169,7 @@ const DONE = {
     }
   },
   'run-open'(s) { if (s.scene === 'open' && s.step === 'after') home(s); },
-  'run-points'(s) { if (s.scene === 'points' && !s.back && s.run.stat) home(s); },
+  'run-points'(s) { if (s.scene === 'points' && s.run.stat) home(s); },
   'run-ball'(s) { if (s.scene !== 'ball' || s.back) return; if (s.run.zero.length) s.dirty = true; else home(s); },
   'q-shell'(s, d) {
     if (s.scene !== 'quiz' || s.step === 'leave') return;
@@ -196,13 +197,12 @@ const ACT = {
   refresh: (s) => { s.dirty = true; },
   close: (s) => { if (s.scene === 'quiz' && s.step !== 'leave') { s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } }); endQuiz(s); } },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'card'); },
-  'pet.tap': (s) => { if (s.scene === 'story' && s.run.stat && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
+  'pet.tap': (s) => { if (s.scene === 'story' && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
 };
 
 const PAGE = {
   // 正文里的小骰子点了
   'open-roll'(s, { kind, from }) {
-    if (kind === 'start' && s.scene === 'story' && ['START', 'POINTS'].includes(s.run.phase)) { home(s); return; }   // 开局半路回了故事，接着掷
     if (s.scene !== 'story' || !SLOT[kind]) { s.tell.push({ type: 'die-idle', payload: { kind } }); return; }
     if (!s.run.zero.length && s.run.canRoll !== kind) s.dirty = true;
     Object.assign(s, { want: { kind, from: from || null }, feels: [] });
@@ -211,7 +211,7 @@ const PAGE = {
   // 打开一道题；支线的题 stop=0，题面在 run.side.question
   question(s, p) {
     const { side } = s.run;
-    if (s.scene !== 'story' || !s.run.stat || (p.stop === 0 && !(side && side.question && !side.done))) { s.tell.push({ type: 'question-closed', payload: { stop: p.stop } }); return; }
+    if (s.scene !== 'story' || (p.stop === 0 && !(side && side.question && !side.done))) { s.tell.push({ type: 'question-closed', payload: { stop: p.stop } }); return; }
     if (s.broken['q-shell']) { s.tell.push({ type: 'question-fallback', payload: { stop: p.stop } }); return; }
     go(s, 'quiz', { quiz: p, feels: [] });
   },
@@ -226,7 +226,7 @@ const PAGE = {
   back(s) {
     if (s.scene === 'card' || (s.scene === 'ending' && s.step === 'last')) go(s, 'read', { step: 'over' });
     else if (s.scene === 'quiz') ACT.close(s);
-    else if (!IDLE.includes(s.scene) && s.step !== 'leave') quit(s);
+    else if (!OPENING.includes(s.scene) && !IDLE.includes(s.scene) && s.step !== 'leave') quit(s);
   },
   act: (s, p) => send(s, p.op, p.args), // 故事页自己的几件：hint {stop}、item {do, stop}
 };

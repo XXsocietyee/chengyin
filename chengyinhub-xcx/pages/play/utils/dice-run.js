@@ -12,7 +12,7 @@ const storyResume = require('./story-resume.js')
 const cyModal = require('../../../utils/modal.js')
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
-const WAIT = 4000   // 这么久还没读到，先让玩家读正文
+const WAIT = 8000   // 这么久骰子还没来，换成按钮版的
 const OFF = { on: false }
 const PALS = ['red', 'yellow', 'blue', 'white']
 let live = null     // 正开着的那一页，给 req 用
@@ -47,21 +47,20 @@ function methods(req, tools) {
       this._diceKit = kit
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
-      if (this._diceEarly) this._dice.late(true)
+      if (['gate', 'read'].includes(this.data.order)) this._dice.laid()   // 正文已经铺着了
     } catch (e) { this._diceFail(true); return }
     this._plainStop()
     this._diceSet({ lost: false, plain: null, wait: false })
     this.setData({ 'dice.ready': true }, () => this._diceStart(0))
   },
-  /** 分包没来，或者（broken）来了却起不来：正文先给，上面一条「再试一次」，下面按钮路马上接上。没掷开局服务器不让到站，按钮不能等他先点再试 */
+  /** 分包没来，或者（broken）来了却起不来：换成按钮版，上面一条「再试一次」。还没开局的，按钮照样排在正文前面 */
   _diceFail(broken) {
     if (this._playDisposed || !this.data.dice.on || (this._dice && !broken)) return
-    clearTimeout(this._diceTryT)
+    clearTimeout(this._diceTryT); clearTimeout(this._diceLate)
     if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
     this._diceStage = this._dice = null; this._diceTrying = false
-    this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null })
+    this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null, veil: false, lock: false, lost: true })
     if (this.data.allDone && !this._plain) { this._diceWalked(); return }
-    this._diceRead()
     this._plainGo()
   },
   /** 站都走完了：还差结尾那一掷就接着，没掷过开局的老局照原来的样子到通关 */
@@ -69,22 +68,14 @@ function methods(req, tools) {
     this._plainAsk(plain.STATE, 'GET').then((r) => {
       if (this._playDisposed || !this.data.dice.on || this._dice || this._plain) return
       if (r.why === 'off' || (!r.why && !(r.run.enabled && r.run.road.over && r.run.stat))) { this._diceOff(); return }
-      this._diceRead()
       this._plainGo(r.run)
     })
-  },
-  /** 正文先给，上面一条「骰子没拿到」 */
-  _diceRead() {
-    clearTimeout(this._diceLate)
-    const held = this.data.chapterFull && !this._diceEarly
-    this._diceEarly = true
-    this._diceSet({ veil: false, lock: false, lost: true })
-    if (held) { this._diceFresh = true; this.openChapterFull() }
   },
   onDiceAgain() {
     if (this._dice || this._diceTrying || (this._plain && this._plain.busy)) return
     this._diceTrying = this._diceWant = true
     this._diceSet({ lost: false })
+    this._diceBy = Date.now() + WAIT
     this._diceTryT = setTimeout(() => this._diceFail(), WAIT)
     this._diceFetch()
   },
@@ -107,7 +98,7 @@ function methods(req, tools) {
   /** 开局、掷骰、分点、恢复球、宠物、结尾、纪念卡开着时按返回：先回故事。true = 接住了，不离开主题 */
   _diceBack() {
     const d = this.data.dice
-    if (!d.on || !d.ready || !this._diceStage || ['boot', 'story', 'read', 'off'].includes(d.scene)) return false
+    if (!d.on || !d.ready || !this._diceStage || ['boot', 'story', 'read', 'off'].includes(d.scene) || (this.data.order && this.data.order !== 'read')) return false   // 还没到正文，没有故事可回：照旧问要不要离开
     this._diceTell('back')
     return true
   },
@@ -118,7 +109,9 @@ function methods(req, tools) {
   _dicePage() {
     return {
       tell: (name, payload) => this._diceTell(name, payload),
-      lay: () => { clearTimeout(this._diceLate); this._diceFresh = true; this.openChapterFull() },
+      up: () => { if (this.data.order === 'dice') { clearTimeout(this._diceLate); this._orderUp() } },
+      lay: () => this._orderDone('dice'),
+      stuck: (what) => this._diceStuck(what),
       paras: () => this.data.chapterParas || [],
       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
       chapterId: () => (this.data.chapter || {}).id,
@@ -147,24 +140,24 @@ function methods(req, tools) {
     if (JSON.stringify(q) !== JSON.stringify(was)) storyResume.patch(scope, { diceAt: q })
     return q
   },
-  /** 开局那一掷以前不铺正文。true = 这次先别铺 */
-  _diceHoldStory() {
-    if (!this.data.dice.on || !this._diceP || this._diceEarly || (this._dice && this._dice.ready())) return false
-    if (this.data.storyIntro.show) return true   // 还在出发页：切到后台再回来会重读一次，别在它底下开局
-    if (!this.data.chapterFull) this.setData({ chapterFull: true, chapterParas: [] })
-    if (!this._diceWant) { this._diceWant = true; this._diceLate = setTimeout(() => this._diceSlow(), WAIT); this._diceStart(0) }
+  /** 先后表走到开局这一步（play-order.js）。true = 接住了，掷完分完由 lay 说一声 */
+  _diceOpen() {
+    if (!this.data.dice.on || !this._diceP || (this._plain ? this._plainOpened() : this._dice && this._dice.ready())) return false
+    if (!this.data.chapterFull && !this.data.storyIntro.show) this.setData({ chapterFull: true, chapterParas: [] })
+    this._diceWant = true
+    if (this._plain || (this._dice && this._dice.showing())) { if (!this._plain || this.data.dice.plain) this._orderUp(); return true }
+    this._diceBy = Date.now() + WAIT
+    clearTimeout(this._diceLate)
+    this._diceLate = setTimeout(() => this._diceFail(true), WAIT)
+    this._diceStart(0)
     return true
   },
-  /** 分包或服务器太慢：先让玩家读正文，骰子到了再开局 */
-  _diceSlow() {
-    if (!this.data.dice.on) return
-    if (this._dice) { this._dice.late(); return }
-    this._diceEarly = this._diceFresh = true
-    this.setData({ 'dice.veil': false, 'dice.lock': false, 'dice.lost': true })
-    this.openChapterFull()
+  /** 开局还没出来就卡住了：只是没连上，每秒自己再试，到点还不行换按钮版；要登录、要更新的马上换，那边有按钮 */
+  _diceStuck(what) {
+    if (what !== 'reread' || Date.now() > this._diceBy) { this._diceFail(true); return }
+    clearTimeout(this._diceT)
+    this._diceT = setTimeout(() => { if (this._diceStage) this._diceStage.onPress({ currentTarget: { dataset: { on: 'notice', do: what } } }) }, 1000)
   },
-  /** 开场那一掷以后的第一次铺，按新开的一章算 */
-  _diceOpenFresh() { const f = !!this._diceFresh; this._diceFresh = false; return f },
   _diceLaid() { if (this._dice) { this._dice.paint(); this._dicePicLink() } else this._plainPaint() },
   _diceStopped() {
     // 没理「再试一次」就往前走了：按钮路自己接上
@@ -212,18 +205,18 @@ function methods(req, tools) {
     this.openFinish()
   },
   _diceOff() {
-    const held = this.data.chapterFull && !this._diceEarly && !(this._dice && this._dice.ready())
+    const held = !!this.data.order && this.data.order !== 'read'
     this._diceFree()
     this.setData({ dice: OFF })
     this._quizMove()
     // 走完的人重进：进页时因为骰子跳过了自动打开通关，照原来的条件补上
     if (this.data.allDone && !this._diceEnded && finishShown.shouldAutoOpenFinish(this._finishShownKey, this._finishKey())) {
       if (this.data.storyIntro.show) this.setData({ 'storyIntro.show': false })   // 别让出发页垫在底下
-      this.setData(held ? { screen: '', chapterFull: false } : { screen: '' })
+      this.setData(held ? { screen: '', chapterFull: false, order: '' } : { screen: '' })
       this.openFinish()
       return
     }
-    if (held) { this._diceFresh = true; this.openChapterFull() }
+    this._orderDone('dice')
   },
   _diceFree() {
     if (this._diceT) clearTimeout(this._diceT)
@@ -232,7 +225,7 @@ function methods(req, tools) {
     if (this._diceTryT) clearTimeout(this._diceTryT)
     this._diceTryT = null; this._diceTrying = false; this._plainStop()
     if (this._diceStage) this._diceStage.stop()
-    this._diceStage = this._dice = this._diceP = null; this._diceWant = this._diceEarly = false
+    this._diceStage = this._dice = this._diceP = null; this._diceWant = false
     if (live === this) live = null
   },
   // 倒下、立起：WebView 由 page-fall.wxs 画，Skyline 走共享变量

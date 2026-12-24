@@ -182,14 +182,15 @@ function methods() {
         }, 60);
       } catch (e) { /* 离屏画布不可用:留外观底色 */ }
     },
+    /** 有没有路线可飞 */
+    _flyReady() { const L = this._flyLayout; return !this.data.carol && !!(this.data.storyIntro || {}).brief && !!L && !!L.path && L.path.length >= 2; },
     /** 「看路线，出发」之后:有路线就先飞一遍;返回 true = 接管了,done 在「进入第一章」后调 */
     _flyStart(done) {
       const si = this.data.storyIntro || {};
       // code-perf P2-9
       if (si.bg && !si.show) this.setData({ 'storyIntro.bg': '' });
       const L = this._flyLayout;
-      if (this.data.carol) return false;
-      if (!si.brief || !L || !L.path || L.path.length < 2) return false;
+      if (!this._flyReady()) return false;
       const look = this._look || {};
       const nodes = this.data.nodes || [];
       const chs = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).map((c, i) => ({ no: CN[i] || String(i + 1), name: c.title || c.name || '', n: nodes.filter((n) => String(n.chapterId) === String(c.id)).length }));
@@ -224,8 +225,9 @@ function methods() {
     onRouteFlyGo() {
       const done = this._flyDone; this._flyDone = null;
       const reveal = this._legReveal; this._legReveal = null;
+      if (done) { done(); return; }   // 飞越留在上面,等下一步的画面起来了再撤(play-order.js _orderUp)
+      if (!reveal && this.data.order && this.data.order !== 'read') return;
       this.setData({ 'routeFly.show': false }, () => {
-        if (done) done();
         if (reveal) reveal();
       });
     },
@@ -333,7 +335,7 @@ function methods() {
       const unveil = () => {
         if (!wasOpen && typeof this._resumeStory === 'function') this._resumeStory();
         if (typeof this.measureChapter === 'function') this.measureChapter();
-        if (typeof this._scheduleChapterEntrance === 'function') this._scheduleChapterEntrance(false, false);
+        if (typeof this._scheduleChapterEntrance === 'function' && !this._scheduleChapterEntrance(false, false)) this._orderDone('gate');
         const gateUp = !!(this.data.chapterGate && this.data.chapterGate.show);
         if (!gateUp && typeof this.playChapterVideo === 'function' && !this.playChapterVideo(true) && typeof this.playChapterAudio === 'function') this.playChapterAudio(true);
       };
