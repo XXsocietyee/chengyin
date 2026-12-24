@@ -8,7 +8,7 @@ function headOf(run, page, who) {
   if (!((run.ending || {}).lines || []).length) return [];   // 没有另写的几行，最后一屏用的是原结局的末段，前面已经讲过
   const m = model.normalize(model.fromRun(run, page), who);
   if (!m) return [];
-  let left = size(model.last({ ...screenOf(), lines: m.lines, version: m.version, die: m.die, take: m.take }).head.join(''));
+  let left = size(model.last({ ...screenOf(), lines: m.lines, version: m.version, die: m.die }).head.join(''));
   const out = [];
   m.lines.join('\n').split('\n').filter((t) => t.trim()).forEach((t) => {
     if (left <= 0) return;

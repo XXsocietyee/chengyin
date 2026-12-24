@@ -1,6 +1,6 @@
 /* 支线和一章尽头的规则，不依赖微信。 */
 const { str, list, saidOf, missesOf, cleanOf } = require('../story-echo/model.js');
-const { last } = require('../story-ending/model.js');
+const { takeRow, dims } = require('../story-ending/model.js');
 const { skin, contrast, mix } = require('../../skins/index.js');
 
 const { carry, seen, MS } = require('./carry.js');
@@ -111,11 +111,11 @@ function eyebrow(look, pal) {
   return c;
 }
 
-/* 「收下…」那一行：字号、折行直接用结局那一屏的算法；位置照网页，844 高时这一行正中离屏底 214 */
+/* 「收下…」那一行：字号、折行用结局那边的 takeRow；位置照网页，844 高时这一行正中离屏底 214 */
 const TAKE_AT = 214 / 844;
 function takeAt(title, W, H) {
-  const l = last({ W, H, take: title, lines: [] });
-  return { show: l.take.show, fs: l.take.fs, lh: l.take.lh, h: l.take.h, base: Math.round(H * TAKE_AT - l.take.h / 2) };
+  const l = takeRow(title, dims({ W, H }).inner);
+  return { show: l.show, fs: l.fs, lh: l.lh, h: l.h, base: Math.round(H * TAKE_AT - l.h / 2) };
 }
 
 /* 箭头：每 every 毫秒一次，at 开始往右，back 开始回来；FLOW 线走一趟（网页 5 秒 70 像素，这里一趟 700） */
