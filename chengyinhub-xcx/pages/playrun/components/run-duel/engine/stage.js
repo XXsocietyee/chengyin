@@ -131,7 +131,7 @@ function createStage(o) {
     const b = k && k.body; if (!b || !b.visible || !b.mid || !b.U || !b.screen) return null; const p = b.mid, U = b.U, s = view.proj(p[0], 0, p[2]), c = b.screen();
     return { x: s.x, y: s.y, cy: c.y, r: c.r, up: Math.max(0, p[1] / b.R - 0.8), lit: Math.round(clamp(U.heat * 0.9 + U.lit * 0.8, 0, 1) * 20) / 20, c: U.glow.map(n => Math.round(n * 255)), q: b.q.slice(), n: U.face, t: text || U.face };
   };
-  const press = () => { if (o.pet && o.pet.dice) o.pet.dice(gone ? [] : [seat(rival, need), seat(die)].filter(Boolean)); };
+  const press = () => { if (o.pet && o.pet.dice) o.pet.dice(gone ? [] : [seat(rival, need), seat(die, face1)].filter(Boolean)); };
 
   /* ---------- 每一帧 ---------- */
   function frame(ms) {
