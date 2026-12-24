@@ -18,7 +18,7 @@ const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
 const miss = (what) => Object.assign(new Error(what + '没取到'), { net: true })   // 断网、没下来：不是这台手机不行
 const pic = (canvas, src) => new Promise((give, drop) => { const im = canvas.createImage(); im.onload = () => give(im); im.onerror = () => drop(miss('图')); im.src = src })
 
-/** 在 gl 上烤两颗，读成一张二维画布。画完把 gl 的状态还原 */
+/** 在 gl 上烤两颗，读成一张二维画布。画完把 gl 的状态还原。场景收掉时画笔要留着（free(true)）：这块画布接着要演进场 */
 async function bake({ gl, W, H, look, pal, make, rest }) {
   const key = [look, pal, W, H].join()
   if (sheet && sheet.key === key) return sheet
@@ -54,7 +54,7 @@ async function bake({ gl, W, H, look, pal, make, rest }) {
       die.free()
     }
   } finally {
-    S.free(); gl.deleteFramebuffer(f); gl.deleteTexture(t); gl.deleteRenderbuffer(z); gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    S.free(true); gl.deleteFramebuffer(f); gl.deleteTexture(t); gl.deleteRenderbuffer(z); gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     for (let i = 0; i < 8; i += 1) gl.disableVertexAttribArray(i)
     gl.useProgram(null); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null); gl.blendFunc(gl.ONE, gl.ZERO)
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4)   // 别的套接着用这块画布：贴图位、程序、缓冲都放回开头的样子
