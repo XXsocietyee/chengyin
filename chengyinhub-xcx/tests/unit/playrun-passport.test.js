@@ -197,7 +197,8 @@ for (const how of [{ gl: false }, { reduced: true }]) {
       await m.beat(); await m.run(50);
       m.touch('onDown', 0.5); m.touch('onUp', 0.5);
       if (!how.reduced) assert.equal(m.vm.data.faded, true);
-      await new Promise((r) => { const t = setInterval(() => { m.run(200).then(() => { if (m.vm._job.book.at === 1) { clearInterval(t); r(); } }); }, 20); });
+      for (let i = 0; i < 100 && m.vm._job.book.at !== 1; i += 1) { await m.run(200); await new Promise((r) => setTimeout(r, 20)); }
+      assert.equal(m.vm._job.book.at, 1);
       assert.deepEqual([m.vm.data.faded, m.vm.data.turning, m.log.draws], [false, false, 0]);
     } finally { m.end(); }
   });
