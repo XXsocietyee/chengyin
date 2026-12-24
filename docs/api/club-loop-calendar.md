@@ -179,7 +179,7 @@ event's IANA zone; old rows stay `NULL`. Series keep using `club_event_series.ti
 - Switch off, series request (`series/create`, `series/update-future`) that contains `timezone`: refused before any
   write, `code 400`, `data.errorCode = "TIMEZONE_NOT_AVAILABLE"`. It is never read as China time without a word.
 - Switch off, single event outside a series (`open-session`, `activity/publish`, `activity/update`, `lead/edit-ops`,
-  admin add/edit): `timezone` is ignored, neither checked nor stored. Its `startDate` is China time in any case.
+  admin add): `timezone` is ignored, neither checked nor stored. Its `startDate` is China time in any case.
 - Reading does not depend on the switch: `startAt`, `endAt`, `timezone` in `calendar/sessions`, `event.timezone` and
   `eventTimezone` are always sent, and the `timezone` request field of `calendar/sessions` always works.
 
