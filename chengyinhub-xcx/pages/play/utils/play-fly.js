@@ -205,7 +205,7 @@ function methods() {
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         // code-perf P0-3:清单声明了片子才请求
         video: (L.video && FV.clip(this._flyVideoBase, this.data.topicId, look)) || {},   // 没有片子给 {}(属性是 Object,给 null 会报类型告警)
-        card: { quick: true, city: meta.city || '', name: this.data.topicName || '', stats, chs } } });
+        card: { quick: !!this.data.dice.on, city: meta.city || '', name: this.data.topicName || '', stats, chs } } });
       this._flyGuard();
       return true;
     },

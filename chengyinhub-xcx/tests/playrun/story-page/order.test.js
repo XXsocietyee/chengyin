@@ -95,13 +95,19 @@ test('只有一处管先后：别处不许自己打开故事页', () => {
 
 /** 走到第一章的封面，动效开着；量尺寸给一份假的：滚动区中间在 422，章名和第一段在上面 */
 async function cover(t, o = {}) {
-  const w = await door(Object.assign({ dice: false, topic: 9 }, o)); t.after(() => w.close()); const p = w.page
+  const w = await door(Object.assign({}, o, { dice: false, topic: 9 })); t.after(() => w.close()); const p = w.page
   const rect = { '.chfull__scroll': { top: 0, height: 844, bottom: 844 }, '.chh': { top: 120, height: 60, bottom: 180 }, '.ch-cin__keep': { top: 200, height: 80, bottom: 280 }, '.chh__t': { left: 30, top: 140, width: 330, height: 31, bottom: 171 } }
   p.createSelectorQuery = () => { const r = [], q = { select: (s) => { q.s = s; return q }, in: () => q, selectAll: () => { q.s = ''; return q }, boundingClientRect(f) { const b = rect[q.s] || null; r.push([b, f]); return q }, fields(x, f) { r.push([null, f]); return q }, exec(f) { setImmediate(() => { r.forEach(([b, g]) => g && g(b)); if (f) f(r.map((x) => x[0])) }) } }; return q }
   p.setData({ reducedMotion: false, lookOn: true }); w.enter = []; const set = p.setData; p.setData = (a, cb) => { set(a, cb); if ('chEnter' in a) w.enter.push([p.data.chEnter, p.data.chShift, p.data.chLead]) }
-  fly(w); await map(w); await w.until(() => p.data.chapterGate.show, '第一章的封面'); return w
+  fly(w); await w.until(() => p.data.routeFly.show, '路线地图'); if (o.dice !== false) p.setData({ 'dice.on': true })   // 骰子已经掷完了的那一局
+  w.boots = 0; const boot = p._playBoot; p._playBoot = function () { w.boots++; return boot.call(this) }
+  await map(w); await w.until(() => p.data.chapterGate.show, '第一章的封面'); return w
 }
 const src = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../../..', f), 'utf8')
+test('没开掷骰的主题：第一章的门、开机那一下、地图的长短都和以前一样', async (t) => {
+  const w = await cover(t, { dice: false }), p = w.page; assert.equal(w.boots, 1, '开机那一下没了'); assert.equal(p.data.chapterGate.first, false, '门自己往下走了'); assert.equal(p.data.routeFly.card.quick, false, '地图变快了')
+  const on = await cover(t); assert.equal(on.boots, 0, '开了掷骰的还有黑幕'); assert.equal(on.page.data.chapterGate.first, true)
+})
 test('第一章：章名和第一段一出来就在最后的位置，一格不动；后到的只淡入', async (t) => {
   const w = await cover(t), p = w.page; assert.equal(p.data.chapterGate.first, true); p.continueChapterGate()
   await w.until(() => w.enter.some((e) => e[0] === 'go'), '后面的淡入'); const on = w.enter.filter((e) => e[0])
@@ -154,7 +160,7 @@ test('第一章前的路线地图：从出现到「进入第一章」能按共 4
     assert.ok(end.pin.every((p) => p.on), '有站没点亮'); assert.ok(old.T_END > 7000, '别处用的时间线变了')
   }
   const wxml = src('pages/playkit/components/route-fly/index.wxml'); assert.match(wxml, /<view wx:if="\{\{!\(card && card\.quick\)\}\}" class="op2__black/, '先黑一下'); assert.match(wxml, /<block wx:if="\{\{!\(card && card\.quick\)\}\}">\s*<view class="m3cloud /, '云比掷骰那屏亮，会亮一下')
-  assert.match(src('pages/play/utils/play-fly.js'), /card: \{ quick: true, city/); assert.equal((src('pages/play/utils/play-fly.js').match(/quick:/g) || []).length, 1, '章间的骑行也变快了')
+  assert.match(src('pages/play/utils/play-fly.js'), /card: \{ quick: !!this\.data\.dice\.on, city/); assert.equal((src('pages/play/utils/play-fly.js').match(/quick:/g) || []).length, 1, '章间的骑行也变快了')
 })
 test('地图真挂上：第一帧相机就在位，4 秒内能按', async (t) => {
   const { component } = require('./mount.js'), RF = require('../../../pages/play/utils/route-fly.js'), t0 = Date.now()
@@ -164,7 +170,7 @@ test('地图真挂上：第一帧相机就在位，4 秒内能按', async (t) =>
 })
 test('封面淡掉、字先出来的时候天气不断，只压暗；屏底那条先藏着', () => {
   const css = src('pages/play/index.wxss'), veil = /\.chfull\.ch-cin\.ch-lead \.ch-cin__veil \{ opacity: ([\d.]+); \}/.exec(css); assert.ok(veil && +veil[1] <= 0.7, '整块盖死了'); assert.ok(css.indexOf(veil[0]) > css.indexOf('.chfull.ch-cin--go .ch-cin__veil'))
-  assert.match(css, /\.chfull\.ch-cin\.ch-lead \.nxd \{ opacity: 0; \}/); assert.match(src('pages/play/index.js'), /this\.data\.order !== 'gate'\) this\._playBoot\(\)/, '开机那块黑场盖住天气')
+  assert.match(css, /\.chfull\.ch-cin\.ch-lead \.nxd \{ opacity: 0; \}/); assert.match(src('pages/play/index.js'), /!\(this\.data\.dice\.on && this\.data\.order === 'gate'\)\) this\._playBoot\(\)/, '开机那块黑场盖住天气')
 })
 test('点了「出发」骰子还没来：出发页的背景慢慢推近；减弱动态不动', async (t) => {
   const w = await door({ slow: 3000 }); t.after(() => w.close()); const p = w.page; p.setData({ reducedMotion: false }); fly(w); await ms(400); assert.equal(p.data.storyIntro.drift, 'go'); assert.equal(p.data.storyIntro.out, false)
