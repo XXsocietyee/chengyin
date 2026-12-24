@@ -59,6 +59,8 @@ function stage(o) {
     /* 折角、晃动和上次画影子时差不到影子图的一格，就用上次那张 */
     shadow(ms) { const s = lamp(this.low > 1 ? 1024 : 2048), k = [U.uQ, ...U.uSw, this.low]; if (seen && seen[3] === k[3] && Math.abs(k[0] - seen[0]) < 2e-4 && Math.abs(k[1] - seen[1]) < 6e-4 && Math.abs(k[2] - seen[2]) < 6e-4) return; if (this.low > 1 && seen && turn++ % 2) return; seen = k;
       bind(1, null); gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.viewport(0, 0, s.z, s.z); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); use('dark'); send('uSh', 1); ms.forEach(paint); send('uSh', 0); gl.enable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); },
+    /* 立起来以后前后叠好几层：先只占一遍前后（往后让一丝，真画的时候自己不挡自己），再上色，每个点只算最前面那一层 */
+    first(ms) { gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0, 2); ms.forEach((m) => draw(m, 'dark')); gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); },
     /* 垫在已经画好的后面：被挡住的一个点都不算。垫的这几样自己照先后盖，和关掉前后画出来一样 */
     behind(fn) { gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthRange(1, 1); fn(); gl.depthRange(0, 1); gl.depthFunc(gl.LESS); },
     clear() { bind(1, sun && sun.t); gl.viewport(0, 0, W, H); gl.clearColor(.02, .02, .02, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); },
