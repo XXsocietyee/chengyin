@@ -21,7 +21,9 @@ const methods = {
       if (r && r.refused) { toast(r.refused); return }
       if (this.data.kitStart.show) this.closeKitStart()
       if (story) this._startGo = id
-      this._diceSet({ opening: true })   // 题到以前玩法自己的面板不出
+      const show = () => this._diceSet({ opening: true })   // 题到以前玩法自己的面板不出
+      if (this._slow && this._slow(show, () => { if (!this._playDisposed) go() })) return
+      show()
       go()
     } })
     return true

@@ -38,7 +38,7 @@ async function open(o) {
 const SRC = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), WXS = {}; new Function('module', 'getRegExp', /<wxs module="plim">([\s\S]*?)<\/wxs>/.exec(SRC)[1])(WXS, (s) => new RegExp(s))
 const IF = (re) => new Function('d', 'plim', 'with (d) { return !!(' + re.exec(SRC)[1] + ') }')
 const OUT = IF(/<block wx:if="\{\{([^"]*)\}\}"><block wx:if="\{\{!dice\.way\}\}">/), WAY = IF(/<block wx:if="\{\{(!dice\.way)\}\}">/), ROW = IF(/<view wx:if="\{\{([^"]*)\}\}" class="nxd"[^>]*id="diceNext"/)
-const HID = new Function('d', 'with (d) { return ' + /id="nextSeat" style="[^"]*\{\{(dice\.seat\.see[^}]*)\}\}"/.exec(SRC)[1] + ' }')
+const HID = new Function('d', 'with (d) { return ' + /id="nextSeat" style="[^"]*\{\{(?:diag\.seat \|\| )?(dice\.seat\.see[^}]*)\}\}"/.exec(SRC)[1] + ' }')
 /** { seat: 空位看得见、里面是哪一站的卡, go: 「去起点」老卡在, next: 章末「轻点」那一行在, old: 站点卡、老面板 } */
 function up(d) {
   const k = d.playKit || {}, see = d.chapterFull && !d.storyMap && !(d.quiz && d.quiz.veil)
