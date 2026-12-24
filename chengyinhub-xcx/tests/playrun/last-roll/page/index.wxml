@@ -1,5 +1,5 @@
 <view class="pg" style="background-color:{{tone}}"><view wx:if="{{worldBg}}" class="bg" style="background-image:url({{worldBg}})"></view>
-  <view class="old" style="{{stage}}"><text class="{{ending ? 'new' : 'was'}}">{{text}}</text></view>
+  <view class="old" style="{{stage}}"><view wx:if="{{ending}}" id="chapter-cur" style="height:1px"></view><text style="{{dice.hush ? 'opacity:0' : ''}}" class="{{ending ? 'new' : 'was'}}">{{text}}</text></view>
   <view class="hd" style="{{dice.fold === 'in' ? 'opacity:0;' : ''}}{{dice.fold ? 'transition:opacity .22s' : ''}}"><text class="hd__t">第一章的章名</text></view>
   <view class="st" style="pointer-events:{{dice.lock ? 'auto' : 'none'}}"><run-stage id="diceStage" look="{{dice.look}}" pal="default" pet="peng" page="{{dice.page}}" bind:run="onRun" bind:view="onView" bind:page="onPage" /></view>
 </view>

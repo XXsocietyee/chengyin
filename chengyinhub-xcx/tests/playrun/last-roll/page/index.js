@@ -7,22 +7,25 @@ store.path = (u) => u   // 验收台没有手机的文件：掷骰那一屏下�
 const C = globalThis.CFG, NAMES = ['甲站桥头', '乙处', '丙处的灯', '丁处', '戊处', '己处', '辛处', '庚站渡口'], OLD = '第一章的旧正文。架子上的东西，要在天亮以前送完。\n明早八点，搬东西的车就到。\n你只要做一件事：把架子上的东西送走。\n它挑了最轻的那把伞。'
 const run = (name) => ({ ...SAMPLE[name], ...(C.said ? null : { echo: [] }) }), after = (ms, v) => new Promise((ok) => setTimeout(() => ok(v), ms))
 let done = false
+/** 掷完那份：C.end = 赢（不给也是）、平（刚好够）、输 */
+const over = () => { const r = run(C.end === '输' ? '遗憾' : '圆满'); return C.end === '平' ? { ...r, end: { ...r.end, total: r.end.need } } : r }
 const send = (url) => {
   if (globalThis.OFF) return after(60, { netFail: true, code: -1 })
   if (/journey\/ending/.test(url)) return after(C.ask || 60, { code: 200, data: C.chapter ? { chapter: { id: 9, name: '结局', blocks: [{ type: 'text', key: 'e', content: '结局那一章的字。天慢慢亮了。' }] } } : {} })
   if (/\/roll$/.test(url)) done = true
-  return after(80, { code: 200, data: run(done ? '圆满' : '结尾可以掷') })
+  return after(80, { code: 200, data: done ? over() : run('结尾可以掷') })
 }
 const real = dice.methods(send, { toast() {} }), keep = {}
-;['_diceSet', '_diceTip', '_diceTell', '_dicePage', '_diceTale', '_diceEndAsk', '_diceEndingChapter', '_diceTail', '_diceWait'].forEach((k) => { keep[k] = real[k] })
+;['_diceSet', '_diceTip', '_diceTell', '_dicePage', '_diceTale', '_diceEndAsk', '_diceEndingChapter', '_diceTail', '_diceWait', '_diceHush'].forEach((k) => { keep[k] = real[k] })
 Component({
-  data: { topicId: 4, topicName: '样例路线', topicCover: '', tone: '', worldBg: '', stage: '', text: OLD, ending: false, order: 'read', reducedMotion: false, chapterFull: true, nodes: NAMES.map((name, i) => ({ name, lat: .001 + i * .0009, lng: .001 + (i % 3) * .0011, done: true, doneAt: i + 1, picUrl: '', imgUrl: i % 3 && !C.bare ? `https://web/pic${i}.jpg` : '' })), chapterCards: [], chapter: { id: 1, atmosphereClass: '' }, themeBag: {}, walkPill: {},
-    dice: { on: true, ready: true, look: C.look, pal: 'default', scene: 'story', lock: false, veil: false, fall: '', page: { ending: { name: '样例路线' } } } },
+  data: { topicId: 4, topicName: '样例路线', topicCover: '', tone: '', worldBg: '', stage: '', text: OLD, ending: false, order: 'read', reducedMotion: !!C.calm, chEnter: '', chapterGate: {}, chapterFull: true, nodes: NAMES.map((name, i) => ({ name, lat: .001 + i * .0009, lng: .001 + (i % 3) * .0011, done: true, doneAt: i + 1, picUrl: '', imgUrl: i % 3 && !C.bare ? `https://web/pic${i}.jpg` : '' })), chapterCards: [], chapter: { id: 1, atmosphereClass: '' }, themeBag: {}, walkPill: {},
+    dice: { on: true, ready: true, look: C.look, pal: 'default', scene: 'story', lock: false, veil: false, fall: '', h: 844, page: { ending: { name: '样例路线' } } } },
   lifetimes: { attached() { globalThis.STORY = this } },
   methods: { ...keep, _afterFrom: order.methods._afterFrom, _afterDone: order.methods._afterDone,
     _runSessionScope: () => 's', onDiceFeel() {}, _diceSpot() {}, _playMember: () => '', _boundPlayOwner: () => '', _syncStatusBar() {}, _seatLay() {}, _skyBind() {}, _chapterWeather: () => 'clear', measureChapter() {}, _tiltStart() {}, _wayOver: () => true, _way: () => null, _wayMiss: () => null, _quizHud: () => null, _saveToAlbum() {},
     begin() {
-      const { h, hz, f } = { h: 844, ...PF.lens(844) }; this._look = { style: C.look.toUpperCase(), palette: 'DEFAULT', dice: true }; this._lookKey = C.look; this._sky = !C.web
+      if (C.calm) wx.setStorageSync('play_reduced_motion', true)
+      const { h, hz, f } = { h: 844, ...PF.lens(844) }; this._look = { style: C.look.toUpperCase(), palette: 'DEFAULT', dice: true }; this._lookKey = C.look; this._sky = !C.web; if (C.sky) this.setData({ sky: true })   // 手机上：新章落稳以前正文藏着（dice.hush）
       this._diceG = { p: wx.worklet.shared(0), v: wx.worklet.shared(0), H: { value: h }, hz: { value: hz }, f: { value: f } }; this.setData({ tone: LC.colorsFor(this._look).bg })
       const up = PF.fallUpdater(this._diceG, C.look), paint = () => { const s = up(), d = this.data.dice, inline = d.veil ? 0 : 1; const css = `transform:${s.transform};filter:${s.filter};opacity:${C.web ? Math.min(inline, s.opacity) : s.opacity}`; if (css !== this.data.stage) this.setData({ stage: css }) }   // 手机上动画样式盖过内联的
       setInterval(paint, 16)
