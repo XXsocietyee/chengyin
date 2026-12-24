@@ -41,14 +41,15 @@ far=fin(sky*(1-0)+0,.0022); far[int(HY)+40:]=far[int(HY)+40]; far=np.where((up>0
 if what=='white':
     lum=np.array([.2126,.7152,.0722]); Yg=(base/np.maximum(A,1e-3))@lum; med=np.median(Yg[int(HY)+200:]); r=Yg/med; r=r*(1-f[...,0]*.9)+1.15*f[...,0]*.9; g_=np.clip(.775*np.maximum(r,1e-3)**.40,0,1); g_=np.where(g_>.80,.80+(g_-.80)*.62,g_); t_=txt[...,0]; g_=g_*(1-.45*t_)+(.80+.35*(g_-.80))*.45*t_
     sl=gf(s@lum,(1.2,1.2)); sn=np.zeros((h,w),np.float32); sn[:len(sl)]=np.clip(sl/np.percentile(sl,97),0,1.3)**.6; s_=.835+.105*sn; s_=s_*(1-np.exp(-up/40))+.915*np.exp(-up/40)     # 天是很浅的灰，银河只剩淡淡一道
+    lo_=gf(g_,3.); k_=.36*ss(1300,1700,y); g_=g_*(1-k_)+lo_*k_   # 近处细碎的明暗收三成，留住石子和影子
     tint=np.array([.985,.992,1.]); n_=gf(np.random.default_rng(2).normal(size=(h,w)),.6)*.0025; a1=A2[...,0]; far=np.clip((s_+n_)[...,None]*tint,0,1); far[int(HY)+40:]=far[int(HY)+40]; clean=np.clip(((g_*a1+s_*(1-a1))+n_)[...,None]*tint,0,1); u8(clean).save(root+'/白.png')
 amid=A2[...,0].copy(); amid[int(HY)+60:]=1; mid=np.where((amid>.02)[...,None],(clean-far*(1-amid[...,None]))/np.maximum(amid[...,None],.02),0); mid=np.clip(mid,0,1); near_a=ss(Y1,Y2,y)
-SK={'red':((.98,.70,.70),(.085,.028,.040)),'yellow':((1.,.88,.62),(.080,.062,.020)),'blue':((.72,.97,.88),(.022,.055,.047))}
+SK={'red':((1.,.81,.79),(.060,.016,.024)),'yellow':((1.,.93,.75),(.050,.040,.012)),'blue':((.88,.98,.91),(.012,.030,.024))}
 def pal(a,p):
     if p=='default': return a
     Y=(a@np.array([.2126,.7152,.0722]))[...,None]
     if p=='white': return a          # 白色那种不是调色：高太阳另渲一张，下面单独做
-    t,l=SK[p]; return np.clip((a*.35+Y*.65)*np.array(t)*1.04+np.array(l)*(1-Y),0,1)
+    t,l=SK[p]; return np.clip((a*.6+Y*.4)*np.array(t)*1.04+np.array(l)*(1-Y),0,1)
 def webp(rgb_,al,box,kb,path,lo=5,hi=92):
     im=u8(rgb_[box[1]:box[3],box[0]:box[2]]); 
     if al is not None: im.putalpha(u8(al[box[1]:box[3],box[0]:box[2]]))
@@ -76,4 +77,4 @@ if what in('all','default'):
     json.dump(dict(canvas=[w,h],scale='1 个 css 点 = %.4f 像素（屏宽 390 时）；画布上边对齐，左右各多 90 像素，屏底以下多 388 像素'%S,horizon=round(HY,1),layers={k:dict(file=k+'.webp',x=0,y=B[k][1],w=w,h=B[k][3]-B[k][1],shift=v) for k,v in dict(far=4,mid=8,near=12).items()},order=['far','mid','near'],light=dict(from_='左，略偏前',azimuth=16,elevation=18,dir=[round(float(v),3) for v in (np.cos(np.radians(16))*np.cos(np.radians(18)),np.sin(np.radians(16))*np.cos(np.radians(18)),-np.sin(np.radians(18)))],axes='光走的方向：x 右，y 往远处，z 上',color='#CCE3FF',shadow='往右、略往远处；长度按骰子高的 1.5 倍画，越远越淡越虚'),light_white=dict(azimuth=16,elevation=40,color='#CCE3FF',shadow='白色那种太阳高，影子短，约骰子高的 0.6 倍，灰 #6A6C70 左右、边清楚'),palettes=['default','white','red','blue','yellow'],naming='<层>-<配色>.webp，default 不带后缀；story-<配色>.webp'),open(fd+'scene.json','w'),ensure_ascii=False,indent=1)
 if what in('all','其余'):
     [one(p) for p in ('red','blue','yellow')]; [story(p) for p in ('red','blue','yellow')]
-if what=='white': one('white'); story('white')
+if what=='white': KB.update(far=20,mid=88,near=150); one('white'); story('white')
