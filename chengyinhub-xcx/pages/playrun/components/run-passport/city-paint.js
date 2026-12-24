@@ -3,11 +3,12 @@
 //   glow 发光：绿 = 荧光墨的印                                halo 小图：绿 = 印的光晕，蓝 = 1
 //   front 封面    pics 两张照片
 // 从网页 book-cyber.js（85e9c348）搬来。真实街道、江和路线那几层没搬：现在没有哪条路线带街道数据。
-const { SEAL, SHOT, HEX, RAD, fat, mix, random, field, curve, die, paw, code, words } = require('./kit.js');
+const { SEAL, SHOT, HEX, RAD, SANS, fat, mix, random, field, curve, die, paw, code } = require('./kit.js');
 const { draw: stamp } = require('./stamp.js');
+const { paintStop, paintLine, trace, setName } = require('./city-stop.js');
 const { mask, shade } = require('../../skins/passport.js');
 
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, LEFT = .045;                // 字离左边多远
 const D20 = { x: .138, y: .46, R: .30 };             // 骰子网的圆心和半径
 const hair = (D, w) => Math.max(.7 / D, w);
 const hexagon = (x, r) => { x.beginPath(); HEX.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * r, p[1] * r)); x.closePath(); };
@@ -69,10 +70,10 @@ function gem(x, W, H, dice, D) {
   paw(x, 0, 0, z * .15); x.restore();
 }
 // 小图标：爪印和骰子隔着排，字、印、骰子底下不放
-function marks(x, W, H) {
+function marks(x, W, H, from) {
   const z = W * .0165;
   x.fillStyle = mask.red; x.globalAlpha = .31;
-  for (let j = -6; j < 6; j += 1) {
+  for (let j = from; j < 6; j += 1) {
     for (let i = 0; i < 7; i += 1) {
       const a = W * (.05 + i * .15), y = (j + .5) * W * .1;
       const busy = y > 0 && ((a < W * .45 && y > H * .1 && y < H * .76) || y > H * .83 || (a > W * .85 && y > H * .6) || Math.hypot(a - SEAL.x * W, y - SEAL.y * H) < SEAL.r * W + W * .012);
@@ -89,22 +90,43 @@ async function cover(x, W, H, E, D, year, rest) {
   x.font = `900 ${W * .085}px ${fat}`; x.textBaseline = 'middle'; x.textAlign = 'center';
   x.fillText(year.slice(0, 2), W * .105 + E, h / 2 + W * .004); x.fillText(year.slice(2), W * .895 + E, h / 2 + W * .004);
 }
-// 印往外晕开一圈，小图就够
-function halo(c, seal, box, W, H) {
-  const x = c.getContext('2d'), { width: n, height: m } = c, s = n / W;
+// 晕开：横着竖着各抹一遍
+function soften(F, n, m, r) {
+  let G = F;
+  for (const [st, len] of [[1, n], [n, m]]) G = G.map((_, o) => { const at = st === 1 ? o % n : Math.floor(o / n); let v = 0; for (let k = -r; k <= r; k += 1) if (at + k >= 0 && at + k < len) v += G[o + k * st]; return v / (2 * r + 1); });
+  return G;
+}
+// 小图就够：绿是印的光晕；有那条线的话，红是线的光晕，蓝是走到这儿是几成（255 是还没到，永远不亮）
+function halo(c, seal, box, W, H, path, make) {
+  const x = c.getContext('2d'), { width: n, height: m } = c, s = n / W, part = (d, i) => Float32Array.from({ length: n * m }, (_, o) => d[o * 4 + i]);
   x.drawImage(seal, box.x * s, (box.y + H) * s, box.d * s, box.d * s);
-  const I = x.getImageData(0, 0, n, m), r = 3;
-  let F = Float32Array.from({ length: n * m }, (_, i) => I.data[i * 4 + 3]);
-  for (const [st, len] of [[1, n], [n, m]]) {
-    F = F.map((_, o) => { const at = st === 1 ? o % n : Math.floor(o / n); let v = 0; for (let k = -r; k <= r; k += 1) if (at + k >= 0 && at + k < len) v += F[o + k * st]; return v / (2 * r + 1); });
+  const I = x.getImageData(0, 0, n, m), F = soften(part(I.data, 3), n, m, 3); let R = null, B = null;
+  if (path) {
+    const q = make(n, m), y = q.getContext('2d'), L = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1])), all = L.reduce((a, b) => a + b, 0) || 1; let gone = 0;
+    y.setTransform(s, 0, 0, s, 0, H * s); y.lineCap = 'round'; y.fillStyle = mask.none; y.fillRect(0, -H, W, H * 2); y.strokeStyle = mask.red; y.lineWidth = W * .022; trace(y, path); y.stroke(); R = soften(part(y.getImageData(0, 0, n, m).data, 0), n, m, 4);
+    y.lineCap = 'butt'; y.lineWidth = W * .11;
+    path.slice(1).forEach((p, i) => { const a = path[i], k = Math.max(1, Math.round(L[i] / 4)); for (let j = 0; j < k; j += 1) { const at = (u) => [mix(a[0], p[0], u), mix(a[1], p[1], u)], u = (gone + L[i] * (j + .5) / k) / all; y.strokeStyle = mask.mix(1 + 253 * u, 0); y.beginPath(); y.moveTo(...at((j - .3) / k)); y.lineTo(...at((j + 1.3) / k)); y.stroke(); } gone += L[i]; });
+    B = part(y.getImageData(0, 0, n, m).data, 0); q.width = q.height = 1;
   }
-  for (let i = 0; i < F.length; i += 1) I.data.set([0, F[i], 255, 255], i * 4);
+  for (let i = 0; i < F.length; i += 1) I.data.set([R ? R[i] : 0, F[i], B && B[i] ? B[i] : 255, 255], i * 4);
   x.putImageData(I, 0, 0);
 }
+// 第几站、两个大地名、走了多远。小的那两行比纸本的大一号，磨砂卡上才看得清
+function words(x, W, H, T, ink) {
+  const at = W * LEFT, max = W * (SEAL.x - SEAL.r - .03) - at, N = [T.from, T.to].filter(Boolean), small = W * .034; x.fillStyle = ink; x.textBaseline = 'middle'; x.textAlign = 'left';
+  const row = (t, y, f, font) => { x.font = `${font === fat ? 900 : 600} ${f}px ${font}`; x.fillText(t, at, y); };
+  if (T.done) row(`第 ${T.done} 站 / 共 ${T.total} 站`, H * .125, small, SANS);
+  const set = N.map((t) => setName(t, max, H * (N.length > 1 ? .235 : .4), W * .074, 2)), all = set.reduce((v, q) => v + q.L.length * q.f * 1.14, 0), gap = N.length > 1 ? H * .045 : 0; let y = H * .43 - (all + gap) / 2;
+  set.forEach((q) => { q.L.forEach((t) => { row(t, y + q.f * .57, q.f, fat); y += q.f * 1.14; }); y += gap; });
+  if (T.km) row(`走了 ${T.km} 公里`, H * .755, small, SANS);
+}
+// 一张照片放正中、大一点；两张照原来的摆
+const ONE = [{ x: .49, y: -.375, w: .70, q: .50, r: -2 }];
+const spots = (n) => (n === 1 ? ONE : SHOT.slice(0, n));
 
 // make(w, h) 给一张空画布；k 贴图比页面像素密几倍；D 屏幕倍数，线最细画到一个屏幕像素；rest() 让出一帧；lap(名字) 记毫秒
 // blank 是只有网的空白页，这一页就从它画起
-async function paint({ trip, photos, seed, blank, Z, D, k, make, rest, lap }) {
+async function paint({ trip, photos, line, seed, blank, Z, D, k, make, rest, lap }) {
   const { W, H, E } = Z;
   const sheet = (k_ = k) => {
     const c = make(W * k_, H * 2 * k_), x = c.getContext('2d');
@@ -127,11 +149,15 @@ async function paint({ trip, photos, seed, blank, Z, D, k, make, rest, lap }) {
   lap('字'); await rest();
 
   const [deep, y] = sheet(k / 2); // 只有很淡的小图标，半张就够
-  marks(y, W, H); await rest();
+  marks(y, W, H, photos.length ? -6 : 0); await rest();
   const [glow, z] = sheet(), d = SEAL.r * 2 * W / .96, seal = make(d * k, d * k), box = { x: SEAL.x * W - d / 2, y: SEAL.y * H - d / 2, d };
-  await stamp(seal, { stop: trip.to || trip.from, date: trip.date, route: trip.route, ink: mask.green, seed }, rest); await rest();
+  const end_ = (trip.stops || []).slice(-1)[0] || {}; // 地名在左边写大了，章里那一行是到最后一站的时间
+  await stamp(seal, { stop: end_.time || '', date: trip.date, route: trip.route, ink: mask.green, seed }, rest); await rest();
   z.drawImage(seal, box.x, box.y, d, d);
-  const soft = make(W / 3, H * 2 / 3); halo(soft, seal, box, W, H);
+  // 一张照片都没有：上页印走过的那条线，光从头流到尾；线头落在最后一站的图上
+  const L = photos.length ? null : paintLine(x, { x: W * .035, y: -H * .93, w: W * .93, h: H * .88 }, line, { W, date: trip.date, route: trip.route, text: mask.blue, ink: { to: z, color: mask.red, under: mask.blue, glow: false } });
+  if (L) paintLine(x, { x: W * .035, y: -H * .93, w: W * .93, h: H * .88 }, line, { W, date: trip.date, route: trip.route, text: mask.blue, ink: { to: z, color: mask.red, under: null, glow: false } });
+  const soft = make(W / 3, H * 2 / 3); halo(soft, seal, box, W, H, L && L.path, make);
   lap('印'); await rest();
 
   const front = make((W + E * 2) * k, (H + E) * k), q = front.getContext('2d');
@@ -139,8 +165,9 @@ async function paint({ trip, photos, seed, blank, Z, D, k, make, rest, lap }) {
   await cover(q, W, H, E, D, trip.date.slice(0, 4), rest);
   lap('封面'); await rest();
 
-  const pics = photos.map((im, i) => {
-    const s = SHOT[i], w = s.w * W, h = s.q * W, c = make(w * k, h * k), v = Math.max(c.width / im.width, c.height / im.height);
+  const spot = spots(photos.length), end = L && L.pic && { x: (L.pic.x + L.pic.w / 2) / W, y: (L.pic.y + L.pic.h / 2) / W, w: L.pic.w / W, q: L.pic.h / W, r: 0 };
+  const pics = (end ? [line.image] : photos).map((im, i) => {
+    const s = end || spot[i], w = s.w * W, h = s.q * W, c = make(w * k, h * k), v = Math.max(c.width / im.width, c.height / im.height);
     c.getContext('2d').drawImage(im, (c.width - im.width * v) / 2, (c.height - im.height * v) / 2, im.width * v, im.height * v);
     return { c, x: s.x * W, y: s.y * W, w, h, r: s.r * RAD };
   });
@@ -153,22 +180,11 @@ async function empty({ seed, Z, D, k, make, rest }) {
   const { W, H } = Z, c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d');
   x.fillStyle = mask.none; x.fillRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; x.lineJoin = x.lineCap = 'round'; await mesh(x, W, H, D, random(seed + 7), rest); return c;
 }
-// 前面那几页：走过的每一站盖着一枚，翻过去的就是这一趟。翻得快，用半张的分辨率。stops 是站名，照走的先后，不算最后一站；
-// 一页一页画，画完就交出去 done(第几页, 画布)，显存和画布都不攒着
-const SMALL = .62;
-async function visas({ blank, stops, count, trip, seed, Z, k, make, rest, done }) {
-  const { W, H } = Z, r = random(seed + 63), q = k * SMALL, n = stops.length, name = (i) => stops[i % n];
-  for (let i = 0; i < count; i += 1) {
-    const c = make(Math.round(blank.width * SMALL), Math.round(blank.height * SMALL)), x = c.getContext('2d'); x.drawImage(blank, 0, 0, c.width, c.height);
-    const one = async (stop, up, a) => {
-      const z = SEAL.r * 2 * W * (.92 + .2 * r()) * q, s = make(z, z); await stamp(s, { stop, date: trip.date, route: trip.route, ink: mask.blue, seed: seed + i * 7 + up }, rest);
-      x.save(); x.translate((up ? .70 - .36 * a + (r() - .5) * .08 : .30 + .38 * a + (r() - .5) * .08) * W * q, (up ? H * (.5 + (r() - .5) * .16) : H * (1.5 + (r() - .5) * .16)) * q); x.rotate((r() - .5) * .62);
-      x.globalAlpha = (.62 + .3 * r()) * .55; x.globalCompositeOperation = 'lighter'; x.drawImage(s, -s.width / 2, -s.height / 2); x.restore(); s.width = s.height = 1; await rest();
-    };
-    if (n) await one(name(i), i % 2, i % 3 ? 1 : 0);
-    if (n > count && i < n - count) await one(name(count + i), 1 - i % 2, i % 2);
-    done(i, c); await rest();
-  }
+// 前面第 i 个跨页，上下两面。只画盖在网上的那层，网是公用的那张空白页。画布由外面收
+async function sheet(i, { pages, trip, lamps, seed, Z, k, make, rest }) {
+  const { W, H } = Z, { up, down } = pages[i], n = (f) => f.stops.length, no = pages.slice(0, i).reduce((v, p) => v + (p.up.wide ? 1 : n(p.up) + n(p.down)), 0), c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d');
+  for (const [face, y] of [[up, 0], [down, H]]) { x.save(); x.setTransform(k, 0, 0, k, 0, y * k); await paintStop(x, Z, { ...face, up: !y }, { seed: (seed % 9973) + i * 37 + (y ? 118 : 101), no: no + (y && !up.wide ? n(up) : 0), date: trip.date, route: trip.route, make, rest, k, lamps }); x.restore(); x.getImageData(0, 0, 1, 1); await rest(); } // 读一下，攒着的笔画先落下去，不留到传图那一格
+  return c;
 }
 
-module.exports = { paint, empty, visas };
+module.exports = { paint, empty, sheet, spots };
