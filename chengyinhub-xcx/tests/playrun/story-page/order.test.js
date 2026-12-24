@@ -30,6 +30,7 @@ const seq = (w) => w.rows.map((r) => r.layer).filter((x) => x !== 'wait').filter
 function check(t, w, want) {
   t.diagnostic(line(w.rows)); const s = seq(w); assert.deepEqual(s.slice(s.indexOf(want[0])), want)
   const first = w.rows.find((r) => r.layer === 'story'); if (first) assert.ok(first.n, '露出来的是空的一页')
+  assert.deepEqual(w.rows.early, [], '返回钮或耳机先露了')
 }
 const ALL = ['brief', 'dice', 'fly', 'gate', 'story']
 
