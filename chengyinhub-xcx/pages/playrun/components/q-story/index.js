@@ -85,7 +85,7 @@ Component({
           this.tick = canvasClock(c.canvas);
           this.clk = Clock({ clock: this.tick, reduced });
           this.m = Model({
-            W: a.w, top: TOP, bottom: BOT, look, dice, reduced, data: this.q, kept: this.properties.keep, now: this.clk.now, on: (n, x) => this.on(n, x),
+            W: a.w, H: a.h, top: TOP, bottom: BOT, look, dice, reduced, data: this.q, kept: this.properties.keep, now: this.clk.now, on: (n, x) => this.on(n, x),
             measure: (t, z, wt) => hand.width(pen, t, `${wt} ${z}px ${C.face}`),
           });
           if (this.wrote === this.first && this.m.z.st === 'in') this.m.z.ti -= 9;   // 字体到了重新排字：故事已经在屏上，不再淡进来一遍
