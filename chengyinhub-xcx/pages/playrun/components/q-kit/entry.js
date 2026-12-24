@@ -59,6 +59,7 @@ function stroke(c, p, col, w) {
 // ---- 字从哪来 ----
 // 故事正文的字距，几个字宽：和 pages/play 的 .chfull__para、网页的 .ln 同一个数。不算进来，越往后的字越靠左，从中间分开时会分错边
 const GAP = { stardust: 0.01, paper: 0.02, survival: 0.02, cyber: 0.02 };
+// 基线在一行正中往下多少个字高：苹方 0.36，纸本的文楷高一点，0.334。连线从中间裂开时按基线看在裂口哪一边，差半像素就会分错
 const NOH = '，。、；：？！）」』》”’…—,.;:?!)';
 
 // 外壳给的几段字和位置 → 一个字一个字的位置。
@@ -96,7 +97,7 @@ function chars(c, from, C, opt) {
       if (ch.trim()) {
         const mid = p.y + (row + 0.5) * lh;
         r.push({
-          c: ch, x: p.x + x, w: cw, y: mid + z * 0.36, t: mid - z * 0.7, h: z * 1.4,
+          c: ch, x: p.x + x, w: cw, y: mid + z * (C.mat === 'paper' ? 0.334 : 0.36), t: mid - z * 0.7, h: z * 1.4,
           f, z, col: p.col || C.ink, a: p.a == null ? 1 : p.a, ln, p: pi,
         });
       }
