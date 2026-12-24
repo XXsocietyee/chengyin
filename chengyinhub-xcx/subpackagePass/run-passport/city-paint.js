@@ -6,7 +6,9 @@
 const { SEAL, SHOT, HEX, RAD, SANS, fat, mix, random, field, curve, die, paw, code, ofAll } = require('./kit.js');
 const { draw: stamp } = require('./stamp.js');
 const { paintStop, paintLine, trace, setName } = require('./city-stop.js');
+const { paintTail } = require('./tail.js');
 const { mask, shade } = require('./skins/passport.js');
+const TONE = require('./skins/passport-cyber.js');
 
 const TAU = Math.PI * 2, LEFT = .045;                // 字离左边多远
 const D20 = { x: .138, y: .46, R: .30 };             // 骰子网的圆心和半径
@@ -180,10 +182,10 @@ async function empty({ seed, Z, D, k, make, rest }) {
   const { W, H } = Z, c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d');
   x.fillStyle = mask.none; x.fillRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, H * k); x.globalCompositeOperation = 'lighter'; x.lineJoin = x.lineCap = 'round'; await mesh(x, W, H, D, random(seed + 7), rest); return c;
 }
-// 前面第 i 个跨页，上下两面。只画盖在网上的那层，网是公用的那张空白页。画布由外面收
+// 第 i 个跨页，上下两面：各站的，或者盖章后面得到的、数、路线卡。只画盖在网上的那层，网是公用的那张空白页。画布由外面收
 async function sheet(i, { pages, trip, lamps, seed, Z, k, make, rest }) {
-  const { W, H } = Z, { up, down } = pages[i], n = (f) => f.stops.length, no = pages.slice(0, i).reduce((v, p) => v + (p.up.wide ? 1 : n(p.up) + n(p.down)), 0), c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d');
-  for (const [face, y] of [[up, 0], [down, H]]) { x.save(); x.setTransform(k, 0, 0, k, 0, y * k); await paintStop(x, Z, { ...face, up: !y }, { seed: (seed % 9973) + i * 37 + (y ? 118 : 101), no: no + (y && !up.wide ? n(up) : 0), date: trip.date, route: trip.route, make, rest, k, lamps }); x.restore(); x.getImageData(0, 0, 1, 1); await rest(); } // 读一下，攒着的笔画先落下去，不留到传图那一格
+  const { W, H } = Z, { up, down } = pages[i], n = (f) => (f.stops ? f.stops.length : 0), no = pages.slice(0, i).reduce((v, p) => v + (!p ? 0 : p.up.wide ? 1 : n(p.up) + n(p.down)), 0), c = make(Math.round(W * k), Math.round(H * 2 * k)), x = c.getContext('2d');
+  for (const [face, y] of [[up, 0], [down, H]]) { x.save(); x.setTransform(k, 0, 0, k, 0, y * k); if (face.kind) paintTail(x, Z, face, !y, TONE.solid); else await paintStop(x, Z, { ...face, up: !y }, { seed: (seed % 9973) + i * 37 + (y ? 118 : 101), no: no + (y && !up.wide ? n(up) : 0), date: trip.date, route: trip.route, make, rest, k, lamps }); x.restore(); x.getImageData(0, 0, 1, 1); await rest(); } // 读一下，攒着的笔画先落下去，不留到传图那一格
   return c;
 }
 
