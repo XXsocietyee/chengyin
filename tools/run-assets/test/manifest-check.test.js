@@ -14,7 +14,7 @@ test('一样就过', () => assert.deepEqual(compare(m, clips()), []));
 test('帧数、动作、格子、列数差一样都报', () => {
   let c = clips(); c.CLIP.walk.n = 17; assert.equal(compare(m, c).length, 10);
   c = clips(); delete c.CLIP.poke; assert.equal(compare(m, c).length, 1);
-  c = clips(); c.TIER.small.h = 250; assert.equal(compare(m, c).length, 65);
+  c = clips(); c.TIER.small.h = 250; assert.equal(compare(m, c).length, 59);   // 阿蓬六张是方格，不跟着这一档
   c = clips(); c.COLS = 6; assert.equal(compare(m, c).length, 130);
 });
 
