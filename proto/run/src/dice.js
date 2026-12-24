@@ -207,14 +207,14 @@ const DICE = (() => {
         if (kind === 'end' && !still()) { later(330, () => { vibrate(45); SFX.play('knock', {v: .6}); X.puff(X.pos[0], X.pos[1], 7); X.squash(-9); rival && rival.hop && rival.hop(12); foe(1); later(420, () => foe(.8)); }); } else foe(.8);
         if (o.from) later(kind === 'end' ? 420 : 0, () => arrive(o.from)); else if (o.wait) land0(); else later(BEAT.ready[kind], ready);
         const dot = () => { const d = h('i', {class: 'dz__dot'}); d.innerHTML = D20; pm.append(d); return d; };
-        function arrive(r) { const c = X.proj(K.home[0], K.r, K.home[1]), d = dot(), s = Math.max(.1, r.w / 140), x0 = r.x + r.w / 2, y0 = r.y + r.w / 2; pose.eye = () => d._x || x0;
-          tween(BEAT.fly, u => { const e = u * u * (3 - 2 * u), x = d._x = x0 + (c.x - x0) * e, y = y0 + (c.y - y0) * e - Math.sin(u * Math.PI) * 74, z = s + (1 - s) * u * u; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${u * u * 380}deg)`; }, () => { d.remove(); if (!X.toy) return; K.show(); SFX.play('die', {v: .9}); SFX.play('knock', {v: .4}); vibrate(kind === 'end' ? 26 : 12); flinch(kind === 'end' ? 1 : .6); later(BEAT.ready[kind], ready); }); }
+        function arrive(r) { const c = K.at(), d = dot(), s = Math.max(.1, r.w / 140), x0 = r.x + r.w / 2, y0 = r.y + r.w / 2; pose.eye = () => d._x || x0;
+          tween(BEAT.fly, u => { const e = u * u * (3 - 2 * u), x = d._x = x0 + (c.x - x0) * e, y = y0 + (c.y - y0) * e - Math.sin(u * Math.PI) * 74, z = s + (K.size - s) * u * u; d.style.transform = `translate(${x - 70}px,${y - 70}px) scale(${z}) rotate(${u * u * 380}deg)`; }, () => { d.remove(); if (!X.toy) return; K.show(); SFX.play('die', {v: .9}); SFX.play('knock', {v: .4}); vibrate(kind === 'end' ? 26 : 12); flinch(kind === 'end' ? 1 : .6); later(BEAT.ready[kind], ready); }); }
         /* 从进场接过来：画面露出来以后才开始。骰子还没到，就在这块地上等它，阿蓬照样喘气；到了从手边落下来。等不到，用平面的那颗接着掷 */
         async function land0() { if (o.was) { me.st = 'done'; me.got = o.was; K.vis(0); pose.d = HOME[0] - .4; pose.x = 0; X.put(HOME[0] - .4, 0); cam(1.2, 0); /* 直接站在分点时的位置，接上时不挪 */ if (rival && rival.body) rival.body.m.visible = rival.body.gr.visible = false; await o.wait; if (el.isConnected && !me.cut) out(o.was); return; } me.late = !!o.late; if (o.late && rival && rival.body) rival.body.m.visible = rival.body.gr.visible = false; await o.wait; if (!o.late) return later(BEAT.ready[kind], ready); const ok = await Promise.race([o.late.then(() => 1), new Promise(r => setTimeout(r, LATE))]); if (!el.isConnected || me.cut) return; me.late = false; if (!ok) return flat(pm, () => K.at ? K.at() : {x: 195, y: 560, r: 66}, () => { me.flat = 1; foe(.8); }, r => out(r)); K.vis(1); K.show(); if (rival && rival.body) { rival.body.m.visible = rival.body.gr.visible = true; rival.hop && rival.hop(6); } SFX.play('die', {v: .9}); vibrate(12); flinch(.6); later(BEAT.ready[kind], ready); }
-        let cue = null, asking = null; const arrow = () => { if (cue) return; cue = X.cue('up', () => { if (!(X.toy && !held && !asking && me.st === 'wait')) return null;
+        let cue = null, asking = null; const arrow = () => { if (cue) return; const me1 = cue = X.cue('up', () => { if (!(X.toy && !held && !asking && me.st === 'wait')) return null;
           /* 图 62 见方，画着的那一截在中心上 23、下 26：在阿蓬脚下和骰子头顶中间那一段里升，两头各让 6；地方不够就缩小，再不够就先缩没（回 null 会把它整个收掉）。小程序 run-duel/engine/ease.js 的 arrow 是同一条公式、同一组数 */
-          const p = K.pos, c = K.at(), foot = g3.petBox().b, top = c.y - c.r, room = top - foot - 12, k = Math.min(1, (room - 4) / 49); if (k < .4) { cue.px = .01; return X.V(p.x, p.y, p.z); } const u = now() / 1000 * .9 % 1, y0 = X.proj(p.x, p.y, p.z).y, one = y0 - X.proj(p.x, p.y + 1, p.z).y;
-          cue.px = 62 * k; return X.V(p.x, p.y + (y0 - (top - 6 - 26 * k) + u * clamp(room - 49 * k, 0, 56)) / one - u * 2.4, p.z); }); };
+          const p = K.pos, c = K.at(), foot = g3.petBox().b, top = c.y - c.r, room = top - foot - 12, k = Math.min(1, (room - 4) / 49); if (k < .4) { me1.px = .01; return X.V(p.x, p.y, p.z); } const u = now() / 1000 * .9 % 1, y0 = X.proj(p.x, p.y, p.z).y, one = y0 - X.proj(p.x, p.y + 1, p.z).y;
+          me1.px = 62 * k; return X.V(p.x, p.y + (y0 - (top - 6 - 26 * k) + u * clamp(room - 49 * k, 0, 56)) / one - u * 2.4, p.z); }); };
         /* 它问你的时候，箭头先收着：等你看完，或者点一下、拎起来，箭头才出来 */
         const heard = () => { if (!asking) return; clearTimeout(asking); asking = null; me.st === 'wait' && !held && say(''); hint(); };
         /* 贴着骰子下沿 */
@@ -223,7 +223,7 @@ const DICE = (() => {
 
         /* ---------- 拎起、甩出去 ---------- */
         const at = p => { const x = clamp((p.x - X.W() / 2) * D / X.f(), -px(150, D), px(150, D)), y = clamp(9.6 - (p.y - hz) * D / X.f(), K.r, 9); return [X.ahead(D, x), y]; };
-        const mine = p => { const c = K.at ? K.at() : X.proj(K.pos.x, K.pos.y, K.pos.z); return Math.hypot(p.x - c.x, p.y - c.y) < 96; };
+        const mine = p => [K.at(), X.proj(K.pos.x, K.pos.y, K.pos.z)].some(c => Math.hypot(p.x - c.x, p.y - c.y) < 96);   // 画小了，能按的地方不跟着小：原来那一圈照旧，再加上画着的这一圈
         const grab = p => { if (asking) heard(); unhint(); held = {l: p, h: [[p.x, p.y, now()]], mv: 0, p, t: now()}; charge = 0; if (K.grab) K.grab(); else X.toy.run = 0; say(''); a.set('idle'); seen = ''; watch(); step(HOME[0] - 1.6, HOME[1], 4); pose.sq = -.06; vibrate(10); SFX.cue('grab'); };
         g.down = p => { if (me.st === 'ask' && mine(p)) return again(p); if (me.st === 'wait') { if (!held && mine(p)) grab(p); else heard(); return; } if (me.st === 'roll' || me.st === 'sum' || o.after && me.st === 'done') hurry(); };
         g.move = p => { if (!held) return; const m = Math.hypot(p.x - held.p.x, p.y - held.p.y); K.spin(p.x - held.p.x, p.y - held.p.y); held.mv += m; charge = Math.min(1.1, charge + m / 620); if (held.mv > (held.tk || 40)) { held.tk = held.mv + 46; SFX.play('die', {v: .16, rate: 1.25}); vibrate(3); flinch(.18); } held.p = p; held.h.push([p.x, p.y, now()]); if (held.h.length > 6) held.h.shift(); };
@@ -245,7 +245,7 @@ const DICE = (() => {
         me.cast = cast;
 
         /* 输赢两个字。输了它马上接一句 */
-        let wd = null; const call = (ok, a1) => { if (wd) return; wd = GUIDE.word(pm, ok, a1, N); if (!ok && o.lost && !(ST().luck > 0 && !used && !o.first)) later(420, () => say(o.lost, 0)); };
+        let wd = null; const call = (ok, a1) => { if (wd) return; wd = GUIDE.word(pm, ok, a1, N, me.got && me.got.n === 20); if (!ok && o.lost && !(ST().luck > 0 && !used && !o.first)) later(420, () => say(o.lost, 0)); };
         /* ---------- 落定 → 停 → 加成 → 比 ---------- */
         function land(n, tense) {
           me.st = 'sum'; me.landed = now(); pose.ln = 0; if (!still()) pose.x = HOME[1] - .95;   // 滚的时候它左右倒脚，停稳了一律站回靠左那一脚，不挨着自己那颗
@@ -277,26 +277,26 @@ const DICE = (() => {
         /* ---------- 只剩一颗星：它一步一步过来收你的骰子。再把骰子拎起来（或者点那颗星）就是再掷 ---------- */
         let take = null; const back = () => { bon.forEach((b, i) => { const m = b.el.style.transform; b.el.classList.remove('used'); if (still() || !m) { b.el.style.transform = ''; return; } const an = b.el.animate([{transform: m, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 300, delay: i * 26, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards'}); b.el.style.transform = ''; }); };
         function choose(n, tot) {
-          me.st = 'ask'; const L = ST().luck, star = btn('再掷', () => again(), 'pri dz__star2'), i = h('span', {class: 'dz__stars n' + L}, ...Array.from({length: L}, () => { const e = h('i', {class: 'dz__star'}); e.innerHTML = STAT_IC.luck; return e; })); i.classList.add('full'); const e0 = h('span', {class: 'dz__stars left', 'aria-hidden': 'true'}, ...Array.from({length: L}, () => { const e = h('i', {class: 'dz__no'}); e.innerHTML = STAT_IC.luck; return e; })), cost = h('span', {class: 'dz__cost'}, i, e0); cost.children[0].insertAdjacentHTML('afterend', '<svg class="dz__to" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 3l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'); star.append(cost); star.setAttribute('aria-label', '再掷一次，花光 ' + L + ' 颗幸运，剩 0 颗');
+          me.st = 'ask'; const L = ST().luck, star = btn('再掷', () => again(), 'pri dz__star2'), cost = h('span', {class: 'dz__cost'}, HPX.el('luck', 28, pm.dataset.tone === 'light'), h('b', {text: String(L)})); cost.insertAdjacentHTML('beforeend', '<svg class="dz__to" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 3l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>0</b>'); star.append(cost); star.setAttribute('aria-label', '再掷一次，幸运从 ' + L + ' 变成 0');
           act.classList.add('is-ask'); act.replaceChildren(btn('认了', () => { if (me.st !== 'ask') return; me.st = 'done'; act.replaceChildren(); act.classList.remove('is-ask'); const end = () => out({n, total: tot, ok: false, re: used}); if (!o.lost) return end(); if (take) clearTimeout(take.id); say(o.lost, 0); later(1100, end); }, 'dz__quit'), star); say(SAY.ask, 0); heat(.55); seen = '';
           const n0 = now(), d1 = HOME[0] - 5.7, rv = rival && rival.at(), x1 = rv ? Math.min(HOME[1], (rv.x - rv.r - 120 - X.W() / 2) * d1 / X.f()) : HOME[1]; take = later(700, function go() { if (me.st !== 'ask') return; const s = Math.min(5, Math.floor((now() - n0) / 700)); step(HOME[0] + (d1 - HOME[0]) * s / 5, HOME[1] + (x1 - HOME[1]) * s / 5, 4); raw(s < 5 ? 'walkf' : 'idle', s < 5 ? 420 : 900); X.squash(-1.5); heat(.55 - s * .07); take = later(s < 5 ? 700 : 1500, go); });
           me.again = again;
         }
         function again(p) {
           if (me.st !== 'ask') return; me.st = 'in'; used = 1; const L = ST().luck, q = K.at ? K.at() : {x: 195, y: 560}, z = pm.getBoundingClientRect(), f = z.width / pm.offsetWidth;
-          const fly = [...act.querySelectorAll('.dz__star')].map(s => { const c = s.cloneNode(true), r = s.getBoundingClientRect(); c.classList.add('fly'); c.style.left = (r.left - z.left) / f + 'px'; c.style.top = (r.top - z.top) / f + 'px'; c.style.width = c.style.height = r.width / f + 'px'; return c; }); pm.append(...fly);
+          const fly = [...act.querySelectorAll('.dz__cost .hpx__g')].map(s => { const c = HPX.el('luck', 28, pm.dataset.tone === 'light', '', 'dz__star'), r = s.getBoundingClientRect(); c.classList.add('fly'); c.style.left = (r.left - z.left) / f + 'px'; c.style.top = (r.top - z.top) / f + 'px'; c.style.width = c.style.height = r.width / f + 'px'; return c; }); pm.append(...fly);
           act.replaceChildren(); act.classList.remove('is-ask'); statAdd('luck', -L, '重掷'); SFX.cue('shake'); vibrate([12, 30, 24]);
           raw('poke', 700); X.hop(1); home(9); say(SAY.re, 1100); back();
           K.reset(); K.face && K.face(null); turn(L, 240);   // 先看清手里有什么，再烧掉
           const on = () => { hk = 1; heat(.2); foe(.8); me.st = 'wait'; rush = 0; taunt = now() + 2200; act.replaceChildren(btn('掷', () => cast(), 'sr')); };
-          /* 手里几颗就飞几颗，一起扑进去；最后一颗到，金色烧掉 */
+          /* 那颗星扑进骰子，一到就金色烧掉 */
           let left = fly.length; const w = p ? 200 : 340; fly.forEach((c, i) => later(i * 34, () => lob(c, q.x, q.y, w, .5, () => { c.remove(); hk = 1.2; SFX.play('tick', {v: .5}); if (--left) return; K.luck && K.luck(0, {burn: 1, ms: 600}); on(); later(700, () => me.st === 'wait' && !held && turn(20, 320)); if (p && me.dn) grab(me.dn); })));
           if (p) me.dn = p;
         }
         { const mv = g.move, up = g.up; g.move = p => { if (me.dn) me.dn = p; mv(p); }; g.up = p => { me.dn = null; up(p); }; }
 
         /* 开局后面还有两屏：把输赢那场的灯收掉，阿蓬和骰子还给我 */
-        const calm = () => { if (WIN.leave) { WIN.leave(); return; } const w = WIN.stage; if (!w || !w.live) return; const u = [w.U.dim, w.U.ka, w.U.kb, w.U.lit, w.scr.core, w.scr.veil, w.scr.beams, w.Pu.hers, w.Pu.on].filter(Boolean); w.sag = 0; w.tick = (t, dt) => { const k = Math.exp(-dt * 7); u.forEach(q => { q.value *= k; }); if (u[0].value < .02) w.free(); }; };
+        const calm = () => { if (WIN.leave) { WIN.leave(); return; } const w = WIN.stage; if (!w || !w.live) return; const u = [w.U.dim, w.U.ka, w.U.kb, w.U.lit, w.scr.core, w.scr.veil, w.Pu.hers, w.Pu.on].filter(Boolean); w.sag = 0; w.tick = (t, dt) => { const k = Math.exp(-dt * 7); u.forEach(q => { q.value *= k; }); if (u[0].value < .02) w.free(); }; };
 
         /* ---------- 交还给故事：路上那颗再飞回它原来那个字后面 ---------- */
         function out(r) {

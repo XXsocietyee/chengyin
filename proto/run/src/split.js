@@ -1,13 +1,13 @@
 /* 分点（四套同一份）：三样各一颗会动的实心图形配一个数字，下面一根分三段的实心条，两根把手竖在交界。整块填满，不描边、不拼点。
-   图形和条的材质就是小程序 run-points/engine 的 solid.js、glyph.js，原样抄在 src/gem，一个字节不改 */
+   图形和条的材质就是小程序 run-points/engine 的 solid.js、glyph.js，原样抄在 src/solid，一个字节不改 */
 const SOLID = (() => {
-  const {TINT, mix} = GEM, G = 1.9, PAD = 4, mem = {}, mk = (w, hh) => h('canvas', {width: w, height: hh}), look = () => ph().dataset.look || 'stardust';
+  const {TINT, mix} = SOLIDM, G = 1.9, PAD = 4, mem = {}, mk = (w, hh) => h('canvas', {width: w, height: hh}), look = () => ph().dataset.look || 'stardust';
   /* 画到一块方画布上，px 是边长 */
-  const icon = (c, k, light, px) => { c.width = c.height = px; c.getContext('2d').drawImage(GEM.stamp(mk, k, look(), light, px), 0, 0); return c; };
+  const icon = (c, k, light, px) => { c.width = c.height = px; c.getContext('2d').drawImage(SOLIDM.stamp(mk, k, look(), light, px), 0, 0); return c; };
   /* 条里的一格，和小程序 run-points/engine/dust.js 的 cell 同一套：只要填的那几层，外面的光和影子不要，不然细缝会糊上；星尘、城市里面的亮压淡，不然看着像镶了边 */
   const tile = (k, light, w, hh, z) => { const L = look(), id = [k, light, w.toFixed(1), hh, z, L].join(); if (mem[id]) return mem[id];
-    const list = GEM.stack(k, L, light).filter(l => !l.w && l.d !== 'dot').map(l => /cyber|stardust/.test(L) && l.z && l.a ? {...l, a: l.a * .22} : l);
-    return mem[id] = GEM.print(mk, GEM.block(w / G, hh / G, Math.min(1.8, w / G * .3)), list, Math.round((w + 2 * PAD) * z), Math.round((hh + 2 * PAD) * z), G * z); };
+    const list = SOLIDM.stack(k, L, light).filter(l => !l.w && l.d !== 'dot').map(l => /cyber|stardust/.test(L) && l.z && l.a ? {...l, a: l.a * .22} : l);
+    return mem[id] = SOLIDM.print(mk, SOLIDM.block(w / G, hh / G, Math.min(1.8, w / G * .3)), list, Math.round((w + 2 * PAD) * z), Math.round((hh + 2 * PAD) * z), G * z); };
   /* w、hh 是一格多大，low 是顶到头那一下压扁多少，lit 亮多少 */
   const cell = (q, k, light, x, y, w, hh, z, low, lit) => { const c = tile(k, light, w, hh, z), s = (hh - low) / hh; q.drawImage(c, x - PAD, y + low / 2 - PAD * s, w + 2 * PAD, (hh + 2 * PAD) * s); if (lit > .02) { const a = q.globalAlpha; q.globalAlpha = a * lit; q.fillStyle = TINT[light ? 'light' : 'dark'][k][1]; q.beginPath(); q.roundRect(x, y + low / 2, w, hh - low, 3); q.fill(); q.globalAlpha = a; } };
   return {TINT, icon, cell, mix};
@@ -36,7 +36,7 @@ function SPLIT(r, x, v, quick) {
   /* 点数字加一：从最多的那一样里拿 */
   const plus = k => { if (!live) return; touch(); if (v[k] >= MAX[k]) { stuck = 0; puff[k] = 1; return vibrate(12); } const f = KS.filter(z => z !== k && v[z] > 0).sort((a, b) => v[b] - v[a])[0]; if (f) set({...v, [k]: v[k] + 1, [f]: v[f] - 1}); };
   const draw = () => { const a = HX(0), b = HX(1), hw = col.hp.offsetWidth / 2 || 52, G = Math.min(hw * 2 + 6, (W0 - 2 * hw) / 2), c = [(a - GAP / 2) / 2, (a + b) / 2, (b + GAP / 2 + W0) / 2]; c[0] = clamp(c[0], hw, W0 - hw - 2 * G); c[2] = clamp(c[2], hw + 2 * G, W0 - hw); c[1] = clamp(c[1], c[0] + G, c[2] - G);
-    KS.forEach((k, i) => { col[k].style.transform = `translateX(${c[i]}px)`; col[k].setAttribute('aria-label', NAME[k] + ' ' + v[k]); }); H.forEach((e, j) => { e.setAttribute('aria-valuenow', cut(j)); e.setAttribute('aria-valuetext', 'HP ' + v.hp + '，体力 ' + v.sta + '，幸运 ' + v.luck); if (hold !== j) e.style.left = HX(j) + 'px'; e.querySelector('.l').classList.toggle('no', !can(j, -1)); e.querySelector('.r').classList.toggle('no', !can(j, 1)); }); cells.forEach(m => { const k = kindOf(m.i); if (m.k && m.k !== k) m.f = 1; m.k = k; }); if (still) paint(0); };
+    KS.forEach((k, i) => { col[k].style.transform = `translateX(${c[i]}px)`; col[k].setAttribute('aria-label', NAME[k] + ' ' + v[k]); ic[k].classList.toggle('zero', !v[k]); }); H.forEach((e, j) => { e.setAttribute('aria-valuenow', cut(j)); e.setAttribute('aria-valuetext', 'HP ' + v.hp + '，体力 ' + v.sta + '，幸运 ' + v.luck); if (hold !== j) e.style.left = HX(j) + 'px'; e.querySelector('.l').classList.toggle('no', !can(j, -1)); e.querySelector('.r').classList.toggle('no', !can(j, 1)); }); cells.forEach(m => { const k = kindOf(m.i); if (m.k && m.k !== k) m.f = 1; m.k = k; }); if (still) paint(0); };
   const paint = dt => { q.setTransform(dpr, 0, 0, dpr, 0, 0); q.clearRect(0, 0, W0, BH); q.globalAlpha = 1 - gone; q.save(); q.beginPath(); q.rect(0, 0, W0 * grow, BH); q.clip(); cells.forEach(m => { const t = left(m.i); m.x = m.x == null || still ? t : Math.abs(t - m.x) < .3 ? t : m.x + (t - m.x) * (1 - Math.exp(-dt * 24)); m.f = m.f < .02 ? 0 : m.f * Math.exp(-dt * 9); const p = puff[m.k], y = p > 0 ? 4 * Math.sin(p * Math.PI) : 0; SOLID.cell(q, m.k, light, m.x + SEAM / 2, Y0, u - SEAM, CH, dpr, y, Math.max(m.f, p > 0 ? .35 * Math.sin(p * Math.PI) : 0)); }); q.restore(); KS.forEach(k => { puff[k] = Math.max(0, puff[k] - dt / .22); }); };
 
   x.foot.insertBefore(box, x.act); x.act.replaceChildren(); x.mid = 1; x.say(''); draw(); GLAD(x, quick, () => box.isConnected && !touched);
