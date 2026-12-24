@@ -246,7 +246,7 @@ function methods(req, tools) {
   },
   onPageFall() {},
   onDiceRun(e) { if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } },
-  onDiceView(e) { if (this._dice) { this._dice.view(e.detail); this._quizAgain() } },
+  onDiceView(e) { if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } },   // 总控说的只有哪一场；没连上、要登录的提示在它自己身上
   onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload) },
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
