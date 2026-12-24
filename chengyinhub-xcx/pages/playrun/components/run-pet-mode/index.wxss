@@ -22,15 +22,15 @@
 @keyframes rmPulse{50%{transform:scale(1.03);box-shadow:0 0 0 5px rgba(255,138,43,.6)}} /* ds-ok 提示的橙圈，--hot 调淡 */
 /* 示范 */
 .rm__cues{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:0;transition:opacity .2s linear}.rm__cues.is-on{opacity:1;transition-duration:.33s}
-.rm__cue{position:absolute}
-.rm__cue.is-turn{animation:rmTurn 1.85s linear infinite}
-.rm__cue.is-tap{animation:rmTap .77s linear infinite}.rm__cue.is-side{animation:rmSide 2.4s ease-in-out infinite}
+.rm__cue{position:absolute;opacity:.95}
+.rm__cue.is-turn{animation:rmTurn 1.848s linear infinite}
+.rm__cue.is-tap{animation:rmTap .769s linear infinite}.rm__cue.is-side{animation:rmSide 2.417s linear infinite}
 .rm__cue.is-still{animation:none}
 
 /* 顶在头上的那块 */
 .rm__held{position:absolute;left:0;top:0;width:66px;height:66px;z-index:2;transition:transform .5s ease-out}
 .rm__heldcue{position:absolute;left:-9px;top:-9px;width:84px;height:84px;opacity:var(--cue,0)}
-.rm__held.is-demo .rm__heldcue{animation:rmTap .75s ease-out 2}
+.rm__held.is-demo .rm__heldcue{animation:rmTap .75s linear 2}
 /* 顶上 */
 .rm__top{position:absolute;left:16px;right:16px;height:44px;z-index:3;display:flex;flex-direction:row;align-items:center;justify-content:space-between;pointer-events:none}
 .rm__seg{display:flex;flex-direction:row;border-radius:var(--r);background:var(--pr-ctl);pointer-events:auto}
@@ -86,8 +86,8 @@
 .rm__fc{position:absolute;width:28px;height:28px;box-sizing:border-box;border:0 solid var(--pr-ink)}.rm__fc.is-a{left:0;top:0;border-left-width:3px;border-top-width:3px}.rm__fc.is-b{right:0;top:0;border-right-width:3px;border-top-width:3px}.rm__fc.is-c{left:0;bottom:0;border-left-width:3px;border-bottom-width:3px}.rm__fc.is-d{right:0;bottom:0;border-right-width:3px;border-bottom-width:3px}
 .rm__flash{position:absolute;left:0;right:0;top:0;bottom:0;z-index:6;background:#fff;pointer-events:none;opacity:.95}.rm__flash.is-go{opacity:0;transition:opacity .36s ease-out} /* ds-ok 闪光灯就是白的 */
 @keyframes rmTurn{to{transform:rotate(360deg)}}
-@keyframes rmTap{from{transform:scale(.55);opacity:.95}to{transform:scale(1.15);opacity:0}}
-@keyframes rmSide{0%,100%{transform:translateX(-30px)}50%{transform:translateX(30px)}}
+@keyframes rmTap{0%{transform:scale(.55);opacity:.95}25%{opacity:.89}50%{opacity:.71}75%{opacity:.42}100%{transform:scale(1.15);opacity:0}}
+@keyframes rmSide{0%{transform:none;animation-timing-function:var(--cy-ease-sway-out)}25%{transform:translateX(var(--sway,30px));animation-timing-function:var(--cy-ease-sway)}75%{transform:translateX(calc(var(--sway,30px)*-1));animation-timing-function:var(--cy-ease-sway-in)}100%{transform:none}}
 @keyframes rmNow{0%,60%,100%{transform:none}15%{transform:translateY(-9px) rotate(-7deg)}30%{transform:none}42%{transform:translateY(-4px) rotate(5deg)}}
 @keyframes rmDot{0%,100%{opacity:.3}40%{opacity:1}}
 /* 按下去。跳着、闪着的先停住，松手再接着 */
