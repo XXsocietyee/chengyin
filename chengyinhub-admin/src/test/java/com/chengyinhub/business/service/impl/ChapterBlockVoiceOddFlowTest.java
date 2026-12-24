@@ -188,8 +188,8 @@ class ChapterBlockVoiceOddFlowTest {
             block.setWhen(json.readTree("{\"op\":\"LTE\",\"var\":\"" + var + "\",\"value\":1}"));
             assertThrows(ChapterFlowValidationException.class, () -> compile(block, odd(0)), var);
         }
-        String story = "{\"schemaVersion\":1,\"ending\":{\"endings\":[{\"id\":\"a\",\"title\":\"甲\",\"text\":\"甲\",\"when\":[{\"op\":\"LTE\",\"var\":\"%s\",\"value\":1}]},"
-                + "{\"id\":\"b\",\"title\":\"乙\",\"text\":\"乙\",\"fallback\":true}]}}";
+        String story = "{\"schemaVersion\":1,\"ending\":{\"endings\":[{\"code\":\"a\",\"title\":\"甲\",\"text\":\"甲\",\"when\":[{\"op\":\"LTE\",\"var\":\"%s\",\"value\":1}]},"
+                + "{\"code\":\"b\",\"title\":\"乙\",\"text\":\"乙\",\"fallback\":true}]}}";
         com.chengyinhub.business.service.support.JourneyStoryValidator stories = new com.chengyinhub.business.service.support.JourneyStoryValidator();
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> stories.validate(String.format(story, "dice.hp"),
                 com.chengyinhub.business.service.support.JourneyStoryValidator.Context.none()));
