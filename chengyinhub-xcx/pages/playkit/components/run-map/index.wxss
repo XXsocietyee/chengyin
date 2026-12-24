@@ -1,7 +1,9 @@
 .rm { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 46; opacity: 0; pointer-events: none; }
 .rm.is-on { opacity: 1; pointer-events: auto; }
+.rm.is-wait { pointer-events: auto; } /* 还看不见，先接住「再点一下」 */
 .rm.is-still { transition: opacity .5s; }
 .rm.is-still.is-gone { opacity: 0; }
 .rm__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .rm__credit { position: absolute; right: 28rpx; bottom: 20rpx; font-size: 20rpx; line-height: 28rpx; color: rgba(255, 255, 255, .72); } /* ds-ok: 压在画出来的城上，不随主题变 */
+.rm__credit.is-ink { color: rgba(42, 31, 21, .78); text-shadow: 0 0 6rpx rgba(255, 250, 238, .9); } /* ds-ok: 同上，纸是浅的 */
 .is-gone .rm__credit { opacity: 0; }

@@ -21,6 +21,7 @@ const FLIP_IN_DELAY = 180;
 const NUDGE_STEP = 48 / 560;
 const NUDGE_MS = 240;
 const NUDGE_DELAY = 600;
+const SNAP_MS = 240;           // 被打断、多指、取消:按这么久收到最近那张(业主要 0.3 秒里停好)
 const NO_IMG_TINT = [0.16, 0.17, 0.2];
 const NO_IMG = { tint: NO_IMG_TINT, crop: [0, 0, 1, 1], hasImg: false, smallTexel: [1, 1] };
 const INK = '#fff'; /* ds-ok: 画布上的卡面白字,2D 画布读不到 CSS token */
@@ -239,7 +240,7 @@ class GlassDeck {
     this.index = 0; this.n = 0; this.wrapOn = false;
     this.drag = null; this.flip = { on: false, rot: 0, anim: null, side: 0 }; this.sideAlpha = 1;
     this.enter = null; this.nudge = null; this.nudgeAt = 0; this.nudgeWait = false;
-    this.last = 0; this.raf = false; this.dead = false; this.bgSent = '';
+    this.last = 0; this.raf = false; this.dead = false; this.snap = null; this.gen = 0; this.bgSent = '';
     this.pending = 0; this.drawn = false;   // drawn:现在这几张票、这几张图已经画到屏上了
 
     this.pCard = program(gl, VS_CARD, FS_CARD, ['uImg', 'uSmall', 'uText', 'uCrop', 'uSize', 'uTexel', 'uRad', 'uPx', 'uAlpha', 'uGray', 'uHasImg', 'uTint']);
@@ -294,7 +295,7 @@ class GlassDeck {
     this.kick();
   }
   jump(i) {
-    this.drag = null; this.nudge = null; this.velocity = 0;
+    this.drag = null; this.nudge = null; this.snap = null; this.velocity = 0;
     this.scroll = this.target = this.prevScroll = i; this.index = i;
   }
   freeRes(r) {
@@ -384,7 +385,7 @@ class GlassDeck {
   touchStart(x, y, t) {
     if (!this.n || this.enter) return;
     const caught = Math.abs(this.velocity) > 0.05 || Math.abs(this.target - this.scroll) > 0.01;
-    this.nudge = null; this.nudgeAt = 0; this.nudgeWait = false;
+    this.nudge = null; this.nudgeAt = 0; this.nudgeWait = false; this.snap = null;
     this.drag = { x0: x, y0: y, x, t0: t, on: false, caught, s0: this.scroll, base: Math.round(this.target), xs: [x], ts: [t] };
     if (caught) { this.velocity = 0; this.target = this.scroll; }
   }
@@ -419,8 +420,9 @@ class GlassDeck {
     this.warm();
     if (!d) return;
     const dx = x - d.x0, dy = y - d.y0;
+    // 系统取消、接住了又原地松手、这次拖动起手就在两张中间(上一次的松手没到):直接收
+    if (cancelled && (d.on || this.scroll !== Math.round(this.scroll)) || !d.on && (d.caught || this.scroll !== Math.round(this.scroll))) { this.settle(); return; }
     if (!d.on) {
-      if (d.caught) { this.target = Math.round(this.scroll); this.kick(); return; }
       if (cancelled || Math.abs(dx) > TAP_SLOP || Math.abs(dy) > TAP_SLOP || t - d.t0 > 500) return;
       const c = this.card;
       const where = x < c.x ? 'prev' : x > c.x + c.w ? 'next' : (y >= c.y && y <= c.y + c.h ? 'center' : '');
@@ -431,7 +433,7 @@ class GlassDeck {
     if (this.n === 1) { this.target = 0; this.velocity = 0; this.kick(); return; }
     // 参考 releaseDrag:按甩速投影落点;甩过阈值至少翻一张
     const n = d.xs.length, dt = Math.max(1, d.ts[n - 1] - d.ts[0]);
-    const vx = cancelled ? 0 : (d.xs[n - 1] - d.xs[0]) / dt * 1000;       // px/s
+    const vx = (d.xs[n - 1] - d.xs[0]) / dt * 1000;       // px/s
     const stale = t - d.ts[n - 1] > MOTION.flickIdleMs;
     const v = stale ? 0 : -vx / this.slot;
     const projected = this.scroll + v * MOTION.frameMs / 1000 / (1 - MOTION.friction);
@@ -443,8 +445,21 @@ class GlassDeck {
     this.target = target; this.velocity = v;
     this.kick();
   }
+  /* 停在哪都收到最近那张,定长,不靠弹簧 */
+  settle() {
+    this.drag = null; this.nudge = null; this.velocity = 0;
+    const near = Math.round(this.scroll);
+    this.target = (this.wrapOn ? near : clamp(near, 0, Math.max(0, this.n - 1))) || 0;
+    this.snap = this.scroll === this.target ? null : { from: this.scroll, t0: this.o.now() };
+    this.kick();
+  }
+  /* 手被抢走了:第二根手指、切后台 */
+  interrupt() { if (this.drag) this.settle(); }
+  /* 切后台回来:后台里要过的那一帧可能丢了,重新要;旧的回来也不认 */
+  resume() { if (this.dead) return; this.gen++; this.raf = false; this.warming = false; this.last = 0; this.kick(); }
   go(i) {
     if (!this.n) return;
+    this.snap = null;
     const base = Math.round(this.target);
     let t = i;
     if (this.wrapOn) { const di = mod(i, this.n) - mod(base, this.n); t = base + (di > this.n / 2 ? di - this.n : di < -this.n / 2 ? di + this.n : di); }
@@ -480,7 +495,8 @@ class GlassDeck {
   kick() {
     if (this.raf || this.dead) return;
     this.raf = true;
-    this.o.requestFrame(() => { this.raf = false; if (!this.dead) this.frame(); });
+    const g = this.gen;
+    this.o.requestFrame(() => { if (g !== this.gen) return; this.raf = false; if (!this.dead) this.frame(); });
   }
   frame() {
     const now = this.o.now();
@@ -494,6 +510,11 @@ class GlassDeck {
       const k = Math.min(1, (now - this.nudge.t0) / NUDGE_MS);
       this.scroll = this.target = this.nudge.from + NUDGE_STEP * easeOut(k);
       if (k >= 1) { this.target = this.nudge.from; this.nudge = null; }
+      busy = true;
+    } else if (this.snap) {
+      const k = clamp((now - this.snap.t0) / SNAP_MS, 0, 1);
+      this.scroll = k < 1 ? this.snap.from + (this.target - this.snap.from) * easeOut(k) : this.target;
+      if (k >= 1) this.snap = null;
       busy = true;
     } else if (!this.drag) busy = this.stepSpring(elapsed) || busy;
     if (this.nudgeAt) {

@@ -28,7 +28,7 @@ const methods = {
     return { r: 1, o: { img: this.pkc[id] || (this.pkc[id] = stamp((width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), id, this.ground, dress(look, pal).light, 192)) } };
   },
   /* 星落在哪、东西落在哪：家门口那双脚的旁边，css px */
-  pkAt() { const c = this.cam(), h = this.data.home.pos, H = c.tall * h.near, x = c.w / 2 * (1 + h.x), y = c.hor + (c.foot - c.hor) * h.near; return { H, y, x: x + H * .4, to: x + H * .56, s: Math.max(44, H * .32) }; },
+  pkAt() { const c = this.cam(), h = this.data.home.pos, H = c.tall * h.near, x = c.w / 2 * (1 + h.x), y = c.hor + (c.foot - c.hor) * h.near, s = Math.max(44, H * .32), g = this.pk && this.pk.got; return { H, y, x: x + H * .4, to: Math.min(x + H * .56, g && g.got === 'item' ? c.w - 12 - s : c.w) /* 吊牌宽，别出屏 */, s }; },
   pkSoil(n) { this.tell('puff', { x: this.pkAt().x / this.w * 2 - 1, near: this.data.home.pos.near, n, up: .02 }); },
   /* p 是松手的地方，at 是它在托盘里的地方 */
   pkGo(p, at) { const run = this.data.run; if (this.pk || !can(run) || this.air || this.touch) return; const stop = this.pw = now(run), q = this.pkOn({ stop, n: luck(run), st: 'fly', x: p.x, y: p.y, at }); this.fireFeel('press'); this.k.after(WAIT, () => { q.bad = 1; }); this.fireAct('touch', { stop }); },

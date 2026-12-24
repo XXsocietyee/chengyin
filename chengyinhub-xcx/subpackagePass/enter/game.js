@@ -5,6 +5,7 @@ const R = require('./run.js')
 const { stuff, cellOf } = require('./stuff.js')
 const { MOST } = require('./page-shot.js')
 const Land = require('./land.js')
+const Hand = require('./hand.js')
 const DPR = 1.5
 const RISE = 1300    // 掷骰那一屏从开起来到地平线抬到位、骰子落定、淡进来，要这么久
 const LAST = 12000   // 底下一直没画出来也不能一直盖着
@@ -13,12 +14,24 @@ const AHEAD = 120    // 让开以前这么久，底下那一屏开始画
 /** page 是故事页，o = { note 口信, done() 这一步走完, away(note) 按了返回要回票夹 } */
 function create(page, { note, done, away }) {
   const kit = R.kit(note.look), now = () => Date.now(), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
+  const hand = Hand.create({ stale: 600 })   // 这一页只接得到落指和挪动，接不到松手
+  let quick = null, feel = null
   let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null, ground = null
   const raf = (fn) => (canvas ? canvas.requestAnimationFrame(fn) : setTimeout(fn, 16)), set = (o) => { if (!dead) page.setData(Object.fromEntries(Object.entries(o).map(([k, v]) => ['enterIn.' + k, v]))) }
+
+  /** 页面现成的空挪动处理（catchtouchmove="noop"）借来听手指，收场还回去：pages/play 一个字节不加 */
+  function listen() {
+    const was = page.noop, mine = (e) => { const t = e && e.touches && e.touches[0]; if (t && hand.move(t.clientX, t.clientY)) clearTimeout(quick) }
+    page.noop = mine
+    feel = () => { if (page.noop === mine) page.noop = was }
+    hand.tilt(wx)
+  }
+  function deaf() { clearTimeout(quick); hand.stop(); if (feel) feel(); feel = null }
 
   function off() {
     if (dead) return
     dead = true
+    deaf()
     if (under) { under.veil(false); under = null }
     if (rest) rest.off()
     if (game) game.stop()
@@ -85,6 +98,7 @@ function create(page, { note, done, away }) {
   /** 画不出来：图一直盖着，齐了就开底下那一屏，站稳了淡掉。演到一半才画不出的，图是交接那一格（星尘那格几乎全黑），不等站稳：底下一出来就淡，看着它自己升起来 */
   function plain() {
     if (dead) return
+    deaf()
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } half = null }
     game = null
     if (under) { under.veil(false); bare = 2 }
@@ -113,7 +127,7 @@ function create(page, { note, done, away }) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: !!kit.AA })
     if (!gl) throw new Error('enter 没有 WebGL')
     rest = R.createRest({ raf })
-    const base = { gl, w: W, h: H, dpr, make, rest: rest.rest, at: note.at, page: note.page, keep: note.keep, W, H }
+    const base = { gl, w: W, h: H, dpr, make, touch: hand.touch, rest: rest.rest, at: note.at, page: note.page, keep: note.keep, W, H }
     ground = base.land = Land.create({ gl, W, H, unit: kit.LANDS || 6, look: note.look.toLowerCase(), pal: note.pal || 'default', image: () => cv.createImage(), pen: make, rest: rest.rest })
     note.keep = null   // 票夹算好的那几串数，用完就放掉
     const o = Object.assign(base, await stuff(Object.assign({ style: note.look, kit, half: 'back', pal: note.pal, who: note.pet, canvas }, base)))
@@ -133,6 +147,7 @@ function create(page, { note, done, away }) {
         onBroken: plain,
         onEnd: (how) => { game = null; if (how === 'back') home(); else over() },
       })
+      if (kit.TOUCH) listen()
     }) })
   }
   if (note.short) plain(); else start().catch((e) => { if (e.message !== R.OFF) plain() })
@@ -147,7 +162,13 @@ function create(page, { note, done, away }) {
       return true
     },
     /** 点屏幕：左上角返回那一块倒着放，别处快进 */
-    tap(x, y) { if (x < 60 && y < 110 && this.back()) return; if (game) game.fast() },
+    tap(x, y) {
+      if (x < 60 && y < 110 && this.back()) return
+      if (!game) return
+      if (!kit.TOUCH) { game.fast(); return }
+      hand.down(x, y); clearTimeout(quick)
+      quick = setTimeout(() => { if (game && !hand.dragged) game.fast() }, 180)   // 稍等一下：拖开了就不是轻点
+    },
     get landed() { return landed }, get t() { return game ? game.t : kit.HAND },
   }
 }

@@ -1,7 +1,7 @@
 /* 一块真材质的地方，铺满父容器。图是一层层 <image>，不进画布：系统在别的线程解图、按屏幕真实像素贴，镜头动只改位移，不重画。
    先是包里那张小的；三层都解好、台上也没有东西在动，才用 0.4 秒换上。没来就一直是小的那张。 */
 const { setOf, hasStory, tiny, fit, boxes, drift, layers, story } = require('./scene.js');
-const CALM = 500, LOOK = 120, n2 = n => Math.round(n * 100) / 100;
+const CALM = 500, LOOK = 120, MOST = 2000, n2 = n => Math.round(n * 100) / 100;
 Component({
   properties: {
     look: { type: String, value: 'survival' }, pal: { type: String, value: 'default' }, reduced: { type: Boolean, value: false },
@@ -22,7 +22,7 @@ Component({
       (part === 'story' ? story(look, pal).then(p => p && [p]) : layers(look, pal)).then(a => { if (a && turn === this._turn) this._calm(turn, () => { this._src = a; this._place(); }); });
     },
     /* 台上静了半秒才做：解图、换图都不许赶在骰子滚着的时候 */
-    _calm(turn, f) { if (turn !== this._turn) return; if (Date.now() - this._still >= CALM) { f(); return; } this._t = setTimeout(() => this._calm(turn, f), LOOK); },
+    _calm(turn, f, till = Date.now() + MOST) { if (turn !== this._turn) return; const now = Date.now(); if (now - this._still >= CALM || now >= till) { f(); return; } this._t = setTimeout(() => this._calm(turn, f, till), LOOK); },   // 一直在动也只等这么久：不能让玩家一整屏都看着那张小的
     _place(more) {
       const win = wx.getWindowInfo(), f = this._f = fit(win.windowWidth, win.windowHeight, this.data.mode), css = b => `left:${n2(b.x)}px;top:${n2(b.y)}px;width:${n2(b.w)}px;height:${n2(b.h)}px`, all = { x: f.x, y: f.y, w: 1400 * f.z, h: 3100 * f.z }, one = this.data.part === 'story', bs = boxes(this._set, f), src = this._src;
       const at = b => `transform-origin:${n2(f.cx - b.x)}px ${n2(f.hor - b.y)}px`;
@@ -35,7 +35,9 @@ Component({
     busy() { this._still = Date.now(); },
     /** 镜头往前压了多少、往旁边挪了多少（地面单位） */
     gaze(q) {
-      if (!this._set || this.data.part === 'story' || this.data.reduced) return; this._eye = q; this.busy(); if (!this._src) return;
+      if (!this._set || this.data.part === 'story' || this.data.reduced) return; const e = this._eye || { dz: 0, dx: 0 };
+      if (Math.abs(q.dz - e.dz) > .02 || Math.abs(q.dx - e.dx) > .06) { this._eye = { dz: q.dz, dx: q.dx }; this.busy(); }   // 每帧都会来问一次：真挪了才算在动
+      if (!this._src) return;
       const moves = this._set.layers.map((l, i) => { const m = drift(this._set, i, this._f, q), x = n2(m.x), k = Math.round(m.k * 1e4) / 1e4; return x || k !== 1 ? `transform:translateX(${x}px) scale(${k})` : ''; });
       if (moves.join() !== this.data.moves.join()) this.setData({ moves });
     }

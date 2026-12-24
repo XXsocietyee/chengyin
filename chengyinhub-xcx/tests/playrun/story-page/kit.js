@@ -12,7 +12,7 @@ let users = 0
 const fetched = []
 const compile = Module.prototype._compile
 Module.prototype._compile = function (src, file) {
-  if (!/pages\/play\/utils\/(dice-run|play-quiz|play-order|dice-map)\.js$/.test(file)) return compile.call(this, src, file)
+  if (!/(pages\/play(kit)?\/utils|run-passport\/lib)\/(dice-run|play-quiz|play-order|dice-map|any-pass|any-page)\.js$/.test(file)) return compile.call(this, src, file)
   global.__fetch = (dir, id) => { fetched.push(id); return Promise.resolve(typeof global.__pack === 'function' ? global.__pack(id) : global.__pack).then(() => require(path.join(dir, id))) }
   return compile.call(this, 'require.async = (id) => global.__fetch(' + JSON.stringify(path.dirname(file)) + ', id);' + src, file)
 }

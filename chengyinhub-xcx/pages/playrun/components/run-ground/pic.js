@@ -8,9 +8,9 @@ const { shade } = require('../run-duel/engine/thud.js');
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), WET = 175 / 1400;   // 湿面那张比原图小几倍
 /* 雨点落在水里的地方，城里那盏灯，都是原图上的像素 */
 const DROPS = [[380, 1470, 1.2], [860, 1560, 1], [620, 1650, 1.3], [1080, 1450, .8]], LAMP = [238, 565, 74], DUST = 16;
-const TILE = [360, 180];
+const TILE = [360, 180], FADE = 170;   // FADE：压暗的那一层从地平线往下这么多像素才到底，直着切一刀会看见一条横线
 function createPic(make) {
-  let face = null, low = null, hard = null, lit = [], warm = [], cast = null, mir = null, soft = null, F = null, fk = '';
+  let face = null, low = null, hard = null, lit = [], warm = [], cast = null, mir = null, soft = null, dusk = null, F = null, fk = '';
   const cv = (o, w, h) => { w = Math.max(1, Math.ceil(w)); h = Math.max(1, Math.ceil(h)); if (!o) { const c = make(w, h); o = { c, x: c.getContext('2d'), key: '' }; } else if (o.c.width !== w || o.c.height !== h) { o.c.width = w; o.c.height = h; o.key = ''; } return o; };
   const geo = (v) => { const k = v.w + '|' + v.h + '|' + v.hor.toFixed(1); if (k !== fk) { fk = k; F = fit(v.w, v.h, v.hor); } return F; };
   const blob = () => { if (soft) return soft.c; soft = cv(null, 64, 64); const g = soft.x.createRadialGradient(32, 32, 0, 32, 32, 32); [[0, 1], [.3, .8], [.6, .32], [.82, .08], [1, 0]].forEach(([p, a]) => g.addColorStop(p, 'rgba(0,0,0,' + a + ')')); soft.x.fillStyle = g; soft.x.fillRect(0, 0, 64, 64); return soft.c; };
@@ -112,7 +112,15 @@ function createPic(make) {
       try { const s = make(1, 1).getContext('2d'); s.drawImage(wet, Math.floor(px), Math.floor(py), 1, 1, 0, 0, 1, 1); return s.getImageData(0, 0, 1, 1).data[3] / 255; } catch (e) { return 0; }
     },
     /* 快停的时候灯慢慢收到骰子周围：四边压暗一点。g 0～1，X、Y 骰子脚下 */
-    gather(x, v, X, Y, r, g, a) { if (g < .01) return; const top = v.hor, R = Math.max(v.w, v.h) * .75, w = x.createRadialGradient(X, Y, r * 1.6, X, Y, R); w.addColorStop(0, 'rgba(0,0,0,0)'); w.addColorStop(.35, 'rgba(0,0,0,.17)'); w.addColorStop(1, 'rgba(0,0,0,.34)'); x.globalAlpha = a * g; x.fillStyle = w; x.fillRect(0, top, v.w, v.h - top); x.globalAlpha = 1; },
+    gather(x, v, X, Y, r, g, a) {
+      if (g < .01) return; const top = v.hor, h = v.h - top, k = 1 / 6, key = [v.w, v.h, top, X, Y, r].map(Math.round).join(); dusk = cv(dusk, v.w * k, h * k);
+      if (dusk.key !== key) {
+        dusk.key = key; const s = dusk.x, W = dusk.c.width, D = dusk.c.height, R = Math.max(v.w, v.h) * .75, w = s.createRadialGradient(X, Y - top, r * 1.6, X, Y - top, R), m = s.createLinearGradient(0, 0, 0, FADE);
+        w.addColorStop(0, 'rgba(0,0,0,0)'); w.addColorStop(.35, 'rgba(0,0,0,.17)'); w.addColorStop(1, 'rgba(0,0,0,.34)'); [0, .04, .16, .5, .84, .96, 1].forEach((p, i) => m.addColorStop(i / 6, `rgba(0,0,0,${p})`));
+        s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, W, D); s.setTransform(W / v.w, 0, 0, D / h, 0, 0); s.globalCompositeOperation = 'source-over'; s.fillStyle = w; s.fillRect(0, 0, v.w, h); s.globalCompositeOperation = 'destination-in'; s.fillStyle = m; s.fillRect(0, 0, v.w, h); s.globalCompositeOperation = 'source-over';
+      }
+      x.globalAlpha = a * g; x.imageSmoothingEnabled = true; x.drawImage(dusk.c, 0, top, v.w, h); x.globalAlpha = 1;
+    },
     /* 每套只留一样动的：末世水里几圈涟漪，城市一盏灯慢慢明暗，星尘贴着地飘的几粒薄尘 */
     live(x, v, T, t, a) {
       const f = geo(v), X = n => f.x + n * f.z, Y = n => f.y + n * f.z;
@@ -121,7 +129,7 @@ function createPic(make) {
       if (T.live === 'dust') { x.fillStyle = rgba(T.lit, 1); for (let i = 0; i < DUST; i++) { const h = i * .618 % 1, k = .35 + h * .65, u = (i * .377 + t * .006 * k) % 1, y = v.hor + (v.h - v.hor) * (.03 + .55 * h * h) + Math.sin(t * .3 + i * 2.1) * 5 * k; x.globalAlpha = a * .3 * k * Math.sin(u * Math.PI) * (.6 + .4 * Math.sin(t * .7 + i)); x.beginPath(); x.arc(u * v.w * 1.1 - v.w * .05, y, .5 + .9 * h, 0, 6.2832); x.fill(); } }
       x.globalAlpha = 1;
     },
-    free() { lit.forEach(o => { o.c.width = o.c.height = 1; }); lit = []; warm.forEach(o => { if (o) o.c.width = o.c.height = 1; }); warm = []; if (face) { face.c.width = face.c.height = 1; face = null; } [cast, mir, soft, low, hard].forEach(o => { if (o) o.c.width = o.c.height = 1; }); cast = mir = soft = low = hard = null; }
+    free() { lit.forEach(o => { o.c.width = o.c.height = 1; }); lit = []; warm.forEach(o => { if (o) o.c.width = o.c.height = 1; }); warm = []; if (face) { face.c.width = face.c.height = 1; face = null; } [cast, mir, soft, dusk, low, hard].forEach(o => { if (o) o.c.width = o.c.height = 1; }); cast = mir = soft = dusk = low = hard = null; }
   };
 }
 module.exports = { createPic, S0 };

@@ -5,8 +5,10 @@
 .nc { position: absolute; left: 0; top: 0; width: 46px; height: 46px; pointer-events: auto; }
 .is-off .nc, .is-off .nc__b, .is-off .nc__dial { pointer-events: none; }
 /* 落好了：天上那张藏起来，正文里那张接着，跟着正文滑 */
-.nc-roll { transition: opacity .16s; } .is-gone .nc-roll { opacity: 0; transition: none; } .is-gone .nc, .is-gone .nc__b, .is-gone .nc__dial { pointer-events: none; }
-.is-inn .nc-seat, .is-inn .nc__lab { display: none; }
+.nc-roll { transition: opacity .16s; } .is-gone .nc-roll { display: none; } /* 只变透明不够：手机上里面的层照样接手指，正盖在正文那张上，「我到了」就点不动 */
+.nc-root.is-inn { transition: none; } .is-inn .nc__lab { display: none; }
+/* 手机上外面任何一层写了 none，里面写 auto 也点不到（12-24 真机）：外框只有罗盘或卡那么大，一层都不写 none */
+.is-sky, .is-sky .nc-roll, .is-sky .nc__clip { pointer-events: auto; } .is-sky .nc-roll { width: 100%; height: 100%; }
 .nc__body, .nc__glass, .nc__clip, .nc__art { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .nc__body { transition: transform .12s; }
 .nc.is-down .nc__body { transform: scale(.985); }
@@ -52,12 +54,12 @@
 .nc__a { flex: none; display: flex; flex-direction: row; transform-origin: 100% 50%; opacity: 0; }
 .nc__b { position: relative; box-sizing: border-box; height: 44px; min-width: 84px; padding: 0 16px; border-radius: 22px; display: flex; flex-direction: row; align-items: center; justify-content: center; font-size: 16px; line-height: 1; font-weight: 700; white-space: nowrap; pointer-events: auto; transition: transform .1s, opacity .1s; }
 .is-at-dial .nc__b { pointer-events: none; }
-.nc__b.is-hit { transform: scale(.94); opacity: .86; }
+.nc__b.is-hit { transform: scale(.94); opacity: .55; }
 .nc__go { background: var(--nh); color: var(--no); }
 .nc__me { background: var(--me); color: var(--nk); }
 /* 没给定位：名字一行，两颗按钮一行 */
 .is-noloc .nc__in { flex-direction: column; align-items: stretch; justify-content: center; }
-.is-noloc .nc__t { flex: none; margin: 0 0 9px; }
+.is-noloc .nc__t { flex: none; margin: 0 0 9px; display: flex; flex-direction: row; align-items: center; } .is-noloc .nc__n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .is-noloc .nc__m { flex: none; margin: 0 0 0 10px; }
 .is-noloc .nc__a { flex-direction: row-reverse; }
 .is-noloc .nc__b { flex: 1; min-width: 0; padding: 0 8px; }
 .is-noloc .nc__go { margin-right: 8px; }
@@ -80,8 +82,6 @@
 
 .nc__lab { position: absolute; width: 120px; text-align: center; font-size: 13px; line-height: 1; font-weight: 700; color: var(--lab); white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 0 6px var(--labg), 0 0 12px var(--labg); opacity: 0; transition: opacity .1s; }
 .is-at-dial .nc__lab { opacity: 1; transition: opacity .15s .12s; }
-.nc-seat { position: absolute; width: 46px; height: 46px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--pr-line); opacity: .7; transition: opacity .3s; }
-.is-at-dial .nc-seat { opacity: 0; }
 
 .nc--stardust .nc__glass { -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
 .nc--paper .nc__sh { box-shadow: 0 1px 2px rgba(40,26,8,.35), 0 8px 14px rgba(40,26,8,.28); } /* ds-ok */
@@ -102,6 +102,6 @@
 .nc--cyber.is-back .nc__go { background: linear-gradient(225deg, transparent 7.07px, var(--me) 7.07px) top / 100% 50% no-repeat, linear-gradient(45deg, transparent 7.07px, var(--me) 7.07px) bottom / 100% 50% no-repeat; }
 
 /* 减弱动态：直接换，不弹 */
-.is-still, .is-still .nc__body, .is-still .nc__ptr, .is-still .nc__here, .is-still .nc__hub, .is-still .nc__lab, .is-still .nc-seat, .is-still .nc__b { transition: none; }
+.is-still, .is-still .nc__body, .is-still .nc__ptr, .is-still .nc__here, .is-still .nc__hub, .is-still .nc__lab, .is-still .nc__b { transition: none; }
 .is-still .nc__ping, .is-still .nc__p { animation: none; }
 .nc--away .nc__p { animation: none; }

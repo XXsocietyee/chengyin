@@ -123,7 +123,7 @@ test('a1-v3-16 背包:装载空格是灰方块;随身物品一行三格(原型 .
 })
 
 test('a1-v3-17 入场码:没有外层白卡,标题与到期行用弹层 token 色;码块仍是白底', () => {
-  const css = read('pages/play/components/scene-qr-ticket/index.wxss')
+  const css = read('pages/playkit/components/scene-qr-ticket/index.wxss')
   const card = css.match(/\.voucher__card \{[^}]*\}/)[0]
   assert.doesNotMatch(card, /background/)
   assert.match(css, /\.voucher__title \{[^}]*color: var\(--cy-comp-sheet-player-text\)/)

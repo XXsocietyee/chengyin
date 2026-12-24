@@ -24,10 +24,14 @@ test('在家：写后面第一个要走过去的，只指路不算到站；进�
 test('缩回：6 秒没碰、点别处、接着往下滑；自己只出一次；点罗盘去小地图', (t) => {
   const w = use(t); w.go(5800); assert.equal(w.mode, 'open'); w.go(400); assert.equal(w.mode, 'dial')
   w.scroll(200).go(9000); assert.equal(w.mode, 'dial', '不会自己再出'); w.c.act('next-dial'); assert.equal(w.did('小地图'), 1); assert.equal(w.mode, 'dial')
-  w.c.open(); w.c.touch(); assert.equal(w.mode, 'dial'); w.page.onStoryTap(); assert.equal(w.did('翻页'), 0, '那一下只收卡'); w.page.onStoryTap(); assert.equal(w.did('翻页'), 1)
+  w.c.open(); w.c.touch({ touches: [{ clientX: 100, clientY: w.card.y + 60 }] }); assert.equal(w.mode, 'open', '手指落在卡上不收')
+  w.c.touch({ touches: [{ clientX: 100, clientY: 600 }] }); assert.equal(w.mode, 'dial'); w.page.onStoryTap(); assert.equal(w.did('翻页'), 0, '那一下只收卡'); w.page.onStoryTap(); assert.equal(w.did('翻页'), 1)
   w.c.open(); w.scroll(210); assert.equal(w.mode, 'open', '抖一下不算'); w.scroll(240); assert.equal(w.mode, 'dial')
   w.c.open(); w.d.sheet = { show: true }; w.go(100); assert.equal(w.mode, 'dial', '弹层开了就收')
   w.d.sheet = null; w.go(100); w.d.flowCompass = { needle: 1, state: 'here', text: '到了' }; w.go(100); w.c.act('next-dial'); assert.equal(w.mode, 'open', '已经到了：先给到了那张'); assert.equal(w.did('小地图'), 1)
+})
+test('没给定位：点顶栏的罗盘先长成卡，再点才出小地图', (t) => {
+  const w = use(t, { data: { gpsOk: false } }); w.page._loc = null; w.go(100); w.c.touch(); assert.equal(w.mode, 'dial'); w.c.act('next-dial'); assert.equal(w.mode, 'open'); assert.equal(w.did('小地图'), 0); w.c.act('next-dial'); assert.equal(w.mode, 'dial'); assert.equal(w.did('小地图'), 1)
 })
 test('到了的那张不因为 6 秒没碰就收', (t) => { const w = use(t); w.d.flowCompass = { needle: 1, state: 'here', text: '到了' }; w.go(9000); assert.equal(w.mode, 'open') })
 test('换站：旧的先收，新的一站再出一次', (t) => {
@@ -68,7 +72,7 @@ test('展开着正文从卡下面开始，收了还原', (t) => {
 test('罗盘在卡开着时点：卡收起，出小地图；卡只有一个节点，页面上只挂一处，原来的罗盘这时藏着', (t) => {
   const w = use(t); w.c.act('next-dial'); assert.equal(w.mode, 'dial'); assert.equal(w.did('小地图'), 1)
   const page = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), own = fs.readFileSync(path.join(X, 'pages/playrun/components/story-next/index.wxml'), 'utf8')
-  assert.equal(page.split('<story-next').length, 3, '天上一张，正文空位里一张'); assert.match(page, /id="nextSeat"[^>]*><story-next wx:if="\{\{dice\.inn && !dice\.seat\.own\}\}" id="nextCard"/); assert.match(page, /<story-next wx:if="\{\{dice\.next\}\}"/); assert.equal(own.split('class="nc"').length, 2); assert.match(page, /fx-story__compass [^>]*visibility:hidden[^>]*bindtap="onNavTap"/)
+  assert.equal(page.split('<story-next').length, 3, '天上一张，正文空位里一张'); assert.match(page, /id="nextSeat"[^>]*><story-next wx:if="\{\{dice\.inn && !dice\.seat\.own\}\}" id="nextCard"/); assert.match(page, /<view wx:if="\{\{dice\.next\}\}" [^>]*><story-next id="diceNav"/); assert.equal(own.split('class="nc"').length, 2); assert.match(page, /fx-story__compass [^>]*visibility:hidden[^>]*bindtap="onNavTap"/)
 })
 test('手机上（Skyline）：落下时问正文里那张自己；落好换正文里那张；不回话也照样在正文里出来', (t) => {
   let box = { left: 16, top: 560, width: 375 }; const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => { if (box) cb(box) } } : { link() {} }) } })
@@ -76,5 +80,37 @@ test('手机上（Skyline）：落下时问正文里那张自己；落好换正�
   w.c.act('next-set'); assert.equal(w.card.flow, true); assert.deepEqual([w.d.dice.inn.off, w.d.dice.inn.mode, w.d.dice.inn.x, w.d.dice.inn.y], [false, 'end', 0, 0]); assert.ok(!/opacity:0/.test(w.d.dice.soft))
   w.d.dice.gate = false; w.go(100); assert.equal(w.mode, 'dial'); assert.equal(w.d.dice.inn.off, true)
   box = null; w.d.dice.gate = true; w.go(2500); assert.equal(w.mode, 'end'); assert.equal(w.card.seat, null); assert.equal(w.d.dice.inn.off, false, '问不到位置也出得来')
+})
+test('点了「我到了」：卡按着留在原地，到题盖上来才收；没打开、出了别的玩法就不留', (t) => {
+  const up = () => { const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => cb({ left: 16, top: 560, width: 375 }) } : { link() {} }) } }); w.scroll(491); w.d.dice.gate = true; w.go(1500); w.c.act('next-set'); assert.equal(w.d.dice.inn.off, false); w.d.advancedPlay = { show: true, node: { nodeId: w.card.id } }; w.d.dice.gate = false; w.go(300); return w }
+  let w = up(); assert.deepEqual([w.mode, w.d.dice.inn.off, w.d.dice.inn.going], ['end', false, 'sent']); const n = w.log.length; w.c.act('next-here'); assert.ok(!w.log.slice(n).includes('到站'), '留着的时候再按不算')
+  w.d.playKit = { kit: {}, quiz: 'on', show: true }; w.go(300); assert.equal(w.d.dice.inn.off, false, '题还没盖上来'); w.d.quiz = { veil: true }; w.go(200); assert.deepEqual([w.mode, w.d.dice.inn.off], ['dial', true])
+  w = up(); w.d.advancedPlay.err = '没打开'; w.go(200); assert.equal(w.d.dice.inn.off, true); w = up(); w.d.playKit = { kit: {}, show: true }; w.go(200); assert.equal(w.d.dice.inn.off, true)
+})
+test('手机回得慢：前一次还没落完不再问第二次，字藏了一定落得下来', (t) => {
+  for (const ms of [100, 300, 390, 900]) for (const busy of [true, false]) {
+    const w = use(t, { busy, page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => { setTimeout(() => cb({ left: 16, top: 560, width: 375 }), ms) } } : { link() {} }) } })
+    w.scroll(491); w.d.dice.gate = true; w.go(2000); assert.equal(w.mode, 'end', ms + ' 毫秒才回'); w.go(1400); assert.equal(w.card.flow, true, '没人说停稳也换成正文里那张'); assert.ok(!/opacity:0/.test(w.d.dice.soft)); w.close()
+  }
+})
+test('落到一半空位没了：藏了的字还回来', (t) => {
+  let hold = null; const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => { hold = cb } } : { link() {} }) } }), box = { left: 16, top: 560, width: 375 }
+  w.scroll(491); w.d.dice.gate = true; for (let i = 0; i < 20 && !hold; i += 1) w.go(100); hold(box); assert.ok(/opacity:0/.test(w.d.dice.soft)); w.go(200); w.d.dice.gate = false; hold(box); assert.ok(!/opacity:0/.test(w.d.dice.soft || '')); assert.notEqual(w.mode, 'end')
+})
+test('往回滑：卡的下边进了底下渐隐那一段就整张收回罗盘；再滑下来又落', (t) => {
+  const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => cb({ left: 16, top: 560, width: 375 }) } : { link() {} }) } }), H = wx.getWindowInfo().windowHeight
+  w.c.edge({ top: 100, bottom: 160 }); w.scroll(491); w.d.dice.gate = true; w.go(1500); w.c.act('next-set'); assert.equal(w.card.flow, true); const room = H - 160 - 20 - 560 - w.d.dice.seatH
+  if (room > 24) { w.scroll(491 - room + 4); assert.equal(w.mode, 'end', '还整张露着，不动') }
+  w.scroll(491 - Math.max(room, 24) - 6); assert.equal(w.mode, 'dial'); w.go(2000); assert.equal(w.mode, 'dial', '停在这儿不来回跳'); w.scroll(491); w.go(1500); assert.equal(w.mode, 'end')
+})
+test('手机上接手指的外面一层 none 都没有；外框只罩住罗盘或卡；藏着、落下去了才不接', (t) => {
+  const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => cb({ left: 16, top: 560, width: 375 }) } : { link() {} }) } }), y = w.card.y, NONE = /pointer-events:none/
+  assert.equal(w.mode, 'open'); assert.equal(w.card.box, `left:16px;top:${y}px;width:358px;height:${52 + w.d.dice.seatH}px;`); w.c.touch(); assert.equal(w.card.box, `left:16px;top:${y}px;width:46px;height:46px;`)
+  w.scroll(491); w.d.dice.gate = true; w.go(1500); assert.match(w.card.box, NONE); assert.equal(w.d.dice.inn.box, 'in'); w.d.dice.gate = false; w.go(100); assert.doesNotMatch(w.card.box, NONE); w.d.sheet = { show: true }; w.go(100); assert.match(w.card.box, NONE)
+  const page = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), css = fs.readFileSync(path.join(X, 'pages/playrun/components/story-next/index.wxss'), 'utf8'); assert.doesNotMatch(/<story-next[^>]*id="nextCard"[^>]*>/.exec(page)[0], /pointer-events/); assert.match(css, /\.is-sky, \.is-sky \.nc-roll, \.is-sky \.nc__clip \{ pointer-events: auto; \}/)
+  const web = use(t); assert.equal(web.card.box, undefined, '普通页面照旧'); web.close()
+})
+test('没定位也写走几分钟：按刚做完的上一站算；一站都没做、太远的不写', (t) => {
+  const w = use(t, { data: { gpsOk: false } }); w.page._loc = null; w.go(100); assert.deepEqual([w.card.s, w.card.min], ['noloc', 0]); w.d.nodes[0].done = true; w.d.nextNode = w.d.nodes[1]; w.go(100); assert.deepEqual([w.card.s, w.card.min], ['noloc', 14]); w.d.nodes[1].lat = 32; w.go(100); assert.equal(w.card.min, 0)
 })
 test('收走以后什么都不剩：点正文还是原来的', () => { const w = open(), was = w.page.onStoryTap; w.close(); assert.notEqual(w.page.onStoryTap, was); w.page.onStoryTap(); assert.equal(w.did('翻页'), 1) })

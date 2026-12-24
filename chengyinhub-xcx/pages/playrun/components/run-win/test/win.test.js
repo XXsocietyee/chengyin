@@ -87,10 +87,9 @@ test('补亮照它真画出来的那一格：换了格才重做一次，收场�
     const w = s.play({ canvas2d }); s.go(800); assert.equal(cvs.length, 1); assert.ok(blind ? read === 1 : read >= 4 && read <= 7, '量了 ' + read); w.free(); if (!blind) assert.equal(cvs[0].width, 1);
   }
 });
-test('赢了：一圈光约 0.9 秒走到画面边，越走越淡，掷出 20 走两圈，输了没有；哪儿都不撒点', () => {
+test('赢了：一圈光约 0.9 秒走到画面边，越走越淡，掷出 20 走两圈，输了没有', () => {
   for (const kind of KINDS) for (const [n, total, crit] of [[16, 19], [20, 20, true]]) { const p = T.plan({ kind, ok: true, n, total, need: 16, crit, dPet: 14 }), on = p.tFree + p.Q.stop, a = e => T.at(p, on + e); let was = 0; for (let e = 16; e <= 900; e += 16) { const u = a(e); assert.ok(u.r1 > was); was = u.r1; } assert.ok(Math.abs(was - T.RING.far) < 3); assert.ok(a(300).ra1 > a(1000).ra1); assert.equal(a(700).ra2 > 0, !!crit); assert.ok(a(1500).after > 0 && a(3000).after < a(1500).after); }
   const l = T.plan({ kind: 'mid', ok: false, n: 3, total: 5, need: 16, dPet: 14 }); for (let t = 0; t < 4000; t += 50) { const u = T.at(l, t); assert.equal(u.ra1 + u.ra2 + u.after, 0); }
-  const src = ['shaders', 'win', 'timeline', 'flat/play', 'flat/field'].map(f => require('fs').readFileSync(require('path').join(__dirname, '../engine', f + '.js'), 'utf8')).join(''); assert.ok(!/gl_PointSize|DUST|FAN_FS|PUFF|grain\(/.test(src));
 });
 test('大图没到、先画包里那张站着的（只有一格）：照整张取轮廓，不照八列切；切出来是空的就换缩好的几格', () => {
   for (const empty of [false, true]) { const s = stage(make('mid', '大胜')), put = []; let read = 0; s.pet.drawn = () => ({ name: 'still', frame: 0, flip: false, im: { width: 360, height: 381 }, squash: 0, lean: 0, tall: 194 });
@@ -123,3 +122,24 @@ test('纸本：开演垫上天色挡住故事页，光一放开就收掉，再�
     if (how === '演完' && c === '大胜') assert.ok(L[1][1] > 200, '赢了是慢慢退的 ' + L[1][1]); assert.equal(far[far.length - 1], 0, tag); if (how === '演完') assert.ok(Math.max(...far) > .3, tag);
   }
 });
+
+test('尘和雪只有星尘、末世赢了才飞，900 粒、620 团；二十片只在掷出 20；减弱动态不飞，二十片停着', () => {
+  for (const look of LOOKS) for (const c of Object.keys(CASES)) for (const reduced of [false, true]) {
+    const s = stage(make('mid', c, { look, reduced })), gl = s.scene.gl, seen = []; const old = gl.drawArrays; gl.drawArrays = (m, a, n) => { seen.push([m, n]); old(m, a, n); };
+    const w = s.play(); let pts = 0, tri = 0; for (let t = 0; t < 3400; t += 32) { s.go(32); s.scene.layers.forEach(l => l.draw && l.draw(gl, s.scene.view)); } seen.forEach(([m, n]) => { if (m === 'POINTS') pts = Math.max(pts, n); else if (n === 60) tri++; });
+    const tag = `${look} ${c} ${reduced}`, win = make('mid', c).ok; assert.equal(pts, win && !reduced ? { stardust: 900, survival: 620 }[look] || 0 : 0, tag); assert.equal(tri > 0, c === '二十', tag); w.free(); assert.equal(s.F.n.program, s.had.program, tag);
+  }
+});
+test('二十片：推出去，0.62 秒再推一把，演完以前散干净', () => {
+  for (const kind of KINDS) { const p = T.plan({ kind, ok: true, n: 20, total: 20, need: 16, crit: true, dPet: 14 }), at = e => T.at(p, p.tFree + p.Q.stop + e), v = e => at(e + 16).beams - at(e).beams; assert.ok(at(100).glo > .9); assert.ok(v(660) > v(590) * 2, '没有第二把'); for (let e = 0; e < 1900; e += 16) assert.ok(v(e) >= 0, '往回缩了'); assert.equal(at(1950).glo, 0); }
+  assert.equal(T.at(T.plan({ kind: 'mid', ok: true, n: 16, total: 18, need: 16 }), 1500).glo, 0);
+});
+test('还能再掷：手一碰就收住，不接着演', async () => { const s = stage(make('mid', '惨败', { again: true })), w = s.play(); s.go(w.marks.free + 340); assert.equal(w.tap(), true); assert.equal(w.over, true); assert.deepEqual([s.pet.s.act, s.pet.s.frame], ['idle', 21]); const n = s.pet.s.log.length; s.go(1500); assert.equal(s.pet.s.log.length, n, '还在动'); w.free(); });
+test('整屏的光画在半大的小画布上，收场一格都不再算，只把最后那张淡掉；显卡不给小画布就照旧直接画；掷完两样都还掉', async () => {
+  for (const ok of [true, false]) {
+    const s = stage(make('mid', '大胜')), gl = s.F.gl, log = []; let now = '', on = null, made = 0, port = [0, 0]; const get = {}, wrap = new Proxy(gl, { get(t, k) { return k in get ? get[k] : t[k]; } });
+    Object.assign(get, { createFramebuffer: () => { made++; return {}; }, deleteFramebuffer: () => { made--; }, bindFramebuffer: (a, f) => { on = f; }, checkFramebufferStatus: () => ok ? 'FRAMEBUFFER_COMPLETE' : 0, viewport: (x, y, w, h) => { port = [w, h]; }, createProgram: () => { const p = gl.createProgram(); p.src = []; return p; }, attachShader: (p, h) => p.src.push(h.src), shaderSource: (h, x) => { h.src = x; }, useProgram: p => { now = p && p.src.join('') || ''; }, drawArrays: () => { gl.drawArrays(); log.push([/ringAt/.test(now) ? 'ground' : /uniform sampler2D tex/.test(now) ? 'lay' : 'x', !!on, port[0]]); } });
+    s.scene.gl = wrap; const w = s.play(), of = k => log.filter(q => q[0] === k); s.go(900); assert.ok(of('ground').length > 20); assert.ok(of('ground').every(q => q[1] === ok && (!ok || q[2] === 195))); assert.equal(of('lay').length > 20, ok); assert.ok(of('lay').every(q => !q[1] && q[2] === 390)); assert.equal(on, null);
+    await settle(s, w); log.length = 0; w.leave(240); s.go(200); if (ok) { assert.equal(of('ground').length, 0); assert.ok(of('lay').length > 8); } else assert.ok(of('ground').length > 8); s.go(200); assert.equal(s.scene.layers.length, s.layers); assert.equal(made, 0);
+  }
+})

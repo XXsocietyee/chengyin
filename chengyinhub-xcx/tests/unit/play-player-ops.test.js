@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const ops = require('../../pages/play/utils/theme-player-ops.js');
+const ops = require('../helpers/play-acts.js').ready('theme-player-ops');
 const fixture = require('./fixtures/player-ops-view.json');
 const manualFixture = require('./fixtures/player-manual-view.json');
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -80,7 +80,7 @@ test('run.exitedTeams 唯一退出状态来源，TEAM_EXIT receipt 不伪造 com
 });
 test('人工任务费用组/结算选项只签作者实际选择，不自动支付或结算',()=>{
   const view=clone(manualFixture);view.quests[0].costOptions=[{label:'数值',hpCost:2},{label:'物资',resourceCosts:[{itemId:'tool',quantity:1}]}];view.quests[0].choices=[{choiceKey:'safe',label:'安全方案'}];
-  const commands=ops.manualCommands(view,[{nodeId:41,name:'集合站'}]);
+  const commands=ops.manualCommands(view,[{nodeId:41,name:'集合站'}],ops.kit(()=>{}));
   assert.deepEqual(commands.map(row=>row.command),[{action:'QUEST_START',payload:{questKey:'q1',costOption:0}},{action:'QUEST_START',payload:{questKey:'q1',costOption:1}},{action:'QUEST_RESOLVE',payload:{questKey:'q1',choiceKey:'safe'}},{action:'QUEST_CANCEL',payload:{questKey:'q1'}}]);
 });
 test('实际时间非法/旧连续序号不提交，确认失败保留现场记录输入',async()=>{

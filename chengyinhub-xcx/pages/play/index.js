@@ -25,7 +25,7 @@ const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
 const ROUTE_COPY_RETRY_MS = 30000;
-const diceRun = require('./utils/dice-run.js'); const diceCover = require('./utils/dice-cover.js'); const startWait = require('./utils/start-wait.js'); const dicePlain = require('./utils/dice-plain.js'); const tap = require('./utils/tap.js'); const playOrder = require('./utils/play-order.js'); const playQuiz = require('./utils/play-quiz.js'); let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
+const diceRun = require('./utils/dice-run.js'); const diceCover = require('./utils/dice-cover.js'); const startWait = require('./utils/start-wait.js'); const dicePlain = require('./utils/dice-plain.js'); const tap = require('./utils/tap.js'); const playOrder = require('./utils/play-order.js'); const playQuiz = require('./utils/play-quiz.js'); const anyPass = require('./utils/any-pass.js'); let playNetOk = null;   // r17-L21 自检 8:本页挂的「服务端回了话」回调(req 任一次不是 netFail 就叫它,清离线副本态)
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
 const analytics = require('../../utils/analytics.js'); const actionReady = require('./utils/action-ready.js'); const netStamp = () => JSON.stringify([app.getUserID && app.getUserID(), app._loginEpoch || 0]), lane = require('./utils/net-lane.js').createLane(netStamp, analytics), ready = actionReady.createReady(netStamp), askContext = q => req('/api/play/action-context', 'GET', q, undefined, true);   // 谁先发、动作的上下文先备好
 const { activityShareFromEvent } = require('../../utils/activity-share.js');
@@ -154,9 +154,6 @@ const DEAL_SPREAD = 14;
 //   背景换成这家的模糊图,文字在卡片落定后依次上滑。WXSS .fx-hero__card 的 transform 过渡
 //   时长必须与此同步(play-seat-hero-contract 锁)。
 const HERO_DUR = 420;
-/* 故事流「快滑」阈值:每帧位移超过它就不就地显形,一律等停下来那一刻再补。
-   18px/frame 是样机定的那条线 —— 再高文字会在飞驰中一闪而过,再低慢滑也被判成快滑。 */
-const STORY_FAST_PX = 18;
 // ③′ 拖拽撕开(2026-08-20):横撕从「点一下自动播」升级为「手指跟随」。
 // tap 四拍原样保留 —— 拖拽是并行入口,不动 PACK_* 那组定稿。
 const TEAR_MAX_PX = 170;    // 撕满需要的水平拖距(px)≈ 卡包宽的 80%
@@ -480,7 +477,7 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...diceCover.methods(req), ...startWait.methods, ...diceRun.methods(req, { toast: cyToast }), ...dicePlain.methods(req, { toast: cyToast }), ...playOrder.methods, ...playQuiz.methods(req), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...playFeedback.methods(), ...feedbackTrack.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...streetKit.methods, ...locHealth.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...diceCover.methods(req), ...startWait.methods, ...diceRun.methods(req, { toast: cyToast }), ...dicePlain.methods(req, { toast: cyToast }), ...playOrder.methods, ...playQuiz.methods(req), ...anyPass.methods(req), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...playFeedback.methods(), ...feedbackTrack.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...streetKit.methods, ...locHealth.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {
@@ -683,6 +680,7 @@ Page({
     this._playDisposed = false;
     this._wrapToolsSwitch();
     options = options || {};
+    this._byTicket = options.entry === 'ticket';
     this._entryTopicName = options.topicName ? safeDecode(options.topicName) : '';
     this._routeState = normalizeRouteState(null);
     const win = (wx.getWindowInfo && wx.getWindowInfo()) || wx.getSystemInfoSync();
@@ -1265,7 +1263,7 @@ Page({
       success: result => { if (result.confirm && this._isPlayAccountCurrent() && store === this._routeActions
         && sessionKey === this._sessionKey() && runtime === String((this._routeState || {}).sessionId || '')) this._resolveRouteAction(kind, nodeId); },
     });
-    this.setData({ routeNotice: '路线状态有更新，正在同步…' });
+    if (!(this.data.dice || {}).on) this.setData({ routeNotice: '路线状态有更新，正在同步…' });   // 开了掷骰的不出这条：自己就同步好了，没同步上才说
     this.refreshRouteState();
     return true;
   },
@@ -5217,6 +5215,7 @@ Page({
           }
           else that._openStory();
         } else if (!first && that.data.chapterFull) that.openChapterFull();
+        else if (that._byTicket && !that.data.canContinueGames) that._passFinish();   // 自由探索走完了,票夹「查看记录」:护照盖在卡包上面
         // R9-21:服务端态允许继续时,把上次暂停的会话恢复成 paused(不重开、不丢用时)
         that._restoreRunSession(d, routeState, nodes);
         // N3(2026-11-21 新玩家走查):进页不再弹定位说明 —— 那一刻玩家还没看到封面与故事。
@@ -5730,6 +5729,7 @@ Page({
       wx.nextTick(() => this._measureDeal());   // 布局落定后才量得到瓦片/卡包的真实矩形
       // 探店日:核销完最后一家回到本页(onShow 重拉)时自动弹结算 —— 只认 allDone 上升沿,
       // 重进一个早已完成的主题不重放仪式。经典定向有自己的 completed→openFinish 链,不走这里。
+      if (!allDone && nodes.length) this._passNew = true;   // 这次进来以后才走完的:护照从飞进来开始演(utils/any-pass.js)
       if (mode === 2 && !this.data.isPreview) {
         if (!allDone || canContinueGames) { this._sawIncomplete = true; }
         else if (this._sawIncomplete && !this._finCelebrated) {
@@ -6722,7 +6722,7 @@ Page({
     const { openText, openState } = resolveOpenState(node);
     const sheetNode = Object.assign({}, node, {
       metaLine: (node.address || '此处') + (biz ? (' · ' + biz) : ''),
-      bizText: biz, openText, openState,
+      openText, openState,
       hasGame: node.hasTemplate,
       // 一句话导语:取第一句,过长才截断并补省略号,不再从句子中间硬切
       gameLede: story ? (sentence.length <= 40 ? sentence : sentence.slice(0, 38) + '…') : '',
@@ -8251,7 +8251,7 @@ Page({
   // P0 券断链修复:落袋可见(文案+重震动)+ 可点击一跳到卡券包;停留 5s 给足点击窗口
   // M11 掉落分级·重:券=独立 couponBurst 彩带+重震动,不并入完成庆祝语义
   showCoupon(text) {
-    motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });   // 动效分级:券=重
+    motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion }); if ((this.data.dice || {}).on) { this.diegetic('已放入卡券包'); return; }   // 动效分级:券=重
     const colors = ['#FFFFFF', '#FFFFFF', '#FFFFFF', '#EEEEEE'];
     const couponBurst = [];
     for (let i = 0; i < 22; i++) couponBurst.push({ i, left: Math.round(Math.random() * 100), color: colors[i % colors.length], dur: (1.4 + Math.random() * 1.2).toFixed(2), delay: (Math.random() * 0.4).toFixed(2) });
@@ -8465,7 +8465,7 @@ Page({
     cyToast(reducedMotion ? '已减少动态效果' : '已恢复动态效果');
   },
   _triggerCelebration(moment) {
-    if (!moment) return;
+    if (!moment) return; const won = this.data.medal || {}; if (won.show && (this.data.dice || {}).on) { this.setData({ 'medal.show': false }); this.diegetic('解锁徽章：' + won.name); if (won.coupon) this.showCoupon(won.coupon); }   // 开了掷骰的不出勋章整屏,护照里有
     this._celebrationSeq = (this._celebrationSeq || 0) + 1;
     this.setData({ celebrationEvent: moment + ':' + this._celebrationSeq });
   },
@@ -8509,8 +8509,7 @@ Page({
     });
   },
   openJournalFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openJournal()); },
-  /* 自由探索抽屉两行(原型 x-tools):我的权益 = 这趟已领到的券;
-     这个主题是什么 = 主题正文那一屏(mode2 没有章节,openChapterFull 铺的就是主题介绍)。 */
+  /* 自由探索抽屉(原型 x-tools):我的权益 = 这趟已领到的券。 */
   openRightsFromTools() {
     // FE-G3:自由探索的权益就在卡包格子里 —— 关抽屉回到格子层,不跳卡包页
     if (Number(this.data.mode) === 2) {
@@ -8519,7 +8518,6 @@ Page({
     }
     this.setData({ sessionToolsOpen: false }, () => this.goCouponWallet());
   },
-  openThemeFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openChapterFull()); },
 
   /* 自由探索的地图模式(原型 x-run):把卡包让开,露出本页本来就有的地图台、读数卡与底栏 ——
      它们原先被 mode!=2 一律关掉。地图那套是按城市定向写的,自由探索只借它的「看」,
@@ -8777,7 +8775,7 @@ Page({
      章末且已读到底 → 进下一章 / 下一站 / 结局(原「继续探索」);否则往下翻大半屏。
      正文里能点的东西(名字、相册、音频、延伸阅读、选项、玩法卡)都是 catchtap,不会连带翻页。 */
   onStoryTap(e) {
-    if (this._quizSkip() || (this.data.dice.on && this.openHeroPic(e))) return; if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; } if (this.openHeroPic && this.openHeroPic(e)) return;   // proto-1208 点在章节图上 = 看大图,不翻页
+    if (this._quizSkip() || this._diceWait() || (this.data.dice.on && this.openHeroPic(e))) return; if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; } if (this.openHeroPic && this.openHeroPic(e)) return;   // proto-1208 点在章节图上 = 看大图,不翻页
     if (this.data.advancedPlay.show && this.data.playKit.kit && this.data.playKit.readyForBase) { this.continueStoryGame(); return; }
     const endReady = !(this.data.dice || {}).way && !(this.data.dice || {}).seat && storyEndReady(this.data.chapterParas);
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
@@ -9775,6 +9773,7 @@ Page({
   openFinish() {
     this._endTeamTrail(); if (this._diceHoldFinish()) return;   // 站都走完了就停收队伍轨迹；结尾那一掷没做完，通关页等它
     if (this._festLine) this._festLine('finish');
+    if (this._passFinish(1)) return;   // 以前走完的、从票夹「查看记录」进来的:直接是护照
     // R9-21 + R1:通关是会话终点,不管从哪条入口进来都要走统一收尾 —— 只清快照不置 _runStarted,
     // 离页时会被写回;正在跑的那局也在这一刻停表,不能再被当成「暂停中」恢复。
     // (先于下面的结局页:结局页也是通关之后,这一刻就得停表)
@@ -9788,6 +9787,7 @@ Page({
       this._loadLifeEnding(() => this.openFinish());
       return;
     }
+    if (this._passFinish()) return;   // 走完了出护照(圣诞颂歌除外);下面的完成面板是它打不开时的退路
     this.loadEnding();
     this.loadNewLifeOS();
     const isShopDay = this.data.mode === 2;
@@ -10298,7 +10298,6 @@ Page({
   },
   /* 第九轮 m2 第 3 项:路线分享卡。真实走过的轨迹优先(首尾各剪 150 米),没有就用完成站的连线;
      单人、队伍、自由探索都一样。路线先在卡上画一遍,再出数字和主题码。不要求分享,也不奖励分享。 */
-  _routeCardReady: () => rcKit(),
   _routeCardModel(city) {
     const ordered = this._reviewOrderedNodes();
     const medals = this.data.finishMedalList || [];

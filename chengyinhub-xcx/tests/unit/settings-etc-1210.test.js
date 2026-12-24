@@ -30,7 +30,7 @@ function loadComponent(rel, extraGlobals) {
 /* ---------- A: settings · top bar · tools sheet ---------- */
 
 test('A#26 / B-L2: list-sheet rows 不按 Array 声明 —— 类数组对象进来也出行(人物表 / 本局线索 / 证据卡,同 #298)', () => {
-  const { def, inst } = loadComponent('pages/play/components/list-sheet/index.js')
+  const { def, inst } = loadComponent('pages/playkit/components/list-sheet/index.js')
   assert.equal(def.properties.rows.type, null)
   const rows = [{ a: '1', t: '巷口' }, { a: '2', t: '邮筒' }]
   for (const incoming of [rows, Object.assign({}, rows)]) {

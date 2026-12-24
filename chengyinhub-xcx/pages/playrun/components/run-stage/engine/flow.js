@@ -210,6 +210,7 @@ function fail(s, job, res) {
   const { why } = res;
   if (job.op === 'touch') s.touchFail = (s.touchFail || 0) + 1; // 宠物模式里那颗星飞回去
   if (why === 'off') { turnOff(s); return; }
+  if (job.op === 'take') { s.lost = why === 'refused' ? 0 : job.args.stop; return; } // 「获得」已经弹了：不打断，网好了再补发一次
   if (job.op === 'ask' && why === 'refused') { s.dirty = true; return; } // 问话照样聊，只是这句没有东西送
   const read = job.op === 'state';
   const held = !read && !['story', 'read'].includes(s.scene); // 手里的东西还在，再做一次就行，不另给按钮
@@ -292,7 +293,7 @@ const ACT = {
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'passport'); } }, // 收下以后去哪由故事页定，见 play-order.js
   back: (s) => PAGE.back(s),
-  map(s, { step }) { if (step === 'fail') s.broken = { ...s.broken, 'run-map': true }; else if (step === 'up' && s.scene === 'map' && !s.step) s.step = 'go'; else if (step === 'gone' && s.scene === 'passport') s.step = ''; },
+  map(s, { step }) { if (step === 'fail') s.broken = { ...s.broken, 'run-map': true }; else if ((step === 'up' || step === 'wait') && s.scene === 'map' && !s.step) s.step = 'go'; else if (step === 'gone' && s.scene === 'passport') s.step = ''; },
   shown: (s) => { if (s.scene === 'passport' && s.step) s.step = s.step === 'in' ? 'on' : 'out'; }, // 护照备好了放开演，第一格画出来了图再收
   'wallet-again': (s) => { s.tell.push({ type: 'wallet-again', payload: {} }); },   // 护照等票夹等不到，玩家点了再试
   'pet.tap': (s) => { if (s.scene === 'story' && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
@@ -404,12 +405,14 @@ const ON = {
     if (s.notice && (job.op !== 'state' || s.notice.do === 'reread')) s.notice = null;
     if (job.op === 'state' && s.scene === 'passport' && !s.run.card && !s.dirty) s.notice = { id: `card-${id}`, why: 'card', text: '护照还没拿到', btn: '再试一次', do: 'reread', owed: null };
     if (again && s.run && mark(s.run, again) === again.mark) send(s, again.op, again.args);
+    if (s.lost && s.run && job.op !== 'take') { if (s.run.road.now === s.lost) send(s, 'take', { stop: s.lost }); s.lost = 0; }
   },
   act(s, { name, payload }) {
     if (name === 'keep' && payload && payload.part) { s.kept = { ...s.kept, [payload.part]: payload.state }; if (payload.part === 'points') s.tell.push({ type: 'keep', payload }); return; } // 恢复球撞了几下，再打开接着；分点拨到哪，故事页存在手机上
     if (s.back && name !== 'roll') return; // 正往回走，手上的不算；已经扔出去、还没来得及问的那一掷照问
     if (s.scene === 'quiz' && ['check', 'side', 'kitaction'].includes(name)) s.hurt = ''; // 新交的一份，坏没坏重新等
     if (TO_PAGE.includes(name)) s.tell.push({ type: name, payload: payload || {} });
+    if (name === 'pet.take' && s.run && (payload || {}).part) send(s, 'take', { stop: payload.stop });
     else if (s.run && has(ACT, name)) ACT[name](s, payload || {});
   },
   done(s, { part, detail }) { if (s.run && DONE[part]) DONE[part](s, detail || {}); },

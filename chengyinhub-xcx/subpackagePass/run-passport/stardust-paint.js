@@ -63,7 +63,7 @@ function seal(make, T, W, k, seed) {
   };
   const big = (f) => `900 ${f}px ${fat}`;
   x.rotate(tilt(seed)); round(x, -.785, -.188, 1.57, .376, .046); x.fill();
-  x.globalCompositeOperation = 'destination-out'; row(d.length > 2 ? `${+d[1]}月${+d[2]}日` : T.date, 0, .335, 1.3, big, .012); x.globalCompositeOperation = 'source-over';
+  x.globalCompositeOperation = 'destination-out'; row(d.length > 2 ? `${+d[1]}月${+d[2]}日` : T.date || T.to || T.from || T.route, 0, .335, 1.3, big, .012); x.globalCompositeOperation = 'source-over';
   row(((T.stops || []).slice(-1)[0] || {}).time || '', -.375, .222, 1.16, big, .02); row(T.route, .325, .16, 1.2, (f) => `600 ${f}px ${SANS}`, .04); paw(x, 0, .56, .062);
   return c;
 }

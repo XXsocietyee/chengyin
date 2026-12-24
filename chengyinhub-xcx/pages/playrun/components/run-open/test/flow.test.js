@@ -47,6 +47,11 @@ test('输了：纸举起来再塞回去，发布者没写就不说话；没掷�
   const r = rig('输了收回去'); r.clock.run(300); A.equal(r.f.ui.mode, 'tuck'); r.clock.run(1700); A.deepEqual(r.says, []); A.equal(r.dones.length, 1); A.equal(r.dones[0][1].clue, false); A.ok(r.dones[0][0] - 1000 < 800); A.equal(r.f.ui.mode, '');
   const q = rig('输了本来就没线索'); q.clock.run(2000); A.deepEqual(q.says, ['没事，路上还有机会。']); A.equal(q.dones.length, 1);
 });
+test('输了：纸条举起来左右晃两下，摆正了再塞；一共还是 520 加 220', () => {
+  const r = rig('输了收回去'), rot = []; let end = 0; for (let t = 0; t < 900; t += 16) { r.clock.run(16); const p = r.f.ui.paper, m = p && /rotate\((-?[\d.]+)deg\)/.exec(p.css); if (m) rot.push([r.clock.now() - 1000, +m[1]]); else if (rot.length && !end) end = r.clock.now() - 1000; }
+  const w = rot.filter(q => q[0] < 530), side = []; w.forEach(q => { const k = Math.abs(q[1]) > 8 ? Math.sign(q[1]) : 0; if (k && k !== side[side.length - 1]) side.push(k); });
+  A.equal(side.length >= 4, true, '来回 ' + side); A.ok(Math.abs(w[w.length - 1][1]) < 6, '没摆正就塞 ' + w[w.length - 1]); A.ok(end <= 800, String(end));
+});
 test('补几点只认回执：1～5 都补到 6，数字一点一点涨', () => {
   for (let n = 1; n < 6; n++) for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
     const r = rig({ run: run({ n, ok: false }), data: { step: 'after' } }, { look }); r.clock.run(3000);

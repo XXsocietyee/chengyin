@@ -26,9 +26,11 @@ test('不写步数、百分比、分数、接口里的键名，没有拉丁字�
   const c = put({ ...S.all, relations: S.R.map((r) => ({ ...r, value: 7, key: 'relation.a' })) }); walk(c.tree()); const s = seen.join('|')
   assert.ok(seen.length > 8, s); assert.doesNotMatch(s.replace('+1', ''), /[0-9%a-z]/i)
 })
-test('三种态度：图形两两不同，去掉颜色还是不同；认不出的当中立', () => {
-  const p = pics('stardust', 'default'), line = ['ally', 'neutral', 'guarded'].map((k) => p[k].l); assert.equal(new Set(line).size, 3); assert.notEqual(p.open.b, p.shut.b); assert.notEqual(p.open.l, p.shut.l)
-  const s = text(put({ relations: S.R })); ['信任', '中立', '戒备'].forEach((w) => assert.ok(s.includes(`"${w}"`), w)); assert.equal(groups({ relations: [{ name: '谁', state: 'x' }] }).people[0].mood, '中立')
+test('三种态度：不画脸，字不同、每套颜色不同；认不出的当中立', () => {
+  const c = put({ relations: S.R }), s = text(c), css = read(DIR + '/index.wxss'), p = pics('stardust', 'default'); assert.notEqual(p.open.b, p.shut.b); assert.notEqual(p.open.l, p.shut.l)
+  ;['信任', '中立', '戒备'].forEach((w) => assert.ok(s.includes(`"${w}"`), w)); assert.doesNotMatch(s, /cb-ic/); assert.deepEqual(Object.keys(p).sort(), ['light', 'open', 'shut'])
+  for (const l of LOOKS) { const [a, g] = ['ally', 'guarded'].map((k) => new RegExp(`\\.cb--${l} \\.is-${k} \\{ color: (#\\w+)`).exec(css)[1]); assert.notEqual(a, g, l) }
+  assert.equal(groups({ relations: [{ name: '谁', state: 'x' }] }).people[0].mood, '中立')
 })
 test('转一手变成 {0:…} 的数组也认', () => { assert.deepEqual(groups({ thoughts: { ...S.T }, relations: { ...S.R }, costs: { ...S.C } }), groups(S.all)) })
 test('四套外观各有各的材质和纸条；背包单独换过外观的认背包那套', () => {

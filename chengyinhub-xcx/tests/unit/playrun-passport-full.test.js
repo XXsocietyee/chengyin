@@ -153,10 +153,11 @@ test('取图：缩小以后原图马上放，一次最多两张；前一张取�
 
 test('护照在 subpackagePass：lib 里的副本和掷骰分包的原件一个字节都不差，只有指到主包的那几条路径跟着位置改', () => {
   const fs = require('node:fs'), X = path.resolve(__dirname, '../..'), LIB = path.join(DIR, 'lib'), walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((q) => (q.isDirectory() ? walk(path.join(d, q.name)) : [path.join(d, q.name)]));
-  const files = walk(LIB).map((f) => path.relative(LIB, f)); assert.equal(files.length, 12);
+  const OWN = ['any.js', 'any-look.js', 'any-page.js', 'card.js'], FROM = { 'model.js': 'components/run-passport/model.js', 'wallet.js': 'story/wallet.js' }; // OWN 是护照自己的，掷骰分包里没有
+  const files = walk(LIB).map((f) => path.relative(LIB, f)).filter((f) => !OWN.includes(f)); assert.equal(files.length, 13);
   // core/assets.js 只带取图那半（写字那半会牵出 q-kit/pen.js），逐句比在 gen-shared-copies.test.js
   files.filter((f) => f !== path.join('core', 'assets.js')).forEach((f) => {
-    const from = path.join(X, 'pages/playrun', f === 'model.js' ? 'components/run-passport/model.js' : f), to = path.join(LIB, f);
+    const from = path.join(X, 'pages/playrun', FROM[f] || f), to = path.join(LIB, f);
     // 原件里指到主包的路径，换成从副本那里走
     const want = fs.readFileSync(from, 'utf8').replace(/require\('(\.\.?\/[^']+)'\)/g, (all, p) => { const at = path.resolve(path.dirname(from), p); return at.startsWith(path.join(X, 'utils')) ? `require('${path.relative(path.dirname(to), at)}')` : all; });
     assert.equal(fs.readFileSync(to, 'utf8').replace(/^(\/\/|\/\*)[^\n]*gen-shared-copies[^\n]*\n/, ''), want, `${f}：改了一边，跑 node scripts/gen-shared-copies.js --write`);

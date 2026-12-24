@@ -45,10 +45,10 @@
 .rp__h.is-grab { transition: opacity .2s linear; } .rp__h.is-grab .rp__hk { transform: scale(1.1); }
 .rp__bar.is-sway { animation: rp-sway .56s linear; }
 .rp__bar.is-gone { opacity: 0; transform: translateY(-34px); transition: opacity .26s linear, transform .26s ease-in; }
-.rp__ar { position: absolute; top: 31px; width: 10.5px; height: 14px; background-repeat: no-repeat; background-size: 100% 100%; transition: opacity .15s; }
-.rp__ar--l { left: 11px; }
-.rp__ar--r { right: 11px; }
-.rp__ar.is-dim { opacity: .22; }
+.rp__ar { position: absolute; top: 28.5px; width: 14px; height: 19px; background-repeat: no-repeat; background-size: 100% 100%; transition: opacity .15s; }
+.rp__ar--l { left: 8.5px; }
+.rp__ar--r { right: 8.5px; }
+.rp__ar.is-dim { opacity: .65; }
 
 /* 能拖了它才浮上来；在那以前这块是空的 */
 .rp__act { position: relative; width: 100%; height: 54px; margin-top: 10px; opacity: 0; transform: translateY(14px); transition: opacity .3s var(--cy-ease-story-focus), transform .3s var(--cy-ease-story-focus); }

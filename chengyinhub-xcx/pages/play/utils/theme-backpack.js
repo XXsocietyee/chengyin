@@ -53,6 +53,7 @@ function bagFeedback(operation, view, contentId, reducedMotion) {
   return msg;
 }
 const DICE_FIELDS = ['taskRows', 'healRow'];   // 掷骰局才有(pages/playrun/components/panel-items),没开的主题不出现这两个键
+const GAIN_LOOK = 300;   // 别的还在演,隔这么久再看一眼
 const GAIN_MS = 3200;   // 一张「获得」小卡停 2.6 秒再滑走,下一张等它走完
 const DICE_WAIT_MS = 9000;   // 总控 8 秒没等到就自己提示,这边随后松开按钮
 function viewBag(source) {
@@ -181,10 +182,11 @@ function methods(req) {
       this.onDiceAct({ detail: { type: 'heal-open', payload: { zero: this._bagRun.run.zero } } });
       return true;
     },
-    /** 一次来几件,一件件提示。背包得的和宠物捡的排同一队,不会两张叠着;上面盖着别的画面时由 _gainOver 挂到那一层,回 true 就是接了;给 null 是收掉 */
+    /** 一次来几件,一件件提示。背包得的和宠物捡的排同一队,不会两张叠着;上面盖着别的画面时由 _gainOver 挂到那一层,回 true 就是接了;给 null 是收掉。_gainBusy 说别的还在演:等它完了再出 */
     _showGains(cards) {
       this._gains = (this._gains || []).concat(cards);
       if (this._gainTimer || !this._gains.length) return;
+      if (this._gainBusy && this._gainBusy()) { this._gainTimer = setTimeout(() => { this._gainTimer = null; if (!this._playDisposed) this._showGains([]); }, GAIN_LOOK); return; }
       const card = Object.assign(this._gains.shift(), { k: Date.now() }), over = this._gainOver;
       if (!(over && over(card))) this.setData({ pReward: card });
       this._gainTimer = setTimeout(() => {
@@ -769,7 +771,7 @@ function methods(req) {
 function gainCards(prev, next) {
   if (!prev || !(prev.items || prev.pendingRows)) return [];
   const had = new Set((prev.items || []).concat(prev.pendingRows || []).map(i => String(i.id)));
-  const fresh = rows => (rows || []).filter(i => !had.has(String(i.id)));
+  const fresh = rows => (rows || []).filter(i => !had.has(String(i.id)) && !i.part);   // 零件挖到那一下宠物模式自己弹过了
   const card = (x, s) => { const name = x.name || '物品'; return { g: String(name).slice(0, 1), t: '获得 ' + name, s, k: Date.now() }; };
   return fresh(next.items).map(x => card(x, (x.effectText || '随身物资') + ' · 已装进背包')).concat(fresh(next.pendingRows).map(x => card(x, '背包满了，先放在待领取')));
 }

@@ -23,7 +23,7 @@ const NATIVE_PRIMARY_CTAS = [
   ['components/cy/empty/index.wxss', '.cy-empty-cta'],
   ['components/cy/error/index.wxss', '.cy-error-retry'],
   ['subpackageMember/components/scene-member-participation-detail/index.wxss', '.cyinfobottom_box_but'],
-  ['pages/play/components/scene-qr-ticket/index.wxss', '.voucher__cta'],
+  ['pages/playkit/components/scene-qr-ticket/index.wxss', '.voucher__cta'],
 ]
 
 function ruleBody(source, selector) {

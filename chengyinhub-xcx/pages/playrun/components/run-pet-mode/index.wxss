@@ -37,14 +37,14 @@
 .rm__quit{position:absolute;right:16px;z-index:5;width:44px;height:44px;border-radius:22px;background:var(--pr-popc);display:flex;align-items:center;justify-content:center;pointer-events:auto}
 .rm__ico{display:block;width:24px;height:24px}.rm__quit .rm__ico{width:20px;height:20px}
 .rm__way{height:44px;padding:0 16px;border-radius:var(--r);background:var(--pr-popc);display:flex;flex-direction:row;align-items:center;font-size:var(--t15);font-weight:700}.rm__way .rm__ico{margin-right:6px;transition:transform .4s}
-.rm__toast{position:absolute;left:50%;z-index:4;width:120px;height:44px;line-height:44px;margin-left:-60px;border-radius:22px;background:var(--pr-ink);color:var(--pr-bg);font-size:var(--t15);font-weight:700;text-align:center;pointer-events:none}
+.rm__toast{position:absolute;left:50%;z-index:4;width:120px;height:44px;line-height:44px;margin-left:-60px;border-radius:22px;background:var(--pr-ink);color:var(--num);font-size:var(--t15);font-weight:700;text-align:center;pointer-events:none}
 /* 底下 */
 .rm__foot{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:0 16px calc(20px + env(safe-area-inset-bottom));pointer-events:none}
 .rm__tray{display:flex;flex-direction:row;align-items:center;height:64px;margin-bottom:8px}
 .rm__slot{width:52px;height:52px;margin-right:8px}
 .rm__toy{width:52px;height:52px;pointer-events:auto}
 .rm__sp{flex:1}
-.rm__ball{position:relative;width:52px;height:52px;pointer-events:auto;transition:transform .3s ease-out}
+.rm__ball{position:relative;width:52px;height:52px;pointer-events:auto;transition:transform .3s ease-out,opacity .2s}.rm__ball.is-gone{opacity:0;pointer-events:none;transition:opacity .2s}
 /* 球和饼干是图，和飞出去、送到嘴边的同一张。垫在下面的一块素色：图没到也看得见、点得着 */
 .rm__solid{position:absolute;left:4px;right:4px;top:4px;bottom:4px;border-radius:50%;background:#e2492f;box-shadow:0 5px 12px rgba(0,0,0,.28)}.rm--paper .rm__solid{background:#efe4c8}.rm--survival .rm__solid{background:#dfe8f0}.rm--cyber .rm__solid{background:#ff5fbf} /* ds-ok 这种地面自己的球 */
 .rm__toyimg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
@@ -53,17 +53,17 @@
 .rm__cookie{position:relative;width:46px;height:46px;margin:3px}.rm__ck .rm__cookie{position:absolute;left:3px;top:3px;margin:0}.rm .rm__cookie .rm__solid{background:#c98a45} /* ds-ok 饼干的颜色，照原型 */
 .rm__luck{transition:opacity .3s,transform .3s}.rm__luck.is-bye{opacity:0;transform:scale(.6)}.rm__ck .rm__star{left:-9px;top:-9px;width:70px;height:70px;background-size:100% 100%}
 .rm__n{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--pr-ink);color:var(--num);font-size:var(--t12);font-weight:700;line-height:20px;text-align:center}
-.rm__part{width:64px;height:64px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--pr-popc);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-weight:700}
-.rm__part.is-now{box-shadow:0 0 0 3px var(--pr-acc);animation:rmNow .9s ease-in-out 2}.rm__part.is-rest{animation:none}
+.rm__part{width:56px;height:56px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--pr-popc);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-weight:700}
+.rm__part.is-now{box-shadow:0 0 0 3px var(--pr-acc)}.rm__part.is-b1{animation:rmNow 1.5s ease-in-out 1}.rm__part.is-b2{animation:rmNow2 1.5s ease-in-out 1}.rm__part.is-rest{animation:none} /* 换着名字才会再播一遍；多久一下由 index.js 的 knock 管 */
 .rm__asks{pointer-events:auto}.rm__asks.is-up{margin-bottom:10px}
-/* 问话：一行放不下排两行，每行放得下哪几句由 asks.js 算，左右留白和间隔照它写 */
+/* 问话：一行，放得下哪几句由 asks.js 算，左右留白和间隔照它写 */
 .rm__row{display:flex;flex-direction:row;height:44px;margin-top:8px}.rm__row.is-0{margin-top:0}
 .rm__ask{flex:none;height:44px;line-height:41px;margin-right:8px;padding:0 12.5px;border-radius:var(--r);white-space:nowrap}
 .rm__btn{height:50px;line-height:50px;border-radius:var(--r);background:var(--main);color:var(--on);font-size:var(--t15h);font-weight:600;text-align:center;pointer-events:auto}
 .rm--paper .rm__btn{border-radius:4px}.rm__foot>.rm__btn.is-go{margin:0 16px}
 /* 路上从上往下是球和饼干、问话；到站是问话、球和饼干、回到故事。一共多高写在 run-pet/space.js 的 LOW，改这里要一起改 */
-.is-arrive .rm__foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}.is-arrive .rm__tray{margin:4px 0}
-.rm__btn.is-ink{background:var(--pr-ink);color:var(--pr-bg)}.rm__btn.is-hold{height:64px;line-height:64px;border-radius:32px;color:var(--pr-sky);font-size:var(--t18);font-weight:700}.rm--paper .rm__btn.is-hold{border-radius:8px}.rm .rm__btn.is-down{background:var(--hot);color:var(--on-hot);transform:scale(.97);animation:none}
+.is-arrive .rm__foot{padding-bottom:calc(12px + env(safe-area-inset-bottom))}.is-arrive .rm__tray{margin:4px 0 10px}
+.rm__btn.is-ink{background:var(--pr-ink);color:var(--num)}.rm__btn.is-hold{height:64px;line-height:64px;border-radius:32px;color:var(--pr-sky);font-size:var(--t18);font-weight:700}.rm--paper .rm__btn.is-hold{border-radius:8px}.rm .rm__btn.is-down{background:var(--hot);color:var(--on-hot);transform:scale(.97);animation:none}
 .rm__btn.is-sec{background:var(--pr-popc);color:var(--pr-ink)}
 .rm__two{display:flex;flex-direction:row}.rm__two .rm__btn{flex:1}.rm__two .is-sec{margin-right:10px}
 /* 进度 */
@@ -79,14 +79,15 @@
 /* 外框透明，只管按得到 */
 .rm__gift{height:44px;margin-left:16px;display:flex;align-items:center;pointer-events:auto}.rm__chip{height:33px;min-width:86px;box-sizing:border-box;justify-content:center;padding:0 14px;border-radius:20px;background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t15);line-height:33px;font-weight:700;display:flex;align-items:center}
 .rm__gift.is-done{transition:transform .3s ease-out}.rm__gift.is-bump{transform:scale(1.08);transition:transform .2s ease-out}
-.rm__wait{display:flex;flex-direction:row}.rm__d{width:7px;height:7px;margin:0 3px;border-radius:50%;background:var(--pr-ink);opacity:.45;animation:rmDot 2.4s ease-in-out .6s infinite}
+.rm__wait{display:flex;flex-direction:row}.rm__d{width:7px;height:7px;margin:0 3px;border-radius:50%;background:var(--pr-ink);opacity:.45;animation:rmDot 2.4s ease-in-out .6s 3}
 .rm__finder{position:absolute;left:44px;right:44px;top:43%;bottom:120px;z-index:2;pointer-events:none}
 .rm__fc{position:absolute;width:28px;height:28px;box-sizing:border-box;border:0 solid var(--pr-ink)}.rm__fc.is-a{left:0;top:0;border-left-width:3px;border-top-width:3px}.rm__fc.is-b{right:0;top:0;border-right-width:3px;border-top-width:3px}.rm__fc.is-c{left:0;bottom:0;border-left-width:3px;border-bottom-width:3px}.rm__fc.is-d{right:0;bottom:0;border-right-width:3px;border-bottom-width:3px}
 .rm__flash{position:absolute;left:0;right:0;top:0;bottom:0;z-index:6;background:#fff;pointer-events:none;opacity:.95}.rm__flash.is-go{opacity:0;transition:opacity .36s ease-out} /* ds-ok 闪光灯就是白的 */
 @keyframes rmTurn{to{transform:rotate(360deg)}}
 @keyframes rmTap{0%{transform:scale(.55);opacity:.95}25%{opacity:.89}50%{opacity:.71}75%{opacity:.42}100%{transform:scale(1.15);opacity:0}}
 @keyframes rmSide{0%{transform:none;animation-timing-function:var(--cy-ease-sway-out)}25%{transform:translateX(var(--sway,30px));animation-timing-function:var(--cy-ease-sway)}75%{transform:translateX(calc(var(--sway,30px)*-1));animation-timing-function:var(--cy-ease-sway-in)}100%{transform:none}}
-@keyframes rmNow{0%,60%,100%{transform:none}25%{transform:translateY(-9px)}}
+@keyframes rmNow{0%,30%,60%,100%{transform:none}15%{transform:translateY(-9px) rotate(-7deg)}42%{transform:translateY(-4px) rotate(5deg)}}
+@keyframes rmNow2{0%,30%,60%,100%{transform:none}15%{transform:translateY(-9px) rotate(-7deg)}42%{transform:translateY(-4px) rotate(5deg)}}
 @keyframes rmDot{0%,100%{opacity:.45}50%{opacity:.9}}
 /* 按下去。跳着、闪着的先停住，松手再接着 */
 .rm__quit,.rm__part,.rm__ask,.rm__btn,.rm__opt,.rm__gift{transition:transform .12s,opacity .12s}
@@ -94,7 +95,7 @@
 .rm .rm__btn.is-wait.rm-press{opacity:.5}
 .rm__held.is-press{--cue:.9}
 /* 减弱动态：循环和进出都停，直接是最后的样子；示范换成不动的高亮；按下去只变淡，不缩 */
-.rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__cue,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__luck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
+.rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__cue,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__luck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
 /* 上面盖着面板：停在这一格 */
 .rm--ice .rm__btn,.rm--ice .rm__opt,.rm--ice .rm__cue,.rm--ice .rm__held.is-demo .rm__heldcue,.rm--ice .rm__part,.rm--ice .rm__d{animation-play-state:paused}
 /* 页面不在眼前：循环的都停，回来再接着 */

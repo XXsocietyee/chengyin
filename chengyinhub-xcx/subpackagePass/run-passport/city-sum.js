@@ -4,6 +4,7 @@ const { HEX, random } = require('./kit.js');
 const { setName, count } = require('./city-stop.js');
 const { lines } = require('./stardust-bag.js');
 const { facts, under, rowsOf, wide, setRow, stack, write, halves, cells, share, crown, foot, lay, font } = require('./sum-fit.js');
+const { cut } = require('./route-seat.js');
 const { shade } = require('./skins/passport.js');
 const TONE = require('./skins/passport-cyber.js');
 
@@ -116,16 +117,17 @@ async function paintGot(side, got, o) {
 // 图嵌进卡里，下边散成斜的刻线，和各站的图一个样；一句话磨白，题名荧光
 async function paintCard(side, card, o) {
   const { x, W, H } = o, Z = { W, H }, k = o.k || 2, set = (s, w, h, most, rows) => { let best = { f: 0, L: [s], h: 0 }; for (let r = 1; r <= rows; r += 1) { const L = r > 1 ? lines(s, Math.ceil(count(s) / r) + (r > 1 ? 1 : 0)) : [s]; if (L.length > rows) continue; const f = Math.min(most, w / Math.max(...L.map(count)), h / L.length / 1.3); if (f > best.f + .3) best = { f, L, h: f * 1.3 * L.length }; } return best; };
-  const P = lay(card, Z, set), { pic: p } = P, im = card.image, all = side === 'wide' ? side : 'wide';
+  const n = card.image.spots ? 4 : 7, P = lay(card, Z, set, { side: W * .012, top: W * .012, bottom: W * (.0105 * n + .012) }), { pic: p } = P, part = cut(card.image, p, o.make), { im } = part, all = side === 'wide' ? side : 'wide';
   await halves(x, Z, all, { up: side === 'wide' ? o.up : side === 'up' }, async (up) => {
     x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); base(x); if (!up) { dim(x, Z, .5); x.translate(0, -H); }
-    const c = o.make(Math.ceil(p.w * k), Math.ceil(p.h * k)), y = c.getContext('2d'), v = Math.max(p.w / im.width, p.h / im.height), r = W * .02, g = W * .0105, n = 7; y.scale(k, k);
+    const c = o.make(Math.ceil(p.w * k), Math.ceil(p.h * k)), y = c.getContext('2d'), v = Math.max(p.w / im.width, p.h / im.height), r = W * .02, g = W * .0105; y.scale(k, k);
     y.beginPath(); y.moveTo(r, 0); y.arcTo(p.w, 0, p.w, p.h, r); y.lineTo(p.w, p.h); y.lineTo(0, p.h); y.arcTo(0, 0, p.w, 0, r); y.closePath(); y.save(); y.clip(); y.drawImage(im, (p.w - im.width * v) / 2, (p.h - im.height * v) / 2, im.width * v, im.height * v); y.restore();
     y.globalCompositeOperation = 'destination-out'; y.fillStyle = TONE.solid; for (let i = 0; i < n; i += 1) { const z = g * (.14 + .72 * (i + 1) / n); y.fillRect(0, p.h - (n - i) * g * .8 + g * .8 - z, p.w, z); } y.getImageData(0, 0, 1, 1); x.drawImage(c, p.x, p.y, p.w, p.h); drop(c); await o.rest();
     x.strokeStyle = css(o.lamps && o.lamps[1]); x.lineWidth = Math.max(1 / k, .8); x.globalAlpha = .9; x.beginPath(); x.moveTo(p.x, p.y + p.h - n * g); x.arcTo(p.x, p.y, p.x + p.w, p.y, r); x.arcTo(p.x + p.w, p.y, p.x + p.w, p.y + p.h, r); x.lineTo(p.x + p.w, p.y + p.h - n * g); x.stroke(); x.globalAlpha = 1;
     x.strokeStyle = TONE.ink; x.lineWidth = W * .0048; x.beginPath(); x.moveTo(p.x, p.y + p.h + g * .5); x.lineTo(p.x + p.w, p.y + p.h + g * .5); x.stroke();
     x.textBaseline = 'middle'; [[P.said, TONE.solid], [P.name, TONE.ink]].forEach(([q, ink]) => { if (!q) return; x.font = font(q.f); x.fillStyle = ink; q.L.forEach((s, i) => x.fillText(s, q.x, q.y + (i + .5) * q.h / q.L.length)); }); x.restore();
   });
+  part.off();
 }
 
 module.exports = { paintSum, paintGot, paintCard };

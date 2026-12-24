@@ -473,42 +473,42 @@
     },
     {
       "from": "components/cy/scene-qr-ticket/index.js",
-      "to": "pages/play/components/scene-qr-ticket/index.js",
+      "to": "pages/playkit/components/scene-qr-ticket/index.js",
       "sourceBlob": "aace8057fa7fafe703c7b58598df29299436f7fb"
     },
     {
       "from": "components/cy/scene-qr-ticket/index.json",
-      "to": "pages/play/components/scene-qr-ticket/index.json",
+      "to": "pages/playkit/components/scene-qr-ticket/index.json",
       "sourceBlob": "09066313324fe54d76bd5cbcd7154efe67da6e83"
     },
     {
       "from": "components/cy/scene-qr-ticket/index.wxml",
-      "to": "pages/play/components/scene-qr-ticket/index.wxml",
+      "to": "pages/playkit/components/scene-qr-ticket/index.wxml",
       "sourceBlob": "822a3858f6db2e4bb27fa7ab92378b6a2502a234"
     },
     {
       "from": "components/cy/scene-qr-ticket/index.wxss",
-      "to": "pages/play/components/scene-qr-ticket/index.wxss",
+      "to": "pages/playkit/components/scene-qr-ticket/index.wxss",
       "sourceBlob": "fa4fdb1838783b0c80ed2cef316995bae2ba533b"
     },
     {
       "from": "components/cy/scene-roam-discover/index.js",
-      "to": "pages/play/components/scene-roam-discover/index.js",
+      "to": "pages/playkit/components/scene-roam-discover/index.js",
       "sourceBlob": "2b78378432d2253a048acb16f150b00e981cc94b"
     },
     {
       "from": "components/cy/scene-roam-discover/index.json",
-      "to": "pages/play/components/scene-roam-discover/index.json",
+      "to": "pages/playkit/components/scene-roam-discover/index.json",
       "sourceBlob": "9475baa1f7df8036240a3f504a6be9c5341da7bc"
     },
     {
       "from": "components/cy/scene-roam-discover/index.wxml",
-      "to": "pages/play/components/scene-roam-discover/index.wxml",
+      "to": "pages/playkit/components/scene-roam-discover/index.wxml",
       "sourceBlob": "f8bc3e6e66a6161c09bb0efe725c5828caae8874"
     },
     {
       "from": "components/cy/scene-roam-discover/index.wxss",
-      "to": "pages/play/components/scene-roam-discover/index.wxss",
+      "to": "pages/playkit/components/scene-roam-discover/index.wxss",
       "sourceBlob": "98bfcfbbdba83331559e885764b07ae8e5b90c06"
     },
     {

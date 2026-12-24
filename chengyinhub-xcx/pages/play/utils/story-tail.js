@@ -13,20 +13,21 @@ const LATE = /^(chapterParas|dice\.echo\b.*)$/
 /** 这一次会不会让正文变矮。说不准的都算会 */
 const may = (d) => Object.keys(d || {}).filter((k) => SHORT.test(k))
 
-/** 正在开题、题盖着：不垫。真机上开题那一下垫高，第二次进页必崩；不垫、停在最底也不冻。交了卷（quiz.land）正文要换成下一站，又开始垫 */
+/** 点了「到了」到题出来（页面的 _going）、正在开题、题盖着：不垫。到站垫一下，非首次 2 次崩 1；不垫 10 次不崩也不冻（12-24 红米）。真机上开题那一下垫高，第二次进页必崩；不垫、停在最底也不冻。交了卷（quiz.land）正文要换成下一站，又开始垫 */
 const asking = (now, d) => {
   const quiz = d.playKit ? d.playKit.quiz : 'playKit.quiz' in d ? d['playKit.quiz'] : now.playKit.quiz
   return !!quiz && !now.quiz.land && !d['quiz.land']
 }
 const id = (n) => (n ? String(n.nodeId) : ''), text = (v) => JSON.stringify(v)
-/** 这几次只是看着像，正文都不会矮：本来就没有玩法、补在末尾的新一行、到站时原样再写一遍的（下一站还是这一站、行没变、站数没少） */
+/** 这几次只是看着像，正文都不会矮：本来就没有玩法、补在末尾的新一行、卡换高矮、到站时原样再写一遍的（下一站还是这一站、行没变、站数没少） */
 const same = (now, d, k) => {
+  if (k in now && text(d[k]) === text(now[k])) return true
   const row = /^chapterParas\[(\d+)\]$/.exec(k), was = now[k] || [], next = d[k] || []
   if (row) return Number(row[1]) >= (now.chapterParas || []).length
   if (k === 'playKit') return !(d.playKit && d.playKit.kit) && !now.playKit.kit
   if (k === 'nextNode') return id(d.nextNode) === id(now.nextNode)
-  if (k === 'chapter' || k === 'allDone') return text(d[k]) === text(now[k])
-  if (k === 'chapterRoute') return next.length >= was.length
+  if (k === 'dice.seatH') return !!now.dice.seat   // 卡高变矮时那格空位照原来的高占着（dice-seat.js 的 lay），正文没矮；空位真换了走 dice.seat
+  if (k === 'chapterRoute') return (next.stops || []).length >= (was.stops || []).length
   return k === 'chapterParas' && next.length >= was.length && was.every((p, i) => text(p) === text(next[i]))
 }
 
@@ -44,7 +45,7 @@ const methods = () => ({
     const set = this._tailSet = this.setData
     this._tailTurn = 0
     this.setData = (d, cb) => {
-      const now = this.data, hit = now.dice.on && !now.dice.noTail && (now.chapterFull || d.chapterFull) && !this._playDisposed && this._storyAt != null && !asking(now, d) ? may(d).filter((k) => !same(now, d, k)) : []
+      const now = this.data, hit = now.dice.on && !now.dice.noTail && (now.chapterFull || d.chapterFull) && !this._playDisposed && this._storyAt != null && !this._going && !asking(now, d) ? may(d).filter((k) => !same(now, d, k)) : []
       if (!hit.length) { set.call(this, d, cb); return }
       this._tailTurn += 1
       if (hit.some((k) => LATE.test(k))) this._tailTill = Date.now() + HOLD

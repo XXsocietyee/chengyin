@@ -33,8 +33,9 @@ test('拎着时页面隐藏：放回手里，不发请求；hold 放开才轮到
   const c = mount({ name: 'mid-win', more: { hold: true } }); await wait(900); assert.equal(c.data.hand, false); assert.equal(c._s.flow.st, 'in'); c.set({ hold: false }); await wait(60); assert.equal(c.data.hand, true); const p = c._s.die.at(), e = (x, y) => ({ touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] }); c.onDown(e(p.x, p.y)); c.onMove(e(p.x + 30, p.y - 60)); await wait(40); assert.equal(c._s.flow.held, true); def.pageLifetimes.hide.call(c); assert.equal(c.ev.filter(q => q[0] === 'act').length, 0); const n = c.cvs.get(c.data.cvs[0].id).live.raf; assert.equal(n, 0, '后台不许跑'); def.pageLifetimes.show.call(c); await wait(60); assert.equal(c._s.flow.st, 'wait'); assert.equal(c.data.hand, true);
   c.set({ pal: 'yellow' }); await wait(60); assert.equal(c._s.flow.st, 'wait'); assert.equal(c._s.scene.pal, 'yellow'); assert.equal(c.data.flat, false); assert.equal(c.cvs.size, 1); def.lifetimes.detached.call(c); await wait(20); assert.deepEqual(left(c), [0]);
 });
-test('加成那一排：做成的事合成一个掌印，数字是几件；心是实心的一颗；没加载出来的换成爪印', async () => {
-  const c = mount({ name: 'mid-win', more: { data: { kind: 'mid', icons: { deed: { 1: '/x/cup.png' } } } } }); await wait(60); const row = c.data.row, i = row.findIndex(b => b.k === 'deed'); assert.deepEqual(row.map(b => [b.k, b.n]), [['hp', 4], ['deed', 2], ['clue', 2]]); assert.equal(row[i].src, c.data.art.paw); assert.equal(row[0].src, c.data.art.heart); assert.ok(!/stroke-width='1'/.test(row[0].src)); c.onLostPic({ currentTarget: { dataset: { i: 0 } } }); await wait(40); assert.equal(c.data.row[0].src, c.data.art.paw); assert.ok(c.data.bits.filter(b => b.k === 'hp').every(b => b.src === c.data.art.paw)); def.lifetimes.detached.call(c);
+test('加成那几条：做成的事合成一条，数字是几件；心是实心的一颗；没加载出来的换成爪印', async () => {
+  const c = mount({ name: 'mid-win', more: { data: { kind: 'mid', icons: { deed: { 1: '/x/cup.png' } } } } }); await wait(60); const row = c.data.why; assert.deepEqual(row.map(b => [b.t, b.n]), [['你还撑得住', '+4'], ['做成的事', '+2'], ['找到了线索', '+2']]); assert.equal(row[1].src, c.data.art.paw); assert.equal(row[0].src, c.data.art.heart); assert.equal(row[2].src, c.data.art.mod); c.onLostPic({ currentTarget: { dataset: { i: 0 } } }); await wait(40); assert.equal(c.data.why[0].src, c.data.art.paw); assert.equal(c.data.bits[0].src, c.data.art.paw); assert.equal(c.data.more, ''); def.lifetimes.detached.call(c);
+  const e = mount({ name: 'end-win' }); await wait(80); assert.equal(e.data.more, '+4'); assert.match(e.data.moreAt, /translate/); def.lifetimes.detached.call(e);
 });
 test('连演 30 次：画布、程序、贴图、定时器都不涨', async () => {
   const c = mount({ name: 'mid-win', more: { reduced: true } }); for (let i = 0; i < 30; i++) { await wait(12); if (i % 3 === 0 && c._s) c._s.flow.cast(); await wait(4); c._free(); c.set({ show: true }); } def.lifetimes.detached.call(c); await wait(30); assert.ok(left(c).every(n => n === 0)); assert.equal(c._timers.length, 0);
@@ -53,4 +54,23 @@ test('挂着时幸运变了、换了配色、切后台、没用上就走：都�
   c.set({ pal: 'yellow' }); await wait(120); assert.equal(c._s.scene.pal, 'yellow'); def.pageLifetimes.hide.call(c); def.pageLifetimes.show.call(c); assert.equal(c._s.busy, false, '回到前台还是停着'); c.set({ park: false }); await wait(1500); assert.equal(c._s.flow.st, 'wait'); assert.equal(c._s.flow.luck, run.stat.luck); def.lifetimes.detached.call(c); await wait(30); assert.ok(left(c).every(n => n === 0));
   for (const ms of [0, 2, 20, 90]) { const d = park('mid-win'); await wait(ms); d.set({ show: false }); await wait(20); assert.ok(!d._s); def.lifetimes.detached.call(d); await wait(20); assert.ok(left(d).every(n => n === 0), ms + ''); }
   const e = park('mid-win'); e.set({ park: false }); await wait(1500); assert.equal(e._s.flow.st, 'wait', '还没挂好就点了，照常打开'); def.lifetimes.detached.call(e); await wait(30); assert.ok(left(e).every(n => n === 0));
+});
+test('加成一条响一声，一条比一条高；推光那几下不响；第几级也交给外面', async () => {
+  const sound = require('../../../core/sound.js'), real = sound.play, log = []; sound.play = (n, o) => { log.push([n, o.step]); return true; };
+  try {
+    const c = mount({ name: 'mid-win' }); for (let i = 0; i < 300 && !(c._s && c._s.flow.st === 'wait'); i++) await wait(10); assert.equal(c._s.flow.st, 'wait');
+    const S = c.ev.length; c._s.flow.cast([0, -1]); await wait(40); const a = c.ev.slice(S).find(e => e[0] === 'act' && e[1].type === 'roll'); assert.ok(a, 'roll 没发'); c.set({ run: c.v.act(a[1].type, a[1].payload) });
+    for (let i = 0; i < 700 && !log.some(q => q[0] === 'done'); i++) await wait(10);
+    const up = log.filter(q => q[0] === 'snap' && q[1] !== undefined).map(q => q[1]); assert.deepEqual(up, up.map((_, i) => i + 1)); assert.ok(up.length >= 2, JSON.stringify(log)); assert.equal(log.filter(q => q[0] === 'done').length, 1);
+    assert.deepEqual(c.ev.filter(e => e[0] === 'feel' && e[1].step).map(e => e[1].step), up); assert.ok(log.length < up.length + 4, JSON.stringify(log)); def.lifetimes.detached.call(c);
+  } finally { sound.play = real; }
+});
+test('从正文飞来的那颗落在亮的那颗上，等它真没了亮的才出来；手机回得慢也不叠着', async () => {
+  for (const [name, slow] of [['end-win', 0], ['end-win', 130], ['mid-win', 130], ['end-win', 5000]]) {
+    const c = mount({ name, more: { data: { kind: CASES[name].kind, from: { x: 176, y: 360, w: 40 } } } }), set = c.setData, see = []; let dot = false, on = false, both = 0, at = null, gone = 0;
+    c.setData = (q, f) => { if ('dotOn' in q) setTimeout(() => { dot = q.dotOn; }, slow > 1000 ? 0 : slow); if (q.dotStyle && c._s) { const d = c._s.die.at(), m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(q.dotStyle), y = +(/translateY\((-?[\d.]+)px/.exec(c.data.lens) || [0, 0])[1]; if (dot || !at) at = [+m[1] + 70 - d.x, +m[2] + 70 - d.y - y].map(Math.round); } set(q, f && (() => setTimeout(f, slow))); };
+    for (let i = 0; i < 400 && !(c._s && c._s.flow.st === 'wait' && on); i++) { await wait(8); const s = c._s; if (!s) continue; on = !!s.die.body.visible; if (dot && on) both++; if (dot && at) see.push(at); if (on && !gone) gone = Date.now(); }
+    assert.ok(on, name + slow + ' 亮的那颗没出来'); assert.ok(see.length > 10); assert.ok(both <= 1, name + slow + ' 叠了 ' + both + ' 格');
+    const m = see.pop(); assert.ok(Math.hypot(m[0], m[1]) < 6, name + ' 落点差 ' + m); def.lifetimes.detached.call(c); await wait(20);
+  }
 });
