@@ -12,7 +12,7 @@ function step(m, mv, dt) {
   if (m.down || mv.talk) { m.eye = 1; m.beam = .34; } else { go('eye', max(min(1, v / 7), mv.open ? 1 : 0), 6); go('beam', max(min(1, v / 8) * .34, mv.open ? .3 : 0), 5); if (m.eye < .01) m.eye = 0; if (m.beam < .005) m.beam = 0; } go('open', mv.open || 0, 9); if (m.open < .002) m.open = 0;
 }
 /* 绕横轴转的摇把：杆变短、把手画一个歪的扁圈。r 是把手离轴多远，x、y 是轴在哪；往前伸出来一截，画面上会往旁边、往下挪一点 */
-const lens = (id, v) => { const [d, x, s] = AT[v][id] || AT[v][''], z = O[id].k * s, WY = -v / 100; return { WY, SY: sin(-WY), CY: cos(WY), FAR: d / z, OFF: x / z, EYE: 9.6 / z }; };
+const lens = (id, v) => { const [d, x, s] = (AT[v] || AT[0])[id] || (AT[v] || AT[0])[''], z = O[id].k * s, WY = -v / 100; return { WY, SY: sin(-WY), CY: cos(WY), FAR: d / z, OFF: x / z, EYE: 9.6 / z }; };
 const crank = (a, r, u, x, y, { WY, OFF, FAR, EYE }) => { const z = -r * sin(a), X = z * (sin(WY) + (OFF + x * cos(WY)) / FAR * cos(WY)), Y = r * cos(a) - z * (y - EYE) / FAR * cos(WY); return { arm: { rot: atan2(-X, Y), sy: hypot(X, Y) / r }, grip: { dx: X / u[0], dy: (Y - r) / u[1] } }; };
 /* 绕竖轴转的牌子，转过 a 以后看起来多宽、多高：n 是牌子伸出多长 */
 const swing = (a, n, { WY, OFF, FAR }) => { const g = a + WY, k = 1 + n * sin(g) / FAR; return [((OFF + n * cos(g)) / k - OFF) / n, 1 / (1 + n * sin(g) / FAR / 2)]; };

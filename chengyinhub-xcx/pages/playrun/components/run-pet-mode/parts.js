@@ -79,4 +79,6 @@ const AT = {0:{'':[30,0,1],clock:[25,.8,1],rail:[31,0,1],mailbox:[24,0,.95,20],g
 const RATIO = {'p:crank':1.371,'p:knob':1.106,'p:hand':0.779,'p:rope':1.067,'p:wing':0.95,'p:film':1.263,'p:lens':1.017,'p:stamp':1.481,'p:key':0.725,'p:ring':0.842,'p:leaf':0.742,'p:bulb':0.717,'p:bucket':0.8,'p:brush':0.708,'p:coin':1.026,'p:windkey':0.875,'p:needle':0.667,'c:note':1.481,'c:ticket':1.481,'c:card':1.481,'c:letter':1.481,'c:poster':0.733,'c:sketch':0.733,'c:notice':1.481,'x:ball-paper':1.132,'x:ball-cyber':1,'x:ball-survival':1,'x:ball-stardust':1.008,'x:cookie':1.026,'x:drop':0.575};
 /* 零件举在头顶时多高，几个身高（tools/run-assets/pet-props/list.json 的 scale 乘上网页举着时放大的 1.15）；没有的是吊牌 */
 const HELD = {crank:.334,knob:.322,hand:.518,rope:.426,wing:.403,film:.472,lens:.414,stamp:.311,key:.598,ring:.414,leaf:.529,bulb:.391,bucket:.437,brush:.61,coin:.368,windkey:.518,needle:.403,tag:.368};
-module.exports = { PARTS, TURNED, AT, RATIO, HELD };
+/* 躲猫猫左右两根，写法同 TURNED */
+const SIDE = {l:{tree:[[4.72,10.235,.07,-.649],[.485,.937,2.259,.509,1.785]],column:[[4.497,13.012,-.122,-.907]]},r:{tree:[[4.806,10.235,.109,-.649],[.477,.937,2.23,.478,1.785]],column:[[4.497,13.012,.122,-.907]]}};
+module.exports = { PARTS, TURNED, SIDE, AT, RATIO, HELD };

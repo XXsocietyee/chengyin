@@ -2,7 +2,8 @@
 /* 把原型里宠物模式的东西拍成透明底的 webp，放在本目录的四个文件夹里，并写 list.json 和小程序用的 run-pet-mode/parts.js。图不进小程序包。
      paper/ snow/ night/ 画在地上用：灯和原型场景一样，纸地、雪地、夜里（城市和太空）各一套，四样东西都有
      pic/ 按钮和头像旁边的小图用：灯和原型 PROPS.pic 一样，只有零件、纸、拼好的大件
-   用法：node export.js [原型的 proto/run/site 目录]   照网页镜头重拍 @0 @15 @30 三套和 parts.js；加 --old 才重拍不带 @ 的旧图（平视、斜 .35）、零件、纸、按钮图
+   用法：node export.js [原型的 proto/run/site 目录]   照网页镜头重拍 @0 @15 @30 三套和 parts.js；加 --old 才重拍不带 @ 的旧图（平视、斜 .35）、零件、纸、按钮图；
+              加 --side 只拍躲猫猫左右两根（@l @r）和 parts.js 里的 SIDE，别的一张不动
               需要能 require('playwright')
    镜头和原型 PROPS.pic 一样；随机的木纹用固定种子，重跑出来一样。会动的部分从底图里拿掉，单独一张。
    list.json：id，kind o 大件 / p 零件 / c 纸 / x 球饼干水滴，name，w h bytes，scale 有几个宠物身高那么高（run-ground things() 的 scale），
@@ -66,7 +67,7 @@ async function shoot(arg) {
   };
   const names = { o: { ...LEGS.ON, column: '石柱', doll: '套娃', robot: '铁皮机器人', projector: '放映机' }, p: { ...LEGS.PN, windkey: '发条钥匙', needle: '唱针' }, c: LEGS.CN };
   for (const shot of SHOTS) for (const id of Object.keys(names.o)) {
-    const eye = shot && (shot.at[id] || shot.at['']); if (arg.only && !arg.only.includes(id)) continue; if (shot) { sd = 7; YAW = shot.yaw; }
+    const eye = shot && (shot.at[id] || shot.at['']); if (arg.only && !arg.only.includes(id) || shot && shot.only && !shot.only.includes(id)) continue; if (shot) { sd = 7; YAW = shot.yaw; }
     const o = PROPS.O[id] && PROPS.O[id](); if (!o) { out.push({ id, kind: 'o', miss: 1 }); continue; }
     const g = o.g, L = PART[id] ? PART[id](g, o) : []; g.rotation.y = YAW; const kk = o.k || 1, { s, c, win } = eye ? real(g, eye, kk * (eye[2] || 1)) : stage(g); if (eye) EDGE = 1.6 * N / win; L.forEach(q => { if (!q.keep) (q.also || q.m).forEach(m => { m.userData.cut = 1; m.traverse(k => { k.userData.cut = 1; }); }); });
     let all = null; const b = snap(s, g, c, [g]); g.traverse(m => { m.userData.cut = 0; }); L.forEach(q => q.keep || (q.also || q.m).forEach(m => { m.userData.cut = 0; }));
@@ -122,9 +123,12 @@ const VIEWS = [
 const WIDE = { gramo: 8, telegraph: 9.6 * 1.12, clock: 7 * .82, rail: 17 * .78, portico: 16 * .8, camera: 6, frame: 9.6, mailbox: 5.8, sign: 8, gate: 13.4 * .8, tree: 9 * .85, safe: 9.4, well: 9, meter: 7, radio: 11, boat: 15 * .72, seal: 8.4, crate: 8.4, column: 3.4, doll: 6.8 * .95, robot: 8.6 * .82, projector: 9.6 * .82 };
 Object.entries(WIDE).forEach(([k, w]) => { VIEWS[2].at[k] = [27, Math.min(2.4, Math.max(0, 9.2 - w * .56)), 1]; });
 
+/* 躲猫猫：柱子站在网页的真位置上（play3d.js 的 seek，390×844），左边那根看得到右侧面，右边那根看得到左侧面 */
+const GAP = 4.775, SIDES = ['l', 'r'].map((tag, i) => ({ tag, yaw: 0, only: ['column', 'tree'], at: { column: [23.436, (i * 2 - 1) * GAP, .871], tree: [23.436, (i * 2 - 1) * GAP, .704] } }));
+
 /* 三套角度的图和 parts.js 里的位置。不带 @ 的旧图一张也不动；会动的层同名，表里不再重复写名字 */
 function writeViews(sets) {
-  const n3 = v => +v.toFixed(3), T = { 30: {}, 15: {}, 0: {} }, js = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'").replace(/([[,:]-?)0\./g, '$1.'), sum = {}; let bad = 0;
+  const n3 = v => +v.toFixed(3), T = { 30: {}, 15: {}, 0: {}, l: {}, r: {} }, js = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'").replace(/([[,:]-?)0\./g, '$1.'), sum = {}; let bad = 0;
   Object.entries(sets).forEach(([set, all]) => {
     const dir = path.join(OUT, set); fs.mkdirSync(dir, { recursive: true }); let n = 0; sum[set] = 0;
     all.forEach(q => {
@@ -133,6 +137,7 @@ function writeViews(sets) {
       if (set !== 'paper') return; const u = q.u.map(n3), l = q.layers.map(l => [l.x, l.y, l.w, l.px, l.py].map(n3)); T[q.tag][q.id] = q.tag === 30 ? { u, l: l.map((v, i) => [q.layers[i].name, ...v]) } : [u, ...l];
     }); console.log(`${set} @ ${n} 张 ${(sum[set] / 1024).toFixed(0)} KB`);
   });
+  if (Object.keys(T.l).length) { const line = 'const SIDE = ' + js({ l: T.l, r: T.r }) + ';'; fs.writeFileSync(PARTS, fs.readFileSync(PARTS, 'utf8').replace(/(?:\/\* 躲猫猫.*\n)?const SIDE.*\n|(?=module\.exports)/, `/* 躲猫猫左右两根，写法同 TURNED */\n${line}\n`).replace(/module\.exports.*/, EXPORTS)); if (bad) process.exitCode = 1; return; }
   const old = fs.readFileSync(PARTS, 'utf8'), tail = old.slice(old.indexOf('const RATIO')), one = t => `{\n${Object.keys(t).map(k => `  ${k}: ${js(t[k])}`).join(',\n')}\n}`;
   fs.writeFileSync(PARTS, `/* 由 tools/run-assets/pet-props/export.js 写出，不手改。u：图宽、图高、中心偏右多少、底边离地多少（原型里的长度）；
    l：会动的层，按先后叠：[名字, 转轴在整图里的 x, y, 这一层占整图多宽, 转轴在这一层里的 px, py]。RATIO：小东西的宽高比
@@ -140,10 +145,11 @@ function writeViews(sets) {
 const PARTS = ${one(T[30])};
 const TURNED = {\n0: ${one(T[0])},\n15: ${one(T[15])}\n};
 const AT = ${js(Object.fromEntries(VIEWS.map(v => [v.tag, v.at])))};
-${tail.replace(/module\.exports.*/, 'module.exports = { PARTS, TURNED, AT, RATIO, HELD };')}`);
+${tail.replace(/module\.exports.*/, EXPORTS)}`);
   if (bad) process.exitCode = 1;
 }
 
+const EXPORTS = 'module.exports = { PARTS, TURNED, SIDE, AT, RATIO, HELD };';
 async function run() {
   const { chromium } = require('playwright'), srv = http.createServer((q, r) => {
     const f = path.join(SITE, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
@@ -153,7 +159,7 @@ async function run() {
   await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   try {
-    const sets = {}; const old = process.argv.includes('--old'), want = old ? SETS : SETS.slice(0, 3); await Promise.all(want.map(async set => { const p = await b.newPage(); p.on('pageerror', e => console.error('网页报错 ' + e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof PROPS !== 'undefined' && typeof LEGS !== 'undefined'); await p.evaluate(() => document.fonts.ready); sets[set] = await p.evaluate(shoot, old ? set : { set, shots: VIEWS }); await p.close(); }));
+    const sets = {}; const old = process.argv.includes('--old'), want = old ? SETS : SETS.slice(0, 3); await Promise.all(want.map(async set => { const p = await b.newPage(); p.on('pageerror', e => console.error('网页报错 ' + e.message)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof PROPS !== 'undefined' && typeof LEGS !== 'undefined'); await p.evaluate(() => document.fonts.ready); sets[set] = await p.evaluate(shoot, old ? set : { set, shots: process.argv.includes('--side') ? SIDES : VIEWS }); await p.close(); }));
     (old ? write : writeViews)(Object.fromEntries(want.map(k => [k, sets[k]])));
   } finally { await b.close(); srv.close(); }
 }

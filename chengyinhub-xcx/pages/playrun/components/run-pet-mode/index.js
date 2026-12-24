@@ -87,7 +87,7 @@ Component({
       if (l.thing) this.tell('warm', ['p:' + l.part, 'c:' + l.carry].filter(q => RATIO[q]).concat('x:ball-' + this.ground, 'x:cookie').map(q => this.src(q)).concat(L.here(l) ? this.turns(l) : []));
     },
     /* 到了站就把开玩要用的那几个角度取好：这个玩法的、玩完正对着的、中间过一下的；躲猫猫是那三根柱子 */
-    turns(l) { const n = l.thing, a = !T.VIEW[0][n] ? [] : [...new Set([T.faceOf(l.play), 0, ...(T.VIEW[15][n].l.length < 6 ? [15] : [])])].filter(v => v !== T.ROAD).reduce((s, v) => s.concat(this.faces(n, v)), []), all = l.play === 'hide' ? a.concat(this.faces(T.VIEW[0][l.cover] ? l.cover : 'column', 0)) : a; this.ready(all); return all; },
+    turns(l) { const n = l.thing, a = !T.VIEW[0][n] ? [] : [...new Set([T.faceOf(l.play), 0, ...(T.VIEW[15][n].l.length < 6 ? [15] : [])])].filter(v => v !== T.ROAD).reduce((s, v) => s.concat(this.faces(n, v)), []), c = T.VIEW[0][l.cover] ? l.cover : 'column', all = l.play === 'hide' ? [0, 'l', 'r'].reduce((s, v) => T.VIEW[v][c] ? s.concat(this.faces(c, v)) : s, a) : a; this.ready(all); return all; },
     cam() { const m = this.gs ? this.gs.cam.mode : this.data.face === 'end' ? C.END : this.data.mode; return C.make(this.w, this.h, m); },
     src(id, set) { return art.src((this.data.data || {}).art, id, set || this.ground || 'paper'); },
     /* 小东西的图和宽高比；'tag:名字' 是现画的吊牌 */
@@ -112,11 +112,11 @@ Component({
        转的时候两套图叠在同一个框里：先盖上新的，盖严了再撤旧的，所以不会有一刻两样都淡 */
     whole(name, q, mv, ms) {
       const prop = q.id === 'prop', m = prop ? this.mv : M.create(), still = this.data.reduced, c = this.cam(), t = this.k.now() / 1000; if (prop) M.step(m, mv, ms / 1000);
-      const { a, b, u } = !T.VIEW[0][name] ? { a: T.ROAD, b: T.ROAD, u: 0 } : prop ? this.turnTo(name, ms) : { a: 0, b: 0, u: 0 }, o = T.O[name], f = T.fit(o, name), fa = T.fit(o, name, a), fb = T.fit(o, name, b), mix = k => fa[k] + (fb[k] - fa[k]) * u, w = mix('w'), h = mix('h'), dx = mix('dx'), z = q.scale / f.h, tall = c.tall * q.near;
+      const { a, b, u } = !T.VIEW[0][name] ? { a: T.ROAD, b: T.ROAD, u: 0 } : prop ? this.turnTo(name, ms) : (v => ({ a: v, b: v, u: 0 }))(T.VIEW[q.side] && T.VIEW[q.side][name] && this.ready(this.faces(name, q.side)) ? q.side : 0) /* 两边的图没到先用正面的 */, o = T.O[name], f = T.fit(o, name), fa = T.fit(o, name, a), fb = T.fit(o, name, b), mix = k => fa[k] + (fb[k] - fa[k]) * u, w = mix('w'), h = mix('h'), dx = mix('dx'), z = q.scale / f.h, tall = c.tall * q.near;
       const late = u > .45, main = late ? b : a, fm = late ? fb : fa, over = late ? a : b, al = clamp(late ? (.65 - u) / .2 : (u - .15) / .3, 0, 1) /* 两样同时看得见的时间压到两三帧，重影才不显 */, date = new Date(Math.floor(Date.now() / 1000) * 1000), draw = v => M.draw(name, m, mv, { t, still, date, view: v }), d = draw(main), pics = (l, v) => l.map(e => Object.assign(e, { src: this.src(e.pic + '@' + v) }));
       const rot = (q.rot || 0) + d.rot, bump = still ? 0 : q.bump || 0, press = q.press && !d.layers.length ? .03 : 0, up = (q.lift || 0) + (mix('y') - f.y) * z + (this.ground === 'stardust' && !still ? .4 * (c.foot - c.hor) / (C.EYE * c.tall) * (Math.sin(t / 1.5) - .625 * Math.sin(t / 1.9)) : 0), layers = pics(d.layers, main);
       if (al > 0 && a !== b) { const fo = late ? fa : fb, sy = fo.w / fo.h * fm.h / fm.w, more = late ? { under: 1 } : {}; layers.push(...[{ src: this.src('o:' + name + '@' + over), x: .5, y: .5, w: 1, px: .5, py: .5 }, ...pics(draw(over).layers, over)].map(e => Object.assign(e, more, { sy: (e.sy == null ? 1 : e.sy) * sy, alpha: (e.alpha == null ? 1 : e.alpha) * al }))); }
-      return { id: q.id, src: this.src('o:' + name + '@' + main), x: q.x + (dx - f.dx) * z * tall / (c.w / 2) + Math.sin(rot) * h * z * tall / c.w, near: q.near, scale: h * z, up, rot, sx: d.k * (1 + bump * .08) * (w / h) / (fm.w / fm.h), sy: d.k * (1 - bump * .1 - press), shadow: q.shadow ? [.62 * o.w / h, 3.6 / h, -dx / h] : 0, alpha: q.alpha, layers };
+      return { id: q.id, src: this.src('o:' + name + '@' + main), x: q.x + (dx - f.dx) * z * tall / (c.w / 2) + Math.sin(rot) * h * z * tall / c.w, near: q.near, scale: h * z, up, rot, sx: d.k * (1 + bump * .08) * (w / h) / (fm.w / fm.h), sy: d.k * (1 - bump * .1 - press), shadow: q.shadow ? [(q.shadow[0] || .62 * o.w) / h, (q.shadow[1] || 3.6) / h, -dx / h] : 0, alpha: q.alpha, layers };
     },
     /* 小游戏里的一样 → things 的几条。x:pad / ghost / shot / dot 是现画的 */
     item(q, ms) {

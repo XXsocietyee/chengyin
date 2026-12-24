@@ -1,6 +1,6 @@
 /* 东西的大小，量自原型 props.js（单位同原型：宠物身高约 4.6）。w 就是原型写的那个 w，影子的宽、站多偏、点不点得到都按它算；h 是整个外形，dx 是中心偏了多少；
    k 是摆出来时的缩放；mouth 是口有多高；top 是量玩法时用的高。 */
-const { PARTS, TURNED, RATIO, HELD } = require('./parts.js');
+const { PARTS, TURNED, SIDE, RATIO, HELD } = require('./parts.js');
 const O = {
   gramo: { w: 8, h: 12.8, dx: .2, k: 1, top: 11 }, telegraph: { w: 9.6, h: 5, dx: 0, k: 1.12, top: 5 },
   clock: { w: 7, h: 17.5, dx: 0, k: .82, top: 17 }, rail: { w: 17, h: 10.8, dx: 0, k: .78, top: 10.5 }, portico: { w: 16, h: 14.7, dx: 0, k: .8, top: 14.6 },
@@ -20,9 +20,9 @@ function of(leg) {
 }
 /* 从哪个角度看，和网页 X.place 的第四个数一致：路上、到站斜 .3；玩的时候按玩法转过来；玩完正对着。30、15、0 是哪一套图（parts.js） */
 const ROAD = 30, FACE = { turn: 15, code: 15, ask: 15, d20: 15, pose: 30 }, faceOf = play => FACE[play] || 0;
-/* 这一套的位置：u 整图，l 会动的层 */
-const VIEW = { 30: PARTS };
-[0, 15].forEach(v => { VIEW[v] = {}; Object.keys(TURNED[v]).forEach(k => { const [u, ...l] = TURNED[v][k]; VIEW[v][k] = { u, l: l.map((q, i) => [PARTS[k].l[i][0], ...q]) }; }); });
+/* 这一套的位置：u 整图，l 会动的层；l、r 是躲猫猫左右两根 */
+const VIEW = { 30: PARTS }, ALL = { ...TURNED, ...SIDE };
+Object.keys(ALL).forEach(v => { VIEW[v] = {}; Object.keys(ALL[v]).forEach(k => { const [u, ...l] = ALL[v][k]; VIEW[v][k] = { u, l: l.map((q, i) => [PARTS[k].l[i][0], ...q]) }; }); });
 /* 图占多大、中心偏多少、底边离地多少。没有图的字就是它自己 */
 const fit = (o, name, v) => { const p = VIEW[v || (v === 0 ? 0 : ROAD)][name]; return p ? { w: p.u[0], h: p.u[1], dx: p.u[2], y: p.u[3] } : { w: o.w, h: o.h, dx: o.dx, y: 0 }; };
 /* 转的那一处在东西身上的 [右, 高, 前]，抄自 props.js 的 spin；钟面没有原值，才量图上的转轴 */
