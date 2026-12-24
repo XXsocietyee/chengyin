@@ -6,6 +6,7 @@
 //   加 --first：不错过，直接一次答对，看宠物压扁再弹起；小程序另截等回执的样子。
 //   加 --long：任务书定的十二个时刻拼一张长图 shots/<主题>.jpg，格上写两边各自的毫秒。TRACE=1 每一帧报一次转角，查示范从哪一刻起。
 // 要装中文字体（Noto Sans / Serif CJK SC），两边都把它当苹方和宋体用。
+// GATE=1 --long --raw 目录：多拍一格错 1 秒，再用 ../cmp-image/gate.js 拼原尺寸单格
 // 每组时刻出一张，名字见 SHEET。日志里是每一帧两边各自走到哪。
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const { chromium } = require('playwright');
@@ -75,7 +76,7 @@ async function long(S, isP) {
   for (const [k, ms] of [['开场 1', 660], ['开场 2', 1220], ['开场 3', 1600], ['能动 2 秒', 4050], ['示范最大', 6340]]) { await S.go(ms - S.t); await cut(k); }
   if (process.env.TRACE) for (let i = 0; i < 40; i++) { await S.go(S1); const s = await S.st(); console.log(isP ? '网页' : '小程序', Math.round(S.t), s.rot.toFixed(3)); }
   await S.go(8600 - S.t); S.g = await S.st(); await S.arc(2, 0, 0.5, 400); await cut('拖到一半'); await S.arc(2, 0.5, 1, 400); await S.go(99); await S.up();
-  await S.to('bad', 0); let t0 = S.t; await cut('判错', t0); await S.go(500); await cut('错 0.5 秒', t0); await S.go(1500); await cut('错 2 秒', t0);
+  await S.to('bad', 0); let t0 = S.t; await cut('判错', t0); await S.go(500); await cut('错 0.5 秒', t0); await S.go(500); if (process.env.GATE) await cut('错 1 秒', t0); await S.go(1000); await cut('错 2 秒', t0);
   await S.go(2000); S.g = await S.st(); await S.arc(0, 0, 1, 700); await S.go(66); await S.up();
   await S.to('hit', 0); t0 = S.t; await S.go(200); await cut('答对', t0); await S.go(800); await cut('对 1 秒', t0); await S.go(1000); await cut('对 2 秒', t0);
   await S.to('read', 0); await S.go(2600); await cut('读回复', t0);
