@@ -1,0 +1,61 @@
+{
+ "name": "没有掷骰",
+ "len": 16833,
+ "frames": 505,
+ "sampled": 983,
+ "gap": 73,
+ "steps": [
+  {
+   "k": "brief",
+   "from": 2,
+   "to": 218
+  },
+  {
+   "k": "fly",
+   "from": 255,
+   "to": 9176
+  },
+  {
+   "k": "gate",
+   "from": 9249,
+   "to": 12270
+  },
+  {
+   "k": "wait",
+   "from": 12290,
+   "to": 12334
+  },
+  {
+   "k": "word",
+   "from": 12354,
+   "to": 14934
+  },
+  {
+   "k": "story",
+   "from": 14962,
+   "to": 16834
+  }
+ ],
+ "first": 12354,
+ "word": 12354,
+ "early": [],
+ "title": 12586,
+ "whole": [],
+ "rest": 13934,
+ "again": [],
+ "blank": [
+  [
+   67,
+   633,
+   "brief→fly"
+  ],
+  [
+   11967,
+   433,
+   "gate→word"
+  ]
+ ],
+ "stuck": [],
+ "err": [],
+ "shots": 671
+}

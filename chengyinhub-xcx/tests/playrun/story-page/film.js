@@ -1,6 +1,6 @@
 'use strict'
 // 逐帧录像：从点「出发」录到故事页稳定后 1 秒。真 pages/play 页面 + 真组件 + 合同里的假服务器，时间按真实速度走。
-// 用法：node film.js            录全部（几段一起录），写 film/*.mp4、film/*.jpg、film/data/*.json 和 FILM.md
+// 用法：node film.js            录全部（几段一起录），写 film/*.mp4、film/*.jpg、film/data/*.json（FILM.md 照着这些数写）
 //       node film.js 快-新开     只录这一段；FILM_DIR 换个地方放
 // 骰子和章节门的画布在 node 里没有，走组件自己的静态画面；Skyline、真机没有验。
 const wait = setTimeout, nowMs = Date.now

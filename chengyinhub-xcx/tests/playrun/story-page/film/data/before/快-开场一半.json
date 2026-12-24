@@ -1,0 +1,61 @@
+{
+ "name": "快-开场一半",
+ "len": 16867,
+ "frames": 506,
+ "sampled": 953,
+ "gap": 98,
+ "steps": [
+  {
+   "k": "brief",
+   "from": 6,
+   "to": 272
+  },
+  {
+   "k": "fly",
+   "from": 314,
+   "to": 9246
+  },
+  {
+   "k": "gate",
+   "from": 9344,
+   "to": 12305
+  },
+  {
+   "k": "wait",
+   "from": 12327,
+   "to": 12388
+  },
+  {
+   "k": "word",
+   "from": 12406,
+   "to": 14990
+  },
+  {
+   "k": "story",
+   "from": 15007,
+   "to": 16855
+  }
+ ],
+ "first": 12406,
+ "word": 12406,
+ "early": [],
+ "title": 12621,
+ "whole": [],
+ "rest": 13955,
+ "again": [],
+ "blank": [
+  [
+   133,
+   633,
+   "brief→fly"
+  ],
+  [
+   12000,
+   433,
+   "gate→word"
+  ]
+ ],
+ "stuck": [],
+ "err": [],
+ "shots": 656
+}
