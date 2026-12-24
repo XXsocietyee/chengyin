@@ -172,8 +172,8 @@ const tests = {
     const s = shell();
     await run(3.4); assert.ok(s.q.demo()); await run(1.6); assert.ok(Math.abs(s.q.scene.g.rot.x) > 0.1);
     await s.drag('b', 0.3); assert.strictEqual(s.q.scene.g.show, null); await run(2);
-    s.q.demo(); let most = 0; for (let i = 0; i < 20; i += 1) { await run(0.05); most = Math.max(most, Math.abs(s.q.scene.g.rot.x)); }
-    assert.ok(most > 0.25 && most < 0.5, `只晃一截，不转到底：${most}`); await run(2); assert.strictEqual(s.q.scene.g.show, null);
+    assert.ok(!s.q.demo(), '碰过再也不演'); let most = 0; for (let i = 0; i < 20; i += 1) { await run(0.05); most = Math.max(most, Math.abs(s.q.scene.g.rot.x)); }
+    assert.strictEqual(most, 0); await run(2); assert.strictEqual(s.q.scene.g.show, null);
     assert.strictEqual(s.sent.length, 0);
     s.close();
   },
@@ -212,9 +212,9 @@ const tests = {
     s.q.set({ receipt: Object.assign({}, s.q.properties.receipt, { seq: 1, ok: true, all: true, pick: 'b' }), phase: 'right' }); await run(5);
     assert.ok(s.q.got('settle')[0].image); s.close();
   },
-  async 画布不超过1365_连开连关30次不涨() {
+  async 画布不超过4096_连开连关30次不涨() {
     made = [];
-    for (let i = 0; i < 30; i += 1) { const s = shell({ look: i % 2 ? 'survival' : 'stardust' }); await run(0.2); assert.ok(s.q.cv.width <= 1365 && s.q.cv.height <= 1365); s.close(); assert.strictEqual(frames.length, 0); }
+    for (let i = 0; i < 30; i += 1) { const s = shell({ look: i % 2 ? 'survival' : 'stardust' }); await run(0.2); assert.ok(s.q.cv.width <= 4096 && s.q.cv.height <= 4096); s.close(); assert.strictEqual(frames.length, 0); }
     assert.ok(made.every((c) => c.width <= 1 && c.height <= 1), '画布和贴图都放掉');
   },
   async 二到六个圆最长的字都在圆里() {

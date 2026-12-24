@@ -1,6 +1,7 @@
 <!-- 护照。整条是整屏一张 WebGL；它画不出来才用平页：上下两张二维画布，翻的时候换成 WebGL 那张，落稳再换回来 -->
 <view wx:if="{{on}}" class="rp {{wait ? 'is-wait' : ''}}" catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onCancel"
       aria-role="button" aria-label="{{say}}">
+  <view wx:if="{{blank && !ready}}" class="rp__blank" style="left:{{blank.x}}px;top:{{blank.y}}px;width:{{blank.w}}px;height:{{blank.h * 2}}px" aria-hidden="true"><view class="rp__leaf" style="background:{{blank.up}}"></view><view class="rp__leaf" style="background:{{blank.down}}"></view></view>
   <canvas wx:if="{{scene}}" type="webgl" id="scene" class="rp__scene {{ready ? '' : 'is-off'}}" aria-hidden="true" />
   <view wx:else class="rp__box" style="top:{{box.top}}px;height:{{box.h}}px">
     <view class="rp__book {{turning ? 'is-off' : ''}} {{faded ? 'is-faded' : ''}}" style="left:{{box.x}}px;top:{{box.mid - box.ph}}px;width:{{box.pw}}px;transform:translateY({{shift}}px)">
@@ -14,3 +15,6 @@
 <view wx:if="{{on}}" class="rp__head {{headOn ? 'is-on' : ''}}" style="top:{{headTop}}px" aria-hidden="true"><text wx:for="{{head}}" wx:key="k" class="rp__word">{{item.t}}</text></view>
 <view wx:if="{{on}}" class="rp__wallet {{wallet ? 'is-on' : ''}}" aria-hidden="true"><view class="rp__back" style="top:{{barTop}}px;height:{{barH}}px"><view class="rp__pill"><cy-icon name="back" size="{{48}}" /></view></view><view class="rp__name" style="top:{{barTop + barH}}px">票夹</view></view>
 <view wx:if="{{on}}" class="rp__btn {{btn || (wallet && go) ? 'is-on' : ''}} {{btn ? '' : 'is-dead'}}" catchtap="onButton" aria-role="button" aria-hidden="{{!btn}}" aria-label="{{btn}}" hover-class="{{btn ? 'is-down' : 'none'}}" hover-stay-time="80"><view wx:if="{{wallet}}" class="rp__play"></view><text>{{wallet ? go : btn || was}}</text></view>
+<!-- 再进来看的时候：左上角返回，底下几个入口 -->
+<view wx:if="{{on && seen && !wait}}" class="rp__back rp__back--on" style="top:{{barTop}}px;height:{{barH}}px" data-type="back" catchtap="onAct" hover-class="is-down" hover-stay-time="80" aria-role="button" aria-label="返回"><view class="rp__pill"><cy-icon name="back" size="{{48}}" /></view></view>
+<view wx:if="{{on && acts.length && !wait}}" class="rp__acts"><view wx:for="{{acts}}" wx:key="type" class="rp__act {{index ? '' : 'is-main'}} {{busy && item.type === 'share' ? 'is-busy' : ''}}" data-type="{{item.type}}" catchtap="onAct" aria-role="button" aria-label="{{item.text}}" hover-class="is-down" hover-stay-time="80">{{item.text}}</view></view>

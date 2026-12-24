@@ -43,7 +43,7 @@ Object.keys(TAPS).forEach((k) => t('点着做完，整份交：' + k, () => walk
 ['spell', 'hangman', 'order', 'match', 'sorting'].forEach((k) => t('点着做完，逐项判：' + k, () => assert.ok(walk(k, true).posts().some((x) => x.type === 'check'))));
 t('分类一裂开「提示」就收，交卷以后也不回来；成品图念得出分清几条', () => { const P = page('sorting'); P.s.onFeel({ detail: { name: 'right' } }); eq(P.s.data.won, true); P.s.onAnswer({ detail: { answer: { placement: KITS.sorting.answer.placement } } }); eq([P.s.data.st.read, P.s.data.won], [false, true]); assert.ok(require('fs').readFileSync(__dirname + '/../../../' + SH + '/index.wxml', 'utf8').includes("'答对 · 分清 ' + q.items.length + ' 条'")); });
 t('逐项判错：服务器带来的那句话，演完就出来', () => { const P = page('order', { step: true }); TAPS.order.slice().reverse().forEach((x) => P.row(x)); P.st = check(P.st, P.posts().pop().payload.payload, KITS.order.answer); P.st.run.judges[P.st.stop].text = '中间接不上。'; P.put({}); P.s.onSettle({ detail: { seq: P.s.data.receipt.seq } }); P.clk.go(50); eq([P.txt('qs__say'), P.see('qs__say')], ['中间接不上。', 1]); });
-t('整份补交没成，「继续」不出来，三个点亮着；成了就出来', () => { const P = page('order', { step: true }); TAPS.order.forEach((x) => P.row(x)); P.judge(); P.clk.go(800); eq([P.see('qs__go'), P.see('qs__late')], [0, 1]); P.set({ ...P.kit, failureSeq: 1 }); P.clk.go(1700); eq(P.acts().length, 2); eq(P.see('qs__retry'), 0); P.judge(); eq([P.see('qs__go'), P.see('qs__late')], [1, 0]); assert.ok(P.txt('qs__r').includes('她下船太急')); });
+t('整份补交没成，「继续」照样在：按了停在按下的样子等，成了自己收', () => { const P = page('order', { step: true }); TAPS.order.forEach((x) => P.row(x)); P.judge(); P.clk.go(800); eq([P.see('qs__go'), P.see('qs__late'), P.see('is-wait')], [1, 0, 0]); P.env.tap(P.s, 'qs__go'); P.env.tap(P.s, 'qs__go'); eq([P.done.length, P.see('is-wait')], [0, 1]); P.set({ ...P.kit, failureSeq: 1 }); P.clk.go(1700); eq(P.acts().length, 2); eq(P.see('qs__retry'), 0); P.judge(); eq(P.done.length, 1); assert.ok(P.done[0].text.includes('她下船太急')); });
 t('圆形句号换色：胶囊跟着换，关掉换回来', () => { const c = []; global.wx.setNavigationBarColor = (o) => c.push(o.frontColor); const P = page('choice-dot'); eq([P.see('is-bare'), P.see('qs__m')], [1, 0]); eq(P.s.data.area.top, 112);   /* 原型标题的顶 */ P.s.onTone({ detail: { dark: false, ms: 300, ink: '#123456' } }); eq(P.s.data.ink, '#123456'); P.s.onTone({ detail: { dark: true, ms: 200, bg: '', ink: '#ffffff' } }); eq([P.s.data.ink, P.see('is-clear')], ['', 0]); P.s.setProps({ show: false }); P.clk.go(300); eq(c, ['#000000', '#ffffff', '#ffffff']); });
 t('等过 0.4 秒才显出在等；断网出「再交一次」，点了逐字节一样', () => {
   const P = page('choice'); P.row('她早就忘了这件事'); P.clk.go(300); eq(P.see('qs__wait'), 0); P.clk.go(150); eq(P.see('qs__wait'), 1); P.set({ ...P.kit, failureSeq: 1 }); eq([P.see('qs__retry'), P.see('qs__wait')], [1, 0]); P.env.tap(P.s, 'qs__retry'); const a = P.acts(); eq(a.length, 2); eq(JSON.stringify(a[0]), JSON.stringify(a[1])); eq(P.see('qs__retry'), 0);
@@ -55,7 +55,7 @@ t('竹简自己把那句话写在坏掉的那一项上：外壳不再写一遍�
 t('宠物：第二次错问要不要提示；只剩一颗心换一句；没心了不来；答对站位；换谁都不写死名字', () => {
   const miss = (P) => { P.row('她早就忘了这件事'); P.judge(); P.clk.go(1500); };
   let P = page('choice'); miss(P); miss(P); eq(P.pet[1][1].hint, true); P.s.onPetAct({ detail: { type: 'pet.hint' } }); eq(P.got.filter((x) => x.type === 'hint').length, 1);
-  P = page('choice', { run: { stat: { hp: 1 } } }); miss(P); eq(P.pet[0][1].line, '只剩一颗心了，慢慢来。'); P = page('choice', { run: { stat: { hp: 0 } } }); miss(P); eq(P.pet.length, 0);
+  P = page('choice', { run: { stat: { hp: 1 } } }); miss(P); eq(P.pet[0][1].line, 'HP 只剩 1 了，慢慢来。'); P = page('choice', { run: { stat: { hp: 0 } } }); miss(P); eq(P.pet.length, 0);
   ['peng', 'douya', 'gudu', 'mashu', 'mian'].forEach((pet) => { const Q = page('choice', { pet }); Q.row('她以为带子没送到'); Q.judge(); Q.clk.go(1600); const g = Q.pet.find((x) => x[0] === 'good')[1]; eq(g.first, true); assert.ok(g.by >= 0.5 && g.by <= 0.92); assert.ok(!/阿蓬/.test(JSON.stringify(g))); });
 });
 t('宠物：站位和时机听各题自己的 pet.js', () => { const cue = require('../../../pages/playrun/components/q-shell/cue.js'), c = { bad: ['甲'], wait: { ok: 1.8, ok2: 0.8, bad: 1.75 }, spot: (a, b) => ({ right: b.n, bottom: 2, by: 0.9, tight: b.tight }) }, o = { nth: 1, hp: 3, area: {}, box: { n: 7 }, pet: 'mian' }; eq(cue.bad(c, o), { nth: 1, hp: 3, hint: false, wait: 0, right: 7, bottom: 2, by: 0.9, tight: undefined, line: '甲' }); eq(cue.bad(c, { ...o, box: { tight: true } }).line, ''); eq([cue.delay(c), cue.delay(c, true), cue.delay({})], [1710, 0, 480]);
@@ -99,8 +99,11 @@ t('接线是新的（题组件推上来以后要跑 wire.js）', () => eq(stale(
 t('截图用的源码副本是新的', () => assert.ok(require('./gen.js').fresh(), '要跑 gen.js'));
 t('源码里没有写死的宠物名', () => { const fs = require('fs'), path = require('path'), d = path.resolve(__dirname, '../../../', SH); fs.readdirSync(d).filter((f) => /\.(js|wxml|wxss)$/.test(f) && f !== 'demo.js').forEach((f) => assert.ok(!/阿蓬|豆芽|咕嘟|麻薯|绵绵/.test(fs.readFileSync(path.join(d, f), 'utf8')), f)); });
 t('题出来了报一声 up，只报一次；一直没出来报 fallback', () => {
-  const P = page('choice'), of = (k) => P.got.filter((x) => x.type === k).length; P.clk.go(1500); eq([of('up'), of('fallback')], [1, 0]); P.clk.go(5000); eq([of('up'), of('fallback')], [1, 0]);
+  const P = page('choice'), of = (k) => P.got.filter((x) => x.type === k).length, pick = P.s.selectComponent; P.s.selectComponent = (q) => (q === '.qs__kid' ? { data: { plain: true } } : pick && pick.call(P.s, q)); P.clk.go(1500); eq([of('up'), of('fallback')], [1, 0]); P.clk.go(5000); eq([of('up'), of('fallback')], [1, 0]);
   P.got.length = 0; P.put({}); P.s.setProps({ show: false }); P.s.selectComponent = () => null; P.s.setProps({ show: true }); P.clk.go(2000); eq([of('up'), of('fallback')], [0, 0]); P.clk.go(2500); eq([of('up'), of('fallback')], [0, 1]);
+});
+t('题组件出来了，一格都没画：2.5 秒报 fallback', () => {
+  const P = page('order'), of = (k) => P.got.filter((x) => x.type === k).length; P.s.selectComponent = (q) => (q === '.qs__kid' ? { data: {} } : null); P.clk.go(2300); eq([of('up'), of('fallback')], [1, 0]); P.clk.go(700); eq([of('up'), of('fallback')], [1, 1]);
 });
 t('题组件说画布起不来：报 fallback', () => {
   const P = page('order'); P.clk.go(1500); P.s.onDead(); eq(P.got.filter((x) => x.type === 'fallback').length, 1);

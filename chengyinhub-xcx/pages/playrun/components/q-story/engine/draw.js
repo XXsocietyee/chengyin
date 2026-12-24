@@ -5,6 +5,7 @@ const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { colors } = require('../../q-kit/colors.js');
 const pen = require('../../q-kit/pen.js');
 const { skin } = require('../../../skins/index.js');
+const { SMALL } = require('../../q-kit/break.js');
 const { punct } = require('./type.js');
 const G = require('./shaders.js');
 
@@ -111,9 +112,10 @@ function createDraw(o) {
     let row = 0;
     z.runs.forEach((r, ri) => {
       const hd = r.k === 'o' || r.k === 'p';
-      const ex = hd && o.look !== 'survival' ? z.ex : 0;
+      const ex = !hd ? 0 : o.look !== 'survival' ? z.ex : o.W < SMALL ? Math.min(z.ex, r.fs * 0.14) : 0;   // 小屏：手写的字比印刷的高，纸片上下也多盖一点
       let gone = r.gone;
-      if (cy && r.k === 'o' && gone > 0.02 && gone < 0.99) { const v = Math.sin(beat * 12.9898 + ri * 78.2) * 43758.5; gone = v - Math.floor(v) < gone * 0.85 ? 0.9 : gone * 0.55; }
+      if (cy && r.k === 'o' && gone > 0.02 && gone < 0.99 && !(z.st === 'set' && !z.ready)) {   // 等结果时没选的那几句不乱闪
+        const v = Math.sin(beat * 12.9898 + ri * 78.2) * 43758.5; gone = v - Math.floor(v) < gone * 0.85 ? 0.9 : gone * 0.55; }
       r.lines.forEach((l, li) => {
         const first = li === 0;
         const last = li === r.lines.length - 1;
@@ -162,7 +164,7 @@ function createDraw(o) {
     const gp = z.prev && z.st !== 'fin' ? [z.prev.y - top - 14, z.prev.y - top + z.prev.h + 14] : [-99, -99];
     const rp = z.rp.slice();
     for (let i = 0; i < 6; i += 1) rp[i * 4 + 1] -= top;
-    uniforms(gl, p, { R, T: 0, B: 1, F: 2, N: 3, t: now - z.t0, S: z.S, Y: z.Y + z.S + top, G: Math.max(z.G, z.pulse), lt: C.lt ? 1 : 0, al: 1, sv: keep ? 1 : 0, C: [z.C[0], z.C[1] - top], hy: [z.hy[0] - top, z.hy[1] - top], gp, rp,
+    uniforms(gl, p, { R, T: 0, B: 1, F: 2, N: 3, t: now - z.t0, S: z.S, Y: z.Y + z.S + top, G: z.G, dm: z.st === 'set' && z.cur ? [z.cur.y - top - 14, z.cur.y - top + z.cur.h + 14, 0.25 * z.dim] : [0, 0, 0], lt: C.lt ? 1 : 0, al: 1, sv: keep ? 1 : 0, C: [z.C[0], z.C[1] - top], hy: [z.hy[0] - top, z.hy[1] - top], gp, rp,
       cb: vec(C.bg), ci: vec(C.ink), ck: vec(C.k), ca: vec(cy ? C.acc : C.gold), cn: vec(C.neon), ch: vec(hint) });
     plate.draw();
     if (!z.pt.length) return;

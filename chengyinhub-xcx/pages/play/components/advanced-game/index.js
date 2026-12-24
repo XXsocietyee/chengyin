@@ -40,6 +40,7 @@ Component({
   properties: {
     show: { type: Boolean, value: false },
     hidePanel: { type: Boolean, value: false },
+    mute: { type: Boolean, value: false },   // 新题面开着：出错、断网都由它自己说，这张面板连遮罩都不出（hidePanel 挡不住出错和断网）
     // proto/sheetsA-r8:站点卡按外观换皮(与工具卡 / 背包同一套材质),不再是一张纯黑卡
     look: { type: String, value: '' },
     node: { type: Object, value: null },
@@ -494,7 +495,7 @@ Component({
         // c1-P1-4:到期不再静默收起横幅 —— 说一句为什么能重新作答了。
         const wasUnknown = !!this.data.unknown;
         this.expireLocalLock();
-        if (wasUnknown) toast('上次的答案仍未确认，可重新作答');
+        if (wasUnknown && !this.data.mute) toast('上次的答案仍未确认，可重新作答');
       }, left);
       if (this._lockTimer && typeof this._lockTimer.unref === 'function') this._lockTimer.unref();
     },

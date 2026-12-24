@@ -63,7 +63,7 @@ test('选字：最后一下摸满的时候被打断，不交；手再碰一下�
     pads.length = 0; play.demo(); clock.adv(2); const shown = pads.length > 0;
     play.board.down(...P[0]); play.board.move(P[1][0], P[1][1]); play.board.up(); clock.adv(2); const r = [first, shown, n()]; play.free(); return r;
   };
-  assert.deepEqual(run('up'), [1, false, 1]); assert.deepEqual(run('cancel'), [0, true, 1]); global.wx = was;
+  assert.deepEqual(run('up'), [1, false, 1]); assert.deepEqual(run('cancel'), [0, false, 1]);   // 碰过就不再示范（2026-12-24） global.wx = was;
 });
 
 /* ---------- 3 下拉不露底 ---------- */
@@ -116,7 +116,7 @@ test('总控里直接挂着、自己写了层级的组件都开 virtualHost：�
 /* ---------- 故事页（pages/play）里掷骰加的那几层：按名单查，线上原来的层不归这里管 ---------- */
 const PLAY = path.join(X, 'pages/play'), PAGE = require('../../lib/play-wxml.js').playWxml().replace(/<include src="dice-plain\.wxml" \/>/g, () => fs.readFileSync(path.join(PLAY, 'dice-plain.wxml'), 'utf8'));
 const pageCss = ['play-topbar.wxss', 'index.wxss', 'theme-backpack.wxss'].map((f) => fs.readFileSync(path.join(PLAY, f), 'utf8')).join('\n'), PCSS = layers.sheet(pageCss), { last, pin } = layers;
-const ROOT = ['dice-stage', 'dice-ghost', 'dice-bar'], TOP = 'dice-lost', IN = ['dice-veil', 'dice-shade', 'dice-front', 'dice-seals', 'dice-obj'], FLOW = ['dice-cover', 'dice-side'];
+const ROOT = ['dice-stage', 'dice-ghost', 'dice-bar'], TOP = 'dice-lost', IN = ['dice-veil', 'dice-air', 'dice-shade', 'dice-front', 'dice-seals', 'dice-obj'], FLOW = ['dice-cover', 'dice-side'];
 const L = []; (function go(list, up) { list.forEach((n) => { if (!n.tag) return; const block = n.tag === 'block'; if (!block) L.push({ n, up, d: layers.declOf(n, PCSS) }); go(n.kids, block ? up : up.concat(n)); }); })(parse2(PAGE), []);
 const has = (n, c) => layers.bare(n.attrs.class).split(/\s+/).includes(c), named = (c) => L.filter((x) => has(x.n, c));
 const fixed = (n) => last(layers.declOf(n, PCSS), 'position') === 'fixed';

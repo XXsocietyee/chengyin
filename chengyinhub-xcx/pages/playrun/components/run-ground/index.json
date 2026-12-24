@@ -1,1 +1,6 @@
-{"component":true,"usingComponents":{}}
+{
+  "component": true,
+  "usingComponents": {
+    "scene-pic": "../scene-pic/index"
+  }
+}

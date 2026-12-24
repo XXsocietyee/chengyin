@@ -1,0 +1,55 @@
+// 分点的把手跟手（普通页面）：手指一动就在渲染层挪把手、翻数字，不等 setData；手指照样报给逻辑层，画布上的格子、震动归 engine 算。
+// grip 是逻辑层给的一串：拿着第几个（-1 没拿）、偏多少、两个分界、两个把手停在哪、[左边 宽 一格 N 三个上限 数字从哪儿开始 字多大]。式子同 engine/deal.js 和 sky.js（测试逐点对拍）。
+// Skyline 的 WXS 不在渲染层，那边 grip 是空的，这里只转手指，把手归 sky.js。
+var GAP = 32;
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+/* 第 j 个分界到第 p 格，两个分界各在哪 */
+function cut(r, j, a, b, p) {
+  if (j === 0) { a = clamp(p, Math.max(1, r[3] - r[6] - r[5]), Math.min(r[4], r[3] - 1)); b = clamp(b, Math.max(a + 1, r[3] - r[6]), Math.min(r[3], a + r[5])); }
+  else { b = clamp(p, Math.max(2, r[3] - r[6]), Math.min(r[3], r[4] + r[5])); a = clamp(a, Math.max(1, b - r[5]), Math.min(r[4], b - 1)); }
+  return [a, b];
+}
+function free(r, j, a, b, d) { var q = cut(r, j, a, b, (j ? b : a) + d); return q[0] !== a || q[1] !== b; }
+/** 手指在 x：回 [两个分界, 两个把手的位置] */
+function spot(r, j, off, a, b, x) {
+  var u = r[2], at = clamp(x - r[0] - off, 0, r[1]), q = cut(r, j, a, b, Math.round((at - GAP * (j + 0.5)) / u)), k = [q[0] * u + GAP / 2, q[1] * u + GAP * 1.5], d = at > k[j] ? 1 : -1, m = at === k[j] || free(r, j, q[0], q[1], d) ? u * 0.62 : 4;
+  k[j] = clamp(at, k[j] - m, k[j] + m);
+  return [q[0], q[1], k[0], k[1]];
+}
+/** 三列：[离左边多远, 宽, 数字] */
+function cols(r, a, b) {
+  var u = r[2], w = r[1], n = [a, b - a, r[3] - b], q = [], i, x = a * u, y = GAP + b * u, c;
+  for (i = 0; i < 3; i++) q.push(r[7] + r[8] * (n[i] > 9 ? 1.24 : 0.66));
+  var f = (q[0] + q[1]) / 2 + 14, g = (q[1] + q[2]) / 2 + 14;
+  c = [Math.max(x / 2, q[0] / 2), (x + GAP + y) / 2, (y + GAP + w) / 2];
+  c[1] = Math.max(c[1], c[0] + f); c[2] = Math.min(Math.max(c[2], c[1] + g), w - q[2] / 2); c[1] = Math.min(c[1], c[2] - g); c[0] = Math.min(c[0], c[1] - f);
+  for (i = 0; i < 3; i++) c[i] = [c[i] - q[i] / 2, q[i], n[i]];
+  return c;
+}
+function put(owner, k, s) { var h = owner.selectComponent(k); if (h) h.setStyle(s); }
+function draw(owner, st, x0, x1) {
+  put(owner, '.rp__h0', { transform: 'translateX(' + x0.toFixed(2) + 'px)' }); put(owner, '.rp__h1', { transform: 'translateX(' + x1.toFixed(2) + 'px)' });
+  var id = st.a + ',' + st.b + ',' + st.r.join(), c, i; if (st.id === id) return; st.id = id; c = cols(st.r, st.a, st.b);
+  for (i = 0; i < 3; i++) { put(owner, '.rp__col' + i, { width: c[i][1].toFixed(2) + 'px', transform: 'translateX(' + c[i][0].toFixed(2) + 'px)', opacity: c[i][2] ? 1 : 0.45 }); put(owner, '.rp__reel' + i, { transform: 'translateY(' + -52 * c[i][2] + 'px)' }); }
+  for (i = 0; i < 4; i++) put(owner, '.rp__ar' + i, { opacity: free(st.r, i > 1 ? 1 : 0, st.a, st.b, i % 2 ? 1 : -1) ? 1 : 0.22 });
+}
+function grip(v, was, owner) {
+  if (!owner) return;
+  var st = owner.getState(), a, i; if (!v) { st.j = -1; st.id = ''; return; }
+  a = v.split(','); for (i = 0; i < a.length; i++) a[i] = a[i] * 1;
+  st.j = a[0]; st.off = a[1]; st.a = a[2]; st.b = a[3]; st.r = a.slice(6);
+  draw(owner, st, a[4], a[5]);
+}
+function tell(e) {
+  var o = [], t = e.touches && e.touches.length ? e.touches : [], c = e.changedTouches && e.changedTouches[0], i;
+  for (i = 0; i < t.length; i++) o.push({ clientX: t[i].clientX });
+  return { type: e.type, touches: o, changedTouches: c ? [{ clientX: c.clientX }] : [] };
+}
+function down(e, owner) { owner.callMethod('onDown', tell(e)); }
+function move(e, owner) {
+  var st = owner.getState(), t = e.touches && e.touches[0], q;
+  if (t && st.j >= 0) { q = spot(st.r, st.j, st.off, st.a, st.b, t.clientX); st.a = q[0]; st.b = q[1]; draw(owner, st, q[2], q[3]); }
+  owner.callMethod('onMove', tell(e));
+}
+function up(e, owner) { owner.getState().j = -1; owner.callMethod('onUp', tell(e)); }
+module.exports = { grip: grip, down: down, move: move, up: up, spot: spot, cols: cols, free: free };

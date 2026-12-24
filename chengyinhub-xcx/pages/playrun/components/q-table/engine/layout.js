@@ -5,6 +5,7 @@ const { wrap } = require('../../q-choice/engine/type.js');
 
 const SIDE = 12;        // 表离屏幕边
 const PAD = 13;         // 表的里边距
+const LEAD = 44;        // 开了掷骰的，第一列的字离屏边这么远：从字上往右划，安卓不会当成返回
 const GAP = 9;          // 两列之间
 const ROW = 44;         // 一行至少这么高，手指点得准
 const CHIPS = 38;       // 规则收成一排编号时多高
@@ -26,11 +27,12 @@ function columns(o, z, wide) {
   return lim.map((l) => l.min + (room - least) * (l.want - l.min) / over);
 }
 
-/** o = {columns, rows, rules, W, top, bottom, measure} */
+/** o = {columns, rows, rules, W, top, bottom, measure, dice} */
 function layout(o) {
   const x = SIDE;
   const w = o.W - SIDE * 2;
-  const wide = w - PAD * 2;
+  const lead = o.dice === false ? PAD : LEAD - x;
+  const wide = w - PAD - lead;
   const rz = o.W < 350 ? 13 : 14;
   const rlh = Math.round(rz * 1.5);
   const kw = o.rules.reduce((s, r) => Math.max(s, o.measure(r.k, rz, 1)), 0) + 8;
@@ -71,7 +73,7 @@ function layout(o) {
   const spare = room - rulesH - best.headH - best.sum - 8;
   if (spare > 0) best.rows.forEach((r) => { const more = Math.min(18, spare / best.rows.length); r.h += more; best.sum += more; });
   const cx = [];
-  best.cw.reduce((s, v) => { cx.push(s); return s + v + GAP; }, x + PAD);
+  best.cw.reduce((s, v) => { cx.push(s); return s + v + GAP; }, x + lead);
   let y = 0;
   best.rows.forEach((r) => { r.y = y; y += r.h; });
   const y0 = o.top + rulesH;

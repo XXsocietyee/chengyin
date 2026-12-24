@@ -93,7 +93,7 @@ function openGl(o) {
       uniforms(gl, prog, {
         dr: g.dr, T: g.T, fa: g.fa, fc: [o.xs * D, g.fy * D],
         side: 0, hm: 0, tr: 0, nb: [0, 0, 0, 0], O: [(g.ox + g.lx) * D, oy], Cc: [0, 0], rot: 0, up: 0, al: g.al, gap: 0, mode: 0,
-        fl: Math.sin(g.T * 61) + Math.sin(g.T * 37) > -0.5 ? 0.85 : 0.2,
+        fl: g.R.some((r) => r.t && !r.tv) || Math.sin(g.T * 61) + Math.sin(g.T * 37) > -0.5 ? 0.85 : 0.2,   // 贴住了在等：灯不乱跳
       });
       rows(z, A.sh);
       box((X0 - 22) * D, oy - 44, (o.xs - X0 + 60) * D, N * HH + 100);
@@ -116,7 +116,7 @@ function openGl(o) {
         const near = v.near > 0 ? 66 * D : 30 * D;
         const one = (home, al) => {
           set(s, home);
-          uniforms(gl, prog, { tr: s.i - home, up: s.up, al, gap: Math.max(0, s.x) * D, mode: v.mode, nb: q ? [q[0], q[1], q[2], 0] : zero });
+          uniforms(gl, prog, { tr: s.i - home, up: s.up, al: al * (1 - 0.2 * (v.dim || 0)), gap: Math.max(0, s.x) * D, mode: v.mode, nb: q ? [q[0], q[1], q[2], 0] : zero });
           box((o.xs + g.ox + s.x) * D - near, oy + s.y * D - 60, o.side.rw * D + near + 60, HH + 136);
         };
         if (s.fade < 1) one(s.was, s.al);
@@ -170,7 +170,7 @@ function openFlat(o) {
       piled(g.S).forEach((s) => {
         if (s.al < 0.01) return;
         const v = (s.on && z[s.on.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || {};
-        c.globalAlpha = s.al * (1 - 0.35 * (v.bad || 0));
+        c.globalAlpha = s.al * (1 - 0.35 * (v.bad || 0)) * (1 - 0.2 * (v.dim || 0));
         c.fillStyle = s.up > 0.05 ? mixHex(P.pp, P.ci, 0.12 * s.up) : P.pp;
         piece(o.xs + s.x, X0 + o.sw + s.x, s.y, -1);
         say(N + s.i, o.xs + 19 + s.x, s.y, P.flat);

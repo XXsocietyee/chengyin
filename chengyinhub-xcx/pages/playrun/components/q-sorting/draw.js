@@ -7,7 +7,7 @@ const { program, quad, tex, uniforms } = require('../q-kit/gl.js');
 const { colors } = require('../q-kit/colors.js');
 const { SMALL } = require('../q-kit/break.js');
 const { skin } = require('../../skins/index.js');
-const { D, makeField, fillField, calm } = require('./layout.js');
+const { D, NAME, makeField, fillField, calm } = require('./layout.js');
 const { VS, source, LAYER, ROWS } = require('./glsl.js');
 
 const NEON = { default: '#ff3f6c', white: '#ff4f5e', blue: '#ff4f8b', red: '#ff7a2f', yellow: '#ff4d6d' };
@@ -45,12 +45,23 @@ function writeText(c, L, oy, row, name) {
     const f = `500 ${L.s}px ${L.face}`;
     r.L.forEach((t, i) => row(t.trim(), r.cx - r.w / 2, r.y0 - oy + (i + 0.5) * L.s * lh, f, r));
   });
-  L.hl.forEach((h, k) => {
+  if (L.nm) L.nm.hl.forEach((h, k) => {
     c.textAlign = k ? 'right' : 'left';
-    h.L.forEach((t, i) => name(t.trim(), k ? L.sr - 18 : L.sl + 18, L.top - oy + 19 + (i + 0.5) * L.hs * 1.4, L.hf));
+    h.L.forEach((t, i) => name(t.trim(), k ? L.sr - 18 : L.sl + 18, L.top - oy + L.nm.y + i * L.nm.pitch, L.nm.hf, true));
   });
   c.textAlign = 'left';
   (L.heads || []).forEach((h) => name(h[0], L.sl + 20, h[1] - oy + 11, L.hf));
+}
+
+// 两边的箱名把笔画描粗一圈，拼成整张以后的小标题不描
+function inkName(c, look, big, t, x, y, f) {
+  pen.fill(c, t, x, y, f);
+  const fat = big && NAME.fat[look];
+  if (!fat) return;
+  c.strokeStyle = c.fillStyle;
+  c.lineWidth = fat;
+  c.lineJoin = 'round';
+  pen.stroke(c, t, x, y, f);
 }
 
 // box = { x:0, y, w, h }：画布在组件里的位置
@@ -115,11 +126,13 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
     const wide = o.canvas.width / n;
     for (let i = 0; i < n; i += 1) {
       c.setTransform(wide / box.w, 0, 0, o.canvas.height * n / H, wide * i, -o.canvas.height * i);
-      const put = (ch) => (t, x, y, f) => {
-        c.fillStyle = ch;
+      writeText(c, G.L, oy, (t, x, y, f) => {
+        c.fillStyle = '#f00'; /* ds-ok 贴图通道：红是句子 */
         pen.fill(c, t, x, y, f);
-      };
-      writeText(c, G.L, oy, put('#f00'), put('#0f0')); /* ds-ok 贴图通道：红是句子，绿是箱名 */
+      }, (t, x, y, f, big) => {
+        c.fillStyle = '#0f0'; /* ds-ok 贴图通道：绿是箱名 */
+        inkName(c, T.look, big, t, x, y, f);
+      });
     }
     X.set(o.canvas, 0);
     o.canvas.width = 1;
@@ -179,8 +192,8 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
       S: [box.w * D, H * D], tp: G.dotR > 0.3 ? [G.dot[0] * D, (G.dot[1] - oy) * D] : [-600, -600],
       R: [L.sl * D, (L.top - oy) * D, (L.sr - L.sl) * D, (L.bot - L.top) * D],
       rw, pl: [G.dl[0] * D, G.dr[0] * D, G.dl[1] * D * (soft ? soft.slip : 1), G.dr[1] * D * (soft ? soft.slip : 1)],
-      uJ: soft ? soft.jag : 1, uV: dim(G) * k,
-      T: (G.now - G.t0) % 60, I: G.I, lt: T.lt ? 1 : 0, uF: (G.fy - oy) * D, uE: G.fs / (G.maxLen || 1),
+      uJ: soft ? soft.jag : 1, uK: G.glow, uV: dim(G) * k, uN: L.nm ? NAME.lit : 0,
+      T: (G.now - G.t0) % 60, I: G.I * (1 - 0.2 * G.breath), lt: T.lt ? 1 : 0, uF: (G.fy - oy) * D, uE: G.fs / (G.maxLen || 1),
       uW: G.W1, uG: G.gold, uB: G.dotR * D, uP: G.reach * D, uC: G.gap,
       cp: vec(T.cp), ck: vec(T.ck), ca: vec(T.ca), cb: vec(T.cb), ct: vec(T.ct, T.tb),
     });
@@ -242,7 +255,7 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
       c.drawImage(layer.c, 0, 0, box.w, box.h);
     }
     c.save();
-    c.globalAlpha = clamp(G.I);
+    c.globalAlpha = clamp(G.I) * (1 - 0.2 * G.breath);
     c.translate(p.x, p.y);
     c.scale(G.zoom, G.zoom);
     c.fillStyle = T.cp;
@@ -268,14 +281,15 @@ function createView({ canvas, box, dpr, look, pal, dice, flat }) {
     const won = G.ph === 'done' || G.ph === 'final';
     (G.paths || [G.path]).forEach((P) => {
       stroke(P, 5, dark ? T.ca : T.ck, 1e6);
+      if (G.glow > 0.02) stroke(P, 9, mixHex(T.ck, T.C.gold, G.glow), 1e6);
       if (G.fy > L.top) stroke(P, 12, won ? T.C.gold : T.C.bg, G.paths ? 1e6 : G.fy);
     });
     writeText(c, L, oy, (t, x, y, f, r) => {
       c.fillStyle = r.hot > 0.05 ? mixHex(T.ck, T.bad, clamp(r.hot)) : T.ck;
-      pen.fill(c, t, x + r.off + Math.sin(G.now * 60) * r.hot * 3, y, f);
-    }, (t, x, y, f) => {
+      pen.fill(c, t, x + r.off, y, f);
+    }, (t, x, y, f, big) => {
       c.fillStyle = T.ck;
-      pen.fill(c, t, x, y, f);
+      inkName(c, T.look, big, t, x, y, f);
     });
     if (G.dotR > 0.5) {
       c.beginPath();
