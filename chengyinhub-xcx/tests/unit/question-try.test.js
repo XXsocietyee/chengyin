@@ -114,7 +114,7 @@ test('外观、配色取自下面那层主题编辑页;没有主题就用默认'
 test('只给七种题挂新题面;打字、多选、别的玩法照旧;排着的下一道也挂上', () => {
   const theme = { look: 'paper', pal: 'default' }, form = { hint1: '看伞柄', hint2: '' }
   const dress = (c) => tryer.dress(preview.buildPreviewKit(c), c, form, theme)
-  assert.deepEqual(dress(make('choice')).fresh, { look: 'paper', pal: 'default', hints: ['看伞柄'], answer: null })
+  assert.deepEqual(dress(make('choice')).fresh, { look: 'paper', pal: 'default', hints: ['看伞柄'], stem: '', answer: null })
   assert.equal(dress(make('order')).fresh.answer.no, '再看看伞柄。')
   const typed = make('choice'); typed.qa.mode = 'TYPE'
   assert.equal(dress(typed).fresh, undefined)
@@ -125,6 +125,19 @@ test('只给七种题挂新题面;打字、多选、别的玩法照旧;排着的
   assert.ok(kit.fresh && kit.queue[0].fresh)
   const ladder = make('choice'); ladder.hintLadder = [{ level: 1, type: 'TEXT', payload: '伞柄有字' }, { level: 2, type: 'IMAGE', payload: 'x' }]
   assert.deepEqual(dress(ladder).fresh.hints, ['伞柄有字'])
+})
+
+test('题里没写题目,标题和玩家那边一样用站点题干;写了就用写的', async () => {
+  const bare = make('spell'); bare.hangman.prompt = ''
+  const seen = async (c) => {
+    const kit = tryer.dress(preview.buildPreviewKit(c), c, { questionName: ' 这把伞该还给谁？ ' }, { look: 'paper', pal: 'default' }), h = host()
+    await h.open(kit, { stem: kit.fresh.stem })
+    const p = h.c.data.pack
+    return contract.question(p.kit, 'paper', { stem: p.stem }).q
+  }
+  assert.equal(await seen(bare), '这把伞该还给谁？')
+  assert.equal(await seen(make('spell')), '牌子上少了两个字')
+  assert.match(fs.readFileSync(path.join(ROOT, 'pages/publish/temp/index.wxml'), 'utf8'), /<cy-q-try [^>]*stem="\{\{pvKit\.fresh\.stem\}\}"/)
 })
 
 test('带候选字的打字题也是选字:题面、逐项判、整份交都接得上;没有候选字的照旧', () => {

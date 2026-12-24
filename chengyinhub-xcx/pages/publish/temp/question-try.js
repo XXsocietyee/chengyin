@@ -34,7 +34,7 @@ function dress(kit, advanced, form, theme) {
     if (!maybe(k)) return k;
     const policy = advanced.answerPolicy || {}, config = STEP.includes(k.type) ? advanced[k.type] : spelled(k) ? Object.assign({}, advanced.qa, { aliases: policy.acceptedAliases }) : null;
     const answer = config ? { config, no: verdict.feedback(advanced, 'fail').text } : null;
-    return Object.assign({}, k, { fresh: { look: theme.look, pal: theme.pal, hints: hintsOf(advanced, form), answer } });
+    return Object.assign({}, k, { fresh: { look: theme.look, pal: theme.pal, hints: hintsOf(advanced, form), stem: String((form && form.questionName) || '').trim(), answer } });
   };
   const out = one(kit);
   if (Array.isArray(kit.queue)) out.queue = kit.queue.map(one);
