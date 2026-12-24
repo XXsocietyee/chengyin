@@ -38,7 +38,7 @@ test('切后台：没松手的放回手里，不发请求；回来能接着扔�
 test('示范只有 core/nudge.js 一套：进来一次，五秒没动再一次；拎着不示范；扔了就没了', async () => {
   const x = deal('mid-win', { case: { stat: { hp: 4, sta: 5, luck: 0 } } }); await to(x, 'wait'); const ups = async ms => { const at = []; let was = false; for (let t = 0; t < ms; t += 16) { await x.go(16); const on = x.s.die.state === 'idle' && x.s.die.pos.y > x.s.die.r + 0.8; if (on && !was) at.push(t); was = on; } return at; };
   const a = await ups(8000); assert.equal(a.length, 2, a.join()); assert.ok(a[0] < 1200); assert.ok(a[1] - a[0] >= 5000 && a[1] - a[0] < 6200); x.s.hand.down(x.s.die.at()); await x.go(6500); x.s.hand.up(true); assert.equal((await ups(4500)).length, 0, '放回去重新数五秒'); assert.equal((await ups(2000)).length, 1); x.free();
-  const y = deal('mid-again'); await to(y, 'ask'); const seen = []; for (let t = 0; t < 7600; t += 16) { await y.go(16); if (y.view.askHint && seen[seen.length - 1] !== y.view.askHint) seen.push(y.view.askHint); } assert.deepEqual(seen, ['a', 'b']); y.free();
+  const y = deal('mid-again'); await to(y, 'ask'); const seen = []; for (let t = 0; t < 7600; t += 16) { await y.go(16); if ((y.view.askHint || seen.length) && seen[seen.length - 1] !== y.view.askHint) seen.push(y.view.askHint); } assert.deepEqual(seen, ['go', '', 'go'], '亮一圈、收好、五秒后再亮一圈'); y.free();
   const z = deal('mid-win', { reduced: true }); await to(z, 'wait'); const p = z.s.die.pos.y; await z.go(1200); assert.equal(z.s.die.pos.y, p); assert.ok(z.s.die.body.U.heat > 0.5, '亮着等'); assert.equal(z.view.hand, true); z.free();
 });
 test('画字的小画布建不出来：换平面骰子，数字一定在；纸本自带数字，还是立体的；没有显卡也一样走完', async () => {
