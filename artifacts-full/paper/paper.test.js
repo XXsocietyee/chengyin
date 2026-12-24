@@ -43,10 +43,10 @@ test('前面几张纸就翻几张，多过六张只翻最后六张，头尾的�
   for (let n = 2; n <= 6; n += 1) { const L = flips(n); assert.equal(new Set(L).size, n); assert.equal(L[0], T[0]); assert.equal(L[n - 1], T[5]); const at = () => ({ q: 1, v: 1, sweep: 0, shine: 0, rain: 0 }); assert.equal(unfold(T[0][0] - 1, at, 220, L).low, -n); assert.equal(unfold(END - 1, at, 220, L).low, 0); }
 });
 test('断行：标点不起头，字一个不少', () => { const x = pen([], {}), s = S.open('最长').said, q = flow(x, s, 300, 90, { size: 22, least: 8, lines: 5 }); assert.equal(q.L.join(''), s); q.L.forEach((l) => assert.doesNotMatch(l, /^[，。！？、；：]/)); });
-test('一张纸备两面：同一张连叫两次只备一趟，图换了才重备，放掉就还，书放了就停', async () => {
-  let made = 0, live = 0; const o = S.open('全有', pic), E = { g: { disable() {} }, w: 100, h: 120, lined: {}, tex: () => { live += 1; return {}; }, blank: () => { live += 1; made += 1; return {}; }, drop: () => { live -= 1; }, into: (t, w, h, run) => { run([w, h]); return t; }, quad() {}, over() {} };
-  const L = leaves(E, { Z: sizes[0], k: 1, S: .5, seed: 7, make, rest, lap() {}, trip: o.trip }, o); assert.equal(L.n, 3); await L.rough(); assert.equal(live, 4); assert.ok(L.at(-3, 1).half && !L.at(-3, 0).half);
-  const small = L.at(-1, 0).t; await Promise.all([L.load(2), L.load(2)]); assert.equal(made, 5); assert.notEqual(L.at(-1, 0).t, small); await L.load(2); assert.equal(made, 5);
-  o.pages[2].down.stops[0].image = pic(); await L.load(2); assert.equal(made, 6); assert.equal(live, 5); L.drop(2); assert.equal(L.at(-1, 0).t, small); assert.equal(live, 4); await L.load(9); L.drop(9);
-  L.off(); await assert.rejects(L.load(0)); assert.equal(live, 4);
+test('一个跨页一张：同时叫两次只备一趟，图换了才重备，放掉就还，书放了就停，要来的画布都收', async () => {
+  let made = 0, live = 0; const all = [], mk = (w, h) => { const c = canvas(w, h); all.push(c); return c; }, o = S.open('全有', pic), E = { g: { disable() {} }, w: 100, h: 120, lined: {}, tex: () => { live += 1; return {}; }, blank: () => { live += 1; made += 1; return {}; }, drop: () => { live -= 1; }, into: (t, w, h, run) => { run([w, h]); return t; }, quad() {}, over() {} };
+  const L = leaves(E, { Z: sizes[0], k: 1, S: .5, seed: 7, make: mk, rest, lap() {}, trip: o.trip }, o); await L.rough(); assert.equal(live, 3); [-3, -2, -1].forEach((s) => assert.ok(L.at(s)));
+  const small = L.at(-1); await Promise.all([L.load(2), L.load(2)]); assert.equal(made, 4); assert.equal(live, 3); assert.notEqual(L.at(-1), small); await L.load(2); assert.equal(made, 4);
+  o.pages[2].down.stops[0].image = pic(); await L.load(2); assert.equal(made, 5); assert.equal(live, 3); L.drop(2); L.drop(2); assert.equal(L.at(-1), null); assert.equal(live, 2); await L.load(9); L.drop(9);
+  const going = L.load(0); L.off(); await assert.rejects(going); assert.ok(all.length > 10 && all.every((c) => c.width === 1), '画布没收');
 });

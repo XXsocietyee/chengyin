@@ -1,4 +1,4 @@
-// 纸本前面各站的那几张纸，和最后升上来的那张票。书怎么翻在 paper-flip.js
+// 纸本前面各站的那几页，和最后升上来的那张票。书怎么翻在 paper-flip.js
 const { random } = require('./kit.js');
 const { pass: PASS, home: HOME } = require('./times.js');
 const { seg } = require('./print-gl.js');
@@ -12,36 +12,30 @@ function visas(trip, n, seed) {
   const one = (stop, up, a, i) => { const size = .92 + .2 * R(), x = up ? .70 - .36 * a + (R() - .5) * .08 : .30 + .38 * a + (R() - .5) * .08; return { stop, up, seed: i * 7 + up, size, x, y: .5 + (R() - .5) * .16, turn: (R() - .5) * .62, ink: .62 + .3 * R() }; };
   return Array.from({ length: n }, (_, i) => (all.length ? [one(all[i % all.length], i % 2, i % 3 ? 1 : 0, i), ...(all.length > n && i < all.length - n ? [one(all[n + i], 1 - i % 2, i % 2, i)] : [])] : []));
 }
-/* ---------- 前面各站的纸 ----------
-   第 i 张纸一张贴图：下半是正面（跨页 i 的下页），上半是背面（跨页 i+1 的上页）。第一个跨页的上页在封面里头，单独半张。
-   每张先有一份四成分辨率的，开场连翻和还没备好的时候用；load 换成清楚的，drop 退回去 */
+/* ---------- 前面各站的页 ----------
+   一个跨页一张贴图，上半是上页，下半是下页。开场先有一份四成分辨率的，连翻的时候用；load 换成清楚的，drop 都放掉 */
 function leaves(E, B, o) {
-  const { g } = E, { Z: { W, H }, k, S, seed, make, rest, lap, trip } = B, list = o.pages || [], n = list.length, T = [], low = Math.min(.4, S / k); let gone = false;
-  const image = (f) => (f ? f.stops.map((s) => s.image) : []), sides = (i) => [i + 1 < n && list[i + 1].up, i >= 0 && list[i].down], key = (i) => sides(i).flatMap(image);
-  const first = (f) => { let n_ = 0; for (const p of list) for (const v of [p.up, p.down]) { if (v === f) return n_; if (!(v.wide && v === p.up)) n_ += v.stops.length; } return 0; }; // 这一面头一站是第几站
-  const face = async (f, i, up, q) => {
-    const c = make(W * k * q, H * k * q), x = c.getContext('2d'), z = c.width / W; x.scale(z, c.height / H);
-    await S_.paintStop(x, { W, H }, f, { seed: seed + i * 14 + up, date: trip.date, route: trip.route, make, no: first(f), rest: async () => { lap('各站的页'); await rest(); if (gone) throw new Error('passport: 书已经放掉了'); }, up, k: z }); lap('各站的页'); await rest(); if (gone) throw new Error('passport: 书已经放掉了');
-    const t = E.tex(c); lap('各站的页'); await rest(); return t;
-  };
-  // 第 -1 张只有背面：封面里头那半页
+  const { g } = E, { Z: { W, H }, k, S, seed, make, rest, lap, trip } = B, list = o.pages || [], n = list.length, T = Array.from({ length: n }, () => ({})), low = Math.min(.4, S / k), nth = [], held = new Set(); let gone = false, no = 0;
+  list.forEach((p) => { const up = no; if (!p.up.wide) no += p.up.stops.length; nth.push([no, up]); no += p.down.stops.length; }); // 每一面头一站是第几站：[下页, 上页]
+  const images = (i) => [list[i].up, list[i].down].flatMap((f) => f.stops.map((s) => s.image));
   async function build(i, q) {
-    const half = i < 0, w = Math.round(E.w * q), h = Math.round(E.h * q * (half ? .5 : 1)), marks = [], put = async (f, up) => { if (f) marks.push([await face(f, i + up, up, q), up]); };
-    try { const [back, front] = sides(i); await put(back, 1); await put(front, 0); } catch (e) { marks.forEach(([t]) => E.drop(t)); throw e; }
-    const t = E.into(E.blank(w, h), w, h, (R) => { E.quad(E.lined, R, [0, 0, w, half ? h * 2 : h]); E.over(); marks.forEach(([m, up]) => E.quad(m, R, [0, up ? 0 : h / 2, w, half ? h : h / 2])); }); g.disable(g.BLEND); marks.forEach(([m]) => E.drop(m)); return { t, key: key(i) };
+    const w = Math.round(E.w * q), h = Math.round(E.h * q), had = images(i), mine = [], done = [], paper = (a, b) => { const c = make(a, b); mine.push(c); held.add(c); return c; }, free = (c) => { c.width = c.height = 1; held.delete(c); }, wait = async () => { lap('各站的页'); await rest(); if (gone) throw new Error('passport: 书已经放掉了'); };
+    try {
+      for (const up of [1, 0]) { const c = paper(W * k * q, H * k * q), x = c.getContext('2d'), z = c.width / W; x.scale(z, c.height / H); await S_.paintStop(x, { W, H }, up ? list[i].up : list[i].down, { seed: seed + i * 14 + up, date: trip.date, route: trip.route, make: paper, rest: wait, up, no: nth[i][up], k: z }); await wait(); done.push(E.tex(c)); await wait(); }
+      const t = E.into(E.blank(w, h), w, h, (R) => { E.quad(E.lined, R, [0, 0, w, h]); E.over(); done.forEach((m, j) => E.quad(m, R, [0, j * h / 2, w, h / 2])); g.disable(g.BLEND); }); return { t, had };
+    } finally { if (!gone) done.forEach(E.drop); mine.forEach(free); }
   }
-  const slot = (i) => T[i + 1] || (T[i + 1] = {}), swap = async (i, name, q) => { const s = slot(i), v = await build(i, q); if (s[name]) E.drop(s[name].t); s[name] = v; };
-  const load = async (i) => { for (const j of i ? [i] : [-1, 0]) { const s = slot(j), want = key(j); if (!s.big || want.some((v, a) => v !== s.big.key[a])) await swap(j, 'big', 1); } };
+  const swap = async (i, name, q) => { const v = await build(i, q), s = T[i]; if (s[name]) E.drop(s[name].t); s[name] = v; if (name === 'big' && s.small) { E.drop(s.small.t); s.small = null; } };
+  const load = async (i) => { const s = T[i]; while (!s.big || images(i).some((v, a) => v !== s.big.had[a])) await swap(i, 'big', 1); };
   return {
-    n,
-    // 开场用的那一份，全备
-    async rough() { for (let i = -1; i < n; i += 1) if (n) await swap(i, 'small', low); },
-    // 正在备的又叫一次，等同一趟
-    load(i) { if (!(i >= 0 && i < n)) return Promise.resolve(); const s = slot(i); if (!s.wait) s.wait = load(i).finally(() => { s.wait = null; }); return s.wait; },
-    drop(i) { (i ? [i] : [-1, 0]).forEach((j) => { const s = slot(j); if (s.big) { E.drop(s.big.t); s.big = null; } }); },
-    // 第 s 个跨页（负的，-1 紧挨着盖章那一页）上页或下页的贴图；half 是只有半张
-    at(s, up) { const i = s + n - (up ? 1 : 0), q = T[i + 1] || {}, v = q.big || q.small; return v ? { t: v.t, half: i < 0 } : null; },
-    off() { gone = true; },
+    async rough() { for (let i = 0; i < n; i += 1) await swap(i, 'small', low); },
+    // 正在备的又叫一次，等同一趟；图没换过就不重画
+    load(i) { const s = T[i]; if (!s) return Promise.resolve(); if (!s.wait) s.wait = load(i).finally(() => { s.wait = null; }); return s.wait; },
+    drop(i) { const s = T[i] || {}; ['big', 'small'].forEach((v) => { if (s[v]) { E.drop(s[v].t); s[v] = null; } }); },
+    // 第 s 个跨页的贴图：负的，-1 紧挨着盖章那一页
+    at(s) { const q = T[s + n] || {}, v = q.big || q.small; return v ? v.t : null; },
+    // 走了以后那一帧可能再也不来，正画着的当场收
+    off() { gone = true; held.forEach((c) => { c.width = c.height = 1; }); held.clear(); },
   };
 }
 

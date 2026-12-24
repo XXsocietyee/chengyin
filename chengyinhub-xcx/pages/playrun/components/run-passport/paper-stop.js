@@ -106,7 +106,7 @@ async function paintStop(x, { W, H }, face, o) {
   }
   dots(x, W, H, [[0, 0, W, H]]);
   if (L.length > 1) {                                          // 一面两站：上下两行，图一左一右
-    const h = H / 2, r = W * .132;
+    const h = H / 2, r = W * .124;
     for (let i = 0; i < 2; i += 1) {
       const s = L[i], left = !!(i ^ up), y = h * i, box = { x: left ? 0 : W * .56, y, w: W * .44, h, gap: W * .0060 };
       await picture(s, box, (u, v) => (left ? 1 - sm(.76, 1, u) : sm(0, .24, u)) * (i ? sm(0, .12, v) : 1 - sm(.88, 1, v)), no + i);

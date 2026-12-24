@@ -89,7 +89,7 @@ async function start(o) {
   const back = o.backdrop || (() => {}), X = {
     ...X0,
     /* 共用的 shoot 每帧先来问灯：趁这时记下这一帧每张纸翻到哪。under 是封面里头那一面属于第几个跨页：从没翻走的那张往下数 */
-    light: (q, B) => { const L = q.leaves || (q.leaf ? [{ i: 0, t: q.leaf.t, k: q.leaf.k }] : []); cur = { L, low: q.leaves ? q.low : q.leaf ? 1 : 0, under: me.under != null ? me.under : L.length ? Math.min(...L.map((l) => l.i)) : q.leaves ? q.low : 0, shade: me.under != null && q.shade }; me.under = null; return { ...light(q, B), ...uni(B.Z, { ...now, save }), uHf: 0 }; },
+    light: (q, B) => { const L = q.leaves || (q.leaf ? [{ i: 0, t: q.leaf.t, k: q.leaf.k }] : []); cur = { L, low: q.leaves ? q.low : q.leaf ? 1 : 0, under: me.under != null ? me.under : L.length ? Math.min(...L.map((l) => l.i)) : q.leaves ? q.low : 0, shade: me.under != null && q.shade }; me.under = null; return { ...light(q, B), ...uni(B.Z, { ...now, save }) }; },
     open: (late) => { const t = late - PASS.open[0], q = lifted(t, me.B.Z.H, list); return t < PASS.open[0] ? { ...q, ...flight(t, me.B.Z, me.F) } : q; },
     tune: (name, t, q, B) => (name === 'tally' ? tally(t, B.Z.H) : name === 'home' ? { ...q, sweep: mx(REST.sweep, 1.35 - .9 * q.go, 1 - q.q), rain: mx(REST.rain, .3, 1 - q.q) } : q),
     /* 照片贴在盖章那一跨页的上页：那一页在封面里头才画在这里，被手翻起来的时候跟着纸走 */
@@ -100,10 +100,10 @@ async function start(o) {
       /* 共用的 shoot 只认两张纸，每一面该是哪张在这里换上 */
       E.draw = (k, m, u, t) => {
         if (k !== 'page') { draw(k, m, u, t); return; }
-        const up = u.uF[0] < 0, l = u.uLf[2] ? cur.L.find((n) => n.t * RAD === u.uLf[0] && n.k === u.uLf[1]) : null, s = l ? l.i + (up ? 1 : 0) : up ? cur.under : cur.low, p = s < 0 ? front.at(s, up) : null;
-        const v = { ...u, uHf: p && p.half ? 1 : 0 }, on = me.hand && l && up && !s && me.pics; if (!l && up && cur.shade) v.uLs = cur.shade; if (!l && up && s) v.uA = NONE; // 照片不在这一页，影子也不在
+        const up = u.uF[0] < 0, l = u.uLf[2] ? cur.L.find((n) => n.t * RAD === u.uLf[0] && n.k === u.uLf[1]) : null, s = l ? l.i + (up ? 1 : 0) : up ? cur.under : cur.low, p = s < 0 ? front.at(s) : null;
+        const v = { ...u }, on = me.hand && l && up && !s && me.pics; if (!l && up && cur.shade) v.uLs = cur.shade; if (!l && up && s) v.uA = NONE; // 照片不在这一页，影子也不在
         if (on) { v.uA = me.pics.uA; v.uQ = me.pics.uQ; v.uH = [0, 1, 0, 1]; v.uO = [1, 0, 1, 0]; }
-        draw(k, m, v, p ? p.t : !s ? E.sheet : s === (me.deep ? TALLY.flip.length : 1) ? E.clean : E.mid);
+        draw(k, m, v, p || (!s ? E.sheet : s === (me.deep ? TALLY.flip.length : 1) ? E.clean : E.mid));
         if (on) { g.enable(g.CULL_FACE); g.cullFace(g.BACK); me.pics.list.forEach((c) => draw('card', c.m, { ...u, uD: [0, 0, 0], uSd: -1, uA1: 1, uI1: 0 }, c.tx())); g.disable(g.CULL_FACE); }
       };
       await paint(E, B, o); front = E.stops;
