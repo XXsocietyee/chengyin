@@ -62,20 +62,16 @@
 .st__back, .st__title { --cyb-ink: var(--gk-ink, var(--lk-ink, #F2F2F0)); --cyb-ink-rgb: var(--gk-ink-rgb, var(--lk-ink-rgb, 242, 242, 240)); } /* ds-ok 回落星尘 */
 
 /* 限时条压在顶上,不进玩法内容区 —— 它是这一局的框,不是这一屏的一部分 */
+.st__limit, .st__tries { position: absolute; display: flex; align-items: center; }
+.st__limit, .st__tries { right: var(--cy-page-x); z-index: 12; }
 .st__limit {
-  position: absolute;
   left: var(--cy-page-x);
-  right: var(--cy-page-x);
-  z-index: 12;
-  display: flex;
-  align-items: center;
   gap: var(--cy-space-2);
 }
+.st__limit-t, .st__limit-n, .st__tries-t { font-size: var(--cy-type-caption); color: var(--sub); }
 .st__limit-t, .st__limit-n {
   flex: none;
-  font-size: var(--cy-type-caption);
   font-weight: 700;
-  color: var(--sub);
 }
 .st__limit-n { font-family: var(--cy-font-numeric); }
 .st__limit-bar {
@@ -99,19 +95,12 @@
    找东西那屏的场景是撑开的,居中的次数条直接盖在图上了。
    靠右上角与返回按钮同一行,任何一屏都不会撞。 */
 .st__tries {
-  position: absolute;
-  right: var(--cy-page-x);
   top: calc(env(safe-area-inset-top) + 30rpx);
-  z-index: 12;
-  display: flex;
-  align-items: center;
   justify-content: flex-end;
   gap: var(--cy-space-1);
 }
 .st__tries-t {
   margin-right: var(--cy-space-1);
-  font-size: var(--cy-type-caption);
-  color: var(--sub);
 }
 .st__tries-dot {
   width: 14rpx;
@@ -136,20 +125,18 @@
    ② 抬头 + 引子:占返回钮那一行本来空着的位置(返回钮右侧、胶囊左侧),内容起点 --pk-top 不变 = 不挪版;
    内嵌在故事流里时(--pk-back-display:none)与返回钮一起收起 —— 故事就在上面。
    颜色只读皮肤的 --ink / --sub(皮肤又读外观 --pk-embed-*),不新造颜色。 */
+.st__tex, .st__world, .st__world-img, .st__world-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.st__tex, .st__world { z-index: 0; pointer-events: none; }
 .st__tex {
-  position: absolute;
-  left: 0; right: 0; top: 0; bottom: 0;
-  z-index: 0;
-  pointer-events: none;
   display: var(--pk-back-display, block);
   background: var(--lk-tex, none);
   mix-blend-mode: var(--lk-tex-blend, normal);
 }
 /* 整屏时外观世界垫在后面(2026-12-08 kitsB,原型 gameskin.css 215–221:玩法整屏打开后故事层淡出,只剩外观世界 + .gfull 一层色)。
    图是玩家页烘好的那张静帧(与故事流 .chfull 背景同一张、同样拉满);色按外观逐值照原型。不动布局,不加关键帧。 */
-.st__world { display: var(--pk-world-display, block); position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.st__world-img { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
-.st__world-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(6, 7, 12, .38); }   /* ds-ok 原型 [data-look=stardust] .gfull */
+.st__world { display: var(--pk-world-display, block); overflow: hidden; }
+.st__world-img { background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
+.st__world-tint { background: rgba(6, 7, 12, .38); }   /* ds-ok 原型 [data-look=stardust] .gfull */
 /* 整屏 + 纸本:台面底 = 纸色(原型 #ph .gfull{background-color:var(--gk-card)});有外观世界时世界图 + 88% 纸色照旧盖在上面 */
 .st--fulllook { background: var(--pk-stage-bg, var(--lk-bg, var(--bg))); }   /* 原型 .gfull 底下就是本外观的屏底 */
 .gk-look--paper.st--fulllook { background: var(--pk-stage-bg, var(--gk-card)); }
@@ -166,18 +153,17 @@
 /* 整屏顶栏(原型 .tophd):返回钮墨色 8% 底 + 14px 糊,右边 14.5px/700 的玩法名;右上角 32px 种类角标(原型 .gk--full 里的 .gk__ic,顶 104 / 右 22)。
    返回钮保持 88rpx(触控下限,原型 44px)。只在认出外观时换底色(.st--look),老主题照旧。 */
 .st__title { position: absolute; z-index: 12; display: var(--pk-back-display, block); }
-.st--verdict .st__title, .st--verdict .st__fullic { display: none; }
-.gk-badge.st__fullic { position: absolute; right: 42rpx; z-index: 12; width: 62rpx; height: 62rpx; display: var(--pk-back-display, flex); pointer-events: none; } /* ds-ok 原型 .gk__ic 32px / 右 22px */
+.st--verdict .st__title, .st--verdict .st__head, .st--verdict .st__fullic { display: none; }
+.st__head, .gk-badge.st__fullic { position: absolute; display: var(--pk-back-display, flex); }
+.gk-badge.st__fullic { right: 42rpx; z-index: 12; width: 62rpx; height: 62rpx; pointer-events: none; } /* ds-ok 原型 .gk__ic 32px / 右 22px */
 .st__fullic .gk-badge__i { width: 31rpx; height: 31rpx; } /* ds-ok 原型 16px */
 /* 判定那一下的点阵波(原型 .dwave):铺满整张卡 / 整屏,不接触摸;只在那一秒存在 */
 .st__wave { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; border-radius: inherit; }
 .st__head {
-  position: absolute;
   left: calc(var(--cy-page-x) + 88rpx + var(--cy-space-3)); /* ds-ok 88rpx = 返回钮宽 */
   right: 200rpx; /* ds-ok 让出微信胶囊(87px + 右边距) */
   height: 88rpx; /* ds-ok 与返回钮同高同一行 */
   z-index: 12;
-  display: var(--pk-back-display, flex);
   flex-direction: column;
   justify-content: center;
   pointer-events: none;
@@ -186,19 +172,18 @@
 .st__head-k { display: flex; align-items: baseline; gap: var(--cy-space-2); min-width: 0; }
 .st__head-k .gk-badge { align-self: center; } /* 2026-12-07 种类角标(style/gameskin.wxss)与站名同一行 */
 .st__head-s, .st__head-c, .st__head-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.st__head-s { flex: none; max-width: 100%; font-size: var(--cy-type-caption); font-weight: 700; color: var(--ink); letter-spacing: calc(var(--cy-type-caption) * 0.02); }
-.st__head-c { flex: 1; min-width: 0; font-size: var(--cy-type-caption); color: var(--sub); }
+.st__head-s, .st__head-c { font-size: var(--cy-type-caption); }
+.st__head-s { flex: none; max-width: 100%; font-weight: 700; color: var(--ink); letter-spacing: calc(var(--cy-type-caption) * 0.02); }
+.st__head-c { flex: 1; min-width: 0; color: var(--sub); }
 .st__head-l { margin-top: 4rpx; font-size: var(--cy-type-label); line-height: 1.35; color: var(--sub);
   font-family: var(--cy-story-font, 'CyStoryHand', -apple-system, "PingFang SC", "Noto Sans SC", sans-serif); } /* ds-ok 主题选了宋 / 楷 / 黑读 --cy-story-font(index.wxss story-font--*),否则手写 CyStoryHand,与故事流 .cy-story-hand 同字 */
-.st--verdict .st__head { display: none; }
 
 /* 答错淡红闪(nudge):四周一圈淡红,挂上即亮、摘掉 420ms 淡出;色同 --cy-color-status-danger(#E5484D)。不加 keyframes。 */
-.st__flash { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 420ms var(--cy-ease);
+.st__flash, .st__cue { position: absolute; left: 0; right: 0; pointer-events: none; }
+.st__flash { top: 0; bottom: 0; z-index: 10; opacity: 0; transition: opacity 420ms var(--cy-ease);
   box-shadow: inset 0 0 160rpx rgba(229, 72, 77, .55); background: rgba(229, 72, 77, .08); }   /* ds-ok 答错淡红闪 */
 .st--flash .st__flash { opacity: 1; transition: none; }
-.st__cue {
-  position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 64rpx); z-index: 8;
-  pointer-events: none; text-align: center; font-size: var(--cy-type-caption); letter-spacing: 2rpx; color: var(--sub);
+.st__cue { bottom: calc(env(safe-area-inset-bottom) + 64rpx); z-index: 8; text-align: center; font-size: var(--cy-type-caption); letter-spacing: 2rpx; color: var(--sub);
 }
 /* 回执兜底那一行(原型 .gres):整屏浮在靠下,内嵌排在内容下面;淡出只动 opacity */
 .st__rcpt {
@@ -207,12 +192,12 @@
   pointer-events: none; transition: opacity .45s ease;
 }
 /* 整屏判对那一行下面的「继续」(原型 .gres 里的 sbtn('继续','pri w'):高 50px、整宽高亮胶囊);点击冒泡到台面 onStageTap */
+.st__go, .st__rcpt-t { font-size: var(--cy-type-body); }
 .st__go {
   position: absolute; left: 48rpx; right: 48rpx; bottom: calc(env(safe-area-inset-bottom) + 64rpx); z-index: 9;
   display: flex; align-items: center; justify-content: center; min-height: 96rpx;
   border-radius: var(--gk-btn-r, var(--cy-radius-pill)); clip-path: var(--gk-clip, none);
-  background: var(--gk-hi, var(--ink)); color: var(--gk-on, var(--bg));
-  font-size: var(--cy-type-body); font-weight: 700; line-height: 1;
+  background: var(--gk-hi, var(--ink)); color: var(--gk-on, var(--bg)); font-weight: 700; line-height: 1;
   box-shadow: var(--gk-sel-sh, none);
   transition: transform var(--liq-out, .15s ease);
 }
@@ -224,8 +209,7 @@
 .st__rcpt-t {
   width: calc(100% - 32rpx); /* Skyline 折行:定宽(同 gk-kit .gres__t) */
   max-width: 577rpx;   /* ds-ok 原型 .gres__t 300px */
-  margin: 8rpx 16rpx 12rpx;
-  font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6;
+  margin: 8rpx 16rpx 12rpx; font-weight: 500; line-height: 1.6;
   color: var(--gk-ink, var(--ink));
 }
 

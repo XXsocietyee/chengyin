@@ -1,17 +1,16 @@
+@import "../../style/same-finish-loop.wxss";
 .fl { margin: 0 var(--cy-space-3) var(--cy-space-3); padding: var(--cy-space-3); border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface-subtle); display: flex; flex-direction: column; }
-.fl__row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: var(--cy-space-2); }
-.fl__k { color: var(--cy-color-text-primary); font-size: var(--cy-type-body); font-weight: 700; }
-.fl__n, .fl__p { color: var(--cy-color-text-tertiary); font-size: var(--cy-type-caption); }
+.fl__row, .fl__cells, .fl__end { flex-direction: row; }
 .fl__copy:not(.cy-pressed) { transition: var(--cy-tr-release); }
-.fl__copy { color: var(--cy-color-play-accent); font-size: var(--cy-type-caption); padding: var(--cy-space-1) var(--cy-space-2); }
-.fl__cells { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; }
+.fl__copy, .fl__g { color: var(--cy-color-play-accent); }
+.fl__copy { padding: var(--cy-space-1) var(--cy-space-2); }
+.fl__cells { flex-wrap: wrap; gap: 12rpx; }
 .fl__cell { width: 44rpx; height: 44rpx; border-radius: 8rpx; background: #4a7dff; } /* ds-ok 成绩格五色,与分享文字方块同一套 */
 .fl__cell--PERFECT { background: #3fb950; } /* ds-ok 成绩格 */
 .fl__cell--HINTED { background: #d4a72c; } /* ds-ok 成绩格 */
 .fl__cell--REVEALED { background: #db6d28; } /* ds-ok 成绩格 */
 .fl__cell--SKIPPED { background: #8b949e; } /* ds-ok 成绩格 */
-.fl__end { display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: var(--cy-space-2) 0; opacity: .45; }
+.fl__end { padding: var(--cy-space-2) 0; opacity: .45; }
 .fl__end--on { opacity: 1; }
-.fl__g { color: var(--cy-color-play-accent); font-size: var(--cy-type-data-xl); font-weight: 800; }
+.fl__g { font-size: var(--cy-type-data-xl); font-weight: 800; }
 .fl__row--end { margin-bottom: 0; }
-.fl__t { color: var(--cy-color-text-primary); font-size: var(--cy-type-body); }

@@ -1,5 +1,6 @@
 @import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
+@import "../../style/same-diyname.wxss";
 
 /* cy-playkit-typein · 限时打字(契约 §2.5)。2026-12-07 kitsC:非终端样式逐值照 HTML 原型
  * (games.css .ti__line / .gin / .gin.err / .lvl,gameskin.css 分段条;390 宽稿 ×1.923rpx)。颜色只读台面的 --gk-*。 */
@@ -14,64 +15,36 @@
   color: var(--gk-ink, var(--ink));
   text-align: left;
 }
-.ti__k {
-  display: flex;
-  align-items: center;
-  min-height: 31rpx;                      /* ds-ok 原型 .gk__k 16px */
-  padding-right: 85rpx;                   /* ds-ok 原型 44px:让开右上角 32px 种类角标 */
-  font-size: var(--cy-type-label);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: calc(var(--cy-type-label) * .04);
-  color: var(--gk-mute, var(--sub));
-  margin-bottom: 19rpx;                   /* ds-ok 原型 10px */
-}
+/* ds-ok 原型 .gk__k 16px */
+/* ds-ok 原型 44px:让开右上角 32px 种类角标 */
+/* ds-ok 原型 10px */
 /* 题目 18px:内嵌(卡里)下距 14px;整屏把下面的内容顶到底(原型 .gk--full>.gk__t margin-bottom:auto / padding-bottom 18px)。
    哪一档由故事流那层的 --gkb-tmb / --gkb-tpb 切(pages/play/index.wxss .chfull__kit,变量能穿组件边界)。
    字号只能直接读 --cy-type-*(字号契约),所以整屏那档原型的 22px 没跟,仍是 18px。 */
-.ti__t {
-  padding-right: 58rpx;                   /* ds-ok 原型 30px */
+.ti__t {                   /* ds-ok 原型 30px */
   font-size: var(--cy-type-section-title);
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: calc(var(--cy-type-section-title) * -.005);
-  color: var(--gk-ink, var(--ink));
-  margin-bottom: var(--gkb-tmb, auto);
-  padding-bottom: var(--gkb-tpb, 35rpx);  /* ds-ok 原型 18px */
-}
-.ti__attempt {
-  font-size: var(--cy-type-label);
-  color: var(--gk-mute, var(--sub));
+  margin-bottom: var(--gkb-tmb, auto);  /* ds-ok 原型 18px */
 }
 /* 目标那行:原型 .ti__line 600 22px/1.5,居中,字距 .06em(原型 var(--serif) 在默认外观里为空,实际是界面字体) */
 .ti__line {
   margin: 15rpx 0 27rpx;                  /* ds-ok 原型 8px 0 14px */
   font-size: var(--cy-type-sheet-title);
-  font-weight: 600;
   line-height: 1.5;
   letter-spacing: calc(var(--cy-type-sheet-title) * .06);
   text-align: center;
-  color: var(--gk-ink, var(--ink));
   word-break: break-all;
 }
-.ti__hint {
-  font-size: var(--cy-type-body);
-  line-height: 1.55;
-  text-align: center;
-  color: var(--gk-mute, var(--sub));
-  margin: 12rpx 0 19rpx;                  /* ds-ok 原型 .sub 6px 0 10px */
-}
+.ti__hint, .ti__res-t, .terminal__prompt { font-size: var(--cy-type-body); }
+/* ds-ok 原型 .sub 6px 0 10px */
 /* 输入框:原型 .gin 52px 高、16px 圆角,控件底色;打偏了 1.5px 红描边 */
 .ti__input {
   flex: none;
   width: 100%;
   height: 100rpx;                         /* ds-ok 原型 52px */
-  box-sizing: border-box;
   padding: 0 31rpx;                       /* ds-ok 原型 16px */
   border-radius: var(--gk-tr, 31rpx);     /* ds-ok 原型 16px(--gk-tr,跟外观) */
   background: rgba(var(--gk-ink-rgb, 242, 242, 240), .08);   /* ds-ok 原型 gameskin .gin:currentColor 8% */
   box-shadow: var(--gk-opt-sh, none);     /* 原型 星尘 inset 0 1px 0 行顶高光,由台面 gk-looks 给 */
-  color: var(--gk-ink, var(--ink));
   font-size: var(--cy-type-button);
   font-weight: 500;
   text-align: left;
@@ -79,21 +52,11 @@
 .ti__input--err { box-shadow: inset 0 0 0 3rpx #FF453A; }   /* ds-ok 原型 .gin.err 1.5px */
 .ti__input-ph { color: var(--gk-mute, var(--sub)); opacity: 1; }
 /* 时间条:原型 .lvl —— 16px 高、5px 一格;退条走 scaleX */
-.ti__bar {
-  flex: none;
-  height: 31rpx;                          /* ds-ok 原型 16px */
-  margin: 23rpx 0;                        /* ds-ok 原型 12px */
-  border-radius: 6rpx;                    /* ds-ok 原型 3px */
-  overflow: hidden;
-  background: var(--gk-tile, var(--soft));
+.ti__bar {                          /* ds-ok 原型 16px */                        /* ds-ok 原型 12px */                    /* ds-ok 原型 3px */
   -webkit-mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%;   /* ds-ok 原型 5px / 3px 分段 */
   mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%;           /* ds-ok 同上 */
 }
 .ti__bar-i {
-  width: 100%;
-  height: 100%;
-  background: var(--gk-hi, var(--accent));
-  transform-origin: 0 50%;
   transition: transform 0s linear;        /* 时长由 wxml 行内 transition-duration 给(= 剩余秒数) */
 }
 .pk--reduced .ti__bar-i { transition: none; }
@@ -113,31 +76,15 @@
   line-height: 1;
   box-shadow: var(--gk-sel-sh, none);     /* 原型 星尘 .sbtn2.pri 的光晕 0 6px 22px 由台面 gk-looks 按外观给 */
   transition: transform .15s ease, opacity .2s ease;
-}
-.ti__acts { flex: none; margin-top: 35rpx; }   /* ds-ok 原型 .acts 18px */
-.ti .g-btn--press { transform: scale(.97); opacity: .88; }
-.ti .g-btn--disabled { opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
+}   /* ds-ok 原型 .acts 18px */
+.ti .g-btn--press { transform: scale(.97); opacity: .88; }   /* 原型 .sbtn2[disabled] */
 .pk--reduced .g-btn { transition: none; }
 
 /* 结果(原型 gameApi ok / bad 的 .gres):点阵记号 56px + 一句 + 「继续」;错的那条 2.2s 后 .45s 淡出。入场复用 pk-in(不加关键帧)。 */
-.ti__res {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  margin-top: 31rpx;                      /* ds-ok 原型 .gres 16px */
-}
-.ti__fade { flex: none; transition: opacity .45s ease; }
-.ti__fade--on { opacity: 0; }
-.ti__res-m { margin: 8rpx 0 19rpx; }       /* ds-ok 原型 .gmark--d 4px 0 10px */
-.ti__res-t {
-  max-width: 577rpx;                      /* ds-ok 原型 300px */
-  margin: 4rpx 15rpx 12rpx;               /* ds-ok 原型 2px 8px 6px */
-  font-size: var(--cy-type-body);
-  font-weight: 500;
-  line-height: 1.6;
-  color: var(--gk-ink, var(--ink));
-}
+/* ds-ok 原型 .gres 16px */
+.ti__fade--on { opacity: 0; }       /* ds-ok 原型 .gmark--d 4px 0 10px */
+/* ds-ok 原型 300px */
+/* ds-ok 原型 2px 8px 6px */
 .ti .ti__res .g-btn { align-self: stretch; margin-top: 23rpx; }   /* ds-ok 原型 .gres .sbtn2 12px / 100% */
 .pk--reduced .ti__fade { transition: none; }
 
@@ -145,8 +92,8 @@
 .terminal { position:absolute; top:0; right:0; bottom:0; left:0; display:flex; flex-direction:column; background:var(--cy-color-play-terminal-page); color:var(--cy-color-play-accent); font-family:Menlo,Consolas,monospace; }
 .terminal::after { content:""; position:absolute; top:0; right:0; bottom:0; left:0; pointer-events:none; background:linear-gradient(0deg,var(--cy-color-play-terminal-scanline) 33.333%,transparent 0) 0 100%/100% 6rpx; }
 .terminal__screen { flex:1; min-height:0; padding:calc(var(--pk-top) + 24rpx) 44rpx 24rpx; overflow:auto; }
-.terminal__log { white-space:pre-wrap; font-size:var(--cy-type-label); line-height:1.8; color:var(--cy-color-play-terminal-log); }
-.terminal__prompt { margin-top:52rpx; font-size:var(--cy-type-body); }
+.terminal__log { white-space:pre-wrap; line-height:1.8; color:var(--cy-color-play-terminal-log); }
+.terminal__prompt { margin-top:52rpx; }
 .terminal__input { margin-top:20rpx; font-size:var(--cy-type-page-title); letter-spacing:4rpx; min-height:88rpx; word-break:break-all; }
 .terminal__ghost { color:var(--cy-color-play-terminal-ghost); }
 .terminal__bad { color:var(--cy-color-play-terminal-error); }
@@ -154,9 +101,9 @@
 
 @keyframes terminal-blink { 50% { opacity:0; } }
 .pk--reduced .terminal__cursor { animation:none; }
-.terminal__message { margin-top:20rpx; min-height:40rpx; font-size:var(--cy-type-label); line-height:1.5; color:var(--cy-color-play-terminal-message); }
+.terminal__message { margin-top:20rpx; min-height:40rpx; line-height:1.5; color:var(--cy-color-play-terminal-message); }
 .terminal__keyboard { flex:none; padding:20rpx 8rpx calc(env(safe-area-inset-bottom) + 40rpx); border-top:1rpx solid var(--cy-color-play-field-line); background:var(--cy-color-play-terminal-keyboard); }
-.terminal__row { display:flex; justify-content:center; gap:10rpx; margin-top:14rpx; }
+.terminal__row { display:flex; gap:10rpx; margin-top:14rpx; }
 .terminal__row--extra { flex-wrap:wrap; }
 .terminal__key { flex:0 0 62rpx; height:84rpx; border-radius:calc(var(--cy-radius-md) / 2); background:var(--cy-color-play-terminal-key); color:var(--cy-color-play-accent); display:flex; align-items:center; justify-content:center; font-size:var(--cy-type-button); box-shadow:inset 0 0 0 1rpx var(--cy-color-play-line),0 4rpx 0 var(--cy-color-play-terminal-key-shadow); }
 .terminal__fn { flex-basis:92rpx; font-size:var(--cy-type-label); }
