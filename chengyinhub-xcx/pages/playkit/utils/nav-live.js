@@ -47,13 +47,14 @@ function now(RF, FM, info, owner) {
   return { fix: true, p: Math.min(MOST, FM.progressOnLine(info.layout, info.si, me.lat, me.lng) || 0) };
 }
 
-/** 前面那个转弯进哪条路:清单 steps = [{ name, at:[x, y] }](与 path 同一套像素),取离转弯点 40 屏素以内、最近的一个。对不上返回 '' */
+/** 前面那个转弯进哪条路:清单 steps = [{ name, at:[x, y] }](与 path 同一套像素)。flat-map legState 按前方 70 屏素的走向判转弯,
+ *  报出来的点比真拐角早,所以往后多看一段,取第一个。对不上返回 '',不拿别处的路名凑 */
 function street(L, turnAt) {
-  let name = ''; let bd = 40;
+  let name = ''; let first = turnAt + 90;
   (Array.isArray(L.steps) ? L.steps : []).forEach((s) => {
     if (!s || !s.name || !Array.isArray(s.at)) return;
     let d = 0; let near = 1e18; L.path.forEach((p, i) => { const e = Math.hypot(p.x - s.at[0], p.y - s.at[1]); if (e < near) { near = e; d = L.cum[i]; } });
-    if (Math.abs(d - turnAt) < bd) { bd = Math.abs(d - turnAt); name = String(s.name); }
+    if (d >= turnAt - 20 && d < first) { first = d; name = String(s.name); }
   });
   return name;
 }
