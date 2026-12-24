@@ -1,6 +1,6 @@
 'use strict';
 /* 没开掷骰的城市路线、自由探索、以前走完的场次：把故事页手上的东西整理成护照要的那一份（model.js 的 passport()，字段一个不差）。
-   故事页点到才取：require.async('…/lib/any.js')，取到了护照的分包也就下好了。
+   故事页那一侧怎么用在 any-page.js。
    只收故事页自己已经读到的：/api/play/nodes（站、图、时刻、章、封面）、/api/play/theme/state（背包、线索）、
    /api/play/player-journey/report（完成时刻、用时、各站给的东西领没领）、/api/play/journey/ending（结局那句）。都是本人这一局的。
    没开掷骰的没有骰子、HP、体力、幸运、编号，不拿别的顶上。开了掷骰、还没走完的也用这一份（model.js 的 passport() 只认走完的）。答案、没解开的线索不收。 */

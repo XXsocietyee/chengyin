@@ -34,25 +34,25 @@ test('刚走完：从飞进来开始演，票上的字给到；合上回票夹�
   await w.until(() => passport(w), '护照'); const d = () => w.page.data.pass.data
   assert.equal(d().seen, false); await w.until(() => d().road.ok && d().ticket, '票和路'); assert.deepEqual([d().ticket.title, d().ticket.go], ['最后一件失物', '查看记录'])
   const went = [], was = wx.redirectTo; t.after(() => { wx.redirectTo = was; global.getCurrentPages = () => [] }); wx.redirectTo = (o) => { went.push(o.url); o.success({}) }; global.getCurrentPages = () => [{ route: 'pages/play/index' }]
-  w.page.onPassDone(); w.page.onPassDone(); await sleep(30); assert.equal(went.length, 1); assert.match(went[0], /^\/subpackageMember\/signup\/index\?topicId=9/); assert.ok(passport(w), '换页以前就撤了护照')
+  w.page.onPass({ type: 'done' }); w.page.onPass({ type: 'done' }); await sleep(30); assert.equal(went.length, 1); assert.match(went[0], /^\/subpackageMember\/signup\/index\?topicId=9/); assert.ok(passport(w), '换页以前就撤了护照')
 })
 
 test('「回到路线」打开原来那块完成面板，每个入口都点得到；关掉回到护照', async (t) => {
-  const nav = [], w = await start(t, { done: all() }), d = () => w.page.data; await w.enter(); await w.until(() => passport(w), '护照'); w.page.onPassAct({ detail: { type: 'route' } }); await w.until(() => d().showFinish, '完成面板'); assert.ok(!passport(w)); assert.equal(w.asks.length, 0)
+  const nav = [], w = await start(t, { done: all() }), d = () => w.page.data; await w.enter(); await w.until(() => passport(w), '护照'); w.page.onPass({ type: 'act', detail: { type: 'route' } }); await w.until(() => d().showFinish, '完成面板'); assert.ok(!passport(w)); assert.equal(w.asks.length, 0)
   const to = wx.navigateTo; t.after(() => { wx.navigateTo = to }); wx.navigateTo = (o) => { nav.push(o.url); if (o.complete) o.complete({}) }
   w.page.openSettlement({ currentTarget: { dataset: { k: 'rank' } } }); w.page.openSettlement({ currentTarget: { dataset: { k: 'rate' } } }); assert.match(nav[0], /settle\/index\?.*step=rank/); assert.match(nav[1], /step=rate/)
   w.page.setData({ finishRouteRecommendation: { topicId: 12, id: 12, title: '下一条', kind: 'topic' } }); w.page.goFinishRouteRecommendation({ currentTarget: { dataset: { k: 'topic' } } }); assert.equal(nav.length, 3, '下一条路线点不到')
   const row = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), sheet = row.slice(row.indexOf('class="finsheet '), row.indexOf('<cy-medal-screen')); ['openSettlement', 'goFinishRouteRecommendation', 'replayThemeSession', 'openFinishJournal', 'saveFinishCard', 'shareRouteCard', 'openRunReport', 'closeFinish'].forEach((k) => { assert.ok(sheet.includes(`bindtap="${k}"`), k); assert.equal(typeof w.page[k], 'function', k) })
   w.page.closeFinish(); await w.until(() => passport(w), '回到护照'); assert.equal(d().showFinish, false); assert.equal(d().pass.data.seen, true); assert.ok(!w.left)
-  w.page.onPassAct({ detail: { type: 'route' } }); await w.until(() => d().showFinish, '还能再开'); w.page.openFinishJournal(); await w.until(() => d().showJournal, '故事回看')
+  w.page.onPass({ type: 'act', detail: { type: 'route' } }); await w.until(() => d().showFinish, '还能再开'); w.page.openFinishJournal(); await w.until(() => d().showJournal, '故事回看')
 })
 
 test('从票夹重开的那本合上：回票夹；手机的返回也是合上再走', async (t) => {
   const w = await start(t, { done: all() }); await w.enter(); await w.until(() => passport(w), '护照')
   const said = [], book = { marks() {}, data: {}, onAct: (e) => said.push(e.currentTarget.dataset.type) }, sel = w.page.selectComponent; w.page.selectComponent = (s) => (s === '#passBook' ? book : sel(s))
-  w.page.onPassBack(); assert.deepEqual(said, ['back'], '手机的返回要先合上'); book.data.leaving = true; w.page.onPassBack(); assert.equal(said.length, 1, '正合着又合一遍')
+  w.page.onPass({ type: 'back' }); assert.deepEqual(said, ['back'], '手机的返回要先合上'); book.data.leaving = true; w.page.onPass({ type: 'back' }); assert.equal(said.length, 1, '正合着又合一遍')
   const went = [], was = wx.redirectTo; t.after(() => { wx.redirectTo = was; global.getCurrentPages = () => [] }); wx.redirectTo = (o) => { went.push(o.url); o.success({}) }; global.getCurrentPages = () => [{ route: 'pages/play/index' }]
-  w.page.onPassAct({ detail: { type: 'back' } }); await sleep(30); assert.equal(went.length, 1); assert.match(went[0], /signup\/index/)
+  w.page.onPass({ type: 'act', detail: { type: 'back' } }); await sleep(30); assert.equal(went.length, 1); assert.match(went[0], /signup\/index/)
 })
 
 test('走到一半点顶上的「2/7」：打开这一局的护照，结局不露；合上回故事原来的位置，再点还能开', async (t) => {
@@ -60,19 +60,19 @@ test('走到一半点顶上的「2/7」：打开这一局的护照，结局不�
   const story = () => JSON.stringify([w.page.data.chapterFull, w.page.data.chapterParas, w.page.data.chapterGameAnchor, w.page.data.order]), was = story()
   w.page.onPassPill(); await w.until(() => passport(w), '护照'); const trip = w.page.data.pass.data.trips[0]
   assert.deepEqual([trip.open, trip.done, trip.total, trip.stops.length, trip.ending], [true, 2, 8, 2, '']); assert.deepEqual(w.page.data.pass.data.actions, []); assert.ok(!w.log.includes('GET /api/play/journey/ending'), '没走完就去问了结局'); assert.ok(!w.fetched().some((f) => f.includes('playrun')))
-  w.page.onPassAct({ detail: { type: 'close' } }); assert.ok(!passport(w), '书合好了没回故事'); assert.equal(story(), was); assert.ok(!w.left); assert.equal(w.page._finSeen(), false, '没走完就记成看过了')
-  w.page.onPassPill(); await w.until(() => passport(w), '再点还能开'); w.page.onPassBack(); assert.ok(!passport(w)); assert.equal(story(), was)
+  w.page.onPass({ type: 'act', detail: { type: 'close' } }); assert.ok(!passport(w), '书合好了没回故事'); assert.equal(story(), was); assert.ok(!w.left); assert.equal(w.page._finSeen(), false, '没走完就记成看过了')
+  w.page.onPassPill(); await w.until(() => passport(w), '再点还能开'); w.page.onPass({ type: 'back' }); assert.ok(!passport(w)); assert.equal(story(), was)
 })
 
 test('走到一半、护照下不来：问要不要再试，不看了就留在故事里，不出完成面板', async (t) => {
-  const w = await start(t, { pack: (id) => { if (/any\.js/.test(id)) throw new Error('没网') }, say: () => false }); await w.enter(); await w.stop(); w.page.onPassPill(); await w.until(() => w.asks.length === 1, '问'); await sleep(40)
+  const w = await start(t, { pack: (id) => { if (/any-page\.js/.test(id)) throw new Error('没网') }, say: () => false }); await w.enter(); await w.stop(); w.page.onPassPill(); await w.until(() => w.asks.length === 1, '问'); await sleep(40)
   assert.equal(w.asks[0].cancelText, '不看了'); assert.ok(!passport(w)); assert.equal(w.page.data.showFinish, false)
 })
 
 test('自由探索走完了从票夹「查看记录」进来：护照盖在卡包上；「回到路线」卡包还在', async (t) => {
   const free = body((d) => { d.mode = 2; d.nodes.forEach((n) => { n.storyLocked = false }) }), w = await start(t, { done: all(), body: free }); w.page._entryTicket = true; await w.enter(); await w.until(() => passport(w), '护照')
   const trip = w.page.data.pass.data.trips[0]; assert.deepEqual([trip.total, trip.sum && trip.sum.total], [null, null]); assert.equal(trip.done, 8)
-  w.page.onPassAct({ detail: { type: 'route' } }); await sleep(30); assert.ok(!passport(w)); assert.ok(!w.left); assert.equal(w.page.data.showFinish, false)
+  w.page.onPass({ type: 'act', detail: { type: 'route' } }); await sleep(30); assert.ok(!passport(w)); assert.ok(!w.left); assert.equal(w.page.data.showFinish, false)
   const b = await start(t, { done: all(), body: free }); await b.enter(); await sleep(60); assert.ok(!passport(b), '不是从票夹来的自己开了')
 })
 
@@ -81,7 +81,7 @@ test('真的掷骰局走到一半，点顶上那颗：护照里有这一局的�
   w.page.onPassPill(); await sleep(20); assert.ok(!passport(w), '开局那几屏上也开了'); await Promise.race([w.tap('run-points').catch(() => {}), w.until(() => w.scene === 'story', '进故事')]); await w.until(() => w.scene === 'story', '进故事'); await w.stop(); await w.stop(); await w.until(() => d().doneCount === 2, '走过两站')
   const was = JSON.stringify(d().dice); w.page.onPassPill(); await w.until(() => passport(w), '护照'); const trip = d().pass.data.trips[0]
   assert.deepEqual([trip.open, trip.done, trip.total, trip.dice.map((q) => q.n)], [true, 2, 8, [15]]); assert.deepEqual([trip.sum.hp, trip.sum.stamina, trip.sum.luck], [w.run.stat.hp, w.run.stat.sta, w.run.stat.luck])
-  w.page.onPassBack(); assert.ok(!passport(w)); assert.equal(JSON.stringify(d().dice), was); assert.equal(w.scene, 'story')
+  w.page.onPass({ type: 'back' }); assert.ok(!passport(w)); assert.equal(JSON.stringify(d().dice), was); assert.equal(w.scene, 'story')
 })
 
 test('开了掷骰、走到一半：骰子、HP、体力、幸运都在，没走完的不写编号', () => {
@@ -91,14 +91,14 @@ test('开了掷骰、走到一半：骰子、HP、体力、幸运都在，没走
 
 test('分包没下来：问要不要再试；再试下来了就出护照，不试出原来的完成面板', async (t) => {
   for (const again of [true, false]) {
-    let bad = true; const w = await start(t, { done: all(), pack: (id) => { if (bad && /any\.js/.test(id)) throw new Error('没网') }, say: () => { bad = false; return again } })
+    let bad = true; const w = await start(t, { done: all(), pack: (id) => { if (bad && /any-page\.js/.test(id)) throw new Error('没网') }, say: () => { bad = false; return again } })
     w.page._chapterTrailRead = READ; await w.enter(); if (again) await w.until(() => passport(w), '再试以后的护照'); else await panel(w); assert.equal(w.asks.length, 1)
     if (!again) { assert.ok(!passport(w)); w.page.closeFinish() }
   }
 })
 
 test('一直下不来、一直点再试：第三次不再问，直接出原来的完成面板', async (t) => {
-  const w = await start(t, { done: all(), pack: (id) => { if (/any\.js/.test(id)) throw new Error('没网') }, say: () => true }); w.page._chapterTrailRead = READ; await w.enter(); await panel(w); assert.equal(w.asks.length, 2); assert.ok(!passport(w))
+  const w = await start(t, { done: all(), pack: (id) => { if (/any-page\.js/.test(id)) throw new Error('没网') }, say: () => true }); w.page._chapterTrailRead = READ; await w.enter(); await panel(w); assert.equal(w.asks.length, 2); assert.ok(!passport(w))
 })
 
 test('护照挂不上：不停在黑屏，问要不要再试', async (t) => {
@@ -107,7 +107,7 @@ test('护照挂不上：不停在黑屏，问要不要再试', async (t) => {
 
 test('圣诞颂歌：没有护照，一个分包都不取，照原来的走', async (t) => {
   const w = await start(t, { topic: 9920001, done: all() }); await w.enter(); await sleep(100)
-  assert.equal(w.page.data.carol, true); assert.equal(w.page.data.pass, undefined); assert.ok(!w.fetched().some((f) => /any\.js|run-passport/.test(f))); assert.equal(w.page._passFinish(), false)
+  assert.equal(w.page.data.carol, true); assert.equal(w.page.data.pass, undefined); assert.ok(!w.fetched().some((f) => /any-page\.js|run-passport/.test(f))); assert.equal(w.page._passFinish(), false)
 })
 
 test('公里数只有 sum.km 一个来源，没有就一处都不写；服务器补的四样读到才带', () => {
