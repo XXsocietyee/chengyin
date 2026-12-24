@@ -10,7 +10,7 @@ const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不�
 const CALM = 4, LOOKS_MAX = 40   // 新铺的那一行进场时从 .95 放大到 1：连着四次量到一样才算站稳，最多量两秒
 const AIM = 520, AIM_DICE = 652   // 这一站最后一行的底停在哪（按 844 高算）。开着掷骰的照网页真停下的地方：正文到这一站就完了，滚到底是 652
 const OPEN_MS = 60        // 开着掷骰的，决定开题到量字之间等的，网页 run.js go()
-const LEAD_MS = 250, LEADS = 24, LEAD_CALM = 3   // 往下带：每隔这么久量一次，最多几次；连着几次都露全了就收手
+const LEAD_MS = 250, LEADS = 40, LEAD_CALM = 3   // 往下带：每隔这么久量一次，最多几次；连着几次都露全了就收手
 const DOT = 12                // 行首小记号的宽，网页 echo.css .ec-m
 const FOLD_MS = 900           // 外壳没说收完，最多等这么久
 const STEPS = ['match', 'classify', 'sort', 'hangman']   // 服务器一步一判的四种
@@ -194,7 +194,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizFolded(q) { if (this._quizNow !== q || !q.fold || q.folded) return; q.folded = true; this.closePlayKit() },
   _quizDone(q, p) {
     q.done = true
-    const landed = Date.now()
+    const landed = Date.now(); this._quizLed = null           // 落稳了才有，见 _quizLead
     this._quizFly = landed + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）
     clearTimeout(this._quizW)
     const now = this.data.playKit || {}
@@ -301,7 +301,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   },
 
   /* ---------- 落稳以后：正文自己往下带，接下来该点的那一样整个露出来 ---------- */
-  /** 接下来该点的是哪一样：{ sel, in: 装它的组件 }，roll 是跟着滚动升上来的那两样，整段露出来才到位。都没有是 null */
+  /** 接下来该点的是哪一样：{ sel, in: 装它的组件 }。都没有是 null */
   _quizAhead() {
     const d = this.data, x = d.dice, L = d.chapterParas || [], from = L.findIndex((p) => p.kind === 'stopdone' && str(p.nodeId) === this._quizLed.id), last = L[L.length - 1]
     if (from < 0 || !d.chapterFull) return null
@@ -309,8 +309,8 @@ function methods({ passed, lookOf, mineMap, req }) {
     if (x.side && x.side.at >= from && x.side.d.state !== 'done') return { in: ['#diceSide'], sel: '.sd__go' }
     if (last.nodeId != null && ['game', 'kit', 'journeyCheck'].indexOf(last.kind) >= 0) return { sel: '#chapter-game-' + last.nodeId }
     if (last.kind === 'choice' && !last.done) return { sel: '#chapter-block-' + last.i }
-    if (x.way) return x.way.stop ? { in: ['#diceWay', '.sd__stop'], sel: '.st' } : { in: ['#diceWay'], sel: '.sd__way', roll: true }
-    return x.end ? { in: ['#diceEnd'], sel: '.sd-end__run', roll: true } : { sel: '#diceNext' }
+    if (x.way) return x.way.stop ? { in: ['#diceWay', '.sd__stop'], sel: '.st' } : { in: ['#diceWay'], sel: '.sd__next' }
+    return x.end ? { in: ['#diceEnd'], sel: '.sd-end__at' } : { sel: '#diceNext' }
   },
   /** 量滚动区、那一样、宠物和它的话、听读。cb(滚动区, 那一样, [底下挡着的…]) */
   _quizAheadAt(to, cb) {
@@ -326,7 +326,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   /** 只往下，不往上。手指碰过、又开了一题、离开故事都收手；整章又铺一遍的接着量 */
   _quizLead() {
     const led = this._quizLed, turn = led && (led.turn = (led.turn || 0) + 1)
-    if (!led || Date.now() < this._quizFly) return
+    if (!led) return
     let looks = 0, calm = 0
     const off = () => {
       const d = this.data, k = d.playKit || {}
@@ -342,7 +342,7 @@ function methods({ passed, lookOf, mineMap, req }) {
         if (!node || typeof node.scrollTo !== 'function' || !(box.height > 0)) { again(); return }
         const H = box.height, go = (top) => { led.went = top; calm = 0; node.scrollTo({ top, animated: !this.data.reducedMotion }) }
         if (!r || !(r.height > 0)) { if (looks > 2 && looks % 2 && box.scrollTop + H < box.scrollHeight - 1) go(Math.round(box.scrollTop + H / 2)); again(); return }   // 还在很下面，量不到：先往下走半屏
-        const floor = to.roll ? H + r.height * 0.015 : H - Math.max(pad(edges({ page: { top: 0, height: H }, bottoms: low })), pad(this.data.dice.edge || { bottom: 0 }))   // 升上来的那两样停在差一点到底：到了底会自己翻章
+        const floor = H - Math.max(pad(edges({ page: { top: 0, height: H }, bottoms: low })), pad(this.data.dice.edge || { bottom: 0 }))
         const top = Math.round(box.scrollTop + r.bottom - (box.top || 0) - floor)
         if (top > box.scrollTop + 1 && Math.abs(top - (led.went || 0)) > 1) go(top); else calm += 1
         if (calm < LEAD_CALM) again()
