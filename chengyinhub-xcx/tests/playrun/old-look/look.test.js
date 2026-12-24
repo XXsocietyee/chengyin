@@ -101,3 +101,17 @@ test('解锁徽章：小收藏落在一条上、盖印，不点一直在；点�
   const css = fs.readFileSync(path.join(X, 'pages/playkit/components/proto-bag/index.wxss'), 'utf8'); assert.match(css, /\.pb-drop \.pb-sbtn \{[^}]*height: 88rpx/)
   const went = []; global.wx.navigateTo = (o) => went.push(o.url); p.openRewardCollection(); assert.match(went[0], /badge-wall.*badgeCode=A$/); assert.equal(p.data.rewardDrop.show, false)
 })
+test('第 N 章完成：四套用自己开场的那种章号，用时和站数照旧，按钮和点哪里都能走；没开掷骰的还是原来那一屏', async () => {
+  const END = { number: '01', kicker: '第 1 章完成', title: '最后一夜', next: '登记簿上的四个人', cover: 'c', rows: [{ k: '用时', v: '00:10' }, { k: '站', v: '3/3' }] }, was = global.wx, faces = [{ cover: 'a' }, { cover: 'b' }, { cover: 'z', label: '通关 · 最后一件失物' }]
+  global.wx = Object.assign({}, was, { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }) })
+  const show = (style, o) => { const c = comp('pages/playkit/components/chapter-flip/index.js'); Object.assign(c.data, { mode: 'gate', endOnly: true, reducedMotion: true, look: Object.assign({ style, palette: 'DEFAULT', gate: '', dice: true }, o), faces, endInfo: END, info: { number: '02', title: '簿子上的名字' } }); c.createSelectorQuery = () => ({ select: () => ({ fields: () => ({ exec() {} }) }) }); c._ctx = {}; c._off = () => { throw new Error('没有画布') }; c._loop = c._scatter = c._assemble = () => {}; c._noCanvas(); return c }
+  try {
+    for (const [style, art] of [['STARDUST', 'pyr'], ['PAPER', 'gp'], ['SURVIVAL', 'fogView'], ['CYBER', 'boardView']]) {
+      const c = show(style); await sleep(20); assert.deepEqual([c.data.endCard, c.data.cap.k, c.data.cap.t, c.data.cap.go, c.data.capIn], [null, '第 1 章完成', '最后一夜', '去下一站 登记簿上的四个人', true], style); assert.ok(c.data[art], style + ' 没有章号'); assert.deepEqual(c.data.endStats, [{ k: '用时', v: '00:10' }, { k: '站', v: '3/3' }])
+      if (art === 'pyr') assert.equal(c.data.pyr.faces[0].img, 'a', '正对的是刚走完的这一章'); if (art === 'gp') assert.equal(c.data.gp.chars.map((x) => x.c).join(''), '第一章'); if (art === 'fogView') assert.equal(c.data.fogView.num, '1')
+      c.onTap(); assert.equal(c.data.out, true); await sleep(1000); assert.deepEqual(c.sent, [['continue']], style)
+    }
+    const plain = show('PAPER', { dice: false }); assert.equal(plain.data.cap, null); assert.deepEqual([plain.data.endCard.kicker, plain.data.endCard.next], ['第 1 章完成', '登记簿上的四个人'])
+  } finally { global.wx = was }
+  const w = fs.readFileSync(path.join(X, 'pages/playkit/components/chapter-flip/index.wxml'), 'utf8'), cap = w.slice(w.indexOf('class="cf__cap'), w.indexOf('class="cf__copy')); assert.doesNotMatch(cap, /cy-illus|轻点/); assert.match(cap, /class="cf__go" [^>]*catchtap="onTap"/)
+})
