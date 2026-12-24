@@ -30,7 +30,7 @@ function createStage(o) {
   };
   const icons = o.icons || (() => '');
   const ui = createUi({ W, H, safe: o.safe || 0, top: o.top || 0, cap: o.cap, look, clock, reduced: still, set: o.set, icons });
-  const port = petPort({ get W() { return view.W; }, get dx() { return view.dx; }, get dz() { return view.dz; }, get f() { return view.f; }, proj: (...a) => view.proj(...a), Y: q => view.Y(q) }, o.pet, (t, ms) => ui.say(t, ms), sizeOf(o.who).top, o.tall), pet = port; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still });
+  const port = petPort({ get W() { return view.W; }, get dx() { return view.dx; }, get dz() { return view.dz; }, get f() { return view.f; }, proj: (...a) => view.proj(...a), Y: q => view.Y(q) }, o.pet, (t, ms) => ui.say(t, ms), sizeOf(o.who).top, o.tall, o.who, () => lensAt, still), pet = port; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still });
   flow = createFlow({ kind, get from() { return !!from; }, reduced: still, who: o.who, prize: o.prize, now: clock.now, tapWin: () => !win || win.tap(), emit: (who, what, ...a) => { if (!off && !gone) (DO[who][what] || DO[who]._)(...a, what); } });
 
   /* ---------- 宠物：站位用 d（多远）和 x，身子用 sq（拔高、缩）和 ln（歪） ---------- */
@@ -65,7 +65,7 @@ function createStage(o) {
       /* ms 只管眼睛什么时候重新盯骰子。动作本身到点不回待机，一直做到下一个动作：原型掷骰时 act.set 是空的（play3d.js:71），就是这样 */
       act: (n, ms) => { if (n === 'idle' && theirs) return; seen = ''; pose.eye = false; busy = ms ? clock.now() + ms : 0; pet.act(n); }, pose: (n, f) => { pose.eye = false; see(n, f); }, watch: dot => { pose.eye = dot ? 'dot' : true; },
       step: (d, x, v) => step(HOME[0] + d, HOME[1] + x, v), nudge: (d, x, v) => step(pose.d + d, pose.x + x, v), home: v => { step(HOME[0], HOME[1], v); pose.sq = pose.ln = 0; theirs = false; },
-      close: u => { const d1 = HOME[0] - 5.7, r = rival.at(), x1 = Math.min(HOME[1], (r.x - r.r - 120 - W / 2) * d1 / view.f); step(HOME[0] + (d1 - HOME[0]) * u, HOME[1] + (x1 - HOME[1]) * u, 4); theirs = false; },
+      close: u => { const r = rival.at(), d1 = (HOME[0] - 5.7) / pet.slim(HOME[0] - 5.7, r.x - r.r), x1 = Math.min(HOME[1], (r.x - r.r - 120 - W / 2) * d1 / view.f); step(HOME[0] + (d1 - HOME[0]) * u, HOME[1] + (x1 - HOME[1]) * u, 4); theirs = false; },
       sq: v => { pose.sq = v; }, ln: v => { pose.ln = v; }, free: () => { pose.eye = false; seen = ''; theirs = true; }, flinch: jolt, squash: v => !still && pet.squash(v), hop: n => !still && pet.hop(n), sit: () => pet.fall(),
       puff: n => { dust.add(at.x, -at.d, n); }, puffAt: n => { const p = die.pos; dust.add(p.x, p.z, n); }, _() {}
     },
@@ -150,7 +150,7 @@ function createStage(o) {
       if (pose.eye && t > busy) eyes();
     }
     thaw(ms); age += ms; if (low && age > BEAT.door) { low *= Math.exp(-dt * 4.5); if (low < 0.2) low = 0; ui.sink(low); }
-    if (age > BEAT.door || still || !seen0) scene.tick(ms); if (off) return; if (wiped) { wiped = false; scene.draw(); } pet.sync(); pet.next(); lamp.step(dt, die.pos, at); lamp.fall(dt, die.pos, flow.st === 'net' || flow.st === 'roll');
+    if (age > BEAT.door || still || !seen0) scene.tick(ms); if (off) return; if (wiped) { wiped = false; scene.draw(); } pet.fit(ms); pet.sync(); pet.next(); lamp.step(dt, die.pos, at); lamp.fall(dt, die.pos, flow.st === 'net' || flow.st === 'roll');
     if (!still) pet.step(dt); ui.step(ms, crown(), rise()); if (die.flat) ui.flats([die, rival].map(face)); ui.flush();
   }
   /* 分点那一屏：你那颗当场碎掉（光点由 run-points 画），影子、脚边的光一起没，扬一点尘；它那颗在 ms 里缩没，先等 50 毫秒。照网页 open.js */
