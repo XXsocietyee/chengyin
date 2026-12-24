@@ -55,7 +55,7 @@ function createSprites(make, on) {
     tagUrl(name) { if (urls[name] == null) { try { urls[name] = this.tag(name, 'pic').toDataURL('image/png') || ''; } catch (e) { urls[name] = ''; } } return urls[name]; },
     /* 章的位置、大小照 props.js 的 paper()。那张纸最大时正好是 300×200（竖的 200×270）css px，z 是一个 css px 几个点 */
     stamp(src, tall, n, z) {
-      const W = tall ? 200 : 300, H = tall ? 270 : 200; z = Math.min(z || 1, 1365 / 300);
+      const W = tall ? 200 : 300, H = tall ? 270 : 200; z = Math.min(z || 1, 4);
       return get(['stamp', src, n].join(), Math.round(W * z), Math.round(H * z), src, (x, im) => { x.scale(z, z); x.drawImage(im, 0, 0, W, H); x.translate(W * .7, H * (tall ? .8 : .32)); x.rotate(-.22); x.globalAlpha = .86; x.strokeStyle = x.fillStyle = INK.stamp; [[40, 4], [32, 2]].forEach(([r, w]) => { x.lineWidth = w; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); }); x.font = '700 30px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), 0, 2); });
     },
     free() { Object.keys(pool).forEach(k => { pool[k].width = pool[k].height = 1; delete pool[k]; }); }

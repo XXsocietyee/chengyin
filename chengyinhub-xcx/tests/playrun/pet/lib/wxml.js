@@ -11,6 +11,8 @@ function parse(src) {
   }
   return root;
 }
+/* 外面引的 wxs：页面开头那几个模块，展开时和数据放一起。read(相对路径) → 源码 */
+function mods(src, read) { const o = {}; src.replace(/<wxs\s+module="(\w+)"\s+src="([^"]+)"/g, (_, k, f) => { const m = { exports: {} }; new Function('module', 'exports', read(f))(m, m.exports); o[k] = m.exports; }); return o; }
 const memo = new Map();
 function ex(code, d) { let f = memo.get(code); if (!f) { try { f = new Function('$d', 'with($d){return (' + code + ')}'); } catch (e) { try { f = new Function('$d', 'with($d){return ({' + code + '})}'); } catch (_) { throw new Error('WXML 表达式读不了：' + code); } } memo.set(code, f); }
   try { return f(new Proxy(d, { has: (t, k) => typeof k === 'string', get: (t, k) => k === Symbol.unscopables ? undefined : k in t ? t[k] : undefined })); } catch (e) { return undefined; } }
@@ -28,4 +30,4 @@ function expand(n, d, wxs = {}) {
 }
 const walk = (l, f, up = []) => l.forEach(n => { f(n, up); if (n.kids) walk(n.kids, f, [...up, n]); });
 const text = n => n.text != null ? n.text : (n.kids || []).map(text).join('');
-module.exports = { parse, expand, walk, text };
+module.exports = { mods, parse, expand, walk, text };

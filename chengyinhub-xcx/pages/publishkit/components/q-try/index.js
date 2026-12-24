@@ -85,7 +85,7 @@ Component({
     _bake(look, pal) {
       return new Promise((resolve) => {
         this._later(WAIT.back, () => resolve(false));
-        require.async('../../../playrun/components/run-ground/backdrop/bake.js').then((m) => m.backdrop(look, pal)).then((r) => resolve(!!r), () => resolve(false));
+        require.async('../../../playrun/components/scene-pic/scene.js').then((m) => resolve(!!m.setOf(look, pal)), () => resolve(false));
       });
     },
     /** 画布能不能用:先放一块 1×1 的试一下,拿得到再上真的 */

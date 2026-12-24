@@ -103,6 +103,14 @@ function create(page, put, soon) {
   const pet = (name, args) => { const c = scene === 'story' && part('#pet'); if (c && c[name]) { last = c; c[name](...args) } }
   const g = guide({ now: Date.now, later, drop, pet, line: (k) => (lines ? lines(k) : '') })
 
+  /** 设置、背包这些浮在宠物模式上面时，它停在那一格；收起来接着走。开关面板的地方很多，所以在宠物模式里每 0.1 秒看一眼 */
+  function watch(mine) {
+    if (mine !== turn) return
+    const c = part('#run-pet-mode'), p = page.data, on = !!(p.pSheet || p.themeBackpackOpen || ['charOv', 'helpPanel', 'journeyRewards'].some((k) => (p[k] || {}).show))
+    if (c && c.freeze) c.freeze(on)
+    later(() => watch(mine), 100)
+  }
+
   const who = () => (run && run.pet) || d().pet
   const setPage = (more) => put({ page: { ...d().page, ...more } })
 
@@ -169,9 +177,9 @@ function create(page, put, soon) {
     if (scene === 'pet') {
       closing = false
       put({ ...(K && petBar(K.ink.ink(d().look), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
-      fadeIn(0.45); under(turn, 0)
+      fadeIn(0.45); under(turn, 0); watch(turn)
     } else if (was === 'pet') {
-      put({ bar: '', backFx: '', got: null })
+      put({ bar: '', backFx: '' })
       g.skip(1200); later(() => put({ soft: '' }), 400)
     }
     if (scene === 'story') { if (first) put({ fade: calm() || HIDE }); else if (was !== 'ball') fadeIn(0.3); arrive(turn, 0) } else if (scene !== 'pet') put({ fade: calm() })
@@ -191,10 +199,9 @@ function create(page, put, soon) {
     later(() => { closing = false; if (scene === 'pet') c.back() }, 450)
     return true
   }
-  function take({ stop, part: id }) {
+  /** 捡到了。提示由宠物模式自己那张小卡出（有图有字），这里只记下 */
+  function take({ stop }) {
     got[run.sessionId + '-' + stop] = 1
-    const n = K && K.things.PN[id]
-    if (n) put({ got: { t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0], k: Date.now() } })   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
     locate()
   }
   /** 「边走边听」：看故事时收成小圆就去左边，别的场面不出来（网页 run.css:29） */

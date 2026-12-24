@@ -33,6 +33,8 @@ function shadow(dir) {
   const sc = path.join(dir, 'scripts'); fs.mkdirSync(sc); fs.cpSync(path.join(X, 'scripts/dice-shot'), path.join(sc, 'dice-shot'), { recursive: true })
   const fix = (f, list) => { const p = path.join(sc, 'dice-shot', f); let s = fs.readFileSync(p, 'utf8'); list.forEach(([a, b]) => { if (!s.includes(a)) throw new Error(f + ' 里没有：' + a.slice(0, 60)); s = s.replace(a, b) }); fs.writeFileSync(p, s) }
   fix('runtime.js', [
+    // 新装的手机：CFG.late 写了才有，分包晚几毫秒到，和本页同一个分包的不用等
+    ['req.async = (k) => Promise.resolve().then(() => req(k));', 'req.async = (k) => (window.PACKAGE ? window.PACKAGE(PACK.files[deps[k]]) : Promise.resolve()).then(() => req(k));'],
     ["() => [{ route: 'pages/play/index', options: {} }]", '() => wx.PAGES.map((p) => p.self || p)'],
     ['throw nope(`选择器 ${sel} 跨组件，截图工具没实现`)', 'return []'],
     ["throw nope(`getApp().${k} 没有假的，在 demo.js 的场景里写 app: { ${k}: … }`)", 'return undefined'],

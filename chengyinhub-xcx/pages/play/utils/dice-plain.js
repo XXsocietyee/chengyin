@@ -2,8 +2,15 @@
 // 骰子画面起不来时的文字按钮路：开局、分点、路上、恢复、支线、结尾都用按钮，点数和输赢只认服务器。没有画布，不取分包。
 // 主包不能同步引用分包：ACTIONS、verdict、isStale、midAt 抄自 pages/playrun 的 core/contract.js、story/place.js，字抄自 run-stage/engine 的 view.js、flow.js。
 // 改了那边要一起改，tests/playrun/m7-t/same.test.js 逐条比对。
+const E = require('./evidence-cards.js')
+const tap = require('./tap.js')
 const STATE = '/api/play/check/run/state'
 const SLOW = 8000
+// 掷、再掷、认了：等 35 秒。断网也不马上放弃，隔 2、4、8 秒重读，确实没掷才原样补发（同 core/run-api.js 的 stay）
+const HOLD = 35000, AGAIN = [2000, 4000, 8000]
+const DID = { start: (run) => run.start, roll: (run, p) => run[p.at], reroll: (run, p) => run[p.at] && run[p.at].rerolled, accept: (run, p) => run[p.at] && run[p.at].final }
+/** 这几步的请求自己等多久（毫秒）：默认 12 秒就断，会把还在路上的结果丢掉。别的接口不变 */
+const patient = (url) => (/\/check\/run\/(start|roll|reroll|accept)$/.test(url) ? 60000 : undefined)
 
 const ACTIONS = {
   start: { url: '/api/play/check/run/start', params: (run, pet) => ({ pet }) },
@@ -13,10 +20,11 @@ const ACTIONS = {
   accept: { url: '/api/play/check/run/accept', params: (run, at) => ({ at }) },
   heal: { url: '/api/play/check/run/heal', params: (run, what) => ({ what, seq: run.heals[what] }) },
   side: { url: '/api/play/check/run/side', params: (run, payload) => ({ seq: run.side.tries, payload: JSON.stringify(payload) }) },
+  item: { url: '/api/play/check/run/item', params: (run, what, stop, from) => ({ do: what, stop, ...(from ? { from } : {}) }) },
 }
 const WHY = { DR_LOGIN: 'login', DR_NEED_UPDATE: 'update', DR_OFF: 'off', DR_CONFLICT: 'conflict' }
 const NOTE = { slow: '还没回来', net: '断网了', conflict: '刚才有别的操作', login: '登录过期了', update: '小程序要更新', refused: '没办成' }
-const NAMES = { hp: '生命', sta: '体力', luck: '幸运' }
+const NAMES = { hp: 'HP', sta: '体力', luck: '幸运' }
 
 function verdict(body) {
   if (!body) return 'unknown'
@@ -77,6 +85,35 @@ const TAIL = -1
 function nextAt(paras) {
   const i = paras.findIndex((x) => x.kind !== 'text' && x.kind !== 'stopdone' && x.nodeId != null && !x.done)
   return i < 1 ? TAIL : i - 1
+}
+
+/** 分包没来时，背包、「我的状态」、结算只换成服务器的数，道具和骰子不画。抄自 panel-items、panel-run、core/hp.js */
+const nameOf = (k, names) => { const own = (names || {})[k === 'sta' ? 'stamina' : k]; return !own || ['生命', '生命值', '幸运值'].includes(own) ? NAMES[k] : own }
+const statRows = (run, names) => (run.stat ? ['hp', 'sta', 'luck'].map((k) => ({ key: k === 'sta' ? 'stamina' : k, name: nameOf(k, names), value: run.stat[k], max: run.caps[k], zero: run.zero.includes(k) })) : [])
+const panelItems = {
+  nameOf, itemAct: () => null,
+  photos: (run, nodes) => E.evidenceRows(E.evidenceCards(nodes)),
+  clueRows: (run, nodes, clues) => E.clueRows(nodes, clues),
+  bag: (base, run) => ({ ...base, names: { ...base.names, hp: nameOf('hp', base.names), luck: nameOf('luck', base.names) }, valueRows: statRows(run, base.names), taskRows: null, healRow: null }),
+}
+const counts = (t, n) => [{ v: t.act + '/' + n, k: '走过的站' }, { v: '' + t.first, k: '一次答对' }]
+const panelRun = {
+  hint: () => null, pay: (rows) => rows,
+  char: (run, { names, total, actions }) => {
+    const t = run.tally || { act: 0, first: null }, seen = {}
+    return { kinds: ['hp', 'sta', 'luck'], prog: { done: t.act, total, right: t.first },
+      attributes: statRows(run, names).map((r) => ({ stateKey: r.key, label: r.name, value: r.value, max: r.max, percent: r.max ? (r.value / r.max) * 100 : 0 })),
+      facts: (Number.isFinite(actions) ? [{ v: '' + actions, k: '行动次数' }] : []).concat(run.tally ? counts(t, total) : []),
+      log: (run.log || []).slice(0, 4).map(({ text }) => { seen[text] = (seen[text] || 0) + 1; return text + '\u200b'.repeat(seen[text] - 1) }) }
+  },
+  sheet: (kind, v, run, { nodes, names, endings }) => {
+    const t = run.tally
+    if (!t || !['recap', 'record'].includes(kind)) return v
+    if (kind === 'record') return { ...v, rows: v.rows.map((r) => (r.i === '站' ? { ...r, t: `完成 ${t.act} / ${nodes.length} 站` } : r.i === '答' ? { ...r, t: `一次答对 ${t.first} 题 · 答错 ${t.wrong} 次` } : r)) }
+    const [act, first] = counts(t, nodes.length), hp = nameOf('hp', names), e = run.ending, own = nodes.some((n) => n.puzzleScore != null), hit = e && endings.find((x) => x && x.title && x.code === e.endingId)
+    const chips = (run.stat && run.stat.hp >= run.caps.hp ? [hp + (/\w$/.test(hp) ? ' ' : '') + '全满'] : []).concat(v.chips.filter((c) => !/^(全程一次答对|生命值全满|用了 \d+ 条提示|没用一条提示)$/.test(c)))
+    return { ...v, score: own ? v.score : null, line: own ? v.line : '', facts: [act, ...v.facts.slice(1, 3).filter((f) => f.v !== '—'), first], ending: hit ? hit.title.replace(/^结局\s*·\s*/, '') : (e && e.lines[0]) || '', chips, noChips: !chips.length }
+  },
 }
 
 const rows = (stat, keys) => keys.map((k) => ({ k, t: NAMES[k] + ' ' + stat[k] }))
@@ -145,17 +182,34 @@ function methods(req, tools) {
   _plainStop() { this._plain = null },
   /** 开局掷过、点也分好了 */
   _plainOpened() { const run = this._plain.run; return !!run && !!run.stat && !['START', 'POINTS'].includes(run.phase) },
-  _plainAsk(url, method, data) {
+  _plainAsk(url, method, data, ms) {
     const p = this._plain, run = p && p.run, session = (this._routeState || {}).sessionId || (run && run.sessionId)
     const body = Object.assign({ topicId: this.data.topicId }, this.data.activityId ? { activityId: this.data.activityId } : null, session ? { sessionId: session } : null, data)
     let timer
-    const late = new Promise((r) => { timer = setTimeout(() => r({ why: 'slow' }), SLOW) })
+    const late = new Promise((r) => { timer = setTimeout(() => r({ why: 'slow' }), ms || SLOW) })
     const job = req(url, method, body, undefined, true).then((r) => {
       const v = verdict(r)
       if (v === 'ok') { if (p && p === this._plain) this._plainTake(r.data); return { why: '', run: r.data } }
-      return { why: v === 'unknown' || v === 'unsent' ? 'net' : v, msg: r && r.msg }
+      return { why: v === 'unknown' || v === 'unsent' ? 'net' : v, msg: r && r.msg, said: !!r && r.code >= 500 && r.code !== 520 }   // said：服务器自己回的错，不是没连上
     }, () => ({ why: 'net' }))
     return Promise.race([job, late]).then((r) => { clearTimeout(timer); return r })
+  },
+  /** 掷、再掷、认了。body 从头到尾是同一份，补发多少次服务器都认成一次 */
+  async _plainRoll(op, body) {
+    const p = this._plain, end = Date.now() + HOLD, gone = () => p !== this._plain || Date.now() >= end
+    const nap = (ms) => new Promise((f) => setTimeout(f, Math.max(0, Math.min(ms, end - Date.now()))))
+    const post = () => this._plainAsk(ACTIONS[op].url, 'POST', body, Math.max(1, end - Date.now()))
+    let r = await post()
+    for (let i = 0; r.why === 'net' && !r.said && !gone(); i++) {
+      await nap(AGAIN[Math.min(i, 2)])
+      if (gone()) break
+      const s = await this._plainAsk(STATE, 'GET')
+      if (['login', 'update', 'off'].includes(s.why)) return s
+      if (p !== this._plain) break
+      if (DID[op](p.run, body)) return { why: '', run: p.run }
+      if (!s.why && !gone()) r = await post()
+    }
+    return r
   },
   /** 重读一局。读不到又还没有画面，给一个能点的 */
   _plainRead() {
@@ -177,7 +231,7 @@ function methods(req, tools) {
     if (this.data.allDone && !run.stat) { this._diceOff(); return }   // 走完了却没掷过开局：老局，照原来的样子到通关
     if (isStale(run, p.run)) return
     if (p.run && p.run.sessionId && p.run.sessionId !== run.sessionId) { p.told = false; this._diceEnded = false }
-    p.run = run
+    p.run = run; this._dicePanels(run)
     this._plainPaint()
     if (this._plainOpened()) { this._orderDone('dice'); this._diceRejoin(run) }
     if (run.phase === 'DONE' && !p.told && !this._diceEnded) { p.told = true; this._plainTale(run) }
@@ -194,12 +248,22 @@ function methods(req, tools) {
   /** 点了按钮：一次只办一件；没办成就重读，按钮还在，再点就是再来一次 */
   onPlainTap(e) {
     const p = this._plain, d = e.currentTarget.dataset, b = p && ((this.data.dice.plain[d.b] || {}).btns || [])[d.i]
-    if (!b || p.busy) return
+    if (b && p.busy) { tap.busy(this, 'plain'); return }
+    if (!b) return
+    this._diceSet({ tap: d.b + '-' + d.i })
+    this._plainDo(b)
+  },
+  /** 背包里点的：用、丢、装，和归零那一行 */
+  _plainAct(type, d) { if (!this._plain.run) this._freeBagJob(); else if (type === 'item') this._plainDo(btn('', type, [d.do, d.stop, d.from])); else if (type === 'heal-open') this._plainDo(btn('', 'heal', d.zero[0])) },
+  _plainDo(b) {
+    const p = this._plain
+    if (p.busy) { this._freeBagJob(); return }
     if (b.op === 'login') { Promise.resolve(this.doRelogin()).then(() => { if (p === this._plain) this._plainRead() }); return }
     if (b.op === 'update') { this._dicePage().update(); return }
     const arg = b.op === 'start' ? this.data.dice.pet : b.op === 'points' ? p.run.suggest : b.arg
     this._plainBusy(true)
-    const job = b.op === 'read' ? this._plainRead() : this._plainAsk(ACTIONS[b.op].url, 'POST', ACTIONS[b.op].params(p.run, arg))
+    const job = b.op === 'read' ? this._plainRead() : (DID[b.op] ? this._plainRoll(b.op, ACTIONS[b.op].params(p.run, ...[].concat(arg))) : this._plainAsk(ACTIONS[b.op].url, 'POST', ACTIONS[b.op].params(p.run, ...[].concat(arg))))
+    tap.wait(this, 'plain', job, (r) => r.why === 'slow' || r.why === 'net', !!DID[b.op])
     job.then((r) => {
       if (p !== this._plain) return null
       if (!r.why || b.op === 'read') return null
@@ -208,7 +272,7 @@ function methods(req, tools) {
       const was = p.run.stateVersion
       if (r.why === 'slow') { tools.toast(NOTE.slow); return null }   // 晚到的回应照样会画出来
       return this._plainRead().then(() => { if (p === this._plain && p.run.stateVersion === was) tools.toast((r.why === 'refused' && r.msg) || NOTE[r.why] || NOTE.refused) })
-    }).then(() => { if (p === this._plain) this._plainBusy(false) })
+    }).then(() => { if (p === this._plain) { this._freeBagJob(); this._plainBusy(false) } })
   },
   _plainBusy(on) { this._plain.busy = on; this._diceSet({ wait: on }) },
   /** 结尾定了：讲结局，读完点「完成」就是原来的通关 */
@@ -223,4 +287,4 @@ function methods(req, tools) {
   return m
 }
 
-module.exports = { STATE, ACTIONS, WHY, NOTE, TAIL, verdict, isStale, midAt, nextAt, due, blocks, endingChapter, methods }
+module.exports = { patient, STATE, ACTIONS, WHY, NOTE, TAIL, verdict, isStale, midAt, nextAt, due, blocks, panelItems, panelRun, endingChapter, methods }

@@ -12,6 +12,7 @@
 
 const { applyStoryVars: applyVars } = require('./playkit-view.js');   // 台词里的 ASCII {name} 变量照旧交给它;{玩家}/{身份} 由本模块换
 const cyToast = require('../../../utils/toast.js');
+const tap = require('./tap.js');
 const audioSession = require('./audio-session.js');
 const { handPara } = require('./story-font.js');   // 台词段首「[手写]」同正文:这一段用手写体
 const { CAST_COLORS, normalizeCast, face, routeCastRow, remember, cached } = require('../../../utils/cast-config.js');   // 两个分包共用的配置规范化与缓存
@@ -400,6 +401,7 @@ function methods(req) {
     /** 「出发」:名字可以空(= 你);要选身份就先到身份那一屏 */
     submitCastStart() {
       const st = this.data.cast.start;
+      if (st.show && st.busy) tap.busy(this, 'go');
       if (!st.show || st.busy) return;
       if (st.step === 'name' && st.more) { this.setData({ 'cast.start.step': 'identity', 'cast.start.more': false }); return; }
       const name = str(st.name).trim();
@@ -413,7 +415,7 @@ function methods(req) {
       };
       if (!local || !runId) { done(local); return; }
       this.setData({ 'cast.start.busy': true });
-      req('/api/play/run/profile', 'POST', { runId, name: name || PLAYER_FALLBACK, identityKey: identity ? identity.key : '' }, { 'content-type': 'application/json' }, true).then((res) => {
+      tap.wait(this, 'go', req('/api/play/run/profile', 'POST', { runId, name: name || PLAYER_FALLBACK, identityKey: identity ? identity.key : '' }, { 'content-type': 'application/json' }, true)).then((res) => {
         if (res && (res.code == 200 || res.code == '200')) { done(profileOf(res.data && res.data.playerProfile)); return; }
         this.setData({ 'cast.start.busy': false });
         cyToast((res && res.msg) || '名字没存上，请换一个再试');

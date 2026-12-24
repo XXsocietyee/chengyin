@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const dir = '../../../pages/playrun/components/run-card/';
+const dir = '../../../pages/playrun/core/';
 const mini = require(dir + 'die-mini.js');
 const tint = require(dir + 'tint.js');
-const skin = require(dir + 'face.js');
+const skin = { dieBase: (look, pal) => require('../../../pages/playrun/skins/index.js').skin(look, pal).die };
 const { recorder } = require('./recorder.js');
 
 const LOOKS = ['stardust', 'paper', 'survival', 'cyber'];

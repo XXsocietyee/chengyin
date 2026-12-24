@@ -2446,7 +2446,7 @@ page { background: var(--cy-color-bg-page); }
 .fsec__more { display: flex; flex-direction: row; align-items: center; align-self: flex-start; gap: 4rpx; white-space: nowrap; margin-top: 16rpx; font-size: 26rpx; color: rgba(255,255,255,.72); padding: 12rpx 0; } /* ds-ok 收尾页次要文字同值 */
 .fsec__more-t { white-space: nowrap; }
 /* c1-P2-1:开始页一句话说清「第一章在家听，之后走到第一站」 */
-.st-intro__how { display: block; margin-top: 20rpx; font-size: 26rpx; line-height: 1.5; opacity: .78; } /* ds-ok 开场页一句说明同原型 13px(26rpx);DS 无 26rpx 档(label 24 / body 28),同 flow.wxss .nxd__t */
+.st-intro__how { display: block; margin-top: 20rpx; font-size: 26rpx; line-height: 1.5; color: rgba(var(--lk-ink-rgb, 255,255,255), .78); } /* ds-ok 开场页一句说明同原型 13px(26rpx);DS 无 26rpx 档(label 24 / body 28),同 flow.wxss .nxd__t */
 /* c1-IMPROVE-2:首次开局的三步说明(每台手机一次) */
 .st-intro__steps { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx 24rpx; margin-top: 16rpx; font-size: 24rpx; opacity: .78; } /* ds-ok 开场页三步说明定值 12px;--cy-type-label 随手机字号放大,不等于原值 */
 /* r17-L22 遇到问题:章末 / 结局小旗(返回钮右侧,同一行)、离开确认里的反馈链接 */
@@ -2478,11 +2478,12 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .fin-pane .frow{ padding:18rpx 31rpx; }
 /* 从票夹演着进来:盖住这一页的全部,只让确认框和轻提示在上面 */
 .enter-in { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 890; }
-.enter-in.is-pic { background: #000; } /* ds-ok 图还没解开的那一格 */
+.enter-in.is-pic { background: #000; } /* ds-ok 图还没解开的那一格；票夹给了平均色就用它的 */
 .enter-in__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 /* 掷骰总控:压过故事流(106)和返回钮,低于地图(108)。读正文时只有它自己的按钮接手指 */
 .dice-stage, .dice-ghost { position: fixed; pointer-events: none; }
 .dice-stage { left: 0; top: 0; z-index: 107; }
+.play-over { position: relative; z-index: 330; width: 0; height: 0; overflow: visible; background: none; } /* 只借 .play 的变量，自己不占地方；里面的面板各自铺满。要排在 .play 后面 */
 .dice-stage.is-on { pointer-events: auto; }
 .xd__c, .pv-ending__glow, .fx-veil, .fx-dim, .fx-hero__hdr, .fx-hero__card.is-faded, .fx-story__aud.is-away, .fx-story__cta.is-away, .fx-pack__sheen, .pcurl, .plift, .dice-stage.is-back, .dice-stage.is-hid, .dice-stage.is-late { opacity: 0; pointer-events: none; }
 .dice-stage.is-back { transition: opacity .6s ease; }
@@ -2495,7 +2496,7 @@ page { background: var(--cy-color-bg-page); }
 .fx-story__hd.is-dz .fx-story__t { visibility: hidden; } /* 上面那一条接着显示，同一个位置 */
 .fx-story__hd.is-pt { visibility: hidden; } /* 宠物模式用 .dice-bar 那一条，同一个位置，直接换，不叠着淡 */
 .dice-obj { right: 12px; top: 50%; width: 84px; height: 84px; margin-top: -42px; } /* ds-ok 网页 .nx__obj */
-.dice-bar { bottom: auto; z-index: 108; background: none; } /* ds-ok 宠物模式的顶栏,只有按钮接手指 */
+.dice-bar { bottom: auto; z-index: 108; background: none; pointer-events: none; } /* ds-ok 宠物模式的顶栏,只有按钮接手指 */
 .dice-bar .fx-story__acts { margin-left: auto; pointer-events: auto; }
 .chfull.dice-bar .compass__dial, .chfull.dice-bar .fx-story__act { background: var(--pop); }
 .chfull.dice-bar .fx-story__act { position: relative; border-radius: var(--r); }
@@ -2540,3 +2541,10 @@ page { background: var(--cy-color-bg-page); }
 /* 天气不断：封面淡掉、字先出来的这一段只把背景压暗，天气照样走；放开时压暗退掉 */
 .chfull.ch-cin.ch-lead .ch-cin__veil { opacity: .6; }
 .chfull.ch-lead.ch-cin--go .ch-cin__veil { opacity: 0; }
+/* ===== 按下去就有反应（utils/act.js） ===== */
+/* 等着时半圈挨着字转，前后边距加起来是零，按钮不变大；又点了晃一下。写法同 cy-btn 的 sk */
+.act-w { flex-shrink: 0; width: 28rpx; height: 14rpx; margin: 0 -36rpx 14rpx 8rpx; overflow: hidden; transform-origin: 50% 100%; animation: spin var(--cy-motion-spinner-cycle) linear infinite; }
+.act-w::before { content: ''; display: block; height: 28rpx; box-sizing: border-box; border: 4rpx solid currentColor; border-radius: 50%; }
+.act-no { transform: translateX(8rpx); }
+.play--reduced-motion .act-w { animation: none; }
+.play--reduced-motion .act-no { transform: none; }

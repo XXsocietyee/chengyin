@@ -25,6 +25,9 @@
 ## 返回
 业主定的：先回故事，再按才离开。页面左上角返回和手机返回键都先调 `this.selectComponent('run-pet-mode').back()`：返回 `true` 就是它自己收起、回故事了，页面别动；返回 `false` 才走离开那一套。玩着小游戏时按也是直接回故事。
 
+## 上面盖着面板
+`freeze(true)` 停在这一格（钟、地面、骰子、循环动画），`freeze(false)` 接着走；和切后台各算各的，两样都没了才走。
+
 ## 事件
 - `done {anchor, snack, end?}`：回到故事。`end` 为真是这一章走完了，故事翻到最后。
 - `act {type:'pet.play', payload:{play, win:true, stop}}`：玩成了，每站一次，输了不发。总控去调 `deed`，把回来的整份状态放进 `run`；`run.gifts` 里有了这一站就演。六秒没回来玩家能再点一次，这时会再发一遍，`deed` 重复发没事。
@@ -33,3 +36,16 @@
 - `feel {name}`：`press` `tick` `hit` `bad` `win` `arrive`（走到了、走完一章） `cheer`（小游戏赢了） `bounce` `crit`。
 
 `dice`、`d20` 用 dice 组那颗骰子，玩的时候多一块 WebGL 画布（一共两块），玩完就收；起不来就用画好的那张，照样能玩完。
+
+## 说点别的（默认关）
+- `data.chat` 给 `true` 才出现：问话那排最后多一格，点了换成输入框。总控自己从 `getApp().globalData.features.petNpcChat` 读，只认 `true`，页面不用给。
+- 发出去：`act {type:'pet.chat', payload:{id, text, pet, stop, v:1}}`。回话叫 `heard(id, {ok:true, line, ai:true})` 或 `heard(id, {ok:false, why})`；不叫也行，三秒到了它自己用现成的台词接上。
+- 返回键先叫 `chatFold()`：输入框开着就收起并回 `true`。`back()` 里已经带着。
+- `why` 只用来挑台词：`topic` 说不告诉，`unsafe` 说只管玩，`off` `limit` 说路上那几句，其余请他再说一遍。打的字像是心里难受的，一律用「我心里难受」那两句。
+
+## 站在场景图上
+- `run-ground` 带 `scene` 和 `dim=0.2`，图、影子、倒影都在它里面；这一屏只铺一层图的平均色，图露出来以前不黑。
+- 四套五色都站自己那张图，不借色，也没有老地面那条路。纸本默认色的图是深底，字和控件用浅的那一份（`ink.js` 的 `NIGHT`）。
+- 不叫 `road()`：走一截就 `gaze` 压近一点（从打开时的 0 到 1.2），它自己往前走几步再回来。
+- 摆件的影子由 `run-ground/pic.js` 的 `stand` 画：贴地一道最黑的、外面一圈软的、顺着主光倒下去一条。到站不再有彩色的圈。
+- 截图：`node tests/playrun/dg-scene/shot.js <输出目录> <清单.json>`。

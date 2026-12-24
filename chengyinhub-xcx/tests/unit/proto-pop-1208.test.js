@@ -271,7 +271,7 @@ test('r2 背包:顶上恒有三格(生命值 / 体力 / 幸运值);这条线没�
   const mixed = pb.statModel([{ key: 'luck', name: '运气', value: 3, max: 5 }], { hp: '心' })
   assert.deepEqual(mixed.map((r) => [r.key, r.name, r.value, !!r.off]), [['hp', '心', '—', true], ['stamina', '体力', '—', true], ['luck', '运气', 3, false]])
   assert.equal(pb.statModel([{ key: 'hp', value: 1 }]).length, 1, '不传 names 的旧调用不补格')
-  assert.match(read('pages/playkit/components/proto-bag/index.js'), /stats: statModel\(b\.valueRows, b\.names \|\| null\)/)
+  assert.match(read('pages/playkit/components/proto-bag/index.js'), /stats: this\._statArt\(statModel\(b\.valueRows, b\.names \|\| null\), lookClass\)/)
 })
 
 test('r2 导航弹层:没有烘好的平面图也出(只写站名和定位算得出的距离,不画图、不估);AU-B7 弹层开着时返回键先关这一层', () => {

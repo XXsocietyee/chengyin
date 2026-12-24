@@ -416,7 +416,24 @@ function cmd(nv, ov, ins) {
   }
 }
 
+/* 画布没画好以前摆着的那张卡(.wt):该不该摆 / 标题多大 / 小字分两行。字号、折行照 glass-deck.js 的 fitTitle、subLines;这里量不了字宽,按字数估 */
+function wait(on, state, focus) { return !!on && state === 'ready' && (!focus || focus === 'ready'); }
+function big(s) {
+  var w = 0, i, k, z = [34, 30, 26, 23];
+  s = '' + (s || '');
+  for (i = 0; i < s.length; i++) w += s.charCodeAt(i) > 8192 ? 1 : 0.56;
+  for (k = 1; k < 3; k++) for (i = 0; i < z.length; i++) if (w * z[i] <= 290 * k) return fx(z[i] * 577 / 330, 1);
+  return fx(23 * 577 / 330, 1);
+}
+function lines(sub) {
+  var s = '' + (sub || ''), k = s.indexOf(' · ');
+  return k < 0 ? [s] : [s.substring(0, k), s.substring(k + 3)];
+}
+
 module.exports = {
+  wait: wait,
+  big: big,
+  lines: lines,
   geom: geom,
   rubber: rubber,
   turn: turn,

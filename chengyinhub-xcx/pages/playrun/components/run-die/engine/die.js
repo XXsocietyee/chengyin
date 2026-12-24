@@ -96,6 +96,8 @@ function makeDie(S, o) {
       B.kick(k ? 1 : .35); W('lit', 1, 9); W('gold', t === c.crit ? 1 : 0); W('fill', k ? .9 : .45, 5); W('heat', k ? .34 : .12, 4); W('sm', k ? .7 : .28, 4);
     },
     heat(k) { ext = k == null ? null : clamp(k, 0, 1); },
+    /* 停着等服务器：一明一暗，0～1；null 收掉 */
+    breathe(k) { B.want('heat', k == null ? .12 : .1 + .36 * k, 6); },
     reset() { if (act) return; B.clear(); B.light(false); B.tint(null); B.tex(null); crit = false; ext = null; called = null; mode = 'rest'; },
     free() { if (off) return; off = true; act = null; turn = back = hint = null; fns.clear(); B.free(); }
   };
@@ -110,7 +112,7 @@ function makeDie(S, o) {
       const l = Math.hypot(...w); if (l > .01 && !S.reduced) B.q = qn(qm(qa(nrm(w), l * dt), B.q)); w = w.map(q => q * Math.exp(-dt * 2.4)); B.want('heat', .10 + .30 * Math.max(ext || 0, hot), 12); B.want('sm', .22 * Math.max(ext || 0, hot), 10);
     } else if (mode === '') B.want('heat', Math.max(ext || 0, S.reduced ? .12 : .10 + .05 * Math.sin(tm * 1.9)), 4);
     else if (mode === 'roll' && ext != null) B.want('heat', ext, 9);
-    near(dt, mode === 'roll' || mode === 'rest');
+    near(dt, mode === 'roll' && !S.reduced || mode === 'rest');   // 减弱动态不滚：点数来以前停在手里，还是手里那么大
     if (wn && lift && mode !== 'roll' && mode !== 'rest') B.want('dimN', wn);
     B.tick(dt);
   };
