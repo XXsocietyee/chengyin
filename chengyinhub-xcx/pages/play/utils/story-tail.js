@@ -25,6 +25,7 @@ const same = (now, d, k) => {
   if (row) return Number(row[1]) >= (now.chapterParas || []).length
   if (k === 'playKit') return !(d.playKit && d.playKit.kit) && !now.playKit.kit
   if (k === 'nextNode') return id(d.nextNode) === id(now.nextNode)
+  if (k === 'chapter' || k === 'allDone') return text(d[k]) === text(now[k])
   if (k === 'chapterRoute') return next.length >= was.length
   return k === 'chapterParas' && next.length >= was.length && was.every((p, i) => text(p) === text(next[i]))
 }
