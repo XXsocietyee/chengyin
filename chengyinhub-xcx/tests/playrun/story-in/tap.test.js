@@ -75,7 +75,7 @@ test('这几道关照样拦：没解锁、停用、还没轮到、队长没放�
 })
 test('本场已结束：不开', async (t) => { const w = await start(t); w.page.setData({ 'lead.ended': true }); w.page.openSheet(w.node(1)); await sleep(40); assert.equal(w.cards, 0); assert.equal(w.page.data.advancedPlay.show, false); assert.ok(w.toasts.includes('本场已结束')) })
 test('通用局：先开始任务，成功了接着开题；要先选花费的去背包', async (t) => {
-  const w = await start(t), p = w.page, sent = []; p._hasGenericProofFlow = () => true
+  const w = await start(t), p = w.page, sent = []; p._hasGenericProofFlow = () => true; p._bagAgain = () => {}   // 假的任务行只写在画面数据里，背包跟着这一局重排会把它盖掉；真的行在主题背包那份里
   const row = (x) => p.setData({ 'themeBag.actionRows': [Object.assign({ kind: 'QUEST', nodeId: 9001, operation: 'QUEST_START', enabled: true, key: 'k', costOptions: [], frozenIndex: -1 }, x)] })
   p._themeGameplayCommand = (c) => { sent.push(c.operation); p.setData({ 'themeBag.actionRows': [] }); return Promise.resolve(true) }
   row({ costOptions: [1, 2] }); w.end(); await w.until(() => p.data.themeBackpackOpen, '背包'); assert.equal(p.data.advancedPlay.show, false); assert.equal(w.cards, 0); p.setData({ themeBackpackOpen: false })

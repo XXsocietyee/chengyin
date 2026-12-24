@@ -83,6 +83,12 @@ function methods(req) {
   _quizAppeal(node) {
     const id = str(node.nodeId), v = this.data.guardAppealView, g = this.data.arrivalGuard || {}
     if (v && v.state === 'FOUND' && v.result && v.result.canReverify && str((v.reference || {}).nodeId) === id) { this.reverifyGuardArrival(); return true }
+    if (!g.appealable && str(g.nodeId) === id) {   // 作者批准的替代站，原来写在站点卡上的「改去」。关掉弹窗算「我已到达」：再核一次，不会替玩家换站
+      const to = (g.fallbacks || []).find((r) => { const n = (this.data.nodes || []).find((x) => str(x.nodeId) === str(r.nodeId)); return n && !n.done })
+      if (!to) return false
+      cyModal.show({ title: '本次到达未记录', content: g.message || '', confirmText: '改去「' + to.name + '」', cancelText: '我已到达', success: (r) => { if (this._playDisposed) return; if (r && r.confirm) this.openArrivalFallback({ currentTarget: { dataset: { nodeid: to.nodeId } } }); else this._quizGo(node) } })
+      return true
+    }
     if (!g.appealable || str(g.nodeId) !== id || v && v.command) return false
     cyModal.show({ title: '本次到达未记录', content: g.message || '', confirmText: '我已到达', cancelText: '申诉', success: (r) => { if (this._playDisposed) return; if (r && r.confirm) this._quizGo(node); else this.appealArrivalFromSheet() } })
     return true
