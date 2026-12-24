@@ -5,7 +5,7 @@
 //   playKit.quiz  'on' 新题面接着 | 'wait' 先不出（取分包、等玩家读完、等骰子那一场演完）| 空 = 现有面板
 //   quiz          { show 页面根上那一个开着, lock 正文不让滚, veil 正文收起（ms 毫秒淡掉，第 lo 到 hi 段一下子收）, fold 正往回收, kept 收回去过、外壳留着, data 给外壳的 }
 const { TYPE_OF, pickPlayKit } = require('./playkit-view.js')
-const { mineMap } = require('./story-continuous.js')
+const { mineMap, saidParas } = require('./story-continuous.js')
 const { doneStopCard } = require('./flow-walk.js')
 const storyResume = require('./story-resume.js')
 const cyModal = require('../../../utils/modal.js')
@@ -217,7 +217,7 @@ function methods(req) {
     this._kitStartFull = ''
     const ready = this.data.playKit.readyForBase
     this._quizDrop()
-    if (ready) this._quizRest(); else this.setData({ 'playKit.quiz': '' })
+    if (ready) this._quizRest(); else this.setData((this.data.dice || {}).on && !this.data.playKit.card ? { 'playKit.quiz': '', 'playKit.show': false } : { 'playKit.quiz': '' })   // 一次写完：分两次写，中间那一下顶栏会按整屏玩法排，按钮跳到左边
   },
   _quizRest() {
     const key = this._quizKey(this.data.playKit.kit)
@@ -232,7 +232,7 @@ function methods(req) {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
+  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
 
   /** 掷骰主题的新题面开着：断网、没交上都由它自己说 */
   _quizMine() { return !!(this.data.dice || {}).on && this._quizOn() },
@@ -251,7 +251,11 @@ function methods(req) {
   /* 下面几个分包到了就换成真的：没开过新题面，也就没有要接的 */
   _quizFail() {},
   _quizTail() { return false },
-  _quizParas() {},
+  /** 完成卡后面接着那一站的回复。这一次进来答的在内存里，退出过的从手机里取；读不到就不显示 */
+  _quizParas(nodeId, story, add) {
+    if (!(this.data.dice || {}).on) return
+    saidParas((this._quizSaid || {})[str(nodeId)] || (this._mineFor && this._mineFor(nodeId) || {}).said, story, add)
+  },
   _quizNodes(nodes) { return nodes },
   _quizPin() { return false },
   _quizFold() { return false },

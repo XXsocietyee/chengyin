@@ -60,7 +60,7 @@ Component({
       const st = stage(canvas, { w: a.w, h: H, dpr: a.dpr || 2 });
       const font = fontOf(palette(look, pal, dice));
       const tool = (st.make2d(1, 1) || st).ctx;
-      const L = layout({ columns: q.columns, rows: q.rows, rules: q.rules, W: a.w, top: a.top, bottom: a.bottom, measure: (t, z, b) => pen.width(tool, t, font(z, b)) });
+      const L = layout({ columns: q.columns, rows: q.rows, rules: q.rules, dice, W: a.w, top: a.top, bottom: a.bottom, measure: (t, z, b) => pen.width(tool, t, font(z, b)) });
       this.st = st;
       this.y0 = y0;
       this.L = L;

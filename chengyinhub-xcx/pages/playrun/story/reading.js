@@ -1,5 +1,6 @@
 'use strict'
 // 开了掷骰的主题读故事时多出来的那几件：支线那句飞回正文。分包到了就混进故事页（dice-run.js _diceGot），没开掷骰的不取、不混。
+const { pad } = require('../components/q-story/engine/model.js')
 const SIDE_TOP = 156      // 做完回来，这一块停在离顶多少（网页 kit/core.js done）
 const SIDE_AT = 520 / 844  // 打开时，它前面那几行的底边放在哪
 const PAD = 12            // 成品图里第一行字上面空着的（q-story/index.js over）
@@ -179,7 +180,7 @@ const methods = {
     c.where().then((r) => {
       if (this._playDisposed) return
       if (!r) { if (!(again > 4)) setTimeout(() => this._sideHome(said, cb, (again || 0) + 1), 120); return }   // 服务器那份还没铺进来
-      const give = (dy) => cb({ x: r.x - (W < 350 ? 20 : 28), y: r.y - dy - PAD, w: W })
+      const give = (dy) => cb({ x: r.x - pad(W).l, y: r.y - dy - PAD, w: W })
       const far = r.top - Math.max(SIDE_TOP, ((this.data.chrome || {}).contentTop || 0) + 24)
       this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]

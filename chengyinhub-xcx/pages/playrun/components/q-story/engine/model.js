@@ -12,9 +12,12 @@ const HOLD = 0.42;      // 等结果时，写完以后的动作停在这一刻
 
 const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
+/** 版心：左右各空多少。开了掷骰的左边空 44：安卓从屏边往右划就是返回，字从 28 起手会被抢走。没开的照旧 */
+const pad = (w, dice) => { const r = w < 350 ? 24 : 28; return { l: dice === false ? r : 44, r }; };
+
 function Model(o) {
-  const LX = o.W < 350 ? 24 : 28;
-  const TW = o.W - LX * 2;
+  const LX = pad(o.W, o.dice).l;
+  const TW = o.W - LX - pad(o.W, o.dice).r;
   const TOP = o.top;
   const BOT = o.bottom;
   const mat = o.look;
@@ -458,4 +461,4 @@ function Model(o) {
   };
 }
 
-module.exports = { Model, lines };
+module.exports = { Model, pad, lines };

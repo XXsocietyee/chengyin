@@ -4,12 +4,14 @@
 const { current: petNow } = require('../../../utils/pet-choice.js')
 const { createStepCheck } = require('../core/step-check.js')
 const { edges, pad } = require('./page-edges.js')
+const { pad: page } = require('../components/q-story/engine/model.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
 const CALM = 4, LOOKS_MAX = 40   // 新铺的那一行进场时从 .95 放大到 1：连着四次量到一样才算站稳，最多量两秒
 const AIM = 520, AIM_DICE = 652   // 这一站最后一行的底停在哪（按 844 高算）。开着掷骰的照网页真停下的地方：正文到这一站就完了，滚到底是 652
 const OPEN_MS = 60        // 开着掷骰的，决定开题到量字之间等的，网页 run.js go()
+const WATCH_MS = 250      // 落点量稳以后，隔这么久再看一眼
 const LEAD_MS = 250, LEADS = 24, LEAD_CALM = 3   // 往下带：每隔这么久量一次，最多几次；连着几次都露全了就收手
 const DOT = 12                // 行首小记号的宽，网页 echo.css .ec-m
 const FOLD_MS = 900           // 外壳没说收完，最多等这么久
@@ -227,6 +229,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     }
     this.setData({ 'quiz.show': false, 'quiz.veil': false, 'quiz.lock': false, 'quiz.lo': 1, 'quiz.hi': 0, 'quiz.ms': 0 })   // 故事一下子就在底下，不淡入
     if (this._landGo) this._landGo()
+    this._quizLand(q, landed)
     clearTimeout(this._quizF)
     this._quizF = setTimeout(() => {
       if (this._quizNow === q && q.more && this._quizOn()) { this._quizDrop(); this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain() } else if (!this.data.quiz.show && this.data.quiz.data && (!this._quizNow || this._quizNow === q)) this.setData({ 'quiz.data': null })
@@ -249,8 +252,9 @@ function methods({ passed, lookOf, mineMap, req }) {
   /* ---------- 弹回去：玩家读回复的时候，故事已经在底下摆成做完的样子 ---------- */
   _quizKeep(q, text) {
     const tail = q.tail || {}, cls = this.data.lookClass, was = mineMap(this._runSessionScope())[q.nodeId] || {}, hurt = q.slip || q.kit.attempts || q.hints.length
-    if (this.data.dice.on) this._noteMine(q.nodeId, Object.assign({}, was, q.mine, { echo: { look: lookOf(cls), pal: palOf(cls), misses: hurt ? null : 0, clean: !hurt || null } }))
-    this._quizSaid = Object.assign({}, this._quizSaid, { [q.nodeId]: { lines: [this._quizWrote(q) ? '' : str(text), str(tail.text)], images: tail.images || [], remember: tail.remember || str(q.kit.remember) } })
+    const said = { lines: [this._quizWrote(q) ? '' : str(text), str(tail.text)], images: tail.images || [], remember: tail.remember || str(q.kit.remember) }
+    this._quizSaid = Object.assign({}, this._quizSaid, { [q.nodeId]: said })
+    if (this.data.dice.on) this._noteMine(q.nodeId, Object.assign({}, was, q.mine, { echo: { look: lookOf(cls), pal: palOf(cls), misses: hurt ? null : 0, clean: !hurt || null }, said }))
   },
   /** 外壳开始读回复、这一站也真的过了：故事先摆成做完的样子，滚到位，量出小记号在哪，告诉外壳 */
   _quizLay(q) {
@@ -286,7 +290,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     const end = (r) => this._quizRects([], (box) => cb(box, r, h * 276 / 844))
     if (l && !this.data.dice.on) { this._quizTick(l.id, end); return }
     if (!c || !c.spot) { cb(null, null, 0); return }
-    if (l.ink) { c.where().then((r) => { const w = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowWidth || 375; end(r && { left: 0, top: r.top, width: w, height: 0, drawn: r.drawn, fly: { x: r.x - (w < 350 ? 24 : 28), y: r.y - 12, w, whole: true } }) }); return }   // 成品图整屏宽，字从 28（窄屏 24）起、上面空 12，和 q-story 的版心一样
+    if (l.ink) { c.where().then((r) => { const w = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowWidth || 375; end(r && { left: 0, top: r.top, width: w, height: 0, drawn: r.drawn, fly: { x: r.x - page(w).l, y: r.y - 12, w, whole: true } }) }); return }   // 成品图整屏宽，字从 q-story 的版心起、上面空 12
     c.spot(end)
   },
   /** 那一站完成卡上的勾在哪 */
@@ -303,13 +307,32 @@ function methods({ passed, lookOf, mineMap, req }) {
       const again = () => { if (left > 0) setTimeout(() => this._quizSpot(q, left - 1), TRY_MS) }
       if (!box || !box.node || !r) { again(); return }
       const to = Math.max(0, Math.round(box.scrollTop + r.top - want)), far = Math.abs(to - box.scrollTop) > 1
-      if (far && q.went !== to && left > 0) { q.went = to; box.node.scrollTo({ top: to, animated: false }); again(); return }
+      if (far && (q.went !== to || Math.abs(box.scrollTop - q.sat) > 1) && left > 0) { q.went = to; q.sat = box.scrollTop; box.node.scrollTo({ top: to, animated: false }); again(); return }
       Object.assign(this._quizLaid, { top: r.top, scroll: box.scrollTop })
       const at = q.read.at, x = r.fly ? r.fly.x : r.left + r.width / 2, y = r.fly ? r.fly.y : r.top + r.height / 2, was = q.spot, off = was ? Math.max(Math.abs(x - was.x), Math.abs(y - was.y)) : 9
       if (at && at.w > 0 && off > 0.1) { q.spot = { x, y }; const w = this.data.dice.on ? DOT : r.width; this._quizSync({ home: r.fly || { x: x - w / 2, y: y - w * at.h / at.w / 2, w } }) }
       q.calm = off > 0.1 || r.fly && !r.drawn ? 1 : q.calm + 1; q.looks = (q.looks || 0) + 1
+      q.sat = box.scrollTop
       if (q.calm < CALM && q.looks < LOOKS_MAX) setTimeout(() => this._quizSpot(q, left), TRY_MS)
+      else if (this.data.dice.on) { clearTimeout(this._quizV); this._quizV = setTimeout(() => this._quizSpot(q, TRIES), WATCH_MS) }   // 量稳了也接着看：读回复的时候整章又铺一遍、滚走了，要重新对上
     })
+  },
+  /** 章正往下落：告诉外壳的落点不会再变，这时故事要是挪了，就把故事挪回来，让这一站自己那一行正好在章底下。手指碰过就不挪 */
+  _quizLand(q, from) {
+    const spot = q.spot
+    if (!spot || !this._quizLaid || !this.data.dice.on) return
+    const look = () => {
+      if (this._playDisposed || Date.now() >= this._quizFly || !this._quizLaid || this._quizLaid.id !== q.nodeId || this._dice && this._dice.touched() > from) return
+      this._quizHome((box, r) => {
+        if (Date.now() >= this._quizFly + TRY_MS) return
+        if (box && box.node && r) {
+          const by = (r.fly ? r.fly.y : r.top + r.height / 2) - spot.y
+          if (Math.abs(by) > 1) box.node.scrollTo({ top: Math.max(0, Math.round(box.scrollTop + by)), animated: false })
+        }
+        setTimeout(look, TRY_MS)
+      })
+    }
+    look()
   },
   /** 服务器回来、整章又铺了一遍：玩家没动过就还停在原来那个位置。true = 这一站归这里管，不再往下带 */
   _quizPin() {
@@ -392,6 +415,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     const s = this._quizSaid[last.nodeId]                     // 回执比「继续」还晚：补在那一站后面
     if (!this.data.dice.on) { if (s.lines.indexOf(str(v.text)) >= 0) v.text = ''; return !v.text && !(v.images || []).length && !v.remember }   // 没开掷骰的主题照旧弹那一屏，题里读过的那句不再说
     s.lines.push(str(v.text)); s.images = (v.images || []).slice(0, 3); s.remember = str(v.remember) || s.remember
+    this._noteMine(last.nodeId, Object.assign({}, mineMap(this._runSessionScope())[last.nodeId], { said: s }))
     if (this.data.chapterFull) this.openChapterFull()
     return true
   },
@@ -409,15 +433,6 @@ function methods({ passed, lookOf, mineMap, req }) {
     if (kit.type !== 'hangman') return kit
     const of = {}; ((raw.hangman || {}).slots || []).forEach((s, i) => { if (s && s.kind === 'BLANK' && s.stub) of[s.i == null ? i : s.i] = s.stub })
     return Object.keys(of).length ? Object.assign({}, kit, { slots: (kit.slots || []).map((s) => (s.kind === 'BLANK' && of[s.i] ? Object.assign({}, s, { stub: of[s.i] }) : s)) }) : kit
-  },
-  /** 完成卡后面接着：回复 → 作者的图 → 会记住。已经在这一站手记里的那句不重复 */
-  _quizParas(nodeId, story, add) {
-    const s = (this._quizSaid || {})[str(nodeId)]
-    if (!s || !this.data.dice.on) return
-    const seen = str(story).split(/\n+/).map((x) => x.trim())
-    s.lines.forEach((t) => t.split(/\n+/).forEach((x) => { const l = x.trim(); if (l && seen.indexOf(l) < 0) { seen.push(l); add({ kind: 'text', text: l }) } }))
-    s.images.forEach((url) => add({ kind: 'image', text: '', url, altText: '' }))
-    if (s.remember && seen.indexOf(s.remember) < 0) add({ kind: 'text', text: s.remember })
   },
 
   /* ---------- 提示：按现有阶梯看下一条，不弹面板 ---------- */

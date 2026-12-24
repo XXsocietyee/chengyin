@@ -47,6 +47,7 @@ function chapterItems(card, nodes, vars, mine, bk) {
       const n = list.find((x) => sameId(x.nodeId, b.nodeId))
       if (!n || !n.done) break
       items.push(doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
+      if (bk) saidParas(((mine || {})[String(n.nodeId)] || {}).said, n.story, (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '' }) })
       if (n.story) text(n.story)
     } else if (b.type === 'text' || b.type === 'line') text(b.content, b.who ? String(b.who) : '', b.key)
     else if (b.type === 'reveal' || b.type === 'voice') text(b.content, String(b.who || ''))
@@ -119,15 +120,24 @@ function noteRead(scope, chapterId, i) {
   storyResume.patch(scope, { readMax: all })
 }
 
+/** 答完那一站留在故事里的话：回复 → 作者的图 → 会记住。s = { lines, images, remember }，手记里已经有的不重复 */
+function saidParas(s, story, add) {
+  if (!s) return
+  const seen = String(story || '').split(/\n+/).map((x) => x.trim()), put = (x) => { const l = String(x || '').trim(); if (l && seen.indexOf(l) < 0) { seen.push(l); add({ kind: 'text', text: l }) } }
+  const list = (v) => (Array.isArray(v) ? v : [])
+  list(s.lines).forEach((t) => String(t || '').split(/\n+/).forEach(put))
+  list(s.images).forEach((url) => add({ kind: 'image', text: '', url, altText: '' }))
+  put(s.remember)
+}
 /** 玩家自己的答案(本机,提交那一刻记;同局同站一份,后一次覆盖前一次)。服务端只回揭晓的答案,换设备就只显示那一句。 */
 function mineMap(scope) { const m = storyResume.read(scope).mine; return m && typeof m === 'object' ? m : {} }
 function noteMine(scope, nodeId, v) {
   const t = String((v && v.t) || '').trim().slice(0, 120)
-  const img = String((v && v.img) || ''), echo = v && v.echo   // echo 新题面做完的：这一行只留小记号和答案
+  const img = String((v && v.img) || ''), echo = v && v.echo, said = echo && v.said   // echo 新题面做完的：这一行只留小记号和答案；said 那一站答完的回复（服务器做完就不再给，存手机里，跟着这一局）
   if (nodeId == null || nodeId === '' || (!t && !img && !echo)) return
   const all = Object.assign({}, mineMap(scope))
   delete all[String(nodeId)]
-  all[String(nodeId)] = Object.assign(img ? { t, img } : { t }, echo ? { echo } : null)
+  all[String(nodeId)] = Object.assign(img ? { t, img } : { t }, echo ? { echo } : null, said ? { said } : null)
   const keys = Object.keys(all)
   if (keys.length > 200) keys.slice(0, keys.length - 200).forEach((k) => { delete all[k] })
   storyResume.patch(scope, { mine: all })
@@ -243,4 +253,4 @@ const methods = {
   },
 }
 
-module.exports = { mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, hasUnfinishedStop, landTop, chapterStarted, seen, markSeen, readMax, noteRead, methods }
+module.exports = { saidParas, mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, hasUnfinishedStop, landTop, chapterStarted, seen, markSeen, readMax, noteRead, methods }
