@@ -12,7 +12,7 @@ const keyOf = (p) => [p.data.topicId, (p._routeState || {}).sessionId, p.data.di
 function into(p) {
   if (page === p) return;
   left(page);
-  page = p; key = '';
+  page = p; key = ''; p._quizSound = module.exports;   // 故事页拿它送名字、收尾；没有就是没声音
   host = { on: () => p.data.themeBgmOn !== false, look: () => p.data.dice.look, soft: () => !!(p._storyNarration && p._storyNarration.playing()) };
   const flip = p.toggleSound;
   if (flip && !flip.sound) {   // 关「音频」那一下，正在响的也停
@@ -25,7 +25,7 @@ function into(p) {
 function left(p) {
   if (!p || page !== p) return;
   sound.free(host);
-  page = host = null;
+  p._quizSound = page = host = null;
 }
 
 function hear(e) {

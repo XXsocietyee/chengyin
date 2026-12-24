@@ -404,7 +404,7 @@ function methods(req, tools) {
     this._applyRunPanels(run, k.panelRun)
   },
   _diceFree() {
-    if (this._diceKit) this._diceKit.quizSound.left(this)
+    if (this._quizSound) this._quizSound.left(this)
     this._diceLeft(); if (this._diceHomeT) clearTimeout(this._diceHomeT)
     this._goEnd(); this._seatOff()
     tap.drop(this)
