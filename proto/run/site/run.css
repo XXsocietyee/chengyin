@@ -437,6 +437,10 @@ body.tw{background:#101012}
 /* 飞进去 · 末世：穿过风沙 */
 /* 飞进去 · 城市：顺楼而上 */
 .flc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* 卷进去 · 星尘：黑洞。规矩见 ENTER.md */
+/* 卷进去 · 纸本：立体贺卡。规矩见 ENTER.md */
+/* 卷进去 · 末世：这一页就是一张纸。规矩见 ENTER.md */
+/* 卷进去 · 城市：一道门。规矩见 ENTER.md */
 #ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
 #ph.jn-hd.by-bad.by-in:has(.jn-spell) .scr>.pt{transform:none;transition:transform .5s cubic-bezier(.3,.9,.4,1)}
 #ph.jn-hd.by-bad:has(.jn-spell) .pt__bub{right:132px;bottom:44px;max-width:210px;scale:2.27;transform-origin:100% 100%}
