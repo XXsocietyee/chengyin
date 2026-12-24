@@ -62,7 +62,7 @@ gl_FragColor=vec4(clamp(c,0.,1.),1.)*A;}`;
     const a = q.a || 0, up = q.up == null ? o.up : q.up, pe = q.peel || 0, len = up + pe * (o.far + 4), am = q.am == null ? 2.35 - pe * 1.0 : q.am; g.uniform4f(u.K, o.dir[0], o.dir[1], o.far - len, 1.25 + len * .12 + pe * 5); g.uniform3f(u.O, 0, 0, Math.max(.001, am * (1 - a) + (o.kind === 'photo' ? 0 : .22) * a)); g.uniform1f(u.bow, o.kind === 'photo' ? .25 : .12); g.uniform2f(u.tl, q.tx || 0, q.ty || 0); g.uniform1f(u.mat, o.kind === 'photo' ? .55 : 1);
     g.disable(g.DEPTH_TEST); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); const all = () => g.drawElements(g.TRIANGLES, G.n, g.UNSIGNED_SHORT, 0);
     /* 影子：灯是一块面，不是一个点。换着方向投好几遍叠起来，贴着纸的地方紧，翘起的地方软 */
-    if (!q.bare) { const z = (q.z || 0) + .16, L = DESK.L, n = 28, dk = .5 / (1 + z / 14); g.uniform2f(u.rg, -1, 9); for (let i = 0; i < n; i++) { const t = i * 2.39996, r = Math.sqrt((i + .5) / n) * .62; g.uniform3f(u.J, -L[0] / L[2] * .8 + r * Math.cos(t), L[1] / L[2] * .8 + r * Math.sin(t), z); g.uniform3f(u.sh, dk * 1.5 / n, 0, 0); all(); } }
+    if (!q.bare) { const z = (q.z || 0) + .16, L = DESK.L, n = q.lite ? 5 : 28 /* 拿在手里放大时每帧都要画，底下又暗，少叠几遍看不出来 */, dk = .5 / (1 + z / 14); g.uniform2f(u.rg, -1, 9); for (let i = 0; i < n; i++) { const t = i * 2.39996, r = Math.sqrt((i + .5) / n) * .62; g.uniform3f(u.J, -L[0] / L[2] * .8 + r * Math.cos(t), L[1] / L[2] * .8 + r * Math.sin(t), z); g.uniform3f(u.sh, dk * 1.5 / n, 0, 0); all(); } }
     g.uniform3f(u.J, 0, 0, 0); g.uniform3f(u.sh, 0, 0, 0); for (const [f, t] of [[-1, 1e-5], [1e-5, 1.5], [1.5, 9]]) { g.uniform2f(u.rg, f, t); all(); } g.disable(g.BLEND); }
   const K = {G, draw, flat() {}, get c() { gl(); return G.c; }, soft: true};
   const rad = v => (v || 0) * Math.PI / 180;
