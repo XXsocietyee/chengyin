@@ -1,10 +1,10 @@
-/* 地上立着的立体字：木头人的一二三、数秒和比大小的数。照原型 play3d.js 的 block()：有厚度，弹着立起来，倒下去躺在地上，淡掉再收。
+/* 地上立着的立体字：木头人的一二三、数秒和比大小的数。照原型 play3d.js 的 block()：有厚度，一下立起来，倒下去躺在地上，淡掉再收。
    const W = createWords(make);
    W.sync([{id, text, d, x, u, on, down, hv, v}], {look, walk, dt, still, puff})   每帧给一遍眼下该立着的；不在里面的自己倒下去
      quick 一局完了：立着的全倒下，0.7 秒收干净
      d、x 离镜头多远、左右；u 字多高（原型的 unit）；on 亮起来那种颜色；down 倒；hv 立起来时蹦多高；v 倒得多快
    W.items(cam, k) → run-ground 的 things，自己会画（draw）；k 是画布一点有几个像素，斜着的那几条要对齐像素，边才是直的、接缝才看不见    W.clear() 全收掉 */
-const LENS = require('../run-ground/lens.js'), PX = 112, PAD = 16, HALF = Math.PI / 2, STAY = 4200, GONE = 5200, WIPE = 700, EDGE = [76.5, 40.8];   // EDGE：左上那道边亮多少、右下暗多少，照原型的 .30 / .16
+const LENS = require('../run-ground/lens.js'), { calm } = require('../run-pet/body.js'), PX = 112, PAD = 16, HALF = Math.PI / 2, STAY = 4200, GONE = 5200, WIPE = 700, EDGE = [76.5, 40.8];   // EDGE：左上那道边亮多少、右下暗多少，照原型的 .30 / .16
 /* face 正面 side 侧面 back 背面，acc 那两样是亮起来的；gd 躺久了褪成的颜色；so 影子，ref 倒影，cap 雪 */
 const C = {
   paper: { face: '#2a1d12', side: '#8d6c45', back: '#c3a678', acc: '#ae3826', accS: '#611c12', gd: '#dece9f', sh: '#4a3110', so: .34, fat: .035, font: '400 $px CyWenKai,"Kaiti SC","STKaiti","Songti SC",serif' },
@@ -53,12 +53,12 @@ function createWords(make) {
   }
   function move(b, dt, o) {
     const old = b.down != null ? clock - b.down : 0;
-    if (look === 'stardust') { const k = o.still ? 1 : clamp((clock - b.born) / 420, 0, 1), g = b.down != null ? clamp(old / 420, 0, 1) : 0; b.a = HALF - g * .5; b.op = k * k * (1 - g); b.y = 1 + (o.still ? 0 : Math.sin(clock / 900 + b.s) * .25) - (1 - k) * 5 - g * g * 9; if (g >= 1) b.dead = 1; }
+    if (look === 'stardust') { const k = o.still ? 1 : clamp((clock - b.born) / 420, 0, 1), g = b.down != null ? clamp(old / 420, 0, 1) : 0; b.a = HALF - g * .5; b.op = k * k * (1 - g); b.y = 1 - (1 - k) * 5 - g * g * 9; if (g >= 1) b.dead = 1; }
     else {
       b.op = old > STAY ? clamp(1 - (old - STAY) / 900, 0, 1) : 1; b.y = 0;
       if (o.still) b.a = b.down != null ? 0 : HALF;
-      else if (b.down != null) { b.av -= (26 * Math.cos(b.a) + 5) * dt; b.a += b.av * dt; if (b.a < 0) { b.a = 0; if (b.av < -2.2) { if (o.puff) o.puff(b.s - walk, b.x); b.av *= -.22; } else b.av = 0; } }
-      else { b.av += ((HALF - b.a) * 90 - b.av * 11) * dt; b.a = clamp(b.a + b.av * dt, 0, 2); }
+      else if (b.down != null) { b.av -= (26 * Math.cos(b.a) + 5) * dt; b.a += b.av * dt; if (b.a < 0) { b.a = 0; if (b.av < -2.2 && o.puff) o.puff(b.s - walk, b.x); b.av = 0; } }
+      else { [b.a, b.av] = calm(b.a, b.av, dt, HALF); if (Math.abs(b.a - HALF) < .002 && Math.abs(b.av) < .03) { b.a = HALF; b.av = 0; } }
     }
     const q = b.quick != null ? clock - b.quick : 0; if (q) { b.op *= clamp(1 - (q - 250) / 450, 0, 1); if (q > WIPE) b.dead = 1; } b.tone += (b.on - b.tone) * (o.still ? 1 : 1 - Math.exp(-dt * 14));
     b.hv -= 34 * dt; b.hop = o.still ? 0 : Math.max(0, b.hop + b.hv * dt); if (!b.hop) b.hv = Math.max(0, b.hv);

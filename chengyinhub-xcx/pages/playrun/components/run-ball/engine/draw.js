@@ -85,11 +85,11 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
 
   function slot(c, q, v) {
     const S = shape(q.k), a = q.size / 24; let m = 1
-    if (v.pop != null && v.pop < 340) { const t = easeOut(v.pop / 340); m = t < 0.6 ? 2 - 1.15 * t / 0.6 : 0.85 + 0.15 * (t - 0.6) / 0.4 }
+    if (v.pop != null && v.pop < 340) { const t = easeOut(v.pop / 340); m = 2 - t }
     c.save(); c.translate(q.x, q.y + (S.mid - 12) * a); c.scale(a * m, a * m); c.translate(-12, -S.mid)
     const rim = skin.rim[q.k]; c.globalAlpha = v.on ? 1 : 0.86; c.strokeStyle = v.on ? rim || col[q.k].c : skin.ink; c.fillStyle = col[q.k].c; c.lineWidth = 1.5; c.lineJoin = 'round'; S.trace(c); if (v.on) c.fill(); c.stroke(); c.restore()
   }
-  /** V = {T, b, trail, rings, now, off:[x,y] 球场挪了多少, slots:[{on,pop}], call: 球在等人点} */
+  /** V = {T, b, trail, rings, now, off:[x,y] 球场挪了多少, slots:[{on,pop}], call: 球在等人点, wait: 交上去多久了还没回} */
   return function draw(V) {
     const c = ctx, off = V.off || [0, 0]
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, lay.canvas.pw, lay.canvas.ph)
@@ -109,9 +109,10 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
     if (V.trail.length > 1) { c.save(); TRAIL[L](c, V.trail, skin.ink, px); c.restore() }
     V.rings.forEach((r) => { c.save(); c.globalAlpha = (1 - r.t) * 0.7 * Math.min(1, 0.4 + r.v); c.strokeStyle = skin.ink; c.lineWidth = 2.4 * (1 - r.t); c.beginPath(); c.arc(r.x, r.y, 8 + (22 + 46 * r.v) * ez(r.t), 0, TAU); c.stroke(); c.restore() })
     const b = V.b, v = Math.hypot(b.vx, b.vy), st = Math.min(0.22, v / 6500)
-    if (V.call != null) { const t = (V.call / 1300) % 1; c.save(); c.globalAlpha = (1 - t) * 0.8; c.strokeStyle = skin.ink; c.lineWidth = 2.4; c.beginPath(); c.arc(b.x, b.y, 30 + 34 * ez(t), 0, TAU); c.stroke(); c.restore() }
+    if (V.call != null) { const t = V.call < 2600 ? (V.call / 1300) % 1 : 0.4; c.save(); c.globalAlpha = (1 - t) * 0.8; c.strokeStyle = skin.ink; c.lineWidth = 2.4; c.beginPath(); c.arc(b.x, b.y, 30 + 34 * ez(t), 0, TAU); c.stroke(); c.restore() }
     c.save(); c.translate(b.x, b.y); if (V.call != null) c.scale(1.7, 1.7); if (V.size < 1) c.scale(Math.max(0.001, V.size), Math.max(0.001, V.size))
     if (b.sq > 0.02) { c.rotate(b.sa); c.scale(1 - b.sq, 1 + b.sq * 0.7); c.rotate(-b.sa) } else if (st > 0.03) { const a = Math.atan2(b.vy, b.vx); c.rotate(a); c.scale(1 + st, 1 - st * 0.7); c.rotate(-a) }
+    if (V.wait > 600) c.globalAlpha = 1 - 0.15 * (1 - Math.cos((V.wait - 600) / 2400 * TAU))   // 等久了只慢慢明暗
     c.rotate(b.r); if (ball) c.drawImage(ball, -z / 2, -z / 2, z, z); else face(c, L, R, skin.ink, marks, px); c.restore()
   }
 }
