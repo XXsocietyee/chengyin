@@ -127,6 +127,7 @@ exports.states = (STATES, z) => {
       await m.adv(2600, 32); if (await m.ev(() => window.M7N.self.data.chapterGate.show)) { rows.push({ name: '章门', ...(await tree()) }); await m.tap('.cf__go'); await m.until('!d.chapterGate.show', '翻开这一章'); await m.adv(1200, 32) }
       await m.adv(3000, 64); await still('1故事')
       if (await PH() !== 'play') await m.ev((n) => { const p = window.M7N.self; if (p._autoInlined) delete p._autoInlined[n]; if (p._quizDid) delete p._quizDid[n]; p._autoInline(n) }, id); await waitPh(['play'], '题没打开'); await m.adv(2600, 32)
+      if (process.env.REST) { await m.adv(3000, 32); await still('2题面'); save(); return }   // 等第一次示范演完再拍，量选项
       await still('2题面')
       if (kind !== 'story') {
         await answer(false); await m.adv(2500, 32); rows.push({ name: '错0', ph: await PH(), ...(await tree()) }); await still('3错'); await waitPh(['play'], '错了以后回不到能答')

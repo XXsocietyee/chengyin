@@ -5,7 +5,7 @@ const D0 = 46, M = 12;   // 罗盘直径；图四边多留的一圈（撕边、�
 const RAD = { stardust: 26, survival: 9, cyber: 14, paper: 3 };
 /* 玩法卡那一套颜色 [底, 字, 按钮, 按钮字]，同 pages/play/flow.wxss 的 --gk-card / ink / hi / on */
 const GK = {
-  paper: { default: ['#EFE6CF', '#2B241C', '#A3301F', '#FFF8EC'], red: ['#F6F0E2', '#2A2420', '#B02C24', '#FFF8EC'], yellow: ['#EAD8B2', '#2E2416', '#8A2B1C', '#FFF8EC'], blue: ['#BC9A70', '#2A1E12', '#8E2A1E', '#FFF8EC'], white: ['#F8F5EE', '#1F1C18', '#B0302A', '#FFF8EC'] },
+  paper: { default: ['#EFE6CF', '#2B241C', '#A3301F', '#FFF8EC'], red: ['#F6F0E2', '#2A2420', '#B02C24', '#FFF8EC'], yellow: ['#EAD8B2', '#2E2416', '#8A2B1C', '#FFF8EC'], blue: ['#BC9A70', '#23190F', '#8E2A1E', '#FFF8EC'], white: ['#F8F5EE', '#1F1C18', '#B0302A', '#FFF8EC'] },
   cyber: { default: ['#0D1C36', '#ECEBE4', '#F3E600', '#0B0B0F'], red: ['#1B274C', '#FFF1EC', '#FF9E7A', '#0B0B0F'], yellow: ['#1B2137', '#FFEBDD', '#FFB347', '#0B0B0F'], blue: ['#152641', '#EEF2F6', '#9FD0FF', '#0B0B0F'], white: ['#142644', '#FFFFFF', '#FF3B4E', '#0B0B0F'] },
 };
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
