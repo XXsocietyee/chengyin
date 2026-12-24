@@ -1,7 +1,7 @@
-/* 气泡：四套外观 × 每一种配色，量真画面。起服务同 shot.mjs。node bubble.js <外观> [宽x高]
+/* 气泡：四套外观 × 每一种配色，量真画面。起服务同 shot.mjs。node bubble.js <外观> [宽x高] [只量哪几种配色]
    查：字、数字和底 ≥4.5；气泡和后面那层 ≥3；底是实的；不出框；不压收放键；不能点的没有箭头 */
 const {chromium} = require('playwright'), look = process.argv[2] || 'stardust', [W, H] = (process.argv[3] || '390x867').split('x').map(Number);
-const PAL = look === 'stardust' ? ['default', 'blue', 'red', 'yellow', 'white', 'xmas'] : ['default', 'blue', 'red', 'yellow', 'white'];
+const PAL = process.argv[4] ? process.argv[4].split(',') : look === 'stardust' ? ['default', 'blue', 'red', 'yellow', 'white', 'xmas'] : ['default', 'blue', 'red', 'yellow', 'white'];
 (async () => {
   const b = await chromium.launch({args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), p = await b.newPage({viewport: {width: 1500, height: 960}, deviceScaleFactor: 2}), bad = [];
   p.on('pageerror', e => bad.push('报错 ' + e.message)); await p.goto(`http://127.0.0.1:${process.env.PORT || 8811}/index.html`); await p.waitForFunction(() => window.RP && document.fonts.status === 'loaded'); await p.evaluate(([w, h]) => FIN.size(w, h), [W, H]);
