@@ -466,8 +466,9 @@ body.tw{background:#101012}
 .wlt-t{position:absolute;left:16px;top:94px;font:700 23px/46px var(--ui);color:#fff;pointer-events:none}
 .wlt-c{position:absolute;overflow:hidden;pointer-events:none}.wlt-c>img{display:block;width:100%;height:100%}
 .wlt-go{position:absolute;width:239px;height:54px;border-radius:27px;background:#fff;color:#111;font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center}.wlt-go:active{transform:scale(.97)}
-
-.wlt-s{position:absolute;pointer-events:none;will-change:transform}.wlt-s>canvas{display:block;width:100%;height:100%}
+.wlt-b{position:absolute;inset:0;width:100%;height:100%}
+.wlt-m,.wlt-ms{position:absolute;pointer-events:none}
+.wlt-ms{border-radius:50%;background:radial-gradient(closest-side,rgba(10,6,16,.85) 40%,rgba(10,6,16,0))}
 /* 抽卡（翻卡）。【卡片手感】 */
 .dr-scr{background:var(--bg)!important;color:var(--ink)}
 .dr-h{position:absolute;left:24px;right:24px;top:120px;text-align:center}.dr-h b{display:block;font:600 20px/1.4 var(--fb)}
@@ -529,6 +530,14 @@ body.tw{background:#101012}
 .bks-d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 [data-look="survival"] .bk-h{background:radial-gradient(closest-side,rgba(30,16,6,.9) 0,rgba(30,16,6,.76) 52%,rgba(30,16,6,.28) 80%,rgba(30,16,6,0) 100%)}
 [data-look="survival"] .bk-f .bk-o{color:rgba(243,231,203,calc(.5*var(--cr,1)))}
+/* 会翻的护照：手指和按钮那一层。【book-turn】 */
+.tn{position:absolute;inset:0;z-index:5;touch-action:none;cursor:grab}.tn:active{cursor:grabbing}
+.tn-b{position:absolute;padding:0;border:0;background:none;border-radius:6px;pointer-events:none;outline:0}.tn-b:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 4px rgba(0,0,0,.55)}
+.lf.lf-see .lf-bg{background:rgba(3,4,12,.66)}.lf.lf-see .lf-bg::after{background:radial-gradient(70% 40% at 50% 41%,rgba(0,0,0,0),rgba(0,0,0,.34) 100%)}
+.lf-pr{position:absolute;background:linear-gradient(145deg,rgba(0,0,0,.34),rgba(255,255,255,.07))}
+.tn-up .fin-b{opacity:0;pointer-events:none}.lf-see .lf-n{top:81.5%;font-size:26px}.lf-see .lf-f{top:86.5%}.lf-see .lf-f b{font-size:16px}
+@media (prefers-reduced-motion:reduce){.tn{cursor:default}}
+[data-look].lf.lf-see .lf-n,[data-look].lf.lf-see .lf-f b{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
 .lf{position:absolute;inset:0;z-index:95;overflow:hidden;touch-action:none;outline:0;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .lf-bg{position:absolute;inset:-4%;background:rgba(10,8,16,.9) center/100% 100%;opacity:0}.lf-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(62% 36% at 50% 42%,rgba(0,0,0,.18),rgba(0,0,0,.5) 100%)}
 .lf-gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
