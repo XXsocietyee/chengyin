@@ -1,7 +1,7 @@
 'use strict';
 // 浏览器里把真的 q-shell 跑起来（截图和 demo.js 用）。时间走 env.clock。
 const W = require('./wx.js');
-const src = require('./src.gen.js');
+const SRC = require('./src.gen.js');
 const { KITS, clone, whole, run, check } = require('./kits.js');
 const SH = 'pages/playrun/components/q-shell';
 const TELL = { choice: ['十七号的窗户，正对着这间屋子。', '那边亮着一盏灯。'], 'choice-dot': ['对岸那盏灯灭了一下，又亮了。', '她看见这边了。'], image: ['架子上的东西都挂着签。', '只有最里头那一件，没有。'], spell: ['登记簿上有它。', '捡到的地方那一栏，有两个字叫水洇开了。'], order: ['你插上电，声音清楚了一点。', '带子断过，接的时候乱了。'], match: ['来问过的人，簿子上都记着他们说的话，', '却没写丢的是什么。'], sorting: ['阁楼上有一只箱子，装着剩下的东西。', '她的地址应该就在里面。'], story: ['天快亮了。'] };
@@ -11,9 +11,9 @@ const CSS = 'mp-view,mp-scroll,mp-host{display:block}mp-scroll{overflow:auto;scr
 // 小程序的样式只管自己的组件，浏览器里靠记号隔开
 const scope = (css, d) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]+)\{/g, (m, sel) => (sel.includes('@') || !sel.includes('.') ? m : sel.replace(/\.([A-Za-z][\w-]*)/g, `.$1[data-s="${d}"]`) + '{'));
 
-/** 摆一台：o = {name, kit, long, home, img} → 能点、能判 */
+/** 摆一台：o = {name, kit, long, home, img} → 能点、能判。src 换一套组件，host(w, P, box, props) 自己摆外壳（cmp-run 用：外面套真的 run-stage 或 run-feel） */
 function open(env, o) {
-  const q = KITS[o.name], root = env.root, take = W.capture(window), files = {}, clk = { now: () => env.clock.now(), after(ms, fn) { let off = false; env.clock.wait(Math.max(0, ms)).then(() => { if (!off) fn(); }); return () => { off = true; }; }, frames: () => { let dead = false; return { now: () => env.clock.now(), raf: (f) => env.clock.raf((t) => { if (!dead) f(t); }), free() { dead = true; } }; } };
+  const src = o.src || SRC, q = KITS[o.name], root = env.root, take = W.capture(window), files = {}, clk = { now: () => env.clock.now(), after(ms, fn) { let off = false; env.clock.wait(Math.max(0, ms)).then(() => { if (!off) fn(); }); return () => { off = true; }; }, frames: () => { let dead = false; return { now: () => env.clock.now(), raf: (f) => env.clock.raf((t) => { if (!dead) f(t); }), free() { dead = true; } }; } };
   // 等待按帧数，不用 Promise，快进时才准
   clk.after = (ms, fn) => { let off = false; const end = env.clock.now() + Math.max(0, ms), step = () => { if (off) return; if (env.clock.now() >= end - 0.01) fn(); else env.clock.raf(step); }; env.clock.raf(step); return () => { off = true; }; };
   window.wx = { getWindowInfo: () => ({ windowWidth: env.W, windowHeight: env.H, statusBarHeight: env.H > 700 ? 47 : 20, pixelRatio: env.dpr, screenHeight: env.H, safeArea: { bottom: env.H > 700 ? env.H - 34 : env.H } }), getMenuButtonBoundingClientRect: () => { const t = env.H > 700 ? 51 : 24; return { left: env.W - 94, top: t, bottom: t + 32, right: env.W - 7, width: 87, height: 32 }; }, nextTick: (f) => f() };
@@ -30,13 +30,13 @@ function open(env, o) {
   const w = W.world({ load: (d) => files[d], before(i) { i._qsClock = clk; }, measure(i, sel, t) { const e = el(i, sel); if (!e) return null; const r = e.getBoundingClientRect(); return t === 'rect' ? { left: r.left - pr.left, top: r.top - pr.top, width: r.width, height: r.height } : { node: e, width: r.width, height: r.height }; }, all: (i, sel) => [...i._els.values()].filter((e) => e && e.classList && e.isConnected && e.classList.contains(sel.slice(1))).map((e) => { const r = e.getBoundingClientRect(); return { left: r.left - pr.left, top: r.top - pr.top, width: r.width, height: r.height }; }) });
   const P = { env: w, kit: Object.assign(clone(q.kit), o.word ? { hasWord: true } : {}, o.kit), acts: [], done: null, st: { run: Object.assign(run(4), { words: [] }), stop: 3 }, bad: 0, hints: o.hints || [] }, box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0'; root.appendChild(box);
   const props = () => ({ show: true, look: env.look, pal: env.pal, pet: env.pet, reduced: env.reduced, run: P.st.run, data: { kit: P.kit, stop: P.st.stop, checkFail: P.bad, hintOn: true, hints: P.hints, from: o.entry ? from(o.name, env.W) : [], home: o.home } });
-  P.s = w.mount(SH, props(), { act: (e) => { if (e.detail.type === 'kitaction' || e.detail.type === 'check') P.acts.push(e.detail); }, feel: (e) => { if (e.detail.name === 'wrong') lose(); }, done: (e) => { P.done = e.detail; if (o.home2) { o.home = o.home2; P.s.setProps(props()); } } }, box); P.opt = o; P.put = () => P.s.setProps(props());
+  P.s = o.host ? o.host(w, P, box, props) : w.mount(SH, props(), { act: (e) => { if (e.detail.type === 'kitaction' || e.detail.type === 'check') P.acts.push(e.detail); }, feel: (e) => { if (e.detail.name === 'wrong') lose(); }, done: (e) => { P.done = e.detail; if (o.home2) { o.home = o.home2; P.s.setProps(props()); } } }, box); P.opt = o; P.put = () => P.s.setProps(props());
   P.set = (kit) => { P.kit = kit; P.s.setProps(props()); }; P.kid = () => P.s.selectComponent('.qs__kid');
   P.answer = (a) => P.s.onAnswer({ detail: { answer: a } });
   const hurt = () => { P.st.run = Object.assign({}, P.st.run, { stat: Object.assign({}, P.st.run.stat, { hp: P.st.run.stat.hp - 1 }) }); };   // 判错扣一颗心
-  // 心等外壳报「错」（feel wrong）才放，和故事页一样；那边报的时候题正在演，不等下一帧
+  // 心等外壳报「错」（feel wrong）才放，和故事页一样；那边报的时候题正在演，不等下一帧。自己摆外壳的（host）由那一层管，数一到就给
   let owe = false; function lose() { if (!owe) return; owe = false; hurt(); P.s.setProps(props()); }
-  P.judge = () => { const a = P.acts[P.acts.length - 1]; if (!a) return; if (owe) lose(); if (a.type === 'check') { P.st = check(P.st, a.payload.payload, o.answer || q.answer); const now = P.st.run.judges[P.st.stop]; if (now.result === 'wrong' && now.text == null) now.text = o.no || q.no; /* 真接口判错时带着那句话 */ if (P.st.run.judge.result === 'solved' && o.word) P.st.run.words = [{ stop: 3, text: o.word }]; if (o.word && P.st.run.judge.result === 'wrong') P.st.run.judges[3].peek = { text: o.word, at: Object.fromEntries((o.answer || q.answer || []).map((id, i) => [id, i])) }; if (now.result === 'wrong') owe = true; P.s.setProps(props()); } else P.set(o.name === 'story' ? Object.assign({}, P.kit, { version: P.kit.version + 1, ended: true, title: '', body: '天亮了。', options: [] }) : ((k) => { if (k.passed === false || k.solved === false) owe = true; return k; })(whole(o.name, P.kit, a.payload.detail, o.answer))); };
+  P.judge = () => { const a = P.acts[P.acts.length - 1]; if (!a) return; if (owe) lose(); if (a.type === 'check') { P.st = check(P.st, a.payload.payload, o.answer || q.answer); const now = P.st.run.judges[P.st.stop]; if (now.result === 'wrong' && now.text == null) now.text = o.no || q.no; /* 真接口判错时带着那句话 */ if (P.st.run.judge.result === 'solved' && o.word) P.st.run.words = [{ stop: 3, text: o.word }]; if (o.word && P.st.run.judge.result === 'wrong') P.st.run.judges[3].peek = { text: o.word, at: Object.fromEntries((o.answer || q.answer || []).map((id, i) => [id, i])) }; if (now.result === 'wrong') { if (o.host) hurt(); else owe = true; } P.s.setProps(props()); } else P.set(o.name === 'story' ? Object.assign({}, P.kit, { version: P.kit.version + 1, ended: true, title: '', body: '天亮了。', options: [] }) : ((k) => { if (k.passed === false || k.solved === false) { if (o.host) hurt(); else owe = true; } return k; })(whole(o.name, P.kit, a.payload.detail, o.answer))); };
   P.fail = () => { if (P.acts.length && P.acts[P.acts.length - 1].type === 'check') { P.bad += 1; P.s.setProps(props()); } else P.set({ ...P.kit, failureSeq: P.kit.failureSeq + 1 }); };
   P.tap = (...L) => L.forEach((x) => w.tap(P.kid(), (n) => n.at['aria-label'] === x));
   P.tapAt = (i) => { const hit = w.find(P.kid(), (n) => n.on && n.on.tap && n.at['aria-label'])[i]; if (hit) w.tap(P.kid(), (n) => n === hit.n); };
