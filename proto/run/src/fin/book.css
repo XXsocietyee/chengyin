@@ -1,4 +1,6 @@
-/* 能翻的护照。【pass】 */
-@font-face{font-family:BkCity;src:url(assets/book/city.woff2) format("woff2");font-display:block}
-.bk-scr{background:#10121f;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+/* 护照。【pass】 */
+.bk-scr{background:#1433b8;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .bk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bk-h{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;color:#fff;text-align:center;font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;pointer-events:none}
+.bk-n{margin:0;font-weight:600;line-height:1.1;letter-spacing:-.02em;-webkit-text-stroke:.035em currentColor;white-space:nowrap}
+.bk-d{margin:0;font-size:17px;line-height:1.3;font-weight:600}
