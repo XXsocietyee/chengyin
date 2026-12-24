@@ -11,7 +11,7 @@ const { tiltOf, createShake } = require('./engine/sense.js')
 const { tone } = require('./engine/tone.js')
 const { canvasClock } = require('../../core/clock.js')
 const { pickCanvas, freeCanvas } = require('../../core/canvas.js')
-const { hpName, hpLine } = require('../../core/hp.js')
+const { hpName, hpLine, statName } = require('../../core/hp.js')
 const base = require('../../core/base-behavior.js')
 const { lines, SAY } = require('../run-duel/engine/bubble.js')
 // 加速度计全小程序共用一份计数，放手才不会把故事里的硬币、骰子一起关掉
@@ -29,7 +29,7 @@ Component({
     petName: { type: String, value: '' },
     geo: { type: Object, value: null },        // {pet: run-pet 的 box()}，css 像素；不给就按原型的位置
   },
-  data: { on: false, vis: false, back: false, high: 0, lean: '', labels: {}, aria: '', box: { top: 0, height: 0 }, bub: null, talk: false },
+  data: { on: false, vis: false, back: false, high: 0, lean: '', labels: {}, aria: '', box: { top: 0, height: 0 }, rows: [], bub: null, talk: false },
   observers: {
     show(v) { if (v) this._open(); else this._close() },
     geo(g) { if (this._game && g && g.pet) this._game.pet(g.pet) },
@@ -71,14 +71,14 @@ Component({
         let dpr = 2; try { dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2 } catch (e) { dpr = 2 }
         const lay = layout(r.width, r.height, dpr, my.job, this._place(r))
         my.lay = lay
-        this.setData({ box: { top: lay.canvas.top, height: lay.canvas.height } }, () => {
+        this.setData({ box: { top: lay.canvas.top, height: lay.canvas.height }, rows: lay.rows }, () => {
           if (this._job !== my || this._game) return
           pickCanvas(this, '#ball').then((q) => { if (this._job === my && !this._game) this._start(my, q && q.canvas, r); else if (q && q.canvas !== this._cv) freeCanvas(q.canvas) })   // 晚到的还掉
         })
       })
     },
     /** 球从哪儿掉、宠物站哪：外面给的是屏幕像素，换成场地里的 */
-    _place(r) { const d = this.data, f = d.data && d.data.from; return { pet: d.geo && d.geo.pet, from: f && { x: f.x - r.left, y: f.y - r.top } } },
+    _place(r) { const d = this.data, f = d.data && d.data.from; return { names: { hp: hpName(d.run, (d.data || {}).hpName), sta: statName('sta') }, pet: d.geo && d.geo.pet, from: f && { x: f.x - r.left, y: f.y - r.top } } },
     _later(my, fn) { this._clock.wait(50).then((ok) => { if (ok && this._job === my) fn() }) },
 
     _start(my, cv, rect) {
@@ -93,7 +93,7 @@ Component({
       } catch (e) { freeCanvas(cv); this._cv = this._paint = ctx = null }
       this._clock.free(); this._clock = canvasClock(ctx ? cv : null)
       this._quiet(true)   // 字先退下去
-      this.setData({ vis: true })
+      this.setData({ vis: true, rows: this._rows(lay.rows, g.have()) })
       g.receipt(d.run); g.begin()
       if (!ctx) g.giveUp()   // 画布起不来，不让人卡在这儿
       this._resume()
@@ -101,7 +101,7 @@ Component({
     /** 画布给了却一帧都不走：换普通的钟，直接去恢复 */
     _dead() {
       const g = this._game; if (!g) return
-      freeCanvas(this._cv); this._cv = this._paint = null; this._clock.free(); this._clock = canvasClock(null); this._id = null
+      this._wipe(); this._clock.free(); this._clock = canvasClock(null); this._id = null
       g.giveUp(); this._resume()
     },
     /* 上次撞到哪：同一局、同一场才算数 */
@@ -117,6 +117,7 @@ Component({
       this.setData({ back: true, talk: false }); this._quiet(false)
       this._gone = canvasClock(null); this._gone.wait(this.data.reduced ? FADE : BACK).then((ok) => { if (ok && this._job === my) this._close() })
     },
+    _wipe() { if (this._paint) this._paint.free(); freeCanvas(this._cv); this._cv = this._paint = null },
     _unwatch() { if (this._watch) { this._watch.free(); this._watch = null } },
 
     _quiet(on) { if (!!this._dim === on) return; this._dim = on; this._emit('cue', { who: 'page', do: 'quiet', args: [on] }) },
@@ -126,6 +127,7 @@ Component({
       this.setData({ lean: this._off ? 'transform:translate(' + Math.min(6, x) + 'px,' + y + 'px)' : '' }); this._emit('cue', { who: 'page', do: 'lean', args: [{ x, y, pet: Math.min(6, x) }] })
     },
 
+    _rows: (rows, n) => rows.map((r) => ({ ...r, n: n[r.k] || 0 })),
     _emit(kind, v) {
       if (kind === 'feel') this.fireFeel(v)
       else if (kind === 'act') this.fireAct(v.type, v.payload)
@@ -134,6 +136,7 @@ Component({
         if (!v) { if (this.data.talk) this.setData({ talk: false }) } else this.setData({ bub: { text: lines(v.text, SAY).join('\n'), right: v.at.right, bottom: v.at.bottom, max: v.at.max } }, () => { if (this._game) this.setData({ talk: true }) })
       }
       else if (kind === 'lean') this._lean(v)
+      else if (kind === 'have') { const rows = this._rows(this.data.rows, v); if (rows.some((r, i) => r.n !== this.data.rows[i].n)) this.setData({ rows }) }
       else if (kind === 'count') this.setData({ aria: '还差' + v + '下' })
       else if (kind === 'bye') { this.setData({ vis: false }); this._quiet(false) }   // 球淡出的同时字就回来
       else if (kind === 'done') this._finish()
@@ -194,10 +197,10 @@ Component({
       if (this._gone) { this._gone.free(); this._gone = null }
       if (this._game) this._game.free()
       if (this._clock) this._clock.free()
-      freeCanvas(this._cv)
-      this._game = this._paint = this._job = this._clock = this._cv = null
+      this._wipe()
+      this._game = this._job = this._clock = null
       this._quiet(false)
-      if (this.data.on && this._ready) this.setData({ on: false, vis: false, back: false, bub: null, talk: false })
+      if (this.data.on && this._ready) this.setData({ on: false, vis: false, back: false, rows: [], bub: null, talk: false })
     },
 
     /** 手指位置 → 设计像素。单指 */

@@ -75,7 +75,7 @@ test('两样都归零只补好一样，不算完', () => { const x = full({ run:
 test('减弱动态：球照样玩，和平常同一条路、同样几下，只是不抖、不挪', () => {
   const job = F.job(RUN.hp), one = (reduced) => { const log = [], g = createGame({ job, lay: layout(390, 844, 2, job), seed: 3, reduced, emit: (k, v) => log.push([k, v]) }), path = []; g.down(195, 400, 0); for (let i = 1; g.phase === 'play' && i < 6000; i++) { g.move(195 + Math.sin(i / 5) * 90, 400 + Math.cos(i / 7) * 60, i * 16); g.tick(16); path.push(g.sim.b.x, g.sim.b.y) } return { g, log, path } }
   const a = one(false), b = one(true), f = (x) => x.log.filter((e) => e[0] === 'feel').map((e) => e[1]); assert.deepEqual(b.path, a.path); assert.deepEqual(f(b), f(a)); assert.equal(b.g.phase, 'wait')
-  assert.ok(a.log.some((e) => e[0] === 'lean')); assert.ok(!b.log.some((e) => e[0] === 'lean')); assert.ok(b.g.slots.every((o) => o.pop == null))
+  assert.ok(a.log.some((e) => e[0] === 'lean')); assert.ok(!b.log.some((e) => e[0] === 'lean'))
 })
 test('按住晃，整屏跟着手挪：一秒不超过 30 次，每次至少半像素，最多 30，松手回到 0', () => {
   const job = F.job(RUN.max), at = []; let g; g = createGame({ job, lay: layout(390, 844, 2, job), seed: 3, emit: (k, v) => { if (k === 'lean') at.push([g.now, v.x, v.y]) } })
@@ -131,7 +131,29 @@ test('一直在晃也不会绕着走撞不到：6 秒没撞到空着的，球自
   }
 })
 
-test('黄色在浅底上有深色外框，红心和深底没有', () => {
-  const { tone } = require('../engine/tone.js'), p = tone('paper', 'yellow'), d = tone('stardust', 'default')
-  assert.equal(p.rim.sta, p.ink); assert.equal(p.rim.hp, ''); assert.deepEqual(d.rim, { hp: '', sta: '' })
+/* 记下画布上每一笔：贴图、描线、当时几成亮、放大多少 */
+function pad() {
+  const log = [], st = []; let a = 1, k = 1
+  const g = new Proxy({}, { get: (q, n) => (n === 'globalAlpha' ? a : n === 'save' ? () => st.push([a, k]) : n === 'restore' ? () => { [a, k] = st.pop() } : n === 'setTransform' ? (x) => { k = x } : n === 'scale' ? (x) => { k *= x } : n === 'createLinearGradient' ? () => ({ addColorStop() {} }) : (...v) => { if (n === 'drawImage' || n === 'stroke') log.push([n, v[0], a, k]) }), set: (q, n, v) => { if (n === 'globalAlpha') a = v; return true } })
+  return { log, g }
+}
+test('地上的心：四套都是同一颗实心，没点亮三成亮，撞到那一下整颗亮、胀一下；小图开场前画好，动的时候不再画', () => {
+  const { createPainter } = require('../engine/draw.js'), { tone } = require('../engine/tone.js')
+  for (const [look, pal] of [['stardust', 'default'], ['paper', 'yellow'], ['survival', 'default'], ['cyber', 'default']]) for (const run of [RUN.hp, RUN.sta]) {
+    const job = F.job(run), lay = layout(390, 844, 3, job), { log, g: ctx } = pad(), made = [], g = createGame({ job, lay, seed: 3, emit() {} })
+    const draw = createPainter({ ctx, lay, skin: tone(look, pal), marks: { bad: 2 }, makeCanvas: (width, height) => { const c = { width, height, getContext: () => pad().g }; made.push(c); return c } }), n = made.length, body = made[0]; assert.equal(n, 3)
+    const see = () => { log.length = 0; draw(g.view()); return log.filter((e) => e[1] === body) }
+    while (!g.sim.T.some((q) => q.n)) { g.tick(16); if (g.now === 480) see().slice(0, 1).forEach((e) => assert.ok(e[2] <= 0.3)) }
+    const hit = g.sim.T.findIndex((q) => q.n), l = see(), px = lay.canvas.pw / lay.w; assert.equal(l.length, job.parts[0].n); assert.ok(l[hit][2] > 0.85 && l[hit][3] > px * 1.15, '撞到那一下')
+    if (l.length > 1) { const o = l[(hit + 1) % l.length]; assert.ok(Math.abs(o[2] - 0.3) < 0.01, '没点亮 ' + o[2]) }
+    g.sim.rings.length = 0; assert.deepEqual(see() && log.filter((e) => e[0] === 'stroke' && !/survival|cyber/.test(look)), [], '有描边')
+    for (let i = 0; i < 600; i++) { g.tick(16); draw(g.view()) } assert.equal(made.length, n, '动的时候又烘图'); draw.free(); assert.ok(made.every((c) => c.width === 1))
+  }
+})
+test('顶上：一颗心加「HP 0/5」，两样并排，三种屏都放得下；撞满飞到那一颗上，数字跟着加', () => {
+  for (const z of [[320, 568], [390, 844], [390, 867]]) for (const run of [RUN.hp, RUN.sta, RUN.all, RUN.max]) {
+    const job = F.job(run), lay = layout(z[0], z[1], 3, job), log = [], g = createGame({ job, lay, seed: 5, emit: (k, v) => { if (k === 'have') log.push(v) } })
+    lay.rows.forEach((r, i) => { assert.ok(r.left >= 8 && r.left + r.w <= z[0] - 8, z + ' ' + r.left); if (i) assert.ok(r.left >= lay.rows[i - 1].left + lay.rows[i - 1].w) }); assert.ok(lay.rows[0].top + 34 <= lay.Y0 * lay.k)
+    while (g.phase === 'play') g.tick(16); assert.equal(log.length, lay.targets.length); const last = log[log.length - 1]; job.parts.forEach((p) => assert.equal(last[p.k], p.have + p.n))
+  }
 })

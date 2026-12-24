@@ -2,7 +2,8 @@
 /* 场地：按原型 390×844 的样子铺到任意屏幕。世界单位是「设计像素」，k 是一个单位等于多少 css 像素。
    画布只盖住会动的那一块（最上面的返回键和标题不盖）。 */
 const { fitScale } = require('../../../core/canvas.js')
-const TOP = 108, R = 15
+const { BOX: HP, width } = require('../../run-hp/size.js')
+const TOP = 108, R = 15, GAP = 18   // GAP：两样一起时，中间空几个 css 像素
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const POS = [[], [[190, 350]], [[112, 310], [272, 455]], [[94, 290], [292, 350], [128, 505]], [[90, 280], [292, 292], [104, 480], [282, 500]], [[82, 270], [306, 280], [194, 385], [84, 515], [300, 520]]]
 /** 两样一起归零、每样又要撞回很多颗：最多十颗，错开摆，缝都比球宽 */
@@ -27,9 +28,9 @@ function talkAt(lay, text) {
   return { l: right - wide / k, r: right, t: foot - (26 + 24 * rows) / k, b: foot, right: (w - right) * k, bottom: (h - foot) * k, max }
 }
 
-/** opt：{pet: 宠物的盒子, from: {x, y} 球从哪儿掉下来}，都是 css 像素 */
+/** opt：{pet: 宠物的盒子, from: {x, y} 球从哪儿掉下来, names: {hp, sta} 叫什么}，都是 css 像素。rows 是顶上那几颗加数字摆在哪（css 像素） */
 function layout(W, H, dpr, job, opt) {
-  const { pet: petBox, from } = opt || {}
+  const { pet: petBox, from, names = {} } = opt || {}
   const k = Math.min(W / 390, H / 720), w = W / k, h = H / k, ox = (w - 390) / 2
   const rows = job.parts.length, Y0 = rows > 1 ? 192 : 172, Y1 = h - 28
   const n = job.parts.reduce((a, p) => a + p.n, 0), s = n < 3 ? 5.1 : n < 4 ? 4.4 : n < 6 ? 3.6 : n < 9 ? 2.9 : 2.5
@@ -38,18 +39,18 @@ function layout(W, H, dpr, job, opt) {
   const talk = talkAt({ k, w, h, pet }, rows > 1 ? '字'.repeat(10) + '\n' + '字'.repeat(8) : '字'.repeat(12)), low = Math.max(...at.map((p) => p[1])) - 172
   const f = Math.min((Y1 - Y0 - (rows > 1 ? 20 : 0)) / 644, Math.max(0.6, (talk.t - 6 - s * 9 - Y0) / low))
   const targets = [], slots = []
+  const row = job.parts.map((p) => { const name = names[p.k] || (p.k === 'hp' ? 'HP' : '体力'); return { k: p.k, name, max: p.cap, n: p.have, left: 0, top: Math.round(140 * k - HP / 2), w: width(name, p.cap) } })
+  row.reduce((x, r) => { r.left = Math.round(x); return x + r.w + GAP }, (W - row.reduce((a, r) => a + r.w + GAP, -GAP)) / 2)
   let i = 0
   job.parts.forEach((p, j) => {
-    const many = p.cap > 5, size = many ? 20 : 24, step = many ? 26 : 33, x0 = w / 2 - (p.cap - 1) * step / 2
-    const y = 140 + (rows > 1 ? j * 32 - 2 : 0) - (many ? 2 : 0)
-    for (let q = 0; q < p.cap; q++) slots.push({ k: p.k, x: x0 + q * step, y, size, on: q < p.have })
+    const r = row[j]; for (let q = 0; q < p.cap; q++) slots.push({ k: p.k, x: (r.left + HP / 2 - 5) / k, y: 140, cell: HP / 23 / k, on: q < p.have })   // 都飞到那一颗心上：run-hp 的心往左让了 5
     for (let q = 0; q < p.n; q++, i++) targets.push({ k: p.k, x: at[i][0] + ox, y: Y0 + (at[i][1] - 172) * f })
   })
   const X0 = 16, X1 = w - 16
   const start = from && Number.isFinite(from.x) && Number.isFinite(from.y) ? { x: clamp(from.x / k, X0 + R, X1 - R), y: clamp(from.y / k, Y0 + R, Y1 - R) } : { x: w / 2 + 35, y: Y0 + 18 }
   const ch = H - TOP * k, scale = fitScale(W, ch, dpr)
   return {
-    W, H, k, w, h, R, s, targets, slots, pet, start, X0, X1, Y0, Y1,
+    W, H, k, w, h, R, s, targets, slots, pet, start, X0, X1, Y0, Y1, rows: row,
     canvas: { top: TOP * k, width: W, height: ch, pw: Math.floor(W * scale), ph: Math.floor(ch * scale), y: TOP },
   }
 }

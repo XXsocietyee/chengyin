@@ -16,10 +16,10 @@ const SAY = {
   hand: '按住屏幕，来回晃！', retry: '没连上，点一下球！',
 }
 
-/** emit(kind, data)：act {type,payload} / feel 名字 / say {text, at} 气泡，null 收起 / cue {who,do,args}/ lean {x,y} 整屏跟着手挪到哪（设计像素）/ count 还差几下 / bye 淡出，字回来 / done */
+/** emit(kind, data)：act {type,payload} / feel 名字 / say {text, at} 气泡，null 收起 / cue {who,do,args}/ lean {x,y} 整屏跟着手挪到哪（设计像素）/ have {hp, sta} 顶上亮了几颗 / count 还差几下 / bye 淡出，字回来 / done */
 function createGame({ job, lay, reduced, seed, emit, kept, name }) {
   const sim = createSim({ lay, hits: job.hits, seed, on }), T = sim.T, hand = createHand(sim.push), words = SAY[job.what].map((t) => hpLine(t, name))
-  const slots = lay.slots.map((q) => ({ on: q.on, pop: null })), later = []
+  const slots = lay.slots.map((q) => ({ on: q.on })), later = []
   let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, sensor = false, told = false, shown = 0, hideAt = 0, nudge = null, owed = false, last = null
   let asked = 0, failed = false, leanAt = -1e9, lean = [0, 0]
   const clock = fakeClock()   // 这一局自己的钟：tick 多少走多少，切后台就停
@@ -46,7 +46,9 @@ function createGame({ job, lay, reduced, seed, emit, kept, name }) {
   // 掉下来自己就撞上了，那一下就是示范：从那时起数五秒。没撞上，球再自己撞一次
   at(1100, () => { if (ph !== 'play' || sim.over) return; show(); if (T.some((q) => q.n)) { shown = 1; nudge.touch() } if (sim.moved) nudge.done() })
 
-  function fill(i) { const o = slots[T[i].slot]; o.on = true; o.pop = reduced ? null : 0; emit('feel', 'gain') }
+  /** 顶上每样亮了几颗，变了才说 */
+  const have = () => slots.reduce((n, o, i) => { const k = lay.slots[i].k; n[k] = (n[k] || 0) + (o.on ? 1 : 0); return n }, {})
+  function fill(i) { slots[T[i].slot].on = true; emit('have', have()); emit('feel', 'gain') }
   function on(kind, d) {
     if (kind === 'wall') { if (d.v > 420) emit('feel', 'wall') }
     else if (kind === 'hit') { emit('feel', d.full ? 'heal' : 'hit'); emit('count', left()) }
@@ -74,7 +76,7 @@ function createGame({ job, lay, reduced, seed, emit, kept, name }) {
     go('cheer'); if (nudge) nudge.done()
     T.forEach((q) => { q.gone = q.gone || now })
     // 最后亮几颗只看服务器给的数
-    const n = {}; lay.slots.forEach((q, i) => { const o = slots[i], k = (n[q.k] = (n[q.k] || 0) + 1), v = k <= Number(last[q.k]); if (v && !o.on && !reduced) o.pop = 0; o.on = v })
+    const n = {}; lay.slots.forEach((q, i) => { const o = slots[i], k = (n[q.k] = (n[q.k] || 0) + 1), v = k <= Number(last[q.k]); o.on = v }); emit('have', have())
     emit('count', 0)
     pet('act', 'cheer', 1800); say(words[1])
   }
@@ -86,7 +88,7 @@ function createGame({ job, lay, reduced, seed, emit, kept, name }) {
   }
 
   return {
-    sim, hand, slots,
+    sim, hand, slots, have,
     /** 撞到哪了：每颗几下 */
     get hits() { return T.map((q) => q.n) },
     /** 上次就撞满了、还没恢复：直接交 */
@@ -137,7 +139,6 @@ function createGame({ job, lay, reduced, seed, emit, kept, name }) {
       if (ph === 'home') { const e = reduced ? 0 : home((now - since) / BACK); sim.b.x = from.x + from.dx * e; sim.b.y = from.y + from.dy * e; from.s = 1 - e; return }
       if (hideAt && now >= hideAt) { hideAt = 0; emit('say', null) }
       for (let i = 0; i < later.length; i++) if (later[i][0] <= now) { const f = later.splice(i--, 1)[0][1]; f() }
-      slots.forEach((o) => { if (o.pop != null) o.pop += d })
       if (ph === 'retry') { const b = sim.b, x = lay.w / 2, y = lay.Y0 + (lay.Y1 - lay.Y0) * 0.36, k = Math.hypot(x - b.x, y - b.y) < 0.5 ? 1 : 1 - Math.exp(-d / 50); b.x += (x - b.x) * k; b.y += (y - b.y) * k; b.vx = b.vy = 0; b.sq = 0; sim.trail.length = 0; sim.rings.length = 0 }
       else if (ph !== 'bye' && ph !== 'over') {   // 收场时球停在原地淡掉
         // 示范到点了，球却正被踢着：等它空下来马上补，不丢掉这一次；补完重新数五秒
@@ -151,7 +152,7 @@ function createGame({ job, lay, reduced, seed, emit, kept, name }) {
       follow()
     },
     view() {
-      return { T, b: sim.b, trail: sim.trail, rings: sim.rings, now: sim.now, hits: job.hits, slots, call: ph === 'retry' ? now - since : null, wait: asked && !ok && !reduced && (ph === 'play' || ph === 'wait') ? now - asked : 0, size: ph === 'home' && from.s != null ? from.s : 1 }
+      return { T, b: sim.b, trail: sim.trail, rings: sim.rings, now: sim.now, call: ph === 'retry' ? now - since : null, wait: asked && !ok && !reduced && (ph === 'play' || ph === 'wait') ? now - asked : 0, size: ph === 'home' && from.s != null ? from.s : 1 }
     },
   }
 }
