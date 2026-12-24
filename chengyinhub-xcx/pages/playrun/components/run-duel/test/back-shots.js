@@ -13,8 +13,8 @@ const CASES = {
   '开局-滚着': { st: '开局等着掷', prep: (s) => s.dice(15), async then(m) { await m.drag([195, 610, 195, 330], 240); await m.adv(500, 16) } },
   '开局-递纸条': { st: '领线索' }, '分点': { st: '分点' },
   '分点-拨过': { st: '分点', async then(m) { await m.page.evaluate(() => { const c = window.M7N.part('run-points'); c.onAdd({ currentTarget: { dataset: { k: 'hp' } } }) }); await m.adv(300) } },
-  '结尾-等你扔': { st: '结尾骰子等着掷' },
-  '恢复球': { st: '归零恢复球' },
+  '结尾-等你扔': { st: '结尾骰子' },
+  '恢复球': { st: '读正文带角落宠物', async then(m) { await m.page.evaluate(() => { const M = window.M7N, s = M.stage(), r = JSON.parse(JSON.stringify(s._s.run)); r.stateVersion += 1; r.stat.hp = 0; r.zero = ['hp']; r.healTo = Object.assign({ hp: 2, sta: 3, hits: 3 }, r.healTo); s._go({ type: 'run', run: r }) }); await m.until("d.dice.scene === 'ball' && M.part('run-ball').data.vis", '恢复球'); await m.adv(2200, 16) } },
 }
 process.argv = process.argv.slice(0, 2).concat('--root', ROOT)
 const file = path.join(TOOL, 'shoot.js'), src = fs.readFileSync(file, 'utf8'), cut = src.indexOf(';(async () => {'); if (cut < 0) throw new Error('截图工具变了')
@@ -33,10 +33,10 @@ async function run(br, ctx, name, look) {
     async until(c, why, ms = 20000) { for (let t = 0; t <= ms; t += 128) { if (await is(c)) return; await m.adv(128, 64) } throw new Error('等不到：' + why + ' 现在 ' + JSON.stringify(await m.now())) } }
   const snap = async (tag) => { await page.evaluate(() => window.SHOT.run(0)); await page.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)) })); const f = path.join(OUT, `${name}-${look}${REDUCED ? '-减弱动态' : ''}-${tag}.png`); await page.screenshot({ path: f }); return f }
   /** 骰子现在在屏幕上哪、多大；正文里那颗在哪 */
-  const where = () => page.evaluate(() => { const M = window.M7N, c = M.part('run-duel'), s = c && c._s, g = s && s.gone, q = g && (g.where ? g.where() : null), e = document.querySelector('#phone .sd__die'), r = e && e.getBoundingClientRect(); return { 大: q && [q.x, q.y, q.r * 140 / 66].map((x) => +x.toFixed(1)), 小: r && [r.left + r.width / 2, r.top + r.height / 2, r.width].map((x) => +x.toFixed(1)), 样子: e && e.className, 场: M.self.data.dice.scene } })
+  const where = () => page.evaluate(() => { const M = window.M7N, c = M.part('run-duel'), s = c && c._s, g = s && s.gone, k = 66 / 140, L = g && c.data.lens, z = L ? +/scale\(([\d.]+)/.exec(L)[1] : 1, q = g && g.die && { x: g.n.x, y: g.n.y, r: g.a.r * g.n.s * z / (1 - 0.15 * Math.min(1, (1 - g.n.s) / 0.7)) }, e = document.querySelector('#phone .sd__die'), r = e && e.getBoundingClientRect(); return { 大: q && [q.x, q.y, q.r * 140 / 66].map((x) => +x.toFixed(1)), 小: r && [r.left + r.width / 2, r.top + r.height / 2, r.width].map((x) => +x.toFixed(1)), 样子: e && e.className, 场: M.self.data.dice.scene } })
   try {
     await st.mini(m); if (C.then) await C.then(m); if (opt2.before) await snap('按之前')
-    let t = 0; const log = []; await page.evaluate(() => { window.M7N.self.openLeaveConfirm() })
+    let t = 0; const log = []; await page.evaluate(async () => { window.M7N.self.openLeaveConfirm(); await window.M7N.vt.settle() })   // settle：把刚起步的过渡钉在 0
     for (const at of opt2.at) { if (at > t) { await m.adv(at - t, 16); t = at } if (at < 0) continue; await snap(String(at).padStart(3, '0')); log.push(at + ' ' + JSON.stringify(await where())) }
     console.log(name + ' · ' + look + '\n  ' + log.join('\n  '))
   } catch (e) { console.log(name + ' · ' + look + ' 没走成：' + e.message.split('\n    at')[0]); await snap('坏了').catch(() => {}); process.exitCode = 1 }
@@ -45,5 +45,6 @@ async function run(br, ctx, name, look) {
 const opt2 = { at: ARG('at', '0,100,200,300,400,500,600').split(',').map(Number), before: RAW.includes('--before') }
 ;(async () => {
   fs.mkdirSync(OUT, { recursive: true }); const ctx = { proto: T.proto() }; ctx.story = T.story(ctx.proto); ctx.html = T.build().html; const br = await T.launch(); ctx.pets = await T.pets(ctx.proto, br)
-  await Promise.all(ARG('case').split(',').flatMap((c) => ARG('look', 'stardust').split(',').map((l) => [c, l])).map(([c, l]) => run(br, ctx, c, l))); await br.close(); process.exit(process.exitCode || 0)
+  for (const c of ARG('case').split(',')) for (const l of ARG('look', 'stardust').split(',')) await run(br, ctx, c, l)   // 一个一个来：假服务器的点数是一条队
+  await br.close(); process.exit(process.exitCode || 0)
 })().catch((e) => { console.error(e); process.exit(1) })

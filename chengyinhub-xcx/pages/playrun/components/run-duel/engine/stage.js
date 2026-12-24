@@ -129,12 +129,14 @@ function createStage(o) {
   }
   /* 按返回以后的每一帧：骰子和影子沿来的那条弧缩回正文里那颗，它那颗原地缩没；地面、宠物、字由样式淡掉。没给位置就原地缩没 */
   function goHome(ms) {
-    const g = gone; if (g.t >= BACK) return; g.t += ms; const u = Math.min(1, g.t / BACK), e = home(u), to = g.to;
+    const g = gone; if (g.t >= BACK) return; g.t += ms; const u = Math.min(1, g.t / BACK), e = home(u), to = g.to, k = g.f, v = home((g.t - k.t) / (BACK - k.t));   // k：从哪儿往那颗缩（晚一点才知道位置，就从当时那儿接着缩）
     if (low) { low = g.low * (1 - e); ui.sink(low); }
     if (g.die) {
       /* 场面可能正放大着、或者还没抬到位：把正文里的位置换成画布上的 */
-      const y = to && (low ? to.y - low : (to.y + cam.up - cam.y) / cam.z + cam.y), x = to && (to.x - cam.x) / cam.z + cam.x, s = to ? to.r / g.a.r / cam.z : 0;
-      g.die.set(to ? g.a.x + (x - g.a.x) * e : g.a.x, to ? g.a.y + (y - g.a.y) * e - Math.sin(e * Math.PI) * 74 * (1 - e) : g.a.y, 1 + (s - 1) * e);
+      const y = to && (low ? to.y - low : (to.y + cam.up - cam.y) / cam.z + cam.y), x = to && (to.x - cam.x) / cam.z + cam.x, s = to ? to.r / g.a.r / cam.z * (die.flat ? 1 : 0.85) : 0;   // 0.85：立体的那颗画出来比正文里的满一圈
+      const n = g.n = to ? { x: k.x + (x - k.x) * v, y: k.y + (y - k.y) * v - Math.sin(v * Math.PI) * 74 * (1 - v) * (k.t ? 0 : 1), s: k.s + (s - k.s) * v, t: g.t } : { x: g.a.x, y: g.a.y, s: 1 - e, t: g.t }; g.die.set(n.x, n.y, n.s);
+      /* 快到了就换成正文里那张图，换场那一刻看不出来 */
+      if (to && g.seat) { const o = clamp((u - 0.5) / 0.3, 0, 1), w = to.w / 140, j = g.seat.num && !g.seat.end ? to.w / 68 : 0; if (o) ui.dot({ x: (n.x - cam.x) * cam.z + cam.x - 2 * j, y: (low ? n.y + low : (n.y - cam.y) * cam.z + cam.y - cam.up) + 6 * j, z: w * (j ? 80 / 68 : 1) * n.s / s, r: 0, num: g.seat.num, o }); if (o === 1) parts3[0].forEach(l => { l.draw = l.draw2d = null; }); }
       if (scene.gl && g.q) die.body.q = qn(qm(qa([0, 0, 1], -380 * e * Math.PI / 180), g.q));
     }
     g.rival.set(g.b.x, g.b.y, 1 - e); if (u === 1 && !to) parts3[0].forEach(l => { l.draw = l.draw2d = null; });
@@ -183,13 +185,15 @@ function createStage(o) {
       if (who === 'cam' && !off) { const q = args && args[0] || {}; if (what === 'to') { cz = q.dz || 0; cx = q.dx || 0; } if (what === 'by') { cz += q.dz || 0; cx += q.dx || 0; } return undefined; }
       const t = { die, rival, pet }[who]; if (off || !t || typeof t[what] !== 'function' || /^(free|on|land|throw|abort)$/.test(what)) return undefined; if (who === 'pet') theirs = true; if (who === 'die' && what === 'face') face1 = args && args[0] != null ? args[0] : null; return t[what](...(args || []));
     },
-    /* 按了返回：q 是正文里那颗在屏上的位置 {x, y, w}，没有就原地缩没。减弱动态不缩，停住，由样式淡掉 */
-    back(q) {
+    /* seat：正文里那颗的样子 {num}，图由外面换。按了返回：q 是正文里那颗在屏上的位置 {x, y, w}，没有就原地缩没。减弱动态不缩，停住，由样式淡掉 */
+    back(q, seat) {
       if (off || gone) return; finger = null; flow.quit(); const to = q && q.w > 0 ? { x: q.x + q.w / 2, y: q.y + q.w / 2, r: q.w * 66 / 140, w: q.w } : null, w = win || past; win = null;
-      gone = { t: still ? BACK : 0, to, low, a: here(), b: rival.at() }; if (nudge) nudge.free(); nudge = null; if (still) { if (raf !== null) clock.caf(raf); raf = null; return; }
+      gone = { t: still ? BACK : 0, to, low, a: here(), b: rival.at() }; gone.seat = seat; gone.n = gone.f = { x: gone.a.x, y: gone.a.y, s: 1, t: 0 }; if (nudge) nudge.free(); nudge = null; if (still) { if (raf !== null) clock.caf(raf); raf = null; return; }
       if (w) w.leave(240, true); const seen = die.flat ? die.flat.visible : die.body.visible; if (seen) { gone.die = shrink(scene, parts3[0], gone.a); gone.q = die.body.q && die.body.q.slice(); } gone.rival = shrink(scene, parts3[1], gone.b);
       ui.home(!seen && to, BACK); if (raf === null) { last = clock.now(); raf = clock.raf(loop); } goHome(0);
     },
+    /* 收到一半才量到正文里那颗在哪（开局时正文刚铺出来）：从现在这儿接着往那边缩，只认第一次 */
+    aim(q) { if (off || !gone || gone.to || !gone.die || gone.t >= BACK || !(q && q.w > 0)) return; gone.f = gone.n; gone.to = { x: q.x + q.w / 2, y: q.y + q.w / 2, r: q.w * 66 / 140, w: q.w }; },
     /* 交还给故事：路上那颗飞回它原来那个字后面 */
     leave(done) { if (from && out && out.n && !still && kind === 'mid') { const q = here(); if (win) { const w = win; win = null; w.leave(140, true); } die.free(); ui.leave(from, q, out, done); } else done(); },
     free() { if (off) return; off = true; flow.free(); if (nudge) nudge.free(); if (raf !== null) clock.caf(raf); raf = null; drop3d(); ui.free(); }

@@ -35,5 +35,5 @@
     </view>
   </view>
   <view wx:for="{{stars}}" wx:key="id" class="dz__fly" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.d}}px;height:{{item.d}}px;margin:{{-item.d / 2}}px"><image class="dz__flyic" style="{{starFly[index]}}" src="{{art.star}}" /></view>
-  <view wx:if="{{dotOn}}" class="dz__dot top {{dotCls}}" style="{{dotStyle}}"><image class="dz__d20" src="{{art[dotCls || 'n']}}" /><text class="dz__num">{{dotNum}}</text></view>
+  <view wx:if="{{dotOn}}" class="dz__dot top {{dotCls}}" style="{{dotStyle}}"><image class="dz__d20" src="{{dotSrc || art[dotCls || 'n']}}" /><text class="dz__num" style="{{dotInk}}">{{dotNum}}</text></view>
 </view>
