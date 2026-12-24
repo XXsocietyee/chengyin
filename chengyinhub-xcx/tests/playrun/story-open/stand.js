@@ -8,7 +8,7 @@ const wait = setTimeout, nowMs = Date.now
 const fs = require('node:fs'), path = require('node:path'), { spawn, spawnSync } = require('node:child_process')
 const kit = require('../story-page/kit.js'), { component } = require('../story-page/mount.js'), draw = require('../story-page/film-draw.js')
 const quick = { wait: global.setTimeout, now: Date.now }, speed = (one) => { global.setTimeout = one ? wait : quick.wait; Date.now = one ? nowMs : quick.now }
-const sleep = (ms) => new Promise((r) => wait(r, ms)), X = kit.X, W = 390, H = 867, OUT = process.env.OPEN_DIR || path.join(__dirname, 'out')
+const sleep = (ms) => new Promise((r) => wait(r, ms)), X = kit.X, W = 390, H = 867, OUT = process.env.OPEN_DIR || path.join(require('node:os').tmpdir(), 'story-open')
 const LOOKS = ['stardust', 'paper', 'survival', 'cyber'], WAYS = ['第一章', '封面时退出再进', '第二章', '重进', '减弱动态']
 const NAMES = ['最后一夜', '簿子上的名字', '对岸的灯', '天亮以前'], DESC = ['架子上的东西，要在天亮以前送完。', '她来问过一次。', '两盏灯，隔着一条河。', '还有十分钟。']
 const TEXT = [['今晚是失物招领处的最后一夜。\n明早八点，搬东西的车就到。', '你只要做一件事：天亮以前，把架子上的东西送走。\n阿蓬说它也能帮忙。它挑了最轻的那把伞。'],
@@ -116,7 +116,7 @@ async function film(look, way) {
   const rows = log.filter((r) => r.t >= from), r = judge(rows, land); Object.assign(r, { look, way, err: [...new Set(err)].slice(0, 5) })
   fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, look + '-' + way + '.json'), JSON.stringify({ ...r, rows: rows.map((q) => ({ ...q, t: q.t - land })) }))
   const tap = way === '重进' ? land : r.at + land, at = (ms) => (shots.filter((s) => s[0] <= ms).pop() || shots[0])[1], cells = Array.from({ length: 41 }, (_, i) => at(tap - (way === '重进' ? 1000 : 500) + i * 100))
-  spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=180:-2,tile=14x3:padding=3:color=gray', '-frames:v', '1', '-q:v', '6', path.join(OUT, look + '-' + way + '.jpg')], { input: Buffer.concat(cells) })
+  spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=' + (process.env.OPEN_W || 180) + ':-2,tile=14x3:padding=3:color=gray', '-frames:v', '1', '-q:v', '6', path.join(OUT, look + '-' + way + '.jpg')], { input: Buffer.concat(cells) })
   console.log(look, way, JSON.stringify(r)); return r
 }
 /** move：章名从第一次看得见到最后，最多挪了几像素；blank：封面的字出来以后，屏上所有的字都不到三成的那几段；at：封面开始走的时刻（按落地算） */
