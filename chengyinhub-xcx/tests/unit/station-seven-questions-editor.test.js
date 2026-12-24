@@ -151,6 +151,7 @@ test('选字的题干:写了才存,清掉就没有这个键;选项回话到 300 
 })
 
 const catalog = require('../../pages/publish/utils/publish/node-game-catalog.js')
+const support = require('../../pages/publish/utils/publish/gameplay-support-matrix.js')
 const r5 = require('../../pages/publish/temp/r5-editor.js')
 const supportTable = require('./fixtures/gameplay-support-matrix.json').data
 
@@ -185,4 +186,30 @@ test('老的剧情选择:打开再存一字不变,不列配置原文,不列用�
   const v = r5.view(model, 0, supportTable, {})
   assert.deepEqual(v.legacyRows, [])
   assert.deepEqual(v.afterRows, [])
+})
+
+test('没有分支能力的作者:列表里没有剧情选择', () => {
+  const listed = (noBranch) => r5.view(cfg.defaultConfig(), 0, supportTable, {}, '全部', noBranch).gameGroups.some((g) => g.items.some((x) => x.pickKey === 'branch'))
+  assert.equal(listed(false), true)
+  assert.equal(listed(true), false)
+})
+
+test('剧情选择和扣费、限次互相挡住,任务站里也选不了', () => {
+  const ALONE = '剧情选择不能和扣费、奖励、限次一起用'
+  const reason = (config, ctx) => support.choice(supportTable, 'branch', support.pickAs(config, ctx), ctx)
+  const paid = Object.assign(cfg.defaultConfig(), { interactionRules: { hpCost: 1 } })
+  assert.equal(reason(paid, {}), ALONE)
+  assert.match(reason(cfg.defaultConfig(), { settled: true }), /确认不了，请换一种玩法/)
+  assert.equal(reason(cfg.defaultConfig(), {}), '')
+  const story = catalog.applyToConfig(cfg.defaultConfig(), 'branch')
+  for (const key of ['cost', 'reward', 'clue', 'uses']) assert.equal(support.toolPolicy(supportTable, 'branch', key, story, {}), ALONE, key)
+  const row = { validationMethod: 0, advancedConfigJson: Object.assign({}, story, { interactionRules: { hpCost: 1 } }) }
+  assert.notEqual(support.validate(supportTable, row), '')
+})
+
+test('选择题的「每个结果单独回复」只列写过的', () => {
+  const m = catalog.applyToConfig(cfg.defaultConfig(), 'qaPick')
+  assert.equal(r5.view(m, 0, supportTable, {}).optionAfterRows.length, 0)
+  m.qa.options[1].after = { reply: '换一句' }
+  assert.deepEqual(r5.view(m, 0, supportTable, {}).optionAfterRows.map((x) => x.path), ['qa.options.1.after'])
 })
