@@ -74,7 +74,7 @@ Component({
   data: {
     attr: '\u00a9 OpenStreetMap 贡献者', persp: '', pad: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', litMode: '', blackOff: false, hazeOn: false, cloudGo: false, lvOn: false, etaOn: false, cardPre: true, legUp: false, flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
     vmode: '', vsrc: '', vposter: '', vshow: false, imgHold: false,
-    leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
+    plain: false, leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
   observers: {
     // proto/home-1208 纸本路线卡(原型 popskin.js tearEdge / psRough):卡一出现就按实际尺寸生成毛边遮罩与按钮印字边
@@ -311,6 +311,7 @@ Component({
     },
     /** 现画街区(pages/playkit/utils/fly-street.js,按需异步载入,不占 pages/play 体积) */
     _street() {
+      if ((this.data.card || {}).dice) { this.setData({ src: '', plain: true, pad: 'background:' + (PAD[this.data.look] || PAD.stardust) }); return; }   // 开了掷骰的:不编街道,一片底色加这一套自己的线和站
       try {
         const p = this._sp || (require.async && (this._sp = require.async('../../utils/fly-street.js')));
         if (p) p.then((x) => { const s = x.bake(this._L, this.data.kind); if (s && (this._imgFail || !this.data.img)) this.setData({ src: s }); }).catch(() => {});

@@ -6,7 +6,7 @@ const ROOT = path.resolve(__dirname, '../../pages/playrun/components'), read = f
 const props = s => Object.fromEntries(s.split(';').filter(x => x.includes(':')).map(x => [x.slice(0, x.indexOf(':')).trim(), x.slice(x.indexOf(':') + 1).trim()]));
 function rules(css) {
   const R = {};
-  for (const [, sel, body] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)) for (const q of sel.split(',')) { const m = q.trim().match(/^\.([\w-]+)$/); if (m) Object.assign(R[m[1]] = R[m[1]] || {}, props(body)); }
+  for (const [, sel, body] of css.replace(/\/\*[\s\S]*?\*\/|@import[^;]*;/g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)) for (const q of sel.split(',')) { const m = q.trim().match(/^\.([\w-]+)$/); if (m) Object.assign(R[m[1]] = R[m[1]] || {}, props(body)); }
   return R;
 }
 function scan(wxml, css) {

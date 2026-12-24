@@ -121,6 +121,7 @@ window.makeWx = function makeWx(R, query) {
       try { url = t.toDataURL(o.fileType === 'jpg' ? 'image/jpeg' : 'image/png', o.quality); } catch (e) { return no(o, `canvasToTempFilePath:fail ${e.message}`); }
       return ok(o, { tempFilePath: url });
     },
+    getFileSystemManager: () => null,   // 没有手机里的文件：取图的直接用网址
     getStorageSync: (k) => (store.has(k) ? JSON.parse(store.get(k)) : ''),
     setStorageSync: (k, v) => { store.set(k, JSON.stringify(v)); },
     removeStorageSync: (k) => { store.delete(k); },

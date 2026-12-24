@@ -6,6 +6,11 @@ const E = require('./evidence-cards.js')
 const tap = require('./tap.js')
 const STATE = '/api/play/check/run/state'
 const SLOW = 8000
+// 掷、再掷、认了：等 35 秒。断网也不马上放弃，隔 2、4、8 秒重读，确实没掷才原样补发（同 core/run-api.js 的 stay）
+const HOLD = 35000, AGAIN = [2000, 4000, 8000]
+const DID = { start: (run) => run.start, roll: (run, p) => run[p.at], reroll: (run, p) => run[p.at] && run[p.at].rerolled, accept: (run, p) => run[p.at] && run[p.at].final }
+/** 这几步的请求自己等多久（毫秒）：默认 12 秒就断，会把还在路上的结果丢掉。别的接口不变 */
+const patient = (url) => (/\/check\/run\/(start|roll|reroll|accept)$/.test(url) ? 60000 : undefined)
 
 const ACTIONS = {
   start: { url: '/api/play/check/run/start', params: (run, pet) => ({ pet }) },
@@ -177,17 +182,34 @@ function methods(req, tools) {
   _plainStop() { this._plain = null },
   /** 开局掷过、点也分好了 */
   _plainOpened() { const run = this._plain.run; return !!run && !!run.stat && !['START', 'POINTS'].includes(run.phase) },
-  _plainAsk(url, method, data) {
+  _plainAsk(url, method, data, ms) {
     const p = this._plain, run = p && p.run, session = (this._routeState || {}).sessionId || (run && run.sessionId)
     const body = Object.assign({ topicId: this.data.topicId }, this.data.activityId ? { activityId: this.data.activityId } : null, session ? { sessionId: session } : null, data)
     let timer
-    const late = new Promise((r) => { timer = setTimeout(() => r({ why: 'slow' }), SLOW) })
+    const late = new Promise((r) => { timer = setTimeout(() => r({ why: 'slow' }), ms || SLOW) })
     const job = req(url, method, body, undefined, true).then((r) => {
       const v = verdict(r)
       if (v === 'ok') { if (p && p === this._plain) this._plainTake(r.data); return { why: '', run: r.data } }
-      return { why: v === 'unknown' || v === 'unsent' ? 'net' : v, msg: r && r.msg }
+      return { why: v === 'unknown' || v === 'unsent' ? 'net' : v, msg: r && r.msg, said: !!r && r.code >= 500 && r.code !== 520 }   // said：服务器自己回的错，不是没连上
     }, () => ({ why: 'net' }))
     return Promise.race([job, late]).then((r) => { clearTimeout(timer); return r })
+  },
+  /** 掷、再掷、认了。body 从头到尾是同一份，补发多少次服务器都认成一次 */
+  async _plainRoll(op, body) {
+    const p = this._plain, end = Date.now() + HOLD, gone = () => p !== this._plain || Date.now() >= end
+    const nap = (ms) => new Promise((f) => setTimeout(f, Math.max(0, Math.min(ms, end - Date.now()))))
+    const post = () => this._plainAsk(ACTIONS[op].url, 'POST', body, Math.max(1, end - Date.now()))
+    let r = await post()
+    for (let i = 0; r.why === 'net' && !r.said && !gone(); i++) {
+      await nap(AGAIN[Math.min(i, 2)])
+      if (gone()) break
+      const s = await this._plainAsk(STATE, 'GET')
+      if (['login', 'update', 'off'].includes(s.why)) return s
+      if (p !== this._plain) break
+      if (DID[op](p.run, body)) return { why: '', run: p.run }
+      if (!s.why && !gone()) r = await post()
+    }
+    return r
   },
   /** 重读一局。读不到又还没有画面，给一个能点的 */
   _plainRead() {
@@ -240,7 +262,7 @@ function methods(req, tools) {
     if (b.op === 'update') { this._dicePage().update(); return }
     const arg = b.op === 'start' ? this.data.dice.pet : b.op === 'points' ? p.run.suggest : b.arg
     this._plainBusy(true)
-    const job = b.op === 'read' ? this._plainRead() : this._plainAsk(ACTIONS[b.op].url, 'POST', ACTIONS[b.op].params(p.run, ...[].concat(arg)))
+    const job = b.op === 'read' ? this._plainRead() : (DID[b.op] ? this._plainRoll(b.op, ACTIONS[b.op].params(p.run, ...[].concat(arg))) : this._plainAsk(ACTIONS[b.op].url, 'POST', ACTIONS[b.op].params(p.run, ...[].concat(arg))))
     tap.wait(this, 'plain', job, (r) => r.why === 'slow' || r.why === 'net')
     job.then((r) => {
       if (p !== this._plain) return null
@@ -265,4 +287,4 @@ function methods(req, tools) {
   return m
 }
 
-module.exports = { STATE, ACTIONS, WHY, NOTE, TAIL, verdict, isStale, midAt, nextAt, due, blocks, panelItems, panelRun, endingChapter, methods }
+module.exports = { patient, STATE, ACTIONS, WHY, NOTE, TAIL, verdict, isStale, midAt, nextAt, due, blocks, panelItems, panelRun, endingChapter, methods }

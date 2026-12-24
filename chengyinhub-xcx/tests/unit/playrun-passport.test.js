@@ -271,7 +271,9 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
       assert.deepEqual([d.wallet, d.go, d.headOn], [true, '查看记录', false]); assert.equal(m.log.events.filter(([e]) => e === 'done').length, 1);
       const { draws } = m.log; await m.run(300); assert.equal(m.log.draws, draws, '停在最后一格就不再画');
     } finally { m.end(); }
-    assert.ok(m.log.freed > 0); assert.equal(m.log.freed, m.log.made); assert.equal(m.vm._job, null);
+    assert.equal(m.vm._job, null); assert.ok(m.log.freed < m.log.made, '换页的动画里最后一格还看得见，先不放');
+    await new Promise((r) => { setTimeout(r, 1050); });
+    assert.ok(m.log.freed > 0); assert.equal(m.log.freed, m.log.made, '走完了放干净');
   });
 }
 

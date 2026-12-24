@@ -32,6 +32,12 @@ test('站点图没到：先用纸色顶着，不把「等到点了」当成图�
   await boards({ stops: [{ name: '甲' }], look: 'paper', make, pics: [new Promise((ok) => { come = ok; })], wait: () => Promise.resolve(true), late: 1 }); assert.ok(!drew.includes(pic));
   come(pic); await new Promise((ok) => setTimeout(ok, 30)); assert.ok(drew.includes(pic), '到了没画上');
 });
+test('开了掷骰：底图取不到也不编街道，只剩底色和这一套的线', () => {
+  let def = null; const was = global.Component, wx0 = global.wx; global.Component = (d) => { def = d; }; global.wx = global.wx || {};
+  const f = require.resolve(X + '/pages/playkit/components/route-fly/index.js'); delete require.cache[f]; try { require(f); } finally { global.Component = was; global.wx = wx0; }
+  const c = { data: { card: { dice: true }, look: 'paper' }, setData(p) { Object.assign(this.data, p); } }; def.methods._street.call(c);
+  assert.equal(c._sp, undefined, '还去取编街道那份'); assert.equal(c.data.plain, true); assert.match(c.data.pad, /^background:#/); assert.equal(c.data.src, '');
+});
 test('代码画的底：四种站数、四种屏，屏幕四角一直落在图上', () => {
   const RF = require(X + '/pages/play/utils/route-fly.js'), TL = require(X + '/pages/playkit/components/route-fly/timeline.js'), { ring } = require(X + '/pages/playkit/utils/fly-land.js');
   for (const n of [1, 3, 7, 12]) for (const [W, H] of [[320, 568], [375, 667], [390, 844], [430, 932]]) for (const quick of [true, false]) {

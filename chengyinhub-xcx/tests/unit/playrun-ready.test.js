@@ -1,6 +1,7 @@
 'use strict';
 // 骰子提前备好：真的骰子引擎，假显卡、假画布，一帧一帧推。
 const test = require('node:test');
+const { forget } = require('../../pages/playrun/components/run-die/engine/glyph.js');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
@@ -66,6 +67,7 @@ test('备好了点开：一个都不用再画；画布还掉了', async () => {
 });
 
 test('备到一半点开：备好的接着用，只补剩下的，不重做', async () => {
+  forget(); // 前面几条画过的不算
   const t = table();
   t.r.want(SPEC);
   while (kept.size < 9 && t.r.left) await t.run(1);

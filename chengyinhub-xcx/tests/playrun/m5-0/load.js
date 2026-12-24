@@ -11,7 +11,7 @@ function load(dir, root) {
   if (files[dir]) return files[dir];
   const f = path.join(root || XCX, dir), js = path.join(f, 'index.js'); delete require.cache[js]; require(js); const def = take(), json = JSON.parse(fs.readFileSync(path.join(f, 'index.json'), 'utf8')), using = {};
   Object.keys(json.usingComponents || {}).forEach((k) => { const u = json.usingComponents[k]; using[k] = path.relative(XCX, u[0] === '/' ? path.join(XCX, u) : path.join(f, u)).replace(/\/index$/, ''); });
-  return (files[dir] = { def: W.flat(def), wxml: W.parse(fs.readFileSync(path.join(f, 'index.wxml'), 'utf8')), using });
+  return (files[dir] = { def: W.flat(def), wxml: W.parse(fs.readFileSync(path.join(f, 'index.wxml'), 'utf8'), (q) => fs.readFileSync(path.join(f, q), 'utf8')), using });
 }
 /** 只要数据和方法，不要画面（现有玩法组件） */
 function bare(dir) { const js = path.join(XCX, dir, 'index.js'); delete require.cache[js]; require(js); return W.flat(take()); }
