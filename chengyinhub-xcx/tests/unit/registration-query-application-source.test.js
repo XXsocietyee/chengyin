@@ -83,7 +83,9 @@ test('application leaf calls remain the exact existing read ports without QR/ini
     // 1.06z:通关后「再玩一次」开了新局,票夹按最新一局判是否已通关(只读当前局)
     'selectCurrentByOwner',
     // 2026-12-21:购买后 7 天内未开始可退,订单行要知道开始过没有(只读 exists)
-    'routeStarted']);
+    'routeStarted',
+    // 2026-12-24:票夹要先知道外观和有没有掷骰(只读,和公开主题列表同一条批量查询)
+    'selectTicketFaceByIds']);
   const calls = [...application.matchAll(/\b\w+(?:Service|Mapper)\.(\w+)\(/g)].map(match => match[1]);
   assert.ok(calls.length >= 20); for (const call of calls) assert.ok(permitted.has(call), call);
 });

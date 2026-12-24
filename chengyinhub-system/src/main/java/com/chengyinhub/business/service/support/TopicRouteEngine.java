@@ -484,6 +484,8 @@ public class TopicRouteEngine {
         public String getReason() { return reason; }
     }
 
+    /** 后端退回旧版时,新版写进 state_json 的字段这里还没有:忽略它,让正在玩的局接着走,不报「本局状态不可用」。 */
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
     public static final class State {
         /**
          * 力竭标志的键与判据(阶段 3)。放在 State 上是因为它有**两个消费方**:
