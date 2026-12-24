@@ -14,6 +14,9 @@ test('少了往下翻、多了往上翻，每变一次重新挂一次；一样�
   m.set({ n: 3 }); A.deepEqual(one(m), { id: 2, did: 'lose', n: 3, a: 3, b: 4 }); m.set({ n: 2 }); A.equal(one(m).id, 3); m.set({ n: 2 }); A.equal(one(m).id, 3);
   m.set({ n: 4 }); A.deepEqual(one(m), { id: 4, did: 'gain', n: 4, a: 2, b: 4 }); m.set({ bump: 1 }); A.deepEqual(one(m), { id: 5, did: 'gain', n: 4, a: 4, b: 4 }); w.end();
 });
+test('心、星、闪电一个写法；换成另一样直接摆好，不演；数一样也换', () => {
+  const w = world(), m = put(w, { k: 'luck', n: 2 }), a = m.data.pic; A.equal(m.data.word, '幸运'); m.set({ n: 3 }); A.equal(one(m).did, 'gain'); m.set({ k: 'hp' }); A.equal(one(m).did, ''); A.equal(m.data.word, 'HP'); A.notEqual(m.data.pic, a); m.set({ k: 'sta', n: 7 }); A.deepEqual([one(m).did, one(m).n, m.data.word], ['', 7, '体力']); w.end();
+});
 test('切后台停、回来接着；拆掉什么都不剩', () => { const w = world(), m = put(w); m.hide(); A.equal(m.data.away, true); m.show(); A.equal(m.data.away, false); m.detach(); A.deepEqual(w.left(), NONE); w.end(); });
 test('四套各是各的材质，心整块填满；亮底换深的一份；裂口填背后的底色', () => {
   const w = world(), pics = ['stardust', 'paper', 'survival', 'cyber'].map((look) => put(w, { look }).data.pic); A.equal(new Set(pics).size, 4);
@@ -21,10 +24,10 @@ test('四套各是各的材质，心整块填满；亮底换深的一份；裂�
   for (const m of [put(w)]) A.doesNotMatch(m.data.gap + m.data.lit, /stroke/); w.end();
 });
 test('减弱动态：样式表里每条动画都关掉；平时的样子就是最后的样子', () => {
-  const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'), on = [...css.matchAll(/^(\.hp__[^{]+?) \{[^}]*animation: hp-/gm)].map((m) => m[1]); A.equal(on.length, 8);
+  const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'), on = [...css.matchAll(/^(\.hp__[^{]+?) \{[^}]*animation: hp-/gm)].map((m) => m[1]); A.equal(on.length, 11);
   on.forEach((s) => A.ok(css.includes(`.hp--reduced ${s} { animation: none; }`), s)); A.match(css, /\.hp__lit \{ opacity: 0/); A.match(css, /\.hp__gap \{ opacity: 0/);
 });
-test('动作不左右晃：没有 translateX、rotate；胀缩都回到平时的大小', () => { const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'); A.doesNotMatch(css, /translateX|rotate/); for (const [k, v] of [['beat', '1'], ['last', '1'], ['lose', '.59'], ['gain', '.59']]) A.match(css, new RegExp(`@keyframes hp-${k} .*100% \\{ transform: scale\\(${v}\\); \\} \\}`)); A.match(css, /\.hp__at \{[^}]*scale\(\.59\)/); });
+test('动作不左右晃：没有 translateX，只有星会转、转完回正；胀缩都回到平时的大小', () => { const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'); A.doesNotMatch(css, /translateX/); A.equal((css.match(/@keyframes [^\n]*rotate/g) || []).length, 2); A.match(css, /hp-turn [^\n]*100% \{ transform: rotate\(0deg\)/); A.match(css, /hp-spin [^\n]*100% \{ transform: rotate\(0deg\)/); for (const [k, v] of [['beat', '1'], ['last', '1'], ['lose', '.59'], ['gain', '.59']]) A.match(css, new RegExp(`@keyframes hp-${k} .*100% \\{ transform: scale\\(${v}\\); \\} \\}`)); A.match(css, /\.hp__at \{[^}]*scale\(\.59\)/); });
 test('摆在题上面：320 到 430 宽都不碰胶囊、不碰返回，名字再长也一样', () => {
   for (const W of [320, 390, 430]) for (const name of ['', '保温储备', '二十个字的名字也只露前面这几个字而已啊']) { const s = W / 390, b = rowBox('hp', { H: 844, right: (94 + 12) / s, top: 58 }, name, 5); A.ok((b.x + b.w) * s <= W - 106 + 0.01); A.ok(b.x * s > 52, `${W} ${name} ${b.x * s}`); }
   A.ok(width('HP', 5) < 110);

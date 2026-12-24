@@ -54,7 +54,7 @@ test('从开局走到第七站：送、用、丢、装，全由服务器说了�
   rig.toasts.length = 0;
   assert.equal(await tap('USE', 'run:2'), null);
   assert.equal(await tap('RECEIVE', 'run:7'), null);
-  assert.deepEqual(rig.toasts, ['幸运值已经是满的', '背包满了，先用掉或丢掉一件']);
+  assert.deepEqual(rig.toasts, ['幸运已经是满的', '背包满了，先用掉或丢掉一件']);
   assert.equal((await tap('USE', 'run:1')).ok, true);
   assert.deepEqual([stat(), bag().used, p.data.themeBagBusy], [[4, 4, 5], 5, false]);
   assert.equal((await tap('USE', 'run:4')).ok, true);
