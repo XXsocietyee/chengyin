@@ -16,6 +16,8 @@ for (const dice of [true, false]) {
       p.closeMapPopup(); assert.equal(p.data.mapPopup.show, false); assert.equal(p.data.chapterFull, true); assert.equal(p._storyTop, 640); assert.equal(p.data.chapterParas.length, words)
     }
     p.openStoryMap(); p.continueNext(); assert.equal(p.data.chapterFull, true, '别的入口也不关故事')
+    p.closeChapterFull(); assert.equal(p.data.chapterFull, false); p.openLeaveConfirm(); assert.equal(p.data.leavePop.show, true); p.onLeaveConfirm({ detail: { value: 0 } })
+    await w.until(() => p.data.chapterFull && !p.data.leavePop.show, '「留在故事里」把故事打开'); assert.equal(p.data.chapterParas.length, words); assert.equal(p.data.chapterGate.show, false, '开场又放了一遍')
   })
 }
 
