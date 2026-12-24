@@ -1,6 +1,6 @@
 <wxs module="num" src="../run-pet/num.wxs"></wxs>
 <view wx:if="{{on}}" class="rm {{skinCls}} is-{{face}} {{reduced ? 'rm--reduced' : ''}} {{typing ? 'is-typing' : ''}} {{away ? 'rm--away' : ''}}" style="{{vars}}" aria-role="dialog" aria-modal="true" aria-label="宠物模式">
-  <run-ground id="pet" class="rm__gnd" style="{{sink ? 'transform:translateY(-' + sink + 'px)' : ''}}" show="{{true}}" pet="{{run.pet || pet}}" look="{{look}}" pal="{{ground}}" reduced="{{reduced}}" scene="{{true}}" dim="{{0.2}}" mode="{{mode}}" data="{{home}}" bind:act="onPetAct" bind:feel="onPetFeel"/>
+  <run-ground id="pet" class="rm__gnd" style="{{sink ? 'transform:translateY(-' + sink + 'px)' : ''}}" show="{{true}}" pet="{{run.pet || pet}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" scene="{{true}}" dim="{{0.2}}" mode="{{mode}}" data="{{home}}" bind:act="onPetAct" bind:feel="onPetFeel"/>
   <canvas wx:if="{{dieOn}}" type="webgl" id="die" class="rm__die" aria-hidden="true"/>
   <view class="rm__touch" hover-class="{{hit ? 'is-press' : 'none'}}" hover-stay-time="80" bindtouchstart="onDown" catchtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onCancel">
     <view wx:if="{{!held && (face === 'road' || face === 'arrive')}}" class="rm__poke" aria-role="button" aria-label="戳一下{{name || ''}}"/>
