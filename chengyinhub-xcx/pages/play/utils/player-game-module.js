@@ -412,102 +412,48 @@ function normalizePlayerProjection(raw) {
   }
 }
 
-function buildPlayerChoiceInput(projection, choiceId, requestId) {
+/** 玩家写入的公共外壳:先核活动 / 站点 / 请求号 / 版本,再装上各动作自己的内容。atNode = 是不是落在某一站上 */
+function playerInput(projection, requestId, action, valid, payload, atNode = true) {
   const source = projection || {}
   const activityId = positiveId(source.activityId)
-  const nodeId = positiveId(source.nodeId)
-  const choice = safeText(choiceId, 64)
+  const nodeId = atNode ? positiveId(source.nodeId) : null
   const stableRequestId = safeText(requestId, 64)
   const revision = strictRevision(source.revision)
-  if (!activityId || !nodeId || !choice || !stableRequestId || revision === null) throw new Error('PLAYER_CHOICE_INPUT_INVALID')
+  if (!activityId || (atNode && !nodeId) || !valid || !stableRequestId || revision === null) {
+    throw new Error(action + '_INPUT_INVALID')
+  }
   return {
     activityId,
     nodeId,
     requestId: stableRequestId,
     expectedRevision: revision,
     ...(source.authorityEpoch != null ? { authorityEpoch: source.authorityEpoch } : {}),
-    action: 'PLAYER_CHOICE',
-    payload: { choiceId: choice },
+    action,
+    payload: payload(),
   }
+}
+
+function buildPlayerChoiceInput(projection, choiceId, requestId) {
+  const choice = safeText(choiceId, 64)
+  return playerInput(projection, requestId, 'PLAYER_CHOICE', choice, () => ({ choiceId: choice }))
 }
 
 function buildPlayerRoleConfirmInput(projection, requestId) {
-  const source = projection || {}
-  const activityId = positiveId(source.activityId)
-  const stableRequestId = safeText(requestId, 64)
-  const revision = strictRevision(source.revision)
-  if (!activityId || !stableRequestId || revision === null) throw new Error('CONFIRM_ROLE_INPUT_INVALID')
-  return {
-    activityId,
-    nodeId: null,
-    requestId: stableRequestId,
-    expectedRevision: revision,
-    ...(source.authorityEpoch != null ? { authorityEpoch: source.authorityEpoch } : {}),
-    action: 'CONFIRM_ROLE',
-    payload: {},
-  }
+  return playerInput(projection, requestId, 'CONFIRM_ROLE', true, () => ({}), false)
 }
 
 function buildPlayerHintInput(projection, level, requestId) {
-  const source = projection || {}
-  const activityId = positiveId(source.activityId)
-  const nodeId = positiveId(source.nodeId)
   const hintLevel = Number(level)
-  const stableRequestId = safeText(requestId, 64)
-  const revision = strictRevision(source.revision)
-  if (!activityId || !nodeId || !Number.isSafeInteger(hintLevel)
-    || hintLevel < 1 || hintLevel > 2 || !stableRequestId || revision === null) {
-    throw new Error('PLAYER_HINT_INPUT_INVALID')
-  }
-  return {
-    activityId,
-    nodeId,
-    requestId: stableRequestId,
-    expectedRevision: revision,
-    ...(source.authorityEpoch != null ? { authorityEpoch: source.authorityEpoch } : {}),
-    action: 'PLAYER_HINT',
-    payload: { level: hintLevel },
-  }
+  return playerInput(projection, requestId, 'PLAYER_HINT', Number.isSafeInteger(hintLevel) && hintLevel >= 1 && hintLevel <= 2, () => ({ level: hintLevel }))
 }
 
 function buildPlayerRevealInput(projection, requestId) {
-  const source = projection || {}
-  const activityId = positiveId(source.activityId)
-  const nodeId = positiveId(source.nodeId)
-  const stableRequestId = safeText(requestId, 64)
-  const revision = strictRevision(source.revision)
-  if (!activityId || !nodeId || !stableRequestId || revision === null) {
-    throw new Error('PLAYER_REVEAL_INPUT_INVALID')
-  }
-  return {
-    activityId,
-    nodeId,
-    requestId: stableRequestId,
-    expectedRevision: revision,
-    ...(source.authorityEpoch != null ? { authorityEpoch: source.authorityEpoch } : {}),
-    action: 'PLAYER_REVEAL',
-    payload: {},
-  }
+  return playerInput(projection, requestId, 'PLAYER_REVEAL', true, () => ({}))
 }
 
 function buildPlayerSubmissionInput(projection, taskCode, requestId, evidenceUrls) {
-  const source = projection || {}
-  const activityId = positiveId(source.activityId)
-  const nodeId = positiveId(source.nodeId)
   const code = safeText(taskCode, 64)
-  const stableRequestId = safeText(requestId, 64)
-  const revision = strictRevision(source.revision)
-  if (!activityId || !nodeId || !code || !stableRequestId || revision === null) throw new Error('PLAYER_SUBMIT_INPUT_INVALID')
-  const evidence = normalizeEvidenceUrls(evidenceUrls)
-  return {
-    activityId,
-    nodeId,
-    requestId: stableRequestId,
-    expectedRevision: revision,
-    ...(source.authorityEpoch != null ? { authorityEpoch: source.authorityEpoch } : {}),
-    action: 'PLAYER_SUBMIT',
-    payload: { taskCode: code, evidenceUrls: evidence },
-  }
+  return playerInput(projection, requestId, 'PLAYER_SUBMIT', code, () => ({ taskCode: code, evidenceUrls: normalizeEvidenceUrls(evidenceUrls) }))
 }
 
 function mergeConfirmedReceipt(projection, receipt) {

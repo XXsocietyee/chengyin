@@ -8,7 +8,7 @@ const test = require('node:test');
 
 const ROOT = path.join(__dirname, '../..');
 const { stripLeadingHandMark } = require('../../pages/playkit/utils/hand-mark.js');
-const questo = require('../../pages/playkit/utils/playkit-questo.js');
+const questo = require('../../pages/play/utils/playkit-questo.js');
 const playQuesto = require('../../pages/play/utils/playkit-questo.js');
 
 function load(rel, kind) {

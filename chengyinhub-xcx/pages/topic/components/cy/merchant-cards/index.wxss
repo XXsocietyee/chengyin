@@ -13,12 +13,18 @@
   background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(28, 26, 24, .55) 62%, rgba(24, 22, 20, .92) 100%); } /* ds-ok 压图渐变 */
 .mc__in { position: absolute; left: 32rpx; right: 28rpx; bottom: 28rpx; }
 .mc__name { display: flex; align-items: center; gap: 12rpx; }
-.mc__n { font-size: 40rpx; font-weight: 700; color: var(--cy-color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+.mc__n, .mc__perk {
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--cy-color-text-primary);
+  text-overflow: ellipsis;
+}
+.mc__n { font-size: 40rpx; font-weight: 700; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 /* 绿色认证角标:参与本主题的商家都已过审 */
 .mc__ok { flex: none; width: 34rpx; height: 34rpx; border-radius: 50%; background: var(--cy-color-status-success); position: relative; }
 .mc__ok::after { content: ''; position: absolute; left: 10rpx; top: 9rpx; width: 13rpx; height: 7rpx;
   border-left: 4rpx solid var(--cy-color-text-primary); border-bottom: 4rpx solid var(--cy-color-text-primary); transform: rotate(-45deg); }
-.mc__perk { display: block; margin-top: 12rpx; font-size: var(--cy-type-label); font-weight: 600; color: var(--cy-color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* FE-G4 逐店权益一行 */
+.mc__perk { display: block; margin-top: 12rpx; font-size: var(--cy-type-label); font-weight: 600; } /* FE-G4 逐店权益一行 */
 .mc__desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 12rpx 0 24rpx;
   font-size: 25rpx; line-height: 1.45; color: rgba(255, 255, 255, .72); } /* ds-ok 压图正文 */
 .mc__row { display: flex; align-items: center; gap: 20rpx; }

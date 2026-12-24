@@ -32,7 +32,7 @@ const VF_IN_MS = 540;
 function loadImage(canvas, src) {
   return new Promise((resolve, reject) => {
     const img = canvas.createImage();
-    const timer = setTimeout(() => reject(new Error('timeout')), 6000);
+    const timer = setTimeout(() => { img.onload = img.onerror = null; img.src = ''; reject(new Error('timeout')); }, 6000);
     img.onload = () => { clearTimeout(timer); resolve(img); };
     img.onerror = () => { clearTimeout(timer); reject(new Error('load fail')); };
     img.src = src;
@@ -123,7 +123,7 @@ Component({
       this.setData({ topSafe, reducedMotion: motionPreference.readReducedMotion(), _sky: this.renderer === 'skyline' });
       if (this.data.show) this._enter();
     },
-    detached() { this._stopAll(); },
+    detached() { this._stopAll(); if (this._canvas) this._canvas.width = this._canvas.height = 0; this._canvas = this._ctx = null; },
   },
   observers: {
     // 收起即卸相机(胶囊图标);Skyline 清 camGo(z34 Q73)
@@ -358,9 +358,10 @@ Component({
           loadImage(stage.canvas, this.data.shot).catch(() => null),
           loadImage(stage.canvas, card.cutoutUrl).catch(() => null),
         ]).then(([photo, cut]) => {
-          if (this.data.phase !== 'reveal') return;
+          const shut = () => [photo, cut].forEach((im) => { if (im) im.src = ''; });
+          if (this.data.phase !== 'reveal') { shut(); return; }
           // 任何一张没加载出来(例如图床域名没进 downloadFile 白名单):不演,直接出结果
-          if (!photo || !cut) { this._showInfo(true); return; }
+          if (!photo || !cut) { shut(); this._showInfo(true); return; }
           this._animate(stage, photo, cut, card.cutoutBox);
         });
       }).catch(() => { if (this.data.phase === 'reveal') this._showInfo(true); });

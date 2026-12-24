@@ -28,7 +28,7 @@ const SERVER = [
   { id: 'opt_2', label: '清乾隆年间' },
 ];
 
-for (const rel of ['pages/playkit/utils/playkit-questo.js', 'pages/play/utils/playkit-questo.js']) {
+for (const rel of ['pages/play/utils/playkit-questo.js']) { // 减包 size-h:选项映射只在 pages/play 算好传进来,playkit 那份副本不带 qaOptions
   test(`${rel} qaOptions 保持服务端顺序`, () => {
     const { qaOptions } = require(path.join(ROOT, rel));
     assert.deepEqual(qaOptions(SERVER, () => '').map((o) => o.id), ['opt_3', 'opt_4', 'opt_1', 'opt_2']);
@@ -37,7 +37,7 @@ for (const rel of ['pages/playkit/utils/playkit-questo.js', 'pages/play/utils/pl
 
 test('playkit-qa 按下发顺序排行,字母按位置,id 原样带着', () => {
   const def = loadComponent();
-  const { qaOptions } = require(path.join(ROOT, 'pages/playkit/utils/playkit-questo.js'));
+  const { qaOptions } = require(path.join(ROOT, 'pages/play/utils/playkit-questo.js'));
   const options = qaOptions(SERVER, () => '');
   const c = Object.assign({
     data: Object.assign({}, def.data, { show: true, options, mode: 'pick', judge: true, multi: false, inline: true, attempts: 0, maxTries: 0 }),

@@ -135,6 +135,24 @@ class AiQuotaRecoveryMySqlRedisIT {
         assertEquals("REFUNDED",state());assertEquals("0",raw.opsForValue().get(counter));
         service.runDue();assertEquals("0",raw.opsForValue().get(counter));
     }
+    /** 多核机器上，下一条连接的 now(3) 可能比刚写下的早几十毫秒；该退的要早于「现在」，当场才领得到。 */
+    @Test void refundIsAlreadyDueWhenTheNextConnectionClockIsSlightlyBehind() throws Exception {
+        reserve();assertEquals(1,mapper.recordOutcome(receipt,"REFUND_DUE","SERVICE_FAILURE"));
+        try(Connection independent=dataSource.getConnection();PreparedStatement query=independent.prepareStatement(
+                "select timestampdiff(microsecond,next_attempt_at,updated_at) from ai_quota_reservation where receipt_key=?")) {
+            query.setString(1,receipt);try(ResultSet rs=query.executeQuery()) {assertTrue(rs.next());assertTrue(rs.getLong(1)>=900_000L);}
+        }
+        service.runDue();assertEquals("REFUNDED",state());assertEquals("0",raw.opsForValue().get(counter));
+    }
+    @Test void asrNotSentRefundIsAlreadyDueToo() throws Exception {
+        reserve();service.stage(receipt,"ASR_STARTED");
+        assertEquals(1,mapper.requestAsrNotSentRefund(receipt,mapper.selectByReceipt(receipt).getFenceVersion()));
+        try(Connection independent=dataSource.getConnection();PreparedStatement query=independent.prepareStatement(
+                "select timestampdiff(microsecond,next_attempt_at,updated_at) from ai_quota_reservation where receipt_key=?")) {
+            query.setString(1,receipt);try(ResultSet rs=query.executeQuery()) {assertTrue(rs.next());assertTrue(rs.getLong(1)>=900_000L);}
+        }
+        service.runDue();assertEquals("REFUNDED",state());assertEquals("0",raw.opsForValue().get(counter));
+    }
     @Test void expiredReceiptAndExistingCounterIsUncertainEvenBeforeReview() throws Exception {
         charge();raw.delete(receipt);forceDue();service.runDue();
         assertEquals("UNCERTAIN",state());assertEquals("1",raw.opsForValue().get(counter));

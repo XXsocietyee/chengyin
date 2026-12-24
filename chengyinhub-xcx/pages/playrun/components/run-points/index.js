@@ -66,9 +66,9 @@ Component({
     _soon() { clearTimeout(this._late); this._late = setTimeout(() => { if (this.data.on && !this._cv) this.setData({ flat: true }); }, LATE); },
     _paint(dust) {
       const c = this._pen, s = this._size; if (!c) return;
-      if (dust) dust.draw(c, this._k, s.top, s.w, s.h, small); else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this._cv.width, this._cv.height); }
+      if (dust) { this._dust = dust; dust.draw(c, this._k, s.top, s.w, s.h, small); } else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this._cv.width, this._cv.height); }
     },
-    _drop() { this._turn = (this._turn || 0) + 1; clearTimeout(this._late); freeCanvas(this._cv); this._cv = this._pen = null; },
+    _drop() { this._turn = (this._turn || 0) + 1; clearTimeout(this._late); freeCanvas(this._cv); if (this._dust) this._dust.free(); this._cv = this._pen = this._dust = null; },
     _x(e) {
       const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
       return t ? t.clientX - (this._win.W - this.data.w) / 2 : 0;

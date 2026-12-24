@@ -15,7 +15,7 @@ const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
-const channel = require('../../pages/merchant/shared/utils/merchant-official-channel.js')
+const channel = require('../../pages/coop/shared/utils/merchant-official-channel.js')
 
 const PAGE_JS = 'pages/merchant/coop-center/index.js'
 const PAGE_WXML = 'pages/merchant/coop-center/index.wxml'

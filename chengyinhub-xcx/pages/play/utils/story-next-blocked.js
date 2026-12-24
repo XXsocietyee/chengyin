@@ -18,6 +18,7 @@ function storyNextBlocked(page, ok) {
   const content = left.length && left.every((n) => n.paused) ? '剩下的站暂时停用了，稍后再来看看。'
     : left.length && left.every((n) => n.paused || n.gameDone) ? '剩下的店只等核销，到店出示核销码就算完成。'
       : '下一站还没开放（可能还在准备或审核），稍后再来看看。';
+  if (!(d.fmNodes || []).some((n) => n && n.lat && n.lng)) { cyModal.show({ title: '下一站还没开放', content, confirmText: '留在这里', showCancel: false }); return content; }   // 站没坐标，没有地图可回
   cyModal.show({ title: '下一站还没开放', content, confirmText: '回到地图', cancelText: '留在这里',
     success: (r) => { if (r && r.confirm && !page._playDisposed && typeof page.closeChapterFull === 'function') page.closeChapterFull(); } });
   return content;

@@ -42,7 +42,7 @@ function inside(p, x, y) {
   return r
 }
 /* 撒点要像随手一把：seed 相邻两个数有关联，会结块，这里用一串散得开的（同一个形状每次一样） */
-const scatter = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+const scatter = require('../../../core/rng.js')
 const cache = {}
 /** {line: 121 个描边点, fill: 240 个填充点（按高低排好，低的在前）, trace(c)}，点都以中线为原点 */
 function shape(k) {

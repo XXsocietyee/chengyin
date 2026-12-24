@@ -1,4 +1,6 @@
-.sw { position: relative; overflow: hidden; background: var(--cy-color-bg-surface); }
+
+.sw, .sw__row { position: relative; background: var(--cy-color-bg-surface); }
+.sw { overflow: hidden; }
 .sw--hr::before {
   content: "";
   position: absolute;
@@ -26,11 +28,9 @@
 }
 .sw.is-open .sw__del { visibility: visible; }
 .sw__row {
-  position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
-  background: var(--cy-color-bg-surface);
   transition: transform var(--cy-motion-standard) var(--cy-ease-standard);
 }
 .sw.is-open .sw__row { transform: translateX(-156rpx); }

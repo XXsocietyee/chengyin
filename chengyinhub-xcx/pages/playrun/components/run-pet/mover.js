@@ -47,6 +47,9 @@ function createMover(o) {
     at: () => ({ x: p.x, near: p.near }),
     place(q) { finish(false); p = { ...p, ...q }; },
     stop() { finish(false); },
+    /* 镜头在往前走的时候由 scene 带着走：挪到 q，这一趟不断；v 是接手时的快慢（地面单位） */
+    carry(q, v, at) { p = { ...p, ...q }; lt = at; vel = (v || 0) * unit(); },
+    get goal() { return job && job.goal; },
     setView(n) { v = n; if (job) job.b = world(job.goal); },
     setReduced(on) { reduced = !!on; if (reduced && job) { p = job.goal; finish(true); } },
     get moving() { return !!job; }

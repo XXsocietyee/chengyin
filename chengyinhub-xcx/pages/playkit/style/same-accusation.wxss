@@ -1,0 +1,81 @@
+/* accusation、diceroll、journey-check、proto-bag、qa、xmas-finale 这几个组件之间一字不差的样式，只留这一份；类名各归各的组件，互相碰不到。
+ * 排在组件自己的样式前面，次序由 scripts/wxss-merge-check.js 核对。 */
+.ac__cov--none, .ac__av, .ac__arrow, .ac__ghost, .ac__end, .ac__end-btn, .ac-cf__ava, .ac-cf__btn, .ac-cf__ghost, .ac-cf__text, .jc__tier, .jc__act, .dz__stage, .dz__out, .dzi__out, .qa__play, .qa__pic-img--none, .qa__pic-k, .qa__pick-h, .qa__radio, .qa__hint, .pb-x, .pin__en, .tkt__ln, .pb-tab, .pb-tile, .pb-btn, .pb-sbtn, .pb-back, .pb-fly, .pb-fly__mark, .xbau__pg, .xe-back, .xe-backc, .xp-steps, .xp-go, .xsh__x, .xsh__xc, .xe-tile { display: flex; align-items: center; justify-content: center; }
+.ac__ctl, .ac__bar, .jc__k, .jc__out, .jc__fit, .dzi__lab, .d20__content, .d20__out, .qa__ref, .qa__img-fail, .qa__img-retry, .qa__player, .qa__wave, .qa__pic-lb, .qa__tr--h .qa__td, .qa__tb-bar, .qa__restore, .qs__bar, .qs__lnk, .pb-top, .pb-st, .tkt__band, .pb-cap, .pb-row, .pb-task, .pb-empty, .pb-det, .xbau__t, .xbau__o, .xe-in, .xp-hd, .xp-meta, .xp-i, .xsh__top, .xdone__card, .xe-badge { display: flex; align-items: center; }
+.ac__fcard, .ac-cf__mask, .jc__clip, .d20__clip, .d20__fill, .qs__frame::after, .pst__pic::after, .tok__pic::after, .tkt__mag::after, .xbau, .xbau__pg, .xdone, .xe-sc, .xshw, .xshw-scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.ac__intro, .ac__cov--none, .ac__role, .ac-cl__p, .jc__k, .jc__kick, .jc__ticks, .jc__error, .jc__mods-k, .jc__mod-l, .jc__nat, .jc__line, .jc__hint, .jc__vitals, .d20__kick, .d20__meta, .d20__ticks, .d20__error, .d20__nat, .d20__line { color: var(--gk-mute, var(--sub)); }
+.ac__err, .ac__fcard, .ac__av, .ac__ghost, .ac__end, .ac__vt, .ac__pin, .jc__won, .jc__tier, .jc__dc-n, .jc__total-n, .jc__b, .jc__act--ghost, .jc__t, .d20__title, .d20__dc-n, .d20__retry, .d20__total, .d20__b { color: var(--gk-ink, var(--ink)); }
+.ac__ctl, .ac__glow, .ac-probe, .jc--card::after, .jc__dc-slide, .jc__stage::before, .jc__charge, .d20__dc-slide, .d20__stage::before, .d20__charge, .qs__corners, .pb-pane, .xbau__snow, .xbau__go { position: absolute; pointer-events: none; }
+.ac__board, .ac__deck, .ac__end-art, .ac-cf__ava, .ac--card, .jc__track, .jc__bar, .jc__ticks, .jc__stage, .jc__canvas, .jc__roll-t, .dz__stage, .d20__track, .d20__bar, .d20__ticks, .d20__stage, .d20__roll-t, .qs__frame, .pb-x, .pb-st, .pst__pic, .tok__disc, .pin__b, .pin__en, .pin__rb, .tkt__c, .tkt__mag, .pb-tabs, .pb-tab, .pb-stage, .xbau__t, .xbau__o, .xsh__top { position: relative; }
+.jc__tier-dc, .jc__dc-n, .jc__ticks, .jc__line, .dz__sum, .dzi__sum, .d20__meta, .d20__dc-n, .d20__ticks, .d20__total, .d20__line, .qa__pl-time, .pb-st__v, .xp-codev, .xp-n { font-variant-numeric: tabular-nums; }
+.ac__name, .ac__err, .ac-cl__t, .ac__ghost, .ac-cf__ghost, .jc__k, .jc__kick, .dzi__lab, .d20__kick, .qa__pl-time, .qa__opt-tag, .qa__pic-lb, .qa__pic-tag, .qa__tr--h, .qs__tag, .qs__lnk, .qa__hint, .pb-k, .tok__n, .pb-tab, .pb-slot__n, .pb-h, .pb-row__b, .pb-btn, .pb-sbtn, .pb-back, .xbau__cap, .xe-h, .xe-sig, .xsh__k, .xsh__h, .xdone__n, .xsh__go, .xe-badge__n, .xe-tl { font-weight: 600; }
+.ac__av, .ac__q, .ac-cf__ava, .ac-cf__btn, .ac-cl__h, .jc__won, .jc__tag, .jc__nat, .jc__b, .jc__verdict, .jc__act, .jc__t, .dzi__won, .dz__k, .dzi__k, .d20__title, .d20__nat, .d20__b, .d20__verdict, .qa__q, .qa__multi-tag, .qa__pl-n, .qa__pic-k, .qa__rule-k, .qs__ttl, .pb-st__v, .pb-sr__t, .pin__t, .pb-task__i, .pb-empty__b, .pb-det__b, .pb-kv__b, .pb-fly__mark, .xbau__tb, .xbau__go, .xp-t, .xp-codev, .xp-go { font-weight: 700; }
+.ac__pin-t, .qa__pl-n, .qa__rule-t, .pin__t, .tkt__b, .pb-slot__n { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ac__fcard, .ac__end, .jc__out, .jc__fit, .dz__out, .dzi__out, .d20__out, .qa__grid-in, .pst__in, .tkt__c, .pb-slot, .pb-empty, .pb-det, .pb-kv__c, .xbau__pg, .xbau__t, .xbau__o, .xe-in, .xp-grid, .xsh, .xe-badge__t { flex-direction: column; }
+.ac__ghost, .ac__pin, .ac__av, .jc__tier, .jc__tag, .jc__track, .dzi__die, .d20__track, .qa__img-fail, .qa__pause, .qa__input, .qa__fb, .qa__td, .pb-st, .pin__b, .pin__rb, .pb-btn, .pb-kv__c, .xe-in { box-sizing: border-box; }
+.ac__board-img, .ac__pin, .ac__pin::before, .ac__pin::after, .ac__av, .jc__dc-n, .jc__tick, .jc__error, .d20__dc, .d20__dc-n, .d20__tick, .qa__pic-img, .qa__pic-lb, .qa__pic-tag, .qs__ttl, .qs__tag, .qs__cn, .pb-st__bar, .tok__pic, .tok__sky, .pin__en::after, .pb-ind, .pb-fly__mark, .xcc__g, .xcc__w, .xcc__p, .xbau__garland, .xe-back, .xsh, .xsh__x { position: absolute; }
+.jc__stage::before, .d20__stage::before { content: ''; left: 50%; top: 46%; width: 454rpx; height: 454rpx; margin: -227rpx 0 0 -227rpx; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--lk-a-rgb, 127, 127, 127), .36), rgba(var(--lk-a-rgb, 127, 127, 127), 0)); opacity: 0; }
+.ac__bar, .jc__acts { position: var(--pk-btn-pos, absolute); left: var(--pk-btn-x, var(--cy-page-x)); right: var(--pk-btn-x, var(--cy-page-x)); bottom: var(--pk-btn-bottom, calc(env(safe-area-inset-bottom) + 60rpx)); z-index: 5; }
+.ac__err, .ac__role, .ac-sl__o, .jc__k, .jc__kick, .jc__tag, .jc__nat, .jc__hint, .jc__cost, .jc__vitals { font-size: var(--cy-type-label); }
+.ac__intro, .ac__testi, .ac__vb .ac__end-btn, .ac-cf__sub, .ac-cf__text, .ac-cl__p, .jc__tier, .jc__dc-n, .jc__mod-l, .jc__line, .jc__act { font-size: var(--cy-type-body); }
+.ac__pin::before, .ac__av, .ac__dot, .ac__arrow, .ac__glow, .ac-cf__ava, .dzi__pip, .qa__play, .qa__pic-k, .pb-x, .tok__disc, .tok__pic, .tok__pic::after, .pin__b, .pin__en, .pin__en::after, .tkt__ln, .pb-task__i, .xbau__ball, .xe-backc, .xsh__xc, .xe-badge__g { border-radius: 50%; }
+.jc__k, .dzi__lab { align-self: stretch; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; line-height: 1.2; letter-spacing: calc(var(--cy-type-label) * .04); text-align: left; }
+.ac__board-img, .ac-cf__ava-img, .jc__canvas, .qa__pic-img, .qs__shot, .pst__img, .tok__img, .tok__sky, .pin__en, .xbau__snow, .xbau__img, .xp-img { width: 100%; height: 100%; }
+.ac__ctl, .qa__pl-time, .qa__opts--pic, .qa__tb-bar, .pb-top, .pb-sr__h, .pb-cap, .xp-meta, .xsh__top { justify-content: space-between; }
+.ac__q, .ac__av, .ac-cl__h, .jc__won, .jc__verdict, .jc__t { font-size: var(--cy-type-section-title); }
+.ac-cf__text, .ac__pin, .jc__tier, .jc__tier-dc, .jc__ticks, .jc__mods-k, .d20__meta, .d20__ticks, .qa__pl-s, .qa__input, .qa__ph, .qa__fb, .pb-st__n, .pb-sr__c, .pb-sr__e, .pb-cap, .pb-row__s, .pb-empty__s, .pb-det__s, .pb-kv__c, .xbau__ts, .xy-k, .xdone__mt, .xdone__code, .xbau__tk { font-weight: 500; }
+.ac__intro, .ac__end, .jc, .dz__fb, .d20__content, .qa__fb, .qa__remember, .pb-task__i, .pb-empty, .pb-det, .xbau__t, .xbau__cap, .xbau__go, .xe-in, .xdone__n, .xsh__go, .xe-badge__g { text-align: center; }
+.ac__pin-t, .ac__mk-i, .qa__fb-m, .qs__shot, .pb-sr__e, .pst__img, .tok__img, .tok__n, .pin__t, .tkt__b, .pb-h, .pb-row__b, .pb-row__s, .xcc__wi, .xbau__str, .xe-logo, .xe-div, .xe-h, .xe-p, .xe-sig, .xp-img, .xsh__h, .xsh__empty { display: block; }
+.ac__board, .ac__fcard, .ac-probe, .ac-cf__ava, .jc__clip, .jc__roll, .d20__clip, .d20__roll, .qs__frame, .pb-st__bar, .pst__pic, .tok__pic, .tok__n, .pin__en, .tkt__c, .xbau__ball, .xbau__cap, .xp-grid, .xp-ph, .xe-sc { overflow: hidden; }
+.ac__pin, .ac-sl, .jc__tier-dc, .jc__ticks, .jc__error, .jc__mods-k, .jc__exhaust { font-size: var(--cy-type-caption); }
+.ac__q, .ac__err, .ac__role, .ac-cl__t, .jc__won, .jc__kick, .jc__mods-k, .jc__mod-l, .jc__t, .dzi__won, .dz__k, .dzi__k, .d20__kick, .d20__title, .d20__meta, .qa__td, .qs__ttl, .qa--in .qa__q, .pb-row__s, .pb-empty__b, .pb-kv__c, .pb-kv__b { line-height: 1.4; }
+.jc__tiers, .jc__tags, .jc__vitals, .d20__meta, .qa__body, .xbau__garland { display: flex; justify-content: center; }
+.jc__tag, .jc__act, .qa__multi-tag, .qa__img-retry, .qa__pic-tag, .qs__tag { border-radius: var(--cy-radius-pill); }
+.ac__av, .ac-cf__ava, .jc__tier-dc, .jc__dc-n, .jc__ticks, .jc__total-n, .d20__dc-n, .d20__ticks, .d20__total, .qa__pl-time, .qa__hint, .pb-k, .pb-st__v, .pb-sr__t, .pb-sr__c, .tkt__ln, .pb-tab, .pb-cap, .pb-tile, .pb-h, .pb-back, .xe-backc, .xy-k, .xsh__k, .xdone__code, .xbau__tk { line-height: 1; }
+.qa__img-alt, .qa__pl-b, .qa__opt-t, .qa__pic-t, .qs__side, .pb-row__c, .xp-ph { flex: 1; min-width: 0; }
+.ac__pin, .ac__name, .ac-cf__title, .ac-cl__h, .jc__verdict, .d20__verdict, .qa__multi-tag, .qa__pl-n, .qa__pl-s, .qa__pic-lb, .tok__n, .pb-row__b, .pb-det__b, .xbau__cap { line-height: 1.3; }
+.ac-sl__row, .dzi__die, .qa__opts--pic, .qa__rules, .pb-stats, .pb-kv { display: flex; flex-wrap: wrap; }
+.jc__dc-n, .d20__dc-n { top: -40rpx; left: 50%; transform: translateX(-50%); font-weight: 800; white-space: nowrap; }
+.jc__bar, .d20__bar { height: 19rpx; border-radius: 10rpx; background: rgba(127, 127, 127, .18); /* ds-ok 原处已标 */ }
+.ac__end-btn, .ac-cf__btn, .ac-cf__ghost, .ac__vb, .ac-sl__box, .jc__won, .jc__t, .jc__fit, .dzi__won, .dz__k, .dzi__k { align-self: stretch; }
+.ac__deck, .ac__cov, .ac-cl__img, .ac-sl__box, .jc__out, .jc__mods, .jc__fit, .d20__out, .qa__body, .qa__media, .qa__img, .qa__wave, .qa__fb, .qa__grid, .pb-st__n, .pb-kv, .xcc__wi, .xe-acts { width: 100%; }
+.ac__fcard, .ac__q, .jc__won, .jc__mods, .jc__t, .dzi__won, .qa__input, .tkt__body, .xp-hd, .xp-t, .xe-badge__t { text-align: left; }
+.ac__fcard, .ac__dots, .jc__acts, .dzi__dice, .qa__pl-t, .qs__side, .pb-sr__h, .pst__in, .tkt__c, .pb-tabs, .pb-pips, .pb-kv__c, .pb-acts, .xe-acts, .xp-grid, .xp-row, .xsh, .xdone__m { display: flex; }
+.dz__retry, .qa__ref, .qa__restore { min-height: 88rpx; text-decoration: underline; }
+.ac--reduced .gk-badge, .ac--reduced .gk-badge__i, .qa--reduced .qa__body, .qa--reduced .qa__bar, .qa--reduced .qa__opt .gk-opt__i { transition: none; }
+.jc__track, .d20__track { width: 100%; padding: 0 19rpx; margin-top: 65rpx; }
+.jc__tags, .jc__vitals, .dz__fb, .qa__remember { margin-top: var(--cy-space-3); }
+.jc__tags, .qa__rules, .qa__tb-bar { gap: var(--cy-space-2); }
+.ac__arrow, .d20__fill, .d20__dc { background: var(--gk-ink, var(--ink)); }
+.jc__act, .qa__pl-s, .tok__n, .xp-codev, .xp-steps, .xe-tl { white-space: nowrap; }
+.jc__dc-slide, .d20__dc-slide { left: 0; top: -15rpx; bottom: -15rpx; width: 100%; transform: translateX(0%); }
+.jc__kick, .d20__kick { letter-spacing: calc(var(--cy-type-label) * .06); }
+.jc__stage, .d20__stage { width: 100%; height: 412rpx; flex: none; }
+.ac__q, .qa--in .qa__q { letter-spacing: calc(var(--cy-type-section-title) * -.005); }
+.jc--card .jc__res, .jc__tiers, .dzi--won .dz__res, .pb-kv { margin-top: 19rpx; }
+.jc__tick, .d20__tick { top: 0; transform: translateX(-50%); }
+.ac__cov--none, .ac__end-btn, .ac-cf__title, .qa__fb-h, .tkt__ln, .tkt__b, .pb-tile { font-weight: 800; }
+.ac-cf__ava, .ac-cl__h, .pb-cap, .xy-k, .xbau__tk { margin-bottom: 19rpx; }
+.ac__arrow, .xe-back, .xsh__x { width: 88rpx; height: 88rpx; }
+.ac__testi, .ac-cf__sub, .pb-sr__e, .pb-empty__s, .pb-det__s { line-height: 1.6; }
+.jc__nat.is-gold, .d20__nat.is-crit { color: var(--gk-hi, var(--ink)); }
+.jc__clip, .d20__clip, .d20__fill { border-radius: 10rpx; /* ds-ok 原处已标 */ }
+.qs__side, .qa--in .qa__body, .xp-hd { justify-content: flex-start; }
+.jc__out, .d20__out { min-height: 227rpx; gap: 8rpx; }
+.jc__line, .jc__hint, .d20__line, .qa__q, .qa__remember, .xbau__ts { line-height: 1.5; }
+.ac__testi, .ac-cf__sub, .ac-cl__p, .jc__hint, .xe-acts { margin-top: 12rpx; }
+.jc__total-n, .qa__pic-img--none, .qa__pic-k { font-family: var(--cy-font-numeric); }
+.ac-probe, .jc__charge, .d20__dc, .qs__cn--tl, .tok__sky, .pb-pane, .pb-fly, .xcc__g, .xbau__snow { left: 0; top: 0; }
+.ac--full, .jc { overflow-y: var(--pk-col-overflow, auto); }
+.jc, .dz__retry, .d20__retry, .pb-slot { align-items: center; }
+.ac__err, .ac__deck, .d20__meta, .pb-back, .xbau__ts, .xbau__cap { margin-top: 15rpx; }
+.jc__roll, .d20__roll { touch-action: none; user-select: none; }
+.jc__total-n, .dz__sum, .dzi__sum, .d20__total { font-style: italic; font-weight: 900; }
+.pb-sr__h, .pb-grid, .xsh__top, .xsh__h { margin-bottom: 15rpx; }
+.ac__cov--none, .jc__total-n { font-size: var(--cy-type-data-2xl); }
+.ac-cf__ghost, .jc__canvas { color: var(--lk-ink, var(--gk-ink, var(--ink))); }
+.jc__ticks, .d20__ticks { height: 27rpx; margin-top: 17rpx; }
+.qa__pl-t, .pb-top, .pb-tile--l, .pb-det__art { margin-bottom: 12rpx; }
+.pb-top, .pb-x, .xsh__top, .xsh__xc { height: 58rpx; }
+.ac__err, .ac-cf__mask, .ac__vb, .pb-pane, .xcc__p, .xbau__t, .xbau__o, .xdone, .xshw { opacity: 0; }
+.pb-acts, .xbau__t, .xe-sig, .xsh__go { margin-top: 35rpx; }

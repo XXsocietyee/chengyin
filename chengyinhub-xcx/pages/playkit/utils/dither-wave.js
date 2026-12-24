@@ -84,12 +84,12 @@ function run(canvas, box, press, bad, done) {
     const t = clamp((Date.now() - t0) / dur, 0, 1);
     paint(ctx, W, H, t, o, g, bad);
     if (t < 1) { id = raf(step); return; }
-    ctx.clearRect(0, 0, W, H);
+    canvas.width = canvas.height = 1;   // 放完就还,屏上本来就空了
     stopped = true;
     if (done) done();
   };
   id = raf(step);
-  return function stop() { if (stopped) return; stopped = true; caf(id); try { ctx.clearRect(0, 0, W, H); } catch (e) { /* 节点已卸载 */ } };
+  return function stop() { if (stopped) return; stopped = true; caf(id); try { canvas.width = canvas.height = 1; } catch (e) { /* 节点已卸载 */ } };
 }
 
 /** 内容那一下弹:把原型的弹簧(spring.js springStep,1/240s 子步;y 轴刚度 ×.82、阻尼 ×.9)采样成 this.animate 的关键帧。

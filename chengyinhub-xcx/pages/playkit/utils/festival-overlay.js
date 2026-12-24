@@ -34,7 +34,7 @@ function lineOf(v, moment, n) {
 
 /** 读一次覆盖层;生效后在页面上挂 _festLine(moment)(index.js 在到站完成 / 通关处调),并出徽章与进局台词。失败什么都不变 */
 function attach(page, req, topicId, city) {
-  return Promise.resolve(req('/api/festival/overlay', 'GET', city ? { topicId, city } : { topicId }, undefined, true)).then((res) => {
+  return Promise.resolve(req('/api/festival/overlay', 'GET', city ? { topicId, city } : { topicId }, undefined, true, 1)).then((res) => {
     const v = view(res);
     if (!v || page._playDisposed) return;
     let n = 0;

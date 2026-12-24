@@ -110,6 +110,9 @@ function layerUpdater(top, gx, gy, k, loop, span, tx, ty) {
   };
 }
 
+const fadeUpdater = (v) => () => { 'worklet'; return { opacity: v.value }; };
+const curlUpdater = (v) => () => { 'worklet'; return { opacity: v.value, transform: 'scaleY(' + (0.35 + 0.65 * v.value).toFixed(3) + ')' }; };
+
 const methods = {
   /** onLoad:记下实际渲染后端(Skyline 灰度 / 低版本回退 WebView 都看 this.renderer) */
   _skyBoot() {
@@ -282,6 +285,21 @@ const methods = {
   },
   /** 外观换了:层节点重建,下次 _skyBind 全部重挂 */
   _skyReset() { if (this._skyBound) this._skyBound = {}; this._skyDotsKey = ''; },
+  /** 纸本卷边:_paperTick 每拍算好的三个数。Skyline 写共享变量,界面那边自己画;返回 false = 不是 Skyline,照旧 setData。节点会重建,每次开始滑重挂一次 */
+  _skyPaper(b, t, lift) {
+    if (!this._sky || typeof this.applyAnimatedStyle !== 'function') return false;
+    const { shared } = wx.worklet;
+    const g = this._skyCurl || (this._skyCurl = { b: shared(0), t: shared(0), lift: shared(0), on: false });
+    if (!b && !t && !lift) { g.on = false; g.b.value = g.t.value = g.lift.value = 0; return true; }
+    if (!g.on) {
+      g.on = true;
+      this.applyAnimatedStyle('.plift', fadeUpdater(g.lift));
+      this.applyAnimatedStyle('.pcurl--t', curlUpdater(g.t));
+      this.applyAnimatedStyle('.pcurl--b', curlUpdater(g.b));
+    }
+    g.b.value = b; g.t.value = t; g.lift.value = lift;
+    return true;
+  },
   /** tilt.js 每次写目标 "x,y"(已按 0.1 取整)时调用;空 / 减弱动态 = 归零 */
   _skyTilt(s) {
     if (!this._sky || !this._skyGx) return;

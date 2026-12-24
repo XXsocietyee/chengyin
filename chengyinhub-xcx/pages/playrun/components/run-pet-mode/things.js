@@ -1,6 +1,6 @@
 /* 东西的大小，量自原型 props.js（单位同原型：宠物身高约 4.6）。w 就是原型写的那个 w，影子的宽、站多偏、点不点得到都按它算；h 是整个外形，dx 是中心偏了多少；
    k 是摆出来时的缩放；mouth 是口有多高；top 是量玩法时用的高。 */
-const { PARTS, TURNED, SIDE, RATIO, HELD } = require('./parts.js');
+const { PARTS, TURNED, SIDE, ASK, RATIO, HELD } = require('./parts.js');
 const O = {
   gramo: { w: 8, h: 12.8, dx: .2, k: 1, top: 11 }, telegraph: { w: 9.6, h: 5, dx: 0, k: 1.12, top: 5 },
   clock: { w: 7, h: 17.5, dx: 0, k: .82, top: 17 }, rail: { w: 17, h: 10.8, dx: 0, k: .78, top: 10.5 }, portico: { w: 16, h: 14.7, dx: 0, k: .8, top: 14.6 },
@@ -18,16 +18,18 @@ function of(leg) {
   if (leg && leg.word) { const n = String(leg.word).length, u = n > 2 ? 4.6 : 6.4; return { w: u * (n + 32 / 112), h: u * 1.16, dx: 0, k: 1, top: u * 1.16, word: 1 }; }
   return UNKNOWN;
 }
-/* 从哪个角度看，同网页 X.place 的第四个数；30、15、0 是哪一套图（parts.js） */
-const ROAD = 30, FACE = { turn: 15, code: 15, ask: 15, d20: 15, pose: 30 }, faceOf = play => FACE[play] || 0;
+/* 从哪个角度看，同网页 X.place 的第四个数；30、15、12、0 是哪一套图（parts.js） */
+const ROAD = 30, FACE = { turn: 15, code: 15, ask: 12, d20: 15, pose: 30 }, faceOf = play => FACE[play] || 0;
 /* 这一套的位置：u 整图，l 会动的层；l、r 是躲猫猫左右两根 */
-const VIEW = { 30: PARTS }, ALL = { ...TURNED, ...SIDE };
+const VIEW = { 30: PARTS }, ALL = { ...TURNED, 12: { ...TURNED[15], ...ASK }, ...SIDE };
 Object.keys(ALL).forEach(v => { VIEW[v] = {}; Object.keys(ALL[v]).forEach(k => { const [u, ...l] = ALL[v][k]; VIEW[v][k] = { u, l: l.map((q, i) => [PARTS[k].l[i][0], ...q]) }; }); });
 /* 图占多大、中心偏多少、底边离地多少。没有图的字就是它自己 */
 const fit = (o, name, v) => { const p = VIEW[v || (v === 0 ? 0 : ROAD)][name]; return p ? { w: p.u[0], h: p.u[1], dx: p.u[2], y: p.u[3] } : { w: o.w, h: o.h, dx: o.dx, y: 0 }; };
 /* 转的那一处在东西身上的 [右, 高, 前]，抄自 props.js 的 spin；钟面没有原值，才量图上的转轴 */
 const SPIN = { gramo: [2.75, 2.3, .4], sign: [0, 9.6, 0], safe: [-1, 5.4, 3.3], well: [0, 8.4, 0], meter: [0, 2.4, 2.3], radio: [2.9, 2.6, 2.6], robot: [4.1, 5.6, 0], projector: [-2.1, 10.4, .4] };
 const axis = (k, n, v) => { const f = fit(null, k, v), l = VIEW[v][k].l.find(q => q[0] === n); return [f.dx + (l[1] - .5) * f.w, f.y + (1 - l[2]) * f.h]; };
+/* 自己发光的那一面，在路上那套图里：[正中 x, 正中 y, 半径（都按图宽、图高、图宽的几分之几）]。远处的雾压不下去，见 run-ground/things.js 的 haze */
+O.clock.lamp = [.466, .541, .275];
 O.clock.face = [...axis('clock', 'min', 0), 3.1];
 const PAPER = ['card', 'letter', 'poster', 'sketch', 'notice', 'note', 'ticket'];
 /* 图的代号：o: 立着的东西，p: 缺的那块，c: 纸 */

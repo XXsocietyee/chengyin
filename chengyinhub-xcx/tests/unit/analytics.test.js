@@ -8,6 +8,7 @@
 //  迁移:不再直接 wx.request,改走 app.sendRequest(认证由 request-client 自动注入,不手拼 Authorization)。
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const skipGap = require('../helpers/analytics-clock.js');
 
 // storage 桩
 const store = {};
@@ -45,7 +46,7 @@ beforeEach(() => {
   throwSend = false;
   failWrites = false;
   delete require.cache[require.resolve(ANALYTICS_PATH)];
-  analytics = require(ANALYTICS_PATH);
+  analytics = skipGap(require(ANALYTICS_PATH));   // 时间改了:攒 30 秒才发,这里把 30 秒拨过去
   analytics.setSessionContext({ sessionId: 's1' });
 });
 

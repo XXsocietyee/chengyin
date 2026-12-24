@@ -1,0 +1,10 @@
+/* ballshake、countdown、reaction、stopwatch 这几个组件之间一字不差的样式，只留这一份；类名各归各的组件，互相碰不到。
+ * 排在组件自己的样式前面，次序由 scripts/wxss-merge-check.js 核对。 */
+.bl-sc, .sw-sc, .rk-sc, .oc-sc { position: var(--pk-col-pos, absolute); left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column-reverse; overflow-y: var(--pk-col-overflow, auto); }
+.bl__btn, .bl__cont, .bl__skip, .sw__b, .sw__go, .rk__go, .oc__lamp { align-items: center; justify-content: center; }
+.bl__k, .sw__k, .rk__k { font-weight: 600; line-height: 1.2; letter-spacing: calc(var(--cy-type-label) * .04); margin-bottom: 19rpx; }
+.swt, .sw__res-t, .rx__big, .oc__n { font-variant-numeric: tabular-nums; }
+.bl--rm .bl__btn, .bl--rm .bl__btn--press, .bl--rm .bl__cont, .bl--rm .bl__cont--press, .sw--rm .sw__b, .sw--rm .sw__b--press { transition: none; transform: none; }
+.bl__sub, .bl__res, .swt, .sw__s { text-align: center; }
+.bl__cont, .sw__go, .rk__go { box-sizing: border-box; }
+.bl__btns, .bl__btn, .bl__res, .bl__cont, .bl__skip, .rk__go, .oc__lamp, .oc__res { display: flex; }

@@ -1,6 +1,6 @@
 const { applyPreviewAction } = require('../../../../utils/game-preview-action.js');
 const toast = require('../../../../utils/toast.js');
-const { id, integer } = require('../../utils/orient-score-view.js');
+const { id, integer } = require('../../utils/orient-score-view.js'); const { act } = require('../../utils/net-lane.js');
 const photoPending = require('../../utils/advanced-photo-pending.js');
 const clientCapabilities = require('../../utils/client-capabilities.js');
 const { kitTypeLabel } = require('../../utils/play-stage-pops.js');
@@ -139,7 +139,7 @@ Component({
       return new Promise((resolve, reject) => {
         /* 真机 z49 Q107d:20 秒兜底。传输层自带 12 秒超时,但走到中途被取消 / 重登分支时可能一直不回调,「提交中…」就永远不收。
            比传输超时长一截,只兜「永远不回」;到点按「结果未知」处理(回执核对 / 原样重发),不当成失败发新键。只认第一次收尾。 */
-        let t = 0; const end = (fn) => (v) => { if (t) { clearTimeout(t); t = 0; fn(v); } }, ok = end(resolve), no = end(reject);
+        let t = 0; const off = method === 'POST' && !/\/start$/.test(url) ? act() : null, end = (fn) => (v) => { if (t) { clearTimeout(t); t = 0; if (off) off(); fn(v); } }, ok = end(resolve), no = end(reject);
         t = setTimeout(() => no(new Error('watchdog')), 20000); if (t.unref) t.unref();
         app.sendRequest({
           hideLoading: true,
