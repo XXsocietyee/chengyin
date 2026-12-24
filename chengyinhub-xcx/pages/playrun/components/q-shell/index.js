@@ -311,17 +311,16 @@ Component({
     /* ---------- 题组件和手 ---------- */
     _busy(on) { this._held = !!on; this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },
     // 排序现在发的是 {order}，没包 answer 那一层（API.md 是 {answer}）；两种都认，它改好以后这里可以收回去
-    onAnswer(e) { const d = e.detail || {}; this._hurt = this._crack = this._stung = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
-    onStep(e) { const s = e.detail || {}; if (this._crack && s.n >= s.total) { this._wrong(); if (this._bad) this._badNow(); else this._hurt = true; } this._went = true; this._aim(this._m.view()); this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
-    onSettle(e) { if (this._crack) this._wrong(); this._sting(); if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
+    onAnswer(e) { const d = e.detail || {}; this._hurt = this._stung = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
+    onStep(e) { this._went = true; this._aim(this._m.view()); this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
+    onSettle(e) { this._sting(); if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
     onFeel(e) {
       const k = (e.detail || {}).name, kind = this._m.view().kind; if (k !== 'wrong') this.fireFeel(k);
       if (k === 'right') { if (SHY.indexOf(kind) >= 0) this.setData({ won: true, wonce: true }); if (kind === 'image') this._later('shut', 500, () => this.setData({ shut: true })); }
-      if (k === 'wrong' && kind === 'order') { this._crack = true; if (this._pain) this._later('pain', 6000, () => this._wrong()); }       // 排序是边捋边裂，网页从捋到底那一刻数
-      else if (k === 'wrong') { this._wrong(); if (this._bad) this._badNow(); else this._hurt = true; }
+      if (k === 'wrong') { this._wrong(); if (this._bad) this._badNow(); else this._hurt = true; }
     },
     // 题演出「错」的那一刻：告诉故事页掉心，自己抖一下
-    _wrong() { this._crack = false; this.fireFeel('wrong'); if (this._pain) this._sting(); else this._stung = true; },
+    _wrong() { this.fireFeel('wrong'); if (this._pain) this._sting(); else this._stung = true; },
     onBusy(e) {
       const on = !!(e.detail || {}).on, q = on && this._sad > this._clk.now() && this._m.view().ph === 'play' ? this.selectComponent('.qs__pet') : null;
       if (q && q.act) { this._sad = 0; q.act('idle', 1500); }        // 又拿起工具来捋了，它就不垂头了，抬起来看着

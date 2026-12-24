@@ -47,7 +47,7 @@ function layout(text, o) {
   const half = o.tall * .55, l = o.x - half - EDGE, r = o.W - EDGE - (o.x + half), right = r > l;
   const gap = o.tall * HEAD.side, room = Math.max(o.x, o.W - o.x) - gap - EDGE;
   let place = o.place || 'side', px = place === 'head' ? HEAD.px : PX, max = (place === 'head' ? Math.min(HEAD.wide * big, room) : Math.min(WIDE, place === 'side' ? Math.max(l, r) : o.W - 2 * EDGE)) - 2 * px, f;
-  if (place === 'low') { f = { size: 14, lines: [text] }; if (len(text) * 14 > o.W - 2 * EDGE - 2 * PX) { place = 'side'; max = Math.min(WIDE, Math.max(l, r)) - 2 * PX; f = null; } }
+  if (place === 'low') { f = { size: 14, lines: [text] }; if (len(text) * 14 > o.W - 2 * EDGE - 2 * PX) f = fit(text, o.W - 2 * EDGE - 2 * PX); }
   f = f || (place === 'head' ? fill(text, max) : fit(text, max));
   const py = place === 'low' ? 6 : PY, w = f.full ? Math.floor(max + 2 * px) : Math.ceil(Math.max(...f.lines.map(len)) * f.size + 2 * px) + (place === 'head' ? 0 : 2), h = Math.ceil(f.lines.length * f.size * LINE) + 2 * py;
   const inside = (v, n) => Math.max(EDGE, Math.min(o.W - EDGE - n, v)), foot = o.H - o.y;

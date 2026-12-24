@@ -75,12 +75,14 @@ t('分类：碰一下没划，2.4 秒再示范（照网页）；划过一条以�
 t('宠物站到「继续」右边时，话在按钮上面、回复下面，不压按钮；放不下就不说', () => {
   const lay = require('../../../pages/playrun/components/q-shell/layout.js'), { layout } = require('../../../pages/playrun/components/run-pet/bubble.js'), f = { w: 390, h: 844, goTop: 748, goBottom: 44, side: 28 };
   [660, 690, 702].forEach((end) => { const s = lay.stand(f, end); eq([s.low, s.mute], [true, false]); const b = layout('这回咬紧了。', { x: 350, y: 844 - s.bottom, tall: 103.3 * s.by, W: 390, H: 844, place: 'low', act: 'cheer' }), bot = 844 - b.bottom, top = bot - b.h; assert.ok(bot <= f.goTop - 2 && top >= end + 6, [end, top, bot].join(' ')); });
+  const wide = layout('字'.repeat(30), { x: 350, y: 800, tall: 51, W: 390, H: 844, place: 'low', act: 'cheer' }); eq([wide.lines.length, wide.tail], [2, 'r']); assert.ok(wide.left >= 12 && wide.left + wide.w <= 378);
+  eq([lay.stand(f, 690).most, lay.stand(f, 675).most], [24, 99]);
   eq(lay.stand(f, 710).mute, true); eq(lay.stand(f, 560).low, false);
 });
 t('掉心等题演出「错」：服务器先说也不抖；题一演就抖，同一刻报给故事页；排序等捋到底；题一直不演 1.5 秒后自己抖', () => {
   const st = (hp) => ({ enabled: true, stat: { hp } }), go = (kind) => { const P = page(kind, { run: st(3) }); P.felt = []; P.s.fireFeel = (n) => { if (n === 'wrong') P.felt.push(n); }; P.clk.go(1000); TAPS[kind].forEach((x) => { if (!P.posts().length) P.row(x); }); eq(P.s._m.view().ph, 'judging'); P.st.run = st(2); P.put({}); P.clk.go(400); eq(P.s.data.jolt, ''); eq(P.s.data.dim, ''); return P; };
   const A = go('match'); A.s.onFeel({ detail: { name: 'wrong' } }); assert.ok(A.s.data.jolt); eq(A.felt, ['wrong']); A.clk.go(1200); A.s.data.jolt = 'x'; A.clk.go(2000); eq(A.s.data.jolt, 'x');   // 只抖一次
-  const B = go('order'); B.s.onFeel({ detail: { name: 'wrong' } }); B.clk.go(2000); eq(B.s.data.jolt, ''); eq(B.felt, []); B.s.onStep({ detail: { n: 4, total: 4 } }); assert.ok(B.s.data.jolt); eq(B.felt, ['wrong']);
+  const B = go('order'); B.s.onFeel({ detail: { name: 'wrong' } }); assert.ok(B.s.data.jolt); eq(B.felt, ['wrong']); B.s.onStep({ detail: { n: 4, total: 4 } }); eq(B.felt, ['wrong']);
   const C = go('match'); C.clk.go(1000); eq(C.s.data.jolt, ''); C.clk.go(200); assert.ok(C.s.data.jolt);
   const D = page('match', { run: st(3) }); D.clk.go(1000); D.st.run = st(2); D.put({}); assert.ok(D.s.data.jolt);   // 不是答题掉的，当场抖
 });
