@@ -1,5 +1,6 @@
 'use strict';
 // 流程状态 → 现在画什么。只读，不改状态。
+const { hpName } = require('../../../core/hp.js');
 const { SAY } = require('../../run-duel/engine/beat.js');
 
 const SLOT = { mid: 'mid', end: 'end' };
@@ -31,7 +32,7 @@ const MARK = {
   side: (r) => (r.side ? r.side.tries : ''),
   check: (r, a) => judgeSeq(r, a.stop),
   hint: (r) => r.swaps,
-  item: (r, a) => (r.items.find((i) => i.stop === a.stop) || {}).in,
+  item: (r, a) => (r.items.find((i) => i.stop === a.stop && (i.from || '') === (a.from || '')) || {}).in,
 };
 const mark = (run, job) => String(MARK[job.op] ? MARK[job.op](run, job.args) : '');
 
@@ -68,7 +69,7 @@ function focus(s) {
 function still(s) {
   const { scene, step, run, broken: b } = s;
   if (!run || s.away || s.back) return null;
-  const stat = (v) => [{ k: 'hp', name: '生命', n: v.hp }, { k: 'sta', name: '体力', n: v.sta }, { k: 'luck', name: '幸运', n: v.luck }];
+  const stat = (v) => [{ k: 'hp', name: hpName(run), n: v.hp }, { k: 'sta', name: '体力', n: v.sta }, { k: 'luck', name: '幸运', n: v.luck }];
   if (sent(s)) return scene === 'open' ? { text: run.say.lead, btn: '掷', do: 'visit' } : { num: String(run.start.base), btn: '分点数', do: 'visit' };
   const over = (d) => ({ num: String(d.n), ok: d.ok, text: d.ok ? '过了' : '没过' });
   if (scene === 'open' && step !== 'after' && b['run-duel']) return run.start ? { ...over(run.start), btn: '继续', do: 'next' } : { text: run.say.lead, btn: '掷', do: 'start' };

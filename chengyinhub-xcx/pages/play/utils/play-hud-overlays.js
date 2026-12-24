@@ -93,6 +93,7 @@ function diceCharView(dice, name, src, you) {
   pop.bars.forEach((bar, i) => { bar.k = c.kinds[i]; });
   pop.facts = c.facts;
   if (c.log.length) Object.assign(pop, { log: c.log, note: false });
+  else pop.log = [CHAR_NOTE.replace('生命值', ((n) => (/^\w/.test(n) ? ' ' + n : n))((src.names || {}).hp || 'HP'))];
   return view;
 }
 
