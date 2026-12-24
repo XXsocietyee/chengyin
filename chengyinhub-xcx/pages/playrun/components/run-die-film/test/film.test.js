@@ -80,7 +80,7 @@ test('出图那边的清单二十套都合格；缺了该有的才算错', () =>
 });
 
 test('先地面后骰子，同一个位置同样大小；滚的时候影子浓淡照清单；落地以后代码不再抬、不再转，图里那一跳只会减不会加', async () => {
-  const {W, K, B} = await go(), G = W.S.art.set.ground; K.throw([.4, -1.4]); while (K.state === 'roll' && K.lift() > 0) await W.tick(DT); K.land(17); let rolled = 0, landed = 0;
+  const {W, K, B} = await go(), G = W.S.art.set.ground; K.throw([.4, -1.4]); { let hit = 0; const off = K.on(k => { if (k === 'hit') hit = 1; }); while (!hit) await W.tick(DT); off(); } K.land(17); let rolled = 0, landed = 0;
   for (let i = 0; i < 400 && K.state === 'roll'; i++) {
     await W.tick(DT); if (!B.filming || B.blending) continue; const f = B.drawn.f, land = /^land/.test(B.drawn.id), big = W.draws.filter(d => d.a.length === 8); assert.equal(big.length, 2); const [a, b] = big; assert.equal(a.im.name, 'ground.webp'); assert.equal(b.im.name, land ? 'land-17.webp' : 'loop.webp');
     assert.deepEqual(a.a.slice(4, 5).concat(a.a.slice(6)), b.a.slice(4, 5).concat(b.a.slice(6))); assert.deepEqual(a.a.slice(0, 2), [G.index.roll * 256, 0]); assert.ok(a.alpha >= G[land ? 'land' : 'loop'][f] - 1e-9 && a.alpha <= 1); assert.equal(B.p[1], K.r); assert.equal(B.angle, 0); land ? landed++ : rolled++;

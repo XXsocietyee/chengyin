@@ -7,7 +7,7 @@ const {now} = require('./glyph');
 const RAD = 2.05;
 
 /* 场子：aim 想停多远，zone 能停在多远到多远，cap(d) 在 d 那么远时中心最高能到哪（不压顶栏）。四条看不见的边都在能停的地方外面 */
-const pullBack = pw => 4 + 5.5 * pw;   // 出手时镜头往后让这么多，越用力让得越多，抛得再高也在画里。顶栏两头是按钮、中间是空的：走正中的可以高到 60 像素，偏了就收到 92 以下
+const pullBack = pw => 4 + 7 * pw;   // 出手时镜头往后让这么多，越用力让得越多，抛得再高也在画里。顶栏两头是按钮、中间是空的：走正中的可以高到 60 像素，偏了就收到 92 以下
 function field(V, o) {
   o = o || {}; const f = V.f, hz = V.hz, k = (V.W / 2 - 12) / f, L = Math.hypot(1, k), dist = y => 9.6 * f / Math.max(20, y - hz), D = o.D || dist(V.Y(.93)), aim = o.aim || D + 2.2, near = o.near || D - .3, far = o.far || dist(V.Y(.62));
   return {cam: {f, w: V.W, eye: 9.6}, aim, zone: {near, far, mid: aim}, cap: (d, pw, x) => { d += .93 * pullBack(pw); return 9.6 + (hz - (Math.abs(x) * f / d > 13 ? 92 : 60)) * d / f - RAD * .95; }, walls: [[1 / L, -k / L, 0], [-1 / L, -k / L, 0], [0, 1, -far - 1.8 - RAD], [0, -1, D - 1.5 * RAD]]};

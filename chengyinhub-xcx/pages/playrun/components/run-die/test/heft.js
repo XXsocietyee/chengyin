@@ -29,7 +29,7 @@ function measure(D, i, late) {
   const x = H.x, z = x.slice(); for (let j = 0; j < 240; j++) st(1 / 60); out.same = H.plan.q.every((v, j) => v === z[9 + j]); out.moved = Math.max(...z.map((a, j) => Math.abs(a - H.x[j]))); const [P, Q] = H.pose(), az = Math.atan2(-P[0], -P[2]), eye = [Math.sin(az) * Math.cos(.36), Math.sin(.36), Math.cos(az) * Math.cos(.36)]; out.face = facing(Q, eye)[0]; out.flat = Math.abs(D.low(x, R)) + Math.abs(P[1] - FL);
   const d = -P[2], kk = V.f / d, a = avoid[0]; out.lap = a ? a.r + R * kk - Math.hypot(P[0] * kk - a.x, (9.6 - FL) * kk - a.y) : -99; out.edge = V.W / 2 - (Math.abs(P[0]) + R) * kk; out.d = d - V.D; out.y = V.hz + (9.6 - FL) * kk; out.T = t; out.done = H.done; out.score = H.plan.score; out.tried = H.log.tried; out.nudge = H.log.nudge; out.flicks = H.log.flicks; out.wait = late ? t - late : 0;
   { const a = slips.filter(q => q[0] > t - .45 && q[2] > .5).map(q => q[1]).sort((a, b) => a - b); out.slip = a.length ? a[a.length >> 1] : 0; }   // 最后贴地滚的那一段，触地点在地上滑多快（世界单位/秒，一颗骰子 4.1）
-  out.air = (beats.find(b => b[0] === 'hit') || [0, 0])[1]; out.k = beats.filter(b => b[0] === 'hit').map(b => b[2].k); out.beats = beats.map(b => b[0]); out.yaw = H.plan.e * 57.3;
+  out.gap = (H.l.gap || 0) * 57.3; out.air = (beats.find(b => b[0] === 'hit') || [0, 0])[1]; out.k = beats.filter(b => b[0] === 'hit').map(b => b[2].k); out.beats = beats.map(b => b[0]); out.yaw = H.plan.e * 57.3;
   out.tops = tops.map(a => a.filter(y => y > .035)); out.mono = out.tops.every(a => a.every((y, j) => !j || y < a[j - 1])); return out;
 }
 /* 照 60 帧放一把，每帧花几毫秒 */

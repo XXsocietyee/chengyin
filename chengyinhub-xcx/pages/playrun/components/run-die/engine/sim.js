@@ -1,5 +1,5 @@
 /* 骰子的物理：抛、落、弹、滚、停，都是真的算，算到哪画到哪。两条横线中间和网页 proto/run/src/die.js 里那一段一字不差（test/heft.test.js 会比）。数和出处见 docs/delivery/dice-run/骰子物理的数.md */
-const {clamp, VX, FC, INR, NUMF, dot, crs, qm, qi, qn, qv, qa, ang, frm, facing, READ} = require('./geom');
+const {clamp, VX, FC, INR, NUMF, dot, crs, nrm, qm, qi, qn, qv, qa, ang, frm, facing, READ} = require('./geom');
 /* ==== 骰子的物理 ==== */
 /* 正二十面体刚体。一格 1/240 秒；空中是精确的抛物线和不变的角速度，碰到的那一刻精确找出来，不会陷进地里。
    碰撞：几个角一起解，法向只推不拉，摩擦不超过 mu 倍，弹性只看撞得多快；还有很小的滚动阻力和立着转的阻力，都和压在地上的力成正比，所以是连续的。
@@ -10,28 +10,31 @@ const FAST = 7, HZ = 240, H1 = 1 / HZ, REC = 2, VW = new Float64Array(36), GP = 
 function body0(o) { const PL = [[0, 1, 0, 0]].concat(o.walls.map(w => [w[0], 0, w[1], w[2]])); return {o, PL, on: PL.map(p => p[0] * o.p[0] + p[1] * o.p[1] + p[2] * o.p[2] >= p[3] + o.R), x: Float64Array.of(...o.p, ...o.v, ...o.w, ...o.q), s: 0, k: 0, calm: 0, hit: [], top: [], over: false, loss: 0, buf: null}; }
 const energy = (x, o) => (x[3] * x[3] + x[4] * x[4] + x[5] * x[5] + (x[6] * x[6] + x[7] * x[7] + x[8] * x[8]) * .2894 * o.R * o.R) / 2 + o.g * x[1];
 function spinBy(x, t) { const wx = x[6], wy = x[7], wz = x[8], m = Math.sqrt(wx * wx + wy * wy + wz * wz); if (m < 1e-9) return; const s = Math.sin(m * t / 2) / m, a = wx * s, b = wy * s, c = wz * s, d = Math.cos(m * t / 2), X = x[9], Y = x[10], Z = x[11], W = x[12]; let q0 = d * X + a * W + b * Z - c * Y, q1 = d * Y - a * Z + b * W + c * X, q2 = d * Z + a * Y - b * X + c * W, q3 = d * W - a * X - b * Y - c * Z; const l = 1 / Math.sqrt(q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3); x[9] = q0 * l; x[10] = q1 * l; x[11] = q2 * l; x[12] = q3 * l; }
-function corners(x, R) { const X = x[9], Y = x[10], Z = x[11], W = x[12]; for (let i = 0; i < 12; i++) { const v = VX[i], a = v[0] * R, b = v[1] * R, d = v[2] * R, tx = 2 * (Y * d - Z * b), ty = 2 * (Z * a - X * d), tz = 2 * (X * b - Y * a); VW[i * 3] = a + W * tx + Y * tz - Z * ty; VW[i * 3 + 1] = b + W * ty + Z * tx - X * tz; VW[i * 3 + 2] = d + W * tz + X * ty - Y * tx; } }
-const depth = (x, L) => { const g = L[0] * x[0] + L[1] * x[1] + L[2] * x[2] - L[3]; let m = 9; for (let i = 0; i < 12; i++) m = Math.min(m, g + L[0] * VW[i * 3] + L[1] * VW[i * 3 + 1] + L[2] * VW[i * 3 + 2]); return m; };
+let QX = 9, QY = 9, QZ = 9, QW = 9, QR = 0;   // 上一次算的是哪个朝向，一样就不重算
+function corners(x, R) { const X = x[9], Y = x[10], Z = x[11], W = x[12]; if (X === QX && Y === QY && Z === QZ && W === QW && R === QR) return; QX = X; QY = Y; QZ = Z; QW = W; QR = R; for (let i = 0; i < 12; i++) { const v = VX[i], a = v[0] * R, b = v[1] * R, d = v[2] * R, tx = 2 * (Y * d - Z * b), ty = 2 * (Z * a - X * d), tz = 2 * (X * b - Y * a); VW[i * 3] = a + W * tx + Y * tz - Z * ty; VW[i * 3 + 1] = b + W * ty + Z * tx - X * tz; VW[i * 3 + 2] = d + W * tz + X * ty - Y * tx; } }
+const depth = (x, L) => { const g = L[0] * x[0] + L[1] * x[1] + L[2] * x[2] - L[3]; if (g > QR + .3) return g - QR; let m = 9; for (let i = 0; i < 12; i++) m = Math.min(m, g + L[0] * VW[i * 3] + L[1] * VW[i * 3 + 1] + L[2] * VW[i * 3 + 2]); return m; };
 const fly = (x, g, t) => { x[0] += x[3] * t; x[1] += x[4] * t - g * t * t / 2; x[2] += x[5] * t; x[4] -= g * t; spinBy(x, t); };
 /* 空中：永远从离地那一刻直接算到现在，一步跨过去和一格一格走，结果一位不差（往后算的那把和真放的那把才会停在同一面） */
 const glide = (S, j) => { if (!S.ai) { S.ax = S.x.slice(); S.ai = 0; } S.ai += j; S.x.set(S.ax); fly(S.x, S.o.g, S.ai * H1); };
+/* 一起解的先后按远近排，不按角的编号：同一个姿态不管哪个角是几号，结果都一样 */
+const order = n => { for (let i = 1; i < n; i++) for (let j = i; j > 0; j--) { const a = CP[j - 1], b = CP[j]; if (a < b || a === b && VW[CI[j - 1] * 3 + 2] <= VW[CI[j] * 3 + 2]) break; CP[j] = a; CP[j - 1] = b; const p = CI[j], u = CT[j]; CI[j] = CI[j - 1]; CI[j - 1] = p; CT[j] = CT[j - 1]; CT[j - 1] = u; } };
 /* 碰着的几个角一起解。t：这一小段多长；hard：真撞上了（不是搁着）。回最大的一下法向冲量 */
 function solve(S, n, t) {
-  const o = S.o, x = S.x, I = .2894 * o.R * o.R; let sum = 0, big = 0; const w0 = Math.sqrt(x[6] * x[6] + x[8] * x[8]);   // 滚得慢，阻力跟着小：不会卡在棱上
+  const o = S.o, x = S.x, I = .2894 * o.R * o.R; order(n); let sum = 0, big = 0; const w0 = Math.sqrt(x[6] * x[6] + x[8] * x[8]);   // 滚得慢，阻力跟着小：不会卡在棱上
   for (let c = 0; c < n; c++) LN[c] = LX[c] = LZ[c] = 0; let RX = 0, RY = 0, RZ = 0;
-  for (let it = 0; it < 12; it++) {
+  for (let it = 0, ch = 1; it < 12 && ch > 1e-6; it++) { ch = 0;   // 不再变了就停
     for (let c = 0; c < n; c++) {
       const L = S.PL[CP[c]], i = CI[c] * 3, nx = L[0], ny = L[1], nz = L[2], rx = VW[i], ry = VW[i + 1], rz = VW[i + 2], cx = ry * nz - rz * ny, cy = rz * nx - rx * nz, cz = rx * ny - ry * nx;
-      let ux = x[3] + x[7] * rz - x[8] * ry, uy = x[4] + x[8] * rx - x[6] * rz, uz = x[5] + x[6] * ry - x[7] * rx, un = ux * nx + uy * ny + uz * nz, l = LN[c], d = (CT[c] - un) / (1 + (cx * cx + cy * cy + cz * cz) / I); LN[c] = Math.max(0, l + d); d = LN[c] - l;
+      let ux = x[3] + x[7] * rz - x[8] * ry, uy = x[4] + x[8] * rx - x[6] * rz, uz = x[5] + x[6] * ry - x[7] * rx, un = ux * nx + uy * ny + uz * nz, l = LN[c], d = (CT[c] - un) / (1 + (cx * cx + cy * cy + cz * cz) / I); LN[c] = Math.max(0, l + d); d = LN[c] - l; ch += Math.abs(d);
       x[3] += nx * d; x[4] += ny * d; x[5] += nz * d; x[6] += cx * d / I; x[7] += cy * d / I; x[8] += cz * d / I;
       /* 摩擦：两个切向一起收在圆锥里 */
       ux = x[3] + x[7] * rz - x[8] * ry; uy = x[4] + x[8] * rx - x[6] * rz; uz = x[5] + x[6] * ry - x[7] * rx; un = ux * nx + uy * ny + uz * nz; const ax = ny ? 1 : 0, az = ny ? 0 : -nx, a2 = ny ? 0 : nz, by = ny ? 0 : 1, bz = ny ? 1 : 0;   // 切向 a = (ax 或 nz, 0, az)，b = 竖着（墙）或 z（地）
       const A0 = ny ? 1 : nz, A2 = ny ? 0 : -nx, ua = ux * A0 + uz * A2, ub = uy * by + uz * bz, ex = ry * A2, ey = rz * A0 - rx * A2, ez = -ry * A0, fx = ry * bz - rz * by, fy = -rx * bz, fz = rx * by, ka = 1 + (ex * ex + ey * ey + ez * ez) / I, kb = 1 + (fx * fx + fy * fy + fz * fz) / I;
-      let pa = LX[c] - ua / ka, pb = LZ[c] - ub / kb; const m = Math.sqrt(pa * pa + pb * pb), M = o.mu * LN[c]; if (m > M) { const k = m ? M / m : 0; pa *= k; pb *= k; } const da = pa - LX[c], db = pb - LZ[c]; LX[c] = pa; LZ[c] = pb;
+      let pa = LX[c] - ua / ka, pb = LZ[c] - ub / kb; const m = Math.sqrt(pa * pa + pb * pb), M = o.mu * LN[c]; if (m > M) { const k = m ? M / m : 0; pa *= k; pb *= k; } const da = pa - LX[c], db = pb - LZ[c]; LX[c] = pa; LZ[c] = pb; ch += Math.abs(da) + Math.abs(db);
       x[3] += A0 * da; x[5] += A2 * da + bz * db; x[4] += by * db; x[6] += (ex * da + fx * db) / I; x[7] += (ey * da + fy * db) / I; x[8] += (ez * da + fz * db) / I;
     }
     sum = 0; for (let c = 0; c < n; c++) if (!CP[c]) sum += LN[c];
-    if (sum) { let a = RX - x[6] * I, b = RZ - x[8] * I; const m = Math.sqrt(a * a + b * b), M = o.kr * sum * Math.min(1, w0 / 3); if (m > M) { a *= M / m; b *= M / m; } x[6] += (a - RX) / I; x[8] += (b - RZ) / I; RX = a; RZ = b; const y = Math.max(-o.ks * sum, Math.min(o.ks * sum, RY - x[7] * I)); x[7] += (y - RY) / I; RY = y; }
+    if (sum) { let a = RX - x[6] * I, b = RZ - x[8] * I; const m = Math.sqrt(a * a + b * b), M = o.kr * sum * Math.min(1, w0 / 3); if (m > M) { a *= M / m; b *= M / m; } x[6] += (a - RX) / I; x[8] += (b - RZ) / I; ch += Math.abs(a - RX) + Math.abs(b - RZ); RX = a; RZ = b; const y = Math.max(-o.ks * sum, Math.min(o.ks * sum, RY - x[7] * I)); x[7] += (y - RY) / I; RY = y; }
   }
   for (let c = 0; c < n; c++) big = Math.max(big, LN[c]); S.sum = sum; return big;
 }
@@ -78,14 +81,31 @@ function lay(x, R) { const q = [x[9], x[10], x[11], x[12]]; let b = null, m = 9;
 const PLAN = {g: 90, mu: .38, e0: .7, e1: .43, kr: .16, ks: .08, vth: 1.5, eu: 10}, PUSH = 17;
 /* 手推的那一小会儿：从手里这一刻的速度、转速，匀匀地加到出手的速度。PUSH 格，十四分之一秒 */
 function push(x, v1, w1, n) { const t = H1; for (let i = 3; i < 6; i++) { const a = (v1[i - 3] - x[i]) / n, b = (w1[i - 3] - x[i + 3]) / n; x[i - 3] += (x[i] + a / 2) * t; x[i] += a; x[i + 3] += b; } spinBy(x, t); }
-/* 出手：v 手指速度（像素/毫秒），没有就是点一下；x 手里那颗现在的状态；F 场子。力气只决定抛多高、转多快、往哪去 */
-function launch(v, x, R, r, F, again) {
-  const FLY = INR * R, sp = v ? Math.hypot(v[0], v[1]) : 0, tap = sp < .12, pw = tap ? .4 : clamp(sp / 2.6, .08, 1), T = PUSH * H1, g = PLAN.g, want = (tap ? 2.6 : 1.96 + 1.5 * pw) * 2 * R;
-  const mid = F.aim, hw = Math.max(0, F.cam.w / 2 * mid / F.cam.f - R * 1.5), tx = tap ? 0 : clamp(v[0] * 1.6, -hw, hw), z = -mid;
-  const H = Math.min(again ? 5.2 * R / 2.05 : want, F.cap(-x[2] + .8, pw, (x[0] + tx) / 2) - FLY), b = T / 2, c = x[1] + x[4] * T / 2 - FLY - H, up = g * (-b + Math.sqrt(Math.max(0, b * b - 2 * c / g))), air = up / g + Math.sqrt(2 * H / g), px = x[0] + x[3] * T / 2, pz = x[2] + x[5] * T / 2, vx = (tx - px) / (air + T / 2) * .8, vz = (z - pz) / (air + T / 2) * .55;
-  const a = Math.atan2(vz, -vx) + (r() - .5) * 1.4, W = 10 + 4 * pw + r() * 2, y = (r() < .5 ? -1 : 1) * (.35 + .3 * r()), s = Math.sqrt(1 - y * y);
-  return {power: pw, H: H / 2 / R, v: [vx, up, vz], w: [Math.sin(a) * W * s, W * y, Math.cos(a) * W * s]};
+/* 挑好的出手：从最高点那一刻记起，每条是 朝向×1000 四个、转速×10 三个、横着的速度×10 两个、从那一刻到停往右往前挪多少×10。
+   同一套物理先在电脑上算过：一下比一下低，第二下、第三下都在该有的高度，停得正。七档高度，每档十二条，左右翻过来又是十二条。怎么挑的见「骰子物理的数」 */
+const TOPS = [1.27, 2.1, 2.35, 2.6, 2.9, 3.2, 3.46], BOOK = '418,-400,-713,-395,-8,-32,-84,2,-36,-37,-20;339,379,567,-648,-21,44,104,6,-22,32,-1;520,-463,192,691,68,-44,-43,-2,-28,27,-8;632,226,364,-646,-48,40,74,-4,-30,46,-25;136,-99,-924,342,-32,-34,87,-7,-42,28,7;532,78,-708,458,114,41,17,-5,-41,51,-29;212,-636,318,670,70,66,40,24,-32,-19,-7;632,-502,379,452,75,-33,45,-20,-37,-5,2;-689,-18,625,-366,9,56,-83,31,-24,-6,-37;-690,386,147,-594,-81,36,30,-8,-24,-5,2;-51,-680,-379,626,5,-39,-103,-19,-41,22,-14;-111,-397,-312,856,-43,-73,85,0,-23,11,-25|-5,392,-466,-793,94,-44,-34,3,-24,-40,-10;206,-751,-541,-318,-69,76,-66,8,-27,28,-12;165,293,850,405,78,63,25,1,-29,-52,-5;321,9,-706,632,92,68,40,-6,-19,-38,-28;-189,909,8,370,102,-58,51,3,-26,48,-9;667,-226,642,303,-58,48,-96,-5,-27,46,-21;428,-80,-738,516,-72,-64,2,-12,-37,-2,-19;10,-900,-150,409,56,77,81,-4,-40,-11,-21;519,202,594,-580,-104,-46,54,-2,-34,16,-8;52,588,613,525,-90,-79,44,-39,-20,21,-14;-270,484,20,832,20,71,-71,-15,-35,22,12;-670,571,-462,-108,71,63,-5,12,-23,-14,7|-658,58,296,-690,102,-34,7,9,-50,50,5;-58,213,895,-388,83,-68,6,6,-19,-51,-31;-618,52,-619,-482,96,-72,-20,-6,-28,-21,-22;-88,557,-574,-594,43,33,-94,-7,-15,-26,-42;609,570,539,115,109,47,-38,-7,-26,30,-10;-7,744,-351,568,-53,-84,-68,1,-36,46,-21;280,-858,-318,-290,-90,45,23,-22,-15,16,1;277,471,-593,592,7,-44,-104,-20,-17,4,-9;715,553,232,-360,72,67,-90,-38,-44,20,8;-282,621,-403,610,84,41,49,-3,-47,1,5;165,686,708,30,114,47,-8,-37,-49,23,-4;-305,33,910,280,73,65,-50,-36,-31,12,-19|-225,833,501,69,87,-53,-95,-6,-48,-25,17;483,511,-363,612,-7,60,-112,-1,-41,48,13;62,326,901,281,-60,93,85,3,-41,48,-6;591,-100,656,459,133,50,-25,-9,-50,-40,21;377,-610,-74,-694,113,82,33,-6,-32,56,12;735,-620,-171,213,-89,-77,77,-3,-25,-30,-32;-604,-429,472,-478,48,43,-126,-35,-15,12,4;549,678,220,437,-103,39,-5,-23,-47,21,0;61,-112,944,-304,71,-79,-73,-22,-40,6,-5;-301,-926,210,86,69,73,-47,-12,-29,16,1;-116,-301,-945,-47,109,-47,-42,-30,-19,31,6;-306,-670,526,424,-77,49,-91,11,-36,1,6|-716,-126,-155,-669,-40,46,-95,9,-44,30,6;-375,141,-910,109,61,71,66,8,-42,-59,18;-540,-514,582,-325,-97,77,-6,-9,-34,-40,-22;-339,649,-90,675,-51,72,116,8,-42,-42,-25;859,-415,37,-299,102,66,-45,-7,-26,-43,-4;135,-227,-707,656,82,-43,76,2,-43,-40,10;-276,-653,-601,-368,106,49,67,30,-45,-5,-4;732,93,-663,127,85,63,-46,-7,-43,5,13;567,-15,824,5,79,-59,56,-6,-38,-1,-13;-16,-102,-512,853,110,-54,54,4,-47,3,7;723,163,-152,654,81,62,-46,17,-20,4,-3;620,-68,-330,-708,-79,67,92,40,-41,-18,-14|-751,387,-201,-497,-1,-46,143,5,-21,-54,-7;-641,435,-345,531,77,60,-67,-7,-28,33,3;376,452,-555,-589,44,-70,100,9,-50,19,-4;698,-512,72,-496,25,-83,-88,5,-48,45,22;-654,-485,580,12,-36,79,-88,5,-42,-44,-12;-660,-400,-338,-538,92,-73,-18,4,-36,-38,-11;145,-577,-427,681,-109,45,31,-35,-29,12,-32;-501,201,-699,470,-13,-66,-112,-34,-34,32,13;329,-906,265,-22,-62,52,-105,-38,-22,37,-18;693,408,408,-432,125,-79,18,-1,-47,-14,4;-750,516,401,-105,114,55,55,-10,-50,12,20;321,-915,-29,-243,7,85,93,34,-20,-15,3|635,579,360,-364,-82,-48,-74,-6,-47,42,13;-358,431,-828,-15,37,85,88,2,-49,43,-12;239,-47,-726,644,126,82,23,-2,-49,44,-11;-628,-47,754,-187,104,102,-31,-1,-47,-53,10;128,690,-393,595,110,-52,-13,4,-34,-39,0;581,-638,-498,-94,4,84,-107,-2,-29,46,0;-659,327,-474,483,13,74,121,21,-39,-14,-8;-523,138,275,-795,98,92,84,31,-49,-13,-14;-721,207,-270,-604,126,-47,-73,-37,-27,17,-25;-91,-624,-729,266,51,-70,98,20,-48,-24,-16;-438,266,652,-558,99,-45,-73,-34,-33,10,-27;630,-489,252,549,-26,-78,-96,3,-34,44,0'.split('|').map(b => b.split(';').map(e => { const a = e.split(',').map(Number); return {q: qn(a.slice(0, 4).map(v => v / 1000)), w: a.slice(4, 7).map(v => v / 10), v: a.slice(7, 9).map(v => v / 10), d: a.slice(9).map(v => v / 10)}; }));
+/* 转了以后外形一模一样的六十种转法 */
+const SAME = (() => { const b = qi(frm(FC[0])), o = []; FC.forEach(f => f.v.forEach(i => o.push(qn(qm(frm({n: f.n, up: nrm([0, 1, 2].map(k => VX[i][k] - f.n[k] * INR))}), b))))); return o; })();
+/* 出手：v 手指速度（像素/毫秒），没有就是点一下；x 手里那颗现在的状态；F 场子。力气定抛多高，方向定往哪去；再从表里挑一条顺手的：落点近、手里转过去的角度小 */
+function launch(v, x, R, r, F, again, avoid) {
+  const FLY = INR * R, sp = v ? Math.hypot(v[0], v[1]) : 0, tap = sp < .12, pw = tap ? .4 : clamp(sp / 2.6, .08, 1), T = PUSH * H1, g = PLAN.g, want = again ? 1.27 : tap ? 2.6 : 1.85 + 1.61 * pw;
+  const mid = F.aim, hw = Math.max(0, F.cam.w / 2 * mid / F.cam.f - R * 1.5), tx = tap ? 0 : clamp(v[0] * 1.6, -hw, hw), most = (F.cap(-x[2] + .8, pw, (x[0] + tx) / 2) - FLY) / 2 / R + .03;
+  let b = again ? 0 : 1; if (!again) for (let i = 2; i < 7; i++) if (TOPS[i] <= most && Math.abs(TOPS[i] - want) < Math.abs(TOPS[b] - want)) b = i;
+  const top = FLY + TOPS[b] * 2 * R, k = T / 2, c = x[1] + x[4] * T / 2 - top, n = Math.round((-k + Math.sqrt(Math.max(0, k * k - 2 * c / g))) * HZ), t = n * H1, up = g * t, y1 = top - g * t * t / 2, px = x[0] + x[3] * k, pz = x[2] + x[5] * k; let best = null;
+  for (const e of BOOK[b]) for (const m of [1, -1]) {
+    const w = [e.w[0], e.w[1] * m, e.w[2] * m], V = [e.v[0] * m, up, e.v[1]], X = px + V[0] * (k + t) + e.d[0] * m, Z = pz + V[2] * (k + t) + e.d[1], d = -Z, W = Math.hypot(...w), q1 = qm(qa(w.map(q => q / W), -W * t), [e.q[0], e.q[1] * m, e.q[2] * m, e.q[3]]);
+    /* 手推完自己会转到哪；离这一条要的朝向最近的是六十种里哪一种 */
+    const z = x.slice(); for (let i = PUSH; i > 0; i--) push(z, V, w, i); const o = [z[9], z[10], z[11], z[12]], a = qm(qi(q1), o); let s = SAME[0], D = 0; for (const p of SAME) { const u = Math.abs(p[0] * a[0] + p[1] * a[1] + p[2] * a[2] + p[3] * a[3]); if (u > D) { D = u; s = p; } }
+    const gap = 2 * Math.acos(Math.min(1, D)), half = lateral(F.cam, d) - R * 1.1, fall = k + t + Math.sqrt(4 * TOPS[b] * R / g), Xf = px + V[0] * fall, Xa = px + V[0] * (k + t), da = -pz - V[2] * (k + t), wide = Math.max(0, Math.abs(Xf) - lateral(F.cam, -pz - V[2] * fall) + R * 1.15) + Math.max(0, Math.abs(Xa) - lateral(F.cam, da) + R * 1.15), tall = Math.max(0, top - F.cap(da, pw, Xa) - .1), cost = gap * 1.6 + Math.abs(X - tx) * .22 + Math.abs(d - mid) * .16 + Math.max(0, Math.abs(X) - half) * 4 + (d < F.zone.near || d > F.zone.far ? 4 : 0) + (lapAt({R, cam: F.cam, avoid}, X, d) > 0 ? 6 : 0) + wide * 6 + tall * 3 + r() * .35;
+    if (!best || cost < best.cost) best = {cost, gap, v: V, w, q: qm(q1, s), y: y1, at: [z[0], z[2]], o};
+  }
+  const f = qm(best.q, qi(best.o)), l = Math.hypot(f[0], f[1], f[2]) || 1, h = f[3] < 0 ? -1 : 1;
+  return {power: pw, H: TOPS[b], v: best.v, w: best.w, gap: best.gap, y: y1, q: best.q, ax: [f[0] / l * h, f[1] / l * h, f[2] / l * h], ang: 2 * Math.atan2(l, f[3] * h)};
 }
+/* 从表里挑的那一条：手推的时候顺势把骰子转到位、送到该松手的高度，两头都接得平。n 还剩几格 */
+function serve(x, l, n) { const z = l.z || (l.z = x.slice()); push(z, l.v, l.w, n); const u = 1 - (n - 1) / PUSH, e = u * u * (3 - 2 * u); if (l.dy == null) { const p = z.slice(); for (let i = n - 1; i > 0; i--) push(p, l.v, l.w, i); l.dy = l.y - p[1]; } x.set(z); x[1] = n > 1 ? z[1] + l.dy * e : l.y; x.set(n > 1 ? qn(qm(qa(l.ax, l.ang * e), [z[9], z[10], z[11], z[12]])) : l.q, 9); }
+/* 停在 (x, 离镜头 d) 的那颗，在画面上压进别人多少像素 */
+const lapAt = (o, x, d) => { let m = -1e9; for (const a of o.avoid || []) { const k = o.cam.f / d; m = Math.max(m, a.r + o.R * k + 6 - Math.hypot(x * k - a.x, (o.cam.eye - INR * o.R) * k - a.y)); } return m; };
 const lateral = (cam, d) => cam.w / 2 * d / cam.f;
 /* 光看弹的那几下扣多少分，回 [第二下和越弹越高的, 一共的]。all：已经停了，后面不会再有 */
 const hops = (h, loose, all) => { h = h.filter(y => y > .035); let c = 0, c2 = 0; for (let i = 1; i < h.length; i++) if (h[i] >= h[i - 1]) c += 6 * (1 + h[i] - h[i - 1]); const up = c; if (!loose) for (const [i, a, b, k, m] of [[1, .3, .6, 8, 1.5], [2, .1, .2, 14, 1]]) { if (!all && h.length <= i) break; const y = h[i] || 0, q = Math.max(0, a + .015 - y, y - b + .015) * k + (y < a || y > b ? m : 0); c += q; if (i === 1) c2 = q; } return [c2 + up, c]; };
@@ -95,7 +115,7 @@ const rank = (two, all, tiny) => tiny ? all : two + .55 * (all - two);
 function judge(S, o, t0) {
   if (!S.over) return null;
   const R = o.R, FLY = INR * R, x = S.x, d = -x[2], h = S.top.map(y => (y - FLY) / 2 / R).filter(y => y > .035), off = (y, a, b) => Math.max(0, a - (y || 0), (y || 0) - b), T = S.s * H1 + (t0 || 0), half = lateral(o.cam, d) - R - 10 * d / o.cam.f, out = Math.max(0, o.zone.near - d, d - o.zone.far) + Math.max(0, Math.abs(x[0]) - half);
-  let lap = 0, soft = 0; for (const a of o.avoid || []) { const k = o.cam.f / d, l = R * k + 6 - Math.hypot(x[0] * k - a.x, (o.cam.eye - FLY) * k - a.y); lap = Math.max(lap, a.r + l); soft = Math.max(soft, a.r + 40 + l); }
+  const l = lapAt(o, x[0], d), lap = Math.max(0, l), soft = Math.max(0, l + 40);
   const az = Math.atan2(-x[0], d), q = [x[9], x[10], x[11], x[12]]; eye = [Math.sin(az) * Math.cos(READ), Math.sin(READ), Math.cos(az) * Math.cos(READ)], face = facing(q, eye)[0], nf = qv(q, NUMF[face].n); let e = Math.atan2(nf[0], nf[2]) - az; e = Math.abs(nf[1] - 1 / 3) > .05 ? 1 : Math.atan2(Math.sin(e), Math.cos(e));
   const wall = S.hit.reduce((m, q) => m + (q.c ? 1 : 0), 0);
   const [two, hop] = hops(h, o.loose, true); return {two, score: hop + off(T, 2.05, 2.75) * 4 + (off(T, 2, 2.8) ? 1 : 0) + (out ? 2 + out * 2 : 0) + (lap ? 8 + lap * .1 : soft * .006) + Math.abs(e) * .5 + Math.max(0, Math.abs(e) - .4) * 5 + (o.pen == null ? 0 : Math.max(0, Math.abs(x[0] - o.pen) - .7 * R) * 3) + wall * (o.pen == null ? 1.5 : .1) + Math.abs(d - o.zone.mid) * .12, face, e, h, T, d, out, lap, eye, q};
@@ -114,13 +134,13 @@ function heft(o) {
   let x = Float64Array.from(o.x), px = x.slice(), l = null, left = 0, live = null, mode = '', P = null, next = null, at = 0, acc = 0, n = null, face = null, S0 = [0, 0, 0, 1], topped = false, j0 = 0, j1 = 1, hi = 0, idx = 0, done = false, flicks = 0, reached = false, spun = false, slow = false, end = 0, clock = 0, plan = null, rec = null, buf = null;
   const log = {tried: 0, score: 0, hits: [], nudge: 0, flicks: 0};
   /* 出手：先把手推的那一段走到底，知道松手那一刻是什么样，马上开始挑。k：twist 宠物拧，push 手推 */
-  const plot = (y, k) => { const tw = k === 'twist', q = tw ? twirl(y, R, r, F) : (o.launch && !flicks ? o.launch : launch)(flicks ? null : o.v, y, R, r, F, flicks), N = tw ? FLICK : PUSH, b = y.slice(); for (let i = N; i > 0; i--) tw ? tip(b, q, i) : push(b, q.v, q.w, i); return {k, l: q, base: b, n: N, tried: 0, best: null, cur: null, t0: N * H1, loose: o.loose || tw || flicks > 0}; };
+  const plot = (y, k) => { const tw = k === 'twist', q = tw ? twirl(y, R, r, F) : (o.launch || launch)(flicks ? null : o.v, y, R, r, F, flicks, o.avoid), N = tw ? FLICK : PUSH, b = y.slice(); for (let i = N; i > 0; i--) tw ? tip(b, q, i) : q.q ? serve(b, q, i) : push(b, q.v, q.w, i); q.z = null; return {k, l: q, base: b, n: N, tried: 0, best: null, cur: null, t0: N * H1, loose: o.loose || tw || flicks > 0}; };
   const begin = p => { live = plan = rec = face = next = null; topped = spun = slow = reached = false; j0 = hi = idx = 0; j1 = 1; P = p; l = p.l; left = p.n; mode = p.k; born = at; };
   /* 第 0 把就是原样；别的在松手那一下差一点点。已经飞出去的，只许差千分之四以内 */
   const vary = p => { const y = p.base.slice(), W = Math.hypot(y[6], y[7], y[8]), k = p.tiny ? .005 : p.k === 'twist' ? .05 : .5; if (p.tried || p.tiny) { for (let i = 6; i < 9; i++) y[i] += (r() - .5) * W * k; if (!p.tiny) { y[3] += (r() - .5) * 2.4; y[5] += (r() - .5) * 2.4; } } return y; };
   const seek = (p, ms) => {
-    const z = now(), FLY = INR * R; let cap = 64; while (cap-- && p.tried < 600 && (!p.best || p.best.score > GOOD)) {
-      if (!p.cur) { const y = vary(p); p.cur = from(spec, y); p.cur.x0 = y; } const c = p.cur; run(c, 40);
+    const z = now(), FLY = INR * R; let cap = 128; while (cap-- && p.tried < 600 && (!p.best || p.best.score > GOOD)) {
+      if (!p.cur) { const y = vary(p); p.cur = from(spec, y); p.cur.x0 = y; } const c = p.cur; run(c, 20);
       if (p.best && rank(...hops(c.top.map(y => (y - FLY) / 2 / R), p.loose), p.tiny) >= p.best.rank) { p.tried++; p.cur = null; }   // 光这几下就已经不如手上那把，不用往下算
       else if (c.over || c.s > HZ * 6) { p.tried++; const j = judge(c, {...spec, loose: p.loose}, p.t0); const v = j && rank(j.two, j.score, p.tiny); if (j && (!p.best || v < p.best.rank)) p.best = {...j, rank: v, x0: c.x0, s: c.s, fast: c.fast || 0}; p.cur = null; }
       if (now() - z > ms) break;
@@ -128,7 +148,7 @@ function heft(o) {
   };
   const take = b => { const keep = live; plan = b; live = from(spec, b.x0); live.s = at; if (keep) { live.top = keep.top.slice(); } end = at + b.s; plan.fast = at + b.fast; log.score = b.score; rec = null; if (face) label(); };
   /* 编号换一套等价的：物理上停在朝人的那一面，写着的就是 n */
-  const label = () => { const q = plan.q, f = NUMF[plan.face], up = [0, 1, 2].map(z => qm(qa(f.n, z * Math.PI * 2 / 3), frm(f))).sort((a, b) => qv(qm(q, b), [0, 1, 0])[1] - qv(qm(q, a), [0, 1, 0])[1])[0]; S0 = qm(up, qi(frm(NUMF[n]))); face = n; };
+  const label = () => { if (!plan.eye) return; const q = plan.q, f = NUMF[plan.face], up = [0, 1, 2].map(z => qm(qa(f.n, z * Math.PI * 2 / 3), frm(f))).sort((a, b) => qv(qm(q, b), [0, 1, 0])[1] - qv(qm(q, a), [0, 1, 0])[1])[0]; S0 = qm(up, qi(frm(NUMF[n]))); face = n; };
   /* 选定以后把后面的朝向记下来，分几帧记完：灯、快停那一声要知道还剩多少 */
   const note = ms => {
     if (!rec) { buf = buf || {Q: new Float32Array(4 * 900)}; rec = from(spec, plan.x0); rec.buf = buf; } if (rec.ready) return;
@@ -146,7 +166,8 @@ function heft(o) {
   const one = () => {   // 走一格
     px.set(x); at++;
     if (mode === 'push' || mode === 'twist') {
-      mode === 'twist' ? tip(x, l, left) : push(x, l.v, l.w, left); if (--left) return; if (!P.best) seek(P, 25);
+      mode === 'twist' ? tip(x, l, left) : l.q ? serve(x, l, left) : push(x, l.v, l.w, left); if (--left) return; for (let i = 0; i < 40 && !P.best; i++) seek(P, 25);   // 再慢也要算完一把才松手
+     
       const b = P.best || {...judge0, x0: P.base.slice()}; at0 = at; log.tried += P.tried; mode = mode === 'twist' ? 'plan' : 'fly'; take(b); x.set(live.x); P = null; return;
     }
     const up = live.x[4]; run(live, 1); x.set(live.x);
@@ -154,7 +175,8 @@ function heft(o) {
     hits();
     if (mode === 'fly') {
       const y = x[1] - R, u = x[4], T = y > .3 ? (u + Math.sqrt(u * u + 2 * PLAN.g * (y - .2))) / PLAN.g * HZ : 0;   // 离第一次磕地最少还有几格
-      if (P && at === P.at) { if (P.best && P.best.score < plan.score - .05) { at0 = at; log.nudge = Math.max(log.nudge, Math.hypot(...[6, 7, 8].map(i => P.best.x0[i] - x[i])) / Math.hypot(x[6], x[7], x[8])); take(P.best); x.set(live.x); } log.tried += P.tried; P = null; }
+      if (P && at === P.at) { if (P.best && P.best.score < plan.score - .05 && Math.abs(P.base[0] - x[0]) + Math.abs(P.base[2] - x[2]) < 1e-6) {   // 半路碰过边就不算
+        at0 = at; log.nudge = Math.max(log.nudge, Math.hypot(...[6, 7, 8].map(i => P.best.x0[i] - x[i])) / Math.hypot(x[6], x[7], x[8])); take(P.best); x.set(live.x); } log.tried += P.tried; P = null; }
       if (!P) { const j = Math.floor(Math.min(36, T - 3)); if (plan.score <= GOOD || j < 6) mode = 'plan'; else { const b = x.slice(); fly(b, PLAN.g, j * H1); P = {tiny: true, base: b, at: at + j, best: null, cur: null, tried: 0, t0: (at - born + j) * H1, loose: o.loose || flicks > 0}; } }
     }
   };

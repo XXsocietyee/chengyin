@@ -113,10 +113,11 @@ function createFlow(o) {
   }
 
   /* 掷出去了、结果还没来：眼睛不离开骰子，三四秒做一个小动作，不说话 */
+  // 骰子还在滚时不空伸手：伸手就是真的去拨
   function fidget() {
     if (st !== 'net' || reduced) return;
     const k = fidgets++ % 3, own = wait && wait.type === 'accept';
-    if (k === 1) pet('hop', 0); else { pet('act', k ? 'poke' : 'sniff', 1100); if (own) later(1100, () => st === 'net' && pet('act', 'idle')); else pet('watch'); }
+    if (k === 1) pet('hop', 0); else { pet('act', k && own ? 'poke' : 'sniff', 1100); if (own) later(1100, () => st === 'net' && pet('act', 'idle')); else pet('watch'); }
     later(IDLE.gap[0] + fidgets * 437 % IDLE.gap[1], fidget, true);
   }
 
@@ -201,9 +202,9 @@ function createFlow(o) {
   function bounce(i, v) { if (rush || (st !== 'net' && st !== 'roll')) return; pet('flinch', clamp(v || 0, 0.1, 1) * (st === 'net' && now() - thrown > IDLE.calm ? 0.3 : 1)); if (!i) { emit('cam', 'to', -1.2, 0); emit('rival', 'hop', 4); } }   // 网页滚的时候不震
   /* 出手：镜头往后让，抛得再高也在画里；头一下落地再慢慢推回来 */
   function toss(pw) { if (!reduced && (st === 'net' || st === 'roll')) emit('cam', 'to', -pullBack(pw), 0); }
-  /* 快停了结果还没到：宠物过来，ms 以后手碰到它。at 是骰子离宠物站的地方多远、偏多少。转起来了就回去 */
-  function reach(ms, at) { if (rush || (st !== 'net' && st !== 'roll')) return; pet('step', at[0] + 5, at[1] - 2.2, 9); later(Math.max(0, ms - 260), () => { if (st === 'net' || st === 'roll') pet('act', 'poke', 620); }, true); }
-  function spun() { if (st === 'net' || st === 'roll') { pet('home', 5); pet('watch'); } }
+  /* 快停了结果还没到：宠物过来，ms 以后手碰到它。at 是骰子离宠物站的地方多远、偏多少。拨完就回去 */
+  function reach(ms, at) { if (rush || (st !== 'net' && st !== 'roll')) return; pet('step', at[0] + 6, at[1] - 2.2, 9); later(Math.max(0, ms - 260), () => { if (st === 'net' || st === 'roll') pet('act', 'poke', 620); }, true); }
+  function flick() { later(180, () => { if (st === 'net' || st === 'roll') { pet('home', 6); pet('watch'); } }, true); }
   /* 快停了：这几个数里有的够、有的不够，它就慌 */
   function slow(near) {
     if (rush || st !== 'roll') return;
@@ -325,7 +326,7 @@ function createFlow(o) {
   function quit() { if (st === 'net' && wait && !wait.sent) send(); wipe(); wait = null; held = false; st = 'done'; }
 
   return {
-    quit, nap, open, tick, next, pull, hold, grab, release, cast, tap, again, accept, receive, fail, bounce, toss, reach, spun, slow, settled, back, won, handoff,
+    quit, nap, open, tick, next, pull, hold, grab, release, cast, tap, again, accept, receive, fail, bounce, toss, reach, flick, slow, settled, back, won, handoff,
     free() { wipe(); freed = true; st = 'done'; },
     get st() { return st; }, get held() { return held; }, get cur() { return cur; }, get used() { return used; }, get asking() { return wait ? wait.type : ''; }, get luck() { return luck; },
     get result() { return result; }, get landed() { return landed; }, get jobs() { return q.length; }, get shown() { return tot; }, get row() { return row; }

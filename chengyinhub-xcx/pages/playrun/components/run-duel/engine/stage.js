@@ -40,7 +40,7 @@ function createStage(o) {
   const dice = luck => {
     const f = plain(), m = scene.film; [die, parts3[0]] = layersOf(scene, () => (f ? flatDie : m ? makeFilm : parts.makeDie)(scene, { luck, hidden: !seenDie })); [rival, parts3[1]] = layersOf(scene, () => (f ? flatRest : m ? restFilm : parts.restDie)(scene, { n: need, d: Rd, x: rx, scale: 1.34 })); dust = puffs(scene, rgb(parts.lightOf(look, pal).g1)); if (f && o.flat) o.flat(!!scene.gl);
     if (die.seen && lamp && lamp.read) die.seen();
-    un = die.on((k, d) => { d = d || {}; if (k === 'hit') flow.bounce(d.i || 0, d.k || 0); if (k === 'slow') flow.slow(d.near); if (k === 'throw') flow.toss(d.power); if (k === 'reach') flow.reach(d.ms, [-die.pos.z - HOME[0], die.pos.x - HOME[1]]); if (k === 'spin') flow.spun(); });
+    un = die.on((k, d) => { d = d || {}; if (k === 'hit') flow.bounce(d.i || 0, d.k || 0); if (k === 'slow') flow.slow(d.near); if (k === 'throw') flow.toss(d.power); if (k === 'reach') flow.reach(d.ms, [-die.pos.z - HOME[0], die.pos.x - HOME[1]]); if (k === 'flick') flow.flick(); });
     scene.add({ z: 0.5, step() {}, draw: gl => { if (!f && lamp.probe(gl, view, Object.assign(die.at(), { u: die.size * view.f / Math.max(4, -die.pos.z - view.dz) }), flow.st === 'wait' && !flow.held, more => { const U = die.body.U, t = U.t; U.t = t + more; die.body.layer.draw(gl, view); U.t = t; })) { wiped = true; if (die.seen) die.seen(); } }, free() {} });
   };
   const icons = o.icons || (() => '');

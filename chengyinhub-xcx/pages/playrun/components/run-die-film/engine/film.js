@@ -67,7 +67,8 @@ function sprite(S, R, n) {
     } else { g.scale(r, r); drawDie(g, s.q, palette(s.k), s.text); }
   };
   const body = {z: 0, far: () => B.p[2], draw2d(g) {
-    if (!B.visible || !cur) return; const c = B.screen(B.p[1] - (cur.sub || 0)), a = kick * Math.exp(-kt * 9) * Math.cos(kt * 24) * .15, foot = c.r * .86;
+    if (!B.visible || !cur) return; const c = B.screen(), a = kick * Math.exp(-kt * 9) * Math.cos(kt * 24) * .15, foot = c.r * .86;
+    if (cur.sub) c.y = B.screen(B.p[1] - cur.sub).y;   // 图里那一跳减掉几成，只往下挪，大小不变
     g.save(); g.translate(c.x, c.y + foot); g.scale(1 + a * .6, (1 - a) * (1 - B.near * TALL)); g.translate(0, -foot); if (B.angle) g.rotate(B.angle);
     if (old) { g.save(); paint(g, old, c.r); g.restore(); g.globalAlpha = clamp(mix1, 0, 1); }
     paint(g, cur, c.r); g.restore(); B.drawn = cur;
