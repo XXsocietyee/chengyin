@@ -18,6 +18,8 @@ const STEPS = {
 }
 const EARLY = ['brief', 'dice', 'fly']
 const COVER_TRIES = 60   // 封面一直没盖满（没下到），约 3.6 秒后地图也得撤
+const LEAD = { chEnter: 'hold', chLead: true, chShift: 0 }   // 章名站在最后的位置，别的先藏着
+const SPOT_MS = 40, SPOT_WAIT = 600, SPOT_BARE = 1000, SPOT_COVER = 4000   // 章名的位置：隔多久再量、一次等多久；总共多久：没有封面时、封面盖着时
 const MAP_WAIT = 2000, MAP_ASK = 100   // 路线图的清单还没到：最多等这么久，多久问一次
 
 const methods = {
@@ -69,37 +71,68 @@ const methods = {
     this.setData(Object.assign(base, { 'storyIntro.out': true }))
     this._fxTimers = (this._fxTimers || []).concat(setTimeout(gone, RM.READ_RISE_MS))
   },
-  /** 第一章的封面盖满了没有，问到为止。盖满了：撤掉底下的地图，垫好字先出来那一屏的压暗，量好故事页的章名递给它 */
+  /** 开了掷骰的，每一章的封面都接到字上：章名走过去，一格不跳（圣诞颂歌不走这里） */
+  _orderLeads() { return !!this.data.dice.on && !this.data.carol },
+  /** 封面盖满了没有，问到为止。盖满了：故事页在封面底下铺好（is-under），量好章名落定的地方递给封面；第一章的顺手撤掉底下的地图 */
   _orderCover(tries) {
-    if (this._playDisposed || this.data.order !== 'gate' || !this.data.chapterGate.show) return
+    clearTimeout(this._coverT)
+    const g = this.data.chapterGate, again = (n, gap) => { this._coverT = setTimeout(() => this._orderCover(n), gap) }
+    if (this._playDisposed || !this._orderLeads() || !g.show || g.endOnly) return
+    if (g.held) { again(0, 300); return }   // 等队长放行，封面还没来
     const c = typeof this.selectComponent === 'function' && this.selectComponent('#chapterFlip')
-    if (!(c && c._full) && tries < COVER_TRIES) { this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => this._orderCover(tries + 1), 60)); return }
-    this.setData({ 'routeFly.show': false })
-    if (!this._chEnterPending) return
-    this.setData({ chEnter: 'hold', chLead: true, chShift: 0 }, () => this.createSelectorQuery().select('.chh__t').boundingClientRect((r) => {
-      if (r && r.width) this.setData({ 'chapterGate.to': { left: r.left, top: r.top, width: r.width, height: r.height } })
-    }).exec())
+    if (!(c && c._full) && tries < COVER_TRIES) { again(tries + 1, 60); return }
+    const lead = !!this._chEnterPending
+    this.setData(Object.assign({ 'chapterGate.under': true }, g.first ? { 'routeFly.show': false } : {}, lead ? LEAD : {}), () => {
+      if (lead) this._orderSpot((r) => { if (this.data.chapterGate.show && this._chEnterPending) this.setData({ 'chapterGate.to': r ? { left: r.left, top: r.top, width: r.width, height: r.height } : {} }) }, SPOT_COVER)
+    })
   },
-  /** 第一章的封面走完了：撤封面和露出故事页的字是同一下，中间不盖外观转场。false = 别的章，照旧 */
+  /** 章名落定在哪：隔一会儿量一次，两次一样才算（前几章铺在上面时，正文还在往这一章滚）。量不到给 null；Skyline 里不在屏上的行不回话，不能干等 */
+  _orderSpot(then, most) {
+    const turn = this._spotN = (this._spotN || 0) + 1, by = Date.now() + most
+    const ask = (last) => {
+      let told = false
+      const got = (r) => {
+        if (told || this._playDisposed || turn !== this._spotN) return
+        told = true; clearTimeout(this._spotT)
+        const now = r && r.height ? r : null
+        if (now && last && Math.abs(now.top - last.top) <= 0.5) then(now)
+        else if (Date.now() > by) then(null)
+        else this._spotT = setTimeout(() => ask(now), SPOT_MS)
+      }
+      this._spotT = setTimeout(() => got(null), SPOT_WAIT)
+      this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(got).exec()
+    }
+    ask(null)
+  },
+  /** 封面没有等到章名的位置，只能淡出：底下的章名这时就露，两层字接着，中间不空 */
+  onGateBare() { if (this.data.chapterGate.show) this.setData({ 'chapterGate.bare': true }) },
+  /** 封面走完了：撤封面和露出故事页的字是同一下，中间不盖外观转场。false = 没开掷骰，照旧 */
   _orderLand() {
-    if (this.data.order !== 'gate' || !this.data.chapterGate.first) return false
+    if (!this._orderLeads() || !this.data.chapterGate.show) return false
+    clearTimeout(this._coverT)
     this._lead = !!this._chEnterPending
-    this.setData(Object.assign({ order: 'read', 'chapterGate.show': false, 'routeFly.show': false }, this._lead ? { chEnter: 'hold', chLead: true, chShift: 0 } : {}))
+    this.setData(Object.assign({ 'chapterGate.show': false }, this.data.order === 'gate' ? { order: 'read', 'routeFly.show': false } : {}, this._lead ? LEAD : {}))
     return (this._lookQuiet = true)
   },
-  /** 第一章从章节门接过来：章名和第一段站在最后的位置，一格不动；页头、按钮、后面的段落后到，只淡入。false = 别的章，照旧 */
+  /** 章名和第一段站在最后的位置，一格不动；页头、按钮、后面的段落后到，只淡入。没有封面的（重进）先等正文滚到位再露。false = 没开掷骰，照旧 */
   _orderEnter() {
-    if (!this._lead) return false
+    if (!this._lead && !this._orderLeads()) return false
+    const led = this._lead, gen = this._chEnterGen
     this._lead = false
     const keep = (this.data.chapterParas || []).find((p) => p && p.routeAfter), look = this.data.lookSheet ? 'paper' : this.data.lookCity ? 'cyber' : ''
     const end = () => { if (this.data.chEnter) this.setData({ chEnter: '' }) }
-    clearTimeout(this._chEnterSafe)
-    this._chEnterSafe = setTimeout(() => { if (!this._playDisposed) end() }, 3200)
-    this.setData({ chEnter: 'hold', chLead: true, chShift: 0 }, () => {
-      this._orderDone('gate')
-      this._enterLater(32, () => this.setData({ chEnter: 'arm' }, () => this._enterLater(168, () => this.setData({ chEnter: 'on' }, () =>
-        this._enterLater(playLook.cinHoldMs(look, keep && keep.text ? keep.text.length : 0), () => this.setData({ chEnter: 'go' }, () => this._enterLater(1300, end)))))))
-    })
+    const show = () => {
+      if (this._playDisposed || gen !== this._chEnterGen) return
+      clearTimeout(this._chEnterSafe)
+      this._chEnterSafe = setTimeout(() => { if (!this._playDisposed) end() }, 3200)
+      this.setData(Object.assign({ chWait: false }, LEAD), () => {
+        this._orderDone('gate')
+        this._enterLater(32, () => this.setData({ chEnter: 'arm' }, () => this._enterLater(168, () => this.setData({ chEnter: 'on' }, () =>
+          this._enterLater(playLook.cinHoldMs(look, keep && keep.text ? keep.text.length : 0), () => this.setData({ chEnter: 'go' }, () => this._enterLater(1300, end)))))))
+      })
+    }
+    if (led) show()
+    else this.setData(Object.assign({ chWait: true }, LEAD), () => this._orderSpot(show, SPOT_BARE))
     return true
   },
   /** 第一章的开场看完了没有：过了章节门就记在本机，走过站的由服务器证明（换手机也认） */
@@ -125,4 +158,4 @@ const methods = {
   },
 }
 
-module.exports = { STEPS, methods, data: { order: '' } }   // chLead 用到才有：没开掷骰的主题，页面数据一处不多
+module.exports = { STEPS, methods, data: { order: '' } }   // chLead、chWait 用到才有：没开掷骰的主题，页面数据一处不多
