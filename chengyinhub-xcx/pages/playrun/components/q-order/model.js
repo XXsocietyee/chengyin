@@ -5,7 +5,7 @@ const { clamp } = require('../q-kit/u.js');
 const { MAT, LX } = require('./layout.js');
 
 const NONE = () => {};
-const CHASE = 950; // 缝前放行以后追手，一秒最多走这么多像素：一帧不到 16，看着是滑过去，不是跳
+const CHASE = 900; // 缝前放行以后追手，一秒最多走这么多像素：一帧不到 16，看着是滑过去，不是跳
 const FX = { sweep: NONE, wipe: NONE, dust: NONE, ring: NONE, seam: NONE, win: NONE, ready: () => true };
 
 /**
