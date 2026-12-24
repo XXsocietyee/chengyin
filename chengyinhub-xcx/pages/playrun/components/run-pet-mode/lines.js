@@ -54,4 +54,6 @@ function all() {
   [{ m: null }, { m: null, thing: '', end: true }, { m: 400 }, { m: 60 }, { m: 0, arrived: true }].forEach(b => Object.keys(ON).forEach(k => Object.keys(VERB).concat('').forEach(v => QA.forEach(x => { const c = Object.assign({ thing: ON[k], verb: VERB[v], voice: 'on' }, b); out.push(x.q, ...x.a(c)); }))));
   return Array.from(new Set(out));
 }
-module.exports = { SAY, ON, PN, NEAR, VERB, QA, asks, answer, pick, all, tagOf, partName };
+/* 路上那句按第几站选，照网页 LINE；不知道第几站才轮着说 */
+const chatOf = stop => (stop >= 1 ? SAY.chat[(stop - 1) % SAY.chat.length] : '');
+module.exports = { chatOf, SAY, ON, PN, NEAR, VERB, QA, asks, answer, pick, all, tagOf, partName };
