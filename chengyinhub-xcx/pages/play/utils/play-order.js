@@ -54,7 +54,7 @@ const methods = {
     this._orderFrom('dice')   // 没经过出发页就要铺正文：开了掷骰的照样先过骰子
     return true
   },
-  /** 这一步的画面在屏上了：把上一步盖着的撤掉 */
+  /** 这一步的画面在屏上了：把上一步盖着的撤掉。等骰子分包的时候一次都不叫：进场动画停在自己最后一幕，等这一声再撤 */
   _orderUp() {
     const f = this.data.routeFly, g = this.data.chapterGate
     if (g.show && g.first) this._orderCover(0)   // 封面盖满了才撤地图

@@ -11,11 +11,14 @@ const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
 const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
+const hold = require('./dice-hold.js')
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
 const diceBar = require('./dice-bar.js'), dicePet = require('./dice-pet.js'), leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
-const WAIT = 8000   // 这么久骰子还没来，换成按钮版的
+const WAIT = 20000   // 骰子最多等这么久。分包还没来：问要不要再试；来了却没连上：换按钮版
+const BOOT = 8000    // 分包来得晚，也留够这么久给它开局
+const RETRY = 1000   // 取失败了，隔这么久自己再取一次
 const OFF = { on: false }
 const PALS = ['red', 'yellow', 'blue', 'white']
 const after = (name, then) => function (e) { flow[name].call(this, e); if (this._dicePet) this._dicePet[then]() }
@@ -47,13 +50,42 @@ function methods(req, tools) {
     require.async('../../playrun/core/fonts.js').then((f) => f.loadFonts(this.data.dice.look), () => {})   // 出发页还开着就开始下手写字，没到先用系统字
     this._diceFetch()
   },
-  _diceFetch() {
-    this._diceP = require.async('../../playrun/entry.js').then((kit) => this._diceGot(kit), () => this._diceFail())
+  /** 取分包。失败先自己再取一次，again 又失败才算没取到；换了一次新的，旧的失败不算 */
+  _diceFetch(again) {
+    clearTimeout(this._diceNext)
+    const job = this._diceP = require.async('../../playrun/entry.js')
+    job.then((kit) => this._diceGot(kit), () => {
+      if (job !== this._diceP || (this._plain && !this._diceTrying)) return
+      if (again) this._diceFail(); else this._diceNext = setTimeout(() => this._diceFetch(true), RETRY)
+    })
+  },
+  /** 开局最多再等 ms */
+  _diceClock(ms) {
+    this._diceBy = Date.now() + ms
+    clearTimeout(this._diceLate)
+    this._diceLate = setTimeout(() => this._diceSlow(), ms)
+  },
+  /** 等到点了。玩家说不等了才换按钮版；问着的时候骰子来了，就收掉这一问接着开局 */
+  _diceSlow() {
+    if (this._playDisposed || this.data.order !== 'dice' || this._plain) return
+    if (this._dice) { this._diceFail(true); return }
+    this._diceAsk = true
+    cyModal.show({ title: '没连上', content: '骰子还没拿到', confirmText: '再试一次', cancelText: '不等了', success: (r) => {
+      if (!this._diceAsk || this._playDisposed) return
+      this._diceAsk = false
+      if (r.confirm) { this._diceFetch(); this._diceClock(WAIT) } else this._diceFail()
+    } })
+  },
+  _diceHush() {
+    if (!this._diceAsk) return
+    this._diceAsk = false
+    const c = this.selectComponent('#cy-modal-host')
+    if (c && c.onCancel) c.onCancel()
   },
   _diceGot(kit) {
     if (this._playDisposed || !this.data.dice.on || this._dice) return
     if (this._plain && !this._diceTrying) return   // 晚到的，按钮路已经走起来了：等玩家点「再试一次」
-    clearTimeout(this._diceTryT); this._diceTrying = false
+    clearTimeout(this._diceTryT); this._diceTrying = false; this._diceHush()
     try {
       this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }))
       kit.reading.into(this)
@@ -68,13 +100,14 @@ function methods(req, tools) {
       this._dicePet = dicePet.create(this, put, Promise.resolve(kit.petKit))
     } catch (e) { this._diceFail(true); return }
     this._plainStop()
+    if (this.data.order === 'dice' && this._diceWant) this._diceClock(Math.max(BOOT, this._diceBy - Date.now()))
     this._diceSet({ lost: false, plain: null, wait: false })
     kit.diceVisit.where(this).then((w) => { this._diceFar = w === 'page'; if (this._dice) this.setData({ 'dice.ready': true }, () => this._diceStart(0)) })
   },
   /** 分包没来，或者（broken）来了却起不来：换成按钮版，上面一条「再试一次」。还没开局的，按钮照样排在正文前面 */
   _diceFail(broken) {
     if (this._playDisposed || !this.data.dice.on || (this._dice && !broken)) return
-    clearTimeout(this._diceTryT); clearTimeout(this._diceLate)
+    clearTimeout(this._diceTryT); clearTimeout(this._diceLate); clearTimeout(this._diceNext); this._diceHush()
     if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
     this._diceStage = this._dice = null; this._diceTrying = false; this._dicePetOff()
     this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null, way: null, veil: false, lock: false, lost: true })
@@ -179,9 +212,8 @@ function methods(req, tools) {
     if (!this.data.chapterFull && !this.data.storyIntro.show) this.setData({ chapterFull: true, chapterParas: [] })
     this._diceWant = true
     if (this._plain || (this._dice && this._dice.showing())) { if (!this._plain || this.data.dice.plain) this._orderUp(); return true }
-    this._diceBy = Date.now() + WAIT
-    clearTimeout(this._diceLate)
-    this._diceLate = setTimeout(() => this._diceFail(true), WAIT)
+    this._diceClock(WAIT)
+    if (!this._dice) hold.begin(this, world)
     this._diceStart(0)
     return true
   },
@@ -273,6 +305,8 @@ function methods(req, tools) {
   _diceFree() {
     if (this._diceT) clearTimeout(this._diceT)
     if (this._diceLate) clearTimeout(this._diceLate)
+    if (this._diceNext) clearTimeout(this._diceNext)
+    this._diceNext = null; this._diceHush(); hold.end(this)
     this._diceT = this._diceLate = null
     if (this._diceTryT) clearTimeout(this._diceTryT)
     this._diceTryT = null; this._diceTrying = false; this._plainStop(); if (this._wayDone) this._wayDone()

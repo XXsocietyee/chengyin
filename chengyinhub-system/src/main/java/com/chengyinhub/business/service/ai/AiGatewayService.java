@@ -22,6 +22,12 @@ public interface AiGatewayService
     AiGatewayResult generate(Long memberId, String role, String bizType,
                               String systemPrompt, String userPrompt);
 
+    /**
+     * 宠物说一句:次数 → 查玩家的字 → 叫模型 → 收短 → 查它的话。结果定在 turn 里,自己不抛异常。
+     * 没说成(含到点)的次数都退;记录里只有快慢和拦没拦,没有双方的字。
+     */
+    void petLine(Long memberId, String systemPrompt, String playerText, PetTurn turn);
+
     /** NPC shop ASR has already reserved this conversation; verify its persisted handoff, never consume again. */
     AiGatewayResult generateNpcAsrHandoff(NpcAsrQuotaHandoff original,String systemPrompt,String userPrompt);
 

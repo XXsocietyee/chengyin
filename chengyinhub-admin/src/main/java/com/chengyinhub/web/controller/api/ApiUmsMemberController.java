@@ -454,6 +454,7 @@ public class ApiUmsMemberController extends BaseController {
                 topic.setSalesAmout(umsMemberBalanceDetailService.selectIncomeByEventTypeAndEventId(
                         memberId, 2L, topic.getId()));
                 if (topic.getSalesAmout() != null && topic.getSalesAmout().compareTo(BigDecimal.ZERO) > 0) {
+                    topic.setRouteGraphJson(null);
                     brandList.add(topic);
                 }
             }
