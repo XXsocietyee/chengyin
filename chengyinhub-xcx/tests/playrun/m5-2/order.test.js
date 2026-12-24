@@ -515,6 +515,23 @@ LOOKS.forEach((look) => {
     assert(r.g.over);
   });
 });
+[true, false].forEach((early) => t(`手一直按着等在缝前，${early ? '结果先到、错位的字晚半秒' : '字早备好、结果晚半秒'}：放行以后慢慢跟上手，一帧不跳`, () => {
+  let ready = !early;
+  const none = () => {};
+  const r = rig('stardust', { fx: new Proxy({ ready: () => ready }, { get: (o, k) => (k in o ? o[k] : none) }) });
+  const res = () => r.m.receipt({ ok: false, wrong: ['b', 'a', 'c'], seq: 1 });
+  r.run(2.5);
+  r.swipe(0.4);
+  if (early) res();
+  r.run(0.5);
+  const from = r.g.tool.y;
+  assert(from < r.lay.top + r.lay.h + 1, '没等就过了第一道缝');
+  if (early) ready = true; else res();
+  let most = 0;
+  for (let i = 0; i < 40; i += 1) { const y = r.g.tool.y; r.run(0.0165); most = Math.max(most, r.g.tool.y - y); }
+  assert(r.g.tool.y - from > 150, `没跟上手：${r.g.tool.y - from}`);
+  assert(most < (r.g.tool.y - from) * 0.3, `一帧跳了 ${most}`);
+}));
 LOOKS.forEach((look) => t(`${look}：痕迹散了马上示范，工具照样走回去，不停在半空`, () => {
   const b = board(look);
   b.until(() => b.g.ph === 'play' && !b.g.clr, 6);
