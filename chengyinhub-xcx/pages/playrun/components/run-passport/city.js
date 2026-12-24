@@ -1,7 +1,7 @@
 // 城市那本从头到尾：画好几张贴图、交给 WebGL、按毫秒出每一帧。不碰 wx。
 const { measure, fit, seedOf } = require('./kit.js');
 const { paint } = require('./city-paint.js');
-const { engine, shoot, at, rest: REST, LONG, HIT } = require('./city-gl.js');
+const { engine, shoot, hold, press, at, rest: REST, LONG, HIT, STILL } = require('./city-gl.js');
 const { cityTint } = require('../../skins/passport.js');
 const { MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
 
@@ -15,7 +15,10 @@ async function openCity({ gl, trip, photos, lamps, sw, sh, dpr, make, rest, lap 
   [art.lines, art.deep, art.glow, art.halo, art.front, ...art.pics.map((p) => p.c), ...art.spare].forEach(freeCanvas);
   lap('上显卡');
   const F = fit(Z);
-  return { frame: (t) => shoot(E, view, F, t == null || t >= LONG ? REST : at(t)), off: E.off };
+  await rest();
+  hold(E, view, F);
+  lap('盖章备好');
+  return { frame: (t) => (t >= STILL && t < LONG ? press : shoot)(E, view, F, t == null || t >= LONG ? REST : at(t)), off: E.off };
 }
 
 // 手感：掀到底、两张照片插到位、章落下

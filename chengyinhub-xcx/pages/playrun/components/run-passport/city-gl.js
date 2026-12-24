@@ -28,8 +28,10 @@ float edgeLamp(vec2 l){return uW.w*(.62+.38*(1.-smoothstep(-.55,.55,pos(l))));}
 /* 沿口朝哪边：迎光的那道切口亮，别的几乎看不见。翻开那一下灯冲上来，才整圈亮一瞬 */
 float cut(vec2 n){float f=max(dot(normalize(n+1e-5),vec2(-.34,-.94)),0.);return .045+1.15*f*f*f+.85*max(uW.w-1.,0.)+.5*smoothstep(.0,.6,uK.z);}`;
 const FS = {
-  desk: LIB + `void main(){vec3 c=texture2D(uT,vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y)).rgb;float W=uB.x*2.,h=uB.y+uB.z,d=.072*W;vec2 p=vP.xy;float a=span(p.x-.022*W,uB.x+uB.z,.030*W)*span(p.y-h*.5-d,h*.5,.030*W),b=slab(p,d,.030*W),t=span(p.x-.006*W,uB.x+uB.z,.012*W)*span(p.y-h*.5-.014*W,h*.5,.012*W);float k=1.-(1.-.62*a)*(1.-.62*b*(1.-a))*(1.-.45*t);
-    float top=min(0.,-h*uO.x),q=rr(p-vec2(0.,(top+h)*.5+4.),vec2(uB.x+uB.z,(h-top)*.5),uB.w);c*=1.-k*.86;/* 侧面漏出来的光洒在湿地上 */float g=exp(-max(q,0.)/(.055*W))*.17+exp(-max(q,0.)/(.17*W))*.085;c+=CY*g*(.35*uW.w+1.3*max(uW.w-1.,0.))*(.30+2.6*dot(c,vec3(.33)))*smoothstep(-6.,2.,q);gl_FragColor=vec4(c,1.);}`,
+  desk: LIB + `uniform float uOnly;void main(){vec3 c=texture2D(uT,vec2(gl_FragCoord.x/uZ.x,1.-gl_FragCoord.y/uZ.y)).rgb;float W=uB.x*2.,h=uB.y+uB.z,d=.072*W;vec2 p=vP.xy;float a=span(p.x-.022*W,uB.x+uB.z,.030*W)*span(p.y-h*.5-d,h*.5,.030*W),b=slab(p,d,.030*W),t=span(p.x-.006*W,uB.x+uB.z,.012*W)*span(p.y-h*.5-.014*W,h*.5,.012*W);float k=1.-(1.-.62*a)*(1.-.62*b*(1.-a))*(1.-.45*t);
+    float top=min(0.,-h*uO.x),q=rr(p-vec2(0.,(top+h)*.5+4.),vec2(uB.x+uB.z,(h-top)*.5),uB.w);c*=1.-k*.86;/* 侧面漏出来的光洒在湿地上 */float g=exp(-max(q,0.)/(.055*W))*.17+exp(-max(q,0.)/(.17*W))*.085;vec3 w=CY*g*(.35*uW.w+1.3*max(uW.w-1.,0.))*(.30+2.6*dot(c,vec3(.33)))*smoothstep(-6.,2.,q);/* uOnly：只要影子和漏出来的光，不要石板 */gl_FragColor=uOnly>.5?vec4(w,k*.86):vec4(c+w,1.);}`,
+  /* 悬着的章落在页上的影子，和 page 里那一句同一个算法 */
+  cast: LIB + `uniform vec2 uTl;void main(){float W=uB.x*2.,up=uTl.x/W,q=length(vL-uSt.xy-vec2(.46,.62)*uTl.x*.75)/W-uSt.z/W*1.085;gl_FragColor=vec4(0.,0.,0.,uTl.y*(.62-.9*up)*(1.-smoothstep(-.012-up*.30,.012+up*.30,q))*cover(leaf(vL)));}`,
   /* 硬壳：磨砂、深色，沿口漏光 */
   plate: LIB + `void main(){float d=rr(vL,uB.xy+uB.z,uB.w+uB.z),a=cover(d);vec3 c=uC0*.34+.02;vec2 nv=vec2(rr(vL+vec2(.5,0.),uB.xy+uB.z,uB.w+uB.z)-d,rr(vL+vec2(0.,.5),uB.xy+uB.z,uB.w+uB.z)-d);c+=ED*.55*exp(d/1.0)*edgeLamp(vL)*cut(nv);
     /* 铰链：一道软的，横着七八条细棱 */float y=abs(vL.y)/(GP*uB.x*2.);if(y<1.6){float r=.5+.5*cos(vL.x*6.2832/(uB.x*2.)*46.);c=mix(c,uC0*.12+uC0*.30*r*(1.-y*.5)+CY*.10*smoothstep(.6,1.,y)*uW.w,1.-smoothstep(1.2,1.6,y));}
@@ -80,8 +82,11 @@ const ROADFS = `precision highp float;uniform vec2 R;uniform float D,Z;uniform v
 
 // 小图：石板缩到很小，烟色塑料底下透上来的就是它
 const SOFTFS = `precision highp float;uniform vec2 R;uniform sampler2D T;void main(){vec2 u=gl_FragCoord.xy/R;vec3 c=vec3(0.);for(int j=0;j<8;j++)for(int i=0;i<8;i++)c+=texture2D(T,u+(vec2(float(i),float(j))-3.5)/8./R).rgb;gl_FragColor=vec4(c/64.,1.);}`;
+// 整张贴上去：uS 0 贴 T，1 全是 S；uJ 往下挪多少
+const LAYFS = `precision highp float;uniform vec2 R;uniform sampler2D T;uniform sampler2D S;uniform float uS;uniform float uJ;uniform float uUp;void main(){vec2 u=gl_FragCoord.xy/R;u.y=mix(u.y,1.-u.y,uUp)+uJ;vec4 c=texture2D(T,u);if(uS>0.)c=mix(c,texture2D(S,u),uS);gl_FragColor=c;}`;
 const FLATVS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 
+const INKW = .62;   // 印和它的光晕占多大一块
 const UNIT = ['uT', 'uG', 'uM_', 'uH', 'uP0', 'uP1', 'uD'];
 function link(g, vs, fs, names, what) {
   const p = g.createProgram();
@@ -104,29 +109,46 @@ function engine(g, B) {
   const tex = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return blank(c.width, c.height, new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); }, bind = (i, t) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t); };
   const put = ({A, I}) => { const m = {v: g.createBuffer(), i: g.createBuffer(), n: I.length}; made.buf.push(m.v, m.i); g.bindBuffer(g.ARRAY_BUFFER, m.v); g.bufferData(g.ARRAY_BUFFER, A, g.STATIC_DRAW); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, m.i); g.bufferData(g.ELEMENT_ARRAY_BUFFER, I, g.STATIC_DRAW); return m; };
   const draw = (k, m, u, t) => { const q = P[k]; g.useProgram(q.p); for (const n in u) { const l = q.u[n]; if (!l) continue; const v = u[n]; l[1] === g.FLOAT ? g.uniform1f(l[0], v) : l[1] === g.FLOAT_VEC2 ? g.uniform2fv(l[0], v) : l[1] === g.FLOAT_VEC3 ? g.uniform3fv(l[0], v) : l[1] === g.FLOAT_VEC4 ? g.uniform4fv(l[0], v) : g.uniformMatrix3fv(l[0], false, v); } if (t) bind(0, t); g.bindBuffer(g.ARRAY_BUFFER, m.v); [[3, 0], [3, 12], [2, 24]].forEach(([n, o], i) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 32, o); }); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, m.i); g.drawElements(g.TRIANGLES, m.n, g.UNSIGNED_SHORT, 0); };
-  const TP = 12, TC = 6, r = W * .03, flat = (w, v0, v1, h) => put(gridOf(1, 1, (a, b) => [(a - .5) * w, mx(v0, v1, b), h], (a, b) => [a, b])), M = {desk: flat(W * 9, -W * 6, W * 6, -TP - TC), page: flat(W, 0, H, 0), out: flat(W * 1.1, H - 14, H * 1.75, -2.5), plate: flat(W + E * 2, 0, H + E, -TP), tool: put(gridOf(1, 1, (a, b) => [SEAL.x * W - W / 2 + (a - .5) * W * .56, SEAL.y * H + (b - .5) * W * .56, 0], (a, b) => [a, b])), front: flat(W + E * 2, 0, H + E, -TP - TC), spine: flat(W + E * 2 - 1, -5, 5, -TP - 1), block: put(rimOf(W / 2, H, r, 0, -TP)), shell: put(rimOf(W / 2 + E, H + E, r + E, -TP, -TP - TC))};
+  const SX = SEAL.x * W - W / 2, SY = SEAL.y * H, SR = SEAL.r * W * 1.085, ring = (a0, a1) => put(gridOf(48, 1, (a, b) => [SX + Math.cos(a * Math.PI * 2) * mx(a0, a1 * 1.003, b), SY + Math.sin(a * Math.PI * 2) * mx(a0, a1 * 1.003, b), 0], (a, b) => [a, b]));
+  const TP = 12, TC = 6, r = W * .03, flat = (w, v0, v1, h) => put(gridOf(1, 1, (a, b) => [(a - .5) * w, mx(v0, v1, b), h], (a, b) => [a, b])), M = {desk: flat(W * 9, -W * 6, W * 6, -TP - TC), page: flat(W, 0, H, 0), out: flat(W * 1.1, H - 14, H * 1.75, -2.5), plate: flat(W + E * 2, 0, H + E, -TP), tool: ring(0, SR + 2), rim: ring(SR - 7, SR + 5), ink: put(gridOf(1, 1, (a, b) => [SX + (a - .5) * W * INKW, mx(Math.max(W * .02, SY - W * INKW / 2), Math.min(H, SY + W * INKW / 2), b), 0], (a, b) => [a, b])), front: flat(W + E * 2, 0, H + E, -TP - TC), spine: flat(W + E * 2 - 1, -5, 5, -TP - 1), block: put(rimOf(W / 2, H, r, 0, -TP)), shell: put(rimOf(W / 2 + E, H + E, r + E, -TP, -TP - TC))};
   // 一整张算好存起来：石板和它的小图。行从上往下排，和二维画布的贴图一个方向
   const tri = g.createBuffer(); made.buf.push(tri); g.bindBuffer(g.ARRAY_BUFFER, tri); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
   const bake = (w, h, fs, what, set) => { const t = blank(w, h, null), f = g.createFramebuffer(), p = link(g, FLATVS, fs, ['a'], what); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); g.viewport(0, 0, w, h); g.disable(g.BLEND); g.useProgram(p); set((n) => g.getUniformLocation(p, n)); g.bindBuffer(g.ARRAY_BUFFER, tri); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLES, 0, 3); g.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(f); g.deleteProgram(p); return t; };
+  const lp = link(g, FLATVS, LAYFS, ['a'], 'layer'), lu = {}; g.useProgram(lp); ['R', 'uS', 'uJ', 'uUp'].forEach(n => { lu[n] = g.getUniformLocation(lp, n); }); g.uniform1i(g.getUniformLocation(lp, 'T'), 0); g.uniform1i(g.getUniformLocation(lp, 'S'), 7);
+  const lay = (a, b, k, j, up) => { g.useProgram(lp); g.uniform2f(lu.R, size[0], size[1]); g.uniform1f(lu.uS, k); g.uniform1f(lu.uJ, j); g.uniform1f(lu.uUp, up); bind(0, a); if (b) bind(7, b); g.bindBuffer(g.ARRAY_BUFFER, tri); g.enableVertexAttribArray(0); g.disableVertexAttribArray(1); g.disableVertexAttribArray(2); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLES, 0, 3); };
+  // 画到一张贴图里：底是透明的。fine 先按两倍画再缩回来，细边才不起锯齿
+  const target = (w, h, run) => { const t = blank(w, h, null), f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); bind(7, null); g.viewport(0, 0, w, h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); run([w, h]); g.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(f); return t; };
+  const into = (run, fine) => { if (!fine || Math.max(...size) * 2 > g.getParameter(g.MAX_TEXTURE_SIZE)) return target(...size, run); const big = target(size[0] * 2, size[1] * 2, run), t = target(...size, () => { g.disable(g.BLEND); lay(big, null, 0, 0, 0); }); g.deleteTexture(big); made.tex.splice(made.tex.indexOf(big), 1); return t; };
   const desk = bake(size[0], size[1], ROADFS, 'road', u => { g.uniform2f(u('R'), sw, sh); g.uniform1f(u('D'), size[1] / sh); g.uniform1f(u('Z'), (B.seed % 89) / 89); g.uniform3fv(u('C'), B.tint); g.uniform3fv(u('A'), B.lamps[0]); g.uniform3fv(u('B'), B.lamps[1]); });
   const soft = bake(26, 56, SOFTFS, 'soft', u => { bind(0, desk); g.uniform1i(u('T'), 0); g.uniform2f(u('R'), 26, 56); });
   const none = blank(1, 1, new Uint8Array(4)), lines = tex(B.lines), front = tex(B.front);
   [B.glow, B.deep, B.halo, ...[0, 1].map(i => B.pics[i] && B.pics[i].c)].map(c => (c ? tex(c) : none)).concat(soft).forEach((t, i) => bind(i + 1, t));
-  return {g, draw, M, lines, desk, front, off() { made.tex.forEach(t => g.deleteTexture(t)); made.buf.forEach(b => g.deleteBuffer(b)); for (const k in P) g.deleteProgram(P[k].p); }};
+  return {g, draw, M, lay, into, lines, desk, front, off() { g.deleteProgram(lp); made.tex.forEach(t => g.deleteTexture(t)); made.buf.forEach(b => g.deleteBuffer(b)); for (const k in P) g.deleteProgram(P[k].p); }};
 }
 
-function shoot(E_, B, F, o) { const {g, draw, M} = E_, {W, H, E, sw, sh} = B.Z, q = o.q, a = mx(180, LIFT, q) * RAD, P = pose(o.v, a, B.Z), ca = Math.cos(a), sa = Math.sin(a), V = P.R[2], uA = new Float32Array(8), uQ = new Float32Array(4); B.pics.forEach((c, i) => { uA.set([c.x - W / 2, c.y - o.slip[i] * W, c.w / 2, c.h / 2], i * 4); uQ.set([Math.cos(c.r), Math.sin(c.r)], i * 2); });
-  g.viewport(0, 0, g.canvas.width, g.canvas.height); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE);
-  const sc = mx(F.s0, F.s, o.v), see = (y, z) => { z = Math.max(.25, Math.abs(z)); return [-V[0] / z / 1.5, -y / z / 1.5, 0]; }, u = {uS: [0, 0, 1, 0], uM: P.M, uV: [sw / 2, sh / 2, EYE, sc], uC: [mx(F.shut[0], F.open[0], o.v), mx(F.shut[1], F.open[1], o.v) + o.dy * sh + o.jolt], uB: [W / 2, H, E, W * .03], uA, uQ, uO: [ca, sa, sm(.7, 1, q), 1 - sm(.93, 1, q)], uW: [o.sweep, o.shine, o.flow, o.edge], uZ: [g.canvas.width, g.canvas.height], uK: [1, .30, o.hit, o.seal], uWt: o.wet, uTl: [o.high, o.tool], uC0: B.tint, uSt: [SEAL.x * W - W / 2, SEAL.y * H, SEAL.r * W], uN: o.show}, lo = {...u, uF: [1, 1, 0], uF_low: 1, uVd: see(V[1], V[2])}, hi = {...u, uF: [-1, ca, sa], uF_low: 0, uVd: see(V[1] * ca - V[2] * sa, V[1] * sa + V[2] * ca)};
-  draw('desk', M.desk, lo, E_.desk); const half = (k, up) => { draw('side', M.shell, {...k, uI: [0, 0, 0]}); draw('plate', M.plate, k); draw('side', M.block, {...k, uI: [1, 1, 1]}); if (up) draw('out', M.out, k); draw('page', M.page, k, E_.lines); }; draw('plate', M.spine, lo); half(lo);
-  const c = fold(0, H / 2, 0, a), w = v => P.R.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]), wc = w(c).map(v => v * sc), wn = w([0, sa, ca]), inside = -wn[0] * wc[0] - wn[1] * wc[1] + wn[2] * (EYE - wc[2]) > 0;
+function scene(E_, B, F, o, px) { const {g} = E_, {W, H, E, sw, sh} = B.Z, q = o.q, a = mx(180, LIFT, q) * RAD, P = pose(o.v, a, B.Z), ca = Math.cos(a), sa = Math.sin(a), V = P.R[2], uA = new Float32Array(8), uQ = new Float32Array(4); B.pics.forEach((c, i) => { uA.set([c.x - W / 2, c.y - o.slip[i] * W, c.w / 2, c.h / 2], i * 4); uQ.set([Math.cos(c.r), Math.sin(c.r)], i * 2); });
+  px = px || [g.canvas.width, g.canvas.height]; g.viewport(0, 0, px[0], px[1]); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE);
+  const sc = mx(F.s0, F.s, o.v), see = (y, z) => { z = Math.max(.25, Math.abs(z)); return [-V[0] / z / 1.5, -y / z / 1.5, 0]; }, u = {uS: [0, 0, 1, 0], uM: P.M, uV: [sw / 2, sh / 2, EYE, sc], uC: [mx(F.shut[0], F.open[0], o.v), mx(F.shut[1], F.open[1], o.v) + o.dy * sh + o.jolt], uB: [W / 2, H, E, W * .03], uA, uQ, uO: [ca, sa, sm(.7, 1, q), 1 - sm(.93, 1, q)], uW: [o.sweep, o.shine, o.flow, o.edge], uZ: px, uK: [1, .30, o.hit, o.seal], uWt: o.wet, uTl: [o.high, o.tool], uC0: B.tint, uSt: [SEAL.x * W - W / 2, SEAL.y * H, SEAL.r * W], uN: o.show}, lo = {...u, uF: [1, 1, 0], uF_low: 1, uVd: see(V[1], V[2])}, hi = {...u, uF: [-1, ca, sa], uF_low: 0, uVd: see(V[1] * ca - V[2] * sa, V[1] * sa + V[2] * ca)};
+  const c = fold(0, H / 2, 0, a), w = v => P.R.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]), wc = w(c).map(v => v * sc), wn = w([0, sa, ca]);
+  return {lo, hi, inside: -wn[0] * wc[0] - wn[1] * wc[1] + wn[2] * (EYE - wc[2]) > 0}; }
+// 书和它的影子；only 是只要影子不要石板，留着叠到石板上
+function book(E_, {lo, hi, inside}, only) { const {draw, M} = E_; draw('desk', M.desk, {...lo, uOnly: only}, E_.desk); const half = (k, up) => { draw('side', M.shell, {...k, uI: [0, 0, 0]}); draw('plate', M.plate, k); draw('side', M.block, {...k, uI: [1, 1, 1]}); if (up) draw('out', M.out, k); draw('page', M.page, k, E_.lines); }; draw('plate', M.spine, lo); half(lo);
   if (inside) { half(hi, 1); } else { draw('side', M.block, {...hi, uI: [1, 1, 1]}); draw('side', M.shell, {...hi, uI: [0, 0, 0]}); draw('front', M.front, hi, E_.front); }
-  /* 章在最上面 */ if (o.tool > 0) { const lay = (z, p, k = 1) => draw('tool', M.tool, {...lo, uS: [0, 0, 1, o.high + z], uTp: p, uTa: o.tool * k}); lay(.5, 0); for (let i = 0; i < 10; i++) lay(2 + i * 1.6, 1); lay(18, 2); } }
+  }
+// 章在最上面
+function seal(E_, lo, o) { const {draw, M} = E_; if (o.tool > 0) { const lay = (z, p, k = 1) => draw('tool', p === 1 ? M.rim : M.tool, {...lo, uS: [0, 0, 1, o.high + z], uTp: p, uTa: o.tool * k}); lay(.5, 0); for (let i = 0; i < 10; i++) lay(2 + i * 1.6, 1); lay(18, 2); } }
+function shoot(E_, B, F, o) { const S = scene(E_, B, F, o); book(E_, S, 0); seal(E_, S.lo, o); }
+
+// 盖章那一拍书已经不动：先画成两张整图，没盖的和撞上那一下沿口全亮的。之后每帧贴图，只有印那一块现算
+function hold(E_, B, F) { const o = {...at(STILL), tool: 0}, one = (hit) => E_.into((px) => book(E_, scene(E_, B, F, {...o, hit}, px), 1), !hit); E_.held = [one(0), one(1)]; }
+function press(E_, B, F, o) { const {g, draw, M, held} = E_, {lo} = scene(E_, B, F, o), j = o.jolt / B.Z.sh;
+  g.disable(g.BLEND); E_.lay(E_.desk, null, 0, 0, 1); g.enable(g.BLEND); E_.lay(held[0], held[1], sm(0, .6, o.hit), j, 0);
+  if (o.tool > 0) draw('cast', M.page, lo); if (o.seal > 0) draw('page', M.ink, lo, E_.lines); seal(E_, lo, o); }
 
 /* 4.2 秒三拍：掀开（520～1330，到底轻轻一卡）；两张照片先后从口子插进去（1290、1430）；章压下来（3330），墨先湿亮再收，整本震一下 */
-const HIT = 3330, LONG = 4200;
+const HIT = 3330, LONG = 4200, STILL = 3050;
 const rest = {q: 1, v: 1, dy: 0, sweep: 3, shine: 0, flow: 1.2, edge: 1, slip: [0, 0], show: [1, 1], seal: 1, wet: 0, hit: 0, tool: 0, high: 0, jolt: 0}, u01 = (t, a, b) => cl((t - a) / (b - a)), out = u => 1 - Math.pow(1 - u, 3), io = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2, bell = (t, a, w) => Math.exp(-(((t - a) / w) ** 2));
 const at = t => { const h = t - HIT, s1 = out(u01(t, -90, 190)), s2 = out(u01(t, 230, 470)), q = io(u01(t, 520, 1330)), z = t - 1330, late = t > 1100; return {q: q + (z > 0 ? -.022 * Math.exp(-z / 75) * Math.sin(z / 34) : 0), v: io(u01(t, 470, 1360)), dy: .50 * (1 - s1 * .66 - s2 * .34), edge: .30 + .70 * sm(240, 560, t) + .8 * bell(t, 560, 130) + .45 * bell(t, 1400, 120), sweep: late ? mx(-1.15, 1.35, u01(t, 2050, 3050)) : t > 760 ? -1.15 : mx(-.70, .95, u01(t, 40, 740)), shine: late ? sm(2050, 2160, t) * (1 - sm(2840, 3050, t)) : 1 - sm(600, 740, t),
   flow: mx(-.05, 1.2, u01(t, 1420, 2450)), slip: [.14 * (1 - out(u01(t, 1290, 1620))), .14 * (1 - out(u01(t, 1430, 1760)))], show: [sm(1290, 1370, t), sm(1430, 1510, t)], seal: h >= 0 ? 1 : 0, wet: h < 0 ? 0 : 1 - sm(120, 800, h), hit: h < 0 ? 0 : Math.exp(-h / 90), tool: sm(3020, 3110, t) * (1 - sm(150, 330, h)), high: h < 0 ? 120 * (1 - Math.pow(u01(t, 3020, HIT), 2.4)) : 90 * Math.pow(u01(h, 80, 330), 2), jolt: h < 0 ? 0 : 4.5 * Math.exp(-h / 65) * Math.cos(h / 17)}; };
 
-module.exports = { engine, shoot, at, rest, LONG, HIT };
+module.exports = { engine, shoot, hold, press, at, rest, LONG, HIT, STILL };
