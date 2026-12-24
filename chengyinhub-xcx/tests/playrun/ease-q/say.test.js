@@ -26,3 +26,16 @@ test('分类：全对说一句，逐项判的中间几步不说', () => {
   const mid = at(); m._settle.call(mid, { seq: 1, final: false }); assert.equal(mid.data.live, '第a条，第x条')
   const end = at(); m._settle.call(end, { seq: 2, final: true, image: Promise.resolve(''), at: null }); assert.equal(end.data.live, '全部分对了')
 })
+
+// 对比：两处压深过的字色，对量到的最不利底色要过 4.5（原来 4.13、4.41）
+const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0)
+const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16))
+const ratio = (fg, bg) => (lum(bg) + 0.05) / (lum(hex(fg)) + 0.05)
+
+test('对比：末世亮底橙上的小字、纸本蓝下一站卡的按钮字', () => {
+  const read = (f) => require('node:fs').readFileSync(path.join(X, 'pages/playrun/components', f), 'utf8')
+  const dot = /b: S\.hot, f: S\.lt \? '(#\w{6})'/.exec(read('q-dot/engine/draw.js'))[1]
+  assert.ok(ratio(dot, [217, 72, 15]) >= 4.5)
+  const nk = require(path.join(X, 'pages/playrun/components/story-next/look.js')).tint('paper', 'blue').nk
+  assert.ok(ratio(nk, [159, 128, 86]) >= 4.5, nk)
+})
