@@ -4,8 +4,19 @@
 const act = require('../../../utils/act.js')
 const toast = require('../../../utils/toast.js')
 const key = (id) => 'task' + id
+// 手机上（Skyline）开局一回来就把「正在开题」、玩法接手、换成题、收掉按钮的等待一口气写完，整个小程序会闪退。隔开写，从回来那一刻算起，毫秒
+const CUT = { go: 12, kit: 36, going: 112 }
 
 const methods = {
+  /** 真机对照：diceOff 写 split 只拆三笔，late 只晚收 going，cut 两样都做；空着照原样 */
+  _cutOpen() {
+    const g = (getApp() || {}).globalData || {}, s = String(g.diceOff || '').split(','), on = (k) => s.indexOf(k) >= 0 || s.indexOf('cut') >= 0, h = g.offHit = g.offHit || {}
+    this._cutAt = Date.now(); this._cutOn = { kit: on('split'), going: on('late') }
+    if (on('split')) h.split = (h.split || 0) + 1; if (on('late')) h.late = (h.late || 0) + 1
+    return !!this.data.sky && on('split')
+  },
+  /** 这一样还要等多少毫秒才能写 */
+  _cutLeft(k) { return this.data.sky && this._cutAt && (this._cutOn || {})[k] ? Math.max(0, this._cutAt + CUT[k] - Date.now()) : 0 },
   /** go 打开玩法。true = 归这里管，等回来了再 go。story：go 里还会再走一遍 startGame，那一遍直接放行。auto：读到自己开的，不震 */
   _startWait(node, go, story, auto) {
     const g = this._advancedGameComponent(), id = String(node.nodeId)
@@ -22,9 +33,11 @@ const methods = {
       if (this.data.kitStart.show) this.closeKitStart()
       if (story) this._startGo = id
       const show = () => this._diceSet({ opening: true })   // 题到以前玩法自己的面板不出
-      if (this._slow && this._slow(show, () => { if (!this._playDisposed) go() })) return
+      const cut = /(^|,)(cut|split|late)(,|$)/.test(String(((getApp() || {}).globalData || {}).diceOff || ''))
+      if (!cut && this._slow && this._slow(show, () => { if (!this._playDisposed) go() })) return
       show()
-      go()
+      if (!this._cutOpen()) { go(); return }
+      setTimeout(() => { if (!this._playDisposed) go() }, CUT.go)
     } })
     return true
   },
