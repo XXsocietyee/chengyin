@@ -56,9 +56,11 @@ test('比分那行：掷出 20 只写「掷出 20」，幸运赢不写，其余�
   const { textOf } = require('../engine/word.js'); A.deepEqual(textOf({ ok: true, crit: true, n: 20, total: 20, need: 22 }), { w: '你赢了！', s: '掷出 20', say: '你赢了，掷出 20' }); A.equal(textOf({ ok: true, lucky: true, n: 5, total: 5, need: 22 }).s, '掷出 5，幸运救场'); A.equal(textOf({ ok: false, n: 1, total: 6, need: 22 }).s, '6 比 22');
   for (const [k, s] of [['end-20', '掷出 20'], ['mid-20', '掷出 20'], ['first-20', '掷出 20'], ['end-lucky', '掷出 1，幸运救场']]) { const x = deal(CASES[k]); x.safe = 0; x.tag = k; await x.until('wait'); x.s.flow.cast([0.1, -1]); await x.until('show'); A.equal((await watch(x)).word.s, s); x.free(); }
 });
-test('输了张手说话，身子在动；还能再掷就先不说「归我了」', async () => {
+test('输了：说完装没事，憋笑发抖，憋不住欢呼；还能再掷就只装没事，也先不说「归我了」', async () => {
   const x = deal(CASES['first-lose']), acts = []; const T = require('../engine/timeline.js'), { BIG: B } = require('../../run-duel/engine/beat.js'); A.equal(T.TALK, B.talk);
-  for (const kind of ['first', 'mid']) { const p = T.plan({ kind, ok: false, n: 5, total: 8, need: 16, dPet: 10 }), c = p.cues.filter(q => q.who === 'pet' && q.t >= B.talk); A.deepEqual([c[0].what, c[0].a[0]], ['act', 'talk']); A.ok(!c.some(q => q.what === 'pose' || (q.what === 'act' && q.a[0] !== 'talk')), '说到一半不换动作'); A.ok(c.filter(q => q.what === 'squash').length >= 2); A.deepEqual(p.last, ['act', 'talk']); }
+  /* 先张着手把话说出来，再装没事、憋着抖、憋不住笑；手停在两边，不举过头顶挡住那句话 */
+  for (const kind of ['first', 'mid']) for (const total of [3, 8, 14, 15]) { const p = T.plan({ kind, ok: false, n: 3, total, need: 16, dPet: 10 }), c = p.cues.filter(q => (q.who === 'pet' && /^(act|pose)$/.test(q.what) || q.who === 'shiver') && q.t >= B.talk).map(q => [q.t, q.who === 'shiver' ? 'shiver' + (q.what > 0 ? 1 : 0) : q.a[0]]); A.deepEqual(c.map(q => q[1]), ['talk', 'idle', 'sniff', 'shiver1', 'shiver0', 'cheer', 'cheer'], kind + total); A.ok(c[1][0] - c[0][0] >= 400, '话没说完'); A.ok(c[4][0] - c[3][0] >= 180, `抖太短 ${c[4][0] - c[3][0]}`); A.ok(c[5][0] < p.tEnd - 200, '还没笑就完了'); A.deepEqual(p.last.slice(0, 3), ['pose', 'cheer', 5]); }
+  for (const kind of ['mid', 'end']) { const p = T.plan({ kind, ok: false, n: 5, total: 8, need: 16, dPet: 10, again: true }); A.ok(!p.cues.some(q => q.who === 'shiver' || q.a && q.a[0] === 'cheer'), '还能再掷就不演完'); A.equal(p.last[1], 'idle'); }
   x.free(); const y = deal(CASES['mid-again']); y.safe = 0; y.tag = '还能再掷'; await y.until('wait'); y.s.flow.cast([0.1, -1]); await y.until('show'); const w = await watch(y); A.equal(w.st, 'ask'); A.ok(!w.says.some(q => q[1] === words('midLost', 'peng'))); y.free();
 });
 test('开口那句：没说会送东西就只说门槛，说了才许诺；作者写过的不动', async () => {

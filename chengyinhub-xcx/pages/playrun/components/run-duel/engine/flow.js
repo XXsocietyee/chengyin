@@ -5,7 +5,7 @@
    时间全部走 now()，自己不起定时器，由外面每帧调 tick()。 */
 'use strict';
 const { BEAT, BIG, NET, IDLE, HINT, SAY } = require('./beat.js'), { words } = require('../../../core/pet-words.js');
-const F = require('./fields.js'), { pullBack } = require('../../run-die/engine/roll.js');
+const EDGE = '别停那儿！', F = require('./fields.js'), { pullBack } = require('../../run-die/engine/roll.js');
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* 差几点就过：越近越悬 */
@@ -220,7 +220,8 @@ function createFlow(o) {
     if (rush || st !== 'roll') return;
     emit('cam', 'to', 0.2 + 0.35 * tense, 0);
     const plus = cur.bonus.reduce((s, b) => s + b.n, 0), ok = (near || []).map(k => k + plus >= cur.need || k <= cur.luck);
-    if (ok.includes(true) && ok.includes(false)) { pet('sq', 0.2); pet('step', -3, 0, 5); } else pet('sq', 0.1);
+    if (!(ok.includes(true) && ok.includes(false))) { pet('sq', 0.1); return; }
+    say(EDGE, 900); for (let i = 1; i < 4; i++) later((i - 1) * 110, () => { if (st !== 'roll') return; pet('sq', 0.2); pet('pose', 'walkf', i % 2 ? 5 : 13); pet('step', -i, 0, 14); pet('squash', -1.6); });   // 往前冲三步。碰不着骰子：stage.js 一直让它隔着一个身位
   }
 
   /* ---------- 落定 → 停 → 加成 → 比 ---------- */

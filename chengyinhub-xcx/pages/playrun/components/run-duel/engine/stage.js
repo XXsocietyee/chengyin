@@ -40,7 +40,7 @@ function createStage(o) {
   const dice = luck => {
     const f = plain(), m = scene.film; [die, parts3[0]] = layersOf(scene, () => (f ? flatDie : m ? makeFilm : parts.makeDie)(scene, { luck, hidden: !seenDie })); [rival, parts3[1]] = layersOf(scene, () => (f ? flatRest : m ? restFilm : parts.restDie)(scene, { n: theirs0.n, d: Rd, x: rx, scale: 1.34 })); dust = puffs(scene, rgb(parts.lightOf(look, pal).g1)); grit = thuds(scene, look, rgb(parts.lightOf(look, pal).g1), pal); if (f && o.flat) o.flat(!!scene.gl);
     if (die.seen && lamp && lamp.read) die.seen();
-    un = die.on(hear = (k, d) => { d = d || {}; if (k === 'throw') { air.n = air.hand = air.max = 0; if (flow.toss) flow.toss(d.power); } if (k === 'bounce' || k === 'hit') land(d); if (k === 'slow') flow.slow(d.near);
+    un = die.on(hear = (k, d) => { d = d || {}; if (k === 'throw') { air.n = air.hand = air.max = 0; if (flow.toss) flow.toss(d.power); } if (k === 'bounce' || k === 'hit') land(d); if (k === 'slow') { fret = 0; flow.slow(d.near); }
       if (k === 'reach') { air.hand = clock.now() + (d.ms || 0); if (flow.reach) flow.reach(d.ms, [-die.pos.z - HOME[0], die.pos.x - HOME[1]]); } if (k === 'flick') { air.hand = clock.now(); air.n = 0; if (flow.flick) flow.flick(); } });   // toss、reach、flick 是 22 号在 flow.js 里的：镜头让开、宠物走过去、拨完回去；手碰到的那一格归这里
     scene.add({ z: 0.5, step() {}, draw: gl => { if (!f && lamp.probe(gl, view, Object.assign(die.at(), { u: die.size * view.f / Math.max(4, -die.pos.z - view.dz) }), flow.st === 'wait' && !flow.held, more => { const U = die.body.U, t = U.t; U.t = t + more; die.body.layer.draw(gl, view); U.t = t; }, scene.hid)) { wiped = true; if (die.seen) die.seen(); } }, free() {} });
   };
@@ -56,9 +56,9 @@ function createStage(o) {
 
   /* ---------- 宠物：站位用 d（多远）和 x，身子用 sq（拔高、缩）和 ln（歪） ---------- */
   const HOME = [F, -W * F / view.f * 0.1], pose = { d: HOME[0], x: HOME[1], sq: 0, ln: 0, v: 5, eye: false }, at = pet.here; at.d = HOME[0]; at.x = HOME[1];
-  let seen = '', busy = 0, shuf = 0, rollAt = 0, theirs = false;
+  let fret = 0, foot = 0, seen = '', busy = 0, shuf = 0, rollAt = 0, theirs = false;
   const see = (k, f) => { const s = k + f; if (seen === s) return; seen = s; pet.pose(k, f); };
-  let way = 'walkf'; const eyes = () => { const d = (pose.eye === 'dot' ? ui.dotX : die.at().x) - pet.box().x; way = d < (way === 'walk' ? -22 : -40) ? 'walk' : d > (way === 'walkr' ? 32 : 52) ? 'walkr' : 'walkf'; see(way, 1); };   // 转过去和转回来差一截，骰子停在边上时不来回扭头
+  let way = 'walkf'; const eyes = () => { const d = (pose.eye === 'dot' ? ui.dotX : die.at().x) - pet.box().x; way = d < (way === 'walk' ? -22 : -40) ? 'walk' : d > (way === 'walkr' ? 32 : 52) ? 'walkr' : 'walkf'; see(way, foot ? foot > 0 ? 5 : 13 : 1); };   // 转过去和转回来差一截，骰子停在边上时不来回扭头
   /* ---------- 骰子落得重：溅、沉、震、眨眼、抬头。数全在 thud.js ---------- */
   const air = { n: 0, max: 0, up: 0, hand: 0, blink: 0, sunk: -1e9, k: 0, brk: 0, fo: 0, v: 0, x: 0, z: 0 }, REACH = { touch: 3, to: 8, ms: 66 };
   /* 砸地那一格。结果还没到、一直在滚的时候手机不震（老规矩，wait.test.js 守着）。22 号给的是 hit {k}；老的 bounce 只有力气 v，第一下当 1，后面照比例，只许更小 */
@@ -96,7 +96,7 @@ function createStage(o) {
     rival: { heat: v => { foeTo = v; }, hop: v => rival.hop(v), _() {} },
     die: {
       gone: () => { broke = true; seenDie = false; show(die, false); melt = { k: 0, ms: 0 }; show(rival, false); lamp.off(); }, heat: v => { hotTo = v; }, show: () => { seenDie = true; if (!wait0) die.show(); }, drop: () => { die.abort(); }, face: (t, q) => { face1 = t; die.face(t, q); }, reset: () => { face1 = null; die.reset(); }, kick: v => { hot = v; if (die.body && die.body.kick) die.body.kick(0.8); },
-      throw: (v, q) => { landed = false; rollAt = clock.now(); shuf = 0; air.n = air.hand = 0; if (!still) busy = 0; face1 = null; die.throw(v, q); },
+      throw: (v, q) => { landed = false; rollAt = clock.now(); shuf = 0; fret = still ? 0 : 1; foot = 0; air.n = air.hand = 0; if (!still) busy = 0; face1 = null; die.throw(v, q); },
       pair: () => twin(), tip: () => { if (die.tip) die.tip(); else (die.flat || {}).rot = 60 * (die.body.angle = 0.3); },
       land: (n, q) => (more(q), die).land(n, q).then(r => { if (off || gone) return; grit.calm(); rest(); if (!still && !theirs) pose.x = HOME[1] - 0.95; flow.settled(r); }), abort: () => { const p = die.abort(); if (p && p.then) p.then(() => !off && !gone && flow.back()); },
       /* 早就掷完的：直接摆好，亮着结果 */
@@ -197,7 +197,9 @@ function createStage(o) {
       rival.heat(clamp(foe * (flow.st === 'wait' && !still ? 0.9 + Math.sin(t / 420) * 0.1 : 1), 0, 1)); }
     if (!theirs) {
       const back = /^(net|roll)$/.test(flow.st) && !still ? -die.pos.z + 3.6 : 0, td = Math.max(pose.d, back);   // 它走过来拨的时候骰子还在往后滚：一直让在骰子后面一个身位，不等碰上
-      const tx = clear(td, pose.x), ex = tx - at.x, ed = td - at.d, L = Math.hypot(ex, ed), m = still ? L : Math.min(L, dt * pose.v * (1 + L)); if (L > 0.001) { at.x += ex / L * m; at.d += ed / L * m; } at.d = Math.max(at.d, back - 1);
+      const on = fret && !air.hand && (flow.st === 'roll' || flow.st === 'net' && flow.asking !== 'accept' && t - rollAt <= IDLE.calm); if (!on) foot = 0;   // 滚的时候坐不住：来回倒脚，420 毫秒一步，越倒越快，到 220。等久了就不倒了
+      if (on && t > shuf) { const e = Math.min(1, (t - rollAt) / 2600); shuf = t + 420 - 200 * e; foot = foot > 0 ? -1 : 1; pet.squash(-0.9 - e); }
+      const tx = clear(td, pose.x + (foot && foot * 0.55 - 0.4)), ex = tx - at.x, ed = td - at.d, L = Math.hypot(ex, ed), m = still ? L : Math.min(L, dt * pose.v * (1 + L)); if (L > 0.001) { at.x += ex / L * m; at.d += ed / L * m; } at.d = Math.max(at.d, back - 1);
       pet.place({ x: at.x, d: at.d });
       if (!still) { if (pose.sq) pet.squash(pose.sq * 210 * dt); if (pose.ln) pet.lean(pose.ln * 150 * dt / 2.4); }
       if (!still && flow.st === 'net' && t - rollAt > IDLE.calm && t > shuf) { shuf = t + 900; pet.squash(-0.6); }   // 等久了：站着一缩一缩，不左右晃。刚扔出去那几下只跟着骰子缩，最重那下也只轻轻一缩
@@ -234,7 +236,7 @@ function createStage(o) {
   /* 从这一刻起你那颗归返回管：停在现在的样子，往正文里缩 */
   const lift = () => { if (!gone.seen) return; gone.a = here(); gone.n = gone.f = { x: gone.a.x, y: gone.a.y, s: 1, t: gone.t }; gone.die = shrink(scene, parts3[0], gone.a); gone.q = die.body.q && die.body.q.slice(); };
   /* 气泡贴着头顶：box() 按每只的个头给到头顶，网页的气泡从再高一点点的地方算（1 / 0.98） */
-  const crown = () => { const b = pet.box(); return { x: b.x, top: b.bottom - (b.bottom - b.top) / 0.98 + low - 1 }; };
+  let head = null; const crown = () => { const b = pet.box(), q = { x: b.x, top: b.bottom - (b.bottom - b.top) / 0.98 + low - 1 }; return head = flow.st === 'roll' && head && Math.abs(q.x - head.x) + Math.abs(q.top - head.top) < 9 ? head : q; };   // 骰子还在滚：挪够 9 像素气泡才跟一次，不每格 setData
   /* 箭头：在宠物脚下和骰子头顶中间那一段里升，两头都不碰（ease.js 的 arrow） */
   const rise = () => { const k = here(), b = pet.box(); return arrow(k.x, k.y - k.r + low, b.bottom + low); };
   /* 它那颗旁边的「+4」。它输了、灭了，跟着暗；收没了就不写 */
