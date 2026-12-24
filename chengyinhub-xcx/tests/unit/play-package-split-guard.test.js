@@ -235,12 +235,13 @@ test('预下载:进 play / poi-challenge 时预下载 subpackagePlaykit,每页�
   }
 });
 
-test('共享件的逐字副本与 pages/play 规范实现一致', () => {
+test('共享件的副本与 pages/play 规范实现生成的一致', () => {
   // cy-illus 的副本由 launch-look-tokens-illus.test.js 统一钉住
   const pairs = ['utils/keep-numerals.js', 'utils/sensor-contract.js', 'utils/playkit-steps.js',
     'utils/playkit-questo.js'];
   for (const rel of pairs) {
-    const canon = read('pages/play/' + rel).split('/pages/play/').join('/pages/playkit/');
+    // 减包 size-h(2026-12-24):副本由 gen-shared-copies 按用到的导出生成,重新生成一遍要和仓库里的一样
+    const canon = copiesGen.expectedCopy('pages/playkit/' + rel, 'pages/play/' + rel);
     assert.equal(read('pages/playkit/' + rel), canon, rel + ' 副本与 pages/play 规范实现不一致');
   }
 });
@@ -276,6 +277,7 @@ test('分包占位页:onLoad 只 reLaunch 回首页,wxml 不渲染实体内容(�
 // 所以多份实例与原来共用一份等价。第一份是规范实现,改动必须同步到同组每一份——本用例逐字比对,
 // 只把相对路径 / 本包绝对路径归一(目录深度不同,../ 的个数不同)。
 // 发请求或有模块级状态的共享件(game-session-client、theme-records.js、cast-config…)不复制,留在主包。
+const copiesGen = require('../../scripts/gen-shared-copies.js');
 const COPY_GROUPS = [
   ['pages/play/components/cy/theme-records', 'pages/topic/components/cy/theme-records'],
   ['pages/topic/utils/voice-enrollment-journal.js', 'pages/merchant/utils/voice-enrollment-journal.js'],
@@ -302,6 +304,11 @@ const RETIRED_MAIN = ['utils/topic-route-preview.js', 'components/cy/theme-recor
   'utils/pixel-portrait.js', 'utils/topic-cancellation-intent.js', 'utils/template-market.js', 'utils/team-applicant-rows.js',
   'components/cy/npc-avatar', 'utils/coop-invite-request.js', 'components/cy/dot-qr', 'utils/dot-qr.js', 'components/cy/timeline',
   'utils/refund-tiers.js', 'utils/ticket-wallet-url.js', 'components/cy/spin-card', 'images/route_free_cover.png', 'images/mer1.jpg'];
+
+const TRIMMED = new Map(copiesGen.plan().filter((x) => {
+  const f = require('../../scripts/shared-copies.json').families.find((y) => y.name === x.family);
+  return Object.entries(f.trim || {}).some(([dir, rules]) => Object.keys(rules).some((n) => path.posix.join(dir, n) === x.dest));
+}).map((x) => [x.dest, x]));
 
 function copyFiles(entry) {
   const abs = path.join(ROOT, entry);
@@ -332,14 +339,24 @@ test('分包副本:同组逐字一致(只归一路径),原主包路径已退场'
         for (const copy of copies) assert.ok(bytes.equals(fs.readFileSync(path.join(ROOT, copy + name))), copy + name);
         continue;
       }
-      const want = normalizedCopy(file);
-      for (const copy of copies) assert.equal(normalizedCopy(copy + name), want, `${copy + name} 与规范实现 ${file} 不一致`);
+      // 减包 size-h(2026-12-24):登记成「只留用到的部分」的那几份,不和同组比全文,改比「按同组规范源重新生成一遍」
+      const trimmed = (f) => TRIMMED.get(f);
+      for (const f of [file, ...copies.map((c) => c + name)].filter(trimmed)) {
+        assert.equal(read(f), trimmed(f).expected, f + ' 与重新生成的不一致');
+        assert.ok(group.some((g) => g + name === trimmed(f).source) || /theme-look\.js$/.test(f), f + ' 的规范源不在同组');
+      }
+      const full = [file, ...copies.map((c) => c + name)].filter((f) => !trimmed(f));
+      if (!full.length) continue;
+      const want = normalizedCopy(full[0]);
+      for (const copy of copies.filter((c) => full.includes(c + name))) assert.equal(normalizedCopy(copy + name), want, `${copy + name} 与规范实现 ${file} 不一致`);
     }
   }
   for (const gone of RETIRED_MAIN) assert.equal(fs.existsSync(path.join(ROOT, gone)), false, gone + ' 不得回到主包');
   // 负控:改动其中一份必须判红
   const probe = normalizedCopy('pages/play/utils/station-image.js');
-  assert.notEqual(probe.replace('module.exports', 'module.exports /* drift */'), normalizedCopy('pages/topic/utils/station-image.js'));
+  assert.notEqual(probe.replace('module.exports', 'module.exports /* drift */'), normalizedCopy('pages/play/utils/station-image.js'));
+  assert.ok(TRIMMED.has('pages/topic/utils/station-image.js'));
+  assert.notEqual(read('pages/topic/utils/station-image.js') + '// drift', TRIMMED.get('pages/topic/utils/station-image.js').expected);
 });
 
 test('分包副本:不发请求、没有模块级可变状态(多份实例才与共用一份等价)', () => {

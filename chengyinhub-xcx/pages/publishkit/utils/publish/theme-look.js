@@ -1,3 +1,4 @@
+// 按 pages/play/utils 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
 // 主题画面风格（look）：一个主题选一种风格 + 这种风格自己的几项参数 + 转场 + 故事流字体。
 //
 // 存在 cms_topic.look_json，形如
@@ -34,14 +35,12 @@ var STYLES = [
       { key: 'glitch', label: '故障', options: [['TRANSITION', '只在转场'], ['OFF', '关闭']], def: 'TRANSITION' },
     ] },
 ];
-
 // 转场：全部是“盖上 → 换内容 → 揭开”两段式，换内容发生在完全盖住的那一刻
 var TRANSITIONS = [
   ['AUTO', '跟随风格'], ['FADE', '淡出'], ['IRIS', '光圈'], ['PAGE', '翻页'], ['WIPE', '擦除'],
   ['SHUTTER', '百叶'], ['PIXEL', '像素'], ['WARP', '跃迁'], ['GUST', '风刮'], ['STATIC', '调频'],
   ['GLITCH', '故障'], ['SURGE', '电流'], ['INK', '墨晕'], ['CURTAIN', '幕布'], ['ZOOM', '推近'],
 ];
-
 var STORY_FONTS = [
   // theme-settings-1208:HAND 在已配外观的阅读页(.chfull.is-proto)就是原型每种外观自己的正文字体 —— 星尘 / 末世 / 城市系统无衬线,纸本楷体
   // (原型 v4.css .ln var(--ui)、games.css 纸本 CY WenKai);名字照实叫「跟随风格」,存的值不变,老主题照旧。
@@ -51,25 +50,8 @@ var STORY_FONTS = [
 // 不设 = 各章沿用自己的章节配色,老主题外观不变。
 var PALETTES = [['DEFAULT', '黑'], ['BLUE', '松绿'],   // audit AU-X9:原型 panel.js P_PALS 蓝档叫「松绿」
   ['RED', '红'], ['YELLOW', '黄'], ['WHITE', '白']];
-// xfer-20261207(业主决定 1):五档在每种风格里叫法不同 —— 纸本是五种真纸,末世是天气色,夜城是一天的时段(原型 palettes.js PAL_LABELS)。末世红档在 weather.js 里改叫雨。
-var PALETTE_LABELS = {
-  STARDUST: { DEFAULT: '黑', BLUE: '松绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
-  // theme-settings-1208:键序 = 原型 PAL_ORDER(发布页 theme-look-editor paletteRow 照这个顺序出)
-  PAPER: { WHITE: '宣纸', RED: '红格信笺', YELLOW: '旧纸', BLUE: '牛皮纸', DEFAULT: '乌金笺' },
-  SURVIVAL: { YELLOW: '晴', BLUE: '雪', DEFAULT: '雷暴', RED: '雨', WHITE: '雾' },
-  CYBER: { WHITE: '白天', BLUE: '阴天', RED: '黎明', YELLOW: '黄昏', DEFAULT: '夜晚' },
-};
 // 第 5 种外观「圣诞」= 星尘 + 配色 XMAS(业主决定 4);XMAS 只对星尘有效,别的风格读到一律丢掉。与 ThemeLook.java 同口径。
 var XMAS = 'XMAS';
-// 末世:选配色(天气色)时顺手把天气参数换成对应的天气(原型里配色就是天气;这里天气仍是独立参数,作者可以再改)
-var SURVIVAL_PALETTE_CLIMATE = { DEFAULT: 'STORM', BLUE: 'SNOW', RED: 'RAIN', YELLOW: 'CLEAR', WHITE: 'FOG' };
-/** 某风格下某档配色的名字(纸本 = 纸名,末世 = 天气,夜城 = 时段)。 */
-function paletteLabel(style, palette) {
-  var t = PALETTE_LABELS[String(style || '').toUpperCase()] || PALETTE_LABELS.STARDUST;
-  return t[String(palette || 'DEFAULT').toUpperCase()] || t.DEFAULT;
-}
-/** 是不是圣诞外观。 */
-function isXmas(look) { var n = normalizeLook(look); return n.style === 'STARDUST' && n.palette === XMAS; }
 // 底图(2026-11-22 业主):作者可单独选一套,与 utils/map-style.js KINDS 同口径;不设 = 按风格(纸本 paper、夜城 2077、其余 black)。
 var MAPS = [['white', '白'], ['black', '黑'], ['paper', '纸本'], ['2077', '2077']];
 // 通用外观项(xfer-20261207,任何主题可配;不设 = 跟随风格),与 ThemeLook.java 同口径
@@ -99,14 +81,6 @@ function chapterList(src, allowed) {
   while (out.length && !out[out.length - 1]) out.pop();
   return out.length ? out : null;
 }
-/** 第 i 章实际用的天气 / 时段:章节设了用章节的,否则用主题的(weather / tod);都没设 = ''。末世没设天气时由配色决定(proto-world WEATHER_OF)。 */
-function chapterLook(look, i) {
-  var n = normalizeLook(look), k = Number(i) || 0;
-  return {
-    weather: (n.weathers && n.weathers[k]) || n.weather || '',
-    tod: (n.times && n.times[k]) || n.tod || '',
-  };
-}
 // 故事文字动效(2026-10-30 业主定稿原型 claude.ai/artifact/BRgHjPbXZfe9xhd6QBCwfP v3):每段正文滑进屏幕时播一次。
 // 默认「跟随风格」= 按风格的池子逐段轮换(相邻两段不重复);作者也可以在画面风格面板「字体」下面选成一种。
 // 逐字类(chars = true)要把一段拆成单字渲染;其余整段做。只用过渡 + 逐字延迟,不新增关键帧。
@@ -132,9 +106,7 @@ function textFxChars(fx) {
   for (var i = 0; i < TEXT_FX.length; i++) if (TEXT_FX[i][0] === fx) return !!TEXT_FX[i][2];
   return false;
 }
-
 var DEFAULT_STYLE = 'STARDUST';
-
 function styleOf(value) {
   for (var i = 0; i < STYLES.length; i++) if (STYLES[i].value === value) return STYLES[i];
   return null;
@@ -148,7 +120,6 @@ function parse(raw) {
   if (typeof raw === 'object') return raw;
   try { var v = JSON.parse(raw); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
 }
-
 /** 读：任何输入都给出完整、合法的 look（缺的、错的回落默认）。 */
 function normalizeLook(raw) {
   var src = parse(raw);
@@ -183,7 +154,6 @@ function normalizeLook(raw) {
   if (story) out.story = story;
   return out;
 }
-
 /** parity2 2026-12-07 出发前读数(原型 data.js EXTRA / POV):故事年份、领路角色、开场白、视角人物;与后端 ThemeLook.story 同口径。 */
 function storyOf(s) {
   if (!s || typeof s !== 'object') return null;
@@ -202,25 +172,6 @@ function storyOf(s) {
   }
   return Object.keys(out).length ? out : null;
 }
-
-/** 写：存成紧凑 JSON；与默认完全相同时存空串，老主题不因打开过编辑器就多出一份配置。 */
-// audit AU-X3(proto-1208 theme):作者明确选了「星尘」(带 style)就存下来 —— 与默认同值也存,否则玩家页把它当没配外观的老主题(圆点门、无星尘背景)。
-// 只有完全没选过风格(没有 style)才存空串。
-function serializeLook(look) {
-  var n = normalizeLook(look);
-  if (!parse(look).style && JSON.stringify(n) === JSON.stringify(normalizeLook(null))) return '';
-  return JSON.stringify(n);
-}
-
-/** 实际用到的转场（AUTO 换成风格默认）。 */
-// 2026-12-10 业主「翻页像关电视,能不能是星空」:星尘永远不走会把画面挤成一条线的转场(翻页 / 百叶),落到星空渐隐。
-var STARDUST_NO = { PAGE: 1, SHUTTER: 1 };
-function resolveTransition(look) {
-  var n = normalizeLook(look);
-  var t = n.transition === 'AUTO' ? styleOf(n.style).transition : n.transition;
-  return n.style === 'STARDUST' && STARDUST_NO[t] ? 'FADE' : t;
-}
-
 /** 挂在玩家页根节点上的类：look--cyber look-neon--yellow_cyan … story-font--kai */
 function lookClass(look) {
   var n = normalizeLook(look), out = ['look--' + n.style.toLowerCase()];
@@ -230,10 +181,4 @@ function lookClass(look) {
   ['gate', 'pop', 'bag', 'answer', 'weather', 'tod', 'press', 'intro'].forEach(function (k) { if (n[k]) out.push('look-' + k + '--' + n[k].toLowerCase()); });
   return out.join(' ');
 }
-
-module.exports = {
-  STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS,
-  XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
-  SKINS: SKINS, WEATHERS: WEATHERS, PRESS: PRESS, INTRO: INTRO, COMPANIONS: COMPANIONS, skinOf: skinOf,
-  chapterLook: chapterLook, normalizeLook: normalizeLook, serializeLook: serializeLook, resolveTransition: resolveTransition, lookClass: lookClass, styleOf: styleOf, textFxFor: textFxFor, textFxChars: textFxChars,
-};
+module.exports = { skinOf: skinOf, normalizeLook: normalizeLook, lookClass: lookClass, textFxFor: textFxFor, textFxChars: textFxChars };

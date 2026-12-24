@@ -319,7 +319,7 @@ function plan(root = ROOT, manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8
         const rel = path.posix.join(dest, file);
         const abs = path.join(root, rel);
         out.push({
-          family: family.name, dest: rel,
+          family: family.name, dest: rel, source: path.posix.join(family.source, file),
           expected: render(src, family, file, dest),
           actual: fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : null,
         });
@@ -370,9 +370,12 @@ function usedExports(root, dest, cache = new Map()) {
           used.add(t[j + 1].v === '.' ? t[j + 2].v : '*');
         });
       } else if (eq && eq.v === ':' && left.t === 'id') {
-        // 收进一个大对象再用(如 host-layers 的 inviteRequest):全分包找 .名字.成员
-        files.filter((y) => y.src.includes('.' + left.v)).forEach((y) => toksOf(y).forEach((n, j, all) => {
-          if (n.v === left.v && j && all[j - 1].v === '.') used.add(all[j + 1].v === '.' ? all[j + 2].v : '*');
+        // 收进一个大对象再用(如 host-layers 的 deps().inviteRequest):全分包找 名字.成员;从大对象里解构出来那一下不算用
+        files.filter((y) => y.src.includes(left.v)).forEach((y) => toksOf(y).forEach((n, j, all) => {
+          if (n.v !== left.v || n.t !== 'id' || (y === x && j === i - 2)) return;
+          if (all[j + 1].v === '.') { used.add(all[j + 2].v); return; }
+          let to = j; while (all[to].t === 'id' || all[to].v === ',') to += 1;
+          if (!(/^[{,]$/.test(all[j - 1].v) && all[to].v === '}' && all[to + 1].v === '=')) used.add('*');
         }));
       } else used.add('*');
     });
@@ -398,6 +401,15 @@ function underTrimmed(root = ROOT, manifest = JSON.parse(fs.readFileSync(MANIFES
   return out;
 }
 
+/** 某份副本该长什么样:必须登记在案,且规范源就是 source;srcText 给了就按这份规范源全文算(gen-look-palettes 写之前先算) */
+function expectedCopy(dest, source, srcText) {
+  const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
+  const file = path.posix.basename(source); const dir = path.posix.dirname(dest);
+  const family = manifest.families.find((f) => f.source === path.posix.dirname(source) && f.files.includes(file) && f.copies.includes(dir));
+  if (!family || path.posix.basename(dest) !== file) throw new Error(`${dest} 没有登记成 ${source} 的副本`);
+  return render(srcText == null ? fs.readFileSync(path.join(ROOT, source), 'utf8') : srcText, family, file, dir);
+}
+
 function stale(items) { return items.filter((x) => x.actual !== x.expected); }
 
 function write(root, items) {
@@ -407,7 +419,7 @@ function write(root, items) {
   }
 }
 
-module.exports = { plan, stale, write, render, trimJs, trimWxss, statements, declared, refs, usedExports, underTrimmed };
+module.exports = { plan, expectedCopy, stale, write, render, trimJs, trimWxss, statements, declared, refs, usedExports, underTrimmed };
 
 if (require.main === module) {
   const items = plan();

@@ -149,8 +149,9 @@ test('B-E5: 通关纪念卡没有里程写「—」,不是假 0 公里', () => {
   assert.equal(km(flip.buildFinale(Object.assign({ km: '' }, base))), '—')
   assert.equal(km(flip.buildFinale(Object.assign({ km: '3.5' }, base))), '3.5')
   assert.equal(flip.buildFinale(Object.assign({ right: 0 }, base)).card.stats.find((s) => s.k === '一次答对').v, '0', '答对 0 题是真 0')
-  const kitCopy = require('../../pages/playkit/utils/chapter-flip-data.js')   // 终屏 chapter-flip 在 playkit 分包里读的是这份生成副本
-  assert.equal(km(kitCopy.buildFinale(Object.assign({}, base))), '—')
+  // 减包 size-h:终屏 chapter-flip 只从 playkit 那份副本取 sheetFrom;buildFinale 没人在那边调,副本不带
+  assert.match(read('pages/playkit/components/chapter-flip/index.js'), /flipData\.sheetFrom/)
+  assert.deepEqual(Object.keys(require('../../pages/playkit/utils/chapter-flip-data.js')), ['sheetFrom'])
 })
 
 test('B-E8: 这一趟回顾总是四格,没有里程那格写「—」', () => {
@@ -313,7 +314,7 @@ test('LEAD-4 设置卡与工具卡是同一个「音频」开关:同名、同小
 })
 
 test('LEAD-5 通关纪念卡正面永远有图(原型 S.g.card || S.g.cover):主题封面 → 章封面 → 站图 → 世界底图', () => {
-  for (const flip of [require('../../pages/play/utils/chapter-flip-data.js'), require('../../pages/playkit/utils/chapter-flip-data.js')]) {
+  for (const flip of [require('../../pages/play/utils/chapter-flip-data.js')]) {
     const nodes = [{ name: 'A', done: true, imgUrl: 'https://x/n1.jpg,https://x/n1b.jpg' }]
     assert.equal(flip.buildFinale({ cards: [{ title: '一', cover: '' }], nodes, topicCover: '' }).card.cover, 'https://x/n1.jpg')
     assert.equal(flip.buildFinale({ cards: [{ title: '一', cover: 'https://x/c1.jpg' }, { title: '二', cover: '' }], nodes, topicCover: '' }).card.cover, 'https://x/c1.jpg')
