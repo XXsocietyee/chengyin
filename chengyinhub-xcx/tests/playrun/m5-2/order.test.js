@@ -63,7 +63,7 @@ LOOKS.forEach((look) => {
     assert(r.g.tool.y < r.lay.top + r.lay.h + 6);
     assert.deepStrictEqual([Object.keys(r.g.fault).length, r.of('settle').length, r.of('step').length], [0, 0, 0]);
   });
-  t(`${look}：只在断开的那道缝裂开，捋完才说错，条还在原位，能接着换`, () => {
+  t(`${look}：只裂第一道断开的缝，后面的不裂，捋完才说错，条还在原位，能接着换`, () => {
     const r = rig(look, { ids: ['a', 'b', 'd', 'c'] });
     r.run(2.5);
     r.swipe(0.4);
@@ -75,7 +75,7 @@ LOOKS.forEach((look) => {
       if (!r.g.over) assert.strictEqual(r.of('settle').length, 0);
     }
     assert(first > r.lay.top + 2 * r.lay.h - 8 && first < r.lay.top + 3 * r.lay.h, `裂在 ${first}`);
-    assert.deepStrictEqual(Object.keys(r.g.fault), ['2', '3']);
+    assert.deepStrictEqual(Object.keys(r.g.fault), ['2']);
     r.run(2);
     assert.deepStrictEqual(r.of('settle'), [{ seq: 1, ok: false }]);
     assert.deepStrictEqual(r.m.order(), ['a', 'b', 'd', 'c']);
@@ -128,21 +128,22 @@ t('没到第一道缝就松手：停住，不交；接着捋才交', () => {
   r.swipe(0.4);
   assert.strictEqual(r.of('answer').length, 1);
 });
-t('过了缝松手：停在那儿不往下走；看见裂缝又去挪条，才算错', () => {
-  const r = rig('paper', { ids: ['b', 'a', 'c', 'd'] });
-  r.run(2.5);
-  r.swipe(0.4, r.lay.top + r.lay.h * 1.5);
-  r.m.receipt({ ok: false, wrong: ['a'], seq: 1 });
-  r.run(1);
-  r.m.up();
-  const y = r.g.tool.y;
-  r.run(8);
-  assert.deepStrictEqual([r.g.tool.y, r.of('settle').length, Object.keys(r.g.fault)], [y, 0, ['1']]);
-  assert.strictEqual(r.of('busy').pop(), true);
-  assert(r.m.down([100, r.lay.top + r.lay.h * 2.6]));
-  assert.deepStrictEqual(r.of('settle'), [{ seq: 1, ok: false }]);
-  r.m.up(); r.run(1);
-  assert.strictEqual(r.of('settle').length, 1);
+t('松了手才知道错：工具停在松手的地方，第一道错的缝当场裂开、当场算完；再挪条就散', () => {
+  [[1.5, 0], [0.75, 1]].forEach(([to, late]) => { // 捋过缝再松手；结果没到就松手
+    const r = rig('paper', { ids: ['b', 'a', 'c', 'd'] });
+    r.run(2.5);
+    r.swipe(0.4, r.lay.top + r.lay.h * (to + 0.4));
+    if (late) { r.m.up(); r.run(1); }
+    const y = r.g.tool.y;
+    r.m.receipt({ ok: false, wrong: ['d', 'a'], seq: 1 });
+    if (!late) r.m.up();
+    r.run(3);
+    assert.deepStrictEqual([r.g.tool.y, Object.keys(r.g.fault), r.of('settle')], [y, ['1'], [{ seq: 1, ok: false }]]);
+    assert.strictEqual(r.of('busy').pop(), false);
+    assert(r.m.down([100, r.lay.top + r.lay.h * 2.6]));
+    r.m.up(); r.run(1);
+    assert.deepStrictEqual([Object.keys(r.g.fault).length, r.of('settle').length], [0, 1]);
+  });
 });
 t('等结果时条拿不动；点「从头捋到尾」替他捋完', () => {
   const r = rig('survival');
@@ -267,7 +268,7 @@ t('和合同对得上：真判题器走一遍错再对', () => {
   r.run(2.5); r.m.run(); r.run(0.5);
   assert.strictEqual(judge().ok, false);
   r.run(4);
-  assert.deepStrictEqual(Object.keys(r.g.fault), ['1', '2', '3']);
+  assert.deepStrictEqual(Object.keys(r.g.fault), ['1']);
   r.m.tap(2); r.m.tap(0); r.m.tap(1); r.m.tap(3);
   r.run(1); r.m.run(); r.run(0.5);
   assert.strictEqual(judge().all, true);
@@ -397,7 +398,7 @@ LOOKS.forEach((look) => t(`${look}：第一次错，字浮出来了工具才过�
   assert(b.drew());
   assert(b.g.front < line && !Object.keys(b.g.fault).length, '字还没出来就过去了');
   b.until(() => b.g.over, 6);
-  assert.deepStrictEqual(Object.keys(b.g.fault), ['1', '2', '3']);
+  assert.deepStrictEqual(Object.keys(b.g.fault), ['1']);
   b.run(1.6);
   assert.deepStrictEqual(b.log.filter((x) => x[0] === 'settle').map((x) => x[1]), [{ seq: 1, ok: false }]);
   assert.strictEqual(b.game.word, ''); // 读屏念的那个词，答对才有
@@ -442,7 +443,7 @@ t('减弱动态、跳到演完：错位的字也露得出来', () => {
   b.game.skip();
   b.run(0.2);
   assert(b.g.over && b.g.front > b.L.top + b.L.H);
-  assert.deepStrictEqual(Object.keys(b.g.fault), ['1', '2', '3']);
+  assert.deepStrictEqual(Object.keys(b.g.fault), ['1']);
 });
 t('错位的字不进读屏和状态', () => {
   const js = require('node:fs').readFileSync(require.resolve(DIR + 'index.js'), 'utf8');

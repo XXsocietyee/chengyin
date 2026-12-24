@@ -1,6 +1,6 @@
 /* 气泡放哪、怎么断行。纯函数，单位 css px。
    layout(text, { x, y, tall, W, H, place, act }) → { lines, left, bottom, w, h, size, tail }
-   x、y、tall 是宠物脚下的点和身高；place：'head' 头的旁边（故事角落）、'side' 旁边（做题）、'low' 脚下一条（没地方站的时候）
+   x、y、tall 是宠物脚下的点和身高；place：'head' 头的旁边（故事角落）、'side' 旁边（做题）、'low' 头顶一条（站到按钮右边的时候，话在按钮上面，不压按钮）
    故事角落照原型写满一行再换，别处两行尽量一样长。两行放不下字先缩到 12，再不够就排三行，一个字都不省。 */
 const EDGE = 12, PX = 14, PY = 10, LINE = 1.4, WIDE = 190;
 /* 故事角落照原型：离中线 43、上沿离脚 135（身高 103），最宽 236，字 15；都按那时的大小 .9 换算 */
@@ -53,7 +53,7 @@ function layout(text, o) {
   const inside = (v, n) => Math.max(EDGE, Math.min(o.W - EDGE - n, v)), foot = o.H - o.y;
   let left, bottom, tail = right ? 'l' : 'r';
   if (place === 'head') { left = right ? o.x + gap : o.x - gap - w; bottom = Math.max(EDGE, foot + o.tall * HEAD.top - h); tail = right ? 'hl' : 'hr'; }
-  else if (place === 'low') { left = inside(o.x + half - w, w); bottom = Math.max(4, foot - 6 - h); tail = 't'; }
+  else if (place === 'low') { left = inside(o.x + half - w, w); bottom = foot + o.tall + 8; tail = 'r'; }
   else { left = right ? o.x + half : o.x - half - w; bottom = Math.max(EDGE, foot + o.tall * .5); }
   bottom = Math.min(bottom, o.H - EDGE - h);
   return { lines: f.lines, size: f.size, w, h, py, left: Math.round(left), bottom: Math.round(bottom), tail };

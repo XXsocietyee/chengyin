@@ -32,7 +32,7 @@ const disc = (look, lt) => (look !== 'paper' ? 'var(--pr-glass)' : lt ? 'rgba(25
 const vars = (look, pal, dice) => { const c = palette(look, pal, dice); return `${skinVars(look, pal, dice)};--qs-k:${c.k};--qs-veil:${c.veil};--qs-disc:${disc(look, c.lt)}${look === 'paper' ? ';font-family:var(--pr-face)' : ''}`; };
 
 // 揭晓成对的那一刻就把「提示」收掉的题；别的题等到读回复
-const SHY = ['choice', 'choice-dot', 'spell', 'sorting'];
+const SHY = ['choice', 'spell', 'sorting'];
 
 const AGAIN = {
   order: (q) => { if (!q.onRun) return false; q.onRun(); return true; },

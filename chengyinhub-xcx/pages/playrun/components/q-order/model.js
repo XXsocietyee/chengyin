@@ -78,6 +78,7 @@ function createModel(o) {
       if (mat === 'stardust') fx.ring(LX + cx, g.front, 1);
     }
     g.over = false;
+    g.stay = false;
     g.idle = 0;
     g.fault = {};
     g.res = null;
@@ -234,9 +235,14 @@ function createModel(o) {
       const y = top + k * h + w.oy;
       if (!(a < y && b >= y) || g.fault[k]) continue;
       on('step', { n: k, total: n });
-      if (!g.res || g.res.ok || !g.res.wrong || g.res.wrong.indexOf(w.id) < 0) continue;
-      crack(k, y, T);
+      if (k === first()) crack(k, y, T);
     }
+  }
+  // 只裂第一条错的缝：后面的不裂，也不追着手连着裂。没裂过、服务器也说了错在哪，才有
+  function first() {
+    if (broken() || !g.res || g.res.ok || !g.res.wrong) return 0;
+    for (let k = 1; k < n; k += 1) if (g.res.wrong.indexOf(at(k).id) >= 0) return k;
+    return 0;
   }
   function crack(k, y, T) {
     g.fault[k] = T;
@@ -318,6 +324,12 @@ function createModel(o) {
         tool.y = Math.min(g.end, tool.y + dt * v);
         tool.tx = LX + cx;
         busy = true;
+      } else if (g.sent && !g.over && g.res && !g.res.ok && (broken() || first())) { // 松了手才知道错：工具停在松手的地方，缝就在这时裂开，当场算完
+        const k = first();
+        if (k) crack(k, top + k * h, T);
+        g.stay = true;
+        finish(T);
+        busy = true;
       } else if (g.sent && !g.over && g.res) {
         half(dt);
         busy = true;
@@ -327,7 +339,7 @@ function createModel(o) {
           busy = true;
           if (g.idle > 6) wipe();
         }
-        const out = bare ? sit() : Math.min(g.end + 74, lay.foot); // 掉到右下角，等着被拿起来；右下角也是字就回上面去
+        const out = g.stay ? tool.y : bare ? sit() : Math.min(g.end + 74, lay.foot); // 掉到右下角，等着被拿起来；右下角也是字就回上面去
         tool.y += (out - tool.y) * (reduced ? 1 : 1 - Math.exp(-dt * 7));
         if (Math.abs(out - tool.y) > 0.4) busy = true;
       } else if (g.clr && tool.y > g.end - h * 0.35 && g.front > top) { // 痕迹还在散：工具贴在最后一条底边，散完才弹回去
@@ -499,7 +511,7 @@ function createModel(o) {
       if (g.sent && g.res) {
         if (g.res.ok) finish(g.T);
         else {
-          for (let k = 1; k < n; k += 1) if (g.res.wrong && g.res.wrong.indexOf(at(k).id) >= 0) g.fault[k] = g.T - 9;
+          const k = first(); if (k) g.fault[k] = g.T - 9;
           finish(g.T);
           if (trace) {
             fx.wipe();
