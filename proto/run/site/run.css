@@ -207,7 +207,7 @@ body.tw{background:#101012}
 #ph.jn-hd .pt :is(.pt__fold,.pt__card){display:none}#ph.jn-hd .pt__hit{pointer-events:none}
 #ph.jn-hd .pt__bub{right:118px;bottom:66px;max-width:190px;border-radius:18px 18px 5px 18px;font-size:15px;padding:11px 15px}
 /* 答对、站在「继续」右边：气泡按 App 那份数放，buddy.js 的 SAY 和这里的字号、边距是一套。--by 是它自己的缩放，这里除回来 */
-#ph.jn-hd.by-ok .pt.is-low .pt__bub{right:calc(18px + 13px / var(--by,.5));bottom:calc((var(--bt,120px) - var(--lb,40px)) / var(--by,.5));max-width:none;white-space:pre;z-index:1;font-size:14px;line-height:1.4;padding:6px 14px;border-radius:16px 16px 4px 16px;scale:calc(1 / var(--by,.5));transform-origin:100% 100%}
+#ph.jn-hd.by-ok .pt.is-low .pt__bub{right:calc(18px + 13px / var(--by,.5));bottom:calc((var(--bt,120px) - var(--lb,40px)) / var(--by,.5));max-width:none;white-space:pre;z-index:1;font-size:15px;font-weight:600;line-height:1.4;padding:6px 13px;border-radius:15px 15px 4px 15px;scale:calc(1 / var(--by,.5));transform-origin:100% 100%}
 #ph.jn-hd.by-ok.by-mute .pt__bub{display:none}
 @media (prefers-reduced-motion:reduce){#ph.jn-hd .scr>.pt{transition:none!important}}.phone.reduced.jn-hd .scr>.pt{transition:none!important}
 /* 演示用的手指 */
