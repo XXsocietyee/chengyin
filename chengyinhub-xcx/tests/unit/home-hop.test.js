@@ -72,5 +72,6 @@ test('故事页那头：护照盖到换走；收尾只收一次；换不成才�
   const make = () => { const p = { ...M.methods(() => {}, { toast: (s) => log.push(s) }), data: { dice: { on: true }, regId: '31' }, _runSessionScope: () => 'x', _boundPlayOwner: () => '7', _endRunSession: () => log.push('收尾'), setData: () => log.push('写'), _diceKit: { wallet: { back: () => { log.push('走'); return new Promise((ok_, no) => { go = { ok: ok_, no }; }); } } }, _diceStage: { stop: () => log.push('撤'), tell: (n) => log.push(n) }, _diceWallet: { hand: () => null, free() {} }, _plainStop() {} }; return p; };
   let p = make(); p._diceGoWallet(); p._diceGoWallet(); assert.equal(p._diceBack(), true); assert.deepEqual(log, ['走'], '换页以前什么都不撤');
   go.no(new Error('样例')); await new Promise((r) => { setImmediate(r); }); assert.deepEqual(log.splice(0), ['走', '收尾', 'back', '跳转失败']); assert.equal(p._diceHome, false);
-  p = make(); p._diceGoWallet(); p._diceFree(); go.ok(); await new Promise((r) => { setImmediate(r); }); assert.deepEqual(log, ['走', '收尾'], '拆页面时也不撤护照');
+  p = make(); p._diceGoWallet(); p._diceFree(); go.ok(); await new Promise((r) => { setImmediate(r); }); assert.deepEqual(log.splice(0), ['走', '收尾'], '拆页面时也不撤护照');
+  p = make(); p._diceGoWallet(); await new Promise((r) => { setTimeout(r, 3100); }); assert.deepEqual(log, ['走', '收尾', 'back', '跳转失败'], '叫了没动静也不卡住');
 });

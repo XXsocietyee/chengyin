@@ -89,6 +89,7 @@ Component({
       const q = await pickCanvas(this, '#scene');
       if (!q || this._job !== job) return false;
       const alive = () => this._job === job;
+      let assets = null;
       try {
         const { canvas } = q, { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo(), dpr = Math.min(job.dpr, SHARP);
         canvas.width = Math.round(sw * dpr);
@@ -99,9 +100,8 @@ Component({
         job.gl = gl;
         job.clock = canvasClock(canvas);
         const { trip } = job.all[1], { look, pal } = this.data, s = skin(look, pal);
-        const assets = createAssets({ canvas, base: '', limit: 3, wait: 4000 }), cover = (this._ticket() || {}).image; // 照片下不来就不带它
+        assets = createAssets({ canvas, base: '', limit: 3, wait: 4000 }); const cover = (this._ticket() || {}).image; // 照片下不来就不带它
         const [image, ...photos] = await Promise.all([cover, ...trip.photos.slice(0, 2).map((p) => p.url)].map((u) => (u ? assets.image(u) : null)));
-        assets.free();
         if (!alive()) return false;
         let t = Date.now();
         const kept = trip.photos.slice(0, 2).filter((_, i) => photos[i]), ticket = this._ticket();
@@ -118,7 +118,7 @@ Component({
         if (job.gone && !job.was && job.gone + LATE < Date.now()) job.was = { t: book.ms.pass };
         if (job.gone) this._film(job, trip);
         return true;
-      } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; }
+      } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; } finally { if (assets) assets.free(); }   // 书备好了才放：图一放就空了，先放的话票和照片画出来是黑的、白的
     },
     // data.wait：先在底下备好，不露面。放开了就演；放开以后还要等它备，就走短版，直接从摊开等盖章接，不让人干等再看一遍
     _wait(job) {

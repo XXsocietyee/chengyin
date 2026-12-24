@@ -153,9 +153,9 @@ Page({
   /* 护照演完交过来的那张票(pages/playrun/story/wallet.js 的 hand):一次用完。先拿它摆着,每一条支线读到了真的就换真的;读失败也先摆着它。
      票夹本来就在下面:原来那几张跟着留着,别的票不会先没了再出来。没有交接的,_hand 一直是空的 */
   takeHand() {
-    const g = getApp().globalData || {}, h = g.walletHand;
+    const h = appGlobal.walletHand;
     if (!h) return false;
-    g.walletHand = null;
+    appGlobal.walletHand = null;
     if (!h.row || h.owner !== walletOwner() || Date.now() - h.at > HAND_MS) return false;
     const rows = {}, no = (r) => String(r.id || r.invitationId);
     ['_topic', '_activity', '_seat'].forEach((k) => { rows[k] = this._walletOwner === h.owner && (this[k] || {}).list || []; });
@@ -164,7 +164,7 @@ Page({
     this._hand = { rows, at: h.at, topicId: h.key === '_activity' ? '' : String(h.row.ownerId || ''), regId: h.row.id || '', wKey: { _topic: 'topic-', _activity: 'activity-', _seat: 'seat-' }[h.key] + no(h.row), go: true };
     this._topic = { list: [], state: 'loading', err: '' }; this._activity = { list: [], state: 'loading', err: '' }; if (this._seat) this._seat.read = false;   // 手上那几张是旧的,都要重读
     this._wantTopicId = this._focusId = ''; this._explicitFocus = false; this._entered = true;   // 卡已经在那里了,不再升一次
-    if (this.data.focusState) this.setData({ focusState: '', focusError: '' });
+    this.setData({ focusState: '', focusError: '', ['imgOn.' + this._hand.wKey]: true });   // 封面护照刚画过,不再淡入一次
     this.rebuildTicketList();
     return true;
   },
