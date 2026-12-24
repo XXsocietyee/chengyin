@@ -392,14 +392,9 @@ body.tw{background:#101012}
 .pp-pb{position:absolute;left:0;top:0;width:100%;overflow:hidden}
 .pp-pet{position:absolute;left:0;top:0;transform-origin:50% 100%}
 .pp-c{position:absolute}
-.tl-p{position:absolute;inset:0}.tl-i{position:absolute;will-change:transform,opacity}.tl-i>*{position:absolute;margin:0!important}
-.tl-i>.stamp,.tl-i>.tkt{left:0;top:0;animation:none!important;transform:none}
-.tl-ph{inset:0;padding:5% 5% 19%;background:#fbfaf6;box-shadow:0 1px 1px rgba(0,0,0,.25),0 6px 12px rgba(0,0,0,.24)}.tl-ph img{display:block;width:100%;height:100%;object-fit:cover;filter:contrast(.96) saturate(.92)}
-.tl-cl{inset:0;display:flex;align-items:center;padding:8px 14px;overflow:hidden;background:linear-gradient(94deg,rgba(0,0,0,.07),transparent 12%),repeating-linear-gradient(transparent 0 21px,rgba(60,80,120,.16) 21px 22px),#f6efdc;color:#29241c;box-shadow:0 1px 1px rgba(0,0,0,.22),0 5px 11px rgba(0,0,0,.22);clip-path:polygon(0 0,100% 0,100% 100%,98% 97%,95.500% 100%,93% 97%,90% 100%,87% 97.500%,84% 100%,81% 97%,78% 100%,74% 97%,71% 100%,67% 97.500%,64% 100%,60% 97%,56% 100%,52% 97%,48% 100%,44% 97.500%,40% 100%,36% 97%,32% 100%,28% 97%,24% 100%,20% 97.500%,16% 100%,12% 97%,8% 100%,4% 97%,0 100%)}
-.tl-cl span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:500 14px/22px "CY WenKai",Rub,serif}
-.tl-it.itile{left:0;top:0;width:58px;height:58px}.tl-it.itile--3d{filter:drop-shadow(0 5px 4px rgba(0,0,0,.34))}
-.tl-die.dz-die{left:0;top:0;width:60px;height:60px}.tl-die.dz-die b{font-size:21px}
-[data-look=cyber] .tl-cl{clip-path:none;border-radius:3px;background:#e9ebee;font-family:var(--ui)}[data-look=cyber] .tl-cl span{font-family:var(--ui)}[data-look=survival] .tl-cl{background:linear-gradient(94deg,rgba(0,0,0,.12),transparent 14%),#cdd0c6}
+.tl-p{position:absolute;inset:0}.tl-i{position:absolute;opacity:0;will-change:transform}.tl-i>canvas{position:absolute;display:block}
+.tl-tx{position:absolute;inset:0;padding:12px 15px;color:#33261c;font:500 15.5px/23px "CY WenKai",Rub,serif}.tl-tx i{display:block;font-style:normal;white-space:nowrap}
+[data-look=stardust] .tl-tx{color:#1c2350}[data-look=survival] .tl-tx{color:#262b22}[data-look=cyber] .tl-tx{color:#14181c;font-family:var(--ui)}
 /* 「纸本」的变法：票是一封折好的信。morph-a */
 .mo-r{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none}
 .mo-p{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;visibility:hidden}
@@ -436,6 +431,12 @@ body.tw{background:#101012}
 @font-face{font-family:BkCity;src:url(assets/book/city.woff2) format("woff2");font-display:block}
 .bk-scr{background:#10121f;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .bk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lf{position:absolute;inset:0;z-index:95;overflow:hidden;touch-action:none;outline:0;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.lf-bg{position:absolute;inset:-4%;background:rgba(10,8,16,.9) center/100% 100%;opacity:0}.lf-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(62% 36% at 50% 42%,rgba(0,0,0,.18),rgba(0,0,0,.5) 100%)}
+.lf-gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lf-n{position:absolute;left:28px;right:28px;top:72.5%;margin:0;font:700 34px/1.2 var(--ui);letter-spacing:.01em;opacity:0;text-wrap:balance}
+.lf-f{position:absolute;left:28px;right:28px;top:79.5%;opacity:0}.lf-f b{display:block;font:500 19px/1.6 var(--ui);font-variant-numeric:tabular-nums;color:rgba(255,255,255,.86)}
+[data-look=paper].lf .lf-n,[data-look=paper].lf .lf-f b{font-family:"CY WenKai","Songti SC",serif}
 #ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
 #ph.jn-hd.by-bad.by-in:has(.jn-spell) .scr>.pt{transform:none;transition:transform .5s cubic-bezier(.3,.9,.4,1)}
 #ph.jn-hd.by-bad:has(.jn-spell) .pt__bub{right:132px;bottom:44px;max-width:210px;scale:2.27;transform-origin:100% 100%}
