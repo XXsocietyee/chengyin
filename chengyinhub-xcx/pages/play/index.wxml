@@ -172,11 +172,11 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <view class="compass__dial {{(dice.near ? dice.near.state : flowCompass.state) === 'here' ? 'is-here' : ''}}" wx:if="{{!(navMap && !playKit.kit && !journeyCheck.show)}}"><view class="compass__n">N</view><view class="compass__dot"></view><view class="compass__ok" wx:if="{{(dice.near ? dice.near.state : flowCompass.state) === 'here'}}" aria-hidden="true"><image wx:if="{{dice.ico}}" src="{{dice.ico.ok}}" style="width:32rpx;height:32rpx" /><cy-icon name="check" size="32" wx:else /></view><view class="flow-needle" wx:if="{{(dice.near ? dice.near.needle : flowCompass.needle) !== null && (dice.near ? dice.near.state : flowCompass.state) === 'far'}}" style="transform:rotate({{(dice.near ? dice.near.needle : flowCompass.needle)}}deg)" aria-hidden="true"><view class="flow-needle__tip"></view></view></view>
       <view class="radar__disc radar__disc--big" wx:else><image class="radar__img" wx:if="{{radarImg}}" src="{{radarImg}}" aria-hidden="true" />
         <free-map class="fx-story__radar-map" wx:if="{{!radarImg && !storyMap && !chapterGate.show && !sessionToolsOpen && !previewEnding.show && !themeBackpackOpen && !album.show && !playKit.show && !casebook.show && !journeyRewards.show && !pSheet && !advancedPlay.show && screen !== 'gamePlay' && fmStyleReady}}"
-                  nodes="{{fmNodes}}" player="{{fmPlayer}}" target="{{nextNode}}"
-                  center="{{fmPlayer && fmPlayer.lat ? fmPlayer : (nextNode && nextNode.lat ? nextNode : fmCenter)}}" scale="16" rotate="{{navHeading}}"
+                  nodes="{{fmNodes}}" player="{{navFar ? null : fmPlayer}}" target="{{nextNode}}"
+                  center="{{!navFar && fmPlayer && fmPlayer.lat ? fmPlayer : (nextNode && nextNode.lat ? nextNode : fmCenter)}}" scale="16" rotate="{{navHeading}}"
                   subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}" tone="{{fmTone}}" palette="{{fmPalette}}" interactive="{{false}}" show-controls="{{false}}" show-photo-callouts="{{false}}"
                   trail-polyline="{{fmTrail}}" team-pins="{{fmTeamPins}}" accessibility-label="小地图" reduced-motion="{{reducedMotion}}" compact="{{true}}" />
-        <view class="radar__me" wx:if="{{!radarImg}}"></view>
+        <view class="radar__me" wx:if="{{!radarImg && !navFar}}"></view>
         <view class="radar__n" style="transform:rotate({{radarImg ? radarNorth : -navHeading}}deg)"><text style="transform:rotate({{radarImg ? -radarNorth : navHeading}}deg)">N</text></view>
         <view class="radar__rim" wx:if="{{navRim !== null}}" style="transform:rotate({{navRim}}deg)"><view class="radar__rim-tip"></view></view>
         <view class="radar__hit"></view>

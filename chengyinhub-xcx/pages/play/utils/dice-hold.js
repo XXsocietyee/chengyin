@@ -6,6 +6,8 @@ const SOON = 300     // 分包很快就到的，不画
 const LEG = 6000     // 荡一趟多久
 const POSE = ['translate(-14px,-12px) scale(1.1)', 'translate(14px,12px) scale(1.1)']
 
+let last = { key: '', url: '' }   // 画过的那张，再进来直接用
+
 /** 骰子还没出来，正停在开局这一步 */
 const waiting = (page) => !page._playDisposed && page.data.dice.on && page.data.order === 'dice' && page.data.dice.scene === 'boot'
 
@@ -13,12 +15,14 @@ function paint(page, world, then) {
   const own = page._look, look = own && !own.legacy && own.style ? own : { style: 'STARDUST', palette: 'DEFAULT' }
   if (look.style === 'CYBER') { then(cityBgFor(look, 0)); return }   // 场景图也在那个分包里，先垫街景；不用主题封面
   if (!world.handles(look)) return
+  const key = [look.style, look.palette, page._chapterWeather()].join()
+  if (last.key === key) { then(last.url); return }
   const { windowWidth: W, windowHeight: H } = wx.getWindowInfo(), canvas = wx.createOffscreenCanvas({ type: '2d', width: W, height: H })
   const c = canvas.getContext('2d'), w = world.create(look, W, H, { canvas, weather: page._chapterWeather() })
   const free = () => { world.free(w); canvas.width = canvas.height = 0 }
   if (world.backdrop(w, c) === false) { free(); return }
   world.draw(w, c, Date.now(), true)
-  wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.86, success: (r) => { free(); then(r.tempFilePath) }, fail: free })
+  wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.86, success: (r) => { free(); last = { key, url: r.tempFilePath }; then(r.tempFilePath) }, fail: free })
 }
 
 function begin(page, world) {

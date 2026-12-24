@@ -7,6 +7,7 @@
 const ground = require('./ground.js');
 const { createBackdrop } = require('./backdrop.js');
 const { createAir } = require('./air.js');
+const { createBank } = require('./bank.js'), BACK = createBank(4), AIR = createBank(3);   // 跨页留着
 const { edges } = require('./page-edges.js');
 const CARD = require('../components/story-next/look.js');
 
@@ -18,8 +19,8 @@ const AGAIN = [80, 700, 1700, 3400];   // 控件自己会晚到，多量几次
 const TOPS = ['.fx-story__compass', '.theme-story-hud', '.fx-story__acts'];
 
 function createLook({ world, page }) {
-  const air = createAir({ world, page, sky: () => !!page._sky });
-  const back = createBackdrop({ world, page, ground, then: air.sync });
+  const air = createAir({ world, page, sky: () => !!page._sky, bank: AIR });
+  const back = createBackdrop({ world, page, ground, then: air.sync, bank: BACK });
   let timers = [], again = [], flat = false;
   const sq = ['paper', 'cyber'].includes(page.data.dice.look) ? 3 : CARD.RAD[page.data.dice.look] || 19;
   page._diceSet({ card: `${CARD.vars(CARD.tint(page.data.dice.look, page.data.dice.pal))};--nr:${sq}px;--ng:${sq > 9 ? 22 : Math.min(5, sq)}px` });   // 大地图底下那张卡，和下一站那张同一身料子

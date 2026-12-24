@@ -7,6 +7,7 @@
 
 const NAV_KEY = 'cy_play_nav_mode';     // 'compass' | 'map'
 const RIM_METERS = 150;                 // 雷达半径大约覆盖的距离(地图 scale 16 时),下一站更远就钉在边上
+const FAR_METERS = 30000;               // 人离下一站这么远(在家先看、外地打开):圆里以下一站为中心,不然是一片没有路的底
 const HEADING_STEP = 4;                 // 朝向变化小于这个角度不 setData
 
 const { chinaParts } = require('../../../utils/datetime.js');
@@ -28,6 +29,9 @@ function rimPointer(player, target, heading) {
   if (meters(player, target) <= RIM_METERS) return null;
   return Math.round(((bearing(player, target) - (heading || 0)) % 360 + 360) % 360);
 }
+const far = (d) => { const p = d.fmPlayer, t = d.nextNode; return !!(p && t && p.lat && t.lat && meters(p, t) > FAR_METERS); };
+/** 圆里要的两样:边上指针、是不是离得太远(太远时没有指针,也不画「我」) */
+const rim = (d, heading) => { const navFar = far(d); return { navFar, navRim: navFar ? null : rimPointer(d.fmPlayer, d.nextNode, heading) }; };
 const REL = { ally: '信任', neutral: '中立', guarded: '戒备' };
 function hhmm(at) { const t = Number(at) > 0 ? chinaParts(Number(at)) : null; if (!t) return ''; const p = (n) => (n < 10 ? '0' : '') + n; return p(t.hours) + ':' + p(t.minutes); }  // L02-077
 // 日志里的数值变化用主题自己的叫法(生命值 / 保温储备 …),不写死「HP」
@@ -43,7 +47,7 @@ const ok = (res) => res && (res.code == 200 || res.code == '200') && res.data;
 const nonEmpty = (cb) => !!cb && ['facts', 'relations', 'costs', 'log'].some((k) => Array.isArray(cb[k]) && cb[k].length);
 
 const data = {
-  navMap: false, navHeading: 0, navRim: null,
+  navMap: false, navHeading: 0, navRim: null, navFar: false,
   hasCasebook: false,
   casebook: { show: false, loading: false, error: '', facts: [], relations: [], costs: [], log: [], found: 0, total: 0 },
   journeyRewards: { show: false, loading: false, error: '', rows: [] },
@@ -67,7 +71,7 @@ function methods(req) {
       if (on && ((this.data.lookOn && !(this.data.dice || {}).on) || !placed(this.data)) && !(this._flyLayout && this._flyLayout.img)) on = false;
       if (PF.has('radar')) on = false;
       // AUDIT-SYSTEM(业主 12-09「照原型」):原型 core.js:123 每局 S.nav='compass' 重来,不记在本机
-      this.setData({ navMap: on, navRim: on ? rimPointer(this.data.fmPlayer, this.data.nextNode, this.data.navHeading) : null });
+      this.setData(Object.assign({ navMap: on, navFar: false, navRim: null }, on ? rim(this.data, this.data.navHeading) : null));
       if (on) { this._startHeading(); if (this._flushTrail) this._flushTrail(true); } else this._stopHeading();   // r17-L21:雷达一露出就补发轨迹(读正文时不再定时发)
       if (this._radarPaint) this._radarPaint(true);
     },
@@ -79,7 +83,7 @@ function methods(req) {
         const delta = Math.abs(((dir - this.data.navHeading + 540) % 360) - 180);
         if (delta < HEADING_STEP || now - (this._headingAt || 0) < 200) return;
         this._headingAt = now;
-        this.setData({ navHeading: dir, navRim: rimPointer(this.data.fmPlayer, this.data.nextNode, dir) });
+        this.setData(Object.assign({ navHeading: dir }, rim(this.data, dir)));
       };
       wx.onCompassChange(this._headingCb);
       try { compassRef.start(wx); } catch (e) {}
@@ -91,7 +95,7 @@ function methods(req) {
       this._headingCb = null;
     },
     _refreshNavRim() {
-      if (this.data.navMap) this.setData({ navRim: rimPointer(this.data.fmPlayer, this.data.nextNode, this.data.navHeading) });
+      if (this.data.navMap) this.setData(rim(this.data, this.data.navHeading));
     },
 
     _scope() { const scope = { topicId: this.data.topicId }; if (this.data.activityId) scope.activityId = this.data.activityId; return scope; }, // GET 里 undefined 会被序列化成字符串 'undefined',主题局整条 400
