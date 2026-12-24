@@ -100,9 +100,12 @@ function paper(v, T, sc, cv, strips) {
   let w = 0; tasks.push(end => { while (w < walls.length) { wall(w++); if (Date.now() >= end) break; } return w >= walls.length; });
 
   /* 贴上去。eye：镜头往前压了 dz、往旁边挪了 dx。没动就各贴一次；动着按行贴，近的动得多远的动得少，挪过头了就停在边上 */
-  const put = (c, Y, eye) => { const dz = eye ? Math.max(eye.dz, K / (LH - 1) - K / (v.h - hor)) : 0, dx = eye ? eye.dx : 0, C = ground.c; if (!dz && !dx) { c.drawImage(C, -side, Y, C.width / sc, C.height / sc); c.drawImage(town.c, -lean, Y - up, town.c.width / sc, town.c.height / sc); return; }
+  /* 放光那段城暗多少（far 是输赢那一层压暗的程度 dim）。网页的城画在天的前面，只按自己那一份暗；这里天那一层盖在城上、过了地平线又慢慢让给地面，城脚就暗得不够。差的那一份照城的样子剪一张影子补上，城旁边露出来的地不跟着暗 */
+  let veil = null, veiled = -1; const dusk = d => { if (d === veiled) return veil.c; if (!veil) veil = cv(town.c.width, town.c.height); veiled = d; const x = veil.x, H = town.c.height, g = x.createLinearGradient(0, up * sc, 0, H), own = 1 - Math.min(.85, d * 1.05), a = dn => 1 - own / (1 - d * (1 - step(0, 1, dn / 170))); for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, 'rgba(0,0,0,' + Math.max(0, a(drop * i / 10)).toFixed(3) + ')');
+    x.globalCompositeOperation = 'copy'; x.fillStyle = g; x.fillRect(0, 0, veil.c.width, H); x.globalCompositeOperation = 'destination-in'; x.drawImage(town.c, 0, 0); return veil.c; };
+  const put = (c, Y, eye, far) => { const city = (x, y, w, h) => { c.drawImage(town.c, x, y, w, h); if (far > .004) c.drawImage(dusk(far), x, y, w, h); }, dz = eye ? Math.max(eye.dz, K / (LH - 1) - K / (v.h - hor)) : 0, dx = eye ? eye.dx : 0, C = ground.c; if (!dz && !dx) { c.drawImage(C, -side, Y, C.width / sc, C.height / sc); city(-lean, Y - up, town.c.width / sc, town.c.height / sc); return; }
     const end = v.h - hor; let y = 1; while (y < end) { const h = Math.max(1.5, Math.min(4, y * .016)), a = K / y, b = K / (y + h), s0 = K / (a + dz), s1 = Math.min(LH, K / Math.max(1, b + dz)), z0 = (s1 - s0) / h || .01, m = Math.max(.2, 1 / (1 + dz / ((a + b) / 2))), w0 = Math.min(LW, W * m), l = Math.max(0, Math.min(LW - w0, side + W / 2 + dx * f / ((a + b) / 2 + dz) - w0 / 2)), t0 = Math.min(s0, LH - 1); if (z0 > 0) c.drawImage(C, l * sc, t0 * sc, w0 * sc, Math.max(.5, (s1 - t0) * sc), 0, Y + y, W, h + .5 / sc); y += h; }
-    const k = FAR / Math.max(1, FAR - dz), tw = town.c.width / sc * k, th = town.c.height / sc * k, sh = Math.max(-(tw - W) / 2, Math.min((tw - W) / 2, -dx * f / FAR)); c.drawImage(town.c, (W - tw) / 2 + sh, Y - up * k, tw, th); };
-  return { tasks, put, up, bytes: () => [ground, town].reduce((n, q) => n + q.c.width * q.c.height * 4, 0), free() { [ground, town, small, tile, bit].forEach(q => { if (q) q.c.width = q.c.height = 1; }); } };
+    const k = FAR / Math.max(1, FAR - dz), tw = town.c.width / sc * k, th = town.c.height / sc * k, sh = Math.max(-(tw - W) / 2, Math.min((tw - W) / 2, -dx * f / FAR)); city((W - tw) / 2 + sh, Y - up * k, tw, th); };
+  return { tasks, put, up, bytes: () => [ground, town, veil].filter(Boolean).reduce((n, q) => n + q.c.width * q.c.height * 4, 0), free() { [ground, town, small, tile, bit, veil].forEach(q => { if (q) q.c.width = q.c.height = 1; }); } };
 }
 module.exports = { paper };

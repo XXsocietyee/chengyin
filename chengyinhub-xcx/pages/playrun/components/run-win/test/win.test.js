@@ -104,3 +104,12 @@ test('比原图还亮的那一份交给宠物那一层自己叠：赢了从骰�
     if (ring) assert.ok(g.at(-1).at[0] > g.at(-1).at[4]); else assert.ok(g.some(q => q.at[8] > q.at[0])); w.leave(); s.go(400); assert.equal(got.at(-1), undefined);
   }
 });
+test('纸本：开演垫上天色挡住故事页，光一放开就收掉，再也不留；城跟着暗、最后回到 0；别的主题不叫', async () => {
+  for (const look of LOOKS) for (const c of Object.keys(CASES)) for (const how of ['演完', '半路', '跳过', '减弱']) {
+    const s = stage(make('mid', c, { look, reduced: how === '减弱' })), L = [], far = []; s.pet.cover = (k, ms) => L.push([k, ms, s.now()]); s.pet.far = k => far.push(k);
+    const w = s.play(), t0 = s.now(), tag = `${look} ${c} ${how}`; if (how === '半路') { s.go(500); w.free(); } else { if (how === '跳过') { s.go(200); w.skip(); } await settle(s, w); s.go(100); w.leave(); s.go(500); }
+    if (look !== 'paper') { assert.deepEqual([L.length, far.length], [0, 0], tag); continue; }
+    if (how === '减弱' && CASES[c]('mid').ok) assert.equal(L.length, 0, tag + '：一上来就是放开以后的样子'); else { assert.equal(L.length, 2, tag + JSON.stringify(L)); assert.match(L[0][0], /^#/); assert.deepEqual([L[0][1], L[0][2]], [how === '减弱' ? 0 : 143, t0]); assert.equal(L[1][0], ''); assert.ok(L[1][1] >= 0 && L[1][1] < 700, tag + L[1][1]); }
+    if (how === '演完' && c === '大胜') assert.ok(L[1][1] > 200, '赢了是慢慢退的 ' + L[1][1]); assert.equal(far[far.length - 1], 0, tag); if (how === '演完') assert.ok(Math.max(...far) > .3, tag);
+  }
+});

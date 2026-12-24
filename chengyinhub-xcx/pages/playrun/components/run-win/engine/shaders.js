@@ -71,7 +71,6 @@ void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/d
   vec2 q=(v-D)*S*.5;float d=length(q)/S.x*60.,on;vec2 f;
   if(look==1){f=front(q/S.x*92.,d,vec2(0.),d);}else if(look==3){float c=floor(v.x*13.),h=H(vec2(c,4.));vec2 g=vec2(c,9.);f=front(q,d,g,26.+h*40.);f.x*=(1.-smoothstep(0.,.95*h+.15,(v.y-.28)/1.3))*.8;}else f=front(q,d,vec2(0.),d);
   on=f.x*lit;float fall=1./(1.+d*d*.0011),a=dim*(1.-clamp(on,0.,1.));if(look==1&&f.y<0.)a+=.3*-f.y*lit;a=clamp(a,0.,.92)*sh;
-  if(look==1)a=1.-(1.-a)*(1.-.6*dim*smoothstep(-50.,40.,dn)*(1.-ga));   // 城比天多暗一点，照网页
   vec3 c=cA*on*gain*fall*(look==0?.16:look==3?.3:.55)*exp(-max(t,0.)*13.);if(look==0){float g=(d-R*.62)/max(2.5,R*.16);c+=mix(cA,cF,.4)*exp(-g*g)*(grain(q,4.6,.62)+grain(q+91.,2.9,.7)*.7)*lit*1.5*exp(-t*.9);c+=cF*exp(-g*g*.5)*lit*.05*exp(-t*2.);}
   c=c*ks+(1.-a)*(w*skyc+(1.-w)*cover*ks*(skyc-low));gl_FragColor=over(c,1.-(1.-a)*(1.-w),low)*(1.-pm);}`;
 /* 宠物身上每一点还剩几成亮：从你那颗的方向被照亮，暗的时候跟着暗。照原型 PET_FS */

@@ -54,7 +54,7 @@ function createStage(o) {
     cam: { to: (z, x) => cam(z, x) },
     rival: { heat: v => { foeTo = v; }, hop: v => rival.hop(v), _() {} },
     die: {
-      heat: v => { hotTo = v; }, show: () => { seenDie = true; die.show(); }, drop: () => { die.abort(); }, face: (t, q) => { face1 = t; die.face(t, q); }, reset: () => { face1 = null; die.reset(); }, kick: v => { hot = v; if (die.body && die.body.kick) die.body.kick(0.8); },
+      gone: () => { broke = true; seenDie = false; show(die, false); melt = { k: 0, ms: 0 }; show(rival, false); lamp.off(); }, heat: v => { hotTo = v; }, show: () => { seenDie = true; die.show(); }, drop: () => { die.abort(); }, face: (t, q) => { face1 = t; die.face(t, q); }, reset: () => { face1 = null; die.reset(); }, kick: v => { hot = v; if (die.body && die.body.kick) die.body.kick(0.8); },
       throw: (v, q) => { landed = false; rollAt = clock.now(); shuf = 0; face1 = null; die.throw(v, q); },
       land: (n, q) => die.land(n, q).then(r => { if (off || gone) return; rest(); if (!still && !theirs) pose.x = HOME[1] - 0.95; flow.settled(r); }), abort: () => { const p = die.abort(); if (p && p.then) p.then(() => !off && !gone && flow.back()); },
       /* 早就掷完的：直接摆好，亮着结果 */

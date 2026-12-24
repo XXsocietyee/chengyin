@@ -70,6 +70,8 @@ function body(S, R, n) {
     at(ms, f) { seq.push([ms / 1000, f]); }, clear() { seq.length = 0; },
     /* 滚着的字：要停的那一面、别的面各烧到几分 */
     burn(a, b) { L.rn[0] = U.rn = a; L.ro[0] = U.ro = b; },
+    /* 朝人那面的灯：直接点到几分 */
+    lit(a) { L.lit[0] = U.lit = a; },
     face(n2) { cur = n2; U.face = n2; U.fn = NUMF[n2].n; },
     tex(a) { drop(); if (a == null) { U.hasO = 0; txt = null; return; } txt = String(a); U.oa = single(S, txt, k.kind); U.ob = single(S, txt, k.kind); U.mx = 0; U.hasO = 1; },
     kick(v) { kick = Math.min(1, Math.max(kick, v)); },
