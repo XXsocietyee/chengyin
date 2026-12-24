@@ -11,6 +11,7 @@
 //   「worklet 动画相关接口仅在 Skyline 渲染模式下才能使用」;timing / Easing / cancelAnimation 见 api/ui/worklet。
 const RF = require('./timeline.js');
 const { shift } = require('../../utils/far.js');
+const { R } = require('./beside.js');
 
 const W = typeof wx !== 'undefined' && wx.worklet ? wx.worklet : null;
 const SAMPLE = 50;
@@ -41,11 +42,12 @@ function camU(p, c, n) {
   };
 }
 /** 标记:q = 定点 [x, y] 或「我」的取样(每样 x, y, 有无, 站在线旁边多远 x, y;k = 5);s = 站钉取样(sc, rs, ro)或 null */
-function mkU(p, c, n, g, q, k, s) {
+function mkU(p, c, n, g, q, k, s, foot) {
   return () => {
     'worklet';
     const v = at(p.value, c, 5, n); const m = k ? at(p.value, q, k, n) : q; const ox = k ? m[3] : 0; const oy = k ? m[4] : 0;
     const r = !k || m[2] > 0.5 ? proj(v, m[0], m[1], g) : null;
+    if (foot) return { transform: 'translate(' + (r ? r[0].toFixed(1) : -999) + 'px,' + (r ? r[1].toFixed(1) : -999) + 'px) scale(1,' + Math.max(0, -oy - foot).toFixed(1) + ')' };   // 细杆:脚在线头,长 = 抬起来多少
     return { transform: 'translate(' + (r ? (r[0] + ox).toFixed(1) : -999) + 'px,' + (r ? (r[1] + oy).toFixed(1) : -999) + 'px) scale(' + (s ? at(p.value, s, 3, n)[0].toFixed(3) : 1) + ')' };
   };
 }
@@ -92,6 +94,7 @@ function start(c, t0) {
     a('#mks', mkU(p, cam, n, g, at0(pts[0]), 0, null));
     a('#mkf', mkU(p, cam, n, g, at0(pts[pts.length - 1]), 0, null));
     a('#mkm', mkU(p, cam, n, g, me, 5, null));
+    if (c._by) a('#mkt', mkU(p, cam, n, g, me, 5, null, R));
     if (c._by) c._segs.forEach((s, i) => a('#sg' + i, segU(p, run, n, s.c, s.len)));
     if (c._farOn()) a('.m3__far', fxU(p, far, 2, n, 3));
     a('#mkfc', fxU(p, fl, 2, n, 1));

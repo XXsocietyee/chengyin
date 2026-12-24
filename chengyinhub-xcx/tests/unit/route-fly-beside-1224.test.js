@@ -2,7 +2,7 @@
 // 分完点那张路线图：走过的线是一根，末端就是「我」脚下；线不从「跳过」底下过；「我」、旗、「起点」「终点」、站号整条时间线都不叠；星尘、城市底下垫掷骰那一屏的远景，不另下
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('path'), fs = require('fs')
 const X = path.join(__dirname, '../..'), kit = path.join(X, 'pages/playkit'), RF = require(path.join(kit, 'components/route-fly/timeline.js')), LAY = require(path.join(X, 'pages/play/utils/route-fly.js'))
-const { beside, opening, chop, head, slide, frames, keep, under, away, move, R, PIN, DOT, LAB, FLAG, LONG } = require(path.join(kit, 'components/route-fly/beside.js')), far = require(path.join(kit, 'utils/far.js'))
+const { beside, opening, chop, head, slide, frames, keep, under, away, move, R, PIN, DOT, LAB, FLAG, LONG, stem } = require(path.join(kit, 'components/route-fly/beside.js')), far = require(path.join(kit, 'utils/far.js'))
 const GEO = [[.001, .001], [.0009, .0021], [.0019, .003], [.0014, .0043], [.0027, .0051], [.0041, .0046], [.005, .006], [.0044, .0074]]
 const ROADS = { 两站: LAY.layoutFromOrder(2), 三站: LAY.layoutFromOrder(3), 八站: LAY.layoutFromOrder(8), 十二站: LAY.layoutFromOrder(12), 样例坐标: LAY.layoutFromCoords(GEO), 倒着走: LAY.layoutFromCoords(GEO.slice().reverse()) }
 const lap = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0
@@ -88,4 +88,12 @@ test('远景挪得慢，挪到头也不露边', () => {
   for (const [W, H] of [[320, 568], [390, 844]]) for (let t = 0, tl = opening(L, { W, H, quick: true }), was = null; t <= tl.T_END; t += 16) {
     const s = far.shift(tl.frameAt(t).cam, L, W, H); assert.ok(Math.abs(s[0]) <= W * 0.1 && s[1] <= H * 0.05 && s[1] >= -H * 0.17); if (was) assert.ok(Math.hypot(s[0] - was[0], s[1] - was[1]) < 3); was = s
   }
+})
+
+test('「我」抬起来时和线头之间有一根细杆：长短 = 抬了多少，脚在线头上，三条路都接了', () => {
+  assert.equal(stem([0, -22]), 0); assert.equal(stem([0, -70]), 48);
+  const read = (f) => require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../pages/playkit/components/route-fly', f), 'utf8')
+  assert.match(read('index.wxml'), /id="mkt" wx:if="\{\{card\.dice\}\}"/)
+  assert.match(read('index.js'), /push\('t', q\)/); assert.match(read('index.js'), /--kt:' \+ BY\.stem/); assert.match(read('index.js'), /sels\.push\('#mkt'\)/); assert.match(read('fly-sky.js'), /a\('#mkt', mkU\(p, cam, n, g, me, 5, null, R\)\)/)
+  for (const look of ['stardust', 'paper', 'survival']) assert.match(read('index.wxss'), new RegExp(`look-${look} \\.m3stem`))
 })
