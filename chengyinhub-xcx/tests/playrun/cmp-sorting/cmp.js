@@ -2,11 +2,11 @@
 'use strict';
 // 分类逐格对：左网页右小程序。
 //   git worktree add ../proto origin/proto/dice-run
-//   node tests/playrun/cmp-sorting/cmp.js paper [配色] [--way three] [--out 目录] [--raw 目录]
+//   node tests/playrun/cmp-sorting/cmp.js paper [配色] [--way three] [--out 目录] [--raw 目录] [--gate 目录：另存七张原尺寸单格]
 // 不带 --way：两类，先分错再分对。--way three：三类，看两轮之间和最后拼整张。
 // 每格的毫秒从哪数：开场从题打开；能动以后从能动；拖从手按下；错、对从判出来那一帧；读从成品开始往上走。
 const path = require('path');
-const { both, sheet, gaps, args, raw } = require('./lib.js');
+const { both, sheet, gate, gaps, args, raw } = require('./lib.js');
 const A = args(path.join(__dirname, 'shots')), three = A.way === 'three';
 
 const pick = '(G, x) => { const r = (v) => Math.round(v * 100) / 100, L = G.L; return Object.assign({ ph: G.ph, 轮: G.round, 线头: G.tip.map(r), 裂: r(G.k), 绷: r(G.strain), 裂到: r(G.fy), 亮: r(G.fs / (G.maxLen || 1)), 金: r(G.gold), 圆点: r(x.dot), 让开: L.rows.map((q) => r(q.off)), 线: L.rows.map((q) => (q.side ? r(q.gx) : 0)), 裂纹: L.rows.map((q) => r(q.hot)), 行: L.rows.map((q) => r(q.y0)), 字号: L.s, 纸: [r(L.top), r(L.bot)], 左右: [r(G.dl[0]), r(G.dr[0])] }, x.more); }';
@@ -40,5 +40,6 @@ async function rounds(S) {
   if (three) { o.mine = { k: 'sorting', q: '哪些还找得到主人？', b: BINS, o: ITEMS, ok: OK, no: '有一件放错了边。', h: ['看看上面有没有字。'] }; o.kit = { kit: {}, answer: { cats: ['b1', 'b2', 'b3'], placement: { i1: 'b1', i2: 'b2', i3: 'b1', i4: 'b3' } } }; }
   const r = await both(o), tags = Object.keys(r.P.pics), name = `${A.look}${A.pal === 'default' ? '' : '-' + A.pal}${three ? '-three' : ''}`;
   await r.close(); console.log(await sheet(r.P, r.H, tags, path.join(A.out, name + '.jpg'))); console.log(gaps(r.P, r.H, tags)); raw(A.raw, name, r.P, r.H);
+  if (A.gate && !three) console.log(await gate(r.P, r.H, { 开场: '开场三', 划到一半: '划到一半', 判错: '判错', 错1秒: '错 1', 判对: '判对', 对1秒: '对 1', 站定: '站定' }, path.resolve(A.gate), name));
   if (r.errs.length) console.log('页面报错：', [...new Set(r.errs)].join('\n')); if (r.bad.length) { console.error(r.bad.map((e) => e.stack).join('\n')); process.exit(1); }
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -2,11 +2,11 @@
 'use strict';
 // 排序逐格对：左网页右小程序。
 //   git worktree add ../proto origin/proto/dice-run
-//   node tests/playrun/cmp-order/cmp.js paper [配色] [--way still 减弱动态] [--out 目录] [--raw 目录]
+//   node tests/playrun/cmp-order/cmp.js paper [配色] [--way still 减弱动态] [--out 目录] [--raw 目录] [--gate 目录：另存七张原尺寸单格]
 // 两边从同一个乱序开始。每格的毫秒：开场从题打开；能动从开场那一下蹭完；拖从手按下；裂从第一条缝裂开；到底从工具走过底边；散从痕迹开始散；对从判对；读从成品开始往上走。
 // 小程序第一条缝前要等服务器，这里回执下一帧就到；网页没有这一段。
 const path = require('path');
-const { both, sheet, gaps, args, raw } = require('../cmp-sorting/lib.js');
+const { both, sheet, gate, gaps, args, raw } = require('../cmp-sorting/lib.js');
 const A = args(path.join(__dirname, 'shots')), calm = A.way === 'still';
 const pick = '(g, m) => { const r = (v) => Math.round(v * 100) / 100, S = g.s.slice().sort((a, b) => m.id(a) - m.id(b)); return { ph: g.ph, 工具: [r(g.tool.x), r(g.tool.y)], 捋到: r(g.front), 散: r(g.clr), 裂: Object.keys(g.fault).join(), 到底: !!g.over, 收: !!g.go, 条y: S.map((s) => r(s.y + s.oy)), 条x: S.map((s) => r(s.x + s.ox)), 显出: S.map((s) => r(s.a == null ? 1 : s.a)), 第几条: S.map((s) => s.slot), 板: [g.top, g.h, m.n] }; }';
 const state = {
@@ -29,5 +29,6 @@ async function walk(S) {
 (async () => {
   const r = await both(Object.assign({ kind: 'order', state, walk, slots: [1, 3, 0, 2], reduced: calm }, A)), tags = Object.keys(r.P.pics), name = A.look + (A.pal === 'default' ? '' : '-' + A.pal) + (calm ? '-still' : '');
   await r.close(); console.log(await sheet(r.P, r.H, tags, path.join(A.out, name + '.jpg'))); console.log(gaps(r.P, r.H, tags)); raw(A.raw, name, r.P, r.H);
+  if (A.gate && !calm) console.log(await gate(r.P, r.H, { 开场: '开场三', 捋到一半: '捋到一半', 判错: '裂', 错1秒: '裂 1', 判对: '判对', 对1秒: '对 1', 站定: '站定' }, path.resolve(A.gate), name));
   if (r.errs.length) console.log('页面报错：', [...new Set(r.errs)].join('\n')); if (r.bad.length) { console.error(r.bad.map((e) => e.stack).join('\n')); process.exit(1); }
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -96,10 +96,21 @@ async function sheet(P, H, tags, file, { w = 232, cols = 7, max = 400, note = {}
   fs.mkdirSync(path.dirname(file), { recursive: true }); let Q = 88; do { await m.screenshot({ path: file, type: 'jpeg', quality: Q, fullPage: true }); Q -= 5; } while (fs.statSync(file).size > max * 1024 && Q > 25); await b.close(); return `${path.basename(file)} ${Math.round(fs.statSync(file).size / 1024)} KB Q${Q + 5}`;
 }
 
+/** 原尺寸单格：七个时刻一格一张，左网页右小程序，各 390×844 的两倍。pick = {开场: 截图的名字…} */
+async function gate(P, H, pick, dir, tag, max = 500) {
+  fs.mkdirSync(dir, { recursive: true }); const b = await chromium.launch({ args: ['--disable-dev-shm-usage'] }), m = await b.newPage({ viewport: { width: 1568, height: 1688 } }), out = [];
+  for (const [i, k] of Object.keys(pick).entries()) {
+    const t = pick[k], file = path.join(dir, `${tag}-${i + 1}-${k}.jpg`); if (!P.pics[t] || !H.pics[t]) { out.push(`${k}：少一边，没存`); continue; }
+    await m.setContent(`<style>body{margin:0;background:#777;display:flex;gap:8px}img{display:block;width:780px;height:1688px}</style>${[P, H].map((S) => `<img src="data:image/png;base64,${S.pics[t].toString('base64')}">`).join('')}`); await m.evaluate(() => Promise.all([...document.images].map((x) => x.decode())));
+    let Q = 92; do { await m.screenshot({ path: file, type: 'jpeg', quality: Q }); Q -= 4; } while (fs.statSync(file).size > max * 1000 && Q > 40); out.push(`${path.basename(file)} ${Math.round(fs.statSync(file).size / 1000)} KB Q${Q + 4}`);
+  }
+  await b.close(); return out.join('\n');
+}
+
 /** 两边的数逐项比，差得比 eps 多的才列 */
 function gaps(P, H, tags, eps = 0.35) {
   const out = []; tags.forEach((t) => { const a = P && P.log[t], c = H && H.log[t]; if (!a || !c) { out.push(`${t}：少一边`); return; } const d = []; [...new Set([...Object.keys(a), ...Object.keys(c)])].forEach((k) => { const x = a[k], y = c[k], far = (u, v) => (typeof u === 'number' && typeof v === 'number' ? Math.abs(u - v) > (Math.abs(u) < 2 && Math.abs(v) < 2 ? 0.04 : eps) : Array.isArray(u) && Array.isArray(v) ? u.length !== v.length || u.some((q, i) => far(q, v[i])) : u !== v); if (far(x, y)) d.push(`${k} ${JSON.stringify(x)} → ${JSON.stringify(y)}`); }); out.push(`${t}（${P.said[t]}/${H.said[t]}）${d.length ? '\n    ' + d.join('\n    ') : ' 数都一样'}`); }); return out.join('\n');
 }
-function args(d) { const A = process.argv.slice(2), opt = (k, v) => { const i = A.indexOf(k); return i < 0 ? v : A.splice(i, 2)[1]; }; const o = { proto: path.resolve(opt('--proto', path.join(XCX, '../../proto'))), out: path.resolve(opt('--out', d)), raw: opt('--raw', ''), way: opt('--way', '') }; [o.look = 'paper', o.pal = 'default'] = A; return o; }
+function args(d) { const A = process.argv.slice(2), opt = (k, v) => { const i = A.indexOf(k); return i < 0 ? v : A.splice(i, 2)[1]; }; const o = { proto: path.resolve(opt('--proto', path.join(XCX, '../../proto'))), out: path.resolve(opt('--out', d)), raw: opt('--raw', ''), way: opt('--way', ''), gate: opt('--gate', '') }; [o.look = 'paper', o.pal = 'default'] = A; return o; }
 function raw(dir, tag, P, H) { if (!dir) return; fs.mkdirSync(dir, { recursive: true }); [['p', P], ['m', H]].forEach(([n, S]) => S && Object.keys(S.pics).forEach((t) => fs.writeFileSync(path.join(dir, `${tag}-${t}-${n}.png`), S.pics[t]))); }
-module.exports = { both, sheet, gaps, args, raw, F };
+module.exports = { both, sheet, gate, gaps, args, raw, F };
