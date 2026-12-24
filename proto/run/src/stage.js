@@ -43,7 +43,7 @@ float sh=.62*exp(-max(-s,0.)/(6.*pz+.16))+.20*exp(-max(-s,0.)/(20.*pz+.6));if(s<
 float a=.5+fi*1.13,ca=cos(a),sa=sin(a);vec2 q=mat2(ca,-sa,sa,ca)*c/vec2(11.,15.)+fi*3.7;vec2 g=floor(q),fq=fract(q)-.5;float fc=H(g+fi)-.5;vec2 fw=fwidth(q);
 float lx=(.5-abs(fq.x))/max(fw.x,1e-4),ly=(.5-abs(fq.y))/max(fw.y,1e-4),sx1=fq.x>0.?1.:-1.,sy1=fq.y>0.?1.:-1.;
 float cr=(exp(-lx*.7)*sx1+exp(-ly*.7)*sy1)*.5,soft=(exp(-lx*.09)*sx1+exp(-ly*.09)*sy1)*.5;
-float tone=.72+.52*H(vec2(fi,7.))+fc*.30+soft*.16;float wr=1.-abs(2.*N(p*.9+fi*5.)-1.);wr=smoothstep(.93,1.,wr)*(.4+.6*N(p*.3));
+float tone=.72+.52*H(vec2(fi,7.))+fc*.17+soft*.16;float wr=1.-abs(2.*N(p*.9+fi*5.)-1.);wr=smoothstep(.93,1.,wr)*(.4+.6*N(p*.3));
 vec3 b=mix(pb,tx0,light>.5?.75:.25);b=light>.5?b*(.80+.26*tone)+cr*.10-wr*.035:(b*1.55+vec3(.030,.022,.012))*(.62+.62*tone)+vec3(1.,.86,.66)*(cr*.055+wr*.03);
 /* 撕边：里面的纸芯是浅的，毛的 */
 float w=2.6*pz+.07,fr=N(vec2(p.x*9.,s/pz*.35+fi))*.6+N(vec2(p.x*26.,fi))*.4,rim=i==0?0.:smoothstep(w*(.45+1.1*fr),w*(.05+.5*fr),s);
