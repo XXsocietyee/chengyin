@@ -134,18 +134,19 @@ const thingMesh = (put, q, x0, y0) => { const w = q.w + q.pad * 2, h = q.h + q.p
    leaf 自己翻过去的那一张 {t, k}、leaves 手翻的几张、low 下页是第几张、cast shade 影子、hide 揭走的、lay 清点的东西、dark 桌面暗多少、fall 书在半空 */
 function shoot(E, B, F, o) {
   const { g, draw, M } = E, { X } = B, { W, H, E: rim, sw, sh } = B.Z, q = o.q, a = (o.a == null ? mx(180, LIFT, q) : o.a) * RAD, P = o.cam || pose(o.v, a, B.Z), tr = P.tr || [0, 0, 0], ca = Math.cos(a), sa = Math.sin(a), Lt = [-.46, -.62, .636], n0 = P.R.map((r) => r[2]);
+  const last = B.last ? B.last() : 1; // 清点是第几个跨页（0 是盖章）：中间有得到的、数、路线卡就往后挪
   const gone = (c) => o.hide != null && (c.id === o.hide || c.of === o.hide), drop = (i) => (o.drop ? o.drop[i] || o.drop[2] : [0, 1]);
   const uA = new Float32Array(8), uQ = new Float32Array(4), uH = new Float32Array([0, 1, 0, 1]);
   B.cards.filter((c) => c.print).forEach((c, i) => { uA.set([c.x - W / 2, c.y, c.w / 2, c.h / 2], i * 4); uQ.set([Math.cos(c.r), Math.sin(c.r)], i * 2); uH.set(drop(i), i * 2); if (gone(c)) uH[i * 2 + 1] = 0; });
   g.viewport(0, 0, E.size[0], E.size[1]); E.over(); g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE); E.bind(1, E.fo); E.bind(2, E.patch);
   const mv = o.mv || { x: 0, y: 0, k: 1 }, sc = (P.s || mx(F.s0, F.s, o.v)) * mv.k;
-  const u = { uM: P.M, uTr: tr, uV: [sw / 2, sh / 2, EYE, sc], uC: P.c ? [P.c[0] + mv.x, P.c[1] + mv.y] : [mx(F.shut[0], F.open[0], o.v) + mv.x, mx(F.shut[1], F.open[1], o.v) + mv.y], uB: [W / 2, H, rim, W * .03], uA, uQ, uO: [ca, sa, sm(.62, 1, q), 1 - sm(.93, 1, q)], uH, uW: [o.sweep, o.shine, o.rain, o.flash == null ? 9 : o.flash], uZ: E.size, uK: [n0[0] * Lt[0] + n0[1] * Lt[1] + n0[2] * Lt[2], o.dim || 0, 0, 0], uD: [0, 0, 0], uLf: NIL, uTw: 0, uLs: FLAT, uSd: 1, uWt: NIL, uBd: 0, uDk: o.dark || 0, uFa: o.fall || NIL, ...X.light(o, B) };
+  const u = { uM: P.M, uTr: tr, uV: [sw / 2, sh / 2, EYE, sc], uC: P.c ? [P.c[0] + mv.x, P.c[1] + mv.y] : [mx(F.shut[0], F.open[0], o.v) + mv.x, mx(F.shut[1], F.open[1], o.v) + mv.y], uB: [W / 2, H, rim, W * .03], uA, uQ, uO: [ca, sa, sm(.62, 1, q), 1 - sm(.93, 1, q)], uH, uW: [o.sweep, o.shine, o.rain, o.flash == null ? 9 : o.flash], uZ: E.size, uK: [n0[0] * Lt[0] + n0[1] * Lt[1] + n0[2] * Lt[2], o.dim || 0, 0, 0], uD: [0, 0, 0], uLf: NIL, uTw: 0, uLs: FLAT, uSd: 1, uWt: NIL, uBd: 0, uDk: o.dark || 0, uGw: o.glow == null ? NIL.slice(0, 2) : [mx(1.1, -1.1, o.glow), Math.sin(Math.PI * o.glow)], uFa: o.fall || NIL, ...X.light(o, B) };
   const lo = { ...u, uF: [1, 1, 0], uF_low: 1 }, hi = { ...u, uF: [-1, ca, sa], uF_low: 0 }, Lf = o.leaf, Ls = o.leaves || (Lf ? [{ i: 0, t: Lf.t, k: Lf.k, tw: 0 }] : []), low = o.leaves ? o.low : Lf ? 1 : 0, page = (i) => (i ? E.clean : E.sheet), cast = o.cast || FLAT, shut = a > 178 * RAD;
   /* 桌面一直躺平：书在半空时，镜头给的那份位移只给书 */
   const bed = P.desk ? { ...lo, uM: P.desk, uTr: [0, 0, 0] } : lo;
   if (B.moving) { /* 桌面已经由 backdrop 画好了：只把灯和影子乘上去 */ g.blendFunc(g.DST_COLOR, g.ZERO); draw('desk', M.desk, bed, E.white); E.over(); } else draw('desk', M.desk, bed, E.desk);
   const half = (k, t, w) => { draw('side', M.shell, { ...k, uI: X.SH }); draw('plate', M.plate, k); draw('side', M.block, { ...k, uI: X.PG }); if (shut) return; /* 合上了，里面看不见 */ draw('under', M.under, k); draw('page', M.page, { ...k, uWt: w || NIL }, t); };
-  const bits = (s, k, up, side, lay = o.lay) => (lay || []).forEach((c) => { if (c.s === s && c.up === up && c.on > 0 && !gone(c)) draw('card', c.m, { ...k, uFd: 1, uD: [0, -c.lift * .30, side < 0 ? -2.4 - c.lift : c.lift], uSd: side, uA1: c.on, uI1: 0 }, c.t); });
+  const bits = (s, k, up, side, lay = o.lay) => (lay || []).forEach((c) => { if ((c.s === 1 ? last : c.s) === s && c.up === up && c.on > 0 && !gone(c)) draw('card', c.m, { ...k, uFd: 1, uD: [0, -c.lift * .30, side < 0 ? -2.4 - c.lift : c.lift], uSd: side, uA1: c.on, uI1: 0 }, c.t); });
   const cull = (on) => { if (on) g.enable(g.CULL_FACE); else g.disable(g.CULL_FACE); g.cullFace(g.BACK); };
   /* 每一张纸两面都印着东西，跟着纸一起弯。外沿走在前面时背面盖着正面，落在后面时反过来 */
   const leaf = (l) => { const k = { ...lo, uLf: [l.t * RAD, l.k, 1, 0], uTw: (l.tw || 0) / (W / 2), uF_low: 0, uA: new Float32Array(8), uO: NIL };
@@ -258,10 +259,10 @@ const turning = (t, H) => { const u = seg(t, ...TALLY.turn); return u > 0 ? { t:
 const lying = (list, t) => list.map((q) => { const u = seg(t, q.at + TALLY.items[0], q.at + TALLY.items[0] + LANDS); return { ...q, lift: (1 - u * u) * 170, on: seg(u, 0, .16) }; });
 // 票夹正中那张票在哪：合上的护照退到它背后
 const ticket = (w, h) => { const tw = Math.min(300, 300 * w / 390, (h - 248) / 1.5), th = tw * 1.5; return { x: (w - tw) / 2, y: Math.min(Math.max(h / 2 - th * .478, 148), h - th - 100), w: tw, h: th }; };
-// 合上：封面越盖越快，碰到底弹起一点点，停住半拍再走
-function closing(t, Z, F) {
+// 合上：封面越盖越快，碰到底弹起一点点，停住半拍再走。at 停在第几个跨页（0 是盖章，前面各站是负的，first 是最前面那个）就合在哪，不给就是盖章后面那一个
+function closing(t, Z, F, at, first = 0) {
   const c0 = seg(t, 0, HOME.shut), q = 1 - Math.pow(c0, 2.3) * (1.45 - .45 * c0), g = t - HOME.shut, j = jolt(t, HOME.shut, 75), a = mx(180, LIFT, q) - (g > 0 ? 2.2 * Math.sin(seg(g, 0, 150) * Math.PI) : 0), go = seg(t, ...HOME.go, io), k = ticket(Z.sw, Z.sh), s = mx(1, k.w / Z.sw, go);
-  return { q, v: 1 - seg(t, 0, HOME.shut + 40, io), a, go, drop: [0, 1, 2].map(() => [0, 1 - sm(12, 70, a)]), leaf: { t: 180 - a - .6, k: 0 }, dark: go, mv: { x: (k.x + k.w / 2 - Z.sw / 2 - F.shut[0]) * go, y: (k.y + k.h * .40 - Z.sh / 2 - F.shut[1] * s) * go + 8 * j * Math.cos(Math.max(0, g) / 26), k: s * (1 - .012 * j) } };
+  return { q, v: 1 - seg(t, 0, HOME.shut + 40, io), a, go, drop: [0, 1, 2].map(() => [0, 1 - sm(12, 70, a)]), leaf: { t: 180 - a - .6, k: 0 }, ...(at != null && { low: at, leaves: at && at > first ? [{ i: at - 1, t: 180 - a - .6, k: 0, tw: 0 }] : [] }), dark: go, mv: { x: (k.x + k.w / 2 - Z.sw / 2 - F.shut[0]) * go, y: (k.y + k.h * .40 - Z.sh / 2 - F.shut[1] * s) * go + 8 * j * Math.cos(Math.max(0, g) / 26), k: s * (1 - .012 * j) } };
 }
 
 /* ---------- 一本书 ----------
@@ -317,7 +318,8 @@ async function book(o, X) {
       const t = E.blank(1, 1); E.bind(0, t); gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, ...E.size, 0); held.forEach((v) => E.drop(v.t)); held.clear(); held.set(key, { t, r }); return r;
     };
     const flat = { t: TOP, k: 0 }, { calm } = X; // calm：清点那一段从几点起书就不动了
-    const scene = (name, t) => {
+    const fell = (t) => (t == null || t === Infinity ? done : lying(things, t));
+    const scene = (name, t, { at, first, items } = {}) => {
       if (name === 'pass') { if (t < PASS.open[0]) { const c = fallCam(t, Z, F); draw({ ...X.open(0), ...c }); return; } draw(X.open(t)); drawDust(X.dust && X.dust('pass', t, B)); return; }
       if (name === 'press') {
         const p = pressing(t); if (t < PRESS.hit) still('wait', X.press(t, p.o, p.g, B)); else if (t < SETTLED) draw(X.press(t, p.o, p.g, B)); else draw({});
@@ -325,12 +327,12 @@ async function book(o, X) {
       }
       if (name === 'tally') { const q = X.tune('tally', t, { leaf: turning(t, H) }, B); if (t < calm) { draw({ ...q, lay: lying(things, t) }); return; } const r = still('tally', { leaf: flat }); E.over(); E.bind(1, E.fo); r.bits(1, { ...r.lo, uLf: [TOP * RAD, 0, 1, 0], uF: [-1, 1, 0], uF_low: 0, uA: new Float32Array(8), uO: NIL }, 1, -1, lying(things, t)); r.bits(1, r.lo, 0, 1, lying(things, t)); return; }
       if (t >= HOME.gone) { gl.clearColor(.02, .02, .02, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
-      const c = closing(t, Z, F); draw(X.tune('home', t, { ...c, lay: c.a < 120 ? lying(things, 1e9) : null }, B));
+      const c = closing(t, Z, F, at, first); draw(X.tune('home', t, { ...c, lay: c.a < 120 ? fell(items) : null }, B));
     };
     const done = lying(things, 1e9);
     return {
       Z, F, cues: { pass: [[PASS.land, 'slam'], ...X.cues], press: [[PRESS.hit, 'slam']] }, scene,
-      shot: (p) => { draw({ a: p.a, low: p.low, leaves: p.leaves, cast: p.cast, shade: p.shade, hide: p.hide && (p.hide.id || p.hide), lay: done }); },
+      shot: (p) => { draw({ a: p.a, low: p.low, leaves: p.leaves, cast: p.cast, shade: p.shade, glow: p.glow, hide: p.hide && (p.hide.id || p.hide), lay: fell(p.items) }); },
       things: [...B.cards.filter((c) => c.id).map((c) => ({ id: c.id, s: 0, up: 1, x: c.x - W / 2, y: -c.y, w: c.w, h: c.h, rz: c.r / RAD, z: c.print ? 0 : 2, name: c.name })), ...bag.filter((q) => !q.of).map((q) => { const [x, y] = spot(q); return { id: q.id, s: 1, up: q.up, x, y, w: q.w, h: q.h, rz: q.rot, z: 0, name: q.kind === 'die' ? `掷出 ${trip.dice[q.n].n}` : q.kind === 'snap' ? '拍的照片' : tone.stub.name }; })],
       lift: async (id) => { const c = B.cards.find((q) => q.id === id), q = c || bag.find((n) => n.id === id); if (!q) return null; const D = Math.min(1000 / q.w, MAX_SIDE / Math.max(q.w, q.h)); return { canvas: c ? c.big(D) : art[q.kind](q, D), w: q.w, h: q.h }; },
       off: () => { E.off(); if (dust) gl.deleteBuffer(dust.b); },

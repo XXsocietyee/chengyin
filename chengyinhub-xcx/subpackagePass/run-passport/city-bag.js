@@ -3,6 +3,7 @@
 const { RAD, SANS, fat, mix, smooth, random } = require('./kit.js');
 const { cast, lines, title } = require('./stardust-bag.js');
 const { chop, setName, count } = require('./city-stop.js');
+const { apart } = require('./sum-fit.js');
 const { mask, shade } = require('./skins/passport.js');
 const TONE = require('./skins/passport-cyber.js');
 
@@ -52,6 +53,10 @@ function tag(make, q, w, h, D, seed) {
   if (name) { const top = im ? W - e + z * 1.2 : W * .27, room = im ? H - top - z * 1.6 : H - W * .33, { f, L } = setName(name, W * (im ? .92 : .80), room * (im ? 1 : .94), W * (im ? .2 : .36), im ? 2 : 5), y = top + room / 2; x.fillStyle = TONE.name; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 ${f}px ${fat}`; L.forEach((t, i) => x.fillText(t, W / 2, y + (i - (L.length - 1) / 2) * f * 1.16)); }
   const d = Math.max(1, D * .5); x.globalCompositeOperation = 'source-atop'; x.fillStyle = shade(.05); for (let i = 0; i < 70; i += 1) x.fillRect(r() * W, r() * H, d, d * (1 + r() * 5)); return c;
 }
+// 没拾到的：只在卡上刻一圈断开的浅印，不写名字
+function empty(make, q, w, h, D) {
+  const [c, x, W, H] = px(make, w * D, h * D), m = W * .05, r = W * .08; x.strokeStyle = TONE.ink; x.globalAlpha = .42; x.lineWidth = Math.max(1, W * .016); x.setLineDash([W * .06, W * .05]); x.beginPath(); x.moveTo(m + r, m); x.arcTo(W - m, m, W - m, H - m, r); x.arcTo(W - m, H - m, m, H - m, r); x.arcTo(m, H - m, m, m, r); x.arcTo(m, m, W - m, m, r); x.closePath(); x.stroke(); return c;
+}
 // 结局那句话：磨白的字，直接刻在卡上，左边一道荧光
 function said(make, L, w, h, f, D) {
   const [c, x] = px(make, w * D, h * D), lh = h / L.length; x.scale(D, D); x.fillStyle = TONE.ink; x.fillRect(0, h * .06, Math.max(2, w * .008), h * .88); x.fillStyle = TONE.solid; x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = `900 ${f}px ${fat}`; L.forEach((t, i) => x.fillText(t, w * .035, lh * (i + .5))); return c;
@@ -67,13 +72,13 @@ function die(make, n, D, seed) {
   x.font = `800 ${D * .36}px "DIN Condensed","DIN Alternate",${fat}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), D / 2, D * .545);
   const q = x.getImageData(0, 0, c.width, c.height), a = noise(r, 64), b = noise(r, 128), k = 160 / D;
   for (let i = 0; i < c.width * c.height; i += 1) { const u = i % c.width * k, v = (i / c.width | 0) * k; q.data[i * 4 + 3] *= (.68 + a(u / 26, v / 26) * .4) * (1 - smooth(.72, .84, b(u * .55, v * .55))); }
-  x.putImageData(q, 0, 0); return c;
+  x.putImageData(q, 0, 0); x.fillText(String(n), D / 2, D * .545); return c; // 磨花的是边，数字再写一遍，看得全
 }
 
 /* ---------- 摆 ---------- */
 // 收的和给的同 stardust-bag.js 的 layout；z 是离卡多高，0 是直接刻在卡上
 function layout({ trip, stops, clues = [], items = [], walk = [], said: end = '' }, { W: w, H: h }, seed) {
-  const r = random(seed + 41), pad = Math.round(w * .045), W = w - pad * 2, H = h - pad * 2, gap = 9, list = [], beats = [], all = items.filter((e) => e && (e.image || e.name)).slice(0, MOST), has = all.length ? [] : stops.filter((s) => s.image), n = has.length, walked = trip.done || n;
+  const r = random(seed + 41), pad = Math.round(w * .045), W = w - pad * 2, H = h - pad * 2, gap = 9, list = [], beats = [], all = items.filter((e) => e && (e.image || e.name || e.missed)).slice(0, MOST), found = all.filter((e) => !e.missed).length, has = all.length ? [] : stops.filter((s) => s.image), n = has.length, walked = trip.done || n;
   const put = (id, name, up, a, b, x, y, rot, at, z, paint) => list.push({ id, name, up, w: a, h: b, x, y, rot, at, z, paint });
   if (walked && !all.length) beats.push([FROM, walked, Math.min(110, 620 / walked), (i) => `${i} ${n ? '张车票' : '枚章'}${trip.km ? `\u2002${(trip.km * i / walked).toFixed(1)} 公里` : ''}`]);
   const dt = Math.min(110, 620 / (all.length || n || 1));
@@ -81,8 +86,8 @@ function layout({ trip, stops, clues = [], items = [], walk = [], said: end = ''
     const m = all.length, k = 1.36, gap_ = m > 6 ? 6 : 10; let best = null;
     for (let c = 1; c <= m; c += 1) { const q = Math.ceil(m / c), a = Math.min((W - gap_ * (c - 1)) / c, (H - gap_ * (q - 1)) / q / k); if (!best || a > best.a + .5) best = { a, c, q }; }
     const { a, c, q } = best, gy = q > 1 ? Math.min(16, (H - q * a * k) / (q - 1)) : 0, y0 = pad + (H - q * a * k - (q - 1) * gy) / 2;
-    beats.push([FROM, m, dt, (i) => `${i} 件道具`]);
-    all.forEach((e, i) => { const row = Math.floor(i / c), here = Math.min(c, m - row * c), gx = here > 1 ? Math.min(20, (W - here * a) / (here - 1)) : 0, x0 = pad + (W - here * a - (here - 1) * gx) / 2; put(`item-${i}`, e.name || '道具', true, a, a * k, x0 + (i % c) * (a + gx), y0 + row * (a * k + gy), (r() - .5) * (m > 6 ? 2 : 4), FROM + i * dt, m > 6 ? 1.6 : 3, (make, D) => tag(make, e, a, a * k, D, hash((e.id || e.name || i) + seed))); });
+    if (found) beats.push([FROM, found, dt * m / found, (i) => `${i} 件道具`]);
+    all.forEach((e, i) => { const row = Math.floor(i / c), here = Math.min(c, m - row * c), gx = here > 1 ? Math.min(20, (W - here * a) / (here - 1)) : 0, x0 = pad + (W - here * a - (here - 1) * gx) / 2; put(`item-${i}`, e.missed ? '' : e.name || '道具', true, a, a * k, x0 + (i % c) * (a + gx), y0 + row * (a * k + gy), (r() - .5) * (m > 6 ? 2 : 4), FROM + i * dt, e.missed ? 0 : m > 6 ? 1.6 : 3, (make, D) => (e.missed ? empty : tag)(make, e, a, a * k, D, hash((e.id || e.name || i) + seed))); });
   } else if (!n) { // 这一路的章，一行行错开
     const L = (walk.length ? walk : [{ name: trip.from || trip.route || '' }]).slice(0, 18), m = L.length, q = m < 4 ? 1 : m < 11 ? 2 : 3, c = Math.ceil(m / q), d = Math.min(H * (q === 1 ? 1 : q === 2 ? .56 : .40), W / (c * .94 + (q > 1 ? .5 : .06)));
     L.forEach((s, i) => { const row = Math.floor(i / c), here = Math.min(c, m - row * c), full = q > 1 && m % c === 0, sx = c > 1 ? Math.min(d * 1.5, (W - d * (full ? 1.36 : 1)) / (c - 1)) : 0, x = pad + W / 2 + (i % c - (here - 1) / 2) * sx + (full ? (row % 2 ? .18 : -.18) * d : 0), y = pad + d / 2 + (q > 1 ? row * (H - d) / (q - 1) : (H - d) / 2 + (i % 2 ? .06 : -.06) * (H - d)); put(`stop-${i}`, s.name || trip.route, true, d, d, x - d / 2, y - d / 2, (r() - .5) * 26, FROM + i * Math.min(110, 620 / m), 0, (make, D, full, rest = async () => {}) => chop(s, Math.round(d * D), { make, rest, date: trip.date, seed: seed + i * 7 })); });
@@ -103,8 +108,8 @@ function layout({ trip, stops, clues = [], items = [], walk = [], said: end = ''
     put('clue', clue, false, cw, ch, pad + (dice.length ? 0 : (W - cw) / 2), pad + (th - ch) / 2, -1.2, s, 2.2, (make, D) => slip(make, L, cw, ch, D, seed + 9, lh));
   }
   if (dice.length) {
-    const s = beat(dice.length, '颗骰子'), m = dice.length, X0 = clue ? pad + W * .63 : pad, room = clue ? W * .37 : W, wide = room / m > th * .5 || !clue, z = wide ? Math.min(th * .92, room / (m * .98)) : Math.min(th * .53, room / (m > 1 ? 1.75 : 1));
-    dice.forEach((d, i) => { const cx = wide ? X0 + room * (i + .5) / m : X0 + room / 2 + (m > 1 ? (i % 2 ? .43 : -.43) * z : 0), cy = pad + th / 2 + (wide ? (i % 2 ? .05 : -.05) * th : m > 1 ? (i / (m - 1) - .5) * (th - z) : 0); put(`die-${i}`, `掷出 ${d.n}`, false, z, z, cx - z / 2, cy - z / 2, (r() - .5) * 22, s + i * 80, 0, (make, D) => die(make, d.n, Math.round(z * D), seed + i)); });
+    const s = beat(dice.length, '颗骰子'), X0 = clue ? pad + W * .63 : pad, room = clue ? W * .37 : W, { z, at: spot } = apart(dice.length, room, th * .96); // 转多少都碰不到
+    dice.forEach((d, i) => { const cx = X0 + room / 2 + spot[i][0], cy = pad + th / 2 + spot[i][1]; put(`die-${i}`, `掷出 ${d.n}`, false, z, z, cx - z / 2, cy - z / 2, (r() - .5) * 22, s + i * 80, 0, (make, D) => die(make, d.n, Math.round(z * D), seed + i)); });
   }
   if (end) { const s = beat(1, ''), { f, L } = fitText(end, W * .955, bh * .96, w * (top ? .070 : .092), w * .030, 1.36), eh = L.length * f * 1.36; put('said', end, false, W, eh, pad, top ? h - pad - (bh + eh) / 2 : pad + (H - eh) / 2, 0, s, 0, (make, D) => said(make, L, W, eh, f, D)); }
   if (!groups) put('trip', trip.route || trip.date, false, W, H * .5, pad, pad + H * .25, 0, at, 0, (make, D) => { const { f, L } = fitText(trip.route || trip.date || trip.serial || '', W * .95, H * .5, w * .11, w * .04, 1.3); return said(make, L, W, H * .5, f, D); });

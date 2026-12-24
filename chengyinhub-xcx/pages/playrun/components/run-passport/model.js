@@ -64,7 +64,7 @@ const KIND = ['coupon', 'card', 'item'];
 function gotOf(got) {
   const pick = (a) => list(a).map((q) => ({ name: text(q.name), image: text(q.image) })).filter((q) => q.name || q.image), badges = pick(got && got.badges), cards = pick(got && got.cards);
   const rewards = list(got && got.rewards).map((q) => ({ name: text(q.name), kind: KIND.includes(q.kind) ? q.kind : 'item', taken: !!q.taken })).filter((q) => q.name);
-  return badges.length + cards.length + rewards.length ? { badges, badgeTotal: Math.max(badges.length, num(got.badgeTotal) || 0), cards, rewards } : null;
+  return badges.length + cards.length + rewards.length ? { badges, badgeTotal: num(got.badgeTotal), cards, rewards } : null; // badgeTotal：一共几枚，没给是 null
 }
 
 // 没走完、没开掷骰都是 null
@@ -96,7 +96,7 @@ function passport(run, play) {
     photos: stops.filter((n) => n.picUrl).map((n) => ({ url: n.picUrl, mine: true })), // 盖章那一跨页只放玩家拍的，一张没有就印走过的那条线
     got: gotOf(play && play.got),
     sum: sumOf(play && play.sum, stops.length, run.road && run.road.over ? stops.length : nodes.length),
-    card: play && play.card && (play.card.url || play.card.draw) ? { url: text(play.card.url), title: text(play.card.title), draw: play.card.draw } : null, // 没有 url 就叫 draw() 现画，回本机图路径
+    card: play && play.card && text(play.card.url) ? { url: text(play.card.url), title: text(play.card.title) } : null, // 图画好了才有，会晚几秒到
   };
 }
 
