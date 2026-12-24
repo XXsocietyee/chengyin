@@ -49,7 +49,7 @@ function createOpen(o) {
     const text = (p.data && p.data.lead) || r.lead || words('lead');
     let lines = text.split('\n').map(s => s.trim()).filter(Boolean), i = 0;
     st = 'lead';
-    const size = leadSize(lines, view.W); lines = wrap(lines.join('\n'), (view.W - 48) / size); const c = clearOf(view, view.near, view.H - 44 - (p.safe || 0) - lines.length * size * 1.24);
+    const size = leadSize(lines, view.W); lines = wrap(lines.join('\n'), (view.W - 48) / size); const c = clearOf(view, view.near, view.H - 44 - lines.length * size * 1.24);
     if (c) cue('cam', 'to', { dz: -c, dx: 0 });      // 矮屏：镜头退一点，大字不压骰子
     set({ mode: 'lead', bye: false, leadText: lines.join('，'), leadSize: size,
       lead: lines.map((l, j) => ({ id: j, all: lines.join('，'), chars: [...l].map((t, k) => ({ id: i++, t, ms: Math.round(450 + (k + j * 5) * 42) })) })) });

@@ -3,7 +3,7 @@
 .ro { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 47; overflow: hidden; pointer-events: none; }
 .ro__tap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: auto; }
 
-.ro__lead { position: absolute; left: 24px; right: 24px; bottom: calc(44px + env(safe-area-inset-bottom)); text-align: center; color: var(--pr-ink); font-weight: 700; line-height: 1.24; }
+.ro__lead { position: absolute; left: 24px; right: 24px; bottom: 44px; text-align: center; color: var(--pr-ink); font-weight: 700; line-height: 1.24; }
 .ro__lead::before { content: ""; position: absolute; left: -24px; right: -24px; top: -90px; bottom: -140px; z-index: -1; background: linear-gradient(rgba(8, 14, 24, 0) 0, var(--ro-low) 90px); } /* ds-ok 压暗 */
 .ro__lead.is-bye { opacity: 0; transform: translateY(26px); transition: opacity .22s, transform .3s ease-in; }
 .ro__line { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; }
