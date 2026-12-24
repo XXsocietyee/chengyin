@@ -113,14 +113,15 @@ function createGame({ job, lay, reduced, seed, emit, kept, name }) {
     /** 服务器最后给的数 */
     get stat() { return last },
     free() { if (nudge) nudge.free(); clock.free() },
-    down(x, y, t) { if (ph !== 'retry') hand.down(x, y, t) },
+    /** 按下去当场就有样子：手指底下荡开一圈；等服务器的时候再点也是这一圈，不重复交 */
+    down(x, y, t) { if (ph === 'retry') { emit('feel', 'press'); return } if (ph !== 'home') sim.rings.push({ x, y, t: 0, v: 0.12 }); hand.down(x, y, t) },
     move(x, y, t) {
       if (ph === 'retry') return
       if (hand.move(x, y, t)) { if (!sim.moved) hush(); sim.moved = true }
       if (hand.on) sim.touch()
     },
     up() {
-      if (ph === 'retry') { emit('feel', 'press'); hush(); return submit() }
+      if (ph === 'retry') { hush(); return submit() }
       const p = hand.up(); if (!p) return
       const b = sim.b, d = Math.hypot(p[0] - b.x, p[1] - b.y) || 1
       sim.push((p[0] - b.x) / d * 560, (p[1] - b.y) / d * 560 - 120); sim.moved = true; emit('feel', 'press')

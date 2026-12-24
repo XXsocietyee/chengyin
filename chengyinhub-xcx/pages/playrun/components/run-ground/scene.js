@@ -6,7 +6,7 @@ const { createClock } = require('../run-pet/core.js');
 const { createActor } = require('../run-pet/actor.js');
 const { createBody, calm } = require('../run-pet/body.js');
 const { createMover } = require('../run-pet/mover.js');
-const { paint: paintPet, boxOf, PIN } = require('../run-pet/painter.js');
+const { ready: readyPad, paint: paintPet, boxOf, PIN } = require('../run-pet/painter.js');
 const { warp } = require('../run-pet/mesh.js'), { boxOf: cellOf, gridOf } = require('../run-pet/clips.js');
 const { createLines, FUR, idOf, sizeOf, zoneOf } = require('../run-pet/pets.js');
 const { petLine } = require('../../core/pet.js');
@@ -80,7 +80,7 @@ function createScene(o) {
 
   /* ---- 气泡 ---- */
   let high = 0;   // 手里举着东西：气泡让到它上面，几个身高
-  function lay() { if (!bub) return; const b = box(), r = rect(), cap = cardBox(r), top = mode === 'duel' ? b.top - Math.max(cap ? cap.h * .5 : 0, high * b.h / .98) : r.y - (body.step().hop + r.up + (high ? 1 + high : card ? HEAD /* 图还没到也按有信算，到了不跳一下 */ : 1)) * r.tall, q = bubble(bub.text, { x: b.x, top, body: b.h, W, H, kind: bub.kind }); const s = `left:${q.left}px;top:${q.top}px;width:${q.w}px;height:${q.h}px;font-size:${q.size}px`; if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text, lines: q.lines, say: s, tail: `left:${q.tail}px`, tap: bub.tap, kind: bub.kind && 'is-' + bub.kind }); }
+  function lay() { if (!bub) return; const b = box(), r = rect(), cap = cardBox(r), top = mode === 'duel' ? b.top - Math.max(cap ? cap.h * .5 : 0, high * b.h / .98) : r.y - (body.step().hop + r.up + (high ? 1 + high : card ? HEAD /* 图还没到也按有信算，到了不跳一下 */ : 1)) * r.tall, q = bubble(bub.text, { x: b.x, top, body: b.h, W, H, kind: bub.kind }); const s = `left:${q.left}px;top:${q.top}px;width:${q.w}px;height:${q.h}px;font-size:${q.size}px`; if (s === bub.css) return; bub.css = s; o.onView({ line: bub.text, lines: q.lines, say: s, tail: `left:${q.tail}px`, at: { box: [q.w, q.h, q.size].join(), l: q.left, t: q.top, tail: q.tail }, tap: bub.tap, kind: bub.kind && 'is-' + bub.kind }); }
   function hush() { cancel('say'); if (bub) { bub = null; o.onView({ line: '', lines: [] }); } }
   function say(text, x) { hush(); if (!text || away) return; const t = petLine(text, o.pet); bub = { text: t, tap: !!(x && x.tap), kind: mode === 'duel' ? '' : x && x.small ? 'small' : 'pop' }; lay(); if (!(x && x.ms === 0)) after('say', (x && x.ms) || 1600 + t.length * 110, hush); }
 
@@ -118,7 +118,7 @@ function createScene(o) {
     for (let g = 0; g < 50; g++) { let k = -1; jobs.forEach((j, i) => { if (j.t <= t && (k < 0 || j.t < jobs[k].t)) k = i; }); if (k < 0) break; jobs.splice(k, 1)[0].fn(); }
     if (off) { const u = clamp((t - off.t) / off.ms, 0, 1), e = 1 - Math.pow(1 - u, 3); sink = off.from + (off.to - off.from) * e; if (u >= 1) { const f = off.end; off = null; f(); } }
     ground.plain = plain; if (ground.stale()) { ground.prepare(goal, T, scale); born = null; ver++; }   // 减弱动态、内存紧：纸本换回原来那块地
-    if (born == null && ground.work(BAKE)) { born = t; ver++; }
+    if (born == null && ground.work(BAKE)) { born = t; ver++; readyPad(pad, goal.tall * 1.15); fx.ready(T, FUR[idOf(o.pet)]); }
     const moving = Object.keys(goal).some(k => Math.abs(goal[k] - v[k]) > .15); if (moving) { v = L.mixView(v, goal, 1 - Math.exp(-dt * 4.5)); } else if (v.hor !== goal.hor || v.tall !== goal.tall || v.foot !== goal.foot) v = { ...goal };
     if (!held && lift > 0) { const PU = puOf(L.toLand(v, mover.at()).d); liftV += pull() * dt; lift = Math.max(0, lift - liftV * dt / PU); if (!lift) { body.squash(-liftV * .22); liftV = 0; } }
     /* 镜头往前 */

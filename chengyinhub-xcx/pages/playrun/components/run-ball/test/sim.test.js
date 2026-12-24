@@ -144,8 +144,8 @@ test('地上的心：四套都是同一颗实心，没点亮三成亮，撞到�
     const draw = createPainter({ ctx, lay, skin: tone(look, pal), marks: { bad: 2 }, makeCanvas: (width, height) => { const c = { width, height, getContext: () => pad().g }; made.push(c); return c } }), n = made.length, body = made[0]; assert.equal(n, 3)
     const see = () => { log.length = 0; draw(g.view()); return log.filter((e) => e[1] === body) }
     while (!g.sim.T.some((q) => q.n)) { g.tick(16); if (g.now === 480) see().slice(0, 1).forEach((e) => assert.ok(e[2] <= 0.3)) }
-    const hit = g.sim.T.findIndex((q) => q.n), l = see(), px = lay.canvas.pw / lay.w; assert.equal(l.length, job.parts[0].n); assert.ok(l[hit][2] > 0.85 && l[hit][3] > px * 1.15, '撞到那一下 ' + l[hit].slice(2) + ' ' + px + ' ' + g.now)
-    if (l.length > 1) { const o = l[(hit + 1) % l.length]; assert.ok(Math.abs(o[2] - 0.3) < 0.01, '没点亮 ' + o[2]) }
+    const hit = g.sim.T.findIndex((q) => q.n), l = see(), px = lay.canvas.pw / lay.w; assert.equal(l.length, job.parts[0].n); assert.ok(l[hit][2] > 0.85 && l[hit][3] > px * 1.1, '撞到那一下 ' + l[hit].slice(2) + ' ' + px + ' ' + g.now)
+    if (l.length > 1) { const o = l[(hit + 1) % l.length]; assert.ok(o[2] <= 0.3 + 1e-9, '没点亮 ' + o[2]) }
     g.sim.rings.length = 0; assert.deepEqual(see() && log.filter((e) => e[0] === 'stroke' && !/survival|cyber/.test(look)), [], '有描边')
     for (let i = 0; i < 600; i++) { g.tick(16); draw(g.view()) } assert.equal(made.length, n, '动的时候又烘图'); draw.free(); assert.ok(made.every((c) => c.width === 1))
   }

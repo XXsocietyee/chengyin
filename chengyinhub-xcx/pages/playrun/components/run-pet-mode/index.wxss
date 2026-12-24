@@ -44,6 +44,7 @@
 .rm__foot{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:0 16px calc(20px + env(safe-area-inset-bottom));pointer-events:none}
 .rm__tray{display:flex;flex-direction:row;align-items:center;height:64px;margin-bottom:12px}
 .rm__slot{width:52px;height:52px;margin-right:10px}
+.rm__toy{width:52px;height:52px;pointer-events:auto}
 .rm__sp{flex:1}
 .rm__ball{width:52px;height:52px;border-radius:50%;pointer-events:auto;transition:transform .3s ease-out;background:linear-gradient(168deg,#e2492f 34%,#fff6e6 35%,#fff6e6 63%,#c93a22 64%)} /* ds-ok 这种地面自己的球，照原型 */
 .rm--paper .rm__ball{background:radial-gradient(circle at 34% 28%,#fff,#efe4c8 45%,#b89f6e);box-shadow:0 6px 14px rgba(0,0,0,.28)} /* ds-ok 这种地面自己的球，照原型 */

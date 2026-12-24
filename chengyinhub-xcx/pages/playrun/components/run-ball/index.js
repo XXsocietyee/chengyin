@@ -17,6 +17,7 @@ const { lines, SAY } = require('../run-duel/engine/bubble.js')
 // 加速度计全小程序共用一份计数，放手才不会把故事里的硬币、骰子一起关掉
 const { holdAccelerometer } = require('../../../../utils/play-shake.js')
 
+const sky = require('../run-pet/sky.js')
 const { BACK, FADE } = require('../run-duel/engine/ease.js')
 const NOCV = 1500   // 这么久还没有能用的画布，就不等了
 const HOW = '。摇手机，或者按住屏幕来回晃', labelsOf = (name) => ({ hp: hpLine('把{hp}撞满', name) + HOW, sta: '把体力撞满' + HOW, all: hpLine('把{hp}和体力撞满', name) + HOW })   // 读屏用，开的时候定一次；补好以后没有可做的，就不念
@@ -124,7 +125,9 @@ Component({
     /** 场景跟着手挪：球场自己挪，底图、宠物由总控挪同样多（css 像素）。宠物往右最多 6，手不被屏边切掉；上面那排心、返回、胶囊不动 */
     _lean(v) {
       const k = this._job.lay.k, x = +(v.x * k).toFixed(1), y = +(v.y * k).toFixed(1); this._off = !!(x || y); this._at = this._off ? [v.x, v.y] : null
-      this.setData({ lean: this._off ? 'transform:translate(' + Math.min(6, x) + 'px,' + y + 'px)' : '' }); this._emit('cue', { who: 'page', do: 'lean', args: [{ x, y, pet: Math.min(6, x) }] })
+      const p = { x: Math.min(6, x), y }
+      if (sky.on(this)) { if (this._slid) this._slid.value = p; else { this._slid = sky.shared(p); sky.tie(this, '.rb__in', sky.slide, this._slid) } } else this.setData({ lean: this._off ? 'transform:translate(' + p.x + 'px,' + y + 'px)' : '' })
+      this._emit('cue', { who: 'page', do: 'lean', args: [{ x, y, pet: Math.min(6, x) }] })
     },
 
     _rows: (rows, n) => rows.map((r) => ({ ...r, n: n[r.k] || 0 })),
@@ -198,7 +201,7 @@ Component({
       if (this._game) this._game.free()
       if (this._clock) this._clock.free()
       this._wipe()
-      this._game = this._job = this._clock = null
+      this._game = this._job = this._clock = this._slid = null
       this._quiet(false)
       if (this.data.on && this._ready) this.setData({ on: false, vis: false, back: false, rows: [], bub: null, talk: false })
     },

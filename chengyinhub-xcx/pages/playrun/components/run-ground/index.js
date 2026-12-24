@@ -21,7 +21,7 @@ const { PETS } = require('../../core/pet.js');
 const NAMES = Object.keys(PETS).reduce((o, k) => Object.assign(o, { [k]: PETS[k].name }), {});
 const { petArt } = require('../../skins/assets-manifest.js');
 const { pickCanvas, fitScale, freeCanvas } = require('../../core/canvas.js');
-const { view } = require('../run-pet/space.js');
+const { view } = require('../run-pet/space.js'), sky = require('../run-pet/sky.js');
 const NO = () => Promise.resolve(false), HEAD = 150;
 
 const rows = a => (a || []).map((t, i) => ({ i, t }));   // wx:key 要真有、不重的属性
@@ -48,16 +48,18 @@ Component({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scale: this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         load: () => (this._cv ? this._cv.createImage() : null),
-        sheets: clock => createSheets({ clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
+        sheets: clock => createSheets({ make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
         onView: v => this._show(v), emit: (n, e) => this.triggerEvent(n, e)
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
     },
     _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = null; this._key = ''; this._off = this._rest = false; if (this.data.line) this.setData({ line: '', lines: [] }); },
+    /* 只是跟着身子挪：Skyline 在渲染层挪，别处只发位置那两样，不把整句再发一遍 */
+    _ride(v) { const d = this.data, a = v.at; if (!a || !v.line || v.line !== d.line || a.box !== this._box || !!v.tap !== d.tap) return false; if (this._spot) this._spot.value = a; else this.setData({ say: v.say, tail: v.tail }); return true; },
     /* 新挂上去的气泡：先摆在出发的样子，隔一帧再放开，过渡才会播 */
     _show(v) {
-      const s = this._s, d = this.data; if (!this._on) return; const up = !!(s && v.line && !d.line && !d.reduced);
-      this.setData({ line: v.line, lines: rows(v.lines), say: v.say || '', tail: v.tail || '', kind: v.kind || '', tap: !!v.tap, pre: up || (d.pre && !!v.line) });
+      const s = this._s, d = this.data; if (!this._on || this._ride(v)) return; const a = v.at, fresh = !!(v.line && !d.line); this._box = a && a.box; this._spot = !v.line || !a || !sky.on(this) ? null : fresh || !this._spot ? sky.shared(a) : (this._spot.value = a, this._spot); const p = fresh && this._spot, up = !!(s && v.line && !d.line && !d.reduced);
+      this.setData({ line: v.line, lines: rows(v.lines), say: v.say || '', tail: v.tail || '', kind: v.kind || '', tap: !!v.tap, pre: up || (d.pre && !!v.line) }, () => { if (p && this._spot === p) { sky.tie(this, '.rg__say', sky.spot, p); sky.tie(this, '.rg__tip', sky.tip, p); } });
       if (up) s.soon(() => { if (this._s === s && this.data.pre) this.setData({ pre: false }); });
     },
     /* 掷骰只盖地平线以下加上它的头；实地要画天上的雪和星，盖满 */
