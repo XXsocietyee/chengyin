@@ -3,7 +3,8 @@
    照网页站点现在演的 proto/run/src/fin/rmap.js（结尾那条的样子）。不碰 wx；画面只由 t 和 clk 定，同一刻画两次一样。
    open(o) → { ms, frame(t, clk), gone(t, clk), pace(毫秒), level, off() }
    o：gl 已经定好大小、带透明；sw sh；look；stops [{name, lat, lng}]；pics、sheets [Promise<图|null>]，sheets 是 { 动作: Promise }，cell(动作) 每格多大；
-      map 可能没有：{ meta, pics: [没亮, 亮 1, 亮 2, 亮 3, 高低] }；make(w, h) 离屏二维画布；rest() 让一帧；wait(毫秒)；alive()；still 减弱动态 */
+      map 可能没有：{ meta, pics: [没亮, 亮 1, 亮 2, 亮 3, 高低] }；make(w, h) 离屏二维画布；rest() 让一帧；wait(毫秒)；alive()；still 减弱动态；
+      late 图最多等多久，moving() 已经在动了没有；bare 不画底，只铺一层色，马上就好：点得太快、底还没备好时先走它。动起来以后不解图、不传图、不编着色器 */
 const { clamp, rng } = require('./land.js');
 const { MS, LEAD, UP, E, seg, mix, flat, path, wave } = require('./way.js');
 const { mk, seats, RP, RN } = require('./seat.js');
@@ -21,10 +22,11 @@ const CONF = {
 const CLIP = { idle: [32, 12, 1], cheer: [14, 15], walkf: [16, 20], walkr: [16, 20], walkb: [16, 20] };
 const EXIT = 540, SLOW = 28, RUN = 10;   // 收拢多久；连着这么多帧慢就轻一档
 const TW = 1024, TILE = 1300;            // 代码画的底多宽；一条最多多高
+const SHEETS = { walkr: 5, walkf: 5, walkb: 5, cheer: 5, idle: 7 };   // 宠物每个动作拼成一张，一行几格
 
 async function open(o) {
   const { gl: g, sw: W, sh: H, look, stops, make, still } = o, Q = CONF[look], n = stops.length, sure = () => { if (!o.alive()) throw new Error('run-map: 人已经走了'); };
-  const seed = hash(stops.map((s) => s.name).join('|')), real = o.map && o.map.pics.every(Boolean) ? o.map : null, m = real ? real.meta : flat(stops, W, H);
+  const seed = hash(stops.map((s) => s.name).join('|')), real = !o.bare && o.map && o.map.pics.every(Boolean) ? o.map : null, m = real ? real.meta : flat(stops, W, H);
   if (!m) throw new Error('run-map: 没有坐标');
   const P = path(m, n), wet = Q.wet * (real ? 1 : .3), tex = {}, buf = {}, tmp = []; let pr = null, dead = false, level = 0, slow = 0;
   const canvas = (w, h) => { const c = make(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); tmp.push(c); return c; };
@@ -56,19 +58,20 @@ async function open(o) {
   };
 
   /* ---------- 备好 ---------- */
-  const cv = canvas(360, 381), cx = cv.getContext('2d'), sheet = {}; let B, K, FP, cars = [], was = '', bv = 0;
-  Object.keys(o.sheets).forEach((k) => o.sheets[k].then((im) => { if (im) sheet[k] = im; }));
+  const sheet = {}; let B, K, FP, cars = [], face = null, bv = 0;
+  /* 宠物：每个动作的格子缩好拼成一张，备的时候传，换格只换取哪一块 */
+  const pets = async () => { for (const k of Object.keys(o.sheets)) { const im = await Promise.race([o.sheets[k], o.wait(Math.max(600, o.late || 900))]); sure(); if (!im || im === true) continue; const c = SHEETS[k] || 5, n0 = CLIP[k][0], cw = Math.floor(1365 / c), ch = Math.round(cw * 381 / 360), rows = Math.ceil(n0 / c), q = canvas(cw * c, ch * rows), y = q.getContext('2d'), { w, h } = o.cell(k), wide = w > 360; for (let f = 0; f < n0; f++) y.drawImage(im, f % 8 * w + (wide ? 30 : 0), (f >> 3) * h + (wide ? 19.5 : 0), 360, 381, f % c * cw, (f / c | 0) * ch, cw, ch); up('pet' + k, q); q.width = q.height = 1; sheet[k] = { c, rows }; await o.rest(); sure(); } };
   /* 宠物的某个动作第 t 毫秒那一格。那个动作还没到，先用到了的 */
-  const petAt = (k, t) => { const a = [k, 'idle', 'walkf', 'walkr', 'cheer'].find((q) => sheet[q]); if (!a) return false; const [c, fps, back] = CLIP[a]; let f = Math.floor(t / 1000 * fps); if (back) { const L = 2 * c - 2; f %= L; if (f >= c) f = L - f; } else f %= c; if (was === a + f) return true; was = a + f; const { w, h } = o.cell(a), wide = w > 360; cx.clearRect(0, 0, 360, 381); cx.drawImage(sheet[a], f % 8 * w + (wide ? 30 : 0), (f >> 3) * h + (wide ? 19.5 : 0), 360, 381, 0, 0, 360, 381); up('pet', cv); return true; };
+  const petAt = (k, t) => { const a = [k, 'idle', 'walkf', 'walkr', 'cheer'].find((q) => sheet[q]); if (!a) return false; const [c, fps, back] = CLIP[a]; let f = Math.floor(t / 1000 * fps); if (back) { const L = 2 * c - 2; f %= L; if (f >= c) f = L - f; } else f %= c; const q = sheet[a]; face = ['pet' + a, f % q.c / q.c, (f / q.c | 0) / q.rows, 1 / q.c, 1 / q.rows]; return true; };
   try {
     pr = programs(g); await o.rest(); sure();
-    if (real) { ['dark', 'lit0', 'lit1', 'lit2', 'z'].forEach((k, i) => up(k, real.pics[i])); await o.rest(); sure(); } else await land();
+    if (real) { ['dark', 'lit0', 'lit1', 'lit2', 'z'].forEach((k, i) => up(k, real.pics[i])); await o.rest(); sure(); } else if (o.bare) { const c = Q.tint.bg; up('dark', new Uint8Array([...c, 255]), 1, 1); up('lit0', new Uint8Array([...c.map((v, i) => Math.round(v + (Q.tint.ink[i] - v) * .14)), 255]), 1, 1); up('z', new Uint8Array([0, 0, 255, 255]), 1, 1); } else await land();
     const w = wave(P); up('wave', w.d, w.w, w.h); await o.rest(); sure();
-    B = await boards({ stops, look, make: canvas, pics: o.pics, wait: o.wait }); sure(); up('board', B.c); bv = B.v;
+    B = await boards({ stops, look, make: canvas, pics: o.pics, wait: o.wait, late: o.late, moving: o.moving }); sure(); up('board', B.c); bv = B.v;
     let md = 9; for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const a = P.at(P.stops[i]), b = P.at(P.stops[j]); md = Math.min(md, Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]) * P.a / .95)); }
     K = mk(W, H, F.z, clamp(md * W * .92, 34, 62)); FP = seats(P, cam, W, H, n, K); await o.rest(); sure();
     if (real) up('lab', labels(m, P, W, look, FP.map((e) => e.r), canvas));
-    up('pet', cv);
+    up('pet', new Uint8Array(4), 1, 1); await pets();
     const put = (k, d) => { buf[k] = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf[k]); if (d) g.bufferData(g.ARRAY_BUFFER, new Float32Array(d), g.STATIC_DRAW); };
     put('q', [0, 0, 1, 0, 0, 1, 1, 1]); const r = []; for (let i = 0; i < P.N; i++) { const a = P.p[Math.max(0, i - 2)], b = P.p[Math.min(P.N - 1, i + 2)], l = Math.hypot(b[0] - a[0], (b[1] - a[1]) * P.a) || 1; for (const e of [-1, 1]) r.push(P.p[i][0], P.p[i][1], e, i / (P.N - 1), (b[0] - a[0]) / l, (b[1] - a[1]) / l); } put('r', r); put('s');
     const R = rng(seed || 7), rs = Q.cars ? m.roads.filter((q) => q[0] < 3 && q[2].length > 10) : [], tot = rs.reduce((a, q) => a + q[2].length, 0); for (const q of rs) { const k = Math.max(1, Math.round(q[2].length / tot * 210 * (q[0] < 2 ? 1.3 : .8))); for (let i = 0; i < k; i++) cars.push({ q: q[2], n: q[2].length / 2, a: R(), v: (.7 + R() * .6) * (q[0] < 2 ? 1 : .6), d: R() < .5 ? 1 : -1, l: (1.6 + (R() * 2 | 0) * 2.8) * (q[0] < 2 ? 1 : .7), b: .6 + R() * .5 }); }
@@ -84,7 +87,7 @@ async function open(o) {
   const full = (p) => { g.bindBuffer(g.ARRAY_BUFFER, buf.q); attr(p, 'a', 2, 2, 0); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); };
   const flush = () => {
     if (!dn) return; const p = use('spr'); g.bindBuffer(g.ARRAY_BUFFER, buf.s); g.bufferData(g.ARRAY_BUFFER, dv.subarray(0, dn), g.DYNAMIC_DRAW); [['a', 3, 0], ['u', 2, 3], ['c', 4, 5], ['m', 4, 9]].forEach(([k, s, at]) => attr(p, k, s, SZ, at));
-    if (B.v !== bv) { bv = B.v; up('board', B.c); } bind(2, 'z'); bind(1, 'pet'); bind(0, 'board'); g.uniform1i(p.u.T, 0); g.uniform1i(p.u.P, 1); g.uniform1i(p.u.Z, 2);
+    if (B.v !== bv) { bv = B.v; up('board', B.c); } bind(2, 'z'); bind(1, face ? face[0] : 'pet'); bind(0, 'board'); g.uniform4f(p.u.pr, ...(face ? face.slice(1) : [0, 0, 1, 1])); g.uniform1i(p.u.T, 0); g.uniform1i(p.u.P, 1); g.uniform1i(p.u.Z, 2);
     const [f, r, u, t, z] = real ? [m.fw, m.rt, m.up, m.tv, m.eye[2]] : [[0, 0, -1], [1, 0, 0], [0, 1, 0], 1, 100]; g.uniform3f(p.u.fw, ...f); g.uniform3f(p.u.rt, ...r); g.uniform3f(p.u.up, ...u); g.uniform1f(p.u.tv, t); g.uniform1f(p.u.ez, z); g.drawArrays(g.TRIANGLES, 0, dn / SZ); dn = 0;
   };
   const dep = (u, v) => { if (!real) return 100; const d = [0, 1, 2].map((i) => m.fw[i] + m.rt[i] * (2 * u - 1) * m.tv / P.a + m.up[i] * (1 - 2 * v) * m.tv); return m.eye[2] / -d[2]; };

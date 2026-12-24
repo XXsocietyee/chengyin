@@ -4,6 +4,7 @@
    data：{ stops: [{ name, pic, lat, lng }] 照走的先后, art: { 动作: { url, w, h } } 宠物的图, map 可能没有, out }
      map：{ meta, pics: [没亮, 亮 1, 亮 2, 亮 3, 高低] } 这条路线自己的底图；没有、或者有一张没下来，用代码画的底
      out：护照的第一格画出来了，从停下来的那一格收拢
+     warm：结局的字一出来就挂上，先备好、看不见、不动；不给了（点了收下）马上演。这时底还没备好就走不带底图的，连那个都没好就让那一页缩掉、直接去护照：点下去不干等
    事件：done 走完了，停在看全程的那一格等着；act { type: 'map', payload: { step } }：up 第一格画出来了（带最后一站在屏幕哪儿）、gone 收拢完了、fail 画不出来 */
 const { open, EXIT } = require('./film.js');
 const SHARP = 1.5;      // 画布比页面像素密几倍，同护照
@@ -11,6 +12,8 @@ const LIGHT = 1.1;      // 轻一档
 const FRAME = 50;       // 卡了一下也最多往前走这么多毫秒
 const STILL = 1100;     // 减弱动态：直接是走完的样子，停这么久
 const FADE = 400;       // 减弱动态：淡掉
+const LATE = 5000;      // 先备着的时候：站点图最多等多久
+const PAGE = 420;       // 什么都没备好：故事那一页缩完要这么久
 const PIC = 15000, BASE = 4000;   // 站点图、底图等多久算没有
 
 Component({
@@ -19,7 +22,7 @@ Component({
   data: { on: false, ready: false, gone: false, credit: false, say: '' },
   observers: {
     // 总控每变一次都重给一遍 data：站没换就不从头来，只看要不要收拢
-    'show, data'(show, data) { const job = this._job; if (job && show && job.key === this._sign()) { if (data.out) this._leave(job); return; } if (show) this._open(); else this._close(); },
+    'show, data'(show, data) { const job = this._job; if (job && show && job.key === this._sign() && !(data.warm && !job.warm)) { if (job.warm && !data.warm) this._begin(job); if (data.out) this._leave(job); return; } if (show) this._open(); else this._close(); },
   },
   lifetimes: { attached() { this._live = true; if (this.data.show) this._open(); }, detached() { this._live = false; this._close(); } },
   pageLifetimes: {
@@ -34,9 +37,9 @@ Component({
     _tell(step, more) { this.triggerEvent('act', { type: 'map', payload: { step, ...more } }); },
     _open(from) {
       const d = this.data.data || {};
-      if (!this._live || !d.stops || !d.stops.length) return;
+      if (!this._live || !d.stops || !d.stops.length || (d.warm && !d.stops.some((q) => q.lat != null))) return;   // 没有图可走，不用备
       this._close();
-      const job = this._job = { key: this._sign(), t: 0, clk: 0, out: -1, raf: 0, held: new Set() };
+      const job = this._job = { key: this._sign(), t: 0, clk: 0, out: -1, raf: 0, held: new Set(), warm: !!d.warm };
       if (from) Object.assign(job, { t: from.t, clk: from.clk, out: from.out, over: from.over, again: true });
       this.setData({ on: true, ready: false, gone: false, credit: false, say: '走过 ' + d.stops.map((s) => s.name).join('、') }, () => this._mount(job, d));
     },
@@ -53,15 +56,33 @@ Component({
         // 下不来的给 null，画的那边自己用别的顶上
         const image = (src, ms) => (!src ? Promise.resolve(null) : new Promise((ok) => { const im = canvas.createImage(); im.onload = () => ok(im); im.onerror = () => ok(null); later(ms).then(() => ok(null)); im.src = src; }));
         const art = d.art || {}, sheets = Object.keys(art).reduce((a, k) => Object.assign(a, { [k]: image(art[k].url, PIC) }), {});
+        const base = { gl, sw, sh, look: this.data.look, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(0), moving: () => !job.warm, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) }, pics = d.stops.map((s) => image(s.pic, PIC));
+        // 先备一份不带底图的：很快，点得早就走它
+        if (!job.again) { const bare = await open({ ...base, pics, bare: true, late: 1 }); if (!alive()) { bare.off(); return; } job.bare = bare; if (!job.warm) { this._up(job, bare); return; } }
         const map = d.map ? { meta: d.map.meta, pics: await Promise.all(d.map.pics.map((u) => image(u, BASE))) } : null;
         if (!alive()) return;
-        const film = await open({ gl, sw, sh, look: this.data.look, stops: d.stops, map, sheets, cell: (k) => art[k], pics: d.stops.map((s) => image(s.pic, PIC)), still: this.data.reduced, alive, wait: later, rest: () => later(0),
-          make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) });
-        if (!alive()) { film.off(); return; }
-        job.film = film;
-        this._draw(job);
-        this.setData({ ready: true, credit: !!map && map.pics.every(Boolean) }, () => { if (!alive()) return; if (!job.again) this._tell('up', film.end()); if ((this.data.data || {}).out) this._leave(job); this._go(job); });
-      } catch (e) { if (alive()) { console.warn(e); this._close(); this._tell('fail'); } }
+        const film = await open({ ...base, map, pics, late: job.warm ? LATE : 0, alive: () => alive() && (job.again || job.warm) });
+        if (!alive() || !(job.again || job.warm)) { film.off(); return; }
+        job.credit = !!map && map.pics.every(Boolean);
+        if (job.warm) { job.full = film; film.frame(0, 0); return; }
+        this._up(job, film);
+      } catch (e) { if (alive() && !job.film) { console.warn(e); job.bad = true; if (!job.warm) { this._close(); this._tell('fail'); } } }
+    },
+    // 点了收下：备到哪儿就从哪儿走，不等
+    _begin(job) {
+      job.warm = false;
+      const film = job.full || job.bare;
+      if (film) { this._up(job, film); return; }
+      const w = wx.getWindowInfo(); this._tell('up', { x: w.windowWidth / 2, y: w.windowHeight / 2 });
+      job.over = true;
+      const id = setTimeout(() => { if (this._job === job) { this._close(); this._tell('fail'); } }, PAGE); job.held.add(() => clearTimeout(id));
+    },
+    _up(job, film) {
+      const alive = () => this._job === job;
+      if (job.film || job.over) return;
+      job.film = film; if (film !== job.full && job.full) job.full.off(); if (film !== job.bare && job.bare) job.bare.off(); job.bare = job.full = null;
+      this._draw(job);
+      this.setData({ ready: true, credit: !!job.credit }, () => { if (!alive()) return; if (!job.again) this._tell('up', film.end()); if ((this.data.data || {}).out) this._leave(job); this._go(job); });
     },
     _draw(job) { if (job.out >= 0 && !this.data.reduced) job.film.gone(job.out, job.clk); else job.film.frame(Math.min(job.t, job.film.ms), job.clk); },
     _go(job) {
@@ -90,7 +111,7 @@ Component({
       this._job = null;
       this._stop(job);
       job.held.forEach((f) => f());
-      if (job.film) job.film.off();
+      [job.film, job.bare, job.full].forEach((f) => f && f.off());
       if (job.canvas) { job.canvas.width = 1; job.canvas.height = 1; }
       if (this._live) this.setData({ on: false, ready: false, gone: false });
     },

@@ -10,7 +10,7 @@ const { AFTER, methods } = require(X + '/pages/play/utils/play-order.js');
 /* ---------- 先后 ---------- */
 const run = { enabled: true, phase: 'DONE', stateVersion: 9, sessionId: 's', pet: 'peng', card: { serial: 'A', completedAt: '2026-12-24 10:00' }, start: { final: true }, mid: null, end: { final: true }, zero: [], echo: [], road: { over: true, now: 0 }, answers: [], deeds: [], items: [], ending: { lines: ['完'] }, say: {}, heals: {}, place: {} };
 const stage = (over) => { let s = { ...flow.create({ book: true }), run, seen: run, scene: 'ending', step: 'last', ...over }; const told = []; return { told, get s() { return s; }, go(e) { const r = flow.next(s, e); s = r.state; r.tell.forEach((m) => told.push(m.type)); return r.view; } }; };
-const page = (name) => ({ type: 'page', name }), map = (step) => ({ type: 'act', name: 'map', payload: { step } }), parts = (v) => v.parts.map((p) => p.name).join(' ');
+const page = (name) => ({ type: 'page', name }), map = (step) => ({ type: 'act', name: 'map', payload: { step } }), parts = (v) => v.parts.filter((p) => !p.data.warm).map((p) => p.name).join(' ');   // 先备着、看不见的那份不算
 
 test('结局 → 路线图 → 护照：页面缩进去再撤，地图等护照画出来才收拢', () => {
   const g = stage(); let v = g.go(page('memento')); assert.deepEqual(g.told, ['tale-done']);

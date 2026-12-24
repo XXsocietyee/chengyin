@@ -19,7 +19,7 @@ test('最后一掷 → 结局讲完 → 路线图 → 护照', async (t) => {
 })
 test('半路返回到故事最后，再点从头演，结局那一屏不带着上回缩小的样子', async (t) => {
   const w = await end(t, { body: geo }); hold(t); await w.tap('story-ending'); await w.until(() => w.scene === 'map', '路线图'); w.stage.c.kids['run-map'].triggerEvent('act', { type: 'map', payload: { step: 'up', x: 1, y: 1 } })
-  assert.equal(w.page._diceBack(), true); await w.until(() => w.scene === 'read', '返回'); assert.equal(w.stage.c.kids['run-map'], undefined); assert.equal(w.stage.c.data.leaf, ''); assert.equal(w.page.data.dice.veil, false); w.page._diceTail(); await w.until(() => w.scene === 'map', '再演一遍')
+  assert.equal(w.page._diceBack(), true); await w.until(() => w.scene === 'read', '返回'); assert.equal(w.stage.c.kids['run-map'].data.data.warm, true, '只剩先备着的那份'); assert.equal(w.stage.c.data.leaf, ''); assert.equal(w.page.data.dice.veil, false); w.page._diceTail(); await w.until(() => w.scene === 'map', '再演一遍')
 })
 test('这台手机画不出来：直接到护照', async (t) => { const w = await end(t, { body: geo }); await w.tap('story-ending'); await w.until(() => w.scene === 'passport', '护照'); assert.ok(w.log.includes('page map-done')) })
 test('没有一站带经纬度：不演路线图', async (t) => { const w = await end(t); await w.tap('story-ending'); await w.until(() => w.scene === 'passport', '护照'); assert.ok(!w.scenes().includes('map')) })
