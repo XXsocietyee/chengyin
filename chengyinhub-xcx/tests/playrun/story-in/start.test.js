@@ -5,6 +5,7 @@ const { open, clean, sleep } = require('./kit.js')
 const start = async (t, o) => { const w = await open(Object.assign({ sky: true }, o)); t.after(() => w.close()); await w.opening(); await w.ready(1); return w }
 /** 答对、继续、到站；中间一句不许问 */
 const through = async (w, n) => { const a = w.asked.length, s = w.sheets.length; await w.give('choice', true); await w.go(); await w.until(() => w.done.has(n), '第 ' + n + ' 站走完'); await sleep(60); assert.deepEqual(w.asked.slice(a), [], '答完又问了'); assert.equal(w.sheets.length, s, '答完又弹了换方式'); assert.equal(w.cards, 0) }
+const back = async (t, a, o) => { const b = await open(Object.assign({ sky: true, user: a.user, done: a.done, store: a.kept() }, o)); t.after(() => b.close()); b.srv.sessions = a.srv.sessions; await b.enter(); await b.until(() => b.scene === 'story' && b.paras().length, '进故事'); await sleep(60); return b }
 const again = async (t, a, o) => { const b = await open(Object.assign({ sky: true, user: a.user, done: a.done, store: a.kept() }, o)); t.after(() => b.close()); b.srv.sessions = a.srv.sessions; await b.enter(); await b.until(() => b.scene === 'story', '进故事'); await b.ready(1); return b }
 const no = (m) => !/开启定位/.test(m.title)      // 定位点「暂不开启」，桌面完成点「开始」
 
@@ -37,13 +38,13 @@ test('离起点太远：开题前就说，改在替代站开局的到达带着�
 })
 
 for (const [name, say] of [['开了定位', () => true], ['桌面完成', no]]) {
-  test('答到一半退出重进（' + name + '）：还是开题前问', async (t) => {
+  test('答到一半退出重进（' + name + '）：开了定位的还是开题前问；桌面完成一局只问一次', async (t) => {
     const a = await start(t, { say }); a.end(); await a.until(a.can, '题'); await a.give('choice', false); a.close()
-    const b = await again(t, a, { say }); await b.watch(() => b.end(), b.can, '题'); clean(assert, b); assert.ok(b.asked.length, '没问'); await through(b, 1)
+    const b = await again(t, a, { say }); await b.watch(() => b.end(), b.can, '题'); clean(assert, b); assert.equal(b.asked.length > 0, name === '开了定位', JSON.stringify(b.asked)); await through(b, 1)
   })
-  test('答对了、没点继续就退出重进（' + name + '）：先问，问完直接到站', async (t) => {
-    const a = await start(t, { say }); a.end(); await a.until(a.can, '题'); await a.give('choice', true); a.close(); let shown = false
-    const b = await again(t, a, { say: (m) => { shown = shown || !!b.kit.kit; return say(m) } }); b.end(); await b.until(() => b.done.has(1), '到站', 9000); assert.equal(shown, false, '题出来以后才问'); assert.equal(b.cards, 0)
+  test('答对了、没点继续就退出重进（' + name + '）：判对那一刻已经到站，不问，停在做完的样子', async (t) => {
+    const a = await start(t, { say }); a.end(); await a.until(a.can, '题'); await a.give('choice', true); await a.until(() => a.done.has(1), '判对就到站'); assert.equal(a.page.data.nodes[0].done, false, '读回复时进度先跳了'); a.close()
+    const b = await back(t, a, { say }); assert.equal(b.node(1).done, true); assert.deepEqual(b.asked, []); assert.equal(b.cards, 0); assert.equal(b.page.data.advancedPlay.show, false); assert.deepEqual(b.sent, [])
   })
   test('换了手机（' + name + '，本机什么都没存）：开题前问', async (t) => {
     const a = await start(t, { say }); a.end(); await a.until(a.can, '题'); a.close(); const b = await again(t, a, { say, store: {} }); await b.watch(() => b.end(), b.can, '题'); clean(assert, b); assert.equal(b.asked[0], '开启定位'); await through(b, 1)
@@ -56,9 +57,9 @@ for (const [name, say] of [['开了定位', () => true], ['桌面完成', no]]) 
     assert.equal(w.done.size, 0); off = false; w.page.openSheet(w.node(1)); await w.until(() => w.done.has(1), '到站'); assert.equal(w.asked.length, n, '又问了'); assert.equal(w.cards, 0); assert.equal(w.srv.sent.filter((s) => s[0] === 'action').length, 1); assert.deepEqual(w.sent[1], w.sent[0])
   })
 }
-test('到达没送到就退出，重进：桌面完成不用再选一遍', async (t) => {
-  const a = await start(t, { say: no, lost: () => true }); a.end(); await a.until(a.can, '题'); await a.give('choice', true); await a.go(); await a.until(() => a.sent.length, '到达发出'); a.close()
-  const b = await again(t, a, { say: no }); b.end(); await b.until(() => b.done.has(1), '到站', 9000); assert.deepEqual(b.asked, []); assert.equal(b.sent[0].startMode, 'DESK')
+test('到达没送到就退出，重进：桌面完成不用再选一遍，自己补上', async (t) => {
+  const a = await start(t, { say: no, lost: () => true }); a.end(); await a.until(a.can, '题'); await a.give('choice', true); await a.go(); await a.until(() => a.sent.length, '到达发出'); assert.equal(a.done.size, 0); a.close()
+  const b = await back(t, a, { say: no }); await b.until(() => b.done.has(1), '到站', 9000); assert.deepEqual(b.asked, []); assert.equal(b.sent[0].startMode, 'DESK'); assert.equal(b.cards, 0)
 })
 test('正问着定位切到后台，回来再答：答完接着开题', async (t) => {
   const w = await start(t, { say: () => 'wait' }), p = w.page; w.end(); await w.until(() => w.late, '问'); p.onHide(); await sleep(40); p.onShow(); await sleep(20); await w.watch(() => w.late.success({ confirm: true, cancel: false }), w.can, '题'); clean(assert, w); await through(w, 1)

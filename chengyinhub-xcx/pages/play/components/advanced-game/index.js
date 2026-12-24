@@ -198,6 +198,16 @@ Component({
       const no = (res) => { const cant = clientCapabilities.unsupportedNotice(res); return cant || res && res.httpStatus >= 400 && res.httpStatus < 500 ? { refused: safeUserMessage(res, cant || '高级玩法启动失败') } : { netFail: true }; };
       return p.promise.then(res => (isOk(res) ? {} : no(res)), no);
     },
+    /** 重进时问一句:这一站在服务器上做到哪了。只给开过的站用(开局幂等,不会重新起表);上次交的还没确认过的,只读原来那一局。问不到 = null */
+    peek(node) {
+      const s = this.sessionRequestContext();
+      let old = null;
+      try { old = wx.getStorageSync('advanced-original:' + [s.memberId, s.topicId, s.activityId, String(node.nodeId)].join(':')); } catch (_) { return Promise.resolve(null); }
+      const sessionId = old && old.state && old.state.sessionId;
+      return (sessionId ? this.request('/api/play/advanced/state', 'GET', { sessionId })
+        : this.request('/api/play/advanced/start', 'POST', Object.assign({ activityId: integer(this.data.activityId || 0), topicId: integer(this.data.topicId || 0), nodeId: integer(node.nodeId || 0) }, clientCapabilities.declaration())))
+        .then(res => (isOk(res) ? res.data : null), () => null);
+    },
     /** 取走本站的预发结果(只用一次):只接成功的回包;失败 / 过期 / 不是这一站 = null,start() 照原样自己请求(含原来的一次安静重试)。 */
     takePrefetch(node) {
       const current = this._prefetch;

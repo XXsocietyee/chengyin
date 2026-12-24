@@ -50,8 +50,10 @@ async function open(o) {
   const set = page.setData; let deep = 0, again = false
   page.setData = (p, cb) => { if (p.r5Verdict && p.r5Verdict.show) w.verdicts.push(p.r5Verdict); set(p, cb); again = true; if (deep) return; deep = 1; let n = 0; while (again && n++ < 50) { again = false; w.game.sync(); draw() } deep = 0 }
   // 到站：服务器收下，回执照现有的样子交给页面
-  page.arrive = (nodeId) => { const n = Number(nodeId) - 9000; w.arrived = (w.arrived || []).concat(n); if (o.dice) w.call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: [].concat(o.kinds[(n - 1) % o.kinds.length])[0] }); w.done.add(n)
-    const st = (i) => (w.done.has(i) ? 'COMPLETED' : 'PLAYABLE'), next = [1, 2, 3, 4, 5, 6, 7, 8].find((i) => !w.done.has(i)); setImmediate(() => page.onComplete(nodeId, { nodeId, done: w.done.size, firstTime: true, completionMode: 'SOLVED', routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: page._routeState.sessionId, version: w.done.size + 1, currentNodeId: next ? 9000 + next : null, recommendedNodeId: next ? 9000 + next : null, nodeStates: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((i) => [9000 + i, st(i)])), thoughts: [], opening: null } })) }
+  w.receive = (nodeId) => { const n = Number(nodeId) - 9000; w.arrived = (w.arrived || []).concat(n); if (o.dice) w.call('GET', '/dev/stop', { topicId: o.topic, stop: n, kind: [].concat(o.kinds[(n - 1) % o.kinds.length])[0] }); w.done.add(n)
+    const st = (i) => (w.done.has(i) ? 'COMPLETED' : 'PLAYABLE'), next = [1, 2, 3, 4, 5, 6, 7, 8].find((i) => !w.done.has(i)); return { nodeId, done: w.done.size, firstTime: true, completionMode: 'SOLVED', routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: page._routeState.sessionId, version: w.done.size + 1, currentNodeId: next ? 9000 + next : null, recommendedNodeId: next ? 9000 + next : null, nodeStates: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((i) => [9000 + i, st(i)])), thoughts: [], opening: null } } }
+  // 和 index.js 的 arrive 一样：判对那一刻先交的，回话交给页面收着，点了「继续」才办
+  page.arrive = (nodeId) => { const back = w.receive(nodeId); setImmediate(() => Promise.resolve(page._quizSent === String(nodeId) ? page._quizTook({ code: 200, data: back }) : { code: 200 }).then((r) => { if (r.code === 200) page.onComplete(nodeId, back) })) }
   Object.defineProperties(w, Object.getOwnPropertyDescriptors({
     /** 正开着的那个外壳：页面根上的，或者总控里的 */
     get shell() { return shell.c && shell.c.live && shell.c.data.on ? shell.c : w.stage.c && w.stage.c.kids['q-shell'] || null }, get root() { return shell.c },
