@@ -1,5 +1,7 @@
 // 掷骰一局的请求。路径、字段、错误码都在 contract.js。点数、输赢、三项数值只认服务器。
-// createRunApi({ send, topicId, activityId, sessionId, onRun, slow })
+// createRunApi({ send, topicId, activityId, sessionId, onRun, slow, hold })
+//   hold：掷、再掷、认了这几步等多久（毫秒）。这段时间里断了网也不交还，隔 2、4、8 秒重读：掷了就是那一份，确实没掷就原样补发。
+//   不给就和别的动作一样等 slow
 //   send(url, method, data) → Promise<回应体>，用故事页现有的 req（登录、重登、超时都在它里面）
 // 每个动作回：
 //   { ok: true, run }
@@ -12,6 +14,11 @@
 //   没做成的，掷骰等玩家再扔，别的用原来那份参数补交。
 const { STATE, ACTIONS, verdict, isStale } = require('./contract.js');
 
+const DICE = ['start', 'roll', 'reroll', 'accept'];
+const AGAIN = [2000, 4000, 8000];
+const CLEAR = ['login', 'update', 'off', 'refused']; // 服务器明说的，等也没用
+const nap = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
 // 请求函数用 reject 交回应体时也认
 function bodyOf(err) {
   if (err && err.errorCode) return err;
@@ -19,7 +26,7 @@ function bodyOf(err) {
   return null;
 }
 
-function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000 }) {
+function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000, hold = 0 }) {
   let run = null;
   let session = sessionId || '';
   let left = null; // 还没有下文的那一步 { name, params }
@@ -91,11 +98,45 @@ function createRunApi({ send, topicId, activityId, sessionId, onRun, slow = 8000
     return Promise.race([job, late]).finally(() => clearTimeout(timer));
   };
 
+  const long = (step) => hold > 0 && DICE.includes(step.name);
+
+  // 长等的那几步。step 从头到尾是同一份，补发多少次服务器都认成一次
+  const stay = async (step) => {
+    let over = false;
+    let why = 'slow';
+    let timer;
+    // 一秒一秒数：切到后台时停住的那段不算
+    const late = new Promise((resolve) => {
+      const tick = (rest) => { timer = setTimeout(() => (rest > 1000 ? tick(rest - 1000) : resolve({ ok: false, why, run })), Math.min(rest, 1000)); };
+      tick(hold);
+    });
+    const work = async () => {
+      let r = await post(step);
+      for (let i = 0; !r.ok && r.why === 'net'; i += 1) {
+        why = 'net';
+        await nap(AGAIN[Math.min(i, AGAIN.length - 1)]);
+        if (over || dead) return r;
+        let now = null;
+        try {
+          now = await read();
+        } catch (e) {
+          const v = verdict(bodyOf(e) || e);
+          if (CLEAR.includes(v)) return { ok: false, why: v, run, msg: e.msg };
+        }
+        if (over || dead) return r;
+        if (now && !now.enabled) return { ok: false, why: 'off', run: now };
+        if (now) r = landed(now, step) ? { ok: true, run: now } : await post(step);
+      }
+      return r;
+    };
+    return Promise.race([work(), late]).finally(() => { over = true; clearTimeout(timer); });
+  };
+
   const go = (step) => {
     const key = step.name + JSON.stringify(step.params);
     if (flying.has(key)) return flying.get(key); // 连点只发一次
     left = step;
-    const job = limit(post(step))
+    const job = (long(step) ? stay(step) : limit(post(step)))
       .then((r) => {
         if (left === step && (r.ok || (r.why !== 'slow' && r.why !== 'net'))) left = null;
         return r;

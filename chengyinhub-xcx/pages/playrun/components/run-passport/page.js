@@ -3,7 +3,7 @@
 const SANS = '"CyHei","PingFang SC","Noto Sans SC",sans-serif';
 const TONE = require('../../skins/passport.js');
 const mini = require('../../core/die-mini.js');
-const { SEAL } = require('./kit.js');
+const { SEAL, random, seedOf } = require('./kit.js');
 const L = 0.045, FULL = 0.91, SMALL = 0.028; // 都是页宽的倍数：左边留多少、一行多长、最小的字
 
 // 放不下就缩小，不折行
@@ -37,35 +37,44 @@ function block(ctx, s, b, least, most, weight, mid) {
   return list.length * f * 1.35;
 }
 const ring = (ctx, x, y, r, width) => { ctx.lineWidth = width; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); };
-// 一站的章：两道圈，里头站名、日期，歪一点
-function mark(ctx, s, trip, x, y, r) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.16); ctx.globalAlpha = 0.8;
+// 一站的章：两道圈，歪一点。旁边写了站名的，里头是时刻、日期、路线名；自己站着的（small）才写站名
+function mark(ctx, s, trip, x, y, r, small) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.16); ctx.globalAlpha = 0.8; ctx.strokeStyle = ctx.fillStyle = TONE.text;
   ring(ctx, 0, 0, r, r * 0.07); ring(ctx, 0, 0, r * 0.86, r * 0.025);
-  block(ctx, s.name || trip.route, { x: -r * 0.66, y: -r * 0.52, w: r * 1.32, h: r * 0.72 }, r * 0.17, r * 0.34, 800, true);
-  ctx.textAlign = 'center'; line(ctx, trip.date.slice(5), 0, r * 0.45, r * 0.28, r * 1.2, 600);
+  const date = trip.date.slice(5);
+  if (small) block(ctx, s.name || trip.route, { x: -r * 0.66, y: -r * 0.55, w: r * 1.32, h: r * 0.8 }, r * 0.17, r * 0.36, 800, true);
+  else { ctx.textAlign = 'center'; line(ctx, s.time || date, 0, -r * 0.12, r * 0.5, r * 1.4, 800); if (!s.time) { line(ctx, trip.route, 0, r * 0.4, r * 0.24, r * 1.2, 600); ctx.restore(); return; } }
+  ctx.textAlign = 'center'; line(ctx, date, 0, r * 0.45, r * 0.28, r * 1.2, 600);
   ctx.restore();
 }
-// 没有图的地方：一格浅底，里头是站名
-function frame(ctx, s, b, w) {
+// 没有图的地方：拿站名和第几站算一片花纹，当中是第几站的大数字。每一站都不一样
+function frame(ctx, s, b, w, trip) {
   if (s.image) { shot(ctx, s.image, b.x, b.y, b.w, b.h); return; }
-  ctx.globalAlpha = 0.35; ctx.strokeStyle = TONE.text; ctx.lineWidth = w * 0.003; ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.globalAlpha = 1;
-  block(ctx, s.name, { x: b.x + b.w * 0.1, y: b.y, w: b.w * 0.8, h: b.h }, w * SMALL, w * 0.09, 800, true);
+  const n = trip.stops.findIndex((q) => q.name === s.name) + 1, R = random(seedOf(s.name + n)), k = 3 + Math.floor(R() * 6), z = 0.12 + R() * 0.2, turn = R() * 6.28, cx = b.x + b.w * (0.3 + R() * 0.4), cy = b.y + b.h * (0.3 + R() * 0.4), far = Math.hypot(b.w, b.h);
+  ctx.save(); ctx.beginPath(); ctx.rect(b.x, b.y, b.w, b.h); ctx.clip(); ctx.strokeStyle = ctx.fillStyle = TONE.text; ctx.lineWidth = w * 0.0022; ctx.globalAlpha = 0.28;
+  for (let r = w * 0.03; r < far; r += w * 0.017) { ctx.beginPath(); for (let i = 0; i <= 96; i += 1) { const t = i / 96 * Math.PI * 2, q = r * (1 + z * Math.sin(k * t + turn + r / w * 3)); ctx[i ? 'lineTo' : 'moveTo'](cx + Math.cos(t) * q, cy + Math.sin(t) * q); } ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.strokeRect(b.x, b.y, b.w, b.h); ctx.restore();
+  const f = Math.min(b.h * 0.62, b.w * 0.5); ctx.textAlign = 'center'; line(ctx, String(n || 1), b.x + b.w / 2, b.y + b.h / 2, f, b.w * 0.8, 900); ctx.textAlign = 'left';
+}
+// 一样东西都没有、图也没有：这一路的章缩小，错开着盖满一面
+function marks(ctx, w, h, trip) {
+  const S = trip.stops.length ? trip.stops : [{ name: trip.route }], n = S.length, c = Math.min(n, n <= 3 ? n : Math.ceil(Math.sqrt(n * 1.7))), r = Math.ceil(n / c), a = w * FULL / c, b = h * 0.9 / r, R = random(seedOf(trip.serial)), z = Math.min(a, b) * 0.44;
+  S.forEach((s, i) => { const j = Math.floor(i / c), m = j === r - 1 ? n - j * c : c, free = Math.max(0, a / 2 - z), hop = Math.max(0, b / 2 - z); mark(ctx, s, trip, w / 2 + ((i % c) - (m - 1) / 2) * a + (R() - 0.5) * 1.4 * free, h * 0.05 + (j + 0.5) * b + (R() - 0.5) * 1.4 * hop, z, true); });
 }
 function stop(ctx, w, h, { trip, page, top }) {
   const [s, t] = page.stops;
-  if (page.wide && top) { frame(ctx, s, s.image ? { x: 0, y: 0, w, h } : { x: w * L, y: h * 0.1, w: w * FULL, h: h * 0.8 }, w); return; }
+  if (page.wide && top) { frame(ctx, s, s.image ? { x: 0, y: 0, w, h } : { x: w * L, y: h * 0.1, w: w * FULL, h: h * 0.8 }, w, trip); return; }
   if (page.wide) {
     const n = block(ctx, s.name, { x: w * L, y: h * 0.24, w: w * 0.44, h: h * 0.36 }, w * 0.04, w * 0.073, 800);
-    line(ctx, s.time, w * L, h * 0.24 + n + h * 0.1, w * 0.04, w * 0.44, 500); mark(ctx, s, trip, w * SEAL.x, h * SEAL.y, w * SEAL.r * 0.9); return;
+    line(ctx, trip.date, w * L, h * 0.24 + n + h * 0.1, w * 0.04, w * 0.44, 500); mark(ctx, s, trip, w * SEAL.x, h * SEAL.y, w * SEAL.r * 0.9); return;
   }
   if (!t) {
-    frame(ctx, s, { x: w * L, y: h * 0.1, w: w * 0.52, h: h * 0.8 }, w); const n = block(ctx, s.name, { x: w * 0.6, y: h * 0.11, w: w * 0.355, h: h * 0.26 }, w * 0.034, w * 0.058, 800);
-    line(ctx, s.time, w * 0.6, h * 0.11 + n + h * 0.06, w * 0.034, w * 0.355, 500); mark(ctx, s, trip, w * 0.785, h * 0.68, w * 0.125); return;
+    frame(ctx, s, { x: w * L, y: h * 0.1, w: w * 0.52, h: h * 0.8 }, w, trip); const n = block(ctx, s.name, { x: w * 0.6, y: h * 0.11, w: w * 0.355, h: h * 0.26 }, w * 0.034, w * 0.058, 800);
+    line(ctx, trip.date, w * 0.6, h * 0.11 + n + h * 0.06, w * 0.034, w * 0.355, 500); mark(ctx, s, trip, w * 0.785, h * 0.68, w * 0.125); return;
   }
   [s, t].forEach((q, i) => {
-    const x = w * (L + i * 0.465), a = w * 0.445; frame(ctx, q, { x, y: h * 0.1, w: a, h: h * 0.5 }, w);
-    const n = block(ctx, q.name, { x, y: h * 0.64, w: a - w * 0.17, h: h * 0.17 }, w * 0.03, w * 0.044, 800);
-    line(ctx, q.time, x, h * 0.64 + n + h * 0.045, w * 0.03, a - w * 0.17, 500); mark(ctx, q, trip, x + a - w * 0.076, h * 0.775, w * 0.072);
+    const x = w * (L + i * 0.465), a = w * 0.445; frame(ctx, q, { x, y: h * 0.1, w: a, h: h * 0.5 }, w, trip);
+    block(ctx, q.name, { x, y: h * 0.66, w: a - w * 0.17, h: h * 0.24 }, w * 0.03, w * 0.048, 800); mark(ctx, q, trip, x + a - w * 0.076, h * 0.775, w * 0.072);
   });
 }
 // 走过的那条线：站名一格一格来回排，点连成一条，最后一点连到最后一站的图上
@@ -121,8 +130,8 @@ function paint(ctx, { w, h }, face, seal, photos, dice) {
   ctx.fillStyle = TONE.text;
   if (kind === 'stop') { stop(ctx, w, h, face); return; }
   if (kind === 'items') {
-    const all = [...new Set(book.pages.flatMap((p) => [...p.up.stops, ...p.down.stops]))].concat({ name: trip.to || trip.from, image: book.line.image }).filter((s) => s.image);
-    if (book.items.length || all.length) grid(ctx, w, h, (book.items.length ? book.items : all).slice(0, 12)); else route(ctx, w, book.line, { x, y: h * 0.12, w: max, h: h * 0.78 });
+    const all = [...new Set(book.pages.flatMap((p) => [...p.up.stops, ...p.down.stops]))].concat({ name: trip.stops.length ? trip.stops[trip.stops.length - 1].name : '', image: book.line.image }).filter((s) => s.image);
+    if (book.items.length || all.length) grid(ctx, w, h, (book.items.length ? book.items : all).slice(0, 12)); else marks(ctx, w, h, trip);
     return;
   }
   if (kind === 'end') { end(ctx, w, h, face, dice); return; }

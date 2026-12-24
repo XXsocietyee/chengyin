@@ -72,8 +72,8 @@ function create(page, { note, done, away }) {
       if (dead) return
       if (wantBack && !landed) { home(); return }
       if (!landed && (ready() || now() - t0 > R.WAIT)) { late(); land() }
-      if (landed && shown(note.short ? RISE : 60)) { stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
-      setTimeout(look, 60)
+      if (landed && shown(note.short ? RISE : 0)) { stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
+      setTimeout(look, 16)
     }
     look()
   }
@@ -91,7 +91,8 @@ function create(page, { note, done, away }) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: !!kit.AA })
     if (!gl) throw new Error('enter 没有 WebGL')
     rest = R.createRest({ raf })
-    const base = { gl, w: W, h: H, dpr, make, rest: rest.rest, at: note.at, page: note.page, W, H }
+    const base = { gl, w: W, h: H, dpr, make, rest: rest.rest, at: note.at, page: note.page, keep: note.keep, W, H }
+    note.keep = null   // 票夹算好的那几串数，用完就放掉
     const o = Object.assign(base, await stuff(Object.assign({ style: note.look, kit, half: 'back', pal: note.pal, who: note.pet, canvas }, base)))
     if (dead) return
     o.buddy.live = o.buddy.now = live

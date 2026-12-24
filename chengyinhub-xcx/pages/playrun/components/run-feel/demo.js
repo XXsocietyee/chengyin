@@ -5,6 +5,8 @@ const scene = (event, at) => ({ at, mount(env) {
   const out = { row: no, icon: no, last: no, bye: no, hit: no, dim: no, feel: no, done: no, close: no, open: (b, cb) => { cv.style.left = b.x * k + 'px'; cv.style.top = b.y * k + 'px'; cv.style.width = b.w * k + 'px'; cv.style.height = b.h * k + 'px'; cv.width = b.w * k * 2; cv.height = b.h * k * 2; cb({ ctx: cv.getContext('2d'), px: k * 2 }); } };
   const p = makePlayer({ clock: env.clock, out, view: { H: env.H / k, right: 106, top: 63 }, skin: tone(env.look, env.pal), reduced: env.reduced }); p.set({ show: true }); p.push(event); return { free: () => p.free() };
 } });
+/* 真组件：顶上那颗心配数字。lose 扣到 n，gain 加到 n */
+const PAL = { paper: 'yellow' }, real = (event, steps, more) => ({ component: true, props: ({ look }) => ({ pal: PAL[look] || 'default', run: { caps: { hp: 5 } }, data: { event, ...more } }), steps });
 module.exports = {
   looks: ['stardust', 'paper', 'survival', 'cyber'], pals: ['default', 'red', 'yellow', 'blue', 'white'],
   states: {
@@ -22,5 +24,11 @@ module.exports = {
     同一件来两次: [{ event: ev('l1', 'lose', 'hp', 4, 3) }, { event: ev('l1', 'lose', 'hp', 4, 3) }]
   },
   /* 给 scripts/dice-shot 用：只有画布那一层，上面那排图标是普通视图，不在里面 */
-  scenes: { lose: scene(ev('s1', 'lose', 'hp', 3, 2), [350, 600, 900]), gain: scene(ev('s2', 'gain', 'luck', 2, 3), [200, 500]), nova: scene(ev('s3', 'nova'), [300]) }
+  scenes: {
+    HP平时: real(ev('h0', 'last', 'hp', 4, 4), [{ wait: 800 }, { shot: '平时' }]),
+    HP扣一点: real(ev('h1', 'lose', 'hp', 5, 4), [{ wait: 260 }, { shot: '数字在翻' }, { wait: 240 }, { shot: '扣一点中间' }, { wait: 700 }, { shot: '扣完' }]),
+    HP只剩1: real(ev('h2', 'last', 'hp', 1, 1), [{ wait: 620 + 150 }, { shot: '只剩1' }]),
+    HP加回来: real(ev('h3', 'gain', 'hp', 2, 3), [{ wait: 380 }, { shot: '加回来中间' }, { wait: 700 }, { shot: '加完' }]),
+    得幸运: real(ev('h4', 'gain', 'luck', 2, 3), [{ wait: 70 }, { shot: '平时' }, { wait: 240 }, { shot: '加一点中间' }, { wait: 800 }, { shot: '加完' }]),
+    nova: scene(ev('s3', 'nova'), [300]) }
 };

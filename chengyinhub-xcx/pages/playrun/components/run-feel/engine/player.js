@@ -1,6 +1,6 @@
 /* 排队和时间。一次只演一件，同一个 id 只演一次；拆掉以后不留定时器。
    clock = {now(), raf(fn), caf(id)}：core/clock.js 的，外面套了一层能停的（切后台）
-   out = {row(排 | null), icon({n, pop}), last(真假), bye(), hit(), dim(ms), feel(name), done(id), open(box, cb), close()}
+   out = {row(排 | null), icon({n, pop}), last(真假), bye(), hit(), feel(name), done(id), open(box, cb), close()}
    open 把画布准备好以后叫 cb({ctx, px})，拿不到就 cb(null)：那就直接到结果，数还是对的。画布从头到尾只有一块。 */
 const { plan, BYE, GAP, TYPES } = require('./plan.js');
 const PATIENCE = 400;   // 画布这么久还没好就不等了
@@ -18,7 +18,7 @@ function makePlayer({ clock, out, view, skin, reduced }) {
 
   const DO = {
     row(m) { stopRow(); row = { k: m.row.k, last: false }; out.row(m.row); },
-    icon(m) { out.icon(m); }, hit() { if (!o.reduced) out.hit(); }, dim(m) { if (!o.reduced) out.dim(m.ms); }, feel(m) { out.feel(m.name); }
+    icon(m) { out.icon(m); }, hit() { if (!o.reduced) out.hit(); }, feel(m) { out.feel(m.name); }
   };
   /* 把到点的事做掉。中途被拆、被收起就停 */
   function marks(j) { const M = j.p.marks; while (still(j) && j.i < M.length && M[j.i].at <= j.el) { const m = M[j.i++]; DO[m.do](m); } }
