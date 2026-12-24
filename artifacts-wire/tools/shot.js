@@ -12,6 +12,9 @@ const { buildPage } = require(path.join(X, 'scripts/dice-shot/page.js')), { SITE
     if (PET) await page.route(/pets5-/, (r) => { const f = path.join(PET, new URL(r.request().url()).pathname.split('/').slice(-3).join('-')); return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) }) : r.abort() })
     page.on('console', (m) => process.env.LOG && console.log(q.out, m.text().slice(0, 300)))
     await page.goto(SITE + '/page.html')
+    // 故事页在底下：q.under 垫压暗的那一张，和 story/backdrop.js 铺的位置一样
+    const P = require(path.join(X, 'pages/playrun/components/scene-pic/scene.js')), under = q.under && P.setOf(q.look, q.pal) && await P.story(q.look, q.pal || 'default')
+    if (under) await page.addStyleTag({ content: `#phone{background-image:url(${under}) !important;background-repeat:no-repeat !important;${P.cover(w, h, 0).split(";").map((c) => c + " !important").join(";")}}` })
     const S = q.scene || '开局', at = [].concat(q.at || 1800)
     try {
       await page.evaluate((o) => window.SHOT.open(o), { scene: S, look: q.look, pal: q.pal || 'default', pet: q.pet || 'peng', reduced: !!q.reduced, force: ['pet'], w, h })

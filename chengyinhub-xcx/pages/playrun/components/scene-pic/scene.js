@@ -21,7 +21,7 @@ const SETS = {
 const setOf = (look, pal) => { const s = SETS[lookOf(look)]; return s && s.pals[palOf(pal)] ? s : null; };
 const url = (look, pal, name) => `${NET}${lookOf(look)}-${palOf(pal)}-${name}-${SETS[lookOf(look)].pals[palOf(pal)][0].split(' ')[NAMES.concat('story').indexOf(name)]}.webp`;
 const hasStory = (look, pal) => { const s = setOf(look, pal); return !!s && s.pals[palOf(pal)][0].split(' ').length > 3; };
-const tiny = (look, pal) => `${BAG}${lookOf(look)}-${palOf(pal)}.jpg`, wet = look => `${BAG}${lookOf(look)}-wet.webp`;
+const tiny = (look, pal) => `${BAG}${lookOf(look)}-${palOf(pal)}.webp`, wet = look => `${BAG}${lookOf(look)}-wet.webp`;
 /** 图盖到屏上。mode：哪一种镜头（run-pet/space.js 的名字），地平线跟着它；也可以直接给地平线的 y。z 一个图像素几个页面像素，x、y 图的左上角，cx、hor 灭点 */
 function fit(W, H, mode) {
   const hor = typeof mode === 'number' ? mode : view(mode || 'duel', W, H).hor, k = Math.max(focal(H) / F0, (W + EDGE * 2) * S0 / W0, (hor + 10) * S0 / HZ, (H - hor + EDGE) * S0 / (H0 - HZ)), z = k / S0;
@@ -34,7 +34,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 function drift(set, i, f, eye) { const m = set.layers[i][2], e = eye || { dz: 0, dx: 0 }; return { k: 1 + m * clamp(e.dz / 1.2, 0, 1) / (f.H - f.hor), x: -m * clamp(e.dx / 4, -1, 1) }; }
 
 /** 先取着，不等。要进掷骰的那一套那一色 */
-function early(look, pal) { if (setOf(look, pal)) NAMES.concat(hasStory(look, pal) ? 'story' : []).forEach(n => store.get(url(look, pal, n))); }
+function early(look, pal) { look = String(look).toLowerCase(); if (setOf(look, pal)) NAMES.concat(hasStory(look, pal) ? 'story' : []).forEach(n => store.get(url(look, pal, n))); }
 /** 三层在手机里的地址；有一张没来就是 null */
 const layers = (look, pal) => Promise.all(NAMES.map(n => store.get(url(look, pal, n)))).then(a => (a.every(Boolean) ? a : null));
 /** 故事底头顶那一条、地平线那一片是什么颜色 */
