@@ -34,16 +34,6 @@ test('徽章：只给这一局拿到的；什么都没有就两格都不出', ()
   assert.deepEqual(gotOf(page({}), []), {});
 });
 
-test('路线卡图：画的时候出错就回空，不抛出来', async () => {
-  const p = page({ _routeCardReady: () => Promise.resolve(), _routeCardModel: () => ({}), _routeCardExtras: () => Promise.reject(new Error('断网')) });
-  assert.equal(await cardOf(p, {}, ''), '');
-  assert.equal(await cardOf(page({ _routeCardReady: () => Promise.resolve(), _routeCardModel() { throw new Error('没有卡'); } }), {}, ''), '', '结局不能被它带倒');
-});
-
-test('路线卡图：先等画法下到再要卡的内容；下不到就回空', async () => {
-  let ready = false; const seen = [];
-  const p = page({ _routeCardReady: () => new Promise((give) => setImmediate(() => { ready = true; give(); })), _routeCardModel() { seen.push(ready); return {}; } });
-  await cardOf(p, {}, '');
-  assert.deepEqual(seen, [true]);
-  assert.equal(await cardOf(page({ _routeCardReady: () => Promise.reject(new Error('断网')) }), {}, ''), '');
+test('路线卡图：取不到画法、画的时候出错都回空，不抛出来', async () => {
+  assert.equal(await cardOf(page()), '', '结局不能被它带倒');
 });

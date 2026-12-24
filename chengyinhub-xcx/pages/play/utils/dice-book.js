@@ -42,33 +42,18 @@ const load = (cv, src) => new Promise((give) => {
 })
 const local = (url) => (/^https?:/i.test(url || '') ? new Promise((give) => wx.getImageInfo({ src: url, success: (i) => give(i.path), fail: () => give('') })) : Promise.resolve(url || ''))
 
-/** 路线卡上半截：这一局走过的路，和大地图、分完点那张同一份画法。画不成就留底色 */
-const TOP = 50, LOW = 250   // 上下让开卡上的字
-function ground(page, card, road) {
-  const dice = page.data.dice, far = page._flyUnder && page._flyUnder().far || {}, w = card.W / 2, h = card.H / 2
-  if (!road.length) return Promise.resolve(null)
-  return require.async('../../playkit/utils/route-still.js').then((still) => {
+/** 护照里那张路线卡：只有地图、路线和站，和大地图、分完点那张同一份画法。离屏画好回本机路径；画不成回空，那一页就不出 */
+const CARD = { w: 360, h: 400, pad: { top: 34, bottom: 34 } }
+function cardOf(page) {
+  const late = new Promise((give) => setTimeout(() => give(''), LONG)), { w, h, pad } = CARD
+  const paint = Promise.resolve().then(() => require.async('../../playkit/utils/route-still.js')).then((still) => {
+    const { dice, nodes } = page.data, road = (nodes || []).filter((n) => !n.skipped), far = page._flyUnder().far || {}
+    if (!road.length) return ''
     const dpr = stillScale(w, h), cv = wx.createOffscreenCanvas({ type: '2d', width: Math.round(w * dpr), height: Math.round(h * dpr) })
     return local(far.src || far.tiny).then((p) => load(cv, p)).then((bg) => {
-      still.drawRoute(cv.getContext('2d'), { w, h, dpr, look: dice.look, pal: dice.pal, stops: road.map((n) => ({ name: String(n.name || ''), state: n.done ? 'done' : 'todo' })), bg, pad: { top: TOP, bottom: LOW } })
-      return cv
-    })
-  }).catch(() => null)
-}
-
-/** 原来分享的那张路线卡，离屏画好回本机路径；画不成回空 */
-function cardOf(page, sum, quote) {
-  const late = new Promise((give) => setTimeout(() => give(''), LONG))
-  const paint = Promise.resolve().then(() => page._routeCardReady()).then(() => { const model = page._routeCardModel(''); return Promise.all([model, require.async('../../playkit/utils/route-card.js'), page._routeCardExtras(model), local(model.medalImg)]) }).then(([model, card, [code, city], medal]) => {
-    const road = (page.data.nodes || []).filter((n) => !n.skipped)
-    const full = Object.assign({}, model, { city: card.cardModel({ city }).city }, sum.km ? { big: String(sum.km) } : null, sum.minutes ? { time: sum.minutes + ' 分钟' } : null, quote && !model.quote ? { quote } : null)
-    const cv = wx.createOffscreenCanvas({ type: '2d', width: card.W * 2, height: card.H * 2 }), g = cv.getContext('2d')
-    g.scale(2, 2)
-    return Promise.all([local(code).then((p) => load(cv, p)), load(cv, medal), ground(page, card, road)]).then(([qr, badge, map]) => {
-      card.drawCard(g, full, 1, qr, map, badge)
-      if (map) map.width = map.height = 0
+      still.drawRoute(cv.getContext('2d'), { w, h, dpr, look: dice.look, pal: dice.pal, stops: road.map((n) => ({ name: String(n.name || ''), state: n.done ? 'done' : 'todo' })), bg, pad })
       return new Promise((give) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.92, success: (r) => give(r.tempFilePath), fail: () => give('') }))
-    })
+    }).then((url) => { cv.width = cv.height = 0; return url })
   }).catch(() => '')
   return Promise.race([paint, late])
 }

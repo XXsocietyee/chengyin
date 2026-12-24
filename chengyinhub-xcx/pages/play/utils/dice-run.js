@@ -25,7 +25,6 @@ const STAGE = 'page'
 const WAIT = 20000   // 骰子最多等这么久。分包还没来：问要不要再试；来了却没连上：换按钮版
 const BOOT = 8000    // 分包来得晚，也留够这么久给它开局
 const HOME_WAIT = 3000   // 回票夹叫了这么久页面还在，当没换成
-const REPORT_WAIT = 2500   // 战报等多久
 const HOME_TRY = [1000, 2000, 4000]   // 没换成、票夹的分包没取到，隔这么久自己再试
 const RETRY = 1000   // 取失败了，隔这么久自己再取一次
 const OFF = { on: false }   // 开着时 row：返回和标题那一行比胶囊的中线低 4 像素（网页 .tophd；题壳那一行在 q-shell/layout.js ROW）
@@ -337,14 +336,14 @@ function methods(req, tools) {
     this._bookFor = run.sessionId; this._bookRows = null; this._bookCard = null; this._bookMore = null
     const mine = () => !this._playDisposed && this._bookFor === run.sessionId
     req('/api/play/journey/backpack', 'GET', this._scope(), undefined, true).then((r) => { if (mine() && Number(r.code) === 200 && r.data) { this._bookRows = r.data.nodes; this._diceBook() } }, () => {})
-    const query = finishResult.reportQuery(this.data.activityId, this.data.topicId, run.sessionId), told = query ? req('/api/play/player-journey/report', 'GET', query, undefined, true).then((r) => {
+    const query = finishResult.reportQuery(this.data.activityId, this.data.topicId, run.sessionId)
+    if (query) req('/api/play/player-journey/report', 'GET', query, undefined, true).then((r) => {
       const report = finishResult.readReport(r), { elapsedSeconds } = finishResult.reportTiming(report) || {}
       if (!mine() || !report) return
       if (elapsedSeconds > 0) { this._reportElapsed = elapsedSeconds; this._reportElapsedKey = this._finishKey() }
       this._bookMore = report.book || null; this._diceBook()
-    }).catch(() => {}) : Promise.resolve()
-    // 路线卡上也有用时：等战报，等不到就照手机上算的画
-    Promise.race([told, new Promise((f) => setTimeout(f, REPORT_WAIT))]).then(() => mine() && book.cardOf(this, book.sumOf(this, run), play.ending)).then((url) => { if (mine() && url) { this._bookCard = { url, title: play.topicName }; this._diceBook() } })
+    }).catch(() => {})
+    book.cardOf(this).then((url) => { if (mine() && url) { this._bookCard = { url, title: play.topicName }; this._diceBook() } })
   },
   /** 票夹的分包先下着，护照一出来就叫：没下完就换页，微信会盖灰罩、露出故事页。没取到隔 1、2、4 秒自己再取，还不行护照上写「再试一次」。→ Promise<到了没有> */
   _diceRoad() {
