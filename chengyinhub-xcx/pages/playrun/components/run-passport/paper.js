@@ -10,7 +10,8 @@ const { slot, lifter } = require('./ticket.js');
 const { FS, FIELD } = require('./paper-gl.js');
 const P = require('./paper-paint.js');
 const { paintLine } = require('./paper-stop.js');
-const { pack, saying } = require('./paper-bag.js');
+const { album } = require('./paper-seal.js');
+const { pack, saying, sign } = require('./paper-bag.js');
 const { draw: seal } = require('./stamp.js');
 const { MAX_SIDE } = require('../../core/canvas.js');
 const tone = require('../../skins/passport-paper.js');
@@ -24,7 +25,7 @@ async function paint(E, B, o) {
   const lines = await pair((x) => { x.strokeStyle = P.waveInk(x, W, H); P.waves(x, W, H, S, random(seed + 7)); }, '底线');
   const art = await pair((x, up) => { if (!up) P.bloom(x, W, H, S); P.marks(x, W, H, P.busy(W, H)); }, '扭索和图标'), bag = await pack(B, o, trip.dice.length);
   const ink = layer(0, (x) => P.letters(x, W, H, trip, S)), ring = layer(0, (x) => P.ghost(x, W, H)); lap('字'); await rest();
-  const z = SEAL.r * 2 * W / .96, mark = async (color) => { const s = make(z * k, z * k); await seal(s, { stop: trip.to || trip.from, date: trip.date, route: trip.route, ink: color, seed }, rest); return s; }, stamp = E.tex(await mark(tone.ink)); lap('印'); await rest();
+  const z = SEAL.r * 2 * W / .96, mark = async (color) => { const s = make(z * k, z * k); await seal(s, { stop: ((trip.stops || []).slice(-1)[0] || {}).time || '', date: trip.date, route: trip.route, ink: color, seed }, rest); return s; }, stamp = E.tex(await mark(tone.ink)); lap('印'); await rest();
   // 一页纸：底线、花、图标正片叠底，再盖印，再是字
   const sheet = (prints, run) => E.into(E.blank(w, h), w, h, (R) => { E.quad(base, R, [0, 0, w, h]); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); prints.forEach((L) => L.forEach((t, i) => E.quad(t, R, half(i)))); E.over(); if (run) run(R); });
   // 没盖印的那一小块另存一份，盖下去才换成盖好的
@@ -32,16 +33,16 @@ async function paint(E, B, o) {
   E.sheet = sheet([lines, art], (R) => { E.patch = E.blank(1, 1); E.bind(0, E.patch); g.copyTexImage2D(g.TEXTURE_2D, 0, g.RGBA, a, b, m, l, 0); E.quad(stamp, R, [(SEAL.x * W - z / 2) * k, (H + SEAL.y * H - z / 2) * k, z * k, z * k]); E.quad(ink, R, half(1)); });
   E.into(E.patch, m, l, (R) => { E.over(); [ring, ink].forEach((t) => E.quad(t, R, [-a, h / 2 - b, w, h / 2])); });
   /* 只有底线的纸：前面各站垫它，清点那一页也从它起 */
-  E.plain = sheet([lines]); E.w = w; E.h = h; [base, stamp, ink, ring, ...lines, ...art].forEach(E.drop); lap('两张纸'); await rest();
-  /* 走过的那条线：没有照片印在盖章那一页的上半；清点上半页一样都没有也印它；往后翻的那几张空档也是它 */
-  const road = async (q) => { const c = make(W * kk * q, H * kk * q), x = c.getContext('2d'); x.scale(c.width / W, c.height / H); await paintLine(x, { x: W * .05, y: H * .09, w: W * .90, h: H * .84 }, line, { seed, date: trip.date, route: trip.route, make, rest, W }); lap('走过的线'); return E.tex(c); };
-  const walk = await road(photos.length && !bag.bare.up ? .5 : 1), onto = (t, R, i) => { E.over(); E.quad(walk, R, half(i)); g.disable(g.BLEND); return t; }, copy = (n, m, run) => E.into(E.blank(n, m), n, m, (R) => { E.quad(E.plain, R, [0, 0, n, m]); E.over(); run(R, n, m); g.disable(g.BLEND); });
-  if (!photos.length) E.into(E.sheet, w, h, (R) => onto(0, R, 0));
-  E.mid = copy(w >> 1, h >> 1, (R, n, m) => [0, m / 2].forEach((y) => E.quad(walk, R, [0, y, n, m / 2])));
-  const words = await pair((x, up) => { if (up) { if (!bag.bare.up) P.marks(x, W, H); return; } P.marks(x, W, H, bag.said ? (a, y) => y > H * (bag.said[1] - .03) && y < H * (bag.said[1] + bag.said[3] + .04) : null); if (bag.said) saying(x, W, H, bag.said, o.said); }, '清点的纸');
+  E.lined = sheet([lines]); E.w = w; E.h = h; [base, stamp, ink, ring, ...lines, ...art].forEach(E.drop); lap('两张纸'); await rest();
+  /* 走过的那条线一本只印一次：没有照片，印在盖章那一页的上半。这一路的章缩小盖满一面：往后翻的那几张用它；清点上半页一样都没有也是它 */
+  const opt = { seed, date: trip.date, route: trip.route, make, rest: async () => { lap('线和章'); await rest(); }, W }, half1 = async (q, run) => { const c = make(W * kk * q, H * kk * q), x = c.getContext('2d'); x.scale(c.width / W, c.height / H); await run(x, { ...opt, k: c.width / W }); return E.tex(c); };
+  if (!photos.length) { const t = await half1(1, (x, q) => paintLine(x, { x: W * .05, y: H * .09, w: W * .90, h: H * .84 }, line, q)); E.into(E.sheet, w, h, (R) => { E.over(); E.quad(t, R, half(0)); g.disable(g.BLEND); }); E.drop(t); }
+  const past = await half1(bag.bare.up ? 1 : .34, (x, q) => album(x, W, H, line.names.slice(0, 20), q)), copy = (n, m, run) => E.into(E.blank(n, m), n, m, (R) => { E.quad(E.lined, R, [0, 0, n, m]); E.over(); run(R, n, m); g.disable(g.BLEND); });
+  E.mid = copy(w >> 1, h >> 1, (R, n, m) => [0, m / 2].forEach((y) => E.quad(past, R, [0, y, n, m / 2])));
+  const words = await pair((x, up) => { if (up) { if (!bag.bare.up) P.marks(x, W, H); return; } P.marks(x, W, H, (bag.said || bag.sign) ? (a, y) => y > H * ((bag.said || bag.sign)[1] - .03) && y < H * .96 : null); if (bag.said) saying(x, W, H, bag.said, o.said); }, '清点的纸'); if (bag.sign) words.push(await half1(1, (x, q) => sign(x, W, H, bag.sign, trip.date, trip.route, q)));
   if (bag.bare.down) { const f = await mark(tone.ink), c = make(W * kk, H * kk), x = c.getContext('2d'); x.scale(kk, kk); P.rose(x, { x: W / 2, y: H / 2, r0: W * .21, R: W * .285 }, S); x.drawImage(f, W / 2 - z * .45, H / 2 - z * .45, z * .9, z * .9); f.width = f.height = 1; words.push(E.tex(c)); await rest(); }
-  E.clean = copy(w, h, (R) => { words.forEach((t, i) => E.quad(t, R, half(Math.min(i, 1)))); if (bag.bare.up) E.quad(walk, R, half(0)); }); [walk, ...words].forEach(E.drop); lap('清点的纸'); await rest();
-  B.bag = bag; E.front_ = V.leaves(E, { ...B, trip }, o); await E.front_.rough();
+  E.clean = copy(w, h, (R) => { words.forEach((t, i) => E.quad(t, R, half(Math.min(i, 1)))); if (bag.bare.up) E.quad(past, R, half(0)); }); [past, ...words].forEach(E.drop); lap('清点的纸'); await rest();
+  B.bag = bag; E.stops = V.leaves(E, { ...B, trip }, o); await E.stops.rough();
   /* 光扫过去时会亮起彩色的线：扭索和底线；绿色那层是印，刚盖上去的墨是湿的，光要认得出哪儿有墨 */
   { const f = Math.min(k * .75, MAX_SIDE / (H * 2)), c = make(W * f, H * 2 * f), x = c.getContext('2d'); x.fillStyle = tone.solid; x.fillRect(0, 0, c.width, c.height); x.setTransform(f, 0, 0, f, 0, H * f); x.strokeStyle = tone.foilLine; P.waves(x, W, H, S, random(seed + 7)); x.getImageData(0, 0, 1, 1); lap('闪线'); await rest(); P.rose(x, P.flower(W, H), S, tone.foilRose); x.globalCompositeOperation = 'lighter'; lap('闪线'); await rest(); const s = await mark(tone.foilSeal); x.drawImage(s, SEAL.x * W - z / 2, SEAL.y * H - z / 2, z, z); s.width = s.height = 1; E.fo = E.tex(c); } lap('闪线'); await rest();
   E.front = E.tex(await P.cover(make, W, H, rim, Math.min(k, MAX_SIDE / (W + rim * 2)), S, trip.date.slice(0, 4), random(seed + 3), async () => { lap('封面'); await rest(); })); lap('封面'); await rest();
@@ -75,6 +76,7 @@ const THRIFT = { slow: 24, run: 8, most: 3 };
 
 const when = (s) => { const u = s / END, c = 955 / END; return Math.round(PASS.rest[0] + (u - c) / (1 - c) * (PASS.rest[1] - PASS.rest[0])); };
 const land = (L) => L.map(([a, d]) => [Math.round(a + d * .92), 'tick']);
+const NONE = new Float32Array(8);
 const X0 = { fs: FS, tone, SH: tone.shell, PG: tone.block, shade: tone.shade, shadeStops: tone.shadeStops, REST, paint, press, tool: P.stamper, stub: P.perforated, calm: Infinity, cues: [[PASS.cover[1], 'snap'], [when(DROP[0] + 225), 'tick'], [when(DROP[1] + 225), 'tick']] };
 
 // 同一个 t 和钟，画出来就一模一样。钟等玩家按的时候也接着走，绒布上的光才不停。票在 ticket.js，没给就只剩黑底
@@ -99,12 +101,12 @@ async function start(o) {
       E.draw = (k, m, u, t) => {
         if (k !== 'page') { draw(k, m, u, t); return; }
         const up = u.uF[0] < 0, l = u.uLf[2] ? cur.L.find((n) => n.t * RAD === u.uLf[0] && n.k === u.uLf[1]) : null, s = l ? l.i + (up ? 1 : 0) : up ? cur.under : cur.low, p = s < 0 ? front.at(s, up) : null;
-        const v = { ...u, uHf: p && p.half ? 1 : 0 }, on = l && up && !s && me.pics; if (!l && up && cur.shade) v.uLs = cur.shade;
+        const v = { ...u, uHf: p && p.half ? 1 : 0 }, on = me.hand && l && up && !s && me.pics; if (!l && up && cur.shade) v.uLs = cur.shade; if (!l && up && s) v.uA = NONE; // 照片不在这一页，影子也不在
         if (on) { v.uA = me.pics.uA; v.uQ = me.pics.uQ; v.uH = [0, 1, 0, 1]; v.uO = [1, 0, 1, 0]; }
-        draw(k, m, v, p ? p.t : s < 0 || s > 1 ? E.mid : s ? E.clean : E.sheet);
+        draw(k, m, v, p ? p.t : !s ? E.sheet : s === (me.deep ? TALLY.flip.length : 1) ? E.clean : E.mid);
         if (on) { g.enable(g.CULL_FACE); g.cullFace(g.BACK); me.pics.list.forEach((c) => draw('card', c.m, { ...u, uD: [0, 0, 0], uSd: -1, uA1: 1, uI1: 0 }, c.tx())); g.disable(g.CULL_FACE); }
       };
-      await paint(E, B, o); front = E.front_;
+      await paint(E, B, o); front = E.stops;
       const { W } = B.Z, at = B.cards.filter((c) => c.print), pics = { uA: new Float32Array(8), uQ: new Float32Array(4) }; at.forEach((c, i) => { pics.uA.set([c.x - W / 2, c.y, c.w / 2, c.h / 2], i * 4); pics.uQ.set([Math.cos(c.r), Math.sin(c.r)], i * 2); });
       pics.list = at.map((c) => ({ tx: () => E.cards.find((q) => q.id === c.id).tx, m: E.put(gridOf(6, 10, (a, b) => { const x = (a - .5) * c.w, y = (b - .5) * c.h, co = Math.cos(c.r), si = Math.sin(c.r); return [c.x - W / 2 + x * co - y * si, -(c.y + x * si + y * co), -(1.5 + 5 * b * b + 10 * (a - .5) * (a - .5) * b)]; }, (a, b) => [a, b])) })); if (at.length) me.pics = pics;
     },
@@ -126,6 +128,7 @@ async function start(o) {
       const t = Math.min(at, ms[name]);
       if (o.still) { still(name, t); return; }
       now = { clk, still: o.still, land: name === 'pass' && t < FLIPPED ? (t > PASS.land ? t - PASS.land : null) : 1e6, shut: name === 'home' && t > HOME.shut ? t - HOME.shut : null };
+      me.hand = false; me.deep = name === 'tally' && t < TALLY.turn[1]; // deep：这会儿清点那一页压在往后第三张
       /* 共用那份在掀开以前走它自己的老飞法，绕过去：整段往后挪，时刻由上面的 open 挪回来 */
       b.scene(name, name === 'pass' ? t + PASS.open[0] : t);
       if (up && name === 'home') up(t);
@@ -133,7 +136,7 @@ async function start(o) {
     /* 纸从书的第一张数起，前面 n 张是各站的。平躺在上面、背面是盖章那一页的那张不当纸画，当封面里头那一页画，照片才照旧翘着 */
     shot(p) {
       const L = p.leaves.map((l) => ({ ...l, i: l.i - n })), top = L.find((l) => l.rest && l.i === -1); now = { clk: p.clock == null ? TIMES.from.home : p.clock, still: o.still, land: 1e6 };
-      me.under = top ? 0 : null; b.shot({ ...p, low: p.low - n, leaves: top ? L.filter((l) => l !== top) : L });
+      me.under = top ? 0 : null; me.hand = true; me.deep = false; b.shot({ ...p, low: p.low - n, leaves: top ? L.filter((l) => l !== top) : L });
     },
     sheets: n,
     load: (i) => front.load(i),

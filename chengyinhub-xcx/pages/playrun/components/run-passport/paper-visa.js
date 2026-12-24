@@ -14,20 +14,21 @@ function visas(trip, n, seed) {
 }
 /* ---------- 前面各站的纸 ----------
    第 i 张纸一张贴图：下半是正面（跨页 i 的下页），上半是背面（跨页 i+1 的上页）。第一个跨页的上页在封面里头，单独半张。
-   每张先有一份半张分辨率的，开场连翻和还没备好的时候用；load 换成清楚的，drop 退回去 */
+   每张先有一份四成分辨率的，开场连翻和还没备好的时候用；load 换成清楚的，drop 退回去 */
 function leaves(E, B, o) {
-  const { g } = E, { Z: { W, H }, k, S, seed, make, rest, lap, trip } = B, list = o.pages || [], n = list.length, T = [], low = Math.min(.5, S / k); let gone = false;
+  const { g } = E, { Z: { W, H }, k, S, seed, make, rest, lap, trip } = B, list = o.pages || [], n = list.length, T = [], low = Math.min(.4, S / k); let gone = false;
   const image = (f) => (f ? f.stops.map((s) => s.image) : []), sides = (i) => [i + 1 < n && list[i + 1].up, i >= 0 && list[i].down], key = (i) => sides(i).flatMap(image);
+  const first = (f) => { let n_ = 0; for (const p of list) for (const v of [p.up, p.down]) { if (v === f) return n_; if (!(v.wide && v === p.up)) n_ += v.stops.length; } return 0; }; // 这一面头一站是第几站
   const face = async (f, i, up, q) => {
     const c = make(W * k * q, H * k * q), x = c.getContext('2d'), z = c.width / W; x.scale(z, c.height / H);
-    await S_.paintStop(x, { W, H }, f, { seed: seed + i * 14 + up, date: trip.date, route: trip.route, make, rest: async () => { lap('各站的页'); await rest(); if (gone) throw new Error('passport: 书已经放掉了'); }, up, k: z }); lap('各站的页'); await rest(); if (gone) throw new Error('passport: 书已经放掉了');
+    await S_.paintStop(x, { W, H }, f, { seed: seed + i * 14 + up, date: trip.date, route: trip.route, make, no: first(f), rest: async () => { lap('各站的页'); await rest(); if (gone) throw new Error('passport: 书已经放掉了'); }, up, k: z }); lap('各站的页'); await rest(); if (gone) throw new Error('passport: 书已经放掉了');
     const t = E.tex(c); lap('各站的页'); await rest(); return t;
   };
   // 第 -1 张只有背面：封面里头那半页
   async function build(i, q) {
     const half = i < 0, w = Math.round(E.w * q), h = Math.round(E.h * q * (half ? .5 : 1)), marks = [], put = async (f, up) => { if (f) marks.push([await face(f, i + up, up, q), up]); };
     try { const [back, front] = sides(i); await put(back, 1); await put(front, 0); } catch (e) { marks.forEach(([t]) => E.drop(t)); throw e; }
-    const t = E.into(E.blank(w, h), w, h, (R) => { E.quad(E.plain, R, [0, 0, w, half ? h * 2 : h]); E.over(); marks.forEach(([m, up]) => E.quad(m, R, [0, up ? 0 : h / 2, w, half ? h : h / 2])); }); g.disable(g.BLEND); marks.forEach(([m]) => E.drop(m)); return { t, key: key(i) };
+    const t = E.into(E.blank(w, h), w, h, (R) => { E.quad(E.lined, R, [0, 0, w, half ? h * 2 : h]); E.over(); marks.forEach(([m, up]) => E.quad(m, R, [0, up ? 0 : h / 2, w, half ? h : h / 2])); }); g.disable(g.BLEND); marks.forEach(([m]) => E.drop(m)); return { t, key: key(i) };
   }
   const slot = (i) => T[i + 1] || (T[i + 1] = {}), swap = async (i, name, q) => { const s = slot(i), v = await build(i, q); if (s[name]) E.drop(s[name].t); s[name] = v; };
   const load = async (i) => { for (const j of i ? [i] : [-1, 0]) { const s = slot(j), want = key(j); if (!s.big || want.some((v, a) => v !== s.big.key[a])) await swap(j, 'big', 1); } };
