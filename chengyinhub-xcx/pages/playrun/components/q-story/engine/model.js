@@ -1,7 +1,7 @@
 'use strict';
 // 剧情选择：接着写。每句话已经起了头，手指顺着往右写，印刷体一路变成自己的字，写到最后一个字就定了。照搬原型 kinds/story/kind.js。
 // 一段文字 = 一个 run：沿着行走的长度叫 a，写到哪叫 s；dw 停了多久，tw 什么时候写的，gone 退掉多少，lo 松手以后退回到哪。
-// 不碰画布和 wx。Model({ W, top, bottom, look, measure(字,字号,粗细), reduced, data, now(), on(名字, 值) })
+// 不碰画布和 wx。Model({ W, top, bottom, look, measure(字,字号,粗细), reduced, data, now(), on(名字, 值), kept })，kept 是上次没写完就返回时 save() 给的那份
 const { clamp, mix, smooth } = require('../../q-kit/u.js');
 const { cells, flow, even, punct, TAIL } = require('./type.js');
 
@@ -23,7 +23,7 @@ function Model(o) {
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const z = {
     v: 0, st: 'in', runs: [], m: null, prev: null, cur: null, z: null, data: null, S: 0, Y: 0, G: 0, pulse: 0, C: [o.W / 2, (TOP + BOT) / 2], hy: [-9, -9], ex: 11, rp: new Float32Array(24), ri: 0, rx: -99, ry: -99, pt: [],
-    mem: {}, path: [], t0: o.now(), act: 0, hint: '', touched: false, dn: false, up: 0, lost: null, lure: null, wait: 0, ready: null, fits: true,
+    mem: {}, path: [], t0: o.now(), act: 0, hint: '', touched: false, dn: false, up: 0, lost: null, half: null, left: false, lure: null, wait: 0, ready: null, fits: true,
   };
 
   /* ---------- 排 ---------- */
@@ -111,11 +111,42 @@ function Model(o) {
       r.gone = 1;
       if (old && old[r.id]) r.dw.set(old[r.id].slice(0, r.dw.length));
     });
+    z.half = resume(d.stepId);
     Object.assign(z, { cur: null, lost: null, sent: null, st: 'in', ti: o.now(), wait: 0, ready: null, dn: false, auto: null });
     lay('');
     o.on('say', [d.q, d.body].filter(Boolean).join('。'));
     wake();
     return true;
+  }
+
+  /* ---------- 写到一半返回 ---------- */
+  // 最后一个字从哪儿起：停在这里，再动一下笔才算写完
+  function tail(r) {
+    const l = r.lines[r.lines.length - 1];
+    const q = l.cs.filter((x) => !punct(x.c)).pop() || l.cs[l.cs.length - 1];
+    return Math.max(r.s0, l.a0 + q.x);
+  }
+  /** 玩家按了返回：笔停在这一刻，后面收回去那一小段不再往下写，也不会交。回写到哪；已经交出去的、没动过笔的回 null */
+  function save() {
+    if (!free()) return null;
+    const far = (x) => (x === z.cur && !z.lure ? Math.max(x.s, x.lo) : x.lo);   // 示范时自己探出去的那一截不算
+    const r = [z.cur, z.half, z.lost].find((x) => x && far(x) > x.s0 + 1);
+    const at = r ? far(r) : 0;
+    Object.assign(z, { left: true, dn: false, auto: null, lure: null });
+    if (!r) return null;
+    const s = Math.min(at, tail(r));
+    return { stepId: z.data.stepId, id: r.id, at: s / r.L, dwell: Array.from(r.dw.slice(0, Math.ceil(s / BIN) + 1), (v) => Math.round(clamp(v) * 9)).join('') };
+  }
+  // 接着上次写：那一句停在写到的地方，墨的深浅也照旧。屏宽变了按比例算
+  function resume(stepId) {
+    const k = o.kept;
+    const r = k && k.stepId === stepId && z.m.o.find((x) => x.id === k.id);
+    if (!r || !(k.at > 0)) return null;
+    r.lo = Math.max(r.s0, Math.min(r.L * k.at, tail(r)));
+    const w = String(k.dwell || '');
+    const n = Math.min(r.dw.length, Math.ceil(r.lo / BIN) + 1);
+    for (let i = 0; i < n && w; i += 1) r.dw[i] = (Number(w[Math.min(w.length - 1, Math.floor((i / n) * w.length))]) || 0) / 9;
+    return r;
   }
 
   /* ---------- 手 ---------- */
@@ -136,7 +167,7 @@ function Model(o) {
   }
   const free = () => z.st === 'go' || z.st === 'in';
   function down(p) {
-    if (z.dn || !free()) return false;
+    if (z.dn || z.left || !free()) return false;
     if (z.st === 'in') z.ti -= 9;
     const r = near(p[1]);
     if (!r) { if (z.hint && z.st === 'go') lay(''); wake(); return false; }
@@ -164,7 +195,7 @@ function Model(o) {
   /** 点按钮（读屏）：整句一口气写完，照网页；没交上的那句也是 */
   function tap(i) {
     const r = z.m && z.m.o[i];
-    if (!r || !free() || z.dn) return;
+    if (!r || !free() || z.dn || z.left) return;
     if (z.st === 'in') z.ti -= 9;
     Object.assign(z, { touched: true, lure: null, cur: r, auto: r });
     wake();
@@ -172,7 +203,7 @@ function Model(o) {
   function ripple(X, Y, k) { z.rx = X; z.ry = Y; z.rp.set([X, Y, o.now() - z.t0, k], (z.ri++ % 6) * 4); }
   /** 示范：一句往前探一小截，自己退回去 */
   function demo() {
-    if (z.st !== 'go' || z.dn || z.auto || z.lure || o.reduced) return false;
+    if (z.st !== 'go' || z.left || z.dn || z.auto || z.lure || o.reduced) return false;
     z.lure = { t: o.now(), i: z.nth = ((z.nth == null ? -1 : z.nth) + 1) % z.m.o.length, n: 1 };
     wake();
     return true;
@@ -224,11 +255,11 @@ function Model(o) {
     m.o.forEach((r, i) => {
       const k = clamp(((t - a * 0.8 - 0.1 - i * 0.13) * fast) / 0.5);
       r.gone = 1 - k;
-      if (k > 0.3) { const s = Math.min(r.s0, ((k - 0.3) / 0.7) * r.s0); if (s > r.s) ink(r, s, 0.004, now); }
+      if (k > 0.3) { const s = Math.min(r.lo, ((k - 0.3) / 0.7) * r.lo); if (s > r.s) ink(r, s, 0.004, now); }
       if (k < 1) done = false;
     });
     if (!done) return;
-    m.o.forEach((r) => { r.gone = 0; r.s = r.s0; });
+    m.o.forEach((r) => { r.gone = 0; r.s = r.lo; });
     z.st = 'go';
     z.tg = now;
     if (!z.touched && !o.reduced) z.lure = { t: now + 1.4, i: 0, n: m.o.length * 3 };
@@ -248,10 +279,12 @@ function Model(o) {
     const l = c.lines.find((q) => c.s <= q.a0 + q.w + 0.1);
     if (sparks && l && l.cs.some((q) => was < l.a0 + q.x + q.w / 2 && c.s >= l.a0 + q.x + q.w / 2)) { o.on('feel', 'drag'); if (!o.reduced) puff(z.C, mat === 'cyber' ? 3 : 5); }   // 写过一个字震一下
     if (z.lost && c !== z.lost && c.s - c.s0 > (c.L - c.s0) * 0.35) { z.lost.lo = z.lost.s0; z.lost = null; keys(); }   // 改主意写别的一句
+    if (z.half && c !== z.half && c.s - c.s0 > (c.L - c.s0) * 0.35) { z.half.lo = z.half.s0; z.half = null; }
     if (c.s >= c.L - 5) commit(c, now);
     if (z.hint && z.st === 'go') lay('');   // 一动笔提示就让开
   }
   function play(dt, now) {
+    if (z.left) return false;
     const { m } = z;
     const c = z.cur;
     const w = z.dn || z.auto;
@@ -290,7 +323,7 @@ function Model(o) {
     c.gone = 0;
     z.sent = c;
     z.m.o.forEach((r) => { if (r !== c) { r.s = r.s0; r.g0 = r.gone; } });
-    Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, lost: null, lure: null });
+    Object.assign(z, { st: 'set', cur: c, tc: now, wait: 0, ready: null, C: pos(c, c.L), dn: false, auto: null, lost: null, half: null, lure: null });
     if (mat === 'stardust') ripple(z.C[0], z.C[1], 1.3);
     if (quiet) return;
     o.on('feel', mat === 'survival' ? 'snap' : 'touch');
@@ -301,9 +334,7 @@ function Model(o) {
   function back() {
     if (z.st !== 'set' || z.ready) return;
     const c = z.cur;
-    const cs = c.lines[c.lines.length - 1];
-    const q = cs.cs.filter((x) => !punct(x.c)).pop() || cs.cs[cs.cs.length - 1];
-    c.lo = Math.max(c.s0, cs.a0 + q.x);
+    c.lo = tail(c);
     c.s = Math.min(c.s, c.L);
     Object.assign(z, { st: 'go', lost: c, cur: null, up: o.now() - 1, G: 0, pulse: 0 });
     if (!o.reduced) z.lure = { t: o.now() + 1, i: 0, n: 2 };
@@ -412,7 +443,7 @@ function Model(o) {
 
   start(o.data, null);
   return {
-    z, step, down, move, up, tap, demo, back, next, end,
+    z, step, down, move, up, tap, demo, back, next, end, save,
     hint(t) { if ((z.st === 'go' || z.st === 'in') && t && t !== z.hint) { lay(t); wake(); } },
     skip() { if (z.st === 'set' || z.st === 'fin') { z.hurry = true; wake(); } },
   };

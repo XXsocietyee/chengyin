@@ -41,7 +41,7 @@
 | `hop(n)` `squash(v)` `lean(v)` | 跳一下；压扁（负）或拉长（正）；歪一下。数值和原型一样 |
 | `enter({from})` / `leave({to})` → Promise | 进场、退场，`left` `right` `bottom` |
 | `tuck(on)` | 收到边上 / 叫出来，只在 `corner` 有用 |
-| `good({first, line, by, right, bottom, at, slow, frames, turns, then, bub})` → Promise | 做题答对。`first` 一次答对：跑进来、欢呼、跳两下；不是一次：走进来点点头。后面几个见下面 |
+| `good({first, line, by, right, bottom, at, slow, late, frames, turns, then, bub})` → Promise | 做题答对。`first` 一次答对：跑进来、欢呼、跳两下；不是一次：走进来点点头。后面几个见下面 |
 | `bad({nth, hp, hint, line, by, right, bottom, wait, slide, tug, bub})` → Promise | 做题答错：从底下探出来垂着头，再缩回去。`hint:true` 时留下来，点它发 `act {type:'pet.hint'}` |
 | `gone()` | 立刻收场，题关掉时调 |
 | `stop()` | 停钟、放掉图。页面隐藏和卸载时组件自己会调 |
@@ -52,6 +52,8 @@
 都可以不传，不传就是网页公用的那一套。
 - `at`：从调用那一刻算，过多少毫秒才说话、跳。走进来照旧马上走，到了站着等。
 - `slow`：走进来用多少毫秒，不写是 620。
+- `late`：叫它的时候已经晚了多少毫秒（外壳量回复要一两帧）。屏幕外面那一截就省掉这么多，露出来的时刻不变。
+- `bub.even`：气泡折行时几行尽量一样长（网页 `text-wrap: balance`）。
 - `frames`：`{ms, list:[[时刻 0～1, 横, 竖, 往上几像素, 快慢], …]}`，盖掉第一下跳；快慢写 `'linear'` `'in'` `'out'`，不写是匀速。第二下小跳照旧。只在 `first` 时有用。
 - `turns`：`{at, ms, acts, cw}`，欢呼到一半原地转一圈。`at` 从开口算，不写是 1250；`ms` 每格多久，不写是 105；`cw` 玩家顺时针画的写 true。图没取齐就不转。
 - `then`：`{act, ms}`，走到就做这个动作，做完待着，不欢呼不点头。`line` 传空字符串就不说话。
