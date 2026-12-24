@@ -90,11 +90,11 @@ class ApiPlayDiceRunTest {
     @Test
     void refusalsKeepTheirCodeAndErrorCode() {
         when(service.diceRunAct(any(), any(), any(), any(), eq("reroll"), any()))
-                .thenThrow(new ServiceException("没有幸运可以烧了", 409).setDetailMessage("DR_NO_LUCK"));
-        AjaxResult result = controller.runReroll("10", null, "99", "end");
+                .thenThrow(new ServiceException("没有体力可以再掷了", 409).setDetailMessage("DR_NO_STA"));
+        AjaxResult result = controller.runReroll("10", null, "99", "end", null);
         assertEquals(409, result.get(AjaxResult.CODE_TAG));
-        assertEquals("DR_NO_LUCK", result.get("errorCode"));
-        assertEquals("没有幸运可以烧了", result.get(AjaxResult.MSG_TAG));
+        assertEquals("DR_NO_STA", result.get("errorCode"));
+        assertEquals("没有体力可以再掷了", result.get(AjaxResult.MSG_TAG));
     }
 
     @Test

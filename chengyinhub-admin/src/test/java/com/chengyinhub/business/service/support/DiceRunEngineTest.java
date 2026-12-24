@@ -111,7 +111,7 @@ class DiceRunEngineTest {
 
     @Test
     void theBallClockStartsWhenAStatReachesZero() {
-        DiceRunRules rules = DiceRunRules.of(JSON.createObjectNode().put("enabled", true));
+        DiceRunRules rules = rules(JSON.createObjectNode());
         ObjectNode run = DiceRunEngine.state(null);
         DiceRunEngine.start(rules, run, "peng", () -> 14);
         JsonNode sum = DiceRunEngine.view(rules, run, new Road(8, 1, false)).get("suggest");
@@ -331,7 +331,7 @@ class DiceRunEngineTest {
         DiceRunEngine.stop(rules, run, new Road(3, 2, false), 1, "story", true, false);
         DiceRunEngine.roll(rules, run, new Road(3, 2, false), "mid", () -> 3);
         String before = run.toString();
-        assertThrows(IllegalStateException.class, () -> DiceRunEngine.reroll(rules, run, "mid", () -> 0));
+        assertThrows(IllegalStateException.class, () -> DiceRunEngine.reroll(rules, run, "mid", 0, () -> 0));
         assertEquals(before, run.toString());
     }
 
