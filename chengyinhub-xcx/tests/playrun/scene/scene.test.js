@@ -71,9 +71,9 @@ test('动的时候：getImageData、解图、新建画布都是 0；换十次配
   const make = (w, h) => { n.made += 1; const c = { width: w, height: h, x: ctx(), getContext() { return this.x } }; all.push(c); return c }, img = { width: 360 * 8, height: 381 * 4 }
   const sheets = () => ({ get: () => img, ready: () => true, failed: () => false, clear() {}, warm() {}, keep() {}, on: () => () => {} })
   let t = 1000; const s = createScene({ base: () => t, make, load: () => { n.load += 1; const im = { width: 175, height: 388 }; Object.defineProperty(im, 'src', { set(v) { if (v) im.onload() } }); return im }, sheets, W: 390, H: 844, pet: 'peng', look: 'survival', pal: 'default', mode: 'duel', scale: 2.4, onView() {}, emit() {} }), x = ctx()
-  const die = (i) => ({ x: 195 + i, y: 640, cy: 590 - i / 3, r: 50, up: i / 40, lit: 0.7, c: [255, 160, 60], q: [0, Math.sin(i / 9), 0, Math.cos(i / 9)], n: 11, t: 11 })
+  const die = (i) => ({ x: 195 + i, y: 640, cy: 590 - i / 3, r: 50, up: i / 40, lit: 0.7, main: true, ink: [9, 9, 9], c: [255, 160, 60], q: [0, Math.sin(i / 9), 0, Math.cos(i / 9)], n: 11, t: 11 })
   const run = (k, f) => { for (let i = 0; i < k; i += 1) { t += 16; f(i); s.frame(); s.paint(x) } }
-  run(30, (i) => s.dice([die(i)])); const a = { ...n }; assert.ok(n.load === 1 && n.made > 3); run(180, (i) => { s.dice([die(i), die(i + 7)]); s.gaze({ dz: i / 200, dx: i / 90 }); s.glow({ die: { x: i / 200, near: 0.9 } }); if (i % 20 === 0) s.ripple({ x: 0, near: 0.9, v: 1 }) }); assert.deepEqual(n, a)
+  s.gild(['mid.webp', 'near.webp']); run(30, (i) => s.dice([die(i)])); const a = { ...n }; assert.ok(n.load === 3 && n.made > 3); run(180, (i) => { s.dice([die(i), die(i + 7)]); s.gaze({ dz: i / 200, dx: i / 90 }); s.glow({ die: { x: i / 200, near: 0.9 } }); if (i % 20 === 0) s.ripple({ x: 0, near: 0.9, v: 1 }) }); assert.deepEqual(n, a)
   const live = () => all.filter((c) => c.width > 1).length, was = live(); for (let i = 0; i < 10; i += 1) { s.skin('survival', i % 2 ? 'red' : 'blue'); run(40, (j) => s.dice([die(j)])) } assert.ok(live() <= was + 1, `画布从 ${was} 涨到 ${live()}`)
   s.stop(); assert.equal(live(), 0)
 })
