@@ -90,7 +90,7 @@ function createUi(o) {
     /* 图没取到：换成爪印 */
     lost(i, src) { cell('why', i, Object.assign({}, last.why[i], { src })); rows[i].src = src; if (i >= lead) cell('bits', i - lead, Object.assign({}, last.bits[i - lead], { src })); },
     /* 它那颗旁边挂的「+4」：贴着右上角，跟着它走。挪了 2 像素以上才动 */
-    more(t, q, dim) { put('more', t); if (!t) return; const z = Math.max(15, Math.round(q.r * 0.52)), x = Math.round((q.x + q.r * 0.82) / 2) * 2, y = Math.round((q.y - q.r * 0.95) / 2) * 2; put('moreAt', `transform:translate(${x}px,${y}px);font-size:${z}px;line-height:${z + 4}px${dim < 1 ? ';opacity:' + dim : ''}`); },
+    more(t, q, dim, edge) { put('more', t); if (!t) return; const z = Math.max(15, Math.round(q.r * 0.52)), x = Math.round(Math.min(q.x + q.r * 0.82, edge - String(t).length * z * 0.62) / 2) * 2, y = Math.round((q.y - q.r * 0.95) / 2) * 2; put('moreAt', `transform:translate(${x}px,${y}px);font-size:${z}px;line-height:${z + 4}px${dim < 1 ? ';opacity:' + dim : ''}`); },
     flats(a) { a.forEach((q, i) => put(['flatA', 'flatB', 'flatC'][i], q)); },
     tween, hurry() { fast = true; }, calm() { fast = false; },
     /* 每帧：气泡跟着头走，底边在头顶上面，只往上长；tip：箭头从哪儿升起、升多高 */
