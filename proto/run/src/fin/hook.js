@@ -5,7 +5,7 @@
 
 /* sample-pics 每一站用自己的样例图；取图的顺序在 stamp.js */
 { const D = 'assets/sample/', g = GAMES.find(x => x.name === '最后一件失物');
-  if (g) { Object.values(g.nodes).forEach(n => { n.imgUrl = `${D}s${n.num}.jpg`; }); g.cover = g.card = D + 'shelf.jpg'; ['shelf', 'note', 'reel'].forEach((k, i) => { if (g.chapters[i]) g.chapters[i].img = `${D}${k}.jpg`; }); }
+  if (g) { Object.values(g.nodes).forEach(n => { n.imgUrl = `${D}s${n.num}.jpg`; }); g.cover = g.card = 'assets/dream/cover.jpg'; /* 进来、出去是同一张票 */ ['shelf', 'note', 'reel'].forEach((k, i) => { if (g.chapters[i]) g.chapters[i].img = `${D}${k}.jpg`; }); }
   const _sp = stampPic; stampPic = function (st) { return !S || S.g.xmas ? _sp(st) : STPIC.of(st) || STPIC.word(st, S.fam); }; }
 /* 状态栏和胶囊跟着 light-sb 走，不让自动补对比度插手：它看不见画布底色，会把浅底上的字也改成白 */
 { const free = () => ['.sb', '.cap'].forEach(q => { const e = ph() && ph().querySelector(':scope > ' + q); if (!e || 'noink' in e.dataset) return; e.dataset.noink = ''; e.querySelectorAll('[data-ink]').forEach(x => { x.style.removeProperty('color'); delete x.dataset.ink; }); });
