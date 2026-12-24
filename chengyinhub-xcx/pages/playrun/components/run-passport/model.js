@@ -31,6 +31,15 @@ function distance(stops) {
   return m >= 1e4 ? (m / 1e3).toFixed(0) : (m / 1e3).toFixed(1);
 }
 
+// 纸条、结局那句：好几行接成一段，超过 LONG 个字截在整句，第一句就太长才截字
+const LONG = 60;
+function whole(v) {
+  const s = text(v).split(/\s*\n\s*/).reduce((a, b) => (a && b ? a + (/[。！？!?…；;，,：:、」』”]$/.test(a) ? '' : '。') + b : a || b), ''), c = [...s];
+  if (c.length <= LONG) return s;
+  const head = c.slice(0, LONG).join(''), m = /^[\s\S]*[。！？!?…][」』”]?/.exec(head);
+  return m ? m[0] : `${c.slice(0, LONG - 1).join('').replace(/[，,、；;：:]$/, '')}…`;
+}
+
 // 几点到的，照中国时间写。两种写法都认：毫秒数、「2026-12-23 14:05:00」。没有就空着
 function clockOf(v) {
   const n = Number(v);
@@ -64,9 +73,9 @@ function passport(run, play) {
     km: distance(stops),
     dice: [run.start, run.mid, run.end].filter(Boolean).map((d) => ({ n: d.n, ok: !!d.ok, crit: !!d.crit })),
     said: said ? text(said.text) : '',
-    ending: text(play && play.ending),
+    ending: whole(play && play.ending),
     items: list(bag.items).map((q) => ({ id: q.id, name: text(q.name), url: text(q.image) })).filter((q) => q.name || q.url).slice(0, ITEMS),
-    clues: list(bag.clues).filter((c) => typeof c === 'string').map(text).filter(Boolean),
+    clues: list(bag.clues).filter((c) => typeof c === 'string').map(whole).filter(Boolean),
     photos: stops.filter((n) => n.picUrl).map((n) => ({ url: n.picUrl, mine: true })), // 盖章那一跨页只放玩家拍的，一张没有就印走过的那条线
   };
 }
@@ -107,7 +116,7 @@ function contents(trip, got = () => null) {
     line: { names: names.length ? names : [trip.route || trip.date || trip.serial].filter(Boolean), image: end ? end.image : null },
     items: trip.items.map((q) => ({ id: q.id, name: q.name, image: (q.url && got(q.url)) || null })),
     clues: trip.clues.slice(),
-    said: trip.ending || trip.said, // 主题没写结局那句，就用玩家自己写过的那句
+    said: trip.ending || whole(trip.said), // 主题没写结局那句，就用玩家自己写过的那句
   };
 }
 function late(o, trip, got) {
@@ -118,10 +127,23 @@ function late(o, trip, got) {
     s.image = v.image; s.mine = v.mine;
     if (!moved.includes(i)) moved.push(i);
   })));
+  o.line.image = now.line.image;
+  o.items.forEach((q, i) => { q.image = now.items[i].image; });
   return moved;
 }
+// 要取哪些图，先要紧的：封面（谁都能拿它垫）、最后一站、背包、再从离盖章那一页近的往前。each(一串地址, 是不是背包里的)
+function wants(trip, each) {
+  const urls = (s) => s.pics.map((p) => p.url), back = trip.stops.slice().reverse(), cover = back.length ? last(urls(back[0])) : '';
+  if (cover) each([cover]);
+  if (back.length) each(urls(back[0]));
+  trip.items.forEach((q) => { if (q.url) each([q.url], true); });
+  back.slice(1).forEach((s) => { if (s.pics.length) each(urls(s)); });
+}
 
-// 一本书的每一面，从封面往后：封面单独一张硬的；每一趟占一对，上页、下页
-const faces = (trips) => [null, { kind: 'cover', trip: trips[0] }].concat(...trips.map((trip) => [{ kind: 'up', trip }, { kind: 'down', trip }]));
+// 平页那一套的每一面，从封面往后：封面单独一张硬的；各站的面，再是盖章的上下页、清点的上下页。books 是每一趟的 contents
+const faces = (trips, books = trips.map((t) => contents(t))) => [null, { kind: 'cover', trip: trips[0] }].concat(...trips.map((trip, i) => {
+  const book = books[i];
+  return [...book.pages.flatMap((p) => [{ kind: 'stop', trip, page: p.up, top: true }, { kind: 'stop', trip, page: p.down }]), ...['up', 'down', 'items', 'end'].map((kind) => ({ kind, trip, book }))];
+}));
 
-module.exports = { passport, load, faces, place, spreads, contents, late };
+module.exports = { passport, load, faces, place, spreads, contents, late, wants };

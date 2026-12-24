@@ -1,0 +1,4 @@
+<view class="host">
+  <run-duel id="duel" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{run}}" data="{{data}}" bind:act="onAct" />
+  <run-open wx:if="{{data.kind === 'first'}}" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" run="{{run}}" data="{{open}}" bind:cue="onCue" />
+</view>

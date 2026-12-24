@@ -18,7 +18,7 @@ const slatUp = (p, b) => () => {
 Component({
   properties: {
     look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' }, reduced: { type: Boolean, value: false },
-    h: { type: Number, value: 0 }, edge: { type: null, value: null }, cover: { type: Boolean, value: false }, off: { type: Boolean, value: false }, img: { type: String, value: '' }, color: { type: String, value: '' }, fall: { type: String, value: '' },
+    h: { type: Number, value: 0 }, edge: { type: null, value: null }, cover: { type: Boolean, value: false }, off: { type: Boolean, value: false }, img: { type: String, value: '' }, fit: { type: String, value: '' }, color: { type: String, value: '' }, fall: { type: String, value: '' },
   },
   data: { down: false, bands: [], tone: '', wave: '', slats: [] },
   observers: {

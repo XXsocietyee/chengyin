@@ -1,0 +1,59 @@
+'use strict'
+// 新装的手机第一次点「开始游戏」：分包、图还在路上，票夹停着等，齐了才演；故事页的分包没到，哪一版都不换页。画面在 artifacts-gl/看/first.sh 里用浏览器走。
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), Module = require('node:module')
+const X = path.join(__dirname, '../..'), E = path.join(X, 'subpackagePass/enter'), read = (f) => fs.readFileSync(path.join(X, f), 'utf8')
+const tick = async (n = 6) => { for (let i = 0; i < n; i += 1) await new Promise((f) => setImmediate(f)) }
+
+/** 真的 ahead.js，分包由 give[名字](取到没有) 放行 */
+function packs() {
+  const give = {}, asks = { play: 0, run: 0 }, m = { exports: {} }, req = () => {}
+  req.async = (p) => { const k = /playrun/.test(p) ? 'run' : 'play'; asks[k] += 1; return new Promise((ok, no) => { give[k] = (y) => (y ? ok({}) : no(new Error('没网'))) }) }
+  new Function('module', 'exports', 'require', 'setTimeout', fs.readFileSync(path.join(E, 'ahead.js'), 'utf8'))(m, m.exports, req, (f) => setImmediate(f))
+  return { ahead: m.exports, give, asks }
+}
+/** 真的 wallet.js，画面那几样换成空的；时钟是假的 */
+function wallet(t, o = {}) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] })
+  const P = packs(), gone = [], lit = [], cv = () => ({ width: 1, height: 1, getContext: () => ({ drawImage() {}, getImageData: () => ({ data: [90, 80, 70, 255] }) }) })
+  const fake = { './stuff.js': { early() {}, palOf: () => 'default', stuff: o.stuff || (() => new Promise(() => {})) }, './page-shot.js': { MOST: 1365, shot: async () => ({ canvas: cv(), boxes: [{ x: 0, y: 0, w: 1, h: 1 }] }), flat: async () => ({ canvas: cv(), boxes: [] }) }, './ahead.js': P.ahead, '../../utils/pet-choice.js': { current: () => 'peng' } }
+  const was = [global.wx, global.getApp]; t.after(() => { [global.wx, global.getApp] = was })
+  global.getApp = () => ({ globalData: {} })
+  global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2 }), createOffscreenCanvas: cv, canvasToTempFilePath: (q) => q.success({ tempFilePath: '/a.jpg' }), redirectTo: (q) => gone.push(q.url), createSelectorQuery: () => { const q = { in: () => q, select: () => ({ fields: () => q }), exec: (f) => f([]) }; return q } }
+  const m = new Module(path.join(E, 'wallet.js')); m.filename = path.join(E, 'wallet.js'); m.paths = []
+  const real = m.require.bind(m); m.require = (k) => fake[k] || real(k)
+  m._compile(fs.readFileSync(m.filename, 'utf8'), m.filename)
+  const page = { data: { ticketList: [{ wKey: 'a', wEnter: 'PAPER', wLook: '{}', ownerId: 1 }, { wKey: 'b', wEnter: 'PAPER', wLook: '{}', ownerId: 2 }], currentSwiperTicket: 0, startLit: true, glassOn: true, reduced: !!o.reduced, navTop: 0, navH: 0 }, _glass: { dpr: 2, bad: 0 }, setData(q, f) { if ('startLit' in q) lit.push(q.startLit); Object.assign(this.data, q); if (f) f() } }
+  return { P, page, gone, lit, W: m.exports.create(page), go: async (ms) => { for (let n = 0; n < ms; n += 100) { t.mock.timers.tick(100); await tick(3) } } }
+}
+
+test('分包：正在取的不重复取；没取到隔一会儿自己再取一次；还不行，下次问重新取', async () => {
+  const { ahead, give, asks } = packs(), a = ahead.pack('play')
+  assert.equal(ahead.pack('play'), a); assert.equal(asks.play, 1); assert.equal(ahead.has('play'), false)
+  give.play(false); await tick(); assert.equal(asks.play, 2); give.play(false); assert.equal(await a, false)
+  const b = ahead.pack('play'); assert.equal(asks.play, 3); give.play(true); assert.equal(await b, true); assert.equal(ahead.has('play'), true)
+})
+test('减弱动态，故事页的分包还在路上：停在票夹，按钮马上有反应；到了才盖图换页', async (t) => {
+  const w = wallet(t, { reduced: true }); w.W.go('/play', () => assert.fail('不该照平常开页')); await w.go(5000)
+  assert.deepEqual(w.gone, []); assert.ok(!w.page.data.enterDim); assert.equal(w.W.busy, true, '等着的时候再点不算'); assert.equal(w.lit[0], false); assert.equal(w.lit[1], true)
+  w.P.give.play(true); await w.go(1000); assert.deepEqual(w.gone, ['/play'])
+})
+test('一直没到：20 秒以后走短版，不永远停着', async (t) => {
+  const w = wallet(t, { reduced: true }); w.W.go('/play', () => {}); await w.go(19500); assert.deepEqual(w.gone, []); await w.go(1500); assert.deepEqual(w.gone, ['/play'])
+})
+test('骰子的分包没取到是没网，不是这台手机不行：以后还演', async (t) => {
+  const w = wallet(t), gl = {}; global.wx.createSelectorQuery = () => { const q = { in: () => q, select: () => ({ fields: () => q }), exec: (f) => f([{ node: { width: 1, height: 1, getContext: () => gl } }]) }; return q }
+  w.W.go('/play', () => {}); await w.go(1200); assert.ok(w.P.asks.run >= 1, '票夹停好就取')
+  w.P.give.run(false); await w.go(300); w.P.give.run(false); await w.go(300)
+  assert.equal(w.page._enterBad, undefined); assert.deepEqual(w.gone, [], '故事页的分包还没到，短版也等'); w.P.give.play(true); await w.go(1000); assert.deepEqual(w.gone, ['/play'])
+})
+test('等着的时候换了票：不走了', async (t) => {
+  const w = wallet(t, { reduced: true }); w.W.go('/play', () => {}); await w.go(500); w.page.data.currentSwiperTicket = 1; w.P.give.play(true); await w.go(1000)
+  assert.deepEqual(w.gone, []); assert.equal(w.W.busy, false); assert.equal(w.page.data.startLit, true)
+})
+test('票夹那半用的图包住了故事页那半的：前半备好，后半的图就都在手机里', () => {
+  const run = require(path.join(E, 'run.js'))
+  Object.keys(run.KITS).forEach((k) => { const K = run.kit(k); if (K.FILES) K.MAPS.back.forEach((n) => assert.ok(K.MAPS.front.includes(n), k + n)) })
+})
+test('票夹停好就预下载进场的分包，原来那两个还在', () => {
+  assert.deepEqual(JSON.parse(read('app.json')).preloadRule['subpackageMember/signup/index'].packages, ['subpackageActivity', 'subpackagePlaykit', 'subpackagePass'])
+})

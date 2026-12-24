@@ -588,7 +588,7 @@ function mountLive(props, { pack = 'ok', canvas = true, stageUp = true } = {}) {
   const load = (file) => {
     if (cache[file]) return cache[file].exports;
     const m = cache[file] = { exports: {} }, dir = path.dirname(file), req = (p) => (/^\.\/(live|stage|fake|form)\.js$/.test(p) ? load(path.resolve(dir, p)) : require(path.resolve(dir, p)));
-    req.async = (p) => { assert.ok(fs.existsSync(path.resolve(dir, p)), p); return pack === 'ok' ? Promise.resolve(p.includes('backdrop') ? { backdrop: (look, pal) => { log.bakes.push(look + '.' + pal); assert.equal(st, null, '烘背景时总控还没上来'); return Promise.resolve({ img: 'a.jpg' }); } } : p.includes('fonts') ? { loadFonts: () => Promise.resolve(['CyMaShan']) } : p.includes('haptic') ? { play() {} } : require(path.resolve(dir, p))) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}); };
+    req.async = (p) => { assert.ok(fs.existsSync(path.resolve(dir, p)), p); return pack === 'ok' ? Promise.resolve(p.includes('scene-pic') ? { setOf: (look, pal) => { log.bakes.push(look + '.' + pal); assert.equal(st, null, '铺背景时总控还没上来'); return {}; } } : p.includes('fonts') ? { loadFonts: () => Promise.resolve(['CyMaShan']) } : p.includes('haptic') ? { play() {} } : require(path.resolve(dir, p))) : pack === 'fail' ? Promise.reject(new Error('no pack')) : new Promise(() => {}); };
     new Function('module', 'exports', 'require', 'wx', 'Component', 'Behavior', fs.readFileSync(file, 'utf8'))(m, m.exports, req, wx, (c) => { cfg = c; c.methods = Object.assign({}, ...c.behaviors.map((b) => b.methods), c.methods); }, (b) => b);
     return m.exports;
   };
