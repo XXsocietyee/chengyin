@@ -1,3 +1,5 @@
+@import '../style/topic-shared.wxss';
+
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .cy-spr:not(.cy-pressed),
 .col3:not(.cy-pressed),
@@ -27,28 +29,16 @@ page{ background: var(--cy-bg-page);}
 }
 
 .topic .slide1 .slide-txt {
-  width: 100%;
-  position: absolute;
-  bottom: 0;
-  left: 0;
   padding: var(--cy-space-8) var(--cy-space-6) calc(var(--cy-space-6) + env(safe-area-inset-bottom));
-  box-sizing: border-box;
-  text-align: center;
 }
 .cover-title { font-size: var(--cy-type-page-title); font-weight: 700; line-height: var(--cy-leading-tight); }
 .cover-subtitle { margin: var(--cy-space-3) 0 var(--cy-space-5); font-size: var(--cy-font-body); line-height: var(--cy-leading-normal); }
 .slide-txt cy-btn { display: block; margin-top: var(--cy-space-5); }
 
-.topic .slide1 .slide-txt .txt1 {
-  font-size: var(--cy-font-display);
-  font-weight: bold;
-}
-
 /* CU-M-191 无封面时首屏的信息锚点。卡片自带不透明底,不去赌那张占位图的明暗:
    icon_line.jpg 是固定白底的黑线画,压深渐变在它上面每一点对比都不一样。
    底与字取同主题的成对档(--cy-bg-card / --cy-text-*),深色页就是深卡白字。 */
 .topic .slide1 .cover-brief {
-  max-width: none; /* 与下方「查看详情与报名」按钮同宽;商家版 merchantinfo.wxss 同步 */
   margin: 0 auto var(--cy-space-4);
   padding: var(--cy-space-4);
   box-sizing: border-box;
@@ -57,7 +47,6 @@ page{ background: var(--cy-bg-page);}
   text-align: left;
 }
 .topic .slide1 .cover-brief-type {
-  font-size: var(--cy-font-caption);
   color: var(--cy-text-secondary);
 }
 .topic .slide1 .cover-brief-title {
@@ -204,16 +193,6 @@ page{ background: var(--cy-bg-page);}
 }
 
 /* 吸顶动画 */
-@keyframes tabSlideDown {
-  from {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
 
 /* .sticky-tab-wrapper .tab2 .li 已归一至 .cy-tabs__item(吸顶态容器样式 .sticky-tab-wrapper .tab2 保留) */
 
@@ -279,24 +258,6 @@ page{ background: var(--cy-bg-page);}
    :not([style*="aspect-ratio"]) 规则铺满,这里不用再写。
    .cont 同为 absolute 且在 DOM 里排在 swiper 之后,自然压在上层,无需 z-index。 */
 .topic .det1 .bgt-swiper {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.topic .det1 .bgt {
-  width: 100%;
-  height: auto;
-  /* 移除 !important 以避免冲突 */
-  object-fit: cover;
-  display: block;
-}
-
-/* 确保在容器有padding-bottom时图片能正确显示 */
-.topic .det1[style*="padding-bottom"] .bgt,
-.topic .det1:not([style*="aspect-ratio"]) .bgt {
   position: absolute;
   top: 0;
   left: 0;
@@ -408,16 +369,6 @@ page{ background: var(--cy-bg-page);}
   line-height: var(--cy-leading-normal);
 }
 
-.topic .det3 {
-  padding: var(--cy-space-4) 0 0 0;
-}
-
-.topic .det3 .cont1 .txt1 {
-  line-height: var(--cy-leading-normal);
-  margin-bottom: var(--cy-space-4);
-  padding: 0 var(--cy-legacy-14);
-}
-
 .topic .det4 .tab2 {
   margin-bottom: var(--cy-space-4);
 }
@@ -524,29 +475,12 @@ page{ background: var(--cy-bg-page);}
   white-space: normal;
 }
 
-.topic .bm-btn {
-  padding: var(--cy-space-4) var(--cy-page-x) var(--cy-space-6) var(--cy-page-x);
-  box-sizing: border-box;
-  position: sticky;
-  bottom: 0;
-  z-index: 21;
-  /* 固定/粘性底栏必须自带不透明底,否则下方内容从 padding 区透出来,按钮看上去压在正文上
-     (2026-08-19 C27 实拍坐实同一病因)。 */
-  background: var(--cy-bg-page);
-}
-
 .topic .bm-btn button {
   width: 100%;
   height: var(--cy-btn-h);
   background: var(--cy-color-action-primary-bg); /* 主 CTA 中性反色(品牌铁律:禁品牌紫作主按钮) */
   color: var(--cy-color-action-primary-fg);
-  font-size: var(--cy-font-body);
   border-radius: var(--cy-radius-lg);
-  font-weight: bold;
-}
-
-.topic .bm-btn button:hover {
-  opacity: 0.88;
 }
 
 /* 拍板 2026-09-16 #10:商家闭店时,贴在下单底栏正上方的提示条。
@@ -609,10 +543,6 @@ page{ background: var(--cy-bg-page);}
   width: 100%;
   border-bottom: 2rpx solid rgba(0, 0, 0, .1);
   margin: 0 auto;
-}
-
-.david_sti {
-  margin: var(--cy-space-4) 0 var(--cy-space-2-5) var(--cy-space-3);
 }
 
 .davidxfxi {
@@ -880,29 +810,6 @@ button::after {
   color: var(--cy-text-tertiary);
 }
 
-/* 稿 181:644 / 214:499「活动内容」：主题介绍下面的一串「这趟里都有什么」，
-   一行一条、行首一个点。内容全部来自后端真字段，缺就少一条、都缺整块不出。 */
-.topic-includes { margin-top: var(--cy-space-3); }
-.topic-includes__t {
-  margin-bottom: var(--cy-space-2);
-  font-size: var(--cy-font-label);
-  font-weight: 600;
-  color: var(--cy-text-title);
-}
-.topic-includes__li {
-  position: relative;
-  padding-left: var(--cy-space-4);
-  margin-bottom: var(--cy-space-1-5);
-  font-size: var(--cy-font-label);
-  line-height: var(--cy-leading-normal);
-  color: var(--cy-text-body);
-}
-.topic-includes__li::before {
-  content: '·';
-  position: absolute;
-  left: var(--cy-space-2);
-}
-
 /* ===== 稿 214:384 数据条(玩家深色;商家浅色版 181:575 是同一块) =====
    稿上的死数:格宽 104、格内 gap 4、小标题 11、大数字 19(纯数字那格 23)、
    格与格之间一条 1×32 竖线。1px = 2rpx。 */
@@ -913,14 +820,6 @@ button::after {
   white-space: nowrap;
 }
 .statbar__row { display: flex; align-items: center; }
-.statbar__cell {
-  flex: none;
-  width: 208rpx;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8rpx;
-}
 /* 稿 188:2968:1×32 的竖线,不是格子的边框 —— 首尾两侧不出现 */
 .statbar__sep {
   flex: none;
