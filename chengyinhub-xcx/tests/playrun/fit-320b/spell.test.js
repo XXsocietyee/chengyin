@@ -3,10 +3,27 @@
 const assert = require('node:assert');
 const { fakeCanvas } = require('../m5-1/fake-canvas.js');
 const fonts = [];
+// 假画布只会写字；残笔是填出来的多边形，这里补上（奇偶规则，一行一行填）
+function paint(x) {
+  let L = [], done = null; const get = x.getImageData;
+  x.beginPath = () => { L = []; }; x.moveTo = (a, b) => { L.push([[a, b]]); }; x.lineTo = (a, b) => { L[L.length - 1].push([a, b]); };
+  x.fill = (rule) => { if (rule === 'evenodd') done = L; };
+  x.getImageData = (a, b, W, H) => {
+    if (!done) return get(a, b, W, H);
+    const d = new Uint8ClampedArray(W * H * 4);
+    for (let j = 0; j < H; j += 1) {
+      const X = [], y = j + 0.5;
+      done.forEach((p) => p.forEach(([x0, y0], i) => { const [x1, y1] = p[(i + 1) % p.length]; if ((y0 <= y) !== (y1 <= y)) X.push(x0 + ((y - y0) / (y1 - y0)) * (x1 - x0)); }));
+      X.sort((m, n) => m - n);
+      for (let k = 0; k + 1 < X.length; k += 2) for (let i = Math.max(0, Math.round(X[k])); i < Math.min(W, X[k + 1]); i += 1) d[(j * W + i) * 4 + 3] = 255;
+    }
+    return { data: d, width: W, height: H };
+  };
+}
 global.wx = {
   createOffscreenCanvas(o) {
     const c = fakeCanvas(o.width, o.height), get = c.getContext;
-    c.getContext = (t) => { const x = get(t); if (x && !x.spy) { x.spy = true; const f = x.fillText; x.fillText = (s, ...a) => { fonts.push([s, x.font]); f(s, ...a); }; } return x; };
+    c.getContext = (t) => { const x = get(t); if (x && !x.spy) { x.spy = true; const f = x.fillText; x.fillText = (s, ...a) => { fonts.push([s, x.font]); f(s, ...a); }; paint(x); } return x; };
     return c;
   },
   canvasToTempFilePath: (o) => o.success({ tempFilePath: 'tmp://a.png' }),
@@ -35,6 +52,8 @@ function open(k, look, w = 320, rows = 1) {
   const seen = (i, inset) => { const c = at(i); let a = 0, n = 0; for (let y = Math.ceil((c.y + inset) / 4); y * 4 < c.y + B.ch - inset; y += 1) for (let x = Math.ceil((c.x + inset) / 4); x * 4 < c.x + B.cw - inset; x += 1) { a += m.R[y * m.gw + x]; n += 1; } return a / n; };
   return { play, ui, B, m, D, at, seen, L: s.L };
 }
+// 残笔擦到一点不剩的题
+const bald = (k) => { const c = JSON.parse(JSON.stringify(k)); c.slots.forEach((s) => { if (s.stub) { const [x, y] = s.stub.box; s.stub.d = [[x, y, x + 4, y, x + 4, y + 4]]; } }); return c; };
 const each = (looks, fn) => [320, 390].forEach((w) => looks.forEach((k) => fn(w, k, `${w} ${k}`)));
 
 t('6 末世：给好的字、服务器揭开的字开场整格都在，空位没被擦开；别的主题照旧', () => each(['survival', 'paper'], (w, look, m) => {
@@ -47,23 +66,23 @@ t('6 末世：给好的字、服务器揭开的字开场整格都在，空位没
   assert(!g.play.model.char(v) && g.seen(3, g.B.cw * 0.3) < 0.1, `${m} 空位开了 ${g.seen(3, g.B.cw * 0.3)}`);
   g.play.free();
 }));
-t('7 末世：每个空位四周都有一圈淡的，比给好的字暗；纸本、星尘没有', () => each(['survival', 'paper', 'stardust'], (w, look, m) => {
-  [of('两字'), stubs(of('两字'), '渡口'), of('长句')].forEach((k) => {
+t('7 末世：没有残笔的空位四周有一圈淡的，比给好的字暗；有残笔的照网页不画圈，只剩一点的照样有；纸本、星尘没有', () => each(['survival', 'paper', 'stardust'], (w, look, m) => {
+  [[of('两字'), 1], [stubs(of('两字'), '渡口'), 0], [bald(stubs(of('两字'), '渡口')), 1], [of('长句'), 1]].forEach(([k, rim]) => {
     const g = open(k, look, w);
     g.play.model.vs.filter((v) => !g.play.model.char(v)).forEach((v) => {
       const dir = new Array(8).fill(0), c = g.at(v.slot), { B } = g;
       for (let y = Math.ceil(c.y / 4); y * 4 < c.y + B.ch; y += 1) for (let x = Math.ceil(c.x / 4); x * 4 < c.x + B.cw; x += 1) { const a = Math.atan2((y * 4 - c.y) / B.ch - 0.5 - v.o[1], (x * 4 - c.x) / B.cw - 0.5 - v.o[0]), q = Math.floor((a / Math.PI + 1) * 4) % 8; dir[q] = Math.max(dir[q], g.m.R[y * g.m.gw + x]); }
-      if (look !== 'survival') assert(dir.every((r) => r === 0), `${m} 多画了`);
+      if (look !== 'survival' || !rim) assert(dir.every((r) => r === 0), `${m} 多画了`);
       else assert(dir.every((r) => r > 0.3), `${m} 第 ${v.slot} 格那圈断了 ${dir.map((r) => r.toFixed(2))}`);
     });
     g.play.free();
   });
 }));
-t('7 城市：残笔不够六面的补一圈，比没有残笔的淡；放上字就没了', () => [320, 390].forEach((w) => {
-  const top = (g, v) => { let a = 0; for (let y = 0; y < g.B.ch; y += 1) { const x = Math.round(g.B.cw * (0.5 + v.o[0])); a = Math.max(a, y < g.B.ch / 2 ? g.m.g[(v.y + y) * g.B.RW + v.x + x] : 0); } return a; };
-  const a = open(of('五字'), 'cyber', w), b = open(stubs(of('五字'), '失物招领处'), 'cyber', w), va = a.play.model.vs[0], vb = b.play.model.vs[0];
-  assert(vb.stub && top(b, vb) > 0.12 && top(b, vb) < top(a, va), `${w} ${top(a, va)} ${top(b, vb)}`);
-  a.play.free(); b.play.free();
+t('7 城市：没有残笔的弯一圈灯管；有残笔的照网页不画圈，只剩一点的给一圈更淡的；放上字就没了', () => [320, 390].forEach((w) => {
+  // 沿着缺口走一圈，最暗的那一处有多亮：有圈就处处都亮，只有几笔就有暗的
+  const low = (g, v) => { let a = 1; for (let k = 0; k < 64; k += 1) { let b = 0; [0.9, 0.94, 0.98].forEach((r) => { const q = (k / 32) * Math.PI, x = Math.round(g.B.cw * (0.5 + v.o[0] + Math.cos(q) * r * 0.39)), y = Math.round(g.B.ch * (0.5 + v.o[1] + Math.sin(q) * r * 0.374)); if (x >= 0 && y >= 0 && x < g.B.cw && y < g.B.ch) b = Math.max(b, g.m.g[(v.y + y) * g.B.RW + v.x + x]); else b = 1; }); a = Math.min(a, b); } return a; };
+  const q = stubs(of('五字'), '失物招领处'), [a, b, c] = [of('五字'), q, bald(q)].map((k) => { const g = open(k, 'cyber', w), n = low(g, g.play.model.vs[0]); assert(k === q ? g.play.model.vs[0].stub : true); g.play.free(); return n; });
+  assert(b === 0 && c > 0.12 && c < a, `${w} ${a} ${b} ${c}`);
 }));
 t('8 全是拉丁字母：匾和字块都用端正的字体；汉字、数字、混着的照旧', () => each(['survival', 'cyber', 'paper', 'stardust'], (w, look, m) => {
   const abc = (word, more) => Model(contract.question(kit(word, [0, 1], more), look, {})).abc;

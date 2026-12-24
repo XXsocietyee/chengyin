@@ -10,6 +10,9 @@ const S = (look) => Object.assign(pack(colors(look, 'default'), look, 2), { mc: 
 const make = (look) => Dot({ S: S(look), H: 844, top: 112, data: { q: '哪一样，只有她认得？', options: ['甲', '乙', '丙', '丁'].map((label, i) => ({ id: 'o' + i, label })) } });
 const go = (g, sec) => { for (let i = 0; i < sec * 60; i += 1) g.step(1 / 60); };
 
+// 能动以后任何时候按住看得见的圆都接得住，正在示范也一样
+for (let k = 0; k < 90; k += 1) { const h = make('stardust'); go(h, 2.2 + k / 15); if (k > 20) h.demo(); go(h, (k % 6) / 10); h.o.forEach((q) => { const p = h.pos(q); assert.ok(h.down([p[0], p[1]]), `${k} 按了没接住`); h.up(true); go(h, 0.02); }); }
+
 let g = make('stardust');
 assert.ok(g.demo(), '圆还没长好就叫示范，记着');
 go(g, 0.95); assert.strictEqual(g.ph, 'in'); go(g, 1.1); assert.ok(g.show && Math.abs(g.rot.x) > 0.05, '长好了马上演');
