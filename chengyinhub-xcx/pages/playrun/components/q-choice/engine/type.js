@@ -23,6 +23,32 @@ function wrap(text, width, m) {
   return out;
 }
 
+// 最后一行只剩一个字：从上一行让一个字（英文数字是一整串）下来，在那里换行。字宽是真量的（网页是 text-wrap: pretty）
+const count = (s) => Array.from(s.replace(/[\s，。、；：！？”’）》」』“‘（《「『…—·,.!?)]/g, '')).length;
+// 普通文字的标点不能探出行外：标点跟着前一个字一起换行，和 wrap 不同
+function fold(text, width, m) {
+  const out = [];
+  let s = '';
+  (text.match(/(?:[「『《（“‘]*(?:[0-9A-Za-z:.-]+|[\s\S]))[，。？！、：；」』》）”’…→%]*/g) || []).forEach((q) => {
+    if (s && m((s + q).replace(/\s+$/, '')) > width) { out.push(s); s = q.trim() ? q : ''; } else s += q;
+  });
+  if (s) out.push(s);
+  return out;
+}
+function tail(text, width, m) {
+  const L = text.indexOf('\n') < 0 ? fold(text, width, m) : [];
+  const n = L.length;
+  if (n < 2 || count(L[n - 1]) > 1) return text;
+  const tk = L[n - 2].match(/[0-9A-Za-z:.-]+|—+|…+|[\s\S]/g);
+  let k = tk.length - 1;
+  while (k > 0 && (!count(tk[k]) || (k > 1 && NO_TAIL.test(tk[k - 1])))) k -= 1;
+  if (k < 1 || count(tk.slice(0, k).join('')) < 2) return text;
+  const want = Array.from((tk.slice(k).join('') + L[n - 1]).replace(/\s/g, '')).length;
+  let at = text.length;
+  for (let left = want; left > 0 && at > 0;) { at -= 1; if (/\S/.test(text[at])) left -= 1; }
+  return `${text.slice(0, at).replace(/\s+$/, '')}\n${text.slice(at)}`;
+}
+
 // 在标点后面断开。不用后行断言，旧 iPhone 不认
 const clauses = (text) => text.match(/[^→，；。：]*[→，；。：]|[^→，；。：]+$/g) || [text];
 
@@ -89,4 +115,4 @@ function layout(labels, avail, W, measure, judge) {
   return null;
 }
 
-module.exports = { wrap, balance, split, layout };
+module.exports = { wrap, fold, tail, balance, split, layout };
