@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const panel = require('../../pages/play/utils/play-help-panel.js');
+const panel = require('../helpers/play-acts.js').ready('play-help-panel');
 
 const view = (layers, extra) => Object.assign({ enabled: true, runId: 1, nodeId: 2, layers }, extra);
 

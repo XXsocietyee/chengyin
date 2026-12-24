@@ -70,7 +70,7 @@ function states(STATES, z) {
     await self(m, "if (p.data.dice.scene === 'pet') p.openLeaveConfirm()"); await m.until("d.dice.scene === 'story'", '回正文'); await m.adv(900, 32)
     await step('支线的题', async () => { await self(m, "p.onDiceAct({ detail: { type: 'open-question', payload: { where: 'side' } } })"); await m.until("d.dice.scene === 'quiz'", '支线'); await m.adv(4200, 32) })
     await self(m, 'if (p.data.dice.scene === "quiz") p.openLeaveConfirm()'); await m.adv(2500, 32)
-    await step('这一章走完', async () => { await self(m, 'p.onStoryDone()'); await m.until('d.chapterGate.show', '章末'); await m.adv(2600, 32) })
+    await step('这一章走完', async () => { await self(m, 'p.onStoryDone()'); await m.until('d.chapterGate.show', '章末'); await m.adv(4800, 32) })
     await step('下一章开场', async () => { for (let i = 0; i < 4 && await m.is('d.chapterGate.endOnly || d.routeFly.show || !d.chapterGate.show'); i += 1) { await self(m, 'if (p.data.routeFly.show) p.onRouteFlyGo(); else if (p.data.chapterGate.show) p.continueChapterGate()'); await m.adv(1500, 32) } await m.until('d.chapterGate.show && !d.chapterGate.endOnly', '下一章的门'); await m.adv(2600, 32) })
     await step('第二章正文', async () => { await read(m) })
   } }
@@ -85,7 +85,7 @@ function states(STATES, z) {
     await step('护照停下', async () => { await m.adv(9000, 32) })
   } }
   STATES.旁 = { prep: prep(5), async mini(m) {
-    const l = await look(m), { step } = book(m, l, 'e'); await read(m)
+    const l = await look(m), { step } = book(m, l, 'c'); await read(m)
     await step('题', async () => { await self(m, 'p.goStop(9006)'); const host = "(M.self.selectComponent('#cy-modal-host') || { data: {} }).data"; for (let k = 0; k < 40 && !(await m.is(z.PH + " === 'play'")); k += 1) { if (await m.is(host + '.show')) await self(m, "p.selectComponent('#cy-modal-host').onConfirm()"); await m.adv(500, 32) } await m.until(z.PH + " === 'play'", '题'); await m.adv(2800, 32) })
     await step('读回复', async () => { await shell(m, 'c.onAnswer({ detail: { answer: a } })', z.DEFS.choice.right); await m.until(z.PH + " === 'read'", '读回复', 30000); await m.adv(3200, 32) })
     await step('点了继续半秒', async () => { await shell(m, 'c.onNext()'); await m.until('d.doneCount === 6', '6/8', 20000); await m.adv(500, 32) })

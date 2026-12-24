@@ -61,7 +61,7 @@ test('票：位置大小就是票夹那一页的样式，停稳时不歪不偏',
   assert.match(css, /\.deck \{[^}]*top: max\(calc\(50vh - 414rpx\), 290rpx\); height: 865rpx/); assert.match(css, /\.wc, \.wm \{[^}]*left: 86\.5rpx; width: 577rpx; height: 865rpx/);
   for (const [sw, sh] of sizes) {
     const c = M.card(sw, sh), a = M.rise(T.home.rise[0], sw, sh), z = M.rise(T.home.ms, sw, sh); near(c.x * 2 + c.w, sw, 0.01);
-    assert.ok(c.y + a.y >= sh); near(z.y, 0); near(z.rz, 0); near(z.side, 1); assert.equal(M.rise(T.home.side[0], sw, sh).side, 0);
+    assert.ok(c.y + a.y >= sh); near(z.y, 0); near(z.rz, 0);
   }
 });
 

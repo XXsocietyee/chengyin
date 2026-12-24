@@ -95,7 +95,7 @@ test('页面 epoch/会话切换后原写结果不污染新局；只读原回执�
   await host.checkPlayerOperationReceipt();assert.equal(host.data.playerArrivalProof,null);assert.equal(host._playerOpsPending,null);assert.equal(calls.filter(row=>row.method==='POST').length,1);
 });
 test('PLAYER session view 的真实编辑接线保留 run/manual/currentChapterId 并刷新只读操作行',()=>{
-  const bag = require('../../pages/play/utils/theme-backpack.js'); const {host}=page();
+  const bag = require('../helpers/play-acts.js').ready('theme-backpack'); const {host}=page();
   Object.assign(host,bag.methods(()=>Promise.resolve({code:500})));host._stopThemePoll=()=>{};host._startThemePoll=()=>{};
   const server=clone(manualFixture), projection={sessionId:7,activityId:5,revision:12,status:'RUNNING',currentChapterId:22,availableActions:['MANUAL_SIGN']};
   server.currentChapterId=22;host._applyThemeTeamView(server,projection);

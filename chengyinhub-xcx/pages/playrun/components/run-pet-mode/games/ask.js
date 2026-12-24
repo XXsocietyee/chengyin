@@ -30,6 +30,6 @@ module.exports = Object.assign(K.define('ask', {
   view(s) {
     const on = s.t < s.talk, [rot, up] = sway(s), q = K.propView(s, { mv: { talk: on ? 1 : 0, down: s.t - s.hit < 130 ? 1 : 0 }, rot: Math.abs(rot) < .001 ? 0 : +rot.toFixed(4) }, up);
     const ask = s.st === 'you' && !s.over;
-    return { things: [q], log: s.log.slice(-12), dots: 0, fin: ask && !s.back && !s.left.length ? 1 : 0, options: s.over ? [] : ask ? options(s).map(o => o.t) : s.was /* 它想的时候那排先不动 */, hint: ask && !on && (s.asked != null || !s.open) /* 它先开口，再示范 */ && options(s).length ? K.hint(s, 'pick', []) : null };
+    return { things: [q], log: s.log.slice(-12), fin: ask && !s.back && !s.left.length ? 1 : 0, options: s.over ? [] : ask ? options(s).map(o => o.t) : s.was /* 它想的时候那排先不动 */, hint: ask && !on && (s.asked != null || !s.open) /* 它先开口，再示范 */ && options(s).length ? K.hint(s, 'pick', []) : null };
   }
 }), { can: leg => list(leg).length > 0 });

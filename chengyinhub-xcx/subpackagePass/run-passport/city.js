@@ -47,7 +47,7 @@ function pressing(t, pop) {
 // 合上：边上的灯收下去，扣上那一下亮一瞬，亮带从封面上走过去。at 停在哪个跨页就合哪个（0 是盖章，负的是前面各站），n 前面各站几张
 function closing(t, Z, F, at = 1, n = 0) {
   const p = { ...move.closing(t, Z, F), mv: away(t, Z, F) }, { shut, go: [, end] } = T.home;
-  return { ...REST, ...p, low: at, slip: [0, 0], show: at ? [0, 0] : [1, 1], blank: at < 0, leaves: at && at > -n ? [{ i: at - 1, t: 180 - p.a - .6, k: 0 }] : [], dark: p.go, edge: mix(.45, 1, p.q) + .8 * bell(t, shut, 80), sweep: !at && t < shut - 50 ? mix(1.3, -.9, u01(t, 0, shut - 50)) : mix(-.9, 1.2, u01(t, shut - 50, end)), shine: .8 * smooth(shut - 50, shut + 50, t) * (1 - smooth(end - 200, end, t)) };
+  return { ...REST, ...p, low: at, slip: [0, 0], show: at ? [0, 0] : [1, 1], blank: at < 0, leaves: at && at > -n ? [{ i: at - 1, t: 180 - p.a - .6, k: 0 }] : [], edge: mix(.45, 1, p.q) + .8 * bell(t, shut, 80), sweep: !at && t < shut - 50 ? mix(1.3, -.9, u01(t, 0, shut - 50)) : mix(-.9, 1.2, u01(t, shut - 50, end)), shine: .8 * smooth(shut - 50, shut + 50, t) * (1 - smooth(end - 200, end, t)) };
 }
 // 掀到底、两张照片插到位、章落下、翻到清点、扣上、票升到位。票夹现在那一页票上没有章，就不震「章落在票上」那一下
 const cues = () => { const { land, cover, rest: [a, b] } = T.pass, [, first] = OPENED, one = (t) => Math.round(a + ((t - FROM_) / (LAST_ - FROM_) - first) / (1 - first) * (b - a)); return { pass: [[land, 'slam'], [cover[1] - 60, 'snap'], [one(1500), 'tick'], [one(1640), 'tick']], press: [[T.press.hit, 'slam']], tally: [[TURN[0] + TURN[1] - 30, 'snap']], home: [[T.home.shut, 'snap'], [T.home.rise[1], 'tick']] }; };
@@ -91,7 +91,7 @@ async function start(o) {
   const turning = (p, n) => { const S = quick(E, view, F, p, n); lower(E, S); flying(E, S); };
   const { land, open: [OPEN], cover: [, FLIP] } = T.pass, DONE = K ? Math.max(...FLIP_.map(([a, d]) => a + d)) : FLIP;
   const gone = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); gl.clearColor(...GONE, 1); gl.clear(gl.COLOR_BUFFER_BIT); };
-  const arrive = (t, on) => { if (lift && t >= T.home.rise[0]) { const r = rising(t, sw, sh); lift.draw({ y: r.dy, rz: r.rz, s: 1, bg: r.around }, on); } };
+  const arrive = (t, on) => { if (lift) lift.wall(t, on); if (lift && t >= T.home.rise[0]) { const r = rising(t, sw, sh); lift.draw({ y: r.dy, rz: r.rz, s: 1 }, on); } };
   const play = {
     pass(t, clk) {
       const p = { ...unfold(t, open_, OPENED, FLIP_), bg: { clk, land: t > land ? t - land : null, still } };

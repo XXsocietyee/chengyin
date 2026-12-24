@@ -42,7 +42,7 @@ function leaves(E, B, o) {
 }
 
 /* ---------- 票 ---------- 位置在 ticket.js */
-// 票从底下升上来，把合上的护照收在背后；到 hit 那一下沉一沉。背景在书藏好以后才亮出来，到 hit 正好是票夹那一页。[y 往下多少, 歪几度, 大小, 背景多亮]
-function rise(t, sh, k) { const u = 1 - (1 - seg(t, ...HOME.rise)) ** 3, g = t - HOME.hit, j = g > 0 && t < HOME.ms ? Math.exp(-g / 85) : 0; return { y: (sh - k.y + 30) * (1 - u) + 8 * j * Math.cos(g / 27), rz: 3 * (1 - u), s: 1 - .02 * j, bg: seg(t, HOME.gone, HOME.hit) }; }
+// 票从底下升上来，把合上的护照收在背后；到 hit 那一下沉一沉。{y 往下多少, rz 歪几度, s 大小}
+function rise(t, sh, k) { const u = 1 - (1 - seg(t, ...HOME.rise)) ** 3, g = t - HOME.hit, j = g > 0 && t < HOME.ms ? Math.exp(-g / 85) : 0; return { y: (sh - k.y + 30) * (1 - u) + 8 * j * Math.cos(g / 27), rz: 3 * (1 - u), s: 1 - .02 * j }; }
 
 module.exports = { visas, leaves, slot, rise, N: PASS.flip.length };

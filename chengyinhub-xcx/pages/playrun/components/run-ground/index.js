@@ -13,7 +13,7 @@
 const { createScene } = require('./scene.js');
 const { theme } = require('./themes.js');
 const { createSheets } = require('../run-pet/sheets.js');
-const { store, still } = require('../run-pet/store.js');
+const { store } = require('../run-pet/store.js'), { still } = require('../run-pet/still.js');
 const { idOf } = require('../run-pet/pets.js');
 const { PETS } = require('../../core/pet.js');
 /* 读屏用的名字，挂上去就不变，不走 setData */

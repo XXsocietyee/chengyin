@@ -110,7 +110,7 @@ const SKIN = {
 };
 const RIM = {
   stardust(g, w, h) { const q = g.createLinearGradient(0, 0, w, h); [[0, 0.75], [0.45, 0.16], [1, 0.42]].forEach((s) => q.addColorStop(s[0], `rgba(255,255,255,${s[1]})`)); g.strokeStyle = q; g.lineWidth = 1.2; g.stroke(); },
-  paper(g, w, h, t) { g.strokeStyle = mixed(t.card, '#fffaf0', 0.55); g.lineWidth = 1.8; g.stroke(); g.strokeStyle = 'rgba(80,50,16,.22)'; g.lineWidth = 0.5; g.stroke(); },
+  paper(g, w, h, t) { g.strokeStyle = mixed(t.card, '#fffaf0', 0.55); g.lineWidth = 1.8; g.stroke(); g.strokeStyle = 'rgba(80,50,16,.22)'; g.lineWidth = 0.5; g.stroke(); }, /* ds-ok 纸边的毛茬 */
   survival(g) { g.strokeStyle = 'rgba(230,236,234,.42)'; g.lineWidth = 1.2; g.stroke(); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 0.6; g.stroke(); },
   cyber(g, w, h, t) { g.save(); g.shadowColor = fade(t.acc2, 0.9); g.shadowBlur = 10; g.strokeStyle = t.acc2; g.lineWidth = 1.4; g.stroke(); g.stroke(); g.restore(); },
 };
@@ -153,9 +153,9 @@ const PIN = { stardust: ['M30 9.5 33.4 30H26.6Z', 'M30 47 26.6 30H33.4Z'], paper
 const ARC = 'M30 5A25 25 0 0 1 53.5 21.5M55 30A25 25 0 0 1 38.5 53.5M30 55A25 25 0 0 1 6.5 38.5M5 30A25 25 0 0 1 21.5 6.5';
 function dial(look, pal) {
   const t = tint(look, pal), n = t.nk, c = t.acc2, [p, q] = PIN[look];
-  if (look === 'stardust') return { face: uri(ring(n, 1, 0.34, 24.5) + line(n, 1, 0.4, tick(48, 22, 23.4, 4)) + line(n, 1, 0.8, tick(12, 20.6, 23.6)) + fill(n, 1, 'M30 2.6 32.6 7.4H27.4Z')), pin: uri(glow('#d6e6ff', p, 0.14) + fill(n, 1, p) + fill(n, 0.32, q)), hub: uri(`<circle cx='30' cy='30' r='1.8' fill='${n}'/>`) };
+  if (look === 'stardust') return { face: uri(ring(n, 1, 0.34, 24.5) + line(n, 1, 0.4, tick(48, 22, 23.4, 4)) + line(n, 1, 0.8, tick(12, 20.6, 23.6)) + fill(n, 1, 'M30 2.6 32.6 7.4H27.4Z')), pin: uri(glow('#d6e6ff', p, 0.14) + fill(n, 1, p) + fill(n, 0.32, q)), hub: uri(`<circle cx='30' cy='30' r='1.8' fill='${n}'/>`) }; /* ds-ok 星尘罗盘针的微光 */
   if (look === 'paper') return { face: uri(ring(n, 1.5, 1, 25) + ring(n, 0.6, 1, 22.6) + `<path d='M30 9 32.8 27.2 45 15 32.8 27.2 51 30 32.8 32.8 45 45 32.8 32.8 30 51 27.2 32.8 15 45 27.2 32.8 9 30 27.2 27.2 15 15 27.2 27.2Z' fill='${n}' fill-opacity='.084' stroke='${n}' stroke-width='.6' stroke-opacity='.7'/>` + line(n, 1, 1, tick(32, 22.8, 24.8)) + fill(n, 1, 'M30 1.8 33 7.6 30 6.2 27 7.6Z')), pin: uri(fill(t.nh, 1, p) + fill(n, 1, q)), hub: uri(ring(n, 1.2, 1, 2.2, t.card)) };
-  if (look === 'survival') return { face: uri(ring('#8d9391', 2.5, 1, 25.5, '#1d2122') + ring('#000000', 1, 0.5, 22) + line(n, 1, 0.5, tick(36, 19, 21.6, 9)) + line(n, 2, 1, tick(4, 16.4, 21.6)) + fill(t.nh, 1, 'M27.4 1.6H32.6V7H27.4Z')), pin: uri(fill(t.nh, 1, p) + fill('#aab0ae', 1, q)), hub: uri(ring('#1d2122', 1, 1, 4.6, '#c9cecc') + line('#4a5050', 1.3, 1, 'M27.4 28.2 32.6 31.8')) };
+  if (look === 'survival') return { face: uri(ring('#8d9391', 2.5, 1, 25.5, '#1d2122') + ring('#000000', 1, 0.5, 22) + line(n, 1, 0.5, tick(36, 19, 21.6, 9)) + line(n, 2, 1, tick(4, 16.4, 21.6)) + fill(t.nh, 1, 'M27.4 1.6H32.6V7H27.4Z')), pin: uri(fill(t.nh, 1, p) + fill('#aab0ae', 1, q)), hub: uri(ring('#1d2122', 1, 1, 4.6, '#c9cecc') + line('#4a5050', 1.3, 1, 'M27.4 28.2 32.6 31.8')) }; /* ds-ok 荒野罗盘的金属色 */
   return { face: uri(glow(c, ARC, 0.1) + line(c, 1.6, 1, ARC) + line(c, 1, 1, tick(24, 19, 21, 6)) + line(c, 1, 1, tick(4, 16, 21)) + fill(c, 1, 'M30 1.5 33 6.5H27Z')), pin: uri(glow(t.nh, p, 0.14) + fill(t.nh, 1, p) + line(t.nh, 1.5, 0.6, q)), hub: uri(`<circle cx='30' cy='30' r='2.4' fill='${t.nh}'/>`) };
 }
 

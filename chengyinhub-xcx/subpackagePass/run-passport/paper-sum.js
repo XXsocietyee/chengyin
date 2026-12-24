@@ -1,6 +1,6 @@
 // 纸本那本多出来的几页：走了多远、得到的、路线卡。数字照钞票的面额刻，别的排成一张票：双线框、横格、撕开的虚线。只有墨，画在透明底上，不碰 wx。
 // paintSum / paintGot / paintCard(side, 数据, o)：side 是 'up' | 'down' | 'wide'；o 同 paper-stop.js 的 paintStop，另带 x、W、H。wide 时给 o.up 就只画那一面，没给就两面连着画
-const { die, paw } = require('./kit.js');
+const { die, paw, nameRows, fat } = require('./kit.js');
 const { paintLine, etch, flow, put, LEAST } = require('./paper-stop.js');
 const { rose } = require('./paper-paint.js');
 const { facts, under, rowsOf, stack, write, halves, cells, share, crown, foot, lay, font } = require('./sum-fit.js');
@@ -61,6 +61,7 @@ async function paintSum(side, sum, o) {
 /* ---------- 得到的 ---------- */
 // 一张图照各站的图那样刻成雕线。细一点：gap 跟着 W 走，给它一个小的 W
 const print = (x, im, box, o, fine = .62, rim = 0) => paintLine(x, box, { names: [''], image: im, rim }, { ...o, W: o.W * fine });
+const named = (x, s, w, h, max, min, lead) => { const q = nameRows(x, s, fat, w, h, max, min, lead); return { ...q, lead, set: `900 ${q.f}px ${fat}` }; };
 // 徽章是一枚圆章，外面绕一圈扭索；卡是竖的一张，双线框
 async function gem(x, q, c, kind, no, o) {
   if (o.note) o.note({ kind, q, x: c.x, y: c.y, w: c.w, h: c.h, paint: (y, z) => gem(y, q, c, kind, no, { ...o, ...z, note: null }) });
@@ -69,7 +70,7 @@ async function gem(x, q, c, kind, no, o) {
     x.save(); x.strokeStyle = tone.ink; x.lineWidth = W * .0040; x.strokeRect(box.x, box.y, w, z); x.lineWidth = W * .0016; const m = w * .045; x.strokeRect(box.x + m, box.y + m, w - m * 2, z - m * 2); x.beginPath(); x.rect(box.x + m, box.y + m, w - m * 2, z - m * 2); x.clip();
     if (q.image) await print(x, q.image, { x: box.x - w * .04, y: box.y - z * .04, w: w * 1.08, h: z * 1.08 }, o); else { rose(x, { x: cx, y: cy, r0: w * .12, R: w * .62 }, o.k); x.fillStyle = tone.ink; (no % 2 ? die : paw)(x, cx, cy, w * .09); } x.restore();
   }
-  if (low) { const s = flow(x, q.name, c.w * 1.04, low, { size: W * .042, least: W * LEAST, lines: 2, lead: 1.14 }); put(x, s, cx, c.y + c.h - low + (low - s.h) / 2 + W * .003, 'center'); }
+  if (low) { const s = named(x, q.name, c.w * 1.04, low, W * .042, W * LEAST, 1.14); put(x, s, cx, c.y + c.h - low + (low - s.h) / 2 + W * .003, 'center'); }
   await o.rest();
 }
 // 一样奖励一张票根：左边撕开的虚线外是「已领」「没领」，领过的那一截是实心的墨。东西没有缺口，卡是圆角
@@ -84,7 +85,7 @@ function prize(x, q, c, { W, k }) {
 function tally(x, got, b, W) { const n = (got.badges || []).length, sum = Number(got.badgeTotal) || 0; table(x, [[{ k: 'badge', parts: [[sum > n ? `${n}/${sum}` : String(n), 1], ['枚', .42]] }]], b, W); rule(x, b.x, b.y + b.h + W * .010, b.w, W); }
 // 一共只有一样：上页是它，下页把名字写满；奖励是一整张跨着中缝的票，上页名字，下页领没领，领过的那半是实心的墨
 async function single(x, [kind, q], up, { W, H }, b, o) {
-  const big = (s, box, out) => { const t = flow(x, s, box.w, box.h, { size: H * .46, least: W * LEAST, lines: 3, lead: 1.18 }); x.save(); if (out) x.globalCompositeOperation = 'destination-out'; put(x, t, box.x + box.w / 2, box.y + (box.h - t.h) / 2, 'center'); x.restore(); };
+  const big = (s, box, out) => { const t = named(x, s, box.w, box.h, H * .46, W * LEAST, 1.18); x.save(); if (out) x.globalCompositeOperation = 'destination-out'; put(x, t, box.x + box.w / 2, box.y + (box.h - t.h) / 2, 'center'); x.restore(); };
   if (kind !== 'rewards') { if (up) await gem(x, { ...q, name: '' }, b, kind === 'badges' ? 'badge' : 'card', 0, o); else if (kind === 'badges') { tally(x, { badges: [q], badgeTotal: o.total }, { ...b, h: b.h * .34 }, W); big(q.name, { ...b, y: b.y + b.h * .42, h: b.h * .58 }); } else big(q.name, b); await o.rest(); return; }
   const r = W * .045, near = up ? b.y : b.y + b.h, fold = up ? H : 0, s = up ? 1 : -1, edge = () => { x.beginPath(); x.moveTo(b.x, fold); x.lineTo(b.x, near + r * s); x.quadraticCurveTo(b.x + r, near + r * s, b.x + r, near); x.lineTo(b.x + b.w - r, near); x.quadraticCurveTo(b.x + b.w - r, near + r * s, b.x + b.w, near + r * s); x.lineTo(b.x + b.w, fold); }; edge();
   if (!up && q.taken) { x.closePath(); x.fill(); } else { x.save(); x.clip(); x.globalAlpha = .35; rose(x, { x: W / 2, y: fold, r0: H * .12, R: H * .80 }, o.k); x.restore(); edge(); x.strokeStyle = tone.ink; x.lineWidth = W * .0040; x.stroke(); }

@@ -34,7 +34,7 @@
 .tb-button, .tb-check { background: var(--cy-comp-sheet-player-text); color: var(--cy-comp-sheet-player-page); }
 .tb-button--small{min-height:var(--cy-space-6);padding:var(--cy-space-1) var(--cy-space-3);flex:none;max-width:45%}
 .tb-button--primary{width:100%;min-height:var(--cy-btn-h)}
-.tb-button.is-busy, .pov::before, .cy-read-big, .carol-night, .gp2__ctaw::before, .look-tex, .look-city--v, .look-city__veil, .look-tint, .st-intro__credit, .dice-bar, .brief-drift { pointer-events: none; }
+.tb-button.is-busy, .pov::before, .cy-read-big, .carol-night, .gp2__ctaw::before, .look-tex, .look-city--v, .look-city__veil, .look-tint, .st-intro__credit, .dice-bar { pointer-events: none; }
 .tb-button.is-busy{opacity:.4}
 .is-disabled, .gmod__task-submit.is-disabled, .gmod__choice.is-disabled { opacity: .45; }
 .tb-empty, .tb-number, .ch-empty, .pb-cl-empty, .sc-hero, .sc-t, .pbag-n, .sc-p__r, .pov-empty, .play-empty-card, .woo__title, .gp2__scorecap, .finsheet__title, .finsheet__retry, .fx-tile__lock, .fx-npc__stage, .fd-ritual__box, .dplain__n { text-align: center; }

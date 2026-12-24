@@ -28,6 +28,8 @@ function shadeOf(x, w, h) {
   c.forEach((v, j) => { c[j] = v / (d.length / 4) / 255; }); const l = .299 * c[0] + .587 * c[1] + .114 * c[2], s = Math.min(1, .32 / Math.max(l, .001));
   return c.map((v) => clamp(l * s + (v - l) * s * 1.25));
 }
+// 票下半截压的那层是什么颜色：[r, g, b] 0～255。票夹画布没好以前垫着的那张也用它，不先暗一下
+function tone(make, im, { w, h }) { const A = 36, B = Math.round(A * h / w), c = make(A, B), x = c.getContext('2d'); x.drawImage(im, ...crop(im, w, h), 0, 0, A, B); const q = shadeOf(x, A, B).map((v) => Math.round(v * 255)); c.width = c.height = 1; return q; }
 const css = (c, a) => `rgba(${c.map((v) => Math.round(clamp(v) * 255)).join(',')},${a})`;
 const steps = (f, n = 12) => Array.from({ length: n + 1 }, (_, i) => [i / n, f(i / n)]);
 
@@ -72,4 +74,4 @@ function wall(make, im, sw, sh) {
   x.putImageData(o, 0, 0); [q, p].forEach((s) => { s.width = s.height = 1; }); return c;
 }
 
-module.exports = { face, wall };
+module.exports = { face, wall, tone };

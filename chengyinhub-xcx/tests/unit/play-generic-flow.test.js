@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const gameplay = require('../../pages/play/utils/theme-gameplay.js');
-const backpack = require('../../pages/play/utils/theme-backpack.js');
+const backpack = require('../helpers/play-acts.js').ready('theme-backpack');
 
 // Java: GameplayToolState.availability / routeActionSummary / personalToolSummary.
 const pending = require('./fixtures/generic-proof-view.json');
@@ -18,7 +18,7 @@ function loadPage() {
   const app = { sendRequest(options) { calls.push(options); options.success({ code: 200, data: {} }); } };
   global.getApp = () => app; global.Page = options => { definition = options; };
   const file = require.resolve('../../pages/play/index.js'); delete require.cache[file]; require(file);
-  const page = Object.assign({}, definition, { data: { ...JSON.parse(JSON.stringify(definition.data)), nodes: [{ nodeId: 41, vm: 5, done: false, playable: true, points: 12 }], mode: 1 }, setData,
+  const page = Object.assign({}, definition, require('../helpers/play-acts.js').taken('theme-backpack', () => Promise.resolve({ code: 500 })), { data: { ...JSON.parse(JSON.stringify(definition.data)), nodes: [{ nodeId: 41, vm: 5, done: false, playable: true, points: 12 }], mode: 1 }, setData,
     _routeState: { routeMode: 'LINEAR' }, _calls: calls, _sound: { sfx() {} }, rebuild() {}, stopNav() {},
     refreshRouteState() { this.reads = (this.reads || 0) + 1; return Promise.resolve(true); }, refreshThemeBackpack() { this.bagReads = (this.bagReads || 0) + 1; return Promise.resolve(true); },
     _triggerCelebration() { this.celebrated = true; }, _animateCompletedSegment() {}, diegetic(text) { this.message = text; } });

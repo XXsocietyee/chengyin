@@ -10,6 +10,7 @@
 // finale:文字全部隐去 → 三棱锥越转越快、停在金色面 → 炸成碎片 + 银色方块波 → 方块拼成银色城瘾标志 → 才出主题名、合计与按钮。
 const E = require('./engine');
 const ambient = require('./ambient.js');
+const PAPER = require('./paper-light.js');
 // Skyline 不支持 this.animate(关键帧动画「仅 WebView 渲染引擎支持」,framework/view/animation.html;调用即抛 unimplemented)。
 // 走原有的无动画分支(motion-scale.js noAnim):内容 / 按钮直接落到终态,不等动画回调
 const NO_CANVAS_MS = 1500;
@@ -288,7 +289,7 @@ Component({
     _endGate(end, rows) {
       const n = parseInt(end.number, 10) || 1, f = toList(this.data.faces), pyr = this._v === 'pyramid';
       if (pyr || this._ctx) this._gateIntro(pyr ? { number: '01', faces: [f[0], f[0], f[1]] } : { number: end.number });
-      this.setData({ cap: { end: true, k: end.kicker || '', t: end.title || '', d: end.reward ? '奖励 · ' + end.reward : '', go: end.next ? '去下一站 ' + end.next : '' }, endStats: rows.map((r) => ({ k: r.k, v: String(r.v) })) });
+      this.setData({ cap: { end: true, k: (end.kicker || '').replace(/^第 (\d+) 章/, (_, n) => '第' + G.chineseNo(n) + '章'), t: end.title || '', d: end.reward ? '奖励 · ' + end.reward : '', go: end.next ? '去下一站 ' + end.next : '' }, endStats: rows.map((r) => ({ k: r.k, v: String(r.v) })) });
       this._at(() => this.setData({ capIn: true }), msScaled(G.captionAt(this._v, pyr ? 1 : n)));
     },
     /** 章节开始屏:星点锁成方块章节号(序章没有数字),章眉 / 章名 / 说明 / 数据逐字解码,「读下去」亮起;点了才进。 */
@@ -752,6 +753,7 @@ Component({
         let seal = null;
         try { const sz = Math.round(92 * S), oc = this._off(sz, sz); G.drawSeal(oc.getContext('2d'), (name || chars.join('')).slice(0, 4), sz); seal = oc; } catch (e) { seal = null; }
         this._brush = { text: chars, t0: now, per: T.per, start: T.start, seal, sealAt: T.seal, done: true };
+        this._lampAt = this.data.look && this.data.look.dice && !rm ? now : 0;   // 走的时候跟着整层淡掉,不先灭
         const dark = String((this.data.look && this.data.look.palette) || '').toUpperCase() === 'DEFAULT';
         this.setData({ gp: { chars: chars.map((c, i) => ({ i, c, d: Math.round(msScaled(T.start + i * T.per)) })), seal: keyedSeal(G.sealLayout(name || chars.join(''))), dark, on: rm, press: rm } });
         if (!rm) {
@@ -815,6 +817,7 @@ Component({
         ctx.globalAlpha = 1;
       }
       const br = this._brush;
+      if (this._lampAt && this.data.mode === 'gate') PAPER.draw(ctx, this._W, this._H, S, now - this._lampAt, !isLightHex(this._colors().bg));   // 字停着,纸上的灯影和毛边不停
       if (br && this.data.gp) br.done = true;
       else if (br) {
         // parity-20261207 原型 gatePaper(paperlook .lt__n):「第N章」竖排一列、字号 ≈ 96px、左偏;石印压在右侧、与第二字齐

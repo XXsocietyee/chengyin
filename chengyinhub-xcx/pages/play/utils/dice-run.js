@@ -349,7 +349,12 @@ function methods(req, tools) {
     this._hushT = setTimeout(() => this._diceHush(t0), 60)
   },
   /** 取结局那一章：收尾那句话在屏上的时候就先取，讲的时候不用等 */
-  _diceEndAsk() { return this._diceEndSoon || (this._diceEndSoon = req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true)) },
+  _diceEndAsk() {
+    if (this._diceEndSoon) return this._diceEndSoon
+    const p = this._diceEndSoon = req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true)
+    p.catch(() => { if (this._diceEndSoon === p) this._diceEndSoon = null })   // 早取的没拿到不算，讲的时候重新问
+    return p
+  },
   /** 作者写的结局，没写或玩家先跳过是 null。没拿到不能当成没有：只在这里讲一次，问要不要再试 */
   _diceEndingChapter() {
     const gone = () => this._playDisposed || !this.data.dice.on
@@ -427,12 +432,14 @@ function methods(req, tools) {
         if (done) return
         done = true; clearTimeout(this._diceHomeT)
         if (!live()) return
-        if (n < HOME_TRY.length) this._diceHomeT = setTimeout(() => this._diceHomeGo(n + 1), HOME_TRY[n]); else this._diceBook({ road: { ok: true, again: true } })
+        if (n < HOME_TRY.length) this._diceHomeT = setTimeout(() => this._diceHomeGo(n + 1), HOME_TRY[n]); else { this._diceSet({ gone: false }); this._diceBook({ road: { ok: true, again: true } }) }
       }
       this._diceHomeT = setTimeout(fail, HOME_WAIT)
       releaseNativeBackGuards(() => back(this.data, hand).then(() => { done = true; clearTimeout(this._diceHomeT); this._diceLeft() }, fail))
     })
   },
+  /** 护照合上要回票夹：左上返回跟着淡掉，不和票夹自己的返回叠着 */
+  onDiceShut() { this._diceSet({ gone: true }) },
   /** 护照上点了「再试一次」 */
   _diceHomeAgain() { this._diceBook({ road: { ok: false } }); if (this._diceHome === true) { this._road = null; this._diceHomeGo(0) } else this._diceRoad() },
   /** 这一局收尾，只收一次 */

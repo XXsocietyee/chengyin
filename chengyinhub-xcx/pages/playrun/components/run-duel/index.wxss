@@ -78,7 +78,7 @@
 .dz--reduced .dz__guide { transition: none; }
 .dz__guide::before { content: ""; position: absolute; left: -24px; right: -24px; top: -20px; bottom: -40px; z-index: -1; background: linear-gradient(rgba(8, 14, 24, 0) 0, var(--low) 20px); } /* ds-ok 压暗 */
 .dz__how { color: var(--how); font-size: 34px; line-height: 42px; font-weight: 700; white-space: nowrap; } /* ds-ok */
-.dz--thin .dz__how { font-size: 30px; }
+.dz--thin .dz__how { font-size: 30px; } /* ds-ok 细体字看着小，照原型放大 */
 /* 小手机，四套材料各一种：星尘是透亮的壳里几粒星，纸本是剪出来的一片、屏是挖空的，末世是带天线的旧机子，城市是一圈亮线 */
 /* 手机两边各一道弧，晃的时候才亮 */
 .dz__phb { position: relative; flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin: 0 12px 0 -8px; }

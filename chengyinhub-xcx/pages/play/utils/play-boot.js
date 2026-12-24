@@ -22,7 +22,7 @@ function wrapParaLimit(page) {
     }
     // r17-L21(c5 P1-3):首屏数据到了,玩法分包最多再等 1.2s;没到就先出正文,玩法组件走占位
     if (patch && patch.loading === false && !page.data.kitReady && !page._kitGraceT) page._kitGraceT = setTimeout(() => { if (!page._playDisposed && !page.data.kitReady) page.setData({ kitGrace: true }); }, 1200);
-    const t0 = Date.now(), bar = page._diceLook && patch && ['routeNotice', 'timeBanner'].some((k) => k in patch && !patch[k] !== !page.data[k]);   // 掷骰：提示条来了、走了，正文上沿跟着让
+    const t0 = Date.now(), bar = page._diceLook && patch && ['routeNotice', 'timeBanner', 'netOff', 'routeCopy', 'navMap'].some((k) => k in patch && !patch[k] !== !page.data[k]);   // 掷骰：提示条、小地图来了、走了，正文上沿跟着让
     const out = raw.call(page, patch, cb);
     if (bar && page._diceLook) page._diceLook.view();
     if (page._pp) page._pp.record(page, patch, Date.now() - t0);

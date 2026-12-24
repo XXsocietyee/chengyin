@@ -7,7 +7,7 @@ const at = (n) => ({ latitude: Number(n.lat), longitude: Number(n.lng) })
 
 /** 线分三截：走过的实线压暗，这一截亮着带箭头，后面的虚线。样式从页面原来那条线上取 */
 function lines(nodes, to, base) {
-  const on = nodes.filter(placed), k = on.findIndex((n) => same(n.nodeId, to && to.nodeId)), b = base || {}, hex = String(b.color || '#FFFFFF').slice(0, 7)
+  const on = nodes.filter(placed), k = on.findIndex((n) => same(n.nodeId, to && to.nodeId)), b = base || {}, hex = String(b.color || '#FFFFFF').slice(0, 7) /* ds-ok 没给颜色时的兜底，画布取色用不了变量 */
   const cut = (i, j, o) => (j > i && i >= 0 ? [Object.assign({}, b, { points: on.slice(i, j + 1).map(at) }, o)] : [])
   const end = on.length - 1, dim = { color: hex + '8C', arrowLine: false }
   if (k < 0) return cut(0, end, on.every((n) => n.done) ? dim : {})

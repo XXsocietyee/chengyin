@@ -84,7 +84,7 @@ test('拍照:快门拍下那一下震,提交不震', () => {
 });
 
 test('AU-B9:提示充能与留白仪式都走 holdAccelerometer,不直接 start / stop 传感器', () => {
-  const help = read('pages/play/utils/play-help-panel.js');
+  const help = read('pages/playkit/utils/play-help-acts.js');
   const page = read('pages/play/index.js');
   for (const src of [help, page]) {
     assert.doesNotMatch(src, /wx\.(start|stop)Accelerometer\(/);

@@ -316,6 +316,8 @@
 .signup--glass .main { pointer-events: none; }
 .signup--glass .team-entry { pointer-events: auto; }
 .gdeck--away { left: -200vw; }
+.wl-hand { position: fixed; left: 0; top: 0; width: 100vw; height: 100%; z-index: 1; pointer-events: none; transition: opacity .3s ease; }
+.wl-hand.is-out { opacity: 0; }
 .signup .ztbg.wbg.gbg { filter: blur(120rpx) saturate(1.2); transform: scale(1.15); opacity: 1; transition: none; } /* ds-ok: 参考 blurRadius 60;不透明度由拖动进度直接写,不加过渡 */
 .signup--glass .signup-scrim.wmask { background: linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,.3) 62%, rgba(0,0,0,.55) 100%); } /* ds-ok: 参考 dim .3,底部给开始按钮留一点暗 */
 .signup--go .gdeck { left: -200vw; }

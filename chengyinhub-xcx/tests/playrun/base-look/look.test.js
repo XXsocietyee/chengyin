@@ -26,7 +26,8 @@ test('开始阅读：停稳以后没有阴影、没有缩放，也只有一份',
   const css = read(FLIP + '.wxss'), wxml = read(FLIP + '.wxml')
   assert.match(rule(css, '.cf--dice .cf__cap'), /text-shadow: none;/, '城市、末世的字影会传给按钮里的字')
   assert.match(css, /\.cf__cap\.is-in \.cf__go \{ opacity: 1; transform: none; \}/)
-  assert.equal(wxml.split('class="cf__go"').length, 2); assert.equal(wxml.split(">{{cap.go || '开始阅读'}}<").length, 2, '章末写去哪一站，别的时候还是开始阅读'); assert.ok(!wxml.includes('>开始阅读<'))
+  assert.equal(wxml.split('>开始阅读<').length, 2); assert.equal(wxml.split('>{{cap.go}}<').length, 2, '章末写去哪一站')
+  assert.match(wxml, /<block wx:if="\{\{!cap\.end\}\}"><view class="cf__go" wx:if="\{\{!first\}\}"[\s\S]*?<\/block>\s*<view class="cf__go" wx:elif="\{\{cap\.go\}\}"/, '两颗同时出了')
 })
 
 test('只有开了掷骰的才换样子，第一章也算：开关从页面的外观带过来，规则都挂在 cf--dice 下', () => {

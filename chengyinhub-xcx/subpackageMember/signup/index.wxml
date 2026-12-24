@@ -37,7 +37,7 @@
     <block wx:for="{{ticketList}}" wx:key="wKey">
       <view wx:if="{{dk.role(index, currentSwiperTicket, ticketList.length)}}" class="wt__c wt__c--{{dk.role(index, currentSwiperTicket, ticketList.length)}} {{item.wLocked ? 'wc__front--locked' : ''}}">
         <view wx:if="{{item.wImg}}" class="wt__im cy-img-ph"><image class="cy-img-fade {{imgOn[item.wKey] ? 'cy-img-fade--on' : ''}}" src="{{item.wImg}}" mode="aspectFill" data-fade-key="{{item.wKey}}" bindload="onImgFadeLoad" /></view>
-        <view class="wt__blur"></view><view class="wt__tint"></view>
+        <view class="wt__blur"></view><view class="wt__tint" style="{{index === currentSwiperTicket ? handTone : ''}}"></view>
         <text wx:if="{{item.wTag}}" class="wt__tag">{{item.wTag}}</text>
         <view class="wt__t"><text class="wt__b" style="font-size: {{dk.big(item.wTitle)}}rpx;">{{item.wTitle}}</text><text wx:for="{{dk.lines(item.wSub)}}" wx:for-item="line" wx:for-index="k" wx:key="k" class="wt__s wt__s--{{k}}">{{line}}</text></view>
       </view>
@@ -47,6 +47,7 @@
   <canvas wx:if="{{glassWant}}" type="webgl" id="gdeck" class="gdeck {{glassAway ? 'gdeck--away' : ''}} {{enterWait ? 'wl-lift wl-lift--' + enterWait : ''}}" style="top: {{glassBandTop}}px; height: {{glassBandH}}px;" disable-scroll="{{true}}"
     bindtouchstart="onGlassStart" bindtouchmove="onGlassMove" bindtouchend="onGlassEnd" bindtouchcancel="onGlassEnd"
     aria-role="button" aria-hidden="{{!glassOn}}" aria-label="{{ticketList.length > 1 ? '第' + (currentSwiperTicket + 1) + '张票，共' + ticketList.length + '张，左右滑动换票，' : ''}}{{ticketList[currentSwiperTicket].wTitle}}{{ticketList[currentSwiperTicket].wTag ? '，' + ticketList[currentSwiperTicket].wTag : ''}}"></canvas>
+  <image wx:if="{{handPic}}" class="wl-hand {{handPicOut ? 'is-out' : ''}}" src="{{handPic}}" aria-hidden="{{true}}" /><!-- 护照最后那一格:盖着,等底下的画布好 -->
   <cy-nav-bar overlay pill pillDark tint="light" title="" />
   <!-- r3-visual 票夹(refs4/ticket-holder-frames):导航下一行 = 左「票夹」大标题,右「+」去探索拿票、本人头像回「我的」。
        没有状态筛选:业主 2026-10-28 定票夹只放能用的票、不做「可用 / 已用 / 已过期」切换。 -->
@@ -176,7 +177,7 @@
     <view class="wl-start__fill"></view><view class="wl-start__shine" wx:if="{{!reduced}}"></view>
     <view class="wl-start__lbl" wx:if="{{ticketList[currentSwiperTicket].wGate}}"><text>开始游戏</text><text class="wl-start__cd">{{ticketList[currentSwiperTicket].wGateText}}</text></view>
     <view class="wl-start__lbl" wx:else><image class="wl-start__play" src="./icon_play.svg" mode="aspectFit" /><text wx:if="{{enterAgain}}">再试一次</text><text wx:else>{{ticketList[currentSwiperTicket].wGo}}</text></view>
-    <view wx:if="{{enterWait && enterWait !== 'set'}}" class="wl-start__bar"><view class="wl-start__run" style="transform: translateX({{enterBar - 100}}%);"></view></view>
+    <view wx:if="{{enterWait && enterWait !== 'set'}}" class="wl-start__bar"><view class="wl-start__run" style="transform: translateX({{(enterBar || 0) - 100 || 0}}%);"></view></view>
   </view>
   <view class="wl-burst {{entering && !carolStage ? 'wl-burst--go' : ''}}" wx:if="{{walletState === 'ready'}}"></view>
   <view wx:if="{{carolStage}}" class="sky sky-cover">

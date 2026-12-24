@@ -239,7 +239,7 @@ test('无障碍与样式:候选字 / 清空命中区 ≥ 44px;颜色只读皮肤
 })
 
 test('提示 POOL_TRIM:面板可用,用完重读会话视图(advanced-game refreshState)', async () => {
-  const panel = require('../../pages/play/utils/play-help-panel.js')
+  const panel = require('../helpers/play-acts.js').ready('play-help-panel')
   const view = panel.project({ enabled: true, layers: [{ level: 1, type: 'POOL_TRIM', usable: true, free: true }] })
   assert.equal(view.rows[0].state, 'free')
   assert.equal(view.rows[0].label, '去掉干扰字')
