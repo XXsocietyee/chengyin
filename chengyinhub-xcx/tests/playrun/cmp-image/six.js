@@ -129,7 +129,7 @@ async function runMatch(S, isP, home) {
 }
 
 async function main() {
-  const srv = await serve(path.join(PROTO, 'proto/run/site')), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
+  const srv = await serve(path.join(PROTO, 'proto/run/site')), b = await chromium.launch({ executablePath: process.env.DICE_SHOT_BROWSER || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
   const one = async (S, isP, home) => { S.page.on('pageerror', (e) => errs.push(e.message)); try { await (kind === 'image' ? (INK ? ink : LONG ? long : run) : runMatch)(S, isP, home); } catch (e) { errs.push((isP ? '网页 ' : '小程序 ') + e.message); await S.shot('停在这里'); } return S; };
   // 网页那一版不变，拍过一次就留着
   const kept = process.env.KEEP && path.join(process.env.KEEP, `${INK ? 'ink-' : LONG ? 'long-' : ''}${kind === 'image' ? '' : kind + '-'}${look}-${pal}.json`), old = kept && fs.existsSync(kept) && JSON.parse(fs.readFileSync(kept, 'utf8'), (k, v) => (v && v.type === 'Buffer' ? Buffer.from(v.data) : v));

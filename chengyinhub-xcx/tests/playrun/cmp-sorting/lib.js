@@ -24,7 +24,7 @@ const COMMON = () => {
   const u0 = HTMLCanvasElement.prototype.toDataURL; HTMLCanvasElement.prototype.toDataURL = function (...x) { owed.forEach((_, gl) => { if (gl.canvas === this) pay(gl); }); return u0.apply(this, x); };
 };
 // 两边用同一副字：苹方、宋体都换成 Noto
-const FONT = async () => { const L = [['PingFang SC', 'NotoSansCJKsc'], ['Songti SC', 'NotoSerifCJKsc']].flatMap(([f, n]) => [['Regular', '100 500'], ['Bold', '501 900']].map(([w, r]) => new FontFace(f, `local("${n}-${w}")`, { weight: r }))); await Promise.all(L.map((f) => f.load())); L.forEach((f) => document.fonts.add(f)); };
+const FONT = async () => { const L = [['PingFang SC', 'NotoSansCJKsc'], ['Songti SC', 'NotoSerifCJKsc']].flatMap(([f, n]) => [['Regular', '100 500'], ['Bold', '501 900']].map(([w, r]) => new FontFace(f, `local("${n}-${w}")`, { weight: r }))); try { await Promise.all(L.map((f) => f.load())); } catch (e) { return; } L.forEach((f) => document.fonts.add(f)); };   // 没装 Noto 的（Mac）就用自带的苹方、宋体
 // 屏幕上的字和按钮：在哪、多大、什么颜色、多透明
 const BOXES = (isP) => { const P = document.querySelector(isP ? '#ph' : '#phone').getBoundingClientRect(), L = isP ? { 题面: '.jn-q', 返回: '.scr>.tophd .cb', 提示: '.jn-h', 那句话: '.jn-m', 成品: '.jn-o', 回复: '.jn-r p', 继续: '.jn-go', 宠物: '.pt', 气泡: '.pt__bub' } : { 题面: '.qs__stem', 返回: '.qs__disc', 提示: '.qs__hint', 那句话: '.qs__words', 成品: '.qs__img', 回复: '.qs__p', 继续: '.qs__go', 宠物: '.rp__pet', 气泡: '.rp__say' }, o = {};
   Object.keys(L).forEach((k) => { const e = document.querySelector(L[k]); if (!e) return; const r = e.getBoundingClientRect(), c = getComputedStyle(e); let a = 1; for (let x = e; x && x.id !== 'ph' && x.id !== 'phone'; x = x.parentElement) a *= Number(getComputedStyle(x).opacity); if (!r.width || c.visibility === 'hidden' || a < 0.01 || (k === '那句话' && !e.textContent.trim())) return; o[k] = [r.left - P.left, r.top - P.top, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(' ') + ` ${c.fontSize} ${c.color} a${a.toFixed(2)}`; }); return o; };
@@ -59,8 +59,8 @@ function driver(page, isP, clip, state) {
 /** o = {kind, look, pal, proto 目录, mine 给网页的题, kit 给小程序的 {kit, answer}, state:{proto,shell}, walk(S), still 两边的随机数都停在 0.5, ord 网页右边的次序} → 两边 */
 async function both(o) {
   const site = path.join(o.proto, 'proto/run/site'), srv = await serve(site), url = `http://127.0.0.1:${srv.address().port}`, errs = [];
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] });
-  const open = async (name, size) => { const p = await b.newPage({ viewport: size, deviceScaleFactor: 2, reducedMotion: o.reduced ? 'reduce' : 'no-preference' }); p.on('pageerror', (e) => errs.push(`${name}：${e.message}`)); return p; };
+  const all = [], launch = async () => { const b = await chromium.launch({ executablePath: process.env.DICE_SHOT_BROWSER || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] }); all.push(b); return b; };   // 左右各开一个：本机的浏览器是单进程的，两页同开会崩
+  const open = async (name, size) => { const b = await launch(), p = await b.newPage({ viewport: size, deviceScaleFactor: 2, reducedMotion: o.reduced ? 'reduce' : 'no-preference' }); p.on('pageerror', (e) => errs.push(`${name}：${e.message}`)); return p; };
   let give; const from = new Promise((ok) => { give = ok; }); let P, H;
   const left = async () => {
     const p = await open('网页', { width: 1300, height: 900 });
@@ -84,12 +84,12 @@ async function both(o) {
     H = driver(p, false, { x: 0, y: 0, width: 390, height: 844 }, o.state.shell); await p.evaluate(() => PAY(false)); await o.walk(H);
   };
   const bad = (await Promise.all([left(), right()].map((r) => r.then(() => null, (e) => { give({}); return e; })))).filter(Boolean);
-  return { P, H, b, errs, bad, close: async () => { await b.close(); srv.close(); } };
+  return { P, H, errs, bad, close: async () => { await Promise.all(all.map((b) => b.close().catch(() => null))); srv.close(); } };
 }
 
 /** 一套主题一张长图；格子上写时刻和两边各自的毫秒 */
 async function sheet(P, H, tags, file, { w = 232, cols = 7, max = 400, note = {} } = {}) {
-  const h = Math.round(w * 844 / 390), rows = Math.ceil(tags.length / cols), b = await chromium.launch({ args: ['--disable-dev-shm-usage'] }), m = await b.newPage({ viewport: { width: cols * (w * 2 + 12) + 8, height: rows * (h + 30) + 8 } });
+  const h = Math.round(w * 844 / 390), rows = Math.ceil(tags.length / cols), b = await chromium.launch({ executablePath: process.env.DICE_SHOT_BROWSER || undefined, args: ['--disable-dev-shm-usage'] }), m = await b.newPage({ viewport: { width: cols * (w * 2 + 12) + 8, height: rows * (h + 30) + 8 } });
   const im = (S, t) => (S && S.pics[t] ? `<img src="http://pic.local/${S === P ? 'p' : 'm'}/${encodeURIComponent(t)}">` : '<i></i>'), ms = (S, t) => (S && S.said[t] != null ? S.said[t] : '—');
   await m.route('http://pic.local/**', (r) => { const [, n, t] = new URL(r.request().url()).pathname.split('/'); r.fulfill({ contentType: 'image/png', body: (n === 'p' ? P : H).pics[decodeURIComponent(t)] }); });   // 图太多，不塞进网页里
   await m.setContent(`<style>body{margin:0;background:#777;font:15px/24px "Noto Sans CJK SC";color:#fff}main{display:flex;flex-wrap:wrap;gap:6px 10px;padding:4px}section div{display:flex;gap:2px}img,i{display:block;width:${w}px;height:${h}px;background:#555}</style><main>${tags.map((t) => `<section>${t}${note[t] ? ' · ' + note[t] : ''} · 网页 ${ms(P, t)} / 小程序 ${ms(H, t)} ms<div>${im(P, t)}${im(H, t)}</div></section>`).join('')}</main>`);
