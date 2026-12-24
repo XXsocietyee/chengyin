@@ -343,4 +343,5 @@
 .enter--on { left: 0; }
 .enter-dim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; background: #000; animation: cy-fade-in .4s linear both; } /* ds-ok */
 .enter-dim.is-pic { animation: none; } /* 从游戏页退回来:盖着交接那一格,不从黑里淡 */
+.enter-dim.is-cut { background: none; } /* 短版:票夹自己的图淡进来盖住票夹,底下不垫黑 */
 .enter-dim__pic { display: block; width: 100%; height: 100%; }

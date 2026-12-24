@@ -1,15 +1,18 @@
 'use strict'
 // 进场在票夹页的接线，四套共用。signup/index.js 只在当前这张票开了掷骰时才取这份；没开的、圣诞颂歌走不到这里。
 // 停着时把整屏和这一套的前半备好，画布一直藏在屏外；点了「开始游戏」才换上来演。票夹自己的界面不碰。
+// 点了还没备好：票夹停在原地等，备好那一下才换。减弱动态、画不了、等太久：把票夹此刻画成一张图，盖着换页，游戏页开好了再淡掉（short）。哪条路都不露黑。
 const R = require('./run.js')
-const { shot, MOST } = require('./page-shot.js')
+const { shot, flat, MOST } = require('./page-shot.js')
 const { stuff, early, palOf } = require('./stuff.js')
 const { current } = require('../../utils/pet-choice.js')
 const DPR = 1.5, IDLE = 500, HOME = 2500
+const HOLD = 6000      // 点了以后最多等它备这么久
+const DISSOLVE = 420   // 图盖到票夹上要这么久，和 .enter-dim 的淡入一样
 const FONT = '-apple-system,"PingFang SC","Helvetica Neue",sans-serif'
 
 function create(page) {
-  let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = ''
+  let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = '', doing = '', wait = null, cut = 0
   const now = () => Date.now(), raf = (fn) => canvas.requestAnimationFrame(fn), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const item = () => (page.data.ticketList || [])[page.data.currentSwiperTicket]
   const key = () => { const t = item(), d = page.data; return t ? JSON.stringify([t.wKey, t.wEnter, t.wLook, t.wTitle, t.wSub, t.wTag, t.wImg, t.wGo, d.ticketList.length, d.currentTeam, current()]) : '' }
@@ -23,16 +26,21 @@ function create(page) {
     if (game) game.stop()
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } }
     rest = game = half = shown = null
-    sig = ''
+    sig = doing = ''
   }
+  const quit = () => { if (wait) { clearTimeout(wait.timer); clearInterval(wait.glint) } wait = null }
   function off() {
     clear()
+    quit()
+    cut += 1
     style = ''
     if (canvas) { canvas.width = canvas.height = 1; canvas = null }
     if (!page._unloaded && (page.data.enterWant || page.data.enterOn)) page.setData({ enterWant: false, enterOn: false })
   }
 
-  const save = (cv) => new Promise((give) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'png', success: (r) => give(r.tempFilePath), fail: () => give('') }))
+  const save = (cv, type) => new Promise((give) => wx.canvasToTempFilePath({ canvas: cv, fileType: type || 'png', quality: 0.92, success: (r) => give(r.tempFilePath), fail: () => give('') }))
+  /** 一整张平均是什么颜色：图还没解开的那一两格垫在底下 */
+  const tintOf = (cv) => { const s = make(1, 1), x = s.getContext('2d'); x.drawImage(cv, 0, 0, 1, 1); return 'rgb(' + Array.from(x.getImageData(0, 0, 1, 1).data).slice(0, 3).join() + ')' }
 
   /** 前半的最后一格读成一张画布：先在显卡里抄一份，再一条一条读，不站着等。这一套绑着的贴图原样放回去 */
   async function last(front, kit, gl, let_) {
@@ -73,6 +81,7 @@ function create(page) {
   async function prepare(mine) {
     const kit = R.kit(item().wEnter), win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = win.windowWidth, H = win.windowHeight, dpr = Math.min(win.pixelRatio || 2, DPR, MOST / Math.max(W, H)), want = key(), t = item(), pal = palOf(t.wLook), pet = current()
     const gone = () => mine !== turn
+    doing = want
     if (canvas && style !== t.wEnter) {   // 抗锯齿一块画布只能定一次，换一套就换一块
       canvas = null
       await new Promise((give) => page.setData({ enterWant: false }, give))
@@ -103,26 +112,30 @@ function create(page) {
     const ready = await kit.front(o)
     if (gone() || !ready) { if (ready) ready.off(); if (!gone()) throw new Error('enter 画不了'); return }
     half = ready
-    const file = await save(await last(ready, kit, gl, let_))   // 交接那一格存成一张图，游戏页一出来先放它
+    const end = await last(ready, kit, gl, let_), file = await save(end)   // 交接那一格存成一张图，游戏页一出来先放它
     if (gone()) return
     if (want !== key()) { arm(); return }
     if (!file) throw new Error('enter 盖布没存下')
     ready.draw(home ? kit.HAND : 0, now())
-    shown = { kit, page: { canvas: pic.canvas, boxes: pic.boxes }, at: o.at, pal, pet, file, gl }
+    shown = { kit, page: { canvas: pic.canvas, boxes: pic.boxes }, at: o.at, pal, pet, file, tint: tintOf(end), gl }
     sig = want
+    doing = ''
     if (home) { home = null; page.setData({ enterOn: true, enterDim: false }, () => act({ rev: true })) }
+    begin()
   }
   /** 停稳了就备。票换了、字变了重备；备好了没变就不动 */
   function arm() {
     if (game || !item() || !R.has(item().wEnter)) return
-    if (sig && sig === key()) return
+    if (sig && sig === key() || doing && doing === key()) return   // 备好了、正在备同一张：不从头来
+    if (wait && wait.key !== key()) quit()   // 等着的时候换了票
     clear()
+    doing = key()
     const mine = turn, s = item().wEnter
     early({ style: s, who: current(), kit: R.kit(s) })
     timer = setTimeout(() => {
       if (mine !== turn) return
-      if (!calm()) { arm(); return }
-      prepare(mine).catch((e) => { if (mine === turn) { off(); if (e.message !== R.OFF && !e.net) page._enterBad = String(e.message) } })   // 这台手机画不了：以后点开始走 0.4 秒淡入。图没取到的不算，下次停稳再取
+      if (!calm()) { doing = ''; arm(); return }
+      prepare(mine).catch((e) => { if (mine === turn) { const w = wait; off(); if (e.message !== R.OFF && !e.net) page._enterBad = String(e.message); if (w && e.message !== R.OFF) short(w.url, w.fall) } })   // 这台手机画不了：以后点开始走短版。图没取到的不算，下次停稳再取
     }, IDLE)
   }
   const stay = () => { page.setData({ enterOn: false }); clear(); arm() }
@@ -130,30 +143,66 @@ function create(page) {
     game = R.play(Object.assign({
       kit: shown.kit, half, side: 'front', raf, now, lost: () => shown.gl.isContextLost(),
       vib: (v) => { try { wx.vibrateShort({ type: Array.isArray(v) || v > 30 ? 'medium' : 'light', fail() {} }) } catch (e) { /* 不震也行 */ } },
-      onBroken: () => { const url = o.url; stay(); if (url) o.fall() },
+      onBroken: () => { const { url, fall } = o; game = null; stay(); if (url) short(url, fall) },
       onEnd: (how) => {
         game = null
         if (how !== 'turn') { stay(); return }
-        const t = item(), note = { look: t.wEnter, pal: shown.pal, pet: shown.pet, at: shown.at, page: shown.page, pic: shown.file }
-        R.give(note)
-        // 游戏页取分包里的口信要等一下，第一格等不了：图和底色先放在 globalData 上
-        const app = getApp().globalData
-        app.enter = { pic: note.pic, since: now() }
-        // 关掉票夹再开，两页之间不滑。开不了就回到票夹
-        wx.redirectTo({ url: o.url, fail: () => { R.take(); app.enter = null; stay() } })
+        const t = item(), note = { look: t.wEnter, pal: shown.pal, pet: shown.pet, at: shown.at, page: shown.page, pic: shown.file, tint: shown.tint }
+        leave(o.url, note, stay)
       },
     }, o))
   }
+  /** 关掉票夹再开，两页之间不滑。开不了就叫 fail 回到票夹 */
+  function leave(url, note, fail) {
+    R.give(note)
+    // 游戏页取分包里的口信要等一下，第一格等不了：图和底色先放在 globalData 上
+    const app = getApp().globalData
+    app.enter = { pic: note.pic, tint: note.tint, short: note.short, since: now() }
+    wx.redirectTo({ url, fail: () => { R.take(); app.enter = null; fail() } })
+  }
+  /** 等着的、备好了：换上来演 */
+  function begin() {
+    if (!wait || !half || sig !== key() || !calm()) return false
+    const { url, fall } = wait
+    quit()
+    page.setData({ enterOn: true })
+    act({ url, fall })
+    return true
+  }
+
+  /** 票夹此刻的样子，画成一张 */
+  async function still() {
+    const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = win.windowWidth, H = win.windowHeight, dpr = Math.min(win.pixelRatio || 2, DPR), o = { make, W, H, dpr, items: await measure(W), font: FONT }, g = page._glass
+    if (g && !g.dead && page.data.glassOn) return (await shot(Object.assign(o, { deck: g, rest: () => new Promise((f) => setTimeout(f, 0)) }))).canvas
+    const all = page.data.ticketList, n = all.length, i = page.data.currentSwiperTicket, at = (k) => (n > 1 ? all[(i + k + n) % n] : null)
+    const load = (src) => new Promise((give) => { const im = make(1, 1).createImage(); im.onload = () => give(im); im.onerror = () => give(null); setTimeout(give, 1200, null); im.src = src })
+    return (await flat(Object.assign(o, { list: [all[i], n > 2 || i > 0 ? at(-1) : null, n > 2 || i < n - 1 ? at(1) : null], load }))).canvas
+  }
+  /** 短版：图淡进来盖住票夹（几乎一样），再换页；游戏页拿它盖着，底下那一屏站稳了淡掉。连图都画不出就叫 fall，照平常开页 */
+  async function short(url, fall) {
+    const t = item()
+    off()
+    const mine = cut, left = () => mine !== cut || page._unloaded
+    try {
+      const cv = await Promise.race([still(), new Promise((f, drop) => setTimeout(drop, 3000, new Error('慢')))]), pic = await save(cv, 'jpg')
+      if (left()) return
+      if (!pic) throw new Error('票夹没存下')
+      const note = { look: t.wEnter, short: true, pic, tint: tintOf(cv) }
+      page.setData({ enterDim: true, enterPic: pic, enterCut: true })
+      setTimeout(() => { if (!left()) leave(url, note, () => page.setData({ enterDim: false, enterPic: '', enterCut: false })) }, DISSOLVE)
+    } catch (e) { if (!left()) fall() }
+  }
   return {
     arm, off,
-    get busy() { return !!game }, get ready() { return !!sig }, get t() { return game ? game.t : 0 },
-    /** 点了「开始游戏」。true = 接住了；false = 还没备好或画不了，票夹走 0.4 秒淡入。fall 是中途坏了怎么走 */
+    get busy() { return !!(game || wait) }, get ready() { return !!sig }, get t() { return game ? game.t : 0 },
+    /** 点了「开始游戏」。备好了马上演，没备好停着等，等不到、画不了走短版。fall：连短版都不行，照平常开页 */
     go(url, fall) {
-      if (game) return true
-      if (!half || sig !== key() || !calm()) { clear(); return false }
-      page.setData({ enterOn: true })
-      act({ url, fall })
-      return true
+      if (game || wait) return
+      if (page.data.reduced || page._enterBad || !page._glass || page._glass.dead) { short(url, fall); return }
+      wait = { url, fall, key: key(), timer: setTimeout(() => { if (wait && wait.key === key()) short(url, fall); else quit() }, HOLD) }
+      if (begin()) return
+      arm()
+      if (wait) wait.glint = setInterval(() => page.setData({ startLit: !page.data.startLit }), 1200)   // 停着等，按钮上的光来回扫，看得出按到了
     },
     /** 演着的时候点屏幕：点在返回那儿倒着放回去，别处快进 */
     tap(x, y) {
