@@ -105,6 +105,8 @@ class NpcFeatureFlagsTest {
                         "finishNextRoute", "clubMembership", "communityPostRead",
                         "communityPostWrite", "shopNpcChat", "shopNpcVoice",
                         "shopNpcVoiceAvailable", "merchantNpcChat", "merchantDeskProducts",
+                        // 掷骰里的宠物聊天,默认关
+                        "petNpcChat",
                         // routes-v11:iOS 我的工单(/api/support/tickets/list|detail)
                         "supportTickets",
                         // routes-v11:iOS 同意记录(/api/compliance/usage-records)
