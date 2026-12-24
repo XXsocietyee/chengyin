@@ -79,7 +79,7 @@
 /* 外框透明，只管按得到 */
 .rm__gift{height:44px;margin-left:16px;display:flex;align-items:center;pointer-events:auto}.rm__chip{height:33px;min-width:86px;box-sizing:border-box;justify-content:center;padding:0 14px;border-radius:20px;background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t15);line-height:33px;font-weight:700;display:flex;align-items:center}
 .rm__gift.is-done{transition:transform .3s ease-out}.rm__gift.is-bump{transform:scale(1.08);transition:transform .2s ease-out}
-.rm__wait{display:flex;flex-direction:row}.rm__d{width:7px;height:7px;margin:0 3px;border-radius:50%;background:var(--pr-ink);opacity:.45;animation:rmDot 2.4s ease-in-out .6s infinite}
+.rm__wait{display:flex;flex-direction:row}.rm__d{width:7px;height:7px;margin:0 3px;border-radius:50%;background:var(--pr-ink);opacity:.45;animation:rmDot 2.4s ease-in-out .6s 3}
 .rm__finder{position:absolute;left:44px;right:44px;top:43%;bottom:120px;z-index:2;pointer-events:none}
 .rm__fc{position:absolute;width:28px;height:28px;box-sizing:border-box;border:0 solid var(--pr-ink)}.rm__fc.is-a{left:0;top:0;border-left-width:3px;border-top-width:3px}.rm__fc.is-b{right:0;top:0;border-right-width:3px;border-top-width:3px}.rm__fc.is-c{left:0;bottom:0;border-left-width:3px;border-bottom-width:3px}.rm__fc.is-d{right:0;bottom:0;border-right-width:3px;border-bottom-width:3px}
 .rm__flash{position:absolute;left:0;right:0;top:0;bottom:0;z-index:6;background:#fff;pointer-events:none;opacity:.95}.rm__flash.is-go{opacity:0;transition:opacity .36s ease-out} /* ds-ok 闪光灯就是白的 */
@@ -95,7 +95,7 @@
 .rm .rm__btn.is-wait.rm-press{opacity:.5}
 .rm__held.is-press{--cue:.9}
 /* 减弱动态：循环和进出都停，直接是最后的样子；示范换成不动的高亮；按下去只变淡，不缩 */
-.rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__cue,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__luck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
+.rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__cue,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__luck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
 /* 上面盖着面板：停在这一格 */
 .rm--ice .rm__btn,.rm--ice .rm__opt,.rm--ice .rm__cue,.rm--ice .rm__held.is-demo .rm__heldcue,.rm--ice .rm__part,.rm--ice .rm__d{animation-play-state:paused}
 /* 页面不在眼前：循环的都停，回来再接着 */
