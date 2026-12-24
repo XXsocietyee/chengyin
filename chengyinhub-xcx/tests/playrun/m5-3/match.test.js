@@ -338,3 +338,17 @@ test('谁压着谁：没连上的一条在上一条在下，影子才落得到�
   assert.deepStrictEqual(piled([s(0, { home: 3, done: true }), s(1, { home: 0, done: true }), s(2, { home: 1, done: true }), s(3, { home: 2, done: true })]).map((x) => x.home), [0, 1, 2, 3]);
   assert.strictEqual(piled([s(0, { up: 1 }), s(1), s(2)]).pop().i, 0);
 });
+
+test('相纸行缝：次序不动，被下面那条盖住的影子由下面那条自己画出来，缝底下垫纸', () => {
+  const { shade } = require('../../../pages/playrun/components/q-match/engine/draw.js');
+  const s = (i, o) => Object.assign({ i, slot: i, home: i, x: 0, y: i * 100, up: 0, al: 1, done: false }, o), far = () => 999, near = () => 0;
+  const q = shade([s(0), s(1), s(2, { y: 202 }), s(3)], 100, near);
+  assert.strictEqual(q[0], null, '最上面一条上面没有东西');
+  assert.strictEqual(q[1][2], 0, '1 先画、0 后画：影子自己就落上来');
+  assert.strictEqual(q[2][2], 1, '2 盖住了 1 的影子：补上');
+  assert.strictEqual(q[2][1], -4, '漂开 2 像素');
+  assert.ok(q.slice(1).every((x) => x[3] === 1), '每道缝都垫');
+  assert.strictEqual(shade([s(0), s(1, { up: 1 })], 100, near)[1][3], 0, '拎起来的不垫');
+  const done = [s(0, { done: true }), s(1, { done: true })];
+  assert.strictEqual(shade(done, 100, near)[1][2], 1); assert.strictEqual(shade(done, 100, far)[1][2], 0, '都连上、长合了就没有影子');
+});
