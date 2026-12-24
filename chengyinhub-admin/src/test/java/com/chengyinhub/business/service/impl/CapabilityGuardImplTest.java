@@ -111,6 +111,17 @@ class CapabilityGuardImplTest
         assertNull(guard.checkAdvancedMechanics(MEMBER, branchConfig()));
     }
 
+    /** 业主 2026-12-23：剧情选择对所有发布者放开。只看能力位，不看是哪种身份。 */
+    @Test
+    void 普通玩家开了分支后剧情选择存得过()
+    {
+        perm.setRole("player");
+        perm.setCanBranch(Boolean.TRUE);
+        assertNull(guard.checkAdvancedMechanics(MEMBER, branchConfig()));
+        perm.setCanBranch(Boolean.FALSE);
+        assertNotNull(guard.checkAdvancedMechanics(MEMBER, branchConfig()));
+    }
+
     @Test
     void 博弈三机制任一启用都受同一位管辖()
     {
