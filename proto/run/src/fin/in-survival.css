@@ -1,1 +1,3 @@
 /* 卷进去 · 末世：这一页就是一张纸。规矩见 ENTER.md */
+/* 掷骰那一屏的返回键在最上层，会先一步冒出来：等这一层让开了再出来 */
+#ph.ins-in>.dz-back{opacity:0;pointer-events:none}#ph>.dz-back{transition:opacity .22s}

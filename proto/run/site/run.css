@@ -473,6 +473,8 @@ body.tw{background:#101012}
 /* 卷进去 · 星尘：黑洞。规矩见 ENTER.md */
 /* 卷进去 · 纸本：立体贺卡。规矩见 ENTER.md */
 /* 卷进去 · 末世：这一页就是一张纸。规矩见 ENTER.md */
+/* 掷骰那一屏的返回键在最上层，会先一步冒出来：等这一层让开了再出来 */
+#ph.ins-in>.dz-back{opacity:0;pointer-events:none}#ph>.dz-back{transition:opacity .22s}
 /* 卷进去 · 城市：一道门。规矩见 ENTER.md */
 #ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
 #ph.jn-hd.by-bad.by-in:has(.jn-spell) .scr>.pt{transform:none;transition:transform .5s cubic-bezier(.3,.9,.4,1)}
