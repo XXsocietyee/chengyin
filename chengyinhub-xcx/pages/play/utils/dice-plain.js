@@ -3,6 +3,7 @@
 // 主包不能同步引用分包：ACTIONS、verdict、isStale、midAt 抄自 pages/playrun 的 core/contract.js、story/place.js，字抄自 run-stage/engine 的 view.js、flow.js。
 // 改了那边要一起改，tests/playrun/m7-t/same.test.js 逐条比对。
 const E = require('./evidence-cards.js')
+const tap = require('./tap.js')
 const STATE = '/api/play/check/run/state'
 const SLOW = 8000
 
@@ -225,7 +226,10 @@ function methods(req, tools) {
   /** 点了按钮：一次只办一件；没办成就重读，按钮还在，再点就是再来一次 */
   onPlainTap(e) {
     const p = this._plain, d = e.currentTarget.dataset, b = p && ((this.data.dice.plain[d.b] || {}).btns || [])[d.i]
-    if (b) this._plainDo(b)
+    if (b && p.busy) { tap.busy(this, 'plain'); return }
+    if (!b) return
+    this._diceSet({ tap: d.b + '-' + d.i })
+    this._plainDo(b)
   },
   /** 背包里点的：用、丢、装，和归零那一行 */
   _plainAct(type, d) { if (!this._plain.run) this._freeBagJob(); else if (type === 'item') this._plainDo(btn('', type, [d.do, d.stop, d.from])); else if (type === 'heal-open') this._plainDo(btn('', 'heal', d.zero[0])) },
@@ -237,6 +241,7 @@ function methods(req, tools) {
     const arg = b.op === 'start' ? this.data.dice.pet : b.op === 'points' ? p.run.suggest : b.arg
     this._plainBusy(true)
     const job = b.op === 'read' ? this._plainRead() : this._plainAsk(ACTIONS[b.op].url, 'POST', ACTIONS[b.op].params(p.run, ...[].concat(arg)))
+    tap.wait(this, 'plain', job, (r) => r.why === 'slow' || r.why === 'net')
     job.then((r) => {
       if (p !== this._plain) return null
       if (!r.why || b.op === 'read') return null

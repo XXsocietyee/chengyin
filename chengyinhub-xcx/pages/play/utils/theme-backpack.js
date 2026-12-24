@@ -27,6 +27,7 @@ const { itemArtFor } = require('./item-art.js');
 const { evidenceCards } = require('./evidence-cards.js');
 const toast = require('../../../utils/toast.js');
 const { haptic } = require('../../../utils/motion.js');
+const tap = require('./tap.js');
 const gameplay = require('./theme-gameplay.js');
 const rewards = require('./theme-rewards.js');
 const trade = require('./theme-trade.js');
@@ -592,8 +593,8 @@ function methods(req) {
       const sheet = this.data.themeRewardPreview;
       if (!sheet || sheet.loading || sheet.error || !sheet.pack || sheet.pack.overflow || this._themeSending) return Promise.resolve(false);
       this._themeCommandError = '';
-      return this._themeGameplayCommand({ ...sheet.input, previewVersion: sheet.pack.previewVersion,
-        expectedVersion: sheet.basis.version, expectedRevision: sheet.basis.revision, authorityEpoch: sheet.basis.authorityEpoch }).then(ok => {
+      return tap.wait(this, 'claim', this._themeGameplayCommand({ ...sheet.input, previewVersion: sheet.pack.previewVersion,
+        expectedVersion: sheet.basis.version, expectedRevision: sheet.basis.revision, authorityEpoch: sheet.basis.authorityEpoch })).then(ok => {
         if (ok) this.closeThemeRewardPreview();
         else if (!this.data.themeBagUnknown && /预览.*过期|本局已更新|REVISION|STALE/.test(this._themeCommandError || '')) {
           return this._readThemeRewardPreview(sheet.input).then(loaded => {
@@ -624,7 +625,7 @@ function methods(req) {
     confirmThemePendingClaim() {
       const sheet = this.data.themePendingClaim;
       if (!sheet || sheet.invalid || this._themeSending) return Promise.resolve(false);
-      return this._themeCommand('RECEIVE', sheet.source, rewards.selection(sheet.owned)).then(ok => {
+      return tap.wait(this, 'claim', this._themeCommand('RECEIVE', sheet.source, rewards.selection(sheet.owned))).then(ok => {
         if (ok) this.setData({ themePendingClaim: null });
         else this.setData({ 'themePendingClaim.error': this.data.themeBagError || '领取失败，请确认库存后重试' });
         return ok;
