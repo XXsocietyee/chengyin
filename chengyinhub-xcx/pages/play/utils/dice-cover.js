@@ -1,10 +1,11 @@
 'use strict'
-// 掷骰主题在故事页上的两处：章首图随手指揭开（组件 story-pic）、出发页的「接着上次」。由 dice-run.js 并进页面。
+// 掷骰主题在故事页上的两处：章首图随手指揭开（组件 story-pic）、出发页的「接着上次」。由页面直接展开。
 // 没开掷骰时每个方法都直接返回：不加字段、不发请求。
 const imageUrl = require('../../../utils/image-url.js')
 const storyContinuous = require('./story-continuous.js')
 
-const methods = (send) => ({
+function methods(send) {
+  const m = {   // 按钮清单只认「const 名字 = 对象」这一种写法
   /** 章首图那一段多带的字段。null = 照原来的图显示：没开掷骰、没配外观、分包没到、这张加载失败过 */
   _dicePic(ch) {
     if (!this.data.dice.on || !this.data.lookOn) return null
@@ -71,6 +72,8 @@ const methods = (send) => ({
     if (this.data.storyIntro.bg) this.setData({ 'storyIntro.bg': '' })
     return true
   },
-})
+  }
+  return m
+}
 
 module.exports = { methods }
