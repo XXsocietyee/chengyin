@@ -330,3 +330,11 @@ test('点的那一行后来判对了：手里那条留着，能去别的行；�
 });
 
 console.log(`\n${ok} 项都过`);
+
+test('谁压着谁：没连上的一条在上一条在下，影子才落得到隔壁；连上的从上往下，行缝不漏影子', () => {
+  const { piled } = require('../../../pages/playrun/components/q-match/engine/draw.js');
+  const s = (i, o) => Object.assign({ i, slot: i, home: i, y: i * 100, up: 0, done: false }, o);
+  assert.deepStrictEqual(piled([0, 1, 2, 3].map((i) => s(i))).map((x) => x.i), [1, 3, 0, 2]);
+  assert.deepStrictEqual(piled([s(0, { home: 3, done: true }), s(1, { home: 0, done: true }), s(2, { home: 1, done: true }), s(3, { home: 2, done: true })]).map((x) => x.home), [0, 1, 2, 3]);
+  assert.strictEqual(piled([s(0, { up: 1 }), s(1), s(2)]).pop().i, 0);
+});

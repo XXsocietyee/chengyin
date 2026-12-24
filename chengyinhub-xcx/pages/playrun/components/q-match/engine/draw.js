@@ -11,6 +11,11 @@ const { D, X0, edges, setType, atlas } = require('./type.js');
 const ROW = { RR: 'R', NR: 'near', BD: 'bad', BL: 'bl', WT: 'wet', CY: 'cy', FL: 'fl' };
 const rgb = (h) => hex(h).map((v) => v / 255);
 
+// 谁压着谁：拎起来的在最上面；没连上的错开压，一条在上一条在下，影子有的落上去有的落下来（原型按乱序压）；
+// 连上的从上往下，长合以后行缝不漏影子
+const lie = (s) => (s.done ? s.home : s.i % 2 ? -1 : 99);
+const piled = (S) => S.slice().sort((a, b) => a.up - b.up || lie(a) - lie(b) || a.y - b.y);
+
 /** 料子的颜色 pp、字的颜色 ci */
 function paints(C) {
   const { mat, bg, ink, lt } = C;
@@ -78,7 +83,7 @@ function openGl(o) {
       });
       rows(z, A.sh);
       box((X0 - 22) * D, oy - 44, (o.xs - X0 + 60) * D, N * HH + 100);
-      g.S.slice().sort((a, b) => a.up - b.up || a.y - b.y).forEach((s) => {
+      piled(g.S).forEach((s) => {
         if (s.al < 0.01) return;
         const v = (s.on && z[s.on.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || none;
         rows([v], [A.sh[N + s.i]]);
@@ -138,7 +143,7 @@ function openFlat(o) {
         piece(X0 + g.lx, o.xs + g.lx, k * H, 1);
         say(k, X0 + F.pad + g.lx, k * H, P.flat);
       });
-      g.S.slice().sort((a, b) => a.up - b.up || a.y - b.y).forEach((s) => {
+      piled(g.S).forEach((s) => {
         if (s.al < 0.01) return;
         const v = (s.on && z[s.on.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || {};
         c.globalAlpha = s.al * (1 - 0.35 * (v.bad || 0));
@@ -165,4 +170,4 @@ function openFlat(o) {
 }
 
 const openPen = (o) => (o.st.gl ? openGl(o) : openFlat(o));
-module.exports = { openPen };
+module.exports = { openPen, piled };
