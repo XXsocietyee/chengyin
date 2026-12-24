@@ -142,6 +142,8 @@ function parts(s) {
   else if (scene === 'map') { put('run-map'); if (s.last && step !== 'over') put('story-ending', { part: 'last', resumed: s.resumed }); } // 结局最后一屏缩进最后一站，才撤
   else if (scene === 'passport') { put('run-passport'); if (step) put('run-map', step === 'out' ? { out: true } : {}); } // 地图停在看全程那一格，等护照画出来再收拢
   else if (scene === 'story' && run.stat && !quiet(run)) put('run-pet');
+  // 结局的字一出来就先备着路线图
+  if (s.book && run.phase === 'DONE' && (scene === 'read' || (scene === 'ending' && step === 'last'))) put('run-map', { warm: true }, { idle: true });
   // 题开着就一直挂着：剩一颗的那颗要一直跳到这道题做完。没有事的时候它不占画布
   const f = playing(s);
   if (scene === 'quiz' || f) put('run-feel', { event: f && { id: f.id, type: f.type, k: f.k, from: f.from, to: f.to }, over: scene !== 'quiz' || !!s.read, quiz: scene === 'quiz' }, { idle: !f });

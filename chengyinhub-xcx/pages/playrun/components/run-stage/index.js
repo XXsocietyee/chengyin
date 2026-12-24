@@ -132,7 +132,7 @@ Component({
         if (d['run-duel'] && this._s.reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
         after();
       }
-      if (!d['run-map'] && this.data.leaf) this.setData({ leaf: '' });
+      if (!(d['run-map'] && !d['run-map'].warm) && this.data.leaf) this.setData({ leaf: '' });
       this._reads = this._s.reads;
       this._ring();
       this._watch();
@@ -222,7 +222,7 @@ Component({
     /* ---------- 钟 ---------- */
     _ring() {
       if (this._away) return;
-      const want = this._v.timers.concat(this._v.parts.map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: MOUNT, part: p.name })));
+      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.warm).map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: MOUNT, part: p.name })));
       const keys = want.map((t) => t.key);
       Object.keys(this._bells).forEach((k) => { if (!keys.includes(k)) this._mute(k); });
       want.forEach((t) => {
