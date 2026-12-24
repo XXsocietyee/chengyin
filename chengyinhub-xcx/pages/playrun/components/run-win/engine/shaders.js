@@ -43,19 +43,22 @@ void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q),far=1.-smoothstep(70.,
   vec2 f=front(q,d,ce,distance(cc,A.xz));float cd=length(w-cam),near=1.-smoothstep(26.,72.,cd),on=f.x*lit,fall=1./(1.+d*d*(look==0?.011:look==2?.003:.0016)),sh=shade(w.xz)*.8*near;
   float gr=1.;if(look==2)gr=.8+.45*N(p*1.7);if(look==3){vec2 e=abs(fract(br)-.5);gr=(.7+.5*H(ce))*(1.-.75*smoothstep(.455,.49,max(e.x*.985,e.y)))*(.75+.5*N(vec2(p.x*3.,p.y*.35)));}
   float a0=ka*exp(-d*d/26.),db=distance(w.xz,B.xz),b0=kb*exp(-db*db/30.);
-  float L=(on*near*(1.-sh)*mix(fall,1.,look==0?.06:look==2?.2:.35)+a0*.9);
+  /* 亮只留在骰子脚边和光走过的那一段，往外很快暗下去；放开那一下扫过去的亮四分之一秒就退干净 */
+  vec2 sg=B.xz-A.xz;float sk=clamp(dot(q,sg)/max(dot(sg,sg),.01),0.,1.),dl=length((q-sg*sk)*vec2(1.,.8)),lane=exp(-dl*dl/5.)*.5+exp(-d*d/13.)*.5,sweep=exp(-max(t,0.)*13.);
+  float L=(on*near*(1.-sh)*mix(lane,fall,.35*sweep)+a0*.9);
   float dk=dim*(1.-clamp(on*(1.-sh)+a0+b0,0.,1.));if(look==1&&f.y<0.)dk+=.34*-f.y*lit;dk+=sh*on*.42;
   vec3 c=cA*L*gain*gr+cF*max(f.y,0.)*lit*(look==3?.5:.85)*far*(.25+.75*near)+cB*b0*gain*.8;
-  if(look==2)c+=vec3(1.,.96,.85)*on*step(.992,H(floor(p*7.)))*(.4+.6*sin(t*9.+H(floor(p*7.)+3.)*40.))*step(d,34.)*.7;
+  if(look==2)c+=vec3(1.,.96,.85)*on*(1.-smoothstep(.15,.5,length(fract(p*7.)-.5)))*step(.992,H(floor(p*7.)))*(.4+.6*sin(t*9.+H(floor(p*7.)+3.)*40.))*step(d,34.)*.7;
   /* 幸运：平常亮的是面，这回亮的是缝。砖缝、纸的折痕、冰下的裂、尘连成的线，从你那颗往外一段一段通上金 */
   float cv=0.;if(au>.001){vec3 v;float px=max(cd,6.)*.00125;if(look==3){vec2 e=.5-abs(fract(br)-.5);v=vec3(min(e.x*4.5,e.y*3.),H(ce),9.);}else if(look==2){v=vor((p+vec2(N(p*.55),N(p*.55+9.))*2.4)/5.6);v.x*=2.8;}else{float z=look==1?7.5:5.2;v=vor(p/z);v.xz*=z*.5;}
     float gr=.45+1.1*N(p*1.3),wd=px*(look==0?.8:look==2?1.5*gr:1.25);
     float r1=aR-d-v.y*7.,on1=smoothstep(0.,2.5,r1),r2=aP-d-v.y*4.,hd=exp(-pow(abs(r1-1.6)/2.2,2.))*step(0.,r1+1.)+1.1*exp(-pow(abs(r2)/2.6,2.)),ln=1.-smoothstep(wd*.5,wd*1.6,v.x),ha=exp(-v.x/(px*9.+.09));
     if(look==0){ln*=.62;ha=ha*.5+2.6*exp(-v.z*v.z/(px*px*34.+.012))+.6*exp(-v.z/(px*8.+.12));}else if(look==2)ha*=.7*gr;else if(look==1)ha*=.55;
     vec3 G=vec3(1.,.64,.12),W=vec3(1.,.93,.7);float nz=1.-smoothstep(34.,95.,cd),far=1./(1.+d*.022);c+=(mix(G,W,.35)*ln*1.15+G*ha*.34+mix(G,W,.6)*(ln*1.4+ha*.55)*hd+G*full*step(.66,v.y)*(.1+.16*exp(-v.x*1.6)+.5*exp(-pow(abs(r2)/9.,2.)))*smoothstep(2.,14.,r1))*on1*au*nz*far;dk*=1.-.8*clamp(ln*on1*au,0.,1.);cv=clamp((ln*1.2+ha*.55)*on1*au*nz,0.,1.);}
+  c/=1.+.62*max(c,vec3(0.));
   float al=(1.-smoothstep(200.,280.,cd))*melt(9.56*ff/max(.1,cam.z-w.z)),pm=1.-petAt();vec3 b=floorAt(w.xz,mix(low,skyc,solid*(1.-flr)),lamp)*(1.-dim*(1.-clamp(on,0.,1.))*(1.-flr*al));
   /* 天光照到地上的那一份也在底下，补的时候要算进去 */
-  float ds=length(vec2(gl_FragCoord.x*res.x,gl_FragCoord.y*res.y)-(D+1.)*S*.5)/S.x*60.;b+=cA*lit*(1.-smoothstep(R*.8,max(R,.01),ds))*gain/(1.+ds*ds*.0011)*(look==0?.16:look==3?.24:.55)*(1.-flr*al);gl_FragColor=over(c*al,max(clamp(dk,0.,.92),cv)*al,b)*pm;}`;
+  float ds=length(vec2(gl_FragCoord.x*res.x,gl_FragCoord.y*res.y)-(D+1.)*S*.5)/S.x*60.;b+=cA*lit*(1.-smoothstep(R*.8,max(R,.01),ds))*gain/(1.+ds*ds*.0011)*(look==0?.16:look==3?.24:.55)*sweep*(1.-flr*al);gl_FragColor=over(c*al,max(clamp(dk,0.,.92),cv)*al,b)*pm;}`;
 
 /* 天：在所有东西后面。地平线以上盖得严严实实（solid 是盖上去几成），后面那一页的标题就看不见了；
    往下一直铺到脚边，地面那层越实、越近，照进来的越少，和网页叠的先后一样。low 是地没受光的颜色，skyc 是天的颜色 */
@@ -68,7 +71,7 @@ void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/d
   vec2 q=(v-D)*S*.5;float d=length(q)/S.x*60.,on;vec2 f;
   if(look==1){f=front(q/S.x*92.,d,vec2(0.),d);}else if(look==3){float c=floor(v.x*13.),h=H(vec2(c,4.));vec2 g=vec2(c,9.);f=front(q,d,g,26.+h*40.);f.x*=(1.-smoothstep(0.,.95*h+.15,(v.y-.28)/1.3))*.8;}else f=front(q,d,vec2(0.),d);
   on=f.x*lit;float fall=1./(1.+d*d*.0011),a=dim*(1.-clamp(on,0.,1.));if(look==1&&f.y<0.)a+=.3*-f.y*lit;a=clamp(a,0.,.92)*sh;
-  vec3 c=cA*on*gain*fall*(look==0?.16:look==3?.3:.55);if(look==0){float g=(d-R*.62)/max(2.5,R*.16);c+=mix(cA,cF,.4)*exp(-g*g)*(grain(q,4.6,.62)+grain(q+91.,2.9,.7)*.7)*lit*1.5*exp(-t*.9);c+=cF*exp(-g*g*.5)*lit*.05*exp(-t*2.);}
+  vec3 c=cA*on*gain*fall*(look==0?.16:look==3?.3:.55)*exp(-max(t,0.)*13.);if(look==0){float g=(d-R*.62)/max(2.5,R*.16);c+=mix(cA,cF,.4)*exp(-g*g)*(grain(q,4.6,.62)+grain(q+91.,2.9,.7)*.7)*lit*1.5*exp(-t*.9);c+=cF*exp(-g*g*.5)*lit*.05*exp(-t*2.);}
   c=c*ks+(1.-a)*(w*skyc+(1.-w)*solid*ks*(skyc-low));gl_FragColor=over(c,1.-(1.-a)*(1.-w),low)*(1.-pm);}`;
 /* 宠物身上每一点还剩几成亮：从你那颗的方向被照亮，暗的时候跟着暗。照原型 PET_FS */
 const LIT = `uniform float petHers;uniform vec2 pdir;
@@ -82,7 +85,7 @@ void main(){float pm=petAt();if(pm<.01){gl_FragColor=vec4(0.);return;}vec3 m=pet
 const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim,cr,hzn,ff;uniform vec3 low,lamp,P,cam;${UNI.replace('full;', 'full,pool;')}${SIL}${LIT}${MELT}${POOL}
 void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);c+=cr*core*(mix(cF,vec3(1.),.6)*1.5*exp(-max(x-1.05,0.)*3.2)+cF*.42*exp(-max(x-1.,0.)*.9));   // 掷出 20：这一层画在骰子后面，四周一圈最亮
   /* 它身上、光还没照到的地上，那层暗已经有不透明度了，加光时先用掉这一份，不再往上垒，不然放开那一下底下就看不见了 */
-  c=clamp(c,0.,1.);float pm=petAt(),room=v.y<hzn?dim*.85*clamp(veil*4.,0.,1.)*smoothstep(R*2.,R*4.+20.,d/S.x*60.):0.;if(pm>.01){vec3 m=petLit();room=mix(room,clamp(1.-max(m.r,max(m.g,m.b)),0.,1.),pm);}
+  c/=1.+.55*c;c=clamp(c,0.,1.);float pm=petAt(),room=v.y<hzn?dim*.85*clamp(veil*4.,0.,1.)*smoothstep(R*2.,R*4.+20.,d/S.x*60.):0.;if(pm>.01){vec3 m=petLit();room=mix(room,clamp(1.-max(m.r,max(m.g,m.b)),0.,1.),pm);}
   /* 地还透着的地方（骰子自己身上不算），光一亮就把底下的颜色挡掉一份：挡掉多少补多少。纸本的光只把暗的揭开、不往上加，照到的地方地全透着 */
   float dn=(hzn-v.y)*S.y*.5,D0=9.6*ff/max(dn,1.),hid=max(0.,max(c.r,max(c.g,c.b))-room),see=1.-clamp(dim*(look==1?1.-min(lit,1.)*(1.-smoothstep(R*.8,max(R,.01),d/S.x*60.)):1.),0.,.92);
   if(dn>1.)c=clamp(c+floorAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0),low,lamp)*min(hid,see)*melt(dn)*(1.-pm)*smoothstep(1.,1.25,x),0.,1.);
@@ -95,25 +98,28 @@ void main(){vec2 q=(v-D)*S*.5;float a=atan(q.y,q.x)/6.2832*20.+spin,k0=floor(a);
     if(look==1){b=step(d,0.)*(.62+.3*h);dk=max(dk,step(0.,d)*exp(-d/5.)*.3*glo);}
     else if(look==3){b=exp(-d*d/3.)*1.25+exp(-abs(d)/9.)*.3;}
     else if(look==0){b=exp(-d*d/14.)*(grain(w+m*37.,2.8,.12)*1.9+.16)+step(d,0.)*grain(w+m*17.,4.4,.45)*.75;}
-    else b=smoothstep(5.,-6.,d)*(.55+.35*N(w*.09+m));
+    else{vec2 u2=vec2(-u.y,u.x);float sd=dot(w,u2)+dot(w,u)*(h-.5)*.7,ins=1.-smoothstep(-.7,.7,d);b=ins*mix(.10,.34,smoothstep(-.6,.6,sd))+ins*exp(-abs(sd)/.8)*.35+exp(-d*d/1.6)*.85+exp(-max(d,0.)/5.)*.10;}
     c+=mix(cA,cF,.15+.4*h3)*b*(.55+.45*h);}
-  float pm=1.-petAt();gl_FragColor=edge>.5?vec4(0.,0.,0.,clamp(dk,0.,1.)*pm):over(c*glo*(look==1||look==2?.62:1.),0.,low*(1.-dim*(1.-clamp(lit,0.,1.)))*.8*melt((hzn-v.y)*S.y*.5))*pm;}`.replace('smoothstep(5.,-6.,d)', '(1.-smoothstep(-6.,5.,d))');
-/* 一格一格：要够到几就有几格，掷出几点亮几格 */
-const STEP_VS = 'attribute vec3 c;attribute vec2 k;attribute float i;uniform float sz,pxk,tot,ember,few;uniform vec3 cam;uniform mat4 vp;varying vec2 u;varying float n;void main(){u=k;n=i;float sz0=sz*(1.+few*ember*step(tot,i+.5)),s=sz0*distance(c.xz,cam.xz)*pxk;gl_Position=vp*vec4(c.x+k.x*s,c.y,c.z-k.y*s*1.9,1.);}';
-const STEP_FS = `${HEAD}varying vec2 u;varying float n;uniform float head,tot,op,ember,sec,bright,bk,cnt;uniform vec3 cA,cF,cX,cU;${FIN}
-void main(){float d=length(u),l=max(clamp(head-n,0.,1.),clamp(n+1.-(cnt-bk),0.,1.)),m=step(tot,n+.5)*ember,s,h=exp(-d*d*3.2);
-  if(look==1){s=step(max(abs(u.x)*.9+abs(u.y)*.5,abs(u.y)),.52);h*=mix(.4,1.,m);}else if(look==3){s=1.-smoothstep(.5,.62,max(abs(u.x)*.62,abs(u.y)*1.9));}else if(look==2)s=1.-smoothstep(.42,.62,d);else s=1.-smoothstep(mix(.22,.5,m),mix(.42,.72,m),d);
-  float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.);float un=(look==1?s*step(.3,max(abs(u.x)*.9+abs(u.y)*.5,abs(u.y))):s*smoothstep(.16,.4,d))*.55*(1.-l);
-  vec3 c=mix(cU,cX,m);float a=un*mix(1.,1.5,m);vec3 o=c*a+cX*h*m*(.34+.12*sin(sec*3.+n))*(1.-l);o+=(cA*s*(.75+.5*hot)+cF*h*(.4+.6*hot))*l*bright;
-  gl_FragColor=fin(o*op,clamp(a+s*l*.9,0.,1.)*op);}`;
+  float pm=1.-petAt();gl_FragColor=edge>.5?vec4(0.,0.,0.,clamp(dk,0.,1.)*pm):over(c*glo*(look==1||look==2?.62:1.),0.,low*(1.-dim*(1.-clamp(lit,0.,1.)))*.8*melt((hzn-v.y)*S.y*.5))*pm;}`;
+/* 一格一格：要够到几就有几格，掷出几点亮几格。冲过去的那几格（i 不小于 cnt）立着，从它那颗头顶穿出来 */
+const STEP_VS = 'attribute vec3 c;attribute vec2 k;attribute float i;uniform float sz,pxk,tot,ember,cnt;uniform vec2 S;uniform vec3 cam;uniform mat4 vp;varying vec2 u;varying float n;void main(){u=k;n=i;float sz0=sz*(1.+.22*ember*step(tot,i+.5)),s=sz0*distance(c.xz,cam.xz)*pxk;if(i>cnt-.5){gl_Position=vp*vec4(c,1.);gl_Position.xy+=k*sz0*2./S*gl_Position.w;}else gl_Position=vp*vec4(c.x+k.x*s,c.y,c.z-k.y*s*1.55,1.);}';
+/* 亮的是实心，没走到的是空心：关掉颜色，看实和空就知道走了几格、差几格。底是浅的，外面压一圈深边。aa 是一个像素在格子里有多宽 */
+const STEP_FS = `${HEAD}varying vec2 u;varying float n;uniform float head,tot,op,ember,sec,bright,bk,cnt,pale,sz,dpr;uniform vec3 cA,cF,cX,cU;${FIN}
+float shp(vec2 p){return look==1?max(abs(p.x)*.9+abs(p.y)*.5,abs(p.y))/.60:look==3?max(abs(p.x)*.80,abs(p.y))/.56:length(p)/.60;}
+void main(){float d=length(u),past=step(cnt-.5,n),l=max(clamp(head-n,0.,1.),clamp(n+1.-(cnt-bk),0.,1.)*step(.001,bk)*(1.-past)),m=step(tot,n+.5)*(1.-past)*ember,q=shp(u),aa=max(2.6/max(1.,sz*dpr),.02);
+  float on=1.-smoothstep(1.-aa,1.+aa,q*mix(1.,1.12,past)),ring=(1.-smoothstep(1.-aa,1.+aa,q))*smoothstep(.60-aa,.60+aa,q),h=exp(-d*d*3.);
+  float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.),far=1.-smoothstep(1.3-aa,1.3+aa,q);
+  vec3 e=mix(cU,cX,.30*m);float a=ring*(1.-l)*mix(.46,.95+.05*sin(sec*3.+n),m)*(1.-past);vec3 o=e*a;a=max(a,far*(1.-l)*(1.-past)*(1.-pale)*.62);
+  vec3 hc=mix(mix(mix(cA,cF,.18),vec3(1.),.45*hot),cF*.30,pale);float eg=(1.-smoothstep(1.35-aa,1.35+aa,q))*l*(1.-pale);o=mix(o,cF*.16,eg*.55*(1.-on));a=max(a,eg*.55);o=mix(o,hc*mix(mix(.62,1.,clamp(bright,0.,1.)),1.,pale),on*l);a=max(a,on*l);o+=cF*h*l*bright*(.30+.45*hot)*(1.-on)*(1.-.8*pale);
+  gl_FragColor=fin(o*op,clamp(a,0.,1.)*op);}`;
 /* 尘和雪。dies 是两颗骰子在屏幕上的 {x, y, 半径, 多远}：在它们后面的不画 */
 const DUST_VS = `#define look LOOK
-attribute vec3 dir;attribute vec4 q;uniform float t,Rm,px,dpr;uniform vec3 A;uniform mat4 vp;uniform vec2 S;uniform vec4 da,db;varying float o;varying float h;
+attribute vec3 dir;attribute vec4 q;uniform float t,Rm,px,dpr,cr;uniform vec3 A;uniform mat4 vp;uniform vec2 S;uniform vec4 da,db;varying float o;varying float h;
 float hid(vec2 s,float w,vec4 d){return step(d.w,w)*step(distance(s,d.xy),d.z*.95);}
 void main(){vec3 p;float s;h=q.x;
   if(look==2){float r=3.+q.x*46.,b=${(SPREAD / 1000).toFixed(3)}*pow(r/${FAR}.,.4545),k=t-b-q.y*.05,g=13.;float v=(4.+7.*q.z)*(1.-q.x*.35);p=A+vec3(dir.x,0.,dir.z)*(r+(1.5+3.*q.w)*max(k,0.));p.y=.1+v*k-g*k*k*.5;o=step(0.,k)*step(0.,p.y)*smoothstep(0.,.05,k)*.95;s=.34+.5*q.w;}
   else{float e=1.-exp(-t*(1.6+2.6*q.y));p=A+dir*(2.+Rm*q.x*e)+vec3(sin(t*.5+q.w*6.),cos(t*.4+q.z*6.),0.)*.5*t*.3;o=smoothstep(0.,.04,t)*(.42+.58*exp(-t*1.4))*(.45+.55*sin(q.w*9.+t*5.));s=.16+.42*q.z*q.z;}
-  vec4 m=vp*vec4(p,1.);gl_PointSize=clamp(s*px/max(.5,m.w),1.5,13.*dpr);gl_Position=m;if(m.w<4.)o*=.25;vec2 z=vec2(m.x/m.w+1.,1.-m.y/m.w)*.5*S;o*=(1.-hid(z,m.w,da))*(1.-hid(z,m.w,db));}`;
+  vec4 m=vp*vec4(p,1.);gl_PointSize=clamp(s*px/max(.5,m.w),1.5,13.*dpr);gl_Position=m;if(m.w<4.)o*=.25;vec2 z=vec2(m.x/m.w+1.,1.-m.y/m.w)*.5*S;o*=(1.-hid(z,m.w,da))*(1.-hid(z,m.w,db));if(cr>.5&&distance(z,da.xy)<da.z*1.05)o=0.;}`;
 const DUST_FS = `precision highp float;varying float o;varying float h;uniform vec3 cA,cF;uniform float amp;${FIN}void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=fin(mix(cA,cF,h*.6)*(1.-smoothstep(.15,1.,d))*max(o,0.)*amp,0.);}`;
 /* 扬起来的一小团：在哪、什么时候、往哪飞，都在顶点里 */
 const PUFF_VS = 'attribute vec4 at;attribute vec4 v;attribute vec4 tint;uniform float sec,f,dpr;uniform mat4 vp;varying float o;varying vec3 c;void main(){float k=sec-at.w;vec3 p=at.xyz+v.xyz*k;p.y=max(.2,p.y-3.5*k*k);vec4 m=vp*vec4(p,1.);o=k<0.||k>.6?0.:clamp(.7-k*1.2,0.,1.);c=tint.rgb;gl_PointSize=o>0.?(.8+k*2.6)*v.w*f*dpr/max(1.,m.w):0.;gl_Position=o>0.?m:vec4(2.,2.,2.,1.);}';

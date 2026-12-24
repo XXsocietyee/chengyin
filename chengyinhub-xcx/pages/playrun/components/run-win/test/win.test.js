@@ -21,7 +21,7 @@ test('分级：按差几点，20 和幸运另算；不自己判输赢', () => {
   const tier = o => T.tierOf(Object.assign({ need: 16, n: 10 }, o)); assert.equal(tier({ ok: true, total: 17 }), 'edge'); assert.equal(tier({ ok: true, total: 18 }), 'win'); assert.equal(tier({ ok: true, total: 21 }), 'win'); assert.equal(tier({ ok: true, total: 22 }), 'big'); assert.equal(tier({ ok: false, total: 14 }), 'near'); assert.equal(tier({ ok: false, total: 13 }), 'far'); assert.equal(tier({ ok: true, total: 20, n: 20 }), 'crit'); assert.equal(tier({ ok: true, lucky: true, total: 2, n: 2 }), 'lucky');
 });
 test('掷出几点亮几格，没够到的留在地上', () => {
-  for (const total of [1, 5, 12, 14, 15]) { const p = T.plan({ kind: 'mid', ok: false, n: total, total, need: 16 }); let top = 0; for (let t = 0; t <= p.tHead; t += 4) top = Math.max(top, T.at(p, t).head); top = Math.max(top, T.at(p, p.tHead).head); assert.ok(Math.abs(top - total) < 1e-6, total + ' → ' + top); const e = T.at(p, p.tEnd); assert.equal(e.tot, total); assert.equal(e.ember, 1); assert.ok(e.head < total * .5); }
+  for (const total of [1, 5, 12, 14, 15]) { const p = T.plan({ kind: 'mid', ok: false, n: total, total, need: 16 }); let top = 0; for (let t = 0; t <= p.tHead; t += 4) top = Math.max(top, T.at(p, t).head); top = Math.max(top, T.at(p, p.tHead).head); assert.ok(Math.abs(top - total) < 1e-6, total + ' → ' + top); const e = T.at(p, p.tEnd); assert.equal(e.tot, total); assert.equal(e.ember, 1); assert.equal(e.head, total); }
   for (const total of [16, 19, 24]) { const p = T.plan({ kind: 'mid', ok: true, n: 16, total, need: 16 }); assert.ok(Math.abs(T.at(p, p.tHead + 1).head - 16) < 1e-6); assert.equal(T.at(p, p.tEnd).ember, 0); }
 });
 test('任何时刻 skip 都到同一个终点画面', async () => {
@@ -36,7 +36,7 @@ test('free 以后不剩东西；连演 30 次不涨；半路又来一次先收�
 });
 test('free 打断时 promise 也会完成', async () => { const s = stage(make('mid', '险输')), w = s.play(); s.go(200); w.free(); await w.promise; });
 test('减弱动态：第一帧就是终点画面，镜头不动，feel 照发，时间够看清', async () => {
-  for (const c of Object.keys(CASES)) { const o = make('mid', c, { reduced: true }), s = stage(o), w = s.play(), a = JSON.stringify(picture(s, w)); s.go(16); assert.equal(s.lens.filter(l => l.z !== 1).length, 0); const want = { 二十: 'big', 大胜: 'big', 险胜: 'close', 幸运: 'luck' }[c] || (o.ok ? 'win' : 'lose'); assert.deepEqual(s.feel.map(f => f[1]), [want]); const ms = await settle(s, w); assert.equal(JSON.stringify(picture(s, w)), a, c); assert.ok(ms >= 1250 && ms <= 1350); assert.equal(s.pet.s.log.filter(l => l[0] === 'hop').length, 0); w.free(); }
+  for (const c of Object.keys(CASES)) { const o = make('mid', c, { reduced: true }), s = stage(o), w = s.play(), a = JSON.stringify(picture(s, w)); s.go(16); assert.equal(s.lens.filter(l => l.z !== 1).length, 0); const want = { 二十: 'big', 大胜: 'big', 险胜: 'close', 幸运: 'luck' }[c] || (o.ok ? 'win' : 'lose'); assert.deepEqual(s.feel.map(f => f[1]), [want]); const ms = await settle(s, w); assert.equal(JSON.stringify(picture(s, w)), a, c); assert.ok(ms >= T.STILL - 50 && ms <= T.STILL + 50, ms); assert.equal(s.pet.s.log.filter(l => l[0] === 'hop').length, 0); w.free(); }
 });
 test('还能再掷：停住以后你那颗还亮着一口气，leave 300 毫秒里收干净，马上能再演一次', async () => {
   const s = stage(make('mid', '险输', { again: true })), w = s.play(); await settle(s, w); const h = []; for (let i = 0; i < 200; i++) { s.go(16); h.push(s.die.lights.heat); } assert.ok(Math.min(...h) > .35 && Math.max(...h) - Math.min(...h) > .05); let gone = false; w.leave().then(() => { gone = true; }); s.go(320); await null; await null; assert.ok(gone); assert.equal(s.scene.layers.length, s.layers); const z = s.play({ again: false, ok: true, total: 18, n: 15 }); await settle(s, z); z.free();
@@ -61,9 +61,17 @@ test('交接以后收灯：不跳到终点，300 毫秒收完；骰子的热落�
   let w = null, at = 0; const s = stage(make('first', '险胜', { next: 1264 })), t0 = s.now(); w = s.play({ onHand: () => { at = s.now(); } }); let done = false; w.promise.then(() => { done = true; });
   for (let i = 0; i < 400 && !at; i++) s.go(16); assert.ok(at); const hot = w.state.lit; w.leave(300); assert.equal(w.over, false, '没有跳到终点'); s.go(160); assert.ok(w.state.lit <= hot + .01); s.go(200); await null; await null; assert.ok(done, String(s.now() - t0));
 });
-test('它那颗灭到几成和网页一样：大胜灭不透，险胜、二十灭透；没赢不灭', () => {
+test('它那颗灭到几成和网页一样：大胜灭不透，二十灭透；险胜不灭，两颗一起亮；没赢不灭', () => {
   const d = o => T.plan(Object.assign({ kind: 'mid', need: 16, n: 16 }, o)); const big = d({ ok: true, n: 19, total: 22 }), edge = d({ ok: true, total: 16 }), crit = d({ ok: true, n: 20, total: 20, crit: true }), miss = d({ ok: false, n: 9, total: 9 });
-  assert.ok(big.dark > 0 && big.dark < .5, String(big.dark)); assert.equal(edge.dark, 1); assert.equal(crit.dark, 1); assert.equal(T.at(miss, miss.tEnd).off, 0); assert.equal(T.at(big, big.tEnd).off, big.dark);
+  assert.ok(big.dark > 0 && big.dark < .5, String(big.dark)); assert.equal(edge.dark, 0); assert.ok(edge.cues.some(c => c.who === 'rival' && c.what === 'glow' && c.a[0] === true) && !edge.cues.some(c => c.what === 'off')); assert.equal(crit.dark, 1); assert.equal(T.at(miss, miss.tEnd).off, 0); assert.equal(T.at(big, big.tEnd).off, big.dark);
+});
+test('赢了不发灰：一秒内暗场和盖住背景的那层都退完，光只留在脚边；掷出 20 的碎片一秒半退干净', () => {
+  for (const kind of KINDS) for (const [n, total, crit] of [[16, 16], [16, 19], [16, 24], [20, 20, true]]) { const p = T.plan({ kind, ok: true, n, total, need: 16, crit }), on = p.tFree + p.Q.stop, a = T.at(p, on + 1000); assert.equal(a.dim, 0); assert.equal(a.wane, 1); assert.ok(a.lit < .35, kind + a.lit); if (crit) assert.ok(T.at(p, on + 1500).glo < 1e-6); }
+  const p = T.plan({ kind: 'mid', ok: false, n: 4, total: 4, need: 16 }); assert.equal(T.at(p, p.tEnd).wane, 0); assert.ok(T.at(p, p.tEnd).dim > .2);
+});
+test('冲过去几点就多几格，从它那颗头顶穿出来；掷出 20 是十一格', () => {
+  const at = o => T.plan(Object.assign({ kind: 'mid', ok: true, need: 16, n: 16 }, o)); assert.equal(at({ total: 16 }).past, 0); assert.equal(at({ total: 19 }).past, 3); assert.equal(at({ total: 24 }).past, 8); const c = at({ n: 20, total: 20, crit: true }); assert.equal(c.past, 11); assert.ok(Math.abs(T.at(c, c.tEnd).head - 27) < 1e-6);
+  const v = makeView(390, 844), w = road(v, [0, 1.6, -17], [5, 2.2, -28], [-4, 0, -34], 16, null, null, 3, 2.7); assert.equal(w.cells.length, 19); assert.ok(w.cells.slice(16).every((q, i) => q[1] > (i ? w.cells[15 + i][1] : 4)));
 });
 test('engine 不碰 wx、不随机点数、不用定时器、不引依赖', () => { const d = path.join(__dirname, '../engine'); fs.readdirSync(d).filter(f => /\.js$/.test(f)).forEach(f => { const s = fs.readFileSync(path.join(d, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); assert.ok(!/\bwx\.|Math\.random|setTimeout|setInterval|Date\.now|performance\.|new Function|\beval\(|document\.|window\./.test(s), f); (s.match(/require\('([^']+)'\)/g) || []).forEach(q => assert.ok(/'\.\.?\//.test(q), f + q)); }); });
 test('亮几格：赢了亮满要够的那几格，掷出 20 要 22 也亮满 22；没赢掷出几点亮几格', () => {

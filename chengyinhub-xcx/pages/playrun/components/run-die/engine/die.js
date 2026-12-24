@@ -16,7 +16,7 @@ function makeDie(S, o) {
   const az = () => Math.atan2(V.dx - B.p[0], -V.dz - B.p[2]), rest0 = () => B.luck === 5 ? capPose(az()) : pose(B.luck || 20, az());
   const emit = (k, d) => [...fns].forEach(f => f(k, d));
   const still = () => { hint = null; if (turn) { const q = turn; turn = null; q.res(); } };
-  B.p = [home.x, FL, home.z]; B.q = pose(20, 0);
+  B.U.own = 1; B.p = [home.x, FL, home.z]; B.q = pose(20, 0);   // own：你那颗，从等着扔到停稳都是同一套暗刻字
   if (o.luck) { B.setLuck(o.luck, {ms: 0}); B.q = rest0(); }
   if (o.hidden) B.visible = false; else if (!S.reduced) { y = 9; mode = 'drop'; }
 
@@ -48,8 +48,8 @@ function makeDie(S, o) {
     /* 松手就滚，这时还不知道点数。v = [横, 竖] 像素/毫秒，没有就是点了一下 */
     throw(v, q) {
       if (act || off) return; still(); back = null; aim = null; held = 0; mode = 'roll'; crit = false; called = null;
-      B.light(false); B.tint(null); B.tex(null); B.want('heat', .3 + hot * .5, 5); hot = 0;
-      act = createRoll(S, B, {v, field: field(V), still: S.reduced, crown: true, avoid: [...others(S)].map(a => { const c = a.at(); return {x: c.x - V.W / 2, y: c.y - V.hz, r: c.r}; }), random: o.random, beat: (k, d) => { if (k === 'slow') B.want('dimN', .4, 4); if (k !== 'settle') emit(k, d); }});
+      B.light(false); B.tint(null); B.tex(null); B.want('heat', .78, 22); B.kick(1); hot = 0; ext = null;
+      act = createRoll(S, B, {v, field: field(V), still: S.reduced, crown: true, avoid: [...others(S)].map(a => { const c = a.at(); return {x: c.x - V.W / 2, y: c.y - V.hz, r: c.r}; }), random: o.random, beat: (k, d) => { if (k === 'slow') B.want('heat', .5, 3); if (k !== 'settle') emit(k, d); }});
       act.tense = q && q.tense; K.last = act.log;
     },
     /* 服务器的点数到了。没扔过就先替它扔一下；同一把叫两次，回同一个结果 */
@@ -101,7 +101,7 @@ function makeDie(S, o) {
     if (mode === 'drop') { vy -= 62 * dt; y += vy * dt; if (y <= 0) { y = 0; if (vy < -5) { B.kick(clamp(-vy / 24, .2, 1)); vy *= -.34; } else { vy = 0; mode = ''; } } B.p[1] = FL + y + up; }
     if (mode === 'held') {
       if (aim && !fed) pull(aim, dt); fed = false;
-      const l = Math.hypot(...w); if (l > .01 && !S.reduced) B.q = qn(qm(qa(nrm(w), l * dt), B.q)); w = w.map(q => q * Math.exp(-dt * 2.4)); B.want('heat', Math.max(ext || 0, hot), 12); B.want('sm', Math.max(ext || 0, hot) * .8, 10);
+      const l = Math.hypot(...w); if (l > .01 && !S.reduced) B.q = qn(qm(qa(nrm(w), l * dt), B.q)); w = w.map(q => q * Math.exp(-dt * 2.4)); B.want('heat', .10 + .30 * Math.max(ext || 0, hot), 12); B.want('sm', .22 * Math.max(ext || 0, hot), 10);
     } else if (mode === '') B.want('heat', Math.max(ext || 0, S.reduced ? .12 : .10 + .05 * Math.sin(tm * 1.9)), 4);
     else if (mode === 'roll' && ext != null) B.want('heat', ext, 9);
     B.tick(dt);

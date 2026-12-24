@@ -9,8 +9,8 @@ const SKY = { stardust: ['#101011', '#2f1419', '#2f270f', '#141f1b', '#edeef1'],
 const FLOOR = { stardust: .06, paper: 1, survival: .06, cyber: .16 };
 /* a 光的亮处，f 光的本色；k 是主题编号，也决定光碰到的是什么（尘、纸、雪、石板） */
 const LIGHT = { stardust: { k: 0, a: '#f1fff6', f: '#6df0a8' }, paper: { k: 1, a: '#fff2c4', f: '#59b873' }, survival: { k: 2, a: '#ffe9b4', f: '#ffc766' }, cyber: { k: 3, a: '#d9ffe6', f: '#27e08a' } }; /* ds-ok 画布里的光，照原型 */
-/* 它的光；金的亮处和本色；差的那几格；没亮的格；雪 */
-const SAME = { hers: '#ffdf9a', gold: ['#ffe3a0', '#ffb21c'], miss: '#ff4a32', empty: '#ffffff', snow: '#ffffff' }; /* ds-ok 画布里的光，照原型 */
+/* 它的光；金的亮处和本色；差的那几格；没亮的格（深底、浅底）；雪 */
+const SAME = { hers: '#ffdf9a', gold: ['#ffe3a0', '#ffb21c'], miss: '#ff4a32', empty: ['#ffffff', '#1d2430'], snow: '#ffffff' }; /* ds-ok 画布里的光，照原型 */
 const lightOf = (look, pal) => Object.assign({ g1: G1[lookOf(look)][PALS.indexOf(palOf(pal))], sky: SKY[lookOf(look)][PALS.indexOf(palOf(pal))], floor: FLOOR[lookOf(look)] }, LIGHT[lookOf(look)], SAME);
 /* 地面没受光的地方 [r,g,b]：原型的 g1 是它往白（浅底）或往字色（深底）掺出来的，这里倒着算回去；lit 是脚下那一摊光 */
 function groundOf(look, pal) {

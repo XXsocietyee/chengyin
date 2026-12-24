@@ -12,7 +12,7 @@ const gon = (l, a, n, r) => { const s = 2 * PI / n, m = a + r; return l * cos(m 
 /* q：{k, low, sky, lamp, pool, flr, gain, org} 都是这一套颜色定死的 */
 function field(q) {
   const { k, low, sky, lamp, flr, gain, org } = q; let n = 0, gw = 0, gh = 0, key = '', near = '', did = '', G = null; const F = [0, 0], O = [0, 0, 0, 0], c = [0, 0, 0], b = [0, 0, 0];
-  const NAMES = ['ga', 'al', 'd', 'e', 'eb', 'fall', 'near', 'sh', 'gr', 'pool', 'tp', 'g0', 'g1', 'g2', 'g3', 'sd', 'st', 's0', 's1', 's2', 's3', 'sf', 'win'];
+  const NAMES = ['ga', 'al', 'd', 'e', 'eb', 'fall', 'near', 'sh', 'gr', 'pool', 'lane', 'tp', 'g0', 'g1', 'g2', 'g3', 'sd', 'st', 's0', 's1', 's2', 's3', 'sf', 'win'];
   function place(v, A, B, P, psz, die) {
     /* 宠物、它那颗会挪：只重算跟着它们走的那几样，挪够四分之一格才算 */
     const id = [v.dz, v.dx, A[0], A[2], die.x, die.y].map(x => (x || 0).toFixed(1)).join() + v.W + v.H, at = [P[0], P[2], B[0], B[2]].map(x => Math.round(x * 4)).join(), all = id !== key; if (!all && at === near) return; key = id; near = at; did = '';
@@ -26,6 +26,7 @@ function field(q) {
       /* 宠物和它那颗在地上的影子 */
       let o = 0; const kk = dx * ux + dz * uz, s = up / (Math.abs(kk) < .001 ? .001 : kk); if (s > 0 && s < 1) { const qx2 = dx * s + A[0] - P[0], qz2 = dz * s + A[2] - P[2]; o = body((-qx2 * uz + qz2 * ux) / psz[0] + .5, 3 * (1 - s) / psz[1]) * (1 - sm(.96, 1, s)) * exp(-(1 - s) * max(d, 1) * .022); }
       const t = clamp((bx * dx + bz * dz) / max(d * d, .01), 0, 1); if (t > 0 && t < .995 && 3 * (1 - t) < 2.8) o = max(o, 1 - sm(.84, 1.54, hypot(dx * t - bx, dz * t - bz))); G.sh[i] = o * .8 * G.near[i];
+      const sk = clamp((bx * dx + bz * dz) / max(bx * bx + bz * bz, .01), 0, 1), ds = hypot(dx - bx * sk, (dz - bz * sk) * .8); G.lane[i] = exp(-ds * ds / 5) * .5 + exp(-d * d / 13) * .5;   // 亮只留在骰子脚边和光走过的那一段
       const lx = dx / 3.3, lz = (dz + 1.6) / 5.4, mx = (x - P[0]) / 9, mz = (z - P[2] + 3) / 11; G.pool[i] = max(exp(-lx * lx - lz * lz), exp(-mx * mx - mz * mz) * .9) * q.pool;
     }
   }
@@ -37,7 +38,7 @@ function field(q) {
       if (dn > 1) {
         const D = EYE * v.f / dn, x = cx + (sx - v.W / 2) * D / v.f, z = cz - D, dx = x - A[0], dz = z - A[2], d = hypot(dx, dz), cd = hypot(x - cx, EYE, D); ga = (1 - sm(200, 280, D)) * melt(dn); G.al[i] = (1 - sm(200, 280, cd)) * melt(dn);
         const px = x + org[0], pz = z + org[1], r = floor(pz / 3), odd = fr(r / 2), ce = floor(px / 4.5 + odd); G.d[i] = d; G.e[i] = exp(-d * d / 26); G.near[i] = 1 - sm(26, 72, cd);
-        const w = k === 0 ? .06 : k === 2 ? .2 : .35; G.fall[i] = w + (1 - w) / (1 + d * d * (k === 0 ? .011 : k === 2 ? .003 : .0016)); G.gr[i] = k === 2 ? .8 + .45 * N(px * 1.7, pz * 1.7) : k === 3 ? (.7 + .5 * H(ce, r)) * .92 : 1;
+        G.fall[i] = 1 / (1 + d * d * (k === 0 ? .011 : k === 2 ? .003 : .0016)); G.gr[i] = k === 2 ? .8 + .45 * N(px * 1.7, pz * 1.7) : k === 3 ? (.7 + .5 * H(ce, r)) * .92 : 1;
         if (k === 1) { const a = atan2(dz, dx); for (let f = 0; f < 4; f++) G['g' + f][i] = gon(d, a, 9 + f * 2, f * 1.7 + .4) * 1.04; }
         G.tp[i] = k === 3 ? reach(hypot((ce + .5 - odd) * 4.5 - org[0] - A[0], (r + .5) * 3 - org[1] - A[2])) + H(ce + 3, r + 3) * .13 : reach(d);
       } else G.al[i] = 0;
@@ -60,18 +61,18 @@ function field(q) {
   /* u 是这一刻的灯，已经乘过收场的那几成；cA、cF 你那颗的光，cB 它那颗的 */
   function paint(pad, u, cA, cF, cB) {
     const id = [u.dim, u.ka, u.kb, u.lit, u.R, u.t, u.solid, cA[2]].map(x => x.toFixed(3)).join(); if (id === did) return false; did = id;
-    const D = pad.im.data, gs = [G.g0, G.g1, G.g2, G.g3], ss = [G.s0, G.s1, G.s2, G.s3], { dim, ka, kb, lit, solid } = u, part = k === 0 ? .16 : k === 3 ? .3 : .55, edge = k === 3 ? .5 : .85, fade1 = exp(-u.t * .9), fade2 = exp(-u.t * 2);
+    const D = pad.im.data, gs = [G.g0, G.g1, G.g2, G.g3], ss = [G.s0, G.s1, G.s2, G.s3], { dim, ka, kb, lit, solid } = u, part = k === 0 ? .16 : k === 3 ? .3 : .55, edge = k === 3 ? .5 : .85, fade1 = exp(-u.t * .9), fade2 = exp(-u.t * 2), sweep = exp(-max(u.t, 0) * 13);
     for (let i = 0; i < n; i++) {
       const ga = G.ga[i], w = solid * (1 - ga), fl = flr * ga, pp = G.pool[i] * ga, ks = (1 - fl) * (1 - pp), own = ks * mSky, sh = own / max(.001, own + pp * mLamp + (k === 1 ? fl * (1 - pp) * mLow : 0));
       front(i, G.sd[i], G.st[i], ss, u); let on = F[0] * lit * G.win[i], a = dim * (1 - clamp(on, 0, 1)); if (F[1] < 0) a -= .3 * F[1] * lit; a = clamp(a, 0, .92) * sh;
-      let v = on * gain * G.sf[i] * part, z = 0; if (k === 0 && u.R > 0) { const g = (G.sd[i] - u.R * .62) / max(2.5, u.R * .16), e = g > 3 || g < -3 ? 0 : exp(-g * g); v += e * .14 * lit * fade1; z = e * .1 * lit * fade1 + e * .05 * lit * fade2; }
+      let v = on * gain * G.sf[i] * part * sweep, z = 0; if (k === 0 && u.R > 0) { const g = (G.sd[i] - u.R * .62) / max(2.5, u.R * .16), e = g > 3 || g < -3 ? 0 : exp(-g * g); v += e * .14 * lit * fade1; z = e * .1 * lit * fade1 + e * .05 * lit * fade2; }
       for (let j = 0; j < 3; j++) { c[j] = (cA[j] * v + cF[j] * z) * ks + (1 - a) * (w * sky[j] + (1 - w) * solid * ks * (sky[j] - low[j])); L0[j] = low[j]; } over(c, 1 - (1 - a) * (1 - w), L0);
       let r0 = O[0], r1 = O[1], r2 = O[2], r3 = O[3];
       const al = G.al[i]; if (al > .004) {
-        front(i, G.d[i], G.tp[i], gs, u); on = F[0] * lit; const s = G.sh[i], a0 = ka * G.e[i], b0 = kb * G.eb[i], L = on * G.near[i] * (1 - s) * G.fall[i] + a0 * .9, f = max(F[1], 0) * lit * edge * (1 - sm(70, 200, G.d[i])) * (.25 + .75 * G.near[i]);
+        front(i, G.d[i], G.tp[i], gs, u); on = F[0] * lit; const s = G.sh[i], a0 = ka * G.e[i], b0 = kb * G.eb[i], L = on * G.near[i] * (1 - s) * (G.lane[i] + (G.fall[i] - G.lane[i]) * .35 * sweep) + a0 * .9, f = max(F[1], 0) * lit * edge * (1 - sm(70, 200, G.d[i])) * (.25 + .75 * G.near[i]);
         let dk = dim * (1 - clamp(on * (1 - s) + a0 + b0, 0, 1)); if (F[1] < 0) dk -= .34 * F[1] * lit; dk = clamp(dk + s * on * .42, 0, .92) * al;
         const back = 1 - dim * (1 - clamp(on, 0, 1)) * (1 - flr * al), lp = G.pool[i], sk = solid * (1 - flr), gg = L * gain * G.gr[i];
-        for (let j = 0; j < 3; j++) { c[j] = (cA[j] * gg + cF[j] * f + cB[j] * b0 * gain * .8) * al; b[j] = ((low[j] + (sky[j] - low[j]) * sk) * (1 - lp) + lamp[j] * lp) * back; } over(c, dk, b); const m = 1 - O[3]; r0 = O[0] + r0 * m; r1 = O[1] + r1 * m; r2 = O[2] + r2 * m; r3 = O[3] + r3 * m;
+        for (let j = 0; j < 3; j++) { { const q = cA[j] * gg + cF[j] * f + cB[j] * b0 * gain * .8; c[j] = q / (1 + .62 * q) * al; } b[j] = ((low[j] + (sky[j] - low[j]) * sk) * (1 - lp) + lamp[j] * lp) * back; } over(c, dk, b); const m = 1 - O[3]; r0 = O[0] + r0 * m; r1 = O[1] + r1 * m; r2 = O[2] + r2 * m; r3 = O[3] + r3 * m;
       }
       const p = i * 4, y = r3 > .003 ? 255 / r3 : 0; D[p] = r0 * y; D[p + 1] = r1 * y; D[p + 2] = r2 * y; D[p + 3] = r3 * 255;
     }

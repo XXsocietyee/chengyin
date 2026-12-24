@@ -11,9 +11,9 @@ test('落定到能点下一步 ≤ 4000 毫秒：每种结局、四套主题，�
   const rows = []; for (const k of Object.keys(CASES)) { const look = LOOKS[rows.length % 4], x = deal(k, { look }); await x.until('wait'); x.s.flow.cast([0.2, -1.2]); await x.until(['ask', 'done']); const ms = x.clock.now() - x.s.flow.landed; rows.push(`${k} ${Math.round(ms)}`); assert.ok(ms <= 4000, k + ' ' + ms); x.free(); }
   t.diagnostic(rows.join('，'));
 });
-test('赢了画面上亮满要够的格数：结尾要 22，掷出 20 也亮 22 格', async () => {
+test('赢了画面上亮满要够的格数：结尾要 22，掷出 20 也亮 22 格；冲过去几点再多几格，20 多十一格', async () => {
   for (const [k, n] of [['end-20', 22], ['end-win', 22], ['mid-win', 16], ['mid-20', 16], ['first-20', 11], ['end-lose', null]]) {
-    const x = deal(k); await to(x, 'net'); await x.until('show'); let top = 0; const w = x.wins[0]; for (let i = 0; i < 200 && x.s.flow.st === 'show'; i++) { top = Math.max(top, w.state.head); await x.go(16); } const want = n === null ? x.s.flow.cur.total : n; assert.ok(Math.floor(top + 0.02) === want, `${k} 亮了 ${top}，要 ${want}`); x.free();
+    const x = deal(k); await to(x, 'net'); await x.until('show'); let top = 0; const w = x.wins[0]; for (let i = 0; i < 200 && x.s.flow.st === 'show'; i++) { top = Math.max(top, w.state.head); await x.go(16); } const c = x.s.flow.cur, by = c.total - n, past = n === null ? 0 : /20$/.test(k) ? 11 : by > 1 ? Math.min(11, by) : 0, want = n === null ? c.total : n + past; assert.ok(Math.floor(top + 0.02) === want, `${k} 亮了 ${top}，要 ${want}`); x.free();
   }
 });
 test('每一步都能随时收掉：图层、程序、着色器、缓冲、贴图、钟全还回去；连着三十局不涨', async () => {
