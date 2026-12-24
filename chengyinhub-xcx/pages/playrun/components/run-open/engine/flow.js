@@ -109,24 +109,18 @@ function createOpen(o) {
       };
       bag = () => {
         if (st !== 'read') return;
-        st = 'done'; bag = undo = null;
+        st = 'stow'; bag = undo = null;
         L.clear(); calm();
         io.feel('clue');
         const clean = { mode: '', paper: null, btn: '', hot: false }, id = r.id + ':' + r.start.n, q = { x: Math.round(mx * 100) / 100, y: endY };
-        if (trip) trip.wait = Math.max(0, trip.due - clock.now());      // 它还没走回去：剩下的路也交给 run-points
-        if (p.reduced) { set(clean); return done({ clue: true }); }
-        // 纸和按钮先留着：run-points 一到就接过去，这一刻屏幕上什么都不少
-        paper({ css: at(0, -1.2) }); set({ hot: false });
-        handoff.give({ key: id, text: ui.paper.text, size: ui.paper.size, x: q.x, y: q.y, trip, taken: () => { if (st !== 'done') return; L.clear(); set(clean); flush(); } });
-        L.later(300, () => {
-          if (!handoff.drop(id)) return;
-          set({ btn: '' });
-          L.tween(handoff.FALL, u => paper({ css: handoff.fall(q, u) }), () => set(clean));
-          if (trip) handoff.stroll(L, cue, trip);
-        }, true);
-        done({ clue: true });
+        const end = () => { L.clear(); st = 'done'; if (trip) handoff.leave(id, trip.now || { d: trip.d, x: trip.clear(trip.d, trip.x) }); set(clean); done({ clue: true }); };
+        if (p.reduced) return end();
+        // 先收走，骰子才碎：按钮马上没，纸掉完了才说演完
+        if (trip) { trip.wait = Math.max(0, trip.due - clock.now()); handoff.stroll(L, cue, trip); }
+        set({ btn: '', hot: false });
+        L.tween(handoff.FALL, u => paper({ css: handoff.fall(q, u) }), end);
       };
-      const look = x => { const dx = pan = keep(view.W, view.f, die.d, die.x, -cz, x); handoff.moved(r.id + ':' + r.start.n, -cz, dx); cue('cam', 'to', { dz: -cz, dx }); };
+      const look = x => { const dx = pan = keep(view.W, view.f, die.d, die.x, -cz, x); cue('cam', 'to', { dz: -cz, dx }); };
       late = () => { const z = cz; fit(); if (z !== cz) look(pan); if (st === 'read') { paper({ css: at(0, -1.2) }); flush(); } };
       if (p.reduced) { look(0); io.feel('clue'); say('give', 1300); cue('pet', 'act', 'sad'); return ready(); }
 
@@ -197,13 +191,14 @@ function createOpen(o) {
     const stow = u => { const k = ease(u), c = Math.max(0, Math.min(1, (k - 0.36) / 0.18)); return card(-1.2 + 2.6 * k, -4.9 + 4.7 * k, 6.4 - 5 * k, k * 1.1, 1 - 0.35 * k, c * 0.7, c * 0.3); };
     L.tween(520, u => put(-1.2, -4.9, 6.4 + Math.sin(u * 13) * 0.5, Math.sin(u * 13) * 0.34, Math.max(0.01, Math.min(1, u * 5))), () => {
       cue('pet', 'act', 'sniff', 500);
-      // 原型塞的同时就开始分点：塞到一半的纸和塞完那一下，都交给 run-points 接着演；没人接就自己演完
-      const id = r.id + ':' + r.start.n, clean = { mode: '', paper: null };
-      st = 'done';
-      const at = view.proj(foot.d, foot.x, 0);
-      handoff.give({ key: id, stow, at: { x: at.x, y: at.y, k: at.k }, taken: () => { if (st !== 'done') return; L.clear(); set(clean); flush(); } });
-      L.later(300, () => { if (!handoff.drop(id)) return; L.tween(handoff.STOW, u => set({ paper: stow(u) }), () => { set(p.show ? { paper: null } : clean); handoff.sit(cue, io.feel, L, p.show && at, q => set(q.length ? { dust: q } : { mode: '', dust: q })); }); }, true);
-      done({ clue: false });
+      // 塞完、坐扁了，才分点；扬起的尘交给 run-points 接着散，没人接就自己散完
+      L.tween(handoff.STOW, u => set({ paper: stow(u) }), () => {
+        const id = r.id + ':' + r.start.n, q = view.proj(foot.d, foot.x, 0), at = { x: q.x, y: q.y, k: q.k };
+        st = 'done'; set({ paper: null }); handoff.sit(cue, io.feel);
+        handoff.give({ key: id, at, taken: () => { if (st !== 'done') return; L.clear(); set({ mode: '', dust: [] }); flush(); } });
+        handoff.drift(L, at, 0, d => set(d.length ? { dust: d } : { mode: '', dust: d }));
+        done({ clue: false });
+      });
     });
   }
 
@@ -268,7 +263,7 @@ function createOpen(o) {
     /** 收下线索：点按钮、点纸条都算 */
     keep() { if (bag) bag(); flush(); },
     /** 点一下快进：还在演就赶到下一个落点 */
-    hurry() { if (st === 'clue' || st === 'share' || st === 'tuck') L.hurry(); },
+    hurry() { if (/^(clue|stow|share|tuck)$/.test(st)) L.hurry(); },
     stop() { L.clear(); calm(); st = ''; bag = undo = null; played = ''; seen = 0; ui = {}; set({ back: false, mode: '', lead: [], bye: false, paper: null, dust: [], sparks: [], trails: [], btn: '', hot: false }); flush(); },
     free() { L.free(); calm(); bag = undo = null; st = 'free'; },
   };

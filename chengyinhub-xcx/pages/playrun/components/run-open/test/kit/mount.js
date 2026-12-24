@@ -27,7 +27,7 @@ function virtual() {
     restore() { Date.now = real.now; G.setTimeout = real.set; G.clearTimeout = real.clear; },
   };
 }
-const pen = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+const pen = () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
 
 /** o：{W, H, noCanvas, noSensor:'gone'|'refuse', wx, wire(组件) 装之前再接几样} */
 function world(o = {}) {
@@ -66,7 +66,7 @@ function world(o = {}) {
     c.triggerEvent = (name, d) => { c.events.push([name, d]); if (c.on) c.on(name, d); };
     c.createSelectorQuery = () => {
       const out = []; let sel = '';
-      const size = () => (sel === '.ro__paper' ? { width: Math.min(334, W - 48), height: o.paperH || 111 } : sel === '.rp__bar' ? { left: 24, width: c.data.w, height: 56 } : { left: 0, top: 0, width: W, height: H });
+      const size = () => (sel === '.ro__paper' ? { width: Math.min(334, W - 48), height: o.paperH || 111 } : sel === '.rp__cv' ? { width: W, height: c.data.tall } : { left: 0, top: 0, width: W, height: H });
       const q = { select(s) { sel = s; return q; }, boundingClientRect(f) { const r = size(); out.push(r); if (f) f(r); return q; }, fields(f) { if (f.node) { if (!o.noCanvas && !nodes[sel]) nodes[sel] = canvas(); out.push(o.noCanvas ? null : Object.assign(size(), { node: nodes[sel] })); } else out.push(size()); return q; }, exec(f) { if (f) f(out); return q; } };
       return q;
     };
