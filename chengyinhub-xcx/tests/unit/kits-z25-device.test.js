@@ -109,7 +109,7 @@ test('z25 (f) 出发前页铺照片时上半屏压渐暗(白字可读),白底外
 
 test('R5 V15 到站罗盘不再是空圈:原型外观的玻璃底不再盖掉到站色,中间补一枚勾;故事流里内嵌玩法开着时章节页返回钮仍在', () => {
   const wxml = read('pages/play/index.wxml');
-  assert.match(wxml, /<view class="compass__ok" wx:if="\{\{\(dice\.near \|\| flowCompass\)\.state === 'here'\}\}" aria-hidden="true"><image wx:if="\{\{dice\.ico\}\}"[^>]*\/><cy-icon name="check" size="32" wx:else \/><\/view>/);
+  assert.match(wxml, /<view class="compass__ok" wx:if="\{\{\(dice\.near \? dice\.near\.state : flowCompass\.state\) === 'here'\}\}" aria-hidden="true"><image wx:if="\{\{dice\.ico\}\}"[^>]*\/><cy-icon name="check" size="32" wx:else \/><\/view>/);
   const flow = read('pages/play/flow.wxss');
   assert.match(flow, /\.chfull\.is-proto \.compass__dial\.is-here, \.play\.look--paper\.look-palette--red \.chfull\.is-proto \.compass__dial\.is-here\{ background:var\(--lk-a/);
   assert.match(flow, /\.compass__ok\{[^}]*color:var\(--lk-on-a, #0B0B0C\)/);

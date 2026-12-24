@@ -61,6 +61,7 @@ async function open(o = {}) {
     later(() => {
       if (o.serve && o.serve(r)) return      // 现有玩法接口的假回应，用例自己给
       if (r.url === '/api/play/nodes') return r.success(nodesBody(o, done))
+      if (r.url === '/api/play/player-journey/report') return r.success({ code: 200, data: { startedAt: 1767000000000, completedAt: 1767004320000, completionKind: 'COMPLETED', book: { steps: 6200, badgeTotal: 3, cards: [{ name: '船票', image: '' }] } } })
       if (r.url === '/api/play/journey/ending') return r.success({ code: 200, data: ending ? { title: '结局', chapter: ending } : null })
       if (r.url.startsWith('/api/play/check/run/')) { if (o.net && o.net()) return r.fail({ errMsg: 'request:fail' }); if (o.expired && o.expired()) return r.successStatusAbnormal({ code: 401 }); return r.success(call(r.method, r.url, r.data)) }
       return r.success({ code: 200, data: null })

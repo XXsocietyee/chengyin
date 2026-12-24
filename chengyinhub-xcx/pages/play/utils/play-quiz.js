@@ -65,7 +65,7 @@ function methods(req) {
     const fail = () => { this._quizP = null; if (this._quizHeld && !this._playDisposed) { this._quizOld = this._quizHeld; this._quizAgain() } }   // 正等着它的那一站马上用现有面板
     try {
       this._quizP = Promise.all([require.async('../../playrun/components/q-shell/contract.js'), require.async('../../playrun/story/quiz.js')]).then(([c, live]) => {
-        Object.assign(this, live.methods({ passed, lookOf, mineMap, req, compassView, opts: qaOptions, resume: storyResume, isStaleFix, stamp, done: (view) => canContinue(view) && passed(pickPlayKit(view, new Date())) })); this._quizC = c; this._quizP = null; this._quizAgain()
+        Object.assign(this, live.methods({ passed, lookOf, mineMap, req, compassView, opts: qaOptions, resume: storyResume, isStaleFix, stamp, done: (view) => canContinue(view) && passed(pickPlayKit(view, new Date())) })); this._quizC = c; this._quizP = null; if (this.data.chapterFull) this._quizPics((this.data.nodes || []).find((n) => n && !n.done)); this._quizAgain()
       }).catch(fail)
       require.async('../../playrun/core/haptic.js').then((h) => { this._quizFeel = h }, () => {})
       return true
@@ -289,7 +289,7 @@ function methods(req) {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD', '_quizP2'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null; this._quizQuit() },
+  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB', '_quizN', '_quizK', '_quizV', '_quizO', '_quizD', '_quizP2', '_quizZ'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null; this._quizQuit() },
 
   /** 掷骰主题的新题面开着：断网、没交上都由它自己说 */
   _quizMine() { return !!(this.data.dice || {}).on && this._quizOn() },
@@ -335,7 +335,7 @@ function methods(req) {
   /** 完成卡后面接着那一站的回复。这一次进来答的在内存里，退出过的从手机里取；读不到就不显示 */
   _quizParas(nodeId, story, add) {
     if (!(this.data.dice || {}).on) return
-    saidParas((this._quizSaid || {})[str(nodeId)] || (this._mineFor && this._mineFor(nodeId) || {}).said, story, add)
+    saidParas((this._quizSaid || {})[str(nodeId)] || (this._mineFor && this._mineFor(nodeId) || {}).said, story, this._dice && this._dice.after && this._dice.after(nodeId), add)
   },
   _quizNodes(nodes) { return nodes },
   _quizHud() { return null },

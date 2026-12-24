@@ -12,8 +12,10 @@ const BIN = 4;
 const HOLD = 0.42;      // 等结果时，写完以后的动作停在这一刻
 // 开了掷骰的长选项（多于一行，或多于 LONG 个字）：描过的停手不退。过了 DONE 成再松手，隔 REST 秒自己描完；不到的停着等，接着描能续上；改描别的一条，才跟着那一条一点点退
 const LONG = 8, DONE = 0.8, REST = 0.35;
-// 开了掷骰的短选项：一个字最大 BIG 倍，整句最多占屏宽的 HALF，几句一起往中间挪
-const BIG = 1.45, HALF = 0.42;
+// 开了掷骰的短选项（都不超过 LONG 个字）：一行放得下就尽量大，最大 BIG，右边至少留 EDGE；几句一起往中间挪，隔开 APART。按 390 宽写的，别的宽照比例
+const BIG = 40, EDGE = 44, APART = 58;
+const MID = 0.58;       // 开了掷骰的：几条选项整组的中心在屏高的几成
+const SHOW = [0.8, 2.6];     // 短选项的示范：能动以后多久开始、一条占多久，秒
 
 const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
 
@@ -66,11 +68,14 @@ function Model(o) {
   }
   const place = (r, y) => { r.y = y; r.lines.forEach((l, i) => { l.y = y + i * r.lh; }); return y + r.h; };
   const sizes = (k) => { const q = Math.min(1, k); return { o: Math.round(20.5 * k * 2) / 2, b: Math.max(13.5, Math.round(16 * q * 2) / 2), t: Math.round(20 * q * 2) / 2, gap: 24 * q, k }; };
+  const S = o.W / 390;
+  const brief = (d) => dice && !!d.options.length && d.options.every((x) => x.label && Array.from(x.label).length <= LONG);
   // 短选项多大、从哪起：几句同一列，最长的那句在屏正中，起笔不过 OX
   function short(d, u) {
-    const em = dice && d.options.length ? Math.max(...d.options.map((x) => Array.from(String(x.label || '')).length)) : 0;
-    const fs = em ? Math.min(u.o * BIG, Math.floor(o.W * HALF / em * 2) / 2) : 0;
-    return fs >= u.o + 1 ? { fs, x: Math.max(OX, Math.round((o.W - Math.max(...d.options.map((x) => run('o', x.label, fs, 0, 400, true).lines.reduce((a, l) => Math.max(a, l.w), 0)))) / 2)) } : { fs: u.o, x: OX };
+    if (!brief(d)) return { fs: u.o, x: OX };
+    const em = Math.max(...d.options.map((x) => cells(x.label, 100, (c) => o.measure(c, 100, 400)).reduce((a, c) => a + c.w, 0))) / 100;
+    const fs = Math.floor(Math.min(BIG * Math.max(1, S) * Math.min(1, u.k), (o.W - OX - EDGE * S - 1) / em) * 2) / 2;
+    return { fs, x: Math.max(OX, Math.round((o.W - em * fs) / 2)) };
   }
   function make(d, u) {
     const { fs, x: at } = short(d, u);
@@ -82,7 +87,7 @@ function Model(o) {
   function fit(d, prev) {
     for (let k = z.z ? z.z.k : 1.36; k > 0.73; k -= 0.04) {
       const u = sizes(k);
-      if (need(make(d, u), prev, Math.max(k > 0.8 ? 18 : 12, u.gap - 6)) <= BOT - TOP) return u;
+      if (need(make(d, u), prev, brief(d) && k >= 1 ? APART * S : Math.max(k > 0.8 ? 18 : 12, u.gap - 6)) <= BOT - TOP) return u;
     }
     return null;
   }
@@ -100,7 +105,7 @@ function Model(o) {
       room += m.b ? m.b.h : 0;
       if (room < n * 12 && m.t) { bare = true; room += m.t.h; }
     }
-    const g = Math.max(11, Math.min(m.o.length && m.o[0].fs > z.z.o ? 64 : 40, room / Math.max(1, n + 0.8)));   // 放大了的短选项，隔得也开
+    const g = Math.max(11, Math.min(40, room / Math.max(1, n + 0.8)));
     z.ex = Math.min(20, g / 2 + 1);
     z.runs = [];
     if (z.prev) { y = place(z.prev, y) + Math.min(26, g); z.runs.push(z.prev); }
@@ -108,9 +113,17 @@ function Model(o) {
     if (m.b && !swap) { y = place(m.b, y); z.runs.push(m.b); }
     z.hy = [-9, -9];
     if (hr) { y = place(hr, y + (swap ? 0 : 12)); hr.s = hr.L; z.runs.push(hr); z.hy = [hr.y, hr.y + hr.h]; }
-    const rest = BOT - y - m.o.reduce((a, r) => a + r.h + g, 0);
-    y += Math.max(0, Math.min(120, rest * 0.5));
-    m.o.forEach((r) => { y = place(r, y + g); z.runs.push(r); });
+    const all = m.o.reduce((a, r) => a + r.h, 0);
+    const rest = BOT - y - all - g * m.o.length;
+    let from = y + Math.max(0, Math.min(120, rest * 0.5)) + g;
+    let gap = g;
+    if (dice && m.o.length) {
+      const k = m.o.length - 1;
+      if (z.big && k) gap = Math.max(g, Math.min(APART * S, (BOT - y - g - all) / k));
+      const at = (o.H || BOT + 38) * MID - (all + gap * k) / 2;     // 只往下挪：长选项原来就低的不提上来
+      from = Math.max(z.big ? y + g : from, Math.min(at, BOT - all - gap * k));
+    }
+    m.o.forEach((r) => { from = place(r, from) + gap; z.runs.push(r); });
     z.hint = hint || '';
     z.v += 1;
     keys();
@@ -137,6 +150,7 @@ function Model(o) {
     z.prev = prev || null;
     z.S = 0;
     z.m = make(d, u);
+    z.big = brief(d);
     const old = z.mem[d.stepId];
     z.m.o.forEach((r) => {
       const c0 = r.lines[0].cs;
@@ -208,6 +222,7 @@ function Model(o) {
     if (z.dn || z.left || !free()) return false;
     if (z.st === 'in') z.ti -= 9;
     const r = near(p[1]);
+    unlure(r);
     if (!r) { if (z.hint && z.st === 'go') lay(''); wake(); return false; }
     Object.assign(z, { touched: true, lure: null, cur: r, fx: p[0], fy: p[1], dn: true, mv: 0, sd: r.s, auto: null, at: o.now() });
     o.on('feel', 'touch');
@@ -239,15 +254,22 @@ function Model(o) {
     const r = z.m && z.m.o[i];
     if (!r || !free() || z.dn || z.left) return;
     if (z.st === 'in') z.ti -= 9;
+    unlure(r);
     Object.assign(z, { touched: true, lure: null, cur: r, auto: r });
     wake();
   }
   function ripple(X, Y, k) { z.rx = X; z.ry = Y; z.rp.set([X, Y, o.now() - z.t0, k], (z.ri++ % 6) * 4); }
-  /** 示范：一句往前探一小截，自己退回去。最多两次，碰过就不再出 */
+  // 手一碰示范就停：描到一半的那条，手正要写它的马上退到起头，别的几帧里退掉
+  function unlure(c) {
+    if (!z.lure || !z.lure.all) return;
+    z.lure = null;
+    z.m.o.forEach((r) => { if (r === c) r.s = r.lo; else r.off = r.s > r.lo; });
+  }
+  /** 示范：短选项从头描到尾再退掉，一条一条轮；长的往前探一小截，自己退回去。最多两轮，碰过就不再出 */
   function demo() {
     if (z.st !== 'go' || z.left || z.dn || z.auto || z.lure || o.reduced || z.touched || !shows.can()) return false;
     shows.did();
-    z.lure = { t: o.now(), i: z.nth = ((z.nth == null ? -1 : z.nth) + 1) % z.m.o.length, n: 1 };
+    z.lure = z.big ? { t: o.now(), i: 0, n: z.m.o.length, all: true } : { t: o.now(), i: z.nth = ((z.nth == null ? -1 : z.nth) + 1) % z.m.o.length, n: 1 };
     wake();
     return true;
   }
@@ -305,7 +327,7 @@ function Model(o) {
     m.o.forEach((r) => { r.gone = 0; r.s = r.lo; });
     z.st = 'go';
     z.tg = now;
-    if (!z.touched && !o.reduced) { z.lure = { t: now + 1.4, i: 0, n: 1 }; shows.did(); }
+    if (!z.touched && !o.reduced) { z.lure = z.big ? { t: now + SHOW[0], i: 0, n: m.o.length, all: true } : { t: now + 1.4, i: 0, n: 1 }; shows.did(); }
   }
   function write(c, dt, now) {
     const to = z.dn ? aim(c, z.fx, z.fy) : c.L;
@@ -340,6 +362,7 @@ function Model(o) {
     let live = !!w;
     if (z.rest && !w && z.rest === c && now - z.up > REST) { z.rest = null; z.auto = c; return true; }
     if (w) m.o.forEach((r) => { if (r !== c && r.keep) back1(r, c); });
+    m.o.forEach((r) => { if (r.off) { r.s = Math.max(r.lo, r.s - dt * 1400); r.off = live = r !== c && r.s > r.lo; } });
     if (c && w) { write(c, dt, now); if (z.st !== 'go') return true; } else if (now - z.up > 0.75) {
       m.o.forEach((r) => { const lo = Math.max(r.lo, r.keep); if (r.s > lo) { r.s = Math.max(lo, r.s - dt * (260 + (r.s - lo) * 1.6)); live = true; } });
     } else live = true;
@@ -352,13 +375,15 @@ function Model(o) {
       if (Math.abs(g - r.gone) > 0.004) live = true;
     });
     if (z.lure && !w) {
-      const q = (now - z.lure.t) / 2.6;
+      const q = (now - z.lure.t) / SHOW[1];
       if (q >= z.lure.n) z.lure = null;
       else if (q >= 0) {
         const r = z.lost || m.o[(z.lure.i + Math.floor(q)) % m.o.length];
         const e = q % 1;
         m.o.forEach((x) => {
-          const g = x === r && e < 0.62 ? Math.sin(Math.PI * smooth(0, 0.62, e)) * Math.max(0, Math.min(46, x.L - x.lo - 8)) : 0;
+          let g = 0;
+          if (x === r && z.lure.all) g = (smooth(0.02, 0.5, e) - smooth(0.6, 0.8, e)) * (x.L - x.lo);   // 从头描到尾，停一下，退掉
+          else if (x === r && e < 0.62) g = Math.sin(Math.PI * smooth(0, 0.62, e)) * Math.max(0, Math.min(46, x.L - x.lo - 8));
           const s = x.lo + g;
           if (s > x.s) wetTo(x, s, now); else x.s = s;
         });

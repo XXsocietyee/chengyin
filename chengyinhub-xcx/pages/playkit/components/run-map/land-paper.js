@@ -12,8 +12,7 @@ module.exports = (v) => {
     const [e, x] = sheet(v), r = rng(v.seed + 11); x.fillStyle = css(pa); x.fillRect(0, 0, W, H);
     wash(x, v, f, (i, X, Y) => [...old, Math.max(0, (N.fbm(X / 120 + 70, Y / 120) - .42) * .75 + (N.fbm(X / 18, Y / 18) - .5) * .14)]);
     for (let i = 0; i < 520; i++) { const X = r() * W, Y = r() * H, a = r() * 6.3, l = 4 + r() * 12; x.strokeStyle = css(r() < .5 ? old : [255, 250, 236], .1 + r() * .14); x.lineWidth = .3 + r() * .4; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + Math.cos(a) * l * .5 + r() * 3, Y + Math.sin(a) * l * .5, X + Math.cos(a) * l, Y + Math.sin(a) * l); x.stroke(); }
-    if (lit) { /* 笔：走得慢的地方粗，拐弯积一点墨 */ x.strokeStyle = css(ink, .9); for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], j = N.n2(i / 9, 3) - .5, k = N.n2(i / 6, 9); x.lineWidth = 1.3 + k * 1.7; x.beginPath(); x.moveTo(a.x + j, a.y - j); x.lineTo(b.x + N.n2((i + 1) / 9, 3) - .5, b.y - N.n2((i + 1) / 9, 3) + .5); x.stroke(); } }
-    else { x.setLineDash([1.6, 5]); x.lineWidth = .7; x.strokeStyle = css(ink, .3); x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y))); x.stroke(); x.setLineDash([]); }
+    if (!lit) { /* 走过的那一笔由 film.js 画，一直连到脚下 */ x.setLineDash([1.6, 5]); x.lineWidth = .7; x.strokeStyle = css(ink, .3); x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y))); x.stroke(); x.setLineDash([]); }
     stops.forEach((s, i) => { if (!lit) return; /* 戳：框、小图，印得不匀 */ x.save(); x.translate(s.x, s.y); x.rotate((N.n2(i * 3.7, 1) - .5) * .5); x.fillStyle = css(pa, .85); x.fillRect(-12, -12, 24, 24); x.strokeStyle = css(red, .85); x.lineWidth = 1.7; x.strokeRect(-11, -11, 22, 22); x.lineWidth = 1.3; x.beginPath(); ART[i % ART.length](x); x.stroke(); for (let k = 0; k < 26; k++) { x.fillStyle = css(pa, .75); x.fillRect(-12 + r() * 24, -12 + r() * 24, .5 + r() * 1.3, .5 + r() * .8); } x.restore(); });
     return e;
   };

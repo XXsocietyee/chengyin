@@ -25,6 +25,7 @@ module.exports = Object.freeze([
   'charOv.view.pop.radar.labels',
   'coopHelp.rows',
   'couponBurst',
+  'dice.map.spots',
   'dice.plain',
   'ending.fragments',
   'finishAchievements',

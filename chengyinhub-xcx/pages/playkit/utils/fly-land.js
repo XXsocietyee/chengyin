@@ -6,7 +6,7 @@
 const LANDS = { stardust: () => require('../components/run-map/land-stardust.js'), paper: () => require('../components/run-map/land-paper.js'), survival: () => require('../components/run-map/land-survival.js'), cyber: () => require('../components/run-map/land-cyber.js') };
 const { CONF } = require('../components/run-map/film.js');
 const { hash } = require('../components/run-map/board.js');
-const RF = require('../components/route-fly/timeline.js');
+const { opening } = require('../components/route-fly/beside.js');
 const { has } = require('./far.js');
 const { MAX_SIDE } = require('../../../utils/canvas-scale.js');
 const UNIT = 390, SIDE = MAX_SIDE, TWICE = 2, ASIDE = 460;   // 那几张底按 390 宽算粗细；二维画布一边最多多少
@@ -14,7 +14,7 @@ const UNIT = 390, SIDE = MAX_SIDE, TWICE = 2, ASIDE = 460;   // 那几张底按 
 /** 屏幕四角最远看到平面外面多少：[左, 上, 右, 下]。飞的那一遍有长短两种走法（route-fly 先收到布局还是先挂上，会差这一下），两种都算 */
 function ring(L, [W, H]) {
   const out = [0, 0, 0, 0], D = 1.5 * H;
-  for (const tl of [true, false].map((quick) => RF.timeline(L, { W, H, quick }))) for (let t = 0; t <= tl.T_END; t += 32) {
+  for (const tl of [true, false].map((quick) => opening(L, { W, H, quick }))) for (let t = 0; t <= tl.T_END; t += 32) {
     const c = tl.frameAt(t).cam, a = c.tilt * Math.PI / 180, cs = Math.cos(c.rot), sn = Math.sin(c.rot);
     for (const X of [-W / 2, W / 2]) for (const Y of [-0.6 * H, 0.4 * H]) {
       const v = Y * D / (D * Math.cos(a) + Y * Math.sin(a)), u = X * (D - v * Math.sin(a)) / D, x = c.x + (u * cs + v * sn) / c.s, y = c.y + (v * cs - u * sn) / c.s;

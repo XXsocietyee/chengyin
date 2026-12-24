@@ -1,3 +1,4 @@
+@import '../../../../style/fade-in.wxss';
 /* 2026-09-02:遮罩 1800 / 面板 1801 越出了全局最高档 --cy-z-celebrate(990),
    结算、协议这类外壳弹窗(--cy-z-modal 900)反而被游戏面板盖住。
    本组件的形态就是「全屏遮罩 + 底部面板」= --cy-z-sheet(800)的语义,归位到该档;
@@ -46,14 +47,13 @@
 .ag-rank{padding:14rpx 0}.ag__loading,.ag__error {padding:24rpx;text-align:center}
 .ag__ph{flex-direction:column;gap:24rpx;padding:40rpx 0}.ag__ph-k{font-weight:700}.ag__ph-b{width:100%;height:440rpx;border-radius:var(--cy-radius-lg)}.ag__error {color:var(--cy-danger)}
 /* ── unknown 状态条:色只在圆点,不整块染 ──────────────── */
-.ag__status{display:flex;align-items:flex-start;gap:var(--cy-space-2-5);margin:var(--cy-space-2) 0;padding:var(--cy-space-3) var(--cy-space-3-5);border-radius:var(--cy-radius-md);background:var(--cy-bg-card-2);border:1rpx solid var(--cy-border-card);animation:ag-status-in var(--cy-motion-standard) var(--cy-ease-out) both}
+.ag__status{display:flex;align-items:flex-start;gap:var(--cy-space-2-5);margin:var(--cy-space-2) 0;padding:var(--cy-space-3) var(--cy-space-3-5);border-radius:var(--cy-radius-md);background:var(--cy-bg-card-2);border:1rpx solid var(--cy-border-card);animation:cy-fade-in var(--cy-motion-standard) var(--cy-ease-out) both}
 .ag__status-dot{flex:none;width:12rpx;height:12rpx;margin-top:12rpx;border-radius:50%;background:var(--cy-color-status-warning)}
 .ag__status-body{flex:1;min-width:0}
 .ag__status-text{display:block;font-size:var(--cy-font-label);line-height:1.5;color:var(--cy-color-text-primary)}
 .ag__status-act{display:block;margin-top:var(--cy-space-1);font-size:var(--cy-font-caption);line-height:1.4;color:var(--cy-color-text-secondary)}
 /* 只淡入不位移:本组件是 isolated,挂在页面祖先上的 .cy-motion-reduced 够不着这里,
    撤不掉的位移对前庭敏感用户就是硬伤 —— 与其留个没有兜底的 translate,不如不位移。 */
-@keyframes ag-status-in{from{opacity:0}to{opacity:1}}
 .ag__footer { position:absolute;padding:20rpx 28rpx calc(20rpx + env(safe-area-inset-bottom));border-top:1rpx solid var(--cy-border-card); }.ag__pad{height:150rpx;}
 
 /* isolated 组件的按压反馈类(全局 .cy-pressed 进不来)。 */

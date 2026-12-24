@@ -599,6 +599,26 @@ test('开局和分点跳不过去', async () => {
   assert.deepEqual([t.v.scene, t.v.focus], ['open', 'die']);
 });
 
+test('走到一半点进度：护照翻开在最近那一站，合上、按返回都回故事，搁着的球不自己弹', async () => {
+  const t = table(); await opening(t); await walk(t, { clean: 1 });
+  const sent = t.sent.length;
+  await t.page('book');
+  assert.deepEqual([t.v.scene, t.v.focus, t.v.parts.map((p) => p.name)], ['book', 'watch', ['run-passport']]);
+  const [p] = t.v.parts; assert.deepEqual([p.data.open, p.data.seen], [true, true]);
+  const nodes = [{ nodeId: 1, name: '一', done: true, doneAt: 1767000000000 }, { nodeId: 2, name: '二', done: false }];
+  const [trip] = dress(p, t.s.run, { passport: { play: { nodes } } }).trips;
+  assert.equal(trip.open, true); assert.equal(trip.total, 2);
+  t.go({ type: 'act', name: 'close' }); assert.equal(t.v.scene, 'story');
+  await t.page('book'); await t.page('back'); assert.equal(t.v.scene, 'story');
+  await t.page('question', { stop: t.s.run.road.now, kit: {} }); await t.page('book'); assert.equal(t.v.scene, 'quiz', '题开着点不到');
+  await t.page('question-close');
+  await t.page('book'); t.go({ type: 'broken', part: 'run-passport' }); assert.equal(t.v.scene, 'story', '画不出来就回故事');
+  await t.page('book'); assert.equal(t.v.scene, 'story');
+  assert.ok(!t.sent.slice(sent).some((op) => op !== 'state'), '看一眼不改这一局');
+  t.s.broken = {}; t.s.parked = { hold: true, at: t.s.run.road.now }; const held = t.s.parked;
+  await t.page('book'); t.go({ type: 'act', name: 'close' }); assert.deepEqual(t.s.parked, held);
+});
+
 test('看过护照的再进来：直接是翻开盖好章的那一页，返回再点还是它；编号没到先空着，读不到给重试', async () => {
   const run = require('../../../contract/dice-run/samples.json')['圆满'], open = (r, more) => { let s = flow.next(flow.create({ taleDone: true, book: false, ...more }), { type: 'begin' }); s = flow.next(s.state, { type: 'answer', id: s.ask.id, res: { ok: true, run: r } }); return s; };
   let q = open(run); const say = (e) => { q = flow.next(q.state, e); return q.view; };

@@ -1328,7 +1328,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
-    this._diceFree(); this._quizFree();
+    playBoot.left(this); this._diceFree(); this._quizFree();
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
@@ -4412,7 +4412,7 @@ Page({
     if (inlineKit && !kitPlaced && !this._playKitNodeId) items.push({ kind: 'kit', mood: curMood });
     // 存量章节没有块流:检定仍可内嵌;完整块流只在其所属的未完成节点处铺。
     if (inlineCheck && !(blocks && blocks.length)) items.push({ kind: 'journeyCheck', nodeId: check.nodeId, mood: curMood });
-    storyContinuous.sayOnce(items, this._dice && this._dice.after); this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
+    storyContinuous.sayOnce(items); this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
     guardFlowDeadEnd(this, items, !readOnly && cutNode, chap0, (n) => storyGameEntry(n, curMood));   // r17-L03 渲染不变量:截断处流末无站卡也无能点的章末行 ⇒ 补站卡 + 上报一次(utils/story-tap.js)
     if (holdCover) flowWalk.placeChapterCover(items, Object.assign({ kind: 'cover', text: '', url: String(chap0.cover) }, this._dicePic(chap0))); this._dicePics(items, chap0.id);
     if (!readOnly && claims.length) this._claimThoughts(claims);
@@ -7105,7 +7105,7 @@ Page({
       this._arrivalUnknown = { kind: attempt.type, nodeId: attempt.nodeId, via: attempt.via };
       return this._readGenericProof(attempt && attempt.nodeId, '打卡结果待确认，请勿重复提交', 'arrive');
     }
-    cyToast(message);
+    if (this._goMute && this._goMute(attempt && attempt.nodeId)) return; cyToast(message);
   },
   /** E-B2:结果待确认时点到达/扫码不能再静默 —— 重复提示并给「核对一次」(原命令回读,不重发) */
   _arrivalUnknownPrompt() {
@@ -8779,7 +8779,7 @@ Page({
   onStoryTap(e) {
     if (this._quizSkip() || (this.data.dice.on && this.openHeroPic(e))) return; if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; } if (this.openHeroPic && this.openHeroPic(e)) return;   // proto-1208 点在章节图上 = 看大图,不翻页
     if (this.data.advancedPlay.show && this.data.playKit.kit && this.data.playKit.readyForBase) { this.continueStoryGame(); return; }
-    const endReady = !(this.data.dice || {}).way && storyEndReady(this.data.chapterParas);
+    const endReady = !(this.data.dice || {}).way && !(this.data.dice || {}).seat && storyEndReady(this.data.chapterParas);
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
       const box = res && res[0];
       if (!box || !this.data.chapterFull) return; box.scrollHeight = this._tailBare(box.scrollHeight);

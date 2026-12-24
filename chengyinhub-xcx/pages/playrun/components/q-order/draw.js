@@ -38,7 +38,7 @@ function createOrder(o) {
     return t;
   };
   const ruler = make(8, 8).ctx;
-  const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font), data.hasWord === false);
+  const G = layout(data.items.map((x) => x.label), area, m, C.face, (font, s) => pen.width(ruler, s, font), data.hasWord === false, o.dice !== false);
   Object.assign(G, { C, K, make, reduced: !!reduced });
   const { W, h, H, n, top, cx } = G;
   const S = createStrips(G);

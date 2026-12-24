@@ -16,6 +16,13 @@ function grid(n, x, y, w, h, wide, tall, gap) {
   const { c, r, a, b } = best, gx = Math.min(gap * 2.4, c > 1 ? (w - a * c) / (c - 1) : 0), gy = r > 1 ? Math.min(gap * 1.8, (h - b * r) / (r - 1)) : 0, y0 = y + (h - b * r - gy * (r - 1)) / 2;
   return Array.from({ length: n }, (_, i) => { const row = Math.floor(i / c), m = row === r - 1 ? n - c * (r - 1) : c, x0 = x + (w - a * m - gx * (m - 1)) / 2; return { x: x0 + (i % c) * (a + gx), y: y0 + row * (b + gy), w: a, h: b }; });
 }
+// 几颗骰子放进 w × h，两两隔开 g，怎么转都碰不到。回 {z 一颗的框多大, at: 每颗正中离左上角多远}。一颗的墨转起来是个直径 INK 的圆
+const INK = .97;
+function loose(n, w, h, g) {
+  if (n < 2) return { z: Math.min(w, h) / INK, at: [[w / 2, h / 2]] };
+  if (n > 2) { const d = Math.min((w - g) / 2, (h - g * .87) / 1.87), s = (d + g) / 2, t = s * 1.74, y = (h - t) / 2; return { z: d / INK, at: [[w / 2 - s, y], [w / 2 + s, y], [w / 2, y + t]] }; }
+  let d = 0, b = Math.min(w, h); for (let i = 0; i < 24; i += 1) { const v = (d + b) / 2; if (Math.hypot(w - v, h - v) >= v + g) d = v; else b = v; } return { z: d / INK, at: [[d / 2, d / 2], [w - d / 2, h - d / 2]] };
+}
 // 摆在哪、几点落。items 几件、stubs 几张站上的图（有东西就不放）、clue 线索几个字、dice 几颗、said 那句话几个字
 function lay({ W, H, items, stubs, clue, dice, said, seed }) {
   const R = random(seed + 41), L = [], pad = W * .05, top = H * .085, n = Math.min(MOST, items || stubs), kind = items ? 'item' : 'stub', tilt = (d) => (R() - .5) * d; let at = 0;
@@ -24,9 +31,9 @@ function lay({ W, H, items, stubs, clue, dice, said, seed }) {
   const bare = !clue && !dice, sh = bare ? H * .8 : H * (said > 44 ? .36 : said > 22 ? .29 : .22), say = { x: pad, y: H * .93 - sh, w: W * .86, h: sh }, h = H * .93 - sh - top * .8, y = top * .8;
   if (clue) { const w = dice ? W * .54 : W * .8, b = Math.min(h * .96, w * (clue > 24 ? .60 : .46)); L.push({ kind: 'note', n: 0, up: 0, x: dice ? pad : (W - w) / 2, y: y + (h - b) / 2, w, h: b, rot: -1.6 + tilt(1.4), at, z: 2 }); at += 260; }
   if (dice) {
-    // 旁边有线索就叠成品字，没有就排成一行
-    const x0 = clue ? pad + W * .57 : pad, w = W - pad - x0, z = clue ? Math.min(w / (dice > 1 ? 1.86 : 1), h / (dice > 2 ? 1.80 : dice > 1 ? 1.5 : 1)) : Math.min(h, w / (dice * 1.08), W * .27);
-    for (let i = 0; i < dice; i += 1) { const [a, b] = clue ? (dice === 1 ? [0, 0] : dice === 2 ? [i - .5, (i - .5) * .5] : [[-.47, -.40], [.47, -.22], [-.06, .42]][i]) : [(i - (dice - 1) / 2) * 1.12, (i % 2 ? 1 : -1) * .05]; L.push({ kind: 'die', n: i, up: 0, x: x0 + w / 2 + a * z * .94 - z / 2, y: y + h / 2 + b * z * .94 - z / 2, w: z, h: z, rot: tilt(24), at: at + i * 90, z: 0 }); }
+    // 旁边有线索就排成品字，没有就排成一行，都不碰
+    const x0 = clue ? pad + W * .57 : pad, w = W - pad - x0, z1 = Math.min(h / 1.05, w / (dice * 1.08), W * .27), q = clue ? loose(dice, w, h, W * .014) : { z: z1, at: Array.from({ length: dice }, (_, i) => [w / 2 + (i - (dice - 1) / 2) * z1 * 1.053, h / 2 + (i % 2 ? 1 : -1) * .047 * z1]) };
+    q.at.forEach(([a, b], i) => L.push({ kind: 'die', n: i, up: 0, x: x0 + a - q.z / 2, y: y + b - q.z / 2, w: q.z, h: q.z, rot: tilt(24), at: at + i * 90, z: 0 }));
   }
   const last = Math.max(0, ...L.map((q) => q.at)), k = last > SPAN - 280 ? (SPAN - 280) / last : 1; L.forEach((q) => { q.at *= k; });
   return { list: L, say };
@@ -49,6 +56,11 @@ async function tag(q, it, D, W, o) {
   // 孔和铁圈
   const r = Math.min(cut * .34, W * .012); x.strokeStyle = tone.clip.wire[1][2]; x.lineWidth = r * .7; x.beginPath(); x.arc(...hole, r * 1.35, 0, 7); x.stroke(); x.strokeStyle = tone.clip.wire[2][2]; x.lineWidth = r * .2; x.beginPath(); x.arc(...hole, r * 1.5, 2.6, 4.6); x.stroke(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = tone.solid; x.beginPath(); x.arc(...hole, r, 0, 7); x.fill();
   return c;
+}
+// 没拾到的：纸上只留一枚签的浅印，不写名字
+function trace(q, D, W, o) {
+  const m = Math.round(q.w * D), n = Math.round(q.h * D), c = o.make(m, n), x = c.getContext('2d'), { w, h } = q, cut = Math.min(h * .2, w * .11), e = W * .004; x.scale(m / w, n / h);
+  [[tone.orange(.30), W * .003], [tone.green(.38), 0]].forEach(([s, d]) => { x.strokeStyle = s; x.lineWidth = W * .0026; x.setLineDash([W * .012, W * .008]); x.beginPath(); [[cut, e], [w - e, e], [w - e, h - e], [cut, h - e], [e, h - cut], [e, cut]].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] + d, p[1] + d * .6)); x.closePath(); x.stroke(); x.setLineDash([]); x.beginPath(); x.arc(cut * .62 + d, h / 2, Math.min(cut * .34, W * .012), 0, 7); x.stroke(); }); return c;
 }
 // 站上的图：切角的站牌，图印在里头
 async function stub(q, it, D, W, o) {
@@ -80,6 +92,7 @@ async function pack(t, { W, H, k, make, rest, seed }) {
   const o = { seed: seed + 60, make, rest }, { list, say } = lay({ W, H, items: t.items.length, stubs: t.stubs.length, clue: [...t.clue].length, dice: t.dice.length, said: [...t.said].length, seed }), R = random(seed + 77);
   const art = (q, D) => (q.kind === 'item' ? tag(q, t.items[q.n], D, W, o) : q.kind === 'stub' ? stub(q, { image: t.stubs[q.n] }, D, W, o) : q.kind === 'note' ? note(q, t.clue, D, W, o) : die(q, t.dice[q.n].n, D, o)), out = [];
   for (const q of list) {
+    if (q.kind === 'item' && t.items[q.n].missed) { const id = `item${q.n}`; out.push({ ...q, id, of: id, missed: true, name: '', c: trace(q, k, W, o), pad: 0 }); await rest(); continue; } // of：点不着
     const c = await art(q, k), s = q.z ? shade(c, k, q.z, make) : { c, pad: 0 }, id = q.kind + q.n; out.push({ ...q, ...s, id, name: q.kind === 'item' ? t.items[q.n].name || '东西' : q.kind === 'die' ? `掷出 ${t.dice[q.n].n}` : NAMES[q.kind] });
     // 签多的时候只有几枚夹着、粘着；线索一条胶带
     const pin = (p, dx, dy, rot) => { const r = q.rot * RAD; out.push({ of: id, id: `${id}-pin`, up: q.up, w: p.w, h: p.h, x: q.x + q.w / 2 + dx * Math.cos(r) - dy * Math.sin(r) - p.w / 2, y: q.y + q.h / 2 + dx * Math.sin(r) + dy * Math.cos(r) - p.h / 2, rot: q.rot + rot, at: q.at + 110, pad: 0, c: p.c }); };
@@ -94,4 +107,4 @@ function words(x, s, b, W) { const t = whole(x, s, b.w - W * .03, b.h, b.h > W *
 // 没有那句话：日期和主题名，喷漆漏版。b 和那句话同一块
 function sign(x, date, name, b, W, seed) { const R = random(seed), s = [date, name].filter(Boolean), one = phrase(x, s.join('  '), b.w, b.h, W * .075, W * TINY); if (s.length < 2 || (one.L.length === 1 && one.f > W * .045)) { clock(x, s.join('  '), W / 2, b.y + b.h / 2, one.f, W, R, .5); return; } s.forEach((v, i) => clock(x, v, W / 2, b.y + b.h * (i ? .76 : .26), phrase(x, v, b.w, b.h * .5, W * .075, W * TINY).f, W, R, .5)); }
 
-module.exports = { pack, lay, words, sign };
+module.exports = { pack, lay, words, sign, INK };

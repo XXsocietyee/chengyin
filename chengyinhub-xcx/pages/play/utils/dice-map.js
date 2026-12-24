@@ -29,7 +29,8 @@ function card(d, loc, pick) {
 const image = (cv, src) => new Promise((ok) => { if (!src) { ok(null); return } const im = cv.createImage(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src })
 
 function methods() {
-  return {
+  // 先写成 const 再返回：动作清单只扫模块里 `const X = {` 的键，直接 return 的点击处理它找不到
+  const api = {
     /** 接住就回 true */
     _diceMapOpen() {
       const d = this.data
@@ -54,13 +55,14 @@ function methods() {
       const { windowWidth: w, windowHeight: h } = wx.getWindowInfo(), dpr = stillScale(w, h), far = this._flyUnder().far || {}, live = () => !this._playDisposed && this._flatKey === key
       const id = (s) => String(d.nodes[s.i].nodeId), box = (s) => `left:${s.x - s.r}px;top:${s.y - s.r}px;width:${s.r * 2}px;height:${s.r * 2}px`
       require.async('../../playkit/utils/route-still.js').then((still) => {
-        const cv = wx.createOffscreenCanvas({ type: '2d', width: Math.round(w * dpr), height: Math.round(h * dpr) }), free = () => { cv.width = cv.height = 0 }
+        let pic = null; const cv = wx.createOffscreenCanvas({ type: '2d', width: Math.round(w * dpr), height: Math.round(h * dpr) }), free = () => { cv.width = cv.height = 0; if (pic) pic.src = '' }
         return image(cv, far.src || far.tiny).then((bg) => {
+          pic = bg   // 导出完连图一起放
           const { spots } = still.drawRoute(cv.getContext('2d'), { w, h, dpr, look: d.dice.look, pal: d.dice.pal, stops, bg, pad: { top: d.chrome.contentTop + 48, bottom: 200 } })
           return new Promise((ok, no) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.92, success: (r) => ok(r.tempFilePath), fail: no }))
             .then((art) => { if (live()) { this._flat = { art, spots: spots.map((s) => ({ id: id(s), name: stops[s.i].name, css: box(s) })) }; this._diceMapSync() } })
         }).then(free, (e) => { free(); throw e })
-      }).catch((e) => { console.error('[dice-map]', e); if (!live()) return; this._flatKey = ''; if (this.data.dice.map && !this._flat) { this.closeStoryMap(); this.openMapPopup() } })
+      }).catch(() => { console.error('[dice-map] 路线图没画出来'); if (!live()) return; this._flatKey = ''; if (this.data.dice.map && !this._flat) { this.closeStoryMap(); this.openMapPopup() } })
     },
     _diceMapNow() {
       const d = this.data, to = next.station(d) || d.nextNode
@@ -74,9 +76,10 @@ function methods() {
       const now = this._diceMapNow()
       if (JSON.stringify(now) !== JSON.stringify(this.data.dice.map)) this.setData({ 'dice.map': now })
     },
-    onDiceMapPin(e) { if (!this.data.dice.map) return; this._mapPick = e.detail.nodeId || e.currentTarget.dataset.id; this._mapPinAt = Date.now(); this.onDiceFeel({ detail: { name: 'tap' } }); this._diceMapSync() },
+    _mapPin(e) { if (!this.data.dice.map) return; this._mapPick = e.detail.nodeId || e.currentTarget.dataset.id; this._mapPinAt = Date.now(); this.onDiceFeel({ detail: { name: 'tap' } }); this._diceMapSync() },
     /** 点空白。有的机器点站也会跟着报一次空白，刚点过站的不算 */
-    onDiceMapBlank() { if (this._mapPick == null || Date.now() - (this._mapPinAt || 0) < 300) return; this._mapPick = null; this._diceMapSync() },
+    _mapBlank() { if (this._mapPick == null || Date.now() - (this._mapPinAt || 0) < 300) return; this._mapPick = null; this._diceMapSync() },
   }
+  return api
 }
 module.exports = { methods, lines, card }

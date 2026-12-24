@@ -1566,7 +1566,9 @@ page { background: var(--cy-color-bg-page); }
 .story-map{ position:fixed; z-index:108; background:var(--lk-bg, #000000); } /* ds-ok 压过 .chfull(106),低于结局卡(110) */
 .story-map__map{ position:absolute; }
 .story-map__spot{ position:absolute; box-sizing:border-box; border-radius:50%; }
+.story-map__spot--press{ background:rgba(255,255,255,.28); } /* ds-ok 按住时压在画上的一层亮 */
 .story-map__spot.is-on{ border:2px solid #FFFFFF; } /* ds-ok 选中的那一站 */
+.story-map__map--off .story-map__spot{ opacity:.5; } /* 按在空白处:选中的圈先淡下去,松手就取消 */
 /* 第九轮 m2 第 2 项:同场队伍头像一排(原型 m-team .mz-rail),点一队地图跟随 */
 .fx-card3d__back, .team-rail, .finsheet__records { display: flex; flex-direction: column; gap: var(--cy-space-3); }
 .team-rail, .story-map__card { position: absolute; right: var(--cy-page-x); }
@@ -2152,6 +2154,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look--cyber .chfull.is-proto .chprior__p, .play.look--cyber .chfull.is-proto .chfull__para { letter-spacing: .02em; text-shadow: 0 2rpx 6rpx rgba(0,0,0,.65), 0 0 35rpx rgba(0,0,0,.45); } /* ds-ok 原型 games.css 城市 .ln */
 .play.look--cyber .chfull.is-proto .chh__k, .play.look--cyber .chfull.is-proto .chh__t { text-shadow: 0 2rpx 4rpx rgba(0,0,0,.35), 0 0 27rpx rgba(0,0,0,.35); } /* ds-ok 原型 v4.css */
 .play.look--cyber .chfull.is-proto .fx-story__act { border-radius: 0; clip-path: polygon(0 0, calc(100% - 15rpx) 0, 100% 15rpx, 100% 100%, 15rpx 100%, 0 calc(100% - 15rpx)); background: rgba(25,240,255,.1); } /* ds-ok 原型 [data-look=cyber] .cb 切角 8px */
+.play.look--cyber .chfull.is-proto .pbag-n { right: 4rpx; top: 4rpx; } /* 城市圆钮切了角，数字往里收，不被裁掉一半 */
 .play.look--survival .chfull.is-proto .chprior__p, .play.look--survival .chfull.is-proto .chfull__para { letter-spacing: .02em; }
 /* 雷达开着时(原型 games.css:874 / world.css .nav__fold):标题让开(上移 8px 淡出),右边那排进度 / 背包 / 角色 / 工具留着;收起钮是墨色实心小圆 */
 .chfull.is-proto .fx-story__t.theme-chapter-nav { transition: opacity .25s, transform .35s cubic-bezier(.3,.7,.3,1); }
@@ -2463,7 +2466,7 @@ page { background: var(--cy-color-bg-page); }
 .gmod__task-capture, .gmod__choice, .pref-option, .fin-pane__x, .rpt-flag { padding: 0 var(--cy-space-3); }
 .rpt-flag, .rpt-leave { font-size: var(--cy-type-caption); }
 .rpt-flag { position: fixed; left: 136rpx; z-index: 950; height: 64rpx; margin-top: -32rpx; display: flex; align-items: center; border-radius: var(--cy-radius-pill); background: rgba(var(--lk-ink-rgb, 242, 242, 240), .16); color: var(--lk-ink, #F2F2F0); } /* ds-ok 与 .cyb 同色 */
-.fin-pane__x:not(.cy-pressed), .fin-pane__more:not(.cy-pressed), .finsheet__sb:not(.cy-pressed), .rpt-flag:not(.cy-pressed), .rpt-leave:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.fin-pane__x:not(.cy-pressed), .finsheet__retry:not(.cy-pressed), .fin-pane__more:not(.cy-pressed), .finsheet__sb:not(.cy-pressed), .rpt-flag:not(.cy-pressed), .rpt-leave:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .rpt-leave { display: block; margin-top: var(--cy-space-3); text-align: center; opacity: .72; text-decoration: underline; }
 /* 减弱动态(sky-b 复审 P2-6):app.wxss 的 prefers-reduced-motion 块在 Skyline 上整块丢弃(@supports),页面里没被 .play--reduced-motion 关掉的位移 / 循环动画在 Skyline 照跑。
  * 同 app.wxss 的做法跳到终帧(不写 animation:none,免得出场动画停在起始帧);只挂在 .play--sky 下,WebView 照旧由 app.wxss 管 */
@@ -2507,7 +2510,6 @@ page { background: var(--cy-color-bg-page); }
 .fx-story__hd.is-dz .fx-story__t { visibility: hidden; } /* 上面那一条接着显示，同一个位置 */
 .fx-story__hd.is-pt { visibility: hidden; } /* 宠物模式用 .dice-bar 那一条，同一个位置，直接换，不叠着淡 */
 .dice-obj { right: 12px; top: 50%; width: 84px; height: 84px; margin-top: -42px; } /* ds-ok 网页 .nx__obj */
-.dice-obj.gos__o { top: 23rpx; margin-top: 0; } /* ds-ok 「去起点」卡右上,和卡的上内边距齐 */
 .look-dice .gos__a { text-shadow: none; } /* 白底深字的按钮不带正文的影 */
 .dice-bar { bottom: auto; z-index: 108; background: none; pointer-events: none; } /* ds-ok 宠物模式的顶栏,只有按钮接手指 */
 .dice-stage.is-low, .dice-bar.is-low { z-index: 106; } /* 手机上宠物模式开着设置、背包（107）：垫在它们下面，压住故事页（106，排在前面） */
@@ -2522,7 +2524,9 @@ page { background: var(--cy-color-bg-page); }
 .play.look-dice.look--paper .chfull.is-proto .chh__k, .play.look-dice.look--paper .chfull.is-proto .chh__t { font-weight: 400; }
 .play.look-dice.look--paper.look-palette--default .chfull.is-proto .fx-story__act { background: var(--lk-ink); color: var(--lk-bg); } /* 深纸上的圆钮：米白底、墨色图标，同旁边的进度胶囊 */
 .rd-back.look-dice.look--paper.look-palette--default { --cyb-bg: var(--lk-ink); --cyb-ink: var(--lk-bg); }
+.play.look-dice .chfull.is-proto .chfull__pad:first-child { height: 476rpx; } /* 章名从弹出来的下一站卡、小地图的收起按钮下面开始 */
 .play.look-dice .chfull.is-proto .compass__dist { margin-top: 0; padding: 4rpx 0 0; background: none; } /* 网页罗盘下的字没有底托：正文到这里已经收住，不会压着；带底托会把罗盘顶偏 */
+.gpill-hit { flex: none; display: flex; align-items: center; padding: 19rpx 0; margin: -19rpx 0; } /* 药丸只有 25px 高，手指要 44px */
 .play.look-dice .chfull.is-proto .theme-gpill { clip-path: none; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif; line-height: 1; } /* 网页 .gpill 四套同一颗:不切角;高、左右、字号、圆角上面 .is-proto 那条已经一样 */
 .play.look-dice.look--paper .chfull.is-proto .ch-route { padding: 0; border-radius: 0; background: none; box-shadow: none; }
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */
@@ -2530,6 +2534,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look-dice .chfull.is-proto .ch-route__k, .play.look-dice .chfull.is-proto .ch-route__i:not(.is-now), .play.look-dice .chfull .nxd__k, .play.look-dice .chfull .nxd__lk, .play.look-dice .chfull .chprior__fold, .play.look-dice .chfull .chprior__who { color: rgba(var(--lk-ink-rgb), .86); } /* 站名、已完成：和正文一样深浅才够 7:1 */
 .play.look-dice.look--paper .chfull.is-proto .ch-route__k, .play.look-dice.look--paper .chfull.is-proto .ch-route__i, .play.look-dice.look--paper .chfull .nxd__k, .play.look-dice.look--paper .chfull .nxd__lk, .play.look-dice.look--paper .chfull .chprior__fold, .play.look-dice.look--paper .chfull .chprior__who { color: var(--lk-ink); }
 .play.look-dice .chfull__fsentry-title { color: var(--lk-ink); } /* 站名没有底托了：写死的白字在浅色外观上看不见 */
+.play.look-dice .ch-li > .nxd { margin-top: 0 !important; } /* 章末「去下一站」那一行：离正文近一点，盖过行内写的 */
 .dplain { margin: var(--cy-space-6) 0; }
 .dplain__n { margin: 0 var(--cy-space-6) var(--cy-space-4); font-size: var(--cy-type-data-2xl); line-height: 1.2; }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */

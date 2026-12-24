@@ -46,8 +46,9 @@ function writeText(c, L, oy, row, name) {
     r.L.forEach((t, i) => row(t.trim(), r.cx - r.w / 2, r.y0 - oy + (i + 0.5) * L.s * lh, f, r));
   });
   if (L.nm) L.nm.hl.forEach((h, k) => {
-    c.textAlign = k ? 'right' : 'left';
-    h.L.forEach((t, i) => name(t.trim(), k ? L.sr - 18 : L.sl + 18, L.top - oy + L.nm.y + i * L.nm.pitch, L.nm.hf, true));
+    const m = L.nm.mid;   // 有它：站在自己那一半的正中，行数少的往下让半行
+    c.textAlign = m ? 'center' : k ? 'right' : 'left';
+    h.L.forEach((t, i) => name(t.trim(), k ? L.sr - (m || 18) : L.sl + (m || 18), L.top - oy + L.nm.y + (i + (m ? (L.nm.most - h.L.length) / 2 : 0)) * L.nm.pitch, L.nm.hf, true));
   });
   c.textAlign = 'left';
   (L.heads || []).forEach((h) => name(h[0], L.sl + 20, h[1] - oy + 11, L.hf));

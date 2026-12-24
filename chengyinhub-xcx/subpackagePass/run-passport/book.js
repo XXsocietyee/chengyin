@@ -39,7 +39,7 @@ function solve(y, s, stiff) {
 }
 
 function createBook(count, start = 0) {
-  const spreads = Math.ceil(count / 2);
+  let spreads = Math.ceil(count / 2);
   let at = start;
   let dir = 0;      // 1 往后翻，-1 往前翻，0 停着
   let p = 0;
@@ -54,6 +54,7 @@ function createBook(count, start = 0) {
     get at() { return at; },
     get moving() { return dir !== 0; },
     can,
+    grow(n) { spreads = Math.ceil(n / 2); },
     // 正在自己落下的时候又按住，就接着捏住那一张
     grab(y, t) { held = { y0: y, t, s: dir ? 1 : clamp(Math.abs(y), 0.35), home: dir ? reach(p, 1, page() === 0) : null }; v = 0; },
     move(y, t) {

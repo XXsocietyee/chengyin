@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="c"></canvas>
+<script>
+// 真的那本书、真的着色器：只在取 paintStop 的地方换成新页，书的文件一个字不改
+const ROOT = '/chengyinhub-xcx/subpackagePass/run-passport/', mods = {};
+function load(p) {
+  if (mods[p]) return mods[p].exports; const x = new XMLHttpRequest(); x.open('GET', p, false); x.send(); if (x.status !== 200) throw new Error('没有 ' + p);
+  const m = mods[p] = { exports: {} }, dir = p.slice(0, p.lastIndexOf('/') + 1); new Function('require', 'module', 'exports', x.responseText + '\n//# sourceURL=' + p)((q) => load(new URL(q.endsWith('.js') ? q : q + '.js', location.origin + dir).pathname), m, m.exports); return m.exports;
+}
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const make = (w, h) => { if (w > 2048 || h > 2048) throw new Error(`画布太大 ${w}×${h}`); return canvas(w, h); };
+const image = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(u)); i.src = u; });
+const FONT = (n, w) => `${w} ${n}px CyHei`;
+// 样例路线卡：只有站和连线，没有街道
+function card(names) {
+  const c = canvas(900, 1140), x = c.getContext('2d'); x.fillStyle = '#10182c'; x.fillRect(0, 0, 900, 1140); const g = x.createRadialGradient(300, 300, 40, 450, 500, 900); g.addColorStop(0, '#34507a'); g.addColorStop(1, '#0c1222'); x.fillStyle = g; x.fillRect(0, 0, 900, 1140);
+  const P = [[170, 180], [520, 130], [740, 320], [470, 450], [190, 560], [330, 760]]; x.strokeStyle = '#f2b45a'; x.lineWidth = 13; x.lineJoin = 'round'; x.beginPath(); P.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.stroke();
+  P.forEach((p, i) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(...p, 24, 0, 7); x.fill(); x.fillStyle = '#c8461e'; x.beginPath(); x.arc(...p, 13, 0, 7); x.fill(); x.fillStyle = '#fff'; x.font = FONT(44, 900); x.textAlign = 'center'; x.fillText(names[i], p[0], p[1] + 76); }); return c;
+}
+function badge(i) { const c = canvas(400, 400), x = c.getContext('2d'); x.translate(200, 200); x.fillStyle = ['#2c6f73', '#a3522c', '#6a5a9c', '#8a7a2e', '#38628c'][i % 5]; x.beginPath(); x.arc(0, 0, 190, 0, 7); x.fill(); x.fillStyle = '#f5ead0'; x.beginPath(); if (i % 3 === 0) { for (let k = 0; k < 10; k += 1) { const r = k % 2 ? 62 : 140, a = k * Math.PI / 5 - 1.57; x[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } } else if (i % 3 === 1) { x.moveTo(-120, 20); x.arc(0, 20, 120, Math.PI, 0); x.closePath(); x.rect(-9, 20, 18, 110); } else { x.arc(0, -50, 62, 0, 7); x.rect(-20, 0, 40, 130); x.rect(20, 80, 44, 24); } x.fill(); return c; }
+let P = null;
+window.start = async ({ look, sw, sh, dpr, faces, trip, bag }) => {
+  P = look; const names = trip.stops.map((s) => s.name), pic = async (v) => (v == null ? null : v === 'card' ? card(names) : /^badge/.test(v) ? badge(+v.slice(5)) : image(v)), S = load(ROOT + look + '-stop.js'), N = load(ROOT + look + '-sum.js'), old = S.paintStop;
+  const times = []; S.paintStop = async (x, Z, face, o) => { if (!face.fresh) return old(x, Z, face, o); const { fn, side, data } = face.fresh, t = performance.now(); await N[fn](side, data, { ...o, x, ...Z }); times.push([fn, side, Math.round(performance.now() - t)]); };
+  const live = async (d) => { const q = { ...d }; if (q.image) q.image = await pic(q.image); for (const k of ['badges', 'cards']) if (q[k]) q[k] = await Promise.all(q[k].map(async (v) => ({ ...v, image: await pic(v.image) }))); return q; };
+  const pages = []; for (const f of faces) { const d = await live(f.data), wide = f.side === 'wide', one = (up) => ({ stops: [{ name: '', time: '', image: null }], wide, fresh: { fn: f.fn, side: wide ? 'wide' : up ? 'up' : 'down', data: d } }); pages.push({ up: one(1), down: one(0) }); }
+  const c = document.getElementById('c'); c.width = sw * dpr; c.height = sh * dpr; c.style.width = sw + 'px'; const gl = c.getContext('webgl', { alpha: false, antialias: true, depth: false, preserveDrawingBuffer: true });
+  const items = await Promise.all((bag.items || []).map(async (v) => ({ ...v, image: await pic(v.image) }))), book = await load(ROOT + look + '.js').open({ gl, sw, sh, dpr, trip: { ...trip, dice: bag.dice }, photos: [], pages, line: { names, image: null }, items, clues: bag.clues || [], said: bag.said || '', make, rest: () => new Promise((r) => setTimeout(r)), lap() {}, alive: () => true, once: true });
+  const K = load(ROOT + 'hand.js'), n = pages.length, hand = K.createHand({ Z: book.Z, F: book.F, n, still: false, first: true, land() {}, ready: () => true }); window.book = book; window.times = times;
+  window.look_ = async (i) => { if (i < n) await book.load(i); for (let k = 0; k < 400 && (hand.at !== i || hand.busy); k += 1) { if (!hand.busy && hand.at !== i) hand.go(Math.sign(i - hand.at)); hand.frame(16); } if (hand.at !== i) throw new Error('没翻到 ' + i); book.shot({ clock: 4000, ...hand.pose() }); gl.finish(); const e = gl.getError(); if (e) throw new Error('GL ' + e); return i; };
+  return { n, sheets: book.sheets, Z: book.Z, s: book.F.s };
+};
+</script>

@@ -29,7 +29,7 @@ Component({
     petName: { type: String, value: '' },
     geo: { type: Object, value: null },        // {pet: run-pet 的 box()}，css 像素；不给就按原型的位置
   },
-  data: { on: false, vis: false, back: false, high: 0, labels: {}, aria: '', box: { top: 0, height: 0 }, rows: [], bub: null, talk: false, how: false, howTop: 0, k: 1, ink: '', paper: '', how1: '', arcs: '', retry: false },
+  data: { on: false, vis: false, back: false, away: false, high: 0, labels: {}, aria: '', box: { top: 0, height: 0 }, rows: [], bub: null, talk: false, how: false, wag: false, howTop: 0, k: 1, ink: '', paper: '', how1: '', arcs: '', retry: false },
   observers: {
     show(v) { if (v) this._open(); else this._close() },
     geo(g) { if (this._game && g && g.pet) this._game.pet(g.pet) },
@@ -45,8 +45,8 @@ Component({
     detached() { this._ready = false; this._close() },
   },
   pageLifetimes: {
-    hide() { this._away = true; this._pause() },
-    show() { this._away = false; this._resume() },
+    hide() { this._away = true; this.setData({ away: true }); this._pause() },
+    show() { this._away = false; this.setData({ away: false }); this._resume() },
   },
   methods: {
     fail() { if (this._game && !this._backed) this._game.fail() },
@@ -57,7 +57,7 @@ Component({
       const my = (this._job = { job })
       this._clock = canvasClock(null)
       this._clock.wait(NOCV).then((ok) => { if (ok && this._job === my && !this._game) this._start(my, null, my.rect || this._screen()) })   // 查场地、查画布都可能一直不回话
-      this.setData({ labels: labelsOf(hpName(this.data.run, (this.data.data || {}).hpName)), on: true, vis: false, back: false, ...this._skin(), aria: '', how: false, retry: false }, () => { if (this._job === my) this._mount(my, 0) })
+      this.setData({ labels: labelsOf(hpName(this.data.run, (this.data.data || {}).hpName)), on: true, vis: false, back: false, ...this._skin(), aria: '', how: false, wag: false, retry: false }, () => { if (this._job === my) this._mount(my, 0) })
     },
 
     _skin() { const t = tone(this.data.look, this.data.pal); return { high: t.high, ink: t.ink, paper: t.bg, how1: how(t.look, t.ink, t.light), arcs: art(t.look, { ink: t.ink }, t.light).arcs } },
@@ -72,7 +72,7 @@ Component({
         let dpr = 2; try { dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2 } catch (e) { dpr = 2 }
         readBig(); const lay = layout(r.width, r.height, dpr, my.job, this._place(r))
         my.lay = lay
-        this.setData({ box: { top: lay.canvas.top, height: lay.canvas.height }, rows: lay.rows, howTop: Math.round(lay.how * lay.k), k: Math.round(lay.k * 100) / 100 }, () => {
+        this.setData({ box: { top: lay.canvas.top, height: lay.canvas.height }, rows: lay.rows, howTop: Math.round(lay.how * lay.k) - 20, k: Math.round(lay.k * 100) / 100 }, () => {
           if (this._job !== my || this._game) return
           pickCanvas(this, '#ball').then((q) => { if (this._job === my && !this._game) this._start(my, q && q.canvas, r); else if (q && q.canvas !== this._cv) freeCanvas(q.canvas) })   // 晚到的还掉
         })
@@ -114,7 +114,7 @@ Component({
       const g = this._game, my = this._job; if (!g) { this._close(); return }
       if (g.phase === 'play' && !g.numb && g.left < my.job.need) this.fireAct('keep', { part: 'ball', state: { at: F.keyOf(my.job), left: g.left } })
       this._unwatch(); this._deaf(); g.quit(!!(this.data.data || {}).from)
-      this.setData({ back: true, talk: false, how: false, retry: false }); this._quiet(false)
+      this.setData({ back: true, talk: false, how: false, wag: false, retry: false }); this._quiet(false)
       this._gone = canvasClock(null); this._gone.wait(this.data.reduced ? FADE : BACK).then((ok) => { if (ok && this._job === my) this._close() })
     },
     /** 跟不上：画布小一档，画好的小图不动 */
@@ -133,7 +133,7 @@ Component({
       }
       else if (kind === 'have') { const rows = this._rows(this.data.rows, v); if (rows.some((r, i) => r.n !== this.data.rows[i].n)) this.setData({ rows }) }
       else if (kind === 'count') { const n = Math.ceil(v / 10) * 10; if (n !== this._read) { this._read = n; this.setData({ aria: '还差' + v + '下' }) } }   // 读屏十下报一次
-      else if (kind === 'how' || kind === 'retry') { if (this.data[kind] !== v) this.setData({ [kind]: v }) }
+      else if (kind === 'how' || kind === 'wag' || kind === 'retry') { if (this.data[kind] !== v) this.setData({ [kind]: v }) }
       else if (kind === 'bye') { this.setData({ vis: false }); this._quiet(false) }   // 球淡出的同时字就回来
       else if (kind === 'done') this._finish()
     },
@@ -166,8 +166,16 @@ Component({
       if (this._ears) return
       const ears = (this._ears = {}), g = this._game, feed = createShake(), numb = () => { if (this._ears === ears) g.giveUp() }   // 玩家拒绝、机型没有：说清楚，直接补
       if (wx.getPrivacySetting) try { wx.getPrivacySetting({ success: (r) => { if (this._ears === ears) g.slow = !!(r && r.needAuthorization) } }) } catch (e) { /* 没有就算了 */ }
-      ears.release = holdAccelerometer(wx, (a) => { if (this._ears === ears) g.shake(feed(a, Date.now())) }, numb)
+      ears.hear = (a) => { if (this._ears === ears) g.shake(feed(a, Date.now())) }
+      ears.release = holdAccelerometer(wx, (a) => { if (!ears.fed) ears.hear(a) }, numb)
       if (!ears.release) numb()
+    },
+    /** 手机组从电脑上验计数用，画面里没有地方会调：照 g 这么大的力摇 ms 毫秒，走的就是上面真晃动那条路；这会儿真的读数先不听 */
+    async tryShake(ms, g) {
+      const ears = this._ears, clk = this._clock, t0 = Date.now(); if (!ears || !ears.hear || ears.fed) return
+      ears.fed = true
+      for (let t = 0; t < ms && this._ears === ears; t = Date.now() - t0) { const w = t * .02; ears.hear({ x: g * Math.sin(w), y: g * .6 * Math.sin(w * .7 + 1), z: -1 }); await clk.wait(20) }
+      ears.fed = false
     },
     _deaf() {
       const ears = this._ears; if (!ears) return
@@ -185,7 +193,7 @@ Component({
       this._wipe()
       this._game = this._job = this._clock = null
       this._quiet(false)
-      if (this.data.on && this._ready) this.setData({ on: false, vis: false, back: false, rows: [], bub: null, talk: false, how: false, retry: false })
+      if (this.data.on && this._ready) this.setData({ on: false, vis: false, back: false, rows: [], bub: null, talk: false, how: false, wag: false, retry: false })
       this._read = null
     },
 

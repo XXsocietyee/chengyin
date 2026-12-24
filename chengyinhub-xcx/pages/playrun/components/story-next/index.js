@@ -25,7 +25,7 @@ Component({
     _sync() {
       if (!this._up) return;
       const p = this.properties, d = p.show && p.data && p.data.name ? p.data : null;
-      if (!d) { if (this.data.m) this.setData({ m: null, go: null }); this._was = null; return; }
+      if (!d) { if (this.data.m) this.setData({ m: null, go: null }); this._was = null; if (this._sky) this._sky = M.sky(this); return; }   // 节点没了，下回重新接
       const look = lookOf(p.look), pal = palOf(p.pal), s = L.size(d.w, d.s === 'noloc'), key = [look, pal, s.w, s.h].join(), more = { m: Object.assign({}, d, s, { mins: d.min ? d.min + ' 分钟' : '' }) };
       if (key !== this._key) {
         this._key = key;
@@ -37,13 +37,13 @@ Component({
       if (!this._sky && go && go.roll !== undefined) this._rollWeb(go);
       this.setData(more, () => {
         if (!this._sky || !this._up) return;
-        this._sky.bind(); if (this._top) this._sky.follow(this._top);
         if (go) this._sky.go(go);
+        if (this._top) this._sky.follow(this._top);
       });
     },
-    /** 这一次要怎么走。没变就是 null，直接到位的不带弹簧 */
+    /** 这一次要怎么走。没变就是 null，直接到位的不带弹簧。罗盘站在哪写在节点上，这里的数都从它算起：一个数都没送到，罗盘也在原地 */
     _go(was, d, z) {
-      const to = M.goal({ mode: d.mode, x: d.x, y: d.y, w: z.w, h: z.h, seat: d.seat }), first = !was || was.id !== d.id && d.mode === 'dial' && was.mode === 'dial', still = this.properties.reduced;
+      const to = M.goal({ mode: d.mode, x: 0, y: 0, w: z.w, h: z.h, seat: d.seat && Object.assign({}, d.seat, { x: d.seat.x - d.x, y: d.seat.y - d.y }) }), first = !was || was.id !== d.id && d.mode === 'dial' && was.mode === 'dial', still = this.properties.reduced;
       const moved = !was || was.mode !== d.mode, same = was && !moved && was.x === d.x && was.y === d.y && was.needle === d.needle && was.key === this._key && was.id === d.id && JSON.stringify(was.seat) === JSON.stringify(d.seat);
       if (same) return null;
       const o = { n: this._n = (this._n || 0) + 1, sky: !!this._sky, z, to, turn: d.needle === null || d.needle === undefined ? null : d.needle, push: 0, P: null, swing: !still && !!was };

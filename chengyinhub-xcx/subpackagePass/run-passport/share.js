@@ -36,9 +36,9 @@ async function scene({ open, skin, ...o }) {
   let book = null, out = null;
   try {
     if (!gl) throw new Error('passport: 没有 WebGL');
-    book = await open({ ...o, gl, dpr: k, ticket: null, pages: [], once: true }); // 图上只有盖章那一跨页，前面各站的不画
+    book = await open({ ...o, gl, dpr: k, ticket: null, pages: [], tail: [], once: true }); // 图上只有盖章那一跨页，前后的都不画
     const { Z, F } = book;
-    book.shot({ ...createHand({ Z, F, first: true, still: true }).pose(), clock: T.from.home });
+    book.shot({ ...createHand({ Z, F, still: true }).pose(), clock: T.from.home });
     const low = pose(1, 0, Z).go([0, Z.H + Z.E, -13], F.s)[1] + F.open[1] + sh / 2, y0 = Math.max(0, Math.round((F.title - TOP) * k)), h = Math.min(H, Math.round((low + STRIP) * k)) - y0, row = W * 4, px = new Uint8Array(row * h);
     gl.readPixels(0, H - y0 - h, W, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
     out = pen(W, h);

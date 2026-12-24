@@ -23,7 +23,7 @@ for (const late of [false, true]) test(`剧情题的回应和结局里一句一�
 })
 test('不一样的：两处都出', async (t) => { const w = await done(t, '快进来吧。'); assert.equal(times(w, '进来吧'), 1); assert.equal(times(w, '快进来吧'), 1) })
 
-const T = (text, say) => Object.assign({ kind: 'text', text }, say ? { say: true } : null), left = (L, f) => { sayOnce(L, f); return L.map((x) => x.text || x.kind) }
+const T = (text, say) => Object.assign({ kind: 'text', text }, say ? { say: true } : null), left = (L) => { sayOnce(L); return L.map((x) => x.text || x.kind) }
 test('别的题：和后面正文里的一句一样就只留正文；隔着下一站的不算；图不动', () => {
   assert.deepEqual(left([{ kind: 'stopdone', nodeId: 1 }, T('就是这张船票。', 1), T('就是这张船票！她收好了。')]), ['stopdone', '就是这张船票！她收好了。'])
   assert.deepEqual(left([{ kind: 'stopdone', nodeId: 1 }, T('走吧', 1), { kind: 'stopdone', nodeId: 2 }, T('走吧')]), ['stopdone', '走吧', 'stopdone', '走吧'])
@@ -32,6 +32,6 @@ test('别的题：和后面正文里的一句一样就只留正文；隔着下�
 })
 test('前几章也一样；没开掷骰的一处不变', () => {
   const card = { blocks: [{ type: 'node', nodeId: 1 }, { type: 'text', content: '进来吧\n往里走' }] }, nodes = [{ nodeId: 1, done: true, name: '一' }], mine = { 1: { t: 'x', echo: {}, said: { lines: ['进来吧。', '小心'] } } }, text = (bk, after) => chapterItems(card, nodes, null, mine, bk, after).filter((x) => x.kind === 'text').map((x) => x.text)
-  assert.deepEqual(text(true), ['小心', '进来吧', '往里走']); assert.deepEqual(text(true, () => ['小心。']), ['进来吧', '往里走']); assert.deepEqual(text(false), ['进来吧', '往里走'])
+  assert.deepEqual(text(true), ['小心', '进来吧', '往里走']); assert.deepEqual(text(true, () => ['门开了', '小心。']), ['门开了', '小心。', '进来吧', '往里走'], '写的那句接的结局铺在最前，和回应一样的只出一遍'); assert.deepEqual(text(false), ['进来吧', '往里走'])
   assert.ok(chapterItems(card, nodes, null, mine, true).every((x) => !('say' in x)))
 })
