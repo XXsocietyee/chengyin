@@ -131,6 +131,12 @@ public class AppMediaOutputConfiguration {
             Iterator<Map.Entry<String, JsonNode>> fields = value.fields();
             while (fields.hasNext()) {
                 Map.Entry<String, JsonNode> child = fields.next();
+                // 掷骰里躲猫猫的 cover 是躲在什么后面,不是封面图
+                if ("cover".equals(child.getKey()) && "hide".equals(value.path("play").asText())
+                        && com.chengyinhub.business.service.support.DiceRunRules.COVERS.contains(child.getValue().asText())) {
+                    safe.set(child.getKey(), child.getValue());
+                    continue;
+                }
                 String childPath = path.isEmpty() ? child.getKey() : path + "." + child.getKey();
                 if ("images".equals(child.getKey()) && "dream".equals(value.path("type").asText())) childPath = "blocks.images";
                 boolean blockMedia = "url".equals(child.getKey()) && ("image".equals(value.path("type").asText())
