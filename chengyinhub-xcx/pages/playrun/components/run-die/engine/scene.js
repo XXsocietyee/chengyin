@@ -3,13 +3,14 @@
    没有 WebGL 时 gl 是 null：什么都不画，但每一步照样走完，不会把人卡住。 */
 const {createView} = require('./view');
 const {skin} = require('./skin');
-const {fitScale, freeCanvas, loseContext} = require('../../../core/canvas.js'), {link, smooth} = require('../../../core/gl.js');
+const {fitScale, freeCanvas, loseContext, pace} = require('../../../core/canvas.js'), {link, smooth} = require('../../../core/gl.js');
 
 function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
   const view = createView(W, H), layers = [], owned = new Set(), progs = new Map(), shared = new Map();
   let gl = null, pad = null, raf = null, last = 0, t = 0, dead = false, lost = false, napping = false;
   try { gl = canvas && canvas.getContext('webgl', {alpha: true, antialias: true, depth: true, premultipliedAlpha: true}) || null; } catch (e) { gl = null; }
   const deriv = !!(gl && gl.getExtension('OES_standard_derivatives'));
+  const speed = pace(() => { if (gl) S.resize(view.W, view.H); });   // 跟不上就降一档，下一笔马上补满
   const own = o => { owned.add(o); const f = o.free; o.free = () => { if (owned.delete(o)) f(); }; return o; };
 
   const S = {
@@ -108,10 +109,10 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     start() {
       if (dead || raf != null) return;
       last = clock.now();
-      const loop = () => { raf = clock.raf(loop); const n = clock.now(), d = n - last; last = n; S.tick(Math.min(50, Math.max(1, d))); };
+      const loop = () => { raf = clock.raf(loop); const n = clock.now(), d = n - last; last = n; speed.frame(n); S.tick(Math.min(50, Math.max(1, d))); };
       raf = clock.raf(loop);
     },
-    stop() { if (raf != null) clock.caf(raf); raf = null; },
+    stop() { if (raf != null) clock.caf(raf); raf = null; speed.rest(); },
     /* 切到后台：画布先还掉（整屏的要几十 MB），东西都留着；回来补满，当场重画一格 */
     nap(on) { if (dead || !canvas || !!on === napping) return; napping = !!on; if (on) freeCanvas(canvas); else { S.resize(view.W, view.H); S.draw(); } },
     /* keep：同一块画布马上再开一个场景（换主题），画笔留着 */

@@ -23,13 +23,13 @@ test('chapter-flip 在 pages/playkit,游玩页按 componentPlaceholder 异步引
   assert.equal((comp.componentPlaceholder || {})['cy-illus'], undefined)
 })
 
-test('chapter-flip 只 require 自己目录与 playkit/utils 的副本(分包间不能互相 require)', () => {
+test('chapter-flip 只 require 自己目录、playkit/utils 的副本和主包 utils(分包间不能互相 require)', () => {
   const dir = 'pages/playkit/components/chapter-flip'
   for (const f of fs.readdirSync(path.join(ROOT, dir)).filter((x) => /\.(js|wxs|wxml)$/.test(x))) {
     const src = read(dir + '/' + f)
     for (const m of src.matchAll(/(?:require\(|src=)['"](\.{1,2}\/[^'"]+)['"]/g)) {
       const target = path.posix.normalize(path.posix.join(dir, m[1]))
-      assert.ok(target.startsWith('pages/playkit/'), f + ' → ' + target)
+      assert.ok(target.startsWith('pages/playkit/') || target.startsWith('utils/'), f + ' → ' + target)
       assert.ok(fs.existsSync(path.join(ROOT, target)) || fs.existsSync(path.join(ROOT, target + '.js')), target)
     }
   }

@@ -7,7 +7,7 @@
     <view class="mapv" wx:if="{{map}}" bindtap="onToggle" aria-role="button" aria-label="{{follow ? '跟随,轻点看全段' : '全段,轻点跟随'}}" hover-class="mapv--on" hover-stay-time="80"><image class="mapv__img" src="{{map}}" wx:if="{{map}}" /><view class="mapv__pulse mapv__pulse--{{info.kind}}" wx:if="{{pulse}}" style="left:{{pulse.x}}%;top:{{pulse.y}}%" aria-hidden="true"></view><text class="mapv__lab">{{follow ? '跟随' : '全段'}}</text><text class="mapv__lab mapv__all" wx:if="{{info.full}}" catchtap="onFull" aria-role="button" hover-class="mapv--on">全程</text></view>
     <view class="nav2__foot"><text class="nav2__fb" wx:if="{{left}}">{{left}}</text><text>{{eta}}</text></view>
     <view class="acts">
-      <view class="sbtn2 pri" bindtap="onNavigate" style="{{rough[0] ? 'clip-path:' + rough[0] + ';-webkit-clip-path:' + rough[0] : ''}}" aria-role="button" aria-label="导航去这里" hover-class="sbtn2--on" hover-stay-time="80">导航去这里</view>
+      <view class="sbtn2 pri" wx:if="{{info.stop.lat}}" bindtap="onNavigate" style="{{rough[0] ? 'clip-path:' + rough[0] + ';-webkit-clip-path:' + rough[0] : ''}}" aria-role="button" aria-label="导航去这里" hover-class="sbtn2--on" hover-stay-time="80">导航去这里</view>
       <view class="sbtn2" bindtap="onClose" style="{{rough[1] ? 'clip-path:' + rough[1] + ';-webkit-clip-path:' + rough[1] : ''}}" aria-role="button" aria-label="好的" hover-class="sbtn2--on" hover-stay-time="80">好的</view>
     </view>
   </view>

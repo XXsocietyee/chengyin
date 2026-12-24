@@ -1,5 +1,5 @@
-// 画布工具。微信二维画布实际像素任何一边不超过 1365。
-const MAX_SIDE = 1365;
+// 画布工具。画到几倍都从 utils/canvas-scale.js 取：停住的 stillScale，在动的 moveScale，跟不上自动降档 pace。
+const { stillScale, moveScale, pace } = require('../../../utils/canvas-scale.js');
 
 // 组件里取画布节点。没找到就给 null，由组件走静态画面。
 function pickCanvas(comp, selector) {
@@ -15,13 +15,15 @@ function pickCanvas(comp, selector) {
   });
 }
 
-// w、h 是页面上的大小；返回真正用的倍数，绘制代码 ctx.scale(k, k) 后按页面像素画
+// w、h 是页面上的大小；返回真正用的倍数，绘制代码 ctx.scale(k, k) 后按页面像素画。dpr 不给就按在动的算
 function fitScale(w, h, dpr) {
-  return Math.min(dpr || 1, MAX_SIDE / Math.max(w, h, 1));
+  const k = moveScale(w, h);
+  return dpr ? Math.min(dpr, k) : k;
 }
 
-function sizeCanvas(canvas, w, h, dpr) {
-  const k = fitScale(w, h, dpr);
+// still：停住的画面，按屏幕真实倍数
+function sizeCanvas(canvas, w, h, dpr, still) {
+  const k = still ? stillScale(w, h) : fitScale(w, h, dpr);
   canvas.width = Math.floor(w * k);
   canvas.height = Math.floor(h * k);
   return k;
@@ -48,4 +50,4 @@ function loseContext(gl) {
   if (x && x.loseContext) x.loseContext();
 }
 
-module.exports = { freeImage, loseContext, MAX_SIDE, pickCanvas, fitScale, sizeCanvas, freeCanvas };
+module.exports = { freeImage, loseContext, stillScale, moveScale, pace, pickCanvas, fitScale, sizeCanvas, freeCanvas };

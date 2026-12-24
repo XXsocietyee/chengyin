@@ -14,6 +14,7 @@ const ambient = require('./ambient.js');
 // 走原有的无动画分支(motion-scale.js noAnim):内容 / 按钮直接落到终态,不等动画回调
 const NO_CANVAS_MS = 1500;
 const LC = require('../../utils/look-colors.js');
+const { stillScale, moveScale, pace } = require('../../../../utils/canvas-scale.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
 const COVER_MS = 1000;     // 封面淡满（WXSS .cf--gate 1s）。盖满了页面才撤路线地图
 const CAP_MS = 1140;      // 封面的字从开始浮上到出齐：最后一行晚 .24s 起、走 .9s
@@ -120,11 +121,10 @@ Component({
         if (!item || !item.node) { this._noCanvas(); return; }
         this._booted = true;
         const info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {};
-        const dpr = Math.min(2, Number(info.pixelRatio) || 2);
         const W = item.width, H = item.height, cv = item.node;
-        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-        this._cv = cv; this._ctx = cv.getContext('2d'); this._dpr = dpr;
+        this._cv = cv; this._ctx = cv.getContext('2d'); this._dpr = 0;
         this._W = W; this._H = H; this._S = W / 390;
+        this._size(this.data.reducedMotion); this._pace = pace(() => this._size());
         this._safeB = info.safeArea && info.screenHeight ? Math.max(0, info.screenHeight - info.safeArea.bottom) : 0;
         this._cx = W / 2; this._cy = H * 0.333;
         this._t0 = Date.now();
@@ -912,16 +912,22 @@ Component({
     onCardFlip() { if (!this.data.reducedMotion && typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light' }); },
 
     // ---------- 主循环 ----------
+    /** 停着(只剩星星闪)按屏幕真实倍数,在动按动的倍数。改大小会清空画布,紧接着的那一笔马上补满 */
+    _size(still) {
+      const k = (still ? stillScale : moveScale)(this._W, this._H);
+      if (k === this._dpr) return;
+      this._dpr = k; this._cv.width = Math.round(this._W * k); this._cv.height = Math.round(this._H * k);
+    },
     _loop() {
       if (this._gone || this._stopPaint) return;
       // L02-019(业主 2026-11-24 默认 A):方块落定、没有碎片 / 冲击波 / 彩带 / 爆闪时,只剩星空闪烁 ——
       // 改成每 0.1 秒画一帧;一有新动静(点下去碎开、翻页)下一帧就回到逐帧
       if (this._idle(Date.now())) {
-        this._raf = 0;
-        this._slowT = setTimeout(() => { this._slowT = 0; if (!this._gone) { this._paint(Date.now()); this._loop(); } }, IDLE_TICK_MS);
+        this._raf = 0; this._pace.rest();
+        this._slowT = setTimeout(() => { this._slowT = 0; if (!this._gone) { this._size(this._idle(Date.now())); this._paint(Date.now()); this._loop(); } }, IDLE_TICK_MS);
         return;
       }
-      this._raf = this._cv.requestAnimationFrame(() => { this._paint(Date.now()); this._loop(); });
+      this._raf = this._cv.requestAnimationFrame(() => { this._pace.frame(Date.now()); this._size(); this._paint(Date.now()); this._loop(); });
     },
     _idle(now) {
       if (this._v === 'knit' && this.data.mode === 'gate' && !this.data.reducedMotion) return false;   // 圣诞门:雪一直在落
