@@ -25,7 +25,7 @@ const CUT = [['开场', '开场 2'], ['手在动', '拖到一半'], ['判错', '
     }
     if (kind !== 'image') continue;
     // [哪一格, 左, 上]，130×93 的一块（页面像素）
-    const ZOOM = [['拖到一半', 200, 415], ['读回复', 22, 150], ['读回复', 190, 118]], cell = ([k, x, y], s) => `<div style="background:url(data:image/png;base64,${fs.readFileSync(path.join(dir, `${look}-default-${k}-${s}.png`)).toString('base64')}) ${-x * 6}px ${-y * 6}px/2340px auto"></div>`;
+    const ZOOM = [['拖到一半', 258, 665], ['读回复', 22, 150], ['读回复', 190, 118]], cell = ([k, x, y], s) => `<div style="background:url(data:image/png;base64,${fs.readFileSync(path.join(dir, `${look}-default-${k}-${s}.png`)).toString('base64')}) ${-x * 6}px ${-y * 6}px/2340px auto"></div>`;
     await m.setContent(`<style>body{margin:0;width:1560px;display:flex;flex-wrap:wrap}div{width:776px;height:558px;margin:0 4px 4px 0;image-rendering:pixelated}</style>${ZOOM.map((z) => cell(z, 'p') + cell(z, 'm')).join('')}`); await m.waitForTimeout(300);
     const f = path.join(out, `${look}-8-线放大.jpg`); let q = 94; do { await m.screenshot({ path: f, type: 'jpeg', quality: q }); q -= 4; } while (fs.statSync(f).size > 500 * 1000 && q > 30); console.log(path.relative(process.cwd(), f), Math.round(fs.statSync(f).size / 1000) + ' KB', 'Q' + (q + 4));
   }
