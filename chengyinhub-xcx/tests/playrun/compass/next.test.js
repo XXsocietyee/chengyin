@@ -80,4 +80,20 @@ test('手机上（Skyline）：落下时问正文里那张自己；落好换正�
   w.d.dice.gate = false; w.go(100); assert.equal(w.mode, 'dial'); assert.equal(w.d.dice.inn.off, true)
   box = null; w.d.dice.gate = true; w.go(2500); assert.equal(w.mode, 'end'); assert.equal(w.card.seat, null); assert.equal(w.d.dice.inn.off, false, '问不到位置也出得来')
 })
+test('手机回得慢：前一次还没落完不再问第二次，字藏了一定落得下来', (t) => {
+  for (const ms of [100, 300, 390, 900]) for (const busy of [true, false]) {
+    const w = use(t, { busy, page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => { setTimeout(() => cb({ left: 16, top: 560, width: 375 }), ms) } } : { link() {} }) } })
+    w.scroll(491); w.d.dice.gate = true; w.go(2000); assert.equal(w.mode, 'end', ms + ' 毫秒才回'); w.go(1400); assert.equal(w.card.flow, true, '没人说停稳也换成正文里那张'); assert.ok(!/opacity:0/.test(w.d.dice.soft)); w.close()
+  }
+})
+test('落到一半空位没了：藏了的字还回来', (t) => {
+  let hold = null; const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => { hold = cb } } : { link() {} }) } }), box = { left: 16, top: 560, width: 375 }
+  w.scroll(491); w.d.dice.gate = true; for (let i = 0; i < 20 && !hold; i += 1) w.go(100); hold(box); assert.ok(/opacity:0/.test(w.d.dice.soft)); w.go(200); w.d.dice.gate = false; hold(box); assert.ok(!/opacity:0/.test(w.d.dice.soft || '')); assert.notEqual(w.mode, 'end')
+})
+test('往回滑：卡的下边进了底下渐隐那一段就整张收回罗盘；再滑下来又落', (t) => {
+  const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => cb({ left: 16, top: 560, width: 375 }) } : { link() {} }) } }), H = wx.getWindowInfo().windowHeight
+  w.c.edge({ top: 100, bottom: 160 }); w.scroll(491); w.d.dice.gate = true; w.go(1500); w.c.act('next-set'); assert.equal(w.card.flow, true); const room = H - 160 - 20 - 560 - w.d.dice.seatH
+  if (room > 24) { w.scroll(491 - room + 4); assert.equal(w.mode, 'end', '还整张露着，不动') }
+  w.scroll(491 - Math.max(room, 24) - 6); assert.equal(w.mode, 'dial'); w.go(2000); assert.equal(w.mode, 'dial', '停在这儿不来回跳'); w.scroll(491); w.go(1500); assert.equal(w.mode, 'end')
+})
 test('收走以后什么都不剩：点正文还是原来的', () => { const w = open(), was = w.page.onStoryTap; w.close(); assert.notEqual(w.page.onStoryTap, was); w.page.onStoryTap(); assert.equal(w.did('翻页'), 1) })

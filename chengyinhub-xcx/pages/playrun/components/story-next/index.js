@@ -40,11 +40,11 @@ Component({
       if (go && this._sky) Object.assign(more, this._pose(go, d));
       this.setData(more);
     },
-    /** Skyline：终点直接写在节点上，路上交给样式过渡。中间那层底色只垫到停稳 */
+    /** Skyline：终点直接写在节点上，路上交给样式过渡，停稳以后每一层再直接定到终点。中间那层底色只垫到停稳 */
     _pose(go, d) {
       const how = go.P ? d.mode : '', out = { st: M.pose(go.to, go.z, how, !!go.P) };
       clearTimeout(this._u);
-      if (go.P) this._u = setTimeout(() => { if (this._up && this.data.m) this.setData({ 'st.mid': M.pose(go.to, go.z, '', false).mid }); }, d.mode === 'dial' ? 260 : TIDY);
+      if (go.P) this._u = setTimeout(() => { if (this._up && this.data.m) this.setData({ st: M.pose(go.to, go.z, '', false) }); }, d.mode === 'dial' ? 260 : TIDY);
       if (go.turn !== null) { this._deg = M.near(this._deg || 0, go.turn); out.pin = M.pin(this._deg, !!go.P || go.swing); }
       return out;
     },

@@ -7,6 +7,8 @@ const { compassView } = require('./flow-walk.js')
 const IDLE = 6000, SCROLL = 14, CALM = 160, TICK = 100
 const PACE = 80        // 一分钟走多少米（网页 next.js WALK_M）
 const FADE = 160       // 落下来以前，字先淡这么久
+const BACK = 24          // 往回滑多少才算离开那张卡
+const SOFT = 20          // 正文收底那一段渐隐的一半，同 story-veil/model.js 的 FADE
 const D0 = 46, GAP = 6 // 罗盘直径；卡离罗盘多远。同组件 move.js
 /* 盖在正文上面的：开着就不出（同 playrun/story/way.js） */
 const LAYERS = ['sheet', 'album', 'chapterPick', 'chapterGate', 'playKit', 'advancedPlay', 'quiz', 'journeyCheck', 'helpPanel', 'roleCard', 'medal', 'frag', 'leavePop', 'sceneConfirm', 'storyIntro', 'routeFly', 'chapStory', 'mapPopup', 'evidence', 'casebook', 'journeyRewards', 'clueDrawer', 'storyTasks', 'kitStart']
@@ -42,8 +44,8 @@ const height = (W, two) => (two ? (W < 360 ? 116 : 108) : W < 360 ? 84 : 88)
 
 /** page 故事页，put 写 dice.* */
 function create(page, put, now) {
-  const clock = now || Date.now, W = wx.getWindowInfo().windowWidth
-  let mode = 'dial', st = null, seen = false, touched = 0, last = 0, y0 = 0, y = 0, calm = 0, back = false, seat = null, asking = false, tried = 0, ate = -1e9, edge = null, spot = null, linked = false, dead = false, landT = 0, was = '', flow = false
+  const clock = now || Date.now, { windowWidth: W, windowHeight: H } = wx.getWindowInfo()
+  let mode = 'dial', st = null, seen = false, touched = 0, last = 0, y0 = 0, y = 0, calm = 0, back = false, seat = null, asking = false, tried = 0, ate = -1e9, edge = null, spot = null, linked = false, dead = false, landT = 0, was = '', flow = false, away = null, landing = false, endAt = 0
   const d = () => page.data
   const calmNow = () => clear(d()) && !page._chEnterPending
   /** 同一站换了章也算新的：每章开头都弹一次 */
@@ -83,36 +85,48 @@ function create(page, put, now) {
   function shut() { if (mode !== 'open') return; to('dial') }
   const soft = (v) => { if (!d().reducedMotion) put({ soft: v }) }
 
-  /** 空位在哪：没有就不落、不报错 */
+  /** 空位在哪。每次问都回一句，只回一次：false 不能落，null 能落但没量到 */
   function find(cb) {
-    if (asking) return
+    if (asking) { cb(false); return }
     if (page._sky) {   // 问正文里那张自己。不回话也照样落：直接在正文里出来
       const c = page.selectComponent && page.selectComponent('#nextCard'); let told = false
-      if (!c || !c.spot) return
+      if (!c || !c.spot) { cb(false); return }
       asking = true
-      const got = (r) => { if (told) return; told = true; clearTimeout(late); asking = false; if (!dead && d().dice.gate) cb(r ? { x: Math.round(r.left), y: Math.round(r.top * 10) / 10, s: y, max: 0 } : null) }, late = setTimeout(got, 400)
+      const got = (r) => { if (told) return; told = true; clearTimeout(late); asking = false; cb(dead || !d().dice.gate ? false : r ? { x: Math.round(r.left), y: Math.round(r.top * 10) / 10, s: y, max: 0 } : null) }, late = setTimeout(got, 400)
       c.spot(got); return
     }
     asking = true
-    const late = setTimeout(() => { asking = false }, 400); let told = false   // Skyline 里不在屏上的不回话
+    let told = false; const late = setTimeout(() => { if (told) return; told = true; asking = false; cb(false) }, 400)   // Skyline 里不在屏上的不回话
     const got = (r) => {
       if (told) return; told = true; clearTimeout(late); asking = false
       const a = r && r[0], b = r && r[1]
-      if (dead || !a || !a.width || !(d().dice.gate)) return
+      if (dead || !a || !a.width || !(d().dice.gate)) { cb(false); return }
       cb({ x: Math.round(a.left), y: Math.round(a.top * 10) / 10, s: b ? b.scrollTop || 0 : y, max: b && b.scrollHeight ? Math.max(0, b.scrollHeight - (d().tail || 0) - b.height) : 0 })
     }
     page.createSelectorQuery().select('#nextSeat').boundingClientRect().select('.chfull__scroll').fields({ rect: true, size: true, scrollOffset: true }).exec(got)
   }
+  /** 一次只落一张：手机回得慢，前一次还没落完又来一次，两次互相作废，字就一直藏着。藏了的字，落不成一定还回来 */
   function land() {
+    if (landing) return
+    landing = true
     find((s) => {
-      if (!st || mode === 'end' || landT) return
+      if (s === false || dead || !st || mode === 'end') { landing = false; return }
       seen = true; soft('transition:opacity .16s;opacity:0;')
-      landT = setTimeout(() => { landT = 0; if (dead) return; if (!st || !d().dice.gate) { soft(''); return } find((q) => { seat = q; to('end'); if (!q) rest() }); setTimeout(() => { if (!dead && mode !== 'end') soft('') }, 450) }, d().reducedMotion ? 0 : FADE)
+      landT = setTimeout(() => {
+        landT = 0
+        find((q) => { landing = false; if (dead) return; if (q === false || !st) { soft(''); return } seat = q; endAt = clock(); to('end'); if (!q) rest() })
+      }, d().reducedMotion ? 0 : FADE)
     })
   }
   /** 落好了：换正文里那张 */
   function rest() { if (mode !== 'end') return; if (page._sky && !flow) { flow = true; paint() } soft('transition:opacity .22s;') }
   function lift() { if (mode === 'end') { to('dial'); soft('') } }
+
+  /** 往回滑，卡的下边滑进底下渐隐那一段：整张收回罗盘，不切掉半张。再往下滑过这里才又落下来；头一回落不拦 */
+  function cut() {
+    if (mode !== 'end' || !flow || !seat || !edge || y > seat.s - BACK) return
+    if (seat.y + seat.s - y + height(W, where(d(), st, page._loc).s === 'noloc') > H - edge.bottom - SOFT) { away = y; lift() }
+  }
 
   /** 每 0.1 秒看一眼 */
   function tick() {
@@ -121,17 +135,19 @@ function create(page, put, now) {
     if (tag(next) !== was) {
       was = tag(next); if (st) { calm = n + (mode === 'dial' ? 0 : 700); back = false }   // 旧的那张先缩回去
       if (mode !== 'dial') { mode = 'dial'; soft(''); edges() }
-      st = next; seen = false; seat = null
+      st = next; seen = false; seat = away = null
       if (st && d().navMap && page.foldNavMap) page.foldNavMap()
     } else if (next) st = next
     paint()
     if (!st) return
     if (!d().dice.gate) lift()
+    if (away !== null && y > away + SCROLL) away = null
+    if (mode === 'end' && !flow && n - endAt > 1200) rest()   // 组件没说停稳（刚进页就在底下）：字和卡照样出来
     if (!calmNow() || n < calm) {
       if (mode === 'open') { if (clear(d())) touched = Math.max(touched, n - IDLE + 1500); else shut() }
       return
     }
-    if (d().dice.gate && mode !== 'end' && n - tried > 500) { tried = n; land() }
+    if (d().dice.gate && mode !== 'end' && away === null && n - tried > 500) { tried = n; land() }
     if (mode === 'end' && !flow && d().dice.gate && n - tried > 1000 && n - last > CALM) { tried = n; find((q) => { if (q && mode === 'end' && seat && Math.abs(q.y + q.s - seat.y - seat.s) > 1) { seat = q; paint() } }) }
     if (mode === 'open' && where(d(), st, page._loc).s !== 'near' && n - touched > IDLE) { shut(); return }
     if (!seen && mode === 'dial' && !d().dice.gate) open()
@@ -175,6 +191,7 @@ function create(page, put, now) {
       y = ((e && e.detail) || {}).scrollTop || 0; last = clock()
       if (page._following) y0 = y   // 正文自己跟着往下走，不是玩家的手
       else if (mode === 'open' && Math.abs(y - y0) > SCROLL) shut()
+      else cut()
     },
     locate() { paint(); if (page._diceMapSync) page._diceMapSync() },
     /** 页面量好的两头：展开着时上面让到卡底下 */

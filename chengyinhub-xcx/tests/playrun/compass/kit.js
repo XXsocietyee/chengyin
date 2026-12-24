@@ -1,5 +1,5 @@
 'use strict'
-// 罗盘卡用的假页面：真的 utils/dice-next.js，钟自己拨。页面方法只有它会叫到的那几样
+// 罗盘卡用的假页面：真的 utils/dice-next.js，钟自己拨；busy：先看一眼再到点，手机忙的时候就是这样。页面方法只有它会叫到的那几样
 const path = require('node:path'), X = path.join(__dirname, '../../..')
 const N = require(path.join(X, 'pages/play/utils/dice-next.js'))
 
@@ -19,7 +19,7 @@ function open(o = {}) {
   const c = N.create(page, (p) => { log.push(p); Object.keys(p).forEach((k) => { page.data.dice[k] = p[k] }) }, () => t)
   global.setInterval = every
   const w = { page, log, c, d: page.data, get card() { return page.data.dice.next }, get mode() { return c.mode },
-    go(ms) { for (let i = 0; i < ms; i += 100) { t += 100; q.filter((j) => j.at <= t).forEach((j) => { q.splice(q.indexOf(j), 1); j.f() }); c.tick() } return w },
+    go(ms) { for (let i = 0; i < ms; i += 100) { t += 100; if (o.busy) c.tick(); q.filter((j) => j.at <= t).forEach((j) => { q.splice(q.indexOf(j), 1); j.f() }); if (!o.busy) c.tick() } return w },
     scroll(y) { page.top = y; c.scroll({ detail: { scrollTop: y } }); return w },
     did: (k) => log.filter((x) => x === k).length,
     close() { c.free(); global.setTimeout = real; global.clearTimeout = clear } }
