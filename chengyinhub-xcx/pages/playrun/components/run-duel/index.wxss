@@ -129,7 +129,10 @@
 .dz__big.off, .out .dz__big, .back .dz__big { opacity: 0; transform: translateY(10px); transition: opacity .2s ease-in, transform .2s ease-in; }
 .dz--reduced .dz__big.off { transform: none; transition: none; }
 .dz__bigw, .dz__bign { display: block; white-space: nowrap; }
-.dz__bigw { font-weight: 800; letter-spacing: .02em; }
+.dz__bigw { position: relative; font-weight: 800; }
+/* 三套材质的字：画好的一张，对着那行字的正中。先在看不见的地方取好，出来那一下不空 */
+.dz__art { position: absolute; left: 50%; }
+.dz__pre { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .dz__bign { font-weight: 700; animation: dz-sub .42s cubic-bezier(.2, .8, .3, 1); }
 @keyframes dz-win { 0% { opacity: 0; transform: scale(.6); } 40% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
 @keyframes dz-lose { 0% { opacity: 0; transform: translateY(-22px); } 60% { opacity: 1; } 100% { opacity: 1; transform: translateY(0); } }
