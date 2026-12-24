@@ -31,6 +31,9 @@ test('1 「几米后转弯」也一步一步跟着人变,量到真的拐角', (t
   const mpp = 1200 / baked().total, got = []   // 拐角在 y = 1260
   for (let y = 1338; y >= 1300; y -= 4) { k.go(520, y); await adv(400); got.push(Number(/^(\d+) 米后右转$/.exec(k.view().turn)[1])); assert.ok(Math.abs(got[got.length - 1] - (y - 1260) * mpp) <= 1, y + ' ' + got) }
   assert.equal(new Set(got).size, got.length, '每走一步都变 ' + got)
+  // 前面紧挨着两个弯:报近的那个,哪怕后一个更急
+  const NAV = require(path.join(X, 'pages/playkit/utils/nav-live.js')), path2 = [[0, 0], [100, 0], [130, 30], [100, 60], [0, 60]].map(([x, y]) => ({ x, y })), L = RF.layoutFromManifest({ W: 200, H: 200, path: path2.map((q) => [q.x, q.y]), stops: [[0, 0, 0], [0, 60, 4]] })
+  assert.equal(NAV.corner(RF, L, { d: 10, toTurn: 60, b: L.total }), 100)
 }))
 
 test('1 直接被页面拆掉(没走关闭)也一样停', (t) => clock(t, async (adv) => {

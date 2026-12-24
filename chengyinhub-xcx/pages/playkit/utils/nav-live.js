@@ -47,12 +47,12 @@ function now(RF, FM, info, owner) {
   return { fix: true, p: Math.min(MOST, FM.progressOnLine(info.layout, info.si, me.lat, me.lng) || 0) };
 }
 
-/** 前面那个拐角在这条线的哪里。legState 按前方 70 屏素的走向判转弯,每 10 屏素一跳、还会早报;往后一段里找拐得最急的折点,米数才跟着人连续变。
+/** 前面那个拐角在这条线的哪里。legState 按前方 70 屏素的走向判转弯,每 10 屏素一跳、还会早报;往后一段里取第一个弯(弯是一串折点时取最急的那点),米数才跟着人连续变。
  *  拐角过了下一站(原型写到达)就没有,返回 null */
 function corner(RF, L, g) {
   let at = null; let most = 0.35; const q = g.d + g.toTurn;
   for (let i = 1; i < L.path.length - 1; i++) {
-    const d = L.cum[i]; if (d < q - 10 || d <= g.d) continue; if (d > q + 90 || d >= g.b - 3) break;
+    const d = L.cum[i]; if (d < q - 10 || d <= g.d) continue; if (d > q + 75 || d >= g.b - 3 || (at != null && d > at + 20)) break;
     const da = RF.routePos(L, d + 14).ang - RF.routePos(L, d - 14).ang; const turn = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
     if (turn > most + 0.01) { most = turn; at = d; }
   }
