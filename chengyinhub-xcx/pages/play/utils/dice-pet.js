@@ -1,0 +1,221 @@
+'use strict'
+// 角落里的宠物：故事页什么时候叫它做什么（网页 proto/run/site/pet.js:28-51、174-182）。它自己怎么动在 run-pet 里。
+// 只有 dice.on 时由 dice-run.js 建。guide 是纯逻辑，钟和宠物都从外面给，能在 node 里测。
+const { meters } = require('./play-topbar.js')
+const { petBar } = require('./dice-bar.js')
+
+const STOP = 420        // 手停这么久，脚也停
+const SLEEP = 22000     // 这么久没人理就趴下
+const NEAR = 90         // 还剩这么多米开始闻
+const BEAT = 120        // 滑的时候最多多久叫它一次
+const ENTER = 2700      // 走进来 1.4 秒、戳一下 1.2 秒
+const SWIPE = 70        // 往左划过这么多像素就进宠物模式
+// 下一站那样东西的整张图：地址在公共清单的 PROP_BASE（宠物组合进来才有），没有就不放图、不留位置。会动的几样，整张的名字多一截 -all
+const ALL = 'boat clock gate gramo meter projector radio robot safe seal sign telegraph tree well'.split(' ')
+const propPic = (base, id) => base + 'pic/o-' + id + (ALL.includes(id) ? '-all' : '') + '.webp'
+const HIDE = 'opacity:0'
+const ROOM = 'position:relative;box-sizing:border-box;min-height:84px;padding-right:104px;display:flex;align-items:center;'   // 网页 hands.css:160
+const LEFT = 'transform:translateX(calc(-50vw + 88rpx - 50%));'   // 「边走边听」收成小圆后去左边 46 像素，不和它挤（网页 pet.css:60）
+
+/** pet(方法, 参数)；line(哪一类) 给一句写好的话 */
+function guide({ now, later, drop, pet, line }) {
+  let on = false, busy = 0, quiet = now(), moved = -1e9, skip = 0, beat = -1e9, asleep = false, pose = 'idle', leg = null, game = false, timer = 0, owed = false
+  const said = {}
+  const plan = (ms) => { drop(timer); timer = later(settle, Math.max(20, ms)) }
+  const act = (name, ms, text, hold) => { busy = now() + ms; pose = 'idle'; pet('act', [name, ms]); if (text) pet('say', [text, { ms: hold || 2800 }]); plan(ms + 20) }
+  const steady = (name) => { if (pose !== name) { pose = name; pet('act', [name]) } }
+  const once = (k, name, ms, kind, hold) => { const id = leg.stop + k; if (said[id]) return false; said[id] = 1; act(name, ms, line(kind), hold); return true }
+
+  /** 走近下一站：半路说一句，90 米闻，到了欢呼。每站各一次 */
+  function remind() {
+    if (!leg || game) return false
+    if (leg.here) return once('c', 'cheer', 1900, 'here')
+    if (leg.m == null) return false
+    if (leg.m <= NEAR) return once('b', 'sniff', 3200, 'near')
+    return leg.m < leg.m0 * 0.5 && once('a', 'talk', 1900, 'walk', 3600)
+  }
+  function settle() {
+    const t = now()
+    if (!on) return
+    if (t < busy) { plan(busy - t); return }
+    if (owed) { owed = false; act('cheer', 2800, line('ok')); return }
+    if (remind()) return
+    if (t - moved < STOP) { plan(moved + STOP - t); return }
+    if (t - quiet >= SLEEP) { asleep = true; steady('sleep'); return }
+    steady(!game && leg && !leg.here && leg.m != null && leg.m <= NEAR ? 'sniff' : 'idle')
+    plan(quiet + SLEEP - t)
+  }
+  const look = () => { if (on && !asleep && now() >= busy) settle() }
+  return {
+    /** 它在屏上了。first：这一局头一回，从右边走进来 */
+    show(first) { on = true; asleep = false; pose = 'idle'; quiet = now(); busy = 0; if (first) { busy = now() + ENTER; pet('enter', [{ from: 'right' }]) } plan(first ? ENTER : 20) },
+    hide() { on = false; drop(timer) },
+    scroll() {
+      const t = now()
+      if (!on || t < skip) return
+      moved = quiet = t; asleep = false
+      if (t < busy) return
+      if (t - beat >= BEAT) { beat = t; pose = 'idle'; pet('act', ['walk', STOP]) }
+      plan(STOP)
+    },
+    /** 点了页面任何地方 */
+    touch() {
+      if (!on) return
+      quiet = now()
+      if (asleep) { asleep = false; steady('idle'); if (!game) pet('say', [line('wake')]) } else if (quiet >= busy && pose === 'idle' && quiet - moved >= STOP) pet('act', ['idle'])
+      if (quiet >= busy) plan(STOP)
+    },
+    leg(next) { leg = next; look() },
+    /** 做完一站：0.35 秒后欢呼，页面自己滚的 0.9 秒不算 */
+    done() { skip = now() + 900; quiet = now(); asleep = false; owed = true; if (on) plan(Math.max(350, busy - now())) },
+    skip(ms) { skip = now() + ms },
+    game(v) { if (game !== v) { game = v; look() } },
+  }
+}
+
+/** 离下一站多远。下一站不在这一章、没有下一站、没有定位：都是 null */
+function distance(d, loc) {
+  const n = d.nextNode, ch = d.chapter || {}
+  if (!n || d.allDone || ch.ending || (n.chapterId != null && ch.id != null && String(n.chapterId) !== String(ch.id))) return null
+  const here = d.flowCompass.state === 'here', lat = +n.lat, lng = +n.lng
+  if (!loc || !lat || !lng) return { id: n.nodeId, m: null, here }
+  return { id: n.nodeId, m: Math.round(meters({ lat: +loc.latitude, lng: +loc.longitude }, { lat, lng })), here }
+}
+
+// 头像从待机图第 17 格裁脸：脸框左上角 x y、边长，按一格 340×360 算。阿蓬的数照网页 pet.css:10；另外四只对着 dice/pet-art 的待机图量的
+const FACE = { peng: [93, 88, 160], douya: [102, 86, 135], gudu: [103, 142, 134], mashu: [93, 147, 155], mian: [104, 150, 140] }
+/** 底和圆角照网页 pet.css:10-12：圆的，城市主题是 8 像素圆角 */
+function faceStyle(pet, url, look) {
+  const [x, y, s] = FACE[pet], p = (n) => (n * 100).toFixed(2) + '%'
+  return `background-color:#E9D9B8;background-image:url(${url});background-position:${p(x / (2720 - s))} ${p((720 + y) / (1440 - s))};background-size:${p(2720 / s)} ${p(1440 / s)};${look === 'cyber' ? 'border-radius:8px' : ''}`   // ds-ok 头像的底，网页写死的 #e9d9b8
+}
+
+/** page 故事页；put 写 dice.*；soon 给分包入口带出来的 petKit（句子、东西的名字、地的颜色、图的网址） */
+function create(page, put, soon) {
+  let K, lines, last, run, from, key, closing, tucked, dead, scene = '', first = true, turn = 0
+  const m0 = {}   // 每一站头一次量到有多远，当这一段的全长
+  const got = {}   // 这一趟捡到过哪几站的零件。和网页一样只记在手机里，关掉就忘
+  const timers = new Set(), d = () => page.data.dice
+  const later = (f, ms) => { const id = setTimeout(() => { timers.delete(id); f() }, ms); timers.add(id); return id }
+  const drop = (id) => { clearTimeout(id); timers.delete(id) }
+  const part = (id) => page._diceStage && page._diceStage.selectComponent(id)
+  const still = () => page.data.reducedMotion, calm = () => (still() ? 'transition:none' : '')
+  const pet = (name, args) => { const c = scene === 'story' && part('#pet'); if (c && c[name]) { last = c; c[name](...args) } }
+  const g = guide({ now: Date.now, later, drop, pet, line: (k) => (lines ? lines(k) : '') })
+
+  const who = () => (run && run.pet) || d().pet
+  const setPage = (more) => put({ page: { ...d().page, ...more } })
+
+  /** 名字、头像、句子都按这一局的那一只来 */
+  function dress() {
+    const id = K && K.pets.idOf(who())
+    if (!K || d().who === id) return
+    lines = K.pets.createLines(id)
+    put({ who: id, name: K.pets.PETS[id].name, face: faceStyle(id, K.art.petArt(id, 'idle', 'small').url, d().look) })
+  }
+  soon.then((kit) => { if (dead || !kit) return; K = kit; dress(); locate() }, () => {})
+
+  /** 走到哪了：告诉角落里的它，也告诉宠物模式 */
+  function locate() {
+    if (!run) return
+    const at = distance(page.data, page._loc), l = run.leg, stop = l ? l.stop : run.road && run.road.now
+    if (at && at.m != null) m0[at.id] = Math.max(m0[at.id] || 0, at.m, 1)
+    g.leg(at && { stop: at.id, m: at.m, m0: m0[at.id] || 0, here: at.here })
+    const leg = at && stop ? { ...l, stop, carry: l && l.paper, m: at.m, m0: m0[at.id] || null, arrived: at.here, turn: page.data.flowCompass.needle,
+      got: !!got[run.sessionId + '-' + stop], done: (run.deeds || []).includes(stop) } : null
+    setPage({ petMode: { ...d().page.petMode, bar: true, leg } })
+    if (K && K.art.PROP_BASE) put(l && l.thing && at ? { at: at.id, obj: propPic(K.art.PROP_BASE, l.thing), what: K.things.ON[l.thing], room: ROOM } : { at: 0 })
+  }
+
+  /** 先透明，下一拍再按给的样子淡进来 */
+  function fadeIn(s) { put({ fade: calm() || HIDE }); if (!still()) later(() => put({ fade: 'transition:opacity ' + s + 's' }), 40) }
+  /** 宠物模式自己的那一排（玩着的时候的 ✕、一句提示）让到页面顶栏下面，不叠在一起 */
+  function under(mine, tries) {
+    const c = part('#run-pet-mode'), top = page.data.chrome.contentTop + 64
+    if (mine !== turn || tries > 20) return
+    if (c && c.data.on) c.setData({ top }); else later(() => under(mine, tries + 1), 16)
+  }
+  /** 它的画布已经拿走了，用一张不动的图替它淡出：同屏不多开一块画布 */
+  function ghost() {
+    if (still() || !K) return
+    const s = `background-image:url(${K.art.petArt(who(), 'idle', 'small').url});${tucked ? 'transform:translateX(83px) rotate(-16deg);' : ''}`   // 收着的样子照网页 hands.css:148
+    put({ ghost: s }); later(() => put({ ghost: s + 'opacity:0;transition:opacity .25s' }), 34); later(() => put({ ghost: '' }), 400)
+  }
+  /** 章首的门还盖着、字还在一个个写：等写完它再走进来 */
+  function arrive(mine, tries) {
+    if (mine !== turn || scene !== 'story' || page._playDisposed) return
+    const ready = K && part('#pet')
+    if (page.data.chEnter || (page.data.chapterGate || {}).show || page._chEnterPending || !ready) {
+      if (!ready && tries === 5) put({ fade: calm() })   // 安静的站没有它：别把提示条也一起藏着
+      later(() => arrive(mine, tries + 1), tries > 20 ? 1000 : 200)
+      return
+    }
+    const walk = first && !tucked
+    first = false
+    g.show(walk)
+    if (walk) put({ fade: calm() })
+  }
+  /** 收起来没有：它自己不说，趁它还在的时候记下，下次挂上时给回去 */
+  function keep() { if (last) setPage({ petAt: { tucked: tucked = !!last.data.tucked } }) }
+  function view(v) {
+    const was = scene
+    if (v.scene === was) return
+    turn += 1
+    if (was === 'story') { g.hide(); keep() }
+    scene = v.scene
+    if (was === 'story' && /duel|pet|quiz/.test(scene)) ghost()
+    dress()
+    if (scene === 'pet') {
+      closing = false
+      put({ ...(K && petBar(K.ink.ink(d().look), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
+      fadeIn(0.45); under(turn, 0)
+    } else if (was === 'pet') {
+      put({ bar: '', backFx: '', got: null })
+      g.skip(1200); later(() => put({ soft: '' }), 400)
+    }
+    if (scene === 'story') { if (first) put({ fade: calm() || HIDE }); else if (was !== 'ball') fadeIn(0.3); arrive(turn, 0) } else if (scene !== 'pet') put({ fade: calm() })
+    pill()
+  }
+
+  const open = () => { if (scene === 'story') page._diceStage.tell('pet-open') }
+  /** 回故事：先一起淡，再让它自己收 */
+  function close() {
+    const c = part('#run-pet-mode')
+    if (closing) return true
+    if (scene !== 'pet') return false
+    if (!c || !c.data.on) { closing = true; const mine = turn; later(() => { closing = false; if (mine === turn) close() }, 40); return true }   // 刚点开，它还没挂好：等它好了再收，不问要不要离开
+    if (still()) return c.back() === true
+    closing = true
+    put({ fade: HIDE + ';pointer-events:none;transition:opacity .45s', veil: false, bar: '', backFx: '', hud: '' })   // 顶栏马上换回故事那一条，和网页一样
+    later(() => { closing = false; if (scene === 'pet') c.back() }, 450)
+    return true
+  }
+  function take({ stop, part: id }) {
+    got[run.sessionId + '-' + stop] = 1
+    const n = K && K.things.PN[id]
+    if (n) put({ got: { t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0], k: Date.now() } })   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
+    locate()
+  }
+  /** 「边走边听」：看故事时收成小圆就去左边，别的场面不出来（网页 run.css:29） */
+  function pill() {
+    const w = page.data.walkPill, ms = !/^(story|read)$/.test(scene) ? 'visibility:hidden;' : w.min || w.held ? LEFT : ''
+    if (w.on && (w.ms || '') !== ms) page.setData({ 'walkPill.ms': ms })
+  }
+  return {
+    view, locate, open, close, pill, back: close, bag: () => page.openThemeBackpack(),
+    run(next) {
+      const k = next && next.road ? next.road.now + ',' + next.road.over : key, moved = key && k !== key
+      run = next; key = k
+      dress(); locate()
+      if (scene === 'story') keep()
+      if (moved) g.done()
+    },
+    page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet-done') setPage({ petMode: { ...d().page.petMode, snack: p.snack } }) },
+    scroll() { g.game(!!(page.data.advancedPlay.inline && page.data.playKit.kit)); g.scroll(); pill() },
+    touchstart(e) { const p = page.data; from = p.playKit.show || p.advancedPlay.show || p.storyMap ? null : e.touches[0]; g.touch() },
+    touchend(e) { const t = e.changedTouches[0], x = from ? from.clientX - t.clientX : 0; if (x > SWIPE && x > Math.abs(t.clientY - from.clientY) * 1.5) open() },
+    free() { dead = true; g.hide(); timers.forEach(clearTimeout); if (page.data.walkPill.ms && !page._playDisposed) page.setData({ 'walkPill.ms': '' }) },
+  }
+}
+
+module.exports = { create, guide, distance, faceStyle, propPic, FACE, LEFT }

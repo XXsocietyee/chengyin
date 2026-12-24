@@ -2724,7 +2724,25 @@ page { background: var(--cy-color-bg-page); }
 .dice-stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 107; pointer-events: none; }
 .dice-stage.is-on { pointer-events: auto; }
 .dice-stage.is-back { opacity: 0; pointer-events: none; transition: opacity .6s ease; }
-.dice-stage.is-hid { visibility: hidden; pointer-events: none; }
+.dice-stage.is-hid { visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .25s, visibility 0s .25s; }
+/* 掷骰的主题:宠物的进出、顶栏。数值照网页 run.css:29,64、stage.css:12、site/pet.css、site/hands.css:55-57,148,160 */
+.dice-stage.is-game { transform: scale(.62); transform-origin: calc(100% - 12px) calc(100% - 10px); transition: transform .35s linear; } /* ds-ok 网页 .pt.is-game,以它脚边为准 */
+.dice-ghost { position: fixed; right: -4px; bottom: 10px; z-index: 106; width: 135px; height: 143px; pointer-events: none; background-size: 800% 400%; background-position: 57.14% 33.33%; transform-origin: 88% 100%; } /* ds-ok 待机第 13 格,大小同 run-pet 的角落 */
+.dice-shade { position: absolute; left: 0; right: 0; top: 0; height: 190px; z-index: 1; pointer-events: none; transition: opacity .36s; } /* ds-ok 网页 .st-shade */
+.is-dz .fx-story__compass, .is-dz .radar__fold, .is-dz .hud2, .is-dz .fx-story__acts { opacity: 0; pointer-events: none; transition: opacity .25s; }
+.fx-story__hd.is-dz .fx-story__t { visibility: hidden; } /* 上面那一条接着显示，同一个位置 */
+.fx-story__hd.is-pt { visibility: hidden; } /* 宠物模式用 .dice-bar 那一条，同一个位置，直接换，不叠着淡 */
+.fx-story__chr.is-none { display: none; }
+.dice-obj { position: absolute; right: 12px; top: 50%; width: 84px; height: 84px; margin-top: -42px; pointer-events: none; } /* ds-ok 网页 .nx__obj */
+.dice-bar { bottom: auto; z-index: 108; background: none; pointer-events: none; } /* ds-ok 宠物模式的顶栏,只有按钮接手指 */
+.dice-bar .fx-story__acts { margin-left: auto; pointer-events: auto; }
+.chfull.dice-bar .compass__dial, .chfull.dice-bar .fx-story__act { background: var(--pop); }
+.chfull.dice-bar .fx-story__act { position: relative; border-radius: var(--r); }
+.chfull.dice-bar .is-word { width: auto; padding: 0 31rpx; font-size: 29rpx; font-weight: 600; } /* ds-ok 网页 .pm-st:15px、左右 16 */
+/* 看上去 81rpx，手指按 88rpx；「故事」那颗更宽，按满整颗 */
+.dice-bar .fx-story__act::after { content: ''; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); }
+.dice-bar .fx-story__act.is-word::after { width: 100%; }
+.dice-ic { width: 38rpx; height: 38rpx; } /* ds-ok 同 .ptb-bag */
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */
 .dice-lost { position: fixed; left: var(--cy-space-4); right: var(--cy-space-4); z-index: 107; }
 .dice-front { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; } /* 按钮版的开局：排在正文前面 */
