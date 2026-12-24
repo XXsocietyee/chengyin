@@ -431,6 +431,7 @@ body.tw{background:#101012}
 .dr-tip{position:absolute;left:0;right:0;text-align:center;font:400 13px/1 var(--ui);color:var(--mute);transition:opacity .18s}.dr-tip.off{opacity:0}
 .dr-go{position:absolute;width:239px;height:54px;border-radius:27px;background:var(--ink);color:var(--bg);font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}.dr-go.on{opacity:1;pointer-events:auto}
 [data-look=cyber] .dr-f{border-radius:calc(10px*var(--u))}[data-look=survival] .dr-f{border-radius:calc(7px*var(--u)) calc(30px*var(--u)) calc(30px*var(--u)) calc(30px*var(--u))}
+/* 入梦 c 通用一路 */
 /* 能翻的护照。【pass】 */
 @font-face{font-family:BkCity;src:url(assets/book/city.woff2) format("woff2");font-display:block}
 .bk-scr{background:#10121f;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
