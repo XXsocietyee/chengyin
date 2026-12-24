@@ -1,7 +1,7 @@
 'use strict';
 /* run-passport · 护照。总控在结局讲完、路线图收掉以后挂它（run-stage 的 passport 那一场，先后在 pages/play/utils/play-order.js）。
    属性 show look pal reduced data。data：{ trips:[model.passport 的结果], at, ticket, wait, seen, actions }。
-   seen 真：看过了，再进来的。不重演，直接是翻开、盖好章的那一页，手能翻；底下是 actions [{type, text}] 那几个入口，左上角能返回。column 真：「回到路线」（route）自己在下面一排，别的在上面一排。还没备好、trips 还空着，先出翻开的空页。
+   seen 真：看过了，再进来的。不重演，直接是翻开、盖好章的那一页，手能翻；底下是 actions [{type, text}] 那几个入口，左上角能返回。还没备好、trips 还空着，先出翻开的空页。
    wait 真：先在底下备好，不露面；放开就演。结局最后一屏的字停住了 run-stage 就给 wait，点了收下再放开。
    data 由外面拼：在故事页用 model.passport(run, 站点接口的 data)，在票夹用 model.load({send, topicId})。
    ticket {image 封面地址, title, sub, tag, go}：回来的那张票和它底下按钮的字，由 story/wallet.js 照票夹页同一套算法给。
@@ -76,6 +76,8 @@ function closed(look, sw, sh) {
   return { x: Math.round((sw - w) / 2), y: Math.round(sh * .49 - h / 2), w, h, cover, desk };
 }
 
+// 「音频」那个开关，和故事页同一份。读不到就不响，不耽误看
+const audible = () => { try { const app = getApp(); return prefs.read(String((app.getUserID && app.getUserID()) || '')).musicOn; } catch (e) { return false; } };
 const flatPen = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
 // 票、照片：取到了但画不出来的，当没有
 const real = (list) => list.map((im) => { if (!im || shows(im, flatPen)) return im; console.warn('[passport-pic] 票或照片画出来是空的'); return null; });
@@ -83,7 +85,7 @@ const real = (list) => list.map((im) => { if (!im || shows(im, flatPen)) return 
 Component({
   options: { virtualHost: true },   // 组件外壳不自成一层：层级和掷骰那几层在同一处比，铺满的是 run-stage 的 .rs
   behaviors: [base],
-  data: { on: false, away: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], row: false, busy: false, blank: null, shut: null, near: '', hold: false, again: false, pair: false, leaving: false },
+  data: { on: false, away: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, lifted: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, blank: null, shut: null, near: '', hold: false, again: false, pair: false, leaving: false },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
 'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); this._hold(); this._card(this._job); return; } if (show) this._open(); else this._close(); },
@@ -104,7 +106,7 @@ Component({
       const win = wx.getWindowInfo();
       const books = trips.map((t) => contents(t)), all = none ? [] : faces(trips, books); // 图还没到，先是空的，到一张补一张
       const job = { open, all, books, trips, front: none ? 0 : books[0].pages.length, box: layout(win.windowWidth, win.windowHeight), dpr: win.pixelRatio || 2, sheets: new Map(), book: createBook(all.length, seen && !none ? 1 + books[0].pages.length : at || 0), clock: canvasClock(null), seen: !!seen };
-      const app = (typeof getApp === 'function' && getApp()) || {}; job.sound = createSound(wx, prefs.read(String((app.getUserID && app.getUserID()) || '')).musicOn); // 「音频」那个开关，和故事页同一份
+      job.sound = createSound(wx, audible());
       job.from = flatPen(1, 1);   // 图都由它建：手机上 WebGL 画布建的图，二维画布画出来是空的
       job.still = !!this.data.reduced;
       job.was = was;
@@ -112,7 +114,7 @@ Component({
       this._job = job;
       this._key = this._sign();
       const g = (typeof getApp === 'function' && getApp() || {}).globalData || {};   // 导航实高同票夹页
-      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !none && !!BOOKS[this.data.look] && !at, ready: false, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none && !open ? actions || [] : [], row: (actions || []).length > 2 && actions.some((a) => a.type === 'route'), busy: false, btn: '', headOn: false, wallet: false, go: '', pair: false, leaving: false, box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (none) return; if (job.gone && !job.seen && !was && this.data.scene) this._come(job); this._mount(job); });
+      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !none && !!BOOKS[this.data.look] && !at, ready: false, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none && !open ? actions || [] : [], busy: false, btn: '', headOn: false, lifted: false, wallet: false, go: '', pair: false, leaving: false, box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (none) return; if (job.gone && !job.seen && !was && this.data.scene) this._come(job); this._mount(job); });
     },
     async _mount(job) {
       if (this.data.scene) {
@@ -511,7 +513,7 @@ Component({
       const here = () => this._job === job && !job.rest && film.idle && !film.hand.held && film.hand.at === at; job.picking = true; this.fireFeel('press');
       pick.made(q, o).then((m) => {
         job.picking = false; if (!m) return; if (!here()) { m.free(); return; }
-        const say = this.data.say; job.down = () => { this.fireFeel('tick'); this.setData({ say }); }; this.setData({ say: q.facts.filter(Boolean).join('，') });
+        const say = this.data.say; job.down = () => { this.fireFeel('tick'); this.setData({ say, lifted: false }); }; this.setData({ lifted: true, say: q.facts.filter(Boolean).join('，') });
         film.hold((book) => createHold(job.hold, { sw, sh, thing: m.thing, from: m.from, book, print: m.print, gloss: m.gloss, still: job.still }), q.hide); m.free(); if (q.kind === 'photo') this._fine(job, q.url, film.holding);
       }).catch(() => { job.picking = false; console.warn('[passport-pic] 拿起来的那一样没画成'); });
       return true;
@@ -548,7 +550,7 @@ Component({
         (job.flat || []).concat(job.glCanvas, job.from, job.seal, job.sticker, ...job.sheets.values()).forEach(freeCanvas);
       };
       if (later) setTimeout(free, later); else free();
-      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, blank: null, hold: false, again: false, pair: false, leaving: false });
+      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, lifted: false, wallet: false, acts: [], busy: false, blank: null, hold: false, again: false, pair: false, leaving: false });
     },
   },
 });

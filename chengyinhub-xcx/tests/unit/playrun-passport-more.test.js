@@ -31,11 +31,6 @@ test('贴纸接上了：四本书都收到；分享图也有；没开掷骰的�
   assert.equal(s.match(/sticker: job\.sticker/g).length, 2); assert.ok(s.indexOf('job.packed = true') < s.indexOf('BOOKS[look]().open({'), '书开了以后还在切'); assert.match(s, /src = job\.open \? '' :/); assert.match(any, /pet: current\(\)/);
 });
 
-test('「回到路线」自己在下面一排；别的几颗并成上面一排，和没开掷骰的那本同一套按钮', () => {
-  const x = fs.readFileSync(path.join(P, 'index.wxml'), 'utf8'), js = fs.readFileSync(path.join(P, 'index.js'), 'utf8');
-  assert.match(x, /wx:if="\{\{!pair && row\}\}" class="rp__pair">[\s\S]*item\.type !== 'route'/); assert.match(x, /pair \|\| row \? item\.type === 'route' : true/); assert.match(js, /row: \(actions \|\| \[\]\)\.length > 2 && actions\.some/);
-});
-
 /* ---------- 拿起来看 ---------- */
 const Kit = require(path.join(P, 'kit.js')), pick = require(path.join(P, 'pick.js')), { createHold, UP, DOWN } = require(path.join(P, 'hold.js')), S = require('../playrun/passport-samples.js');
 const Z = Kit.measure(390, 844), F = Kit.fit(Z, Kit.FOOT), stage = (name, at, things = []) => { const o = S.open(name, () => ({ width: 40, height: 30 })), n = o.pages.length; return { look: 'paper', book: { Z, F, sheets: n, things }, content: o, trip: o.trip, pet: '阿蓬', at: at === 'n' ? n : at === 'end' ? n + 1 + o.tail.length : at, end: n + 1 + o.tail.length, sw: 390, sh: 844 }; };
@@ -90,4 +85,4 @@ test('哪一刻响：落桌、掀封面和每一张、章碰到纸、封面合�
   const s = heard({ seen: true }); s.run(1000); assert.deepEqual(s.names(), []); for (let i = 0; i < 20; i += 1) { s.run(16); await new Promise((r) => setImmediate(r)); } s.film.hand.go(1); s.run(900); assert.deepEqual(s.names(), ['turn']); s.film.press(); s.run(2500); assert.deepEqual(s.names(), ['turn', 'shut']);
   const r = heard({ still: true }); r.run(300); assert.deepEqual(r.names(), ['stamp']); r.film.press(); r.run(800); assert.deepEqual(r.names(), ['stamp', 'shut']);
 });
-test('只跟「音频」那一个开关，和故事页读同一份', () => { const s = fs.readFileSync(path.join(P, 'index.js'), 'utf8'); assert.match(s, /createSound\(wx, prefs\.read\(String\(\(app\.getUserID && app\.getUserID\(\)\) \|\| ''\)\)\.musicOn\)/); });
+test('只跟「音频」那一个开关，和故事页读同一份', () => { const s = fs.readFileSync(path.join(P, 'index.js'), 'utf8'); assert.match(s, /createSound\(wx, audible\(\)\)/); assert.match(s, /prefs\.read\(String\(\(app\.getUserID && app\.getUserID\(\)\) \|\| ''\)\)\.musicOn/); });

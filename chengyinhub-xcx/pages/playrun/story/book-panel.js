@@ -1,4 +1,4 @@
-// 护照上的「回到路线」：打开故事页原来那块完成面板，书留在底下，关掉就还是它。
+// 护照上的「这一趟的记录」：打开故事页原来那块完成面板，书留在底下，关掉就还是它。
 // 分包到了，dice-run.js 把这里的方法挂到页面上。没开掷骰的那本在 subpackagePass/run-passport/lib/any-page.js，规矩一样。
 const methods = {
   _bookPanel() {
