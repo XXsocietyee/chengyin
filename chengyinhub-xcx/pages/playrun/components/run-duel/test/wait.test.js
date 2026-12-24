@@ -22,6 +22,11 @@ for (const [name, o] of Object.entries(KINDS)) test(`${name}：等 26 秒一直�
     assert.equal(x.sent.length, 1, tag); assert.equal(x.s.flow.st, 'roll', tag); const a = x.s.die.pos, b = P[P.length - 1]; assert.ok(step(a, b) < 1, tag + ' 接上的时候跳了'); await x.until(['ask', 'done']); assert.equal(x.s.flow.cur.n, 13); x.free();
   } t.diagnostic(rows.join('；'));
 });
+test('手机忙的时候：宠物走过来拨，骰子还在往后滚，也一直隔着一个身位', async () => {
+  const was = [Date.now, Math.random]; let f = 0, s = 1, near = 9; Date.now = () => (f += 1.9); Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };   // 每问一次钟就过去 1.9 毫秒；种子写死
+  try { for (let k = 1; k <= 24; k++) { s = k * 104729; const { x, P } = await wait(end, { look: LOOKS[2], W: 390, H: 844, by: 'gl' }, BIG); near = Math.min(near, ...P.filter(p => p.t > 1000).map(p => p.pd + p.z)); x.free(); } } finally { [Date.now, Math.random] = was; }
+  assert.ok(near > 2.05, '碰到宠物了 ' + near);
+});
 test('8、20、29 秒到：落定用的时间和 2 秒到的差不多', async t => {
   const rows = []; for (const o of [KINDS.立体, KINDS.放图]) { const ms = []; for (const w of [2000, 8000, 20000, 29000]) { const { x, P } = await wait(table([7], 2), Object.assign({ look: 'paper' }, o), w), t0 = x.clock.now(); await x.until('sum'); ms.push(x.clock.now() - t0); assert.equal(x.sent.length, 1); assert.equal(x.s.flow.cur.n, 7); assert.ok(P.length); x.free(); } rows.push(ms.join(' ')); assert.ok(Math.max(...ms) < 3600, ms.join()); } t.diagnostic(rows.join('；'));
 });
