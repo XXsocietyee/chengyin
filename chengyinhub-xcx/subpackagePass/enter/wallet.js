@@ -5,7 +5,7 @@
 const R = require('./run.js')
 const { shot, flat, MOST } = require('./page-shot.js')
 const { stuff, early, palOf } = require('./stuff.js')
-const { pack, has } = require('./ahead.js')
+const { pack, has, warm } = require('./ahead.js')
 const { current } = require('../../utils/pet-choice.js')
 const DPR = 1.5, IDLE = 500, HOME = 2500
 const HOLD = 6000      // 东西都下来了，最多再等它备这么久
@@ -15,7 +15,7 @@ const DISSOLVE = 420   // 图盖到票夹上要这么久，和 .enter-dim 的淡
 const FONT = '-apple-system,"PingFang SC","Helvetica Neue",sans-serif'
 
 function create(page) {
-  let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = '', doing = '', wait = null, cut = 0, lift = false, got = false
+  let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = '', doing = '', wait = null, cut = 0, lift = false, got = false, sky = false
   const now = () => Date.now(), raf = (fn) => canvas.requestAnimationFrame(fn), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const item = () => (page.data.ticketList || [])[page.data.currentSwiperTicket]
   const key = () => { const t = item(), d = page.data; return t ? JSON.stringify([t.wKey, t.wEnter, t.wLook, t.wTitle, t.wSub, t.wTag, t.wImg, t.wGo, d.ticketList.length, d.currentTeam, current()]) : '' }
@@ -37,6 +37,12 @@ function create(page) {
     clearTimeout(wait.timer); clearTimeout(wait.first); clearInterval(wait.glint)
     wait = null
     if (!page._unloaded && !page.data.startLit) page.setData({ startLit: true })
+  }
+  /** 票夹是 WebView，故事页是 Skyline：微信不会自己先把 Skyline 开起来，不提前叫，换过去要现开，那段是黑的。去过一次再回来就没了，要重新叫 */
+  function ahead() {
+    if (sky || typeof wx.preloadSkylineView !== 'function') return
+    sky = true
+    try { wx.preloadSkylineView({ fail() {} }) } catch (e) { /* 老版本没有，照旧 */ }
   }
   /** 停着等，最多 ms，到点叫 end。按钮上的光马上扫一下，再来回扫，看得出按到了 */
   function stand(o, ms, end) {
@@ -60,8 +66,13 @@ function create(page) {
   }
 
   const save = (cv, type) => new Promise((give) => wx.canvasToTempFilePath({ canvas: cv, fileType: type || 'png', quality: 0.92, success: (r) => give(r.tempFilePath), fail: () => give('') }))
-  /** 一整张平均是什么颜色：图还没解开的那一两格垫在底下 */
-  const tintOf = (cv) => { const s = make(1, 1), x = s.getContext('2d'); x.drawImage(cv, 0, 0, 1, 1); return 'rgb(' + Array.from(x.getImageData(0, 0, 1, 1).data).slice(0, 3).join() + ')' }
+  /** 从上到下八段各是什么颜色：图还没解开的那一两格垫在底下，不是黑的，也不是一整片 */
+  const tintOf = (cv) => {
+    const s = make(1, 8), x = s.getContext('2d')
+    x.drawImage(cv, 0, 0, 1, 8)
+    const d = x.getImageData(0, 0, 1, 8).data
+    return 'linear-gradient(180deg,' + Array.from({ length: 8 }, (_, i) => 'rgb(' + Array.from(d.slice(i * 4, i * 4 + 3)).join() + ') ' + (6.25 + i * 12.5) + '%').join() + ')'
+  }
 
   /** 前半的最后一格读成一张画布：先在显卡里抄一份，再一条一条读，不站着等。这一套绑着的贴图原样放回去 */
   async function last(front, kit, gl, let_) {
@@ -100,6 +111,7 @@ function create(page) {
     return out
   }
   async function prepare(mine) {
+    ahead()
     const kit = R.kit(item().wEnter), win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = win.windowWidth, H = win.windowHeight, dpr = Math.min(win.pixelRatio || 2, DPR, MOST / Math.max(W, H)), want = key(), t = item(), pal = palOf(t.wLook), pet = current()
     const gone = () => mine !== turn
     doing = want
@@ -138,6 +150,10 @@ function create(page) {
     if (gone() || !ready) { if (ready) ready.off(); if (!gone()) throw new Error('enter 画不了'); return }
     half = ready
     const end = await last(ready, kit, gl, let_), file = await save(end)   // 交接那一格存成一张图，游戏页一出来先放它
+    if (gone()) return
+    if (!(await pack('play'))) throw Object.assign(new Error('故事页的分包没取到'), { net: true })
+    if (gone()) return
+    await warm(let_)
     if (gone()) return
     if (want !== key()) { arm(); return }
     if (!file) throw new Error('enter 盖布没存下')
@@ -223,6 +239,7 @@ function create(page) {
       quit()
       if (!same || page._unloaded || page._hidden) return
     }
+    ahead()
     const mine = cut, left = () => mine !== cut || page._unloaded
     try {
       const cv = await Promise.race([still(), new Promise((f, drop) => setTimeout(drop, 3000, new Error('慢')))]), pic = await save(cv, 'jpg')
@@ -230,11 +247,12 @@ function create(page) {
       if (!pic) throw new Error('票夹没存下')
       const note = { look: t.wEnter, short: true, pic, tint: tintOf(cv) }
       page.setData({ enterDim: true, enterPic: pic, enterCut: true })
-      setTimeout(() => { if (!left()) leave(url, note, () => page.setData({ enterDim: false, enterPic: '', enterCut: false })) }, DISSOLVE)
+      await Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))])
+      if (!left()) leave(url, note, () => page.setData({ enterDim: false, enterPic: '', enterCut: false }))
     } catch (e) { if (!left()) fall() }
   }
   return {
-    arm, off,
+    arm, off() { off(); if (page._hidden) sky = false },
     get busy() { return !!(game || wait || lift) }, get ready() { return !!sig }, get t() { return game ? game.t : 0 },
     /** 点了「开始游戏」。备好了马上演，没备好停着等，等不到、画不了走短版。fall：连短版都不行，照平常开页 */
     go(url, fall) {

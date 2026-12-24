@@ -5,16 +5,16 @@ const X = path.join(__dirname, '../..'), E = path.join(X, 'subpackagePass/enter'
 const tick = async (n = 6) => { for (let i = 0; i < n; i += 1) await new Promise((f) => setImmediate(f)) }
 
 /** 真的 ahead.js，分包由 give[名字](取到没有) 放行 */
-function packs() {
+function packs(o = {}) {
   const give = {}, asks = { play: 0, run: 0 }, m = { exports: {} }, req = () => {}
-  req.async = (p) => { const k = /playrun/.test(p) ? 'run' : 'play'; asks[k] += 1; return new Promise((ok, no) => { give[k] = (y) => (y ? ok({}) : no(new Error('没网'))) }) }
+  req.async = (p) => { if (/warm\.js/.test(p)) return o.warm === null ? Promise.reject(new Error('没网')) : Promise.resolve(o.warm || []); const k = /playrun/.test(p) ? 'run' : 'play'; asks[k] += 1; return new Promise((ok, no) => { give[k] = (y) => (y ? ok({}) : no(new Error('没网'))) }) }
   new Function('module', 'exports', 'require', 'setTimeout', fs.readFileSync(path.join(E, 'ahead.js'), 'utf8'))(m, m.exports, req, (f) => setImmediate(f))
   return { ahead: m.exports, give, asks }
 }
 /** 真的 wallet.js，画面那几样换成空的；时钟是假的 */
 function wallet(t, o = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] })
-  const P = packs(), gone = [], lit = [], cv = () => ({ width: 1, height: 1, getContext: () => ({ drawImage() {}, getImageData: () => ({ data: [90, 80, 70, 255] }) }) })
+  const P = packs(o), gone = [], lit = [], cv = () => ({ width: 1, height: 1, getContext: () => ({ drawImage() {}, getImageData: () => ({ data: [90, 80, 70, 255] }) }) })
   const fake = { './stuff.js': { early() {}, palOf: () => 'default', stuff: o.stuff || (() => new Promise(() => {})) }, './page-shot.js': { MOST: 1365, shot: async () => ({ canvas: cv(), boxes: [{ x: 0, y: 0, w: 1, h: 1 }] }), flat: async () => ({ canvas: cv(), boxes: [] }) }, './ahead.js': P.ahead, '../../utils/pet-choice.js': { current: () => 'peng' } }
   const was = [global.wx, global.getApp]; t.after(() => { [global.wx, global.getApp] = was })
   global.getApp = () => ({ globalData: {} })
@@ -56,4 +56,27 @@ test('票夹那半用的图包住了故事页那半的：前半备好，后半�
 })
 test('票夹停好就预下载进场的分包，原来那两个还在', () => {
   assert.deepEqual(JSON.parse(read('app.json')).preloadRule['subpackageMember/signup/index'].packages, ['subpackageActivity', 'subpackagePlaykit', 'subpackagePass'])
+})
+test('先跑好的那份单子，和故事页开头 require 的一份不差', () => {
+  const src = read('pages/play/index.js'), dir = path.join(X, 'pages/play'), of = (code, d) => [...new Set([...code.matchAll(/\brequire\('([^']+)'\)/g)].map((m) => path.join(d, m[1])))]
+  assert.deepEqual(of(read('pages/play/utils/warm.js'), path.join(dir, 'utils')), of(src.slice(0, src.indexOf('\nPage(')), dir))
+})
+test('先跑代码：切开跑，中间让一帧；一份抛错不挡后面；跑过的不再跑', async () => {
+  let rests = 0; const seen = [], slow = (n) => () => { const t = Date.now(); while (Date.now() - t < 9); seen.push(n) }
+  const { ahead } = packs({ warm: [slow(1), () => { throw new Error('坏了') }, slow(2), slow(3)] })
+  await ahead.warm(async () => { rests += 1 }); await ahead.warm(async () => { rests += 1 })
+  assert.deepEqual(seen, [1, 2, 3]); assert.ok(rests >= 2)
+  const o = { warm: null }, p = packs(o); await p.ahead.warm(async () => {}); o.warm = [() => seen.push(4)]; await p.ahead.warm(async () => {}); assert.equal(seen[3], 4, '分包没到那次不算跑过')
+})
+test('换页以前先把 Skyline 叫起来，一趟只叫一次；离开过票夹再回来重新叫', async (t) => {
+  const w = wallet(t, { reduced: true }); let n = 0; global.wx.preloadSkylineView = () => { n += 1 }
+  w.W.go('/play', () => {}); w.P.give.play(true); await w.go(1000); assert.equal(n, 1); w.page._hidden = true; w.W.off(); w.page._hidden = false; w.W.go('/play', () => {}); await w.go(1000); assert.equal(n, 2)
+})
+test('故事页一开先盖上交接那张图，再做别的；垫底的颜色从上到下八段，不是一片黑', async (t) => {
+  const js = read('pages/play/index.js'), at = js.indexOf('\n  onLoad(options) {'), load = js.slice(at, at + 400)
+  assert.match(load, /playBoot\.boot\(this\); if \(this\._enterNote\(\)\) this\._enterStart\(\);/)
+  const app = { globalData: {} }, w = wallet(t, { reduced: true }); global.getApp = () => app
+  const c = { width: 1, height: 8, getContext: () => ({ drawImage() {}, getImageData: () => ({ data: Uint8Array.from({ length: 32 }, (_, i) => 40 + i) }) }) }; global.wx.createOffscreenCanvas = () => c
+  w.W.go('/play', () => {}); w.P.give.play(true); await w.go(1000)
+  assert.equal(app.globalData.enter.tint.match(/rgb\(/g).length, 8); assert.match(app.globalData.enter.tint, /^linear-gradient\(180deg,rgb\(40,41,42\) 6\.25%/)
 })
