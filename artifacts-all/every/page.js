@@ -1,6 +1,6 @@
 'use strict';
 // 真的故事页（pages/play）和真的护照在浏览器里跑，截三处：走到一半、走完、从票夹重开；圣诞颂歌截同样几处，两份代码逐点比。借 artifacts-enter/all/看 的验收台。
-//   node page.js 类 外观 输出目录      类：城市 自由 老场次 掷骰 颂歌     XCX=别处的 chengyinhub-xcx 就跑那一份
+//   node page.js 类 外观 输出目录      类：城市 没拍 自由 老场次 掷骰 颂歌；第四个参数只拍哪一处     XCX=别处的 chengyinhub-xcx 就跑那一份
 // 云端浏览器画的，不是真机。站名、字、图都是编的
 const fs = require('fs'), os = require('os'), path = require('path'), Module = require('module'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), SEE = path.join(ROOT, 'artifacts-enter/all/看'), COVERS = path.join(ROOT, 'assets/covers/official-20-chapters');
@@ -15,7 +15,7 @@ Module._extensions['.js'] = (m, f) => {
   if (f.endsWith('dice-shot/bundle.js')) return m._compile(swap(fs.readFileSync(f, 'utf8'), '  if (!hit) throw', "  if (!hit && id === './shadow') return resolveFile(from.replace('subpackagePass/run/', 'pages/playrun/'), id);\n  if (!hit) throw"), f);
   return load(m, f);
 };
-const [, , kind = '城市', look = 'star', OUT = '/tmp/every'] = process.argv;
+const [, , kind = '城市', look = 'star', OUT = '/tmp/every', ONLY = ''] = process.argv;
 // 素材：封面三张，宠物不用
 const art = fs.mkdtempSync(path.join(os.tmpdir(), 'every-')); fs.mkdirSync(path.join(art, 'assets/sample'), { recursive: true }); ['s1', 's2', 's5'].forEach((n, i) => fs.copyFileSync(path.join(COVERS, ['9914712', '9914313', '9913612'][i] + '.jpg'), path.join(art, 'assets/sample', n + '.jpg')));
 process.env.ENTER_ART = art; if (!process.env.ENTER_SCENE) delete process.env.ENTER_SCENE;
@@ -25,12 +25,13 @@ const REPORT = { completionKind: 'LEGITIMATE_COMPLETION', startedAt: '2026-12-23
 const RUN = { enabled: true, phase: 'STORY', stat: { hp: 4, sta: 9, luck: 1 }, start: { n: 15, ok: true }, echo: [] }; // 掷骰：开局掷过、分好点，在路上
 let n = 8;
 const body = (d) => {
-  d.nodes.forEach((q, i) => { Object.assign(q, { name: NAMES[i], done: i < n, doneAt: i < n && kind !== '老场次' ? T0 + i * 102e4 : null }); if (kind !== '老场次') Object.assign(q, { latitude: 31.2 + i / 500, longitude: 121.4 + i / 700, imgUrl: `/img/cover${i % 3 + 1}.jpg`, picUrl: i < n && i % 3 === 0 ? `/img/cover${i % 3 + 1}.jpg` : '' }); d.routeState.nodeStates[q.nodeId] = i < n ? 'COMPLETED' : 'PLAYABLE'; });
+  d.nodes.forEach((q, i) => { Object.assign(q, { name: NAMES[i], done: i < n, doneAt: i < n && kind !== '老场次' ? T0 + i * 102e4 : null }); if (kind !== '老场次') Object.assign(q, { latitude: 31.2 + i / 500, longitude: 121.4 + i / 700, imgUrl: `/img/cover${i % 3 + 1}.jpg`, picUrl: i < n && i % 3 === 0 && kind !== '没拍' ? `/img/cover${i % 3 + 1}.jpg` : '' }); d.routeState.nodeStates[q.nodeId] = i < n ? 'COMPLETED' : 'PLAYABLE'; });
   const next = d.nodes[n]; Object.assign(d.routeState, { status: next ? 'ACTIVE' : 'COMPLETED', version: n + 1, currentNodeId: next ? next.nodeId : null, recommendedNodeId: next ? next.nodeId : null });
   if (kind === '颂歌') d.topicId = 9920001; if (kind === '自由') { d.mode = 2; d.topicName = '样例街区'; } if (kind !== '老场次') d.topicCover = '/img/cover3.jpg';
 };
 const serve = (r) => (r.url === '/api/play/player-journey/report' && kind !== '老场次' ? { code: 200, data: REPORT } : r.url === '/api/play/journey/ending' && kind !== '老场次' ? { code: 200, data: { title: '灯还亮着', summary: '伞还了回去，雨也停了。' } } : null);
 const visit = async (done, name, act) => {
+  if (ONLY && ONLY !== name) return;
   n = done; const T = await open({ look, body, serve, carol: kind === '颂歌' ? 9920001 : 0, dice: kind === '掷骰', topic: kind === '颂歌' ? 9920001 : 1 });
   try {
     await T.go(`/pages/play/index?topicId=${T.o.topic}&registrationId=101&entry=ticket`); await T.run(2500);
