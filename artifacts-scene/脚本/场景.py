@@ -4,7 +4,7 @@ python 场景.py <输出前缀> mat=<材质目录> [k=清晰度比例] [spp=采�
 import os, sys, math, time, numpy as np, bpy, cv2
 A = dict(a.split('=') for a in sys.argv[2:]); OUT = sys.argv[1]
 K = float(A.get('k', 1)); SPP = int(A.get('spp', 64)); OBJ = int(A.get('obj', 0)); GRID = int(A.get('grid', 0))
-AZ = float(A.get('az', 14)); EL = float(A.get('el', 13)); SEED = int(A.get('seed', 7)); T0 = time.time()
+AZ = float(A.get('az', 14)); EL = float(A.get('el', 25)); SEED = int(A.get('seed', 7)); T0 = time.time()
 # ---- 镜头：390×867 的屏换成 1220×2712，再左右各留 90、底下留 388 ----
 S = 1220 / 390; W, H = 1400, 3100; F = 603 * max(.72, 867 / 844) * S; HOR = (200 + (867 - 350) * .1) * S; CX = W / 2; EYE = 9.6
 dy = lambda y: EYE * F / np.maximum(y - HOR, .5)          # 图上这一行离多远
@@ -64,42 +64,42 @@ def edge(i, sx, fine=True):
     if i == 0: return d
     X = (sx - CX) / F * d; j = i * 11.3; q = 1 + d * .012
     q2 = .22 + d * .028; d = d + (N(X * .33, j) * .8 + N(X * .9, j + 4) * .30) * q2
-    if fine: d = d + (N(X * 2.6, j + 1) * .12 + N(X * 6.5, j + 2) * .055 + N(X * 17, j + 3) * .025 + N(X * 45, j + 5) * .012) * q
+    if fine: d = d + (N(X * 2.6, j + 1) * .10 + N(X * 6.5, j + 2) * .04 + N(X * 17, j + 3) * .025 + N(X * 45, j + 5) * .012) * q
     return d
-CR = [[(r.uniform(0, np.pi), r.uniform(-9, 9), r.uniform(.25, 1) * r.choice([-1, 1]), r.uniform(4, 14), r.uniform(-8, 8)) for _ in range(9)] for r in [np.random.default_rng(100 + i) for i in range(len(SH))]]
+CR = [[(r.uniform(0, np.pi), r.uniform(-9, 9), r.uniform(.25, 1) * r.choice([-1, 1]), r.uniform(9, 24), r.uniform(-5, 5)) for _ in range(5)] for r in [np.random.default_rng(100 + i) for i in range(len(SH))]]
 CLEAN = [(DIE, 2.3), (FOE, 3.2), (PET, 5.)]
 def clean(x, y): return np.max([np.exp(-(((x - c[0]) / r) ** 2 + ((y - c[1]) / r) ** 2) ** 1.5) for c, r in CLEAN], 0)
 def sheet(i, x, y, s, sm=None):
     """这张纸上 (x,y) 的高和颜色；s 离撕口多远"""
     sm = s if sm is None else sm   # 离「不带毛刺的撕口」多远：卷边、厚薄用它，毛刺才不会一条条拖进纸面
     T, tone, curl = SH[i][3:]; q = np.maximum(1, y / 26); j = i * 7.7; cl = 1 - .93 * clean(x, y)
-    z = curl * np.exp(-sm / (1.5 * q)) * (.55 + .9 * N(x * .35 / q, j)) * 1.1
+    z = curl * np.exp(-sm / (1.5 * q)) * (.75 + .5 * N(x * .2 / q, j))
     # 大起伏、折痕
-    z = z + cl * (.22 * q * N(x * .17 / q + j, y * .17 / q) + .022 * q * fbm(x * .6 / q, y * .6 / q + j, 2)); wear = 0; z = z + 2.3 * (1 + .55 * N(x / 34, j) + .3 * N(x / 11, j + 2)) * (np.maximum(y - 47, 0) / 50) ** 1.6   # 远处慢慢兜起来，接上立着的纸，不露一条直的地平线
+    z = z + cl * (.07 * q * N(x * .13 / q + j, y * .13 / q) + .003 * q * fbm(x * .6 / q, y * .6 / q + j, 2)); wear = 0; z = z + 2.3 * (1 + .22 * N(x / 40, j)) * (np.maximum(y - 47, 0) / 50) ** 1.6   # 远处慢慢兜起来，接上立着的纸，不露一条直的地平线
     c0y = SHC[i]
     for k, (a, c, am, ln, off) in enumerate(CR[i]):
-        w = N(x * .3, y * .3, k + i) * .06 + N(x * 2.3, y * 2.3, k) * .008; dd = (np.cos(a) * x + np.sin(a) * (y - c0y) / (1 + .02 * c0y)) / q - c * .7 + w; al = (-np.sin(a) * x + np.cos(a) * (y - c0y)) / q - off
-        en = np.exp(-(al / ln) ** 4); z = z + cl * en * am * q * .050 * np.exp(-np.abs(dd) / .7) ; wear = np.maximum(wear, en * abs(am) * np.exp(-np.abs(dd) / (.012 + .02 * np.clip(N(al * 1.5, dd * 0 + k, 8) + .3, 0, 1))) * cl)
+        w = N(x * 2.3, y * 2.3, k) * .004; dd = (np.cos(a) * x + np.sin(a) * (y - c0y) / (1 + .02 * c0y)) / q - c * .7 + w; al = (-np.sin(a) * x + np.cos(a) * (y - c0y)) / q - off
+        en = np.exp(-(al / ln) ** 4); z = z + cl * en * am * q * .085 * np.exp(-np.abs(dd) / .8) ; wear = np.maximum(wear, en * abs(am) * np.exp(-np.abs(dd) / (.012 + .02 * np.clip(N(al * 1.5, dd * 0 + k, 8) + .3, 0, 1))) * cl)
     # 纸浆的疙瘩、帘纹（抄纸的竹帘压出来的细横纹）、纤维
     fb = fibres(x, y); near = ss(46, 14, y); lump = fbm(x * 3.1, y * 3.1 + j, 4, 5, .62); laid = np.sin((y + x * .06 * (i % 3 - 1) + .06 * N(x * .7, y * .7)) * 2 * np.pi / .17) * ss(24, 14, y) * (.35 if i % 2 else .8)
     fuzz = fbm(x * 21, y * 21, 3, 9, .65)
-    z = z + (lump * .0008 + fuzz * .0006) + fb * .0026 + cl * .030 * q ** .8 * (.35 + .65 * ss(-.25, .35, N(x * .13, y * .13, i + 70))) * scan2(CRUM, x, y, 30, i + 1) + .0016 * scan2(PLAS, x, y, 13, i + 3)
+    z = z + (lump * .0008 + fuzz * .0006) + fb * .0026 + cl * .0045 * q ** .8 * (.35 + .65 * ss(-.25, .35, N(x * .13, y * .13, i + 70))) * scan2(CRUM, x, y, 30, i + 1) + .0007 * scan2(PLAS, x, y, 13, i + 3)
     # 撕口：上面一层皮先断，露出里面浅的一层，往外越来越薄
-    w = np.maximum(.05, .30 + .26 * N(x * 1.3, j + 3) + .12 * N(x * 3, y * 3 + j)) * (.62 + y * .024); w = w + .05 * N(x * 9, y * 9) + .035 * N(x * 28, y * 28); t = np.clip(s / w, 0, 1); core = 1 - ss(-.02, .03, s - w) if i else 0 * x
-    pr = np.where(s < w, .10 + .62 * t ** .7, 1.) if i else 1 + 0 * x
+    w = np.maximum(.05, .17 + .20 * N(x * .8, j + 3) + .10 * N(x * 2.6, y * 2.6 + j)) * (.62 + y * .024); w = w + .030 * N(x * 9, y * 9) + .016 * N(x * 28, y * 28); t = np.clip(s / w, 0, 1); core = 1 - ss(-.02, .03, s - w) if i else 0 * x
+    pr = np.where(s < w, .34 + .50 * t ** .8, 1.) if i else 1 + 0 * x
     z = z + T * pr * np.exp(-sm / (4.5 * q)) - T * .12 * np.exp(-((s - w - .03) / .05) ** 2) * 0
-    z = z + core * (.040 * fbm(x * 8, y * 8, 4, 21, .7) + .026 * fb)
+    z = z + core * (.009 * fbm(x * 14, y * 14, 3, 21, .7) + .006 * fb)
     # 颜色
-    mot = 1 + .30 * fbm(x * .35, y * .35 + j, 4, 31, .6) + .05 * lump; dark = np.array([[.052, .046, .041], [.060, .052, .044], [.082, .062, .043]][[0, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1][i]]) * tone
+    mot = 1 + .30 * fbm(x * .35, y * .35 + j, 4, 31, .6) + .05 * lump; dark = np.array([[.092, .076, .060], [.104, .086, .067], [.134, .104, .075]][[0, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1][i]]) * tone
     c = dark * mot[..., None]
     f = np.clip(fb - .30, 0, 1)[..., None] * .34 * (.25 + .75 * (N(x * 1.7, y * 1.7, 40) > -.1))[..., None]; c = c + f * np.array([.60, .47, .32]) * .55
     df = np.clip(fibres(-x + 1.3, y + .7) - .45, 0, 1)[..., None]; c = c * (1 - .7 * df)
     st = 0                                           # 水渍：里面淡一点，边上一圈深的，边不圆
     for (sx0, sy0, r0) in STAIN.get(i, []):
-        e = np.hypot((x - sx0), (y - sy0) * .8) - r0 * (1 + .30 * N(x * .5 / r0 * 2, y * .5 / r0 * 2, 50 + i) + .07 * N(x * 3, y * 3, 51)); st = st + .34 * np.exp(-(e / .05) ** 2) + .20 * np.exp(np.minimum(e, 0) / .35) * (e < 0); st = st - .07 * (e < 0)
+        e = np.hypot((x - sx0), (y - sy0) * .8) - r0 * (1 + .30 * N(x * .5 / r0 * 2, y * .5 / r0 * 2, 50 + i) + .07 * N(x * 3, y * 3, 51)); st = st + .52 * np.exp(-(e / .045) ** 2) + .20 * np.exp(np.minimum(e, 0) / .35) * (e < 0); st = st - .16 * (e < 0)
     c = c * np.clip(1 - st, .3, 1.2)[..., None] if np.ndim(st) else c
     we = np.clip(wear * (.30 + .5 * N(x * 9, y * 9, 60)) * (.6 + N(x * .9, y * .9, 61)) , 0, .45)[..., None]; c = c * (1 - we) + we * np.array([.40, .32, .23])
-    cc = np.array([.80, .70, .56]) * (1 + .16 * fbm(x * 6, y * 6, 3, 70))[..., None] * (.80 + .2 * t)[..., None]; c = c * (1 - core[..., None]) + cc * core[..., None]
+    cc = np.array([.86, .77, .62]) * (1 + .16 * fbm(x * 6, y * 6, 3, 70))[..., None] * (.90 + .1 * t)[..., None]; c = c * (1 - core[..., None]) + cc * core[..., None]
     return z, np.clip(c, .012, .85), core
 STAIN = {1: [(-3.4, 14.3, 1.7), (4.6, 11.6, 1.25)], 2: [(5.5, 21, 2.3)], 3: [(-9, 29, 3)], 4: [(12, 46, 5)]}
 SHC = [float(np.mean(edge(i, np.array([CX])))) + 3 for i in range(len(SH))]
@@ -128,9 +128,9 @@ def paper(name, ribs, rot, stand=False, rep=17., bump=.55):
     nz = nd('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = .22 * 17 / rep; L(g.outputs['Object'], nz.inputs['Vector']); rm = nd('ShaderNodeMapRange'); L(nz.outputs[0], rm.inputs[0]); rm.inputs[1].default_value = .44; rm.inputs[2].default_value = .56
     f6 = mix(rm.outputs[0], norm(tex('Paper006_4K-JPG_Roughness.jpg', rot, rep, 0.), 111.9, 10.6), norm(tex('Paper006_4K-JPG_Roughness.jpg', rot + 1.9, rep * 1.31, .37), 111.9, 10.6))
     v = mix(ribs, f6, norm(tex('Paper004_4K-JPG_Roughness.jpg', rot * .3, rep * 1.15, .2), 148.9, 8.1)) if ribs else f6
-    c6 = mix(rm.outputs[0], norm(tex('Paper006_4K-JPG_Color.jpg', rot, rep, 0.), LM, LS), norm(tex('Paper006_4K-JPG_Color.jpg', rot + 1.9, rep * 1.31, .37), LM, LS)); v2 = math_('ADD', math_('MULTIPLY', c6, .27), math_('MULTIPLY', v, .035 + .08 * ribs))
+    c6 = mix(rm.outputs[0], norm(tex('Paper006_4K-JPG_Color.jpg', rot, rep, 0.), LM, LS), norm(tex('Paper006_4K-JPG_Color.jpg', rot + 1.9, rep * 1.31, .37), LM, LS)); v2 = math_('ADD', math_('MULTIPLY', c6, .30), math_('MULTIPLY', v, .035 + .08 * ribs))
     vc = nd('ShaderNodeVertexColor', layer_name='Col'); sc_ = nd('ShaderNodeVectorMath', operation='SCALE'); L(vc.outputs[0], sc_.inputs[0]); k = math_('MAXIMUM', math_('ADD', 1., v2), .35); L(k, sc_.inputs['Scale']); L(sc_.outputs[0], b.inputs['Base Color'])
-    L(math_('SUBTRACT', .80, math_('MULTIPLY', v, .05)), b.inputs['Roughness']); bp = nd('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.inputs['Distance'].default_value = .0015 * rep / 17; L(v, bp.inputs['Height']); L(bp.outputs[0], b.inputs['Normal']); return m
+    L(math_('SUBTRACT', .80, math_('MULTIPLY', v, .05)), b.inputs['Roughness']); bp = nd('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.inputs['Distance'].default_value = .0008 * rep / 17; L(v, bp.inputs['Height']); L(bp.outputs[0], b.inputs['Normal']); return m
 def mat(name, bump=0, scale=60, sheen=.25, rough=.86, col=None, metal=0, trans=0):
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal; b.inputs['Specular IOR Level'].default_value = .28; b.inputs['Sheen Weight'].default_value = sheen; b.inputs['Sheen Roughness'].default_value = .5
     if col is None: v = t.nodes.new('ShaderNodeVertexColor'); v.layer_name = 'Col'; t.links.new(v.outputs[0], b.inputs['Base Color'])
@@ -147,10 +147,10 @@ if not GRID:
         z, C, core = sheet(i, X, D, s, s0 * .93); grid('s%d' % i, np.stack([X, D, z], -1), C, PAPER[i])
         # 撕口上翘出来的真纤维
         if i:
-            dens = min(130, 1100 / es.mean()); wid = (sx[-1] - sx[0]) / F * es.mean(); m = int(wid * dens * 7 * min(1, K * 2)); r = np.random.default_rng(200 + i); px = r.uniform(-60, W + 60, m); ed = edge(i, px); q = 1 + ed * .02; o = r.beta(1, 2.2, m) * .38 * q; rd = ed + o; rx = (px - CX) / F * rd
-            rz, _, _ = sheet(i, rx[None], rd[None], o[None] * .93, np.maximum(rd - edge(i, px, False), 0)[None] * .93); rz = rz[0]; L = np.minimum(r.exponential(.065, m) + .03, .36) * q; an = r.normal(-np.pi / 2, .95, m); bend = r.normal(0, 2.4, m); lift = r.normal(.02, .24, m)
+            dens = min(130, 1100 / es.mean()); wid = (sx[-1] - sx[0]) / F * es.mean(); m = int(wid * dens * 5 * min(1, K * 2)); r = np.random.default_rng(200 + i); px = r.uniform(-60, W + 60, m); ed = edge(i, px); q = 1 + ed * .02; o = r.beta(1, 1.6, m) * .10 * q; rd = ed + o; rx = (px - CX) / F * rd
+            rz, _, _ = sheet(i, rx[None], rd[None], o[None] * .93, np.maximum(rd - edge(i, px, False), 0)[None] * .93); rz = rz[0]; L = np.minimum(r.exponential(.018, m) + .018, .10) * q; an = r.normal(-np.pi / 2, .95, m); bend = r.normal(0, 2.4, m); lift = r.normal(.02, .24, m)
             t = np.linspace(0, 1, 6)[None]; aa = an[:, None] + bend[:, None] * t; dx = np.cumsum(np.cos(aa), 1) / 6 * L[:, None]; dyy = np.cumsum(np.sin(aa), 1) / 6 * L[:, None]; P = np.stack([rx[:, None] + dx, rd[:, None] + dyy, rz[:, None] - .004 + lift[:, None] * L[:, None] * t - .25 * L[:, None] * t ** 2], -1)
-            cu = bpy.data.hair_curves.new('f%d' % i); cu.add_curves([6] * m); cu.points.foreach_set('position', P.astype('f4').ravel()); R = (np.maximum(.0015, .30 / F * rd) * r.uniform(.6, 1.4, m))[:, None] * np.linspace(1, .45, 6)[None]; cu.points.foreach_set('radius', R.astype('f4').ravel()); cu.materials.append(FIBM); sc.collection.objects.link(bpy.data.objects.new('f%d' % i, cu))
+            cu = bpy.data.hair_curves.new('f%d' % i); cu.add_curves([6] * m); cu.points.foreach_set('position', P.astype('f4').ravel()); R = (np.maximum(.0011, .22 / F * rd) * r.uniform(.6, 1.4, m))[:, None] * np.linspace(1, .45, 6)[None]; cu.points.foreach_set('radius', R.astype('f4').ravel()); cu.materials.append(FIBM); sc.collection.objects.link(bpy.data.objects.new('f%d' % i, cu))
         # 金箔屑：真的小薄片，贴着纸，略翘
         r = np.random.default_rng(300 + i); lo, hi = float(es.min()), float(edge(min(i + 1, len(SH) - 1), sx, False).max()); m = 170 if i < 5 else 60; V, Q = [], []
         for _ in range(m):
@@ -161,15 +161,15 @@ if not GRID:
         if Q: raw('g%d' % i, np.array(V), np.array(Q), GOLD, smooth=False)
     # ---- 远处：立着的几层撕过的厚纸，一层比一层远，最后一张当天 ----
     for i, (D, yl, ym, yr, am, tone) in enumerate([(120, 246, 243, 236, 5, 1.0), (150, 232, 236, 212, 9, 1.1), (190, 206, 216, 184, 12, 1.0), (240, 190, 172, 170, 12, .9), (310, 160, 158, 136, 14, .8)]):
-        u = (sx / S - 28.8) / 390; top = (yl * (u - .5) * (u - 1) * 2 - 4 * ym * u * (u - 1) + 2 * yr * u * (u - .5)) + am * N(u * 2.6, i * 5.1) * 1.6 + 2.4 * N(u * 9, i + .4); jag = 1.6 * N(u * 26, i) + .9 * N(u * 80, i) + .5 * N(u * 210, i); n = int(330 * K + 60); v = np.linspace(0, 1, n)[:, None]; y = top + ((300 if i == 0 else 272) - top) * v; y = y + jag * np.exp(-(y - top) / 2.5); top = top + jag; sd = y - top; x = (sx - CX) / F * D + 0 * v; zz = EYE + (HOR - y * S) / F * D
-        g = D / 40; w = np.maximum(.25, [2.4, 2.0, 1.7, 1.2, 1.0][i] + 4.2 * N(u * 7, i + 9) + 1.6 * N(u * 60, i + 3)) + 1.2 * N(u * 70, y / 3); core = 1 - ss(-.3, .3, sd - w); rel = g * (.30 * fbm(x / 50, zz / 50, 2, 80 + i) + .045 * scan2(CRUM, x + i * 40., zz, 170, i + 2) + .02 * fbm(x / 4, zz / 4, 3, 85)) + np.where(sd < w, -.5 * (1 - sd / w), 0) * g * .25
-        for k in range(5): r = np.random.default_rng(400 + i * 9 + k); a = r.uniform(.2, 2.9); dd = (np.cos(a) * x + np.sin(a) * zz) / D * 5 - r.uniform(-1, 1); rel = rel - g * .5 * r.uniform(.4, 1) * np.exp(-np.abs(dd) / .16)
-        c = np.array([.066, .055, .045]) * tone * (1 + .3 * fbm(x / 20, zz / 20, 4, 90 + i))[..., None]; c = c * (1 - core[..., None]) + core[..., None] * np.array([.72, .61, .47]) * [.8, .75, .65, .5, .42][i]; lean = (zz - zz[-1:]) * .10
-        cove = (24 if i == 0 else 18) * (1 + .7 * N(x / 38, i * 3.3)) * v ** 2.6   # 底下兜过来，接到桌面
+        u = (sx / S - 28.8) / 390; top = yl * (1 - u) + yr * u + (ym - (yl + yr) / 2) * .4 * np.sin(np.clip(u, 0, 1) * np.pi) + am * N(u * 1.4, i * 5.1) * .45 + 1.6 * N(u * 7, i + .4); jag = 1.0 * N(u * 26, i) + .9 * N(u * 80, i) + .5 * N(u * 210, i); n = int(330 * K + 60); v = np.linspace(0, 1, n)[:, None]; y = top + ((300 if i == 0 else 272) - top) * v; y = y + jag * np.exp(-(y - top) / 2.5); top = top + jag; sd = y - top; x = (sx - CX) / F * D + 0 * v; zz = EYE + (HOR - y * S) / F * D
+        g = D / 40; w = np.maximum(.25, [2.4, 2.0, 1.7, 1.2, 1.0][i] + 4.2 * N(u * 7, i + 9) + 1.6 * N(u * 60, i + 3)) + 1.2 * N(u * 70, y / 3); core = 1 - ss(-.3, .3, sd - w); rel = g * (.10 * fbm(x / 50, zz / 50, 2, 80 + i) + .006 * scan2(CRUM, x + i * 40., zz, 170, i + 2) + .02 * fbm(x / 4, zz / 4, 3, 85)) + np.where(sd < w, -.5 * (1 - sd / w), 0) * g * .25
+        for k in range(5): r = np.random.default_rng(400 + i * 9 + k); a = r.uniform(.2, 2.9); dd = (np.cos(a) * x + np.sin(a) * zz) / D * 5 - r.uniform(-1, 1); rel = rel - g * .22 * r.uniform(.4, 1) * np.exp(-np.abs(dd) / .16)
+        c = np.array([.125, .100, .076]) * tone * (1 + .3 * fbm(x / 20, zz / 20, 4, 90 + i))[..., None]; c = c * (1 - core[..., None]) + core[..., None] * np.array([.72, .61, .47]) * [.95, .85, .75, .65, .55][i]; lean = (zz - zz[-1:]) * .10
+        cove = (24 if i == 0 else 18) * (1 + .25 * N(x / 38, i * 3.3)) * v ** 2.6   # 底下兜过来，接到桌面
         grid('b%d' % i, np.stack([x, D + rel + lean - cove, zz], -1), np.clip(c, .01, .8), FAR[i])
-    D = 420; xs = np.linspace(-190, 190, int(900 * K) + 80); zs = np.linspace(-20, 230, int(700 * K) + 80)[:, None]; x = xs + 0 * zs; z = zs + 0 * xs; rel = 5 * fbm(x / 95, z / 95, 2, 95) + .45 * scan2(CRUM, x, z + 60, 420, 3) + .10 * fbm(x / 9, z / 9, 4, 96, .5)
-    for k in range(9): r = np.random.default_rng(500 + k); a = r.uniform(0, np.pi); dd = (np.cos(a) * x + np.sin(a) * (z - 90)) / 60 - r.uniform(-1.6, 1.6) + .05 * N(x / 30, z / 30, k); rel = rel + 5 * r.choice([-1, 1]) * np.exp(-np.abs(dd) / .22)
-    grid('sky', np.stack([x, D - rel, z], -1), np.array([.042, .037, .032]) * (1 + .3 * fbm(x / 40, z / 40, 4, 97))[..., None], FAR[4])
+    D = 420; xs = np.linspace(-190, 190, int(900 * K) + 80); zs = np.linspace(-20, 230, int(700 * K) + 80)[:, None]; x = xs + 0 * zs; z = zs + 0 * xs; rel = 1.6 * fbm(x / 95, z / 95, 2, 95) + .05 * scan2(CRUM, x, z + 60, 420, 3) + .10 * fbm(x / 9, z / 9, 4, 96, .5)
+    for k in range(9): r = np.random.default_rng(500 + k); a = r.uniform(0, np.pi); dd = (np.cos(a) * x + np.sin(a) * (z - 90)) / 60 - r.uniform(-1.6, 1.6) + .05 * N(x / 30, z / 30, k); rel = rel + 1.6 * r.choice([-1, 1]) * np.exp(-np.abs(dd) / .22)
+    grid('sky', np.stack([x, D - rel, z], -1), np.array([.075, .062, .050]) * (1 + .3 * fbm(x / 40, z / 40, 4, 97))[..., None], FAR[4])
     r = np.random.default_rng(600); V, Q = [], []
     for _ in range(110):
         x0, z0 = r.uniform(-150, 150), r.uniform(28, 170); R = r.lognormal(-1.0, .6) * r.uniform(.4, 1.3, 8); a = np.sort(r.uniform(0, 6.283, 8)); b = len(V); tl = r.normal(0, .5, 2); V += [(x0 + R[u] * np.cos(a[u]), D - 24 + R[u] * (tl[0] * np.cos(a[u]) + tl[1] * np.sin(a[u])), z0 + R[u] * np.sin(a[u])) for u in range(8)]; Q.append([b + u for u in range(8)])
@@ -182,10 +182,10 @@ def lamp(name, kind, e, col, loc=(0, 0, 0), v=(0, 0, -1), **kw):
     for k, x in kw.items(): setattr(l, k, x)
     o = bpy.data.objects.new(name, l); o.location = loc; aim(o, v); sc.collection.objects.link(o); return o
 az, el = math.radians(AZ), math.radians(EL); dirv = (math.cos(az) * math.cos(el), -math.sin(az) * math.cos(el), -math.sin(el))   # 从左边来，az>0 略从后面
-key = lamp('key', 'SUN', float(A.get('key', 8.5)), (1, .70, .42), v=dirv, angle=math.radians(2.6)); key.lightgroup = 'main'
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.60, .72, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = float(A.get('fill', .16)); en = w.node_tree.nodes.new('ShaderNodeTexEnvironment'); en.image = bpy.data.images.load(MAT + '/studio_small_06_2k.hdr'); hs = w.node_tree.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = .18; w.node_tree.links.new(en.outputs[0], hs.inputs['Color']); w.node_tree.links.new(hs.outputs[0], w.node_tree.nodes['Background'].inputs[0]); w.lightgroup = 'main'
-fl = lamp('fill', 'AREA', float(A.get('soft', 3400)), (1, .80, .60), (-26, 34, 20), (.75, -.35, -.55), size=9); fl.lightgroup = 'main'
-bk = lamp('back', 'AREA', float(A.get('back', 42000)), (1, .66, .38), (-105, 95, 34), (.86, .5, -.02), size=30); bk.lightgroup = 'main'
+key = lamp('key', 'SUN', float(A.get('key', 5.6)), (1, .70, .42), v=dirv, angle=math.radians(5.5)); key.lightgroup = 'main'
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.60, .72, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = float(A.get('fill', .26)); en = w.node_tree.nodes.new('ShaderNodeTexEnvironment'); en.image = bpy.data.images.load(MAT + '/studio_small_06_2k.hdr'); hs = w.node_tree.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = .18; w.node_tree.links.new(en.outputs[0], hs.inputs['Color']); w.node_tree.links.new(hs.outputs[0], w.node_tree.nodes['Background'].inputs[0]); w.lightgroup = 'main'
+fl = lamp('fill', 'AREA', float(A.get('soft', 5200)), (1, .80, .60), (-26, 34, 20), (.75, -.35, -.55), size=9); fl.lightgroup = 'main'
+bk = lamp('back', 'AREA', float(A.get('back', 120000)), (1, .66, .38), (-105, 95, 34), (.86, .5, -.02), size=30); bk.lightgroup = 'main'
 # 挡板：近处和右上压暗，光只扫过中间
 BL = mat('black', 0, col=(.01, .01, .01), sheen=0)
 def board(pts):
@@ -194,7 +194,7 @@ if not GRID:
     X0 = -30; tn = math.tan(el) / math.cos(az); sh = lambda x, d: ((X0, d + (x - X0) * math.tan(az), (x - X0) * tn))
     lo = lambda d, x: sh(x, d)   # 地上 (x,d) 正好在影子边
     a, b, c, e = lo(-6, 30), lo(10.4, 9), lo(12.6, -1), lo(14.2, -9); board([(X0, -40, -2), (X0, -40, a[2]), a, b, c, (X0, e[1], .3), (X0, e[1], -2)])
-    f1, f2, f3 = lo(47, -30), lo(66, 16), lo(100, 60); board([(X0, f1[1], -2), f1, f2, f3, (X0, 600, 60), (X0, 600, -2)])
+    f1, f2, f3 = lo(58, -30), lo(84, 16), lo(135, 60); board([(X0, f1[1], -2), f1, f2, f3, (X0, 600, 60), (X0, 600, -2)])
 # ---- 替身：只留影子和反光，不露脸 ----
 def ghost(o): o.visible_camera = False
 if OBJ:
@@ -203,7 +203,7 @@ if OBJ:
     px, pd = PET; k = pd / (F / S)            # 屏上一点在宠物那儿有多长
     ball(px, pd + 1.2, 80 * k, 50 * k, 2.6, 74 * k, OR); ball(px, pd + 1.2, 145 * k, 40 * k, 2.4, 45 * k, OR)
     for q in (-1, 1): ball(px + q * 27 * k, pd + 1.1, 9 * k, 22 * k, 1.5, 9 * k, OR); ball(px + q * 88 * k, pd + .8, 72 * k, 58 * k, 1.5, 24 * k, OR, q * .62)
-    ball(DIE[0], DIE[1] + .35, 1.80, 1.85, 1.85, 1.80, DK); fo = ball(FOE[0], FOE[1] + .5, 2.25, 2.35, 2.35, 2.25, DK)
+    ball(DIE[0] - .12, DIE[1] + .75, 1.80, 1.62, 1.7, 1.78, DK); fo = ball(FOE[0], FOE[1] + .5, 2.25, 2.35, 2.35, 2.25, DK)
     gm = DK.copy(); fo.data.materials[0] = gm; b_ = gm.node_tree.nodes['Principled BSDF']; b_.inputs['Emission Color'].default_value = (1, .55, .17, 1); b_.inputs['Emission Strength'].default_value = float(A.get('glow', 2.6))   # 远骰子自己发光，光照在真的起伏上
 if GRID:
     m = bpy.data.materials.new('e'); m.use_nodes = True; t = m.node_tree; e = t.nodes.new('ShaderNodeEmission'); t.links.new(e.outputs[0], t.nodes['Material Output'].inputs[0])
