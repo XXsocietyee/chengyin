@@ -224,7 +224,6 @@ const CANVAS_HIT_CEILING = {
   [`${PLAYRUN}q-match/index.wxml`]: { n: 1, hits: [['qm__key', 'engine/model.js', 'function tap(i) {', 'sel = sel === s ? null : s']] },
   [`${PLAYRUN}q-order/index.wxml`]: { n: 2, hits: [['q-order__key', 'model.js', 'function tap(k) {', 'g.sel = s'], ['q-order__tool', 'model.js', 'function run() {', 'tool.y = ']] },
   [`${PLAYRUN}q-sorting/index.wxml`]: { n: 1, hits: [['qso__hit', 'model.js', 'function tap(i) {', 'flip(i)']] },
-  [`${PLAYRUN}q-spell/index.wxml`]: { n: 1, hits: [['qs__g', 'draw.js', 'down(x, y) {', 'G.down = true']] },
   [`${PLAYRUN}q-table/index.wxml`]: { n: 3, hits: [['qt__key', 'engine/model.js', 'function pick(i, x) {', 'g.sel = i'], ['qt__key', 'engine/model.js', 'function toggle(i) {', 'g.open = '], ['qt__cut', 'engine/model.js', 'function strike(i, on, dir) {', 'r.struck = on']] },
   [`${PLAYRUN}q-story/index.wxml`]: { n: 1, hits: [['qst__key', 'engine/model.js', 'function tap(i) {', 'auto: r']] },
 }
