@@ -61,11 +61,11 @@ Component({
     sync() { this._sync(); const x = this._more; if (x) { this._more = null; const d = this.data, or = (k) => (k in x ? x[k] : d[k]); this.setData({ f: or('f'), dice: or('dice'), vars: or('vars') }); } },   // _pre 只会放这三样
     _sync() {
       if (!this._ready) return;
-      const p = this.properties, d = p.data || {}, m = this._m, now = this._clk.now();
-      if (!this._f) this._measure();
+      const p = this.properties, d = p.data || {}, m = this._m, now = this._clk.now(), dice = !!(p.run && p.run.enabled);   // 开没开掷骰只在这里认一次，题跟着
+      if (!this._f) this._measure(dice);
       const show = p.show && !d.back;                                 // data.back：玩家按了返回，倒着收回去，外面到时间再拆
       if (this._back) { if (!show) return; this._gone(); }          // 正往回收，又点开了
-      const dice = !!(p.run && p.run.enabled), lk = [p.look, p.pal, dice].join('|'); if (lk !== this._lk) { this._lk = lk; this._pre({ dice, vars: vars(p.look, p.pal, dice) }); }   // 开没开掷骰只在这里认一次，题跟着
+      const lk = [p.look, p.pal, dice].join('|'); if (lk !== this._lk) { this._lk = lk; this._pre({ dice, vars: vars(p.look, p.pal, dice) }); }
       const ph = m.view().ph, x = Object.assign({}, d, { look: p.look, reduced: p.reduced, run: p.run });
       this._home = d.home || null;
       if (!show) { this._doneKey = ''; if (ph === 'closed' || ph === 'fly') return; if (ph !== 'done') { this._leave(); return; } m.close(now); } else if (ph === 'closed' || ph === 'done') {
@@ -90,11 +90,11 @@ Component({
     onDead() { if (this._m.view().open) this.fireAct('fallback'); },
     // 开题前要给的，和第一屏并成一次 setData；这一次没有第一屏就自己发
     _pre(x) { this._more = Object.assign(this._more || {}, x); },
-    _measure() {
+    _measure(dice) {
       const w = cachedWindowInfo() || {}; let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (_) { menu = null; }
       const W = w.windowWidth || 375, H = w.windowHeight || 667, safe = w.safeArea && w.screenHeight ? Math.max(0, w.screenHeight - w.safeArea.bottom) : 0;
-      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, Object.assign(resolveMenuChrome(w, menu), menu && menu.height > 0 ? { mid: menu.top + menu.height / 2 + (this.properties.run && this.properties.run.enabled ? L.ROW : 0) } : null)); this._qh = 0;
+      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, Object.assign(resolveMenuChrome(w, menu), menu && menu.height > 0 ? { mid: menu.top + menu.height / 2 + (dice ? L.ROW : 0) } : null)); this._qh = 0;
       this._pre({ f: this._f });
     },
 

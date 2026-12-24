@@ -129,7 +129,7 @@
           <image wx:if="{{item.fx && (item.image || item.art)}}" class="pb-row__art" src="{{item.image || item.art}}" mode="aspectFit" data-i="{{index}}" binderror="onPendingArtError" aria-hidden="true" />
           <text wx:else class="pb-tile" aria-hidden="true">{{item.name ? item.name[0] : '礼'}}</text>
           <view class="pb-row__c"><text class="pb-row__b">{{item.name || '待领奖励'}}</text><text class="pb-row__s">{{item.fx ? item.fx : '×' + item.quantity + (item.slots !== undefined ? ' · 占 ' + item.slots + ' 格' : '')}}</text></view>
-          <view class="pb-btn {{!item.canClaim || busy ? 'is-busy' : ''}}" style="{{inkA}}" data-operation="RECEIVE" data-id="{{item.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{!item.canClaim || busy}}" aria-label="把{{item.name || '待领奖励'}}装进背包" hover-class="pb-press" hover-stay-time="80">装进背包</view>
+          <view wx:if="{{inkA}}" class="pb-btn {{!item.canClaim || busy ? 'is-busy' : ''}}" style="{{inkA}}" data-operation="RECEIVE" data-id="{{item.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{!item.canClaim || busy}}" aria-label="把{{item.name || '待领奖励'}}装进背包" hover-class="pb-press" hover-stay-time="80">装进背包</view><view wx:else class="pb-btn {{!item.canClaim || busy ? 'is-busy' : ''}}" data-operation="RECEIVE" data-id="{{item.id}}" bindtap="onAction" aria-role="button" aria-disabled="{{!item.canClaim || busy}}" aria-label="把{{item.name || '待领奖励'}}装进背包" hover-class="pb-press" hover-stay-time="80">装进背包</view>
         </view>
       </block>
       <view class="pb-empty{{_sky ? ' k--sky' : ''}}" wx:if="{{counts.empty}}"><text class="pb-empty__b">背包还是空的</text><text class="pb-empty__s">一次答对的站会送你一件东西：吃的能回体力，护身符涨幸运。</text></view>
