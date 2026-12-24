@@ -160,7 +160,7 @@ function playWin(o) {
   /* 先后和原型一样。骰子那一层的 z 是 0 左右：光、格子在它下面，尘和光晕在它上面 */
   layer(-11, () => { uniforms(); if (U.solid > .004) show('sky', K.M.quad); }, () => { const now = clock.now(), dt = clamp((now - lt) / 1000, 0, .05); lt = now; if (!dead) update(dt); });
   layer(-3, () => { if (U.dim > .004 || U.ka > .004 || U.kb > .004 || U.lit > .004) show('ground', K.M.quad); });
-  layer(-1, () => { if (U.op > .004) show('step', cells); });
+  layer(-1, () => { if (U.op > .004) show('step', cells, null, crown ? { cA: goldA, cF: goldF } : null); });   // 掷出 20：这一串也是金的
   layer(-.4, () => {   // 只画它那一块，别的地方不费劲
     if (!(U.petBox[3] > 1 && (U.dim > .004 || U.onp > .004 || U.k1 > .01 || U.k2 > .01))) return; const b = U.petBox, r = b[3] * 1.1, kx = 1 / U.res[0], ky = 1 / U.res[1];
     gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor((b[0] - r) * kx), Math.floor((view.H - b[1] - b[3] * .45) * ky), Math.ceil(r * 2 * kx), Math.ceil(b[3] * 2.2 * ky)); show('pet', K.M.quad); gl.disable(gl.SCISSOR_TEST);

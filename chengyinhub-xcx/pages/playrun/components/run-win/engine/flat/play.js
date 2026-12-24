@@ -25,6 +25,7 @@ function playWin(o) {
   const { scene, die, rival, pet } = o, clock = o.clock || scene.clock, quiet = o.reduced != null ? !!o.reduced : !!scene.reduced; { const was = LIVE.get(scene); if (was) was.free(); }
   const { s, who, kit } = take(o), L = layout(o, s, quiet), { A, B, P, plan, way } = L, k = s.k, gnd = groundOf(o.look, o.pal), org = o.org || [0, 0], pc = of255(MASK.TINT[who] || MASK.TINT.peng);
   const map = field({ k, low: of255(gnd.low), sky: s.sky, lamp: of255(gnd.lit), pool: gnd.pool, flr: s.flr, gain: L.gain, org }), pen = { n: 0 }, t0 = o.at == null ? clock.now() : Math.min(o.at, clock.now()); let dead = false, bye = null, odd = false, lines = plan.lucky || k === 3 ? cracks(k, A, org, scene.view) : null;   // 光图平常隔一帧算一次，铺开那一段每帧都算
+  const twenty = plan.tier === 'crit';   // 掷出 20：那一串格子也是金的
   /* 宠物和它那颗被叫去做什么，在路上记一份：轮廓要跟着换 */
   const shape = { n: 'idle', f: 0, flip: 1, lit: 1, t: t0 }; let sq = 0, sqv = 0, ln = 0, lnv = 0, lt = t0;
   const spy = (who, more) => (who ? Object.assign(Object.create(who), more) : who), pass = (who, m, a) => (typeof who[m] === 'function' ? who[m](...a) : undefined), see = (n, f, q) => { Object.assign(shape, { n, f, flip: q && q.flip ? -1 : 1, lit: q && q.lit ? -1 : 1, t: clock.now() }); };
@@ -57,13 +58,13 @@ function playWin(o) {
     }
     /* 放开以后亮着的格子一直留着：连成一笔填，先压一圈深边 */
     if (u.op > .004 && (u.wane || plan.ok && clock.now() - t0 >= plan.tFree)) {
-      const all = way.cells.filter((c, i) => (u.bk ? i < plan.need : u.head - i > .5)).map(c => size(v, c, way.cells.indexOf(c) >= plan.need, 0)); [[1.3, u.cF.map(x => x * .16), .55], [.96, u.cA, 1]].forEach(([z, c, al]) => {
+      const all = way.cells.filter((c, i) => (u.bk ? i < plan.need : u.head - i > .5)).map(c => size(v, c, way.cells.indexOf(c) >= plan.need, 0)); [[1.3, (twenty ? s.gold[1] : u.cF).map(x => x * .16), .55], [.96, twenty ? s.gold[0] : u.cA, 1]].forEach(([z, c, al]) => {
         g.beginPath(); all.forEach(([x, y, w, h]) => { const a = w / 1.35 * .6 * z, b = h / 1.35 * .6 * z; g.save(); g.translate(x, y); g.scale(a, b); if (k === 3) g.rect(-1, -1, 2, 2); else { g.moveTo(1, 0); g.arc(0, 0, 1, 0, 7); } g.restore(); });
         g.fillStyle = 'rgb(' + c.map(x => Math.round(x * 255)).join() + ')'; g.globalAlpha = Math.min(1, u.op) * al; g.fill(); pen.n++; });
     } else if (u.op > .004) way.cells.forEach((c, i) => {
       const past = i >= plan.need, lit = Math.max(clamp(u.head - i, 0, 1), past || !u.bk ? 0 : clamp(i + 1 - (plan.need - u.bk), 0, 1)), miss = !past && i + .5 >= u.tot && u.ember > 0, hot = Math.max(i <= u.head ? Math.exp(-(Math.max(u.head - i - 1, 0) ** 2) * .12) : 0, u.bk > 0 ? Math.exp(-(Math.max(i - (plan.need - u.bk), 0) ** 2) * .08) : 0);
       const [x, y, w, h] = size(v, c, past, miss ? u.ember : 0), put = (img, al) => stick(g, img, x - w, y - h, w * 2, h * 2, al * u.op);
-      if (lit > .5) put(kit.cell(hot > .5 ? 'hot' : 'on', u.gold), lit * Math.min(1, .62 + .38 * u.bright)); else if (past) return; else if (miss && u.ember > .5) put(kit.cell('miss'), quiet ? 1 : .88 + .12 * Math.sin(u.sec * 3 + i)); else put(kit.cell('off'), 1);
+      if (lit > .5) put(kit.cell(hot > .5 ? 'hot' : 'on', u.gold || twenty), lit * Math.min(1, .62 + .38 * u.bright)); else if (past) return; else if (miss && u.ember > .5) put(kit.cell('miss'), quiet ? 1 : .88 + .12 * Math.sin(u.sec * 3 + i)); else put(kit.cell('off'), 1);
     });
     g.restore();
   }
