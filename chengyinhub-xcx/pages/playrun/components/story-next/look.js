@@ -18,7 +18,7 @@ function tint(look, pal) {
   if (look === 'survival') return { card: '#363b3c', nk: '#eceeed', nh: '#ff8a3d', no: '#150c04', ink: c.ink, bg: c.bg, acc2: c.acc2 };
   return { card: c.card, nk: c.ink, nh: c.ink, no: c.bg, ink: c.ink, bg: c.bg, acc2: c.acc2 };
 }
-const vars = (t) => `--nk:${t.nk};--nh:${t.nh};--no:${t.no};--me:${fade(t.nk, 0.12)};--lab:${t.ink};--labg:${t.bg};--nc-card:${t.card}`;
+const vars = (t) => `--nk:${t.nk};--nh:${t.nh};--no:${t.no};--me:${fade(t.nk, 0.12)};--lab:${t.ink};--labg:${t.bg};--nc-card:${t.card};--nc-rim:${t.acc2}`;
 
 /* ---------- 轮廓：圆的罗盘和方的卡是同一条线，k 从 0 到 1 ---------- */
 const lerp = (a, b, k) => a + (b - a) * k;

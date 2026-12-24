@@ -12,13 +12,13 @@ function goal(g) {
   if (g.mode === 'end' && g.seat) return { l: g.seat.x, r: g.seat.x + g.w, t: g.seat.y, b: g.seat.y + g.h };
   return { l: g.x, r: g.x + D0, t: g.y, b: g.y + D0 };
 }
-/** 此刻的样子。z = { w, h, ds, pad, rad, two, thin }：卡多大、盘多大、圆角、是不是两行、是不是透的（透的两层不能叠着） */
+/** 此刻的样子。两张图都是四块拼的，拉到一半会对不上，中间那一段换成整块的底色（mid）。z = { w, h, ds, pad, rad, two, thin }：卡多大、盘多大、圆角、是不是两行、是不是透的（透的两层不能叠着） */
 function lay(l, t, r, b, z) {
   'worklet';
   const cl = (v) => { 'worklet'; return v < 0 ? 0 : v > 1 ? 1 : v; };
   const w = Math.max(36.8, r - l), h = Math.max(36.8, b - t), kh = cl((h - 46) / Math.max(1, z.h - 46)), kw = cl((w - 46) / Math.max(1, z.w - 46)), k = Math.min(1, kw * 1.15);
   const kd = Math.min(kh, cl(kw * 4)), s = 46 / z.ds + (1 - 46 / z.ds) * kd, a1 = cl((k - 0.42) / 0.4), a2 = cl((k - (z.two ? 0.62 : 0.8)) / 0.2);
-  return { l, t, w, h, k, rad: 23 + (z.rad - 23) * k, full: cl((k - 0.1) / 0.4), disc: z.thin ? 1 - cl((k - 0.1) / 0.4) : 1 - cl((k - 0.5) / 0.2), dx: z.pad * kd, dy: (h - z.ds * s) / 2, ds: s, a1, tx: (1 - a1) * -14, a2, ax: z.two ? 0 : Math.min(0, w - z.w), as: 0.9 + 0.1 * a2 };
+  return { l, t, w, h, k, rad: 23 + (z.rad - 23) * k, full: cl((k - 0.7) / 0.25), mid: Math.min(cl(k / 0.14), 1 - (z.thin ? cl((k - 0.7) / 0.25) : cl((k - 0.95) / 0.05))), disc: z.thin ? 1 - cl(k / 0.14) : 1 - cl((k - 0.14) / 0.1), dx: z.pad * kd, dy: (h - z.ds * s) / 2, ds: s, a1, tx: (1 - a1) * -14, a2, ax: z.two ? 0 : Math.min(0, w - z.w), as: 0.9 + 0.1 * a2 };
 }
 /** 针走近的那一边转 */
 function near(from, to) { let b = to; while (b - from > 180) b -= 360; while (b - from < -180) b += 360; return b; }
@@ -28,11 +28,12 @@ const css = {
   rad: (v) => { 'worklet'; return { borderRadius: v.rad.toFixed(2) + 'px' }; },
   full: (v) => { 'worklet'; return { opacity: v.full }; },
   disc: (v) => { 'worklet'; return { opacity: v.disc }; },
+  mid: (v) => { 'worklet'; return { opacity: v.mid, borderRadius: v.rad.toFixed(2) + 'px' }; },
   words: (v) => { 'worklet'; return { opacity: v.a1, transform: 'translateX(' + v.tx.toFixed(1) + 'px)' }; },
   acts: (v) => { 'worklet'; return { opacity: v.a2, transform: 'translateX(' + v.ax.toFixed(1) + 'px) scale(' + v.as.toFixed(3) + ')' }; },
   dial: (v) => { 'worklet'; return { transform: 'translate(' + v.dx.toFixed(2) + 'px,' + v.dy.toFixed(2) + 'px) scale(' + v.ds.toFixed(4) + ')' }; },
 };
-const PARTS = [['.nc', 'box'], ['.nc__clip', 'rad'], ['.nc__glass', 'rad'], ['.nc__sh', 'rad'], ['.nc__art', 'full'], ['.nc__disc', 'disc'], ['.nc__t', 'words'], ['.nc__a', 'acts'], ['.nc__dial', 'dial']];
+const PARTS = [['.nc', 'box'], ['.nc__clip', 'rad'], ['.nc__glass', 'rad'], ['.nc__sh', 'rad'], ['.nc__art', 'full'], ['.nc__disc', 'disc'], ['.nc__mid', 'mid'], ['.nc__t', 'words'], ['.nc__a', 'acts'], ['.nc__dial', 'dial']];
 
 /** Skyline：四条边、针、大小放共享变量，弹簧在渲染层走 */
 function sky(c) {
