@@ -1,9 +1,9 @@
 /* 跟它说一句别的。纯逻辑，不碰 wx：发一句、最多等三秒、没说成就换成现成的台词。
-   createChat({ after(毫秒, fn) → 取消, send(号, {text, pet, stop, v}), think(), done({lines, ai?, do?}), ctx() })
+   createChat({ after(毫秒, fn) → 取消, send(号, {text, pet, stop, v}), think(), done({lines, ai?, do?}), ctx(), wide?() })
      ask({text, pet, stop}) → 收下了没有；heard(号, 回话)；drop() 不要了，回来也不说；busy 在等
    回话是后端那一格：{ok:true, line, ai:true} 或 {ok:false, why}。玩家的字只在 send 里过一下手，不留。 */
-const W = require('./lines.js');
-const MAX = 60, SLOW = 3000, LEAST = 450 /* 「…」至少露这么久，同点着问的那排 */, WIDE = 26 /* 气泡里两行大字放得下几个字 */;
+const W = require('./lines.js'), { len } = require('../run-pet/bubble.js');
+const MAX = 60, SLOW = 3000, TAG = 'AI 生成', LEAST = 450 /* 「…」至少露这么久，同点着问的那排 */, WIDE = 26 /* 一个气泡放得下几个字 */;
 const said = id => W.answer(id, {}).lines, only = id => said(id)[0], bare = t => t.replace(/[\s，。！？、…,.!?~～]/g, '');
 
 /* 没说成时说哪一句，全是现成的。next(哪一组, 几句) 给这回轮到第几句 */
@@ -21,11 +21,11 @@ function miss(why, text, c, next) {
   const k = GROUP[why] || 'again', a = MISS[k](); return { lines: a[next(k) % a.length], do: {} };
 }
 
-/* 两行放不下的，按句子拆开一句一句说；一句就太长的，从逗号断 */
-function cut(line) {
-  const out = []; let s = '';
-  (line.length > WIDE ? line.match(/[^。！？!?…]+[。！？!?…]*|[。！？!?…]+/g) || [line] : [line]).forEach(q => { const long = q.length > WIDE && q.lastIndexOf('，', WIDE - 1); if (long > 0) out.push(q.slice(0, long + 1), q.slice(long + 1)); else out.push(q); });
-  return out.map(q => q.trim()).reduce((a, q) => { if (s && (s + q).length <= WIDE) { s += q; a[a.length - 1] = s; } else if (q) { s = q; a.push(q); } return a; }, []);
+/* 气泡放不下的，一句一句说：先按句子拆，再按逗号，再不行对半断；数字不拆开。wide 是一个气泡放得下几个字 */
+const once = (a, wide) => a.reduce((o, q) => { const z = o.length - 1; if (z >= 0 && len(o[z] + q) <= wide) o[z] += q; else o.push(q); return o; }, []);
+function cut(line, wide = WIDE) {
+  if (len(line) <= wide) return [line]; for (const re of [/[^。！？!?…]*[。！？!?…]+|[^。！？!?…]+$/g, /[^，、；,;]*[，、；,;]+|[^，、；,;]+$/g]) { const a = line.match(re); if (a && a.length > 1) return once([].concat(...a.map(q => cut(q, wide))), wide); }
+  const c = Array.from(line); let n = Math.ceil(c.length / 2); while (n < c.length - 1 && /[\w.]/.test(c[n]) && /[\w.]/.test(c[n - 1])) n++; if (n >= c.length - 1 && c.length < 3) return [line]; return cut(c.slice(0, n).join(''), wide).concat(cut(c.slice(n).join(''), wide));
 }
 
 /* 玩家打的：去掉头尾空格、换行；空的不算，最多 60 */
@@ -35,7 +35,7 @@ const fits = t => !!t && t.length <= MAX;
 function createChat(o) {
   let n = 0, now = null; const turn = {}, next = k => (turn[k] = turn[k] == null ? 0 : turn[k] + 1);
   const end = (j, r) => { if (now !== j || j.r) return; j.r = r; j.slow(); if (j.ripe) tell(j); };
-  const tell = j => { now = null; o.done(j.r); };
+  const tell = j => { now = null; o.done(Object.assign({}, j.r, { lines: [].concat(...j.r.lines.map(l => cut(l, o.wide && o.wide()))) })); };
   const fail = (j, why) => end(j, miss(why, j.text, o.ctx(), next));
   return {
     ask({ text, pet, stop }) {
@@ -46,7 +46,7 @@ function createChat(o) {
     },
     heard(id, res) {
       const j = now; if (!j || j.id !== id) return; const line = res && res.ok === true && res.ai === true && typeof res.line === 'string' ? clean(res.line) : '';
-      if (line) end(j, { lines: cut(line), ai: true, do: {} }); else fail(j, res && res.why || 'error');
+      if (line) end(j, { lines: [line], ai: true, do: {} }); else fail(j, res && res.why || 'error');
     },
     drop() { const j = now; now = null; if (j) { j.slow(); j.least(); } },
     get busy() { return !!now; }
@@ -58,4 +58,4 @@ function stand(v, top, bar) {
   const feet = bar - 10, high = v.tall * 1.3, k = (feet - v.hor) / (v.foot - v.hor), room = (feet - top - 64) / high, near = Math.round(Math.max(.35, Math.min(.99, k, room)) * 1000) / 1000;
   return { near, sink: Math.max(0, Math.ceil(v.hor + (v.foot - v.hor) * near - feet)) };
 }
-module.exports = { MAX, SLOW, LEAST, createChat, stand, miss, cut, clean, fits };
+module.exports = { MAX, SLOW, LEAST, TAG, createChat, stand, miss, cut, clean, fits };

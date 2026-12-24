@@ -29,7 +29,7 @@
     <view wx:if="{{face === 'arrive' || fin}}" class="rm__btn is-ink is-go" hover-class="rm-press" hover-stay-time="80" bindtap="close" aria-role="button">回到故事</view>
   </view>
 
-  <view wx:if="{{typing}}" class="rm__away" catchtap="chatFold" catchtouchmove="noop" aria-role="button" aria-label="收起输入框"/>
+  <view wx:if="{{typing}}" class="rm__away" hover-class="is-press" hover-stay-time="80" catchtap="chatFold" catchtouchmove="noop" aria-role="button" aria-label="收起输入框"/>
   <view wx:if="{{typing}}" class="rm__type" style="transform:translateY(-{{lift}}px)">
     <input class="rm__in" value="{{typed}}" maxlength="{{most}}" focus="{{true}}" adjust-position="{{false}}" hold-keyboard="{{true}}" confirm-type="send" confirm-hold="{{true}}" bindinput="chatInput" bindconfirm="chatSend" bindkeyboardheightchange="chatKeys" aria-label="跟{{name || '它'}}说"/>
     <view class="rm__send {{full ? '' : 'is-wait'}}" hover-class="{{full ? 'rm-press' : 'none'}}" hover-stay-time="80" catchtap="chatSend" aria-role="button" aria-disabled="{{!full}}">发送</view>

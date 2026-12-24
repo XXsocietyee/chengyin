@@ -1,7 +1,7 @@
 /* 「说点别的」：node test/ai.test.js。先走纯逻辑（每一种结果、每一种离开），再把真组件和真总控装进假的小程序从头走。
    回话全是假的：没有接后端，也没有真的 AI。 */
 const assert = require('assert'), path = require('path');
-const XCX = path.resolve(__dirname, '../../../../..'), { createEnv } = require(path.join(XCX, 'tests/playrun/pet/lib/host.js')), { createChat, stand, miss, cut, SLOW, LEAST } = require('../ai.js'), W = require('../lines.js'), { speakAs } = require('../../run-pet/pets.js'), space = require('../../run-pet/space.js');
+const XCX = path.resolve(__dirname, '../../../../..'), { createEnv } = require(path.join(XCX, 'tests/playrun/pet/lib/host.js')), { createChat, stand, miss, cut, SLOW, LEAST } = require('../ai.js'), W = require('../lines.js'), { speakAs } = require('../../run-pet/pets.js'), space = require('../../run-pet/space.js'), { len } = require('../../run-pet/bubble.js');
 const PETS = ['peng', 'douya', 'gudu', 'mashu', 'mian'], KNOWN = new Set(W.all()), LINE = '你走慢点，我好等你。', OK = { ok: true, line: LINE, ai: true, left: 29 }, WHY = ['off', 'limit', 'unsafe', 'slow', 'topic', 'error'];
 const list = []; const it = (n, f) => list.push([n, f]);
 
@@ -29,7 +29,10 @@ it('丢掉以后什么都不剩，还能再说', () => { const d = desk(); ask(d
 it('心里难受的，不管哪种没说成都不拿玩笑接；打的就是那排里的一句，照那一句答', () => {
   for (const why of WHY) assert.deepStrictEqual(miss(why, '我真的不想活了', {}, () => 0).lines, W.answer('sad', {}).lines); assert.deepStrictEqual(miss('slow', '你是谁', { m: 60 }, () => 0).lines, W.answer('who', {}).lines); assert.deepStrictEqual(miss('topic', '还有多远', { m: 60 }, () => 0).lines, ['还有 60 米，我闻到了。']);
 });
-it('长的拆开说，一个字不少', () => { for (const t of [LINE, '今天的风好大呀，我的帽子差点就飞走了。你也把外套扣好，我们慢慢走不着急。', '字'.repeat(40), '好！', '……']) { const c = cut(t); assert.strictEqual(c.join(''), t); assert(c.length <= 3 && c.every(Boolean), c); } assert.strictEqual(cut(LINE).length, 1); });
+it('长的拆开说，一个字不少', () => { for (const t of [LINE, '今天的风好大呀，我的帽子差点就飞走了。你也把外套扣好，我们慢慢走不着急。', '字'.repeat(40), '好！', '……']) { const c = cut(t); assert.strictEqual(c.join(''), t); assert(c.length <= 3 && c.every(Boolean), c); const s = cut(t, 8); assert.strictEqual(s.join(''), t); assert(s.every(q => q && len(q) <= 8), s); } assert.strictEqual(cut(LINE).length, 1); assert(cut('给信得过的人打个电话，或者拨 12356，有人会听你说。', 8).some(q => q.includes('12356')), '号码拆开了'); });
+it('放得下：六种屏、五只、路上和到站，说到哪一句都没有省略号', async () => {
+  for (const [w, h] of [[320, 568], [360, 640], [375, 667], [360, 780], [390, 844], [430, 932]]) for (const pet of PETS) for (const far of [0, 1]) { const x = open({ pet, size: { w, h }, leg: far ? {} : { m: 0, arrived: true } }), t = '今天风好大，我的毛都吹乱了。你走慢点，我好等你，咱们一块儿走吧。'; await x.go(4600); x.say('好大的风'); await x.go(600); let all = '', last = ''; const p = x.self.selectComponent('#pet'); x.heard({ ok: true, ai: true, line: t }); for (let i = 0; i < 200 && all.length < t.length; i++) { const now = p.data.lines.map(q => q.t).join(''); if (now && now !== last && now !== '…') { assert.strictEqual(now, p.data.line, [w, h, pet, far].join()); all += now; } last = now; await x.go(100); } assert.strictEqual(all, t, [w, h, pet, far].join()); clean(x); }
+});
 it('键盘上面站得下：五种屏，脚在输入框上面，头和气泡在顶上那排下面', () => {
   for (const [w, h, top, kb] of [[320, 568, 66, 253], [375, 667, 66, 260], [390, 844, 93, 336], [430, 932, 105, 346], [360, 640, 66, 270]]) for (const m of ['free', 'arrive']) { const v = space.view(m, w, h), bar = h - kb - 52, p = stand(v, top + 44, bar), q = space.toScreen(v, { x: 0, near: p.near }), feet = q.y - p.sink; assert(feet <= bar - 9, [w, h, m, feet, bar].join()); assert(feet - q.tall - 58 >= top + 40, [w, h, m, 'head', feet - q.tall].join()); assert(q.tall >= 40, [w, h, q.tall].join()); }
 });
