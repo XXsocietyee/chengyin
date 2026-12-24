@@ -139,7 +139,7 @@ test('挂钩只占已有行:index.js / index.wxml 行数不变的单行挂钩,�
   assert.ok(js.indexOf("const xmasPlay = require('./utils/xmas-play.js');") > 0)
   assert.ok(js.indexOf('...xmasPlay.methods(),') > 0)
   assert.ok(js.indexOf('else this._xmasFinale(isShopDay);') > 0, 'z54 Q111c:纪念卡撤掉后圣诞寻树直接在 openFinish 里接管')
-  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
+  const wxml = require('../lib/play-wxml').playWxml()
   assert.ok(wxml.indexOf('<xmas-finale wx:if="{{showFinish && xmasFinale.show}}"') > 0)
   const json = JSON.parse(fs.readFileSync(path.join(XCX, 'pages/play/index.json'), 'utf8'))
   assert.equal(json.usingComponents['xmas-finale'], '/pages/playkit/components/xmas-finale/index')
@@ -187,7 +187,7 @@ test('站卡:节点字段拼出原型 xnx(标签分类、机位、徽章编号);
   const s = memStore()
   XP.collect([{ nodeId: 1, name: '恒隆广场 · 树', done: true }, { nodeId: info.choice, name: '选择', done: true }, { nodeId: 2, name: '沿途的一棵圣诞树', done: true }], info, s)
   assert.deepEqual(Object.keys(s.m[XP.COL_KEY]), ['sh:恒隆广场'])
-  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
+  const wxml = require('../lib/play-wxml').playWxml()
   assert.ok(wxml.indexOf('<xmas-stop wx:if="{{wfxKind === \'xmas\' && xmasStops[item.nodeId]}}" stop="{{xmasStops[item.nodeId]}}" />') > 0)
 })
 
@@ -224,7 +224,7 @@ test('走完的站卡带坐下来听的提示;更多里有圣诞主题自己的�
   const s = memStore({ [XP.COL_KEY]: { ['hk:' + picker.city('hk').trees[0].n]: 1, 'sh:外滩源': 1 } })
   assert.deepEqual(XP.toolsModel([{ nodeId: 1, name: 'A · x', done: true }, { nodeId: 2, name: '利东街 · 8米星光礼物树' }], info, s), { hasNext: true, next: '利东街', city: '香港', book: '1 / 14' })
   assert.equal(XP.toolsModel([{ nodeId: 1, name: 'A', done: true }], info, s).next, '都走完了')
-  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
+  const wxml = require('../lib/play-wxml').playWxml()
   for (const h of ['xmasPause', 'xmasNextTree', 'xmasBook']) {
     assert.match(wxml, new RegExp('wx:if="\\{\\{wfxKind === \'xmas\' && xmasTools[^"]*\\}\\}" bindtap="' + h + '"'))
     assert.equal(typeof XP.methods()[h], 'function')
