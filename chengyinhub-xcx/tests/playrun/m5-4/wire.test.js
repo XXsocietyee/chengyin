@@ -24,7 +24,7 @@ let live;
 swap('pages/playrun/components/q-image/engine/run.js', {
   open(o) {
     let t = 0;
-    const m = createModel({ n: o.options.length, look: o.look, W: o.W, H: o.H, y0: 34, y1: o.H - 22, reduced: o.reduced, seed: 0, say: o.say, kick() {}, answer: o.answer, feel: o.feel, busy: o.busy, step: o.step, settle: (d) => o.settle(d.ok ? Object.assign({ image: Promise.resolve('tmp/a.png') }, d) : d) });
+    const m = createModel({ n: o.options.length, look: o.look, W: o.W, H: o.H, y0: 34, y1: o.H - 22, up: o.up, peak: o.peak, reduced: o.reduced, seed: 0, say: o.say, kick() {}, answer: o.answer, feel: o.feel, busy: o.busy, step: o.step, settle: (d) => o.settle(d.ok ? Object.assign({ image: Promise.resolve('tmp/a.png') }, d) : d) });
     live = { m, run(s) { for (let i = 0; i < s * 30; i += 1) { t += 1 / 30; m.step(1 / 30, t); } } };
     Promise.resolve().then(() => { const ar = o.options.map(() => 0.75); m.place(ar); m.ready(ar); o.loaded({ R: m.home() }); });
     return { m, kick() {}, free() {} };
@@ -41,7 +41,7 @@ async function boot(props) {
   c.triggerEvent = (n, d) => out.push([n, d]);
   c.fireFeel = (name) => out.push(['feel', { name }]);
   c.setData = (d, f) => { Object.assign(c.data, d); if (f) f(); };
-  c.put = (d) => { Object.assign(c.data, d); if ('receipt' in d) def.observers.receipt.call(c, d.receipt); if ('phase' in d) def.observers.phase.call(c, d.phase); def.observers['show, look, pal, reduced, area, data.**'].call(c); };
+  c.put = (d) => { Object.assign(c.data, d); if ('receipt' in d) def.observers.receipt.call(c, d.receipt); if ('phase' in d) def.observers.phase.call(c, d.phase); def.observers['show, look, pal, dice, reduced, area, data.**'].call(c); };
   Object.assign(c.data, props);
   def.lifetimes.created.call(c);
   def.lifetimes.attached.call(c);
@@ -56,7 +56,7 @@ async function boot(props) {
   return c;
 }
 const kit0 = { type: 'qa', mode: 'pick', title: '哪一件？', options: ['a', 'b', 'c', 'd'].map((id) => ({ id, t: '', img: `/${id}.jpg`, alt: `第 ${id}` })) };
-const area = { w: 390, h: 844, top: 208, bottom: 800, dpr: 3 };
+const area = { w: 390, h: 844, top: 208, bottom: 800, peak: 112, dpr: 3 };
 const props = (kit) => ({ show: true, look: 'paper', pal: 'default', reduced: false, area, data: C.question(kit, 'paper'), receipt: C.receipt(kit, C.question(kit, 'paper')), phase: 'play' });
 const A = {
   '圈错、再圈对：事件和内容': async () => {
@@ -76,7 +76,7 @@ const A = {
     live.run(3.5);
     await tick();
     const s = c.of('settle')[1];
-    assert.ok(s.image === 'tmp/a.png' && s.at.w > 100 && s.at.y >= area.top - 26 && s.at.y + s.at.h <= area.bottom, JSON.stringify(s));
+    assert.ok(s.image === 'tmp/a.png' && s.at.w > 100 && Math.abs(s.at.y + 12 - area.peak) < 1 && s.at.y + s.at.h <= area.bottom, JSON.stringify(s));
     assert.ok(c.of('feel').length > 3 && c.of('busy').length >= 4 && c.of('step').length > 0);
     // 关掉再开：直接是完成的样子
     c.put({ show: false });

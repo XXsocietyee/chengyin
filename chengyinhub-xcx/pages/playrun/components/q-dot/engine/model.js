@@ -2,11 +2,12 @@
 // ph：in 圆长出来 | play 能动 | judge 松手，转回去、开始胀 | wait 胀着等回执 | bad 瘪下去 | hit 胀破 | good 收成一个句号 | done
 const { mix, clamp, spring, ease } = require('../../q-kit/u.js');
 const { LX, LW, fit, opt, big, hang } = require('./type.js');
+const { many } = require('./many.js');
 
 const PI = Math.PI;
 const END = PI / 2;                  // 最底下
 const CX = 195;
-const FROM = 0.816;                  // 外壳的进场走了这么多秒才轮到这里，接着原型的同一秒往下长
+const FROM = 1.02;                  // 外壳的进场走了这么多秒才轮到这里，接着原型的同一秒往下长
 const IN = 2.05;
 // 剩几个圆：[离圆心多远, 圆多大, 字最大多大]
 const RING = [0, [96, 128, 54], [104, 100, 48], [118, 97, 44], [132, 88, 40], [138, 77, 34], [134, 63, 28]];
@@ -30,7 +31,7 @@ function Dot(o) {
   let verdict = null;
   let tick = 0;
   let early = false;
-  let turnNo = 0;                    // 示范轮着来，不老指着同一个
+  let lead = IN - FROM;               // 外壳从题装上就开始数示范，原型从圆长好才数：没碰过之前，每次晚这么多
 
   const live = () => g.o.filter((q) => !q.dead);
   const t = () => g.now - g.pt;
@@ -50,7 +51,7 @@ function Dot(o) {
     g.rot.x = g.rot.v = 0;
     g.RH = v[0];
     g.r = v[1];
-    g.C = g.H - 10 - v[0] - v[1];
+    g.C = g.H - 10 - (o.foot || 0) - v[0] - v[1];
     a.forEach((q, i) => { q.a0 = END + st * (i + 0.5); q.n = i; q.f = opt(S, q.t, g.r * 1.46, g.r * 1.2, v[2], 9.5); m = Math.min(m, q.f.z); });
     m = Math.round(m * 1.35);
     a.forEach((q) => { if (q.f.z > m) q.f = opt(S, q.t, g.r * 1.46, g.r * 1.2, m, 9.5); });
@@ -110,15 +111,17 @@ function Dot(o) {
         if (Math.abs(dy) < D) x = o1[0] + (x < o1[0] ? -1 : 1) * Math.max(Math.abs(x - o1[0]), Math.sqrt(D * D - dy * dy));
       }
     }
-    return [x, y, r];
+    return g.many ? g.many.pos(q, [x, y, r]) : [x, y, r];
   }
 
   // ---- 手 ----
   const angle = (p) => Math.atan2(p[1] - g.C, p[0] - CX);
   const open = () => g.ph === 'in' || g.ph === 'play';
   function down(p) {
+    if (g.many) return g.many.down(p);
     g.show = null;
     early = false;
+    lead = 0;
     if (!open() || g.held) return false;
     const q = live().find((x) => { const c = pos(x); return Math.hypot(c[0] - p[0], c[1] - p[1]) < c[2] + 4; });
     if (!q) return false;
@@ -139,6 +142,7 @@ function Dot(o) {
   }
   // 从哪一边绕下来都行
   function move(p) {
+    if (g.many) { g.many.move(p); return; }
     if (!g.held) return;
     const a = angle(p);
     g.w += turn(a - g.pa);
@@ -156,6 +160,7 @@ function Dot(o) {
     tick = k;
   }
   function up(cancel) {
+    if (g.many) { g.many.up(cancel); return; }
     const q = g.held;
     if (!q) return;
     g.held = null;
@@ -178,10 +183,12 @@ function Dot(o) {
   }
   // 不拖的人：点一下它自己转到最底下，再点一下就是松手
   function tap(i) {
+    if (g.many) { g.many.tap(i); return; }
     const q = g.o[i];
     if (!q || q.dead || g.held || !open()) return;
     g.show = null;
     early = false;
+    lead = 0;
     if (g.ph === 'in') set('play');
     g.moving = true;
     if (g.arm === q) { g.rot.x = need(q); submit(q); return; }
@@ -190,18 +197,27 @@ function Dot(o) {
     emit('feel', 'touch');
     if (o.reduced) { g.rot.x = need(q); g.rot.v = 0; }
   }
-  // 示范：挑一个圆拨到最底下，碰到那颗句号，再放回去。不作答
+  // 读屏：每个选项一个按钮，按一下就选
+  function choose(i) {
+    if (g.many) { g.many.tap(i); return; }
+    const q = g.o[i];
+    if (!q || q.dead || g.held || !open()) return;
+    if (g.arm !== q) tap(i);
+    if (g.arm === q) tap(i);
+  }
+  // 示范：第一个圆往底下晃一截，底下那颗句号跟着鼓一下。数照网页 play.js 的 tz、7-dot.js 的 step 和 stop。不作答
   function demo() {
+    if (g.many) return g.many.demoGo();
     if (g.ph === 'in') { early = true; return true; }      // 圆还没长好，长好了马上演
     if (g.ph !== 'play' || g.held || g.arm || g.show || o.reduced) return false;
-    const a = live();
-    g.show = { q: a[turnNo++ % a.length], t: 0 };
+    g.show = { q: live()[0], t: -lead / 1.8 };
     g.moving = true;
     return true;
   }
 
   // ---- 回执 ----
   function receipt(r, phase) {
+    if (g.many) { g.many.receipt(r, phase); return; }
     if (!r) return;
     const news = r.seq > g.seq;
     const lost = r.fail > g.fail;
@@ -215,6 +231,7 @@ function Dot(o) {
   function judged(r, ok) {
     const q = (!sent && g.o.find((x) => x.id === r.pick)) || g.pk || g.arm || g.o.find((x) => x.id === r.pick) || (ok ? live()[0] : null);
     sent = false;
+    lead = 0;
     g.held = g.arm = g.show = null;
     g.lost = false;
     if (!q || q.dead) { emit('settle', { seq: g.seq }); return; }
@@ -260,28 +277,24 @@ function Dot(o) {
     g.sh *= Math.exp(-dt * 9);
     g.fl *= Math.exp(-dt * 5);
     const T = t();
-    g.o.forEach((q) => { const on = g.held === q || (g.show && g.show.q === q && g.show.on); spring(q.s, on ? ((g.held ? g.at : g.show.at) ? 1.1 : 1.05) : 1, 300 * S.k, 15 * S.c, dt); });
+    g.o.forEach((q) => { spring(q.s, g.held === q ? (g.at ? 1.1 : 1.05) : 1, 300 * S.k, 15 * S.c, dt); });
     spring(g.hs, 1, 210, 11, dt);
     spring(g.ht, 0, 170, 9, dt);
     if (g.ph === 'in' && T > IN - FROM) set('play');
     if (g.ph === 'play') {
-      if (early) { early = false; demo(); }
+      if (early) { early = false; if (demo()) g.show.t = 0; }
       if (g.pk) { g.pk.sw *= Math.exp(-dt * 9); if (g.pk.sw < 0.01) { g.pk.sw = 0; g.pk = null; } }
       let to = g.arm ? need(g.arm) : 0;
       if (g.show) {
         const w = g.show;
-        const n = need(w.q);
-        const u = clamp((w.t - 0.25) / (0.55 + Math.abs(n) * 0.28));
-        w.t += dt;
-        w.on = u > 0 || w.t > 0.1;
-        w.at = u >= 1;
-        to = n * ease.io(u);
-        w.end = w.end || (u >= 1 ? w.t + 0.45 : 0);
-        if (w.end && w.t > w.end) { g.show = null; to = 0; }
+        w.t += dt / 1.8;
+        to = w.t < 0 ? 0 : Math.sin(clamp(w.t * 1.1) * Math.PI) * 0.42 * (need(w.q) < 0 ? -1 : 1);
+        if (w.t >= 1) { g.show = null; to = 0; }
       }
       if (g.held) g.rot.x += (g.to - g.rot.x) * (1 - Math.exp(-dt * 26));
-      else if (g.show) { g.rot.x = to; g.rot.v = 0; } else spring(g.rot, to, 70 * S.k, 13 * S.c, dt);
+      else spring(g.rot, to, 70 * S.k, 13 * S.c, dt);
     }
+    if (g.many) g.many.step(dt);
     if (g.ph === 'judge' || g.ph === 'wait') {
       let u = g.tt ? clamp(T / g.tt) : 1;
       if (S.mat === 'survival') u = Math.floor(u * 7 + 0.3) / 7;
@@ -314,7 +327,7 @@ function Dot(o) {
     stepping = false;
     if (next) { const p = next; next = ''; set(p); if (p === 'done') emit('settle', { seq: g.seq, at: { x: 0, y: g.py - 6, w: 390, h: g.ch + 12 } }); }
     const calm = (s, to) => Math.abs(s.v) < 0.02 && Math.abs(s.x - to) < 0.002;
-    g.moving = !(g.ph === 'done' || (g.ph === 'play' && !early && !g.held && !g.arm && !g.show && !g.pk && g.now >= g.full && calm(g.rot, 0) && calm(g.hs, 1) && calm(g.ht, 0) && g.o.every((q) => calm(q.s, 1))));
+    g.moving = !(g.ph === 'done' || (g.ph === 'play' && !early && !g.held && !(g.many && g.many.busy) && !g.arm && !g.show && !g.pk && g.now >= g.full && calm(g.rot, 0) && calm(g.hs, 1) && calm(g.ht, 0) && g.o.every((q) => calm(q.s, 1))));
     if (!g.moving && g.ph === 'play') { g.rot.x = g.rot.v = g.ht.x = 0; g.hs.x = 1; g.o.forEach((q) => { q.s.x = 1; }); }
     return g.moving;
   }
@@ -349,6 +362,7 @@ function Dot(o) {
     tail(g.pk.t);
   }
 
+  if (o.data.multi) g.many = many(g, o, { set, jolt, poster, swap, arrange, run, emit, find: (p) => live().find((x) => { const c = pos(x); return Math.hypot(c[0] - p[0], c[1] - p[1]) < c[2] + 4; }) });
   // 重进：错过的那一个已经退场；已经答对的直接是收尾的样子
   const r0 = o.receipt;
   if (r0) {
@@ -356,7 +370,7 @@ function Dot(o) {
     g.fail = r0.fail;
     const q = g.o.find((x) => x.id === r0.pick);
     if (r0.all) {
-      g.pk = q || g.o[0];
+      g.pk = g.many ? g.many.final(r0.picks) : q || g.o[0];
       ring(1);
       g.lay = lay('');
       poster();
@@ -367,16 +381,23 @@ function Dot(o) {
       g.now = 0;
     } else if (r0.seq > 0 && q && g.o.length > 1) { q.dead = true; q.p0 = [CX, g.H, 0, 10]; }
   }
+  // 没做完就回过故事：坏过的不再出来，点亮过的还亮着
+  const k0 = o.keep;
+  if (k0 && !(r0 && r0.all)) {
+    const L = g.o.filter((q) => k0.bad.indexOf(q.id) >= 0);
+    if (L.length < g.o.length) L.forEach((q) => { q.dead = true; q.p0 = [CX, g.H, 0, 10]; });
+    if (g.many) g.o.forEach((q) => { if (!q.dead && k0.on.indexOf(q.id) >= 0) { q.on = true; q.lit = 1; } });
+  }
   if (!g.lay) { g.lay = arrange(''); emit('tone', 0); if (o.reduced) { g.ph = 'play'; g.lt = -9; } }
 
-  return Object.assign(g, { live, t, need, pos, down, move, up, tap, demo, receipt, step, skip, update, poster, expo, busy: () => sent });
+  return Object.assign(g, { live, t, need, pos, down, move, up, tap, choose, demo, receipt, step, skip, update, poster, expo, busy: () => sent });
 }
 
-// 进场时故事的字往哪几个圆里掉，给外壳的 gait({ holes }) 用：n 个选项、屏幕宽高 → [[x, y]]
+// 进场时故事的字往哪几个圆里掉，给外壳的 gait({ holes }) 用：n 个选项、屏幕宽高 → [[x, y, 半径]]
 function holes(n, w, h) {
   const k = w / 390;
   const [far, r] = RING[Math.min(6, n)];
-  return Array.from({ length: Math.min(6, n) }, (_, i) => { const a = END + ((2 * PI) / Math.min(6, n)) * (i + 0.5); return [w / 2 + Math.cos(a) * far * k, h - (10 + far + r) * k + Math.sin(a) * far * k]; });
+  return Array.from({ length: Math.min(6, n) }, (_, i) => { const a = END + ((2 * PI) / Math.min(6, n)) * (i + 0.5); return [w / 2 + Math.cos(a) * far * k, h - (10 + far + r) * k + Math.sin(a) * far * k, r * k]; });
 }
 
 module.exports = { Dot, holes, CX, FROM, END, expo, seg, out, back };

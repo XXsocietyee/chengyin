@@ -3,6 +3,7 @@ const K = require('./_kit.js'), R = [[27, .55], [14.5, -.5], [36, -.35], [19, .6
 const closest = c => K.clamp(K.C.distY(c, c.h - 80), 12, 46);   // 手指最近能拖到哪；小屏上影子不能比这更近
 function next(s) { const r = R[(s.i + s.lv) % 4]; s.gd = Math.max(r[0], closest(s.cam)); s.gx = r[1] * Math.max(0, s.cam.wide(s.gd) / 2 - 2.6); s.inn = 0; s.st = 'go'; s.idle = 0; }
 module.exports = K.define('fit', {
+  pu: 4.6,
   init(s) { Object.assign(s, { i: 0, to: null }); K.place(s, 44, 2.5, 1); s.pet.d = 17; s.pet.x = 0; next(s); },
   on: { next(s) { if (s.i >= N) K.end(s, true); else next(s); } },
   input(s, ev) {

@@ -28,13 +28,14 @@ function createEngine(o) {
   const emit = (name, detail) => {
     if (dead) return;
     if (name === 'kick') kick();
+    else if (name === 'layer') view.layer(m.G);
     else if (name === 'final') {
       clock.after(0, () => {
         if (on.settle) on.settle(Object.assign({ seq: detail.seq, final: true }, view.keep(m.G)));
       });
     } else if (on[name]) on[name](detail);
   };
-  m = createModel({ data: o.data, area: o.area, look: view.tones.look, face: view.tones.face, measure, reduced: o.reduced, receipt: o.receipt, now: clock.now, emit });
+  m = createModel({ data: o.data, area: o.area, look: view.tones.look, face: view.tones.face, measure, reduced: o.reduced, receipt: o.receipt, kept: o.kept, now: clock.now, emit });
   kick();
   return {
     canvas: o.canvas,
