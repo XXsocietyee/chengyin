@@ -13,7 +13,7 @@ const TURN = (() => {
     let on = false, tick = 0, last = 0, dirty = 1, ptr = null, hid = null, wait = null, fade = null, focus = [];
     /* 页上一点（x 从正中算，离中缝多远，离纸多高，这张纸转了几度）→ 屏幕 */
     const scr = p => { const q = P.go(p, F.s); return [q[0] + F.open[0] + sw / 2, q[1] + F.open[1] + sh / 2]; };
-    const bend = q => { const k = Math.min(1.15, 2 * Math.min(q.m, TOP - q.m) * RAD); return cl(q.b, -k, k); };
+    const bend = q => { if (o.stiff) return 0; const k = Math.min(1.15, 2 * Math.min(q.m, TOP - q.m) * RAD); return cl(q.b, -k, k); };
     const edge = (q, v, x = 0) => { const b = bend(q), k = b / H * (1 + q.w * x / (W / 2)), t = q.m * RAD - b / 2, a = t + k * v; return Math.abs(k) < 1e-6 ? [x, Math.cos(t) * v, Math.sin(t) * v] : [x, (Math.sin(a) - Math.sin(t)) / k, (Math.cos(t) - Math.cos(a)) / k]; };
     const yOf = (q, m, v, x) => { const s = q.m; q.m = m; const y = scr(edge(q, v, x))[1]; q.m = s; return y; };
     /* 手指在 y：这张纸该翻到几度，捏着的那一点才正好在手指底下。快落平时纸比手指先到头，剩下的一小段慢慢压平 */
@@ -93,7 +93,7 @@ const TURN = (() => {
   /* 现在是两个跨页；第三个（徽章、结局）写好了先收着，业主看过再接：改成 3 就出来 */
   const PAGES = 2; let dbg = null;   // dbg：截图和录像用
   /* 接到书上：把第一页的照片、贴纸和第二页的东西登记成点得开的 */
-  function attach(o) { const {W, H, T, B, X, LX, rm, things, thing, name} = o, more = [], pages = X.more && X.more.last ? PAGES : 2, S0 = B.cards.map((q, ci) => q.print || q.pet ? {s: 0, up: 1, ci, x: q.x - W / 2, y: -q.y, w: q.pw || q.w, h: q.ph || q.h, rz: q.r / RAD, z: q.print ? 0 : 2, ...PEEL.card(T, q, B, name)} : null).filter(Boolean); let H_ = null, nm = -1;
+  function attach(o) { const {W, H, T, B, X, LX, rm, things, thing, name} = o, more = [], pages = X.more && X.more.last ? PAGES : 2, S0 = [...(B.pics || []), ...B.cards].map((q, ci) => q.print || q.pet ? {s: 0, up: 1, ci, x: q.x - W / 2, y: -q.y, w: q.pw || q.w, h: q.ph || q.h, rz: q.r / RAD, z: q.print ? 0 : 2, ...PEEL.card(T, q, B, name)} : null).filter(Boolean); let H_ = null, nm = -1;
     const t = dbg = make({...o, pages, items: () => [...things, ...more], hits: () => { if (nm !== more.length) { nm = more.length; H_ = [...S0, ...[...things, ...more].filter(q => q.it).map(q => ({s: q.s, up: q.up, ...q.hit, src: q, ...q.it}))]; } return H_; }});
     if (pages > 2) (LX && LX.last || PEEL.last)(T, {w: W, h: H, rm, ink: B.ink}).then(L => { if (!X.dead) { L.forEach(q => more.push(thing(q, 2))); t.on && t.mark(); } }).catch(e => console.error('turn last', e)); return t; }
   return {PAGES, make, attach, get dbg() { return dbg; }};

@@ -255,6 +255,6 @@ gl_FragColor=vec4(C,1.);}`.replace(/LFT/g, LIFT.toFixed(3));
     rests.add(o); B.tick(.001); raf = requestAnimationFrame(f); return o;
   }
   /* 单独一颗，不在场子里：护照里揭起来看的那颗。材质、刻法、颜色和玩家那颗一样；q 把第 n 面转到正对着人 */
-  const solo = n => { const T3 = THREE, B = body({T3, V: (x, y, z) => new T3.Vector3(x, y, z), G: {t: 0, sh: 0}, still: () => true, yaw: () => 0, ct: [0, 0]}, 17, n), f = NUMF[+n] || NUMF[20]; B.light(true, true); B.tick(.5); return {B, q: new T3.Quaternion(...qi(frm(f)))}; };
+  const solo = n => { const T3 = THREE, B = body({T3, V: (x, y, z) => new T3.Vector3(x, y, z), G: {t: 0, sh: 0}, still: () => true, yaw: () => 0, ct: [0, 0]}, 17, n), f = NUMF[+n] || NUMF[20]; B.light(true, true); B.want('dimN', .25, 30); B.U.dk.value = Math.max(B.U.dk.value, .95); /* 拿在手里看，别的面也要亮 */ B.tick(.5); return {B, q: new T3.Quaternion(...qi(frm(f)))}; };
   return {make, rest, solo, _: {rollBody, capPose, sim, seek, judge, launch, field, pose, facing, rng, PLAN, NUMF, FC, INR, RAD, BUF, qm, qv}};
 })();
