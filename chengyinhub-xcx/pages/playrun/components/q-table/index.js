@@ -152,7 +152,7 @@ Component({
     busy(on) { if (this.held !== on) { this.held = on; if (this.on) this.triggerEvent('busy', { on }); } },
 
     can() { return this.m && (this.data.phase === 'play' || this.data.phase === 'off'); },
-    onDown(e) { const t = e.changedTouches[0]; if (this.can() && this.m.down(t.identifier, t.clientX, t.clientY)) this.busy(true); this.kick(); },
+    onDown(e) { const t = e.changedTouches[0]; const took = this.can() && !!this.m.down(t.identifier, t.clientX, t.clientY); if (took) this.busy(true); this.kick(); return took; },
     onMove(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.move(t.identifier, t.clientX, t.clientY)); this.kick(); } },
     onUp(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.up(t.identifier)); if (!e.touches.length) this.busy(false); this.kick(); } },
     onCancel() { if (this.m) { this.m.cancel(); this.busy(false); this.kick(); } },

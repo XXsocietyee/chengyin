@@ -3,12 +3,14 @@
 // 跟 q-shell/contract.js 一起取，到了就混进故事页。_quizNow = { key, kit, type, nodeId, stop, at, hints, sent, up, done, tail, more }
 const { current: petNow } = require('../../../utils/pet-choice.js')
 const { createStepCheck } = require('../core/step-check.js')
+const { edges, pad } = require('./page-edges.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
 const CALM = 4, LOOKS_MAX = 40   // 新铺的那一行进场时从 .95 放大到 1：连着四次量到一样才算站稳，最多量两秒
 const AIM = 520, AIM_DICE = 652   // 这一站最后一行的底停在哪（按 844 高算）。开着掷骰的照网页真停下的地方：正文到这一站就完了，滚到底是 652
 const OPEN_MS = 60        // 开着掷骰的，决定开题到量字之间等的，网页 run.js go()
+const LEAD_MS = 250, LEADS = 24, LEAD_CALM = 3   // 往下带：每隔这么久量一次，最多几次；连着几次都露全了就收手
 const DOT = 12                // 行首小记号的宽，网页 echo.css .ec-m
 const FOLD_MS = 900           // 外壳没说收完，最多等这么久
 const STEPS = ['match', 'classify', 'sort', 'hangman']   // 服务器一步一判的四种
@@ -155,8 +157,15 @@ function methods({ passed, lookOf, mineMap, req }) {
     if (q.stop) { if (this._diceStage) this._diceStage.tell('question-update', p); if (p.kit) this._diceStopped(); return }
     this.setData(Object.keys(p).reduce((a, k) => { a['quiz.data.' + k] = p[k]; return a }, {}))
   },
-  /** 交题没交出去：页面只在 playKit.kit 上加了次数，也要让外壳知道 */
-  _quizFail() { const k = (this.data.playKit || {}).kit; if (this._quizNow && k && k.type === this._quizNow.type) this._quizSync({ kit: k }) },
+  /** 交题没交出去：页面只在 playKit.kit 上加了次数，也要让外壳知道。
+   same：断网根本没发，或者 advanced-game 手里还是原来那一份（同一个编号，服务器只算一次），外壳才自己再发一回；别的认不准，等玩家点。
+   true = 开着掷骰，外壳自己给「再交一次」，页面不再弹那句话 */
+  _quizFail(why) {
+    const q = this._quizNow, k = (this.data.playKit || {}).kit, g = this._advancedGameComponent && this._advancedGameComponent()
+    if (!q || !k || k.type !== q.type) return false
+    this._quizSync({ kit: k, same: why === 'OFFLINE' || g && g.data.originalRetryable ? k.failureSeq : null })
+    return !!this.data.dice.on && !q.done
+  },
 
   /* ---------- 外壳说的 ---------- */
   _quizHear(type, p) {
@@ -192,7 +201,8 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizFolded(q) { if (this._quizNow !== q || !q.fold || q.folded) return; q.folded = true; this.closePlayKit() },
   _quizDone(q, p) {
     q.done = true
-    this._quizFly = Date.now() + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）
+    const landed = Date.now()
+    this._quizFly = landed + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）
     clearTimeout(this._quizW)
     const now = this.data.playKit || {}
     if (passed(q.kit)) {
@@ -204,6 +214,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     clearTimeout(this._quizF)
     this._quizF = setTimeout(() => {
       if (this._quizNow === q && q.more && this._quizOn()) { this._quizDrop(); this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain() } else if (!this.data.quiz.show && this.data.quiz.data && (!this._quizNow || this._quizNow === q)) this.setData({ 'quiz.data': null })
+      if (!q.more && passed(q.kit) && this.data.dice.on) { this._quizLed = { id: q.nodeId, at: landed }; this._quizLead() }
     }, FLY_MS)
     if (q.more) return
     const go = () => { if (now.readyForBase) { this._quizRest(); this.continueStoryGame() } else this._quizBack(false) }   // 没过又不能往下走：现有的终局和重试接着办
@@ -292,7 +303,59 @@ function methods({ passed, lookOf, mineMap, req }) {
       if (!box || !box.node || !r || this._quizNow || Math.abs(box.scrollTop - l.scroll) > 2 || Math.abs(r.top - l.top) <= 1) return
       box.node.scrollTo({ top: Math.round(box.scrollTop + r.top - l.top), animated: false })
     })
+    this._quizLead()
     return true
+  },
+
+  /* ---------- 落稳以后：正文自己往下带，接下来该点的那一样整个露出来 ---------- */
+  /** 接下来该点的是哪一样：{ sel, in: 装它的组件 }，roll 是跟着滚动升上来的那两样，整段露出来才到位。都没有是 null */
+  _quizAhead() {
+    const d = this.data, x = d.dice, L = d.chapterParas || [], from = L.findIndex((p) => p.kind === 'stopdone' && str(p.nodeId) === this._quizLed.id), last = L[L.length - 1]
+    if (from < 0 || !d.chapterFull) return null
+    if (x.mid && x.mid.at >= from && x.mid.d.state !== 'done') return { in: ['#diceMid'], sel: '.sd' }
+    if (x.side && x.side.at >= from && x.side.d.state !== 'done') return { in: ['#diceSide'], sel: '.sd__go' }
+    if (last.nodeId != null && ['game', 'kit', 'journeyCheck'].indexOf(last.kind) >= 0) return { sel: '#chapter-game-' + last.nodeId }
+    if (last.kind === 'choice' && !last.done) return { sel: '#chapter-block-' + last.i }
+    if (x.way) return x.way.stop ? { in: ['#diceWay', '.sd__stop'], sel: '.st' } : { in: ['#diceWay'], sel: '.sd__way', roll: true }
+    return x.end ? { in: ['#diceEnd'], sel: '.sd-end__run', roll: true } : { sel: '#diceNext' }
+  },
+  /** 量滚动区、那一样、宠物和它的话、听读。cb(滚动区, 那一样, [底下挡着的…]) */
+  _quizAheadAt(to, cb) {
+    const kid = (list) => list.reduce((c, s) => c && c.selectComponent && c.selectComponent(s), this)
+    const ask = (c, sels) => new Promise((ok) => {
+      if (!c || !c.createSelectorQuery) { ok([]); return }
+      setTimeout(() => ok([]), 200)      // Skyline 里不在屏上的行不回话
+      const q = c.createSelectorQuery(); sels.forEach((s) => q.select(s).boundingClientRect()); q.exec((r) => ok(r || []))
+    })
+    const box = new Promise((ok) => this._quizRects([], ok)), pet = this._diceStage && this._diceStage.selectComponent && this._diceStage.selectComponent('#pet')
+    Promise.all([box, ask(kid(to.in || []), [to.sel]), ask(pet, ['.rp__hit', '.rp__fold', '.rp__say']), ask(this.selectComponent('#walkPill'), ['.wp__solid'])]).then(([b, r, p, w]) => cb(b, r[0], p.concat(w)))
+  },
+  /** 只往下，不往上。手指碰过、又开了一题、离开故事都收手；整章又铺一遍的接着量 */
+  _quizLead() {
+    const led = this._quizLed, turn = led && (led.turn = (led.turn || 0) + 1)
+    if (!led || Date.now() < this._quizFly) return
+    let looks = 0, calm = 0
+    const off = () => {
+      const d = this.data, k = d.playKit || {}
+      return this._playDisposed || this._quizLed !== led || led.turn !== turn || !d.dice.on || !d.chapterFull || d.dice.scene !== 'story' && d.dice.scene !== 'quiz' || k.quiz === 'wait' || !!this._quizNow && !this._quizNow.done || !this._dice || this._dice.touched() > led.at
+    }
+    const look = () => {
+      const to = !off() && this._quizAhead()
+      if (!to || looks++ >= LEADS) return
+      const again = () => { clearTimeout(this._quizE); this._quizE = setTimeout(look, LEAD_MS) }
+      this._quizAheadAt(to, (box, r, low) => {
+        if (off()) return
+        const node = box && box.node
+        if (!node || typeof node.scrollTo !== 'function' || !(box.height > 0)) { again(); return }
+        const H = box.height, go = (top) => { led.went = top; calm = 0; node.scrollTo({ top, animated: !this.data.reducedMotion }) }
+        if (!r || !(r.height > 0)) { if (looks > 2 && looks % 2 && box.scrollTop + H < box.scrollHeight - 1) go(Math.round(box.scrollTop + H / 2)); again(); return }   // 还在很下面，量不到：先往下走半屏
+        const floor = to.roll ? H + r.height * 0.015 : H - Math.max(pad(edges({ page: { top: 0, height: H }, bottoms: low })), pad(this.data.dice.edge || { bottom: 0 }))   // 升上来的那两样停在差一点到底：到了底会自己翻章
+        const top = Math.round(box.scrollTop + r.bottom - (box.top || 0) - floor)
+        if (top > box.scrollTop + 1 && Math.abs(top - (led.went || 0)) > 1) go(top); else calm += 1
+        if (calm < LEAD_CALM) again()
+      })
+    }
+    look()
   },
   /** 铺正文时，这一站先算做完 */
   _quizNodes(nodes) {

@@ -83,10 +83,12 @@ Component({
     find(e) { return toList(e.changedTouches).find((t) => t.identifier === this.finger); },
     onDown(e) {
       const t = e.changedTouches[0];
-      if (!this.scene || (this.finger != null && e.touches && e.touches.length > 1)) return;
+      if (!this.scene || (this.finger != null && e.touches && e.touches.length > 1)) return false;
       if (this.finger != null) this.onCancel();   // 上一下没收到松手
       this.scene.g.show = null;
-      if (this.scene.down(this.at(t))) this.finger = t.identifier;
+      const took = !!this.scene.down(this.at(t));
+      if (took) this.finger = t.identifier;
+      return took;
     },
     onMove(e) { const t = this.scene && this.find(e); if (t) this.scene.move(this.at(t)); },
     onUp(e) { if (this.scene && this.find(e)) { this.finger = null; this.scene.up(); } },

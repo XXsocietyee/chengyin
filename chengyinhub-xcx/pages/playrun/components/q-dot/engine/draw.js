@@ -131,7 +131,7 @@ function head(g, c, G, N, l, k, up, words) {
 function stop(g, c, N, k) {
   if (g.many) return;                        // 多选不拨，底下是外壳的按钮
   const w = g.show;
-  const near = g.held ? 10 : g.arm ? 10 + Math.sin(g.now * 5) * 4 : w ? Math.sin(w.t * Math.PI) * 9 : 0;
+  const near = g.held ? 10 : g.arm ? 12 : w ? Math.sin(w.t * Math.PI) * 9 : 0;
   disc(c, g.S, N, CX, g.H + 8, (30 + near) * k);
 }
 
@@ -146,7 +146,6 @@ function spread(g, c, words) {
   sheet(c, S, G, g);
   c.save();
   c.translate(LX, my - pr * 12);
-  c.rotate(g.ht.x * 0.06);
   c.scale(1, g.hs.x * (1 - pr * 0.1));
   c.translate(-LX, -my);
   if (e < 0.14 && g.ol) head(g, c, G, N, g.ol, 1 - clamp(e / 0.14), 1, words);
@@ -175,6 +174,15 @@ function spread(g, c, words) {
       c.strokeStyle = N.b === A.b ? N.f : G.f;
       c.lineWidth = 3.4;
       arc(c, p[0], p[1], p[2] + 1.5 * q.lit, 'stroke');
+      c.restore();
+    }
+    if (g.breath && (q === g.pk || q.on)) {      // 等久了：选中的慢慢暗下去再亮回来，不挪位置
+      c.save();
+      c.globalAlpha *= 0.2 * g.breath;
+      c.fillStyle = G.b;
+      c.beginPath();
+      path(c, S.mat, p[0], p[1], p[2], S.mat === 'survival' && q.sw > 0 ? 6 + q.sw * 16 : 0);
+      c.fill();
       c.restore();
     }
     const hollow = g.lost && q === g.arm;     // 没交上：空心，等人再松一次手
@@ -233,9 +241,6 @@ function entry(g, c) {
   if (t > 1.6) stop(g, c, N, back(seg(t, 1.6, 1.95)));
 }
 
-// 抖用的，跟时间走，重放出来一样。-0.5～0.5
-const rand = (t) => { const v = Math.sin(t * 9127.1) * 43758.5; return v - Math.floor(v) - 0.5; };
-
 // 每帧一次。S.D 是「宽 390」里的一格等于多少实际像素；top 是画布左上角在整屏的哪一行（导出成品图用）
 function draw(g, c, words, top) {
   const y0 = top || 0;
@@ -243,10 +248,7 @@ function draw(g, c, words, top) {
   c.setTransform(S.D, 0, 0, S.D, 0, -y0 * S.D);
   c.globalAlpha = 1;
   c.clearRect(0, 0, 390, g.H + 1);
-  if (top == null) {
-    if (g.sh > 0.3) c.translate(rand(g.now) * g.sh * 1.6, rand(g.now + 0.5) * g.sh);
-    if (g.fl > 0.06 && Math.sin(g.now * 80) > 0.2) c.globalAlpha = 0.35;
-  }
+  if (top == null && g.fl > 0.06 && Math.sin(g.now * 80) > 0.2) c.globalAlpha = 0.35;
   if (g.ph === 'done' || g.ph === 'good') outro(g, c, g.ph === 'done' ? 9 : g.t());
   else if (g.ph === 'in') entry(g, c);
   else {
@@ -266,7 +268,7 @@ function draw(g, c, words, top) {
     }
   }
   // 成品图不做旧，和原型一样
-  if (top == null) worn(c, S, { w: 390, h: g.H, frame: Math.floor(g.now * 15), clear: [[-9, -9, 420, g.H + 40]], k: g.ph === 'in' ? seg(g.t() + FROM, 0.25, 0.95) : 1 });
+  if (top == null) worn(c, S, { w: 390, h: g.H, clear: [[-9, -9, 420, g.H + 40]], k: g.ph === 'in' ? seg(g.t() + FROM, 0.25, 0.95) : 1 });
 }
 
 // 停下来的时候，画布上每一行字在哪：页面照着摆普通文字，屏幕多清楚字就多清楚

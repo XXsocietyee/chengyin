@@ -2,11 +2,13 @@
 // 手和状态。手感、节奏、数值照搬原型 kinds/choice/kind.js；对错只听外面给的回执。
 // 往下推，上面的一句句压扁；往上推，下面的压扁；往回拉就展开。压到只剩一句再松手，重量落在它身上。
 const { layout } = require('./type.js');
+const { land, breath, demos } = require('../../q-kit/still.js');
 
 const FLAT = 11;        // 压扁以后剩多高
 const EDGE = 16;        // 两头的废层多高
 const MOST = 6;
-const SPRING = { paper: [110, 17], cyber: [620, 30] };
+const SPRING = { paper: [110, 20], cyber: [620, 47] };
+const FALL = [676, 52];   // 松手压到底：一次到位，不回弹
 const WIN_SEC = { paper: 1.35, cyber: 1.0 };
 const WIN_MORE = 0.45;  // 亮透以后再停这么久才收
 const HOLD_SEC = 0.62;  // 顶着重量至少这么久才揭晓
@@ -36,7 +38,7 @@ function createModel(o) {
     mid: plan.rows.every((q) => q.lines.length < 3 && q.w < 220 && q.lines[0].big),   // 都是短词：居中
     a: { t: 0, x: still ? 0 : n * 0.5, v: 0, n: 0 },    // 上面压掉几句：t 要去的，x 现在的
     b: { t: 0, x: still ? 0 : n * 0.5, v: 0, n: 0 },    // 下面压掉几句
-    intro: !still, shown: still ? 1 : 0, glow: 0, dust: 0, spill: 0, stretch: 1, press: 0,
+    intro: !still, shown: still ? 1 : 0, breath: 0, glow: 0, dust: 0, spill: 0, stretch: 1, press: 0,
     state: '', sel: null, over: false,
   };
   let y = o.top + EDGE + (avail - plan.sum - grow) * 0.55;
@@ -54,6 +56,7 @@ function createModel(o) {
   let verdict = null;
   let now = 0;
   let wantDemo = false;
+  const shows = demos();
 
   const height = (q) => (FLAT + (q.H - FLAT) * (1 - q.s)) * q.k;
   const busy = () => g.over || !!g.state;
@@ -112,6 +115,7 @@ function createModel(o) {
     if (g.intro) { g.intro = false; g.shown = 1; g.a.x = 0; g.b.x = 0; g.a.v = 0; g.b.v = 0; }
     nudge = null;
     wantDemo = false;
+    shows.touch();
     g.a.n = 0;
     g.b.n = 0;
     place();
@@ -183,7 +187,7 @@ function createModel(o) {
   function spring(j, dt) {
     const to = j.t + j.n;
     if (still) { j.x = to; j.v = 0; return false; }
-    const [k, c] = SPRING[mat];
+    const [k, c] = g.state === 'fall' ? FALL : SPRING[mat];
     const steps = Math.max(1, Math.ceil(dt / 0.008));
     const h = dt / steps;
     for (let i = 0; i < steps; i += 1) { j.v += ((to - j.x) * k - j.v * c) * h; j.x += j.v * h; }
@@ -201,9 +205,11 @@ function createModel(o) {
         g.state = 'hold'; tj = now; g.dust = 1; o.feel('snap');
       }
     } else if (g.state === 'hold') {
-      q.k = 1 - 0.13 * cl(t / 0.09) ** 2 + (still ? 0 : Math.sin(t * 90) * 0.006 * smooth(0.2, 0.6, t));
+      q.k = 1 - 0.13 * cl(t / 0.09) ** 2;      // 按住不动，等久了只有明暗
+      g.breath = still ? 0 : breath(t);
       if (!verdict || t < (quick ? 0 : still ? 0.15 : HOLD_SEC)) return;
       tj = now;
+      g.breath = 0;
       if (verdict.kind === 'back') { q.k = 1; g.state = ''; g.sel = null; release(); return; }
       if (verdict.kind === 'win') {
         g.state = 'win';
@@ -229,7 +235,7 @@ function createModel(o) {
       }
     } else if (g.state === 'win') {
       const T = still ? 0.02 : WIN_SEC[mat];
-      const over = still ? 1 : 1 - Math.exp(-t * 6.5) * Math.cos(t * 13);
+      const over = still ? 1 : land(t);
       q.k = mix(0.87, g.k1, over);
       g.stretch = mix(1, g.stretch1, over);
       g.glow = cl(t / T);
@@ -254,7 +260,7 @@ function createModel(o) {
     let on = false;
     if (g.shown < 1) { g.shown = cl(t / 0.8); on = true; }
     if (g.intro && t < 0.25) { place(); return true; }
-    if (!g.intro && wantDemo && !nudge && !busy() && !handsOn()) { wantDemo = false; nudge = { a: 1, b: 1, at, k: 0.8 }; }
+    if (!g.intro && wantDemo && !nudge && !busy() && !handsOn()) { wantDemo = false; shows.did(); nudge = { a: 1, b: 1, at, k: 0.8 }; }
     if (nudge) {
       const u = (at - nudge.at) / 0.55;
       const w = u >= 1 || u < 0 ? 0 : Math.sin(Math.PI * u) * 0.26 * nudge.k;
@@ -272,7 +278,7 @@ function createModel(o) {
     if (spring(g.a, dt)) on = true;
     if (spring(g.b, dt)) on = true;
     if (g.intro) {
-      if (Math.abs(g.a.x) < 0.02 && Math.abs(g.a.v) < 0.3) { g.intro = false; [g.a, g.b].forEach((j) => { j.x = 0; j.v = 0; }); nudge = { a: 1, b: 1, at: at + 0.55, k: 0.8 }; wantDemo = false; }   // 摊开了歇半秒，自己先顶一下
+      if (Math.abs(g.a.x) < 0.02 && Math.abs(g.a.v) < 0.3) { g.intro = false; [g.a, g.b].forEach((j) => { j.x = 0; j.v = 0; }); nudge = { a: 1, b: 1, at: at + 0.55, k: 0.8 }; shows.did(); wantDemo = false; }   // 摊开了歇半秒，自己先顶一下
       on = true;
     }
     g.dust *= Math.exp(-dt * 3.4);
@@ -289,12 +295,12 @@ function createModel(o) {
     /** 交了以后的回音：{kind:'win'} | {kind:'wrong', text} | {kind:'back'} 没交上，展开重来 */
     receive(v) { if (g.state === 'fall' || g.state === 'hold') verdict = v; },
     /** 示范：两头各顶一下。减弱动态时由外面给不动的样子 */
-    demo() { if (!busy() && !still) wantDemo = true; },
+    demo() { if (!busy() && !still && shows.can()) wantDemo = true; },
     /** 重进：以前错过的、已经答对的，直接摆好 */
     restore({ wrong, right }) {
       const at = (id) => g.rows.find((q) => q.id === id);
       const bad = wrong && at(wrong);
-      if (bad) { bad.fail = 1; bad.said = true; }
+      if (bad) { bad.fail = 1; bad.said = true; shows.touch(); }
       const q = right && at(right);
       if (!q) return;
       g.intro = false; g.shown = 1;

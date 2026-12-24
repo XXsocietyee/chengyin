@@ -35,7 +35,7 @@ const LOOK_MS = 240;                              // 隔这么久看一眼宠物
 
 function createHost({ set, page }) {
   const shaker = createQuake((quake) => set({ quake }));
-  let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}';
+  let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}', touched = 0;
   let wrote = {};   // 这次打开写过的：站号 → 几句。服务器那份还没来、本机存不下的时候也有
   let veil = false, hold = false, holdT = 0, out = false;   // 支线的题开着，故事收起 | 那句话还在往回飞，正文里的先不出 | 支线那几行已经飞成题了，正文里的先空着
   const ink = createInkMemory(page.who), look = page.look ? page.look() : 'stardust', kid = page.kid || (() => null);
@@ -179,6 +179,7 @@ function createHost({ set, page }) {
     scroll(y) { if (scene === 'quiz') rest.at(y); else rest.scroll(y); },   // 题盖着的时候是自己在底下挪位置
     /** 手指按下、抬起。pane 是哪一面收到的：story 正文，pet 总控那一层 */
     hand(e, pane) {
+      if (e.type === 'touchstart') touched = Date.now();
       const pm = scene === 'pet' && kid() && kid().selectComponent('#run-pet-mode');
       if (scene !== pane || (e.touches || []).length > 1) { swipe.drop(); return; }
       if (e.type === 'touchstart') { if ((pane === 'story' && page.playing()) || (pm && (pm.data.face === 'play' || (pm.touch && pm.touch.on)))) swipe.drop(); else swipe.down(e); return; }
@@ -190,6 +191,8 @@ function createHost({ set, page }) {
     holds: () => !run || run.phase !== 'DONE' || scene !== 'off',
     /** 正文已经铺着了（换成按钮版以后又拿到了骰子） */
     laid() { ready = true; },
+    /** 手指最后一次按下是什么时候 */
+    touched: () => touched,
     showing: () => scene !== 'boot',
     ready: () => ready,
     resumeAt: () => place.resumeAt(run),
