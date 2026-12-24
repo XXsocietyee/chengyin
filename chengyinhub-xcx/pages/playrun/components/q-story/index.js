@@ -148,6 +148,7 @@ Component({
     },
     end(r) {
       const text = typeof r.body === 'string' ? r.body : r.text;
+      this.setData({ live: text || '选好了' });   // 读屏：别停在「在等结果」
       if (this.m) { this.m.end(text); this.kick(); return; }
       const last = this.path[this.path.length - 1];
       if (last) last.after = lines(text);
