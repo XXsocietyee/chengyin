@@ -75,4 +75,4 @@ function itemAct(run, id, op, names) {
   if (op === 'RECEIVE' && bagged(run) >= CAP) return { say: '背包满了，先用掉或丢掉一件' };
   return { name: it.name, payload: { do: { USE: 'use', DISCARD: 'drop', RECEIVE: 'take' }[op], stop: it.stop, ...(it.from && { from: it.from }) } };
 }
-module.exports = { photos, bag, clueRows, itemAct };
+module.exports = { photos, bag, clueRows, itemAct, nameOf };

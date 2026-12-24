@@ -31,4 +31,6 @@ const scene = (run, at, data) => ({ at, mount(env) {
   return { free() { env.clock.caf(id); g.free() } }
 } })
 const scenes = { hp: scene(RUN.hp, [700, 3000]), sta: scene(RUN.sta, [3000]), all: scene(RUN.all, [3000]), from: scene(RUN.hp, [200], { from: { x: 120, y: 420 }, marks: { bad: 3, ok: 0.5 } }) }
+/* 真组件，连气泡一起 */
+scenes.HP归零 = { component: true, props: { run: RUN.hp, petName: '阿蓬' }, steps: [{ wait: 1500 }, { shot: '恢复球' }] }
 module.exports = { RUN, STATES, reply, scenes }
