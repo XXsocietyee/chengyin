@@ -68,6 +68,12 @@ const PLAN = {
   toys: { m: 350, got: 1, list: [[4000, 'toy', 'ball'], [4304, 'shot', 'fly'], [4304, 'film', 'ball', 27], [6400, 'shot', 'back'], [12000, 'toy', 'ck'], [12304, 'shot', 'eat'], [12000, 'film', 'eat', 18]] },
   /* 扔出去的头一秒，从松手那一格拍起 */
   toss: { m: 350, got: 1, list: [[4000, 'toy', 'ball'], [4000, 'film', 'toss', 30]] },
+  /* 到站：头一秒每格拍，再量走到哪；一下跳 25 米追上来 */
+  come: { m: 86, got: 1, list: [[6000, 'setm', 0], [6000, 'film', 'come', 30], [6960, 'trace', 25]] },
+  lag: { m: 319, got: 1, list: [[6000, 'setm', 285], [6000, 'film', 'lag', 24], [6768, 'trace', 25], [12000, 'setm', 251], [12000, 'trace', 30]] },
+  /* 点右边、点左边的地：侧着走、转身走；再等它睡着 */
+  side: { m: 350, got: 1, list: [[4000, 'tap', .93, .72], [4000, 'film', 'right', 24], [9008, 'tap', .07, .72], [9008, 'film', 'left', 24], [14000, 'tap', .85, .5], [14000, 'film', 'far', 24]] },
+  nap: { m: 350, got: 1, list: [[42000, 'film', 'nap', 6], [47008, 'shot', 'sleep']] },
   dig: { m: 230, got: 0, list: [[4000, 'setm', 215], [5808, 'shot', 'dig'], [10000, 'shot', 'held']] },
   look: { m: 325, got: 1, list: [[3504, 'shot', 'stand'], [4000, 'setm', 319], [4992, 'shot', 'talk'], [52000, 'shot', 'sleep'], [53008, 'setm', 0], [58000, 'shot', 'arr']] },
   trace: { m: 350, got: 1, list: [[4000, 'setm', 319], [4000, 'trace', 45], [12000, 'setm', 285], [15008, 'setm', 250], [18000, 'setm', 215], [21008, 'setm', 180], [24000, 'setm', 145], [27008, 'setm', 112], [30000, 'setm', 86], [30000, 'trace', 45], [40000, 'setm', 0], [40000, 'trace', 60]] },
@@ -78,7 +84,7 @@ async function play(name, br, base) {
   const go = async (to, skip) => { if (to > t) { await both(q => q.step(to - t, skip)); t = to; } }, save = async (k, x) => { const [a, b, i, j] = await Promise.all([A.shot(), B.shot(), A.info(), B.info()]); fs.writeFileSync(path.join(OUT, name + '.' + k + '.web.png'), a); fs.writeFileSync(path.join(OUT, name + '.' + k + '.mini.png'), b); if (!x) info[k] = { web: i, mini: j }; };
   for (const [at, act, ...a] of P.list) {
     await go(at); const W = o.size ? o.size[0] : 390, H = o.size ? o.size[1] : 844, bd = act === 'pet' || act === 'grab' ? (await B.info()).box : null;
-    if (act === 'trace') { const l = info.trace = info.trace || []; for (let i = 0; i < a[0]; i++) { const [x, y] = await Promise.all([A.info(), B.info()]); l.push([t, x.act, +x.foot.toFixed(1), y.act, +y.foot.toFixed(1), x.bub && x.bub.y, y.bub && y.bub.y]); await go(t + 96); } }
+    if (act === 'trace') { const l = info.trace = info.trace || []; for (let i = 0; i < a[0]; i++) { const [x, y] = await Promise.all([A.info(), B.info()]); l.push([t, x.act, +x.foot.toFixed(1), y.act, +y.foot.toFixed(1), +x.x.toFixed(1), +y.x.toFixed(1), x.bub && x.bub.y, y.bub && y.bub.y]); await go(t + 96); } }
     else if (act === 'shot') await save(a[0]); else if (act === 'setm') await both(q => q.setm(a[0])); else if (act === 'film') { for (let i = 0; i < a[1]; i++) { await save(a[0] + '-f' + String(i).padStart(2, '0'), 1); await go(t + 32); } }
     else if (act === 'tap') await both(async q => { await q.down(W * a[0], H * a[1]); await q.up(W * a[0], H * a[1]); });
     else if (act === 'pet' || act === 'grab') { hand = [bd.x + a[1] * bd.h, bd.bottom - bd.h / .98 * a[0]]; at0 = hand; await both(async q => { await q.down(...hand); if (act === 'pet') await q.up(...hand); }); }
