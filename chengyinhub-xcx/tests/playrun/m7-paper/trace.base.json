@@ -1,0 +1,86 @@
+{
+ "STARDUST DEFAULT": {
+  "n": 1312,
+  "sha": "56a32ca1883a43f97cffd7bbb6f9f0802dc41e178df2439a536a49259950cf83"
+ },
+ "STARDUST RED": {
+  "n": 1312,
+  "sha": "bed3b9362e3f20152f17b8e04b526df30188ea78736ac1c971f4aebf826f5f97"
+ },
+ "STARDUST YELLOW": {
+  "n": 1312,
+  "sha": "b71f4903b04ac7f07220e6b5091758a323ed0f3acd9a8f23e5666bd5bcb1b126"
+ },
+ "STARDUST BLUE": {
+  "n": 1312,
+  "sha": "54bf22ed4b8b59b616531387abf97e014b5eb7bafffa2a5ebf07dce75fc3cbc7"
+ },
+ "STARDUST WHITE": {
+  "n": 1312,
+  "sha": "29e2998a21e38de5a916998545576aa8c9278a54b25ab076441283fa9053a7ca"
+ },
+ "PAPER DEFAULT": {
+  "n": 2142,
+  "sha": "4df8a0dd502887bc3cc5f7164cdd6de75b5f2ccc4460ca361e3014e9e1b92353"
+ },
+ "PAPER RED": {
+  "n": 4333,
+  "sha": "2e4b9b5c5dbb7e83d082addeb299e21744d24a83abb431c3a904231c0e3150dd"
+ },
+ "PAPER YELLOW": {
+  "n": 5841,
+  "sha": "da91a5e30a96498b2019e836a39747aeff69cd337ea626f53d1164279d8b28f9"
+ },
+ "PAPER BLUE": {
+  "n": 9918,
+  "sha": "fac7e91a5a946d51c32aea44f8e7b58bcf42dcacbca927bcc889d8036b21bfbb"
+ },
+ "PAPER WHITE": {
+  "n": 4963,
+  "sha": "313fb66940ffc10251ce2a960b5663af864fe0a90fad318e99ecedeb6b6af851"
+ },
+ "SURVIVAL DEFAULT": {
+  "n": 147133,
+  "sha": "31cff40a351db4ebe49f18a448624c4a1d4466a2281217dda7cb18cd0afbde08"
+ },
+ "SURVIVAL RED": {
+  "n": 147133,
+  "sha": "8cf486de87ef31c39db2efe20bee7637d0069d5ee7a310677cae78ffdac890a3"
+ },
+ "SURVIVAL YELLOW": {
+  "n": 146781,
+  "sha": "19ba942fb43f1b4434049d73bd8bff90e4401452844341c5613d47e26d19e868"
+ },
+ "SURVIVAL BLUE": {
+  "n": 147133,
+  "sha": "ab37f6c01703c55678badf4c63bf7d93113f03e37f194f6030098d66a998808c"
+ },
+ "SURVIVAL WHITE": {
+  "n": 146889,
+  "sha": "0ead507cc978a6c967ba90315dd134f4701215f3fb1d193dbae67495c62134fd"
+ },
+ "CYBER DEFAULT": {
+  "n": 1312,
+  "sha": "a005c0287d2f861bd23ffee829209f98a6748ad27c35c586cf64bbceb8814466"
+ },
+ "CYBER RED": {
+  "n": 1312,
+  "sha": "5c90677402647147500a7d347af2b4028d5b57220cbeab3ef29cb2ee9284422d"
+ },
+ "CYBER YELLOW": {
+  "n": 1312,
+  "sha": "31e16d868f4bc3ae3e26203f848f13bad86fb5e28f3f66486f05c9c52deb85e6"
+ },
+ "CYBER BLUE": {
+  "n": 1312,
+  "sha": "ee1943cf3c4b22a929c9b9a4138f82d13614f218ef20f041ba4dd0bdce1136bd"
+ },
+ "CYBER WHITE": {
+  "n": 1312,
+  "sha": "db327525c7da23c9c97a54fcd4a2d109574d6815bc64180e65511330448e1c17"
+ },
+ "STARDUST XMAS": {
+  "n": 8,
+  "sha": "94b6e1645615ffd0905519358ae55e7759c4c170b5f45f81746fa5abc4b89c10"
+ }
+}
