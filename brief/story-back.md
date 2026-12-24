@@ -1,7 +1,14 @@
-# story-back：盖章不压字，答对那句留着
-第 36、41、42、43 条由 dice/q-stuck 先修，这里不动，先把它并进来。
-真机上看到的，业主会先看到。先读 规矩.md 和 story-手机共同.md。从 origin/dice/story-out 的最新头切 dice/story-back，把 origin/dice/story-in、最新 feat/dice-run 并进来。只往 dice/story-back 推。
-能动：story/quiz.js、story/host.js、q-shell、story-echo、pages/play/utils/flow-walk.js、pages/play/index.js 和 index.wxml 里答完回故事、章末进下一章那几处，和它们的测试。不动 play-order.js、别的题的 engine。
+# story-back：盖章不压字、答对那句留着、剧情题不被当成返回
+真机总表第 25、37、51 条。先读 规矩.md 和 story-手机共同.md。
+从哪切：先看远端有没有 base 合「题和故事页」的那一支（开着的 PR 标题里带「并-丙」），有就从它的头切 dice/story-back；没有就从 origin/dice/story-fin 最新头切，并进 origin/dice/story-in 和最新 feat/dice-run。只往 dice/story-back 推。
+第 36、41、42、43 条由 dice/q-stuck 在修（答完回故事、滚到哪、章末进下一章），这里不动。收尾前看它推了没有，推了就并进来，第 37 条在它上面再验一遍。
+能动：story/quiz.js 里 _quizSaid 那几处、story/host.js、story-echo、盖章落在哪那一处；q-story 的 index.js 和 engine/model.js 里版心那几处；它们的测试。不动 play-order.js、q-shell/layout.js、core/fonts.js。
+
+## 第 51 条：剧情题从左边起手，被安卓当成返回
+第 7 站，两个选项「敲门 / 推门」的第一个字离屏边约 27。手指从第一个字的左侧往右划，安卓当成侧滑返回，题直接关掉回到故事，玩家过不去；从两个字中间起手才行。
+要的：两行往右挪，第一个字的左边离屏边不少于 44（index.js 的 side 和 model.js 的版心要一起改，320 宽也守住，长选项照样排得下）；从这一行任何地方起手往右划都算，行首起手也算。
+别的题也查一遍：凡是要往右拖、往右划的（竹简多选往外抽、选字刮、排序捋、分类划线和撕、表格划掉），起手的东西离左边不到 44 的列出来，能挪的一起挪，挪不了的写理由。
+这一处和网页不一样是有意的，网页那边要改几行写进 PR。
 
 ## 第 37 条：盖章压在正文上
 同一刻，圆徽章和「旧车票」三个字压在正文「店主把账本合上」上。章要落在这一站自己那一行，不压任何正文。多半和上一条同一个原因：滚动位置变了，章还照旧位置落。
@@ -10,4 +17,4 @@
 刚答完时故事里有「对，表不见了」，退出再进就没了，只剩已完成。要的：一直留着。_quizSaid 只在内存里；服务器记不记得这句先查，记得就用服务器的，不记得就存在手机里，跟着这一局走，换一局不串。读不到时照现在这样不显示，不报错。
 
 ## 证明
-每条一条会红的测试。整页连续帧：第 1、4、5 站做完，四套外观，点「继续」前后 4 秒，每 100 毫秒一张拼一条，逐张看过，放 docs/dice-audit/story-back/，不超过 6 MB。跑 tests/playrun 整套、m7-aa/same.test.js、四套 screens-*.test.js、相关 tests/unit、ci/xcx-check.sh。开草稿 PR 到 feat/dice-run，派一次 20 片加静态门，和 feat 头比。真机没验就写没验。
+每条一条会红的测试。整页连续帧：第 1、4、5 站做完，第 7 站剧情题从行首起手划完，四套外观，点「继续」前后 4 秒，每 100 毫秒一张拼一条，逐张看过，放 docs/dice-audit/story-back/，不超过 6 MB。跑 tests/playrun 整套、m7-aa/same.test.js、四套 screens-*.test.js、相关 tests/unit、ci/xcx-check.sh。开草稿 PR 到 feat/dice-run，派一次 20 片加静态门，和 feat 头比。真机没验就写没验。
