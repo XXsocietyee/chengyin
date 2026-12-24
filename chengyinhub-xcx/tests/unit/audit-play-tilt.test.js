@@ -147,7 +147,7 @@ test('视图层:漂浮物侧向重力 GR.x * 14(原型 fx.js:44);模板把节流
 test('页面接线:开章 / 门收起 / 回前台开;切后台 / 卸载停', () => {
   const js = read('pages/play/index.js')
   assert.match(js, /if \(!this\.data\.chapterGate\.show\) this\._tiltStart\(\);/)
-  assert.match(js, /this\._runChapterEntrance\(\); \}\n\s+this\._tiltStart\(\);/)
+  assert.match(js, /this\._runChapterEntrance\(\); \} else this\._orderDone\('gate'\);\n\s+this\._tiltStart\(\);/)
   assert.match(js, /onShow\(\) \{\n\s+if \(this\.data\.chapterFull\) this\._tiltStart\(\);/)
   assert.match(js, /onHide\(\) \{\n\s+this\._tiltStop\(\);/)
   assert.match(js, /this\._tiltStop\(\);\n\s+this\._stopStationBgm\(\);/)   // 卸载:停传感器排在停配乐前(#188 的起播计时要紧挨着停主题配乐)

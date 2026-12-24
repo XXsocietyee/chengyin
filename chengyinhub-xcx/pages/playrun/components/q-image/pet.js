@@ -6,7 +6,11 @@ module.exports = {
   bad: ['我也看花眼了。', '凑近点，再瞧瞧。', '我刚也盯着它看。'],
   wait: { bad: 1.7 },   // 等那一圈自己坏完再来
   // 只在图底下那条空里露头，不压图；空多少就多露多少。box = {low 图的底边, floor 摆图最低到哪}
-  spot: (area, box) => ({ right: 8, bottom: box ? Math.max(0, Math.min(50, (box.floor - box.low) / 0.72)) : 0, by: 0.72 }),
+  // 露多少写在 slide.up 里（越小露得越多），跟着它一起缩；气泡离底边一直是 54，不折行
+  spot(area, box) {
+    const more = box ? Math.round(Math.max(0, Math.min(50, (box.floor - box.low) / 0.72)) * 10) / 10 : 0;
+    return { right: 8, bottom: 0, by: 0.72, slide: { up: 50 - more }, bub: { right: 132, bottom: 54 - more, max: 999, size: 19, pad: [6, 14] } };
+  },
   // 一次答对：你画了一圈，它也原地转一圈，方向跟你画的一样（settle 的 box.cw）。
   // 只有半圈的图，另外半圈左右翻过来，在背对着的那一格翻
   spin: { once: true, after: 1.25, ms: 105, acts: ['walkf', 'walk', 'walks', 'walkq', 'walkb', 'walkq', 'walks', 'walk', 'walkf'] },
