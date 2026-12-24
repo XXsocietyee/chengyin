@@ -46,9 +46,9 @@
       <view class="facts" wx:if="{{item.optionalBenefit}}">可选权益：{{item.optionalBenefit}}</view>
       <view class="facts" wx:if="{{item.benefitRules}}">权益规则：{{item.benefitRules}}</view>
       <view class="facts">玩家动作：{{item.actionLabel}} · 各自向商家购买或预约</view>
-      <button class="action-btn" data-id="{{item.offerId}}" bindtap="openOfferAction">{{item.actionButtonText}}</button>
+      <button class="action-btn" hover-class="cy-pressed" hover-stay-time="80" data-id="{{item.offerId}}" bindtap="openOfferAction">{{item.actionButtonText}}</button>
       <textarea wx:if="{{!readOnly && !item.recorded}}" class="note" maxlength="500" placeholder="写一句只属于你的记录（选填）" data-id="{{item.offerId}}" bindinput="onNoteInput" />
-      <button wx:if="{{!readOnly && !item.recorded}}" class="record-btn" data-id="{{item.offerId}}" loading="{{submitting}}" bindtap="recordOffer">自助记录这家</button>
+      <button wx:if="{{!readOnly && !item.recorded}}" class="record-btn" hover-class="cy-pressed" hover-stay-time="80" data-id="{{item.offerId}}" loading="{{submitting}}" bindtap="recordOffer">自助记录这家</button>
     </view>
 
     <view class="section-title cy-fade-in" wx:if="{{!readOnly}}">主题轻互动</view>
@@ -64,13 +64,13 @@
                   aria-role="radio" aria-checked="{{shanghaiDrafts[recordedOffer.candidateCode] === keyword}}" aria-label="为{{recordedOffer.candidateName}}选择关键词{{keyword}}" hover-class="cy-pressed" hover-stay-time="80">{{keyword}}</view>
           </view>
         </view>
-        <button class="answer-btn" data-stage="{{interaction.stage}}" loading="{{submitting}}" bindtap="submitShanghaiKeywords">保存城市关键词</button>
+        <button class="answer-btn" hover-class="cy-pressed" hover-stay-time="80" data-stage="{{interaction.stage}}" loading="{{submitting}}" bindtap="submitShanghaiKeywords">保存城市关键词</button>
       </view>
       <view wx:else class="choices">
         <view class="choice {{answerDrafts[interaction.stage] === choice.value ? 'choice-active' : ''}}" wx:for="{{interaction.choices}}" wx:for-item="choice" wx:key="value" data-stage="{{interaction.stage}}" data-value="{{choice.value}}" bindtap="chooseAnswer"
               aria-role="radio" aria-checked="{{answerDrafts[interaction.stage] === choice.value}}" aria-label="选择{{choice.label}}" hover-class="cy-pressed" hover-stay-time="80">{{choice.label}}</view>
       </view>
-      <button wx:if="{{!interaction.perRecordedOffer}}" class="answer-btn" data-stage="{{interaction.stage}}" loading="{{submitting}}" bindtap="submitAnswer">保存</button>
+      <button wx:if="{{!interaction.perRecordedOffer}}" class="answer-btn" hover-class="cy-pressed" hover-stay-time="80" data-stage="{{interaction.stage}}" loading="{{submitting}}" bindtap="submitAnswer">保存</button>
     </view>
 
     <view class="complete cy-fade-in" wx:if="{{card.completed}}">

@@ -104,7 +104,8 @@ async function stuff(o) {
 }
 /** 要从线上取的：宠物那张、这一套的底图。票夹一停在这张票上就先叫一次，取下来的存在手机里，不等结果 */
 const urls = (kit, half) => (kit.FILES ? (half ? kit.MAPS[half] : Object.keys(kit.FILES)).map((n) => [n, NET + kit.FILES[n]]) : [])
-function early({ style, who, kit }) {
+function early({ style, who, kit, pal }) {
+  require.async('../../pages/playrun/components/scene-pic/scene.js').then((s) => s.early(style, pal || 'default'), () => {})   // 掷骰和故事页那几张场景图
   Promise.all([require.async('../../pages/playrun/skins/assets-manifest.js'), require.async('../../pages/playrun/components/run-pet/store.js')])
     .then(([{ petArt }, { store }]) => [petArt(who, actOf(style), 'stage').url].concat(urls(kit).map((u) => u[1])).forEach((u) => store.get(u)), () => {})
 }

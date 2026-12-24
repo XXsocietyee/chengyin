@@ -3,7 +3,7 @@
   "usingComponents": {
     "cy-icon": "/components/cy/icon/index",
     "q-shell": "/pages/playrun/components/q-shell/index",
-    "run-backdrop": "/pages/playrun/components/run-ground/backdrop/index"
+    "run-backdrop": "/pages/playrun/components/scene-pic/index"
   },
   "componentPlaceholder": {
     "q-shell": "view",
