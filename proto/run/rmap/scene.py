@@ -120,7 +120,9 @@ def infill():
                     if (no[v0:v1+1,u0:u1+1]&mk).any():continue
                     cv2.fillPoly(no,[p1(m+(q-m)*1.35)],1,cv2.LINE_8,4);B.append([float(base+rng.choice([0,0,3,-3])),q,area(q),q.mean(0)]);k+=1
     print('补的楼',k)
+NB=len(B)
 if d.get('fill'):infill()
+if os.environ.get('RMAP_CITY'):import city;city.dump(globals(),os.environ['RMAP_CITY']);sys.exit()
 riv=np.zeros_like(watm);big=max(d['water'],key=lambda w:abs(area(P(w))));fill(riv,P(big),1);droad=np.zeros((GH//4,GW//4),np.uint8)+1;dneo=droad.copy();small=lambda p:tuple(np.clip(((p-[X0,Y0])).astype(int),0,[GW//4-1,GH//4-1]).T[::-1])
 for c,n,p in surf:
     if c<3:droad[small(dens(p,1)[0])]=0
