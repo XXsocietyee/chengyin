@@ -20,6 +20,13 @@
   "why": "关着的骰子内容照存,编辑页和审核后台读得到;冻结快照、主题详情、玩家那边照旧当没有,不在这里"
  },
  {
+  "kind": "cleared",
+  "path": "$.data.publishedRouteGraphJson",
+  "step": "\\d+ 后台主题详情",
+  "contract": "",
+  "why": "线上小更新 11ac88c6 就是这样:路线快照只在作者自己的编辑接口里返回,这一页不带值"
+ },
+ {
   "kind": "order",
   "path": "$.data.rating.thresholds",
   "contract": "",
