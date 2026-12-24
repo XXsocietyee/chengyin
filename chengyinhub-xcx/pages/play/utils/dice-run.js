@@ -7,6 +7,7 @@ const { skyOn } = require('./story-sky.js')
 const { current } = require('../../../utils/pet-choice.js')
 const finishShown = require('./finish-shown.js')
 const plain = require('./dice-plain.js')
+const { id } = require('./orient-score-view.js')
 const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
 const trail = require('./chapter-trail.js')
@@ -22,6 +23,8 @@ const RETRY = 1000   // 取失败了，隔这么久自己再取一次
 const OFF = { on: false }
 const PALS = ['red', 'yellow', 'blue', 'white']
 const after = (name, then) => function (e) { flow[name].call(this, e); if (this._dicePet) this._dicePet[then]() }
+// 不改这一局数值的 POST:步数、队伍足迹、暂停快照、同行的话、问答、领队。改了路线的,/nodes 带回来的版本会变,照样重读
+const CALM = /\/(thought\/sync|team\/|run-session\/|reactive\/|npc\/|topic\/|club\/|run\/profile|tag\/|feedback\/|verify\/)/
 let live = null     // 正开着的那一页，给 req 用
 
 const lookOf = (cls) => (/\blook--(stardust|paper|survival|cyber)\b/.exec(cls || '') || [0, 'stardust'])[1]
@@ -29,12 +32,15 @@ const palOf = (cls) => { const p = (/\blook-palette--([a-z]+)\b/.exec(cls || '')
 
 /** 现有接口改过这一局（到站、答题、提示）：重读一次；走到了就震「走到了」那一下。没开掷骰时什么都不做 */
 function ping(url, r) {
-  if (!live) return
+  if (!live || CALM.test(url)) return
   if (url === '/api/play/arrive' && r && Number(r.code) === 200 && live._diceKit) { live._diceCame = Date.now(); live._diceKit.haptic.play('arrive') }
   live._diceStopped()
 }
 /** 刚震过「走到了」：到站原来那一下就不再叠上去 */
 ping.came = () => !!live && Date.now() - (live._diceCame || 0) < 1000
+
+/** 路线到了哪个版本;没有版本号的说不准,每次都读 */
+const diceAt = (r) => (r && r.version > 0 ? id(r.sessionId) + ':' + r.version : NaN)
 
 function methods(req, tools) {
   const m = {
@@ -42,7 +48,7 @@ function methods(req, tools) {
   _diceBoot(d) {
     const on = !!(d.diceRun && d.diceRun.enabled) && !this.data.isPreview && !this.data.isMock
     if (!on) { if (this.data.dice.on) this._diceOff(); return }
-    if (this.data.dice.on) { this._diceStopped(); return }
+    if (this.data.dice.on) { if (this._plain || this.data.dice.lost || this._diceSeen !== diceAt(d.routeState)) this._diceStopped(); return }   // 动作回来时已经按这个版本读过了,不再读一遍
     const w = wx.getWindowInfo(), H = w.windowHeight, z = PF.lens(H)
     this.setData({ dice: { on: true, ready: false, where: STAGE, look: lookOf(this.data.lookClass), pal: palOf(this.data.lookClass), pet: current(), lock: true, veil: true, fall: '', h: H, hz: z.hz, f: z.f,
       mid: null, side: null, end: null, echo: null, scene: 'boot', page: { ending: { name: d.topicName || '' }, card: { title: d.topicName || '', photo: d.topicCover || '' } } } })
@@ -140,9 +146,14 @@ function methods(req, tools) {
     const c = this.selectComponent('#diceStage')
     if (!c || !c.start) { if (tries < 40) setTimeout(() => this._diceStart(tries + 1), 100); else this._diceFail(true); return }
     const s = this._diceStage = this._diceFar ? this._diceKit.diceVisit.join(c, this) : c
-    try { s.start({ send: (url, method, data) => req(url, method, data, undefined, true),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
+    try { s.start({ send: (url, method, data) => this._diceSend(url, method, data),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined,
       taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale'), passport: !storyContinuous.seen(this._runSessionScope(), 'dice-passport'), kept: { points: storyResume.read(this._runSessionScope()).points } }) } catch (e) { this._diceFail(true) }
+  },
+  /** 这一局的状态读成了,记下是在路线的哪个版本上读的 */
+  _diceSend(url, method, data) {
+    const at = url === plain.STATE ? diceAt(this._routeState) : ''
+    return req(url, method, data, undefined, true).then((r) => { if (at && r && Number(r.code) === 200) this._diceSeen = at; return r })
   },
   _diceSet(patch) {
     if (!this.data.dice.on) return   // 收掉以后才到的，不写
@@ -317,7 +328,7 @@ function methods(req, tools) {
     if (this._diceStage) this._diceStage.stop()
     if (this._diceLook) this._diceLook.free()
     this._dicePetOff(); if (this._diceWallet) this._diceWallet.free()
-    this._diceWallet = this._diceStage = this._dice = this._diceP = this._diceLook = null; this._diceWant = false
+    this._diceSeen = ''; this._diceWallet = this._diceStage = this._dice = this._diceP = this._diceLook = null; this._diceWant = false
     if (live === this) live = null
   },
   /** 宠物和顶栏收走，屏上留着的也清掉 */
