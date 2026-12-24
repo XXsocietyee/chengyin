@@ -209,7 +209,7 @@ function Play(o) {
   let hand = null, tile = null;
   const board_ = {
     down(x, y) {
-      if (!free()) return;
+      if (!free()) return false;
       touched();
       const p = mine(x, y);
       hand = { x: p[0], y: p[1], mv: 0 };
@@ -217,6 +217,7 @@ function Play(o) {
       if (mat === 'stardust') m.touch(p[0], p[1], 1);
       out.fire('busy', { on: true });
       clock.kick(loop);
+      return true;
     },
     move(x, y) {
       if (!hand) return;
@@ -256,19 +257,24 @@ function Play(o) {
       clock.kick(loop);
     },
   };
+  // 开着掷骰的：一按下就把那块字拿起来（盖在原处，看着是按下去），拖的时候由渲染层挪，不 setData。没开的照旧
+  const live = o.dice !== false && !!out.hand;
   const tiles = {
     down(k, x, y) {
       const b = m0.tiles[k];
-      if (!b || !free()) return;
+      if (!b || !free()) return false;
       touched();
-      tile = { b, k, x, y, on: false };
+      tile = { b, k, x, y, on: false, up: live && !b.v };
+      if (tile.up) { out.hand(null); ghost(k, 0, 0, 0.95); out.fire('busy', { on: true }); }
       paint();
+      return true;
     },
     move(x, y) {
       if (!tile || tile.b.v) return;
       const dx = x - tile.x, dy = y - tile.y;
-      if (!tile.on && Math.hypot(dx, dy) > 6) { tile.on = true; out.fire('feel', { name: 'touch' }); out.fire('busy', { on: true }); paint(); }
-      if (tile.on) ghost(tile.k, dx, dy - 26, 1.12);
+      if (!tile.on && Math.hypot(dx, dy) > 6) { tile.on = true; out.fire('feel', { name: 'touch' }); if (!tile.up) { out.fire('busy', { on: true }); paint(); } }
+      if (!tile.on) return;
+      if (tile.up) out.hand(dx, dy - 26, 1.12); else ghost(tile.k, dx, dy - 26, 1.12);
     },
     up(x, y) {
       if (!tile) return;
@@ -280,7 +286,7 @@ function Play(o) {
     },
     cancel() {
       if (!tile) return;
-      const on = tile.on;
+      const on = tile.on || tile.up;
       tile = null;
       G.idle = now();
       if (on) { ghost(-1); out.fire('busy', { on: false }); }
@@ -309,7 +315,7 @@ function Play(o) {
     const wait = !!G.wait;
     const p = {
       tray: S.tray(L, G.won ? 'won' : wait && G.dim ? 'wait' : ''),
-      tiles: m0.tiles.map((b, k) => { const q = L.at(k), off = !!b.v || (tile && tile.on && tile.b === b); return { k, t: b.t, style: S.tile(C, m, L.size, m0.abc) + S.place(q.x - L.x, q.y - L.y) + (off ? 'opacity:.13;' : '') + (tile && tile.b === b ? 'transform:scale(.95);' : ''), label: b.v ? `${b.t}，已放上，点一下拿回来` : `${b.t}，点一下放进空里` }; }),
+      tiles: m0.tiles.map((b, k) => { const q = L.at(k), off = !!b.v || (tile && (tile.on || tile.up) && tile.b === b); return { k, t: b.t, style: S.tile(C, m, L.size, m0.abc) + S.place(q.x - L.x, q.y - L.y) + (off ? 'opacity:.13;' : '') + (tile && tile.b === b ? 'transform:scale(.95);' : ''), label: b.v ? `${b.t}，已放上，点一下拿回来` : `${b.t}，点一下放进空里` }; }),
       gaps: m0.vs.map((v, k) => ({ k, style: S.gap(B, v, D), label: `第 ${k + 1} 个空${m0.char(v) ? `，${m0.char(v)}` : ''}` })),
       locked: wait || !!G.won,
     };

@@ -185,9 +185,11 @@ Component({
 
     can() { return this.m && (this.data.phase === 'play' || this.data.phase === 'off'); },
     onDown(e) {
-      if (!this.can()) return;
-      e.changedTouches.forEach((t) => { if (this.m.down(t.identifier, t.clientX, t.clientY)) this.busy(true); });
+      if (!this.can()) return false;
+      let took = false;
+      e.changedTouches.forEach((t) => { if (this.m.down(t.identifier, t.clientX, t.clientY)) { took = true; this.busy(true); } });
       this.kick();
+      return took;
     },
     onMove(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.move(t.identifier, t.clientX, t.clientY)); this.kick(); } },
     onUp(e) {

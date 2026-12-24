@@ -24,7 +24,7 @@ function open(env, o) {
   const CP = HTMLCanvasElement.prototype; CP.requestAnimationFrame = (f) => env.clock.raf(f); CP.cancelAnimationFrame = (id) => env.clock.caf(id); CP.createImage = () => new Image();
   Object.assign(window.wx, { createOffscreenCanvas: (o) => Object.assign(document.createElement('canvas'), { width: o.width, height: o.height }), canvasToTempFilePath(o) { try { o.success({ tempFilePath: o.canvas.toDataURL() }); } catch (e) { if (o.fail) o.fail(e); } }, vibrateShort() {} });
   require('../../../utils/nav-safe-area.js').resetWindowCacheForTest(); if (!o.walk) root.classList.add('still-css');
-  Object.keys(src.js).forEach((d) => { if (!open[d]) { src.js[d](); open[d] = take(); } files[d] = { dir: d, def: W.flat(open[d]), wxml: W.parse(src[d].wxml), using: src[d].using }; });
+  Object.keys(src.js).forEach((d) => { if (!open[d]) { src.js[d](); open[d] = take(); } files[d] = { dir: d, def: W.flat(open[d]), wxml: W.parse(src[d].wxml), using: src[d].using, wxs: Object.fromEntries(Object.entries(src[d].wxs || {}).map(([k, x]) => [k, W.wxs(x)])) }; });
   const st = document.createElement('style'); st.textContent = CSS + Object.keys(src.js).map((d) => scope(src[d].wxss, d)).join('\n').replace(/(-?\d*\.?\d+)rpx\b/g, (_, n) => `${Math.round(n * env.W / 750 * 1000) / 1000}px`); root.appendChild(st);   // rpx 浏览器不认，不换整条作废
   const pr = root.getBoundingClientRect(), el = (i, sel) => { for (const e of i._els.values()) if (e && e.classList && (sel[0] === '#' ? e._n && e._n.at.id === sel.slice(1) : e.classList.contains(sel.slice(1)))) return e; return null; };
   // 小程序组件自己的 animate(选择器, 关键帧, 毫秒, 回调)：run-stage 用它让题面让开。没有它题面就一直亮着
