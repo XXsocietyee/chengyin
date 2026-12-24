@@ -1,8 +1,9 @@
 'use strict'
 /* 图片加载淡入(motion-1118 v2):配 style/img-fade.wxss。
  *
- * 页面:Page({ data: { imgOn: {} }, onImgFadeLoad: imgFade.onImgFadeLoad, … })
- * 组件:Component({ data: { imgOn: {} }, methods: { onImgFadeLoad: imgFade.onImgFadeLoad, … } })
+ * 页面:Page({ data: { imgOn: {} }, onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) }, … })
+ * 组件:Component({ data: { imgOn: {} }, methods: { onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) }, … } })
+ * 要写成方法:直接写 onImgFadeLoad: imgFade.onImgFadeLoad,动作清单认不出
  * 模板:<image class="cy-img-fade {{imgOn[key] ? 'cy-img-fade--on' : ''}}" data-fade-key="{{key}}" bindload="onImgFadeLoad" />
  *
  * 只在 bindload 时标记;binderror 不标记,占位色留着。key 用 id / 序号这类不含「.」「[」的值,

@@ -50,6 +50,7 @@ function loadPage(relativePath, app, requireMap = {}) {
       if (request === '../../../utils/media-preview.js') return require('../../utils/media-preview.js')
       // 2026-11-22 一位小数:金额显示统一走 utils/money-format.js(纯模块,给真实现)
       if (/(^|\/)utils\/money-format\.js$/.test(request)) return module.require('../../utils/money-format.js')
+      if (request.endsWith('/far-img.js')) return { fill() {}, now: (u) => u }
       throw new Error(`unexpected require: ${request}`)
     },
     Set,

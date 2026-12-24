@@ -47,30 +47,7 @@
     <view class="pb-sr__h"><text class="pb-sr__t">{{stamps.kind.noun}}</text><text class="pb-sr__c">{{counts.stamps}} / {{stamps.total}} {{stamps.kind.unit}}</text></view>
     <scroll-view wx:if="{{counts.stamps > 0}}" class="pb-sr__l" scroll-x enhanced show-scrollbar="{{false}}" type="list">
       <view class="pb-sr__in">
-        <block wx:for="{{stamps.rows}}" wx:key="key">
-          <view wx:if="{{stamps.fam === 'stardust'}}" class="tok pb-sr__it" aria-role="img" aria-label="星图徽章：{{item.name}}">
-            <view class="tok__disc{{dice ? ' is-dice' : ''}}"><view class="tok__pic"><image wx:if="{{item.pic}}" class="tok__img" src="{{item.pic}}" mode="aspectFill" /></view><image class="tok__sky" src="{{item.sky}}" /></view>
-            <text class="tok__n" max-lines="1" overflow="ellipsis">{{item.name}}</text>
-          </view>
-          <view wx:elif="{{stamps.fam === 'survival'}}" class="pin pb-sr__it" aria-role="img" aria-label="天气徽章：{{stamps.weatherName}} · {{item.name}}">
-            <view class="pin__b"><view class="pin__en" style="{{stamps.pinStyle}}"><image class="pin__ic" src="{{stamps.pinIc}}" /></view></view>
-            <view class="pin__rb"><text class="pin__t" max-lines="1" overflow="ellipsis">{{item.name}}</text></view>
-          </view>
-          <view wx:elif="{{stamps.fam === 'cyber'}}" class="tkt pb-sr__it" aria-role="img" aria-label="车票：{{item.line}}号线 · {{item.name}}">
-            <view class="tkt__c">
-              <view class="tkt__band"><text class="tkt__ln">{{item.line}}</text></view>
-              <view class="tkt__body"><text class="tkt__b" max-lines="1" overflow="ellipsis">{{item.name}}</text></view>
-              <view class="tkt__mag"></view>
-            </view>
-          </view>
-          <view wx:else class="pst pb-sr__it" aria-role="img" aria-label="邮票：{{item.name}}">
-            <view class="pst__in">
-              <view class="pst__pic"><image wx:if="{{item.pic}}" class="pst__img" src="{{item.pic}}" mode="aspectFill" /></view>
-              <text class="pst__b" max-lines="1" overflow="ellipsis">{{item.name}}</text>
-              <view class="pst__ft"><text>{{item.city}}</text><text>{{item.no}}</text></view>
-            </view>
-          </view>
-        </block>
+        <include src="stamps.wxml" />
       </view>
     </scroll-view>
     <text wx:else class="pb-sr__e">每走完一站，会发一{{stamps.kind.unit}}这一站的{{stamps.kind.noun}}。</text>

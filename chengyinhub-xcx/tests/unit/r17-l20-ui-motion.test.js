@@ -85,7 +85,7 @@ test('P2-2:压图小标 / 署名 / 北针 / 商家标签不小于 --cy-type-capt
   assert.doesNotMatch(ft, /display: none/);
   assert.match(ft, /font-size: var\(--cy-type-micro\)/, '城市 / 编号行不小于 micro(20rpx)');
   assert.doesNotMatch(bag, /\.pst__ft[^{]*\{[^}]*font-size: (1[0-9]|[0-9])rpx/, '不再有 11rpx 的城市 / 编号字');
-  assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /<view class="pst__ft"><text>\{\{item\.city\}\}<\/text><text>\{\{item\.no\}\}<\/text><\/view>/);
+  assert.match(read('pages/playkit/components/proto-bag/stamps.wxml'), /<view class="pst__ft"><text>\{\{item\.city\}\}<\/text><text>\{\{item\.no\}\}<\/text><\/view>/);
 });
 
 /* ---------- P2-3:撕口只动 transform;地环有限圈 ---------- */

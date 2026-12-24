@@ -13,7 +13,7 @@
     <view class="gk__t">{{title || '相册'}}</view>
 
     <view class="al" aria-role="img" aria-label="第 {{cur + 1}} 张{{images[cur].line ? '：' + images[cur].line : ''}}">
-      <image class="al__img {{imgIn ? 'al__img--in' : ''}}" wx:if="{{images[cur].url}}" src="{{images[cur].url}}" mode="aspectFill" />
+      <image class="al__img {{imgIn && imgOn['p' + cur] ? 'al__img--in' : ''}}" wx:if="{{images[cur].url}}" src="{{images[cur].url}}" mode="aspectFill" data-fade-key="p{{cur}}" bindload="onImgFadeLoad" />
     </view>
     <view class="sub c" wx:if="{{count}}">{{cur + 1}} / {{count}}</view>
     <view class="sub c album__line" wx:if="{{images[cur].line}}">{{images[cur].line}}</view>

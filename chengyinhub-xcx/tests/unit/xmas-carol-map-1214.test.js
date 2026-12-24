@@ -125,3 +125,8 @@ test('换镜头:旧层推出淡出、新层从反向变换推回;曲线只读 --
   assert.match(css, /\.xm__cam\.intro \.xm__rt \{ transition-delay:calc\(\.25s \+ var\(--i\) \* 120ms\); \}/)
   assert.match(css, /\.xm--rm \.xm__cam, \.xm--rm \.xm__rt/)
 })
+
+test('城市地图写着底图数据出处,地图出不来时不写', () => {
+  assert.match(read('subpackageJourney/pages/xmas/city/index.wxml'), /<text wx:if="\{\{mapSlot && !nomap\}\}" class="xc-osm">© OpenStreetMap<\/text>/)
+  assert.match(read('subpackageJourney/pages/xmas/city/index.wxss'), /\.xc-osm \{[^}]*env\(safe-area-inset-bottom\)[^}]*pointer-events: none/)
+})

@@ -10,6 +10,7 @@ const { readbackIssue } = require('../../pages/publish/utils/publish/server-draf
 const { stopsOf, CAP_END } = require('../../pages/publish/fabu/theme-dice-stops.js');
 const refs = require('../../pages/publish/fabu/theme-dice-refs.js');
 const form = require('../../pages/publishkit/components/run-rules/form.js');
+const tryForm = require('../../pages/publishkit/components/run-try/form.js');
 const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/publish/fabu/topic-detail-sheet.wxml'), 'utf8');
 
 let toasts = [], storage = {}, config = null, requests = [];
@@ -249,6 +250,11 @@ function serve(body, tweak) {
   const rules = JSON.parse(body.journeyRules, (k, v) => (v === '' ? undefined : v)), run = rules.diceRun;
   const now = at.find((x) => x[0] === run.afterChapter);
   if (now) run.afterChapter = now[1];
+  // DiceRunRules.side:空段落不存,整条都空就没有这一项;题没填完也原样留着
+  if (run.side) {
+    if (run.side.lines && !(run.side.lines = run.side.lines.filter((t) => t.trim())).length) delete run.side.lines;
+    if (!Object.keys(run.side).length) delete run.side;
+  }
   if (tweak) tweak(run);
   let nid = 900;
   return {
@@ -380,15 +386,16 @@ test('返回键:掷骰设定、试玩在最上面时页面让位给它们;关了
   assert.match(wxml, /<run-try [^>]*bind:sheetchange="onDiceTry"/);
 });
 
-test('支线没填完:草稿照存,没填完的留在本机一个字不变;发布先拦下;填完就一起存', () => {
+test('支线没填完:草稿连它一起存上云端,本机一个字不变;发布先拦下;填完照样存', () => {
   const { publishIssue } = require('../../pages/publish/fabu/theme-dice-run.js');
   const blank = { kind: 'choice', kit: 'qa', config: { enabled: true, mode: 'PICK', title: '它去了哪儿？', options: [{ id: 'opt_1', label: '回家了', correct: true }, { id: 'opt_2', label: '', correct: false }] } };
   const noSide = Object.assign({}, RUN, { side: undefined });
+  const half = JSON.parse(JSON.stringify(blank)); delete half.config.options[1].label; // 空着的栏不送
   // [打开时的支线, 填到一半的题, 还有几处没填, 送出去的支线]
   for (const [side, issues, sent] of [
-    [undefined, 0, undefined], // 先点了题型,还没起名字、没写故事
-    [{ title: '楼上的脚步声', lines: [] }, 0, undefined],
-    [RUN.side, 1, RUN.side], // 加了一个选项还没写字
+    [undefined, 0, { question: half }], // 先点了题型,还没起名字、没写故事
+    [{ title: '楼上的脚步声', lines: ['', ' '] }, 0, { title: '楼上的脚步声', question: half }],
+    [RUN.side, 1, Object.assign({}, RUN.side, { question: half })], // 加了一个选项还没写字
   ]) {
     storage = {};
     const page = openSaved(side ? Object.assign({}, RUN, { side }) : noSide);
@@ -400,9 +407,15 @@ test('支线没填完:草稿照存,没填完的留在本机一个字不变;发�
     assert.equal(body.name, '改了名字');
     assert.equal(page.data.themeSaveState, 'saved', JSON.stringify(page.data.submitError));
     assert.deepEqual(JSON.parse(page.data.formData.journeyRules).diceRun.side, local);
-    assert.match(page.data.resultSheet.meta, /支线没填完/);
+    assert.equal(page.data.resultSheet.meta, '');
     assert.match(publishIssue(page.data.formData), /支线还没填完/);
     assert.deepEqual(JSON.parse(save(page).journeyRules).diceRun.side, sent, '再存一次还是一样');
+
+    // 换一台手机从云端打开:没填完的都在,题的表画得出来,没写的那一栏照样标着
+    const again = openSaved(Object.assign({}, RUN, { side: sent })), q = JSON.parse(again.data.formData.journeyRules).diceRun.side.question;
+    assert.deepEqual(q, half);
+    assert.ok(tryForm.check(q)['options.1'], '没写字的选项要标出来');
+    assert.deepEqual(JSON.parse(save(again).journeyRules).diceRun.side, sent);
 
     page.openTopicDetail();
     page.onDiceRunChange({ detail: { value: Object.assign({}, page.data.diceRun, { side: Object.assign({}, page.data.diceRun.side, RUN.side) }) } });
@@ -412,4 +425,13 @@ test('支线没填完:草稿照存,没填完的留在本机一个字不变;发�
     assert.equal(JSON.parse(save(page).journeyRules).diceRun.side.question.ok, '对。');
     assert.equal(page.data.resultSheet.meta, '');
   }
+});
+
+test('支线整条空着:不送空壳,核对过得了;关着的掷骰没填完也一样照存', () => {
+  const page = openSaved(Object.assign({}, RUN, { side: { title: '', lines: [''], gift: '' } }));
+  assert.equal('side' in JSON.parse(save(page).journeyRules).diceRun, false);
+  assert.equal(page.data.themeSaveState, 'saved', JSON.stringify(page.data.submitError));
+  const off = openSaved(Object.assign({}, RUN, { enabled: false, side: { title: '只有名字', lines: [] } }));
+  assert.deepEqual(JSON.parse(save(off).journeyRules).diceRun.side, { title: '只有名字' });
+  assert.equal(off.data.themeSaveState, 'saved', JSON.stringify(off.data.submitError));
 });

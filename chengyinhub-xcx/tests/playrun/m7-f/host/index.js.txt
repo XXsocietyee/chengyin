@@ -2,23 +2,26 @@
 const kit = require('../../../../pages/play/utils/theme-backpack.js');
 const evidence = require('../../../../pages/play/utils/evidence-cards.js');
 const panel = require('../../../../pages/playrun/components/panel-items/index.js');
+const recap = require('../../../../pages/playrun/components/panel-run/index.js');
+const { itemArtFor } = require('../../../../pages/play/utils/item-art.js');
 const req = () => new Promise(() => {});
 
 Component({
   properties: { look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' }, reduced: { type: Boolean, value: false }, run: { type: null, value: null }, nodes: { type: null, value: [] }, chapterId: { type: Number, value: 701 }, open: { type: String, value: 'bag' }, tab: { type: String, value: 'items' } },
-  data: { ...kit.data, ...evidence.data, clueDrawer: { show: false, rows: [] }, pReward: null, lookClass: '', lookOn: true, kitReady: true, reducedMotion: false, chrome: { sheetTop: 60 }, topicId: 1, topicCity: '白塔渡口', chapter: {} },
+  data: { ...kit.data, ...evidence.data, clueDrawer: { show: false, rows: [] }, pSheet: '', topicName: '最后一件失物', companionInfo: { name: '看店的人' }, pReward: null, lookClass: '', lookOn: true, kitReady: true, reducedMotion: false, chrome: { sheetTop: 60 }, topicId: 1, topicCity: '白塔渡口', chapter: {} },
   observers: {
     run(run) { if (this._up) this._applyBagRun(run, panel); },
   },
   lifetimes: {
     attached() {
       const d = this.data;
-      this.setData({ lookClass: `look--${d.look} look-palette--${d.pal}`, reducedMotion: d.reduced, chapter: { id: d.chapterId } });
+      this.setData({ lookClass: `look--${d.look} look-palette--${d.pal} look-dice`, reducedMotion: d.reduced, chapter: { id: d.chapterId } });
       this._up = true;
       this._applyBagRun(d.run, panel);
       if (d.open === 'bag') { this.openThemeBackpack(); this.setData({ themeBackpackTab: d.tab }); }
       if (d.open === 'clues') this.setData({ clueDrawer: { show: true, rows: evidence.clueRows(d.nodes, this.data.themeBag.clues, this._bagRun) } });
       if (d.open === 'evidence') this.openEvidenceCards();
+      if (d.open === 'recap') { Object.assign(this, { _runPanels: { run: d.run, mod: recap, art: itemArtFor }, _topicMeta: { totalMileage: '2.4', city: '白塔渡口' }, _runElapsedSeconds: () => 2400, _lifeEndingMeta: { code: 'e1', title: '等到开门' } }); this.setData({ pSheet: 'recap' }); }
     },
   },
   methods: {
