@@ -7,7 +7,7 @@ const PAD = { paper: '#9a7c4c', cyber: '#3a4453', survival: '#8fb0cd', stardust:
 const INK = { dot: '#fff', photo: '#fffdf6', paper: '#e2cf9f', stamp: '#a5281b' };
 /* 底色往亮色混 on，再乘上灯光。灯照 play3d.js：天光、地面反光、左前上方一盏直射光；n 是面朝哪 */
 const hex = (c, i) => parseInt(c.slice(i, i + 2), 16);
-const shine = (look, on, n, c = PAD[look]) => { const hot = ink(look).lit, day = /paper|surv/.test(look), [sky, sun, land] = day ? [.95, .55, theme(look, '', 'play').g2] : [1.25, 1, '#7f8796'], k = Math.max(0, (n[1] * 2 + n[2] - n[0]) / Math.sqrt(6)); return 'rgb(' + [1, 3, 5].map(i => { const a = hex(c, i), g = hex(land, i) / 255; return Math.min(255, Math.round((a + (hex(hot, i) - a) * on) * (sky * (g + (1 - g) * (n[1] + 1) / 2) + sun * k))); }).join() + ')'; };
+const shine = (look, on, n, c = PAD[look], hot = ink(look).lit) => { const day = /paper|surv/.test(look), [sky, sun, land] = day ? [.95, .55, theme(look, '', 'play').g2] : [1.25, 1, '#7f8796'], k = Math.max(0, (n[1] * 2 + n[2] - n[0]) / Math.sqrt(6)); return 'rgb(' + [1, 3, 5].map(i => { const a = hex(c, i), g = hex(land, i) / 255; return Math.min(255, Math.round((a + (hex(hot, i) - a) * on) * (sky * (g + (1 - g) * (n[1] + 1) / 2) + sun * k))); }).join() + ')'; };
 /* 吊牌在灯下的颜色：牌面量自原型，洞和字按同样的比例变。pic 是按钮里那张 */
 const TAG = { paper: [212, 188, 135], survival: [205, 194, 157], cyber: [255, 249, 202], stardust: [255, 249, 202], lit: [255, 255, 255], pic: [252, 224, 165] }, lit = (look, c) => 'rgb(' + c.map((v, i) => Math.min(255, Math.round(v * TAG[look][i] / [230, 211, 166][i]))).join() + ')';
 /* 一圈点涂上颜色；一堆点的外轮廓 */
@@ -29,9 +29,9 @@ function createSprites(make, on) {
     },
     /* 敲的长短条：照网页那根横着的圆柱投到屏上，朝外的一头是弯的，朝中间的看得见圆头 */
     bar: (look, q, f, pal) => (x, v, al) => {
-      const c = ink(look, pal).face, on = q.on > 1 ? 1 : 0, at = (X, a) => { const k = f / (q.d - Math.cos(a) * q.r); return [v.w / 2 + X * k, v.hor + (EYE - q.Y - Math.sin(a) * q.r) * k]; }, ring = X => Array.from({ length: 32 }, (_, i) => at(X, Math.PI * i / 16)), ends = [q.X - q.L / 2, q.X + q.L / 2], cap = ends[0] > 0 ? 0 : ends[1] < 0 ? 1 : -1, up = EYE - q.Y, e = Math.atan2(up, q.d), w = Math.acos(q.r / Math.hypot(up, q.d)), top = at(0, e + w)[1], low = at(0, e - w)[1], g = x.createLinearGradient(0, top, 0, low);
-      for (let i = 0; i < 13; i++) { const a = e + w - w * i / 6; g.addColorStop(Math.max(0, Math.min(1, (at(0, a)[1] - top) / (low - top))), shine(look, on, [0, Math.sin(a), Math.cos(a)], c)); }
-      const end = cap < 0 ? [] : [ring(ends[cap])]; x.globalAlpha = al * (q.on ? 1 : .22); fill(x, g, hull(ring(ends[0]).concat(ring(ends[1]))), ...end); end.forEach(p => fill(x, shine(look, on, [cap * 2 - 1, 0, 0], c), p)); x.globalAlpha = 1;
+      const { face: c, lit: hot } = ink(look, pal), on = q.on > 1 ? 1 : 0, at = (X, a) => { const k = f / (q.d - Math.cos(a) * q.r); return [v.w / 2 + X * k, v.hor + (EYE - q.Y - Math.sin(a) * q.r) * k]; }, ring = X => Array.from({ length: 32 }, (_, i) => at(X, Math.PI * i / 16)), ends = [q.X - q.L / 2, q.X + q.L / 2], cap = ends[0] > 0 ? 0 : ends[1] < 0 ? 1 : -1, up = EYE - q.Y, e = Math.atan2(up, q.d), w = Math.acos(q.r / Math.hypot(up, q.d)), top = at(0, e + w)[1], low = at(0, e - w)[1], g = x.createLinearGradient(0, top, 0, low);
+      for (let i = 0; i < 13; i++) { const a = e + w - w * i / 6; g.addColorStop(Math.max(0, Math.min(1, (at(0, a)[1] - top) / (low - top))), shine(look, on, [0, Math.sin(a), Math.cos(a)], c, hot)); }
+      const end = cap < 0 ? [] : [ring(ends[cap])]; x.globalAlpha = al * (q.on ? 1 : .22); fill(x, g, hull(ring(ends[0]).concat(ring(ends[1]))), ...end); end.forEach(p => fill(x, shine(look, on, [cap * 2 - 1, 0, 0], c, hot), p)); x.globalAlpha = 1;
     },
     dot: () => get('dot', 48, 48, '', x => { x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.arc(24, 24, 24, 0, 7); x.fill(); x.fillStyle = INK.dot; x.beginPath(); x.arc(24, 24, 19, 0, 7); x.fill(); }),
     ghost(look, pet, act, pal) { const a = petArt(pet, act, 'small'); return get(['ghost', look, pet, pal].join(), a.w, a.h, a.url, (x, im) => { cell(x, im, a, 0, 0, 0, a.w); x.globalCompositeOperation = 'source-in'; x.fillStyle = ink(look, pal).face; x.fillRect(0, 0, a.w, a.h); }); },

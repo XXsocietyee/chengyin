@@ -9,7 +9,7 @@ const HALF = Math.max(...Object.values(SIZE).map(q => q.half));
 test('五种配色的场景图上，数字、长短条、影子和进度点都看得清', () => {
   for (const look of LOOKS) for (const pal of PALS) {
     const back = S.tones(look, pal).mid, at = look + ' ' + pal, pip = K.vars(look, pal, back).match(/--pip:(#\w+)/)[1], word = (W.TINT || {})[K.turned && K.turned(look, pal) || look];
-    assert(ratio(rgb(K.ink(look, pal).face), back) >= 3, at + ' 长短条和影子'); assert(ratio(rgb(pip), back) >= 3, at + ' 进度点'); assert(ratio(rgb((word || K.ink(look, pal)).face), back) >= 3, at + ' 数字');
+    assert(ratio(rgb(K.ink(look, pal).face), back) >= 3, at + ' 长短条和影子'); assert(ratio(rgb(K.ink(look, pal).lit), back) >= 1.8, at + ' 亮起来的'); assert(ratio(rgb(pip), back) >= 3, at + ' 进度点'); assert(ratio(rgb((word || K.ink(look, pal)).face), back) >= 3, at + ' 数字');
   }
 });
 test('宠物让到边上时，最宽的那只离屏边也有 11px；接东西时跑到头也是', () => {
@@ -19,6 +19,7 @@ test('宠物让到边上时，最宽的那只离屏边也有 11px；接东西时
   }
 });
 test('发报机整个在屏里', () => { for (const [w, h] of SCREENS) { const s = go('code', start('code', w, h), 600), b = C.box(s.cam, G.get('code').view(s).things[0]); assert(b.left + b.w <= w - 11, w + ' 右边只剩 ' + (w - b.left - b.w)); } });
+test('躲猫猫右边那根柱子不顶到关闭键', () => { const s = start('hide', 390, 844), b = C.box(s.cam, G.get('hide').view(s).things[2]); assert(b.top > 244, '柱顶 ' + b.top); });
 test('木头人的三个字从头到尾都在屏里，不跟着走近放大', () => {
   for (const [w, h] of SCREENS) { let s = G.get('light').input(start('light', w, h), { type: 'hold', on: true }), n = 0; while (!s.over && s.z < 30) { s = G.get('light').step(s, 32); if (s.st === 'watch') s = G.get('light').input(s, { type: 'hold', on: false }); else if (!s.hold) s = G.get('light').input(s, { type: 'hold', on: true }); const v = G.get('light').view(s); v.words.forEach(q => { n++; const k = s.cam.f / (q.d), x = w / 2 + q.x * k, r = q.u * .33 * k; assert(x - r > 8 && x + r < w - 8, w + ' 第 ' + q.text + ' 个字出屏'); }); } assert(n > 50); }
 });

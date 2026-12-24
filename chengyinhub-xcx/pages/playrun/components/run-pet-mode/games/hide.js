@@ -5,7 +5,7 @@ const bx = (s, i) => (i - 1) * s.gap, px = (s, i) => bx(s, i) * s.back / s.d;
 function run(s) { const L = [0, 1, 2].filter(i => i !== s.at); s.goal = L[Math.floor(K.rnd(s) * 2)]; s.left--; }
 function begin(s) { K.act(s, 'poke', 500); s.st = 'run'; s.left = [3, 5, 7][s.lv] + s.round; K.later(s, 300, 'run'); }
 module.exports = K.define('hide', {
-  pu: c => Math.min(3.4, c.wide(K.C.distRow(c, .6)) * .315 * .62),
+  pu: c => Math.min(3.4, c.wide(K.C.distRow(c, .6)) * .315 * .57),
   init(s, leg) { const d = K.C.distRow(s.cam, .6), w = s.cam.wide(d); Object.assign(s, { d, gap: w * .315, back: d + 2.6, cover: K.T.O[leg.cover] ? leg.cover : 'column', at: 1, goal: 1, round: 0, got: 0, st: 'run', left: 0, peek: 0, pick: -1, ok: 0, w: [0, 0, 0] }); s.pet.d = s.back; begin(s); },
   on: {
     run,
@@ -25,7 +25,7 @@ module.exports = K.define('hide', {
     s.w = s.w.map(v => K.near(v, 0, 1 - Math.exp(-dt * 14), .01));   // 点中的那根原地压一下，不左右抖
   },
   view(s) {
-    const o = K.T.O[s.cover], g = K.T.fit(o, s.cover), z = Math.min(s.gap * .62 / (o.w > 5 ? o.w * .55 : o.w), 12 / o.h);
+    const o = K.T.O[s.cover], g = K.T.fit(o, s.cover), z = Math.min(s.gap * .57 / (o.w > 5 ? o.w * .55 : o.w), 13 / o.h);
     /* 藏好以后再退远一点，直到整个身子比柱身窄：不然胳膊露在外面，等于告诉了答案 */
     const deep = Math.max(s.back, s.cam.tall * s.cam.d1 * 1.35 / ((s.cover === 'column' ? 2.2 : o.w * .7) * z * s.cam.f / s.d)), pet = K.petView(s);
     if (s.st === 'pick') pet.pos = K.C.at(s.cam, deep, bx(s, s.at) * deep / s.d);
