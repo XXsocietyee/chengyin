@@ -6,4 +6,5 @@ const wait = (look, x) => ({ name: L[look] + '-等着扔', scene: 'start', look,
 const crit = look => ({ ...land(look), name: L[look] + '-掷出20', scene: 'start20', n: 20, at: [0, 900, 1800] });
 module.exports = [...Object.keys(L).flatMap(k => [wait(k), land(k)]), ...Object.keys(L).map(crit),
   { name: '星尘-返回', scene: 'start', look: 'stardust', n: 15, label: '松手后', throw: [0.2, -1.4], back: 500, at: [200, 400, 600, 800] },
-  { ...land('survival'), name: '末世-输', scene: 'start4', n: 4 }, wait('survival', { name: '末世-小屏-等着扔', w: 320, h: 568 })];
+  { ...land('survival'), name: '末世-输', scene: 'start4', n: 4 }, wait('survival', { name: '末世-小屏-等着扔', w: 320, h: 568 }),
+  ...[['mian', '棉'], ['douya', '豆芽'], ['gudu', '咕嘟'], ['mashu', '麻薯']].map(([pet, n]) => wait('survival', { name: '宠物-' + pet, pet }))];
