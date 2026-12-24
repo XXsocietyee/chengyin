@@ -35,6 +35,7 @@ Component({
     data: { type: null, value: null },
     pet: { type: String, value: 'peng' },
     petName: { type: String, value: '' },
+    tilt: { type: String, value: '' },
   },
   data: {
     on: false, arm: '', back: false, busy: '', art: '', artBad: false, noteArt: '', photoOk: true, petOk: true,
@@ -42,6 +43,7 @@ Component({
   },
   observers: {
     'show, look, pal, data, reduced, pet, petName'() { this._sync(); },
+    tilt(v) { if (this._sky) this._skyTilt(v); },
   },
   lifetimes: {
     attached() { this._live = true; this._sync(); },

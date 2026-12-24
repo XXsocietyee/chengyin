@@ -137,3 +137,92 @@ test('11 正文一屏放不下：从「返回」下面滑起，上一步那句�
   A.match(/\.qst__plain \{[^}]*\}/.exec(css)[0], /mask-image: linear-gradient\(#000 90%, transparent\)/);
   A.ok(Number(/([\d.]+)px$/.exec(/padding:([^;]*)/.exec(p.data.ink)[1])[1]) >= (area.h - area.top) * 0.1, '滑到底时最后一句要在渐隐的上面');
 });
+
+test('11 微信字号放大时，手动断的行也不超宽', async () => {
+  for (const size of [16, 18, 21]) {
+    const was = global.wx;
+    global.wx = Object.assign({}, was, { getAppBaseInfo: () => ({ fontSizeSetting: size }) });
+    const { p } = storyPage(320, ask(T.STORY.b));
+    p.sync(); await tick();
+    const z = Math.min(1.3, size / 16) * 320 / 750;
+    p.data.step.body.forEach((x) => x.t.split('\n').forEach((s) => A.ok(measure(`${32 * z}px`, s) <= 280, `${size} ${s}`)));
+    p.data.step.options.forEach((x) => x.t.split('\n').forEach((s) => A.ok(measure(`${36 * z}px`, s) <= 280, `${size} ${s}`)));
+    global.wx = was;
+  }
+});
+
+/* ---------- 断行 ---------- */
+const em = (z) => (c) => wide(c) * z;
+const chars = (s) => Array.from(s).filter((c) => !B.punct(c)).length;
+const splits = (L, words) => { const whole = L.join(''); let at = 0; const cut = L.map((s) => (at += s.length)); return words.filter((w) => { for (let i = whole.indexOf(w); i >= 0; i = whole.indexOf(w, i + 1)) if (cut.some((c) => c > i && c < i + w.length)) return true; return false; }); };
+test('3 箱名 9～16 个字：先在斜杠、括号前面断，末行不剩一个字，不拆词，一个字不少', () => {
+  T.NAMES.forEach((name) => ['stardust', 'survival'].forEach((look) => {
+    const { m } = model({ ...T.SIX, bins: [name, T.SIX.bins[1]] }, look);
+    const L = m.G.L.hl[0].L;
+    A.equal(flat(L.join('')), flat(name));
+    if (L.length > 1) A.ok(chars(L[L.length - 1]) > 1, L.join('|'));
+    A.deepEqual(splits(L, T.WORDS), [], L.join('|'));
+    L.forEach((s) => { A.ok(measure(m.G.L.hf, s) <= (320 - 48) / 2 - 39 + 7, `${s} 碰到中间的线`); A.ok(!/^[·）」，]|[（「]$/.test(s), L.join('|')); });
+  }));
+  const cut = (t) => B.lines(t, 97, em(13)).L;
+  A.deepEqual(cut('写着地址 / 还能送回去'), ['写着地址', '/ 还能送回去']);
+  A.deepEqual(cut('没有名字（留在架子上）'), ['没有名字', '（留在架子上）']);
+});
+test('4 keep() 给出箱名那条的上沿，箱名都在它下面', () => {
+  ['paper', 'survival'].forEach((look) => [T.LINES, T.SIX].forEach((x) => {
+    const r = model(x, look), { m } = r, { L } = m.G, first = L.top + 19 + L.hs * 0.7 - L.hs * 0.47;
+    A.ok(m.keep() >= r.a.top && m.keep() <= first, `${m.keep()} ${first}`);
+    if (L.bot > r.a.h) { L.rows.forEach((_, i) => m.tap(i)); r.adv(2); if (m.pins()) A.ok(m.keep() <= r.a.top - 8 + 14); }
+  }));
+});
+test('6 右边长左边短：茬口往左挪，字最小 13，左右都放得下', () => {
+  ['stardust', 'paper', 'survival', 'cyber'].forEach((mat) => [T.MATCH, T.MATCH6].forEach((x) => {
+    const { L, F, all } = board(x, mat), N = x.left.length;
+    A.ok(F.z >= 13, `${mat} ${F.z}`);
+    A.ok(L.lw <= L.rw && Math.abs(L.lw + L.rw - L.sw) < 1e-6 && L.xs === MT.X0 + L.lw);
+    F.l.forEach((a, i) => { A.equal(flat(a.join('')), flat(all[i])); A.ok(a.length * F.lh <= L.H - 10, `${mat} 高出去了`); a.forEach((s) => A.ok((i < N ? F.pad : 19) + measure(`${F.z}px`, s) <= (i < N ? L.lw : L.rw) - 9, `${mat} ${s}`)); });
+  }));
+  A.ok(board(T.MATCH6, 'paper').L.lw < board(T.MATCH6, 'paper').L.half - 10, '没往左挪');
+  const swap = { ...T.MATCH6, left: T.MATCH6.right, right: T.MATCH6.left };
+  A.ok(board(swap, 'survival').L.lw > board(swap, 'survival').L.half, '左边长时该往右挪');
+  const b = board(T.MATCH6, 'paper', 390);
+  A.equal(b.L.lw, b.L.half, '390 还是对半');
+});
+test('8 间隔号不在行首；放得下时在括号、间隔号、冒号前后断；和分类是同一个函数', () => {
+  ['stardust', 'paper', 'survival', 'cyber'].forEach((mat) => [T.MATCH, T.MATCH6].forEach((x) => board(x, mat).F.l.forEach((a) => a.forEach((s) => A.ok(!/^[·，。：）」]|[（「]$/.test(s), a.join('|'))))));
+  A.deepEqual(B.lines('录音带·十一年前她自己的声音', 13 * 11, em(13)).L, ['录音带·', '十一年前她自己的声音']);
+  A.deepEqual(B.lines('停在四点十分的座钟：再也没走过', 13 * 11, em(13)).L, ['停在四点十分的座钟：', '再也没走过']);
+  const src = (f) => require('node:fs').readFileSync(require.resolve(P + f), 'utf8');
+  ['q-sorting/layout.js', 'q-match/engine/type.js'].forEach((f) => A.match(src(f), /q-kit\/break\.js/));
+});
+
+/* ---------- 选择 ---------- */
+test('9 题面占三行、卷轴变矮：补充那一行最小 13，每条都放得下', () => {
+  const { layout } = require(P + 'q-choice/engine/type.js'), a = area('choice', T.CHOICE.q);
+  const run = (W, room) => layout(T.CHOICE.options, room, W, (t, z) => measure(`${z}px`, t), true);
+  [Math.min(a.h - 36, a.bottom + 2) - (a.top - 3) - 32, 260, 230].forEach((room) => {
+    const p = run(320, room);
+    p.rows.forEach((r, i) => { A.equal(r.lines.map((l) => l.t).join(''), T.CHOICE.options[i]); r.lines.forEach((l) => { A.ok(l.z >= 13, `${l.t} ${l.z}`); A.ok(44 + l.w <= 320 - 30, l.t); }); A.ok(r.h <= r.need); });
+    A.ok(p.sum <= room, `要 ${p.sum}，只有 ${room}`);
+  });
+  A.ok(run(390, 230).rows.some((r) => r.lines.some((l) => l.z < 13)), '390 照网页');
+});
+
+/* ---------- 剧情断行和纸片 ---------- */
+const { Model } = require(P + 'q-story/engine/model.js');
+const tale = (k, look, W) => Model({ W, top: 72, bottom: W < 390 ? 552 : 800, look, reduced: false, data: ask(k), now: () => 0, on() {}, measure: (t, z) => measure(`${z}px`, t) }).z;
+const lineOf = (r) => r.lines.map((l) => l.cs.map((c) => c.c).join(''));
+test('12 剧情断行：括号、书名号前面先断，里面不断；行尾不留「把」「在」', () => {
+  const LB = B.lines(T.BODY, 280, em(16), { line: 4, even: 8 }).L;
+  A.equal(LB.join(''), T.BODY);
+  A.deepEqual(splits(LB, ['《失物登记簿》', '（那盘带子一直没有取出来）', '自己', '登记簿', '脚步', '台阶', '圆圈']), [], LB.join('\n'));
+  LB.forEach((s) => { A.ok(!/[把在被从（《「]$/.test(s), s); A.ok(measure('16px', s) <= 280.5, s); });
+  ['a', 'c'].forEach((k) => { const z = tale(T.STORY[k], 'paper', 320); [z.m.b].concat(z.m.o).forEach((r) => { const L = lineOf(r); L.forEach((s) => A.ok(!/[把在（《「]$/.test(s), L.join('|'))); r.lines.forEach((l) => A.ok(l.x >= 20 && l.x + l.w <= 300.6)); }); });
+});
+test('13 末世：纸片盖全第一个字；引号开头，引号和后面那个字一起盖', () => {
+  [320, 390].forEach((W) => ['a', 'c'].forEach((k) => tale(T.STORY[k], 'survival', W).m.o.forEach((r) => {
+    const c = r.lines[0].cs, i = c.findIndex((q) => !/[「“"（]/.test(q.c));
+    A.ok(r.s0 >= c[i].x + c[i].w + r.fs * 0.11, `${W} ${r.text}：盖到 ${r.s0}，字到 ${c[i].x + c[i].w}`);   // 手写体比格子大一成多
+    A.ok(r.s0 < c[i + 1].x + c[i + 1].w * 0.5, '盖到下一个字去了');
+  })));
+});

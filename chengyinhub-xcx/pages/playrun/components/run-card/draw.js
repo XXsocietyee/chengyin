@@ -5,13 +5,14 @@
 const mini = require('./die-mini.js');
 const tint = require('./tint.js');
 const INK = require('../story-echo/ink.js');
+const { NARROW, boxOf: cellOf } = require('../run-pet/clips.js');
 
 const W = 300;
 const H = 420;
 const PHOTO = { x: 0, y: 0, w: W, h: 158, fade: 0.62 };
 const WORDS = { x: 23, y: 140, w: 254, h: 120, fit: 116, tall: 206, tallFit: 190 };
 /* 宠物：脚踩在图渐隐的那条线上。body = 身子占一格的高，sole = 脚底在一格里的高度 */
-const PET = { right: 12, foot: 140, h: 84, body: 0.7, cell: 480 / 508, edge: 0.9, sole: { cheer: 0.95, sad: 0.985 } };
+const PET = { right: 12, foot: 140, h: 84, body: 0.7, edge: 0.9, sole: { cheer: 0.95, sad: 0.985 } };
 const DICE = { x: 10, y: 272, big: 88, small: 60 };
 const FOOT = { x: 22, w: 256, y1: 368, h1: 18, y2: 393, h2: 11, gap: 10 };
 const UI = '-apple-system, "PingFang SC", "Helvetica Neue", sans-serif';
@@ -115,10 +116,13 @@ function petBox(p) {
     return { img: p.img, name: p.name || '', x: right - PET.h, y: PET.foot - PET.h, w: PET.h, h: PET.h, sheet: null };
   }
   const f = typeof p.frame === 'object' ? p.frame : { col: p.frame % 8, row: Math.floor(p.frame / 8), cols: 8, rows: 2 };
-  const h = PET.h / PET.body;
-  const w = h * PET.cell;
-  const sole = PET.sole[p.mood] || PET.sole.cheer;
-  return { img: p.img, name: p.name || '', x: right - w * PET.edge, y: PET.foot - h * sole, w, h, sheet: { col: f.col, row: f.row, cols: f.cols || 8, rows: f.rows || 2 } };
+  /* 有的动作用方格（f.w、f.h 说是哪种）：个头、脚、身子的中线都和窄格子一样，只是四边多一圈空 */
+  const cell = f.w ? cellOf(f.w, f.h) : NARROW;
+  const u = PET.h / PET.body / NARROW.h;
+  const w = cell.w * u;
+  const h = cell.h * u;
+  const sole = (PET.sole[p.mood] || PET.sole.cheer) * NARROW.h + cell.foot - NARROW.foot;
+  return { img: p.img, name: p.name || '', x: Math.min(W - w, right - (NARROW.w * (PET.edge - 0.5) + cell.w / 2) * u), y: PET.foot - sole * u, w, h, sheet: { col: f.col, row: f.row, cols: f.cols || 8, rows: f.rows || 2 } };
 }
 
 /* 主字不改色：卡面是中间调、字看不清时，把卡面往反方向压一点（末世的蓝天上就是这样），再让次要的字跟上 */

@@ -40,7 +40,7 @@ function prices(cs) {
     else if (cost[i] < 3) {
       if (has(HEAD, a)) cost[i] = 0.3;
       else if (has(SOFT, b) || (has('上里中', b) && edge[i] && !head[i])) cost[i] = 2.5;   // 船上、登记簿里
-      else if (has(LEAD, a) && !edge[i]) cost[i] = 2.2;
+      else if (has(LEAD, a)) cost[i] = edge[i] ? 0.95 : 2.2;
       else if (has(SOFT, a) || has(LEAD, b)) cost[i] = 0.35;
       else if (edge[i]) cost[i] = 0.5;
       if (deep[i]) cost[i] += 0.6;
