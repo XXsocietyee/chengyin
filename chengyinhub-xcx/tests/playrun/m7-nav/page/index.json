@@ -1,0 +1,1 @@
+{ "component": true, "usingComponents": { "cy-map-popup": "/pages/playkit/components/map-popup/index" } }
