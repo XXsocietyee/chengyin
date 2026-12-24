@@ -2,7 +2,7 @@
 // lay 只算摆在哪（页宽的单位，左上角是这半页的角），art 画一样东西。落到纸上、影子、翻，照 print-gl.js 的来
 const { SANS, fat, HEX, random, RAD } = require('./kit.js');
 const { SPAN } = require('./print-gl.js');
-const { plate, fit, write, TINY } = require('./survival-stop.js');
+const { plate, fit, whole, write, TINY } = require('./survival-stop.js');
 const P = require('./survival-paint.js');
 const { freeCanvas } = require('../../core/canvas.js');
 const tone = require('../../skins/passport-survival.js');
@@ -60,7 +60,7 @@ function note(q, text, D, W, o) {
   const m = Math.round(q.w * D), n = Math.round(q.h * D), c = o.make(m, n), x = c.getContext('2d'), R = random(o.seed + 7), { w, h } = q, b = W * .012; x.scale(m / w, n / h);
   x.fillStyle = tone.snap.white; x.beginPath(); x.moveTo(0, b * .4); x.lineTo(w, 0); x.lineTo(w, h - b); for (let i = 40; i >= 0; i -= 1) x.lineTo(w * i / 40, h - b * (.2 + R() * .9)); x.closePath(); x.fill();
   x.globalCompositeOperation = 'source-atop'; x.fillStyle = tone.old.wash; x.fillRect(0, 0, w, h); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); grain(x, m, n, R, D); x.restore(); x.globalCompositeOperation = 'source-atop';
-  const pad = W * .03, line = 1.5, t = fit(x, text, w - pad * 1.9, h - pad * 2.1, W * .056, W * TINY, SANS, 600, line), y = pad * 1.15 + (h - pad * 2.1 - t.h) / 2, s = t.f * line;
+  const pad = W * .03, line = 1.5, t = whole(x, text, w - pad * 1.9, h - pad * 2.1, W * .056, W * TINY, SANS, 600, line), y = pad * 1.15 + (h - pad * 2.1 - t.h) / 2, s = t.f * line;
   x.strokeStyle = tone.green(.26); x.lineWidth = W * .0016; x.beginPath(); for (let v = y + s; v > pad * .6; v -= s) { x.moveTo(0, v); x.lineTo(w, v); } for (let v = y + s * 2; v < h; v += s) { x.moveTo(0, v); x.lineTo(w, v); } x.stroke();
   x.strokeStyle = tone.orange(.5); x.beginPath(); x.moveTo(pad * .55, 0); x.lineTo(pad * .55, h); x.stroke(); write(x, t, pad * .98, y, tone.ink, 0, SANS, 600, line); return c;
 }
@@ -89,6 +89,6 @@ async function pack(t, { W, H, k, make, rest, seed }) {
   return { list: out, say, big: async (id, D) => { const q = list.find((v) => v.kind + v.n === id); return q && art(q, D); } };
 }
 // 结局那句话：印在纸上，左边一道橘红的竖线
-function words(x, s, b, W) { const t = fit(x, s, b.w - W * .03, b.h, b.h > W * .3 ? W * .085 : W * .06, W * TINY, fat, 900, SAY), y = b.y + (b.h - t.h) / 2; x.fillStyle = tone.orange(.6); x.fillRect(b.x, y + t.f * .22, W * .0065, t.h - t.f * .44); x.fillStyle = tone.green(.6); x.fillRect(b.x + W * .0045, y + t.f * .3, W * .0025, t.h - t.f * .44); write(x, t, b.x + W * .026, y, tone.ink, 0, fat, 900, SAY); }
+function words(x, s, b, W) { const t = whole(x, s, b.w - W * .03, b.h, b.h > W * .3 ? W * .085 : W * .06, W * TINY, fat, 900, SAY), y = b.y + (b.h - t.h) / 2; x.fillStyle = tone.orange(.6); x.fillRect(b.x, y + t.f * .22, W * .0065, t.h - t.f * .44); x.fillStyle = tone.green(.6); x.fillRect(b.x + W * .0045, y + t.f * .3, W * .0025, t.h - t.f * .44); write(x, t, b.x + W * .026, y, tone.ink, 0, fat, 900, SAY); }
 
 module.exports = { pack, lay, words };

@@ -9,7 +9,7 @@ const P = require('./survival-paint.js');
 const { draw: seal } = require('./stamp.js');
 const { MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
 const { lifter } = require('./ticket.js');
-const { paintStop, paintLine, clock } = require('./survival-stop.js');
+const { paintStop, paintLine, paintSeals, route, clock, TINY } = require('./survival-stop.js');
 const BAG = require('./survival-bag.js');
 const tone = require('../../skins/passport-survival.js');
 const { pass: PASS, press: PRESS, tally: TALLY, home: HOME } = TIMES;
@@ -43,12 +43,13 @@ async function paint(E, B, { trip, sticker, photos, line }) {
   const plain = [], full = [];
   for (const up of [1, 0]) { const [c, x] = half(up); P.plates(x, W, H); plain.push(E.tex(c, 1)); P.marks(x, W, H);
     // 没拍照，上半页印走过的那条线；只有一张，线印在它旁边
-    if (up && photos.length < 2) { const a = photos.length ? W * .455 : W * .045, box = { x: a, y: H * .10 - H, w: W * .955 - a, h: H * .82 }; x.save(); x.globalCompositeOperation = 'destination-out'; x.globalAlpha = .72; x.fillStyle = tone.solid; x.fillRect(a, -H, W - a, H); x.restore(); await paintLine(x, box, line, { W, k: kk, seed, date: trip.date, route: trip.route, make, rest }); }
+    if (up && photos.length < 2) { const a = photos.length ? W * .455 : W * .045, box = { x: a, y: H * .10 - H, w: W * .955 - a, h: H * .82 }; x.save(); x.globalCompositeOperation = 'destination-out'; x.globalAlpha = .72; x.fillStyle = tone.solid; x.fillRect(a, -H, W - a, H); x.restore(); const l = photos.length && route(box, line.names.length, line.image, W, Math.max(...line.names.map((s) => [...s].length))).f < W * TINY ? { ...line, names: line.names.slice(-1) } : line; await paintLine(x, box, l, { W, k: kk, seed, date: trip.date, route: trip.route, make, rest }); }
     full.push(E.tex(c)); lap('底纹'); await rest(); }
   const [c, x] = half(0); P.letters(x, W, H, trip, S); const ink = E.tex(c); lap('字'); await rest(); const z = SEAL.r * 2 * W / .96 * k, s = make(z, z);
-  await seal(s, { stop: trip.to || trip.from, date: trip.date, route: trip.route, ink: tone.red, seed }, rest); const stamp = E.tex(s); lap('印'); await rest();
+  await seal(s, { stop: ((trip.stops || []).slice(-1)[0] || {}).time || '', date: trip.date, route: trip.route, ink: tone.red, seed }, rest); const stamp = E.tex(s); lap('印'); await rest();
   E.sheet = compose(E, B, { fs: PAPER, seed, prints: full, al: 1, ink, stamp }); lap('纸'); await rest();
-  E.clean = compose(E, B, { fs: PAPER2, seed: seed + 38, prints: plain, al: .46, both: 1 }); [...plain, ...full, ink, stamp].forEach(E.drop); lap('第二张纸'); await rest();
+  // 没有图的站不垫公用的底纹，留一张只有纸的
+  E.raw = compose(E, B, { fs: PAPER2, seed: seed + 38, prints: [], both: 1 }); { const w = Math.round(W * k), h = Math.round(H * k), g = E.g; E.clean = E.into(E.blank(w, h * 2), w, h * 2, (R) => { E.quad(E.raw, R, [0, 0, w, h * 2]); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); plain.forEach((t, i) => E.quad(t, R, [0, i * h, w, h], .46)); }); } [...plain, ...full, ink, stamp].forEach(E.drop); lap('第二张纸'); await rest();
   const w = W + rim * 2, h = H + rim, m = E.tex(P.stencil(make, W, H, rim, Math.min(k, MAX_SIDE / w), trip.date.slice(0, 4))), fw = Math.round(w * k * .75), fh = Math.round(h * k * .75);
   E.front = E.into(E.blank(fw, fh), fw, fh, (R) => E.once(CLOTH, 'cloth', R, { S: [w / W, h / W], Z: ((seed || 1) % 97) / 97 }, m)); E.drop(m); lap('封面'); await rest();
   E.desk = E.into(E.blank(...E.size), ...E.size, (R) => E.once(TIN, 'tin', R, { S: [1, sh / sw], Z: (seed % 97) / 97, uC: tone.desk })); { const cw = 512, ch = Math.round(cw * H * 2 / W); E.patch = E.into(E.blank(cw, ch), cw, ch, (R) => E.once(CREASE, 'crease', R, { S: [1, H * 2 / W] })); } lap('桌面'); await rest();
@@ -65,19 +66,19 @@ async function paint(E, B, { trip, sticker, photos, line }) {
 
 // 前面第 i 个跨页：两面各画一张透明的墨，正片叠到纸上。k 比页面密几倍
 async function stops(E, B, { trip, pages }, i, k) {
-  const { g } = E, { Z: { W, H }, make, rest, lap, seed } = B, w = Math.round(W * k), h = Math.round(H * k), ink = [];
+  const { g } = E, { Z: { W, H }, make, rest, lap, seed } = B, w = Math.round(W * k), h = Math.round(H * k), ink = [], count = (p) => (p.up.wide ? 1 : p.up.stops.length + p.down.stops.length), nth = pages.slice(0, i).reduce((n, p) => n + count(p), 0), plain = (up) => pages[i][up ? 'up' : 'down'].stops.every((s) => !s.image);
   try {
     for (const up of [1, 0]) {
-      const c = make(w, h), x = c.getContext('2d'); try { x.scale(w / W, h / H); await paintStop(x, { W, H }, pages[i][up ? 'up' : 'down'], { up, odd: !!((i * 2 + (up ? 0 : 1)) % 2), seed: seed + i * 53 + up * 19, date: trip.date, route: trip.route, make, rest, k }); ink.push(E.tex(c)); } finally { freeCanvas(c); } lap('各站'); await rest();
+      const c = make(w, h), x = c.getContext('2d'); try { x.scale(w / W, h / H); await paintStop(x, { W, H }, pages[i][up ? 'up' : 'down'], { up, odd: !!((i * 2 + (up ? 0 : 1)) % 2), seed: seed + i * 53 + up * 19, nth: nth + (up || pages[i].up.wide ? 0 : pages[i].up.stops.length), date: trip.date, route: trip.route, make, rest, k }); ink.push(E.tex(c)); } finally { freeCanvas(c); } lap('各站'); await rest();
     }
-    return E.into(E.blank(w, h * 2), w, h * 2, (to) => { E.quad(E.clean, to, [0, 0, w, h * 2]); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); ink.forEach((t, n) => E.quad(t, to, [0, n * h, w, h])); });
+    return E.into(E.blank(w, h * 2), w, h * 2, (to) => { [1, 0].forEach((up, n) => E.quad((plain(up) && E.raw) || E.clean, to, [0, n * h, w, h], 1, [0, n / 2, 1, .5])); g.enable(g.BLEND); g.blendFuncSeparate(g.DST_COLOR, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); ink.forEach((t, n) => E.quad(t, to, [0, n * h, w, h])); });
   } finally { ink.forEach(E.drop); }
 }
-// 清点那一跨页的纸：结局那句话印在下半页；没有东西也没有图，上半页印走过的那条线。下半页什么都没有就印日期
-async function closingPage(E, B, { trip, said, bare, line, blank }, say) {
+// 清点那一跨页的纸：结局那句话印在下半页；没有东西也没有图，上半页盖满这一路的章。下半页什么都没有就印日期
+async function closingPage(E, B, { trip, said, bare, blank, names }, say) {
   const { Z: { W, H }, k, make, rest, seed } = B; if (!say && !bare && !blank) return null;
   const w = Math.round(W * k), h = Math.round(H * k), ink = (n) => { const c = make(w, h), x = c.getContext('2d'); x.scale(w / W, h / H); return [c, x]; }; let top = null;
-  if (blank) { const [c, x] = ink(); await paintLine(x, { x: W * .045, y: H * .10, w: W * .88, h: H * .82 }, line, { W, k, seed: seed + 23, date: trip.date, route: trip.route, make, rest }); top = E.tex(c); await rest(); }
+  if (blank) { const [c, x] = ink(); await paintSeals(x, { W, H }, names, { W, k, seed: seed + 23, date: trip.date, route: trip.route, make, rest }); top = E.tex(c); await rest(); }
   const [c, x] = ink(); if (say) BAG.words(x, said, say, W); else if (bare) clock(x, trip.date, W / 2, H / 2, W * .14, W, random(seed + 8), .5);
   const t = E.tex(c), p = E.into(E.blank(w, h * 2), w, h * 2, (to) => { E.quad(E.clean, to, [0, 0, w, h * 2]); E.over(); if (top) E.quad(top, to, [0, 0, w, h]); E.quad(t, to, [0, h, w, h]); }); [t, top].forEach((v) => v && E.drop(v)); return p;
 }
@@ -139,13 +140,16 @@ const TURN = [[TALLY.flip[0][0], 1040]];   // 盖完章翻一张就是清点那�
 const MOST = 4;   // 前面的跨页最多几个同时在显卡里
 const THRIFT = { slow: 24, run: 12, most: 1 };   // 1 桌面画小一号、雨少两层、灰粗一点
 const NONE = new Float32Array(8), same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-// 清点要的几样。没有东西放各站的图，图也没有就再走一遍那条线
+// 清点要的几样。没有东西放各站的图，图也没有就盖满这一路的章（那条线一本书只印一次，在盖章那一页）
 function tallied({ trip, pages = [], line, items = [], clues = [], said = '' }) {
   const names = (trip.stops || []).map((s) => s.name).filter(Boolean), l = line || { names: names.length ? names : [trip.to || trip.from || trip.route || trip.date], image: null }, pics = [], add = (im) => { if (im && !pics.includes(im)) pics.push(im); };
   pages.forEach((p) => [...p.up.stops, ...(p.up.wide ? [] : p.down.stops)].forEach((s) => add(s.image))); add(l.image);
-  return { line: l, items: items.slice(0, 12), stubs: items.length ? [] : pics.slice(0, 12), clue: clues[clues.length - 1] || '', dice: trip.dice.slice(0, 3), said, blank: !items.length && !pics.length, bare: !clues.length && !said && !trip.dice.length };
+  return { line: l, names: names.length ? names : l.names, items: items.slice(0, 12), stubs: items.length ? [] : pics.slice(0, 12), clue: clues[clues.length - 1] || '', dice: trip.dice.slice(0, 3), said, blank: !items.length && !pics.length, bare: !clues.length && !said && !trip.dice.length };
 }
-const open = (o) => guard(o, start);
+// 让帧：干够 SPARE 毫秒才真让，零碎的小步并在一格里，每一格都不长，备的总时间也不因为步子多而变长
+const SPARE = 12;
+function easy({ rest, alive }) { let t = Date.now(); return async () => { if (Date.now() - t < SPARE && (!alive || alive())) return; await rest(); t = Date.now(); }; }
+const open = (o) => guard(o, (q) => start({ ...q, rest: easy(q) }));
 async function start(o) {
   const now = { o: null, bg: {}, all: [], pins: [], hid: 0, bare: false }, pages = o.pages || [], S = pages.length, N = Math.min(S, MOST), pg = new Map(), live = !o.backdrop, { gl } = o; let E, B, Z, F, box, dead = false, lite = false, kept = '', snap = null, low = null;
   // 书里的编号从盖章那一跨页算起：前面几个是负的，0 盖章，1 清点。对外从书的第一张算（BOOK.md），差 S
@@ -212,16 +216,17 @@ async function start(o) {
     kept = '';
   };
   // 前面第 i 个跨页（上下两面）画成最密的那一份。图换过、还没画、只有开场用的半张的才画；画到一半被放掉就不要了
-  const busy = new Map();
+  const busy = new Map(), kf = Math.min(B.k, B.S * 1.6);
   async function load(i) {
-    if (dead || !(i >= 0 && i < S)) return; const id = i - S, old = pg.get(id), was = seen(i); if (old && old.k === B.k && same(old.was, was)) return; const me = {}; busy.set(i, me);
-    const t_ = await stops(E, B, { trip: o.trip, pages }, i, B.k); if (dead || busy.get(i) !== me) { if (!dead) E.drop(t_); return; }
-    busy.delete(i); const had = pg.get(id); if (had) E.drop(had.t); pg.set(id, { t: t_, k: B.k, was }); kept = '';
+    if (dead || !(i >= 0 && i < S)) return; const id = i - S, old = pg.get(id), was = seen(i); if (old && old.k === kf && same(old.was, was)) return; const me = {}; busy.set(i, me);
+    const t_ = await stops(E, B, { trip: o.trip, pages }, i, kf); if (dead || busy.get(i) !== me) { if (!dead) E.drop(t_); return; }
+    busy.delete(i); const had = pg.get(id); if (had) E.drop(had.t); pg.set(id, { t: t_, k: kf, was }); kept = '';
   }
   function drop(i) { busy.delete(i); const p = i < S && pg.get(i - S); if (!p || dead) return; E.drop(p.t); pg.delete(i - S); kept = ''; }
   function seen(i) { return ['up', 'down'].flatMap((q) => pages[i][q].stops.map((s) => s.image)); }
   // 翻开以前的几页时，照片跟着盖章那一页的上半页一起走
   B.shadows = new Float32Array(8); B.cards.filter((c) => c.print).forEach((c, i) => B.shadows.set([c.x - Z.W / 2, c.y, c.w / 2, c.h / 2], i * 4)); now.pins = E.cards.map((c) => ({ id: c.id, of: c.of, s: 0, up: 1, m: c.m, t: c.tx, on: 1, lift: 0 }));
+  if (pages.every((p) => [...p.up.stops, ...p.down.stops].every((s) => s.image))) { E.drop(E.raw); E.raw = null; }
   back(0, 1e6); base.scene('home', 0);   // 先要一次清点的东西，顺便把着色器在显卡上热一遍
   scene('pass', 0);                        // 屏幕上留下的是空桌面，不会闪出摊开的书
   return {
