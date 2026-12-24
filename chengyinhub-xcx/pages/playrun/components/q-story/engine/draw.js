@@ -114,7 +114,8 @@ function createDraw(o) {
       const hd = r.k === 'o' || r.k === 'p';
       const ex = !hd ? 0 : o.look !== 'survival' ? z.ex : o.W < SMALL ? Math.min(z.ex, r.fs * 0.14) : 0;   // 小屏：手写的字比印刷的高，纸片上下也多盖一点
       let gone = r.gone;
-      if (cy && r.k === 'o' && gone > 0.02 && gone < 0.99) { const v = Math.sin(beat * 12.9898 + ri * 78.2) * 43758.5; gone = v - Math.floor(v) < gone * 0.85 ? 0.9 : gone * 0.55; }
+      if (cy && r.k === 'o' && gone > 0.02 && gone < 0.99 && !(z.st === 'set' && !z.ready)) {   // 等结果时没选的那几句不乱闪
+        const v = Math.sin(beat * 12.9898 + ri * 78.2) * 43758.5; gone = v - Math.floor(v) < gone * 0.85 ? 0.9 : gone * 0.55; }
       r.lines.forEach((l, li) => {
         const first = li === 0;
         const last = li === r.lines.length - 1;

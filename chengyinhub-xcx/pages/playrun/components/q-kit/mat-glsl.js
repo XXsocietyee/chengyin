@@ -1,4 +1,4 @@
-// 四种材料的着色器，从原型 kit/mat.js 搬来。改画面请先改原型。和原型不同两处：dk 是整块明暗（等结果时用，不挪位置）；相纸的水纹只留反光，不推着字晃。
+// 四种材料的着色器，从原型 kit/mat.js 搬来。改画面请先改原型。和原型不同两处：dk 是整块明暗（等结果时用，不挪位置）；水纹只留反光，不推着字晃，光斑也不飘。
 const VS = 'attribute vec2 a;uniform vec2 S;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5)*S;gl_Position=vec4(a,0.,1.);}';
 
 const COM = [
@@ -18,7 +18,7 @@ const FS = {
     'void main(){vec2 q=p+vec2(0.,(1.-I)*46.);float n=f(q*.9),n2=f(q*3.7),s=box(q,R)+(n-.5)*18.+(n2-.5)*7.,sh=box(q-vec2(0.,9.),R)+(n-.5)*18.;vec4 o=vec4(0.,0.,0.,smoothstep(-30.,14.,sh)*.3*(1.-W));vec4 t=m(q);float v=sd(t)+(n2-.5)*6.+(n-.5)*6.,ho=1.-smoothstep(-1.,1.,v),he=heal(q);vec3 hi=mix(cp,vec3(1.),lt>.5?.8:.2);',
     'vec3 c=cp*(1.+(f(q*.5)-.5)*.08+(f(vec2(q.x*.35,q.y*1.9))-.5)*.05);c=mix(c,hi,(1.-smoothstep(0.,10.,s))*.85);vec2 fr=texture2D(F,q/S).ra;float th=.08+.62*f(vec2(q.x*1.1,q.y*2.4)+30.),rv=smoothstep(th,th+.16,fr.r),wt=smoothstep(th*.8,th*.8+.22,fr.g);',
     'c=mix(c,ck,t.g*.16*(1.-ho));float pi=ho*t.a*(1.-he);c=mix(c,c*vec3(.955,.95,.93),pi);c=mix(c,hi,(1.-smoothstep(0.,8.,v))*step(0.,v)*(1.-he)*.85);c*=1.-pi*smoothstep(-20.,0.,v)*.26*(1.-wt*.6);',
-    'float g=smoothstep(.3,.7,t.r+(n2-.5)*.45);float front=smoothstep(.04,.4,rv)*(1.-smoothstep(.5,1.,rv));c*=1.-.15*wt-.07*front;c=mix(c,ck,g*(1.-rv)*.03);c=mix(c,ck,g*rv*(.84+.26*f(q*1.7)));c+=wt*.05*smoothstep(.62,.8,f(q*.6+vec2(T*6.,0.)));',
+    'float g=smoothstep(.3,.7,t.r+(n2-.5)*.45);float front=smoothstep(.04,.4,rv)*(1.-smoothstep(.5,1.,rv));c*=1.-.15*wt-.07*front;c=mix(c,ck,g*(1.-rv)*.03);c=mix(c,ck,g*rv*(.84+.26*f(q*1.7)));c+=wt*.05*smoothstep(.62,.8,f(q*.6));',
     'float al=smoothstep(0.,1.6,s),em=ho*(1.-t.a);vec4 pc=mix(vec4(c,1.),vec4(0.,0.,0.,.01+.42*smoothstep(-30.,0.,v-q.y*0.+(f(q*.4)-.5)*8.)),em)*al;o*=1.-em*al*.85;gl_FragColor=over(o,pc)*I*dk;}',
   ].join('\n'),
   stardust: [
@@ -26,7 +26,7 @@ const FS = {
     'float img(vec2 q){vec4 t=m(q);float b=box(q,B),st=.05+.07*f(q*.22)+.04*f(q*2.4);for(int i=0;i<9;i++){float k=float(i);vec2 c=R.xy+R.zw*vec2(fract(sin(k*12.98+1.)*437.5),fract(sin(k*78.23+2.)*197.3));float r=12.+30.*fract(k*.377);st+=(1.-smoothstep(r-4.,r+2.,distance(q,c)))*(.10+.2*fract(k*.71));}',
     'float bd=.15+.07*f(vec2(q.x*.3,q.y*3.))+.05*smoothstep(0.,B.w,q.y-B.y)*-1.+.06;float l=mix(st*(1.-.4*smoothstep(-40.,0.,b)),bd,smoothstep(-1.,1.,b));l+=(1.-smoothstep(1.,3.5,abs(b-12.)))*.34;l+=t.g*.42;l=mix(l,.98,smoothstep(.35,.65,t.r));float v=sd(t)+(f(q*2.2)-.5)*7.;float ho=1.-smoothstep(-1.5,1.5,v);l=mix(l,1.,ho*(1.-t.a));l=mix(l,1.,(1.-smoothstep(1.,3.5,abs(v)))*(1.-heal(q)));return l*(1.-.4*smoothstep(.32,.78,length((q-R.xy-R.zw*.5)/R.zw)));}',
     'void main(){vec2 o=rip(p);vec2 q=p+vec2(0.,(1.-I)*60.);float s=box(q,R);vec4 sh=vec4(0.,0.,0.,smoothstep(-34.,10.,box(q-vec2(0.,10.),R))*.5);vec4 ri=R+vec4(16.,16.,-32.,-32.);float inn=smoothstep(-1.,1.,box(q,ri));float d=texture2D(F,q/S).r;d=clamp(d+(f(q*1.1)-.5)*.5*d*(1.-d)*2.,0.,1.);float l=img(q);float sn=1.-(1.-l)*smoothstep(l*.55,l*.55+.45,d*1.06);sn+=(w(q)-.5)*.10*(1.-sn)*d;',
-    'vec3 c=mix(cp*.035,cp,mix(1.,sn,inn));c*=.97+.05*f(q*.35+vec2(T*3.,T*2.));float sp=max(0.,dot(o,vec2(-.55,-.83)));c+=sp*sp*.5+max(0.,-dot(o,vec2(-.55,-.83)))*-.10;gl_FragColor=over(sh,vec4(c,1.)*smoothstep(-1.,1.,s))*I*dk;}',
+    'vec3 c=mix(cp*.035,cp,mix(1.,sn,inn));c*=.97+.05*f(q*.35);float sp=max(0.,dot(o,vec2(-.55,-.83)));c+=sp*sp*.5+max(0.,-dot(o,vec2(-.55,-.83)))*-.10;gl_FragColor=over(sh,vec4(c,1.)*smoothstep(-1.,1.,s))*I*dk;}',
   ].join('\n'),
   cyber: [
     'void main(){vec4 t=m(p);float b=box(p,B),he=heal(p);vec2 g=texture2D(G,p/S).ra;float li=texture2D(L,p/S).r;float br=(.5+.5*f(p*1.7))*(1.-t.g*.65)*(.8+.4*f(p*.3));float fl=W<.62?0.:(fract(sin(floor(T*24.)*12.9)*437.)>.4||W>.8?1.:.15);float fp=clamp(1.-abs(b-15.)/5.5,0.,1.),fg=(exp(-abs(b-15.)/16.)*.7+exp(-abs(b-15.)/70.)*.35)*fl;',

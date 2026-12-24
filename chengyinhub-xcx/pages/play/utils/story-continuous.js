@@ -123,7 +123,8 @@ function noteRead(scope, chapterId, i) {
 /** 答完那一站留在故事里的话：回复 → 作者的图 → 会记住。s = { lines, images, remember }，手记里已经有的不重复 */
 function saidParas(s, story, add) {
   if (!s) return
-  const seen = String(story || '').split(/\n+/).map((x) => x.trim()), put = (x) => { const l = String(x || '').trim(); if (l && seen.indexOf(l) < 0) { seen.push(l); add({ kind: 'text', text: l }) } }
+  const bare = (t) => String(t || '').replace(/\u2060/g, '').trim(), seen = String(story || '').split(/\n+/).map(bare)   // 数字里防断行的那个看不见的字不算（carol-items.js keepNumerals），不然同一句认成两句
+  const put = (x) => { const l = String(x || '').trim(); if (l && seen.indexOf(bare(l)) < 0) { seen.push(bare(l)); add({ kind: 'text', text: l }) } }
   const list = (v) => (Array.isArray(v) ? v : [])
   list(s.lines).forEach((t) => String(t || '').split(/\n+/).forEach(put))
   list(s.images).forEach((url) => add({ kind: 'image', text: '', url, altText: '' }))

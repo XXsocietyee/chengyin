@@ -11,7 +11,7 @@ async function page(browser, o) {
   await p.evaluate(async (q) => { window.P = await LIVE.start(document.getElementById('phone'), q); LIVE.hover(window.P); }, { name: o.name, look: o.look, reduced: o.reduced, net: o.net, more: o.more, hp: o.hp });
   const cdp = await c.newCDPSession(p);
   const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
-  return { p, cdp, bad, down: (x, y) => send('touchStart', [{ x, y }]), move: (x, y) => send('touchMove', [{ x, y }]), up: () => send('touchEnd', []), close: () => c.close() };
+  return { p, cdp, bad, down: (x, y) => send('touchStart', [{ x, y }]), move: (x, y) => send('touchMove', [{ x, y }]), up: () => send('touchEnd', []), cancel: () => send('touchCancel', []), close: () => c.close() };
 }
 const js = {};
 // stage：外面再套真的 run-stage。它的 wxml、wxss 收在 cmp-run/src.gen.js 里，那份不进仓库：没有就现做一份，打完包删掉

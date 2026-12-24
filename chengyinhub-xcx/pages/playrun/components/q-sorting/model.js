@@ -717,7 +717,7 @@ function createModel(o) {
     G.dot = [G.tip[0], Math.min(G.tip[1], L.bot)];
     const drawing = G.ph === 'draw' || G.ph === 'back';
     mv(G, 'dotR', drawing ? (G.dn ? 6 : 8) : 0, e2);
-    if (G.ph === 'draw' && !G.dn && !G.used && !rm) {
+    if (G.ph === 'draw' && !G.dn && !G.used && !rm && (shows.can() || G.demo)) {
       G.dotR = 7.5 + 1.6 * Math.sin(now * 3.4);
       act = true;
     }

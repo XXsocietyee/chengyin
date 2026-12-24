@@ -31,7 +31,7 @@ if(nb.w>0.){float xo=max(max(XX+se(q.y)-q.x,q.x-R1),max(XX+se(qu.y)-qu.x,qu.x-R1
 float l=.13+.17*f(q*.17+40.)+.05*f(q*1.4);for(int i=0;i<7;i++){float k=float(i);vec2 c=vec2(L0,0.)+vec2(R1-L0,Nn*H)*vec2(fract(k*.377+.11),fract(k*.618+.2));float a=26.+56.*fract(k*.29);l+=(1.-smoothstep(a-8.,a+3.,distance(q,c)))*(.04+.09*fract(k*.71));}
 float ce=cell(q,r),inn=smoothstep(-11.,-13.,ce);vec2 t=tx(q);float tl=l+t.g*.32;tl=mix(tl,1.,smoothstep(.28,.72,t.r));float s0=1.-mix(smoothstep(.25,.75,t.r),t.g*.40,bd)*.88,s1=mix(1.,tl,inn),dv=clamp(r*1.3-s1*.3*(1.-r),0.,1.),sn=mix(s0,s1,dv);
 float sd=abs(q.x-XX-se(q.y));sn=mix(sn,.40,clamp(bd*smoothstep(190.,0.,sd+(n-.5)*150.)*(.5+.6*n),0.,1.)*.8);sn+=(w(q)-.5)*(.045+.06*dv);if(side<.5){float ky=abs(q.y-floor(q.y/H+.5)*H);sn-=(1.-dv)*step(H*.5,q.y)*step(q.y,Nn*H-H*.5)*(1.-smoothstep(.4,1.4,ky))*.22;}
-vec3 c=cp*sn*(.97+.05*f(q*.35+vec2(T*3.,T*2.)));c=mix(c,vec3(1.),smoothstep(-4.,-1.,e)*.35*(1.-smoothstep(0.,1.,inn*dv)));c=mix(c,cp,smoothstep(-7.,-3.,e+(f(q*3.)-.5)*5.)*dv);
+vec3 c=cp*sn*(.97+.05*f(q*.35));c=mix(c,vec3(1.),smoothstep(-4.,-1.,e)*.35*(1.-smoothstep(0.,1.,inn*dv)));c=mix(c,cp,smoothstep(-7.,-3.,e+(f(q*3.)-.5)*5.)*dv);
 float sp=max(0.,dot(oo,vec2(-.55,-.83)));c+=sp*sp*.42;c-=max(0.,dot(oo,vec2(.55,.83)))*.13;if(nb.z>0.){qu.y-=8.;c*=1.-smoothstep(18.,-18.,max(max(XX+se(qu.y)-qu.x,qu.x-R1),qu.y-hm*H-he(qu.x)))*.5*nb.z*(1.-h2);}gl_FragColor=over(o,vec4(c,1.)*smoothstep(1.,-1.,d))*al;}`],
   // 纸：返潮，两边长到一起
   paper: [`#define OUT(y,s) (f(vec2(s,(y)*3.1))-.5)*11.

@@ -118,7 +118,7 @@ Component({
       const m = this._m, v = m.view(), f = this._f, d = this.data, n = this._more || {}, put = (k, x) => { if (!same(d[k], x)) n[k] = x; };
       const was = this._ph; this._ph = v.ph; this._more = null;
       const on = d.dice || n.dice, busy = v.ph === 'judging'; if (v.ph !== 'judging' && v.ph !== 'off') this._re = false;
-      if (on && !busy && this._goNext != null) { put('go', this._goNext); this._goNext = null; } put('goWait', !!on && busy && !!d.go && this._goNext != null);
+      const back = on && !busy && this._goNext != null; put('goWait', !!on && busy && !!d.go && this._goNext != null);
       if (v.open && !d.on && ('dice' in n ? n.dice : d.dice) && !this.properties.reduced) { put('thin', true); this._later('thin', 16, () => this.setData({ thin: false })); }   // 压暗那一层 .4 秒慢慢上来（网页 .jn::before），不是一下子
       put('on', v.open); put('phase', v.phase); put('receipt', v.receipt); put('q', v.kind === 'choice-dot' && v.data.body ? Object.assign({}, v.data, { q: `${v.data.q}\n${v.data.body}` }) : v.data);   // 句号自己画题面，题前说明接在标题后面
       put('leaving', false); put('keep', v.open ? KEPT.get(this._key) || (this._fresh !== this._key && (this.properties.data || {}).kept) || null : null); put('kind', v.open && v.ph !== 'enter' ? v.kind : ''); if (v.ph === 'enter') this._bareIn = !C.toList((this.properties.data || {}).from).length; put('entering', v.ph === 'enter' || !!this._bareIn);
@@ -137,6 +137,7 @@ Component({
       const go = () => { this._after(was, v); if (this._bareIn && v.ph !== 'enter') { this._bareIn = false; this._later('bareIn', 16, () => this.setData({ entering: false })); } };   // 没有字飞进来的，题面和「提示」也要淡进来
       if (on && this._moving()) { Object.keys(n).forEach((k) => { if (NOW.indexOf(k) < 0 || (k === 'phase' && n.phase === 'judging')) delete n[k]; }); this._later('calm', STILL, () => this._flush()); }   // 手正在动：只送判定，别的等手停
       if (Object.keys(n).length) this._send(n, go); else go();
+      if (back && this._goNext != null) { const g = this._goNext; this._goNext = null; this.setData({ go: g }); }   // 题组件收到「回来了」以后才说按钮该写什么，等它说完
       if (v.over) this._toneBack();                                  // 收了：句号那块底没了，返回和胶囊换回主题的颜色
       m.drain().forEach((x) => this._do(x));
       this._arm(); this._beat(this._dots(v) && !this.properties.reduced); this._breath(); this._aim(v);
@@ -378,7 +379,7 @@ Component({
     // 多选、证据表：选好了题组件报 ready {on, label}，这里出按钮；按了叫它的 submit()
     onReady(e) { 
       const d = e.detail || {}, go = d.on ? d.label || '提交' : '';
-      if (this.data.dice && (this._going || this._goNext != null && this._m.view().ph === 'judging')) { this._goNext = go; return; }   // 交出去了：按钮留着，按下的样子，等在它身上
+      if (this.data.dice && (this._going || this._goNext != null)) { this._goNext = go; return; }   // 交出去了：按钮留着，按下的样子，等在它身上
       if (go !== this.data.go) this.setData({ go });
     },
     onGo() {

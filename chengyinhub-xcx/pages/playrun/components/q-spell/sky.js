@@ -1,5 +1,5 @@
 // 字块跟手（Skyline）：位置放在共享变量里，手指动只改这个数，不 setData。写法照 ../run-card/sky.js；普通页面归 drag.wxs
-// 用法：require('./sky.js')(wx.worklet)，没有就给空的
+// 用法：require('./sky.js')(worklet 那一套)，没有就给空的；这里不碰小程序的全局
 const REST = { x: 0, y: 0, z: 0.95 };
 const LAG = { duration: 120 };   // 跟着手慢半拍，同 style.js 的 lift
 

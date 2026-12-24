@@ -1,6 +1,7 @@
 'use strict';
 // 等服务器的那一段，只有三个口：start 开始等、back 回来了、lost 没发出去。纯函数，时间由外面传（毫秒）。
-// 全游戏共用的那份（dice/tap-core 的 utils/act.js）好了以后：删掉这个文件，把 machine.js 里 `sending`、`leaving`、`asking` 那一行的 Wait() 换成它，三个口的名字对上就行。
+// 全游戏共用的那份是 utils/act.js（dice/tap-core），时间同样是 0.6 秒和 8 秒；它自己发请求、自己计时，这里的状态机不碰请求、时间由外面传，所以先留这一小块。
+// 换的时候：删掉这个文件，改 machine.js 里 `sending`、`leaving`、`asking` 那一行的 Wait()，和调 start、back、lost 的那几处。
 const QUIET = 600, LATE = 8000, AGAIN = 800, ROOM = 1000;   // 多久才显出在等；多久给「再交一次」；没发出去隔多久自己再发；离 LATE 只剩这么点就不再自己发
 
 function Wait() {

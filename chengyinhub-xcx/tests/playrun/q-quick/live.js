@@ -2,6 +2,7 @@
 // 浏览器里按真的时间跑真的外壳和题组件（别的截图用假时钟，量快慢要真的）。measure.js 打包它，挂到 window.LIVE。
 const { open, KITS } = require('../m5-0/stage.js');
 const { SEND } = require('./hands.js');
+const { colors } = require('../../../pages/playrun/components/q-kit/colors.js');
 
 // 每次现取：frames.js 要在外面包一层，数我们自己跑了多久
 const real = { raf: (f) => window.requestAnimationFrame(f), caf: window.cancelAnimationFrame.bind(window), now: () => performance.now() };
@@ -45,4 +46,4 @@ async function send(P, name) {
   for (let i = 0; i < 400 && P.acts.length === n; i += 1) await go(16);
   return P.acts.length > n;
 }
-module.exports = { send, start, hover, blocked, KITS, clock };
+module.exports = { send, start, hover, blocked, KITS, clock, bg: (look) => colors(look, 'default', true).bg };
