@@ -10,7 +10,7 @@ const cover = (c, a, under) => hex(rgb(c).map((v, i) => v * a + rgb(under)[i] * 
 const rule = (css, sel) => { const line = css.split('\n').find((l) => l.startsWith(sel + ' {')); assert.ok(line, '没有 ' + sel); return line }
 
 test('第二章起的封面：字、按钮的字、点阵章号都 >= 7:1 / 4.5:1，底图再亮也一样', () => {
-  const css = read(FLIP + '.wxss'), cap = rule(css, '.cf--dice .cf__cap'), a = +/rgba\(var\(--cap-rgb\), (\.\d+)\) 110rpx/.exec(cap)[1], dim = +/, (\.\d+)\)/.exec(rule(css, '.cf--gate.cf--dice .bd__scrim'))[1]
+  const css = read(FLIP + '.wxss'), cap = rule(css, '.cf--dice .cf__cap'), a = +/rgba\(var\(--cap-rgb\), (\.\d+)\) 50px/.exec(cap)[1], dim = +/, (\.\d+)\)/.exec(rule(css, '.cf--gate.cf--dice .bd__scrim'))[1]
   assert.match(cap, /padding: 120rpx/, '最上面那行字在渐变走完以后')
   assert.match(rule(css, '.cf--dice .cf__ck, .cf--dice .cf__cd'), /color: inherit/)
   for (const style of ['STARDUST', 'PAPER', 'SURVIVAL', 'CYBER']) for (const palette of Object.keys(LC.LOOK_COLORS[style])) {

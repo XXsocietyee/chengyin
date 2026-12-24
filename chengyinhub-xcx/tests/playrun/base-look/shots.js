@@ -22,7 +22,7 @@ async function take(out) {
   const find = (l) => l.forEach((n) => { if (n.tag === 'cy-chapter-flip') host = n; if (n.kids) find(n.kids) }); find(L.tree)
   const calc = (s, d) => { const m = /^\{\{([\s\S]*)\}\}$/.exec(s); return m ? new Function('d', 'with(d){return (' + m[1] + ')}')(d) : s }
   const bases = [...new Set(['pages/playkit/components/chapter-flip/index', 'pages/playrun/components/run-stage/index'].flatMap((b) => { const f = path.join(draw.X, b); return [f].concat(Object.values(draw.load(f).using).filter((q) => fs.existsSync(q + '.wxss'))) }).concat(Object.values(L.using).filter((q) => fs.existsSync(q + '.wxss'))))]
-  const css = (draw.BASE + draw.style(bases)).replace(/(-?[\d.]+)px/g, (m) => m) + '*,*::before,*::after{transition:none!important;animation:none!important}'
+  const css = (draw.BASE + draw.style(bases)).replace(/ image(?=[ ,{])/g, ' img') + '*,*::before,*::after{transition:none!important;animation:none!important}'
   /** 这一刻的画面 */
   async function shot(w, name) {
     const p = w.page, d = p.data; Object.assign(d, { sky: true, skyIco: icoVars(d.lookClass) })
@@ -30,7 +30,7 @@ async function take(out) {
     if (d.chapterGate.show && d.dice.look === 'cyber') Object.assign(d, { lookCity: 'http://shot/city-' + d.dice.pal + '-0.jpg', lookCityCredit: 'Littlest Tokyo · Glen Fox · CC BY 4.0' })   // 场景图还没到时垫在封面底下的街景
     if (d.chapterGate.show) {
       const props = {}; Object.entries(host.attrs).forEach(([k, v]) => { if (!/^(wx:|bind|class$|style$|id$)/.test(k)) props[k.replace(/-(\w)/g, (_, c) => c.toUpperCase())] = calc(v == null ? '{{true}}' : v, d) })
-      flip = component(L.using['cy-chapter-flip'], props); flip.renderer = 'skyline'; ink = []
+      flip = component(L.using['cy-chapter-flip'], props); flip.renderer = 'skyline'; flip.data.palCls = 'cf--pal-' + d.dice.pal; ink = []
       const R = draw.recorder((l) => ink.push(...l)), node = R.main(), size = { width: W, height: H }
       flip._off = R.off; flip.createSelectorQuery = () => ({ select: () => ({ fields: () => ({ exec: (cb) => setTimeout(() => cb([{ node, ...size }]), 16) }) }) }); flip.up(); await ms(12000); flip._stopPaint = true; clearTimeout(flip._slowT); flip._loop = () => {}; await ms(500)
     }
@@ -38,6 +38,7 @@ async function take(out) {
     await pg.goto('http://shot/__shot'); await pg.addStyleTag({ content: css }); await pg.evaluate('(' + draw.browser + ')()')
     const kid = (n) => (n.tag === 'run-stage' ? w.stage.c : n.tag === 'cy-chapter-flip' ? flip : n.tag === 'cy-icon' ? component(L.using['cy-icon'], { name: n.attrs.name, size: n.attrs.size }) : null)
     await pg.evaluate((v) => window.PATCH(v, {}), draw.tree(draw.PLAY, d, kid)); await pg.evaluate(() => { const cf = document.querySelector('.cf'); if (cf) [...document.querySelectorAll('.cf-host > .look-city, .cf-host > .st-intro__credit')].reverse().forEach((e) => cf.prepend(e)) })   // slot 在门里面、底色上面
+    await pg.evaluate(() => document.querySelectorAll('.rs__note .rs__btn').forEach((e) => { const t = [...e.childNodes].find((n) => n.nodeType === 3), b = e.querySelector('[class*="btn"]'); if (t && b) b.append(t) }))   // 按钮的字也是 slot
     if (ink) await pg.evaluate((l) => window.DRAW(l), ink); await pg.waitForTimeout(400)
     await pg.screenshot({ path: path.join(out, name + '.png') }); fs.writeFileSync(path.join(out, name + '.html'), await pg.content()); console.log(name)
     if (flip) flip.gone()
@@ -54,7 +55,7 @@ async function take(out) {
         if (name === 'duel') await shot(v, '顶栏-掷骰-' + tag)
       } }, [])
     try {
-      await legs(w, ['start', 'open', 'points', 'map', 'gate', 'next']); await ms(4000); w.page.setData({ chEnter: '' }); await shot(w, '顶栏-' + tag)
+      await legs(w, ['start', 'open', 'points', 'map', 'gate', 'next']); await ms(4000); w.page.setData({ chEnter: '' }); w.page._diceTell('stopped'); await ms(1500); await shot(w, '顶栏-' + tag)
       if (palette === 'DEFAULT') { off = true; w.page._diceTell('stopped'); w.page.refreshRouteState = help.loadPageConfig().refreshRouteState; w.page.refreshRouteState(); await w.until(() => w.stage.c.data.notice && w.page.data.routeNotice, '两条提示', 9000); await ms(300); await shot(w, '提示-' + tag); off = false; w.stage.c.onPress({ currentTarget: { dataset: { on: 'notice', do: 'reread' } } }); await ms(1500); await legs(w, ['mid']) }
     } catch (e) { console.error(tag, e.stack) } finally { w.close() }
   }
