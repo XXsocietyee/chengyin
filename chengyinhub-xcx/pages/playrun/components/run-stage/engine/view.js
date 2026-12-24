@@ -167,4 +167,7 @@ function view(s) {
   };
 }
 
-module.exports = { SLOT, VISIT, CANVAS, onBall, dieOf, mark, still, timers, view };
+// 最后一颗算完、正在收场，接下去一定是结局
+const lastDie = (s) => s.scene === 'duel' && s.kind === 'end' && !s.back && !!s.run && s.run.phase === 'DONE' && (s.landed || s.step === 'leave');
+
+module.exports = { SLOT, VISIT, CANVAS, onBall, dieOf, mark, still, timers, view, lastDie };

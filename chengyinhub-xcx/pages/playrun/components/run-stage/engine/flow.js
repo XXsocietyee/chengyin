@@ -11,7 +11,7 @@
 //   press {on, do}              点了提示条（notice）或静态画面（still）上的按钮
 //   seen {what}                 题里演到哪了：wrong 东西坏掉的那一下，read 收好、开始读回复，clean 这一次打开里有对错、答对了、一次没错
 //   broken {part}               子组件坏了；tick {key} view.timers 里的一条到点；online {} 网回来了
-const { SLOT, VISIT, onBall, dieOf, mark, timers, still, view } = require('./view.js');
+const { SLOT, VISIT, onBall, dieOf, mark, timers, still, view, lastDie } = require('./view.js');
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // 老 iOS 没有 Object.hasOwn
 
 const NOTE = {
@@ -485,7 +485,7 @@ function next(state, event) {
   if (out) s.away = true;
   const ask = pump(s);
   // 掷骰还没演完，故事页先看旧的那一份，免得正文里提前露出点数
-  if (s.run && (!s.seen || !['open', 'points', 'duel'].includes(s.scene))) s.seen = s.run;
+  if (s.run && (!s.seen || !['open', 'points', 'duel'].includes(s.scene) || (lastDie(s) && s.step === 'leave'))) s.seen = s.run;   // 最后一掷收场那一下就给：故事页拿到了才知道后面是结局，不把旧的那一页立起来
   const { tell, ...rest } = s;
   if (out) tell.push({ type: 'visit', payload: { state: pack(rest) } });
   return { state: rest, view: view(rest), ask, tell };

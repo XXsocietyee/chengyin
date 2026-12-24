@@ -291,12 +291,22 @@ function methods(req, tools) {
     const end = () => this._diceTell('ending-bottom')
     const play = (ch) => {
       const own = (ch && Array.isArray(ch.blocks) && ch.blocks) || [], blocks = (replace ? own.filter((b) => b && (b.type === 'image' || b.type === 'dream')) : own).concat(more)
+      if (this.data.sky && blocks.length) this._diceSet({ hush: true })
       if (stand) stand()
       if (!blocks.length) { if (over && shown) shown(); end(); return }
       this._playEndingChapter(Object.assign({ id: 'dice-ending', name: '' }, ch, { blocks }, replace ? { audioUrl: '' } : {}, { chapterId: (ch || {}).id }), end)   // 原来的旁白念的是原来的字
       if (shown) this.setData({}, shown)   // 排在铺结局那几次后面
+      if (this.data.dice.hush) this.setData({}, () => this._diceHush(Date.now()))
     }
     this._diceEndingChapter().then((ch) => { if (this.data.dice.on) play(ch) })
+  },
+  /** 手机上新章接进来，列表先弹回最顶，落到章名还要零点几秒：这一会儿正文藏着，不露第一章。章名开始演了、章名真在屏上了就露，最多藏 1.2 秒 */
+  _diceHush(t0) {
+    const d = this.data, open = () => { clearTimeout(this._hushT); if (!this._playDisposed && this.data.dice.hush) this._diceSet({ hush: false }) }
+    if (this._playDisposed || !d.dice.hush) return
+    if (d.chEnter || d.chapterGate.show || Date.now() - t0 > 1200) { open(); return }
+    if ((d.chapter || {}).ending) this.createSelectorQuery().select('#chapter-cur').boundingClientRect().exec((r) => { if (r && r[0] && r[0].top > 0 && r[0].top < d.dice.h * 0.8) open() })   // 不在屏上的不回话
+    this._hushT = setTimeout(() => this._diceHush(t0), 60)
   },
   /** 取结局那一章：收尾那句话在屏上的时候就先取，讲的时候不用等 */
   _diceEndAsk() { return this._diceEndSoon || (this._diceEndSoon = req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true)) },
