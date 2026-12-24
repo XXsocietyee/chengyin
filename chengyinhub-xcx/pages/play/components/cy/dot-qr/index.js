@@ -20,7 +20,7 @@ Component({
   },
   lifetimes: {
     ready() { this._ready = true; this._load(this.data.src) },
-    detached() { this._stop(); this._epoch = (this._epoch || 0) + 1; const l = this._logo; if (l) l.width = l.height = 0; this._logo = this._cv = this._ctx = null },
+    detached() { this._stop(); this._epoch = (this._epoch || 0) + 1; [this._logo, this._cv].forEach((c) => { if (c) c.width = c.height = 0 }); this._logo = this._cv = this._ctx = null },
   },
   pageLifetimes: {
     hide() { this._stop() },
@@ -89,6 +89,8 @@ Component({
         const L = 128, off = wx.createOffscreenCanvas({ type: '2d', width: L, height: L }), x = off.getContext('2d')
         x.drawImage(img, 0, 0, L, L)
         x.globalCompositeOperation = 'source-in'; x.fillStyle = INK; x.fillRect(0, 0, L, L)
+        img.src = ''
+        if (!this._cv) { off.width = off.height = 0; return }   // 已经走了
         this._logo = off; done()
       }
       img.onerror = () => { this._logo = null; done() }

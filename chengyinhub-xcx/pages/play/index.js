@@ -10365,8 +10365,8 @@ Page({
         this._drawRoute(g, artwork.nodes, 0, 0, W, H, artwork);
         wx.canvasToTempFilePath({
           canvas: cv, destWidth: W * dpr, destHeight: H * dpr,
-          success: r => { release(); if (current()) this.setData({ finishSnap: r.tempFilePath, finishSnapError: false }); },
-          fail: () => { release(); if (current()) this.setData({ finishSnapError: true }); }
+          success: r => { cv.width = cv.height = 0; release(); if (current()) this.setData({ finishSnap: r.tempFilePath, finishSnapError: false }); },
+          fail: () => { cv.width = cv.height = 0; release(); if (current()) this.setData({ finishSnapError: true }); }
         });
       });
     }, () => { if (current()) this.setData({ finishSnapError: true }); });
@@ -10572,7 +10572,7 @@ Page({
       g.fillText('城 瘾 · 走 进 城 市 的 瘾', W / 2, footerY);
       wx.canvasToTempFilePath({
         canvas: cv, destWidth: W * dpr, destHeight: H * dpr,
-        success(r) { deliver(r.tempFilePath); }, fail() { deliver(''); }
+        success(r) { cv.width = cv.height = 0; deliver(r.tempFilePath); }, fail() { cv.width = cv.height = 0; deliver(''); }
       });
     });
     }, () => { if (current() && cb) cb(''); });

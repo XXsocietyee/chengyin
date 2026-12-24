@@ -293,9 +293,10 @@ function warm(l, o, face) {
   if (!need.length) return true;
   if (typeof o.off !== 'function') return false;
   try {
-    const pad = o.off(TUBE, TUBE).getContext('2d', { willReadFrequently: true });
-    if (tubes.size && tubes.size + need.length > 240) { tubes.clear(); return warm(l, o, face); }
+    const cv = o.off(TUBE, TUBE), pad = cv.getContext('2d', { willReadFrequently: true });
+    if (tubes.size && tubes.size + need.length > 240) { tubes.clear(); cv.width = cv.height = 1; return warm(l, o, face); }
     need.forEach((ch) => tubeOf({ face, pad }, ch));
+    cv.width = cv.height = 1;
     return true;
   } catch (_) { return false; }
 }
@@ -487,6 +488,7 @@ function paint(ctx, l, o) {
       g.clearRect(-PAD, -PAD, w, h);
       draw(g, l, Object.assign({}, o, { own: true, scale: s }), look);
       ctx.drawImage(cv, 0, 0, cv.width, cv.height, -PAD, -PAD, cv.width / s, cv.height / s);
+      cv.width = cv.height = 1;
       return;
     }
   }
