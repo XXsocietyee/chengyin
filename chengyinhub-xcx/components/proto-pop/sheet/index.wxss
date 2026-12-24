@@ -52,7 +52,6 @@
 .sh--paper::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none; background-color: var(--lk-card, #2A2724); /* ds-ok */
   background-image: radial-gradient(130% 120% at 50% 45%, transparent 62%, var(--lkp-vig, rgba(110,70,20,.06))), var(--lkp-paper, none); background-size: 100% 100%, 692rpx 692rpx; /* ds-ok */
   -webkit-mask: var(--tear, none) 0 0 / 100% 100% no-repeat; mask: var(--tear, none) 0 0 / 100% 100% no-repeat; } /* ds-ok */
-.is-sky .sh--cut.sh--paper::before { clip-path: var(--tear-cut, none); } /* 掷骰局 */
 .sh--paper::after { content: ""; position: absolute; left: 12rpx; right: 12rpx; top: 12rpx; height: 60%; z-index: -2; pointer-events: none; border-radius: 23rpx; background: var(--lkp-lift, rgba(40,24,6,.34)); filter: blur(31rpx); } /* ds-ok */
 .sh--paper .sh__g { border-radius: 0; height: 4rpx; width: 88rpx; } /* ds-ok */
 .sh--paper .sh__k { letter-spacing: 6.9rpx; font-family: "Songti SC", "Noto Serif SC", serif; } /* ds-ok */
@@ -90,6 +89,19 @@
 .sh--neutral.shl--survival .sh__x { background: rgba(242,245,244,.16); } /* ds-ok */
 .sh--neutral.shl--cyber .sh__x { background: #262830; color: #F4F5F7; border-radius: 19rpx; } /* ds-ok */
 .sh--neutral.shl--cyber .sh__k { color: #FFFFFF; letter-spacing: 2.76rpx; font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
+
+/* 开了掷骰的主题 */
+.is-dice.shw { transition-duration: calc(.35s*var(--ms,1)); }
+.is-dice.shw.is-on { transition-delay: 30ms; }
+.is-dice .sh.shm > .sh__g, .is-dice .sh.shm > .sh__b { filter: none; opacity: 1; transition: filter calc(.32s*var(--ms,1)) ease-out, opacity calc(.22s*var(--ms,1)); }
+.is-dice .sh.shm > .sh__g { opacity: .18; }
+.is-dice .sh.is-ready > .sh__g, .is-dice .sh.is-ready > .sh__b { filter: blur(11.54rpx); opacity: 0; } /* ds-ok */
+.is-dice .sh.is-ready.shm-in > .sh__g, .is-dice .sh.is-ready.shm-in > .sh__b { filter: none; opacity: 1; }
+.look-dice .sh__in { padding-bottom: 58rpx; } /* ds-ok 已让过底部安全区 */
+.sh.look-dice.sh--paper { background-size: 100% 100%; background-repeat: no-repeat; box-shadow: 0 0 62rpx -12rpx var(--lkp-lift, rgba(40,24,6,.34)); } /* ds-ok */
+.sh.look-dice.sh--paper::before { left: 6rpx; top: 6rpx; right: 6rpx; bottom: 6rpx; background-color: transparent; -webkit-mask: none; mask: none; } /* ds-ok */
+.sh.look-dice.sh--paper::after { display: none; }
+.sh.look-dice.sh--cyber { background: linear-gradient(180deg, #1C1D22, #131418); } /* ds-ok */
 
 /* Skyline 彩虹边 */
 .shw.is-sky{position:var(--shw-pos,fixed)}

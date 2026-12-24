@@ -68,7 +68,7 @@ Component({
           st, clock: this.clk, look, pal, dice, reduced, step: q.step, W: a.w, H: a.bottom - top, left: q.left.map((x) => x.label), right: q.right.map((x) => x.label),
           answer: (p) => { this.say('在等结果'); this.triggerEvent('answer', { answer: { pairs: p.map(([k, i]) => [q.left[k].id, q.right[i].id]) } }); },
           settle: (d) => this.settled(d),
-          feel: (name) => this.fireFeel(name),
+          feel: (name) => { if (name === 'wrong' && this.r) this.triggerEvent('feel', { name, box: { low: this.top + this.r.low() } }); else this.fireFeel(name); },   // 「错」带上题画到多低：减弱动态的宠物这一刻就来，不等那句话
           busy: (on) => { if (this.on) this.triggerEvent('busy', { on }); },
           count: (n) => { this.say(`连上 ${n} 对`); this.triggerEvent('step', { n, total: q.left.length }); },
           moved: () => this.names(),

@@ -78,7 +78,7 @@ Component({
           ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
           changed: (list) => { this.kept = list; this.names(); },
           settle: (d) => this.settled(d),
-          feel: (name) => this.fireFeel(name),
+          feel: (name) => { if (name === 'wrong') this.triggerEvent('feel', { name, box: this.box() }); else this.fireFeel(name); },   // 「错」带上图排到多低：减弱动态的宠物这一刻就来，不等那一圈坏完
           busy: (on) => { if (this.on) this.triggerEvent('busy', { on }); },
           step: (n) => this.triggerEvent('step', { n, total: 1 }),
           loaded: (d) => this.rows(d),
@@ -134,11 +134,12 @@ Component({
       else if (this.seen.seq > was.seq) m.receive({ kind: 'wrong', over: r.over, answers: (r.answers || []).map((id) => this.data.data.options.findIndex((x) => x.id === id)), pick: this.data.data.options.findIndex((x) => x.id === r.pick) });
       else if (this.seen.fail > was.fail) { this.say('没交上'); m.receive({ kind: 'back' }); }
     },
+    // 宠物站哪要看图排到多低。图一摆好就知道
+    box() { return this.r ? { low: this.top + this.r.m.low(), floor: low(this.data.area), cw: this.r.m.cw() } : null; },
     settled(d) {
       const { seq } = this.seen;
       const { r, top } = this;
-      const { m } = r;
-      const box = { low: top + m.low(), floor: low(this.data.area), cw: m.cw() };
+      const box = this.box();
       if (!d.ok && this.data.data.multi) { this.say(''); this.triggerEvent('settle', { seq, box }); return; }
       if (!d.ok) {
         if (d.pick >= 0) { this.bad[this.data.data.options[d.pick].id] = true; this.say(`第 ${d.pick + 1} 张不是`); }
