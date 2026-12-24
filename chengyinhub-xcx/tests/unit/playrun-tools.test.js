@@ -49,7 +49,8 @@ test('画布：找不到给 null，大小不过界，离开缩到 1', async () =
   const node = {};
   assert.deepEqual(await pickCanvas(comp([{ node, width: 3, height: 4 }]), '#c'), { canvas: node, w: 3, h: 4 });
   const k = sizeCanvas(node, 390, 844, 3);
-  assert.ok(node.height <= 1365 && k < 3);
+  assert.ok(k < 3 && node.height === Math.floor(844 * k));   // 在动的画布几倍，由 utils/canvas-scale.js 定
+  assert.ok(sizeCanvas(node, 390, 3000, 3) * 3000 <= 4096);
   freeCanvas(node);
   freeCanvas(null);
   assert.deepEqual([node.width, node.height], [1, 1]);

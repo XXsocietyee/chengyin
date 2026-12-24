@@ -24,7 +24,8 @@ function Scene(o) {
   let dead = false;
   // 时间和胶囊：很亮的底用黑，很暗的用白，中间的（末世的橙）跟主题走
   const dark = (b) => { const l = lum(b); return l > 0.62 || l < 0.4 ? l < 0.4 : !S.lt; };
-  let still = false;                         // 字已经交给页面
+  let still = false;                         // 字正在交给页面
+  let bare = false;                          // 已经交过去了，画布里不写
   let keysAt = '';
   const g = Dot({
     S, small: area.w < SMALL, data: o.data, H: area.h / k, top: area.top / k, foot: o.data.multi ? (area.h - area.bottom) / k : 0, reduced: o.reduced, receipt: o.receipt, keep: o.keep,
@@ -51,19 +52,19 @@ function Scene(o) {
     if (dead) return false;
     const go = g.step(dt);
     if (dead) return false;
-    if (go) st.move(now); else st.rest(paged && g.ph === 'play');
+    if (go) st.move(now); else if (!bare) st.rest();
     at3();
-    if (go) {
+    if (go || g.ph !== 'play') {
       draw(g, st.ctx);
-      if (still) { still = false; o.on('words', null); }
-      return true;
+      if (still) { still = false; bare = false; o.on('words', null); }
+      return go;
     }
-    draw(g, st.ctx);
-    if (g.ph === 'play') keys();
-    if (g.ph === 'play' && paged) {
+    draw(g, st.ctx, !bare);
+    keys();
+    if (paged) {
       still = true;
       // 普通文字先摆好，再把画布上的字擦掉，中间不闪空
-      o.on('words', words(g).map(line), () => { if (still && !dead) draw(g, st.ctx, false); });
+      o.on('words', words(g).map(line), () => { if (!still || dead) return; bare = true; st.lean(); at3(); draw(g, st.ctx, false); });
     }
     return false;
   }

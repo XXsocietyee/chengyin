@@ -27,7 +27,7 @@ async function pair(b, kind, look, o) {
   const L = await read(), after = await S.pic();
   await S.ask(() => document.querySelectorAll('.qw').forEach((e) => { e.style.display = 'none'; })); const bare = await S.pic(); await S.ask(() => document.querySelectorAll('.qw').forEach((e) => { e.style.display = ''; }));
   if (!L.length) { await S.page.close(); return { S, L, after }; }
-  await S.ask(() => { const k = SHOT.live.kid(); const w = k.selectComponent('#words'); w.lift(); w.put = () => {}; if (k.scene) { k.scene.g.moving = true; k.scene.cancel(); } }); if (!dot) await S.kick(); await S.go(80);
+  await S.ask(() => { const k = SHOT.live.kid(); const w = k.selectComponent('#words'); w.lift(); w.put = () => {}; if (k.scene) k.scene.demo(); }); if (dot) await S.go(4000); if (!dot) await S.kick(); await S.go(80);
   const before = await S.pic(), rows = await S.page.evaluate(COMPARE, [before.toString('base64'), after.toString('base64'), L, S.dpr]); await S.page.close();
   return { S, L, before, after, bare, rows };
 }
