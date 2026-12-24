@@ -5245,8 +5245,7 @@ Page({
         that._entryLayer = '';
       });
     };
-    const soon = first && this._diceSoonOf('nodes'), read = () => req('/api/play/nodes', 'GET', this._sessionParams());
-    (soon ? soon.then((r) => r || read()) : read()).then(onNodes).catch(() => {
+    const soon = first && this._diceSoonOf('nodes'), read = () => req('/api/play/nodes', 'GET', this._sessionParams()).then(onNodes).catch(() => {
       settled();
       if (!isCurrent()) return;
       // 网络层 reject(超时/断网/req 抛错):落加载失败态,复用「重新加载」(reloadPlay),避免 loading 死转。
@@ -5260,6 +5259,7 @@ Page({
       if (that._applyRouteOfflineCache(onNodes)) return;
       that.setData({ loading: false, emptyTip: '加载失败，请重试', emptyKind: 'error' });
     });
+    if (soon) soon.then((r) => (r ? onNodes(r) : read())).catch(read); else read();   // 票夹先读好的那一份,没有就现读
   },
   /** r17-L21(c5 P1-6):城市定向断网时用本局只读副本走一遍同一条首屏落地路径;离线条常亮,联网后自动重读。
    *  只读:到站 / 交答案 / 开局仍走网络、由服务端判定,失败照旧提示,不排队补发。没有副本返回 false。 */
