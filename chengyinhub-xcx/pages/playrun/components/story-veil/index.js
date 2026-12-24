@@ -36,7 +36,7 @@ Component({
     fall(v) { if (this.data.cover) this._move(v); else this.setData({ down: v.startsWith('down') }); },
   },
   methods: {
-    onPaper() { this.triggerEvent('paper'); },
+    onPaper() { if (this._top || this._told) return; this._told = true; this.triggerEvent('paper'); },
     /** 纸跟着正文滚：top 是页面的滚动位置，roll 一圈多高。每一条里都是同一张纸的一截 */
     follow(top, roll) {
       if (!W || typeof this.applyAnimatedStyle !== 'function') return;

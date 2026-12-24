@@ -1858,6 +1858,7 @@ page { background: var(--cy-color-bg-page); }
 .look--cyber .tfx--type .tfx__c{ transition:opacity 1ms steps(1, end) calc(var(--i) * 46ms); }
 .chfull__para.tfx--mist{ opacity:1; transform:none; filter:blur(10rpx); transition:filter 1500ms ease-out; }
 .chfull__para.tfx--mist.is-in{ filter:none; }
+.chfull__para.tfx.is-ink{ filter:none; } /* 掷骰的主题另有一套(.ik):整段不糊,虚的那份在每一格里 */
 .tfx--mist .tfx__c{ opacity:0; transition:opacity 700ms ease-out calc(var(--i) * 1ms); }
 .tfx--mist.is-in .tfx__c{ opacity:1; }
 .play--lite .chfull__para.tfx--mist{ filter:none; }
@@ -2536,7 +2537,7 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .chfull.is-proto.is-edge .chfull__cap, .play--sky .chfull.is-proto.is-edge .chfull__stage::after { display: none; }
 .chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
 .chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }
-/* 掷骰的主题逐字出(story/ink.js):一个字一格,一格两份字 —— ik__d 是写好的,ik__w 是还湿着 / 还虚着的那一份。只动透明度,clip-path、filter、逐字换阴影 Skyline 都靠不住。
+/* 掷骰的主题逐字出(story/ink.js):一个字一格,一格两份字 —— ik__d 是写好的,ik__w 是还湿着 / 还虚着的那一份。只动透明度,Skyline 都认。
    写完换回一整段系统的字(reading.js _inkDone)。每个字的迟到、末世那段多长写在节点上。 */
 .ik { display: flex; flex-direction: row; flex-wrap: wrap; }
 .ik__c { position: relative; opacity: 0; transition: opacity 90ms linear; }
@@ -2559,10 +2560,9 @@ page { background: var(--cy-color-bg-page); }
 /* 城市:一个字一步到位 */
 .ik--cyber .ik__c { transition: opacity 1ms linear; }
 .is-read-skip .ik__c, .is-read-skip .ik__w, .is-read-skip .ik__d { transition: none; }
-.chfull__para.tfx.is-ink { filter: none; }
 /* 掷骰纸本的字吃进纸里:留一点透,纸的纹理从字里看得见;边上洇着一丝。五色都 ≥ 7:1(tests/playrun/story-paper 量的是真图) */
 .play.look-dice.look--paper .chfull.is-proto .chfull__para:not(.chfull__para--wide), .play.look-dice.look--paper .chfull.is-proto .chprior__p { color: rgba(var(--lk-ink-rgb), .95); text-shadow: 0 0 1px rgba(var(--lk-ink-rgb), .35); }
-.chfull__para.is-readch .ik__d { text-decoration: inherit; }
+.is-readch .ik__d { text-decoration: inherit; }
 .chfull__para.is-readch .tfx__c { text-decoration: inherit; } /* 掷骰的主题：逐字出的段念到时也划线，一个字一格接不到段上的那条 */
 /* 第一章从章节门接过来（utils/play-order.js _orderEnter）：章名和第一段一出来就在最后的位置；后到的只淡入，不推动已经出来的字 */
 .chfull.ch-cin.ch-lead .ch-li, .chfull.ch-cin.ch-lead .chh, .chfull.ch-cin.ch-lead .ch-cin__keep, .chfull.ch-cin.ch-lead .ch-cin__hide, .chfull.ch-cin.ch-lead .ch-route, .chfull.ch-cin.ch-lead .chfull__runfoot { transform: none; }
