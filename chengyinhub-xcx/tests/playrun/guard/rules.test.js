@@ -5,7 +5,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const X = path.resolve(process.env.XCX || path.join(__dirname, '../../..')), C = path.join(X, 'pages/playrun/components');
 const { parse } = require('../m5-0/wx.js');
 const KIDS = ['choice', 'dot', 'image', 'match', 'order', 'sorting', 'spell', 'story', 'table'].map((k) => `q-${k}`), ALL = KIDS.concat('q-shell', 'run-pet');
-const read = (d, f) => fs.readFileSync(path.join(C, d, f), 'utf8');
+const BOOK = path.join(X, 'subpackagePass/run-passport'), read = (d, f) => fs.readFileSync(path.join(d === 'run-passport' ? BOOK : path.join(C, d), f), 'utf8');   // 护照住在另一个分包
 const nodes = (d) => { const L = [], go = (list, up) => list.forEach((n) => { if (!n.tag) return; L.push({ n, up }); go(n.kids, up.concat(n)); }); go(parse(read(d, 'index.wxml')), []); return L; };
 const cls = (n) => String(n.at.class || '');
 
@@ -98,7 +98,7 @@ test('playrun 的组件里没有 fixed：它会跳到页面根上比层级，骰
   layers.walk(C, /\.(wxss|wxml)$/).forEach((f) => assert.ok(!/position\s*:\s*fixed/.test(fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '')), path.relative(X, f) + ' 用了 fixed，改 absolute'));
 });
 test('playrun 里没有「外层没高度、里面全是绝对定位」：它在手机上会把里面裁没', () => {
-  layers.walk(path.join(X, 'pages/playrun'), /\.wxml$/).forEach((f) => assert.deepEqual(layers.scan(f), [], path.relative(X, f)));
+  [path.join(X, 'pages/playrun'), BOOK].flatMap((d) => layers.walk(d, /\.wxml$/)).forEach((f) => assert.deepEqual(layers.scan(f), [], path.relative(X, f)));
   // 当时出事的那两处，查得出来
   const css = layers.sheet('.a { position: absolute; top: 0; bottom: 0; } .on { position: absolute; top: 0; bottom: 0; } .rs { color: red; }'), look = (x) => layers.flat(parse2(x), css, (t) => (t === 'run-pet' ? ['position: absolute'] : null)).length;
   assert.equal(look("<view class=\"{{over ? 'on' : ''}}\"><run-pet /></view>"), 1); assert.equal(look('<view class="on"><run-pet /></view>'), 0);

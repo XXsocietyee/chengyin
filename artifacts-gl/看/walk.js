@@ -25,7 +25,7 @@ const MEASURE = async (b64) => { const im = await createImageBitmap(await (await
     await T.run(STEP)
     if (await T.pg.evaluate(() => { const l = window.LOADING; window.LOADING = !!document.getElementById('native-loading'); return l })) { if (!bad.length) bad.push('出了「加载中」和黑屏 ' + (rows.length - 1) * STEP) }
     const s = await T.page("[p.route.startsWith('sub') ? (d.enterOn ? 'wx' : d.enterDim ? 'wd' : 'w') : d.enterIn && d.enterIn.on ? (d.enterIn.pic ? 'pp' : 'px') : 'p', Math.round(p._enter && p._enter.t || 0), d.order, !!(d.dice && d.dice.ready)]")
-    const mine = rows.length >= from && rows.length <= to, moving = s && (s[0] === 'px' || s[0] === 'wx' && s[1] < 2150)   // 快换页就照画：下一步里游戏页会开始烤骰子
+    const mine = rows.length >= from && rows.length <= to, moving = s && (s[0] === 'px' || s[0] === 'wx' && (s[1] < 2150 || how === 'last' && rows.length < 245))   // 快换页就照画：下一步里游戏页会开始烤骰子
     await T.skip(moving && !(rows.length + 1 >= from && rows.length + 1 <= to))   // 备东西的时候照画，只有演着的时候才跳
     if (!mine) { rows.push({ ms: (rows.length - 1) * STEP, tag: s ? s[0] + '-' + s[1] : 'none', skip: 1 }); if (s && s[0] === 'px' && s[1]) on = true; if (s && s[0] === 'p' && s[2] === 'dice' && s[3]) tail += 1; continue }
     if (!s) { await grab('none'); continue }

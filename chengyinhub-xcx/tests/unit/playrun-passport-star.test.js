@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const DIR = path.resolve(__dirname, '../../pages/playrun/components/run-passport');
+const DIR = path.resolve(__dirname, '../../subpackagePass/run-passport');
 const S = require(path.join(DIR, 'stardust.js'));
 const M = require(path.join(DIR, 'stardust-move.js'));
 const B = require(path.join(DIR, 'stardust-bag.js'));

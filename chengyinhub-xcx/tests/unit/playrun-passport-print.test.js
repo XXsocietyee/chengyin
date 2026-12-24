@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 
-const DIR = path.resolve(__dirname, '../../pages/playrun/components/run-passport');
+const DIR = path.resolve(__dirname, '../../subpackagePass/run-passport');
 const need = (n) => require(path.join(DIR, n));
 const { layout, falling, pressing, closing, turning, lying, ticket, TOP, SPAN } = need('print-gl.js');
 const T = need('times.js');

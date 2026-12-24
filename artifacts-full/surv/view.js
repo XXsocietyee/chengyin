@@ -1,5 +1,5 @@
 // 页面这一头：最小的 require，加一张 WebGL 画布，数显存、贴图、每一步多久。照 artifacts-passport/a/mini.js 改的
-const cache = {}, ROOT = '/repo/chengyinhub-xcx/', BOOKDIR = ROOT + 'pages/playrun/components/run-passport/';
+const cache = {}, ROOT = '/repo/chengyinhub-xcx/', BOOKDIR = ROOT + 'subpackagePass/run-passport/';
 const join = (from, p) => { const a = from.split('/').slice(0, -1); p.split('/').forEach((s) => { if (s === '..') a.pop(); else if (s !== '.') a.push(s); }); return a.join('/'); };
 function load(url) { if (cache[url]) return cache[url].exports; const x = new XMLHttpRequest(); x.open('GET', url, false); x.send(); if (x.status !== 200) throw new Error(url); const m = cache[url] = { exports: {} }; new Function('module', 'exports', 'require', x.responseText + '\n//# sourceURL=' + url)(m, m.exports, (p) => load(join(url, p.endsWith('.js') ? p : p + '.js'))); return m.exports; }
 const image = (u) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });

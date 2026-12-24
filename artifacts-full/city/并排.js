@@ -3,7 +3,7 @@
    网页那版只有「盖章」「清点」两个跨页，前面连翻的是只有章的空页；所以左边是连翻、盖章、清点三格，右边是小程序的每一个跨页 */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..'), WEB = process.env.WEB, [who = '全有', out = 'x'] = process.argv.slice(2), sw = 390, sh = 844, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png' };
-const S = require(path.join(ROOT, 'chengyinhub-xcx/tests/playrun/passport-samples.js')), { trip } = S.sample(who), kit = require(path.join(ROOT, 'chengyinhub-xcx/pages/playrun/components/run-passport/kit.js'));
+const S = require(path.join(ROOT, 'chengyinhub-xcx/tests/playrun/passport-samples.js')), { trip } = S.sample(who), kit = require(path.join(ROOT, 'chengyinhub-xcx/subpackagePass/run-passport/kit.js'));
 (async () => {
   const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = u.startsWith('/web/') ? path.join(WEB, u.slice(5)) : path.join(ROOT, u); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : d); }); }).listen(0); await new Promise((ok) => srv.on('listening', ok)); const base = `http://127.0.0.1:${srv.address().port}`;
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errs = [], hear = (p, n) => p.on('pageerror', (e) => errs.push(`${n} ${e.message}`)), url = (u) => u && `/chengyinhub-xcx${u}`;
