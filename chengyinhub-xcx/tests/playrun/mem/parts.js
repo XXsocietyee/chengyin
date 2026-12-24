@@ -49,7 +49,7 @@ const PARTS = {
   宠物模式: (look) => ({ file: RUN + 'run-pet-mode/index', props: { show: true, look, run: RUN2, data: { leg: LEG, anchor: { ch: 1, y: 42 }, seed: 5, art: { base: 'x/' } } }, do: async (c) => { await ms(1200); if (c.start) c.start() } }),
   手写的话: (look) => ({ file: RUN + 'story-echo/index', props: { show: true, look, data: SAID } }),
   三颗骰子: (look) => ({ file: RUN + 'run-trio/index', props: { show: true, look, data: { dice: [{ kind: 'start', n: 15, total: 15, ok: true, final: true }], said: SAID.said[0] } } }),
-  入场码: () => ({ file: 'pages/play/components/cy/dot-qr/index', props: { src: PIC(1) } }),
+  入场码: () => ({ file: 'pages/playkit/components/cy/dot-qr/index', props: { src: PIC(1) } }),
 }
 async function part(book, name, look, cut) {
   const q = PARTS[name](look), c = mount(book, q.file, q.props), busy = q.do ? q.do(c) : null

@@ -231,7 +231,7 @@ test('团码选场切换路线后忽略旧路线响应，并给失败态真实�
 })
 
 test('入场码缺少真实过期时间时保持错误态，不虚构五分钟有效期', () => {
-  const relativePath = 'pages/play/components/scene-qr-ticket/index.js'
+  const relativePath = 'pages/playkit/components/scene-qr-ticket/index.js'
   const harness = mount(relativePath)
   harness.instance.data.registrationId = 'registration-1'
   harness.instance.load()
@@ -241,12 +241,12 @@ test('入场码缺少真实过期时间时保持错误态，不虚构五分钟�
   assert.equal(harness.instance.data.state, 'error')
   assert.match(harness.instance.data.errorText, /有效期/)
 
-  const wxml = read('pages/play/components/scene-qr-ticket/index.wxml')
+  const wxml = read('pages/playkit/components/scene-qr-ticket/index.wxml')
   assert.doesNotMatch(wxml, /5 分钟内有效/)
 })
 
 test('漫游发现页忽略旧搜索响应，刷新失败保留已有商家且未知营业状态不冒充营业中', () => {
-  const relativePath = 'pages/play/components/scene-roam-discover/index.js'
+  const relativePath = 'pages/playkit/components/scene-roam-discover/index.js'
   const harness = mount(relativePath)
   harness.instance.data.list = [{ id: 7, name: '已有商家', status: 'open' }]
 
@@ -266,7 +266,7 @@ test('漫游发现页忽略旧搜索响应，刷新失败保留已有商家且�
   assert.equal(harness.instance.data.state, 'stale')
   assert.equal(harness.instance.data.list[0].name, '新结果')
 
-  const wxml = read('pages/play/components/scene-roam-discover/index.wxml')
+  const wxml = read('pages/playkit/components/scene-roam-discover/index.wxml')
   assert.match(wxml, /state === 'stale'/)
   assert.match(wxml, /status="\{\{item\.status\}\}"/)
 })

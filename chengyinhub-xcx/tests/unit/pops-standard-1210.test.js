@@ -76,16 +76,16 @@ test('角色卡(人物)用标准 proto-sheet 壳,自制半屏样式已删', () =
 const POP_WXSS = [
   'pages/play/play-help.wxss', 'pages/play/play-overlays.wxss', 'pages/play/play-stage.wxss', 'pages/play/cast-play.wxss',
   'pages/play/theme-backpack.wxss', 'pages/play/theme-player-ops.wxss',
-  ...['story-sheet', 'list-sheet', 'tools-sheet', 'map-popup', 'play-companion', 'play-verdict', 'walk-mode', 'advanced-game', 'role-card']
-    .map((c) => `pages/play/components/${c}/index.wxss`),
-  'pages/play/components/cy/theme-records/index.wxss',
+  ...['tools-sheet', 'play-verdict', 'walk-mode', 'advanced-game', 'role-card'].map((c) => `pages/play/components/${c}/index.wxss`),
+  ...['story-sheet', 'list-sheet', 'map-popup', 'play-companion'].map((c) => `pages/playkit/components/${c}/index.wxss`),
+  'pages/playkit/components/cy/theme-records/index.wxss',
   'pages/playkit/components/proto-bag/index.wxss', 'pages/playkit/components/proto-sheets/index.wxss',
   'pages/playkit/components/chapter-flip/index.wxss',
 ].filter((f) => fs.existsSync(path.join(ROOT, f)))
 
 // 允许:外观材质(与 components/proto-pop 同一份 popskin)、收藏品 / 章节门插画、照片压暗。按选择器前缀列。
 const GRADIENT_OK = {
-  'pages/play/components/story-sheet/index.wxss': /^\s*(\.sts--look \.sts__panel|-webkit-mask|background)/,
+  'pages/playkit/components/story-sheet/index.wxss': /^\s*(\.sts--look \.sts__panel|-webkit-mask|background)/,
   'pages/playkit/components/proto-bag/index.wxss': /^(?:@supports \(display: block\) \{ )?\.(tok__|pin__|tkt__)/,
   'pages/playkit/components/proto-sheets/index.wxss': /^\.cb__fade/,
   'pages/playkit/components/chapter-flip/index.wxss': /^\s*(\.cf__|\.cf--|\.cfp__|\.keep--|background: (?:repeating-)?linear)/,   // sky-c 1220:红边改成 % 平铺格(Skyline 不认 repeating-* / rpx 色标)

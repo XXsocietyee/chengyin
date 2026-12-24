@@ -8,7 +8,7 @@ const path = require('path')
 const ROOT = path.join(__dirname, '../..')
 const CYCLE_MS = 6 * 2000
 
-for (const rel of ['pages/play/components/cy/dot-qr/index.js', 'subpackageMember/components/cy/dot-qr/index.js']) {
+for (const rel of ['pages/playkit/components/cy/dot-qr/index.js', 'subpackageMember/components/cy/dot-qr/index.js']) {
   test(rel + ':两整轮后停在静止墨色码,点码 / 页面显示再放', (t) => {
     t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000_000 })
     let config = null
@@ -62,7 +62,7 @@ for (const rel of ['pages/play/components/cy/dot-qr/index.js', 'subpackageMember
 
 test('入场码点按接到 onTap', () => {
   const fs = require('fs')
-  for (const rel of ['pages/play/components/cy/dot-qr/index.wxml', 'subpackageMember/components/cy/dot-qr/index.wxml']) {
+  for (const rel of ['pages/playkit/components/cy/dot-qr/index.wxml', 'subpackageMember/components/cy/dot-qr/index.wxml']) {
     assert.match(fs.readFileSync(path.join(ROOT, rel), 'utf8'), /<view class="dq"[^>]*bindtap="onTap"/)
   }
 })

@@ -370,7 +370,7 @@ test('主题详情的票务非数组时归一为空数组', () => {
 });
 
 test('漫游商家和印章列表含空元素时都进入错误态', () => {
-  const discover = harness('pages/play/components/scene-roam-discover/index.js', 'component');
+  const discover = harness('pages/playkit/components/scene-roam-discover/index.js', 'component');
   discover.vm.load();
   assert.doesNotThrow(() => discover.requests[0].success({ code: '200', data: { rows: [null] } }));
   assert.equal(discover.vm.data.state, 'error');

@@ -17,8 +17,8 @@ const walk = (dir, out = []) => {
 }
 
 test('D1:入场码半屏是普通半屏里一个 400rpx 码,没有翻面票卡与 600rpx 码块', () => {
-  const xml = read('pages/play/components/scene-qr-ticket/index.wxml')
-  const css = read('pages/play/components/scene-qr-ticket/index.wxss')
+  const xml = read('pages/playkit/components/scene-qr-ticket/index.wxml')
+  const css = read('pages/playkit/components/scene-qr-ticket/index.wxss')
   assert.doesNotMatch(xml, /voucher__flip|voucher__rear|toggleFlip/)
   assert.doesNotMatch(css, /600rpx|voucher__flip/)
   assert.match(css, /\.voucher__qr \{[^}]*width: 400rpx; height: 400rpx;/)

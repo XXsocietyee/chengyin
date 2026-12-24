@@ -260,8 +260,8 @@ test('L02-108: advanced-game emits config once, drops the write-only field, and 
 test('L02-064: dot-qr computes each cell distance once per code size, not every frame', () => {
   let def; global.Component = (d) => { def = d; };
   global.wx = { getStorageSync() {}, setStorageSync() {} };
-  delete require.cache[require.resolve('../../pages/play/components/cy/dot-qr/index.js')];
-  require('../../pages/play/components/cy/dot-qr/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/cy/dot-qr/index.js')];
+  require('../../pages/playkit/components/cy/dot-qr/index.js');
   const n = 21; const cells = new Array(n * n).fill(1);
   const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
   const vm = { data: {}, _m: { n, cells, hole: 0 }, _ctx: ctx, _S: 210 };

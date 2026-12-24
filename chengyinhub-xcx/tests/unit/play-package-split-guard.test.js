@@ -279,7 +279,7 @@ test('分包占位页:onLoad 只 reLaunch 回首页,wxml 不渲染实体内容(�
 // 发请求或有模块级状态的共享件(game-session-client、theme-records.js、cast-config…)不复制,留在主包。
 const copiesGen = require('../../scripts/gen-shared-copies.js');
 const COPY_GROUPS = [
-  ['pages/play/components/cy/theme-records', 'pages/topic/components/cy/theme-records'],
+  ['pages/playkit/components/cy/theme-records', 'pages/topic/components/cy/theme-records'],
   ['pages/topic/utils/voice-enrollment-journal.js', 'pages/merchant/utils/voice-enrollment-journal.js'],
   ['pages/play/utils/station-image.js', 'pages/topic/utils/station-image.js'],
   ['pages/play/utils/wxs/station-title.wxs', 'pages/topic/utils/wxs/station-title.wxs'],
@@ -289,8 +289,8 @@ const COPY_GROUPS = [
   ['pages/team/utils/team-applicant-rows.js', 'subpackageRoam/utils/team-applicant-rows.js'],
   ['pages/topic/components/cy/npc-avatar', 'subpackageMember/components/cy/npc-avatar'],
   ['pages/coop/utils/coop-invite-request.js', 'pages/topic/utils/coop-invite-request.js', 'subpackageMember/utils/coop-invite-request.js'],
-  ['pages/play/components/cy/dot-qr', 'subpackageMember/components/cy/dot-qr'],
-  ['pages/play/utils/dot-qr.js', 'subpackageMember/utils/dot-qr.js'],
+  ['pages/playkit/components/cy/dot-qr', 'subpackageMember/components/cy/dot-qr'],
+  ['pages/playkit/utils/dot-qr.js', 'subpackageMember/utils/dot-qr.js'],
   ['pages/merchant/components/cy/timeline', 'pages/club/components/cy/timeline', 'subpackageMember/components/cy/timeline'],
   ['pages/topic/utils/refund-tiers.js', 'pages/activity/utils/refund-tiers.js', 'subpackageMember/utils/refund-tiers.js'],
   ['pages/play/utils/ticket-wallet-url.js', 'subpackageJourney/utils/ticket-wallet-url.js'],
