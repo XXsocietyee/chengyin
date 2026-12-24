@@ -48,9 +48,9 @@
 /* 球和饼干是图，和飞出去、送到嘴边的同一张。垫在下面的一块素色：图没到也看得见、点得着 */
 .rm__solid{position:absolute;left:4px;right:4px;top:4px;bottom:4px;border-radius:50%;background:#e2492f;box-shadow:0 5px 12px rgba(0,0,0,.28)}.rm--paper .rm__solid{background:#efe4c8}.rm--survival .rm__solid{background:#dfe8f0}.rm--cyber .rm__solid{background:#ff5fbf} /* ds-ok 这种地面自己的球 */
 .rm__toyimg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-.rm__ck{display:flex;position:relative;width:52px;height:52px;pointer-events:auto;transition:transform .3s ease-out}
+.rm__ck{position:relative;width:52px;height:52px;pointer-events:auto;transition:transform .3s ease-out}
 .rm__ck.is-out .rm__cookie{opacity:.35}
-.rm__cookie{position:relative;width:46px;height:46px;margin:3px}.rm .rm__cookie .rm__solid{background:#c98a45} /* ds-ok 饼干的颜色，照原型 */
+.rm__cookie{position:relative;width:46px;height:46px;margin:3px}.rm__ck .rm__cookie{position:absolute;left:3px;top:3px;margin:0}.rm .rm__cookie .rm__solid{background:#c98a45} /* ds-ok 饼干的颜色，照原型 */
 .rm__n{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--pr-ink);color:var(--num);font-size:var(--t12);font-weight:700;line-height:20px;text-align:center}
 .rm__part{width:64px;height:64px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--pr-popc);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-weight:700}
 .rm__part.is-now{box-shadow:0 0 0 3px var(--pr-acc);animation:rmNow .9s ease-in-out 2}.rm__part.is-rest{animation:none}
