@@ -188,7 +188,8 @@ function createStage(o) {
     if ((!win || shared) && flow.st !== 'done') { if (flow.st !== 'roll' && flow.st !== 'net') die.heat(clamp(hot, 0, 1)); const lull0 = hushed > 600; hushed = flow.st === 'net' && (still || flow.asking === 'accept') ? hushed + ms : 0; if (hushed > 600 || lull0) die.breathe(hushed > 600 ? glow() : null);   // 等服务器久了：位置一点不动，只慢慢明暗。减弱动态时掷出去也是这样，停在手里等
       rival.heat(clamp(foe * (flow.st === 'wait' && !still ? 0.9 + Math.sin(t / 420) * 0.1 : 1), 0, 1)); }
     if (!theirs) {
-      const tx = clear(pose.d, pose.x), ex = tx - at.x, ed = pose.d - at.d, L = Math.hypot(ex, ed), m = still ? L : Math.min(L, dt * pose.v * (1 + L)); if (L > 0.001) { at.x += ex / L * m; at.d += ed / L * m; }
+      const back = /^(net|roll)$/.test(flow.st) && !still ? -die.pos.z + 3.6 : 0, td = Math.max(pose.d, back);   // 它走过来拨的时候骰子还在往后滚：一直让在骰子后面一个身位，不等碰上
+      const tx = clear(td, pose.x), ex = tx - at.x, ed = td - at.d, L = Math.hypot(ex, ed), m = still ? L : Math.min(L, dt * pose.v * (1 + L)); if (L > 0.001) { at.x += ex / L * m; at.d += ed / L * m; } at.d = Math.max(at.d, back - 1);
       pet.place({ x: at.x, d: at.d });
       if (!still) { if (pose.sq) pet.squash(pose.sq * 210 * dt); if (pose.ln) pet.lean(pose.ln * 150 * dt / 2.4); }
       if (!still && flow.st === 'net' && t - rollAt > IDLE.calm && t > shuf) { shuf = t + 900; pet.squash(-0.6); }   // 等久了：站着一缩一缩，不左右晃。刚扔出去那几下只跟着骰子缩，最重那下也只轻轻一缩
