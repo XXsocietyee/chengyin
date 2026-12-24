@@ -78,7 +78,7 @@ Component({
       // 只演那句话的时候就先说：等最后一屏挂上来，故事流已经读完了
       if (text && text !== this._told) { this._told = text; this.triggerEvent('overflow', { text, lines: fit.head }); }
       const show = l && plan(look, l.paras.map((q) => ({ rows: q.rows, text: q.text + (q.die ? m.die.total : '') })));
-      this._tl = flow.timeline({ solo: hasSolo, write: hasSolo ? this._ink.ms : 0, stop: hasSolo ? this._ink.stop : 0, reveal: show ? show.ms : 0, reduced: p.reduced });
+      this._tl = flow.timeline({ soon: !!(p.page || {}).soon, solo: hasSolo, write: hasSolo ? this._ink.ms : 0, stop: hasSolo ? this._ink.stop : 0, reveal: show ? show.ms : 0, reduced: p.reduced });
       this._die = l && l.paras.length && m.die ? l.paras[l.paras.length - 1].die : 0;
       if (l) {
         out.last = {

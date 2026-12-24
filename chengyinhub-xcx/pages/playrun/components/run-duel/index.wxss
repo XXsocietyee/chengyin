@@ -7,6 +7,11 @@
 .dz.out { pointer-events: none; }
 .dz--park { opacity: 0; pointer-events: none; animation: none; }
 .out .dz__lens, .out .dz__foot, .out .dz__bub, .out .dz__arrow { opacity: 0; transition: opacity .4s linear; }
+/* 结局还没备好：不先黑着，慢慢暗到四成 */
+.out.slow .dz__lens { opacity: .4; transition: opacity 6s linear; }
+.out.slow.dz--reduced .dz__lens { opacity: 1; transition: none; }
+/* 结局马上要写字：骰子跟那两个大字一起走，宠物后走 */
+.out.swift .dz__cv, .out.swift .dz__lens .dz__dot { opacity: 0; transition: opacity .2s linear; }
 /* 按返回：骰子缩回正文（engine/home.js），别的都退掉。这一层还接着手指，收的时候再点不算 */
 .back .dz__ground, .back .dz__bub, .back .dz__arrow, .back .dz__fly, .back .dz__bit { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
 .back .dz__foot { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--cy-ease-run-back), transform .6s var(--cy-ease-run-back); }

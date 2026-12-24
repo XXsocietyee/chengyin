@@ -181,6 +181,7 @@ function createStage(o) {
     const b = k && k.body; if (!b || !b.visible || !b.mid || !b.U || !b.screen) return null; const p = b.mid, U = b.U, s = view.proj(p[0], 0, p[2]), c = b.screen();
     return { x: s.x, y: s.y, cy: c.y, r: c.r, up: Math.max(0, p[1] / b.R - 0.8), brk: k === die ? air.brk : 0, lit: Math.round(clamp(U.heat * 0.9 + U.lit * 0.8, 0, 1) * 20) / 20, c: U.glow.map(n => Math.round(n * 255)), q: b.q.slice(), n: U.face, t: text || U.face, ink: U.ink.map(n => Math.round(n * 255)), main: k === rival };
   };
+  let bared = false;
   const press = () => { if (o.pet && o.pet.dice) o.pet.dice(gone ? [] : [seat(rival, theirs0.n), seat(mate), seat(die, face1)].filter(Boolean)); };
 
   /* ---------- 每一帧 ---------- */
@@ -301,7 +302,9 @@ function createStage(o) {
     aim(q) { if (off || !gone || gone.to || !gone.seen || gone.t >= BACK || !(q && q.w > 0)) return false; gone.to = { x: q.x + q.w / 2, y: q.y + q.w / 2, r: q.w * 66 / 140, w: q.w }; lift(); return true; },
     /* 交还给故事：路上那颗飞回它原来那个字后面 */
     leave(done) { if (from && out && out.n && !still && kind === 'mid') { const q = here(); eyes(); if (win) { const w = win; win = null; w.leave(140, true); } die.free(); ui.leave(from, q, out, done); } else done(); },
-    free() { if (off) return; off = true; guide.deaf(); flow.free(); if (nudge) nudge.free(); if (raf !== null) clock.caf(raf); raf = null; pet.lead(false); drop3d(); ui.free(); }
+    /* 收场收到一半，画布要让出来：3D 收干净，宠物停在最后那一格接着淡 */
+    bare() { if (off) return; if (raf !== null) clock.caf(raf); raf = null; if (o.pet && o.pet.dice) o.pet.dice([]); drop3d(); bared = true; },
+    free() { if (off) return; off = true; guide.deaf(); flow.free(); if (nudge) nudge.free(); if (raf !== null) clock.caf(raf); raf = null; pet.lead(false); if (!bared) drop3d(); ui.free(); }
   };
 }
 module.exports = { createStage, BEAT };
