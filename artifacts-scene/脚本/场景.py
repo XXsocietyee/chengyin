@@ -67,7 +67,7 @@ def edge(i, sx, fine=True):
     if fine: d = d + (N(X * 2.6, j + 1) * .10 + N(X * 6.5, j + 2) * .04 + N(X * 17, j + 3) * .025 + N(X * 45, j + 5) * .012) * q
     return d
 CR = [[(r.uniform(0, np.pi), r.uniform(-9, 9), r.uniform(.25, 1) * r.choice([-1, 1]), r.uniform(9, 24), r.uniform(-5, 5)) for _ in range(5)] for r in [np.random.default_rng(100 + i) for i in range(len(SH))]]
-CR[1] = CR[1][:1]   # 骰子和字脚下只留一道折痕
+CR[1] = []   # 骰子和字脚下那张不要折痕
 CLEAN = [(DIE, 2.3), (FOE, 3.2), (PET, 5.)]
 def clean(x, y): return np.max([np.exp(-(((x - c[0]) / r) ** 2 + ((y - c[1]) / r) ** 2) ** 1.5) for c, r in CLEAN], 0)
 def sheet(i, x, y, s, sm=None):

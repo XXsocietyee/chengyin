@@ -1,6 +1,11 @@
 """一次渲染换五种纸：成色 ÷ 纸的本色 = 落在纸上的光，再乘上新的纸色。光、影子、起伏都不动。"""
 import numpy as np, cv2, OpenEXR
-def rd(p, want='Combined|'):
+def rd(p, want='Combined|'):      # 可以写成 整张.exr,补一块.exr@行@列,…：后渲的小块软着边盖上去
+    b, *P = p.split(','); o = rd1(b, want)
+    for q in P:
+        n, y, x = q.split('@'); c = rd1(n, want); h, w = c.shape[:2]; r = lambda n: np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / 40, 0, 1); t = (r(h)[:, None] * (r(w) if w < o.shape[1] else np.ones(w))[None])[..., None].astype('f4'); v = o[int(y):int(y) + h, int(x):int(x) + w]; v[:] = v * (1 - t) + c * t
+    return o
+def rd1(p, want):
     f = OpenEXR.File(p, separate_channels=True); g = {}
     for q in f.parts:
         for k, v in q.channels.items():
