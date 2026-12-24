@@ -8,11 +8,11 @@ const LENS = require('../run-ground/lens.js'), PX = 112, PAD = 16, HALF = Math.P
 /* face 正面 side 侧面 back 背面，acc 那两样是亮起来的；gd 躺久了褪成的颜色；so 影子，ref 倒影，cap 雪 */
 const C = {
   paper: { face: '#2a1d12', side: '#8d6c45', back: '#c3a678', acc: '#ae3826', accS: '#611c12', gd: '#dece9f', sh: '#4a3110', so: .34, fat: .035, font: '400 $px CyWenKai,"Kaiti SC","STKaiti","Songti SC",serif' },
-  cyber: { face: '#f5f7fb', side: '#73839d', back: '#1d2431', acc: '#ff6cc3', accS: '#6b1f58', gd: '#1d222b', sh: '#000000', so: .5, ref: .3, font: '800 $px "PingFang SC",sans-serif' },
-  survival: { face: '#17263b', side: '#4f6a87', back: '#8ba3ba', acc: '#d3591b', accS: '#7a2f0b', gd: '#dce5ee', sh: '#2c4664', so: .32, cap: 1, font: '800 $px "PingFang SC",sans-serif' },
-  stardust: { face: '#f6f3e6', side: '#7d83ad', back: '#15172b', acc: '#ffd27a', accS: '#7a5412', gd: '#04050b', sh: '#000000', so: 0, font: '800 $px "PingFang SC",sans-serif' }
+  cyber: { face: '#f5f7fb', side: '#73839d', back: '#1d2431', acc: '#ff6cc3', accS: '#6b1f58', gd: '#1d222b', sh: '#000000', so: .5, ref: .3, font: '800 $px "PingFang SC",-apple-system,sans-serif' },
+  survival: { face: '#17263b', side: '#4f6a87', back: '#8ba3ba', acc: '#d3591b', accS: '#7a2f0b', gd: '#dce5ee', sh: '#2c4664', so: .32, cap: 1, font: '800 $px "PingFang SC",-apple-system,sans-serif' },
+  stardust: { face: '#f6f3e6', side: '#7d83ad', back: '#15172b', acc: '#ffd27a', accS: '#7a5412', gd: '#04050b', sh: '#000000', so: 0, font: '800 $px "PingFang SC",-apple-system,sans-serif' }
 };
-const rgb = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number), mix = (a, b, k) => { const p = rgb(a), q = rgb(b); return 'rgb(' + p.map((n, i) => Math.round(n + (q[i] - n) * k)).join() + ')'; }, clamp = (n, a, b) => Math.max(a, Math.min(b, n)), add = (c, n) => 'rgb(' + rgb(c).map(v => Math.round(clamp(v + n, 0, 255))).join() + ')', SNOW = '#ffffff';
+const rgb = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number), mix = (a, b, k) => { const p = rgb(a), q = rgb(b); return 'rgb(' + p.map((n, i) => Math.round(n + (q[i] - n) * k)).join() + ')'; }, clamp = (n, a, b) => Math.max(a, Math.min(b, n)), add = (c, n) => 'rgb(' + rgb(c).map(v => Math.round(clamp(v + n, 0, 255))).join() + ')', SNOW = '#ffffff', RIME = '#edf5ff'; /* ds-ok 字顶上的雪，正面和侧面 */
 function createWords(make) {
   const list = [], pool = {}; let look = '', walk = 0, seq = 0, clock = 0;
   /* 一张图：字填成一种颜色。kind face 左上一道亮边、右下一道暗边（雪地是一层雪），ref 往下淡出去，sh 先缩得很小再放大，糊成一片 */
@@ -20,9 +20,11 @@ function createWords(make) {
     const key = [look, t, col, kind].join('|'); if (pool[key]) return pool[key]; const G = C[look], face = kind === 'face', q = face ? 1.5 : 1, P = PX * q, pad = PAD * q, probe = pool.probe || (pool.probe = make(8, 8)), font = G.font.replace('$px', Math.round(P) + 'px'), m = probe.getContext('2d'); m.font = font;
     const w = Math.ceil(m.measureText(t).width + pad * 2), h = Math.ceil(P * 1.16 + pad), sheet = () => { const c = make(w, h), x = c.getContext('2d'); x.font = font; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; return [c, x, (cl, dx, dy) => { x.fillStyle = x.strokeStyle = cl; x.fillText(t, w / 2 + dx, pad * .5 + P * .96 + dy); if (G.fat) { x.lineWidth = P * G.fat; x.strokeText(t, w / 2 + dx, pad * .5 + P * .96 + dy); } }]; };
     const [c, x, put] = sheet(); pool[key] = c;
-    if (!face) put(col, 0, 0); else {
-      const e = 1.6 * q; put(G.cap ? SNOW : add(col, EDGE[0]), 0, 0); x.globalCompositeOperation = 'source-atop'; put(col, G.cap ? 0 : e, G.cap ? 9 : e);
-      if (!G.cap) { const [d, y, low] = sheet(); low(add(col, -EDGE[1]), 0, 0); y.globalCompositeOperation = 'destination-out'; low(col, -e, -e); x.drawImage(d, 0, 0); d.width = d.height = 1; }
+    /* 雪：顶上露出来的是雪，字往下错开一截再盖上；正面那道边一高一低，照原型的 5.5 + 1.5·sin */
+    const snow = (white, drop) => { put(white, 0, 0); const [d, , low] = sheet(); low(col, 0, 0); x.globalCompositeOperation = 'source-atop'; for (let i = 0; i < w; i += 2) x.drawImage(d, i, 0, 2, h, i, drop(i / w) * q, 2, h); x.globalCompositeOperation = 'source-over'; d.width = d.height = 1; };
+    if (!face) { if (G.cap && kind === 'side') snow(RIME, () => 5); else put(col, 0, 0); } else if (G.cap) snow(SNOW, u => 5.5 + 1.5 * Math.sin(u * 90)); else {
+      const e = 1.6 * q; put(add(col, EDGE[0]), 0, 0); x.globalCompositeOperation = 'source-atop'; put(col, e, e);
+      { const [d, y, low] = sheet(); low(add(col, -EDGE[1]), 0, 0); y.globalCompositeOperation = 'destination-out'; low(col, -e, -e); x.drawImage(d, 0, 0); d.width = d.height = 1; }
     }
     if (kind === 'ref') { x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, 0, h); [0, .3, .6, 1].forEach(k => g.addColorStop(k, 'rgba(0,0,0,' + Math.pow(k, 2.2).toFixed(3) + ')')); x.fillStyle = g; x.fillRect(0, 0, w, h); }
     if (kind === 'sh') { const l = make(Math.ceil(w * .1), Math.ceil(h * .1)); l.getContext('2d').drawImage(c, 0, 0, l.width, l.height); x.clearRect(0, 0, w, h); x.imageSmoothingEnabled = true; x.drawImage(l, 0, 0, w, h); l.width = l.height = 1; }
