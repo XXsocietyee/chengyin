@@ -203,6 +203,7 @@ function createStage(o) {
   }
 
   return {
+    glows: () => [rival, die].map(k => k && k.body && k.body.U && k.body.U.glow).filter(Boolean).map(c => c.map(n => Math.round(n * 255))),   // 两颗各发什么颜色的光
     flow, ui, pet, hand, frame, get scene() { return scene; }, get die() { return die; }, get rival() { return rival; },
     /* 挂好停着：程序编好、数字画好、先画两帧，然后一帧都不走。每帧只做一样，玩家在读故事 */
     ready(done) {

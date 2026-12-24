@@ -57,7 +57,7 @@ Component({
     _again() { this._free(); this._open(); },
     /* 挂好以后等地和宠物也停下来。一开口就要用说话那张，一起解好。图一直没来就到点先歇着，点开照样接着等图 */
     _settle(by) {
-      if (!this._parked) return; const g = this.selectComponent('#pet'), ok = !g || !g.settle || g.settle(['talk']); if (ok) { if (g && !g.settle && g.rest) this._later(() => { if (this._parked) g.rest(true); }, Math.max(0, by - Date.now())); this._calm = true; return; }
+      if (!this._parked) return; const g = this.selectComponent('#pet'), ok = !g || !g.settle || g.settle(['talk'], this._s && this._s.glows ? this._s.glows() : []); if (ok) { if (g && !g.settle && g.rest) this._later(() => { if (this._parked) g.rest(true); }, Math.max(0, by - Date.now())); this._calm = true; return; }
       this._later(() => this._settle(by), 50);
     },
     _go() {

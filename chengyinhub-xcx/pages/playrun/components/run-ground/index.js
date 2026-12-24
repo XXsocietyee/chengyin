@@ -98,9 +98,10 @@ Component({
     /* 画面留着，只是不再每帧画：较量提前挂好等人点开时用 */
     rest(on) { this._rest = !!on; if (on) { this._halt(); return; } if (this._set) { this._set = false; if (this._s) { this._s.freeze(false); this._s.actor.act('idle'); } } this._run(); },
     /* 提前挂好的时候隔一会儿叫一次：地烘好了、待机和接下来要用的那几张（names）都解好了，就停在待机第 0 帧，钟也停。真 = 停好了；rest(false) 接着走 */
-    settle(names) {
+    settle(names, lit) {
       const s = this._s; if (!s || this._set) return true; if (!this._cv) return false;
       s.actor.warm(names || []); const got = n => s.sheets.ready(n) || s.sheets.failed(n); if (!s.ready || !s.risen || !['idle'].concat(names || []).every(got)) return false;
+      if (this._ctx && !s.wake(this._ctx, lit)) return false;
       s.actor.pose('idle', 0); for (let i = 0; i < 3; i++) { s.repaint(); this._frame(); }   // 光和地要画过两遍才合成一张，趁现在
       s.freeze(true); this.rest(true); return this._set = true;
     },

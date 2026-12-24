@@ -39,7 +39,7 @@ function createScene(o) {
   let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
   let jobs = [], wait = {}, bub = null, lt = now(), last = '', buf = null, was = null, ver = 0, stepped = null;
 
-  let dice = [], rolled = '';   // 台上的骰子，场景图上的影、光、倒影照它画
+  let wakeAt = 0, dice = [], rolled = '';   // 台上的骰子，场景图上的影、光、倒影照它画
   let eye = null;   // 镜头往前压 dz、往旁边挪 dx
 
   /* ---- 钟 ---- */
@@ -158,7 +158,7 @@ function createScene(o) {
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.drawImage(m.c, 0, 0); x.globalCompositeOperation = 'destination-in'; x.setTransform(m.k, 0, 0, m.k, 0, 0); x.fillStyle = g; x.fillRect(0, 0, m.w, m.h); return glow.c;
   }
   const castBuf = r => { const m = s.st && s.st.name && petBuf(r); return m ? { ...m, key: buf.key } : null; };
-  const wetPic = () => { const im = things.pic(wetOf(T.look)); return im && im.width ? im : null; };
+  const wetPic = () => { if (!T.wet) return null; const im = things.pic(wetOf(T.look)); return im && im.width ? im : null; };
   function paint(x) {
     const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
     
@@ -233,6 +233,12 @@ function createScene(o) {
     skin(l, p) { look = l; pal = p; dress(); }, setMode, setScale(k) { if (k === scale) return; scale = pad.k = k; ground.prepare(goal, T, scale); born = null; ver++; },
     setReduced(b) { reduced = !!b; actor.setReduced(b); body.setReduced(b); mover.setReduced(b); if (b) { fx.clear(); cam.s = cam.to; lag = lagV = 0; v = { ...goal }; if (off) { const f = off.end; off = null; f(); } } ver++; },
     resize(w, h) { if (w === W && h === H) return; W = w; H = h; goal = seat(); v = { ...goal }; mover.setView(goal); light = null; fx.free(); ground.prepare(goal, T, scale); born = null; ver++; lay(); },
+    /* 停着的时候先把会用到的小画布都开好、湿面那张解好：照两颗亮着的骰子（lit：光的颜色）空画一遍。真 = 好了。湿面那张最多等 LATE */
+    wake(ctx, lit) {
+      if (T.kind !== 'pic') return true; const n = wetPic(), h = homeLight(goal), keep = [dice, light], t = o.base ? o.base() : Date.now(); wakeAt = wakeAt || t; if (T.wet && !n && t - wakeAt < LATE) return false;
+      dice = (lit || []).map((c, i) => ({ x: W / 2, y: H * (i ? .7 : .5), cy: H * (i ? .7 : .5) - 30, r: 40, up: 0, lit: 1, c, q: [0, 0, 0, 1], n: 1, t: '1' })); light = { die: h.die, pet: h.pet, dc: (lit || [])[0] || [0, 0, 0], da: 1 };
+      ctx.save(); paint(ctx); ctx.restore(); [dice, light] = keep; ver++; return true;
+    },
     repaint() { last = ''; }, pause() { clock.pause(); if (sheets) sheets.clear(); }, resume() { if (clock.paused) { clock.resume(); lt = now(); last = ''; if (!ground.ready) { ground.prepare(goal, T, scale); } } },
     /* 停在这一格：钟不走，图留着（pause 会把图放掉）。松开接着走，中间不算过了时间 */
     freeze(on) { if (on) clock.pause(); else if (clock.paused) { clock.resume(); lt = now(); last = ''; } },
