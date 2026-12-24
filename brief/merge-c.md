@@ -6,7 +6,7 @@
 1. dice/story-fin（#859）2. dice/story-in（#886）3. dice/story-out（#895）4. dice/story-open（#892）5. dice/city-fill 6. dice/q-last（#870）
 都取远端最新头。story-next 整支已在 story-fin 里，不另并。
 第 6 支并完、测试过了就先开 PR（草稿也行，基底填 feat/dice-run），这是第一批，有人在等，别等下面的。
-然后接第二批：dice/q-quick（里面已有 q-still、q-small、story-out 的一份）、dice/q-stuck、dice/story-back。接之前看各支最后一个提交：还写着 PARTIAL 而且二十分钟内有新提交的先跳过，写进 PR，不要等。第二批另开 dice/merge-c2，从 dice/merge-c 的头切，PR 基底填 dice/merge-c。这时可以往 dice/merge-c2 推。
+然后接第二批：dice/q-face（毛笔字、安卓版面，6eb02fc9 起）、dice/q-quick（里面已有 q-still、q-small、story-out 的一份）、dice/q-stuck、dice/story-back。接之前看各支最后一个提交：还写着 PARTIAL 而且二十分钟内有新提交的先跳过，写进 PR，不要等。第二批另开 dice/merge-c2，从 dice/merge-c 的头切，PR 基底填 dice/merge-c。这时可以往 dice/merge-c2 推。
 
 ## 已知的冲突
 - story-fin：dice-top.wxml 1 段、play/index.wxml 3、index.wxss 1、theme-backpack.wxss 1、dice-run.js 1、play-quiz.js 1、proto-bag/index.wxss 1、story-side/index.wxml 1、m7-q/shoot.js 1。样式那几段是减包把同值规则并成了一条：留 feat 的写法，再把 story-fin 新加的值补进去。
@@ -19,6 +19,7 @@
 - 答完回故事滚到下一站：只留 story-out 的 _quizLead；q-stuck 的 _quizNext 删掉，_quizPin 里叫它的那一句也删；q-stuck 的 _quizStay、_quizLost、_quizMark 要留。它那边只测 _quizNext 的测试改成测 _quizLead 的结果，不是删掉不测。
 - 停住不晃的数值，q-quick 里带的和 dice/q-still 最新头不一样时，听 dice/q-still 的。
 - 分类的裂口听 q-stuck；断网时老面板和「还没回来」那条不出，听 story-back。
+- q-face 和 q-last 都动了 q-sorting：两边名字的字号、换行听 q-last，字体怎么等听 q-face。q-face 的外壳 layout.js 让位、_bar、_font 听它自己的；合完量一遍 390x844 的七种题，和 origin/dice/q-face 的 位置.md 比。
 - src.gen.js 不手解，并完用脚本重新生成。
 
 ## 查
