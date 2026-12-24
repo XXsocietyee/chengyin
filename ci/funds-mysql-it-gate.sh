@@ -79,6 +79,7 @@ if [ "$MODE" = "atomic-migration" ]; then
   export CHENGYIN_MYSQL_IT_PORT="$CHENGYIN_TEST_MYSQL_PORT"
   export CHENGYIN_MYSQL_IT_USER="$CHENGYIN_TEST_MYSQL_USER"
   export CHENGYIN_MYSQL_IT_PASSWORD="$CHENGYIN_TEST_MYSQL_PASSWORD"
+  export CHENGYIN_MYSQL_IT_SCHEMA=cy_projection_delta_20261021_audit
   atomic_it_log="$(mktemp "${TMPDIR:-/tmp}/chengyin-atomic-mysql-it.XXXXXX")"
   trap 'rm -f "$atomic_it_log"' EXIT
   set +e
@@ -94,6 +95,7 @@ if [ "$MODE" = "atomic-migration" ]; then
     ci.test_merchant_offer_withdrawal_columns_mysql_integration.MerchantOfferWithdrawalColumnsMysqlIntegrationTest \
     ci.test_community_legacy_owner_mysql_integration.CommunityLegacyOwnerMysqlIntegrationTest \
     ci.test_community_legacy_comment_like_counts_mysql_integration.CommunityLegacyCommentLikesMysqlIntegrationTest \
+    ci.test_community_legacy_projection_delta_mysql_integration.CommunityLegacyProjectionDeltaMysqlIntegrationTest \
     ci.test_review_wording_seeded_text_mysql_integration.ReviewWordingSeededTextMysqlIntegrationTest \
     ci.test_r17_content_sql_rehearsal_mysql_integration.R17ContentSqlRehearsalMysqlIntegrationTest \
     >"$atomic_it_log" 2>&1
@@ -124,6 +126,10 @@ if [ "$MODE" = "atomic-migration" ]; then
   fi
   if [ "$atomic_ran" -lt 80 ]; then
     echo "❌ 原子迁移 IT 实际只跑了 $atomic_ran 条(78 条加第十一轮 h2 种子文字改名演练 2 条，应至少80条)" >&2
+    exit 1
+  fi
+  if [ "$atomic_ran" -lt 87 ]; then
+    echo "❌ 原子迁移 IT 实际只跑了 $atomic_ran 条(80 条加社区旧数据补差 7 条，应至少87条)" >&2
     exit 1
   fi
   echo "✅ 原子迁移 IT 实际执行 $atomic_ran 条，skipped=0，回读通过"
