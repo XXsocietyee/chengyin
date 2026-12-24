@@ -12,7 +12,7 @@
 | `pages/play/utils/game-shell.js` | 1 | 整屏玩法收起、故事流淡入 | 无：r17-L20 改用 `story-sky.js skyFade`（200ms ease-out worklet） | 已补 |
 | `pages/play/utils/play-look.js` | 1 | 大图从缩略图长出来 | 大图直接出现，不从缩略图长出 | 暂接受（计划：`share-element` 或复用 `story-sky.js skyTween` 做位移 + 缩放；r17-L20 因包体棘轮余量不足暂未合入） |
 | `pages/playrun/core/canvas-host.js` | 1 | 掷骰的画布放故事页还是普通页面；手机上一律故事页，只有模拟器换普通页面 | 无（真机已确认故事页拿得到画布） | 接受 |
-| `pages/playrun/core/assets.js` | 2 | 装手写字体：故事页多装一份给文字，画布那份两边都装 | 无（两边字体一样） | 接受 |
+| `pages/playrun/core/assets.js` | 2 | 装掷骰的字体：Skyline 页面多装一份给 Skyline 用的 | 无（同一个字体文件，普通文字和画布都用上；真机未验） | 接受 |
 | `pages/playrun/components/run-card/sky.js` | 1 | 纪念卡转起来：手势和弹簧在 UI 线程（worklet） | 无（数值与 WebView 的 `turn.wxs` 相同） | 接受 |
 | `pages/playrun/components/story-pic/index.js` | 1 | 故事图片随手指揭开：worklet | 无（同一套进度；真机未验） | 接受 |
 | `pages/play/utils/story-sky.js` | 1 | `skyOn()`：worklet 能用才走 Skyline 路径 | 无（判定函数本身） | 接受 |
@@ -20,8 +20,8 @@
 | `pages/play/utils/play-stage-pops.js` | 1 | 地点卡逐行入场节奏 | 卡片各行同时出现 | 暂接受 |
 | `pages/play/utils/pack-detail.js` | 1 | 卡包待机「呼吸」挤压 | 卡包静止 | 暂接受（省电；减弱动态下两端都静止） |
 | `pages/play/components/story-sheet/index.js` | 1 | 打 `.sky` 样式门 | 无：Skyline 专用样式补齐 | 接受 |
-| `pages/play/components/route-fly/index.js` | 2 | 开场路线飞越：`.op--sky` 门 + worklet 驱动 | 无：fly-sky.js 在 UI 线程逐帧走 | 接受 |
-| `pages/play/components/route-fly/fly-sky.js` | 1 | worklet 可用判定 | 无 | 接受 |
+| `pages/playkit/components/route-fly/index.js` | 2 | 开场路线飞越：`.op--sky` 门 + worklet 驱动 | 无：fly-sky.js 在 UI 线程逐帧走 | 接受 |
+| `pages/playkit/components/route-fly/fly-sky.js` | 1 | worklet 可用判定 | 无 | 接受 |
 | `pages/play/components/play-companion/index.js` | 1 | 打 `_sky` 样式门：宿主已是铺满的 fixed 层，里面的卡改 absolute | 无（fixed 套 fixed 在 Skyline 上不上屏，这样才看得见） | 接受 |
 | `pages/playkit/components/chapter-flip/index.js` | 1 | 章节门 `.sky` 样式门（印章 / 出发直接落定） | 章节门少了印章压下动效 | 暂接受 |
 | `pages/playkit/components/medal-screen/index.js` | 1 | 打 `_sky` 样式门：返回钮 ‹ 换成居中 92% 填色 | 无：返回钮位置与点按不变，只换填色 | 接受 |

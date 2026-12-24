@@ -62,7 +62,6 @@ function methods(req) {
   },
 
   /** 页面写 playKit 的那一处从这里过 */
-  _quizPatch(p) { p.playKit = this._quizTake(p.playKit); return p },
 
   /* ---------- 该不该接 ---------- */
   _quizKey(kit) { return [(this.data.advancedPlay.node || {}).nodeId, kit && kit.sessionId].map(str).join('|') },
