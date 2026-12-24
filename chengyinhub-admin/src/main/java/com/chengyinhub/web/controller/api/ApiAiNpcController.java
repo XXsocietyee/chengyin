@@ -89,6 +89,9 @@ public class ApiAiNpcController extends BaseController
     private SpeechToTextService speechToTextService;
 
     @Autowired
+    private com.chengyinhub.business.service.impl.PetChatService petChatService;
+
+    @Autowired
     private com.chengyinhub.business.service.impl.NpcAsrIntentService npcAsrIntentService;
 
     /**
@@ -472,6 +475,26 @@ public class ApiAiNpcController extends BaseController
         Long merchantId = req == null ? null : req.getBizId();
         return success(npcChatService.chatWithMerchant(req, userId, merchantId));
     }
+
+    /**
+     * 掷骰里的宠物聊天。开关默认关;没说成的都回 {ok:false, why},手机换成写好的台词。
+     * 宠物是哪只以这一局定下的为准,手机传的 pet 不用。双方的字都不存、不进日志。
+     */
+    @Operation(summary = "宠物聊天")
+    @RateLimiter(time = 60, count = 15, limitType = LimitType.MEMBER)
+    @PostMapping("/pet-chat")
+    public AjaxResult petChat(@RequestBody PetChatReq req)
+    {
+        long startedNanos = System.nanoTime();
+        if (!npcFeatureFlags.petChatOn())
+        {
+            return success(com.chengyinhub.business.service.ai.PetReply.no("off").body());
+        }
+        return success(petChatService.say(getAppUserId(), req.topicId(), req.text(), req.stop(), startedNanos).body());
+    }
+
+    /** 全按文字收:数字写错了回 error,不让解析报错把内容带出来。 */
+    public record PetChatReq(String topicId, String text, String pet, String stop, String v) { }
 
     /**
      * 导出我的 NPC 聊天记录(《漫游AI方案》§7.4 数据复制/导出义务,可读 JSON)。

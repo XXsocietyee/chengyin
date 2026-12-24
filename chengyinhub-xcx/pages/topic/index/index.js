@@ -1,6 +1,7 @@
 const modal = require('../../../utils/modal.js'); const { safeUserMessage } = require('../../../utils/transport/safe-user-message.js'); const referral = require('../../../utils/commerce/referral.js'); const parallax = require('../utils/parallax.js'); const pageMotion = require('../../../utils/page-motion.js');
 const xmasTicket = require('../utils/xmas-ticket.js');
 const xmasGate = require('../../../utils/xmas-gate.js');
+const { diceAhead, diceOn } = require('../utils/dice-ahead.js');
 const loading = require('../../../utils/loading.js');
 const imgFade = require('../../../utils/img-fade.js'); const imageUrl = require('../../../utils/image-url.js'); /* 2026-11-21:封面/章节/站点图按槽位出缩略图(img.wxs fit) */ const castPlay = require('../../../utils/cast-config.js'); // motion-1118 v2:封面 / 头图在占位色上淡入;角色 Cast v1 · E5「人物」(配置顺手缓存给游玩页)
 const toast = require('../../../utils/toast.js');
@@ -2933,6 +2934,7 @@ Page({
           });
 
           if (!that._viewTracked) { that._viewTracked = true; that._trackBuy('content_view'); } // 购买漏斗起点:详情首次读成功
+          if (!that._dicePre) that._dicePre = diceAhead(diceOn(res.data));
           that._favReadAt = favReadAt;
           that._applyMotionData(res.data);
           savePeek(that.data.id, res.data, that.data.coverImages);   // 1.06:下次进来加载页先铺这张封面与名字
