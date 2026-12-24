@@ -16,10 +16,10 @@ Component({
   data: {
     on: false, vars: '', skinCls: '', face: 'road', mode: 'free', home: { pos: HOME.free }, top: 96, logTop: 470, name: '', ic: {}, cue: {},
     held: null, part: null, asks: [], askPx: 14, toy: {}, snack: SNACK, ballOut: false, ballDrag: '', ckDrag: '', demo: '', toss: '', shake: '',
-    things: [], hint: null, cueOn: false, prog: null, bar: null, btn: null, finder: false, log: [], dots: false, options: [], pick: '', flash: 0, flashGo: 0, end: null, wonPre: false, gift: null, bump: false, toast: '', toastPre: false, gain: null, gainPre: false, way: null, fin: false, tail: false, dieOn: false, hit: '', away: false, rest: false
+    things: [], hint: null, cueOn: false, prog: null, bar: null, btn: null, finder: false, log: [], dots: false, options: [], pick: '', flash: 0, flashGo: 0, end: null, wonPre: false, gift: null, bump: false, toast: '', toastPre: false, gain: null, gainPre: false, way: null, fin: false, tail: false, dieOn: false, hit: '', away: false, ice: false, rest: false
   },
   lifetimes: { attached() { this.up = 1; if (this.data.show) this.open(); }, detached() { this.shut(); this.up = 0; } },
-  pageLifetimes: { show() { if (this.k) this.k.resume(); if (this.dz) this.dz.start(); this.setData({ away: false }); }, hide() { this.lift0(); if (this.dz) this.dz.stop(); if (this.k) this.k.pause(); this.setData({ away: true }); } },
+  pageLifetimes: { show() { this.bg = 0; this.setData({ away: false }); this.flow(); }, hide() { this.bg = 1; this.flow(); this.setData({ away: true }); } },
   observers: {
     face(v) { if (v !== 'road' && v !== 'arrive') this._tied = 0; },   // 托盘拆了，下次重新绑
     top(v) { if (this.data.on) this.tell('roof', v + 52); },   // 气泡最高只到「故事 / 它」那一排下面
@@ -29,6 +29,9 @@ Component({
     run(v) { this.gifted(v); if (this.data.on && this.rw) this.pay(R.onRun(this.rw, v)); }
   },
   methods: {
+    /* 上面盖着设置、背包：停在这一格，收起来接着走。切后台也停，两样都没了才走 */
+    freeze(on) { if (!this.k || this.data.ice === !!on) return; this.setData({ ice: !!on }); this.flow(); this.tell('freeze', on); },
+    flow() { if (this.bg || this.data.ice) { this.lift0(); if (this.dz) this.dz.stop(); if (this.k) this.k.pause(); } else { if (this.k) this.k.resume(); if (this.dz) this.dz.start(); } },
     /* ---------- 进来、出去 ---------- */
     open() {
       if (this.data.on) return; const d = this.data.data || {}, w = this.size();
@@ -49,7 +52,7 @@ Component({
       if (this.digging || (this.todo || []).some(e => e.k === 'dig')) delete this.mem.said.dig;   // 还没刨出来就收了，下次再刨
       this.digging = 0; this.todo = [];
       const p = this.selectComponent && this.selectComponent('#pet'); if (p && p.stop) p.stop();
-      if (this.up) { this.setData({ on: false, toast: '', toastPre: false, wonPre: false, bump: false, toss: '', shake: '', fin: false, hit: '' }); this.bare(); }
+      if (this.up) { this.setData({ on: false, ice: false, toast: '', toastPre: false, wonPre: false, bump: false, toss: '', shake: '', fin: false, hit: '' }); this.bare(); }
     },
     /* 回到故事：锚点原样还回去。这一章走完了就带上 end，故事翻到最后 */
     close() { if (!this.k) return; const a = (this.data.data || {}).anchor, end = this.data.fin; this.shut(); this.fireDone(Object.assign({ anchor: a, snack: this.snack }, end ? { end } : {})); },
