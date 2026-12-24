@@ -2483,6 +2483,7 @@ page { background: var(--cy-color-bg-page); }
 /* 掷骰总控:压过故事流(106)和返回钮,低于地图(108)。读正文时只有它自己的按钮接手指 */
 .dice-stage, .dice-ghost { position: fixed; pointer-events: none; }
 .dice-stage { left: 0; top: 0; z-index: 107; }
+.play-over { position: relative; z-index: 330; width: 0; height: 0; overflow: visible; background: none; } /* 只借 .play 的变量，自己不占地方；里面的面板各自铺满。要排在 .play 后面 */
 .dice-stage.is-on { pointer-events: auto; }
 .xd__c, .pv-ending__glow, .fx-veil, .fx-dim, .fx-hero__hdr, .fx-hero__card.is-faded, .fx-story__aud.is-away, .fx-story__cta.is-away, .fx-pack__sheen, .pcurl, .plift, .dice-stage.is-back, .dice-stage.is-hid, .dice-stage.is-late { opacity: 0; pointer-events: none; }
 .dice-stage.is-back { transition: opacity .6s ease; }
@@ -2495,7 +2496,7 @@ page { background: var(--cy-color-bg-page); }
 .fx-story__hd.is-dz .fx-story__t { visibility: hidden; } /* 上面那一条接着显示，同一个位置 */
 .fx-story__hd.is-pt { visibility: hidden; } /* 宠物模式用 .dice-bar 那一条，同一个位置，直接换，不叠着淡 */
 .dice-obj { right: 12px; top: 50%; width: 84px; height: 84px; margin-top: -42px; } /* ds-ok 网页 .nx__obj */
-.dice-bar { bottom: auto; z-index: 108; background: none; pointer-events: none; } /* ds-ok 宠物模式的顶栏,只有按钮接手指 */
+.dice-bar { bottom: auto; z-index: 107; background: none; pointer-events: none; } /* ds-ok 宠物模式的顶栏,只有按钮接手指 */
 .dice-bar .fx-story__acts { margin-left: auto; pointer-events: auto; }
 .chfull.dice-bar .compass__dial, .chfull.dice-bar .fx-story__act { background: var(--pop); }
 .chfull.dice-bar .fx-story__act { position: relative; border-radius: var(--r); }

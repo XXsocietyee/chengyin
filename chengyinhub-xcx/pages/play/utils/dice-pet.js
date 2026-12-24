@@ -103,6 +103,14 @@ function create(page, put, soon) {
   const pet = (name, args) => { const c = scene === 'story' && part('#pet'); if (c && c[name]) { last = c; c[name](...args) } }
   const g = guide({ now: Date.now, later, drop, pet, line: (k) => (lines ? lines(k) : '') })
 
+  /** 设置、背包这些浮在宠物模式上面时，它停在那一格；收起来接着走。开关面板的地方很多，所以在宠物模式里每 0.1 秒看一眼 */
+  function watch(mine) {
+    if (mine !== turn) return
+    const c = part('#run-pet-mode'), p = page.data, on = !!(p.pSheet || p.themeBackpackOpen || ['charOv', 'helpPanel', 'journeyRewards'].some((k) => (p[k] || {}).show))
+    if (c && c.freeze) c.freeze(on)
+    later(() => watch(mine), 100)
+  }
+
   const who = () => (run && run.pet) || d().pet
   const setPage = (more) => put({ page: { ...d().page, ...more } })
 
@@ -169,7 +177,7 @@ function create(page, put, soon) {
     if (scene === 'pet') {
       closing = false
       put({ ...(K && petBar(K.ink.ink(d().look), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
-      fadeIn(0.45); under(turn, 0)
+      fadeIn(0.45); under(turn, 0); watch(turn)
     } else if (was === 'pet') {
       put({ bar: '', backFx: '' })
       g.skip(1200); later(() => put({ soft: '' }), 400)
