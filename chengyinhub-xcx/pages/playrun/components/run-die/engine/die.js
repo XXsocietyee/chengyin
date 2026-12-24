@@ -7,12 +7,14 @@ const {createRoll, field} = require('./roll');
 const stay = new WeakMap();   // 每个场景里放着的别的骰子：别停到人家身上
 const others = S => { if (!stay.has(S)) stay.set(S, new Set()); return stay.get(S); };
 const slerp = (a, b, u) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1; return qn(a.map((v, i) => v + (b[i] * s - v) * u)); };
+/* 掷之前的暗刻字：末世、纸本提亮一成，站在路上也看得见；一掷出去就回 .85，滚和停稳都不变。脚下那摊光要先量一次骰子多亮，量完叫 seen() 才提。照网页 die.js 的 WAITN */
+const WAITN = {1: .45, 2: .60};
 const low = (q, R) => { let m = 0; for (const v of VX) m = Math.min(m, qv(q, v)[1]); return -m * R; };
 
 function makeDie(S, o) {
   o = o || {};
   const V = S.view, R = RAD, FL = FLAT(R), D = o.d || V.dist(V.Y(.93)), B = body(S, R, 20), fns = new Set(), home = {x: V.dx, y: FL, z: -V.dz - D};
-  let mode = '', act = null, vel = [0, 0, 0], w = [0, 0, 0], held = 0, hot = 0, ext = null, y = 0, vy = 0, tm = 0, crit = false, off = false, turn = null, back = null, hint = null, aim = null, fed = false, called = null;
+  let mode = '', act = null, vel = [0, 0, 0], w = [0, 0, 0], held = 0, hot = 0, ext = null, y = 0, vy = 0, tm = 0, crit = false, off = false, turn = null, back = null, hint = null, aim = null, fed = false, called = null, lift = false; const wn = WAITN[B.k.kind];
   const az = () => Math.atan2(V.dx - B.p[0], -V.dz - B.p[2]), rest0 = () => B.luck === 5 ? capPose(az()) : pose(B.luck || 20, az());
   const emit = (k, d) => [...fns].forEach(f => f(k, d));
   const still = () => { hint = null; if (turn) { const q = turn; turn = null; q.res(); } };
@@ -40,7 +42,7 @@ function makeDie(S, o) {
       if (act || mode === 'held' || mode === 'drop' || mode === 'back' || turn) return false; if (!(p > 0)) { if (hint) { B.p = hint; hint = null; B.kick(.3); } return true; } if (!hint) { if (p > .15) return false; hint = B.p.slice(); B.kick(.7); }
       B.p = [hint[0], hint[1] + 1.5 * Math.sin(Math.PI * p), hint[2] - 2.4 * Math.sin(Math.PI * Math.pow(p, 1.5))]; return true;
     },
-    wait(on) { ext = on ? .7 : null; },
+    wait(on) { ext = on ? .7 : null; }, seen() { lift = true; },
     grab() { if (act || off) return; still(); back = null; if (mode === 'rest') { B.light(false); B.tint(null); B.tex(null); } mode = 'held'; held = 0; vel = [0, 0, 0]; aim = null; },
     spin(dx, dy) { w[1] += dx * .3; w[0] += dy * .3; const l = Math.hypot(...w); if (l > 13) w = w.map(q => q * 13 / l); },
     /* 拎着：像用一根有劲的皮筋吊着，手先走、骰子后到，停手还会晃两下。p 是手指在屏幕上的位置；不给 dt 就由场景自己每帧拉 */
@@ -48,7 +50,7 @@ function makeDie(S, o) {
     /* 松手就滚，这时还不知道点数。v = [横, 竖] 像素/毫秒，没有就是点了一下 */
     throw(v, q) {
       if (act || off) return; still(); back = null; aim = null; held = 0; mode = 'roll'; crit = false; called = null;
-      B.light(false); B.tint(null); B.tex(null); B.want('heat', .78, 22); B.kick(1); hot = 0; ext = null;
+      B.light(false); if (wn) B.U.dimN = .85; B.tint(null); B.tex(null); B.want('heat', .78, 22); B.kick(1); hot = 0; ext = null;
       act = createRoll(S, B, {v, field: field(V), still: S.reduced, crown: true, avoid: [...others(S)].map(a => { const c = a.at(); return {x: c.x - V.W / 2, y: c.y - V.hz, r: c.r}; }), random: o.random, beat: (k, d) => { if (k === 'slow') B.want('heat', .5, 3); if (k !== 'settle') emit(k, d); }});
       act.tense = q && q.tense; K.last = act.log;
     },
@@ -104,6 +106,7 @@ function makeDie(S, o) {
       const l = Math.hypot(...w); if (l > .01 && !S.reduced) B.q = qn(qm(qa(nrm(w), l * dt), B.q)); w = w.map(q => q * Math.exp(-dt * 2.4)); B.want('heat', .10 + .30 * Math.max(ext || 0, hot), 12); B.want('sm', .22 * Math.max(ext || 0, hot), 10);
     } else if (mode === '') B.want('heat', Math.max(ext || 0, S.reduced ? .12 : .10 + .05 * Math.sin(tm * 1.9)), 4);
     else if (mode === 'roll' && ext != null) B.want('heat', ext, 9);
+    if (wn && lift && mode !== 'roll' && mode !== 'rest') B.want('dimN', wn);
     B.tick(dt);
   };
   B.tick(.001);

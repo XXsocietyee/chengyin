@@ -9,7 +9,7 @@ const { art } = require('./engine/art.js'), story = require('../story-die/draw.j
 const { tint, readable } = require('./engine/tint.js');
 const small = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
 const { even } = require('./engine/bubble.js');
-const { nameOf } = require('./engine/pets.js'), { BACK, FADE } = require('./engine/ease.js');
+const { nameOf } = require('./engine/pets.js'), { BACK, FADE, HAND } = require('./engine/ease.js');
 const { canvasClock } = require('../../core/clock.js'), { freeCanvas } = require('../../core/canvas.js');
 const base = require('../../core/base-behavior.js'), { petOf } = require('../../core/pet.js');
 const SLOT = { first: 'start', mid: 'mid', end: 'end' }, RETRY = 2, WAIT = 1500;   // WAIT：从打开算起，这么久还没有能用的画布，就出平面的那两颗
@@ -29,7 +29,7 @@ Component({
     hold: { type: Boolean, value: false }   // 真：照常淡入，但还不轮到玩家（故事那一页倒下去的 560 毫秒）
   },
   data: {
-    live: false, out: false, back: false, none: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], ink: '', art: {}, safe: 0, names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '', body: null,
+    live: false, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: false, cvs: [], ink: '', art: {}, safe: 0, names: { hp: '一颗心', deed: '一起做成的事', clue: '线索', side: '支线' }, who: '', need: '', clue: '', body: null,
     lens: '', bubStyle: '', tip: '', arrowStyle: '', dotStyle: '', fly: [], starFly: [], trails: [], flatA: {}, flatB: {},
     row: [], used: [], rowCls: '', hand: false, arrow: false, sr: false, bubOn: false, bubLines: '', ask: 0, askStars: [], askHint: '', stars: [], dotOn: false, dotCls: '', dotNum: ''
   },
@@ -38,7 +38,7 @@ Component({
     park(v) { if (!v) this._go(); },
     run(v) { if (this._parked) { if (this._key(v) !== this._parked) this._again(); } else if (!this._s) { if (this.properties.show) this._open(); } else if (v) this._s.flow.receive(v); },
     result(v) { if (v && this._s && !this._parked) this._s.flow.receive(v); },
-    data(d) { if (d && d.back) this._back(d.from); else if (this._backed) { this._backed = false; if (this.properties.show && !this._s) this._open(); } },
+    data(d) { if (d && d.back) this._back(d.from, d.corner); else if (this._backed) { this._backed = false; if (this._out) this._free(); if (this.properties.show && !this._s) this._open(); } },
     hold(v) { if (this._s) this._s.hold(v); },
     'look, pal': function (l, p) { if (!this._s || this._backed) return; if (this._parked) { this._again(); return; } const c = this._paint(l, p); this.setData({ art: c.art, ink: c.ink }); this._s.dress(l, p, this._cv); if (this._lit) this._warm(); }
   },
@@ -64,7 +64,7 @@ Component({
       this._opening = true; this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
       const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank();
-      this.setData({ body: { tall: tallOf(kind, win.windowHeight) }, live: true, out: false, back: false, none: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
+      this.setData({ body: { tall: tallOf(kind, win.windowHeight) }, live: true, out: false, back: false, none: false, walk: false, dotSrc: '', dotInk: '', flat: false, film: !!pick && pick.kind === 'film', cvs: [{ id: `c${token}` }], safe, art: c.art, ink: c.ink, clue: even(run.clue || '', 7.4), who: nameOf(p.pet, p.petName), need: run.need ? run.need[SLOT[kind]] : '' });
       const all = { left: 0, top: 0, width: win.windowWidth, height: win.windowHeight }, mine = () => token === this._token && this._opening; let box = null; this._due = Date.now() + WAIT;
       /* 模拟器的 Skyline 里查画布一直不回话：不能干等。晚到的那块还掉，不再换上来 */
       this._later(() => { if (mine()) this._begin(kind, run, box || all, null, win, safe); }, WAIT);
@@ -101,6 +101,7 @@ Component({
         set: q => { ['flatA', 'flatB'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k]); }); Object.assign(this._v, q); this._show(q); },
         act: (type, payload) => this.fireAct(type, payload), feel: name => this.fireFeel(name),
         flat: drawing => { this.setData({ flat: true }); if (!drawing) this._remount(); }, solid: () => { this.setData({ flat: false }); this._later(() => this._warm(), 60); },
+        home: () => this.triggerEvent('cue', { who: 'page', do: 'home', args: [] }),
         done: r => { this.fireDone(r); if (r.off || r.blocked || r.kind !== 'first') this._leave(); }
       });
       this._opening = false;
@@ -127,13 +128,17 @@ Component({
     },
     _flat(v) { if (!v) return { on: false }; const [cls, num, s] = v.split('|'); return { on: true, cls, num, s, pic: cls === 'warm' || !cls ? 'n' : cls }; },
     /* 按了返回：骰子缩回正文，别的淡掉。只收一次；再按、再点、晚到的回执都不算。还没开起来就直接收掉 */
-    _back(to) {
-      if (this._backed && to && this._s && this._s.aim(to)) this.setData({ none: false }); if (this._backed || this._parked) return; this._backed = true; if (this._out) return;
+    _back(to, corner) {
+      if (this._backed && to && this._s && this._s.aim(to)) this.setData({ none: false }); if (this._backed) this._stroll(corner); if (this._backed || this._parked) return; this._backed = true; if (this._out) return;
       const s = this._s; if (!s) { this._free(); if (this.data.live) this.setData({ live: false, cvs: [] }); return; }
       this._out = true;
       /* 缩到位时换成正文里那张图：没掷是空的，点数定了就是点数 */
       const p = this.properties, k = this._kind(p.run), d = k !== 'first' && p.run[SLOT[k]], die = d && d.final ? d : null, f = story.face(p.look, p.pal, die, k === 'end');
-      this.setData({ back: true, none: !to, dotSrc: f.bg.slice(5, -2), dotInk: die ? 'color:' + f.num : '' }); s.back(to || null, { num: die ? String(story.value(die)) : '', end: k === 'end' }); this._later(() => this._free(), (this.properties.reduced ? FADE : BACK) + 60);
+      this.setData({ back: true, none: !to, dotSrc: f.bg.slice(5, -2), dotInk: die ? 'color:' + f.num : '' }); s.back(to || null, { num: die ? String(story.value(die)) : '', end: k === 'end' }); this._end = this._later(() => this._free(), (this.properties.reduced ? FADE : BACK) + 60); this._stroll(corner);
+    },
+    /* 台上这只走到右下角那只那儿、变小。走到了发一声 home，那边就露出来；这边多留一会儿再收，中间不会空一格 */
+    _stroll(q) {
+      if (!q || this.data.walk || !this._s || !this._s.walk(q)) return; clearTimeout(this._end); this.setData({ walk: true }); this._end = this._later(() => this._free(), HAND + 80);
     },
     /* 收场：路上那颗先飞回去，整屏淡掉，然后什么都不留 */
     _leave() {
@@ -144,7 +149,7 @@ Component({
       this._opening = false; this._parked = ''; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout); const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._out = false;
       if (this._lit) { this._lit.free(); this._lit = null; } if (s) { s.free(); if (this.data.live) this.setData({ live: false, out: false, back: false, cvs: [] }); } if (c) c.free();
     },
-    _later(f, ms) { const id = setTimeout(() => { const i = this._timers.indexOf(id); if (i >= 0) this._timers.splice(i, 1); f(); }, ms); this._timers.push(id); },
+    _later(f, ms) { const id = setTimeout(() => { const i = this._timers.indexOf(id); if (i >= 0) this._timers.splice(i, 1); f(); }, ms); this._timers.push(id); return id; },
 
     _at(e) { const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || {}; return { x: t.clientX - this._box.left, y: t.clientY - this._box.top }; },
     onDown(e) { if (this._s && !this._out) this._s.hand.down(this._at(e)); }, onMove(e) { if (this._s && !this._out) this._s.hand.move(this._at(e)); },

@@ -77,10 +77,18 @@ void main(){float dn=(hzn-v.y)*S.y*.5,ga=dn>1.?(1.-smoothstep(200.,280.,9.6*ff/d
 const LIT = `uniform float petHers;uniform vec2 pdir;
 vec3 petLit(){float hh=petBox.w/bend.w;vec2 u=vec2((gl_FragCoord.x*res.x-petBox.x)/hh*.6875,.0748+(petBox.y-vh+gl_FragCoord.y*res.y)/hh*.6496)+vec2(.5,0.);
   float g=clamp(.55+dot(u-.5,pdir)*.9,0.,1.25)*onp,h=clamp(1.1-length(u-vec2(.5+pdir.x*.42,.08))*1.5,0.,1.)*petHers;return 1.-dim*(1.-clamp(g+h,0.,1.))+.5*(cA*g+cB*h);}`;
+/* 骰子的光染到毛上：每一处按离灯多远、朝不朝灯算；轮廓和毛的明暗当成高低，照出来是毛，不是盖一层色。浅的地方（肚皮）吃色最多。照网页 die.js 的 DYE_FS。只有拿得到真画的那一格才算 */
+const DYE = `uniform vec3 p1,p2,c1,c2;uniform float k1,k2,amb,wpp;
+float lu(vec2 u){vec4 t=texture2D(mask,u);return dot(t.gba,vec3(.3,.59,.11))*t.r;}
+vec3 lampOn(vec3 V,vec3 c,float k,vec3 n,vec3 tx,float l,float ed,float R){float r=length(V);vec3 d=V/max(r,.01);float wr=clamp((dot(n,d)+.18)/1.18,0.,1.),at=1./(1.+pow(r/R,3.4))*exp(-max(0.,-V.y-1.2)/2.3),side=max(0.,dot(normalize(n.xy+1e-4),normalize(d.xy+1e-4)))*ed;return c*k*at*(wr*wr*(tx*.95+vec3(l)*.75+.05)+side*(.45+l)*1.1);}
+vec4 dye(){if(cell.z<.9||k1+k2<.01)return vec4(0.);vec2 px=vec2(gl_FragCoord.x*res.x,vh-gl_FragCoord.y*res.y),q=vec2((px.x-petBox.x)/petBox.z,(petBox.y-px.y)/petBox.w),u=vec2(q.x*petBox.z/petBox.w,q.y)*bend.w;u.y/=bend.y;float hh=clamp(u.y+.02,0.,1.1);u.x=(u.x-bend.z*hh*hh)/bend.x*cell.w;u=clamp(vec2(u.x/1.5+.5,1.-(u.y+.1)/1.5),.02,.98);
+  vec4 t=texture2D(mask,u);vec2 e=vec2(.0078,0.),b=vec2(.044,0.);float l=lu(u);vec2 g=vec2(lu(u+e.xy)-lu(u-e.xy),lu(u-e.yx)-lu(u+e.yx)),a=vec2(texture2D(mask,u+b.xy).r-texture2D(mask,u-b.xy).r,texture2D(mask,u-b.yx).r-texture2D(mask,u+b.yx).r);g.x*=cell.w;a.x*=cell.w;
+  vec3 n=normalize(vec3(-a*1.05-g*2.6,.62)),w=vec3((px.x-petBox.x)*wpp,(petBox.y-px.y)*wpp,0.);float ed=clamp(length(a),0.,1.);vec3 o1=lampOn(p1-w,c1,k1,n,t.gba,l,ed,9.5),o=o1+lampOn(p2-w,c2,k2,n,t.gba,l,ed,4.4);
+  o*=.45+smoothstep(.05,.6,l);o=.78*(1.-exp(-o*.95));float om=max(o.r,max(o.g,o.b)),hue=clamp((length(c1-vec3(1.,.48,.16))-.05)*3.6,0.,1.)*smoothstep(0.,.55,max(o1.r,max(o1.g,o1.b)));return vec4(o,clamp(amb*(1.-clamp(om*1.6,0.,1.))+mix(.50,.74,step(.9,c1.r)*step(c1.g,.4))*hue,0.,.8));}`;
 /* pc 是它自己的底色，往上加颜色时用。own：比原图还亮的那一份底下那块画布自己叠了，这里不加 */
-const PET_FS = `${HEAD}varying vec2 v;uniform vec3 pc;uniform float own;${UNI}${SIL}${LIT}${FIN}
+const PET_FS = `${HEAD}varying vec2 v;uniform vec3 pc;uniform float own;${UNI}${SIL}${LIT}${DYE}${FIN}
 void main(){float pm=petAt();if(pm<.01){gl_FragColor=vec4(0.);return;}vec3 m=petLit();
-  float k=min(m.r,min(m.g,m.b)),a=1.-min(k,1.),e=max(k-1.,0.)*.25*(1.-own);gl_FragColor=fin(pc*(m-k)+min(pc*2.,1.)*e,a+e)*pm;}`;
+  float k=min(m.r,min(m.g,m.b)),a=1.-min(k,1.),e=max(k-1.,0.)*.25*(1.-own);vec4 f=fin(pc*(m-k)+min(pc*2.,1.)*e,a+e),d=dye();gl_FragColor=fin(d.rgb+f.rgb*(1.-d.a),d.a+f.a*(1.-d.a))*pm;}`;
 /* 空气：骰子周围的光晕、放开那一下 */
 const AIR_FS = `${HEAD}varying vec2 v;uniform vec2 S,D;uniform float r,core,veil,rim,cr,hzn,ff;uniform vec3 low,lamp,P,cam;${UNI.replace('full;', 'full,pool;')}${SIL}${LIT}${MELT}${POOL}
 void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x*x*.9)+.3*exp(-x*.85))*mix(1.,.16+.84*smoothstep(.55,1.05,x),rim)+mix(cA,cF,.25)*veil*exp(-d/S.x*2.3);c+=cr*core*(mix(cF,vec3(1.),.6)*1.5*exp(-max(x-1.05,0.)*3.2)+cF*.42*exp(-max(x-1.,0.)*.9));   // 掷出 20：这一层画在骰子后面，四周一圈最亮

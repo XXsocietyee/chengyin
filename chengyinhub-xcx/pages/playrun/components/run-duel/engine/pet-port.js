@@ -2,6 +2,7 @@
    comp 是 <run-ground> 的实例；还没拿到、或者少哪个方法，都当没有，不报错。
    地平线和最近处照 run-pet/space.js 的 duel：.10 和 .96。 */
 'use strict';
+const { paint } = require('../../run-pet/painter.js'), { stroll, HAND } = require('./ease.js');
 /* top：这一只到头顶是几个身高（run-pet/pets.js）；tall：站在最近处有几个像素高（run-duel/index.js 的 TALL） */
 function petPort(view, comp, say, top, tall) {
   const hor = view.Y(0.1), foot = view.Y(0.96), call = (m, ...a) => (comp && typeof comp[m] === 'function' ? comp[m](...a) : undefined);
@@ -30,6 +31,21 @@ function petPort(view, comp, say, top, tall) {
     o.sync(); const s = comp && comp._s; if (!s || !s.st || !s.st.name) return null;
     return { name: s.st.name, frame: s.st.frame, flip: s.st.flip, prev: s.st.prev || null, mix: s.st.mix, im: s.sheets && s.sheets.get(s.st.name), squash: s.body.squash, lean: s.body.lean, tall: s.view ? s.view.tall * Math.max(0.04, Math.min(1.2, o.at().near)) : 0 };
   };
+  /* 收场：台上这只走到右下角、变小，和那一只对上。地面的循环歇着，由这边画：地面照旧画、越来越淡，宠物用它自己的图和动作，只是站在哪、多大由这边说。
+     from(t) 还没开始走时地面已经淡了多久；end() 给终点 {x, bottom, h}，和 run-pet 的 box() 一样；每格重问，镜头还在收 */
+  let go = null;
+  o.walk = (end, faded) => {
+    const s = comp && comp._s; if (go || !can() || !comp._f || !s.st || !s.st.name || !s.sheets || !s.sheets.get(s.st.name)) return false; const b = o.box(), e = end(); if (!(b.h > 0 && e.h > 0)) return false;
+    leading = false; call('rest', true); go = { t: 0, x: b.x, y: b.bottom, h: b.h, end, faded: faded || 0 }; y = 0; air = false; lift(0); s.shade(null); s.act('walkr', HAND - 60, { flip: e.x < b.x }); s.put({ x: 40, near: o.at().near }); return true;
+  };
+  /* 返回真：走到了 */
+  o.stride = ms => {
+    if (!go || !can()) return false; go.t += ms; const s = comp._s, c = comp._ctx, f = comp._f, W = comp._w, u = Math.min(1, go.t / HAND), k = stroll(u), e = go.end(), at = go.now = { x: go.x + (e.x - go.x) * k, bottom: go.y + (e.bottom - go.y) * k, h: go.h + (e.h - go.h) * k };
+    s.resume(); s.frame(); c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.globalAlpha = 1; c.clearRect(0, f.top, W, f.h); const left = 1 - Math.min(1, (go.faded + go.t) / HAND);
+    if (left > 0.01) { s.paint(c); c.save(); c.globalCompositeOperation = 'destination-in'; c.globalAlpha = left; c.fillRect(0, f.top, W, f.h); c.restore(); }
+    c.globalAlpha = 1; paint(c, s.st, s.sheets, { x: at.x, y: at.bottom, tall: at.h / (top || 0.98) }, { shadow: 0.9 }); if (u < 1 || go.done) return false; go.done = true; return true;
+  };
+  Object.defineProperty(o, 'walking', { get: () => go && (go.now || { x: go.x, bottom: go.y, h: go.h }) });
   let y = 0, v = 0, air = false; const lift = h => call('raise', h);
   o.hop = n => { v = 8 + Math.min(n === undefined ? 1 : n, 4) * 1.7; air = true; call('squash', 2.2); };
   o.drop = h => { y = h; v = 0; air = false; const b = o.box(); lift(h * view.f / here.d / Math.max(1, (b.bottom - b.top) / (top || 0.98))); };   // 先挂在半空，step 之前叫 fall 才掉

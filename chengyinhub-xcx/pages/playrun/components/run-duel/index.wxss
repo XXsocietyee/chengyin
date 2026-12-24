@@ -12,6 +12,10 @@
 /* 不知道缩到哪儿：两颗都不缩，整层一起淡掉，和收场一样 */
 .back .dz__lens { transition: opacity .12s linear; }
 .back.none .dz__lens { opacity: 0; transition: opacity .4s linear; }
+/* 宠物在往右下角走：地面由画布自己淡，它一直是实的 */
+.back.walk .dz__ground { opacity: 1; transition: opacity .12s linear; }
+.back.none.walk .dz__lens { opacity: 1; transition: opacity .12s linear; }
+.back.none.walk .dz__cv, .back.none.walk .dz__lens .dz__dot { opacity: 0; transition: opacity .4s linear; }
 .back.dz--reduced.none .dz__lens { opacity: 1; transition: none; }
 .back.dz--reduced { opacity: 0; transition: opacity .2s linear; }
 .back.dz--reduced .dz__ground, .back.dz--reduced .dz__bub, .back.dz--reduced .dz__arrow, .back.dz--reduced .dz__foot { opacity: 1; transform: none; transition: none; }

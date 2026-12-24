@@ -33,6 +33,7 @@ function createLamp({ pet, ground, still }) {
       const k = [me.x * 8, me.d * 8, foe.x * 8, foe.d * 8, da * 20].map(Math.round).join(); if (k === was) return; was = k;
       const q = { die: pet.toGround(me.d, me.x), pet: pet.toGround(foe.d, foe.x) }; if (tint) { q.dc = tint; q.da = Math.round(da * 100) / 100; } pet.glow(q);
     },
+    get read() { return done; },
     get tint() { return tint && da ? { c: tint, a: da } : null; },
     /* 骰子磕到地：每帧量它往下掉多快，正掉着忽然不掉了就是磕着了，荡一圈，多快多亮。照 stage.js:82，不用滚动那边报的力气，那个大一倍多。on：正在滚 */
     fall(dt, p, on) {
