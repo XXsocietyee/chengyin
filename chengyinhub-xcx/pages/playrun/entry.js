@@ -3,6 +3,7 @@ module.exports = {
   createRunApi: require('./core/run-api.js').createRunApi,
   canvasClock: require('./core/clock.js').canvasClock,
   haptic: require('./core/haptic.js'),
+  diceVisit: require('./story/dice-visit.js'),
   createHost: require('./story/host.js').createHost,
   createLook: require('./story/look.js').createLook,
   way: require('./story/way.js').methods,

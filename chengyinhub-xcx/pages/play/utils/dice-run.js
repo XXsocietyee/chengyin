@@ -23,8 +23,14 @@ let live = null     // 正开着的那一页，给 req 用
 const lookOf = (cls) => (/\blook--(stardust|paper|survival|cyber)\b/.exec(cls || '') || [0, 'stardust'])[1]
 const palOf = (cls) => { const p = (/\blook-palette--([a-z]+)\b/.exec(cls || '') || [])[1]; return PALS.includes(p) ? p : 'default' }
 
-/** 现有接口改过这一局（到站、答题、提示）：重读一次。没开掷骰时什么都不做 */
-function ping() { if (live) live._diceStopped() }
+/** 现有接口改过这一局（到站、答题、提示）：重读一次；走到了就震「走到了」那一下。没开掷骰时什么都不做 */
+function ping(url, r) {
+  if (!live) return
+  if (url === '/api/play/arrive' && r && Number(r.code) === 200 && live._diceKit) { live._diceCame = Date.now(); live._diceKit.haptic.play('arrive') }
+  live._diceStopped()
+}
+/** 刚震过「走到了」：到站原来那一下就不再叠上去 */
+ping.came = () => !!live && Date.now() - (live._diceCame || 0) < 1000
 
 function methods(req, tools) {
   const m = {
@@ -59,7 +65,7 @@ function methods(req, tools) {
     } catch (e) { this._diceFail(true); return }
     this._plainStop()
     this._diceSet({ lost: false, plain: null, wait: false })
-    this.setData({ 'dice.ready': true }, () => this._diceStart(0))
+    kit.diceVisit.where(this).then((w) => { this._diceFar = w === 'page'; if (this._dice) this.setData({ 'dice.ready': true }, () => this._diceStart(0)) })
   },
   /** 分包没来，或者（broken）来了却起不来：换成按钮版，上面一条「再试一次」。还没开局的，按钮照样排在正文前面 */
   _diceFail(broken) {
@@ -92,8 +98,8 @@ function methods(req, tools) {
     if (this._playDisposed || !this.data.dice.ready || !this._diceWant || this._diceStage) return
     const c = this.selectComponent('#diceStage')
     if (!c || !c.start) { if (tries < 40) setTimeout(() => this._diceStart(tries + 1), 100); else this._diceFail(true); return }
-    this._diceStage = c
-    try { c.start({ send: (url, method, data) => req(url, method, data, undefined, true),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
+    const s = this._diceStage = this._diceFar ? this._diceKit.diceVisit.join(c, this) : c
+    try { s.start({ send: (url, method, data) => req(url, method, data, undefined, true),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined,
       taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale') }) } catch (e) { this._diceFail(true) }
   },
@@ -140,7 +146,9 @@ function methods(req, tools) {
       way: (wait) => this._way(wait), next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js
       off: () => this._diceOff(),
       share: (path) => { if (wx.showShareImageMenu) wx.showShareImageMenu({ path, fail: () => {} }); else wx.previewImage({ urls: [path] }) },
-      again: () => Promise.resolve(this.replayThemeSession()).then((ok) => { if (!ok) tools.toast(this.data.themeRecordsError || '这一局暂时不能再玩') }),
+      again: (was) => { this.setData({ themeRecordsState: Object.assign({ scope: (this.data.themeBag || {}).scope }, was), themeRecordsError: '' }); return this.replayThemeSession() },
+      visit: (state) => this._diceStage.open(state),
+      why: () => this.data.themeRecordsError,
       hint: () => this.openHelpPanel(),
       quiz: (type, p) => this._quizHear(type, p),
       login: () => this.doRelogin(),

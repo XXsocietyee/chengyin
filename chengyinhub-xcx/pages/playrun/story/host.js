@@ -12,7 +12,9 @@
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
 //   page.way(wait) 章底下一章的名字   page.next(from) 进下一章   page.miss(run) page.tellMiss(name) 还差哪一站，都在 way.js
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
-//   其余 page.share again login update leave hint toast：玩家点了哪个就叫哪个
+//   其余 page.share login update leave hint toast：玩家点了哪个就叫哪个
+//   page.again(这一局) 再开一局，回成没成；page.why() 没成的原因；page.visit(state) 这一场换到普通页面演
+const { createAgain } = require('./again.js');
 const place = require('./place.js');
 const die = require('../components/story-die/model.js');
 const { headOf } = require('./ending-text.js');
@@ -87,7 +89,9 @@ function createHost({ set, page }) {
       replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 
+  const again = createAgain(page);
   const PAGE = {
+    visit: (p) => page.visit(p.state),
     'die-idle': () => { opening = ''; paint(); },
     off: () => page.off(),
     kitaction: (p) => page.quiz('kitaction', p),
@@ -103,7 +107,7 @@ function createHost({ set, page }) {
     drift: () => set({ veil: false }),
     share: (p) => page.share(p.path),
     'share-failed': () => page.toast('没画好，再试一次'),
-    again: () => page.again(),
+    again: () => again(run),
     record: () => page.finish(),
     'pet.hint': () => page.hint(),
     hint: () => (asking ? page.quiz('hint') : page.hint()),
