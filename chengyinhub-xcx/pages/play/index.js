@@ -480,7 +480,7 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...diceCover.methods((url, method, data) => req(url, method, data, undefined, true)), ...diceRun.methods(req, { toast: cyToast }), ...dicePlain.methods(req, { toast: cyToast }), ...playOrder.methods, ...playQuiz.methods(req), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...playFeedback.methods(), ...feedbackTrack.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...streetKit.methods, ...locHealth.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...diceCover.methods(req), ...diceRun.methods(req, { toast: cyToast }), ...dicePlain.methods(req, { toast: cyToast }), ...playOrder.methods, ...playQuiz.methods(req), ...motionAsk.methods(), ...playFly.methods(), ...stageEvents.methods(), ...chapterEvents.methods(), ...playFeedback.methods(), ...feedbackTrack.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...streetKit.methods, ...locHealth.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {

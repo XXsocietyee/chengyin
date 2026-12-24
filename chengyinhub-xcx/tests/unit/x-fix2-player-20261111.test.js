@@ -1,5 +1,6 @@
 // x-fix2(2026-11-11 验收问题单 ACCEPT-ISSUES-20261111 玩家侧)回归
 const test = require('node:test')
+const { playWxml } = require('../lib/play-wxml.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -68,7 +69,7 @@ test('M-2 勋章墙:单枚图片失败只降级这一枚(徽记/星标),重新�
 })
 
 test('P-3/P-4 游玩工具菜单:我的权益按商家计数;各站奖励有图标和箭头', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   assert.match(wxml, /<text class="dt">我的权益<\/text><text class="ds">\{\{merchantCount\}\} 家 · 已核销 \{\{merchantDoneCount\}\} 家<\/text>/)
   assert.doesNotMatch(wxml, /\{\{total\}\} 家 · 已核销/)
   // proto/pop-r7:原型工具卡每行带副行;settings-etc 1210 照原型 openTools 改成「done / total」
@@ -79,14 +80,14 @@ test('P-3/P-4 游玩工具菜单:我的权益按商家计数;各站奖励有图�
 })
 
 test('P-5/P-7 站点卡:营业态缺失时不留孤零零的圆点;有角标时章节名下移', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   assert.match(wxml, /<block wx:elif="\{\{hero\.node\.openText\}\}">\s*<view class="fx-tile__dot od--\{\{hero\.node\.openState\}\}"/)
   assert.match(wxml, /class="fx-tile__tags \{\{item\.crowded \|\| item\.statusText \? 'fx-tile__tags--below' : ''\}\}"/)
   assert.match(read('pages/play/index.wxss'), /\.fx-tile__tags--below\{ top:68rpx; \}/)
 })
 
 test('P-6 卡包首屏与故事开场都有返回', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   // proto/nav-r7:左上返回钮统一挂 .cyb(cy-back.wxss,原型 .tophd .cb),class 里多了共用类
   const backs = wxml.match(/<view class="play-back cyb[^"]*"[^>]*bindtap="goBackDetail"[^>]*aria-label="返回"/g) || []
   assert.equal(backs.length, 5, '卡包首屏 WebView / Skyline 各一颗(z51:Skyline 那颗在 .fx scroll-view 外)+ 故事开场 + 结局(z54 Q111c:结局 ‹ = 离开)+ 整页空态幕布里那颗(r17 Test B:「请先购买自玩通行证」等整页态 z200 压住了其它 ‹)')
@@ -126,7 +127,7 @@ test('M-2 勋章墙加载失败:按全站口径留空白遮罩,但收集册页�
 })
 
 test('P-9 旅程手记:不再有说明句,左格不塞节点名;P-10 里程碑文案不再「距 1 个还差 1 个」', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   assert.doesNotMatch(wxml, /这一趟自动记下来的|nextChapterText/)
   assert.match(wxml, /<view class="sheet-meta" wx:if="\{\{!journalMulti\}\}">\{\{chapter\.name\}\}<\/view>/)
   const js = read('pages/play/index.js')
@@ -179,7 +180,7 @@ test('P-12 主题详情数据条:开放时间只在连字符后折行,不再 bre
 })
 
 test('L-2 游玩页加载遮罩(z200 纯黑底 + 暗骨架)自带返回键;开机黑场是自清的过渡帧(2026-11-21 起 ≈0.7 秒)', () => {
-  const w = read('pages/play/index.wxml')
+  const w = playWxml()
   const m = w.match(/<view class="play-loading"[\s\S]*?<cy-skeleton type="detail" \/>/)
   assert.ok(m, 'play-loading 块')
   assert.match(m[0], /class="play-back play-back--load cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{!isPreview\}\}"[^>]*bindtap="goBackDetail"/ /* proto/nav-r7:共用 .cyb 返回钮 */)
