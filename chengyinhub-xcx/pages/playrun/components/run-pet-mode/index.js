@@ -5,6 +5,7 @@ const base = require('../../core/base-behavior.js'), { petOf, petLine } = requir
 const C = require('./cam.js'), T = require('./things.js'), { PARTS, RATIO, HELD } = require('./parts.js'), M = require('./move.js'), { createSprites } = require('./sprites.js'), { createWords } = require('./words.js'), { boxOf } = require('../run-ground/things.js'), space = require('../run-pet/space.js'), LENS = require('../run-ground/lens.js'), L = require('./leg.js'), W = require('./lines.js'), G = require('./games/index.js'), R = require('./reward.js'), B = require('./ball.js'), I = require('./icons.js'), art = require('./art.js'), { createClock } = require('./clock.js'), { createDie, cube } = require('./die.js'), { FLY } = require('./games/_kit.js'), { skin } = require('../../skins/index.js'), { pickCanvas, fitScale } = require('../../core/canvas.js'), { TAG } = require('./ai.js');
 const chat = require('./chat.js');
 const FRAME = 33, FAST = 16 /* 玩的时候每帧都算，和网页一样跟手；平时两帧一次 */, COME = 6000, HOME = { free: { x: 0, near: .99 }, arrive: { x: -.42, near: 1.02 /* 网页停在这 */ } }, IDLE = 5000, SNACK = 3, CRUMB = '#c98a45' /* ds-ok 饼干的颜色，照原型 pet.js 的 eat() */, FREE = /^(hello|back|chat|near|here|end|eat|full|done)$/;   // 这几句随时说；手碰出来的那些 700 毫秒里只说第一句，照网页
+const LAMP = { paper: 230, survival: 255 };   // 钟面的光偏黄：蓝的这一路原来多亮，它照样吃雾；夜里那两种没有，是白的
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), n1 = v => Math.round(v * 10) / 10;
 const place = (b, more) => 'transform:translate3d(' + n1(b.left) + 'px,' + n1(b.top) + 'px,0)' + (more || '') + ';width:' + n1(b.w) + 'px;height:' + n1(b.h) + 'px';
 
@@ -119,7 +120,7 @@ Component({
       const { a, b, u } = !T.VIEW[0][name] ? { a: T.ROAD, b: T.ROAD, u: 0 } : prop ? this.turnTo(name, ms) : (v => ({ a: v, b: v, u: 0 }))(T.VIEW[q.side] && T.VIEW[q.side][name] && this.ready(this.faces(name, q.side)) ? q.side : 0) /* 两边的图没到先用正面的 */, o = T.O[name], f = T.fit(o, name), fa = T.fit(o, name, a), fb = T.fit(o, name, b), mix = k => fa[k] + (fb[k] - fa[k]) * u, w = mix('w'), h = mix('h'), dx = mix('dx'), z = q.scale / f.h, tall = c.tall * q.near;
       const late = u > .5, main = late ? b : a, fm = late ? fb : fa, slope = y => (C.EYE - h * z * tall * c.d1 / q.near / c.f / 2) / (c.d1 / q.near) * Math.tan(y / 100), sk = a === b ? 0 : slope(this.vw.y) - slope(main), date = new Date(Math.floor(Date.now() / 1000) * 1000), draw = v => M.draw(name, m, mv, { t, still, date, view: v }), d = draw(main), pics = (l, v) => l.map(e => Object.assign(e, { src: this.src(e.pic + '@' + v) }));
       const rot = (q.rot || 0) + d.rot, bump = still ? 0 : q.bump || 0, press = q.press && !d.layers.length ? .03 : 0, up = (q.lift || 0) + (mix('y') - f.y) * z + (this.ground === 'stardust' && !still ? .4 * (c.foot - c.hor) / (C.EYE * c.tall) * (Math.sin(t / 1.5) - .625 * Math.sin(t / 1.9)) : 0), layers = pics(d.layers, main);
-      return { id: q.id, src: this.src('o:' + name + '@' + main), x: q.x + (dx - f.dx) * z * tall / (c.w / 2) + Math.sin(rot) * h * z * tall / c.w, near: q.near, scale: h * z, up, rot, sk, sx: d.k * (1 + bump * .08) * (w / h) / (fm.w / fm.h), sy: d.k * (1 - bump * .1 - press), shadow: q.shadow ? [(q.shadow[0] || .62 * o.w) / h, (q.shadow[1] || 3.6) / h, -dx / h] : 0, alpha: q.alpha, layers };
+      return { id: q.id, src: this.src('o:' + name + '@' + main), x: q.x + (dx - f.dx) * z * tall / (c.w / 2) + Math.sin(rot) * h * z * tall / c.w, near: q.near, scale: h * z, up, rot, sk, sx: d.k * (1 + bump * .08) * (w / h) / (fm.w / fm.h), sy: d.k * (1 - bump * .1 - press), shadow: q.shadow ? [(q.shadow[0] || .62 * o.w) / h, (q.shadow[1] || 3.6) / h, -dx / h] : 0, alpha: q.alpha, layers, lamp: o.lamp && main === T.ROAD ? o.lamp.concat(LAMP[this.ground] || 0) : 0 };
     },
     blank() { return this.dot1 = this.dot1 || wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 }); },
     /* 小游戏里的一样 → things 的几条 */
@@ -136,7 +137,7 @@ Component({
     },
     /* 和上一次一样就不重画 */
     lay(list) { const s = JSON.stringify(list, (k, v) => k === 'img' && v && v.getContext ? v.width : v); if (s === this.sig) return; this.sig = s; this.tell('things', list); },
-    frame() { if (!this.k) return; const n = this.k.now(); const quick = this.gs || this.data.face === 'end'; if (!quick && n - this.ft < FRAME - 4) return; const ms = Math.min(120, n - this.ft); this.ft = n; if (this.gs) { this.gs = this.g.step(this.gs, ms); this.draw(ms); } else { this.brain(ms); this.stage(ms); } if (quick) this.tell('flush'); },
+    frame() { if (!this.k) return; const n = this.k.now(); const quick = this.gs || this.bp /* 球在外面 */ || this.data.face === 'end'; if (!quick && n - this.ft < FRAME - 4) return; const ms = Math.min(120, n - this.ft); this.ft = n; if (this.gs) { this.gs = this.g.step(this.gs, ms); this.draw(ms); } else { this.brain(ms); this.stage(ms); } if (quick) this.tell('flush'); },
     /* 不在小游戏里的时候：立着的、刨到的、球、饼干、盖章的那张纸 */
     stage(ms) {
       const l = this.leg(), p = this.pr, c = this.cam(), a = [], now = this.k.now(), still = this.data.reduced, b = this.body(), near = Math.min(1.15, (this.tell('at') || HOME.free).near + .01), front = near + .12 /* 往回跑时算的比画的旧，多留些 */, small = (id, img, x, y, s, n, more) => { const g = this.pic(img), r = g.r; a.push(this.spot(id, x, y, s * Math.min(1, r), s / Math.max(1, r), n, Object.assign(g.o, more))); };
@@ -308,9 +309,9 @@ Component({
     /* 扔出去它就追，叼住了跑回来；拎起来、摸着它、开始玩了，球就回托盘。照原型 brain() 的 fetch / back */
     throwBall(vx, vy) {
       if (this.data.ballOut || this.data.held || this.digging || this.gs || !this.k) return; const k = this.k, home = () => HOME[this.data.mode]; this.job++; if (this.data.reduced) { this.tell('put', home()); this.fireFeel('press'); this.fetched(); return; }
-      this.playing = 1; this.bp = B.start(vx, vy, this.ground === 'stardust'); this.setData({ ballOut: true }); this.fireFeel('press');
+      this.playing = 1; this.bp = B.step(B.start(vx, vy, this.ground === 'stardust'), FAST) /* 画比算早一拍，先走一步补上 */; this.setData({ ballOut: true }); this.fireFeel('press');
       const back = () => { off(); if (this.k !== k) return; this.flying = this.bp = null; this.setData({ ballOut: false }); };
-      let lt = k.now(); const off = k.every(FRAME, () => {
+      let lt = k.now(); const off = k.every(FAST, () => {
         const n = k.now(), dt = Math.min(100, n - lt), t = this.touch; lt = n; if (this.gs || this.air || t && (t.up || t.rubbing)) return back(); this.playing = 1;
         if (this.bp.hold) { if (this.off(home()) < 1) { back(); return this.fetched(); } return this.tell('to', home(), { land: 1, max: 26, tol: .7 }); }
         const b = this.bp = B.step(this.bp, dt), at = this.land(b.d, b.x); if (b.hit) this.tell('puff', Object.assign({ n: 1 }, at)); this.tell('to', at, { land: 1, max: 30, tol: .25, chase: 1 });

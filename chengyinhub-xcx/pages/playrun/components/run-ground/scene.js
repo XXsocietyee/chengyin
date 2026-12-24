@@ -10,7 +10,7 @@ const { paint: paintPet, boxOf, PIN } = require('../run-pet/painter.js');
 const { warp } = require('../run-pet/mesh.js'), { boxOf: cellOf, gridOf } = require('../run-pet/clips.js');
 const { createLines, FUR, idOf, sizeOf, zoneOf } = require('../run-pet/pets.js');
 const { petLine } = require('../../core/pet.js');
-const { view: viewOf, toScreen } = require('../run-pet/space.js');
+const { view: viewOf, toScreen, heading } = require('../run-pet/space.js');
 const { create, homeLight, S0 } = require('./ground.js');
 const { createFx } = require('./fx.js');
 const { createThings } = require('./things.js');
@@ -49,7 +49,7 @@ function createScene(o) {
   /* 镜头往前走时它先落在后面，再追上来：lag 是还差多远 */
   function spot() { const p = mover.at(), ahead = cam.to - cam.s; if (!lag && !ahead) return p; const q = L.toLand(v, p), d = Math.max(6, q.d + ahead - lag); return L.toPos(v, { X: q.X, d }); }
   const floatUp = () => !T.float ? 0 : (flat ? 0 : .7) + (reduced ? 0 : (flat ? 0 : Math.sin(now() / 700) * .22) - Math.sin(now() / 1900) * .25);
-  function rect() { const p = spot(), r = toScreen(v, { x: p.x, near: p.near }), u = L.pxAt(v, L.dOfNear(v, p.near)); return { ...r, y: r.y + sink * r.tall, up: floatUp() * u / r.tall + lift, near: p.near }; }
+  function rect() { const p = spot(), r = toScreen(v, { x: p.x, near: p.near, max: lag ? 3 : 0 }), u = L.pxAt(v, L.dOfNear(v, p.near)); return { ...r, y: r.y + sink * r.tall, up: floatUp() * u / r.tall + lift, near: p.near }; }
   /* 手指在身上哪儿：x 往右 y 往上，按身高算，脚底正中是 0 */
   const local = (px, py) => { const b = box(), t = b.h / size.top; return { x: (px - b.x) / t, y: (b.bottom - py) / t, t }; };
   /* 一个身高在地面上有多长；离地多高也用它换 */
@@ -119,9 +119,13 @@ function createScene(o) {
     if (!held && lift > 0) { const PU = puOf(L.toLand(v, mover.at()).d); liftV += pull() * dt; lift = Math.max(0, lift - liftV * dt / PU); if (!lift) { body.squash(-liftV * .22); liftV = 0; } }
     /* 镜头往前 */
     if (cam.to !== cam.s) { const d = cam.to - cam.s, ds = reduced || d < .02 ? d : d * (1 - Math.exp(-dt * 1.9)); cam.s += ds; }
-    if (lag) { /* 最多落到镜头前 6，到站时最快 24，同网页 */ lag = Math.min(lag, Math.max(0, L.toLand(v, mover.at()).d + cam.to - cam.s - 6)); lagV += (Math.min(mode === 'arrive' ? 24 : Math.max(20, lag * 2.6), lag * 3.4 + 1) - lagV) * (1 - Math.exp(-dt * 7)); lag = Math.max(0, lag - lagV * dt); if (lag < .4) { lag = lagV = 0; if (/^walk/.test(actor.want || '') && !mover.moving) actor.act('idle'); } }
+    if (lag) { /* 最多落到镜头前 6，再落后就拉回镜头脚下正中，从底下钻过去；到站时最快 24。往前追和往旁边走是同一条直线，都同网页 */
+      const g = mover.goal, a = L.toLand(v, mover.at()), b = g ? L.toLand(v, g) : a, far = a.d + cam.to - cam.s - 6; let X = a.X; if (lag > far) { lag = Math.max(0, far); X = 0; } lag = Math.max(0, lag + b.d - a.d);
+      const dx = b.X - X, D = Math.hypot(dx, lag); lagV += (Math.min(mode === 'arrive' ? 24 : Math.max(20, D * 2.6), D * 3.4 + 1) - lagV) * (1 - Math.exp(-dt * 7)); const k = D ? Math.max(0, 1 - lagV * dt / D) : 0; lag *= k; X = b.X - dx * k;
+      const end = D * k < .4; /* 差 .4 就停，剩下那一点留着，不跳过去 */ mover.carry(L.toPos(v, { X, d: end ? b.d - lag : b.d }), lagV, t); if (end) { lag = lagV = 0; if (/^walk/.test(actor.want || '') && !mover.moving) actor.act('idle'); }
+    }
     carryOn(dt);
-    const m = mover.step(t); if (m.moving) { if (actor.want !== m.act || actor.wantFlip !== m.flip) { if (stepped !== m.act + m.flip) { actor.act(m.act, 0, { flip: m.flip }); stepped = m.act + m.flip; } } } else { stepped = null; if (lag > .3 && actor.want !== 'walkb') actor.act('walkb'); }
+    const m = lag && mover.moving ? { moving: true, ...heading(L.toLand(v, mover.goal).X - L.toLand(v, mover.at()).X, -lag) } : mover.step(t); if (m.moving) { if (actor.want !== m.act || actor.wantFlip !== m.flip) { if (stepped !== m.act + m.flip) { actor.act(m.act, 0, { flip: m.flip }); stepped = m.act + m.flip; } } } else { stepped = null; if (lag > .3 && actor.want !== 'walkb') actor.act('walkb'); }
     if (!T.duel) body.world(puOf(14), T.kind === 'space' ? 18 : 34); const st = actor.step(t), b = body.step(t), p = spot(), land = L.toLand(v, p), q = { X: land.X, s: cam.s + land.d };
     if (was && !away && !reduced) { const dx = q.X - was.X, ds = q.s - was.s, L0 = Math.hypot(dx, ds); if ((m.moving || lag > .3 || /^play/.test(mode) && /^walk/.test(actor.want || '') && !actor.posed) && L0 > 1e-4 && L0 < 6) { fx.walked(q, dx, ds, L0); if (T.kind !== 'space' && dt && L0 / dt > 13 && Math.random() < L0 / 1.35) fx.puff(q, 1); } if (was.hop > .01 && b.hop <= .01 && was.hop0 > .25 && T.kind !== 'space') fx.puff(q, 3); }
     was = { ...q, hop: b.hop, hop0: b.hop > .01 ? Math.max(was && was.hop > .01 ? was.hop0 : 0, b.hop) : 0 };

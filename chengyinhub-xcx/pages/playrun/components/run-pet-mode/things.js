@@ -28,6 +28,8 @@ const fit = (o, name, v) => { const p = VIEW[v || (v === 0 ? 0 : ROAD)][name]; r
 /* 转的那一处在东西身上的 [右, 高, 前]，抄自 props.js 的 spin；钟面没有原值，才量图上的转轴 */
 const SPIN = { gramo: [2.75, 2.3, .4], sign: [0, 9.6, 0], safe: [-1, 5.4, 3.3], well: [0, 8.4, 0], meter: [0, 2.4, 2.3], radio: [2.9, 2.6, 2.6], robot: [4.1, 5.6, 0], projector: [-2.1, 10.4, .4] };
 const axis = (k, n, v) => { const f = fit(null, k, v), l = VIEW[v][k].l.find(q => q[0] === n); return [f.dx + (l[1] - .5) * f.w, f.y + (1 - l[2]) * f.h]; };
+/* 自己发光的那一面，在路上那套图里：[正中 x, 正中 y, 半径（都按图宽、图高、图宽的几分之几）]。远处的雾压不下去，见 run-ground/things.js 的 haze */
+O.clock.lamp = [.466, .541, .275];
 O.clock.face = [...axis('clock', 'min', 0), 3.1];
 const PAPER = ['card', 'letter', 'poster', 'sketch', 'notice', 'note', 'ticket'];
 /* 图的代号：o: 立着的东西，p: 缺的那块，c: 纸 */
