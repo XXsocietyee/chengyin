@@ -346,7 +346,7 @@ function methods(req, tools) {
       if (elapsedSeconds > 0) { this._reportElapsed = elapsedSeconds; this._reportElapsedKey = this._finishKey() }
       this._bookMore = report.book || null; this._diceBook()
     }).catch(() => {})
-    book.cardOf(this).then((url) => { if (mine() && url) { this._bookCard = { url, title: play.topicName }; this._diceBook() } })
+    require.async('../../../subpackagePass/run-passport/lib/card.js').then((m) => m.cardOf(this)).then((url) => { if (mine() && url) { this._bookCard = { url, title: play.topicName }; this._diceBook() } }, () => {})
   },
   /** 票夹的分包先下着，护照一出来就叫：没下完就换页，微信会盖灰罩、露出故事页。没取到隔 1、2、4 秒自己再取，还不行护照上写「再试一次」。→ Promise<到了没有> */
   _diceRoad() {

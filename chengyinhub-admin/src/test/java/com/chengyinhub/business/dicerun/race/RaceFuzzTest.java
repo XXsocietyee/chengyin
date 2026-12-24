@@ -170,6 +170,7 @@ class RaceFuzzTest {
             if (seen.path("zero").size() > 0) can.add(act("heal", "what", "all", "seq", heals.path("hp").asInt() + heals.path("sta").asInt()));
             if (choice.nextInt(3) == 0) can.add(act("deed", "stop", now > 0 && choice.nextBoolean() ? now : 1 + choice.nextInt(RaceTheme.STOPS)));
             if (seen.path("canTouch").asBoolean()) for (int i = 0; i < 2; i++) can.add(act("touch", "stop", now));
+            if (seen.path("leg").has("part")) for (int i = 0; i < 2; i++) can.add(act("take", "stop", now));
             for (JsonNode one : seen.path("items")) if (choice.nextInt(4) == 0) {
                 String what = new String[]{"use", "use", "drop", "take"}[choice.nextInt(4)];
                 can.add(one.has("from") ? act("item", "do", what, "stop", one.path("stop").asInt(), "from", one.path("from").asText())
@@ -194,7 +195,7 @@ class RaceFuzzTest {
         /** 没轮到的、号不对的、比现在大的 seq。 */
         private Sent silly() {
             String at = choice.nextBoolean() ? "mid" : "end";
-            switch (choice.nextInt(14)) {
+            switch (choice.nextInt(16)) {
                 case 0: return act("roll", "at", at);
                 case 1: return act("reroll", "at", at, "seq", choice.nextInt(3));
                 case 2: return act("accept", "at", at);
@@ -208,6 +209,8 @@ class RaceFuzzTest {
                 case 10: return act("nudge", "at", at, "seq", choice.nextInt(4));
                 case 11: return act("touch", "stop", choice.nextInt(RaceTheme.STOPS + 2));
                 case 12: return act("item", "do", "use", "stop", 1 + choice.nextInt(RaceTheme.STOPS), "from", "touch");
+                case 13: return act("take", "stop", choice.nextInt(RaceTheme.STOPS + 2));
+                case 14: return act("item", "do", new String[]{"use", "drop", "take"}[choice.nextInt(3)], "stop", 1 + choice.nextInt(RaceTheme.STOPS), "from", "part");
                 default: return act("heal", "what", "luck", "seq", 0);
             }
         }

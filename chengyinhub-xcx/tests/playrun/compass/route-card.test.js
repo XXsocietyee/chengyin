@@ -2,11 +2,11 @@
 // 护照里的路线卡：只有地图、路线和站，没有通关海报那半张黑底字
 const test = require('node:test'), assert = require('node:assert/strict')
 const comp = module.constructor.prototype._compile; let lost = false
-module.constructor.prototype._compile = function (c, f) { return comp.call(this, f.includes('/pages/') ? 'require.async = (id) => global.__get(id, require);' + c : c, f) }
+module.constructor.prototype._compile = function (c, f) { return comp.call(this, /\/(pages|run-passport)\//.test(f) ? 'require.async = (id) => global.__get(id, require);' + c : c, f) }
 global.__get = (id, req) => Promise.resolve().then(() => { if (lost && /route-still/.test(id)) throw new Error('没下到'); return req(id) })
 const made = [], ctx = (cv) => new Proxy({}, { get: (o, k) => o[k] || (k === 'measureText' ? (t) => ({ width: [...t].length * 13 }) : k === 'createImageData' ? (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }) : (...a) => { cv.log.push([k, ...a]); return { addColorStop() {} } }), set: (o, k, v) => { o[k] = v; return true } })
 global.wx = { getWindowInfo: () => ({ pixelRatio: 3, windowWidth: 390, windowHeight: 844 }), getDeviceInfo: () => ({ platform: 'ios' }), createOffscreenCanvas: ({ width, height }) => { const cv = { width, height, log: [], createImage: () => ({ set src(v) { setImmediate(() => this.onload()) } }) }; cv.getContext = () => ctx(cv); made.push(cv); return cv }, canvasToTempFilePath: (o) => o.success({ tempFilePath: 'card.jpg' }) }
-const { cardOf } = require('../../../pages/play/utils/dice-book.js')
+const { cardOf } = require('../../../subpackagePass/run-passport/lib/card.js')
 const page = { data: { dice: { look: 'survival', pal: 'default' }, nodes: [{ name: '甲', done: true }, { name: '乙', skipped: true }, { name: '丙', done: true }] }, _flyUnder: () => ({ far: { tiny: '/a.jpg' } }) }
 
 test('只画路线和站：跳过的站不画，没有海报上的字，用完就放掉', async () => {

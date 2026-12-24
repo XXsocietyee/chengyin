@@ -6,6 +6,7 @@ const { SEAL, HEX, fat, random, seedOf } = require('./kit.js');
 const { freeCanvas } = require('./lib/core/canvas.js');
 const { plate, whole, phrase, write } = require('./survival-stop.js');
 const L = require('./sum-lay.js');
+const { cut } = require('./route-seat.js');
 const tone = require('./skins/passport-survival.js');
 
 const TAU = Math.PI * 2, LINE = 1.22;
@@ -109,13 +110,13 @@ async function daylight(im, q) {
       d[i] = r + v; d[i + 1] = g + v; d[i + 2] = b + v; } }, true); return c;
 }
 async function paintCard(side, card, o) {
-  const { x, W, H, ...q } = full(o), S = H * 2, C = L.card(card.image, card, W, S, (s, w, h, max) => whole(x, s, w, h, max, W * L.LEAST, fat, 900, LINE)), B = C.pic;
-  await (side === 'wide' ? L.both(x, H, q.up, draw) : draw(side === 'up'));
+  const { x, W, H, ...q } = full(o), S = H * 2, C = L.card(card.image, card, W, S, (s, w, h, max) => whole(x, s, w, h, max, W * L.LEAST, fat, 900, LINE)), B = C.pic, part = cut(card.image, B, q.make);
+  try { await (side === 'wide' ? L.both(x, H, q.up, draw) : draw(side === 'up')); } finally { part.off(); }
   async function draw(up) {
     x.save(); let im = null, p = null;
     try {
       x.translate(0, up ? 0 : -H); x.beginPath(); x.rect(0, up ? 0 : H, W, H); x.clip();
-      if (up || B.y + B.h > H) { im = await daylight(card.image, q); p = await plate(im, B.w, B.h, W, { ...q, seed: q.seed + 360, fine: .5 }); x.drawImage(p, B.x, B.y, B.w, B.h); await q.rest(); }
+      if (up || B.y + B.h > H) { im = await daylight(part.im, q); p = await plate(im, B.w, B.h, W, { ...q, seed: q.seed + 360, fine: .5 }); x.drawImage(p, B.x, B.y, B.w, B.h); await q.rest(); }
       if (!up && C.text) write(x, C.text.q, C.text.x, C.text.y, tone.ink);
     } finally { [im, p].forEach((c) => c && freeCanvas(c)); x.restore(); }
   }

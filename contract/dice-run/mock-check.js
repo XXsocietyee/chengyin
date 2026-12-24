@@ -68,6 +68,15 @@ server.listen(0, '127.0.0.1', async () => {
       ok('宠物模式：只给现在这一站，不说哪一句有东西；问到才给，能用掉', s.data.leg.thing === 'mailbox' && l.leg.stop === 2 && !JSON.stringify(l.leg).includes('桂花糕') && g.data.items[0].from === 'ask' && u.data.stat.sta === 9 && u.data.items.length === 0)
       for (let i = 0; i < 4; i++) await dev('stop?kind=image&topicId=9'); ok('宠物模式：没配的站不给奖励；没配过的主题没有 leg', (await post('deed', { ...q, stop: 6 })).errorCode === 'DR_BAD_REQUEST' && !(await post('deed', { ...q, stop: 3 })).errorCode && !('leg' in (await get()).data))
       ok('做成的事记得是在什么东西上做的；没掷骰的局没有这个字段', JSON.stringify((await get('topicId=9')).data.made) === '[{"stop":3,"thing":"gramo","part":"crank"}]' && !('made' in (await get('topicId=0')).data)) }
+    { const q = { topicId: 9 }, u = { 'x-mock-user': 'dig' }, by = { ...H, ...u }, go = async c => fetch(B + '/dev/stop?kind=choice&topicId=9&clean=' + c, { headers: by }), it = r => r.data.items[r.data.items.length - 1]
+      await dev('dice?n=15'); await post('start', { ...q, pet: 'peng' }, u); await post('points', { ...q, hp: 4, sta: 9, luck: 2 }, u)
+      const t1 = await post('take', { ...q, stop: 1, id: 'coin', name: '金子' }, u), t2 = await post('take', { ...q, stop: 1 }, u)
+      ok('挖到零件：是哪件服务器定，重发一样，和样例一样', JSON.stringify(t1.data) === JSON.stringify(t2.data) && JSON.stringify(t1.data.items) === JSON.stringify(S['挖到零件'].items) && keys(t1.data) === keys(S['挖到零件']))
+      ok('零件丢不掉、用不了；别的站不收', (await post('item', { ...q, stop: 1, do: 'drop', from: 'part' }, u)).errorCode === 'DR_ORDER' && (await post('item', { ...q, stop: 1, do: 'use', from: 'part' }, u)).errorCode === 'DR_ORDER' && (await post('take', { ...q, stop: 3 }, u)).errorCode === 'DR_ORDER')
+      await go(1); await post('ask', { ...q, stop: 2, i: 1 }, u); const none = await post('take', { ...q, stop: 2 }, u); await go(1); await post('take', { ...q, stop: 3 }, u); await go(1); const quiet = await post('take', { ...q, stop: 4 }, u); await go(0)
+      const w = await post('take', { ...q, stop: 5 }, u), full = await post('item', { ...q, stop: 5, do: 'take', from: 'part' }, u); await post('item', { ...q, stop: 1, do: 'drop' }, u); const put = await post('item', { ...q, stop: 5, do: 'take', from: 'part' }, u)
+      ok('没配零件的站、安静的站不收', none.errorCode === 'DR_BAD_REQUEST' && quiet.errorCode === 'DR_BAD_REQUEST')
+      ok('背包满了先等着，腾出一格再装，和样例一样', JSON.stringify(w.data.items) === JSON.stringify(S['背包满进待领取'].items) && w.data.items.filter(i => i.in === 'bag').length === 6 && it(w).pending && it(w).in === 'wait' && full.errorCode === 'DR_BAG_FULL' && it(put).in === 'bag' && !('pending' in it(put))) }
     { const q = { topicId: 3 }, t = '&topicId=3', sum = d => d.bonus.reduce((s, b) => s + b.n, 0); await dev('dice?n=15,11,4,3,20,1'); await post('start', q); await post('points', { ...q, hp: 4, sta: 10, luck: 1 }); await post('deed', { ...q, stop: 1 })
       for (let i = 0; i < 3; i++) await dev('stop?kind=image' + t)
       const b0 = (await get('topicId=3')).data; await dev('story?tags=thought.umbrella.done' + t); const b1 = (await get('topicId=3')).data; a = await post('roll', { ...q, at: 'mid' })

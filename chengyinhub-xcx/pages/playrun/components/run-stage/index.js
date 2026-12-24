@@ -307,6 +307,8 @@ Component({
     onAct(e) {
       const p = e.detail.payload;
       if (e.detail.type === 'map' && p.step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `transform:translate(${Math.round(p.x - w.windowWidth / 2)}px,${Math.round(p.y - w.windowHeight / 2)}px) scale(.002);border-radius:34px` }); }
+      // 路线图还没备好：那一页先慢慢收着，一直在动
+      if (e.detail.type === 'map' && p.step === 'wait') this.setData({ leaf: this.data.reduced ? 'opacity:.55;transition:opacity 2.5s linear' : 'transform:scale(.86);border-radius:34px;transition:transform 2.5s linear,border-radius .2s' });
       if (!this._s) return;
       const { type, payload } = e.detail;
       if (type === 'pet.chat') this._chat(payload); // 只是说话，不进流程，也不动这一局

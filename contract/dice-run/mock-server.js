@@ -19,7 +19,7 @@
    /dev/story?tags=a,b&gone=c&vars=relation.keeper:-1&held=umbrella:1   改这一局骰子以外的状态：贴标签、撕标签、变量、带着几件；回来的 story 是现在的样子
    topicId=3 配了加值、念头、封顶、优势劣势、掷完打标签（合同第 10 节）：标签 tag.kept_letter 加 1，relation.keeper 小于 0 结尾减 1，thought.umbrella.done 念头加 1；
              走过第 2 站路上有优势，路上掷过结尾有优势，tag.door_shut 结尾有劣势。支线选 a 贴 tag.kept_letter，选 b 店主的信任减 1。
-   topicId=9 配了宠物模式：第 2 站问话送桂花糕，第 4 站安静，第 6 站往后没配。
+   topicId=9 配了宠物模式：第 2 站问话送桂花糕，第 4 站安静，第 6 站往后没配；1、3、5 站路上有零件（take）。
    topicId=5 有分支：1→2→3 或 4→5→7 或 8，7 和 8 都是终点。/dev/stop?to=4 选走哪条，不填走前一条；走 4 就绕过了骰子那一站 */
 'use strict'
 const http = require('http'), R = require('./rules.js'), SAMPLES = require('./samples.json')
@@ -93,7 +93,7 @@ function act(g, op, p) {
   if (['roll', 'reroll', 'accept', 'nudge'].includes(op)) o.at = p.at
   if (op === 'reroll') o.seq = p.seq === undefined ? 0 : num(p.seq)
   if (op === 'nudge') o.seq = num(p.seq)
-  if (op === 'touch') o.stop = num(p.stop)
+  if (op === 'touch' || op === 'take') o.stop = num(p.stop)
   if (op === 'heal') { o.what = p.what; o.seq = num(p.seq) }
   if (op === 'deed') { o.stop = num(p.stop); o.hint = g.hints.has(o.stop) }
   if (op === 'side') {
@@ -168,7 +168,7 @@ function route(method, path, p) {
     if (p.topicId === '0' || (off && full(g).phase !== 'DONE')) return op === 'state' ? yes({ v: 1, enabled: false }) : no('DR_OFF')
     if (p.sessionId && ![g.id, full(g).sessionId].includes(String(p.sessionId))) return no('DR_NOT_YOURS')
     if (op === 'state') return yes(full(g, p.pet))
-    if (!['start', 'points', 'roll', 'reroll', 'nudge', 'accept', 'heal', 'deed', 'touch', 'side', 'check', 'hint', 'item', 'ask'].includes(op)) return no('DR_BAD_REQUEST')
+    if (!['start', 'points', 'roll', 'reroll', 'nudge', 'accept', 'heal', 'deed', 'touch', 'take', 'side', 'check', 'hint', 'item', 'ask'].includes(op)) return no('DR_BAD_REQUEST')
     const f = fail && fail.times-- > 0 ? fail.code : ''; if (fail && fail.times <= 0) fail = null
     if (f === 'DROP') return { drop: true }
     if (f && f !== 'LOST') return no(f)

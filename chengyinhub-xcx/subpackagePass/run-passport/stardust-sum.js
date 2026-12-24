@@ -7,6 +7,7 @@ const { star, hair, sphere } = require('./stardust-paint.js');
 const { fitName, write } = require('./stardust-stop.js');
 const { lines } = require('./stardust-bag.js');
 const L = require('./sum-lay.js');
+const { cut } = require('./route-seat.js');
 const TONE = require('./skins/passport-stardust.js');
 
 const LINE = 1.3, TAU = Math.PI * 2, { silver: R_, foil: G_, mica: B_ } = TONE;
@@ -115,20 +116,20 @@ async function paintGot(side, got, o) {
 /* ---------- 路线卡 ----------
    图占满上头，刻成银线，外面一道银框和刻度；结局那一句在图下面 */
 async function paintCard(side, card, o) {
-  const { x, W, H, ...q } = full(o), C = L.card(card.image, card, W, H * 2, (s, w, h, max) => { const t = tell(x, s, w, h, max, W * L.LEAST); return t && { ...t, h: t.L.length * t.f * LINE }; }), { x: bx, y: by, w: bw, h: bh } = C.pic;
+  const { x, W, H, ...q } = full(o), C = L.card(card.image, card, W, H * 2, (s, w, h, max) => { const t = tell(x, s, w, h, max, W * L.LEAST); return t && { ...t, h: t.L.length * t.f * LINE }; }), { x: bx, y: by, w: bw, h: bh } = C.pic, part = cut(card.image, C.pic, q.make);
   const draw = async (up) => {
     x.save();
     try {
       x.translate(0, up ? 0 : -H); x.beginPath(); x.rect(0, up ? 0 : H, W, H); x.clip();
       if (up || by + bh > H) {
-        await carve(x, card.image, [bx, by, bw, bh], () => x.rect(bx, by, bw, bh), q, .62, true);
+        await carve(x, part.im, [bx, by, bw, bh], () => x.rect(bx, by, bw, bh), q, .62, true);
         x.strokeStyle = R_(.95); x.lineWidth = hair(q.D, .8); x.strokeRect(bx, by, bw, bh); x.strokeStyle = R_(.55); x.lineWidth = hair(q.D, .45); x.beginPath(); for (let i = 0; i <= 90; i += 1) { const l = W * (i % 10 ? i % 5 ? .006 : .010 : .016); for (const [v, d] of [[by, -1], [by + bh, 1]]) { x.moveTo(bx + bw * i / 90, v + d * W * .004); x.lineTo(bx + bw * i / 90, v + d * (W * .004 + l)); } } x.stroke();
         x.fillStyle = G_(); for (const [u, v] of [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]]) star(x, u, v, W * .004, W * .02);
       }
       x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const t = up ? null : C.text; if (t) t.q.L.forEach((v, i) => silver(x, v, t.x, t.y + (i + .5) * t.q.f * LINE + t.q.f * .36, t.q.f));
     } finally { x.restore(); } await q.rest();
   };
-  await (side === 'wide' ? L.both(x, H, q.up, draw) : draw(side === 'up'));
+  try { await (side === 'wide' ? L.both(x, H, q.up, draw) : draw(side === 'up')); } finally { part.off(); }
 }
 // 结局那一句：一档一档往下试；最小的也放不下，就从后面一句一句去掉
 function tell(x, said, w, h, hi, lo) {

@@ -42,7 +42,7 @@ final class RaceStage {
 
     private RaceStage can(String name, Send send) { return can(name, 0, send); }
 
-    private static final List<String> EVERY = List.of("没开局", "等分点", "路上能掷", "路上在问", "剧情支线", "选择支线", "连线支线", "归零", "结尾能掷", "结尾在问");
+    private static final List<String> EVERY = List.of("没开局", "等分点", "路上能掷", "路上在问", "剧情支线", "选择支线", "连线支线", "归零", "结尾能掷", "结尾在问", "背包剩一格", "背包满了");
     /** -Drace.stages=1,8 只跑第 1 处和第 8 处。 */
     static final List<String> NAMES = System.getProperty("race.stages") == null ? EVERY
             : java.util.Arrays.stream(System.getProperty("race.stages").split(",")).map(one -> EVERY.get(Integer.parseInt(one) - 1)).toList();
@@ -104,6 +104,17 @@ final class RaceStage {
                         .can("重掷 20", 20, reroll("end")).can("重掷 3", 3, reroll("end")).can("认了", accept("end"))
                         .can("花幸运补一点", nudge("end"))
                         .can("再玩一次", (p, s) -> p.restart(p.sessionId)).can("小游戏 10", deed(10)).can("支线 选 a", side("{'optionId':'a'}"));
+            // 前三站答对送三件、挖到两件:还剩一格,谁先谁占
+            case "背包剩一格":
+                return new RaceStage(name, dug(world))
+                        .can("挖零件 4", take(4)).can("丢零件 1", (p, s) -> p.act("item", "do", "drop", "stop", 1, "from", "part")).can("挖零件 5", take(5))
+                        .can("摸一件 4", 4, touch(4)).can("到站 4", arrive(4)).can("小游戏 4", deed(4)).can("答错 4", wrong(4)).can("丢桂花糕", item("drop", 1));
+            case "背包满了": {
+                Phone p = dug(world);
+                return new RaceStage(name, p.walk(4, "COMPLETED"))
+                        .can("挖零件 5", take(5)).can("丢桂花糕", item("drop", 1)).can("用创可贴", item("use", 4)).can("到站 5", arrive(5))
+                        .can("装进背包 5", (q, s) -> q.act("item", "do", "take", "stop", 5, "from", "part"));
+            }
             default: throw new IllegalArgumentException(name);
         }
     }
@@ -113,6 +124,16 @@ final class RaceStage {
         Phone p = world.phone(world.member(), theme).start(14);
         p.must(p.act("points", "hp", 3, "sta", 6, "luck", 5));
         return p.walk(1, "LONG").walk(2, "COMPLETED").walk(3, "COMPLETED");
+    }
+
+    /** 走到第 4 站,第 1、3 站的零件都挖到了。 */
+    private static Phone dug(RaceWorld world) {
+        Phone p = world.phone(world.member(), RaceTheme.DIG).start(14);
+        p.must(p.act("points", "hp", 3, "sta", 6, "luck", 5));
+        p.must(p.act("take", "stop", 1));
+        p.walk(1, "LONG").walk(2, "COMPLETED");
+        p.must(p.act("take", "stop", 3));
+        return p.walk(3, "COMPLETED");
     }
 
     /** 路上赢了,一直走到第 10 站,体力撞回来。支线还没做。 */
@@ -132,6 +153,8 @@ final class RaceStage {
     private static Send nudge(String at) { return (p, s) -> p.act("nudge", "at", at, "seq", s.path(at).path("nudges").asInt()); }
 
     private static Send touch(int stop) { return (p, s) -> p.act("touch", "stop", stop); }
+
+    private static Send take(int stop) { return (p, s) -> p.act("take", "stop", stop); }
 
     private static Send accept(String at) { return (p, s) -> p.act("accept", "at", at); }
 
