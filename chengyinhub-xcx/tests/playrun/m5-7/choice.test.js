@@ -91,6 +91,11 @@ t('示范只动画面，不算作答；手一碰就停', () => {
   r.m.up('a'); r.run(6);
   assert.strictEqual(r.of('answer').length, 0);
 });
+t('停了几秒再点读屏按钮：还是慢慢压下去，不会一步到底', () => {
+  let at = 0; const r = rig({ now: () => at }); for (let k = 0; k < 125; k += 1) { at += 0.016; r.m.step(0.016, at); }
+  at += 6; r.m.choose(0); at += 0.016; r.m.step(0.016, at);
+  assert.strictEqual(r.m.g.state, 'fall'); assert.ok(r.m.g.b.x < 1);
+});
 t('来电打断：手没了，放回去，不误交', () => {
   const r = rig(); r.run(2); r.drag('a', 230, 700, true); r.run(1); r.m.cancel(); r.run(1);
   assert.strictEqual(r.of('answer').length, 0);
@@ -181,6 +186,22 @@ t('接线：错一次、断网一次、再选对，事件和外壳要的一样',
   g.put({ phase: 'right', receipt: C.receipt(kit, q) }); await g.wait(1200);
   assert.strictEqual(g.of('settle').length, 2);
   // 转屏：坏过的那句还是坏的
+  g.end();
+});
+t('没有画布：回执一到就算完，回应写在题面下；来了提示、选对了就收掉', async () => {
+  const q = C.question(KIT, 'paper');
+  const g = mount({ show: true, look: 'paper', pal: 'yellow', data: q, area: AREA, phase: 'play', receipt: C.receipt(KIT, q) });
+  await g.wait(100); g.me.onPick(tap(0)); await g.wait(64);
+  let kit = Object.assign(F.kit(KIT, C.submit(q, { index: 0 }).detail, { id: 'o2' }), { feedback: '对岸的灯还亮着' });
+  g.put({ phase: 'wrong', receipt: C.receipt(kit, q) }); await g.wait(64);
+  assert.strictEqual(g.me.data.word, '对岸的灯还亮着');
+  assert.strictEqual(g.me.data.rows[0].t, T[0]);
+  assert.strictEqual(g.of('settle').length, 1);
+  g.put({ phase: 'play', data: Object.assign({}, q, { hints: ['看看窗外'] }) }); assert.strictEqual(g.me.data.word, '');
+  g.me.onPick(tap(2)); await g.wait(64);
+  kit = F.kit(kit, C.submit(q, { index: 2 }).detail, { id: 'o2' });
+  g.put({ phase: 'right', receipt: C.receipt(kit, q) }); await g.wait(64);
+  assert.strictEqual(g.of('settle').length, 2);
   g.end();
 });
 t('接线：转屏、换配色不丢；换了题就清掉', async () => {

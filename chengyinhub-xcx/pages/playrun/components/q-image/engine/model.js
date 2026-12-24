@@ -12,8 +12,8 @@ const SPOIL = [0.3, 0.5, 0.5, 0.6];   // 圈错过的图留下多少痕迹
 const GAP = 0.14;     // 没交上时圈松开多少
 
 /**
- * o = { n, look, W, H, y0, y1, up, room, reduced, seed, kick(), answer(i), settle({ok, at?}), feel(name), busy(on), step(n) }
- * y0～y1 是摆图的地方；镜片最多能到 y = -up；room 是推近以后图和那几句话一共能占多高。
+ * o = { n, look, W, H, y0, y1, up, room, reduced, seed, now() 秒, kick(), answer(i), settle({ok, at?}), feel(name), busy(on), step(n) }
+ * y0～y1 是摆图的地方；镜片最多能到 y = -up；room 是推近以后图和那几句话一共能占多高；floor 是「继续」上面 20，top 是 y = 0 在屏幕上的高。
  */
 function createModel(o) {
   const m = MATS[o.look] || 0;
@@ -320,7 +320,16 @@ function createModel(o) {
     rings.forEach((q) => { const r = g.R[q.i]; const w = r.w * Math.abs(Math.cos(r.a)) + r.h * Math.abs(Math.sin(r.a)); const h = r.w * Math.abs(Math.sin(r.a)) + r.h * Math.abs(Math.cos(r.a)); c.l = Math.min(c.l, r.x - w); c.r = Math.max(c.r, r.x + w); c.t = Math.min(c.t, r.y - h); c.b = Math.max(c.b, r.y + h); });
     return { x: (c.l + c.r) / 2, y: (c.t + c.b) / 2, w: (c.r - c.l) / 2, h: (c.b - c.t) / 2, a: 0 };
   }
-  const shape = () => S.closeUp(many ? group() : g.R[g.pick], many ? [].concat(...rings.map((q) => q.Q)) : ring.Q, W, o.peak == null ? o.y0 : Math.max(o.peak, -(o.up || 0)), Math.min(460, Math.max(120, (o.room || H - o.y0 - 90) - (o.say ? o.say() : 0))));
+  // 一次停在读回复的位置：有话就贴着上沿，没话就停在「继续」上面那块的正中，收场不再移一次
+  function shape() {
+    const said = o.say ? o.say() : 0;
+    const top = o.peak == null ? o.y0 : Math.max(o.peak, -(o.up || 0));
+    const put = (y) => S.closeUp(many ? group() : g.R[g.pick], many ? [].concat(...rings.map((q) => q.Q)) : ring.Q, W, y, Math.min(460, Math.max(120, (o.room || H - o.y0 - 90) - said)));
+    const e = put(top);
+    if (said || !o.floor) return e;
+    const mid = (o.top + o.floor - e.at.h) / 2 - o.top;
+    return mid > top ? put(mid) : e;
+  }
   // 重进、换配色：直接是那个样子，不重演。right 是第几张，wrong 是圈错过的那几张
   function restore(x) {
     if (g.ph === 'load') { tail = x; return; }
@@ -514,9 +523,11 @@ function createModel(o) {
     return dm && dm.P ? dm.P.slice(0, dm.at + 1) : [];
   }
 
+  // 画面停着时不走帧，T 也停着。外面叫进来先对一次钟：不然停了几秒以后的第一笔会当成按住不动的「看」，示范一闪就过
+  const fresh = (fn) => (...a) => { if (o.now && born != null) T = Math.max(T, o.now()); return fn(...a); };
   g.R = place(new Array(n).fill(1));
   const lines = () => rings.map((r) => r.Q).concat([line()]);
-  return { g, cw, line, lines, picks, submit, place, ready, light, down, move, up, cancel, choose, rejoin, receive, restore, demo, skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
+  return { g, cw, line, lines, picks, submit: fresh(submit), place, ready: fresh(ready), light, down: fresh(down), move: fresh(move), up: fresh(up), cancel, choose: fresh(choose), rejoin: fresh(rejoin), receive: fresh(receive), restore: fresh(restore), demo: fresh(demo), skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
 }
 
 module.exports = { createModel, MATS };
