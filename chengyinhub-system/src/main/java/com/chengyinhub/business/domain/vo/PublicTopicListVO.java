@@ -160,6 +160,21 @@ public class PublicTopicListVO {
         return out;
     }
 
+    /** 地图给的城市名(带不带「市」都行) → 市级 adcode；名单里没有就是 null，不猜测。 */
+    public static String cityCodeOf(String cityName) {
+        if (cityName == null) return null;
+        String name = cityName.trim().replaceFirst("(特别行政区|市)$", "");
+        return CITY_CODE_NAMES.entrySet().stream().filter(city -> city.getValue().equals(name))
+                .map(Map.Entry::getKey).max(String::compareTo).orElse(null);
+    }
+
+    /** 作者选的城市：没传就是不改(null)，不在名单里的拒掉。 */
+    public static String requireCityCode(String cityCode) {
+        String code = trimToNull(cityCode);
+        if (code != null && !CITY_CODE_NAMES.containsKey(code)) throw new IllegalArgumentException("请重新选一个城市");
+        return code;
+    }
+
     /** 6 位城市 adcode → 中文城市名；未标注或未知编码返回 null，不猜测。 */
     public static String resolveCityName(String cityCode) {
         String code = trimToNull(cityCode);
