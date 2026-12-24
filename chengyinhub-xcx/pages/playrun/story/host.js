@@ -3,6 +3,7 @@
 //   set(patch)  写进页面的 dice.*
 //   page.tell(name, payload)  跟总控说话          page.lay()     开局完了，轮到正文（第一次）
 //   page.up()    掷骰的画面在屏上了               page.stuck(do) 开局还没出来就卡住了，do 是那条提示上的按钮
+//   page.restart() 换了一局，从开局重新走
 //   page.paras() page.prior() 现在铺着的正文、前几章   page.chapterId()
 //   page.tale({ replace, lines })  讲结局：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
 //                                 page.finish()  打开原来的记录面板
@@ -85,7 +86,7 @@ function createHost({ set, page }) {
   return {
     view,
     run(next) {
-      if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) ready = told = down = false;   // 又开一局：从开局重新走
+      if (run && next && run.sessionId && next.sessionId && run.sessionId !== next.sessionId) { ready = told = down = false; run = next; page.restart(); }   // 别的手机又开了一局：从开局重新走，不留在故事页
       run = next; paint();
     },
     page(type, payload) { if (Object.prototype.hasOwnProperty.call(PAGE, type)) PAGE[type](payload || {}); },

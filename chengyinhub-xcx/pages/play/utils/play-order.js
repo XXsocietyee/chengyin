@@ -57,11 +57,12 @@ const methods = {
     this.setData(Object.assign(base, { 'storyIntro.out': true }))
     this._fxTimers = (this._fxTimers || []).concat(setTimeout(gone, RM.READ_RISE_MS))
   },
-  /** 第一章的开场先看一遍路线地图。这一局看过、过了章节门或走过站的不再放 */
+  /** 第一章的开场看完了没有：过了章节门就记在本机，走过站的由服务器证明（换手机也认） */
+  _orderOpened() { return !!(storyResume.read(this._runSessionScope()).gates || []).length || (this.data.nodes || []).some((n) => n.done) },
+  /** 第一章的开场先看一遍路线地图。没看完就退出的，再进从头放 */
   _orderFly() {
-    const scope = this._runSessionScope(), was = storyResume.read(scope)
-    if (!this._flyReady() || (!this.data.isPreview && (was.flown || (was.gates || []).length || (this.data.nodes || []).some((n) => n.done)))) return false
-    const done = () => { storyResume.patch(scope, { flown: true }); this._orderDone('fly') }
+    if (!this._flyReady() || (!this.data.isPreview && this._orderOpened())) return false
+    const done = () => this._orderDone('fly')
     this._briefOut(() => { if (!this._flyStart(done)) this._orderDone('fly') })
     return true
   },

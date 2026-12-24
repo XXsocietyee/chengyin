@@ -97,7 +97,8 @@ function methods(req, tools) {
   /** 开局、掷骰、分点、恢复球、宠物、结尾、纪念卡开着时按返回：先回故事。true = 接住了，不离开主题 */
   _diceBack() {
     const d = this.data.dice
-    if (!d.on || !d.ready || !this._diceStage || ['boot', 'story', 'read', 'off'].includes(d.scene) || (this.data.order && this.data.order !== 'read')) return false   // 还没到正文，没有故事可回：照旧问要不要离开
+    if (this.data.order === 'dice') { this.goBackDetail(); return true }   // 还没有故事可回：直接离开，掷过的服务器记着
+    if (!d.on || !d.ready || !this._diceStage || ['boot', 'story', 'read', 'off'].includes(d.scene)) return false
     this._diceTell('back')
     return true
   },
@@ -111,6 +112,7 @@ function methods(req, tools) {
       up: () => { if (this.data.order === 'dice') { clearTimeout(this._diceLate); this._orderUp() } },
       lay: () => this._orderDone('dice'),
       stuck: (what) => this._diceStuck(what),
+      restart: () => { this.setData({ chapterParas: [] }); this._orderFrom('dice') },
       paras: () => this.data.chapterParas || [],
       prior: () => (this.data.chapterPrior || []).reduce((a, c) => a.concat(c.items || []), []),
       chapterId: () => (this.data.chapter || {}).id,

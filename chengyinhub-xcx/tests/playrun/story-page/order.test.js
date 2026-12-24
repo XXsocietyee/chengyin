@@ -46,9 +46,9 @@ for (const [name, net] of NETS) {
     const b = await door(Object.assign(net(), { user: a.user, store })); t.after(() => b.close()); fly(b); await b.until(() => b.scene === 'points', '接着分点', 9000); await points(b); await map(b); await gate(b)
     check(t, b, ALL); assert.ok(!b.log.some((l) => /^POST .*\/start$/.test(l)), '又掷了一次')
   })
-  test(`网${name}，第一章开场一半就退出，再进从开场接着`, async (t) => {
+  test(`网${name}，第一章开场一半就退出，再进从开场的头开始`, async (t) => {
     const a = await door(net()); fly(a); await roll(a); await points(a); await map(a); await a.until(() => a.page.data.chapterGate.show, '开场'); check(t, a, ['brief', 'dice', 'fly', 'gate']); const store = a.kept(); a.close()
-    const b = await door(Object.assign(net(), { user: a.user, store })); t.after(() => b.close()); fly(b); await gate(b); check(t, b, ['brief', 'gate', 'story'])
+    const b = await door(Object.assign(net(), { user: a.user, store })); t.after(() => b.close()); fly(b); await map(b); await gate(b); check(t, b, ['brief', 'fly', 'gate', 'story'])
     const again = b.kept(); b.close(); const c = await door(Object.assign(net(), { user: a.user, store: again })); t.after(() => c.close()); fly(c); await c.until(() => c.page.data.order === 'read', '正文'); check(t, c, ['brief', 'story'])
   })
 }
@@ -64,7 +64,7 @@ test('断网，掷完退出再进；开场一半退出再进', async (t) => {
   let off = false; const a = await door({ net: () => off }); fly(a); await roll(a); let store = a.kept(); a.close()
   off = true; const b = await door({ net: () => off, user: a.user, store }); fly(b); await b.until(() => b.page.data.dice.plain, '按钮版', 20000); off = false
   await press(b, '再试一次'); await press(b, '就这样分'); await map(b); await b.until(() => b.page.data.chapterGate.show, '开场'); check(t, b, ['brief', 'dice', 'fly', 'gate']); store = b.kept(); b.close()
-  off = true; const c = await door({ net: () => off, user: a.user, store }); t.after(() => c.close()); fly(c); await c.until(() => c.page.data.dice.plain, '按钮版', 20000); off = false; await press(c, '再试一次'); await gate(c); check(t, c, ['brief', 'dice', 'gate', 'story'])
+  off = true; const c = await door({ net: () => off, user: a.user, store }); t.after(() => c.close()); fly(c); await c.until(() => c.page.data.dice.plain, '按钮版', 20000); off = false; await press(c, '再试一次'); await map(c); await gate(c); check(t, c, ['brief', 'dice', 'fly', 'gate', 'story'])
 })
 test('分包没下来：按钮版也在正文前面', async (t) => {
   const pack = Promise.reject(new Error('没下来')); pack.catch(() => {}); const w = await door({ pack }); t.after(() => w.close()); fly(w); await press(w, '掷'); await press(w, '就这样分'); await map(w); await gate(w); check(t, w, ALL)
