@@ -1,11 +1,9 @@
 // 故事页后面会动的那几样（云、闪电、光芒、霾、浮尘、星云、星星），各烘一张透明的图，交给 components/story-air 去挪。静的那张底（backdrop.js）照旧垫着。
-// 只给开了掷骰的主题；减弱动态、低端机不烘，就停在静的那一张；星尘默认这时补几块照屏幕真实倍数烘的静图，内容一样。
+// 只给开了掷骰的主题；减弱动态、低端机不烘，就停在静的那一张。
 //   sync(key, look, weather)  静的底换了就跟着换；一张一张来，中间让一让
 //   ends({ top, bottom })     Skyline 盖两头的那几片，两头让多少变了重画
 const { kit: K } = require('./ground.js');
 const M = require('../components/story-air/model.js');
-const ground = require('./ground.js');
-const sharp = require('./sharp.js');
 const { bands } = require('../components/story-veil/model.js');
 const WAIT = 500, GAP = 40;
 
@@ -124,15 +122,6 @@ function createAir({ world, page, sky }) {
     return out;
   }
 
-  /** 静的那张最多 1.4 倍（整张一块画布），这里分块补到真实倍数 */
-  function calm(next, look, kind) {
-    key = next; const id = job, { W, H } = env();
-    timer = setTimeout(async () => {
-      const g = ground.open(world, look, W, H, { weather: kind });
-      try { const t = await sharp.tiles(g, W, H, () => id === job); if (t && id === job) put({ k: 'calm', W, H, tiles: t }); } catch (e) { /* 整张那份还在 */ } finally { g.free(); }
-    }, WAIT);
-  }
-
   const put = (air) => { page._diceSet({ air }); };
   function clear() { job += 1; clearTimeout(timer); timer = null; mine.slice().forEach(drop); strips = null; cut = ''; }
   function off() { clear(); key = ''; if (page.data.dice.air) put(null); }
@@ -167,7 +156,7 @@ function createAir({ world, page, sky }) {
       const still = page.data.reducedMotion || page.data.liteDevice;
       if (next === key) return;
       if (key) off();
-      if (still) { if (sharp.is(look)) calm(next, look, kind); return; }
+      if (still) return;
       key = next; const id = job, style = String(look.style).toUpperCase(), me = { ink };
       if (style === 'PAPER') { const { W, H } = env(); put({ k: 'paper', W, H, light: (world.PAPER[String(look.palette || 'DEFAULT').toUpperCase()] || world.PAPER.WHITE).light }); return; }
       const ok = () => { if (id !== job) throw new Error('换了'); };

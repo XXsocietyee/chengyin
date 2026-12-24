@@ -1,7 +1,7 @@
 // 城瘾 · 游玩页(深色地图沉浸版)
 // 视觉真值:设计原型工具「城瘾游玩页.dc.html」;对接说明见 docs/游玩页-深色地图沉浸版-对接说明.md
 // 数据:GET /api/play/nodes(现网) — 缺坐标/章节/模板呈现字段时做降级;扫码 /checkin、答题 /answer、到达 /arrive。
-const imageUrl = require('../../utils/image-url.js');
+const imageUrl = require('../../utils/image-url.js'), { stillScale } = require('../../utils/canvas-scale.js');
 const routeOfflineCache = require('./utils/route-offline-cache.js');   // r17-L21(c5 P1-6)
 const { listPatch } = require('./utils/list-patch.js');   // r17-L21(c5 P2-2)
 const stagePops = require('./utils/play-stage-pops.js');   /* V3-10/53/11/15 入口卡整屏 + 延伸任务半屏;l-play 玩法开始弹窗 / 延伸任务翻页卡 / 完成屏奖励 */
@@ -698,7 +698,7 @@ Page({
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
       introSteps: flowWalk.introStepsUnseen(),   // c1-IMPROVE-2
-      imgCtx: Object.assign(imageUrl.wxsContext(), { dpr: Math.min(2, imageUrl.wxsContext().dpr) }),   // 2026-11-21:站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit);routes16 perf 第六轮:游玩页按 ≤2 倍出图(1080→750 宽,解码内存约减半)
+      imgCtx: Object.assign(imageUrl.wxsContext(), { dpr: stillScale() }),   // 站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit);按屏幕真实倍数,低内存的手机 ≤2 倍
       chrome: kitHeadChrome(resolveMenuChrome(win, menu), win, menu),
       activityId: options.activityId || '',
       topicId: options.topicId || '',
@@ -4274,7 +4274,7 @@ Page({
   },
   _runChapterEntrance(attempt) {
     const gen = this._chEnterGen;
-    if (this._playDisposed || !this.data.chapterFull || this.data.reducedMotion) { this._orderDone('gate'); return; }
+    if (this._playDisposed || !this.data.chapterFull || this.data.reducedMotion) { this._orderDone('gate'); return; } if (this._orderEnter()) return;   // 第一章：字一出来就站在最后的位置
     if (!attempt) setTimeout(() => this._orderDone('gate'), 1200);   // 量不到章名也不能一直盖着
     this._chapterEntranceQuery((res) => {
       if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
@@ -4294,7 +4294,7 @@ Page({
         if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
         if (next) this._enterLater(ms, next);
       };
-      clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, this.data.carol ? 5200 : 2600); this.setData({ chEnter: 'hold', chShift: shift }, () => { this._orderDone('gate');   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
+      clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, this.data.carol ? 5200 : 2600); if (this.data.chLead) this.setData({ chLead: false }); this.setData({ chEnter: 'hold', chShift: shift }, () => { this._orderDone('gate');   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
         later(32, () => this.setData({ chEnter: 'arm' }, () => {
           later(168, () => this.setData({ chEnter: 'on' }, () => {   // AUDIT-PLAY 1.5:章名 200ms 出现,等第一段显形完再放开(原型 intro.js:70-74)
             later(playLook.cinHoldMs(this.data.lookSheet ? 'paper' : this.data.lookCity ? 'cyber' : '', firstChars), () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
@@ -4574,11 +4574,12 @@ Page({
    *  这一局看过就不再出现(试玩每次都看)。不是故事主题直接进故事流。 */
   _openStory() {
     const chapter = this.data.chapter || {};
-    const seen = !this._diceBrief() && !this.data.isPreview && !!storyResume.read(this._runSessionScope()).intro && (!this.data.dice.on || this._orderOpened());   // 开了掷骰的,开场没看完就退出,从出发页重来
+    if (this.data.dice.on) { this._orderBegin(); return; }   // 开了掷骰的没有出发页:utils/play-order.js
+    const seen = !this.data.isPreview && !!storyResume.read(this._runSessionScope()).intro;
     // 角色 Cast v1:开场页(开始游戏)在前,起名(C)与人物表(E1)在它之后、正文之前;没有开场页时直接先过角色门
     if (playBoot.carolSkipIntro(this, seen, storyResume)) return;
     if (this.data.storyIntro.show || (this.data.order && this.data.routeFly.show)) return;   // 出发页、飞越还开着:重读一次不往下走
-    if (!Array.isArray(chapter.blocks) || seen) { const go = () => { if (this.data.carol || ['gate', 'read'].includes(this.data.order)) this.openChapterFull(); else this._orderFrom(this.data.dice.on ? 'dice' : 'gate'); }; if (!this._castGate(go)) go(); return; }
+    if (!Array.isArray(chapter.blocks) || seen) { const go = () => { if (this.data.carol || ['gate', 'read'].includes(this.data.order)) this.openChapterFull(); else this._orderFrom('gate'); }; if (!this._castGate(go)) go(); return; }
     this.setData({ order: this.data.carol ? '' : 'brief', storyIntro: Object.assign({ show: true, out: false, title: this.data.topicName || chapter.name || '', line: introLine(this.data.topicDesc) }, this._introBrief()) }, () => this._syncStatusBar());
     if (this.data.carol) this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed) this.startStoryIntro(); }, 3000));   // 试玩:出发前页停 3 秒自己进
   },
@@ -4755,8 +4756,7 @@ Page({
     // N3(2026-11-21):故事开场不问定位;到点「我已到达」/ 首站开局闸时才问(_locateThen),原 P-26 进场即问已撤
     // 玩家先看封面与故事,定位弹窗不再压在开场上
     const next = () => { if (this.data.order) this._orderDone('brief'); else this.openChapterFull(); };   // 往下的先后见 utils/play-order.js;圣诞颂歌没有 order
-    if (!this.data.dice.on) { this._briefOut(() => { if (!this._castGate(next)) next(); }); return; }   // 没开掷骰的照旧:出发页先淡干净,再出人物表、路线
-    if (!this._castGate(next)) next(); else if (this.data.cast.start.show || this.data.cast.bill.show) this._briefOut();
+    this._briefOut(() => { if (!this._castGate(next)) next(); });   // 出发页先淡干净,再出人物表、路线
   },
   /** 初始状态页:这一局只看一次;没有可列的数值就不出 */
   _showStartState(rows) {
@@ -5042,13 +5042,13 @@ Page({
     if (savedGates.indexOf(String(chapter.id)) >= 0 || (!this.data.storyGate && storyContinuous.chapterStarted(this.data.nodes, chapter.id))) { this._seenChapterGates.add(key); return; }   // STORY-FLOW 1211:本章已有完成的站 = 服务端证明门已过
     // 这一局的第一道门先「开机」(原型 flashl + warm):只在真正开局时放一次
     const boot = !this.data.reducedMotion && !this._seenChapterGates.size && !savedGates.length && !this._booted;
-    if (boot && !this.data.carol) this._playBoot();
+    if (boot && !this.data.carol && !(this.data.dice.on && this.data.order === 'gate')) this._playBoot();
     const cards = (this.data.chapterCards || []).filter(card => !card.opening);
     const index = cards.findIndex(card => String(card.id) === String(chapter.id));
     this._pendingChapterGateKey = key;
     const flip = chapterFlip.buildGateFlip({ cards, chapterId: chapter.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, desc: introLine(chapter.description), elapsed: this._gateElapsed() }); if (chapter.opening) Object.assign(flip, { endInfo: null, info: { kicker: chapter.name === '序章' ? '' : '序章', title: chapter.name || '', desc: introLine(chapter.description), stats: [] } }); if (this._castOn() && !chapter.opening && index >= 0) flip.info = Object.assign({}, flip.info, { book: '第' + (index + 1) + '章' }); flip.endInfo = null;   // E2 书页式章首;routes16 五轮:上一章完成屏由 _chapterEndFirst 单独先放,门里不再带
     const held = !chapter.opening && this._leadHolds(chapter.id);   // P-08:先停在「等待放行」屏,放行后才放翻转门
-    this.setData({ chapterGate: Object.assign({ show: true, held, number: chapter.opening ? 0 : (index < 0 ? 1 : index + 1), // 眉标已写「序章 / 第 N 章 / 共 M 章」,副标题再放序数标签就是同一句印两遍(2026-09-22 走查)。
+    this.setData({ chapterGate: Object.assign({ show: true, held, first: this.data.dice.on && this.data.order === 'gate' && index <= 0, number: chapter.opening ? 0 : (index < 0 ? 1 : index + 1), // 眉标已写「序章 / 第 N 章 / 共 M 章」,副标题再放序数标签就是同一句印两遍(2026-09-22 走查)。
       total: Math.max(cards.length, 1), title: chapter.name || '', subtitle: '', look: this._gateLook() }, flip) }, () => this._gateStatusBar()); this._chapterShown(false);   // r17-L04 开场门计时 / l-icons:圆点章节号 / 章节印的颜色跟外观
     // 2026-11-11 D-46 业主「点了才能进」:取代 2026-09-24「停一下自己进正文」,章节门只在玩家点按时前进,不再计时兜底
   },
@@ -5104,14 +5104,14 @@ Page({
       if (chapterId && gates.indexOf(chapterId) < 0) storyResume.patch(scope, { gates: gates.concat(chapterId).slice(-40) });
     }
     this._pendingChapterGateKey = '';
-    this._withLookTransition(() => this.setData({ 'chapterGate.show': false }, () => {
+    const land = this._orderLand(); this._withLookTransition(() => this.setData({ 'chapterGate.show': false }, () => {
       this._chapterEnter(); this._storyStatusBar(true); this.measureChapter(); /* 门一收就是故事流:浅底主题状态栏不闪回白字 */
       if (!this.playChapterVideo()) this.playChapterAudio(true);
       if (this._chEnterPending) { this._chEnterPending = false; this._runChapterEntrance(); } else this._orderDone('gate');
       this._tiltStart();   // AUDIT-PLAY 2.3:章节门收起(它会关传感器)后回到阅读面再开
       this._maybeOpenCarolTrees();
       if (this._walkPillPending) this._walkPillArm(true);   // AUDIT-PLAY 3.1:章节门收起才开始数 3.2 秒
-    }));
+    })); if (land) this._lookQuiet = false;
   },
   /** 滑动核销确认:真正的核销是商家扫玩家的码,这里只是玩家侧把码亮出来并标记本次已出示。
    *  ⚠️ 不在客户端写「已核销」到后端 —— 那是商家侧的动作,客户端说了不算。 */

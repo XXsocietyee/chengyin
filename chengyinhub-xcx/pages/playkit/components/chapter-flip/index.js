@@ -14,7 +14,14 @@ const ambient = require('./ambient.js');
 // 走原有的无动画分支(motion-scale.js noAnim):内容 / 按钮直接落到终态,不等动画回调
 const NO_CANVAS_MS = 1500;
 const LC = require('../../utils/look-colors.js');
+const { stillScale, moveScale, pace } = require('../../../../utils/canvas-scale.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
+const COVER_MS = 1000;     // 封面淡满（WXSS .cf--gate 1s）。盖满了页面才撤路线地图
+const CAP_MS = 1140;      // 封面的字从开始浮上到出齐：最后一行晚 .24s 起、走 .9s
+const FIRST_HOLD_MS = 1600;   // 第一章：字出齐以后停这么久，自己往下走
+const WALK_MS = 800;      // 第一章：章名从封面走到故事页章名的位置
+const LAND_MS = 240;      // 走到以后多垫这么久再换成页面自己的那行：两行一模一样，看不出；画面慢一点也不会没走完就换
+const LEAVE_WAIT_MS = 600;    // 这么久还没量到故事页的章名，就照旧淡出
 const AUTO_GO_MS = 4000;   // 1.06:第一章三棱锥升起 + 章名浮现(约 1.1s)后再停一会儿,自动进正文
 const G = require('../../utils/flip-gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
 /** 真机 Q107c:印章字按列排(flip-gates sealLayout 给字符串二维数组)。字可能重字,wx:key 不能用 *this;列 / 字都带位次 k */
@@ -77,6 +84,8 @@ Component({
     recapHost: { type: Boolean, value: false },   /* proto/sheetsB:宿主页面用 proto-sheets 画「这一趟」 */
     mode: { type: String, value: 'gate' },          // gate | finale
     autoGo: { type: Boolean, value: false },       // 1.06 圣诞颂歌第一章:开场屏放完自己进正文,不等点
+    first: { type: Boolean, value: false },        // 第一章：不放按钮，自己往下走，章名走到故事页那一行（pages/play/utils/play-order.js）
+    to: { type: null, value: null },   // 故事页章名在哪 { left, top, width, height }；{} = 没有
     faces: { type: null, value: [] },              // [{ cover, style:'riso'|'engrave'|'gold', label, photos:[] }],三面
     endInfo: { type: Object, value: null },         // 上一章完成:{ number:'01', kicker, title, stats:[{v,k}] }
     endOnly: { type: Boolean, value: false },      // routes16 五轮:只放「上一章完成」;点了交回页面(先放章间路线卡,再放下一章开场)
@@ -92,7 +101,8 @@ Component({
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
     variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
-    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null, ms: 1, palCls: '', sky: false },
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null, ms: 1, palCls: '', sky: false, line: null },
+  observers: { to(v) { if (v && this._left) this._walk(v); } },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
     // motion-gates-1210:减少动态效果也走这一下淡入(只剩淡入,门内不动);--ms = 慢放倍数,WXSS 里的过渡时长乘它
@@ -111,11 +121,10 @@ Component({
         if (!item || !item.node) { this._noCanvas(); return; }
         this._booted = true;
         const info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {};
-        const dpr = Math.min(2, Number(info.pixelRatio) || 2);
         const W = item.width, H = item.height, cv = item.node;
-        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-        this._cv = cv; this._ctx = cv.getContext('2d'); this._dpr = dpr;
+        this._cv = cv; this._ctx = cv.getContext('2d'); this._dpr = 0;
         this._W = W; this._H = H; this._S = W / 390;
+        this._size(this.data.reducedMotion); this._pace = pace(() => this._size());
         this._safeB = info.safeArea && info.screenHeight ? Math.max(0, info.screenHeight - info.safeArea.bottom) : 0;
         this._cx = W / 2; this._cy = H * 0.333;
         this._t0 = Date.now();
@@ -293,7 +302,8 @@ Component({
       this._decode(info, fromEnd ? RM.READ_RISE_MS : RM.READ_STAGGER_MS);   // 原 500 / 300;2026-11-22 业主:章节印(底部转圈的点阵圆)整个去掉
       this._at(() => this.setData({ cta: true }), fromEnd ? RM.READ_TRANSITION_MS : RM.READ_RISE_MS);   // 原 1100 / 900;按钮一出现就能点,屏上任意处本来就能点
       if (this.data.autoGo && this.data.mode === 'gate' && !fromEnd) (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) this._continue(); }, AUTO_GO_MS));
-      // D-46:开场屏不再自己进正文,等玩家点「读下去」(onTap → _continue)。
+      if (this.data.first && this.data.mode === 'gate') this._firstClock(info);
+      // D-46:开场屏不再自己进正文,等玩家点「读下去」(onTap → _continue)。第一章例外。
     },
     _finale() {
       this._stage = 'finale';
@@ -331,16 +341,47 @@ Component({
       else this._at(() => this._assembleLogo(false), 240);
       this._at(() => { this.setData({ quiet: false, cta: true }); this._decode(this.data.info, 0); ambient.start(this, { cx: this._cx, cy: this._cy, rays: true }); }, CARD_AT_MS);   /* 细节打磨 S3:通关卡背后的光芒与光晕 */
     },
+    /** 第一章：盖满了记下来（_full，页面看见了才撤地图），字出齐再停一会儿自己走 */
+    _firstClock(info) {
+      const full = this.data.variant === 'dots' ? 0 : 30 + msScaled(COVER_MS), rm = this.data.reducedMotion;
+      const text = this.data.cap && !rm ? msScaled(G.captionAt(this._v, parseInt(info.number, 10) || 0) + CAP_MS) : 0;
+      const at = (fn, ms) => (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) fn(); }, ms));
+      at(() => { this._full = true; if (this._want) this._continue(); }, full);
+      at(() => this._continue(), Math.max(full, text) + FIRST_HOLD_MS);
+    },
+    /** 封面上的章名走到故事页那一行：换成同字号的一行，从封面的位置起步，只动 transform */
+    _walk(to) {
+      if (!this._left || this._walked) return;
+      this._walked = true; clearTimeout(this._wait);
+      if (!to.width) { this._fade(); return; }
+      this.createSelectorQuery().select('.cf__ct, .cf__book-t').boundingClientRect((r) => {
+        if (this._gone) return;
+        if (!r || !r.height) { this._fade(); return; }
+        const k = r.height / to.height, s = k > 0.7 && k < 2 ? k : 1, at = 'left:' + to.left + 'px;top:' + to.top + 'px;width:' + to.width + 'px;--ms:' + this.data.ms + ';transform:';
+        this.setData({ line: { t: (this.data.cap || {}).t || (this.data.info || {}).title || '', style: at + 'translate(' + (r.left - to.left) + 'px,' + (r.top - to.top) + 'px) scale(' + s + ')', go: false } }, () => {
+          this._at(() => {
+            this.setData({ 'line.style': at + 'translate(0px,0px) scale(1)', 'line.go': true, out: true });
+            this._at(() => this.triggerEvent('continue'), msScaled(WALK_MS) + LAND_MS);
+          }, 34);
+        });
+      }).exec();
+    },
+    _fade() {
+      this.setData({ out: true });
+      // xfer-gates:外观门照原型 .gate.out 淡出 .8s、900ms 后撤下;老主题圆点门仍按阅读档
+      this._at(() => this.triggerEvent('continue'), this._v && this._v !== 'dots' ? msScaled(900) : RM.READ_TRANSITION_MS);   // 原 420
+    },
     /** 「读下去」/ 点任意处:方块炸散回星点,整屏淡出,交回正文(通关过场不走这里)。 */
     _continue() {
       if (this._left || this.data.mode !== 'gate') return;
+      if (this.data.first && !this._full) { this._want = true; if (this.data.cap) this.setData({ capIn: true }); return; }   // 还没盖满就点了：盖满再走，底下不透出地图
       this._left = true; ambient.stop(this); if (this._scene) this._scene.show = false; this._brush = null; this._board = null; this._dust = null;
       (this._timers || []).forEach(clearTimeout); this._timers = [];
       clearInterval(this._decodeTimer); this._decodeTimer = 0;
       this._scatter();
-      this.setData({ out: true });
-      // xfer-gates:外观门照原型 .gate.out 淡出 .8s、900ms 后撤下;老主题圆点门仍按阅读档
-      this._at(() => this.triggerEvent('continue'), this._v && this._v !== 'dots' ? msScaled(900) : RM.READ_TRANSITION_MS);   // 原 420
+      if (!this.data.first || this.data.reducedMotion) { this._fade(); return; }
+      if (this.data.to) { this._walk(this.data.to); return; }   // 盖满那会儿就量好了
+      this._wait = setTimeout(() => { if (!this._gone && !this._walked) { this._walked = true; this._fade(); } }, LEAVE_WAIT_MS);   // 页面把故事页章名的位置从 to 递过来就走
     },
     /** 点任意处:章节完成屏 → 立刻吹散并浮现下一章开场;开场屏 → 进正文。通关过场中途不响应,等按钮出来。 */
     onTap() {
@@ -713,7 +754,7 @@ Component({
         // 末世:这一档天气的天色(.9)铺满,章号从雾里对角擦出,写完 500ms 后整层淡到 .5(原型 gateFog)
         const sky = G.fogSkyFor(this.data.look, this._colors().bg);
         const num = String(parseInt(info.number, 10) || 1);
-        const a9 = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return c; const k = parseInt(m[1], 16); return 'rgba(' + ((k >> 16) & 255) + ',' + ((k >> 8) & 255) + ',' + (k & 255) + ',.9)'; };
+        const a9 = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return c; const k = parseInt(m[1], 16); return 'rgba(' + ((k >> 16) & 255) + ',' + ((k >> 8) & 255) + ',' + (k & 255) + (this.data.first ? ',.4)' : ',.9)'); };   // 第一章:天色放薄,底下的雨从封面一出来就看得见(画布上铺着同一组天色,颜色不变)
         this.setData({ fogView: { bg: 'linear-gradient(180deg,' + a9(sky[0]) + ',' + a9(sky[1]) + ' 50%,' + a9(sky[2]) + ')', num, on: rm, clear: rm } });
         if (!rm) { this._at(() => this.setData({ 'fogView.on': true }), msScaled(G.FOG.write)); this._at(() => this.setData({ 'fogView.clear': true }), msScaled(G.FOG.clear)); }
         const W = this._W, H = this._H;
@@ -866,16 +907,22 @@ Component({
     onCardFlip() { if (!this.data.reducedMotion && typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light' }); },
 
     // ---------- 主循环 ----------
+    /** 停着(只剩星星闪)按屏幕真实倍数,在动按动的倍数。改大小会清空画布,紧接着的那一笔马上补满 */
+    _size(still) {
+      const k = (still ? stillScale : moveScale)(this._W, this._H);
+      if (k === this._dpr) return;
+      this._dpr = k; this._cv.width = Math.round(this._W * k); this._cv.height = Math.round(this._H * k);
+    },
     _loop() {
       if (this._gone || this._stopPaint) return;
       // L02-019(业主 2026-11-24 默认 A):方块落定、没有碎片 / 冲击波 / 彩带 / 爆闪时,只剩星空闪烁 ——
       // 改成每 0.1 秒画一帧;一有新动静(点下去碎开、翻页)下一帧就回到逐帧
       if (this._idle(Date.now())) {
-        this._raf = 0;
-        this._slowT = setTimeout(() => { this._slowT = 0; if (!this._gone) { this._paint(Date.now()); this._loop(); } }, IDLE_TICK_MS);
+        this._raf = 0; this._pace.rest();
+        this._slowT = setTimeout(() => { this._slowT = 0; if (!this._gone) { this._size(this._idle(Date.now())); this._paint(Date.now()); this._loop(); } }, IDLE_TICK_MS);
         return;
       }
-      this._raf = this._cv.requestAnimationFrame(() => { this._paint(Date.now()); this._loop(); });
+      this._raf = this._cv.requestAnimationFrame(() => { this._pace.frame(Date.now()); this._size(); this._paint(Date.now()); this._loop(); });
     },
     _idle(now) {
       if (this._v === 'knit' && this.data.mode === 'gate' && !this.data.reducedMotion) return false;   // 圣诞门:雪一直在落

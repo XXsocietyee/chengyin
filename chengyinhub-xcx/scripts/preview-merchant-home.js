@@ -47,7 +47,7 @@ const mockRecruit = [
   {
     id: 1,
     name: '时间邮局',
-    imgUrl: '/subpackageMember/images/route_free_cover.png',
+    imgUrl: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/route-cover/route_free_cover-c514123eab.png',
     startDateStr: '2026.6.1',
     addressName: '上海',
     categoryNames: ['文化叙事'],

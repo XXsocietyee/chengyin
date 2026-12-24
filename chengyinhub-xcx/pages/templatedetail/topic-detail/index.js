@@ -5,6 +5,8 @@
 // 2026-11-14 业主「主题模板太复杂、能力那块没有排版,要卡片和样式」:开场白默认收 4 行可展开;
 // 章节卡不再列站点路径,站点只在「能力」里按章分组出卡;采用条件改成分组键值卡。
 const art = require('../shelf/art.js');
+const farImg = require('../../../utils/far-img.js');
+const imgFade = require('../../../utils/img-fade.js');
 const adoption = require('../utils/topic-adoption.js');
 const useFlow = require('../utils/topic-use-flow.js');
 const infoCache = require('../utils/topic-info-cache.js');
@@ -91,8 +93,13 @@ function buildSummary(info, chapters, stops) {
   ].filter(Boolean);
 }
 
+const ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/';
+
 Page({
+  onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e); },
   data: {
+    far: {},     // 线上的图标,取好才有
+    imgOn: {},   // 已经显示出来的
     loading: true,
     loadError: false,
     loadErrorMsg: '',
@@ -123,6 +130,7 @@ Page({
 
   onLoad(options) {
     options = options || {};
+    farImg.fill(this, { book: ART + 'art-3d/book.png', city: ART + 'art-cat/city.png' });
     this._id = options.id;
     this._scope = options.scope === 'MERCHANT' ? 'MERCHANT' : '';
     this._readonly = options.readonly === '1';

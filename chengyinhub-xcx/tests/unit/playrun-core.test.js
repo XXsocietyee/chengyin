@@ -30,9 +30,11 @@ test('假时钟：等到点才放行，free 之后不再跑', async () => {
   assert.equal(await clock.wait(10), false);
 });
 
-test('画布任何一边不超过 1365 像素', () => {
-  assert.ok(844 * fitScale(390, 844, 3) <= 1365);
-  assert.equal(fitScale(300, 300, 2), 2);
+test('画布画到几倍从 utils/canvas-scale.js 取；给了倍数的不会超过它', () => {
+  const { stillScale, moveScale } = require('../../utils/canvas-scale.js');
+  assert.equal(fitScale(390, 844), moveScale(390, 844));
+  assert.equal(fitScale(300, 300, 1.5), 1.5);
+  assert.ok(stillScale(390, 844) >= moveScale(390, 844));
 });
 
 test('二十套配色齐全，正文对比度够', () => {
@@ -63,11 +65,14 @@ test('宠物图地址拼得对', () => {
   assert.match(petStill('peng'), /\/peng\/still@small\.webp$/);
 });
 
-test('二十套的底和故事页一样，进出不跳色', () => {
+test('二十套的底和故事页一样，开没开掷骰都不跳色', () => {
   const { colorsFor } = require(path.resolve(RUN, '../play/utils/look-colors.js'));
   for (const style of LOOKS) {
-    for (const palette of PALS) assert.equal(skin(style, palette).bg.toUpperCase(), colorsFor({ style, palette }).bg, `${style}/${palette}`);
+    for (const palette of PALS) {
+      assert.equal(skin(style, palette).bg.toUpperCase(), colorsFor({ style, palette, dice: true }).bg, `${style}/${palette}`);
+      assert.equal(skin(style, palette, false).bg.toUpperCase(), colorsFor({ style, palette }).bg, `${style}/${palette} 没开`);
+    }
   }
-  const s = skin('paper', 'blue');
+  const s = skin('paper', 'blue', false);
   assert.ok(contrast(s.bg, s.acc) >= 4.5);
 });

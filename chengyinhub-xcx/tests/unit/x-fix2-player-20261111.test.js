@@ -163,7 +163,9 @@ test('P-13/P-15/P-16/P-18/ME-4 玩家侧小项', () => {
   // P-18 没封面的票卡不留空;x-design1 D15:改用统一的 look 渐变 + 小路线插画(cy-cover-fb)
   const sw = read('subpackageMember/signup/index.wxml')
   assert.match(sw, /<view class="wc__im wc__im--illus cy-cover-fb" wx:else aria-hidden="true"><image class="cy-cover-fb__art"/)
-  assert.equal(JSON.parse(read('subpackageMember/signup/index.json')).usingComponents['cy-illus'], '/subpackageMember/components/cy-illus/index')
+  // D15 以后票夹不再用 cy-illus:声明留着,整件(约 19 KB)就白白打进包
+  assert.doesNotMatch(sw, /<cy-illus/)
+  assert.equal(JSON.parse(read('subpackageMember/signup/index.json')).usingComponents['cy-illus'], undefined)
   // ME-4 底栏玻璃不透明度够,不渲染模糊时字也不透上来
   const tb = read('components/tabBar/index.wxss')
   assert.match(tb, /--tabbar-glass: rgba\(255, 255, 255, 0\.78\)/)

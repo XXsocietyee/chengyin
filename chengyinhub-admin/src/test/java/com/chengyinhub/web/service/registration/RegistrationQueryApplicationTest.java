@@ -249,4 +249,44 @@ class RegistrationQueryApplicationTest {
             PageHelper.clearPage();
         }
     }
+
+    /** 票夹先备骰子、先定底色要用:外观和公开主题列表同一份,有掷骰才出 diceOn;同一主题只查一次。 */
+    @Test void listGivesTheWalletEachThemesLookAndWhetherItHasDice() throws Exception {
+        ICmsRegistrationService registrations = mock(ICmsRegistrationService.class);
+        ICmsTopicService topics = mock(ICmsTopicService.class);
+        IRefundService refunds = mock(IRefundService.class);
+        com.chengyinhub.business.mapper.CmsTopicMapper mapper = mock(com.chengyinhub.business.mapper.CmsTopicMapper.class);
+        when(refunds.selectRefundList(any())).thenReturn(Collections.emptyList());
+        String[] rules = {"{\"diceRun\":{\"enabled\":true}}", "{\"diceRun\":{\"enabled\":false}}", null, "{\"diceRun\":"};
+        java.util.List<CmsRegistration> rows = new java.util.ArrayList<>();
+        java.util.List<java.util.Map<String, Object>> faces = new java.util.ArrayList<>();
+        for (long id = 1; id <= 5; id++) {
+            long topicId = Math.min(id, 4L);
+            CmsRegistration row = new CmsRegistration(); row.setId(id); row.setMemberId(7L); row.setOwnerType(1L);
+            row.setOwnerId(topicId); row.setRegistrationStatus(1); rows.add(row);
+            if (id == 5) continue;
+            CmsTopic topic = new CmsTopic(); topic.setId(topicId); topic.setProductType(1); topic.setJourneyRulesJson(rules[(int) topicId - 1]);
+            when(topics.selectCmsTopicById(topicId)).thenReturn(topic);
+            java.util.Map<String, Object> face = new java.util.HashMap<>();
+            face.put("id", topicId); face.put("lookJson", topicId == 1 ? "{\"style\":\"CITY\"}" : null); face.put("chapterCount", 3L); faces.add(face);
+        }
+        when(registrations.selectCmsRegistrationList(any())).thenReturn(rows);
+        when(mapper.selectTicketFaceByIds(any())).thenReturn(faces);
+        RegistrationQueryApplication app = application(registrations);
+        ReflectionTestUtils.setField(app, "topicService", topics);
+        ReflectionTestUtils.setField(app, "refundService", refunds);
+        ReflectionTestUtils.setField(app, "cmsTopicMapper", mapper);
+        ReflectionTestUtils.setField(app, "cancellationReadService",
+                mock(com.chengyinhub.business.service.support.RegistrationCancellationReadService.class));
+
+        assertEquals(200, app.myRegistrationList(7L, "3", "0", null).get("code"));
+        verify(mapper, times(1)).selectTicketFaceByIds(any());
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        java.util.List<com.fasterxml.jackson.databind.JsonNode> out = new java.util.ArrayList<>();
+        for (CmsRegistration row : rows) out.add(json.readTree(json.writeValueAsString(row.getCmsTopic())));
+        assertEquals("{\"style\":\"CITY\"}", out.get(0).path("lookJson").asText());
+        assertTrue(out.get(0).path("diceOn").asBoolean());
+        for (int i = 1; i < 5; i++) assertFalse(out.get(i).has("diceOn"), "第 " + (i + 1) + " 张票没开掷骰,不出这个字段");
+        for (com.fasterxml.jackson.databind.JsonNode one : out) assertFalse(one.has("journeyRulesJson"));
+    }
 }

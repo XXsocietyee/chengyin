@@ -25,29 +25,34 @@ function picsOf(chapters) {
 }
 const endsOf = (form, graph) => (form.routeMode === 'BRANCH_GRAPH' && graph ? graph.terminalNodeIds : []);
 
-/**
- * 支线没填完时回 {side, todo},填完了回 null。服务端存草稿也按填完的标准查,带着它整份草稿都会被拒,
- * 所以存草稿时没填完的先不送,留在本机;存完换上云端那一份时再放回来(_captureDice)。发布时照送,由 publishIssue 拦下。
- */
+/** 支线没填完时回 {side, todo},填完了回 null。草稿照存(服务端原样留着),发布时由 publishIssue 拦下。 */
 function unfinished(form) {
   const side = (runOf(form.journeyRules) || {}).side, todo = (form.diceRefs || {}).todo || 0;
   return side && (noStory(side) || (side.question && todo)) ? { side, todo } : null;
 }
 const noStory = side => !String(side.title || '').trim() || !(side.lines || []).some(t => String(t).trim());
-function withoutUnfinished(run) {
-  const out = Object.assign({}, run);
-  if (noStory(run.side)) delete out.side;
-  else { out.side = Object.assign({}, run.side); delete out.side.question; }
+/** 服务端不存空的段落、提示和名字,送之前先去掉,存完核对才对得上;整条支线都空就不送。 */
+function tidySide(run) {
+  if (!run.side) return run;
+  const side = Object.assign({}, run.side), full = rows => (rows || []).filter(t => String(t).trim());
+  ['title', 'gift'].forEach(k => { if (!String(side[k] || '').trim()) delete side[k]; });
+  side.lines = full(side.lines);
+  if (!side.lines.length) delete side.lines;
+  if (side.question && side.question.hints) {
+    side.question = Object.assign({}, side.question, { hints: full(side.question.hints) });
+    if (!side.question.hints.length) delete side.question.hints;
+  }
+  const out = Object.assign({}, run, { side });
+  if (!Object.keys(side).length) delete out.side;
   return out;
 }
 
 /** 组装保存内容用:号照现在的先后换好、空栏去掉。没有掷骰的规则原样返回,一个字不变。不动 formData。 */
-function rulesForSave(form, graph, draft) {
+function rulesForSave(form, graph) {
   const raw = form.journeyRules || '', run = runOf(raw);
   if (!run) return raw;
-  let now = refs.align(run, form.diceRefs, form.chapters, form.themeRuntimeConfig).run;
-  if ((draft || run.enabled !== true) && unfinished(form)) now = withoutUnfinished(now);
-  return withRun(raw, refs.outgoing(now, stopsOf(form.chapters, endsOf(form, graph))));
+  const now = refs.align(run, form.diceRefs, form.chapters, form.themeRuntimeConfig).run;
+  return withRun(raw, refs.outgoing(tidySide(now), stopsOf(form.chapters, endsOf(form, graph))));
 }
 
 /**
@@ -87,7 +92,7 @@ function settle(form) {
 const data = { diceRun: null, diceOn: false, diceStops: [], diceEndings: [], dicePics: [], diceLook: 'stardust', dicePal: 'default', dicePet: 'peng', diceSheetOpen: false, diceTryOpen: false };
 
 const methods = {
-  /** 内容刚换成云端的:记下每个号是哪一站、哪个结局。saved = 云端那几章,结语还在正文块里;held = 存草稿时留在本机的支线。 */
+  /** 内容刚换成云端的:记下每个号是哪一站、哪个结局。saved = 云端那几章,结语还在正文块里;held = 没填完的支线,空着的栏云端没有,按本机这份放回去。 */
   _captureDice(saved, held) {
     const form = this.data.formData;
     let run = runOf(form.journeyRules);

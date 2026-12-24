@@ -6,7 +6,7 @@
 //   page.restart() 换了一局，从开局重新走
 //   page.paras() page.prior() 现在铺着的正文、前几章 [{ id, items }]   page.chapterId()
 //   page.rise()  接下来立起来的是新的一页：标题先到
-//   page.tale({ replace, lines, stand })  讲结局，铺好了叫 stand：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
+//   page.tale({ replace, lines, stand, shown })  讲结局，要铺了叫 stand，铺好了叫 shown：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
 //                                 page.finish()  打开原来的记录面板
 //   page.look() 主题   page.kid(sel) 页面上的组件，不给 sel 就是总控，没有是 null   page.pill(min) 听读收成小圆、展开   page.playing() 正文里正开着小游戏
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
@@ -23,6 +23,7 @@ const die = require('../components/story-die/model.js');
 const { headOf } = require('./ending-text.js');
 const { createInkMemory } = require('./ink-memory.js');
 const { loadFonts } = require('../core/fonts.js');
+const { createQuake } = require('../core/quake.js');
 const { pillRest } = require('./page-edges.js');
 const { sealsOf } = require('./seals.js');
 const hand = require('./hand.js');
@@ -33,7 +34,8 @@ const READ = ['story', 'read', 'off'];            // 玩家在读
 const LOOK_MS = 240;                              // 隔这么久看一眼宠物在不在说话
 
 function createHost({ set, page }) {
-  let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, quake = '', ready = false, n = 0, told = false, asking = false, sent = '{}';
+  const shaker = createQuake((quake) => set({ quake }));
+  let run = null, ball = false, scene = 'boot', step = '', opening = '', side = 'idle', down = false, ready = false, n = 0, told = false, asking = false, sent = '{}';
   let wrote = {};   // 这次打开写过的：站号 → 几句。服务器那份还没来、本机存不下的时候也有
   let veil = false, hold = false, holdT = 0, out = false;   // 支线的题开着，故事收起 | 那句话还在往回飞，正文里的先不出 | 支线那几行已经飞成题了，正文里的先空着
   const ink = createInkMemory(page.who), look = page.look ? page.look() : 'stardust', kid = page.kid || (() => null);
@@ -93,11 +95,11 @@ function createHost({ set, page }) {
     const tale = scene === 'read' && step === 'text' && !told, up = !flat && down;
     if (first) { ready = true; page.lay(); }
     if (up) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else if (!tale) fall('up'); }
-    set({ veil: veil || VEIL.includes(scene), lock: !READ.includes(scene), scene });
+    set({ veil: veil || VEIL.includes(scene) || (tale && !up), lock: !READ.includes(scene), scene });
     paint();
     if (balled && !ball) page.tilt();
     listen();
-    if (tale) { told = true; page.tale({ stand: up ? () => { page.rise(); fall('up'); } : null,   // 结局那一章铺好了才立起来，不先露出旧的一页
+    if (tale) { told = true; page.tale({ stand: up ? () => { page.rise(); fall('up'); } : null, shown: up ? null : () => set({ veil: false }),   // 结局那一章铺好了才立起来、才露出来，不先露出旧的一页
       replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 
@@ -116,8 +118,8 @@ function createHost({ set, page }) {
     up: () => { if (asking) page.quiz('up'); else if (scene === 'quiz') { fold(true); set({ veil }); } },
     fallback: () => (asking ? page.quiz('fallback') : page.tell('question-close')),
     quiet: (p) => set({ quiet: !!p.on }),
-    shake: () => { quake = quake === 'a' ? 'b' : 'a'; set({ quake }); },
-    drift: () => set({ veil: false }),
+    shake: () => { if (!page.still()) shaker.go(); },
+    drift: () => {},   // 那句话往故事里走：故事页等结局铺好了再露（view 里的 shown）
     share: (p) => page.share(p.path),
     'share-failed': () => page.toast('没画好，再试一次'),
     again: () => again(run),

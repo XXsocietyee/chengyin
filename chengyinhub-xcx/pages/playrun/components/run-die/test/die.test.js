@@ -59,7 +59,7 @@ for (const n of [1, 2, 3, 175, 231, 400, 481, 130, 211]) test('幸运、换字�
   let v = K.luck(0, {burn: 1}); S.tick(300); assert.ok(K.body.U.burn > .2); await until(S, v); assert.equal(K.body.U.lk, 0); assert.equal(K.body.U.burn, 0);
   await until(S, K.turn(3)); assert.equal(shown(K.body, S.view).num, 3); await until(S, K.turn(0)); assert.equal(shown(K.body, S.view).num, 20);
   await until(S, K.face('27')); assert.equal(K.body.U.hasO, 1); await until(S, K.face(null));
-  K.grab(); for (let i = 0; i < 60; i++) { K.spin(6, 2); K.carry({x: 300, y: 500}, 1 / 60); S.tick(1000 / 60); } const a = K.at(); assert.ok(Math.abs(a.x - 300) < 6 && Math.abs(a.y - 500) < 6, JSON.stringify(a)); assert.ok(K.body.U.heat > .3);
+  K.grab(); for (let i = 0; i < 60; i++) { K.spin(6, 2); K.carry({x: 300, y: 500}, 1 / 60); S.tick(1000 / 60); } const a = K.at(); assert.ok(Math.abs(a.x - 300) < 6 && Math.abs(a.y - 500) < 6, JSON.stringify(a)); assert.ok(K.body.U.heat > .17, K.body.U.heat);   // 比放着时（最多 .15）亮；拎着最亮 .4，照网页
   K.throw([0, -1]); assert.equal((await until(S, K.land(20))).r.face, 20); K.glow(true); assert.deepEqual(K.body.U.res.map(q => Math.round(q * 255)), [255, 194, 51]);
   const w0 = R.body.p[0]; R.hop(9); S.tick(80); assert.ok(R.body.p[1] > 1.34 * 1.7); await until(S, R.roll(5)); assert.equal(R.n, 5); assert.equal(shown(R.body, S.view).num, 5); assert.ok(reach(R.body, w0) <= 2.6, '有个角滚出自己那一圈 ' + reach(R.body, w0)); { const a = R.at(); assert.ok(Math.min(a.x - a.r, 390 - a.x - a.r) >= 12); } await until(S, R.roll(24)); assert.equal(R.n, 24); S.free();
 }));
@@ -78,7 +78,14 @@ test('连建连拆 30 次：贴图、程序、缓冲、钟都不剩', async () =
   const S = scene({canvas: C}); S.tick(400); let n0; for (let i = 0; i < 30; i++) { const K = makeDie(S); S.tick(900); K.face('25'); S.tick(300); K.free(); if (!i) n0 = S.size.owned; } assert.equal(S.size.owned, n0); S.free();
 });
 
-test('镜头：投影和矩阵说的是同一个地方；画布不超过 1365', () => {
+test('镜头：投影和矩阵说的是同一个地方；画布按统一的倍数', () => {
   const S = scene({canvas: F.canvas(), W: 430, H: 932, dpr: 3}), V = S.view; V.dz = 1.3; V.dx = -.7; const m = V.matrix(), p = [2, 3, -20], c = [0, 1, 3].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]), q = V.proj(...p);
-  assert.ok(Math.abs((c[0] / c[2] + 1) / 2 * 430 - q.x) < 1e-3 && Math.abs((1 - c[1] / c[2]) / 2 * 932 - q.y) < 1e-3); assert.ok(932 * S.dpr <= 1365 + 1e-6); const g = V.ground(V.dist(600), 0); assert.ok(Math.abs(V.proj(...g).y - 600) < 1e-6); S.free();
+  assert.ok(Math.abs((c[0] / c[2] + 1) / 2 * 430 - q.x) < 1e-3 && Math.abs((1 - c[1] / c[2]) / 2 * 932 - q.y) < 1e-3); assert.ok(S.dpr === require('../../../core/canvas.js').moveScale(430, 932)); const g = V.ground(V.dist(600), 0); assert.ok(Math.abs(V.proj(...g).y - 600) < 1e-6); S.free();
+});
+test('画得慢：骰子的画布自己降一档，位置不变；下一格照样画满', () => {
+  const scale = require('../../../../../utils/canvas-scale.js'), was = global.wx; global.wx = {getWindowInfo: () => ({pixelRatio: 3})}; scale.forget();
+  try {
+    let ms = 0, next = null; const clock = {now: () => ms, raf: f => { next = f; return 1; }, caf() { next = null; }}, cv = F.canvas(), S = require('../engine/scene').createScene({canvas: cv, W: 407, H: 888, dpr: 3, look: 'stardust', pal: 'default', clock});
+    const at = S.view.proj(0, 0, 0).x; assert.equal(cv.height, Math.floor(888 * 2.4)); S.start(); for (let i = 0; i < 70; i++) { ms += 28; next(); } assert.equal(cv.height, 888 * 2); assert.equal(S.dpr, 2); assert.equal(S.view.proj(0, 0, 0).x, at); S.free();
+  } finally { global.wx = was; scale.forget(); }
 });

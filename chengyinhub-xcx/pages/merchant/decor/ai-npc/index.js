@@ -15,6 +15,7 @@ const voiceJournal = require('../../utils/voice-enrollment-journal.js');
 const merchantTheme = require('../../../../utils/merchant-theme.js');
 const { beats } = require('../../../../utils/page-motion.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
+const farImg = require('../../../../utils/far-img.js');
 const pixelAvatar = require('../../../../utils/pixel-avatar.js');
 const profileReview = require('../../shared/utils/profile-review.js');
 const pixelPortrait = require('../../utils/pixel-portrait.js');
@@ -84,6 +85,7 @@ function clipPreview(ctx, side) {
 
 Page({
   data: {
+    far: {},   // 介绍里那八个物件,取好一个上一个;没取到时底下的光晕还在
     statusBarHeight: 20,
     navBarHeight: 44,
     loading: true,
@@ -174,7 +176,13 @@ Page({
     });
     let introSeen = false;
     try { introSeen = typeof wx.getStorageSync === 'function' && !!wx.getStorageSync(INTRO_SEEN_KEY); } catch (e) { introSeen = false; }
-    if (!introSeen) { this.setData({ introVisible: true, niStill: readReducedMotion() }); this._introBeats(0); }
+    if (!introSeen) {
+      const urls = {};
+      this.data.introSteps.forEach((s) => [s.a, s.b].forEach((n) => { urls[n] = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/npc-intro/' + n + '.png'; }));
+      farImg.fill(this, urls);
+      this.setData({ introVisible: true, niStill: readReducedMotion() });
+      this._introBeats(0);
+    }
     this._loadProfile();
   },
   nextIntro() {
