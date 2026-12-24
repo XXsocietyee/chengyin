@@ -329,7 +329,7 @@ Component({
     start() {
       const l = this.leg(); if (!this.k || this.gs || !l || !L.here(l) || !G.can(l)) return; this.job++; this.playing = 0; this.todo = []; if (this.data.held) this.take(); else if (!this.got()) { this.mine().got = 1; this.fireAct('pet.take', { stop: l.stop, part: l.part }); }
       if (this.keep) { this.keep = null; this.sp.free(); } this.digging = 0; this.touch = this.fly = this.bite = this.seal = this.bp = null; this.mv = M.create(); this.ft = this.k.now(); this.tell('hush'); const g = this.g = G.get(l.play), d = this.data.data || {}; this.fxAt = 0; this.petKey = ''; this.pr0 = this.pr;
-      this.gs = g.start({ seed: d.seed == null ? Math.floor(Math.random() * 1e9) : d.seed, w: this.w, h: this.h, lv: d.lv || 0, leg: l, from: this.pr, now: this.k.now(), reduced: this.data.reduced });
+      this.gs = g.start({ seed: d.seed == null ? Math.floor(Math.random() * 1e9) : d.seed, w: this.w, h: this.h, lv: d.lv || 0, leg: l, from: this.pr, reduced: this.data.reduced });
       this.setData({ face: 'play', mode: this.gs.cam.mode, held: null, part: null, asks: [], end: null, gift: null, demo: '', ballOut: false }, () => { if (this.gs && this.g.view(this.gs).die) this.dieIn(); }); this.draw(0);   // 点下去这一下就换好，不等下一帧
     },
     feed(type, p) { if (this.gs.over) return; this.gs = this.g.input(this.gs, Object.assign({ type }, p)); },
