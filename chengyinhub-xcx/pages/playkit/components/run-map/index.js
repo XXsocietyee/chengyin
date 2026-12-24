@@ -1,7 +1,7 @@
 'use strict';
 /* run-map · 结局后的路线图。总控在结局讲完、点了收下以后挂它（run-stage 的 map 那一场），先后在 pages/play/utils/play-order.js。
    住在 playkit 分包：playrun 只剩几 KB。接法同 run-passport：属性 show look pal pet reduced run data。
-   data：{ stops: [{ name, pic, lat, lng }] 照走的先后, art: { 动作: { url, w, h } } 宠物的图, map 可能没有, out }
+   data：{ name: 主题名, stops: [{ name, pic, lat, lng }] 照走的先后, art: { 动作: { url, w, h } } 宠物的图, map 可能没有, out }
      map：{ meta, pics: [没亮, 亮 1, 亮 2, 亮 3, 高低] } 这条路线自己的底图；没有、或者有一张没下来，用代码画的底
      far：星尘、城市垫在底下的掷骰场景远景 { src 手机里已经有的（没有就空）, tiny 包里那张 }
      out：护照的第一格画出来了，从停下来的那一格收拢
@@ -63,7 +63,7 @@ Component({
       this._close();
       const job = this._job = { key: this._sign(), t: 0, clk: 0, out: -1, raf: 0, held: new Set(), pics: [], sheets: [], warm: !!d.warm, born: Date.now(), step: 'shader' };
       if (from) Object.assign(job, { t: from.t, clk: from.clk, out: from.out, over: from.over, again: true });
-      this.setData({ on: true, ready: false, wait: false, gone: false, credit: false, say: '走过 ' + d.stops.map((s) => s.name).join('、') }, () => this._mount(job, d));
+      this.setData({ on: true, ready: false, wait: false, gone: false, credit: false, say: (d.name ? d.name + '，' : '') + '走过 ' + d.stops.map((s) => s.name).join('、') }, () => this._mount(job, d));
     },
     async _mount(job, d) {
       const alive = () => this._job === job, later = (ms) => new Promise((ok) => { const id = setTimeout(() => { job.held.delete(q); ok(alive()); }, ms), q = () => { clearTimeout(id); ok(false); }; job.held.add(q); });
