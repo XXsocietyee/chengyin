@@ -48,6 +48,7 @@ module.exports = Object.freeze([
   'lead.members',
   'newLifeOS.resultCards',
   'newLifeOS.tags',
+  'paper.list',
   'playerManualRows',
   'playerOperationRows',
   'preference.inheritedTags',

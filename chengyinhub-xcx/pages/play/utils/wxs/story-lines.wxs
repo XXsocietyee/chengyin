@@ -86,7 +86,7 @@ function surfaces(host, ins, top) {
     if (!st.span) {
       if (!H && host.getBoundingClientRect) H = host.getBoundingClientRect().height || 0;
       var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-      st.span = r && H ? Math.max(0, r.height - H) : 0;
+      st.span = ds.span ? ds.span * 1 : (r && H ? Math.max(0, r.height - H) : 0);
       if (!st.span) continue;
     }
     var d = top * (ds.k ? ds.k * 1 : 1), o;

@@ -4,5 +4,7 @@
 .sv__b { position: absolute; left: 0; right: 0; overflow: hidden; }
 /* 底图在故事页里四边各多出 32（.pw-bg），这里对齐它 */
 .sv__i { position: absolute; left: -32px; width: calc(100vw + 64px); background-size: 100% 100%; background-repeat: no-repeat; }
+.sv__p { position: absolute; left: -8px; right: -8px; }
+.sv__pi { display: block; width: 100%; }
 .sv__melt { position: absolute; left: 0; top: 0; right: 0; transform: translateY(-100%); }
 .sv__s { position: absolute; left: 0; right: 0; transform: scaleY(0); transform-origin: 50% 100%; }

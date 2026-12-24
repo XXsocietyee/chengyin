@@ -1858,6 +1858,7 @@ page { background: var(--cy-color-bg-page); }
 .look--cyber .tfx--type .tfx__c{ transition:opacity 1ms steps(1, end) calc(var(--i) * 46ms); }
 .chfull__para.tfx--mist{ opacity:1; transform:none; filter:blur(10rpx); transition:filter 1500ms ease-out; }
 .chfull__para.tfx--mist.is-in{ filter:none; }
+.chfull__para.tfx.is-ink{ filter:none; } /* 掷骰的主题另有一套(.ik):整段不糊,虚的那份在每一格里 */
 .tfx--mist .tfx__c{ opacity:0; transition:opacity 700ms ease-out calc(var(--i) * 1ms); }
 .tfx--mist.is-in .tfx__c{ opacity:1; }
 .play--lite .chfull__para.tfx--mist{ filter:none; }
@@ -2201,7 +2202,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look--paper .chfull.is-proto .hero__img { filter: sepia(.25) contrast(1.05); }
 .play--reduced-motion .chfull.is-proto .hero__img { transform: none; }
 /* parity-20261207 字后漂浮物层(原型 fx.js):在纸纹 .look-tex 之上、.chfull__stage(同 z1,DOM 在后)之下,不挡字 */
-.pv-ending__ring, .play-topstack, .flyscore, .fx-bloom, .fx-ray, .fx-shard, .fx-npc__ring, .drow__hold, .wfx, .dice-shade, .pw-sheet, .pw-glass, .pw-bg, .dice-obj, .dice-seals { position: absolute; pointer-events: none; }
+.pv-ending__ring, .play-topstack, .flyscore, .fx-bloom, .fx-ray, .fx-shard, .fx-npc__ring, .drow__hold, .wfx, .dice-shade, .pw-sheet, .pw-paper, .pw-flat, .pw-glass, .pw-bg, .dice-obj, .dice-seals { position: absolute; pointer-events: none; }
 .wfx, .dice-shade { left: 0; top: 0; z-index: 1; }
 .wfx { right: 0; bottom: 0; }
 .wfx__p, .pw-move, .look-tex.pw-tilt, .pw-bg { will-change: transform; }
@@ -2212,6 +2213,15 @@ page { background: var(--cy-color-bg-page); }
 .pw-sheet { left: 0; top: 0; width: 100%; height: 300%; z-index: 0; }
 .pw-sheet__t { height: 33.3334%; }
 .pw-sheet__t--flip { transform: scaleY(-1); }
+/* 纸本的真纸(story-paper.js):普通的图首尾相接,data-span 是一圈多高;图解好才淡出来,没到就还是下面原来的底 */
+.pw-paper { left: -8px; top: -8px; right: -8px; z-index: 0; }
+.pw-paper__s { opacity: 0; transition: opacity .4s; }
+.pw-paper__i { display: block; width: 100%; }
+.pw-flat { left: 0; top: 0; width: 100%; height: 100%; z-index: 1; opacity: 0; transition: opacity .4s; }
+.pw-paper__s.is-on, .pw-flat.is-on { opacity: 1; }
+.play--reduced-motion .pw-paper__s, .play--reduced-motion .pw-flat { transition: none; }
+.look--paper.look-grain--light .pw-flat.is-on { opacity: .5; }
+.play--sky.look--paper .look-tex { background: none; } /* Skyline 一条背景只认一张图、不认混合模式:纸纹由上面两层画 */
 .pw-glass { left: 0; top: 0; width: 100%; height: calc(100% + 640rpx); z-index: 1; opacity: .5; background-image: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.07) 38%, rgba(255,255,255,0) 46%, rgba(255,255,255,0) 68%, rgba(255,255,255,.04) 74%, rgba(255,255,255,0) 80%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 100% 640rpx, 320rpx 320rpx; background-repeat: repeat-y, repeat; } /* ds-ok 原型 glass.js:玻璃的磨砂颗粒和两道斜反光,跟正文一起滚 */
 .chfull .look-city.pw-move { height: 116%; }
 .play--reduced-motion .pw-glass { display: none; }
@@ -2446,7 +2456,7 @@ page { background: var(--cy-color-bg-page); }
 .fsec__more { display: flex; flex-direction: row; align-items: center; align-self: flex-start; gap: 4rpx; white-space: nowrap; margin-top: 16rpx; font-size: 26rpx; color: rgba(255,255,255,.72); padding: 12rpx 0; } /* ds-ok 收尾页次要文字同值 */
 .fsec__more-t { white-space: nowrap; }
 /* c1-P2-1:开始页一句话说清「第一章在家听，之后走到第一站」 */
-.st-intro__how { display: block; margin-top: 20rpx; font-size: 26rpx; line-height: 1.5; opacity: .78; } /* ds-ok 开场页一句说明同原型 13px(26rpx);DS 无 26rpx 档(label 24 / body 28),同 flow.wxss .nxd__t */
+.st-intro__how { display: block; margin-top: 20rpx; font-size: 26rpx; line-height: 1.5; color: rgba(var(--lk-ink-rgb, 255,255,255), .78); } /* ds-ok 开场页一句说明同原型 13px(26rpx);DS 无 26rpx 档(label 24 / body 28),同 flow.wxss .nxd__t */
 /* c1-IMPROVE-2:首次开局的三步说明(每台手机一次) */
 .st-intro__steps { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx 24rpx; margin-top: 16rpx; font-size: 24rpx; opacity: .78; } /* ds-ok 开场页三步说明定值 12px;--cy-type-label 随手机字号放大,不等于原值 */
 /* r17-L22 遇到问题:章末 / 结局小旗(返回钮右侧,同一行)、离开确认里的反馈链接 */
@@ -2478,7 +2488,7 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .fin-pane .frow{ padding:18rpx 31rpx; }
 /* 从票夹演着进来:盖住这一页的全部,只让确认框和轻提示在上面 */
 .enter-in { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 890; }
-.enter-in.is-pic { background: #000; } /* ds-ok 图还没解开的那一格 */
+.enter-in.is-pic { background: #000; } /* ds-ok 图还没解开的那一格；票夹给了平均色就用它的 */
 .enter-in__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 /* 掷骰总控:压过故事流(106)和返回钮,低于地图(108)。读正文时只有它自己的按钮接手指 */
 .dice-stage, .dice-ghost { position: fixed; pointer-events: none; }
@@ -2527,6 +2537,32 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .chfull.is-proto.is-edge .chfull__cap, .play--sky .chfull.is-proto.is-edge .chfull__stage::after { display: none; }
 .chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
 .chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }
+/* 掷骰的主题逐字出(story/ink.js):一个字一格,一格两份字 —— ik__d 是写好的,ik__w 是还湿着 / 还虚着的那一份。只动透明度,Skyline 都认。
+   写完换回一整段系统的字(reading.js _inkDone)。每个字的迟到、末世那段多长写在节点上。 */
+.ik { display: flex; flex-direction: row; flex-wrap: wrap; }
+.ik__c { position: relative; opacity: 0; transition: opacity 90ms linear; }
+.ik__w, .ik__d { white-space: pre; }
+.ik__w { position: absolute; left: 0; top: 0; }
+.is-in .ik__c { opacity: 1; }
+.is-in .ik__w { opacity: 0; }
+/* 纸本:字落下去是湿的,重一点、往纸里洇开一圈,700 毫秒收干 */
+.ik--paper .ik__w { color: var(--lk-wet); text-shadow: 0 0 7rpx rgba(var(--lk-ink-rgb), .8); transition: opacity 700ms var(--cy-ease-story-ink); }
+/* 星尘:一行一行从虚到实 */
+.ik--stardust .ik__c { transition: opacity 300ms ease-out; }
+.ik--stardust .ik__w { color: transparent; text-shadow: 0 0 16rpx rgb(var(--lk-ink-rgb)); transition: opacity 800ms ease-in; }
+.ik--stardust .ik__d, .ik--survival .ik__d { opacity: 0; }
+.ik--stardust .ik__d { transition: opacity 700ms ease-in; }
+/* 末世:字散着一颗颗凝出来,整段从雾里清出来 */
+.ik--survival .ik__c { transition: opacity 700ms ease-out; }
+.ik--survival .ik__w { color: transparent; text-shadow: 0 0 10rpx rgba(var(--lk-ink-rgb), .95); transition: opacity 1500ms ease-out; }
+.ik--survival .ik__d { transition: opacity 1500ms ease-out; }
+.is-in .ik--stardust .ik__d, .is-in .ik--survival .ik__d { opacity: 1; }
+/* 城市:一个字一步到位 */
+.ik--cyber .ik__c { transition: opacity 1ms linear; }
+.is-read-skip .ik__c, .is-read-skip .ik__w, .is-read-skip .ik__d { transition: none; }
+/* 掷骰纸本的字吃进纸里:留一点透,纸的纹理从字里看得见;边上洇着一丝。五色都 ≥ 7:1(tests/playrun/story-paper 量的是真图) */
+.play.look-dice.look--paper .chfull.is-proto .chfull__para:not(.chfull__para--wide), .play.look-dice.look--paper .chfull.is-proto .chprior__p { color: rgba(var(--lk-ink-rgb), .95); text-shadow: 0 0 1px rgba(var(--lk-ink-rgb), .35); }
+.is-readch .ik__d { text-decoration: inherit; }
 .chfull__para.is-readch .tfx__c { text-decoration: inherit; } /* 掷骰的主题：逐字出的段念到时也划线，一个字一格接不到段上的那条 */
 /* 第一章从章节门接过来（utils/play-order.js _orderEnter）：章名和第一段一出来就在最后的位置；后到的只淡入，不推动已经出来的字 */
 .chfull.ch-cin.ch-lead .ch-li, .chfull.ch-cin.ch-lead .chh, .chfull.ch-cin.ch-lead .ch-cin__keep, .chfull.ch-cin.ch-lead .ch-cin__hide, .chfull.ch-cin.ch-lead .ch-route, .chfull.ch-cin.ch-lead .chfull__runfoot { transform: none; }
@@ -2540,3 +2576,10 @@ page { background: var(--cy-color-bg-page); }
 /* 天气不断：封面淡掉、字先出来的这一段只把背景压暗，天气照样走；放开时压暗退掉 */
 .chfull.ch-cin.ch-lead .ch-cin__veil { opacity: .6; }
 .chfull.ch-lead.ch-cin--go .ch-cin__veil { opacity: 0; }
+/* ===== 按下去就有反应（utils/act.js） ===== */
+/* 等着时半圈挨着字转，前后边距加起来是零，按钮不变大；又点了晃一下。写法同 cy-btn 的 sk */
+.act-w { flex-shrink: 0; width: 28rpx; height: 14rpx; margin: 0 -36rpx 14rpx 8rpx; overflow: hidden; transform-origin: 50% 100%; animation: spin var(--cy-motion-spinner-cycle) linear infinite; }
+.act-w::before { content: ''; display: block; height: 28rpx; box-sizing: border-box; border: 4rpx solid currentColor; border-radius: 50%; }
+.act-no { transform: translateX(8rpx); }
+.play--reduced-motion .act-w { animation: none; }
+.play--reduced-motion .act-no { transform: none; }

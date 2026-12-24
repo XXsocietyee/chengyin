@@ -1,5 +1,7 @@
 # 网页对照表 · M7-d 纪念卡
 
+> 12-24：纪念卡已删，这份留作当时的对照。三颗骰子搬到 `run-trio`，小骰子在 `core/die-mini.js`。
+
 出处都在 `proto/dice-run` 分支。`src/` 指 `proto/run/src/`；小程序文件都在 `pages/playrun/components/run-card/`。
 状态：做到 / 有差别 / 没做。真机和开发者工具都没验。
 

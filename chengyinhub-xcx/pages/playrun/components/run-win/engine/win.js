@@ -15,10 +15,10 @@
      next、onHand  后面还有一段要多少毫秒（递线索）；到了该交接的时候叫一次 onHand，之后不再碰宠物；这时叫 leave() 只收灯，不跳到终点
      skin    {k, a, f, g1, …}，不给就按 look、pal 从 skin.js 取
    演完以后画面停着不动，等 leave() 慢慢收灯，或 free() 立刻收掉。 */
-const G = require('./gl.js'), S = require('./shaders.js'), T = require('./timeline.js'), { lightOf, groundOf } = require('./skin.js'), MASK = require('./mask.js'), { CLIP, frameAt, boxOf: cellBox } = require('../../run-pet/clips.js'), { aim } = require('../../run-duel/engine/ease.js');
+const G = require('./gl.js'), S = require('./shaders.js'), { DUSK } = S, T = require('./timeline.js'), { lightOf, groundOf } = require('./skin.js'), MASK = require('./mask.js'), { CLIP, STILL, EYES, gridOf, frameAt, boxOf: cellBox } = require('../../run-pet/clips.js'), { aim } = require('../../run-duel/engine/ease.js');
 const { clamp, sm } = T, LIVE = new WeakMap(), KIT = new WeakMap();
 const p3 = v => !v ? null : Array.isArray(v) || v.length === 3 ? [v[0], v[1], v[2]] : [v.x, v.y, v.z];
-const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rng = require('../../../core/rng.js');
+const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 /* 轮廓贴图：八格一排，四排，每格 32×32 */
 function outline(gl, who) {
@@ -26,15 +26,16 @@ function outline(gl, who) {
   c.forEach((s, i) => { let p = 0; for (let j = 0; j < s.length; j++) { const v = of(s[j]); for (let m = v & 15; m >= 0; m--, p++) d[((i >> 3) * N + (p >> 5)) * S + (i & 7) * N + p % N] = (v >> 4) * 85; } }); return G.gray(gl, S, N * 4, d);
 }
 /* 这个动作的第几帧 → 贴图里最近的那一格 */
-function cellOf(name, f) { let best = 0, d = 1e9; MASK.CELLS.forEach((c, i) => { if (c[0] === name && Math.abs(c[1] - f) < d) { d = Math.abs(c[1] - f); best = i; } }); return best; }
+function cellOf(name, f) { if (name === STILL) { name = 'idle'; f = EYES; } let best = 0, d = 1e9; MASK.CELLS.forEach((c, i) => { if (c[0] === name && Math.abs(c[1] - f) < d) { d = Math.abs(c[1] - f); best = i; } }); return best; }
 /* pet.drawn() 说它这一刻画的是哪张图的哪一格：缩到小画布上，第一个数是轮廓、后三个是毛的颜色，换了格才重做。做不成就回去用缩好的几格 */
 const FINE = 160, WIDE = 1.8;   // 多细；横竖各装下几个身高（伸手、甩手那几张宽），和 shaders.js 的 one、dye 同一个数
 function live(gl, K, d, make) {
-  if (!d || !d.im || !d.im.width || !make || K.blind) return null; const key = d.name + d.frame; let q = K.live; if (q && q.key === key) return q.m.t;
+  if (!d || !d.im || !d.im.width || !make || K.blind) return null; const key = d.name + d.frame; let q = K.live; if (q && q.key === key) return q.none ? null : q.m.t;
   try {
     if (!q) { const c = make(FINE, FINE), x = c && c.getContext('2d', { willReadFrequently: true }); if (!x || !x.getImageData) throw 0; q = K.live = { c, x, a: new Uint8Array(FINE * FINE * 4), m: G.gray(gl, FINE, FINE, new Uint8Array(FINE * FINE * 4), true), key: '' }; }
-    const w = d.im.width / 8, h = d.im.height / Math.round(d.im.height / w), b = cellBox(w, h), z = w / b.w, u = 330 * z, k = FINE / (WIDE * u); q.x.clearRect(0, 0, FINE, FINE); q.x.drawImage(d.im, d.frame % 8 * w, (d.frame >> 3) * h, w, h, (WIDE / 2 * u - w / 2) * k, ((WIDE - .1) * u - b.foot * z) * k, w * k, h * k);
-    const p = q.x.getImageData(0, 0, FINE, FINE).data; for (let i = 0; i < q.a.length; i += 4) { q.a[i] = p[i + 3]; q.a[i + 1] = p[i]; q.a[i + 2] = p[i + 1]; q.a[i + 3] = p[i + 2]; } G.regray(gl, q.m, FINE, q.a, true); q.key = key; return q.m.t;
+    const [cols, rows] = gridOf(d.name), w = d.im.width / cols, h = d.im.height / rows, b = cellBox(w, h), z = w / b.w, u = 330 * z, k = FINE / (WIDE * u); q.x.clearRect(0, 0, FINE, FINE); q.x.drawImage(d.im, d.frame % cols * w, Math.floor(d.frame / cols) * h, w, h, (WIDE / 2 * u - w / 2) * k, ((WIDE - .1) * u - b.foot * z) * k, w * k, h * k);
+    const p = q.x.getImageData(0, 0, FINE, FINE).data; let on = 0; for (let i = 3; i < p.length; i += 4) if (p[i] > 128) on++; q.key = key; if (q.none = on < FINE * FINE * .02) return null;   // 切出来是空的：换缩好的那几格，不然整只被暗场盖掉
+    for (let i = 0; i < q.a.length; i += 4) { q.a[i] = p[i + 3]; q.a[i + 1] = p[i]; q.a[i + 2] = p[i + 1]; q.a[i + 3] = p[i + 2]; } G.regray(gl, q.m, FINE, q.a, true); return q.m.t;
   } catch (e) { K.blind = true; return null; }
 }
 /* 没有小轮廓的宠物：每个动作里头顶有多高，站着是 1 */
@@ -44,28 +45,25 @@ function kit(gl, k, who) {
   let q = KIT.get(gl); if (q && q.k === k && q.who === who) { q.use++; return q; } const P = {}, M = {}, fs = s => S.of(s, k), all = [];
   const prog = (name, vs, f) => { P[name] = G.program(gl, vs, f); all.push(P[name]); }, quad = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
   try {
-    prog('sky', S.FULL_VS, fs(S.SKY_FS)); prog('ground', S.GROUND_VS, fs(S.GROUND_FS)); prog('pet', S.FULL_VS, fs(S.PET_FS)); prog('step', S.STEP_VS, fs(S.STEP_FS)); prog('fan', S.FULL_VS, fs(S.FAN_FS)); prog('air', S.FULL_VS, fs(S.AIR_FS)); prog('puff', S.PUFF_VS, S.PUFF_FS);
+    prog('sky', S.FULL_VS, fs(S.SKY_FS)); prog('ground', S.GROUND_VS, fs(S.GROUND_FS)); prog('pet', S.FULL_VS, fs(S.PET_FS)); prog('step', S.STEP_VS, fs(S.STEP_FS)); prog('air', S.FULL_VS, fs(S.AIR_FS));
     M.quad = G.mesh(gl, { p: [2, quad] }); all.push(M.quad); M.mask = outline(gl, who); all.push(M.mask);
-    if (k === 0 || k === 2) { prog('dust', fs(S.DUST_VS), S.DUST_FS); const n = k ? 620 : 900, r = rng(20 + k), d = [], q4 = []; for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, y = k ? 0 : r() * 2 - 1, c = Math.sqrt(1 - y * y); d.push(Math.cos(a) * c, y, Math.sin(a) * c); q4.push(k ? Math.pow(r(), 1.5) : .25 + .75 * Math.sqrt(r()), r(), r(), r()); } M.dust = G.mesh(gl, { dir: [3, d], q: [4, q4] }); all.push(M.dust); }
   } catch (e) { all.forEach(o => o.free()); throw e; }
   q = { k, who, P, M, use: 1, drop() { if (--q.use > 0) return; all.forEach(o => o.free()); if (q.live) { q.live.m.free(); q.live.c.width = q.live.c.height = 1; q.live = null; } if (KIT.get(gl) === q) KIT.delete(gl); } }; KIT.set(gl, q); return q;
 }
 function skinOf(o) { return o.skin || lightOf(o.look, o.pal); }
 function prepareWin(o) { let q = kit(o.scene.gl, skinOf(o).k, o.who || 'peng'); return { free() { if (q) q.drop(); q = null; } }; }
 
-/* 那条路：在屏幕上量，从你那颗的边到它那颗的边，一点一格，匀着排。两颗挨得近，路就往外绕一点，格子才数得清 */
-function road(view, a, b, pet, need, ra, rb, over, rr) {
+/* 那条路：在屏幕上量，从你那颗的边到它那颗的边。两颗挨得近，光就往外绕一点，看得见走了多远。dots 沿着它匀着排，多一个点给最后那个定朝向 */
+function road(view, a, b, pet, need, ra, rb) {
   const dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz) || 1, PX = need < 13 ? 12.5 : need < 19 ? 10 : 8.4, nx = -dz / L, nz = dx / L, away = nx * (pet[0] - (a[0] + b[0]) / 2) + nz * (pet[2] - (a[2] + b[2]) / 2) > 0 ? -1 : 1; let side = away;   // 往背着宠物的那边绕
   const line = bow => { const q = []; let l = 0, o = null; for (let i = 0; i <= 160; i++) { const u = i / 160, w = Math.sin(u * Math.PI) * bow * side, x = a[0] + dx * u + nx * w, z = a[2] + dz * u + nz * w, y = .09, p = view.proj(x, y, z); if (ra && Math.hypot(p.x - ra.x, p.y - ra.y) < ra.r + 5 || rb && Math.hypot(p.x - rb.x, p.y - rb.y) < rb.r + 5) { if (q.length && u > .5) break; q.length = 0; l = 0; o = null; continue; } if (o) l += Math.hypot(p.x - o.x, p.y - o.y); o = p; q.push([x, y, z, l]); } return q; };
   const fit = d => { side = d; let bow = L * .11, q = line(bow); for (let i = 0; i < 26 && (q.length < 2 || q[q.length - 1][3] < need * PX); i++) q = line(bow += .45); let o = 0; q.forEach(e => { const x = view.proj(e[0], e[1], e[2]).x; o = Math.max(o, view.W * .06 - x, x - view.W * .94); }); return [q, o]; };
   let r = fit(away), q0 = r[0]; if (r[1] > 0) { const t = fit(-away); if (t[1] < r[1]) q0 = t[0]; } if (q0.length < 2) q0 = [[a[0], .09, a[2], 0], [b[0], .09, b[2], need * PX]];   // 绕出画面了就换一边绕
-  const all = q0[q0.length - 1][3], cells = []; let h = 0; for (let i = 0; i < need; i++) { const l = (i + .5) / need * all; while (h < q0.length - 2 && q0[h + 1][3] < l) h++; const p = q0[h], q = q0[h + 1], u = (l - p[3]) / Math.max(.001, q[3] - p[3]); cells.push([0, 1, 2].map(j => p[j] + (q[j] - p[j]) * u)); }
-  /* 冲过去的那几格：从它那颗头顶上穿出来，接着往上走。多几点就多几格，和前面同一条线 */
-  const bx = view.proj(b[0], b[1] + rr * 1.05, b[2]).x, un = Math.max(9.5, all / need) * Math.hypot(b[0] - (view.dx || 0), b[2] + (view.dz || 0)) / view.f * 1.12, lean = bx > view.W * .8 ? -.35 : bx < view.W * .2 ? .35 : pet[0] > b[0] ? -.3 : .3;
-  for (let j = 0; j < (over || 0); j++) { const t = (j + .9) * un; cells.push([b[0] + lean * t * (.35 + t * .06), b[1] + rr + t * (1 - .012 * t), b[2]]); }
-  return { cells, size: clamp(all / need * .80, 5, 11.5) };
+  const all = q0[q0.length - 1][3], N = Math.min(48, need * 4 - 1), dots = []; let h = 0; for (let i = 0; i <= N + 1; i++) { const l = i / N * all; while (h < q0.length - 2 && q0[h + 1][3] < l) h++; const p = q0[h], q = q0[h + 1], u = (l - p[3]) / Math.max(.001, q[3] - p[3]); dots.push([0, 1, 2].map(j => p[j] + (q[j] - p[j]) * u)); }
+  return { dots, N };
 }
-function cellsMesh(gl, cells) { const c = [], k = [], id = [], ix = []; cells.forEach((p, i) => { [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(q => { c.push(p[0], p[1], p[2]); k.push(q[0], q[1]); id.push(i); }); const n = i * 4; ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }); return G.mesh(gl, { c: [3, c], k: [2, k], i: [1, id] }, ix); }
+/* 一条带子，前后两段共用顶点，中间断不开。k：哪一边、走了几点 */
+function beamMesh(gl, { dots, N }, need) { const c = [], c2 = [], k = [], ix = []; for (let i = 0; i <= N; i++) { for (const e of [-1, 1]) { c.push(...dots[i]); c2.push(...dots[i + 1]); k.push(e, i / N * need); } if (i < N) { const n = i * 2; ix.push(n, n + 1, n + 3, n, n + 3, n + 2); } } return G.mesh(gl, { c: [3, c], c2: [3, c2], k: [2, k] }, ix); }
 
 function playWin(o) {
   const { scene, die, rival, pet } = o, gl = scene.gl, view = scene.view, clock = o.clock || scene.clock, skin = skinOf(o), quiet = o.reduced != null ? !!o.reduced : !!scene.reduced, who = o.who || 'peng', has = !!MASK.PETS[who];
@@ -85,24 +83,25 @@ function playWin(o) {
   if (plan.walk && rv0 && rival.place) for (let u = .5; u > .02; u -= .04) { const q = nudge(u), p = view.proj(q[0], rr * .8, q[1]); if (Math.hypot(p.x - at0.x, p.y - at0.y) > at0.r + rv0.r * 1.25) { room = u; break; } }
 
   /* ---------- 画的东西。编不出程序也照样演完，只是没有光 ---------- */
-  let K = null, cells = null, puffs = null; try { K = gl ? kit(gl, skin.k, who) : null; } catch (e) { K = null; if (o.onError) o.onError(e); }
-  const way = road(view, A, B, P0, plan.need, at0, rv0, plan.past, rr), puffAt = {}, puffV = [], puffT = [], puffC = []; const rnd = rng(o.n * 131 + o.need);
-  { const add = (p, n, t, c, y) => { for (let i = 0; i < n; i++) { puffV.push(p[0] + (rnd() - .5) * 1.5, (y || 0) + .3, p[2] + (rnd() - .5), t / 1000); puffT.push((rnd() - .5) * 5, 1.5 + rnd() * 2.4, (rnd() - .5) * 4, y ? .5 : 1); puffC.push(c[0], c[1], c[2], 1); } }; plan.cues.forEach(c => { if (c.who !== 'puff') return; puffAt[c.i] = 1; if (c.what === 'pet') add(P0, 3, c.t, g1); else add(B, 1, c.t, C(skin.hers), .4); }); }
-  if (K) { cells = cellsMesh(gl, way.cells); if (puffV.length) puffs = G.mesh(gl, { at: [4, puffV], v: [4, puffT], tint: [4, puffC] }); }
+  let K = null, beam = null; try { K = gl ? kit(gl, skin.k, who) : null; } catch (e) { K = null; if (o.onError) o.onError(e); }
+  const way = road(view, A, B, P0, plan.need, at0, rv0);
+  if (K) beam = beamMesh(gl, way, plan.need);
 
-  const crown = plan.tier === 'crit';   // 掷出 20：光晕画到骰子后面去，尘也不从它前面过，数字谁也盖不住
+  const crown = plan.tier === 'crit';   // 掷出 20：光晕画到骰子后面去，数字谁也盖不住
   /* ---------- 钟和状态 ---------- */
-  let base = t0, over = false, dead = false, skipped = false, bye = null, i = 0, sag = 0, shiver = 0, gold = false, lt = t0, tall = 1, tallTo = 1, sq = 0, sqv = 0, ln = 0, lnv = 0, shape = { n: 'idle', f: 10, lit: false, t: t0 }, was = '', lensWas = '', petWas = '', done; const promise = new Promise(r => { done = r; });
-  const gnd = groundOf(o.look, o.pal), marks = { tier: plan.tier, before: Math.round(plan.before), free: Math.round(plan.tFree), tail: Math.round(plan.tEnd), end: 0 }, U = { vp: new Float32Array(16), cam: [0, G.EYE, 0], S: [view.W, view.H], res: [1, 1], D: [0, 0], A, B, P, pn: [0, 1], psz: [1, 1], petBox: [0, 0, 1, 0], hL: 3, rb: 1.4, cB: C(skin.hers), cX: C(skin.miss), cU: C(skin.empty[pale > .6 ? 1 : 0]), pale: pale > .6 ? 1 : 0, cnt: plan.need, sz: way.size, pxk: 1 / view.f, ff: view.f, Rm: 34, org: o.org || [0, 0], gain, low: gnd.low.map(v => v / 255), lamp: gnd.lit.map(v => v / 255), pool: gnd.pool, dc: o.under ? o.under.c.map(v => v / 255) : [0, 0, 0], dca: o.under ? o.under.a : 0, dusk: gnd.dusk, own: pet && pet.gain ? 1 : 0, skyc: C(skin.sky || skin.g1), flr: skin.floor || 0, pc: (MASK.TINT[who] || MASK.TINT.peng).map(v => v / 255), pdir: [.7, -.6], vh: view.H };
-  const colA = C(skin.a), colF = C(skin.f), goldA = C(skin.gold[0]), goldF = C(skin.gold[1]), snow = C(skin.snow); let u = T.at(plan, 0), fade = 1;
+  let base = t0, over = false, dead = false, skipped = false, bye = null, i = 0, sag = 0, gold = false, lt = t0, tall = 1, tallTo = 1, sq = 0, sqv = 0, ln = 0, lnv = 0, shape = { n: 'idle', f: 10, lit: false, t: t0 }, was = '', lensWas = '', petWas = '', done; const promise = new Promise(r => { done = r; });
+  const gnd = groundOf(o.look, o.pal), marks = { tier: plan.tier, before: Math.round(plan.before), free: Math.round(plan.tFree), tail: Math.round(plan.tEnd), end: 0 }, U = { vp: new Float32Array(16), cam: [0, G.EYE, 0], S: [view.W, view.H], res: [1, 1], D: [0, 0], A, B, P, pn: [0, 1], psz: [1, 1], petBox: [0, 0, 1, 0], hL: 3, rb: 1.4, cB: C(skin.hers), cX: C(skin.miss), cU: C(skin.empty[pale > .6 ? 1 : 0]), pale: pale > .6 ? 1 : 0, cnt: plan.need, sz: 10, ff: view.f, Rm: 34, org: o.org || [0, 0], gain, low: gnd.low.map(v => v / 255), lamp: gnd.lit.map(v => v / 255), pool: gnd.pool, dc: o.under ? o.under.c.map(v => v / 255) : [0, 0, 0], dca: o.under ? o.under.a : 0, dusk: gnd.dusk, own: pet && pet.gain ? 1 : 0, skyc: C(skin.sky || skin.g1), flr: skin.floor || 0, pc: (MASK.TINT[who] || MASK.TINT.peng).map(v => v / 255), pdir: [.7, -.6], vh: view.H };
+  const colA = C(skin.a), colF = C(skin.f), colR = C(skin.r || skin.f), goldA = C(skin.gold[0]), goldF = C(skin.gold[1]); let u = T.at(plan, 0), fade = 1;
   /* 它在做什么。画出来的是哪一格问 pet.drawn()，问不到就照这份记的自己数；换动作是直接换。lit：这一下光换一边照 */
   const look = (what, a) => { const now = clock.now(), f = what === 'pose' ? a[1] : null, go = f == null && shape.f != null && shape.n === a[0] && CLIP[a[0]]; tallTo = TALL[a[0]] || 1; shape = { n: a[0], f, lit: !!(what === 'pose' && a[2] && a[2].lit), t: go ? now - (shape.f + .01) * 1000 / go.fps : now }; };
   /* 交接：宠物让给后面那一段，只叫一次 */
-  let handed = false; const hand = () => { if (handed || plan.tHand == null) return; handed = true; sag = shiver = 0; if (o.onHand) o.onHand(); };
-  const run = c => { if (handed && c.who !== 'die' && c.who !== 'feel' && c.who !== 'tone') return; if (c.who === 'feel') feel(c.what); else if (c.who === 'pet') { if (c.what === 'pose' || c.what === 'act') look(c.what, c.a); if (c.what === 'squash' && !quiet) sqv += c.a[0]; if (c.what === 'lean' && !quiet) lnv += c.a[0] * 2.4; call(pet, c.what, c.a); } else if (c.who === 'die') call(die, c.what, c.a); else if (c.who === 'rival') { if (c.what === 'off') call(rival, 'glow', ['off']); else call(rival, c.what, c.a); } else if (c.who === 'ring') { if (pet && pet.toGround) call(pet, 'ripple', [Object.assign({ v: 1 }, pet.toGround(-B[2], B[0]))]); } else if (c.who === 'sag') sag = c.what; else if (c.who === 'shiver') shiver = c.what; else if (c.who === 'tone') gold = true; };
-  const finish = () => { if (over) return; over = true; shiver = 0; base = clock.now() - plan.tEnd; marks.end = Math.round(clock.now() - t0); lensAt.end(); hand(); done(marks); };
+  let handed = false; const hand = () => { if (handed || plan.tHand == null) return; handed = true; sag = 0; if (o.onHand) o.onHand(); };
+  const run = c => { if (handed && c.who !== 'die' && c.who !== 'feel' && c.who !== 'tone') return; if (c.who === 'feel') feel(c.what); else if (c.who === 'pet') { if (c.what === 'pose' || c.what === 'act') look(c.what, c.a); if (c.what === 'squash' && !quiet) sqv += c.a[0]; if (c.what === 'lean' && !quiet) lnv += c.a[0] * 2.4; call(pet, c.what, c.a); } else if (c.who === 'die') call(die, c.what, c.a); else if (c.who === 'rival') { if (c.what === 'off') call(rival, 'glow', ['off']); else call(rival, c.what, c.a); } else if (c.who === 'ring') { if (pet && pet.toGround) call(pet, 'ripple', [Object.assign({ v: 1 }, pet.toGround(-B[2], B[0]))]); } else if (c.who === 'sag') sag = c.what; else if (c.who === 'tone') gold = true; };
+  const finish = () => { if (over) return; over = true; base = clock.now() - plan.tEnd; marks.end = Math.round(clock.now() - t0); lensAt.end(); hand(); done(marks); };
+  /* 那一圈从它那颗脚下走过：压灭的石头跟着被照亮一下 */
+  const lap = () => { const d = Math.hypot(B[0] - A[0], B[2] - A[2]), g = (r, a) => a * Math.exp(-(((d - r) / 6) ** 2)); return clamp(Math.max(g(u.r1, u.ra1), g(u.r2, u.ra2)), 0, 1); };
   /* 直接到终点：没做完的，该亮的灯、该响的那一下补上，宠物直接是最后那个样子 */
-  const skip = () => { if (over || dead) return; skipped = true; const L = plan.cues; for (; i < L.length; i++) if (L[i].keep) run(L[i]); shiver = 0; sag = plan.cues.reduce((v, c) => c.who === 'sag' ? c.what : v, 0); call(pet, plan.last[0], plan.last.slice(1)); look(plan.last[0], plan.last.slice(1)); tall = tallTo; finish(); update(0); };
+  const skip = () => { if (over || dead) return; skipped = true; const L = plan.cues; for (; i < L.length; i++) if (L[i].keep) run(L[i]); sag = plan.cues.reduce((v, c) => c.who === 'sag' ? c.what : v, 0); call(pet, plan.last[0], plan.last.slice(1)); look(plan.last[0], plan.last.slice(1)); tall = tallTo; finish(); update(0); };
 
   /* 纸本：天和城在底下那块画布上，城是实的，这一层只能压暗、盖不得。故事页那张纸（红格线就画在上面）由地面自己在城的后面垫一层天色挡住，来去和 U.solid 同一刻 */
   const solidOf = q => q.wane ? clamp(q.dim * 2.4 - .1, 0, 1) : 1; let covered = false;
@@ -114,14 +113,14 @@ function playWin(o) {
     if (skin.k === 1 && K) call(pet, 'far', [u.dim * fade]);
     /* 两颗骰子的光 */
     if (!bye) { call(die, 'heat', [clamp(u.heat, 0, 1)]); call(rival, 'heat', [clamp(u.hers, 0, 1) * .5]); }
-    call(rival, 'dark', [u.off * (bye && bye.keep ? 1 : fade)]);   // 压灭就是真的灭
+    call(rival, 'dark', [u.off * (1 - .4 * lap()) * (bye && bye.keep ? 1 : fade)]);   // 压灭就是真的灭
     const a = p3(die && die.pos); if (a) { A[0] = a[0]; A[1] = a[1]; A[2] = a[2]; }
     /* 宠物：被光推开一点；结尾输了走过来 */
     if (!bye && !handed && (u.slide || u.walk)) { if (u.walk && room) { const q = nudge(room * u.walk); B[0] = q[0]; B[2] = q[1]; call(rival, 'place', [{ x: q[0], d: -q[1] }]); }
       const k = u.walk ? u.walk * 3.4 * (.25 + 1.5 * room) : 0, s = u.slide - k; P[0] = P0[0] + away[0] * s + (right ? -1 : 1) * k * .3; P[2] = P0[2] + away[1] * s; if (rv0) P[2] = Math.min(P[2], B[2] - .4);   // 它不许站到自己那颗前面
       const key = P[0].toFixed(3) + P[2].toFixed(3); if (key !== petWas) { petWas = key; call(pet, 'place', [{ x: P[0], d: -P[2] }]); } }
     if (dt > 0) { tall += (tallTo - tall) * (1 - Math.exp(-dt * 22)); for (let j = Math.ceil(dt / .016), h = dt / j; j > 0; j--) { sqv += (-sq * 210 - sqv * 11) * h; sq += sqv * h; lnv += (-ln * 150 - lnv * 8) * h; ln += lnv * h; } }
-    if (dt > 0 && !bye) { if (sag) { sqv += sag * 210 * dt; call(pet, 'squash', [sag * 210 * dt]); } if (shiver) { lnv += Math.sin(t / 21) * shiver * dt; call(pet, 'lean', [Math.sin(t / 21) * shiver * dt / 2.4]); } }
+    if (dt > 0 && !bye) { if (sag) { sqv += sag * 210 * dt; call(pet, 'squash', [sag * 210 * dt]); } }
     /* 镜头 */
     const c = over ? lensAt.st : lensAt.to(t), cz = 1 + (Math.max(1, c.z) - 1) * (bye ? fade : 1), z = Math.round(cz * 1e4) / 1e4, who = c.who === 'die' || !rv0 ? at0 : { x: (at0.x + rv0.x) / 2, y: at0.y * .45 + rv0.y * .55 }, up = clamp(c.k * view.H / 2, -(z - 1) * who.y, (z - 1) * (view.H - who.y)), L = { z, x: who.x, y: who.y, up: Math.round(up * 100) / 100 || 0 };   // 挪到哪都不露出边
     if (z > 1) L.x = Math.round(aim(view.W, who.x, z, die.at()) * 10) / 10;
@@ -136,7 +135,7 @@ function playWin(o) {
   /* 它身上哪儿比原图还亮、亮几成：这块画布在它上面，只能盖不能乘，所以交给画它的那一层自己叠。式子和 shaders.js 的 petLit 一样，取三个颜色里最小的那份 */
   function gainOf() {
     const on = u.on * fade, hers = u.petHers * fade, b = call(pet, 'box'); if (!pet.gain || !b || !(on > .01 || hers > .01)) return null; const cA = gold ? goldA : colA, cB = U.cB, dim = u.dim * fade, [px, py] = toward(call(die, 'at') || at0, b), ring = on < hers;
-    const at = []; for (let j = 0; j <= 8; j++) { const g = ring ? 0 : clamp(.55 + (j / 8 * 1.5 - .75) * .9, 0, 1.25) * on, h = ring ? clamp(1.1 - j / 8 * 1.1, 0, 1) * hers : 0, k = Math.min(...[0, 1, 2].map(i => cA[i] * g + cB[i] * h)); at.push(Math.round(clamp(.5 * k - dim * (1 - clamp(g + h, 0, 1)), 0, 1) * 50) / 50); }
+    const at = []; for (let j = 0; j <= 8; j++) { const g = ring ? 0 : clamp(.55 + (j / 8 * 1.5 - .75) * .9, 0, 1.25) * on, h = ring ? clamp(1.1 - j / 8 * 1.1, 0, 1) * hers : 0, k = Math.min(...[0, 1, 2].map(i => cA[i] * g + cB[i] * h)); at.push(Math.round(clamp(.5 * k - Math.min(DUSK, dim * (1 - clamp(g + h, 0, 1))), 0, 1) * 50) / 50); }
     if (!at.some(a => a > 0)) return null; const R = v => Math.round(v * 50) / 50, X = px * .6875, Y = py * .6496, l = .75 / (X * X + Y * Y), q = ring ? { x: R(px * .611), y: .01, r: 1.1 } : { x: R(-X * l), y: R(.655 - Y * l), x1: R(X * l), y1: R(.655 + Y * l) }; q.at = at; q.key = [q.x, q.y, q.x1, q.y1, at].join(); return q;
   }
   /* 两颗骰子各是一盏灯，照到它毛上：颜色和多亮直接读那颗骰子，灯走到哪亮就跟到哪。照网页 die.js 的 dye() */
@@ -151,33 +150,30 @@ function playWin(o) {
     const v = view, w = gl.drawingBufferWidth || v.W, hh = gl.drawingBufferHeight || v.H, p = call(die, 'at') || at0, q = call(rival, 'at'), b = call(pet, 'box'); G.matrix(v, U.vp); U.cam[0] = v.dx || 0; U.cam[2] = -(v.dz || 0); U.S[0] = v.W; U.S[1] = v.H; U.vh = v.H; U.res[0] = v.W / w; U.res[1] = v.H / hh; U.hzn = 1 - 2 * v.hz / v.H; U.dpr = w / v.W; U.f = v.f; U.px = v.f * U.dpr;
     U.D[0] = p.x / v.W * 2 - 1; U.D[1] = 1 - p.y / v.H * 2; U.r = p.r * .795; U.cr = crown ? 1 : 0; U.da = [p.x, p.y, p.r, crown ? 0 : dep(A[2])]; U.db = q ? [q.x, q.y, q.r, dep(B[2])] : [0, 0, 0, 1e6];
     if (b && b.h) { const D = Math.max(1, dep(P[2])); U.petBox = [b.x, b.bottom, Math.max(b.w, b.h * 1.02), has ? b.h : b.h * tall * clamp(1 + sq, .6, 1.4)]; { const s = call(pet, 'drawn'), q = s || { name: shape.n, frame: shape.f == null ? frameAt(shape.n, clock.now() - shape.t, quiet) : shape.f, squash: sq, lean: ln }, k = Array.isArray(q.squash) ? q.squash : [1 - clamp(q.squash || 0, -.4, .35) * .7, 1 + clamp(q.squash || 0, -.4, .35)], t = s && !s.prev && K && live(gl, K, s, o.canvas2d), at = c => { const i = cellOf(c.name, c.frame); return [(i & 7) / 8, (i >> 3) / 4, has ? .5 : 0, c.flip ? -1 : 1]; }, m = q.prev ? clamp(q.mix, 0, 1) : 1;   // 正在叠化的时候一张画不下两个动作，用缩好的那几格
-      U.mask = t || K && K.M.mask.t; U.cell = t ? [0, 0, 1, q.flip ? -1 : 1] : at(q); U.cel2 = q.prev ? at(q.prev) : U.cell; U.fade = [Math.min(1, m * 1.4), q.prev ? 1 - m * m : 0]; if (t) U.petBox[3] = b.h; U.bend = [k[0], k[1], q.lean || 0, q.tall ? b.h / q.tall : .98]; } U.wpp = D / v.f; { const a = lampOf(die, A, 4.5 * soak), e = lampOf(rival, B, 2.4 * soak); U.k1 = a[0] * fade; U.k2 = e[0] * fade; U.c1 = a[1]; U.c2 = e[1]; U.p1 = [A[0] - P[0], A[1], A[2] - P[2]]; U.p2 = [B[0] - P[0], B[1], B[2] - P[2]]; U.amb = (pale > .5 ? .06 : .26) * Math.min(1, u.dim * 1.5) * fade; } U.psz = [U.petBox[2] * D / v.f, U.petBox[3] * D / v.f]; const nx = U.cam[0] - P[0], nz = U.cam[2] - P[2], l = Math.hypot(nx, nz) || 1; U.pn = [nx / l, nz / l]; }
-    U.cA = gold ? goldA : colA; U.cF = gold ? goldF : colF; U.onp = u.on * fade; U.petHers = u.petHers * fade; U.solid = Math.min(solidOf(u), quiet ? 1 : clamp((clock.now() - base) / 143, 0, 1)) * fade;   /* 放开以后跟着暗场一起退，后面的雨夜、星空、纸才回得来 */ U.pdir = toward(p, b); U.sec = (clock.now() - base) / 1000; ['dim', 'ka', 'kb', 'lit', 'glo', 'au', 'core', 'veil', 'op', 'amp'].forEach(k => { U[k] = u[k] * fade; }); ['t', 'R', 'aR', 'aP', 'full', 'rim', 'beams', 'spin', 'head', 'tot', 'ember', 'bright', 'bk'].forEach(k => { U[k] = u[k]; });
+      U.mask = t || K && K.M.mask.t; U.cell = t ? [0, 0, 1, q.flip ? -1 : 1] : at(q); U.cel2 = q.prev ? at(q.prev) : U.cell; U.fade = [Math.min(1, m * 1.4), q.prev ? 1 - m * m : 0]; if (t) U.petBox[3] = b.h; U.bend = [k[0], k[1], q.lean || 0, q.tall ? b.h / q.tall : .98]; } U.wpp = D / v.f; { const a = lampOf(die, A, 4.5 * soak), e = lampOf(rival, B, 2.4 * soak); U.k1 = a[0] * fade; U.k2 = e[0] * fade; U.c1 = a[1]; U.c2 = e[1]; U.p1 = [A[0] - P[0], A[1], A[2] - P[2]]; U.p2 = [B[0] - P[0], B[1], B[2] - P[2]]; U.amb = (pale > .5 ? .04 : .12) * Math.min(1, u.dim * 1.5) * fade; } U.psz = [U.petBox[2] * D / v.f, U.petBox[3] * D / v.f]; const nx = U.cam[0] - P[0], nz = U.cam[2] - P[2], l = Math.hypot(nx, nz) || 1; U.pn = [nx / l, nz / l]; }
+    U.ring = [u.r1, u.ra1 * fade, u.r2, u.ra2 * fade]; U.cR = gold || crown ? goldF : colR; U.cA = gold ? goldA : colA; U.cF = gold ? goldF : colF; U.sA = crown ? goldA : U.cA; U.sF = crown ? goldF : U.cF;   /* 掷出 20：这条光也是金的 */ U.onp = u.on * fade; U.petHers = u.petHers * fade; U.solid = Math.min(solidOf(u), quiet ? 1 : clamp((clock.now() - base) / 143, 0, 1)) * fade;   /* 放开以后跟着暗场一起退，后面的雨夜、星空、纸才回得来 */ U.pdir = toward(p, b); U.sec = (clock.now() - base) / 1000; ['dim', 'ka', 'kb', 'lit', 'au', 'core', 'veil', 'op', 'after'].forEach(k => { U[k] = u[k] * fade; }); ['t', 'R', 'aR', 'aP', 'full', 'rim', 'head', 'tot', 'ember', 'bright', 'bk'].forEach(k => { U[k] = u[k]; });
   }
-  const show = (name, m, opt, extra) => { const q = extra ? Object.assign({}, U, extra) : U; G.draw(gl, K.P[name], m, q, opt); };
+  const show = (name, m, opt) => G.draw(gl, K.P[name], m, U, opt);
   const layers = []; const layer = (z, draw, step) => { const l = { z, step: step || (() => {}), draw: () => { if (K && !dead) draw(); }, free() {} }; layers.push(l); scene.add(l); };
-  /* 先后和原型一样。骰子那一层的 z 是 0 左右：光、格子在它下面，尘和光晕在它上面 */
+  /* 先后和原型一样。骰子那一层的 z 是 0 左右：光在它下面，光晕在它上面 */
   layer(-11, () => { uniforms(); if (U.solid > .004) show('sky', K.M.quad); }, () => { const now = clock.now(), dt = clamp((now - lt) / 1000, 0, .05); lt = now; if (!dead) update(dt); });
   layer(-3, () => { if (U.dim > .004 || U.ka > .004 || U.kb > .004 || U.lit > .004) show('ground', K.M.quad); });
-  layer(-1, () => { if (U.op > .004) show('step', cells); });
-  layer(-.5, () => { if (!(U.glo > .01)) return; if (skin.k === 1) show('fan', K.M.quad, null, { edge: 1 }); show('fan', K.M.quad, { add: true }, { edge: 0 }); });   // 纸片先压一圈影子，再把亮的加上去
+  layer(-1, () => { if (U.op > .004) show('step', beam); });
   layer(-.4, () => {   // 只画它那一块，别的地方不费劲
     if (!(U.petBox[3] > 1 && (U.dim > .004 || U.onp > .004 || U.k1 > .01 || U.k2 > .01))) return; const b = U.petBox, r = b[3] * 1.1, kx = 1 / U.res[0], ky = 1 / U.res[1];
     gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor((b[0] - r) * kx), Math.floor((view.H - b[1] - b[3] * .45) * ky), Math.ceil(r * 2 * kx), Math.ceil(b[3] * 2.2 * ky)); show('pet', K.M.quad); gl.disable(gl.SCISSOR_TEST);
   });
-  if (puffs) layer(11, () => { if (!skipped) show('puff', puffs, { points: true }); });
-  if (K && K.M.dust && !quiet) layer(21, () => { if (u.dust >= 0 && U.amp > .004) show('dust', K.M.dust, { add: true, points: true }, { t: u.dust, cF: skin.k === 2 && !gold ? snow : U.cF }); });
   layer(crown ? -.35 : 41, () => { if (U.core > .004 || U.veil > .004) show('air', K.M.quad, { add: true }); });
 
   function free() {
-    if (dead) return; cover(false, 0); if (skin.k === 1) call(pet, 'far', [0]); if (!over) { over = true; marks.end = Math.round(clock.now() - t0); done(marks); } dead = true; layers.forEach(l => scene.remove(l)); layers.length = 0; if (cells) cells.free(); if (puffs) puffs.free(); if (K) K.drop(); K = cells = puffs = null;
+    if (dead) return; cover(false, 0); if (skin.k === 1) call(pet, 'far', [0]); if (!over) { over = true; marks.end = Math.round(clock.now() - t0); done(marks); } dead = true; layers.forEach(l => scene.remove(l)); layers.length = 0; if (beam) beam.free(); if (K) K.drop(); K = beam = null;
     call(pet, 'shade', [{ dark: 0, rim: 0, color: skin.hers }]); if (!bye || !bye.keep) call(rival, 'dark', [0]); if (o.lens && lensWas !== '1/0') o.lens({ z: 1, x: view.W / 2, y: view.H / 2, up: 0 }); if (LIVE.get(scene) === me) LIVE.delete(scene); if (bye) bye.done();
   }
   /* 收场：300 毫秒里把暗的、亮的都收掉，然后撒手。宠物、骰子、镜头都还给叫它的人。再掷一次之前叫它 */
   /* keep：它那颗别再亮回来（整屏正在淡掉，不会再掷了） */
-  function leave(ms, keep) { if (dead) return Promise.resolve(); if (bye) return bye.promise; if (!over && !handed) skip(); sag = shiver = 0; if (!over) call(die, 'heat', [clamp(T.at(plan, plan.tEnd).heat, 0, 1)]); const b = { t: clock.now(), ms: quiet ? 1 : ms || 300, keep: !!keep }; b.promise = new Promise(r => { b.done = r; }); bye = b; cover(false, b.ms); return b.promise; }
+  function leave(ms, keep) { if (dead) return Promise.resolve(); if (bye) return bye.promise; if (!over && !handed) skip(); sag = 0; if (!over) call(die, 'heat', [clamp(T.at(plan, plan.tEnd).heat, 0, 1)]); const b = { t: clock.now(), ms: quiet ? 1 : ms || 300, keep: !!keep }; b.promise = new Promise(r => { b.done = r; }); bye = b; cover(false, b.ms); return b.promise; }
   /* 玩家点了一下：压灭、放开那一口气之前不理，之后点了就往下走 */
   const tap = () => { if (over || dead || clock.now() - t0 < (quiet ? 0 : plan.tFree + 320)) return false; skip(); return true; };
   const me = { promise, skip, free, tap, leave, marks, get over() { return over; }, get state() { return u; } }; LIVE.set(scene, me); update(0); return me;
 }
-module.exports = { playWin, prepareWin, road, plan: T.plan };
+module.exports = { playWin, prepareWin, road, beamMesh, plan: T.plan };
