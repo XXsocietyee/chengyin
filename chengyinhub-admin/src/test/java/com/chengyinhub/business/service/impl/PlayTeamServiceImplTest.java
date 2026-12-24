@@ -236,6 +236,16 @@ class PlayTeamServiceImplTest {
         assertEquals("钟楼广场", session.getPlaceName());
         Map<String, Object> json = new com.fasterxml.jackson.databind.ObjectMapper().convertValue(session, Map.class);
         assertEquals(SESSION_KEYS, json.keySet());
+        // 完整地址、坐标、价格不进 session 的序列化结果
+        String wire;
+        try {
+            wire = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(session);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new AssertionError(e);
+        }
+        for (String leaked : Arrays.asList("不应下发的完整地址", "108.94", "34.26", "address\"", "longitude", "latitude", "minAmout", "price")) {
+            assertTrue(!wire.contains(leaked), "session 不得带出 " + leaked);
+        }
     }
 
     @Test
