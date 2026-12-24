@@ -18,23 +18,22 @@ module.exports = Behavior({
     heard(id, res) { if (this.k) this.talker().heard(id, res); },
     /* 不要了：退出、藏页面、开始玩、又点了别的 */
     chatDrop() { if (!this.tk || !this.tk.busy) return; this.tk.drop(); this.talk++; this.tell('hush'); },
-    chatOpen() {
+    openChat() {
       if (!this.k || this.data.typing || this.gs || !(this.data.data || {}).chat) return; this.wake(); this.fireFeel('press'); this.lift0(); this.job++; this.playing = 0; this.out = 1; this.setData({ typing: true, typed: '', full: false, lift: this.chatRest() }); this.kb = 0;
     },
     chatRest() { const w = wx.getWindowInfo ? wx.getWindowInfo() : {}; return SPOT[this.data.face === 'arrive' ? 'arrive' : this.data.fin ? 'fin' : 'road'] + (w.safeArea ? Math.max(0, Math.round(this.h - w.safeArea.bottom)) : 0); },
     /* 收起，开着的才回 true。返回键先问这里 */
-    chatFold() { if (!this.data.typing) return false; this.kb = 0; this.setData({ typing: false, typed: '', full: false, lift: 0, sink: 0 }); if (this.k) this.last = this.k.now(); return true; },
-    chatInput(e) { const t = e.detail.value; this.setData({ typed: t, full: fits(clean(t)) }); },
-    chatSend() {
+    foldChat() { if (!this.data.typing) return false; this.kb = 0; this.setData({ typing: false, typed: '', full: false, lift: 0, sink: 0 }); if (this.k) this.last = this.k.now(); return true; },
+    typeChat(e) { const t = e.detail.value; this.setData({ typed: t, full: fits(clean(t)) }); },
+    sendChat() {
       if (!this.k || !this.data.typing) return; const l = this.leg(), now = this.k.now();
-      if (!this.talker().ask({ text: this.data.typed, pet: this.petId(), stop: l && l.stop || 0 })) return; this.askAt = now; this.wake(); this.fireFeel('press'); this.chatFold();
+      if (!this.talker().ask({ text: this.data.typed, pet: this.petId(), stop: l && l.stop || 0 })) return; this.askAt = now; this.wake(); this.fireFeel('press'); this.foldChat();
     },
     /* 键盘：只抬输入框；它自己走到看得见的地方 */
-    chatKeys(e) {
-      if (!this.k || !this.data.typing) return; const h = Math.max(0, Math.round(e.detail.height || 0)), was = this.kb, k = this.k; this.kb = h; if (!h) { if (was) k.after(KEYS, () => { if (this.k === k && !this.kb) this.chatFold(); }); return; }
+    liftChat(e) {
+      if (!this.k || !this.data.typing) return; const h = Math.max(0, Math.round(e.detail.height || 0)), was = this.kb, k = this.k; this.kb = h; if (!h) { if (was) k.after(KEYS, () => { if (this.k === k && !this.kb) this.foldChat(); }); return; }
       const p = stand(space.view(this.data.mode, this.w, this.h), this.data.top + 44, this.h - h - GAP - BAR);
       this.setData({ lift: Math.max(this.chatRest(), h + GAP), sink: p.sink }); this.job++; this.playing = 0; this.tell('to', { x: this.data.face === 'arrive' ? -.6 : 0 /* 到站：别站到东西后面去 */, near: p.near }, { land: 1, max: 60, tol: .7 });
-    },
-    noop() {}
+    }
   }
 });

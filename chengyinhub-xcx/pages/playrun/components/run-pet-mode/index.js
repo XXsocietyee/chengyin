@@ -394,6 +394,13 @@ Component({
     leave() { const q = this.gs && this.gs.prop; if (q) this.pr = q.on ? { d: q.d, x: q.x, k: q.z * q.g / T.of(this.leg()).k } : this.gs.id !== 'light' && this.pr0 ? Object.assign({}, this.pr0) : null; /* 玩的时候没露面的，从原来站的地方走过来 */ if (this.pr) this.pr.back = 1; this.gs = null; this.g = null; this.seal = null; this.mv = M.create(); this.dieOff(); if (!this.keep) this.sp.free(); this.sig = this.cap = ''; this.tell('raise', 0); this.up0 = null; this.setData({ face: 'none' }); this.bare(); },
     bare() { this.setData({ things: [], hint: null, cueOn: false, prog: null, bar: null, btn: null, log: [], dots: false, options: [], finder: false, end: null, gift: null, tail: false }); },
     /* 返回键：页面先调它。开着就先回故事，返回 true */
+    /* 说点别的：按钮都在这里接，做事的在 chat.js */
+    chatOpen() { this.openChat(); },
+    chatFold() { return this.foldChat(); },
+    chatInput(e) { this.typeChat(e); },
+    chatSend() { this.sendChat(); },
+    chatKeys(e) { this.liftChat(e); },
+    noop() {},
     back() { if (!this.k) return false; if (this.chatFold()) return true; this.close(); return true; },
     quit() { if (!this.k || !this.gs && this.data.face !== 'end') return; this.fireFeel('press'); this.job++; this.playing = 0; this.busyTill = 0; this.seal = this.keep = null; this.leave(); this.tell('act', 'idle'); this.road(); },
     over(r) {
