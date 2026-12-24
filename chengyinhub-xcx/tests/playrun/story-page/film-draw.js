@@ -125,7 +125,7 @@ function browser() {
   const box = (el, by) => { if (el) el = document.createTreeWalker(el, 4).nextNode(); const root = el; el = el && el.parentElement; const a = alpha(el); if (a < (by || 0.02)) return null; const r = document.createRange(); r.selectNodeContents(root); const b = r.getBoundingClientRect(); return b.width ? [b.left, b.top, b.height, a].map((v) => +v.toFixed(2)) : null }
   const seam = () => {
     const gate = $('.cf--gate'), veil = $('.ch-cin__veil'), sky = $('.wfx') || $('.look-city') || $('.pw-bg'), g = alpha(gate), map = $('.op')
-    return [box($('.chh__t')), box($('.ch-cin__keep')), box($('.cf__line')), box($('.cf__ct')), +(gate ? g : 0).toFixed(2), sky ? +(alpha(sky) * (1 - (veil ? alpha(veil) : 0))).toFixed(2) : -1, map ? +alpha(map).toFixed(2) : 0, +alpha($('.op2__go')).toFixed(2), [...document.querySelectorAll('.nxd, .dice-stage .rp, .s-pages-playrun-components-run-pet-index > *')].some((e) => shown(e)) ? 1 : 0]
+    return [box($('.chh__t')), box($('.ch-cin__keep')), box($('.cf__ctl')), box($('.cf__ct')), +(gate ? g : 0).toFixed(2), sky ? +(alpha(sky) * (1 - (veil ? alpha(veil) : 0))).toFixed(2) : -1, map ? +alpha(map).toFixed(2) : 0, +alpha($('.op2__go')).toFixed(2), [...document.querySelectorAll('.nxd, .dice-stage .rp, .s-pages-playrun-components-run-pet-index > *')].some((e) => shown(e)) ? 1 : 0]
   }
   // 门上的画布：同一份绘制代码在 node 里跑，一笔一笔送过来照着画
   const held = {}, real = (v) => (v && v.$ ? held[v.$] : v)

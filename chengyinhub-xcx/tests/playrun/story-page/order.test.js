@@ -106,7 +106,7 @@ test('第一章：章名和第一段一出来就在最后的位置，一格不�
   const w = await cover(t), p = w.page; assert.equal(p.data.chapterGate.first, true); p.continueChapterGate()
   await w.until(() => w.enter.some((e) => e[0] === 'go'), '后面的淡入'); const on = w.enter.filter((e) => e[0])
   assert.ok(on.length >= 4); assert.deepEqual(on.filter((e) => e[1] !== 0 || e[2] !== true), [], '先挪到屏幕中间再升上去了')
-  const css = src('pages/play/index.wxss'), at = css.indexOf('.chfull.ch-lead .ch-li'); assert.ok(at > css.lastIndexOf('.chfull.ch-cin--go .chh'), '要排在 ch-cin 那几条后面才压得住')
+  const css = src('pages/play/index.wxss'), at = css.indexOf('.chfull.ch-cin.ch-lead .ch-li'); assert.ok(at > css.lastIndexOf('.chfull.ch-cin--go .chh'), '要排在 ch-cin 那几条后面才压得住')
   assert.match(css.slice(at), /^[^}]*\.chh, [^}]*\.ch-cin__keep, [^}]*\.ch-cin__hide, [^}]*\.ch-route, [^}]*\{ transform: none; \}/)
   assert.equal(p.data.order, 'read'); assert.equal(p._orderEnter(), false, '后面的章照旧')
 })
@@ -127,7 +127,7 @@ test('封面上的章名走到故事页那一行：从封面的位置起步，�
   await ms(1500); g.c.onTap(); await ms(1600); const [a, b] = g.all('line'); assert.ok(a && b, '没有走，两层淡出淡进')
   assert.match(a[2], /left:30px;top:141px;width:330px;.*translate\(88px,549px\) scale\(1\.13/); assert.match(b[2], /translate\(0px,0px\) scale\(1\)$/)
   assert.ok(g.get('done')[1] - b[1] >= 780, '没走到就换了'); assert.ok(g.get('out')[1] >= a[1] - 5, '章名还没换上去，封面先淡了')
-  const css = src('pages/playkit/components/chapter-flip/index.wxss'); assert.match(css, /\.cf__line\.is-go \{ transition: transform calc\(\.8s\*var\(--ms,1\)\)[^,}]*\([^)]*\); \}/); assert.match(css, /\.cf\.is-line \.cf__ct, [^{]*\{ visibility: hidden; \}/, '封面上那行没藏，会重影')
+  const css = src('pages/playkit/components/chapter-flip/index.wxss'); assert.match(css, /\.cf__ctl\.is-go \{ transition: transform calc\(\.8s\*var\(--ms,1\)\) var\(--cy-ease-standard, ease\); \}/); assert.match(css, /\.cf\.is-line \.cf__ct, [^{]*\{ visibility: hidden; \}/, '封面上那行没藏，会重影')
   const still = await door2(t, { reducedMotion: true }); await ms(1300); still.c.onTap(); await ms(200); assert.equal(still.all('line').length, 0); assert.ok(still.get('done'), '减弱动态直接到位')
 })
 test('第一章的封面自己往下走：字出齐停 1.6 秒；点一下提前；没盖满以前点了也等盖满；别的章不走', async (t) => {
@@ -163,12 +163,12 @@ test('地图真挂上：第一帧相机就在位，4 秒内能按', async (t) =>
   c.up(); await ms(3600); assert.ok(on && on + 900 <= 4100, '路线卡出来得太晚：' + on)
 })
 test('封面淡掉、字先出来的时候天气不断，只压暗；屏底那条先藏着', () => {
-  const css = src('pages/play/index.wxss'), veil = /\.chfull\.ch-lead \.ch-cin__veil \{ opacity: ([\d.]+); \}/.exec(css); assert.ok(veil && +veil[1] <= 0.7, '整块盖死了'); assert.ok(css.indexOf(veil[0]) > css.indexOf('.chfull.ch-cin--go .ch-cin__veil'))
-  assert.match(css, /\.chfull\.ch-lead \.nxd \{ opacity: 0; \}/); assert.match(src('pages/play/index.js'), /this\.data\.order !== 'gate'\) this\._playBoot\(\)/, '开机那块黑场盖住天气')
+  const css = src('pages/play/index.wxss'), veil = /\.chfull\.ch-cin\.ch-lead \.ch-cin__veil \{ opacity: ([\d.]+); \}/.exec(css); assert.ok(veil && +veil[1] <= 0.7, '整块盖死了'); assert.ok(css.indexOf(veil[0]) > css.indexOf('.chfull.ch-cin--go .ch-cin__veil'))
+  assert.match(css, /\.chfull\.ch-cin\.ch-lead \.nxd \{ opacity: 0; \}/); assert.match(src('pages/play/index.js'), /this\.data\.order !== 'gate'\) this\._playBoot\(\)/, '开机那块黑场盖住天气')
 })
 test('点了「出发」骰子还没来：出发页的背景慢慢推近；减弱动态不动', async (t) => {
   const w = await door({ slow: 3000 }); t.after(() => w.close()); const p = w.page; p.setData({ reducedMotion: false }); fly(w); await ms(400); assert.equal(p.data.storyIntro.drift, 'go'); assert.equal(p.data.storyIntro.out, false)
   await w.until(() => w.scene === 'open', '开局', 9000); await w.until(() => !p.data.storyIntro.show, '出发页撤掉')
   const r = await door({ slow: 3000 }); t.after(() => r.close()); r.page.setData({ reducedMotion: true }); fly(r); await ms(400); assert.ok(!r.page.data.storyIntro.drift)
-  assert.match(src('pages/play/index.wxss'), /\.st-intro__drift\.is-go \{ transform: scale\([\d.]+\); transition: transform \d+s linear; \}/)
+  assert.match(src('pages/play/index.wxss'), /\.brief-drift\.is-go \{ transform: scale\([\d.]+\); transition: transform \d+s linear; \}/)
 })

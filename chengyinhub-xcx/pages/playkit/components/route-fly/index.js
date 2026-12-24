@@ -78,8 +78,8 @@ Component({
   },
   lifetimes: {
     attached() {
-      this._born = Date.now(); this._quick = !!(this.data.card || {}).quick;   // 第一章前这一遍:从出现就算时间,没有黑幕和云
       if (this.renderer === 'skyline') this.setData({ sky: true });   // 减动效路径也要有(.op--sky)
+      this._born = Date.now(); this._quick = !!(this.data.card || {}).quick;   // 第一章前这一遍:从出现就算时间,没有黑幕和云
       if (FS.ok(this)) this.setData({ wk: true });   // worklet 驱动时不挂 .m3--sky 的 150ms transition 补间
       // 开场视频:有片子就先播片子,动画不起跑;片子不行再退回动画(_vFail)
       const v = arrify(this.data.video);
