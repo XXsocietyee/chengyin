@@ -45,7 +45,7 @@ test('剧情选择：留下写过的那一句，整宽，不是小记号；成�
   assert.equal(r.laid.kind, 'said', '读回复时故事底下还没摆成写过的那一句'); assert.deepEqual(r.laid.said.map((s) => [s.text, s.fs, s.after]), [['应一声', 27.5, ['天亮了。']]], '结局的正文没跟着，等服务器来了才补会顶一下')
   assert.equal(r.echo.kind, 'said'); assert.deepEqual(r.echo.said, r.laid.said, '落地以后又变了')
   assert.ok(Math.abs(r.img.w - r.win.windowWidth) < 0.1, '整宽，不缩'); assert.deepEqual(r.img.crop, AT.story.crop)
-  const x = r.img.x + 44 * r.img.k, y = r.img.y + (r.img.crop.y + 12) * r.img.k        // 图里那句的字从 44 起，那一条上面空 12
+  const x = r.img.x + 76 * r.img.k, y = r.img.y + (r.img.crop.y + 12) * r.img.k        // 图里那句的字从 76 起（起笔离屏边 76），那一条上面空 12
   assert.ok(Math.abs(x - 30) <= 1 && Math.abs(y - (r.top + 30)) <= 1, '差 ' + (x - 30) + '、' + (y - r.top - 30)); assert.ok(Math.abs(r.top - r.stop) <= 1); assert.equal(r.moved, 0)
   assert.equal(r.paras().filter((s) => /走出门|天亮了/.test(s || '')).length, 0, '结局的话在那一句下面已经有了，又铺了一遍')
 })
