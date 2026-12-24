@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
 const G = require('../story-gate/kit.js'), S = require('../story-page/screens.js'), H = require('../../helpers/route-playthrough-page.js'), { old, watch, walkAll } = require('./kit.js'), { sleep, X } = G
 const make = H.makePage; let seen = []; H.makePage = function () { const p = make.apply(this, arguments); seen.push(watch(p)); return p }
-const KNOWN = ['加载中', '掉落卡', '老彩片', '空位自带卡']   // 还没定的，写在 docs/delivery/dice-run/old-look.md
+const KNOWN = ['加载中', '掉落卡', '空位自带卡']   // 还没定的，写在 docs/delivery/dice-run/old-look.md
 const bad = () => seen.flat().filter((r) => r[3].split('、').some((k) => k && !KNOWN.includes(k))).map((r) => r.join(' '))
 const run = async (t, o) => { seen = []; return G.start(t, o) }
 const gift = (w, dice) => { const p = w.page, was = p.onComplete, said = w.said = []; p.diegetic = (m) => said.push(m); [p.data.nodes, p._routeNodeCatalog].forEach((l) => l.forEach((n) => { n.medalName = '头奖'; n.couponId = 5 })); p.onComplete = function (id, d) { return was.call(this, id, Object.assign({}, d, { newBadges: [{ code: 'A', name: '第一步' }], medalRank: 1 })) } }
@@ -43,4 +43,9 @@ function vars(file, root, leaf) {
 test('结局的「完成」：和「开始任务」那颗主按钮同一套；没开掷骰的不动', () => {
   const F = 'pages/play/play-stage.wxss'
   for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const p of ['default', 'white']) { const root = ['look-dice', 'look--' + l, 'look-palette--' + p], want = vars(F, root, 'lk-go'); assert.ok(want['--cy-comp-btn-primary-bg']); assert.deepEqual(vars(F, root, 'chfull__done'), want, l + ' ' + p); assert.deepEqual(vars(F, root.slice(1), 'chfull__done'), {}) }
+})
+test('到站不落彩片；没开掷骰的照旧', async (t) => {
+  const w = await run(t, {}); gift(w); w.page.goStop(9001); await w.until(w.can, '题'); await w.give('choice', true); await w.go(); await w.until(() => w.count() === 1, '1/8'); await sleep(100)
+  assert.ok(!seen.flat().some((r) => r[3].includes('老彩片')), '落了彩片'); assert.equal(w.page.data.celebrationEvent, '')
+  const p = H.makePage(H.loadPageConfig(), { topicId: 9 }); p._triggerCelebration('task-complete'); assert.match(p.data.celebrationEvent, /^task-complete:/)
 })
