@@ -151,7 +151,10 @@ function methods() {
       try {
         const sys = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
         const W = sys.windowWidth || 390; const H = sys.windowHeight || 844;
-        const cv = wx.createOffscreenCanvas({ type: '2d', width: W, height: H }); const ctx = cv.getContext('2d');
+        // 开了掷骰的星尘默认配色照屏幕像素烘(微信画布一边最多 1365),别的照旧 1 倍
+        const fine = !!(this.data.dice || {}).on && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || 'DEFAULT').toUpperCase() === 'DEFAULT';
+        const s = fine ? Math.max(1, Math.min(sys.pixelRatio || 1, 1365 / W, 1365 / H)) : 1; const q = fine ? 0.98 : 0.86;
+        const cv = wx.createOffscreenCanvas({ type: '2d', width: fine ? Math.round(W * s) : W, height: fine ? Math.round(H * s) : H }); const ctx = cv.getContext('2d'); if (fine) ctx.scale(s, s);
         // proto/home-1208:原型 weather.js 的天不画主题照片(wxBase 只有天色渐变 + 云),这里不再传 img —— 之前半透明封面把雪天的蓝灰压成了深灰(r2 yeye-intro 84%)
         const pw = protoWorld.create(look, W, H, { canvas: cv });
         const bake = () => {
@@ -172,11 +175,11 @@ function methods() {
         // r17-L07(c5 P1-2):导成临时文件,data 里只放几十字节的路径;原来 toDataURL 把 100–300KB 的 base64 JPEG 过桥、逻辑层与渲染层各存一份。
         // 官方 wx.canvasToTempFilePath(developers.weixin.qq.com/miniprogram/dev/api/canvas/wx.canvasToTempFilePath.html)。
         // 不支持 / 失败(离屏画布导出在个别基础库上不可用)时退回原来的 dataURL。临时文件由微信在小程序退出后清理,不另删。
-        const viaDataUrl = () => { let url = ''; try { url = cv.toDataURL('image/jpeg', 0.86); } catch (e) { url = ''; } put(url); finish(); };
+        const viaDataUrl = () => { let url = ''; try { url = cv.toDataURL('image/jpeg', q); } catch (e) { url = ''; } put(url); finish(); };
         setTimeout(() => {   // storyIntro 还没落
           if (!bake()) { finish(); return; }
           if (typeof wx.canvasToTempFilePath !== 'function') { viaDataUrl(); return; }
-          wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.86,
+          wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: q,
             success: (res) => { if (res && res.tempFilePath) { put(res.tempFilePath); finish(); } else viaDataUrl(); },
             fail: viaDataUrl });
         }, 60);
