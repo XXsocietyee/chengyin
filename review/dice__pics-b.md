@@ -1,7 +1,14 @@
-分支：dice/pics-b　提交：b38c319fd　PR：#748
+分支：dice/pics-b　提交：e17bc3705（先看完 b38c319fd，中间又推了，接着验了）　PR：#748
 结论：可以合
 
-和 `dice/questions-integ`（9d59661ab）试合并 → 没有冲突。和 `dice/guard` 一起合，`tests/playrun/cmp-image/six.js` 有两处，怎么收写在 `dice__guard.md`。
+和 `dice/questions-integ`（4994db28d）、`feat/dice-run`（342a2e16d）试合并 → 没有冲突。和新的 `dice/pics-a` 也没有产品代码的冲突，只有 `m5-2/wiring.test.js` 一行，留哪边都行。和 `dice/guard` 一起合，`tests/playrun/cmp-image/six.js` 有两处，怎么收写在 `dice__guard.md`。
+
+## 新推的这一段
+- 进场那几行字带上故事自己选的字体。看过，拿不到字体时照旧
+- 带来了 `dice/q-after738`，里面把 `questions-integ` 上次那两条改好了：
+  - 分类整份交错、结果没回来就返回再进：现在只错一次（`sortback.js`）
+  - 限时到点：按钮等到约 6 秒才亮，写的是「重新来过」，不会再掉回旧面板（`limit.js` 选择、选图 8 种全过）
+- 图没有重拍
 
 ## 图
 21 张单格、6 张长图都打开看了。

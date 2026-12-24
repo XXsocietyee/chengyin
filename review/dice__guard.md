@@ -1,7 +1,8 @@
 分支：dice/guard　提交：a25ca6921　PR：#746
 结论：可以合
 
-和 `dice/questions-integ`（9d59661ab）试合并 → 没有冲突。
+和 `dice/questions-integ`（4994db28d，已进 `feat/dice-run` 342a2e16d）试合并 → 没有冲突。
+和新的 `dice/pics-a` 放一起，`q-shell/index.wxml` 有一处：图那行留 pics-a 的（多了 `transition-delay`），回复那行留这边的（不回弹、`type="list"`）；`src.gen.js` 重新生成。
 和 `dice/pics-b` 放一起会在 `tests/playrun/cmp-image/six.js` 冲突两处，只是测试工具：手指那行、`INK` 文件名留这边的，存故事位置那两行留 pics-b 的。
 
 ## 点名要查的

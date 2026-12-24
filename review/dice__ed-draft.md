@@ -1,7 +1,7 @@
 分支：dice/ed-draft　提交：39b39879d　PR：#736
 结论：可以合。后端 #680 已经在 `feat/dice-run` 里
 
-和 `feat/dice-run`（d04a53b98）试合并 → 没有冲突。
+和 `feat/dice-run`（342a2e16d）试合并 → 没有冲突。
 
 ## 没填完的能不能发布
 不能。

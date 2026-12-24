@@ -1,28 +1,22 @@
-分支：dice/r8-win　提交：807483c47　PR：#744（自己写着 PARTIAL，还没做完）
-结论：改完再合。少收了一个提交，冲突有两处收错会坏
+分支：dice/r8-win　提交：941662202（先看完 807483c47，中间推了三次，接着验了）　PR：#744（自己写着 PARTIAL，还没做完）
+结论：改完再合。冲突有两处收错会坏，后两段也还没做完
 
-和 `dice/dice-integ`（d2b5dec8c）试合并 → **有冲突**，4 个文件：`run-duel/engine/stage.js`、`run-duel/index.js`、`run-duel/test/stage.test.js`、`run-win/engine/win.js`。
+和 `dice/dice-integ`（2c516b75e）试合并 → **有冲突**，4 个文件：`run-duel/engine/stage.js`、`run-duel/index.js`、`run-duel/test/stage.test.js`、`run-win/engine/win.js`。
 我手工收了一份，下面没特别说的都在那份上跑。
 
 ## 收全了没有
 - `dice/r6-duel`：收全了
-- `dice/r5-win`：**少一个**，最新的 fb88d426a
+- `dice/r5-win`：差最新的 fb88d426a（五只宠物个头不一样，轮廓要换算）。**不用补**：这一支换了做法，真跑时按宠物当场画的那一格取轮廓，个头在 `U.bend` 第四个数里算进去了（`run-win/engine/win.js:137`）
+- `r5-win` 自己写「#744 要补一处」，它带的那条测试放到这边也会红，但那条测试用的假宠物说不出自己画的是哪一格，走的不是真跑的路。读代码追到的；五只宠物的画面没拍图比过，出图时请看一眼矮的那几只
 
-### 1. [重要] 除了阿蓬，另外几只宠物输赢时轮廓不对
-- 位置：`run-win/engine/win.js` 的 `uniforms()`，`U.petBox` 直接用 `b.h`
-- 触发：宠物选阿蓬以外的，打一场较量，看输赢那段的光
-- 看到：量的框是各自头顶那么高，不是同一个身高。拿 `r5-win` 新带的那条测试放到这一支上跑：豆芽 193.8，应该 186.2，不过。矮的那几只轮廓小一圈，耳朵和眼睛会被压暗
-- 应该：收 `r5-win` 的 fb88d426a（`grow` 那两行）
-- 把握：测试跑出来的；「耳朵被压暗」是 r5-win 自己写的，我没看图
-
-### 2. [重要] 冲突里有两处，整块照这一支收会坏
+### 1. [重要] 冲突里有两处，整块照这一支收会坏
 `flow.js` 是自动合的，留下的是 `dice-integ` 的写法，所以：
 - `stage.js` 的 `cam`：要 `dice-integ` 的 `cam: { to: … }`。留这一支的 `_: (x, z)`，快停时镜头又变成往旁边挪
 - `stage.js` 骰子磕地那句：要**这一支**的 `flow.bounce(…)`。留 `dice-integ` 的会叫 `lamp.hit`，合完的 `lamp.js` 里已经没有它，磕第一下就报错
 - 别的都是两边都要：`layersOf`、`gone`、`tall`、`body`、`canvas2d`、`under`；`feel` 要留 `if (!gone)`，`lens` 要留 `lensAt = l`
 - 把握：读代码追到的；照上面收好以后，镜头往前 0.486、往旁边 0
 
-## 走不走得到头（`duel-win.js`，用收好的那份）
+## 走不走得到头（`duel-win.js`，用收好的那份；头两行最新一版又跑了一遍）
 | 走法 | 多少 | 结果 |
 |---|---|---|
 | 每种结果 × 立体、减弱动态、没画布、两样都有，能重掷的再掷一次 | 76 | 都走到头，各报一次完成 |
@@ -36,10 +30,10 @@
 | 这一支 | 0.3 毫秒 | 不到 50 毫秒 | 2 毫秒以内 |
 | 合好以后 | 2.2 毫秒 | 不到 50 毫秒 | 1 毫秒 |
 
-要求 50 毫秒以内，够了。`bubble.js` 自动合成 `dice-integ` 的新写法，对。
+要求 50 毫秒以内，够了。最新一版重量过，还是这样。`bubble.js` 自动合成 `dice-integ` 的新写法，对。
 
 ## 旧测试
-- 收好那份：骰子相关 43 份 → 40 过。红 3 份在 `run-win/test/flat/`，`dice-integ` 自己也红（找不到 `run-die-film/stub/sheets.js`），没有多出来的
+- 收好那份：骰子相关 43 份 → 40 过；最新一版 `run-duel`、`run-win` 20 份再跑一遍，同样只红那 3 份。红 3 份在 `run-win/test/flat/`，`dice-integ` 自己也红（找不到 `run-die-film/stub/sheets.js`），没有多出来的
 - 这一支自己：`run-duel`、`run-win` 17 份全过
 
 ## 记后补

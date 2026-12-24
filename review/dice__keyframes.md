@@ -1,7 +1,15 @@
-分支：dice/keyframes　提交：af261b185　PR：#750
-结论：可以合
+分支：dice/keyframes　提交：e176fb8dc（和先看的 af261b185 比，只并了一次总分支）　PR：#750
+结论：改完再合。总分支往前走了，现在有冲突，还会多红两条
 
-和 `feat/dice-run`（d04a53b98）试合并 → 没有冲突。
+和 `feat/dice-run`（342a2e16d）试合并 → **有冲突**：`run-pet-mode/index.js`、`run-pet-mode/index.wxss`。和更早的 d04a53b98 没有。
+
+### 1. [重要] 宠物模式那边已经改掉了好几组动画，登记表旧了
+- #738 进来以后，`rmUp`、`rmThrow`、`rmNo`、`rmYes`、`rmPing`、`rmIn`、`rmFl` 七组都没有了，换成了过渡
+- 看到：我把冲突收好（两边都留，`ping` 不要，`rm--away` 那行留着）再跑，比总分支多红两条：
+  - `motion-property-ratchet`「豁免名单里的每一条都必须真的还在」：`rmUp` 等没有了
+  - `playrun-loop-hidden-contract`「循环的就是登记过的那 11 条」：现在是 10 条
+- 应该：登记表删掉这七组，新测试的名单删掉 `rmUp`
+- 只是登记和测试的事，停和接着动都没坏。把握：跑出来的
 
 ## 停了以后回来接不接着动
 真浏览器、真样式，逐条挂上「藏起」再摘掉（`away.js`）：11 条循环藏起来都停，回来都重新动；减弱动态时一直不动，回来也不会动起来。
@@ -11,8 +19,8 @@
 只动了 `pages/playrun` 里的四个组件，还有演示页、截图样例和测试。没开掷骰的主题、别的页面用不到这四个。没有公共样式被改。
 
 ## 旧测试
-`motion-property-ratchet` 还红两条（动画组数 104 > 101、布局动画 7 > 6），目标分支自己也红，PR 写明了，没有多出来的。新测试 3 条过。
+动画组数 104 > 101，总分支自己也红（137）。多出来的两条见上。
 
 ## 记后补
-- 先合它，后面 `dice/dice-integ` 会有 5 处冲突（`run-duel`、`run-points` 的 js 和 wxml，还有删掉的演示页），`dice/questions-integ` 会有 2 处（`run-pet-mode`）。都是同一行两边各加了东西，两边都留；演示页照删。
+- `dice/dice-integ` 和它有 5 处冲突（`run-duel`、`run-points` 的 js 和 wxml，还有删掉的演示页），两边都留，演示页照删。
 - 较量里要掷到的那个数，提醒那一圈正亮过以后切出去再回来，会再闪一圈。一次，不影响玩。`run-duel/index.wxss` 的 `.dz--away .dz__star2` 把一次性的那圈也摘了，回来又从头演。跑出来的。

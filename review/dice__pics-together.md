@@ -1,23 +1,26 @@
-四个合在一起：dice/guard a25ca6921、dice/pics-a 0e190587a、dice/pics-b b38c319fd、dice/m5-0-r3 8058c0fe3，合进 dice/questions-integ 9d59661ab
-结论：前三个可以一起合；m5-0-r3 改了名再合。合在一起没有多出来的毛病
+合在一起：dice/guard a25ca6921、dice/pics-a a6b9e1caa、dice/pics-b e17bc3705（里面带着 #721），合进 feat/dice-run 342a2e16d（`questions-integ` 已经在里面）
+结论：三个可以一起合。合在一起没有多出来的毛病
 
-冲突：`q-shell/index.js`（`_fresh`，要改名）、`src.gen.js`（重新生成）、`cmp-image/six.js`（测试工具）。
+冲突都好收：`q-shell/index.wxml` 一处（怎么收见 `dice__guard.md`）、`src.gen.js`（重新生成）、测试文件两处（`cmp-image/six.js`、`m5-2/wiring.test.js`）。
 
 | 脚本 | 多少种 | 不对 |
 |---|---|---|
-| `hurry.js` 错了马上改 | 6708 | 0 |
+| `hurry.js` 错了马上改 | 6708 | 还在跑，先写了一半：没有不对 |
 | `swap.js` 连点不同的题 | 168 | 0，最多两块画布；开关 40 次内存稳住，不剩定时器 |
 | `again.js` 重新来过 | 48 | 0 |
-| `petwait.js` 宠物不来、不回话、被打断 | 648 | 0 |
+| `petwait.js` 宠物不来、不回话、被打断 | 648 | 还在跑：没有不对 |
 | `hands-more.js` 来电、切后台、左边滑进来、左边搭一根 | 48 | 0 |
+| `sortback.js` 分类交错、没回来就返回 | 4 | 0，都只错一次（上次是两次） |
+| `limit.js` 限时的选择、选图 | 8 | 0（上次会掉回旧面板） |
 
-`sortback.js`：分类整份交错、结果没回来就返回再进，还是多错一次。这是 `questions-integ` 上次那条 A，目标分支自己的，还没改。
+早先那一版（questions-integ 9d59661ab 加四个旧提交）也整套跑过，同样全过。
 
 ## 旧测试
 `tests/playrun` 67 份 → 63 份过。红的：
-- `feel/kinds`、`m7-e/story-die`、`story-page/page`：目标分支自己也红，同样那几条
-- `guard/hands`：多出来的，只是测试按的位置，见 `dice__guard.md`
-- `m5-2/wiring`：目标分支红，合好以后绿了
+- `m7-e/story-die`、`story-page/page`、`m7-i/page`：`feat/dice-run` 自己也红
+- `guard/hands`：多出来的，只是测试按的位置，挪了就 36 样全过，见 `dice__guard.md`
+- `m5-2/wiring`：`feat/dice-run` 红，合好以后绿了
 
-门禁：组件选择器、未定义 token、作用域、条件链都过；`setdata-dead-field`、`a11y-tappable-name` 目标分支自己就红，一条没多。
-没跑：真机、开发者工具、`ci/xcx-check.sh` 整套。
+`m7-i/page` 红的那条叫「没开掷骰的主题：不多节点、不发请求……」，听着像碰了硬规矩，查过不是：没开掷骰的那一半全对，一个请求没多。红的是最后一句数开了掷骰的那次，多取了一样，测试的数旧了。`feat/dice-run` 早就红着，最好顺手改掉。
+
+没跑：真机、开发者工具、`ci/xcx-check.sh` 整套。门禁脚本是在早先那一版上跑的，没有多出来的。

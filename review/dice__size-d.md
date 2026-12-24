@@ -1,13 +1,12 @@
-分支：dice/size-d　提交：b9016f17d　PR：#763
-结论：改完再合。多红两条测试，取不到图时封面和图标是空的
+分支：dice/size-d　提交：ccd75572e（先看的 b9016f17d，后面只改了测试）　PR：#763
+结论：改完再合。多红一条测试，取不到图时封面和图标是空的
 
-和 `feat/dice-run`（d04a53b98）试合并 → 没有冲突。
+和 `feat/dice-run`（342a2e16d）试合并 → 没有冲突。
 
-### 1. [重要] 多红两条旧测试
-目标分支都是绿的，PR 写了「本机没跑测试」：
-- `tests/unit/dw29-l3-template-editor-club.test.js`「分节标题用 3D 图标」：改了地址，可后面还拿它去查本地有没有这个文件，报「不存在」
-- `tests/unit/no-blank-cover-contract.test.js`「无封面必须给分类 3D 图标做封面，不是一块底色」：地址对不上
-- 第二条守的正是「不能空一块」，别只改地址，要一起把第 2 条补上
+### 1. [重要] 多红一条旧测试
+- `tests/unit/no-blank-cover-contract.test.js`「无封面必须给分类 3D 图标做封面，不是一块底色」：地址对不上。目标分支是绿的
+- 它守的正是「不能空一块」，别只改地址，要一起把第 2 条补上
+- 另一条 `dw29-l3-template-editor-club.test.js`，最新一版改好了
 
 ### 2. [重要] 取不到图、没网时封面空一块
 - 位置：`templatedetail.wxml:41`、`:148` 和五个分节标题；`topic-detail/index.wxml:31`

@@ -1,7 +1,7 @@
 分支：dice/size-c　提交：b409336f5　PR：#761
 结论：改完再合。代码只差一个垫底的；线上的图没验成
 
-和 `feat/dice-run`（d04a53b98）试合并 → 没有冲突。
+和 `feat/dice-run`（342a2e16d）试合并 → 没有冲突。
 
 ### 1. [重要] 没封面的俱乐部，取不到图时顶上一整块是灰的
 - 位置：`pages/club/detail/index.wxml:35`
