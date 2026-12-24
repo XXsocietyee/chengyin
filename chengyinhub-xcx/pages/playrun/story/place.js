@@ -37,6 +37,13 @@ function midIn(run, paras, chapterId) {
   return k < 0 ? from : mine[k].i;   // 这一站后面没有正文：跟在这一站的记号后面
 }
 
+/** 开局、分点还没走完：小骰子跟在第一站前面那一段后头。走完了是 -1 */
+function gateAt(run, paras) {
+  if (!run || !run.enabled || !['START', 'POINTS'].includes(run.phase) || !paras.length) return -1;
+  const i = paras.findIndex((x) => x.kind !== 'text' && x.nodeId != null);
+  return i < 0 ? paras.length - 1 : Math.max(0, i - 1);
+}
+
 const bare = (t) => String(t == null ? '' : t).replace(/\s/g, '');
 /** 这一站写过的几句：字用服务器的；本机记着同一句，就带上当时的字号、断行、停顿。inks 见 ink-memory.js */
 function saidOf(run, stop, inks) {
@@ -88,4 +95,4 @@ function due(run) {
 const resumeAt = (run) => (run && run.enabled && run.sessionId != null && (!run.road.over || run.phase !== 'DONE')
   ? { nodeId: run.road.nodeId, chapterId: run.road.chapterId, over: run.road.over } : null);
 
-module.exports = { nodeOf, midAt, echoOf, sideOf, inksOf, due, resumeAt };
+module.exports = { nodeOf, midAt, gateAt, echoOf, sideOf, inksOf, due, resumeAt };

@@ -2722,6 +2722,7 @@ page { background: var(--cy-color-bg-page); }
 /* 掷骰总控:压过故事流(106)和返回钮,低于地图(108)。读正文时只有它自己的按钮接手指 */
 .dice-stage { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 107; pointer-events: none; }
 .dice-stage.is-on { pointer-events: auto; }
+.dice-stage.is-back { opacity: 0; pointer-events: none; transition: opacity .6s ease; }
 .dice-stage.is-hid { visibility: hidden; pointer-events: none; }
 /* 骰子画面起不来:提示条和故事流里的文字按钮 */
 .dice-lost { position: fixed; left: var(--cy-space-4); right: var(--cy-space-4); z-index: 107; }

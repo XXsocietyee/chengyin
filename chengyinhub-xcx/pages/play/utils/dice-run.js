@@ -104,6 +104,13 @@ function methods(req, tools) {
     if (diff['dice.fall'] !== undefined) this._diceTip(patch.fall)
     if (Object.keys(diff).length) this.setData(diff)
   },
+  /** 开局、掷骰、分点、恢复球、宠物、结尾、纪念卡开着时按返回：先回故事。true = 接住了，不离开主题 */
+  _diceBack() {
+    const d = this.data.dice
+    if (!d.on || !d.ready || !this._diceStage || ['boot', 'story', 'read', 'off'].includes(d.scene)) return false
+    this._diceTell('back')
+    return true
+  },
   _diceTell(name, payload) {
     if (name === 'ending-bottom') storyContinuous.markSeen(this._runSessionScope(), 'dice-tale')   // 讲完了，重进不再讲
     if (this._diceStage) this._diceStage.tell(name, payload)

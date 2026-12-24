@@ -35,7 +35,7 @@ function layout(text, withDie) {
 }
 
 /* ---------- 状态 ---------- */
-const KINDS = ['mid', 'end'];
+const KINDS = ['start', 'mid', 'end'];
 const STATES = ['idle', 'opening', 'done'];
 function norm(raw) {
   const d = raw && typeof raw === 'object' ? raw : {};

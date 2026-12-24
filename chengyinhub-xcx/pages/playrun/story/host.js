@@ -31,11 +31,13 @@ function createHost({ set, page }) {
       const d = die.fromRun(run, { kind, text });
       return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;
     };
-    const mid = at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
-    const won = !!mid && mid.state === 'done' && run.mid.ok;
+    const gate = place.gateAt(run, paras);   // 开局没掷完就回了故事：小骰子摆在第一站前，后面的先不出
+    const mid = gate >= 0 ? { state: opening === 'start' ? 'opening' : 'idle', kind: 'start', die: null, miss: '', text: paras[gate].kind === 'text' ? paras[gate].text : '', ask: String((run.say && run.say.lead) || '').replace(/\s*\n\s*/g, '，') }
+      : at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
+    const won = gate < 0 && !!mid && mid.state === 'done' && run.mid.ok;
     const echo = {};
     paras.concat(page.prior()).forEach((x) => { if (x.kind === 'stopdone') echo[x.nodeId] = place.echoOf(run, x, inks); });
-    set({ mid: mid && { at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', ''), echo });
+    set({ gate, mid: mid && { at: gate >= 0 ? gate : at, d: mid }, side: won && run.side ? { at, d: place.sideOf(run, side, inks) } : null, end: draw('end', ''), echo });
   }
 
   const fall = (dir) => { n += 1; set({ fall: `${dir}#${n}` }); };
@@ -49,7 +51,7 @@ function createHost({ set, page }) {
     opening = scene === 'duel' ? v.kind : '';
     const flat = DOWN.includes(scene) && step !== 'leave';
     if (flat && !down) { down = true; fall('down'); }
-    const first = !ready && !DOWN.includes(scene);
+    const first = !ready && !flat;
     if (first) { ready = true; page.lay(); }
     if (!flat && down) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else fall('up'); }
     set({ veil: VEIL.includes(scene), lock: !READ.includes(scene), scene });
@@ -62,6 +64,7 @@ function createHost({ set, page }) {
     'die-idle': () => { opening = ''; paint(); },
     off: () => page.off(),
     kitaction: (p) => page.quiz('kitaction', p),
+    keep: (p) => page.quiz('keep', p),
     'question-done': (p) => { ink.put(run, p.stop, p.said); if (p.stop) page.quiz('done', p); else closed(p); paint(); },
     'question-closed': (p) => (p.stop ? page.quiz('close', p) : closed(p)),
     'question-fallback': (p) => (p.stop ? page.quiz('fallback', p) : closed(p)),
