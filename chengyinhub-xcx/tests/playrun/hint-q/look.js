@@ -25,9 +25,9 @@ const FEW = { 两条选项: 'pick2', 多选两条: 'multi2', 两张图: 'image2'
 const sceneOf = (k) => FEW[k] || k;
 async function one(b, root, name, look, w, h, ms) { const p = await page(b, root, sceneOf(name), look, w, h); await p.go(ms || 3000); await paint(p); await p.waitForTimeout(500); /* 题面的淡入走真时间 */ const s = await p.screenshot({ type: 'png' }); await p.close(); return s; }
 async function sheet(b, name, cells, cell, cols) {
-  const m = await b.newPage({ viewport: { width: cols * (cell + 8) + 8, height: 400 }, deviceScaleFactor: 1.5 });
+  const m = await b.newPage({ viewport: { width: cols * (cell + 8) + 8, height: 400 }, deviceScaleFactor: 1.2 });
   await m.setContent(`<style>body{margin:0;background:#777;font:14px/22px "Noto Sans CJK SC";color:#fff}main{display:flex;flex-wrap:wrap;gap:8px;padding:4px 8px}img{display:block;width:${cell}px}</style><main>${cells.map(([t, x]) => `<div>${t}<img src="data:image/png;base64,${x.toString('base64')}"></div>`).join('')}</main>`);
-  await m.waitForFunction(() => [...document.images].every((i) => i.complete)); const f = path.join(OUT, `${name}.jpg`); let q = 88; do { await m.screenshot({ path: f, type: 'jpeg', quality: q, fullPage: true }); q -= 6; } while (fs.statSync(f).size > 480 * 1024 && q > 30); await m.close(); console.log(path.basename(f), Math.round(fs.statSync(f).size / 1024), 'KB', '质量', q + 6);
+  await m.waitForFunction(() => [...document.images].every((i) => i.complete)); const f = path.join(OUT, `${name}.jpg`); let q = 76; do { await m.screenshot({ path: f, type: 'jpeg', quality: q, fullPage: true }); q -= 6; } while (fs.statSync(f).size > 480 * 1024 && q > 30); await m.close(); console.log(path.basename(f), Math.round(fs.statSync(f).size / 1024), 'KB', '质量', q + 6);
 }
 const pool = async (jobs, n) => { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < jobs.length) await jobs[i++](); })); };
 module.exports = { paint, page, sheet, pool, launch, errs, LOOKS, HERE, WAS, OUT, arg, html };

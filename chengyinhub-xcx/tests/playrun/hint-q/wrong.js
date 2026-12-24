@@ -8,7 +8,7 @@ const act = () => { const k = window.SHOT.live.kid(), S = window.SHOT, go = (ms)
   else if (k.game) { k.game.model.tap(1); k.game.model.tap(2); await go(600); k.onRun(); await go(900); }
   else if (k._e) { const m = k._e.model; m.G.L.rows.forEach((r, i) => { m.tap(i); if (i === 1) m.tap(i); }); await go(700); m.tap(-1); await go(300); }
   else if (k.r && k.r.m.tapLeft) { const { m } = k.r; m.tap(0); await go(300); m.tapLeft(1); await go(900); }
-  else if (k.r) { k.r.m.choose(0); await go(200); } else if (k.scene) { k.scene.choose(0); await go(200); } else { k.m.choose(0); k.kick(); await go(200); }
+  else if (k.r) { k.r.m.choose(0); await go(200); } else if (k.scene) { k.scene.choose(k.scene.g.many ? 0 : 2); await go(200); } else { k.m.choose(0); k.kick(); await go(200); }
   if (window.SHOT.live.s.data.go) { window.SHOT.live.s.onGo(); await go(200); }
   await go(800); window.SHOT.live.judge(); })(); };
 async function one(b, root, name, look, ms) { const p = await L.page(b, root, ROWS[name], look, 390, 844); await p.go(4200); await p.evaluate(act); await p.go(ms); await L.paint(p); await p.waitForTimeout(400); const s = await p.screenshot({ type: 'png' }); await p.close(); return s; }

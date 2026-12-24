@@ -316,7 +316,7 @@ function Dot(o) {
     g.now += dt;
     g.fl *= Math.exp(-dt * 5);
     const T = t();
-    g.o.forEach((q) => { sit(q.s, g.held === q ? (g.at ? 1.1 : 1.05) : g.show && g.show.press && g.show.q === q ? 1 - 0.16 * Math.max(0, Math.sin(g.show.t * 4 * PI)) : 1, dt, 0.002); });
+    g.o.forEach((q) => { sit(q.s, g.held === q ? (g.at ? 1.1 : 1.05) : g.show && g.show.press && g.show.q === q ? 1 - 0.16 * Math.sin(clamp(g.show.t) * 2 * PI) ** 2 : 1, dt, 0.002); });
     sit(g.hs, 1, dt, 0.002);
     if (g.ph === 'in' && T > IN - FROM) set('play');
     if (g.ph === 'play') {
