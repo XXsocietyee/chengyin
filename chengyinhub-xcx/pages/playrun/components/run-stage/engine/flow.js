@@ -26,12 +26,12 @@ const WAIT_BALL = { zero: 900, quiz: 1900, hp: 500, sta: 1700 };
 // taleDone：故事页记的「结局正文讲完没有」。false 是没讲完，重进先接着讲；不传直接到最后一屏
 // reduced：减弱动态，只影响等多久
 // book：结局讲完接着演护照（故事页给，看过一次的不给）
-function create({ pet = 'peng', remote = false, taleDone, reduced = false, book = false } = {}) {
+function create({ pet = 'peng', remote = false, taleDone, reduced = false, book = false, map = false } = {}) {
   return {
     run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
     n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, reads: 0, why: '', notice: null, broken: {}, feels: [],
     due: null, rest: '', rested: false, hurt: '', read: '', clean: false, gave: '', reduced, // 归零了等多久来球 | 刚做完题，体力的球先等着 | 题里的东西坏没坏 | 题读到哪、是不是一次答对 | 哪一站的星先演过了
-    remote, taleDone, book: !!book, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
+    remote, taleDone, book: !!book, map: !!map, warm: false, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
   };
 }
 
@@ -239,7 +239,7 @@ const DONE = {
     s.step = 'leave'; // 成品图飞回故事里，飞完再拆
   },
   'run-pet-mode'(s, d) { if (s.scene === 'pet' && !s.back) { s.tell.push({ type: 'pet-done', payload: d }); home(s); } },
-  'story-ending'(s) { if (s.scene === 'ending' && s.step === 'solo') afterSolo(s); },
+  'story-ending'(s) { if (s.scene !== 'ending') return; if (s.step === 'solo') afterSolo(s); else if (hasBook(s)) s.warm = true; }, // 最后一屏的字停住了，在底下备护照
   'run-feel'(s, d) { s.feels = s.feels.filter((f) => f.id !== d.id); },
   'run-map'(s) { if (s.scene === 'map' && s.step !== 'over') mapped(s); },
   'run-passport'(s) { if (s.scene === 'passport') s.tell.push({ type: 'passport-done', payload: {} }); },
@@ -262,7 +262,7 @@ const ACT = {
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'card'); } }, // 收下以后去哪由故事页定，见 play-order.js
   map(s, { step }) { if (step === 'fail') s.broken = { ...s.broken, 'run-map': true }; else if (step === 'up' && s.scene === 'map' && !s.step) s.step = 'go'; else if (step === 'gone' && s.scene === 'passport') s.step = ''; },
-  shown: (s) => { if (s.scene === 'passport' && s.step === 'in') s.step = 'out'; }, // 护照第一格画出来了
+  shown: (s) => { if (s.scene === 'passport' && s.step) s.step = s.step === 'in' ? 'on' : 'out'; }, // 护照备好了放开演，第一格画出来了图再收
   'pet.tap': (s) => { if (s.scene === 'story' && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
 };
 
@@ -336,7 +336,7 @@ const TICK = {
     s.due = k === 'hp' && ms === WAIT_BALL.zero ? { id: `${id}-2`, k, on: true, ms: s.scene === 'quiz' && !s.reduced ? WAIT_BALL.quiz : WAIT_BALL.hp } : null;
   },
   rest: (s) => { s.rest = ''; s.rested = true; },
-  cover: (s) => { s.step = s.step === 'in' ? 'out' : ''; },
+  cover: (s) => { s.step = s.step === 'out' ? '' : 'out'; },
   stuck: (s, t) => { s.broken = { ...s.broken, [t.part]: true }; },
   home: (s) => (onBall(s) ? ballOver(s) : home(s)),
 };

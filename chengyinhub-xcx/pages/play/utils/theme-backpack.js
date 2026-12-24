@@ -342,12 +342,14 @@ function methods(req) {
     },
     _stopThemePoll() { if (this._themeTimer) clearInterval(this._themeTimer); this._themeTimer = null; },
     refreshThemeBackpack() {
+      const later = this._themeWait ? 2 : 0; this._themeWait = false;   // 进页那一次往后放(net-lane.js);别处来要就马上发
       if (this.data.isMock || this.data.isPreview) return Promise.resolve(false);
       if (this.data.themeBag.scope === 'TEAM') return this._loadPlayerGameModule();
       if (!this.data.topicId) return Promise.resolve(false);
-      if (this._themeLoading) return this._themeLoading;
+      if (this._themeLoading && (later || !this._themeLate)) return this._themeLoading;
+      this._themeLate = !!later;
       const epoch = this._themeEpoch || 0;
-      const loading = req('/api/play/theme/state', 'GET', Object.assign({ topicId: this.data.topicId }, this._sessionParams()), null, true).then(res => {
+      const loading = req('/api/play/theme/state', 'GET', Object.assign({ topicId: this.data.topicId }, this._sessionParams()), null, true, later).then(res => {
         if (epoch !== (this._themeEpoch || 0)) return false;
         if (res.code == 200 && res.data) {
           if (this.data.themeBag.scope === 'TEAM') return false;

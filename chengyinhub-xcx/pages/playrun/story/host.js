@@ -6,7 +6,7 @@
 //   page.restart() 换了一局，从开局重新走
 //   page.paras() page.prior() 现在铺着的正文、前几章 [{ id, items }]   page.chapterId()
 //   page.rise()  接下来立起来的是新的一页：标题先到
-//   page.tale({ replace, lines, stand, shown })  讲结局，要铺了叫 stand，铺好了叫 shown：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
+//   page.tale({ over, replace, lines, stand, shown })  讲结局（over：走完重进，从最后一屏、纪念卡退回来的，正文还没铺过），要铺了叫 stand，铺好了叫 shown：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
 //                                 page.finish()  打开原来的记录面板
 //   page.after()  结局讲完、收下纪念了；page.after('map')  路线图走完了；page.after('passport')  护照演完了。接着去哪在 pages/play/utils/play-order.js
 //   page.look() 主题   page.kid(sel) 页面上的组件，不给 sel 就是总控，没有是 null   page.pill(min) 听读收成小圆、展开   page.playing() 正文里正开着小游戏
@@ -89,14 +89,14 @@ function createHost({ set, page }) {
     const flat = DOWN.includes(scene) && step !== 'leave';
     if (flat && !down && ready) { down = true; fall('down'); }   // 开局时故事页还没露过，没有哪一页可倒
     const first = !ready && !flat;
-    const tale = scene === 'read' && step === 'text' && !told, up = !flat && down;
+    const tale = scene === 'read' && !told, up = !flat && down;
     if (first) { ready = true; page.lay(); }
     if (up) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else if (!tale) fall('up'); }
     set({ veil: veil || VEIL.includes(scene) || (tale && !up), lock: !READ.includes(scene), scene });
     paint();
     if (balled && !ball) page.tilt();
     listen();
-    if (tale) { told = true; page.tale({ stand: up ? () => { page.rise(); fall('up'); } : null, shown: up ? null : () => set({ veil: false }),   // 结局那一章铺好了才立起来、才露出来，不先露出旧的一页
+    if (tale) { told = true; page.tale({ over: step === 'over', stand: up ? () => { page.rise(); fall('up'); } : null, shown: up ? null : () => set({ veil: false }),   // 结局那一章铺好了才立起来、才露出来，不先露出旧的一页
       replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 

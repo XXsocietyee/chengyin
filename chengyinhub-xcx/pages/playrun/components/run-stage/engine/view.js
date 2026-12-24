@@ -137,13 +137,15 @@ function parts(s) {
     if (step === 'ball') { put('run-ball', bump); put('run-pet'); }
   }
   else if (scene === 'pet') put('run-pet-mode');
-  else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed });
+  else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed }, s.warm && step === 'last' ? { cv: 1 } : null); // 字停住了，写字那块已经拆了，只剩小骰子
   else if (scene === 'card') put('run-card');
   else if (scene === 'map') { put('run-map'); if (s.last && step !== 'over') put('story-ending', { part: 'last', resumed: s.resumed }); } // 结局最后一屏缩进最后一站，才撤
-  else if (scene === 'passport') { put('run-passport'); if (step) put('run-map', step === 'out' ? { out: true } : {}); } // 地图停在看全程那一格，等护照画出来再收拢
+  // 地图停在看全程那一格，护照在底下备好了再收拢，一起放开
+  else if (scene === 'passport') { put('run-passport', { wait: step === 'in' }); if (step) put('run-map', step === 'out' ? { out: true } : {}); }
   else if (scene === 'story' && run.stat && !quiet(run)) put('run-pet');
-  // 结局的字一出来就先备着路线图
-  if (s.book && run.phase === 'DONE' && (scene === 'read' || (scene === 'ending' && step === 'last'))) put('run-map', { warm: true }, { idle: true });
+  // 有图可走的，结局的字一出来先备路线图；没有的，字停着的时候备护照。不露面、不接手指，轮到它了才放开
+  if (s.map && s.book && !s.broken['run-map'] && run.phase === 'DONE' && (scene === 'read' || (scene === 'ending' && step === 'last'))) put('run-map', { warm: true }, { idle: true });
+  else if (s.warm && ((scene === 'ending' && step === 'last') || (scene === 'read' && step === 'over'))) put('run-passport', { wait: true });
   // 题开着就一直挂着：剩一颗的那颗要一直跳到这道题做完。没有事的时候它不占画布
   const f = playing(s);
   if (scene === 'quiz' || f) put('run-feel', { event: f && { id: f.id, type: f.type, k: f.k, from: f.from, to: f.to }, over: scene !== 'quiz' || !!s.read, quiz: scene === 'quiz' }, { idle: !f });
@@ -157,7 +159,7 @@ function view(s) {
   return {
     scene: s.scene, step: s.step, kind: s.kind, focus: f, parts: list, still: s.run ? still(s) : null, notice: s.notice,
     pet: s.lock || s.pet, wait: !!s.flight || (!s.run && !!s.reading), fails: s.fails, why: s.why, timers: timers(s),
-    canvas: list.reduce((n, p) => n + (p.idle ? 0 : p.data.part === 'last' && s.scene === 'map' ? 1 : CANVAS[p.name]), 0),
+    canvas: list.reduce((n, p) => n + (p.idle ? 0 : p.cv || (p.data.part === 'last' && s.scene === 'map' ? 1 : CANVAS[p.name])), 0),
   };
 }
 

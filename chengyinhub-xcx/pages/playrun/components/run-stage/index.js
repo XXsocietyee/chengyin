@@ -52,13 +52,13 @@ Component({
   methods: {
     /* ---------- 故事页叫的 ---------- */
     // send(url, method, data) → Promise<回应体>；state 是另一个总控给的那一份，给了就从那一步接着演
-    start({ send, topicId, activityId, sessionId, state, taleDone, kept, passport }) {
+    start({ send, topicId, activityId, sessionId, state, taleDone, kept, passport, map }) {
       this._end(); // 不叫 stop：出发页上备好的那颗马上要用
       const w = cachedWindowInfo() || {};
       let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (e) { menu = null; }
       this.setData({ reduced: readReducedMotion(undefined, { fresh: true }), top: resolveMenuChrome(w, menu).contentTop });
-      this._s = { ...flow.create({ pet: this.data.pet, taleDone, book: passport }), kept, ...state, remote: this.data.remote, reduced: this.data.reduced };
+      this._s = { ...flow.create({ pet: this.data.pet, taleDone, book: passport, map }), kept, ...state, remote: this.data.remote, reduced: this.data.reduced };
       this._bells = {};
       this._geo = null;
       this._fails = this._s.fails;

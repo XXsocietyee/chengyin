@@ -242,6 +242,7 @@ public class CmsRegistration extends BaseEntity
     private CmsActivity cmsActivity;
 
     /** 报名对应主题信息 */
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties("routeGraphJson")
     private CmsTopic cmsTopic;
 
     private List<CmsRegistrationScan> registrationScanList;

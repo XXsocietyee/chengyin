@@ -1,0 +1,26 @@
+/* 订单列表与开票列表共用的样式 */
+.moh { width: 100%; box-sizing: border-box; flex-direction: column; }
+.moh-body { flex: 1; min-height: 0; flex-direction: column; padding-bottom: calc(var(--cy-space-4) + env(safe-area-inset-bottom)); }
+.orderbox_li_con_info { overflow: hidden; flex: 1; flex-direction: column; }
+.order-mode-line { align-items:center; gap:var(--cy-legacy-10); min-width:0; }
+.order-mode-tag.green { background:var(--cy-bg-subtle); color:var(--cy-success); }
+.orderbox_li_con_info_time { font-size: var(--cy-font-label); }
+.orderbox_li_con_info_time .moh-ico, .orderbox_li_con_info_txt .moh-ico { width: 24rpx; height: 24rpx; vertical-align: top; margin: var(--cy-legacy-4) var(--cy-legacy-6) 0 0; }
+.orderbox_li_con_info_name { font-size: var(--cy-font-title); color: var(--cy-text-title); font-weight: bold; }
+.orderbox_li_con_info_txt { font-size: var(--cy-font-label); }
+.orderbox_li_bot { margin: 0; overflow: hidden; border-top: 2rpx solid var(--cy-border-card); align-items: center; justify-content: space-between; }
+.orderbox_li_bot_right { font-size: var(--cy-font-body); align-items: center; }
+/* 订单卡整张可点,原来点下去没有任何即时反馈 */
+.orderbox_li--press { opacity: 0.82; }
+.order-tabs-wrap { flex: none; }
+.orderbox_li_con { overflow: hidden; gap: var(--cy-space-3); }
+.orderbut__visual {
+  width: 100%;
+  line-height: 56rpx;
+  text-align: center;
+  border-radius: var(--cy-radius-lg);
+  font-weight: 500;
+  box-sizing: border-box;
+}
+.orderbut1 .orderbut__visual { color: var(--cy-text-body); border: 2rpx solid var(--cy-border-line); }
+.orderbut2 .orderbut__visual, .orderbut-play .orderbut__visual { color: var(--cy-btn-solid-fg); background: var(--cy-btn-solid-bg); }

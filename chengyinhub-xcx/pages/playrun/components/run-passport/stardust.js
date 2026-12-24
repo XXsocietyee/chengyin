@@ -6,7 +6,7 @@ const { paint, plate, visas } = require('./stardust-paint.js');
 const { layout, fill, large, FROM } = require('./stardust-bag.js');
 const { engine, shoot, hold, quick, lit, lower, flying, bits, stamp, begin, flatly } = require('./stardust-gl.js');
 const card = require('./stardust-ticket.js');
-const { MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
+const { stillScale, MAX_SIDE, freeCanvas } = require('../../core/canvas.js');
 const T = require('./times.js');
 
 const { FLAT, u01, out3 } = move;
@@ -78,7 +78,7 @@ async function prepare(o) {
   const B = { Z, seed, route: wind(trip.done, seed, sw, sh), ...art }, X = await engine(gl, B, (v) => keep(v.off), () => { lap('上显卡'); return rest(); });
   const names = trip.stops && trip.stops.length ? trip.stops.map((s) => s.name) : Array.from({ length: trip.done }, (_, i) => `第 ${i + 1} 站`);
   await visas({ clean: art.clean, names: names.slice(0, -1).filter(Boolean), n: T.pass.flip.length, trip, seed, Z, make, rest, lap, put: async (c) => { X.early.push(await X.texIn(c, rest)); freeCanvas(c); } });
-  const t = { title: trip.route, tag: '已通关', ...o.ticket }, tk = move.ticket(sw, sh), back = [], ink = X.blank(1, 1, new Uint8Array([5, 5, 5, 255])); for (const f of [() => card.face(make, t, tk, Math.min(dpr, 2)), () => card.wall(make, t.image, sw, sh)]) { const c = f(); lap('票'); await rest(); back.push(X.tex(c)); freeCanvas(c); lap('票'); await rest(); }
+  const t = { title: trip.route, tag: '已通关', ...o.ticket }, tk = move.ticket(sw, sh), back = [], ink = X.blank(1, 1, new Uint8Array([5, 5, 5, 255])); for (const f of [() => card.face(make, t, tk, Math.min(dpr, stillScale(sw, sh))), () => card.wall(make, t.image, sw, sh)]) { const c = f(); lap('票'); await rest(); back.push(X.tex(c)); freeCanvas(c); lap('票'); await rest(); }
   [art.page, art.clean, art.foil, art.cover, ...art.cards.map((q) => q.c), ...art.spare].forEach(freeCanvas);
   await hold(X, B, F, { wait: passing(T.pass.ms, Z.H), rest: REST, turned: OVER }, () => { lap('整图'); return rest(); });
 

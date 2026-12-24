@@ -2,6 +2,7 @@
 // 被拒事件不再重试;另发一条 analytics_reject 计数(只带拒收码与条数);发送时附 clientNowAtSend。
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const skipGap = require('../helpers/analytics-clock.js');
 
 const store = {};
 global.wx = {
@@ -23,7 +24,7 @@ beforeEach(() => {
   for (const k of Object.keys(store)) delete store[k];
   sent = [];
   delete require.cache[require.resolve(PATH)];
-  analytics = require(PATH);
+  analytics = skipGap(require(PATH));   // 时间改了:攒 30 秒才发,这里把 30 秒拨过去
   analytics.setSessionContext({ sessionId: 's1' });
 });
 const tick = () => new Promise((r) => setTimeout(r, 5));

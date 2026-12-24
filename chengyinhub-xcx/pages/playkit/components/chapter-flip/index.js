@@ -14,6 +14,7 @@ const ambient = require('./ambient.js');
 // 走原有的无动画分支(motion-scale.js noAnim):内容 / 按钮直接落到终态,不等动画回调
 const NO_CANVAS_MS = 1500;
 const LC = require('../../utils/look-colors.js');
+const { stillScale, moveScale, pace } = require('../../../../utils/canvas-scale.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
 const COVER_MS = 1000;     // 封面淡满（WXSS .cf--gate 1s）。盖满了页面才撤路线地图
 const CAP_MS = 1140;      // 封面的字从开始浮上到出齐：最后一行晚 .24s 起、走 .9s
@@ -120,11 +121,10 @@ Component({
         if (!item || !item.node) { this._noCanvas(); return; }
         this._booted = true;
         const info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {};
-        const dpr = Math.min(2, Number(info.pixelRatio) || 2);
         const W = item.width, H = item.height, cv = item.node;
-        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-        this._cv = cv; this._ctx = cv.getContext('2d'); this._dpr = dpr;
+        this._cv = cv; this._ctx = cv.getContext('2d'); this._dpr = 0;
         this._W = W; this._H = H; this._S = W / 390;
+        this._size(this.data.reducedMotion); this._pace = pace(() => this._size());
         this._safeB = info.safeArea && info.screenHeight ? Math.max(0, info.screenHeight - info.safeArea.bottom) : 0;
         this._cx = W / 2; this._cy = H * 0.333;
         this._t0 = Date.now();
@@ -186,7 +186,7 @@ Component({
     _free() {
       const z = (c) => { try { if (c && c.width) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
       const un = (im) => { try { if (im) im.src = ''; } catch (e) { /* 已释放 */ } };
-      z(this._cv); (this._art || []).forEach((a) => z(a && a.canvas));
+      z(this._cv); (this._art || []).forEach((a) => z(a && a.canvas)); (this._offs || []).forEach(z); this._offs = []; this._brush = this._fog = null;
       (this._covers || []).forEach(un); un(this._logo);
       (this._sprites || []).forEach((list) => (list || []).forEach((sp) => un(sp && sp.img)));
       this._cv = null; this._ctx = null; this._logo = null;
@@ -204,7 +204,9 @@ Component({
       this._art = []; this._sprites = []; this._dust = null; this._fine = []; this._covers = [];   /* 1219 R5:尘场没生成前是 null —— [] 是真值,门模式第一帧就拿它去画(undefined is not iterable) */
       this._dotShineT = 0;
     },
-    _off(w, h) { return wx.createOffscreenCanvas({ type: '2d', width: w, height: h }); },
+    /* 每块都记着,离开时一起还 */
+    _off(w, h) { const c = wx.createOffscreenCanvas({ type: '2d', width: w, height: h }); (this._offs = this._offs || []).push(c); if (this._gone) c.width = c.height = 0; return c; },
+    _drop(c) { const i = (this._offs || []).indexOf(c); if (i >= 0) this._offs.splice(i, 1); c.width = c.height = 0; },
 
     /** 面图:章节封面 → 灰度 → 印刷处理 → 外框/内框/标签。封面缺失或加载失败时用渐变灰度,面仍是设计过的样子。 */
     _loadFaces() {
@@ -213,7 +215,7 @@ Component({
         const f = toList(this.data.faces)[0];
         if (!f || !f.cover) return;
         const img = this._off(4, 4).createImage();
-        img.onload = () => { if (!this._gone) this._covers[0] = img; };
+        img.onload = () => { if (this._gone) img.src = ''; else this._covers[0] = img; };
         img.src = f.cover;
         return;
       }
@@ -244,14 +246,14 @@ Component({
         const host = this._off(4, 4);
         if (!f.cover) { render(null); return; }
         const img = host.createImage();
-        img.onload = () => { this._covers[i] = img; render(img); };
+        img.onload = () => { if (this._gone) { img.src = ''; return; } this._covers[i] = img; render(img); };
         img.onerror = () => render(null);
         img.src = f.cover;
         // 线刻面上漂浮的老照片:这一章节点自己的照片,最多 3 张。
         // parity-20261207:空数组经组件属性传进来会变成 {}(开发者工具实测),.slice 抛错 → 整道星尘门黑屏;只认真数组
         if (style === 'engrave') (Array.isArray(f.photos) ? f.photos : []).slice(0, 3).forEach((url, k) => {
           const ph = host.createImage();
-          ph.onload = () => { (this._sprites[i] = this._sprites[i] || []).push({ img: ph, k }); };
+          ph.onload = () => { if (this._gone) { ph.src = ''; return; } (this._sprites[i] = this._sprites[i] || []).push({ img: ph, k }); };
           ph.src = url;
         });
       });
@@ -431,6 +433,7 @@ Component({
           const sc = Math.max(cols / img.width, rows / img.height);
           g.drawImage(img, (cols - img.width * sc) / 2, (rows - img.height * sc) / 2, img.width * sc, img.height * sc);
           px = g.getImageData(0, 0, cols, rows).data;
+          this._drop(oc);
         } catch (e) { px = null; }
       }
       const cw = W / cols, ch = h / rows, now = Date.now(), P = [];
@@ -510,7 +513,9 @@ Component({
       const oc = this._off(w, h), g = oc.getContext('2d');
       g.fillStyle = '#fff';   /* ds-ok 取样遮罩,不上屏 */
       draw(g, w, h);
-      return g.getImageData(0, 0, w, h).data;
+      const d = g.getImageData(0, 0, w, h).data;
+      this._drop(oc);
+      return d;
     },
     _assemble({ text, silver, cell, tile, w, h, top, draw, dots }) {
       const S = this._S;
@@ -547,7 +552,7 @@ Component({
     _assembleLogo(instant) {
       if (!this._logo) {
         const img = this._off(4, 4).createImage();
-        img.onload = () => { this._logo = img; this._assembleLogo(instant); };
+        img.onload = () => { if (this._gone) { img.src = ''; return; } this._logo = img; this._assembleLogo(instant); };
         img.src = LOGO_SRC;
         return;
       }
@@ -907,16 +912,22 @@ Component({
     onCardFlip() { if (!this.data.reducedMotion && typeof wx !== 'undefined' && wx.vibrateShort) wx.vibrateShort({ type: 'light' }); },
 
     // ---------- 主循环 ----------
+    /** 停着(只剩星星闪)按屏幕真实倍数,在动按动的倍数。改大小会清空画布,紧接着的那一笔马上补满 */
+    _size(still) {
+      const k = (still ? stillScale : moveScale)(this._W, this._H);
+      if (k === this._dpr) return;
+      this._dpr = k; this._cv.width = Math.round(this._W * k); this._cv.height = Math.round(this._H * k);
+    },
     _loop() {
       if (this._gone || this._stopPaint) return;
       // L02-019(业主 2026-11-24 默认 A):方块落定、没有碎片 / 冲击波 / 彩带 / 爆闪时,只剩星空闪烁 ——
       // 改成每 0.1 秒画一帧;一有新动静(点下去碎开、翻页)下一帧就回到逐帧
       if (this._idle(Date.now())) {
-        this._raf = 0;
-        this._slowT = setTimeout(() => { this._slowT = 0; if (!this._gone) { this._paint(Date.now()); this._loop(); } }, IDLE_TICK_MS);
+        this._raf = 0; this._pace.rest();
+        this._slowT = setTimeout(() => { this._slowT = 0; if (!this._gone) { this._size(this._idle(Date.now())); this._paint(Date.now()); this._loop(); } }, IDLE_TICK_MS);
         return;
       }
-      this._raf = this._cv.requestAnimationFrame(() => { this._paint(Date.now()); this._loop(); });
+      this._raf = this._cv.requestAnimationFrame(() => { this._pace.frame(Date.now()); this._size(); this._paint(Date.now()); this._loop(); });
     },
     _idle(now) {
       if (this._v === 'knit' && this.data.mode === 'gate' && !this.data.reducedMotion) return false;   // 圣诞门:雪一直在落

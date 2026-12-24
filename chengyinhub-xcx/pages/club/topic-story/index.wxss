@@ -66,19 +66,23 @@
   margin-bottom: var(--cy-space-3);
 }
 .story-stop:last-child { margin-bottom: 0; }
+.story-stop__seq, .play-card__seq, .play-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--cy-radius-pill);
+}
+.story-stop__seq, .play-card__seq {
+  font-size: var(--cy-type-label);
+  font-weight: 500;
+}
 .story-stop__seq {
   flex: none;
   width: 56rpx;
   height: 56rpx;
   box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   border: 2rpx solid var(--cy-color-border-strong);
-  border-radius: var(--cy-radius-pill);
   background: var(--cy-color-bg-raised);
-  font-size: var(--cy-type-label);
-  font-weight: 500;
   color: var(--cy-color-text-primary);
 }
 .story-walk {
@@ -90,15 +94,13 @@
 }
 
 /* —— 站点卡 / Stop card(Figma 组件 264:163)—— */
+.stop-card, .story-card { display: flex; background: var(--cy-color-bg-raised); border-radius: var(--cy-radius-md); }
 .stop-card {
   flex: 1;
   min-width: 0;
-  display: flex;
   gap: var(--cy-space-3);
   align-items: flex-start;
   padding: 20rpx 24rpx 20rpx 20rpx;
-  border-radius: var(--cy-radius-md);
-  background: var(--cy-color-bg-raised);
 }
 .stop-card__cover {
   flex: none;
@@ -121,16 +123,14 @@
   flex-direction: column;
   gap: 6rpx;
 }
-.stop-card__time {
+.stop-card__time, .ans__notice, .stop-card__addr-text {
   font-size: var(--cy-type-caption);
   color: var(--cy-color-text-primary);
 }
+.stop-card__name, .story-sec__title { font-weight: 700; color: var(--cy-color-text-primary); font-size: var(--cy-type-card-title); }
 .stop-card__name {
   min-height: 88rpx;
-  font-size: var(--cy-type-card-title);
-  font-weight: 700;
   line-height: 1.35;
-  color: var(--cy-color-text-primary);
 }
 .stop-card__addr {
   min-height: 32rpx;
@@ -142,8 +142,6 @@
 .stop-card__addr-text {
   flex: 1;
   min-width: 0;
-  font-size: var(--cy-type-caption);
-  color: var(--cy-color-text-primary);
   line-height: 1.5;
   word-break: break-all;
 }
@@ -184,9 +182,6 @@
 .story-sec__title {
   flex: 1;
   min-width: 0;
-  font-size: var(--cy-type-card-title);
-  font-weight: 700;
-  color: var(--cy-color-text-primary);
 }
 .story-sec__extra {
   flex: none;
@@ -196,12 +191,9 @@
 
 /* —— 本章剧情卡(259:160)—— */
 .story-card {
-  display: flex;
   flex-direction: column;
   gap: 20rpx;
   padding: 28rpx;
-  border-radius: var(--cy-radius-md);
-  background: var(--cy-color-bg-raised);
 }
 .story-card__text {
   font-size: var(--cy-type-body);
@@ -253,13 +245,7 @@
   top: 28rpx;
   width: 52rpx;
   height: 52rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--cy-radius-pill);
   background: var(--cy-color-overlay);
-  font-size: var(--cy-type-label);
-  font-weight: 500;
 }
 .play-card__foot {
   position: absolute;
@@ -283,10 +269,6 @@
   flex: 1;
   min-width: 0;
   min-height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--cy-radius-pill);
   font-size: var(--cy-type-button);
   font-weight: 600;
 }
@@ -336,9 +318,7 @@
   padding: 20rpx 24rpx;
   border-radius: var(--cy-radius-sm);
   background: var(--cy-color-status-warning-soft);
-  font-size: var(--cy-type-caption);
   line-height: 1.5;
-  color: var(--cy-color-text-primary);
 }
 
 /* 2026-11-01:商家(浅色)也进这一页。玩法卡是压在照片 + 深色渐暗上的,文字与按钮不跟主题走,一律用压图色 */

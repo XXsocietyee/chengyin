@@ -10,6 +10,7 @@ const contract = require('../../../pages/playrun/components/q-shell/contract.js'
 const KIT = { type: 'qa', mode: 'type', prompt: 't', letterPool: { chars: ['渡', '口', '山', '头'], answerLength: 2 } };
 const EX = { run: { enabled: true, judge: null }, stop: 1 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SIZED = /width:[1-9]\d*(\.\d+)?px;height:[1-9]/;   // 手机上没有大小的画布取不到节点，网页取得到
 const calm = { seq: 0, ok: false, all: false, wrong: null, fail: 0 };
 
 let def = null;
@@ -28,7 +29,7 @@ function mount(props) {
     Object.keys(def.observers).forEach((k) => { const f = k.split(',').map((x) => x.trim()); if (f.some((x) => x in p)) def.observers[k].apply(me, f.map((x) => me.data[x])); });
     if (cb) cb();
   };
-  me.createSelectorQuery = () => { let node = false; const q = { select: () => q, fields: () => { node = true; return q; }, boundingClientRect: (fn) => { fn({ left: 0, top: 0 }); return q; }, exec: (fn) => fn && setTimeout(() => fn([node ? { node: me.canvas0, width: 1, height: 1 } : null]), 0) }; return q; };
+  me.createSelectorQuery = () => { let node = false; const q = { select: () => q, fields: () => { node = true; return q; }, boundingClientRect: (fn) => { fn({ left: 0, top: 0 }); return q; }, exec: (fn) => fn && setTimeout(() => fn([node ? { node: SIZED.test(me.data.canvas) ? me.canvas0 : null, width: 1, height: 1 } : null]), 0) }; return q; };
   Object.assign(me.data, props);
   live.push(me);
   def.lifetimes.ready.call(me);
@@ -39,6 +40,14 @@ test.afterEach(() => { live.forEach((m) => def.lifetimes.detached.call(m)); live
 const names = (me, n) => me.events.filter((e) => e[0] === n).map((e) => e[1]);
 const base = (o) => Object.assign({ show: true, look: 'survival', data: contract.question(KIT, 'survival', EX), area: { w: 390, h: 844, top: 230, bottom: 804, dpr: 2 }, phase: 'play', receipt: calm }, o);
 const drive = (me) => { me.play.tiles.tap(0); me.play.tiles.tap(3); };
+
+test('找画布以前就给了大小：手机上不会空着，也不报 dead', async () => {
+  const me = mount(base());
+  await sleep(300);
+  assert.equal(names(me, 'dead').length, 0);
+  assert.ok(me.play && me.play.ok);
+  assert.ok(me.data.tiles.length);
+});
 
 test('拿不到 webgl 换二维画布，点按就能交出去', async () => {
   const me = mount(base());

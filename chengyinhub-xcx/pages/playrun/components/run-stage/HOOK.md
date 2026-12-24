@@ -61,7 +61,7 @@
 ## `page` 属性（故事页的资料，都可以不给）
 `petMode` 只用给 `way`：`{m, m0, arrived, turn}`，还有几米、到没到；不给就当到了。立着什么、玩哪个，总控自己从 `run.leg` 取。
 
-`passport`：`{ play: {topicName, nodes}, ticket }`，走过的站和回来那张票上的字。
+`passport`：`{ play: {topicName, nodes}, ticket }`，走过的站和回来那张票上的字。结局最后一屏的字停住了就拿它在底下备护照（`wait: true`），轮到了才放开，所以开局就要给齐，别等点了收下再给。
 `{ ending, card, petMode, petAt, icons, ball }`：分别并进 `story-ending` 的 `page`、`run-card` / `run-pet-mode` / `run-pet` 的 `data`、`run-duel` 的 `data.icons`、`run-ball` 的 `data`。三颗骰子、编号、日期、写过的话不用给，从 `run` 取。
 
 ## 换掉替身

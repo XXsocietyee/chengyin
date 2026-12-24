@@ -24,7 +24,7 @@ test('外观差异走 look 变量:纸本米白底、城市切角青玻璃、末�
   assert.match(tok, /\.look--paper \{ --cyb-bg: rgba\(255,252,244,\.7\); \}/)
   assert.match(tok, /\.look--cyber \{ --cyb-bg: rgba\(25,240,255,\.1\); --cyb-r: 0; --cyb-clip: polygon/)
   assert.match(tok, /\.look--survival:not\(\.look-palette--white\) \{ --cyb-tsh:/)
-  assert.equal(read('pages/publish/fabu/look-tokens.wxss'), tok)
+  assert.equal(read('pages/publish/fabu/look-tokens.wxss'), require('../../scripts/gen-shared-copies.js').expectedCopy('pages/publish/fabu/look-tokens.wxss', 'pages/play/look-tokens.wxss'))
 })
 
 test('胶囊中线:backMid = 胶囊 top + 半高;拿不到胶囊按 actionTop + 16', () => {

@@ -6,8 +6,8 @@
 .tb-hex { position: relative; width: 58rpx; height: 66rpx; margin-top: 2rpx; overflow: hidden;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   filter: drop-shadow(0 6rpx 10rpx rgba(0, 0, 0, .6)); } /* ds-ok 徽章投影 */
-.tb-img { position: absolute; left: 10%; top: 10%; width: 80%; height: 80%; mix-blend-mode: multiply; opacity: .9;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.tb-img, .tb-big__hex { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); position: absolute; }
+.tb-img { left: 10%; top: 10%; width: 80%; height: 80%; mix-blend-mode: multiply; opacity: .9; }
 
 /* 金属着色:一束高光(位置跟倾斜走)+ 锥形渐变的金属带 + 细拉丝。--mx/--my/--ma 由组件逐帧写入。 */
 .metal {
@@ -41,8 +41,7 @@
 .tb-big--pop { animation: tb-pop .76s cubic-bezier(.2, .85, .25, 1.08) both; }
 @keyframes tb-pop { 0% { opacity: 0; transform: translateY(260rpx) scale(.18) rotateY(0); }
   100% { opacity: 1; transform: none; } }
-.tb-big__hex { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.tb-big__hex { top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; }
 .tb-copy { position: relative; margin-top: 56rpx; display: flex; flex-direction: column; align-items: center; gap: 10rpx;
   animation: tb-fade .45s .2s ease both; }
 .tb-name { font-size: 42rpx; font-weight: 700; color: var(--cy-color-text-primary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */

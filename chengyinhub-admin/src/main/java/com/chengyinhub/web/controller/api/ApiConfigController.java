@@ -94,6 +94,7 @@ public class ApiConfigController extends BaseController {
         data.put("shopNpcVoice", shopNpcVoice);
         data.put("shopNpcVoiceAvailable", shopNpcVoice);
         data.put("merchantNpcChat", npcFeatureFlags.merchantChatOn());
+        data.put("petNpcChat", npcFeatureFlags.petChatOn());
         Long memberId = viewer();
         data.put("communityPostRead", communityPostFeatureGate.canRead(memberId));
         data.put("communityPostWrite", communityPostFeatureGate.canWrite(memberId));

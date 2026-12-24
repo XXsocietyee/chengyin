@@ -3,7 +3,7 @@
     <run-ground id="pet" class="dz__ground" show="{{true}}" look="{{look}}" pal="{{pal}}" pet="{{pet}}" reduced="{{reduced}}" mode="duel" data="{{body}}" />
     <block wx:for="{{cvs}}" wx:key="id">
       <canvas wx:if="{{film}}" class="dz__cv" type="2d" aria-hidden="{{true}}"></canvas>
-      <canvas wx:else class="dz__cv" type="webgl" aria-hidden="{{true}}"></canvas>
+      <canvas wx:else class="dz__cv" style="{{cv}}" type="webgl" aria-hidden="{{true}}"></canvas>
     </block>
     <block wx:if="{{flat}}">
       <view wx:if="{{flatB.on}}" class="dz__dot {{flatB.cls}}" style="{{flatB.s}}"><image class="dz__d20" src="{{flatB.src}}" /><text class="dz__num" style="{{flatB.ink}}">{{flatB.num}}</text></view>

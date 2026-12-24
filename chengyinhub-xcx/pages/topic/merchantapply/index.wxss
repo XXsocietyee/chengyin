@@ -63,10 +63,9 @@ page { background: var(--cy-bg-page); }
 
 .ma-ph { color: var(--cy-text-placeholder); }
 
+.ma-cont2, .ma-upload { background: var(--cy-color-bg-surface-subtle); border-radius: var(--cy-radius-md); }
 .ma-cont2 {
   padding: var(--cy-space-3-5);
-  background: var(--cy-color-bg-surface-subtle);
-  border-radius: var(--cy-radius-md);
   box-sizing: border-box;
   min-height: 160rpx;
 }
@@ -77,10 +76,9 @@ page { background: var(--cy-bg-page); }
   font-size: var(--cy-font-body);
   color: var(--cy-text-title);
 }
+.ma-count, .ma-upload-hint { color: var(--cy-text-placeholder); font-size: var(--cy-font-caption); }
 .ma-count {
   text-align: right;
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-placeholder);
 }
 
 .ma-inline-error { display: block; margin-top: var(--cy-space-1); }
@@ -93,11 +91,8 @@ page { background: var(--cy-bg-page); }
   align-items: center;
   gap: var(--cy-space-1-5);
   padding: 52rpx var(--cy-space-3-5); /* ds-ok: 稿 133:310 上传框纵向 26px */
-  border-radius: var(--cy-radius-md);
-  background: var(--cy-color-bg-surface-subtle);
 }
 .ma-upload-title { display: flex; align-items: center; gap: var(--cy-space-1); font-size: var(--cy-font-body); color: var(--cy-text-secondary); }
-.ma-upload-hint { font-size: var(--cy-font-caption); color: var(--cy-text-placeholder); }
 .ma-pgrid { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); }
 .ma-pgrid-cell {
   position: relative;
@@ -217,7 +212,7 @@ page { background: var(--cy-bg-page); }
   background: var(--cy-bg-card-2);
 }
 .ma-shop-lines { flex: 1; min-width: 0; }
-.ma-shop-time {
+.ma-shop-time, .ma-target-k, .ma-target-s {
   /* ⚠️ 这三行原来是 .ma-shop(column flex)的直接子元素,各自占一行;包进
      .ma-shop-lines(普通 block)之后 text 就是 inline —— 营业时间和店名会连成一行
      (实拍抓到)。这里显式 block。 */
@@ -225,12 +220,14 @@ page { background: var(--cy-bg-page); }
   font-size: var(--cy-font-caption);
   color: var(--cy-text-secondary);
 }
-.ma-shop-name {
+.ma-shop-name, .ma-shop-note-t, .ma-group-t {
+  color: var(--cy-text-title);
   display: block;
-  margin-top: var(--cy-space-1);
   font-size: var(--cy-font-title);
   font-weight: 700;
-  color: var(--cy-text-title);
+}
+.ma-shop-name {
+  margin-top: var(--cy-space-1);
 }
 .ma-shop-addr {
   display: block;
@@ -242,19 +239,7 @@ page { background: var(--cy-bg-page); }
 .ma-shop-note {
   margin: var(--cy-space-4) 0 var(--cy-space-3);
 }
-.ma-shop-note-t {
-  display: block;
-  font-size: var(--cy-font-title);
-  font-weight: 700;
-  color: var(--cy-text-title);
-}
 .ma-group-head { margin: var(--cy-space-5) 0 var(--cy-space-2); }
-.ma-group-t {
-  display: block;
-  font-size: var(--cy-font-title);
-  font-weight: 700;
-  color: var(--cy-text-title);
-}
 /* 稿 365:957 提交成功:一行短句 + 摘要卡 + 一句提醒 + 单个按钮 */
 .ma-succ-card {
   /* ⚠️ 不要再加左右外边距:.sh__panel 已经给了 var(--cy-page-x),
@@ -268,11 +253,10 @@ page { background: var(--cy-bg-page); }
   text-align: left;
 }
 
+.ma-succ-card-t, .ma-target-n { color: var(--cy-text-title); display: block;
+  font-size: var(--cy-font-subtitle);   /* 稿 365:957 = 16px */ }
 .ma-succ-card-t {
-  display: block;
-  font-size: var(--cy-font-subtitle);   /* 稿 365:957 = 16px */
   font-weight: 600;
-  color: var(--cy-text-title);
 }
 
 .ma-succ-card-meta {
@@ -298,23 +282,12 @@ page { background: var(--cy-bg-page); }
   border-radius: 28rpx;   /* ds-ok: 稿 436:890 标注 radius 14px */
   background: var(--cy-bg-card);
 }
-.ma-target-k {
-  display: block;
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
-}
 .ma-target-n {
-  display: block;
   margin-top: var(--cy-space-1);
-  font-size: var(--cy-font-subtitle);
   font-weight: 700;
-  color: var(--cy-text-title);
 }
 .ma-target-s {
-  display: block;
   margin-top: 4rpx;   /* ds-ok: 稿文列 gap 3px */
-  font-size: var(--cy-font-caption);
-  color: var(--cy-text-secondary);
 }
 
 /* 细节打磨二期 L1/L5/L7 */
