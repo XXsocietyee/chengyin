@@ -2,7 +2,7 @@
 // 第 10 包拍图：四套（配色 DEFAULT），412×892，两倍。真页面 + 真组件 + 合同里的假服务器，照 ./shots.js 的拍法。
 // 用法：node shots10.js 目录 [哪一套]          每套拍全部屏，png 写进目录（不提交）
 //       node shots10.js --sheet 目录 [屏号…]   四套横排拼 jpg，写进 docs/delivery/dice-run/shots-10/
-// 环境变量 ONLY=1,3,4,6 只拍这几屏。原生地图画不出来，用浅灰代替；画布是组件自己的画法录下来在浏览器里重放。字体是系统字体。真机没有验。
+// 环境变量 ONLY=1,3,4,6 只拍这几屏（号有 1～9）。一次跑一套，四套并着跑会把内存撑爆。原生地图画不出来，用浅灰代替；画布是组件自己的画法录下来在浏览器里重放。字体是系统字体。真机没有验。
 const fs = require('node:fs'), path = require('node:path'), Module = require('node:module'), W = 412, H = 892
 const DOCS = path.join(__dirname, '../../../../docs/delivery/dice-run/shots-10'), LOOKS = ['stardust', 'paper', 'survival', 'cyber']
 const MENU = { top: 48, height: 32, bottom: 80, left: 318, right: 405, width: 87 }, WIN = { windowWidth: W, windowHeight: H, screenWidth: W, screenHeight: H, statusBarHeight: 44, pixelRatio: 2, safeArea: { top: 44, bottom: H - 34, left: 0, right: W, width: W, height: H - 78 } }
@@ -25,6 +25,13 @@ async function replay(list) {
     if (o[0] === 'new') { held[o[1]] = document.createElement('canvas'); held[o[1]].width = o[2]; held[o[1]].height = o[3] } else if (o[0] === 'pen') held[o[1]] = (o[2][0] === 'o' ? held[o[2]] : document.querySelector(o[2])).getContext('2d')
     else if (o[0] === 'size') { const c = o[1][0] === 'o' ? held[o[1]] : document.querySelector(o[1]); if (c && c[o[2]] !== Math.floor(o[3])) c[o[2]] = o[3] } else if (o[0] === 'set') held[o[1]][o[2]] = real(o[3]); else if (o[0] === 'call') { const r = held[o[1]][o[2]](...o[3].map(real)); if (o[4]) held[o[4]] = r }
   } catch (e) {}
+}
+
+/** 最后一次清屏以前画的东西看不见了，丢掉：恢复球那种一直在画的画布，全录下来重放会撑爆页面 */
+function trim(list) {
+  const pens = {}, last = {}, KEEP = /^(save|restore|translate|scale|rotate|transform|setTransform|resetTransform|create)/
+  list.forEach((o, i) => { if (o[0] === 'pen') pens[o[1]] = o[2]; else if (o[0] === 'call' && o[2] === 'clearRect' && pens[o[1]] && pens[o[1]][0] !== 'o') last[o[1]] = i })
+  return list.filter((o, i) => !(o[0] === 'call' && i < (last[o[1]] || 0) && !o[4] && !KEEP.test(o[2])))
 }
 
 async function take(out, only) {
@@ -85,7 +92,7 @@ async function take(out, only) {
     draw.tree(draw.PLAY, d, kid); await ms(600)   // 第一遍只为把组件挂起来：图是异步画的
     const cached = mounted.slice(); let at = 0   // 第二遍同样的顺序取回同一批
     const tree = draw.tree(draw.PLAY, d, (n) => (n.tag === 'run-stage' ? w.stage.c : ours(n) ? cached[at++] || null : null))
-    const applied = styles.map(([s, f]) => [s, f()]), list = ops.slice()
+    const applied = styles.map(([s, f]) => [s, f()]), list = trim(ops)
     await pg.goto('http://shot/pages/play/__shot'); await pg.addStyleTag({ content: css }); await pg.evaluate('(' + draw.browser + ')()')
     await pg.evaluate((v) => window.PATCH(v, {}), tree)
     await pg.evaluate((l) => { l.forEach(([s, st]) => { const e = document.querySelector(s.startsWith('.nc') ? '.nc-root ' + s : s); if (e) Object.assign(e.style, st) }) }, applied)
@@ -96,14 +103,14 @@ async function take(out, only) {
     await pg.evaluate((m) => { const e = document.createElement('div'); e.id = 'cap'; e.textContent = '•••  |  ◎'; e.style.cssText = `left:${m.left}px;top:${m.top}px;width:${m.width}px;height:${m.height}px`; document.body.append(e) }, MENU)
     if (o.bottom) await pg.evaluate(() => document.querySelectorAll('.chfull__scroll').forEach((e) => { e.scrollTop = e.scrollHeight }))
     await pg.waitForTimeout(500)
-    await pg.screenshot({ path: path.join(out, name + '.png') }); if (process.env.DUMP) fs.writeFileSync(path.join(out, name + '.html'), await pg.content()); console.log('拍了', name)
+    await pg.screenshot({ path: path.join(out, name + '.png') }); console.log('拍了', name)
     mounted.forEach((c) => c.gone())
   }
 
   const hasCoord = (d) => { d.nodes.forEach((n, i) => { n.latitude = 31.23 + 0.0021 * i + (i % 2) * 0.0008; n.longitude = 121.47 + 0.0017 * i + (i % 3) * 0.0009 }) }
-  async function start(style, rolls, at) {
+  async function start(style, rolls) {
     ops = []
-    const w = await visit({ style, rolls, at, body: hasCoord, wx: (wx) => {
+    const w = await visit({ style, rolls, body: hasCoord, wx: (wx) => {
       wx.getWindowInfo = () => WIN; wx.getSystemInfoSync = () => Object.assign({ platform: 'devtools' }, WIN); wx.getMenuButtonBoundingClientRect = () => MENU
       wx.createOffscreenCanvas = (a, b) => recorder().off(a, b); wx.canvasToTempFilePath = (o) => o.fail && o.fail({ errMsg: "no canvas export" })
       wx.worklet = { shared: (v) => ({ value: v }), spring: (to) => to, timing: (to) => to, delay: (_, a) => a }
@@ -116,8 +123,9 @@ async function take(out, only) {
   }
   const want = (n) => !process.env.ONLY || process.env.ONLY.split(',').includes(String(n))
   const failed = []
-  const part = async (style, name, f) => { try { await f() } catch (e) { failed.push(style + ' ' + name + '：' + e.message.slice(0, 300)); console.error('没拍出来', style, name, e.stack) } }
-  const walkTo = async (w, ok) => { for (let g = 0; !ok(); g += 1) { if (g > 12) throw new Error('走不到'); if (w.page.data.chapterGate.show) { await ms(1500); w.page.continueChapterGate(); await ms(400) } if (w.page.data.routeFly.show) { await ms(2000); w.page.onRouteFlyGo(); await ms(400) } if (ok()) break; await w.stop() } }
+  const part = async (style, name, f) => { for (let i = 1; ; i += 1) try { await f(); return } catch (e) { if (i < 3) { console.log('  再来一次', style, name, e.message.slice(0, 80)); continue } failed.push(style + ' ' + name + '：' + e.message.slice(0, 300)); console.error('没拍出来', style, name, e.stack); return } }
+  const walkTo = async (w, ok) => { for (let g = 0; !ok(); g += 1) { if (g > 12) throw new Error('走不到'); if (w.page.data.chapterGate.show) { await ms(1500); w.page.continueChapterGate(); await ms(400) } if (w.page.data.routeFly.show) { await ms(2000); w.page.onRouteFlyGo(); await ms(400) } if (w.scene === 'ball') { await ms(2000); if (w.scene === 'ball') await w.tap('run-ball'); await ms(2000); continue } if (ok()) break; await w.stop() }
+    await ms(1500); if (w.page.data.chapterGate.show) { w.page.continueChapterGate(); await ms(600) } if (w.page.data.routeFly.show) { await ms(2000); w.page.onRouteFlyGo(); await ms(600) } }   // 章的开场盖着的话先过了它（6 章底不过，见下）
   const act = (w, kind) => w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind, from: null } } })
   const duel = (w) => w.stage.c && w.stage.c.kids['run-duel']
   const HEAD = ['start', 'open', 'points', 'map', 'gate']
@@ -148,25 +156,40 @@ async function take(out, only) {
       } finally { w.close() }
     })
     // 7、8：结局两种
-    for (const [tag, die] of [['圆满', 18], ['遗憾', 2]]) if (want(7) || want(8)) await part(style, '7-8 ' + tag, async () => {
-      const w = await start(style, [15, 19, die], async (v, name) => { if (name === 'last' && want(8)) { await ms(9000); await shot(v, '8-结局末屏-' + tag + '-' + style) } }), p = w.page
+    for (const [tag, die] of [['圆满', 18], ['遗憾', 7]]) for (const no of [7, 8]) if (want(no)) await part(style, no + ' 结局' + tag, async () => {
+      const w = await start(style, [15, 19, die]), p = w.page
       try {
         await legs(w, [...HEAD, 'read', 'mid'])
         await walkTo(w, () => w.run && w.run.canRoll === 'end'); await ms(1500)
         act(w, 'end'); await w.until(() => w.scene === 'duel' && duel(w), '最后一颗', 12000); await ms(1500)
         for (let g = 0; !w.run.end; g += 1) { if (g > 200) throw new Error('掷不出'); duel(w).onCast(); await ms(400) }
-        await ms(9000)
-        if (want(7) && w.scene === 'duel') await shot(w, '7-结局骰子-' + tag + '-' + style)
-        if (!w.run.end.final) { duel(w).onAccept(); await ms(6000); if (want(7) && w.scene === 'duel') await shot(w, '7b-认了-' + tag + '-' + style) }
-        for (let g = 0; w.scene === 'duel'; g += 1) { if (g > 200) throw new Error('最后一颗收不掉'); if (duel(w)) duel(w).onCast(); await ms(400) }
-        await w.until(() => w.scene === 'ending' || w.scene === 'story' || w.scene === 'read', '结局', 12000)
-        if (w.scene === 'ending') await w.tap('story-ending')
-        await legs(w, ['tale'])
+        await ms(2800)
+        console.log('  结局', tag, JSON.stringify(w.run.end))
+        const lost = !w.run.end.final
+        if (lost !== (tag === '遗憾')) throw new Error('这一掷的胜负和要拍的不一样')
+        if (lost) await w.until(() => duel(w) && duel(w).data.ask, '再掷还是认了那两颗按钮', 12000)
+        if (lost) await ms(2500)
+        if (no === 7) {
+          if (w.scene !== 'duel') throw new Error('点数出来以后那一屏已经走了'); await shot(w, '7-结局骰子-' + tag + '-' + style)
+          if (lost) { await w.tap('run-duel', 1); await ms(2800); if (w.scene === 'duel') await shot(w, '7b-认了-遗憾-' + style) }
+          return
+        }
+        if (lost) await w.tap('run-duel', 1)   // 认了。要先认，再点就会当成「再掷」
+        if (w.scene === 'duel' && duel(w)) await w.tap('run-duel').catch((e) => { if (w.scene === 'duel') throw e })
+        // 那句话 → 结局正文 → 最后一屏。走到最后一屏挂上、按钮出来为止
+        const end = () => w.stage.c.kids['story-ending']
+        for (let g = 0; !(end() && end().data.at === 'last'); g += 1) {
+          if (g > 150) throw new Error('走不到结局最后一屏，停在 ' + w.scene)
+          if (end() && end().data.at === 'solo') await w.tap('story-ending'); else if (w.scene === 'read' && p.data.chapterParas.some((x) => x.text === '故事讲完了。')) p.onStoryDone()
+          await ms(600)
+        }
+        if (w.run.ending && (w.run.ending.version === 'regret') !== lost) throw new Error('结局的版本不对：' + w.run.ending.version)
+        await ms(9000); await shot(w, '8-结局末屏-' + tag + '-' + style)
       } finally { w.close() }
     })
     // 9：没过、体力 0、恢复球
     if (want(9)) await part(style, '9 体力 0', async () => {
-      const w = await start(style, [15].concat(Array(14).fill(2))), p = w.page
+      const w = await start(style, [15].concat(Array(14).fill(7))), p = w.page   // 7 点：加成加满也不够，又大过幸运值，不会被幸运救回来
       try {
         await legs(w, [...HEAD, 'read'])
         await walkTo(w, () => w.run && w.run.canRoll === 'mid'); await ms(1500)
@@ -175,9 +198,12 @@ async function take(out, only) {
         for (let g = 0; duel(w).data.ask !== -1 && !(w.run.mid && w.run.mid.canReroll === false); g += 1) { if (g > 200) throw new Error('体力掷不完'); if (duel(w).data.ask) duel(w).onAgain(); else duel(w).onCast(); await ms(1500) }
         await ms(9000); console.log('  体力', JSON.stringify(w.run.stat), 'ask', duel(w).data.ask)
         await shot(w, '9-体力0-' + style)
+        // 读不到加速度计的话恢复球会自己补满、当场收掉：给一台放着不动的，让它停在「摇一摇」
+        let ear = null; const still = setInterval(() => ear && ear({ x: 0, y: 0, z: -1 }), 5)
+        Object.assign(global.wx, { startAccelerometer() {}, stopAccelerometer() {}, onAccelerometerChange: (f) => { ear = f }, offAccelerometerChange: () => { ear = null } })
         duel(w).onAgain(); await ms(1500)
         if (w.scene !== 'ball') { console.log('  按钮没带到恢复球，直接发 act ball'); w.stage.c.onAct({ detail: { type: 'ball', payload: { what: 'sta' } } }) }
-        await w.until(() => w.stage.c.data.d['run-ball'], '恢复球', 12000); await ms(3000); await shot(w, '9b-恢复球-' + style)
+        await w.until(() => w.stage.c.data.d['run-ball'], '恢复球', 12000); await ms(3000); if (!w.stage.c.data.d['run-ball'] || w.run.stat.sta !== 0) throw new Error('恢复球已经收掉了，体力 ' + w.run.stat.sta); await shot(w, '9b-恢复球-' + style); clearInterval(still)
       } finally { w.close() }
     })
   }
