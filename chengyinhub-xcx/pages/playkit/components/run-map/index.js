@@ -21,7 +21,7 @@ const PIC = 15000, BASE = 4000;   // 站点图、底图等多久算没有
 Component({
   options: { virtualHost: true },   // 自己这一层铺满总控那一层，不另包一层；Skyline 里不用 fixed
   properties: { show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' }, pet: { type: String, value: 'peng' }, run: { type: Object, value: null }, reduced: { type: Boolean, value: false }, data: { type: Object, value: null } },
-  data: { on: false, ready: false, gone: false, credit: false, say: '' },
+  data: { on: false, ready: false, gone: false, credit: false, say: '', attr: '\u00a9 OpenStreetMap 贡献者' },
   observers: {
     // 总控每变一次都重给一遍 data：站没换就不从头来，只看要不要收拢
     'show, data'(show, data) { const job = this._job; if (job && show && job.key === this._sign() && !(data.warm && !job.warm)) { if (job.warm && !data.warm) this._begin(job); if (data.out) this._leave(job); return; } if (show) this._open(); else this._close(); },
@@ -68,7 +68,7 @@ Component({
         job.credit = !!map && map.pics.every(Boolean);
         if (job.warm) { job.full = film; film.frame(0, 0); return; }
         this._up(job, film);
-      } catch (e) { if (alive() && !job.film) { console.warn(e); job.bad = true; if (!job.warm) { this._close(); this._tell('fail'); } } }
+      } catch (e) { if (alive() && !job.film) { console.warn('[run-map] 画不出来'); job.bad = true; if (!job.warm) { this._close(); this._tell('fail'); } } }
     },
     // 点了收下：备到哪儿就从哪儿走，不等
     _begin(job) {
