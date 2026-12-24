@@ -84,7 +84,7 @@ test('F-R2-2 / F-R2-3 正文证据图收在栏内不裁不倾斜;章末「轻点
   const css = read('pages/play/index.wxss')
   assert.match(css, /\.chfull\.is-proto \.hero\.hero--fit \{ margin: 12rpx 0 65rpx; \} \.chfull\.is-proto \.hero--fit \.hero__img \{ height: auto; transform: none; -webkit-mask-image: none; mask-image: none; \}/)
   assert.match(read('pages/play/utils/wxs/story-lines.wxs'), /if \(hs\[j\]\.hasClass && hs\[j\]\.hasClass\('hero--fit'\)\) continue;/)
-  assert.match(w, /class="nxd" style="position:relative;z-index:2;margin:var\(--cy-space-8\) var\(--cy-space-6\) 0;\{\{dice\.on \? 'margin-top:0' : ''\}\}" catchtap="onStoryDone"/, '掷骰只收上边距,层级和左右照旧')
+  assert.match(w, /class="nxd" style="position:relative;z-index:2;margin:var\(--cy-space-8\) var\(--cy-space-6\) 0" catchtap="onStoryDone"/)
 })
 
 test('F-R2-4 猜数字只在整屏时改顶栏;内嵌时罗盘 / 圆钮不跳进胶囊行', () => {
