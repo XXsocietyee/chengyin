@@ -1800,7 +1800,7 @@ const FIN = (() => {
   /* ---------- 进游戏：票夹 → 票变成这个主题的开场。ready：底下那一屏好了没有 ---------- */
   async function enter(w, open) {
     kill(); const T = trip(), el = h('div', {class: 'fin-l on', 'data-look': T.look, 'data-pal': T.pal}), hd = hand(), me = run = {el, T, t: 0}; ph().insertBefore(el, $('.sb', ph()));
-    const dr = DREAM.of[DREAM.pick] || null, tc = dr && DREAM.hands(el), c = {hand: hd, W: W(), H: H(), rm: rm(), touch: tc, vib: p => vibrate(p)}, m = dr && !rm() ? dr.build(el, T, c, w) : MORPH.build(el, T, c, w), D = rm() ? 400 : (dr || MORPH).ms || 2000, HOLD = rm() ? 1 : (dr || MORPH).hold || .55, LAND = dr && !rm() ? dr.land || .8 : 1;
+    const dr = DREAM.get(T.look), tc = dr && DREAM.hands(el), c = {hand: hd, W: W(), H: H(), rm: rm(), touch: tc, vib: p => vibrate(p)}, m = dr && !rm() ? dr.build(el, T, c, w) : MORPH.build(el, T, c, w), D = rm() ? 400 : (dr || MORPH).ms || 2000, HOLD = rm() ? 1 : (dr || MORPH).hold || .55, LAND = dr && !rm() ? dr.land || .8 : 1;
     let ready = 0, rate = 1, opened = 0, l = now(), u = 0; me.m = m && m.then ? await m : m; if (me.dead) return; Promise.resolve(FIN.slow ? sleep(FIN.slow) : 0).then(() => { ready = 1; }); if (tc) tc.tap = () => { rate = 5; };
     /* 途中按返回：倒着放回票夹，0.6 秒；底下已经换成第一屏就不归这里管 */
     let rev = 0; me.back = () => { if (opened || rev) return !!rev; return rev = 1, true; };
@@ -3543,7 +3543,7 @@ const WALLET = (() => {
     all.push(w); w.around(0); return w;
   }
   async function show(o = {}) {
-    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = !o.done && DREAM.of[DREAM.pick]; if (pd && pd.prep) pd.prep(FIN.trip());
+    clearLayers(); setLook(S.fam, S.pal); ph().classList.remove('light-sb'); const s = screen('wlt-scr'), w = await make(s, o); w.live(); const pd = !o.done && DREAM.get(FIN.trip().look); if (pd && pd.prep) pd.prep(FIN.trip());
     w.go.onclick = async () => { if (w.busy) return; w.busy = 1; vibrate(12); if (o.done) return recapSheet(), w.busy = 0; await w.flat(); FIN.enter(w, o.open || (() => showRoute())); }; return w;
   }
   return {make, show, clk};
@@ -4005,7 +4005,9 @@ const DESK = {L: [-.46, -.62, .636],
     const k = 78 / Math.max(60, ...q); x.fillStyle = `rgb(${q.map(v => Math.round(v * k)).join(',')})`; x.fillRect(0, 0, c.width, c.height); return c; }};
 
 /* 入梦：同一张票，五种进法。一版一个文件 dream-a.js … dream-e.js，登记到 DREAM.of。接口见 DREAM.md。【finale 组长】 */
-const DREAM = {name: {a: '合眼', b: '沉下去', c: '走进画', d: '掉下去', e: '灯灭'}, of: {}, pick: null,
+const DREAM = {name: {fly: '飞进去', c: '走进画'}, of: {}, pick: null,
+  /* 飞进去：四套主题四种飞法，一套一个文件 fly-<主题>.js，登记到 DREAM.of['fly-<主题>']，规矩见 FLY.md */
+  get: look => DREAM.of[DREAM.pick === 'fly' ? 'fly-' + look : DREAM.pick] || null,
   /* 手指和倾斜：一直更新，画的时候读。x、y 是屏幕里的位置，vx、vy 每秒多少像素，hold 按了多少毫秒 */
   hands(el) {
     const t = {x: ph().offsetWidth / 2, y: ph().offsetHeight / 2, down: false, vx: 0, vy: 0, hold: 0, moved: 0, tx: 0, ty: 0}; let at = 0, lx = 0, ly = 0, lt = 0, sx = 0, sy = 0;
@@ -4397,6 +4399,14 @@ c+=(hs(gl_FragCoord.xy)-.5)/200.*step(m,20.5);gl_FragColor=vec4(c*al,al);}`;
 
 /* 入梦 e：还没做 */
 
+/* 飞进去 · 星尘：飞船升空。规矩见 FLY.md */
+
+/* 飞进去 · 纸本：折纸地图。规矩见 FLY.md */
+
+/* 飞进去 · 末世：穿过风沙。规矩见 FLY.md */
+
+/* 飞进去 · 城市：顺楼而上。规矩见 FLY.md */
+
 /* 徽章，和从纸上揭起来放大看。BADGE.face(T, st, px) → 画布；LIFT.open({from, make, name, facts}) */
 const BADGE = {}, LIFT = {};
 
@@ -4426,7 +4436,7 @@ FIN.sheet = async o => {
 /* 看稿面板：路线、主题、从哪一步看起、指定掷出几、通过/要改、发布者填的那张表。手机里面不归这里管 */
 (()=>{
 const E=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a)x==='text'?e.textContent=a[x]:x==='on'?e.onclick=a[x]:a[x]!=null&&e.setAttribute(x,a[x]);k.flat().forEach(c=>c&&e.append(c));return e};
-const L4=[['stardust','星尘'],['paper','纸本'],['survival','末世'],['cyber','城市']],STEP=[['whole','从头玩'],['q','题目'],['start','开局'],['pic','图片'],['feel','对错'],['zero','归零'],['snd','声音'],['mid','路上'],['side','支线'],['end','结尾'],['fin','这一趟'],['wallet','票夹'],['out','走完'],['draw','抽卡'],['book','护照'],['kcard','纪念卡'],['rmap','真地图']],DS=['a','b','c','d','e'],FR=[['','随机'],['18','掷到 18'],['6','掷到 6']];
+const L4=[['stardust','星尘'],['paper','纸本'],['survival','末世'],['cyber','城市']],STEP=[['whole','从头玩'],['q','题目'],['start','开局'],['pic','图片'],['feel','对错'],['zero','归零'],['snd','声音'],['mid','路上'],['side','支线'],['end','结尾'],['fin','这一趟'],['wallet','票夹'],['out','走完'],['draw','抽卡'],['book','护照'],['rmap','真地图']],DS=['fly','c'],FR=[['','随机'],['18','掷到 18'],['6','掷到 6']];
 const VN={whole:'整局的节奏',q:'题目',start:'开局掷骰和分点',pic:'图片跟着滑',dot:'拉句号',feel:'答对、答错、掉命',zero:'没心了，没体力了',snd:'四套声音',mid:'路上的检定',side:'支线',end:'结尾的检定',fin:'这一趟的记录',wallet:'从票夹进游戏',out:'走完回到票夹',draw:'抽卡',book:'护照',kcard:'纪念卡',rmap:'走过的路',...Object.fromEntries(DS.map(k=>['dream-'+k,'入梦 · '+DREAM.name[k]]))};
 let tm=0,ri=GAMES.findIndex(g=>g.id==='9900001'),look='',pal='',step='whole',force='',db=null;const VD={},nq=()=>step==='q'?(QUIZ.VAR.find(v=>v[0]===qk&&qk!=='choice')?'选择 · '+QUIZ.VAR.find(v=>v[0]===qk)[1]:QUIZ.T.find(t=>t[0]===qk)[1]):VN[step];
 document.body.classList.add('tw');
