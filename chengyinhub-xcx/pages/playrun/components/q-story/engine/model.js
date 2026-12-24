@@ -10,7 +10,7 @@ const { lead } = require('../../q-kit/lead.js');
 
 const BIN = 4;
 const HOLD = 0.42;      // 等结果时，写完以后的动作停在这一刻
-// 开了掷骰的长选项（多于一行，或多于 LONG 个字）：描过的停手不退。过了 DONE 成再松手，隔 REST 秒自己描完；不到的停着等，接着描能续上；改描别的一条，才跟着那一条一点点退
+// 长选项（多于一行，或多于 LONG 个字，开没开掷骰都算）：描过的停手不退。过了 DONE 成再松手，隔 REST 秒自己描完；不到的停着等，接着描能续上；改描别的一条，才跟着那一条一点点退
 const LONG = 8, DONE = 0.8, REST = 0.35;
 // 开了掷骰的短选项（都不超过 LONG 个字）：一行放得下就尽量大，从 BIG 里挑一屏放得下的最大一档，先缩选项再缩正文，右边至少留 EDGE；几句一起往中间挪，隔开 APART。按 390 宽写的，别的宽照比例
 const BIG = [64, 56, 48, 40], EDGE = 44, APART = 58;
@@ -162,7 +162,7 @@ function Model(o) {
       if (mat === 'survival' && o.W < SMALL) r.s0 = chip(r, c0);
       r.lo = r.s0;
       r.keep = 0;
-      r.long = dice && (r.lines.length > 1 || Array.from(r.text).length > LONG);
+      r.long = r.lines.length > 1 || Array.from(r.text).length > LONG;
       r.gone = 1;
       if (old && old[r.id]) r.dw.set(old[r.id].slice(0, r.dw.length));
     });

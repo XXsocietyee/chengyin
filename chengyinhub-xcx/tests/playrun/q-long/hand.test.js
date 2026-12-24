@@ -40,7 +40,7 @@ test('一行的中长选项也不退；点一下只渗一点的照旧退', () =>
   const p = play(LONG), q = p.r(0); p.m.down(p.spot(q, q.L * 0.6)); p.run(0.1); p.m.up(); p.run(4); A.ok(Math.abs(q.s - q.s0) < 1); A.deepEqual(p.got(), [])
 })
 test('短选项手感不变：停手 0.75 秒以后退回去，过八成也不自己描完', () => { const s = play(['走去敲一敲门', '在楼下等']), r = s.r(0); s.write(0, 0.85); const at = r.s; A.ok(at < r.L - 5 && at > r.L * 0.8); s.run(0.6); A.ok(Math.abs(r.s - at) < 0.01); s.run(3); A.ok(Math.abs(r.s - r.s0) < 1); A.deepEqual(s.got(), []) })
-test('没开掷骰：长的短的都照旧退，字号不动，起笔过 76（真机 89）', () => { for (const L of [LONG, ['走去敲一敲门', '在楼下等']]) { const s = play(L, { dice: false }), r = s.r(0); s.write(0, 0.85); s.run(5); A.ok(Math.abs(r.s - r.s0) < 1); A.equal(r.lines[0].x, 76); A.equal(r.fs, s.m.z.z.o); A.deepEqual(s.got(), []) } })
+test('没开掷骰：短的照旧退，字号不动，起笔过 76（真机 89）', () => { for (const L of [['走去敲一敲门', '在楼下等']]) { const s = play(L, { dice: false }), r = s.r(0); s.write(0, 0.85); s.run(5); A.ok(Math.abs(r.s - r.s0) < 1); A.equal(r.lines[0].x, 76); A.equal(r.fs, s.m.z.z.o); A.deepEqual(s.got(), []) } })
 
 for (const look of LOOKS) for (const W of [320, 360, 390, 430]) test(`${look} ${W}：两个短选项放大、在屏正中，起笔过 76，描得完`, () => {
   const s = play(SHORT, { look, W, H: Math.round(W * 2.16) }), r = s.r(0), l = r.lines[0]; A.ok(r.fs >= s.m.z.z.o * 1.3, `${r.fs}`); A.ok(l.x >= 76); A.ok(Math.abs(l.x + l.w / 2 - W / 2) <= 6, `中心 ${l.x + l.w / 2}`); s.m.z.runs.forEach((q) => A.ok(q.y + q.h <= s.f.bottom)); s.write(0, 1); s.run(1); A.deepEqual(s.got(), [0])
