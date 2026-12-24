@@ -95,7 +95,7 @@
   if(uF.x<0.){float a=atan(uF.z,uF.y),t=a;vec2 b;float gk=uG.x*(1.+uTw*p.x);/* uTw：手指捏着哪边，哪边就先走 */if(abs(gk)>.002){t=a+gk*p.y/uG.y;b=uG.y/gk*vec2(-(sin(t)-sin(a)),cos(a)-cos(t));}else b=p.y*vec2(-cos(a),sin(a));p=vec3(p.x,b+p.z*vec2(sin(t),cos(t)));n=vec3(n.x,-n.y*cos(t)+n.z*sin(t),n.y*sin(t)+n.z*cos(t));}
   vP=p;vN=uM*n;vU=aU;vec3 w=(uM*p-uTr.xyz)*uV.w;float z=1.-w.z/uV.z;gl_Position=vec4((w.x+uC.x*z)/uV.x,-(w.y+uC.y*z)/uV.y,0.,z);}`;
   /* 照片离页多高，影子就落多远、散多开 */
-  const LIB = K.LIB.replace(/float cards\(vec2 p\)\{[\s\S]*?return k\*uO\.z;\}/, `uniform vec2 uS;uniform vec3 uLs;float under(float y){return 1.-uLs.z*smoothstep(uLs.x+uLs.y,uLs.x-uLs.y,abs(y));}/* 空中那张纸落下来的影子：到哪、多软、多深 */
+  const LIB = K.LIB.replace(/float cards\(vec2 p\)\{[\s\S]*?return k\*uO\.z;\}/, `uniform vec2 uS;
   float cards(vec2 p){float W=uB.x*2.,k=0.;for(int i=0;i<2;i++){vec4 a=uA[i];if(a.z<=0.)continue;vec2 q=uQ[i];float s=0.,up=i==0?uS.x:uS.y;for(int j=0;j<3;j++){vec2 o=j==0?vec2(.034,.066):j==1?vec2(.026,.030):vec2(.005,.007);float r=j==0?.066:j==1?.032:.009,m=j==0?.40:j==1?.36:.34;vec2 l=p-a.xy-o*W-vec2(.5,.7)*up;l=vec2(l.x*q.x+l.y*q.y,-l.x*q.y+l.y*q.x);float R=r*W+up*.42;m/=1.+up*(j==2?.2:.012);s=1.-(1.-s)*(1.-m*span(l.x,a.z,R)*span(l.y,a.w,R));}k=1.-(1.-k)*(1.-s);}return k;}`) + `
   /* 切口朝不朝光：1 朝着灯，-1 背着 */
   float cut(float d){vec2 q=vec2(dFdx(d),-dFdy(d));return dot(q/max(length(q),1e-5),normalize(L.xy));}

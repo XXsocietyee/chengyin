@@ -5,3 +5,4 @@
 .lf-pr{position:absolute;background:linear-gradient(145deg,rgba(0,0,0,.34),rgba(255,255,255,.07))}
 .tn-up .fin-b{opacity:0;pointer-events:none}.lf-see .lf-n{top:81.5%;font-size:26px}.lf-see .lf-f{top:86.5%}.lf-see .lf-f b{font-size:16px}
 @media (prefers-reduced-motion:reduce){.tn{cursor:default}}
+[data-look].lf.lf-see .lf-n,[data-look].lf.lf-see .lf-f b{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}

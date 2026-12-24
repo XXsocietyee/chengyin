@@ -7,7 +7,7 @@
    PEEL.last(T, o)  第三个跨页的徽章；PEEL.set(...)  把结局原文排进一块地方 */
 const PEEL = (() => {
   const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, TAU = Math.PI * 2, cv = (w, q) => h('canvas', {width: Math.round(w), height: Math.round(q)}), SANS = '"PingFang SC","Noto Sans SC","Heiti SC","Microsoft YaHei",sans-serif';
-  const sheet = async (front, back, mm, more) => ({front: typeof front === 'function' ? await front() : front, back: typeof back === 'function' ? await back() : back, mm, dim: S.fam === 'stardust' ? .8 : .94, ...more});
+  const sheet = async (front, back, mm, more) => { const f = typeof front === 'function' ? await front() : front, b = typeof back === 'function' ? await back() : back; if (b) { /* 背面和正面是同一张纸：齿孔、撕边要对得上 */ const x = b.getContext('2d'); x.save(); x.setTransform(-1, 0, 0, 1, b.width, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(f, 0, 0, b.width, b.height); x.restore(); } return {front: f, back: b, mm, dim: .8, ...more}; };
 
   const BACK = {
     stardust: {p: [[0, '#cfd6e6'], [.3, '#aab3c9'], [.52, '#dde3ef'], [.76, '#9da7c0'], [1, '#c3cbdc']], ink: '#1a2250', line: 1, f: () => `900 1px ${BOOK2.kit.fat('')}`},
@@ -42,5 +42,9 @@ const PEEL = (() => {
   const wrap = (t, m) => { const a = [...t], out = []; while (a.length > m) { let n = a.length - m < 4 ? Math.max(4, a.length - 6) : m; for (let i = Math.min(n, m); i > m * .55; i--) if (/[，。！？；…]/.test(a[i - 1]) && !/[」』）]/.test(a[i] || '') && a.length - i >= 4) { n = i; break; } while (n > 1 && (/[，。、！？…；：」』）》]/.test(a[n] || '') || /[「『（《]/.test(a[n - 1]))) n--; out.push(a.splice(0, n).join('')); } if (a.length) out.push(a.join('')); return out; };
   /* 结局原文：题目一行，下面照原来的断行，一行放不下再折 */
   function set(x, e, w, hh, W, big, small) { for (let f = W * .0385; ; f *= .95) { const rows = [], F = Math.min(W * .074, w / [...e.name].length); rows.push({t: e.name, font: big(F), big: 1, up: F, dn: f * .95}); x.font = small(f); const m = Math.floor(w / f); (e.text || []).forEach((t, i) => wrap(t, m).forEach((s, j) => rows.push({t: s, font: small(f), up: f * (j ? 1.5 : i ? 1.72 : 1.3), dn: 0}))); const q = rows.reduce((s, r) => s + r.up + r.dn, 0); if (q <= hh || f < W * .026) return {rows, h: q}; } }
-  return {sheet, back, die, roll, tumble, card, last, set};
+  /* 下页那一块结局：一种墨 */
+  const write = (x, T, W, H, ink) => { const e = T.end; if (!e) return; const K = BOOK2.kit, B = set(x, e, W * .86, H * .76, W, f => `900 ${f}px ${K.fat(e.name)}`, f => `500 ${f}px ${K.SANS}`); let y = H * .5 - B.h / 2 + W * .012; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = ink; B.rows.forEach(r => { y += r.up; x.font = r.font; x.fillText(r.t, W * .07, y); y += r.dn; }); };
+  /* 印在纸上的那颗也滚：用它自己的墨画线框，最后一格就是印好的那张 */
+  function rollInk(c, v, seed) { const n = c.width, q = c.height, d = c.getContext('2d').getImageData(0, 0, n, q).data; let r = 0, g = 0, b = 0, a = 0; for (let i = 0; i < d.length; i += 16) { const w = d[i + 3]; r += d[i] * w; g += d[i + 1] * w; b += d[i + 2] * w; a += w; } const ink = `rgb(${[r, g, b].map(z => Math.round(z / (a || 1))).join(',')})`; return [...roll(8, u => { const o = cv(n, q), x = o.getContext('2d'), z = n * .40; x.translate(n / 2, q / 2); x.strokeStyle = x.fillStyle = ink; x.lineJoin = 'round'; x.lineWidth = Math.max(1, n * .02); tumble(x, z, u * .94, v, seed, `900 ${z * .62}px ${BOOK2.kit.fat('1')}`); return o; }), c]; }
+  return {sheet, back, die, roll, rollInk, tumble, card, last, set, write};
 })();
