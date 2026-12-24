@@ -231,9 +231,9 @@ test('示范真的动：歪过去、落回来，没点再来；一碰就停，�
   r.see(0); t.mock.timers.tick(30000); assert.equal(wags(), 3); assert.equal(r.c.data.rot, 0);
 });
 test('结尾骰子跟着手指滚进来，两头对得上原型', () => {
-  assert.deepEqual(M.rolled(0), { x: -300, rot: -480, op: 0.25 });
+  assert.deepEqual(M.rolled(0), { x: -284, rot: -480, op: 0.25 });
   assert.deepEqual(M.rolled(1), { x: 0, rot: 0, op: 1 });
-  const r = rig(states['end-idle']); r.see(0.5); assert.deepEqual(r.c.data.way, { x: -150, rot: -240, op: 0.63 });
+  const r = rig(states['end-idle']); r.see(0.5); assert.deepEqual(r.c.data.way, { x: -142, rot: -240, op: 0.63 });
 });
 
 /* ---------- 颜色 ---------- */

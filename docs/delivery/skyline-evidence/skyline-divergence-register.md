@@ -16,6 +16,7 @@
 | `pages/playrun/components/run-card/sky.js` | 1 | 纪念卡转起来：手势和弹簧在 UI 线程（worklet） | 无（数值与 WebView 的 `turn.wxs` 相同） | 接受 |
 | `pages/playrun/components/story-pic/index.js` | 1 | 故事图片随手指揭开：worklet | 无（同一套进度；真机未验） | 接受 |
 | `pages/playrun/components/run-stage/engine/dim.js` | 1 | 掷骰压在题上时，题面变暗：Skyline 用共享变量，WebView 用组件的 animate | 无（同一个终值和时长；真机未验） | 接受 |
+| `pages/playrun/components/story-air/flash.js` | 1 | 故事页雷暴打闪那半秒：Skyline 用共享变量，WebView 用组件的 animate | 无（同一条亮度曲线；真机未验） | 接受 |
 | `pages/playrun/story/reading.js` | 1 | 点停点图放大、收回：Skyline 用共享变量的弹簧 | 无（量不到、减弱动态时两边都走同一条普通过渡；真机未验） | 接受 |
 | `pages/play/utils/story-sky.js` | 1 | `skyOn()`：worklet 能用才走 Skyline 路径 | 无（判定函数本身） | 接受 |
 | `pages/play/utils/menu-open.js` | 1 | 菜单缩放弹出 | 菜单直接出现，没有缩放 | 暂接受（计划：worklet scale） |
@@ -48,4 +49,6 @@
 |---|---|---|
 | `pages/play/index.js` 故事行 `in: true`（Q84a：列表回收行在 Skyline 上不能补测量） | 段落没有「读入上浮」节奏 | 暂接受（计划：只给本次会话新追加的行挂 worklet 透明度 / 位移） |
 | `app.wxss` `prefers-reduced-motion` 块包在 `@supports` 里（Skyline 整块丢弃） | 系统「减弱动态效果」不生效 | 已补：出发前页问一次「减少动态效果」（`pages/play/utils/motion-ask.js`），存同一个 `play_reduced_motion` 键；系统字号调大时默认打开 |
+| `pages/playrun/components/story-air`：开了掷骰的故事页后面会动的那一层，Skyline 分两份放（字下面一份；星星、闪电、纸上的光和盖两头的云在字上面，由 `story-veil` 挂） | 星点、星云和打闪从字上面过，不是从后面；雨雪到两头仍被盖住 | 接受（Skyline 没有渐变遮罩，放上面两头才没有接缝；真机未验） |
+| `pages/playrun/components/story-veil` 纸本两头跟着正文滚：读故事页滚动的共享变量 | 无（和 WebView 的遮罩同一个结果；真机未验） | 接受 |
 | 卡包撕口：Skyline pan 手势 / WebView touch | 无（同一套进度与画面，`pack-tear-sky.js`） | 接受 |

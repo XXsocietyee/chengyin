@@ -160,7 +160,7 @@ const tests = {
     assert.deepStrictEqual(said[0].after, [B.body]);
     assert.deepStrictEqual(said[1].after, ['结局 · 听见了', '对岸有人应了一声。']);
     said.forEach((x) => { assert.strictEqual(x.lines.join(''), x.text); assert.ok(/^[0-9]+$/.test(x.dwell)); assert.ok(x.fs > 14); });
-    assert.ok(at.h > 60 && at.x === 16 && at.w === 358);
+    assert.ok(at.h > 60 && at.x === 64 && at.w === 310);
   },
   字号只减不增() {
     const s = play();

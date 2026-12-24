@@ -16,6 +16,7 @@ function game(mat) {
 }
 /** 这一刻会画出来的数：每条在哪、多高、多歪，每一行潮不潮、亮不亮，左边那张，相纸的水圈 */
 const pic = (m) => { const { g } = m; const drops = [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => g.dr[i * 4 + 3] > 0 && g.T - g.dr[i * 4 + 2] < 2.6).map((i) => [i, (g.T - g.dr[i * 4 + 2]) * 300]); return { px: g.S.flatMap((s) => [s.x, s.y, s.r * 90, s.up * 15]).concat(g.lx, drops.flat()), look: g.R.flatMap((r) => { const z = m.look(r); return [z.near * 10, z.wet / 2, z.bl, z.bad * 10, z.fl * 10]; }) }; };
+const m0 = (g) => g.m.look(g.m.g.R[0]);
 const far = (a, b) => Math.max(...['px', 'look'].map((k) => (a[k].length === b[k].length ? Math.max(0, ...a[k].map((v, i) => Math.abs(v - b[k][i]))) : 99)));
 
 test('手碰到能动的一条、碰到左边，50 毫秒内画面就变', () => {
@@ -26,7 +27,7 @@ test('手碰到能动的一条、碰到左边，50 毫秒内画面就变', () =>
   }));
 });
 
-test('拖着走，跟手和网页一样：同样的弹簧，差的像素不比网页多', () => {
+test('拖着走，跟手不比网页慢：弹簧收得更紧，差的像素不比网页多', () => {
   // 网页 kinds/match/kind.js loop()：拿着时四种材料的 [劲, 阻]，一帧分三小步
   const Q = { stardust: [260, 25], paper: [440, 35], survival: [300, 32], cyber: [900, 56] };
   MATS.forEach((mat) => {
@@ -37,12 +38,12 @@ test('拖着走，跟手和网页一样：同样的弹簧，差的像素不比�
   });
 });
 
-test('等结果 8 秒：不僵住、不跳、停在松手的地方，看不出对错', () => {
+test('等结果 8 秒：贴住了一个像素都不挪，0.6 秒以后只有明暗在变，看不出对错', () => {
   MATS.forEach((mat) => {
-    const g = game(mat); g.push(1, 0); g.run(200); const s = g.m.g.S[1], home = [s.x, s.y], rest = pic(g.m); let still = 9, jump = 0, off = 0, prev = rest;
-    for (let k = 0; k < 40; k += 1) { let a = pic(g.m), move = 0; g.run(200, () => { const b = pic(g.m); if (b.px.length === prev.px.length) jump = Math.max(jump, far(prev, b)); move = Math.max(move, far(a, b)); prev = b; }); still = Math.min(still, move); off = Math.max(off, Math.abs(s.x - home[0]), Math.abs(s.y - home[1])); }
-    say(`${mat} 每 200 毫秒最少动 ${still.toFixed(2)}，两帧之间最多跳 ${jump.toFixed(2)}，离松手的地方 ${off.toFixed(1)} 像素`);
-    assert.ok(still > 0.05, `${mat} 僵住了`); assert.ok(off < 3.2, `${mat} 挪走了 ${off}`); assert.strictEqual(g.m.g.R[0].tv, 0);
+    const g = game(mat); g.push(1, 0); g.run(350); const s = g.m.g.S[1], home = [s.x, s.y], dim = []; let off = 0, slide = 0; const all = () => g.m.g.S.flatMap((q) => [q.x, q.y, q.r * 90]).concat(g.m.g.lx), rest = all();
+    g.run(8000, () => { off = Math.max(off, Math.abs(s.x - home[0]), Math.abs(s.y - home[1])); all().forEach((v, i) => { slide = Math.max(slide, Math.abs(v - rest[i])); }); dim.push(m0(g).dim); });
+    say(`${mat} 离松手的地方 ${off.toFixed(3)} 像素，全部条 ${slide.toFixed(3)}，明暗 ${Math.min(...dim).toFixed(2)}～${Math.max(...dim).toFixed(2)}`);
+    assert.ok(off < 0.01 && slide < 0.01, `${mat} 挪了 ${off} ${slide}`); assert.ok(Math.min(...dim) < 0.05 && Math.max(...dim) > 0.95, `${mat} 没有明暗`); assert.ok(dim.slice(1).every((v, i) => Math.abs(v - dim[i]) < 0.03), '明暗变得太快'); assert.strictEqual(g.m.g.R[0].tv, 0);
   });
 });
 

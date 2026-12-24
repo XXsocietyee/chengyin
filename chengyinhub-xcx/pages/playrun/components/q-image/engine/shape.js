@@ -197,15 +197,19 @@ function along(Q) {
   return len.map((v) => v / L);
 }
 
-// 自己绕第 i 张走一圈：示范、读屏点选、重进时摆回来都用它
-function ring(r, i, n, m) {
+// 自己绕第 i 张走一圈：示范、读屏点选、重进时摆回来都用它。within = [左, 右]：起笔顺着圈挪到这中间
+function ring(r, i, n, m, within) {
   const P = [];
-  for (let k = 0; k <= n; k += 1) {
-    const a = -2.2 + i * 0.4 + (k / n) * TAU;
+  const at = (a) => {
     const c = Math.cos(a);
     const s = Math.sin(a);
     const wb = 1 + 0.018 * Math.sin(a * 3 + i) + 0.012 * Math.sin(a * 5);
-    const p = out(r, Math.sign(c) * Math.abs(c) ** 0.66 * (r.w + 11) * wb, Math.sign(s) * Math.abs(s) ** 0.66 * (r.h + 11) * wb);
+    return out(r, Math.sign(c) * Math.abs(c) ** 0.66 * (r.w + 11) * wb, Math.sign(s) * Math.abs(s) ** 0.66 * (r.h + 11) * wb);
+  };
+  let a0 = -2.2 + i * 0.4;
+  for (let k = 0; within && k < 126 && (at(a0)[0] < within[0] || at(a0)[0] > within[1]); k += 1) a0 += 0.05;
+  for (let k = 0; k <= n; k += 1) {
+    const p = at(a0 + (k / n) * TAU);
     P.push([p[0] + (k / n) * 2.5, p[1] - (k / n) * 2.5, nib(m, 7 + 5 * Math.sin(k * 0.2), k)]);
   }
   return P;

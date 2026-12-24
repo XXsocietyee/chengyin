@@ -92,11 +92,35 @@ function round(S, t, w, h, a, b) {
   if (!was) return f;
   for (let { z } = f; z >= Math.max(b, was < 2 ? f.z * 0.8 : 0); z -= 1) {
     const wid = (s) => pen.width(S.mc, s, S.font(z));
-    const L = cuts(cs, cs.map(wid), w, { hang: z * 0.35 }).cuts.map(([i, j]) => { const s = cs.slice(i, j).join('').trim(); return [s, wid(s)]; });
+    const L = cuts(cs, cs.map(wid), w, { hang: z * 0.35, web: 1 }).cuts.map(([i, j]) => { const s = cs.slice(i, j).join('').trim(); return [s, wid(s)]; });
     const wide = Math.max(...L.map((l) => l[1]));
     if (L.length * z * 1.26 <= h && wide <= w + z * 0.35 && flaw(L, cs) < (z < f.z * 0.8 ? 2 : 1)) return { L, z, lh: z * 1.26, w: wide, h: L.length * z * 1.26 };
   }
   return f;
+}
+
+// 小屏：照上面排完，断在说不准的地方的，先在逗号句号后面断，再不行缩一号重排；英文、数字照样不切开
+function near(S, t, w, h, a, b) {
+  const f = round(S, t, w, h, a, b);
+  const cs = t.match(RUN) || [];
+  const { cost } = prices(cs);
+  const at = {};
+  cs.reduce((n, k, i) => { at[n] = cost[i]; return n + size(k); }, 0);
+  const rate = (L) => {
+    let n = 0;
+    return flaw(L, cs) * 3 + L.reduce((r, [s], i) => { const c = i ? at[n] : 0; n += size(s); return r + (c >= 1 && c < 2 ? 1 : 0); }, 0);
+  };
+  let best = { f, off: rate(f.L) };
+  const least = f.z * (/[，。；].*[^，。；」』）]/.test(t) ? 0.55 : 0.75);      // 句子里有逗号句号，值得多缩一点去凑
+  for (let { z } = f; z >= b && best.off; z -= 1) {
+    if (z < least && best.off < 3) break;          // 只剩说不准的，不为它把字缩太小
+    const wid = (s) => pen.width(S.mc, s, S.font(z));
+    const L = cuts(cs, cs.map(wid), w, { hang: z * 0.35 }).cuts.map(([i, j]) => { const s = cs.slice(i, j).join('').trim(); return [s, wid(s)]; });
+    const wide = Math.max(...L.map((l) => l[1]));
+    const off = rate(L);
+    if (off < best.off && wide <= w + z * 0.35 && L.length * z * 1.26 <= h) best = { off, f: { L, z, lh: z * 1.26, w: wide, h: L.length * z * 1.26 } };
+  }
+  return best.f;
 }
 
 // 居中的行，两头空着的半格不算宽度
@@ -114,4 +138,4 @@ function big(S, t, h, a, b) {
   }
 }
 
-module.exports = { LX, LW, fit, opt, round, big, mid, off, hang };
+module.exports = { LX, LW, fit, opt, round, near, big, mid, off, hang };

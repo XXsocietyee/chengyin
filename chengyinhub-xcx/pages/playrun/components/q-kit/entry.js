@@ -21,7 +21,6 @@ function gait(look, o) {
   const Z = Object.assign({ W: 390, H: 844, y0: 155, dpr: 2, top: 0, avoid: '', holes: null, reduced: false }, o);
   Z.look = look;
   Z.t = (t) => (look === 'paper' ? Math.floor(t * 15) / 15 : t);
-  Z.shake = look === 'survival' ? 1 : 0;
   Z.blink = look === 'cyber' ? 1 : 0;
   // 没演完就离开时调用；演完了会自己收
   Z.free = () => {
@@ -89,10 +88,21 @@ function chars(c, from, C, opt) {
         return;
       }
       const cw = pen.width(c, ch, f) + ls;
-      if (x > 0 && x + cw > w + 0.5 && NOH.indexOf(ch) < 0) {
-        x = 0;
-        row += 1;
-        ln += 1;
+      if (x > 0 && x + cw > w + 0.5) {
+        // 标点不能打头：前面那个字跟着一起下去，和正文的断行一样
+        let k = r.length;
+        if (NOH.indexOf(ch) >= 0) {
+          while (k > 0 && r[k - 1].ln === ln && NOH.indexOf(r[k - 1].c) >= 0) k -= 1;
+          k = k > 1 && r[k - 1].ln === ln && r[k - 2].ln === ln ? k - 1 : r.length;
+        }
+        if (k < r.length || NOH.indexOf(ch) < 0) {
+          const back = r.slice(k);
+          const from0 = back.length ? back[0].x : 0;
+          row += 1;
+          ln += 1;
+          back.forEach((q) => { q.x += p.x - from0; q.y += lh; q.t += lh; q.ln = ln; });
+          x = back.length ? x - (from0 - p.x) : 0;
+        }
       }
       if (ch.trim()) {
         const mid = p.y + (row + 0.5) * lh;
@@ -452,18 +462,9 @@ function enter(kind, c, sec, story, Z) {
   }
   c.save();
   c.translate(0, -Z.top);
-  // 句号那种自己带四套胀法，不再叠抖、闪和光
+  // 句号那种自己带四套胀法，不再叠闪和光。题目里整屏都不晃，末世也不
   const own = kind === 'choice-dot';
   if (!own && Z.blink && t > 0.08 && Math.sin(t * 91) > 0.82) c.globalAlpha = 0.45;
-  if (!own && Z.shake) {
-    // 抖法跟时间走，不用随机数，重放出来一样
-    const k = 3 * Math.max(0, 1 - Math.abs(t - 0.3) * 5);
-    const r = (s) => {
-      const v = Math.sin(t * 9127.1 + s) * 43758.5;
-      return v - Math.floor(v) - 0.5;
-    };
-    c.translate(r(1.7) * k, r(8.3) * k);
-  }
   if (!own && Z.blink) {
     c.shadowColor = Z.C.acc;
     c.shadowBlur = 7 * Z.dpr;

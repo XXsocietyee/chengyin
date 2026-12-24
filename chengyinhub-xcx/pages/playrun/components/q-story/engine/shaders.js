@@ -1,13 +1,14 @@
 'use strict';
-// 四种材料的着色器照搬原型 kinds/story/kind.js，只把写死的 390×844 换成 R（画布有多大），出画布上沿时淡出。
+// 四种材料的着色器照搬原型 kinds/story/kind.js，把写死的 390×844 换成 R（画布有多大），出画布上沿时淡出。
+// 相纸上的字不再跟着水漂，水纹只留反光；dm 是等结果时那一句的明暗：从哪到哪、暗多少。
 // 后面几段是原型用 CPU 逐点算的：笔迹、糊开、灯管取中线，搬到显卡上算。手机上逐点算会卡。
 const VS = 'precision highp float;attribute vec2 a;varying vec2 p;uniform vec2 R;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5)*R;gl_Position=vec4(a,0.,1.);}';
-const COM = `precision highp float;varying vec2 p;uniform vec2 R;uniform sampler2D T,B,F,N;uniform float t,S,Y,G,lt,al,sv;uniform vec2 C;uniform vec2 hy,gp;uniform vec4 rp[6];uniform vec3 cb,ci,ck,ca,cn,ch;
+const COM = `precision highp float;varying vec2 p;uniform vec2 R;uniform sampler2D T,B,F,N;uniform float t,S,Y,G,lt,al,sv;uniform vec3 dm;uniform vec2 C;uniform vec2 hy,gp;uniform vec4 rp[6];uniform vec3 cb,ci,ck,ca,cn,ch;
 float f(vec2 q){return texture2D(N,q/512.).r;}float wn(vec2 q){return texture2D(N,(floor(q*2.)+.5)/512.).a;}float hs(float x){return fract(sin(x*12.9898)*43758.5453);}
 vec4 TT(vec2 q){return texture2D(T,q/R);}vec4 BB(vec2 q){return texture2D(B,q/R);}vec4 FF(vec2 q){return texture2D(F,q/R);}
 vec4 ov(vec4 a,vec3 c,float k){k=clamp(k,0.,1.);return vec4(c*k,k)+a*(1.-k);}vec3 st(vec2 q){return q.y>hy.x&&q.y<hy.y?ch:ci;}
 `;
-const END = 'gl_FragColor=o*al*smoothstep(0.,12.,p.y);}';
+const END = 'gl_FragColor=o*al*(1.-dm.z*step(dm.x,p.y+S)*step(p.y+S,dm.y))*smoothstep(0.,12.,p.y);}';
 const MAT = {
   // 纸：墨先落下，再慢慢洇，边上积一圈
   paper: `void main(){vec2 q=p+vec2(0.,S),g=p+vec2(0.,Y);float n=f(g*1.1),n2=f(g*3.3+40.),fi=f(vec2(g.x*2.2,g.y*8.));vec4 fd=FF(q+vec2((n-.5)*9.+(n2-.5)*5.,(n2-.5)*4.));float w=smoothstep(.3,.7,fd.r),dw=fd.g,wet=fd.b*w,go=fd.a;
@@ -33,7 +34,7 @@ o=ov(o,vec3(.01),smoothstep(.25,.9,dw)*(1.-w)*B0.b*.55*(1.-go));float la=T0.g*(1
 float tb=smoothstep(.05,.30,T0.b);o=ov(o,mix(vec3(.42,.44,.50),vec3(.2),go*.6),tb*w*(1.-li)*mix(.75,.42,go));vec3 co=mix(hc,vec3(1.),smoothstep(.30,.85,T0.b)*.92);o=ov(o,co,tb*li);o=ov(o,st(q),T0.r*w*.94);o.a=max(o.a,sv*max(o.r,max(o.g,o.b)));`,
   // 显影：手过以后字才浮出来，水面有波纹；停久了过曝；被放弃的起雾
   stardust: `vec2 ri(vec2 q){vec2 o=vec2(0.);for(int i=0;i<6;i++){vec4 d=rp[i];float a=t-d.z;if(d.w<=0.||a<0.||a>2.6)continue;vec2 v=q-d.xy;float r=length(v)+.01,x=r-a*150.;o+=v/r*cos(x*.17)*exp(-x*x/760.)*exp(-a*1.8)*d.w;}return o;}
-void main(){vec2 g0=p+vec2(0.,Y);vec2 o1=ri(p);float bd=FF(p+vec2(0.,S)).r;vec2 sw=vec2(sin(g0.y*.06+t*1.1)+sin(g0.y*.021-t*.7),cos(g0.x*.05+t*.9))*.55*smoothstep(.1,.6,bd)*al;vec2 q=p+vec2(0.,S)+o1*3.6+sw,g=q-vec2(0.,S)+vec2(0.,Y);float n=f(g*.9),n2=f(g*3.1),wh=wn(g);vec4 fd=FF(q+vec2((n-.5)*12.,(n2-.5)*5.));float w=smoothstep(.2,.8,fd.r),dw=fd.g,go=fd.a,dev=w*(1.-fd.b*.96);vec4 T0=TT(q),B0=BB(q);vec4 o=vec4(0.);
+void main(){vec2 o1=ri(p);vec2 q=p+vec2(0.,S),g=q-vec2(0.,S)+vec2(0.,Y);float n=f(g*.9),n2=f(g*3.1),wh=wn(g);vec4 fd=FF(q+vec2((n-.5)*12.,(n2-.5)*5.));float w=smoothstep(.2,.8,fd.r),dw=fd.g,go=fd.a,dev=w*(1.-fd.b*.96);vec4 T0=TT(q),B0=BB(q);vec4 o=vec4(0.);
 float hd=step(.02,fd.g),wt=fd.b*w*(1.-go)*hd,lv=B0.g*smoothstep(.12,.55,fd.r)*(.45+1.1*f(g*2.1+130.))+(n-.5)*.03+dot(o1,vec2(.5))*.08;float pool=smoothstep(.05,.11,lv);float me=smoothstep(.035,.065,lv)*(1.-smoothstep(.08,.15,lv));float sl=BB(q+vec2(2.,3.)).g-BB(q-vec2(2.,3.)).g;o=ov(o,ck,pool*wt*(.10+.10*n)*(1.-.5*lt)+pool*(1.-fd.b)*w*hd*(1.-go)*.035);o=ov(o,mix(ck,vec3(1.),.6),me*smoothstep(.05,.5,wt)*smoothstep(.15,.5,fd.r)*clamp(.34+sl*3.2,.06,.95)*(lt>.5?.55:.9));float gr=n2*.5+wh*.5;float ha=(B0.g*1.15*smoothstep(.10,.9,dw)+B0.r*.16)*dev*(1.-go);o=ov(o,ck,ha*(.62+.3*wh)*.62);
 float la=T0.g*(.46+.26*gr)*(1.-smoothstep(.0,.55,dev));o=ov(o,ck,smoothstep(.12,.7,dw)*(1.-w)*B0.b*.34*(1.-go)*(.5+gr));float fo=smoothstep(0.,.5,go)*(1.-smoothstep(.5,1.,go))*smoothstep(.03,.3,B0.b)*.09;la*=1.-go*.86;o=ov(o,ci,la+fo*gr*(1.-w));
 float v=T0.b*smoothstep(gr*.72,gr*.72+.34,dev*1.12)*(1.-.10*wh);o=ov(o,ck,v*(1.-go*.92));float sp=dot(o1,vec2(-.6,-.8));o=ov(o,ck,max(0.,sp)*max(0.,sp)*.5*smoothstep(6.,26.,length(p-rp[0].xy)+20.*step(rp[0].w,0.)));o=ov(o,st(q),T0.r*smoothstep(gr*.7,gr*.7+.4,w*(1.-fd.b*.8)*1.15)*.95);`,

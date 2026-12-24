@@ -5,8 +5,12 @@ const NO_HEAD = /[，。？！、：；」』》）”’…→%]/;
 const NO_TAIL = /[「『《（“‘]$/;
 // [字号, 用大字, 收紧]
 const SIZES = [[50, 1], [46, 1], [42, 1], [38, 1], [34, 1], [31, 1], [28, 1], [25, 1], [20, 0], [18.5, 0], [17, 0], [16, 0], [15, 0], [14, 0], [14, 0, 1], [13, 0, 1]];
+const { SMALL } = require('../../q-kit/break.js');
+// 小屏上补充那一行不许小于 13，字缩不动了再收行间的空
+const SLIM = SIZES.concat([[13, 0, 2]]);
+const PAD = [40, 16, 8];
 const SIDE = 92;          // 左右一共留多少
-const REPLY = [65, 46];   // 错了以后要写两行回应，平常 / 收紧时至少留这么高
+const REPLY = [65, 46, 46];   // 错了以后要写两行回应，平常 / 收紧时至少留这么高
 
 function wrap(text, width, m) {
   const out = [];
@@ -21,6 +25,32 @@ function wrap(text, width, m) {
   });
   if (s) out.push(s);
   return out;
+}
+
+// 最后一行只剩一个字：从上一行让一个字（英文数字是一整串）下来，在那里换行。字宽是真量的（网页是 text-wrap: pretty）
+const count = (s) => Array.from(s.replace(/[\s，。、；：！？”’）》」』“‘（《「『…—·,.!?)]/g, '')).length;
+// 普通文字的标点不能探出行外：标点跟着前一个字一起换行，和 wrap 不同
+function fold(text, width, m) {
+  const out = [];
+  let s = '';
+  (text.match(/(?:[「『《（“‘]*(?:[0-9A-Za-z:.-]+|[\s\S]))[，。？！、：；」』》）”’…→%]*/g) || []).forEach((q) => {
+    if (s && m((s + q).replace(/\s+$/, '')) > width) { out.push(s); s = q.trim() ? q : ''; } else s += q;
+  });
+  if (s) out.push(s);
+  return out;
+}
+function tail(text, width, m) {
+  const L = text.indexOf('\n') < 0 ? fold(text, width, m) : [];
+  const n = L.length;
+  if (n < 2 || count(L[n - 1]) > 1) return text;
+  const tk = L[n - 2].match(/[0-9A-Za-z:.-]+|—+|…+|[\s\S]/g);
+  let k = tk.length - 1;
+  while (k > 0 && (!count(tk[k]) || (k > 1 && NO_TAIL.test(tk[k - 1])))) k -= 1;
+  if (k < 1 || count(tk.slice(0, k).join('')) < 2) return text;
+  const want = Array.from((tk.slice(k).join('') + L[n - 1]).replace(/\s/g, '')).length;
+  let at = text.length;
+  for (let left = want; left > 0 && at > 0;) { at -= 1; if (/\S/.test(text[at])) left -= 1; }
+  return `${text.slice(0, at).replace(/\s+$/, '')}\n${text.slice(at)}`;
 }
 
 // 在标点后面断开。不用后行断言，旧 iPhone 不认
@@ -57,7 +87,7 @@ function split(text) {
 
 function fit(label, size, big, pad, width, measure, reply) {
   const [main, extra] = split(label);
-  const small = big ? Math.max(15.5, size * 0.54) : size * 0.88;
+  const small = big ? Math.max(15.5, size * 0.54) : Math.max(width < SMALL - SIDE ? 13 : 0, size * 0.88);
   const at = (z, b) => (t) => measure(t, z, b);
   const lines = balance(main, width, at(size, big)).map((t) => ({ t, z: size, big }));
   const n = lines.length;
@@ -78,15 +108,16 @@ function fit(label, size, big, pad, width, measure, reply) {
   return { lines, w, h, need: Math.max(h + pad, reply, pad > 20 ? 52 : 40), ok };
 }
 
-/** labels → { rows:[{lines,w,h,need}], z, big, sum, tight }，sum 是最少要多高 */
-function layout(labels, avail, W, measure, judge) {
-  for (let i = 0; i < SIZES.length; i += 1) {
-    const [z, big, tight] = SIZES[i];
-    const rows = labels.map((t) => fit(t, z, big, tight ? 16 : 40, W - SIDE, measure, judge ? REPLY[tight ? 1 : 0] : 0));
+/** labels → { rows:[{lines,w,h,need}], z, big, sum, tight }，sum 是最少要多高。less：每行再窄多少 */
+function layout(labels, avail, W, measure, judge, less = 0) {
+  const list = W < SMALL ? SLIM : SIZES;
+  for (let i = 0; i < list.length; i += 1) {
+    const [z, big, tight = 0] = list[i];
+    const rows = labels.map((t) => fit(t, z, big, PAD[tight], W - SIDE - less, measure, judge ? REPLY[tight] : 0));
     const sum = rows.reduce((s, q) => s + q.need, 0);
-    if ((sum <= avail && rows.every((q) => q.ok)) || i === SIZES.length - 1) return { rows, z, big, sum, tight: !!tight };
+    if ((sum <= avail && rows.every((q) => q.ok)) || i === list.length - 1) return { rows, z, big, sum, tight: !!tight };
   }
   return null;
 }
 
-module.exports = { wrap, balance, split, layout };
+module.exports = { wrap, fold, tail, balance, split, layout };
