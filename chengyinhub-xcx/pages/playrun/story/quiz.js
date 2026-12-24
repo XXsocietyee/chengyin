@@ -38,8 +38,8 @@ function answerOf(kit, d, word) {
   return typeof d.input === 'string' ? text(d.input) : null
 }
 
-/** 参数是故事页那边的 { passed, lookOf, mineMap, req } */
-function methods({ passed, lookOf, mineMap, req }) {
+/** 参数是故事页那边的 { passed, lookOf, mineMap, req, compassView } */
+function methods({ passed, lookOf, mineMap, req, compassView }) {
   const m = {
   /* ---------- 开、换、关 ---------- */
   _quizOpen(key, kit, stop) {
@@ -205,14 +205,14 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizWord(q) { const run = q.stop ? this._diceStage && this._diceStage.data.run : this.data.quiz.run; return q.kit.type === 'sort' && this._quizC ? this._quizC.wordOf({ run, stop: q.stop, node: q.nodeId }) : '' },
 
   /* ---------- 按返回：进来的倒放。题收回成那几行字，位置不动，整章不重铺 ---------- */
-  /** true = 正在往回收，收完再真的关 */
-  _quizFold() {
+  /** true = 正在往回收，收完再真的关。seen：总控已经在收了 */
+  _quizFold(seen) {
     const q = this._quizNow
     if (!q || !q.sent || q.done || q.folded || passed(q.kit) || !this._quizOn() || !this.data.chapterFull) return false
     if (q.fold) return true
     q.fold = true
     clearTimeout(this._quizW)
-    if (q.stop) this._diceStage && this._diceStage.tell('question-back')
+    if (q.stop && !seen) this._diceStage && this._diceStage.tell('question-back')
     this.setData({ 'quiz.show': false, 'quiz.fold': true })
     if (q.veil) this._quizB = setTimeout(() => { if (this._quizNow === q) this.setData({ 'quiz.veil': false }) }, this.data.reducedMotion ? 0 : 300)   // 别的段落先淡回来，会动的那几行还空着
     this._quizW = setTimeout(() => this._quizFolded(q), FOLD_MS)
@@ -268,6 +268,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     this._quizKeep(q, r.text)
     this._quizLaid = { id: q.nodeId, ink: this._quizWrote(q), ch: str((this.data.chapter || {}).id), keep: q.top }
     if (this._landHold) this._landHold(q.nodeId)
+    if (this._dice) this._dice.paint()   // 顶上的进度、距离先换好：「继续」点得快，题这一刻就开始淡
     clearTimeout(this._quizG)
     this._quizG = setTimeout(() => this._quizUnlay(q.nodeId), 20000)
     if (this.data.dice.on) this.setData({ 'quiz.land': q.nodeId })   // 服务器还没回来，「去下一站」指着的还是这一站，点了会把老卡叫出来：下一站铺出来以前先不出
@@ -282,6 +283,7 @@ function methods({ passed, lookOf, mineMap, req }) {
     const l = this._quizLaid, n = (this.data.nodes || []).find((x) => str(x.nodeId) === id)
     if (!l || l.id !== id || n && n.done) return
     this._quizLaid = null
+    if (this._dice) this._dice.paint()
     if (!this._playDisposed && this.data.chapterFull && !this._quizNow) this.openChapterFull()
   },
   /** 没开掷骰的主题，做完那张卡照旧：回复已经在题里读过，剩下的图和「会记住」还用原来那一屏。true = 摆出来了，关掉再往下走 */
@@ -459,6 +461,16 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizNodes(nodes) {
     const l = this._quizLaid
     return l ? nodes.map((n) => (n && !n.done && str(n.nodeId) === l.id ? Object.assign({}, n, { done: true }) : n)) : nodes
+  },
+
+  /** 刚做完、服务器还没回话：走过几站、离再下一站多远，先照它写在顶上，不等回来再跳一下。回来了、没走成都是 null */
+  _quizHud() {
+    const l = this.data.dice.on && this._quizLaid, ns = this.data.nodes || [], i = l ? ns.findIndex((n) => str(n.nodeId) === l.id) : -1
+    if (i < 0) return null
+    if (ns[i].done) return { id: l.id }
+    const to = ns.slice(i + 1).find((n) => !n.done), near = to ? compassView(this._loc, to, 0) : { needle: null, state: '', text: '' }
+    if (to && near.state !== 'here') near.text = this._distText(to)
+    return { id: l.id, sum: ns.filter((n) => n.done).length + 1, near, to: to && to.nodeId }
   },
 
   /* ---------- 作者的回复、配图、会记住 ---------- */
