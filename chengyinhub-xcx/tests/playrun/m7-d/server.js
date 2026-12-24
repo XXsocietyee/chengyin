@@ -14,8 +14,9 @@ function ink() {
 }
 function file(url) {
   if (url === '/fonts/mashan.woff2') return path.join(SITE, 'assets/fonts/mashan.woff2');
-  const pet = /^\/sample\/pet\/\w+-(cheer|sad)\.webp$/.exec(url);     /* 另外四只的图还没到，先用同一套顶着 */
-  if (pet) return path.join(SITE, 'pet', pet[1] + '.webp');
+  /* 宠物图：先看 PETS_DIR（从图床下好的 <宠物>-<动作>.webp），没有的话阿蓬用原型里那张，别的就是没有，不拿别人顶 */
+  const pet = /^\/pets\/(\w+)-(cheer|sad)\.webp$/.exec(url);
+  if (pet) { const f = process.env.PETS_DIR ? path.join(process.env.PETS_DIR, pet[1] + '-' + pet[2] + '.webp') : ''; return f && fs.existsSync(f) ? f : pet[1] === 'peng' ? path.join(SITE, 'pet', pet[2] + '.webp') : ''; }
   const pic = /^\/sample\/(\w+)\.jpg$/.exec(url);
   return pic ? path.join(SITE, 'assets/sample', pic[1] + '.jpg') : '';
 }

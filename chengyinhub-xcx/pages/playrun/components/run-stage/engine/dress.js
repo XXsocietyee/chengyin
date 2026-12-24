@@ -12,6 +12,7 @@ function card(run, page) {
   const echo = run.echo || [];
   return {
     actions: [{ type: 'share', text: '分享' }, { type: 'again', text: '再走一条线' }, { type: 'record', text: '这一趟的记录' }],
+    pet: { id: run.pet, mood: ending.version === 'regret' ? 'sad' : 'cheer' },
     ...page.card,
     dice: [run.start, run.mid, run.end].filter(Boolean),
     serial: run.card ? run.card.serial : '',

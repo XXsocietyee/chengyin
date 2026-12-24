@@ -10,6 +10,7 @@ const mini = require(dir + '/die-mini.js');
 const tint = require(dir + '/tint.js');
 const skins = require(dir + '/face.js');
 const { states, pets, pet } = require(dir + '/demo.js');
+const { petArt } = require(dir + '/../../skins/assets-manifest.js');
 const { recorder } = require('./recorder.js');
 const { LOOKS: L4, PALS: P5 } = require(dir + '/../../core/look.js');
 const LOOKS = L4;
@@ -94,7 +95,7 @@ test('对比度（算的）：卡上每行字 ≥ 4.5，骰子的数 ≥ 3，按
 test('五个宠物：脚踩同一条线，不挡字、不挡骰子；没有图就没有这一格', () => {
   pets.forEach((id) => ['cheer', 'sad'].forEach((mood) => {
     const b = planOf('圆满', 'stardust', 'red', { pet: pet(id, mood) }).pet;
-    assert.ok(b.img.includes(id)); assert.ok(Math.abs(b.y + b.h * draw.PET.sole[mood] - draw.PET.foot) < 0.01);
+    assert.equal(b.img, petArt(id, mood, 'small').url); assert.deepEqual([b.sheet.cols, b.sheet.rows], [8, 2]); assert.ok(Math.abs(b.y + b.h * draw.PET.sole[mood] - draw.PET.foot) < 0.01);
     assert.ok(draw.PET.foot <= draw.WORDS.y);
   }));
   assert.equal(planOf('没有宠物').pet, null);
@@ -161,8 +162,23 @@ test('转动：弹簧停在目标，松手吸到最近一面，示范回到原�
   assert.equal(t.hintAngle(0), 0); assert.equal(t.hintAngle(t.HINT_MS), 0); assert.ok(t.hintAngle(t.HINT_MS / 2) > 10);
   for (let a = -540; a <= 540; a += 7) { const f = t.faces(a, 0); assert.equal(f.front.opacity + f.back.opacity, 1); }
 });
+test('倾斜：最多前后 7°，手指按着时听手指的；越界和坏值当没有', () => {
+  const m = { exports: {} };
+  new Function('module', 'getDate', fs.readFileSync(dir + '/turn.wxs', 'utf8'))(m, () => new Date());
+  const t = m.exports;
+  assert.equal(t.lean(1, false, 0.5), -7); assert.equal(t.lean(-1, false, 0.5), 7); assert.equal(t.lean(1, true, 0.5) + 0, 0); assert.equal(t.lean(1, true, 0), 7);
+  const st = {}; const ins = { getState: () => st };
+  t.tilt('0.5,-0.4', '', ins); assert.deepEqual([st.tx, st.ty], [0.5, -0.4]);
+  ['', 'x,y', '9,9', null].forEach((v) => { t.tilt(v, '', ins); assert.deepEqual([st.tx, st.ty], [0, 0]); });
+});
+test('宠物格子：格数按素材表，超出就用默认那一格；没说高兴难过就不放', () => {
+  assert.deepEqual(model.petCell({ id: 'mian', mood: 'sad', frame: 13 }, 'peng').frame, { col: 5, row: 1, cols: 8, rows: 2 });
+  assert.equal(model.petCell({ id: 'mian', mood: 'cheer', frame: 15 }, 'peng').frame.col, 0);
+  assert.equal(model.petCell({ mood: 'cheer' }, 'gudu').id, 'gudu');
+  assert.equal(model.petCell({ id: 'mian' }, 'peng'), null);
+});
 test('背面：章节再多也不压到最后一行', () => {
-  for (let n = 0; n <= 12; n += 1) { const p = model.backPlan({ map: 'x', chapters: Array(n).fill('a'), photos: [] }, true); assert.ok(p.chsTop + Math.ceil(n / p.cols) * 26 <= p.footTop, n + ''); }
+  for (let n = 0; n <= 12; n += 1) { const p = model.backPlan({ map: 'x', chapters: Array(n).fill('a'), photos: [] }, true); assert.ok(p.footTop + 62 <= 404, n + ' foot'); assert.ok(p.chsTop + Math.ceil(n / p.cols) * 26 <= p.footTop, n + ''); }
 });
 test('卫生：没有拖动提示、没有占位文案、没有写死宠物名、组件不发请求不震动', () => {
   const all = [];

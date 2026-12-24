@@ -863,6 +863,12 @@ test('支线的剧情选择：题面转成外壳认的 kit', () => {
   assert.deepEqual([now.type, now.stepId, now.title, now.body, now.ended, now.options], ['branch', 's2', '规矩', '正文', false, [{ id: 'a', t: '甲' }, { id: 'b', t: '乙' }]]);
 });
 
+test('纪念卡上的宠物：这一局带的那只，遗憾是难过，其余是高兴；倾斜原样转进去', () => {
+  const petOf = (version, page) => dress({ name: 'run-card', data: {} }, { pet: 'mian', ending: { version, lines: ['完'] } }, page).pet;
+  assert.deepEqual(['whole', 'regret', 'plain'].map((v) => petOf(v)), [{ id: 'mian', mood: 'cheer' }, { id: 'mian', mood: 'sad' }, { id: 'mian', mood: 'cheer' }]);
+  assert.match(require('node:fs').readFileSync(at('components/run-stage/index.wxml'), 'utf8'), /<run-card [^>]*tilt="\{\{tilt\}\}"/);
+});
+
 test('接线：重读回来内容没变，也告诉 run-duel 一声；没读到也告诉它', async () => {
   const rt = runtime();
   try {

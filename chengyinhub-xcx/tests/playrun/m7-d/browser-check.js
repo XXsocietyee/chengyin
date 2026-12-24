@@ -47,6 +47,23 @@ const cases = {
       assert.deepEqual(pg.errors, []);
     }));
   },
+  async 倾斜_页面喂了就歪_不多setData_减弱动态不动(b, u) {
+    const rx = (pg) => pg.evaluate(() => +/rotateX\(([-\d.]+)deg/.exec(document.querySelector('.rc__front').style.transform)[1]);
+    const pg = await open(b, u, SCREENS[3]); await mount(pg, '圆满'); await wait(2600);
+    await touch(pg, [150]); await wait(1500); const s0 = (await log(pg)).sets;
+    await pg.evaluate(() => C.set({ tilt: '0.0,1.0' })); await wait(2200); assert.ok(Math.abs(await rx(pg) + 7) < 0.3, 'rx ' + await rx(pg)); assert.equal((await log(pg)).sets, s0);
+    await pg.evaluate(() => C.set({ tilt: '' })); await wait(2200); assert.ok(Math.abs(await rx(pg)) < 0.3);
+    await mount(pg, '减弱动态'); await wait(200); await pg.evaluate(() => C.set({ tilt: '0.0,1.0' })); await wait(600); assert.equal(await rx(pg), 0);
+  },
+  async 五个宠物_脚踩同一条线_不越过字(b, u) {
+    const pg = await open(b, u, SCREENS[3]); const got = []; const miss = [];
+    for (const id of ['peng', 'douya', 'gudu', 'mashu', 'mian']) for (const mood of ['cheer', 'sad']) {
+      const r = await pg.evaluate(async ([id, mood]) => { const M = LOAD('model.js'), D = LOAD('draw.js'); const box = D.petBox(M.petCell({ id, mood }, 'peng')); const i = new Image(); const ok = await new Promise((f) => { i.onload = () => f(true); i.onerror = () => f(false); i.src = ASSET(box.img); }); if (!ok) return null; const c = document.createElement('canvas'); c.width = 300; c.height = 200; const x = c.getContext('2d', { willReadFrequently: true }); const w = i.width / box.sheet.cols, h = i.height / box.sheet.rows; x.drawImage(i, box.sheet.col * w, box.sheet.row * h, w, h, box.x, box.y, box.w, box.h); const d = x.getImageData(0, 0, 300, 200).data; let t = 999, l = 999, r = 0, b = 0; for (let y = 0; y < 200; y += 1) for (let q = 0; q < 300; q += 1) if (d[(y * 300 + q) * 4 + 3] > 60) { t = Math.min(t, y); b = Math.max(b, y + 1); l = Math.min(l, q); r = Math.max(r, q + 1); } return { t, b, l, r }; }, [id, mood]);
+      if (!r) { miss.push(id + ' ' + mood); continue; }
+      got.push(id + ' ' + mood + ' 脚 ' + r.b); assert.ok(Math.abs(r.b - 140) <= 3, id + mood + JSON.stringify(r)); assert.ok(r.r <= 300 && r.t >= 0, JSON.stringify(r));
+    }
+    return got.join('，') + (miss.length ? '；没有图，未验：' + miss.join('、') : '');
+  },
   async 画布不能用时_字和点数仍在(b, u) {
     const pg = await open(b, u, SCREENS[3]); await pg.evaluate(() => { NOCANVAS = true; }); await mount(pg, '圆满', { reduced: true }); await wait(300);
     const t = await pg.evaluate(() => document.querySelector('.rc__front').textContent.replace(/\s/g, '')); ['把门留着', '12', '20', '21', '最后一件失物'].forEach((x) => assert.ok(t.includes(x), x + ' ' + t));
