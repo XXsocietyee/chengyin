@@ -146,15 +146,15 @@ class MerchantGameTemplateSeedContractTest {
                 variable(sql, "rhythm_blind_guess", "advanced_config")));
         assertEquals("ELAPSED_TIME", rhythm.path("leaderboard").path("metric").asText());
         assertEquals(3, rhythm.path("random").path("items").size());
-        String clientAssets = new String(Files.readAllBytes(
-                Paths.get("..", "chengyinhub-xcx", "pages", "play", "utils", "merchant-game-assets.js")), StandardCharsets.UTF_8);
+        String assets = new String(Files.readAllBytes(Paths.get("..", "chengyinhub-xcx", "pages", "play", "utils", "merchant-game-assets.js")), StandardCharsets.UTF_8);
         for (JsonNode item : rhythm.path("random").path("items")) {
             String audioUrl = item.path("audioUrl").asText();
             assertTrue(audioUrl.startsWith("/audio/merchant-games/rhythm-"), audioUrl);
-            // 库值仍下发 /audio/merchant-games/*，客户端按表换成 OSS 地址；表里要有这一条，原文件要留在仓库里。
-            Matcher mapped = Pattern.compile("'" + Pattern.quote(audioUrl) + "': 'https://[^']+/([^/']+\\.mp3)'").matcher(clientAssets);
-            assertTrue(mapped.find(), audioUrl);
-            assertTrue(Files.isRegularFile(Paths.get("..", "docs", "delivery", "pkg-1223-cdn-upload", "rhythm", mapped.group(1))), audioUrl);
+            // 库值仍下发 /audio/merchant-games/*,音频在 OSS,客户端(merchant-game-assets.js)按同一路径换成 OSS 地址;
+            // 原文件留在 docs/delivery/pkg-1223-cdn-upload,两边都要有。
+            java.util.regex.Matcher moved = java.util.regex.Pattern.compile("'" + java.util.regex.Pattern.quote(audioUrl) + "': 'https://[^']+/([^/']+\\.mp3)'").matcher(assets);
+            assertTrue(moved.find(), audioUrl + " 在客户端没有对应的音频");
+            assertTrue(Files.isRegularFile(Paths.get("..", "docs", "delivery", "pkg-1223-cdn-upload", "rhythm", moved.group(1))), moved.group(1));
         }
     }
 
