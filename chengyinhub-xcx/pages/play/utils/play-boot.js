@@ -65,7 +65,42 @@ function left(page) {
   page._playLeft = true; if (page._skyOff) page._skyOff();
 }
 
+/* 只给真机分步对照，不进正式包。globalData.diceOff 写一个名字，或用逗号连几个；空着就是原样。offHit 记真的拦下几次
+   loc 定位确认 | card 罗盘卡退场 | fade 正文整片褪掉 | lines 只不藏会动的那几行 | dim 只不把整片调成透明 | air 星点和雾（进页前设） | entry 进场画布 | kid 答题区画布 | pets 题旁宠物 | canvas 上面三块画布都不挂 */
+function steps(page) {
+  const g = (getApp() || {}).globalData; if (!g) return;
+  const off = (k) => String(g.diceOff || '').split(',').indexOf(k) >= 0, hit = (k) => { const h = g.offHit = g.offHit || {}; h[k] = (h[k] || 0) + 1; };
+  const over = (name, f) => { const was = page[name]; if (typeof was !== 'function' || was._step) return; page[name] = function () { return f(was.bind(page), arguments); }; page[name]._step = true; };
+  const quiz = () => page._going || page._quizNow || (page.data.advancedPlay || {}).show, bare = () => off('canvas') || off('kid');
+  const wrap = () => {
+    if (page._playLeft || page._playDisposed) { clearInterval(t); return; }
+    over('_startAsk', (was, a) => { if (!off('loc')) return was(...a); hit('loc'); return false; });
+    over('_goRun', (was, a) => {
+      const x = a[0], n = (page.data.nodes || []).find((v) => String(v.nodeId) === x.id);
+      if (!off('loc') || x.ran || !n) return was(...a);
+      hit('loc'); x.ran = true; page._quizGo(n);
+    });
+    over('_quizVeil', (was, a) => {
+      const q = a[0]; if (q.veil) return;
+      if (off('fade')) { q.veil = true; hit('fade'); return; }
+      if (off('lines')) { q.veil = true; hit('lines'); page.setData({ 'quiz.veil': true, 'quiz.ms': 300 }); return; }
+      if (off('dim')) { q.veil = true; hit('dim'); if (q.lo != null) page.setData({ 'quiz.lo': q.lo, 'quiz.hi': q.hi }); return; }
+      return was(...a);
+    });
+    over('_diceSet', (was, a) => {
+      const p = Object.assign({}, a[0]);
+      if (off('air') && p.air) { delete p.air; hit('air'); }
+      if (off('card') && quiz()) { let n = 0; ['next', 'soft', 'seatH', 'edge'].forEach((k) => { if (k in p) { delete p[k]; n += 1; } }); if (n) hit('card'); }
+      return was(p, ...Array.prototype.slice.call(a, 1));
+    });
+    over('_quizBack', (was, a) => (bare() && a[0] === true ? undefined : was(...a)));   // 没画布不算没开出来，不许自己退回故事
+    over('_quizWatch', (was, a) => { if (!bare()) return was(...a); const q = a[0]; setTimeout(() => { if (page._quizNow === q) page._quizUp(q); }, 700); });
+  };
+  const t = setInterval(wrap, 100); wrap();
+}
+
 function boot(page) {
+  steps(page);
   loadKit(page);
   wrapParaLimit(page);
   loadProbe(page);
