@@ -75,6 +75,13 @@
     "chengyinhub-admin/sql/migration_20260825_cover_urls_off_package.sql": "a846b4ad973fadc0ebbc7fc95c73b2626f594959b5da5f138440249be6d1cfdc",
     "chengyinhub-admin/sql/migration_seed_merchant_game_v51_20260827.sql": "41169d4fece1a23de4bc7266dd5cbcf7c4b8469903be6802a2c5a0662f27c17f",
     "chengyinhub-admin/sql/migration_20261007_legacy_game_v51_categories.sql": "8a49f3ef24a3e654210e8bc974224292910096d220c401be26135b81c6405643",
-    "chengyinhub-admin/sql/migration_20261013_admin_role_page_grants.sql": "1f147a2136e999b6fd87a7e0a865d8fde5b0c332170d561b28e415b9fccaf56e"
+    "chengyinhub-admin/sql/migration_20261013_admin_role_page_grants.sql": "1f147a2136e999b6fd87a7e0a865d8fde5b0c332170d561b28e415b9fccaf56e",
+    "chengyinhub-admin/sql/migration_20261217_xmas_sh_ch1_nocoord.sql": "322e8a96320c003deeadd536233fa9d907ba90d2341c406f9f0d61dc65b03ec8",
+    "chengyinhub-admin/sql/migration_20261218_xmas_carol_replay.sql": "8b45f633b63d79a1809c7b27378632e5cdb3c8f1fd9398923207cf882ef7e18b",
+    "chengyinhub-admin/sql/migration_20261218_xmas_station_photo_ai.sql": "42c810e410dc636a4aa949ba37fa15966b1df779d4f0e49557deef69f1d0f304",
+    "chengyinhub-admin/sql/migration_20261218_xmas_photo_requirement_short.sql": "51035093d212dece9600fdc930dde51441378074b53377ba0a97340f6aa14350",
+    "chengyinhub-admin/sql/migration_20261218_xmas_photo_plain_ai.sql": "de6233a8b5346dfac9b5db64efb19daf55f0d0f1df0bc2bd8f0540a3ec8072eb",
+    "chengyinhub-admin/sql/migration_20261218_xmas_photo_fallback_pass.sql": "fa809afc6319e8f157699733c0c1f1e7d7aa2e5b646cf305fd31343afca1d1f1",
+    "chengyinhub-admin/sql/migration_20261218_xmas_sh_yuyuan.sql": "6730162e3acb3eb519615494d56de89c9791b58e05a0066c363c0873c9973a7b"
   }
 }
