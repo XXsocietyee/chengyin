@@ -139,7 +139,7 @@ test('没开掷骰的主题：不多节点、不发请求、不取分包，正�
   const d = await enter({ topic: 1, rolls: [15] }); await tapStart(d); await opening(d)
   const strip = (l) => l.map((p) => [p.kind, p.text, p.url]); assert.deepEqual(strip(a.page.data.chapterParas), strip(d.page.data.chapterParas)); d.close()
   const text = strip(a.page.data.chapterParas); await a.page.openChapterFull(); assert.deepEqual(strip(a.page.data.chapterParas), text)
-  a.close(); assert.equal(fetched.length, n + 1)
+  a.close(); assert.deepEqual([...new Set(fetched.slice(n))].sort(), ['../../playrun/core/fonts.js', '../../playrun/entry.js'], '开了掷骰的只取这两份：出发页先下手写字和纸本的字，再取骰子')
 })
 
 test('没开掷骰的主题重进：和现在一样直接进故事', async (t) => {
