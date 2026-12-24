@@ -1,6 +1,8 @@
 // 宠物模式:玩家正走着的这段路。前面立着下一站的东西,路上捡缺的那块,到了和阿蓬一起让它动起来,换来这一站的提示。这里不念故事,故事在故事页
 const PET = (() => {
-const CLIP = {idle: [32, 12, 1], walk: [16, 20, 0], sniff: [24, 15, 0], cheer: [14, 15, 0], sad: [16, 10, 1], sleep: [16, 8, 1], talk: [24, 15, 0], poke: [20, 18, 0], walkf: [16, 20, 0], walkr: [16, 20, 0], walks: [16, 20, 0], walkb: [16, 20, 0], walkq: [16, 20, 0]}, CW = 480, CH = 508;   // 帧数,帧率,往返播放
+const CLIP = {idle: [32, 12, 1], walk: [16, 20, 0], sniff: [24, 15, 0], cheer: [14, 15, 0], sad: [16, 10, 1], sleep: [16, 8, 1], talk: [24, 15, 0], poke: [20, 18, 0], walkf: [16, 20, 0], walkr: [16, 20, 0], walks: [16, 20, 0], walkb: [16, 20, 0], walkq: [16, 20, 0]}, CW = 480, CH = 508, BOX = 560;   // 画布是 560 的方格：伸手、甩手的几张出图就是 560 一格，其余还是 480×508，放在正中，脚对脚
+/* 一格画到 560 的画布上。看图的宽度就知道是哪种格子 */
+const blit = (x, im, f) => im.naturalWidth > 8 * CW ? x.drawImage(im, f % 8 * BOX, (f >> 3) * BOX, BOX, BOX, 0, 0, BOX, BOX) : x.drawImage(im, f % 8 * CW, (f >> 3) * CH, CW, CH, (BOX - CW) / 2, (BOX - CH) / 2, CW, CH);   // 帧数,帧率,往返播放
 const SAY = {
   on: ['等等我，我跟你走。'], near: ['有味道，就在附近。', '快到了，我的角在发痒。', '往前一点，再往前一点。'], here: ['就是这儿！'],
   ok: ['我就知道你行。', '你动脑，我带路。', '今天的你好厉害。'], bad: ['换一个试试？', '我刚才也想选那个。'], hint: '我闻到一条线索', wake: ['我没睡。', '到了吗？'],
@@ -13,12 +15,12 @@ const still = () => ph().classList.contains('reduced') || matchMedia('(prefers-r
 const actors = new Set();
 /* 一个会动的阿蓬:按时间取帧,换动作时 140 毫秒叠化 */
 function actor(cls) {
-  const cv = h('canvas', {class: 'pt__cv ' + (cls || ''), width: CW, height: CH, 'aria-hidden': 'true'}), x = cv.getContext('2d'); let k = 'idle', t0 = performance.now(), prev = null, end = 0, key = '';
+  const cv = h('canvas', {class: 'pt__cv ' + (cls || ''), width: BOX, height: BOX, 'aria-hidden': 'true'}), x = cv.getContext('2d'); let k = 'idle', t0 = performance.now(), prev = null, end = 0, key = '';
   const frame = (k, t) => { if (o.fix != null) return o.fix; const [n, fps, pp] = CLIP[k]; let f = Math.floor(t / 1000 * fps); if (still()) return Math.min(4, n - 1); if (!pp) return f % n; const L = 2 * n - 2; f %= L; return f < n ? f : L - f; };
-  const put = (k, f, a) => { x.globalAlpha = a; x.drawImage(sheet(k), f % 8 * CW, (f >> 3) * CH, CW, CH, 0, 0, CW, CH); };
+  const put = (k, f, a) => { x.globalAlpha = a; blit(x, sheet(k), f); };
   const o = {cv, get state() { return k; }, set(n, ms) { if (n === k && !ms) return; const now = performance.now(); if (n !== k) { prev = {k, f: frame(k, now - t0), t: now}; k = n; t0 = now; } end = ms ? now + ms : 0; sheet(n); },
     draw(now) { if (!cv.isConnected) return cv._seen ? actors.delete(o) : 0; cv._seen = 1; if (end && now > end) { end = 0; o.set('idle'); } const s = ready(k) ? k : ready('idle') ? 'idle' : null; if (!s) return; const f = frame(s, now - t0), b = prev ? Math.min(1, (now - prev.t) / 140) : 1, id = s + f + '|' + b.toFixed(2); if (id === key) return; key = id;
-      x.clearRect(0, 0, CW, CH); if (prev && b < 1 && ready(prev.k)) put(prev.k, prev.f, 1 - b * b); else prev = null; put(s, f, prev ? Math.min(1, b * 1.4) : 1); x.globalAlpha = 1; }, get busy() { return end > performance.now(); }};
+      x.clearRect(0, 0, BOX, BOX); if (prev && b < 1 && ready(prev.k)) put(prev.k, prev.f, 1 - b * b); else prev = null; put(s, f, prev ? Math.min(1, b * 1.4) : 1); x.globalAlpha = 1; }, get busy() { return end > performance.now(); }};
   actors.add(o); return o;
 }
 (function loop(now) { actors.forEach(a => a.draw(now || 0)); requestAnimationFrame(loop); })();
@@ -183,5 +185,5 @@ const _open = openChapter; openChapter = function () { if (W) W.close(true); P0 
 const _api = gameApi; gameApi = function () { const o = _api.apply(this, arguments), b = o.bad; o.bad = (...x) => { b(...x); if (W && W.gbad) W.gbad(); else if (P0) P0.badAt = 1; }; return o; };
 showRoute = function () { S.opened = true; openChapter(); };
 ['idle', 'walk'].forEach(sheet); setTimeout(() => Object.keys(CLIP).forEach(sheet), 1200);
-return {st, sheet, CFG, get p() { return P0; }, get w() { return W && W.el.isConnected ? W : null; }, actors, SAY};
+return {st, sheet, blit, CFG, get p() { return P0; }, get w() { return W && W.el.isConnected ? W : null; }, actors, SAY};
 })();
