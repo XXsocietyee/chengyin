@@ -16,6 +16,8 @@ const ITEMS = {
   plaster: { name: '创可贴', stat: 'hp', d: 1 }, tea: { name: '凉茶', stat: 'sta', d: 3 }
 }
 const GIVE = ['cake', 'charm', 'ticket', 'plaster', 'tea']
+/** 宠物路上挖到的零件叫什么。只占一格，不能用、不能丢 */
+const PARTS = { crank: '摇把', knob: '电键帽', hand: '指针', rope: '麻绳', wing: '铜翅膀', film: '胶卷', lens: '镜头', stamp: '邮票', key: '铜钥匙', ring: '门环', leaf: '梧桐叶', bulb: '灯泡', bucket: '水桶', brush: '毛笔', coin: '旧硬币' }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const err = code => { const e = new Error(code); e.code = code; return e }
 
@@ -353,6 +355,16 @@ function core(r, o, die) {
       else r.stat[one.got]++
       return r
     }
+    /* 宠物在这一段路上挖到的零件进背包。是哪一件只看配置，和 leg 里给出去的是同一件；每站一件，走过去以后重发也认得 */
+    case 'take': {
+      if (!r.points) throw err('DR_ORDER')
+      if (!Number.isInteger(o.stop) || o.stop < 1 || o.stop > r.stops) throw err('DR_BAD_REQUEST')
+      if (r.items.some(x => x.part && x.stop === o.stop)) return r
+      if (o.stop !== r.now) throw err('DR_ORDER')
+      const id = r.cfg.quietStops.includes(o.stop) ? '' : (petAt(r, o.stop) || {}).part
+      if (!id) throw err('DR_BAD_REQUEST')
+      r.items.push({ stop: o.stop, from: 'part', id, part: true, in: inBag(r) < BAG ? 'bag' : 'wait' }); return r
+    }
     case 'accept': {
       if (o.at !== 'mid' && o.at !== 'end') throw err('DR_BAD_REQUEST')
       if (!r[o.at]) throw err('DR_ORDER')
@@ -431,10 +443,11 @@ function core(r, o, die) {
     case 'item': {
       if (!r.points) throw err('DR_ORDER')
       if (!['use', 'drop', 'take'].includes(o.do)) throw err('DR_BAD_REQUEST')
-      const from = o.from || '', ask = from === 'ask', gone = { '': r.gone, ask: r.askGone, touch: r.touchGone }[from]; if (!gone) throw err('DR_BAD_REQUEST')
+      const from = o.from || '', ask = from === 'ask', gone = { '': r.gone, ask: r.askGone, touch: r.touchGone, part: [] }[from]; if (!gone) throw err('DR_BAD_REQUEST')
       if (gone.includes(o.stop)) return r
       const i = r.items.findIndex(x => x.stop === o.stop && (x.from || '') === from), it = r.items[i]; if (!it) throw err('DR_ORDER')
       if (o.do === 'take') { if (it.in === 'bag') return r; if (inBag(r) >= BAG) throw err('DR_BAG_FULL'); it.in = 'bag'; return r }
+      if (it.part) throw err('DR_ORDER')
       if (o.do === 'use') { const d = ask ? it : ITEMS[it.id]; if (it.in !== 'bag' || !d.stat) throw err('DR_ORDER'); if (r.stat[d.stat] >= CAP[d.stat]) throw err('DR_FULL'); r.stat[d.stat] = Math.min(CAP[d.stat], r.stat[d.stat] + d.d) }
       r.items.splice(i, 1); gone.push(o.stop); return r
     }
@@ -449,6 +462,6 @@ function view(r) {
   const pet = r.cfg.petStops ? { leg: leg(r) } : {}
   /* 掷之前就看得见:只给现在能掷的那一颗 */
   if (odds(r.cfg) && canRoll(r)) pet.ahead = plan(r, canRoll(r))
-  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from === 'ask' ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, touched: s.touched, next: s.next, canTouch: canTouch(r), judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
+  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from === 'ask' ? i : i.part ? Object.assign(i, { name: PARTS[i.id], stat: null, d: 0 }, i.in === 'wait' ? { pending: true } : {}) : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, touched: s.touched, next: s.next, canTouch: canTouch(r), judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
 }
-module.exports = { plainCheck, plainView, LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, cap, judge, create, step, view }
+module.exports = { plainCheck, plainView, LOGTEXT, BAG, LOG, ITEMS, PARTS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, cap, judge, create, step, view }

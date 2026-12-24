@@ -777,6 +777,132 @@ class DiceRunRuntimeTest {
         assertEquals(before.path("stat").path("sta").asInt() + 2, used.path("stat").path("sta").asInt());
     }
 
+    // ---- 宠物挖到的零件 ----
+
+    private static final String[] STAMP_THEN_NOTHING = {"'1':{'thing':'mailbox','part':'stamp','play':'toss','count':7}", "'2':{'thing':'gate'}", "'3':{'word':'剪刀','part':'coin'}"};
+
+    private void publishParts(String... stops) {
+        String config = dice(STORY);
+        publish("BRANCH_GRAPH", config.substring(0, config.length() - 1) + ",'petStops':{" + String.join(",", stops) + "}}");
+    }
+
+    private int taken() { return jdbc.queryForObject("select count(*) from topic_route_action where action_id like 'dr:take:%'", Integer.class); }
+
+    @Test
+    void aPartGoesIntoTheBagOnceAndStaysThere() {
+        publishParts(STAMP_THEN_NOTHING);
+        JsonNode before = started(14);
+        // 名字、图、别的代号都是手机自己写的,一概不看
+        JsonNode got = act("take", "stop", 1, "id", "coin", "part", "coin", "name", "金子", "img", "x.png");
+        assertEquals("[{\"stop\":1,\"from\":\"part\",\"id\":\"stamp\",\"part\":true,\"in\":\"bag\",\"name\":\"邮票\",\"stat\":null,\"d\":0}]", got.path("items").toString());
+        for (String same : new String[]{"stat", "log", "deeds", "gifts", "passes", "tally", "next", "phase", "canRoll", "leg"}) assertEquals(before.path(same), got.path(same), same);
+        assertEquals(got, act("take", "stop", 1), "重发回同一份");
+        assertEquals(got, state());
+        String stored = row().getStateJson();
+        for (String what : new String[]{"use", "drop"}) refused("DR_ORDER", 409, () -> act("item", "do", what, "stop", 1, "from", "part"));
+        assertEquals(got, act("item", "do", "take", "stop", 1, "from", "part"), "已经在背包里");
+        assertEquals(stored, row().getStateJson());
+        walk("LONG");
+        JsonNode later = state();
+        assertEquals(later, act("take", "stop", 1), "走过去了,断网那次重发照样认得");
+        assertEquals(1, taken());
+    }
+
+    @Test
+    void twoPhonesDiggingAtOnceGetOnePart() {
+        publishParts(STAMP_THEN_NOTHING);
+        started(14);
+        JsonNode[] theirs = new JsonNode[1];
+        otherPhone = () -> theirs[0] = act("take", "stop", 1);
+        JsonNode mine = act("take", "stop", 1);
+        assertEquals(theirs[0], mine);
+        assertEquals(state(), mine);
+        assertEquals(1, mine.path("items").size());
+        assertEquals(1, taken());
+    }
+
+    @Test
+    void aFullBagMakesThePartWait() {
+        publishParts(STAMP_THEN_NOTHING);
+        started(14);
+        change(state -> {
+            for (int stop = 11; stop <= 16; stop++) state.getDiceRun().withArray("items").addObject().put("stop", stop).put("id", "cake").put("in", "bag");
+        });
+        JsonNode got = act("take", "stop", 1);
+        assertEquals("{\"stop\":1,\"from\":\"part\",\"id\":\"stamp\",\"part\":true,\"in\":\"wait\",\"name\":\"邮票\",\"stat\":null,\"d\":0,\"pending\":true}", got.path("items").path(6).toString());
+        assertEquals(got, act("take", "stop", 1));
+        refused("DR_BAG_FULL", 409, () -> act("item", "do", "take", "stop", 1, "from", "part"));
+        refused("DR_ORDER", 409, () -> act("item", "do", "drop", "stop", 1, "from", "part"));
+        act("item", "do", "drop", "stop", 11);
+        JsonNode in = act("item", "do", "take", "stop", 1, "from", "part").path("items").path(5);
+        assertEquals("bag", in.path("in").asText());
+        assertTrue(in.path("part").asBoolean() && !in.has("pending"));
+    }
+
+    @Test
+    void aPartIsOnlyForThisStopOfMyOwnOpenRun() {
+        publishParts(STAMP_THEN_NOTHING);
+        roll(14);
+        act("start");
+        refused("DR_ORDER", 409, () -> act("take", "stop", 1)); // 还没分点
+        act("points", "hp", 4, "sta", 8, "luck", 2);
+        long id = row().getId();
+        String before = row().getStateJson();
+        int version = row().getVersion();
+        refused("DR_NOT_YOURS", 404, () -> runtime.diceRunAct(OTHER, TOPIC, null, id, "take", args("stop", 1)));
+        refused("DR_NOT_YOURS", 404, () -> runtime.diceRunAct(OTHER, TOPIC, null, null, "take", args("stop", 1)));
+        refused("DR_NOT_YOURS", 404, () -> runtime.diceRunAct(ME, TOPIC, 3L, id, "take", args("stop", 1)));
+        refused("DR_LOGIN", 401, () -> runtime.diceRunAct(null, TOPIC, null, id, "take", args("stop", 1)));
+        refused("DR_ORDER", 409, () -> act("take", "stop", 3)); // 还没走到
+        for (Object bad : new Object[]{0, -1, 99, "1", 1.5}) refused("DR_BAD_REQUEST", 400, () -> act("take", "stop", bad));
+        refused("DR_BAD_REQUEST", 400, () -> act("take"));
+        assertEquals(before, row().getStateJson());
+        assertEquals(version, row().getVersion());
+        walk("LONG");
+        refused("DR_ORDER", 409, () -> act("take", "stop", 1)); // 走过去了,当时没拿
+        refused("DR_BAD_REQUEST", 400, () -> act("take", "stop", 2)); // 这一段没配零件
+        List<CmsRegistration> all = new ArrayList<>(bought);
+        walk("COMPLETED");
+        bought.clear();
+        refused("DR_ENDED", 409, () -> act("take", "stop", 3)); // 票没了
+        bought.addAll(all);
+        jdbc.update("update topic_route_session set status=2");
+        refused("DR_ENDED", 409, () -> act("take", "stop", 3)); // 作废了
+        assertEquals(0, taken());
+    }
+
+    @Test
+    void theRoadIsOverAndNothingMoreIsDug() {
+        publishParts("'3':{'word':'剪刀','part':'coin'}", "'4':{'thing':'gate','part':'key'}", "'5':{'thing':'gate','part':'ring'}");
+        started(14);
+        walk("SHORT");
+        act("take", "stop", 3);
+        walk("LEFT");
+        walk("COMPLETED");
+        assertTrue(state().path("road").path("over").asBoolean());
+        String before = row().getStateJson();
+        for (int stop = 1; stop <= STOPS.length; stop++) if (stop != 3) { int at = stop; refused("DR_ORDER", 409, () -> act("take", "stop", at)); }
+        assertEquals(state(), act("take", "stop", 3), "拿过的那件重发还是同一份");
+        assertEquals(before, row().getStateJson());
+        roll(3);
+        assertEquals("[{\"k\":\"hp\",\"n\":1}", act("roll", "at", "end").path("end").path("bonus").toString().substring(0, 17), "零件不进加成");
+    }
+
+    /** 以前开的局:快照里没有宠物模式,状态里没有背包。 */
+    @Test
+    void anOldRunWithoutAnyOfItIsLeftAlone() {
+        JsonNode before = started(14);
+        assertFalse(before.has("leg"));
+        String stored = row().getStateJson();
+        assertFalse(stored.contains("items"));
+        refused("DR_BAD_REQUEST", 400, () -> act("take", "stop", 1));
+        assertEquals(stored, row().getStateJson());
+        assertEquals(before, state());
+        change(state -> state.getDiceRun().putArray("items").addObject().put("stop", 1).put("id", "ticket").put("in", "wait"));
+        assertEquals("[{\"stop\":1,\"id\":\"ticket\",\"in\":\"wait\",\"name\":\"旧车票\",\"stat\":null,\"d\":0}]", state().path("items").toString(), "老东西的样子不变");
+        assertEquals("[]", act("item", "do", "drop", "stop", 1).path("items").toString());
+    }
+
     @Test
     void deedIsPaidOnce() {
         JsonNode before = started(14);

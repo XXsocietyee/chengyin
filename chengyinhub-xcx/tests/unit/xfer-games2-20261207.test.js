@@ -268,7 +268,7 @@ test('故事流入口卡带种类角标,与台面抬头同口径(kit-kind.js)', 
 });
 
 test('陪伴角色:服务端 companion 优先,没给按原型五个主题认,都不是就没有;连戳台词逐档变、震动逐档加重', () => {
-  const c = require('../../pages/play/utils/play-companion.js');
+  const c = { ...require('../../pages/play/utils/play-companion.js'), ...require('../../pages/playkit/utils/companion-poke.js') };
   assert.equal(c.companionOf(123, null), null, '不是原型主题、服务端也没给 → 没有角色钮');
   const cat = c.companionOf('9914601');
   assert.equal(cat.kind, 'cat');
@@ -297,9 +297,9 @@ test('陪伴浮卡组件:戳一下换开心图 + 震动 + 一句话,1.8 秒内�
   const haptics = [];
   const motionPath = require.resolve('../../utils/motion.js');
   require.cache[motionPath] = { id: motionPath, filename: motionPath, loaded: true, exports: { haptic: (o) => haptics.push(o.type) } };
-  const c = require('../../pages/play/utils/play-companion.js');
+  const c = { ...require('../../pages/play/utils/play-companion.js'), ...require('../../pages/playkit/utils/companion-poke.js') };
   try {
-    const vm = mount('../../pages/play/components/play-companion/index.js', {});
+    const vm = mount('../../pages/playkit/components/play-companion/index.js', {});
     vm.setProps({ show: true, info: c.companionOf(9913601) });
     assert.match(vm.data.line, /^当——/, '开场白');
     assert.match(vm.data.figureSrc, /^data:image\/svg\+xml,/);
@@ -316,15 +316,15 @@ test('陪伴浮卡组件:戳一下换开心图 + 震动 + 一句话,1.8 秒内�
     assert.equal(vm.data.figure, true);
     vm.def.lifetimes.detached.call(vm);
   } finally { delete require.cache[motionPath]; }
-  const src = read('pages/play/components/play-companion/index.js') + read('pages/play/components/play-companion/hop.wxs');
+  const src = read('pages/playkit/components/play-companion/index.js') + read('pages/playkit/components/play-companion/hop.wxs');
   assert.doesNotMatch(src, /createInnerAudioContext|playVoice|\.play\(\)/, '不出声');
-  const wxs = read('pages/play/components/play-companion/hop.wxs');
+  const wxs = read('pages/playkit/components/play-companion/hop.wxs');
   assert.doesNotMatch(wxs, /\bconst\b|\blet\b|=>/, 'WXS 只认 ES5');
   assert.match(wxs, /var K = 300;/);
   assert.match(wxs, /if \(ds\.rm == 1\) return;/, '减少动态效果不动');
-  const css = read('pages/play/components/play-companion/index.wxss');
+  const css = read('pages/playkit/components/play-companion/index.wxss');
   assert.doesNotMatch(css, /@keyframes|border:/, '不加关键帧、浮卡无描边');
-  const figures = require('../../pages/play/components/play-companion/figures.js');
+  const figures = require('../../pages/playkit/components/play-companion/figures.js');
   assert.deepEqual(Object.keys(figures.SVG), c.KINDS);
 });
 
@@ -337,8 +337,8 @@ function svgOf(uri) {
 }
 
 test('陪伴待机切片:右耳、时分针、电表针和均衡条从原 SVG 切出,身体不留第二份;减少动态效果不叠矢量层', () => {
-  const figures = require('../../pages/play/components/play-companion/figures.js');
-  const c = require('../../pages/play/utils/play-companion.js');
+  const figures = require('../../pages/playkit/components/play-companion/figures.js');
+  const c = { ...require('../../pages/play/utils/play-companion.js'), ...require('../../pages/playkit/utils/companion-poke.js') };
   const cat = figures.partUris('cat');
   const clock = figures.partUris('clock');
   const meter = figures.partUris('meter');
@@ -382,7 +382,7 @@ test('陪伴待机切片:右耳、时分针、电表针和均衡条从原 SVG �
   }
   assert.equal(cat.eq0, undefined);
   assert.equal(clock.needle, undefined);
-  const wxml = read('pages/play/components/play-companion/index.wxml');
+  const wxml = read('pages/playkit/components/play-companion/index.wxml');
   const partsAt = wxml.indexOf('class="cpn__parts');
   const parts = wxml.slice(partsAt);
   assert.ok(parts.indexOf('cpn__piv--ear') < parts.indexOf('src="{{parts.body}}"'), '右耳在身体后面,头才盖得住耳根');
@@ -391,17 +391,17 @@ test('陪伴待机切片:右耳、时分针、电表针和均衡条从原 SVG �
   assert.ok(parts.indexOf('src="{{parts.body}}"') < parts.indexOf('cpn__piv--needle'));
   assert.match(wxml, /data-happy="\{\{happy \? 1 : 0\}\}"/);
   assert.match(wxml, /data-rm="\{\{reducedMotion \? 1 : 0\}\}"/);
-  const css = read('pages/play/components/play-companion/index.wxss');
+  const css = read('pages/playkit/components/play-companion/index.wxss');
   assert.match(css, /\.cpn__piv--ear \{ transform-origin: 62\.5% 26\.087%; \}/);
   assert.match(css, /\.cpn__piv--hand-m \{ transform-origin: 50% 42\.609%; \}/);
   assert.match(css, /\.cpn__piv--needle \{ transform-origin: 50% 48\.696%; \}/);
   assert.match(css, /\.cpn__piv--eq4 \{ transform-origin: 50% 79\.130%; \}/);
   assert.doesNotMatch(css, /@keyframes|transition:\s*all/);
   assert.doesNotMatch(css, /transition:[^;{}]*(?:width|height|top|left|margin)/);
-  const js = read('pages/play/components/play-companion/index.js');
+  const js = read('pages/playkit/components/play-companion/index.js');
   assert.match(js, /this\.setData\(\{ parts: pose\.parts, showParts: pose\.showParts \}\)/);
   assert.doesNotMatch(js, /Object\.assign|setData\(\s*[A-Za-z_]/);
-  const vm = mount('../../pages/play/components/play-companion/index.js', {});
+  const vm = mount('../../pages/playkit/components/play-companion/index.js', {});
   vm.setProps({ show: true, info: c.companionOf(9914301), reducedMotion: true });
   assert.equal(vm.data.showParts, false, '减少动态效果:电表留在静帧上');
   vm.setProps({ reducedMotion: false });
@@ -421,7 +421,7 @@ test('陪伴待机切片:右耳、时分针、电表针和均衡条从原 SVG �
 });
 
 function loadHop() {
-  const src = read('pages/play/components/play-companion/hop.wxs');
+  const src = read('pages/playkit/components/play-companion/hop.wxs');
   let now = 0;
   const mod = { exports: {} };
   new Function('getDate', 'module', 'exports', src)(() => new Date(now), mod, mod.exports);
@@ -462,7 +462,7 @@ function near(actual, expected, what) {
 }
 
 test('陪伴待机计时器:右耳 5s、分针 12s/说话 1.4s、时针 90s、电表针 2.6s/说话 0.25s 写 transform;减少动态效果不写', () => {
-  const wxs = read('pages/play/components/play-companion/hop.wxs');
+  const wxs = read('pages/playkit/components/play-companion/hop.wxs');
   assert.doesNotMatch(wxs, /(^|[^\d.])\.\d/, 'WXS 小数写成 0.5');
   assert.doesNotMatch(wxs, /\bconst\b|\blet\b|=>|@keyframes|mouth|chr__mo/);
   const hop = loadHop();

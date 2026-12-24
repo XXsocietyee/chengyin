@@ -175,7 +175,7 @@ const SWALLOWER_CEILING = {
   'components/cy/scene-sheet/index.wxml': 1,
   'components/cy/sheet/index.wxml': 1,
   'components/cy/publish-sheet/index.wxml': 1,
-  'pages/play/components/story-sheet/index.wxml': 1,
+  'pages/playkit/components/story-sheet/index.wxml': 1,
   // 2026-08-25 随 #816/#825 进入 master 的两个新弹窗,各带一个吞冒泡挡板
   'components/cy/dropdown/index.wxml': 1,
   'components/cy/date-sheet/index.wxml': 1,

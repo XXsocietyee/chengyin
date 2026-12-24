@@ -10,26 +10,27 @@ const acts = s => s.sent.map(q => q.type), faces = s => s.of('die', 'face').map(
 const seqs = s => { const act = s.server.act, list = []; s.server.act = (t, p) => { if (t === 'nudge') list.push(p.seq); return act(t, p); }; return list; };
 
 /* ---------- 1 掷之前的原因 ---------- */
-test('原因：label 原样，最多两样，挑绝对值大的；加的减的看符号和实心空心；两颗的原因另写一行', () => {
-  const b = (n, label, k) => ({ k: k || 'mod', n, label }), say = q => F.tell(q).map(l => l.t + l.n + (l.up ? '实' : '空'));
-  assert.deepEqual(say({ bonus: [b(1, '甲'), b(-2, '乙'), { k: 'hp', n: 1 }, b(3, '丙', 'thought')], mode: '', why: '' }), ['丙+3实', '乙−2空']);
-  assert.deepEqual(say({ bonus: [b(1, '甲')], mode: 'disadvantage', why: '天黑了' }), ['甲+1实', '天黑了↓空']); assert.deepEqual(say({ bonus: [{ k: 'hp', n: 1 }], mode: '', why: '' }), []); assert.deepEqual(F.tell(null), []);
+test('原因：label 原样，没有 label 的用自己那几句；同一样合成一条，加的扣的、名字不同的各一条；两颗的原因另写一行', () => {
+  const list = b => F.read({ enabled: true, stateVersion: 1, canRoll: 'mid', ahead: { bonus: b } }, 'mid').hand.map(q => q.label + q.n);
+  assert.deepEqual(list([{ k: 'hp', n: 1 }, { k: 'hp', n: 1 }, { k: 'deed', n: 1, stop: 1 }, { k: 'deed', n: 1, stop: 2 }, { k: 'clue', n: 2 }, { k: 'side', n: 2 }, { k: 'touch', n: 2 }, { k: 'luck', n: 3 }, { k: 'thought', n: 1 }]), ['你还撑得住2', '做成的事2', '找到了线索2', '帮过的忙2', '想通的事1', '刚摸到的2', '花了幸运3']);
+  assert.deepEqual(list([{ k: 'mod', n: 1, label: '甲' }, { k: 'mod', n: -2, label: '乙' }, { k: 'mod', n: 2, label: '甲' }, { k: 'mod', n: -1, label: '甲' }]), ['乙-2', '甲-1', '甲3']);
+  assert.deepEqual(F.tell({ mode: 'disadvantage', why: '天黑了' }), { t: '天黑了', up: false, n: '↓' }); assert.equal(F.tell({ mode: '', why: '' }), null); assert.equal(F.tell(null), null);
 });
 test('原因：轮到你才出，掷出去就收；断网回手里再出；再掷的时候照旧有；字的框在宠物右边、它那颗上面，不碰气泡和你那颗', async () => {
   for (const [W, H] of [[320, 568], [390, 844]]) for (const reduced of [false, true]) {
-    const x = deal(MORE['原因多'], { W, H, reduced, top: 24, cap: { left: W - 97, bottom: 60 } }); await x.go(32); assert.ok(!x.view.whyOn); await x.until('wait'); await x.go(900); assert.equal(x.view.whyOn, true); assert.equal(x.view.why.length, 3);
-    const bottom = H - parseFloat(/bottom:([\d.]+)px/.exec(x.view.whyStyle)[1]), top = bottom - 3 * 28, left = W - 14 - W * .36, v = x.s.rival.at(), u = x.s.ui.bub, mine = [x.s.die.at(), x.s.die.mate.at()]; assert.ok(bottom <= v.y - v.r, '压到它那颗'); assert.ok(u.y + u.h <= top || u.x + u.w / 2 <= left, `压到气泡 ${W} ${u.y + u.h} ${top}`); mine.forEach(c => assert.ok(c.y - c.r > bottom, '压到你那颗'));
+    const x = deal(MORE['原因多'], { W, H, reduced, top: 24, cap: { left: W - 97, bottom: 60 } }); await x.go(32); assert.ok(!x.view.whyOn); await x.until('wait'); await x.go(900); assert.equal(x.view.whyOn, true); assert.equal(x.view.why.length, 8); assert.equal(x.view.why[0].t, '灯还亮着');
+    const v = x.s.rival.at(), u = x.s.ui.bub, mine = [x.s.die.at(), x.s.die.mate.at()], seen = new Set(); for (let t = 0; t < 9000; t += 100) { await x.go(100); const l = x.s.ui.list, on = l.rows.filter(q => q.on); assert.ok(on.length >= 3 && on.length <= 8); on.forEach(q => { seen.add(q.t + q.n); assert.ok(q.bottom <= v.y - v.r + 1, '压到它那颗'); assert.ok(q.top >= 60, '顶到胶囊'); assert.ok(u.y + u.h <= q.top + 1 || u.x + u.w / 2 <= q.left + 1, `压到气泡 ${W} ${u.y + u.h} ${q.top}`); mine.forEach(c => assert.ok(c.y - c.r > q.bottom, '压到你那颗')); }); } assert.equal(seen.size, 8, '掷之前每一条都看得到');
     x.s.flow.cast([0, -1]); await x.go(32); assert.equal(x.view.whyOn, false); x.free();
   }
-  const s = thrown(MORE['原因'], { net: (i, k) => (k === 'roll' && !i ? { down: 1 } : { ms: 100 }) }); s.step(1200); s.until('wait'); assert.equal(s.of('ui', 'why').length, 2); s.until(['ask', 'done']);
-  const g = thrown(MORE['劣势']); g.until('ask'); g.flow.again(); g.until('wait'); assert.deepEqual(g.of('ui', 'why').pop().a[0], g.of('ui', 'why')[0].a[0]);
+  const s = thrown(MORE['原因'], { net: (i, k) => (k === 'roll' && !i ? { down: 1 } : { ms: 100 }) }); s.step(1200); s.until('wait'); assert.deepEqual(s.of('ui', 'hand').filter(q => q.a[0]).length, 2); s.until(['ask', 'done']);
+  const g = thrown(MORE['劣势']); g.until('ask'); g.flow.again(); g.until('wait'); assert.equal(g.of('ui', 'row').pop().a[1].t, '天黑了');
 });
 test('ahead 在最外层（真服务器）、在那一颗里（任务书）都认；最外层那份只算给现在能掷的那一颗；够了的 1、没写 why 的两颗都照服务器', () => {
   const run = createServer(MORE['优势']).state(), a = F.read(run, 'mid').ahead; assert.equal(a.mode, 'advantage'); assert.equal(F.read(run, 'mid').die, null); assert.equal(F.read(run, 'end').ahead, null); const old = Object.assign({}, run, { mid: { ahead: run.ahead } }); delete old.ahead; assert.deepEqual(F.read(old, 'mid').ahead, a); assert.equal(F.read(old, 'mid').die, null);
-  assert.equal(F.readDie({ n: 1, need: 4, total: 5, ok: true, fumble: true }).fumble, false); assert.deepEqual(F.tell({ bonus: [], mode: 'advantage' }), []);
+  assert.equal(F.readDie({ n: 1, need: 4, total: 5, ok: true, fumble: true }).fumble, false); assert.equal(F.tell({ mode: 'advantage' }), null);
 });
-test('没有新字段的旧后端：没有原因、没有第二颗、没有第三个钮，发的还是原来那几样', async () => {
-  for (const k of ['mid-again', 'mid-win', 'end-lose', 'first-win']) for (const old of [false, true]) { const x = deal(Object.assign({}, CASES[k], { old })); await x.until('wait'); await x.go(100); assert.deepEqual([x.view.why || [], x.view.dense, x.view.rowStyle], [[], false, '']); assert.equal(x.s.die.mate, undefined); x.s.flow.cast([0, -1]); await x.until(['ask', 'done']); await x.go(32); assert.ok(!x.view.nudge); assert.equal(x.s.flow.nudge(), false); assert.equal(x.sent.length, 1); assert.ok(!/掷出 1$/.test(x.view.big && x.view.big.s)); x.free(); }
+test('没有新字段的旧后端：没有为什么掷两颗、没有第二颗、没有第三个钮，发的还是原来那几样', async () => {
+  for (const k of ['mid-again', 'mid-win', 'end-lose', 'first-win']) for (const old of [false, true]) { const x = deal(Object.assign({}, CASES[k], { old })); await x.until('wait'); await x.go(100); assert.ok(!x.view.why.some(q => /[↑↓]/.test(q.n))); assert.equal(x.s.die.mate, undefined); x.s.flow.cast([0, -1]); await x.until(['ask', 'done']); await x.go(32); assert.ok(!x.view.nudge); assert.equal(x.s.flow.nudge(), false); assert.equal(x.sent.length, 1); assert.ok(!/掷出 1$/.test(x.view.big && x.view.big.s)); x.free(); }
 });
 
 /* ---------- 2 两颗 ---------- */
@@ -61,21 +62,14 @@ test('分高下时那条光从右边走，不从退下的那颗后面穿；反�
 
 /* ---------- 3 加成那一排 ---------- */
 test('扣的先走、往下掉：数字先降再升，最后对上 total；扣的那份从骰子上出发落回那一排，加的正相反', async () => {
-  const s = thrown(MORE['扣']); s.until('done'); const d = s.server.raw.mid; assert.deepEqual(faces(s), [12, 13, 14, 15, 17]); assert.equal(faces(s).pop(), d.total);
-  const x = deal(MORE['扣']), far = q => { const m = /translate\(([-\d.]+)px,([-\d.]+)px/.exec(q); return m ? Math.hypot(+m[1], +m[2]) : null; }, way = new Map(); await x.until('wait'); await x.go(50); assert.deepEqual(x.view.row.map(r => r.key), ['mod-', 'hp', 'thought', 'touch']); assert.deepEqual(x.view.left, [-1, 2, 1, 2]);
-  x.s.flow.cast([0, -1]); await x.until('sum'); while (x.s.flow.st === 'sum') { await x.go(16); (x.view.fly || []).forEach((q, i) => { const v = far(q); if (v !== null) way.set(i, (way.get(i) || []).concat(v)); }); } assert.ok(way.get(0)[0] > way.get(0).slice(-1)[0], '扣的那份要离开骰子'); assert.ok(way.get(1)[0] < way.get(1).slice(-1)[0]); assert.ok(x.view.left.every(n => n === 0)); await x.until('done'); assert.ok(x.view.used.every(Boolean)); x.free();
+  const s = thrown(MORE['扣']); s.until('done'); const d = s.server.raw.mid; assert.deepEqual(faces(s), [12, 14, 15, 17]); assert.equal(faces(s).pop(), d.total);
+  const x = deal(MORE['扣']), far = q => { const m = /translate\(([-\d.]+)px,([-\d.]+)px/.exec(q); return m ? Math.hypot(+m[1], +m[2]) : null; }, way = new Map(); await x.until('wait'); await x.go(50); assert.deepEqual(x.view.why.map(r => r.n), ['−1', '+2', '+1', '+2']);
+  x.s.flow.cast([0, -1]); await x.until('sum'); while (x.s.flow.st === 'sum') { await x.go(16); (x.view.fly || []).forEach((q, i) => { const v = far(q); if (v !== null) way.set(i, (way.get(i) || []).concat(v)); }); } assert.ok(way.get(0)[0] > way.get(0).slice(-1)[0], '扣的那份要离开骰子'); assert.ok(way.get(1)[0] < way.get(1).slice(-1)[0]); await x.until('done'); assert.ok(x.view.used.every(Boolean)); x.free();
 });
 test('扣了以后才没过、骰面本身够数：照服务器判输；合计对不上以 total 为准', () => {
   const c = Object.assign({}, MORE['扣'], { stat: { hp: 1, sta: 0, luck: 0 }, extra: [{ k: 'mod', n: -3, label: '地上有水' }], dice: [17] }), s = thrown(c); s.until('ask'); assert.deepEqual(faces(s), [14, 15]); assert.equal(s.of('win', 'play')[0].a[0].ok, false);
   const t = flow(MORE['扣']); t.until('wait'); const act = t.server.act; t.server.act = (k, p) => { const r = act(k, p); if (r.mid && r.mid.n) r.mid.total = 18; return r; }; t.flow.cast(); t.until('done'); assert.equal(t.shown, 18);
 });
-test('七样都有也放得下：320 宽不出屏、不叠，每样至少 44×44；三样以内一个像素不动', () => {
-  const { createUi } = require('../engine/ui.js'), css = fs.readFileSync(path.join(__dirname, '../index.wxss'), 'utf8'), num = (s, k) => +new RegExp(s.replace(/\./g, '\\.') + ' \\{[^}]*?\\b' + k + ': (\\d+)px').exec(css)[1];
-  const fit = (W, kinds) => { const v = {}, ui = createUi({ W, H: 568, safe: 0, look: 'paper', clock: { now: () => 0 }, icons: () => 'x', set: q => Object.assign(v, q) }); ui.row(kinds.map(k => ({ k: k.replace('-', ''), n: k.endsWith('-') ? -1 : 1 }))); ui.flush(); const z = v.rowStyle ? +/scale\(([\d.]+)/.exec(v.rowStyle)[1] : 1, w = v.row.map(r => num((v.dense ? '.dense ' : '') + '.dz__b' + (r.k === 'clue' ? '.is-clue' : ''), 'width') + (v.dense ? 0 : 12)); return { z, all: w.reduce((a, b) => a + b, 0) * z - (v.dense ? 0 : 12), w: Math.min(...w) * z, h: num(v.dense ? '.dense .dz__b' : '.dz__b', 'height') * z, x: v.bits.map(b => b.x), dense: v.dense }; };
-  const all = ['mod-', 'hp', 'deed', 'clue', 'thought', 'mod', 'touch']; for (const W of [320, 390]) { const q = fit(W, all); assert.ok(q.all <= W, W + ' 出屏 ' + q.all); assert.ok(q.w >= 44 && q.h >= 44, `${W} ${q.w} ${q.h}`); q.x.reduce((a, b) => (assert.ok(b - a >= 34 * q.z), b)); }
-  const n = fit(390, ['hp', 'deed', 'clue']); assert.deepEqual([n.z, n.dense], [1, false]); assert.throws(() => { const q = fit(320, all.concat('side', 'luck')); assert.ok(q.w >= 44); }, '反例：九样就放不下了，这条查得出来');
-});
-
 /* ---------- 4 掷出 1 ---------- */
 test('掷出 1：磕一下歪倒，它先愣住再乐，比普通输多不到 1 秒；点一下快进；字写「掷出 1」；加成不飞；幸运盖住 1 的照样算赢', () => {
   const plain = Object.assign({}, MORE['掷出1'], { dice: [3] }), time = (c, o) => { const s = thrown(c, o); s.until('sum'); if (o && o.tap) s.flow.tap(); s.until('ask'); return [s.t - s.flow.landed, s]; };

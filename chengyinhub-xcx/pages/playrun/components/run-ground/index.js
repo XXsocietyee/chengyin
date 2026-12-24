@@ -5,8 +5,8 @@
      press(x, y) stroke(x, y, dx, dy) loose()  手指按在身上、来回摸、松开，毛跟着陷下去、歪过去、弹回来；prod(x, y) 点一下，返回 head / belly / foot；tuft(x, y) 飘一撮毛
      hold(x, y)   拎着跟手指走；fling(vx, vy) 松手扔出去 → Promise：fly / drop / land。位置是屏幕 css px，快慢是 px/秒，y 往上为正
      road(n, at)  镜头往前走 n（原型里一整段路是 130），纹理往后退，宠物自己追上来；at 是先摆到这段路的哪里
-     ripple({x, near, v})  地上荡开一圈，骰子落地时用；puff({x, near, n, color, up}) 扬尘，up 是离地几个身高
-     halo({x, near, big})  脚下扩开一圈强调色，到站和敲中时用
+     ripple({x, near, v})  地上荡开一圈，骰子落地时用；puff({x, near, n, color, up, wet}) 扬尘，up 是离地几个身高，wet 是水花
+     halo({x, near, big, tap})  脚下扩开一圈强调色，到站和敲中时用；tap 是手点的，减弱动态下也画
      glow({die:{x,near}, pet:{x,near}, dc, da})  掷骰时两摊光照在哪；dc、da 是骰子脚下那一摊要变成的颜色和多实，骰子和地一样亮时用；不传恢复
      cover(颜色, ms)  掷骰时整块后面垫一层天色，用几毫秒垫上，挡住故事页；给空就用几毫秒收掉。城和地照旧画在它前面
      gaze({dz, dx})  掷骰时镜头往前压了多少、往旁边挪了多少（地面单位），纸本的地和远处的城跟着动 */
@@ -31,7 +31,7 @@ Component({
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
     reduced: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, dim: { type: Number, value: 0 } /* 场景图再压暗几分 */, scene: { type: Boolean, value: false } /* 宠物模式、到站也站在场景图上 */, data: { type: Object, value: {} }
   },
-  data: { line: '', lines: [], say: '', tail: '', kind: '', tag: '', tap: false, more: false, pre: false, area: '', pic: false, sky: '', ease: 360, names: NAMES },
+  data: { line: '', lines: [], say: '', tail: '', kind: '', tag: '', tap: false, more: false, pre: false, bye: false, area: '', pic: false, sky: '', ease: 360, names: NAMES },
   observers: {
     'show, pet': function () { if (this._on) this._build(); },
     'look, pal': function (l, p) { if (this._s) { this._s.skin(l, p); this._sky(); this._run(); } },
@@ -53,13 +53,16 @@ Component({
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
     },
-    _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = null; this._key = ''; this._off = this._rest = false; if (this.data.line) this.setData({ line: '', lines: [] }); },
+    _drop() { this._halt(); if (this._s) this._s.stop(); freeCanvas(this._cv); this._s = this._cv = this._ctx = null; this._key = ''; this._off = this._rest = false; this._bare(); },
+    _bare() { this._spot = null; if (this.data.line) this.setData({ line: '', lines: [], bye: false }); },
     /* 只是跟着身子挪：Skyline 在渲染层挪，别处只发位置那两样，不把整句再发一遍 */
-    _ride(v) { const d = this.data, a = v.at; if (!a || !v.line || v.line !== d.line || a.box !== this._box || (v.tag || '') !== d.tag || !!v.tap !== d.tap) return false; if (this._spot) this._spot.value = a; else this.setData({ say: v.say, tail: v.tail }); return true; },
+    _ride(v) { const d = this.data, a = v.at; if (!a || !v.line || d.bye || v.line !== d.line || a.box !== this._box || (v.tag || '') !== d.tag || !!v.tap !== d.tap) return false; if (this._spot) this._spot.value = a; else this.setData({ say: v.say, tail: v.tail }); return true; },
     /* 新挂上去的气泡：先摆在出发的样子，隔一帧再放开，过渡才会播 */
     _show(v) {
-      const s = this._s, d = this.data; if (!this._on || this._ride(v)) return; const a = v.at, fresh = !!(v.line && !d.line); this._box = a && a.box; this._spot = !v.line || !a || !sky.on(this) ? null : fresh || !this._spot ? sky.shared(a) : (this._spot.value = a, this._spot); const p = fresh && this._spot, up = !!(s && v.line && !d.line && !d.reduced);
-      this.setData({ line: v.line, lines: rows(v.lines), say: v.say || '', tail: v.tail || '', kind: v.kind || '', tag: v.tag || '', tap: !!v.tap, more: !!v.more, pre: up || (d.pre && !!v.line) }, () => { if (p && this._spot === p) { sky.tie(this, '.rg__say', sky.spot, p); sky.tie(this, '.rg__tip', sky.tip, p); } });
+      const s = this._s, d = this.data; if (!this._on || this._ride(v)) return;
+      if (!v.line && d.line && d.kind && !d.reduced && !this._off) { if (!d.bye) this.setData({ bye: true }); s.fade(() => { if (this._s === s && this.data.bye) this._bare(); }); return; }   // 宠物模式里收气泡：先淡掉再拿走
+      const a = v.at, again = d.bye && !!v.line, fresh = !!(v.line && (!d.line || again)) /* 还在淡的时候又说了：节点还是那个，不再绑一次 */; this._box = a && a.box; this._spot = !v.line || !a || !sky.on(this) ? null : fresh && !again || !this._spot ? sky.shared(a) : (this._spot.value = a, this._spot); const p = fresh && !again && this._spot, up = !!(s && fresh && !d.reduced);
+      this.setData({ line: v.line, lines: rows(v.lines), say: v.say || '', tail: v.tail || '', kind: v.kind || '', tag: v.tag || '', tap: !!v.tap, more: !!v.more, pre: up || (d.pre && !!v.line), bye: false }, () => { if (p && this._spot === p) { sky.tie(this, '.rg__say', sky.spot, p); sky.tie(this, '.rg__tip', sky.tip, p); } });
       if (up) s.soon(() => { if (this._s === s && this.data.pre) this.setData({ pre: false }); });
     },
     /* 掷骰只盖地平线以下加上它的头；实地要画天上的雪和星，盖满 */
@@ -111,6 +114,6 @@ Component({
     /* 画面留着，只是不再每帧画：较量提前挂好等人点开时用 */
     rest(on) { this._rest = !!on; if (on) this._halt(); else this._run(); },
     seen() { return !this._s || !!this._s.seen(); },
-    stop() { if (!this._s) return; this._off = true; this._halt(); this._s.stop(); }
+    stop() { if (!this._s) return; this._off = true; this._halt(); this._s.stop(); if (this.data.bye) this._bare(); }
   }
 });

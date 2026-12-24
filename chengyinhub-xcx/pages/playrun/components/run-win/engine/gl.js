@@ -42,6 +42,13 @@ function draw(gl, pr, ms, vals, o) {
   on.forEach(a => gl.disableVertexAttribArray(a)); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); gl.useProgram(null);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
 }
+/* 一块小画布：整屏的光都是软的，先画小一号，再放大贴上去，要算的点少四倍。on 换到它上面画，off(port) 回大画布。显卡不给就是 null，照旧直接画 */
+function pane(gl) {
+  if (!gl.createFramebuffer) return null; const f = gl.createFramebuffer(), t = gl.createTexture(); let w = 0, h = 0, bad = false;
+  const fit = (a, b) => { if (a === w && b === h) return; w = a; h = b; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); smooth(gl); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); bad = gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE; };
+  const off = port => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, port[0], port[1]); };
+  return { t, off, on(a, b, port) { gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, f); fit(a, b); if (bad) { off(port); return false; } gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return true; }, free() { gl.deleteFramebuffer(f); gl.deleteTexture(t); } };
+}
 /* 世界坐标 → 屏幕。和 view.proj 是同一条式子写成矩阵：镜头在 (dx, 9.6, -dz)，朝 -z 看，地平线在 hz */
 const EYE = 9.6;
 function matrix(v, out) {
@@ -52,4 +59,4 @@ function matrix(v, out) {
 }
 const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
 const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
-module.exports = { EYE, program, ask, mesh, gray, regray, draw, matrix, rgb, hex };
+module.exports = { EYE, program, ask, mesh, gray, regray, draw, pane, matrix, rgb, hex };

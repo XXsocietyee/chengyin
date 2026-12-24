@@ -19,7 +19,7 @@ test('扫描器:渐变色标 rpx 规则存在;sky-c 负责的文件里没有未�
   const items = JSON.parse(String(execFileSync(process.execPath, [path.join(ROOT, 'scripts/skyline-inventory.js'), '--json'], { cwd: ROOT, maxBuffer: 64 << 20 }))).items;
   const rows = items.filter((r) => r.what === '渐变色标 rpx');
   assert.ok(rows.length > 20, '其他包的行仍在清单里');
-  const mine = /^(components\/cy\/|subpackageRoam\/|pages\/playkit\/style\/|pages\/playkit\/components\/(carol-end|chapter-flip|map-popup|xmas-finale)\/)/;
+  const mine = /^(components\/cy\/|subpackageRoam\/|pages\/playkit\/style\/|pages\/playkit\/components\/(carol-end|chapter-flip|map-popup|xmas-finale)\/(?!stop\/))/;   // xmas-finale/stop 是从 pages/play 整块搬来的，原来就不在 sky-c 这份里
   assert.deepEqual(rows.filter((r) => mine.test(r.file) && !r.ok).map((r) => r.file + ':' + r.line), []);
 });
 

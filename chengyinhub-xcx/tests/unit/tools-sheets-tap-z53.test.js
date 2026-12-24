@@ -56,5 +56,5 @@ test('游玩工具打开的其他底部卡(人物表 / 线索 / 证据 / 游玩�
     }
   }
   assert.match(page, /<view class="theme-dark"><cy-theme-records /)
-  assert.match(read('pages/play/components/list-sheet/index.wxml'), /\n<proto-sheet /, 'list-sheet 根就是底部卡')
+  assert.match(read('pages/playkit/components/list-sheet/index.wxml'), /\n<proto-sheet /, 'list-sheet 根就是底部卡')
 })

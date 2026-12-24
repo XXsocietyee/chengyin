@@ -325,7 +325,7 @@ Component({
     },
     onDone(e) { if (this._s) this._go({ type: 'done', part: e.currentTarget.dataset.part, detail: e.detail }); },
     onFeel(e) {
-      if (!e.detail.quiet) haptic.play(e.detail.name);
+      if (!e.detail.quiet) haptic.play(e.detail.name, e.detail.step);
       // 题里的东西真的坏掉了：掉心、抖、红边都从这一下开始
       if (this._s && e.detail.name === 'wrong' && e.currentTarget.dataset.part === 'q-shell') this._go({ type: 'seen', what: 'wrong' });
     },

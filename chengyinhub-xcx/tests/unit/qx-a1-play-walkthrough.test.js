@@ -148,9 +148,9 @@ test('V3-16:背包装载一格一块;没有物品时下面是同一张底的空�
 })
 
 test('V3-17:入场码半屏不再有左下返回钮(关闭走右上 ×)', () => {
-  const xml = read('pages/play/components/scene-qr-ticket/index.wxml').replace(/<!--[\s\S]*?-->/g, '')
+  const xml = read('pages/playkit/components/scene-qr-ticket/index.wxml').replace(/<!--[\s\S]*?-->/g, '')
   assert.doesNotMatch(xml, /voucher__back|voucher__acts/)
-  assert.doesNotMatch(read('pages/play/components/scene-qr-ticket/index.json'), /cy-icon/)
+  assert.doesNotMatch(read('pages/playkit/components/scene-qr-ticket/index.json'), /cy-icon/)
 })
 
 test('V3-21:地点卡封面与物品图不再垫灰底', () => {

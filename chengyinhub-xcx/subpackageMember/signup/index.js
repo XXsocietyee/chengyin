@@ -124,6 +124,7 @@ Page({
 
   onShow() {
     this._hidden = false;
+    if (this._glass) this._glass.resume();
     if (this.data.carolStage === 4) { clearTimeout(this._goTimer); this.setData({ entering: false, carolStage: 0 }); }   // 从游戏回来:收起片尾黑幕
     this._playedIntro = false;
     this._lightStart();
@@ -218,6 +219,7 @@ Page({
   },
 
   onHide() {
+    if (this._glass) this._glass.interrupt();
     this._hidden = true; this._hand = this._won = null; if (this._handTimer) clearTimeout(this._handTimer);
     this._refreshOnShow = true;
     this._invalidateWalletRequests();
@@ -952,7 +954,7 @@ Page({
     const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
     return t ? { x: t.x !== undefined ? t.x : t.clientX, y: t.y !== undefined ? t.y : t.clientY } : null;
   },
-  onGlassStart(e) { const p = this._glassPt(e); if (p && this._glass && !this.data.entering) this._glass.touchStart(p.x, p.y, e.timeStamp); },
+  onGlassStart(e) { if (this._glass && e.touches && e.touches.length > 1) { this._glass.interrupt(); return; } const p = this._glassPt(e); if (p && this._glass && !this.data.entering) this._glass.touchStart(p.x, p.y, e.timeStamp); },
   onGlassMove(e) { const p = this._glassPt(e); if (p && this._glass) this._glass.touchMove(p.x, p.y, e.timeStamp); },
   onGlassEnd(e) { const p = this._glassPt(e); if (this._glass) this._glass.touchEnd(p ? p.x : 0, p ? p.y : 0, e.timeStamp, e.type === 'touchcancel'); },
   _bgTo(src) {
@@ -1030,6 +1032,8 @@ Page({
     if (this.data.enterDim && !this._unloaded) this.setData({ enterDim: false, enterCut: false });
   },
   onEnterTap(e) { const p = this._glassPt(e); if (p && this._enter) this._enter.tap(p.x, p.y); },
+  onEnterMove(e) { const p = this._glassPt(e); if (p && this._enter) this._enter.drag(p.x, p.y); },
+  onEnterUp(e) { if (this._enter) this._enter.lift(e.type === 'touchcancel'); },
 
   /* 进页:卡带从下面升上来;新卡到账(arrive):从右上方斜着落进来。减动效不播 */
   _playEnter(arrive) {

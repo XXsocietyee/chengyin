@@ -68,6 +68,10 @@ test('002 哪几次算新的一页：讲结局；路上那一掷不算。开局�
   assert.equal(see('open'), ''); assert.equal(see('story'), 'lay')
   assert.equal(see('duel'), 'down'); assert.equal(see('story'), 'up', '路上那一掷立起来的是原来那一页')
   see('duel'); assert.equal(see('read', 'text'), 'tale', '结局还没拿到，先不立'); log.length = 0; stand(); assert.equal(log.join(' '), 'rise up')
+  // 真的那一路中间还有收场那一下（12-24 真机：旧正文先立起来 0.6 秒）
+  const g = createHost({ set: (p) => { if (p.fall) log.push(p.fall.split('#')[0]) }, page }), at = (scene, step, kind) => { log.length = 0; g.view({ scene, step, kind }); return log.join(' ') }
+  g.run(base); at('open', ''); at('story', ''); at('duel', '', 'mid'); assert.equal(at('duel', 'leave', 'mid'), 'up', '路上那一掷照旧'); at('duel', '', 'end'); assert.equal(at('duel', 'leave', 'end'), 'up', '还没掷完就按了返回，回故事')
+  at('duel', '', 'end'); g.run(Object.assign({}, base, { end: { final: true } })); assert.equal(at('duel', 'leave', 'end'), '', '最后一掷收场，旧的那一页不出来'); assert.equal(at('read', 'text', ''), 'tale'); assert.equal(g.wait(), true, '还在铺，点了不算'); log.length = 0; stand(); assert.equal(g.wait(), false); assert.equal(log.join(' '), 'rise up')
 })
 
 test('008 顶栏淡影：看不清才压，压到够为止，最多六成；掷完撤掉', (t) => {

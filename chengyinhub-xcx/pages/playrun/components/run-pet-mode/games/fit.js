@@ -18,7 +18,9 @@ module.exports = K.define('fit', {
     s.st = 'ok'; s.i++; s.to = null; p.v = 0; K.act(s, 'cheer', 900); K.hop(s, 2); K.tone(s, K.note(s.i * 2), .3, .16); K.buzz(s, 'hit'); K.shock(s); K.later(s, 900, 'next');
   },
   view(s) {
-    const c = s.cam, on = s.st === 'ok' || s.inn > 0, to = K.spotAt(s, s.gd, s.gx, 0), h = K.hint(s, 'side', K.spotAt(s, s.pet.d, s.pet.x, 1.6));
+    const c = s.cam, on = s.st === 'ok' || s.inn > 0, a = K.spotAt(s, s.pet.d, s.pet.x, 1.6), to = K.spotAt(s, s.gd, s.gx, 1.6), h = K.hint(s, 'pull', a);
+    /* 手指圈从它身上拖到影子里；停下来就留在影子上 */
+    if (h) { h.kind = 'tap'; const p = K.C.box(c, a), q = K.C.box(c, to); if (h.still) h.at = [to]; else h.pull = [q.x - p.x, q.y - p.y]; }
     return {
       things: [K.propView(s), Object.assign({ id: 'g' + s.gd, img: 'x:ghost', act: 'idle', on: on ? 1 : 0, alpha: on ? .85 : s.reduced ? .42 : +(.42 + Math.sin(s.t / 260) * .1).toFixed(3) }, K.C.put(c, s.gd, s.gx, 0, c.pu, c.pu))],
       prog: { n: s.i, of: N }, hint: s.st === 'go' && h ? Object.assign(h, { to }) : null

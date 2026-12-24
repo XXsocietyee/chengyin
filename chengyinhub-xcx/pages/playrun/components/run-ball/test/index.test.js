@@ -18,6 +18,7 @@ test('手指点、划、按住都没用：没有接手指的方法，只挡住�
   const w = world(), m = await start(w, { run: RUN.hp }); for (const k of ['onDown', 'onMove', 'onUp', 'onCancel']) assert.equal(m.c[k], undefined, k); m.call('noop', { touches: [{ clientX: 195, clientY: 400 }] }); shake(w, 60000, '不动'); assert.equal(m.c._game.left, 60); assert.equal(m.of('act').length, 0); m.detach(); assert.deepEqual(w.left(), NONE); w.end()
   const xml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8'), src = ['index.js', 'index.wxml', 'engine/game.js', 'engine/bounce.js', 'engine/sense.js'].map((f) => fs.readFileSync(path.join(DIR, f), 'utf8')).join('\n')
   assert.match(xml, /id="field"[^>]*catchtouchstart="noop" catchtouchmove="noop" catchtap="noop"/); assert.ok(!/用手指|甩球|抓住球|clientX/.test(src))
+  const box = xml.slice(xml.indexOf('id="field"'), xml.lastIndexOf('</view>\n<!--')); assert.ok(box.length > 900); assert.doesNotMatch(box.replace('catchtap="noop"', ''), /(bind|catch):?tap=/, '框里不放要点的东西'); assert.match(xml.slice(xml.lastIndexOf('<!--')), /catchtap="onRetry"/)
 })
 test('30 次进出、切后台、做到一半收起或拆掉，什么都不剩', async () => {
   const w = world()

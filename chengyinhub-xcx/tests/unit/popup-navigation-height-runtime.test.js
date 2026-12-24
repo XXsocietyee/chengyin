@@ -60,7 +60,7 @@ const shells = [
   ['components/cy/sheet/index.js', 'fullMaxH'],
   ['components/cy/date-sheet/index.js', 'panelStyle'],
   ['components/cy/scene-sheet/index.js', 'panelTopPx'],
-  ['pages/play/components/story-sheet/index.js', 'panelTop'],
+  ['pages/playkit/components/story-sheet/index.js', 'panelTop'],
   ['pages/topic/components/project-drawer/index.js', 'panelTop'],
 ]
 

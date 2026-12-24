@@ -29,12 +29,12 @@ test('开始阅读：停稳以后没有阴影、没有缩放，也只有一份',
   assert.equal(wxml.split('>开始阅读<').length, 2)
 })
 
-test('只有开了掷骰的第二章起才换样子：开关从页面的外观带过来，规则都挂在 cf--dice 下', () => {
+test('只有开了掷骰的才换样子，第一章也算：开关从页面的外观带过来，规则都挂在 cf--dice 下', () => {
   const page = Object.assign({ data: {} }, require(path.join(X, 'pages/play/utils/play-fly.js')).methods())
   page._look = { style: 'CYBER', palette: 'DEFAULT' }; assert.equal(page._gateLook().dice, false)
   page._look.dice = true; assert.equal(page._gateLook().dice, true)
   const cls = /\{\{(look && look\.dice[^}]*)\}\}/.exec(read(FLIP + '.wxml'))[1], on = (look, first) => new Function('look', 'first', 'return ' + cls)(look, first)
-  assert.equal(on({ dice: true }, false), 'cf--dice'); assert.equal(on({ dice: true }, true), '', '第一章照旧'); assert.equal(on({ dice: false }, false), ''); assert.equal(on(null, false), '')
+  assert.equal(on({ dice: true }, false), 'cf--dice'); assert.equal(on({ dice: true }, true), 'cf--dice', '第一章的章名也压在花纹上'); assert.equal(on({ dice: false }, false), ''); assert.equal(on(null, false), '')
   read(FLIP + '.wxss').split('\n').filter((l) => /--cap-rgb/.test(l)).forEach((l) => assert.match(l, /^\.cf--dice/))
 })
 

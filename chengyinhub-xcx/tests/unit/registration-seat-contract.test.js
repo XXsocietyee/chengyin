@@ -29,7 +29,7 @@ function workflow(disk = storage()) {
     invalidate() { current = false; }, get starts() { return startCount; }, finish(result) { finishWrite(result); } };
 }
 function component() {
-  const file = path.resolve(__dirname, '../../pages/play/components/scene-qr-ticket/index.js');
+  const file = path.resolve(__dirname, '../../pages/playkit/components/scene-qr-ticket/index.js');
   let definition, owner = '11';
   const disk = storage(), requests = [], polls = [], events = [], intervals = [];
   const clearedIntervals = new Set();

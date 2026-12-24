@@ -141,7 +141,7 @@ test('类4 · 陪伴角色浮卡在 Skyline 上压过故事全屏', () => {
   const host = tags(w).find((el) => el.tag === 'cy-play-companion');
   assert.ok(host && !host.inRoot, '宿主在根 .play 外(与提示弹窗宿主同层)');
   assert.match(read('pages/play/play-help.wxss'), /\.play--sky\.hp-host \{ position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 850; display: block; \}/);
-  const C = 'pages/play/components/play-companion/';
+  const C = 'pages/playkit/components/play-companion/';
   assert.match(read(C + 'index.wxml'), /class="cpn \{\{_sky \? 'is-sky' : ''\}\}"/);
   assert.match(read(C + 'index.wxss'), /\.cpn\.is-sky \{ position: absolute; z-index: 1; \}/);
   assert.match(read(C + 'index.js'), /attached\(\) \{ if \(this\.renderer === 'skyline'\) this\.setData\(\{ _sky: true \}\); \}/);

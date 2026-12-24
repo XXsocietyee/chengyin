@@ -22,10 +22,11 @@
 | POST | `heal` | `what=hp\|sta\|all` `seq` | 球撞满以后。`seq` 传 `heals[what]`；`all` 是一颗球补齐所有归零的，`seq` 传 `heals.hp+heals.sta`。带 `ball=1` 是弹满 `healTo.ball.hits` 下的球：`what` 只收 `hp`、`sta`，一次补 `ball.n` 点，没归零也能补，补到上限为止；离上次补完或归零那一刻不到 `ball.wait` 秒回 `DR_TOO_SOON`，过一秒再交同一个 `seq`。手机收不到晃动数据的带 `ball=2`：不看这个时间，只在那一样归零时收。`healTo` 里没有 `ball` 就是还不认它的后端 |
 | POST | `deed` | `stop`（第几站，从 1 数） | 宠物模式里这一段路的小游戏赢了。算做成一件事，同时发奖励，都在这一次里。每站一次，再玩再赢也不再给 |
 | POST | `touch` | `stop` | 摸一件：花 1 点幸运，随机得一样。只能摸现在该去的那一站或走过的站，每站一次；重发回现在的样子，不再扣、不再掷。摸到什么看 `touched` 里这一站那条 |
+| POST | `take` | `stop` | 宠物在这一段路上挖到了零件，放进背包。只有 `stop` 一个参数：是哪一件由服务器按这一局冻住的配置定（就是 `leg.part` 那一件），另外传的名字、图、代号一概不看。只收现在该去的那一站，每站一件；重发、连点、两台手机都只有一件，回现在的样子，走过那一站以后重发也不报错。这一站没配零件、或者是安静的站，回 `DR_BAD_REQUEST`；别的站、路走完了回 `DR_ORDER` |
 | POST | `side` | `seq` `payload`（JSON 字符串） | 交支线那道题。`seq` 传 `side.tries` |
 | POST | `check` | `stop` `seq` `payload`（JSON 字符串） | 逐项判题：连线、分类、排序、选字，有没有掷骰都能用。没有掷骰的局传 `nodeId`。见第 9 节。`seq` 传 `judges[站号].seq`，没有就是 0；支线的题 `stop=0` |
 | POST | `hint` | `stop` `seq` | 用 1 点幸运换这一站下一条提示。`seq` 传 `swaps`。成功以后照现有接口去看那条提示，不再扣东西。`stop=0` 是支线的提示：点了就给下一条，不扣东西，`seq` 传 `side.hints.length`，字直接在 `side.hints` 里 |
-| POST | `item` | `do=use\|drop\|take` `stop`（哪一站送的） | 用掉、丢掉、把放不下的装进背包。问话送的那件另外带 `from=ask`，摸到的带 `from=touch`，不传就是答对送的那件 |
+| POST | `item` | `do=use\|drop\|take` `stop`（哪一站送的） | 用掉、丢掉、把放不下的装进背包。问话送的那件另外带 `from=ask`，摸到的带 `from=touch`，挖到的零件带 `from=part`，不传就是答对送的那件。零件只收 `do=take`，`use`、`drop` 回 `DR_ORDER` |
 | POST | `ask` | `stop` `i`（第几句，从 0 数） | 宠物模式里问了这一句。带着东西就给，一站只给一次；没带东西也可以调，原样回整份状态，所以手机不用知道哪一句有 |
 
 每个接口成功都回**整份一局状态**：`{"code":200,"msg":"…","data":{…}}`。组件的 `run` 属性就是 `data`。
@@ -65,6 +66,7 @@
   "items": [{"stop":1,"id":"cake","in":"bag","name":"桂花糕","stat":"sta","d":2}],   // 一次答对送的。in=wait：背包满了，先放着
                                  // 问话送的那种多一个 "from":"ask"，名字、图是作者写的：{"stop":2,"from":"ask","id":"…","in":"bag","name":"…","img":"…","stat":null,"d":0}。stat=null 只能给人看，不能用
                                  // 摸到的多一个 "from":"touch"，别的字段和答对送的一样
+                                 // 挖到的零件：{"stop":4,"from":"part","id":"rope","part":true,"in":"bag","name":"麻绳","stat":null,"d":0}。放不下的 in=wait，再多一个 "pending":true，装进背包以后就没有了。没有 img，手机照 id 用自己的图
   "leg": {"stop":4,"thing":"rail","part":"rope","play":"catch","count":7,"paper":"card"},   // 主题配过宠物模式才有这个字段。只给现在该去的那一站；没配、安静的站、走完了是 null。ask 里不标哪一句有东西
   "passes": {"2":1},            // 哪一站还有几条免费提示没看（小游戏送的、幸运换的）
   "swaps": 0,                   // 用幸运换过几次，也是下一次 hint 的 seq
@@ -146,6 +148,7 @@
 - 小游戏赢了（`deed`）：这一站的题还没做完、而且有没看过的提示，就送这道题的下一条提示（`k=hint`，去看时不扣东西）；不然幸运 +1（`k=luck`，封顶 5）。给哪一种由服务器定，手机不能选。
 - 主题配过 `petStops` 的：这一站没写 `play`，`deed` 不收（`DR_BAD_REQUEST`）。比大小、二十面骰和别的小游戏一样，赢了就给，每站一次。没配过的主题不受影响。
 - 问话送的东西和答对送的共用 6 格背包，分开认；`ask` 只收走过的站和现在该去的站。
+- 挖到的零件（`take`）：`petStops` 里这一站的 `part`。占一格，和别的东西共用 6 格，满了先放着，腾出一格再用 `item` 的 `do=take` 装。不能丢、不能用；不加体力、生命、幸运，不进 `log`、`deeds`、加成和 `tally`，不影响判定和结局。拿没拿都能往下走，走过去就不能再拿。归零时也能拿。和同一站别的东西分开认，不算进护照里「漏掉的」。
 - 道具：有对错的题一次答对，那一站送一件，`桂花糕（体力+2）→ 护身符（幸运+1）→ 旧车票（纪念品，不能用）→ 创可贴（生命+1）→ 凉茶（体力+3）` 按站号轮着来，第 6 站又是桂花糕。背包 6 格，满了先放着。已经是满的不让用。`itemStops` 可以指定哪几站送。这一份和主题自己配的物品、线索分开记，手机上放在一起显示。
 - 幸运换提示：1 点换 1 条，不论第几条。一次一条，看完再换。要这一站还有没看过的提示才能换。
 - 「一次答对几题」只算有对错的题，而且没看过提示；幸运和道具不管看没看过提示。
@@ -159,7 +162,7 @@
 
 ## 4. 重复请求
 
-不用传请求号。每一掷、分点一局只有一次，服务器自己认得：再发一遍，或者两台手机一起发，都回已经定下的那一份。`heal`、`reroll`、`nudge` 和 `side` 用 `seq` 认，`touch` 一站只认一次。`nudge` 的 `seq` 只在这一颗里数，重掷以后从 0 重新数：重掷的回应到了再发下一次 `nudge`，别把重掷以前没回的那次再发出去。
+不用传请求号。每一掷、分点一局只有一次，服务器自己认得：再发一遍，或者两台手机一起发，都回已经定下的那一份。`heal`、`reroll`、`nudge` 和 `side` 用 `seq` 认，`touch`、`take` 一站只认一次。`nudge` 的 `seq` 只在这一颗里数，重掷以后从 0 重新数：重掷的回应到了再发下一次 `nudge`，别把重掷以前没回的那次再发出去。
 收到 409 `DR_CONFLICT`：两边同时改了，重新 GET `state` 再决定，不要自动重发。
 断网：GET `state`。骰子有结果就演那个结果，没有就让玩家再扔。
 
@@ -383,5 +386,6 @@ static boolean stop(DiceRunRules c, ObjectNode run, Road road, int stop, String 
 // service.support.DiceRunExtras：rules.js 里 core 外面那一层（记录、计数、道具、幸运换提示、逐项判题）的 Java 版。
 // DiceRunEngine 不改，调用的人先存一份旧数，走完一步再交给它：DiceRunExtras.after(c, run, before, op, stop, kind, clean, skip)
 static boolean touch(ObjectNode run, Road road, int stop, IntSupplier d20);   // DiceRunExtras：摸一件，自己记变化，不用再调 after
+static boolean take(DiceRunRules c, ObjectNode run, Road road, int stop);   // DiceRunExtras：零件进背包，没有变化可记，也不用再调 after
 static ObjectNode view(DiceRunRules c, ObjectNode run, Road road);       // 第 2 节里纯数字的部分
 ```

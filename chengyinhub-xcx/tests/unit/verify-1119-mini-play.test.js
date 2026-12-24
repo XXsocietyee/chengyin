@@ -157,7 +157,7 @@ test('CG-01-P2-9 / CG-09-P2-6 玩法站过程埋点(#866 真名):bizType=topic_n
   assert.match(js, /if \(answerWrong\) that\._stageEvent\('wrong_answer', g\.nodeId\);/)
   assert.match(js, /this\._stageEvent\('assisted_complete', g\.nodeId, \{ via: 'reveal' \}\);/)
   assert.match(js, /this\._stageEvent\('stage_skip', nodeId\); this\._stageEvent\('assisted_complete', nodeId, \{ via: 'skip' \}\);/)
-  assert.match(read('pages/play/utils/coop-help-methods.js'), /this\._stageEvent\('stage_skip', null, \{ scope: 'coop' \}\)/)
+  assert.match(read('pages/playkit/utils/coop-help-acts.js'), /this\._stageEvent\('stage_skip', null, \{ scope: 'coop' \}\)/)
   assert.match(read('pages/play/utils/play-help-panel.js'), /this\._stageEvent\('hint_open', c\.nodeId\)/)
   assert.match(read('pages/play/play-help.wxml'), /bindtap="reportStageIssue"[^>]*aria-label="这一站有问题"/)
 })

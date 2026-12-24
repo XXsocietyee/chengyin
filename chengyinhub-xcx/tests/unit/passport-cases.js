@@ -266,7 +266,7 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
     const m = mount({ look, film: true, data: { ticket, wait: true } }), d = m.vm.data;
     try {
       await until(m, () => m.vm._job.sceneBook, '备好'); m.go(); await until(m, () => d.ready, '第一格');
-      assert.ok(m.log.open.slice(4).filter((c) => c.width > 1).length <= 2, '贴图传完，画它的画布都收了，只留各站缩小的图');
+      assert.ok(m.log.open.slice(4).filter((c) => c.width > 1 && c !== m.vm._job.sticker).length <= 2, '贴图传完，画它的画布都收了，只留各站缩小的图和贴纸');
       assert.deepEqual([d.scene, d.btn, d.wallet], [true, '', false]);
       await until(m, () => d.btn === '盖章', '盖章'); assert.equal(d.headOn, true); assert.deepEqual(d.head.map((v) => v.t), ['第3处', '12月23日']);
       assert.ok(feels(m).includes('slam') && feels(m).includes('snap'));

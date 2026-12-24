@@ -5,7 +5,7 @@ function show(s) { s.st = 'show'; s.k = 0; s.t0 = 0; s.lit = s.seq.map(() => 0);
 function next(s) { s.seq = Array.from({ length: 3 + s.round + s.lv }, () => K.rnd(s) < .42 ? 1 : 0); if (s.seq.indexOf(1) < 0) s.seq[1] = 1; if (s.seq.indexOf(0) < 0) s.seq[0] = 0; show(s); }
 module.exports = K.define('code', {
   pu: 3.4,
-  init(s) { Object.assign(s, { round: 0, life: 3, seq: [], k: 0, st: 'show', t0: 0, lit: [], pop: null, down: 0 }); K.place(s, D, .9, .92); K.side(s, 14); next(s); },
+  init(s) { Object.assign(s, { round: 0, life: 3, seq: [], k: 0, st: 'show', t0: 0, lit: [], pop: null, down: 0 }); K.place(s, D, 1, .78); K.side(s, 14); next(s); },
   on: {
     beat(s, i) { if (i >= s.seq.length) return K.later(s, 350, 'you'); const T = s.seq[i] ? 420 : 130; K.act(s, 'poke'); K.hop(s, 0); s.lit[i] = 1; s.pop = { i, t: s.t }; s.down = 1; K.tone(s, 660, T / 1000, .16); K.buzz(s, s.seq[i] ? 'stomp' : 'tick'); K.squash(s, -3); K.later(s, T, 'rise'); K.later(s, T + 170, 'beat', i + 1); },
     rise(s) { s.down = 0; },
