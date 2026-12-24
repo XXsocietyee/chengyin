@@ -1,7 +1,7 @@
 /* 路上的东西怎么动。纯逻辑：角度、快慢、幅度照原型 props.js 的 run / hit / tick / open / lift，层从 parts.js 来。
    const m = create();  step(m, mv, 秒)  每帧一次；draw(代号, m, mv, {t 秒, date, still, view 哪一套图, 不给就是路上那套}) → {rot, k, layers}，层的 pic 是图的代号
    mv：现在在对它做什么，都可以不给 {a 转了多少弧度, v 转得多快, down 按着, hits 敲中几次, hand 指针指哪, open 门开多少 0～1, lift 桶升多少 0～1, talk 在说话}
-   rot 是整个绕脚底歪多少，k 是整个缩放。图是照网页的镜头、在那个角度拍的（parts.js 的 AT），绕竖轴、横轴转的用压扁来表现；转到哪儿看起来多宽，按拍的那个地方的透视算：斜 WY 弧度，立在 FAR 外、偏右 OFF，眼睛高 EYE（都折成这样东西自己的单位）。 */
+   rot 是整个绕脚底歪多少，k 是整个缩放。图是照网页的镜头、在那个角度拍的（parts.js 的 AT），绕竖轴、横轴转的用压扁来表现，按拍的那个地方的透视算：斜 WY 弧度，立在 FAR 外、偏右 OFF，眼睛高 EYE（折成东西自己的单位）。 */
 const { AT } = require('./parts.js'), { O, VIEW, ROAD } = require('./things.js');
 const { sin, cos, min, max, abs, hypot, atan2, exp, PI } = Math
 const create = () => ({ down: 0, hits: 0, sw: 0, d: 0, kn: 0, eye: 0, beam: 0, open: 0 });
@@ -11,7 +11,7 @@ function step(m, mv, dt) {
   m.sw *= exp(-dt * 1.4); m.d *= exp(-dt * 6); m.kn *= exp(-dt * 12); if (m.sw < .004) m.sw = 0; if (m.d < .004) m.d = 0; if (m.kn < .01) m.kn = 0;
   if (m.down || mv.talk) { m.eye = 1; m.beam = .34; } else { go('eye', max(min(1, v / 7), mv.open ? 1 : 0), 6); go('beam', max(min(1, v / 8) * .34, mv.open ? .3 : 0), 5); if (m.eye < .01) m.eye = 0; if (m.beam < .005) m.beam = 0; } go('open', mv.open || 0, 9); if (m.open < .002) m.open = 0;
 }
-/* 绕横轴转的摇把：杆变短、把手画一个歪的扁圈。r 是把手离轴多远，x、y 是轴在哪；往前伸出来一截，画面上会往旁边、往下挪一点 */
+/* 绕横轴转的摇把：杆变短、把手画一个歪的扁圈。r 是把手离轴多远，x、y 是轴在哪 */
 const lens = (id, v) => { const [d, x, s] = (AT[v] || AT[0])[id] || (AT[v] || AT[0])[''], z = O[id].k * s, WY = -v / 100; return { WY, SY: sin(-WY), CY: cos(WY), FAR: d / z, OFF: x / z, EYE: 9.6 / z }; };
 const crank = (a, r, u, x, y, { WY, OFF, FAR, EYE }) => { const z = -r * sin(a), X = z * (sin(WY) + (OFF + x * cos(WY)) / FAR * cos(WY)), Y = r * cos(a) - z * (y - EYE) / FAR * cos(WY); return { arm: { rot: atan2(-X, Y), sy: hypot(X, Y) / r }, grip: { dx: X / u[0], dy: (Y - r) / u[1] } }; };
 /* 绕竖轴转的牌子，转过 a 以后看起来多宽、多高：n 是牌子伸出多长 */

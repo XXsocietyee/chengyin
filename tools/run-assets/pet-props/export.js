@@ -117,11 +117,11 @@ function write(sets) {
 const VIEWS = [
   { tag: 0, yaw: 0, at: { '': [30, 0, 1], clock: [25, .8, 1], rail: [31, 0, 1], mailbox: [24, 0, .95, 20], gate: [39.5, 0, .9, 30], frame: [44, 2.5, 1, 30], column: [23.4, 0, .87], tree: [31, 0, 1] } },
   { tag: 15, yaw: -.15, at: { '': [22.5, 1, 1], telegraph: [20, .9, .92], gate: [20, .9, .92], sign: [20, .9, .92], safe: [27, 1.6, .92, 22.5] } },
-  { tag: 30, yaw: -.3, at: { '': [27, 0, 1] } }
+  { tag: 30, yaw: -.3, at: { '': [27, 2.4, 1] } }
 ];
 /* 到站那一屏往右让多少，照 play3d.js 的 setLeg */
 const WIDE = { gramo: 8, telegraph: 9.6 * 1.12, clock: 7 * .82, rail: 17 * .78, portico: 16 * .8, camera: 6, frame: 9.6, mailbox: 5.8, sign: 8, gate: 13.4 * .8, tree: 9 * .85, safe: 9.4, well: 9, meter: 7, radio: 11, boat: 15 * .72, seal: 8.4, crate: 8.4, column: 3.4, doll: 6.8 * .95, robot: 8.6 * .82, projector: 9.6 * .82 };
-Object.entries(WIDE).forEach(([k, w]) => { VIEWS[2].at[k] = [27, Math.min(2.4, Math.max(0, 9.2 - w * .56)), 1]; });
+Object.entries(WIDE).forEach(([k, w]) => { const x = +Math.min(2.4, Math.max(0, 9.2 - w * .56)).toFixed(3); if (x < 2.4) VIEWS[2].at[k] = [27, x, 1]; });
 
 /* 躲猫猫：柱子站在网页的真位置上（play3d.js 的 seek，390×844），左边那根看得到右侧面，右边那根看得到左侧面 */
 const GAP = 4.775, SIDES = ['l', 'r'].map((tag, i) => ({ tag, yaw: 0, only: ['column', 'tree'], at: { column: [23.436, (i * 2 - 1) * GAP, .871], tree: [23.436, (i * 2 - 1) * GAP, .704] } }));

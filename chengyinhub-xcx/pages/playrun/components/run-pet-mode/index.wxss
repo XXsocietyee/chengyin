@@ -8,16 +8,11 @@
 .rm__img{display:block;width:100%;height:100%}
 /* 东西 */
 .rm__thing{position:absolute;left:0;top:0;transform-origin:50% 100%}
-/* 立着的字：盒子大小不变，字和影子按 --s 缩放（index.js 的 scene），脚底那一点不动 */
-.rm__thing.is-prop .rm__word{transform:scale(calc(var(--s) * var(--dip,1)));transform-origin:50% 100%}.rm__thing.is-prop::before{transform:scaleX(var(--s))}
-.rm__thing.is-far,.rm__thing.is-far .rm__word,.rm__thing.is-far::before{transition:transform .9s ease-out}
-.rm__touch.is-press{--dip:.96;--pale:.8}.rm__thing.is-hit .rm__word{opacity:var(--pale,1);transition:none}
 /* 读屏念它的那一块，盖在它站的地方；手指按下去照样归 rm__touch 管 */
 .rm__poke{position:absolute;left:50%;bottom:calc(1% + 146px);width:128px;height:27%;margin-left:-64px}.is-arrive .rm__poke{left:29%;height:21%}
 .rm__thing.has-sh::before{content:"";position:absolute;left:4%;right:4%;bottom:-7px;height:14px;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.34),rgba(0,0,0,0))} /* ds-ok 地上的影子 */
 .rm--stardust .rm__thing.has-sh::before{display:none}
 .rm__word{display:block;width:100%;text-align:center;font-weight:800;line-height:1.16;white-space:nowrap;color:var(--pr-ink)}
-.rm__thing.is-hot .rm__word{color:var(--pr-acc)}.rm__thing.is-fall{transition:opacity .5s;opacity:0}
 /* 跟东西聊 */
 .rm__log{max-height:190px;margin-bottom:10px;pointer-events:auto}
 .rm__msg{width:fit-content;max-width:78%;margin-bottom:8px;padding:9px 14px;border-radius:18px;background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t15);line-height:1.5}.rm__msg.is-me{margin-left:auto;background:var(--pr-ink);color:var(--pr-bg)}
@@ -29,9 +24,9 @@
 .rm__mark.is-on1{opacity:1}.rm__mark.is-on2{opacity:1;background-color:var(--lit)}
 /* 示范 */
 .rm__cues{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:0;transition:opacity .2s linear}.rm__cues.is-on{opacity:1;transition-duration:.33s}
-.rm__cue{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px}
-.rm__cue.is-turn{width:128px;height:128px;margin:-64px 0 0 -64px;animation:rmTurn 1.85s linear infinite}
-.rm__cue.is-tap{animation:rmTap .77s ease-out infinite}.rm__cue.is-side{width:116px;height:58px;margin:-29px 0 0 -58px;animation:rmSide 2.4s ease-in-out infinite}
+.rm__cue{position:absolute}
+.rm__cue.is-turn{animation:rmTurn 1.85s linear infinite}
+.rm__cue.is-tap{animation:rmTap .77s ease-out infinite}.rm__cue.is-side{animation:rmSide 2.4s ease-in-out infinite}
 .rm__cue.is-still{animation:none}
 
 /* 顶在头上的那块 */
@@ -108,4 +103,4 @@
 .rm--reduced .rm__held.is-demo .rm__heldcue{animation:none;opacity:1}
 .rm--reduced .rm__flash{display:none}
 .rm--reduced .rm__btn.is-down,.rm.rm--reduced .rm-press{transform:none}
-.rm.rm--reduced .rm-press{opacity:.7}.rm--reduced .rm__touch.is-press{--dip:1}
+.rm.rm--reduced .rm-press{opacity:.7}

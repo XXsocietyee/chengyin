@@ -8,7 +8,7 @@ module.exports = K.define('turn', {
   init(s) { Object.assign(s, { p: null, a0: null, sp: 0, v: 0, got: 0, ph: 0, n: 0, dir: 1, rot: 0 }); K.place(s, D, 1, 1); K.side(s, 15.4); },
   on: {},
   input(s, ev) {
-    /* 绕着那一处画，按绕它转了多少算，同网页；离得远就看手指自己拐了多少，小屏上摇把靠边也画得开。来回蹭（一下拐太多）不算 */
+    /* 绕着那一处画按绕它转了多少算，同网页；离得远看手指自己拐了多少，摇把靠边也画得开。来回蹭（一下拐太多）不算 */
     if (ev.type === 'down') { s.p = [ev.x, ev.y]; s.a0 = null; }
     else if (ev.type === 'move' && s.p) { const x = ev.x - s.p[0], y = ev.y - s.p[1]; if (Math.hypot(x, y) < 4) return; const a = Math.atan2(y, x), d = s.a0 == null ? 0 : turned(a, s.a0), c = K.C.px(s.cam, ...spot(s)), f = q => Math.atan2(q[1] - c.y, q[0] - c.x), w = turned(f([ev.x, ev.y]), f(s.p)); s.p = [ev.x, ev.y]; s.a0 = a; if (Math.abs(d) < 1.6) s.sp += w * d > 0 && Math.hypot(ev.x - c.x, ev.y - c.y) < 100 ? w : d; }
     else if (ev.type === 'up' || ev.type === 'cancel') s.p = s.a0 = null;

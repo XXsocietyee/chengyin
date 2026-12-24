@@ -118,7 +118,7 @@ function createScene(o) {
     if (!held && lift > 0) { const PU = puOf(L.toLand(v, mover.at()).d); liftV += pull() * dt; lift = Math.max(0, lift - liftV * dt / PU); if (!lift) { body.squash(-liftV * .22); liftV = 0; } }
     /* 镜头往前 */
     if (cam.to !== cam.s) { const d = cam.to - cam.s, ds = reduced || d < .02 ? d : d * (1 - Math.exp(-dt * 1.9)); cam.s += ds; }
-    if (lag) { /* 最多落到镜头前 6；到站这一段最快 24，脚印才留在眼前，都同网页 */ lag = Math.min(lag, Math.max(0, L.toLand(v, mover.at()).d + cam.to - cam.s - 6)); lagV += (Math.min(mode === 'arrive' ? 24 : Math.max(20, lag * 2.6), lag * 3.4 + 1) - lagV) * (1 - Math.exp(-dt * 7)); lag = Math.max(0, lag - lagV * dt); if (lag < .4) { lag = lagV = 0; if (/^walk/.test(actor.want || '') && !mover.moving) actor.act('idle'); } }
+    if (lag) { /* 最多落到镜头前 6，到站时最快 24，同网页 */ lag = Math.min(lag, Math.max(0, L.toLand(v, mover.at()).d + cam.to - cam.s - 6)); lagV += (Math.min(mode === 'arrive' ? 24 : Math.max(20, lag * 2.6), lag * 3.4 + 1) - lagV) * (1 - Math.exp(-dt * 7)); lag = Math.max(0, lag - lagV * dt); if (lag < .4) { lag = lagV = 0; if (/^walk/.test(actor.want || '') && !mover.moving) actor.act('idle'); } }
     carryOn(dt);
     const m = mover.step(t); if (m.moving) { if (actor.want !== m.act || actor.wantFlip !== m.flip) { if (stepped !== m.act + m.flip) { actor.act(m.act, 0, { flip: m.flip }); stepped = m.act + m.flip; } } } else { stepped = null; if (lag > .3 && actor.want !== 'walkb') actor.act('walkb'); }
     if (!T.duel) body.world(puOf(14), T.kind === 'space' ? 18 : 34); const st = actor.step(t), b = body.step(t), p = spot(), land = L.toLand(v, p), q = { X: land.X, s: cam.s + land.d };

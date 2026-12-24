@@ -18,7 +18,7 @@ function of(leg) {
   if (leg && leg.word) { const n = String(leg.word).length, u = n > 2 ? 4.6 : 6.4; return { w: u * (n + 32 / 112), h: u * 1.16, dx: 0, k: 1, top: u * 1.16, word: 1 }; }
   return UNKNOWN;
 }
-/* 从哪个角度看，和网页 X.place 的第四个数一致：路上、到站斜 .3；玩的时候按玩法转过来；玩完正对着。30、15、0 是哪一套图（parts.js） */
+/* 从哪个角度看，同网页 X.place 的第四个数；30、15、0 是哪一套图（parts.js） */
 const ROAD = 30, FACE = { turn: 15, code: 15, ask: 15, d20: 15, pose: 30 }, faceOf = play => FACE[play] || 0;
 /* 这一套的位置：u 整图，l 会动的层；l、r 是躲猫猫左右两根 */
 const VIEW = { 30: PARTS }, ALL = { ...TURNED, ...SIDE };

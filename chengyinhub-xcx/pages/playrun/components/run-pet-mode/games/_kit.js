@@ -11,8 +11,7 @@ const later = (s, ms, name, arg) => { s.tm.push({ at: s.t + ms, name, arg: arg =
 const fx = (s, k, o) => { s.fx.push(Object.assign({ i: ++s.fxi, k }, o)); if (s.fx.length > 40) s.fx.shift(); };
 /* 原型的提示音照抄在各个玩法里；声音这一版不做（业主定的），以后要做只改这一行 */
 const tone = () => {};
-/* 震动只用 core/haptic.js 的 TABLE 里有的名字，照网页的毫秒对轻重：15 以内 press（自己按的）、tick（它发生的），16～39 hit，40 以上 stomp；
-   一长串的 heal。网页只有提示音、没有震动的「成了 / 没成」用 right / lose。整张表在 tests/playrun/pet/notes/m4-h-map.md */
+/* 震动只用 core/haptic.js 的 TABLE 里有的名字，轻重照网页的毫秒，整张表在 tests/playrun/pet/notes/m4-h-map.md */
 const buzz = (s, name) => fx(s, 'feel', { name });
 const say = (s, key) => fx(s, 'say', { say: key });
 const hop = (s, n) => fx(s, 'hop', { n });
@@ -35,7 +34,7 @@ function go(s, x, d, dt, max) {
   act(s, w); p.flip = r && (w === 'walks' || w === 'walkq'); return L < .7;
 }
 const stand = s => { s.pet.v = 0; if (/^walk/.test(s.pet.act)) act(s, 'idle'); };
-/* 这一站立着的东西，放到 d、x，k 是再缩放多少。开局从到站那一处滑过来（start 的 from），宠物一下就到位，都同网页 */
+/* 这一站立着的东西，放到 d、x，k 是再缩放多少 */
 function prop(s, k) { const o = T.of(s.leg), z = o.k * (k || 1), q = s.prop; q.z = z; q.top = o.top * z; q.w = o.w * z; q.mouth = (o.mouth || o.top * .7) * z; }
 function place(s, d, x, k) { s.prop.to = [d, x]; s.prop.on = 1; prop(s, k); return d; }
 /* mv：对它做了什么，见 ../move.js */
@@ -63,7 +62,7 @@ function define(id, def) {
     start(o) {
       o = o || {}; const w = o.w || 390, h = o.h || 844, leg = Object.assign({}, o.leg), pu = typeof def.pu === 'function' ? def.pu(C.make(w, h), leg) : def.pu, cam = C.make(w, h, C.playOf(pu)); delete cam.wide;
       const s = { id, seed: (o.seed == null ? 1 : o.seed) | 0, lv: o.lv || 0, reduced: !!o.reduced, leg, cam, t: 0, idle: 0, touched: 0, tm: [], fx: [], fxi: 0, over: null, pet: { act: 'idle', frame: null, end: 0, n: 0, d: 15, x: 0, v: 0, flip: false }, prop: { on: 0, d: 22, x: 0, to: null, hop: 0, z: 1, g: 1 } };
-      wide(s); def.init(s, s.leg); const q = s.prop, f = !s.reduced && o.from; if (q.to) [q.d, q.x] = q.to; if (f && q.to) { q.d = f.d; q.x = f.x; q.g = f.k * T.of(leg).k / q.z; } return strip(s);
+      wide(s); def.init(s, s.leg); /* 东西从到站那一处（from）滑过来 */ const q = s.prop, f = !s.reduced && o.from; if (q.to) [q.d, q.x] = q.to; if (f && q.to) { q.d = f.d; q.x = f.x; q.g = f.k * T.of(leg).k / q.z; } return strip(s);
     },
     input(s, ev) { if (!ev || s.over) return s; const n = wide(copy(s)); if (ev.type !== 'up' && ev.type !== 'cancel') { n.touched = 1; } n.idle = 0; def.input(n, ev); return strip(n); },
     step(s, ms) {
