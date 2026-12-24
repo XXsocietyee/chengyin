@@ -18,7 +18,7 @@ const TOPS = ['.fx-story__compass', '.theme-story-hud', '.fx-story__acts'];
 
 function createLook({ world, page }) {
   const air = createAir({ world, page, sky: () => !!page._sky });
-  const back = createBackdrop({ world, page, ground, then: air.sync, bare: air.off });
+  const back = createBackdrop({ world, page, ground, then: air.sync });
   let timers = [], again = [], flat = false;
   const later = (list, fn, ms) => list.push(setTimeout(fn, ms));
   const still = () => !!page.data.reducedMotion;
