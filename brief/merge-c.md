@@ -5,8 +5,9 @@
 ## 先后
 1. dice/story-fin（#859）2. dice/story-in（#886）3. dice/story-out（#895）4. dice/story-open（#892）5. dice/city-fill 6. dice/q-last（#870）
 都取远端最新头。story-next 整支已在 story-fin 里，不另并。
-第 6 支并完、测试过了就先开 PR（草稿也行，基底填 feat/dice-run），这是第一批，有人在等，别等下面的。
-然后接第二批：dice/q-face（毛笔字、安卓版面，6eb02fc9 起）、dice/q-quick（里面已有 q-still、q-small、story-out 的一份）、dice/q-stuck、dice/story-back。其中 q-face、q-quick、q-stuck、q-still 组长已经看过收下了，写着 PARTIAL 也直接接。别的接之前看最后一个提交：还写着 PARTIAL 而且二十分钟内有新提交的先跳过，写进 PR，不要等。第二批另开 dice/merge-c2，从 dice/merge-c 的头切，PR 基底填 dice/merge-c。这时可以往 dice/merge-c2 推。
+【05:45 改，总负责定】dice/q-stuck（#899）和 dice/story-back（#897）提到第一批，紧跟第 6 支接：先 dice/q-quick（story-back 的断网那条靠它，它带着 q-still、q-small），再 dice/q-stuck，再 dice/story-back 最新头。它们修的是「走不过去」，最要紧。story-back 写着 PARTIAL 也接，它后面再推的归第二批。
+第一批都并完、测试过了就开 PR（草稿也行，基底填 feat/dice-run），这是第一批，有人在等，别等下面的。
+然后接第二批（上面已经接过的跳过）：dice/q-face（毛笔字、安卓版面，6eb02fc9 起）、dice/q-quick（里面已有 q-still、q-small、story-out 的一份）、dice/q-stuck、dice/story-back。其中 q-face、q-quick、q-stuck、q-still 组长已经看过收下了，写着 PARTIAL 也直接接。别的接之前看最后一个提交：还写着 PARTIAL 而且二十分钟内有新提交的先跳过，写进 PR，不要等。第二批另开 dice/merge-c2，从 dice/merge-c 的头切，PR 基底填 dice/merge-c。这时可以往 dice/merge-c2 推。
 
 ## 已知的冲突
 - story-fin：dice-top.wxml 1 段、play/index.wxml 3、index.wxss 1、theme-backpack.wxss 1、dice-run.js 1、play-quiz.js 1、proto-bag/index.wxss 1、story-side/index.wxml 1、m7-q/shoot.js 1。样式那几段是减包把同值规则并成了一条：留 feat 的写法，再把 story-fin 新加的值补进去。
