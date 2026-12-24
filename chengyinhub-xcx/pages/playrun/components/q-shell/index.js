@@ -31,6 +31,9 @@ const vars = (look, pal, dice) => { const c = palette(look, pal, dice); return `
 // 揭晓成对的那一刻就把「提示」收掉的题；别的题等到读回复
 const SHY = ['choice', 'spell', 'sorting'];
 
+// 各题点得到的那几块，量题从多高开始。证据表最上面那行表头点不了，从 area 的顶算；竹简第一根上面还有 16 的框
+const KEYS = { choice: '.qc__key', order: '.q-order__key', match: '.qm__key', image: '.qi__pick', sorting: '.qso__hit', table: '.qt__key' };
+
 const AGAIN = {
   order: (q) => { if (!q.onRun) return false; q.onRun(); return true; },
   choice: (q, d) => { if (!q.onPick || d.index == null) return false; q.onPick({ currentTarget: { dataset: { i: d.index } } }); return true; },
@@ -93,7 +96,7 @@ Component({
       const w = cachedWindowInfo() || {}; let menu = null;
       try { menu = wx.getMenuButtonBoundingClientRect(); } catch (_) { menu = null; }
       const W = w.windowWidth || 375, H = w.windowHeight || 667, safe = w.safeArea && w.screenHeight ? Math.max(0, w.screenHeight - w.safeArea.bottom) : 0;
-      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, resolveMenuChrome(w, menu)); this._qh = 0;
+      this._f = L.frame({ w: W, h: H, dpr: w.pixelRatio || 2, safe }, resolveMenuChrome(w, menu)); this._qh = 0; this._low = Math.ceil(resolveMenuChrome(w, menu).contentTop + W * 128 / 750) + 8;   // 「还没回来」那条的底边再空 8：run-stage 的 .rs__note，从 contentTop 起，高 96rpx、上下各垫 16rpx
       this._pre({ f: this._f });
     },
 
@@ -109,8 +112,9 @@ Component({
       const said = L.tail(v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), f.w - f.side * 2, 14.5), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice' && !(v.data && v.data.multi), r = v.reply;
       if (said !== this._words) { this._words = said; this._rows = 0; }
       const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length, v.kind === 'spell' ? petOf('spell').sheet && petOf('spell').sheet(d.area) : null) : {};
+      if (!v.off) this._tight = null; else if (this._tight && !said) Object.assign(note, this._tight);
       put('squeeze', note.fit && !this._held && v.ph !== 'right' && v.ph !== 'read' ? note.fit : { k: 1, y: (d.squeeze || {}).y || 0 });
-      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, zoom: note.zoom || 1, from: note.from || 0, step: v.step, ready: v.ready, time: v.secs == null ? '' : `限时 ${v.secs}s`, redo: v.redo, redoOff: v.redoOff, btn: v.btn, end: v.over ? r : '', over: v.over && !BARE(v.kind) });
+      put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || (v.off && (this.properties.run || {}).enabled ? Math.max(this._low, d.msgTop) : 0), push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, zoom: note.zoom || 1, from: note.from || 0, step: v.step, ready: v.ready, time: v.secs == null ? '' : `限时 ${v.secs}s`, redo: v.redo, redoOff: v.redoOff, btn: v.btn, end: v.over ? r : '', over: v.over && !BARE(v.kind) });
       put('bare', BARE(v.kind));   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
       put('pets', v.open && v.ph !== 'enter' && !this._entry && !(this.properties.data || {}).petOff);       // 同屏最多两块画布：进场那块收掉，宠物再出来
       if (v.data) { const z = L.stem(v.data.q, v.data.body, f), w = f.w - f.side * 2; put('stem', Object.assign(z, { q: L.tail(v.data.q, w, z.fs) })); }
@@ -163,6 +167,7 @@ Component({
       const stemKey = v.data ? v.kind + v.data.q + v.data.body + this._f.w : ''; if (v.open && stemKey !== this._stem) { this._stem = stemKey; this._stemBox(); }
       if (this.data.st.msg && !this.data.st.own && !this.data.bare && this._seen !== this._words) { this._seen = this._words; this._box('.qs__words', (b) => { const n = Math.round(b.height / 21.75); if (n > 0 && n !== this._rows && this._words) { this._rows = n; this._flush(); } }); } else if (!this._words) this._seen = '';   // 几行先估、再量
       if (was !== v.ph) { this._soon = false; this._off('soon'); if (v.ph === 'wrong' && v.kind === 'image') this._later('soon', 850, () => { this._soon = true; this._flush(); }); }   // 选图坏掉那一圈要 1.65 秒，话先出来
+      if (was !== v.ph && v.ph === 'off' && (this.properties.run || {}).enabled) this._later('low', 30, () => this._under());
       if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
       if (v.ph === 'enter') this._enter();
       if (v.ph === 'read') this._read(v);
@@ -170,6 +175,23 @@ Component({
       if (v.ph === 'fly') this._fly(v);
     },
     _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
+    // 没交上、按钮在「还没回来」下面：题从多高开始，量一下。压着就让开，选字缩匾，别的往下挪、放不下再缩一点；手一碰题就回原位
+    _room() {
+      const v = this._m.view(), kid = this._kid(), f = this._f, low = Math.max(this._low, this.data.msgTop) + 44 + 10; if (!v.off || !(this.properties.run || {}).enabled || this.data.bare || !kid) return;
+      const put = (t) => { if (this._ready && this._ph === 'off' && !same(t, this._tight)) { this._tight = t; this._flush(); } };
+      if (v.kind === 'spell') { const b = petOf('spell').sheet && petOf('spell').sheet(this.data.area), over = b ? low - b.top : 0; if (over > 0) put({ fit: { k: Math.round(Math.max(0.7, 1 - over / (b.foot - b.top)) * 1000) / 1000, y: Math.round(b.foot) } }); return; }
+      if (!KEYS[v.kind] || typeof kid.createSelectorQuery !== 'function') return;
+      const see = (L) => {
+        const l = (L || []).slice(), near = l.filter((r) => r.left < f.side + 110), top = v.kind === 'table' ? this.data.area.top : Math.min(...near.map((r) => r.top)) - (v.kind === 'choice' ? 16 : 0), foot = Math.max(...l.map((r) => r.top + r.height)), push = Math.ceil(low - top);
+        if (near.length && push > 0) put({ push, from: Math.round(top), zoom: Math.round(Math.min(1, Math.max(0.7, (Math.max(f.bottom, foot) - top - push) / (foot - top))) * 1000) / 1000 });
+      };
+      kid.createSelectorQuery().selectAll(KEYS[v.kind]).boundingClientRect((L) => { if (v.kind === 'choice' && !(L || []).length) kid.createSelectorQuery().selectAll('.qc__line').boundingClientRect(see).exec(); else see(L); }).exec();   // 竹简没有 WebGL 时是一行行字
+    },
+    // 那条提示真机上可能比算的高：摆出来以后量一下，还压着「再交一次」就再往下让。没开掷骰的没有这一条
+    _under() {
+      const o = this._ph === 'off' && typeof this.selectOwnerComponent === 'function' && this.selectOwnerComponent(); this._room(); if (!o || typeof o.createSelectorQuery !== 'function') return;
+      o.createSelectorQuery().select('.rs__note').boundingClientRect((r) => { if (this._ready && r && r.height > 0 && Math.ceil(r.bottom) + 8 > this._low) { this._low = Math.ceil(r.bottom) + 8; this._flush(); this._room(); } }).exec();
+    },
     // 题面真正占多高，量出来再把下面那块地方给题组件
     _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ roll: r.height > f.qMax + 1, msgTop: L.msgTop(f, r.height), area: L.under(this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind), f, this.data.q) }, () => { if (this._words) this._flush(); }); }); },
     _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
@@ -307,7 +329,7 @@ Component({
       if (q && q.act) { this._sad = 0; q.act('idle', 1500); }        // 又拿起工具来捋了，它就不垂头了，抬起来看着
       this._busy(on);
     },
-    onTouch() { this._poke(); this._m.touch(this._clk.now()); this._flush(); },
+    onTouch(e) { if (this._tight && e && e.currentTarget && (e.currentTarget.dataset || {}).lid) this._tight = null; this._poke(); this._m.touch(this._clk.now()); this._flush(); },
     onHint() { this._poke(); this._m.hint(this._clk.now()); this._flush(); },
     // 竹简、排序没交上时手已经收回去：按一下它们自己的读屏按钮，从头演一遍，发出来的还是原来那份（状态机会比对）。按了没动静就由外壳直接再交
     onRetry() {
