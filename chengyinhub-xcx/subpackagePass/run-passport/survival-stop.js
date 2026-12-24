@@ -78,6 +78,7 @@ const SHAPE = [
   { w: .82, t: .41, path: (x, k) => HEX.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[1] * k, p[0] * k)) },
 ];
 async function stamp(x, top, low, cx, cy, r, o, nth, seed) {
+  if (o.note) o.note({ kind: 'seal', x: cx - r * 1.18, y: cy - r * 1.18, w: r * 2.36, h: r * 2.36, paint: (y, q) => stamp(y, top, low, cx, cy, r, { ...o, ...q, note: null }, nth, seed) });
   const S = SHAPE[nth % 4], m = Math.ceil(r * 2.1 * o.k), c = o.make(m, m), y = c.getContext('2d'), R = random(seed + 3), D = String(o.date || '').split(/[.\-/]/), day = D.length > 2 ? `${+D[1]}月${+D[2]}日` : D.join('.'), u = S.s || 1;
   y.translate(m / 2, m / 2); y.scale(r * o.k, r * o.k); y.strokeStyle = y.fillStyle = tone.solid; y.lineJoin = 'round'; for (const [k, w] of [[.965, .056], [.865, .02]]) { y.lineWidth = w; y.beginPath(); S.path(y, k); y.closePath(); y.stroke(); }
   // 字用 100 倍画再缩，太小的字号有的机器不认

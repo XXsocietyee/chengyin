@@ -18,6 +18,7 @@ for (const [name, o] of [['真机 Skyline', { sky: true }], ['WebView', { sky: f
 })
 test('快点两下：只开一次', async (t) => {
   const w = await start(t); await w.watch(() => { w.end(); w.end(); w.page.openSheet(w.node(1)); w.page.openSheet(w.node(1)) }, w.can, '题'); clean(assert, w)
+  await w.until(() => w.paras().some((p) => p.kind === 'game'), '题盖住以后那一格补上')
   assert.equal(w.srv.sent.filter((s) => s[0] === 'start').length, 1); assert.equal(w.paras().filter((p) => p.kind === 'game').length, 1); assert.deepEqual(w.asked, ['开启定位'])
 })
 test('故事里的站：点卡直接开，不弹开始弹窗', async (t) => {

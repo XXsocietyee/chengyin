@@ -105,8 +105,8 @@ async function prepare(o) {
   let lying = []; for (const q of drawn) { if (!seen.has(q.c)) seen.set(q.c, X.tex(q.c)); lying.push(X.thing(q, seen.get(q.c))); lap('清点'); await rest(); }
   drawn.forEach((q) => [q.c, ...(q.roll || [])].forEach(freeCanvas)); lap('清点');
 
-  // 停着的时候：桌面最后一次怎么铺的记着，换个钟再铺一张小的
-  let calm = null, last = null; if (!still && !backdrop && !o.once) { const { plain } = X; X.plain = (k, ...a) => { if (k === 'calm') { if (calm && calm.skip) return; last = a; } plain(k, ...a); }; calm = createCalm(gl, { size: X.view, scale: 1 / 4, desk: (clk, R) => { const [m, n, u, t] = last; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, X.still.shade); plain('calm', m, n, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1e3 % 3600, u.uBg[3]], uZ: R }, t); } }); keep(calm.off); await rest(); }
+  // 停着的时候：桌面最后一次怎么铺的记着，换个钟再铺一遍，书拿衣服盖上
+  let calm = null, last = null; if (!still && !backdrop && !o.once) { const { plain } = X; X.plain = (k, ...a) => { if (k === 'calm') { if (calm && calm.skip) return; last = a; } plain(k, ...a); }; calm = createCalm(gl, { size: X.view, desk: (clk, coat) => { const [m, n, u, t] = last; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, coat); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, X.still.shade); plain('rest', m, n, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1e3 % 3600, u.uBg[3]] }, t); return true; } }); keep(calm.off); await rest(); }
 
   const lie = (t) => move.lying(lying, t);
   const LAY = T.tally.items[0] - FROM, [T0, T1] = T.tally.turn, fell = (t) => (t == null || t === Infinity ? lie(Infinity) : lie(t - LAY));
@@ -156,15 +156,15 @@ async function prepare(o) {
     try { for (const q of await fill(b.list, mk, Math.min(dpr, 3) * 1.35, rest)) { if (!at_.has(q.c)) at_.set(q.c, X.tex(q.c)); L.push(X.thing(q, at_.get(q.c))); await rest(); } } finally { held.forEach(freeCanvas); }
     new Set(lying.flatMap((q) => [q.t, ...(q.roll || [])])).forEach(X.drop); lying.forEach((q) => X.forget(q.m)); lying = L; bag = b;
   };
-  const things = art.cards.map((q) => ({ id: q.id, s: N, up: 1, x: q.x - W / 2, y: -q.y, w: q.w, h: q.h, rz: q.r / RAD, z: q.print ? 0 : 2, name: q.print ? trip.route || '照片' : '贴纸' }))
+  const things = () => art.cards.map((q) => ({ id: q.id, s: N, up: 1, x: q.x - W / 2, y: -q.y, w: q.w, h: q.h, rz: q.r / RAD, z: q.print ? 0 : 2, name: q.print ? trip.route || '照片' : '贴纸' }))
     .concat(bag.list.map((q) => ({ id: q.id, s: lastly(), up: q.up ? 1 : 0, x: q.x + q.w / 2 - W / 2, y: q.up ? H - q.y - q.h / 2 : q.y + q.h / 2, w: q.w, h: q.h, rz: q.rot, z: 0, name: q.name })));
   const big = async (id) => {
     const q = bag.list.find((v) => v.id === id); if (q) return large(q, make);
-    const c = things.find((v) => v.id === id); if (!c) return null;
+    const c = things().find((v) => v.id === id); if (!c) return null;
     if (id === 'sticker') { const canvas = make(sticker.width, sticker.height); canvas.getContext('2d').drawImage(sticker, 0, 0); return { canvas, w: c.w, h: c.h }; }
     const i = Number(id.slice(6)); return { canvas: plate(make, photos[i], c.w, c.h, W, 1000 / c.w, seed + i, false), w: c.w, h: c.h };
   };
-  return { Z, F, ms, calm: calm && calm.frame, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(m), get level() { return X.level; }, set level(n) { X.level = n; }, pace: pacer({ slow: 24, run: 8, most: 1, get: () => X.level, set: (n) => { X.level = n; } }), scene, shot, things, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), off() { if (calm) calm.off(); book.off(); X.off(); }, spent() { if (X.still.wait) { X.drop(X.still.wait); X.still.wait = null; } }, sheets: N, again, load: book.load, drop: book.drop, get held() { return book.held; } };
+  return { Z, F, ms, calm: calm && calm.frame, cues: still ? { pass: [], press: [[0, 'slam']], tally: [], home: [] } : cues(m), get level() { return X.level; }, set level(n) { X.level = n; }, pace: pacer({ slow: 24, run: 8, most: 1, get: () => X.level, set: (n) => { X.level = n; } }), scene, shot, get things() { return things(); }, lift: big, title: (t) => bag.title(Math.min(t, T.tally.ms) - LAY), off() { if (calm) calm.off(); book.off(); X.off(); }, spent() { if (X.still.wait) { X.drop(X.still.wait); X.still.wait = null; } }, sheets: N, again, load: book.load, drop: book.drop, get held() { return book.held; } };
 }
 
 module.exports = { open, opening, passing, pressing, desk, closing, wind, cues };

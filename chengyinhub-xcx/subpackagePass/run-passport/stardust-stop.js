@@ -109,7 +109,8 @@ const FORM = [
 ];
 // 那一站的章，跟终点那枚是一家的银墨，隔两站换一次淡金（红版绿版都满就是金，stardust-fs.js 里认）。站名就在旁边写着大字，章里那一行是几点到的，没有时刻就空着。
 // 字小过 LEAST 的那一行不写。name：章单独盖着、旁边没有字，站名压在正中那条里
-async function mark(x, s, X, Y, d, W, { seed, date, route, k, make, rest, name, nth = 0 }) {
+async function mark(x, s, X, Y, d, W, o) {
+  const { seed, date, route, k, make, rest, name, nth = 0, note } = o; if (note) note({ kind: 'seal', x: X - d * .56, y: Y - d * .56, w: d * 1.12, h: d * 1.12, paint: (y, q) => mark(y, s, X, Y, d, W, { ...o, ...q, note: null }) });
   const R = d * .48, r = random(seed + 5), n = Math.round(d * k), c = make(n, n), q = c.getContext('2d'), F = FORM[nth % 4], big = (t) => `900 ${t}px ${fat}`, thin = (t) => `600 ${t}px ${SANS}`, p = String(date || '').split('.'), gilt = nth % 3 === 1;
   const row = (t, y, f, max, font) => { q.font = font(100); const u = Math.min(f, max / (q.measureText(t).width / 100)); if (!t || u * R < W * LEAST * .98) return false; q.save(); q.scale(.01, .01); q.font = font(u * 100); q.fillText(t, 0, y * 100); q.restore(); return true; };
   try {

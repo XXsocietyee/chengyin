@@ -7,7 +7,7 @@
    data 由外面拼：在故事页用 model.passport(run, 站点接口的 data)，在票夹用 model.load({send, topicId})。
    ticket {image 封面地址, title, sub, tag, go}：回来的那张票和它底下按钮的字，由 story/wallet.js 照票夹页同一套算法给。
    盖章后面还有得到的、数、路线卡（没有的整个不要，见 lib/model.js），最后是清点。停在哪一页都能合上：底下的「回到票夹」，或者最后一页再往上划；seen 的那本按左上角，合好了才 act back。
-   没走完的（trip.open）：直接翻开在最近走过的那一站，没有盖章；合好了 act close，不去票夹。点玩家拍的照片放大看，再点收回（photos.js）。
+   没走完的（trip.open）：直接翻开在最近走过的那一站，没有盖章；合好了 act close，不去票夹。点页上一样东西（章、照片、贴纸、徽章、卡、清点的那些）拿起来看：翻面、放大、再点贴回去（pick.js 是哪一样、长什么样，hold.js 手里怎么动，hold-gl.js 怎么画）。
    路线卡那一页停稳了，书下面那一排换成「保存图片」「分享」（第一次走完的，「回到票夹」并进来排第三）：act save、同一个分享。
    点「分享」：等手里的页落稳，画一张翻开盖好章的那一页（share.js），act share{path}；画不成 act share-failed。
    事件：done 演完了，停在票夹那一格；act{type} 点了哪个入口，back 是左上角返回；feel{name} 手感；time{step, ms, face} 每一步花了多少毫秒，给真机量用。
@@ -28,11 +28,16 @@ const { createBook } = require('./book.js');
 const { createTurn } = require('./turn-gl.js');
 const { paint } = require('./page.js');
 const { sayTail } = require('./tail.js');
-const { hit } = require('./photos.js');
+const pick = require('./pick.js');
+const { createHold } = require('./hold.js');
+const { createHoldGl } = require('./hold-gl.js');
+const { petOf } = require('../run/core/pet.js');
 const { mark } = require('./lib/card.js');
 const { createFilm, warm, BACK } = require('./film.js');
 const T = require('./times.js');
 const sticker = require('./sticker.js');
+const { createSound } = require('./sound.js');
+const prefs = require('../../utils/sound-prefs.js');
 const { createAssets } = require('./lib/core/assets.js');
 const { skin, rgb } = require('./skin.js');
 
@@ -73,6 +78,8 @@ function closed(look, sw, sh) {
   return { x: Math.round((sw - w) / 2), y: Math.round(sh * .49 - h / 2), w, h, cover, desk };
 }
 
+// 「音频」那个开关，和故事页同一份。读不到就不响，不耽误看
+const audible = () => { try { const app = getApp(); return prefs.read(String((app.getUserID && app.getUserID()) || '')).musicOn; } catch (e) { return false; } };
 const flatPen = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
 // 票、照片：取到了但画不出来的，当没有
 const real = (list) => list.map((im) => { if (!im || shows(im, flatPen)) return im; console.warn('[passport-pic] 票或照片画出来是空的'); return null; });
@@ -80,7 +87,7 @@ const real = (list) => list.map((im) => { if (!im || shows(im, flatPen)) return 
 Component({
   options: { virtualHost: true },   // 组件外壳不自成一层：层级和掷骰那几层在同一处比，铺满的是 run-stage 的 .rs
   behaviors: [base],
-  data: { on: false, away: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, asked: '', blank: null, shut: null, near: '', hold: false, again: false, pair: false, leaving: false, photo: '', big: false },
+  data: { on: false, away: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, lifted: false, wallet: false, go: '', was: '', wait: false, barTop: 0, barH: 0, seen: false, acts: [], busy: false, asked: '', blank: null, shut: null, near: '', hold: false, again: false, pair: false, leaving: false },
   observers: {
     // 只是票上的字晚到、别的数跟着重给一遍，不从头演
 'show, data'(show) { if (this._job && this._key === this._sign()) { this._wait(this._job); this._hold(); this._card(this._job); return; } if (show) this._open(); else this._close(); },
@@ -101,6 +108,7 @@ Component({
       const win = wx.getWindowInfo();
       const books = trips.map((t) => contents(t)), all = none ? [] : faces(trips, books); // 图还没到，先是空的，到一张补一张
       const job = { open, all, books, trips, front: none ? 0 : books[0].pages.length, box: layout(win.windowWidth, win.windowHeight), dpr: win.pixelRatio || 2, sheets: new Map(), book: createBook(all.length, seen && !none ? 1 + books[0].pages.length : at || 0), clock: canvasClock(null), seen: !!seen };
+      job.sound = createSound(wx, audible());
       job.from = flatPen(1, 1);   // 图都由它建：手机上 WebGL 画布建的图，二维画布画出来是空的
       job.still = !!this.data.reduced;
       job.was = was;
@@ -108,7 +116,7 @@ Component({
       this._job = job;
       this._key = this._sign();
       const g = (typeof getApp === 'function' && getApp() || {}).globalData || {};   // 导航实高同票夹页
-      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !none && !!BOOKS[this.data.look] && !at, ready: false, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none && !open ? actions || [] : [], busy: false, btn: '', headOn: false, wallet: false, go: '', pair: false, leaving: false, photo: '', big: false, box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (none) return; if (job.gone && !job.seen && !was && this.data.scene) this._come(job); this._mount(job); });
+      this.setData({ on: true, barTop: g.statusBarHeight || 20, barH: g.navBarHeight || 44, scene: !none && !!BOOKS[this.data.look] && !at, ready: false, wait: !!wait, seen: job.seen, blank: seen ? blank(this.data.look, win.windowWidth, win.windowHeight) : null, acts: seen && !none && !open ? actions || [] : [], busy: false, btn: '', headOn: false, lifted: false, wallet: false, go: '', pair: false, leaving: false, box: job.box, turning: false, faded: false, say: none ? '护照' : this._say(job, job.book.view()) }, () => { if (none) return; if (job.gone && !job.seen && !was && this.data.scene) this._come(job); this._mount(job); });
     },
     async _mount(job) {
       if (this.data.scene) {
@@ -222,8 +230,9 @@ Component({
           rest: async () => { joined += 1; if (joined > JOIN || Date.now() - woke >= BUSY || this._hushed() || (job.film && !job.film.calm)) { await this._calm(job); woke = Date.now(); joined = 0; } t = Date.now(); },
           lap: (step) => { this._time('paint', t, step); t = Date.now(); },
         });
+        if (this._hushed()) await this._calm(job);
         if (!alive()) { book.off(); return false; }
-        job.sceneBook = book;
+        job.sceneBook = book; try { job.hold = createHoldGl(gl, { sw, sh }); job.hold.warm(); } catch (e) { job.hold = null; } // 备不好就只是拿不起来
         if (!job.gone) job.hot = await warm(book, () => this._calm(job).then(() => alive() && !job.gone && !job.rest), job.seen) && !job.seen;
         if (!alive()) return false;
         if (job.gone) { if (!job.film) this._late(job, trip); } else { job.set = true; this._shown(job); }   // 备好了：盖在上面的路线图可以收了
@@ -287,8 +296,10 @@ Component({
           wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },
           page: (i, set) => { if (!live()) return; const on = set && (tail[i - job.front - 1] || {}).kind === 'card'; if (on !== this.data.pair) this.setData({ pair: on }); this.setData({ say: this._say(job, { up: 2 * (i + skip), down: 2 * (i + skip) + 1 }) }); }, // 读屏念的就是这一页印着的
           feel: (what) => this.fireFeel(what),
+          sound: (what, k) => job.sound.play(what, k),
           wait: (v) => { if (live()) { job.held = v; this._hold(); } },
           hush: () => this._card(job),
+          down: () => { if (live() && job.down) job.down(); },
           shut: () => { if (live()) this.setData({ leaving: true, acts: [], pair: false }); },
           done: () => { job.over = true; if (job.seen) this.fireAct(job.open ? 'close' : 'back'); else this.fireDone(); },
           time: (m) => { this._marks = this.marks().concat(m).slice(-20); console.info('[passport-time]'); },
@@ -451,8 +462,9 @@ Component({
       if (!this.data.turning && v.leaf) this.setData({ turning: true, pair: false });
     },
     _turn(job, d) {
-      if (job.turn) { if (job.book.turn(d)) this._run(job); return; }
+      if (job.turn) { if (job.book.turn(d)) { job.sound.play('turn'); this._run(job); } return; }
       if (job.fading || !job.book.can(d)) return;
+      job.sound.play('turn');
       job.fading = true;
       const { reduced } = this.data;
       this.setData({ faded: !reduced });
@@ -471,6 +483,7 @@ Component({
       const job = this._job;
       if (job && !job.gone || this._streak(job)) { if (job) job.tap = null; return; }
       const t = e.touches[0];
+      if (job && job.film && job.film.holding) { (e.changedTouches || e.touches).forEach((q) => job.film.holding.down(q.identifier || 0, q.clientX, q.clientY, Date.now())); job.tap = null; return; }
       if (job && job.film) { job.tap = e.touches.length > 1 ? null : { x: t.clientX, y: t.clientY }; if (job.tap) job.film.down(t.clientX, t.clientY, Date.now()); return; }
       if (!job || !job.flat || e.touches.length > 1) return;
       job.touch = { spine: job.box.top + job.box.mid + (job.book.view().open - 1) * job.box.ph / 2, y: t.clientY, x: t.clientX, moved: false, tap: !job.book.moving };
@@ -479,6 +492,7 @@ Component({
     onMove(e) {
       const job = this._job;
       const t = e.touches[0];
+      if (job && job.film && job.film.holding) { e.touches.forEach((q) => job.film.holding.move(q.identifier || 0, q.clientX, q.clientY, Date.now())); return; }
       if (job && job.film && t) { if (job.tap && Math.hypot(t.clientX - job.tap.x, t.clientY - job.tap.y) > TAP) job.tap = null; job.film.move(t.clientX, t.clientY, Date.now()); return; }
       if (!job || !job.touch || !t) return;
       const { touch } = job;
@@ -490,6 +504,7 @@ Component({
     },
     onUp(e) {
       const job = this._job;
+      if (job && job.film && job.film.holding) { e.changedTouches.forEach((q) => job.film.holding.up(q.identifier || 0, Date.now())); return; }
       if (job && job.film && job.tap && this._look(job)) { job.film.up(0, Date.now(), true); job.tap = null; return; }
       if (job && job.film) { job.film.up((e.changedTouches[0] || {}).clientY, Date.now()); if (job.tap) { job.film.tap(); this._nod(); } job.tap = null; return; }
       if (!job || !job.touch) return;
@@ -501,17 +516,28 @@ Component({
       if (!touch.moved && touch.tap) this._turn(job, this._y(t, touch) > 0 ? 1 : -1);
       else if (!job.turn && touch.moved && Math.abs(t.clientY - touch.y) > 40) this._turn(job, t.clientY < touch.y ? 1 : -1);
     },
-    // 点在玩家拍的照片上：放大看，不翻页。点大图收回
+    // 点在页上一样东西上：揭起来看，不翻页。先把正反两面画好，一步让一帧；画的时候翻走了就算了
     _look(job) {
-      const { hand, place } = job.film; if (!place.hold || !hand.still || !job.sceneBook) return false;
-      const { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo(), url = hit({ look: this.data.look, book: job.sceneBook, content: job.books[0], trip: { photos: job.kept || [] }, at: hand.at, ...job.tap, sw, sh }); if (!url) return false;
-      this.fireFeel('press'); this.setData({ photo: url, big: true }); return true;
+      const { film } = job; if (!film.idle || !job.hold) return false; if (job.picking) return true;
+      const { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo(), at = film.hand.at, { look } = this.data, trip = { ...job.trips[0], photos: job.kept || [] };
+      const o = { look, book: job.sceneBook, content: job.books[0], trip, pet: petOf((this.data.data || {}).pet || this.data.pet).name, at, end: film.hand.end, sw, sh, image: (url) => job.pics.get(url), print: TONE.blank[look], make: flatPen, rest: () => job.clock.wait(1) }, q = pick.pick(o, job.tap.x, job.tap.y); if (!q) return false;
+      const here = () => this._job === job && !job.rest && film.idle && !film.hand.held && film.hand.at === at; job.picking = true; this.fireFeel('press');
+      pick.made(q, o).then((m) => {
+        job.picking = false; if (!m) return; if (!here()) { m.free(); return; }
+        const say = this.data.say; job.down = () => { this.fireFeel('tick'); this.setData({ say, lifted: false }); }; this.setData({ lifted: true, say: q.facts.filter(Boolean).join('，') });
+        film.hold((book) => createHold(job.hold, { sw, sh, thing: m.thing, from: m.from, book, print: m.print, gloss: m.gloss, still: job.still }), q.hide); m.free(); if (q.kind === 'photo') this._fine(job, q.url, film.holding);
+      }).catch(() => { job.picking = false; console.warn('[passport-pic] 拿起来的那一样没画成'); });
+      return true;
     },
-    onPhoto() { if (!this.data.big) return; this.fireFeel('tick'); this.setData({ big: false }); },
-    onCancel() { const job = this._job; if (job && job.film) { job.film.up(0, Date.now(), true); job.tap = null; } if (job && job.touch) { job.touch = null; job.book.drop(); } },
+    // 照片先用页上那张缩过的，原图到了再换上，放大才清楚
+    async _fine(job, url, h) {
+      const assets = createAssets({ canvas: job.from, base: '', limit: 1, wait: 8000 });
+      try { const [im] = real([await assets.image(url)]); if (im && this._job === job && h.open) { const c = pick.whole(im, flatPen); h.swap(c); freeCanvas(c); } } finally { assets.free(); }
+    },
+    onCancel() { const job = this._job; if (job && job.film && job.film.holding) { [0, 1, 2, 3, 4].forEach((i) => job.film.holding.up(i, Date.now(), true)); return; } if (job && job.film) { job.film.up(0, Date.now(), true); job.tap = null; } if (job && job.touch) { job.touch = null; job.book.drop(); } },
 
     // 离开这一页时手指可能还按着：放开，让它自己落稳。整条那本停在这一刻
-    _rest() { this.onCancel(); if (this._job) this._job.rest = true; if (this._job && this._job.film) this._job.film.pause(); },
+    _rest() { this.onCancel(); if (this._job) this._job.rest = true; if (this._job && this._job.film) this._job.film.pause(); if (this._job) this._job.sound.hush(); },
     // 回来接着走。后台里显卡被收走了就重备一本，从停下的那一刻接
     _wake() {
       const job = this._job;
@@ -526,16 +552,16 @@ Component({
       this._job = null;
       job.clock.free();
       if (job.turn) job.turn.free();
-      if (job.film) job.film.off();
+      if (job.film) job.film.off(); if (job.over) setTimeout(job.sound.off, 600); else job.sound.off();
       const free = () => {
-        if (job.sceneBook) job.sceneBook.off();
+        if (job.hold) job.hold.off(); if (job.sceneBook) job.sceneBook.off();
         if (job.assets) job.assets.free();
         if (job.pics) job.pics.off();
         if (!again) [job.gl, job.turnGl].forEach(loseContext);
         (job.flat || []).concat(job.glCanvas, job.from, job.seal, job.sticker, ...job.sheets.values()).forEach(freeCanvas);
       };
       if (later) setTimeout(free, later); else free();
-      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, wallet: false, acts: [], busy: false, asked: '', blank: null, hold: false, again: false, pair: false, leaving: false, photo: '', big: false });
+      if (this._ready) this.setData({ on: false, shut: null, near: '', turning: false, btn: '', headOn: false, lifted: false, wallet: false, acts: [], busy: false, asked: '', blank: null, hold: false, again: false, pair: false, leaving: false });
     },
   },
 });

@@ -4,7 +4,7 @@ const { pass: PASS, home: HOME } = require('./times.js');
 const { seg } = require('./print-gl.js');
 const S_ = require('./paper-stop.js');
 const { slot } = require('./ticket.js');
-const { onto, shown } = require('./tail.js');
+const { onto, noted, shown } = require('./tail.js');
 const paintTail = onto(require('./paper-sum.js'), require('./skins/passport-paper.js').ink);
 
 // 走过的每一站盖在哪一页、上半还是下半。最后一站不在里面，它留给玩家自己盖。只有数
@@ -23,7 +23,7 @@ function leaves(E, B, o) {
   async function build(i, q) {
     const w = Math.round(E.w * q), h = Math.round(E.h * q), had = images(i), mine = [], done = [], paper = (a, b) => { const c = make(a, b); mine.push(c); held.add(c); return c; }, free = (c) => { c.width = c.height = 1; held.delete(c); }, wait = async () => { lap('各站的页'); await rest(); if (gone) throw new Error('passport: 书已经放掉了'); };
     try {
-      for (const up of [1, 0]) { const c = paper(W * k * q, H * k * q), x = c.getContext('2d'), z = c.width / W; x.scale(z, c.height / H); const f = up ? of(i).up : of(i).down; const o_ = { seed: seed + i * 14 + up, date: trip.date, route: trip.route, make: paper, rest: wait, up, no: (nth[i] || [0, 0])[up], k: z }; if (f.kind) await paintTail(x, { W, H }, f, up, o_); else await S_.paintStop(x, { W, H }, f, o_); await wait(); done.push(E.tex(c)); await wait(); }
+      for (const up of [1, 0]) { const c = paper(W * k * q, H * k * q), x = c.getContext('2d'), z = c.width / W; x.scale(z, c.height / H); const f = up ? of(i).up : of(i).down; const o_ = { seed: seed + i * 14 + up, date: trip.date, route: trip.route, make: paper, rest: wait, up, no: (nth[i] || [0, 0])[up], k: z, note: noted(f) }; if (f.kind) await paintTail(x, { W, H }, f, up, o_); else await S_.paintStop(x, { W, H }, f, o_); await wait(); done.push(E.tex(c)); await wait(); }
       const t = E.into(E.blank(w, h), w, h, (R) => { E.quad(E.lined, R, [0, 0, w, h]); E.over(); done.forEach((m, j) => E.quad(m, R, [0, j * h / 2, w, h / 2])); g.disable(g.BLEND); }); return { t, had };
     } finally { if (!gone) done.forEach(E.drop); mine.forEach(free); }
   }

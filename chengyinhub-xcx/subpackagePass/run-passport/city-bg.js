@@ -28,4 +28,4 @@ vec3 bgd(vec3 c){float t=uBg.y;vec3 a=away(vP.xy);if(t<=0.||t>1.6||uBg.w<=0.||a.
 // land、shut 是过了多少毫秒，没到不写；clk 是一直走的钟；still 减弱动态，就是原来那张不动的
 const ground = ({ land, shut, clk = 0, still = false }, { sw, sh }) => ({ uBg: [land == null ? -1 : land / 1000, shut == null ? -1 : shut / 1000, still ? 0 : clk / 1000 % 3600, still ? 0 : 1], uBr: [sw, sh] });
 
-module.exports = { CODE: NOISE + CITY, ground };
+module.exports = { CODE: NOISE + CITY, ground, BN: NOISE.split('\n').slice(1, 3).join('\n') };

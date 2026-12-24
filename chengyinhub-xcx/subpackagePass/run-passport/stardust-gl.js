@@ -47,7 +47,7 @@ async function engine(g, B, keep, pause) {
   const set = (type, l, v) => { if (type === g.FLOAT) g.uniform1f(l, v); else if (type === g.FLOAT_VEC2) g.uniform2fv(l, v); else if (type === g.FLOAT_VEC3) g.uniform3fv(l, v); else if (type === g.FLOAT_VEC4) g.uniform4fv(l, v); else g.uniformMatrix3fv(l, false, v); };
   const ready = (k, vs, fs, names) => {
     const p = link(g, vs, fs, names, k), u = {}; g.useProgram(p); made.prog.push(p);
-    for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i += 1) { const q = g.getActiveUniform(p, i), m = q.name.replace('[0]', ''), l = g.getUniformLocation(p, q.name); if (q.type === g.SAMPLER_2D) g.uniform1i(l, m === 'uFo' ? 1 : 0); else u[m] = [q.type, l]; }
+    for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i += 1) { const q = g.getActiveUniform(p, i), m = q.name.replace('[0]', ''), l = g.getUniformLocation(p, q.name); if (q.type === g.SAMPLER_2D) g.uniform1i(l, m === 'uFo' ? 1 : m === 'uCo' ? 7 : 0); else u[m] = [q.type, l]; }
     P[k] = { p, u };
   };
   const off = () => { made.tex.forEach((t) => g.deleteTexture(t)); made.buf.forEach((b) => g.deleteBuffer(b)); made.prog.forEach((p) => g.deleteProgram(p)); made.tex.clear(); made.buf.length = made.prog.length = 0; }; keep({ off });
