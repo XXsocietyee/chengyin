@@ -15,6 +15,6 @@
         </view>
       </view>
     </view>
-    <view class="se__take" style="{{last.take}}" catchtap="onTake" hover-class="is-down" hover-stay-time="80" aria-role="button" aria-label="{{last.takeText}}"><text class="se__go">{{last.takeShow}}</text></view>
+    <view class="pr-cta se__take" catchtap="onTake" hover-class="is-down" hover-start-time="0" hover-stay-time="80" aria-role="button" aria-label="{{take}}"><text>{{take}}</text></view>
   </view>
 </view>

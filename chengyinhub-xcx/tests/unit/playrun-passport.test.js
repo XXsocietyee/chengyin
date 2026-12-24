@@ -406,7 +406,7 @@ test('看过的，数据还没到：先是翻开的空页，到了补上；站�
 
 // 故事页是 Skyline：fixed 跳出总控那一层、整层被故事页压住；普通 view 就是定位基准，没写大小的一层高 0，里头的全没了
 test('不用 fixed，也不用自己是 fixed 的组件；从外到里每一层都有大小', () => {
-  const read = (n) => fs.readFileSync(path.join(DIR, n), 'utf8'), css = read('index.wxss').replace(/\/\*[\s\S]*?\*\//g, ''), wxml = read('index.wxml').replace(/<!--[\s\S]*?-->/g, '');
+  const read = (n) => fs.readFileSync(path.join(DIR, n), 'utf8'), css = (fs.readFileSync(path.join(DIR, '../../skins/cta.wxss'), 'utf8') + read('index.wxss').replace('@import "../../skins/cta.wxss";', '')).replace(/\/\*[\s\S]*?\*\//g, ''), wxml = read('index.wxml').replace(/<!--[\s\S]*?-->/g, '');
   for (const n of ['index.wxss', 'index.wxml', 'index.js']) assert.doesNotMatch(read(n).replace(/\/\*[\s\S]*?\*\//g, ''), /position\s*:\s*fixed/, n);
   Object.values(JSON.parse(read('index.json')).usingComponents).forEach((p) => assert.doesNotMatch(fs.readFileSync(path.join(DIR, '../../../..', `${p}.wxss`), 'utf8'), /position\s*:\s*fixed/, p));
   const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, k, v]) => [k.trim(), v]), sized = (c, inline) => { const all = rules.filter(([k]) => k === c).map(([, v]) => v).join(';') + inline; return /(^|[;\s])width\s*:/.test(all) && /(^|[;\s])height\s*:/.test(all); };

@@ -3,7 +3,7 @@ const model = require('./model.js');
 const flow = require('./flow.js');
 const draw = require('./draw.js');
 const { plan } = require('./reveal.js');
-const { skin } = require('./deps.js');
+const { skin, mix } = require('./deps.js');
 const { lookOf } = require('../../core/look.js');
 const { screenOf } = require('./screen.js');
 
@@ -11,6 +11,7 @@ const FRAME = 33;       // 写字三十帧够用，省安卓的画布
 const NUDGE_MS = 420;
 const SHOW_MS = 40;    // 先摆好还没出来的样子，下一拍再开始出，不然过渡会被并掉
 const PEN = 'CyMaShan'; // 手写字：总控开局就用 core/fonts.js 装好了，页面没给名字就用它
+const down = (c) => mix(c.ink, c.bg, 0.2);   // 按下：往底色靠一点，深浅主题都看得出
 const px = (n) => Math.round(n * 100) / 100 + 'px', ms = (n) => Math.round(n) + 'ms';
 /* 纸本的墨：湿的时候深一点（浅墨是亮一点），边上洇开 */
 function wetInk(hex) {
@@ -33,7 +34,7 @@ Component({
     petName: { type: String, value: '' },
     part: { type: String, value: 'all' },   // all 两屏连着 | solo 只有那句话 | last 只有最后一屏；同一个实例可以从 solo 换到 last
   },
-  data: { on: false, skin: 'stardust', cut: false, root: '', solo: null, last: null, lost: false, plain: false, at: '', go: false, move: '', nudge: false },
+  data: { take: model.TAKE, on: false, skin: 'stardust', cut: false, root: '', solo: null, last: null, lost: false, plain: false, at: '', go: false, move: '', nudge: false },
   observers: {
     'show, data, run, page, look, pal, reduced, pet, petName, part'() { if (this._live) this._sync(); },
   },
@@ -64,14 +65,14 @@ Component({
     _lay() {
       const p = this.properties, m = this._m, s = this._screen = screenOf(), look = lookOf(p.look);
       const c = this._tone = skin.tone(look, p.pal), out = { skin: look, lost: m.version === 'regret', solo: null, last: null };
-      out.root = 'height:' + px(s.H) + ';--se-ink:' + c.ink + (look === 'paper' ? wetInk(c.ink) : '');
+      out.root = 'height:' + px(s.H) + ';--se-ink:' + c.ink + ';--cta:' + c.ink + ';--cta-ink:' + c.bg + ';--cta-down:' + down(c) + (look === 'paper' ? wetInk(c.ink) : '');
       const hasSolo = !!m.said && p.part !== 'last', hasLast = p.part !== 'solo';
       if (hasSolo) {
         const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, m.version === 'regret', draw.ruler(m.font || PEN, look));
         const edge = 'linear-gradient(transparent ' + px(box.top + 67) + ',#000 ' + px(box.top + 101) + ')'; /* ds-ok 遮罩只看深浅 */
         out.solo = { fade: 'height:' + px(s.H) + ';-webkit-mask-image:' + edge + ';mask-image:' + edge, text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: 'height:' + px(s.H) + ';padding-bottom:' + px(60 * s.H / 844) + ';', canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
       } else this._ink = null;
-      const fit = model.last(Object.assign({}, s, { lines: m.lines, version: m.version, die: m.die, take: m.take, look })), l = hasLast ? fit : null;
+      const fit = model.last(Object.assign({}, s, { lines: m.lines, version: m.version, die: m.die, look })), l = hasLast ? fit : null;
       const text = fit.head.join('');
       // 只演那句话的时候就先说：等最后一屏挂上来，故事流已经读完了
       if (text && text !== this._told) { this._told = text; this.triggerEvent('overflow', { text, lines: fit.head }); }
@@ -82,8 +83,6 @@ Component({
         out.last = {
           box: 'height:' + px(s.H), body: 'left:' + px(l.side) + ';right:' + px(l.side) + ';top:' + px(l.y),
           paras: l.paras.map((q, i) => this._para(q, i, show.paras[i], l.ls, look === 'paper')),
-          take: 'left:' + px(l.side) + ';right:' + px(l.side) + ';top:' + px(l.takeTop) + ';height:' + px(l.take.h) + ';font-size:' + px(l.take.fs) + ';line-height:' + px(l.take.lh),
-          takeText: l.take.text, takeShow: l.take.show,
         };
       }
       this.setData({ skin: out.skin, lost: out.lost, root: out.root, solo: out.solo, last: out.last });

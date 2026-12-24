@@ -2,8 +2,8 @@
 由总控 `run-stage` 挂，同一个实例先 `part="solo"` 再 `part="last"`；两段之间可以卸掉再挂。都是盖满屏幕的浮层，底色透明，让故事页的背景透出来，所以演的时候正文、顶栏、宠物要先收起（opacity 0）。
 不带 `part`：两屏连着演。`data` 不给，给 `run` 和 `page`。
 
-`page = { name, take, closing, inks, font, resumed }`
-- `take` 收下那行字，没有就用「收下护照」；`closing` 原结局最后一段，`run.ending.lines` 为空时用，用了它故事流里就别再放这一段。
+`page = { name, closing, inks, font, resumed }`
+- 底下那颗按钮是「收下纪念」，和护照的「盖章」同一份样式（`skins/cta.wxss`），颜色跟主题；`closing` 原结局最后一段，`run.ending.lines` 为空时用，用了它故事流里就别再放这一段。
 - `inks` 本机记下的笔迹 `{ 站号: {text,fs,lines,dwell} }`，可不给，`story/host.js` 已经写进 `page.ending.inks`；`font` 手写字体加载后的名字，可不给。
 - `resumed` 进页面第一次读状态时结局就已经有了：给 true，直接是最后的样子，不用先演 solo。
 

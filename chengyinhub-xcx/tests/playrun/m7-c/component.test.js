@@ -46,7 +46,7 @@ test('先收着、后打开；页面给 run + page 也能演', (t) => {
   const { i, go } = start(t, '圆满', { show: false }); go(5000); assert.equal(i.data.on, false); assert.deepEqual(i.names(), []);
   i.update({ show: true }); assert.equal(i.data.on, true); go(12000); assert.equal(count(i, 'done'), 1); i.detach();
   const j = mount(spec, { show: true, page: { name: '最后一件失物' }, run: { echo: [{ stop: 8, text: '抱上录音机' }], end: { kind: 'end', total: 10, ok: false, final: true }, ending: { version: 'regret', lines: ['走了。'] } } }, {});
-  assert.equal(j.data.lost, true); assert.equal(j.data.solo.label, '你写的：抱上录音机'); assert.equal(j.data.last.takeText, '收下护照'); assert.match(j.data.last.paras[0].label, /掷出 10/); j.detach();
+  assert.equal(j.data.lost, true); assert.equal(j.data.solo.label, '你写的：抱上录音机'); assert.equal(j.data.take, '收下纪念'); assert.match(j.data.last.paras[0].label, /掷出 10/); j.detach();
 });
 test('离开页面以后不再动', (t) => { const { i, go } = start(t, '圆满'); go(300); const n = i.sets; i.detach(); go(9000); assert.equal(i.sets, n); });
 test('拿不到画布：用普通文字，话不能丢', (t) => { const { i, go } = start(t, '圆满'); go(100); assert.equal(i.data.plain, true); assert.match(i.data.solo.text, /抱上录音机/); i.detach(); });
