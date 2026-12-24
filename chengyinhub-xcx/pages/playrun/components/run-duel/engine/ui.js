@@ -61,7 +61,7 @@ function createUi(o) {
     all() { at = rows.length - 1; put('used', rows.slice(lead).map(() => true)); lay(); },
     refill() { put('fly', last.fly.map(() => '')); put('used', last.used.map(() => false)); adding = false; to = many() - 1; roll = 0; lay(); },
     /* keep：手正按在骰子上。sr 那块盖在骰子上，按着的时候拆掉它，后面的移动和松手就收不到了 */
-    hand(on, keep) { put('hand', on); if (!keep) { put('sr', on); put('whyOn', on); } if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
+    hand(on, keep) { put('hand', on); if (!keep) { put('sr', on); if (!on) put('whyOn', false); else tween(still ? 0 : 340, () => {}, () => put('whyOn', last.hand)); }   /* 骰子从上面落下来会穿过那几条：落好了再出 */ if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
     cast() { ui.hand(false); },
     ask(n, many, nudge) { put('ask', n || 0); if (n) { put('nudge', nudge || 0); put('whyOn', false); } put('many', !!many); if (!n) put('askHint', ''); },
     askHint(on) { put('askHint', !on ? '' : still ? 'still' : 'go'); },

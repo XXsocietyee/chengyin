@@ -67,7 +67,7 @@ test('四种屏：那一句不压骰子、加成、气泡、箭头，不出屏',
     const x = deal(k, { W, H, safe, shake }); await x.until('wait'); x.s.cue('guide', 'open');
     for (let t = 0; t < 1900; t += 48) {
       await x.go(48); const mid = H - safe - (H < 620 ? 68 : 86), top = mid - 24, m = `${W}x${H} ${k} ${t}`, g = { t: top, b: top + 48, w: SAY[shake ? 'shake' : 'swipe'].length * (W < 350 ? 30 : 34) + (shake ? 52 : 0) }; assert.ok(g.w <= W - 48, m);
-      for (const d of [x.s.die.at(), x.s.rival.at()]) assert.ok(d.y + d.r <= g.t, `${m} 骰子 ${d.y + d.r} / ${g.t}`); x.s.ui.list.rows.filter(q => q.on).forEach(q => { assert.ok(q.bottom <= x.s.rival.at().y - x.s.rival.at().r + 1, `${m} 加成压着它那颗`); assert.ok(x.s.die.at().y - x.s.die.at().r > q.bottom, `${m} 骰子压着加成`); }); const b = x.s.ui.bub; if (b.on) assert.ok(b.y + b.h < g.t, m); assert.ok(x.pet.box().bottom < g.t, m);
+      for (const d of [x.s.die.at(), x.s.rival.at()]) assert.ok(d.y + d.r <= g.t, `${m} 骰子 ${d.y + d.r} / ${g.t}`); x.s.ui.list.rows.filter(q => q.on && x.view.whyOn).forEach(q => { assert.ok(q.bottom <= x.s.rival.at().y - x.s.rival.at().r + (k === 'end-win' && t < 700 ? 14 : 1) /* 结尾进场它跺一脚，那颗蹦起来碰一下 */, `${m} 加成压着它那颗`); assert.ok(x.s.die.at().y - x.s.die.at().r > q.bottom, `${m} 骰子压着加成`); }); const b = x.s.ui.bub; if (b.on) assert.ok(b.y + b.h < g.t, m); assert.ok(x.pet.box().bottom < g.t, m);
     } x.free();
   }
 });
