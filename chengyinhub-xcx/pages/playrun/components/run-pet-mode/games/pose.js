@@ -2,6 +2,7 @@
 const K = require('./_kit.js'), MESS = ['sniff', 'sad', 'walkb', 'walks', 'sleep', 'talk', 'walkq'];
 function loop(s) { const k = MESS[Math.floor(K.rnd(s) * MESS.length)]; s.st = 'mess'; s.t0 = s.t; if (/^walk/.test(k)) K.pose(s, k, 1); else K.act(s, k); K.lean(s, (K.rnd(s) - .5) * 1.4); K.later(s, [620, 480, 360][s.lv] + K.rnd(s) * 520, 'turn'); }
 module.exports = K.define('pose', {
+  pu: 5,
   init(s) { Object.assign(s, { good: 0, shots: 0, pics: [], t0: 0, st: 'mess' }); K.place(s, 30, 3.4, 1); s.pet.d = 15.5; s.pet.x = 0; loop(s); },
   on: {
     loop, turn(s) { if (K.rnd(s) < .5) return loop(s); s.st = 'yes'; K.pose(s, 'cheer', 5); K.hop(s, 0); K.tone(s, 1040, .09, .09); K.later(s, [950, 700, 520][s.lv], 'loop'); },

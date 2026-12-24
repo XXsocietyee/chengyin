@@ -48,6 +48,7 @@ mvn -B clean test
 #   由自托管的 ci/funds-mysql-it-gate.sh 负责;CoopServiceRealDbIT 已烂透,见其类注释。
 MYBATIS_ITS=(
   AuthorWriteReceiptMySqlIT
+  SelfHostActivityDescriptionMySqlIT
   WechatMemberRegistrationMySqlIT
   # 2026-12-22 账号关联:「空账号」逐类数据判定、并发绑号/合并、事务回滚与审计脱敏,真表结构 + 真行锁才验得动。
   AccountLinkMySqlIT

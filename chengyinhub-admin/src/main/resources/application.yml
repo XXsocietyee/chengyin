@@ -391,7 +391,7 @@ ai:
     provider: deepseek  # 已切真模型上线;创作场景经 AiSceneRouter 路由到本 deepseek 客户端
     apiKey: ${CHENGYIN_AI_API_KEY:${CHENGYIN_DEEPSEEK_API_KEY:}}   # 生产必须注入(两个 env 名任一均可);未设则调用返回"AI 繁忙"
     baseUrl: https://api.deepseek.com                              # DeepSeek OpenAI 兼容端点(代码追加 /chat/completions)
-    model: deepseek-chat                                           # 稳定别名,始终指向最新 chat 模型;如需更省可换 flash 档
+    model: deepseek-flash                                          # 官方现名(deepseek-chat 已于 2026-07-24 停用);代码里关掉了思考
     enabled: true       # 上线开关;真调用前提=上面 apiKey 已在生产环境变量注入
     dailyLimit: 20      # 单用户每日「创作类」AI 调用上限(gen 池:merchant_plan/theme_draft/node_generate/... 共用一个池)
     npcDailyLimit: 100  # 单用户每日「NPC 聊天」上限(npc 池,独立于 gen 池);NPC 是多轮来回,频次量级与创作类不同

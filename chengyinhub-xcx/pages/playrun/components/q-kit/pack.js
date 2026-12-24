@@ -1,13 +1,13 @@
 // 画风：同一个形状，四个主题画出来是四种东西。照搬原型 kit/play.js。
 // 星尘 黑白瑞士海报；纸本 两三色套印（错版、网点、大色块）；末世 工业喷漆字（重、磨损、警示橙）；城市 发光管线
-const { mix, smooth, mixHex, noise, fb, wn } = require('./u.js');
+const { mix, smooth, mixHex, lum, noise, fb, wn } = require('./u.js');
 const { offscreen } = require('./stage.js');
 const pen = require('./pen.js');
 
 const DARK = '#1C1A18';
 const CREAM = '#FFF6E6';
 
-// pack(colors(look, pal), look, dpr) → S，后面的 fit text shape line worn 都要它。
+// pack(colors(look, pal, dice), look, dpr) → S，后面的 fit text shape line worn 都要它。
 // S：mat ink bg lt、ff 字体、w 字重、pal 六个颜色、bl 六组 [底, 字]、hot 最跳的那个颜色、k 弹簧硬度、c 弹簧阻尼、glow 光晕、font(字号, 字重)
 function pack(C, look, dpr) {
   const mat = look || C.mat;
@@ -36,14 +36,15 @@ function pack(C, look, dpr) {
     S.c = 1.25;
   }
   if (mat === 'survival') {
-    const o = lt ? '#D9480F' : '#FF6B1A';
+    const o = C.calm ? C.acc : lt ? '#D9480F' : '#FF6B1A';      // calm：没开掷骰，用故事页的主色
+    const on = C.calm && lum(o) < 0.3 ? '#EEF0EA' : '#141819';   // ds-ok 色块上的字，按底的深浅挑
     const b = lt ? '#23282A' : '#DDE0D6';
     const k = lt ? '#EEF0EA' : '#141819';
     S.ff = '"DIN Condensed","Arial Narrow","Avenir Next Condensed","PingFang SC",sans-serif';
     S.w = 700;
     S.hv = 0.055;
     S.pal = [o, b, m(0.5), b, o, m(0.5)];
-    S.bl = [[b, k], [o, '#141819'], [m(0.34), ink], [b, k], [m(0.2), ink], [o, '#141819']];
+    S.bl = [[b, k], [o, on], [m(0.34), ink], [b, k], [m(0.2), ink], [o, on]];
     S.hot = o;
     S.k = 1.5;
     S.c = 1.15;

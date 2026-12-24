@@ -51,8 +51,8 @@ public final class DiceRunJudge {
         String of(JsonNode block, String kit, String text);
     }
 
-    /** 从这一局冻住的快照取答案。站号按 run.order 换成站。 */
-    public static Answers frozen(String configSnapshotJson, Road road, boolean hint, WrongReply reply) {
+    /** 从这一局冻住的快照取答案。站号按 run.order 换成站。snapshot 只读,整局共用一份。 */
+    public static Answers frozen(JsonNode snapshot, Road road, boolean hint, WrongReply reply) {
         return new Answers() {
             @Override public Road road() { return road; }
 
@@ -60,19 +60,16 @@ public final class DiceRunJudge {
 
             @Override public JsonNode answer(ObjectNode run, int stop, String kind, String text) {
                 try {
-                    JsonNode snapshot = JSON.readTree(configSnapshotJson);
                     JsonNode answer = stop == 0 ? sideAnswer(snapshot, kind, text)
                             : stationAnswer(snapshot, run.path("order").path(stop - 1).asLong(), kind, text);
                     if (answer != null) return answer;
-                } catch (com.fasterxml.jackson.core.JsonProcessingException | IllegalArgumentException | IllegalStateException unusable) {
-                    // 快照或题的配置坏了。原因里可能带着题的内容,不往外说
+                } catch (IllegalArgumentException | IllegalStateException unusable) {
+                    // 题的配置坏了。原因里可能带着题的内容,不往外说
                 }
                 throw badRequest();
             }
 
             @Override public String wrong(ObjectNode run, int stop, String kind, String text) {
-                // 答案刚从同一份快照里取过,这里一定读得出来
-                JsonNode snapshot = DiceRunRules.tree(configSnapshotJson);
                 if (stop == 0) return DiceRunSide.wrong(sideQuestion(snapshot), JSON.createObjectNode().put("text", text), reply);
                 JsonNode block = stationBlock(snapshot, run.path("order").path(stop - 1).asLong());
                 return reply.of(block, kit(block, kind), text);

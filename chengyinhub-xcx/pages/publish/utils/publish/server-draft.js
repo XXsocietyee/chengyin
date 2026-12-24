@@ -221,6 +221,8 @@ function storedBlock(block, nodes, submitted, keepKey) {
     text: ['content', 'who', 'level', 'when', 'beat', 'field', 'qid', 'npcId', 'claimLater'],
     node: [], image: ['url'], audio: ['url'], mood: ['mood'], thought: ['thoughtKey'],
     voice: ['who', 'content', 'when'], odd: ['level'], reveal: ['who', 'content'], dream: ['title', 'images'],
+    line: ['speaker', 'content', 'audioUrl', 'voice', 'cond'], gallery: ['layout', 'images', 'altText'],
+    cap: ['cap', 'content', 'voice'], branch: ['content', 'options'], divider: [],
   };
   if (!block || !Object.prototype.hasOwnProperty.call(fields, block.type)) throw new Error('invalid block');
   row.type = block.type;
@@ -255,6 +257,20 @@ function storedBlock(block, nodes, submitted, keepKey) {
       return out;
     });
   }
+  // 这几种块后端都去掉首尾空白再存；没填的录音、旁白、图片说明不算差别。
+  if (['line', 'cap', 'branch', 'gallery'].includes(block.type)) {
+    for (const field of ['speaker', 'cap', 'content']) if (row[field] != null) row[field] = String(row[field]).trim();
+    for (const field of ['audioUrl', 'voice', 'altText']) {
+      if (row[field] == null) continue;
+      row[field] = String(row[field]).trim(); if (!row[field]) delete row[field];
+    }
+  }
+  if (block.type === 'gallery') row.images = row.images.map(image => ({ url: imageIdentity(image.url) }));
+  if (block.type === 'branch') row.options = row.options.map(option => {
+    const out = { text: String(option.text || '').trim(), to: String(option.to || '').trim() };
+    if ((option.trust || []).length) out.trust = option.trust.map(one => ({ castId: String(one.castId).trim(), delta: one.delta }));
+    return out;
+  });
   return row;
 }
 
