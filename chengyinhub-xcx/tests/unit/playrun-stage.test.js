@@ -913,6 +913,23 @@ test('返回：开局、分点还没有故事可回，总控不动，离不离�
   assert.deepEqual([again.v.scene, again.v.focus], ['story', 'stop']);
 });
 
+test('返回：开局的骰子正滚着按返回，照滚，点数算数，接着分点', async () => {
+  const t = table();
+  t.dev('dice', { n: 14 });
+  await t.open();
+  t.net = (op) => (op === 'start' ? 'late' : '');
+  const p = t.v.parts.find((x) => x.name === 'run-duel');
+  const m = can(t, p)[0];
+  t.go({ type: 'act', name: m.name, payload: m.payload });
+  t.go({ type: 'page', name: 'back' });
+  assert.ok(t.v.scene === 'open' && !t.v.timers.some((x) => x.do === 'leave'));
+  t.holds.forEach((f) => f());
+  await t.rest();
+  assert.equal(t.s.run.start.n, 14, '掷出去的算数');
+  await t.does('run-duel'); await t.does('run-open');
+  assert.deepEqual([t.v.scene, t.sent.filter((x) => x === 'start').length], ['points', 1]);
+});
+
 test('返回：刚扔出去、还没来得及问就走，那一掷照问；手上别的不算', async () => {
   const t = await opening(table({ topicId: 1 }), 20);
   for (let i = 0; i < 3; i += 1) await walk(t, { skip: 1 });

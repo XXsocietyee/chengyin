@@ -65,11 +65,12 @@ test('急停：骰子收起来，照原来的玩', async (t) => {
   const w = await open({ rolls: [15] }); t.after(() => w.close()); await opening(w); w.call('GET', '/dev/off', { on: 1 }); t.after(() => w.call('GET', '/dev/off', { on: 0 })); await w.stop(); await w.until(() => !w.page.data.dice.on, '关掉'); assert.ok(w.page.data.chapterParas.length); assert.equal(w.page.data.dice.fall, undefined)
 })
 
-test('分包一直下不来：先给正文、能滚；到了以后再开局', async (t) => {
+test('分包一直下不来：正文不先露，按钮版排在前面；到了以后点再试一次，开局还在正文前面', async (t) => {
   let give; const wait = new Promise((r) => { give = r }), w = await open({ rolls: [15], pack: wait }); t.after(() => w.close()); await w.enter()
-  assert.equal(w.page.data.chapterParas.length, 0); await w.until(() => w.page.data.chapterParas.length, '等久了先给正文', 5000)
-  assert.equal(w.page.data.dice.lock, false); assert.equal(w.page.data.dice.veil, false)
-  give(); await w.until(() => w.scene === 'open', '到了以后开局')
+  const d = () => w.page.data, held = () => assert.deepEqual([d().order, d().chapterParas.length], ['dice', 0], '正文先露了')
+  held(); await w.until(() => (d().dice.plain || []).length, '等久了换按钮版', 9000); held(); assert.deepEqual([d().dice.lock, d().dice.veil, d().dice.lost], [false, false, true])
+  give(); await sleep(60); held(); assert.equal(w.stage.c, null, '晚到的分包不抢走按钮版'); w.page.onDiceAgain(); await w.until(() => w.scene === 'open', '到了以后开局'); held(); assert.equal(d().dice.plain, null)
+  await opening(w); await w.until(() => d().order === 'read', '开场放完'); assert.ok(d().chapterParas.length)
 })
 
 test('登录过期：说登录过期，点了去登录，不说断网', async (t) => {
