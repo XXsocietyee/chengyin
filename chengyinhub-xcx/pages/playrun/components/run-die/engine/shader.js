@@ -1,7 +1,7 @@
 /* 着色器原文照搬原型 die.js 的 FSH，只换了外面的矩阵名和求导：手机没有 OES_standard_derivatives 时，用骰子在屏幕上的大小估一个描边宽度。 */
 const VS = 'attribute vec3 position,normal;attribute vec2 uv;uniform mat4 modelMatrix,vp;attribute float num,seam;varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;void main(){o=position;n=normal;q=uv;f=num;e=seam;wn=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=vp*p;}';
 const BODY = `uniform float aaq;uniform vec3 cameraPosition;
-varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;uniform sampler2D map,oa,ob;uniform float face,mx,hasO,t,dk,kind,heat,lit,sm,fill,front,dimN,gold,lk,cv,au,gild,burn,ash,lw,cool,own,cr,sw;uniform vec3 lp;uniform vec3 eye,fn,base,ink,edge,glow,res,key,lc,gm;
+varying vec3 o,n,wn,w;varying vec2 q;varying float f,e;uniform sampler2D map,oa,ob;uniform float face,mx,hasO,t,dk,kind,heat,lit,sm,fill,front,dimN,gold,lk,cv,au,gild,burn,ash,lw,cool,own,cr,sw,op;uniform vec3 lp;uniform vec3 eye,fn,base,ink,edge,glow,res,key,lc,gm;
 float H(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float N3(vec3 p){vec3 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(mix(H(i),H(i+vec3(1,0,0)),u.x),mix(H(i+vec3(0,1,0)),H(i+vec3(1,1,0)),u.x),u.y),mix(mix(H(i+vec3(0,0,1)),H(i+vec3(1,0,1)),u.x),mix(H(i+vec3(0,1,1)),H(i+vec3(1,1,1)),u.x),u.y),u.z);}
 float at(vec2 p){vec2 c=vec2(p.x/.64+.5,.5-p.y/.8);if(c.x<.01||c.x>.99||c.y<.01||c.y>.99)return -1.;if(hasO>.5&&abs(f-face)<.5){float a=texture2D(oa,c).r*2.-1.,b=texture2D(ob,c).r*2.-1.;float g=N3(vec3(p*26.,3.))-.5;return mix(a,b,clamp(mx*1.6-.3+g*.6*(1.-abs(mx*2.-1.)),0.,1.))-.55*(1.-abs(mx*2.-1.))*(.35+g);}float i=floor(f-.5),kr=floor((i+.5)/5.);vec2 k=vec2(i-kr*5.,kr);return texture2D(map,(k+c)/vec2(5.,4.)).r*2.-1.;}
@@ -66,9 +66,9 @@ C=mix(C,vec3(dot(C,vec3(.3,.59,.11)))*.62,ash);
 if(cr>.001){float e1=pow(E,1.3);vec3 wt=mix(G,vec3(1.),.72);
 if(me>.5){float s=at(qc(q))+.05,aa=max(FW(s,6.25),.004)*.75,inn=smoothstep(-aa,aa,s),ed=max(-q.y,max(.866*q.x+.5*q.y,-.866*q.x+.5*q.y));C=mix(C,mix(base*.045+G*(.012+.10*smoothstep(.20,.30,ed)),mix(G,vec3(1.),.24+.62*smoothstep(.03,.34,s)),inn),cr);}
 else{float nr=exp(-max(rad-.42,0.)*4.5),bd=exp(-pow(abs(dot(o,normalize(cross(fn,vec3(.3,.9,.1))))-(sw*3.-1.5))/.24,2.));C=mix(C,C*.8+G*nr*.75+wt*(e1*(.25+1.1*nr)+bd*(.30+.7*e1)),cr);}}
-gl_FragColor=vec4(C,1.);}`;
+gl_FragColor=vec4(C,op);}`;
 const fs = deriv => (deriv ? '#extension GL_OES_standard_derivatives : enable\nprecision highp float;\n#define FW(v,k) fwidth(v)\n' : 'precision highp float;\n#define FW(v,k) (aaq*k)\n') + BODY;
 const GV = 'attribute vec3 position;uniform mat4 modelMatrix,vp;varying vec2 p;void main(){p=position.xz;gl_Position=vp*modelMatrix*vec4(position,1.);}';
 /* 地上的影子：贴着地是收紧的一块实影，离地越高越大越淡，悬着的时候一直有。和网页 die.js 的 GF 同一条 */
-const GF = 'precision highp float;varying vec2 p;uniform float k,y,so,lt;uniform vec3 c,s;void main(){float r=length(p);if(r>4.)discard;float a=1.+y*.5,sh=so*(exp(-r*r/(.62*a*a))*.75+exp(-r*r/(1.5*a*a))*.35)/(a*a);sh=max(sh,min(1.,so*1.45)*exp(-pow(r/.80,5.))*(1.-smoothstep(0.,.55,y)));sh=max(sh,min(.85,so*1.7)*smoothstep(.02,.4,y)*exp(-pow(r/(.80+.32*y),3.))/(1.+.42*y));float z=.75+y,l=z/pow(z*z+r*r,1.5)*.66*smoothstep(4.,1.6,r)*(.25+.75*smoothstep(.45,1.15,r))*k;gl_FragColor=vec4(s*sh+c*l,clamp(sh+l*lt,0.,1.));}';
+const GF = 'precision highp float;varying vec2 p;uniform float k,y,so,lt,op;uniform vec3 c,s;void main(){float r=length(p);if(r>4.)discard;float a=1.+y*.5,sh=so*(exp(-r*r/(.62*a*a))*.75+exp(-r*r/(1.5*a*a))*.35)/(a*a);sh=max(sh,min(1.,so*1.45)*exp(-pow(r/.80,5.))*(1.-smoothstep(0.,.55,y)));sh=max(sh,min(.85,so*1.7)*smoothstep(.02,.4,y)*exp(-pow(r/(.80+.32*y),3.))/(1.+.42*y));float z=.75+y,l=z/pow(z*z+r*r,1.5)*.66*smoothstep(4.,1.6,r)*(.25+.75*smoothstep(.45,1.15,r))*k;gl_FragColor=vec4(s*sh+c*l,clamp(sh+l*lt,0.,1.))*op;}';
 module.exports = {VS, fs, GV, GF};

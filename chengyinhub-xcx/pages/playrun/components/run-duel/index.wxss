@@ -9,6 +9,10 @@
 /* 按返回：骰子缩回正文（engine/home.js），别的都退掉。这一层还接着手指，收的时候再点不算 */
 .back .dz__ground, .back .dz__bub, .back .dz__arrow, .back .dz__fly { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
 .back .dz__foot { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--cy-ease-run-back), transform .6s var(--cy-ease-run-back); }
+/* 不知道缩到哪儿：两颗都不缩，整层一起淡掉，和收场一样 */
+.back .dz__lens { transition: opacity .12s linear; }
+.back.none .dz__lens { opacity: 0; transition: opacity .4s linear; }
+.back.dz--reduced.none .dz__lens { opacity: 1; transition: none; }
 .back.dz--reduced { opacity: 0; transition: opacity .2s linear; }
 .back.dz--reduced .dz__ground, .back.dz--reduced .dz__bub, .back.dz--reduced .dz__arrow, .back.dz--reduced .dz__foot { opacity: 1; transform: none; transition: none; }
 /* 先等 200 毫秒再用 340 毫秒淡入。等的那一段写在关键帧里：Skyline 不认 backwards，用延时会先闪一下 */
