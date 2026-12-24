@@ -4729,7 +4729,7 @@ Page({
     if (this._storyNarration) return this._storyNarration;
     this._storyNarration = storyNarration.createStoryNarration({
       on: this.data.themeBgmOn !== false, meta: () => storyNarration.narrMeta(this.data),   // 2026-12-14 悬浮窗 / 锁屏:章名、主题名、封面
-      onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); }, onHeld: (h) => { if (!this._playDisposed) this.setData({ 'walkPill.held': h }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
+      onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); }, onPlay: (k) => { if (this._narrFollow) this._narrFollow(k); }, onDry: (k) => { if (this._narrOn) this._narrOn(k); }, onHeld: (h) => { if (!this._playDisposed) this.setData({ 'walkPill.held': h }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
       duck: (on) => {
         this._voiceDucking = on;
         this._duckBgm('storyVoice', on);
@@ -5022,7 +5022,7 @@ Page({
       this.setData({ paperCurlB: '0.000', paperCurlT: '0.000', paperLift: '0.000' });
     }
   },
-  onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
+  onChapterScroll(e) { if (this._narrHand) this._narrHand(); this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
   showChapterGate() {
     const chapter = this.data.chapter || {};
     if (!chapter.id || chapter.ending || (this.data.chapterGate.show && this.data.chapterGate.endOnly)) return; if (this._chapterEndFirst(() => this.showChapterGate())) return;   // z27 西安:完成屏还在屏上时再铺一次(同页重读)不拿下一章的门盖掉它   // 结局章不弹开场门:它不是路线的第 N 章;routes16 五轮:「第 N 章完成」先单独放,点了再放门

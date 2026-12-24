@@ -10,7 +10,52 @@ const grow = (px, py, dx, dy, s) => () => {
 }
 const GROW_MS = 1100     // 弹簧停稳以后把绑定放开
 
+const READ_AT = 0.38      // 正念的那一段停在屏幕高的几成（网页 base.html readAloud）
+const FOLLOW_MS = 900     // 自己滚的这一下最多这么久，这期间的滚动不算玩家的
+const HAND_MS = 3000      // 玩家滑过以后，至少停这么久、正念的那段又在眼前，才接着跟
+
 module.exports = {
+  /** 念到这一段了：页面跟过去。玩家自己滑过就先不跟 */
+  _narrFollow(key) {
+    const i = (this.data.chapterParas || []).findIndex((p) => p.voiceKey === key)
+    if (i < 0) return
+    const hand = this._handAt || 0
+    if (hand && Date.now() - hand < HAND_MS) return
+    this._readTo(i, hand ? i : -1)
+  },
+  /** 屏上的念完了：后面还有没念过的，跟到下一段，它露出来就接着念。没做完的站后面的正文本来就没铺，不会越过去 */
+  _narrOn(key) {
+    const L = this.data.chapterParas || [], sn = this._storyNarration, from = L.findIndex((p) => p.voiceKey === key)
+    if (this._playDisposed || from < 0 || !sn || !sn.isOn() || sn.held()) return
+    if (this._handAt && Date.now() - this._handAt < HAND_MS) { clearTimeout(this._narrOnT); this._narrOnT = setTimeout(() => this._narrOn(key), HAND_MS); return }   // 手刚动过：等它停一会儿
+    const i = L.findIndex((p, k) => k > from && p.narrationVoice && !sn.seen(p.voiceKey))
+    if (i >= 0) this._readTo(i, this._handAt ? from : -1, () => this._settleStory())
+  },
+  /** 滚到第 i 段。look ≥ 0：玩家滑过，第 look 段还在眼前才滚 */
+  _readTo(i, look, then) {
+    const d = this.data, p = d.chapterParas[i]
+    if (!d.chapterFull || d.dice.lock || (d.playKit || {}).quiz === 'on' || (d.chapterGate || {}).show || d.chEnter || this._chfullCovered()) return
+    const idOf = (q) => (q.nodeId ? 'chapter-game-' + q.nodeId : 'chapter-block-' + q.i), id = idOf(p), eye = idOf(d.chapterParas[look < 0 ? i : look])
+    const mark = () => { this._handAt = 0; this._following = true; this._followAt = Date.now(); if (then) setTimeout(then, FOLLOW_MS) }
+    if (this._sky && !(this._skySeen || {})[id]) {   // Skyline 不在屏的段量不到：露出它前面一段，它自然在下面
+      if (look >= 0) return
+      mark(); this.setData({ chapterGameAnchor: idOf(d.chapterParas[Math.max(0, i - 1)]) })
+      return
+    }
+    this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).select('#' + id).boundingClientRect().select('#' + eye).boundingClientRect().exec((res) => {
+      const box = res && res[0], at = res && res[1], on = res && res[2]
+      if (this._playDisposed || !box || !at || !box.node || !box.node.scrollTo || (look >= 0 && !(on && on.bottom > box.top + 80 && on.top < box.top + box.height - 40))) return
+      mark()
+      const top = Math.max(0, Math.round(box.scrollTop + at.top - box.top - box.height * READ_AT))
+      if (Math.abs(top - box.scrollTop) > 2) box.node.scrollTo({ top, animated: !this.data.reducedMotion })
+    })
+  },
+  /** 正文滚了。不是自己滚的，就是玩家的手 */
+  _narrHand() {
+    const t = Date.now()
+    if (this._following && t - this._followAt < FOLLOW_MS && !(this._storyTouchAt > this._followAt)) return
+    this._following = false; this._handAt = t
+  },
   /** Skyline 没有 this.animate，点开大图这一段走 worklet。true = 接走了；别的机器、减弱动态照原来的 */
   _heroGrow(from) {
     if (this.renderer !== 'skyline' || !wx.worklet || !this.applyAnimatedStyle || this.data.reducedMotion || !from || !from.width || !wx.worklet.spring) return false
