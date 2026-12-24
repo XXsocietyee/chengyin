@@ -31,7 +31,9 @@ const CASES = [
     const go = async () => { for (const P of await run(`(${plan})(SHOT.live.kid())`)) await run((q) => STROKE(q), P); };
     const want = name === 'table' ? { mode: 'pick', index: 3, optionId: 'r4' } : { mode: 'pick', optionIds: V.KITS[name].key }, word = name === 'table' ? '确认' : '提交';
     await go(); assert.strictEqual(await run(() => GO()), word); assert.strictEqual((await acts()).length, 0, '没按就交了');
-    await run(() => PRESS()); assert.deepStrictEqual((await acts())[0], { type: 'qa', action: 'submit', detail: want }); assert.strictEqual(await run(() => GO()), '');
+    await run(() => PRESS()); assert.deepStrictEqual((await acts())[0], { type: 'qa', action: 'submit', detail: want });
+    // 交出去了：按钮留着、停在按下的样子，等在它身上；再按不多交
+    assert.deepStrictEqual(await run(() => [GO(), document.querySelector('.qs__go').classList.contains('is-wait')]), [word, true]); await run(() => PRESS()); assert.strictEqual((await acts()).length, 1);
     await run(() => SHOT.live.fail()); await wait(400); assert.strictEqual(await run(() => GO()), '重试'); assert.strictEqual(await run(() => document.querySelectorAll('.qs__retry').length), 0);
     await run(() => PRESS()); assert.deepStrictEqual((await acts())[1], (await acts())[0]);
     // 服务器说错（和真的答案无关，只看回来以后怎么走），再选对

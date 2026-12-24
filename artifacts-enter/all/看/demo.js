@@ -11,7 +11,7 @@ const send = (r) => {
   return { abort() {} }
 }
 const s = module.exports.scenes.site, OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/'
-s.assets = { [OSS + 'xfer-20261223/pets5-1/']: '/img/pet/', [OSS + 'xfer-20261223/pets5-2/']: '/img/pet/', [OSS + 'finale-enter/']: '/img/enter/' }   // 线上的图换成本地的
+s.assets = { [OSS + 'xfer-20261223/pets5-1/']: '/img/pet/', [OSS + 'xfer-20261223/pets5-2/']: '/img/pet/', [OSS + 'finale-enter/']: '/img/enter/', [OSS + 'finale-scene/v1/']: '/img/scene/' }   // 线上的图换成本地的
 s.app = { globalData: { navBarHeight: 44, userInfo: {} }, getUserID: () => 1, getImgUrl: (u) => u, getImgListUrl: () => [], checkLogin: () => true, isLogin: () => true, getOpenID: () => '', getAuthorization: () => 't', getPageSize: () => 10, getTotalPage: () => 1, getRequestErrorMessage: (r, m) => m, isDevEnv: () => false, sendRequest: send, networkStatus: { subscribe: () => () => {} }, _loginEpoch: 0 }
 // 新装的手机：CFG.late = { pack, img } 毫秒，pack 可以按分包分开写。分包从第一次要起算，到了才给；没到就换页，像微信那样黑着盖一层「加载中」
 const came = {}, rootOf = (f) => (/(pages\/play|pages\/playrun|pages\/playkit|subpackagePass)\//.exec(f) || [])[1]

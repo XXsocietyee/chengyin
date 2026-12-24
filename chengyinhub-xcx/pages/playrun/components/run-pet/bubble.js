@@ -6,13 +6,13 @@ const EDGE = 12, PX = 14, PY = 10, LINE = 1.4, WIDE = 190;
 /* 故事角落照原型：离中线 43、上沿离脚 135（身高 103），最宽 236，字 15；都按那时的大小 .9 换算 */
 const HEAD = { side: 43 / 103.3, top: 135.1 / 103.3, wide: 212, size: 13.5, px: 13.5 };
 /* 做题的气泡，数字和网页 pet.css 的 .pt__bub 一样：离宠物那个 150×159 格子的右边（或左边 left）和底边多远，都跟着大小 s 缩；字不跟着缩到 13 以下。
-   web(text, {right|left, bottom, max 含内边距, size, lh, pad:[上下, 左右]}, {x, y 脚下, s, W, H, safe 屏底安全区, act 能点：右边给小箭头留地方}) */
+   web(text, {right|left, bottom, max 含内边距, size, lh, pad:[上下, 左右]}, {x, y 脚下, s, W, H, safe 屏底安全区, act 能点：右边给小箭头留地方})。b.zoom 网页另外把整个气泡放大几倍（尺寸已经是放大后的，只有弹起来沉的那 8 像素要跟着乘） */
 const CELL = [150, 159, 38 * 159 / 508], WEB = { right: 118, bottom: 66, max: 190, size: 15, lh: 1.4, pad: [11, 15] };
 function web(text, b, o) {
   const q = { ...WEB, ...(b && b.left != null ? { right: null } : null), ...b }, s = o.s, py = q.pad[0] * s, px = q.pad[1] * s, arrow = o.act ? Math.max(0, 15 - px) : 0, n = v => +v.toFixed(2);
   const f = fill(text, Math.max(LEAST, q.size * s), { max: Math.min(q.max * Math.max(s, LEAST / q.size) * big(), o.W - 2 * EDGE) - arrow, high: o.H - 2 * EDGE, px, py, lh: q.lh }), w = f.w + arrow, h = f.lines.length * f.size * q.lh + 2 * py;
   const l = o.x - CELL[0] / 2 * s, r = o.x + CELL[0] / 2 * s, left = q.left != null ? l + q.left * s : r - q.right * s - w, bottom = o.H - (o.y + CELL[2] * s) + q.bottom * s, at = Math.max(EDGE, Math.min(o.W - EDGE - w, left));
-  return { ...f, lh: q.lh, py: n(py), px: n(px), pr: n(px + arrow), w: n(w), h: n(h), l: n(at), left: n(at), ...(q.left == null && { right: n(o.W - at - w) }), bottom: n(Math.max(EDGE + (o.safe || 0), Math.min(o.H - EDGE - h, bottom))), tail: q.left != null ? 'l' : 'r' };
+  return { ...f, lh: q.lh, py: n(py), px: n(px), pr: n(px + arrow), w: n(w), h: n(h), l: n(at), left: n(at), ...(q.left == null && { right: n(o.W - at - w) }), bottom: n(Math.max(EDGE + (o.safe || 0), Math.min(o.H - EDGE - h, bottom))), sink: n(8 * s * (q.zoom || 1)), tail: q.left != null ? 'l' : 'r' };
 }
 function layout(text, o) {
   const half = o.tall * .55, l = o.x - half - EDGE, r = o.W - EDGE - (o.x + half), right = r > l, foot = o.H - o.y, place = o.place || 'side', q = place === 'low' && o.box, gap = o.tall * HEAD.side;

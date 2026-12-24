@@ -4,23 +4,28 @@
 const R = require('./run.js')
 const { stuff, cellOf } = require('./stuff.js')
 const { MOST } = require('./page-shot.js')
+const Land = require('./land.js')
 const DPR = 1.5
 const RISE = 1300    // 掷骰那一屏从开起来到地平线抬到位、骰子落定、淡进来，要这么久
 const LAST = 12000   // 底下一直没画出来也不能一直盖着
+const AHEAD = 120    // 让开以前这么久，底下那一屏开始画
 
 /** page 是故事页，o = { note 口信, done() 这一步走完, away(note) 按了返回要回票夹 } */
 function create(page, { note, done, away }) {
   const kit = R.kit(note.look), now = () => Date.now(), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
-  let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0
+  let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null, ground = null
   const raf = (fn) => (canvas ? canvas.requestAnimationFrame(fn) : setTimeout(fn, 16)), set = (o) => { if (!dead) page.setData(Object.fromEntries(Object.entries(o).map(([k, v]) => ['enterIn.' + k, v]))) }
 
   function off() {
     if (dead) return
     dead = true
+    if (under) { under.veil(false); under = null }
     if (rest) rest.off()
     if (game) game.stop()
     if (stopFade) stopFade()
+    if (ground) { try { ground.off() } catch (e) { /* 画布已经没了 */ } }
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } }
+    ground = null
     if (canvas) canvas.width = canvas.height = 1
     half = canvas = game = null
   }
@@ -35,7 +40,22 @@ function create(page, { note, done, away }) {
     return !d1.on || d1.ready || !!d1.plain
   }
   /** 底下那一屏画出来、站稳了没有 */
-  function shown(rise = RISE) {
+  function shown(rise = RISE) { return stood(rise) && scened() && (!under || bare > 1) }   // 掀开了还要再画两格
+  /** 进场已经落在那张场景图上了，底下那一屏的也换上了才让开；最多多等 1.5 秒 */
+  function scened() {
+    if (!ground || !ground.full || page.data.order !== 'dice' || now() - landAt > RISE + 3000) return true
+    const stage = page.selectComponent('#diceStage'), duel = stage && stage.selectComponent('#run-duel'), pet = duel && duel.selectComponent('#pet'), pic = pet && pet.selectComponent && pet.selectComponent('#scene')
+    return !pic || !pic.data || !!pic.data.on
+  }
+  /** 进场整屏盖着的时候，底下那一屏只走不画：两屏一起画，手机一格要画三倍的东西，进场就慢下来。快让开了再掀开 */
+  function veil() {
+    if (dead || !game || !landed) return
+    const stage = page.data.order === 'dice' ? page.selectComponent('#diceStage') : null, duel = stage && stage.selectComponent('#run-duel')
+    if (duel && duel.veil && duel !== under) { under = duel; bare = 0; duel.veil(true) }
+    if (under && !bare && ((game.t >= (kit.SHOW || kit.LAND || kit.MS) - AHEAD && stood(RISE - AHEAD)) || now() - landAt > LAST)) { under.veil(false); bare = 1; raf(() => raf(() => { bare = 2 })); return }
+    if (!bare) raf(veil)
+  }
+  function stood(rise) {
     const d = page.data, d1 = d.dice || {}, stage = d.order === 'dice' && !d1.plain ? page.selectComponent('#diceStage') : null
     if (now() - landAt > LAST) return true
     if (d.order === 'dice' && !d1.plain) {
@@ -60,12 +80,14 @@ function create(page, { note, done, away }) {
     done()
     const look = () => { if (!dead && !shown()) raf(look) }   // 从这一刻起就看着，不等画面走到底才开始数
     look()
+    veil()
   }
   /** 画不出来：图一直盖着，齐了就开底下那一屏，站稳了淡掉。演到一半才画不出的，图是交接那一格（星尘那格几乎全黑），不等站稳：底下一出来就淡，看着它自己升起来 */
   function plain() {
     if (dead) return
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } half = null }
     game = null
+    if (under) { under.veil(false); bare = 2 }
     set({ pic: note.pic, cv: false })
     canvas = null
     const look = () => {
@@ -92,6 +114,7 @@ function create(page, { note, done, away }) {
     if (!gl) throw new Error('enter 没有 WebGL')
     rest = R.createRest({ raf })
     const base = { gl, w: W, h: H, dpr, make, rest: rest.rest, at: note.at, page: note.page, keep: note.keep, W, H }
+    ground = base.land = Land.create({ gl, W, H, unit: kit.LANDS || 6, look: note.look.toLowerCase(), pal: note.pal || 'default', image: () => cv.createImage(), pen: make, rest: rest.rest })
     note.keep = null   // 票夹算好的那几串数，用完就放掉
     const o = Object.assign(base, await stuff(Object.assign({ style: note.look, kit, half: 'back', pal: note.pal, who: note.pet, canvas }, base)))
     if (dead) return

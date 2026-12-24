@@ -93,10 +93,10 @@ async function ready(o, half) {
   gl.getExtension('OES_standard_derivatives'); gl.disable(gl.CULL_FACE); gl.clearColor(0, 0, 0, 0);
   await dice(G, o); await World.build(G, o); await maps(G, o, half); const src = face(G, o, k); await o.rest();
   G.buddy = pet(o.buddy); if (G.buddy) { G.p2 = o.make(512, 512); G.p2key = G.buddy.draw(G.p2.getContext('2d'), 1400, null); G.pt = tex(G, 2, G.p2, {pre: 1, mip: 1}); await o.rest(); const b = o.buddy, k = 512 / 560; if (b.src && !b.draw && b.w / b.h <= .97) { G.cell = await sheets(G, Object.assign({}, b, {img: b.src}), 512, [40 * k, 26 * k, 480 * k, 508 * k], o, half === 'back'); await o.rest(); } }
-  G.lite = o.lite || {};
+  G.lite = o.lite || {}; G.land = o.land;
   const S = {lk: [0, 0], lv: [0, 0], ex: 0, rt: 0, pn: 0, touch: o.touch}, frame = World.world(G, {ticket: k, skin: skin(o.pal)}, S);
   /* 阿蓬的钟：不管等了多久，落地时都停在掷骰屏开头那一格 */
-  const opt = (t, tk) => { const r = ((S.rt + PET / 2) % PET) - PET / 2; return {t, af: Math.max(0, t - T.OPEN), tk, idle: t - T.OPEN + r * (1 - sg(t, T.WAIT, T.OPEN)) + 20 * PET}; };
+  const opt = (t, tk) => { const r = ((S.rt + PET / 2) % PET) - PET / 2; return {t, af: Math.max(0, t - T.OPEN), tk, idle: t - T.OPEN + r * (S.pk == null ? 1 : S.pk) * (1 - sg(t, T.WAIT, T.OPEN)) + 20 * PET}; };
   return {G, k, S, src, world: (t, tk, first) => frame(where(t), 1000 + t + S.rt, Object.assign(opt(t, tk), {first}))};
  } catch (e) { off(G); throw e; }
 }
@@ -104,10 +104,10 @@ const wipe = (G, c) => { const {gl} = G; gl.viewport(0, 0, gl.drawingBufferWidth
 /* 票夹那半：0 到 HAND */
 async function front(o) {
  if (!fits(o)) return null;
- const R = await ready(o, 'front'), {G, k} = R; let pap;
+ const R = await ready(o, 'front'), {G, k, S} = R; let pap;
  try { await Paper.outfit(G, o); tex(G, 10, o.page.canvas); tex(G, 11, R.src); await o.rest(); pap = Paper.sheet(G, k); } catch (e) { off(G); throw e; }
- return {G, off: () => { off(G); Cells.later(); }, grade: n => grade(G, n), draw(t) {
-  t = Math.min(t, T.HAND);
+ return {G, off: () => { off(G); Cells.later(); }, grade: n => grade(G, n), draw(t, now, idle) {
+  t = Math.min(t, T.HAND); /* 等故事页：雨接着下，阿蓬接着喘气；放行以后到交接那一刻阿蓬正好收回来 */ S.rt = idle || 0; S.pk = 1 - sg(t, T.STAY, T.HAND);
   const {gl} = G, hide = G.lite.hide && t < T.TEAR; if (hide) { /* 只铺一层天色：路照算，但一个点都不涂 */ wipe(G, World.WX[skin(o.pal).weather].s); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } G.cut = hide;
    R.world(t, t >= T.SWAP[0], t < T.HAND && !hide ? () => pap.mask(t) : null); if (hide) gl.disable(gl.SCISSOR_TEST); if (t < T.HAND) pap(t, G.tp); G.rain();
  }, hand() { this.draw(T.HAND); return grab(G, o.make); }};
@@ -137,4 +137,4 @@ async function cover(o) {
  const b = await back(o); if (!b) return null; try { b.draw(T.HAND); return grab(b.G, o.make); } finally { b.off(); }
 }
 /* 接口见 run.js。LAND 是底下真的掷骰屏要在画了，SHOW 是它没画出来就不变透 */
-module.exports = {AA: true, MS: T.MS, HAND: T.HAND, HOLD: T.WAIT, LAND: T.OPEN, SHOW: T.OPEN + T.GONE[0], MARKS: [[290, 8], [1300, [6, 30, 24]], [2100, 38], [T.NEAR + 1370, [10, 40, 30]]], GRADES, front, cover, back, after, fits, SKIN, FILES, MAPS};
+module.exports = {AA: true, LANDS: 10, MS: T.MS, HAND: T.HAND, STAY: T.STAY, HOLD: T.WAIT, LAND: T.OPEN, SHOW: T.OPEN + T.GONE[0], MARKS: [[290, 8], [1300, [6, 30, 24]], [2100, 38], [T.NEAR + 1370, [10, 40, 30]]], GRADES, front, cover, back, after, fits, SKIN, FILES, MAPS};

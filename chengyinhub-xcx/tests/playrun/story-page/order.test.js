@@ -130,7 +130,7 @@ test('只有一处管先后：别处不许自己打开故事页', () => {
 /** 走到第一章的封面，动效开着；量尺寸给一份假的：滚动区中间在 422，章名和第一段在上面 */
 async function cover(t, o = {}) {
   const w = await door(Object.assign({}, o, { dice: false, topic: 9 })); t.after(() => w.close()); const p = w.page
-  const rect = { '.chfull__scroll': { top: 0, height: 844, bottom: 844 }, '.chh': { top: 120, height: 60, bottom: 180 }, '.ch-cin__keep': { top: 200, height: 80, bottom: 280 }, '.chh__t': { left: 30, top: 140, width: 330, height: 31, bottom: 171 } }
+  const rect = { '.chfull__scroll': { top: 0, height: 844, bottom: 844 }, '.chh': { top: 120, height: 60, bottom: 180 }, '.ch-cin__keep': { top: 200, height: 80, bottom: 280 }, '.chh .chh__t': { left: 30, top: 140, width: 330, height: 31, bottom: 171 } }
   p.createSelectorQuery = () => { const r = [], q = { select: (s) => { q.s = s; return q }, in: () => q, selectAll: () => { q.s = ''; return q }, boundingClientRect(f) { const b = rect[q.s] || null; r.push([b, f]); return q }, fields(x, f) { r.push([null, f]); return q }, exec(f) { setImmediate(() => { r.forEach(([b, g]) => g && g(b)); if (f) f(r.map((x) => x[0])) }) } }; return q }
   p.setData({ reducedMotion: false, lookOn: true }); w.enter = []; const set = p.setData; p.setData = (a, cb) => { set(a, cb); if ('chEnter' in a) w.enter.push([p.data.chEnter, p.data.chShift, p.data.chLead]) }
   fly(w); await w.until(() => p.data.routeFly.show, '路线地图'); if (o.dice !== false) p.setData({ 'dice.on': true })   // 骰子已经掷完了的那一局
@@ -148,7 +148,7 @@ test('第一章：章名和第一段一出来就在最后的位置，一格不�
   assert.ok(on.length >= 4); assert.deepEqual(on.filter((e) => e[1] !== 0 || e[2] !== true), [], '先挪到屏幕中间再升上去了')
   const css = src('pages/play/index.wxss'), at = css.indexOf('.chfull.ch-cin.ch-lead .ch-li'); assert.ok(at > css.lastIndexOf('.chfull.ch-cin--go .chh'), '要排在 ch-cin 那几条后面才压得住')
   assert.match(css.slice(at), /^[^}]*\.chh, [^}]*\.ch-cin__keep, [^}]*\.ch-cin__hide, [^}]*\.ch-route, [^}]*\{ transform: none; \}/)
-  assert.equal(p.data.order, 'read'); assert.equal(p._orderEnter(), false, '后面的章照旧')
+  assert.equal(p.data.order, 'read')
 })
 
 /** 真的章节门：没有画布，封面章名量出来在 (118, 690)，故事页那一行在 (30, 141)。t = 组件里的毫秒 */
@@ -181,7 +181,7 @@ test('第一章的封面自己往下走：字出齐停 1.6 秒；点一下提前
 test('第一章的封面盖满以后才撤地图；撤封面和露出故事页的字是同一下', async (t) => {
   const w = await cover(t), p = w.page; assert.equal(p.data.routeFly.show, true, '封面还没盖满，地图先撤了')
   const real = p.selectComponent, flip = { _full: false }; p.selectComponent = (s) => (s === '#chapterFlip' ? flip : real(s)); await ms(900); assert.equal(p.data.routeFly.show, true, '封面还没盖满，地图先撤了')
-  flip._full = true; await w.until(() => !p.data.routeFly.show, '撤地图'); assert.equal(p.data.chapterGate.show, true); await sleep(20)
+  flip._full = true; await w.until(() => !p.data.routeFly.show, '撤地图'); assert.equal(p.data.chapterGate.show, true); await w.until(() => p.data.chapterGate.to, '量好章名落在哪')
   assert.equal(p.data.chEnter, 'hold'); assert.deepEqual(p.data.chapterGate.to, { left: 30, top: 140, width: 330, height: 31 })
   const both = []; const set = p.setData; p.setData = (a, cb) => { if (a['chapterGate.show'] === false && p.data.chapterGate.show) both.push(a.order); set(a, cb) }
   p.continueChapterGate(); assert.deepEqual(both, ['read'], '中间空一下'); assert.equal(p.data.chEnter, 'hold')
@@ -259,4 +259,42 @@ test('章首入场放过一次、第一章的门还开着：门没关就不算�
   await w.until(() => p.data.chapterGate.show && p.data.order === 'gate', '第一章的开场')
   Object.assign(p.data, { lookOn: true, reducedMotion: false }); p._fxFirst = () => false; assert.equal(p._scheduleChapterEntrance(false, false), true); assert.equal(p.data.order, 'gate')   // 上回停在门上退出，再进就是「放过了」
   await ms(1500); if (p.data.chapterGate.show) p.continueChapterGate(); await w.until(() => p.data.order === 'read', '正文')
+})
+
+// ---- 每一章都一样：第二章、退出再进、重进（真手机上只有从头走进来的第一章是对的）----
+/** 换到第 n 章，停在它的封面上。o.dice false：没开掷骰 */
+async function later(t, o = {}) {
+  const w = await cover(t, o), p = w.page; p.continueChapterGate(); await w.until(() => !p.data.chapterGate.show && !p.data.chEnter && p.data.order === 'read', '第一章读着', 9000)
+  const real = p.selectComponent; p.selectComponent = (s) => (s === '#chapterFlip' ? { _full: true } : real(s)); w.enter.length = 0
+  p._endsShown = { 702: 1 }; p._legOrd = null; p.setData({ chapter: p._chapterFromCard(p.data.chapterCards[1]) }, () => p.openChapterFull()); await w.until(() => p.data.chapterGate.show, '第二章的封面'); return w
+}
+test('第二章：等玩家点，故事页先在封面底下铺好；撤封面和露字是同一下，不盖转场，章名一格不动', async (t) => {
+  const w = await later(t), p = w.page; assert.equal(p.data.chapterGate.first, false); await w.until(() => p.data.chapterGate.to, '量好章名落在哪'); assert.equal(p.data.chapterGate.under, true); assert.equal(p.data.chapterGate.to.top, 140)
+  let tx = 0; const real = p.selectComponent; p.selectComponent = (s) => (s === '#lookTx' ? { run: (f) => { tx++; f() } } : real(s)); p.continueChapterGate(); assert.equal(p.data.chapterGate.show, false); assert.equal(p.data.chEnter, 'hold')
+  await w.until(() => w.enter.some((e) => e[0] === 'go'), '后面的淡入'); assert.equal(tx, 0, '中间又盖了一次转场'); assert.deepEqual(w.enter.filter((e) => e[0] && (e[1] !== 0 || e[2] !== true)), [])
+})
+test('没开掷骰的主题，第二章照旧：盖转场，先居中再升上去', async (t) => {
+  const w = await later(t, { dice: false }), p = w.page; let tx = 0; const real = p.selectComponent; p.selectComponent = (s) => (s === '#lookTx' ? { run: (f) => { tx++; f() } } : real(s)); await ms(500); assert.ok(!p.data.chapterGate.under && !p.data.chapterGate.to)
+  p.continueChapterGate(); await w.until(() => w.enter.some((e) => e[0] === 'go'), '入场'); assert.equal(tx, 1); assert.ok(w.enter.some((e) => e[0] === 'hold' && e[1] !== 0 && !e[2]))
+})
+test('停在第一章的封面就退出，再进：先后不提前走到正文，章名照样接过来', async (t) => {
+  const go = async (w) => { w.page._look = { style: 'STARDUST', palette: 'DEFAULT' }; w.page.setData({ reducedMotion: false, lookOn: true }) }
+  const a = await door(); await go(a); fly(a); await roll(a); await points(a); await map(a); await a.until(() => a.page.data.chapterGate.show && a.page._chEnterPending, '封面'); const store = a.kept(); a.close()
+  const b = await door({ user: a.user, store }); t.after(() => b.close()); await go(b); fly(b); await map(b); await b.until(() => b.page.data.chapterGate.show, '封面'); await ms(300)
+  assert.equal(b.page.data.order, 'gate', '封面还盖着，先后已经走到正文'); assert.equal(b.page._chEnterPending, true); b.page.loadData(); await ms(400); assert.equal(b.page.data.chapterGate.first, true, '重读一次，封面换成要点「开始阅读」的那种')
+  b.page.continueChapterGate(); assert.equal(b.page.data.chEnter, 'hold'); assert.equal(b.page.data.chLead, true); assert.equal(b.page.data.routeFly.show, false, '地图还盖在正文上')
+})
+test('重进没有封面：等正文滚到位再露，不先居中；一直量不到也照样露', async (t) => {
+  for (const mute of [false, true]) {
+    const w = await later(t), p = w.page; p.setData({ chapterGate: { show: false }, order: 'gate', chEnter: '' }); p._chEnterPending = false; w.enter.length = 0
+    let top = 700; const q0 = p.createSelectorQuery; p.createSelectorQuery = () => { const q = { select: () => q, boundingClientRect: (f) => { q.f = f; return q }, exec: () => { if (!mute) setTimeout(() => { top = Math.max(140, top - 200); q.f({ left: 30, top, width: 330, height: 31 }) }, 20) } }; return q }
+    p._runChapterEntrance(); assert.equal(p.data.chWait, true); await w.until(() => p.data.order === 'read', '露出来'); if (!mute) assert.equal(top, 140, '还在滚就露了'); assert.equal(p.data.chWait, false); p.createSelectorQuery = q0
+    await w.until(() => w.enter.some((e) => e[0] === 'go'), '后面的淡入'); assert.deepEqual(w.enter.filter((e) => e[0] && e[1] !== 0), [])
+  }
+})
+test('后面的章的封面：不自己走，点了章名照样走过去；没等到位置就淡出，淡以前先让底下的章名露出来', async (t) => {
+  const g = await door2(t, { first: false, lead: true, near: true }), n = await door2(t, { first: false, lead: true }); for (const x of [g, n]) x.c.on.bare = () => x.log.push(['bare', x.at()])
+  await ms(5200); assert.ok(!g.get('leave') && !n.get('leave'), '自己走了'); g.c.onTap(); n.c.onTap(); await ms(2200)
+  assert.equal(g.all('line').length, 2); assert.ok(!g.get('bare')); assert.ok(g.get('done')); assert.equal(n.all('line').length, 0); assert.ok(n.get('bare')[1] <= n.get('out')[1], '封面先淡了，底下还是空的'); assert.ok(n.get('done'))
+  const css = src('pages/play/index.wxss'); assert.match(css, /\.chfull\.is-under \.chfull__stage, \.chfull\.is-under \.chfull__scroll \{ visibility: visible; \}/); assert.match(css, /\.ch-lead\.is-under:not\(\.is-bare\) \.chh, /)
 })

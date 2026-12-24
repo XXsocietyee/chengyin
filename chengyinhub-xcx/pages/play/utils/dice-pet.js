@@ -16,9 +16,11 @@ const HIDE = 'opacity:0'
 const ROOM = 'position:relative;box-sizing:border-box;min-height:84px;padding-right:104px;display:flex;align-items:center;'   // 网页 hands.css:160
 const LEFT = 'transform:translateX(calc(-50vw + 88rpx - 50%));'   // 「边走边听」收成小圆后去左边 46 像素，不和它挤（网页 pet.css:60）
 
+const LOW = 'bottom:50rpx;'   // 离屏底 26 像素，不再加安全区：正文收边（playrun/story/page-edges.js PILL）、宠物的话让不让它，都按这个高度算
+
 /** pet(方法, 参数)；line(哪一类) 给一句写好的话 */
 function guide({ now, later, drop, pet, line }) {
-  let on = false, busy = 0, quiet = now(), moved = -1e9, skip = 0, beat = -1e9, asleep = false, pose = 'idle', leg = null, game = false, timer = 0, owed = false
+  let on = false, busy = 0, quiet = now(), moved = -1e9, skip = 0, beat = -1e9, asleep = false, pose = 'idle', leg = null, game = false, timer = 0, owed = false, due = 0
   const said = {}
   const plan = (ms) => { drop(timer); timer = later(settle, Math.max(20, ms)) }
   const act = (name, ms, text, hold) => { busy = now() + ms; pose = 'idle'; pet('act', [name, ms]); if (text) pet('say', [text, { ms: hold || 2800 }]); plan(ms + 20) }
@@ -37,6 +39,7 @@ function guide({ now, later, drop, pet, line }) {
     const t = now()
     if (!on) return
     if (t < busy) { plan(busy - t); return }
+    if (owed && t < due) { plan(due - t); return }
     if (owed) { owed = false; act('cheer', 2800, line('ok')); return }
     if (remind()) return
     if (t - moved < STOP) { plan(moved + STOP - t); return }
@@ -66,7 +69,7 @@ function guide({ now, later, drop, pet, line }) {
     },
     leg(next) { leg = next; look() },
     /** 做完一站：0.35 秒后欢呼，页面自己滚的 0.9 秒不算 */
-    done() { skip = now() + 900; quiet = now(); asleep = false; owed = true; if (on) plan(Math.max(350, busy - now())) },
+    done() { skip = now() + 900; quiet = now(); asleep = false; owed = true; due = now() + 350; if (on) plan(Math.max(350, busy - now())) },
     skip(ms) { skip = now() + ms },
     game(v) { if (game !== v) { game = v; look() } },
   }
@@ -91,7 +94,8 @@ function faceStyle(pet, url, look) {
 
 /** page 故事页；put 写 dice.*；soon 给分包入口带出来的 petKit（句子、东西的名字、地的颜色、图的网址） */
 function create(page, put, soon) {
-  let K, lines, last, run, key, closing, tucked, dead, scene = '', first = true, turn = 0
+  let cheered = 0   // 刚从题里回来，已经替这一站高兴过了
+  let K, lines, last, run, key, closing, tucked, dead, scene = '', first = true, turn = 0, want = false   // want：点了头像，总控这会儿还不能开（成品图在往回飞），记着
   const m0 = {}   // 每一站头一次量到有多远，当这一段的全长
   const seen = {}   // 每一站最后一次量到的：定位丢了接着用，不忽然变成到了
   const got = {}   // 这一趟捡到过哪几站的零件。和网页一样只记在手机里，关掉就忘
@@ -128,6 +132,8 @@ function create(page, put, soon) {
     if (K && K.art.PROP_BASE) put(l && l.thing && at ? { at: at.id, obj: propPic(K.art.PROP_BASE, l.thing), what: K.things.ON[l.thing], room: ROOM } : { at: 0 })
   }
 
+  /** 它头上那张纸：这一趟送的是什么 */
+  const paper = () => { const l = run && run.leg; pet('carry', [K && K.paper && l && l.paper ? K.paper(l.paper) : '']) }
   /** 先透明，下一拍再按给的样子淡进来 */
   function fadeIn(s) { put({ fade: calm() || HIDE }); if (!still()) later(() => put({ fade: 'transition:opacity ' + s + 's' }), 40) }
   /** 宠物模式自己的那一排（玩着的时候的 ✕、一句提示）让到页面顶栏下面，不叠在一起 */
@@ -151,7 +157,7 @@ function create(page, put, soon) {
       later(() => arrive(mine, tries + 1), tries > 20 ? 1000 : 200)
       return
     }
-    const walk = first && !tucked
+    paper(); const walk = first && !tucked
     first = false
     g.show(walk)
     if (walk) put({ fade: calm() })
@@ -159,11 +165,11 @@ function create(page, put, soon) {
   /** 收起来没有：它自己不说，趁它还在的时候记下，下次挂上时给回去 */
   function keep() { if (last) setPage({ petAt: { tucked: tucked = !!last.data.tucked } }) }
   function view(v) {
-    const was = scene
-    if (v.scene === was) return
+    const was = scene, to = v.scene === 'quiz' && v.step === 'leave' ? 'story' : v.scene   // 成品图还在往回飞，它已经在角落里了
+    if (to === was) return
     turn += 1
     if (was === 'story') { g.hide(); keep() }
-    scene = v.scene
+    scene = to
     if (was === 'story' && /duel|pet|quiz/.test(scene)) ghost()
     dress()
     if (scene === 'pet') {
@@ -174,13 +180,25 @@ function create(page, put, soon) {
       put({ bar: '', backFx: '', got: null })
       g.skip(1200); later(() => put({ soft: '' }), 400)
     }
-    if (scene === 'story') { if (first) put({ fade: calm() || HIDE }); else if (was !== 'ball') fadeIn(0.3); arrive(turn, 0) } else if (scene !== 'pet') put({ fade: calm() })
+    if (scene === 'story') { if (first) put({ fade: calm() || HIDE }); else if (was !== 'ball' && v.scene !== 'quiz') fadeIn(0.3); arrive(turn, 0) } else if (scene !== 'pet') put({ fade: calm() })
     pill()
   }
 
-  const open = () => { if (scene === 'story') page._diceStage.tell('pet-open') }
+  const keepTap = (on) => { if (want !== on) { want = on; put({ held: on }) } }
+  /** 点头像。总控没马上开的只记一次，它能开了自己进；中途按了返回、去做别的就作废 */
+  function open() {
+    if (scene === 'story') { page._diceStage.tell('pet-open'); keepTap(scene === 'story') }
+  }
+  /** 总控说到哪一场了：等着的那一下这时候再试一次，还不行就算了 */
+  function told(v) {
+    view(v)
+    if (!want) return
+    if (scene !== 'story') keepTap(false)
+    else if (v.scene === 'story') later(() => { if (want && scene === 'story') { page._diceStage.tell('pet-open'); keepTap(false) } }, 0)
+  }
   /** 回故事：先一起淡，再让它自己收 */
   function close() {
+    keepTap(false)
     const c = part('#run-pet-mode')
     if (closing) return true
     if (scene !== 'pet') return false
@@ -191,26 +209,30 @@ function create(page, put, soon) {
     later(() => { closing = false; if (scene === 'pet') c.back() }, 450)
     return true
   }
+  /** 「获得」和背包的排同一队：宠物模式盖着时挂在它上面这一份，走完清掉（罗盘卡看见它还在就不出来） */
+  page._gainOver = (card) => { if (card ? scene !== 'pet' : !page.data.dice.got) return false; put({ got: card }); return true }
   function take({ stop, part: id }) {
     got[run.sessionId + '-' + stop] = 1
     const n = K && K.things.PN[id]
-    if (n) put({ got: { t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0], k: Date.now() } })   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
+    if (n) page._showGains([{ t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0] }])   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
     locate()
   }
-  /** 「边走边听」：看故事时收成小圆就去左边，别的场面不出来（网页 run.css:29） */
+  /** 「边走边听」：看故事时收成小圆就去左边，别的场面不出来；做题时页面自己把它淡掉（网页 run.css:29） */
   function pill() {
-    const w = page.data.walkPill, ms = !/^(story|read)$/.test(scene) ? 'visibility:hidden;' : w.min || w.held ? LEFT : ''
+    const w = page.data.walkPill, ms = !/^(story|read|quiz)$/.test(scene) ? 'visibility:hidden;' : LOW + (w.min || w.held ? LEFT : '')
     if (w.on && (w.ms || '') !== ms) page.setData({ 'walkPill.ms': ms })
   }
   return {
-    view, locate, open, close, pill, back: close, bag: () => page.openThemeBackpack(),
+    view: told, locate, open, close, pill, back: close, bag: () => page.openThemeBackpack(),
     run(next) {
       const k = next && next.road ? next.road.now + ',' + next.road.over : key, moved = key && k !== key
       run = next; key = k
-      dress(); locate()
+      dress(); locate(); paper()
       if (scene === 'story') keep()
-      if (moved) g.done()
+      if (moved && Date.now() - cheered > 5000) g.done()
     },
+    /** 成品图起飞，不等服务器那份回来（网页 JN.done 里就叫了） */
+    landed() { cheered = Date.now(); g.done() },
     page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet-done') setPage({ petMode: { ...d().page.petMode, snack: p.snack } }) },
     scroll() { g.game(!!(page.data.advancedPlay.inline && page.data.playKit.kit)); g.scroll(); pill() },
     touchstart() { g.touch() },

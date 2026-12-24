@@ -728,6 +728,7 @@ Page({
       require.async('../../subpackageMember/utils/pay-fail-text.js').catch(() => {});
       require.async('../topic/utils/code-text.js').catch(() => {});   // 主题详情分包(原来只在 Wi-Fi 预下载,流量下点进主题要等「正在加载」)
       require.async('../play/utils/reading-motion.js').catch(() => {});
+      require.async('../topic/utils/dice-ahead.js').then((m) => { if (!this._unloaded) m.ticketAhead(app); }).catch(() => {});   // 有还没开局的掷骰票,先把进场要的取下来
     }, 2500);
     this._startHomeCanvases();
   },

@@ -1,0 +1,71 @@
+// 下一站的卡：平时是左上角的罗盘，要走了自己长成一张卡，正文读到底飞下来落在最后一句后面。三个地方是同一个节点，不会同时两张。
+// 什么时候出、收、落由故事页说（pages/play/utils/dice-next.js），这里只画、只走动、只说点了哪个。
+const base = require('../../core/base-behavior.js');
+const { skinVars } = require('../../skins/index.js');
+const { palOf, lookOf } = require('../../core/look.js');
+const L = require('./look.js'), M = require('./move.js');
+
+const TIDY = 700;   // 弹簧停稳要多久
+Component({
+  behaviors: [base],
+  data: { m: null, vars: '', art: {}, dial: {}, go: null, z: null, roll: '' },
+  observers: { 'show, look, pal, reduced, data': function () { this._sync(); } },
+  lifetimes: {
+    ready() {
+      this._up = true;
+      if (this.renderer === 'skyline' && typeof wx !== 'undefined' && wx.worklet && this.applyAnimatedStyle) this._sky = M.sky(this);
+      this._sync();
+    },
+    detached() { this._up = false; clearTimeout(this._t); this._host = null; },
+  },
+  methods: {
+    /** 页面接线：host 页面，top 滚动位置的共享变量（只有 Skyline 有） */
+    link(o) { this._host = o.host; this._top = o.top; if (this._sky && o.top && this.data.m) this._sky.follow(o.top); },
+    _sync() {
+      if (!this._up) return;
+      const p = this.properties, d = p.show && p.data && p.data.name ? p.data : null;
+      if (!d) { if (this.data.m) this.setData({ m: null, go: null }); this._was = null; return; }
+      const look = lookOf(p.look), pal = palOf(p.pal), s = L.size(d.w, d.s === 'noloc'), key = [look, pal, s.w, s.h].join(), more = { m: Object.assign({}, d, s, { mins: d.min ? d.min + ' 分钟' : '' }) };
+      if (key !== this._key) {
+        this._key = key;
+        Object.assign(more, { vars: skinVars(look, pal) + ';' + L.vars(L.tint(look, pal)), dial: L.dial(look, pal), z: { w: s.w, h: s.h, ds: s.ds, pad: s.pad, rad: ['paper', 'cyber'].includes(look) ? 3 : L.RAD[look], two: d.s === 'noloc', thin: look === 'stardust' } });   // 撕边、切角画在图里，里面那层只要不露出方角
+      }
+      if (more.vars) L.art(look, pal, s.w, s.h).then((art) => { if (this._up && this._key === key) this.setData({ art }); });
+      const was = this._was, z = more.z || this.data.z, go = this._go(was, d, z); this._was = { mode: d.mode, id: d.id, x: d.x, y: d.y, needle: d.needle, key: this._key, seat: d.seat };
+      if (go && !this._sky) more.go = go;
+      if (!this._sky && go && go.roll !== undefined) this._rollWeb(go);
+      this.setData(more, () => {
+        if (!this._sky || !this._up) return;
+        this._sky.bind(); if (this._top) this._sky.follow(this._top);
+        if (go) this._sky.go(go);
+      });
+    },
+    /** 这一次要怎么走。没变就是 null，直接到位的不带弹簧 */
+    _go(was, d, z) {
+      const to = M.goal({ mode: d.mode, x: d.x, y: d.y, w: z.w, h: z.h, seat: d.seat }), first = !was || was.id !== d.id && d.mode === 'dial' && was.mode === 'dial', still = this.properties.reduced;
+      const moved = !was || was.mode !== d.mode, same = was && !moved && was.x === d.x && was.y === d.y && was.needle === d.needle && was.key === this._key && was.id === d.id && JSON.stringify(was.seat) === JSON.stringify(d.seat);
+      if (same) return null;
+      const o = { n: this._n = (this._n || 0) + 1, sky: !!this._sky, z, to, turn: d.needle === null || d.needle === undefined ? null : d.needle, push: 0, P: null, swing: !still && !!was };
+      if (moved && was && !still) { o.P = d.mode === 'open' ? M.OPEN : d.mode === 'end' ? M.FLY : M.SHUT; o.push = d.mode === 'dial' ? -160 : 260; } else if (first && !still && was) o.swing = true;
+      if (d.mode === 'end') { o.roll = 1; o.s0 = d.seat.s; } else if (was && was.mode === 'end') { o.roll = 0; o.shift = was.seat.s - (d.top || 0); }
+      if (moved && was) { clearTimeout(this._t); this._t = setTimeout(() => { if (this._up) this.fireAct('next-set', { mode: d.mode }); }, still ? 0 : TIDY); }
+      return o;
+    },
+    /** 普通页面：落进正文以后交给系统的滚动时间线，滚动不经过这里 */
+    _rollWeb(o) {
+      const h = this._host, sel = '#' + this.id + ' >>> .nc-roll', d = this.properties.data;
+      if (!h || !this.id || !h.animate) return;
+      if (h.clearAnimation) h.clearAnimation(sel);
+      if (!o.roll) return;
+      const end = Math.max(o.s0 + 1, d.seat.max || 0);
+      h.animate(sel, [{ translateY: o.s0, ease: 'linear' }, { translateY: o.s0 - end, ease: 'linear' }], 1000, { scrollSource: '.chfull__scroll', orientation: 'vertical', timeRange: 1000, startScrollOffset: 0, endScrollOffset: end });
+    },
+    _say(type) { const m = this.data.m; if (!m || m.off) return; this.fireFeel('press'); this.fireAct(type, { id: m.id }); },
+    touch() { this.fireAct('next-touch', {}); },
+    noop() {},
+    face() { this._say(this.data.m && this.data.m.mode !== 'dial' && this.data.m.s === 'near' ? 'next-here' : 'next-dial'); },
+    card() { const m = this.data.m; if (m && m.mode !== 'dial' && m.s === 'near') this._say('next-here'); },
+    go() { const m = this.data.m; if (m && m.mode !== 'dial') this._say('next-go'); },
+    here() { const m = this.data.m; if (m && m.mode !== 'dial') this._say('next-here'); },
+  },
+});

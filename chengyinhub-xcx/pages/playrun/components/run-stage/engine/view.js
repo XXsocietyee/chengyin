@@ -9,6 +9,7 @@ const FIRST = 'first';
 const VISIT = ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'map', 'passport'];
 // 恢复球在不在：自己一场，或者盖在还没做完的题上
 const onBall = (s) => s.scene === 'ball' || (s.scene === 'quiz' && s.step === 'ball');
+const HOLD = 300; // 判错了等心，最多这么久，等不到题照演
 const STAR = 650; // 答对收好以后多久拼星，网页 feel.js:78
 const sent = (s) => s.remote && VISIT.includes(s.scene);
 // 每个子组件最多占几块画布；同屏加起来不超过两块。题开着时例外：碎心、拼星那两秒多一块；球盖在题上时多球和宠物两块（题要原样留着，不能拆）
@@ -82,7 +83,7 @@ function still(s) {
     return { ...over(d), num: String(d.total), ...(d.final ? { btn: '继续', do: 'next' } : { btn: '重掷', do: 'reroll', btn2: '认了', do2: 'accept' }) };
   }
   if (onBall(s) && b['run-ball'] && run.zero.length) return { rows: stat(run.stat).filter((r) => run.zero.includes(r.k)), btn: '恢复', do: 'heal' };
-  if (scene === 'ending' && b['story-ending']) return { text: run.ending.lines.join('\n'), btn: '收下护照', do: 'memento' };
+  if (scene === 'ending' && b['story-ending']) return { text: run.ending.lines.join('\n'), btn: '收下纪念', do: 'memento' };
   if (scene === 'passport' && b['run-passport']) return { num: run.card ? run.card.serial : '', ...(s.book && !s.shown ? { btn: '回到票夹', do: 'wallet' } : { btn: '再走一条线', do: 'again' }), btn2: '这一趟的记录', do2: 'record' };
   return null;
 }
@@ -101,6 +102,7 @@ function timers(s) {
   if (f) add('feel', 5000, { id: f.id });
   // 题一直没说坏掉、没说收好：不让它卡着。比外壳自己的兜底（6 秒、14 秒）长一点
   s.feels.filter((x) => !x.on).forEach((x) => add('free', x.type === 'lose' ? 6500 : 15000, { id: x.id }));
+  if (s.hold) add('hold', HOLD, { id: s.hold.id });
   if (s.read === 'wait') add('star', s.reduced ? 0 : STAR);
   // 这两个跨画面，不跟着 visit 作废
   if (s.due && s.due.on) out.push({ key: `due:${s.due.id}`, ms: s.due.ms, do: 'due' });
@@ -136,6 +138,7 @@ function parts(s) {
   else if (scene === 'ball') { put('run-ball', bump); put('run-pet'); } else if (scene === 'quiz') {
     put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' || step === 'back' });
     if (step === 'ball') { put('run-ball', bump); put('run-pet'); }
+    if (step === 'leave' && !s.back && !playing(s) && run.stat && !quiet(run)) put('run-pet'); // 成品图往回飞，它同时回到角落里（网页 run.css:25）；掉心、拼星还在演就等演完，同屏不多开一块画布
   }
   else if (scene === 'pet') put('run-pet-mode');
   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed }, s.warm && step === 'last' ? { cv: 1 } : null); // 字停住了，写字那块已经拆了，只剩小骰子

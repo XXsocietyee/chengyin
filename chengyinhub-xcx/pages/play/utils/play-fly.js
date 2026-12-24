@@ -354,7 +354,7 @@ function methods() {
       const f = storyResume.read(this._runSessionScope()).firsts || [];
       return (this.data.nodes || []).filter((n) => !n.skipped && !/^SKIPPED$/i.test(n.completionMode) && (n.puzzleScore >= 100 || f.indexOf(String(n.nodeId)) >= 0)).length;
     },
-    _gateLook() { return this.data.carol ? { style: 'STARDUST', palette: 'XMAS', gate: 'STARDUST' } : this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy } : null; },
+    _gateLook() { return this.data.carol ? { style: 'STARDUST', palette: 'XMAS', gate: 'STARDUST' } : this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy, dice: !!this._look.dice } : null; },
     /** 玩家点了路线卡:收起骑行,再放章节门和居中升起。 */
     _revealChapterAfterLeg() {
       // 2026-12-10 业主:路线卡 → 章门也是一次换屏,走外观转场(盖住路段骑行 → 起章门 → 揭开)

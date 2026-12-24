@@ -8,6 +8,7 @@ const {fitScale, freeCanvas, loseContext, pace} = require('../../../core/canvas.
 function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, onLost}) {
   let tall = H;   // 画布盖住屏幕最下面多高的一段
   const view = createView(W, H), layers = [], owned = new Set(), progs = new Map(), shared = new Map();
+  let hid = false, inked = 0;   // 上面盖着：只走不画
   let gl = null, pad = null, raf = null, last = 0, t = 0, dead = false, lost = false, napping = false;
   try { gl = canvas && canvas.getContext('webgl', {alpha: true, antialias: true, depth: true, premultipliedAlpha: true}) || null; } catch (e) { gl = null; }
   const deriv = !!(gl && gl.getExtension('OES_standard_derivatives'));
@@ -100,6 +101,7 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     draw() {
       if (!gl || dead) return;
       if (gl.isContextLost()) { if (!lost) { lost = true; onLost && onLost(); } return; }
+      if (hid && inked >= 2) return; inked++;
       gl.viewport(0, 0, canvas.width, Math.round(canvas.height * view.H / tall)); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       layers.slice().forEach(l => l.draw && l.draw(gl, view));
     },
@@ -118,7 +120,9 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     },
     stop() { if (raf != null) clock.caf(raf); raf = null; S.rest(); },
     /* 自己跑循环的（run-duel）每画一格前叫一声 beat，停下来叫 rest：跟不上才知道降档 */
-    beat(n) { if (gl) speed.frame(n); }, rest() { speed.rest(); },
+    beat(n) { if (gl && !hid) speed.frame(n); }, rest() { speed.rest(); },
+    /* 整屏被别的画面盖着：头两格画一画，程序和贴图都到位，后面不画。盖着的时候快慢不算自己的，不降档 */
+    veil(on) { on = !!on; if (on === hid) return; hid = on; speed.rest(); if (!on) S.draw(); }, get hid() { return hid; }, /* 盖着也要画下一格：量骰子亮暗要用 */ ink() { inked = 1; },
     /* 切到后台：画布先还掉（整屏的要几十 MB），东西都留着；回来补满，当场重画一格 */
     nap(on) { if (dead || !canvas || !!on === napping) return; napping = !!on; if (on) freeCanvas(canvas); else { S.crop(tall); S.draw(); } },
     /* keep：同一块画布马上再开一个场景（换主题），画笔留着 */

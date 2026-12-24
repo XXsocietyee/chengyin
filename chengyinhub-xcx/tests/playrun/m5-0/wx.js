@@ -75,7 +75,7 @@ function expand(ast, s, key) {
   ast.forEach((n, i) => {
     const k = key + '/' + i; if (n.text != null) { out.push({ key: k, text: String(val(n.text, s)) }); return; }
     const a = n.at; if ('wx:if' in a) { hit = !!val(a['wx:if'], s); if (!hit) return; } else if ('wx:elif' in a) { if (hit) return; hit = !!val(a['wx:elif'], s); if (!hit) return; } else if ('wx:else' in a) { if (hit) return; hit = true; }
-    const one = (sc, kk) => { const at = {}; Object.keys(a).forEach((x) => { if (!/^wx:/.test(x)) at[x] = /^(bind|catch)/.test(x) ? a[x] : val(a[x], sc); }); out.push({ key: kk, tag: n.tag, at, kids: expand(n.kids, sc, kk) }); };
+    const one = (sc, kk) => { const at = {}; Object.keys(a).forEach((x) => { if (!/^wx:/.test(x)) at[x] = /^(bind|catch|change:)/.test(x) ? a[x] : val(a[x], sc); }); out.push({ key: kk, tag: n.tag, at, kids: expand(n.kids, sc, kk) }); };
     if ('wx:for' in a) { const l0 = val(a['wx:for'], s) || [], L = typeof l0 === 'number' ? Array.from({ length: l0 }, (_, x) => x) : l0; L.forEach((item, index) => one(Object.assign(Object.create(s), { [a['wx:for-item'] || 'item']: item, [a['wx:for-index'] || 'index']: index }), k + '#' + index)); } else one(s, k);
   });
   return out;
@@ -95,12 +95,17 @@ function world(o) {
     if (!i._live || !i._ast) return; const tree = (i._tree = expand(i._ast, i._ast.mods ? { ...i._ast.mods, ...i.data } : i.data, '')), seen = new Set(); walk(i, tree, i._root, seen);
     byKey(i).forEach((e, k) => { if (!seen.has(k)) { const c = i._kids.get(k); if (c) { i._kids.delete(k); c.detach(); } if (e && e.remove) e.remove(); i._els.delete(k); } });
   }
+  // 渲染层的脚本：<wxs> 里的函数收事件、盯属性，自己改样式
+  const wxsOf = (i, s) => { const m = /^\{\{(\w+)\.(\w+)\}\}$/.exec(s), o = m && i._wxs && i._wxs[m[1]]; return o ? o[m[2]] : null; };
+  const owner = (i) => (i._own = i._own || { st: {}, getState() { return this.st; }, callMethod: (n, a) => i[n](a), selectComponent(sel) { for (const e of byKey(i).values()) if (e && e.classList && e.classList.contains(sel.slice(1))) return { setStyle: (o) => { Object.assign(e.style, o); } }; return i._root ? null : { setStyle: (o) => { i._styled = [sel, o]; } }; } });
   function walk(i, list, parent, seen, from) {
     let prev = from || null;
     list.forEach((n) => {
+      if (n.tag === 'wxs') return;
       seen.add(n.key); const els = byKey(i); let e = els.get(n.key), on = {}, data = {};
       if (n.text != null) { if (parent) { if (!e) { e = document.createTextNode(''); } if (e.data !== n.text) e.data = n.text; place(parent, e, prev); prev = e; } els.set(n.key, e || true); return; }
       Object.keys(n.at).forEach((k) => { const m = /^(bind|catch):?(.+)$/.exec(k); if (m) on[m[2]] = { fn: n.at[k], stop: m[1] === 'catch' }; if (/^data-/.test(k)) data[k.slice(5)] = n.at[k]; }); n.on = on; n.data = data;
+      Object.keys(n.at).forEach((k) => { if (!/^change:/.test(k)) return; const key = n.key + k, was = (i._was = i._was || {})[key], now = n.at[k.slice(7)]; if (was === now) return; i._was[key] = now; const f = wxsOf(i, n.at[k]); if (f) f(now, was, owner(i)); });
       if (n.tag === 'block') { els.set(n.key, true); prev = walk(i, n.kids, parent, seen, prev); return; }
       const using = (i._using || {})[n.tag];
       if (parent) { if (!e) { e = document.createElement(n.tag === 'canvas' ? 'canvas' : n.tag === 'image' ? 'img' : using ? 'mp-host' : n.tag === 'scroll-view' ? 'mp-scroll' : 'mp-view'); bind(i, e); if (i._dir) e.setAttribute('data-s', i._dir); } e._n = n; const cls = String(n.at.class || ''), st = String(n.at.style || ''); if (e.className !== cls) e.className = cls; if (e._st !== st) { e._st = st; e.style.cssText = st; } if (n.tag === 'image' && e.getAttribute('src') !== n.at.src) e.setAttribute('src', n.at.src); ['aria-label', 'aria-role', 'aria-live'].forEach((k) => { if (n.at[k] != null) e.setAttribute(k === 'aria-role' ? 'role' : k, n.at[k]); }); place(parent, e, prev); prev = e; }
@@ -117,8 +122,8 @@ function world(o) {
   }
   const place = (p, e, prev) => { const at = prev ? prev.nextSibling : p.firstChild; if (at !== e) p.insertBefore(e, at); };
   function bind(i, e) { ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((t) => e.addEventListener(t, (ev) => fire(i, e._n, t, ev), { passive: true })); e.addEventListener('click', (ev) => fire(i, e._n, 'tap', ev)); }
-  function fire(i, n, t, ev) { const h = n && n.on && n.on[t]; if (!h) return false; i[h.fn]({ type: t, timeStamp: ev ? ev.timeStamp : undefined, detail: {}, touches: ev && ev.touches ? Array.from(ev.touches) : [{}], changedTouches: ev && ev.changedTouches ? Array.from(ev.changedTouches) : [{}], currentTarget: { dataset: n.data } }); if (h.stop && ev && ev.stopPropagation) ev.stopPropagation(); return true; }
-  function make(file, host, root) { const i = new Inst(file.def, env, host); i._ast = file.wxml; i._using = file.using; i._dir = file.dir; i._root = root; env.insts.push(i); return i; }
+  function fire(i, n, t, ev) { const h = n && n.on && n.on[t]; if (!h) return false; const w = wxsOf(i, h.fn); (w ? (e) => w(e, owner(i)) : i[h.fn])({ type: t, timeStamp: ev ? ev.timeStamp : undefined, detail: {}, touches: ev && ev.touches ? Array.from(ev.touches) : [{}], changedTouches: ev && ev.changedTouches ? Array.from(ev.changedTouches) : [{}], currentTarget: { dataset: n.data } }); if (h.stop && ev && ev.stopPropagation) ev.stopPropagation(); return true; }
+  function make(file, host, root) { const i = new Inst(file.def, env, host); i._ast = file.wxml; i._using = file.using; i._wxs = file.wxs; i._dir = file.dir; i._root = root; env.insts.push(i); return i; }
   /** 打开一个组件；on 是事件表 */
   env.mount = (path, props, on, root) => { const i = make(o.load(path), { cls: '', id: '', data: {}, on: on || {} }, root || null); i.attach(props); env.dirty(i); return i; };
   /** 找节点：按 class 或文字；点它，连同往上冒泡 */
@@ -127,7 +132,11 @@ function world(o) {
   env.tap = (i, test) => { const h = env.find(i, typeof test === 'string' ? (n) => (' ' + (n.at.class || '') + ' ').includes(' ' + test + ' ') : test)[0]; if (!h) return false; const path = [h.n].concat(h.up); path.slice().forEach((n) => fire(i, n, 'touchstart')); for (const n of path) if (fire(i, n, 'tap')) return true; return false; };
   return env;
 }
+/** <wxs> 的源码 → 导出的那几个函数 */
+const wxs = (src) => { const m = { exports: {} }; new Function('module', 'getDate', 'getRegExp', src)(m, (x) => (x == null ? new Date() : new Date(x)), (a, b) => new RegExp(a, b)); return m.exports; };
+/** 一份 wxml 引了哪些外面的 wxs：{ 模块名: 导出的函数 }，收事件、盯属性用 */
+const scripts = (ast, read) => Object.fromEntries(ast.filter((n) => n.tag === 'wxs' && n.at.src).map((n) => [n.at.module, wxs(read(n.at.src))]));
 /** 收住 Component()/Behavior() 的定义 */
 function capture(g) { let last = null; g.Behavior = (d) => d; g.Component = (d) => { last = d; }; return () => { const d = last; last = null; return d; }; }
 
-module.exports = { world, flat, parse, capture, Inst };
+module.exports = { world, wxs, scripts, flat, parse, capture, Inst };

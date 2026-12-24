@@ -1,0 +1,25 @@
+cyber 一行：二维画布 15331 次（地 15325），读回 85 次 1.2 百万 点，上传 78 次 10.6 百万 点，最大一张 0.4 百万，编译 56 份
+cyber 像素多的
+  4.39 百万 ×32 texSubImage2D P.@台子<fill@enter/pet-cells.js<K.cells@enter/cyber-gl.js<back@enter/cyber.js
+  4.19 百万 ×16 texSubImage2D P.@台子<open@enter/cyber-gl.js<back@enter/cyber.js<start@enter/game.js
+  0.63 百万 ×2 getImageData P.@台子<px4@enter/cyber.js<cell@enter/cyber.js<draw@enter/cyber.js
+  0.63 百万 ×2 texImage2D P.@台子<K.put@enter/cyber-gl.js<draw@enter/cyber.js<step@enter/run.js
+  0.52 百万 ×1 getImageData P.@台子<px4@enter/cyber.js<back@enter/cyber.js<start@enter/game.js
+  0.52 百万 ×2 texImage2D P.@台子<K.put@enter/cyber-gl.js<K.tex@enter/cyber-gl.js<back@enter/cyber.js
+  0.41 百万 ×1 texImage2D P.@台子<texture@engine/scene.js<http@engine/glyph.js<share@engine/scene.js
+  0.41 百万 ×20 texSubImage2D P.@台子<sub@engine/scene.js<work@engine/glyph.js<http@engine/glyph.js
+次数多的
+  ×4158 drawImage P.@台子<smear@run-ground/pic.js<glass@run-ground/pic.js<http@run-ground/pic.js
+  ×2430 drawImage P.@台子<smear@run-ground/pic.js<mirror@run-ground/pic.js<paint@run-ground/scene.js
+  ×1386 fill P.@台子<http@run-ground/pic.js<匿名:<glass@run-ground/pic.js
+  ×1386 stroke P.@台子<http@run-ground/pic.js<匿名:<glass@run-ground/pic.js
+  ×1350 drawImage P.@台子<mirror@run-ground/pic.js<paint@run-ground/scene.js<_frame@run-ground/index.js
+  ×1078 fillText P.@台子<http@run-ground/pic.js<匿名:<glass@run-ground/pic.js
+  ×667 fillRect P.@台子<lamp@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×636 drawImage P.@台子<spot@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×284 drawImage P.@台子<http@run-ground/pic.js<匿名:<dice@run-ground/pic.js
+  ×180 drawImage P.@台子<spot@run-ground/pic.js<tread@run-ground/pic.js<paint@run-ground/scene.js
+  ×154 clearRect P.@台子<glass@run-ground/pic.js<http@run-ground/pic.js<匿名:
+  ×154 clearRect P.@台子<smear@run-ground/pic.js<glass@run-ground/pic.js<http@run-ground/pic.js
+  ×154 drawImage P.@台子<cut@run-ground/pic.js<smear@run-ground/pic.js<glass@run-ground/pic.js
+  ×137 createRadialGradient P.@台子<glass@run-ground/pic.js<http@run-ground/pic.js<匿名:

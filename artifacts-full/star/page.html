@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>星尘护照，每一面</title>
+<style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="c"></canvas>
+<script>
+// 小程序的 CommonJS 原样跑：只给 require，不给 wx
+const ROOT = '/chengyinhub-xcx/pages/playrun/', mods = {};
+function load(path) {
+  if (mods[path]) return mods[path].exports;
+  const x = new XMLHttpRequest(); x.open('GET', path, false); x.send(); if (x.status !== 200) throw new Error('没有 ' + path);
+  const m = mods[path] = { exports: {} }, dir = path.slice(0, path.lastIndexOf('/') + 1);
+  new Function('require', 'module', 'exports', x.responseText + '\n//# sourceURL=' + path)((p) => load(new URL(p, location.origin + dir).pathname), m, m.exports);
+  return m.exports;
+}
+const pics = new Map(), image = (u) => { if (!u) return null; if (!pics.has(u)) pics.set(u, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('图 ' + u)); i.src = u; })); return pics.get(u); };
+// 画布一共占多少、最多多少
+const live = new Set(), area = { now: 0, peak: 0 }, make = (w, h) => { if (w > 1365.5 || h > 1365.5) throw new Error('画布太大 ' + w + '×' + h); const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); live.add(c); area.now = [...live].reduce((s, q) => s + (q.width > 1 ? q.width * q.height * 4 : 0), 0); area.peak = Math.max(area.peak, area.now); return c; };
+const kept = () => [...live].filter((c) => c.width > 1 && c.height > 1).length;
+let t0 = 0, last = 0, gaps = [], name = '';
+const rest = () => new Promise((r) => { const ms = performance.now() - last; gaps.push([Math.round(ms), name]); setTimeout(() => { last = performance.now(); r(); }); });
+// 样例玩家用公共那一份；这里多三种：二十站、都是长名字又没有图、很长的线索
+const U = '/chengyinhub-xcx', mini = (n) => load(U + '/tests/playrun/passport-samples.js'), more = { 没那句: (S) => { const { run, play } = S.sample('全有'); return [{ ...run, echo: [] }, { ...play, ending: '' }]; }, 九站没图: (S) => { const { run, play } = S.sample('九站'); return [run, { topicName: play.topicName, bag: { clues: play.bag.clues }, nodes: play.nodes.map(({ name, latitude, longitude, done, doneAt }) => ({ name, latitude, longitude, done, doneAt })) }]; }, 二十站: (S, M) => { const { run, play } = S.sample('十二站'); return [run, { ...play, bag: null, nodes: Array.from({ length: 20 }, (_, i) => ({ ...play.nodes[i % 12], nodeId: i + 1, picUrl: '', doneAt: play.nodes[0].doneAt + i * 9e5 })) }]; }, 长名没图: (S) => { const { run, play } = S.sample('最长'); return [run, { topicName: play.topicName, nodes: play.nodes.slice(0, 7).map((n) => ({ name: n.name, done: true, doneAt: n.doneAt })) }]; } , 长线索: (S) => { const { run, play } = S.sample('全有'); return [run, { ...play, bag: { ...play.bag, clues: ['第一段说的是伞。\n第二段说的是那天的雨，从下午一直下到末班车开走，站台上的人都散了。\n第三段没有写完，只剩半句，墨水洇开了，看得出是一个地址，后面跟着三个数字和一个问号。最后一行是另一个人的字。'] } }]; } };
+async function sample(name) {
+  const S = mini(), M = load(ROOT + '../../subpackagePass/run-passport/lib/model.js'), url = (u) => (u[0] === '/' ? U + u : u), read = new Map();
+  const get = (draw) => { if (!more[name]) return S.open(name, draw); const trip = M.passport(...more[name](S, M)); return { trip, photos: trip.photos.slice(0, 2).map((p) => draw(p.url)).filter(Boolean), ...M.contents(trip, draw) }; };
+  const want = new Set(); get((u) => { want.add(u); return null; }); for (const u of [...want, ...S.PICS, S.SITE, S.CHAPTER, S.COVER]) read.set(u, await image(url(u))); return { ...get((u) => read.get(u) || null), cover: read.get(S.COVER) };
+}
+async function start({ sw, sh, dpr, name: who, still, bare }) {
+  const c = document.getElementById('c'); c.width = Math.round(sw * dpr); c.height = Math.round(sh * dpr); c.style.width = sw + 'px';
+  const gl = c.getContext('webgl', { alpha: false, antialias: true, depth: false, preserveDrawingBuffer: true }), laps = {}, { cover, ...given } = await sample(who);
+  const o = { ...given, gl, sw, sh, dpr, make, rest, still, ticket: { image: cover, title: given.trip.route, sub: '', tag: '已通关' }, lap: (n) => { name = n; const t = performance.now(); laps[n] = Math.round((laps[n] || 0) + t - (o.t || last)); o.t = t; } }; if (bare) { delete o.pages; delete o.line; }
+  const open = load(ROOT + '../../subpackagePass/run-passport/stardust.js').open; gaps = []; t0 = last = performance.now(); const book = await open(o), all = Math.round(performance.now() - t0);
+  Object.assign(window, { gl, book, laps, canvas: c, o }); return { all, rests: gaps.length, worst: gaps.slice().sort((a, b) => b[0] - a[0]).slice(0, 5), error: gl.getError(), sheets: book.sheets, things: book.things };
+}
+// 停在第 s 个跨页
+const spread = (s) => ({ low: s, leaves: s ? [{ i: s - 1, t: 172.4, k: 0, rest: true }] : [], cast: [0, 1, 0], shade: [0, 1, 0], a: 7 });
+async function ready(s) { const L = [s, s + 1, s - 1, s - 2].filter((i) => i >= 0 && i < book.sheets), out = []; book.held.forEach((i) => { if (!L.includes(i)) book.drop(i); }); for (const i of L) { gaps = []; const t = last = performance.now(); await book.load(i); gaps.push([Math.round(performance.now() - last), '']); out.push([i, Math.round(performance.now() - t), Math.max(...gaps.map((g) => g[0]))]); } return out; }
+</script>

@@ -5,7 +5,9 @@ module.exports = {
   haptic: require('./core/haptic.js'),
   diceVisit: require('./story/dice-visit.js'),
   createHost: require('./story/host.js').createHost,
+  asksOf: require('./story/place.js').asksOf,
   createLook: require('./story/look.js').createLook,
+  icons: require('./story/icons.js').icons,
   wallet: require('./story/wallet.js'),
   playOf: require('./story/passport-play.js').playOf,
   way: require('./story/way.js').methods,
@@ -21,5 +23,6 @@ module.exports = {
     things: require('./components/run-pet-mode/lines.js'),
     ink: require('./components/run-pet-mode/ink.js'),
     art: require('./skins/assets-manifest.js'),
+    paper: (id) => require('./components/run-pet-mode/art.js').src(null, 'c:' + id, 'pic'),
   },
 };

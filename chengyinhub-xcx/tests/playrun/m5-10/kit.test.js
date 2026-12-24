@@ -277,7 +277,9 @@ test('entry：分行、行号、句读不落行首、卷出去的不要', () => 
   const C = colors.colors('cyber', 'blue');
   const c = paper();
   const S = entry.chars(c, [{ text: '一二三四，五六', x: 0, y: 200, w: 41, z: 10, lh: 20 }, { text: '看不见', x: 0, y: 10, w: 90 }, { text: 'x', y: null }], C);
-  assert.deepEqual(S.map((q) => [q.c, q.ln]), [['一', 0], ['二', 0], ['三', 0], ['四', 0], ['，', 0], ['五', 1], ['六', 1]]);
+  // 放不下的句读带着前一个字下去，和正文里浏览器、微信断的一样
+  assert.deepEqual(S.map((q) => [q.c, q.ln]), [['一', 0], ['二', 0], ['三', 0], ['四', 1], ['，', 1], ['五', 1], ['六', 1]]);
+  assert.deepEqual(entry.chars(c, [{ text: '一二三四', x: 0, y: 200, w: 40, z: 10, lh: 20, ls: 1 }], C).map((q) => [q.x, q.ln]), [[0, 0], [11, 0], [22, 0], [0, 1]], '字距也算进去');
   // 字距和故事页一样算进去，不然越往后越靠左，从中间分开时分错边：纸本 18 号字第 10 个字差 3.2 像素
   const at = (look, more) => entry.chars(c, [Object.assign({ text: '字'.repeat(10), x: 30, y: 200, w: 334, z: 18 }, more)], colors.colors(look)).pop();
   const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`);

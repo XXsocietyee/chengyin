@@ -338,6 +338,23 @@
 .w-sk__card { width: 576rpx; height: 864rpx; border-radius: 54rpx; background: rgba(255, 255, 255, .07); } /* ds-ok: 与 .wc__face 同圆角 */
 .w-sk__go { position: absolute; left: 50%; bottom: 150rpx; width: 458rpx; height: 102rpx; margin-left: -229rpx; border-radius: 51rpx; background: rgba(255, 255, 255, .1); } /* ds-ok */
 
+/* 点了「开始游戏」还在等:票浮起来轻轻上下,影子拉开;备好了往下一沉落回原处,进场从这一格接 */
+.wl-lift { transition: transform .9s ease-in-out; }
+.wl-lift--rise { transform: translateY(-22rpx) scale(1.03); transition: transform .16s cubic-bezier(.2,.8,.3,1); }
+.wl-lift--dn { transform: translateY(-12rpx) scale(1.022); }
+.wl-lift--up { transform: translateY(-34rpx) scale(1.036); }
+.wl-lift--set { transform: translateY(0) scale(1); transition: transform .22s cubic-bezier(.4,0,.5,1.7); }
+.wl-shade { position: fixed; z-index: 0; border-radius: 54rpx; pointer-events: none; background: rgba(0,0,0,.62); box-shadow: 0 64rpx 90rpx 10rpx rgba(0,0,0,.62); animation: cy-fade-in .16s linear both; transition: transform .9s ease-in-out; } /* ds-ok: 与 .wc__face 同圆角同影色 */
+.wl-shade--dn { transform: translateY(-6rpx); }
+.wl-shade--up { transform: translateY(14rpx) scale(1.02); }
+.wl-shade--set { transform: scale(.94); transition: transform .22s ease-in; }
+.wl-start--wait { background: #2b2b2e; } /* ds-ok: 与 .wl-start--off 同一档灰 */
+.wl-start--wait .wl-start__lbl, .wl-start--wait .wl-start__shine { opacity: 0; }
+.wl-start__bar { position: absolute; left: 90rpx; right: 90rpx; top: 48rpx; height: 8rpx; border-radius: 4rpx; overflow: hidden; background: rgba(255,255,255,.2); } /* ds-ok */
+.wl-start__run { width: 100%; height: 100%; border-radius: 4rpx; background: #fff; transition: transform .5s ease-out; } /* ds-ok */
+.signup--reduced .wl-lift { transform: none; transition: none; }
+.signup--reduced .wl-shade { display: none; }
+
 /* 进场:画布平时移出屏(和 .gdeck 同一个办法);盖黑 0.4 秒 */
 .enter { position: fixed; left: -200vw; top: 0; width: 100vw; height: 100vh; z-index: 999; }
 .enter--on { left: 0; opacity: .01; } /* 先画满两格再露,刚挪过来那一格是黑的 */

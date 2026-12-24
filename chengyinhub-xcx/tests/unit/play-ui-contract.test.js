@@ -237,12 +237,12 @@ test('游玩工具抽屉:开关是真开关，用不了的行画成失效态，�
   // 而起始页本轮下线后 wxml 里 screen=='intro' 的渲染目标是 0 个,点下去是一块空屏
   // (截图验收抓到的;U3 抓不到,因为它有绑定)。动态效果开关本身留着,见上一条断言。
   assert.equal((wxml.match(/<text class="dt">设置<\/text>/g) || []).length, 0)
-  // 定位驱动的两行翻不动 → 失效态 + 点了要解释,而不是留一枚没反应的开关
+  // 定位驱动的两行:没开定位 → 失效态 + 点了先问;开着 → 点一下当场关(行为见 play-location-switches-r17g)
   for (const label of ['自动记录足迹', '到点提醒']) {
     const row = new RegExp('class="drow(?: dt-c\\d)? \\{\\{gpsOk \\? \'\' : \'is-off\'\\}\\}" bindtap="onLocationRowTap"[\\s\\S]{0,400}?' + label)
     assert.match(wxml, row)
   }
-  assert.match(js, /onLocationRowTap\(\) \{[\s\S]{0,200}?requestPlayLocation\(\); return; \}[\s\S]{0,120}?cyToast\(/)
+  assert.match(js, /onLocationRowTap\(e\) \{[\s\S]{0,200}?_locationSwitch\(row\.t === 'c7' \? 'remind' : 'trail'\)/)
   // 失效态整行压暗,并且这一行不画箭头(箭头 = 点了会去别处)
   assert.match(readXcx('style/proto-sheet.wxss'), /\.drow\.is-off/)
   assert.doesNotMatch(wxml, /bindtap="onLocationRowTap"[\s\S]{0,400}?class="darr"/)

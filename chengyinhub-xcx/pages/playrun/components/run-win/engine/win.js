@@ -40,18 +40,19 @@ function live(gl, K, d, make) {
 }
 /* 没有小轮廓的宠物：每个动作里头顶有多高，站着是 1 */
 const TALL = { sad: .85, sniff: .91, cheer: 1.3 };
-/* 程序和不变的网格。prepareWin 可以提前编好，免得分出高下那一刻卡一下；没有人用了就删掉 */
-function kit(gl, k, who) {
-  let q = KIT.get(gl); if (q && q.k === k && q.who === who) { q.use++; return q; } const P = {}, M = {}, fs = s => S.of(s, k), all = [];
-  const prog = (name, vs, f) => { P[name] = G.program(gl, vs, f); all.push(P[name]); }, quad = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
-  try {
-    prog('sky', S.FULL_VS, fs(S.SKY_FS)); prog('ground', S.GROUND_VS, fs(S.GROUND_FS)); prog('pet', S.FULL_VS, fs(S.PET_FS)); prog('step', S.STEP_VS, fs(S.STEP_FS)); prog('air', S.FULL_VS, fs(S.AIR_FS));
-    M.quad = G.mesh(gl, { p: [2, quad] }); all.push(M.quad); M.mask = outline(gl, who); all.push(M.mask);
-  } catch (e) { all.forEach(o => o.free()); throw e; }
-  q = { k, who, P, M, use: 1, drop() { if (--q.use > 0) return; all.forEach(o => o.free()); if (q.live) { q.live.m.free(); q.live.c.width = q.live.c.height = 1; q.live = null; } if (KIT.get(gl) === q) KIT.delete(gl); } }; KIT.set(gl, q); return q;
+/* 程序和不变的网格。prepareWin 可以提前编好，免得分出高下那一刻卡一下；没有人用了就删掉。
+   活拆成一件一件的：先把几份程序都交给驱动去编，再一份一份拿、做网格。step() 做一件；要用的那一刻没做完的当场做完 */
+function kit(gl, k, who, slow) {
+  let q = KIT.get(gl); if (q && q.k === k && q.who === who) { q.use++; if (!slow) q.all(); return q; } const P = {}, M = {}, fs = s => S.of(s, k), all = [], wait = [], quad = [-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1];
+  const list = [['sky', S.FULL_VS, S.SKY_FS], ['ground', S.GROUND_VS, S.GROUND_FS], ['pet', S.FULL_VS, S.PET_FS], ['step', S.STEP_VS, S.STEP_FS], ['air', S.FULL_VS, S.AIR_FS]];
+  const asks = list.map(([name, vs, f]) => () => { const get = G.ask(gl, vs, fs(f)); wait.push(get); jobs.push(() => { wait.splice(wait.indexOf(get), 1); P[name] = get(); all.push(P[name]); }); }), jobs = asks.concat([
+    () => { M.quad = G.mesh(gl, { p: [2, quad] }); all.push(M.quad); }, () => { M.mask = outline(gl, who); all.push(M.mask); }]);
+  const drop = () => { wait.splice(0).forEach(g => g.drop()); all.splice(0).forEach(o => o.free()); if (q.live) { q.live.m.free(); q.live.c.width = q.live.c.height = 1; q.live = null; } if (KIT.get(gl) === q) KIT.delete(gl); };
+  q = { k, who, P, M, use: 1, step() { const f = jobs.shift(); if (f) try { f(); } catch (e) { jobs.length = 0; drop(); throw e; } return jobs.length > 0; }, all() { while (q.step()); }, drop() { if (--q.use <= 0) drop(); } }; KIT.set(gl, q); if (!slow) q.all(); return q;
 }
 function skinOf(o) { return o.skin || lightOf(o.look, o.pal); }
-function prepareWin(o) { let q = kit(o.scene.gl, skinOf(o).k, o.who || 'peng'); return { free() { if (q) q.drop(); q = null; } }; }
+/* slow：先不做，叫一次 step() 做一件，还有就给真 */
+function prepareWin(o) { let q = kit(o.scene.gl, skinOf(o).k, o.who || 'peng', o.slow); return { step: () => !!q && q.step(), free() { if (q) q.drop(); q = null; } }; }
 
 /* 那条路：在屏幕上量，从你那颗的边到它那颗的边。两颗挨得近，光就往外绕一点，看得见走了多远。dots 沿着它匀着排，多一个点给最后那个定朝向 */
 function road(view, a, b, pet, need, ra, rb) {
