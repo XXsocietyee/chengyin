@@ -61,9 +61,17 @@ r5-win、r6-duel 留下的两份补丁文件都用不上了，删掉（宠物大
 - `dice-check --only open,points,duel,win`：过 40；没过 1（`playrun/` 整个 1826 KB，超过 1200，来之前就超；本组 `run-duel` 100.5、`run-win` 126.6）；缺文件 1；未验 2（1000 局只跑完 728 局；没给 `--shots`）。这是「读九次取中间」之前跑的，之后只重跑了 `run-duel`。
 - 没跑：`ci/xcx-check.sh`、其余单测。
 
+## 又合了一次 dice-integ（到 12412e042）
+冲突 6 个文件。镜头（`cam: { to }`）、按返回缩回正文、掷出 20 光晕画到骰子后面，用 dice-integ 的；磕地的圈（`lamp.fall`，`stage.js` 里只剩 `flow.bounce`）、宠物轮廓和大小、骰子多亮、磕地的圈被脚下那摊盖住，用这一支的。按返回时顺手补了一句：正演着输赢就返回，地面那块也跟着画，不然宠物身上的光停住。
+- 合完重跑，全过：`run-duel` 147、`run-win` 38、`run-open` 38、`run-points` 38、`run-ground` 5、`run-pet` 22、`run-die-film` 19、`tests/unit/playrun-*` 145。
+- `dice-check --only open,points,duel,win`：过 39，没过 2：总大小（2651 KB）；`run-duel/test/back-shots.js:29` 有地址，是 dice-integ 带来的。缺文件 1，未验 2。
+- 另外四只宠物看过末世开局的赢（灯灭、放开、低头）和输（低头、欢呼）：轮廓都贴着，没有亮边，没被切掉。没拍网页对照，网页只有阿蓬。
+- `shots/r8-win/` 是合之前拍的。08 掷出 20 的小程序那张，合完骰子压黑、光晕在后面，和图里不同，看 r11-zi 的图。
+- 拍整局的脚本现在会先被 `q-sorting`、`q-choice`、`q-shell`、`run-pet-mode` 里 Skyline 不认的样式拦下（6 处，`dice-integ` 带来的），我没动那几处。
+
 ## 没看、没验
 - 真机、开发者工具、Skyline、帧率、读屏。请先看两处：读一次画布像素的那两个地方（宠物轮廓、骰子亮度），和灯亮时宠物多叠一层掉不掉帧。
-- 放图骰子那条路只跑了测试，没拍图。减弱动态、浅色配色、满五颗幸运、另外四个宠物、320 和 430 宽：这一轮没看图。
+- 放图骰子那条路只跑了测试，没拍图。减弱动态、浅色配色、满五颗幸运、320 和 430 宽：这一轮没看图。
 
 ## 量法
 `run-duel/test/fly.js` 量骰子飞着时的地和圈；`run-win/test/frames.js` 逐点比输赢的颜色；`run-open/test/kit/film.js` 拍整局。拍图时一次最多走 600 毫秒，再多每格会变成 32 毫秒，读骰子亮度的时刻就不对了。
