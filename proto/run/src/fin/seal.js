@@ -201,8 +201,8 @@ const STAMP = (() => {
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, cv.width, cv.height); x.translate(cv.width / 2, cv.height / 2); x.fillStyle = x.strokeStyle = ink;
     if (o.ghost) { const n = 60, s = TAU * R / n; x.lineWidth = Math.max(1, R * .0125); x.lineCap = 'butt'; x.globalAlpha = .62; x.setLineDash([s * .6, s * .4]); x.beginPath(); x.arc(0, 0, R * .974, 0, TAU); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; return cv; }
     /* 版 */
-    const ring = (q, w) => { x.lineWidth = w * R; x.beginPath(); x.arc(0, 0, q * R, 0, TAU); x.stroke(); }; ring(.974, .052); ring(.878, .0155);
-    x.save(); x.rotate(a); const bw = .805 * R, bh = .188 * R, c = .046 * R; x.beginPath(); x.moveTo(-bw + c, -bh); x.arcTo(bw, -bh, bw, bh, c); x.arcTo(bw, bh, -bw, bh, c); x.arcTo(-bw, bh, -bw, -bh, c); x.arcTo(-bw, -bh, bw, -bh, c); x.closePath(); x.fill();
+    const ring = (q, w) => { x.lineWidth = w * R; x.beginPath(); x.arc(0, 0, q * R, 0, TAU); x.stroke(); }; ring(.974, .052); ring(.92, .0178);
+    x.save(); x.rotate(a); const bw = .85 * R, bh = .188 * R, c = .046 * R; x.beginPath(); x.moveTo(-bw + c, -bh); x.arcTo(bw, -bh, bw, bh, c); x.arcTo(bw, bh, -bw, bh, c); x.arcTo(-bw, bh, -bw, -bh, c); x.arcTo(-bw, -bh, bw, -bh, c); x.closePath(); x.fill();
     const d = String(o.date || '').split(/[.\-\/]/), p = d.length > 2 ? [[String(+d[1]), 1, NUM], ['月', .80, HEI], [String(+d[2]), 1, NUM], ['日', .80, HEI]] : [[String(o.date || ''), .85, HEI]];
     x.globalCompositeOperation = 'destination-out'; line(x, p, 0, 0, .365 * R, 1.42 * R, .05, .012); x.globalCompositeOperation = 'source-over';
     line(x, [[o.stop || '', 1, HEI]], 0, -.375 * R, .222 * R, 1.18 * R, .055, .02); line(x, [[o.route || '', 1, HEI]], 0, .325 * R, .160 * R, 1.24 * R, .045, .03); (o.mark === 'die' ? die : paw)(x, 0, .55 * R, .072 * R); x.restore();

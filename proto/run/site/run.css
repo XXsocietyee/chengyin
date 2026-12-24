@@ -437,9 +437,8 @@ body.tw{background:#101012}
 /* 护照。【pass】 */
 .bk-scr{background:#1433b8;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 .bk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
-.bk-h{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;color:#fff;text-align:center;font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;pointer-events:none}
-.bk-n{margin:0;font-weight:600;line-height:1.1;letter-spacing:-.02em;-webkit-text-stroke:.035em currentColor;white-space:nowrap}
-.bk-d{margin:0;font-size:17px;line-height:1.3;font-weight:600}
+.bk-n{position:absolute;left:0;right:0;margin:0;display:flex;justify-content:center;gap:.6em;color:#fff;font:600 21px/1.2 "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;white-space:nowrap;pointer-events:none}
+.bk-n b{font-weight:600}
 .lf{position:absolute;inset:0;z-index:95;overflow:hidden;touch-action:none;outline:0;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .lf-bg{position:absolute;inset:-4%;background:rgba(10,8,16,.9) center/100% 100%;opacity:0}.lf-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(62% 36% at 50% 42%,rgba(0,0,0,.18),rgba(0,0,0,.5) 100%)}
 .lf-gl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
