@@ -26,6 +26,7 @@ module.exports = [
   () => require('./dice-run.js'),
   () => require('./dice-cover.js'),
   () => require('./dice-plain.js'),
+  () => require('./tap.js'),
   () => require('./play-order.js'),
   () => require('./play-quiz.js'),
   () => require('../../../utils/analytics.js'),

@@ -6,9 +6,9 @@
 const fs = require('fs'), path = require('path'), assert = require('assert')
 const L = require('../../artifacts-enter/all/看/lib.js')
 const HAVE = require('./have.js')
-const [look, phone, out, how = 'ready', part = ''] = process.argv.slice(2), STEP = /^(first|last)$/.test(how) ? 100 : 50, [from, to] = part ? part.split('-').map(Number) : [0, 999]   // 软件显卡慢：可以写「第几格-第几格」分段各跑各的，段和段搭一格；段外照走、不画
+const [look, phone, out, how = 'ready', part = ''] = process.argv.slice(2), STEP = 50, [from, to] = part ? part.split('-').map(Number) : [0, 999]   // 软件显卡慢：可以写「第几格-第几格」分段各跑各的，段和段搭一格；段外照走、不画
 /** 一格：最亮的点、平均、明暗差多少。只看这三个数就分得出全黑、整片一个颜色 */
-const MEASURE = async (b64) => { const im = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b64)).blob()), c = new OffscreenCanvas(97, 211), x = c.getContext('2d'); x.drawImage(im, 0, 0, 97, 211); const d = x.getImageData(0, 0, 97, 211).data; let m = 0, s = 0, q = 0, n = d.length / 4; for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; m = Math.max(m, l); s += l; q += l * l } return [Math.round(m), +(s / n).toFixed(1), +Math.sqrt(Math.max(0, q / n - s * s / n / n)).toFixed(1)] }
+const MEASURE = async (b64) => { const im = await createImageBitmap(await (await fetch('data:image/jpeg;base64,' + b64)).blob()), c = new OffscreenCanvas(97, 211), x = c.getContext('2d'); x.drawImage(im, 0, 0, 97, 211); const d = x.getImageData(0, 0, 97, 211).data; let m = 0, s = 0, q = 0, n = d.length / 4; for (let i = 0; i < d.length; i += 4) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; m = Math.max(m, l); s += l; q += l * l } let k = 7; for (let i = 0; i < d.length; i += 4) k = (Math.imul(k, 31) + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; return [Math.round(m), +(s / n).toFixed(1), +Math.sqrt(Math.max(0, q / n - s * s / n / n)).toFixed(1), k] }
 ;(async () => {
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true })
   const T = await L.open({ look, noGl: /^nogl/.test(how) ? 1 : 0, slow: how === 'slow' ? 2000 : 0, late: { first: { pack: 5000, img: 5000 }, last: { pack: { subpackagePass: 1000, 'pages/playrun': 4000, 'pages/play': 14000, other: 1000 }, img: 1000 } }[how] || null, before: HAVE.patch(phone, how) }), rows = [], bad = []
@@ -16,12 +16,12 @@ const MEASURE = async (b64) => { const im = await createImageBitmap(await (await
   await T.go('/subpackageMember/signup/index')
   if (how === 'ready' || how === 'slow' || how === 'nogl2') { await T.until('p._enter && (p._enter.ready || p._enterBad)', '备好', 20000); await T.run(300) } else if (how === 'nogl') { await T.until('p._enterBad', '知道画不了', 20000); await T.run(300) } else await T.until(how === 'calm' ? "d.walletState === 'ready'" : 'd.glassOn', '票夹出来', 20000)
   if (how === 'calm') { await T.page('(p.setData({ reduced: true }), p._glassSync(), p._enterArm(), 1)'); await T.run(300) }
-  const why = await T.page('p._enterBad'), grab = async (tag) => { const b = await T.pg.screenshot({ type: 'jpeg', quality: 85 }), [max, avg, dev] = await eye.evaluate(MEASURE, b.toString('base64')); fs.writeFileSync(path.join(out, String(rows.length).padStart(3, '0') + '-' + tag + '.jpg'), b); rows.push({ ms: (rows.length - 1) * STEP, tag, max, avg, dev }) }
+  const why = await T.page('p._enterBad'), grab = async (tag) => { const b = await T.pg.screenshot({ type: 'jpeg', quality: 85 }), [max, avg, dev, sum] = await eye.evaluate(MEASURE, b.toString('base64')); fs.writeFileSync(path.join(out, String(rows.length).padStart(3, '0') + '-' + tag + '.jpg'), b); rows.push({ ms: (rows.length - 1) * STEP, tag, max, avg, dev, sum }) }
   await (from <= 0 ? grab('w-0') : rows.push({ ms: -STEP, tag: 'w-0', skip: 1 }))
   await T.page("(() => { const G = WebGLRenderingContext.prototype, f = G.clear, set = p.setData, log = (window.LIFT = []); let n = 0, on = false; G.clear = function (m) { if (on && this.canvas.closest && this.canvas.closest('.enter') && this.getParameter(this.FRAMEBUFFER_BINDING) === null) n += 1; return f.call(this, m) }; p.setData = function (o, c) { if (o.enterOn) { on = true; n = 0 } if (o.enterShow) { log.push(n); on = false } return set.call(this, o, c) }; return 1 })()")
   await T.start()
   let tail = 0, on = false
-  while (tail < 6 && rows.length < 320 && rows.length <= to) {
+  while (tail < 6 && rows.length < 460 && rows.length <= to) {
     await T.run(STEP)
     if (await T.pg.evaluate(() => { const l = window.LOADING; window.LOADING = !!document.getElementById('native-loading'); return l })) { if (!bad.length) bad.push('出了「加载中」和黑屏 ' + (rows.length - 1) * STEP) }
     const s = await T.page("[p.route.startsWith('sub') ? (d.enterOn ? 'wx' : d.enterDim ? 'wd' : 'w') : d.enterIn && d.enterIn.on ? (d.enterIn.pic ? 'pp' : 'px') : 'p', Math.round(p._enter && p._enter.t || 0), d.order, !!(d.dice && d.dice.ready)]")
@@ -39,6 +39,9 @@ const MEASURE = async (b64) => { const im = await createImageBitmap(await (await
   if (lift.some((n) => n < 2) || (rows.some((r) => r.tag.startsWith('wx')) && !lift.length)) bad.push('画布没画满两格就露出来了 ' + lift)
   rows.forEach((r, i) => { const p = rows[i - 1]; if (p && black(r) && black(p) && !(own(r) && own(p))) bad.push('连着两格全黑 ' + r.ms + ' ' + r.tag); if (p && !r.skip && !p.skip && r.dev < 0.8 && p.dev < 0.8 && !(own(r) && own(p))) bad.push('连着两格整片一个颜色 ' + r.ms + ' ' + r.tag) })
   rows.forEach((r) => { if (!r.skip && r.avg > 250 && r.dev < 0.8) bad.push('整屏白 ' + r.ms); if (black(r) && !own(r)) bad.push('整屏黑 ' + r.ms + ' ' + r.tag) })
+  // 点下 0.1 秒内就动；点了以后没有一秒完全不动
+  if (/^(first|last)$/.test(how) && from <= 0 && rows.slice(1, 4).every((r) => r.sum === rows[0].sum)) bad.push('点下去 100 毫秒还没动')
+  if (/^(first|last)$/.test(how)) for (let i = 1, n = 0; i < rows.length; i += 1) { const r = rows[i], p = rows[i - 1]; n = !r.skip && !p.skip && r.sum === p.sum && r.tag !== 'p-0' ? n + 1 : 0; if (n * STEP >= 1000) { bad.push('一秒没动 ' + r.ms + ' ' + r.tag); n = 0 } }
   const dark = rows.filter((r) => black(r) && own(r)); if (dark.length > (how === 'nogl2' ? 6 : 4)) bad.push('洞里黑太久 ' + dark.length * STEP)
   if (errors.length) bad.push('报错 ' + errors[0].slice(0, 300))
   const cut = rows.length > to   // 这一段截完就收，后面归别的段

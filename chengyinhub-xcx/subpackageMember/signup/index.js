@@ -69,7 +69,7 @@ Page({
     ticketList: [],
     imgOn: {}, imgBad: {}, currentSwiperTicket: 0, deckCmd: '', deckStrips: DECK_STRIPS, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // peek 卡带(位姿在 deck.wxs,不进 data)/ 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
     flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, // 2026-10-28 翻面入场码 + 开始游戏
-    glassWant: false, glassWait: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterShow: false, enterDim: false, enterPic: '', enterCut: false, // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
+    glassWant: false, glassWait: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, enterWant: false, enterOn: false, enterShow: false, enterDim: false, enterPic: '', enterCut: false, enterWait: '', enterBar: 0, enterBox: null, enterAgain: false, // 进场(只有开了掷骰的票):挂上画布 / 换上来演 / 盖黑淡入。玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
     walletState: 'loading', // loading | ready | error | login | empty —— 由两条支线的状态合成
     walletErrorMsg: '',
     focusState: '',
@@ -922,6 +922,8 @@ Page({
      代码在 subpackagePass/enter/wallet.js,停着时备好,点「开始游戏」才演。没备好就停在票夹这一格等;画不了、减弱动态:拿票夹这张图盖着换页。哪条路都不盖黑。 */
   _enterArm() {
     const t = (this.data.ticketList || [])[this.data.currentSwiperTicket];
+    if (this._enter && this._enter.check) this._enter.check();   // 等着的时候换了票:放下来
+    if (this.data.enterAgain && (!t || t.wKey !== this._enterKey)) this.setData({ enterAgain: false });
     if (!t || !t.wEnter || this.data.reduced || this._enterBad) { if (this._enter && !this._enter.busy) this._enter.off(); return; }
     if (this._enter) { this._enter.arm(); return; }
     if (this._enterAsk || typeof require.async !== 'function') return;
@@ -942,16 +944,44 @@ Page({
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
     if (this.data.flipped) { this.setData({ flipped: false }); this._glassFlip(); }
-    const plain = () => { this._enterGoing = false; if (!this._unloaded && !this._hidden) this._openTicket(item, kind); };   // 分包没下来、图也画不出:照平常开页,票夹留在底下
-    const go = () => { this._enterGoing = false; if (!this._unloaded && !this._hidden) this._enter.go(target.url, plain); };
+    this._enterKey = item.wKey;
+    const plain = () => { this._enterGoing = false; if (!this._unloaded && !this._hidden) this._openTicket(item, kind); };   // 图也画不出:照平常开页,票夹留在底下
+    const go = () => {
+      this._enterGoing = false;
+      const t = (this.data.ticketList || [])[this.data.currentSwiperTicket];
+      if (this._unloaded || this._hidden || !t || t.wKey !== item.wKey) { this._enterDrop(); return; }
+      this._enter.go(target.url, plain);
+    };
     if (this._enter) { go(); return; }
     if (typeof require.async !== 'function') { plain(); return; }
     this._enterGoing = true;
-    this.setData({ startLit: false });   // 进场的分包还在路上:停在票夹,按钮上的光马上扫一下,看得出按到了
-    setTimeout(() => { if (!this._unloaded) this.setData({ startLit: true }); }, 50);
-    this._enterLoad().then(go, plain);
+    this._enterLift();   // 进场的分包还在路上:票先浮起来等
+    const late = setTimeout(() => { if (this._enterGoing) { this._enterGoing = false; this._enterDrop(true); } }, 20000);
+    this._enterLoad().then(() => { clearTimeout(late); if (this._enterGoing) go(); }, () => { clearTimeout(late); if (this._enterGoing) { this._enterGoing = false; this._enterDrop(true); } });
+  },
+  /* 点了、还在等:票浮起来轻轻上下(rise 一下子起来,然后 dn / up 来回),按钮换成一根走着的条。不等的时候这几样都不在页面上 */
+  _enterLift() {
+    if (this.data.enterWait && this.data.enterWait !== 'set') return;
+    clearTimeout(this._liftTimer);
+    const c = this._glass && !this._glass.dead && this.data.glassOn && this._glass.card, d = this.data;
+    this.setData({ enterWait: 'rise', enterBar: 4, enterAgain: false, enterBox: c ? { x: c.x, y: c.y + d.glassBandTop, w: c.w, h: c.h } : null });
+    const sway = (to) => { this._liftTimer = setTimeout(() => { if (this._unloaded || !this.data.enterWait) return; this.setData({ enterWait: to }); sway(to === 'dn' ? 'up' : 'dn'); }, to === 'dn' && this.data.enterWait === 'rise' ? 160 : 900); };
+    sway('dn');
+  },
+  /* 条走到百分之几:只往前 */
+  _enterBar(n) { if (this.data.enterWait && n > this.data.enterBar) this.setData({ enterBar: n }); },
+  /* 往下一沉,落回原处。again:没等到,按钮写「再试一次」。落稳了才 then */
+  _enterDrop(again) {
+    clearTimeout(this._liftTimer);
+    if (this._unloaded) return Promise.resolve();
+    if (!this.data.enterWait) { if (again) this.setData({ enterAgain: true }); return Promise.resolve(); }
+    this.setData({ enterWait: 'set', enterAgain: !!again });
+    return new Promise(f => { this._liftTimer = setTimeout(() => { if (!this._unloaded) this.setData({ enterWait: '', enterBar: 0, enterBox: null }); f(); }, 240); });
   },
   _enterStop() {
+    if (this._liftTimer) clearTimeout(this._liftTimer);
+    this._enterGoing = false;
+    if (this.data.enterWait && !this._unloaded) this.setData({ enterWait: '', enterBar: 0, enterBox: null });
     if (this._dimTimer) clearTimeout(this._dimTimer);
     if (this._enter) this._enter.off();
     if (this.data.enterDim && !this._unloaded) this.setData({ enterDim: false, enterCut: false });

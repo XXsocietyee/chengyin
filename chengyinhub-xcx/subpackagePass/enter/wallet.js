@@ -1,7 +1,7 @@
 'use strict'
 // 进场在票夹页的接线，四套共用。signup/index.js 只在当前这张票开了掷骰时才取这份；没开的、圣诞颂歌走不到这里。
 // 停着时把整屏和这一套的前半备好，画布一直藏在屏外；点了「开始游戏」才换上来演。票夹自己的界面不碰。
-// 点了还没备好（新装的手机第一次点，分包和图还在路上）：票夹停在原地等，按钮上的光马上扫过去，备好、故事页的分包也到了才换。减弱动态、画不了、等太久：把票夹此刻画成一张图，盖着换页，游戏页开好了再淡掉（short）。哪条路都不露黑。
+// 点了还没备好（新装的手机第一次点，分包和图还在路上）：票马上浮起来等，按钮上一根条照到了几样走（signup/index.js 的 _enterLift）；齐了往下一沉，从原处接着演。一直没到：落回去，按钮写「再试一次」。减弱动态、画不了、等太久：把票夹此刻画成一张图，盖着换页，游戏页开好了再淡掉（short）。哪条路都不露黑。
 const R = require('./run.js')
 const { shot, flat, MOST } = require('./page-shot.js')
 const { stuff, early, palOf } = require('./stuff.js')
@@ -10,12 +10,11 @@ const { current } = require('../../utils/pet-choice.js')
 const DPR = 1.5, IDLE = 500, HOME = 2500
 const HOLD = 6000      // 东西都下来了，最多再等它备这么久
 const GET = 20000      // 从点下去算，连下载一共最多等这么久，和掷骰那一屏等分包一样
-const LIT = 1200       // 等的时候，按钮上的光多久动一次
 const DISSOLVE = 420   // 图盖到票夹上要这么久，和 .enter-dim 的淡入一样
 const FONT = '-apple-system,"PingFang SC","Helvetica Neue",sans-serif'
 
 function create(page) {
-  let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = '', doing = '', wait = null, cut = 0, lift = false, got = false, sky = false
+  let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = '', doing = '', wait = null, cut = 0, lift = false, got = false, sky = false, late = false
   const now = () => Date.now(), raf = (fn) => canvas.requestAnimationFrame(fn), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const item = () => (page.data.ticketList || [])[page.data.currentSwiperTicket]
   const key = () => { const t = item(), d = page.data; return t ? JSON.stringify([t.wKey, t.wEnter, t.wLook, t.wTitle, t.wSub, t.wTag, t.wImg, t.wGo, d.ticketList.length, d.currentTeam, current()]) : '' }
@@ -32,11 +31,12 @@ function create(page) {
     sig = doing = ''
     lift = got = false
   }
-  const quit = () => {
+  /** 不等了。keep：票先别放下来，后面还接着用 */
+  const quit = (keep) => {
     if (!wait) return
-    clearTimeout(wait.timer); clearTimeout(wait.first); clearInterval(wait.glint)
+    clearTimeout(wait.timer)
     wait = null
-    if (!page._unloaded && !page.data.startLit) page.setData({ startLit: true })
+    if (!keep && !page._unloaded) page._enterDrop()
   }
   /** 票夹是 WebView，故事页是 Skyline：微信不会自己先把 Skyline 开起来，不提前叫，换过去要现开，那段是黑的。去过一次再回来就没了，要重新叫 */
   function ahead() {
@@ -44,18 +44,21 @@ function create(page) {
     sky = true
     try { wx.preloadSkylineView({ fail() {} }) } catch (e) { /* 老版本没有，照旧 */ }
   }
-  /** 停着等，最多 ms，到点叫 end。按钮上的光马上扫一下，再来回扫，看得出按到了 */
+  /** 浮着等，最多 ms，到点叫 end */
   function stand(o, ms, end) {
     const w = wait = Object.assign({ key: key(), by: now() + ms }, o)
     w.end = () => { if (wait === w) end(w) }
     w.timer = setTimeout(w.end, ms)
-    page.setData({ startLit: false })
-    w.first = setTimeout(() => page.setData({ startLit: true }), 50)
-    w.glint = setInterval(() => page.setData({ startLit: !page.data.startLit }), LIT)
+    page._enterLift()
+    bar()
     return w
   }
+  /** 条照真的到了几样走：两个大分包各占四成，图一成多，剩下的是备 */
+  const bar = () => { if (wait) page._enterBar(8 + (has('play') ? 38 : 0) + (has('run') ? 38 : 0) + (got ? 11 : 0) + (sig ? 5 : 0)) }
+  /** 没等到：落回原处，按钮写「再试一次」。底下照样接着取 */
+  const again = () => { quit(true); page._enterDrop(true) }
   /** 东西都下来了，只剩备：不用再留那么久 */
-  const soon = () => { if (wait && !wait.short && got && has('play')) { clearTimeout(wait.timer); wait.timer = setTimeout(wait.end, Math.min(HOLD, Math.max(0, wait.by - now()))) } }
+  const soon = () => { bar(); if (wait && !wait.short && got && has('play')) { clearTimeout(wait.timer); wait.timer = setTimeout(wait.end, Math.min(HOLD, Math.max(0, wait.by - now()))) } }
   function off() {
     clear()
     quit()
@@ -137,7 +140,9 @@ function create(page) {
     await let_()
     const items = await measure(W)
     if (gone()) return
-    if (!(await pack('run'))) throw Object.assign(new Error('骰子的分包没取到'), { net: true })   // 断网，不是这台手机不行
+    const ran = await pack('run')
+    bar()
+    if (!ran) throw Object.assign(new Error('骰子的分包没取到'), { net: true })   // 断网，不是这台手机不行
     if (gone()) return
     const pic = await shot({ deck: page._glass, make, rest: let_, W, H, dpr: page._glass.dpr, items, font: FONT })
     if (gone()) return
@@ -164,11 +169,13 @@ function create(page) {
     if (home) { home = null; show(kit.HAND, () => { page.setData({ enterDim: false }); act({ rev: true }) }) }
     begin()
   }
+  /** 等着的时候换了票：不等了 */
+  const check = () => { if (wait && wait.key !== key()) quit() }
   /** 停稳了就备。票换了、字变了重备；备好了没变就不动 */
   function arm() {
     if (game || lift || !item() || !R.has(item().wEnter)) return
     if (sig && sig === key() || doing && doing === key()) return   // 备好了、正在备同一张：不从头来
-    if (wait && wait.key !== key()) quit()   // 等着的时候换了票
+    check()
     clear()
     doing = key()
     const mine = turn, s = item().wEnter
@@ -177,7 +184,7 @@ function create(page) {
     timer = setTimeout(() => {
       if (mine !== turn) return
       if (!calm()) { doing = ''; arm(); return }
-      prepare(mine).catch((e) => { if (mine === turn) { const w = wait; off(); if (e.message !== R.OFF && !e.net) page._enterBad = String(e.message); if (w && e.message !== R.OFF) short(w.url, w.fall, w.by) } })   // 这台手机画不了：以后点开始走短版。图没取到的不算，下次停稳再取
+      prepare(mine).catch((e) => { if (mine === turn) { const w = wait; quit(true); off(); if (e.message !== R.OFF && !e.net) page._enterBad = String(e.message); if (w && e.message !== R.OFF) { if (has('play') && has('run')) short(w.url, w.fall, w.by); else page._enterDrop(true) } } })   // 这台手机画不了：以后点开始走短版。图没取到的不算，下次停稳再取
     }, IDLE)
   }
   const stay = () => { page.setData({ enterOn: false, enterShow: false }); clear(); arm() }
@@ -211,9 +218,10 @@ function create(page) {
   /** 等着的、备好了、故事页的分包也到了：换上来演 */
   function begin() {
     if (!wait || wait.short || !has('play') || !half || sig !== key() || !calm()) return false
-    const { url, fall } = wait
-    quit()
-    show(0, () => act({ url, fall }))
+    const { url, fall } = wait, mine = turn
+    quit(true)
+    lift = true   // 沉下去这一下也算演着，再点不算
+    page._enterDrop().then(() => { if (mine === turn && half) show(0, () => act({ url, fall })) })
     return true
   }
 
@@ -229,37 +237,40 @@ function create(page) {
    *  故事页的分包还没到就先停在票夹上等它（到 by 为止），不然换过去是「加载中」和黑屏 */
   async function short(url, fall, by) {
     const t = item()
+    quit(true)
     off()
-    if (!has('play')) {
-      const w = await new Promise((give) => {
-        const o = stand({ url, fall, short: true }, Math.max(0, (by || now() + GET) - now()), give)
-        pack('play').then(o.end)
-      })
-      const same = w.key === key()
-      quit()
-      if (!same || page._unloaded || page._hidden) return
-    }
+    const w = await new Promise((give) => {
+      const o = stand({ url, fall, short: true }, Math.max(0, (by || now() + GET) - now()), give)
+      if (has('play')) o.end(); else pack('play').then(o.end)
+    })
+    const same = w.key === key()
+    if (!same || page._unloaded || page._hidden) { quit(); return }
+    if (!has('play')) { again(); return }
     ahead()
-    const mine = cut, left = () => mine !== cut || page._unloaded
+    const mine = cut, left = () => mine !== cut || page._unloaded || page._hidden
     try {
       const cv = await Promise.race([still(), new Promise((f, drop) => setTimeout(drop, 3000, new Error('慢')))]), pic = await save(cv, 'jpg')
       if (left()) return
       if (!pic) throw new Error('票夹没存下')
       const note = { look: t.wEnter, short: true, pic, tint: tintOf(cv) }
+      quit()
       page.setData({ enterDim: true, enterPic: pic, enterCut: true })
       await Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))])
       if (!left()) leave(url, note, () => page.setData({ enterDim: false, enterPic: '', enterCut: false }))
-    } catch (e) { if (!left()) fall() }
+    } catch (e) { quit(); if (!left()) fall() }
   }
   return {
-    arm, off() { off(); if (page._hidden) sky = false },
+    arm, check, off() { off(); if (page._hidden) sky = false },
     get busy() { return !!(game || wait || lift) }, get ready() { return !!sig }, get t() { return game ? game.t : 0 },
     /** 点了「开始游戏」。备好了马上演，没备好停着等，等不到、画不了走短版。fall：连短版都不行，照平常开页 */
     go(url, fall) {
       if (game || wait || lift) return
-      if (page.data.reduced || page._enterBad || !page._glass || page._glass.dead) { short(url, fall); return }
+      if (page.data.reduced || page._enterBad || (page._glass ? page._glass.dead : !page.data.glassWant)) { short(url, fall); return }
       if (sig === key() && has('play') && calm()) { show(0, () => act({ url, fall })); return }
-      stand({ url, fall }, GET, (w) => { if (w.key === key()) short(url, fall, w.by); else quit() })
+      stand({ url, fall }, GET, (w) => {
+        if (w.key !== key()) { quit(); return }
+        if (got && has('play') || late) { late = false; short(url, fall, w.by) } else { late = has('play') && has('run'); again() }   // 分包都到了、只是图一直不来：第二回就不再等它
+      })
       soon()
       arm()
       begin()
