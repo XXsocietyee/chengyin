@@ -20,7 +20,7 @@ function cut(im, pet, make) {
   const bw = r - l + 1, bh = b - t + 1, k = Math.min((W - ROOM * 2) / bw, (H - ROOM * 2) / bh), dw = bw * k, dh = bh * k, ox = (W - dw) / 2, oy = (H - dh) / 2;
   const put = (c, dx = 0, dy = 0) => c.drawImage(one, l, t, bw, bh, ox + dx, oy + dy, dw, dh), white = make(W, H), y = white.getContext('2d'), out = make(W, H), z = out.getContext('2d');
   for (const q of [EDGE, EDGE / 2]) for (let i = 0; i < 40; i += 1) put(y, q * Math.cos(i * Math.PI / 20), q * Math.sin(i * Math.PI / 20));
-  y.globalCompositeOperation = 'source-in'; y.fillStyle = '#fdfdfb'; y.fillRect(0, 0, W, H);
+  y.globalCompositeOperation = 'source-in'; y.fillStyle = '#fdfdfb'; y.fillRect(0, 0, W, H); /* ds-ok 贴纸的白边 */
   z.save(); z.shadowColor = 'rgba(24,18,30,.42)'; z.shadowBlur = 9; z.shadowOffsetX = 2; z.shadowOffsetY = 5; z.drawImage(white, 0, 0); z.restore();
   put(z);
   [one, white].forEach(freeCanvas);

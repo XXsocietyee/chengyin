@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
 const PET = path.join(ROOT, 'pages/playrun/components/run-pet');
-const { createStore, still } = require(path.join(PET, 'store.js'));
+const { createStore } = require(path.join(PET, 'store.js')), { still } = require(path.join(PET, 'still.js'));
 const { createSheets } = require(path.join(PET, 'sheets.js'));
 const { createActor } = require(path.join(PET, 'actor.js'));
 const { STILL, EYES, CLIP } = require(path.join(PET, 'clips.js'));

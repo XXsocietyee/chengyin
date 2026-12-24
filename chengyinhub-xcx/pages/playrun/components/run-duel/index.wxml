@@ -33,7 +33,7 @@
           <image wx:if="{{many}}" class="dz__sta" src="{{art.sta}}" />
           <text wx:if="{{many && ask > 0}}" class="dz__word">{{ask}}</text>
         </view>
-        <view wx:if="{{nudge}}" class="dz__quit add" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="花 1 点幸运加 1，还有 {{nudge}} 点" catchtap="onNudge"><text class="dz__word">+1</text><image class="dz__sta one" src="{{art.luck2}}" /><text class="dz__word">{{nudge}}</text></view>
+        <view wx:if="{{nudge}}" class="dz__quit add" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="花 1 点幸运加 1，还有 {{nudge || 0}} 点" catchtap="onNudge"><text class="dz__word">+1</text><image class="dz__sta one" src="{{art.luck2}}" /><text class="dz__word">{{nudge}}</text></view>
         <view class="dz__quit {{nudge ? 'slim' : ''}}" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="认了" catchtap="onAccept"><text>认了</text></view>
       </block>
     </view>

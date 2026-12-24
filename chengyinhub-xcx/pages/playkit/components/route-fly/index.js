@@ -210,7 +210,7 @@ Component({
     onVPlay() {
       if (!this._vid || this._vPlaying) return;
       this._vPlaying = true; this._vClear();
-      this.setData(Object.assign({ vshow: true, blackOff: true }, this._film ? { src: '' } : {}));   // 真城市的片子开播了就不会再退回去:底图放掉
+      this.setData({ vshow: true, blackOff: true, src: this._film ? '' : this.data.src });   // 真城市的片子开播了就不会再退回去:底图放掉
       this._vmax = setTimeout(() => this._vEnd(), this._film ? (this._long ? this._long + SLACK_MS : FV.MAX_MS) * motionScale() : this._quick ? Math.max(0, this._left4()) : FV.MAX_MS * motionScale());
     },
     /** 第一章前这一遍:离路线卡该出来还剩多少毫秒 */

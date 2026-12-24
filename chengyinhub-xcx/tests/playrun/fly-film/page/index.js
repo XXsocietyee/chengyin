@@ -15,13 +15,14 @@ Component({
     /** 进页：拿到清单，开始下 */
     prep(o) {
       this._look = { style: this.data.look.toUpperCase(), palette: this.data.pal.toUpperCase() }; this._flyBase = o.base; this._topicMeta = { city: '样城', totalTime: 5400 }
-      this.setData({ topicId: '1', topicName: '样片', nodes: o.nodes, chapterCards: [{ id: 1, title: '第一章' }], dice: { on: o.dice !== false, page: {} }, reducedMotion: !!o.reduced }); this._flyPrep()
+      // 前几样页面方法自己读，这张壳不画，不走 setData
+      Object.assign(this.data, { topicId: '1', topicName: '样片', nodes: o.nodes, chapterCards: [{ id: 1, title: '第一章' }], dice: { on: o.dice !== false, page: {} } }); this.setData({ reducedMotion: !!o.reduced }); this._flyPrep()
     },
     hold() { this._flyStart(null) }, fly() { return this._flyStart(() => {}) },
     /** 走完全部的站，停在结局最后一屏 */
     last(o = {}) {
       const page = { passport: { play: playOf(this.data, null), film: this._flyLayout && this._flyLayout.film, ticket: null } }
-      this.setData({ routeFly: { show: false }, end: true, info: page }, () => { const c = this.selectComponent('#stage'); c.setData({ reduced: !!o.reduced }); Object.assign(c, { _api: {}, _bells: {}, _fails: 0, _reads: 0, _err() {}, _net() {} }); c._s = { ...flow.create({ book: true, map: true, reduced: !!o.reduced }), run: RUN, seen: RUN, lock: 'peng', scene: 'ending', step: 'last', resumed: true, fails: 0, reads: 0 }; c._go({ type: 'page', name: 'noop' }); this.c = c })
+      this.setData({ routeFly: { show: false }, end: true, info: page }, () => { const c = this.selectComponent('#stage'); this.c = c; this.c.setData({ reduced: !!o.reduced }); Object.assign(c, { _api: {}, _bells: {}, _fails: 0, _reads: 0, _err() {}, _net() {} }); c._s = { ...flow.create({ book: true, map: true, reduced: !!o.reduced }), run: RUN, seen: RUN, lock: 'peng', scene: 'ending', step: 'last', resumed: true, fails: 0, reads: 0 }; c._go({ type: 'page', name: 'noop' }) })
     },
     take() { this.c._go({ type: 'page', name: 'memento' }) },
     onPage(e) { const to = { 'tale-done': 'map', 'map-done': 'passport' }[e.detail.type]; if (to) this.c.tell(to) },

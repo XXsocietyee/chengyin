@@ -211,7 +211,7 @@ function methods(req, tools) {
   _diceSet(patch) {
     if (!this.data.dice.on) return   // 收掉以后才到的，不写
     if (patch.edge && this._next) patch = Object.assign({}, patch, { edge: this._next.edge(patch.edge) })   // 罗盘卡展开着：正文从它下面开始
-    if (patch.edge && this.data.timeBanner) patch.edge = { top: Math.max(patch.edge.top, this.data.chrome.contentTop + 252 * wx.getWindowInfo().windowWidth / 750), bottom: patch.edge.bottom }   // 活动倒计时那一条一直在：也从它下面开始
+    if (patch.edge && this.data.timeBanner) patch.edge = { top: Math.max(patch.edge.top, this.data.chrome.contentTop + 252 * wx.getWindowInfo().windowWidth / 750 - (this._storyTop > 2 ? 0 : 20)), bottom: patch.edge.bottom }   // 活动倒计时那一条一直在：也从它下面开始
     const diff = {}
     Object.keys(patch).forEach((k) => { if (JSON.stringify(this.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k] })
     if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }
@@ -349,7 +349,12 @@ function methods(req, tools) {
     this._hushT = setTimeout(() => this._diceHush(t0), 60)
   },
   /** 取结局那一章：收尾那句话在屏上的时候就先取，讲的时候不用等 */
-  _diceEndAsk() { return this._diceEndSoon || (this._diceEndSoon = req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true)) },
+  _diceEndAsk() {
+    if (this._diceEndSoon) return this._diceEndSoon
+    const p = this._diceEndSoon = req('/api/play/journey/ending', 'GET', { topicId: this.data.topicId, activityId: this.data.activityId || 0 }, undefined, true)
+    p.catch(() => { if (this._diceEndSoon === p) this._diceEndSoon = null })   // 早取的没拿到不算，讲的时候重新问
+    return p
+  },
   /** 作者写的结局，没写或玩家先跳过是 null。没拿到不能当成没有：只在这里讲一次，问要不要再试 */
   _diceEndingChapter() {
     const gone = () => this._playDisposed || !this.data.dice.on

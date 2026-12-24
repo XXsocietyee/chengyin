@@ -320,6 +320,7 @@ Component({
       this._go({ type: 'seen', what: 'stop' });
       const page = this._v.parts.some((p) => p.name === 'run-map') && getCurrentPages().pop();
       if (page && page._diceBook) page._diceBook();
+      if (page && page._diceEndAsk) page._diceEndAsk().catch(() => {});   // 结局那一章也从这时起取，收场时不用等
     },
     // 手指最后一次按下：护照拿它认连着点的
     onHit() { this._hit = Date.now(); },
