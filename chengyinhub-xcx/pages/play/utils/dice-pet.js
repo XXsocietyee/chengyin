@@ -113,7 +113,34 @@ function create(page, put, soon) {
     if (mine !== turn) return
     const c = part('#run-pet-mode'), p = page.data, on = !!(p.pSheet || p.themeBackpackOpen || ['charOv', 'helpPanel', 'journeyRewards'].some((k) => (p[k] || {}).show))
     if (c && c.freeze) c.freeze(on)
+    heard()
     later(() => watch(mine), 100)
+  }
+
+  /** 正文朗读：进宠物模式停下，回来接着读；owe 是还欠着它没接着读，玩家自己说了停、说了讲就按他的 */
+  let owe = false
+  const sound = () => page._storyNarration, voice = () => { const s = sound(); return s && s.held() ? (s.playing() ? 'on' : 'off') : '' }
+  function heard() { const m = d().page.petMode || {}; if (scene === 'pet' && (m.voice || '') !== voice()) setPage({ petMode: { ...m, voice: voice() } }) }
+  function retell() {
+    const s = sound(), rows = (page.data.chapterParas || []).filter((p) => p && p.narrationVoice).map((p) => ({ key: p.voiceKey, url: p.narrationVoice })), i = rows.findIndex((r) => r.key === s.held())
+    if (i < 0) { s.resume(); return }
+    s.stop(); s.reveal(rows.slice(i), true)
+  }
+  function tell(what) {
+    if (!voice()) return
+    owe = false
+    if (what === 'again') retell(); else sound()[what === 'pause' ? 'pause' : 'resume']()
+    heard()
+  }
+  /** 这一章走完了：停在正文最后。没排出来的行量不准，过一会儿没人碰就再对一次 */
+  function toEnd(more) {
+    const t = Date.now()
+    page.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((r) => {
+      const b = r && r[0], top = b ? b.scrollHeight - (page.data.tail || 0) - b.height : 0
+      if (dead || !b || !b.node || !b.node.scrollTo || !(top > 0)) return
+      if (Math.abs(top - b.scrollTop) > 2) b.node.scrollTo({ top, animated: !still() })
+      if (more) later(() => { if (scene === 'story' && !((page._storyTouchAt || 0) > t)) toEnd() }, 900)
+    })
   }
 
   const who = () => (run && run.pet) || d().pet
@@ -182,12 +209,16 @@ function create(page, put, soon) {
     if (was === 'story' && /duel|pet|quiz/.test(scene)) ghost()
     dress()
     if (scene === 'pet') {
-      closing = false
+      closing = false; owe = voice() === 'on'
+      if (owe) sound().pause()
+      heard()
       put({ ...(K && petBar(K.ink.ink(d().look), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
       fadeIn(0.45); under(turn, 0); watch(turn)
     } else if (was === 'pet') {
       put({ bar: '', backFx: '' })
       g.skip(1200); later(() => put({ soft: '' }), 400)
+      if (owe) later(() => { if (scene === 'story' && voice() === 'off') sound().resume() }, 300)
+      owe = false
     }
     if (scene === 'story') { if (first) put({ fade: calm() || HIDE }); else if (was !== 'ball' && v.scene !== 'quiz') fadeIn(0.3); arrive(turn, 0) } else if (scene !== 'pet') put({ fade: calm() })
     pill()
@@ -223,7 +254,8 @@ function create(page, put, soon) {
   function take({ stop, part: id, art }) {
     got[run.sessionId + '-' + stop] = 1
     const n = K && K.things.PN[id]
-    if (n) page._showGains([{ t: '获得 ' + n, s: '第 ' + stop + ' 站用', g: n[0], ...(art ? { art } : null) }])   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
+    const b = page.data.themeBag || {}
+    if (n) page._showGains([{ t: '获得 ' + n, s: b.capacity > 0 && b.used >= b.capacity ? '背包满了，先放在待领取' : '第 ' + stop + ' 站用 · 已装进背包', g: n[0], ...(art ? { art } : null) }])   // 页面原来那一份在 Skyline 里会被宠物模式压住，这一份挂在它上面
     locate()
   }
   /** 「边走边听」：看故事时收成小圆就去左边，别的场面不出来；做题时页面自己把它淡掉（网页 run.css:29） */
@@ -242,7 +274,7 @@ function create(page, put, soon) {
     },
     /** 成品图起飞，不等服务器那份回来（网页 JN.done 里就叫了） */
     landed() { cheered = Date.now(); g.done() },
-    page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet-done') setPage({ petMode: { ...d().page.petMode, snack: p.snack } }) },
+    page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end) toEnd(true) } },
     scroll() { g.game(!!(page.data.advancedPlay.inline && page.data.playKit.kit)); g.scroll(); pill() },
     touchstart() { g.touch() },
     free() { dead = true; g.hide(); timers.forEach(clearTimeout); if (page.data.walkPill.ms && !page._playDisposed) page.setData({ 'walkPill.ms': '' }) },

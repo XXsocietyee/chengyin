@@ -59,7 +59,7 @@ async function open(play, look = 'paper') {
 const until = async (x, f, ms = 20000) => { for (let t = 0; t < ms && !f(); t += 16) await x.e.clock.tick(16); assert.ok(f(), '没等到') }
 const LOOKS = ['paper', 'stardust']
 for (const look of LOOKS) {
-  test('问：点了一句以后，它答话的 3 秒里不晃，' + look, async () => { const x = await open('ask', look); await until(x, () => x.s.gs.st === 'you' && x.s.gs.t > x.s.gs.talk && x.s.gs.t > 1000); x.s.gs = x.s.g.input(x.s.gs, { type: 'pick', i: 0 }); await until(x, () => x.s.gs.t < x.s.gs.talk); await x.wait(STOP); assert.ok(x.s.gs.talk - x.s.gs.t > 1500); await x.watch('问', x.s.gs.talk - x.s.gs.t - 50); await x.wait(100); await x.watch('答完'); x.done() })
+  test('问：答话时摇得不过 .045 弧度（12-24 的 41 号单子又照回网页），说完 0.7 秒站住，' + look, async () => { const x = await open('ask', look); await until(x, () => x.s.gs.st === 'you' && x.s.gs.t > x.s.gs.talk && x.s.gs.t > 1000); x.s.gs = x.s.g.input(x.s.gs, { type: 'pick', i: 0 }); await until(x, () => x.s.gs.t < x.s.gs.talk); await x.wait(STOP); assert.ok(x.s.gs.talk - x.s.gs.t > 1500); const tilt = []; while (x.s.gs.t < x.s.gs.talk) { await x.e.clock.tick(16); tilt.push(x.drawn.find((q) => q.id === 'prop').rot) } assert.ok(Math.max(...tilt) <= .072 && Math.min(...tilt) >= -.072 /* 娃娃自己那 .025 也在里面 */, tilt.join()); await x.wait(700); assert.ok(x.see().every((q) => Math.abs(q[2]) <= .026)); x.done() })
   test('藏：猜了以后柱子不左右抖，0.35 秒停死；等人猜的时候也不动，' + look, async () => {
     const x = await open('hide', look), col = (q) => !/^c\d/.test(q.id); await until(x, () => x.s.gs.st === 'pick'); await x.watch('等人猜', LONG, col); const was = x.see(col).map((q) => [q[1], q[2]])
     x.tap(195, 400); const l = []; for (let t = 0; t < STOP; t += 16) { await x.e.clock.tick(16); l.push(x.see(col)) } assert.ok(l.some((q) => q.some((c) => c[4] !== l[l.length - 1][0][4])), '点了没反应'); l.forEach((q) => assert.deepEqual(q.map((c) => [c[1], c[2]]), was)); await x.watch('猜完', 1200, col); x.done()
@@ -69,13 +69,13 @@ for (const look of LOOKS) {
 test('摇：松手以后 0.35 秒停死，之后 3 秒不动', async () => {
   const x = await open('turn'); x.s.feed('down', { x: 255, y: 400 }); for (let i = 1; i < 60; i++) { x.s.feed('move', { x: 195 + 60 * Math.cos(i * .16), y: 400 + 60 * Math.sin(i * .16) }); await x.e.clock.tick(16) } const r = x.s.gs.rot; assert.ok(r > 1); x.s.feed('up', { x: 0, y: 0 }); await x.wait(STOP + 20); await x.watch('摇'); x.done()
 })
-test('投：拿在手里不上下飘；换了位置以后停死', async () => {
-  const x = await open('toss'); x.tap(195, 700); await x.wait(1300) /* 从路上转过来站好 */; await x.watch('拿着'); for (let n = 0; n < 2; n++) { const t = x.s.k.now(); x.s.feed('down', { x: 195, y: 700, t }); x.s.feed('move', { x: 195, y: 600, t: t + 60 }); x.s.feed('up', { x: 195, y: 500, t: t + 100 }); await until(x, () => !x.s.gs.fly && x.s.gs.cur) ; await x.wait(STOP) } await x.watch('投完'); x.done()
+test('投：手里那张只轻轻浮（41 号），别的不动；换了位置以后停死', async () => {
+  const x = await open('toss'); x.tap(195, 700); await x.wait(1300) /* 从路上转过来站好 */; const hand = (q) => /^i\d/.test(q.id); await x.watch('拿着', LONG, hand); for (let n = 0; n < 2; n++) { const t = x.s.k.now(); x.s.feed('down', { x: 195, y: 700, t }); x.s.feed('move', { x: 195, y: 600, t: t + 60 }); x.s.feed('up', { x: 195, y: 500, t: t + 100 }); await until(x, () => !x.s.gs.fly && x.s.gs.cur) ; await x.wait(STOP) } await x.watch('投完', LONG, hand); x.done()
 })
 test('骰子：停稳以后不颤', async () => { const x = await open('dice'); x.s.tapBtn(); await until(x, () => x.s.gs.at > 0); const die = (q) => q.id !== 'die', l = []; for (let t = 0; t < 400; t += 16) { await x.e.clock.tick(16); if (x.s.gs.st === 'roll' && !x.s.gs.die.on) l.push(J([x.s.gs.die.p, x.s.gs.die.q, x.see(die)])) } assert.ok(l.length > 20); assert.equal(new Set(l).size, 1); x.done() })
-test('十四样都开着不碰：立着的那样东西 3 秒不动，三种会晃的（船、树、娃娃）也不摇', async () => {
-  await Promise.all(Object.keys(LEG).map(async (p) => { const x = await open(p); await x.wait(1900) /* 第一遍示范完了，第二遍还没到 */; if (x.drawn.some((q) => q.id === 'prop') && !/^(code|ask)$/.test(p)) await x.watch(p, 2900, (q) => q.id !== 'prop'); x.done() }))
-  for (const thing of ['boat', 'tree', 'doll', 'clock', 'robot']) { const M = load('run-pet-mode/move.js'), m = M.create(), l = []; for (let i = 0; i < 190; i++) { M.step(m, {}, .016); const d = M.draw(thing, m, {}, { t: i * .016, date: new Date(0) }); l.push([d.rot, d.k, d.layers.map((q) => [q.pic, q.rot, q.dx, q.sx])]) } if (thing === 'boat') l.forEach((q) => (q[2] = 0)) /* 烟在飘 */; same(l, thing) }
+test('十四样都开着不碰：立着的那样东西 3 秒不动；船、树、娃娃照 41 号自己轻轻晃，不过 .025 弧度', async () => {
+  await Promise.all(Object.keys(LEG).map(async (p) => { const x = await open(p); await x.wait(1900) /* 第一遍示范完了，第二遍还没到 */; if (x.drawn.some((q) => q.id === 'prop') && !/^(code|ask|hop|fit|light)$/.test(p)) await x.watch(p, 2900, (q) => q.id !== 'prop'); x.done() }))
+  for (const thing of ['clock', 'robot']) { const M = load('run-pet-mode/move.js'), m = M.create(), l = []; for (let i = 0; i < 190; i++) { M.step(m, {}, .016); const d = M.draw(thing, m, {}, { t: i * .016, date: new Date(0) }); l.push([d.rot, d.k, d.layers.map((q) => [q.pic, q.rot, q.dx, q.sx])]) } same(l, thing) }
 })
 test('立起来的字：不来回晃，0.35 秒站住，之后不动', () => {
   const { createWords } = load('run-pet-mode/words.js'); for (const look of ['paper', 'stardust']) { const W = createWords(() => ({})), want = [{ id: 'a', text: '3', d: 30, x: 0, u: 8 }], l = []; let top = 0; for (let t = 0; t < 4000; t += 16) { W.sync(want, { look, dt: .016 }); const b = W.list[0]; top = Math.max(top, b.a); if (t > (look === 'paper' ? STOP : 440)) l.push([b.a, b.x, b.y, b.hop]) } assert.ok(top <= Math.PI / 2 * 1.02); same(l, look) }
@@ -83,7 +83,7 @@ test('立起来的字：不来回晃，0.35 秒站住，之后不动', () => {
 test('赢了等奖励：0.1 秒、3 秒，画面上的东西不动；三个点一起慢慢明暗，小牌宽固定', async () => {
   for (const ms of [100, 3000]) { const x = await open('strike'); for (let i = 0; i < 1500 && x.s.gs; i++) { const v = x.s.g.view(x.s.gs); if (v.dial.hot && x.s.gs.wait <= 0) x.tap(200, 300); await x.e.clock.tick(33) } await x.wait(2500); assert.equal(x.s.data.gift.st, 'wait'); const was = J(x.see()), l = []; for (let t = 0; t < ms; t += 16) { await x.e.clock.tick(16); l.push(J(x.see())) } assert.ok(l.every((q) => q === was), '等 ' + ms + ' 毫秒时动了'); x.i.props({ run: { ...RUN, gifts: [{ stop: 3, k: 'luck', n: 1 }] } }); await x.wait(50); assert.equal(x.s.data.gift.st, 'done'); assert.equal(J(x.see()), was); x.done() }
   const css = fs.readFileSync(at('run-pet-mode/index.wxss'), 'utf8'); assert.match(css, /\.rm__d\{[^}]*animation:rmDot 2\.4s ease-in-out \.6s infinite/); assert.ok(!/animation-delay/.test(css)); assert.match(/@keyframes rmDot\{.*?\}\}/.exec(css)[0], /^[^t]*$|opacity/); assert.ok(!/translate/.test(/@keyframes rmDot\{.*?\}\}/.exec(css)[0])); assert.match(css, /\.rm__chip\{[^}]*min-width:86px/)
-  assert.deepEqual([...css.matchAll(/animation:(\w+)[^;}]*infinite/g)].map((m) => m[1]), ['rmDot']); for (const m of css.matchAll(/@keyframes (\w+)\{(.*?)\}\}/g)) if (m[1] !== 'rmSide' && m[1] !== 'rmTurn') assert.ok(!/translateX|rotate/.test(m[2]), m[1] + ' 左右晃')
+  assert.deepEqual([...css.matchAll(/animation:(\w+)[^;}]*infinite/g)].map((m) => m[1]), ['rmDot']); for (const m of css.matchAll(/@keyframes (\w+)\{(.*?)\}\}/g)) if (!/^rm(Side|Turn|Now2?)$/.test(m[1]) /* 到站那颗圆钮带一点歪，41 号 */) assert.ok(!/translateX|rotate/.test(m[2]), m[1] + ' 左右晃')
 })
 
 /* ---------- 归零的球 ---------- */

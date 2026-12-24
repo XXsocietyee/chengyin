@@ -18,7 +18,7 @@ const buzz = (s, name) => fx(s, 'feel', { name });
 const say = (s, key) => fx(s, 'say', { say: key });
 const hop = (s, n) => fx(s, 'hop', { n });
 const squash = (s, v) => fx(s, 'squash', { v });
-const puff = (s, d, x, n) => { const p = C.at(s.cam, d, x); fx(s, 'puff', { v: { x: p.x, near: p.near, n } }); };
+const puff = (s, d, x, n, more) => { const p = C.at(s.cam, d, x); fx(s, 'puff', { v: Object.assign({ x: p.x, near: p.near, n }, more) }); };
 /* 东西一震，脚下扩开一圈：敲中、对上、骰子停下 */
 const shock = s => { const q = s.prop, p = C.at(s.cam, q.d, q.x); q.hop = 1; fx(s, 'halo', { v: { x: p.x, near: p.near, big: 4 } }); };
 const lean = (s, v) => fx(s, 'lean', { v });
@@ -39,8 +39,8 @@ const stand = s => { s.pet.v = 0; if (/^walk/.test(s.pet.act)) act(s, 'idle'); }
 /* 这一站立着的东西，放到 d、x，k 是再缩放多少 */
 function prop(s, k) { const o = T.of(s.leg), z = o.k * (k || 1), q = s.prop; q.z = z; q.top = o.top * z; q.w = o.w * z; q.mouth = (o.mouth || o.top * .7) * z; }
 function place(s, d, x, k) { s.prop.to = [d, x]; s.prop.on = 1; s.prop.r = 16; prop(s, k); return d; }
-/* mv：对它做了什么，见 ../move.js */
-function propView(s, more) { const q = s.prop, z = q.z * q.g, c = s.cam, g = T.fit(T.of(s.leg), s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + g.dx * z, g.y * z, g.w * z, g.h * z), more); }
+/* mv：对它做了什么，见 ../move.js；up 离地多高 */
+function propView(s, more, up) { const q = s.prop, z = q.z * q.g, c = s.cam, g = T.fit(T.of(s.leg), s.leg.thing); return Object.assign({ id: 'prop', img: s.leg.thing ? 'o:' + s.leg.thing : '', text: s.leg.thing ? '' : s.leg.word || '', shadow: 1, bump: +q.hop.toFixed(3) }, C.put(c, q.d, q.x + g.dx * z, (g.y + (up || 0)) * z, g.w * z, g.h * z), more); }
 /* 宠物让到左边，东西不动，同网页 X.side */
 const side = (s, d) => { s.pet.d = d; s.pet.x = -(s.cam.wide(d) / 2 - s.cam.pu * .5); };
 const petView = s => { const p = s.pet, pos = C.at(s.cam, p.d, p.x), v = { pos: { x: pos.x, near: Math.min(1.15, pos.near) }, flip: !!p.flip, n: p.n }; if (p.frame == null) v.act = p.act; else v.pose = [p.act, p.frame]; return v; };
