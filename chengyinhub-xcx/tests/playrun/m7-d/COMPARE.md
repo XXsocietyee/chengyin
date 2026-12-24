@@ -28,17 +28,17 @@
 | 编号 | `src/base.html:8035`、`src/echo.css:43` | `draw.js` | 做到 | 由 `data.serial` 传入，不自己算 |
 | 站数、公里、分钟、答对数 | `src/echo.js:104` 里移除 | — | 做到 | 网页最终就没有这一行 |
 | 闪膜 | `src/base.html:1361`、`:2277` | — | 做到 | 网页最终透明度是 0，不画 |
-| 高光 | `src/base.html:1362`、`:2278` | `index.wxss` | 有差别 | Skyline 没有混合模式，改成一层很淡的白，不跟手指走 |
-| 选中的宠物 | 网页没有 | `draw.js`、`index.wxml` | 做到 | 任务书追加；另外四只的图还没到，截图用阿蓬的顶着 |
+| 高光 | `src/base.html:1362`、`:2278` | `index.wxss`、`turn.wxs` | 有差别 | Skyline 没有混合模式，改成一层很淡的白；WebView 里跟着倾斜走，不跟手指；Skyline 里不动 |
+| 选中的宠物 | 网页没有 | `draw.js`、`model.js`、`index.wxml` | 做到 | 任务书追加；图按 `skins/assets-manifest.js` 取。这个环境连不上图床，另外四只没看到真图 |
 | 进场：落下来 | `src/base.html:1339`、`:8048` | `index.wxss` | 做到 | |
 | 进场：转一圈半 | `src/base.html:8047`、`:8051` | `turn.wxs`、`sky.js` | 做到 | 弹簧数值相同 |
 | 手指拖着转 | `src/base.html:8061` | `turn.wxs`、`sky.js` | 做到 | |
 | 松手吸到最近一面 | `src/base.html:8064` | `turn.wxs`、`sky.js` | 做到 | 停住 90 毫秒以上再松手不甩 |
 | 轻点翻面 | `src/base.html:8063` | `turn.wxs`、`sky.js`、`index.js` | 做到 | |
 | 上下拖时卡微微俯仰 | `src/base.html:8053` | `turn.wxs`、`sky.js` | 做到 | |
-| 跟着手机倾斜 | `src/base.html:8052` | — | 没做 | 网页在静止时最多前后歪 7°。小程序里感应数据要逐帧走 setData 才到得了卡上，和「转的时候不每帧 setData」冲突；换成落稳后自己侧一下的示范 |
+| 跟着手机倾斜 | `src/base.html:8052` | `turn.wxs`、`sky.js`、`index.js` | 做到 | 前后最多 7°，靠近的快慢和网页相同；数据由页面的 `tilt` 喂，组件不自己监听 |
 | 「左右拖动」提示字 | `src/base.html:8043` | `model.js`、`turn.wxs`、`sky.js` | 有差别 | 按任务书去掉，换成示范：落稳后一次，五秒没碰再一次，一碰就停 |
-| 背面：路线图 | `src/base.html:8037`、`:8038` | `index.wxml` | 有差别 | 组件不画地图，由页面把现成的路线图以 `data.back.map` 传入；预览里是占位图 |
+| 背面：路线图 | `src/base.html:8037`、`:8038` | `index.wxml` | 有差别 | 组件不画地图，由页面把画好的路线图以 `data.back.map` 传入；截图里传的是原型 `drawFlat` 画的那张 |
 | 背面：章节 | `src/base.html:8039`、`:1355` | `index.wxml`、`model.js` | 做到 | 超过六章分两列 |
 | 背面：拍过的照片 | `src/base.html:8040`、`:1358` | `index.wxml` | 做到 | |
 | 背面：原来那句记录 | `src/base.html:8040`、`:1359` | `index.wxml` | 做到 | |

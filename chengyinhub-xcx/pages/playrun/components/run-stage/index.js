@@ -30,6 +30,7 @@ Component({
     pet: { type: String, value: 'peng' }, // 玩家现在选中的；开局以后以 run.pet 为准
     remote: { type: Boolean, value: false }, // 这一页拿不到画布，要画布的几步送到普通页面演
     page: { type: Object, value: null }, // 故事页手里的资料，见 HOOK.md
+    tilt: { type: String, value: '' }, // 手机怎么歪，只给纪念卡
   },
   data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, over: '', quake: '', still: null, notice: null, wait: false, top: 0, kept: false, back: false },
   observers: {

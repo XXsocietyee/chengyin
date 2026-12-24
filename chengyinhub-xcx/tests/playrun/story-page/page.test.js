@@ -36,7 +36,7 @@ test('真页面从开局走到结局、纪念卡，先后不乱', async (t) => {
   await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); if (w.scene === 'ending') await w.tap('story-ending')
   await w.until(() => d().chapter.ending && d().chapterParas.some((p) => p.text === '故事讲完了。'), '原来的结局照讲'); assert.equal(d().dice.veil, false)
   w.page.onStoryDone(); await w.until(() => w.scene === 'ending', '最后一屏'); await w.tap('story-ending'); await w.until(() => w.scene === 'card', '纪念卡')
-  assert.equal(w.stage.c.data.d['run-card'].serial, w.run.card.serial); assert.equal(w.stage.c.data.d['run-card'].dice.length, 3)
+  assert.equal(w.stage.c.data.d['run-card'].serial, w.run.card.serial); assert.equal(w.stage.c.data.d['run-card'].dice.length, 3); assert.deepEqual(w.stage.c.data.d['run-card'].pet, { mood: w.run.ending.version === 'regret' ? 'sad' : 'cheer' }); assert.equal(d().dice.scene, 'card')
   w.stage.c.onAct({ detail: { type: 'record' } }); await sleep(20); assert.ok(d().showFinish || w.log.includes('GET /api/play/ending') || w.page.finishes, '记录打不开')
 })
 

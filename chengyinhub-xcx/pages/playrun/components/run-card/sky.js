@@ -17,7 +17,7 @@ const methods = {
   _skyBind() {
     if (!this._ry) {
       this._ry = W.shared(0); this._rx = W.shared(0); this._to = W.shared(0);
-      this._k = W.shared(1); this._still = W.shared(0);
+      this._k = W.shared(1); this._still = W.shared(0); this._lean = W.shared(0);
       this.applyAnimatedStyle('.rc__front', face(this._ry, this._rx, 0));
       this.applyAnimatedStyle('.rc__back', face(this._ry, this._rx, 180));
     }
@@ -31,12 +31,21 @@ const methods = {
     this._ry.value = -540;
     this._ry.value = W.spring(0, SPRING, runOnJS(this.onLanded.bind(this)));
   },
+  /* 倾斜：目标到了用一小段时间靠过去；手指按着时不动，松手再回到这个角度 */
+  _skyTilt(v) {
+    if (!this._sky || !this._ry) return;
+    const y = this.data.reduced ? 0 : Number(String(v || '').split(',')[1]) || 0;
+    const to = Math.max(-1, Math.min(1, y)) * -7;
+    this._lean.value = to;
+    if (!this._down) this._rx.value = W.timing(to, { duration: 600, easing: W.Easing.out(W.Easing.quad) });
+  },
+  _skyDown() { this._down = true; this.onTouched(); },
   _skyHint() {
     const half = { duration: 550, easing: W.Easing.inOut(W.Easing.quad) };
     const to = this._toJs || 0;
     this._ry.value = W.sequence(W.timing(to + 15, half), W.timing(to, half));
   },
-  _skyDrop(to) { this._toJs = to; this._dragAt = Date.now(); this.onTurn({ tap: false }); this._skyFace(to); },
+  _skyDrop(to) { this._down = false; this._toJs = to; this._dragAt = Date.now(); this.onTurn({ tap: false }); this._skyFace(to); },
   _skyFace(target) {
     const back = Math.abs(Math.round(target / 180)) % 2 === 1;
     if (back !== this.data.back) this.onFace({ back });
@@ -44,7 +53,7 @@ const methods = {
   onPan(e) {
     'worklet';
     if (!this._ry) return;
-    if (e.state === 1) { W.cancelAnimation(this._ry); runOnJS(this.onTouched.bind(this))(); }
+    if (e.state === 1) { W.cancelAnimation(this._ry); runOnJS(this._skyDown.bind(this))(); }
     if (e.state === 1 || e.state === 2) {
       this._ry.value += e.deltaX / this._k.value * 0.6;
       this._rx.value += e.deltaY / this._k.value * -0.03;
@@ -56,7 +65,7 @@ const methods = {
     this._to.value = to;
     if (this._still.value) { this._ry.value = to; this._rx.value = 0; } else {
       this._ry.value = W.spring(to, { stiffness: 90, damping: 13, mass: 1, velocity: v });
-      this._rx.value = W.timing(0, { duration: 260 });
+      this._rx.value = W.timing(this._lean.value, { duration: 260 });
     }
     runOnJS(this._skyDrop.bind(this))(to);
   },
