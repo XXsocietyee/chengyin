@@ -17,7 +17,142 @@
         "subpackageMember/components/cy-illus",
         "subpackageP3/components/cy-illus",
         "subpackageJourney/components/cy-illus"
-      ]
+      ],
+      "trim": {
+        "subpackageP3/components/cy-illus": {
+          "art-b.js": {
+            "keys": {
+              "D": [
+                "clue",
+                "badge"
+              ],
+              "NAMES": [
+                "clue",
+                "badge"
+              ],
+              "D2": [
+                "stamp",
+                "gem"
+              ],
+              "NAMES2": [
+                "stamp",
+                "gem"
+              ],
+              "SPLIT": [
+                "clue",
+                "badge"
+              ],
+              "MOTION": [
+                "clue",
+                "badge"
+              ]
+            },
+            "items": {
+              "LIST": [
+                "clue",
+                "badge"
+              ]
+            },
+            "exports": [
+              "NAMES",
+              "has",
+              "split",
+              "MOTION"
+            ]
+          },
+          "art.js": {
+            "items": {
+              "ORDER": [
+                "clue",
+                "badge",
+                "stamp",
+                "gem"
+              ]
+            },
+            "exports": [
+              "layers"
+            ]
+          },
+          "index.wxss": {
+            "names": {
+              "prefix": "ib--",
+              "keep": [
+                "clue",
+                "badge",
+                "stamp",
+                "gem"
+              ]
+            }
+          }
+        },
+        "subpackageJourney/components/cy-illus": {
+          "art-b.js": {
+            "keys": {
+              "D": [
+                "clue"
+              ],
+              "NAMES": [
+                "clue"
+              ],
+              "D2": [
+                "trophy",
+                "envelope",
+                "star",
+                "sparkles"
+              ],
+              "NAMES2": [
+                "trophy",
+                "envelope",
+                "star",
+                "sparkles"
+              ],
+              "SPLIT": [
+                "clue"
+              ],
+              "MOTION": [
+                "clue"
+              ]
+            },
+            "items": {
+              "LIST": [
+                "clue"
+              ]
+            },
+            "exports": [
+              "NAMES",
+              "has",
+              "split",
+              "MOTION"
+            ]
+          },
+          "art.js": {
+            "items": {
+              "ORDER": [
+                "clue",
+                "trophy",
+                "envelope",
+                "star",
+                "sparkles"
+              ]
+            },
+            "exports": [
+              "layers"
+            ]
+          },
+          "index.wxss": {
+            "names": {
+              "prefix": "ib--",
+              "keep": [
+                "clue",
+                "trophy",
+                "envelope",
+                "star",
+                "sparkles"
+              ]
+            }
+          }
+        }
+      }
     },
     {
       "name": "playkit-utils",
