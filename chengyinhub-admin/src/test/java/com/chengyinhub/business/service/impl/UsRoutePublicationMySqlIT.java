@@ -116,6 +116,50 @@ class UsRoutePublicationMySqlIT {
         }
     }
 
+    /**
+     * 同一套真库发布链(真实 mapper XML / 创建 / 整包审核 / 发布编译):站点模板是 App 传感器挑战(validationMethod=7)。
+     * 草稿照常保存;正式发布被 STOP_NOT_COMPLETABLE 拒绝,指名那一站,发布头不落库。
+     */
+    @Test
+    void sensorStopDraftSavesButPublicationIsRefusedAndNothingIsPublished() throws Exception {
+        try (TopicContentGraphMySqlFixture f = new TopicContentGraphMySqlFixture()) {
+            f.open();
+            f.tx.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+            f.db.update("update cms_member_template set validation_method=7,sensor_type='steps',"
+                    + "sensor_config='{\"targetSteps\":120,\"windowSec\":300}' where id=701");
+            publicListTables(f);
+
+            long id = f.create(usRoute(f), true);
+            CmsTopic draft = f.topics.selectCmsTopicById(id);
+            assertNotNull(draft, "带传感器站的草稿照常保存");
+            assertEquals(2, f.db.queryForObject("select count(*) from cms_topic_node where topic_id=?", Integer.class, id));
+
+            TopicLocationBindingService places = new TopicLocationBindingService();
+            ReflectionTestUtils.setField(places, "cmsTopicMapper", f.topics);
+            ReflectionTestUtils.setField(places, "cmsTopicNodeMapper", f.nodes);
+            ReflectionTestUtils.setField(places, "contentWriteGuard", f.guard);
+            f.tx.execute(tx -> places.setPlaceCountry(id, "US", OWNER, OWNER));
+            TopicBundleReviewService bundle = bundle(f);
+            String submitted = bundle.freezeForSubmission(id, OWNER).getSnapshotJson();
+            f.db.update("update cms_topic set is_draft=0,status=1,user_status=1,check_status=1 where id=?", id);
+            TopicPublicationService publication = (TopicPublicationService) f.get("topicPublicationService");
+            TopicPublicationContentException.InvalidArgument refused = assertThrows(
+                    TopicPublicationContentException.InvalidArgument.class, () -> f.tx.execute(tx -> {
+                        bundle.applyDecision(id, OWNER, submitted, true);
+                        publication.publishApprovedRouteSnapshot(id);
+                        return null;
+                    }));
+            assertEquals("「Statue of Libert…」是 App 传感器挑战，现在无法完成，请换成别的玩法", refused.getMessage(),
+                    "长站名截到 16 字,整句仍在 60 字闸内");
+            List<PublicationProblem> issues = TopicPublicationContentException.dataOf(refused).getIssues();
+            assertEquals(2, issues.size(), "两站都列出");
+            assertTrue(issues.stream().allMatch(issue -> "STOP_NOT_COMPLETABLE".equals(issue.getCode())));
+            CmsTopic after = f.topics.selectCmsTopicById(id);
+            assertNull(after.getPublishedRouteGraphJson(), "发布头不落库");
+            assertTrue(after.getPublishedConfigVersion() == null || after.getPublishedConfigVersion() == 0L);
+        }
+    }
+
     private static void assertStoredVerbatim(List<Map<String, Object>> rows) {
         assertEquals(LIBERTY_LAT, rows.get(0).get("latitude"));
         assertEquals(LIBERTY_LNG, rows.get(0).get("longitude"));
