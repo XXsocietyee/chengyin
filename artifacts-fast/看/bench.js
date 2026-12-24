@@ -16,7 +16,8 @@ const REF = `window.ref = () => { const c = document.createElement('canvas'); c.
 const LAB = REF + `window.lab = async (look, W, H, D) => {
   const pic = (s) => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => j(new Error(s)); i.src = s }), make = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) })
   const [art, big, die] = await Promise.all([pic('/art/assets/sample/s1.jpg'), pic('/art/pet/' + (look === 'star' ? 'talk' : 'idle') + '.webp'), pic('/art/assets/in/paper/dice-default.webp')])
-  const pet = make(2880, 0); pet.height = look === 'star' ? 3 * 381 : 1524; pet.getContext('2d').drawImage(big, 0, 0, 2880, pet.height)
+  const pv = make(2880, 0); pv.height = look === 'star' ? 3 * 381 : 1524; pv.getContext('2d').drawImage(big, 0, 0, 2880, pv.height)
+  const pet = await pic(URL.createObjectURL(await new Promise((f) => pv.toBlob(f, 'image/webp', .88)))); await pet.decode(); pv.getContext('2d').drawImage(pet, 0, 0)   // 和小程序一样给图片，不给画布；先解好码
   const pc = make(W * D, H * D), x = pc.getContext('2d'); x.scale(D, D)
   let g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#33405e'); g.addColorStop(1, '#3e2a2e'); x.fillStyle = g; x.fillRect(0, 0, W, H)
   const b0 = { id: 'card0', x: 45, y: 206.7, w: 300, h: 449.8, r: 28 }, s = 312.5; x.drawImage(art, b0.x, b0.y, b0.w, b0.h); x.globalAlpha = .6; x.drawImage(art, b0.x - s, b0.y, b0.w, b0.h); x.drawImage(art, b0.x + s, b0.y, b0.w, b0.h); x.globalAlpha = 1
@@ -33,7 +34,7 @@ const LAB = REF + `window.lab = async (look, W, H, D) => {
   for (let t = 0; t < KIT.MS; t += 700) L.end(L.at(t))
   L.dry = () => { const G = WebGLRenderingContext.prototype; G.drawArrays = G.drawElements = G.clear = function () {} }; window.L = L; return { MS: KIT.MS, HAND: KIT.HAND }
 }
-window.STUFF_CELL = (name, img, frames) => { const w = img.width / 8, h = 381, b = { img, src: img, cols: 8, w, h, frames, live: null, now: null }
+window.STUFF_CELL = (name, img, frames) => { const w = img.width / 8, h = 381, b = { img, url: name, src: img, cols: 8, w, h, frames, live: null, now: null }
   b.cell = (x, size, f, was) => { const key = '' + f; if (key === was) return was; const k = size / (w * 7 / 6); x.clearRect(0, 0, size, size); x.save(); x.translate(size / 2, size / 2); x.drawImage(img, f % 8 * w, Math.floor(f / 8) * h, w, h, -w * k / 2, -h * k / 2, w * k, h * k); x.restore(); return key }
   b.frame = () => -1; if (name === 'talk') { b.w = w * 4 / 3; b.h = h * 4 / 3 } return b }`
 ;(async () => {
