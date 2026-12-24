@@ -93,6 +93,7 @@ function faceStyle(pet, url, look) {
 function create(page, put, soon) {
   let K, lines, last, run, key, closing, tucked, dead, scene = '', first = true, turn = 0
   const m0 = {}   // 每一站头一次量到有多远，当这一段的全长
+  const seen = {}   // 每一站最后一次量到的：定位丢了接着用，不忽然变成到了
   const got = {}   // 这一趟捡到过哪几站的零件。和网页一样只记在手机里，关掉就忘
   const timers = new Set(), d = () => page.data.dice
   const later = (f, ms) => { const id = setTimeout(() => { timers.delete(id); f() }, ms); timers.add(id); return id }
@@ -118,9 +119,10 @@ function create(page, put, soon) {
   function locate() {
     if (!run) return
     const at = distance(page.data, page._loc), l = run.leg, stop = l ? l.stop : run.road && run.road.now
-    if (at && at.m != null) m0[at.id] = Math.max(m0[at.id] || 0, at.m, 1)
+    if (at && at.m != null) { m0[at.id] = Math.max(m0[at.id] || 0, at.m, 1); seen[at.id] = at }
     g.leg(at && { stop: at.id, m: at.m, m0: m0[at.id] || 0, here: at.here })
-    const leg = at && stop ? { ...l, stop, carry: l && l.paper, m: at.m, m0: m0[at.id] || null, arrived: at.here, turn: page.data.flowCompass.needle,
+    const near = at && (at.here ? at : seen[at.id] || { m: null, here: true })   // 一次都没量到过：宠物模式里算到了，小游戏开得了；只管它，不记到站
+    const leg = at && stop ? { ...l, stop, carry: l && l.paper, m: near.m, m0: m0[at.id] || null, arrived: near.here, turn: page.data.flowCompass.needle,
       got: !!got[run.sessionId + '-' + stop], done: (run.deeds || []).includes(stop) } : null
     setPage({ petMode: { ...d().page.petMode, bar: true, leg } })
     if (K && K.art.PROP_BASE) put(l && l.thing && at ? { at: at.id, obj: propPic(K.art.PROP_BASE, l.thing), what: K.things.ON[l.thing], room: ROOM } : { at: 0 })
