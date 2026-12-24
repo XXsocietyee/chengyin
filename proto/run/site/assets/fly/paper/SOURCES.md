@@ -1,0 +1,3 @@
+- `demo-city.json`：真实街道和楼的示范块，© OpenStreetMap 贡献者（ODbL）。原件由 map 组出，在分支 `finale/map-real` 的 `site/assets/rmap/`，一字未改；只有米制平面坐标，没有经纬度。
+- 其余（地图的印色、纸纤维、折痕、窗、树、云、浪、太阳）都是代码里画的，没有外来素材。
+- 大封面、街角的明信片：运行时从 `T.cover`、`T.stops` 取。

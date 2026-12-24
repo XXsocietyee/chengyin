@@ -434,6 +434,7 @@ body.tw{background:#101012}
 /* 入梦 c 通用一路 */
 /* 飞进去 · 星尘：飞船升空 */
 /* 飞进去 · 纸本：折纸地图 */
+.flp{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 /* 飞进去 · 末世：穿过风沙 */
 /* 飞进去 · 城市：顺楼而上 */
 #ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
