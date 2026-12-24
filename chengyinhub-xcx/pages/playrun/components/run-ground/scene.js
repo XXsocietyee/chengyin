@@ -4,7 +4,7 @@
    所有等待走自己的钟：页面隐藏就停，回来接着走；收场时一起清掉，没走完的 Promise 都会 resolve。 */
 const { createClock } = require('../run-pet/core.js');
 const { createActor } = require('../run-pet/actor.js');
-const { createBody } = require('../run-pet/body.js');
+const { createBody, calm } = require('../run-pet/body.js');
 const { createMover } = require('../run-pet/mover.js');
 const { paint: paintPet, boxOf, PIN } = require('../run-pet/painter.js');
 const { warp } = require('../run-pet/mesh.js'), { boxOf: cellOf, gridOf } = require('../run-pet/clips.js');
@@ -60,7 +60,7 @@ function createScene(o) {
   /* 拎着：跟着手指走，身子在后面甩；扔出去：照抛物线飞，落地才算完。数值照原型 play3d.js */
   const pull = () => (T.kind === 'space' ? 18 : 34);   // 掉下来的快慢，太空慢一半
   function carryOn(dt) {
-    if (!grip && !toss) { if (swing || swingV) { swingV += (-swing * 120 - swingV * 9) * dt; swing = clamp(swing + swingV * dt, -.7, .7); if (Math.abs(swing) < .002 && Math.abs(swingV) < .02) swing = swingV = 0; } return; }
+    if (!grip && !toss) { if (swing || swingV) { [swing, swingV] = calm(swing, swingV, dt); if (Math.abs(swing) < .002 && Math.abs(swingV) < .02) swing = swingV = 0; } return; }
     const l = L.toLand(v, mover.at()), PU = puOf(l.d);
     if (grip) {
       const f = L.focal(v.h), X = (grip.x - W / 2) * l.d / f, y = Math.max(0, L.EYE - (grip.y - v.hor) * l.d / f - PU * pin), k = reduced ? 1 : 1 - Math.exp(-dt * 16), nx = l.X + (X - l.X) * k;
@@ -71,7 +71,7 @@ function createScene(o) {
     let y = lift * PU; const d = l.d + toss.vf * dt, X = l.X + toss.vx * dt; toss.v -= pull() * dt; y = Math.max(0, y + toss.v * dt); toss.hi = Math.max(toss.hi, y); mover.place(L.toPos(v, { X, d })); lift = y / puOf(d); if (!y) land();
   }
   function land() {
-    const t = toss; toss = null; lift = liftV = 0; held = true; const l = L.toLand(v, mover.at()), h = L.toLand(v, homeOf(mode, v)), far = Math.hypot(l.X - h.X, l.d - h.d) > 5; body.squash(-7); if (!reduced && T.kind !== 'space') fx.puff({ X: l.X, s: cam.s + l.d }, 6); settle('toss', far ? 'fly' : t.hi > 6 ? 'drop' : 'land');
+    const t = toss; toss = null; lift = liftV = swingV = 0; held = true; const l = L.toLand(v, mover.at()), h = L.toLand(v, homeOf(mode, v)), far = Math.hypot(l.X - h.X, l.d - h.d) > 5; body.squash(-7); if (!reduced && T.kind !== 'space') fx.puff({ X: l.X, s: cam.s + l.d }, 6); settle('toss', far ? 'fly' : t.hi > 6 ? 'drop' : 'land');
   }
   const box = () => { const r = rect(); return boxOf(r, body.step().hop + r.up, size); };
 
@@ -136,7 +136,7 @@ function createScene(o) {
     fx.step(dt, T); fx.dt = (fx.dt || 0) + dt; if (old && t - old.t > RISE) { old.g.free(); old = null; }
     lay();
     const lively = !reduced && (T.dust || T.kind === 'space' || T.kind === 'snow' || T.rain || T.sun || T.kind === 'star' || T.wet > .3), rising = !reduced && (old || born == null || t - born < RISE);
-    const key = [away ? '' : actor.key(), b.hop.toFixed(3), [].concat(b.squash).map(n => n.toFixed(3)), b.lean.toFixed(3), b.soft ? [b.soft.x, b.soft.y, b.soft.dx, b.soft.dy].map(n => n.toFixed(4)) : '', swing.toFixed(3), p.x.toFixed(4), p.near.toFixed(4), sink.toFixed(3), lift.toFixed(3), card ? card.src || 1 : '', card && !reduced ? t >> 5 : '', v.hor.toFixed(1), v.tall.toFixed(1), cam.s.toFixed(3), things.ver, ver, tint.dark, tint.rim, tint.color, tint.gain ? tint.gain.key : '', fx.live || rising ? t : lively ? Math.floor(t / AMB) : ''].join();
+    const key = [away ? '' : actor.key(), b.hop.toFixed(3), [].concat(b.squash).map(n => n.toFixed(3)), b.lean.toFixed(3), b.soft ? [b.soft.x, b.soft.y, b.soft.dx, b.soft.dy].map(n => n.toFixed(4)) : '', swing.toFixed(3), p.x.toFixed(4), p.near.toFixed(4), sink.toFixed(3), lift.toFixed(3), card ? card.src || 1 : '', v.hor.toFixed(1), v.tall.toFixed(1), cam.s.toFixed(3), things.ver, ver, tint.dark, tint.rim, tint.color, tint.gain ? tint.gain.key : '', fx.live || rising ? t : lively ? Math.floor(t / AMB) : ''].join();
     if (key === last || (st.name && sheets && !sheets.get(st.name))) return false; last = key; s.st = st; s.body = { ...b, swing }; return true;
   }
 
@@ -156,8 +156,8 @@ function createScene(o) {
     const x = glow.x, X = v => m.w / 2 + v * r.tall, Y = v => m.fy - v * r.tall, g = q.r ? x.createRadialGradient(X(q.x), Y(q.y), 0, X(q.x), Y(q.y), q.r * r.tall) : x.createLinearGradient(X(q.x), Y(q.y), X(q.x1), Y(q.y1)); q.at.forEach((a, i) => g.addColorStop(i / (q.at.length - 1), 'rgba(0,0,0,' + a + ')'));
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.drawImage(m.c, 0, 0); x.globalCompositeOperation = 'destination-in'; x.setTransform(m.k, 0, 0, m.k, 0, 0); x.fillStyle = g; x.fillRect(0, 0, m.w, m.h); return glow.c;
   }
-  function mirror(x, r, m, t) { // 湿地上的倒影：越往远越淡，边上轻轻晃
-    const n = 26, top = r.tall * 1.2, y0 = r.y + (s.body.hop + r.up) * r.tall; for (let i = 0; i < n; i++) { const a = i / n * top, b = (i + 1) / n * top, u = clamp((a + b) / 2 / r.tall * CELL_BODY + CELL_FOOT, 0, 1), al = .34 * T.wet * Math.pow(1 - u, 1.5); if (al < .012) continue; const dx = Math.sin(u * 46 + (reduced ? 0 : t) * 1.7) * .012 * u * r.tall * 480 / 330, h = (b - a), Y0 = Math.round((y0 + a) * scale) / scale, Y1 = Math.round((y0 + b) * scale) / scale; if (Y1 <= Y0) continue; x.save(); x.globalAlpha = al; x.translate(0, Y1); x.scale(1, -1); x.drawImage(m.c, 0, (m.fy - b) * m.k, m.w * m.k, h * m.k, r.x - m.w / 2 + dx, 0, m.w, Y1 - Y0); x.restore(); }
+  function mirror(x, r, m) { // 湿地上的倒影：越往远越淡，边上有波纹，不动
+    const n = 26, top = r.tall * 1.2, y0 = r.y + (s.body.hop + r.up) * r.tall; for (let i = 0; i < n; i++) { const a = i / n * top, b = (i + 1) / n * top, u = clamp((a + b) / 2 / r.tall * CELL_BODY + CELL_FOOT, 0, 1), al = .34 * T.wet * Math.pow(1 - u, 1.5); if (al < .012) continue; const dx = Math.sin(u * 46) * .012 * u * r.tall * 480 / 330, h = (b - a), Y0 = Math.round((y0 + a) * scale) / scale, Y1 = Math.round((y0 + b) * scale) / scale; if (Y1 <= Y0) continue; x.save(); x.globalAlpha = al; x.translate(0, Y1); x.scale(1, -1); x.drawImage(m.c, 0, (m.fy - b) * m.k, m.w * m.k, h * m.k, r.x - m.w / 2 + dx, 0, m.w, Y1 - Y0); x.restore(); }
   }
   function paint(x) {
     const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
@@ -169,12 +169,12 @@ function createScene(o) {
     const vs = { ...v, tall: goal.tall }, vt = { ...vs, foot: v.foot + (v.foot - v.hor) * up }; /* 别的东西大小按镜头停下来以后算：网页里只有宠物会跟着变大变小 */ things.shadows(x, vs, T, fx, 1);
     const part = things.split(grip || toss ? 99 : r.near); if (!away) { const p = spot(), q = L.toLand(v, p), h = s.body.hop + r.up, k = clamp(1 - h * 5 / 9, .45, 1) * r.tall / L.pxAt(v, q.d); if (T.kind !== 'space' && !sink) fx.shadow(x, v, q, q.d, .62 * k, .27 * k, T, .55); }
     x.restore();
-    const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim || tint.gain), m = need && petBuf(r); if (m && T.wet > .3 && T.duel) mirror(x, r, m, sec);
+    const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim || tint.gain), m = need && petBuf(r); if (m && T.wet > .3 && T.duel) mirror(x, r, m);
     things.paint(x, vt, part.back, 1);
     /* 网页的宠物是一张朝着镜头转的面片：站在边上时，靠外的脚低一点。头上的纸一起斜 */
     x.save(); if (!T.duel) { const q = L.toLand(v, spot()), a = Math.atan2(q.X, q.d), sk = (L.EYE - r.tall / L.pxAt(v, q.d) * .4) * Math.sin(a) * Math.cos(a) / q.d; x.transform(1, sk, 0, 1, 0, -sk * r.x); }
     /* 纸插在头后面，照原型 */
-    const cap = !away && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, CARD.at), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (CARD.at - pin) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (CARD.at - n[1]) * r.tall); x.rotate((reduced ? 0 : -Math.sin(t / 700) * .04) + sw * .3); x.drawImage(cap.im, -cap.w / 2, -cap.h / 2, cap.w, cap.h); x.restore(); }
+    const cap = !away && !sink && cardBox(r); if (cap) { const n = warp(s.body.soft, s.body.lean)(0, CARD.at), sw = s.body.swing || 0; x.save(); x.translate(cap.x, cap.y); if (sw) { const y = (CARD.at - pin) * r.tall; x.translate(y * -Math.sin(sw), y * (1 - Math.cos(sw))); x.rotate(-sw); } x.translate(n[0] * r.tall, (CARD.at - n[1]) * r.tall); x.rotate(sw * .3); x.drawImage(cap.im, -cap.w / 2, -cap.h / 2, cap.w, cap.h); x.restore(); }
     if (!away && s.st && s.st.name) { const hop = s.body.hop + r.up; if (m && (tint.dark || tint.rim)) x.drawImage(m.c, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); else paintPet(x, s.st, sheets, r, { ...s.body, hop, shadow: 0, pin, pad });
       const g = m && tint.gain && gainBuf(m, r); if (g) { x.globalCompositeOperation = 'lighter'; x.drawImage(g, r.x - m.w / 2, r.y - hop * r.tall - m.fy, m.w, m.h); x.globalCompositeOperation = 'source-over'; } } x.restore();
     things.paint(x, vt, part.front, 1); fx.high(x, v, T, sec, fx.dt || 0, cam, rise, reduced); fx.dt = 0;

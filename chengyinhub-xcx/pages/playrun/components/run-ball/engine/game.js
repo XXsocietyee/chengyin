@@ -10,18 +10,16 @@ const { createNudge } = require('../../../core/nudge.js')
 const { fakeClock } = require('../../../core/clock.js')
 const { home, BACK } = require('../../run-duel/engine/ease.js')
 const WAIT = 8000, LEAN = 1000 / 30
-// 撞上那一下整屏抖：第几格挪 at × (x, y) 像素，五格匀着走完 ms 毫秒（原型 ball.js score）。index.js 的 _shaken、_jolt 都从这里取
-const SHAKE = { ms: 220, x: 5, y: 3, at: [0, 1, -0.7, 0.35, 0] }
 const SAY = {
   hp: ['没心了。摇一摇，撞回来！', '活过来了！'], sta: ['走不动了。摇一摇，撞回来！', '有劲了，走！'], all: ['没心了，也走不动了。\n摇一摇，撞回来！', '活过来了，走！'],
   hand: '按住屏幕，来回晃！', retry: '没连上，点一下球！',
 }
 
-/** emit(kind, data)：act {type,payload} / feel 名字 / say {text, at} 气泡，null 收起 / cue {who,do,args} / hit（整屏抖一下）/ lean {x,y} 整屏跟着手挪到哪（设计像素）/ count 还差几下 / bye 淡出，字回来 / done */
+/** emit(kind, data)：act {type,payload} / feel 名字 / say {text, at} 气泡，null 收起 / cue {who,do,args}/ lean {x,y} 整屏跟着手挪到哪（设计像素）/ count 还差几下 / bye 淡出，字回来 / done */
 function createGame({ job, lay, reduced, seed, emit, kept }) {
   const sim = createSim({ lay, hits: job.hits, seed, on }), T = sim.T, hand = createHand(sim.push), words = SAY[job.what]
   const slots = lay.slots.map((q) => ({ on: q.on, pop: null })), later = []
-  let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, sensor = false, told = false, swayAt = -1e9, hideAt = 0, nudge = null, owed = false, last = null
+  let now = 0, ph = 'play', since = 0, ver = job.version, ok = false, sensor = false, told = false, shown = 0, hideAt = 0, nudge = null, owed = false, last = null
   let asked = 0, failed = false, leanAt = -1e9, lean = [0, 0]
   const clock = fakeClock()   // 这一局自己的钟：tick 多少走多少，切后台就停
   const say = (t, ms) => { hideAt = now + (ms || 1900 + t.length * 120); emit('say', { text: t, at: talkAt(lay, t) }) }
@@ -31,10 +29,10 @@ function createGame({ job, lay, reduced, seed, emit, kept }) {
   const left = () => T.reduce((a, q) => a + (job.hits - q.n), 0)
   const go = (p) => { ph = p; since = now }
 
-  /** 该动什么：球自己朝空心撞一下，五秒没动再来。减弱动态也一样：网页那时只去掉抖，球照样玩 */
+  /** 该动什么：球自己朝空心撞一下，五秒没动再来，最多两次，碰过就再也不出。减弱动态也一样：网页那时只去掉抖，球照样玩 */
   function show() {
     let gone = false
-    nudge = createNudge({ clock, play: (p) => { if (!p) gone = false; else if (!gone) gone = owed = true } })
+    nudge = createNudge({ clock, play: (p) => { if (!p) gone = false; else if (!gone) { gone = true; owed = shown++ < 2 } } })
     nudge.start()
   }
   /* 上次按返回时撞到哪了，接着撞 */
@@ -45,15 +43,14 @@ function createGame({ job, lay, reduced, seed, emit, kept }) {
   let from = null
   pet('act', 'talk', 1700); at(500, () => ph === 'play' && say(words[0]))
   // 掉下来自己就撞上了，那一下就是示范：从那时起数五秒。没撞上，球再自己撞一次
-  at(1100, () => { if (ph !== 'play' || sim.over) return; show(); if (T.some((q) => q.n)) nudge.touch() })
+  at(1100, () => { if (ph !== 'play' || sim.over) return; show(); if (T.some((q) => q.n)) { shown = 1; nudge.touch() } if (sim.moved) nudge.done() })
 
   function fill(i) { const o = slots[T[i].slot]; o.on = true; o.pop = reduced ? null : 0; emit('feel', 'gain') }
   function on(kind, d) {
     if (kind === 'wall') { if (d.v > 420) emit('feel', 'wall') }
-    else if (kind === 'hit') { emit('feel', d.full ? 'heal' : 'hit'); emit('hit'); emit('count', left()) }
+    else if (kind === 'hit') { emit('feel', d.full ? 'heal' : 'hit'); emit('count', left()) }
     else if (kind === 'kick') { emit('feel', 'kick'); pet('act', 'poke', 700); pet('hop', 1) }
-    else if (kind === 'touch') { owed = false; if (nudge) nudge.touch() }
-    else if (kind === 'demo') { if (!sensor && !reduced) swayAt = now }
+    else if (kind === 'touch') { owed = false; if (nudge) nudge.done() }
     else if (kind === 'over') ask()
     else if (kind === 'gone') fill(d.i)
     else if (kind === 'full') submit()
@@ -140,9 +137,8 @@ function createGame({ job, lay, reduced, seed, emit, kept }) {
       if (hideAt && now >= hideAt) { hideAt = 0; emit('say', null) }
       for (let i = 0; i < later.length; i++) if (later[i][0] <= now) { const f = later.splice(i--, 1)[0][1]; f() }
       slots.forEach((o) => { if (o.pop != null) o.pop += d })
-      if (ph === 'retry') { const b = sim.b, k = 1 - Math.exp(-d / 160); b.x += (lay.w / 2 - b.x) * k; b.y += (lay.Y0 + (lay.Y1 - lay.Y0) * 0.36 - b.y) * k; b.vx = b.vy = 0; b.sq = 0; sim.trail.length = 0; sim.rings.length = 0 }
+      if (ph === 'retry') { const b = sim.b, x = lay.w / 2, y = lay.Y0 + (lay.Y1 - lay.Y0) * 0.36, k = Math.hypot(x - b.x, y - b.y) < 0.5 ? 1 : 1 - Math.exp(-d / 50); b.x += (x - b.x) * k; b.y += (y - b.y) * k; b.vx = b.vy = 0; b.sq = 0; sim.trail.length = 0; sim.rings.length = 0 }
       else if (ph !== 'bye' && ph !== 'over') {   // 收场时球停在原地淡掉
-        const u = (now - swayAt) / 1000; if (u < 0.7) hand.sway(Math.sin(u / 0.7 * Math.PI * 4) * 16)
         // 示范到点了，球却正被踢着：等它空下来马上补，不丢掉这一次；补完重新数五秒
         if (owed && ph === 'play') { if (sim.demo()) { if (owed === 'late') nudge.touch(); owed = false } else owed = 'late' }
         sim.advance(d); hand.tick(d / 1000)
@@ -154,8 +150,8 @@ function createGame({ job, lay, reduced, seed, emit, kept }) {
       follow()
     },
     view() {
-      return { T, b: sim.b, trail: sim.trail, rings: sim.rings, now: sim.now, hits: job.hits, slots, call: ph === 'retry' ? now - since : null, size: ph === 'home' && from.s != null ? from.s : 1 }
+      return { T, b: sim.b, trail: sim.trail, rings: sim.rings, now: sim.now, hits: job.hits, slots, call: ph === 'retry' ? now - since : null, wait: asked && !ok && !reduced && (ph === 'play' || ph === 'wait') ? now - asked : 0, size: ph === 'home' && from.s != null ? from.s : 1 }
     },
   }
 }
-module.exports = { createGame, SAY, WAIT, SHAKE }
+module.exports = { createGame, SAY, WAIT }

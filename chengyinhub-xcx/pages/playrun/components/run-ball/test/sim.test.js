@@ -95,9 +95,9 @@ test('撞够了就交：回执在心飞上去的路上到了，最后一颗落�
   const cheer = log.find((e) => e[0] === 'cue' && e[1].args[0] === 'cheer'), land = log.filter((e) => e[0] === 'feel' && e[1] === 'gain').pop(); assert.equal(cheer[2], land[2]); assert.ok(cheer[2] - act()[2] > 680 && cheer[2] - act()[2] < 800, cheer[2] - act()[2])
   const y = full({ stay: true }); while (!y.acts().length) y.g.tick(16); y.g.fail(); assert.equal(y.g.phase, 'play'); y.wait(1000); assert.equal(y.g.phase, 'retry', '心落位以后才说没连上'); assert.equal(y.acts('refresh').length, 1); y.g.up(); assert.equal(y.acts('heal').length, 2)
 })
-test('一开场球自己先撞一下示范（掉下来就撞上了的，那一下就算）；五秒没动再来一次；一直在动就不示范；不止一套计时', () => {
+test('一开场球自己先撞一下示范（掉下来就撞上了的，那一下就算）；五秒没动再来一次；一共最多两次；动过就不示范', () => {
   const mk = (stir, from) => { const at = [], g = createGame({ job: F.job({ ...RUN.max }), lay: layout(390, 844, 2, F.job(RUN.max), { from }), seed: 4, emit() {} }), d = g.sim.demo; g.sim.demo = () => { const ok = d(); if (ok) at.push(g.now); return ok }; for (let i = 0; i < 1000 && g.phase === 'play'; i++) { if (stir && i % 20 === 0) g.sim.push(i % 40 ? 300 : -300, -200); g.tick(20) } return at }
-  const y = mk(false, { x: 20, y: 816 }); assert.ok(y[0] >= 1000 && y[0] < 2700, '没撞上，马上示范；正被宠物踢着就等 1.5 秒 ' + y[0]); const x = mk(); assert.ok(x[0] >= 6000 && x[0] < 8000, '撞上过，五秒后再来 ' + x[0]); assert.ok(x.length >= 3); x.slice(1).forEach((t, i) => assert.ok(t - x[i] >= 5000 && t - x[i] < 8600, t - x[i]))   // 正被踢着就晚一点，最多晚一两秒，不会整次丢掉
+  const y = mk(false, { x: 20, y: 816 }); assert.ok(y[0] >= 1000 && y[0] < 2700, '没撞上，马上示范；正被宠物踢着就等 1.5 秒 ' + y[0]); const x = mk(); assert.ok(x[0] >= 6000 && x[0] < 8000, '撞上过，五秒后再来 ' + x[0]); assert.equal(x.length, 1, '掉下来那一下也算一次'); assert.equal(y.length, 2); assert.ok(y[1] - y[0] >= 5000 && y[1] - y[0] < 10000)   // 正被踢着就晚一点，最多晚一两秒，不会整次丢掉
   assert.ok(mk(true).length <= 1)
 })
 test('球从 from 掉下来；没给就照原型从上边偏右；给到外面去也留在场地里，不瞬移', () => {
