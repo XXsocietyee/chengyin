@@ -11,6 +11,12 @@ async function oldWay(w) {
   await w.until(() => w.done.size, '现有面板自己接着走', 6000)
 }
 
+// 放第一条：前面的用例关掉以后还可能晚到一次分包请求，会算到它头上
+test('没有这七种题的主题不取分包；拍照等别的玩法原样', async (t) => {
+  const n = fetched.length, w = await open({ kinds: ['photoCheck'] }); t.after(() => w.close()); await w.enter(); await w.at(1); w.read(1); await w.until(() => w.kit.kit, '题到了')
+  assert.equal(fetched.length, n); assert.equal('quiz' in w.kit, false); assert.equal(w.kit.kit.type, 'photocheck'); assert.equal(w.kit.cam, true); assert.equal(w.kit.card, true); assert.deepEqual(w.page.data.quiz, { show: false, veil: false, run: null, data: null })
+})
+
 test('分包下不来：现有面板接着，能做完', async (t) => {
   const pack = Promise.reject(new Error('没下来')); pack.catch(() => {})
   const w = await open({ pack }); t.after(() => w.close()); await w.enter(); await w.at(1); w.read(1)
@@ -86,9 +92,4 @@ for (const dice of [false, true]) test((dice ? '掷骰' : '不掷骰') + '：一
 test('做题时骰子急停：同一道换到页面根上接着做', async (t) => {
   const w = await open({ dice: true, rolls: [15] }); t.after(() => w.close()); await w.opening(); await w.start(1); w.page._diceOff()
   await w.until(() => w.root && w.ph === 'play', '换过来'); await w.give('choice', true); await w.go(); await w.until(() => w.done.has(1), '走完')
-})
-
-test('没有这七种题的主题不取分包；拍照等别的玩法原样', async (t) => {
-  const n = fetched.length, w = await open({ kinds: ['photoCheck'] }); t.after(() => w.close()); await w.enter(); await w.at(1); w.read(1); await w.until(() => w.kit.kit, '题到了')
-  assert.equal(fetched.length, n); assert.equal('quiz' in w.kit, false); assert.equal(w.kit.kit.type, 'photocheck'); assert.equal(w.kit.cam, true); assert.equal(w.kit.card, true); assert.deepEqual(w.page.data.quiz, { show: false, veil: false, data: null })
 })

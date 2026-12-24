@@ -3,9 +3,11 @@
 // 跟 q-shell/contract.js 一起取，到了就混进故事页。_quizNow = { key, kit, type, nodeId, stop, at, hints, sent, up, done, tail, more }
 const { current: petNow } = require('../../../utils/pet-choice.js')
 const { createStepCheck } = require('../core/step-check.js')
+const { loadFonts } = require('../core/fonts.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
+const CALM = 4, LOOKS_MAX = 40   // 新铺的那一行进场时从 .95 放大到 1：连着四次量到一样才算站稳，最多量两秒
 const DOT = 12                // 行首小记号的宽，网页 echo.css .ec-m
 const FOLD_MS = 900           // 外壳没说收完，最多等这么久
 const STEPS = ['match', 'classify', 'sort', 'hangman']   // 服务器一步一判的四种
@@ -32,6 +34,8 @@ function answerOf(kit, d, word) {
 /** 参数是故事页那边的 { passed, lookOf, mineMap, req } */
 function methods({ passed, lookOf, mineMap, req }) {
   const m = {
+  /** 分包一到就去装字：纸本的正文和题用同一款文楷，等到开题才装，正读着的那几行会当场换字、重新断行 */
+  _quizFonts() { loadFonts(lookOf(this.data.lookClass)) },
   /* ---------- 开、换、关 ---------- */
   _quizOpen(key, kit, stop) {
     const node = this.data.advancedPlay.node || {}, q = this._quizNow = { key, kit, type: kit.type, nodeId: str(node.nodeId), stop, at: Date.now(), hints: [] }
@@ -114,12 +118,12 @@ function methods({ passed, lookOf, mineMap, req }) {
     setTimeout(() => end([]), 200)
     const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667, paras = this.data.chapterParas || [], own = this._quizOwn(), q = this._quizNow
     if (!own) { end([]); return }
-    this.createSelectorQuery().selectAll('.chfull__para').fields({ rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'color', 'opacity'] }).exec((res) => {
+    this.createSelectorQuery().selectAll('.chfull__para').fields({ rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'color', 'opacity', 'letterSpacing'] }).exec((res) => {
       const rows = (res && res[0]) || []
       if (q && rows.length === paras.length) Object.assign(q, own)
       end(rows.length !== paras.length ? [] : rows.map((r, i) => ({ r, p: paras[i], i }))
         .filter(({ r, p, i }) => i >= own.lo && i <= own.hi && p && p.kind === 'text' && p.text && r && r.height > 0 && r.top < h && r.top + r.height > 0)
-        .map(({ r, p }) => { const z = parseFloat(r.fontSize) || 17; return { text: p.text, x: r.left, y: r.top, w: r.width, z, lh: parseFloat(r.lineHeight) || z * 1.8, weight: r.fontWeight || 400, col: r.color || '', a: r.opacity == null ? 1 : Number(r.opacity) } }))
+        .map(({ r, p }) => { const z = parseFloat(r.fontSize) || 17; return { text: p.text, x: r.left, y: r.top, w: r.width, z, lh: parseFloat(r.lineHeight) || z * 1.8, ls: parseFloat(r.letterSpacing) || 0, weight: r.fontWeight || 400, col: r.color || '', a: r.opacity == null ? 1 : Number(r.opacity) } }))
     })
   },
   /** 外壳开始画，故事正文就收起；题真的出来（up）才不再等，到点还没有就退回。总控还不转发 up，那边看题组件在不在 */
@@ -187,6 +191,7 @@ function methods({ passed, lookOf, mineMap, req }) {
   _quizFolded(q) { if (this._quizNow !== q || !q.fold || q.folded) return; q.folded = true; this.closePlayKit() },
   _quizDone(q, p) {
     q.done = true
+    this._quizFly = Date.now() + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）
     clearTimeout(this._quizW)
     const now = this.data.playKit || {}
     if (passed(q.kit)) {
@@ -242,8 +247,10 @@ function methods({ passed, lookOf, mineMap, req }) {
       const to = Math.max(0, Math.round(box.scrollTop + r.top - want)), far = Math.abs(to - box.scrollTop) > 1
       if (far && q.went !== to && left > 0) { q.went = to; box.node.scrollTo({ top: to, animated: false }); again(); return }
       Object.assign(this._quizLaid, { top: r.top, scroll: box.scrollTop })
-      const at = q.read.at
-      if (at && at.w > 0) this._quizSync({ home: { x: r.left + r.width / 2 - DOT / 2, y: r.top + r.height / 2 - DOT * at.h / at.w / 2, w: DOT } })
+      const at = q.read.at, x = r.left + r.width / 2, y = r.top + r.height / 2, was = q.spot, off = was ? Math.max(Math.abs(x - was.x), Math.abs(y - was.y)) : 9
+      if (at && at.w > 0 && off > 0.1) { q.spot = { x, y }; this._quizSync({ home: { x: x - DOT / 2, y: y - DOT * at.h / at.w / 2, w: DOT } }) }
+      q.calm = off > 0.1 ? 1 : q.calm + 1; q.looks = (q.looks || 0) + 1
+      if (q.calm < CALM && q.looks < LOOKS_MAX) setTimeout(() => this._quizSpot(q, left), TRY_MS)
     })
   },
   /** 服务器回来、整章又铺了一遍：玩家没动过就还停在原来那个位置。true = 这一站归这里管，不再往下带 */

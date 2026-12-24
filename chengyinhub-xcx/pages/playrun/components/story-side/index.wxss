@@ -5,6 +5,7 @@
 .sd--survival .sd__p, .sd--cyber .sd__p { letter-spacing: .02em; }
 
 /* 入口：一行字，底下那道线是活的 */
+.sd__echo { margin: 0 40rpx; } /* ds-ok 故事页那边是 .chfull__para--wide 让的 40rpx，这里没有，自己让 */
 .sd__go { display: flex; flex-direction: row; align-items: center; min-height: 96rpx; margin: -8rpx 58rpx 42rpx; }
 .sd__t { position: relative; flex: 0 1 auto; padding-bottom: 12rpx; font-size: 33rpx; line-height: 1.6; font-weight: 600; color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 17px */
 .sd--paper .sd__t { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; }
