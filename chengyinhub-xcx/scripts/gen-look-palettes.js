@@ -58,8 +58,9 @@ const PAL = {
     WHITE: ['#1A2230', '#FFFFFF', '#E1E6EC', '#FF3B4E', '#00C2D1', '#243042', '#2C384B', '#243042', '#E1E6EC'],
   },
 };
-// 开了掷骰的主题:末世整页用掷骰那一层的橙(pages/playrun/skins/table.js 的 acc),没开的不动。没列的两档本来就一样
-const DICE = { SURVIVAL: { DEFAULT: '#FF8A3D', BLUE: '#FFB35C', WHITE: '#D4561E' } };
+// 开了掷骰的主题:末世整页用掷骰那一层的橙,纸本蓝用网页的底和强调(都和 pages/playrun/skins/table.js 同值),没开的不动。末世没列的两档本来就一样
+const DICE = { SURVIVAL: { DEFAULT: '#FF8A3D', BLUE: '#FFB35C', WHITE: '#D4561E' }, PAPER: { BLUE: '#8E2A1E' } };
+const DICE_BG = { PAPER: { BLUE: '#D2B286' } };
 // 每种风格的五档叫什么(原型 palettes.js PAL_LABELS;星尘仍是颜色名)
 const LABELS = {
   STARDUST: { DEFAULT: '黑', BLUE: '松绿', RED: '红', YELLOW: '黄', WHITE: '白', XMAS: '圣诞' },
@@ -125,11 +126,14 @@ function all() {
   return out;
 }
 const get = (s, k) => resolve(s, k);
-/** 开了掷骰时的这一档:只换主色和压在主色上的字 */
-function dice(s, k) { const p = get(s, k), a = (DICE[s] || {})[k]; return a ? Object.assign({}, p, { a, onA: onFill(a) }) : p; }
+/** 开了掷骰时的这一档:换主色和压在主色上的字,纸本蓝连底一起换 */
+function dice(s, k) { const p = get(s, k), a = (DICE[s] || {})[k]; return a ? Object.assign({}, p, { a, onA: onFill(a), bg: (DICE_BG[s] || {})[k] || p.bg }) : p; }
 
 // ---------- 各文件的生成段 ----------
 const lkVars = (p) => `--lk-bg:${p.bg}; --lk-ink:${p.ink}; --lk-mute:${p.mute}; --lk-a:${p.a}; --lk-b:${p.b}; --lk-ink-rgb:${rgbStr(p.ink)}; --lk-a-rgb:${rgbStr(p.a)}; --lk-b-rgb:${rgbStr(p.b)}; --lk-bg-rgb:${rgbStr(p.bg)}; --lk-card:${p.card}; --lk-pop:${p.pop}; --lk-ctl:${p.ctl}; --lk-dim:${p.dim}; --lk-on-a:${p.onA}; --lk-shade-rgb:${p.light ? '255,255,255' : '0,0,0'};`;
+
+/** 底也换的那一档:故事流、章节、转场层读的四个底一起换 */
+function diceBg(s, k) { const b = (DICE_BG[s] || {})[k]; return b ? `--lk-bg:${b}; --lk-bg-rgb:${rgbStr(b)}; --look-bg:${b}; --atmo-bg:${b}; ` : ''; }
 
 function blockTokens() {
   const L = [];
@@ -164,9 +168,9 @@ function blockTokens() {
   L.push('/* x-fix4 N-14:黑(默认)配色与默认章节配色下,霓虹参数照样生效(配色规则同级且靠后,会把强调色重置回黄青) */');
   L.push('.look--cyber.look-neon--cyan_pink.look-palette--default, .look--cyber.look-neon--cyan_pink .atmosphere--default { --lk-a:#2DE2E6; --lk-b:#FF3B6B; --lk-a-rgb:45,226,230; --lk-b-rgb:255,59,107; } /* ds-ok */');
   L.push('.look--cyber.look-neon--red_cyan.look-palette--default, .look--cyber.look-neon--red_cyan .atmosphere--default { --lk-a:#FF2E4C; --lk-b:#2DE2E6; --lk-a-rgb:255,46,76; --lk-b-rgb:45,226,230; } /* ds-ok */');
-  Object.keys(DICE).forEach((s) => KEYS.forEach((k) => {
+  Object.keys(DICE).forEach((s) => KEYS.filter((k) => s === 'SURVIVAL' || DICE[s][k]).forEach((k) => {
     const st = `.look-dice.look--${s.toLowerCase()}`, kk = k.toLowerCase(), p = dice(s, k);
-    L.push(`${k === 'DEFAULT' ? st + ', ' : ''}${st}.look-palette--${kk}, ${st} .atmosphere--${kk} { --lk-a:${p.a}; --lk-a-rgb:${rgbStr(p.a)}; --lk-on-a:${p.onA}; --lk-a-text:${aText(p)}; --look-a:${p.a}; --gk-hi:${p.a}; --gk-on:${p.onA}; } /* ds-ok 掷骰 · ${STYLE_NAME[s]} · ${p.label} */`);
+    L.push(`${k === 'DEFAULT' ? st + ', ' : ''}${st}.look-palette--${kk}, ${st} .atmosphere--${kk} { ${diceBg(s, k)}--lk-a:${p.a}; --lk-a-rgb:${rgbStr(p.a)}; --lk-on-a:${p.onA}; --lk-a-text:${aText(p)}; --look-a:${p.a};${s === 'SURVIVAL' ? ` --gk-hi:${p.a}; --gk-on:${p.onA};` : ''} } /* ds-ok 掷骰 · ${STYLE_NAME[s]} · ${p.label} */`);
   }));
   return L.join('\n');
 }
@@ -181,7 +185,8 @@ function blockColors() {
   return L.join('\n');
 }
 
-function blockDice() { return 'var DICE_A = ' + JSON.stringify(DICE).replace(/"([A-Z]+)":/g, '$1: ').replace(/"/g, "'").replace(/,/g, ', ').replace(/\{/g, '{ ').replace(/\}/g, ' }') + ';'; }
+const jsMap = (name, o) => 'var ' + name + ' = ' + JSON.stringify(o).replace(/"([A-Z]+)":/g, '$1: ').replace(/"/g, "'").replace(/,/g, ', ').replace(/\{/g, '{ ').replace(/\}/g, ' }') + ';';
+const blockDice = () => jsMap('DICE_A', DICE) + '\n' + jsMap('DICE_BG', DICE_BG);
 
 function blockAtmo() {
   const L = [];
@@ -206,7 +211,7 @@ function blockPreview() {
     L.push(`.lpv.look--${s.toLowerCase()}.look-palette--${k.toLowerCase()} { --lp-bg: ${p.bg}; --lp-ink: ${p.ink};${acc} --lp-mute: ${p.mute}; --lp-soft: ${soft}; } /* ds-ok ${p.label} */`);
   }));
   Object.keys(DICE).forEach((s) => Object.keys(DICE[s]).forEach((k) => {
-    L.push(`.lpv.look-dice.look--${s.toLowerCase()}.look-palette--${k.toLowerCase()} { --lp-acc: ${aText(dice(s, k))}; } /* ds-ok 掷骰 · ${LABELS[s][k]} */`);
+    L.push(`.lpv.look-dice.look--${s.toLowerCase()}.look-palette--${k.toLowerCase()} { ${(DICE_BG[s] || {})[k] ? `--lp-bg: ${DICE_BG[s][k]}; ` : ''}--lp-acc: ${aText(dice(s, k))}; } /* ds-ok 掷骰 · ${LABELS[s][k]} */`);
   }));
   return L.join('\n');
 }
@@ -219,7 +224,7 @@ function blockSwatch() {
     L.push(`.look-pal--${s.toLowerCase()} .atmosphere-swatch--${k.toLowerCase()}{ background:${p.bg}; color:${p.a}; } /* ds-ok ${STYLE_NAME[s]} · ${p.label} */`);
   }));
   Object.keys(DICE).forEach((s) => Object.keys(DICE[s]).forEach((k) => {
-    L.push(`.look-dice .look-pal--${s.toLowerCase()} .atmosphere-swatch--${k.toLowerCase()}{ color:${aText(dice(s, k))}; } /* ds-ok 掷骰 · ${LABELS[s][k]} */`);
+    L.push(`.look-dice .look-pal--${s.toLowerCase()} .atmosphere-swatch--${k.toLowerCase()}{ ${(DICE_BG[s] || {})[k] ? `background:${DICE_BG[s][k]}; ` : ''}color:${aText(dice(s, k))}; } /* ds-ok 掷骰 · ${LABELS[s][k]} */`);
   }));
   return L.join('\n');
 }

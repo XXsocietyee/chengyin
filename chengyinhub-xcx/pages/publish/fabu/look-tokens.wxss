@@ -52,6 +52,7 @@
 .look-dice.look--survival.look-palette--red { --lk-a:#7FE6C4; --lk-a-rgb:127,230,196; --lk-on-a:#0B0B0C; --look-a:#7FE6C4; } /* ds-ok 掷骰 · 末世 · 雨 */
 .look-dice.look--survival.look-palette--yellow { --lk-a:#8FD3FF; --lk-a-rgb:143,211,255; --lk-on-a:#0B0B0C; --look-a:#8FD3FF; } /* ds-ok 掷骰 · 末世 · 晴 */
 .look-dice.look--survival.look-palette--white { --lk-a:#D4561E; --lk-a-rgb:212,86,30; --lk-on-a:#0B0B0C; --look-a:#D4561E; } /* ds-ok 掷骰 · 末世 · 雾 */
+.look-dice.look--paper.look-palette--blue { --lk-bg:#D2B286; --look-bg:#D2B286; --atmo-bg:#D2B286; --lk-a:#8E2A1E; --lk-a-rgb:142,42,30; --lk-on-a:#FFFFFF; --look-a:#8E2A1E; } /* ds-ok 掷骰 · 纸本 · 牛皮纸 */
 
 /* ===== 读者:主题内弹窗 / 卡片 / 按钮 / 标签(原型 page.css 的 .gm-pop .card / .gcard / .gb / .gch,px × 2 = rpx) ===== */
 .lk-pop { position: relative; background: var(--lk-pop); color: var(--lk-ink); border-radius: var(--lk-r); clip-path: var(--lk-cut); overflow: hidden; box-shadow: 0 48rpx 96rpx rgba(0,0,0,.45); } /* ds-ok 阴影黑;xfer-20261207 业主:弹层不描边(边由材质给:玻璃色散 / 纸边 / 色条) */
