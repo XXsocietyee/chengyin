@@ -2,7 +2,7 @@
      宠物归 pet 组，垫在下面：这里只发 cue。气泡自己画，和原型一样在球前面。跟着手挪、撞上抖的只有球场、宠物和它的气泡：球场画的时候挪，上面那排心不动。 -->
 <view wx:if="{{on}}" id="field" class="rb {{reduced ? 'rb--reduced' : ''}} {{vis ? 'rb--on' : ''}} {{back ? 'is-back' : ''}}"
       catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onCancel"
-      aria-role="button" aria-label="{{label}}">
+      aria-role="button" aria-label="{{labels[run.zero[1] ? 'all' : run.zero[0]] || ''}}">
   <text class="rb__sr" aria-role="status" aria-live="polite">{{aria}}</text>
   <view wx:if="{{high}}" class="rb__high" style="opacity:{{high}}" aria-hidden="true"></view>
   <canvas type="2d" id="ball" class="rb__c" style="top:{{box.top}}px;height:{{box.height}}px" aria-hidden="true" />

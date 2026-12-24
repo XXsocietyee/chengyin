@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict'
 /* 照 r11-zi/pair.js 改的：--pets 给「宠物/动作.webp」那一层，每张图宽不对就报错停下；退场曲线的变量带上；清单多认 pet、corner；多报两边的暗场和骰子位置。
+   --fast 1：滚着的时候一帧不画，停稳那一帧补画一次（拍停稳前那几张时不起作用）；--gl 换显卡那一层；--only 名字后面加 $ 是整个名字对上才算。
    照 jia-page/pair.js 改的，多了：滚着不画（gl.js）、--scale、--side web|mini、--jobs 文件、--mask 多拍一张遮罩。连续帧见 film.js。
    对照图：网页、小程序同一主题、同一落点、同一毫秒，各出一张原尺寸 png（三倍）。
    node pair.js --site <proto/run/site> --pets <pet-art/peng> --out <目录> [--only 名字,名字] [--xcx <打了 r7-jia-ball.patch 的 chengyinhub-xcx>]
@@ -10,7 +11,7 @@ const fs = require('node:fs'), path = require('node:path')
 const o = {}; for (let a = process.argv.slice(2), i = 0; i < a.length; i += 2) o[a[i].slice(2)] = a[i + 1]
 const XCX = path.resolve(o.xcx || path.join(path.join(__dirname, '../../../../../chengyinhub-xcx'))), SHOT = path.join(XCX, 'scripts/dice-shot')
 const { SITE, launch, openPage } = require(path.join(SHOT, 'browser.js')), { buildPage } = require(path.join(SHOT, 'page.js')), { rng } = require(path.join(XCX, 'pages/playrun/components/run-ball/engine/sim.js'))
-const MAN = require(path.join(XCX, 'pages/playrun/skins/assets-manifest.js')), JOBS = require(path.resolve(o.jobs || path.join(XCX, 'pages/playrun/components/run-win/test/pair-jobs.js'))), Z = +o.scale || 3, GLJ = `(${require('../r11-zi/gl.js')})();`, F = 1000 / 60 + 1e-7
+const MAN = require(path.join(XCX, 'pages/playrun/skins/assets-manifest.js')), JOBS = require(path.resolve(o.jobs || path.join(XCX, 'pages/playrun/components/run-win/test/pair-jobs.js'))), Z = +o.scale || 3, GLJ = `(${require(o.gl ? path.resolve(o.gl) : '../r11-zi/gl.js')})();`, F = 1000 / 60 + 1e-7
 const back = (j, n) => !!j.back && n * F >= j.back - 0.1 && (n - 1) * F < j.back - 0.1   // 第几毫秒按返回
 const hand = (j, n) => { const t = n * F; if (!j.hand || t < j.hand) return null; const u = t - j.hand; if (u > j.hold) return u - F <= j.hold ? ['up', 0] : null; return [u < F ? 'down' : 'move', Math.sin(Math.min(1, u / 260) * Math.PI / 2) * j.far] }
 
@@ -37,7 +38,7 @@ async function web(b, j) {
   page.__clip = await page.locator('#ph').boundingBox()
   if (j.throw) {
     await page.evaluate(async (j) => { await __vt.adv(900, 30); Math.random = __rng(j.seed || 5); DICE.force = j.n; window.__want = j.want || null; DICE.cur.cast(j.throw); window.__t0 = performance.now() }, j)
-    if (j.from === 'land') await page.evaluate(async ([F, j]) => { for (let i = 0; i < 400 && DICE.cur.st === 'roll'; i++) { if (j.pre && i % 2 && DICE.cur.die.log && DICE.cur.die.log.slow) await __shot(i); window.__mute = !(DICE.cur.die.log && DICE.cur.die.log.slow); await __vt.adv(F, F) } window.__mute = false; window.__roll = performance.now() - __t0; window.__t0 = performance.now() }, [F, { pre: j.pre }])
+    if (j.from === 'land') await page.evaluate(async ([F, j]) => { for (let i = 0; i < 400 && DICE.cur.st === 'roll'; i++) { if (j.pre && i % 2 && DICE.cur.die.log && DICE.cur.die.log.slow) await __shot(i); window.__mute = j.fast || !(DICE.cur.die.log && DICE.cur.die.log.slow); await __vt.adv(F, F) } window.__mute = false; if (j.fast) await __vt.adv(.01, .01); window.__roll = performance.now() - __t0; window.__t0 = performance.now() }, [F, { pre: j.pre, fast: j.fast }])
   }
   keepPre(j, '_w', '网页', await page.evaluate(() => window.__roll)); const box = await page.locator('#ph').boundingBox(), out = { shots: [], info: {} }
   let n = 0; for (const at of j.at) {
@@ -67,7 +68,7 @@ async function mini(b, j, w, html) {
     if (!j.throw) return; window.__mute = true
     await SHOT.vt.adv(900, 30); if (j.pre) for (const [sel, u] of land0) { const im = new Image(); im.src = u; await im.decode(); document.querySelector(sel).style.backgroundImage = `url(${u})` }   // 停稳前那一段的底图用停稳那一格的
     Math.random = __rng(j.seed || 5); d._s.flow.cast(j.throw)
-    if (j.from === 'land') { const F = 1000 / 60 + 1e-7; let t = 0; for (let i = 0; i < 500 && /^(net|roll)$/.test(d._s.flow.st); i++) { if (j.pre && i % 2 && d._s.die.body.U.dimN > .02) await __shot(i); window.__mute = !(d._s.die.body.U.dimN > .02); await SHOT.vt.adv(F, F); t += F; } window.__mute = false; window.__roll = t; window.__at = [d._s.die.pos, d._s.geo().cam] }
+    if (j.from === 'land') { const F = 1000 / 60 + 1e-7; let t = 0; for (let i = 0; i < 500 && /^(net|roll)$/.test(d._s.flow.st); i++) { if (j.pre && i % 2 && d._s.die.body.U.dimN > .02) await __shot(i); window.__mute = j.fast || !(d._s.die.body.U.dimN > .02); await SHOT.vt.adv(F, F); t += F; } window.__mute = false; if (j.fast) await SHOT.vt.adv(.01, .01); window.__roll = t; window.__at = [d._s.die.pos, d._s.geo().cam] }
   }, [j, w.land, w.shots.length ? [['.pg__bg', '/__bg/' + encodeURIComponent(path.basename(w.shots[0].bg))], ['.pg__sys', '/__bg/' + encodeURIComponent(path.basename(w.shots[0].sys))]] : []])
   keepPre(j, '_m', '小程序', await page.evaluate(() => window.__roll))
   let n = 0; for (const s of w.shots) {
@@ -88,6 +89,6 @@ async function mini(b, j, w, html) {
   html = swap(html, 'p[0] += plan.shift[0] * c; p[2] += plan.shift[2] * c; }', 'p[0] += (plan.shift[0] - (globalThis.__land ? V.dx : 0)) * c; p[2] += (plan.shift[2] + (globalThis.__land ? V.dz : 0)) * c; }')   // 落点按镜头原来的位置算，两边同一个数
   html = swap(html, 'top: safe.top + 4, bottom: safe.top + 36', 'top: 54, bottom: 86')   // 胶囊的位置照网页那张图
   const b = await launch(), only = o.only && o.only.split(',')
-  const list = JOBS.filter((j) => !only || only.some((q) => j.name.startsWith(q)))
-  try { await Promise.all(Array.from({ length: +o.jobn || 4 }, async () => { while (list.length) { const j = { w: 390, h: 844, pal: 'default', label: '', ...list.shift() }; try { const t0 = Date.now(), w = await web(b, j), t1 = Date.now(), m = o.side === 'web' ? null : await mini(b, j, w, html); console.log(j.name, `网页 ${t1 - t0} 小程序 ${Date.now() - t1}`, JSON.stringify({ webLamp: w.lamp, miniLamp: w.lm, web: w.info, land: w.land, mini: m })) } catch (e) { console.log(j.name, '没拍成', e.message.split('\n').slice(0, 3).join(' | ')); process.exitCode = 1 } } })) } finally { await b.close() }
+  const list = JOBS.filter((j) => !only || only.some((q) => q.endsWith('$') ? j.name + '$' === q : j.name.startsWith(q)))
+  try { await Promise.all(Array.from({ length: +o.jobn || 4 }, async () => { while (list.length) { const j = { w: 390, h: 844, pal: 'default', label: '', ...list.shift() }; j.fast = !!o.fast && !j.pre; try { const t0 = Date.now(), w = await web(b, j), t1 = Date.now(), m = o.side === 'web' ? null : await mini(b, j, w, html); console.log(j.name, `网页 ${t1 - t0} 小程序 ${Date.now() - t1}`, JSON.stringify({ webLamp: w.lamp, miniLamp: w.lm, web: w.info, land: w.land, mini: m })) } catch (e) { console.log(j.name, '没拍成', e.message.split('\n').slice(0, 3).join(' | ')); process.exitCode = 1 } } })) } finally { await b.close() }
 })().catch((e) => { console.error(e); process.exitCode = 1 })

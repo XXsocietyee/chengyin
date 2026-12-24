@@ -130,3 +130,9 @@ test('没过：折纸塞完那一下坐扁、扬尘，尘从脚边往外飘，�
     A.equal(sat, 1); A.equal(most, 4); A.ok(wide > 160 && wide < 280, String(wide)); A.deepEqual((Q || O).data.dust, []); w.end();
   }
 });
+test('退出再进来：骰子那边还没有位置，图形直接摆好，不碎第二次，上次拨的还在；正常掷完照样碎', () => {
+  const R = run({ n: 14 }), kept = { at: R.sessionId + ':14', hp: 5, sta: 5, luck: 4 }, r = rig(R, { geo: null, data: { kept } });
+  A.equal(r.f.state, 'free'); A.deepEqual(r.f.value, { hp: 5, sta: 5, luck: 4 }); A.equal(r.f.ui.ready, true); A.ok(!r.feels.includes('slam'), '又碎了一次');
+  A.deepEqual(r.cues.filter(q => q[0] === 'rival').map(q => q.slice(1)), [['vanish', [0]]]); A.equal(r.cues.filter(q => q[0] === 'cam').pop()[2][0].dz, 1.2); r.clock.run(3000); A.equal(r.f.state, 'free'); r.f.go(); A.deepEqual(r.acts, [['points', { hp: 5, sta: 5, luck: 4 }]]);
+  const n = rig(R); A.equal(n.f.state, 'pour'); n.clock.run(3000); A.ok(n.feels.includes('slam')); A.equal(n.f.state, 'free');
+});

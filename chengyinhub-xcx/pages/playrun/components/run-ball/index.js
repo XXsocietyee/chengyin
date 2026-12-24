@@ -18,7 +18,7 @@ const { holdAccelerometer } = require('../../../../utils/play-shake.js')
 
 const { BACK, FADE } = require('../run-duel/engine/ease.js')
 const NOCV = 1500   // 这么久还没有能用的画布，就不等了
-const LABEL = { hp: '把心撞满', sta: '把体力撞满', all: '把心和体力撞满' }, HOW = '。摇手机，或者按住屏幕来回晃'
+const HOW = '。摇手机，或者按住屏幕来回晃', LABELS = { hp: '把心撞满' + HOW, sta: '把体力撞满' + HOW, all: '把心和体力撞满' + HOW }   // 读屏用，挂上去就不变，不走 setData；补好以后没有可做的，就不念
 
 // data：{from:{x, y} 球从屏幕上哪儿掉下来, marks:{bad, ok} 这一路答错几次、一次答对的比例，画在球上, back: 按了返回, kept: 上次按返回时报的那一份}
 Component({
@@ -27,7 +27,7 @@ Component({
     petName: { type: String, value: '' },
     geo: { type: Object, value: null },        // {pet: run-pet 的 box()}，css 像素；不给就按原型的位置
   },
-  data: { on: false, vis: false, back: false, high: 0, shake: '', lean: '', label: '', aria: '', box: { top: 0, height: 0 }, bub: null, talk: false },
+  data: { on: false, vis: false, back: false, high: 0, shake: '', lean: '', labels: LABELS, aria: '', box: { top: 0, height: 0 }, bub: null, talk: false },
   observers: {
     show(v) { if (v) this._open(); else this._close() },
     geo(g) { if (this._game && g && g.pet) this._game.pet(g.pet) },
@@ -55,7 +55,7 @@ Component({
       const my = (this._job = { job })
       this._clock = canvasClock(null)
       this._clock.wait(NOCV).then((ok) => { if (ok && this._job === my && !this._game) this._start(my, null, my.rect || this._screen()) })   // 查场地、查画布都可能一直不回话
-      this._hit = null; this._seg = -1; this._at = null; this.setData({ on: true, vis: false, back: false, high: tone(this.data.look, this.data.pal).high, shake: '', lean: '', label: LABEL[job.what] + HOW, aria: '' }, () => { if (this._job === my) this._mount(my, 0) })
+      this._hit = null; this._seg = -1; this._at = null; this.setData({ on: true, vis: false, back: false, high: tone(this.data.look, this.data.pal).high, shake: '', lean: '', aria: '' }, () => { if (this._job === my) this._mount(my, 0) })
     },
 
     _screen() { let w = null; try { w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync() } catch (e) { w = null } return { left: 0, top: 0, width: (w && w.windowWidth) || 390, height: (w && w.windowHeight) || 844 } },

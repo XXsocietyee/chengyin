@@ -25,6 +25,7 @@ test('减少动态：最外层挂 rb--reduced，按返回只淡掉、时间短',
 })
 test('读屏：说明在接手指的那一层，画布不念', () => {
   const field = tag(/id="field"/), cv = tag(/^<canvas/)
-  assert.match(field, /catchtouchstart="onDown"/); assert.match(field, /aria-role="button"/); assert.match(field, /aria-label="\{\{label\}\}"/)
+  assert.match(field, /catchtouchstart="onDown"/); assert.match(field, /aria-role="button"/); const say = new Function('labels', 'run', 'return ' + /aria-label="\{\{(.*?)\}\}"/.exec(field)[1])
+  const w = world(); try { const m = w.mount(DIR, { show: true, run: RUN.hp }), l = m.data.labels; for (const k of ['hp', 'sta', 'all']) assert.equal(say(l, RUN[k]), l[k]); assert.match(l.all, /把心和体力撞满/); assert.equal(say(l, reply(RUN.hp, { what: 'hp', seq: 0 })), '', '补好了就不再叫人撞'); m.detach() } finally { w.end() }
   assert.match(cv, /aria-hidden="true"/); assert.ok(!/aria-label|aria-role/.test(cv))
 })

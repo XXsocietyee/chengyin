@@ -38,13 +38,14 @@ function createPoints(o) {
     const kept = p.data && p.data.kept;      // 上次按返回时拨到哪：同一局、同一掷、加起来还对得上才用
     N = r.start.base; caps = r.caps; v = kept && kept.at === r.id + ':' + r.start.n && D.fits(kept, N, caps) ? { hp: kept.hp, sta: kept.sta, luck: kept.luck } : D.first(r.suggest, N, caps); lay = D.layout(N, view.W);
     hold = told = null; sway = [0, 0]; touched = false; rush = 1; count = null; walk = null; if (raf) clock.caf(raf); raf = 0;
-    const id = r.id + ':' + r.start.n, slip = handoff.take(id), from = handoff.stand(id) || view.home, mid = { d: view.home.d - 0.4, x: 0 };
+    const id = r.id + ':' + r.start.n, slip = handoff.take(id), stood = handoff.stand(id), from = stood || view.home, mid = { d: view.home.d - 0.4, x: 0 };
+    handoff.leave('');      // 接过来就清掉：直接关掉页面再进来，不能还当成刚走到这儿
     if (slip) handoff.drift(L, slip.at, slip.u, q => set({ dust: q }));      // 刚坐扁扬起来的尘，接着散
     if (from.walk) cue('pet', 'act', 'sad');      // 它往回走到一半：不走了，直接去中间
     cue('cam', 'to', { dz: 1.2, dx: 0 }); cue('pet', 'say', '', { ms: 0 });
     set({ on: true, gone: false, w: lay.w, ...room(), go: words('go'), sent: false, knobOn: false, ready: false, hot: false });
-    /* 台上只剩它和这一条：你的碎掉，它那颗收走 */
-    if (p.reduced) { cue('die', 'smash'); cue('rival', 'vanish', 0); cue('pet', 'place', mid); shape(true); st = 'free'; draw(); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true, ready: true, hot: !loose().length }); return; }
+    /* 台上只剩它和这一条：你的碎掉，它那颗收走。退出再进来（骰子那边还没有位置）不再碎第二次，直接摆好；网页也是 */
+    if (p.reduced || !(slip || stood || (p.geo && p.geo.die))) { cue('die', 'smash'); cue('rival', 'vanish', 0); cue('pet', 'place', mid); shape(true); st = 'free'; draw(); D.KS.forEach(() => io.feel('tick')); set({ knobOn: true, ready: true, hot: !loose().length }); return; }
     st = 'pour'; count = { hp: 0, sta: 0, luck: 0 }; walk = { from, mid, t: 0, k: 0 };
     shape(false); draw();
     cue('die', 'heat', 1); cue('rival', 'vanish', 300);
