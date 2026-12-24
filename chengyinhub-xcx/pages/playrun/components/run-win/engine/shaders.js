@@ -50,7 +50,7 @@ void main(){vec2 p=w.xz+org,q=w.xz-A.xz;float d=length(q);
   float cv=0.;if(au>.001){vec3 v;float px=max(cd,6.)*.00125;if(look==3){vec2 e=.5-abs(fract(br)-.5);v=vec3(min(e.x*4.5,e.y*3.),H(ce),9.);}else if(look==2){v=vor((p+vec2(N(p*.55),N(p*.55+9.))*2.4)/5.6);v.x*=2.8;}else{float z=look==1?7.5:5.2;v=vor(p/z);v.xz*=z*.5;}
     float gr=.45+1.1*N(p*1.3),wd=px*(look==0?.8:look==2?1.5*gr:1.25);
     float r1=aR-d-v.y*7.,on1=smoothstep(0.,2.5,r1),r2=aP-d-v.y*4.,hd=exp(-pow(abs(r1-1.6)/2.2,2.))*step(0.,r1+1.)+1.1*exp(-pow(abs(r2)/2.6,2.)),ln=1.-smoothstep(wd*.5,wd*1.6,v.x),ha=exp(-v.x/(px*9.+.09));
-    if(look==0){ln*=.62;ha=ha*.5+2.6*exp(-v.z*v.z/(px*px*34.+.012))+.6*exp(-v.z/(px*8.+.12));}else if(look==2)ha*=.7*gr;else if(look==1)ha*=.55;
+    if(look==0){ln*=.62;ha*=.5;}else if(look==2)ha*=.7*gr;else if(look==1)ha*=.55;
     vec3 G=vec3(1.,.64,.12),W=vec3(1.,.93,.7);float nz=1.-smoothstep(34.,95.,cd),far=1./(1.+d*.022);c+=(mix(G,W,.35)*ln*1.15+G*ha*.34+mix(G,W,.6)*(ln*1.4+ha*.55)*hd+G*full*step(.66,v.y)*(.1+.16*exp(-v.x*1.6)+.5*exp(-pow(abs(r2)/9.,2.)))*smoothstep(2.,14.,r1))*on1*au*nz*far;dk*=1.-.8*clamp(ln*on1*au,0.,1.);cv=clamp((ln*1.2+ha*.55)*on1*au*nz,0.,1.);}
   c/=1.+.62*max(c,vec3(0.));
   float al=(1.-smoothstep(200.,280.,cd))*melt(9.56*ff/max(.1,cam.z-w.z)),pm=1.-petAt();vec3 b=floorAt(w.xz,mix(low,skyc,solid*(1.-flr)),lamp)*(1.-dim*(1.-clamp(on,0.,1.))*(1.-flr*al));
@@ -93,16 +93,13 @@ void main(){vec2 q=(v-D)*S*.5;float d=length(q),x=d/r;vec3 c=cA*core*(.62*exp(-x
   float dn=(hzn-v.y)*S.y*.5,D0=9.6*ff/max(dn,1.),hid=max(0.,max(c.r,max(c.g,c.b))-room),see=1.-clamp(dim*(look==1?1.-min(lit,1.)*(1.-smoothstep(R*.8,max(R,.01),d/S.x*60.)):1.),0.,.92);
   if(dn>1.)c=clamp(c+floorAt(vec2(cam.x+v.x*S.x*.5*D0/ff,cam.z-D0),low,lamp)*min(hid,see)*melt(dn)*(1.-pm)*smoothstep(1.,1.25,x),0.,1.);
   gl_FragColor=vec4(c,max(0.,max(c.r,max(c.g,c.b))-room));}`;
-/* 一格一格：要够到几就有几格，掷出几点亮几格。 */
-const STEP_VS = 'attribute vec3 c;attribute vec2 k;attribute float i;uniform float sz,pxk,tot,ember;uniform vec3 cam;uniform mat4 vp;varying vec2 u;varying float n;void main(){u=k;n=i;float sz0=sz*(1.+.22*ember*step(tot,i+.5)),s=sz0*distance(c.xz,cam.xz)*pxk;gl_Position=vp*vec4(c.x+k.x*s,c.y,c.z-k.y*s*1.55,1.);}';
-/* 亮的是实心，没走到的是空心：关掉颜色，看实和空就知道走了几格、差几格。底是浅的，外面压一圈深边。aa 是一个像素在格子里有多宽 */
-const STEP_FS = `${HEAD}varying vec2 u;varying float n;uniform float head,tot,op,ember,sec,bright,bk,cnt,pale,sz,dpr;uniform vec3 cA,cF,cX,cU;${FIN}
-float shp(vec2 p){return look==1?max(abs(p.x)*.9+abs(p.y)*.5,abs(p.y))/.60:look==3?max(abs(p.x)*.80,abs(p.y))/.56:length(p)/.60;}
-void main(){float d=length(u),l=max(clamp(head-n,0.,1.),clamp(n+1.-(cnt-bk),0.,1.)*step(.001,bk)),m=step(tot,n+.5)*ember,q=shp(u),aa=max(2.6/max(1.,sz*dpr),.02);
-  float on=1.-smoothstep(1.-aa,1.+aa,q),ring=(1.-smoothstep(1.-aa,1.+aa,q))*smoothstep(.60-aa,.60+aa,q),h=exp(-d*d*3.);
-  float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.),far=1.-smoothstep(1.3-aa,1.3+aa,q);
-  vec3 e=mix(cU,cX,.30*m);float a=ring*(1.-l)*mix(.46,.95+.05*sin(sec*3.+n),m);vec3 o=e*a;a=max(a,far*(1.-l)*(1.-pale)*.62);
-  vec3 hc=mix(mix(mix(cA,cF,.18),vec3(1.),.45*hot),cF*.30,pale);float eg=(1.-smoothstep(1.35-aa,1.35+aa,q))*l*(1.-pale);o=mix(o,cF*.16,eg*.55*(1.-on));a=max(a,eg*.55);o=mix(o,hc*mix(mix(.62,1.,clamp(bright,0.,1.)),1.,pale),on*l);a=max(a,on*l);o+=cF*h*l*bright*(.30+.45*hot)*(1.-on)*(1.-.8*pale);
-  gl_FragColor=fin(o*op,clamp(a,0.,1.)*op);}`;
+/* 两颗之间那条光，照网页 win.js 的 STEP_VS、STEP_FS：一整条，不分格。走到哪里亮到哪里，没走到的是一根细线，差的那一截变红。n 是走了几点；c2 是下一个点，拿来定朝向；半宽 sz 是屏幕上的像素，不跟远近变 */
+const STEP_VS = 'attribute vec3 c,c2;attribute vec2 k;uniform float sz;uniform vec2 S;uniform mat4 vp;varying float u,n;void main(){u=k.x;n=k.y;vec4 e=vp*vec4(c,1.),g=vp*vec4(c2,1.);vec2 v=(g.xy/g.w-e.xy/e.w)*S;v/=max(length(v),1e-6);e.xy+=vec2(-v.y,v.x)*u*sz*2./S*e.w;gl_Position=e;}';
+/* aa 是一个像素在 u 里有多宽：网页用 fwidth，这里宽度固定，直接算 */
+const STEP_FS = `${HEAD}varying float u,n;uniform float head,tot,op,ember,bright,bk,cnt,pale,sz,dpr;uniform vec3 sA,sF,cX,cU;${FIN}
+void main(){float l=max(smoothstep(0.,1.1,head-n),smoothstep(0.,1.1,n-(cnt-bk))*step(.001,bk)),m=smoothstep(tot-.2,tot+.2,n)*ember*(1.-l),d=abs(u),aa=max(1.25/(sz*dpr),.02),w=mix(mix(.075,.17,m),.27,l),on=1.-smoothstep(w-aa,w+aa,d),cap=smoothstep(0.,.5,n)*smoothstep(0.,.5,cnt-n);
+  float hot=max(exp(-pow(max(head-n-1.,0.),2.)*.12)*step(n,head),bk>0.?exp(-pow(max(n-(cnt-bk),0.),2.)*.08):0.),ua=mix(.34,1.,m);
+  vec3 hc=mix(mix(mix(sA,sF,.18),vec3(1.),.45*hot),sF*.30,pale)*mix(mix(.62,1.,clamp(bright,0.,1.)),1.,pale),o=mix(mix(cU,cX,m)*ua,hc,l)*on;float a=mix(ua,1.,l)*on;
+  o+=mix(cX,sF,l)*exp(-d*d*7.)*(1.-d*d)*max(l*bright*(.26+.45*hot),m*.30)*(1.-on)*(1.-.8*pale);gl_FragColor=fin(o,a)*op*cap;}`;
 const of = (src, k) => src.replace('#define look LOOK', '#define look ' + k);
 module.exports = { SPREAD, FAR, DUSK: +DUSK, of, FULL_VS, GROUND_VS, GROUND_FS, SKY_FS, PET_FS, AIR_FS, STEP_VS, STEP_FS };

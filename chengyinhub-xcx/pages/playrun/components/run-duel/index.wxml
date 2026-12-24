@@ -15,7 +15,6 @@
   <view wx:if="{{sr}}" class="dz__sr" style="{{arrowStyle}}" hover-class="{{hand ? 'dz--press' : 'none'}}" aria-role="button" bindtap="onCast"><text>掷骰，{{who}}掷了 {{need}}</text></view>
   <view wx:if="{{arrow && !phone}}" class="dz__arrow {{hand ? '' : 'off'}}" style="{{arrowStyle}}" aria-hidden="{{true}}"><view class="dz__up"><image class="dz__upic" src="{{art.arrow}}" /></view></view>
   <view class="dz__bub bub bub--{{look}} {{bubOn ? '' : 'off'}} {{bubOn && bubMore ? 'more' : ''}}" style="{{bubStyle}}" hover-class="{{bubMore ? 'dz--press' : 'none'}}" hover-stay-time="80" catchtap="onBub" aria-role="status" aria-label="{{bubOn ? bubLines : ''}}"><text class="dz__say"><text wx:for="{{num.cut(bubLines)}}" wx:for-item="c" wx:key="i" class="{{c.n ? 'bub__n' : ''}}">{{c.t}}</text></text><view class="dz__tip bub__tip" style="left:{{tip}}"></view></view>
-  <view wx:for="{{trails}}" wx:key="id" class="dz__tr" style="left:{{item.x}}px;top:{{item.y}}px;{{item.s}}"></view>
 
   <view class="dz__foot" style="bottom:{{safe}}px">
     <view class="dz__row {{rowCls}}">
