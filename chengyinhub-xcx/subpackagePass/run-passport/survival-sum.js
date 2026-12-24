@@ -2,7 +2,7 @@
 // 单位、画布和 survival-stop.js 的 paintStop 一样：都是印在再生纸上的墨。paintSum(side, sum, o)、paintGot(side, got, o)、paintCard(side, card, o)
 // side：'up' 上半页、'down' 下半页、'wide' 整跨页。o 是 paintStop 的那份，再加 x（已经放大好的画布）、W、H。
 // wide 时 o.up 真只画上半、假只画下半（左上角都是那半页的角），不给就从上半页的角起两半一起画
-const { SEAL, HEX, fat, random, seedOf } = require('./kit.js');
+const { SEAL, HEX, fat, random, seedOf, nameRows } = require('./kit.js');
 const { freeCanvas } = require('./lib/core/canvas.js');
 const { plate, whole, phrase, write } = require('./survival-stop.js');
 const L = require('./sum-lay.js');
@@ -51,12 +51,12 @@ async function print(x, im, [a, b, w, h], W, q, seed, fine = .55) {
 }
 const hexagon = (x, a, b, r) => { x.beginPath(); HEX.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](a + p[0] * r, b + p[1] * r)); x.closePath(); };
 // 名字：写在格子底下，最多两行
-const label = (x, s, b, W) => { const t = phrase(x, s, b.w, b.h, W * .058, W * L.LEAST, 1.12); write(x, t, b.x + b.w / 2, b.y, tone.ink, .5, fat, 900, 1.12); };
+const label = (x, s, b, W) => { const t = nameRows(x, s, fat, b.w, b.h, W * .058, W * L.LEAST, 1.12); write(x, t, b.x + b.w / 2, b.y, tone.ink, .5, fat, 900, 1.12); };
 // 一枚徽章、一张卡。图占格子上面，名字在下面；没有图就把名字喷在空的那一块里
 async function piece(x, it, c, W, q, seed, R) {
   if (q.note) q.note({ kind: it.kind, q: it, x: c.x - (c.room - c.w) / 2, y: c.y, w: c.room, h: c.h, paint: (y, z) => piece(y, it, c, W, { ...q, ...z, note: null }, seed, random(seed)) });
   // 没有图：名字喷在圈里、框里；字会太小的，圈空着，名字写到下面去
-  const { x: a, y: b, w, h } = c, r0 = Math.min(w, h) / 2, cw0 = Math.min(w, h * .74) - W * .032, bw = it.kind === 'badge' ? r0 * 1.3 : cw0, bh = it.kind === 'badge' ? r0 * .95 : h * .8, fits = !it.image && phrase(x, it.name, bw, bh, W * .13, W * L.LEAST, 1.1), inner = fits && fits.h <= bh * 1.01 && fits.w <= bw * 1.01, below = !inner && it.name, nh = Math.min(h * .3, W * L.LEAST * 1.12 * 2.05), th = below ? h - nh - W * .008 : h, X = a + w / 2;
+  const { x: a, y: b, w, h } = c, r0 = Math.min(w, h) / 2, cw0 = Math.min(w, h * .74) - W * .032, bw = it.kind === 'badge' ? r0 * 1.3 : cw0, bh = it.kind === 'badge' ? r0 * .95 : h * .8, fits = !it.image && nameRows(x, it.name, fat, bw, bh, W * .13, W * L.LEAST, 1.1), inner = fits && fits.f >= W * L.LEAST, below = !inner && it.name, nh = Math.min(h * .3, W * L.LEAST * 1.12 * 2.05), th = below ? h - nh - W * .008 : h, X = a + w / 2;
   if (it.kind === 'badge') {
     const r = Math.min(w, th) / 2, Y = b + th / 2; [[tone.orange(.75), W * .0045], [tone.green(.95), 0]].forEach(([s, d]) => { x.strokeStyle = s; x.lineWidth = r * .055; x.beginPath(); x.arc(X + d, Y + d * .6, r * .955, 0, TAU); x.stroke(); });
     if (it.image) { const z = r * 1.72; await print(x, it.image, [X - z / 2, Y - z / 2, z, z], W, q, seed); } else { hexagon(x, X, Y, r * .82); x.strokeStyle = tone.green(.55); x.lineWidth = W * .003; x.stroke(); if (inner) center(x, it.name, { x: X - bw / 2, y: Y - bh / 2, w: bw, h: bh }, W, R); }
@@ -66,7 +66,7 @@ async function piece(x, it, c, W, q, seed, R) {
   }
   if (below) label(x, it.name, { x: X - c.room / 2, y: b + th + W * .008, w: c.room, h: nh }, W);
 }
-function center(x, s, b, W, R) { const t = phrase(x, s, b.w, b.h, W * .13, W * L.LEAST, 1.1); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; t.L.forEach((v, i) => { x.font = `900 ${t.f}px ${fat}`; spray(x, v, b.x + (b.w - x.measureText(v).width) / 2, b.y + b.h / 2 + (i - (t.L.length - 1) / 2) * t.f * 1.1 + t.f * .36, t.f, W, R); }); }
+function center(x, s, b, W, R) { const t = nameRows(x, s, fat, b.w, b.h, W * .13, W * L.LEAST, 1.1); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; t.L.forEach((v, i) => { x.font = `900 ${t.f}px ${fat}`; spray(x, v, b.x + (b.w - x.measureText(v).width) / 2, b.y + b.h / 2 + (i - (t.L.length - 1) / 2) * t.f * 1.1 + t.f * .36, t.f, W, R); }); }
 // 几枚：喷在左边一条，得到的大、一共的小
 function tally(x, n, all, b, W, R) { const p = all > n ? [[String(n), 1], [`/${all}`, .5]] : [[String(n), 1]], f = Math.min(b.w / L.wide(x, p, fat), b.h * .5), u = Math.min(W * .055, b.w / 3), y = b.y + b.h / 2; speak(x, [{ p, f, x: b.x, y: y - u * .7 }], W, R); ink(x, '枚徽章', b.x, y + f * .36 + u * .75, u); }
 async function things(x, W, H, all, count, q, up) {

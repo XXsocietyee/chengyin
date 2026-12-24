@@ -3,6 +3,7 @@
    属性 show look pal reduced data。data：{ trips:[model.passport 的结果], at, ticket, wait, seen, actions }。
    seen 真：看过了，再进来的。不重演，直接是翻开、盖好章的那一页，手能翻；底下是 actions [{type, text}] 那几个入口，左上角能返回。还没备好、trips 还空着，先出翻开的空页。
    wait 真：先在底下备好，不露面；放开就演。结局最后一屏的字停住了 run-stage 就给 wait，点了收下再放开。
+   hush 真：路线图正走着，手上的先停；还没开始备的先不备。hit 外面最后一次按下是什么时候：连着点过来的不算在护照上（_streak）。
    data 由外面拼：在故事页用 model.passport(run, 站点接口的 data)，在票夹用 model.load({send, topicId})。
    ticket {image 封面地址, title, sub, tag, go}：回来的那张票和它底下按钮的字，由 story/wallet.js 照票夹页同一套算法给。
    盖章后面还有得到的、数、路线卡（没有的整个不要，见 lib/model.js），最后是清点。停在哪一页都能合上：底下的「回到票夹」，或者最后一页再往上划；seen 的那本按左上角，合好了才 act back。
@@ -57,6 +58,7 @@ const OUT = 46;          // 停在最后一页，往上划过这么多像素就�
 const FADE = 160;
 const EXTRA = 1500, GRACE = 500; // 各站和背包的图最多等多久：人还在看结局、已经在等了
 const CARD_SIDE = 1280; // 路线卡的图最长边多少
+const STREAK = 700;      // 两下离得比这近，算同一阵连点
 const LEAVE = 1000;      // 演完了换页：动画里最后一格还看得见，走完了再放画布
 
 // 页宽占屏宽 92%，矮屏按高度收
@@ -102,7 +104,7 @@ Component({
     // from：屏幕大小变了、显卡丢了，从原来那一刻接着
     _open(from) {
       const { at, wait, actions, trips: given } = this.data.data || {}, open = !!(given && given[0] && given[0].open), seen = !!(this.data.data || {}).seen || open, none = !given || !given.length, trips = none ? [] : given.map((t) => ({ ...t, ...(t.open ? { photos: [], card: null } : null) })); // 路线卡后来才补进来，记在自己这份里
-      if (!this._ready || (none && !seen)) return;
+      if (!this._ready || (none && !seen) || (this.data.data || {}).hush) return;
       const was = from && this._job && this._job.film ? this._job.film.place : null;
       this._close(true);
       const win = wx.getWindowInfo();
@@ -121,7 +123,7 @@ Component({
     async _mount(job) {
       if (this.data.scene) {
         if (await this._scene(job) || this._job !== job) return;
-        this.setData({ scene: false, btn: job.gone && !job.seen ? BACK : '' }, () => { this._shown(); this._mount(job); }); // 画不出来就用翻页那一套
+        this.setData({ scene: false, btn: job.gone && !job.seen ? BACK : '' }, () => this._mount(job)); // 画不出来就用翻页那一套
         return;
       }
       const [up, down, gl] = await Promise.all(['#up', '#down', '#turn'].map((id) => pickCanvas(this, id)));
@@ -141,8 +143,8 @@ Component({
       }
       if (this._job === job) await this._ink(job);
       if (this._job !== job) return;
-      this.setData({ ready: true });
       this._lay(job);
+      this.setData({ ready: true }, () => { if (this._job === job) { job.set = true; this._shown(job); } });
     },
     /* 各站、背包、那条线的图。放大过的不再取一遍，读好一张就补进这本书的数据里；画好的那几页停着的时候重画 */
     _pics(job, taken) {
@@ -181,10 +183,12 @@ Component({
       while (live() && !job.pics.done && job.clock.now() - t0 < (job.gone ? GRACE : EXTRA)) await job.clock.wait(16);
       if (live()) this._fill(job);
     },
+    // 路线图正走着：别抢它的手机
+    _hushed() { return !!(this.data.data || {}).hush; },
     // 让一帧。在演、手里拿着纸的时候一直让着
     async _calm(job) {
       await job.clock.wait(1);
-      while (this._job === job && job.film && !job.film.calm) await job.clock.wait(16);
+      while (this._job === job && (this._hushed() || job.film && !job.film.calm)) await job.clock.wait(16);
     },
     // 平页上的章。盖不上就只有字，不耽误看
     async _ink(job) {
@@ -225,14 +229,15 @@ Component({
           ticket: ticket && { ...ticket, image, near }, sticker: job.sticker,
           lamps: lamps(s),
           make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }),
-          rest: async () => { joined += 1; if (joined > JOIN || Date.now() - woke >= BUSY || (job.film && !job.film.calm)) { await this._calm(job); woke = Date.now(); joined = 0; } t = Date.now(); },
+          rest: async () => { joined += 1; if (joined > JOIN || Date.now() - woke >= BUSY || this._hushed() || (job.film && !job.film.calm)) { await this._calm(job); woke = Date.now(); joined = 0; } t = Date.now(); },
           lap: (step) => { this._time('paint', t, step); t = Date.now(); },
         });
+        if (this._hushed()) await this._calm(job);
         if (!alive()) { book.off(); return false; }
         job.sceneBook = book; if (ticket && image && !job.still) await this._poster(job, { ...ticket, image, near }, sw, sh); if (!alive()) return false; try { job.hold = createHoldGl(gl, { sw, sh }); job.hold.warm(); } catch (e) { job.hold = null; } // 备不好就只是拿不起来
-        if (!job.gone) job.hot = await warm(book, () => job.clock.wait(1).then((ok) => ok && alive() && !job.gone && !job.rest), job.seen) && !job.seen;
+        if (!job.gone) job.hot = await warm(book, () => this._calm(job).then(() => alive() && !job.gone && !job.rest), job.seen) && !job.seen;
         if (!alive()) return false;
-        if (job.gone) { if (!job.film) this._late(job, trip); } else this._shown();   // 备好了：盖在上面的路线图可以收了
+        if (job.gone) { if (!job.film) this._late(job, trip); } else { job.set = true; this._shown(job); }   // 备好了：盖在上面的路线图可以收了
         return true;
       } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; } finally { if (assets) assets.free(); }   // 书备好了才放：图一放就空了，先放的话票和照片画出来是黑的、白的
     },
@@ -242,6 +247,7 @@ Component({
     async _poster(job, ticket, sw, sh) {
       let c = null;
       try {
+        await this._calm(job); if (this._job !== job) return;
         c = poster(flatPen, ticket, Math.round(sw), Math.round(sh), Math.min(job.dpr, 2, stillScale(sw, sh)), this.data.look === 'stardust' ? wall : undefined); await job.clock.wait(1);
         const path = await new Promise((f) => wx.canvasToTempFilePath({ canvas: c, fileType: 'jpg', quality: .92, success: (r) => f(r.tempFilePath), fail: () => f('') }));
         if (path && this._job === job) job.poster = { path, title: ticket.title };
@@ -256,14 +262,17 @@ Component({
     _wait(job) {
       const wait = !!(this.data.data || {}).wait;
       if (wait && job.gone) { this._open(); return; }   // 演到一半退回去的：重新备一本
-      if (wait || job.gone) return;
+      if (wait) { if (job.set) this._shown(job); return; }   // 早就备好了，刚轮到它
+      if (job.gone) return;
       job.gone = Date.now();
       this.setData({ wait: false, ready: !!job.hot });   // 第一格早就在屏上了，露出来就是
       if (job.sceneBook) { this._film(job, job.all[1].trip); return; }
       if (this.data.scene && !job.seen) this._come(job); else if (!job.seen && !this.data.scene && !(this.data.data || {}).at) this.setData({ btn: BACK }, () => this._shown());
     },
     // 路线图还盖在上面：告诉总控备好了、第一格画出来了
-    _shown() { if ((this.data.data || {}).cover) this.fireAct('shown'); },
+    _shown(job) { const { cover, wait } = this.data.data || {}; if (!cover || (wait && job && job.told)) return; if (wait && job) job.told = true; this.fireAct('shown'); },
+    // 这一下是不是上一屏连着点过来的。停过手以后按的第一下才归护照
+    _streak(job) { const now = Date.now(), near = now - Math.max(this._hit || 0, (this.data.data || {}).hit || 0) < STREAK; this._hit = now; if (!job || job.mine || job.seen) return false; job.mine = !near; return near; },
     // 还没备好：合着的一本先飞进来落下，备着的时候轻轻浮着，不让整屏停住
     async _come(job) {
       const clock = canvasClock(null), { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo(), on = () => this._job === job && !job.film && this.data.scene;
@@ -315,7 +324,7 @@ Component({
     },
     onButton() {
       const job = this._job;
-      if (!job || !this.data.btn) return;
+      if (!job || !this.data.btn || this.data.lifted || this._streak(job)) return;
       this.fireFeel('press');
       if (job.film) { job.film.press(); return; }
       this.setData({ btn: '' });   // 平页那一套没有合上，直接回去
@@ -326,11 +335,13 @@ Component({
     // 「再走一条线」：故事页说到哪一步了。wait 等着，again 没成
     waiting(op, state) { if (op === 'again' && this.data.asked !== state) this.setData({ asked: state }); },
     onAct(e) {
+      if (this.data.lifted) return;   // 手里拿着一样，这几颗是暗的
       const { type } = e.currentTarget.dataset;
       this.fireFeel('press');
       const { film } = this._job || {};
       if (type === 'share') this._share(this._job); else if (type === 'back' && film) film.press(); else this.fireAct(type === 'back' && this._job && this._job.open ? 'close' : type);
     },
+    onHeld() { const { film } = this._job || {}; if (film && film.holding) film.holding.close(); },
     // 同一本只画一次。画的时候桌面停一停，把手机让给它
     async _share(job) {
       if (!job || this.data.busy) return;
@@ -486,6 +497,7 @@ Component({
     _y(t, touch) { return (t.clientY - touch.spine) / this._job.box.ph; },
     onDown(e) {
       const job = this._job;
+      if (job && !job.gone || this._streak(job)) { if (job) job.tap = null; return; }
       const t = e.touches[0];
       if (job && job.film && job.film.holding) { (e.changedTouches || e.touches).forEach((q) => job.film.holding.down(q.identifier || 0, q.clientX, q.clientY, Date.now())); job.tap = null; return; }
       if (job && job.film) { job.tap = e.touches.length > 1 ? null : { x: t.clientX, y: t.clientY }; if (job.tap) job.film.down(t.clientX, t.clientY, Date.now()); return; }

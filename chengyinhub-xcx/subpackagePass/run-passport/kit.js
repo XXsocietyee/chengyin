@@ -88,4 +88,13 @@ async function guard(o, run) {
   try { const book = await run({ ...o, make, rest, keep: (off) => offs.push(off) }); sure(); return book; } catch (e) { offs.forEach((off) => off()); throw e; } finally { busy = false; held.forEach((c) => { c.width = 1; c.height = 1; }); }
 }
 
-module.exports = { RAD, EYE, LIFT, SEAL, SHOT, HEX, SANS, fat, clamp, mix, smooth, seedOf, random, field, curve, die, paw, code, words, nth, FACT, gridOf, rimOf, pose, fold, fit, FOOT, measure, mrz, pacer, guard };
+// 徽章名、卡名怎么排：字不小于 min 时放得下一行就一行；不然对半分两行（最多差一个字，末行不会只剩一个字），放不下就缩字。只有两三个字的不拆
+function nameRows(x, s, font, w, h, max, min, line) {
+  x.font = `900 100px ${font}`;
+  const c = [...String(s || '')], wide = (t) => x.measureText(t).width / 100 || .01, size = (L) => Math.min(max, h / (L.length * line), w / Math.max(...L.map(wide)));
+  let L = [c.join('')], f = size(L);
+  if (c.length > 3 && f < min) { let m = Math.ceil(c.length / 2); if (/[。！？，、；：」』”…）)·]/.test(c[m])) m -= 1; L = [c.slice(0, m).join(''), c.slice(m).join('')]; f = size(L); }
+  return { f, L, h: L.length * f * line, w: f * Math.max(...L.map(wide)) };
+}
+
+module.exports = { nameRows, RAD, EYE, LIFT, SEAL, SHOT, HEX, SANS, fat, clamp, mix, smooth, seedOf, random, field, curve, die, paw, code, words, nth, FACT, gridOf, rimOf, pose, fold, fit, FOOT, measure, mrz, pacer, guard };

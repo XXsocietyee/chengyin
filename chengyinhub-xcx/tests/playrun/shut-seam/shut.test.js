@@ -16,7 +16,8 @@ const look = async ([b64, more]) => {
 }
 test('合上回票夹：中间不黑、不跳，左右两张跟着浮出来', { skip: chromium ? false : '没有 playwright' }, async (t) => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), html = path.join(os.tmpdir(), `shut-${process.pid}.html`); t.after(async () => { await b.close(); fs.rmSync(html, { force: true }) })
-  fs.writeFileSync(html, buildPage(path.join(__dirname, 'page'), true).html)
+  const read = fs.readFileSync; fs.readFileSync = (f, ...o) => { const v = read(f, ...o); return /back-guard[\\/]index\.wxml$/.test(String(f)) ? String(v).replace('<page-container', '<view') : v }   // 返回守卫用的 page-container 截图工具没有，它不画东西
+  try { fs.writeFileSync(html, buildPage(path.join(__dirname, 'page'), true).html) } finally { fs.readFileSync = read }
   await Promise.all(['stardust', 'cyber', 'paper', 'survival'].map((o) => t.test(o, async () => {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.route(/^https?:/, (r) => (/shut\.html/.test(r.request().url()) ? r.fulfill({ path: html, contentType: 'text/html; charset=utf-8' }) : r.abort()))
     await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, q) { return g.call(this, k, /webgl/.test(k) ? { ...q, preserveDrawingBuffer: true } : q) } })

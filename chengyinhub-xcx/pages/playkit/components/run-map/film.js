@@ -108,7 +108,7 @@ async function open(o) {
   /* 宠物的某个动作第 t 毫秒那一格。那个动作还没到，先用到了的 */
   const petAt = (k, t) => { const a = [k, 'idle', 'walkf', 'walkr', 'cheer'].find((q) => sheet[q]); if (!a) return false; const [c, fps, back] = CLIP[a]; let f = Math.floor(t / 1000 * fps); if (back) { const L = 2 * c - 2; f %= L; if (f >= c) f = L - f; } else f %= c; const q = sheet[a]; face = ['pet' + a, f % q.c / q.c, (f / q.c | 0) / q.rows, 1 / q.c, 1 / q.rows]; return true; };
   try {
-    step('shader'); pr = programs(g); await o.rest(); sure();
+    step('shader'); pr = await programs(g, async () => { await o.rest(); sure(); }); sure();
     if (!real && o.far && has(look)) { step('pic'); try { const wait = (p, ms) => Promise.race([p, Promise.resolve(o.wait(ms)).then(() => null)]); far = await wait(o.far[0], o.bare ? 0 : 900); sure(); two = !!far && fold(look); far = far || await wait(o.far[1], o.bare ? 0 : 200); sure(); if (far) { up('far', far); if (g.getError()) far = null; } } catch (e) { sure(); far = null; } await o.rest(); sure(); }
     step('land');
     if (real) { ['dark', 'lit0', 'lit1', 'lit2', 'z'].forEach((k, i) => up(k, real.pics[i])); await o.rest(); sure(); } else if (o.bare) { const c = far ? [0, 0, 0] : Q.tint.bg; up('dark', new Uint8Array([...c, 255]), 1, 1); up('lit0', new Uint8Array([...c.map((v, i) => Math.round(v + (Q.tint.ink[i] - v) * .14)), 255]), 1, 1); up('z', new Uint8Array([0, 0, 255, 255]), 1, 1); } else await land();

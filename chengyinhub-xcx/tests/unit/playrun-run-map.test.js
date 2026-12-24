@@ -10,11 +10,11 @@ const { AFTER, methods } = require(X + '/pages/play/utils/play-order.js');
 /* ---------- 先后 ---------- */
 const run = { enabled: true, phase: 'DONE', stateVersion: 9, sessionId: 's', pet: 'peng', card: { serial: 'A', completedAt: '2026-12-24 10:00' }, start: { final: true }, mid: null, end: { final: true }, zero: [], echo: [], road: { over: true, now: 0 }, answers: [], deeds: [], items: [], ending: { lines: ['完'] }, say: {}, heals: {}, place: {} };
 const stage = (over) => { let s = { ...flow.create({ book: true }), run, seen: run, scene: 'ending', step: 'last', ...over }; const told = []; return { told, get s() { return s; }, go(e) { const r = flow.next(s, e); s = r.state; r.tell.forEach((m) => told.push(m.type)); return r.view; } }; };
-const page = (name) => ({ type: 'page', name }), map = (step) => ({ type: 'act', name: 'map', payload: { step } }), parts = (v) => v.parts.filter((p) => !p.data.warm).map((p) => p.name).join(' ');   // 先备着、看不见的那份不算
+const page = (name) => ({ type: 'page', name }), map = (step) => ({ type: 'act', name: 'map', payload: { step } }), parts = (v) => v.parts.filter((p) => !p.data.warm && !(p.data.wait && !p.data.cover)).map((p) => p.name).join(' ');   // 先备着、看不见的那份不算
 
 test('结局 → 路线图 → 护照：页面缩进去再撤，地图等护照画出来才收拢', () => {
   const g = stage(); let v = g.go(page('memento')); assert.deepEqual(g.told, ['tale-done']);
-  v = g.go(page('map')); assert.equal(v.scene, 'map'); assert.equal(parts(v), 'run-map story-ending'); assert.ok(v.canvas <= 2);
+  v = g.go(page('map')); assert.equal(v.scene, 'map'); assert.equal(parts(v), 'run-map story-ending'); assert.ok(v.canvas <= 2); assert.equal(v.parts.find((p) => p.name === 'run-passport').data.hush, true, '图走着的时候护照停手');
   v = g.go(map('up')); assert.equal(v.step, 'go'); assert.equal(parts(v), 'run-map story-ending');
   v = g.go({ type: 'done', part: 'run-map' }); assert.deepEqual(g.told, ['tale-done', 'map-done']); assert.equal(parts(v), 'run-map');
   v = g.go({ type: 'done', part: 'run-map' }); assert.equal(g.told.length, 2, '说两次只算一次');
@@ -23,8 +23,8 @@ test('结局 → 路线图 → 护照：页面缩进去再撤，地图等护照�
   v = g.go(map('gone')); assert.equal(parts(v), 'run-passport');
 });
 test('结局的字停住：有图可走只先备图，没有才先备护照，画布不超过两块', () => {
-  const names = (v) => v.parts.map((p) => p.name + (p.data.warm ? ':备' : p.data.wait ? ':等' : '')).join(' ');
-  for (const [m, want] of [[true, 'run-map:备'], [false, 'run-passport:等']]) { const g = stage({ map: m }), v = g.go({ type: 'done', part: 'story-ending' }); assert.equal(names(v), 'story-ending ' + want); assert.ok(v.canvas <= 2); }
+  const names = (v) => v.parts.filter((p) => !p.data.hush).map((p) => p.name + (p.data.warm ? ':备' : p.data.wait ? ':等' : '')).join(' ');
+  for (const [m, want] of [[true, 'run-map:备'], [false, 'run-passport:等']]) { const g = stage({ map: m }), v = g.go({ type: 'done', part: 'story-ending' }); assert.equal(names(v), 'story-ending ' + want); assert.ok(v.canvas <= 2); if (m) { const w = g.go(map('ready')); assert.equal(names(w), 'story-ending run-map:备 run-passport:等', '图好了，字还停着：接着备护照'); assert.ok(w.canvas <= 2); } }
 });
 test('站点图没到：先用纸色顶着，不把「等到点了」当成图去画；到了再画上', async () => {
   const { boards } = require(D + '/board.js'), drew = [], ctx = new Proxy({}, { get: (t, k) => (k === 'drawImage' ? (im) => { if (!im || typeof im !== 'object') throw new TypeError('drawImage ' + im); drew.push(im); } : k === 'measureText' ? () => ({ width: 100 }) : k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(576).fill(90) }) : k in t ? t[k] : () => new Proxy({}, { get: () => () => {} })), set: (t, k, v) => { t[k] = v; return true; } });
@@ -52,11 +52,14 @@ test('代码画的底：四种站数、四种屏，屏幕四角一直落在图�
   }
 });
 test('画不出来、一直没走完：照样到护照，不卡住', () => {
-  for (const e of [map('fail'), { type: 'broken', part: 'run-map' }]) { const g = stage(); g.go(page('map')); g.go(e); assert.deepEqual(g.told, ['map-done']); assert.equal(parts(g.go(page('passport'))), 'run-passport'); }
+  for (const e of [map('fail'), { type: 'broken', part: 'run-map' }]) { const g = stage(); g.go(page('map')); g.go(e); assert.deepEqual(g.told, ['map-done']); const v = g.go(page('passport')); assert.equal(parts(v), 'run-passport story-ending', '结局那一屏留到护照出来'); assert.equal(v.parts[0].data.wait, true); assert.ok(v.canvas <= 2);
+    assert.ok(!g.go({ type: 'act', name: 'shown' }).parts[0].data.wait); const w = g.go({ type: 'act', name: 'shown' }); assert.equal(parts(w), 'run-passport story-ending'); assert.equal(parts(g.go({ type: 'tick', key: w.timers.find((x) => x.do === 'cover').key })), 'run-passport'); }
   const g = stage(); const v = g.go(page('map')), t = v.timers.find((x) => x.part === 'run-map'); g.go({ type: 'tick', key: t.key }); assert.deepEqual(g.told, ['map-done']);
 });
-test('护照一直没画出来：地图自己收拢，不挡着', () => {
+test('护照一直备不好：图一直盖着，到点换静态画面，不放一本空的出来；放开以后地图没收完也不挡着', () => {
   const g = stage(); g.go(page('map')); g.go({ type: 'done', part: 'run-map' }); let v = g.go(page('passport'));
+  assert.ok(v.timers.find((x) => x.do === 'cover').ms >= 20000); const bad = flow.next(g.s, { type: 'tick', key: v.timers.find((x) => x.do === 'cover').key }).view; assert.equal(parts(bad), ''); assert.ok(bad.still && bad.still.btn);
+  v = g.go({ type: 'act', name: 'shown' });
   for (const step of ['out', '']) { v = g.go({ type: 'tick', key: v.timers.find((x) => x.do === 'cover').key }); assert.equal(v.step, step); }
 });
 test('返回：走到一半、等护照的时候都回到故事最后，东西都收走', () => {
@@ -130,7 +133,7 @@ test('组件：走完停住说一次 done；护照画出来才收拢，收完说
   const m = await mount(DATA); t.after(() => m.end()); assert.deepEqual(m.seen, ['up']); m.tick(4500); assert.deepEqual(m.seen, ['up']); m.tick(400); assert.deepEqual(m.seen, ['up', 'done']); m.tick(3000); m.feed({ ...DATA }); m.tick(200); assert.deepEqual(m.seen, ['up', 'done']); assert.ok(m.c.data.on);
   m.feed({ ...DATA, out: true }); m.feed({ ...DATA, out: true }); m.tick(EXIT + 80); assert.deepEqual(m.seen, ['up', 'done', 'gone']); assert.equal(m.canvas.width, 1); assert.equal(m.waiting(), 0); assert.equal(m.c.data.on, false);
 });
-test('组件：点两下只快进一次', async (t) => { const m = await mount(DATA); t.after(() => m.end()); m.tick(400); m.c.onTap(); m.c.onTap(); m.tick(80); m.c.onTap(); m.tick(200); assert.deepEqual(m.seen, ['up', 'done']); });
+test('组件：演满 1.5 秒以前点不算；以后点两下只快进一次', async (t) => { const m = await mount(DATA); t.after(() => m.end()); m.tick(400); for (let i = 0; i < 10; i++) { m.c.onTap(); m.tick(80); } assert.deepEqual(m.seen, ['up'], '早了也跳'); m.tick(400); m.c.onTap(); m.c.onTap(); m.tick(80); m.c.onTap(); m.tick(200); assert.deepEqual(m.seen, ['up', 'done']); });
 test('组件：切后台停在那一刻，回来接着走；显卡被收走就重备，不从头来', async (t) => {
   const m = await mount(DATA); t.after(() => m.end()); m.tick(1000); const at = m.c._job.t; m.def.pageLifetimes.hide.call(m.c); assert.equal(m.waiting(), 0); m.late(60000); m.def.pageLifetimes.show.call(m.c); m.tick(40); assert.ok(m.c._job.t - at <= 90); assert.equal(m.waiting(), 1);
   const was = m.c._job; m.def.pageLifetimes.hide.call(m.c); was.gl = { isContextLost: () => true }; m.def.pageLifetimes.show.call(m.c); assert.notEqual(m.c._job, was); assert.ok(m.c._job.t >= at); for (let i = 0; i < 200 && !m.c.data.ready; i++) await new Promise((r) => setTimeout(r, 5)); assert.deepEqual(m.seen, ['up'], '重备不再说一次 up'); m.tick(4500); assert.deepEqual(m.seen, ['up', 'done']);
@@ -155,7 +158,7 @@ test('组件：图读到了、画出来却是空的，当没取到：站牌写�
   m.c._begin(m.c._job); m.tick(4900); assert.ok(m.seen.includes('done')); assert.equal(warns.filter((s) => /空的/.test(s)).length, 2);
 });
 
-const ready = async (f) => { for (let i = 0; i < 1000 && !f(); i++) await new Promise((r) => setTimeout(r, 5)); assert.ok(f(), '等不到'); };
+const ready = async (f) => { for (let i = 0; i < 1600 && !f(); i++) await new Promise((r) => setTimeout(r, 5)); assert.ok(f(), '等不到'); };
 test('组件：二维画布读成像素数组传，透明的先乘好', async () => {
   const sent = [], f = fake(), gl = new Proxy(f.gl, { get: (o, k) => (k === 'texSubImage2D' ? (...a) => sent.push(a[a.length - 1]) : o[k]) });
   const make = (width, height) => { const c = f.make(width, height), x = c.getContext('2d'); return { width, height, getContext: () => new Proxy(x, { get: (o, k) => (k === 'getImageData' ? (a, b, w, h) => { const d = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < d.length; i += 4) d.set([200, 100, 51, 128], i); return { data: d }; } : o[k]) }) }; };
@@ -189,11 +192,10 @@ test('组件：结局刚出来就点，也演得成', async (t) => {
   assert.ok(!m.c._job.bare && !m.c._job.film, '这一条要在还没备好的时候点'); m.feed({ ...PICS }); assert.deepEqual(m.seen, ['wait']); assert.ok(m.c.data.wait);
   await ready(() => m.seen.includes('up') || m.seen.includes('fail')); assert.deepEqual(m.seen, ['wait', 'up']); assert.ok(!m.c.data.wait); m.tick(4900); assert.deepEqual(m.seen, ['wait', 'up', 'done']);
 });
-test('组件：永远备不好：等 2.5 秒去护照；等的时候再点一下马上去', async (t) => {
+test('组件：永远备不好：等 6 秒才去护照；等的时候再点不算', async (t) => {
   warned(t); const m = await mount(DATA); t.after(() => m.end()); const c = m.c; c._close(); c._mount = () => {};
   const start = () => { m.seen.length = 0; m.feed({ ...DATA, warm: true }); m.feed({ ...DATA }); };
-  start(); const f0 = performance.now(); await new Promise((r) => setTimeout(r, 1200)); assert.deepEqual(m.seen, ['wait'], '没等就走了'); await ready(() => m.seen.includes('fail')); const ms = performance.now() - f0; assert.ok(ms > 2300 && ms < 4000, `等了 ${ms}`);
-  start(); c.onTap(); assert.deepEqual(m.seen, ['wait', 'fail']); assert.equal(c._job, null);
+  start(); const f0 = performance.now(); await new Promise((r) => setTimeout(r, 1200)); c.onTap(); c.onTap(); assert.deepEqual(m.seen, ['wait'], '没等就走了'); await ready(() => m.seen.includes('fail')); const ms = performance.now() - f0; assert.ok(ms > 5800 && ms < 7500, `等了 ${ms}`); assert.equal(c._job, null);
 });
 
 test('手机上看得见：不用 fixed，自己那一层铺满，开了 virtualHost', () => {
