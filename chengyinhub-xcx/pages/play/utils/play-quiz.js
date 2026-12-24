@@ -123,7 +123,7 @@ function methods(req) {
     this.setData({ ['chapterParas[' + n + ']']: { i: n, kind: 'game', nodeId: node.nodeId, text: node.name || '', url: '', audioKey: 'ch' + n, in: true, dir: 'up', d: 0 }, paraLimit: Math.max(this.data.paraLimit || 0, n + 1) })
   },
   /** 玩法自己画的那张面板（留言这类没有题面的、一直没消息的）放出来 */
-  _quizPanel() { if ((this.data.dice || {}).on && (this.data.advancedPlay || {}).inline) this.setData({ 'advancedPlay.inline': false }) },
+  _quizPanel() { this._startOpened(); if ((this.data.dice || {}).on && (this.data.advancedPlay || {}).inline) this.setData({ 'advancedPlay.inline': false }) },
 
   /* ---------- 该不该接 ---------- */
   _quizKey(kit) { return [(this.data.advancedPlay.node || {}).nodeId, kit && kit.sessionId].map(str).join('|') },
