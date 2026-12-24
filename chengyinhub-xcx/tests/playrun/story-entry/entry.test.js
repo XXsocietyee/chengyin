@@ -17,7 +17,7 @@ if (!process.env.LOOK) {
     r.ok = () => { assert.equal(r.more, 0, '多出一个入口'); assert.equal(w.cards, 0, '出了站卡'); r.h.reduce((a, b) => { if (a && b && a[0] === b[0]) assert.ok(b[1] >= a[1], '空位变矮了'); if (a && !b) assert.fail('正文没接长空位就没了'); return b }, null) }
     return r
   }
-  const tap = (w, n) => { assert.equal(w.page.goStop(9000 + n), true, '没接住'); assert.equal(w.page.data.dice.going.state, 'sent'); assert.equal(w.page.goStop(9000 + n), false, '正在进又接了一次') }
+  const tap = (w, n) => { const p = w.page, d = p.data, was = JSON.stringify([p._going, p._quizLaid, d.advancedPlay.show, d.playKit.quiz, d.dice.scene, d.dice.seat]); assert.equal(p.goStop(9000 + n), true, '没接住 ' + was); assert.equal(w.page.data.dice.going.state, 'sent'); assert.equal(w.page.goStop(9000 + n), false, '正在进又接了一次') }
   const quiet = (w) => w.until(() => !w.page.data.dice.going, '不等了')
   const slow = (w, ms) => { const was = w.app.sendRequest; w.app.sendRequest = (r) => (w.slow && /advanced\/start/.test(r.url) ? setTimeout(() => was(r), ms) : was(r)); w.slow = true }
 

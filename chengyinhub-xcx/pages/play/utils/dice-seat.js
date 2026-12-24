@@ -61,9 +61,9 @@ const methods = {
     this._seatIO = null; this._seatIn = false
     this._diceSet({ gate: false })
   },
-  onSeatGo() { const s = this.data.dice.seat; if (s) this.goStop(s.id) },
+  _seatGo() { const s = this.data.dice.seat; if (s) this.goStop(s.id) },
   /** 只打开地图带路 */
-  onSeatNav() {
+  _seatNav() {
     const s = this.data.dice.seat, n = s && (this.data.nodes || []).find((x) => same(x.nodeId, s.id))
     if (n && placed(n)) wx.openLocation({ latitude: Number(n.lat), longitude: Number(n.lng), name: n.name || '', address: n.address || '', scale: 17 })
   },
@@ -71,6 +71,7 @@ const methods = {
   /* ---------- 点了「到了」 ---------- */
   /** 卡上「到了」「我到了」都叫它。定位和距离还是 _startAsk 那一道关，过了直接开题。true = 接住了；正在进的时候再叫是 false */
   goStop(nodeId) {
+    if (this._going) this._goLook(this._going)   // 上一次已经进去了、做完了的，先收掉
     const d = this.data, id = str(nodeId), now = this._going, n = (d.nodes || []).find((x) => same(x.nodeId, id))
     if (!d.dice || !d.dice.on || this._playDisposed || now && now.state !== 'late' && (d.dice.going || this._goAsking()) || !n || n.done || (this._quizLaid || {}).id === id) return false
     const acts = this._acts || {}, g = this._going = { id, at: Date.now(), state: '', ran: false, rest: 0, old: [acts['task' + id], acts.arrive] }
