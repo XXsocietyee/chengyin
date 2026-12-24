@@ -1,6 +1,6 @@
 STATUS: PARTIAL 六条都做了；还差真机（帧率、晃动、读屏）和任务书里的逐帧全套
 
-分支 `dice/web-yi`，已含最新的 `dice/web-jia`（5d46af721）。只改 `proto/run/src/**`，`site` 由 `build.py` 生成。没开草稿 PR。
+分支 `dice/web-yi`，已含最新的 `dice/web-jia`（441479367；图和视频是合这一个小改动之前拍的，合完抽了 6 格看，样子没变）。只改 `proto/run/src/**`，`site` 由 `build.py` 生成。没开草稿 PR。
 
 ## 六条
 
