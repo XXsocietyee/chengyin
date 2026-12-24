@@ -1,6 +1,8 @@
 // 时钟。动画一律走它，不直接用 Date.now / setTimeout，检查时才能快进。
 // clock = { now(), raf(fn) -> id, caf(id), wait(ms) -> Promise<到点 true，中途 free 是 false>, free() }
-function build(now, raf, caf) {
+const DREW = new WeakSet(); // 画过一帧、没抛错的画布
+const drew = (canvas) => !!canvas && DREW.has(canvas);
+function build(now, raf, caf, canvas) {
   let dead = false;
   const live = new Set();
   const waiting = new Set();
@@ -9,7 +11,9 @@ function build(now, raf, caf) {
     raf(fn) {
       if (dead) return 0;
       const id = raf((t) => {
-        if (live.delete(id)) fn(t); // 同一帧里刚取消的也不跑
+        if (!live.delete(id)) return; // 同一帧里刚取消的也不跑
+        fn(t);
+        if (canvas) DREW.add(canvas);
       });
       live.add(id);
       return id;
@@ -54,6 +58,7 @@ function canvasClock(canvas) {
     () => Date.now() - t0,
     has ? (fn) => canvas.requestAnimationFrame(fn) : (fn) => setTimeout(fn, 16),
     has ? (id) => canvas.cancelAnimationFrame(id) : (id) => clearTimeout(id),
+    canvas,
   );
 }
 
@@ -85,4 +90,4 @@ function fakeClock(frame = 16) {
   return clock;
 }
 
-module.exports = { canvasClock, fakeClock };
+module.exports = { canvasClock, fakeClock, drew };
