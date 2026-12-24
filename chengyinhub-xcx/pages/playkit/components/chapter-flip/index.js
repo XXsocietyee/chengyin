@@ -85,6 +85,7 @@ Component({
     mode: { type: String, value: 'gate' },          // gate | finale
     autoGo: { type: Boolean, value: false },       // 1.06 圣诞颂歌第一章:开场屏放完自己进正文,不等点
     first: { type: Boolean, value: false },        // 第一章：不放按钮，自己往下走，章名走到故事页那一行（pages/play/utils/play-order.js）
+    lead: { type: Boolean, value: false },         // 开了掷骰的每一章：离开时章名走到故事页那一行；按钮和等玩家点照旧
     to: { type: null, value: null },   // 故事页章名在哪 { left, top, width, height }；{} = 没有
     faces: { type: null, value: [] },              // [{ cover, style:'riso'|'engrave'|'gold', label, photos:[] }],三面
     endInfo: { type: Object, value: null },         // 上一章完成:{ number:'01', kicker, title, stats:[{v,k}] }
@@ -304,7 +305,7 @@ Component({
       this._decode(info, fromEnd ? RM.READ_RISE_MS : RM.READ_STAGGER_MS);   // 原 500 / 300;2026-11-22 业主:章节印(底部转圈的点阵圆)整个去掉
       this._at(() => this.setData({ cta: true }), fromEnd ? RM.READ_TRANSITION_MS : RM.READ_RISE_MS);   // 原 1100 / 900;按钮一出现就能点,屏上任意处本来就能点
       if (this.data.autoGo && this.data.mode === 'gate' && !fromEnd) (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) this._continue(); }, AUTO_GO_MS));
-      if (this.data.first && this.data.mode === 'gate') this._firstClock(info);
+      if ((this.data.first || this.data.lead) && this.data.mode === 'gate') this._firstClock(info);
       // D-46:开场屏不再自己进正文,等玩家点「读下去」(onTap → _continue)。第一章例外。
     },
     _finale() {
@@ -343,13 +344,13 @@ Component({
       else this._at(() => this._assembleLogo(false), 240);
       this._at(() => { this.setData({ quiet: false, cta: true }); this._decode(this.data.info, 0); ambient.start(this, { cx: this._cx, cy: this._cy, rays: true }); }, CARD_AT_MS);   /* 细节打磨 S3:通关卡背后的光芒与光晕 */
     },
-    /** 第一章：盖满了记下来（_full，页面看见了才撤地图），字出齐再停一会儿自己走 */
+    /** 第一章：盖满了记下来（_full，页面看见了才撤地图），第一章字出齐再停一会儿自己走，别的章等玩家点 */
     _firstClock(info) {
       const full = this.data.variant === 'dots' ? 0 : 30 + msScaled(COVER_MS), rm = this.data.reducedMotion;
       const text = this.data.cap && !rm ? msScaled(G.captionAt(this._v, parseInt(info.number, 10) || 0) + CAP_MS) : 0;
       const at = (fn, ms) => (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) fn(); }, ms));
       at(() => { this._full = true; if (this._want) this._continue(); }, full);
-      at(() => this._continue(), Math.max(full, text) + FIRST_HOLD_MS);
+      if (this.data.first) at(() => this._continue(), Math.max(full, text) + FIRST_HOLD_MS);
     },
     /** 封面上的章名走到故事页那一行：换成同字号的一行，从封面的位置起步，只动 transform */
     _walk(to) {
@@ -369,6 +370,7 @@ Component({
       }).exec();
     },
     _fade() {
+      if (this.data.first || this.data.lead) this.triggerEvent('bare');   // 底下的章名先露，淡掉的时候屏上一直有字
       this.setData({ out: true });
       // xfer-gates:外观门照原型 .gate.out 淡出 .8s、900ms 后撤下;老主题圆点门仍按阅读档
       this._at(() => this.triggerEvent('continue'), this._v && this._v !== 'dots' ? msScaled(900) : RM.READ_TRANSITION_MS);   // 原 420
@@ -376,12 +378,12 @@ Component({
     /** 「读下去」/ 点任意处:方块炸散回星点,整屏淡出,交回正文(通关过场不走这里)。 */
     _continue() {
       if (this._left || this.data.mode !== 'gate') return;
-      if (this.data.first && !this._full) { this._want = true; if (this.data.cap) this.setData({ capIn: true }); return; }   // 还没盖满就点了：盖满再走，底下不透出地图
+      if ((this.data.first || this.data.lead) && !this._full) { this._want = true; if (this.data.cap) this.setData({ capIn: true }); return; }   // 还没盖满就点了：盖满再走，底下不透出地图
       this._left = true; ambient.stop(this); if (this._scene) this._scene.show = false; this._brush = null; this._board = null; this._dust = null;
       (this._timers || []).forEach(clearTimeout); this._timers = [];
       clearInterval(this._decodeTimer); this._decodeTimer = 0;
       this._scatter();
-      if (!this.data.first || this.data.reducedMotion) { this._fade(); return; }
+      if (!(this.data.first || this.data.lead) || this.data.reducedMotion) { this._fade(); return; }
       if (this.data.to) { this._walk(this.data.to); return; }   // 盖满那会儿就量好了
       this._wait = setTimeout(() => { if (!this._gone && !this._walked) { this._walked = true; this._fade(); } }, LEAVE_WAIT_MS);   // 页面把故事页章名的位置从 to 递过来就走
     },

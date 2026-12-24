@@ -37,6 +37,7 @@ const ICO = {   // 与 play-topbar.wxss .ptb-bag / cy-back.wxss --cyb-m 同一�
   bag: "<path d='M6 9h12l-1 11H7L6 9z' fill='none' stroke='C' stroke-width='1.9' stroke-linejoin='round'/><path d='M9 9V7a3 3 0 016 0v2' fill='none' stroke='C' stroke-width='1.9'/>",
   back: "<path d='M15 5l-7 7 7 7' fill='none' stroke='C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/>",
 };
+const PALE = /(?=.*\blook-dice\b)(?=.*\blook--paper\b)(?=.*\blook-palette--default\b)/;   // 开了掷骰的深纸:圆钮是米白底(index.wxss),图标用墨色 --lk-bg
 /** 外观类名 → 字色(无外观 = 返回钮回落色 #F2F2F0) */
 function inkOf(lookClass) {
   const s = /\blook--(stardust|paper|survival|cyber)\b/.exec(lookClass || ''), p = /\blook-palette--([a-z]+)\b/.exec(lookClass || '');
@@ -48,7 +49,7 @@ function svgUrl(paths, hex) {
 }
 /** 根节点 style 追加的一段:--sky-bag / --sky-back(index.wxss .play--sky 下的图标规则读它们) */
 function icoVars(lookClass) {
-  const hex = inkOf(lookClass);
+  const hex = PALE.test(lookClass) ? '1C1A18' : inkOf(lookClass);
   return '--sky-bag:' + svgUrl(ICO.bag, hex) + ';--sky-back:' + svgUrl(ICO.back, hex) + ';';
 }
 

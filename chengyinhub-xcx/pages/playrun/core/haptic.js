@@ -54,6 +54,7 @@ const TABLE = {
   touch: [beat('light')],                                       // 拿起、转过一格、落笔 3～14
   snap: [beat('medium')],                                       // 卡到位、停住 22～26
   wrong: [beat('medium'), beat('medium', 70)],                  // 答错 [30,40,30]
+  seam: [beat('medium'), beat('medium', 48)],                   // 排序裂开一条缝 [18,30,18]
   bad: [beat('heavy')],                                         // 小游戏失手、输了 40
   cheer: [beat('medium'), beat('heavy', 60)],                   // 小游戏赢了、支线做完 [20,40,60]
 };

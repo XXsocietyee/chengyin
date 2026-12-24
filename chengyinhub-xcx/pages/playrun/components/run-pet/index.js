@@ -23,7 +23,7 @@ const RISE = 34, NOD = [[208, 'translateY(-5px) scale(1.07)'], [182, 'scale(.98)
 Component({
   behaviors: [base],
   properties: { mode: { type: String, value: 'corner' }, plain: { type: Boolean, value: false } },   // plain：没开掷骰的主题，气泡照旧
-  data: { line: '', lines: [], say: '', tail: 'r', tap: false, more: false, nudge: '', nod: '', pre: false, move: '', tucked: false, names: NAMES },
+  data: { line: '', lines: [], say: '', tail: 'r', tap: false, more: false, nudge: '', nod: '', pre: false, move: '', ride: '', tucked: false, names: NAMES },
   observers: {
     'show, pet, mode': function () { if (this._on) this._build(); },
     reduced(v) { if (this._core) { this._core.setReduced(v); this._run(); } }
@@ -39,22 +39,22 @@ Component({
       this._drop(); this._key = key; if (!key) return; readBig();
       const win = wx.getWindowInfo();
       this._core = createPet({ base: () => (this._clk ? this._clk.now() : 0),
-        make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), W: win.windowWidth, H: win.windowHeight, safe: win.safeArea ? Math.max(0, win.screenHeight - win.safeArea.bottom) : 0, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
+        W: win.windowWidth, H: win.windowHeight, safe: win.safeArea ? Math.max(0, win.screenHeight - win.safeArea.bottom) : 0, pet: idOf(d.pet), mode: d.mode, reduced: d.reduced, data: d.data,
         sheets: clock => createSheets({ make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'small', loader: () => this._cv.createImage() }),
         onView: v => this._show(v), emit: (n, e) => (n === 'act' ? this.fireAct(e.type) : n === 'feel' ? this.fireFeel(e.name === 'tap' ? 'press' : e.name) : this.fireDone(e))
       });
       wx.nextTick(() => this._measure());
     },
-    /* 气泡照原型：说完淡掉再拿走；还没淡就换下一句，只换字不重弹；收起、叫回来时跟着身子一起转 */
+    /* 气泡照原型：说完淡掉再拿走，角落和做题都一样；cut 是题关了，马上拿走。还没淡就换下一句，只换字不重弹；收起、叫回来时跟着身子一起转 */
     _show(p) {
       const d = this.data, corner = d.mode === 'corner' && !d.reduced; p = { ...p };
       if (p.tail) this._tail = p.tail; if (p.tucked === false && d.tucked) { this._out = true; wx.nextTick(() => { this._out = false; }); }
       if (p.line) { if (!d.line || this._bye === 2) this._how = !corner ? (d.reduced ? ' is-quiet' : '') : this._out ? ' is-pull' : ''; this._bye = 0; }
-      else if (p.line === '' && d.line && corner && this._clk) { delete p.line; if (!this._bye) { this._bye = 1; wx.nextTick(() => this._fade()); } }
+      else if (p.line === '' && d.line && !p.cut && !d.reduced && this._clk) { delete p.line; if (!this._bye) { this._bye = 1; wx.nextTick(() => this._fade()); } }
       if (p.line || p.tail) p.tail = this._tail + (this._how || '');
-      const v = { move: d.move, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, more: d.more, nudge: d.nudge, ...p, ...(p.lines && { lines: rows(p.lines) }) };
+      const v = { move: d.move, ride: d.ride, tucked: d.tucked, line: d.line, lines: d.lines, say: d.say, tail: d.tail, tap: d.tap, more: d.more, nudge: d.nudge, ...p, ...(p.lines && { lines: rows(p.lines) }) };
       const up = !!(v.line && !d.line && !d.reduced && this._clk), beat = p.nudge && p.nudge !== 'still' && !d.reduced;
-      this.setData({ move: v.move, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, more: v.more, nudge: v.nudge, pre: up || (d.pre && !!v.line) });
+      this.setData({ move: v.move, ride: v.ride, tucked: v.tucked, line: v.line, lines: v.lines, say: v.say, tail: v.tail, tap: v.tap, more: v.more, nudge: v.nudge, pre: up || (d.pre && !!v.line) });
       if (up) this._rise(); if (p.nudge === '') this._nods = 0; else if (beat) this._nod();
     },
     /* 新挂上去的气泡：先摆在出发的样子，隔一帧再放开，过渡才会播 */
@@ -101,7 +101,7 @@ Component({
       const core = this._core, f = core.step(); if (core !== this._core || f.key === this._last) return;
       /* 图刚被放掉、还没取回来：留着上一帧，不闪空 */
       if (f.st.name && !core.sheets.get(f.st.name)) return; this._last = f.key;
-      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); const g = f.body.tug; if (g) { c.translate(BOX.x + g.x, BOX.y + 5.5); c.rotate(g.r * Math.PI / 180); c.translate(-BOX.x, -BOX.y - 5.5); } if (!dye && f.st.name && this.data.mode !== 'ball') shade(c, sh, f.body.hop, 1); this._pin(c, f.body.hop);
+      const c = this._ctx, k = this._k, t = f.tint, dye = t.dark || t.rim, at = { x: BOX.x, y: BOX.y, tall: TALL }, sh = { x: BOX.x + SH.x, y: BOX.y + SH.y, tall: TALL }; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, BOX.w, BOX.h); const g = f.body.tug; if (g) { c.translate(BOX.x + g.x, BOX.y + 5.5); c.rotate(g.r * Math.PI / 180); c.translate(-BOX.x, -BOX.y - 5.5); } if (!dye && f.st.name && this.data.mode !== 'ball') shade(c, sh, f.body.hop, 1); if (f.st.name) this._pin(c, f.body.hop);
       paint(c, f.st, core.sheets, at, { ...f.body, shadow: 0 }); if (!dye || !f.st.name) return;
       tint(c, { cv: this._cv, w: BOX.w, h: BOX.h, k, ...at }, t, (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }));
       c.globalCompositeOperation = 'destination-over'; shade(c, sh, f.body.hop, 1); c.globalCompositeOperation = 'source-over';

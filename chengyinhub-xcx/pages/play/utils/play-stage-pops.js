@@ -116,15 +116,38 @@ const data = {
   kitStart: { show: false, nodeId: '', origin: 'story', cover: '', title: '', type: '', place: '', arrived: false, lede: '', station: '', chapter: '', coverIn: false, mode: 'embed', modes: true },
   extDeck: { idx: 0, flipping: false },
   finTab: 'rec', finAll: false,   // z54 结算一屏:当前分页 / 「查看全部」半屏
+  finFit: {},   // r17 真机:Skyline 分页内容框 / 路线卡按实量的高(_finFit)
 };
 
 function methods() {
   // 写成 const 对象再返回:台账 / 处理器门禁只扫模块里 `const X = {` 的键
   const api = {
     /** z54 结算一屏:切分页(战绩 / 故事 / 手记 / 下一站);「查看全部」把这一页在同一屏拉成半屏,收起 / 返回键还原 */
-    onFinTab(e) { const k = e && e.detail && e.detail.key; if (k && k !== this.data.finTab) this.setData({ finTab: k, finAll: false }); },
+    onFinTab(e) { const k = e && e.detail && e.detail.key; if (k && k !== this.data.finTab) this.setData({ finTab: k, finAll: false }, () => this._finFit(0)); },
     openFinAll() { this.setData({ finAll: true }); },
-    closeFinAll() { this.setData({ finAll: false }); },
+    closeFinAll() { this.setData({ finAll: false }, () => this._finFit(0)); },
+    /** r17 真机(Redmi,Skyline):分页内容框原来固定 192rpx、路线卡按「100vh − 1123rpx」预留,真机上胶囊带 / 标题 / 卡下按钮比算式高 → 内容框落到按钮行下面,
+     *  「查看全部」和局后一题看不到。改成实量:外层裁切线 / 按钮行顶以上剩多少给内容框多少(框里可以滚);不到屏高 12% 就把路线卡(3:4 等比,最小 96px)收小补上(只收不放);
+     *  特别矮的屏两样都收到底还放不下,才让整屏也能滚(over)。n = 之后再量几次(图 / 战报 / 结局晚到会改上面的高) */
+    _finFit(n) {
+      if (!this._sky || !this.data.showFinish || this._playDisposed) return;
+      const left = Math.max(n || 0, this._finFitLeft || 0); clearTimeout(this._finFitT); this._finFitLeft = left;   // 路线卡回调的 _finFit(1) 不能截断开面板时那一串
+      if (left > 0) this._finFitT = setTimeout(() => { const k = this._finFitLeft - 1; this._finFitLeft = 0; this._finFit(k); }, 1000);
+      if (this.data.finAll) return;
+      const q = wx.createSelectorQuery().in(this);
+      ['.fin-pane__sc', '.fin-pane__more', '.finsheet__settle', '.finsheet__cta', '.finsheet__routewrap, .finsheet__map', '.finsheet'].forEach((s) => q.select(s).boundingClientRect());
+      q.exec((r) => {
+        const [sc, more, settle, cta, rw, sheet] = r || [], f = this.data.finFit || {}, bar = settle || cta;
+        if (!sc || !bar || !this.data.showFinish || this.data.finAll) return;
+        // 同一帧里量内容框和路线卡:不够就从路线卡现在的高往下收(只收不放,setData 没落地时重量也得同一个结果)
+        const room = Math.min(bar.top, sheet ? sheet.bottom : bar.top) - sc.top - (more ? more.height : 0) - 8;
+        const min = Math.max(96, Math.round((wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight * 0.12));
+        const c = room < min && rw && rw.height > 96 ? Math.min(min - room, rw.height - 96) : 0, rh = c > 0 ? Math.round(rw.height - c) : (f.rh || 0);
+        const h = Math.max(min, Math.floor(room + c)), over = room + c < min, rc = this.data.routeCard || {}, wide = !rc.on || (rc.error && !rc.ready);
+        if (h === f.h && rh === (f.rh || 0) && over === !!f.over) return;
+        this.setData({ finFit: { h, rh, over, sc: 'height:' + h + 'px', rw: rh ? 'height:' + rh + 'px;max-height:none' + (wide ? '' : ';width:' + Math.round(rh * 3 / 4) + 'px;max-width:none') : '' } });
+      });
+    },
     // z54 Q111c:结局 → 完成面板两屏;完成面板的 ‹ / 安卓返回回到结局(结局上的 ‹ / 返回才离开),「继续」再进完成面板
     backToEnding() { this._hideFinish(() => this.setData({ 'previewEnding.show': true, 'previewEnding.off': '' }, () => this._syncStatusBar())); },
     /** 「开始任务」入口。2026-11-23 业主:地点卡 / 入口卡点了「开始任务」又弹一张同图同名、没有可选项的开始卡,是多确认一次 →

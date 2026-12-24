@@ -31,7 +31,7 @@ async function open(o) {
   o = Object.assign({ dice: false, topic: o && o.dice ? 1 : 9, kinds: ['choice'] }, o)
   const s = server(o), body = (d) => {
     if (!o.dice) d.routeState.sessionId = '71'; if (o.body) o.body(d)
-    d.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false }))
+    if (!o.placed) d.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false }))   // placed：真路线那样，站要走到，不是故事里的玩法
     d.nodes.forEach((n, i) => { const c = {}; [].concat(o.kinds[i % o.kinds.length]).forEach((k) => { c[KINDS[k] ? KINDS[k].seg : k] = { enabled: true } }); n.advancedConfigJson = JSON.stringify(c); if (o.question) n.question = o.question })
   }
   const w = await base.open(Object.assign({}, o, { body, serve: s.serve })), page = w.page, shell = { c: null }
@@ -64,7 +64,7 @@ async function open(o) {
     /** 掷骰的局里走到故事能读：开局、分点 */
     async opening() {
       await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局掷出'); if (!w.run.start.final) await w.tap('run-duel', 1)
-      await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事')
+      await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分好点'); await w.until(() => w.scene === 'story' || w.stage.c.data.d['run-points'], '分完'); if (w.scene !== 'story') await w.tap('run-points'); await w.until(() => w.scene === 'story', '进故事')
     },
     /** 交这几份，每份等判完。做错的等回到能动，做对的等演完 */
     async give(kind, ok) {
