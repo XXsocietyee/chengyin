@@ -19,6 +19,14 @@ const STEPS = {
   fly: { next: 'gate', go: (p) => p._orderFly() },
   gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
 }
+/* 结局讲完、点了「收下纪念」以后的先后，也只有这一处管：路线图 → 护照 → 票夹。只有开了掷骰的走；没开的、圣诞颂歌、看过一次护照的，都不进来。
+   【入口】是路线图收掉以后的 _afterDone('map')。结局后的路线图还没有，map 那一行空着，点完直接就是护照；它做好了在那一行加 go，收掉时说 _afterDone('map')，别处不动。
+   【演完了】是 _afterDone('passport')，护照停在票夹那一格时总控说的 */
+const AFTER = {
+  map: { next: 'passport' },
+  passport: { next: 'wallet', go: (p) => { p._diceTell('passport'); return true } },
+  wallet: { go: (p) => { p._diceGoWallet(); return true } },
+}
 const EARLY = ['enter', 'brief', 'dice', 'fly']
 const COVER_TRIES = 60   // 封面一直没盖满（没下到），约 3.6 秒后地图也得撤
 const MAP_WAIT = 2000, MAP_ASK = 100   // 路线图的清单还没到：最多等这么久，多久问一次
@@ -31,6 +39,8 @@ const methods = {
     }
     this.setData({ order: 'read' })
   },
+  _afterFrom(step) { for (let at = step; AFTER[at] && !this._playDisposed; at = AFTER[at].next) if (AFTER[at].go && AFTER[at].go(this)) return },
+  _afterDone(step) { this._afterFrom(AFTER[step].next) },
   /** 开了掷骰的进一局：不出出发页，直接到骰子。起名、人物表配了的照出 */
   _orderBegin() {
     if (['gate', 'read'].includes(this.data.order)) { this.openChapterFull(); return }
@@ -159,4 +169,4 @@ const methods = {
   },
 }
 
-module.exports = { STEPS, methods, data: { order: '' } }   // chLead、enterIn 用到才有：没开掷骰的主题，页面数据一处不多
+module.exports = { STEPS, AFTER, methods, data: { order: '' } }   // chLead、enterIn 用到才有：没开掷骰的主题，页面数据一处不多

@@ -1,6 +1,6 @@
 'use strict'
 // 整趟每一屏的先后：从点「开始」到最后一屏，按顺序记下屏上最上面的是哪一屏。骰子那层再分到开局、分点、掷、题、结局。
-const { open, sleep } = require('./kit.js'), { layerOf } = require('./order.js')
+const assert = require('node:assert/strict'), { open, sleep } = require('./kit.js'), { layerOf } = require('./order.js')
 const ms = (n) => new Promise((r) => setTimeout(r, n))   // 页面里的毫秒
 
 /** 屏名。空底（下一屏还没画出来）记成 wait，不算一屏 */
@@ -44,7 +44,10 @@ const LEGS = {
   async mid(w) { await walk(w, 'mid'); await act(w, 'mid'); await w.until(() => w.scene === 'duel', '路上那颗'); await roll(w, 'mid'); await w.until(() => w.scene === 'story', '回故事') },
   async end(w) { await walk(w, 'end'); await act(w, 'end'); await roll(w, 'end'); await w.until(() => w.scene === 'ending' || w.scene === 'read', '结局'); if (w.scene === 'ending') await w.tap('story-ending') },
   async tale(w) { await w.until(() => w.page.data.chapter.ending && w.page.data.chapterParas.some((x) => x.text === '故事讲完了。'), '结局讲完'); await press(w, () => w.page.onStoryDone()); await w.until(() => w.scene === 'ending', '最后一屏'); await w.tap('story-ending') },
-  async card(w) { await w.until(() => w.scene === 'card', '纪念'); await ms(500) },
+  async passport(w) {
+    let went = 0; global.wx.navigateBack = global.wx.redirectTo = global.wx.reLaunch = () => { went += 1 }
+    await w.until(() => w.scene === 'passport', '护照'); await ms(500); w.stage.c.onDone({ currentTarget: { dataset: { part: 'run-passport' } }, detail: {} }); await ms(100); assert.equal(went, 1, '演完没回票夹')
+  },
 }
 async function walk(w, kind) {
   await w.until(() => w.run, '骰子那层接上', 20000)
