@@ -1,46 +1,101 @@
 'use strict';
-// 开了掷骰的路线图上，几个牌子怎么错开：「我」站在线旁边，旗插在线头上，「起点」「终点」两个字挑空的一侧。只有数，不画。
-//   beside(tl, L, { W, H, top, look, long }) → { me(t) → [离线上那一点多少像素 x, y], start: 'b|t|r|l', flag: 'r|l' }
-// 整条时间线先走一遍：每 STEP 毫秒（站号晃得快，前后半格也看；点亮时弹到 1.2 倍，一直按那么大算）给「我」挑一个不压站号、旗、起点，也少压线的地方，换地方要慢慢挪过去。同一条路算两次一样。
+// 开了掷骰的路线图上，镜头和几个牌子怎么摆：「我」站在线头上，旗插在线头上，「起点」「终点」两个字挑空的一侧，线绕开「跳过」。只有数，不画。
+//   beside(tl, L, { W, H, top, look, long }) → { me(t) → [0, 往上抬多少（负的）], start: 'b|t|r|l', flag: 'r|l' }
+// 「我」的圆底边贴着线头；碰到站号、旗、起点就往上抬到刚好不碰，不往旁边挪。站号从上面迎过来，抬的那一下是一步跨过去的。
+//   steer(tl, L, { W, H, top }) → 同一条时间线，镜头绕着屏上那个跟随点转开一点，线离「跳过」至少 12 个点
 const RF = require('./timeline.js');
-const STEP = 25, R = 22, GAP = 5, EASE = 8;   // 「我」连边的半径；和别的牌子至少隔多少；匀几遍
+const STEP = 8, R = 22, GAP = 4;   // 「我」连边的半径；和别的牌子至少隔多少
 const PIN = { survival: [-18, -37, 18, 4], '': [-18, -29, 18, 7] }, DOT = [-10, -10, 10, 10];   // 站号（末世的路牌带杆，最高）、起点那颗点，都从线上那一点量
-const LAB = { b: [-20, 13, 20, 33], t: [-20, -33, 20, -13], r: [13, -10, 53, 10], l: [-53, -10, -13, 10], br: [6, 13, 46, 33], bl: [-46, 13, -6, 33], tr: [6, -33, 46, -13], tl: [-46, -33, -6, -13] };   // 「起点」
+const LAB = { b: [-20, 13, 20, 33], r: [13, -10, 53, 10], l: [-53, -10, -13, 10], br: [6, 13, 46, 33], bl: [-46, 13, -6, 33] };   // 「起点」：上面留给「我」
 const FLAG = { r: [-3, -46, 46, 2], l: [-46, -46, 3, 2], ru: [-3, -66, 40, 2], lu: [-40, -66, 3, 2] };   // 旗连「终点」，杆脚在线头上；u 是字放在旗上面
-const SPOTS = [];
-for (const d of [46, 56, 68, 84]) for (let a = 0; a < 16; a++) SPOTS.push([Math.round(Math.cos(a * Math.PI / 8) * d), Math.round(Math.sin(a * Math.PI / 8) * d), (d - 46) * 0.05 + Math.abs(Math.sin(a * Math.PI / 8)) * 0.6]);   // 横着站在旁边最好
+const LONG = { r: [-3, -46, 94, 2], l: [-94, -46, 3, 2], ru: [-3, -66, 90, 2], lu: [-90, -66, 3, 2] };   // 章间：「终点 · 第 N 站」
 const move = (r, p, k = 1) => [p.x + r[0] * k, p.y + r[1] * k, p.x + r[2] * k, p.y + r[3] * k];
 const lap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 /** 圆心 (x, y) 离方块多远；在里面是负的 */
 const away = (x, y, r) => { const dx = Math.max(r[0] - x, x - r[2]), dy = Math.max(r[1] - y, y - r[3]); return dx > 0 && dy > 0 ? Math.hypot(dx, dy) : Math.max(dx, dy); };
-
-const LONG = { r: [-3, -46, 94, 2], l: [-94, -46, 3, 2], ru: [-3, -66, 90, 2], lu: [-90, -66, 3, 2] };   // 章间：「终点 · 第 N 站」
+/** 圆心在 x 这一竖条上，从 y 往上抬到这些方块都不碰 */
+function rise(x, y, box) {
+  const d = R + GAP;
+  for (let z = 0; z <= box.length; z++) { let hit = false; for (const r of box) if (away(x, y, r) < d - 0.01) { const dx = Math.max(r[0] - x, x - r[2], 0); y = r[1] - Math.sqrt(Math.max(0, d * d - dx * dx)); hit = true; } if (!hit) break; }
+  return y;
+}
 
 function beside(tl, L, { W, H, top, look, long }) {
   const FL = long ? LONG : FLAG;
-  const pts = L.stopPts, end = pts.length - 1, n = Math.max(1, Math.ceil(tl.T_END / STEP) + 1), path = L.path.filter((_, i) => i % 3 === 0), on = (p) => p && p.x > -60 && p.x < W + 60 && p.y > -60 && p.y < H + 60;
-  /* 半格算一次镜头和站号，前后两格共用 */
-  const half = Array.from({ length: 2 * n + 1 }, (_, i) => { const f = tl.frameAt(Math.max(0, Math.min(tl.T_END, (i - 1) * STEP / 2))); return { f, pins: pts.slice(1, -1).map((q) => RF.project(f.cam, q, W, H, top)).filter(on).map((p) => move(PIN[look] || PIN[''], p, 1.2)) }; });
-  const fr = Array.from({ length: n }, (_, i) => { const { f } = half[2 * i + 1], at = (q) => { const p = RF.project(f.cam, q, W, H, top); return on(p) ? p : null; };
-    return { me: at(f.me), pins: half[2 * i].pins.concat(half[2 * i + 1].pins, half[2 * i + 2].pins), s: at(pts[0]), e: at(pts[end]), way: path.map(at).filter(Boolean) }; });
+  const pts = L.stopPts, end = pts.length - 1, n = Math.max(1, Math.ceil(tl.T_END / STEP) + 1), path = L.path.filter((_, i) => i % 3 === 0), on = (p) => p && p.x > -W && p.x < 2 * W && p.y > -H && p.y < 2 * H;
+  const fr = Array.from({ length: n }, (_, i) => { const f = tl.frameAt(Math.min(tl.T_END, i * STEP)), at = (q) => { const p = RF.project(f.cam, q, W, H, top); return on(p) ? p : null; };
+    return { me: at(f.me), pins: pts.slice(1, -1).map(at).filter(Boolean).map((p) => move(PIN[look] || PIN[''], p, 1.2)), s: at(pts[0]), e: at(pts[end]), way: i % 6 && i < n - 1 ? null : path.map(at).filter(Boolean) }; }), few = fr.filter((f) => f.way);
   /* 两个字挑哪一侧：压站号最亏，压线、出屏也亏；停下来那一格看得最久 */
-  const pick = (set, key) => { let best = null; Object.keys(set).forEach((k, i) => { let c = i * 40; fr.forEach((f, j) => { const p = f[key]; if (!p) return; const r = move(set[k], p), w = j === n - 1 ? n / 2 : 1; f.pins.forEach((q) => { c += lap(r, q) * w; }); f.way.forEach((q) => { if (q.x > r[0] && q.x < r[2] && q.y > r[1] && q.y < r[3] && Math.hypot(q.x - p.x, q.y - p.y) > 9) c += 14 * w; }); c += (Math.max(0, 8 - r[0]) + Math.max(0, r[2] - W + 8)) * 30 * w; }); if (!best || c < best[0]) best = [c, k]; }); return best[1]; };
-  const start = pick(LAB, 's'), flag = pick(FL, 'e'), cap = [W / 2 - 48, 96, W / 2 + 48, 150], skip = [W - 84, H - 74, W, H - 20];
-  const cost = (f, s) => { if (!f.me) return 0; const x = f.me.x + s[0], y = f.me.y + s[1]; let c = s[2]; const hit = (r, k) => { const d = R + GAP - away(x, y, r); if (d > 0) c += (6 + d) * k * 4; };
-    f.pins.forEach((r) => hit(r, 3)); if (f.s) { hit(move(DOT, f.s), 3); hit(move(LAB[start], f.s), 3); } if (f.e) hit(move(FL[flag], f.e), 3); hit(cap, 0.5); hit(skip, 0.5);
-    let on = 0; f.way.forEach((q) => { if (Math.abs(q.x - x) < R && Math.abs(q.y - y) < R) on++; }); return c + Math.min(6, on * 0.8) + (Math.max(0, R + 6 - x) + Math.max(0, x + R + 6 - W)) * 3; };
-  /* 一格一格往后推：到这一格站在这儿，前面最省的走法 */
-  const from = []; let sum = SPOTS.map((s) => cost(fr[0], s));
-  for (let i = 1; i < n; i++) { const own = SPOTS.map((s) => cost(fr[i], s)), prev = new Uint8Array(SPOTS.length); sum = SPOTS.map((s, a) => { let b = Infinity; for (let j = 0; j < SPOTS.length; j++) { const dx = s[0] - SPOTS[j][0], dy = s[1] - SPOTS[j][1], c = sum[j] + (dx * dx + dy * dy) * 0.006; if (c < b) { b = c; prev[a] = j; } } return b + own[a]; }); from.push(prev); }
-  let k = sum.indexOf(Math.min(...sum)); const way = [SPOTS[k]]; for (let i = from.length - 1; i >= 0; i--) { k = from[i][k]; way.unshift(SPOTS[k]); }
-  /* 匀一匀，再从压着的牌子里推出来，来回几遍 */
-  let mild = way.map((s) => [s[0], s[1]]);
-  const near = (i) => { const f = fr[i]; return !f.me ? [] : f.pins.concat(f.s ? [move(DOT, f.s), move(LAB[start], f.s)] : [], f.e ? [move(FL[flag], f.e)] : []); };
-  const out = (o, i) => { const f = fr[i]; if (!f.me) return o; const q = [o[0], o[1]], box = near(i);
-    for (let z = 0; z < 10; z++) box.forEach((r) => { const x = f.me.x + q[0], y = f.me.y + q[1], d = R + GAP - 1 - away(x, y, r); if (d <= 0) return; const cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, l = Math.hypot(x - cx, y - cy) || 1; q[0] += (x - cx) / l * d; q[1] += (y - cy) / l * d; });
-    q[0] = Math.max(R + 6 - f.me.x, Math.min(W - R - 6 - f.me.x, q[0])); return q; };
-  for (let z = 0; z <= EASE; z++) { if (z) mild = mild.map((o, i) => { const a = mild[Math.max(0, i - 1)], b = mild[Math.min(n - 1, i + 1)]; return [(a[0] + o[0] * 2 + b[0]) / 4, (a[1] + o[1] * 2 + b[1]) / 4]; }); mild = mild.map(out); }
-  const me = (t) => { const u = Math.max(0, Math.min(n - 1, t / STEP)), i = Math.min(n - 1, Math.floor(u)), j = Math.min(n - 1, i + 1), w = u - i, at = (a, b) => a + (b - a) * w; return [+at(mild[i][0], mild[j][0]).toFixed(1), +at(mild[i][1], mild[j][1]).toFixed(1)]; };
+  const pick = (set, key) => { let best = null; Object.keys(set).forEach((k, i) => { let c = i * 40; few.forEach((f, j) => { const p = f[key]; if (!p) return; const r = move(set[k], p), w = j === few.length - 1 ? few.length / 2 : 1; f.pins.forEach((q) => { c += lap(r, q) * w; }); f.way.forEach((q) => { if (q.x > r[0] && q.x < r[2] && q.y > r[1] && q.y < r[3] && Math.hypot(q.x - p.x, q.y - p.y) > 9) c += 14 * w; }); c += (Math.max(0, 8 - r[0]) + Math.max(0, r[2] - W + 8)) * 30 * w; }); if (!best || c < best[0]) best = [c, k]; }); return best[1]; };
+  const start = pick(LAB, 's'), flag = pick(FL, 'e');
+  const up = fr.map((f) => (f.me ? rise(f.me.x, f.me.y - R, f.pins.concat(f.s ? [move(DOT, f.s), move(LAB[start], f.s)] : [], f.e ? [move(FL[flag], f.e)] : [])) - f.me.y : -R));
+  const me = (t) => { const u = Math.max(0, Math.min(n - 1, t / STEP)), i = Math.min(n - 1, Math.floor(u)), a = up[i], b = up[Math.min(n - 1, i + 1)]; return [0, +(Math.abs(b - a) > R ? Math.min(a, b) : a + (b - a) * (u - i)).toFixed(1)]; };   // 跨过站号那一下不停在半路
   return { me, start, flag };
 }
-module.exports = { beside, away, move, R, PIN, DOT, LAB, FLAG, LONG };
+
+/* ---------- 走过的线：一根，末端就是「我」脚下 ---------- */
+/** 整条线切成多少段直的（起跑时每段一条动画，太多就切粗一点） */
+function chop(L) { let m = 24, tol = 1, out = RF.segments(L, m, tol); while (out.length > 90 && m < 90) { m *= 1.3; tol *= 1.2; out = RF.segments(L, m, tol); } return out; }
+/** 走了 d 的时候线头在哪：照画出来的那几段算，不照原来的弯 */
+function head(segs, d) { let i = 0; while (i < segs.length - 1 && segs[i + 1].c <= d) i++; const g = segs[i], u = Math.max(0, Math.min(g.len, d - g.c)), a = g.ang * Math.PI / 180; return { x: g.x + Math.cos(a) * u, y: g.y + Math.sin(a) * u }; }
+/** 这一段往左藏多少：没走到整段藏起来，走到哪露到哪 */
+const slide = (g, d) => (d <= g.c ? -g.len - 200 : Math.min(0, d - g.c - g.len));
+/** 一段从头到尾的关键帧 [时刻 0～1, 往左藏多少]；ts、ds 是取样的时刻和走了多远。一直露着、一直没走到的回 null */
+function frames(g, ts, ds) {
+  const n = ts.length - 1; if (ds[0] >= g.c + g.len || ds[n] <= g.c) return null;
+  const when = (q) => { let i = 1; while (i < n && ds[i] < q) i++; return ts[i - 1] + (ts[i] - ts[i - 1]) * Math.max(0, Math.min(1, (q - ds[i - 1]) / Math.max(1e-6, ds[i] - ds[i - 1]))); }, a = when(g.c), b = when(g.c + g.len), out = [];
+  if (a > 2e-5) out.push([0, -g.len - 200], [a - 1e-5, -g.len - 200]);
+  out.push([a > 2e-5 ? a : 0, a > 2e-5 ? -g.len : slide(g, Math.max(ds[0], g.c + 1e-3))]);
+  for (let i = 1; i < n; i++) if (ts[i] > a + 1e-5 && ts[i] < b - 1e-5) out.push([ts[i], slide(g, ds[i])]);
+  if (ds[n] >= g.c + g.len && b < 1 - 1e-5) out.push([Math.max(b, out[out.length - 1][0] + 1e-6), 0]);
+  out.push([1, slide(g, ds[n])]); return out;
+}
+
+/* ---------- 镜头让开「跳过」 ---------- */
+/** 「跳过」最多占的地方（右 16、下 32，有的手机下面还有 34 的安全区），四周加上留白 */
+const keep = (W, H, gap = 12) => [W - 78 - gap, H - 96 - gap, W, H - 32 + gap];
+/** 线段碰不碰方块 */
+function cross(a, b, r) {
+  let lo = 0, hi = 1; const dx = b.x - a.x, dy = b.y - a.y;
+  for (const [p, d, x, y] of [[a.x, dx, r[0], r[2]], [a.y, dy, r[1], r[3]]]) { if (Math.abs(d) < 1e-9) { if (p < x || p > y) return false; continue; } const u = (x - p) / d, v = (y - p) / d; lo = Math.max(lo, Math.min(u, v)); hi = Math.min(hi, Math.max(u, v)); if (lo > hi) return false; }
+  return true;
+}
+/** 整条线在这个镜头下压不压着 r */
+function under(cam, path, r, W, H, top) {
+  let a = null; for (const q of path) { const b = RF.project(cam, q, W, H, top); if (a && b && !(a.x < r[0] && b.x < r[0]) && !(a.y < r[1] && b.y < r[1]) && !(a.y > r[3] && b.y > r[3]) && cross(a, b, r)) return true; a = b; } return false;
+}
+/** 绕跟随点转 d；线头快出屏了就把镜头横着挪过去，「我」一直整个在屏里 */
+function aim(c, d, me, W, H, top) {
+  const v = { ...c, rot: c.rot + d }, p = RF.project(v, me, W, H, top), M = R + 8; if (!p) return v;
+  const o = p.x - Math.max(M, Math.min(W - M, p.x)); if (!o) return v;
+  const y = ((me.x - v.x) * Math.sin(v.rot) + (me.y - v.y) * Math.cos(v.rot)) * v.s, k = v.s * 1.5 * H / (1.5 * H - y * Math.sin(v.tilt * Math.PI / 180));   // 横着挪，远近不变，一次就准
+  return { ...v, x: v.x + o * Math.cos(v.rot) / k, y: v.y - o * Math.sin(v.rot) / k };
+}
+const TURN = 4, MOST = 22, EACH = 16;   // 一档几度、最多几档、多久看一次
+const last = [];
+function steer(tl, L, { W, H, top }) {
+  const key = [W, H, top, L.W, L.H, L.total, L.path.length, L.path[0].x, tl.T_END, tl.ov.s].join(); let turn = (last.find((q) => q[0] === key) || [])[1];
+  if (!turn) {
+    const path = RF.segments(L, 12, 1.5).concat(L.path[L.path.length - 1]), r = keep(W, H, 18), n = Math.ceil(tl.T_END / EACH) + 1, K = 2 * MOST + 1, D = Math.PI / 180, from = [];
+    const hit = (i, d) => { const f = tl.frameAt(Math.min(tl.T_END, i * EACH)); return under(aim(f.cam, d * D, f.me, W, H, top), path, r, W, H, top); };
+    const own = (i) => { const f = tl.frameAt(Math.min(tl.T_END, i * EACH)), o = new Float64Array(K); for (let k = 0; k < K; k++) { const d = (k - MOST) * TURN; o[k] = d * d * 0.004 + (i === n - 1 && d ? 1e7 : 0) + (under(aim(f.cam, d * D, f.me, W, H, top), path, r, W, H, top) ? 1e4 : 0); } return o; };
+    /* 从头到尾哪一刻转几度：不压按钮、少转、转得慢 */
+    let sum = own(0);
+    for (let i = 1; i < n; i++) { const o = own(i), was = new Uint8Array(K), next = new Float64Array(K); for (let k = 0; k < K; k++) { let b = Infinity; for (let j = Math.max(0, k - 4); j <= Math.min(K - 1, k + 4); j++) { const c = sum[j] + (k - j) * (k - j) * 6; if (c < b) { b = c; was[k] = j; } } next[k] = b + o[k]; } from.push(was); sum = next; }
+    let k = 0; for (let j = 1; j < K; j++) if (sum[j] < sum[k]) k = j;
+    turn = [(k - MOST) * TURN]; for (let i = from.length - 1; i >= 0; i--) { k = from[i][k]; turn.unshift((k - MOST) * TURN); }
+    for (let z = 0; z < 3; z++) turn = turn.map((v, i) => { const m = i && i < n - 1 ? (turn[i - 1] + v * 2 + turn[i + 1]) / 4 : v; return m !== v && hit(i, m) ? v : m; });   // 匀一匀，匀出来又压着的不要
+    turn = turn.map((v) => v * D); last.push([key, turn]); if (last.length > 4) last.shift();
+  }
+  const at = (t) => { const u = Math.max(0, Math.min(turn.length - 1, t / EACH)), i = Math.floor(u), b = turn[Math.min(turn.length - 1, i + 1)]; return turn[i] + (b - turn[i]) * (u - i); };
+  return { ...tl, frameAt(t) { const f = tl.frameAt(t); f.cam = aim(f.cam, at(t), f.me, W, H, top); return f; } };
+}
+/** 停下来看全程那一格（也是起步那一格）：线压着「跳过」就缩一点、往上挪一点，直到让开 */
+function wide(L, ov, W, H, top) {
+  const r = keep(W, H, 18), side = (v) => { const h = (W / 2 - R - 8) / v.s / 1.02; return L.path.every((q) => Math.abs(q.x - v.x) <= h); }, ok = (v) => side(v) && !under(v, L.path, r, W, H, top) && !under({ ...v, s: v.s * 1.02 }, L.path, r, W, H, top);
+  for (let k = 0; k < 9; k++) for (let y = 0; y <= 60; y += 12) for (const x of [0, 14, 28, -14]) { const s = ov.s * (1 - k * 0.05), v = { ...ov, s, x: ov.x + x / s, y: ov.y + y / s }; if (ok(v)) return v; }
+  return ov;
+}
+/** 开场那一遍：时间线，镜头已经让开「跳过」 */
+const opening = (L, { W, H, quick, top = 0.6 }) => steer(RF.timeline(L, { W, H, quick, wide: (ov) => wide(L, ov, W, H, top) }), L, { W, H, top });
+module.exports = { beside, opening, chop, head, slide, frames, keep, under, away, move, R, PIN, DOT, LAB, FLAG, LONG };

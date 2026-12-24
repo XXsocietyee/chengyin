@@ -144,7 +144,7 @@ test('WebView 不变:不建 worklet、照旧 this.animate;没有 wx.worklet 的 
 
 test('fly-sky.js:worklet 函数带指令;at / proj 与 route-fly.js 同式', () => {
   const src = read('pages/playkit/components/route-fly/fly-sky.js');
-  assert.equal((src.match(/'worklet';/g) || []).length, 5);
+  assert.equal((src.match(/'worklet';/g) || []).length, 6);
   delete require.cache[require.resolve('../../pages/playkit/components/route-fly/fly-sky.js')];
   const FS = require('../../pages/playkit/components/route-fly/fly-sky.js');
   assert.deepEqual(FS.at(0.5, [0, 10, 2, 20, 4, 30], 2, 3), [2, 20]);
