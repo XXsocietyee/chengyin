@@ -105,11 +105,29 @@ async function long(S, isP) {
   if (!isP) await p.waitForTimeout(100); const seed = () => isP && p.evaluate(() => { const G = JN.kinds.image._.G(); if (G) G.cyc = 0; });
   for (const [k, ms] of [['开场 1', 450], ['开场 2', 950], ['开场 3', 1500], ['示范镜片', 2200], ['能动 2 秒', 2950], ['示范最大', 4000]]) { while (S.t < ms - 33) { await S.go(Math.min(33, ms - 33 - S.t)); await S.go0(); await seed(); } await cut(k); }
   if (isP) await S.geo(); await S.go(4900 - S.t); const { R } = await S.geo(), loop = (i) => ring(R[i], i, 60, 0).map((q) => [q[0], q[1]]);
+  if (process.env.LINE) { await require('./line.js').lines(S, isP, { c, till, path_, lift, loop }); return; }
+  if (process.env.PETS) { await pets(S, isP, c, till, loop); return; }
   await S.go(6000 - S.t); let t0 = S.t; await path_(S, isP, loop(3), 1300, [0.5], ['拖到一半']); S.ms['拖到一半'] = Math.round(650); await lift(S); await till('bad'); t0 = S.t;
   await cut('判错', t0); await S.go(500 - 33 - (S.t - t0)); await cut('错 0.5 秒', t0); if (process.env.GATE) { await S.go(1000 - 33 - (S.t - t0)); await cut('错 1 秒', t0); } await S.go(2000 - 33 - (S.t - t0)); await cut('错 2 秒', t0); await S.go(3000);
   await path_(S, isP, loop(2), 1300, [], []); await lift(S); await till('win'); t0 = S.t; if (process.env.CAM) { const L = []; while (S.t - t0 < 2600) { L.push([Math.round(S.t - t0), await p.evaluate(`[${c}.win, ...${c}.cam].map((v) => +v.toFixed(2)).join('/')`)]); await S.go(50); } console.log(isP ? '网页  ' : '小程序', L.map((x) => x.join(':')).join(' ')); return; }   /* CAM=1：不截图，判对以后每 50 毫秒记一次推近走到哪 */ await cut('答对', t0); await S.go(1000 - 33 - (S.t - t0)); await cut('对 1 秒', t0); await S.go(2000 - 33 - (S.t - t0)); await cut('对 2 秒', t0);
   for (let i = 0; i < 160 && !(await p.evaluate(reading(isP))); i++) { await S.draw(1); await S.go(33); } await S.go0(); await S.go(2500); await cut('读回复', t0);
   S.log.push(await p.evaluate((x) => { const o = document.querySelector(x ? '#ph' : '#phone').getBoundingClientRect(), r = (s) => { const e = document.querySelector(s); if (!e) return null; const q = e.getBoundingClientRect(); return [q.left - o.left, q.top - o.top, q.width, q.height].map((v) => Math.round(v * 10) / 10); }; return x ? { 图: r('.jn-o'), 字: r('.jn-r p'), 继续: r('.jn-go') } : { 图: r('.qs__img'), 字: r('.qs__p'), 继续: r('.qs__go') }; }, isP));
+}
+
+// PETS=ok 一次圈对，PETS=ok2 圈错过再圈对：不截图，从判对那一刻起每 17 毫秒看一次宠物在做哪个动作、气泡在不在，只打印变了的那几刻
+async function pets(S, isP, c, till, loop) {
+  const p = S.page, L = []; await S.go(6000 - S.t);
+  if (process.env.PETS === 'ok2') { await path_(S, isP, loop(3), 1300, [], []); await lift(S); await till('bad'); await S.go(5000); }
+  await path_(S, isP, loop(2), 1300, [], []); await lift(S); await till('win'); const t0 = S.t; let was = '';
+  while (S.t - t0 < 8200) {
+    await S.draw((await p.evaluate(`!!${c}&&${c}.win>2.5`)) ? 1 : 0); await S.go(17); await S.go0();
+    const v = await p.evaluate((x) => {
+      if (x) { const q = PET.p, C = document.querySelector('#ph').classList, on = C.contains('by-ok') && C.contains('by-in'); return [JN.X().ph === 'read' ? '读' : '演', on ? q.a.state : '-', on && q.el.querySelector('.pt__bub').classList.contains('on') ? '气泡' : '-']; }
+      const s = SHOT.live.s, q = s.selectComponent('.qs__pet'), k = q && q._core; return [s.data.st.read ? '读' : '演', !k || k.away ? '-' : k.actor.state.name || '等图', k && q.data.line ? '气泡' : '-'];
+    }, isP);
+    if (v.join() !== was) { was = v.join(); L.push([Math.round(S.t - t0), ...v]); }
+  }
+  const read = (L.find((x) => x[1] === '读') || [0])[0]; console.log(`${isP ? '网页  ' : '小程序'} ${look} ${process.env.PETS}\n` + L.map((x) => `  判对后 ${x[0]}（读回复后 ${x[0] - read}）：${x.slice(1).join(' ')}`).join('\n'));
 }
 
 // 先在第二张上看一遍留下湿痕，再圈错第四张；都从放手那一刻数。每一格另记第二张上还剩多少「看过」、圈还剩多少墨

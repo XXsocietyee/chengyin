@@ -3,6 +3,8 @@
 //   画布大小、放大倍数由外面给（uPx、uZ、uO 画布左上角在屏幕哪里），原来写死 390×844×2；坐标还是屏幕上的，纹路才和原型落在同一处；
 //   每张图自己一张贴图（uA0～uA3），原来拼成一张 2048 的大图；每张图的明暗从 uG 取，是显卡自己量的，不读像素；
 //   uMe 是选中的那几张（原来 uPick 只有一张；多选可以好几张）；
+//   场一格是两个像素（原型是一个），线落在两格中间时取样到不了线上，细亮芯一节亮一节暗。SR 在线边上往八个方向各看 2.5 像素：
+//   离线最远的那个方向减去 2.5 就是真的离线多远，不用加密场。只补一半：原型一格一个像素，差的正好也是一半，线芯才和它一样亮；
 //   uWait 在等结果时让一道亮沿着圈走；uE 是成品图的边，四边化开；灯管的光比透明度亮，存成图会被截掉、变色，所以把透明度补到一样亮。
 // uF 是一张场：R 笔迹的距离，G 走到圈的哪里，B 这里看过多少。uN 是噪声。
 const VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
@@ -11,7 +13,9 @@ float fb(vec2 p){return texture2D(uN,p/512.).r;}float wn(vec2 p){return texture2
 vec4 over(vec4 a,vec4 b){return b+a*(1.-b.a);}vec4 pm(vec3 c,float a){a=clamp(a,0.,1.);return vec4(c*a,a);}
 #define FQ(q) (((q)-vec2(0.,uPx.w))/uZ)
 #define TH (1.-1./uC.z)*2.3
-float SD(vec2 q){return (1.-texture2D(uF,FQ(q)).r)*56.-8.+TH;}
+#define FT(o) texture2D(uF,FQ(q+(o))).r
+float SR(vec2 q,float r){r=(1.-r)*56.-8.;if(r<2.){vec2 a=vec2(2.5,0.),b=vec2(1.77,-1.77);float m=min(min(min(FT(a),FT(-a)),min(FT(a.yx),FT(-a.yx))),min(min(FT(b),FT(-b)),min(FT(b.xx),FT(b.yy))));r=mix(clamp(45.5-m*56.,r-1.5,r),r,.5+.5*ss(1.,2.,r));}return r+TH;}
+float SD(vec2 q){return SR(q,texture2D(uF,FQ(q)).r);}
 struct Ph{float b;float id;vec2 l;vec2 h;vec3 s;vec2 q;};float lev(float y,Ph p){return pow(clamp((y-p.q.x)/(p.q.y-p.q.x),0.,1.),p.s.z);}
 Ph near(vec2 q){Ph r;r.b=1e5;r.id=-1.;for(int i=0;i<4;i++){if(uR[i].z<1.)continue;vec2 l=q-uR[i].xy;float c=cos(uS[i].x),s=sin(uS[i].x);l=vec2(l.x*c+l.y*s,-l.x*s+l.y*c);vec2 e=abs(l)-uR[i].zw;float b=max(e.x,e.y);if(b<r.b){r.b=b;r.id=float(i);r.l=l;r.h=uR[i].zw;r.s.xy=uS[i];}}vec4 g=texture2D(uG,vec2((r.id+.5)*.25,.5));r.q=g.xy;r.s.z=g.z*2.;return r;}
 vec3 pic(Ph p,vec2 o){vec2 u=clamp((p.l+o)/p.h*.5+.5,.004,.996);return (p.id<.5?texture2D(uA0,u):p.id<1.5?texture2D(uA1,u):p.id<2.5?texture2D(uA2,u):texture2D(uA3,u)).rgb;}
@@ -21,7 +25,7 @@ float inkAt(vec2 q){return uInkB*(1.-uWait*(.5-.5*cos(6.2832*(texture2D(uF,FQ(q)
 const SCENE = {
   // 星尘：暗房。没看过的是底片；看过的地方先白、再从暗部长出来；镜片是放大机的光圈
   stardust: `vec4 scene(vec2 q,float L){vec2 dj=q-uJ.xy;float rj=length(dj)+.01;if(uWin>0.)q+=dj/rj*sin(rj*.16-uWin*13.)*2.6*exp(-pow((rj-uWin*190.)/60.,2.))*ss(2.4,.8,uWin);vec2 dp=q-uP.xy;float rp=length(dp)+.01;if(L<.5)q+=dp/rp*sin(rp*.34-uT*9.)*uP.z*1.5*exp(-rp/34.);
-vec4 f=texture2D(uF,FQ(q));float sd=(1.-f.r)*56.-8.+TH;Ph p=near(q);bool me=isMe(p.id);float o=me?1.:uOth;vec4 z=vec4(0.);float g=wn(q*2.),n=fb(q*1.4);
+vec4 f=texture2D(uF,FQ(q));float sd=SR(q,f.r);Ph p=near(q);bool me=isMe(p.id);float o=me?1.:uOth;vec4 z=vec4(0.);float g=wn(q*2.),n=fb(q*1.4);
 float edge=ss(.6,-.6,p.b-5.);if(p.b<6.){vec3 c=pic(p,vec2(0.));float y=lum(c);float bad=max(p.s.y,me?ss(0.,1.1,uBad):0.);float r=length(p.l/p.h);float w=me?ss(0.,.5,uWin*.95-(1.-min(r,1.))*.75-n*.35+.1):0.;float s=max(clamp(f.b+(n-.5)*2.4*f.b*(1.-f.b),0.,1.),w);
 vec3 sil=mix(uInk,vec3(.93,.94,.93),.55);if(uLt>.5)sil=vec3(.95,.95,.93);float ne=pow(1.-lev(y,p),1.3);vec3 neg=mix(vec3(.035,.04,.045),sil*.70,ne*.92+.03);float s1=ss(.02,.3,s);float dv=ss(.16,1.,s);float show=ss(y*.62,y*.62+.36,dv);float yy=mix(.9,y,show);yy=ss(-.02,1.,yy)*.96;vec3 pos=sil*yy;pos=mix(pos,pow(c,vec3(.95))*1.03,me?ss(1.15,2.1,uWin-(1.-min(r,1.))*.35):0.);
 vec3 col=mix(neg,pos,s1);col+=(g-.5)*.085;if(L>.5)col=c;col=mix(col,vec3(.012,.013,.016)+col*.10,ss(0.,.35,bad*1.5-y*.35-n*.45)*(L>.5?.55:1.));
@@ -36,7 +40,7 @@ if(L<.5)z=pm(mix(uInk,uBg,.35),(wet*.05+wo*.11)*uOth);float b=p.b+(n-.5)*3.4+(n2
 float wv=uWin*.9-(1.-min(r,1.))*.85-(n-.5)*.5;float w=me?ss(0.,.22,wv):0.;float we=me&&uWin>0.?ss(-.1,.02,wv)*(1.-ss(.02,.26,wv)):0.;float s=max(wet,w);float ly=mix(y,lev(y,p),.75);vec3 dry=mix(pap,(vec3(ly)*.94+(c-y)*.5)*mix(vec3(1.),pap,.35),.66+(fib-.5)*.18);dry=mix(dry,vec3(1.),.10*uLt);vec3 we_=mix(c,c*pap,.55)*(1.+(fib-.5)*.10);
 vec3 col=mix(dry,we_,s);col*=1.-(max(wo,we))*.26;float st=ss(.42,.5,n*.7+n2*.2+bad*.28)*bad;col=mix(col,mix(pap,col,.42),bad*.85);col*=1.-.20*bad*ss(.05,.0,abs(n*.7+n2*.2+bad*.28-.5));if(L>.5)col=mix(c,col,bad*.4);
 z=over(z,pm(mix(uInk,vec3(0.),.3),.20*ss(5.,-1.,b)*(1.-ed)*o));float rim=ss(-2.4,-.2,b);z=over(z,pm(mix(col,pap*.93,rim*.5*(1.-s)),ed*o));}
-float kk=uBad>0.?uBad:0.;float sd=(1.-f.r)*56.-8.+TH;float a=ss(1.1,-.9,sd+(n-.5)*(1.3+kk*1.2)+ss(.7,1.5,kk)*(n+.3)*5.);float gap=min(f.g,1.-f.g);float heal=uWin>0.?ss(.0,.55,uWin):1.;a*=mix(ss(.012,.05,gap),1.,heal);float dens=.76+.24*ss(-3.4,-.3,sd)+(n-.5)*.34;float hal=exp(-max(sd,0.)/3.4)*.20*(1.+2.*ss(0.,.5,uWin)*(1.-ss(.5,1.6,uWin)));dens*=1.-.30*ss(.1,.8,kk);float life=uInkA*(1.-ss(.75,1.6,kk));hal*=1.+1.6*ss(.1,.9,kk);z=over(z,pm(uAcc,hal*life*(L>.5?.6:1.)));z=over(z,pm(uAcc*(1.-.16*ss(-2.,0.,sd)),a*dens*life));return z;}
+float kk=uBad>0.?uBad:0.;float sd=SR(q,f.r);float a=ss(1.1,-.9,sd+(n-.5)*(1.3+kk*1.2)+ss(.7,1.5,kk)*(n+.3)*5.);float gap=min(f.g,1.-f.g);float heal=uWin>0.?ss(.0,.55,uWin):1.;a*=mix(ss(.012,.05,gap),1.,heal);float dens=.76+.24*ss(-3.4,-.3,sd)+(n-.5)*.34;float hal=exp(-max(sd,0.)/3.4)*.20*(1.+2.*ss(0.,.5,uWin)*(1.-ss(.5,1.6,uWin)));dens*=1.-.30*ss(.1,.8,kk);float life=uInkA*(1.-ss(.75,1.6,kk));hal*=1.+1.6*ss(.1,.9,kk);z=over(z,pm(uAcc,hal*life*(L>.5?.6:1.)));z=over(z,pm(uAcc*(1.-.16*ss(-2.,0.,sd)),a*dens*life));return z;}
 vec4 lens(vec2 d,float r,vec4 u,vec4 i){float an=atan(d.y,d.x);float e=length(d)-r*(1.+.022*sin(an*2.+uT*3.1)+.014*sin(an*3.-uT*4.3));vec2 h=d/r;float in_=ss(.8,-.8,e);vec4 z=over(u,pm(vec3(0.),(1.-in_)*.30*ss(13.,0.,length(d-vec2(3.,6.))-r)));vec3 c=i.rgb;float cr=ss(-17.,0.,e);c*=1.-.34*cr*ss(.5,-.9,h.y+h.x*.5);c+=.38*cr*ss(-.3,1.,h.y*.9+h.x*.5);c=mix(c,vec3(1.),.92*ss(.085,.055,length((h-vec2(-.42,-.60))*vec2(.8,1.5)))+.7*ss(.035,.02,length(h-vec2(-.60,-.40))));z=over(z,vec4(c*in_,in_)*i.a);z=over(z,pm(vec3(.12,.10,.09),.36*ss(1.3,.2,abs(e))));return z;}
 `,
   // 末世：石面上的墨点。灰一擦就掉；笔是凿子，凿出一道槽；镜片是磨圆的水晶
@@ -49,7 +53,7 @@ float gd=clamp((sv-su)*.22,-1.,1.);vec3 gold=uGold*(.74+.30*n+.10*g)+vec3(.42,.3
 vec4 lens(vec2 d,float r,vec4 u,vec4 i){float an=atan(d.y,d.x);float e=length(d)-r*(1.+.030*(fb(vec2(an*36.,5.))-.5)*2.);vec2 h=d/r;float in_=ss(.6,-.6,e);vec4 z=over(u,pm(vec3(0.),(1.-in_)*.5*ss(9.,0.,e)));vec3 c=i.rgb;float ri=ss(-6.5,-5.5,e);float fc=floor((an+3.1416)/.42);float fv=wn(vec2(fc*3.,8.));c=mix(c,c*.55+vec3(.75)*(.25+.65*fv)*ss(-1.2,1.,h.x*-.5-h.y),ri*.8);c+=.10*ss(.12,.1,abs(h.x*.7+h.y*.7+.62));z=over(z,vec4(c*in_,in_)*i.a);z=over(z,pm(vec3(.96,.95,.9),.8*ss(1.1,.3,abs(e+6.))));z=over(z,pm(vec3(.05),.9*ss(1.6,.6,abs(e))));return z;}
 `,
   // 城市：夜里的墙。手指是灯，走了就暗；笔是灯管，通了电才算数
-  cyber: `vec4 scene(vec2 q,float L){vec4 f=texture2D(uF,FQ(q));float sd=(1.-f.r)*56.-8.+TH;float n=fb(q*1.1),g=wn(q*2.);Ph p=near(q);bool me=isMe(p.id);float o=me?1.:uOth;vec4 z=vec4(0.);
+  cyber: `vec4 scene(vec2 q,float L){vec4 f=texture2D(uF,FQ(q));float sd=SR(q,f.r);float n=fb(q*1.1),g=wn(q*2.);Ph p=near(q);bool me=isMe(p.id);float o=me?1.:uOth;vec4 z=vec4(0.);
 float m=min(f.g,1.-f.g)*2.;float lit=0.,all=0.,lg=1.;if(uWin>0.){lit=ss(0.,.03,uWin*1.5-m);lg=ss(-.02,.22,uWin*1.5-m);all=uWin<.70?0.:(uWin<.76?.9:uWin<.84?.15:uWin<.90?1.1:uWin<.95?.45:1.);lit*=uWin<.70?1.:max(all,.12);}
 if(uBad>0.){lit=ss(0.,.03,uBad*1.7-m)*step(m,.93);lg=ss(-.02,.22,uBad*1.7-m)*ss(1.,.74,m);float t=uBad-.55;float fl=t<0.?1.:t<.07?.1:t<.16?1.25:t<.24?.05:t<.30?.8:t<.44?.0:t<.47?.5:0.;lit*=fl;all=fl*step(.0,t)*.5;}if(uTube>0.)lit=max(lit,uTube*exp(-length(q-uP.xy)/20.)*.9);
 float bad=max(p.s.y,me?ss(.5,1.1,uBad):0.);vec3 nz=mix(uAcc,vec3(1.),.10);float glow=exp(-max(sd,0.)/10.)*(lit>.0||m>.9?max(lit,m>.9&&uBad>0.?all*2.:0.):0.)*lg;if(L<.5){float wl=f.b*f.b*.17*(.7+n*.6);z+=vec4(mix(uK,uAcc,.35)*wl,wl*.55)*uOth;float gg=glow*.55*(.75+n*.5);z+=vec4(nz*gg,gg*.6);}
