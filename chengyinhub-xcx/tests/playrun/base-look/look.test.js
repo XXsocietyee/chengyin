@@ -37,3 +37,16 @@ test('只有开了掷骰的第二章起才换样子：开关从页面的外观�
   assert.equal(on({ dice: true }, false), 'cf--dice'); assert.equal(on({ dice: true }, true), '', '第一章照旧'); assert.equal(on({ dice: false }, false), ''); assert.equal(on(null, false), '')
   read(FLIP + '.wxss').split('\n').filter((l) => /--cap-rgb/.test(l)).forEach((l) => assert.match(l, /^\.cf--dice/))
 })
+
+test('开了掷骰的深纸：返回、背包、更多都是米白底墨色图标（>= 4.5:1），掷骰时返回不被改回深底；没开的不变', async () => {
+  const css = read('pages/play/index.wxss'), sky = require(path.join(X, 'pages/play/utils/story-sky.js')), B = require(path.join(X, 'pages/play/utils/dice-bar.js')), c = LC.colorsFor({ style: 'PAPER', palette: 'DEFAULT', dice: true })
+  assert.match(css, /\n\.play\.look-dice\.look--paper\.look-palette--default \.chfull\.is-proto \.fx-story__act \{ background: var\(--lk-ink\); color: var\(--lk-bg\); \}/)
+  assert.match(css, /\n\.rd-back\.look-dice\.look--paper\.look-palette--default \{ --cyb-bg: var\(--lk-ink\); --cyb-ink: var\(--lk-bg\); \}/)
+  assert.ok(ratio(c.ink, c.bg) >= 4.5)
+  const off = 'look--paper look-palette--default', icon = sky.icoVars(off + ' look-dice'); assert.equal(icon.split('%23' + c.bg.slice(1)).length, 4, 'Skyline 的背包、返回也是墨色'); assert.ok(sky.icoVars(off).includes('%23EEE6D2'), '没开掷骰')
+  for (const p of ['blue', 'red', 'yellow', 'white']) assert.equal(sky.icoVars('look--paper look-palette--' + p + ' look-dice'), sky.icoVars('look--paper look-palette--' + p))
+  for (const [style, palette, want] of [['PAPER', 'DEFAULT', ''], ['CYBER', 'DEFAULT', '--cyb-bg:rgba(11,11,15,.66);']]) {   // 顶上那一条是中灰：两套都要压影子
+    const d = { shade: '' }, page = { data: { dice: d, chapter: { atmosphereClass: '' } }, _look: { style, palette }, _diceLook: { top: () => [150, 150, 150] } }, b = B.create(page, (p) => Object.assign(d, p))
+    b.view('duel', ''); await new Promise((r) => setTimeout(r, 60)); assert.match(d.shade, /^opacity:1;/); assert.equal(d.backFx, want); b.free()
+  }
+})
