@@ -27,7 +27,7 @@ function layout(W, H, dpr, job, opt) {
   row.reduce((x, r) => { r.left = Math.round(x); return x + r.w + GAP }, (W - row.reduce((a, r) => a + r.w + GAP, -GAP)) / 2)
   const start = from && Number.isFinite(from.x) && Number.isFinite(from.y) ? { x: clamp(from.x / k, X0 + R, X1 - R), y: clamp(from.y / k, Y0 + R, Y1 - R) } : { x: w / 2 + 35, y: Y0 + 18 }
   const num = { x: w / 2, y: Math.round(Y0 + (Y1 - Y0) * (h < 780 ? 0.26 : 0.4)) }, ch = H - TOP * k, scale = fitScale(W, ch, dpr)
-  const how = num.y + (h < 780 ? 95 : 100)
+  const how = num.y + (h < 780 ? 106 : 112)
   return {
     W, H, k, w, h, R, pet: petAt(petBox, k, w, h), start, X0, X1, Y0, Y1, rows: row, num, how,
     keep: [{ x: num.x, y: num.y, w: 196, h: 128 }, { x: num.x, y: how, w: 210 / k, h: 48 / k }],

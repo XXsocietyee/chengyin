@@ -171,7 +171,7 @@ function methods() {
      *  _startModesAvailable 已排除:已开局 / 替代站或桌面完成(服务端记的)/ 圣诞颂歌 / 试玩 / 非城市定向;另排除本局选了桌面完成、故事玩法站、首站不在本章、流里已有这一站的玩法块。
      *  距离取开章那一刻的读数(包体棘轮只剩 1KB,不另做逐次刷新;走过去看腾讯地图,到了有 50 米横幅) */
     _placeGoStart(items, readOnly) {
-      if (!readOnly && (this.data.dice || {}).on) this._savedStart();
+      if ((this.data.dice || {}).on) { if (!readOnly) this._savedStart(); return; }   // 开了掷骰的只有正文最后那一格空位(dice-seat.js)
       const d = this.data, nx = d.nextNode || {}, n = (d.nodes || []).find((x) => String(x.nodeId) === String(nx.nodeId));
       if (readOnly || !n || !n.lat || !this._startModesAvailable() || this._deskStart() || this._isStoryGame(n)
         || String(n.chapterId) !== String((d.chapter || {}).id) || items.some((it) => String(it.nodeId) === String(n.nodeId))) return;
