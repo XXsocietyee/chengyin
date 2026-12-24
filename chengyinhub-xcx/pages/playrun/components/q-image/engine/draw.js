@@ -21,10 +21,12 @@ function pen(C) {
 }
 const fadeBad = (g, i) => (g.win && i === g.pick ? g.bad[i] * (1 - smooth(0.1, 0.9, g.win)) : g.bad[i]);
 
+// 选中的是不是这张。多选时 g.me 是四个真假
+const mine = (g, i) => (g.me ? !!g.me[i] : i === g.pick);
 // top：y=0 在屏幕上的高；up：画布比 y=0 还高出多少
-function openGl(st, look, pal, up, top) {
+function openGl(st, look, pal, up, top, dice) {
   const { gl } = st;
-  const C = colors(look, pal);
+  const C = colors(look, pal, dice);
   const prog = program(gl, VS, frag(look));
   const tone = program(gl, VS, TONE);
   const q = quad(gl);
@@ -83,7 +85,7 @@ function openGl(st, look, pal, up, top) {
       uniforms(gl, prog, {
         uR, uS, uZ: [g.zw, g.zh], uPx: [st.canvas.width, st.canvas.height, st.dpr, top], uO: [0, top - up], uE: g.edge && g.crop ? [g.edge[0], g.edge[1] + top, g.edge[2], g.edge[3]] : [0, 0, 0, 0],
         uT: m.now() % 600, uInkB: Math.max(0, g.ink), uWait: g.wait, uWin: g.win, uBad: g.badT, uOth: g.oth, uIn: g.inn,
-        uL: [L.x, L.y + top, L.fy + top, L.r], uC: [g.cam[0], g.cam[1] + top * (1 - g.cam[2]), g.cam[2], L.fx], uJ: [g.join[0], g.join[1] + top, 0], uP: [g.fin[0], g.fin[1] + top, g.touch], uPick: g.pick, uTube: g.tube,
+        uL: [L.x, L.y + top, L.fy + top, L.r], uC: [g.cam[0], g.cam[1] + top * (1 - g.cam[2]), g.cam[2], L.fx], uJ: [g.join[0], g.join[1] + top, 0], uP: [g.fin[0], g.fin[1] + top, g.touch], uMe: [0, 1, 2, 3].map((i) => (mine(g, i) ? 1 : 0)), uTube: g.tube,
       });
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -102,9 +104,9 @@ function openGl(st, look, pal, up, top) {
   };
 }
 
-function openFlat(st, look, pal, up) {
+function openFlat(st, look, pal, up, dice) {
   const c = st.ctx;
-  const C = colors(look, pal);
+  const C = colors(look, pal, dice);
   const ink = pen(C);
   let list = [];
   const tile = (r, f) => { c.save(); c.translate(r.x, r.y); c.rotate(r.a); f(); c.restore(); };
@@ -117,7 +119,7 @@ function openFlat(st, look, pal, up) {
   const scene = (m, all) => {
     const { g } = m;
     g.R.forEach((r, i) => {
-      const me = i === g.pick;
+      const me = mine(g, i);
       const bad = Math.max(fadeBad(g, i), me ? smooth(0, 1.1, g.badT) * 0.5 : 0);
       const on = all ? 1 : Math.max(0.5 + 0.5 * seen(g, r), me ? smooth(0, 0.8, g.win) : 0);
       tile(r, () => {
@@ -131,8 +133,10 @@ function openFlat(st, look, pal, up) {
     });
   };
   const stroke = (m) => {
+    m.lines().forEach((P) => one(m, P));
+  };
+  const one = (m, P) => {
     const { g } = m;
-    const P = m.line();
     if (P.length < 2) return;
     c.save();
     c.globalAlpha *= Math.max(0, g.ink) * (1 - smooth(0.5, 1.3, g.badT)) * (1 - g.wait * (0.35 + 0.35 * Math.sin(m.now() * 5)));
