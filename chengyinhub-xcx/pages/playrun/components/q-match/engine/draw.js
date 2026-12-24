@@ -147,12 +147,12 @@ function openFlat(o) {
     c.closePath();
     c.fill();
   };
-  const say = (n, x, y, dark) => {
+  const say = (n, x0, y, dark, x1) => {
     const l = F.l[n];
     const f = `500 ${F.z}px ${C.face}`;
     c.textBaseline = 'middle';
     c.fillStyle = dark;
-    l.forEach((t, k) => pen.fill(c, t, x, y + H / 2 + (k - (l.length - 1) / 2) * F.lh, f));
+    l.forEach((t, k) => pen.fill(c, t, F.mid ? (x0 + x1 - pen.width(c, t, f)) / 2 : x0, y + H / 2 + (k - (l.length - 1) / 2) * F.lh, f));
   };
   return {
     paint(m) {
@@ -165,7 +165,7 @@ function openFlat(o) {
         c.globalAlpha = g.al;
         c.fillStyle = P.pp;
         piece(X0 + g.lx, o.xs + g.lx, k * H, 1);
-        say(k, X0 + F.pad + g.lx, k * H, P.flat);
+        say(k, X0 + (F.mid ? 0 : F.pad) + g.lx, k * H, P.flat, o.xs + g.lx);
       });
       piled(g.S).forEach((s) => {
         if (s.al < 0.01) return;
@@ -173,7 +173,7 @@ function openFlat(o) {
         c.globalAlpha = s.al * (1 - 0.35 * (v.bad || 0)) * (1 - 0.2 * (v.dim || 0));
         c.fillStyle = s.up > 0.05 ? mixHex(P.pp, P.ci, 0.12 * s.up) : P.pp;
         piece(o.xs + s.x, X0 + o.sw + s.x, s.y, -1);
-        say(N + s.i, o.xs + 19 + s.x, s.y, P.flat);
+        say(N + s.i, o.xs + (F.mid ? 0 : 19) + s.x, s.y, P.flat, X0 + o.sw + s.x);
         // 贴着在等：细线一明一暗；咬住了：整条实线
         const on = v.R > 0 ? 1 : v.near > 0 && !v.bad ? 0.55 * (s.on ? v.near * v.fl : v.near) : 0;
         if (on) {

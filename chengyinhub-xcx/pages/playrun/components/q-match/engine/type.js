@@ -118,9 +118,26 @@ function split(g, T, N, mat, L, w, face) {
   return Object.assign({}, L, { xs: X0 + best.lw, lw: best.lw, rw: L.sw - best.lw });
 }
 
+/** 开了掷骰的：字从 26 往下找一行放得下的，到 18 还不行就折行，再不行先收行距再缩字，最小 13。字离纸边、茬口 28。放不下回 null */
+function roomy(g, T, N, mat, lw, rw, H, face, k) {
+  const edge = 28 * k, room = H - (mat === 'cyber' ? 30 : 20), mw = (i) => (i < N ? lw : rw) - edge * 2;
+  const set = (z, lh, most) => {
+    const f = `500 ${z}px ${face}`, r = T.map((t, i) => lines(t, mw(i), (c) => pen.width(g, c, f), { hang: mat === 'cyber' ? 0 : 6 })), l = r.map((q) => q.L), n = Math.max(...l.map((a) => a.length));
+    const ok = n <= most && n * lh * z <= room && l.every((a, i) => a.every((s) => pen.width(g, s, f) <= mw(i) + (mat === 'cyber' ? 0.6 : 7)));
+    return ok ? { z, lh: z * lh, l, mid: true, bad: r.reduce((s, q) => s + q.bad, 0) } : null;
+  };
+  for (let z = 26; z >= 18; z -= 0.5) { const a = set(z, 1.4, 1); if (a) return a; }
+  let last = null;
+  for (let most = 2; most < 5; most += 1) for (let z = 24; z >= 18; z -= 0.5) { const a = set(z, 1.35, most) || set(z, 1.2, most); if (a && !a.bad) return a; last = last || a; }
+  for (let z = 17.5; z >= 13 && !last; z -= 0.5) last = set(z, 1.35, 6) || set(z, 1.2, 6);
+  return last;
+}
+
 /** 字的版面。T = 左边 N 句 + 右边每条一句；half 一半多宽，页面像素；side = {N, lw, rw} 左右不一样宽时给 */
 function setType(g, T, mat, half, H, face, side) {
   const pad = PAD[mat] || 16;
+  const big = side && side.big && roomy(g, T, side.N, mat, side.lw, side.rw, H, face, side.big);
+  if (big) return Object.assign(big, { pad });
   if (side && side.small) return Object.assign(snug(g, T, side.N, mat, side.lw, side.rw, H, face), { pad });
   const F = fit(g, T, half - pad - 17, H - (mat === 'cyber' || mat === 'stardust' ? 26 : 14), face);
   // 灯牌的字四面都有灯管，行尾的标点也要收在里面
@@ -144,11 +161,12 @@ function atlas(make, T, N, mat, half, H, face, side) {
   const sh = T.map((_, n) => {
     const r = n >= N;
     const l = F.l[n];
-    const x = r ? cw + 19 * D : F.pad * D;
+    const ws = l.map((t) => pen.width(g, t, f));
+    const mw = Math.max(0, ...ws);
+    const x = F.mid ? (r ? cw : 0) + (Math.round((r ? rw : lw) * D) - mw) / 2 : r ? cw + 19 * D : F.pad * D;   // mid：在自己那半张里居中
     const y = (r ? n - N : n) * h1 + h1 / 2 - ((l.length - 1) * F.lh * D) / 2;
-    const mw = Math.max(0, ...l.map((t) => pen.width(g, t, f)));
-    l.forEach((t, k) => pen.fill(g, t, x - (mat !== 'cyber' && /^[「『（《“‘]/.test(t) ? F.z * D * 0.46 : 0), y + k * F.lh * D + F.z * 0.1, f));
-    return r ? -7 * D : Math.max(0, Math.round(lw * D) - 17 * D - mw - x);
+    l.forEach((t, k) => pen.fill(g, t, x + (F.mid ? (mw - ws[k]) / 2 : 0) - (mat !== 'cyber' && /^[「『（《“‘]/.test(t) ? F.z * D * 0.46 : 0), y + k * F.lh * D + F.z * 0.1, f));
+    return r ? -7 * D - (x - cw - 19 * D) : Math.max(0, Math.round(lw * D) - 17 * D - mw - x);
   });
   const d = g.getImageData(0, 0, w, h).data;   // 只有字，没有别的域名的图
   const a = new Float32Array(w * h);

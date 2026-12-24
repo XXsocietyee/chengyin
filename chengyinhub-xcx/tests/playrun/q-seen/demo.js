@@ -5,7 +5,7 @@ const PICS = require('../m5-4/pics.json');
 const opt = (a) => a.map((t, i) => ({ id: `o${i + 1}`, t })), id = (p, a) => a.map((label, i) => ({ id: p + (i + 1), label }));
 const mount = (o) => ({ at: [0], mount(env) { const P = open(env, o); env.root.P = P; return P; } });
 const story = (a, body) => mount({ name: 'story', walk: true, kit: { title: '门关着', body: body || '里面有人说话，声音很轻。', options: opt(a) } });
-const sorting = (bins, items) => mount({ name: 'sorting', walk: true, kit: { bins: id('b', bins), items: id('i', items) } });
+const sorting = (bins, items) => mount({ name: 'sorting', walk: true, answer: { cats: ['b1', 'b2'], placement: Object.fromEntries(items.map((t, i) => [`i${i + 1}`, i % 2 ? 'b2' : 'b1'])) }, kit: { bins: id('b', bins), items: id('i', items) } });
 const order = (items) => mount({ name: 'order', walk: true, kit: { items: id('a', items) } });
 const match = (l, r) => mount({ name: 'match', walk: true, kit: { left: id('l', l), right: id('r', r) } });
 // 照片：真的样例图。没取到的给一个永远不回来的地址

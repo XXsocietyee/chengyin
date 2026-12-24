@@ -91,7 +91,9 @@ function plate(h, face, names, cut, mw, clear) {
 // fold：屏幕最下面在纸上多高，小屏上纸比屏幕长时，让那里正好切在一条的半截
 // look：390 起只有纸本的湿痕、末世的裂缝够得着箱名，碰到了才缩（用小屏那条 dodge）；星尘、城市的线细，碰不到，不动
 const WIDE = ['paper', 'survival'];
-function sheet({ measure, W, face, names, items, top, bot, fold, look }) {
+function sheet({ measure, W, H, face, names, items, top, bot, fold, look, dice }) {
+  const big = dice && items.length ? roomy({ measure, W, H, face, names, items, top, bot }) : null;
+  if (big) return big;
   if (W < SMALL) return small({ measure, W, face, names, items, top, bot, fold });
   const n = items.length;
   const half = (W - SIDE * 2) / 2 - 39;
@@ -132,6 +134,55 @@ function sheet({ measure, W, face, names, items, top, bot, fold, look }) {
     return r;
   });
   return { W, sl: SIDE, sr: W - SIDE, mid, top, bot: y - gap + Math.max(20, gap * 0.7), hh, rows, s, hf, hs, hl, nm: plate(got, face, names, name, half, WIDE.includes(look) && rows.length ? dodge(W, hh, { w: rows[0].w, y0: rows[0].y0 - top }, face) : null), face, gap, tall };
+}
+
+const EDGE = 28; // 开了掷骰的：字离纸边至少这么远
+/** 开了掷骰的：字从 26 往下找一行放得下的，箱名和句子一样大，站在左右两半各自的正中；整张占空当的七成上下，中心在屏高 55%。
+    放不下先收行距，再缩字；18 还放不下才折行、再小。实在不行回 null，照原来那套 */
+function roomy({ measure, W, H, face, names, items, top, bot }) {
+  const n = items.length;
+  const inner = W / 2 - SIDE;
+  const nw = inner - EDGE - 16;
+  const cut = W < SMALL ? (t, f, mw) => {
+    const r = snap(t, mw, (c) => measure(f, c), { hang: 6 });
+    return Object.assign(r, { w: Math.max(...r.L.map((q) => measure(f, q))) });
+  } : (t, f, mw) => wrap(measure, t, f, mw);
+  const names2 = names.map((t) => t.replace(/\s*·\s*/g, '\n'));
+  const room = bot - top;
+  const pack = (s, wide, most, least, lh, thin) => {   // thin：又小又多的，天地也收窄
+    const hf = font(heavy(face), s, face);
+    const hl = names2.map((t) => t.split('\n').reduce((a, p) => { const q = cut(p, hf, nw); return { L: a.L.concat(q.L), w: Math.max(a.w, q.w), bad: a.bad + (q.bad || 0) }; }, { L: [], w: 0, bad: 0 }));
+    if (s > 18 && hl.some((h, k) => h.L.length > Math.max(2, names2[k].split('\n').length) || h.bad)) return null;
+    if (hl.some((h) => h.L.some((t) => measure(hf, t.trim()) > nw + 9))) return null;
+    const o = items.map((q) => cut(q.label, font(500, s, face), wide));
+    if (s > 18 && o.some((q) => q.L.length > 1)) return null;
+    const pitch = s * 1.25;
+    const head = thin ? 16 : 26;
+    const hh = head + Math.max(...hl.map((h) => h.L.length)) * pitch + (thin ? 15 : 22);
+    const tot = lines(o) * s * lh;
+    const tall = (g) => hh + tot + g * (n - 0.65) + Math.max(thin ? 14 : EDGE, g * 0.7);
+    if (tall(least) > room * most) return null;
+    let gap = least;
+    while (gap < 84 && tall(gap + 0.5) <= room * 0.78) gap += 0.5;
+    return { s, lh, hf, hl, o, pitch, head, hh, gap, h: tall(gap) };
+  };
+  let got = null;
+  for (let s = 26; s >= 13 && !got; s -= 0.5) {
+    const wide = s > 18 ? W - 158 : W - 130;
+    got = pack(s, wide, 0.92, 24, 1.4) || pack(s, wide, 1, W < SMALL ? LEAST : 21, 1.3);
+  }
+  for (let s = 15; s >= 13 && !got && W < SMALL; s -= 0.5) got = pack(s, W - 130, 1, 15, 1.3, true);
+  if (!got) return null;
+  const { s, lh, hf, hl, o, pitch, head, hh, gap, h } = got;
+  const y0 = Math.round(Math.max(top, Math.min(bot - h, (H || bot + 58) * 0.55 - h / 2)));
+  let y = y0 + hh + gap * 0.35;
+  const rows = o.map((q, i) => {
+    const z = q.L.length * s * lh;
+    const r = { id: items[i].id, t: items[i].label, L: q.L, w: q.w, y0: y, y1: y + z, cx: W / 2, off: 0, side: 0, gx: W / 2, hot: 0, tb: 0 };
+    y += z + gap;
+    return r;
+  });
+  return { W, sl: SIDE, sr: W - SIDE, mid: W / 2, top: y0, bot: y0 + h, hh, rows, s, lh, hf, hs: s, hl, nm: { px: s, hf, hl, pitch, y: head + pitch / 2, mid: inner / 2, most: Math.max(...hl.map((q) => q.L.length)) }, face, gap, tall: false, air: Math.max(5, gap / 2 - 1), edge: EDGE };
 }
 
 /** 箱名离线近：线从正中拐向第一条旁边，箱名靠里的下角要让开它。湿痕比别的线宽 */
