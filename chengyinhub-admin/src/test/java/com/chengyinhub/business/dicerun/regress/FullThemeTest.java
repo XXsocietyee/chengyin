@@ -110,7 +110,8 @@ class FullThemeTest {
             c.put("schemaVersion", 1);
             ArrayNode stops = c.putArray("nodes");
             for (JsonNode node : chapter.path("nodes")) {
-                ObjectNode n = stops.addObject().put("clientNodeKey", node.path("key").asText()).put("templateId", template(node)).put("latitude", "31.2304").put("longitude", "121.4737");
+                ObjectNode n = stops.addObject().put("clientNodeKey", node.path("key").asText()).put("templateId", template(node));
+                if (here(chapter, stops.size() - 1)) n.put("latitude", "31.2304").put("longitude", "121.4737");
                 for (String k : new String[]{"name", "address", "description", "imgUrl", "nodeTime"}) n.set(k, node.path(k));
             }
             list.add(c);
@@ -144,6 +145,12 @@ class FullThemeTest {
         post("原样再存一次", ApiTopicController.class, "/api/topic/v2/update", topic.put("configVersion", again.path("topic").path("configVersion").asLong()));
         form("发布", ApiTopicController.class, "POST", "/api/topic/publish-draft", "id", topicId);
         kept("发布以后", data(form("发布以后读回", ApiTopicController.class, "POST", "/api/topic/edit-detail", "id", topicId)), rules, story);
+    }
+
+    /** 这一站要不要到场;不用到场的不许带坐标。 */
+    private static boolean here(JsonNode chapter, int index) {
+        for (JsonNode block : chapter.path("blocks")) if (block.path("nodeIndex").asInt(-1) == index) return block.path("locationRequired").asBoolean(true);
+        return true;
     }
 
     private long template(JsonNode node) throws Exception {
