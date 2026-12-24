@@ -883,7 +883,10 @@ Page({
       this._enterArm();
     }).catch(() => { this._enterAsk = false; });
   },
-  _enterLoad() { return this._enter ? Promise.resolve() : require.async('../../subpackagePass/enter/wallet.js').then(m => { if (!this._unloaded && !this._enter) this._enter = m.create(this); }); },
+  _enterLoad() {
+    const get = () => require.async('../../subpackagePass/enter/wallet.js');   // 新装的手机第一次可能没取到,隔一秒自己再取一次
+    return this._enter ? Promise.resolve() : get().catch(() => new Promise(f => setTimeout(f, 1000)).then(get)).then(m => { if (!this._unloaded && !this._enter) this._enter = m.create(this); });
+  },
   _enterGo(item, kind) {
     if (this._navigating || this.data.enterDim || this._enterGoing || (this._enter && this._enter.busy)) return;
     const target = this._ticketTarget(item, kind);
@@ -895,6 +898,8 @@ Page({
     if (this._enter) { go(); return; }
     if (typeof require.async !== 'function') { plain(); return; }
     this._enterGoing = true;
+    this.setData({ startLit: false });   // 进场的分包还在路上:停在票夹,按钮上的光马上扫一下,看得出按到了
+    setTimeout(() => { if (!this._unloaded) this.setData({ startLit: true }); }, 50);
     this._enterLoad().then(go, plain);
   },
   _enterStop() {
