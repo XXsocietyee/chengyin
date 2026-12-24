@@ -15,11 +15,11 @@ const KEEP = 2, SOON = 40, IN = 120;
 
 function createActor(opt) {
   const o = opt || {}, clock = o.clock || Date.now, sheets = o.sheets || null;
-  let reduced = !!o.reduced, fade = o.fade == null ? FADE : o.fade, want = 'idle', wantFlip = false, fix = null, end = 0, warm = [];
+  let reduced = !!o.reduced, fade = o.fade == null ? FADE : o.fade, want = 'idle', wantFlip = false, fix = null, eye = null, end = 0, warm = [];
   let cur = null, prev = null, first = null, t0 = 0, fade0 = 0, mix = 1, asked = 0, born = null;   // asked：什么时候叫它换的，图现成的就从那一刻算起，不晚一格；born：头一回画出来是什么时候
 
   const posed = () => fix != null && cur && cur.name === want && cur.flip === wantFlip;
-  const frameNow = now => (posed() ? fix : frameAt(cur.name, now - t0, reduced));
+  const frameNow = now => (posed() ? fix : eye != null && cur.name === 'idle' ? eye : frameAt(cur.name, now - t0, reduced));
   /* 从定住的那一帧接着放，不跳回第 0 帧 */
   function unfix(now) { if (posed()) t0 = now - (fix + .01) * 1000 / CLIP[cur.name].fps; fix = null; }
   const known = name => (CLIP[name] ? name : 'idle');
@@ -55,6 +55,8 @@ function createActor(opt) {
 
   return {
     act, pose, step,
+    /* 待机定在第几帧（只剩 1 时抬眼看那颗心）；null 照常。换过去也叠一下 */
+    stare(f) { if (f === eye) return; if (cur && cur.name === 'idle' && !prev && !reduced && fade) { prev = { name: 'idle', frame: last.frame, flip: cur.flip }; fade0 = clock(); } eye = f; },
     warm(names) { warm = (names || []).slice(); },
     rest() { want = null; wantFlip = false; fix = null; end = 0; cur = prev = first = null; },
     setReduced(v) { reduced = !!v; }, setFade(v) { fade = v == null ? FADE : v; },
