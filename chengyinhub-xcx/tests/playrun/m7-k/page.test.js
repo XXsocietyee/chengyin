@@ -84,8 +84,8 @@ test('没定位也开得了小游戏：一次都没量到算到了；量到过�
 
 test('下一站卡片右边：有图才让出位置，只在下一站那张', async () => {
   const w = await open({ rolls: [15] }); await opening(w); const base = { ...w.page.data, sky: false }, n = base.nextNode.nodeId, para = [{ kind: 'game', nodeId: n, text: '甲', go: '去' }, { kind: 'game', nodeId: 1, text: '乙', go: '去' }]; w.close()
-  const on = { ...base, chapterParas: para, paraLimit: 99, dice: { ...base.dice, at: n, obj: 'o-gate.webp', what: '大门', room: 'padding-right:104px;' } }
-  assert.equal(find(on, /^image.*dice-obj.*大门/).length, 2, '站点卡一张、章末「去下一站」一张'); assert.equal(find(on, /padding-right:104px/).length, 2)
+  const seat = { id: n, own: 1, see: 1, map: 1, h: 200, name: '甲' }, on = { ...base, chapterParas: para, paraLimit: 99, dice: { ...base.dice, seat, at: n, obj: 'o-gate.webp', what: '大门', room: 'padding-right:104px;' } }
+  assert.equal(find(on, /^image.*dice-obj.*大门/).length, 2, '站点卡一张、章底那一格一张'); assert.equal(find(on, /padding-right:104px/).length, 2)
   assert.equal(find({ ...on, dice: base.dice }, /padding-right:104px|dice-obj/).length, 0)
 })
 
