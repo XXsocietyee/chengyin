@@ -2,15 +2,16 @@
    挪的是外面那层 rm__toy，球自己的 transform 留给示范和按下的样子。手势还没认出来的那一小段，用普通触摸的位置。 */
 const S = require('../run-pet/sky.js'), W = typeof wx !== 'undefined' && wx.worklet ? wx.worklet : null, runOnJS = W ? W.runOnJS : null;
 const BIG = 1.12, HOME = 260, CUT = 60;
-/* i：0 球 1 饼干；who 现在拿着哪个 */
+/* i：0 球 1 饼干 2 幸运星；who 现在拿着哪个 */
+const KIND = ['ball', 'ck', 'star'];
 const move = (who, x, y, k, i) => () => { 'worklet'; const me = who.value.i === i; return { transform: me ? 'translate3d(' + x.value + 'px,' + y.value + 'px,0) scale(' + k.value + ')' : 'none' }; };
 const methods = {
   /** 拿起来：马上大一点。回 false 就是走 setData 那条路 */
   toyDown(kind, p) {
     if (!S.on(this)) return false;
     if (!this._who) { this._who = S.shared({ i: -1, on: 0, x: 0, y: 0 }); this._tx = S.shared(0); this._ty = S.shared(0); this._tk = S.shared(1); }
-    this._pan = false; this._tx.value = this._ty.value = 0; this._tk.value = BIG; this._who.value = { i: kind === 'ball' ? 0 : 1, on: 1, x: p.x, y: p.y };
-    if (!this._tied) { this._tied = 1; ['.rm__toy.is-ball', '.rm__toy.is-ck'].forEach((q, i) => S.tie(this, q, move, this._who, this._tx, this._ty, this._tk, i)); }
+    this._pan = false; this._tx.value = this._ty.value = 0; this._tk.value = BIG; this._who.value = { i: KIND.indexOf(kind), on: 1, x: p.x, y: p.y };
+    KIND.forEach((q, i) => { if (this._tied >> i & 1 || i === 2 && !this.data.star) return; this._tied |= 1 << i; S.tie(this, '.rm__toy.is-' + q, move, this._who, this._tx, this._ty, this._tk, i); });
     return true;
   },
   toyMove(x, y) { if (!this._pan) { this._tx.value = x; this._ty.value = y; } },
