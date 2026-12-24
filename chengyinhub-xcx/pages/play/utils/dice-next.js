@@ -123,7 +123,7 @@ function create(page, put, now) {
     landing = true
     find((s) => {
       if (s === false || dead || !st || mode === 'end') { landing = false; return }
-      seen = true; soft('transition:opacity .16s;opacity:.3;')   // 淡一点让卡飞过去，不整屏清空
+      seen = true; soft('transition:opacity .16s;opacity:.6;')   // 淡一点让卡飞过去，不整屏清空
       landT = setTimeout(() => {
         landT = 0
         find((q) => { landing = false; if (dead) return; if (q === false || !st) { soft(''); return } seat = q; endAt = clock(); to('end'); if (!q) rest() })
