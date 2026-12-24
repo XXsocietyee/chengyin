@@ -300,6 +300,7 @@ Component({
     onFeel(e) {
       const k = (e.detail || {}).name, kind = this._m.view().kind; this.fireFeel(k);   // 「错」也报：故事页从这一刻掉心、抖、让题面暗下去，外壳自己不做，免得做两遍
       if (k === 'right') { if (SHY.indexOf(kind) >= 0) this.setData({ won: true, wonce: true }); if (kind === 'image') this._later('shut', 500, () => this.setData({ shut: true })); }
+      if (k === 'wrong' && kind === 'sorting' && e.detail.box) this._petBox = e.detail.box;   // 分类跟着「错」就把纸的下沿带来：减弱动态时宠物不用等它演完
       if (k === 'wrong') { if (this._bad) this._badNow(); else this._hurt = true; }
     },
     onBusy(e) {
