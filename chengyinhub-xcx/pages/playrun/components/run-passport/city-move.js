@@ -1,7 +1,7 @@
 // 城市那本自己的三样动作：从镜头边上飞进来、连着翻好几张、掀开到停住。只有数，几点开始几点停只读 times.js。
 // 从网页 book-bg.js 的 drop，book.js 的 fall、riffle、unfold，book-cyber.js 的 film 搬来（85bab4f3）。硬卡，翻的时候不弯
 const { EYE, LIFT, RAD, clamp, mix, smooth, pose } = require('./kit.js');
-const { FLAT, u01, lift } = require('./stardust-move.js');
+const { FLAT, u01, lift, io, out3 } = require('./stardust-move.js');
 const T = require('./times.js');
 
 // 影子一直在它要落的地方，越来越小、越来越实；书越落越快，碰到桌面顿一下。[x, y, 转几弧度, 离桌多高, 仰几弧度]
@@ -34,8 +34,18 @@ function unfold(t, f, [su, cu]) {
   }
   const v = t < rest[0] ? cu : mix(cu, 1, u01(t, ...rest)); return { ...f(v), ...(v < su && { q: set.q, v: set.v }) };
 }
-// 连着掉帧才降一档。took(这一帧隔了多久) 回现在是第几档；默认 0，什么都不省
+// 回来的票夹是小程序现在这一页：居中那张 577 × 865、圆角 54、顶在 max(半屏 - 414, 290)，都是 750 宽里的数，同 subpackageMember/signup 的 .deck
+function ticket(sw, sh) { const r = sw / 750; return { x: 86.5 * r, y: Math.max(sh / 2 - 414 * r, 290 * r), w: 577 * r, h: 865 * r, r: 54 * r }; }
+// 票从底下升上来：dy 还差多少像素、rz 歪几度；around 票夹那一页别的东西出来几成
+function rising(t, sw, sh) { const { rise, side } = T.home, k = ticket(sw, sh), u = out3(u01(t, ...rise)); return { ...k, dy: (sh - k.y + 30) * (1 - u), rz: 3 * (1 - u), around: io(u01(t, ...side)) }; }
+// 合上以后书退到那张票的背后：往哪挪、缩到多大。go 是退了几成
+function away(t, { sw, sh }, F) {
+  const { shut, go: G } = T.home, go = io(u01(t, ...G)), k = ticket(sw, sh), s = mix(1, k.w / sw, go), g = t - shut, j = g > 0 ? Math.exp(-g / 75) : 0;
+  return { x: (k.x + k.w / 2 - sw / 2 - F.shut[0]) * go, y: (k.y + k.h * .40 - sh / 2 - F.shut[1] * s) * go + 8 * j * Math.cos(Math.max(0, g) / 26), k: s * (1 - .012 * j) };
+}
+// 连着掉帧才降一档。took(这一帧隔了多久) 回现在是第几档；默认 0，什么都不省。事情一样不少，只是画得省：
+// 1 合上时的水珠只留两层、空白页最底下那层线不画；2 每处取图从四次变一次，细线斜着看会闪一点；3 砖缝里不再有光，灯的倒影照样流
 const SLOW = 22, RUN = 8, MOST = 3;
 function thrift() { let n = 0, level = 0; return { get level() { return level; }, set level(v) { level = clamp(v, 0, MOST); n = 0; }, took(ms) { n = ms > SLOW && ms < 200 ? n + 1 : 0; if (n >= RUN && level < MOST) { level += 1; n = 0; } return level; } }; }
 
-module.exports = { drop, falling, riffle, unfold, thrift, SLOW, RUN, MOST };
+module.exports = { drop, falling, riffle, unfold, ticket, rising, away, thrift, SLOW, RUN, MOST };

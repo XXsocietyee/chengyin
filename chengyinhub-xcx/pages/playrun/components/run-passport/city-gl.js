@@ -111,22 +111,23 @@ const FLATVS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 
 const INKW = .62;   // 印和它的光晕占多大一块
 const UNIT = ['uT', 'uG', 'uM_', 'uH', 'uP0', 'uP1', 'uD'];
-function link(g, vs, fs, names, what) {
-  const p = g.createProgram();
-  [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]].forEach(([type, src]) => {
-    const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s);
-    if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(`passport ${what}: ${g.getShaderInfoLog(s)}`);
-    g.attachShader(p, s); g.deleteShader(s);
-  });
-  names.forEach((n, i) => g.bindAttribLocation(p, i, n)); g.linkProgram(p);
+// 先都交出去编，回头再一个个问成没成：问的那一下才要等
+function begin(g, vs, fs, names, what) {
+  const p = g.createProgram(), S = [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]].map(([type, src]) => { const s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); g.attachShader(p, s); return s; });
+  names.forEach((n, i) => g.bindAttribLocation(p, i, n)); g.linkProgram(p); return { p, S, what };
+}
+function finish(g, { p, S, what }) {
+  S.forEach((s) => { if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(`passport ${what}: ${g.getShaderInfoLog(s)}`); g.deleteShader(s); });
   if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(`passport ${what}: ${g.getProgramInfoLog(p)}`);
   return p;
 }
-// B：city-paint.js 画好的几张画布，加 Z 尺寸、tint 塑料的颜色、lamps 两种灯色、seed。画布传完就可以放掉
-function engine(g, B) {
+const link = (g, ...a) => finish(g, begin(g, ...a));
+// B：city-paint.js 画好的几张画布，加 Z 尺寸、tint 塑料的颜色、lamps 两种灯色、seed。画布传完就可以放掉。rest() 让出一帧
+async function engine(g, B, rest) {
   if (!g.getExtension('OES_standard_derivatives')) throw new Error('passport: 没有 derivatives');
   const {W, H, E, sw, sh} = B.Z, P = {}, made = {tex: [], buf: []}, size = [g.canvas.width, g.canvas.height];
-  for (const k in FS) { const p = link(g, VS, FS[k], ['aP', 'aN', 'aU'], k); g.useProgram(p); const u = {}; for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) { const q = g.getActiveUniform(p, i), m = q.name.replace('[0]', ''), l = g.getUniformLocation(p, q.name); if (q.type === g.SAMPLER_2D) g.uniform1i(l, UNIT.indexOf(m)); else u[m] = [l, q.type]; } P[k] = {p, u}; }
+  const jobs = Object.keys(FS).map((k) => begin(g, VS, FS[k], ['aP', 'aN', 'aU'], k));
+  for (const job of jobs) { await rest(); const k = job.what, p = finish(g, job); g.useProgram(p); const u = {}; for (let i = 0, n = g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i < n; i++) { const q = g.getActiveUniform(p, i), m = q.name.replace('[0]', ''), l = g.getUniformLocation(p, q.name); if (q.type === g.SAMPLER_2D) g.uniform1i(l, UNIT.indexOf(m)); else u[m] = [l, q.type]; } P[k] = {p, u}; }
   const blank = (w, h, data) => { const t = g.createTexture(); made.tex.push(t); g.activeTexture(g.TEXTURE7); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, data); [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]].forEach(([k, v]) => g.texParameteri(g.TEXTURE_2D, k, v)); return t; };
   // 二维画布 → 贴图：走 getImageData，小程序和浏览器都认
   const tex = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return blank(c.width, c.height, new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); }, bind = (i, t) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t); };
@@ -141,10 +142,10 @@ function engine(g, B) {
   // 画到一张贴图里：底是透明的。fine 先按两倍画再缩回来，细边才不起锯齿
   const target = (w, h, run) => { const t = blank(w, h, null), f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); bind(7, null); g.viewport(0, 0, w, h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); run([w, h]); g.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(f); return t; };
   const into = (run, fine) => { if (!fine || Math.max(...size) * 2 > g.getParameter(g.MAX_TEXTURE_SIZE)) return target(...size, run); const big = target(size[0] * 2, size[1] * 2, run), t = target(...size, () => { g.disable(g.BLEND); shrink(big); }); g.deleteTexture(big); made.tex.splice(made.tex.indexOf(big), 1); return t; };
-  const desk = bake(size[0], size[1], ROADFS, 'road', u => { g.uniform2f(u('R'), sw, sh); g.uniform1f(u('D'), size[1] / sh); g.uniform1f(u('Z'), (B.seed % 89) / 89); g.uniform3fv(u('C'), B.tint); g.uniform3fv(u('A'), B.lamps[0]); g.uniform3fv(u('B'), B.lamps[1]); });
+  await rest(); const desk = bake(size[0], size[1], ROADFS, 'road', u => { g.uniform2f(u('R'), sw, sh); g.uniform1f(u('D'), size[1] / sh); g.uniform1f(u('Z'), (B.seed % 89) / 89); g.uniform3fv(u('C'), B.tint); g.uniform3fv(u('A'), B.lamps[0]); g.uniform3fv(u('B'), B.lamps[1]); });
   const soft = bake(26, 56, SOFTFS, 'soft', u => { bind(0, desk); g.uniform1i(u('T'), 0); g.uniform2f(u('R'), 26, 56); });
-  const none = blank(1, 1, new Uint8Array(4)), lines = tex(B.lines), front = tex(B.front);
-  const at = [B.glow, B.deep, B.halo, ...[0, 1].map(i => B.pics[i] && B.pics[i].c)].map(c => (c ? tex(c) : none)).concat(soft); at.forEach((t, i) => bind(i + 1, t));
+  await rest(); const none = blank(1, 1, new Uint8Array(4)), lines = tex(B.lines); await rest(); const front = tex(B.front), at = [];
+  for (const c of [B.glow, B.deep, B.halo, ...[0, 1].map(i => B.pics[i] && B.pics[i].c)]) { if (c) await rest(); at.push(c ? tex(c) : none); } at.push(soft); at.forEach((t, i) => bind(i + 1, t));
   // 透明的图自己先乘好，不靠显卡的开关
   const soft4 = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) { const a = d[i]; if (a < 255) for (let j = 1; j < 4; j++) d[i - j] = d[i - j] * a / 255; } return blank(c.width, c.height, new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); };
   // 平放的一样，(x, y) 是正中。网格里 y 是离中缝多远，上页要倒过来
@@ -162,7 +163,7 @@ function scene(E_, B, F, o, px) {
   px = px || [g.canvas.width, g.canvas.height]; g.viewport(0, 0, px[0], px[1]); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE);
   const sc = (P.s || mx(F.s0, F.s, o.v)) * mv.k, see = (y, z) => { z = Math.max(.25, Math.abs(z)); return [-V[0] / z / 1.5, -y / z / 1.5, 0]; }, at = P.c || [mx(F.shut[0], F.open[0], o.v), mx(F.shut[1], F.open[1], o.v)];
   const u = {
-    uS: [0, 0, 1, 0], uM: P.M, uTr: tr, uMv: 0, uLf: [0, 0, 0, 0], uLs: NONE, uCl: WHOLE, uGl: 0, uLt: E_.light, uDk: o.dark || 0, ...ground({ ...o.bg, still: E_.light > 2 || (o.bg && o.bg.still) }, B.Z), uFa: o.fall || [0, 0, 0, 0], uV: [sw / 2, sh / 2, EYE, sc], uC: [at[0] + mv.x, at[1] + o.dy * sh + o.jolt + mv.y], uB: [W / 2, H, E, W * .03], uA, uQ,
+    uS: [0, 0, 1, 0], uM: P.M, uTr: tr, uMv: 0, uLf: [0, 0, 0, 0], uLs: NONE, uCl: WHOLE, uGl: 0, uLt: E_.light, uDk: o.dark || 0, ...ground({ ...o.bg, still: o.bg && o.bg.still }, B.Z), uFa: o.fall || [0, 0, 0, 0], uV: [sw / 2, sh / 2, EYE, sc], uC: [at[0] + mv.x, at[1] + o.dy * sh + o.jolt + mv.y], uB: [W / 2, H, E, W * .03], uA, uQ,
     uO: [ca, sa, sm(.7, 1, q), 1 - sm(.93, 1, q)], uW: [o.sweep, o.shine, o.flow, o.edge], uZ: px, uK: [1, .30, o.hit, o.seal], uWt: o.wet, uTl: o.shade0 || [o.high, o.tool], uC0: B.tint, uSt: [SEAL.x * W - W / 2, SEAL.y * H, SEAL.r * W], uN: o.show,
   };
   const lo = { ...u, uF: [1, 1, 0], uSg: [1, 1], uF_low: 1, uVd: see(V[1], V[2]) }, hi = { ...u, uF: [-1, ca, sa], uSg: [-1, 1], uF_low: 0, uVd: see(V[1] * ca - V[2] * sa, V[1] * sa + V[2] * ca) };
