@@ -80,6 +80,8 @@ async function open(o = {}) {
   }
   const setData = page.setData; page.setData = (p, cb) => { Object.keys(p).forEach((k) => { if (k === 'dice.fall' && p[k]) log.push('fall ' + p[k].split('#')[0]) }); setData(p, cb); if (stage.c && Object.keys(p).some((k) => k.startsWith('dice.page'))) stage.c.setData({ page: page.data.dice.page })   // index.wxml 里 page="{{dice.page}}"
 
+    if (((p.routeFly && p.routeFly.hold) || p['routeFly.hold']) && !o.unset) setTimeout(() => { if (!page._playDisposed) page.onRouteFlySet() }, 16)   // 真组件备好了会说一声
+    if ((p['routeFly.show'] || (p.routeFly && p.routeFly.show)) && page.data.order === 'fly' && !o.stay) setTimeout(() => { if (!page._playDisposed && page.data.order === 'fly') page.onRouteFlyGo() }, 100)   // 开掷骰的一定先看路线图：玩家点「进入第一章」
     if (p.chapterGate && p.chapterGate.show && page.data.order === 'gate' && !o.stay) setTimeout(() => { if (!page._playDisposed && page.data.chapterGate.show) page.continueChapterGate() }, 100) }   // 第一章的开场：玩家点一下进正文；stay 时用例自己点
   const w = { page, log, asks, done, call, stage, user, asked, H, app,
     get run() { return stage.c && stage.c._s && stage.c._s.run }, get scene() { return page.data.dice.scene },

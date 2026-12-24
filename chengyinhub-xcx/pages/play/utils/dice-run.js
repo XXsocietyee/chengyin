@@ -164,7 +164,7 @@ function methods(req, tools) {
     const s = this._diceStage = this._diceFar ? this._diceKit.diceVisit.join(c, this) : c
     try { s.start({ send: (url, method, data) => this._diceSend(url, method, data),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined,
-      taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale'), passport: !storyContinuous.seen(this._runSessionScope(), 'dice-passport'), kept: { points: storyResume.read(this._runSessionScope()).points } }) } catch (e) { this._diceFail(true) }
+      taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale'), passport: !storyContinuous.seen(this._runSessionScope(), 'dice-passport'), map: (this.data.nodes || []).some((n) => Number(n.lat) && Number(n.lng)), kept: { points: storyResume.read(this._runSessionScope()).points } }) } catch (e) { this._diceFail(true) }
   },
   /** 这一局的状态读成了,记下是在路线的哪个版本上读的 */
   _diceSend(url, method, data) {
@@ -432,7 +432,8 @@ function methods(req, tools) {
     const hpName = ((this.data.themeBag || {}).names || {}).hp || '', { page } = this.data.dice; if (page && page.hpName !== hpName) this._diceSet({ page: { ...page, hpName } })
     if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); this._dicePanels(e.detail.run)
     if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { this._diceBook(); this._diceWallet.ready() } },
-  onDiceView(e) { if (e.detail.scene === 'ending' && e.detail.step === 'solo') this._diceEndAsk().catch(() => {})
+  onDiceView(e) { if (e.detail.scene === 'points' && this.data.order === 'dice' && !this.data.carol) setTimeout(() => this._flyHold(), 0)
+    if (e.detail.scene === 'ending' && e.detail.step === 'solo') this._diceEndAsk().catch(() => {})
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) { this._diceWallet.ready(); this._diceRoad() }
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (e.detail.scene === 'quiz' && e.detail.step === 'back') this._quizFold(true)   // 题自己那颗返回：正文和顶栏同一时候淡回来
     if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(this._diceStage && this._diceStage.data.notice) },

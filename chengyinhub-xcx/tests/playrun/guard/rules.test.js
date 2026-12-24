@@ -108,9 +108,11 @@ test('总控里直接挂着、自己写了层级的组件都开 virtualHost：�
   const stage = read('run-stage', 'index.wxml'), parts = [...new Set([...stage.matchAll(/<((?:run|story|q)-[\w-]+)/g)].map((m) => m[1]))].filter((d) => !['run-pet', 'q-shell'].includes(d));   // 这两个外面有自己的一层，层级写在那层上
   assert.ok(parts.includes('run-duel') && parts.includes('run-open'));
   parts.forEach((d) => {
+    if (d === 'run-map') return;   // 住在 pages/playkit，下面单查
     const css = layers.sheet(read(d, 'index.wxss')), root = parse2(read(d, 'index.wxml')).filter((n) => n.tag && n.tag !== 'wxs')[0], top = String(root.attrs.class).split(/[\s{]/)[0];
     if (/z-index/.test(css[top] || '')) assert.match(read(d, 'index.js'), /virtualHost: true/, d);
   });
+  assert.match(fs.readFileSync(path.join(X, 'pages/playkit/components/run-map/index.js'), 'utf8'), /virtualHost: true/);
 });
 
 /* ---------- 故事页（pages/play）里掷骰加的那几层：按名单查，线上原来的层不归这里管 ---------- */

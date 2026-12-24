@@ -23,7 +23,7 @@ test('真页面从开局走到结局、护照，先后不乱', async (t) => {
   await w.enter(); assert.equal(w.page.data.chapterParas.length, 0, '还没掷就露了正文'); await w.until(() => w.scene === 'open', '开局')
   assert.ok(!w.log.some((l) => l.startsWith('fall')), '开局时故事页还没露过，没有哪一页可倒'); assert.equal(w.page.data.order, 'dice'); assert.equal(w.page.data.dice.lock, true)
   await opening(w); const d = () => w.page.data
-  assert.ok(d().chapterParas.some((p) => p.text === '第1章开头。')); await w.until(() => d().order === 'read', '开场放完'); assert.equal(d().dice.lock, false); assert.equal(d().dice.veil, false)
+  await w.until(() => d().chapterParas.some((p) => p.text === '第1章开头。'), '看完路线图铺正文'); await w.until(() => d().order === 'read', '开场放完'); assert.equal(d().dice.lock, false); assert.equal(d().dice.veil, false)
   await to(w, (r) => r.canRoll === 'mid')
   const m = d().dice.mid; assert.ok(m, '没有路上的骰子'); assert.equal(m.d.state, 'idle'); assert.equal(d().chapterParas[m.at].bk, 't' + w.run.place.afterStop)
   assert.ok(Object.keys(d().dice.echo).length, '做完的站没换成手写记号')

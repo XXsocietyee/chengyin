@@ -97,7 +97,7 @@ Component({
     async _mount(job) {
       if (this.data.scene) {
         if (await this._scene(job) || this._job !== job) return;
-        this.setData({ scene: false, btn: job.gone && !job.seen ? BACK : '' }, () => this._mount(job)); // 画不出来就用翻页那一套
+        this.setData({ scene: false, btn: job.gone && !job.seen ? BACK : '' }, () => { this._shown(); this._mount(job); }); // 画不出来就用翻页那一套
         return;
       }
       const [up, down, gl] = await Promise.all(['#up', '#down', '#turn'].map((id) => pickCanvas(this, id)));
@@ -198,7 +198,7 @@ Component({
         job.sceneBook = book;
         if (!job.gone) job.hot = await warm(book, () => job.clock.wait(1).then((ok) => ok && alive() && !job.gone && !job.rest), job.seen) && !job.seen;
         if (!alive()) return false;
-        if (job.gone && !job.film) this._late(job, trip);
+        if (job.gone) { if (!job.film) this._late(job, trip); } else this._shown();   // 备好了：盖在上面的路线图可以收了
         return true;
       } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; } finally { if (assets) assets.free(); }   // 书备好了才放：图一放就空了，先放的话票和照片画出来是黑的、白的
     },
@@ -210,8 +210,10 @@ Component({
       job.gone = Date.now();
       this.setData({ wait: false, ready: !!job.hot });   // 第一格早就在屏上了，露出来就是
       if (job.sceneBook) { this._film(job, job.all[1].trip); return; }
-      if (this.data.scene && !job.seen) this._come(job); else if (!job.seen && !this.data.scene && !(this.data.data || {}).at) this.setData({ btn: BACK });
+      if (this.data.scene && !job.seen) this._come(job); else if (!job.seen && !this.data.scene && !(this.data.data || {}).at) this.setData({ btn: BACK }, () => this._shown());
     },
+    // 路线图还盖在上面：告诉总控备好了、第一格画出来了
+    _shown() { if ((this.data.data || {}).cover) this.fireAct('shown'); },
     // 还没备好：合着的一本先飞进来落下，备着的时候轻轻浮着，不让整屏停住
     async _come(job) {
       const clock = canvasClock(null), { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo(), on = () => this._job === job && !job.film && this.data.scene;
@@ -242,7 +244,7 @@ Component({
       job.film = createFilm({
         book: job.sceneBook, clock: job.clock, stiff: this.data.look === 'cyber', still: job.still, at: job.was, seen: job.seen, gate: () => this._road().ok,
         on: {
-          frame: () => { if (live()) this.setData({ ready: true, shut: null, near: '', headTop: job.sceneBook.F.title }); },
+          frame: () => { if (live()) this.setData({ ready: true, shut: null, near: '', headTop: job.sceneBook.F.title }, () => this._shown()); },
           button: (btn) => { if (live()) this.setData({ btn, was: btn || this.data.was }); },   // was：淡出的时候字还在
           title: (v) => { if (live()) this.setData({ headOn: v !== null, head: v === null ? this.data.head : (v ? [v] : name).map((t, k) => ({ k, t })) }); },
           wallet: () => { if (live() && !this.data.wallet) this.setData({ wallet: true, go: (this._ticket() || {}).go || '' }); },

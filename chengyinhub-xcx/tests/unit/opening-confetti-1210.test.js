@@ -86,6 +86,7 @@ function loadRouteFly(props) {
       if (p.endsWith('motion-scale.js')) return require('../../utils/motion-scale.js')
       if (p.endsWith('timeline.js')) return require('../helpers/route-fly.js')
       if (p.endsWith('deckle.js')) return {}
+      if (p === './beside.js' || p === '../../utils/far.js') return require(p === './beside.js' ? '../../pages/playkit/components/route-fly/beside.js' : '../../pages/playkit/utils/far.js')
       if (p.endsWith('fly-sky.js')) return { ok: () => false, start: () => null, stop() {} }   // sky-d 1220 Skyline worklet 路径;此处是 WebView 行为
       throw new Error('unexpected require ' + p)
     }, { async: (p) => { assert.equal(p, '../../utils/confetti.js'); return { then(f) { f(CF); return { catch() {} } } } } }) }

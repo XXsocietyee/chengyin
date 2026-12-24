@@ -10,6 +10,7 @@
 .m3__cam, .m3__plane { transform-style: preserve-3d; }
 .m3__cam { left:50%; top:60%; transform-origin:0 0; } /* ds-ok 原型 games.css:336 left 50% top 60% */
 .m3--sky .m3__cam, .m3--sky .mk { transition:transform .15s linear; } /* ds-ok Skyline 飞越:逻辑层 150ms 一帧,线性补间 */ /* ds-ok 原型定值 */ /* ds-ok 原型定值 */
+.m3__pad { position:absolute; left:0; top:0; width:100%; height:100%; }
 /* 路线:每段一条,灯亮到哪由 --d(沿线屏素)裁;线宽按 1/s 换算成屏幕上的定宽(原型 MapLibre line-width) */
 .seg { border-radius:999px; } /* ds-ok 原型定值 */
 .seg--base { height:calc(4.5px / var(--s)); margin-top:calc(-2.25px / var(--s)); width:calc(var(--len) * 1px); transform-origin:0 50%; background-image:radial-gradient(circle closest-side, rgba(255,255,255,.34) 0, rgba(255,255,255,.34) 90%, rgba(255,255,255,0) 100%); background-size:calc(10.8px / var(--s)) 100%; background-repeat:repeat-x; } /* ds-ok 原型 route-base 虚点 */
@@ -54,6 +55,62 @@
 .m3__haze.on { opacity:1; } /* ds-ok 低机位 1;前后 1.2s ease(games.css:352) */
 .is-leg .m3__haze { transition-duration:1.08s; } /* ds-ok 章间 m3haze:2.52s 起 1.08s 散尽 */
 .m3--light .m3__haze { background:linear-gradient(#eceae4 0, rgba(236,234,228,.85) 12%, rgba(236,234,228,0) 38%); } /* ds-ok */
+/* 第一章前这一遍（开了掷骰）：正在去的那一站、顶上的数字跟主题的主色，顶上压的那一层跟这套的底；配色怎么换都从 --glow 来 */
+.is-dice .mk--stop.pass .m3pin, .is-dice .mk--stop.on .m3pin { background:var(--glow); color:var(--glowt, #111111); } /* ds-ok */
+.is-dice .m3pin__r { box-shadow:0 0 0 2px var(--glow); } /* ds-ok */
+.is-dice .m3lv__b { color:var(--glowl, var(--glow)); }
+.is-dice.look-paper .m3__haze { background:linear-gradient(#45331f 0, rgba(69,51,31,.8) 12%, rgba(69,51,31,0) 38%); } /* ds-ok 纸的褐 */
+.is-dice.look-survival .m3__haze { background:linear-gradient(#33383d 0, rgba(51,56,61,.85) 12%, rgba(51,56,61,0) 38%); } /* ds-ok 灰 */
+/* 代码画的抽象路线（没有真地图）：线和站也用这一套的手法 */
+.is-draw .seg--base { background-image:none; }
+.is-draw .seg__in { opacity:0; } /* 没走到的一段不漏光 */
+.is-draw .on .seg__in, .is-draw .cur .seg__in, .is-draw .byd .seg__in { opacity:1; }
+.is-draw.look-stardust .seg__in { background:rgba(255,232,196,.95); box-shadow:0 0 calc(12px / var(--s)) calc(3px / var(--s)) var(--glowa); } /* ds-ok 灯和灯之间的光 */
+.is-draw.look-stardust .m3pin { background:rgba(20,22,34,.9); box-shadow:0 0 0 1px rgba(255,236,206,.35); } /* ds-ok 没亮的灯 */
+.is-draw.look-stardust .mk--stop.on .m3pin, .is-draw.look-stardust .mk--stop.pass .m3pin { background:radial-gradient(circle, #ffffff 0, #ffe9c4 46%, #f0c98a 100%); color:#2a1c0c; box-shadow:0 0 26px 10px rgba(255,214,150,.55); } /* ds-ok 亮了 */
+.is-draw.look-paper .seg__in { background:#2c221a; box-shadow:none; top:calc(11px / var(--s)); height:calc(4px / var(--s)); } /* ds-ok 墨 */
+.is-draw.look-paper .m3pin { background:transparent; color:rgba(60,42,28,.55); border-radius:4px; box-shadow:inset 0 0 0 1.5px rgba(60,42,28,.35); } /* ds-ok 还没盖的戳 */
+.is-draw.look-paper .mk--stop.on .m3pin, .is-draw.look-paper .mk--stop.pass .m3pin { background:rgba(238,222,188,.7); color:#9e2c1e; box-shadow:inset 0 0 0 2px #9e2c1e, inset 0 0 0 4px rgba(238,222,188,.9), inset 0 0 0 5px rgba(158,44,30,.7); transform:rotate(-7deg); } /* ds-ok 盖上的小图戳 */
+.is-draw.look-survival .seg__in { background:none; box-shadow:none; top:calc(5px / var(--s)); height:calc(16px / var(--s)); border-radius:0; background-image:radial-gradient(ellipse calc(5px / var(--s)) calc(2.6px / var(--s)) at calc(6px / var(--s)) calc(4px / var(--s)), rgba(30,42,60,.92) 92%, rgba(30,42,60,0) 100%), radial-gradient(ellipse calc(5px / var(--s)) calc(2.6px / var(--s)) at calc(17px / var(--s)) calc(12px / var(--s)), rgba(30,42,60,.92) 92%, rgba(30,42,60,0) 100%); background-size:calc(22px / var(--s)) calc(16px / var(--s)); background-repeat:repeat-x; } /* ds-ok 一左一右的脚印 */
+.is-draw.look-survival .m3pin { width:34px; height:22px; margin-bottom:16px; border-radius:2px; background:#5c4a3a; color:#e8dcc8; box-shadow:0 -2px 0 #f2f7fc, 0 4px 8px rgba(20,30,44,.4); } /* ds-ok 路牌 */
+.is-draw.look-survival .m3pin::after { content:""; position:absolute; left:16px; bottom:-16px; width:3px; height:16px; background:#3b2b1f; } /* ds-ok 牌子的杆 */
+.is-draw.look-survival .mk--stop.on .m3pin, .is-draw.look-survival .mk--stop.pass .m3pin { background:#8a6440; color:#fff6e4; box-shadow:0 -2px 0 #f2f7fc, 0 0 0 1.5px var(--glow), 0 4px 10px rgba(20,30,44,.45); } /* ds-ok */
+.is-draw.look-cyber .seg--base { height:calc(7px / var(--s)); margin-top:calc(-3.5px / var(--s)); border-radius:999px; background:linear-gradient(#3a3d4a, #20222c 45%, #4a4e5e); } /* ds-ok 没通电的管子 */
+.is-draw.look-cyber .seg__in { background:linear-gradient(var(--glow) 0, #ffffff 42%, #ffffff 58%, var(--glow) 100%); box-shadow:0 0 calc(12px / var(--s)) calc(3px / var(--s)) var(--glowa); } /* ds-ok 通了电 */
+.is-draw.look-cyber .m3pin { background:#0c0d14; color:#6d7186; box-shadow:inset 0 0 0 2.5px #3a3d4a; } /* ds-ok */
+.is-draw.look-cyber .mk--stop.on .m3pin, .is-draw.look-cyber .mk--stop.pass .m3pin { background:#0c0d14; color:var(--glow); box-shadow:inset 0 0 0 2.5px var(--glow), inset 0 0 0 3.5px rgba(255,255,255,.75), 0 0 18px 4px var(--glowa); } /* ds-ok */
+/* 星尘、城市:底下垫掷骰那一屏的远景,比屏大一圈,跟着镜头挪;压暗到线和站号最清楚 */
+.m3__far { position:absolute; left:-10%; top:-5%; width:120%; height:122%; }
+/* 城市的灯都在图的下半截:摆到屏中间,下面接湿路上的倒影 */
+.look-cyber .m3__up, .look-cyber .m3__down { height:50%; }
+.look-cyber .m3__down { top:50%; transform:scaleY(-1); opacity:.6; }
+.m3__dim { position:absolute; left:0; top:0; width:100%; height:100%; background:#000000; } /* ds-ok 压暗 */
+.is-dice.is-draw.look-stardust .m3__haze, .is-dice.is-draw.look-cyber .m3__haze { background:linear-gradient(rgba(0,0,0,.6) 0, rgba(0,0,0,0) 38%); } /* ds-ok */
+/* 开了掷骰:「我」站在线旁边(离多远由 beside.js 给),旗杆脚插在线头上,「起点」「终点」挑空的一侧 */
+.is-dice .m3me { --mb:-19px; }
+.is-dice.is-draw.look-stardust .m3me, .is-dice.is-draw.look-cyber .m3me { background:#f2f2f0; color:#0a0a0a; } /* ds-ok 底一直是暗的，哪一色都用浅的 */
+.is-dice .m3me__stem { display:none; }
+.is-dice .m3start { width:18px; height:18px; }
+.is-dice .m3lab { box-sizing:border-box; width:38px; height:20px; padding:0; line-height:20px; text-align:center; letter-spacing:0; }
+.is-dice .m3start .m3lab { position:absolute; }
+.is-dice.s-b .m3start .m3lab { left:-10px; top:22px; }
+.is-dice.s-t .m3start .m3lab { left:-10px; top:-24px; }
+.is-dice.s-r .m3start .m3lab { left:22px; top:-1px; }
+.is-dice.s-l .m3start .m3lab { left:-42px; top:-1px; }
+.is-dice.s-br .m3start .m3lab { left:16px; top:22px; }
+.is-dice.s-bl .m3start .m3lab { left:-36px; top:22px; }
+.is-dice.s-tr .m3start .m3lab { left:16px; top:-24px; }
+.is-dice.s-tl .m3start .m3lab { left:-36px; top:-24px; }
+.is-dice .m3flag { width:0; height:46px; --mb:0px; }
+.is-dice .m3flag__svg { position:absolute; left:-2px; top:0; }
+.is-dice .m3flag .m3lab { position:absolute; margin:0; left:4px; top:25px; }
+.is-dice.f-l .m3flag .m3flag__svg, .is-dice.f-lu .m3flag .m3flag__svg { left:-28px; transform:scaleX(-1); }
+.is-dice.f-l .m3flag .m3lab { left:-42px; }
+.is-dice.f-ru .m3flag .m3lab { left:0; top:-20px; }
+.is-dice.f-lu .m3flag .m3lab { left:-38px; top:-20px; }
+.is-dice.is-long .m3flag .m3lab { width:88px; }
+.is-dice.is-long.f-l .m3flag .m3lab { left:-92px; }
+.is-dice.is-long.f-lu .m3flag .m3lab { left:-88px; }
 .m3__edge { z-index:1; box-shadow:inset 0 0 70px rgba(0,0,0,.55); } /* ds-ok 原型定值 */
 .m3--light .m3__edge { box-shadow:inset 0 0 60px rgba(0,0,0,.12); } /* ds-ok 原型定值 */
 .vm__attr { right:12px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:2; font-size:9.5px; letter-spacing:0.19px; color:rgba(255,255,255,.5); } /* ds-ok 原型定值 */

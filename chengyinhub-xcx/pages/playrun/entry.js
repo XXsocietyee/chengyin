@@ -8,6 +8,7 @@ module.exports = {
   asksOf: require('./story/place.js').asksOf,
   createLook: require('./story/look.js').createLook,
   icons: require('./story/icons.js').icons,
+  behind: require('./components/scene-pic/scene.js').behind,
   wallet: require('./story/wallet.js'),
   playOf: require('./story/passport-play.js').playOf,
   way: require('./story/way.js').methods,

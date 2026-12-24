@@ -35,7 +35,7 @@ async function first(p) {
 
 test('开局、分点在那边演完自己回来；故事页接着读，路上那一掷再过去一次', async (t) => {
   const p = await pair(t), { w, v } = p; await first(p)
-  assert.equal(v.opened, 1, '开局到分点只过去一次'); assert.equal(w.stage.c.data.remote, true); assert.equal(w.page.data.dice.lock, false); assert.ok(w.page.data.chapterParas.length); assert.ok(w.run.stat)
+  assert.equal(v.opened, 1, '开局到分点只过去一次'); assert.equal(w.stage.c.data.remote, true); assert.equal(w.page.data.dice.lock, false); await w.until(() => w.page.data.chapterParas.length, '看完路线图铺正文'); assert.ok(w.run.stat)
   assert.deepEqual(Object.keys(w.stage.c.data.d).filter((k) => ['run-duel', 'run-open', 'run-points'].includes(k)), [], '故事页自己不建要画布的')
   let g = 0; while (w.run.canRoll !== 'mid') { assert.ok(g++ < 12); if (at(p) === 'ball') { await p.there('run-ball'); await w.until(() => !v.page && w.scene === 'story', '回来') } else await w.stop() } await sleep(80)
   const n = v.opened; w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.until(() => at(p) === 'duel', '那边掷骰'); assert.equal(v.opened, n + 1)
