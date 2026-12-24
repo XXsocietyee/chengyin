@@ -23,7 +23,7 @@ function createStage(o) {
   /* 一下都不许切掉：骰子出了这一段、输赢的光（整屏）、往正文里缩，都换回整屏；轮到你扔、停稳了再收回来 */
   const fit = () => {
     if (!tight || turning || !scene.gl) return; const p = die.at(), s = flow.st, out = seenDie && p.y - p.r < H - Math.round(H * LOW) + EDGE;
-    const whole = !!win || gone || out || s === 'done' || clock.now() < dark, calm = !seenDie || (/^(wait|sum|ask)$/.test(s) && !flow.held && die.state !== 'back');
+    const whole = !!win || gone || out || !still && /^(net|roll)$/.test(s) && flow.asking !== 'accept' || s === 'done' || clock.now() < dark, calm = !seenDie || (/^(wait|sum|ask)$/.test(s) && !flow.held && die.state !== 'back');
     if (low1 ? whole : !whole && calm) crop(!low1);
   };
   const open = canvas => {

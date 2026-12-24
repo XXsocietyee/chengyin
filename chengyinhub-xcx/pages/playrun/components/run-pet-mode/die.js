@@ -28,7 +28,7 @@ function createDie(o) {
     roll(n) {
       if (!B || off) return Promise.resolve(false); if (act) act.skip(); y = vy = 0; last = undefined;
       B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8);
-      const a = act = createRoll(S, B, { ...pen(S.view, R, home.d, home.x), still: S.reduced, random: o.random, beat: (k, d) => { if (k === 'hit') hit(d.k); } });
+      const a = act = createRoll(S, B, { ...pen(S.view, R, home.d, home.x, [1.6, 1.7, 1.5, 1.8]), still: S.reduced, random: o.random, beat: (k, d) => { if (k === 'hit') hit(d.k); } });
       return a.land(n).then(() => { if (off || act !== a) return false; act = null; B.light(true, S.reduced); return true; });
     },
     glow(k) { if (!B || act || k === last || k == null) return; last = k; const c = B.k; B.light(true, true); B.tint(k === 'crit' ? c.crit : k ? c.ok : c.no, 620); B.kick(.8); },

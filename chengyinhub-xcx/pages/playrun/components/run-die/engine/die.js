@@ -21,7 +21,7 @@ const low = (q, R) => { let m = 0; for (const v of VX) m = Math.min(m, qv(q, v)[
 function makeDie(S, o) {
   o = o || {};
   const V = S.view, R = RAD, FL = FLAT(R), D = o.d || V.dist(V.Y(.93)), B = body(S, R, 20), fns = new Set(), home = {x: V.dx, y: FL, z: -V.dz - D};
-  let mode = '', act = null, vel = [0, 0, 0], w = [0, 0, 0], held = 0, hot = 0, ext = null, y = 0, vy = 0, tm = 0, crit = false, off = false, turn = null, back = null, hint = null, aim = null, fed = false, called = null, lift = false; const near = hand(S, B, () => hint ? hint[2] : B.p[2]), wn = WAITN[B.k.kind];
+  let mode = '', act = null, vel = [0, 0, 0], w = [0, 0, 0], held = 0, hot = 0, ext = null, y = 0, vy = 0, tm = 0, crit = false, off = false, turn = null, back = null, hint = null, aim = null, fed = false, called = null, lift = false; const used = [], near = hand(S, B, () => hint ? hint[2] : B.p[2]), wn = WAITN[B.k.kind];
   const az = () => Math.atan2(V.dx - B.p[0], -V.dz - B.p[2]), rest0 = () => B.luck === 5 ? capPose(az()) : pose(B.luck || 20, az());
   const emit = (k, d) => [...fns].forEach(f => f(k, d));
   const still = () => { hint = null; if (turn) { const q = turn; turn = null; q.res(); } };
@@ -55,7 +55,7 @@ function makeDie(S, o) {
     throw(v, q) {
       if (act || off) return; const inHand = mode === 'held'; still(); back = null; aim = null; held = 0; mode = 'roll'; crit = false; called = null;
       B.light(false); if (wn && B.k.kind === 1) B.U.dimN = .85; B.tint(null); B.tex(null); B.want('heat', .78, 22); B.kick(1); hot = 0; ext = null;
-      act = createRoll(S, B, {v, vel: inHand ? vel : null, w: inHand ? w.slice() : null, field: field(V, {D}), still: S.reduced, crown: true, avoid: avoid(V, others(S)), random: o.random, beat: (k, d) => { if (k === 'slow') B.want('heat', .5, 3); if (k !== 'settle') emit(k, d); }});
+      act = createRoll(S, B, {v, vel: inHand ? vel : null, w: inHand ? w.slice() : null, field: field(V, {D}), still: S.reduced, crown: true, avoid: avoid(V, others(S)), random: o.random, used, beat: (k, d) => { if (k === 'slow') B.want('heat', .5, 3); if (k !== 'settle') emit(k, d); }});
       act.tense = q && q.tense; K.last = act.log;
     },
     /* 服务器的点数到了。没扔过就先替它扔一下；同一把叫两次，回同一个结果 */
@@ -135,7 +135,7 @@ function restDie(S, {n, x, d, scale, off: dark}) {
     place(q) { if (act) return; h[0] = B.p[0] = q.x; h[2] = B.p[2] = -q.d; },
     hop(v) { B.kick(.35); if (S.reduced) return; vy = v || 9; y = Math.max(y, .001); },
     roll(q) {
-      const big = +q > 20, k = big ? 20 : Math.max(1, Math.round(+q)), dd = -V.dz - h[2], x0 = h[0] - V.dx; if (act) act.skip();
+      const big = +q > 20, k = big ? 20 : Math.max(1, Math.round(+q)), dd = -h[2], x0 = h[0]; if (act) act.skip();
       B.light(false); B.tint(null); B.tex(null); B.want('heat', .4, 8); y = vy = 0;
       const a = act = createRoll(S, B, {...pen(V, R, dd, x0), still: S.reduced, beat() {}});
       return a.land(k).then(() => { if (!on) return q; if (act === a) act = null; num = q; h[0] = B.p[0]; h[2] = B.p[2]; if (big) B.tex(String(q)); B.light(true, S.reduced); return q; });

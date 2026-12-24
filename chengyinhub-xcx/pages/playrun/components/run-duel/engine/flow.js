@@ -113,11 +113,11 @@ function createFlow(o) {
   }
 
   /* 掷出去了、结果还没来：眼睛不离开骰子，三四秒做一个小动作，不说话 */
-  // 骰子还在滚时不空伸手：伸手就是真的去拨
+  // 等的时候不空伸手：伸手就是真的去拨
   function fidget() {
     if (st !== 'net' || reduced) return;
     const k = fidgets++ % 3, own = wait && wait.type === 'accept';
-    if (k === 1) pet('hop', 0); else { pet('act', k && own ? 'poke' : 'sniff', 1100); if (own) later(1100, () => st === 'net' && pet('act', 'idle')); else pet('watch'); }
+    if (k === 1) pet('hop', 0); else { pet('act', 'sniff', 1100); if (own) later(1100, () => st === 'net' && pet('act', 'idle')); else pet('watch'); }
     later(IDLE.gap[0] + fidgets * 437 % IDLE.gap[1], fidget, true);
   }
 

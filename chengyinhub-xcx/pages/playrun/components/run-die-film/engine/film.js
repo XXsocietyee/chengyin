@@ -100,7 +100,7 @@ function makeFilm(S, o) {
   const HOPS = [.45, .16, .07, .03], share = (part, i) => Math.min(1, (HOPS[i] || 0) * 2 * R / peak(part)); let air = null, hops = 0, called2 = false;
   /* 抛：up 往上的速度，y0 从多高出去。落地那一刻图正好放完一圈，姿势接得上 */
   const toss = (l, up, y0) => { const T = (up + Math.sqrt(up * up + 2 * PLAN.g * y0)) / PLAN.g; let k = loop.frames - at; if (k < T * A.fps * .5) k += loop.frames; air = {up, y0, t: 0, T, k, a: at, top: false}; ph = 'toss'; hops = 0; hi = 0; called2 = false; path.launch(l, T); };
-  const local = () => ({x: B.p[0] - V.dx, d: -B.p[2] - V.dz}), put = p => { B.p = [p.x + V.dx, FL + lift + (p.y || 0), -p.d - V.dz]; };
+  const local = () => ({x: B.p[0], d: -B.p[2]}), put = p => { B.p = [p.x, FL + lift + (p.y || 0), -p.d]; };   // 以镜头平时站的地方为原点，镜头退开时骰子不跟着走
   /* 一圈里第几格磕地，头尾都算 */
   const marks = () => { const q = A.touch.loop; return [0, ...(q.length ? q : [loop.frames / 3, loop.frames * 2 / 3]), loop.frames]; };
   const leg = go => { const m = marks(); hop = 0; while (at >= m[hop + 1]) hop++; const a = m[hop], b = m[hop + 1]; k0 = (at - a) / (b - a); go((b - at) / A.fps); };
@@ -145,7 +145,7 @@ function makeFilm(S, o) {
     carry(p, dt) { if (path) return; if (mode !== 'held') K.grab(); aim = p; if (dt) { fed = true; pull(p, dt); } },
     throw(v, q) {
       if (path || off) return; if (hint) B.p = hint; still(); back && back.res(); back = null; aim = null; flush(); plain(); B.fade(); refill();
-      const F1 = field(V, {D}), l = launch(v, [B.p[0] - V.dx, Math.max(FL, B.p[1]), B.p[2] + V.dz, ...(mode === 'held' ? vel : [0, 0, 0]), 0, 0, 0, 0, 0, 0, 1], R, rnd, F1); mode = 'roll'; ph = 'loop'; crit = false; called = null; n = null; ms = q && q.late ? MIN : 0; since = 0; hi = 0; slow = rush = false; tense = q && q.tense || 0; log = {power: l.power, waits: 0}; held = 0;
+      const F1 = field(V, {D}), l = launch(v, [B.p[0], Math.max(FL, B.p[1]), B.p[2], ...(mode === 'held' ? vel : [0, 0, 0]), 0, 0, 0, 0, 0, 0, 1], R, rnd, F1); mode = 'roll'; ph = 'loop'; crit = false; called = null; n = null; ms = q && q.late ? MIN : 0; since = 0; hi = 0; slow = rush = false; tense = q && q.tense || 0; log = {power: l.power, waits: 0}; held = 0;
       const sub = hand && ready() ? inHand().sub : 0; lift = B.p[1] - FL - sub; fall = 0; if (!hand || !ready()) at = 0; else at %= loop.frames; hand = null;
       path = createPath({...local(), FL, R, field: F1, avoid: avoid(V, others(S)), r: rnd});
       if (S.reduced) return; emit('throw', {power: l.power, up: l.v[1]}); if (ready()) toss(l, q && q.late ? 27 : l.v[1], Math.max(0, lift)); else { path.stand(); ph = 'stand'; } B.kick(.3 + .4 * l.power); B.heat(.3 + hot * .5); hot = 0;
@@ -221,7 +221,7 @@ function makeFilm(S, o) {
       /* 结果没到、也快不动了：宠物伸手，下一次着地时拨它一下 */
       if (n == null && hops >= HOPS.length - 1) {
         if (!called2) { called2 = true; const m = marks(); let h = 0; while (at >= m[h + 1]) h++; emit('reach', {ms: (m[h + 1] - at) / A.fps * 1000}); }
-        else { emit('flick', {}); if (off || !path) return; B.kick(.8); const f = field(V, {D}), T = .72; toss({v: [(-B.p[0] + V.dx) / T * .5, 0, (-f.aim - B.p[2] - V.dz) / T * .7]}, 30 + 4 * rnd(), 0); return; }
+        else { emit('flick', {}); if (off || !path) return; B.kick(.8); const f = field(V, {D}), T = .72; toss({v: [-B.p[0] / T * .5, 0, (-f.aim - B.p[2]) / T * .7]}, 30 + 4 * rnd(), 0); return; }
         if (off || !path) return;
       }
       leg(T => path.next(T));
