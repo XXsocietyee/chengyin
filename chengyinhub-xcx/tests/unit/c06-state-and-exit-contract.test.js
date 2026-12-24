@@ -632,10 +632,12 @@ function assertNoMainMapLayer(wxml) {
   const maps = wxml.match(/<free-map\b[^>]*/g) || []
   // 2026-09-23 用户裁决(优化顺序第 1 项):故事流左上角罗盘点开 = 真实小地图,再点收回。
   // 它是按需挂载的一层(wx:if="{{storyMap}}"),不是常驻舞台 —— 除它和完成页回放之外仍不许有地图。
+  // 掷骰、又一站坐标都没有的主题先给画出来的那张图(不是原生地图),这时真地图不挂 —— 两张只会出一张
+  const flatFirst = /<view wx:if="\{\{dice\.map\.flat\}\}" class="story-map__map[ "][^\n]*<\/view>\s*<free-map class="story-map__map" wx:elif="\{\{storyMap\}\}"/.test(wxml)
   const allowed = maps.filter((m) => /class="finsheet__map-native"/.test(m)
     // 完成页路线卡:真地图快照(取代假网格),只在有路线点时挂在完成页里,不是游玩中的地图层
     || (/class="finsheet__routemap"/.test(m) && /wx:if="\{\{routeMap\.points\.length && !routeCard\.error\}\}"/.test(m))
-    || (/class="story-map__map"/.test(m) && /wx:if="\{\{storyMap\}\}"/.test(m))
+    || (/class="story-map__map"/.test(m) && /wx:elif="\{\{storyMap\}\}"/.test(m) && flatFirst)
     // 2026-09-23 用户:左上角常驻雷达小地图 —— 只在上面没有任何遮盖层时挂载(大地图 / 章节门 / 菜单 / 结局 / 相册 / 整屏玩法都卸掉)
     // 2026-12-07 parity2:业主「和 HTML 一模一样」—— 雷达有原型平面图(radarImg)时不铺腾讯图,仍是同一张左上雷达
     || (/class="fx-story__radar-map"/.test(m) && /wx:if="\{\{(?:!radarImg && )?!storyMap && !chapterGate\.show && !sessionToolsOpen && !previewEnding\.show && !themeBackpackOpen && !album\.show && !playKit\.show/.test(m)))

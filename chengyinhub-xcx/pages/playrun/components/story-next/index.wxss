@@ -32,12 +32,12 @@
 .nc__dial.is-hit .nc__dish { opacity: .7; }
 .nc__hit { position: absolute; left: -6px; top: -6px; right: -6px; bottom: -6px; }
 .nc__f, .nc__pin { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.nc__ptr { transition: opacity .25s, transform .3s cubic-bezier(.2,.8,.2,1); }
+.nc__ptr { transition: opacity .25s, transform .3s var(--cy-ease-story-focus); }
 .nc__hub { transition: opacity .25s; }
-.nc__here { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--nh); transform: scale(0); transition: transform .42s cubic-bezier(.3,1.4,.5,1); }
+.nc__here { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--nh); transform: scale(0); transition: transform .42s var(--cy-ease-dial-here); }
 .nc__ping { position: absolute; left: 0; top: 0; width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 2px var(--nh); opacity: 0; }
 .is-near .nc__here { transform: scale(1); }
-.is-near .nc__ping { animation: nc-here 1.8s cubic-bezier(.2,.8,.2,1) 3; }
+.is-near .nc__ping { animation: nc-here 1.8s var(--cy-ease-story-focus) 3; }
 @keyframes nc-here { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(3); } }
 .is-near .nc__ptr { opacity: 0; transform: scale(.3); }
 .is-near .nc__hub, .is-noloc .nc__ptr { opacity: 0; }

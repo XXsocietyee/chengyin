@@ -52,7 +52,7 @@ function cardOf(page, sum, quote) {
     g.scale(2, 2)
     return Promise.all([local(code).then((p) => load(cv, p)), load(cv, medal), ground(page, card, road)]).then(([qr, badge, map]) => {
       card.drawCard(g, full, 1, qr, map, badge)
-      return new Promise((give) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.92, success: (r) => give(r.tempFilePath), fail: () => give('') }))
+      return new Promise((give) => wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.92, success: (r) => give(r.tempFilePath), fail: () => give(''), complete: () => { [qr, badge, map].forEach((im) => { if (im) im.src = '' }); cv.width = cv.height = 0 } }))
     })
   }).catch(() => '')
   return Promise.race([paint, late])

@@ -1,8 +1,8 @@
 <!-- 归零：句号变成球，只能摇手机，球碰屏幕边数到 0，补 1 点。照原型 proto/run/src/ball.js。
      宠物归 pet 组，垫在下面：这里只发 cue。气泡自己画，和原型一样在球前面。 -->
 <wxs module="num" src="../run-pet/num.wxs"></wxs>
-<view wx:if="{{on}}" id="field" class="rb {{reduced ? 'rb--reduced' : ''}} {{vis ? 'rb--on' : ''}} {{back ? 'is-back' : ''}}"
-      catchtouchstart="noop" catchtouchmove="noop" catchtap="noop" aria-role="application" aria-label="{{labels[run.zero[1] ? 'all' : run.zero[0]] || ''}}">
+<view wx:if="{{on}}" id="field" class="rb rb-tapsurface {{reduced ? 'rb--reduced' : ''}} {{vis ? 'rb--on' : ''}} {{back ? 'is-back' : ''}} {{away ? 'rb--away' : ''}}"
+      catchtouchstart="noop" catchtouchmove="noop" catchtap="noop" hover-class="none" aria-role="application" aria-label="{{labels[run.zero[1] ? 'all' : run.zero[0]] || ''}}">
   <text class="rb__sr" aria-role="status" aria-live="polite">{{aria}}</text>
   <view wx:if="{{high}}" class="rb__high" style="opacity:{{high}}" aria-hidden="true"></view>
   <canvas type="2d" id="ball" class="rb__c" style="top:{{box.top}}px;height:{{box.height}}px" aria-hidden="true" />

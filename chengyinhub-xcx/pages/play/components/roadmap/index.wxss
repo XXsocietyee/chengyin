@@ -202,7 +202,7 @@
   background: linear-gradient(to bottom, transparent, var(--cy-comp-play-roadmap-bg) var(--cy-space-6));
   opacity: 0;
   transform: translateY(var(--cy-space-2));
-  animation: roadmap-footer-in var(--cy-motion-standard) var(--cy-ease-out) both;
+  animation: roadmap-node-in var(--cy-motion-standard) var(--cy-ease-out) both;
 }
 .roadmap__cta {
   min-height: var(--cy-btn-h);
@@ -240,9 +240,6 @@
   to { opacity: 1; transform: scaleY(1); }
 }
 @keyframes roadmap-node-in {
-  to { opacity: 1; transform: none; }
-}
-@keyframes roadmap-footer-in {
   to { opacity: 1; transform: none; }
 }
 @keyframes roadmap-current-in {

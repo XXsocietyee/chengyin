@@ -328,7 +328,7 @@ function methods(req, tools) {
     if (this._bookFor === run.sessionId) return
     this._bookFor = run.sessionId; this._bookRows = null; this._bookCard = null
     const mine = () => !this._playDisposed && this._bookFor === run.sessionId
-    req('/api/play/journey/backpack', 'GET', this._scope(), undefined, true).then((r) => { if (mine() && Number(r.code) === 200 && r.data) { this._bookRows = r.data.nodes; this._diceBook() } }, () => {})
+    this._journeyBag().then((r) => { if (mine() && Number(r.code) === 200 && r.data) { this._bookRows = r.data.nodes; this._diceBook() } }, () => {})
     book.cardOf(this, play.sum, play.ending).then((url) => { if (mine() && url) { this._bookCard = { url, title: play.topicName }; this._diceBook() } })
   },
   /** 票夹的分包先下着，护照一出来就叫：没下完就换页，微信会盖灰罩、露出故事页。没取到隔 1、2、4 秒自己再取，还不行护照上写「再试一次」。→ Promise<到了没有> */
