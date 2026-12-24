@@ -24,6 +24,7 @@ function createBody(o) {
   const f = { x: 0, y: .6, tx: 0, ty: 0, dx: 0, dy: 0, vx: 0, vy: 0 }; let hand = 0;   // hand：1 按着没动，2 在摸
   const soft = () => !!(hand || Math.abs(f.dx) > .0006 || Math.abs(f.dy) > .0006 || Math.abs(f.vx) > .01 || Math.abs(f.vy) > .01);
   const live = () => !!(key || y || vy > 0 || Math.abs(q) > .002 || Math.abs(vq) > .02 || Math.abs(s) > .002 || Math.abs(vs) > .02 || soft());
+  const kick = n => 8 + Math.min(n == null ? 1 : n, 4) * 1.7;
   const wake = () => { if (!live()) lt = clock(); };
   /* 先跳再弹，跳一帧算一次：和原型一个顺序、一样的步子，不然落地会差一帧 */
   function leap(h) { if (!h || !y && vy <= 0) return; /* 刚起跳又在同一刻被问了一次位置，不能当成落地 */ vy -= G * h; y += vy * h; if (y <= 0) { y = 0; vq += vy * .22 * PUSH.squash; vy = 0; } }
@@ -31,7 +32,9 @@ function createBody(o) {
     [f.dx, f.vx] = calm(f.dx, f.vx, h, f.tx); [f.dy, f.vy] = calm(f.dy, f.vy, h, f.ty); [s, vs] = calm(s, vs, h); [q, vq] = calm(q, vq, h);
   }
   return {
-    hop(n) { if (reduced) return; wake(); vy = 8 + Math.min(n == null ? 1 : n, 4) * 1.7; vq += 2.2 * PUSH.squash; },
+    hop(n) { if (reduced) return; wake(); vy = kick(n); vq += 2.2 * PUSH.squash; },
+    /* 跳 n 下能到多高（几个身高）、多少毫秒落地 */
+    rise(n) { const v = reduced ? 0 : kick(n); return { up: v * v / 2 / G / PU, ms: v / G * 2000 }; },
     squash(v) { if (reduced) return; wake(); vq += v * PUSH.squash; },
     lean(v) { if (reduced) return; wake(); vs += v * 2.4 * PUSH.lean; },
     press(x, y) { wake(); f.x = x; f.y = y; f.tx = 0; f.ty = PRESS; hand = 1; },

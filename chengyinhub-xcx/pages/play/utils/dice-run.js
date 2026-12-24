@@ -362,7 +362,7 @@ function methods(req, tools) {
   _dicePetOff() {
     if (!this._dicePet) return
     this._dicePet.free(); this._diceHead.free(); this._dicePet = this._diceHead = null
-    if (this.data.dice.on && !this._playDisposed) this._diceSet({ who: '', name: '', face: '', hud: '', bar: '', backFx: '', shade: '', ghost: '', fade: '', soft: '', at: 0, got: null })
+    if (this.data.dice.on && !this._playDisposed) this._diceSet({ who: '', name: '', face: '', hud: '', bar: '', backFx: '', shade: '', ghost: '', fade: '', soft: '', at: 0 })
   },
   // 倒下、立起：WebView 由 page-fall.wxs 画，Skyline 走共享变量
   _diceFallSky() {

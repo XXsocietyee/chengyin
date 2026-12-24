@@ -10,7 +10,7 @@ const KIND = {
   pop: { wide: 250, px: 16, py: 11, size: 16, top: 188, gap: 10, dx: 0 }, small: { wide: 250, px: 14, py: 9, size: 15, top: 188, gap: 10, dx: 0 }
 };
 function bubble(text, o) {
-  const { wide, px, py, size, top: TOP, gap, dx } = KIND[o.kind || ''], max = Math.min(wide * big(), o.W - EDGE * 2), q = { px, py, lh: LINE, weight: 500 }, eye = o.top + o.body * .05;   // 脸在身子上半截，不能压过 eye
+  const { wide, px, py, size, gap, dx } = KIND[o.kind || ''], TOP = Math.max(KIND[o.kind || ''].top, o.kind && o.roof || 0) /* roof：宠物模式里「故事 / 它」那一排的下沿 */, max = Math.min(wide * big(), o.W - EDGE * 2), q = { px, py, lh: LINE, weight: 500 }, eye = o.top + o.body * .05;   // 脸在身子上半截，不能压过 eye
   const high = Math.max(o.top - gap - TOP, eye - TOP), half = o.body * .3, right = o.W - o.x >= o.x, room = Math.min(max, (right ? o.W - o.x : o.x) - half - EDGE);
   /* keep：正在显示的这一句。它一跳头顶就矮一截，能不动就不动，最多缩一点，不拆第二遍；头一回排给它跳起来留一点 */
   const was = o.keep && o.keep.w <= max ? o.keep : null, easy = was ? null : fill(text, size, { ...q, max, high: high - o.body * .1 });
