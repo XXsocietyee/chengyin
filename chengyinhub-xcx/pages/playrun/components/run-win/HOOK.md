@@ -20,3 +20,8 @@ await w.leave();                                        // 300 毫秒收灯（�
 - `groundOf(look, pal)`（`engine/skin.js`）给地面没受光时的颜色，`run-duel` 用它算骰子脚下那摊光。
 
 组件外壳 `<run-win>` 给单独演这一段用：先 `attach({scene, die, rival, pet, clock, lens, org})`，再把 `show` 置真；`done {at, n, total, ok, again}`。
+
+## 输赢大字和宠物的话
+- `engine/word.js` 管写什么、多大、放哪、什么颜色；时刻在 `run-duel/engine/beat.js` 的 `BIG`。进来 240、停够 1200、退 200 毫秒，点了快进至少停 600。退干净了 `run-duel` 才往下走（按钮、`done`），所以 `run-open` 的下一句、纸条都排在后面。
+- **总控要接一句**：`run-duel` 的 `data` 里多给 `prize: true`，意思是「这一次赢了真会拿到东西」（开局是线索，路上是支线）。给了才说「赢了有大奖励」「再赢我一次……」；不给，开局只说「掷到 N 就算你赢！」，路上照服务器那句。
+- 现在的合同里没有这个字段：`clue`、`side` 都是赢了以后才下发。要后端在掷之前就给「有没有线索、有没有支线」两个真假值，不带内容。
