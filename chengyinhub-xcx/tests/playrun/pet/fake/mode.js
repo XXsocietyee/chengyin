@@ -4,7 +4,7 @@ F['run-pet-mode/games/mini.js'] = `const rnd=s=>{s.seed=(s.seed*16807)%214748364
 module.exports=id=>({id,start(o){return{id,seed:(o.seed||1)*97+3,t:0,idle:0,touched:0,n:0,miss:0,on:0,reduced:!!o.reduced,over:null};},
 input(s0,e){if(s0.over)return s0;if(!/^(btn|down|pick)$/.test(e.type)&&!(e.type==='hold'&&e.on))return s0;const s={...s0,idle:0,touched:1};s.t%1000<500?s.n++:s.miss++;if(s.n>=3)s.over={win:true};else if(s.miss>=3)s.over={win:false};return s;},
 step(s0,ms){if(s0.over)return s0;const s={...s0};s.t+=ms;s.idle+=ms;rnd(s);return s;},
-view(s){return{pet:{act:s.miss?'sad':'idle',pos:{x:0,near:.8},n:0},things:[{id:'a',img:'o:clock',x:0,near:.5}],prog:{n:s.n,of:3},bar:0,btn:s.over?null:{text:'按'},hint:!s.over&&(!s.touched||s.idle>=5000)?{kind:'tap',at:[{x:0,near:.5}],u:s.reduced?1:s.t%1400/1400,still:s.reduced}:null,over:s.over,fx:[]};}});`;
+view(s){return{pet:{act:s.miss?'sad':'idle',pos:{x:0,near:.8},n:0},things:[{id:'a',img:'o:clock',x:0,near:.5}],prog:{n:s.n,of:3},bar:0,btn:s.over?null:{text:'按'},hint:!s.over&&!s.touched?{kind:'tap',at:[{x:0,near:.5}],u:s.reduced?1:s.t%1400/1400,still:s.reduced||!(s.idle<1400||s.idle>=5000&&s.idle<6400)}:null,over:s.over,fx:[]};}});`;
 IDS.forEach(i => { F['run-pet-mode/games/' + i + '.js'] = `module.exports=require('./mini.js')('${i}');`; });
 F['run-pet-mode/games/index.js'] = `const G={};[${IDS.map(i => `require('./${i}.js')`)}].forEach(g=>{G[g.id]=g;});module.exports={get:i=>G[i]||null,list:()=>Object.keys(G)};`;
 F['run-pet-mode/lines.js'] = `const SAY={chat:['你走前面，我断后。'],near:['前面有人在放唱片？'],here:['就是这儿！'],dig:['看，我刨到的！'],poke:['痒！'],who:['我叫{pet}。']};module.exports={SAY,all:()=>[].concat(...Object.values(SAY))};`;
@@ -16,7 +16,7 @@ F['run-pet-mode/index.js'] = `const L=require('./leg.js'),{SAY}=require('./lines
 Component({properties:{pet:{type:String,value:'peng'},show:Boolean,look:String,pal:String,reduced:Boolean,run:{type:Object,value:{}},data:{type:Object,value:{}}},data:{line:'',can:false,wait:false,gift:'',nudge:false},
 observers:{show(v){this.up&&(v?this.open():this.shut());},data(){this.on&&this.leg();},run(){this.on&&this.back();}},
 lifetimes:{attached(){this.up=1;this.data.show&&this.open();},detached(){this.shut(1);}},
-methods:{open(){if(this.on)return;this.on=1;this.mem=L.create();this.ts=new Set();this.leg();const n=()=>{this.setData({nudge:true});this.data.reduced||this.later(1200,()=>this.setData({nudge:false}));this.later(5000,n);};n();},
+methods:{open(){if(this.on)return;this.on=1;this.mem=L.create();this.ts=new Set();this.leg();let c=0;const n=()=>{this.setData({nudge:true});this.data.reduced||this.later(1200,()=>this.setData({nudge:false}));++c<2&&this.later(5000,n);};n();},
 shut(d){if(!this.on)return;this.on=0;this.ts.forEach(clearTimeout);clearInterval(this.iv);this.iv=0;d||this.setData({line:'',wait:false,gift:'',nudge:false});},
 later(ms,f){const t=setTimeout(()=>{this.ts.delete(t);f();},ms);this.ts.add(t);},say(t){const g=this.selectComponent('#pet');g&&g.say(t,{ms:3000});this.setData({line:t});clearTimeout(this.st);this.ts.add(this.st=setTimeout(()=>this.setData({line:''}),500));},
 leg(){const l=(this.data.data||{}).leg,r=L.update(this.mem,l);this.mem=r.mem;r.events.forEach((e,i)=>this.later(i*600,()=>this.say(SAY[e.k][0])));this.setData({can:!!(l&&l.play&&(l.arrived||l.m<=20)&&!this.sent)});},
