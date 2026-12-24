@@ -1,5 +1,5 @@
 'use strict'
-// 护照合上回票夹：从书往后退到票停稳，每 20 毫秒取一格。票以外的地方不许黑下去，也不许一下子亮起来；最后一格和盖在真票夹上的那张图是同一格。
+// 护照合上回票夹：从点下去到票停稳，每 20 毫秒取一格。票以外的地方不许黑下去（扣上封面那一下灯只暗到平常的六成以上），也不许一下子亮起来；最后一格和盖在真票夹上的那张图是同一格。
 // 真的护照在无头浏览器里走，时间是假的。四套同时跑。   SHUT_XCX=别的那份 chengyinhub-xcx 就能拿老代码跑
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path')
 let chromium = null; try { chromium = require('playwright').chromium } catch (e) { /* 没装就跳过 */ }
@@ -25,10 +25,11 @@ test('合上回票夹：中间不黑、不跳，左右两张跟着浮出来', { 
     let now = 0; const go = async (ms) => { now += ms; await p.evaluate((x) => window.SHOT.to(x), now) }, at = () => p.evaluate(() => window.SHUT.at()), shot = async (more) => p.evaluate(look, [(await p.screenshot()).toString('base64'), more])
     await p.evaluate((q) => window.SHUT.begin(q), { near: await p.evaluate(near), data: { seen: true, trips: [sample('没拍').trip], ticket: { image: COVER, title: '样例路线', sub: '城市定向', tag: '已通关', go: '查看记录' } } })
     for (let i = 0; !(await at()).ready; i += 1) { assert.ok(i < 200, '护照没备好 ' + errs.join()); await go(50) }
-    await go(300); const desk = await shot(); await p.evaluate(() => window.SHUT.shut()); await go(T.wait - 60); const rows = []
-    for (;;) { const { at: a } = await at(); if (a.i && a.t >= T.ms || rows.length > 80) break; await go(20); if (a.t >= T.wait - 40) rows.push({ t: Math.round(a.t), ...await shot() }) }
-    assert.ok(rows.length > 40, '取的格数不对 ' + rows.length); const end = rows[rows.length - 1], low = Math.min(desk.v, end.v) * .8, say = rows.map((r) => `${r.t}:${r.v.toFixed(0)}`).join(' ')
-    rows.forEach((r, i) => { assert.ok(r.v >= low, `${r.t} 毫秒只剩 ${r.v.toFixed(1)}，两头里暗的那头 ${Math.min(desk.v, end.v).toFixed(1)}\n${say}`); if (i) assert.ok(Math.abs(r.v - rows[i - 1].v) <= 6, `${r.t} 毫秒跳了 ${(r.v - rows[i - 1].v).toFixed(1)}\n${say}`) })
+    await go(300); const desk = await shot(); await p.evaluate(() => window.SHUT.shut()); const rows = []
+    for (;;) { const { at: a } = await at(); if (a.i && a.t >= T.ms || rows.length > 200) break; await go(20); rows.push({ t: Math.round(a.t), ...await shot() }) }
+    assert.ok(rows.length > 85, '取的格数不对 ' + rows.length); const end = rows[rows.length - 1], low = Math.min(desk.v, end.v) * .8, away = T.wait - 40, say = rows.map((r) => `${r.t}:${r.v.toFixed(0)}`).join(' ')   // away 以前书还在桌上扣上那一拍，跟护照停着时的灯比
+    if (process.env.SHUT_SAY) console.log(o, '平常', desk.v.toFixed(1), say)
+    rows.forEach((r, i) => { assert.ok(r.v >= (r.t < away ? desk.v * .6 : low), `${r.t} 毫秒只剩 ${r.v.toFixed(1)}，平常 ${desk.v.toFixed(1)}，停稳 ${end.v.toFixed(1)}\n${say}`); if (i) assert.ok(Math.abs(r.v - rows[i - 1].v) <= 6, `${r.t} 毫秒跳了 ${(r.v - rows[i - 1].v).toFixed(1)}\n${say}`) })
     const mid = rows.find((r) => r.t >= (T.rise[0] + T.rise[1]) / 2); assert.ok(end.left > 150 && end.right > 150, '左右两张没出来'); assert.ok(mid.left > 30 && mid.left < end.left - 20, '票还在往上走，左右两张就该浮出来一半了'); assert.equal(rows.filter((r) => r.t >= T.gone + 20 && Math.abs(r.left - end.left) > 2).length, 0)
     const pic = await p.evaluate(() => window.SHUT.pic()); assert.ok(pic, '没有把最后一格画成图交给票夹'); await p.addStyleTag({ content: '.rp__wallet,.rp__btn,.rp__head,.rp__back{display:none!important}' }).catch(() => {})
     const { off } = await shot(pic); assert.ok(off < 3, `最后一格和交给票夹的那张差 ${off.toFixed(1)}`); assert.deepEqual(errs, []); await p.close()
