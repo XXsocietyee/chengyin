@@ -36,7 +36,7 @@ async function scene({ open, skin, ...o }) {
   let book = null, out = null;
   try {
     if (!gl) throw new Error('passport: 没有 WebGL');
-    book = await open({ ...o, gl, dpr: k, ticket: null });
+    book = await open({ ...o, gl, dpr: k, ticket: null, once: true });
     const { Z, F } = book;
     book.shot({ ...createHand({ Z, F, first: true, still: true }).pose(), clock: T.from.home });
     const low = pose(1, 0, Z).go([0, Z.H + Z.E, -13], F.s)[1] + F.open[1] + sh / 2, y0 = Math.max(0, Math.round((F.title - TOP) * k)), h = Math.min(H, Math.round((low + STRIP) * k)) - y0, row = W * 4, px = new Uint8Array(row * h);

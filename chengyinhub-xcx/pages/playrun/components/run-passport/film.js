@@ -15,7 +15,7 @@ const TITLE = 260;   // 照片落上去以前这么久，标题先出来
 function createFilm({ book, clock, stiff, still, on, at, seen }) {
   const steps = seen ? SEEN : still ? SHORT : STEPS, s = { i: 0, t: 0, clock: 0, hold: false, ...(seen ? { t: book.ms.tally, clock: T.from.home, hold: true } : null), ...at };
   const hand = createHand({ Z: book.Z, F: book.F, stiff, still, first: seen, land: () => on.feel('snap') });
-  let raf = 0, last = 0, tick = 0, off = false, over = false, shown = false, quiet = 0, btn = null, title, mark = null;
+  let raf = 0, last = 0, tick = 0, calm = false, off = false, over = false, shown = false, quiet = 0, btn = null, title, mark = null;
 
   const name = () => steps[s.i][0], long = () => book.ms[name()], turning = () => s.hold && name() === 'tally';
   // 打点：一段动起来到停下。手翻也算一段
@@ -39,11 +39,14 @@ function createFilm({ book, clock, stiff, still, on, at, seen }) {
     }
   }
   function draw() { if (turning()) book.shot({ ...hand.pose(), clock: s.clock }); else book.scene(name(), s.t, s.clock); }
+  // 停着等人：书没动，交给 calm.js，三格画一次；手一碰、一往下走，当格照原样画
+  const resting = () => !!book.calm && !still && shown && s.hold && !(turning() && hand.busy);
   function frame() {
     raf = 0; if (off) return;
     const now = clock.now(), gap = now - last, ms = Math.min(FRAME, gap); last = now; tick += 1;
     walk(shown ? ms : 0);
-    if (turning() ? hand.frame(ms) : !s.hold || still || tick % 3 === 0 || !shown) draw(); // 停着等的时候只有桌面在动，三帧画一次
+    const go = turning() ? hand.frame(ms) : !s.hold || still || tick % 3 === 0 || !shown; // 停着等的时候只有桌面在动
+    if (resting()) { if (!calm || tick % 3 === 0) book.calm(draw, s.clock); calm = true; } else if (go) { if (calm) book.calm(null); calm = false; draw(); }
     if (shown) book.pace(gap); else { shown = true; on.frame(); }
     note(now, gap);
     head(); say(s.hold ? steps[s.i][1] : '');
@@ -72,4 +75,13 @@ function createFilm({ book, clock, stiff, still, on, at, seen }) {
   };
 }
 
-module.exports = { createFilm, STAMP, BACK };
+// 结局停着的时候先把每一段各画一格：着色器头一回真用上，显卡才现编，留到点下去就是卡住不动的那一下。最后画在屏上的是第一格，点了马上能露。
+// rest() 让一帧，回 false 就是等不得了、不画了。回画完了没有。seen：看过的，只画停着的那几格
+const WARM = [['pass', 0], ['pass', 900], ['pass', 1900], ['pass', 2900], ['pass', 4500], ['press', 300], ['press', 620], ['tally', 800], ['tally', 2400], ['home', 400], ['home', 1300], ['home', 2300], ['home', 3500]];
+async function warm(book, rest, seen) {
+  for (const [name, t] of seen ? WARM.filter(([n]) => n === 'tally') : WARM) { if (!await rest()) return false; book.scene(name, t); }
+  const end = () => book.scene('pass', book.ms.pass); if (book.calm) for (let i = 0; i < 4; i += 1) { if (!await rest()) { book.calm(null); return false; } book.calm(end, i * 16); } if (book.calm) book.calm(null);
+  if (!await rest()) return false; book.scene('pass', 0); return true;
+}
+
+module.exports = { warm, createFilm, STAMP, BACK };

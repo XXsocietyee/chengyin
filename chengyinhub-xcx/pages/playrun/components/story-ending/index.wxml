@@ -15,6 +15,6 @@
         </view>
       </view>
     </view>
-    <view class="pr-cta se__take" catchtap="onTake" hover-class="is-down" hover-start-time="0" hover-stay-time="80" aria-role="button" aria-label="{{take}}"><text>{{take}}</text></view>
+    <view class="pr-cta se__take {{took ? 'is-down' : ''}}" catchtap="onTake" hover-class="is-down" hover-start-time="0" hover-stay-time="80" aria-role="button" aria-label="{{take}}"><text>{{take}}</text></view>
   </view>
 </view>

@@ -2,6 +2,7 @@
 <view wx:if="{{on}}" class="rp {{wait ? 'is-wait' : ''}}" catchtouchstart="onDown" catchtouchmove="onMove" catchtouchend="onUp" catchtouchcancel="onCancel"
       aria-role="button" aria-label="{{say}}">
   <view wx:if="{{blank && !ready}}" class="rp__blank" style="left:{{blank.x}}px;top:{{blank.y}}px;width:{{blank.w}}px;height:{{blank.h * 2}}px" aria-hidden="true"><view class="rp__leaf" style="background:{{blank.up}}"></view><view class="rp__leaf" style="background:{{blank.down}}"></view></view>
+  <view wx:if="{{shut && !ready}}" class="rp__desk" style="background:{{shut.desk}}" aria-hidden="true"><view class="rp__shut {{near}}" style="left:{{shut.x}}px;top:{{shut.y}}px;width:{{shut.w}}px;height:{{shut.h}}px;background:{{shut.cover}}"></view></view>
   <canvas wx:if="{{scene}}" type="webgl" id="scene" class="rp__scene {{ready ? '' : 'is-off'}}" aria-hidden="true" />
   <view wx:else class="rp__box" style="top:{{box.top}}px;height:{{box.h}}px">
     <view class="rp__book {{turning ? 'is-off' : ''}} {{faded ? 'is-faded' : ''}}" style="left:{{box.x}}px;top:{{box.mid - box.ph}}px;width:{{box.pw}}px;transform:translateY({{shift}}px)">

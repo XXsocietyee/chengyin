@@ -7,6 +7,7 @@ const { riffle, unfold, flight, END: FLIPPED } = require('./paper-flip.js');
 const { uni } = require('./paper-bg.js');
 const V = require('./paper-visa.js');
 const { slot, lifter } = require('./ticket.js');
+const { createCalm } = require('./calm.js');
 const { FS, FIELD } = require('./paper-gl.js');
 const P = require('./paper-paint.js');
 const { draw: seal } = require('./stamp.js');
@@ -77,6 +78,7 @@ async function start(o) {
       const { draw } = E; me.E = E; me.B = B; B.moving = !!o.backdrop;
       /* 共用的 shoot 只认两张纸。连翻的时候前面那几页各有各的章，在这里换上 */
       E.draw = (k, m, u, t) => {
+        if (k === 'desk') { if (me.calm && me.calm.skip) return; me.last = [m, u, t]; }
         let p = t;
         if (k === 'page' && flip) { const up = u.uF[0] < 0, l = u.uLf[2] && flip.leaves.find((n) => n.t * RAD === u.uLf[0] && n.k === u.uLf[1]), i = l ? l.i + (up ? 1 : 0) : up ? (flip.blank ? 1 : 0) : flip.low; p = i < 0 ? E.pg[i + E.pg.length] : i ? E.clean : E.sheet; }
         draw(k, m, u, p);
@@ -85,6 +87,7 @@ async function start(o) {
     },
   }, me = {};
   const b = await book({ ...o, backdrop: back }, X), { sw, sh } = b.Z, card = lifter(o.gl, b.Z, o.make, o.ticket, o.dpr), k = slot(sw, sh), ms = TIMES.long('paper', o.still); if (card) o.keep(card.off); o.lap('票'); await o.rest();
+  if (!o.still && !o.once) { me.calm = createCalm(o.gl, { size: me.E.size, scale: 1 / 4, desk: (clk, R) => { const [m, u, t] = me.last; me.E.draw('desk', m, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1000 % 3600, u.uBg[3]], uZ: R }, t); me.last = [m, u, t]; } }); o.keep(me.calm.off); await o.rest(); }
   const up = card && ((t, al) => { if (t >= HOME.rise[0]) card.draw(V.rise(t, sh, k), al); });
   me.F = b.F;
   // 减弱动态：不飞、不翻、绒布不动，直接是每一段最后的样子；合上那一段换成暗下去、票夹亮起来
@@ -106,8 +109,9 @@ async function start(o) {
       if (up && name === 'home') up(t);
     },
     shot(p) { flip = null; now = { clk: p.clock == null ? TIMES.from.home : p.clock, still: o.still, land: 1e6 }; b.shot(p); },
+    calm: me.calm && me.calm.frame,
     get level() { return save; }, set level(n) { save = n; }, pace: pacer({ ...THRIFT, get: () => save, set: (n) => { save = n; } }),
-    off() { if (card) card.off(); b.off(); },
+    off() { if (me.calm) me.calm.off(); if (card) card.off(); b.off(); },
   };
 }
 

@@ -34,7 +34,7 @@ Component({
     petName: { type: String, value: '' },
     part: { type: String, value: 'all' },   // all 两屏连着 | solo 只有那句话 | last 只有最后一屏；同一个实例可以从 solo 换到 last
   },
-  data: { take: model.TAKE, on: false, skin: 'stardust', cut: false, root: '', solo: null, last: null, lost: false, plain: false, at: '', go: false, move: '', nudge: false },
+  data: { take: model.TAKE, took: false, on: false, skin: 'stardust', cut: false, root: '', solo: null, last: null, lost: false, plain: false, at: '', go: false, move: '', nudge: false },
   observers: {
     'show, data, run, page, look, pal, reduced, pet, petName, part'() { if (this._live) this._sync(); },
   },
@@ -167,7 +167,7 @@ Component({
     },
     onTouchCancel() { this._from = null; },
     /** 演到一半点一下只是快进；那一下就算落在这行字上，也不算收下。 */
-    onTake() { if (this._armed !== false && this._flow && this._flow.s.at === 'last') this._run(this._flow.take(Date.now())); },
+    onTake() { if (this._armed !== false && this._flow && this._flow.s.at === 'last') { this.setData({ took: true }); this._run(this._flow.take(Date.now())); } },   // 按下的样子留到换屏
 
     _canvas(id, w, h, done) {
       const n = this._flow;
@@ -209,7 +209,7 @@ Component({
       clearTimeout(this._timer); clearTimeout(this._nt); clearTimeout(this._gt); this._stopInk();
       (this._cvs || []).forEach((c) => { c.width = c.height = 1; }); this._cvs = null;
       this._flow = null; this._cv = null; this._from = null; this._armed = undefined;
-      if (this._live) this.setData({ at: '', cut: false, go: false, move: '', nudge: false, plain: false });
+      if (this._live) this.setData({ took: false, at: '', cut: false, go: false, move: '', nudge: false, plain: false });
     },
   },
 });

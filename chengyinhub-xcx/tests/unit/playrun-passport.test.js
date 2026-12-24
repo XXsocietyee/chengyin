@@ -128,15 +128,16 @@ test('翻的那张和底下两面对得上：封面背后是第一趟的上页',
 
 /* ---------- 组件，画布是假的 ---------- */
 function fakeGl(log, canvas) {
+  const count = () => { log.draws += 1; if (!log.off && log.view === canvas.width * canvas.height) log.full += 1; };   // full：往整屏上画的
   return new Proxy({ canvas, getShaderParameter: () => true, getProgramParameter: () => true, getAttribLocation: () => 0, getActiveUniform: () => ({ name: 'uB', type: 1 }),
-    drawArrays: () => { log.draws += 1; }, drawElements: () => { log.draws += 1; }, createTexture: () => { log.made += 1; return {}; }, compileShader: () => { log.shaders += 1; }, texImage2D: (...a) => { log.loads += 1; if (a.length > 7 ? a[8] && a[3] * a[4] > 4 : true) log.big += 1; }, deleteTexture: () => { log.freed += 1; } },
+    drawArrays: () => count(), drawElements: () => count(), viewport: (x, y, w, h) => { log.view = w * h; }, bindFramebuffer: (t, f) => { log.off = !!f; }, createTexture: () => { log.made += 1; return {}; }, compileShader: () => { log.shaders += 1; }, texImage2D: (...a) => { log.loads += 1; if (a.length > 7 ? a[8] && a[3] * a[4] > 4 : true) log.big += 1; }, deleteTexture: () => { log.freed += 1; } },
   { get: (t, k) => (k in t ? t[k] : /^[A-Z_0-9]+$/.test(String(k)) ? 1 : () => ({})) });
 }
 
 const pen = (log = {}) => new Proxy({ measureText: (s) => ({ width: s.length * 10 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => (log.reads += 1, { data: new Uint8ClampedArray(w * h * 4) }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
 
 function mount({ gl = true, reduced = false, look = 'stardust', film = look === 'cyber', data = {} } = {}) {
-  const log = { made: 0, images: 0, shaders: 0, reads: 0, big: 0, fat: 0, heavy: () => [log.images, log.shaders, log.reads, log.big, log.fat], draws: 0, loads: 0, freed: 0, events: [], open: [] };
+  const log = { made: 0, images: 0, shaders: 0, reads: 0, big: 0, fat: 0, heavy: () => [log.images, log.shaders, log.reads, log.big, log.fat], draws: 0, full: 0, loads: 0, freed: 0, events: [], open: [] };
   const queue = [];
   const canvas = (type) => {
     const c = { width: 300, height: 150, createImage: () => (log.images += 1, { width: 40, height: 30, set src(v) { setImmediate(() => this.onload()); } }), getContext: (k) => (k === 'webgl' ? (gl ? fakeGl(log, c) : null) : pen(log)) };
@@ -284,6 +285,29 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：�
     m.vm._job.film.hand.go(-1); await m.run(1200); m.vm.onButton(); await until(m, () => m.log.events.some(([e]) => e === 'done'), '演完');
     assert.deepEqual(m.log.heavy(), was, '[解图, 着色器, getImageData, 传大图, 大 setData]'); assert.deepEqual([...new Set(m.vm.marks().map((q) => q.name))], ['pass', 'press', 'tally', 'hand', 'home']); assert.ok(m.vm.marks().every((q) => q.to > q.from && q.worst < 40));
   } finally { m.end(); }
+});
+
+for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：点「收下」到画面变化不超过 100 毫秒，备好了、没备好都是`, async () => {
+  for (const hot of [true, false]) {
+    const m = mount({ look, film: true, data: { ticket, wait: true } }), d = m.vm.data;
+    try {
+      if (hot) await until(m, () => m.vm._job.hot, '热好'); else await m.beat();
+      assert.deepEqual([d.wait, d.ready, d.shut], [true, false, null]); m.go();
+      if (hot) assert.equal(d.ready, true, '第一格早画好了，松手那一下就该露'); else { assert.ok(d.shut && !d.ready, '没备好，那本合着的没出来'); for (let i = 0; i < 6; i += 1) { await m.run(16); await new Promise((r) => setTimeout(r, 17)); } assert.ok(d.ready || /is-in/.test(d.near), '没动起来'); await until(m, () => d.ready, '备好'); assert.equal(d.shut, null); }
+    } finally { m.end(); }
+  }
+});
+
+for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：停住以后数 60 格，不重画整屏，只贴一遍；减弱动态一笔不画；手一碰当格照原样画`, async () => {
+  for (const reduced of [false, true]) {
+    const m = mount({ look, film: true, reduced, data: { ticket, wait: true } }), d = m.vm.data, sixty = async () => { const a = [m.log.full, m.log.draws]; await m.run(960); return [m.log.full - a[0], m.log.draws - a[1]]; };
+    try {
+      await until(m, () => m.vm._job.hot, '热好'); m.go();
+      if (!reduced) { await until(m, () => d.btn === '盖章', '盖章'); await m.run(320); assert.deepEqual(await sixty(), [20, 40], '等盖章：[贴整屏, 连小桌面]'); m.vm.onButton(); }
+      await until(m, () => d.btn === '回到票夹', '回到票夹'); await m.run(320); assert.deepEqual(await sixty(), reduced ? [0, 0] : [20, 40], '等回票夹');
+      if (!reduced) { const { full } = m.log; m.vm._job.film.hand.go(-1); await m.run(16); assert.ok(m.log.full - full > 3, '动了却还贴着旧的'); }
+    } finally { m.end(); }
+  }
 });
 
 test('点了才开始备、备得慢：走短版，从摊开等盖章接；备好以前不露面；画不出来的那一套也等轮到才露', async () => {

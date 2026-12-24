@@ -19,6 +19,10 @@
 .rp.is-wait { opacity: 0; pointer-events: none; }
 .rp__btn.is-dead { pointer-events: none; }
 .rp__play { margin: 0 18.5rpx 0 7rpx; border-style: solid; border-width: 7.5rpx 0 7.5rpx 12.5rpx; border-color: transparent transparent transparent #000; } /* ds-ok: 同 icon_play.svg，24rpx 见方 */
+.rp__desk { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.rp__shut { position: absolute; border-radius: 12px; box-shadow: 0 24px 40px rgba(0,0,0,.5); transform: translateY(70vh) rotate(8deg); transition: transform .46s ease-out; } /* ds-ok: 压在画出来的桌面上，不随主题变 */
+.rp__shut.is-in { transform: translateY(0) rotate(-4.5deg); }
+.rp__shut.is-in.is-up { transform: translateY(-10px) rotate(-3.5deg); transition: transform .88s ease-in-out; }
 .rp__blank { position: absolute; }
 .rp__leaf { width: 100%; height: 50%; }
 .rp__back--on { z-index: 48; }
