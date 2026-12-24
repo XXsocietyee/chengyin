@@ -93,12 +93,15 @@ Component({
       const { model } = this._e;
       const top = this.data.box.y;
       const list = model.hits();
-      const n = { hits: list.map((h) => Object.assign({}, h, { top: h.top - top })), pins: named(model.pins()) };
+      const pins = named(model.pins());
       const { cp, ck, pin } = this._e.view.tones;
       const [bg, ink] = pin || [cp, ck];
-      if (n.pins) n.ink = `background:${bg};color:${ink}`;
-      if (i != null && list[i + 1]) n.live = list[i + 1].label;
-      this.setData(n);
+      const d = this.data;
+      this.setData({
+        hits: list.map((h) => Object.assign({}, h, { top: h.top - top })), pins,
+        ink: pins ? `background:${bg};color:${ink}` : d.ink,
+        live: i != null && list[i + 1] ? list[i + 1].label : d.live,
+      });
     },
     _settle({ seq, final, at, image }) {
       const box = { bottom: this._e ? this._e.model.G.L.bot : 0 };  // 宠物站位要知道纸的下沿

@@ -27,9 +27,15 @@ function fit(text, max, big) {
 /* 做题的气泡，数字和网页 pet.css 的 .pt__bub 一样：离宠物那个 150×159 格子的右边（或左边 left）和底边多远，都跟着大小 s 缩。
    web(text, {right|left, bottom, max 含内边距, size, lh, pad:[上下, 左右]}, {x, y 脚下, s, W, H, low}) */
 const CELL = [150, 159, 38 * 159 / 508], WEB = { right: 118, bottom: 66, max: 190, size: 15, lh: 1.4, pad: [11, 15] };
+/* even：行数不变，几行尽量一样长（网页 text-wrap: balance） */
+function even(text, em, on) {
+  const l = wrap(text, em); if (!on || l.length < 2) return l;
+  for (let e = Math.max(1, Math.floor(len(text) / l.length)); e < em; e += .5) { const m = wrap(text, e); if (m.length <= l.length) return m; }
+  return l;
+}
 function web(text, b, o) {
   const q = { ...WEB, ...(b && b.left != null ? { right: null } : null), ...b }, s = o.s, z = q.size * s, py = q.pad[0] * s, px = q.pad[1] * s, room = o.W - 2 * EDGE;
-  const max = Math.min(q.max * s, room), lines = wrap(text, Math.max(1, (max - 2 * px) / z + .01)), w = Math.min(max, Math.max(...lines.map(len)) * z + 2 * px + 1), h = lines.length * z * q.lh + 2 * py;
+  const max = Math.min(q.max * s, room), lines = even(text, Math.max(1, (max - 2 * px) / z + .01), q.even), w = lines.length > 1 ? max : Math.min(max, len(text) * z + 2 * px + 1), h = lines.length * z * q.lh + 2 * py;
   const l = o.x - CELL[0] / 2 * s, r = o.x + CELL[0] / 2 * s, left = q.left != null ? l + q.left * s : r - q.right * s - w, bottom = o.H - (o.y + CELL[2] * s) + q.bottom * s, n = v => +v.toFixed(2);
   return { lines, size: n(z), lh: q.lh, py: n(py), px: n(px), w: n(w), h: n(h), left: n(Math.max(EDGE, Math.min(o.W - EDGE - w, left))), bottom: n(Math.max(4, Math.min(o.H - EDGE - h, bottom))), tail: q.left != null ? 'l' : 'r' };
 }
