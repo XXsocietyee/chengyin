@@ -59,7 +59,7 @@ function play(env, o) {
     if (leave) { go({ type: 'tick', key: leave.key }); return; }
     const { run } = s;
     const front = v.parts.slice().reverse().find((p) => p.name !== 'run-pet' && moves(p.name, dress(p, run), run).length);
-    if (v.scene === 'card') return;
+    if (v.scene === 'passport') return;
     if (front) {
       const list = moves(front.name, dress(front, run), run);
       const m = list[o.accept && list[1] && list[1].name === 'accept' ? 1 : 0];

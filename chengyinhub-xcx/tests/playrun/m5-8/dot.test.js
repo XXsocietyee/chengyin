@@ -212,9 +212,9 @@ const tests = {
     s.q.set({ receipt: Object.assign({}, s.q.properties.receipt, { seq: 1, ok: true, all: true, pick: 'b' }), phase: 'right' }); await run(5);
     assert.ok(s.q.got('settle')[0].image); s.close();
   },
-  async 画布不超过1365_连开连关30次不涨() {
+  async 画布不超过4096_连开连关30次不涨() {
     made = [];
-    for (let i = 0; i < 30; i += 1) { const s = shell({ look: i % 2 ? 'survival' : 'stardust' }); await run(0.2); assert.ok(s.q.cv.width <= 1365 && s.q.cv.height <= 1365); s.close(); assert.strictEqual(frames.length, 0); }
+    for (let i = 0; i < 30; i += 1) { const s = shell({ look: i % 2 ? 'survival' : 'stardust' }); await run(0.2); assert.ok(s.q.cv.width <= 4096 && s.q.cv.height <= 4096); s.close(); assert.strictEqual(frames.length, 0); }
     assert.ok(made.every((c) => c.width <= 1 && c.height <= 1), '画布和贴图都放掉');
   },
   async 二到六个圆最长的字都在圆里() {

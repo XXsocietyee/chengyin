@@ -35,20 +35,20 @@ test('高度预算：每一屏一屏放下，正文不小于 15，不截断', ()
   const s20 = '他把灯关了又开，对岸也跟着亮了一下又灭了。';
   const texts = { 样例: states.圆满.data.lines, 最长样例: states.最长遗憾.data.lines, 四句: [s20 + s20 + s20 + s20], 十二句: Array(12).fill(s20), 一句九十六字: ['水'.repeat(95) + '。'], 一句三百字: [('车开出去很远很远，').repeat(33) + '停了。'], 没标点三百字: ['水'.repeat(300)], 英文: ['The recorder kept playing on the windowsill until somebody across the river finally answered. Nobody ever asked who it was.'], 空: [] };
   let n = 0;
-  SCREENS.forEach(([W, H, top, bottom]) => ['whole', 'regret', ''].forEach((version) => Object.keys(texts).forEach((k) => ['收下最后一张签', '收下《最后一件失物和它没有写完的那一张很长很长的签》的纪念'].forEach((take) => {
-    const at = [W, H, version, k].join(' '), l = M.last({ W, H, top, bottom, version, lines: texts[k], die, take });
-    assert.ok(l.h <= l.room && l.y + l.h + 24 <= l.takeTop && l.takeTop + l.take.h + bottom <= H, at + ' ' + [l.y, l.h, l.takeTop]);
-    assert.ok(l.y >= top + M.HUD, at + ' 压到顶栏'); assert.ok(l.take.h >= 44 && l.take.fs >= 15, at);
+  SCREENS.forEach(([W, H, top, bottom]) => ['whole', 'regret', ''].forEach((version) => Object.keys(texts).forEach((k) => {
+    const at = [W, H, version, k].join(' '), l = M.last({ W, H, top, bottom, version, lines: texts[k], die });
+    assert.ok(l.h <= l.room && l.y + l.h + 24 <= l.takeTop && l.takeTop + W * 162 / 750 + bottom <= H, at + ' ' + [l.y, l.h, l.takeTop]);
+    assert.ok(l.y >= top + M.HUD, at + ' 压到顶栏');
     l.paras.forEach((q) => { assert.ok(q.fs >= 15, at); assert.equal(q.die > 0, !!version && q.last, at); q.rows.forEach((r) => assert.ok(M.measure(r, q.fs) <= W - l.side * 2, at)); });
     assert.equal(flat(l.head.concat(l.paras.map((q) => q.text))), flat(texts[k]), at + ' 字不能少');
     assert.equal(flat(l.paras.map((q) => q.rows.join(''))), flat(l.paras.map((q) => q.text)), at);
     assert.ok(l.paras.length <= 4 && (l.paras.length > 0) === (texts[k].length > 0));
     n++;
-  }))));
-  assert.equal(n, 5 * 3 * 9 * 2);
+  })));
+  assert.equal(n, 5 * 3 * 9);
 });
 test('遗憾一句比一句远；圆满不散', () => {
-  const lines = ['一。二。三。四。'], at = (version) => M.last({ W: 390, H: 844, top: 87, bottom: 34, version, lines, take: '收下' }).paras.map((q) => q.mt);
+  const lines = ['一。二。三。四。'], at = (version) => M.last({ W: 390, H: 844, top: 87, bottom: 34, version, lines }).paras.map((q) => q.mt);
   const r = at('regret'); assert.ok(r[1] < r[2] && r[2] < r[3], r.join()); const w = at('whole'); assert.equal(w[1], w[2]);
 });
 test('第一屏：五种屏、长短不一的话都放得下，画布不超过 1365', () => {
@@ -63,7 +63,7 @@ test('归一：版本只认 data.version；没给就是普通结局，没有骰�
   assert.equal(M.normalize(null), null);
   const m = M.normalize({ lines: '一句。', die }); assert.equal(m.version, ''); assert.equal(m.die, null); assert.deepEqual(m.lines, ['一句。']); assert.equal(m.said, null);
   assert.equal(M.normalize({ version: 'whole', die: { ok: false, total: 3 } }).version, 'whole', '骰子和版本对不上也不改版本');
-  assert.equal(M.normalize({ name: '甲' }).take, '收下《甲》的纪念'); assert.equal(M.normalize({ said: { text: '  ' } }).said, null);
+  assert.equal(M.TAKE, '收下纪念'); assert.equal(M.normalize({ said: { text: '  ' } }).said, null);
 });
 test('接口状态 → data', () => {
   const run = { echo: [{ stop: 8, text: '把门留着' }, { stop: 0, text: '支线的话' }], end: Object.assign({ final: true }, die), ending: { version: 'whole', replace: false, lines: ['好。'] } };
