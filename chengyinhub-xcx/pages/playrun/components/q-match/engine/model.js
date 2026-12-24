@@ -15,27 +15,36 @@ const GRAB = { paper: [571, 45], survival: [400, 40], stardust: [400, 38], cyber
 const KICK = { paper: 90, survival: 260, stardust: 110, cyber: 260 };
 const GAP = 0.28;     // 一起交的：对了以后从上到下一对隔多久
 
-/** 板子摆在哪：n 行，w 宽，top～bottom 之间。行高和偏上一点的位置照原型 */
-function layout(n, w, top, bottom) {
+/** 板子摆在哪：n 行，w 宽，top～bottom 之间。行高和偏上一点的位置照原型。
+ * big = { N 左边几行, mid 屏高 55% 那条线 }，开了掷骰的才给：整块占空当的八成上下、中心在 mid；两边条数不一样，各自上下居中。
+ * lead 左边第一行上面还有几条（右边的格子从 -lead 数起），rest 没碰以前右边整列错开几格：差单数时两列对不齐，手一碰它才滑过来对上。y 是左边第一行的顶 */
+function layout(n, w, top, bottom, big) {
+  if (big) {
+    const more = n - big.N, lead = Math.floor(more / 2), rest = more % 2 ? -0.5 : 0, all = bottom - top;
+    const H = Math.floor(Math.min(250, all / (n - rest), Math.max(56, (all * 0.8) / n)));
+    const sw = w - 34, up = Math.max(top, Math.min(bottom - (n - rest) * H, big.mid - (n * H) / 2));   // 右边那一列静着的时候的顶
+    return { H, y: Math.round(up + (lead - rest) * H), sw, xs: X0 + sw / 2, half: sw / 2, lead, rest };
+  }
   const H = Math.floor(Math.min(126, (bottom - top) / n));
   const sw = w - 34;
   return { H, y: Math.round(top + Math.max(0, (bottom - top - n * H) * 0.36)), sw, xs: X0 + sw / 2, half: sw / 2 };
 }
 
 /**
- * o = { mat, N 左边几行, SN 右边几条, H, xs, sw, y 第一行的顶在画布里多低, step, reduced, rand(), kick(),
+ * o = { mat, N 左边几行, SN 右边几条, H, xs, sw, y 第一行的顶在画布里多低, lead, rest（见 layout）, step, reduced, rand(), kick(),
  *       bite(k, i) 推上去一对   all([[k, i]…]) 不逐项判时全碰住了
  *       settle({ok}) feel(name) busy(on) count(n) moved() }
  */
 function createModel(o) {
   const { mat, N, SN, H } = o;
   const rm = !!o.reduced;
+  const A = o.lead || 0;               // 格子从 -A 数到 SN - 1 - A，第 k 行正对第 k 格
   const h0 = rm ? 0.02 : TOUCH[mat];
   const rnd = o.rand || Math.random;
   const jit = () => (mat === 'cyber' ? 0 : (rnd() - 0.5) * (mat === 'survival' ? 0.014 : 0.03));
   const g = {
-    mat, N, SN, H, al: 0, t0: null, T: 0, split: false, ox: 0, lx: 0, lv: 0, fa: 0, fy: 0, fin: 0, rang: false, end: false, dr: new Float32Array(32),
-    S: Array.from({ length: SN }, (_, i) => ({ i, slot: i, home: i, was: i, fade: 1, x: 0, y: i * H, r: 0, vx: 0, vy: 0, vr: 0, up: 0, al: 0, hold: 0, jx: mat === 'cyber' ? 0 : rnd() * 3 - 1.5, rj: jit(), on: null, done: false })),
+    mat, N, SN, H, rest: o.rest || 0, al: 0, t0: null, T: 0, split: false, ox: 0, lx: 0, lv: 0, fa: 0, fy: 0, fin: 0, rang: false, end: false, dr: new Float32Array(32),
+    S: Array.from({ length: SN }, (_, i) => ({ i, slot: i - A, home: i, was: i, fade: 1, x: 0, y: (i - A + (o.rest || 0)) * H, r: 0, vx: 0, vy: 0, vr: 0, up: 0, al: 0, hold: 0, jx: mat === 'cyber' ? 0 : rnd() * 3 - 1.5, rj: jit(), on: null, done: false })),
     R: Array.from({ length: N }, (_, k) => ({ k, s: null, t: 0, tv: 0, ok: false, said: false, off: 0, sent: false, hold: false, cy: H / 2, near: 0 })),
   };
   const { S, R } = g;
@@ -51,6 +60,8 @@ function createModel(o) {
   const shows = demos();
 
   const at = (k) => S.find((s) => s.slot === k);
+  const face = (s) => s.slot >= 0 && s.slot < N;      // 正对着左边的一行
+  const line = (y) => Math.floor(y / H - g.rest);      // 手点在右边第几格
   const busyRow = (r) => !!(r && r.t && (r.ok || !r.off));
   const fixed = (r) => busyRow(r) && (o.step || r.ok || r.sent);      // 不逐项判时，还没交的能再拿开
   const drop = (x, y, a) => { if (mat === 'stardust' && !rm) { g.dr.set([(x + g.ox) * D, (y + (o.y || 0)) * D, T - g.t0, a], (di % 8) * 4); di += 1; } };
@@ -125,7 +136,8 @@ function createModel(o) {
   /** 一开就摆好：pairs [[行, 条]…] 已经连上的；wait 还在等的；slots 每条在第几格 */
   function restore(d) {
     if ((d.pairs || []).length || (d.wait || []).length) shows.touch();
-    if (d.slots) d.slots.forEach((k, i) => { S[i].slot = k; });
+    if (d.slots) d.slots.forEach((k, i) => { S[i].slot = k - A; });
+    if ((d.pairs || []).length || (d.wait || []).length) g.rest = 0;
     (d.pairs || []).forEach(([k, i]) => {
       const s = S[i];
       if (!s || !R[k] || R[k].ok) return;
@@ -134,24 +146,25 @@ function createModel(o) {
       Object.assign(s, { on: R[k], done: true, home: k, x: 0 });
     });
     (d.wait || []).forEach(([k, i, sent]) => { if (S[i] && R[k] && !R[k].t && !S[i].done) { put(S[i], k); S[i].on = R[k]; Object.assign(R[k], { s: S[i], t: 0.001, sent, hold: false }); } });
-    S.forEach((s) => { s.y = s.slot * H; });
+    S.forEach((s) => { s.y = (s.slot + g.rest) * H; });
     if (R.every((r) => r.ok)) { g.fin = -99; g.split = true; }
     o.moved();
     o.kick();
   }
-  const kept = () => ({ slots: S.map((s) => s.slot), wait: R.filter((r) => r.t && !r.off && !r.ok).map((r) => [r.k, r.s.i, r.sent]) });
+  const kept = () => ({ slots: S.map((s) => s.slot + A), wait: R.filter((r) => r.t && !r.off && !r.ok).map((r) => [r.k, r.s.i, r.sent]) });
 
   /* ---------- 手 ---------- */
   function down(id, [px, py]) {
     if (hand || g.fin || g.end || !g.split) return false;
     const x = px - g.ox;
     const k = Math.floor(py / H);
-    const s = at(k);
+    const s = at(line(py));
+    g.rest = 0;
     shows.touch();
     hands += 1;
     hand = { id, s: null, x0: x, y0: py, mv: 0, go: false, left: null, back: [] };
     if (x < o.xs + 4 && !(s && x > o.xs + s.x - 12)) hand.left = k;
-    else if (s && !s.done && s.on && s.on.hold) { resend(); hand.again = true; } else if (s && !s.done && !fixed(R[k])) {
+    else if (s && !s.done && s.on && s.on.hold) { resend(); hand.again = true; } else if (s && !s.done && !fixed(R[s.slot])) {
       if (s.on) { hand.on = s.on; free(s.on); }
       if (want && want.s === s) { want = null; }
       Object.assign(hand, { s, px: s.x, py: s.y, gx: s.x, gy: s.y });
@@ -178,7 +191,7 @@ function createModel(o) {
     hand.gx = hand.px + dx;
     hand.gy = hand.py + dy;
     if (!s.on) {
-      const j = Math.max(0, Math.min(SN - 1, Math.round(hand.gy / H)));
+      const j = Math.max(-A, Math.min(SN - 1 - A, Math.round(hand.gy / H)));
       if (j !== s.slot && !busyRow(R[j])) { hand.back.push(s.slot); put(s, j); }
     }
     o.kick();
@@ -191,7 +204,7 @@ function createModel(o) {
     o.busy(false);
     if (q.left != null) { if (q.mv < 7 && !lost && !q.again) tapLeft(q.left); } else if (s && !lost) {
       if (!q.go) tap(s.i);
-      else if (s.slot < N && !s.on && s.x < 10 && Math.abs(s.y - s.slot * H) < H * 0.5) bite(R[s.slot], s);
+      else if (face(s) && !s.on && s.x < 10 && Math.abs(s.y - s.slot * H) < H * 0.5) bite(R[s.slot], s);
     } else if (s) {                                  // 被打断：怎么换过去的就怎么换回来，原来贴着的贴回去，不算交
       while (q.back.length) put(s, q.back.pop());
       if (q.on && !q.on.t && s.slot === q.on.k) { Object.assign(q.on, { s, t: T }); s.on = q.on; }
@@ -206,6 +219,7 @@ function createModel(o) {
     hands += 1;
     if (s.on && s.on.hold) { resend(); return; }
     if (fixed(R[s.slot])) return;
+    g.rest = 0;
     if (s.on) free(s.on);
     if (want && want.s === s) want = null;
     sel = sel === s ? null : s;
@@ -294,7 +308,7 @@ function createModel(o) {
     R.forEach((r) => { r.near = 0; if (!r.t) r.s = null; });
     // 拿着的那条正对着哪一行、离多近；贴住一会儿就算碰上
     const fr = hand && hand.s;
-    if (fr && fr.slot < N && !fr.on && !R[fr.slot].t) {
+    if (fr && face(fr) && !fr.on && !R[fr.slot].t) {
       const r = R[fr.slot];
       const dy = Math.abs(fr.y - fr.slot * H);
       r.s = fr;
@@ -335,7 +349,7 @@ function createModel(o) {
     const lo = g.split && T >= s.hold ? LOOSE + s.jx : 0;
     let go = g.split && T < s.hold;
     let tx = lo;
-    let ty = s.slot * H;
+    let ty = (s.slot + g.rest) * H;
     let tr = lo ? s.rj : 0;
     let q = SPRING[mat];
     if (r && busyRow(r)) {
@@ -349,7 +363,7 @@ function createModel(o) {
       }
     } else if (held) {
       q = GRAB[mat];
-      tx = Math.max(s.slot < N ? 0 : -60, hand.gx - (hand.mv > 2 || rm ? 0 : 3));     // 一按就往茬口动一点，不等拖开
+      tx = Math.max(face(s) ? 0 : -60, hand.gx - (hand.mv > 2 || rm ? 0 : 3));     // 一按就往茬口动一点，不等拖开
       ty = hand.gy;
       tr = mat === 'cyber' ? 0 : clamp(Math.abs(s.vy) / 1300) * (s.vy > 0 ? 0.035 : -0.035);
     } else if (nud && nud.s === s) tx = nud.x;
@@ -365,7 +379,7 @@ function createModel(o) {
         s.x += s.vx * h;
         s.y += s.vy * h;
         s.r += s.vr * h;
-        if (s.x < 0 && s.slot < N) { s.x = 0; s.vx *= mat === 'survival' ? -0.15 : 0; }
+        if (s.x < 0 && face(s)) { s.x = 0; s.vx *= mat === 'survival' ? -0.15 : 0; }
       }
     }
     const u = held && !(r && r.t) ? (hand.go ? 1 : 0.6) : s === sel || (want && want.s === s) ? 0.6 : 0;     // 一按就拎起来，和点选的一样高

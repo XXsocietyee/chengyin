@@ -48,7 +48,7 @@ function chapterItems(card, nodes, vars, mine, bk, after) {
       if (!n || !n.done) break
       items.push(doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
       const from = items.length
-      if (bk) saidParas(((mine || {})[String(n.nodeId)] || {}).said, n.story, (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '', said: true }) })
+      if (bk) saidParas(((mine || {})[String(n.nodeId)] || {}).said, n.story, after && after(n.nodeId), (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '', said: true }) })
       for (let k = from; k < items.length; k += 1) items[k].say = true
       if (n.story) text(n.story)
     } else if (b.type === 'text' || b.type === 'line') text(b.content, b.who ? String(b.who) : '', b.key)
@@ -58,7 +58,7 @@ function chapterItems(card, nodes, vars, mine, bk, after) {
     else if (b.type === 'divider') items.push({ kind: 'divider' })
   }
   if (i >= blocks.length) blocks.forEach((b) => { if (b && b.type === 'cap' && b.cap === 'end') text(b.content, '', b.key) })
-  sayOnce(items, after)
+  sayOnce(items)
   return items.map((it, k) => Object.assign({ k }, it))
 }
 
@@ -141,26 +141,24 @@ const bare = (t) => String(t || '').replace(/\u2060/g, '').trim(), END = /[\s。
 /** 正文 → 每一行、每一句，去掉首尾空白和句末标点 */
 const sentences = (t) => String(t || '').split(/\n+/).reduce((a, l) => a.concat(l, l.split(/[。！？!?…]+/)), []).map(same).filter(Boolean)
 const NEXT = ['stopdone', 'game', 'kit', 'journeyCheck']
-/** 那一站的回应（say）和紧跟着的正文里某一句一样：只留正文那句。after(站) 给写在做完那一行里的结局正文 */
-function sayOnce(items, after) {
-  let body = null, id = null
+/** 那一站的回应（say）和紧跟着的正文里某一句一样：只留正文那句 */
+function sayOnce(items) {
+  let body = null
   for (let i = items.length - 1; i >= 0; i -= 1) {
     const it = items[i]
     if (NEXT.indexOf(it.kind) >= 0) { body = null; continue }
     if (!it.say) { if (it.text || it.lines) body = (body || []).concat(sentences(it.text), sentences((it.lines || []).join('\n'))); continue }
     delete it.say
-    if (it.kind !== 'text') continue
-    for (let k = i; k >= 0; k -= 1) if (items[k].kind === 'stopdone') { id = items[k].nodeId; break }
-    if ((body || []).concat(sentences((after && after(id) || []).join('\n'))).indexOf(same(it.text)) >= 0) items.splice(i, 1)
+    if (it.kind === 'text' && body && body.indexOf(same(it.text)) >= 0) items.splice(i, 1)
   }
 }
-/** 答完那一站留在故事里的话：回复 → 作者的图 → 会记住。s = { lines, images, remember }，手记里已经有的不重复 */
-function saidParas(s, story, add) {
-  if (!s) return
+/** 答完那一站留在故事里的话：剧情题的结局（end）→ 回复 → 作者的图 → 会记住。s = { lines, images, remember }，手记里已经有的不重复 */
+function saidParas(s, story, end, add) {
+  s = s || {}
   const seen = sentences(story)   // 数字里防断行的那个看不见的字不算（carol-items.js keepNumerals），不然同一句认成两句
   const put = (x) => { const l = String(x || '').trim(); if (l && seen.indexOf(same(l)) < 0) { seen.push(same(l)); add({ kind: 'text', text: l }) } }
   const list = (v) => (Array.isArray(v) ? v : [])
-  list(s.lines).forEach((t) => String(t || '').split(/\n+/).forEach(put))
+  list(end).concat(list(s.lines)).forEach((t) => String(t || '').split(/\n+/).forEach(put))
   list(s.images).forEach((url) => add({ kind: 'image', text: '', url, altText: '', said: true }))
   put(s.remember)
 }

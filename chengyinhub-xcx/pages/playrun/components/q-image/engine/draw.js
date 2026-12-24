@@ -21,8 +21,6 @@ function pen(C) {
 }
 const fadeBad = (g, i) => (g.win && i === g.pick ? g.bad[i] * (1 - smooth(0.1, 0.9, g.win)) : g.bad[i]);
 
-// 图还没到的那格，底有多亮（材质收到的灰度，从暗到亮）。星尘是底片，越黑越亮
-const PALE = { stardust: [96, 34], paper: [104, 188], survival: [70, 150], cyber: [96, 236] };
 // 选中的是不是这张。多选时 g.me 是四个真假
 const mine = (g, i) => (g.me ? !!g.me[i] : i === g.pick);
 // 合上的圈接在哪、两头往哪走。正画着的、松开口子的不算：那里没有从 1 跳回 0
@@ -66,8 +64,6 @@ function openGl(st, look, pal, up, top, dice) {
     uBg: rgb(C.bg), uInk: rgb(C.ink), uK: rgb(C.k), uAcc: rgb(pen(C)), uGold: rgb(C.gold), uLt: C.lt ? 1 : 0,
   });
   let first = true;
-  // 还没到的那几格：一格一个颜色，慢慢明暗
-  const waiting = (g) => { const [a, b] = PALE[C.mat]; const v = Math.round(mix(a, b, g.wave || 0)); g.here.forEach((on, i) => { if (!on) A[i].set({ w: 1, h: 1, data: new Uint8Array([v, v, v, 255]) }, i); }); };
 
   return {
     // 一张一张换上去，再让显卡自己量一遍明暗：量的是没裁没缩过的原图 raw，缩过的细线会变淡，量出来和原型差很多。传不上去会抛错，由外面换成平的画法
@@ -96,7 +92,6 @@ function openGl(st, look, pal, up, top, dice) {
     paint(m) {
       const { g } = m;
       if (g.dirty || first) { F.set({ w: g.fw, h: g.fh, data: g.F }, 5); g.dirty = false; first = false; }
-      if (g.here && g.inn > 0) waiting(g);
       A.forEach((t, i) => t.bind(i));
       G.bind(4);
       F.bind(5);
@@ -111,7 +106,7 @@ function openGl(st, look, pal, up, top, dice) {
       uniforms(gl, prog, {
         uR, uS, uQa, uQb, uQw, uZ: [g.zw, g.zh], uPx: [st.canvas.width, st.canvas.height, st.dpr, top], uO: [0, top - up], uE: g.edge && g.crop ? [g.edge[0], g.edge[1] + top, g.edge[2], g.edge[3]] : [0, 0, 0, 0],
         uT: m.now() % 600, uInkB: Math.max(0, g.ink), uWait: g.wait, uWin: g.win, uBad: g.badT, uOth: g.oth, uIn: g.inn,
-        uL: [L.x, L.y + top, L.fy + top, L.r], uC: [g.cam[0], g.cam[1] + top * (1 - g.cam[2]), g.cam[2], L.fx], uJ: [g.join[0], g.join[1] + top, 0], uP: [g.fin[0], g.fin[1] + top, g.touch], uMe: [0, 1, 2, 3].map((i) => (mine(g, i) ? 1 : 0)), uTube: g.tube,
+        uL: [L.x, L.y + top, L.fy + top, L.r], uC: [g.cam[0], g.cam[1] + top * (1 - g.cam[2]), g.cam[2], L.fx], uJ: [g.join[0], g.join[1] + top, 0], uP: [g.fin[0], g.fin[1] + top, g.touch], uMe: [0, 1, 2, 3].map((i) => (mine(g, i) ? 1 : 0)), uTube: g.tube, uHv: [0, 1, 2, 3].map((i) => (g.on && i < g.n ? g.on[i] : 1)), uWv: g.wave || 0,
       });
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -148,8 +143,19 @@ function openFlat(st, look, pal, up, dice) {
       const me = mine(g, i);
       const bad = Math.max(fadeBad(g, i), me ? smooth(0, 1.1, g.badT) * 0.5 : 0);
       const on = all ? 1 : Math.max(0.5 + 0.5 * seen(g, r), me ? smooth(0, 0.8, g.win) : 0);
+      const come = g.on ? g.on[i] : 1;
       tile(r, () => {
-        const base = c.globalAlpha * (me ? 1 : g.oth) * (g.here && !g.here[i] ? 0.45 + 0.4 * (g.wave || 0) : 1);
+        if (come < 1) {   // 还没到：一圈细边，里面很淡
+          const was = c.globalAlpha;
+          c.fillStyle = c.strokeStyle = C.ink;
+          c.lineWidth = 1;
+          c.globalAlpha = was * (1 - come) * (0.025 + 0.04 * (g.wave || 0));
+          c.fillRect(-r.w, -r.h, r.w * 2, r.h * 2);
+          c.globalAlpha = was * (1 - come) * 0.42;
+          c.strokeRect(-r.w + 0.5, -r.h + 0.5, r.w * 2 - 1, r.h * 2 - 1);
+          c.globalAlpha = was;
+        }
+        const base = c.globalAlpha * (me ? 1 : g.oth) * come;
         c.globalAlpha = base;
         c.fillStyle = C.lt ? mixed(C.bg, C.ink, 0.12) : mixed(C.bg, C.ink, 0.16);
         c.fillRect(-r.w - 3, -r.h - 3, r.w * 2 + 6, r.h * 2 + 6);

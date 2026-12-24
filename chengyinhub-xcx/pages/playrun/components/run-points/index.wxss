@@ -61,6 +61,7 @@
 .rp--away .rp__btn.is-sent { animation: none; }
 .rp--reduced .rp__btn.is-hot { transform: none; box-shadow: 0 0 0 4px var(--pr-acc); }
 .rp--reduced .rp__col { transition: none; } .rp--reduced .rp__reel { transition: none; }
+.rp--reduced .rp__bar.is-sway { animation: none; }
 .rp--reduced .rp__bar.is-gone, .rp--reduced .rp__h, .rp--reduced .rp__hk, .rp--reduced .rp__ar { transition: none; }
 @keyframes rp-sent { 0% { opacity: 1; } 50% { opacity: .5; } 100% { opacity: 1; } }
 @keyframes rp-sway { 0% { transform: translateX(0px); } 6.25% { transform: translateX(0.45px); } 12.5% { transform: translateX(1.62px); } 18.75% { transform: translateX(3.08px); } 25% { transform: translateX(4.24px); } 31.25% { transform: translateX(4.61px); } 37.5% { transform: translateX(3.92px); } 43.75% { transform: translateX(2.25px); } 50% { transform: translateX(0px); } 56.25% { transform: translateX(-2.25px); } 62.5% { transform: translateX(-3.92px); } 68.75% { transform: translateX(-4.61px); } 75% { transform: translateX(-4.24px); } 81.25% { transform: translateX(-3.08px); } 87.5% { transform: translateX(-1.62px); } 93.75% { transform: translateX(-0.45px); } 100% { transform: translateX(0px); } }

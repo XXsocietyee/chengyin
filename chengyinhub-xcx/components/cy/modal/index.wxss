@@ -1,4 +1,5 @@
 @import "../../../style/reduced-motion.wxss";
+@import "../../../style/fade-in.wxss";
 /* cy-modal · 居中 Alert 确认弹窗(文档1 §6)
  * 卡 640rpx / 共用圆角与紧凑内距;标题与关闭同排;正文 28/1.6;
  * 按钮左右:取消 secondary 左 · 主/危险 右,至少 88rpx，长文案自然增高。色随主题。 */
@@ -17,7 +18,7 @@
   position: absolute;
   top:0; right:0; bottom:0; left:0;
   background: var(--cy-color-overlay);
-  animation: mo-fade-in var(--cy-motion-scrim-in) var(--cy-ease-out); /* 遮罩淡入 200ms(2026-12-05 弹簧原型 §5) */
+  animation: cy-fade-in var(--cy-motion-scrim-in) var(--cy-ease-out); /* 遮罩淡入 200ms(2026-12-05 弹簧原型 §5) */
 }
 .mo__card {
   position: relative;
@@ -129,14 +130,10 @@
 .mo--closing .mo__mask { animation: mo-fade-out var(--cy-motion-crossfade) var(--cy-ease-out) forwards; }
 /* 减少动态效果:卡片与遮罩只做 150ms 淡入,不缩放;退场由 exitMotion 立即卸载 */
 .mo--reduced-motion .mo__card,
-.mo--reduced-motion .mo__mask { animation-name: mo-fade-in; animation-duration: var(--cy-motion-crossfade); animation-timing-function: linear; }
+.mo--reduced-motion .mo__mask { animation-name: cy-fade-in; animation-duration: var(--cy-motion-crossfade); animation-timing-function: linear; }
 @keyframes mo-pop-out {
   from { transform: scale(1); opacity: 1; }
   to   { transform: scale(.96); opacity: 0; }
-}
-@keyframes mo-fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
 }
 @keyframes mo-fade-out {
   from { opacity: 1; }

@@ -26,6 +26,7 @@
 .rb__arcs.is-go { animation: rb-arc 1.27s linear; }
 @keyframes rb-ph { 0%, 100% { transform: rotate(0); } 14%, 48%, 82% { transform: rotate(-17deg); } 31%, 65% { transform: rotate(17deg); } }
 @keyframes rb-arc { 0%, 100% { opacity: 0; } 14%, 82% { opacity: .8; } }
+.rb--away .rb__ph.is-go, .rb--away .rb__arcs.is-go { animation: none; }   /* 页面藏起来就停，回来再接着 */
 .rb--reduced .rb__ph { animation: none; transform: rotate(14deg); }
 .rb--reduced .rb__arcs { animation: none; opacity: .8; }
 .rb__ph1, .rb__ph2 { position: absolute; }

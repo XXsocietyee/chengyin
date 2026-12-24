@@ -65,7 +65,7 @@ function note(text, f, qh, kind, real, n, box) {
   // 连线：话的下沿再空 20，原型就是这样把整张往下让的；n 是右边几条
   // 网页的连线不铺底：几行就让几行，让完底下不够再把整张缩一点，最小 0.7（kinds/match/kind.js place）
   let gap = 0; if (kind === 'match' && n && f.w >= 390 && rows < 7) {
-    const all = area(f, qh, kind).bottom - see, one = Math.floor(Math.min(126, all / n)), y = see + Math.max(0, (all - n * one) * 0.36); gap = Math.max(0, Math.round(y0 + 30 + rows * LINE - y));
+    const all = area(f, qh, kind).bottom - see, one = box ? box.one : Math.floor(Math.min(126, all / n)), y = box ? box.y : see + Math.max(0, (all - n * one) * 0.36); gap = Math.max(0, Math.round(y0 + 30 + rows * LINE - y));
     const room = f.h - 18 - y - gap; if (rows > 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: rows * LINE, push: gap, zoom: n * one > room ? Math.round(Math.max(0.7, room / (n * one)) * 1000) / 1000 : 1, from: Math.round(y) };
   }
   // 选字：匾真正的上下沿 box 由题组件量好给来。话压不到匾就什么都不动；压到了把匾往下缩（最小 0.7），字块一个都不挪

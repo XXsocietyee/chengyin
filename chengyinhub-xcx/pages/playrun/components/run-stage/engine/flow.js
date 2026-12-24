@@ -267,6 +267,9 @@ const DONE = {
 };
 const shut = (s) => { if (s.shown) Object.assign(s, { book: false, shown: false }); go(s, 'read', { step: 'over' }); };   // 合上回故事。演完过一遍的，再开就是看过的
 
+// 走到一半翻开的护照合上：故事停在原来那一行，先前搁着的事照样搁着
+const shutBook = (s) => { go(s, 'story', { parked: s.held || null }); s.held = null; };
+
 const ACT = {
   start: (s) => send(s, 'start', { pet: s.pet }),
   points: (s, p) => send(s, 'points', { hp: p.hp, sta: p.sta, luck: p.luck }),
@@ -282,7 +285,7 @@ const ACT = {
   // 问了一句：这一句带不带东西由服务器说
   'pet.ask': (s, p) => send(s, 'ask', { stop: p.stop, i: p.i }),
   refresh: (s) => { s.dirty = true; },
-  close: (s) => { if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
+  close: (s) => { if (s.scene === 'book') shutBook(s); else if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'passport'); } }, // 收下以后去哪由故事页定，见 play-order.js
   back: (s) => PAGE.back(s),
@@ -320,8 +323,14 @@ const PAGE = {
   memento: (s) => ACT.memento(s),
   map(s) { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'map', { last: s.scene === 'ending' }); },
   passport(s) { if (s.run.phase === 'DONE' && ['ending', 'read', 'map'].includes(s.scene)) go(s, 'passport', { step: s.scene === 'map' && !s.broken['run-map'] ? 'in' : '' }); },
+  // 顶上那颗进度点了
+  book(s) {
+    if (s.scene === 'read' && s.step === 'over') ACT.memento(s);
+    else if (s.scene === 'story' && !s.feels.some((f) => f.on) && !s.due && !s.rest && !s.broken['run-passport']) { const held = s.parked; go(s, 'book', { feels: [] }); s.held = held; }
+  },
   // 左上角、左边缘侧滑、安卓返回键都走这里
   back(s) {
+    if (s.scene === 'book') { shutBook(s); return; }
     if (['map', 'passport'].includes(s.scene) || (s.scene === 'ending' && s.step === 'last')) shut(s);
     else if (s.scene === 'quiz' && s.step === 'ball') { // 球盖在题上：题和球一起放下，回故事停着
       s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } });
@@ -437,6 +446,7 @@ function settle(s) {
     s.tell.push({ type: 'question-fallback', payload: { stop: s.quiz.stop } });
     endQuiz(s);
   }
+  if (s.scene === 'book' && b['run-passport']) shutBook(s);
   if ((s.scene === 'pet' && b['run-pet-mode']) || (s.scene === 'points' && b['run-points'] && run.stat)) home(s);
   if (onBall(s) && b['run-ball'] && !run.zero.length) ballOver(s);
   if (s.scene === 'map' && s.step !== 'over' && b['run-map']) mapped(s);
