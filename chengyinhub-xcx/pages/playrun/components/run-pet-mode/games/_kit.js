@@ -1,5 +1,5 @@
 /* 小游戏的公用底子：时钟、随机数、定时、宠物动作、示范、结束。全是纯函数，状态是能存成 JSON 的普通对象。
-   写法见 index.js 开头。 */
+   写法见 README.md。 */
 const C = require('../cam.js'), T = require('../things.js');
 const TICK = 16, IDLE = 5000;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
