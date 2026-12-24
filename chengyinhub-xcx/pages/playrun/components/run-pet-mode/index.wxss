@@ -16,7 +16,7 @@
 /* 跟东西聊 */
 .rm__log{position:absolute;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:3;width:auto;-webkit-mask-image:linear-gradient(transparent,#000 22px);mask-image:linear-gradient(transparent,#000 22px)}.rm__logs{padding:18px 0 4px}
 .rm__msg{width:fit-content;max-width:270px;margin-bottom:8px;padding:9px 14px;box-sizing:border-box;border-radius:18px;background:var(--say);color:var(--on-say);font-size:var(--t16);line-height:1.5}.rm__msg.is-me{margin-left:auto;background:var(--pr-ink);color:var(--pr-bg)}
-.rm__opts{height:60px;margin-bottom:2px;pointer-events:auto}.rm__optr{display:flex;flex-direction:row;padding:6px 0 10px}
+.rm__opts{width:auto;height:60px;margin:0 -16px 2px;pointer-events:auto}.rm__optr{display:flex;flex-direction:row;padding:6px 8px 10px 16px}
 .rm__opt{flex:none;height:44px;line-height:44px;margin-right:8px;padding:0 15px;border-radius:22px;background:var(--pr-popc);color:var(--pr-ink);font-size:var(--t15);font-weight:600;white-space:nowrap}.rm__opt.is-fin{background:var(--pr-acc);color:var(--on-fin)}
 .rm__btn.is-hint,.rm__opt.is-hint{animation:rmPulse 1.2s ease-in-out infinite}.rm__btn.is-wait{opacity:.55}
 @keyframes rmPulse{50%{transform:scale(1.03);box-shadow:0 0 0 5px rgba(255,138,43,.6)}} /* ds-ok 提示的橙圈，--hot 调淡 */
