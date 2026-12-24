@@ -11,6 +11,7 @@
    front → {draw(t, 现在), grade(第几档), off(drop)}；back → {draw(t, 现在), wait(过了几毫秒), grade, off()}。计时、换页、降档归 run.js。
    雨跟着 t 走，不跟真的钟：盖布、前半最后一格、后半第一格才是同一场雨。t 停着的时候（等底下那一屏）雨照下。 */
 const { clamp, mix, sm, slicer } = require('./cyber-math.js')
+const Cells = require('./pet-cells.js')
 const { open, town, TT, LV, QUAL } = require('./cyber-gl.js')
 const HAND = 2370, BASE = 4160, HOLD = Math.round(.704 * BASE), LAND = .86 * BASE, MS = TT.melt[1], SLICE = 8;
 const FT = 64 / 330 /* 阿蓬的方格 560，脚底离格子底 64 */, U = 1 / 6, EYE = 1.6, DW = 36, NEAR = 2.2, DP = 30 /* 门多厚，页面像素 */;
@@ -114,7 +115,8 @@ async function front(o) {
     z = K.use('flo'); gl.uniform3f(z.uLt, LV[0], LV[1], LV[2]); gl.uniform2f(z.uHf, W / 2, HH / 2); gl.uniform4f(z.uD, g * s, top * s, bot * s, I * (1 - .55 * sm(600, 1500, t))); gl.uniform1f(z.uZ, 1.1 * (1 - sm(400, 900, t))); K.run('flo'); gl.enable(gl.DEPTH_TEST);
   };
   draw(1200); await tick(); draw(HAND); await tick(); K.clear();
-  const me = {draw, grade: grader(X), get q() { return X.q; }, get stat() { return K.stat; }, slice: tick.stat(), gl, cv: K.cv, off(all) { K.off(); if (live === me) live = null; if (all) drop(); }}; return live = me;
+  if (o.buddy && Cells.fits(gl, o.buddy)) await Cells.cut(o.buddy, o.make, o.rest); /* 前半不画阿蓬，只替游戏页先裁好 */
+  const me = {draw, grade: grader(X), get q() { return X.q; }, get stat() { return K.stat; }, slice: tick.stat(), gl, cv: K.cv, off(all) { K.off(); Cells.later(); if (live === me) live = null; if (all) drop(); }}; return live = me;
 }
 
 /* ---------- 交接那一格：满屏的巷子，换页时当盖布。票夹停着时先画好 ---------- */
@@ -134,6 +136,8 @@ async function back(o) {
   let dice = null, near = null, far_ = null; if (o.die && o.die.img) { const c = o.make(1024, 512); c.getContext('2d').drawImage(o.die.img, 0, 0, 1024, 512); await tick(); dice = K.tex(1024, 512, px4(c), false, 1); near = o.die.near; far_ = o.die.far; await tick(); }
   /* 阿蓬：一格一格换。画下一格和传上去分在两帧里 */
   const peng = o.buddy && o.buddy.img, pc = peng && o.make(560, 560), cw = peng ? peng.width / 8 : 0, ch = cw * 508 / 480; let pk = -1, nx = -1, nd = null; const pet = peng && K.tex(560, 560, null);
+  /* 发呆那 32 格：整张图一次传上去，换格在显卡里抄，不用画到二维画布上再读回来。照着掷骰屏那只画的时候还走下面的老路 */
+  const flip = peng && await K.cells(o.buddy, 560);
   const cell = k => { const x = pc.getContext('2d'); if (o.buddy.cell) { o.buddy.cell(x, 560, k, null); return px4(pc); } x.clearRect(0, 0, 560, 560); x.drawImage(peng, k % 8 * cw, (k >> 3) * ch, cw, ch, 40, 26, 480, 508); return px4(pc); };
   const hz = 200 + (HH - 350) * .1, dF = 9.6 * F0 / (200 + (HH - 350) * .4 - hz), dD = 9.6 * F0 / (200 + (HH - 350) * .93 - hz), PU = 186 * clamp(HH / 844, .62, 1.05) * dF / F0, px = -W * dF / F0 * .1, rd = dF - 5, rx = W * rd / F0 * .25, ds = 1 - 3.65 * (.0708 - 1 / dD) /* 图是在 14 米那么近取的；矮屏上它站得远，看着扁一点 */, dz = -.7043 + 2.25 * (1 - ds), nw = {default: [1, 1], yellow: [.7, .6], red: [.7, .7], blue: [.4, .8], white: [.18, .2]}[o.pal] || [1, 1];
   let bn = [.0332, dz, 3.953, 4.3705 * ds], bf = [.0518, -.3565, 5.4132, 4.9331]; if (dice && o.die.cut) { bn = o.die.whole(0); bf = o.die.whole(1); near = o.die.cut(0, ...bn); far_ = o.die.cut(1, ...bf); }   // 横、底、宽、高。现烤的那张整块都用上，地上那圈光才不会被裁出直边
@@ -150,7 +154,7 @@ async function back(o) {
     /* 阿蓬和两颗骰子 */
     if (on > 0) {
       const ph0 = (t - LAND) * .012 + X.idle * (t < TH ? 1 : 1 - sm(TH, LAND - 60, t)) /* 掷骰那一屏的它从第 0 帧开始动，这边提前对好拍 */, k0 = (Math.floor(ph0) % 62 + 62) % 62, fold = q => q >= 32 ? 62 - q : q, k1 = fold(k0);
-      const lv = peng && o.buddy.live && o.buddy.live(); if (lv) { const q = lv.name + lv.f; if (pk !== q) { K.put(pet, 560, 560, cell(k1)); pk = q; nx = -1; } } else if (peng) { if (pk !== k1) { K.put(pet, 560, 560, nx === k1 ? nd : cell(k1)); pk = k1; nx = -1; } else if (nx < 0) { nx = fold((k0 + 1) % 62); nd = cell(nx); } }
+      const lv = peng && o.buddy.live && o.buddy.live(); if (lv) { const q = lv.name + lv.f; if (pk !== q) { K.put(pet, 560, 560, cell(k1)); pk = q; nx = -1; } } else if (flip) { if (pk !== k1) { flip(pet, k1); pk = k1; } } else if (peng) { if (pk !== k1) { K.put(pet, 560, 560, nx === k1 ? nd : cell(k1)); pk = k1; nx = -1; } else if (nx < 0) { nx = fold((k0 + 1) % 62); nd = cell(nx); } }
       const flat = (t_, r_, d_, z_, w2, hh, uv, m) => { z = K.set('pic'); gl.uniform4f(z.uO, r_ * U, d_ * U, z_ * U, m === 2 ? -1 : 1); gl.uniform2f(z.uR, w2 * U, hh * U); gl.uniform4f(z.uC, uv[0], uv[1], uv[2], uv[3]); gl.uniform4f(z.uM, m, .34 * nw[1], 1 - end, n / 1000 % 900); gl.uniform1f(z.uOn, on); gl.bindTexture(gl.TEXTURE_2D, t_); K.run('pic'); }, PH = 560 / 330 * PU, PW = PH, dn = -FT * PU; gl.disable(gl.DEPTH_TEST);
       if (peng) flat(pet, px, dF, dn, PW, PH, [0, 0, 1, 1], 2);
       if (peng) { flat(pet, px, dF, dn, PW, PH, [0, 0, 1, 1], 0); const c = [.498, .902, 1]; z = K.set('dye'); gl.uniform4f(z.uO, px * U, dF * U, dn * U, 1); gl.uniform2f(z.uR, PW * U, PH * U); gl.uniform3f(z.p1, 0, dD, 1.629); gl.uniform3f(z.p2, rx, rd, 2.183); gl.uniform3f(z.c1, ...c); gl.uniform3f(z.c2, ...c); gl.uniform3f(z.uKk, .15, 1.59, .26); gl.uniform1f(z.uOn, on); gl.bindTexture(gl.TEXTURE_2D, pet); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); K.run('dye'); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }

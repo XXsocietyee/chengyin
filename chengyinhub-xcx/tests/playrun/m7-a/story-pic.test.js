@@ -40,7 +40,7 @@ function skyline(props) {
   const top = W.shared(0)
   const c = RT.make(def, { renderer: 'skyline', host: {
     createSelectorQuery: q(() => ({ top: Y0 - top.value, height: FH })),
-    createIntersectionObserver: () => ({ relativeToViewport() { return this }, observe: (s, cb) => { S.io = cb }, disconnect() {} }),
+    createIntersectionObserver: () => { let up = null; return { relativeToViewport(m) { up = m.bottom < 0 ? m : null; return this }, observe: (s, cb) => { if (up) { S.up = cb; S.line = up.bottom } else S.io = cb }, disconnect() { if (up) S.up = null } } },
     applyAnimatedStyle: (sel, up, o, cb) => { const id = ++S.seq; S.live[id] = W.run(up, (s) => { S.writes[sel] = (S.writes[sel] || 0) + 1; S.last[sel] = s.transform }); if (cb) cb({ styleId: id }) },
     clearAnimatedStyle: (sel, ids) => ids.forEach((i) => { S.live[i](); delete S.live[i] }),
   } })
@@ -165,6 +165,11 @@ test('图走得慢:时间线只挂一次,两头位移对得上;半路开减弱�
   assert.ok(kf[0].translateY > 0 && Math.abs(kf[0].translateY + kf[1].translateY) < 1e-9 && kf[0].translateY <= 0.16 * FH, '不露边')
   const t = M.timeline(200, FH, H); assert.equal(t.start, 0); assert.ok(Math.abs(t.from - M.drift(200, FH, H)) < 1e-9)
   c.set({ reduced: true }); assert.equal(S.cleared, sel)
+})
+test('Skyline 滚动位置没跟上：图真到了 48% 那条线，剩下的顺着揭完，不停在一半', async () => {
+  const { c, S } = skyline(); global.wx.worklet.timing = (v) => v; S.link(); S.near(true); S.scroll(at(0.66)); assert.equal(c.data.open, false)
+  assert.equal(S.line, -(H - 0.48 * H)); S.up({ intersectionRatio: 0 }); await new Promise((r) => setTimeout(r, 360)); assert.equal(c.data.open, false, '没到那条线不动')
+  S.up({ intersectionRatio: 0.1 }); await new Promise((r) => setTimeout(r, 380)); assert.equal(c.data.open, true); assert.equal(S.up, null, '观察器断开')
 })
 test('Skyline 没接线:直接露出来', () => { const { c, S } = skyline(); S.near(true); assert.equal(c.data.open, true) })
 test('settle:滑到底了直接揭完', () => { const { c, S } = web(); S.near(true); c.onLoad(); S.scroll(at(0.7)); c.settle(); assert.equal(c.data.open, true); assert.equal(acts(c, 'pic-seen'), 1) })

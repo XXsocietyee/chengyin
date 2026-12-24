@@ -173,7 +173,7 @@ function create(page) {
     doing = key()
     const mine = turn, s = item().wEnter
     pack('play').then((ok) => { if (ok && !begin()) soon() })   // 故事页的分包先取：它没到，哪一版都走不了
-    early({ style: s, who: current(), kit: R.kit(s) })
+    early({ style: s, who: current(), kit: R.kit(s), pal: palOf(item().wLook) })
     timer = setTimeout(() => {
       if (mine !== turn) return
       if (!calm()) { doing = ''; arm(); return }
@@ -195,7 +195,7 @@ function create(page) {
       onEnd: (how) => {
         game = null
         if (how !== 'turn') { stay(); return }
-        const t = item(), note = { look: t.wEnter, pal: shown.pal, pet: shown.pet, at: shown.at, page: shown.page, pic: shown.file, tint: shown.tint }
+        const t = item(), note = { look: t.wEnter, pal: shown.pal, pet: shown.pet, at: shown.at, page: shown.page, pic: shown.file, tint: shown.tint, keep: half.keep ? half.keep() : null }
         leave(o.url, note, stay)
       },
     }, o))

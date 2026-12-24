@@ -45,14 +45,12 @@ test('u：和原型同输入同输出', () => {
   same('noise', [hash(q.fb), hash(q.wn), u.fb(700.5, -3), u.wn(-9.2, 1033)]);
 });
 
-// 纸本蓝这一套故意和故事页一样，不跟原型，原因写在 skins/table.js
-const OWN = { 'paper/blue': { bg: '#b08c62', acc: '#521811' } };
 test('colors：四套主题 × 五种配色，和原型跑出来的一样', () => {
   assert.equal(Object.keys(proto).length, 20);
   Object.keys(proto).forEach((k) => {
     const [look, pal] = k.split('/');
     const c = colors.colors(look, pal);
-    ['bg', 'ink', 'k', 'acc', 'gold', 'lt', 'face', 'veil', 'mat', 'pal'].forEach((f) => assert.equal(plain(c[f]), (OWN[k] || {})[f] || plain(proto[k][f]), `${k} ${f}`));
+    ['bg', 'ink', 'k', 'acc', 'gold', 'lt', 'face', 'veil', 'mat', 'pal'].forEach((f) => assert.equal(plain(c[f]), plain(proto[k][f]), `${k} ${f}`));
     assert.match(c.neon, /^#[0-9a-f]{6}$/);
   });
   assert.equal(colors.colors('没有', '没有').mat, 'stardust');
@@ -133,14 +131,16 @@ test('touch：微信、手指、鼠标、缩放过的画布', () => {
   assert.deepEqual(touch.point({ clientX: 205, clientY: 250 }, { ...r, w: 780, h: 600 }), [390, 300]);
 });
 
-test('stage：单边不超过 1365，放掉以后画布缩成 1×1', () => {
+test('stage：3 倍屏画 3 倍、单边不超过 4096，放掉以后画布缩成 1×1', () => {
+  const was = global.wx, scale = require('../../../utils/canvas-scale.js'); scale.forget(); global.wx = { getWindowInfo: () => ({ pixelRatio: 3 }) };
   const calls = [];
   const cv = { width: 0, height: 0, getContext: (t) => (t === 'webgl' ? null : { setTransform: (...a) => calls.push(a) }) };
   const s = stage.stage(cv, { w: 390, h: 844, dpr: 3 });
-  assert.ok(cv.width <= 1365 && cv.height <= 1365 && cv.height > 1360);
+  assert.deepEqual([cv.width, cv.height], [1170, 2532]);
   assert.equal(calls[0][0], s.dpr);
   s.resize(100, 100);
   assert.equal(s.dpr, 3);
+  global.wx = was; scale.forget();
   s.free();
   s.free();
   assert.deepEqual([cv.width, cv.height, s.ctx], [1, 1, null]);

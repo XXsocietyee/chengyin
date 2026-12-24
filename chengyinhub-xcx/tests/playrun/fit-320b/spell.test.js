@@ -137,7 +137,7 @@ t('10 宠物：站着的话，脚不碰字块、气泡不压匾；站不下就�
       assert.strictEqual(cue.bad(pet, { area: a, box: { H: a.h, n }, nth: 1, hp: 5 }).line, '', tag);
     } else {
       stand += 1;
-      const top = Math.min(...pet.bad.concat('只剩一颗心了，慢慢来。').map((line) => { const b = web(line, pet.bub, { x: right - 75 * s.by, y: foot, s: s.by, W: w, H: a.h }); return a.h - b.bottom - b.h; })); // 真宠物的气泡算法
+      const top = Math.min(...pet.bad.concat('HP 只剩 1 了，慢慢来。').map((line) => { const b = web(line, pet.bub, { x: right - 75 * s.by, y: foot, s: s.by, W: w, H: a.h }); return a.h - b.bottom - b.h; })); // 真宠物的气泡算法
       assert(foot <= g.L.y - 2 && top >= low, `${tag} 脚 ${foot} 字块 ${g.L.y} 气泡顶 ${top} 匾到 ${low}`);
     }
   })));

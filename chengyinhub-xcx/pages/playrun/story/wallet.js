@@ -26,13 +26,19 @@ function words(item, walked) {
   return { title: t.name || '—', sub: head + part + party, tag: going ? `进行中 · 已走 ${going} 站` : tag, go: won ? '查看记录' : going ? '继续游戏' : '开始游戏', image: t.imgUrl || '' };
 }
 
+// 交给票夹的那一行：只挑它排版要的，手机号、入场码、介绍都不带
+const some = (o, keys) => (o ? keys.reduce((a, k) => { if (o[k] !== undefined) a[k] = o[k]; return a; }, {}) : o);
+const ROW = ['id', 'ownerType', 'ownerId', 'registrationStatus', 'paymentStatus', 'usableState', 'usableFrom', 'usableUntil', 'expiresAt', 'clearState', 'topicCompleted', 'manualRefundCaseStatus', 'serverNow'];
+const pick = (r) => ({ ...some(r, ROW), party: some(r.party, ['adultCount', 'childCount']), refundApplication: some(r.refundApplication, ['status', 'payoutStatus', 'refundAmount']), exploreProgress: some(r.exploreProgress, ['redeemed', 'required']),
+  cmsTopic: some(r.cmsTopic, ['id', 'name', 'imgUrl', 'subtitle', 'productType', 'endDate', 'diceOn', 'lookJson']), cmsActivity: some(r.cmsActivity, ['id', 'name', 'imgUrl', 'startDate', 'endDate', 'endTime', 'addressName', 'address', 'topicId', 'templateId']) });
+
 /* page 故事页；send(url, method, data) → 回应体；put(票) 写给护照。
    还没读到、读不到，先用手上有的那几样，走同一个 words；读到了换成服务器那一行 */
 function createWallet({ page, send, put }) {
   const d = page.data, reg = String(d.regId || ''), topic = { id: d.topicId, name: d.topicName || '', imgUrl: d.topicCover || '', productType: d.productType };
-  let sure = false, busy = false, seq = 0;
+  let sure = false, busy = false, seq = 0, last = null, seat = null;
   const walked = () => { try { return Number((wx.getStorageSync('cy_run_progress') || {})[reg]) || 0; } catch (e) { return 0; } };
-  const show = (item) => put(words(item, walked()));
+  const show = (item) => { last = item; put(words(item, walked())); };
   async function read() {
     if (sure || busy) return;
     busy = true; seq += 1; const mine = seq;
@@ -41,22 +47,31 @@ function createWallet({ page, send, put }) {
       if (mine !== seq || !r || Number(r.code) !== 200 || !r.data) return;
       if (reg) { if (String(r.data.id) === reg) { sure = r.data.topicCompleted === true; show(r.data); } return; }
       const s = (Array.isArray(r.data) ? r.data : []).find((q) => q && Number(q.ownerType) !== 2 && String(q.ownerId) === String(topic.id));
-      if (s) { sure = true; show({ ownerType: 1, seat: true, usableUntil: s.usableUntil || '', cmsTopic: { name: s.topicName, imgUrl: s.topicCover } }); }
+      if (s) { sure = true; seat = some(s, ['invitationId', 'ownerId', 'ownerType', 'topicId', 'topicName', 'topicCover', 'usableUntil']); show({ ownerType: 1, seat: true, usableUntil: s.usableUntil || '', cmsTopic: { name: s.topicName, imgUrl: s.topicCover } }); }
     } catch (e) { /* 断网：就用手上有的 */ } finally { busy = false; }
   }
   return {
     // 掷完了：先摆手上有的，再去问。演护照以前没问到「已通关」就再问一次
     ready() { if (!seq) show({ ownerType: 1, cmsTopic: topic, topicCompleted: true }); read(); },
+    // 护照上现在这张票，交给票夹先摆着：{ key 票夹那三条里的哪一条, row, owner, at }
+    hand(owner) {
+      if (!last || !owner) return null;
+      const at = Date.now(), o = { ownerType: 1, ownerId: topic.id };
+      if (!reg) return { key: '_seat', row: seat || { ...o, invitationId: '0', topicName: topic.name, topicCover: topic.imgUrl }, owner: String(owner), at };
+      return { key: Number(last.ownerType) === 2 ? '_activity' : '_topic', row: pick({ id: reg, ...o, registrationStatus: 2, paymentStatus: 2, ...last }), owner: String(owner), at };
+    },
     free() { seq = -1; sure = true; },
   };
 }
 
 // 票夹就在下面：退回去，它自己停在原来那张上。不在就开一张，带着报名号，落在这条路线的票上
-function back({ topicId, regId }) {
+// hand 是交过去的那张票：放在内存里，票夹拿走就没了；在下面的那一页先让它摆好再退
+function back({ topicId, regId }, hand) {
+  const g = (typeof getApp === 'function' && getApp() || {}).globalData || {}; g.walletHand = hand || null;
   const pages = getCurrentPages(), i = pages.map((p) => p.route).lastIndexOf(HOME);
   return new Promise((ok, no) => {
-    const o = { success: ok, fail: no };
-    if (i >= 0 && i < pages.length - 1) { wx.navigateBack({ delta: pages.length - 1 - i, ...o }); return; }
+    const o = { success: ok, fail: (e) => { g.walletHand = null; no(e); } };
+    if (i >= 0 && i < pages.length - 1) { if (hand && pages[i].takeHand) pages[i].takeHand(); wx.navigateBack({ delta: pages.length - 1 - i, ...o }); return; }
     const q = [topicId && `topicId=${topicId}`, regId && `regId=${regId}`].filter(Boolean).join('&'), url = `/${HOME}${q ? `?${q}` : ''}`;
     if ((pages[pages.length - 1] || {}).route === 'pages/play/index') wx.redirectTo({ url, ...o }); else wx.reLaunch({ url, ...o });
   });
