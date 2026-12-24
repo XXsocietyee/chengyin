@@ -31,7 +31,7 @@ function put(n, area, co, gap, size) {
   return { co, size, gap, rows, x, y, w, h, at: (i) => ({ x: x + (i % co) * (size + gap), y: y + Math.floor(i / co) * (size + row) }) };
 }
 
-// 匾：六个字以内和原型一样排；更长的挑让字最大的那种分行。D 是图像倍数。side：字左右各让开多少，板子、纸、墙照旧围着字画；窄了，五个字起就挑分行
+// 匾：六个字以内和原型一样排；更长的挑让字最大的那种分行。D 是图像倍数。side：字左右各让开多少，板子、纸、墙照旧围着字画；窄了，五个字也分两行
 function board(text, area, y1, mat, D, side) {
   const n = text.length;
   const W = Math.min(682, Math.floor(area.w)), H = Math.max(40, Math.min(682, Math.floor(y1 - area.top)));
@@ -45,8 +45,8 @@ function board(text, area, y1, mat, D, side) {
     if (tall === 1) cw = Math.min(cw, ch);
     return { co, ro, cw, ch, z: Math.min(cw * tall, ch) };
   };
-  let best = fit(n <= 5 ? 1 : 2);
-  if (n > (side ? 4 : 6)) for (let ro = 1; ro <= 6; ro++) { const f = fit(ro); if (f.z > best.z) best = f; }
+  let best = fit(n <= (side ? 4 : 5) ? 1 : 2);
+  if (n > 6) for (let ro = 1; ro <= 6; ro++) { const f = fit(ro); if (f.z > best.z) best = f; }
   const cw = best.cw * D, ch = best.ch * D, RW = W * D, RH = H * D;
   const pw = best.co * cw + 36 * D, ph = best.ro * ch + 26 * D;
   const px = (RW - pw) >> 1, py = (RH - ph) >> 1, pos = Math.max(0, py);

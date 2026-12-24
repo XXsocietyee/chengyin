@@ -71,7 +71,7 @@ for (const look of LOOKS) for (const n of [2, 3]) test(`${look} ${n} 个空：�
   A.equal(JSON.stringify([t.play.snapshot(), t.all('answer').length, t.all('busy').length]), snap, '不计进度、不交');
   A.equal(t.all('feel').length, feel, '不震');
   A.ok(Math.abs(rubbed(t) - R) < 0.05, `擦过的痕迹一点没多：${R} → ${rubbed(t)}`);
-  A.ok(t.m.co.every((c) => c.t0 < 0 || !t.play.model.vs.some((v) => c.px.some((p) => { const x = (p % (t.B.RW >> 1)) * 2; return x >= v.x && x < v.x + t.B.cw; }))), '灯管没真的点着');
+  A.ok(t.m.co.every((c) => c.t0 < 0 || !t.play.model.vs.some((v) => c.px.some((p) => { const x = (p % (t.B.RW >> 1)) * 2, y = ((p / (t.B.RW >> 1)) | 0) * 2; return x >= v.x && x < v.x + t.B.cw && y >= v.y && y < v.y + t.B.ch; }))), '灯管没真的点着');
   A.ok(!t.ui.ghost && !/opacity:0\.\d/.test(t.ui.pad || ''), '不画手指');
 });
 

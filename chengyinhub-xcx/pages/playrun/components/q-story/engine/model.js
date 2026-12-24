@@ -16,11 +16,11 @@ const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boo
 /** 题面和正文的版心：左右各空多少。没开掷骰的照旧 */
 const pad = (w, dice) => { const r = w < 350 ? 24 : 28; return { l: dice === false ? r : 44, r }; };
 /** 要写的几句、写好的那句从哪起：开了掷骰的比题面再往里缩一截，起笔离开屏边（q-kit/lead.js） */
-const start = (w, dice) => Math.max(pad(w, dice).l, lead(w, dice));
+const penX = (w, dice) => Math.max(pad(w, dice).l, lead(w, dice));
 
 function Model(o) {
   const LX = pad(o.W, o.dice).l;
-  const OX = start(o.W, o.dice);
+  const OX = penX(o.W, o.dice);
   const TW = o.W - LX - pad(o.W, o.dice).r;
   const OW = o.W - OX - pad(o.W, o.dice).r;
   const TOP = o.top;
@@ -468,4 +468,4 @@ function Model(o) {
   };
 }
 
-module.exports = { Model, pad, start, lines };
+module.exports = { Model, pad, penX, lines };
