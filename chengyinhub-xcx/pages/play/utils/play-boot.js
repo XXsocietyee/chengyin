@@ -73,8 +73,37 @@ function left(page) {
   setTimeout(() => { if (g && g.playPage === page) g.playPage = null; }, 3000);
 }
 
+/* 只给真机分步对照。globalData.diceOff = 'loc' 定位确认 | 'fade' 正文褪字 | 'card' 罗盘卡退场 | 'canvas' 开题画布；空着就是原样。offHit 记真的拦下几次 */
+function steps(page) {
+  const g = (getApp() || {}).globalData; if (!g) return;
+  const off = (k) => g.diceOff === k, hit = (k) => { const h = g.offHit = g.offHit || {}; h[k] = (h[k] || 0) + 1; };
+  const over = (name, f) => { const was = page[name]; if (typeof was !== 'function' || was._step) return; page[name] = function () { return f(was.bind(page), arguments); }; page[name]._step = true; };
+  const quiz = () => page._going || page._quizNow || (page.data.advancedPlay || {}).show;
+  const wrap = () => {
+    if (page._playLeft || page._playDisposed) { clearInterval(t); return; }
+    over('_startAsk', (was, a) => { if (!off('loc')) return was(...a); hit('loc'); return false; });
+    over('_goRun', (was, a) => {
+      const x = a[0], n = (page.data.nodes || []).find((v) => String(v.nodeId) === x.id);
+      if (!off('loc') || x.ran || !n) return was(...a);
+      hit('loc'); x.ran = true; page._quizGo(n);
+    });
+    over('_quizVeil', (was, a) => { if (!off('fade')) return was(...a); if (!a[0].veil) { a[0].veil = true; hit('fade'); } });
+    over('_diceSet', (was, a) => {
+      if (!off('card') || !quiz()) return was(...a);
+      const p = Object.assign({}, a[0]); let n = 0;
+      ['next', 'soft', 'seatH', 'edge'].forEach((k) => { if (k in p) { delete p[k]; n += 1; } });
+      if (n) hit('card');
+      return was(p);
+    });
+    over('_quizBack', (was, a) => (off('canvas') && a[0] === true ? undefined : was(...a)));   // 没画布不算没开出来，不许自己退回故事
+    over('_quizWatch', (was, a) => { if (!off('canvas')) return was(...a); const q = a[0]; setTimeout(() => { if (page._quizNow === q) page._quizUp(q); }, 700); });
+  };
+  const t = setInterval(wrap, 100); wrap();
+}
+
 function boot(page) {
   mark(page);
+  steps(page);
   loadKit(page);
   wrapParaLimit(page);
   loadProbe(page);
