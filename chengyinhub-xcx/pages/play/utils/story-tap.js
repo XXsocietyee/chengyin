@@ -6,7 +6,7 @@ const PENDING_KINDS = ['game', 'kit', 'journeyCheck', 'choice'];
 
 function storyEndReady(paras) {
   const last = (paras || [])[(paras || []).length - 1];
-  return !last || PENDING_KINDS.indexOf(last.kind) < 0 || !!last.done;
+  return !last || PENDING_KINDS.indexOf(last.kind) < 0 || !!last.done || !!last.seat;   // seat：点了站补上的那一行（play-quiz.js _quizSeat），退回来还能再点
 }
 
 // r17-L03(路线图 #3 / c6-C2)渲染不变量 flow_dead_end:章在未完成的站(cutId)截断(设计 §7.1)时,流末必须有下一步 ——

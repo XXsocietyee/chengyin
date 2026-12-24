@@ -279,7 +279,7 @@ function methods() {
         remainText: d.carol ? '' : remainOf(this),   // c1-IMPROVE-4
       }
       if (d.chapterFull && d.lookOn && !d.carol && d.chapter && !d.chapter.ending) {   // 1.06z:圣诞颂歌不规定路线,不出「本章要走 N 站」
-        patch.chapterRoute = readingRoute(d.nodes, d.chapter.id, this._routeKm && this._routeKm())
+        patch.chapterRoute = readingRoute(this._quizNodes ? this._quizNodes(d.nodes) : d.nodes, d.chapter.id, this._routeKm && this._routeKm())
         const k = (d.chapterParas || []).findIndex((p) => p && p.routeBefore)   // proto/read-r7b:第一段那一项上的 route 一起刷新
         if (k >= 0) patch['chapterParas[' + k + '].route'] = patch.chapterRoute
       }
