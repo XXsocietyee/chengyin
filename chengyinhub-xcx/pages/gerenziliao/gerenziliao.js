@@ -62,6 +62,7 @@ Page({
    * 页面的初始数据
    */
   data: {
+    imgOn: {},   // 已经显示出来的图
     // 自定义导航:顶栏高度 = 状态栏 + 导航条,页面自留同高占位,内容不被顶栏压住
     statusBarHeight: (app.globalData || {}).statusBarHeight || 20,
     navBarHeight: (app.globalData || {}).navBarHeight || 44,
@@ -452,6 +453,7 @@ Page({
   /**
    * 生命周期函数--监听页面加载
    */
+  onImgFadeLoad(e) { require('../../utils/img-fade.js').onImgFadeLoad.call(this, e) },
   onLoad(options) {
     var that = this
     this._unloaded = false;

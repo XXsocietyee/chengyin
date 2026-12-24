@@ -8,6 +8,7 @@ const { isPoolList, decoratePool, parseInviteId, STATUS_LABEL, readCoopListResul
 const cyToast = require('../../../utils/toast.js');
 const motion = require('../../../utils/motion.js');
 const farImg = require('../../../utils/far-img.js');
+const imgFade = require('../../../utils/img-fade.js');
 const { readReducedMotion } = require('../../../utils/motion-preference.js');
 const { getScene } = require('../../../utils/scene-registry.js');
 const { isLoginRequired, retryLogin, memberId } = require('../../../utils/session/login-reload.js');
@@ -655,9 +656,11 @@ Page({
   onHide() { this._skipShowRefresh = this._overlayPending === true; this._overlayPending = false; this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; },
   // 第九轮 m1-9:路线节点地址一点开地图
   onAddressTap(e) { openAddress().openFromEvent(e); },
+  onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e); },
   _clubAccessState: 'idle',
   data: {
     far: {},   // 线上的默认图,取好才有
+    imgOn: {},   // 已经显示出来的图
     // 2026-11-26 拍板:俱乐部主题活动恢复「更多 → 举报活动」。不能举报自己的活动，条件仍在 wxml。
     topicReportExposed: true,
     // 稿 40:3 末行「★ 减少动态效果兜底」的接线端。index.wxss 里 .cy-motion-reduced 的

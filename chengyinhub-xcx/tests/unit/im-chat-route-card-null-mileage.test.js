@@ -13,7 +13,7 @@ const wxml = fs.readFileSync(file, 'utf8');
 
 // {{...}} 里不会出现花括号,用 [^{}]* 就够;不要写成贪婪的 \{\{.*\}\} —— 那会跨行吃掉整页。
 const mileageSpans = wxml.match(/\{\{[^{}]*totalMileage[^{}]*\}\}/g) || [];
-const coverSpans = (wxml.match(/<image[^>]*class="(rcard-img|route-item-img)"[^>]*/g) || [])
+const coverSpans = (wxml.match(/<image[^>]*class="(rcard-img|route-item-img)[ "][^>]*/g) || [])
   .map((tag) => (tag.match(/src="\{\{[^{}]*\}\}"/) || [''])[0]);
 
 test('走查复现的三处里程插值都还在,别把断言写成空集合', () => {
@@ -33,14 +33,14 @@ function assertCoverFallbacks(markup) {
   // 聊天气泡明确显示「暂无封面」,选择器沿用图片兜底;两处都不能渲染空 src。
   assert.match(markup, /<image\s+wx:if="\{\{topicCache\[item\.card\.topicId\]\.imgUrl\}\}"[^>]*class="rcard-img"[^>]*\/>\s*<view wx:else class="rcard-img rcard-img--nocover cy-cover-fb"[^>]*>[\s\S]*?<image[^>]*src="\/images\/cover-route\.svg"[^>]*\/>[\s\S]*?<\/view>/);
   assert.doesNotMatch(markup, /封面暂不可用/);
-  assert.match(markup, /<image[^>]*class="route-item-img"[^>]*src="\{\{item\.imgUrl \|\| far\.free\}\}"/);
+  assert.match(markup, /<view class="route-item-pic"><image[^>]*class="route-item-img cy-img-fade[^>]*src="\{\{item\.imgUrl \|\| far\.free\}\}"/);
 }
 
 test('缺封面的路线卡显示明确占位,选择器回落到占位封面', () => {
   assertCoverFallbacks(wxml);
   const base = path.dirname(file);
   assert.match(fs.readFileSync(path.join(base, 'index.js'), 'utf8'), /farImg\.fill\(this, \{ free: 'https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261223\/pkg-2\/route-cover\/route_free_cover-c514123eab\.png' \}\)/, '打开页面就先取默认封面');
-  assert.match(fs.readFileSync(path.join(base, 'index.wxss'), 'utf8'), /\.route-item-img \{[^}]*background: var\(--cy-color-bg-surface-subtle\)/, '没取到时有底色垫着');
+  assert.match(fs.readFileSync(path.join(base, 'index.wxss'), 'utf8'), /\.route-item-pic \{[^}]*background: var\(--cy-color-bg-surface-subtle\)/, '没取到时有底色垫着');
   assert.ok(fs.existsSync(path.resolve(__dirname, '../../../docs/delivery/pkg2-1223-cdn-upload/route-cover/route_free_cover-c514123eab.png')),
     '占位封面在线上，原图留一份在 docs/delivery 可查');
   assert.ok(fs.existsSync(path.resolve(__dirname, '../../images/cover-route.svg')));

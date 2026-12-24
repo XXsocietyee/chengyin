@@ -3,6 +3,7 @@ const { readPublisherAccess } = require('../../../utils/coop-publisher-access.js
 const { returnToCoopOrigin } = require('../../../utils/coop-invite-return.js');
 const modal = require('../../../../utils/modal.js');
 const farImg = require('../../../../utils/far-img.js');
+const imgFade = require('../../../../utils/img-fade.js');
 const cyLoading = require('../../../../utils/loading.js');
 const cyToast = require('../../../../utils/toast.js');
 const motion = require('../../../../utils/motion.js');
@@ -394,6 +395,7 @@ Component({
   },
 
   data: {
+    imgOn: {},   // 已经显示出来的图
     canInviteCoop: false,
     coopInviteShow: false,
     // [P0-2] ③ 选章核销面板:交集 ≥2 时装候选章节,商家选完调 scan_qr_code_chapter
@@ -643,6 +645,7 @@ Component({
   },
 
   methods: {
+    onImgFadeLoad: function (e) { imgFade.onImgFadeLoad.call(this, e); },
     // 2026-12-14 业主:横滑停手吸到首张卡的位置(步长 = WXML 的 data-snap)
     onRail(e) { require('../../../../utils/rail-snap.js').on(this, e); },
     ensureOrderCardsVisible: function () {

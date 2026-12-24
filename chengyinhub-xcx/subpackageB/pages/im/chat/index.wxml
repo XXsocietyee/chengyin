@@ -240,7 +240,7 @@
       <view class="route-item" wx:for="{{routeList}}" wx:key="id"
             hover-class="cy-pressed-bg" hover-stay-time="80"
             bindtap="onRoutePick" data-id="{{item.id}}" aria-role="button" aria-label="选择路线{{item.name}}">
-        <image class="route-item-img" src="{{item.imgUrl || far.free}}" mode="aspectFill" lazy-load="true" />
+        <view class="route-item-pic"><image class="route-item-img cy-img-fade {{imgOn['r' + item.id] ? 'cy-img-fade--on' : ''}}" src="{{item.imgUrl || far.free}}" mode="aspectFill" lazy-load="true" data-fade-key="r{{item.id}}" bindload="onImgFadeLoad" /></view>
         <view class="route-item-tt">
           <view class="route-item-name">{{item.name}}</view>
           <view class="route-item-sub">{{num.n(item.totalMileage)}} km · {{num.n(item.locationCount)}} 个点</view>
