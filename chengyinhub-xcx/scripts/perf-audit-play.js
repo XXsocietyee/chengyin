@@ -70,7 +70,7 @@ function story(dir) {
 
 function main() {
   const play = wxmlStats(read('pages/play/index.wxml'));
-  const fly = wxmlStats(read('pages/play/components/route-fly/index.wxml'));
+  const fly = wxmlStats(read('pages/playkit/components/route-fly/index.wxml'));
   const rf = routeFly();
   const js = read('pages/play/index.js') + read('pages/play/utils/flow-walk.js');
   const wxs = read('pages/play/utils/wxs/story-lines.wxs');
@@ -86,7 +86,7 @@ function main() {
   findings.push({ rule: 'setData ≤ 20 次/秒', where: 'utils/count-roll.js 读数滚动 40ms', value: '25/s(约 1.2s)', pass: false });
   const fwd = /ins\.callMethod\('onChapterScroll'/.test(wxs) && !/scrollGap|SC_GAP/.test(wxs);
   findings.push({ rule: '滚动回调里不 setData', where: 'story-lines.wxs scroll → 每个滚动事件 callMethod onChapterScroll → onStoryScroll / _flowScroll(setData 有去重,但逻辑层每帧被叫醒)', value: fwd ? '每个滚动事件 1 次跨线程调用' : '已节流', pass: !fwd });
-  findings.push({ rule: '不用连续 setData 驱动动画', where: 'route-fly 相机 / 标记', value: /this\._animate\(t0\)/.test(read('pages/play/components/route-fly/index.js')) ? 'this.animate 关键帧(视图层插值)' : '逐帧 setData', pass: true });
+  findings.push({ rule: '不用连续 setData 驱动动画', where: 'route-fly 相机 / 标记', value: /this\._animate\(t0\)/.test(read('pages/playkit/components/route-fly/index.js')) ? 'this.animate 关键帧(视图层插值)' : '逐帧 setData', pass: true });
   findings.push({ rule: '图片像素 ≤ 显示 × dpr²', where: '飞越底图', value: rf.map((r) => r.img).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4).join(', ') + '…(平面显示 ≈ W×H×1.25 布局 px)', pass: rf.every((r) => r.imgMP <= 4.3) });
   findings.push({ rule: '同域并发图片 ≤ 6', where: '正文证据图', value: 'lazy-load + 离屏两屏外卸载(第六轮);一屏内同时可见通常 ≤ 3', pass: true });
   const ci = process.argv.indexOf('--chapters'); const st = ci > 0 ? story(process.argv[ci + 1]) : [];

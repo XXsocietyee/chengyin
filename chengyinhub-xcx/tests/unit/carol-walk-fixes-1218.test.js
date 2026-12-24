@@ -15,7 +15,7 @@ test('结局片有「跳过」,点了直接收片回结局正文', () => {
 
 test('结局章读到底有「完成」,走与点屏到底同一条路', () => {
   assert.match(read('pages/play/index.wxml'), /wx:if="\{\{chapter\.ending && !isPreview && plim\.end\(chapterParas\)\}\}" class="chfull__done"><cy-btn variant="primary" catchtap="onStoryDone">完成<\/cy-btn>/);
-  assert.match(read('pages/play/index.js'), /onStoryDone\(\) \{ if \(storyEndReady\(this\.data\.chapterParas\)\) this\.continueChapterStory\(\); \}/);
+  assert.match(read('pages/play/index.js'), /onStoryDone\(\) \{ (?:if \(this\._diceTail\(\)\) return; )?if \(storyEndReady\(this\.data\.chapterParas\)\) this\.continueChapterStory\(\); \}/);
 });
 
 test('拾得卡两张之间至少隔 25 秒(钥匙不等),页面变忙时先收起', () => {

@@ -89,7 +89,7 @@ function words(ctx, d, skin, dice) {
   const height = dice ? WORDS.fit : WORDS.tallFit;
   const at = (l) => ({ x: box.x, y: box.y + (box.h - l.h) / 2 });
   if (d.said) {
-    const measure = INK.measurer(ctx, d.font);
+    const measure = INK.measurer(ctx, d.font, skin.look);
     const fs = bestFs(measure, d.said, { width: box.w, height, max: 46, min: 14 });
     const l = INK.layout(measure, d.said, { fs, width: box.w });
     return Object.assign({ kind: 'ink', text: d.said.text, plan: l, w: l.w, h: l.h, lh: l.lh || l.fs * 1.42, fs: l.fs, lines: l.lines, font: d.font }, at(l));

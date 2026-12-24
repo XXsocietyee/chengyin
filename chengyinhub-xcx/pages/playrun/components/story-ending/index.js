@@ -4,18 +4,11 @@ const flow = require('./flow.js');
 const draw = require('./draw.js');
 const { skin } = require('./deps.js');
 const { lookOf } = require('../../core/look.js');
+const { screenOf } = require('./screen.js');
 
 const FRAME = 33;       // 写字三十帧够用，省安卓的画布
 const NUDGE_MS = 420;
 const px = (n) => Math.round(n * 100) / 100 + 'px';
-
-function screenOf() {
-  let w = {}, cap = null;
-  try { w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(); } catch (e) { w = {}; }
-  try { cap = wx.getMenuButtonBoundingClientRect(); } catch (e) { cap = null; }
-  const H = w.windowHeight || 844, safe = w.safeArea;
-  return { W: w.windowWidth || 390, H, dpr: w.pixelRatio || 2, top: (cap && cap.bottom) || (w.statusBarHeight || 0) + 36, bottom: safe && safe.bottom ? Math.max(0, (w.screenHeight || H) - safe.bottom) : 0 };
-}
 
 Component({
   properties: {
@@ -64,7 +57,7 @@ Component({
       out.root = 'height:' + px(s.H) + ';--se-ink:' + c.ink;
       const hasSolo = !!m.said && p.part !== 'last', hasLast = p.part !== 'solo';
       if (hasSolo) {
-        const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, m.version === 'regret');
+        const box = model.soloBox(s), b = this._ink = draw.inkBox(m.said, box, m.version === 'regret', draw.ruler(m.font, look));
         out.solo = { text: b.l.lines.map((l) => l.text).join('\n'), label: '你写的：' + m.said.text, box: 'height:' + px(s.H) + ';padding:' + px(box.top) + ' 0 ' + px(box.bottom + box.top * 1.2), canvas: 'width:' + px(b.w) + ';height:' + px(b.h), plain: 'font-size:' + px(b.l.fs) + ';line-height:1.42' };
       } else this._ink = null;
       const fit = model.last(Object.assign({}, s, { lines: m.lines, version: m.version, die: m.die, take: m.take })), l = hasLast ? fit : null;

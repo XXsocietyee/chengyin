@@ -1,6 +1,6 @@
 # 网页对照表 · run-duel（较量）
 
-原型在 `proto/dice-run` 的 `proto/run/src/`，小程序在 `components/run-duel/`。「齐」是做到了，没有看得出的差别。截图在 `shots/r3-d/`：左网页、右小程序，从同一毫秒起每 96 毫秒一张。没改掉的在 `status/r3-d.md` 最前面。
+原型在 `proto/dice-run` 的 `proto/run/src/`，小程序在 `components/run-duel/`。「齐」是做到了，没有看得出的差别。截图在 `shots/r2-a/`、`shots/r5-duel/`。
 
 ## 图和字
 | 网页元素 | 原型 | 小程序 | 做到没有、差在哪 |
@@ -30,17 +30,18 @@
 | 从正文飞进来，它的眼睛跟着那颗 | `dice.js:114` | `ui.js` `arrive`、`flow.js` `watch` | 齐 |
 | 结尾它从半空坐下来，震一下（`stomp`）、震亮骰子 | `dice.js:91、111` | `flow.js` `enter`、`pet-port.js` `drop` | 高矮齐。个头差 9.7%，要宠物组给缩放 |
 | 没动手时逗你三样 | `dice.js:108` | `flow.js` `taunt` | 齐 |
-| 把幸运那面转过来 | `dice.js:93、117` | `die.turn` | 齐 |
+| 把幸运那面转过来 | `dice.js:93`、`:117` | `die.turn` | 齐 |
+| 幸运烧完，骰子转回 20 那一面 | `dice.js:93`、`:178` | `flow.js` `again` | 第五轮改对。以前传 20 被骰子截成 5，露出的是 1～5 那一圈 |
+| 宠物换动作：直接换，没有叠化 | `dice.js:7`–`12` 的 `actor` | `run-pet/actor.js`（宠物组） | **没做到**：小程序叠 140 毫秒，看得见两个头。补丁在 `status/r5-duel-宠物不叠化.patch`，打上以后逐帧看过，没有了 |
+| 宠物的动作到点不回待机，一直做到下一个动作 | `play3d.js:71` 掷骰时 `act.set` 是空的 | `engine/stage.js` `pet.act` | 第五轮改对。以前说完话、戳完、走一步都会先变回待机 |
 | 拎着时它盯着、缩一点 | `dice.js:122` | `flow.js` `grab` | 齐 |
 | 越滚越坐不住 | `dice.js:103` | `stage.js` `frame` | 齐 |
 | 眼睛跟着骰子 | `dice.js:86` | `stage.js` `eyes` | 齐 |
 | 走近时让开自己那颗 | `dice.js:88` | `stage.js` `clear` | 齐 |
 | 快停时镜头压近、「别停那儿！」 | `dice.js:133` | `flow.js` `slow` | 齐。压近的是骰子和宠物，地面纹理不跟着动（最多半步远，看不出） |
-| 落定（震一下，掷出 20 连震五下）、停一口气 | `dice.js:138、140` | `flow.js` `settled`，`feel` `slam`、`crit` | 齐 |
-| 加成飞进去，四套四种走法、拖尾 | `dice.js:35、74、151` | `path.js`、`ui.js` `lob` | 齐，纸本的拖尾斜 30 度 |
-| 越过门槛：停、跳、它慌 | `dice.js:148、152` | `flow.js` `jump` | 齐，时间表和原型一个数不差，仍在 4 秒里 |
-| 递线索和输赢的余光同时演 | 总负责定的 | `flow.js` `handoff` | 这边接好、有测试；要等 `run-win` 会叫 `onHand` 才生效 |
-| 它跳起来 | `play3d.js:74` | `pet-port.js` `hop` | 齐，原来高了一倍多 |
+| 落定、停一口气 | `dice.js:138` | `flow.js` `settled` | 齐 |
+| 加成飞进去，四套四种走法、拖尾 | `dice.js:35`、`:74`、`:151` | `path.js`、`ui.js` `lob` | 齐 |
+| 越过门槛：停、跳、它慌 | `dice.js:148`、`:152` | `flow.js` `jump` | 齐，停 400 毫秒。那一颗不另外提亮（网页没有，第五轮去掉） |
 | 幸运面：先得意、再停 | `dice.js:143` | `flow.js` `settled` | 齐 |
 | 20：加成自己退下去 | `dice.js:153` | `flow.js` | 齐 |
 | 一步步走过来收骰子，走到以后每 1.5 秒动一下 | `dice.js:167` | `flow.js` `choose` | 齐，宠物位置每格差 1 像素以内（骰子停的地方不一样的那几格除外） |

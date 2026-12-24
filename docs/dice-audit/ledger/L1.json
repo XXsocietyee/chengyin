@@ -1,0 +1,2492 @@
+[
+ {
+  "id": "L1-001",
+  "screen": "骰子",
+  "el": "倒了棱的二十面体，数字刻在面上，光在里面",
+  "kind": "图",
+  "desc": "每条棱收 9%，数字用距离图画，放大不糊",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:75-90"
+  ],
+  "looks": {
+   "stardust": "里面是慢慢转的星尘",
+   "paper": "里面透光像灯笼纸，外壳有纸纹",
+   "survival": "里面是余烬裂纹",
+   "cyber": "里面一根竖着的灯管，会闪"
+  },
+  "pals": "骰子、数字、棱各跟一色",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-002",
+  "screen": "骰子",
+  "el": "星尘五套颜色（骰子／数字／棱）",
+  "kind": "图",
+  "desc": "default #e6e9ef／#ffffff／#ffffff；blue #1f6a5a／#e6fff6／#9fe3cf；red #b3322b／#ffeadf／#ffb9a4；yellow #e2ad35／#2b1d05／#fff0bf；white #1b1c21／#ffffff／#8a8f9c",
+  "when": "",
+  "src": [
+   "proto/run/src/skin.js:5"
+  ],
+  "looks": "星尘专用",
+  "pals": "五套各不相同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-003",
+  "screen": "骰子",
+  "el": "纸本五套颜色（骰子／数字／棱）",
+  "kind": "图",
+  "desc": "white #26231f／#f4ecdb／#a59a86；red #b23a2a／#fff1dc／#ffc7ae；yellow #f6ebcf／#5a2c16／#a9824f；blue #27405f／#f3e7cd／#a9bcd2；default #17130f／#e4b850／#b98f35",
+  "when": "",
+  "src": [
+   "proto/run/src/skin.js:6"
+  ],
+  "looks": "纸本专用",
+  "pals": "五套各不相同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-004",
+  "screen": "骰子",
+  "el": "末世五套颜色（骰子／数字／棱）",
+  "kind": "图",
+  "desc": "yellow #c98f45／#23170a／#ffe0ad；blue #27475f／#eef8ff／#9cc3dc；default #373c43／#ffd54a／#98a1ab；red #9a4a28／#ffe6c9／#e9a37b；white #a3a9ac／#14181a／#e8ecee",
+  "when": "",
+  "src": [
+   "proto/run/src/skin.js:7"
+  ],
+  "looks": "末世专用",
+  "pals": "五套各不相同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-005",
+  "screen": "骰子",
+  "el": "城市五套颜色（骰子／数字／棱）",
+  "kind": "图",
+  "desc": "white #f4f5f8／#e6256b／#ff8fb8；blue #16263c／#86d8ff／#4aa8e0；red #331628／#ff9dba／#ff5f8f；yellow #35200f／#ffbe57／#ff8a3c；default #12151d／#ff7bcb／#5fe3ff",
+  "when": "",
+  "src": [
+   "proto/run/src/skin.js:8"
+  ],
+  "looks": "城市专用",
+  "pals": "五套各不相同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-006",
+  "screen": "骰子",
+  "el": "数字太淡时自动加深",
+  "kind": "图",
+  "desc": "数字对底色不到 3.8:1 就一步步加深，最多 12 步；白骰白字除外，靠刻痕看清",
+  "when": "",
+  "src": [
+   "proto/run/src/skin.js:27"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-007",
+  "screen": "骰子",
+  "el": "里面那团光的颜色",
+  "kind": "图",
+  "desc": "没掷出结果前",
+  "when": "",
+  "src": [
+   "proto/run/src/skin.js:24"
+  ],
+  "looks": {
+   "stardust": "#cfe0ff",
+   "paper": "#ffb45c",
+   "survival": "#ff7a2a",
+   "cyber": "#7fe6ff"
+  },
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-008",
+  "screen": "骰子",
+  "el": "过了变绿，没过变红，掷出 20 变金",
+  "kind": "状态",
+  "desc": "从数字往外漫开：过 560 毫秒，没过 900 毫秒。金 #ffc233",
+  "when": "",
+  "src": [
+   "proto/run/src/skin.js:24",
+   "proto/run/src/die.js:230-231"
+  ],
+  "looks": {
+   "stardust": "绿 #3dff86 红 #ff4a3d",
+   "paper": "绿 #6fe07a 红 #ff5238",
+   "survival": "绿 #4dff8a 红 #ff3a22",
+   "cyber": "绿 #35ff9a 红 #ff3b52"
+  },
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-009",
+  "screen": "骰子",
+  "el": "幸运面 1～4 颗：一颗比一颗暖、亮，还不是金",
+  "kind": "状态",
+  "desc": "有 N 颗，1～N 这几面变色；边线从三个角往中间长，N 越大越长",
+  "when": "",
+  "src": [
+   "proto/run/src/skin.js:26",
+   "proto/run/src/die.js:103-105,126-132,153"
+  ],
+  "looks": {
+   "stardust": "#b98a7c #d28d6c #ea9358 #ff9c4a",
+   "paper": "#b0826a #c9835a #e0854a #f58c42",
+   "survival": "#b27f6c #cf7f58 #ea8044 #ff8636",
+   "cyber": "#b88492 #d8867e #f28a66 #ff9552"
+  },
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-010",
+  "screen": "骰子",
+  "el": "幸运满 5 颗才是金",
+  "kind": "状态",
+  "desc": "1～5 面变金，边线合上，整颗棱也带金，会随转动反光",
+  "when": "",
+  "src": [
+   "proto/run/src/skin.js:26",
+   "proto/run/src/die.js:97-99,116-120,153"
+  ],
+  "looks": {
+   "stardust": "#ffd257，棱上星芒",
+   "paper": "#f0bd4a，棱上烫金有缺口",
+   "survival": "#ffbe32，棱上熔金在流",
+   "cyber": "#ffc926，棱上金线路有光跑过"
+  },
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-011",
+  "screen": "骰子",
+  "el": "重掷时金色从里面一块块烧掉",
+  "kind": "动效",
+  "desc": "600 毫秒，边上还红着",
+  "when": "点再掷",
+  "src": [
+   "proto/run/src/die.js:103,166",
+   "proto/run/src/dice.js:178"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-012",
+  "screen": "骰子",
+  "el": "地上的影子和漏出来的光",
+  "kind": "图",
+  "desc": "离地越高越散",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:142-143,175"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-013",
+  "screen": "骰子",
+  "el": "开局时从上面掉下来，弹一下",
+  "kind": "动效",
+  "desc": "从高 9 处落下，弹起剩 34%",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:215,238"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-014",
+  "screen": "骰子",
+  "el": "等你动手时，光慢慢呼吸",
+  "kind": "动效",
+  "desc": "亮度 0.10±0.05",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:240"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-015",
+  "screen": "骰子",
+  "el": "拎起来",
+  "kind": "手势",
+  "desc": "按在骰子 96 像素以内就算抓住；像皮筋吊着，手先走骰子后到，停手还晃",
+  "when": "按住骰子拖",
+  "src": [
+   "proto/run/src/dice.js:120-124",
+   "proto/run/src/die.js:221-222"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-016",
+  "screen": "骰子",
+  "el": "拎着晃，里面的光越来越亮",
+  "kind": "动效",
+  "desc": "随时间和速度升，每晃 46 像素震 3 毫秒",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:100,124",
+   "proto/run/src/die.js:222"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-017",
+  "screen": "骰子",
+  "el": "甩出去：手势方向和力气决定怎么飞",
+  "kind": "手势",
+  "desc": "力气定高度、转速、滚多久；不甩、只松手也能掷",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:125",
+   "proto/run/src/die.js:55-58"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-018",
+  "screen": "骰子",
+  "el": "滚：撞地、撞四边，每下声音和亮度不同",
+  "kind": "动效",
+  "desc": "总长 2.04～3.42 秒；四条看不见的边会弹回来",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:33-50,182-183,200,207"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "震动只在抓起、落定时有，撞地没有震",
+  "check": ""
+ },
+ {
+  "id": "L1-019",
+  "screen": "骰子",
+  "el": "滚的时候不压到宠物那颗",
+  "kind": "规则",
+  "desc": "停的位置和那颗不重叠，整颗都在画面里",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:62-63,183"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-020",
+  "screen": "骰子",
+  "el": "最后一次翻棱放慢，看得清哪几个数在争",
+  "kind": "动效",
+  "desc": "翻棱前 0.34 秒到后 0.12 秒慢到 0.3～0.7 倍",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:197-201"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-021",
+  "screen": "骰子",
+  "el": "停在哪就在哪，不拉回正中，也不硬扭",
+  "kind": "规则",
+  "desc": "先定好点数，再换编号；最后 0.25 秒贴平",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:193-196,203"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-022",
+  "screen": "骰子",
+  "el": "朝着你的那一面就是点数",
+  "kind": "规则",
+  "desc": "画面上的数要和服务器给的一样",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:20-28,204"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-023",
+  "screen": "骰子",
+  "el": "网慢时继续滚",
+  "kind": "状态",
+  "desc": "网页没有，点数本来就在本机",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:198"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "网页没有可抄的样子；方案第 3 节要求：没回来就继续滚，太久就停回手里再扔",
+  "check": ""
+ },
+ {
+  "id": "L1-024",
+  "screen": "骰子",
+  "el": "落定：那个数先从缝里漏光，再整个亮",
+  "kind": "动效",
+  "desc": "棱先亮，150 毫秒数字亮，430 毫秒周围亮，别的面暗到 85%",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:178"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-025",
+  "screen": "骰子",
+  "el": "数字换成新的：旧的边沿烧化再长成新的",
+  "kind": "动效",
+  "desc": "加成时 90 毫秒一次",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:167-168",
+   "proto/run/src/dice.js:147"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-026",
+  "screen": "骰子",
+  "el": "落在幸运面：先灰 120 毫秒，再从里面亮成金",
+  "kind": "动效",
+  "desc": "340 毫秒漫开，900 毫秒后收一点",
+  "when": "",
+  "src": [
+   "proto/run/src/die.js:230"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-a",
+  "mini": "components/run-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-027",
+  "screen": "较量",
+  "el": "整屏掷骰画面盖在故事上",
+  "kind": "版式",
+  "desc": "顶栏几样东西淡出，故事退到后面",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:42-56",
+   "proto/run/src/run.css:1-3,29"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-028",
+  "screen": "较量",
+  "el": "宠物那颗骰子：已经掷好，亮着",
+  "kind": "图",
+  "desc": "写着门槛数，比你的大三成，放在右后方；15、22 这种数都能写",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:79",
+   "proto/run/src/die.js:247-256"
+  ],
+  "looks": {
+   "stardust": "同骰子",
+   "paper": "同骰子",
+   "survival": "同骰子",
+   "cyber": "同骰子"
+  },
+  "pals": "跟配色",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-029",
+  "screen": "较量",
+  "el": "从故事里飞过来",
+  "kind": "动效",
+  "desc": "600 毫秒，走弧线，转 380 度，越来越大；落地震 12 毫秒（结尾 26）",
+  "when": "路上、结尾",
+  "src": [
+   "proto/run/src/dice.js:113-115"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-030",
+  "screen": "较量",
+  "el": "结尾进场：宠物一屁股坐下，把自己那颗震亮",
+  "kind": "动效",
+  "desc": "330 毫秒后，震 45 毫秒，骰子蹦 12",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:110-111"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-031",
+  "screen": "较量",
+  "el": "向上的小箭头，指着骰子",
+  "kind": "动效",
+  "desc": "没拎起来前一直在",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:116"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "规则要求五秒没动再示范拖一次；网页只有箭头，没有示范",
+  "check": ""
+ },
+ {
+  "id": "L1-032",
+  "screen": "较量",
+  "el": "等你时宠物三种动作轮着来",
+  "kind": "动效",
+  "desc": "碰自己那颗、探头看你、摊手，每 2.3～3.6 秒一次",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:105-108"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-033",
+  "screen": "较量",
+  "el": "结尾说的话",
+  "kind": "台词",
+  "desc": "这回，我可不让你。",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:29,117"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "发布者填了就用发布者的",
+  "check": ""
+ },
+ {
+  "id": "L1-034",
+  "screen": "较量",
+  "el": "拎起来时宠物后退、缩一下、盯着骰子",
+  "kind": "动效",
+  "desc": "抓起震 10 毫秒",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:122"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-035",
+  "screen": "较量",
+  "el": "滚的时候宠物来回倒脚，越来越快",
+  "kind": "动效",
+  "desc": "每 420 毫秒一步，快到 220",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:103"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-036",
+  "screen": "较量",
+  "el": "骰子撞地，宠物缩一下；第一下它那颗也蹦",
+  "kind": "动效",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:90,133"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-037",
+  "screen": "较量",
+  "el": "快停时镜头往前压",
+  "kind": "动效",
+  "desc": "差得越近压得越多",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:77,99,133"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-038",
+  "screen": "较量",
+  "el": "快停时要是几个数有的够有的不够，它慌了",
+  "kind": "台词",
+  "desc": "别停那儿！（900 毫秒），它往前冲三步",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:29,133"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-039",
+  "screen": "较量",
+  "el": "悬念按差几点给：差 0～1 最紧",
+  "kind": "规则",
+  "desc": "差得远就快，差一两点才慢",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:128,132"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-040",
+  "screen": "较量",
+  "el": "落定那一下",
+  "kind": "震动",
+  "desc": "26 毫秒；掷出 20 是 40-40-40-40-90",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:140"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-041",
+  "screen": "较量",
+  "el": "下面一排加成：每颗心一个，做成的事一个小图，线索一张小纸条，支线一个",
+  "kind": "图",
+  "desc": "顺序：心、事、线索、支线；加 2 的写 +2；超过 8 个就挤紧",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:58-59",
+   "proto/run/src/run.css:4-5",
+   "proto/run/src/duel.css:2,22-23"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-042",
+  "screen": "较量",
+  "el": "加成一颗颗飞进骰子",
+  "kind": "动效",
+  "desc": "全部出发 150～320 毫秒，每颗飞 220～250，越往后越密；到一颗数字涨一次，震 8",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:20-23,146-151"
+  ],
+  "looks": {
+   "stardust": "绕半圈飞",
+   "paper": "纸片一样飘着落",
+   "survival": "一跳一跳",
+   "cyber": "走直角"
+  },
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-043",
+  "screen": "较量",
+  "el": "飞的时候拖一点尾巴",
+  "kind": "动效",
+  "desc": "320 毫秒消失",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:74",
+   "proto/run/src/duel.css:6-7"
+  ],
+  "looks": {
+   "stardust": "圆点",
+   "paper": "斜纸片",
+   "survival": "细竖线",
+   "cyber": "扁方块"
+  },
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-044",
+  "screen": "较量",
+  "el": "要越过门槛的那一颗，先停一口气",
+  "kind": "动效",
+  "desc": "停 400 毫秒，飞 320，到了震 46，它那颗蹦起来，宠物往后跳；剩下的一把收掉",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:24,144-153"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-045",
+  "screen": "较量",
+  "el": "越过前说的话",
+  "kind": "台词",
+  "desc": "等等……",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:29,152"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-046",
+  "screen": "较量",
+  "el": "本来就够的时候：加成照飞，不停顿",
+  "kind": "规则",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:139,153"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-047",
+  "screen": "较量",
+  "el": "掷出 20：加成不飞，一排退下去",
+  "kind": "动效",
+  "desc": "80 毫秒后直接出结果",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:153",
+   "proto/run/src/duel.css:4-5"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-048",
+  "screen": "较量",
+  "el": "落在幸运面：先看着像输，它得意",
+  "kind": "台词",
+  "desc": "才 {n}？ 停 620 毫秒，再静 280 毫秒，然后翻成金的",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:25,29,142-143"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "业主已同意用这句",
+  "check": ""
+ },
+ {
+  "id": "L1-049",
+  "screen": "较量",
+  "el": "落在幸运面时加成一排变淡",
+  "kind": "状态",
+  "desc": "透明度 0.32",
+  "when": "",
+  "src": [
+   "proto/run/src/duel.css:24"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-050",
+  "screen": "较量",
+  "el": "没掷过、还有幸运：问你要不要再来",
+  "kind": "状态",
+  "desc": "左边 88 像素圆钮，里面几颗星就是几颗幸运，写「再掷」，一直轻轻跳；右边一句「认了」",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:162-166",
+   "proto/run/src/duel.css:11-17"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-051",
+  "screen": "较量",
+  "el": "问的时候说的话",
+  "kind": "台词",
+  "desc": "认输？",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:29,166"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-052",
+  "screen": "较量",
+  "el": "你不动，它一步步过来收你的骰子",
+  "kind": "动效",
+  "desc": "700 毫秒一步，五步",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:167"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-053",
+  "screen": "较量",
+  "el": "骰子也能直接拎起来当作再掷",
+  "kind": "手势",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:123,170"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-054",
+  "screen": "较量",
+  "el": "星星一起飞进骰子，金色烧掉",
+  "kind": "动效",
+  "desc": "每颗隔 34 毫秒，飞 340（拎着是 200）；震 12-30-24",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:171-178"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-055",
+  "screen": "较量",
+  "el": "再掷时说的话",
+  "kind": "台词",
+  "desc": "还来？",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:29,174"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-056",
+  "screen": "较量",
+  "el": "再掷时加成一颗颗回到下面",
+  "kind": "动效",
+  "desc": "每颗隔 26 毫秒，300 毫秒",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:163"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-057",
+  "screen": "较量",
+  "el": "重掷把幸运全花光，只能一次",
+  "kind": "规则",
+  "desc": "没幸运就不问，直接算输",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:157,171-173"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-058",
+  "screen": "较量",
+  "el": "点一下就赶到下一个落点",
+  "kind": "手势",
+  "desc": "滚、算加成、开局后两屏都能点",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:68-71,123"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "网页看不出来能点；方案第 7 节说要解决，没说怎么做",
+  "check": ""
+ },
+ {
+  "id": "L1-059",
+  "screen": "较量",
+  "el": "路上那颗飞回故事，变成段尾的小骰子",
+  "kind": "动效",
+  "desc": "420 毫秒，倒着转 360 度，带着总数和颜色",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:186-194"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "按已定的 D2：接在段尾，有没有句号都行",
+  "check": ""
+ },
+ {
+  "id": "L1-060",
+  "screen": "较量",
+  "el": "关掉时整屏退下",
+  "kind": "动效",
+  "desc": "460 毫秒",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:52"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-061",
+  "screen": "较量",
+  "el": "掷到一半返回，收干净",
+  "kind": "状态",
+  "desc": "不给结果，不留在首页",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:53",
+   "proto/run/src/open.js:74"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-062",
+  "screen": "较量",
+  "el": "读屏：画面、按钮、加成都有名字",
+  "kind": "读屏",
+  "desc": "掷骰，阿蓬掷了 N；一颗心，加 1；花光 N 颗幸运，再掷一次；藏着一个「掷」按钮给键盘",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:46,58,117,165"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "名字写死阿蓬，要用变量",
+  "check": ""
+ },
+ {
+  "id": "L1-063",
+  "screen": "较量",
+  "el": "减弱动态：直接出结果，步骤一步不少",
+  "kind": "状态",
+  "desc": "每段最多等 120 毫秒",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:70,72",
+   "proto/run/src/die.js:205"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-064",
+  "screen": "较量",
+  "el": "没有三维画面时",
+  "kind": "状态",
+  "desc": "网页直接给结果，画面一闪就回故事",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:55"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "方案第 7 节：开局和分点不能跳过，换静态画面。不能照抄",
+  "check": ""
+ },
+ {
+  "id": "L1-065",
+  "screen": "开局",
+  "el": "「跟我摇骰子／决定你的点数」",
+  "kind": "字",
+  "desc": "34 像素，两行，一个字一个字立起来，每字隔 42 毫秒，0.45 秒后开始；扔出去时往下退掉",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:57,130",
+   "proto/run/src/run.css:38-41",
+   "proto/run/src/packs.js"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "发布者可改",
+  "check": ""
+ },
+ {
+  "id": "L1-066",
+  "screen": "开局",
+  "el": "说门槛",
+  "kind": "台词",
+  "desc": "掷到 11，我给你看样东西。",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:11",
+   "proto/run/src/packs.js"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "数字跟着门槛变",
+  "check": ""
+ },
+ {
+  "id": "L1-067",
+  "screen": "开局",
+  "el": "赢了：它把纸条从脚边推过来，推推停停",
+  "kind": "动效",
+  "desc": "走 350、270 毫秒，停 170，最后 340 毫秒推到你手里",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:21-37"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-068",
+  "screen": "开局",
+  "el": "递的时候说的话",
+  "kind": "台词",
+  "desc": "……拿去吧。",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:7,36"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-069",
+  "screen": "开局",
+  "el": "纸条：浅黄纸，21 像素字，微微歪",
+  "kind": "图",
+  "desc": "宽 334，角度 -1.2 度",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:23-24",
+   "proto/run/src/duel.css:18-19"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-070",
+  "screen": "开局",
+  "el": "「收进背包」",
+  "kind": "按钮",
+  "desc": "纸条缩小往下飞走，300 毫秒，震 14",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:24-25"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-071",
+  "screen": "开局",
+  "el": "输了：它把那张纸晃两下，塞回屁股底下",
+  "kind": "动效",
+  "desc": "晃 520 毫秒，塞 220，坐下震 22",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:38-44"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-072",
+  "screen": "开局",
+  "el": "输了说的话",
+  "kind": "台词",
+  "desc": "先不给，路上再问我。",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:7,42"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-073",
+  "screen": "开局",
+  "el": "输了又没有线索可给时",
+  "kind": "台词",
+  "desc": "没事，路上还有机会。",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:7,13"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-074",
+  "screen": "开局",
+  "el": "点数不到 6：它分几点给你",
+  "kind": "台词",
+  "desc": "我分你 {n} 点。",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:45-47"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-075",
+  "screen": "开局",
+  "el": "一点一点飞过来，它那颗暗，你的数往上涨",
+  "kind": "动效",
+  "desc": "每点隔 130 毫秒，飞 300，每点震 8",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:48"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-076",
+  "screen": "分点",
+  "el": "骰子里的光漏下来，落成横杠",
+  "kind": "动效",
+  "desc": "60～620 毫秒陆续出发，每格 330 毫秒，每格震 4；漏完骰子变暗",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:65-67"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-077",
+  "screen": "分点",
+  "el": "先替你分好",
+  "kind": "规则",
+  "desc": "生命、幸运各四分之一，剩下给体力",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:5,52"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "以合同的 suggest 为准",
+  "check": ""
+ },
+ {
+  "id": "L1-078",
+  "screen": "分点",
+  "el": "三个大数：生命、体力、幸运",
+  "kind": "字",
+  "desc": "44 像素，下面图标加名字",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:53",
+   "proto/run/src/run.css:13"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-079",
+  "screen": "分点",
+  "el": "一条横杠三种颜色，两个把手拨开",
+  "kind": "手势",
+  "desc": "红 #ff453a、黄 #f0b414、绿 #34c759；拨一格震 5",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:54-63",
+   "proto/run/src/run.css:15-16"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "生命、体力最少 1（合同）；网页能到 0",
+  "check": ""
+ },
+ {
+  "id": "L1-080",
+  "screen": "分点",
+  "el": "键盘左右键也能拨",
+  "kind": "读屏",
+  "desc": "「生命和体力之间」「体力和幸运之间」",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:55"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-081",
+  "screen": "分点",
+  "el": "拨幸运时，台上骰子跟着变色、转给你看",
+  "kind": "动效",
+  "desc": "170 毫秒变色，再转",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:58-59"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-082",
+  "screen": "分点",
+  "el": "上限：生命 5、体力 10、幸运 5",
+  "kind": "规则",
+  "desc": "加起来等于点数",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:4,57"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-083",
+  "screen": "分点",
+  "el": "「出发」",
+  "kind": "按钮",
+  "desc": "它跳一下，260 毫秒后进故事",
+  "when": "",
+  "src": [
+   "proto/run/src/open.js:68"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-c",
+  "mini": "components/run-open/、run-points/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-084",
+  "screen": "输赢",
+  "el": "光沿着地面，从你那颗往它那颗走，要几格就几格",
+  "kind": "动效",
+  "desc": "掷出几点亮几格",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:4-7,149-162,185"
+  ],
+  "looks": {
+   "stardust": "圆光点",
+   "paper": "六角纸片",
+   "survival": "圆火点",
+   "cyber": "扁方格"
+  },
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-085",
+  "screen": "输赢",
+  "el": "险胜（赢 0～1）的节奏",
+  "kind": "动效",
+  "desc": "走 420，最后两格各 230，压灭后静 260，定住 90（毫秒）",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:14"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-086",
+  "screen": "输赢",
+  "el": "赢 2～5的节奏",
+  "kind": "动效",
+  "desc": "走 380，静 170，定住 60（毫秒）",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:15"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-087",
+  "screen": "输赢",
+  "el": "大胜（赢 6 以上）的节奏",
+  "kind": "动效",
+  "desc": "走 300，静 110，定住 50，不卖关子（毫秒）",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:16"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-088",
+  "screen": "输赢",
+  "el": "掷出 20的节奏",
+  "kind": "动效",
+  "desc": "一下到头 170，静得最久 430，定住 100（毫秒）",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:17"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-089",
+  "screen": "输赢",
+  "el": "险输（差 1～2）的节奏",
+  "kind": "动效",
+  "desc": "伸过去够 460，够不着，620 毫秒退回来（毫秒）",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:18"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-090",
+  "screen": "输赢",
+  "el": "惨败（差 3 以上）的节奏",
+  "kind": "动效",
+  "desc": "走到哪停在哪，760 毫秒退（毫秒）",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:19"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-091",
+  "screen": "输赢",
+  "el": "幸运翻盘的节奏",
+  "kind": "动效",
+  "desc": "走几格就灭，再把它那颗的光一格格吸回来 320，静 200，定住 110（毫秒）",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:20"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-092",
+  "screen": "输赢",
+  "el": "路上快到 0.74 倍，结尾 0.86 倍",
+  "kind": "规则",
+  "desc": "开局按原速",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:24"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-093",
+  "screen": "输赢",
+  "el": "从落定到能点，最多 3.85 秒",
+  "kind": "规则",
+  "desc": "超了就少留尾巴",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:22-24,196"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "网页实测开局险胜 4.4 秒、20 是 4.2 秒；要压到 4 秒内（D4）",
+  "check": ""
+ },
+ {
+  "id": "L1-094",
+  "screen": "输赢",
+  "el": "够到了：它那颗压灭，全场暗下去",
+  "kind": "动效",
+  "desc": "90 毫秒变暗",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:178-182,235-239"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-095",
+  "screen": "输赢",
+  "el": "光从你那颗放开，照到它、照到地、照到整个画面",
+  "kind": "动效",
+  "desc": "620 毫秒走到天边",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:26,240-245"
+  ],
+  "looks": {
+   "stardust": "推开一圈尘",
+   "paper": "一层层剪开的纸",
+   "survival": "掀起来的雪",
+   "cyber": "一块块亮起来的石板"
+  },
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-096",
+  "screen": "输赢",
+  "el": "宠物被照出影子",
+  "kind": "图",
+  "desc": "光从你那颗的方向来",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:43-46,86-89"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-097",
+  "screen": "输赢",
+  "el": "掷出 20：二十个面，一面一片光推出去",
+  "kind": "动效",
+  "desc": "0.62 秒再推一次，震 30",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:75-85,248"
+  ],
+  "looks": {
+   "stardust": "碎星",
+   "paper": "三角纸片带影子",
+   "survival": "雾一样的边",
+   "cyber": "亮线"
+  },
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-098",
+  "screen": "输赢",
+  "el": "幸运赢：金从地缝里一段段通过去",
+  "kind": "动效",
+  "desc": "满 5 颗再来一道，铺得更远，天边也暖",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:56-61,246-247"
+  ],
+  "looks": {
+   "stardust": "尘连成的线",
+   "paper": "纸的折痕",
+   "survival": "冰下的裂",
+   "cyber": "砖缝"
+  },
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-099",
+  "screen": "输赢",
+  "el": "尘和雪飞起来",
+  "kind": "动效",
+  "desc": "星尘 900 粒，末世 620 粒",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:98-103,163-169"
+  ],
+  "looks": {
+   "stardust": "尘散开",
+   "paper": "没有",
+   "survival": "雪掀起来",
+   "cyber": "没有"
+  },
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-100",
+  "screen": "输赢",
+  "el": "赢的震动",
+  "kind": "震动",
+  "desc": "平常 45；险胜 70-40-40；掷出 20 是 50-40-40-40-110；幸运 30-30-60-30-90",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:241"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-101",
+  "screen": "输赢",
+  "el": "输的震动",
+  "kind": "震动",
+  "desc": "16",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:252"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-102",
+  "screen": "输赢",
+  "el": "你赢，它泄气：愣住、看自己的骰子、拱两下、垂头、偷看你",
+  "kind": "动效",
+  "desc": "时间不够就只愣住再垂头",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:202-211"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-103",
+  "screen": "输赢",
+  "el": "你输，它得意：装没事、憋着抖、憋不住欢呼",
+  "kind": "动效",
+  "desc": "还能再掷时只演到装没事",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:212-218"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-104",
+  "screen": "输赢",
+  "el": "结尾输了：它收住，走过来，把自己那点光分你",
+  "kind": "动效",
+  "desc": "1.29 秒开始走，1.72 秒到，两颗骰子挨近不压着，震 8",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:216-221,253-255"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-105",
+  "screen": "输赢",
+  "el": "差几格就留几格红点在地上，不写字",
+  "kind": "图",
+  "desc": "红 #ff4a32",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:6,160,253"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-106",
+  "screen": "输赢",
+  "el": "镜头推近再放开",
+  "kind": "动效",
+  "desc": "险胜 1.17 倍，20 是 1.24，大胜不推",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:25,136-138,243"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-107",
+  "screen": "输赢",
+  "el": "演的时候点一下就往下走",
+  "kind": "手势",
+  "desc": "光放开 320 毫秒以后才能点",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:194"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-108",
+  "screen": "输赢",
+  "el": "减弱动态：直接是结果，留 1.3 秒看清",
+  "kind": "状态",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:24,189-190"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-109",
+  "screen": "输赢",
+  "el": "演完收场",
+  "kind": "动效",
+  "desc": "300 毫秒把亮的暗的都收掉",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:261-263"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-110",
+  "screen": "输赢",
+  "el": "画布补一层底色，地上才没有黑弧",
+  "kind": "规则",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/win.js:121-123"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-d",
+  "mini": "components/run-win/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "网页的毛病已这样修；重写时要查有没有同样的黑弧",
+  "check": ""
+ },
+ {
+  "id": "L1-111",
+  "screen": "故事里的骰子",
+  "el": "段尾那颗小骰子，会自己晃一下",
+  "kind": "动效",
+  "desc": "34 像素，点得到的范围多 9 像素；每 3.4 秒晃一次",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:44-56",
+   "proto/run/src/run.css:18-20"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-e",
+  "mini": "components/story-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "按 D2：不看有没有句号",
+  "check": ""
+ },
+ {
+  "id": "L1-112",
+  "screen": "故事里的骰子",
+  "el": "滑到它时，宠物开口问",
+  "kind": "台词",
+  "desc": "那边好像有东西，要不要看看？",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:54",
+   "proto/run/src/packs.js"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-e",
+  "mini": "components/story-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "发布者可改",
+  "check": ""
+ },
+ {
+  "id": "L1-113",
+  "screen": "故事里的骰子",
+  "el": "掷完变成带总数的小骰子",
+  "kind": "状态",
+  "desc": "40 像素，绿、红、金三种",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:43,53",
+   "proto/run/src/run.css:21-22,67"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-e",
+  "mini": "components/story-die/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-114",
+  "screen": "故事里的骰子",
+  "el": "路上没掷过时接的那一句",
+  "kind": "台词",
+  "desc": "阿蓬绕了一圈回来，什么也没找着。",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:56",
+   "proto/run/src/packs.js"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-b",
+  "mini": "components/story-side/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "名字用变量",
+  "check": ""
+ },
+ {
+  "id": "L1-115",
+  "screen": "故事里的骰子",
+  "el": "结尾那一掷从章末按钮飞过来",
+  "kind": "动效",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:75-76"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "story/M7-c",
+  "mini": "components/story-ending/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-116",
+  "screen": "故事里的骰子",
+  "el": "结尾那一掷说的话",
+  "kind": "台词",
+  "desc": "最后一次，我陪你掷。",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:76"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "dice/M3-b",
+  "mini": "components/run-duel/",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-117",
+  "screen": "规则",
+  "el": "开局门槛 11",
+  "kind": "规则",
+  "desc": "能改",
+  "when": "",
+  "src": [
+   "proto/run/src/packs.js",
+   "proto/run/src/run.js:39"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "backend/M2",
+  "mini": "服务器",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-118",
+  "screen": "规则",
+  "el": "路上门槛 16",
+  "kind": "规则",
+  "desc": "能改",
+  "when": "",
+  "src": [
+   "proto/run/src/packs.js",
+   "proto/run/src/run.js:56"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "backend/M2",
+  "mini": "服务器",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-119",
+  "screen": "规则",
+  "el": "结尾门槛 22",
+  "kind": "规则",
+  "desc": "能改",
+  "when": "",
+  "src": [
+   "proto/run/src/packs.js",
+   "proto/run/src/run.js:76"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "backend/M2",
+  "mini": "服务器",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-120",
+  "screen": "规则",
+  "el": "掷出 20 直接过",
+  "kind": "规则",
+  "desc": "加成不算",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:145,157"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "backend/M2",
+  "mini": "服务器",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-121",
+  "screen": "规则",
+  "el": "落在 1～幸运数 就赢",
+  "kind": "规则",
+  "desc": "不看门槛；开局没有",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:132,157"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "backend/M2",
+  "mini": "服务器",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-122",
+  "screen": "规则",
+  "el": "加成：每颗心 1，做成的事每件 1、最多 3 件",
+  "kind": "规则",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:41-42"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "backend/M2",
+  "mini": "服务器",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-123",
+  "screen": "规则",
+  "el": "加成：开局赢的线索 2（只在路上）",
+  "kind": "规则",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:42"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "backend/M2",
+  "mini": "服务器",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-124",
+  "screen": "规则",
+  "el": "加成：做完支线 2（只在结尾）",
+  "kind": "规则",
+  "desc": "",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:42"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "backend/M2",
+  "mini": "服务器",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "",
+  "check": ""
+ },
+ {
+  "id": "L1-125",
+  "screen": "规则",
+  "el": "路上那一掷没掷，不能掷结尾",
+  "kind": "规则",
+  "desc": "网页没拦",
+  "when": "",
+  "src": [
+   "proto/run/src/run.js:73-74"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "backend/M2",
+  "mini": "服务器",
+  "app": "app-dice Dice/",
+  "status": "没做",
+  "diff": "网页能直接走过去，以合同为准（C5）",
+  "check": ""
+ },
+ {
+  "id": "L1-126",
+  "screen": "声音",
+  "el": "掷骰全部声音",
+  "kind": "声音",
+  "desc": "抓起、甩出、撞地、落定、加成、输赢各有声",
+  "when": "",
+  "src": [
+   "proto/run/src/dice.js:115,122,140,147",
+   "proto/run/src/win.js:260"
+  ],
+  "looks": "同",
+  "pals": "同",
+  "owner": "无",
+  "mini": "",
+  "app": "app-dice Dice/",
+  "status": "先不做",
+  "diff": "业主说先不做",
+  "check": ""
+ }
+]

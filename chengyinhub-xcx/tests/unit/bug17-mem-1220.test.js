@@ -29,7 +29,7 @@ function fakeWx(extra) {
 function withWx(w, fn) { const old = global.wx; global.wx = w; try { return fn(); } finally { global.wx = old; } }
 
 test('flat-map.render(雷达 ≤ 3 s 一张 / 导航弹层每次一张):导出 dataURL 后画布缩到 0', () => {
-  const FM = require('../../pages/playkit/utils/flat-map.js')(require('../../pages/play/utils/route-fly.js'));
+  const FM = require('../../pages/playkit/utils/flat-map.js')(require('../helpers/route-fly.js'));
   const w = fakeWx();
   const url = withWx(w, () => FM.render(132, 132, 2, () => {}));
   assert.equal(url, 'data:image/png;base64,AAA');
