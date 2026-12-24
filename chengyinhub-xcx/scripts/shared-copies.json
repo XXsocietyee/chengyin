@@ -826,6 +826,17 @@
       }
     },
     {
+      "name": "run-passport-ticket",
+      "source": "pages/playrun/story",
+      "files": [
+        "wallet.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "subpackagePass/run-passport/lib"
+      ]
+    },
+    {
       "name": "run-passport-model",
       "source": "pages/playrun/components/run-passport",
       "files": [

@@ -1,0 +1,74 @@
+'use strict'
+// 没开掷骰的城市路线、自由探索、以前走完的场次：真的 pages/play 页面走到完成，出护照。圣诞颂歌不出。
+const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs')
+const { open, sleep, fetched, X } = require('../playrun/story-page/kit.js')
+const any = require('../../subpackagePass/run-passport/lib/any.js'), { TABLE, passLook } = require('../../subpackagePass/run-passport/lib/any-look.js'), look = require('../../pages/play/utils/theme-look.js')
+const M = require('../../subpackagePass/run-passport/lib/model.js')
+
+const T0 = Date.UTC(2026, 11, 23, 5, 10)
+/** 样例路线：最后一件失物，站名是编的 */
+const body = (more) => (d) => { d.nodes.forEach((n, i) => { n.latitude = 31.2 + i / 500; n.longitude = 121.4 + i / 700; n.doneAt = n.done ? T0 + i * 6e5 : null; n.answer = '不许露的答案' }); if (more) more(d) }
+const REPORT = { completionKind: 'LEGITIMATE_COMPLETION', completedAt: '2026-12-23 15:40:00', nodes: [] }
+const serve = (r) => { if (r.url !== '/api/play/player-journey/report') return false; r.success({ code: 200, data: REPORT }); return true }
+const all = () => new Set([1, 2, 3, 4, 5, 6, 7, 8])
+/** 末章收尾读过了；结局卡开着就点「继续」。原来的完成面板要过这两步 */
+async function panel(w) { w.page._chapterTrailRead = READ; await w.until(() => { if ((w.page.data.previewEnding || {}).show) w.page.continueLifeEnding(); return w.page.data.showFinish }, '完成面板') }
+const READ = { 701: true, 702: true, 703: true, 704: true }
+const passport = (w) => (w.page.data.pass || {}).on
+async function start(t, o = {}) { const n = fetched.length, w = await open({ topic: 9, dice: false, serve, body: body(), ...o }); t.after(() => { w.page._passClose(); w.close() }); w.fetched = () => fetched.slice(n); w.page.goBackDetail = () => { w.left = true }; return w }
+
+test('走完的城市路线从票夹再进来：直接是翻开盖好章的护照，完成面板不出，不下掷骰分包', async (t) => {
+  const w = await start(t, { done: all() }); await w.enter(); await w.until(() => passport(w), '护照')
+  const { data } = w.page.data.pass, trip = data.trips[0]
+  assert.equal(w.page.data.showFinish, false); assert.equal(data.seen, true); assert.deepEqual(data.actions.map((a) => a.text), ['分享'])
+  assert.deepEqual([trip.route, trip.stops.length, trip.done, trip.total, trip.date], ['最后一件失物', 8, 8, 8, '2026.12.23']); assert.ok(Number(trip.km) > 0)
+  assert.deepEqual([trip.dice, trip.serial], [[], '']); ['hp', 'stamina', 'luck'].forEach((k) => assert.ok(!(k in trip), k))
+  assert.ok(!JSON.stringify(trip).includes('不许露的答案')); assert.ok(!w.fetched().some((f) => f.includes('playrun')), '多下了掷骰分包：' + w.fetched())
+  w.page.onPassBack(); await sleep(30); assert.ok(!passport(w)); assert.ok(w.left || w.page.data.chapterFull, '返回没地方去')
+})
+
+test('刚走完：从飞进来开始演，票上的字给到；合上回票夹，不露故事页', async (t) => {
+  const w = await start(t); await w.enter(); for (let i = 0; i < 8; i += 1) { if (w.page._chapterTrailNext) { w.page.onStoryDone(); await sleep(60) } await w.stop() }
+  w.page._chapterTrailRead = READ; w.page.openFinish(); await sleep(60); if ((w.page.data.previewEnding || {}).show) w.page.continueLifeEnding()
+  await w.until(() => passport(w), '护照'); const d = () => w.page.data.pass.data
+  assert.equal(d().seen, false); await w.until(() => d().road.ok && d().ticket, '票和路'); assert.deepEqual([d().ticket.title, d().ticket.go], ['最后一件失物', '查看记录'])
+  const went = [], was = wx.redirectTo; t.after(() => { wx.redirectTo = was; global.getCurrentPages = () => [] }); wx.redirectTo = (o) => { went.push(o.url); o.success({}) }; global.getCurrentPages = () => [{ route: 'pages/play/index' }]
+  w.page.onPassDone(); w.page.onPassDone(); await sleep(30); assert.equal(went.length, 1); assert.match(went[0], /^\/subpackageMember\/signup\/index\?topicId=9/); assert.ok(passport(w), '换页以前就撤了护照')
+})
+
+test('分包没下来：问要不要再试；再试下来了就出护照，不试出原来的完成面板', async (t) => {
+  for (const again of [true, false]) {
+    let bad = true; const w = await start(t, { done: all(), pack: (id) => { if (bad && /any\.js/.test(id)) throw new Error('没网') }, say: () => { bad = false; return again } })
+    w.page._chapterTrailRead = READ; await w.enter(); if (again) await w.until(() => passport(w), '再试以后的护照'); else await panel(w); assert.equal(w.asks.length, 1)
+    if (!again) { assert.ok(!passport(w)); w.page.closeFinish() }
+  }
+})
+
+test('护照挂不上：不停在黑屏，问要不要再试', async (t) => {
+  const w = await start(t, { done: all(), say: () => false }); w.page._chapterTrailRead = READ; await w.enter(); await w.until(() => passport(w), '护照'); await panel(w); assert.ok(!passport(w))
+})
+
+test('圣诞颂歌：没有护照，一个分包都不取，照原来的走', async (t) => {
+  const w = await start(t, { topic: 9920001, done: all() }); await w.enter(); await sleep(100)
+  assert.equal(w.page.data.carol, true); assert.equal(w.page.data.pass, undefined); assert.ok(!w.fetched().some((f) => /any\.js|run-passport/.test(f))); assert.equal(w.page._passFinish(), false)
+})
+
+test('自由探索不写「共几站」；没有的不占位；一站都没走过没有护照', () => {
+  const node = (i, more) => ({ nodeId: i, name: `${i} · 旧书店${i}`, done: true, doneAt: T0 + i * 6e5, lat: 0, lng: 0, ...more })
+  const d = { mode: 2, topicName: '样例街区', nodes: [node(1), node(2), node(3, { done: false })] }, trip = any.tripOf(d, { id: 's' })
+  assert.deepEqual([trip.done, trip.total, trip.km, trip.date], [2, null, '', '2026.12.23']); assert.equal(require('../../subpackagePass/run-passport/kit.js').ofAll(trip), '走过 2 站')
+  assert.deepEqual([trip.items, trip.clues, trip.photos, trip.said, trip.ending], [[], [], [], '', '']); assert.doesNotMatch(JSON.stringify(trip) + require('../../subpackagePass/run-passport/kit.js').mrz(trip), /undefined|NaN/)
+  assert.equal(M.contents(trip).line.names.length, 2); assert.equal(any.tripOf({ nodes: [node(1, { done: false })] }, {}), null)
+})
+
+test('外观对照：现有的每一种外观、每一档配色都有护照', () => {
+  look.STYLES.forEach((s) => look.PALETTES.forEach(([p]) => { const q = passLook(look.normalizeLook({ style: s.value, palette: p })); assert.deepEqual([q.look, q.pal], [s.value.toLowerCase(), p.toLowerCase()]); assert.ok(TABLE[s.value][p]) }))
+  assert.deepEqual(passLook(look.normalizeLook({ style: 'STARDUST', palette: 'XMAS' })), { look: 'stardust', pal: 'blue' }); assert.deepEqual(passLook(look.normalizeLook(null)), { look: 'stardust', pal: 'default' }); assert.deepEqual(passLook(null), { look: 'stardust', pal: 'default' })
+})
+
+test('故事页的接线：点了才挂，占位是空 view，不改 app.json', () => {
+  const read = (f) => fs.readFileSync(path.join(X, f), 'utf8'), json = JSON.parse(read('pages/play/index.json'))
+  assert.deepEqual([json.usingComponents['run-passport'], json.componentPlaceholder['run-passport']], ['/subpackagePass/run-passport/index', 'view'])
+  assert.match(read('pages/play/index.wxml'), /<view wx:if="\{\{pass\.on\}\}"[^>]*><run-passport id="passBook"/)
+  const rule = JSON.parse(read('app.json')).preloadRule; assert.ok(!Object.entries(rule).some(([k, v]) => /^pages\/play\/index|signup/.test(k) && v.packages.includes('subpackagePass')))
+})

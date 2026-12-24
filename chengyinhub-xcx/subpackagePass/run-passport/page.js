@@ -3,7 +3,7 @@
 const SANS = '"CyHei","PingFang SC","Noto Sans SC",sans-serif';
 const TONE = require('./skins/passport.js');
 const mini = require('./lib/core/die-mini.js');
-const { SEAL, random, seedOf } = require('./kit.js');
+const { SEAL, random, seedOf, ofAll } = require('./kit.js');
 const L = 0.045, FULL = 0.91, SMALL = 0.028; // 都是页宽的倍数：左边留多少、一行多长、最小的字
 
 // 放不下就缩小，不折行
@@ -156,7 +156,7 @@ function paint(ctx, { w, h }, face, seal, photos, dice) {
   }
   const small = w * 0.028, side = seal ? w * (SEAL.x - SEAL.r - 0.04) - x : max;   // 盖着章，字让开它
   if (seal) { const z = SEAL.r * 2 * w / 0.96; ctx.drawImage(seal, SEAL.x * w - z / 2, SEAL.y * h - z / 2, z, z); }
-  line(ctx, trip.done ? `第 ${trip.done} 站 / 共 ${trip.total} 站` : '', x, h * 0.16, small, side, 500);
+  line(ctx, trip.done ? ofAll(trip) : '', x, h * 0.16, small, side, 500);
   line(ctx, trip.from, x, h * 0.34, w * 0.073, side, 800);
   line(ctx, trip.to, x, h * 0.54, w * 0.073, side, 800);
   line(ctx, trip.km && `走了 ${trip.km} 公里`, x, h * 0.7, small, side, 500);
