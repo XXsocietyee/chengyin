@@ -5022,7 +5022,7 @@ function cityLayout(g) {
   }
   const river = [{x: -60, y: 1290}, {x: 420, y: 1060}, {x: 860, y: 760}, {x: 1460, y: 520}];
   const cum = [0]; let acc = 0; for (let k = 1; k < path.length; k++) { acc += Math.hypot(path[k].x - path[k - 1].x, path[k].y - path[k - 1].y); cum.push(acc); }
-  return (LAYOUTS[g.id] = {J, node, path, stopPts, major, vName, hName, parks, lots, blds, river, cum, inRiver: () => false});
+  return (LAYOUTS[g.id] = {J, node, path, stopPts, major, vName, hName, parks, lots, blds, river, cum, W: (N - 1) * SP, H: (N - 1) * SP, inRiver: () => false});
 }
 function routeDist(L, k) { return L.cum[L.stopPts[clamp(k, 0, L.stopPts.length - 1)].k]; }
 function routePos(L, dist) { let i = 1; while (i < L.cum.length - 1 && L.cum[i] < dist) i++; const a = L.path[i - 1], b = L.path[i]; const t = clamp((dist - L.cum[i - 1]) / Math.max(1, L.cum[i] - L.cum[i - 1]), 0, 1); return {x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), ang: Math.atan2(b.y - a.y, b.x - a.x)}; }
