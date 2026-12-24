@@ -48,7 +48,7 @@ function body(S, R, n) {
   const LC = k.luck.map(col), ik = col(k.ink), warm = clamp((ik[0] - ik[2]) * 1.6, 0, 1) * .85, CV = [0, .22, .42, .62, .82, 1.1], gm = col(k.gold), glow0 = col(k.glow);
   const M = new Float32Array(16), VP = new Float32Array(16), GM = new Float32Array(16);
   /* 骰子和地面各自的一套数 */
-  const U = {map: AT.tex, oa: null, ob: null, face: fnum, mx: 0, hasO: 0, t: Math.random() * 40, kind: k.kind, dk: k.dk, heat: 0, lit: 0, rn: 0, ro: 0, rf: 0, sm: 0, fill: 0, front: -.4, dimN: .85, own: 0, gold: 0, lp: [0, 0, 0], eye: [0, 0, 9], fn: NUMF[fnum].n, base: col(k.base), ink: ik, edge: col(k.edge), glow: glow0, res: glow0, key: nrm([-.5, .72, .5]), lk: 0, cv: 0, au: 0, gild: 1, burn: 0, ash: 0, lw: 0, cool: 0, cr: 0, sw: 0, op: 1, lc: LC[0], gm, aaq: .01, modelMatrix: M, vp: VP, cameraPosition: V.eye()};
+  const U = {map: AT.tex, oa: null, ob: null, face: fnum, mx: 0, hasO: 0, t: Math.random() * 40, kind: k.kind, dk: k.dk, heat: 0, lit: 0, rn: 0, ro: 0, rf: 0, sm: 0, fill: 0, front: -.4, dimN: .85, own: 0, gold: 0, lp: [0, 0, 0], eye: [0, 0, 9], fn: NUMF[fnum].n, base: col(k.base), ink: ik, edge: col(k.edge), glow: glow0, res: glow0, key: nrm([-.5, .72, .5]), lk: 0, cv: 0, au: 0, gild: 1, burn: 0, ash: 0, lw: 0, cool: 0, cr: 0, sw: 0, op: 1, low: R, lc: LC[0], gm, aaq: .01, modelMatrix: M, vp: VP, cameraPosition: V.eye()};
   const GU = {k: 0, y: 0, op: 1, so: g.so, lt: g.lt, c: glow0, s: col(g.sh), modelMatrix: GM, vp: VP};
   const mesh = S.share('die', () => S.mesh({attrs: geo()})), quad = S.share('ground', () => S.mesh({attrs: {position: [[-4, 0, -4, -4, 0, 4, 4, 0, 4, -4, 0, -4, 4, 0, 4, 4, 0, -4], 3]}}));
   /* 灯：每一盏有目标值和快慢。want 改目标，它自己走过去 */
@@ -132,11 +132,11 @@ function body(S, R, n) {
   const skinL = {z: 0, step: null, free: () => B.free(), draw(gl) {
     if (!B.visible) return; ready(); const p = B.mid, r = R * B.size, e = V.eye().map((v, i) => p[i] + (v - p[i]) * (1 + (PULL - 1) * B.near));
     model(M, p, B.q, r); U.cameraPosition = e; U.eye = qv(qi(B.q), [e[0] - p[0], e[1] - p[1], e[2] - p[2]]).map(v => v / r); U.aaq = 1.4 / Math.max(8, B.screen().r * S.dpr);
-    S.state('mix', true, true); mesh.draw(S.program(VS, fs(S.deriv)).use().set(U));
+    U.low = r; S.state(U.op < 1 ? 'mix' : 'none', true, true); gl.enable(gl.CULL_FACE); mesh.draw(S.program(VS, fs(S.deriv)).use().set(U)); gl.disable(gl.CULL_FACE);   // 实心：不混、只画正面；返回时淡掉那一下才混
   }};
   const floorL = {z: -2, draw(gl) {
     if (!B.visible) return; ready(); const r = R * B.size; model(GM, [B.p[0], .06, B.p[2]], [0, 0, 0, 1], r);
-    GU.y = Math.max(0, B.p[1] - FLAT(R)) / r; GU.k = clamp(U.heat * .35 + U.lit * .32 + U.sm * .2 + U.fill * .25, 0, 1.3);
+    GU.y = Math.max(0, B.p[1] - FLAT(R)) / r; GU.k = clamp(U.heat * .12 + U.lit * .32 + U.sm * .2 + U.fill * .25, 0, 1.3);
     GU.op = U.op; GU.c = mixc(mixc(U.glow, gm, U.au * U.gild * (1 - U.burn) * .8), U.res, clamp(U.front - .5, 0, 1));
     S.state('pre', true, false); quad.draw(S.program(GV, GF).use().set(GU));
   }};
