@@ -7,7 +7,7 @@ fs.readFileSync = (f, ...a) => { const s = readFile(f, ...a); return typeof s ==
 const Module = require('node:module'), compile = Module.prototype._compile
 Module.prototype._compile = function (src, file) { return compile.call(this, /playrun[\\/]components[\\/]run-(pet|ground)[\\/]/.test(file) ? src.replace(/\.node\(\)/g, '.fields({ node: true })') : src, file) }
 const { open, fetched, sleep } = require('../story-page/kit.js'), W = require('../pet/lib/wxml.js')
-const page = readFile(path.join(X, 'pages/play/index.wxml'), 'utf8')
+const page = ['index.wxml', 'dice-top.wxml'].map((f) => readFile(path.join(X, 'pages/play', f), 'utf8')).reduce((a, b) => { assert.ok(a.includes('<include src="dice-top.wxml" />')); return a.replace('<include src="dice-top.wxml" />', () => b) })
 
 async function opening(w, held) {
   // 页面给总控的资料变了，照小程序那样送过去
