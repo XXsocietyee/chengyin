@@ -162,5 +162,37 @@
  "survival/yellow/story": {
   "file": "survival-yellow-story-1d437e95.webp",
   "bytes": 117206
+ },
+ "stardust/default/far": {
+  "file": "stardust-default-far-0480dcc8.webp",
+  "bytes": 35600
+ },
+ "stardust/default/mid": {
+  "file": "stardust-default-mid-b53da49f.webp",
+  "bytes": 93732
+ },
+ "stardust/default/near": {
+  "file": "stardust-default-near-dfb1ba6b.webp",
+  "bytes": 124450
+ },
+ "stardust/default/story": {
+  "file": "stardust-default-story-f4a166b0.webp",
+  "bytes": 117366
+ },
+ "paper/default/far": {
+  "file": "paper-default-far-0eeef330.webp",
+  "bytes": 32040
+ },
+ "paper/default/mid": {
+  "file": "paper-default-mid-6c029e7b.webp",
+  "bytes": 108176
+ },
+ "paper/default/near": {
+  "file": "paper-default-near-ff4b83fd.webp",
+  "bytes": 113596
+ },
+ "paper/default/story": {
+  "file": "paper-default-story-f59b5bad.webp",
+  "bytes": 117600
  }
 }
