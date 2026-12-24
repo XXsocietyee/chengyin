@@ -11,13 +11,16 @@ const ROOT = path.resolve(__dirname, '../..')
 const PLAY = 'pages/play/utils/circle-theme.js'
 const TOPIC = 'pages/topic/utils/circle-theme.js'
 
-test('圈层主题候选表两份分包副本逐字一致,且不回到主包', () => {
-  const play = fs.readFileSync(path.join(ROOT, PLAY), 'utf8')
+test('圈层主题候选表:topic 那份由 play 那份生成,候选表本身逐项一致,且不回到主包', () => {
   const topic = fs.readFileSync(path.join(ROOT, TOPIC), 'utf8')
-  assert.equal(topic, play, TOPIC + ' 必须与 ' + PLAY + ' 逐字一致')
+  assert.equal(topic, require('../../scripts/gen-shared-copies.js').expectedCopy(TOPIC, PLAY), TOPIC + ' 必须由 ' + PLAY + ' 生成')
   assert.equal(fs.existsSync(path.join(ROOT, 'utils/circle-theme.js')), false, '候选表不放主包 utils/')
   const a = require(path.join(ROOT, PLAY))
   const b = require(path.join(ROOT, TOPIC))
-  assert.deepEqual(Object.keys(b).sort(), Object.keys(a).sort())
-  assert.deepEqual(b.PRIMARY_THEME_CODES, a.PRIMARY_THEME_CODES)
+  // 减包 size-h(2026-12-24):topic 只用 themeOf / validateSelection,别的导出不带;候选表与角色名仍在里面,逐个主题比
+  assert.deepEqual(Object.keys(b).sort(), ['themeOf', 'validateSelection'])
+  for (const code of [...a.PRIMARY_THEME_CODES, ...Object.keys(a.THEMES), 'NOPE', '', null]) {
+    assert.deepEqual(b.themeOf(code), a.themeOf(code), String(code))
+  }
+  assert.equal(String(b.validateSelection), String(a.validateSelection))
 })

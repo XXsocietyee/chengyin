@@ -1,15 +1,14 @@
 /* F03 字母池 / 字符集输入:候选字网格 + 「清空」。逐字猜词(playkit-hangman)与打字题字符池(playkit-qa)共用。
    颜色全读所在玩法皮肤的 --ink / --sub / --soft(问答暗版 / 亮版),形状读主题外观 --lk-*,与答案格(.hm__cell)同一套;
    不新造颜色。候选字与按钮命中区都不小于 88rpx(44px)。 */
+.lp__grid, .lp__row { width: 100%; gap: 8rpx; }
 .lp__grid {
-  width: 100%;
   max-width: 664rpx;                       /* ds-ok 7 × 88rpx + 6 × 8rpx 间距,加 .g-col 左右 80rpx 共 744rpx ≤ 750rpx */
   margin-top: var(--cy-space-5);
   display: flex;
-  flex-direction: column;
-  gap: 8rpx;                               /* ds-ok 7 列防溢出 */
+  flex-direction: column;                               /* ds-ok 7 列防溢出 */
 }
-.lp__row { width: 100%; display: flex; justify-content: center; gap: 8rpx; }   /* ds-ok 同上 */
+.lp__row, .lp__slots { display: flex; justify-content: center; }   /* ds-ok 同上 */
 .lp__key {
   flex: 0 1 88rpx;
   width: 88rpx;                            /* ds-ok 命中区 44px;窄容器内随 7 列等比收缩不溢出 */
@@ -51,7 +50,7 @@
 .hm .lp__clear { box-shadow: inset 0 0 0 2rpx var(--gk-ink); } /* 猜字(hangman)把字色换成 --gk-ink,描边跟着换 */
 .lp__clear.is-off { color: var(--sub); }
 /* 打字题字符池的答案格:与逐字猜词的 .hm__cell 同色同描边;点已填格要退回,命中区按 44px 给足 */
-.lp__slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 14rpx; margin-top: var(--cy-space-4); }   /* ds-ok 与 .hm__word-row 同距 */
+.lp__slots { flex-wrap: wrap; gap: 14rpx; margin-top: var(--cy-space-4); }   /* ds-ok 与 .hm__word-row 同距 */
 .lp__slot {
   flex: none;
   width: 88rpx;                            /* ds-ok 命中区 44px */

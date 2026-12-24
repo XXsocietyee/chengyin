@@ -2,6 +2,7 @@
 // 选图的图：取来、裁好、取不到时写字。图来自别的域名，这里从头到尾不读像素。
 const { clamp } = require('../../q-kit/u.js');
 const pen = require('../../q-kit/pen.js');
+const { freeImage } = require('../../../core/canvas.js');
 
 const MAX = 1024;   // 一张贴图最长边
 
@@ -12,7 +13,7 @@ function take(st, url) {
   return new Promise((ok) => {
     const im = pad.canvas.createImage();
     im.onload = () => ok(im);
-    im.onerror = () => ok(null);
+    im.onerror = () => { freeImage(im); ok(null); };
     im.src = url;
   });
 }

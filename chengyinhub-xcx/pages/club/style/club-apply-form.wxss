@@ -1,9 +1,10 @@
 /* 俱乐部申请页与 scene-club-edit 共用的表单样式单一真源。 */
 .body { flex: 1; padding: 8rpx var(--cy-page-x) 0; box-sizing: border-box; }
 .body-pad { height: calc(180rpx + env(safe-area-inset-bottom)); }
-.sec-label { font-size: var(--cy-font-label); color: var(--cy-text-secondary); padding: 0 8rpx var(--cy-legacy-14); }
+.sec-label, .foot { font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
+.sec-label { padding: 0 8rpx var(--cy-legacy-14); }
 .sec-label.mt { padding-top: var(--cy-space-3-5); }
-.foot { font-size: var(--cy-font-label); color: var(--cy-text-secondary); padding: var(--cy-legacy-14) 8rpx 0; line-height: var(--cy-leading-normal); }
+.foot { padding: var(--cy-legacy-14) 8rpx 0; line-height: var(--cy-leading-normal); }
 
 .card {
   background: var(--cy-bg-card); border-radius: var(--cy-radius-lg); padding: 8rpx 32rpx;
@@ -20,7 +21,6 @@
 
 
 /* chips */
-.chips { display: flex; flex-wrap: wrap; gap: var(--cy-legacy-18); padding: var(--cy-space-3-5) var(--cy-space-3-5); }
 .chip {
   padding: 16rpx var(--cy-space-4); border-radius: var(--cy-radius-lg);
   background: rgba(120,120,128,0.12); color: var(--cy-text-title);

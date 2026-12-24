@@ -14,6 +14,7 @@ PY=/tmp/run-assets/bin/python
 | `$PY fonts.py` | 从官方地址取原字体（核对 sha256），切好放进 `out/` |
 | `$PY fonts.py --check` | `out/` 和 `assets-manifest.js` 的 `fonts` 对得上，字没漏 |
 | `$PY fonts.py --compare` | 重新量整包和分段的体积 |
+| `$PY heavy.py` | 护照的特黑字，裁好放进 `out/fonts-2/`，许可在旁边。护照没挂上以前不进清单 |
 | `node manifest-check.js [clips.js]` | 宠物图清单和宠物组动作表一致，五个宠物一致 |
 | `$PY sheets.py <目录>` | 每张宠物图的尺寸、帧数、解开后内存（单张 ≤ 17 MB，一边 ≤ 4096；超过 2048 的标「iPhone 待真机」） |
 | `node --test test/*.test.js`、`$PY test/test_sheets.py` | 检查脚本的自测 |
@@ -55,6 +56,9 @@ PY=/tmp/run-assets/bin/python
 - `chars/extra.txt`：样例主题、宠物名里不在 3500 内的字，加标点。
 - 马善政原字体没有「啰」「瞭」和 `·→←↑↓①–⑩□○●・`，这些用系统字体显示。
 - 3500 以外的字（多见于人名地名）也用系统字体。加上二级字 3000 个，马善政变成约 3.0 MB，文楷约 1.5 MB。
+- `chars/place.txt`：站名里常见、3500 以外的地名字，只有特黑字用。
 
 ## 许可
 两套都是 SIL OFL 1.1，全文在 `licenses/`，版权和许可也留在切好的文件里。霞鹜文楷的保留字体名另有许可：只为网页字体切小、转格式，可以沿用原名。
+
+特黑字是思源黑体 Heavy，SIL OFL 1.1，全文在 `licenses/SourceHanSans-OFL.txt`。许可保留了「Source」这个名字，裁过的叫 `CyHei`，版权和许可留在文件里。

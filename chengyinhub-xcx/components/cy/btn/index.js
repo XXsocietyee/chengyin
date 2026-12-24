@@ -18,6 +18,9 @@ Component({
     morph: { type: Boolean, value: false },
     done: { type: Boolean, value: false },
     doneLabel: { type: String, value: '已完成' },
+    // utils/act.js 的 act[key]:'wait' 字旁边转圈,'again' 字换成「再试一次」;都不改大小,点击照常送出去
+    act: { type: String, value: '' },
+    nudge: { type: String, value: '' }, // act[key + 'No']:等着时又点了,晃一下
     disabled: { type: Boolean, value: false }, // 禁用:视觉置灰 + 组件内拦截点击;被拦时补发 disabledtap 供页面挂引导提示
     accessibilityLabel: { type: String, value: '' }, // 纯图标/动态文案调用方显式覆盖；普通文字按钮由可见文本提供名称
   },

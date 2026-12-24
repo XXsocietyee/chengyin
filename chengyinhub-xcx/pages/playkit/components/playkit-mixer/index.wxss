@@ -28,8 +28,8 @@
   transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1));   /* 原型 .no 变淡 / .yes 绿圈都是即时的,只有按压回弹 */
 }
 /* 推子槽 8×96px + 推钮 24×14px(原型 i / i::after,推钮高度 --h = 30% + 17% × 序号) */
+.mx__f, .mx__m { position: relative; }
 .mx__f {
-  position: relative;
   width: 16rpx;
   height: 184rpx;                          /* ds-ok 原型 96px */
   border-radius: 8rpx;   /* ds-ok 原型 .mx__t i 4px */
@@ -42,14 +42,14 @@
   border-radius: 10rpx;   /* ds-ok 原型 knob 5px */
   background: var(--gk-ink);
 }
-.mx__l { font-size: var(--cy-type-label); font-weight: 500; line-height: 1; }
+.mx__l, .mx__m { font-size: var(--cy-type-label); }
+.mx__l { font-weight: 500; line-height: 1; }
 /* 1219 R6 BUG-20:静音键(调音台通行的 M):平时描边,指认的那一轨填满 */
 .mx__fz { align-self: stretch; display: flex; justify-content: center; }   /* 推子的按压区 = 整列宽,不只 8px 的槽 */
-.mx__m { width: 88rpx; height: 64rpx; position: relative; line-height: 64rpx; border-radius: 10rpx; text-align: center; font-size: var(--cy-type-label); font-weight: 700; color: var(--gk-ink); box-shadow: inset 0 0 0 2rpx var(--gk-ink); } /* ds-ok 同推钮圆角档 */
-.mx__m::after { content: ""; position: absolute; left: 0; right: 0; top: -12rpx; bottom: -12rpx; }   /* 热区撑到 88rpx,样子不变 */
+.mx__m { width: 88rpx; height: 64rpx; line-height: 64rpx; border-radius: 10rpx; text-align: center; font-weight: 700; color: var(--gk-ink); box-shadow: inset 0 0 0 2rpx var(--gk-ink); } /* ds-ok 同推钮圆角档 */
+.mx__m::after { right: 0; bottom: -12rpx; }   /* 热区撑到 88rpx,样子不变 */
 .mx__m.is-on { background: var(--gk-hi); color: var(--gk-on); box-shadow: none; }
 /* z52b X12:视觉仍 88×64rpx,透明 ::after 只往上撑 24rpx(列内边距 20rpx + 行间隙 4rpx,不压下面的推子),命中区 88×88rpx(44px,cy-btn 同手法) */
-.mx__m { position: relative; }
 .mx__m::after { content: ''; position: absolute; left: 0; top: -24rpx; width: 88rpx; height: 88rpx; }
 /* 对:内圈 2px 绿;错:变淡(原型 .mx__t.yes / .no) */
 .mx__t.yes { box-shadow: inset 0 0 0 4rpx var(--gk-mark-ok); }   /* 原型 #34C759(--gk-mark-ok) */

@@ -99,6 +99,8 @@ function createDust(o) {
       }
       c.globalAlpha = 1;
     },
+    /** 画布收掉时叫：小图还掉，再画会重做 */
+    free() { if (spr) KS.forEach(k => { spr[k].width = spr[k].height = 1; }); spr = null; },
     get grains() { return grains; }, get sealed() { return seal.slice(); },
   };
 }

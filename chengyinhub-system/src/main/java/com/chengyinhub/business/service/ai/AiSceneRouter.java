@@ -25,7 +25,7 @@ public class AiSceneRouter
      * 新增对话场景必须同时登记在这里。merchant_voice 只是声音克隆的同意场景,不经网关、不写这张表。
      */
     public static final List<String> CHAT_BIZ_TYPES =
-            List.of("npc_chat", "npc_shop_chat", "merchant_npc_chat", "npc_event");
+            List.of("npc_chat", "npc_shop_chat", "merchant_npc_chat", "npc_event", "pet_chat");
 
     /** bizType -> provider name 映射(Java 8 兼容:静态块构建不可变 Map) */
     private static final Map<String, String> ROUTES;
@@ -53,6 +53,8 @@ public class AiSceneRouter
         //  ② 漏注册的代价见下面 FALLBACK 那段注释 —— 生产静默返回假文案、全链零信号。
         m.put("merchant_npc_chat",     "deepseek");
         m.put("npc_shop_chat",         "deepseek");
+        // 掷骰里的宠物聊天:次数单独一池(见 AiGatewayServiceImpl.rateGroupOf),日志不留正文。
+        m.put("pet_chat",              "deepseek");
         m.put("npc_event",             "cache");
         ROUTES = Collections.unmodifiableMap(m);
     }

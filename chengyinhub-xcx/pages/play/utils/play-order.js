@@ -1,6 +1,6 @@
 'use strict'
 // 进一局的先后只有这一处管。开了掷骰：开局骰子、分点 → 第一章的开场（路线地图 → 章节门 → 章名和第一段）→ 正文，没有出发页（业主 12-24）。
-// 没开掷骰：出发页 → 第一章的开场 → 正文。票夹进游戏的那段动画（finale 在做）接在 dice 前面。
+// 没开掷骰：出发页 → 第一章的开场 → 正文。从票夹演着进来的，dice 前面多一步 enter：盖布从第一格就铺着（_enterStart），走到 enter 才许落地。
 // data.order 是现在走到哪一步。一步完了调 _orderDone(那一步)，这里才放下一步，别处不许自己往下走。
 // 走到 read 以前故事页一帧都不露（index.wxml 的 is-wait），openChapterFull 在 gate 以前直接返回。
 // 盖在上面的那一层（出发页、路线地图）等下一步的画面起来了才撤（_orderUp），中间不空一下。没开掷骰的：出发页先淡干净再往下走（index.js startStoryIntro）。
@@ -8,15 +8,26 @@
 const storyResume = require('./story-resume.js')
 const RM = require('./reading-motion.js')
 const playLook = require('./play-look.js')
+const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
+const { ticketWalletUrl } = require('./ticket-wallet-url.js')
 
 // go(page)：开始这一步。true = 接住了，走完自己说；false = 这一步没有，直接下一步
 const STEPS = {
+  enter: { next: 'dice', go: (p) => !!p._enterOn },
   brief: { next: 'dice' },
   dice: { next: 'fly', go: (p) => p._diceOpen() },
   fly: { next: 'gate', go: (p) => p._orderFly() },
   gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
 }
-const EARLY = ['brief', 'dice', 'fly']
+/* 结局讲完、点了「收下纪念」以后的先后，也只有这一处管：路线图 → 护照 → 票夹。只有开了掷骰的走；没开的、圣诞颂歌、看过一次护照的，都不进来。
+   【入口】是路线图收掉以后的 _afterDone('map')。结局后的路线图还没有，map 那一行空着，点完直接就是护照；它做好了在那一行加 go，收掉时说 _afterDone('map')，别处不动。
+   【演完了】是 _afterDone('passport')，护照停在票夹那一格时总控说的 */
+const AFTER = {
+  map: { next: 'passport' },
+  passport: { next: 'wallet', go: (p) => { p._diceTell('passport'); return true } },
+  wallet: { go: (p) => { p._diceGoWallet(); return true } },
+}
+const EARLY = ['enter', 'brief', 'dice', 'fly']
 const COVER_TRIES = 60   // 封面一直没盖满（没下到），约 3.6 秒后地图也得撤
 const MAP_WAIT = 2000, MAP_ASK = 100   // 路线图的清单还没到：最多等这么久，多久问一次
 
@@ -28,13 +39,46 @@ const methods = {
     }
     this.setData({ order: 'read' })
   },
+  _afterFrom(step) { for (let at = step; AFTER[at] && !this._playDisposed; at = AFTER[at].next) if (AFTER[at].go && AFTER[at].go(this)) return },
+  _afterDone(step) { this._afterFrom(AFTER[step].next) },
   /** 开了掷骰的进一局：不出出发页，直接到骰子。起名、人物表配了的照出 */
   _orderBegin() {
     if (['gate', 'read'].includes(this.data.order)) { this.openChapterFull(); return }
     if (this.data.order) return   // 已经在走了：重读一次不从头来
     this.setData({ kitGrace: true, storyIntro: this._introSkip() })   // 骰子用不着玩法那个分包，不等它
-    const go = () => { if (!this.data.order) this._orderFrom('dice') }
+    const go = () => { if (!this.data.order) this._orderFrom(this._enterOn ? 'enter' : 'dice') }
     if (!this._castGate(go)) go()
+  },
+  /** 票夹留的口信（subpackagePass/enter/wallet.js）：交接那一格的图 */
+  _enterNote() {
+    const g = (getApp() || {}).globalData || {}, was = g.enter
+    if (was && Date.now() - was.since < 4000) return was
+    if (was) g.enter = null   // 放久了的不留到下一次
+    return null
+  },
+  /** 从票夹演着进来：第一格就盖着交接那张图，接着演后半。演不成就撤掉，照平常往下走 */
+  _enterStart() {
+    const was = this._enterNote(), app = getApp().globalData, drop = () => { this._enterOn = false; if (this._playDisposed) return; this.setData({ enterIn: { on: false } }); this._orderDone('enter') }
+    app.enter = null
+    this._enterOn = this._enterFrom = true
+    this.setData({ enterIn: { on: true, cv: true, pic: was.pic, fade: 1 } })
+    require.async('../../../subpackagePass/enter/game.js').then((g) => {
+      const note = g.take()
+      if (this._playDisposed) return
+      if (!note) { drop(); return }
+      this._enter = g.create(this, { note, done: () => { this._enterOn = false; this._orderDone('enter') }, away: () => {
+        g.give(Object.assign({}, note, { home: true })); app.enter = { pic: note.pic, since: Date.now() }
+        wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) + (this.data.topicId ? '&' : '?') + 'enterBack=1' })
+      } })
+    }, drop)
+  },
+  onEnterTap(e) { const t = (e.touches && e.touches[0]) || {}; if (this._enter) this._enter.tap(t.clientX, t.clientY) },
+  onEnterBack() { if (this._enter) this._enter.back() },
+  /** 演着进来的，票夹已经关了：离开这一局就重新开一张票夹，不退到票夹的上一页 */
+  _enterAway() {
+    if (!this._enterFrom) return false
+    releaseNativeBackGuards(() => wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) }))
+    return true
   },
   _orderDone(step) { if (this.data.order === step && !this._playDisposed) this._orderFrom(STEPS[step].next) },
   /** 还没轮到正文。true = 这次先别铺 */
@@ -44,7 +88,7 @@ const methods = {
     this._orderFrom('dice')   // 没经过出发页就要铺正文：开了掷骰的照样先过骰子
     return true
   },
-  /** 这一步的画面在屏上了：把上一步盖着的撤掉 */
+  /** 这一步的画面在屏上了：把上一步盖着的撤掉。等骰子分包的时候一次都不叫：进场动画停在自己最后一幕，等这一声再撤 */
   _orderUp() {
     const f = this.data.routeFly, g = this.data.chapterGate
     if (g.show && g.first) this._orderCover(0)   // 封面盖满了才撤地图
@@ -125,4 +169,4 @@ const methods = {
   },
 }
 
-module.exports = { STEPS, methods, data: { order: '' } }   // chLead 用到才有：没开掷骰的主题，页面数据一处不多
+module.exports = { STEPS, AFTER, methods, data: { order: '' } }   // chLead、enterIn 用到才有：没开掷骰的主题，页面数据一处不多

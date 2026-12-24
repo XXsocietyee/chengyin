@@ -28,11 +28,10 @@
   line-height: 1;
   color: var(--cy-color-playkit-ai);
 }
+.asc__label, .asc__note { font-size: var(--cy-type-micro); color: var(--cy-color-text-tertiary); }
 .asc__label {
   margin-top: var(--cy-space-1);
-  font-size: var(--cy-type-micro);
   letter-spacing: 2rpx;
-  color: var(--cy-color-text-tertiary);
 }
 .asc__rule {
   flex: none;
@@ -53,9 +52,7 @@
   color: var(--cy-color-text-secondary);
 }
 .asc__note {
-  font-size: var(--cy-type-micro);
   letter-spacing: 1rpx;
-  color: var(--cy-color-text-tertiary);
 }
 
 /* 细节打磨二期 L1/L5/L7 */

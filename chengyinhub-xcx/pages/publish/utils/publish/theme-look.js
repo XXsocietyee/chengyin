@@ -1,3 +1,4 @@
+// 按 pages/play/utils 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
 // 主题画面风格（look）：一个主题选一种风格 + 这种风格自己的几项参数 + 转场 + 故事流字体。
 //
 // 存在 cms_topic.look_json，形如
@@ -34,14 +35,12 @@ var STYLES = [
       { key: 'glitch', label: '故障', options: [['TRANSITION', '只在转场'], ['OFF', '关闭']], def: 'TRANSITION' },
     ] },
 ];
-
 // 转场：全部是“盖上 → 换内容 → 揭开”两段式，换内容发生在完全盖住的那一刻
 var TRANSITIONS = [
   ['AUTO', '跟随风格'], ['FADE', '淡出'], ['IRIS', '光圈'], ['PAGE', '翻页'], ['WIPE', '擦除'],
   ['SHUTTER', '百叶'], ['PIXEL', '像素'], ['WARP', '跃迁'], ['GUST', '风刮'], ['STATIC', '调频'],
   ['GLITCH', '故障'], ['SURGE', '电流'], ['INK', '墨晕'], ['CURTAIN', '幕布'], ['ZOOM', '推近'],
 ];
-
 var STORY_FONTS = [
   // theme-settings-1208:HAND 在已配外观的阅读页(.chfull.is-proto)就是原型每种外观自己的正文字体 —— 星尘 / 末世 / 城市系统无衬线,纸本楷体
   // (原型 v4.css .ln var(--ui)、games.css 纸本 CY WenKai);名字照实叫「跟随风格」,存的值不变,老主题照旧。
@@ -83,7 +82,6 @@ var WEATHERS = [['CLEAR', '晴'], ['RAIN', '雨'], ['STORM', '雷暴'], ['SNOW',
 var PRESS = [['SPRING', '回弹'], ['PLAIN', '轻按']];
 var INTRO = [['ON', '开'], ['OFF', '关']];
 var COMPANIONS = [['NONE', '不要'], ['CAT', '猫'], ['POSTMAN', '邮差'], ['CLOCK', '大钟'], ['GRANDPA', '爷爷'], ['METER', '电表']];
-function skinOf(look, key) { var n = normalizeLook(look); return n[key] || n.style; }
 // 每章的时间段(2026-10-30 业主,末世起步;proto-1208 theme 车道:放开到所有风格):按章节顺序存成数组,空串 = 这一章跟随主题时段(tod);只染天光,不画景物。
 var TIMES = [['DAWN', '清晨'], ['NOON', '正午'], ['DUSK', '日落'], ['NIGHT', '夜晚']];
 var MAX_TIMES = 60;
@@ -114,27 +112,7 @@ var TEXT_FX = [
   ['rise', '浮现'], ['type', '打字机', 1], ['ink', '墨晕', 1], ['gather', '聚星', 1], ['glow', '呼吸光'], ['wipe', '擦出'],
   ['drop', '落定', 1], ['wind', '风吹', 1], ['signal', '信号', 1], ['fog', '雾散'], ['neon', '霓虹点亮'], ['scan', '扫描'], ['decode', '解码', 1],
 ];
-var STYLE_TEXT = {
-  STARDUST: { title: 'gather', opts: 'rise', pool: ['gather', 'rise', 'glow'] },
-  PAPER: { title: 'ink', opts: 'drop', pool: ['type', 'ink', 'drop'] },
-  SURVIVAL: { title: 'wind', opts: 'signal', pool: ['wind', 'signal', 'fog', 'drop'] },
-  CYBER: { title: 'neon', opts: 'scan', pool: ['decode', 'neon', 'scan', 'wipe'] },
-};
-/** 第 i 段正文用哪种动效:作者选了一种就全用它;跟随风格时在池子里轮换。 */
-function textFxFor(look, i) {
-  var n = normalizeLook(look);
-  if (n.textFx) return n.textFx;
-  var pool = (STYLE_TEXT[n.style] || STYLE_TEXT.STARDUST).pool;
-  return pool[((i % pool.length) + pool.length) % pool.length];
-}
-/** 这种动效要不要拆成单字。 */
-function textFxChars(fx) {
-  for (var i = 0; i < TEXT_FX.length; i++) if (TEXT_FX[i][0] === fx) return !!TEXT_FX[i][2];
-  return false;
-}
-
 var DEFAULT_STYLE = 'STARDUST';
-
 function styleOf(value) {
   for (var i = 0; i < STYLES.length; i++) if (STYLES[i].value === value) return STYLES[i];
   return null;
@@ -148,7 +126,6 @@ function parse(raw) {
   if (typeof raw === 'object') return raw;
   try { var v = JSON.parse(raw); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
 }
-
 /** 读：任何输入都给出完整、合法的 look（缺的、错的回落默认）。 */
 function normalizeLook(raw) {
   var src = parse(raw);
@@ -183,7 +160,6 @@ function normalizeLook(raw) {
   if (story) out.story = story;
   return out;
 }
-
 /** parity2 2026-12-07 出发前读数(原型 data.js EXTRA / POV):故事年份、领路角色、开场白、视角人物;与后端 ThemeLook.story 同口径。 */
 function storyOf(s) {
   if (!s || typeof s !== 'object') return null;
@@ -202,7 +178,6 @@ function storyOf(s) {
   }
   return Object.keys(out).length ? out : null;
 }
-
 /** 写：存成紧凑 JSON；与默认完全相同时存空串，老主题不因打开过编辑器就多出一份配置。 */
 // audit AU-X3(proto-1208 theme):作者明确选了「星尘」(带 style)就存下来 —— 与默认同值也存,否则玩家页把它当没配外观的老主题(圆点门、无星尘背景)。
 // 只有完全没选过风格(没有 style)才存空串。
@@ -211,16 +186,6 @@ function serializeLook(look) {
   if (!parse(look).style && JSON.stringify(n) === JSON.stringify(normalizeLook(null))) return '';
   return JSON.stringify(n);
 }
-
-/** 实际用到的转场（AUTO 换成风格默认）。 */
-// 2026-12-10 业主「翻页像关电视,能不能是星空」:星尘永远不走会把画面挤成一条线的转场(翻页 / 百叶),落到星空渐隐。
-var STARDUST_NO = { PAGE: 1, SHUTTER: 1 };
-function resolveTransition(look) {
-  var n = normalizeLook(look);
-  var t = n.transition === 'AUTO' ? styleOf(n.style).transition : n.transition;
-  return n.style === 'STARDUST' && STARDUST_NO[t] ? 'FADE' : t;
-}
-
 /** 挂在玩家页根节点上的类：look--cyber look-neon--yellow_cyan … story-font--kai */
 function lookClass(look) {
   var n = normalizeLook(look), out = ['look--' + n.style.toLowerCase()];
@@ -230,10 +195,4 @@ function lookClass(look) {
   ['gate', 'pop', 'bag', 'answer', 'weather', 'tod', 'press', 'intro'].forEach(function (k) { if (n[k]) out.push('look-' + k + '--' + n[k].toLowerCase()); });
   return out.join(' ');
 }
-
-module.exports = {
-  STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS,
-  XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, STYLE_TEXT: STYLE_TEXT, DEFAULT_STYLE: DEFAULT_STYLE,
-  SKINS: SKINS, WEATHERS: WEATHERS, PRESS: PRESS, INTRO: INTRO, COMPANIONS: COMPANIONS, skinOf: skinOf,
-  chapterLook: chapterLook, normalizeLook: normalizeLook, serializeLook: serializeLook, resolveTransition: resolveTransition, lookClass: lookClass, styleOf: styleOf, textFxFor: textFxFor, textFxChars: textFxChars,
-};
+module.exports = { STYLES: STYLES, TRANSITIONS: TRANSITIONS, STORY_FONTS: STORY_FONTS, PALETTES: PALETTES, PALETTE_LABELS: PALETTE_LABELS, XMAS: XMAS, SURVIVAL_PALETTE_CLIMATE: SURVIVAL_PALETTE_CLIMATE, paletteLabel: paletteLabel, isXmas: isXmas, MAPS: MAPS, TIMES: TIMES, TEXT_FX: TEXT_FX, DEFAULT_STYLE: DEFAULT_STYLE, SKINS: SKINS, WEATHERS: WEATHERS, PRESS: PRESS, INTRO: INTRO, COMPANIONS: COMPANIONS, chapterLook: chapterLook, normalizeLook: normalizeLook, serializeLook: serializeLook, lookClass: lookClass, styleOf: styleOf };

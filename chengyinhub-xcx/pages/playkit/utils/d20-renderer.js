@@ -381,7 +381,8 @@ function createDiceRow(canvas, width, height, count, pixelRatio, mesh, paint, ta
     setGold(on) { gold = !!on; if (!phase) draw(lift); },
     /** 外观色(computedStyle 读回来的 color / borderTopColor / outlineColor) */
     setPalette(style) { C = paletteOf(style); if (!phase) draw(lift); },
-    dispose() { disposed = true; stop(); },
+    /** gone:组件拆了,画布也还掉;只是收起时画面还要留着 */
+    dispose(gone) { disposed = true; stop(); if (gone) canvas.width = canvas.height = 0; },
   };
 }
 
@@ -466,7 +467,8 @@ function createCoinRenderer(canvas, width, height, pixelRatio, onDone, onError) 
     },
     rest(face) { stop(); ang = endOf(face); draw(0, 1); },
     setPalette(style) { C = paletteOf(style); if (!phase) draw(0, 1); },
-    dispose() { disposed = true; stop(); },
+    /** gone:组件拆了,画布也还掉;只是收起时画面还要留着 */
+    dispose(gone) { disposed = true; stop(); if (gone) canvas.width = canvas.height = 0; },
   };
 }
 

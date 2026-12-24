@@ -88,7 +88,7 @@ Component({
       this.key = '';
       if (this.r) { this.r.m.cancel(); this.r.free(); }
       if (this.clk) { this.clk.stop(); this.tick.free(); }
-      if (this.st) this.st.free();
+      if (this.st) this.st.free(!this.on);
       this.r = null; this.clk = null; this.tick = null; this.st = null;
     },
     /** 服务器说已经连上的，换成 [第几行, 第几条] */

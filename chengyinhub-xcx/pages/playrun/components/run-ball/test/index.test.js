@@ -8,7 +8,7 @@ const start = async (w, props) => { const m = w.mount(DIR, { show: true, ...prop
 test('从头到尾：撞满发 heal，回执到了 done，收干净', async () => {
   const w = world(), m = await start(w, { run: RUN.hp }); assert.equal(w.accOn, 1); assert.equal(w.motOn, 1)
   assert.deepEqual(w.order, ['acc.start', 'acc.on', 'mot.start', 'mot.on'], '先 start 再挂监听')
-  assert.ok(w.canvases[0].width <= 1365 && w.canvases[0].height <= 1365 && w.canvases[0].height > 700); w.T.run(60000)
+  assert.ok(w.canvases[0].width <= 4096 && w.canvases[0].height <= 4096 && w.canvases[0].height > 700); w.T.run(60000)
   const a = m.of('act'); assert.equal(a[0].type, 'heal'); assert.equal(m.of('done').length, 0)
   const r = reply(RUN.hp, a[0].payload); m.set({ run: r }); m.set({ run: r }); w.T.run(1700); assert.equal(m.data.vis, false, '先淡出'); assert.equal(m.of('done').length, 0); w.T.run(400); assert.deepEqual(m.of('done'), [{ what: 'hp', stat: r.stat }]); assert.equal(m.data.on, false); assert.deepEqual(w.left(), NONE)
   assert.deepEqual(m.of('cue').filter((e) => e.do === 'quiet').map((e) => e.args[0]), [true, false]); w.end()

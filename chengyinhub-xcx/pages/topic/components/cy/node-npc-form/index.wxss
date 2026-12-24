@@ -38,17 +38,19 @@
   margin-left: var(--cy-space-1);
 }
 
-.nnf-input,
-.nnf-textarea {
+.nnf-input, .nnf-textarea, .nnf-avatar {
   background: var(--cy-color-bg-surface-subtle);
-  border: 0;
   border-radius: var(--cy-radius-lg);
   box-sizing: border-box;
+  width: 100%;
+}
+.nnf-input,
+.nnf-textarea {
+  border: 0;
   color: var(--cy-color-input-text);
   font-size: var(--cy-type-card-title);
   min-height: calc(var(--cy-btn-h) + var(--cy-space-2));
   padding: 0 var(--cy-space-4);
-  width: 100%;
 }
 
 .nnf-input {
@@ -74,15 +76,11 @@
 
 .nnf-avatar {
   position: relative;
-  box-sizing: border-box;
-  background: var(--cy-color-bg-surface-subtle);
   border: 4rpx solid transparent;
-  border-radius: var(--cy-radius-lg);
   aspect-ratio: 1;
   min-width: 0;
   overflow: hidden;
   padding: 4rpx;
-  width: 100%;
 }
 
 .nnf-avatar.is-on {

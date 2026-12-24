@@ -52,6 +52,7 @@ test('② 报价带平台;iPhone 付不了现金时报价就给原因、付款�
     assert.deepEqual(po.quoteRequest(9, 1, 'ios'), { productId: 9, quantity: 1, fulfillmentKind: 1, clientPlatform: 'ios' });
     assert.deepEqual(po.quoteRequest(9, 2, ''), { productId: 9, quantity: 1, fulfillmentKind: 2 }, '读不到平台就不带,与旧请求一致');
     assert.deepEqual(po.quoteRequest(9, 1, 'iOS').clientPlatform, 'ios');
+    if (rel.includes('subpackageMember')) { assert.equal(po.cashQuote, undefined, '会员分包不自己算现金报价,走下面 market-view'); continue; } // 减包 size-h:没人用的导出不带
     const cash = po.cashQuote({ availablePayModes: [2], totalCashAmount: 59, quoteSign: 's', quoteExpiresAt: Date.now() + 6e5, iosBlocked: true, cashUnavailableReason: 'IOS_CASH_UNAVAILABLE' });
     assert.equal(cash.buyable, false);
     assert.match(cash.reason, /iPhone 暂不支持，可在安卓或电脑微信购买/);

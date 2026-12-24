@@ -5,7 +5,10 @@
 const {clamp, ease, FC, NUMF, INR} = require('../../run-die/engine/geom');
 const {field, launch} = require('../../run-die/engine/roll');
 const {crowd, avoid, reel, warm, nudge, arc} = require('../../run-die/engine/hand');
+const {hand: nearer} = require('../../run-die/engine/die');
+const {sink} = require('../../run-die/engine/body');
 const {createPath} = require('./path'), {waitNum} = require('./art'), {drawDie, drawLabel, rest: posed, front} = require('./plain'), {mix, BLACK} = require('../../../skins/color.js');
+const TALL = .12;   // 图是照场景的镜头画的，竖着长了这么多；在手里时压回去
 const RAD = 2.05, MIN = .9, LATE = 1.6, FADE = .09, LIT = 250;
 
 const stay = new WeakMap(), others = S => { if (!stay.has(S)) stay.set(S, new Set()); return stay.get(S); };
@@ -17,7 +20,8 @@ function sprite(S, R, n) {
   let film = null, cur = null, old = null, mix1 = 1, rate = 1 / FADE, kick = 0, kt = 9, hot = 0, want = 0, dim = 0, dimTo = 0, out = 0, glow = T.glow, lamp = 0, lampTo = 0, off = false;
   const B = {
     R, p: [0, FL, 0], angle: 0, visible: true, n, luck: 0, wait: false, tone: null, text: null, burn: 0, drawn: null,
-    screen(y) { const [x, , z] = B.p; if (y == null) y = B.p[1]; const c = V.proj(x, y, z); return {x: c.x, y: c.y, r: R * V.f / Math.hypot(x - V.dx, y - 9.6, z + V.dz)}; },
+    near: 0, small: () => 1, get size() { return 1 - (1 - B.small()) * B.near; },   // 手里那颗画多大，见 run-die/engine/die.js 的 hand
+    screen(y) { const [x, , z] = B.p, k = B.size; if (y == null) y = B.p[1]; y -= sink(R, k, y); const c = V.proj(x, y, z); return {x: c.x, y: c.y, r: R * k * V.f / Math.hypot(x - V.dx, y - 9.6, z + V.dz)}; },
     /* 灭下去几成：off 慢慢收，dark 说多少就多少 */
     off(v) { dimTo = v; if (reduced) dim = v; }, dark(v) { out = v; },
     kick(v) { if (reduced) return; const k = Math.min(1, v); if (k > kick * Math.exp(-kt * 9)) { kick = k; kt = 0; } },
@@ -64,7 +68,7 @@ function sprite(S, R, n) {
   };
   const body = {z: 0, far: () => B.p[2], draw2d(g) {
     if (!B.visible || !cur) return; const c = B.screen(B.p[1] - (cur.sub || 0)), a = kick * Math.exp(-kt * 9) * Math.cos(kt * 24) * .15, foot = c.r * .86;
-    g.save(); g.translate(c.x, c.y + foot); g.scale(1 + a * .6, 1 - a); g.translate(0, -foot); if (B.angle) g.rotate(B.angle);
+    g.save(); g.translate(c.x, c.y + foot); g.scale(1 + a * .6, (1 - a) * (1 - B.near * TALL)); g.translate(0, -foot); if (B.angle) g.rotate(B.angle);
     if (old) { g.save(); paint(g, old, c.r); g.restore(); g.globalAlpha = clamp(mix1, 0, 1); }
     paint(g, cur, c.r); g.restore(); B.drawn = cur;
   }};
@@ -85,7 +89,7 @@ function makeFilm(S, o) {
   o = o || {};
   const V = S.view, A = S.art, R = RAD, FL = INR * R, D = o.d || V.dist(V.Y(.93)), B = sprite(S, R, 20), fns = new Set(), home = {x: V.dx, y: FL, z: -V.dz - D}, rnd = o.random || Math.random;
   let mode = '', path = null, loop = A.loop(), land = null, at = 0, ph = 'loop', aim = null, hand = null, fed = false, vel = [0, 0, 0], w = 0, spun = 0, spun0 = 0, held = 0, hot = 0, ext = null, vy = 0, y = 0, lift = 0, fall = 0, hop = 0, k0 = 0, pace = 1, tm = 0, ms = 0, since = 0, n = null, tense = 0, hi = 0, slow = false, rush = false, off = false, crit = false, called = null, res = null, turn = null, back = null, hint = null, waits = [], log = {};
-  const emit = (k, d) => [...fns].forEach(f => f(k, d)), face0 = () => waitNum(B.luck);
+  const near = nearer(S, B, () => hint ? hint[2] : B.p[2]), emit = (k, d) => [...fns].forEach(f => f(k, d)), face0 = () => waitNum(B.luck);
   const show = k => { B.n = k; B.ask(k); };
   const frame = (c, i, part) => { const f = Math.min(c.frames - 1, Math.floor(i)), ga = A.shadow[part][f]; return {id: part === 'loop' ? part : 'land' + n, img: c.img, sx: f % c.cols * A.cell, sy: Math.floor(f / c.cols) * A.cell, f, g: 'roll', ga: ga == null ? 1 : ga, seam: part === 'land'}; };
   /* 拎在手里转：图里那一下跳减掉，手在哪骰子就在哪。跳多高从影子多浓反推 */
@@ -113,7 +117,7 @@ function makeFilm(S, o) {
   }
   const settle = () => {
     if (!path || mode !== 'roll') return; const whole = ph === 'land' && at >= land.frames - 1; if (!whole) { path.stop(); log.cut = true; }
-    lift = 0; put(path.p); B.angle = 0; path = null; mode = 'rest'; B.wait = false; crit = n === 20; B.film(null); show(n); B.fade(S.reduced ? 0 : whole ? LIT : null);
+    lift = 0; put(path.p); B.angle = 0; path = null; mode = 'rest'; near(0, true, true); B.wait = false; crit = n === 20; B.film(null); show(n); B.fade(S.reduced ? 0 : whole ? LIT : null);
     const face = B.seen(), r = {n, face}; log.ms = ms; B.light(.5, S.tint.glow); B.heat(.3); emit('settle', {n}); const f = res; res = null; f && f(r);
   };
   const bounce = q => { B.kick(.3 + q.v * .7); emit('bounce', {i: hi++, v: q.v, wall: q.wall}); };
@@ -121,7 +125,7 @@ function makeFilm(S, o) {
 
   const K = {
     body: B, home, film: true,
-    get pos() { return {x: B.p[0], y: B.p[1], z: B.p[2]}; }, get r() { return FL; }, get state() { return mode || 'idle'; }, get log() { return log; },
+    get pos() { return {x: B.p[0], y: B.p[1], z: B.p[2]}; }, get r() { return FL; }, get size() { return B.size; }, get state() { return mode || 'idle'; }, get log() { return log; },
     at: () => B.screen(),
     on(f) { fns.add(f); return () => fns.delete(f); },
     show() { B.visible = true; if (S.reduced) return; y = 1.3; vy = 0; if (mode === '' || mode === 'drop') mode = 'drop'; B.kick(.8); },
@@ -176,7 +180,7 @@ function makeFilm(S, o) {
     free() { if (off) return; off = true; path = null; turn = back = hint = null; waits = []; fns.clear(); res = null; if (loop) loop.free(); loop = null; dropLand(); B.free(); S.remove(me); },
     /* 换渲染时接着上一颗：放到哪、已经停好的点数。都不出事件 */
     move(p) { B.p = [p.x, Math.max(FL, p.y), p.z]; y = vy = 0; if (mode === 'drop') mode = ''; },
-    place(k, p) { if (p) K.move(p); B.p[1] = FL; mode = 'rest'; B.wait = false; crit = k === 20; called = Promise.resolve({n: k, face: k}); show(k); B.fade(0); B.light(.5, S.tint.glow); return called; }
+    place(k, p) { if (p) K.move(p); B.p[1] = FL; mode = 'rest'; near(0, true, true); B.wait = false; crit = k === 20; called = Promise.resolve({n: k, face: k}); show(k); B.fade(0); B.light(.5, S.tint.glow); return called; }
   };
 
   /* 从手里的高度落到地上；之后的跳都在图里 */
@@ -212,7 +216,7 @@ function makeFilm(S, o) {
     if (n != null && (land.bad || since > LATE && !land.img) && (ground || since > LATE + .7)) { settle(); dropLand(); }
   }
   const me = {z: 1, step(dt) {
-    if (off) return; tm += dt;
+    if (off) return; tm += dt; near(dt, mode === 'roll' || mode === 'rest');
     if (waits.length) { const q = waits.filter(e => (e.t -= dt) <= 0); waits = waits.filter(e => e.t > 0); q.forEach(e => e.r()); }
     if (path && !S.reduced) { rolling(dt); if (off) return; }
     if (mode !== 'roll' && land && !B.blending && !B.filming) dropLand();

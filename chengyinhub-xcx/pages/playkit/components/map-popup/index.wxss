@@ -3,7 +3,8 @@
 .nav2 { display: flex; align-items: center; gap: 27rpx; margin: 4rpx 0 23rpx; } /* ds-ok 原型 .nav2 gap 14 / margin 2 0 12 */
 .nav2__t { display: flex; flex-direction: column; min-width: 0; }
 .nav2__b { display: block; font-weight: 700; font-size: 42rpx; line-height: 1.2; } /* ds-ok 原型 22px/1.2 */
-.nav2__s { font-weight: 500; font-size: 27rpx; line-height: 1.4; color: var(--tsh-mute, #8E8E93); } /* ds-ok 原型 14px/1.4 */
+.nav2__s, .nav2__foot { font-weight: 500; color: var(--tsh-mute, #8E8E93); /* ds-ok 原处已标 */ }
+.nav2__s { font-size: 27rpx; line-height: 1.4; } /* ds-ok 原型 14px/1.4 */
 .nav2__arr { flex: none; position: relative; width: 100rpx; height: 100rpx; border-radius: 27rpx; background: #1D7BF5; } /* ds-ok 原型 52×52 圆角 14,导航蓝 */
 .nav2__ch { position: absolute; left: 50%; top: 50%; width: 35rpx; height: 35rpx; margin: -12rpx 0 0 -17rpx; border-left: 10rpx solid #FFFFFF; border-top: 10rpx solid #FFFFFF; transform: rotate(45deg); box-sizing: content-box; } /* ds-ok 原型箭头 18px / 线宽 5 */
 .nav2__arr--l .nav2__ch { transform: rotate(-45deg); margin: -17rpx 0 0 -12rpx; } /* ds-ok 原型定值 */
@@ -23,7 +24,7 @@
 .mapv__lab { position: absolute; right: 19rpx; top: 19rpx; height: 54rpx; padding: 0 21rpx; border-radius: 27rpx; background: rgba(255,255,255,.92); color: #111111; font-weight: 600; font-size: 23rpx; line-height: 54rpx; box-shadow: 0 4rpx 15rpx rgba(0,0,0,.15); } /* ds-ok 原型 .mapv__lab 28px 高 / 12px */
 .mapv__all { right: auto; left: 2rpx; top: 2rpx; border: 17rpx solid transparent; background-clip: padding-box; } /* ds-ok 热区 88rpx */
 .mapv--on { opacity: .92; }
-.nav2__foot { font-weight: 500; font-size: 25rpx; line-height: 1.5; color: var(--tsh-mute, #8E8E93); } /* ds-ok 原型 13px/1.5 */
+.nav2__foot { font-size: 25rpx; line-height: 1.5; } /* ds-ok 原型 13px/1.5 */
 .nav2__fb { font-weight: 700; font-size: 33rpx; line-height: 1; color: rgb(var(--tsh-ink-rgb, 255,255,255)); margin-right: 15rpx; } /* ds-ok 原型 17px */
 .acts { display: flex; gap: 19rpx; margin-top: 35rpx; } /* ds-ok 原型 .acts gap 10 / mt 18 */
 .sbtn2 { flex: 1; min-width: 0; height: 96rpx; border-radius: 999rpx; padding: 0 38rpx; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 30rpx; line-height: 1; /* ds-ok 原型 .sbtn2 50px / 15.5px / padding 0 20 */
