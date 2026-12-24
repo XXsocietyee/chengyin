@@ -19,7 +19,7 @@ const COVER_MS = 1000;     // 封面淡满（WXSS .cf--gate 1s）。盖满了页
 const CAP_MS = 1140;      // 封面的字从开始浮上到出齐：最后一行晚 .24s 起、走 .9s
 const FIRST_HOLD_MS = 1600;   // 第一章：字出齐以后停这么久，自己往下走
 const WALK_MS = 800;      // 第一章：章名从封面走到故事页章名的位置
-const LAND_MS = 160;      // 走到以后多垫这么久再换成页面自己的那行：两行一模一样，看不出；画面慢一点也不会没走完就换
+const LAND_MS = 240;      // 走到以后多垫这么久再换成页面自己的那行：两行一模一样，看不出；画面慢一点也不会没走完就换
 const LEAVE_WAIT_MS = 600;    // 这么久还没量到故事页的章名，就照旧淡出
 const AUTO_GO_MS = 4000;   // 1.06:第一章三棱锥升起 + 章名浮现(约 1.1s)后再停一会儿,自动进正文
 const G = require('../../utils/flip-gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
@@ -754,7 +754,7 @@ Component({
         // 末世:这一档天气的天色(.9)铺满,章号从雾里对角擦出,写完 500ms 后整层淡到 .5(原型 gateFog)
         const sky = G.fogSkyFor(this.data.look, this._colors().bg);
         const num = String(parseInt(info.number, 10) || 1);
-        const a9 = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return c; const k = parseInt(m[1], 16); return 'rgba(' + ((k >> 16) & 255) + ',' + ((k >> 8) & 255) + ',' + (k & 255) + ',.9)'; };
+        const a9 = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return c; const k = parseInt(m[1], 16); return 'rgba(' + ((k >> 16) & 255) + ',' + ((k >> 8) & 255) + ',' + (k & 255) + (this.data.first ? ',.4)' : ',.9)'); };   // 第一章:天色放薄,底下的雨从封面一出来就看得见(画布上铺着同一组天色,颜色不变)
         this.setData({ fogView: { bg: 'linear-gradient(180deg,' + a9(sky[0]) + ',' + a9(sky[1]) + ' 50%,' + a9(sky[2]) + ')', num, on: rm, clear: rm } });
         if (!rm) { this._at(() => this.setData({ 'fogView.on': true }), msScaled(G.FOG.write)); this._at(() => this.setData({ 'fogView.clear': true }), msScaled(G.FOG.clear)); }
         const W = this._W, H = this._H;
