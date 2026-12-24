@@ -1,7 +1,8 @@
 'use strict'
 // 结局后的路线图：点「收下纪念」0.1 秒内就动；走的时候、收拢的时候一次都不许解图、传图、编着色器、读回画布、开离屏画布。
 // 真的总控、结局、路线图、护照在无头浏览器里连着走，时间是假的。late：点得早，底还没备好。
-//   node --test tests/playrun/map-seam/map.test.js        MAP_XCX=别的那份 chengyinhub-xcx 就能拿老代码跑
+// 全套跑满四分钟多，按用例分成 map-*.test.js 几份同时跑。
+//   node --test tests/playrun/map-seam/*.test.js        MAP_XCX=别的那份 chengyinhub-xcx 就能拿老代码跑
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), zlib = require('node:zlib')
 let chromium = null; try { chromium = require('playwright').chromium } catch (e) { /* 没装就跳过 */ }
 const X = path.resolve(process.env.MAP_XCX || path.join(__dirname, '../../..')), { buildPage } = require(path.join(X, 'scripts/dice-shot/page.js'))
@@ -11,10 +12,10 @@ const png = (w, h) => { const part = (t, d) => { const b = Buffer.concat([Buffer
 const WIDE = png(3360, 1260), TALL = png(2880, 1524), PIC = png(400, 300)
 const nodes = Array.from({ length: 8 }, (_, i) => ({ name: '第' + (i + 1) + '站的名字', done: true, doneAt: i + 1, latitude: .001 + i * .0009, longitude: .001 + (i % 3) * .0011, picUrl: '', imgUrl: i % 3 ? `https://web/pic${i}.jpg` : '' }))
 
-test('路线图：点下去就动，动的时候什么都不备', { skip: chromium ? false : '没有 playwright' }, async (t) => {
+module.exports = (cases) => test('路线图：点下去就动，动的时候什么都不备', { skip: chromium ? false : '没有 playwright' }, async (t) => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), html = path.join(os.tmpdir(), `map-${process.pid}.html`); t.after(async () => { await b.close(); fs.rmSync(html, { force: true }) })
   fs.writeFileSync(html, buildPage(path.join(__dirname, 'page'), true).html)
-  await Promise.all([['stardust', 4000], ['paper', 4000], ['survival', 4000], ['cyber', 4000], ['stardust', 200], ['cyber', 20]].map(([look, read]) => t.test(`${look}，结局读了 ${read} 毫秒才点`, async () => {
+  await Promise.all(cases.map(([look, read]) => t.test(`${look}，结局读了 ${read} 毫秒才点`, async () => {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 }), errs = []; p.on('pageerror', (e) => errs.push(e.message))
     await p.route(/^https?:/, (r) => { const u = r.request().url(); if (/seam\.html/.test(u)) return r.fulfill({ path: html, contentType: 'text/html; charset=utf-8' }); const m = /\/peng\/(\w+)@/.exec(u); return m || /pic\d/.test(u) ? r.fulfill({ body: !m ? PIC : /idle|walkf|walkb/.test(m[1]) ? TALL : WIDE, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' } }) : r.abort() })
     await p.addInitScript({ path: path.join(__dirname, 'count.js') }); await p.addInitScript(() => { const q = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); Object.defineProperty(HTMLImageElement.prototype, 'src', { ...q, set(v) { if (/^https:/.test(v)) this.crossOrigin = 'anonymous'; q.set.call(this, v) } }) })

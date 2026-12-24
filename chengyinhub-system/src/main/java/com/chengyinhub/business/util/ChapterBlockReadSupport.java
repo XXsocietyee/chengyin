@@ -145,24 +145,174 @@ public final class ChapterBlockReadSupport
     public static List<Object> projectForPlayer(List<Object> blocks, Set<Long> completedNodeIds,
             com.chengyinhub.business.service.support.TopicRouteEngine.State state)
     {
+        return projectForPlayer(blocks, completedNodeIds, state, null);
+    }
+
+    /**
+     * 同上,并认这一局读过的内心声音:{@code chapterId} 是这些块所在的章,这一章里报过的那一处只给定下的那一句。
+     * 提到掷骰三个数的条件本身不下发;其余条件照旧带着。
+     */
+    public static List<Object> projectForPlayer(List<Object> blocks, Set<Long> completedNodeIds,
+            com.chengyinhub.business.service.support.TopicRouteEngine.State state, Object chapterId)
+    {
         if (state == null) return projectForPlayer(blocks, completedNodeIds, java.util.Collections.<String>emptySet());
+        return projectForPlayer(blocks, completedNodeIds, passes(state), heardIn(blocks, state, chapterId),
+                condition -> mentionsDice(CONDITION_JSON.valueToTree(condition)));
+    }
+
+    /**
+     * /api/play/nodes 用:只写了 HAS_TAG 的块照 {@code tags} 判,下发和以前一字不差;别的条件、读过的声音才去取整份状态
+     * ({@code run} 可以给 null = 没有局,那些块照旧不下发),并且条件本身不下发。
+     */
+    public static List<Object> projectForRun(List<Object> blocks, Set<Long> completedNodeIds, Set<String> tags,
+            java.util.function.Supplier<com.chengyinhub.business.service.support.TopicRouteEngine.State> run, Object chapterId)
+    {
+        com.chengyinhub.business.service.support.TopicRouteEngine.State state = needsRun(blocks) ? run.get() : null;
+        if (state == null) return projectForPlayer(blocks, completedNodeIds, tags);
+        return projectForPlayer(blocks, completedNodeIds, passes(state), heardIn(blocks, state, chapterId),
+                condition -> !isTagOnly(condition));
+    }
+
+    /** 走完回看用:同一个求值办法,条件一律不留在块上。 */
+    public static List<Object> projectForHistory(List<Object> blocks, Set<Long> completedNodeIds,
+            com.chengyinhub.business.service.support.TopicRouteEngine.State state, Object chapterId)
+    {
+        return projectForPlayer(blocks, completedNodeIds, passes(state), heardIn(blocks, state, chapterId), condition -> true);
+    }
+
+    private static boolean isTagOnly(Map<?, ?> condition)
+    {
+        return "HAS_TAG".equals(String.valueOf(condition.get("op")));
+    }
+
+    private static final String[] CONDITION_FIELDS = { "when", "cond" };
+
+    /** 这一块在这个字段上的条件,没有是 null。叙事段(beat)的 when 不在这里判;台词块(type=line)的条件叫 cond,口径同 when。 */
+    private static Map<?, ?> conditionOf(Map<?, ?> block, String field)
+    {
+        boolean judged = "when".equals(field) ? block.get("beat") == null : "line".equals(block.get(KEY_TYPE));
+        return judged && block.get(field) instanceof Map ? (Map<?, ?>) block.get(field) : null;
+    }
+
+    private static boolean needsRun(List<Object> blocks)
+    {
+        if (blocks == null) return false;
+        for (Object item : blocks)
+        {
+            if (!(item instanceof Map)) continue;
+            Map<?, ?> block = (Map<?, ?>) item;
+            for (String field : CONDITION_FIELDS)
+            {
+                Map<?, ?> condition = conditionOf(block, field);
+                if (condition != null && !isTagOnly(condition)) return true;
+            }
+            if (voicePlace(block) != null) return true;
+        }
+        return false;
+    }
+
+    /** 内心声音写的「哪一处」;不是声音或没写是 null。 */
+    private static String voicePlace(Map<?, ?> block)
+    {
+        return "voice".equals(block.get(KEY_TYPE)) && block.get("at") instanceof String ? (String) block.get("at") : null;
+    }
+
+    /** 这一章里读过的几处各定了哪一句。定下的那块已经不在这一章里的不算,照条件重挑。 */
+    private static Map<String, String> heardIn(List<Object> blocks,
+            com.chengyinhub.business.service.support.TopicRouteEngine.State state, Object chapterId)
+    {
+        Map<String, String> heard = new java.util.HashMap<>();
+        if (blocks == null || chapterId == null || state.getHeardVoices().isEmpty()) return heard;
+        for (Object item : blocks)
+        {
+            if (!(item instanceof Map)) continue;
+            String at = voicePlace((Map<?, ?>) item);
+            String key = at == null ? null : state.getHeardVoices().get(chapterId + ":" + at);
+            if (key != null && key.equals(((Map<?, ?>) item).get("key"))) heard.put(at, key);
+        }
+        return heard;
+    }
+
+    /** 整份状态下判一条条件:路线图同一个条件引擎,掷骰的三个数先换成它认得的变量。判不了 = 不满足。 */
+    private static java.util.function.Predicate<Map<?, ?>> passes(
+            com.chengyinhub.business.service.support.TopicRouteEngine.State state)
+    {
         com.chengyinhub.business.service.support.TopicRouteEngine engine = new com.chengyinhub.business.service.support.TopicRouteEngine();
-        return projectForPlayer(blocks, completedNodeIds, condition -> {
+        return condition -> {
             try
             {
-                return engine.conditionsPass(CONDITION_JSON.createArrayNode().add(CONDITION_JSON.valueToTree(condition)), state);
+                com.fasterxml.jackson.databind.JsonNode rule = CONDITION_JSON.valueToTree(condition);
+                com.chengyinhub.business.service.support.TopicRouteEngine.State seen = state;
+                if (mentionsDice(rule))
+                {
+                    seen = state.copy();
+                    com.fasterxml.jackson.databind.JsonNode stat = state.getDiceRun().path("stat");
+                    if (stat.isObject())
+                    {
+                        for (String var : DICE_VARS) seen.getVariables().put(var, stat.path(var.substring(5)).numberValue());
+                    }
+                    else
+                    {
+                        seen.getVariables().put(DICE_NONE, 0);
+                        rule = withoutDice(rule, false);
+                    }
+                }
+                return engine.conditionsPass(CONDITION_JSON.createArrayNode().add(rule), seen);
             }
             catch (RuntimeException unusable)
             {
                 return false;
             }
-        });
+        };
+    }
+
+    /** 正文条件里掷骰的三个数,取自 state.diceRun.stat。发布校验认的也是这三个名字。 */
+    public static final Set<String> DICE_VARS = Set.of("dice.hp", "dice.sta", "dice.luck");
+    private static final String DICE_NONE = "dice.none";
+
+    private static boolean mentionsDice(com.fasterxml.jackson.databind.JsonNode condition)
+    {
+        if (DICE_VARS.contains(condition.path("var").asText())) return true;
+        if (condition.path("condition").isObject() && mentionsDice(condition.get("condition"))) return true;
+        for (com.fasterxml.jackson.databind.JsonNode child : condition.path("conditions")) if (mentionsDice(child)) return true;
+        return false;
+    }
+
+    /**
+     * 没开掷骰、还没分点:比那三个数的一律按不满足,写在 NOT 里也一样,不会因为取反就放出来。
+     * 所以取反奇数次的地方换成恒真,别处换成恒假,再交给同一个条件引擎。
+     */
+    private static com.fasterxml.jackson.databind.JsonNode withoutDice(com.fasterxml.jackson.databind.JsonNode condition, boolean negated)
+    {
+        if (DICE_VARS.contains(condition.path("var").asText()))
+        {
+            return CONDITION_JSON.createObjectNode().put("op", "EQ").put("var", DICE_NONE).put("value", negated ? 0 : 1);
+        }
+        if (condition.path("condition").isObject())
+        {
+            ((com.fasterxml.jackson.databind.node.ObjectNode) condition).set("condition",
+                    withoutDice(condition.get("condition"), "NOT".equals(condition.path("op").asText()) != negated));
+        }
+        if (condition.path("conditions").isArray())
+        {
+            com.fasterxml.jackson.databind.node.ArrayNode children = (com.fasterxml.jackson.databind.node.ArrayNode) condition.get("conditions");
+            for (int i = 0; i < children.size(); i++) children.set(i, withoutDice(children.get(i), negated));
+        }
+        return condition;
     }
 
     private static final com.fasterxml.jackson.databind.ObjectMapper CONDITION_JSON = new com.fasterxml.jackson.databind.ObjectMapper();
 
     private static List<Object> projectForPlayer(List<Object> blocks, Set<Long> completedNodeIds,
             java.util.function.Predicate<Map<?, ?>> passes)
+    {
+        return projectForPlayer(blocks, completedNodeIds, passes, java.util.Collections.<String, String>emptyMap(), condition -> false);
+    }
+
+    /** heard:这一章读过的几处定的是哪一句。hides:哪些条件不留在下发的块上。 */
+    private static List<Object> projectForPlayer(List<Object> blocks, Set<Long> completedNodeIds,
+            java.util.function.Predicate<Map<?, ?>> passes, Map<String, String> heard,
+            java.util.function.Predicate<Map<?, ?>> hides)
     {
         List<Object> projected = new ArrayList<>();
         if (blocks == null)
@@ -171,16 +321,32 @@ public final class ChapterBlockReadSupport
         }
         for (Object item : blocks)
         {
-            if (item instanceof Map && ((Map<?, ?>) item).get("beat") == null && ((Map<?, ?>) item).get("when") instanceof Map)
+            Object shown = item;
+            if (item instanceof Map)
             {
-                if (!passes.test((Map<?, ?>) ((Map<?, ?>) item).get("when"))) continue;
+                String at = voicePlace((Map<?, ?>) item);
+                boolean settled = at != null && heard.containsKey(at);
+                if (settled && !heard.get(at).equals(((Map<?, ?>) item).get("key"))) continue;
+                boolean dropped = false;
+                for (String field : CONDITION_FIELDS)
+                {
+                    Map<?, ?> condition = conditionOf((Map<?, ?>) item, field);
+                    if (condition == null) continue;
+                    if (!settled && !passes.test(condition))
+                    {
+                        dropped = true;
+                        break;
+                    }
+                    if (hides.test(condition))
+                    {
+                        Map<Object, Object> bare = new LinkedHashMap<>((Map<?, ?>) shown);
+                        bare.remove(field);
+                        shown = bare;
+                    }
+                }
+                if (dropped) continue;
             }
-            // 台词块(type=line)的条件叫 cond,口径同 when。
-            if (item instanceof Map && "line".equals(((Map<?, ?>) item).get(KEY_TYPE)) && ((Map<?, ?>) item).get("cond") instanceof Map)
-            {
-                if (!passes.test((Map<?, ?>) ((Map<?, ?>) item).get("cond"))) continue;
-            }
-            projected.add(item);
+            projected.add(shown);
             if (!(item instanceof Map))
             {
                 continue;

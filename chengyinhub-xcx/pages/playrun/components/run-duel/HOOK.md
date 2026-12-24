@@ -9,7 +9,7 @@
 - `data`：`{kind:'first'|'mid'|'end', from:{x,y,w}, icons:{clue, side}}`。`kind` 不给就按 `run` 自己认；`from` 是正文里小骰子的位置。没给图、图取不到用爪印；线索没给图就用 `run.clue` 的字缩成小纸条。
 - `hold`：真的时候照常淡入、骰子照常落地，但不能抓、没有箭头、不示范。变成假才轮到玩家。故事页那一页倒下去的 560 毫秒用它。减弱动态不用倒，直接给假。
 - **它不铺底色。** 故事页的背景要一直在后面，正文要由故事页自己藏：先把那一页倒下去、字淡到 0，再把 `hold` 放开。不藏，字会从地面后面透出来。
-- `act`：`start {}`、`roll {at}`、`reroll {at}`、`accept {at}`、`refresh {}`。拿到新的一局状态就放进 `run` 或 `result`，两个都放也只演一次。
+- `act`：`start {}`、`roll {at}`、`reroll {at}`、`accept {at}`、`nudge {at, seq}`、`refresh {}`。拿到新的一局状态就放进 `run` 或 `result`，两个都放也只演一次。
 - **没成要告诉它**：`selectComponent('#duel').fail(why)`，或者把 `{errorCode}` 放进 `result`。`core/run-api.js` 的 `ok:false` 直接传 `why`。它自己数 35 秒（`beat.js` 的 `NET.wait`，和 `run-stage` 的 `HOLD` 一样长）；这段时间里小写的 `slow`、`net` 不理，骰子接着滚，别的（`login`、`update`、`conflict`、`refused`）马上收。
 - `feel {name}`：`stomp grab shake bounce slam crit tick last leap hit win big close luck lose burn press gain`。
 - `done`：`{kind, n, total, need, ok, crit, lucky, rerolled, extra, base}`。另有 `off`（没开掷骰）、`blocked`（现在掷不了，照 `run` 重新决定演哪个）、`resumed`（回来接着分点）。
@@ -61,3 +61,10 @@
 - 影子两处画：`run-die/engine/shadow.js`（骰子那块画布）和 `run-ground/pic.js` 的 `dice`（场景图上）。溅在 `engine/puff.js` 的 `thuds`。
 - 听骰子的 `hit {i, k, wall, x, z}`、`reach {ms}`、`flick`；22 号没到以前听老的 `bounce {i, v}`，第一下当 1，后面照比例。
 - 震动用现成的名字：第一下 `stomp`，第二下 `bounce`，再往后不震。结果还没到、一直在滚的时候不震。
+
+## 旧 d20 的六样、花幸运补点
+没有下面这些字段，画面和以前一样。
+- 掷之前：`run.ahead`（整份状态最外层，算给 `canRoll` 那一颗）或 `run.mid.ahead`、`run.end.ahead`，`{bonus, mode, why}`。带 `label` 的加成写在宠物右边，最多两行，挑绝对值大的；`mode` 有 `why` 再多一行。全部加成照旧在下面那排图标里。
+- 掷完：`rolls`、`mode`、`why`、`fumble`，`bonus` 里的 `thought`、`mod`（`n` 可以是负数）、`touch`、`luck`。扣的先走。`fumble` 只在 `ok` 是假的时候演。
+- 两颗：`run-die/engine/pair.js`。外面照旧只跟 `die` 说话，它是留下的那颗；`die.mate` 是另一颗，点数从 `land(n, {other})` 给。加了主从以后 `die.land` 会换成新的，要先接上再取。
+- 差一点：`canNudge` 且手里有幸运，问的那一屏多一个「+1 ★n」。点了发 `nudge {at, seq: nudges}`，8 秒没回可以再点，还是同一个 `seq`。没成照旧叫 `fail(why)`。

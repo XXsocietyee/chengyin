@@ -15,6 +15,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -56,11 +57,65 @@ final class TopicRouteNarrativeProgress {
     /** 只认建局冻结的章节、节点顺序和条件；旧局缺证据时不接受客户端认领。 */
     private Set<String> claimableThoughts(TopicRouteSession session, TopicRouteEngine.State state) {
         Set<String> keys = new LinkedHashSet<String>();
+        for (JsonNode chapter : reachedChapters(session, state)) {
+            for (Map<?, ?> block : deliveredBlocks(chapter, state)) {
+                if ("thought".equals(block.get("type")) && block.get("thoughtKey") instanceof String) {
+                    keys.add((String) block.get("thoughtKey"));
+                }
+            }
+        }
+        return keys;
+    }
+
+    /** 这一章现在下发到手机的块。 */
+    private List<Map<?, ?>> deliveredBlocks(JsonNode chapter, TopicRouteEngine.State state) {
+        List<Object> blocks = JSON.convertValue(chapter.path("blocks"), new TypeReference<List<Object>>() { });
+        List<Map<?, ?>> out = new ArrayList<Map<?, ?>>();
+        for (Object item : ChapterBlockReadSupport.projectForPlayer(blocks, state.getCompletedNodeIds(), state,
+                chapter.path("chapterId").asText())) {
+            if (item instanceof Map) out.add((Map<?, ?>) item);
+        }
+        return out;
+    }
+
+    /**
+     * 读到的内心声音定下是哪一句。只认这一局现在下发的块;一处只记第一次。对不上的跳过不报错 ——
+     * 血可能在读到和报上来之间变了,不能因此连同一次的念头都领不了。返回有没有新记下的。
+     */
+    boolean recordHeard(TopicRouteSession session, TopicRouteEngine.State state, Map<String, String> heard) {
+        if (heard.isEmpty()) return false;
+        boolean changed = false;
+        for (JsonNode chapter : reachedChapters(session, state)) {
+            for (Map<?, ?> block : deliveredBlocks(chapter, state)) {
+                if (!"voice".equals(block.get("type")) || !(block.get("at") instanceof String)
+                        || !(block.get("key") instanceof String)) continue;
+                String at = (String) block.get("at"), key = (String) block.get("key");
+                if (!key.equals(heard.get(at))) continue;
+                if (state.getHeardVoices().putIfAbsent(chapter.path("chapterId").asText() + ":" + at, key) == null) changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /** 手机报「这个念头演过了」。没领到的跳过。返回有没有新记下的。 */
+    boolean recordTold(TopicRouteEngine.State state, JourneyRules rules, List<String> told) {
+        boolean changed = false;
+        for (JsonNode row : rules.getThoughts()) {
+            String key = row.path("key").asText(), var = THOUGHT_PREFIX + key;
+            if (told.contains(key) && (state.getVariables().containsKey(var) || state.getTags().contains(var + ".done"))
+                    && state.getToldThoughts().add(key)) changed = true;
+        }
+        return changed;
+    }
+
+    /** 已经走到的章,只认建局冻结的那一份。 */
+    private List<JsonNode> reachedChapters(TopicRouteSession session, TopicRouteEngine.State state) {
+        List<JsonNode> out = new ArrayList<JsonNode>();
         final JsonNode root;
         try { root = JSON.readTree(session.getConfigSnapshotJson()); }
         catch (Exception invalid) { throw new IllegalStateException("故事快照不可用", invalid); }
         JsonNode chapters = root == null ? null : root.get("thoughtChapters");
-        if (chapters == null || !chapters.isArray()) return keys;
+        if (chapters == null || !chapters.isArray()) return out;
         boolean openingPending = root.has("openingChapter") && !state.getTags().contains("sys.opening.done");
         for (JsonNode chapter : chapters) {
             if (openingPending && !chapter.path("opening").asBoolean(false)) continue;
@@ -76,18 +131,9 @@ final class TopicRouteNarrativeProgress {
                     if (!state.getCompletedNodeIds().contains(id.asLong())) reached = false;
                 }
             }
-            if (!reached) continue;
-            List<Object> blocks = JSON.convertValue(chapter.path("blocks"), new TypeReference<List<Object>>() { });
-            for (Object item : ChapterBlockReadSupport.projectForPlayer(blocks,
-                    state.getCompletedNodeIds(), state)) {
-                if (!(item instanceof Map)) continue;
-                Map<?, ?> block = (Map<?, ?>) item;
-                if ("thought".equals(block.get("type")) && block.get("thoughtKey") instanceof String) {
-                    keys.add((String) block.get("thoughtKey"));
-                }
-            }
+            if (reached) out.add(chapter);
         }
-        return keys;
+        return out;
     }
 
     /** 只累计当日单调增长的读数；日期推进才重置，旧局首次记录日期仅建立基线。 */
@@ -111,7 +157,7 @@ final class TopicRouteNarrativeProgress {
             int need = row.path("need").asInt();
             int next = Math.min(need, progress.intValue() + delta);
             state.getVariables().put(var, Integer.valueOf(next));
-            if (next >= need) markThoughtDone(state, rules, var);
+            if (next >= need) markThoughtDone(state, rules, row, var);
         }
     }
 
@@ -130,15 +176,31 @@ final class TopicRouteNarrativeProgress {
                 obtained = true;
             }
             if (obtained && row.has("doneWhen") && conditionPasses(row.get("doneWhen"), state)) {
-                markThoughtDone(state, rules, var);
+                markThoughtDone(state, rules, row, var);
             }
         }
     }
 
     /** 想通了:打标签,幸运上限 +1。运行时上限可以超过配置值(2026-09-22 用户拍板)。 */
-    private void markThoughtDone(TopicRouteEngine.State state, JourneyRules rules, String var) {
+    private void markThoughtDone(TopicRouteEngine.State state, JourneyRules rules, JsonNode row, String var) {
         if (!state.getTags().add(var + ".done")) return;
         state.getVariables().put(SYS_LUCK_MAX, Integer.valueOf(luckMaxOf(state, rules) + 1));
+        giveBonus(state, row);
+    }
+
+    /** 掷骰的三个数各自的上限,和 DiceRunEngine.view 下发的 caps 一样(有测试对着)。 */
+    static final Map<String, Integer> DICE_CAPS = Map.of("hp", 5, "sta", 10, "luck", 5);
+
+    /** 想通的那一刻给掷骰加点,不超过上限。没开掷骰、还没分点就没有数可加:不给,也不记给过。 */
+    private void giveBonus(TopicRouteEngine.State state, JsonNode row) {
+        JsonNode stat = state.getDiceRun().path("stat");
+        if (row.path("bonus").isEmpty() || !stat.isObject()) return;
+        for (JsonNode one : row.get("bonus")) {
+            String k = one.path("k").asText();
+            ((ObjectNode) stat).put(k, Math.max(stat.path(k).asInt(),
+                    Math.min(DICE_CAPS.get(k), stat.path(k).asInt() + one.path("n").asInt())));
+        }
+        state.getBonusThoughts().add(row.path("key").asText());
     }
 
     Long nextOpeningNode(JsonNode opening, TopicRouteEngine.State state) {
@@ -192,6 +254,10 @@ final class TopicRouteNarrativeProgress {
             item.put("need", need);
             item.put("progress", done ? need : (progress == null ? 0 : progress.intValue()));
             item.put("done", done);
+            if (done && state.getBonusThoughts().contains(key)) {
+                item.put("bonus", JSON.convertValue(row.path("bonus"), new TypeReference<List<Map<String, Object>>>() { }));
+            }
+            if (state.getToldThoughts().contains(key)) item.put("told", true);
             rows.add(item);
         }
         if (!rows.isEmpty()) view.setThoughts(rows);
@@ -226,7 +292,8 @@ final class TopicRouteNarrativeProgress {
                 lastGame.path("validationMethod").asInt(), lastGame.path("sensorType").asText())
                 ? RewardPolicy.XP_BADGE_ONLY.name() : RewardPolicy.FULL.name());
         List<Object> blocks = JSON.convertValue(frozen.path("blocks"), new TypeReference<List<Object>>() { });
-        opening.put("blocks", ChapterBlockReadSupport.projectForPlayer(blocks, state.getCompletedNodeIds(), state));
+        opening.put("blocks", ChapterBlockReadSupport.projectForPlayer(blocks, state.getCompletedNodeIds(), state,
+                frozen.path("chapterId").asText()));
         view.setOpening(opening);
         if (complete) return;
         // A completed route may still await opening confirmation while its session is RUNNING.

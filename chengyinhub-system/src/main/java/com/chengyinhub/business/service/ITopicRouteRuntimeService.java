@@ -99,6 +99,12 @@ public interface ITopicRouteRuntimeService {
                                  java.util.List<String> claim, int todaySteps);
     TopicRouteState syncThoughts(Long memberId, Long topicId, Long activityId,
                                  java.util.List<String> claim, int todaySteps, long readingDay);
+    /**
+     * 同上,另收 {@code heard}(读到的内心声音 {at: 块的 key})和 {@code told}(演过的念头 key),都可以是空的。
+     * 走完的局不再推进念头,但只报这两样时照收。
+     */
+    TopicRouteState syncThoughts(Long memberId, Long topicId, Long activityId, java.util.List<String> claim,
+                                 int todaySteps, long readingDay, Map<String, String> heard, java.util.List<String> told);
     TopicRouteState advance(Long memberId, Long topicId, Long activityId, Integer expectedVersion,
                             NodeOutcome outcome);
     TopicRouteState advance(Long memberId, Long topicId, Long activityId, Integer expectedVersion,
@@ -277,6 +283,11 @@ public interface ITopicRouteRuntimeService {
         return tags(memberId, topicId, null);
     }
     java.util.Set<String> tags(Long memberId, Long topicId, Long activityId);
+
+    /** 玩家本人这一局的整份状态,筛正文块用,和 {@link #tags} 同一局;没有局、不是他的局是 null。只在服务器里用,不下发。 */
+    default com.chengyinhub.business.service.support.TopicRouteEngine.State storyState(Long memberId, Long topicId, Long activityId) {
+        return null;
+    }
 
     /**
      * 角色(Cast)v1 · POST /api/play/run/profile:写本局玩家档案(名字 / 身份)到 state_json.playerProfile。

@@ -51,6 +51,7 @@
 .rm__ck{position:relative;width:52px;height:52px;pointer-events:auto;transition:transform .3s ease-out}
 .rm__ck.is-out .rm__cookie{opacity:.35}
 .rm__cookie{position:relative;width:46px;height:46px;margin:3px}.rm__ck .rm__cookie{position:absolute;left:3px;top:3px;margin:0}.rm .rm__cookie .rm__solid{background:#c98a45} /* ds-ok 饼干的颜色，照原型 */
+.rm__luck{transition:opacity .3s,transform .3s}.rm__luck.is-bye{opacity:0;transform:scale(.6)}.rm__ck .rm__star{left:-9px;top:-9px;width:70px;height:70px;background-size:100% 100%}
 .rm__n{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--pr-ink);color:var(--num);font-size:var(--t12);font-weight:700;line-height:20px;text-align:center}
 .rm__part{width:64px;height:64px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--pr-popc);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-weight:700}
 .rm__part.is-now{box-shadow:0 0 0 3px var(--pr-acc);animation:rmNow .9s ease-in-out 2}.rm__part.is-rest{animation:none}
@@ -93,7 +94,7 @@
 .rm .rm__btn.is-wait.rm-press{opacity:.5}
 .rm__held.is-press{--cue:.9}
 /* 减弱动态：循环和进出都停，直接是最后的样子；示范换成不动的高亮；按下去只变淡，不缩 */
-.rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__cue,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
+.rm--reduced .rm__btn,.rm--reduced .rm__opt,.rm--reduced .rm--reduced .rm__quit,.rm--reduced .rm__ask,.rm--reduced .rm__part.is-now,.rm--reduced .rm__won,.rm--reduced .rm__cue,.rm--reduced .rm__gift,.rm--reduced .rm__toast,.rm--reduced .rm__d,.rm--reduced .rm__thing,.rm--reduced .rm__thing::before,.rm--reduced .rm__thing .rm__word,.rm--reduced .rm__pip,.rm--reduced .rm__fill,.rm--reduced .rm__ico,.rm--reduced .rm__ck,.rm--reduced .rm__luck,.rm--reduced .rm__ball,.rm--reduced .rm__held,.rm--reduced .rm__flash{animation:none;transition:none}
 /* 上面盖着面板：停在这一格 */
 .rm--ice .rm__btn,.rm--ice .rm__opt,.rm--ice .rm__cue,.rm--ice .rm__held.is-demo .rm__heldcue,.rm--ice .rm__part,.rm--ice .rm__d{animation-play-state:paused}
 /* 页面不在眼前：循环的都停，回来再接着 */

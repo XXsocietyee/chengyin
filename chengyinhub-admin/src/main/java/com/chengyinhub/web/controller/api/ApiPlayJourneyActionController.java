@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -95,7 +96,8 @@ public class ApiPlayJourneyActionController extends BaseController {
      *
      * 入参里**没有步数**:客户端报的步数一概不采信,只收 {code, encryptedData, iv},
      * 当场换 session_key 当场解密(与 playkit-walk「步数只能同步不能填」同一条口径)。
-     * 没带密文(玩家没授权微信运动)也照常认领念头,只是这次不算步数。
+     * 没带密文(玩家没授权微信运动,或者授权了却取不到数)也照常认领念头,只是这次不算步数。
+     * 可选的 heard({at: 块的 key},读到的内心声音)和 told([念头 key],演过的念头)记进这一局;不传照旧。
      */
     @Operation(summary = "同步步数并推进念头")
     @PostMapping("/thought/sync")
@@ -119,17 +121,34 @@ public class ApiPlayJourneyActionController extends BaseController {
             }
             long day = reading == null ? 0 : java.time.Instant.ofEpochSecond(reading.getTimestamp())
                     .atZone(java.time.ZoneId.of("Asia/Shanghai")).toLocalDate().toEpochDay();
-            Object state = topicRouteRuntimeService.syncThoughts(memberId, longOrZero(body.get("topicId")),
-                    longOrZero(body.get("activityId")), claimOf(body), reading == null ? -1 : reading.getTodaySteps(), day);
+            Long topicId = longOrZero(body.get("topicId")), activityId = longOrZero(body.get("activityId"));
+            List<String> claim = keysOf(body, "claim"), told = keysOf(body, "told");
+            Map<String, String> heard = heardOf(body);
+            int steps = reading == null ? -1 : reading.getTodaySteps();
+            Object state = heard.isEmpty() && told.isEmpty()
+                    ? topicRouteRuntimeService.syncThoughts(memberId, topicId, activityId, claim, steps, day)
+                    : topicRouteRuntimeService.syncThoughts(memberId, topicId, activityId, claim, steps, day, heard, told);
             return stepsUnavailable ? AjaxResult.success("步数暂未同步，念头已记录", state) : success(state);
         } catch (IllegalArgumentException | IllegalStateException e) {
             return error(e.getMessage());
         }
     }
 
-    /** 玩家刚在故事里读到的念头 key(thought 块);非字符串项直接丢掉。 */
-    private List<String> claimOf(Map<String, Object> body) {
-        Object raw = body.get("claim");
+    /** 读到的内心声音:{at: 块的 key}。形状不对的项直接丢掉。 */
+    private Map<String, String> heardOf(Map<String, Object> body) {
+        Map<String, String> heard = new LinkedHashMap<String, String>();
+        if (body.get("heard") instanceof Map) {
+            for (Map.Entry<?, ?> item : ((Map<?, ?>) body.get("heard")).entrySet()) {
+                String at = Convert.toStr(item.getKey(), "").trim(), key = Convert.toStr(item.getValue(), "").trim();
+                if (!at.isEmpty() && !key.isEmpty()) heard.put(at, key);
+            }
+        }
+        return heard;
+    }
+
+    /** claim:玩家刚在故事里读到的念头 key(thought 块);told:演过的念头 key。非字符串项直接丢掉。 */
+    private List<String> keysOf(Map<String, Object> body, String field) {
+        Object raw = body.get(field);
         List<String> claim = new ArrayList<String>();
         if (raw instanceof List) {
             for (Object item : (List<?>) raw) {

@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 掷骰一局的十二个接口:只做登录、参数和转发,成功一律回服务层给的整份状态。 */
+/** 掷骰一局的十四个接口:只做登录、参数和转发,成功一律回服务层给的整份状态。 */
 class ApiPlayDiceRunTest {
     private static final long MEMBER = 7L, TOPIC = 10L;
     private final ITopicRouteRuntimeService service = mock(ITopicRouteRuntimeService.class);
@@ -54,6 +54,8 @@ class ApiPlayDiceRunTest {
                 {"points", "hp=5&sta=8&luck=1", "{\"hp\":5,\"sta\":8,\"luck\":1}"},
                 {"roll", "at=mid", "{\"at\":\"mid\"}"},
                 {"reroll", "at=end&seq=1", "{\"at\":\"end\",\"seq\":1}"},
+                {"nudge", "at=mid&seq=2", "{\"at\":\"mid\",\"seq\":2}"},
+                {"touch", "stop=3", "{\"stop\":3}"},
                 {"accept", "at=end", "{\"at\":\"end\"}"},
                 {"heal", "what=hp&seq=0", "{\"what\":\"hp\",\"seq\":0}"},
                 {"deed", "stop=2", "{\"stop\":2}"},

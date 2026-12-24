@@ -54,6 +54,7 @@ import com.chengyinhub.business.service.support.DiceRunEngine;
 import com.chengyinhub.business.service.support.DiceRunExtras;
 import com.chengyinhub.business.service.support.DiceRunHints;
 import com.chengyinhub.business.service.support.DiceRunJudge;
+import com.chengyinhub.business.service.support.DiceRunOdds;
 import com.chengyinhub.business.service.support.DiceRunRules;
 import com.chengyinhub.business.service.support.DiceRunSide;
 import com.chengyinhub.business.service.support.DiceRunView;
@@ -499,24 +500,40 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public TopicRouteState syncThoughts(Long memberId, Long topicId, Long activityId,
                                         List<String> claim, int todaySteps, long readingDay) {
+        return syncThoughts(memberId, topicId, activityId, claim, todaySteps, readingDay,
+                Collections.<String, String>emptyMap(), Collections.<String>emptyList());
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public TopicRouteState syncThoughts(Long memberId, Long topicId, Long activityId, List<String> claim,
+                                        int todaySteps, long readingDay, Map<String, String> heard, List<String> told) {
         Scope scope = requireScope(memberId, topicId, activityId,true);
         TopicRouteSession session = currentSession(memberId,topicId,scope.activityId);
         if (session == null) throw new IllegalStateException("本局还没开始");
-        if (!Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus()))
+        boolean marking = !heard.isEmpty() || !told.isEmpty();
+        // 最后一站以后还有正文可读、还有结尾那一掷:走完的局只收「读过」「演过」,念头不再推进。
+        boolean finished = marking && (claim == null || claim.isEmpty()) && todaySteps < 0
+                && Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(session.getStatus());
+        if (!finished && !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus()))
             throw new IllegalStateException("本局已结束，不能再推进念头");
         JourneyRules rules = sessionRules(session);
-        if (rules.getThoughts().size() == 0 && !hasStepEggs(themeConfig(session))) return routeView(session, scope);
+        boolean advancing = !finished && (rules.getThoughts().size() > 0 || hasStepEggs(themeConfig(session)));
+        if (!advancing && !marking) return routeView(session, scope);
         // todaySteps < 0 = 这次没有微信运动读数(没授权 / 只来认领):只处理认领与条件,不碰步数基线。
         if (todaySteps > MAX_TODAY_STEPS) {
             throw new IllegalArgumentException("步数不合理");
         }
         TopicRouteEngine.State state = readEngineState(session.getStateJson());
 
-        narrativeProgress.progressThoughts(session, state, rules, claim, todaySteps, readingDay);
+        if (advancing) narrativeProgress.progressThoughts(session, state, rules, claim, todaySteps, readingDay);
+        boolean marked = narrativeProgress.recordHeard(session, state, heard) | narrativeProgress.recordTold(state, rules, told);
+        if (!advancing && !marked) return routeView(session, scope);
 
-        session.setStateJson(writeSettled(session, state));
+        session.setStateJson(finished ? write(state) : writeSettled(session, state));
         session.setUpdateTime(new Date());
-        if (persistStateCas(session) != 1) {
+        // 走完的局用掷骰那条写法:同样按版本号写,只动 state_json 和版本号。
+        if ((finished ? routeMapper.updateDiceRunCas(session) : persistStateCas(session)) != 1) {
             throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
         }
         session.setVersion(session.getVersion() + 1);
@@ -1107,6 +1124,19 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             return new java.util.LinkedHashSet<String>(readEngineState(session.getStateJson()).getTags());
         } catch (RuntimeException unusableState) {
             return java.util.Collections.emptySet();
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TopicRouteEngine.State storyState(Long memberId, Long topicId, Long activityId) {
+        if (memberId == null || memberId <= 0L || topicId == null || topicId <= 0L) return null;
+        TopicRouteSession session = currentScopedSession(memberId, topicId, activityId);
+        if (session == null || !memberId.equals(session.getMemberId())) return null;
+        try {
+            return readEngineState(session.getStateJson());
+        } catch (RuntimeException unusableState) {
+            return null;
         }
     }
 
@@ -4994,17 +5024,34 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 return DiceRunEngine.points(rules, run, diceInt(args, "hp"), diceInt(args, "sta"), diceInt(args, "luck"))
                         ? "dr:points" : null;
             case "roll":
-                return DiceRunEngine.roll(rules, run, dice.road, at, d20) ? "dr:roll:" + at : null;
+                if (!DiceRunEngine.roll(rules, run, dice.road, at, d20, diceStory(dice))) return null;
+                diceTags(dice, before);
+                return "dr:roll:" + at;
             case "reroll": {
                 // 不带 seq 的是旧版小程序:只会再掷一次,掷完就定
                 int seq = args.has("seq") ? diceInt(args, "seq") : 0;
-                if (!DiceRunEngine.reroll(rules, run, at, seq, d20)) return null;
+                if (!DiceRunEngine.reroll(rules, run, at, seq, d20, diceStory(dice))) return null;
                 if (!args.has("seq")) DiceRunEngine.accept(rules, run, at);
                 DiceRunExtras.after(rules, run, before, op, 0, "", false, false);
+                diceTags(dice, before);
                 return "dr:reroll:" + at + ":" + seq;
             }
+            case "nudge": {
+                int seq = diceInt(args, "seq");
+                if (!DiceRunEngine.nudge(rules, run, at, seq)) return null;
+                DiceRunExtras.after(rules, run, before, op, 0, "", false, false);
+                diceTags(dice, before);
+                // 再掷以后 seq 从 0 重新数,编号里要带上是第几次掷的那一颗
+                return "dr:nudge:" + at + ":" + run.path(at).path("rerolls").asInt() + ":" + seq;
+            }
+            case "touch": {
+                int stop = diceInt(args, "stop");
+                return DiceRunExtras.touch(run, dice.road, stop, d20) ? "dr:touch:" + stop : null;
+            }
             case "accept":
-                return DiceRunEngine.accept(rules, run, at) ? "dr:accept:" + at : null;
+                if (!DiceRunEngine.accept(rules, run, at)) return null;
+                diceTags(dice, before);
+                return "dr:accept:" + at;
             case "heal": {
                 String what = args.path("what").asText();
                 int seq = diceInt(args, "seq");
@@ -5070,6 +5117,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             // 没走到头不用回话:下一步的正文就在题里。
             reply = !right ? "" : question.path("ok").asText("").isEmpty() ? step.body : question.get("ok").asText();
             ((ObjectNode) mine).put("step", step.next);
+            diceChoice(dice, question, step.from, payload.path("optionId").asText(), "journey:dr:side:" + seq);
             // 和主线的剧情选择记在一处,DiceRunStory.echo 按快照还原那句话。
             run.withArray("picks").addObject().put("stop", 0).put("step", step.from).put("option", payload.path("optionId").asText());
         } else {
@@ -5126,7 +5174,67 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
 
     private ObjectNode diceView(DiceRun dice, String peekPet) {
         String endingId = DiceRunEngine.good(dice.run) == null ? null : diceEndingId(dice);
-        return DiceRunView.full(dice.rules, dice.snapshot, dice.session, dice.run, dice.road, endingId, peekPet);
+        ObjectNode view = DiceRunView.full(dice.rules, dice.snapshot, dice.session, dice.run, dice.road, endingId, peekPet);
+        DiceRunOdds.ahead(dice.rules, dice.run, diceStory(dice), view);
+        return view;
+    }
+
+    /** 加值、优劣势的条件看的整份状态。条件用到环境、角色时先查好放进去,和旧检定掷之前一样;没用到不查。 */
+    private TopicRouteEngine.State diceStory(DiceRun dice) {
+        DiceRunOdds odds = dice.rules.odds;
+        if (odds != null && odds.uses(StoryVocabulary.ENV_IN)) {
+            refreshEnvironment(topicMapper.selectCmsTopicById(dice.session.getTopicId()), sessionRules(dice.session), dice.state);
+        }
+        Long activityId = dice.session.getActivityId();
+        if (odds != null && odds.uses(StoryVocabulary.ROLE_IN) && activityId != null && activityId > 0L && playerRoleMapper != null) {
+            try {
+                PlayerActivityRole role = playerRoleMapper.selectByActivityAndMember(activityId, dice.session.getMemberId());
+                dice.state.setActorRoleCode(role == null ? null : role.getRoleCode());
+            } catch (RuntimeException unavailable) {
+                dice.state.setActorRoleCode(null); // 查不到当没有角色
+            }
+        }
+        return dice.state;
+    }
+
+    /** 掷定的那一颗打标签,和这一掷同一笔写回。标签可能刚让某个念头想通。 */
+    private void diceTags(DiceRun dice, ObjectNode before) {
+        if (DiceRunOdds.tag(dice.rules, before, dice.run, dice.state)) diceThoughts(dice);
+    }
+
+    private void diceThoughts(DiceRun dice) {
+        JourneyRules journey = sessionRules(dice.session);
+        if (journey.getThoughts().size() > 0) settleThoughts(dice.state, journey);
+    }
+
+    /**
+     * 支线剧情选择的选项配了 effects、信任:和主线选项用同一段代码结。同一步同一项只结一次,信任一步只结一次
+     * (剧情能绕回来);要在 picks 记下这一次之前调。没配什么都不动。
+     */
+    private void diceChoice(DiceRun dice, JsonNode question, String step, String option, String eventId) {
+        JsonNode chosen = DiceRunOdds.option(question, step, option);
+        JsonNode effects = effectiveEffects(chosen.get("effects")), trust = chosen.path("trust");
+        if (effects == null && trust.isEmpty()) return;
+        boolean stepDone = false, optionDone = false;
+        for (JsonNode pick : dice.run.path("picks")) {
+            if (pick.path("stop").asInt() != 0 || !step.equals(pick.path("step").asText())) continue;
+            stepDone = true;
+            if (option.equals(pick.path("option").asText())) optionDone = true;
+        }
+        if (effects != null && !optionDone) {
+            JourneyRules journey = sessionRules(dice.session);
+            TopicRouteEngine.State was = dice.state.copy();
+            applyJourneyEffects(effects, journey, dice.state);
+            Map<String, Set<JourneyStatLinks.Reason>> reasons = new LinkedHashMap<>();
+            JourneyStatLinks.recordDeclines(journey, was, dice.state, JourneyStatLinks.Reason.TEMPLATE_EFFECT, reasons);
+            JourneyStatLinks.apply(journey, was, dice.state, "MEMBER:" + dice.session.getMemberId(), eventId, reasons);
+            diceThoughts(dice);
+        }
+        if (!trust.isEmpty() && !stepDone) {
+            JsonNode cast = com.chengyinhub.business.service.support.CastConfigSupport.parse(topicMapper.selectCastConfigById(dice.session.getTopicId()));
+            if (cast != null && cast.path("enabled").asBoolean(false)) com.chengyinhub.business.service.support.CastRunRules.applyTrust(
+                    dice.state.getTrust(), trust, com.chengyinhub.business.service.support.CastConfigSupport.castIds(cast));
+        }
     }
 
     /** 现有的结局代码:归档过的用归档的,没有就按本局状态挑,和结局页同一个函数。没有结局章是 null。 */

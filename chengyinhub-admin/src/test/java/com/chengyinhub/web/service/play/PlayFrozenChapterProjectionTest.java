@@ -215,4 +215,40 @@ class PlayFrozenChapterProjectionTest {
         assertFalse(compatibility.path("requiredCapabilities").isEmpty());
         assertTrue(compatibility.path("missingCapabilities").isEmpty());
     }
+
+    /** /api/play/nodes 按本人这一局的整份状态筛;不是他的局、没有局时照旧只认标签。 */
+    @Test
+    void storyConditionsReadTheOwnRunAndHeardLinesStay() throws Exception {
+        ObjectNode snapshot = snapshot("章");
+        com.fasterxml.jackson.databind.node.ArrayNode blocks = (com.fasterxml.jackson.databind.node.ArrayNode)
+                snapshot.path("thoughtChapters").get(0).path("blocks");
+        String row = "{\"type\":\"voice\",\"key\":\"%s\",\"who\":\"心\",\"content\":\"%s\",\"at\":\"v1\",\"when\":{\"op\":\"%s\",\"var\":\"dice.hp\",\"value\":2}}";
+        blocks.add(json.readTree(String.format(row, "low", "low", "LTE")));
+        blocks.add(json.readTree(String.format(row, "high", "high", "GT")));
+        com.chengyinhub.business.service.ITopicRouteRuntimeService runtime = mock(com.chengyinhub.business.service.ITopicRouteRuntimeService.class);
+        com.chengyinhub.business.service.support.TopicRouteEngine.State state = new com.chengyinhub.business.service.support.TopicRouteEngine.State();
+        state.getDiceRun().putObject("stat").put("hp", 1).put("sta", 1).put("luck", 0);
+        when(runtime.storyState(7L, 21L, 0L)).thenReturn(state);
+
+        assertEquals("[null]", keys(runtime, snapshot), "快照不是本人这一局的(没有局、队伍局):不给");
+        verify(runtime, never()).storyState(any(), any(), any());
+        snapshot.put("contentRouteSessionId", 91L);
+        assertEquals("[null, low]", keys(runtime, snapshot));
+        state.getHeardVoices().put("20:v1", "high");
+        assertEquals("[null, high]", keys(runtime, snapshot));
+        when(runtime.storyState(7L, 21L, 0L)).thenReturn(null);
+        assertEquals("[null]", keys(runtime, snapshot));
+    }
+
+    private String keys(com.chengyinhub.business.service.ITopicRouteRuntimeService runtime, ObjectNode snapshot) {
+        PlayNodeQueryApplication query = query(mock(ICmsTopicChapterService.class));
+        ReflectionTestUtils.setField(query, "topicRouteRuntimeService", runtime);
+        Map<?, ?> chapter = (Map<?, ?>) ((List<?>) query.finishNodes(read(snapshot, List.of(node(11L, 20L, 31L)))).get("chapters")).get(0);
+        List<Object> keys = new ArrayList<>();
+        for (Object block : (List<?>) chapter.get("blocks")) {
+            assertFalse(((Map<?, ?>) block).containsKey("when"));
+            keys.add(((Map<?, ?>) block).get("key"));
+        }
+        return keys.toString();
+    }
 }

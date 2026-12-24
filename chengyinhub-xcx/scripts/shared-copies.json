@@ -780,6 +780,7 @@
         "components/run-pet/store.js",
         "core/canvas.js",
         "core/gl.js",
+        "core/inflate.js",
         "core/look.js",
         "core/pet.js",
         "core/rng.js",

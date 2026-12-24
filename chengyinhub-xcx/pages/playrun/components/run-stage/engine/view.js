@@ -27,9 +27,11 @@ const MARK = {
   points: (r) => !!r.stat,
   roll: (r, a) => !!r[a.at],
   reroll: (r, a) => (r[a.at] || {}).rerolls || !!(r[a.at] || {}).rerolled,
+  nudge: (r, a) => (r[a.at] || {}).nudges || 0,
   accept: (r, a) => !!(r[a.at] && r[a.at].final),
   heal: (r) => `${r.heals.hp}-${r.heals.sta}`,
   deed: (r, a) => r.deeds.includes(a.stop),
+  touch: (r, a) => (r.touched || []).some((t) => t.stop === a.stop),
   side: (r) => (r.side ? r.side.tries : ''),
   check: (r, a) => judgeSeq(r, a.stop),
   hint: (r) => r.swaps,
@@ -140,7 +142,7 @@ function parts(s) {
     if (step === 'ball') { put('run-ball', bump); put('run-pet'); }
     if (step === 'leave' && !s.back && !playing(s) && run.stat && !quiet(run)) put('run-pet'); // 成品图往回飞，它同时回到角落里（网页 run.css:25）；掉心、拼星还在演就等演完，同屏不多开一块画布
   }
-  else if (scene === 'pet') put('run-pet-mode');
+  else if (scene === 'pet') put('run-pet-mode', { touchFail: s.touchFail || 0 });
   else if (scene === 'book') put('run-passport', { seen: true, open: true }); // 走到一半翻开看
   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed }, s.warm && step === 'last' ? { cv: 1 } : null); // 字停住了，写字那块已经拆了，只剩小骰子
   else if (scene === 'map') { put('run-map'); if (s.last && step !== 'over') put('story-ending', { part: 'last', resumed: s.resumed }); } // 结局最后一屏缩进最后一站，才撤

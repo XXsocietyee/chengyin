@@ -25,6 +25,7 @@ const CONF = {
 const CLIP = { idle: [32, 12, 1], cheer: [14, 15], walkf: [16, 20], walkr: [16, 20], walkb: [16, 20] };
 const EXIT = 540, SLOW = 28, RUN = 10;   // 收拢多久；连着这么多帧慢就轻一档
 const TW = 1024, TILE = 1300;            // 代码画的底多宽；一条最多多高
+const STRIP = 512;                       // 二维画布读成像素数组传，一回这么多行，传完让一帧
 const SHEETS = { walkr: 5, walkf: 5, walkb: 5, cheer: 5, idle: 7 };   // 宠物每个动作拼成一张，一行几格
 
 async function open(o) {
@@ -35,7 +36,27 @@ async function open(o) {
   const canvas = (w, h) => { const c = make(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); tmp.push(c); return c; };
   const bind = (i, k) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, tex[k]); };
   const take = (k) => { tex[k] = tex[k] || g.createTexture(); bind(0, k); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, a, b); };
-  const up = (k, src, w, h) => { take(k); if (w) g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, src); else g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); };
+  const tag = (fn) => { try { fn(); } catch (e) { e.tex = true; throw e; } };
+  const up = (k, src, w, h) => tag(() => { take(k); if (w) g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, src); else g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src); });
+  /* 二维画布一律读成像素数组再传（照护照 stardust-gl.js 的 texIn）：透明自己先乘好，不靠显卡的开关。一条一让；halt() 回真就停手 */
+  const strips = async (k, c, at, halt) => {
+    const x = c.getContext('2d'), w = c.width, h = c.height;
+    for (let y = 0; y < h; y += STRIP) {
+      const n = Math.min(STRIP, h - y), d = x.getImageData(0, y, w, n).data;
+      for (let i = 3; i < d.length; i += 4) { const a = d[i]; if (a === 255) continue; d[i - 3] = d[i - 3] * a / 255; d[i - 2] = d[i - 2] * a / 255; d[i - 1] = d[i - 1] * a / 255; }
+      tag(() => { bind(0, k); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texSubImage2D(g.TEXTURE_2D, 0, 0, at + y, w, n, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(d.buffer, d.byteOffset, d.byteLength)); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); });
+      await o.rest(); if (halt()) return false;
+    }
+    return true;
+  };
+  const still0 = () => { sure(); return false; };   // 备的时候：人走了就整段停
+  const paste = (k, c, halt = still0) => { tag(() => { take(k); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, c.width, c.height, 0, g.RGBA, g.UNSIGNED_BYTE, null); }); return strips(k, c, 0, halt); };
+  /* 迟到的站图、宠物：只在没在走的时候补（走和收拢的时候不读画布、不传图） */
+  const todo = []; let filling = null;
+  const moving = () => !!(o.moving && o.moving()), halt = () => dead || moving();
+  const fill = () => filling || (filling = Promise.resolve().then(async () => { let did = false; while (todo.length && !halt()) { const job = todo.shift(); try { if (await job() === false) { todo.unshift(job); break; } did = true; } catch (e) { /* 补不上就当没有 */ } } filling = null; return did; }));
+  const later = (job) => { if (!dead) { todo.push(job); fill(); } };
+  const step = (s) => { if (o.step) o.step(s); };
   const off = () => { if (dead) return; dead = true; Object.values(tex).forEach((t) => g.deleteTexture(t)); Object.values(buf).forEach((b) => g.deleteBuffer(b)); if (pr) Object.values(pr).forEach((q) => g.deleteProgram(q.p)); tmp.forEach((c) => { c.width = 1; c.height = 1; }); };
 
   /* 代码画的底：没亮、亮了各一整张，切成几条画，一条一条传 */
@@ -45,7 +66,7 @@ async function open(o) {
     const paint = LANDS[look]()(v); await o.rest(); sure();
     for (const lit of [false, true]) {
       const key = lit ? 'lit0' : 'dark'; take(key); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, TW, th, 0, g.RGBA, g.UNSIGNED_BYTE, null);
-      for (let y = 0; y < th; y += TILE) { v.tile = [y, Math.min(TILE, th - y)]; on = key; i = 0; const c = paint(lit); bind(0, key); g.texSubImage2D(g.TEXTURE_2D, 0, 0, y, g.RGBA, g.UNSIGNED_BYTE, c); c.width = c.height = 1; await o.rest(); sure(); }
+      for (let y = 0; y < th; y += TILE) { v.tile = [y, Math.min(TILE, th - y)]; on = key; i = 0; const c = paint(lit); await strips(key, c, y, still0); c.width = c.height = 1; }
     }
     up('z', new Uint8Array([0, 0, 255, 255]), 1, 1);
   }
@@ -61,25 +82,48 @@ async function open(o) {
   };
 
   /* ---------- 备好 ---------- */
-  const sheet = {}; let B, K, FP, cars = [], face = null, bv = 0;
-  /* 宠物：每个动作的格子缩好拼成一张，备的时候传，换格只换取哪一块 */
-  const pets = async () => { for (const k of Object.keys(o.sheets)) { const im = await Promise.race([o.sheets[k], o.wait(Math.max(600, o.late || 900))]); sure(); if (!im || im === true) continue; const { w, h } = o.cell(k), wide = w > 360; if (!shows(im, canvas, () => console.warn('[run-map] 宠物图画出来是空的'), [wide ? 30 : 0, wide ? 19.5 : 0, 360, 381])) continue; const c = SHEETS[k] || 5, n0 = CLIP[k][0], cw = Math.floor(MAX_SIDE / c), ch = Math.round(cw * 381 / 360), rows = Math.ceil(n0 / c), q = canvas(cw * c, ch * rows), y = q.getContext('2d'); for (let f = 0; f < n0; f++) y.drawImage(im, f % 8 * w + (wide ? 30 : 0), (f >> 3) * h + (wide ? 19.5 : 0), 360, 381, f % c * cw, (f / c | 0) * ch, cw, ch); up('pet' + k, q); q.width = q.height = 1; sheet[k] = { c, rows }; await o.rest(); sure(); } };
+  const sheet = {}; let B = null, K, FP, cars = [], face = null, bv = 0;
+  /* 宠物：每个动作的格子缩好拼成一张，换格只换取哪一块。哪个动作出错就当没有那一个 */
+  const pet = async (k, im, stop) => {
+    let q = null;
+    try {
+      const { w, h } = o.cell(k), wide = w > 360;
+      if (!shows(im, canvas, () => console.warn('[run-map] 宠物画出来是空的'), [wide ? 30 : 0, wide ? 19.5 : 0, 360, 381])) return true;
+      const c = SHEETS[k] || 5, n0 = CLIP[k][0], cw = Math.floor(MAX_SIDE / c), ch = Math.round(cw * 381 / 360), rows = Math.ceil(n0 / c); q = canvas(cw * c, ch * rows); const y = q.getContext('2d');
+      for (let f = 0; f < n0; f++) y.drawImage(im, f % 8 * w + (wide ? 30 : 0), (f >> 3) * h + (wide ? 19.5 : 0), 360, 381, f % c * cw, (f / c | 0) * ch, cw, ch);
+      if (!await paste('pet' + k, q, stop)) return false;
+      if (!g.getError()) sheet[k] = { c, rows };
+    } catch (e) { if (stop === still0) sure(); } finally { if (q) q.width = q.height = 1; }
+    return true;
+  };
+  const pets = async () => {
+    for (const k of Object.keys(o.sheets)) {
+      const late = () => o.sheets[k].then((im) => { if (im) later(() => pet(k, im, halt)); }, () => {});
+      let im = null;
+      try { im = await Promise.race([o.sheets[k], o.wait(o.bare ? 0 : Math.max(600, o.late || 900))]); } catch (e) { im = null; }
+      sure(); if (!im) continue; if (im === true) { late(); continue; }   // 不带底图那份不等：到了再补
+      await pet(k, im, still0);
+    }
+  };
   /* 宠物的某个动作第 t 毫秒那一格。那个动作还没到，先用到了的 */
   const petAt = (k, t) => { const a = [k, 'idle', 'walkf', 'walkr', 'cheer'].find((q) => sheet[q]); if (!a) return false; const [c, fps, back] = CLIP[a]; let f = Math.floor(t / 1000 * fps); if (back) { const L = 2 * c - 2; f %= L; if (f >= c) f = L - f; } else f %= c; const q = sheet[a]; face = ['pet' + a, f % q.c / q.c, (f / q.c | 0) / q.rows, 1 / q.c, 1 / q.rows]; return true; };
   try {
-    pr = programs(g); await o.rest(); sure();
-    if (!real && o.far && has(look)) { const wait = (p, ms) => Promise.race([p, Promise.resolve(o.wait(ms)).then(() => null)]); far = await wait(o.far[0], o.bare ? 200 : 900); sure(); two = !!far && fold(look); far = far || await wait(o.far[1], 200); sure(); if (far) { up('far', far); await o.rest(); sure(); } }
+    step('shader'); pr = programs(g); await o.rest(); sure();
+    if (!real && o.far && has(look)) { step('pic'); try { const wait = (p, ms) => Promise.race([p, Promise.resolve(o.wait(ms)).then(() => null)]); far = await wait(o.far[0], o.bare ? 0 : 900); sure(); two = !!far && fold(look); far = far || await wait(o.far[1], o.bare ? 0 : 200); sure(); if (far) { up('far', far); if (g.getError()) far = null; } } catch (e) { sure(); far = null; } await o.rest(); sure(); }
+    step('land');
     if (real) { ['dark', 'lit0', 'lit1', 'lit2', 'z'].forEach((k, i) => up(k, real.pics[i])); await o.rest(); sure(); } else if (o.bare) { const c = far ? [0, 0, 0] : Q.tint.bg; up('dark', new Uint8Array([...c, 255]), 1, 1); up('lit0', new Uint8Array([...c.map((v, i) => Math.round(v + (Q.tint.ink[i] - v) * .14)), 255]), 1, 1); up('z', new Uint8Array([0, 0, 255, 255]), 1, 1); } else await land();
     const w = wave(P); up('wave', w.d, w.w, w.h); await o.rest(); sure();
-    B = await boards({ stops, look, make: canvas, pics: o.pics, wait: o.wait, late: o.late, moving: o.moving }); sure(); up('board', B.c); bv = B.v;
+    step('board');
+    const reboard = async () => { if (!B || B.v === bv) return true; const v = B.v; if (!await paste('board2', B.c, halt)) return false; const old = tex.board; tex.board = tex.board2; tex.board2 = old; bv = v; return true; };
+    try { const b = await boards({ stops, look, make: canvas, pics: o.pics, wait: o.wait, late: o.late, moving, later, changed: () => later(reboard) }); sure(); bv = b.v; await paste('board', b.c); B = b; if (g.getError()) B = null; } catch (e) { sure(); B = null; }
     let md = 9; for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const a = P.at(P.stops[i]), b = P.at(P.stops[j]); md = Math.min(md, Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]) * P.a / .95)); }
     K = mk(W, H, F.z, clamp(md * W * .92, 34, 62)); FP = seats(P, cam, W, H, n, K); await o.rest(); sure();
-    if (real) up('lab', labels(m, P, W, look, FP.map((e) => e.r), canvas));
-    up('pet', new Uint8Array(4), 1, 1); await pets();
+    if (real) { try { await paste('lab', labels(m, P, W, look, FP.map((e) => e.r), canvas)); if (g.getError()) throw new Error('lab'); } catch (e) { sure(); if (tex.lab) g.deleteTexture(tex.lab); delete tex.lab; } }
+    up('pet', new Uint8Array(4), 1, 1); step('pet'); await pets(); step('land');
     const put = (k, d) => { buf[k] = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf[k]); if (d) g.bufferData(g.ARRAY_BUFFER, new Float32Array(d), g.STATIC_DRAW); };
     put('q', [0, 0, 1, 0, 0, 1, 1, 1]); const r = []; for (let i = 0; i < P.N; i++) { const a = P.p[Math.max(0, i - 2)], b = P.p[Math.min(P.N - 1, i + 2)], l = Math.hypot(b[0] - a[0], (b[1] - a[1]) * P.a) || 1; for (const e of [-1, 1]) r.push(P.p[i][0], P.p[i][1], e, i / (P.N - 1), (b[0] - a[0]) / l, (b[1] - a[1]) / l); } put('r', r); put('s');
     const R = rng(seed || 7), rs = Q.cars ? m.roads.filter((q) => q[0] < 3 && q[2].length > 10) : [], tot = rs.reduce((a, q) => a + q[2].length, 0); for (const q of rs) { const k = Math.max(1, Math.round(q[2].length / tot * 210 * (q[0] < 2 ? 1.3 : .8))); for (let i = 0; i < k; i++) cars.push({ q: q[2], n: q[2].length / 2, a: R(), v: (.7 + R() * .6) * (q[0] < 2 ? 1 : .6), d: R() < .5 ? 1 : -1, l: (1.6 + (R() * 2 | 0) * 2.8) * (q[0] < 2 ? 1 : .7), b: .6 + R() * .5 }); }
-    const e = g.getError(); if (e) throw new Error('run-map: 显卡报错 ' + e);
+    const e = g.getError(); if (e) throw Object.assign(new Error('run-map: 显卡报错 ' + e), { tex: true });
   } catch (e) { off(); throw e; }
 
   /* ---------- 画 ---------- */
@@ -91,7 +135,7 @@ async function open(o) {
   const full = (p) => { g.bindBuffer(g.ARRAY_BUFFER, buf.q); attr(p, 'a', 2, 2, 0); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); };
   const flush = () => {
     if (!dn) return; const p = use('spr'); g.bindBuffer(g.ARRAY_BUFFER, buf.s); g.bufferData(g.ARRAY_BUFFER, dv.subarray(0, dn), g.DYNAMIC_DRAW); [['a', 3, 0], ['u', 2, 3], ['c', 4, 5], ['m', 4, 9]].forEach(([k, s, at]) => attr(p, k, s, SZ, at));
-    if (B.v !== bv) { bv = B.v; up('board', B.c); } bind(2, 'z'); bind(1, face ? face[0] : 'pet'); bind(0, 'board'); g.uniform4f(p.u.pr, ...(face ? face.slice(1) : [0, 0, 1, 1])); g.uniform1i(p.u.T, 0); g.uniform1i(p.u.P, 1); g.uniform1i(p.u.Z, 2);
+    bind(2, 'z'); bind(1, face ? face[0] : 'pet'); bind(0, 'board'); g.uniform4f(p.u.pr, ...(face ? face.slice(1) : [0, 0, 1, 1])); g.uniform1i(p.u.T, 0); g.uniform1i(p.u.P, 1); g.uniform1i(p.u.Z, 2);
     const [f, r, u, t, z] = real ? [m.fw, m.rt, m.up, m.tv, m.eye[2]] : [[0, 0, -1], [1, 0, 0], [0, 1, 0], 1, 100]; g.uniform3f(p.u.fw, ...f); g.uniform3f(p.u.rt, ...r); g.uniform3f(p.u.up, ...u); g.uniform1f(p.u.tv, t); g.uniform1f(p.u.ez, z); g.drawArrays(g.TRIANGLES, 0, dn / SZ); dn = 0;
   };
   const dep = (u, v) => { if (!real) return 100; const d = [0, 1, 2].map((i) => m.fw[i] + m.rt[i] * (2 * u - 1) * m.tv / P.a + m.up[i] * (1 - 2 * v) * m.tv); return m.eye[2] / -d[2]; };
@@ -112,7 +156,7 @@ async function open(o) {
     if (walk) { const u = still ? .35 : wt * .55 % 1; for (const b of [0, 1]) ring(sx(me[0]), sy(me[1]), rr * (b ? 1.9 + u * 1.5 : 1.9), b ? (1 - u) * .7 : .95, 2, 0); }
     /* 邮票，远的先画 */
     const hp = K.petH(V.z), pX = K.petX(sx(me[0]), hp, V.z), pY = sy(me[1]), order = P.stops.map((e, i) => ({ i, q: P.at(e) })).sort((a, b) => a.q[1] - b.q[1]), kb = seg(t, P.B - 60, MS, E.io);
-    for (const { i, q } of order) {
+    for (const { i, q } of B ? order : []) {
       const a = t - P.T0[i] + (i ? 60 : 140); if (a <= 0) continue; const on = still ? 1 : E.spring(clamp(a / 620, 0, 1), 6.2, 12), fl = Q.wet < .4 ? 1 : a < 90 ? .2 : a < 130 ? 1.2 : a < 175 ? .35 : a < 240 ? 1.15 : 1, w = K.BW * mix(1, 2.15, nr), h0 = w * RP, nh = w * RN, leg = w * (look === 'paper' ? .03 : .16), du = 1 / B.cols, cu = i % B.cols * du, cy = (i / B.cols | 0) / B.rows, dp = CP / CH / B.rows, dw = CN / CH / B.rows, col = B.av[i], fb = FP[i];
       const x = sx(q[0]) + mix(fb.near[0], fb.end[0], kb), y = sy(q[1]) + mix(fb.near[1], fb.end[1], kb) + h0 / 2 + leg, ea = K.seen([x - w / 2, y - leg - h0, x + w / 2, y + nh * nr * 1.05], pX, pY, hp, K.tagA(V.z)); if (ea <= 0) continue; const h = h0 * on, top = y - leg - h;   // 碰到屏幕边、状态栏，或者宠物走过来，就先淡掉，不留半张
       quad(x - w * 1.5, y - w * .55, w * 3, w * 1.5, 0, 0, 1, 1, [col[0] * .9 + .1, col[1] * .9 + .1, col[2] * .9 + .1, .52 * fl * (look === 'paper' ? 0 : look === 'survival' ? (real ? .5 : 0) : 1)], [0, 0, 0, 0]);
@@ -130,7 +174,7 @@ async function open(o) {
 
   let shot = false;
   return {
-    ms: LEAD + MS, exit: EXIT, UP,
+    ms: LEAD + MS, exit: EXIT, UP, bare: !!o.bare, fill,
     frame(t, clk) { if (dead) return; if (still) { draw(MS, MS, 0, true); return; } shot = false; draw(clamp(t - LEAD, 0, MS), clk, 1 - E.io(seg(t, 0, UP)), true); },
     /* 收拢：停下来那一张（不带宠物）只拍一次，退开；宠物蹲一下，跳出画面 */
     gone(t, clk) {

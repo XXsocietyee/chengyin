@@ -36,7 +36,17 @@ final class RaceTheme {
     static final RaceTheme CLUE = new RaceTheme(13, "只有线索", "{'afterStop':4,'startNeed':16,'midNeed':14,'clue':'半张船票','luckStops':[1,3],'staStops':[2,4,6]}");
     static final RaceTheme PLAIN = new RaceTheme(14, "只有开局和结尾", "{'afterStop':3,'endNeed':26,'itemStops':[1,3,5]}");
     static final RaceTheme READ = new RaceTheme(15, "支线没有题", "{'afterStop':1,'clue':'半张船票','side':{'title':'规矩','lines':['纸条']}}");
-    static final List<RaceTheme> ALL = List.of(STORY, CHOICE, LINES, CLUE, PLAIN, READ);
+    /** 加值、念头、封顶、优劣势、掷完打标签;支线两步的选项都带效果。站 1~10 的节点是 100~10。 */
+    static final RaceTheme ODDS = new RaceTheme(16, "加值和优劣势", "{'afterStop':2,'midNeed':15,'endNeed':20,'clue':'半张船票','bonusCap':6,'thoughtBonus':2,"
+            + "'mods':[{'label':'收着那封信','value':2,'when':{'op':'HAS_TAG','value':'tag.kept_letter'}},{'label':'店主不信你','value':-1,'at':['mid'],'when':{'op':'NOT','condition':{'op':'GTE','var':'relation.keeper','value':1}}}],"
+            + "'advantageIf':{'mid':[{'op':'NODE_COMPLETED','nodeId':80,'label':'登记簿翻过了'}],'end':[{'op':'HAS_TAG','value':'tag.lost_item_found'}]},"
+            + "'disadvantageIf':{'mid':[{'op':'NODE_COMPLETED','nodeId':60,'label':'天黑了'}],'end':[{'op':'HAS_TAG','value':'tag.lost_item_missed','label':'没找着'}]},"
+            + "'outcomeTags':{'mid':{'ok':'tag.lost_item_found','no':'tag.lost_item_missed'},'end':{'ok':'tag.light_kept','no':'tag.light_out'}},'side':"
+            + SIDE_STORY.replace("'label':'写上名字',", "'label':'写上名字','effects':[{'op':'ADD_TAG','value':'tag.kept_letter'}],")
+                    .replace("'label':'等它看完',", "'label':'等它看完','effects':[{'op':'INC','var':'relation.keeper','value':1}],") + "}");
+    /** 路上掷过就想通的念头:标签和想通在同一笔里。 */
+    static final String THOUGHTS = "[{'key':'umbrella','name':'没人领的伞','when':[{'op':'HAS_TAG','value':'tag.lost_item_found'}],'doneWhen':[{'op':'HAS_TAG','value':'tag.lost_item_found'}]}]";
+    static final List<RaceTheme> ALL = List.of(STORY, CHOICE, LINES, CLUE, PLAIN, READ, ODDS);
 
     final long id;
     final String name;
@@ -49,6 +59,9 @@ final class RaceTheme {
         this.config.putArray("win").add("灯留着。");
         this.config.putArray("lose").add("灯灭了。");
     }
+
+    /** 主题的念头清单,没有是 null。 */
+    JsonNode thoughts() { return this == ODDS ? RaceWorld.read(j(THOUGHTS)) : null; }
 
     String sideKind() { return config.path("side").path("question").path("kind").asText(""); }
 
@@ -105,6 +118,10 @@ final class RaceTheme {
     ObjectNode forOracle() {
         ObjectNode out = RaceWorld.JSON.createObjectNode().put("stops", STOPS);
         out.set("config", config);
+        if (this == ODDS) {
+            out.set("thoughts", thoughts());
+            for (int stop = 1; stop <= STOPS; stop++) out.withArray("order").add(node(stop));
+        }
         ObjectNode answers = out.putObject("answers");
         for (int stop = 1; stop <= STOPS; stop++) answer(answers, String.valueOf(stop), KIND[stop]);
         answer(answers, "0", sideKind());

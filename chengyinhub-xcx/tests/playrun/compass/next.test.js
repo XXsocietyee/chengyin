@@ -29,6 +29,9 @@ test('缩回：6 秒没碰、点别处、接着往下滑；自己只出一次；
   w.c.open(); w.d.sheet = { show: true }; w.go(100); assert.equal(w.mode, 'dial', '弹层开了就收')
   w.d.sheet = null; w.go(100); w.d.flowCompass = { needle: 1, state: 'here', text: '到了' }; w.go(100); w.c.act('next-dial'); assert.equal(w.mode, 'open', '已经到了：先给到了那张'); assert.equal(w.did('小地图'), 1)
 })
+test('没给定位：点顶栏的罗盘先长成卡，再点才出小地图', (t) => {
+  const w = use(t, { data: { gpsOk: false } }); w.page._loc = null; w.go(100); w.c.touch(); assert.equal(w.mode, 'dial'); w.c.act('next-dial'); assert.equal(w.mode, 'open'); assert.equal(w.did('小地图'), 0); w.c.act('next-dial'); assert.equal(w.mode, 'dial'); assert.equal(w.did('小地图'), 1)
+})
 test('到了的那张不因为 6 秒没碰就收', (t) => { const w = use(t); w.d.flowCompass = { needle: 1, state: 'here', text: '到了' }; w.go(9000); assert.equal(w.mode, 'open') })
 test('换站：旧的先收，新的一站再出一次', (t) => {
   const w = use(t); assert.equal(w.card.id, 1)
@@ -68,6 +71,13 @@ test('展开着正文从卡下面开始，收了还原', (t) => {
 test('罗盘在卡开着时点：卡收起，出小地图；卡只有一个节点，页面上只挂一处，原来的罗盘这时藏着', (t) => {
   const w = use(t); w.c.act('next-dial'); assert.equal(w.mode, 'dial'); assert.equal(w.did('小地图'), 1)
   const page = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), own = fs.readFileSync(path.join(X, 'pages/playrun/components/story-next/index.wxml'), 'utf8')
-  assert.equal(page.split('<story-next').length, 2); assert.match(page, /<story-next wx:if="\{\{dice\.next\}\}"/); assert.equal(own.split('class="nc"').length, 2); assert.match(page, /fx-story__compass [^>]*visibility:hidden[^>]*bindtap="onNavTap"/)
+  assert.equal(page.split('<story-next').length, 3, '天上一张，正文空位里一张'); assert.match(page, /id="nextSeat"[^>]*><story-next wx:if="\{\{dice\.inn && !dice\.seat\.own\}\}" id="nextCard"/); assert.match(page, /<story-next wx:if="\{\{dice\.next\}\}"/); assert.equal(own.split('class="nc"').length, 2); assert.match(page, /fx-story__compass [^>]*visibility:hidden[^>]*bindtap="onNavTap"/)
+})
+test('手机上（Skyline）：落下时问正文里那张自己；落好换正文里那张；不回话也照样在正文里出来', (t) => {
+  let box = { left: 16, top: 560, width: 375 }; const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => { if (box) cb(box) } } : { link() {} }) } })
+  assert.equal(w.d.dice.inn.off, true, '没落的时候藏着'); w.scroll(491); w.d.dice.gate = true; w.go(1500); assert.equal(w.mode, 'end'); assert.deepEqual([w.card.seat.x, w.card.seat.y, w.card.flow], [16, 560, false])
+  w.c.act('next-set'); assert.equal(w.card.flow, true); assert.deepEqual([w.d.dice.inn.off, w.d.dice.inn.mode, w.d.dice.inn.x, w.d.dice.inn.y], [false, 'end', 0, 0]); assert.ok(!/opacity:0/.test(w.d.dice.soft))
+  w.d.dice.gate = false; w.go(100); assert.equal(w.mode, 'dial'); assert.equal(w.d.dice.inn.off, true)
+  box = null; w.d.dice.gate = true; w.go(2500); assert.equal(w.mode, 'end'); assert.equal(w.card.seat, null); assert.equal(w.d.dice.inn.off, false, '问不到位置也出得来')
 })
 test('收走以后什么都不剩：点正文还是原来的', () => { const w = open(), was = w.page.onStoryTap; w.close(); assert.notEqual(w.page.onStoryTap, was); w.page.onStoryTap(); assert.equal(w.did('翻页'), 1) })
