@@ -314,7 +314,7 @@ Component({
           wait: (v) => { if (live()) { job.held = v; this._hold(); } },
           hush: () => this._card(job),
           down: () => { if (live() && job.down) job.down(); },
-          shut: () => { const g = (typeof getApp === 'function' && getApp() || {}).globalData; if (g && live()) g.walletPic = job.poster ? { ...job.poster, at: Date.now() } : null; if (live()) this.setData({ leaving: true, acts: [], pair: false }); },
+          shut: () => { const g = (typeof getApp === 'function' && getApp() || {}).globalData; if (g && live()) g.walletPic = job.poster ? { ...job.poster, at: Date.now() } : null; if (live()) this.setData({ leaving: true, acts: [], pair: false }); if (live() && !job.open) this.triggerEvent('shut'); },   // shut：要回票夹了，页面把左上返回淡掉
           done: () => { job.over = true; if (job.seen) this.fireAct(job.open ? 'close' : 'back'); else this.fireDone(); },
           time: (m) => { this._marks = this.marks().concat(m).slice(-20); console.info('[passport-time]'); },
         },
