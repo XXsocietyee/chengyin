@@ -74,7 +74,7 @@ Component({
         const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, node: d.node, name: d.name, stem: d.stem }), k = q ? keyOf(d.kit, q, d.stop) : '';
         if (!k && !this._doneKey && d.stop === 0 && d.kit && !d.kit.ended) this.fireAct('fallback');   // 支线的题新画面不接
         if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
-        this._doneKey = ''; this._key = k; this._petBox = null; this._up = this._hand = this._went = false; this._off('alive'); this._stem = ''; m.open(x, now);   // 关和开可能挤在同一拍，上一道的记号在这里清
+        this._doneKey = ''; this._key = k; this._petBox = null; this._up = this._hand = this._went = this._stung = false; this._pain = ''; this._off('alive'); this._off('pain'); this._stem = ''; m.open(x, now);   // 关和开可能挤在同一拍，上一道的记号在这里清
       } else m.update(x, now);
       this._flush();
     },
@@ -161,9 +161,15 @@ Component({
       this._nudge.start(first);
     },
     _poke() { this._hand = true; const n = this._nudge; if (n && this._calm) { n.pause(); n.start(this._calm); } },
-    // 掉一颗心：心飞到题面上碎开的那一段，题面先暗下去让开，和 run-feel 同一个时刻
+    // 掉了一颗心：服务器先说的，等题自己演出「错」那一刻（_sting）再抖、再让开，和 run-stage 掉心同一刻。题一直没演，1.5 秒后自己来
     _ache(hp, look) {
       const was = this._hp; this._hp = hp; if (hp == null || was == null || hp >= was || this.properties.reduced) return;
+      this._pain = look;
+      if (this._m.view().ph !== 'judging' || this._stung) { this._stung = false; this._sting(); } else this._later('pain', 1500, () => this._sting());
+    },
+    // 心飞到题面上碎开的那一段，题面先暗下去让开，和 run-feel 同一个时刻
+    _sting() {
+      const look = this._pain; this._off('pain'); if (!look) return; this._pain = '';
       const t0 = this._clk.now();
       const go = ([, to, end], i) => this.setData({ jolt: `${to};transition:transform ${Math.max(10, Math.round(end - this._clk.now() + t0))}ms ${i < 4 ? 'linear' : 'ease-out'}` });   // 叫得早晚都按剩下的时间走，到点正好到
       JOLT.forEach((q, i) => (i ? this._later('jolt' + i, q[0] - 7, () => go(q, i)) : go(q, i)));   // 早 7 毫秒叫，免得等到下一帧；第一段当场就走
@@ -305,15 +311,17 @@ Component({
     /* ---------- 题组件和手 ---------- */
     _busy(on) { this._held = !!on; this._poke(); this._m.busy(on, this._clk.now()); this._flush(); },
     // 排序现在发的是 {order}，没包 answer 那一层（API.md 是 {answer}）；两种都认，它改好以后这里可以收回去
-    onAnswer(e) { const d = e.detail || {}; this._hurt = this._crack = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
-    onStep(e) { const s = e.detail || {}; if (this._crack && s.n >= s.total) { this._crack = false; if (this._bad) this._badNow(); else this._hurt = true; } this._went = true; this._aim(this._m.view()); this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
-    onSettle(e) { if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
+    onAnswer(e) { const d = e.detail || {}; this._hurt = this._crack = this._stung = false; this._poke(); this._m.answer(d.answer || d, this._clk.now()); this._flush(); },
+    onStep(e) { const s = e.detail || {}; if (this._crack && s.n >= s.total) { this._wrong(); if (this._bad) this._badNow(); else this._hurt = true; } this._went = true; this._aim(this._m.view()); this._poke(); this._m.step(e.detail, this._clk.now()); this._flush(); },
+    onSettle(e) { if (this._crack) this._wrong(); this._sting(); if ((e.detail || {}).box) this._petBox = e.detail.box; this._m.settle(e.detail, this._clk.now()); this._flush(); if (this._bad) this._badNow(); if (this._hold && this._petBox) { const x = this._hold; this._hold = null; this._pet(x, 0); } },
     onFeel(e) {
-      const k = (e.detail || {}).name, kind = this._m.view().kind; this.fireFeel(k);
+      const k = (e.detail || {}).name, kind = this._m.view().kind; if (k !== 'wrong') this.fireFeel(k);
       if (k === 'right') { if (SHY.indexOf(kind) >= 0) this.setData({ won: true, wonce: true }); if (kind === 'image') this._later('shut', 500, () => this.setData({ shut: true })); }
-      if (k === 'wrong' && kind === 'order') this._crack = true;       // 排序是边捋边裂，网页从捋到底那一刻数
-      else if (k === 'wrong') { if (this._bad) this._badNow(); else this._hurt = true; }
+      if (k === 'wrong' && kind === 'order') { this._crack = true; if (this._pain) this._later('pain', 6000, () => this._wrong()); }       // 排序是边捋边裂，网页从捋到底那一刻数
+      else if (k === 'wrong') { this._wrong(); if (this._bad) this._badNow(); else this._hurt = true; }
     },
+    // 题演出「错」的那一刻：告诉故事页掉心，自己抖一下
+    _wrong() { this._crack = false; this.fireFeel('wrong'); if (this._pain) this._sting(); else this._stung = true; },
     onBusy(e) {
       const on = !!(e.detail || {}).on, q = on && this._sad > this._clk.now() && this._m.view().ph === 'play' ? this.selectComponent('.qs__pet') : null;
       if (q && q.act) { this._sad = 0; q.act('idle', 1500); }        // 又拿起工具来捋了，它就不垂头了，抬起来看着
