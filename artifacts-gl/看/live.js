@@ -2,10 +2,10 @@
 // 走真钟量：处理器降速 6 倍，按下「开始游戏」以后真的过了多久才落地、才接住、才能按，脚本每次占多久，请求什么时候发。
 // 假钟的那几份脚本里 Date 在一段脚本中间不走，「做 6 毫秒让一帧」一次都不会让；这份里会，和手机上一样。
 // 只算脚本：显卡不真画（软件显卡一帧几百毫秒，不是手机的样子）。验收台自己拼页面的时间按采样单独扣掉（脚本占用 = 正在跑的那一行在小程序自己的文件里）。
-// 尺子：每次先在同一页、同一档降速下跑一段固定的活，写进结果；check 按倍数比，不按毫秒比。
-// 用法：ENTER_ART=… node live.js 外观 出数.json [check]
+// 尺子：每次先在同一页、同一档降速下跑一段固定的活，写进结果；毫秒都按它折算过。只出数，不判红。
+// 用法：ENTER_ART=… node live.js 外观 出数.json
 const fs = require('fs'), L = require('../../artifacts-enter/all/看/lib.js'), HAVE = require('./have.js'), where = require('./where.js')
-const [look, out, check] = process.argv.slice(2), RATE = Number(process.env.RATE || 6), RULE = 60   // 尺子那段活在降速 6 倍的参考机器上大约 60 毫秒：量出来是 90 就都除以 1.5
+const [look, out] = process.argv.slice(2), RATE = Number(process.env.RATE || 6), RULE = 60   // 尺子那段活在降速 6 倍的参考机器上大约 60 毫秒：量出来是 90 就都除以 1.5
 const LIVE = `window.makeVTime = function () { const st = window.setTimeout.bind(window), si = window.setInterval.bind(window), D = window.Date, p0 = performance.now(), now = () => performance.now() - p0, hooks = new Set(), macro = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r() }; c.port2.postMessage(0) });
   const wait = (ms) => new Promise((r) => st(r, ms)), look = () => { hooks.forEach((h) => h(now())); requestAnimationFrame(look) }; requestAnimationFrame(look);
   return { Date: D, now, setTimeout: st, setInterval: si, clear: (i) => { clearTimeout(i); clearInterval(i) }, raf: (f) => requestAnimationFrame(f), caf: (i) => cancelAnimationFrame(i), hold: () => () => {}, onFrame: (f) => { hooks.add(f); return () => hooks.delete(f) }, reset() {}, macro, paint: () => wait(32), arrive: () => Promise.resolve(), settle: () => wait(20), adv: (ms) => wait(ms) } }`
@@ -37,5 +37,5 @@ const LIVE = `window.makeVTime = function () { const st = window.setTimeout.bind
   const res = { look, rule: +rule.toFixed(1), k: +k.toFixed(2), M, busy: Math.round(busy * k), over100: J.filter((j) => j.app > 100).length, over50: J.filter((j) => j.app > 50).length, sent, '按下到落地': span(at, R.M['落地']), '落地到能按': span(R.M['落地'], R.M['真能按']), jobs: J.slice(0, 30), errors: T.errors.slice(0, 3) }
   fs.writeFileSync(out, JSON.stringify(res, null, 1))
   console.log(look, '尺子', res.rule, '落地→能按', M['真能按'] - M['落地'], '｜', Object.entries(M).map((x) => x.join(' ')).join(' '), '｜脚本一共', res.busy, '超过 100 的', res.over100, '超过 50 的', res.over50, '最长', J.slice(0, 8).map((j) => j.app).join(' '), '｜请求', sent.slice(0, 8).join('，'), T.errors[0] || '')
-  await T.close(); process.exit(0); void check
+  await T.close(); process.exit(0)
 })().catch((e) => { console.log('不过', look, e.message.slice(0, 400)); process.exit(1) })
