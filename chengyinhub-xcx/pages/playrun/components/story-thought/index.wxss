@@ -13,7 +13,7 @@
 .th--paper .th__n, .th--paper .th__d, .th--paper .th__k { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 纸本 */
 .th--paper .th__n, .th--paper .th__d { font-size: 35rpx; } /* ds-ok 纸本 */
 .th--paper .th__n { font-weight: 400; } /* 文楷只有一种粗细 */
-.th--survival .th__dot { border-radius: 4rpx; border-color: var(--lk-a); }
+.th--survival .th__dot { border-radius: 4rpx; border-color: var(--lk-a); } /* ds-ok 方一点 */
 .th--survival.is-done .th__dot { background: var(--lk-a); }
 .th--cyber .th__dot { border-radius: 0; border-color: var(--lk-b); }
 .th--cyber.is-done .th__dot { background: var(--lk-b); }
