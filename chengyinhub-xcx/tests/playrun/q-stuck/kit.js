@@ -28,7 +28,7 @@ function box(w) {
     if (sel === '.chh .chh__t') return { left: 24, top: r.cur - b.top, width: 300, height: 30, bottom: r.cur - b.top + 30 }
     return null
   }
-  Object.assign(b, { rows, put, most, rect, swipe: (d) => put(b.top + d, 'hand') })
+  Object.assign(b, { rows, put, most, rect, swipe: (d) => { const at = Date.now(); if (page._dice) page._dice.touched = () => at; put(b.top + d, 'hand') } })   // 手滑的：手指按下过，自己往下带的那一套要收手
   page.createSelectorQuery = () => {
     const l = [], q = {}; let cur = {}
     const add = (f) => { l.push([cur, f]); return q }
