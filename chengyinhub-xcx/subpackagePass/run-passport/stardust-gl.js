@@ -5,7 +5,7 @@ const { VS, FS, STONE, FLATVS, LAY, GROUND, DESK, DUST, SPECK, SHEETVS, SHEET } 
 const TONE = require('./skins/passport-stardust.js');
 
 const TP = 8, TC = 5;                 // 厚：纸 8，壳 5
-const NONE = [0, 1, 0];               // 没有影子
+const NONE = [0, 1, 0], OFF = [0, 0];   // 没有影子、没有光
 const LIGHT = [-.46, -.62, .636];
 const EMPTY = new Float32Array(8);
 const TAU = Math.PI * 2;
@@ -121,9 +121,9 @@ async function engine(g, B, keep, pause) {
   });
   const flats = []; for (const c of [B.page, B.clean, B.cover, B.foil]) { flats.push(await texIn(c, pause)); await pause(); }
   const sheets = flats.slice(0, 2), [, , front, foil] = flats;
-  // N 前面几个跨页是各站的；early[s] 第 s 个跨页；from 开场翻的第一张当成第几个跨页，它的图用第 0 个的
+  // N 前面几个跨页是各站的；last() 清点是第几个；early[s] 第 s 个跨页，各站的和盖章后面得到的、数、路线卡；from 开场翻的第一张当成第几个跨页，它的图用第 0 个的
   return {
-    N: B.first, early: [], from: 0, g, draw, plain, lay, into, blank, texIn, target, drop, tex, thing, forget, M, cards, stone, sheets, front, foil, still: {}, level: 0, get view() { return view; },
+    N: B.first, last: B.last, here: B.here, early: [], from: 0, g, draw, plain, lay, into, blank, texIn, target, drop, tex, thing, forget, M, cards, stone, sheets, front, foil, still: {}, level: 0, get view() { return view; },
 off,
   };
 }
@@ -143,7 +143,7 @@ function setup(E_, B, F, o) {
   const lo = {
     uM: P.M, uTr: [...tr, 0], uSd: 1, uTw: 0, uGr: 0, uLs: NONE, uDk: o.dark || 0, uFa: o.fall || [0, 0, 0, 0], uDm: 1, uV: [sw / 2, sh / 2, EYE, sc], uC, uR: B.rect, uBg: o.bg || [-1, -1, 0, 0], uBr: [sw, sh], uP: [o.inked, o.flash || 0, o.die ? o.die[0] : 0, o.die ? o.die[1] : 0],
     uSe: [SEAL.x * W - W / 2, SEAL.y * H, SEAL.r * W], uB: [W / 2, H, E, W * .03], uA, uQ, uS, uG: [0, H], uD: [0, 0, 0, 0], uE: [0, 0], uO: [Math.cos(a), Math.sin(a), 1, 1 - smooth(20, 9, o.a)], uW: [o.sweep, o.shine, 0, 9], uZ: E_.view,
-    uK: [n0[0] * LIGHT[0] + n0[1] * LIGHT[1] + n0[2] * LIGHT[2], 26 * up, E_.level > 0 ? 1 : 0, 0], uF: [1, 1, 0], uF_low: 1,
+    uGw: o.glow == null ? OFF : [mix(1.1, -1.1, o.glow), Math.sin(Math.PI * o.glow)], uK: [n0[0] * LIGHT[0] + n0[1] * LIGHT[1] + n0[2] * LIGHT[2], 26 * up, E_.level > 0 ? 1 : 0, 0], uF: [1, 1, 0], uF_low: 1,
   };
   const hi = { ...lo, uF: [-1, Math.cos(a), Math.sin(a)], uF_low: 0 };
   // 看得见上片的里面，还是看得见封面
@@ -160,13 +160,13 @@ const desk = ({ g, plain, M, stone, still }, { lo, J, o }, how = 'desk') => {
 };
 const half = ({ draw, M }, k) => { draw('side', M.shell, { ...k, uI: TONE.shell }); draw('plate', M.plate, k); draw('side', M.block, { ...k, uI: TONE.edge }); draw('under', M.under, k); };
 // 平放在页上的小东西。turned：它那一面正朝下翻过去
-const bits = ({ draw, N }, { o }, s, up, u, turned) => { if (s === N + 1) (o.lay || []).forEach((q) => { if (!!q.up === up && q.on > 0 && q.of !== o.hide) draw('card', q.m, { ...u, uE: [1e-3, 0], uD: turned ? [0, 0, -2.4, 0] : [0, -q.lift * .1, q.lift * .42, 0], uA1: q.on, uI1: .10 }, q.t); }); };
+const bits = ({ draw, last }, { o }, s, up, u, turned) => { if (s === last()) (o.lay || []).forEach((q) => { if (!!q.up === up && q.on > 0 && q.of !== o.hide) draw('card', q.m, { ...u, uE: [1e-3, 0], uD: turned ? [0, 0, -2.4, 0] : [0, -q.lift * .1, q.lift * .42, 0], uA1: q.on, uI1: .10 }, q.t); }); };
 // 照片：钉在有章那一跨页的上页。看各站的时候它跟着自己那张纸
 const pinned = ({ draw, cards }, { o, off, W }, u) => cards.forEach((q, i) => { const f = off[i] || [0, 0, 0, 0, 1]; if (f[4] && o.hide !== q.id) draw('card', q.m, { ...u, uD: [f[0] * W, f[1] * W, f[2], f[3]], uE: [q.x - W / 2, -q.y], uA1: f[4], uI1: o.shine * (q.print ? .26 : .14) }, q.t); });
 // 第 s 个跨页的上页、下页用哪张图。站的图还没备好就是一张空纸
 const page = (E_, s, up, u) => {
-  const { draw, M, g, foil, N, early, sheets, from } = E_, t = s >= N ? sheets[Math.min(1, s - N)] : early[s === from ? 0 : s] || sheets[1];
-  g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, { ...u, ...(s !== N && { uA: EMPTY, uP: [0, 0, 0, 0] }) }, t);
+  const { draw, M, g, foil, N, early, sheets, from } = E_, own = s === N && !E_.here, t = own ? sheets[0] : (s < N ? early[s === from ? 0 : s] : early[s]) || sheets[1];
+  g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, { ...u, ...(!own && { uA: EMPTY, uP: [0, 0, 0, 0] }) }, t);
 };
 const under = ({ N }, o) => (o.low == null ? N : o.low);
 const lower = (E_, S) => { const { o, lo } = S, one = o.leaves && o.leaves.length === 1 && !o.hand ? 1 - .42 * smooth(150, 20, o.leaves[0].t) : 1; page(E_, under(E_, o), false, { ...lo, uA: EMPTY, uLs: o.cast || NONE, uDm: one }); };

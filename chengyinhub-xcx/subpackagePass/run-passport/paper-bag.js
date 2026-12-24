@@ -3,6 +3,7 @@
 const { SANS, random } = require('./kit.js');
 const { rose, perforated } = require('./paper-paint.js');
 const { flow, clip, etch, put, LEAST } = require('./paper-stop.js');
+const { apart } = require('./sum-fit.js');
 const tone = require('./skins/passport-paper.js');
 
 const LINE = tone.rose[0][1];
@@ -19,11 +20,10 @@ function lower({ clue, dice, said }) {
   const key = (clue ? 'c' : '') + (dice ? 'd' : '') + (said ? 's' : '');
   return { cds: { clue: [.055, .08, .56, .50], dice: [.665, .05, .29, .56], said: [.07, .66, .86, .27] }, cd: { clue: [.055, .11, .58, .78], dice: [.68, .10, .27, .80] }, cs: { clue: [.12, .08, .76, .50], said: [.07, .66, .86, .27] }, ds: { dice: [.16, .09, .68, .36], said: [.09, .52, .82, .40] }, c: { clue: [.13, .13, .74, .74] }, d: { dice: [.10, .08, .80, .50], sign: [.10, .62, .80, .26] }, s: { said: [.10, .12, .80, .76] } }[key] || {};
 }
-// 三颗骰子在那一块里：扁的一排，方的摆成一个三角
+// 骰子在那一块里：一排、一列还是三角，哪样大用哪样，转多少都碰不到
 function dice(n, [x, y, w, h], W, H) {
-  const a = w * W, b = h * H, wide = a > b * 1.5 || n < 3, z = Math.min(W * .27, wide ? Math.min(a / (n + .2), b) : Math.min(a / 2.02, b / 1.9)), cx = x * W + a / 2, cy = y * H + b / 2;
-  const at = wide ? Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * z * 1.12, (i % 2 ? .07 : -.04) * z]) : [[-.50, -.42], [.50, -.30], [.02, .46]].map(([p, q]) => [p * z, q * z]);
-  return at.slice(0, n).map(([p, q]) => ({ x: cx + p - z / 2, y: cy + q - z / 2, w: z, h: z }));
+  const { z, at } = apart(n, w * W, h * H), k = Math.min(1, W * .30 / z), cx = (x + w / 2) * W, cy = (y + h / 2) * H;
+  return at.map(([p, q]) => ({ x: cx + p * k - z * k / 2, y: cy + q * k - z * k / 2, w: z * k, h: z * k }));
 }
 
 /* ---------- 画 ---------- */
@@ -51,6 +51,8 @@ function stamp(make, W, { w, h }, D, { name, image }, held = {}) {
   }
   return c;
 }
+// 没拾到的：册子上留给它的那一格，一圈断开的浅印，不写名字
+function empty(make, { w, h }, D) { const [c, x] = sheet(make, w, h, D), m = w * .06; x.strokeStyle = LINE(.5); x.lineWidth = Math.max(.8, w * .012); x.setLineDash([w * .05, w * .04]); x.strokeRect(m, m, w - m * 2, h - m * 2); return c; }
 // 线索的纸条：撕下来的一条横格纸，上边是撕口
 function note(make, W, { w, h }, D, s, seed) {
   const [c, x] = sheet(make, w, h, D), R = random(seed), e = W * .012, q = W * .034, n = 46; x.beginPath(); x.moveTo(0, e * 1.4); for (let i = 1; i < n; i += 1) x.lineTo(w * i / n, e * (.5 + 1.5 * R())); x.lineTo(w, e); x.lineTo(w, h); x.lineTo(0, h); x.closePath(); x.fillStyle = tone.stub.paper; x.fill();
@@ -66,7 +68,7 @@ async function sign(x, W, H, [a, b, w, h], date, route, o) { const cx = (a + w /
 
 // 清点上半页放什么：东西 → 各站的图 → 都没有（把这一路的章缩小盖满，在 paper-seal.js）
 function upper({ items, pages, line }) {
-  const have = (items || []).slice(0, MOST); if (have.length) return have.map((q, i) => ({ id: `item${q.id == null ? i : q.id}`, name: q.name || '', image: q.image || null })).filter((q) => q.name || q.image);
+  const have = (items || []).slice(0, MOST); if (have.length) return have.map((q, i) => ({ id: `item${q.id == null ? i : q.id}`, name: q.missed ? '' : q.name || '', image: q.missed ? null : q.image || null, missed: !!q.missed })).filter((q) => q.name || q.image || q.missed);
   const seen = new Set(), out = []; [...(pages || []).flatMap((p) => [p.up, p.down]).flatMap((f) => (f ? f.stops : [])), line || {}].forEach((s) => { if (s.image && !seen.has(s.image)) { seen.add(s.image); out.push({ id: `stop${out.length}`, name: '', image: s.image }); } });
   return out.slice(0, MOST);
 }
@@ -75,7 +77,7 @@ async function pack({ Z: { W, H }, make, rest, lap, S, seed }, o, dn) {
   const R = random(seed + 41), out = [], top = upper(o), clue = (o.clues || []).filter(Boolean).slice(-1)[0] || '', where = lower({ clue, dice: dn, said: o.said }), all = top.length + (clue ? 1 : 0) + dn, step = Math.min(120, SPREAD / Math.max(1, all - 1));
   const add = async (q, z, run) => { const c = lifted(make, run(S * 1.15), S * 1.15, z); out.push({ kind: 'keep', n: 0, z, at: out.length * step, ...q, ...c, big: run }); lap('清点的东西'); await rest(); };
   const at = top.length ? cells(top.length, { x: W * .05, y: H * .07, w: W * .90, h: H * .86 }, W * .022) : [];
-  const held = {}; for (let i = 0; i < top.length; i += 1) { const q = at[i]; await add({ ...top[i], up: 1, ...q, rot: (R() - .5) * 3.2 }, 1.6, (D) => stamp(make, W, q, D, top[i], D === S * 1.15 ? held : {})); } if (held.c) held.c.width = held.c.height = 1;
+  const held = {}; for (let i = 0; i < top.length; i += 1) { const q = at[i]; await add({ ...top[i], up: 1, ...q, rot: (R() - .5) * 3.2 }, 1.6, (D) => top[i].missed ? empty(make, q, D) : stamp(make, W, q, D, top[i], D === S * 1.15 ? held : {})); } if (held.c) held.c.width = held.c.height = 1;
   if (where.clue) { const [a, b, w, h] = where.clue, q = { x: a * W, y: b * H, w: w * W, h: h * H }; await add({ id: 'clue', name: '线索', up: 0, ...q, rot: -1.6 }, 3, (D) => note(make, W, q, D, clue, seed)); }
   return { list: out, said: where.said, sign: where.sign, dice: where.dice ? dice(dn, where.dice, W, H).map((q, i) => ({ ...q, rot: (R() - .5) * 22, at: (out.length + i) * step })) : [], bare: { up: !top.length, down: !clue && !dn && !o.said } };
 }

@@ -121,7 +121,7 @@ float f=t.g,rim=clamp((-gx*.6-gy*.8)*1.2,-1.,1.);vec3 m=silver(s*1.4,g*1.5,vL.x*
    「c+=vec3(.46,.58,1.)uP.y(」压下去那一下，光从印边上漏出来
    「float h=uP.z,m=smoothste」印模的影子 */
   page: LIB + `uniform float uF_low;uniform float uSd;uniform sampler2D uFo;uniform vec4 uR;uniform vec4 uP;uniform vec3 uSe;
-uniform float uDm;
+uniform float uDm;uniform vec2 uGw;
 
 vec3 inked(vec2 u){if(uP.x<=0.)return four(uT,u).rgb;vec2 q=(u-uR.xy)*uR.zw;vec3 b=four(uFo,q).rgb,c=four(uT,u).rgb;return mix(c,b,uP.x*step(length(q-.5),.499));}
 float foil(vec2 u){vec2 q=(u-uR.xy)*uR.zw;return texture2D(uFo,clamp(q,0.,1.)).g*uP.x*step(length(q-.5),.499);}
@@ -130,7 +130,7 @@ c+=t.b*(vec3(.030,.060,.120)+(vec3(.08,.14,.25)+rain(s*1.2+u.x*.4)*.13)*(g*1.0+w
 vec3 ink=silver(s,g,vL.x*.02)*(.92+.18*wide);ink*=.97+.06*hs(floor(vL*4.));c=mix(c,ink*1.05,min(1.,t.r*(1.04+.14*g)));c+=vec3(.42,.52,.75)*t.r*(1.-t.r)*g*.55;c=mix(c,vec3(.90,.93,1.),smoothstep(.5,.85,t.b)*t.r*.85);
 if(t.g>0.||rim!=0.){float w2=.5+.5*sin(s*5.2+.9),fg=exp(-s*s/.060)*uW.y;float sheen=vn(vec2(vL.x*.011+vL.y*.006+3.,vL.y*.016-vL.x*.010));vec3 f=mix(vec3(.60,.65,.80),vec3(.86,.89,.96),smoothstep(.34,1.02,w2*.52+sheen*.62))*(.90+.14*wide)+vec3(1.,.99,.96)*fg*.26+(rain(s*1.5+.35)-.5)*fg*.09;f*=.965+.07*vn(vec2(vL.x*.25+vL.y*.2,vL.y*2.4-vL.x*1.6));f+=rim*.28;f+=vec3(1.,.99,.95)*uP.y*.75;c*=1.-.55*max(-rim,0.)*(1.-t.g);c=mix(c,f,t.g*.98);}c=mix(c,vec3(1.,1.,1.),smoothstep(.70,.95,t.b)*t.g);c*=mix(vec3(1.),vec3(1.04,.86,.55),smoothstep(.62,.86,min(t.r,t.g))*(1.-t.b));
 float k=cards(vL)*step(.5,uO.z);if(uF_low>.5){float q=slab(vP.xy,0.,1.5)*uO.w;k=1.-(1.-k)*(1.-.13*q);}c*=mix(vec3(1.),vec3(.12,.10,.24),k);c*=1.-.62*exp(-y/.008)-.30*exp(-y/.040);if(uF_low>.5){vec2 o=vL-vec2(uSe.x,uSe.y);float q=length(o)/uSe.z;c+=vec3(.46,.58,1.)*uP.y*(exp(-pow((q-1.02)/.13,2.))*.75+exp(-q*q*.8)*.16);float h=uP.z,m=smoothstep(1.+.10+h*.5,1.-.06-h*.5,length(o-uSe.z*h*vec2(.55,.75))/uSe.z);c*=1.-m*uP.w*.40/(1.+h*.8);}if(uF_low>.5)c+=vec3(.10,.12,.22)*exp(-pow((y-.050)/.026,2.))*.55;float ct=cut(d),ed=smoothstep(-1.5,-.5,d);c*=1.-.55*ed*max(-ct,0.);c+=vec3(.74,.79,.92)*ed*smoothstep(.15,.95,ct)*(.55+.6*wide);
-c*=uDm*under(vL.y);gl_FragColor=vec4(c*a,a);}`,
+{float gq=(vL.x*.35+vL.y*.94)/W-uGw.x;c+=vec3(.62,.70,.95)*exp(-gq*gq/.014)*uGw.y*.55;}c*=uDm*under(vL.y);gl_FragColor=vec4(c*a,a);}`,
   /* 还在飘的空页：只有纸和一圈银边 */
   /* 着色器里的注释（写在字符串里会跟着进包，搬出来；「」是它说的那一段的开头）
    「c=uI1;c=1.-.5exp(-y/.02)」页很薄，边上透一点灯 */

@@ -31,7 +31,10 @@
 .rp__act + .rp__act { margin-left: 16rpx; }
 .rp__act.is-main { color: #111; background: #fff; } /* ds-ok: 同 .rp__btn */
 .rp__act.is-down, .rp__back--on.is-down { opacity: .8; }
-.rp__act.is-busy { opacity: .5; }
+.rp__act.is-busy, .rp__two.is-busy { opacity: .5; }
+.rp__pair { position: absolute; z-index: 47; width: 200px; height: 44px; display: flex; justify-content: space-between; }
+.rp__two { width: 96px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; white-space: nowrap; color: #fff; background: rgba(0,0,0,.62); border: 1rpx solid rgba(255,255,255,.24); box-sizing: border-box; } /* ds-ok: 压在画出来的书页上，不随主题变 */
+.rp__two.is-down { opacity: .8; }
 .rp__head.is-on, .rp__wallet.is-on, .rp__btn.is-on { opacity: 1; }
 /* 等票夹：和进场等着的那颗按钮一个样子（subpackageMember/signup 的 .wl-start--wait） */
 .rp__hold { z-index: 48; }
@@ -40,3 +43,7 @@
 .rp__run { width: 40%; height: 100%; border-radius: 4rpx; background: #fff; animation: rp-run 1.2s ease-in-out infinite alternate; } /* ds-ok */
 .rp--away .rp__run { animation: none; }
 @keyframes rp-run { from { transform: translateX(0); } to { transform: translateX(150%); } }
+.rp__photo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 49; background: rgba(0,0,0,.88); opacity: 0; pointer-events: none; transition: opacity .22s; } /* ds-ok: 看照片的底，不随主题变 */
+.rp__photo.is-on { opacity: 1; pointer-events: auto; }
+.rp__big { width: 100%; height: 100%; transform: scale(.86); transition: transform .22s ease-out; }
+.rp__photo.is-on .rp__big { transform: scale(1); }
