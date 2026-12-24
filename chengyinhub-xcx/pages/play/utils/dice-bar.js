@@ -57,11 +57,8 @@ function sample(url) {
   })
 }
 
-// Skyline 抠不出形，背包这一颗先上好色
-const bag = (hex) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${hex}' stroke-width='1.9' stroke-linejoin='round'><path d='M6 9h12l-1 11H7L6 9zM9 9V7a3 3 0 016 0v2'/></svg>`)
-
 /** 宠物模式那一条：字和按钮跟着脚下的地换色。c 是 run-pet-mode/ink.js 给的 */
-const petBar = (c, look) => ({ bar: `--r:${look === 'cyber' ? 8 : 22}px;--lk-ink:${c.ink};--lk-bg:${c.bg};--lk-bg-rgb:${rgb(c.bg)};--pop:${c.popc};--lk-a:${c.acc}`, backFx: `--cyb-ink:${c.ink};--cyb-bg:${c.popc};`, bag: bag(c.ink) })
+const petBar = (c, look) => ({ bar: `--r:${look === 'cyber' ? 8 : 22}px;--lk-ink:${c.ink};--lk-bg:${c.bg};--lk-bg-rgb:${rgb(c.bg)};--pop:${c.popc};--lk-a:${c.acc}`, backFx: `--cyb-ink:${c.ink};--cyb-bg:${c.popc};` })
 
 /** page 是故事页自己，put 写 dice.* */
 function create(page, put) {
