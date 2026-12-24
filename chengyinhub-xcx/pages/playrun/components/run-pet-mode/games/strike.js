@@ -13,10 +13,10 @@ module.exports = K.define('strike', {
   step(s, dt) { s.wait -= dt; if (s.wait > 0 || s.n >= 3 || s.miss >= 4) return; s.last = ''; const b = s.a; s.a = (s.a + S[s.lv] * dt) % (Math.PI * 2); if (Math.floor(b / .5236) !== Math.floor(s.a / .5236)) K.tone(s, 1200, .03, .04); },
   view(s) {
     const c = s.cam, F = K.T.of(s.leg).face, z = s.prop.z, d = F ? s.prop.d : s.prop.d - 3.5, r = F ? F[2] * z : Math.min(4.4, c.wide(s.prop.d) * .3), y = F ? F[1] * z : s.prop.top * .55, x = s.prop.x + (F ? F[0] * z : -.1), near = off(s.a) < TOL[s.lv] + .06;
-    /* 钟用它自己的分针走；没有钟的东西，圈里走一个点 */
+    /* 钟用它自己的分针走，不另画；没有钟的东西才画一圈细线、一段目标、一颗走的点 */
     return {
-      things: [K.propView(s, { mv: { hand: +s.a.toFixed(3), hits: s.n } })].concat(F ? [] : Object.assign({ id: 'dot', img: 'x:dot' }, K.C.put(c, d - .1, x + Math.sin(s.a) * r * .82, y + Math.cos(s.a) * r * .82 - .6, 1.2, 1.2))), prog: { n: s.n, of: 3 }, left: 4 - s.miss,
-      dial: Object.assign({ hot: near ? 1 : 0, last: s.last }, K.C.put(c, d, x, y - r, r * 2, r * 2)),
+      things: [K.propView(s, { mv: { hand: +s.a.toFixed(3), hits: s.n } })], prog: { n: s.n, of: 3 }, left: 4 - s.miss,
+      dial: { hot: near ? 1 : 0, own: F ? 1 : 0, d, x, y, r, a: +s.a.toFixed(3), tol: TOL[s.lv] },
       /* 照网页：一进来就在东西身上一下一下点。钟点在底座，字和别的东西点在中间 */
       hint: s.wait > 0 ? null : K.hint(s, 'tap', K.spotAt(s, s.prop.d - 2, s.prop.x, s.prop.top * (F ? .2 : .5)))
     };

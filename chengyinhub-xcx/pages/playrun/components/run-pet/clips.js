@@ -20,4 +20,7 @@ function frameAt(name, ms, reduced) {
 }
 /* 这一帧在图里的位置 */
 function cellAt(f, tier) { const t = TIER[tier] || TIER.small; return { x: f % COLS * t.w, y: Math.floor(f / COLS) * t.h, w: t.w, h: t.h }; }
-module.exports = { CLIP, TIER, COLS, FADE, frameAt, cellAt };
+/* 一格有多大、脚在多高，都按原型的像素算（身高 330）。伸手、甩手那几张出了 480×508，换成 560×560 的方格子，脚的位置和大小不变；看长宽比就知道是哪种 */
+const NARROW = { w: 480, h: 508, foot: 470 }, WIDE = { w: 560, h: 560, foot: 496 };
+const boxOf = (w, h) => w / h > .97 ? WIDE : NARROW;
+module.exports = { boxOf, NARROW, WIDE, CLIP, TIER, COLS, FADE, frameAt, cellAt };
