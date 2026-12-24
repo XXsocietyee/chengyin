@@ -155,7 +155,7 @@ function pullBack(s, left) {
       s.parked = stay;
       if (left) s.tell.push({ type: 'leave' });
     }
-  } else if (scene === 'ending' || scene === 'card' || scene === 'passport') go(s, 'read', { step: scene === 'ending' && step === 'solo' ? 'text' : 'over' });
+  } else if (scene === 'ending' || ['card', 'map', 'passport'].includes(scene)) go(s, 'read', { step: scene === 'ending' && step === 'solo' ? 'text' : 'over' });
   else {
     go(s, 'story', { want: null, parked: stay });
     const at = scene === 'duel' ? !(run[kind] && run[kind].final) && kind : want && want.kind;
@@ -212,6 +212,9 @@ const afterSolo = (s) => {
 // 有没有护照可演。没有（没走完、画不起来、看过了）就是原来的纪念卡
 const hasBook = (s) => s.book && !!s.run.card && !s.broken['run-passport'];
 
+// 路线图走完了、画不出来：接着去哪由故事页定，见 play-order.js
+const mapped = (s) => { s.step = 'over'; s.tell.push({ type: 'map-done', payload: {} }); };
+
 // 球可以盖在还没做完的题上（scene 仍是 quiz，step 是 ball）：题一直挂着，补完把题露出来
 const ballOver = (s) => { if (s.scene === 'quiz') s.step = ''; else home(s); };
 
@@ -238,6 +241,7 @@ const DONE = {
   'run-pet-mode'(s, d) { if (s.scene === 'pet' && !s.back) { s.tell.push({ type: 'pet-done', payload: d }); home(s); } },
   'story-ending'(s) { if (s.scene === 'ending' && s.step === 'solo') afterSolo(s); },
   'run-feel'(s, d) { s.feels = s.feels.filter((f) => f.id !== d.id); },
+  'run-map'(s) { if (s.scene === 'map' && s.step !== 'over') mapped(s); },
   'run-passport'(s) { if (s.scene === 'passport') s.tell.push({ type: 'passport-done', payload: {} }); },
 };
 
@@ -257,6 +261,8 @@ const ACT = {
   close: (s) => { if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'card'); } }, // 收下以后去哪由故事页定，见 play-order.js
+  map(s, { step }) { if (step === 'fail') s.broken = { ...s.broken, 'run-map': true }; else if (step === 'up' && s.scene === 'map' && !s.step) s.step = 'go'; else if (step === 'gone' && s.scene === 'passport') s.step = ''; },
+  shown: (s) => { if (s.scene === 'passport' && s.step === 'in') s.step = 'out'; }, // 护照第一格画出来了
   'pet.tap': (s) => { if (s.scene === 'story' && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
 };
 
@@ -283,10 +289,11 @@ const PAGE = {
   'mid-seen'(s) { if (s.scene === 'story' && s.run.canRoll === 'mid') s.tell.push({ type: 'pet-say', payload: { text: s.run.say.mid } }); },
   'ending-bottom'(s) { if (s.scene === 'read' && s.step === 'text') go(s, 'ending', { step: 'last' }); },
   memento: (s) => ACT.memento(s),
-  passport(s) { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, hasBook(s) ? 'passport' : 'card'); },
+  map(s) { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'map', { last: s.scene === 'ending' }); },
+  passport(s) { if (s.run.phase === 'DONE' && ['ending', 'read', 'map'].includes(s.scene)) go(s, hasBook(s) ? 'passport' : 'card', { step: s.scene === 'map' && hasBook(s) && !s.broken['run-map'] ? 'in' : '' }); },
   // 左上角、左边缘侧滑、安卓返回键都走这里
   back(s) {
-    if (s.scene === 'card' || s.scene === 'passport' || (s.scene === 'ending' && s.step === 'last')) go(s, 'read', { step: 'over' });
+    if (['card', 'map', 'passport'].includes(s.scene) || (s.scene === 'ending' && s.step === 'last')) go(s, 'read', { step: 'over' });
     else if (s.scene === 'quiz' && s.step === 'ball') { // 球盖在题上：题和球一起放下，回故事停着
       s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } });
       go(s, 'story', { want: null, parked: { hold: true, at: s.run.road.now } });
@@ -329,6 +336,7 @@ const TICK = {
     s.due = k === 'hp' && ms === WAIT_BALL.zero ? { id: `${id}-2`, k, on: true, ms: s.scene === 'quiz' && !s.reduced ? WAIT_BALL.quiz : WAIT_BALL.hp } : null;
   },
   rest: (s) => { s.rest = ''; s.rested = true; },
+  cover: (s) => { s.step = s.step === 'in' ? 'out' : ''; },
   stuck: (s, t) => { s.broken = { ...s.broken, [t.part]: true }; },
   home: (s) => (onBall(s) ? ballOver(s) : home(s)),
 };
@@ -395,6 +403,8 @@ function settle(s) {
   }
   if ((s.scene === 'pet' && b['run-pet-mode']) || (s.scene === 'points' && b['run-points'] && run.stat)) home(s);
   if (onBall(s) && b['run-ball'] && !run.zero.length) ballOver(s);
+  if (s.scene === 'map' && s.step !== 'over' && b['run-map']) mapped(s);
+  if (s.scene === 'passport' && b['run-map']) s.step = '';
   if (s.scene === 'passport' && b['run-passport']) go(s, 'card');
   if (s.back) return;
   const wait = holding(s) || s.parked && (s.parked.fresh || s.parked.ver === run.stateVersion); // 玩家刚从这一步返回

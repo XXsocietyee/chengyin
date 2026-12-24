@@ -11,6 +11,10 @@
     "run-feel": "../run-feel/index",
     "story-ending": "../story-ending/index",
     "run-card": "../run-card/index",
-    "run-passport": "../run-passport/index"
+    "run-passport": "../run-passport/index",
+    "run-map": "/pages/playkit/components/run-map/index"
+  },
+  "componentPlaceholder": {
+    "run-map": "view"
   }
 }

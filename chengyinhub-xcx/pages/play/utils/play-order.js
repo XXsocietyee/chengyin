@@ -17,10 +17,10 @@ const STEPS = {
   gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
 }
 /* 结局讲完、点了「收下纪念」以后的先后，也只有这一处管：路线图 → 护照 → 票夹。只有开了掷骰的走；没开的、圣诞颂歌、看过一次护照的，都不进来。
-   【入口】是路线图收掉以后的 _afterDone('map')。结局后的路线图还没有，map 那一行空着，点完直接就是护照；它做好了在那一行加 go，收掉时说 _afterDone('map')，别处不动。
+   【路线图】走完停在看全程那一格，总控说 _afterDone('map')；它盖在上面等护照画出来才收拢，中间不空。
    【演完了】是 _afterDone('passport')，护照停在票夹那一格时总控说的 */
 const AFTER = {
-  map: { next: 'passport' },
+  map: { next: 'passport', go: (p) => { const { play } = (p.data.dice.page || {}).passport || {}; if (!play || !play.nodes.some((n) => n.done && Number(n.latitude) && Number(n.longitude))) return false; p._diceTell('map'); return true } },   // 走过的站没有一站带经纬度：没有图可走，直接护照
   passport: { next: 'wallet', go: (p) => { p._diceTell('passport'); return true } },
   wallet: { go: (p) => { p._diceGoWallet(); return true } },
 }

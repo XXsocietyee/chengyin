@@ -29,6 +29,9 @@ function distance(stops) {
   return m >= 1e4 ? (m / 1e3).toFixed(0) : (m / 1e3).toFixed(1);
 }
 
+// 路线图要的：走过的站，照走的先后，带经纬度；没有的那一站是 null，由画面匀在前后两站之间
+const trail = (play, art) => ({ stops: walked(list(play && play.nodes)).map((n) => { const [lat, lng] = at(n) || [null, null]; return { name: place(n.name), pic: n.picUrl || n.imgUrl || '', lat, lng }; }), art: Object.fromEntries(['walkr', 'walkf', 'walkb', 'cheer', 'idle'].map((a) => [a, art(a)])) });
+
 // 没走完、没开掷骰都是 null
 function passport(run, play) {
   if (!run || !run.enabled || !run.card) return null;
@@ -69,4 +72,4 @@ async function load({ send, topicId, activityId }) {
 // 一本书的每一面，从封面往后：封面单独一张硬的；每一趟占一对，上页、下页
 const faces = (trips) => [null, { kind: 'cover', trip: trips[0] }].concat(...trips.map((trip) => [{ kind: 'up', trip }, { kind: 'down', trip }]));
 
-module.exports = { passport, load, faces, place };
+module.exports = { passport, trail, load, faces, place };

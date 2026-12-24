@@ -67,7 +67,7 @@ Component({
     async _mount(job) {
       if (this.data.scene) {
         if (await this._scene(job) || this._job !== job) return;
-        this.setData({ scene: false, btn: BACK }, () => this._mount(job)); // 画不出来就用翻页那一套
+        this.setData({ scene: false, btn: BACK }, () => { this.fireAct('shown'); this._mount(job); }); // 画不出来就用翻页那一套
         return;
       }
       const [up, down, gl] = await Promise.all(['#up', '#down', '#turn'].map((id) => pickCanvas(this, id)));
@@ -119,7 +119,7 @@ Component({
       job.film = createFilm({
         book: job.sceneBook, clock: job.clock, stiff: this.data.look === 'cyber', still: job.still, at: job.was,
         on: {
-          frame: () => set({ ready: true, headTop: job.sceneBook.F.title }),
+          frame: () => { set({ ready: true, headTop: job.sceneBook.F.title }); this.fireAct('shown'); },   // 盖在上面的路线图从这一格收拢
           button: (btn) => set(btn ? { btn, was: btn } : { btn }),   // was：淡出的时候字还在
           title: (v) => set(v === null ? { headOn: false } : { headOn: true, head: v ? [v] : name }),
           wallet: () => { if (!this.data.wallet) set({ wallet: true, go: (this._ticket() || {}).go || '' }); },

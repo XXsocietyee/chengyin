@@ -21,3 +21,7 @@
 .rs__pet--on { z-index: 44; opacity: 1; transition: opacity .4s; }
 .rs__pet--bye { z-index: 44; opacity: 0; transition: opacity .4s; }
 .rs__pet.rs__pet--reduced { transition: none; }
+
+/* 结局最后一屏变成一张纸，缩到路线图上最后一站那里（网页 rmap.js 的 UP，980 毫秒里的前七成） */
+.rs__end { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 29; }
+.rs__end.is-page { z-index: 47; overflow: hidden; pointer-events: none; background-color: var(--pr-bg); transition: background-color .25s, transform .69s cubic-bezier(.6, 0, .5, 1), border-radius .2s, opacity .3s; }

@@ -132,6 +132,7 @@ Component({
         if (d['run-duel'] && this._s.reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
         after();
       }
+      if (!d['run-map'] && this.data.leaf) this.setData({ leaf: '' });
       this._reads = this._s.reads;
       this._ring();
       this._watch();
@@ -266,7 +267,7 @@ Component({
     _pet(name, args) { return this._call('run-pet', name, args); },
 
     /* ---------- 子组件 ---------- */
-    onAct(e) { if (this._s) this._go({ type: 'act', name: e.detail.type, payload: e.detail.payload }); },
+    onAct(e) { const p = e.detail.payload; if (e.detail.type === 'map' && p.step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `transform:translate(${Math.round(p.x - w.windowWidth / 2)}px,${Math.round(p.y - w.windowHeight / 2)}px) scale(.002);border-radius:34px` }); } if (this._s) this._go({ type: 'act', name: e.detail.type, payload: e.detail.payload }); },
     onDone(e) { if (this._s) this._go({ type: 'done', part: e.currentTarget.dataset.part, detail: e.detail }); },
     onFeel(e) {
       haptic.play(e.detail.name);
