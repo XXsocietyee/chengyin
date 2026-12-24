@@ -53,7 +53,7 @@ function createOpen(o) {
     if (c) cue('cam', 'to', { dz: -c, dx: 0 });      // 矮屏：镜头退一点，大字不压骰子
     set({ mode: 'lead', bye: false, leadText: lines.join('，'), leadSize: size,
       lead: lines.map((l, j) => ({ id: j, all: lines.join('，'), chars: [...l].map((t, k) => ({ id: i++, t, ms: Math.round(450 + (k + j * 5) * 42) })) })) });
-    const full = p.reduced ? 0 : Math.max(0, ...ui.lead.map(l => l.chars.length ? l.chars[l.chars.length - 1].ms + 960 : 0));
+    const full = p.reduced ? 900 : Math.max(0, ...ui.lead.map(l => l.chars.length ? l.chars[l.chars.length - 1].ms + 960 : 0));
     L.later(full + READ, () => { if (st === 'lead') bye(() => cue('guide', 'open')); }, true);
   }
   function bye(then) {
