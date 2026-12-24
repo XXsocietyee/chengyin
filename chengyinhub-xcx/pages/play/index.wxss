@@ -2729,3 +2729,9 @@ page { background: var(--cy-color-bg-page); }
 .dplain__n { margin: 0 var(--cy-space-6) var(--cy-space-4); text-align: center; font-size: var(--cy-type-data-2xl); line-height: 1.2; font-weight: 700; color: var(--lk-ink, var(--cy-color-text-primary)); }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */
 .chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; } /* 揭开就是它的进场，不再跟着正文变淡（网页 run.css:33） */
+/* 掷骰那一页：顶栏后面的淡影（网页 stage.css:12）；Skyline 两头由 story-veil 盖；从地面立起来的新一页，底和顶栏一直在，标题跟着页面立（stage.css:8-11） */
+.chfull.is-proto.is-edge .chfull__scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); } /* ds-ok 遮罩只看透明度；两道边现量，网页 stage.css:17 */
+.dice-veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; }
+.play--sky .chfull.is-proto.is-edge .chfull__cap, .play--sky .chfull.is-proto.is-edge .chfull__stage::after { display: none; }
+.chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
+.chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }

@@ -1,0 +1,89 @@
+// 掷骰这一局里故事页的样子：后面那层底图、正文两头、那一页倒下和立起时跟着动的几样。页面只叫这几下：
+//   laid()     正文铺好了      view()  总控换了一场
+//   fall(v)    那一页要倒（down#n）、要立（up#n）、直接还原（空）
+//   rise()     立起来的是新的一页（开局的第一章、结局）：标题先到，正文过一会儿才写
+//   top()      头顶那一条的平均色，底图还没画好是 null（顶栏淡影用，见 utils/dice-bar.js）
+//   free()     离开页面
+const { createBackdrop } = require('./backdrop.js');
+const { edges } = require('./page-edges.js');
+
+const TILT = 560;       // 倒下去多久，同 page-fall.js 的 DOWN
+const LAND = 0.58;      // 末世倒到这里落地
+const TITLE = 280;      // 标题到了以后多久写正文
+const RISE = 2600;      // 这么久以内章首入场不再从黑里浮出来
+const AGAIN = [80, 700, 1700, 3400];   // 控件自己会晚到，多量几次
+const TOPS = ['.fx-story__compass', '.theme-story-hud', '.fx-story__acts'];
+
+function createLook({ world, page }) {
+  const back = createBackdrop({ world, page });
+  let timers = [], again = [], flat = false;
+  const later = (list, fn, ms) => list.push(setTimeout(fn, ms));
+  const still = () => !!page.data.reducedMotion;
+
+  /* ---------- 正文两头 ---------- */
+  function put(rects, pet) {
+    const d = page.data, box = rects[0];
+    if (!box || !box.height || !d.dice.on) return;
+    const big = d.navMap && !(d.playKit && d.playKit.kit);   // 小地图展开时网页也不算它
+    const pill = !!(d.walkPill && d.walkPill.voice && d.themeBgmOn && !(d.playKit && d.playKit.show));
+    const e = edges({ page: box, tops: rects.slice(big ? 2 : 1), bottoms: pet, pill });
+    page._diceSet({ edge: { top: e.top, bottom: e.bottom } });   // WebView 由 index.wxss 的 is-edge 抠，Skyline 由 story-veil 盖
+  }
+  function measure() {
+    if (page._playDisposed || !page.data.chapterFull) return;
+    const q = page.createSelectorQuery();
+    q.select('.chfull').boundingClientRect();
+    TOPS.forEach((s) => q.select(s).boundingClientRect());
+    q.exec((r) => {
+      const stage = page.selectComponent('#diceStage'), pet = stage && stage.selectComponent && stage.selectComponent('#pet');
+      if (!pet || page.data.dice.scene !== 'story' || !pet.createSelectorQuery) { put(r || [], []); return; }
+      pet.createSelectorQuery().select('.rp__hit').boundingClientRect().select('.rp__fold').boundingClientRect().exec((p) => put(r || [], p || []));
+    });
+  }
+  function remeasure() {
+    again.splice(0).forEach(clearTimeout);
+    AGAIN.forEach((ms) => later(again, measure, ms));
+  }
+
+  /* ---------- 倒下、立起 ---------- */
+  function street(go) {
+    if (page.data.dice.look !== 'cyber' || !page.data.lookCityVideo || still()) return;
+    const v = wx.createVideoContext('pw-cityv', page);
+    if (go) v.play(); else v.pause();
+  }
+  function land() {
+    const duel = page.selectComponent('#diceStage');
+    const g = duel && duel.selectComponent('#run-duel') && duel.selectComponent('#run-duel').selectComponent('#pet');
+    // 网页 stage.js:109 的 ripple(0,-28,1)、ripple(-3,-34,.6)，按 run-duel/engine/pet-port.js 换成屏幕上的远近
+    if (g && g.ripple) { g.ripple({ x: 0, near: 0.49, v: 1 }); g.ripple({ x: -0.27, near: 0.4, v: 0.6 }); }
+    page.onDiceFeel({ detail: { name: 'press' } });
+  }
+
+  return {
+    laid() { back.sync(); remeasure(); },
+    view: remeasure,
+    top: () => back.top,
+    fall(v) {
+      const down = String(v).startsWith('down');
+      if (down === flat) return;
+      flat = down;
+      street(!down);
+      if (down && back.mid) page._diceSet({ tone: `rgb(${back.mid.join(',')})` });   // Skyline 盖字用的颜色
+      if (down && page.data.dice.look === 'survival' && !still()) later(timers, () => { if (flat) land(); }, TILT * LAND);
+    },
+    rise() {
+      if (still()) return;
+      page._dicePageLate = true;
+      page._diceSet({ rise: true });
+      later(timers, () => { page._dicePageLate = false; page.measureChapter(); }, TITLE);
+      later(timers, () => page._diceSet({ rise: false }), RISE);
+    },
+    free() {
+      timers.splice(0).concat(again.splice(0)).forEach(clearTimeout);
+      page._dicePageLate = false;
+      back.free();
+    },
+  };
+}
+
+module.exports = { createLook, TITLE };

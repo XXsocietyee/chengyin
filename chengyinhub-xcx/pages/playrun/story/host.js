@@ -3,7 +3,8 @@
 //   set(patch)  写进页面的 dice.*
 //   page.tell(name, payload)  跟总控说话          page.lay()     把正文铺出来（第一次）
 //   page.paras() page.prior() 现在铺着的正文、前几章   page.chapterId()
-//   page.tale({ replace, lines })  讲结局：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
+//   page.rise()  接下来立起来的是新的一页：标题先到
+//   page.tale({ replace, lines, stand })  讲结局，铺好了叫 stand：replace 只留原来的图；lines 是最后一屏放不下、要先读的几段   page.ending() 主题名、收尾那几样
 //                                 page.finish()  打开原来的记录面板
 //   page.who()   { user, topic }，本机的笔迹按它分开存；没登录、换了人是 null
 //   page.tilt()  重新听手机倾斜                    page.off()     这个主题这一局不掷了
@@ -50,12 +51,14 @@ function createHost({ set, page }) {
     const flat = DOWN.includes(scene) && step !== 'leave';
     if (flat && !down) { down = true; fall('down'); }
     const first = !ready && !DOWN.includes(scene);
-    if (first) { ready = true; page.lay(); }
-    if (!flat && down) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else fall('up'); }
+    const tale = scene === 'read' && step === 'text' && !told, up = !flat && down;
+    if (first) { ready = true; if (up) page.rise(); page.lay(); }
+    if (up) { down = false; if (VEIL.includes(scene)) set({ fall: '' }); else if (!tale) fall('up'); }
     set({ veil: VEIL.includes(scene), lock: !READ.includes(scene), scene });
     paint();
     if (was === 'ball' && scene !== 'ball') page.tilt();
-    if (scene === 'read' && step === 'text' && !told) { told = true; page.tale({ replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
+    if (tale) { told = true; page.tale({ stand: up ? () => { page.rise(); fall('up'); } : null,   // 结局那一章铺好了才立起来，不先露出旧的一页
+      replace: !!run.ending.replace, lines: headOf(run, page.ending(), { pet: run.pet }) }); }
   }
 
   const PAGE = {
