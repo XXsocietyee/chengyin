@@ -5,7 +5,7 @@ const path = require('node:path'), draw = require('../story-page/film-draw.js')
 // 老块 → 认它的类名或标签。盖在它上面的另有一层时（加载中 200 层），底下的不算露
 const OLD = {
   加载中: (t, c) => c('play-loading'), 地图态: (t, c) => c('dlist') || c('navtop') || c('rail') || t === 'cy-map-address-search', 站点卡: (t, c) => c('sheet--game') || c('sheet--story') || c('mask--story'),
-  出发页: (t, c) => c('st-intro'), 开机: (t, c) => c('st-boot'), 初始状态: (t, c) => c('st-stats'), 等待放行: (t, c) => c('chhold'),
+  出发页: (t, c) => c('st-intro'), 开机: (t, c) => c('st-boot'), 初始状态: (t, c) => c('st-stats'), 等待放行: (t, c) => c('chhold'), 集合屏: (t, c) => c('leadgather'), 老选单: (t, c, a) => t === 'cy-option-sheet' && a.show === true,
   老任务页: (t, c) => c('gp2'), 通关面板: (t, c) => c('finsheet') || c('finmask'), 本局完成: (t, c) => c('pv-ending'), 城市故事: (t, c) => c('ending'), 徽章整屏: (t, c) => c('woo'), 掉落卡: (t, c) => c('rdrop'), 彩带: (t, c) => c('couponburst'),
   老横条: (t, c, a) => c('play-timebar') && !/background: ?none/.test(a.css), 整页空态: (t, c) => c('play-empty'), 开始弹窗: (t, c) => c('ks') || c('lk-popwrap'), 老玩法卡: (t, c) => c('chfull__kitcard') || c('chfull__camcard'),
   老彩片: (t, c, a) => t === 'cy-celebrate' && !!a['event-key'], 去起点: (t, c, a) => a.catchtap === 'onGoStartNav' && !a.hid, 空位自带卡: (t, c, a) => /^onSeat(Go|Nav)$/.test(a.catchtap || '') && !a.hid, 老玩法面板: (t, c, a) => /^cy-playkit$/.test(t) && a.show === true && !!a.kit, 玩法准备面板: (t, c, a) => t === 'cy-advanced-game' && a.show === true && !a['hide-panel'],
@@ -22,7 +22,7 @@ function walk(list, d, L, see, hid) {
     if ('wx:if' in a && !a['wx:for']) { hit = !!val(a['wx:if'], d); if (!hit) continue } else if ('wx:elif' in a) { if (hit) continue; hit = !!val(a['wx:elif'], d); if (!hit) continue } else if ('wx:else' in a) { if (hit) continue; hit = true }
     const one = (e) => {
       if (n.tag === 'include') { const f = path.join(L.dir, a.src), I = draw.load(f); walk(I.tree, scope(Object.assign(Object.create(e), I.mods)), I, see, hid); return }
-      const at = {}; ['class', 'show', 'kit', 'hide-panel', 'catchtap', 'event-key'].forEach((k) => { if (k in a) at[k] = val(a[k], e) })
+      const at = {}; ['class', 'show', 'kit', 'hide-panel', 'catchtap', 'event-key', 'hold'].forEach((k) => { if (k in a) at[k] = val(a[k], e) })
       at.css = String(val(a.style || '', e)); at.hid = hid || /visibility: ?hidden/.test(String(val(a.style || '', e))) || a.class && /^chfull |chfull__stage/.test(a.class) && !!d.order && d.order !== 'read' && !(d.chapterGate.show && d.chapterGate.under)
       see(n.tag, at); walk(n.kids, e, L, see, at.hid)
     }
@@ -30,7 +30,7 @@ function walk(list, d, L, see, hid) {
   }
 }
 /** 屏上每个标签的类名，挨个给 f */
-function walkAll(data, f) { const L = draw.load(draw.PLAY); walk(L.tree, scope(Object.assign(Object.create(data), L.mods)), L, (tag, at) => f(String(at.class || '').split(/\s+/))) }
+function walkAll(data, f, g) { const L = draw.load(draw.PLAY); walk(L.tree, scope(Object.assign(Object.create(data), L.mods)), L, (tag, at) => { f(String(at.class || '').split(/\s+/)); if (g) g(tag, at) }) }
 /** 屏上有哪几块老的 */
 function old(data) {
   const L = draw.load(draw.PLAY), out = new Set()

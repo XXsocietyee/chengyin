@@ -65,3 +65,27 @@ test('倒计时一直在：罗盘那张卡不弹出来压它，读到章底照�
   const src = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), m = /class="fx-story__compass [^>]*? style="\{\{([^"]*)\}\}"/.exec(src), vis = (dice, timeBanner) => new Function('dice', 'timeBanner', 'advancedPlay', 'return ' + m[1])(dice, timeBanner, {})
   assert.equal(vis({ on: true, next: { off: true } }, '距'), ''); assert.equal(vis({ on: true, next: { off: false } }, '距'), 'visibility:hidden'); assert.equal(vis({ on: true, next: { off: true } }, ''), 'visibility:hidden')
 })
+/** 组件的 JS 单独跑：不排版，只看它发什么 */
+function comp(file) {
+  const f = path.join(X, file), was = global.Component; let def = null; global.Component = (d) => { def = d }; delete require.cache[require.resolve(f)]; require(f); if (was) global.Component = was; else delete global.Component
+  const c = Object.assign({ data: Object.assign({}, def.data), sent: [] }, def.methods), run = (k, ...a) => Object.keys(def.observers || {}).filter((n) => n.split(/,\s*/).includes(k)).forEach((n) => def.observers[n].apply(c, a.length ? a : n.split(/,\s*/).map((x) => c.data[x])))
+  Object.keys(def.properties).forEach((k) => { c.data[k] = def.properties[k].value }); c.setData = (p, cb) => { Object.assign(c.data, p); if (cb) cb() }; c.triggerEvent = (n, d) => c.sent.push(d === undefined ? [n] : [n, d]); c.set = (p) => { Object.assign(c.data, p); Object.keys(p).forEach((k) => run(k)) }
+  return c
+}
+const tags = (data) => { const out = []; walkAll(data, () => 0, (t, at) => out.push([t, at])); return out }
+test('换个方式开局、等待放行、队伍集合中：换成「更多」那张半屏；没开掷骰的还是原来三屏', async (t) => {
+  const w = await run(t, {}), p = w.page, LEAD = { exists: true, status: 1, freeEntry: false, arrived: 2, total: 3, members: [] }; clearInterval(p._leadTimer); p._startLeadPoll = () => {}
+  const has = (tag, f) => tags(p.data).some(([n, at]) => n === tag && (!f || f(at)))
+  p.setData({ kitReady: true, startModeSheetShow: true, startModeSheetItems: ['扫码到达', '按桌面完成'] }); assert.deepEqual(old(p.data), []); assert.ok(has('list-sheet')); p.onStartModeCancel(); assert.ok(!has('list-sheet'))
+  p.setData({ chapterGate: Object.assign({}, p.data.chapterGate, { show: true, held: true, away: false }) }); assert.deepEqual(old(p.data), []); assert.ok(has('lead-sheet', (a) => a.hold === true))
+  let gated = 0; walkAll(p.data, (c) => { if (c.includes('chfull') && c.includes('is-gated')) gated += 1 }); assert.equal(gated, 1, '没放行的这一章不能先看见字')
+  p.leaveChapterHold(); assert.ok(has('lead-sheet', (a) => a.hold === false)); p.setData({ storyMap: false, chapterGate: { show: false }, lead: LEAD }); assert.deepEqual(old(p.data), []); assert.ok(has('lead-sheet'))
+  const q = H.makePage(H.loadPageConfig(), { topicId: 9 }); q.setData({ loading: false, bootHold: false, kitReady: true, chapterFull: true, lead: LEAD, startModeSheetShow: true, chapterGate: { show: true, held: true } }); ['等待放行', '集合屏', '老选单'].forEach((k) => assert.ok(old(q.data).includes(k), k))
+})
+test('半屏：点一行先收卡再说选了哪个；等人的那张点外面不关，拖下去自己回来，返回键照走', async () => {
+  const c = comp('pages/playkit/components/list-sheet/index.js'); c.set({ pick: true, rows: ['扫码到达', '按桌面完成'] }); assert.deepEqual(c.data._rows.map((r) => r.t), ['扫码到达', '按桌面完成'])
+  c.onPick({ currentTarget: { dataset: { i: 1 } } }); assert.equal(c.data._out, true); assert.deepEqual(c.sent, []); await sleep(420); assert.deepEqual(c.sent, [['select', { index: 1 }]])
+  const s = comp('pages/playkit/components/list-sheet/index.js'); s.set({ stay: true, acts: '我到了,开始行程' }); assert.deepEqual(s.data._acts.map((a) => a.t), ['我到了', '开始行程'])
+  s.onClose({ detail: {} }); assert.equal(s.data._out, false); s.onClose({ detail: { drag: true } }); assert.equal(s.data._out, true); await sleep(420); assert.equal(s.data._out, false); s.onClose({ detail: { back: true } }); s.onOk({ currentTarget: { dataset: { t: '我到了' } } }); assert.deepEqual(s.sent, [['back'], ['act', { t: '我到了' }]])
+  const l = comp('pages/playkit/components/lead-sheet/index.js'); l.onAct({ detail: { t: '我到了' } }); l.onAct({ detail: { t: '开始行程' } }); l.onMap(); assert.deepEqual(l.sent, [['arrive'], ['start'], ['map']])
+})
