@@ -4,7 +4,7 @@ const { toList } = require('../q-shell/contract.js');
 const { pick, dead } = require('../q-kit/pick.js');
 const { edge } = require('../q-kit/touch.js');
 const { Play } = require('./draw.js');
-const sky = require('./sky.js');
+const sky = require('./sky.js')(typeof wx !== 'undefined' && wx.worklet);
 
 const norm = (d) => (d ? Object.assign({}, d, { slots: toList(d.slots), pool: toList(d.pool) }) : null);
 const spot = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || { clientX: 0, clientY: 0 };

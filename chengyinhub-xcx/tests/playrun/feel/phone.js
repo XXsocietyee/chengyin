@@ -48,9 +48,9 @@ function phone(TRIP) {
     i.groupSetData = (fn) => { if (group) { fn(); return; } const g = group = { x: {}, cb: false }; try { fn(); } finally { group = null; } if (Object.keys(g.x).length) sent(g.x, g.cb); };
   }, measure: (i, sel, t) => (t === 'rect' ? { left: 0, top: 0, width: 390, height: 60, bottom: 60 } : { node: canvas(sel), width: 390, height: 700 }) });
   const q0 = P.env.query; P.env.query = (i) => { const q = q0(i), ex = q.exec; q.exec = (cb) => { P.trips.push(['query', now]); add(TRIP, () => ex(cb), 'q'); }; return q; };
-  P.open = (name, from, look) => {
+  P.open = (name, from, look, more) => {
     P.name = name; P.kit = Object.assign(clone(KITS[name].kit), { sessionId: `f${id += 1}` }); P.st = { run: Object.assign(run(), { words: [] }), stop: 3 };
-    P.props = () => ({ show: true, look: look || KITS[name].look, pal: 'default', pet: 'peng', run: P.st.run, reduced: false, data: { kit: P.kit, stop: 3, from: from || [], hintOn: true } });
+    P.props = () => ({ show: true, look: look || KITS[name].look, pal: 'default', pet: 'peng', run: P.st.run, reduced: false, ...more, data: { kit: P.kit, stop: 3, from: from || [], hintOn: true, checkFail: P.lost || 0 } });
     P.s = P.env.mount(SH, P.props(), { act: (e) => { P.acts.push([now, e.detail]); }, done: (e) => { P.done = e.detail; }, feel: (e) => { P.feels.push([now, e.detail.name]); } }); return P.s;
   };
   P.kid = () => P.s.selectComponent('.qs__kid');
@@ -61,12 +61,12 @@ function phone(TRIP) {
     const j = P.st.run.judges[3]; if (j && j.result === 'wrong' && j.text == null) j.text = KITS[P.name].no; P.s.setProps(P.props());
   };
   const touch = (p) => ({ identifier: 1, clientX: p[0], clientY: p[1], pageX: p[0], pageY: p[1] }), ev = (p, up) => ({ touches: up ? [] : [touch(p)], changedTouches: [touch(p)], currentTarget: { dataset: P.hit || {} } });
-  P.down = (p, hit) => { P.hit = hit || null; P.kid()[hit ? 'onTileDown' : 'onDown'](ev(p)); }; P.move = (p) => P.kid()[P.hit ? 'onTileMove' : P.name === 'order' ? 'onDrag' : 'onMove'](ev(p)); P.up = (p) => P.kid()[P.hit ? 'onTileUp' : 'onUp'](ev(p, true));
+  P.down = (p, hit) => { P.hit = hit || null; P.kid()[hit ? 'onTileDown' : 'onDown'](ev(p)); P.s.onTouch(ev(p)); }; P.move = (p) => P.kid()[P.hit ? 'onTileMove' : P.name === 'order' ? 'onDrag' : 'onMove'](ev(p)); P.up = (p) => P.kid()[P.hit ? 'onTileUp' : 'onUp'](ev(p, true));
   /** 读屏按钮：[名字, 正中, data] */
   P.keys = () => P.env.find(P.kid(), (n) => n.at['aria-label'] && n.on && n.on.tap).map(({ n }) => { const g = (k) => { const m = new RegExp(`(?:^|;)\\s*${k}:\\s*(-?[\\d.]+)px`).exec(n.at.style || ''); return m ? Number(m[1]) : 0; }; return { name: n.at['aria-label'], x: g('left') + g('width') / 2, y: g('top') + g('height') / 2, w: g('width'), h: g('height'), data: n.data, n }; });
   P.tap = (i) => { const k = P.keys()[i]; P.env.tap(P.kid(), (n) => n === k.n); };
   return P;
 }
 /** 开好一道题，等到能动 */
-async function ready(name, look, trip) { const P = phone(trip || 16); P.open(name, null, look); for (let i = 0; i < 80 && !P.s.data.kind; i += 1) await P.go(50); await P.go(3600); return P; }
+async function ready(name, look, trip, more) { const P = phone(trip || 16); P.open(name, null, look, more); for (let i = 0; i < 80 && !P.s.data.kind; i += 1) await P.go(50); await P.go(3600); return P; }
 module.exports = { phone, ready, FROM, FRAME, KITS };

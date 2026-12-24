@@ -73,10 +73,11 @@
 
 /* 开着掷骰的：等服务器的按钮停在按下的样子，0.6 秒以后慢慢明暗；等着时又点，暗一下再回来。都不挪位置 */
 .qs__wait.is-calm .qs__dot.is-on{transform:none}
-.qs__retry.is-low{position:absolute;left:50%;z-index:2;width:112px;margin-left:-56px}
+.qs__retry.is-top{position:absolute;left:116px;margin-top:1px;padding:0 12px;z-index:4} /* 和返回、提示同一行：题里哪一处都不压 */
 .qs__go.is-in.is-wait,.qs__go.is-now.is-wait,.qs__retry.is-wait,.qs__hint.is-wait{opacity:.6;transition:opacity .8s ease-in-out}
-.qs.is-dim .qs__go.is-in.is-wait,.qs.is-dim .qs__go.is-now.is-wait,.qs.is-dim .qs__retry.is-wait,.qs.is-dim .qs__hint.is-wait{opacity:.32}
+.qs.is-low .qs__go.is-in.is-wait,.qs.is-low .qs__go.is-now.is-wait,.qs.is-low .qs__retry.is-wait,.qs.is-low .qs__hint.is-wait{opacity:.32}
 .qs.is-still .qs__go.is-wait,.qs.is-still .qs__hint.is-wait,.qs.is-hush .qs__kid{transition:opacity .8s ease-in-out}
-.qs.is-hush.is-dim .qs__kid{opacity:.72}
+.qs.is-hush.is-low .qs__kid{opacity:.72}
 .qs.is-nod-down .qs__kid,.qs.is-nod-down .qs__go.is-in.is-wait,.qs.is-nod-down .qs__go.is-now.is-wait,.qs.is-nod-down .qs__retry.is-wait,.qs.is-nod-down .qs__hint.is-wait{opacity:.5;transition:opacity .06s}
 .qs.is-nod-up .qs__kid{transition:opacity .22s}
+.qs.is-nod-soft .qs__kid{opacity:.84}
