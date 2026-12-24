@@ -2479,6 +2479,47 @@ const SEAL = (() => {
   return {print, tool, press, part, ink, size: SIZE, kinds: k => (ART[k] || ART.paper).length};
 })();
 
+/* 护照上那一枚印。【seal 写，pass 用】
+   STAMP.draw(画布, {stop 站名, date 日期（2026.12.23）, route 路线名, ink 墨色, seed 种子, ghost 没盖, mark 'paw'|'die'})
+   画布多大就画多大：宽高按屏幕原像素给（css 宽 × devicePixelRatio），印占满画布、四周留 2%。透明底，只有墨，叠在底纹上就行；同样的参数每次画出来一模一样
+   ghost 为真时只画没盖以前那一圈细虚线，和盖下去的外圈正好重合
+   STAMP.tilt(seed) → 这一枚歪几度（弧度），字和色带已经歪好了，别再转 */
+const STAMP = (() => {
+  const TAU = Math.PI * 2, HEI = '"PingFang SC","Noto Sans SC","Heiti SC",sans-serif', NUM = '"Helvetica Neue","Arial",' + HEI;
+  const rnd = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const tilt = seed => { const r = rnd((seed | 0) + 11); r(); return (6.2 + r() * 2.8) * Math.PI / 180; };
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  /* 一行很粗的字，正中在 (cx, cy)。parts：[字, 字号倍数, 字体]；放不下就整行等比缩小；描一圈边把笔画加粗 */
+  function line(x, parts, cx, cy, fs, max, fat, gap) {
+    const run = f => { let w = 0; const g = []; for (const [s, k, font] of parts) for (const ch of s) { x.font = `800 ${f * k}px ${font}`; const m = x.measureText(ch).width; g.push([ch, k, font, w, m]); w += m + f * gap; } return [g, w - f * gap]; };
+    let [g, w] = run(fs); if (w > max) { fs *= max / w; [g, w] = run(fs); }
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.lineWidth = fs * fat; const y = cy + fs * parts[0][1] * .355;
+    for (const [ch, k, font, o] of g) { x.font = `800 ${fs * k}px ${font}`; x.fillText(ch, cx - w / 2 + o, y); x.strokeText(ch, cx - w / 2 + o, y); }
+    return w; }
+  function paw(x, cx, cy, r) { const e = (a, b, p, q, t) => { x.beginPath(); x.ellipse(cx + a * r, cy + b * r, p * r, q * r, t, 0, TAU); x.fill(); };
+    e(-.70, -.10, .20, .29, -.42); e(-.27, -.56, .21, .32, -.12); e(.27, -.56, .21, .32, .12); e(.70, -.10, .20, .29, .42);
+    x.beginPath(); x.moveTo(cx, cy - .12 * r); x.bezierCurveTo(cx + .34 * r, cy - .12 * r, cx + .66 * r, cy + .38 * r, cx + .56 * r, cy + .66 * r); x.bezierCurveTo(cx + .46 * r, cy + .90 * r, cx + .20 * r, cy + .70 * r, cx, cy + .70 * r); x.bezierCurveTo(cx - .20 * r, cy + .70 * r, cx - .46 * r, cy + .90 * r, cx - .56 * r, cy + .66 * r); x.bezierCurveTo(cx - .66 * r, cy + .38 * r, cx - .34 * r, cy - .12 * r, cx, cy - .12 * r); x.fill(); }
+  function die(x, cx, cy, r) { const P = (k, q) => [cx + Math.sin(k * TAU / 6) * q, cy - Math.cos(k * TAU / 6) * q], o = [0, 1, 2, 3, 4, 5].map(k => P(k, r)), t = [0, 2, 4].map(k => P(k, r * .56)), L = a => { x.beginPath(); a.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.closePath(); }; L(o); x.fill(); x.save(); x.globalCompositeOperation = 'destination-out'; x.lineJoin = x.lineCap = 'round'; x.lineWidth = r * .13; L(t); x.stroke(); [[0, 0], [1, 0], [5, 0], [1, 1], [2, 1], [3, 1], [3, 2], [4, 2], [5, 2]].forEach(([a, b]) => { x.beginPath(); x.moveTo(...o[a]); x.lineTo(...t[b]); x.stroke(); }); x.restore(); }
+  function draw(cv, o) {
+    const x = cv.getContext('2d'), D = Math.min(cv.width, cv.height), R = D * .48, seed = o.seed | 0, r = rnd(seed * 7 + 3), a = tilt(seed), ink = o.ink || '#2536c4';
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, cv.width, cv.height); x.translate(cv.width / 2, cv.height / 2); x.fillStyle = x.strokeStyle = ink;
+    if (o.ghost) { const n = 60, s = TAU * R / n; x.lineWidth = Math.max(1, R * .0125); x.lineCap = 'butt'; x.globalAlpha = .62; x.setLineDash([s * .6, s * .4]); x.beginPath(); x.arc(0, 0, R * .974, 0, TAU); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; return cv; }
+    /* 版 */
+    const ring = (q, w) => { x.lineWidth = w * R; x.beginPath(); x.arc(0, 0, q * R, 0, TAU); x.stroke(); }; ring(.974, .052); ring(.878, .0155);
+    x.save(); x.rotate(a); const bw = .805 * R, bh = .188 * R, c = .046 * R; x.beginPath(); x.moveTo(-bw + c, -bh); x.arcTo(bw, -bh, bw, bh, c); x.arcTo(bw, bh, -bw, bh, c); x.arcTo(-bw, bh, -bw, -bh, c); x.arcTo(-bw, -bh, bw, -bh, c); x.closePath(); x.fill();
+    const d = String(o.date || '').split(/[.\-\/]/), p = d.length > 2 ? [[String(+d[1]), 1, NUM], ['月', .80, HEI], [String(+d[2]), 1, NUM], ['日', .80, HEI]] : [[String(o.date || ''), .85, HEI]];
+    x.globalCompositeOperation = 'destination-out'; line(x, p, 0, 0, .365 * R, 1.42 * R, .05, .012); x.globalCompositeOperation = 'source-over';
+    line(x, [[o.stop || '', 1, HEI]], 0, -.375 * R, .222 * R, 1.18 * R, .055, .02); line(x, [[o.route || '', 1, HEI]], 0, .325 * R, .160 * R, 1.24 * R, .045, .03); (o.mark === 'die' ? die : paw)(x, 0, .55 * R, .072 * R); x.restore();
+    /* 墨：靠边一段变淡，里头不匀，再散一层小白点。都是挖掉，纸上的底纹从那儿透出来 */
+    x.globalCompositeOperation = 'destination-out'; const f = .35 + r() * .55, gx = Math.cos(f) * R, gy = Math.sin(f) * R; let g = x.createLinearGradient(gx * .42, gy * .42, gx * 1.02, gy * 1.02); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.55, 'rgba(0,0,0,.16)'); g.addColorStop(1, 'rgba(0,0,0,.44)'); x.fillStyle = g; x.fillRect(-R * 1.05, -R * 1.05, R * 2.1, R * 2.1);
+    const m = mk(40, 40), y = m.getContext('2d'); for (let i = 0; i < 1600; i++) { y.fillStyle = `rgba(0,0,0,${(r() * r() * .22).toFixed(3)})`; y.fillRect(i % 40, i / 40 | 0, 1, 1); } x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.globalAlpha = .7; x.drawImage(m, -R * 1.05, -R * 1.05, R * 2.1, R * 2.1); x.globalAlpha = 1;
+    const spot = (px, py, q, k) => { x.globalAlpha = k; x.beginPath(); const n = 9, w = r() * TAU; for (let i = 0; i < n; i++) { const t = w + i / n * TAU, z = q * (.86 + r() * .28); x[i ? 'lineTo' : 'moveTo'](px + Math.cos(t) * z, py + Math.sin(t) * z); } x.closePath(); x.fill(); }; x.fillStyle = '#000';
+    const nest = Array.from({length: 9}, () => { const t = r() * TAU, q = Math.sqrt(r()) * R; return [Math.cos(t) * q, Math.sin(t) * q, (.12 + r() * .2) * R]; });
+    for (let i = 0; i < 620; i++) { let px, py; if (i % 5 < 3) { const [u, v, s] = nest[i % 9], t = r() * TAU, q = (r() + r() - 1) * s; px = u + Math.cos(t) * q; py = v + Math.sin(t) * q; } else { const t = r() * TAU, q = Math.sqrt(r()) * R * 1.01; px = Math.cos(t) * q; py = Math.sin(t) * q; } const z = r(); spot(px, py, R * (.0022 + z * z * z * z * .0095 + z * .0016), .55 + r() * .4); }
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; return cv; }
+  return {draw, tilt};
+})();
+
 /* 清点那两页上的东西：上页贴邮票，下页放线索、照片、道具、骰子。没有的不出现，剩下的自己占满。【F3b】
    TALLY.fill(T, {w, h, rm}) → {top, bottom, frame(t, dur), title(t)}。frame 是 t 的纯函数 */
 const TALLY = (() => {
