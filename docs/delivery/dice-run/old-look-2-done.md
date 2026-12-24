@@ -26,7 +26,7 @@
 
 ## 包体
 
-`pages/play` 从 1853.0 KB 到 1855.0 KB，多 2.0 KB（线是 3 KB）。`pages/playkit` 从 1613.1 到 1623.3 KB。`index.wxml` 还是 1942 个换行。
+`pages/play` 从 1853.0 KB 到 1855.1 KB，多 2.1 KB（线是 3 KB）。`pages/playkit` 从 1613.1 到 1623.4 KB。`index.wxml` 还是 1942 个换行。
 
 ## 测试
 
