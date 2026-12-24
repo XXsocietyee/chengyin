@@ -44,7 +44,7 @@ function where(d, n, loc) {
 /** 故事页在读、上面什么都没有 */
 function clear(d) {
   const s = d.dice || {}
-  return !!d.chapterFull && (!d.order || d.order === 'read') && !s.lock && !s.veil && !s.fly && !s.got && !s.hud && (!s.scene || ['story', 'read', 'off'].includes(s.scene)) && !FLAGS.some((k) => !!d[k]) && !/重试/.test(d.routeNotice || '') && !LAYERS.some((k) => !!(d[k] && d[k].show))
+  return !!d.chapterFull && (!d.order || d.order === 'read') && !s.lock && !s.veil && !s.fly && !s.got && !s.hud && (!s.scene || ['story', 'read', 'off'].includes(s.scene)) && !FLAGS.some((k) => !!d[k]) && !/重试/.test(d.routeNotice || '') && !(d.timeBanner && !s.gate) && !LAYERS.some((k) => !!(d[k] && d[k].show))
 }
 const height = (W, two) => (two ? (W < 360 ? 116 : 108) : W < 360 ? 84 : 88)
 

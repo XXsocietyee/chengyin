@@ -179,6 +179,7 @@ function methods(req, tools) {
   _diceSet(patch) {
     if (!this.data.dice.on) return   // 收掉以后才到的，不写
     if (patch.edge && this._next) patch = Object.assign({}, patch, { edge: this._next.edge(patch.edge) })   // 罗盘卡展开着：正文从它下面开始
+    if (patch.edge && this.data.timeBanner) patch.edge = { top: Math.max(patch.edge.top, this.data.chrome.contentTop + 252 * wx.getWindowInfo().windowWidth / 750), bottom: patch.edge.bottom }   // 活动倒计时那一条一直在：也从它下面开始
     const diff = {}
     Object.keys(patch).forEach((k) => { if (JSON.stringify(this.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k] })
     if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }
