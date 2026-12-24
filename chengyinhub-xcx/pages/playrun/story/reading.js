@@ -173,7 +173,7 @@ const methods = {
       if (this._playDisposed || !box || !at || !box.node || !box.node.scrollTo || (look >= 0 && !(on && on.bottom > box.top + 80 && on.top < box.top + box.height - 40))) return
       const top = Math.max(0, Math.round(box.scrollTop + at.top - box.top - box.height * READ_AT))
       mark(top, Math.abs(top - box.scrollTop))
-      if (Math.abs(top - box.scrollTop) > 2) box.node.scrollTo({ top, animated: !this.data.reducedMotion })
+      if (Math.abs(top - box.scrollTop) > 2) this._storyTo(box.node, { top, animated: !this.data.reducedMotion })
     })
   },
   /** 正文滚了。不是自己滚的，就是玩家的手 */
@@ -214,7 +214,7 @@ const methods = {
       this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]
         if (!box || !box.node || !box.node.scrollTo) { give(); return }
-        box.node.scrollTo({ top: Math.max(0, Math.round(box.scrollTop + far)), animated: false })   // 不用滚也叫一次：正在滑的停下来
+        this._storyTo(box.node, { top: Math.max(0, Math.round(box.scrollTop + far)), animated: false })   // 不用滚也叫一次：正在滑的停下来
         setTimeout(give, 60)
       })
     })
@@ -231,7 +231,7 @@ const methods = {
       this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]
         if (!box || !box.node || !box.node.scrollTo || Math.abs(far) < 2 || again === 9) { give(0); return }
-        box.node.scrollTo({ top: Math.max(0, Math.round(box.scrollTop + far)), animated: false })
+        this._storyTo(box.node, { top: Math.max(0, Math.round(box.scrollTop + far)), animated: false })
         setTimeout(() => this._sideHome(said, cb, 9), 60)   // 到底了滚不够，或者这台手机这时不肯滚：按实际停下的地方再量一次
       })
     })

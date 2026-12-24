@@ -23,6 +23,7 @@ const NUDGE_MS = 240;
 const NUDGE_DELAY = 600;
 const SNAP_MS = 240;           // 被打断、多指、取消:按这么久收到最近那张(业主要 0.3 秒里停好)
 const NO_IMG_TINT = [0.16, 0.17, 0.2];
+const IMG_AGAIN = [1000, 3000, 8000], IMG_FADE = 300;
 const NO_IMG = { tint: NO_IMG_TINT, crop: [0, 0, 1, 1], hasImg: false, smallTexel: [1, 1] };
 const INK = '#fff'; /* ds-ok: 画布上的卡面白字,2D 画布读不到 CSS token */
 
@@ -51,9 +52,10 @@ const FS_CARD = [
   '  float m=clamp(.5-d*uPx,0.,1.);',
   '  if(m<=0.){discard;}',
   '  vec3 col;',
-  '  if(uHasImg>.5){',
+  '  if(uHasImg>0.){',
   '    col=texture2D(uImg,uCrop.xy+vUV*uCrop.zw).rgb;',
   '    if(vUV.y>.38){col=mix(col,blurSmall(vUV),smoothstep(.38,.86,vUV.y));}',
+  '    if(uHasImg<1.){col=mix(mix(uTint*1.5,uTint*.7,vUV.y),col,uHasImg);}',
   '  }else{col=mix(uTint*1.5,uTint*.7,vUV.y);}',
   '  float t=vUV.y;',
   '  float ta=t<.4?0.:(t<.64?(t-.4)/.24*.5:.5+(t-.64)/.36*.42);',
@@ -308,9 +310,21 @@ class GlassDeck {
     this.pending++;
     this.o.loadImage(src, img => {
       this.pending--; this.drawn = false;
-      if (!r.dead && !this.dead && img && img.width > 0) this.attachImage(r, img);
+      if (!r.dead && !this.dead) { if (img && img.width > 0) this.attachImage(r, img); else this.againImg(src, r, 0); }
       this.kick();
     });
+  }
+  /* 没取到:隔 1、3、8 秒自己再取,取到淡进来。不算在 pending 里,不拖着别的票 */
+  againImg(src, r, n) {
+    if (n >= IMG_AGAIN.length || typeof setTimeout !== 'function') return;
+    setTimeout(() => {
+      if (r.dead || this.dead) return;
+      this.o.loadImage(src, img => {
+        if (r.dead || this.dead) return;
+        if (!(img && img.width > 0)) { this.againImg(src, r, n + 1); return; }
+        this.attachImage(r, img); r.from = this.o.now(); this.kick();
+      });
+    }, IMG_AGAIN[n]);
   }
   attachImage(r, img) {
     const gl = this.gl, cw = this.card.w, ch = this.card.h;
@@ -553,6 +567,7 @@ class GlassDeck {
       const idx = this.wrapOn ? mod(Math.round(this.scroll), this.n) : clamp(Math.round(this.scroll), 0, this.n - 1);
       if (idx !== this.index) { this.index = idx; if (this.o.onIndex) this.o.onIndex(idx); }
     }
+    Object.keys(this.imgs).forEach(k => { const r = this.imgs[k]; if (r.from) { if (now - r.from < IMG_FADE) busy = true; else r.from = 0; } });
     this.sendBg();
     if (this.wrapOn && !this.drag && !busy && this.n) { const m = mod(this.scroll, this.n); this.target += m - this.scroll; this.scroll = this.prevScroll = m; }
     this.draw();
@@ -728,7 +743,7 @@ class GlassDeck {
     gl.uniform1f(P.u.uPx, s * this.dpr * Math.max(0.2, cos));
     gl.uniform1f(P.u.uAlpha, alpha * (card.locked ? 0.55 : 1));
     gl.uniform1f(P.u.uGray, card.locked ? 1 : 0);
-    gl.uniform1f(P.u.uHasImg, r.hasImg ? 1 : 0);
+    gl.uniform1f(P.u.uHasImg, !r.hasImg ? 0 : r.from ? clamp((this.o.now() - r.from) / IMG_FADE, 0.01, 1) : 1);
     gl.uniform3f(P.u.uTint, r.tint[0], r.tint[1], r.tint[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.disableVertexAttribArray(this.aCard.w); gl.disableVertexAttribArray(this.aCard.uv);

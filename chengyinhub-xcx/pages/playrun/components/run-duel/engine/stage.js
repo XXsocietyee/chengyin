@@ -240,7 +240,7 @@ function createStage(o) {
   /* 箭头：在宠物脚下和骰子头顶中间那一段里升，两头都不碰（ease.js 的 arrow） */
   const rise = () => { const k = here(), b = pet.box(); return arrow(k.x, k.y - k.r + low, b.bottom + low); };
   /* 它那颗旁边的「+4」。它输了、灭了，跟着暗；收没了就不写 */
-  const extra = () => { if (!theirs0.more) return; const c = flow.cur; ui.more((rival.flat || rival.body).visible ? theirs0.more : '', rival.at(), /^(show|done)$/.test(flow.st) && c && c.ok ? 0.45 : 1); };
+  const extra = () => { if (!theirs0.more) return; const c = flow.cur; ui.more((rival.flat || rival.body).visible ? theirs0.more : '', rival.at(), /^(show|done)$/.test(flow.st) && c && c.ok ? 0.45 : 1, (W - 6 - lensAt.x) / lensAt.z + lensAt.x /* 镜头推近时右边还看得见的地方 */); };
   /* 原因写在宠物右边、它那颗上面：不压你那颗，也不压它的话 */
   const beside = () => { const y = view.proj(rx, 5, -Rd).y; return Math.round(((y - lensAt.y) * lensAt.z + lensAt.y - lensAt.up + low - 6) / 4) * 4; }, trio = () => [die, rival].concat(mate || []);
   const face = k => { const b = k.flat, w = gone && k === die ? gone.die : k === rival && melt && melt.w || null, o = gone && k !== die && gone.fade < 1 ? gone.fade : k !== rival && hushed > 600 ? 0.76 + 0.24 * glow() : 1, q = w ? w.at(k.at()) : k.at(), z = Math.round(q.r / 66 * 100) / 100; return !b.visible ? '' : `${b.tone || (b.luck && k !== rival && +b.num <= b.luck ? 'warm' : b.lit ? 'lit' : 'cut')}|${b.num}|transform:translate(${Math.round(q.x - 70)}px,${Math.round(q.y - 70)}px) scale(${z}) rotate(${Math.round(b.rot % 360)}deg)${o < 1 ? ';opacity:' + Math.round(o * 100) / 100 : ''}`; };

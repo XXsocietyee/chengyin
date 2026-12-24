@@ -1,0 +1,11 @@
+<!-- 掷骰的主题里带队等人的两张半屏:等待放行、队伍集合中。文案和按钮同页面上没开掷骰的那两屏,壳是 list-sheet。 -->
+<list-sheet wx:if="{{hold}}" look="{{look}}" title="等待放行" ok="返回地图" reduced-motion="{{reducedMotion}}" bind:close="onMap"><view class="ld {{reducedMotion ? 'ld--still' : ''}}" aria-hidden="true"><view class="ld__d"></view><view class="ld__d ld__d--2"></view><view class="ld__d ld__d--3"></view></view></list-sheet>
+<list-sheet wx:if="{{lead.exists && lead.status == 1 && !lead.freeEntry}}" stay look="{{look}}" kicker="队伍集合中" acts="{{(lead.meArrived ? '' : '我到了,') + (lead.isLeader ? '开始行程' : '')}}" reduced-motion="{{reducedMotion}}" bind:act="onAct" bind:back="onBack">
+  <view class="lg">
+    <view class="lg__n">{{lead.arrived}}<text class="lg__of">/{{lead.total}}</text></view>
+    <view class="lg__s">已到集合点</view>
+    <view class="lg__m"><block wx:for="{{lead.members}}" wx:key="memberId"><image wx:if="{{item.avatar}}" class="lg__a {{item.arrived ? '' : 'lg__a--dim'}}" src="{{item.avatar}}" mode="aspectFill" /></block></view>
+    <view class="lg__ok" wx:if="{{lead.meArrived}}"><cy-icon name="check" size="28" /><text>已签到</text></view>
+    <view class="lg__s" wx:if="{{!lead.isLeader}}">等队长开始行程…</view>
+  </view>
+</list-sheet>

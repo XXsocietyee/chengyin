@@ -13,6 +13,7 @@ import com.chengyinhub.business.domain.dto.SeatInvitationCreateRequest;
 import com.chengyinhub.business.domain.dto.SeatPhoneTransferRequest;
 import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.mapper.UmsMemberMapper;
+import com.chengyinhub.business.service.support.DiceRunRules;
 import com.chengyinhub.business.service.support.SeatPhoneTransferCodec;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.chengyinhub.business.domain.vo.SeatInvitationOwnerViewVO;
@@ -320,10 +321,21 @@ public class RegistrationSeatInvitationServiceImpl implements IRegistrationSeatI
             if (topic != null) {
                 view.setTopicName(topic.getName());
                 view.setTopicCover(topic.getImgUrl());
+                view.setTopicProductType(topic.getProductType());
+                view.setDiceOn(diceOn(topic));
             }
             out.add(view);
         }
         return out;
+    }
+
+    /** 主题已发布的那一份开了掷骰没有;读不出来当没开,票照常给。口径同报名票。 */
+    private static Boolean diceOn(CmsTopic topic) {
+        try {
+            return DiceRunRules.published(topic.getJourneyRulesJson()) != null ? Boolean.TRUE : null;
+        } catch (IllegalArgumentException unreadable) {
+            return null;
+        }
     }
 
     /** 账号上已验证的手机号 → 盲索引;没有/不是大陆手机号返回 null。明文只在本方法栈内。 */

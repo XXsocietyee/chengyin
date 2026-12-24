@@ -98,6 +98,7 @@ function states(STATES, z) {
     await self(m, 'p.setData({ startModeSheetShow: false })'); await m.adv(700, 32)
     await step('这一趟的记录', async () => { await self(m, 'p._diceEnded = true; p._lifeEndingShown = true; p._lifeEndingShownScope = JSON.stringify([p._boundPlayOwner(), p._sessionKey(), String((p._routeState || {}).sessionId || "")]); p.openFinish()'); await m.until('d.showFinish', '通关面板'); await m.adv(1800, 32) })
   } }
+  return { OUT, prep, book, look, self, read, foot, shell }
 }
 /** 每套一条长图：八张一行 */
 async function join(from, to) {

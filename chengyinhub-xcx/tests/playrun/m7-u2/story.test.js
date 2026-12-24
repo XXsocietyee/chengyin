@@ -4,6 +4,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const { open, won, walk, opening, ask, shell, sleep, die, X } = require('../m7-aa/kit.js'), RUN = path.join(X, 'pages/playrun')
 const { page, pick } = require('../../lib/wxml-nodes.js'), { playWxml } = require('../../lib/play-wxml.js')
 const place = require(path.join(RUN, 'story/place.js')), bubble = require(path.join(RUN, 'components/run-pet/bubble.js')), side = require(path.join(RUN, 'components/story-side/model.js'))
+const { createPet } = require(path.join(RUN, 'components/run-pet/core.js'))
 const { LEFT } = require(path.join(X, 'pages/play/utils/dice-pet.js')), read = (f) => fs.readFileSync(path.join(X, f), 'utf8')
 
 test('圆记号的弧：分母是全部有对错的题，剧情、拍照、手记不算；做完的比配的多就按做完的', () => {
@@ -59,7 +60,24 @@ test('这一章走完：罗盘下写「本章走完」，进了下一章就收�
   const on = walked({ ...d().dice, bar: '', walked: '本章走完' }), off = walked({ on: false }); assert.equal(on.length, 1); assert.match(on[0], /本章走完/); assert.doesNotMatch(on[0], /80 米/); assert.equal(off.length, 1); assert.match(off[0], /80 米/); assert.doesNotMatch(off[0], /本章走完/)
 })
 
-test('宠物的长话一个字不省，几行都写出来，不出屏', () => {
+test('宠物的长话一个字不省：一个框最多四行，放不下的接着说下一句，连起来还是原话，不出屏', () => {
   const said = '这儿有个味道，跟上次在渡口闻到的一样，你要不要再往前走两步，看看那盏灯底下还有没有别的东西？我觉得有。'
-  for (const [W, H] of [[320, 568], [375, 667], [390, 844]]) { const b = bubble.layout(said, { x: W - 60, y: H - 20, tall: 103, W, H, place: 'head' }); assert.equal(b.lines.join(''), said); assert.ok(b.lines.length > 2); assert.ok(b.left >= 12 && b.left + b.w <= W, W + ' ' + b.left + ' ' + b.w) }
+  for (const [W, H] of [[320, 568], [375, 667], [390, 844]]) {
+    const heard = []
+    for (let rest = said; rest;) {
+      const b = bubble.layout(rest, { x: W - 60, y: H - 20, tall: 103, W, H, place: 'head' }); heard.push(b.lines.join('')); rest = b.rest
+      assert.equal(b.lines.join(''), b.text, '框里的字和这回说的不一样'); assert.ok(b.lines.length <= 4 && b.size >= 13); if (heard.length === 1) assert.ok(b.lines.length > 2); assert.ok(b.left >= 12 && b.left + b.w <= W, W + ' ' + b.left + ' ' + b.w); assert.ok(heard.length <= 3, '一次最多三句')
+    }
+    assert.equal(heard.join(''), said, W + ' 少了字')
+  }
+})
+
+test('真的宠物：放不下的后半句自己接着说出来，一个字不少', () => {
+  const said = '这儿有个味道，跟上次在渡口闻到的一样，你要不要再往前走两步，看看那盏灯底下还有没有别的东西？我觉得有。'
+  for (const [W, H] of [[320, 568], [375, 667], [390, 844]]) {
+    let T = 0; const heard = [], more = []
+    const p = createPet({ W, H, pet: 'peng', mode: 'corner', reduced: true, base: () => T, emit() {}, onView: (v) => { if (v.line && v.line !== heard[heard.length - 1]) { heard.push(v.line); more.push(v.more); assert.equal(v.lines.join(''), v.line) } } })
+    p.say(said); for (; T < 20000; T += 16) p.step()
+    p.stop(); assert.equal(heard.join(''), said, W + ' 少了字'); assert.deepEqual(more, heard.map((_, i) => i < heard.length - 1), '还有下一句的才给记号')
+  }
 })

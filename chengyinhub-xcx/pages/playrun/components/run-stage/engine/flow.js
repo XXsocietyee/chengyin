@@ -25,13 +25,14 @@ const WAIT_BALL = { zero: 900, quiz: 1900, hp: 500, sta: 1700 };
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
 // taleDone：故事页记的「结局正文讲完没有」。false 是没讲完，重进先接着讲；不传直接到最后一屏
 // reduced：减弱动态，只影响等多久
+// home：从票夹「查看记录」直接来看护照的，合上就回票夹，不回故事
 // book：护照。true 没看过，结局讲完接着演；false 看过了，走完的重进直接是翻开、盖好章的那一页；不传当看过，但照样从结局进
-function create({ pet = 'peng', remote = false, taleDone, reduced = false, book = null, map = false } = {}) {
+function create({ pet = 'peng', remote = false, taleDone, reduced = false, book = null, map = false, home = false } = {}) {
   return {
     run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
     n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, reads: 0, why: '', notice: null, broken: {}, feels: [],
     due: null, rest: '', hold: null, rested: false, hurt: '', read: '', clean: false, gave: '', reduced, // 归零了等多久来球 | 刚做完题，体力的球先等着 | 判错的题，等心一起演 | 题里的东西坏没坏 | 题读到哪、是不是一次答对 | 哪一站的星先演过了
-    remote, taleDone, book, map: !!map, shown: false, warm: false, mapped: false, landed: false, last: false, away: false, parked: null, // 路线图备好了（或者备不好） | 骰子停住了 | 结局最后一屏还留着，等下一屏的第一格 | 出去演了 | 玩家半路返回，等再点
+    remote, taleDone, book, map: !!map, home: !!home, shown: false, warm: false, mapped: false, landed: false, last: false, away: false, parked: null, // 路线图备好了（或者备不好） | 骰子停住了 | 结局最后一屏还留着，等下一屏的第一格 | 出去演了 | 玩家半路返回，等再点
   };
 }
 
@@ -292,7 +293,7 @@ const ACT = {
   close: (s) => { if (s.scene === 'book') shutBook(s); else if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'passport'); } }, // 收下以后去哪由故事页定，见 play-order.js
-  back: (s) => PAGE.back(s),
+  back: (s) => (s.home && s.scene === 'passport' ? DONE['run-passport'](s) : PAGE.back(s)),
   map(s, { step }) { if (step === 'ready') s.mapped = true; else if (step === 'fail') s.broken = { ...s.broken, 'run-map': true }; else if ((step === 'up' || step === 'wait') && s.scene === 'map' && !s.step) s.step = 'go'; else if (step === 'gone' && s.scene === 'passport') s.step = ''; },
   shown: (s) => { if (s.scene === 'passport' && s.step) s.step = s.step === 'in' ? 'on' : 'out'; }, // 护照备好了放开演，第一格画出来了图再收
   'wallet-again': (s) => { s.tell.push({ type: 'wallet-again', payload: {} }); },   // 护照等票夹等不到，玩家点了再试

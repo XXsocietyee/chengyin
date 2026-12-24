@@ -15,16 +15,20 @@
 | `pages/playrun/core/assets.js` | 2 | 装掷骰的字体：Skyline 页面多装一份给 Skyline 用的 | 无（同一个字体文件，普通文字和画布都用上；真机未验） | 接受 |
 | `pages/playrun/components/story-pic/index.js` | 1 | 故事图片随手指揭开：worklet | 无（同一套进度；真机未验） | 接受 |
 | `pages/playrun/components/run-stage/engine/dim.js` | 1 | 掷骰压在题上时，题面变暗：Skyline 用共享变量，WebView 用组件的 animate | 无（同一个终值和时长；真机未验） | 接受 |
-| `pages/playrun/components/story-air/flash.js` | 1 | 故事页雷暴打闪那半秒：Skyline 用共享变量，WebView 用组件的 animate | 无（同一条亮度曲线；真机未验） | 接受 |
+| `pages/playrun/components/story-air/flash.js` | 2 | 故事页雷暴打闪那半秒：Skyline 用共享变量，WebView 用组件的 animate | 无（同一条亮度曲线；真机未验） | 接受 |
 | `pages/playrun/story/reading.js` | 1 | 点停点图放大、收回：Skyline 用共享变量的弹簧 | 无（量不到、减弱动态时两边都走同一条普通过渡；真机未验） | 接受 |
+| `pages/playrun/components/story-next/index.js` | 1 | 下一站的卡和罗盘：Skyline 用样式过渡走，读到底换成正文里真放着的那一张；WebView 逐帧算、跟着滚动时间线 | 少一点弹簧的回弹，起点、终点、时长一样（真机看过卡长出来和落进正文） | 接受 |
+| `pages/playrun/components/q-spell/sky.js` | 1 | 选字题的字块跟手：Skyline 用共享变量，WebView 用 wxs | 无（同一个落点；真机未验） | 接受 |
+| `pages/playrun/components/run-pet/sky.js` | 1 | 宠物气泡、恢复球和饼干挪位置：Skyline 用共享变量，WebView 用 setData | 无（同一个位置；真机未验） | 接受 |
+| `pages/playrun/components/run-points/sky.js` | 1 | 分点的把手跟手：Skyline 手势和把手都在 UI 线程，WebView 用 wxs | 无（同一套式子，测试逐点对过；真机未验） | 接受 |
 | `pages/play/utils/story-sky.js` | 1 | `skyOn()`：worklet 能用才走 Skyline 路径 | 无（判定函数本身） | 接受 |
 | `pages/play/utils/menu-open.js` | 1 | 菜单缩放弹出 | 菜单直接出现，没有缩放 | 暂接受（计划：worklet scale） |
 | `pages/play/utils/play-stage-pops.js` | 1 | 地点卡逐行入场节奏 | 卡片各行同时出现 | 暂接受 |
 | `pages/play/utils/pack-detail.js` | 1 | 卡包待机「呼吸」挤压 | 卡包静止 | 暂接受（省电；减弱动态下两端都静止） |
-| `pages/play/components/story-sheet/index.js` | 1 | 打 `.sky` 样式门 | 无：Skyline 专用样式补齐 | 接受 |
+| `pages/playkit/components/story-sheet/index.js` | 1 | 打 `.sky` 样式门 | 无：Skyline 专用样式补齐 | 接受 |
 | `pages/playkit/components/route-fly/index.js` | 2 | 开场路线飞越：`.op--sky` 门 + worklet 驱动 | 无：fly-sky.js 在 UI 线程逐帧走 | 接受 |
 | `pages/playkit/components/route-fly/fly-sky.js` | 1 | worklet 可用判定 | 无 | 接受 |
-| `pages/play/components/play-companion/index.js` | 1 | 打 `_sky` 样式门：宿主已是铺满的 fixed 层，里面的卡改 absolute | 无（fixed 套 fixed 在 Skyline 上不上屏，这样才看得见） | 接受 |
+| `pages/playkit/components/play-companion/index.js` | 1 | 打 `_sky` 样式门：宿主已是铺满的 fixed 层，里面的卡改 absolute | 无（fixed 套 fixed 在 Skyline 上不上屏，这样才看得见） | 接受 |
 | `pages/playkit/components/chapter-flip/index.js` | 1 | 章节门 `.sky` 样式门（印章 / 出发直接落定） | 章节门少了印章压下动效 | 暂接受 |
 | `pages/playkit/components/medal-screen/index.js` | 1 | 打 `_sky` 样式门：返回钮 ‹ 换成居中 92% 填色 | 无：返回钮位置与点按不变，只换填色 | 接受 |
 | `pages/playkit/components/playkit-dailysign/index.js` | 1 | 打 `_sky` 样式门：返回钮 ‹ 换成居中 92% 填色；出票地址列定宽才能折行 | 无（补齐 Skyline 的填色与折行） | 接受 |

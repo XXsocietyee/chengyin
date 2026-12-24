@@ -172,7 +172,7 @@
 .sheet-dist__n, .tb-total, .tb-total-unit, .tb-value, .tb-number, .sc-rank__n, .ccp__b, .ccp__fv, .ptb__r, .chfull__tasks-n, .hl__kv-v, .chfull__choice-n, .frow__v, .lg-num, .lg-num-sub, .board__rank, .board__score, .board__me-rank, .board__me-score, .gmod__leaderboard-score, .compass__dist, .st-stats__k, .st-stats__l, .st-stats__v, .fx-unlock__n, .gp2__cd-t, .fd-ritual__num, .st-intro__mv { font-variant-numeric: tabular-nums; }
 .sheet-row .lk-btn { transition: var(--cy-tr-press); } /* 外壳:抬头写「第N站 · 站名」,长站名一行省略,不挤掉关闭钮 */
 /* 掷骰的「开始任务」「开始」是 cy-btn（按钮里能等、能写「再试一次」），底、字、圆角照上面那几套 .lk-pop .lk-btn--primary */
-.lk-go { --cy-comp-btn-radius: var(--cy-radius-pill); --cy-btn-font-size: var(--cy-type-button); --cy-comp-btn-primary-bg: #FFFFFF; --cy-comp-btn-primary-fg: #0B0B10; } /* ds-ok */
-.look--paper .lk-go, .look--cyber .lk-go { --cy-comp-btn-radius: 4rpx; --cy-comp-btn-primary-bg: var(--lk-a); --cy-comp-btn-primary-fg: var(--lk-on-a); }
-.look--cyber .lk-go { --cy-comp-btn-radius: 20rpx; }
-.look--survival.look-palette--white .lk-go { --cy-comp-btn-primary-bg: #1B1F24; --cy-comp-btn-primary-fg: #FFFFFF; } /* ds-ok */
+.lk-go, .look-dice .chfull__done { --cy-comp-btn-radius: var(--cy-radius-pill); --cy-btn-font-size: var(--cy-type-button); --cy-comp-btn-primary-bg: #FFFFFF; --cy-comp-btn-primary-fg: #0B0B10; } /* ds-ok */
+.look--paper .lk-go, .look--cyber .lk-go, .look-dice.look--paper .chfull__done, .look-dice.look--cyber .chfull__done { --cy-comp-btn-radius: 4rpx; --cy-comp-btn-primary-bg: var(--lk-a); --cy-comp-btn-primary-fg: var(--lk-on-a); }
+.look--cyber .lk-go, .look-dice.look--cyber .chfull__done { --cy-comp-btn-radius: 20rpx; }
+.look--survival.look-palette--white .lk-go, .look-dice.look--survival.look-palette--white .chfull__done { --cy-comp-btn-primary-bg: #1B1F24; --cy-comp-btn-primary-fg: #FFFFFF; } /* ds-ok */

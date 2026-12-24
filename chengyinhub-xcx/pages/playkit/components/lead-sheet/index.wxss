@@ -1,0 +1,16 @@
+/* 三颗点、人数同页面上没开掷骰的那两屏;字色跟着半屏的料子 */
+.ld { display: flex; gap: 18rpx; padding: 12rpx 0; }
+.ld__d { width: 14rpx; height: 14rpx; border-radius: 50%; background: var(--lkp-ink, #FFFFFF); animation: ld-fade .9s ease-in-out infinite alternate; } /* ds-ok 同 .lg-wait__d */
+.ld__d--2 { animation-delay: .3s; }
+.ld__d--3 { animation-delay: .6s; }
+.ld--still .ld__d { animation: none; opacity: .6; }
+@keyframes ld-fade { from { opacity: .25; } to { opacity: 1; } }
+.lg, .lg__m, .lg__ok { display: flex; align-items: center; justify-content: center; }
+.lg { flex-direction: column; }
+.lg__n { font-size: 140rpx; font-weight: 300; line-height: 1; font-family: 'SF Mono', Menlo, monospace; font-variant-numeric: tabular-nums; } /* ds-ok 同 .lg-num */
+.lg__of { font-size: var(--cy-type-display); color: var(--tsh-mute, inherit); }
+.lg__s { margin-top: 20rpx; font-size: 26rpx; line-height: 1.4; color: var(--tsh-mute, inherit); } /* ds-ok 同 .lg-sub */
+.lg__m { flex-wrap: wrap; gap: 12rpx; margin-top: 20rpx; }
+.lg__a { width: 72rpx; height: 72rpx; border-radius: 50%; }
+.lg__a--dim { opacity: .45; }
+.lg__ok { gap: 8rpx; margin-top: 24rpx; font-size: 30rpx; font-weight: 700; } /* ds-ok 同 list-sheet .ls-go */

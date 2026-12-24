@@ -20,6 +20,11 @@ test('没到的一点不画：没有框、不明暗；到了一张只有它自�
 })
 test('减少动态：到了直接在', () => { const s = model({ reduced: true }), g = s.m.g; s.run(1.7); s.m.part(g.R, [true, false, false], [false, false, false]); s.run(0.05); A.equal(g.on[0], 1) })
 test('进题前就到齐的：不出占位，跟着整张浮上来', () => { const s = model(); s.m.ready([1, 1, 1], []); A.deepEqual([...s.m.g.on], [1, 1, 1]) })
+for (const [n, gap] of [[3, 0], [4, 0], [3, 0.03], [3, 0.3], [4, 0.6]]) for (const reduced of [false, true]) test(`${n} 张隔 ${gap} 秒接连到${reduced ? '，减少动态' : ''}：每张都是自己的宽高，不拉扁`, () => {
+  const s = model({ n, reduced }), g = s.m.g, ar = Array(n).fill(4 / 3), here = Array(n).fill(false), none = Array(n).fill(false)
+  for (let i = 0; i < n; i += 1) { ar[i] = 0.75; here[i] = true; const R = S.layout(ar, 34, 600, 390, true).map((r) => Object.assign({ a: 0 }, r)); if (i < n - 1) s.m.part(R, here.slice(), none); else s.m.ready(ar.slice(), none, R); if (gap) s.run(gap) }
+  s.run(1.5); g.R.forEach((r, i) => A.ok(Math.abs(r.w / r.h - 0.75) < 0.01, `第 ${i + 1} 张成了 ${(r.w / r.h).toFixed(2)}`)); A.ok([...g.on].every((v) => v === 1))
+})
 test('没开掷骰：摆法照旧', () => { const R = S.layout([1, 1, 1], 34, 594, 390); A.ok(Math.min(...R.map((r) => r.x - r.w)) >= 25.9); A.equal(model({ dice: false }).m.g.on, undefined) })
 
 const url = (i) => `https://x.test/${'abc'[i]}.jpg`
