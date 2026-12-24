@@ -426,6 +426,9 @@ body.tw{background:#101012}
 .dr-tip{position:absolute;left:0;right:0;text-align:center;font:400 13px/1 var(--ui);color:var(--mute);transition:opacity .18s}.dr-tip.off{opacity:0}
 .dr-go{position:absolute;width:239px;height:54px;border-radius:27px;background:var(--ink);color:var(--bg);font:700 16px/54px var(--ui);letter-spacing:.12em;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}.dr-go.on{opacity:1;pointer-events:auto}
 [data-look=cyber] .dr-f{border-radius:calc(10px*var(--u))}[data-look=survival] .dr-f{border-radius:calc(7px*var(--u)) calc(30px*var(--u)) calc(30px*var(--u)) calc(30px*var(--u))}
+
+/* 真材料的卡面：字已经压进材料里，亮边不要【seal】 */
+.dr-m .dr-e{display:none}.dr-m .dr-seal{color:transparent}
 /* 入梦 c 通用一路 */
 /* 飞进去 · 星尘：飞船升空 */
 /* 飞进去 · 纸本：折纸地图 */
@@ -443,6 +446,9 @@ body.tw{background:#101012}
 .lf-n{position:absolute;left:28px;right:28px;top:72.5%;margin:0;font:700 34px/1.2 var(--ui);letter-spacing:.01em;opacity:0;text-wrap:balance}
 .lf-f{position:absolute;left:28px;right:28px;top:79.5%;opacity:0}.lf-f b{display:block;font:500 19px/1.6 var(--ui);font-variant-numeric:tabular-nums;color:rgba(255,255,255,.86)}
 [data-look=paper].lf .lf-n,[data-look=paper].lf .lf-f b{font-family:"CY WenKai","Songti SC",serif}
+/* 纪念卡。【seal】 */
+.kd-scr{background:#14151c;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.kd-scr:active{cursor:grabbing}
+.kd-c{position:absolute;inset:0;width:100%;height:100%;display:block}
 #ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
 #ph.jn-hd.by-bad.by-in:has(.jn-spell) .scr>.pt{transform:none;transition:transform .5s cubic-bezier(.3,.9,.4,1)}
 #ph.jn-hd.by-bad:has(.jn-spell) .pt__bub{right:132px;bottom:44px;max-width:210px;scale:2.27;transform-origin:100% 100%}
