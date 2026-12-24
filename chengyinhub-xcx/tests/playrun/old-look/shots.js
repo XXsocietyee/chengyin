@@ -70,7 +70,7 @@ function states(STATES, z) {
     await self(m, "if (p.data.dice.scene === 'pet') p.openLeaveConfirm()"); await m.until("d.dice.scene === 'story'", '回正文'); await m.adv(900, 32)
     await step('支线的题', async () => { await self(m, "p.onDiceAct({ detail: { type: 'open-question', payload: { where: 'side' } } })"); await m.until("d.dice.scene === 'quiz'", '支线'); await m.adv(4200, 32) })
     await self(m, 'if (p.data.dice.scene === "quiz") p.openLeaveConfirm()'); await m.adv(2500, 32)
-    await step('这一章走完', async () => { await self(m, 'p.onStoryDone()'); await m.until('d.chapterGate.show', '章末'); await m.adv(2600, 32) })
+    await step('这一章走完', async () => { await self(m, 'p.onStoryDone()'); await m.until('d.chapterGate.show', '章末'); await m.adv(4800, 32) })
     await step('下一章开场', async () => { for (let i = 0; i < 4 && await m.is('d.chapterGate.endOnly || d.routeFly.show || !d.chapterGate.show'); i += 1) { await self(m, 'if (p.data.routeFly.show) p.onRouteFlyGo(); else if (p.data.chapterGate.show) p.continueChapterGate()'); await m.adv(1500, 32) } await m.until('d.chapterGate.show && !d.chapterGate.endOnly', '下一章的门'); await m.adv(2600, 32) })
     await step('第二章正文', async () => { await read(m) })
   } }

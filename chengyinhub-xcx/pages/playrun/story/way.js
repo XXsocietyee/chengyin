@@ -106,10 +106,10 @@ function methods({ trail, resume, toast, land }) {
       this._wayT = this._wayQ = null; this._waySlow = false;
       if (!this._playDisposed && this.data.dice.fly) this.setData({ 'dice.fly': null });
     },
-    /** 这一章走完了没有。刚做完一站，正文还只发到这一站，看不出后面还有没有：下一站还在这一章就不算 */
+    /** 这一章走完了没有。结局没有站要走，也算。刚做完一站，正文还只发到这一站，看不出后面还有没有：下一站还在这一章就不算 */
     _wayOver() {
       const ch = this.data.chapter || {}, hud = this._quizHud(), nodes = this._quizNodes(this.data.nodes || []), id = hud && (hud.sum ? hud.to : (this.data.nextNode || {}).nodeId), to = nodes.find((n) => same(n.nodeId, id));
-      return !ch.ending && walked(ch, nodes) && !(to && !to.done && same(to.chapterId, ch.id));
+      return !!ch.ending || walked(ch, nodes) && !(to && !to.done && same(to.chapterId, ch.id));
     },
     _wayMiss(run) { return missing(this.data, run); },
     _wayTell(name) { toast('还有一站没到：' + name); },
