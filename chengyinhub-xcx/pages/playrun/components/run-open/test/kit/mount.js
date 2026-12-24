@@ -70,7 +70,7 @@ function world(o = {}) {
       const q = { select(s) { sel = s; return q; }, boundingClientRect(f) { const r = size(); out.push(r); if (f) f(r); return q; }, fields(f) { if (f.node) { if (!o.noCanvas && !nodes[sel]) nodes[sel] = canvas(); out.push(o.noCanvas ? null : Object.assign(size(), { node: nodes[sel] })); } else out.push(size()); return q; }, exec(f) { if (f) f(out); return q; } };
       return q;
     };
-    fire(Object.keys(P)); live = true; def.lifetimes.attached.call(c);
+    if (def.lifetimes.created) def.lifetimes.created.call(c); fire(Object.keys(P)); live = true; def.lifetimes.attached.call(c);
     return {
       c, get data() { return c.data; }, set: d => c.setData(d), call: (m, ...a) => c[m](...a),
       of: name => JSON.parse(JSON.stringify(c.events.filter(e => e[0] === name).map(e => e[1] === undefined ? null : e[1]))),

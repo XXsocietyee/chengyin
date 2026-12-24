@@ -27,3 +27,7 @@ test('立体的起不来换平面的；平面的也起不来，报一次就让�
     } finally { s.w.end(); }
   }
 });
+test('一出生就带着 show（总控就是这么挂的）：属性监听比 attached 先跑，不许报错', async () => {
+  const { world } = require('../../run-open/test/kit/mount.js'), { ground } = require('./fake/ground.js'), { createServer, CASES } = require('../demo.js'), w = world({ noCanvas: true, wire: k => { k.properties = k.data; k.selectComponent = () => ground(390, 844); } });
+  try { const m = w.mount(require('path').join(__dirname, '..'), { show: true, look: 'paper', run: createServer(CASES['mid-win']).state(), data: { kind: 'mid' } }); await w.T.go(100); assert.equal(m.data.live, true); assert.equal(m.data.flat, true); await w.T.go(2000); assert.equal(m.c._s.flow.st, 'wait'); m.detach(); assert.equal(w.T.size(), 0); } finally { w.end(); }
+});
