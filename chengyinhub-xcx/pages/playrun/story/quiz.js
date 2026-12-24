@@ -223,10 +223,14 @@ function methods({ passed, lookOf, mineMap, req }) {
     this._quizLaid = { id: q.nodeId, ch: str((this.data.chapter || {}).id), keep: q.top }
     clearTimeout(this._quizG)
     this._quizG = setTimeout(() => this._quizUnlay(q.nodeId), 20000)
+    if (this.data.dice.on) this.setData({ 'quiz.land': q.nodeId })   // 服务器还没回来，「去下一站」指着的还是这一站，点了会把老卡叫出来：下一站铺出来以前先不出
     this.openChapterFull(); this._quizSpot(q, TRIES)
   },
   /** 一直没过得去（没连上、不在附近）：那一站放回没做完的样子 */
   _quizUnlay(id) {
+    const now = this._quizNow
+    if (now && !now.done && now.nodeId === id) { this._quizG = setTimeout(() => this._quizUnlay(id), 20000); return }   // 还在读回复，没点继续：不算
+    if (this.data.quiz.land === id) this.setData({ 'quiz.land': '' })
     const l = this._quizLaid, n = (this.data.nodes || []).find((x) => str(x.nodeId) === id)
     if (!l || l.id !== id || n && n.done) return
     this._quizLaid = null
@@ -300,7 +304,10 @@ function methods({ passed, lookOf, mineMap, req }) {
   },
   /** 同一章重铺了一遍，或者题刚收走：还停在 top。先直接放一次，免得露出最上面那一帧；手机上晚一拍才回到 0，再看两眼 */
   _quizStay(top) {
-    if (!this.data.dice.on || !(top > 2)) return
+    if (!this.data.dice.on) return
+    const land = this.data.quiz.land
+    if (land && (!this._quizNow || this._quizNow.done) && (this.data.nodes || []).some((x) => x.done && str(x.nodeId) === land)) this.setData({ 'quiz.land': '' })
+    if (!(top > 2)) return
     const n = this._quizStayN = (this._quizStayN || 0) + 1, ch = str((this.data.chapter || {}).id)
     const look = (left) => this._quizRects([], (box) => {
       if (n !== this._quizStayN || this._playDisposed || !box || ch !== str((this.data.chapter || {}).id)) return

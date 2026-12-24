@@ -47,6 +47,6 @@ for (const kind of Object.keys(KINDS)) for (const how of Object.keys(HOW)) test(
 })
 test('第 3 站才坏：已经做过的两站不受影响，一样换', async (t) => {
   const w = await start({ kinds: ['choice', 'choice', 'spell'] }); t.after(() => { component.before = null; w.close() }); await w.opening(); w.clear()
-  for (const n of [1, 2]) { await w.start(n); await w.give('choice', true); await w.go(); await w.until(() => w.done.has(n), '走完'); await sleep(150); if (w.page._chapterTrailNext) { w.page.onStoryDone(); await w.until(() => !w.page._chapterTrailNext, '下一章'); await sleep(400); w.clear() } }
+  for (const n of [1, 2]) { await w.start(n); await w.give('choice', true); await w.go(); await w.until(() => w.done.has(n), '走完'); await sleep(150); if (w.page._chapterTrailNext) { w.page.onStoryDone(); await w.until(() => !w.page._chapterTrailNext, '下一章'); await w.door() } }
   spoil('一格都没画'); const r = await turn(w, 3); assert.ok(r.ms <= 3250); assert.equal(w.kit.kit.type, 'hangman')
 })

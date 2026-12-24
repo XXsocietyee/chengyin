@@ -2,14 +2,14 @@
 // 第 36、43 条：点「继续」，题收回刚才那一行，等服务器的那几秒停在做完那一屏。老卡、老面板一帧不出，故事不跳到最上面，下一站的卡整个露出来。
 // 没修时：到站请求在路上的那几秒，到站半屏（「旧车票 开始任务」）盖在上面；重读路线超过四秒，老面板出来；整章重铺以后没人把滚动位置接回去，停在第一章最上面。
 const test = require('node:test'), assert = require('node:assert/strict')
-const { start, KINDS, sleep, VH } = require('./kit.js')
+const { start, KINDS, sleep, VH, X } = require('./kit.js')
 const BAD = ['老卡', '老面板', '老任务页', '开始弹窗', '空']
 /** 做到第 at 站答对、能点继续 */
 async function ready(t, o, at) {
   const w = await start(Object.assign({ jump: true, cut: true }, o)); t.after(() => w.close()); await w.opening(); w.clear(); w.jumpy = true
   for (let n = 1; n <= at; n += 1) {
     const kind = o.kinds[(n - 1) % o.kinds.length]; await w.start(n); if (kind === 'story') await w.give(kind, false); await w.give(kind, true); await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000)
-    if (n < at) { w.shell.onNext(); await w.until(() => w.done.has(n), '走完'); await sleep(150); if (w.page._chapterTrailNext) { w.page.onStoryDone(); await w.until(() => !w.page._chapterTrailNext, '下一章'); await sleep(400); w.clear() } }
+    if (n < at) { w.shell.onNext(); await w.until(() => w.done.has(n), '走完'); await sleep(150); if (w.page._chapterTrailNext) { w.page.onStoryDone(); await w.until(() => !w.page._chapterTrailNext, '下一章'); await w.door() } }
   }
   return w
 }
@@ -19,6 +19,7 @@ async function next(w, at, lag) {
   w.lag = lag; const f = w.film(); w.shell.onNext(); const shown = () => w.page.data.chapterParas.some((p) => p.kind === 'game' && String(p.nodeId) === String(9001 + at)) && w.page.data.nodes.some((n) => n.done && n.nodeId === 9000 + at)
   await w.until(shown, '下一站的卡', lag * 3 / 10 + 3000); await sleep(150); f.stop(); return { l: f.l, once: [...once] }
 }
+const ROW = new Function('d', 'plim', 'with (d) { return !!(' + /<view wx:if="\{\{([^"]*)\}\}" class="nxd" style="position:relative/.exec(require('node:fs').readFileSync(require('node:path').join(X, 'pages/play/index.wxml'), 'utf8'))[1] + ') }')
 const clean = (w, r) => { const seen = [...new Set(r.l.flatMap((x) => x.up))]; BAD.forEach((b) => assert.ok(!seen.includes(b), b + ' 出来了：' + w.line(r.l))); assert.deepEqual(r.once, []) }
 
 for (const lag of [100, 3000, 8000]) test(`第二章第三站，回话 ${lag} 毫秒：老卡不出、不跳到最上面，第四站的卡整个露出来`, async (t) => {
@@ -37,4 +38,12 @@ test('重读路线没成：停在做完那一屏，自己再走一次，不出�
 })
 test('等的时候玩家自己滑走了：不拽回来', async (t) => {
   const w = await ready(t, { kinds: ['choice'] }, 1); w.jumpy = false; w.box.rows(); w.lag = 1000; w.shell.onNext(); await sleep(150); const most = w.box.most(); w.box.swipe(20); const at = w.box.top; await w.until(() => w.done.has(1) && w.page.data.nodes[0].done, '走完', 3000); await sleep(400); assert.equal(w.box.top, at, '被拽走了 ' + most)
+})
+test('等服务器的时候，不出「去下一站 刚做完的这一站」那一行（点了会把老卡叫出来）', async (t) => {
+  const w = await ready(t, { kinds: ['choice'] }, 1), row = () => ROW(w.page.data, { end: (l) => !l.length || !['game', 'kit'].includes(l[l.length - 1].kind) }), set = w.page.setData, seen = []; w.lag = 1000
+  w.page.setData = (p, cb) => { set(p, cb); const n = w.page.data.nextNode; if (row()) seen.push(String(n && n.nodeId)) }; w.shell.onNext(); await sleep(200); assert.equal(w.done.size, 0); assert.equal(row(), false); await w.until(() => w.done.has(1), '走完', 3000); await w.until(() => w.page.data.chapterParas.some((p) => p.kind === 'game'), '下一站的卡', 3000); assert.deepEqual(seen, []); assert.equal(w.page.data.quiz.land, '')
+})
+test('读回复读了 25 秒才点继续：还是直接收回做完那一行，不放回没做完的样子', async (t) => {
+  const w = await ready(t, { kinds: ['choice'] }, 1); await sleep(2600); clean(w, await next(w, 1, 1000)); assert.ok(w.page.data.chapterParas.some((p) => p.kind === 'stopdone'))
+  const v = await ready(t, { kinds: ['choice'] }, 1); await sleep(2600); v.lag = 1000; v.shell.onNext(); await sleep(60); assert.ok(v.page.data.chapterParas.some((p) => p.kind === 'stopdone'), '等的时候又成了没做完')
 })

@@ -58,9 +58,10 @@ function side(w) {
   const set = w.page.setData; w.page.setData = (p, cb) => { set(p, cb); sync() }
   const id = setInterval(look, 2); return { get c() { return c }, stop() { clearInterval(id); if (c) c.gone() } }
 }
+const COVER = new Function('d', 'with (d) { return !!(' + /\{\{([^{}]*'is-covered'[^{}]*)\}\}/.exec(require('node:fs').readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'))[1] + ') }')   // 整屏盖住、故事不可见：直接拿 index.wxml 那一句来算
 /** 现在屏上有哪几层。照 index.wxml 的显示条件，只看数据 */
 function layers(w) {
-  const d = w.page.data, k = d.playKit || {}, up = [], hid = !d.chapterFull || (d.dice.on && d.dice.veil) || (d.quiz.veil && k.quiz && k.show)
+  const d = w.page.data, k = d.playKit || {}, up = [], hid = !d.chapterFull || COVER(d) || (d.dice.on && d.dice.veil) || (d.quiz.veil && k.quiz && k.show) || (d.chapterGate.show && !d.chapterGate.held)
   if (d.sheet && d.sheet.show) up.push('老卡')
   if (d.screen === 'gamePlay') up.push('老任务页')
   if (d.kitStart && d.kitStart.show) up.push('开始弹窗')
@@ -94,6 +95,8 @@ async function start(o) {
   w.line = (l) => { const o = []; l.forEach((x) => { const s = x.up.join('+') + '@' + x.top; if (!o.length || o[o.length - 1].s !== s) o.push({ s, at: x.at }) }); return o.map((x) => x.at + ' ' + x.s).join(' → ') }
   const begin = w.opening; w.opening = async () => { await begin(); far = true; page.loadData(); await sleep(40) }   // 局号要像真的：有局号才会在到站以前先重读一次路线
   w.clear = () => page.setData({ 'chapterGate.show': false, 'storyIntro.show': false })
+  /** 章节门：像玩家那样一扇扇点开，等正文真的露出来 */
+  w.door = async () => { for (let i = 0, calm = 0; i < 60 && calm < 6; i += 1) { if (page.data.chapterGate.show) { calm = 0; page.continueChapterGate() } else calm += 1; await sleep(20) } w.clear() }
   const shut = w.close; w.close = () => { w.side.stop(); shut() }
   return w
 }
