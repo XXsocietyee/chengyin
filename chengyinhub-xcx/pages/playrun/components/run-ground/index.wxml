@@ -1,5 +1,5 @@
 <view wx:if="{{show}}" class="rg {{reduced ? 'rg--reduced' : ''}}" style="background-color:{{sky}}">
-  <view class="rg__pad rg-tapsurface" hover-class="none" style="{{area}}" aria-role="button" aria-label="戳一下{{names[pet] || names.peng}}" aria-hidden="{{mode !== 'duel'}}" bindtap="onTap" bindtouchstart="onDown" bindtouchend="onUp" bindtouchcancel="onUp">
+  <view class="rg__pad" style="{{area}}" aria-role="button" aria-label="戳一下{{names[pet] || names.peng}}" aria-hidden="{{mode !== 'duel'}}" bindtap="onTap" bindtouchstart="onDown" bindtouchend="onUp" bindtouchcancel="onUp">
     <canvas type="2d" class="rg__cv" disable-scroll="{{false}}" aria-hidden="true"></canvas>
   </view>
   <slot/>
