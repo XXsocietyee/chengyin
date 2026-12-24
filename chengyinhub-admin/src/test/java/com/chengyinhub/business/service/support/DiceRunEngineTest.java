@@ -61,6 +61,8 @@ class DiceRunEngineTest {
             for (JsonNode one : list) sum += one.get("n").intValue();
             assertEquals(c.get("sum").intValue(), sum);
         }));
+        for (JsonNode c : cases.path("cap")) out.add(DynamicTest.dynamicTest("封顶 " + id(c), () ->
+                assertEquals(c.get("want"), DiceRunOdds.cap(c.get("list").deepCopy(), c.get("max").intValue()))));
         for (JsonNode c : cases.path("judge")) out.add(DynamicTest.dynamicTest("输赢 " + id(c), () ->
                 assertEquals(c.get("want"), DiceRunEngine.judge(c.get("n").intValue(), c.get("need").intValue(),
                         c.get("plus").intValue(), c.get("luck").intValue()))));
@@ -78,6 +80,7 @@ class DiceRunEngineTest {
             Assumptions.assumeFalse(EXTRA_OPS.contains(step.get("op").asText()), "用到引擎外面那一层,归 DiceRunExtras");
         }
         DiceRunRules rules = rules(c.get("config"));
+        Assumptions.assumeTrue(rules.odds == null, "条件要看整份本局状态,由 DiceRunExtrasTest 走完整考题");
         Road[] road = {new Road(c.get("stops").intValue(), 1, false)};
         Deque<Integer> dice = new ArrayDeque<>();
         for (JsonNode n : c.get("dice")) dice.add(n.intValue());
@@ -110,7 +113,7 @@ class DiceRunEngineTest {
     }
 
     @Test
-    void theBallClockStartsWhenAStatReachesZero() {
+    void theBallClockStartsWhenAStatReachesZero() throws Exception {
         DiceRunRules rules = rules(JSON.createObjectNode());
         ObjectNode run = DiceRunEngine.state(null);
         DiceRunEngine.start(rules, run, "peng", () -> 14);

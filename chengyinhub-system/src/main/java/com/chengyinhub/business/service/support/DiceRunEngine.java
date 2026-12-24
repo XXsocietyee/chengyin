@@ -83,6 +83,7 @@ public final class DiceRunEngine {
                 .put("ok", n == 20 || n >= c.startNeed).put("crit", n == 20).put("lucky", false);
         die.putArray("bonus");
         die.put("extra", base - n).put("base", base).put("canReroll", false).put("final", true);
+        if (c.odds != null) DiceRunOdds.fumble(die);
         run.put("pet", PETS.contains(pet) ? pet : DEFAULT_PET);
         run.set("start", die);
         run.putArray("deeds");
@@ -106,12 +107,17 @@ public final class DiceRunEngine {
 
     /** at = mid | end。 */
     public static boolean roll(DiceRunRules c, ObjectNode run, Road road, String at, IntSupplier d20) {
+        return roll(c, run, road, at, d20, null);
+    }
+
+    /** story 是整份本局状态,加值、优劣势的条件看它。 */
+    public static boolean roll(DiceRunRules c, ObjectNode run, Road road, String at, IntSupplier d20, TopicRouteEngine.State story) {
         requireAt(at);
         if (run.hasNonNull(at)) return false;
         if (!zero(run).isEmpty()) throw new Refusal("DR_ZERO", "归零了，先撞回来再掷");
         if (!at.equals(canRoll(c, run, road))) throw order();
-        ObjectNode die = throwDie(c, at, bonus(at, stat(run, "hp"), run.get("deeds"), run.get("start").path("ok").asBoolean(),
-                run.path("side").path("done").asBoolean()), stat(run, "luck"), d20);
+        DiceRunOdds.Plan plan = DiceRunOdds.plan(c, run, at, story);
+        ObjectNode die = plan.mark(throwDie(c, at, plan.bonus(bonus(run, at)), stat(run, "luck"), () -> plan.roll(d20)));
         die.put("rerolled", false).put("rerolls", 0).put("final", false);
         run.set(at, die);
         if (die.get("ok").booleanValue()) settle(c, run, at);
@@ -120,6 +126,11 @@ public final class DiceRunEngine {
 
     /** 花 1 点体力再掷一次,和出新点数在同一笔里。seq 是这一颗再掷过几次:重发、连点只算一次。加成用第一次那份。 */
     public static boolean reroll(DiceRunRules c, ObjectNode run, String at, int seq, IntSupplier d20) {
+        return reroll(c, run, at, seq, d20, null);
+    }
+
+    /** 优劣势照这一刻的 story 重新看,加成还是第一次那份。 */
+    public static boolean reroll(DiceRunRules c, ObjectNode run, String at, int seq, IntSupplier d20, TopicRouteEngine.State story) {
         requireAt(at);
         if (!run.hasNonNull(at)) throw order();
         JsonNode old = run.get(at);
@@ -128,7 +139,8 @@ public final class DiceRunEngine {
         if (seq > times) throw badRequest();
         if (old.path("final").asBoolean()) throw new Refusal("DR_SETTLED", "这一掷已经定了");
         if (stat(run, "sta") < 1) throw new Refusal("DR_NO_STA", "没有体力可以再掷了");
-        ObjectNode die = throwDie(c, at, (ArrayNode) old.get("bonus").deepCopy(), stat(run, "luck"), d20);
+        DiceRunOdds.Plan plan = DiceRunOdds.plan(c, run, at, story);
+        ObjectNode die = plan.mark(throwDie(c, at, (ArrayNode) old.get("bonus").deepCopy(), stat(run, "luck"), () -> plan.roll(d20)));
         die.put("rerolled", true).put("rerolls", times + 1).put("final", false);
         die.putObject("first").put("n", old.get("n").intValue()).put("total", old.get("total").intValue())
                 .put("luck", old.get("luck").intValue());
@@ -189,7 +201,8 @@ public final class DiceRunEngine {
 
     /** 刚归零、刚补完一次:下一场最早从这一刻开始。每次改完这一局、存库以前调。 */
     public static void mark(ObjectNode run, ObjectNode before, long now) {
-        if (!run.path("heals").equals(before.path("heals")) || !zero(before).containsAll(zero(run))) run.put("ballAt", now);
+        // 开局才摆上 heals,那不算补过
+        if (before.has("heals") && !run.path("heals").equals(before.path("heals")) || !zero(before).containsAll(zero(run))) run.put("ballAt", now);
     }
 
     /** 小游戏赢了。hint = 这一站的题还有没看过的提示,由服务器自己查,不能信手机传的。 */
@@ -334,6 +347,10 @@ public final class DiceRunEngine {
                 && v.get("hp").intValue() + v.get("sta").intValue() + v.get("luck").intValue() == total;
     }
 
+    static ArrayNode bonus(ObjectNode run, String at) {
+        return bonus(at, stat(run, "hp"), run.get("deeds"), run.get("start").path("ok").asBoolean(), run.path("side").path("done").asBoolean());
+    }
+
     static ArrayNode bonus(String at, int hp, JsonNode deeds, boolean startOk, boolean sideDone) {
         ArrayNode out = NODES.arrayNode();
         for (int i = 0; i < hp; i++) out.addObject().put("k", "hp").put("n", 1);
@@ -399,7 +416,7 @@ public final class DiceRunEngine {
         }
     }
 
-    private static int roll(IntSupplier d20) {
+    static int roll(IntSupplier d20) {
         int n = d20.getAsInt();
         if (n < 1 || n > 20) throw new IllegalStateException("骰子只能是 1 到 20，得到 " + n);
         return n;

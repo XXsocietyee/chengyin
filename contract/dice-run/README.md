@@ -77,6 +77,7 @@
   "miss": null,                 // 路上没掷过时接的那一句
   "side": null,                 // 支线，路上赢了才有
   "ending": null,               // 结尾掷完才有
+  // "ahead": {…}               主题配了第 10 节那几样、而且现在能掷，才有这个字段：掷 canRoll 那一颗会有什么加成、掷几颗
   "echo": [{"stop":4,"text":"…","after":["…"]}],            // 玩家在剧情选择里选过的话，服务器存着，换手机也在。支线的 stop 是 0。after 是选完以后已经给他看过的那几段；一站选了几步就有几条，按先后；没走到的分支不下发
   "card": null                  // {"serial":"004217","completedAt":"2026-12-23 20:15"}
 }
@@ -92,6 +93,7 @@
   "bonus": [{"k":"hp","n":1},{"k":"deed","n":1,"stop":2},{"k":"clue","n":2},{"k":"side","n":2}],
   "canReroll": false, "rerolled": false, "rerolls": 0, "final": true,
   "first": {"n":8,"total":9,"luck":1},        // 重掷过才有：重掷以前那一次
+                                // 主题配了第 10 节那几样，还可能有 rolls、mode、why、fumble，bonus 里还可能有 thought、mod
   "extra": 3, "base": 6         // 只有开局有：宠物补了几点、一共可以分几点
 }
 ```
@@ -193,6 +195,7 @@
   "heal": {"hp":2,"sta":3,"hits":3},                  // 1～5 / 1～5 / 1～6
   "staStops": null, "luckStops": null, "itemStops": null,                // null = 每一站；数组 = 只有这几站；[] = 哪站都不
   "safeStops": [], "quietStops": [], "noBallStops": [],
+  // 加值、念头、封顶、优势劣势、掷完打标签：bonusCap thoughtBonus mods advantageIf disadvantageIf outcomeTags，见第 10 节，都可以不写
   "petPaper": "card",                                 // 整条线一张纸：card letter poster sketch notice note ticket
   "petStops": {"4": {"thing":"rail","part":"rope","play":"catch","count":7}}    // 每一站的宠物模式，按站号。整个可以没有
 }
@@ -286,6 +289,51 @@
 - 开场示范工具刷过去时，手机自己画一段没有字的墨，每道题都一样。大词和各条的位置照旧：排错以后看 `peek`，排对以后看 `words`。
 - 摆出来的先后只看条目，不看答案；碰巧已经排好，就照样摆。
 
+## 10. 加值、念头、优势劣势、掷出 1、掷输另一条路
+
+六样配置全部可选。**一样都没写，下发和现在一字不差**，这一节的字段一个都不出（连 `fumble` 也不出）。写了任何一样，这一节才生效。接口、参数都不变，全由服务器算。
+
+```jsonc
+// journeyRules.diceRun 里
+{
+  "bonusCap": 6,        // 1～6。全部加值合计最多这么多，连生命那份也算。不写 = 不封
+  "thoughtBonus": 1,    // 1～3。每个想通的念头（本局标签 thought.<key>.done）加几。不写 = 不加
+  "mods": [             // 最多 16 条。label 最多 12 个字，不能重复；value 是 -3～3 的整数，不收 0；at 不写 = 两颗都加；when 必填
+    {"label":"收着那封信","value":1,"at":["mid","end"],"when":{"op":"HAS_TAG","value":"tag.kept_letter"}},
+    {"label":"店主不信你","value":-1,"at":["end"],"when":{"op":"LT","var":"relation.keeper","value":0}}
+  ],
+  "advantageIf":    {"mid":[{"op":"NODE_COMPLETED","nodeId":9002,"label":"登记簿翻过了"}],"end":[]},   // 每一串任一条满足就算，最多 16 条。label 可以不写
+  "disadvantageIf": {"mid":[],"end":[{"op":"HAS_TAG","value":"tag.door_shut","label":"门关上了"}]},
+  "outcomeTags":    {"mid":{"ok":"tag.lost_item_found","no":"tag.lost_item_missed"},"end":{"ok":"","no":""}}   // 每一格都可以不写
+}
+```
+- 条件就是旧检定 `check.mods[].when`、`advantageIf` 的写法，同一套检查、同一个求值器：`HAS_TAG`、`NODE_COMPLETED`、`ITEM_HELD`、`AND/OR/NOT`、比较 `clue. relation. counter.` 变量等等。看的是整份本局状态。`relation.*` 是状态里的变量；人物表那种信任（选项的 `trust`）是另一份，条件读不到。
+
+骰子（`mid` / `end`）多出来的：
+```jsonc
+{
+  "n": 14, "rolls": [14,6], "mode": "advantage", "why": "登记簿翻过了",   // 真的掷了两颗才有 rolls、mode；n 是留下的那颗。why 是满足的那条的 label，没写就没有这个键
+  "bonus": [{"k":"hp","n":1},{"k":"clue","n":2},
+            {"k":"thought","n":1,"key":"umbrella","label":"没人领的伞"},     // label 是念头的名字
+            {"k":"mod","n":-1,"label":"店主不信你"}],                       // n 可以是负数
+  "fumble": true                                                         // 掷出 1 才有
+}
+```
+整份状态多出来的：`"ahead": {"bonus":[…],"mode":"advantage","why":"…"}`，只在 `canRoll` 不是空的时候有，说的就是 `canRoll` 那一颗，和真掷用同一段代码算。没有优劣势就没有 `mode`、`why`。它在最外层，不放进 `mid`、`end`：那两个没掷以前还是 null，旧版照旧认。
+
+规矩：
+- **先后固定**：`hp deed clue side thought mod`；念头照念头清单的先后，加值照作者写的先后。没想通的念头、没满足的加值，一个字都不下发。
+- **封顶**：合计超过 `bonusCap`，先减 `hp`，再减 `deed`，再 `side`、`clue`，最后 `thought`、`mod`。同一种从最后一条减起，减到 0 的那条不出，2 可以减成 1。负数不减。合计永远等于各条相加。
+- **优势劣势**：服务器掷两颗，优势留大的，劣势留小的；两边都满足就抵消，照常一颗。20、幸运面都看留下的那颗。
+- **再掷**：优劣势照那一刻的条件重新看，是就再掷两颗；加值还是第一次那份。
+- **掷出 1**：只加记号，不改输赢。幸运面盖住 1 就还是赢，不给 `fumble`；加起来够了也照旧赢，`fumble` 照给，所以输赢只看 `ok`。开局掷出 1 也给。
+- **掷输另一条路**：这一颗定了（`final`）的那一笔里，照 `ok` 往本局打对应的标签，一颗只打一次，重发不重复。分叉、`when`、路线条件、念头的条件照常读它。标签不下发，手机掷完要重新拉章节。
+- **支线剧情选择**：选项配了 `effects`、`trust`，照主线选项结进本局。同一步的同一项只结一次，信任一步只结一次，绕回来再选不重复。别的题型的选项不结。没配就不变。这一条和上面六样无关，不用写它们。选了会怎样不下发。
+- **发布时**：数超范围、名字重复或太长、条件写错、标签名不对，说清是哪一条；没填完的草稿存得下，发布时指出来。条件用到的站不在路线里、背包里没有那样东西、标签或变量主题里没有，发布时拦下。标签算有：登记过的，站点选项、章节、结局里用到的，自己 `outcomeTags` 打的，支线选项打的。
+- 跟着开局冻进快照（第 7 节）；已经在玩的局没有这些字段，照旧。
+
+`rules.js` 里的条件只照着写了考题和假服务器用得到的几种，别拿它当求值器抄；Java 只用现成的那一个。
+
 ## 7. 老局、快照、急停
 
 - **掷骰配置在建局那一刻冻进这一局的快照，之后只读快照。快照里没有 `journeyRules.diceRun`，这一局就是不掷。绝不回退去读主题现在的配置。** 现有的 `sessionRules()` / `journeyRules(session, topic)` 在快照缺规则时会读实时主题，掷骰不能走这两个方法，只能走 `DiceRunRules.frozen(快照)`。
@@ -317,6 +365,7 @@ String text(String raw, String pet);                  // 换掉 {pet}
 static ObjectNode state(TopicRouteEngine.State s);    // 没有就建空的
 // Road 由服务层每次用 run.order 和 TopicRouteEngine.State 现算，不存进 run：stops = run.order 的长度，now 该去第几站（走完是 0），over 走完没有
 static final class Road { final int stops, now; final boolean over; }
+// 第 10 节在 service.support.DiceRunOdds；c.odds 是 null 就是一样都没配。roll、reroll 多一个带整份 State 的写法，走完再调 DiceRunOdds.tag，下发前调 DiceRunOdds.ahead
 static boolean start(DiceRunRules c, ObjectNode run, String pet, IntSupplier d20);   // 返回有没有改动；出错抛 DiceRunEngine.Refusal(errorCode, 中文)
 static boolean points(…); roll(c, run, road, at, d20); reroll(…); accept(…); heal(…); deed(c, run, road, stop, hint); side(…);
 static boolean wrong(DiceRunRules c, ObjectNode run, int stop, String kind);   // D 在答错时调

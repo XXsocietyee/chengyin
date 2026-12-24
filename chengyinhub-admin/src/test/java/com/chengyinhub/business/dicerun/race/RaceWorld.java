@@ -249,7 +249,10 @@ final class RaceWorld implements AutoCloseable {
         topic.setId(theme.id); topic.setConfigVersion(3L); topic.setPublishedConfigVersion(3L);
         topic.setRouteMode("BRANCH_GRAPH");
         topic.setRouteGraphJson(RaceTheme.graph());
-        topic.setJourneyRulesJson(JSON.createObjectNode().put("schemaVersion", 1).set("diceRun", theme.config).toString());
+        ObjectNode rules = JSON.createObjectNode().put("schemaVersion", 1);
+        rules.set("diceRun", theme.config);
+        if (theme.thoughts() != null) rules.set("thoughts", theme.thoughts());
+        topic.setJourneyRulesJson(rules.toString());
         topics.put(theme.id, topic);
         try {
             ObjectNode snapshot = (ObjectNode) JSON.readTree(target.freezePublication(topic, topic.getRouteGraphJson()));
