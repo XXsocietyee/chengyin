@@ -17,6 +17,25 @@ const FADE = 400;       // 减弱动态：淡掉
 const LATE = 5000;      // 先备着的时候：站点图最多等多久
 const PAGE = 420;       // 什么都没备好：故事那一页缩完要这么久
 const PIC = 15000, BASE = 4000;   // 站点图、底图等多久算没有
+/* 控制台只准固定的字（tests/unit/no-sensitive-console.test.js）：一种情形一句，时间分档 */
+const SKIP = {
+  canvas: () => console.warn('[run-map] 跳过：没画布'),
+  webgl: () => console.warn('[run-map] 跳过：没有 WebGL'),
+  shader: () => console.warn('[run-map] 跳过：着色器'),
+  tex: () => console.warn('[run-map] 跳过：贴图'),
+  other: () => console.warn('[run-map] 跳过：别的报错'),
+};
+const LATE_AT = {
+  pic: () => console.warn('[run-map] 跳过：没备好，在等图'),
+  land: () => console.warn('[run-map] 跳过：没备好，在画底'),
+  board: () => console.warn('[run-map] 跳过：没备好，在画站牌'),
+  pet: () => console.warn('[run-map] 跳过：没备好，在画宠物'),
+  shader: () => console.warn('[run-map] 跳过：没备好，在编着色器'),
+};
+const WENT = {
+  full: [() => console.warn('[run-map] 走了，备了不到 1 秒，带底图'), () => console.warn('[run-map] 走了，备了 1 到 3 秒，带底图'), () => console.warn('[run-map] 走了，备了 3 秒以上，带底图')],
+  bare: [() => console.warn('[run-map] 走了，备了不到 1 秒，不带底图'), () => console.warn('[run-map] 走了，备了 1 到 3 秒，不带底图'), () => console.warn('[run-map] 走了，备了 3 秒以上，不带底图')],
+};
 
 Component({
   options: { virtualHost: true },   // 自己这一层铺满总控那一层，不另包一层；Skyline 里不用 fixed
@@ -41,7 +60,7 @@ Component({
       const d = this.data.data || {};
       if (!this._live || !d.stops || !d.stops.length || (d.warm && !d.stops.some((q) => q.lat != null))) return;   // 没有图可走，不用备
       this._close();
-      const job = this._job = { key: this._sign(), t: 0, clk: 0, out: -1, raf: 0, held: new Set(), pics: [], sheets: [], warm: !!d.warm };
+      const job = this._job = { key: this._sign(), t: 0, clk: 0, out: -1, raf: 0, held: new Set(), pics: [], sheets: [], warm: !!d.warm, born: Date.now(), step: 'shader' };
       if (from) Object.assign(job, { t: from.t, clk: from.clk, out: from.out, over: from.over, again: true });
       this.setData({ on: true, ready: false, gone: false, credit: false, say: '走过 ' + d.stops.map((s) => s.name).join('、') }, () => this._mount(job, d));
     },
@@ -50,27 +69,32 @@ Component({
       try {
         const canvas = await new Promise((ok) => this.createSelectorQuery().select('#scene').fields({ node: true }).exec((r) => ok(r && r[0] && r[0].node)));
         if (!alive()) return;
-        if (!canvas) throw new Error('run-map: 没有画布');
+        if (!canvas) { job.why = 'canvas'; throw new Error('run-map: 没有画布'); }
         const win = wx.getWindowInfo(), sw = win.windowWidth, sh = win.windowHeight, size = (k) => { canvas.width = Math.round(sw * k); canvas.height = Math.round(sh * k); };
         job.canvas = canvas; job.size = size; size(Math.min(win.pixelRatio || 2, SHARP));
         const gl = job.gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false });
-        if (!gl) throw new Error('run-map: 没有 WebGL');
+        if (!gl) { job.why = 'webgl'; throw new Error('run-map: 没有 WebGL'); }
         const make = (width, height) => { const c = wx.createOffscreenCanvas({ type: '2d', width, height }); job.sheets.push(c); return c; };
-        const pen = make(1, 1);   // 画进二维画布的图（站图、宠物）由它建：手机上 WebGL 画布建的图，画过去是空的。直接上贴图的（远景、底图）还是 WebGL 那块建
+        let pen = null; try { pen = make(1, 1); } catch (e) { /* 没有二维画布：站图、宠物当没有 */ }   // 画进二维画布的图（站图、宠物）由它建：手机上 WebGL 画布建的图，画过去是空的。直接上贴图的（远景、底图）还是 WebGL 那块建
         // 下不来的给 null，画的那边自己用别的顶上
-        const image = (src, ms, from = canvas) => (!src ? Promise.resolve(null) : new Promise((ok) => { const im = from.createImage(); job.pics.push(im); im.onload = () => ok(im); im.onerror = () => ok(null); later(ms).then(() => ok(null)); im.src = src; }));
+        const image = (src, ms, from = canvas) => (!src || !from ? Promise.resolve(null) : new Promise((ok) => { try { const im = from.createImage(); job.pics.push(im); im.onload = () => ok(im); im.onerror = () => ok(null); later(ms).then(() => ok(null)); im.src = src; } catch (e) { ok(null); } }));
         const far = d.far ? [image(d.far.src, BASE), image(d.far.tiny, BASE)] : null, art = d.art || {}, sheets = Object.keys(art).reduce((a, k) => Object.assign(a, { [k]: image(art[k].url, PIC, pen) }), {});
-        const base = { gl, sw, sh, look: this.data.look, dim: dimOf(this.data.look, this.data.pal), far, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(0), moving: () => !job.warm, make }, pics = d.stops.map((s) => image(s.pic, PIC, pen));
+        const base = { gl, sw, sh, look: this.data.look, dim: dimOf(this.data.look, this.data.pal), far, stops: d.stops, sheets, cell: (k) => art[k], still: this.data.reduced, alive, wait: later, rest: () => later(0), moving: () => !!job.film && !job.warm && (!job.over || job.out >= 0), step: (s) => { job.step = s; }, make }, pics = d.stops.map((s) => image(s.pic, PIC, pen));
         // 先备一份不带底图的：很快，点得早就走它
-        if (!job.again) { const bare = await open({ ...base, pics, bare: true, late: 1 }); if (!alive()) { bare.off(); return; } job.bare = bare; if (!job.warm) { this._up(job, bare); return; } }
+        if (!job.again) { const bare = await open({ ...base, pics, bare: true, late: 1 }); if (!alive()) { bare.off(); return; } bare.took = Date.now() - job.born; job.bare = bare; if (!job.warm) { this._up(job, bare); return; } }
+        if (d.map) job.step = 'pic';
         const map = d.map ? { meta: d.map.meta, pics: await Promise.all(d.map.pics.map((u) => image(u, BASE))) } : null;
         if (!alive()) return;
         const film = await open({ ...base, map, pics, late: job.warm ? LATE : 0, alive: () => alive() && (job.again || job.warm) });
         if (!alive() || !(job.again || job.warm)) { film.off(); return; }
-        job.credit = !!map && map.pics.every(Boolean);
+        job.credit = !!map && map.pics.every(Boolean); film.took = Date.now() - job.born;
         if (job.warm) { job.full = film; film.frame(0, 0); return; }
         this._up(job, film);
-      } catch (e) { if (alive() && !job.film) { console.warn('[run-map] 画不出来'); job.bad = true; if (!job.warm) { this._close(); this._tell('fail'); } } }
+      } catch (e) {
+        if (!alive() || job.film) return;
+        if (job.bare) { if (!job.warm) this._up(job, job.bare); return; }   // 带底图那份坏了：走不带的
+        SKIP[job.why || (e && e.tex ? 'tex' : job.step === 'shader' ? 'shader' : 'other')](); job.bad = true; if (!job.warm) { this._close(); this._tell('fail'); }
+      }
     },
     // 点了收下：备到哪儿就从哪儿走，不等
     _begin(job) {
@@ -79,12 +103,12 @@ Component({
       if (film) { this._up(job, film); return; }
       const w = wx.getWindowInfo(); this._tell('up', { x: w.windowWidth / 2, y: w.windowHeight / 2 });
       job.over = true;
-      const id = setTimeout(() => { if (this._job === job) { this._close(); this._tell('fail'); } }, PAGE); job.held.add(() => clearTimeout(id));
+      const id = setTimeout(() => { if (this._job === job) { if (!job.bad) LATE_AT[job.step](); this._close(); this._tell('fail'); } }, PAGE); job.held.add(() => clearTimeout(id));
     },
     _up(job, film) {
       const alive = () => this._job === job;
       if (job.film || job.over) return;
-      job.film = film; if (film !== job.full && job.full) job.full.off(); if (film !== job.bare && job.bare) job.bare.off(); job.bare = job.full = null;
+      job.film = film; if (!job.again) WENT[film.bare ? 'bare' : 'full'][film.took < 1000 ? 0 : film.took < 3000 ? 1 : 2](); if (film !== job.full && job.full) job.full.off(); if (film !== job.bare && job.bare) job.bare.off(); job.bare = job.full = null;
       this._draw(job);
       this.setData({ ready: true, credit: !!job.credit }, () => { if (!alive()) return; if (!job.again) this._tell('up', film.end()); if ((this.data.data || {}).out) this._leave(job); this._go(job); });
     },
@@ -100,7 +124,7 @@ Component({
         if (job.out >= (this.data.reduced ? FADE : EXIT)) { this._close(); this._tell('gone'); return; }
         const was = job.film.level; if (job.film.pace(gap) !== was) job.size(LIGHT);   // 轻一档：画布小一点，事情一样不少
         if (!this.data.reduced && (job.t < end || job.out >= 0 || n % 3 === 0)) this._draw(job);   // 停着等的时候只有宠物在动，三帧画一次
-        if (job.t >= end && !job.over) { job.over = true; this._draw(job); this.triggerEvent('done', {}); }
+        if (job.t >= end && !job.over) { job.over = true; this._draw(job); this.triggerEvent('done', {}); if (job.film) job.film.fill().then((did) => { if (did && this._job === job && job.out < 0) this._draw(job); }); }
         if (this._job === job) job.raf = job.canvas.requestAnimationFrame(step);
       };
       job.raf = job.canvas.requestAnimationFrame(step);
