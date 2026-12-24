@@ -2219,6 +2219,8 @@ page { background: var(--cy-color-bg-page); }
 .pw-flat { left: 0; top: 0; width: 100%; height: 100%; z-index: 1; opacity: 0; transition: opacity .4s; }
 .pw-paper__s.is-on, .pw-flat.is-on { opacity: 1; }
 .play--reduced-motion .pw-paper__s, .play--reduced-motion .pw-flat { transition: none; }
+.look--paper.look-grain--light .pw-flat.is-on { opacity: .5; }
+.play--sky.look--paper .look-tex { background: none; } /* Skyline 一条背景只认一张图、不认混合模式:纸纹由上面两层画 */
 .pw-glass { left: 0; top: 0; width: 100%; height: calc(100% + 640rpx); z-index: 1; opacity: .5; background-image: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.07) 38%, rgba(255,255,255,0) 46%, rgba(255,255,255,0) 68%, rgba(255,255,255,.04) 74%, rgba(255,255,255,0) 80%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 100% 640rpx, 320rpx 320rpx; background-repeat: repeat-y, repeat; } /* ds-ok 原型 glass.js:玻璃的磨砂颗粒和两道斜反光,跟正文一起滚 */
 .chfull .look-city.pw-move { height: 116%; }
 .play--reduced-motion .pw-glass { display: none; }
@@ -2545,10 +2547,10 @@ page { background: var(--cy-color-bg-page); }
 /* 纸本:字落下去是湿的,重一点、往纸里洇开一圈,700 毫秒收干 */
 .ik--paper .ik__w { color: var(--lk-wet); text-shadow: 0 0 7rpx rgba(var(--lk-ink-rgb), .8); transition: opacity 700ms var(--cy-ease-story-ink); }
 /* 星尘:一行一行从虚到实 */
-.ik--stardust .ik__c { transition: opacity 450ms ease-out; }
-.ik--stardust .ik__w { color: transparent; text-shadow: 0 0 20rpx rgba(var(--lk-ink-rgb), .95); transition: opacity 900ms var(--cy-ease-story-focus); }
+.ik--stardust .ik__c { transition: opacity 300ms ease-out; }
+.ik--stardust .ik__w { color: transparent; text-shadow: 0 0 16rpx rgb(var(--lk-ink-rgb)); transition: opacity 800ms ease-in; }
 .ik--stardust .ik__d, .ik--survival .ik__d { opacity: 0; }
-.ik--stardust .ik__d { transition: opacity 900ms var(--cy-ease-story-focus); }
+.ik--stardust .ik__d { transition: opacity 700ms ease-in; }
 /* 末世:字散着一颗颗凝出来,整段从雾里清出来 */
 .ik--survival .ik__c { transition: opacity 700ms ease-out; }
 .ik--survival .ik__w { color: transparent; text-shadow: 0 0 10rpx rgba(var(--lk-ink-rgb), .95); transition: opacity 1500ms ease-out; }
@@ -2559,7 +2561,7 @@ page { background: var(--cy-color-bg-page); }
 .is-read-skip .ik__c, .is-read-skip .ik__w, .is-read-skip .ik__d { transition: none; }
 .chfull__para.tfx.is-ink { filter: none; }
 /* 掷骰纸本的字吃进纸里:留一点透,纸的纹理从字里看得见;边上洇着一丝。五色都 ≥ 7:1(tests/playrun/story-paper 量的是真图) */
-.play.look-dice.look--paper .chfull.is-proto .chfull__para:not(.chfull__para--wide), .play.look-dice.look--paper .chfull.is-proto .chprior__p { color: rgba(var(--lk-ink-rgb), .93); text-shadow: 0 0 1px rgba(var(--lk-ink-rgb), .35); }
+.play.look-dice.look--paper .chfull.is-proto .chfull__para:not(.chfull__para--wide), .play.look-dice.look--paper .chfull.is-proto .chprior__p { color: rgba(var(--lk-ink-rgb), .95); text-shadow: 0 0 1px rgba(var(--lk-ink-rgb), .35); }
 .chfull__para.is-readch .ik__d { text-decoration: inherit; }
 .chfull__para.is-readch .tfx__c { text-decoration: inherit; } /* 掷骰的主题：逐字出的段念到时也划线，一个字一格接不到段上的那条 */
 /* 第一章从章节门接过来（utils/play-order.js _orderEnter）：章名和第一段一出来就在最后的位置；后到的只淡入，不推动已经出来的字 */

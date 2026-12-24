@@ -6,11 +6,11 @@ const NET = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/story-pape
 const W = 1080, H = 2520;
 /* 每一色：[真纸的指纹, 静图的指纹, 真纸字栏里的平均色]。换图只换这里 */
 const SHEETS = {
-  default: ['9bd6ab03', '', 'rgb(45,39,32)'],
-  red: ['3f62a542', '', 'rgb(220,206,182)'],
-  yellow: ['033add1c', '', 'rgb(217,195,154)'],
-  blue: ['e8de4138', '', 'rgb(217,184,137)'],
-  white: ['cd8fd5fd', '', 'rgb(215,214,209)'],
+  default: ['9bd6ab03', 'c6813194', 'rgb(45,39,32)'],
+  red: ['fb0a42f8', '0d1a572e', 'rgb(220,206,182)'],
+  yellow: ['d940d49f', 'ae08d6f2', 'rgb(222,200,158)'],
+  blue: ['19095e3e', 'c57084db', 'rgb(223,191,143)'],
+  white: ['cd8fd5fd', '26b63ef3', 'rgb(215,213,209)'],
 };
 const low = (v) => String(v || '').toLowerCase();
 
@@ -27,7 +27,7 @@ const methods = {
   /** 外观换了、开了掷骰以后叫。同一张不重写 */
   _paperSync() {
     const q = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), p = paperOf(this._look, q.windowWidth || 390, q.windowHeight || 844, !!this._sky), was = this.data.paper;
-    if ((p && (p.src || p.flat)) === (was && (was.src || was.flat))) return;
+    if (((p && (p.src || p.flat)) || '') === ((was && (was.src || was.flat)) || '')) return;
     this.setData({ paper: p, paperOn: false });
   },
   /** 图解好了才露出来；这时节点一定在，把「跟着字滚」挂上 */
@@ -44,4 +44,4 @@ const methods = {
   },
 };
 
-module.exports = { SHEETS, NET, W, H, paperOf, methods, data: { paper: null, paperOn: false } };
+module.exports = { SHEETS, NET, W, H, paperOf, methods };   // data 里不先占 paper、paperOn：没开掷骰的 WebView 页面数据一个字段都不多

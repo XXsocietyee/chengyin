@@ -10,10 +10,10 @@ W, H, CAP = 1080, 2520, 180 * 1024
 # base 字栏里的底色；edge 四边往哪个颜色旧；fib 纤维多重；laid 帘纹；crease 折痕；side 边旧多少
 PAL = {
     'default': dict(base=(45, 39, 32), edge=(17, 13, 10), fib=8.5, laid=1.2, crease=15, side=.55, light=0),
-    'red': dict(base=(219, 206, 182), edge=(168, 142, 104), fib=9, laid=3.0, crease=24, side=.42, light=1),
-    'yellow': dict(base=(216, 195, 154), edge=(150, 112, 62), fib=11, laid=1.6, crease=28, side=.5, light=1),
-    'blue': dict(base=(216, 184, 137), edge=(142, 102, 58), fib=14, laid=0.8, crease=27, side=.46, light=1),
-    'white': dict(base=(214, 213, 209), edge=(166, 160, 148), fib=8, laid=2.0, crease=22, side=.38, light=1),
+    'red': dict(ink=(42, 36, 32), base=(219, 206, 182), edge=(168, 142, 104), fib=9, laid=3.0, crease=24, side=.42, light=1),
+    'yellow': dict(ink=(46, 36, 22), base=(219, 198, 157), edge=(150, 112, 62), fib=11, laid=1.6, crease=28, side=.5, light=1),
+    'blue': dict(ink=(42, 30, 18), base=(221, 189, 142), edge=(142, 102, 58), fib=14, laid=0.8, crease=27, side=.46, light=1),
+    'white': dict(ink=(31, 28, 24), base=(214, 213, 209), edge=(166, 160, 148), fib=8, laid=2.0, crease=22, side=.38, light=1),
 }
 
 
@@ -71,6 +71,11 @@ def bake(d, out, key):
     m = v[..., None] / float(base @ [.3, .59, .11])                                      # 明暗按比例走，颜色不跟着偏
     rgb = base * (1 + m)
     rgb = rgb * (1 - old[..., None]) + edge * (1 + m * .8) * old[..., None]
+    if P['light']:  # 字栏里再暗也要读得清：抹到一个字大小还暗过这条线的地方提亮，纹理留着
+        lin = lambda c: np.where(c <= 10.3, c / 3294.6, ((np.clip(c, 0, 255) / 255 + .055) / 1.055) ** 2.4); lum = lambda c: lin(c) @ np.array([.2126, .7152, .0722])
+        soft = np.stack([blur(rgb[..., i], 5) for i in range(3)], -1); ink = np.array(P['ink'], 'f4') * .95 + soft * .05
+        need = (lum(ink) + .05) * 8.2 - .05; up = np.clip((need / np.maximum(lum(soft), .01)) ** (1 / 2.3), 1, 1.35)
+        inside = np.clip((e - 60) / 24, 0, 1); rgb = rgb * (1 + (blur(up, 4) - 1) * inside)[..., None]
     if key == 'default':  # 乌金笺：稀稀几粒金
         r = np.random.default_rng(7)
         for _ in range(110):

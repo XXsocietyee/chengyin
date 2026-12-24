@@ -484,7 +484,7 @@ Page({
   _routeState: normalizeRouteState(null),
 
   data: {
-    ...castPlay.data, ...castMoments.data, ...evidenceKit.data, ...stageEvents.data, ...playFeedback.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...storyPaper.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...diceRun.data, ...playOrder.data, ...playQuiz.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
+    ...castPlay.data, ...castMoments.data, ...evidenceKit.data, ...stageEvents.data, ...playFeedback.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...diceRun.data, ...playOrder.data, ...playQuiz.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
     arrivalGuard: NO_GUARD,
     guardAppealView: null,
     communityPostWrite: false,

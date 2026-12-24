@@ -1,12 +1,12 @@
 // Skyline 抠不出形（渐变遮罩、裁剪都不生效），两头的渐隐和倒下时没掉的那部分字，改成拿后面的底盖住。这里只算位置。
 const { theme } = require('../run-ground/themes.js');
 const FADE = 34;        // 渐隐多高，同 story/page-edges.js
-const STEPS = 8;        // 渐隐分几条
+const N = 8;            // 渐隐分几条
 const BARS = 11;        // 城市收几条
 const clamp = (x) => Math.min(1, Math.max(0, x));
 
-/** 两头各一整条加几条越来越淡的；y 离屏顶多少 */
-function bands({ top, bottom }, H) {
+/** 两头各一整条加几条越来越淡的；y 离屏顶多少。STEPS 渐隐分几条，铺会滚的纸时少分几条，每条都要逐帧挪 */
+function bands({ top, bottom }, H, STEPS = N) {
   const out = [{ y: 0, h: top, o: 1 }], s = FADE / STEPS;
   for (let i = 0; i < STEPS; i += 1) out.push({ y: top + i * s, h: s, o: 1 - (i + 0.5) / STEPS });
   for (let i = 0; i < STEPS; i += 1) out.push({ y: H - bottom - FADE + i * s, h: s, o: (i + 0.5) / STEPS });
@@ -28,4 +28,4 @@ const slat = (p, i) => (p <= 0.02 ? 0 : clamp(p * 1.9 - (1 - i / BARS) * 0.9));
 /** 盖上去的颜色：这套配色地面以下那一片的平均色 */
 const toneOf = (look, pal) => `rgb(${theme(look, pal, 'duel').low.join(',')})`;
 
-module.exports = { FADE, STEPS, BARS, bands, melt, wave, slat, toneOf };
+module.exports = { FADE, STEPS: N, PAPER: 4, BARS, bands, melt, wave, slat, toneOf };
