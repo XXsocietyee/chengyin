@@ -10,6 +10,7 @@ const gkResult = require('../../utils/gk-result.js');
 // 慢放(MOTION-GAMES):gk-result.slowMs;单测替身没有它时原样
 const slow = (n) => (gkResult && typeof gkResult.slowMs === 'function' ? gkResult.slowMs(n) : n);
 const { toList } = require('../../utils/kit-list.js');
+const imgFade = require('../../../../utils/img-fade.js');
 
 const DONE_MS = 600;   // 原型:翻到最后一张后 600ms 才说「看完了」
 const SEEN_TEXT = '看完了';
@@ -38,9 +39,10 @@ Component({
     // '' | 'retry'（重传同一张）| 'review_pending'（查看/重试原资产审核）| 'rejected'（审核未通过，重新选图）| 'reselect'（重新选图）
     uploadFailure: { type: String, value: '' },
   },
-  data: { cur: 0, count: 0, imgIn: true, gres: null, shotOpen: false },
+  data: { cur: 0, count: 0, imgIn: true, imgOn: {}, gres: null, shotOpen: false },   // imgOn:照片到了才淡入,没到先是相框底色
   lifetimes: { detached() { clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); } },  // L02-158
   methods: {
+    onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e); },
     _clearSeen() { if (this._seenTimer) { clearTimeout(this._seenTimer); this._seenTimer = null; } },
     /** 换到第 i 张:先摘掉淡入(回到起点),下一拍装回 —— 过渡把新图带进来 */
     _paint(i) {

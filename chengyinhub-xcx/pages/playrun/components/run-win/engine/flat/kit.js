@@ -24,7 +24,7 @@ function cell(make, k, S, kind, A, F) {
 /* 宠物的轮廓，一个动作一格。没有切图的用两个椭圆 */
 function outline(make, who, i) {
   const s = MASK.PETS[who] && MASK.PETS[who][i], N = MASK.N; if (!s) return bake(make, PET, PET, (x, y) => { const u = x * .75, v = .75 - y * .75 - .1, r = Math.min(hypot(u / .5, (v - .36) / .4), hypot(u / .34, (v - .7) / .3)); return [0, 0, 0, 1 - sm(.86, 1.06, r)]; });
-  const v = new Float32Array(N * N), of = c => (c > 96 ? c - 71 : c > 64 ? c - 65 : c > 47 ? c + 4 : c === 43 ? 62 : 63); for (let p = 0; p < N * N; p++) v[p] = (of(s.charCodeAt(Math.floor(p / 3))) >> (4 - p % 3 * 2) & 3) / 3;
+  const v = new Float32Array(N * N), of = c => (c > 96 ? c - 71 : c > 64 ? c - 65 : c > 47 ? c + 4 : c === 43 ? 62 : 63); let p = 0; for (let j = 0; j < s.length; j++) { const c = of(s.charCodeAt(j)); for (let m = c & 15; m >= 0; m--) v[p++] = (c >> 4) / 3; }
   const at = (x, y) => v[clamp(y, 0, N - 1) * N + clamp(x, 0, N - 1)];
   return bake(make, PET, PET, (x, y) => { const u = (x + 1) / 2 * N - .5, w = (y + 1) / 2 * N - .5, a = Math.floor(u), b = Math.floor(w), p = u - a, q = w - b; return [0, 0, 0, sm(.42, .8, (at(a, b) * (1 - p) + at(a + 1, b) * p) * (1 - q) + (at(a, b + 1) * (1 - p) + at(a + 1, b + 1) * p) * q)]; });
 }

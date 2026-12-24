@@ -125,7 +125,7 @@ function parts(s) {
     put('run-open', { step: step === 'after' ? 'after' : run.start || (s.flight && s.flight.op === 'start') ? 'roll' : 'lead' });
   } else if (scene === 'points') {
     put('run-duel', { kind: FIRST });
-    put('run-points');
+    put('run-points', s.kept && s.kept.points ? { kept: s.kept.points } : {}); // 拨到一半走了，再进来还在那儿
   } else if (scene === 'duel') put('run-duel', { kind: s.kind, from: s.from });
   else if (scene === 'ball') { put('run-ball', bump); put('run-pet'); } else if (scene === 'quiz') {
     put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' || step === 'back' });

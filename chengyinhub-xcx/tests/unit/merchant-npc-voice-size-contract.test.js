@@ -75,6 +75,7 @@ function loadPage(options = {}) {
     if (id.endsWith('motion-preference.js')) return require('../../utils/motion-preference.js')
     // 2026-12-05 弹层高度跟内容走:引导换步前通知弹窗(假页面没有 selectComponent,通知是空操作)
     if (id.endsWith('behaviors/content-fit.js')) return require('../../behaviors/content-fit.js')
+    if (id.endsWith('/far-img.js')) return { fill() {}, now: (u) => u }
     throw new Error('unexpected require ' + id)
   }
   vm.runInNewContext(SOURCE, {

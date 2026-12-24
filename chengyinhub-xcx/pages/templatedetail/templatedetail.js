@@ -1,6 +1,8 @@
 const { applyHeroRecede } = require('./utils/scroll-motion.js');
 const app = getApp();
 const analytics = require('../../utils/analytics.js');
+const farImg = require('../../utils/far-img.js');
+const imgFade = require('../../utils/img-fade.js');
 const templateDetailUtil = require('./utils/templateDetail.js'); const { gameCover } = require('./shelf/game-covers.js');
 const policy = require('../../utils/identity/identity-policy.js');
 const merchantTheme = require('../../utils/merchant-theme.js');
@@ -91,9 +93,9 @@ var SCENE_ICON_RULES = [
 function sceneIcon(name) {
   var text = String(name || '');
   for (var i = 0; i < SCENE_ICON_RULES.length; i++) {
-    if (SCENE_ICON_RULES[i][0].test(text)) return '/pages/templatedetail/art/cat/' + SCENE_ICON_RULES[i][1] + '.png';
+    if (SCENE_ICON_RULES[i][0].test(text)) return 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-cat/' + SCENE_ICON_RULES[i][1] + '.png';
   }
-  return '/pages/templatedetail/art/cat/other.png';
+  return 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/art-cat/other.png';
 }
 
 function buildDetailDisplay(info, categoryText) {
@@ -144,8 +146,13 @@ var TAB_DETAILS = { key: 'details', label: '详情' };
 var TAB_CAPABILITIES = { key: 'capabilities', label: '能力' };
 
 
+const ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/';
+
 Page({
+  onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e); },
   data: {
+    far: {},     // 线上的图标,取好才有
+    imgOn: {},   // 已经显示出来的
     id: 0,
     scope: 'library',
     operationScope: '',
@@ -190,6 +197,7 @@ Page({
 
   onLoad(options) {
     this._disposed = false;
+    farImg.fill(this, { book: ART + 'art-3d/book.png', magnifier: ART + 'art-3d/magnifier.png', flashlight: ART + 'art-3d/flashlight.png', bulb: ART + 'art-3d/bulb.png', star: ART + 'art-3d/star.png', other: ART + 'art-cat/other.png' });
     this._readonly = options.readonly === '1';
     var scope = options.scope === 'my' ? 'my' : 'library';
     var data = {

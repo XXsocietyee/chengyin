@@ -128,8 +128,8 @@
       <view class="ni-stage ni-stage--b{{niBeat}}" aria-hidden="true" bindtouchstart="onIntroTouchStart" bindtouchend="onIntroTouchEnd">
         <view class="ni-glow ni-glow--{{introStep}}"></view>
         <block wx:for="{{introSteps}}" wx:key="key">
-          <image class="ni-o ni-o--k{{index}} {{index === introStep ? 'ni-o--on' : index === introPrev ? 'ni-o--out' : ''}}" src="/pages/merchant/images/npc-intro/{{item.a}}.png" mode="aspectFit" />
-          <image class="ni-o ni-o--sm ni-o--k{{index}} {{index === introStep ? 'ni-o--on' : index === introPrev ? 'ni-o--out' : ''}}" src="/pages/merchant/images/npc-intro/{{item.b}}.png" mode="aspectFit" />
+          <image class="ni-o ni-o--k{{index}} {{index === introStep && far[item.a] ? 'ni-o--on' : index === introPrev ? 'ni-o--out' : ''}}" src="{{far[item.a]}}" mode="aspectFit" />
+          <image class="ni-o ni-o--sm ni-o--k{{index}} {{index === introStep && far[item.b] ? 'ni-o--on' : index === introPrev ? 'ni-o--out' : ''}}" src="{{far[item.b]}}" mode="aspectFit" />
         </block>
       </view>
     </view>
