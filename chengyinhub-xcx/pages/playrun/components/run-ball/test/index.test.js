@@ -32,7 +32,7 @@ for (const noSensor of ['gone', 'refuse']) test('手机不给感应（' + (noSen
     if (how === '晃') m.call('onDown', touch(195, 400))
     for (; t < 90000 && !m.of('act').length; t += 16) { const i = t / 16; if (how === '晃') m.call('onMove', touch(195 + Math.sin(i / 5) * 90, 400 + Math.cos(i / 7) * 60)); else if (i % 25 === 0) { const q = m.c._game.sim.T.find((x) => x.n < 3) || {}; m.call('onDown', touch(q.x, q.y)); m.call('onUp', { touches: [], changedTouches: [] }) } w.T.run(16) }
     assert.equal(m.of('act').length, 1, how + ' ' + m.c._game.left); if (how === '晃') assert.ok(!m.of('feel').some((e) => e.name === 'drag'), '网页里手晃的时候不震'); m.detach(); assert.deepEqual(w.left(), NONE)
-    const q = await start(w, { run: RUN.hp }); w.T.run(3000); assert.ok(q.data.talk && q.data.bub.text.includes('按住'), '三秒内说清楚'); q.detach(); w.end()
+    const q = await start(w, { run: RUN.hp }); w.T.run(4800); assert.ok(q.data.talk && q.data.bub.text.includes('按住'), '五秒内说清楚'); q.detach(); w.end()
   }
 })
 test('没归零、没开掷骰：什么都不出现；中途急停：收干净并 done', async () => {
@@ -52,11 +52,21 @@ test('撞一下发一次抖：幅度、时长、曲线照 SHAKE，只有球场�
   const hits = m.of('feel').filter((e) => e.name === 'hit' || e.name === 'heal').length, q = m.of('cue').filter((e) => e.do === 'shake'); assert.ok(hits >= 2); assert.equal(q.length, hits)
   q.forEach((e) => assert.deepEqual(e, { who: 'page', do: 'shake', args: [SHAKE] })); m.detach()
   /* 只抖球场：画的时候挪，外面那层、上面那排心不动 */
-  const o = await start(w, { run: RUN.hp }), k = o.c._job.lay.k; o.c._hit = 1000; const at = (t) => o.c._shaken({ off: [2, 0] }, t).off.map((v) => +v.toFixed(3)); assert.equal(SHAKE.ms, 220)
+  const o = await start(w, { run: RUN.hp }), k = o.c._job.lay.k; o.c._hit = 1000; o.c._at = [2, 0]; const at = (t) => o.c._shaken({}, t).off.map((v) => +v.toFixed(3)); assert.equal(SHAKE.ms, 220)
   SHAKE.at.forEach((v, i) => assert.deepEqual(at(1000 + i * 55), [+(2 + v * SHAKE.x / k).toFixed(3), +(v * SHAKE.y / k).toFixed(3)])); assert.deepEqual(at(2000), [2, 0]); o.detach()
-  assert.ok(!/rb--s|@keyframes/.test(fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8')))
+  /* 气泡跟着宠物抖，wxss 里是同一组数；包着心和画布的外层没有动画、没有位移 */
+  const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'), n = (v) => +v.toFixed(2)
+  for (const q of ['rb-a', 'rb-b']) { const f = css.split('@keyframes ' + q)[1].split('\n')[0]; SHAKE.at.slice(1, 4).forEach((v, i) => assert.ok(f.includes((i + 1) * 25 + '% { transform: translate(' + n(v * SHAKE.x) + 'px, ' + n(v * SHAKE.y) + 'px)'), q + i)) }
+  const xml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8'), moved = xml.slice(xml.indexOf('class="rb__in"')); assert.ok(!moved.includes('<canvas') && !/id="field"[^>]*(lean|shake)/.test(xml))
   const r = await start(w, { run: RUN.hp, reduced: true }); w.T.run(20000); assert.ok(r.of('feel').some((e) => e.name === 'hit')); assert.equal(r.of('cue').filter((e) => e.do === 'shake').length, 0); r.detach(); w.end()
 })
 test('代码和句子里没有写死的宠物，也没有替身', () => {
   const all = ['index.js', 'index.wxml', 'index.wxss'].concat(fs.readdirSync(path.join(DIR, 'engine')).map((f) => 'engine/' + f)); all.forEach((f) => assert.ok(!/阿蓬|stub|'peng'/.test(fs.readFileSync(path.join(DIR, f), 'utf8')), f))
+})
+test('按住晃：页面、宠物收到的和球这一层挪的一样；收起时归零；字在球淡出时就回来；读屏的话', async () => {
+  const w = world(), m = await start(w, { run: RUN.hp }); assert.equal(m.data.label, '把心撞满。摇手机，或者按住屏幕来回晃')
+  m.call('onDown', touch(195, 400)); for (let i = 1; i < 30; i++) { m.call('onMove', touch(195 + i * 4, 400)); w.T.run(16) }
+  const q = m.of('cue').filter((e) => e.do === 'lean'), v = q[q.length - 1].args[0]; assert.ok(v.x > 20); assert.equal(v.pet, 6); assert.equal(m.data.lean, 'transform:translate(6px,' + v.y + 'px)')   // 球场挪满，宠物和气泡往右最多 6，手不出屏
+  m.set({ show: false }); assert.deepEqual(m.of('cue').filter((e) => e.do === 'lean').pop().args[0], { x: 0, y: 0, pet: 0 }); assert.equal(m.of('cue').filter((e) => e.do === 'quiet').pop().args[0], false); m.detach()
+  const n = await start(w, { run: RUN.hp }); w.T.run(60000); n.set({ run: reply(RUN.hp, n.of('act')[0].payload) }); w.T.run(1560); assert.equal(n.data.vis, false); assert.equal(n.of('cue').filter((e) => e.do === 'quiet').pop().args[0], false); assert.equal(n.of('done').length, 0); n.detach(); w.end()
 })

@@ -108,7 +108,7 @@ function createFlow(o) {
   /* ---------- 拎起、甩出去 ---------- */
   function grab() {
     if (st !== 'wait' || held) return false;
-    held = true; emit('nudge', 'hold'); emit('die', 'grab'); emit('ui', 'hand', false); say(''); pet('watch'); pet('step', -1.6, 0, 4); pet('sq', -0.06); feel('grab'); return true;
+    held = true; emit('nudge', 'hold'); emit('die', 'grab'); emit('ui', 'hand', false, true); say(''); pet('watch'); pet('step', -1.6, 0, 4); pet('sq', -0.06); feel('grab'); return true;
   }
   /* 没松手就被打断（来电、切后台、系统手势）：放回手里，什么都不发 */
   function release() {

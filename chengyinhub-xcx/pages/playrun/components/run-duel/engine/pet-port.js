@@ -2,7 +2,8 @@
    comp 是 <run-ground> 的实例；还没拿到、或者少哪个方法，都当没有，不报错。
    地平线和最近处照 run-pet/space.js 的 duel：.10 和 .96。 */
 'use strict';
-function petPort(view, comp, say) {
+/* top：这一只到头顶是几个身高（run-pet/pets.js） */
+function petPort(view, comp, say, top) {
   const hor = view.Y(0.1), foot = view.Y(0.96), call = (m, ...a) => (comp && typeof comp[m] === 'function' ? comp[m](...a) : undefined);
   const here = { d: 0, x: 0 }, toGround = (d, x) => { const s = view.proj(x, 0, -d); return { x: s.x / (view.W / 2) - 1, near: Math.max(0.04, (s.y - hor) / (foot - hor)) }; };
   const o = {
@@ -20,11 +21,11 @@ function petPort(view, comp, say) {
   /* 跳：高矮按世界坐标算，和骰子同一把尺。组件自带的 hop 是按宠物模式那个小个子定的，掷骰这儿会跳到两倍多高，所以自己算好离地多少再交给 raise */
   let y = 0, v = 0, air = false; const lift = h => call('raise', h);
   o.hop = n => { v = 8 + Math.min(n === undefined ? 1 : n, 4) * 1.7; air = true; call('squash', 2.2); };
-  o.drop = h => { y = h; v = 0; air = false; const b = o.box(); lift(h * view.f / here.d / Math.max(1, b.h || b.bottom - b.top)); };   // 先挂在半空，step 之前叫 fall 才掉
+  o.drop = h => { y = h; v = 0; air = false; const b = o.box(); lift(h * view.f / here.d / Math.max(1, (b.bottom - b.top) / (top || 0.98))); };   // 先挂在半空，step 之前叫 fall 才掉
   o.fall = () => { air = y > 0; };
   o.step = dt => {
     if (!air) return; v -= 34 * dt; y += v * dt; const b = o.box();
-    if (y > 0) { lift(y * view.f / here.d / Math.max(1, b.h || b.bottom - b.top)); return; }
+    if (y > 0) { lift(y * view.f / here.d / Math.max(1, (b.bottom - b.top) / (top || 0.98))); return; }
     y = 0; air = false; lift(1e-6); lift(0); call('squash', v * 0.22);
   };
   return o;

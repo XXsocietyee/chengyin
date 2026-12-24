@@ -16,7 +16,7 @@ const { lines, SAY } = require('../run-duel/engine/bubble.js')
 // 加速度计全小程序共用一份计数，放手才不会把故事里的硬币、骰子一起关掉
 const { holdAccelerometer } = require('../../../../utils/play-shake.js')
 
-const LABEL = { hp: '把心撞满', sta: '把体力撞满', all: '把心和体力撞满' }
+const LABEL = { hp: '把心撞满', sta: '把体力撞满', all: '把心和体力撞满' }, HOW = '。摇手机，或者按住屏幕来回晃'
 
 // data：{from:{x, y} 球从屏幕上哪儿掉下来, marks:{bad, ok} 这一路答错几次、一次答对的比例，画在球上}
 Component({
@@ -25,7 +25,7 @@ Component({
     petName: { type: String, value: '' },
     geo: { type: Object, value: null },        // {pet: run-pet 的 box()}，css 像素；不给就按原型的位置
   },
-  data: { on: false, vis: false, high: 0, aria: '', box: { top: 0, height: 0 }, bub: null, talk: false },
+  data: { on: false, vis: false, high: 0, shake: '', lean: '', label: '', aria: '', box: { top: 0, height: 0 }, bub: null, talk: false },
   observers: {
     show(v) { if (v) this._open(); else this._close() },
     geo(g) { if (this._game && g && g.pet) this._game.pet(g.pet) },
@@ -50,9 +50,8 @@ Component({
       const job = F.job(this.data.run); if (!job) return
       const my = (this._job = { job })
       this._clock = canvasClock(null)
-      this._hit = null; this.setData({ on: true, vis: false, high: tone(this.data.look, this.data.pal).high, aria: this._label(job, job.parts.reduce((a, p) => a + p.n * job.hits, 0)) }, () => { if (this._job === my) this._mount(my, 0) })
+      this._hit = null; this._at = null; this.setData({ on: true, vis: false, high: tone(this.data.look, this.data.pal).high, shake: '', lean: '', label: LABEL[job.what] + HOW, aria: '' }, () => { if (this._job === my) this._mount(my, 0) })
     },
-    _label(job, left) { return LABEL[job.what] + '，还差' + left + '下' },
 
     /** 先量场地，定好画布多高，再拿画布 */
     _mount(my, n) {
@@ -84,11 +83,18 @@ Component({
         this._paint = createPainter({ ctx, lay, skin: tone(d.look, d.pal), marks: d.data && d.data.marks, makeCanvas })
       }
       this._clock.free(); this._clock = canvasClock(ctx ? cv : null)
-      this._emit('cue', { who: 'page', do: 'quiet', args: [true] })   // 字先退下去
+      this._quiet(true)   // 字先退下去
       this.setData({ vis: true })
       g.receipt(d.run)
       if (!ctx) g.giveUp()   // 画布起不来，不让人卡在这儿
       this._resume()
+    },
+
+    _quiet(on) { if (!!this._dim === on) return; this._dim = on; this._emit('cue', { who: 'page', do: 'quiet', args: [on] }) },
+    /** 场景跟着手挪：球场自己挪，底图、宠物由总控挪同样多（css 像素）。宠物往右最多 6，手不被屏边切掉；上面那排心、返回、胶囊不动 */
+    _lean(v) {
+      const k = this._job.lay.k, x = +(v.x * k).toFixed(1), y = +(v.y * k).toFixed(1); this._off = !!(x || y); this._at = this._off ? [v.x, v.y] : null
+      this.setData({ lean: this._off ? 'transform:translate(' + Math.min(6, x) + 'px,' + y + 'px)' : '' }); this._emit('cue', { who: 'page', do: 'lean', args: [{ x, y, pet: Math.min(6, x) }] })
     },
 
     _emit(kind, v) {
@@ -97,13 +103,15 @@ Component({
       else if (kind === 'cue') this.triggerEvent('cue', v)
       else if (kind === 'say') {
         if (!v) { if (this.data.talk) this.setData({ talk: false }) } else this.setData({ bub: { text: lines(v.text, SAY).join('\n'), right: v.at.right, bottom: v.at.bottom, max: v.at.max } }, () => { if (this._game) this.setData({ talk: true }) })
-      } else if (kind === 'hit') {   // 球这一层自己抖；后面的字、页面、宠物不在这个组件里，把抖多大、多久交出去，让它们同一下一起抖
+      } else if (kind === 'hit') {   // 球场自己抖；底图、宠物不在这个组件里，把抖多大、多久交出去，让它们同一下一起抖
         if (this.data.reduced) return
-        this._hit = this._clock.now()   // 只抖球场，画的时候挪；上面那排心、气泡不动
+        this._hit = this._clock.now()   // 只抖球场和宠物的气泡：球场画的时候挪，上面那排心不动
+        this.setData({ shake: this.data.shake === 'a' ? 'b' : 'a' })
         this._emit('cue', { who: 'page', do: 'shake', args: [{ ...SHAKE }] })
       }
-      else if (kind === 'count') this.setData({ aria: this._label(this._job.job, v) })
-      else if (kind === 'bye') this.setData({ vis: false })
+      else if (kind === 'lean') this._lean(v)
+      else if (kind === 'count') this.setData({ aria: '还差' + v + '下' })
+      else if (kind === 'bye') { this.setData({ vis: false }); this._quiet(false) }   // 球淡出的同时字就回来
       else if (kind === 'done') this._finish()
     },
 
@@ -116,10 +124,10 @@ Component({
       if (this._paint) this._paint(this._shaken(g.view(), t))
       this._id = this._clock.raf(this._tick)
     },
-    /* 撞上那一下：照 SHAKE 一格一格匀速挪 */
+    /* 跟着手挪多少，再加撞上那一下：照 SHAKE 一格一格匀速挪 */
     _shaken(v, t) {
-      const u = this._hit == null ? 1 : (t - this._hit) / SHAKE.ms; if (u >= 1) return v
-      const i = Math.floor(u * 4), a = SHAKE.at[i], d = a + (SHAKE.at[i + 1] - a) * (u * 4 - i), k = this._job.lay.k, o = v.off || [0, 0]
+      const o = this._at || [0, 0], u = this._hit == null ? 1 : (t - this._hit) / SHAKE.ms; if (u >= 1) return Object.assign({}, v, { off: o })
+      const i = Math.floor(u * 4), a = SHAKE.at[i], d = a + (SHAKE.at[i + 1] - a) * (u * 4 - i), k = this._job.lay.k
       return Object.assign({}, v, { off: [o[0] + d * SHAKE.x / k, o[1] + d * SHAKE.y / k] })
     },
     _resume() {
@@ -137,17 +145,15 @@ Component({
     /* 感应。先 start 再挂监听：安卓上先挂会按默认频率自己开起来，随后的 start 回 fail，整段读不到（真机 1219 z24） */
     _listen() {
       if (this._ears) return
-      const ears = (this._ears = {}), g = this._game, feed = createShake(), dead = { acc: false, mot: false }
-      const lost = (k) => { dead[k] = true; if (dead.acc && dead.mot) g.blind() }   // 两样都没有：玩家拒绝了，或者机型没有
+      const ears = (this._ears = {}), g = this._game, feed = createShake()
       ears.release = holdAccelerometer(wx, (a) => {
         if (this._ears !== ears) return
         const v = feed(a, Date.now()); if (!v) return
         g.shake(v); if (!ears.tilted) g.tilt(v.tilt)   // 没有陀螺仪，就用重力的方向当倾斜
-      }, () => lost('acc'))
-      if (!ears.release) lost('acc')
-      if (this.data.reduced || !['startDeviceMotionListening', 'stopDeviceMotionListening', 'onDeviceMotionChange', 'offDeviceMotionChange'].every((k) => typeof wx[k] === 'function')) { lost('mot'); return }
+      }, () => {})   // 玩家拒绝、机型没有：还能按住晃、点
+      if (!['startDeviceMotionListening', 'stopDeviceMotionListening', 'onDeviceMotionChange', 'offDeviceMotionChange'].every((k) => typeof wx[k] === 'function')) return
       ears.tilt = (r) => { if (this._ears !== ears) return; const v = tiltOf(r); if (v) { ears.tilted = true; g.tilt(v) } }
-      try { wx.startDeviceMotionListening({ interval: 'game', fail: () => lost('mot') }); wx.onDeviceMotionChange(ears.tilt) } catch (e) { /* 没有就用手 */ }
+      try { wx.startDeviceMotionListening({ interval: 'game', fail: () => {} }); wx.onDeviceMotionChange(ears.tilt) } catch (e) { /* 没有就用手 */ }
     },
     _deaf() {
       const ears = this._ears; if (!ears) return
@@ -163,13 +169,13 @@ Component({
     /** 演完：先收掉画面再说 done */
     _finish() { const j = this._job && this._job.job, s = this._game && this._game.stat; this._close(); this.fireDone({ what: j ? j.what : '', stat: s || null }) },
     _close() {
-      const was = !!this._game
       this._pause()
+      if (this._off) this._lean({ x: 0, y: 0 })
       if (this._game) this._game.free()
       if (this._clock) this._clock.free()
       freeCanvas(this._cv)
       this._game = this._paint = this._job = this._clock = this._cv = null
-      if (was) this._emit('cue', { who: 'page', do: 'quiet', args: [false] })
+      this._quiet(false)
       if (this.data.on && this._ready) this.setData({ on: false, vis: false, bub: null, talk: false })
     },
 

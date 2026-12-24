@@ -14,10 +14,17 @@ function mount(o) {
   def.lifetimes.attached.call(c); c.v = createServer(CASES[o.name]); c.set(Object.assign({ look: 'paper', run: c.v.state(), data: { kind: CASES[o.name].kind } }, o.more)); c.set({ show: true }); return c;
 }
 const left = c => [...c.cvs.values()].map(v => Object.values(v.live).reduce((a, b) => a + b, 0));
-test('建一块、丢了换一块、收掉全还；一直只有一块掷骰画布；不铺底色', async () => {
-  const c = mount({ name: 'mid-win' }); await wait(60); assert.ok(c._s); assert.equal(c.data.cvs.length, 1); assert.equal(c.cvs.size, 1); assert.equal(c.data.flat, false); assert.ok(!/--bg/.test(c.data.ink)); const one = [...c.cvs.values()][0]; one.lost = true; await wait(120); assert.equal(c.cvs.size, 2); assert.equal(c.data.cvs.length, 1); await wait(300); assert.equal(c.data.flat, false, '换回立体的'); assert.equal(left(c)[0], 0, '旧的那块不许剩东西');
-  c.cvs.get(c.data.cvs[0].id).lost = true; await wait(400); c.cvs.get(c.data.cvs[0].id).lost = true; await wait(300); assert.equal(c.cvs.size, 3, '最多换两次'); assert.equal(c.data.flat, true); assert.ok(c._s.busy, '平面的也在走');
-  def.lifetimes.detached.call(c); await wait(40); assert.deepEqual(left(c), [0, 0, 0]); assert.equal(c._timers.length, 0); assert.equal(c._s, null);
+test('建一块、丢了换一块、收掉全还；一直只有一块掷骰画布；不铺底色', async t => {
+  /* 机器忙的时候没准点：等到了再看，最多 5 秒。没过也要收干净，不然进程不退 */
+  const c = mount({ name: 'mid-win' }), till = async (f, what) => { for (let i = 0; i < 250; i++) { if (f()) return; await wait(20); } assert.fail('没等到：' + what); }, now = () => c.cvs.get(c.data.cvs[0].id); t.after(() => def.lifetimes.detached.call(c));
+  await till(() => c._s && c.data.cvs.length === 1, '建好'); assert.equal(c.cvs.size, 1); assert.equal(c.data.flat, false); assert.ok(!/--bg/.test(c.data.ink)); const one = now(); one.lost = true; await till(() => c.cvs.size === 2 && c._s && c.data.flat === false && left(c)[0] === 0, '换回立体的，旧的那块不剩东西'); assert.equal(c.data.cvs.length, 1);
+  await wait(60); now().lost = true; await till(() => c.cvs.size === 3 && c._s && c.data.flat === false, '第二次换'); await wait(60); now().lost = true; await till(() => c.data.flat === true, '换平面的'); assert.equal(c.cvs.size, 3, '最多换两次'); assert.ok(c._s.busy, '平面的也在走');
+  def.lifetimes.detached.call(c); await till(() => left(c).every(n => n === 0), '全还'); assert.equal(left(c).length, 3); assert.equal(c._timers.length, 0); assert.equal(c._s, null);
+});
+test('按在骰子上那块读屏按钮上往上甩：按着的时候它不能拆，松手掷出去才拆', async t => {
+  const c = mount({ name: 'mid-win' }), till = async (f, what) => { for (let i = 0; i < 250; i++) { if (f()) return; await wait(20); } assert.fail('没等到：' + what); }, e = (x, y) => ({ touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] }); t.after(() => def.lifetimes.detached.call(c));
+  await till(() => c._s && c.data.hand, '轮到玩家'); assert.equal(c.data.sr, true); const p = c._s.die.at(), y = p.y - p.r * .8; c.onDown(e(p.x, y)); await till(() => c._s.flow.held, '拎起来'); await wait(60); assert.equal(c.data.hand, false); assert.equal(c.data.sr, true, '按着的那块被拆了');
+  for (let i = 1; i <= 5; i++) { c.onMove(e(p.x, y - i * 24)); await wait(16); } c.onUp(e(p.x, y - 120)); await till(() => c.ev.some(q => q[0] === 'act' && q[1].type === 'roll'), '掷出去'); await till(() => c.data.sr === false, '掷出去以后拆掉');
 });
 test('刚进来就拆掉、快速开关：什么都不剩', async () => {
   for (const ms of [0, 1, 4, 30]) { const c = mount({ name: 'mid-win' }); await wait(ms); c.set({ show: false }); await wait(ms); def.lifetimes.detached.call(c); await wait(30); assert.ok(left(c).every(n => n === 0), left(c).join()); assert.equal(c._s, null); }
