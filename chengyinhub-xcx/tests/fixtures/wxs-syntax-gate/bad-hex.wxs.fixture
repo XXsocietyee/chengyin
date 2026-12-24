@@ -1,0 +1,4 @@
+function big(s) {
+  return s.charCodeAt(0) > 0x2000 ? 1 : 0;
+}
+module.exports = { big: big };

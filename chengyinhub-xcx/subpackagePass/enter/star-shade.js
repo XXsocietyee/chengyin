@@ -43,7 +43,7 @@ return vec4(c*(d*d*2.2+d*.9)*lum*g*4.2*uG.y,clamp(env*(.32+d*.75),0.,.96)*uG.y);
 `
 const HOLE = `/* 整页：倒着问，这一点的东西原来在页上哪儿。e 是离洞多远（1 是屏幕边），边上永远对着边上，里面的先被抽走，空出来的地方由外面的画面拉长补上 */
 float edge(vec2 d){vec2 h=vec2(uS.x*.5,d.y>0.?uS.w:uS.y-uS.w);vec2 q=pow(abs(d)/h,vec2(6.));return pow(q.x+q.y,-.16667);}
-vec4 sheet(vec2 s,float rs){float R=length(s)+1e-3,r=R/rs,a=atan(s.y,s.x),e=R/edge(s/R),z=max(0.,1.-e*e);
+vec4 sheet(vec2 s,float rs){float R=length(s)+1e-3,r=R/rs,a=atan(s.y,s.x),e=R/edge(s/R),z=max(0.,1.-e*e);if(r<3.||e+.5<uX.x-.3)return vec4(0.);/* 这两处最后乘的都是 0，不用取色 */
 float a0=a+uX.y*z*.42/(e+.22);vec2 dr=vec2(cos(a0),sin(a0));float A=clamp(uE.x*(1.+uE.z*.3*(sin(a0*3.+1.)+.6*sin(a0*7.+2.4)+.4*sin(a0*13.))*z),0.,.985);
 float q0=pow(A+(1.-A)*pow(e,2.2),.4545),r0=q0*edge(dr);if(uX.y<=0.)r0=R;float st=r0/R;
 float L=uE.z*clamp(log2(st)*1.3+1.,0.,5.)+uE.z;vec4 c=vec4(0.);float sp=uE.z*uE.z*(26.+.16*r0)*st*(.25+.75*z)+uE.z*4.,jt=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5;
@@ -59,15 +59,15 @@ float R=uH.x,xy=max(length(d.xy),1e-6),bk=atan(xy,d.z),psi=3.1415927-bk;vec2 et=
 float ct=-d.z/xy,sn=xy,b=R*sn/sqrt(max(1.-1./R,1e-9));
 vec3 c=vec3(0.);float al=0.;vec3 N=vec3(0.,uI.x,uI.y),E2=vec3(0.,uI.y,-uI.x);float q=et.y*uI.x,f1=atan(uI.y,-q);
 /* 迎着我们转过来的一侧更亮：准确的红移，只看这条光绕盘轴的角动量 */float bz=b*(et.x*uI.x);
-for(int i=0;i<2;i++){float f=f1+float(i)*3.1415927,u=ray(x,f,ct),fw=clamp(fwidth(u)/max(abs(u),.004),0.,.5);if(u<.004||u>.55)continue;
+/* 整页先算：它全盖住的地方，底下的盘、天、星云都看不见，不算 */float ed=max(fwidth(k),1e-4),out_=smoothstep(-ed,ed,k),wb=fwidth(bk)*.8;/* out_：洞的影子里什么都没有 *//* 相邻点的差要在分岔前面问，分岔里问的没有定义 */vec2 ru=vec2(ray(x,f1,ct),ray(x,f1+3.1415927,ct)),rw=fwidth(ru);vec4 pg=uE.w>0.?sheet(s,uX2)*uE.w:vec4(0.);if(pg.a<.999){
+for(int i=0;i<2;i++){float f=f1+float(i)*3.1415927,u=i==0?ru.x:ru.y,fw=clamp((i==0?rw.x:rw.y)/max(abs(u),.004),0.,.5);if(u<.004||u>.55)continue;
 float r=1./max(u,1e-5);vec3 p=r*(cos(f)*vec3(0.,0.,1.)+sin(f)*vec3(et,0.));vec2 h=vec2(p.x,dot(p,E2));
 float Om=.70711*pow(u,1.5),g=sqrt(max(1.-1.5*u,.02))/max(1.-Om*bz,.12);g=clamp(g,.2,2.4);float gg=g*g*mix(1.,g,.6);
 vec4 a=u>.05?disc(h,r,gg,fw):vec4(0.);/* 细过一个像素的就淡掉，不然一圈都是虚线 */if(i==1)a*=1.-smoothstep(.16,.45,fw);
 c+=(1.-al)*a.rgb;al+=(1.-al)*a.a;}
-/* 天：洞的影子里什么都没有 */float ed=max(fwidth(k),1e-4),out_=smoothstep(-ed,ed,k);
-/* 紧贴洞边那一圈：绕了好几圈才出来的光，很细 */float w=max(fwidth(bk)*.8,.006*min(uH.y,uH.z)),dl=uH.z-bk;float rg=(exp(-pow((dl-w)/w,2.))*.55+exp(-abs(dl)/(w*5.))*.07*out_)*uC.z;/* 环上最亮的一段跟着转，看得见它在绕 */{float hs=.5+.5*cos(atan(s.y,s.x)+uG.x);hs*=hs*hs;rg*=.32+3.*hs;}c+=(1.-al)*vec3(.88,.93,1.)*rg;
-if(uC.w>0.){float fi=bk+tab(x,32.).y;vec3 e=vec3(et*sin(fi),cos(fi));vec3 wd=vec3(e.x,dot(e,E2),dot(e,N));float az=atan(wd.y,wd.x)+uG.z;vec2 t=vec2(az*.159155,wd.z*.5+.5);float m=lodN(vec2(t.x*2.,t.y*.8),5.).g,z=exp(-pow((wd.z-.25*sin(az))*2.6,2.));c+=(1.-al)*out_*(vec3(.17,.19,.23)*m+uK*.06)*z*uC.w;}
-if(uE.w>0.){vec4 pg=sheet(s,uX2)*uE.w;c=c*(1.-pg.a)+pg.rgb;al=max(al,pg.a);}
+/* 紧贴洞边那一圈：绕了好几圈才出来的光，很细 */float w=max(wb,.006*min(uH.y,uH.z)),dl=uH.z-bk;float rg=(exp(-pow((dl-w)/w,2.))*.55+exp(-abs(dl)/(w*5.))*.07*out_)*uC.z;/* 环上最亮的一段跟着转，看得见它在绕 */{float hs=.5+.5*cos(atan(s.y,s.x)+uG.x);hs*=hs*hs;rg*=.32+3.*hs;}c+=(1.-al)*vec3(.88,.93,1.)*rg;
+if(uC.w>0.){float fi=bk+tab(x,32.).y;vec3 e=vec3(et*sin(fi),cos(fi));vec3 wd=vec3(e.x,dot(e,E2),dot(e,N));float az=atan(wd.y,wd.x)+uG.z;vec2 t=vec2(az*.159155,wd.z*.5+.5);float m=lodN(vec2(t.x*2.,t.y*.8),5.).g,z=exp(-pow((wd.z-.25*sin(az))*2.6,2.));c+=(1.-al)*out_*(vec3(.17,.19,.23)*m+uK*.06)*z*uC.w;}}
+if(uE.w>0.){c=c*(1.-pg.a)+pg.rgb;al=max(al,pg.a);}
 /* 收高光 */float m=max(c.r,max(c.g,c.b))+1e-4,y=m<.62?m:.62+.33*(1.-exp(-(m-.62)/.5));c*=uE.w>0.&&uE.z<=0.?1.:y/m;
 gl_FragColor=vec4(c,max(al,1.-out_));}`
 /** soft：光线表能直接平滑；lod：手机给「指定取哪一级」 */

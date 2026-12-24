@@ -240,7 +240,7 @@ class GlassDeck {
     this.drag = null; this.flip = { on: false, rot: 0, anim: null, side: 0 }; this.sideAlpha = 1;
     this.enter = null; this.nudge = null; this.nudgeAt = 0; this.nudgeWait = false;
     this.last = 0; this.raf = false; this.dead = false; this.bgSent = '';
-    this.pending = 0;
+    this.pending = 0; this.drawn = false;   // drawn:现在这几张票、这几张图已经画到屏上了
 
     this.pCard = program(gl, VS_CARD, FS_CARD, ['uImg', 'uSmall', 'uText', 'uCrop', 'uSize', 'uTexel', 'uRad', 'uPx', 'uAlpha', 'uGray', 'uHasImg', 'uTint']);
     this.pBg = program(gl, VS_QUAD, FS_BG, ['uA', 'uB', 'uMix', 'uRes', 'uTexel', 'uSx', 'uHasA', 'uHasB', 'uTintA', 'uTintB']);
@@ -269,6 +269,7 @@ class GlassDeck {
 
   /* ——— 数据 ——— */
   setCards(list, index) {
+    this.drawn = false; const was = this.n || 0;
     const keep = {};
     this.cards = (list || []).map(c => ({ key: c.wKey, title: c.wTitle || '', sub: c.wSub || '', tag: c.wTag || '', img: c.wImg || '', locked: !!c.wLocked }));
     this.cards.forEach(c => {
@@ -287,7 +288,9 @@ class GlassDeck {
     const i = clamp(index | 0, 0, Math.max(0, this.n - 1));
     const t = Math.round(this.target);
     const cur = this.n ? (this.wrapOn ? mod(t, this.n) : clamp(t, 0, this.n - 1)) : -1;
-    if (cur !== i || t !== Math.round(this.scroll) && !this.wrapOn && (t < 0 || t > this.n - 1)) this.jump(i);
+    // 不循环时停的位置、画的位置都得在 0 到 n-1 里:票变少了,原来那一格就到屏外去了。手指正拖过头(橡皮筋)、票没少的不算
+    const out = !this.wrapOn && [t, Math.round(this.scroll)].some(k => k < 0 || k > this.n - 1);
+    if (cur !== i || out && (!this.drag || this.n < was)) this.jump(i);
     this.kick();
   }
   jump(i) {
@@ -303,7 +306,7 @@ class GlassDeck {
     const r = this.imgs[src] = Object.assign({}, NO_IMG);
     this.pending++;
     this.o.loadImage(src, img => {
-      this.pending--;
+      this.pending--; this.drawn = false;
       if (!r.dead && !this.dead && img && img.width > 0) this.attachImage(r, img);
       this.kick();
     });
@@ -625,7 +628,7 @@ class GlassDeck {
     gl.uniform1f(P.u.uClear, this.flip.on ? 1 : 1 - Math.min(1, Math.abs(this.scroll - Math.round(this.scroll)) / LENS.clearSettle));
     gl.uniform1f(P.u.uClearRadius, Math.max(0, c.r * scale / H - inset));
     gl.uniform1f(P.u.uClearFeather, LENS.clearFeather / H);
-    this.quadDraw(this.aQuadLens);
+    this.quadDraw(this.aQuadLens); this.drawn = true;
   }
   drawBg() {
     const gl = this.gl, P = this.pBg;

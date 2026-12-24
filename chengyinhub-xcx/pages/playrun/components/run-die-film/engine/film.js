@@ -175,7 +175,7 @@ function makeFilm(S, o) {
       B.tone = k === 'crit' || k === true && crit ? 'crit' : k === true ? 'ok' : k === false ? 'no' : null; B.fade(k === false ? 340 : 220); show(B.n);
       B.light(k == null ? .5 : k ? 1 : .6, B.tone === 'crit' ? T.crit : k === true ? T.ok : k === false ? T.no : T.glow); if (k != null) { B.kick(k ? 1 : .35); B.heat(k ? .34 : .12); }
     },
-    heat(k) { ext = k == null ? null : clamp(k, 0, 1); },
+    heat(k) { ext = k == null ? null : clamp(k, 0, 1); }, breathe(k) { B.dark(k == null ? 0 : .3 * (1 - k)); },
     reset() { if (path) return; plain(); crit = false; ext = null; called = null; mode = 'rest'; B.wait = false; show(B.n); },
     free() { if (off) return; off = true; path = null; turn = back = hint = null; waits = []; fns.clear(); res = null; if (loop) loop.free(); loop = null; dropLand(); B.free(); S.remove(me); },
     /* 换渲染时接着上一颗：放到哪、已经停好的点数。都不出事件 */
@@ -197,7 +197,7 @@ function makeFilm(S, o) {
     if (ph === 'stand') {
       const ground = path.wait(dt); put(path.p); if (ground) { bounce({v: .2, wall: false}); if (off || !path) return; }
       if (n != null && (rush || since > .12)) return settle();
-      if (ground && n == null && ready()) { ph = 'loop'; at = 0; leg(T => path.next(T)); }
+      if (ground && n == null) { if (ready()) { ph = 'loop'; at = 0; leg(T => path.next(T)); } else path.stand(true); }
       return;
     }
     at += dt * A.fps; const m = marks(), ground = at >= m[hop + 1];
@@ -216,7 +216,7 @@ function makeFilm(S, o) {
     if (n != null && (land.bad || since > LATE && !land.img) && (ground || since > LATE + .7)) { settle(); dropLand(); }
   }
   const me = {z: 1, step(dt) {
-    if (off) return; tm += dt; near(dt, mode === 'roll' || mode === 'rest');
+    if (off) return; tm += dt; near(dt, mode === 'roll' && !S.reduced || mode === 'rest');
     if (waits.length) { const q = waits.filter(e => (e.t -= dt) <= 0); waits = waits.filter(e => e.t > 0); q.forEach(e => e.r()); }
     if (path && !S.reduced) { rolling(dt); if (off) return; }
     if (mode !== 'roll' && land && !B.blending && !B.filming) dropLand();

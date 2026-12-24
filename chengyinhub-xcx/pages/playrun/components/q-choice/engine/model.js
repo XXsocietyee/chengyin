@@ -2,16 +2,19 @@
 // 手和状态。手感、节奏、数值照搬原型 kinds/choice/kind.js；对错只听外面给的回执。
 // 往下推，上面的一句句压扁；往上推，下面的压扁；往回拉就展开。压到只剩一句再松手，重量落在它身上。
 const { layout } = require('./type.js');
+const { land, breath, demos } = require('../../q-kit/still.js');
 
 const FLAT = 11;        // 压扁以后剩多高
 const EDGE = 16;        // 两头的废层多高
 const MOST = 6;
-const SPRING = { paper: [110, 17], cyber: [620, 30] };
+const SPRING = { paper: [110, 20], cyber: [620, 47] };
+const FALL = [676, 52];   // 松手压到底：一次到位，不回弹
 const WIN_SEC = { paper: 1.35, cyber: 1.0 };
 const WIN_MORE = 0.45;  // 亮透以后再停这么久才收
 const HOLD_SEC = 0.62;  // 顶着重量至少这么久才揭晓
 const LATE = 0.05;      // 外壳装上题比原型晚三帧，从这一秒接着数，摊开那一下和原型同一刻
 const SNAP_SEC = 0.2;   // 收场前这么早就不再变样了，先去存成品图：存图要两三帧，等演完再存就比原型晚
+const TIP = { first: 2, again: 4, sec: 1.2, most: 2, back: 0.25, deep: 0.55 };   // 还没选成：手停多久示范、隔多久再来、一次多长、最多几次、手碰上来多久亮回、往里压几句
 const AGAIN_SEC = 3;    // 点过的那句，这么久以内再点一次就选它
 
 const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -19,7 +22,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 /**
- * o = { options:[{id,label}], judge, mat, W, top, bottom, measure, reduced, quick,
+ * o = { options:[{id,label}], judge, mat, W, top, bottom, measure, reduced, quick, dice, free(),
  *       answer(i), settle({ok,i}), feel(name), mark(i, text) }
  */
 function createModel(o) {
@@ -36,7 +39,7 @@ function createModel(o) {
     mid: plan.rows.every((q) => q.lines.length < 3 && q.w < 220 && q.lines[0].big),   // 都是短词：居中
     a: { t: 0, x: still ? 0 : n * 0.5, v: 0, n: 0 },    // 上面压掉几句：t 要去的，x 现在的
     b: { t: 0, x: still ? 0 : n * 0.5, v: 0, n: 0 },    // 下面压掉几句
-    intro: !still, shown: still ? 1 : 0, glow: 0, dust: 0, spill: 0, stretch: 1, press: 0,
+    intro: !still, shown: still ? 1 : 0, breath: 0, glow: 0, dust: 0, spill: 0, stretch: 1, press: 0,
     state: '', sel: null, over: false,
   };
   let y = o.top + EDGE + (avail - plan.sum - grow) * 0.55;
@@ -54,6 +57,9 @@ function createModel(o) {
   let verdict = null;
   let now = 0;
   let wantDemo = false;
+  const shows = demos();
+  // 压给他看：开着掷骰的才有。点一下没选成不算会了，手停了重新数；交过就不再出
+  const H = { able: !!o.dice && !quick, n: 0, end: -99, idle: 0, on: null, back: -1, from: 0, lit: 0 };
 
   const height = (q) => (FLAT + (q.H - FLAT) * (1 - q.s)) * q.k;
   const busy = () => g.over || !!g.state;
@@ -108,10 +114,47 @@ function createModel(o) {
   }
   function toDist(j, v) { let d = 0; for (let i = 0; i < Math.floor(v); i += 1) d += full(j, i); return d; }
 
+  const tidy = () => (o.now ? Math.max(now, o.now()) : now);   // 停着时不走帧，钟是旧的
+  /** 收：压下去的那截交给弹簧弹回来，暗下去的慢慢亮回 */
+  function hide() { if (H.on && H.back < 0) { H.back = tidy(); H.from = H.lit; } }
+  function dim(v) { H.lit = v; g.rows.forEach((q) => { q.dim = H.on && q !== H.on.keep ? v : 0; }); }
+  const waiting = () => H.able && !g.intro && !busy() && !handsOn() && !H.on && H.n < TIP.most;
+  const due = () => (waiting() ? Math.max(H.idle + TIP.first, H.end + TIP.again) : 0);
+  // 留下的是刚点过的那句，没点过就取中间；从上面往下压，留的是最上面那句才从下面往上
+  function tip(at) {
+    if (!H.on) {
+      if (!waiting()) return false;
+      if (o.free && !o.free()) { H.idle = at; return false; }
+      if (at < due() - 1e-6) return false;
+      const lo = Math.round(g.a.t);
+      const hi = n - 1 - Math.round(g.b.t);
+      if (hi <= lo) return false;
+      const i = tapped.i >= lo && tapped.i <= hi ? tapped.i : Math.floor((lo + hi + 1) / 2);
+      H.n += 1; H.back = -1;
+      H.on = { keep: g.rows[i], j: i > lo ? g.a : g.b, at };
+    }
+    const u = at - H.on.at;
+    const b = H.back < 0 ? 0 : (at - H.back) / TIP.back;
+    if (u >= TIP.sec || b >= 1) {
+      dim(0);
+      if (H.back < 0) { H.on.j.x = H.on.j.t; H.end = at; }   // 手碰上来收的，从松手重新数
+      H.on = null;
+      return true;
+    }
+    if (H.back >= 0) { dim(H.from * (1 - smooth(0, 1, b))); return true; }
+    const w = smooth(0, 0.5, u) * (1 - smooth(0.72, TIP.sec, u));
+    dim(w);
+    if (!still) { H.on.j.x = H.on.j.t + TIP.deep * w; H.on.j.v = 0; }
+    return true;
+  }
+
   function wake() {
     if (g.intro) { g.intro = false; g.shown = 1; g.a.x = 0; g.b.x = 0; g.a.v = 0; g.b.v = 0; }
     nudge = null;
     wantDemo = false;
+    shows.touch();
+    H.n = 0; H.end = -99;
+    hide();
     g.a.n = 0;
     g.b.n = 0;
     place();
@@ -144,6 +187,7 @@ function createModel(o) {
     const f = fingers[id];
     if (!f) return;
     delete fingers[id];
+    H.idle = tidy();
     if (busy()) return;
     if (f.j) {
       f.j.t = broken ? 0 : Math.round(f.j.t);
@@ -164,6 +208,7 @@ function createModel(o) {
     if (g.a.t + g.b.t < n - 1) return;
     const q = g.rows[g.a.t];
     if (q.fail >= 1) { release(); return; }
+    H.able = false;
     g.sel = q;
     g.state = 'fall';
     tj = now;
@@ -183,7 +228,7 @@ function createModel(o) {
   function spring(j, dt) {
     const to = j.t + j.n;
     if (still) { j.x = to; j.v = 0; return false; }
-    const [k, c] = SPRING[mat];
+    const [k, c] = g.state === 'fall' ? FALL : SPRING[mat];
     const steps = Math.max(1, Math.ceil(dt / 0.008));
     const h = dt / steps;
     for (let i = 0; i < steps; i += 1) { j.v += ((to - j.x) * k - j.v * c) * h; j.x += j.v * h; }
@@ -201,9 +246,11 @@ function createModel(o) {
         g.state = 'hold'; tj = now; g.dust = 1; o.feel('snap');
       }
     } else if (g.state === 'hold') {
-      q.k = 1 - 0.13 * cl(t / 0.09) ** 2 + (still ? 0 : Math.sin(t * 90) * 0.006 * smooth(0.2, 0.6, t));
+      q.k = 1 - 0.13 * cl(t / 0.09) ** 2;      // 按住不动，等久了只有明暗
+      g.breath = still ? 0 : breath(t);
       if (!verdict || t < (quick ? 0 : still ? 0.15 : HOLD_SEC)) return;
       tj = now;
+      g.breath = 0;
       if (verdict.kind === 'back') { q.k = 1; g.state = ''; g.sel = null; release(); return; }
       if (verdict.kind === 'win') {
         g.state = 'win';
@@ -229,7 +276,7 @@ function createModel(o) {
       }
     } else if (g.state === 'win') {
       const T = still ? 0.02 : WIN_SEC[mat];
-      const over = still ? 1 : 1 - Math.exp(-t * 6.5) * Math.cos(t * 13);
+      const over = still ? 1 : land(t);
       q.k = mix(0.87, g.k1, over);
       g.stretch = mix(1, g.stretch1, over);
       g.glow = cl(t / T);
@@ -240,6 +287,7 @@ function createModel(o) {
   }
   function finish(q) {
     q.k = g.k1; g.stretch = g.stretch1; q.win = 1; g.glow = 1; g.state = 'done'; g.over = true;
+    H.able = false; dim(0); H.on = null;
     place();
     o.settle({ ok: true, i: q.i });
   }
@@ -247,14 +295,14 @@ function createModel(o) {
   /** 每一帧，秒。返回 true 就还要下一帧 */
   function step(dt, at) {
     now = at;
-    if (t0 === null) t0 = at - (still ? 0 : LATE);
+    if (t0 === null) { t0 = at - (still ? 0 : LATE); H.idle = at; }
     const t = at - t0;
     if (!g.set) g.time = t;   // 已经去存图了：材质的钟停住，换上图的时候不跳
     if (g.over) return mat === 'cyber' && !still;
     let on = false;
     if (g.shown < 1) { g.shown = cl(t / 0.8); on = true; }
     if (g.intro && t < 0.25) { place(); return true; }
-    if (!g.intro && wantDemo && !nudge && !busy() && !handsOn()) { wantDemo = false; nudge = { a: 1, b: 1, at, k: 0.8 }; }
+    if (!g.intro && wantDemo && !nudge && !busy() && !handsOn()) { wantDemo = false; shows.did(); nudge = { a: 1, b: 1, at, k: 0.8 }; }
     if (nudge) {
       const u = (at - nudge.at) / 0.55;
       const w = u >= 1 || u < 0 ? 0 : Math.sin(Math.PI * u) * 0.26 * nudge.k;
@@ -271,8 +319,9 @@ function createModel(o) {
     }
     if (spring(g.a, dt)) on = true;
     if (spring(g.b, dt)) on = true;
+    if (tip(at)) on = true;
     if (g.intro) {
-      if (Math.abs(g.a.x) < 0.02 && Math.abs(g.a.v) < 0.3) { g.intro = false; [g.a, g.b].forEach((j) => { j.x = 0; j.v = 0; }); nudge = { a: 1, b: 1, at: at + 0.55, k: 0.8 }; wantDemo = false; }   // 摊开了歇半秒，自己先顶一下
+      if (Math.abs(g.a.x) < 0.02 && Math.abs(g.a.v) < 0.3) { g.intro = false; [g.a, g.b].forEach((j) => { j.x = 0; j.v = 0; }); H.idle = at; if (!H.able) nudge = { a: 1, b: 1, at: at + 0.55, k: 0.8 }; shows.did(); wantDemo = false; }   // 摊开了歇半秒，自己先顶一下；开着掷骰的等 tip
       on = true;
     }
     g.dust *= Math.exp(-dt * 3.4);
@@ -286,15 +335,17 @@ function createModel(o) {
   return {
     g, height, step, down, move, up, choose,
     busy,
+    /** 下一次示范在什么时刻，没有是 0。停了帧的靠它叫醒 */
+    due,
     /** 交了以后的回音：{kind:'win'} | {kind:'wrong', text} | {kind:'back'} 没交上，展开重来 */
     receive(v) { if (g.state === 'fall' || g.state === 'hold') verdict = v; },
     /** 示范：两头各顶一下。减弱动态时由外面给不动的样子 */
-    demo() { if (!busy() && !still) wantDemo = true; },
+    demo() { if (!H.able && !busy() && !still && shows.can()) wantDemo = true; },
     /** 重进：以前错过的、已经答对的，直接摆好 */
     restore({ wrong, right }) {
       const at = (id) => g.rows.find((q) => q.id === id);
       const bad = wrong && at(wrong);
-      if (bad) { bad.fail = 1; bad.said = true; }
+      if (bad) { bad.fail = 1; bad.said = true; shows.touch(); H.able = false; }
       const q = right && at(right);
       if (!q) return;
       g.intro = false; g.shown = 1;

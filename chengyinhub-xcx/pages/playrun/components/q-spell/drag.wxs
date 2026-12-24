@@ -1,0 +1,25 @@
+// 字块跟手（普通页面）：手指一动就在渲染层挪那块字，不等 setData；手指照样报给逻辑层，放到哪一格归 draw.js 算。
+// grip 是逻辑层给的一串：按下时手指在哪；没拿着是空的。Skyline 的 WXS 不在渲染层，那边 grip 一直空着，这里只转手指，字块归 sky.js。
+var SLOP = 6, LIFT = 26, BIG = 1.12;   // 同 draw.js 的 tiles.move
+function grip(v, was, owner) {
+  if (!owner) return;
+  var st = owner.getState(), a = v ? v.split(',') : null;
+  st.x = a ? a[0] * 1 : 0; st.y = a ? a[1] * 1 : 0; st.on = false; st.held = !!a;
+}
+function at(st, x, y) {
+  var dx = x - st.x, dy = y - st.y;
+  if (!st.on && dx * dx + dy * dy <= SLOP * SLOP) return '';
+  st.on = true;
+  return 'translate(' + dx.toFixed(1) + 'px,' + (dy - LIFT).toFixed(1) + 'px) scale(' + BIG + ')';
+}
+function list(l) {
+  var o = [], i;
+  for (i = 0; l && i < l.length; i++) o.push({ identifier: l[i].identifier, clientX: l[i].clientX, clientY: l[i].clientY });
+  return o;
+}
+function move(e, owner) {
+  var st = owner.getState(), t = e.touches && e.touches.length === 1 ? e.touches[0] : null, css = st.held && t ? at(st, t.clientX, t.clientY) : '', h = css ? owner.selectComponent('.qs__h') : null;
+  if (h) h.setStyle({ transform: css });
+  owner.callMethod('onTileMove', { type: e.type, timeStamp: e.timeStamp, touches: list(e.touches), changedTouches: list(e.changedTouches) });
+}
+module.exports = { grip: grip, at: at, move: move };

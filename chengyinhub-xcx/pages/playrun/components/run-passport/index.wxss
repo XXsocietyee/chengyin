@@ -1,3 +1,4 @@
+@import "../../skins/cta.wxss";
 /* 故事页是 Skyline：fixed 会跳出总控那一层、被故事页压住，这里一处都不用。每一层都写了大小，铺满的靠外面那层（run-stage）铺满 */
 .rp { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 45; }
 .rp__box { position: absolute; left: 0; width: 100%; }
@@ -7,16 +8,28 @@
 .rp__turn { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .is-faded { opacity: 0; }
 .rp__book.is-off { opacity: 0; transition: none; }
-.rp__page.is-off, .rp__turn.is-off, .rp__scene.is-off { opacity: 0; }
+.rp__page.is-off, .rp__turn.is-off, .rp__scene.is-off { opacity: 0; pointer-events: none; }
 .rp__head { position: absolute; left: 0; width: 100%; height: 26px; z-index: 46; display: flex; justify-content: center; color: #fff; font-size: 21px; font-weight: 600; line-height: 1.2; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .3s; } /* ds-ok: 压在画出来的桌面上，不随主题变 */
 .rp__word + .rp__word { margin-left: 13px; }
 .rp__wallet { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 46; pointer-events: none; opacity: 0; transition: opacity .38s; }
 .rp__back { position: absolute; left: 0; width: 88rpx; display: flex; align-items: center; justify-content: center; color: #fff; } /* ds-ok: 同票夹页 cy-nav-bar 的返回；那个组件自己是 fixed，不能用 */
 .rp__pill { width: var(--cy-comp-nav-back-size); height: var(--cy-comp-nav-back-size); border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.42); border: 1rpx solid rgba(255,255,255,.14); } /* ds-ok: 同 .nav__back-inner--pill-dark */
 .rp__name { position: absolute; left: var(--cy-page-x, 32rpx); width: 200rpx; height: 88rpx; line-height: 88rpx; font-size: 44rpx; font-weight: 700; letter-spacing: 1rpx; color: #fff; } /* ds-ok: 同票夹的 .wl-nav__b */
-.rp__btn { position: absolute; left: 50%; bottom: calc(58rpx + env(safe-area-inset-bottom)); z-index: 47; width: 460rpx; height: 104rpx; margin-left: -230rpx; border-radius: 52rpx; display: flex; align-items: center; justify-content: center; font-size: 31rpx; font-weight: 700; letter-spacing: 4rpx; color: #111; background: #fff; opacity: 0; transition: opacity .25s; } /* ds-ok: 同票夹的 .wl-start */
+.rp__btn { z-index: 47; opacity: 0; transition: opacity .25s; }
 .rp.is-wait { opacity: 0; pointer-events: none; }
 .rp__btn.is-dead { pointer-events: none; }
-.rp__btn.is-down { background: #e8e8e8; } /* ds-ok: 同 .wl-start__fill */
 .rp__play { margin: 0 18.5rpx 0 7rpx; border-style: solid; border-width: 7.5rpx 0 7.5rpx 12.5rpx; border-color: transparent transparent transparent #000; } /* ds-ok: 同 icon_play.svg，24rpx 见方 */
+.rp__desk { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.rp__shut { position: absolute; border-radius: 12px; box-shadow: 0 24px 40px rgba(0,0,0,.5); transform: translateY(70vh) rotate(8deg); transition: transform .46s ease-out; } /* ds-ok: 压在画出来的桌面上，不随主题变 */
+.rp__shut.is-in { transform: translateY(0) rotate(-4.5deg); }
+.rp__shut.is-in.is-up { transform: translateY(-10px) rotate(-3.5deg); transition: transform .88s ease-in-out; }
+.rp__blank { position: absolute; }
+.rp__leaf { width: 100%; height: 50%; }
+.rp__back--on { z-index: 48; }
+.rp__acts { position: absolute; left: 0; bottom: calc(58rpx + env(safe-area-inset-bottom)); z-index: 47; width: 100%; height: 104rpx; padding: 0 28rpx; box-sizing: border-box; display: flex; }
+.rp__act { flex: 1; width: 0; height: 104rpx; border-radius: 52rpx; display: flex; align-items: center; justify-content: center; font-size: 28rpx; font-weight: 600; white-space: nowrap; color: #fff; background: rgba(0,0,0,.42); border: 1rpx solid rgba(255,255,255,.14); box-sizing: border-box; } /* ds-ok: 同上面那颗返回，压在画出来的桌面上 */
+.rp__act + .rp__act { margin-left: 16rpx; }
+.rp__act.is-main { color: #111; background: #fff; } /* ds-ok: 同 .rp__btn */
+.rp__act.is-down, .rp__back--on.is-down { opacity: .8; }
+.rp__act.is-busy { opacity: .5; }
 .rp__head.is-on, .rp__wallet.is-on, .rp__btn.is-on { opacity: 1; }

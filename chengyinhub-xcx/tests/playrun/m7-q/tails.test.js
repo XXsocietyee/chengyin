@@ -53,3 +53,21 @@ test('试玩：作答走预览那条，不发请求', async (t) => {
   const n = w.srv.sent.length, sent = []; w.game.previewKitAction = (e) => { sent.push(e); const s = Object.assign({}, w.game.data.state, { version: 1, readyForBase: true, previewKit: Object.assign({}, kit, { attempts: 1, passed: true, feedback: '对。' }) }); w.game.hydrate(s); return true }
   w.answer(KINDS.choice.right); await w.go(); assert.equal(sent.length, 1); assert.deepEqual(sent[0].detail, { mode: 'pick', index: 1, optionId: 'b' }); assert.equal(w.srv.sent.length, n)
 })
+
+test('成品图的落点：新铺的那一行还在放大时量到的不作数，站稳了再报一次', async (t) => {
+  const w = await open(); t.after(() => w.close()); await w.enter(); await w.start(1); const p = w.page, q = p._quizNow, homes = []
+  let n = 0; p._quizLaid = { id: '9001' }; q.read = { at: { x: 0, y: 0, w: 380, h: 528 } }
+  p._quizHome = (cb) => { const u = Math.min(1, (n += 1) / 10), k = 0.952 + 0.048 * u; cb({ scrollTop: 100, node: { scrollTo() {} } }, { left: 39 - 7.8 * u, top: 349 - 17 * u, width: 12 * k, height: 30 * k }, 332) }
+  const sync = p._quizSync; p._quizSync = (x) => { if (x.home) homes.push(x.home); sync.call(p, x) }
+  p._quizSpot(q, 0); await w.until(() => q.calm === 4, '站稳', 6000)
+  const last = homes[homes.length - 1]; assert.equal(last.x + 6, 31.2 + 6); assert.ok(Math.abs(last.y + 6 * 528 / 380 - (332 + 15)) < 0.01); const m = n; await sleep(200); assert.equal(n, m, '站稳以后还在量')
+})
+
+test('飞回来的时候下一站的题已经来了：成品图留到落地，正文不去对准内嵌块，也不盖外观转场', async (t) => {
+  const w = await open({ kinds: ['match', 'order'] }); t.after(() => w.close()); await w.enter(); await w.start(1); const p = w.page, q = p._quizNow, aims = []
+  let covers = 0; p._withLookTransition = (f) => { covers += 1; f() }
+  p._quizFly = Date.now() + 60000; q.done = true; const had = p.data.quiz.data; assert.ok(had); p._quizDrop(); assert.equal(p.data.quiz.data, had, '还在飞就拆了'); assert.equal(p._quizNow, null)
+  p._quizNow = q; q.done = false; p._quizFly = 0
+  const set = p.setData; p.setData = function (x, cb) { if (x.chapterGameAnchor) aims.push(x.chapterGameAnchor); return set.call(this, x, cb) }
+  await w.give('match', true); await w.go(); await w.until(() => w.done.has(1), '走完'); await w.start(2); assert.deepEqual(aims, []); assert.equal(covers, 0)
+})

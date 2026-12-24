@@ -27,9 +27,11 @@ test('走完的一局：站名去掉序号，三次点数、写过的那句、�
   assert.equal(p.km, '2.2');
 });
 
-test('玩家自己拍的照片排在站点图前面', () => {
+test('照片只收玩家自己拍的，站点图留给各站那几面', () => {
   const nodes = [stop(1, { imgUrl: 'site.jpg' }), stop(2, { picUrl: 'mine.jpg', imgUrl: 'x.jpg' })];
-  assert.deepEqual(M.passport(whole, { ...play, nodes }).photos, [{ url: 'mine.jpg', mine: true }, { url: 'site.jpg', mine: false }]);
+  const p = M.passport(whole, { ...play, nodes });
+  assert.deepEqual(p.photos, [{ url: 'mine.jpg', mine: true }]);
+  assert.deepEqual(p.stops.map((s) => s.pics.map((q) => q.url)), [['site.jpg'], ['mine.jpg', 'x.jpg']]);
 });
 
 test('分支线按走的先后，没走的那几支不算没到', () => {
@@ -128,15 +130,16 @@ test('翻的那张和底下两面对得上：封面背后是第一趟的上页',
 
 /* ---------- 组件，画布是假的 ---------- */
 function fakeGl(log, canvas) {
-  return new Proxy({ canvas, getShaderParameter: () => true, getProgramParameter: () => true, getAttribLocation: () => 0, getActiveUniform: () => ({ name: 'uB', type: 1 }),
-    drawArrays: () => { log.draws += 1; }, drawElements: () => { log.draws += 1; }, createTexture: () => { log.made += 1; return {}; }, compileShader: () => { log.shaders += 1; }, texImage2D: (...a) => { log.loads += 1; if (a.length > 7 ? a[8] && a[3] * a[4] > 4 : true) log.big += 1; }, deleteTexture: () => { log.freed += 1; } },
+  const count = () => { log.draws += 1; if (!log.off && log.view === canvas.width * canvas.height) log.full += 1; };   // full：往整屏上画的
+  return new Proxy({ canvas, isContextLost: () => false, getShaderParameter: () => true, getProgramParameter: () => true, getAttribLocation: () => 0, getActiveUniform: () => ({ name: 'uB', type: 1 }),
+    drawArrays: () => count(), drawElements: () => count(), viewport: (x, y, w, h) => { log.view = w * h; }, bindFramebuffer: (t, f) => { log.off = !!f; }, createTexture: () => { log.made += 1; return {}; }, compileShader: () => { log.shaders += 1; }, texImage2D: (...a) => { log.loads += 1; if (a.length > 7 ? a[8] && a[3] * a[4] > 4 : true) log.big += 1; }, deleteTexture: () => { log.freed += 1; } },
   { get: (t, k) => (k in t ? t[k] : /^[A-Z_0-9]+$/.test(String(k)) ? 1 : () => ({})) });
 }
 
 const pen = (log = {}) => new Proxy({ measureText: (s) => ({ width: s.length * 10 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), createPattern: () => ({}), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), getImageData: (x, y, w, h) => (log.reads += 1, { data: new Uint8ClampedArray(w * h * 4) }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
 
 function mount({ gl = true, reduced = false, look = 'stardust', film = look === 'cyber', data = {} } = {}) {
-  const log = { made: 0, images: 0, shaders: 0, reads: 0, big: 0, fat: 0, heavy: () => [log.images, log.shaders, log.reads, log.big, log.fat], draws: 0, loads: 0, freed: 0, events: [], open: [] };
+  const log = { made: 0, images: 0, shaders: 0, reads: 0, big: 0, fat: 0, heavy: () => [log.images, log.shaders, log.reads, log.big, log.fat], draws: 0, full: 0, loads: 0, freed: 0, events: [], open: [] };
   const queue = [];
   const canvas = (type) => {
     const c = { width: 300, height: 150, createImage: () => (log.images += 1, { width: 40, height: 30, set src(v) { setImmediate(() => this.onload()); } }), getContext: (k) => (k === 'webgl' ? (gl ? fakeGl(log, c) : null) : pen(log)) };
@@ -166,7 +169,7 @@ function mount({ gl = true, reduced = false, look = 'stardust', film = look === 
   const touch = (type, n) => { const t = { clientX: 100, clientY: y(n) }; vm[type]({ touches: type === 'onUp' ? [] : [t], changedTouches: [t] }); };
   const go = () => { vm.data.data = { ...vm.data.data, wait: false }; watch(); };
   const life = (n) => cfg.pageLifetimes[n].call(vm), watch = () => cfg.observers['show, data'].call(vm, vm.data.show, vm.data.data);
-  return { vm, log, run, beat, touch, watch, go, hide: () => life('hide'), show: () => life('show'), end() { cfg.lifetimes.detached.call(vm); Object.assign(global, { wx: was.wx, Component: was.Component, Behavior: was.Behavior }); Date.now = was.now; } };
+  return { vm, log, nodes, run, beat, touch, watch, go, hide: () => life('hide'), show: () => life('show'), end() { cfg.lifetimes.detached.call(vm); Object.assign(global, { wx: was.wx, Component: was.Component, Behavior: was.Behavior }); Date.now = was.now; } };
 }
 
 test('打开是合着的，点下半页翻开，落稳换回二维画布；画每一面的毫秒数都报出来', async () => {
@@ -180,9 +183,9 @@ test('打开是合着的，点下半页翻开，落稳换回二维画布；画�
     assert.equal(m.vm.data.turning, true);
     await m.run(700);
     assert.deepEqual([m.vm._job.book.at, m.vm.data.turning, m.vm.data.up, m.vm.data.shift], [1, false, true, 0]);
-    assert.match(m.vm.data.say, /最后一件失物，第1处，第3处/);
+    assert.equal(m.vm.data.say, '第1处 08:00，第2处 08:00', '封面后面是第一站，不是空的');
     const paint = m.log.events.filter(([n, d]) => n === 'time' && d.step === 'paint').map(([, d]) => d.face);
-    assert.deepEqual(paint.sort(), ['cover', 'down', 'up'], '一面只画一次');
+    assert.deepEqual(paint.sort(), ['cover', 'down', 'stop', 'stop', 'up'], '一面只画一次，前后各备一页');
     assert.equal(m.log.events.filter(([n]) => n === 'feel').length, 1);
   } finally { m.end(); }
 });
@@ -260,7 +263,7 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
     const m = mount({ look, film: true, data: { ticket, wait: true } }), d = m.vm.data;
     try {
       await until(m, () => m.vm._job.sceneBook, '备好'); m.go(); await until(m, () => d.ready, '第一格');
-      assert.ok(m.log.open.slice(4).every((c) => c.width === 1), '贴图传完，画它的画布都收了');
+      assert.ok(m.log.open.slice(4).filter((c) => c.width > 1).length <= 2, '贴图传完，画它的画布都收了，只留各站缩小的图');
       assert.deepEqual([d.scene, d.btn, d.wallet], [true, '', false]);
       await until(m, () => d.btn === '盖章', '盖章'); assert.equal(d.headOn, true); assert.deepEqual(d.head.map((v) => v.t), ['第3处', '12月23日']);
       assert.ok(feels(m).includes('slam') && feels(m).includes('snap'));
@@ -271,7 +274,9 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) {
       assert.deepEqual([d.wallet, d.go, d.headOn], [true, '查看记录', false]); assert.equal(m.log.events.filter(([e]) => e === 'done').length, 1);
       const { draws } = m.log; await m.run(300); assert.equal(m.log.draws, draws, '停在最后一格就不再画');
     } finally { m.end(); }
-    assert.ok(m.log.freed > 0); assert.equal(m.log.freed, m.log.made); assert.equal(m.vm._job, null);
+    assert.equal(m.vm._job, null); assert.ok(m.log.freed < m.log.made, '换页的动画里最后一格还看得见，先不放');
+    await new Promise((r) => { setTimeout(r, 1050); });
+    assert.ok(m.log.freed > 0); assert.equal(m.log.freed, m.log.made, '走完了放干净');
   });
 }
 
@@ -284,6 +289,29 @@ for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：�
     m.vm._job.film.hand.go(-1); await m.run(1200); m.vm.onButton(); await until(m, () => m.log.events.some(([e]) => e === 'done'), '演完');
     assert.deepEqual(m.log.heavy(), was, '[解图, 着色器, getImageData, 传大图, 大 setData]'); assert.deepEqual([...new Set(m.vm.marks().map((q) => q.name))], ['pass', 'press', 'tally', 'hand', 'home']); assert.ok(m.vm.marks().every((q) => q.to > q.from && q.worst < 40));
   } finally { m.end(); }
+});
+
+for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：点「收下」到画面变化不超过 100 毫秒，备好了、没备好都是`, async () => {
+  for (const hot of [true, false]) {
+    const m = mount({ look, film: true, data: { ticket, wait: true } }), d = m.vm.data;
+    try {
+      if (hot) await until(m, () => m.vm._job.hot, '热好'); else await m.beat();
+      assert.deepEqual([d.wait, d.ready, d.shut], [true, false, null]); m.go();
+      if (hot) assert.equal(d.ready, true, '第一格早画好了，松手那一下就该露'); else { assert.ok(d.shut && !d.ready, '没备好，那本合着的没出来'); for (let i = 0; i < 6; i += 1) { await m.run(16); await new Promise((r) => setTimeout(r, 17)); } assert.ok(d.ready || /is-in/.test(d.near), '没动起来'); await until(m, () => d.ready, '备好'); assert.equal(d.shut, null); }
+    } finally { m.end(); }
+  }
+});
+
+for (const look of ['survival', 'paper', 'stardust', 'cyber']) test(`${look}：停住以后数 60 格，不重画整屏，只贴一遍；减弱动态一笔不画；手一碰当格照原样画`, async () => {
+  for (const reduced of [false, true]) {
+    const m = mount({ look, film: true, reduced, data: { ticket, wait: true } }), d = m.vm.data, sixty = async () => { const a = [m.log.full, m.log.draws]; await m.run(960); return [m.log.full - a[0], m.log.draws - a[1]]; };
+    try {
+      await until(m, () => m.vm._job.hot, '热好'); m.go();
+      if (!reduced) { await until(m, () => d.btn === '盖章', '盖章'); await m.run(320); assert.deepEqual(await sixty(), [20, 40], '等盖章：[贴整屏, 连小桌面]'); m.vm.onButton(); }
+      await until(m, () => d.btn === '回到票夹', '回到票夹'); await m.run(320); assert.deepEqual(await sixty(), reduced ? [0, 0] : [20, 40], '等回票夹');
+      if (!reduced) { const { full } = m.log; m.vm._job.film.hand.go(-1); await m.run(16); assert.ok(m.log.full - full > 3, '动了却还贴着旧的'); }
+    } finally { m.end(); }
+  }
 });
 
 test('点了才开始备、备得慢：走短版，从摊开等盖章接；备好以前不露面；画不出来的那一套也等轮到才露', async () => {
@@ -348,9 +376,65 @@ for (const look of ['stardust', 'cyber']) test(`${look} 没有 WebGL：换成能
   } finally { m.end(); }
 });
 
+/* 看过的再进来 */
+const seen = { seen: true, actions: [{ type: 'share', text: '分享' }, { type: 'again', text: '再走一条线' }, { type: 'record', text: '这一趟的记录' }] };
+for (const look of ['survival', 'paper', 'stardust', 'cyber']) for (const reduced of [false, true]) test(`${look}${reduced ? ' 减弱动态' : ''}：看过的再进来，第一格就是盖好章的那一页，不重演，手能翻，三个入口都在`, async () => {
+  const m = mount({ look, reduced, film: true, data: { ...seen, ticket } }), d = m.vm.data;
+  try {
+    await m.beat(); assert.ok(d.blank && !d.ready, '还没备好先出空页'); await until(m, () => d.ready, '第一格'); const { film } = m.vm._job;
+    assert.deepEqual([film.hand.at, d.btn, d.wallet, d.acts.length], [0, '', false, 3]); await m.run(3000); assert.deepEqual([film.hand.at, d.btn, m.log.events.some(([e]) => e === 'done')], [0, '', false], '自己往下演了'); assert.equal(feels(m).length, 0);
+    const slide = async (a, b) => { const ev = (x, up) => ({ touches: up ? [] : [{ clientX: x, clientY: 500 }], changedTouches: [{ clientX: x, clientY: 500 }] }); m.vm.onDown(ev(a)); for (let k = 1; k <= 6; k += 1) { m.vm.onMove(ev(a + (b - a) * k / 6)); await m.run(16); } m.vm.onUp(ev(b, true)); await m.run(1200); };
+    await slide(300, 180); assert.equal(film.hand.at, 1, '往左滑没翻'); await slide(120, 240); assert.equal(film.hand.at, 0, '往右滑没翻回来'); film.hand.go(1); await m.run(1200); assert.equal(film.hand.at, 1); film.hand.go(-1); await m.run(1200); assert.equal(film.hand.at, 0);
+    for (const type of ['again', 'record', 'back']) m.vm.onAct({ currentTarget: { dataset: { type } } }); assert.deepEqual(m.log.events.filter(([e]) => e === 'act').map(([, q]) => q.type), ['again', 'record', 'back']);
+  } finally { m.end(); }
+  assert.equal(m.log.freed, m.log.made);
+});
+
+for (const [name, how, gl2] of [['星尘', { look: 'stardust' }, true], ['城市', { look: 'cyber' }, true], ['末世', { look: 'survival' }, true], ['纸本', { look: 'paper' }, true], ['另开的画布拿不到 WebGL，用平页拼', { look: 'paper' }, false], ['本来就是平页', { look: 'paper', gl: false }, true]]) test(`分享图 · ${name}：按屏幕真实倍数画一张，只画一次，屏上那块画布不碰，用完的都收`, async () => {
+  const m = mount({ film: true, data: seen, ...how }), d = m.vm.data, tap = () => m.vm.onAct({ currentTarget: { dataset: { type: 'share' } } }), acts = () => m.log.events.filter(([e]) => e === 'act').map(([, q]) => q), saved = [], lost = [];
+  const make = wx.createOffscreenCanvas; wx.createOffscreenCanvas = (o) => { const c = make(o), get = c.getContext; if (o.type === 'webgl') c.getContext = (k) => { if (!gl2) return null; const g = get(k); return new Proxy(g, { get: (t, n) => (n === 'isContextLost' ? () => false : n === 'getExtension' ? (x) => (x === 'WEBGL_lose_context' ? { loseContext: () => lost.push(c) } : {}) : t[n]) }); }; Object.assign(c, { width: o.width, height: o.height }); return c; };
+  wx.canvasToTempFilePath = (o) => { saved.push([o.canvas.width, o.canvas.height]); setImmediate(() => o.success({ tempFilePath: `/tmp/${saved.length}.jpg` })); };
+  const wait = async (ok, what) => { for (let i = 0; i < 300 && !ok(); i += 1) { await m.run(32); await new Promise((r) => setTimeout(r, 1)); } assert.ok(ok(), what); };
+  try {
+    await wait(() => d.ready, '第一格'); const main = m.vm._job.gl; tap(); tap(); assert.equal(d.busy, true); await wait(() => acts().length, '出图'); assert.deepEqual(acts(), [{ type: 'share', payload: { path: '/tmp/1.jpg' } }]); assert.equal(d.busy, false);
+    tap(); await wait(() => acts().length === 2, '第二次'); assert.equal(saved.length, 1, '同一本画了两次'); assert.ok(saved[0][0] >= 358 * 3 && saved[0][1] > saved[0][0], `${saved[0]} 不够清楚`);
+    if (how.gl !== false) { assert.equal(lost.length, gl2 ? 1 : 0); assert.equal(main, m.vm._job.gl); const { draws } = m.log; await m.run(300); assert.ok(m.log.draws > draws, '画完屏上不动了'); }
+  } finally { m.end(); }
+  assert.equal(m.log.freed, m.log.made); assert.ok(m.log.open.slice(4).every((c) => c.width === 1), '画布没收');
+});
+
+test('分享图上的三颗骰子：四套各是各的料，不随输赢变绿变红，数字都看得清', () => {
+  const { stuff } = require(path.join(DIR, 'share.js')), { skin } = require('../../pages/playrun/skins/index.js'), { contrast } = require('../../pages/playrun/core/tint.js'), body = {};
+  for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const p of ['default', 'red', 'yellow', 'blue', 'white']) { const { plain } = stuff(skin(l, p)); body[l + p] = plain.body; [plain.body, plain.face].forEach((g) => assert.ok(contrast(plain.num, g) >= 4, `${l} ${p} ${contrast(plain.num, g)}`)); }
+  assert.equal(new Set(['stardust', 'paper', 'survival', 'cyber'].map((l) => body[`${l}default`])).size, 4); assert.notEqual(body.cyberdefault, body.cyberred, '配色没跟着走');
+});
+
+test('分享图没存成：说一声，按钮还能再点；画到一半走人不再说话', async () => {
+  const m = mount({ look: 'paper', film: true, data: seen }), d = m.vm.data, tap = () => m.vm.onAct({ currentTarget: { dataset: { type: 'share' } } }), acts = () => m.log.events.filter(([e]) => e === 'act').map(([, q]) => q.type);
+  wx.canvasToTempFilePath = (o) => setImmediate(() => o.fail(new Error('x')));
+  await until(m, () => d.ready, '第一格'); tap(); await until(m, () => acts().length, '回话'); assert.deepEqual([acts(), d.busy], [['share-failed'], false]); tap(); assert.equal(d.busy, true); m.end(); for (let i = 0; i < 40; i += 1) await m.beat(); assert.equal(acts().length, 1);
+});
+
+test('照片画进书里以前不放掉', async () => {
+  const pics = [], m = mount({ look: 'paper', film: true, data: { ...seen, trips: [M.passport(whole, play)] } }), make = m.nodes['#scene'].createImage; m.nodes['#scene'].createImage = () => { const im = { width: 40, height: 30, url: '', get src() { return this.url; }, set src(v) { this.url = v; if (v) setImmediate(() => this.onload()); } }; pics.push(im); return im; };
+  const P = require(path.join(DIR, 'paper.js')), { open } = P, had = []; P.open = (o) => { had.push(...o.photos.map((p) => p.src)); return open(o); };
+  try { await until(m, () => m.vm.data.ready, '第一格'); assert.ok(make && had.length === 1 && had.every(Boolean), `给到书里时已经空了 ${JSON.stringify(had)}`); assert.ok(pics.every((p) => !p.src), '备好了没放'); } finally { P.open = open; m.end(); }
+});
+
+test('看过的，画布画不出来：平页也是翻开、盖好章的那一页，底下不是「回到票夹」', async () => {
+  const m = mount({ look: 'paper', film: true, gl: false, data: seen }), d = m.vm.data;
+  try { await m.beat(); for (let i = 0; i < 40 && !d.ready; i += 1) { await m.run(32); await new Promise((r) => setTimeout(r, 5)); } assert.equal(d.ready, true); assert.deepEqual([d.scene, d.btn, m.vm._job.book.at, d.acts.length, !!m.vm._job.seal], [false, '', 2, 3, true]); m.touch('onDown', -0.5); m.touch('onUp', -0.5); await new Promise((r) => setTimeout(r, 1)); for (let i = 0; i < 80 && m.vm._job.book.at === 2; i += 1) { await m.run(32); await new Promise((r) => setTimeout(r, 5)); } assert.equal(m.vm._job.book.at, 1, '能翻'); } finally { m.end(); }
+});
+
+test('看过的，数据还没到：先是翻开的空页，到了补上；站点晚到也补', async () => {
+  const m = mount({ look: 'paper', film: true, data: { ...seen, trips: [] } }), d = m.vm.data, put = (t) => { d.data = { ...d.data, trips: [t] }; m.watch(); };
+  try { await m.run(200); assert.deepEqual([d.on, d.scene, d.ready, !!d.blank, d.acts.length], [true, false, false, true, 0]); m.touch('onDown', 0.5); m.touch('onMove', 0.2); m.touch('onUp', 0.2);
+    put(M.passport(whole, null)); put(M.passport(whole, play)); await until(m, () => d.ready, '补上'); assert.deepEqual([m.vm._job.all[1].trip.to, d.acts.length], ['第3处', 3]); } finally { m.end(); }
+});
+
 // 故事页是 Skyline：fixed 跳出总控那一层、整层被故事页压住；普通 view 就是定位基准，没写大小的一层高 0，里头的全没了
 test('不用 fixed，也不用自己是 fixed 的组件；从外到里每一层都有大小', () => {
-  const read = (n) => fs.readFileSync(path.join(DIR, n), 'utf8'), css = read('index.wxss').replace(/\/\*[\s\S]*?\*\//g, ''), wxml = read('index.wxml').replace(/<!--[\s\S]*?-->/g, '');
+  const read = (n) => fs.readFileSync(path.join(DIR, n), 'utf8'), css = (fs.readFileSync(path.join(DIR, '../../skins/cta.wxss'), 'utf8') + read('index.wxss').replace('@import "../../skins/cta.wxss";', '')).replace(/\/\*[\s\S]*?\*\//g, ''), wxml = read('index.wxml').replace(/<!--[\s\S]*?-->/g, '');
   for (const n of ['index.wxss', 'index.wxml', 'index.js']) assert.doesNotMatch(read(n).replace(/\/\*[\s\S]*?\*\//g, ''), /position\s*:\s*fixed/, n);
   Object.values(JSON.parse(read('index.json')).usingComponents).forEach((p) => assert.doesNotMatch(fs.readFileSync(path.join(DIR, '../../../..', `${p}.wxss`), 'utf8'), /position\s*:\s*fixed/, p));
   const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, k, v]) => [k.trim(), v]), sized = (c, inline) => { const all = rules.filter(([k]) => k === c).map(([, v]) => v).join(';') + inline; return /(^|[;\s])width\s*:/.test(all) && /(^|[;\s])height\s*:/.test(all); };

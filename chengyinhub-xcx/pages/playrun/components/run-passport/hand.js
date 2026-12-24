@@ -1,17 +1,18 @@
 // 清点完停住以后，手来翻。每张纸现在翻到几度、弯多少，只有数，不画、不碰 wx。从网页 book-hand.js（85bab4f3）搬来，去掉了揭起来放大。
-// 跨页 0 是照片和印，1 是清点。第 0 张纸从 0 翻到 1；第 1 张是最后那张空的，只在翻到头时掀起一点。
+// 前面 n 个跨页是各站的，接着第 n 个是照片和印，n + 1 是清点。第 i 张纸从第 i 个跨页翻到 i + 1；最后那张空的只在翻到头时掀起一点。
 // 一张纸 = {m 平均几度, v 度/秒, b 弯多少（弧度，正的是外沿走在前面）, w 往哪边偏, goal 该停在哪, held}
 const { LIFT, RAD, clamp, mix, pose, fold } = require('./kit.js');
 const T = require('./times.js');
 
-const TOP = 180 - LIFT - .6, PAGES = 2, TAPMS = 640, SLOP = 8, EDGE = 22;   // EDGE：左边这一条留给系统的返回
+const TOP = 180 - LIFT - .6, TAPMS = 640, LAG = 170, SLOP = 8, EDGE = 22;   // EDGE：左边这一条留给系统的返回
 const lift = (u) => (u < .5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 2.6) / 2);
 const ease = (dt, k) => 1 - Math.exp(-dt * k);
 
-// stiff 硬卡，翻的时候不弯；still 减弱动态，不翻，直接换过去；land() 有一张落平了
-function createHand({ Z, F, stiff, still, land }) {
-  const { W, H, sw, sh } = Z, P = pose(1, 0, Z), L = [0, 1].map((i) => ({ i, m: i ? 0 : TOP, v: 0, b: 0, w: 0, goal: i ? 0 : TOP, held: false, s: null })), book = { a: 0, v: 0, to: 0, held: false };
-  let ptr = null, wait = null, dirty = true, tick = 0;
+// stiff 硬卡，翻的时候不弯；still 减弱动态，不翻，直接换过去；first 从照片和章那一页开始；land() 有一张落平了
+// n 前面几张各站的；ready(i) 第 i 个跨页备好了没有，没备好就记着这一下，备好了再翻
+function createHand({ Z, F, stiff, still, first, land, n = 0, ready = () => true }) {
+  const { W, H, sw, sh } = Z, P = pose(1, 0, Z), END = n + 1, L = Array.from({ length: END + 1 }, (_, i) => { const m = i < n || (i === n && !first) ? TOP : 0; return { i, m, v: 0, b: 0, w: 0, goal: m, held: false, s: null, hid: false }; }), book = { a: 0, v: 0, to: 0, held: false };
+  let ptr = null, wait = null, dirty = true, tick = 0, owed = 0, side = -1;
   // 页上一点（x 从正中算，离中缝多远，离纸多高）→ 屏幕上多高
   const down = (p) => P.go(p, F.s)[1] + F.open[1] + sh / 2, mid = down([0, 0, 0]);
   const bend = (q) => { if (stiff) return 0; const k = Math.min(1.15, 2 * Math.min(q.m, TOP - q.m) * RAD); return clamp(q.b, -k, k); };
@@ -26,16 +27,16 @@ function createHand({ Z, F, stiff, still, land }) {
     for (let i = 0; i < 16; i += 1) { const m = (lo + hi) / 2; if (yOf(q, m, v, x) > y) lo = m; else hi = m; }
     return (lo + hi) / 2;
   }
-  const moving = (q) => q.held || q.s || q.m !== q.goal, at = () => (L[0].goal > 0 ? 1 : 0), busy = () => L.some(moving) || !!book.a || !!book.v;
-  const pick = (d) => (d > 0 ? L[at()] : at() ? L[0] : null);
-  const settled = () => { if (wait && !busy()) { const f = wait; wait = null; away(f); } };
-  function down1(q) { q.m = q.goal; q.v = q.b = q.w = 0; dirty = true; if (!q.i) land(); settled(); }
+  const moving = (q) => q.held || q.s || q.m !== q.goal, at = () => { let i = 0; while (i < END && L[i].goal > 0) i += 1; return i; }, busy = () => L.some(moving) || !!book.a || !!book.v;
+  const can = (d) => { const to = at() + d; return to < 0 || to > END || ready(to); }, pick = (d) => (d > 0 ? L[at()] : L[at() - 1] || null);
+  const settled = () => { if (!busy()) L.forEach((q) => { q.hid = false; }); if (wait && !busy()) { const f = wait; wait = null; away(f); } };
+  function down1(q) { q.m = q.goal; q.v = q.b = q.w = 0; dirty = true; if (q.i !== END) land(); settled(); }
 
   function step(q, dt) {
     const m0 = q.m;
     if (q.held) {
       const tb = ptr.lead * 1.05 * Math.sin(Math.PI * clamp(q.m / TOP)) + ptr.lead * .16; q.b += (tb - q.b) * ease(dt, 16); q.w += (ptr.w - q.w) * ease(dt, 12);
-      const m = q.i ? 24 * (1 - Math.exp(-Math.max(0, ptr.y0 - ptr.y) / 150)) : solve(q, ptr.y + ptr.off, ptr.v, ptr.x); q.v = mix(q.v, (m - m0) / dt, ease(dt, 30)); q.m = m; return;
+      const m = q.i === END ? 24 * (1 - Math.exp(-Math.max(0, ptr.y0 - ptr.y) / 150)) : solve(q, ptr.y + ptr.off, ptr.v, ptr.x); q.v = mix(q.v, (m - m0) / dt, ease(dt, 30)); q.m = m; return;
     }
     if (q.s) { q.s.t += dt * 1000; const u = clamp(q.s.t / q.s.ms); q.m = mix(q.s.a, q.s.z, lift(u)); q.v = (q.m - m0) / dt; q.b = 1.15 * Math.sin(Math.PI * 2 * Math.pow(u, .9)) * q.s.d; if (u >= 1) { q.s = null; down1(q); } return; }
     // 松手：弹簧接着手指的速度往该去的那边收，外沿跟在后面
@@ -46,6 +47,7 @@ function createHand({ Z, F, stiff, still, land }) {
   // 走 ms 毫秒。回要不要重画：没动的时候桌面的钟还在走，三帧画一次
   function frame(ms) {
     const dt = clamp(ms / 1000, .001, .034); let mv = false;
+    if (owed && !busy() && !ptr && can(owed)) { const d = owed; owed = 0; go(d); }
     L.forEach((q) => { if (moving(q)) { step(q, dt); mv = true; } });
     if (book.a || book.v || book.to) {
       mv = true;
@@ -56,44 +58,52 @@ function createHand({ Z, F, stiff, still, land }) {
   }
   // BOOK.md 的 shot(p)
   function pose_() {
-    const mv = L.filter((q) => moving(q) && q.m > .02), top = !moving(L[0]) && L[0].m >= TOP - 1e-3 ? L[0] : null, low = L.find((q) => q.m <= .02 && !mv.includes(q));
+    const mv = L.filter((q) => moving(q) && q.m > .02), top = L.filter((q) => !q.hid && !moving(q) && q.m >= TOP - 1e-3).pop(), low = L.find((q) => q.m <= .02 && !mv.includes(q));
     const all = [...(top ? [{ q: top, rest: true }] : []), ...mv.filter((q) => q.m >= 90).map((q) => ({ q })), ...mv.filter((q) => q.m < 90).reverse().map((q) => ({ q }))];
     let cast = [0, 1, 0], shade = [0, 1, 0];
     mv.forEach((q) => { const e = edge(q, H), s = e[1] + .97 * e[2], f = Math.min(1, e[2] / (H * .12)), r = [Math.abs(s), H * .05 + e[2] * .26, .46 * f], u = -(e[1] + .3 * e[2]); if (s > 0 && r[2] > cast[2]) cast = r; if (u > 0 && r[2] > shade[2]) shade = [u, H * .04 + e[2] * .3, .5 * f]; });
-    return { a: LIFT + book.a, low: low ? low.i : PAGES, cast, shade, leaves: all.map(({ q, rest }) => { const b = bend(q); return { i: q.i, t: q.m - b / 2 / RAD, k: b / H, tw: q.w, rest: !!rest }; }) };
+    return { a: LIFT + book.a, low: low ? low.i : END + 1, cast, shade, leaves: all.map(({ q, rest }) => { const b = bend(q); return { i: q.i, t: q.m - b / 2 / RAD, k: b / H, tw: q.w, rest: !!rest }; }) };
   }
-  function swap(d) { if (!pick(d) || pick(d).i) return; L[0].goal = L[0].m = d > 0 ? TOP : 0; dirty = true; land(); }
+  function swap(d) { const q = pick(d); if (!q || q.i === END) return; if (!can(d)) { owed = d; return; } side = d; q.goal = q.m = d > 0 ? TOP : 0; dirty = true; land(); }
   // 往 d 那边翻一页；翻到头只掀起一点
   function go(d) {
     if (still) { swap(d); return; }
     const q = pick(d), z = d > 0 ? TOP : 0;
     if (!q) { book.v = 130; return; }
-    if (q.i) { q.v = 105; q.goal = 0; q.m = .4; q.b = .3; return; }
+    if (!can(d)) { owed = d; return; }
+    side = d;
+    if (q.i === END) { q.v = 105; q.goal = 0; q.m = .4; q.b = .3; return; }
     if (!(q.s && q.goal === z)) { q.goal = z; q.s = { t: 0, ms: TAPMS, a: q.m, z, d }; }
   }
   function grab(q, y, d) {
-    q.s = null; q.held = true; q.v = 0; Object.assign(ptr, { q, lead: d, y0: y }); let best = null; // 捏的是离手指最近的那一处，太靠中缝就往外挪
+    q.s = null; q.held = true; q.v = 0; side = d; Object.assign(ptr, { q, lead: d, y0: y }); let best = null; // 捏的是离手指最近的那一处，太靠中缝就往外挪
     for (let i = 0; i <= 14; i += 1) { const v = H * (.5 + .48 * i / 14), z = Math.abs(yOf(q, q.m, v, ptr.x) - y); if (!best || z < best[0]) best = [z, v]; }
     [, ptr.v] = best; ptr.off = yOf(q, q.m, ptr.v, ptr.x) - y; ptr.w = clamp(ptr.x / (W / 2), -1, 1) * .42; ptr.y = y;
   }
-  // 停在第一页就要走：先翻回第二页，再交还
-  function away(f) { if (at()) { f(); return; } if (still) { swap(1); f(); return; } wait = f; go(1); L[0].s.ms = T.hand.settle; }
+  // 停在前面就要走：先翻回清点那一页，再交还。隔着好几页就这一张带着中间的一起过去，紧跟着是盖章那一张，不一页页等
+  function away(f) {
+    const k = at(); if (k === END) { f(); return; }
+    if (still || !ready(k + 1)) { L.forEach((q) => { if (q.i !== END) q.goal = q.m = TOP; }); dirty = true; land(); f(); return; }
+    wait = f; side = 1;
+    L.forEach((q) => { if (q.i <= k || q.i === END) return; if (q.i < n) { q.goal = q.m = TOP; q.hid = true; } });
+    [L[k], ...(k < n ? [L[n]] : [])].forEach((q, i) => { q.goal = TOP; q.s = { t: -i * LAG, ms: T.hand.settle, a: q.m, z: TOP, d: 1 }; });
+  }
 
   return {
-    get at() { return at(); }, get busy() { return busy(); }, frame, pose: pose_, go,
+    get at() { return at(); }, get side() { return side; }, get held() { return !!ptr; }, get owed() { return owed; }, touch() { dirty = true; }, get busy() { return busy(); }, frame, pose: pose_, go,
     down(x, y, t) {
-      if (ptr || wait || x < EDGE) return;
+      if (ptr || wait || x < EDGE) return; owed = 0;
       ptr = { x, y, sx: x, sy: y, t, vy: 0, q: null, drag: 0, lead: 0, w: 0, off: 0, v: H * .9, y0: y }; ptr.x = clamp(x - sw / 2 - F.open[0], -W / 2, W / 2);
       const q = still ? null : L.find(moving); if (q) { ptr.dir0 = q.goal > q.m ? 1 : -1; grab(q, y, ptr.dir0); } // 半空中的那张，手一按就停住
     },
     move(x, y, t) {
       if (!ptr) return;
-      const dt = Math.max(1, t - ptr.t); ptr.vy = mix(ptr.vy, (y - ptr.y) / dt * 1000, 1 - Math.exp(-dt / 28)); ptr.t = t; ptr.y = y;
+      ptr.ex = x; const dt = Math.max(1, t - ptr.t); ptr.vy = mix(ptr.vy, (y - ptr.y) / dt * 1000, 1 - Math.exp(-dt / 28)); ptr.t = t; ptr.y = y;
       if (!ptr.drag) {
         const dx = x - ptr.sx, dy = y - ptr.sy; if (Math.hypot(dx, dy) < SLOP) return;
         if (Math.abs(dx) > Math.abs(dy) * 1.6 && !ptr.q) { ptr.drag = -1; return; }
         const d = dy < 0 ? 1 : -1; ptr.drag = 1; if (still) return; if (ptr.q) { ptr.lead = d; return; }
-        const q = pick(d); if (!q) { ptr.book = book.held = true; ptr.y0 = y; return; }
+        const q = pick(d); if (!q || !can(d)) { if (q) owed = d; ptr.book = book.held = true; ptr.y0 = y; return; }
         grab(q, y, d); if ((d > 0 && ptr.sy < mid - 6) || (d < 0 && ptr.sy > mid + 6)) ptr.gain = 1.5;
       } else if (ptr.q && Math.abs(ptr.vy) > 40) ptr.lead = ptr.vy < 0 ? 1 : -1;
       if (ptr.gain && ptr.q) ptr.y = ptr.y0 + (y - ptr.y0) * ptr.gain;
@@ -105,16 +115,17 @@ function createHand({ Z, F, stiff, still, land }) {
       const p = ptr, { q } = p, vy = t - p.t > 70 ? 0 : p.vy; ptr = null;
       if (p.book) { book.held = false; return; }
       if (q) {
-        q.held = false; dirty = true; if (q.i) { q.goal = 0; return; }
+        q.held = false; dirty = true; if (q.i === END) { q.goal = 0; return; }
         if (!p.drag) { q.goal = p.dir0 > 0 ? TOP : 0; q.v = p.dir0 * 60; return; } // 只是按了一下：接着走完
         q.v = clamp(-vy / (H * 1.1) / RAD * 1.1, -900, 900); q.goal = (Math.abs(vy) > 380 && !off ? vy < 0 : q.m > TOP / 2) ? TOP : 0; return; // 过半落下，不过半弹回；甩得快，往哪边甩就去哪边
       }
       if (p.drag > 0 && still && Math.abs(y - p.sy) > 40) { swap(y < p.sy ? 1 : -1); return; }
+      if (p.drag < 0 && !off && Math.abs(p.ex - p.sx) > 40) { go(p.ex < p.sx ? 1 : -1); return; } // 左右滑也翻：往左是下一页
       if (p.drag || off) return;
       if (y > down(fold(0, H * 1.12, 0, LIFT * RAD)) && y < down([0, H, 0]) + 14) go(y > mid ? 1 : -1);
     },
-    // 要走了：手里的放下，半空的落完，停在第二页再叫 f
-    leave(f) { if (wait) return; const q = L.find((v) => v.held); if (q) { q.held = false; q.goal = q.m > TOP / 2 && !q.i ? TOP : 0; } ptr = null; book.held = false; if (busy()) wait = f; else away(f); },
+    // 要走了：手里的放下，半空的落完，停在清点那一页再叫 f
+    leave(f) { if (wait) return; owed = 0; const q = L.find((v) => v.held); if (q) { q.held = false; q.goal = q.m > TOP / 2 && q.i !== END ? TOP : 0; } ptr = null; book.held = false; if (busy()) wait = f; else away(f); },
   };
 }
 

@@ -25,8 +25,8 @@ function createPath(o) {
     /* 收尾：T 秒里越来越慢，停在能停的地方 */
     finish(T) { const f = spot(env, x + vx * side * T * .32, d + vd * T * .32, FL); end = {x, d, to: f}; },
     ending(s) { const q = 1 - (1 - s) * (1 - s); x = end.x + (end.to.x - end.x) * q; d = end.d + (end.to.d - end.d) * q; },
-    /* 没有图：代码画的那颗先去能停的地方，再原地轻轻颠。回这一步有没有磕地 */
-    stand() { const q = spot(env, x, d, FL); end = {x, d, to: q}; t = 0; vx = vd = 0; },
+    /* 没有图：代码画的那颗先去能停的地方，一下一下轻轻颠。on：还在等，下一下颠到旁边去，不在原地。回这一步有没有磕地 */
+    stand(on) { const q = on ? spot(env, x + (r() - .5) * 5, d + (r() - .5) * 5, FL) : spot(env, x, d, FL); end = {x, d, to: q}; t = 0; vx = vd = 0; },
     wait(dt) { t += dt; const s = Math.min(1, t / HOP), k = t % HOP; x = end.x + (end.to.x - end.x) * s; d = end.d + (end.to.d - end.d) * s; y = G * k * (HOP - k) / 2; return Math.floor(t / HOP) > Math.floor((t - dt) / HOP); },
     /* 马上停在能停的地方 */
     stop() { const q = spot(env, x, d, FL); x = q.x; d = q.d; y = 0; }

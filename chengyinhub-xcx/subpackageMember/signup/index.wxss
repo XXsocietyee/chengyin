@@ -338,9 +338,44 @@
 .w-sk__card { width: 576rpx; height: 864rpx; border-radius: 54rpx; background: rgba(255, 255, 255, .07); } /* ds-ok: 与 .wc__face 同圆角 */
 .w-sk__go { position: absolute; left: 50%; bottom: 150rpx; width: 458rpx; height: 102rpx; margin-left: -229rpx; border-radius: 51rpx; background: rgba(255, 255, 255, .1); } /* ds-ok */
 
+/* 点了「开始游戏」还在等:票浮起来轻轻上下,影子拉开;备好了往下一沉落回原处,进场从这一格接 */
+.wl-lift { transition: transform .9s ease-in-out; }
+.wl-lift--rise { transform: translateY(-22rpx) scale(1.03); transition: transform .16s cubic-bezier(.2,.8,.3,1); }
+.wl-lift--dn { transform: translateY(-12rpx) scale(1.022); }
+.wl-lift--up { transform: translateY(-34rpx) scale(1.036); }
+.wl-lift--set { transform: translateY(0) scale(1); transition: transform .22s cubic-bezier(.4,0,.5,1.7); }
+.wl-shade { position: fixed; z-index: 0; border-radius: 54rpx; pointer-events: none; background: rgba(0,0,0,.62); box-shadow: 0 64rpx 90rpx 10rpx rgba(0,0,0,.62); animation: cy-fade-in .16s linear both; transition: transform .9s ease-in-out; } /* ds-ok: 与 .wc__face 同圆角同影色 */
+.wl-shade--dn { transform: translateY(-6rpx); }
+.wl-shade--up { transform: translateY(14rpx) scale(1.02); }
+.wl-shade--set { transform: scale(.94); transition: transform .22s ease-in; }
+.wl-start--wait { background: #2b2b2e; } /* ds-ok: 与 .wl-start--off 同一档灰 */
+.wl-start--wait .wl-start__lbl, .wl-start--wait .wl-start__shine { opacity: 0; }
+.wl-start__bar { position: absolute; left: 90rpx; right: 90rpx; top: 48rpx; height: 8rpx; border-radius: 4rpx; overflow: hidden; background: rgba(255,255,255,.2); } /* ds-ok */
+.wl-start__run { width: 100%; height: 100%; border-radius: 4rpx; background: #fff; transition: transform .5s ease-out; } /* ds-ok */
+.signup--reduced .wl-lift { transform: none; transition: none; }
+.signup--reduced .wl-shade { display: none; }
+
 /* 进场:画布平时移出屏(和 .gdeck 同一个办法);盖黑 0.4 秒 */
 .enter { position: fixed; left: -200vw; top: 0; width: 100vw; height: 100vh; z-index: 999; }
-.enter--on { left: 0; }
+.enter--on { left: 0; opacity: .01; } /* 先画满两格再露,刚挪过来那一格是黑的 */
+.enter--show { opacity: 1; }
 .enter-dim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; background: #000; animation: cy-fade-in .4s linear both; } /* ds-ok */
 .enter-dim.is-pic { animation: none; } /* 从游戏页退回来:盖着交接那一格,不从黑里淡 */
+.enter-dim.is-cut { background: none; } /* 短版:票夹自己的图淡进来盖住票夹,底下不垫黑 */
 .enter-dim__pic { display: block; width: 100%; height: 100%; }
+
+/* 画布第一格画好以前摆着的卡:尺寸同 .deck / .wc,字和压暗照 glass-deck.js(1 份参考宽 = 577/330 rpx) */
+.wt { position: fixed; left: 0; right: 0; height: 865rpx; z-index: 0; overflow: hidden; pointer-events: none; }
+.wt__c { position: absolute; left: 86.5rpx; top: 0; width: 577rpx; height: 865rpx; border-radius: 54rpx; overflow: hidden; color: #fff; background: linear-gradient(180deg, #3d414d, #1d1e24); } /* ds-ok: 没封面时画布的底色 */
+.wt__c--p { left: -514.5rpx; }
+.wt__c--n { left: 687.5rpx; }
+.wt__im, .wt__blur, .wt__tint { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.wt__im { background: none; }
+.wt__im image { display: block; width: 100%; height: 100%; transition: none; }
+.wt__blur { backdrop-filter: blur(24rpx); -webkit-backdrop-filter: blur(24rpx); mask-image: linear-gradient(180deg, transparent 40%, #000 82%); -webkit-mask-image: linear-gradient(180deg, transparent 40%, #000 82%); } /* ds-ok */
+.wt__tint { backdrop-filter: blur(110rpx) brightness(.52) saturate(1.2); -webkit-backdrop-filter: blur(110rpx) brightness(.52) saturate(1.2); mask-image: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.5) 64%, rgba(0,0,0,.92) 100%); -webkit-mask-image: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.5) 64%, rgba(0,0,0,.92) 100%); } /* ds-ok */
+.wt__tag { position: absolute; left: 28rpx; top: 28rpx; height: 52.4rpx; line-height: 52.4rpx; padding: 0 21rpx; border-radius: 26.2rpx; background: rgba(255,255,255,.24); font-size: 24.5rpx; font-weight: 700; } /* ds-ok */
+.wt__t { position: absolute; left: 35rpx; right: 35rpx; bottom: 36.7rpx; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.wt__b { margin-bottom: 13.5rpx; font-weight: 700; line-height: 1.12; } /* ds-ok */
+.wt__s { height: 35rpx; line-height: 35rpx; font-size: 26.2rpx; color: rgba(255,255,255,.88); white-space: nowrap; } /* ds-ok */
+.wt__s--1 { color: rgba(255,255,255,.72); } /* ds-ok */

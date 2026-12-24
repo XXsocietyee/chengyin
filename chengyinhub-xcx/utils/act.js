@@ -1,6 +1,6 @@
 'use strict'
 // data.act[key]：'wait' 等着，'again' 没成；[key + 'No'] 又点，晃
-// 页面的 _actWho() 给账号加这一局，变了就丢；离开 drop
+// 页面的 _actWho() 给账号加这一局，变了就丢
 const motion = require('./motion.js')
 const { readReducedMotion } = require('./motion-preference.js')
 
@@ -8,10 +8,10 @@ function press() {
   const t = Date.now() - motion.haptic.at
   return !(t >= 0 && t < 60) && motion.haptic({ reducedMotion: readReducedMotion() })
 }
-const who = (page) => (page._actWho ? page._actWho() : '')
+const who = page => (page._actWho ? page._actWho() : '')
 const put = (page, key, v) => ((page.data.act || {})[key] || '') !== v && page.setData({ ['act.' + key]: v })
 
-// 不给 key：全丢
+// 没 key 全丢
 function drop(page, key, v) {
   const all = page._acts || {};
   (key ? [key] : Object.keys(all)).forEach((k) => {
@@ -21,10 +21,10 @@ function drop(page, key, v) {
   if (key) { put(page, key, v || ''); put(page, key + 'No', '') }
 }
 
-// again: true 只给认幂等键的接口，send 两次键要一样
+// again 只给认幂等键的接口，send 两次键要一样；mute 不震
 function run(page, key, o) {
   const all = page._acts || (page._acts = {}), id = who(page), was = all[key], same = was && was.id === id
-  press()
+  if (!o.mute) press()
   if (same && !was.over) {
     put(page, key + 'No', 'no')
     was.t.push(setTimeout(put, 300, page, key + 'No', ''))

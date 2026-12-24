@@ -43,7 +43,10 @@ function pen(S, t, k, f, by) {
   const a = c.getImageData(0, 0, w, h).data, A = new Float32Array(w * h); let any = 0; for (let i = 0; i < w * h; i++) any = Math.max(any, A[i] = a[i * 4 + 3] / 255);
   return any > .5 ? A : null;
 }
-const glyph = (S, t, k) => S.share('g' + k + '|' + t, () => draw(S, t, k));
+/* 画好的留着，整个小程序共用：票夹烤骰子、故事页的进场、掷骰那一屏要的是同一批字，慢手机上算一遍要一秒多。只留一种外观的（二十几个，半兆），换了就清 */
+const kept = new Map(); let of = '';
+const once = (S, t, k) => { const now = k + (S.pen ? 'p' : 'f'); if (now !== of) { kept.clear(); of = now; } if (!kept.has(t)) { if (kept.size > 40) kept.clear(); kept.set(t, draw(S, t, k)); } return kept.get(t); };
+const glyph = (S, t, k) => S.share('g' + k + '|' + t, () => once(S, t, k));
 const single = (S, t, k) => S.texture({w: CELL[0], h: CELL[1], gray: true, data: glyph(S, t, k)});
 /* 二十个数的一整张。front：先画正对着人的那几个 */
 function atlas(S, k, front) {
@@ -54,4 +57,5 @@ function atlas(S, k, front) {
     return A;
   });
 }
-module.exports = {atlas, single, now, LIFT};
+const forget = () => { kept.clear(); of = ''; };
+module.exports = {atlas, single, now, LIFT, forget};
