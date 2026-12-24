@@ -101,7 +101,7 @@ function svg(F, list, w, h) {
 const stamp = (make, k, look, light, px) => print(make, FORM[k], stack(k, look, light), px, px, px / BOX);
 const css = (k, look, light) => svg(FORM[k], stack(k, look, light), BOX, BOX);
 module.exports = { KS, TINT, BOX, LONG, mix, stamp, css, stack, layers, block, print, svg };
-;Object.assign(module.exports,{GEM,mix});M['./solid.js']=module.exports})();return{...M['./glyph.js'],...M['./solid.js']}})();
+;Object.assign(module.exports,{GEM,mix});M['./solid.js']=module.exports})();const G=M['./glyph.js'],{SHAPE,trace}=G;return{...G,...M['./solid.js'],trace:(c,d)=>trace(c,typeof d==='string'?SHAPE[d].d:d)}})();
 /* HP：一颗实心的心配「HP 4/5」，掉、加、归零、背包、加成那一排都用这一份。和小程序 run-hp 同一组数。
    图形只从 SOLIDM（小程序 run-points/engine/solid.js 原样）取，四套材质整块填满，不描边、不拼点。没开掷骰的路线，字照原来的。 */
 const HPX = (() => {
@@ -878,10 +878,10 @@ const LETTER = (() => {
     /* 赢：浓墨压进纸里，面上烫金。输：同一方墨，没有金，干笔扫过去的 */
     paper(k, ok, light) { const {W, H, r, px} = k, o = k.cv(), ink = '#1a110a';
       const streak = (q, n, a) => { for (let i = 0; i < n; i++) { const y = PAD + r() * px * 1.05, x = PAD + r() * r() * -40 + r() * (W - PAD), L = 14 + r() * 46; q.globalAlpha = a * (.35 + .65 * r()); q.lineWidth = .35 + r() * .8; q.beginPath(); q.moveTo(x, y); q.quadraticCurveTo(x + L * .5, y - 1.5 - r(), x + L, y - 2 - r() * 2); q.stroke(); } };
-      if (ok || !light) { k.put(o, k.dye(k.form(3.4), light ? '#ffffff' : '#ffe9bd'), .5, 1.3, light ? .8 : .3); k.put(o, k.dye(k.form(3), ink)); }
+      if (ok || !light) { k.put(o, k.dye(k.form(3.4), light ? '#ffffff' : '#ffe9bd'), .5, 1.3, light ? .8 : .3); k.put(o, k.dye(k.form(3), ink)); } else { k.put(o, k.dye(k.form(3.2), '#fbf3e0'), 0, 0, .5); k.put(o, k.dye(k.form(2.2), '#f6ecd6')); }   // 浅底输了，地面会暗下来：字压过的地方纸是亮的
       const f = k.dye(k.form(0), ok ? k.fall([[0, '#fff0b4'], [.2, '#f3cd68'], [.44, '#dba23a'], [.54, '#fff3c4'], [.62, '#f0c659'], [.84, '#d2962f'], [1, '#f6da86']], 0, W * .22) : light ? '#2b2018' : '#cdbb9b');
       if (ok) { k.on(f, q => { for (let i = 0; i < 220; i++) { q.fillStyle = r() < .5 ? '#fff6d0' : '#a86f1c'; q.globalAlpha = .1 + r() * .16; q.fillRect(r() * W, r() * H, 1 + r() * 5, .5 + r() * .7); } }); k.cut(f, q => { for (let i = 0; i < 46; i++) { q.globalAlpha = .8; q.beginPath(); q.arc(r() * W, r() * H, .3 + r() * .55, 0, 7); q.fill(); } }); k.put(o, f); k.put(o, k.edge(0, 1, 1.3, '#4c2a06'), 0, 0, .62); k.put(o, k.edge(0, -.8, -1, '#fffbe6'), 0, 0, .9); }
-      else { k.cut(f, q => { q.strokeStyle = '#000'; streak(q, light ? 150 : 210, light ? .5 : .7); }); k.put(o, f); if (light) { k.put(o, k.edge(0, 1, 1.2, '#1c120a'), 0, 0, .5); } }
+      else { k.cut(f, q => { q.strokeStyle = '#000'; streak(q, light ? 150 : 210, light ? .5 : .7); }); k.put(o, f); if (light) k.put(o, k.edge(0, 1, 1.2, '#1c120a'), 0, 0, .5); }
       return o; },
     /* 赢：铁字，火光从上面照下来，棱上最亮，面上有划痕、有锈。输：冷下来的铁，淋着雨，面上一道天光 */
     survival(k, ok) { const {W, r, px} = k, o = k.cv(), side = ok ? ['#120804', '#4a2210'] : ['#05080c', '#1f2a36'];
@@ -898,7 +898,7 @@ const LETTER = (() => {
       const tube = c => { const q = k.cv(); c.forEach(([d, v]) => k.put(q, k.dye(k.form(d), v))); return q; };
       if (ok) { neon(o, '#1fe98a', 24, .9); neon(o, '#46ffa0', 9, .9); k.put(o, k.dye(k.form(2.6), '#02190f'), 0, 0, .94); k.put(o, tube([[.5, '#19c877'], [-.5, '#46ffa0'], [-1.1, '#a4ffd2'], [-1.8, '#f2fff9']])); return o; }
       const half = (q, l) => { q.save(); q.globalCompositeOperation = 'destination-in'; q.fillStyle = '#000'; l ? q.fillRect(0, 0, W * .5, H) : q.fillRect(W * .5, 0, W, H); q.restore(); return q; }, g = k.cv(); neon(g, '#d8281f', 13, .75); k.put(o, half(g, 1)); k.put(o, k.dye(k.form(1.9), '#0d0304'), 0, 0, .95);
-      k.put(o, half(tube([[.5, '#b32620'], [-.5, '#f04a3e'], [-1.4, '#ff8a78']]), 1)); const d = tube([[.5, '#7c2c2b'], [-.5, '#b9504c'], [-1.6, '#8d3c3a']]); k.put(d, k.edge(0, .6, 1, '#f3b3aa'), 0, 0, .75); k.put(o, half(d, 0)); return o; }
+      k.put(o, half(tube([[.5, '#b32620'], [-.5, '#f04a3e'], [-1.4, '#ff8a78']]), 1)); const d = tube([[.5, '#7c2c2b'], [-.5, '#cd6660'], [-1.6, '#a04844']]); k.put(d, k.edge(0, .6, 1, '#f3b3aa'), 0, 0, .75); k.put(o, half(d, 0)); return o; }
   };
   /* 画坏了就留着原来那行字，不能没有字 */
   const put = (b, look, ok, light) => { if (!ART[look]) return; try { const c = getComputedStyle(b), px = parseFloat(c.fontSize), k = kit(b.textContent, `${c.fontWeight} ${px}px ${c.fontFamily}`, px, parseFloat(c.letterSpacing) || 0), u = ART[look](k, ok, light).canvas.toDataURL(); b.style.setProperty('--art', `url(${u})`); b.style.setProperty('--aw', k.W + 'px'); b.style.setProperty('--ah', k.H + 'px'); b.classList.add('art'); } catch (e) { console.warn(e); } };
@@ -1433,9 +1433,10 @@ function SPLIT(r, x, v, quick) {
   const KS = ['hp', 'sta', 'luck'], NAME = {hp: 'HP', sta: '体力', luck: '幸运'}, MAX = {hp: 5, sta: 10, luck: 5}, N = r.base, X = x.X, pm = x.pm, still = DICE.still() || !!x.bare, LK = ph().dataset.look, light = pm.dataset.tone === 'light', T = SOLID.TINT[light ? 'light' : 'dark'], dpr = Math.min(3, window.devicePixelRatio || 1);
   /* 毫秒，从这一屏开始算：骰子鼓一下、碎开、三颗依次到、条长出来、把手到位能拖、晃一次、出发。整段 1600 */
   const AT = {smash: 130, gem: [560, 700, 840], count: 260, bar: [820, 1120], live: 1140, nudge: 1200, go: 1300}, NUDGE = 420, AGAIN = 4000;
+  const DEEP = {hp: '#741a12', sta: '#523500', luck: '#0b4424'};   // 浅底纸有深有浅，数字要在最深的那种上也读得清
   const W0 = pm.offsetWidth - 48, GAP = 30, BH = 60, CH = 36, EDGE = 14, Y0 = (BH - CH) / 2, u = (W0 - 2 * GAP) / N;
   const bar = h('div', {class: 'dz__bar'}), cv = h('canvas', {class: 'dz__cells', width: (W0 + 2 * EDGE) * dpr, height: BH * dpr, 'aria-hidden': 'true'}), q = cv.getContext('2d'), nums = h('div', {class: 'dz__nums'}), box = h('div', {class: 'dz__pts gem'}, nums, bar), col = {}, out = {}, ic = {}; bar.append(cv);
-  KS.forEach(k => { ic[k] = SOLID.icon(h('canvas', {class: 'k-' + k, 'aria-hidden': 'true'}), k, light, 58 * dpr, LK); out[k] = h('b', {text: still || quick ? v[k] : 0}); out[k].style.color = light ? T[k][0] : T[k][1]; nums.append(col[k] = h('div', {onclick: () => plus(k)}, h('p', {}, ic[k], out[k]), h('span', {text: NAME[k]}))); });
+  KS.forEach(k => { ic[k] = SOLID.icon(h('canvas', {class: 'k-' + k, 'aria-hidden': 'true'}), k, light, 58 * dpr, LK); out[k] = h('b', {text: still || quick ? v[k] : 0}); out[k].style.color = light ? LK === 'paper' ? DEEP[k] : T[k][0] : T[k][1]; nums.append(col[k] = h('div', {onclick: () => plus(k)}, h('p', {}, ic[k], out[k]), h('span', {text: NAME[k]}))); });
   const H = [0, 1].map(j => { const b = h('button', {role: 'slider', 'aria-label': j ? '体力和幸运之间' : 'HP 和体力之间', 'aria-valuemin': 0, 'aria-valuemax': N, onkeydown: e => { const d = /^Arrow(Right|Up)$/.test(e.key) ? 1 : /^Arrow(Left|Down)$/.test(e.key) ? -1 : 0; if (d && live) { e.preventDefault(); e.stopPropagation(); touch(); b.classList.add('kb'); mv(j, cut(j) + d); } }}); b.innerHTML = SOLID.hand(LK); bar.append(b); return b; });
   let live = still || quick, touched = 0, hold = null, shown = 0, last = 0, grow = live ? 1 : 0, sway = 0, gone = 0, stuck = 0;
   const cut = j => j ? v.hp + v.sta : v.hp, touch = () => { if (!touched) x.say(''); touched = 1; sway = 0; H.forEach(b => { b.style.transform = ''; }); };

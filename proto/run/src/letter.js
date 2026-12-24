@@ -19,10 +19,10 @@ const LETTER = (() => {
     /* 赢：浓墨压进纸里，面上烫金。输：同一方墨，没有金，干笔扫过去的 */
     paper(k, ok, light) { const {W, H, r, px} = k, o = k.cv(), ink = '#1a110a';
       const streak = (q, n, a) => { for (let i = 0; i < n; i++) { const y = PAD + r() * px * 1.05, x = PAD + r() * r() * -40 + r() * (W - PAD), L = 14 + r() * 46; q.globalAlpha = a * (.35 + .65 * r()); q.lineWidth = .35 + r() * .8; q.beginPath(); q.moveTo(x, y); q.quadraticCurveTo(x + L * .5, y - 1.5 - r(), x + L, y - 2 - r() * 2); q.stroke(); } };
-      if (ok || !light) { k.put(o, k.dye(k.form(3.4), light ? '#ffffff' : '#ffe9bd'), .5, 1.3, light ? .8 : .3); k.put(o, k.dye(k.form(3), ink)); }
+      if (ok || !light) { k.put(o, k.dye(k.form(3.4), light ? '#ffffff' : '#ffe9bd'), .5, 1.3, light ? .8 : .3); k.put(o, k.dye(k.form(3), ink)); } else { k.put(o, k.dye(k.form(3.2), '#fbf3e0'), 0, 0, .5); k.put(o, k.dye(k.form(2.2), '#f6ecd6')); }   // 浅底输了，地面会暗下来：字压过的地方纸是亮的
       const f = k.dye(k.form(0), ok ? k.fall([[0, '#fff0b4'], [.2, '#f3cd68'], [.44, '#dba23a'], [.54, '#fff3c4'], [.62, '#f0c659'], [.84, '#d2962f'], [1, '#f6da86']], 0, W * .22) : light ? '#2b2018' : '#cdbb9b');
       if (ok) { k.on(f, q => { for (let i = 0; i < 220; i++) { q.fillStyle = r() < .5 ? '#fff6d0' : '#a86f1c'; q.globalAlpha = .1 + r() * .16; q.fillRect(r() * W, r() * H, 1 + r() * 5, .5 + r() * .7); } }); k.cut(f, q => { for (let i = 0; i < 46; i++) { q.globalAlpha = .8; q.beginPath(); q.arc(r() * W, r() * H, .3 + r() * .55, 0, 7); q.fill(); } }); k.put(o, f); k.put(o, k.edge(0, 1, 1.3, '#4c2a06'), 0, 0, .62); k.put(o, k.edge(0, -.8, -1, '#fffbe6'), 0, 0, .9); }
-      else { k.cut(f, q => { q.strokeStyle = '#000'; streak(q, light ? 150 : 210, light ? .5 : .7); }); k.put(o, f); if (light) { k.put(o, k.edge(0, 1, 1.2, '#1c120a'), 0, 0, .5); } }
+      else { k.cut(f, q => { q.strokeStyle = '#000'; streak(q, light ? 150 : 210, light ? .5 : .7); }); k.put(o, f); if (light) k.put(o, k.edge(0, 1, 1.2, '#1c120a'), 0, 0, .5); }
       return o; },
     /* 赢：铁字，火光从上面照下来，棱上最亮，面上有划痕、有锈。输：冷下来的铁，淋着雨，面上一道天光 */
     survival(k, ok) { const {W, r, px} = k, o = k.cv(), side = ok ? ['#120804', '#4a2210'] : ['#05080c', '#1f2a36'];
@@ -39,7 +39,7 @@ const LETTER = (() => {
       const tube = c => { const q = k.cv(); c.forEach(([d, v]) => k.put(q, k.dye(k.form(d), v))); return q; };
       if (ok) { neon(o, '#1fe98a', 24, .9); neon(o, '#46ffa0', 9, .9); k.put(o, k.dye(k.form(2.6), '#02190f'), 0, 0, .94); k.put(o, tube([[.5, '#19c877'], [-.5, '#46ffa0'], [-1.1, '#a4ffd2'], [-1.8, '#f2fff9']])); return o; }
       const half = (q, l) => { q.save(); q.globalCompositeOperation = 'destination-in'; q.fillStyle = '#000'; l ? q.fillRect(0, 0, W * .5, H) : q.fillRect(W * .5, 0, W, H); q.restore(); return q; }, g = k.cv(); neon(g, '#d8281f', 13, .75); k.put(o, half(g, 1)); k.put(o, k.dye(k.form(1.9), '#0d0304'), 0, 0, .95);
-      k.put(o, half(tube([[.5, '#b32620'], [-.5, '#f04a3e'], [-1.4, '#ff8a78']]), 1)); const d = tube([[.5, '#7c2c2b'], [-.5, '#b9504c'], [-1.6, '#8d3c3a']]); k.put(d, k.edge(0, .6, 1, '#f3b3aa'), 0, 0, .75); k.put(o, half(d, 0)); return o; }
+      k.put(o, half(tube([[.5, '#b32620'], [-.5, '#f04a3e'], [-1.4, '#ff8a78']]), 1)); const d = tube([[.5, '#7c2c2b'], [-.5, '#cd6660'], [-1.6, '#a04844']]); k.put(d, k.edge(0, .6, 1, '#f3b3aa'), 0, 0, .75); k.put(o, half(d, 0)); return o; }
   };
   /* 画坏了就留着原来那行字，不能没有字 */
   const put = (b, look, ok, light) => { if (!ART[look]) return; try { const c = getComputedStyle(b), px = parseFloat(c.fontSize), k = kit(b.textContent, `${c.fontWeight} ${px}px ${c.fontFamily}`, px, parseFloat(c.letterSpacing) || 0), u = ART[look](k, ok, light).canvas.toDataURL(); b.style.setProperty('--art', `url(${u})`); b.style.setProperty('--aw', k.W + 'px'); b.style.setProperty('--ah', k.H + 'px'); b.classList.add('art'); } catch (e) { console.warn(e); } };

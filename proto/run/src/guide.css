@@ -31,5 +31,6 @@
 #ph .dz__word b.art{position:relative;color:transparent;text-shadow:none}.dz__word b.art::before{content:"";position:absolute;left:50%;top:50%;width:var(--aw);height:var(--ah);margin:calc(var(--ah)/-2) 0 0 calc(var(--aw)/-2);background:var(--art) center/100% 100% no-repeat}
 /* 比分那行：地被照亮以后也读得清，字外面垫一圈暗 */
 #ph:not([data-look=stardust]) .dz__pm[data-tone=dark] .dz__word span{color:#fff6e4;text-shadow:1.4px 0 #120c08,-1.4px 0 #120c08,0 1.4px #120c08,0 -1.4px #120c08,1px 1px #120c08,-1px 1px #120c08,1px -1px #120c08,-1px -1px #120c08,0 0 9px #120c08,0 2px 7px #120c08}
+#ph[data-look=paper] .dz__pm[data-tone=light] .dz__word span{color:#221b15;text-shadow:1.4px 0 #f6ecd6,-1.4px 0 #f6ecd6,0 1.4px #f6ecd6,0 -1.4px #f6ecd6,1px 1px #f6ecd6,-1px 1px #f6ecd6,1px -1px #f6ecd6,-1px -1px #f6ecd6,0 0 8px #f6ecd6}
 /* 引导只换字和手机图的颜色 */
 #ph[data-look=paper] .dz__pm[data-tone=dark] .dz__how{color:#f6dfae}#ph[data-look=paper] .dz__pm[data-tone=light] .dz__how{color:#2c1a0c}#ph[data-look=survival] .dz__pm[data-tone=dark] .dz__how{color:#ffd2a0}#ph[data-look=cyber] .dz__pm[data-tone=dark] .dz__how{color:#b4f4ff}
