@@ -166,7 +166,7 @@ function mount({ gl = true, reduced = false, look = 'stardust', film = look === 
   const touch = (type, n) => { const t = { clientX: 100, clientY: y(n) }; vm[type]({ touches: type === 'onUp' ? [] : [t], changedTouches: [t] }); };
   const go = () => { vm.data.data = { ...vm.data.data, wait: false }; watch(); };
   const life = (n) => cfg.pageLifetimes[n].call(vm), watch = () => cfg.observers['show, data'].call(vm, vm.data.show, vm.data.data);
-  return { vm, log, run, beat, touch, watch, go, hide: () => life('hide'), show: () => life('show'), end() { cfg.lifetimes.detached.call(vm); Object.assign(global, { wx: was.wx, Component: was.Component, Behavior: was.Behavior }); Date.now = was.now; } };
+  return { vm, log, nodes, run, beat, touch, watch, go, hide: () => life('hide'), show: () => life('show'), end() { cfg.lifetimes.detached.call(vm); Object.assign(global, { wx: was.wx, Component: was.Component, Behavior: was.Behavior }); Date.now = was.now; } };
 }
 
 test('打开是合着的，点下半页翻开，落稳换回二维画布；画每一面的毫秒数都报出来', async () => {
@@ -346,6 +346,36 @@ for (const look of ['stardust', 'cyber']) test(`${look} 没有 WebGL：换成能
     assert.ok(m.vm._job.flat[0] && m.vm._job.flat[1]);
     assert.equal(m.vm.data.btn, '回到票夹'); m.vm.onButton(); m.vm.onButton(); assert.equal(m.log.events.filter(([e]) => e === 'done').length, 1);
   } finally { m.end(); }
+});
+
+/* 看过的再进来 */
+const seen = { seen: true, actions: [{ type: 'again', text: '再走一条线' }, { type: 'record', text: '这一趟的记录' }] };
+for (const look of ['survival', 'paper', 'stardust', 'cyber']) for (const reduced of [false, true]) test(`${look}${reduced ? ' 减弱动态' : ''}：看过的再进来，第一格就是盖好章的那一页，不重演，手能翻，三个入口都在`, async () => {
+  const m = mount({ look, reduced, film: true, data: { ...seen, ticket } }), d = m.vm.data;
+  try {
+    await m.beat(); assert.ok(d.blank && !d.ready, '还没备好先出空页'); await until(m, () => d.ready, '第一格'); const { film } = m.vm._job;
+    assert.deepEqual([film.hand.at, d.btn, d.wallet, d.acts.length], [0, '', false, 2]); await m.run(3000); assert.deepEqual([film.hand.at, d.btn, m.log.events.some(([e]) => e === 'done')], [0, '', false], '自己往下演了'); assert.equal(feels(m).length, 0);
+    film.hand.go(1); await m.run(1200); assert.equal(film.hand.at, 1); film.hand.go(-1); await m.run(1200); assert.equal(film.hand.at, 0);
+    for (const type of ['again', 'record', 'back']) m.vm.onAct({ currentTarget: { dataset: { type } } }); assert.deepEqual(m.log.events.filter(([e]) => e === 'act').map(([, q]) => q.type), ['again', 'record', 'back']);
+  } finally { m.end(); }
+  assert.equal(m.log.freed, m.log.made);
+});
+
+test('照片画进书里以前不放掉', async () => {
+  const pics = [], m = mount({ look: 'paper', film: true, data: { ...seen, trips: [M.passport(whole, play)] } }), make = m.nodes['#scene'].createImage; m.nodes['#scene'].createImage = () => { const im = { width: 40, height: 30, url: '', get src() { return this.url; }, set src(v) { this.url = v; if (v) setImmediate(() => this.onload()); } }; pics.push(im); return im; };
+  const P = require(path.join(DIR, 'paper.js')), { open } = P, had = []; P.open = (o) => { had.push(...o.photos.map((p) => p.src)); return open(o); };
+  try { await until(m, () => m.vm.data.ready, '第一格'); assert.ok(make && had.length === 2 && had.every(Boolean), `给到书里时已经空了 ${JSON.stringify(had)}`); assert.ok(pics.every((p) => !p.src), '备好了没放'); } finally { P.open = open; m.end(); }
+});
+
+test('看过的，画布画不出来：平页也是翻开、盖好章的那一页，底下不是「回到票夹」', async () => {
+  const m = mount({ look: 'paper', film: true, gl: false, data: seen }), d = m.vm.data;
+  try { await m.beat(); for (let i = 0; i < 40 && !d.ready; i += 1) { await m.run(32); await new Promise((r) => setTimeout(r, 5)); } assert.equal(d.ready, true); assert.deepEqual([d.scene, d.btn, m.vm._job.book.at, d.acts.length, !!m.vm._job.seal], [false, '', 1, 2, true]); m.touch('onDown', -0.5); m.touch('onUp', -0.5); await new Promise((r) => setTimeout(r, 1)); for (let i = 0; i < 80 && m.vm._job.book.at; i += 1) { await m.run(32); await new Promise((r) => setTimeout(r, 5)); } assert.equal(m.vm._job.book.at, 0, '能翻'); } finally { m.end(); }
+});
+
+test('看过的，数据还没到：先是翻开的空页，到了补上；站点晚到也补', async () => {
+  const m = mount({ look: 'paper', film: true, data: { ...seen, trips: [] } }), d = m.vm.data, put = (t) => { d.data = { ...d.data, trips: [t] }; m.watch(); };
+  try { await m.run(200); assert.deepEqual([d.on, d.scene, d.ready, !!d.blank, d.acts.length], [true, false, false, true, 0]); m.touch('onDown', 0.5); m.touch('onMove', 0.2); m.touch('onUp', 0.2);
+    put(M.passport(whole, null)); put(M.passport(whole, play)); await until(m, () => d.ready, '补上'); assert.deepEqual([m.vm._job.all[1].trip.to, d.acts.length], ['第3处', 2]); } finally { m.end(); }
 });
 
 // 故事页是 Skyline：fixed 跳出总控那一层、整层被故事页压住；普通 view 就是定位基准，没写大小的一层高 0，里头的全没了

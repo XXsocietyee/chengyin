@@ -8,9 +8,9 @@ const TOP = 180 - LIFT - .6, PAGES = 2, TAPMS = 640, SLOP = 8, EDGE = 22;   // E
 const lift = (u) => (u < .5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 2.6) / 2);
 const ease = (dt, k) => 1 - Math.exp(-dt * k);
 
-// stiff 硬卡，翻的时候不弯；still 减弱动态，不翻，直接换过去；land() 有一张落平了
-function createHand({ Z, F, stiff, still, land }) {
-  const { W, H, sw, sh } = Z, P = pose(1, 0, Z), L = [0, 1].map((i) => ({ i, m: i ? 0 : TOP, v: 0, b: 0, w: 0, goal: i ? 0 : TOP, held: false, s: null })), book = { a: 0, v: 0, to: 0, held: false };
+// stiff 硬卡，翻的时候不弯；still 减弱动态，不翻，直接换过去；first 从第一页（照片和章）开始；land() 有一张落平了
+function createHand({ Z, F, stiff, still, first, land }) {
+  const { W, H, sw, sh } = Z, P = pose(1, 0, Z), L = [0, 1].map((i) => ({ i, m: i || first ? 0 : TOP, v: 0, b: 0, w: 0, goal: i || first ? 0 : TOP, held: false, s: null })), book = { a: 0, v: 0, to: 0, held: false };
   let ptr = null, wait = null, dirty = true, tick = 0;
   // 页上一点（x 从正中算，离中缝多远，离纸多高）→ 屏幕上多高
   const down = (p) => P.go(p, F.s)[1] + F.open[1] + sh / 2, mid = down([0, 0, 0]);
