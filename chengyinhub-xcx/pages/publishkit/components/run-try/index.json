@@ -8,7 +8,7 @@
     "cy-sheet-nav": "/pages/publish/components/sheet-nav/index",
     "cy-stepper": "/pages/publish/components/stepper/index",
     "q-try": "../q-try/index",
-    "run-backdrop": "/pages/playrun/components/run-ground/backdrop/index",
+    "run-backdrop": "/pages/playrun/components/scene-pic/index",
     "run-stage": "/pages/playrun/components/run-stage/index",
     "run-pet": "/pages/playrun/components/run-pet/index",
     "story-die": "/pages/playrun/components/story-die/index",

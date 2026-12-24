@@ -50,7 +50,7 @@ function shown(chain, d) {
     return true
   })
 }
-const TREE = parse(wxml), PIC = nodesOf('story-pic', TREE)
+const TREE = parse(wxml), PIC = nodesOf('story-pic', TREE).filter((c) => c[c.length - 1].n.attrs.id.includes('sp-cover'))   // 前几章的图是另一处
 const picShown = (w) => w.page.data.chapterParas.filter((item, index) => shown(PIC[0].slice(-2), Object.assign({}, w.page.data, { item, index }))).length
 const oldCover = (w) => { const im = nodesOf('image', TREE).filter((c) => /chfull__cover/.test(c[c.length - 1].n.attrs.class) && c[c.length - 2].n.attrs['wx:elif'] === "{{item.kind === 'cover'}}"); assert.equal(im.length, 1); return w.page.data.chapterParas.filter((item) => shown(im[0].slice(-2), Object.assign({}, w.page.data, { item }))).length }
 
@@ -64,18 +64,19 @@ test('章首图换成 story-pic：图、图说、没看过；看过一次以后�
   const b = await again(a); t.after(() => b.close()); await tapStart(b); await b.until(() => b.page.data.chapterParas.length, '正文'); assert.equal(coverOf(b).pic.seen, true)
 })
 
-test('图加载失败：换回原来那张图，正文一段不少，重铺也不再换回去', async (t) => {
+test('图加载失败：小图换原图再取一次；原图也取不到，这一段不占地方，正文一段不少，重铺也不再出来', async (t) => {
   const w = await enter({ rolls: [15] }); t.after(() => w.close()); await tapStart(w); await opening(w)
-  const text = w.page.data.chapterParas.map((p) => p.text), i = w.page.data.chapterParas.indexOf(coverOf(w))
-  w.page.onStoryPic({ currentTarget: { dataset: { i } }, detail: { type: 'pic-fail', payload: { id: '别的图' } } }); assert.equal(picShown(w), 1)
-  w.page.onStoryPic({ currentTarget: { dataset: { i } }, detail: { type: 'pic-fail', payload: { id: '701-cover' } } })
-  assert.equal(picShown(w), 0); assert.equal(oldCover(w), 1); assert.deepEqual(w.page.data.chapterParas.map((p) => p.text), text)
-  w.page.openChapterFull(); await sleep(30); assert.equal(picShown(w), 0); assert.equal(oldCover(w), 1)
+  const text = w.page.data.chapterParas.map((p) => p.text), i = w.page.data.chapterParas.indexOf(coverOf(w)), fail = (id) => w.page.onStoryPic({ currentTarget: { dataset: { i } }, detail: { type: 'pic-fail', payload: { id } } })
+  fail('别的图'); assert.ok(!coverOf(w).pic.gone)
+  w.page.setData({ ['chapterParas[' + i + '].pic.src']: COVER + '?small' }); fail('701-cover'); assert.equal(coverOf(w).pic.src, COVER); assert.ok(!coverOf(w).pic.gone)
+  fail('701-cover'); assert.equal(coverOf(w).pic.gone, true); assert.equal(oldCover(w), 0); assert.deepEqual(w.page.data.chapterParas.map((p) => p.text), text)
+  w.page.openChapterFull(); await sleep(30); assert.equal(coverOf(w).pic.gone, true); assert.equal(oldCover(w), 0)
+  assert.match(fs.readFileSync(path.join(X, 'pages/play/index.wxss'), 'utf8'), /\.hero\.is-gone \{ display: none; \}/)
 })
 
 test('把滚动交给组件：WebView 不给 top；Skyline 没有背景层时自己补一套共享变量', async (t) => {
   const w = await enter({ rolls: [15] }); t.after(() => w.close()); await tapStart(w); await opening(w)
-  const got = [], sel = w.page.selectComponent; w.page.selectComponent = (s) => (s === '#sp-cover' ? { link: (o) => got.push(o) } : sel(s))
+  const got = [], one = { link: (o) => got.push(o) }, sel = w.page.selectComponent; w.page.selectComponent = (s) => (s === '#sp-cover' ? one : sel(s))
   w.page._diceLaid(); assert.equal(got[0].host, w.page); assert.equal(got[0].scroll, '.chfull__scroll'); assert.equal(got[0].top, undefined)
   global.wx.worklet = RT.worklet(); w.page._sky = true; w.page._diceLaid(); w.page._sky = false; delete global.wx.worklet
   assert.equal(got[1].top, w.page._skyTop); assert.ok(w.page._skyGx && w.page._skyGy && w.page._skyBound)
@@ -145,5 +146,5 @@ test('没开掷骰的主题重进：和现在一样直接进故事', async (t) =
 })
 
 test('别的行不动：新节点都写在原行里，index.wxml 行数不变', () => {
-  const l = wxml.split('\n'); assert.equal(l.findIndex((x) => x.includes('<story-pic')), 247); assert.equal(l.length, 1943); assert.match(l[1940], /id="diceStage"/)
+  const l = wxml.split('\n'); assert.equal(l.findIndex((x) => x.includes('sp-cover')), 247); assert.equal(l.length, 1943); assert.match(l[1940], /id="diceStage"/)
 })

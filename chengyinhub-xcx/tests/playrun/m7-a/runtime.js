@@ -26,7 +26,7 @@
       return { get value() { if (cur) subs.add(cur); return v }, set value(n) { if (n === v) return; v = n; Array.from(subs).forEach((f) => f()) } }
     }
     const run = (up, out) => { let dead = false, busy = false; const f = () => { if (dead || busy) return; busy = true; const was = cur; cur = f; out(up()); cur = was; busy = false }; f(); return () => { dead = true } }
-    return { shared, run, runOnJS: (f) => f }
+    return { shared, run, runOnJS: (f) => f, timing: (v) => v, cancelAnimation() {} }
   }
   root.RT = { make, worklet }
 })(typeof self !== 'undefined' ? self : globalThis)

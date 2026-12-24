@@ -12,7 +12,7 @@ test('没有口信、口信放久了：不演，页面数据一处不多', () =>
   const was = global.getApp, app = { globalData: {} }; global.getApp = () => app
   try {
     assert.equal(order.methods._enterNote(), null)
-    app.globalData.enter = { pic: 'a', since: Date.now() - 5000 }; assert.equal(order.methods._enterNote(), null); assert.equal(app.globalData.enter, null, '过期的清掉')
+    app.globalData.enter = { pic: 'a', since: Date.now() - 13000 }; assert.equal(order.methods._enterNote(), null); assert.equal(app.globalData.enter, null, '过期的清掉')
     app.globalData.enter = { pic: 'a', since: Date.now() }; assert.equal(order.methods._enterNote().pic, 'a')
     assert.deepEqual(Object.keys(order.data), ['order'])
   } finally { global.getApp = was }

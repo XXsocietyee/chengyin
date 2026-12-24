@@ -11,5 +11,6 @@ const ink = look => INK[lookOf(look)];
 /* 同名的 --pr-* 只在这一屏里改写；--main、--on 是主按钮的底和字 */
 /* 进度条的底：同一个墨色，淡到两成多 */
 const faint = (c, a) => 'rgba(' + [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join() + ',' + a + ')';
-const vars = look => { const c = ink(look); return 'background:' + c.sky + ';' + ['sky', 'bg', 'ink', 'popc', 'ctl', 'acc'].map(k => '--pr-' + k + ':' + c[k]).join(';') + ';--pip:' + (c.pip || c.ink) + ';--bar:' + faint(c.pip || c.ink, c.pip ? .2 : .22) + ';--main:' + c.main + ';--on:' + c.on; };
+/* back：站在场景图上时，图露出来以前先是它的平均色 */
+const vars = (look, back) => { const c = ink(look); return 'background:' + (back ? 'rgb(' + back.join() + ')' : c.sky) + ';' + ['sky', 'bg', 'ink', 'popc', 'ctl', 'acc'].map(k => '--pr-' + k + ':' + c[k]).join(';') + ';--pip:' + (c.pip || c.ink) + ';--bar:' + faint(c.pip || c.ink, c.pip ? .2 : .22) + ';--main:' + c.main + ';--on:' + c.on; };
 module.exports = { ink, vars };

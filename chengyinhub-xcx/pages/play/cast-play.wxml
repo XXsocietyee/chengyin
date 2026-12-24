@@ -13,7 +13,7 @@
             aria-role="radio" aria-checked="{{cast.start.pick === item.key}}" aria-label="{{item.title}}" hover-class="cy-pressed" hover-stay-time="80"><text class="cstart__id-t">{{item.title}}</text><text class="cstart__id-s" wx:if="{{item.sub}}">{{item.sub}}</text></view>
     </view>
   </view>
-  <view class="cstart__go {{cast.start.busy ? 'is-busy' : ''}}" bindtap="submitCastStart" aria-role="button" aria-label="{{cast.start.more ? '下一步' : '出发'}}" aria-disabled="{{cast.start.busy}}" hover-class="cy-pressed" hover-stay-time="80">{{cast.start.more ? '下一步' : '出发'}}</view>
+  <view class="cstart__go {{cast.start.busy ? 'is-busy' : ''}} {{act.goNo ? 'act-no' : ''}}" bindtap="submitCastStart" aria-role="button" aria-label="{{cast.start.more ? '下一步' : '出发'}}" aria-disabled="{{cast.start.busy}}" hover-class="cy-pressed" hover-stay-time="80">{{act.go === 'again' ? '再试一次' : cast.start.more ? '下一步' : '出发'}}<view wx:if="{{act.go === 'wait'}}" class="act-w" aria-role="status" aria-label="处理中"></view></view>
 </view>
 <!-- E1 人物表:原型 stop.js cast() = 底部卡(眉标 人物表 · 这条线上的人 · 首字头像行 · 好的),壳与材质同工具卡(list-sheet → proto-sheet) -->
 <list-sheet wx:if="{{cast.bill.show}}" look="{{lookClass}}" kicker="人物表" title="这条线上的人" rows="{{cast.bill.rows}}" reduced-motion="{{reducedMotion}}" bind:close="closeCastBill" />

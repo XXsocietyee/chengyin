@@ -69,6 +69,7 @@ function checkSource(source, file) {
     }
     if (n.type === 'NewExpression') at(n, 'WXS 不支持 new;日期用 getDate(),正则用 getRegExp()')
     if (n.type === 'Literal' && n.regex) at(n, 'WXS 不支持正则字面量,改用 getRegExp(pattern, flags)')
+    if (n.type === 'Literal' && typeof n.value === 'number' && /^0[xob]/i.test(n.raw)) at(n, `WXS 不认 ${n.raw} 这种写法,写成十进制 ${n.value}`)
     if (n.type === 'ThisExpression') at(n, 'WXS 模块里不要用 this')
     if (n.type === 'Identifier' && (n.name === 'window' || n.name === 'wx' || n.name === 'getApp')) {
       at(n, `WXS 里没有 ${n.name}`)

@@ -4,5 +4,5 @@
   <view wx:if="{{b.head}}" class="chprior__p cy-story-hand">{{b.head}}</view>
   <view wx:for="{{b.ps}}" wx:for-item="t" wx:key="k" class="chprior__p cy-story-hand">{{t.t}}</view>
   <view wx:for="{{b.rows}}" wx:for-item="r" wx:key="k" class="chprior__p cy-story-hand">{{r.t}}</view>
-  <view wx:for="{{b.btns}}" wx:for-item="o" wx:for-index="oi" wx:key="t" class="chfull__done"><cy-btn variant="{{oi ? 'secondary' : 'primary'}}" disabled="{{dice.wait}}" data-b="{{bi}}" data-i="{{oi}}" catchtap="onPlainTap">{{o.t}}</cy-btn></view>
+  <view wx:for="{{b.btns}}" wx:for-item="o" wx:for-index="oi" wx:key="t" class="chfull__done"><cy-btn variant="{{oi ? 'secondary' : 'primary'}}" act="{{dice.tap === bi + '-' + oi && act.plain || ''}}" nudge="{{dice.tap === bi + '-' + oi && act.plainNo || ''}}" data-b="{{bi}}" data-i="{{oi}}" catchtap="onPlainTap">{{o.t}}</cy-btn></view>
 </view>

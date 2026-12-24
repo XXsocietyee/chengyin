@@ -256,14 +256,6 @@
         "type": "file"
       },
       {
-        "value": "pages/playrun/components/run-card/HOOK.md",
-        "type": "file"
-      },
-      {
-        "value": "pages/playrun/components/run-card/demo.js",
-        "type": "file"
-      },
-      {
         "value": "pages/playrun/components/run-die-film/HOOK.md",
         "type": "file"
       },
@@ -329,6 +321,14 @@
       },
       {
         "value": "pages/playrun/components/run-feel/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/run-hp/demo.js",
+        "type": "file"
+      },
+      {
+        "value": "pages/playrun/components/scene-pic/HOOK.md",
         "type": "file"
       },
       {
@@ -457,6 +457,10 @@
       },
       {
         "value": "pages/playrun/components/run-feel/test",
+        "type": "folder"
+      },
+      {
+        "value": "pages/playrun/components/run-hp/test",
         "type": "folder"
       },
       {

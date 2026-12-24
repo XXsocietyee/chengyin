@@ -63,7 +63,7 @@ test('归一：版本只认 data.version；没给就是普通结局，没有骰�
   assert.equal(M.normalize(null), null);
   const m = M.normalize({ lines: '一句。', die }); assert.equal(m.version, ''); assert.equal(m.die, null); assert.deepEqual(m.lines, ['一句。']); assert.equal(m.said, null);
   assert.equal(M.normalize({ version: 'whole', die: { ok: false, total: 3 } }).version, 'whole', '骰子和版本对不上也不改版本');
-  assert.equal(M.normalize({ name: '甲' }).take, '收下《甲》的纪念'); assert.equal(M.normalize({ said: { text: '  ' } }).said, null);
+  assert.equal(M.normalize({ name: '甲' }).take, '收下护照'); assert.equal(M.normalize({ said: { text: '  ' } }).said, null);
 });
 test('接口状态 → data', () => {
   const run = { echo: [{ stop: 8, text: '把门留着' }, { stop: 0, text: '支线的话' }], end: Object.assign({ final: true }, die), ending: { version: 'whole', replace: false, lines: ['好。'] } };

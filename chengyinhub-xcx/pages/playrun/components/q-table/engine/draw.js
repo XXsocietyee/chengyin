@@ -115,9 +115,9 @@ function createDraw(o) {
     list.forEach((lines, i) => lines.forEach((t, k) => word(t, L.cx[i], y + h / 2 + (k - (lines.length - 1) / 2) * lh, z, bold, col, a)));
   }
   // 选中：纸上用色笔圈，石头上填漆，相纸显影，屏幕点亮
-  function chosen(x, y, w, h, r, u, now, wait) {
+  function chosen(x, y, w, h, r, u, wait) {
     if (u <= 0.005) return;
-    const k = 1 - wait * (0.22 + 0.22 * Math.sin(now * 7));
+    const k = 1 - wait * 0.3;
     c.save();
     if (paper) {
       const P = [];
@@ -218,11 +218,9 @@ function createDraw(o) {
       if (b.h < 1 || y > y0 + B.h || y + b.h < y0 + L.headH) return;
       const u = clamp(sh * 2.4 - 0.5 - i * 0.09);
       const gone = i === g.sel ? 1 : 1 - smooth(0, 0.6, g.win);
-      const jig = g.who === i && g.shake ? Math.sin(g.now * 60) * 7 * g.shake : 0;
       c.save();
       c.globalAlpha *= gone;
-      c.translate(jig, 0);
-      chosen(L.x + 3, y + 1, L.w - 6, b.h - 1, s, s.on, g.now, g.wait);
+      chosen(L.x + 3, y + 1, L.w - 6, b.h - 1, s, s.on, g.wait);
       const inked = s.on > 0.55 && !paper ? C.on : C.k;
       const dim = 1 - 0.58 * Math.max(s.cut * (s.struck ? 1 : 0.4), s.b * 0.8);
       cells(L, r.cells, y, b.h, false, inked, u * dim);

@@ -1,6 +1,6 @@
 /* 做完的站：没有盒子。小记号挂在行首外面，后面是玩家的答案，再后面「已完成」。
    左右边距、字号、行高与故事页正文（.chfull.is-proto .chfull__para）一致；颜色取故事页根上的 --lk-*。 */
-.ec { position: relative; margin: 0 58rpx 42rpx; } /* ds-ok 同故事页正文边距 */
+.ec { position: relative; margin: -36rpx 18rpx 42rpx; } /* ds-ok 外面 .chfull__para--wide 已经让了 40rpx，加起来和正文一样是 58 */
 .ec--said { margin-bottom: 0; }
 .ec__w { position: relative; }
 .ec__m { position: absolute; left: -38rpx; top: 0; width: 23rpx; height: 59rpx; display: flex; align-items: center; justify-content: center; } /* ds-ok 记号落在第一行正中 */
@@ -8,9 +8,11 @@
 .ec__face { flex: none; width: 28.6rpx; height: 28.6rpx; } /* ds-ok 原型 14.85px，外圈也在里面 */
 
 .ec__line { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; min-height: 59rpx; }
-.ec__line--said { align-items: center; }
+.ec__line--said { align-items: flex-start; min-height: 46rpx; } /* ds-ok 原型 echo.css .ec-said .ec-k：上 8、字 12、下 10，写的那句从 30px 起 */
+.ec__line--said .ec__k { padding-top: 15rpx; line-height: 23rpx; } /* ds-ok 同上 */
 .ec__a { font-size: 31rpx; line-height: 1.9; font-weight: 600; color: var(--lk-ink, #F2F2F0); margin-right: 16rpx; } /* ds-ok 同正文 */
-.ec__k { font-size: 23rpx; line-height: 59rpx; font-weight: 500; color: var(--lk-ink, #F2F2F0); opacity: .5; } /* ds-ok 原型 echo.css:51，12px、一半透明 */
+.ec__k { font-size: 23rpx; line-height: 59rpx; font-weight: 500; color: var(--lk-ink, #F2F2F0); opacity: .86; } /* ds-ok 原型 echo.css:51 是一半透明，压在场景图上看不见：和正文一样深浅 */
+.ec--paper .ec__k { opacity: 1; }
 /* 选图题：图在上，「已完成」在图下面，往里缩一点 */
 .ec__line--pic { flex-direction: column; align-items: flex-start; }
 .ec__line--pic .ec__k { margin-left: 15rpx; line-height: 46rpx; } /* ds-ok 原型 8px */
@@ -21,7 +23,7 @@
 .ec__ink { position: relative; margin: 12rpx 0 42rpx; }
 .ec__img { display: block; margin: -18px; } /* ds-ok 笔迹越出文字框的那一圈，和 ink.js 的 PAD 一样大 */
 .ec__plain { display: block; font-size: 26px; line-height: 1.42; color: var(--lk-ink, #F2F2F0); font-family: "STKaiti", "KaiTi", "Kaiti SC", serif; } /* ds-ok 画好之前、画不出来时的样子 */
-.ec__p { display: block; margin-bottom: 42rpx; font-size: 31rpx; line-height: 1.9; color: rgba(var(--lk-ink-rgb, 242,242,240), .86); } /* ds-ok 同正文 */
+.ec__p { display: block; text-align: left; margin-bottom: 42rpx; font-size: 31rpx; line-height: 1.9; color: rgba(var(--lk-ink-rgb, 242,242,240), .86); } /* ds-ok 同正文 */
 .ec--paper .ec__p, .ec--paper .ec__a { font-size: 35rpx; line-height: 1.95; letter-spacing: .02em; color: var(--lk-ink, #EEE6D2); font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 同故事页纸本 */
 .ec--survival .ec__p { letter-spacing: .02em; }
 .ec--cyber .ec__p { letter-spacing: .02em; }

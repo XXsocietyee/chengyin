@@ -87,6 +87,7 @@ function browser() {
   const root = document.getElementById('app')
   const patch = (par, want) => {
     const was = par._k || (par._k = new Map()), now = new Map(); let prev = null
+    const stay = new Set(want.map((v) => v[0])); was.forEach((el, k) => { if (!stay.has(k)) { el.remove(); was.delete(k) } })   // 先撤走掉的：不然它后面的都要挪一遍，滚到哪就丢了
     for (const v of want) {
       let el = was.get(v[0])
       if (v[1] === '#') { if (!el) el = document.createTextNode(v[2]); else if (el.data !== v[2]) el.data = v[2] } else {

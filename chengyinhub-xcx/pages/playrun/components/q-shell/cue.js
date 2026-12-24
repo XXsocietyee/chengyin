@@ -1,7 +1,7 @@
 'use strict';
 // 宠物什么时候来、说哪句、站哪。照原型 run/src/buddy.js；每种题的微调在各自的 pet.js。
 const { petLine } = require('../../core/pet.js');
-const OK2 = ['这下对了。', '对，就是这个。'], ONE = '只剩一颗心了，慢慢来。';
+const OK2 = ['这下对了。', '对，就是这个。'], ONE = 'HP 只剩 1 了，慢慢来。';
 let turn = { ok: 0, ok2: 0, bad: 0 };   // 句子轮着说，换题接着轮，和原型一样
 const pick = (list, k) => (list && list.length ? list[turn[k]++ % list.length] : undefined);
 const spotOf = (c, area, box) => { const s = typeof c.spot === 'function' ? c.spot(area, box) : null; return s || {}; };

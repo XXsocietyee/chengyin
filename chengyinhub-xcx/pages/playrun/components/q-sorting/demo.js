@@ -178,6 +178,7 @@ module.exports = {
     demo: scene(TWO, { go: (h) => h.m.demo() }, [1700, 4200]),
     half: scene(TWO, { go: (h) => h.draw(h.want(), 2) }, [2400]),
     ready: scene(TWO, { go: (h) => h.draw(h.want()) }, [3600], proto('T.right()', 0, 300)),
+    tug: scene(TWO, { go: (h) => h.draw(h.want()) }, [4000, 4600, 4800, 5000, 5200, 5400, 5600, 5900]),   // 划完停着没撕：自己拉开一小截再合上
     judging: scene(TWO, { lag: Infinity, go: right }, [4600]),
     wrong: scene(TWO, { go: wrongLast }, [4350, 6200], { at: { 4350: 20, 6200: 1500 }, js: proto('T.wrong(3)', 170).js }),
     back1: scene(TWO, { go: wrongLast }, [6200], proto('T.wrong(3)', 300, 1000)),
