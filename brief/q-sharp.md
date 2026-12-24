@@ -1,6 +1,7 @@
 # q-sharp：七种题的画和字按屏幕真实的倍数画，停住的答案用系统的字
 业主真机上提的，必做：3 倍屏的手机上，题里的字和画发糊。反应和流畅排在前面，两样冲突时先保流畅。
-先读 规矩.md 和 story-手机共同.md。从 origin/feat/dice-run 最新头切 dice/q-sharp，并进 origin/dice/sharp、origin/dice/q-still、origin/dice/q-face、origin/dice/q-small（哪支已经进了 feat 就不用再并）。只往 dice/q-sharp 推。
+先读 规矩.md 和 story-手机共同.md。从 origin/dice/q-last 的头（956e1a98）切 dice/q-sharp，并进 origin/dice/sharp。只往 dice/q-sharp 推。
+dice/q-still（停住不许晃）、dice/q-face（毛笔字、排版）、dice/q-small（提示、刮板）、dice/q-stuck（分类的裂口）、dice/q-quick（按下就有反应）同时在改这七种题，不等它们、也不并它们，冲突由「并-丙」那一支解。所以只改和倍数、盖字有关的那几行，不顺手整理、不挪函数、不改名；PR 里写一张表：动了哪个文件的哪个函数，合的时候这一处该听谁的。
 
 统一的倍数在 dice/sharp：utils/canvas-scale.js，掷骰分包里从 pages/playrun/core/canvas.js 取。
 - stillScale(宽, 高)：停住的画面、图片、写进贴图里的字。moveScale(宽, 高)：在动的画布。
