@@ -1327,7 +1327,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
-    lane.clear(); ready.drop(); this._diceFree(); this._quizFree();
+    this._diceFree(); this._quizFree();
     if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._meetT) { clearTimeout(this._meetT); this._meetT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
@@ -1357,7 +1357,7 @@ Page({
     this._cancelShopRecording();
     this._themeEpoch = (this._themeEpoch || 0) + 1;
     (this._fxTimers || []).forEach(clearTimeout);
-    this.destroyAudio();
+    this.destroyAudio(); lane.clear(); ready.drop();   // 还排着的后台读不发了
     this._stopShopNpcVoice();
     this._suspendForeground();
     // R9-21:先落盘再销毁时钟 —— 暂停/返回页面不算主动离场,未结束的会话要能回来。
