@@ -17,13 +17,15 @@
 | POST | `points` | `hp` `sta` `luck` | 分点 |
 | POST | `roll` | `at=mid\|end` | `canRoll` 等于这个值时 |
 | POST | `reroll` | `at` `seq` | `canReroll=true` 时，花 1 点体力再掷一次，有几点就能再掷几次。`seq` 传这一颗的 `rerolls`；重发只扣一次。没过也不自动定，不想掷了走 `accept`。不传 `seq` 是旧版：只再掷一次，掷完就定 |
+| POST | `nudge` | `at` `seq` | `canNudge=true` 时，花 1 点幸运，这一颗的总点数 +1，可以连着花，够了就算过。`seq` 传这一颗的 `nudges`；重发、连点只扣一次。开局那一掷不能用 |
 | POST | `accept` | `at` | 不重掷，认了 |
 | POST | `heal` | `what=hp\|sta\|all` `seq` | 球撞满以后。`seq` 传 `heals[what]`；`all` 是一颗球补齐所有归零的，`seq` 传 `heals.hp+heals.sta`。带 `ball=1` 是弹满 `healTo.ball.hits` 下的球：`what` 只收 `hp`、`sta`，一次补 `ball.n` 点，没归零也能补，补到上限为止；离上次补完或归零那一刻不到 `ball.wait` 秒回 `DR_TOO_SOON`，过一秒再交同一个 `seq`。手机收不到晃动数据的带 `ball=2`：不看这个时间，只在那一样归零时收。`healTo` 里没有 `ball` 就是还不认它的后端 |
 | POST | `deed` | `stop`（第几站，从 1 数） | 宠物模式里这一段路的小游戏赢了。算做成一件事，同时发奖励，都在这一次里。每站一次，再玩再赢也不再给 |
+| POST | `touch` | `stop` | 摸一件：花 1 点幸运，随机得一样。只能摸现在该去的那一站或走过的站，每站一次；重发回现在的样子，不再扣、不再掷。摸到什么看 `touched` 里这一站那条 |
 | POST | `side` | `seq` `payload`（JSON 字符串） | 交支线那道题。`seq` 传 `side.tries` |
 | POST | `check` | `stop` `seq` `payload`（JSON 字符串） | 逐项判题：连线、分类、排序、选字，有没有掷骰都能用。没有掷骰的局传 `nodeId`。见第 9 节。`seq` 传 `judges[站号].seq`，没有就是 0；支线的题 `stop=0` |
 | POST | `hint` | `stop` `seq` | 用 1 点幸运换这一站下一条提示。`seq` 传 `swaps`。成功以后照现有接口去看那条提示，不再扣东西。`stop=0` 是支线的提示：点了就给下一条，不扣东西，`seq` 传 `side.hints.length`，字直接在 `side.hints` 里 |
-| POST | `item` | `do=use\|drop\|take` `stop`（哪一站送的） | 用掉、丢掉、把放不下的装进背包。问话送的那件另外带 `from=ask`，不传就是答对送的那件 |
+| POST | `item` | `do=use\|drop\|take` `stop`（哪一站送的） | 用掉、丢掉、把放不下的装进背包。问话送的那件另外带 `from=ask`，摸到的带 `from=touch`，不传就是答对送的那件 |
 | POST | `ask` | `stop` `i`（第几句，从 0 数） | 宠物模式里问了这一句。带着东西就给，一站只给一次；没带东西也可以调，原样回整份状态，所以手机不用知道哪一句有 |
 
 每个接口成功都回**整份一局状态**：`{"code":200,"msg":"…","data":{…}}`。组件的 `run` 属性就是 `data`。
@@ -62,14 +64,18 @@
   "gifts": [{"stop":1,"k":"hint","n":1},{"stop":2,"k":"luck","n":1}],  // 每件事给了什么。n=0：幸运已经满了，没加上
   "items": [{"stop":1,"id":"cake","in":"bag","name":"桂花糕","stat":"sta","d":2}],   // 一次答对送的。in=wait：背包满了，先放着
                                  // 问话送的那种多一个 "from":"ask"，名字、图是作者写的：{"stop":2,"from":"ask","id":"…","in":"bag","name":"…","img":"…","stat":null,"d":0}。stat=null 只能给人看，不能用
+                                 // 摸到的多一个 "from":"touch"，别的字段和答对送的一样
   "leg": {"stop":4,"thing":"rail","part":"rope","play":"catch","count":7,"paper":"card"},   // 主题配过宠物模式才有这个字段。只给现在该去的那一站；没配、安静的站、走完了是 null。ask 里不标哪一句有东西
   "passes": {"2":1},            // 哪一站还有几条免费提示没看（小游戏送的、幸运换的）
   "swaps": 0,                   // 用幸运换过几次，也是下一次 hint 的 seq
+  "touched": [{"stop":1,"got":"item","id":"cake"}],   // 摸过的站，按摸的先后。got：sta 体力 +1 | hp 生命 +1 | next 下一掷 +2 | item 小东西，这时才有 id
+  "next": 0,                    // 攒着的「下一掷 +2」：2 或 0。下一次 roll 用掉
+  "canTouch": true,             // 现在该去的这一站还能不能摸：没摸过、有幸运、没归零、还有东西可得
   "judge": null,                // 刚刚逐项判的那一题，见第 9 节
   "judges": {},                 // 每一站判到哪了，键是站号，支线是 "0"。重进、换手机、在主线和支线之间来回，都照这里摆回来
   "words": [{"stop":6,"text":"灯"}],          // 排序拼出来的大词，答对才有；作者没填就没有这一条
   "misses": {"2":1,"0":1},      // 每一站答错过几次，键是站号，支线是 "0"。没有这一站就是一次没错。加起来等于 tally.wrong
-  "log": [{"k":"sta","n":-1,"why":"stop","stop":3,"text":"走到旧书店 -1"}],  // 最近 12 次变化，新的在前
+  "log": [{"k":"sta","n":-1,"why":"stop","stop":3,"text":"走到旧书店 -1"}],  // 最近 12 次变化，新的在前。why：stop wrong clean pet reroll nudge heal use swap touch
   "tally": {"first":2,"wrong":3,"act":4},     // 一次答对几题、答错几次、走过几站
   "say": {"lead":"跟我摇骰子\n决定你的点数","start":"…","mid":"…","end":"…"},   // end：作者没写就没有这个字段，手机用宠物自己的话；写了，没轮到以前是 ""
   "hasClue": true,              // 作者写没写线索，开局以前就有。false 时赢了也没有东西可递，别演递纸条
@@ -89,8 +95,9 @@
   "crit": false,                // 掷出 20
   "lucky": false,               // 落在幸运面上
   "luck": 4,                    // 掷的那一刻有几颗幸运，1～luck 是幸运面。开局没有这个字段
-  "bonus": [{"k":"hp","n":1},{"k":"deed","n":1,"stop":2},{"k":"clue","n":2},{"k":"side","n":2}],
+  "bonus": [{"k":"hp","n":1},{"k":"deed","n":1,"stop":2},{"k":"clue","n":2},{"k":"side","n":2}],   // 另外还有 {"k":"touch","n":2} 摸来的下一掷 +2、{"k":"luck","n":3} 花幸运补的，只有一条，n 是补了几点
   "canReroll": false, "rerolled": false, "rerolls": 0, "final": true,
+  "canNudge": false, "nudges": 0,             // 路上、结尾才有：能不能花幸运补、这一颗补过几次
   "first": {"n":8,"total":9,"luck":1},        // 重掷过才有：重掷以前那一次
   "extra": 3, "base": 6         // 只有开局有：宠物补了几点、一共可以分几点
 }
@@ -127,6 +134,9 @@
   3. `total = n + 加成`，`total>=门槛` 赢
 - 重掷：没掷过、有幸运、没重掷过。幸运先归 0，再掷。加成用第一次那份，中间多做的事、掉的心都不算。重掷完就定了。
 - 赢了、或者没有幸运，掷完就定（`final=true`），不用 `accept`。
+- 差一点就花幸运（`nudge`）：没过、还没认，而且差的点数（`need-total`）不超过手里的幸运才能花，不然花了也过不了，回 `DR_NO_LUCK`。体力、生命归零时也能花：再掷常常正好用完体力，补一点就过了。每次幸运 −1、`total` +1，记进 `bonus` 的 `luck` 那一条。骰面 `n` 不变，`lucky`、`crit` 不重判。`total>=need` 就算过，和掷过了一样定下来，支线照开。补过以后再花体力重掷：新的一颗从头算，补的点不带过去，`nudges` 回到 0，花掉的幸运不退；`first.total` 是重掷以前实际的总点数，含补的。
+- 摸一件（`touch`）：体力 +1、生命 +1、下一掷 +2、一件小东西，四样机会相同。已经满的（体力满、生命满、已经攒着一个 +2、背包满 6 格）先拿掉，在剩下的里面机会相同；四样都没得给就不扣，回 `DR_FULL`。小东西按站号照道具那张表轮（第 1 站桂花糕，第 2 站护身符……），和答对送的、问话送的分开认，互不顶掉。「下一掷 +2」在下一次 `roll`（路上或结尾）进加成，掷出 20 或落在幸运面也算用掉；重掷沿用第一次那份。归零时不能摸。
+- 不用这两样的局，除了多出来的字段，和以前一字不差。
 - **有对错的题**：选择、选图、选字、排序、连线、分类、估数（`choice image spell order match sorting estimate`）。只有它们答错扣生命、一次答对给幸运。拍照、罗盘、留言、剧情选择都不算。
 - 到站：体力 −1；有对错的题一次答对，幸运 +1（封顶 5）。**走到终点站那一次不扣体力**，免得撞球挡在结局前面。作者可以指定哪几站扣体力（`staStops`，10 站以上的路线用）、哪几站给幸运（`luckStops`），不填就是每一站。用「跳过」离开的站：不扣、不给、不算跟宠物一起做过，但算走完了。
 - 支线那道题：一次答对幸运也 +1，答错也扣生命，不扣体力。
@@ -147,7 +157,7 @@
 
 ## 4. 重复请求
 
-不用传请求号。每一掷、分点一局只有一次，服务器自己认得：再发一遍，或者两台手机一起发，都回已经定下的那一份。`heal` 和 `side` 用 `seq` 认。
+不用传请求号。每一掷、分点一局只有一次，服务器自己认得：再发一遍，或者两台手机一起发，都回已经定下的那一份。`heal`、`reroll`、`nudge` 和 `side` 用 `seq` 认，`touch` 一站只认一次。`nudge` 的 `seq` 只在这一颗里数，重掷以后从 0 重新数：重掷的回应到了再发下一次 `nudge`，别把重掷以前没回的那次再发出去。
 收到 409 `DR_CONFLICT`：两边同时改了，重新 GET `state` 再决定，不要自动重发。
 断网：GET `state`。骰子有结果就演那个结果，没有就让玩家再扔。
 
@@ -163,12 +173,12 @@
 | `DR_NOT_YOURS` | 404 | 这一局不存在，或不是你的（两种不区分） |
 | `DR_OFF` | 409 | 这个主题没开掷骰，或是多人局 |
 | `DR_ORDER` | 409 | 还没轮到这一步 |
-| `DR_ZERO` | 409 | 归零了，先恢复 |
+| `DR_ZERO` | 409 | 归零了，先恢复。掷、摸一件都是它；补点不看这个 |
 | `DR_NO_STA` | 409 | 没有体力可以再掷 |
 | `DR_TOO_SOON` | 409 | 恢复球弹得太快，过一秒再交，不用报错 |
-| `DR_NO_LUCK` | 409 | 没有幸运可以烧 |
+| `DR_NO_LUCK` | 409 | 幸运不够：换提示、摸一件时一点都没有，或者补点时差得比手里的多 |
 | `DR_SETTLED` | 409 | 已经定了 |
-| `DR_FULL` | 409 | 已经是满的，东西没用掉 |
+| `DR_FULL` | 409 | 已经是满的，东西没用掉；摸一件时四样都没得给，幸运没扣 |
 | `DR_BAG_FULL` | 409 | 背包满了，先用掉或丢掉一件 |
 | `DR_ENDED` | 409 | 这一局已经结束（作废、重开）；没有掷骰的题次数用完、过时也是它 |
 | `DR_WAIT` | 409 | 题目答错以后要等一会儿，`data.wait` 是秒数。只有没有掷骰的局会遇到 |
@@ -318,10 +328,11 @@ static ObjectNode state(TopicRouteEngine.State s);    // 没有就建空的
 // Road 由服务层每次用 run.order 和 TopicRouteEngine.State 现算，不存进 run：stops = run.order 的长度，now 该去第几站（走完是 0），over 走完没有
 static final class Road { final int stops, now; final boolean over; }
 static boolean start(DiceRunRules c, ObjectNode run, String pet, IntSupplier d20);   // 返回有没有改动；出错抛 DiceRunEngine.Refusal(errorCode, 中文)
-static boolean points(…); roll(c, run, road, at, d20); reroll(…); accept(…); heal(…); deed(c, run, road, stop, hint); side(…);
+static boolean points(…); roll(c, run, road, at, d20); reroll(…); nudge(c, run, at, seq); accept(…); heal(…); deed(c, run, road, stop, hint); side(…);
 static boolean wrong(DiceRunRules c, ObjectNode run, int stop, String kind);   // D 在答错时调
 static boolean stop(DiceRunRules c, ObjectNode run, Road road, int stop, String kind, boolean clean, boolean skip);  // D 在到站时调，road 是走完这一站以后的
 // service.support.DiceRunExtras：rules.js 里 core 外面那一层（记录、计数、道具、幸运换提示、逐项判题）的 Java 版。
 // DiceRunEngine 不改，调用的人先存一份旧数，走完一步再交给它：DiceRunExtras.after(c, run, before, op, stop, kind, clean, skip)
+static boolean touch(ObjectNode run, Road road, int stop, IntSupplier d20);   // DiceRunExtras：摸一件，自己记变化，不用再调 after
 static ObjectNode view(DiceRunRules c, ObjectNode run, Road road);       // 第 2 节里纯数字的部分
 ```

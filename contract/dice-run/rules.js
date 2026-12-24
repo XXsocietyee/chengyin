@@ -8,6 +8,8 @@ const PETS = ['peng', 'douya', 'gudu', 'mashu', 'mian']
 const GRADED = ['choice', 'image', 'spell', 'order', 'match', 'sorting', 'estimate']
 const DEF = { startNeed: 11, midNeed: 16, endNeed: 22, afterStop: 3, heal: { hp: 2, sta: 3 }, hasClue: true, hasSide: true, hasSideQuestion: true, staStops: null, safeStops: [], luckStops: null, itemStops: null, sideHints: 0, petStops: null, quietStops: [] }
 const BAG = 6, LOG = 12
+/** 摸一件里的「下一掷 +2」 */
+const NEXT = 2
 /** 一次答对送的东西，第几站送哪一件按这个顺序轮 */
 const ITEMS = {
   cake: { name: '桂花糕', stat: 'sta', d: 2 }, charm: { name: '护身符', stat: 'luck', d: 1 }, ticket: { name: '旧车票', stat: null, d: 0 },
@@ -64,7 +66,7 @@ const look = (j, v, o) => { if (v.peek) j.peek = v.peek; else delete j.peek; if 
 const plainView = s => ({ v: 1, enabled: false, judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, Object.assign(shown(j), { left: s.limit ? Math.max(0, s.limit - s.tries) : null })])) })
 
 function create(cfg, stops) {
-  return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], asked: [], askGone: [], misses: {}, passes: {}, swaps: 0, judges: {}, judgeAt: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 } }
+  return { cfg: Object.assign({}, DEF, cfg), stops, now: 1, over: false, stat: null, pet: null, start: null, mid: null, end: null, points: null, deeds: [], gifts: [], items: [], gone: [], asked: [], askGone: [], touched: [], touchGone: [], next: 0, misses: {}, passes: {}, swaps: 0, judges: {}, judgeAt: null, missed: [], hinted: [], log: [], tally: { first: 0, wrong: 0, act: 0 }, done: [], side: null, heals: { hp: 0, sta: 0 } }
 }
 const zero = r => r.stat ? ['hp', 'sta'].filter(k => r.stat[k] === 0) : []
 /** 路上那一掷有没有：骰子放的那一站走过，而且有支线；或者只有线索、开局又没赢到。
@@ -91,8 +93,9 @@ function canRoll(r) {
   if (!r.mid && hasMid(r)) return 'mid'
   return r.over ? 'end' : ''
 }
-function throwDie(r, at, n, same) {
-  const list = same || bonus(at, { hp: r.stat.hp, deeds: r.deeds, startOk: r.start.ok, sideDone: !!(r.side && r.side.done) })
+/** 没过、还没认，差的点数不超过手里的幸运，才能花幸运补；归零时先恢复 */
+const canNudge = (r, d) => !d.final && d.need - d.total <= r.stat.luck
+function throwDie(r, at, n, list) {
   const need = at === 'mid' ? r.cfg.midNeed : r.cfg.endNeed, luck = r.stat.luck
   return Object.assign({ n, need, luck, bonus: list }, judge(n, need, list.reduce((s, b) => s + b.n, 0), luck))
 }
@@ -134,7 +137,7 @@ function judgeSpell(answer, done, p) {
 }
 const JUDGE = { match: judgeMatch, sorting: judgeSort, order: judgeOrder, spell: judgeSpell }
 
-/** 记一笔变化。why：wrong stop clean pet reroll heal use swap */
+/** 记一笔变化。why：wrong stop clean pet reroll heal use swap nudge touch */
 const note = (r, k, n, why, x) => { if (n) { r.log.unshift(Object.assign({ k, n, why }, x)); r.log.length = Math.min(r.log.length, LOG) } }
 const isMiss = (r, s) => r.missed.includes(s)
 /** 每一站答错过几次，支线是 0。和 tally.wrong 同一个口径，加起来就是它 */
@@ -142,6 +145,11 @@ const count = (r, s) => { r.tally.wrong++; r.misses[s] = (r.misses[s] || 0) + 1 
 /** 这一站配的宠物模式。没配过 petStops 的主题是 null */
 const petAt = (r, s) => (r.cfg.petStops && r.cfg.petStops[s]) || null
 const inBag = r => r.items.filter(i => i.in === 'bag').length
+/** 摸一件还能摸到哪几样，已经满了的不算 */
+const finds = r => [r.stat.sta < CAP.sta && 'sta', r.stat.hp < CAP.hp && 'hp', !r.next && 'next', inBag(r) < BAG && 'item'].filter(Boolean)
+const wasTouched = (r, s) => r.touched.some(t => t.stop === s)
+/** 现在该去的这一站还能不能摸 */
+const canTouch = r => !!r.points && r.now > 0 && !wasTouched(r, r.now) && !zero(r).length && r.stat.luck > 0 && finds(r).length > 0
 /** 现在该去的那一站立着什么、玩什么，下发用。没配、安静、走完都是 null。问话里能送东西的不说，问到再给 */
 function leg(r) {
   const p = r.over || r.cfg.quietStops.includes(r.now) ? null : petAt(r, r.now); if (!p) return null
@@ -158,7 +166,7 @@ function step(r, o, die) {
   const given = o.op === 'item' && o.from === 'ask' ? r.items.find(x => x.stop === o.stop && x.from === 'ask') : null
   const was = r.stat && Object.assign({}, r.stat), n0 = r.done.length, t0 = r.side && r.side.tries
   core(r, o, die)
-  const why = { wrong: 'wrong', deed: 'pet', reroll: 'reroll', heal: 'heal', item: 'use', hint: 'swap', check: 'wrong' }[o.op], graded = GRADED.includes(o.kind)
+  const why = { wrong: 'wrong', deed: 'pet', reroll: 'reroll', heal: 'heal', item: 'use', hint: 'swap', check: 'wrong', nudge: 'nudge', touch: 'touch' }[o.op], graded = GRADED.includes(o.kind)
   if (o.op === 'wrong' && graded) { count(r, o.stop); if (!isMiss(r, o.stop)) r.missed.push(o.stop) }
   if (o.op === 'side' && r.side.tries !== t0 && graded && !o.right) count(r, 0)
   if (was) for (const k of ['hp', 'sta', 'luck']) note(r, k, r.stat[k] - was[k], why || (k === 'sta' ? 'stop' : k === 'hp' ? 'wrong' : 'clean'), o.op === 'item' ? (o.from === 'ask' ? given && { id: given.id, name: given.name } : { id: itemAt(o.stop) }) : o.op === 'side' ? { stop: 0 } : o.stop !== undefined ? { stop: o.stop } : {})
@@ -171,7 +179,7 @@ function step(r, o, die) {
   }
   return r
 }
-const WHY = { wrong: '答错', clean: '一次答对', reroll: '重掷', heal: '撞回来的', swap: '换提示' }
+const WHY = { wrong: '答错', clean: '一次答对', reroll: '重掷', heal: '撞回来的', swap: '换提示', nudge: '差一点，补上', touch: '摸到的' }
 /** 一笔变化给玩家看的字。pet 是名字，place 是站名（取前 6 个字） */
 const LOGTEXT = (l, pet, place) => (l.why === 'stop' ? '走到' + String(place).slice(0, 6) : l.why === 'pet' ? '和' + pet + '一起' : l.why === 'use' ? '使用' + (l.name || ITEMS[l.id].name) : WHY[l.why]) + ' ' + (l.n > 0 ? '+' : '') + l.n
 const itemAt = stop => GIVE[(stop - 1) % GIVE.length]
@@ -226,8 +234,8 @@ function core(r, o, die) {
       if (r[o.at]) return r
       if (r.points && zero(r).length) throw err('DR_ZERO')
       if (canRoll(r) !== o.at) throw err('DR_ORDER')
-      const d = r[o.at] = throwDie(r, o.at, die())
-      d.rerolled = false; d.rerolls = 0; d.final = false
+      const d = r[o.at] = throwDie(r, o.at, die(), bonus(o.at, { hp: r.stat.hp, deeds: r.deeds, startOk: r.start.ok, sideDone: !!(r.side && r.side.done) }).concat(r.next ? [{ k: 'touch', n: r.next }] : []))
+      r.next = 0; d.rerolled = false; d.rerolls = 0; d.final = false
       if (d.ok) settle(r, o.at)
       return r
     }
@@ -241,8 +249,40 @@ function core(r, o, die) {
       if (r.stat.sta < 1) throw err('DR_NO_STA')
       r.stat.sta--
       const first = { n: d.n, total: d.total, luck: d.luck }
-      r[o.at] = Object.assign(throwDie(r, o.at, die(), d.bonus), { rerolled: true, rerolls: d.rerolls + 1, final: false, first })
+      r[o.at] = Object.assign(throwDie(r, o.at, die(), d.bonus.filter(b => b.k !== 'luck')), { rerolled: true, rerolls: d.rerolls + 1, final: false, first })
       if (r[o.at].ok) settle(r, o.at)
+      return r
+    }
+    /* 差一点就花幸运：1 点幸运换总点数 +1。骰面、幸运面、20 都不重判。seq 是这一颗已经加过几次 */
+    case 'nudge': {
+      if (o.at !== 'mid' && o.at !== 'end') throw err('DR_BAD_REQUEST')
+      const d = r[o.at]; if (!d) throw err('DR_ORDER')
+      const n = d.nudges || 0
+      if (o.seq < n) return r
+      if (o.seq > n) throw err('DR_BAD_REQUEST')
+      if (d.final) throw err('DR_SETTLED')
+      if (!canNudge(r, d)) throw err('DR_NO_LUCK')
+      r.stat.luck--; d.nudges = n + 1; d.total++
+      d.bonus = d.bonus.filter(b => b.k !== 'luck').concat({ k: 'luck', n: d.nudges })
+      if (d.total >= d.need) { d.ok = true; settle(r, o.at) }
+      return r
+    }
+    /* 摸一件：每站一次，花 1 点幸运。小东西按站号轮，和答对送的同一张表 */
+    case 'touch': {
+      if (!r.points) throw err('DR_ORDER')
+      if (!Number.isInteger(o.stop) || o.stop < 1 || o.stop > r.stops) throw err('DR_BAD_REQUEST')
+      if (!reached(r, o.stop)) throw err('DR_ORDER')
+      if (wasTouched(r, o.stop)) return r
+      if (zero(r).length) throw err('DR_ZERO')
+      if (r.stat.luck < 1) throw err('DR_NO_LUCK')
+      const can = finds(r); if (!can.length) throw err('DR_FULL')
+      /* 剩三样时 20 除不尽，19、20 作废再掷，机会才一样 */
+      let n = die(); while (n > 20 - 20 % can.length) n = die()
+      const one = { stop: o.stop, got: can[(n - 1) % can.length] }
+      r.stat.luck--; r.touched.push(one)
+      if (one.got === 'next') r.next = NEXT
+      else if (one.got === 'item') { one.id = itemAt(o.stop); r.items.push({ stop: o.stop, from: 'touch', id: one.id, in: 'bag' }) }
+      else r.stat[one.got]++
       return r
     }
     case 'accept': {
@@ -318,9 +358,9 @@ function core(r, o, die) {
     case 'item': {
       if (!r.points) throw err('DR_ORDER')
       if (!['use', 'drop', 'take'].includes(o.do)) throw err('DR_BAD_REQUEST')
-      const ask = o.from === 'ask', gone = ask ? r.askGone : r.gone; if (o.from && !ask) throw err('DR_BAD_REQUEST')
+      const from = o.from || '', ask = from === 'ask', gone = { '': r.gone, ask: r.askGone, touch: r.touchGone }[from]; if (!gone) throw err('DR_BAD_REQUEST')
       if (gone.includes(o.stop)) return r
-      const i = r.items.findIndex(x => x.stop === o.stop && !!x.from === ask), it = r.items[i]; if (!it) throw err('DR_ORDER')
+      const i = r.items.findIndex(x => x.stop === o.stop && (x.from || '') === from), it = r.items[i]; if (!it) throw err('DR_ORDER')
       if (o.do === 'take') { if (it.in === 'bag') return r; if (inBag(r) >= BAG) throw err('DR_BAG_FULL'); it.in = 'bag'; return r }
       if (o.do === 'use') { const d = ask ? it : ITEMS[it.id]; if (it.in !== 'bag' || !d.stat) throw err('DR_ORDER'); if (r.stat[d.stat] >= CAP[d.stat]) throw err('DR_FULL'); r.stat[d.stat] = Math.min(CAP[d.stat], r.stat[d.stat] + d.d) }
       r.items.splice(i, 1); gone.push(o.stop); return r
@@ -332,8 +372,8 @@ const shown = j => j.kind === 'sorting' ? Object.assign({}, j, { done: { placeme
 /** 对外的样子（只有数，不含文字） */
 function view(r) {
   const s = JSON.parse(JSON.stringify(r)), done = phase(r) === 'DONE'
-  for (const k of ['mid', 'end']) if (s[k]) s[k].canReroll = !s[k].final && s.stat.sta > 0
+  for (const k of ['mid', 'end']) if (s[k]) Object.assign(s[k], { canReroll: !s[k].final && s.stat.sta > 0, nudges: s[k].nudges || 0, canNudge: canNudge(r, r[k]) })
   const pet = r.cfg.petStops ? { leg: leg(r) } : {}
-  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
+  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from === 'ask' ? i : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, touched: s.touched, next: s.next, canTouch: canTouch(r), judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
 }
 module.exports = { plainCheck, plainView, LOGTEXT, BAG, LOG, ITEMS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, judge, create, step, view }

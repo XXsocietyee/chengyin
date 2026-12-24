@@ -208,6 +208,18 @@ public class ApiPlayCheckController extends BaseController {
         return run(topicId, activityId, sessionId, "reroll", args);
     }
 
+    @Operation(summary = "掷骰一局:差一点,花 1 点幸运总点数加一")
+    @PostMapping("/run/nudge")
+    public AjaxResult runNudge(String topicId, String activityId, String sessionId, String at, String seq) {
+        return run(topicId, activityId, sessionId, "nudge", args().put("at", at).put("seq", number(seq)));
+    }
+
+    @Operation(summary = "掷骰一局:每站摸一件")
+    @PostMapping("/run/touch")
+    public AjaxResult runTouch(String topicId, String activityId, String sessionId, String stop) {
+        return run(topicId, activityId, sessionId, "touch", args().put("stop", number(stop)));
+    }
+
     @Operation(summary = "掷骰一局:不重掷")
     @PostMapping("/run/accept")
     public AjaxResult runAccept(String topicId, String activityId, String sessionId, String at) {
