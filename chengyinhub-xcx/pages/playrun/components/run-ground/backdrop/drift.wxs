@@ -1,0 +1,60 @@
+// 字后面飘的星、雪、雨丝。走法照故事页 pages/play/utils/wxs/story-lines.wxs 的 seedDots / stepDots / paintDots，
+// 这里没有滚动和倾斜，所以没有风。wxs 不能跨分包引用，只好在这里留一份。减弱动态时 kind 是空的，停在原位。
+var on = 0, seed = 13;
+function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+
+function sow(kind, els, W, H) {
+  var P = [];
+  seed = 13;
+  for (var i = 0; i < els.length; i++) {
+    var ds = els[i].getDataset() || {}, z = ds.z ? ds.z * 1 : 0.5;
+    P.push({ x: rnd() * W * (kind === 'rain' || kind === 'pour' ? 1.5 : 1), y: rnd() * H, z: z, vy: 12 + z * 22, vx: 0, ph: rnd() * 6.28 });
+  }
+  return P;
+}
+
+function step(kind, P, W, H, dt, t) {
+  for (var i = 0; i < P.length; i++) {
+    var p = P[i];
+    if (kind === 'star') {
+      var term = 10 + p.z * 26;
+      p.vy += (40 - (p.vy / term) * 40) * dt;
+      p.vx += (Math.sin(t * 0.6 + p.ph) * 6 - p.vx * 0.8) * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.y > H + 16) { p.y = -16; p.x = rnd() * W; p.vy = term * 0.6; }
+      if (p.x < -16) p.x = W + 16;
+      if (p.x > W + 16) p.x = -16;
+    } else if (kind === 'snow') {
+      p.y += (18 + p.z * 60) * dt;
+      p.x += Math.sin(t * 0.7 + p.ph) * (6 + p.z * 18) * dt;
+      if (p.y > H + 12) { p.y = -12; p.x = rnd() * W; }
+    } else {
+      var d = (kind === 'rain' ? 380 + p.z * 520 : 620 + p.z * 1000) * dt;
+      p.y += d; p.x -= d * (kind === 'rain' ? 0.16 : 0.5);
+      if (p.y > H + 40) { p.y = -60; p.x = rnd() * W * 1.5; }
+    }
+  }
+}
+
+function drift(kind, was, owner, ins) {
+  on += 1;
+  if (!kind) return;
+  var me = on, els = null, P = null, W = 0, H = 0, last = getDate().getTime(), miss = 0;
+  var turn = kind === 'rain' ? ' rotate(9deg)' : (kind === 'pour' ? ' rotate(27deg)' : '');
+  function frame() {
+    if (me !== on) return;
+    if (!P) {
+      els = owner.selectAllComponents('.bd__p');
+      var box = ins.getBoundingClientRect();
+      if (!els.length || !box || !box.width) { miss += 1; if (miss < 120) owner.requestAnimationFrame(frame); return; }
+      W = box.width; H = box.height; P = sow(kind, els, W, H);
+    }
+    var now = getDate().getTime();
+    step(kind, P, W, H, Math.min(0.05, Math.max(0, (now - last) / 1000)), now / 1000);
+    last = now;
+    for (var i = 0; i < els.length; i++) els[i].setStyle({ left: '0px', top: '0px', transform: 'translate3d(' + P[i].x.toFixed(1) + 'px,' + P[i].y.toFixed(1) + 'px,0) translate(-50%,-50%)' + turn });
+    owner.requestAnimationFrame(frame);
+  }
+  owner.requestAnimationFrame(frame);
+}
+module.exports = { drift: drift };

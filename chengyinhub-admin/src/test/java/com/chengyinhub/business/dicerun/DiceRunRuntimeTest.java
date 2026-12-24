@@ -261,6 +261,50 @@ class DiceRunRuntimeTest {
         assertNotNull(runtime.state(OTHER, TOPIC, null).getSessionId());
     }
 
+    /** 发布过、却没有发布快照的直线老主题:规则写进主题就能掷,站序是开局那一刻的;到站规则和战报读的那份不多出来。 */
+    @Test
+    void anOldLinearTopicWithoutAPublishedSnapshotCanRoll() throws Exception {
+        old(null);
+        assertEquals("{\"v\":1,\"enabled\":false}", state().toString());
+        old(dice(STORY));
+        JsonNode before = state();
+        assertEquals("START", before.path("phase").asText());
+        assertEquals(1, before.path("road").path("now").asInt());
+        assertEquals(0, count("topic_route_session"), "只是看看,不建局");
+
+        started(14);
+        assertEquals("[\"50\",\"40\",\"30\",\"20\",\"10\"]", run().path("order").toString());
+        assertFalse(JSON.readTree(row().getConfigSnapshotJson()).has("routeStations"));
+        String frozen = row().getConfigSnapshotJson();
+
+        old(null);
+        assertTrue(state().path("enabled").asBoolean(), "退回以后,已经开的局照样掷完");
+        assertEquals(frozen, row().getConfigSnapshotJson());
+        runtime.state(OTHER, TOPIC, null);
+        assertFalse(runtime.diceRunState(OTHER, TOPIC, null, null, null).path("enabled").asBoolean());
+    }
+
+    /** 开着的老局不受影响;没发布过的草稿、走了一半的人也都不掷。 */
+    @Test
+    void turningDiceOnInAnOldTopicLeavesEveryoneElseAlone() throws Exception {
+        topic.setJourneyStoryJson("{\"schemaVersion\":1,\"ending\":{\"endings\":[{\"code\":\"FOUND\",\"title\":\"物归原主\",\"summary\":\"有了下落。\",\"fallback\":true}]}}");
+        old(null);
+        runtime.state(ME, TOPIC, null);
+        assertEquals(1, count("topic_route_session"));
+        old(dice(STORY));
+        assertFalse(state().path("enabled").asBoolean(), "开掷骰以前就在走的局照老样子");
+
+        topic.setPublishedConfigVersion(null);
+        assertFalse(runtime.diceRunState(OTHER, TOPIC, null, null, null).path("enabled").asBoolean(), "草稿没发布过");
+        topic.setPublishedConfigVersion(3L);
+        PlayerNodeProgress done = new PlayerNodeProgress();
+        done.setMemberId(OTHER); done.setTopicId(TOPIC); done.setNodeId(50L); done.setStatus(1);
+        when(progress.selectPlayerNodeProgressList(any())).thenReturn(List.of(done));
+        assertFalse(runtime.diceRunState(OTHER, TOPIC, null, null, null).path("enabled").asBoolean());
+        runtime.state(OTHER, TOPIC, null);
+        assertFalse(runtime.diceRunState(OTHER, TOPIC, null, null, null).path("enabled").asBoolean());
+    }
+
     @Test
     void someoneHalfwayBeforeDiceWasTurnedOnFinishesTheOldWay() throws Exception {
         PlayerNodeProgress done = new PlayerNodeProgress();
@@ -612,8 +656,11 @@ class DiceRunRuntimeTest {
         JsonNode dropped = act("item", "do", "drop", "stop", 1, "from", "ask");
         assertEquals("[]", dropped.path("items").toString());
         assertEquals(dropped, act("ask", "stop", 1, "i", 1), "丢掉以后也不再给");
+        assertEquals("[]", state().path("made").toString());
+        act("deed", "stop", 1);
         walk("LONG");
         assertEquals("{\"stop\":2,\"thing\":\"mailbox\",\"paper\":\"card\"}", state().path("leg").toString());
+        assertEquals("[{\"stop\":1,\"thing\":\"gate\"}]", state().path("made").toString(), "走过去了还记得");
         refused("DR_BAD_REQUEST", 400, () -> act("deed", "stop", 2));
     }
 
@@ -622,6 +669,7 @@ class DiceRunRuntimeTest {
         JsonNode before = started(14);
         JsonNode after = act("deed", "stop", 1);
         assertEquals(before.path("stat").path("luck").asInt() + 1, after.path("stat").path("luck").asInt());
+        assertEquals("[]", after.path("made").toString(), "没配宠物模式");
         assertEquals(after, act("deed", "stop", 1));
         refused("DR_ORDER", 409, () -> act("deed", "stop", 2));
         refused("DR_BAD_REQUEST", 400, () -> act("deed"));
@@ -787,6 +835,12 @@ class DiceRunRuntimeTest {
         topic.setRouteGraphJson("LINEAR".equals(mode) ? null : GRAPH.replace('\'', '"'));
         topic.setPublishedRouteGraphJson(runtime.freezePublication(topic, topic.getRouteGraphJson()));
         topic.setJourneyRulesJson(null); // 草稿后来怎么改都和已开的局无关
+    }
+
+    /** 发布过、没有发布快照的直线老主题:线上现有的主题都是这样。 */
+    private void old(String diceRun) {
+        topic.setRouteMode("LINEAR"); topic.setRouteGraphJson(null); topic.setPublishedRouteGraphJson(null);
+        topic.setJourneyRulesJson(diceRun == null ? null : rules(diceRun));
     }
 
     private void roll(int... numbers) { for (int n : numbers) dice.add(n); }

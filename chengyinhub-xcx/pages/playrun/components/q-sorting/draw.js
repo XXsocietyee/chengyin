@@ -5,9 +5,10 @@ const { shot } = require('../q-kit/shot.js');
 const pen = require('../q-kit/pen.js');
 const { program, quad, tex, uniforms } = require('../q-kit/gl.js');
 const { colors } = require('../q-kit/colors.js');
+const { SMALL } = require('../q-kit/break.js');
 const { skin } = require('../../skins/index.js');
-const { D, makeField, fillField } = require('./layout.js');
-const { VS, source, ROWS } = require('./glsl.js');
+const { D, makeField, fillField, calm } = require('./layout.js');
+const { VS, source, LAYER, ROWS } = require('./glsl.js');
 
 const NEON = { default: '#ff3f6c', white: '#ff4f5e', blue: '#ff4f8b', red: '#ff7a2f', yellow: '#ff4d6d' };
 const MAX = 1365;
@@ -39,9 +40,10 @@ function measure(f, t) {
 function writeText(c, L, oy, row, name) {
   c.textBaseline = 'middle';
   c.textAlign = 'left';
+  const lh = L.lh || 1.4;
   L.rows.forEach((r) => {
     const f = `500 ${L.s}px ${L.face}`;
-    r.L.forEach((t, i) => row(t.trim(), r.cx - r.w / 2, r.y0 - oy + (i + 0.5) * L.s * 1.4, f, r));
+    r.L.forEach((t, i) => row(t.trim(), r.cx - r.w / 2, r.y0 - oy + (i + 0.5) * L.s * lh, f, r));
   });
   L.hl.forEach((h, k) => {
     c.textAlign = k ? 'right' : 'left';
@@ -71,6 +73,7 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
   let field = null;
   let sheet = null; // { oy, H }
   let fold = false; // 字的贴图分两栏放
+  let layer = null; // 拼整张时垫在下面的旧的那张
   const rw = new Float32Array(ROWS * 4);
 
   function boot() {
@@ -126,8 +129,13 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
   // 纸在画布里的位置：滚了多少、缩了多少、往左退了多少
   function place(G) {
     const z = G.zoom;
-    const e = G.out < 1 ? G.out * G.out * (3 - 2 * G.out) : 1;
-    return { x: (box.w - box.w * z) / 2 - 46 * e, y: G.L.top + (sheet.oy - G.L.top - G.scroll) * z - box.y, w: box.w * z, h: sheet.H * z };
+    return { x: (box.w - box.w * z) / 2 - 46 * G.out, y: G.L.top + (sheet.oy - G.L.top - G.scroll) * z - box.y, w: box.w * z, h: sheet.H * z };
+  }
+
+  // 纸在屏幕下面还有：底边渐隐多高
+  function dim(G) {
+    const { L } = G;
+    return L.fold ? 26 * clamp((L.top + (L.bot - L.top - G.scroll) * G.zoom - L.fold) / 30) : 0;
   }
 
   function paint(G) {
@@ -150,9 +158,11 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
     }
     const p = place(G);
     const k = st.dpr;
+    const soft = L.air ? calm(L.gap, L.s, L.lh, T.look) : G.paths && box.w < SMALL ? calm(24, L.s, 1.4, T.look) : null;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    if (layer) under(G);
     if (G.I <= 0.002) return;
     gl.viewport(Math.round(p.x * k), Math.round((box.h - p.y - p.h) * k), Math.round(p.w * k), Math.round(p.h * k));
     prog.use();
@@ -168,12 +178,52 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
       X: X.bind(0), D: near.bind(1), Q: far.bind(2), N: grain.bind(3),
       S: [box.w * D, H * D], tp: G.dotR > 0.3 ? [G.dot[0] * D, (G.dot[1] - oy) * D] : [-600, -600],
       R: [L.sl * D, (L.top - oy) * D, (L.sr - L.sl) * D, (L.bot - L.top) * D],
-      rw, pl: [G.dl[0] * D, G.dr[0] * D, G.dl[1] * D, G.dr[1] * D],
+      rw, pl: [G.dl[0] * D, G.dr[0] * D, G.dl[1] * D * (soft ? soft.slip : 1), G.dr[1] * D * (soft ? soft.slip : 1)],
+      uJ: soft ? soft.jag : 1, uV: dim(G) * k,
       T: (G.now - G.t0) % 60, I: G.I, lt: T.lt ? 1 : 0, uF: (G.fy - oy) * D, uE: G.fs / (G.maxLen || 1),
       uW: G.W1, uG: G.gold, uB: G.dotR * D, uP: G.reach * D, uC: G.gap,
       cp: vec(T.cp), ck: vec(T.ck), ca: vec(T.ca), cb: vec(T.cb), ct: vec(T.ct, T.tb),
     });
     plane.draw();
+    gl.disable(gl.BLEND);
+  }
+
+  // 把现在这一帧存下来。换成新的一张以后它还要垫着淡下去
+  function keepLayer(G) {
+    paint(G);
+    const { width: w, height: h } = canvas;
+    if (gl) {
+      const t = tex(gl).set({ w, h, data: null }, 0);
+      gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 0, 0, w, h, 0);
+      layer = { t, prog: program(gl, VS, LAYER) };
+    } else {
+      const o = offscreen(w, h);
+      o.ctx.drawImage(canvas, 0, 0);
+      layer = { c: o.canvas };
+    }
+  }
+  function dropLayer() {
+    if (!layer) return;
+    if (layer.t) {
+      layer.t.free();
+      layer.prog.free();
+    } else {
+      layer.c.width = 1;
+      layer.c.height = 1;
+    }
+    layer = null;
+  }
+  function under(G) {
+    if (G.swap == null) {
+      dropLayer();
+      return;
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    layer.prog.use();
+    uniforms(gl, layer.prog, { X: layer.t.bind(0), S: [1, 1], I: G.under });
+    plane.draw();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
   /* ---------- 没有 webgl：纯色的纸，线是一道笔迹，裂开的地方露出底色 ---------- */
@@ -186,6 +236,11 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
     G.dirty = false;
     c.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
     c.clearRect(0, 0, box.w, box.h);
+    if (layer && G.swap == null) dropLayer();
+    if (layer) {
+      c.globalAlpha = clamp(G.under);
+      c.drawImage(layer.c, 0, 0, box.w, box.h);
+    }
     c.save();
     c.globalAlpha = clamp(G.I);
     c.translate(p.x, p.y);
@@ -229,11 +284,22 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
       c.fill();
     }
     c.restore();
+    const low = dim(G);
+    if (low > 1) {
+      const g = c.createLinearGradient(0, box.h - low, 0, box.h);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); /* ds-ok 只用来擦淡，不是颜色 */
+      g.addColorStop(1, '#000'); /* ds-ok 同上 */
+      c.globalCompositeOperation = 'destination-out';
+      c.fillStyle = g;
+      c.fillRect(0, box.h - low, box.w, low);
+      c.globalCompositeOperation = 'source-over';
+    }
   }
 
   return {
     flat: !gl,
     paint,
+    layer: keepLayer,
     get tones() { return T; },
     skin(l, p) {
       T = tones(l, p);
@@ -254,6 +320,7 @@ function createView({ canvas, box, dpr, look, pal, flat }) {
       return { at: { x, y, w, h }, image: shot(st, { x: x - box.x, y: y - box.y, w, h }) };
     },
     free() {
+      dropLayer();
       if (gl) {
         [X, near, far, grain].forEach((t) => t.free());
         plane.free();

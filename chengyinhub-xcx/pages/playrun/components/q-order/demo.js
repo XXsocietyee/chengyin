@@ -6,7 +6,7 @@ const { check } = require('../../../../tests/playrun/m5/fake-judge.js');
 const ANSWER = ['a', 'b', 'c', 'd'];
 const WORD = '末班船';
 const TEXT = { a: '姑娘坐下来，按了录音', b: '船笛响了，她跑下船去', c: '座位空了，带子还在转', d: '有人捡起它，送到这儿' };
-const kitOf = (ids, text) => ({ type: 'sort', prompt: '四截声音，先后是什么？', items: ids.map((id) => ({ id, label: text[id] })) });
+const kitOf = (ids, text, more) => Object.assign({ type: 'sort', prompt: '四截声音，先后是什么？', items: ids.map((id) => ({ id, label: text[id] })) }, more);
 const START = ['d', 'b', 'a', 'c'];
 const LONG = '她把录音机抱到窗台上，喇叭朝着河，等对岸的灯灭了又亮，才按下去，一直听到天快亮为止';
 
@@ -16,7 +16,7 @@ function scene(at, steps, over) {
     at,
     mount(env) {
       const o = Object.assign({ ids: START, text: TEXT, answer: ANSWER, word: WORD, wait: 0.25 }, over);
-      const kit = kitOf(o.ids, o.text);
+      const kit = kitOf(o.ids, o.text, o.kit);
       let state = { run: { enabled: true, words: [] }, stop: 3 };
       if (o.done) state.run.judges = { 3: { stop: 3, kind: 'order', seq: 1, result: 'solved', bad: [], done: { order: o.answer } } };
       if (o.done) state.run.words = [{ stop: 3, text: o.word }];
@@ -31,10 +31,10 @@ function scene(at, steps, over) {
       }
       const data = contract.question(kit, env.look, state);
       const top = o.top || 179;
-      const area = { w: env.W, h: env.H, top, bottom: env.H - 40, dpr: env.dpr };
-      const cv = env.canvas(area.w, area.h - area.top, 0, top);
+      const area = o.area ? Object.assign({}, o.area(env.W), { dpr: env.dpr }) : { w: env.W, h: env.H, top, bottom: env.H - 40, dpr: env.dpr };
+      const cv = env.canvas(area.w, area.h - area.top, 0, area.top);
       const wait = (s, fn) => env.clock.wait(s * 1000).then(fn);
-      env.text(o.ids.length === 4 ? kit.prompt : '几件事，先后是什么？', 'left:28px;right:28px;top:122px;font-size:20px;line-height:1.62;font-weight:500');
+      env.text(o.ids.length === 4 ? kit.prompt : '几件事，先后是什么？', `left:${env.W < 350 ? 20 : 28}px;right:28px;top:${o.area ? area.top - 57 : 122}px;font-size:20px;line-height:1.62;font-weight:500`);
       let game;
       let tries = 0;
       const on = (name, d) => {
@@ -75,7 +75,7 @@ function scene(at, steps, over) {
           if (!keep) wait(t0 + sec + 0.02, () => { model.up(); game.kick(); });
         },
         row: (k) => [120, L.top + (k + 0.5) * L.h],
-        tool: [X, L.top + 20],
+        tool: [X, L.top + (L.bare ? -12 : 20)],
         foot: [X, L.top + L.H + 30],
         sort: () => { model.g.s.forEach((s) => { s.slot = o.answer.indexOf(s.id); }); model.g.moved = true; },
       });
@@ -94,6 +94,7 @@ const many = (ids) => scene([2300, 9500], (s) => {
 const longText = Object.fromEntries(eight.map((id, i) => [id, `${i + 1}${LONG}`.slice(0, 40)]));
 
 module.exports = {
+  scene, GO, eight, plain, longText,
   scenes: {
     open: scene([400, 1300, 2300], () => {}),
     demo: scene([3300], (s) => s.at(GO, () => s.model.demo())),

@@ -103,28 +103,31 @@ const tests = {
     const b = Math.floor(r.s / 4);
     assert.ok(r.dw[b] > 0.6 && r.dw[b - 20] < 0.4, `${r.dw[b]} ${r.dw[b - 20]}`);
   },
-  点一下写一多半_再点一下写完() {
-    const s = play();
-    s.run(2);
-    s.m.tap(0);
-    s.run(1.5);
-    const r = s.m.z.m.o[0];
-    assert.ok(r.s > r.L * 0.55 && r.s < r.L * 0.7);
-    assert.strictEqual(s.got('answer').length, 0);
-    assert.ok(s.got('keys').pop()[0].on);
-    s.m.tap(0);
-    s.run(1.5);
-    assert.deepStrictEqual(s.got('answer'), [{ index: 0 }]);
+  点按钮_点一下整句写完() {
+    [false, true].forEach((reduced) => {
+      const s = play(A, { reduced });
+      s.run(2);
+      const r = s.m.z.m.o[0];
+      s.m.tap(0);
+      s.run(0.3);
+      assert.ok(Math.abs(r.s - r.s0 - 0.3 * 520) < 12, `一秒 520，照网页：${r.s - r.s0}`);
+      assert.strictEqual(s.got('answer').length, 0);
+      s.run((r.L - r.s) / 520 + 0.3);
+      assert.deepStrictEqual(s.got('answer'), [{ index: 0 }]);
+    });
   },
-  点了一下不再点_退回去() {
+  手指点一下只渗一点_不会交() {
     const s = play();
     s.run(2);
-    s.m.tap(0);
-    s.run(9);
-    assert.ok(Math.abs(s.m.z.m.o[0].s - s.m.z.m.o[0].s0) < 1);
-    s.m.tap(0);
-    s.run(1.5);
-    assert.strictEqual(s.got('answer').length, 0, '又得点两下');
+    const r = s.m.z.m.o[0];
+    s.m.down(s.spot(r, r.L * 0.6));
+    s.run(0.1);
+    s.m.up();
+    s.run(0.5);
+    assert.ok(r.s < r.s0 + 20);
+    s.run(3);
+    assert.ok(Math.abs(r.s - r.s0) < 1);
+    assert.strictEqual(s.got('answer').length, 0);
   },
   等结果时不往下走() {
     const s = play();
@@ -263,7 +266,9 @@ const tests = {
   实在放不下就说放不下() { assert.strictEqual(play(S('x', '题', '字'.repeat(1000), '走', '留')).m.z.fits, false); },
   减弱动态也能走完() {
     const s = play(A, { reduced: true });
-    s.run(0.6);
+    s.run(0.35);
+    assert.ok(s.m.z.m.b.s > 0 && s.m.z.m.o[0].gone === 1, '字快出来，先后还照网页：正文先，几句话后');
+    s.run(0.4);
     assert.strictEqual(s.m.z.st, 'go');
     s.write(0, 1);
     s.m.end('好。');
