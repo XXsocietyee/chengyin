@@ -9,7 +9,7 @@ function strip(name, clip, from, ts) {
   const rows = [['网页', FILM, 'web'], ['改前', FILM + '-was', 'mini'], ['改后', FILM, 'mini']], a = ['-loglevel', 'error', '-y'], f = []; let n = 0
   rows.forEach(([label, dir, who], r) => { const l = read(dir, clip, who), z = from(l); ts.forEach((t) => { const at = Math.max(0, Math.min(l[l.length - 1].t, Math.round((z + t) / STEP) * STEP)); a.push('-i', path.join(dir, clip, who, String(l.reduce((p, x) => (Math.abs(x.t - at) < Math.abs(p.t - at) ? x : p)).t).padStart(5, '0') + '.png')); f.push(`[${n}]scale=${W}:${H},pad=${W + 4}:${H + 20}:2:20:color=0x444444,drawtext=fontfile=${font}:text='${label} ${t}':fontcolor=white:fontsize=13:x=4:y=2[c${n}]`); n += 1 }); f.push(ts.map((_, i) => `[c${r * ts.length + i}]`).join('') + `hstack=inputs=${ts.length}[r${r}]`) })
   const out = path.join(OUT, name + '.jpg')
-  for (const q of [3, 5, 7, 10, 14]) { execFileSync('ffmpeg', [...a, '-filter_complex', f.join(';') + ';[r0][r1][r2]vstack=inputs=3[o]', '-map', '[o]', '-q:v', String(q), out]); if (fs.statSync(out).size < 480 * 1024) break }
+  for (const q of [3, 5, 7, 10, 14]) { execFileSync('ffmpeg', [...a, '-filter_complex', f.join(';') + ';[r0][r1][r2]vstack=inputs=3[o]', '-map', '[o]', '-q:v', String(q), out]); if (fs.statSync(out).size < 380 * 1024) break }
   console.log(name, Math.round(fs.statSync(out).size / 1024) + ' KB')
 }
 const every = (a, b, s) => Array.from({ length: Math.round((b - a) / s) + 1 }, (_, i) => a + i * s)
