@@ -7,6 +7,7 @@
   "backgroundColorContent": "#000000",
   "usingComponents": {
     "run-stage": "/pages/playrun/components/run-stage/index",
+    "run-passport": "/subpackagePass/run-passport/index",
     "q-shell": "/pages/playrun/components/q-shell/index",
     "story-die": "/pages/playrun/components/story-die/index",
     "story-side": "/pages/playrun/components/story-side/index",
@@ -143,6 +144,7 @@
   },
   "componentPlaceholder": {
     "run-stage": "view",
+    "run-passport": "view",
     "q-shell": "view",
     "story-die": "view",
     "story-side": "view",
