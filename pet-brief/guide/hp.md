@@ -29,3 +29,6 @@
 5. `pages/play/index.*`、`run-stage` 归别的组，要改的地方写成补丁放 `docs/delivery/dice-run/hp-patch.md`，不自己动。
 6. 出图：四套 × 平时、扣一点中间、只剩 1、加回来；背包读数、恢复球、结算各一张。
 草稿 PR 目标 `dice/fix-phone1`。
+
+## 再加一条
+落定不晃、等的时候不抖，见同一个目录的 `still.md`，每个人都守。
