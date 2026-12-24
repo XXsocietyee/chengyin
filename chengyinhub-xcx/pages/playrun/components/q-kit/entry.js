@@ -4,14 +4,14 @@
 //   const Z = gait(look, { C, W, H, y0, dpr, top });   一次进场一个
 //   const story = chars(ctx, from, C) 或 fromText(ctx, 题面, {…});
 //   clock.kick(() => { const r = enter('order', ctx, clock.now() - t0, story, Z); … return r < 2; });
-// enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒，句号 1.7 秒。
+// enter 回 0 还在变 | 1 题可以出来了（上面还有一点没散完）| 2 演完，把画布拿掉。最长 1.2 秒，排序 1.3 秒，句号 1.7 秒。
 const { mix, ease, mixHex } = require('./u.js');
 const { pack, unpack, worn } = require('./pack.js');
 const pen = require('./pen.js');
 
 const { seg, out: eo, in: ei, io, back } = ease;
 const END = 1.2;
-const endOf = (kind) => (kind === 'choice-dot' ? 1.7 : END);   // 句号题的字要一群一群掉进各自的圆，收得晚
+const endOf = (kind) => ({ 'choice-dot': 1.7, order: 1.4 }[kind] || END);   // 句号题的字要一群一群掉进各自的圆，收得晚；排序自己在 1.3 秒收，纸本一格一格走，会晚两帧
 const PI = Math.PI;
 
 // 主题的动法：星尘顺滑，纸本一格一格（定格动画），末世带震，城市会闪。
@@ -155,15 +155,14 @@ const E = {
   // 排序：一行一行变成条子，先换了次序，再从两边抽走
   order(c, t, S, Z) {
     const n = Z.last + 1;
-    const gap = Math.min(0.035, 0.12 / Math.max(1, n - 1)); // 行多的时候挤一挤，1.2 秒内走完
     const rows = [];
     S.forEach((q) => {
       rows[q.ln] = q;
     });
     for (let l = 0; l < n; l += 1) {
       const p = n < 2 ? 0 : (l * 2 + 1) % (n + (n % 2 ? 0 : 1));
-      const k = io(seg(t, 0.16 + l * gap * (6 / 7), 0.62 + l * gap * (6 / 7)));
-      const off = ei(seg(t, 0.72 + l * gap, 1.08 + l * gap));
+      const k = io(seg(t, 0.16 + l * 0.03, 0.62 + l * 0.03));
+      const off = ei(seg(t, 0.72 + l * 0.035, 1.08 + l * 0.035));
       const dy = ((rows[p] || rows[l]).y - rows[l].y) * k;
       const dx = Math.sin(k * 3.14) * (l % 2 ? 46 : -46) + off * (l % 2 ? 1 : -1) * (Z.W + 40);
       c.save();
@@ -175,6 +174,7 @@ const E = {
         if (q.ln === l) chr(c, q, q.x + dx, q.y + dy);
       });
     }
+    if (t > 1.3) return 2;
     return t > 0.95 ? 1 : 0;
   },
   // 连线：整段从中间裂开，两半各退一边

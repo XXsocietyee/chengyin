@@ -1,7 +1,7 @@
 // 句号题：手和状态。不碰 wx，时间由 step(秒) 往前走。
 // ph：in 圆长出来 | play 能动 | judge 松手，转回去、开始胀 | wait 胀着等回执 | bad 瘪下去 | hit 胀破 | good 收成一个句号 | done
 const { mix, clamp, spring, ease } = require('../../q-kit/u.js');
-const { LX, LW, fit, opt, big, hang } = require('./type.js');
+const { LX, LW, fit, opt, round, big, hang } = require('./type.js');
 const { many } = require('./many.js');
 
 const PI = Math.PI;
@@ -52,9 +52,9 @@ function Dot(o) {
     g.RH = v[0];
     g.r = v[1];
     g.C = g.H - 10 - (o.foot || 0) - v[0] - v[1];
-    a.forEach((q, i) => { q.a0 = END + st * (i + 0.5); q.n = i; q.f = opt(S, q.t, g.r * 1.46, g.r * 1.2, v[2], 9.5); m = Math.min(m, q.f.z); });
+    a.forEach((q, i) => { q.a0 = END + st * (i + 0.5); q.n = i; q.f = round(S, q.t, g.r * 1.46, g.r * 1.2, v[2], 9.5); m = Math.min(m, q.f.z); });
     m = Math.round(m * 1.35);
-    a.forEach((q) => { if (q.f.z > m) q.f = opt(S, q.t, g.r * 1.46, g.r * 1.2, m, 9.5); });
+    a.forEach((q) => { if (q.f.z > m) q.f = round(S, q.t, g.r * 1.46, g.r * 1.2, m, 9.5); });
     g.hy1 = g.C - g.RH * (n % 2 ? 1 : Math.cos(PI / n)) - g.r - 14;
   }
 

@@ -235,7 +235,7 @@ function paper() {
 }
 const FROM = [{ text: '管理员把那盘带子放在桌上，说它等了三十年。', x: 28, y: 380, w: 334, z: 17, lh: 30.6 }, { text: '盒子上没有名字，只有一行铅笔字：天亮以前，请交给她。', x: 28, y: 460, w: 334, z: 17, lh: 30.6 }];
 
-test('entry：八种 × 四套，1.2 秒内演完（句号照网页 1.7 秒），重放一模一样', () => {
+test('entry：八种 × 四套，1.2 秒内演完（排序照网页 1.3 秒，句号 1.7 秒），重放一模一样', () => {
   assert.equal(entry.KINDS.length, 8);
   LOOKS.forEach((look) => entry.KINDS.forEach((k) => {
     const C = colors.colors(look, 'default');
@@ -257,7 +257,7 @@ test('entry：八种 × 四套，1.2 秒内演完（句号照网页 1.7 秒）�
     const ready = a.seen.indexOf(1);
     assert.ok(ready > 0 && ready * 0.0165 <= (k === 'choice-dot' ? 1.1 : 1.05), `${look} ${k} 题 ${ready * 0.0165} 秒才出来`);
     assert.equal(a.seen[a.seen.length - 1], 2);
-    assert.ok((a.seen.length - 1) * 0.0165 <= (k === 'choice-dot' ? 1.72 : 1.22), `${look} ${k}`);
+    assert.ok((a.seen.length - 1) * 0.0165 <= ({ 'choice-dot': 1.72, order: 1.34 }[k] || 1.22), `${look} ${k}`);
     assert.deepEqual(a.seen, [...a.seen].sort(), `${look} ${k} 来回跳`);
   }));
 });
