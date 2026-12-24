@@ -19,6 +19,6 @@ function answerOf(run, node, stop) {
   if (picked.length) return picked.join('、');
   if (p.pairs) return '全部连上';
   if (p.placement) return `分清 ${Object.keys(p.placement).length} 条`;
-  return String(p.text || p.input || (p.slots || []).join('') || (p.value === undefined ? '已完成' : p.value));
+  return String(p.text || p.input || Object.values(p.slots || {}).join('') || (p.value === undefined ? '已完成' : p.value));
 }
 module.exports = { answerOf };

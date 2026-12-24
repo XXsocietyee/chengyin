@@ -121,6 +121,7 @@ test('PN-017 做完的站：大字是玩家自己的答案', () => {
   assert.deepEqual([rows[1].a, rows[1].d], ['2', '洇开的两个字']);
   assert.deepEqual(panel.clueRows(r, nodes(8, { 1: { skipped: true } }), [])[1].t, '已跳过');
   const lone = (payload) => answerOf({ echo: [], words: [], answers: sent([[1, 'x', payload]]) }, nodes(1)[0], 1);
+  assert.equal(lone({ slots: { 1: '船', 0: '末', 10: '票' } }), '末船票')   // 猜字题的格子是按位置记的对象，不是数组
   assert.deepEqual([null, {}, { input: '灯' }, { slots: ['渡', '口'] }, { value: 0 }, { optionId: '没有这个' }].map(lone), ['已完成', '已完成', '灯', '渡口', '0', '已完成']);
   assert.doesNotMatch(JSON.stringify(rows), /作者写的/);
 });
