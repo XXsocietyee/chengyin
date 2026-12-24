@@ -261,6 +261,7 @@ const ACT = {
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
   memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'passport'); } }, // 收下以后去哪由故事页定，见 play-order.js
   back: (s) => PAGE.back(s),
+  'wallet-again': (s) => { s.tell.push({ type: 'wallet-again', payload: {} }); },   // 护照等票夹等不到，玩家点了再试
   'pet.tap': (s) => { if (s.scene === 'story' && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
 };
 

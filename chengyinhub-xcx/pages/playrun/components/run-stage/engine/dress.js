@@ -27,7 +27,7 @@ function dress(part, run, page = {}) {
   if (part.name === 'run-pet-mode') return { ...road(run, page.petMode), ...d };
   if (part.name === 'run-pet') return { ...page.petAt, ...d };
   if (part.name === 'story-ending') return { ...page.ending, ...d };
-  if (part.name === 'run-passport') { const { play, ticket, actions = ACTIONS } = page.passport || {}, trip = passport(run, play); return { trips: trip ? [trip] : [], ticket, actions, ...d }; }
+  if (part.name === 'run-passport') { const { play, ticket, road, actions = ACTIONS } = page.passport || {}, trip = passport(run, play); return { trips: trip ? [trip] : [], ticket, ...(road ? { road } : {}), actions, ...d }; }
   return d;
 }
 
