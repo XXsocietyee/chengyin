@@ -6,7 +6,7 @@ const D = require(path.join(X, 'components/proto-pop/deckle.js')), text = (t) =>
 test('没开掷骰：背包、底部卡、工具卡、列表卡展开的节点和 feat/dice-run 一样', () => { assert.deepEqual(sum(all(X)), require('./same.base.json')) })
 
 test('没开掷骰：新加的样式一条都碰不到（每个选择器都带 look-dice，或者只有掷骰才挂的 is-dice、pb--）', () => {
-  for (const [f, from] of [['components/proto-pop/sheet/index.wxss', '开了掷骰的主题'], ['pages/play/components/list-sheet/index.wxss', '开了掷骰的主题'], ['pages/playkit/components/proto-bag/index.wxss', '开了掷骰的主题']]) {
+  for (const [f, from] of [['components/proto-pop/sheet/index.wxss', '开了掷骰的主题'], ['pages/playkit/components/list-sheet/index.wxss', '开了掷骰的主题'], ['pages/playkit/components/proto-bag/index.wxss', '开了掷骰的主题']]) {
     const s = read(f), at = s.indexOf(from); assert.ok(at > 0, f); const css = s.slice(s.indexOf('*/', at) + 2).split('/* Skyline 彩虹边 */')[0].replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("[^"]*"\)/g, '')
     const heads = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',').map((x) => x.trim())); assert.ok(heads.length > 3, f)
     heads.forEach((h) => assert.match(h, /\.look-dice\b|\.is-dice\b|^\.pb--(stardust|paper|survival|cyber)\b/, f + ' ' + h))

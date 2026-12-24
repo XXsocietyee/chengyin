@@ -54,7 +54,7 @@ const methods = {
       this._now = now;
       for (let i = 0; i < 2; i++) { if (g[0] === i) { this._to['x' + i] = null; continue; } if (this._to['x' + i] === null) this._sv['x' + i].value = f.at; this._skyGo('x' + i, g[4 + i], 160); }
       f.cols.forEach((c, i) => { this._skyGo('l' + i, c.l, 160); this._skyGo('w' + i, c.w, 0); this._skyGo('n' + i, -52 * c.n, 220); this._skyGo('o' + i, c.n ? 1 : 0.45, 200); });
-      f.knobs.forEach((k, i) => { this._skyGo('a' + i * 2, k.l ? 1 : 0.22, 150); this._skyGo('a' + (i * 2 + 1), k.r ? 1 : 0.22, 150); });
+      f.knobs.forEach((k, i) => { this._skyGo('a' + i * 2, k.l ? 1 : 0.65, 150); this._skyGo('a' + (i * 2 + 1), k.r ? 1 : 0.65, 150); });
     }
     this._st.value = s;
     if (this._tied === this.data.knobOn) return;

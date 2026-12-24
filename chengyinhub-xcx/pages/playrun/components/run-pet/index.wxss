@@ -8,7 +8,7 @@
 .rp__hit { position: absolute; left: 50px; top: 82px; width: 104px; height: 121px; pointer-events: auto; }
 .rp__hit.is-tuck { left: 34px; top: 74px; width: 120px; height: 131px; }
 /* 按钮看得见的就是 44（宠物缩成 .9，这里除回来），在它头顶右边 */
-.rp__fold { position: absolute; left: 119px; top: 20px; width: 49px; height: 49px; display: flex; align-items: center; justify-content: center; transition: transform .12s, opacity .12s; pointer-events: auto; }
+.rp__fold { position: absolute; left: 107px; top: 20px; width: 49px; height: 49px; display: flex; align-items: center; justify-content: center; transition: transform .12s, opacity .12s; pointer-events: auto; }
 .rp__knob { width: 49px; height: 49px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 24.5px; } /* ds-ok 原型 .pt__fold */
 .rp__chev { width: 13px; height: 13px; margin-left: -6px; box-sizing: border-box; border-top: 3px solid var(--bub-ink); border-right: 3px solid var(--bub-ink); border-radius: 1px; transform: rotate(45deg); } /* ds-ok 原型 .pt__fold */
 /* 收着时有话说：头后面亮一下 */

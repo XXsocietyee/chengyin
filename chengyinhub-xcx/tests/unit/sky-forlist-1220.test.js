@@ -50,7 +50,7 @@ test('同一节点 wx:if + wx:for 的,数据源都在初值里是数组(不靠 w
 test('常驻插槽 / 组件属性对象里的列表兜底 []', () => {
   const tb = read('pages/play/theme-backpack.wxml')
   for (const k of ['themeQuestChoice.choices', 'themeRewardPreview.pack.owners', 'themePendingClaim.owned', 'themeTradeForm.items']) assert.ok(tb.includes('wx:for="{{' + k + ' || []}}"'), k)
-  const tr = read('pages/play/components/cy/theme-records/index.wxml')
+  const tr = read('pages/playkit/components/cy/theme-records/index.wxml')
   assert.equal(read('pages/topic/components/cy/theme-records/index.wxml'), tr, '分包副本逐字一致')
   for (const k of ['card.items', 'card.medals', 'card.epilogues']) assert.ok(tr.includes('wx:for="{{' + k + ' || []}}"'), k)
   assert.ok(read('pages/playkit/components/playkit/index.wxml').includes('wx:for="{{kit.terminalImages || []}}"'))

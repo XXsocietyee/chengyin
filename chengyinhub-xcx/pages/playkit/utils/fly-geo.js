@@ -59,4 +59,4 @@ function capped(url, L, prefix, flat) {
   return url + '?x-oss-process=image/resize,l_' + cap;
 }
 
-module.exports = { gcjToWgs, offset, fits, capped };
+module.exports = { gcjToWgs, offset, fits, capped, fetchFilm: require('./film.js').fetchFilm };   // 片子:清单对得上才开始下

@@ -46,7 +46,7 @@ test('拍照底栏 1fr auto 1fr:两侧格各 flex:1,快门 / 提交在中间,左
 test('WP-B 的 scroll-view 都写了 type(Skyline 必填)', () => {
   const files = ['components/cy/tabs/index.wxml', 'components/cy/dropdown/index.wxml', 'components/cy/map-address-search/index.wxml', 'components/cy/modal/index.wxml',
     'components/cy/sheet/index.wxml', 'components/cy/scene-sheet/index.wxml', 'components/proto-pop/index.wxml', 'components/proto-pop/sheet/index.wxml',
-    'pages/play/components/advanced-game/index.wxml', 'pages/play/components/scene-roam-discover/index.wxml', 'pages/playkit/components/playkit-qa/index.wxml',
+    'pages/play/components/advanced-game/index.wxml', 'pages/playkit/components/scene-roam-discover/index.wxml', 'pages/playkit/components/playkit-qa/index.wxml',
     'pages/playkit/components/proto-bag/index.wxml', 'subpackageMember/components/cy/scene-roam-poi-detail/index.wxml'];
   for (const f of files) {
     const tags = read(f).replace(/<!--[\s\S]*?-->/g, '').match(/<scroll-view\b(?:[^>"']|"[^"]*"|'[^']*')*>/g) || [];
@@ -183,7 +183,7 @@ test("Skyline 玩法锚点让出顶栏:kitAim = max(340rpx, contentTop + 120rpx)
 });
 
 test('pages/play/components 接手(2026-12-21):em 字距换同值、两处 grid 换 flex、金章单层背景、卡内滚动在 Skyline 走 scroll-view', () => {
-  for (const f of ['pages/play/cast-play.wxss', 'pages/play/flow.wxss', 'pages/play/play-overlays.wxss', 'pages/play/components/list-sheet/index.wxss', 'pages/play/components/play-verdict/index.wxss', 'pages/play/components/xmas-finale/stop/index.wxss']) {
+  for (const f of ['pages/play/cast-play.wxss', 'pages/play/flow.wxss', 'pages/play/play-overlays.wxss', 'pages/playkit/components/list-sheet/index.wxss', 'pages/play/components/play-verdict/index.wxss', 'pages/playkit/components/xmas-finale/stop/index.wxss']) {
     assert.doesNotMatch(read(f).replace(/\/\*[\s\S]*?\*\//g, ''), /letter-spacing:\s*[\d.]+em/, f);
   }
   assert.match(read('pages/play/play-help.wxss'), /\.hl \{ display: flex; flex-direction: column; row-gap: 19rpx;/);

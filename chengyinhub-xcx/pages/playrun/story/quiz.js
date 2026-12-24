@@ -119,7 +119,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     sels.forEach((s) => q.select(s).boundingClientRect())
     q.exec((r) => end((r && r[0]) || null, (r || []).slice(1)))
   },
-  /** 这一站最后一行的底边放到屏高的 AIM/844，网页 run.js at()。cb(滚没滚) */
+  /** 这一站最后一行的底边放到屏高的 AIM/844，网页 run.js at()。cb(滚没滚)。开着掷骰的只往下走：已经在那条线上面的就地开，不然倒回去，上一章会翻出来半秒（12-24 真机） */
   _quizAim(soft, cb) {
     const own = this.data.chapterFull && typeof this.createSelectorQuery === 'function' && this._quizOwn(), end = (moved) => { if (cb) cb(moved) }
     if (!own) { end(false); return }
@@ -128,7 +128,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     this._quizRects(['#chapter-block-' + this.data.chapterParas[own.hi].i], (box, [r]) => {
       const node = box && box.node
       if (!node || typeof node.scrollTo !== 'function' || !r || !(r.height > 0)) { end(false); return }
-      const to = Math.max(0, Math.round(box.scrollTop + r.bottom - h * (this.data.dice.on ? AIM_DICE : AIM) / 844)), far = Math.abs(to - box.scrollTop) > 1
+      const to = Math.max(this.data.dice.on ? box.scrollTop : 0, Math.round(box.scrollTop + r.bottom - h * (this.data.dice.on ? AIM_DICE : AIM) / 844)), far = Math.abs(to - box.scrollTop) > 1
       if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })   // 不用滚也叫一次：正在滑的停下来
       if (!soft && this._quizNow) this._quizNow.top = far ? to : box.scrollTop
       end(far)

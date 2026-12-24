@@ -57,12 +57,14 @@ function create(page, put, now) {
   /** 同一站换了章也算新的：每章开头都弹一次 */
   const tag = (n) => (n ? [(d().chapter || {}).id, n.nodeId].join('|') : '')
   const top = () => (spot ? spot.y : d().chrome.contentTop)
-  const going = () => { const g = d().dice.going; return g && st && same(g.id, st.nodeId) && ['sent', 'wait', 'late'].includes(g.state) ? g.state : '' }
+  const going = () => { const g = d().dice.going; return g && st && same(g.id, st.nodeId) && ['sent', 'wait', 'late'].includes(g.state) ? g.state : hold() ? 'sent' : '' }
+  /** 这一站正在开、题还没盖上来：卡按着的样子原地留着。先收掉的话正文空一块，罗盘还会闪一下（12-24 真机） */
+  function hold() { const x = d(), a = x.advancedPlay || {}, k = x.playKit || {}; return !!(mode !== 'dial' && st && x.dice.on && a.show && !a.err && same((a.node || {}).nodeId, st.nodeId) && !(x.quiz || {}).veil && !(k.kit && !k.quiz)) }
 
   function paint() {
     if (dead) return
     if (!st || d().navMap) { if (d().dice.next) { put({ next: null, inn: null }); linked = false; edges() } return }
-    const w = where(d(), st, page._loc), on = clear(d()) || mode !== 'dial' && d().dice.lock && !!going()
+    const w = where(d(), st, page._loc), on = clear(d()) || mode !== 'dial' && d().dice.lock && !!going() || hold()
     const fresh = !d().dice.next, next = { id: st.nodeId, name: String(st.name), s: w.s, min: w.min, needle: w.needle, map: placed(st), x: 16, y: top(), w: W, mode, seat, top: y, going: going(), back: back && w.s === 'noloc', off: !on, flow }
     // 手机上外框只罩住接手指的那一块：罗盘，或者罗盘连着下面展开的卡
     if (page._sky) next.box = `left:16px;top:${next.y}px;width:${mode === 'open' ? W - 32 : D0}px;height:${mode === 'open' ? D0 + GAP + height(W, w.s === 'noloc') : D0}px;${!on || flow || mode === 'end' ? 'pointer-events:none' : ''}`
@@ -139,6 +141,7 @@ function create(page, put, now) {
   /** 每 0.1 秒看一眼 */
   function tick() {
     if (dead || page._playDisposed || page._themeHidden) return
+    if (hold()) { paint(); return }
     const n = clock(), next = station(d())
     if (tag(next) !== was) {
       was = tag(next); if (st) { calm = n + (mode === 'dial' ? 0 : 700); back = false }   // 旧的那张先缩回去

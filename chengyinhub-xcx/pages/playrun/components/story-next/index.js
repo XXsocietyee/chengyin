@@ -69,17 +69,20 @@ Component({
       h.animate(sel, [{ translateY: o.s0, ease: 'linear' }, { translateY: o.s0 - end, ease: 'linear' }], 1000, { scrollSource: '.chfull__scroll', orientation: 'vertical', timeRange: 1000, startScrollOffset: 0, endScrollOffset: end });
     },
     _say(type) { const m = this.data.m; if (!m || m.off) return; this.fireFeel('press'); this.fireAct(type, { id: m.id }); },
-    /** 外面替手指说点在屏上哪儿：按颗说。离按钮边 6 以内也算按着 */
-    hit(x, y) {
+    /** 屏上这一点落在哪一颗。离按钮边 6 以内也算按着；这一颗马上变成按着的样子 */
+    _at(x, y, cb) {
       if (!this._up || !this.data.m || this.data.m.off) return;
       this.createSelectorQuery().select('.nc__go').boundingClientRect().select('.nc__me').boundingClientRect().select('.nc__dial').boundingClientRect().exec((r) => {
         const m = this.data.m, on = (b) => !!b && b.width > 0 && x >= b.left - 6 && x <= b.right + 6 && y >= b.top - 6 && y <= b.bottom + 6;
         if (!this._up || !m || !r) return;
         const k = m.mode === 'dial' ? 'dial' : on(r[0]) ? 'go' : on(r[1]) ? 'me' : on(r[2]) ? 'dial' : '';
         if (k) { this.setData({ press: k }); clearTimeout(this._p); this._p = setTimeout(() => { if (this._up) this.setData({ press: '' }); }, 160); }
-        if (k === 'me' || k === 'go' && m.s === 'near') this.here(); else if (k === 'go') this.go(); else if (k) this.face(); else this.card();
+        if (cb) cb(k, m);
       });
     },
+    /** 外面替手指说按在哪、点在哪：手机上手指到不了卡里 */
+    down(x, y) { this._at(x, y); },
+    hit(x, y) { this._at(x, y, (k, m) => { if (k === 'me' || k === 'go' && m.s === 'near') this.here(); else if (k === 'go') this.go(); else if (k) this.face(); else this.card(); }); },
     touch() { this.fireAct('next-touch', {}); },
     noop() {},
     face() { this._say(this.data.m && this.data.m.mode !== 'dial' && this.data.m.s === 'near' ? 'next-here' : 'next-dial'); },

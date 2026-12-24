@@ -45,7 +45,7 @@ function mount(o = {}) {
 }
 const settle = () => new Promise((r) => setImmediate(r)), A = ['a', 'b', 'c']
 test('先是小的，三张都解好才一起换上；半路换配色，晚到的旧图不要', async () => {
-  const w = mount(); await w.go(600); assert.match(w.c.data.small, /survival-default\.webp/); assert.equal(w.c.data.on, false)
+  const w = mount(); await w.go(600); assert.match(w.c.data.small, /survival-default\.jpg/); assert.equal(w.c.data.on, false)
   w.gets[0].r(A); await settle(); await w.go(40); assert.equal(w.c.data.list.length, 3); w.c.onLoad(); w.c.onLoad(); await w.go(40); assert.equal(w.c.data.on, false); w.c.onLoad(); await w.go(40); assert.equal(w.c.data.on, true); assert.equal(w.c.said, 'ready')
   w.change({ pal: 'red' }); assert.equal(w.c.data.on, false); assert.equal(w.c.data.list.length, 0, '旧的三张马上放掉'); w.change({ pal: 'blue' }); w.gets[1].r(A); await settle(); await w.go(900); assert.equal(w.c.data.list.length, 0)
   w.off(); w.gets[2].r(A); await settle(); await w.go(900); assert.equal(w.c.data.list.length, 0); assert.equal(w.left(), 0)
@@ -82,4 +82,12 @@ test('外壳转给画面的每个方法，画面都真的有', () => {
   const x = new Proxy({}, { get: (t, k) => (/Gradient/.test(String(k)) ? () => ({ addColorStop() {} }) : k === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => {}), set: () => true })
   const s = createScene({ base: () => 1, make: (w, h) => ({ width: w, height: h, getContext: () => x }), W: 390, H: 844, pet: 'peng', look: 'paper', pal: 'default', mode: 'duel', onView() {}, emit() {} })
   assert.ok(names.length > 20); assert.deepEqual(names.filter((k) => typeof s[k] !== 'function'), []); s.stop()
+})
+test('包里垫底的图没有 webp：安卓的 Skyline 画不出来', () => { assert.deepEqual(fs.readdirSync(path.join(C, 'scene-pic/bag')).filter((f) => /webp$/.test(f)), []) })
+test('镜头每帧都来报一次：没挪就不算在动，静着的掷骰屏照样换上；一直在挪也最多等两秒', async () => {
+  const w = mount(); await w.go(600); w.gets[0].r(A); await settle(); await w.go(40)
+  const frames = async (ms, q) => { for (let t = 0; t < ms; t += 20) { w.c.gaze(q(t)); await w.go(20) } }
+  await frames(200, (t) => ({ dz: t / 200, dx: 0 })); A.forEach(() => w.c.onLoad()); await frames(300, () => ({ dz: 1, dx: 0 })); assert.equal(w.c.data.on, false); await frames(600, (t) => ({ dz: 1 + (t % 40) / 9000, dx: 0 })); assert.equal(w.c.data.on, true)
+  const v = mount(); await v.go(600); v.gets[0].r(A); await settle(); await v.go(40); let i = 0; const on = async (ms) => { for (let t = 0; t < ms; t += 20) { v.c.gaze({ dz: (i += 1) / 10, dx: 0 }); await v.go(20) } }
+  await on(100); A.forEach(() => v.c.onLoad()); await on(1700); assert.equal(v.c.data.on, false); await on(500); assert.equal(v.c.data.on, true)
 })

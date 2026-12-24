@@ -25,7 +25,7 @@ const KNOWN = {
   'components/cy/sheet/index.wxml|{{stepList}}|*this': 'stepList = Array.from({length}, (_, i) => i)',
   'components/cy/skeleton/index.wxml|{{items}}|*this': 'items = seq(n):0..n-1',
   'pages/play/cast-play.wxml|{{cast.card.clues.open}}|*this': 'clueView:只收非空 k.text,出口 Array.from(new Set(open))',
-  'pages/play/components/scene-roam-discover/index.wxml|{{hotTags}}|*this': 'HOT_TAGS 常量,六个不同标签',
+  'pages/playkit/components/scene-roam-discover/index.wxml|{{hotTags}}|*this': 'HOT_TAGS 常量,六个不同标签',
   'pages/play/index.wxml|{{item.stars}}|index': 'user-character.js 星级每项 { index, filled }',
   'pages/playrun/components/story-veil/index.wxml|{{slats}}|*this': 'slats = Array.from({length}, (_, i) => i)',
   'pages/play/index.wxml|{{stageEnd.changed}}|*this': 'stage-end:只收非空字符串,Array.from(new Set(...))',

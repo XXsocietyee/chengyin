@@ -15,13 +15,13 @@ function web(text, b, o) {
   return { ...f, lh: q.lh, py: n(py), px: n(px), pr: n(px + arrow), w: n(w), h: n(h), l: n(at), left: n(at), ...(q.left == null && { right: n(o.W - at - w) }), bottom: n(Math.max(EDGE + (o.safe || 0), Math.min(o.H - EDGE - h, bottom))), sink: n(8 * s * (q.zoom || 1)), tail: q.left != null ? 'l' : 'r' };
 }
 function layout(text, o) {
-  const half = o.tall * .55, l = o.x - half - EDGE, r = o.W - EDGE - (o.x + half), right = r > l, foot = o.H - o.y, place = o.place || 'side', q = place === 'low' && o.box, gap = o.tall * HEAD.side;
+  const half = o.tall * .55, l = o.x - half - EDGE, r = o.W - EDGE - (o.x + half), right = r > l, foot = o.H - o.y, place = o.place || 'side', q = place === 'low' && o.box, z = o.size || {}, gap = o.tall * (z.side || HEAD.side), brow = o.tall * (HEAD.top - (z.top ? (.98 - z.top) * .6 : 0));   // brow：上沿离脚多高，矮的跟着低一点，不悬在头顶上
   const px = place === 'head' ? HEAD.px : q ? 13 : PX, py = place === 'low' ? 6 : PY, up = foot + o.tall + 8;
   const max = place === 'head' ? Math.min(HEAD.wide * big(), (Math.max(o.x, o.W - o.x) - gap - EDGE - 2 * px) / GROW + 2 * px) : place === 'side' ? Math.min(WIDE * big(), Math.max(l, r)) : q ? Math.min(q.max * big(), o.W - q.right - EDGE) : o.W - 2 * EDGE;
-  const high = place === 'head' ? foot + o.tall * HEAD.top - EDGE : q ? q.roof - q.least : place === 'low' ? o.H - EDGE - up : o.H - 2 * EDGE;
+  const high = place === 'head' ? foot + brow - EDGE : q ? q.roof - q.least : place === 'low' ? o.H - EDGE - up : o.H - 2 * EDGE;
   const f = fill(text, place === 'head' ? HEAD.size : q ? 15 : 14, { max, high, px, py, lh: LINE }), { w, h } = f, inside = v => Math.max(EDGE, Math.min(o.W - EDGE - w, v));
   let left, bottom, tail = right ? 'l' : 'r';
-  if (place === 'head') { left = right ? o.x + gap : o.x - gap - w; bottom = Math.max(EDGE, foot + o.tall * HEAD.top - h); tail = right ? 'hl' : 'hr'; }
+  if (place === 'head') { left = right ? o.x + gap : o.x - gap - w; bottom = Math.max(76 /* 「边走边听」那一条在下面 */, foot + brow - h); tail = right ? 'hl' : 'hr'; }
   else if (q) { left = Math.max(EDGE, o.W - q.right - w); bottom = Math.max(q.least, Math.min(q.bottom, q.roof - h)); tail = 'b'; }
   else if (place === 'low') { left = inside(o.x + half - w); bottom = up; tail = 'r'; }
   else { left = right ? o.x + half : o.x - half - w; bottom = Math.max(EDGE, foot + o.tall * .5); }

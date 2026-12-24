@@ -98,11 +98,13 @@ function createScene({canvas, W, H, dpr, look, pal, reduced, clock, canvas2d, on
     /* 画字用的二维小画布的笔。建不出来、画上去读不回来，都是 null：纸本照样有字（digits.js），别的主题由 run-duel 换平面骰子 */
     get pen() { return S.share('pen', () => { try { const q = pad = canvas2d && canvas2d(128, 160), c = q && q.getContext('2d', {willReadFrequently: true}); if (!c) return null; c.fillStyle = '#fff'; c.fillRect(0, 0, 4, 4); return c.getImageData(1, 1, 1, 1).data[3] ? c : null; } catch (e) { return null; } }); }, /* ds-ok 试笔，不是颜色 */
 
+    /* 一屏在画布上占多少点 */
+    get port() { return [canvas.width, Math.round(canvas.height * view.H / tall)]; },
     draw() {
       if (!gl || dead) return;
       if (gl.isContextLost()) { if (!lost) { lost = true; onLost && onLost(); } return; }
       if (hid && inked >= 2) return; inked++;
-      gl.viewport(0, 0, canvas.width, Math.round(canvas.height * view.H / tall)); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.viewport(0, 0, ...S.port); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       layers.slice().forEach(l => l.draw && l.draw(gl, view));
     },
     /* 往前走这么多毫秒，画一次。一大步拆成小步走，快进和正常放结果一样 */

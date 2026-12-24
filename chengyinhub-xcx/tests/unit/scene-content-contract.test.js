@@ -91,10 +91,10 @@ test('发现商家场景使用真实商家列表接口，并把卡片点击推�
      所以宿主断言从漫游改成游玩页;组件自身的接口与事件契约一字未改。 */
   const hostJson = JSON.parse(read('pages/play/index.json'))
   const hostWxml = read('pages/play/index.wxml')
-  const componentWxml = read('pages/play/components/scene-roam-discover/index.wxml')
-  const componentJs = read('pages/play/components/scene-roam-discover/index.js')
+  const componentWxml = read('pages/playkit/components/scene-roam-discover/index.wxml')
+  const componentJs = read('pages/playkit/components/scene-roam-discover/index.js')
 
-  assert.equal(hostJson.usingComponents['cy-scene-roam-discover'], '/pages/play/components/scene-roam-discover/index')
+  assert.equal(hostJson.usingComponents['cy-scene-roam-discover'], '/pages/playkit/components/scene-roam-discover/index')
   assert.match(hostWxml, /sceneCurrent\.id === 'roam-discover'/)   // AUDIT-1122 L01-123:游玩页场景并成一个宿主(外层门 psheetScene.has),这里按 id 挂组件
   assert.match(hostWxml, /<cy-scene-roam-discover[^>]*bind:open="openChildScene"[^>]*bind:close="closeScene"/)
   // 漫游那边确实换成了横滑白卡,钉死不许悄悄退回半屏
@@ -255,11 +255,11 @@ test('入场码是场景栈内的真实动态码，不再保留旧 ticket 页面
   const hostJson = JSON.parse(read('pages/play/index.json'))
   const hostWxml = read('pages/play/index.wxml')
   const hostJs = read('pages/play/index.js')
-  const ticketJs = read('pages/play/components/scene-qr-ticket/index.js')
-  const ticketWxml = read('pages/play/components/scene-qr-ticket/index.wxml')
+  const ticketJs = read('pages/playkit/components/scene-qr-ticket/index.js')
+  const ticketWxml = read('pages/playkit/components/scene-qr-ticket/index.wxml')
 
   assert.match(registry, /'qr-ticket': \{[\s\S]*canBack: true/)
-  assert.equal(hostJson.usingComponents['cy-scene-qr-ticket'], '/pages/play/components/scene-qr-ticket/index')
+  assert.equal(hostJson.usingComponents['cy-scene-qr-ticket'], '/pages/playkit/components/scene-qr-ticket/index')
   assert.match(hostWxml, /sceneCurrent\.id === 'qr-ticket'/)   // AUDIT-1122 L01-123:游玩页场景并成一个宿主(外层门 psheetScene.has),这里按 id 挂组件
   assert.match(hostWxml, /<cy-scene-qr-ticket[^>]*registration-id=/)
   assert.match(hostJs, /openScene\('qr-ticket'/)

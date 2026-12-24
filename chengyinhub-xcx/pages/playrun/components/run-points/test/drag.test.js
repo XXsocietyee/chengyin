@@ -31,7 +31,7 @@ function phone(kind, props, o = {}) {
 /* 到头只让 4 像素，不然大半格 */
 function give(lay, v, j, a, caps) { const k = lay.knobs(v), m = a !== k[j] && D.same(v, D.move(v, j, (j ? v.hp + v.sta : v.hp) + Math.sign(a - k[j]), caps)) ? 4 : lay.u * 0.62; k[j] = clamp(a, k[j] - m, k[j] + m); return k; }
 /* 三列和箭头该是什么样 */
-function want(N, W, v, caps) { return D.layout(N, W).heads(v).map((q, i) => [q.c - q.w / 2, q.w, v[D.KS[i]], v[D.KS[i]] ? 1 : 0.45]).concat([0, 1].flatMap(j => [-1, 1].map(d => (D.same(v, D.move(v, j, (j ? v.hp + v.sta : v.hp) + d, caps)) ? 0.22 : 1)))); }
+function want(N, W, v, caps) { return D.layout(N, W).heads(v).map((q, i) => [q.c - q.w / 2, q.w, v[D.KS[i]], v[D.KS[i]] ? 1 : 0.45]).concat([0, 1].flatMap(j => [-1, 1].map(d => (D.same(v, D.move(v, j, (j ? v.hp + v.sta : v.hp) + d, caps)) ? 0.65 : 1)))); }
 const flat = (a, b, t) => a.flat().forEach((x, i) => A.ok(Math.abs(x - b.flat()[i]) < 0.011, `${t}：${JSON.stringify(a)} 应是 ${JSON.stringify(b)}`));
 /** 标准答案：照以前每动一下就算一遍的那几行 */
 function answer(N, W, v, j, off) {

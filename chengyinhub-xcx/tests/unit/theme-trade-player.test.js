@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const trade = require('../../pages/play/utils/theme-trade.js');
+const trade = require('../helpers/play-acts.js').ready('theme-trade');
 const bag = require('../../pages/play/utils/theme-backpack.js');
 global.wx = { showToast() {} };
 

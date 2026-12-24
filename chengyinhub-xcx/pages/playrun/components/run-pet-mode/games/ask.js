@@ -5,12 +5,14 @@ const K = require('./_kit.js');
 const list = leg => leg && leg.ask && Array.isArray(leg.ask.items) ? leg.ask.items.filter(q => q && q.q && q.say) : [];
 const options = s => s.back ? s.back.map(b => ({ t: b.t, say: b.say })) : s.left.length ? s.left.slice(0, 3).map(i => ({ t: s.items[i].q, i })) : s.more ? [] : [{ t: '聊完了', end: 1 }];   // 还有一句没说，说了再收
 /* 它说着话也能接着点，照网页的 chips：st 一直是 you，只有等它开口的那一下是 think */
-function tell(s, a) { if (s.log.length) K.buzz(s, 'tick'); s.log.push({ me: 0, t: a.say }); const ms = K.clamp(a.say.length * 120, 1100, 3400); s.talk = s.t + ms; s.prop.hop = .6; K.tone(s, 300, .08, .06); K.act(s, 'sniff'); K.later(s, ms, 'said', a.hit); }
+function tell(s, a) { if (s.log.length) K.buzz(s, 'tick'); s.log.push({ me: 0, t: a.say }); const ms = K.clamp(a.say.length * 120, 1100, 3400); s.from = s.t; s.talk = s.t + ms; s.prop.hop = .6; K.tone(s, 300, .08, .06); K.act(s, 'sniff'); K.later(s, ms, 'said', a.hit); }
+/* 它开口时左右摇、小跳，说完很快站住，数照网页 askIt 的 step */
+const sway = s => { const on = s.t < s.talk, t = Math.min(s.t, s.talk) - s.from; return s.reduced || !s.talk ? [0, 0] : [Math.sin(t / 90) * .045 * (on ? 1 : Math.exp((s.talk - s.t) / 158)), on ? Math.abs(Math.sin(t / 130)) * .22 : 0]; };
 module.exports = Object.assign(K.define('ask', {
   pu: c => c.h * (c.h < 700 ? .23 : .27) * .56 * K.C.distRow(c, c.h < 700 ? .3 : .37) / c.f,
   init(s, leg) {
     const c = s.cam, low = c.h < 700, D = K.C.distRow(c, low ? .3 : .37), o = K.T.of(leg), z = Math.min(c.h * (low ? .23 : .27) / o.h, c.w * .46 / o.w) * D / c.f, a = leg.ask || {}, items = list(leg);
-    K.place(s, D, c.w * .13 * D / c.f, z / o.k); K.side(s, D * .97, 1);
+    K.place(s, D, c.w * .1 * D / c.f, z / o.k); K.side(s, D * .97, 1);
     Object.assign(s, { open: a.open || '', more: a.more || '', items, left: items.map((_, i) => i), log: [], was: [], back: null, talk: 0, hit: -999, st: 'you' }); if (items.length) K.later(s, 650, 'open'); else K.end(s, false);
   },
   on: {
@@ -26,7 +28,7 @@ module.exports = Object.assign(K.define('ask', {
   },
   step() {},
   view(s) {
-    const on = s.t < s.talk, q = K.propView(s, { mv: { talk: on ? 1 : 0, down: s.t - s.hit < 130 ? 1 : 0 } });   // 答话时站着不动，只在开口那一下缩一缩（tell 里的 hop）
+    const on = s.t < s.talk, [rot, up] = sway(s), q = K.propView(s, { mv: { talk: on ? 1 : 0, down: s.t - s.hit < 130 ? 1 : 0 }, rot: Math.abs(rot) < .001 ? 0 : +rot.toFixed(4) }, up);
     const ask = s.st === 'you' && !s.over;
     return { things: [q], log: s.log.slice(-12), dots: 0, fin: ask && !s.back && !s.left.length ? 1 : 0, options: s.over ? [] : ask ? options(s).map(o => o.t) : s.was /* 它想的时候那排先不动 */, hint: ask && !on && (s.asked != null || !s.open) /* 它先开口，再示范 */ && options(s).length ? K.hint(s, 'pick', []) : null };
   }
