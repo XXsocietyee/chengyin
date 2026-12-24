@@ -18,3 +18,8 @@
 - 三类以上的分类，最后拼成一张的那一屏字还是 17，靠上。
 - 照片题 320 宽三张竖图：按「差不到一成取行数少的」排成一行，上下空得多。
 - `tests/playrun/q-hold/load.js`（手动跑的）还按「等图时有底色」检查，和这次的细边相反，没改。
+
+## 测试（最后这个头上跑的）
+- 任务书点名的 playrun、相关 unit、q-seen 自己的：红 6 个文件，切出来的头上同样红（m7-aa/same、q-quick/layers，unit 里 motion-property-ratchet、playrun-dice-wait、playrun-real-door、press-feedback-coverage-contract），逐条对过，没有新红。
+- `ci/xcx-check.sh` 没过：红的不在这一支改的文件里。并 pack-9c 最后两次之前跑的，之后没再跑。
+- 图是并 pack-9c 最后两次之前拍的，那两次没动这六处的画法。整套 20 片没派。
