@@ -10,6 +10,7 @@ function pickCanvas(comp, selector) {
       .fields({ node: true, size: true })
       .exec((res) => {
         const r = res && res[0];
+        comp._canvasNode = (r && r.node) || null; // 外壳看它画没画过
         resolve(r && r.node ? { canvas: r.node, w: r.width, h: r.height } : null);
       });
   });
