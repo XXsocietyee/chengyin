@@ -1,105 +1,97 @@
-// 骰子碎成的光点：炸开、落下来、拼成心、闪电、星；手拨到哪，那儿的点散开，重新拼成另一样。照网页 open.js 的 points()。
-// 只有数和一块二维画布，不碰 wx。点的位置都是屏幕坐标。
-const { SHAPE, dots, trace } = require('./glyph.js');
-const KS = ['hp', 'sta', 'luck'], BAR = 76, INK = '#1a1008'; /* ds-ok 描边的墨 */
-const TINT = { /* ds-ok 三样各自的颜色，照网页 */
-  dark: { hp: ['#ff8d7e', '#ffe3dc'], sta: ['#f5c66a', '#fff1cf'], luck: ['#7fdca0', '#e2ffe9'] }, /* ds-ok */
-  light: { hp: ['#b23a2e', '#c9503f'], sta: ['#94660a', '#ad7c18'], luck: ['#1d7a45', '#2f9158'] }, /* ds-ok */
-};
+// 骰子碎成的光，和它们合成的一排实心图形。光飞到就没了，落定以后画布上只有图形；手拨过线，那一个竖着翻成另一样。
+// 只有数和一块二维画布，不碰 wx。位置都是屏幕坐标，时间都是秒。
+const { KS, TINT, BOX, LONG, stamp } = require('./solid.js');
+const BAR = 76;
+/* 节奏都在这儿：碎开以后 first 秒第一个蹦出来，再过 span 秒最后一个；pop 弹多久；fly 光飞多久；flip 翻一面；gap 连着翻隔多久 */
+const T = { first: 0.38, span: 0.66, pop: 0.32, fly: 0.34, flip: 0.24, gap: 0.045, away: 0.26 }, EACH = 12;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+/* 蹦出来：先冲过头，再缩回去一点，停住 */
+const spring = u => (u >= 1 ? 1 : 1 - Math.pow(1 - u, 2.4) * Math.cos(u * Math.PI * 2.4));
 
-/** o：{N, lay, W, top 这一条的上沿, light, still, die:{x, y, r}, rand, land(k) 一个图形拼好了} */
+/** 这一排图形多大、上下错开多少（挤的时候一上一下） */
+const sizeOf = u => Math.min(30, u * 1.56), liftOf = (i, u) => (u < 26 ? (i % 2 ? 1 : -1) * Math.min(13, sizeOf(u) * 0.42) : 0);
+
+/** o：{N, v, lay, look, light, W, top 这一条的上沿, ready 一上来就是摆好的, still 减弱动态, die:{x, y, r}, rand, land(k) 一个蹦出来了, all() 全停稳了} */
 function createDust(o) {
-  const { N, lay, light, die } = o, rand = o.rand || Math.random, T = TINT[light ? 'light' : 'dark'], u = lay.u;
-  const GS = Math.min(30, u * 1.56), M = GS < 18 ? 26 : N > 14 ? 40 : 46, sr = Math.min(light ? 2.2 : 3.1, GS * 0.13), two = u < 26, full = Math.ceil(M * 0.7);
-  const bx = (o.W - lay.w) / 2, by = o.top, need = Array(N).fill(0), seal = Array(N).fill(0), grains = [];
-  let v = o.v, hold = null, hx = 0, sway = [0, 0], knobs = lay.knobs(v), t = 0, gone = 0, up = false, spr = null, age = 0, calm = 0;
-  const kind = i => (i < v.hp ? 'hp' : i < v.hp + v.sta ? 'sta' : 'luck'), lift = i => (two ? (i % 2 ? 1 : -1) * Math.min(13, GS * 0.42) : 0);
-  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) grains.push({ i, j, k: kind(i), x: 0, y: 0, vx: 0, vy: 0, on: o.still ? 2 : 0, s: 0.75 + rand() * 0.5, f: rand() * 6.28, w: 170 + rand() * 120, lag: 0, at: 0, g: null });
-  /* 这一点该待在哪；离把手太近就往两边让 */
-  const home = g => {
-    const q = dots(g.k, M)[g.j]; let x = lay.mid(g.i, v) + q[0] * GS;
-    for (let n = 0; n < 2; n++) { const d = x - (hold === n ? hx : knobs[n]) - sway[n]; if (Math.abs(d) < 17) x += (d < 0 ? -1 : 1) * (17 - Math.abs(d)) * 0.8; }
-    return [bx + x, by + BAR / 2 + lift(g.i) + q[1] * GS];
-  };
-  const smash = () => {
-    grains.forEach(g => {
-      const a = rand() * 6.283, q = Math.sqrt(rand()), f = Math.round(a / 6.283 * 10) / 10 * 6.283, sp = 90 + 330 * rand();
-      g.x = die.x + Math.cos(a) * q * die.r * 0.9; g.y = die.y + Math.sin(a) * q * die.r * 0.9;
-      g.vx = Math.cos(f * 0.2 + a * 0.8) * sp; g.vy = Math.sin(f * 0.2 + a * 0.8) * sp * 0.8 - 130;
-      g.on = 1; g.at = 0.2 + 0.56 * Math.pow(g.i / N, 0.85) + rand() * 0.12; g.g = null;
-    });
-    t = 0;
-  };
-  function step(dt) {
-    t += dt; age += dt; calm += dt;
-    for (const g of grains) {
-      if (g.on === 1) {
-        if (t < g.at) { const k = Math.exp(-dt * 4.4); g.vx *= k; g.vy = g.vy * k + 60 * dt; g.x += g.vx * dt; g.y += g.vy * dt; continue; }
-        if (!g.g) g.g = [g.x, g.y, 0.34 + rand() * 0.12];
-        const q = home(g), m = clamp((t - g.at) / g.g[2], 0, 1), e = m * (2 - m) * 0.55 + m * m * 0.45;
-        g.x = g.g[0] + (q[0] - g.g[0]) * e; g.y = g.g[1] + (q[1] - g.g[1]) * m * m;
-        if (m >= 1) { g.on = 2; g.vx = g.vy = 0; calm = 0; if (++need[g.i] === full) o.land(kind(g.i)); }
-      } else if (g.on === 2) {
-        if (g.lag > 0) { g.lag -= dt; g.x += g.vx * dt * 0.5; g.y += g.vy * dt * 0.5; continue; }
-        const q = home(g), C = 2 * Math.sqrt(g.w) * 0.72;
-        g.vx += ((q[0] - g.x) * g.w - g.vx * C) * dt; g.vy += ((q[1] - g.y) * g.w - g.vy * C) * dt; g.x += g.vx * dt; g.y += g.vy * dt;
+  const { N, lay, light, die } = o, rand = o.rand || Math.random, u = lay.u, GS = sizeOf(u), half = GS * BOX / LONG / 2, far = GS * 0.5 + 9;
+  const bx = (o.W - lay.w) / 2, mid = o.top + BAR / 2, tint = TINT[light ? 'light' : 'dark'];
+  let v = o.v, hold = null, hx = 0, sway = [0, 0], knobs = lay.knobs(v), t = -1, age = 0, slot = 0, gone = 0, up = false, over = !!o.ready, moving = true, spr = null, grains = [];
+  const kind = i => (i < v.hp ? 'hp' : i < v.hp + v.sta ? 'sta' : 'luck');
+  /* 这一个该站在哪；离把手太近就往边上让 */
+  const home = i => { let x = lay.mid(i, v); for (let n = 0; n < 2; n++) { const d = x - (hold === n ? hx : knobs[n]) - sway[n]; if (Math.abs(d) < far) x += (d < 0 ? -1 : 1) * (far - Math.abs(d)); } return x; };
+  /* k 现在是哪一样，goal 该是哪一样；p 蹦出来多久了；turn 什么时候开始翻 */
+  const list = Array.from({ length: N }, (_, i) => ({ k: kind(i), goal: kind(i), x: home(i), vx: 0, at: T.first + T.span * Math.pow(i / Math.max(1, N - 1), 0.9), p: o.ready ? 9 : -1, turn: null }));
+  function smash() {
+    t = 0; grains = [];
+    list.forEach((q, i) => {
+      for (let j = 0; j < EACH; j++) {
+        const a = rand() * 6.283, r = Math.sqrt(rand()) * die.r * 0.9, sp = 90 + 330 * rand();
+        grains.push({ i, k: q.k, x: die.x + Math.cos(a) * r, y: die.y + Math.sin(a) * r, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 130, s: 1 + rand() * 1.6, end: q.at - rand() * 0.05, dx: (rand() - 0.5) * GS * 0.5, dy: (rand() - 0.5) * GS * 0.5, g: null });
       }
-    }
-    if (up) gone = Math.min(1, gone + dt / 0.26);
-    if (light) for (let i = 0; i < N; i++) if (need[i] >= full) seal[i] = Math.min(1, seal[i] + 5.4 * dt);   // 网页一格 .09，按一秒六十格
+    });
   }
-  /* 亮纸上：每个图形底下垫一个同色的实心，外面一圈深墨 */
-  function solid(c) {
-    const wd = GS < 18 ? 1.7 : 2.2;
-    for (const fill of [0, 1]) for (let i = 0; i < N; i++) {
-      const a = (o.still ? 1 : seal[i]) * (1 - gone); if (!a) continue;
-      const k = kind(i), S = SHAPE[k], g = GS / S.s; let x = lay.mid(i, v);
-      if (hold !== null) { const d = x - hx, far = GS * 0.5 + 9; if (Math.abs(d) < far) x += (d < 0 ? -1 : 1) * (far - Math.abs(d)); }
-      c.save(); c.globalAlpha = a; c.translate(bx + x, by + BAR / 2 + lift(i)); c.scale(g, g); c.translate(-S.x, -S.y); trace(c, k);
-      if (fill) { c.fillStyle = T[k][0]; c.fill(); } else { c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = wd * 2 / g; c.stroke(); }
-      c.restore();
-    }
+  function step(dt) {
+    age += dt; if (t >= 0) t += dt; let busy = grains.length > 0 || !over || up;
+    grains = grains.filter(g => {
+      if (t >= g.end) return false; const u = (t - g.end + T.fly) / T.fly;
+      if (u < 0) { const k = Math.exp(-dt * 4.4); g.vx *= k; g.vy = g.vy * k + 60 * dt; g.x += g.vx * dt; g.y += g.vy * dt; return true; }
+      if (!g.g) g.g = [g.x, g.y]; const e = u * (2 - u) * 0.55 + u * u * 0.45;
+      g.x = g.g[0] + (bx + list[g.i].x + g.dx - g.g[0]) * e; g.y = g.g[1] + (mid + liftOf(g.i, lay.u) + g.dy - g.g[1]) * u * u; return true;
+    });
+    list.forEach((q, i) => {
+      if (q.p >= 0) q.p += dt; else if (t >= q.at) { q.p = t - q.at; o.land(q.k); }
+      if (q.p < T.pop * 1.4) busy = true;
+      const to = home(i); q.vx += ((to - q.x) * 340 - q.vx * 30) * dt; q.x += q.vx * dt; if (Math.abs(to - q.x) < 0.05 && Math.abs(q.vx) < 2) { q.x = to; q.vx = 0; } else busy = true;
+      if (q.turn !== null) { busy = true; const w = age - q.turn; if (w >= T.flip * FLAT) q.k = q.goal; if (w >= T.flip) q.turn = null; }
+    });
+    if (up) gone = Math.min(1, gone + dt / T.away);
+    if (!over && list.every(q => q.p >= T.pop)) { over = true; o.all(); }
+    moving = busy;
   }
-  /* 一粒光先画成小图，再贴很多次 */
-  function sprites(make) {
-    const n = Math.ceil(sr * 4); spr = {};
-    KS.forEach(k => {
-      const q = make(n * 2, n * 2), x = q.getContext('2d'), g = x.createRadialGradient(n, n, 0, n, n, n), c = T[k], h = a => c[0] + a;
-      g.addColorStop(0, c[1]); g.addColorStop(light ? 0.42 : 0.22, c[light ? 0 : 1]);
-      if (light) { g.addColorStop(0.56, c[0]); g.addColorStop(0.72, h('00')); } else { g.addColorStop(0.34, h('d0')); g.addColorStop(0.6, h('30')); g.addColorStop(1, h('00')); }
-      x.fillStyle = g; x.fillRect(0, 0, n * 2, n * 2); spr[k] = q;
+  const FLAT = 0.32;      // 翻到几成时正好是侧面：这一刻换图
+  /* 一个现在的高矮胖瘦：蹦出来是整个变大，翻面只压高度，翻完再弹一下 */
+  function size(q) {
+    const s = o.still ? 1 : spring(q.p / T.pop); if (q.turn === null || age < q.turn) return [s, s];
+    const w = (age - q.turn) / T.flip, e = FLAT * 2; return w < e ? [s, s * Math.max(0.04, Math.abs(Math.cos(Math.PI * w / e)))] : (n => [n, n])(s * (1 + 0.17 * Math.sin(Math.PI * (w - e) / (1 - e))));
+  }
+  function prints(k, make) {
+    const px = Math.ceil(half * 2 * k); spr = { k, dot: {}, lit: {} };
+    KS.forEach(n => {
+      spr[n] = stamp(make, n, o.look, light, px); spr.lit[n] = stamp(make, n, 'lit', light, px);
+      const q = spr.dot[n] = make(24, 24), x = q.getContext('2d'), g = x.createRadialGradient(12, 12, 0, 12, 12, 12), c = tint[n];
+      g.addColorStop(0, c[1]); g.addColorStop(0.35, c[0]); g.addColorStop(1, c[0] + '00'); x.fillStyle = g; x.fillRect(0, 0, 24, 24);
     });
   }
   return {
-    smash, step, tint: T,
-    /** 拨过了、手挪了、把手自己晃了：点跟着去 */
+    smash, step, size: GS,
+    /** 拨过了、手挪了、把手自己晃了：图形跟着让；换了样的一个接一个翻 */
     set(q) {
-      v = q.v; hold = q.hold; hx = q.hx; sway = q.sway || [0, 0]; knobs = lay.knobs(v);
-      grains.forEach(g => {
-        const k = kind(g.i); if (g.k === k) return;
-        const d = KS.indexOf(k) > KS.indexOf(g.k) ? 1 : -1; g.k = k; calm = 0;
-        if (g.on === 2 && !o.still) { g.vx -= d * (60 + rand() * 120); g.vy -= 60 + rand() * 190; g.lag = rand() * 0.11; }
-      });
-      if (hold !== null || sway[0]) calm = 0;
+      const back = q.v.hp + q.v.sta < v.hp + v.sta || q.v.hp < v.hp; v = q.v; hold = q.hold; hx = q.hx; sway = q.sway || [0, 0]; knobs = lay.knobs(v); moving = true;
+      const late = list.map((n, i) => i).filter(i => list[i].goal !== kind(i)); if (back) late.reverse();      // 从手边那个开始，往手走的方向翻
+      slot = clamp(slot, age, age + 0.3);
+      late.forEach(i => { const n = list[i]; n.goal = kind(i); if (o.still || n.p < 0) n.k = n.goal; else if (n.turn === null || age - n.turn >= T.flip * FLAT) { n.turn = slot; slot += T.gap; } });
+      if (o.still) list.forEach((n, i) => { n.x = home(i); });
     },
-    /** 出发：点往上飘散，260 毫秒散完 */
-    leave() { up = true; calm = 0; if (!o.still) grains.forEach(g => { g.vy -= 260 + rand() * 260; g.lag = 0.4; }); },
-    /** 只剩微微闪的时候，隔一格画一次就够 */
-    get quiet() { return calm > 1.5; },
+    /** 出发：往上飘着淡掉 */
+    leave() { up = moving = true; grains = []; },
+    /** 停稳了就不用再画 */
+    get quiet() { return !moving; },
     /** c 画布，k 倍数，top 画布上沿在屏幕哪儿，make(w, h) 要一块小画布 */
     draw(c, k, top, w, h, make) {
-      if (!spr) sprites(make);
-      c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h); c.translate(0, -top); c.globalCompositeOperation = light ? 'source-over' : 'lighter';
-      if (light) solid(c);
-      for (const g of grains) {
-        if (!g.on) continue; if (o.still) { const q = home(g); g.x = q[0]; g.y = q[1]; }
-        const a = (o.still ? 1 : 0.8 + 0.2 * Math.sin(age * 2.2 + g.f)) * (1 - gone), z = sr * g.s * (g.on === 1 ? 1.25 : 1); if (a <= 0.01) continue;
-        c.globalAlpha = a; c.drawImage(spr[g.k], g.x - z, g.y - z, z * 2, z * 2);
-      }
-      c.globalAlpha = 1;
+      if (!spr || spr.k !== k) prints(k, make); const put = (im, x, y, a, s) => { c.globalAlpha = a; c.drawImage(im, x - half * s[0], y - half * s[1], half * 2 * s[0], half * 2 * s[1]); };
+      c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h); c.translate(0, -top);
+      list.forEach((q, i) => {
+        if (q.p < 0 || gone >= 1) return; const s = size(q), x = bx + q.x, y = mid + liftOf(i, u) - 34 * gone * gone, f = o.still || up ? 0 : Math.sin(Math.PI * clamp((q.p / T.pop - 0.2) / 1.2, 0, 1));
+        put(spr[q.k], x, y, 1 - gone, s); if (f > 0.01) put(spr.lit[q.k], x, y, f * 0.75, s);
+      });
+      c.globalAlpha = 1; grains.forEach(g => c.drawImage(spr.dot[g.k], g.x - g.s * 2, g.y - g.s * 2, g.s * 4, g.s * 4));
     },
-    get grains() { return grains; }, get sealed() { return seal.slice(); },
+    /** 没有画布时：每一个的样式，位置从这一条的左上角算 */
+    box: half * 2,
+    cells() { return list.map((q, i) => { const s = size(q), n = z => Math.round(z * 100) / 100; return { id: i, k: q.k, css: `opacity:${q.p < 0 ? 0 : n(1 - gone)};transform:translate(${n(q.x - half)}px,${n(BAR / 2 + liftOf(i, u) - half - 34 * gone * gone)}px) scale(${n(s[0])},${n(s[1])})` }; }); },
+    get grains() { return grains; },
+    /** 每一个现在是什么、在哪、翻着没有 */
+    get list() { return list.map((q, i) => { const s = size(q); return { k: q.k, goal: q.goal, x: bx + q.x, y: mid + liftOf(i, u), w: s[0], h: s[1], turn: q.turn !== null && age >= q.turn, on: q.p >= 0 }; }); },
   };
 }
-module.exports = { createDust, TINT, INK, BAR };
+module.exports = { createDust, sizeOf, liftOf, BAR, T };
