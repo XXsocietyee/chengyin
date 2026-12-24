@@ -63,6 +63,8 @@ Component({
     _fit() { const top = this.data.mode === 'duel' && !this._full ? Math.max(0, Math.floor(view('duel', this._w, this._h).hor - HEAD)) : 0; if (!top) this._full = true; return { top, h: this._h - top, k: fitScale(this._w, this._h - top, this._dpr) }; },
     _place() { const f = this._fit(), a = `top:${f.top}px;height:${f.h}px`; if (a !== this.data.area) this.setData({ area: a }); return f; },
     _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode, this.data.scene), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c, ease: 360 }); const pic = T.kind === 'pic'; if (pic !== this.data.pic) { this._eye = null; this.setData({ pic }); } },
+    /* 三层都换上了，台上正静着 */
+    onScene(e) { if (this._s) this._s.gild(e.detail.src.slice(1)); },
     /* 底下那几张场景图：镜头动了跟着错开；骰子在滚、宠物在走的时候不换图 */
     _pic(n, ...a) { const p = this.data.pic && this.selectComponent('#scene'); if (p) p[n](...a); },
     _measure() {

@@ -108,7 +108,7 @@ function createScene(o) {
 
   /* ---- 换主题、换镜头 ---- */
   function dress() {
-    const n = theme(look, pal, mode, o.scene); if (n === T) return; if (old) old.g.free(); old = null; if (reduced || !ground.ready) ground.free(); else old = { g: ground, T, t: now() }; if (n.key !== T.key) { fx.free(); } T = n; ground = create(make); ground.prepare(goal, T, scale); born = null; ver++;
+    const n = theme(look, pal, mode, o.scene); if (n === T) return; if (old) old.g.free(); old = null; if (reduced || !ground.ready) ground.free(); else old = { g: ground, T, t: now() }; if (n.key !== T.key) { fx.free(); pic.free(); } T = n; ground = create(make); ground.prepare(goal, T, scale); born = null; ver++;
   }
   /* 镜头抬高压低要半秒，这半秒里地平线、脚一起挪，东西在地上的位置和大小不跟着变 */
   function turnTo(n) { const a = v.foot - v.hor, b = n.foot - n.hor; goal = n; if (Math.abs(a - b) > .5) v = { ...v, foot: v.hor + b, tall: v.tall * b / a }; }
@@ -165,7 +165,7 @@ function createScene(o) {
     if (old) { if (!old.T.duel) { x.globalAlpha = 1; x.fillStyle = old.T.sky; x.globalAlpha = T.duel ? 1 - rise : 1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } old.g.paintGround(x, v, old.T, sec, { ...C, alpha: T.duel ? 1 - rise : 1 }); }
     if (!T.duel) { x.globalAlpha = old && old.T.duel ? rise : 1; if (!old || old.T.duel) { x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } else { x.globalAlpha = rise; x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; }
     if (T.kind === 'space') fx.stars(x, v, reduced ? 0 : sec, rise);
-    x.save(); /* 走路时镜头一起一伏，照网页整个画面都动：地面绕地平线拉一点，立着的东西和宠物按远近各挪一点 */ const up = bob / L.EYE; if (up) { r.y += (r.y - v.hor) * up; x.translate(0, v.hor); x.scale(1, 1 + up); x.translate(0, -v.hor); } ground.paintGround(x, v, T, sec, C); fx.low(x, v, T, sec, cam, rise, reduced, T.duel ? light : null);
+    x.save(); /* 走路时镜头一起一伏，照网页整个画面都动：地面绕地平线拉一点，立着的东西和宠物按远近各挪一点 */ const up = bob / L.EYE; if (up) { r.y += (r.y - v.hor) * up; x.translate(0, v.hor); x.scale(1, 1 + up); x.translate(0, -v.hor); } ground.paintGround(x, v, T, sec, C); if (T.kind === 'pic') pic.shine(x, v, T, dice, eye, rise); fx.low(x, v, T, sec, cam, rise, reduced, T.duel ? light : null);
     const vs = { ...v, tall: goal.tall }, vt = { ...vs, foot: v.foot + (v.foot - v.hor) * up }; /* 别的东西大小按镜头停下来以后算：网页里只有宠物会跟着变大变小 */ things.shadows(x, vs, T, fx, 1);
     const part = things.split(grip || toss ? 99 : r.near); if (!away) { const p = spot(), q = L.toLand(v, p), h = s.body.hop + r.up, k = clamp(1 - h * 5 / 9, .45, 1) * r.tall / L.pxAt(v, q.d); if (T.kind === 'pic') { if (!sink) pic.tread(x, v, T, { x: r.x, y: r.y, tall: r.tall, up: h }, q, castBuf(r), rise); } else if (T.kind !== 'space' && !sink) fx.shadow(x, v, q, q.d, .62 * k, .27 * k, T, .55); }
     x.restore();
@@ -229,6 +229,8 @@ function createScene(o) {
     gaze(q) { const a = q && (q.dz || q.dx) ? { dz: q.dz || 0, dx: q.dx || 0 } : null; if (a && eye ? Math.abs(a.dz - eye.dz) + Math.abs(a.dx - eye.dx) < .002 : a === eye) return; eye = a; if (T.kind === 'pic') ver++; },
     slim() {},
     /* 台上现在有哪几颗骰子、压在哪、多亮，见 pic.js。只有场景图用 */
+    /* 场景图换上了、台上静着：把远骰子照亮的那片路做好。它站的地方是定的（run-duel/engine/stage.js 的 rx、Rd）。srcs 是中、近两层在手机里的地址 */
+    gild(srcs) { const at = T; if (mode !== 'duel' || !at.sunAt || !at.sunAt.far || pic.gilt || !o.load) return; const ims = srcs.map(() => o.load()); let n = 0; if (ims.some(i => !i)) return; ims.forEach((im, i) => { im.onload = () => { if (++n < ims.length) return; if (T === at) { const d = homeLight(goal).pet.d - 5, U = L.pxAt(goal, d); pic.gild(goal, T, { x: W * .75, y: L.yOfD(goal, d), r: 2.75 * U }, ims); ver++; } ims.forEach(k => { k.onload = null; k.src = ''; }); }; im.src = srcs[i]; }); },
     dice(a) { if (T.kind !== 'pic') return; const k = a.map(q => [q.x, q.y, q.cy, q.r].map(n => n.toFixed(1)) + ',' + q.up.toFixed(2) + ',' + q.lit.toFixed(2) + ',' + q.c + q.q.map(n => n.toFixed(2)) + q.t).join('|'); if (k === rolled) return; rolled = k; dice = a; ver++; },
     skin(l, p) { look = l; pal = p; dress(); }, setMode, setScale(k) { if (k === scale) return; scale = pad.k = k; ground.prepare(goal, T, scale); born = null; ver++; },
     setReduced(b) { reduced = !!b; actor.setReduced(b); body.setReduced(b); mover.setReduced(b); if (b) { fx.clear(); cam.s = cam.to; lag = lagV = 0; v = { ...goal }; if (off) { const f = off.end; off = null; f(); } } ver++; },

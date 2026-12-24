@@ -28,7 +28,7 @@ Component({
       const at = b => `transform-origin:${n2(f.cx - b.x)}px ${n2(f.hor - b.y)}px`;
       this.setData({ box: css(all), cap: css({ x: f.x, y: bs[0].y - bs[0].h + 1, w: bs[0].w, h: bs[0].h }), list: !src ? [] : one ? [{ i: 0, src: src[0], css: css(all) }] : src.map((s, i) => ({ i, src: s, css: css(bs[i]) + ';' + at(bs[i]) })), moves: ['', '', ''], ...more });
     },
-    onLoad() { const turn = this._turn; if (!this._src || ++this._got !== this._src.length) return; this._calm(turn, () => { this.setData({ on: true }); this.triggerEvent('ready', {}); }); },
+    onLoad() { const turn = this._turn; if (!this._src || ++this._got !== this._src.length) return; this._calm(turn, () => { this.setData({ on: true }); this.triggerEvent('ready', { src: this._src }); }); },
     /* 台上有东西在动：先别换图 */
     busy() { this._still = Date.now(); },
     /** 镜头往前压了多少、往旁边挪了多少（地面单位） */
