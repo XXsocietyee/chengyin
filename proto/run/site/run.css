@@ -446,6 +446,7 @@ body.tw{background:#101012}
 .lf-n{position:absolute;left:28px;right:28px;top:72.5%;margin:0;font:700 34px/1.2 var(--ui);letter-spacing:.01em;opacity:0;text-wrap:balance}
 .lf-f{position:absolute;left:28px;right:28px;top:79.5%;opacity:0}.lf-f b{display:block;font:500 19px/1.6 var(--ui);font-variant-numeric:tabular-nums;color:rgba(255,255,255,.86)}
 [data-look=paper].lf .lf-n,[data-look=paper].lf .lf-f b{font-family:"CY WenKai","Songti SC",serif}
+/* 贴纸全画在画布里，这里没有样式；build.py 要求每件都有一个 css */
 /* 纪念卡。【seal】 */
 .kd-scr{background:#14151c;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.kd-scr:active{cursor:grabbing}
 .kd-c{position:absolute;inset:0;width:100%;height:100%;display:block}
