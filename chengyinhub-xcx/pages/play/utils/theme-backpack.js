@@ -147,6 +147,7 @@ function methods(req) {
     _applyBagRun(run, panel) {
       const was = this._bagRun, on = !!(run && run.enabled === true), job = this._bagJob;
       if (!on && !was) return;
+      acts.warm();
       if (!on && this.data.clueBook) this.setData({ clueBook: null });
       if (!was) this._bagBare = this.data.themeBag;
       this._bagRun = on ? { run, panel: panel || was.panel } : null;
@@ -266,6 +267,7 @@ function methods(req) {
       }, fail: () => { if (epoch === (this._themeEpoch || 0)) this.setData({ zeroHpError: '设置未打开，请重试' }); } });
     },
     _applyThemeView(view, quiet) {
+      acts.warm();   // 背包有东西了：点了才跑的那些先取好
       this._themeRaw = view;
       if (this._bagRun) view = Object.assign({}, view, { hpName: this._bagRun.panel.nameOf('hp', { hp: view.hpName }), awaitingChallenge: false, zeroHp: null });   // 掷骰局归零只有恢复球；没起名字的叫 HP，费用、效果那些字一起换
       const previous = this.data.themeBag;

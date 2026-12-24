@@ -30,7 +30,7 @@ function clickMixin(load, names) {
       return get().then((m) => (this._playDisposed ? false : m[n].apply(this, a)), () => { if (!this._playDisposed) toast('没连上，再点一次'); return false; });
     };
   });
-  return { methods(...a) { args = a; mod = p = null; return api; } };
+  return { methods(...a) { args = a; mod = p = null; return api; }, warm() { if (!mod) get().catch(() => {}); } };   // warm：要用的东西摆出来了就先取好，点的时候不用等；取不到不出声，点了再取
 }
 const no = () => Promise.reject(new Error('require.async unavailable'));
 const chapterEvents = lazyMixin(() => (typeof require.async === 'function' ? require.async('../../playkit/utils/chapter-events.js') : no()), ['_chapterShown', '_chapterEnter', '_chapterTap']);

@@ -165,6 +165,7 @@ function methods(send) {
         const view = project(body.data);
         if (body.data && (id(body.data.runId) !== c.runId || id(body.data.nodeId) !== c.nodeId)) return false;
         this._helpSet(Object.assign({ enabled: view.enabled }, view));
+        if (view.enabled) acts.warm();
         if (view.enabled) this.setData({ canHint: false, canReveal: false });   // 新旧入口互斥
         this._helpArmReady(c, view);
         return view.enabled;
