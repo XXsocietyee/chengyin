@@ -1,9 +1,8 @@
 // 星尘那本前面的每一面：一站一颗星。图不是贴上去的，是一圈圈绕着星心的银线刻进纸里，边上是带刻度的星弧。
 // 也画「走过的那条线」。只存三块版（红 = 银墨，绿 = 烫银，蓝 = 云母），颜色在 stardust-fs.js 里按灯算。只有画布，不碰显卡、不碰 wx
-const { SANS, RAD, fat, clamp, random } = require('./kit.js');
-const { sphere, star, hair } = require('./stardust-paint.js');
+const { SANS, RAD, HEX, fat, paw, clamp, random } = require('./kit.js');
+const { sphere, star, hair, round } = require('./stardust-paint.js');
 const { lines } = require('./stardust-bag.js');
-const { draw: ink } = require('./stamp.js');
 const TONE = require('../../skins/passport-stardust.js');
 
 const TAU = Math.PI * 2, { silver: R_, foil: G_, mica: B_ } = TONE;
@@ -37,11 +36,11 @@ async function engrave(x, im, path, [bx, by, bw, bh], o, { k, make, rest }) {
     x.save(); x.beginPath(); path(); x.clip(); x.globalCompositeOperation = 'source-over'; x.drawImage(c, bx, by, bw, bh); x.restore();
   } finally { free(c); }
 }
-// 一张图都没有：同一块地方刻一个天体和一片星。第几站定是哪一种，站名定朝哪边、星怎么连，翻过去不会像同一页
+// 一张图都没有：同一块地方刻一个天体和一片星。第几站定是哪一种、正中写几，站名定朝哪边、星怎么连，翻过去不会像同一页
 const pattern = (s, nth) => [...String(s || '')].reduce((h, c) => (Math.imul(h, 33) + c.charCodeAt(0)) | 0, nth * 7919 + 5) >>> 0;
 const BODY = [
   // 浑天仪
-  (x, X, Y, R, D) => sphere(x, X, Y, R, D, R_, 1),
+  (x, X, Y, R, D, r) => { x.save(); x.translate(X, Y); x.rotate(r() * Math.PI); sphere(x, 0, 0, R, D, R_, .8); x.restore(); },
   // 有环的星：横纹疏密不匀，环从背后绕到前面
   (x, X, Y, R, D, r) => {
     const q = R * .62, t = -.52 + r() * .34, e = .26 + r() * .12; x.save(); x.translate(X, Y); x.rotate(t);
@@ -72,9 +71,11 @@ function sky(x, path, [bx, by, bw, bh], [X, Y], D, seed, nth = 0) {
   x.fillStyle = B_(.16); x.fillRect(bx, by, bw, bh); x.strokeStyle = R_(.24); x.lineWidth = hair(D, .35); x.beginPath(); for (let i = 1; i < 26; i += 1) { const q = R * (1.12 + i * .13); x.moveTo(X + q, Y); x.arc(X, Y, q, 0, TAU); } x.stroke();
   BODY[kind](x, X, Y, R, D, r);
   // 星座：星盘和浑天仪上连在里头，另外两种散在外头
-  const far = kind === 1 || kind === 2, n = 6 + Math.floor(r() * 3), a0 = r() * TAU, S = Array.from({ length: n }, (_, i) => { const a = a0 + (i / n + (r() - .5) * .09) * TAU * (far ? .42 : .8), q = R * (far ? 1.12 + r() * .3 : .30 + r() * .52); return [X + Math.cos(a) * q, Y + Math.sin(a) * q]; });
-  x.strokeStyle = G_(.85); x.lineWidth = hair(D, .7); x.beginPath(); S.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0], p[1])); x.stroke();
-  x.fillStyle = G_(); S.forEach((p, i) => star(x, p[0], p[1], i === 1 ? 1.9 : 1.2, i === 1 ? 8 : 4)); x.fillStyle = R_(.8);
+  const far = kind === 1 || kind === 2, n = 6 + Math.floor(r() * 3), a0 = r() * TAU, S = Array.from({ length: n }, (_, i) => { const a = a0 + (i / n + (r() - .5) * .09) * TAU * (far ? .42 : .8), q = R * (far ? 1.12 + r() * .3 : .52 + r() * .40); return [X + Math.cos(a) * q, Y + Math.sin(a) * q]; });
+  const dot = R * (kind === 1 ? .34 : .40); x.save(); x.globalCompositeOperation = 'source-over'; x.fillStyle = TONE.none; x.beginPath(); x.arc(X, Y, dot, 0, TAU); x.fill(); x.restore(); x.strokeStyle = R_(.8); x.lineWidth = hair(D, .6); x.beginPath(); x.arc(X, Y, dot, 0, TAU); x.stroke();
+  write(x, { L: [String(nth + 1)], f: dot * (nth > 8 ? 1.05 : 1.3) }, X, Y - dot * (nth > 8 ? 1.05 : 1.3) * .54, 'center');
+  x.strokeStyle = G_(); x.lineWidth = hair(D, 1.3); x.beginPath(); S.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0], p[1])); x.stroke();
+  x.fillStyle = G_(); S.forEach((p, i) => star(x, p[0], p[1], i === 1 ? 2.4 : 1.7, i === 1 ? 10 : 6)); x.fillStyle = R_(.8);
   for (let i = 0; i < 46; i += 1) { x.beginPath(); x.arc(bx + r() * bw, by + r() * bh, .3 + r() ** 5 * .9, 0, TAU); x.fill(); } x.restore();
 }
 const picture = (x, im, path, box, o, a) => (im && im.width ? engrave(x, im, path, box, o, a) : sky(x, path, box, a.home || o, a.D, a.seed, a.nth));
@@ -99,13 +100,29 @@ function write(x, { L, f }, X, y, al) {
   x.textAlign = al; x.textBaseline = 'middle'; x.font = `900 ${f}px ${fat}`; L.forEach((t, i) => { for (const o of [1, .8]) { x.fillStyle = TONE.bright(o); x.fillText(t, X, y + f * (.58 + i * 1.2)); } }); return y + f * (1.2 * L.length - .04);
 }
 const small = (x, t, X, y, f, al, o = .95) => { x.font = `600 ${f}px ${SANS}`; x.textAlign = al; x.textBaseline = 'middle'; for (const q of [o, o * .6]) { x.fillStyle = R_(q); x.fillText(t, X, y); } };
-// 那一站的章，跟终点那枚是一家的银墨。站名就在旁边写着大字，章里那一行是几点到的；没有时刻就只有日期和主题名。
-// 字小过 LEAST 的那一行不写，主题名在下面写不清就挪到上面字大的那一行。name：章单独盖着、旁边没有字，站名压在正中那条里
-async function mark(x, s, X, Y, d, W, { seed, date, route, k, make, rest, name }) {
-  const R = d * .48, ok = (t, f, most) => !!t && Math.min(f, most / ([...t].length * 1.03)) * R >= W * LEAST * .98, r = random(seed + 5), c = make(Math.round(d * k), Math.round(d * k)), low = ok(route, .16, 1.2) ? route : '', own = name && ok(s.name, .29, 1.3);
+// 章的四种外形，轮着来：路径画到 q 那么大，bar 正中那条的半宽半高，y 上下两行离正中多远，w 那两行最宽，foot 爪印在哪
+const FORM = [
+  { path: (x, q) => { x.moveTo(q, 0); x.arc(0, 0, q, 0, TAU); }, bar: [.785, .188], y: .375, w: 1.26, foot: .62 },
+  { path: (x, q) => { x.moveTo(q * 1.03, 0); x.ellipse(0, 0, q * 1.03, q * 1.03 - .25, 0, 0, TAU); }, bar: [.80, .175], y: .335, w: 1.24 },
+  { path: (x, q) => round(x, -q * .86, -q * .86, q * 1.72, q * 1.72, .17), bar: [.66, .188], y: .385, w: 1.26, foot: .63 },
+  { path: (x, q) => { HEX.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * q * 1.04, p[1] * q * 1.04)); x.closePath(); }, bar: [.72, .185], y: .365, w: 1.22, foot: .64 },
+];
+// 那一站的章，跟终点那枚是一家的银墨，隔两站换一次淡金（红版绿版都满就是金，stardust-fs.js 里认）。站名就在旁边写着大字，章里那一行是几点到的，没有时刻就空着。
+// 字小过 LEAST 的那一行不写。name：章单独盖着、旁边没有字，站名压在正中那条里
+async function mark(x, s, X, Y, d, W, { seed, date, route, k, make, rest, name, nth = 0 }) {
+  const R = d * .48, r = random(seed + 5), n = Math.round(d * k), c = make(n, n), q = c.getContext('2d'), F = FORM[nth % 4], big = (t) => `900 ${t}px ${fat}`, thin = (t) => `600 ${t}px ${SANS}`, p = String(date || '').split('.'), gilt = nth % 3 === 1;
+  const row = (t, y, f, max, font) => { q.font = font(100); const u = Math.min(f, max / (q.measureText(t).width / 100)); if (!t || u * R < W * LEAST * .98) return false; q.save(); q.scale(.01, .01); q.font = font(u * 100); q.fillText(t, 0, y * 100); q.restore(); return true; };
   try {
-    await ink(c, { stop: s.time || (!low && ok(route, .222, 1.16) ? route : ''), date: own ? s.name.replace(/[.\-/]/g, ' ') : date, route: low, ink: TONE.visa, seed }, rest);
-    x.save(); x.translate(X, Y); x.rotate((r() - .5) * (name ? .6 : .34)); x.globalAlpha = .92; x.drawImage(c, -d / 2, -d / 2, d, d); x.restore();
+    q.translate(n / 2, n / 2); q.rotate((r() - .5) * (name ? .56 : .34)); q.scale(R * k, R * k); q.fillStyle = q.strokeStyle = gilt ? R_() : TONE.visa; q.textAlign = 'center'; q.textBaseline = 'middle';
+    for (const [a, w] of [[.965, .052], [.87, .018]]) { q.lineWidth = w; q.beginPath(); F.path(q, a); q.stroke(); }
+    const [bw, bh] = F.bar; round(q, -bw, -bh, bw * 2, bh * 2, .046); q.fill(); q.globalCompositeOperation = 'destination-out';
+    if (!name || !row(s.name, .012, .29, bw * 1.88, big)) row(p.length > 2 ? `${+p[1]}月${+p[2]}日` : date, .012, .31, bw * 1.8, big);
+    q.globalCompositeOperation = 'source-over'; row(s.time, -F.y, .23, F.w, big); row(route, F.y, .19, F.w, thin); if (F.foot) paw(q, 0, F.foot, .055); await rest();
+    // 没压实的地方：靠一边成片的小白点，别处零星几个；中间那几行字上只留很小的
+    q.globalCompositeOperation = 'destination-out'; const a0 = r() * TAU; q.beginPath();
+    for (let i = 0; i < 420; i += 1) { const near = i % 4 > 0, a = near ? a0 + (r() + r() - 1) * .9 : r() * TAU, u = near ? .80 + r() * .26 : Math.sqrt(r()), z = .003 + r() ** 5 * (near ? .020 : .010), ax = Math.cos(a) * u, ay = Math.sin(a) * u; q.moveTo(ax + z, ay); q.arc(ax, ay, z, 0, TAU); } q.fill(); await rest();
+    x.save(); x.globalAlpha = gilt ? 1 : .94; x.drawImage(c, X - d / 2, Y - d / 2, d, d); x.restore();
+    if (gilt) { q.globalCompositeOperation = 'source-in'; q.fillStyle = G_(); q.fillRect(-2, -2, 4, 4); x.drawImage(c, X - d / 2, Y - d / 2, d, d); }
   } finally { free(c); } await rest();
 }
 // 这一路的章，缩小了错开着盖满一面
@@ -116,7 +133,7 @@ async function paintMarks(x, { W, H }, stops, o) {
   for (let i = 0; i < n; i += 1) { // 一行一行错开半枚
     const q = from.findIndex((v, j) => i < from[j + 1]), m = from[q + 1] - from[q], slip = even ? (q % 2 ? .25 : -.25) : 0;
     const X = W / 2 + (i - from[q] - (m - 1) / 2 + slip) * gx, Y = H / 2 + (q - (rows - 1) / 2) * gy + (rows === 1 && n > 1 ? (i % 2 ? .5 : -.5) * (H * .94 - d) : 0) + (r() - .5) * H * .02;
-    await mark(x, all[i], Math.max(d * .52, Math.min(W - d * .52, X)), Math.max(d * .51, Math.min(H - d * .51, Y)), d, W, { ...o, seed: (o.seed || 7) + i * 29, name: true });
+    await mark(x, all[i], Math.max(d * .52, Math.min(W - d * .52, X)), Math.max(d * .51, Math.min(H - d * .51, Y)), d, W, { ...o, seed: (o.seed || 7) + i * 29, nth: i, name: true });
   }
 }
 
@@ -182,7 +199,7 @@ async function paintLine(x, { x: bx, y: by, w, h }, line, o) {
     for (const [lw, col] of [[.9, G_(.9)], [2.6, B_(.35)]]) { x.strokeStyle = col; x.lineWidth = hair(D, lw); x.beginPath(); all.forEach((p, i) => { if (!i) return; const a = all[i - 1], l = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, g = 5 / l, e = (i === all.length - 1 ? Rr + 9 : 5) / l; if (g + e >= 1) return; x.moveTo(a[0] + (p[0] - a[0]) * g, a[1] + (p[1] - a[1]) * g); x.lineTo(p[0] - (p[0] - a[0]) * e, p[1] - (p[1] - a[1]) * e); }); x.stroke(); }
     x.restore(); x.fillStyle = G_(); P.forEach((q, i) => star(x, q.p[0], q.p[1], i ? 1.3 : 1.9, i ? 4.4 : 7)); await rest_(o); T.forEach((q) => write(x, q.t, q.X, q.y, 'center'));
   }
-  const path = () => x.arc(c[0], c[1], Rr, 0, TAU); await picture(x, line.image, path, [c[0] - Rr, c[1] - Rr, Rr * 2, Rr * 2], c, { ...o, D, home: c }); limb(x, c, Rr, 0, TAU, D, n ? Math.PI : -Math.PI / 2);
+  const path = () => x.arc(c[0], c[1], Rr, 0, TAU); await picture(x, line.image, path, [c[0] - Rr, c[1] - Rr, Rr * 2, Rr * 2], c, { ...o, D, home: c, nth: n }); limb(x, c, Rr, 0, TAU, D, n ? Math.PI : -Math.PI / 2);
   write(x, n2, c[0], c[1] + Rr + W * .032, 'center');
 }
 const rest_ = (o) => (o.rest ? o.rest() : null);

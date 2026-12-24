@@ -94,14 +94,15 @@ function stud(make, x, X, Y, m, k, [color, blur, dx, dy], line) {
   for (const [q, L] of [[m, TONE.ring], [m * .8, TONE.dome]]) { const c = cone(make, q * k, -2.2, L), n = c.width / k; x.drawImage(c, X - n / 2, Y - n / 2, n, n); c.width = c.height = 1; }
   x.lineWidth = .35; x.strokeStyle = TONE.low(line); return () => { x.fillStyle = TONE.hole(.72); x.beginPath(); x.arc(X, Y, m * .26, 0, TAU); x.fill(); };
 }
-// 照片印在一片拉丝的银板上。w、h 页面像素，W 页宽，k 密几倍；magnet：顶上一颗磁扣把它吸在页上
-function plate(make, im, w, h, W, k, seed, magnet) {
+// 照片印在一片拉丝的银板上。w、h 页面像素，W 页宽，k 密几倍；magnet：顶上一颗磁扣把它吸在页上；cap {L 几行, f 字号}：名字刻在框的下边
+function plate(make, im, w, h, W, k, seed, magnet, cap) {
   if (!im) return null;
-  const b = W * .021, [c, x] = canvas(make, w, h, k), r = random(seed), iw = w - b * 2, ih = h - b * 2, z = Math.max(iw / im.width, ih / im.height), sw = iw / z, sh = ih / z;
+  const b = W * .021, [c, x] = canvas(make, w, h, k), r = random(seed), iw = w - b * 2, ih = h - b * 2 - (cap ? cap.L.length * cap.f * 1.12 : 0), z = Math.max(iw / im.width, ih / im.height), sw = iw / z, sh = ih / z;
   round(x, 0, 0, w, h, W * .008); x.clip(); brushed(x, w, h, TONE.plate, .55, .16, .10, r); bevel(x, w, h, W * .008, .85);
   x.imageSmoothingQuality = 'high'; x.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, b, b, iw, ih);
   x.lineWidth = .6; x.strokeStyle = TONE.frame(.55); x.strokeRect(b - .2, b - .2, iw + .4, ih + .4);
   x.strokeStyle = TONE.white(.5); x.beginPath(); x.moveTo(b - .7, b + ih + .8); x.lineTo(b + iw + .8, b + ih + .8); x.lineTo(b + iw + .8, b - .7); x.stroke();
+  if (cap) { x.font = `700 ${cap.f}px ${SANS}`; x.textAlign = 'center'; x.textBaseline = 'middle'; cap.L.forEach((t, i) => { const y = b + ih + b * .55 + (i + .5) * cap.f * 1.12; x.fillStyle = TONE.white(.8); x.fillText(t, w / 2, y + .6); x.fillStyle = TONE.text; x.fillText(t, w / 2, y); }); }
   if (!magnet) return c;
   const X = w / 2, Y = b * 1.02, m = W * .0205, hole = stud(make, x, X, Y, m, k, [TONE.drop(.75), 3.4, 1.3, 2], .4);
   for (const q of [.8, .3]) { x.beginPath(); x.arc(X, Y, m * q, 0, TAU); x.stroke(); }

@@ -94,6 +94,8 @@ function tag(make, a, b, D, seed, name, W) {
   if (!best.f) return c; x.font = `700 ${best.f}px ${SANS}`; x.textAlign = 'center'; x.textBaseline = 'middle'; const L = Q.length > best.m ? lines(name, best.m) : [name];
   L.forEach((t, i) => { const y = y0 + room / 2 + (i - (L.length - 1) / 2) * best.f * 1.18; x.fillStyle = TONE.white(.8); x.fillText(t, a / 2, y + .7); x.fillStyle = TONE.text; x.fillText(t, a / 2, y); }); return c;
 }
+// 铝框下边的名字：一行放不下就两行、三行
+function caption(name, w, W) { let best = null; for (let m = 1; m <= 3; m += 1) { const L = m === 1 ? [name] : lines(name, Math.ceil([...name].length / m)), f = Math.min(W * .036, w / Math.max(...L.map((t) => [...t].length))); if (!best || f > best.f + .3) best = { L, f }; if (best.f >= W * .026) break; } return best; }
 // 结局那句话：银墨直接印在纸上，上下各一道收尖的线，正中一颗星
 function quote(make, a, b, D, said) {
   const text = flat(said), [c, x] = canvas(make, a, b, D), W = a / .9; let f = Math.min(W * .054, b * .24), L;
@@ -128,20 +130,20 @@ function layout({ trip, stops, clues = [], items = [], said = '' }, { W, H }, se
   if (walked) beat(FROM, walked, Math.min(90, 560 / walked), (i) => `走过 ${i} 站${trip.km ? `\u2002${(trip.km * i / walked).toFixed(1)} 公里` : ''}`);
   if (n) {
     const { a, b, c, q } = n > 1 ? grid(n, w, h, G, W) : its.length ? { a: h * .84, b: h * .96, c: 1, q: 1 } : { a: w * .84, b: h * .96, c: 1, q: 1 }, dt = Math.min(90, 560 / n), gx = c > 1 ? Math.min((w - a * c) / (c - 1), a * (its.length ? .8 : .5)) : 0, x0 = (W - a * c - gx * (c - 1)) / 2, y0 = (H - b * q - G * (q - 1)) / 2, pins = [[0, -b / 2 + z * .42]];
-    const face = (s, i) => (!its.length ? (make, D) => plate(make, s.image, a, b, W, D, seed + i) : !s.image ? (make, D) => tag(make, a, b, D, seed + 20 + i, s.name, W) : (make, D) => { const src = etch(make, s.image, a * D, b * D), c1 = plate(make, src, a, b, W, D, seed + 20 + i); src.width = src.height = 1; return c1; });
+    const face = (s, i) => (!its.length ? (make, D) => plate(make, s.image, a, b, W, D, seed + i) : !s.image ? (make, D) => tag(make, a, b, D, seed + 20 + i, s.name, W) : (make, D) => { const cap = s.name ? caption(s.name, a * .92, W) : null, m = W * .042, src = etch(make, s.image, (a - m) * D, (b - m - (cap ? cap.L.length * cap.f * 1.12 : 0)) * D), c1 = plate(make, src, a, b, W, D, seed + 20 + i, false, cap); src.width = src.height = 1; return c1; });
     has.forEach((s, i) => { const l = Math.floor(i / c), m = l === q - 1 ? n - c * l : c, off = (c - m) * (a + gx) / 2; put(`${its.length ? 'item' : 'stop'}-${i}`, s.name || trip.route, true, a, b, x0 + off + i % c * (a + gx), y0 + l * (b + G), tilt(1.6), FROM + i * dt, face(s, i), its.length && !s.image ? [[0, -b / 2 + b * .13]] : pins); });
     if (its.length) beat(FROM + 580, n, 560 / 3 / n, (i) => `${i} 件东西`);
   }
-  const clue = clues[clues.length - 1], { dice } = trip, top = clue || dice.length, th = top ? h * (said ? .47 : .7) : 0;
-  const rows = (clue ? 1 : 0) + (dice.length ? 1 : 0) + (said ? 1 : 0), y1 = P + (said ? 0 : (h - th) / 2); let at = FROM + 640; const step = (TILL - 240 - at) / (rows || 1);
+  const clue = clues[clues.length - 1], { dice } = trip, top = clue || dice.length, two = clue && dice.length && !said, th = top ? h * (said ? .47 : two ? .47 : .7) : 0; // two：没有那句话，线索一整条，骰子排在它下面
+  const rows = (clue ? 1 : 0) + (dice.length ? 1 : 0) + (said ? 1 : 0), y1 = P + (said || two ? 0 : (h - th) / 2); let at = FROM + 640; const step = (TILL - 240 - at) / (rows || 1);
   if (clue) {
-    const a = dice.length ? w * .60 : w, set = setClue(clue, a, z * 3.7, W, th); beat(at, clues.length, 60, (i) => `${i} 条线索`);
-    put('clue', clue, false, a, th, P, y1, -.7, at, (make, D) => slab(make, a, th, D, seed + 9, set), [[-a / 2 + z * .95, 0], [a / 2 - z * .95, 0]]); at += step;
+    const a = two ? w * .94 : dice.length ? w * .60 : w, set = setClue(clue, a, z * 3.7, W, th); beat(at, clues.length, 60, (i) => `${i} 条线索`);
+    put('clue', clue, false, a, th, two ? (W - a) / 2 : P, y1, -.7, at, (make, D) => slab(make, a, th, D, seed + 9, set), [[-a / 2 + z * .95, 0], [a / 2 - z * .95, 0]]); at += step;
   }
   if (dice.length) {
-    const a = clue ? w * .355 : w, x0 = clue ? P + w * .645 : P, tri = clue && dice.length === 3, g = tri ? Math.min(th * .54, a * .52) : Math.min(th, a / dice.length); beat(at, dice.length, 80, (i) => `${i} 颗骰子`);
+    const side = clue && !two, a = side ? w * .355 : w, x0 = side ? P + w * .645 : P, tri = side && dice.length === 3, dh = two ? h * .47 : th, dy = two ? P + h - dh : y1, g = tri ? Math.min(th * .54, a * .52) : Math.min(dh, a / dice.length); beat(at, dice.length, 80, (i) => `${i} 颗骰子`);
     const spot = (i) => (tri ? [[.25, .27], [.75, .27], [.5, .75]][i] : [(i + .5) / dice.length, .5]);
-    dice.forEach((d, i) => put(`die-${i}`, `掷出 ${d.n}`, false, g, g, x0 + a * spot(i)[0] - g / 2, y1 + th * spot(i)[1] - g / 2, tilt(7), at + i * 80, (make, D) => hexa(make, g, D, d.n), null, { roll: (make, D) => Array.from({ length: ROLL }, (_, j) => hexa(make, g, D, d.n, j / (ROLL - 1), seed + i)) })); at += step;
+    dice.forEach((d, i) => put(`die-${i}`, `掷出 ${d.n}`, false, g, g, x0 + a * spot(i)[0] - g / 2, dy + dh * spot(i)[1] - g / 2, tilt(7), at + i * 80, (make, D) => hexa(make, g, D, d.n), null, { roll: (make, D) => Array.from({ length: ROLL }, (_, j) => hexa(make, g, D, d.n, j / (ROLL - 1), seed + i)) })); at += step;
   }
   if (said) { const b = h - (top ? th + G * .5 : 0); put('said', said, false, w, b, P, H - P - b, 0, at, (make, D) => quote(make, w, b, D, said)); }
   return { list, title: title(beats, TILL) };
