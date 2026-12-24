@@ -142,7 +142,7 @@ test('地上的心：四套都是同一颗实心，没点亮三成亮，撞到�
   const { createPainter } = require('../engine/draw.js'), { tone } = require('../engine/tone.js')
   for (const [look, pal] of [['stardust', 'default'], ['paper', 'yellow'], ['survival', 'default'], ['cyber', 'default']]) for (const run of [RUN.hp, RUN.sta]) {
     const job = F.job(run), lay = layout(390, 844, 3, job), { log, g: ctx } = pad(), made = [], g = createGame({ job, lay, seed: 3, emit() {} })
-    const draw = createPainter({ ctx, lay, skin: tone(look, pal), marks: { bad: 2 }, makeCanvas: (width, height) => { const c = { width, height, getContext: () => pad().g }; made.push(c); return c } }), n = made.length, body = made[0]; assert.equal(n, 3)
+    const draw = createPainter({ ctx, lay, skin: tone(look, pal), marks: { bad: 2 }, makeCanvas: (width, height) => { const c = { width, height, getContext: () => pad().g }; made.push(c); return c } }), n = made.length, body = made[0]; assert.equal(n, tone(look, pal).light ? 3 : 4)
     const see = () => { log.length = 0; draw(g.view()); return log.filter((e) => e[1] === body) }
     while (!g.sim.T.some((q) => q.n)) { g.tick(16); if (g.now === 480) see().slice(0, 1).forEach((e) => assert.ok(e[2] <= 0.3)) }
     const hit = g.sim.T.findIndex((q) => q.n), l = see(), px = lay.canvas.pw / lay.w; assert.equal(l.length, job.parts[0].n); assert.ok(l[hit][2] > 0.85 && l[hit][3] > px * 1.1, '撞到那一下 ' + l[hit].slice(2) + ' ' + px + ' ' + g.now)

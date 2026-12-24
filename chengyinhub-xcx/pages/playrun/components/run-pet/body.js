@@ -17,6 +17,8 @@ function bezier(a, b, c, d) {
 const W = 28, calm = (x, v, h, to) => { const z = to || 0, d = x - z, c = v + W * d, e = Math.exp(-W * h); return [z + (d + c * h) * e, (v - W * c * h) * e]; };
 /* 推一下多给几倍力：这样收得快，歪到、压到最深的地方还和原来一样 */
 const PUSH = { soft: 2.85, lean: 4.05, squash: 3.23 };
+/* 推 v 这一下，最深会压到多少 */
+const dent = v => v * PUSH.squash / W / Math.E;
 const OUT = bezier(0, 0, .58, 1), SEG = { linear: u => u, out: OUT, in: bezier(.42, 0, 1, 1) };
 function createBody(o) {
   const clock = (o && o.clock) || Date.now; let reduced = !!(o && o.reduced);
@@ -64,4 +66,4 @@ function createBody(o) {
     get live() { return live(); }
   };
 }
-module.exports = { createBody, bezier, calm };
+module.exports = { createBody, bezier, calm, dent };

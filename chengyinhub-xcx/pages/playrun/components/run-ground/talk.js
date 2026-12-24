@@ -17,6 +17,7 @@ function bubble(text, o) {
   let f = was && was.h <= high ? was : easy && !easy.rest && easy.h <= high ? easy : fill(text, size, { ...q, max, high }); if (was && f.rest) f = was;
   let top = Math.max(TOP, o.top - f.h - gap), cx = Math.max(f.w / 2 + EDGE, Math.min(o.W - f.w / 2 - EDGE, o.x + dx));
   /* 头顶上放不下：放身子旁边；旁边也窄（它占满了屏幕）就盖在肚子上，脸露出来 */
+  if (was && was.h > high && was.w <= room) { top = TOP; cx = right ? o.W - EDGE - f.w / 2 : EDGE + f.w / 2; }   // 已经排在旁边的，再排还在旁边
   if (!was && (f.h > high || f.rest)) {
     const g = room > 96 ? fill(text, size, { ...q, max: room, high: o.H - TOP - EDGE }) : null;
     if (g && (f.h > high || !g.rest)) { f = g; top = TOP; cx = right ? o.W - EDGE - f.w / 2 : EDGE + f.w / 2; }

@@ -75,6 +75,11 @@ function createPic(make) {
       /* 脚底：一大片淡的，两只脚各一小块实的，贴着脚边一道最黑的 */
       const y = p.y - t * .008; spot(x, p.x, y, t * .56, t * .125, a * .5 * (.3 + .7 * lift)); [-1, 1].forEach(s => spot(x, p.x + s * t * .16, y, t * .2, t * .045, a * .85 * lift)); spot(x, p.x, y, t * .36, t * .036, a * .8 * lift); x.globalAlpha = 1;
     },
+    /* 摆着的东西站在地上：q 地上 {X, d}，rx 半宽、h 多高（地面长度）。底边贴着地一道最黑的，外面一圈软的，再顺着主光倒下去一条 */
+    stand(x, v, T, q, rx, h, a) {
+      const s = T.sunAt, U = pxAt(v, q.d), X = v.w / 2 + q.X * U, y = yOfD(v, q.d), R = rx * U, flat = EYE / q.d, k = Math.min(1, a * 2);
+      trail(x, v, T, X, y, R * .8, h * U, k * s.a); spot(x, X + s.x * R * .15, y, R * 1.5, R * flat * .7, k * .55); spot(x, X, y, R * 1.12, R * flat * .32, k * .9); x.globalAlpha = 1;
+    },
     /* 湿地上的倒影：越往远越淡，边上轻轻晃，只留在湿的地方。wet：湿面那张，没到就淡一点整块画 */
     mirror(x, v, T, r, up, m, wet, sc, t, eye, a) {
       const f = geo(v), top = Math.min(r.tall * 1.12, v.h - r.y), k = T.smear ? 15 / r.tall : Math.min(sc, 1.25), w = m.w, y0 = r.y + up * r.tall; if (top < 4) return; mir = cv(mir, w * k, top * k); const s = mir.x, n = T.smear ? 15 : 30; s.setTransform(1, 0, 0, 1, 0, 0); s.globalCompositeOperation = 'source-over'; s.globalAlpha = 1; s.clearRect(0, 0, mir.c.width, mir.c.height); s.setTransform(k, 0, 0, k, 0, 0);

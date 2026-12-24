@@ -66,7 +66,7 @@ test('捡到东西只出一张提示：组件自己那张，有图有字；页�
 test('气泡：最高只到「故事 / 它」那一排下面；它跳的时候气泡一动不动，也不盖它的脸', async () => {
   for (const [w, h] of SIZES) for (const pet of PETS) for (const top of [93, 161]) {
     const x = await stop({ w, h }, 0, 'paper', pet); x.s.setData({ top }); await x.wait(50); x.s.ask({ currentTarget: { dataset: { id: 'spin' } } }); let seen = 0, first = null, cover = 0
-    for (let i = 0; i < 180; i++) { await x.wait(16); const g = x.s.selectComponent('#pet'), d = g.data; if (d.line !== '看好了！') continue; seen++; const m = /left:(-?\d+)px;top:(\d+)px;width:(\d+)px;height:(\d+)px/.exec(d.say).slice(1).map(Number), b = g.box(); first = first || m; A.deepEqual(m, first, `${w} ${pet} 气泡跟着跳`); A.ok(m[1] >= top + 52, `${w} ${pet} 压到切换那一排 ${m[1]}`); A.ok(m[0] >= 0 && m[0] + m[2] <= w)
+    for (let i = 0; i < 180; i++) { await x.wait(16); const g = x.s.selectComponent('#pet'), d = g.data; if (d.line !== '看好了！') continue; seen++; const m = /left:(-?\d+)px;bottom:(-?\d+)px;min-width:(\d+)px;min-height:(\d+)px/.exec(d.say).slice(1).map(Number); m[1] = h - m[1] - m[3]; /* 从底边往上长 */ const b = g.box(); first = first || m; A.deepEqual(m, first, `${w} ${pet} 气泡跟着跳`); A.ok(m[1] >= top + 52, `${w} ${pet} 压到切换那一排 ${m[1]}`); A.ok(m[0] >= 0 && m[0] + m[2] <= w)
       const face = [b.x - b.h * .2, b.top + b.h * .12, b.x + b.h * .2, b.top + b.h * .45]; if (m[0] < face[2] && m[0] + m[2] > face[0] && m[1] < face[3] && m[1] + m[3] > face[1]) cover++ }
     A.ok(seen > 60); A.ok(cover * 16 <= 160, `${w}×${h} ${pet} top ${top} 盖住脸 ${cover * 16} 毫秒`); A.deepEqual(x.e.errors, [])
   }

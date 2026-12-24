@@ -27,6 +27,8 @@ function face(make, skin, bad, px) {
   g.globalCompositeOperation = 'source-over'; return cv
 }
 
+/* 同一个轮廓压黑 */
+function dark(cv) { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-in'; g.fillStyle = '#05060a'; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over'; return cv } /* ds-ok 垫在底下的黑 */
 /** makeCanvas(w, h) 给一块离屏画布；没有就画成一整块纯色。画完记得 draw.free() */
 function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
   const L = TRAIL[skin.look] ? skin.look : 'stardust', { s, R } = lay, kept = [], pic = {}
@@ -34,13 +36,14 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
   const free = () => { kept.forEach((cv) => { cv.width = cv.height = 1 }); kept.length = 0 }
   const z = R / O * BOX, cell = s * CELL
   try {
-    if (makeCanvas) { const w = Math.ceil(BOX * cell * lay.canvas.pw / lay.w); lay.rows.forEach((q) => { pic[q.k] = [stamp(make, q.k, L, skin.light, w), stamp(make, q.k, 'lit', skin.light, w)] }); pic.ball = face(make, skin, bad, Math.ceil(z * 3)) }
+    if (makeCanvas) { const w = Math.ceil(BOX * cell * lay.canvas.pw / lay.w); lay.rows.forEach((q) => { pic[q.k] = [stamp(make, q.k, L, skin.light, w), stamp(make, q.k, 'lit', skin.light, w), skin.light ? null : dark(stamp(make, q.k, L, false, w))] }); pic.ball = face(make, skin, bad, Math.ceil(z * 3)) }
   } catch (e) { free(); pic.ball = null; lay.rows.forEach((q) => { pic[q.k] = null }) }
 
-  /** 一颗：m 一格几像素，a 几成亮，lit 撞上那一下再亮几成 */
-  function one(c, k, m, a, lit) {
+  /** 一颗：m 一格几像素，a 几成亮，lit 撞上那一下再亮几成，under 底下垫的那层黑多实：没点亮也是实心的，不透出场景图里的灯 */
+  function one(c, k, m, a, lit, under) {
     const p = pic[k], w = BOX * m
     if (!p) { const S = SHAPE[k]; c.globalAlpha = a; c.scale(m / CELL, m / CELL); c.translate(-S.x, -S.y); trace(c, S.d); c.fillStyle = skin.col[k]; c.fill(); return }
+    if (p[2] && under > 0.02) { c.globalAlpha = under; c.drawImage(p[2], -w / 2, -w / 2, w, w) }
     c.globalAlpha = a; c.drawImage(p[0], -w / 2, -w / 2, w, w)
     if (lit > 0.02) { c.globalAlpha = lit; c.drawImage(p[1], -w / 2, -w / 2, w, w) }
   }
@@ -55,7 +58,7 @@ function createPainter({ ctx, lay, skin, marks, makeCanvas }) {
       let { x, y } = q, m = cell
       if (q.f) { const u = q.f * q.f * (3 - 2 * q.f), o = lay.slots[q.slot]; x += (o.x - off[0] - x) * u; y += (o.y - off[1] - y) * u; m += (o.cell - m) * u }   // 飞到顶上那一颗：同一个地方、一样大
       c.save(); c.translate(x, y); const kk = (1 + q.p * 0.2) * (0.6 + 0.4 * e); c.scale(kk, kk)
-      one(c, q.k, m, Math.max(q.p, e * (DIM + (1 - DIM) * q.u)), q.p * 0.5); c.restore()
+      one(c, q.k, m, Math.max(q.p, e * (DIM + (1 - DIM) * q.u)), q.p * 0.5, e * (1 - q.u) * 0.85); c.restore()
     })
     if (V.trail.length > 1) { c.save(); TRAIL[L](c, V.trail, skin.ink, px); c.restore() }
     V.rings.forEach((r) => { c.save(); c.globalAlpha = (1 - r.t) * 0.7 * Math.min(1, 0.4 + r.v); c.strokeStyle = skin.ink; c.lineWidth = 2.4 * (1 - r.t); c.beginPath(); c.arc(r.x, r.y, 8 + (22 + 46 * r.v) * ez(r.t), 0, TAU); c.stroke(); c.restore() })
