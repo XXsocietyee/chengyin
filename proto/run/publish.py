@@ -4,6 +4,6 @@ J=os.path.dirname(os.path.abspath(__file__));O=sys.argv[1];os.makedirs(O,exist_o
 N={'pet.css':'pet-play.css','hands.css':'hands-play.css','run.css':'run-play.css','run.js':'run-play.js','play3d.js':'play3d-play.js','pet.js':'pet-play.js'};s=r('site/index.html')
 for a,b in N.items():
     s,n=re.subn(r'"'+re.escape(a)+r'(\?[0-9a-f]+)?"','"'+b+'"',s);assert n==1,(a,n);t=r('site/'+a)
-    w(b,t.replace("'pet/'","'petp/'").replace('url(pet/','url(petp/'))
+    w(b,t.replace("'pet/'","'petp/'").replace('`pet/','`petp/').replace('url(pet/','url(petp/'))
 w('play.html',s);w('index.html',r('src/tabs.html'))
 for f in('q.js','hands.js','kinds.js','legs.js','props.js'):shutil.copy(os.path.join(J,'site',f),O)

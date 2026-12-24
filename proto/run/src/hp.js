@@ -12,9 +12,9 @@ const HPX = (() => {
     px = Math.round(px); const id = [look(), k, +!!lt, px, what || ''].join(); if (mem[id]) return mem[id]; if (Object.keys(mem).length > 160) Object.keys(mem).forEach(i => delete mem[i]);
     const c = mk(px, px), g = c.getContext('2d');
     /* 星尘那圈同色的光，小图上是光，放到大图上就成了一圈红边：大图只留图形本身 */
-    if (!what) { const q = GEM.stamp(mk, k, look(), lt, px); if (look() !== 'stardust' || px < 200) return mem[id] = q; outline(g, k, px); GEM.trace(g, k); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(q, 0, 0); return mem[id] = c; }
-    if (what === 'lit') { outline(g, k, px); GEM.trace(g, k); g.fillStyle = '#fff4ef'; g.fill(); return mem[id] = c; }
-    if (what === 'dim') { g.drawImage(pic(k, lt, px), 0, 0); outline(g, k, px); g.globalCompositeOperation = 'source-atop'; if (lt) { GEM.trace(g, k); g.fillStyle = 'rgba(250,246,238,.62)'; g.fill(); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .74; g.fillStyle = {hp: '#4a101b', sta: '#4a3308', luck: '#0a4227'}[k]; g.fillRect(0, 0, px, px); } return mem[id] = c; }
+    if (!what) { const q = GEM.stamp(mk, k, look(), lt, px); if (look() !== 'stardust' || px < 200) return mem[id] = q; outline(g, k, px); GEM.trace(g, GEM.SHAPE[k].d); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(q, 0, 0); return mem[id] = c; }
+    if (what === 'lit') { outline(g, k, px); GEM.trace(g, GEM.SHAPE[k].d); g.fillStyle = '#fff4ef'; g.fill(); return mem[id] = c; }
+    if (what === 'dim') { g.drawImage(pic(k, lt, px), 0, 0); outline(g, k, px); g.globalCompositeOperation = 'source-atop'; if (lt) { GEM.trace(g, GEM.SHAPE[k].d); g.fillStyle = 'rgba(250,246,238,.62)'; g.fill(); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .74; g.fillStyle = {hp: '#4a101b', sta: '#4a3308', luck: '#0a4227'}[k]; g.fillRect(0, 0, px, px); } return mem[id] = c; }
     const s = what === 'l' ? -9 : 33; outline(g, k, px); g.beginPath(); g.moveTo(s, -4); CUT.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(s, 28); g.closePath(); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pic(k, lt, px), 0, 0); return mem[id] = c;
   }
   const el = (k, size, lt, what, cls) => { const p = pic(k, lt, size * 3, what), c = mk(p.width, p.height); c.className = cls || 'hpx__g'; c.style.width = c.style.height = size + 'px'; c.getContext('2d').drawImage(p, 0, 0); return c; };

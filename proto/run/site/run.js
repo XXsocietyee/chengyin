@@ -7,18 +7,12 @@ const SHAPE = {
   luck: { box: [8, 39, 7, 37], d: [['M', 12, 3], ['L', 14.4, 8.6], ['L', 20.5, 9.2], ['L', 15.9, 13.2], ['L', 17.3, 19.2], ['L', 12, 16], ['L', 6.7, 19.2], ['L', 8.1, 13.2], ['L', 3.5, 9.2], ['L', 9.6, 8.6], ['Z']] },
 };
 Object.keys(SHAPE).forEach(k => { const q = SHAPE[k], b = q.box; q.x = (b[0] + b[1] + 1) / 4; q.y = (b[2] + b[3] + 1) / 4; q.s = Math.max(b[1] - b[0], b[3] - b[2]) / 2; });
-/* 折一道以后暗的那半：心的右半边、闪电的下半截、星的五个面 */
-const FOLD = {
-  hp: [['M', 12, 7.6], ['C', 13.169, 6.295, 15.012, 5.829, 16.66, 6.423], ['C', 18.308, 7.016, 19.431, 8.55, 19.5, 10.3], ['C', 19.5, 15.9, 12, 20.5, 12, 20.5], ['Z']],
-  sta: [['M', 10.5, 13.5], ['L', 9.5, 21.5], ['L', 19, 10], ['L', 13, 10], ['Z']],
-  luck: [[12, 3, 14.4, 8.6], [20.5, 9.2, 15.9, 13.2], [17.3, 19.2, 12, 16], [6.7, 19.2, 8.1, 13.2], [3.5, 9.2, 9.6, 8.6]].reduce((a, q) => a.concat([['M', 12, 12], ['L', q[0], q[1]], ['L', q[2], q[3]], ['Z']]), []),
-};
-/** 照 d 走一遍，不给就是整个轮廓 */
-function trace(c, k, d) {
+/** 照 d 走一遍 */
+function trace(c, d) {
   c.beginPath();
-  (d || SHAPE[k].d).forEach(q => { if (q[0] === 'M') c.moveTo(q[1], q[2]); else if (q[0] === 'L') c.lineTo(q[1], q[2]); else if (q[0] === 'C') c.bezierCurveTo(q[1], q[2], q[3], q[4], q[5], q[6]); else c.closePath(); });
+  d.forEach(q => { if (q[0] === 'M') c.moveTo(q[1], q[2]); else if (q[0] === 'L') c.lineTo(q[1], q[2]); else if (q[0] === 'C') c.bezierCurveTo(q[1], q[2], q[3], q[4], q[5], q[6]); else c.closePath(); });
 }
-module.exports = { SHAPE, FOLD, trace };
+module.exports = { SHAPE, trace };
 })();M["./glyph.js"]=module.exports}
 {const module={exports:{}},require=R;(()=>{// 实心的心、闪电、星：四套材质各是一叠图层，从下往上。画布画成小图、普通视图写成 SVG，用的是同一叠，所以两边一样。
 const { SHAPE, trace } = require('./glyph.js');
@@ -76,26 +70,38 @@ const SPEC = {
   luck: [['M', 11.8, 5], ['L', 10, 9.4], ['L', 5.6, 9.75], ['L', 6.9, 10.9], ['L', 11, 10.4], ['Z']],
 };
 const DOT = [['M', 6.6, 12.6], ['C', 7.2, 12.6, 7.4, 13.5, 7, 13.7], ['C', 6.5, 13.8, 6.1, 12.8, 6.6, 12.6], ['Z']];
-const stack = (k, look, light) => { const t = GEM[k]; return (MAKE[look] || MAKE.stardust)(t[0], t[1], !!light, k); };
-const path = (k, l) => (l.d === 'spec' ? SPEC[k] : l.d === 'dot' ? DOT : l.d || SHAPE[k].d), fit = k => LONG / SHAPE[k].s;      // 三样一样大
+const layers = (c, hi, look, light, k) => (MAKE[look] || MAKE.stardust)(c, hi, !!light, k), stack = (k, look, light) => layers(GEM[k][0], GEM[k][1], look, light, k);
+/* 三样图形，还有条里的一格、把手：同一叠图层换个轮廓。fit 让三样一样大；fx 把里面的小磨痕按宽窄收一收 */
+const FORM = KS.reduce((a, k) => { const S = SHAPE[k]; a[k] = { x: S.x, y: S.y, d: S.d, spec: SPEC[k], dot: DOT, fit: LONG / S.s, fx: 1 }; return a; }, {});
+/** 圆角的块，w、h 是几格宽、几格高，r 圆角 */
+function block(w, h, r) {
+  const l = -w / 2, t = -h / 2, q = r * 0.45, box = (l, t, w, h, r) => [['M', l + r, t], ['L', l + w - r, t], ['C', l + w - q, t, l + w, t + q, l + w, t + r], ['L', l + w, t + h - r], ['C', l + w, t + h - q, l + w - q, t + h, l + w - r, t + h], ['L', l + r, t + h], ['C', l + q, t + h, l, t + h - q, l, t + h - r], ['L', l, t + r], ['C', l, t + q, l + q, t, l + r, t], ['Z']];
+  const f = Math.min(1, w / LONG), g = f * 0.6; return { x: 0, y: 0, d: box(l, t, w, h, r), spec: [['M', l + r, t + g], ['L', l + w - r, t + g], ['L', l + w - r - g, t + g * 2.4], ['L', l + r, t + g * 2.4], ['Z']], fit: 1, fx: f, w, h };
+}
+/* 磨痕写在 24 格里；块的中心是 0，挪过去、收窄 */
+const path = (F, l) => (!l.d ? F.d : typeof l.d === 'string' ? F[l.d] : F.x ? l.d : l.d.map(q => [q[0], ...q.slice(1).map(v => (v - 12) * F.fx)]));
 
-/** 画一张小图，px 是它的边长（一像素就是一像素）。make(w, h) 要一块小画布 */
-function stamp(make, k, look, light, px) {
-  const q = make(px, px), c = q.getContext('2d'), S = SHAPE[k], g = px / BOX; c.lineJoin = c.lineCap = 'round';
-  stack(k, look, light).forEach(l => {
-    const z = (l.z || 1) * fit(k); c.setTransform(g * z, 0, 0, g * z, px / 2 + (l.x || 0) * g, px / 2 + (l.y || 0) * g); c.translate(-S.x, -S.y); trace(c, k, path(k, l)); c.globalAlpha = l.a == null ? 1 : l.a;
-    let f = l.c; if (l.to) { f = c.createLinearGradient(0, S.y - LONG / 2, 0, S.y + LONG / 2); (Array.isArray(l.to) ? l.to : [[0, l.c], [1, l.to]]).forEach(v => f.addColorStop(v[0], v[1])); }
+/* 横竖各缩多少。块是长的，按比例缩会一头厚一头薄，所以四边收进去一样多 */
+const thin = (F, l) => { const z = l.z || 1; return F.w ? [F.w, F.h].map(v => 1 - LONG * (1 - z) * 0.5 * F.fx / v) : [z * F.fit, z * F.fit]; };
+/** 画一张小图：F 轮廓，list 图层，w、h 多少像素，g 一格几像素。make(w, h) 要一块小画布 */
+function print(make, F, list, w, h, g) {
+  const q = make(w, h), c = q.getContext('2d'); c.lineJoin = c.lineCap = 'round';
+  list.forEach(l => {
+    const [z, zy] = thin(F, l); c.setTransform(g * z, 0, 0, g * zy, w / 2 + (l.x || 0) * F.fx * g, h / 2 + (l.y || 0) * g); c.translate(-F.x, -F.y); trace(c, path(F, l)); c.globalAlpha = l.a == null ? 1 : l.a;
+    let f = l.c; if (l.to) { f = c.createLinearGradient(0, F.y - LONG / 2, 0, F.y + LONG / 2); (Array.isArray(l.to) ? l.to : [[0, l.c], [1, l.to]]).forEach(v => f.addColorStop(v[0], v[1])); }
     if (l.w) { c.strokeStyle = f; c.lineWidth = l.w / z; c.stroke(); } else { c.fillStyle = f; c.fill(); }
   });
   return q;
 }
-/** 同一叠写成背景图，给普通视图用。不写渐变 */
-function css(k, look, light) {
-  const S = SHAPE[k], n = v => Math.round(v * 100) / 100, D = d => d.map(q => q[0] + q.slice(1).map(n).join(' ')).join('');
-  const body = stack(k, look, light).map(l => { const z = n((l.z || 1) * fit(k)), a = l.a == null ? 1 : l.a, c = !l.to ? l.c : Array.isArray(l.to) ? l.to[1][1] : mix(l.c, l.to, 0.4); return `<path d='${D(path(k, l))}' transform='translate(${n(S.x * (1 - z) + (l.x || 0))} ${n(S.y * (1 - z) + (l.y || 0))}) scale(${z})' ${l.w ? `fill='none' stroke='${c}' stroke-width='${n(l.w / z)}' stroke-opacity='${a}'` : `fill='${c}' fill-opacity='${a}'`}/>`; }).join('');
-  return `background-image:url("data:image/svg+xml,${`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${n(S.x - BOX / 2)} ${n(S.y - BOX / 2)} ${BOX} ${BOX}' stroke-linejoin='round' stroke-linecap='round'>${body}</svg>`.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/#/g, '%23')}")`;
+/** 同一叠写成背景图，给普通视图用。不写渐变。w、h 是框几格宽、几格高 */
+function svg(F, list, w, h) {
+  const n = v => Math.round(v * 100) / 100, D = d => d.map(q => q[0] + q.slice(1).map(n).join(' ')).join('');
+  const body = list.map(l => { const [z, zy] = thin(F, l).map(n), a = n(l.a == null ? 1 : l.a), c = !l.to ? l.c : Array.isArray(l.to) ? l.to[1][1] : mix(l.c, l.to, 0.4); return `<path d='${D(path(F, l))}' transform='translate(${n(F.x * (1 - z) + (l.x || 0) * F.fx)} ${n(F.y * (1 - zy) + (l.y || 0))}) scale(${z} ${zy})' ${l.w ? `fill='none' stroke='${c}' stroke-width='${n(l.w / z)}' stroke-opacity='${a}'` : `fill='${c}' fill-opacity='${a}'`}/>`; }).join('');
+  return `background-image:url("data:image/svg+xml,${`<svg xmlns='http://www.w3.org/2000/svg' viewBox='${n(F.x - w / 2)} ${n(F.y - h / 2)} ${n(w)} ${n(h)}' preserveAspectRatio='none' stroke-linejoin='round' stroke-linecap='round'>${body}</svg>`.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/#/g, '%23')}")`;
 }
-module.exports = { KS, TINT, BOX, LONG, stamp, css };
+const stamp = (make, k, look, light, px) => print(make, FORM[k], stack(k, look, light), px, px, px / BOX);
+const css = (k, look, light) => svg(FORM[k], stack(k, look, light), BOX, BOX);
+module.exports = { KS, TINT, BOX, LONG, mix, stamp, css, stack, layers, block, print, svg };
 })();M["./solid.js"]=module.exports}
 return{...M["./glyph.js"],...M["./solid.js"]}})();
 /* HP：一颗实心的心配「HP 4/5」，掉、加、归零、背包、加成那一排都用这一份。和小程序 run-hp 同一组数。
@@ -112,9 +118,9 @@ const HPX = (() => {
     px = Math.round(px); const id = [look(), k, +!!lt, px, what || ''].join(); if (mem[id]) return mem[id]; if (Object.keys(mem).length > 160) Object.keys(mem).forEach(i => delete mem[i]);
     const c = mk(px, px), g = c.getContext('2d');
     /* 星尘那圈同色的光，小图上是光，放到大图上就成了一圈红边：大图只留图形本身 */
-    if (!what) { const q = GEM.stamp(mk, k, look(), lt, px); if (look() !== 'stardust' || px < 200) return mem[id] = q; outline(g, k, px); GEM.trace(g, k); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(q, 0, 0); return mem[id] = c; }
-    if (what === 'lit') { outline(g, k, px); GEM.trace(g, k); g.fillStyle = '#fff4ef'; g.fill(); return mem[id] = c; }
-    if (what === 'dim') { g.drawImage(pic(k, lt, px), 0, 0); outline(g, k, px); g.globalCompositeOperation = 'source-atop'; if (lt) { GEM.trace(g, k); g.fillStyle = 'rgba(250,246,238,.62)'; g.fill(); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .74; g.fillStyle = {hp: '#4a101b', sta: '#4a3308', luck: '#0a4227'}[k]; g.fillRect(0, 0, px, px); } return mem[id] = c; }
+    if (!what) { const q = GEM.stamp(mk, k, look(), lt, px); if (look() !== 'stardust' || px < 200) return mem[id] = q; outline(g, k, px); GEM.trace(g, GEM.SHAPE[k].d); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(q, 0, 0); return mem[id] = c; }
+    if (what === 'lit') { outline(g, k, px); GEM.trace(g, GEM.SHAPE[k].d); g.fillStyle = '#fff4ef'; g.fill(); return mem[id] = c; }
+    if (what === 'dim') { g.drawImage(pic(k, lt, px), 0, 0); outline(g, k, px); g.globalCompositeOperation = 'source-atop'; if (lt) { GEM.trace(g, GEM.SHAPE[k].d); g.fillStyle = 'rgba(250,246,238,.62)'; g.fill(); } else { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = .74; g.fillStyle = {hp: '#4a101b', sta: '#4a3308', luck: '#0a4227'}[k]; g.fillRect(0, 0, px, px); } return mem[id] = c; }
     const s = what === 'l' ? -9 : 33; outline(g, k, px); g.beginPath(); g.moveTo(s, -4); CUT.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(s, 28); g.closePath(); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pic(k, lt, px), 0, 0); return mem[id] = c;
   }
   const el = (k, size, lt, what, cls) => { const p = pic(k, lt, size * 3, what), c = mk(p.width, p.height); c.className = cls || 'hpx__g'; c.style.width = c.style.height = size + 'px'; c.getContext('2d').drawImage(p, 0, 0); return c; };
@@ -1382,22 +1388,18 @@ const RUN = (() => {
   return {tail, nm, R, spots, data, odds, get deal() { return OPENING.deal; }, bonus, FP, jn, CH, gotClue, die};
 })();
 
-/* 分点（星尘）：三样各一颗会动的实心图形配一个数字，下面一根分三段的实心条，两根把手竖在交界。整块填满，不描边、不拼点。
-   图形的画法和小程序 run-points/engine/solid.js、glyph.js 是同一份材质；只差一处：外面那圈同色的光去掉了，在黑底上看着像描边，换成底下一点影子 */
+/* 分点（四套同一份）：三样各一颗会动的实心图形配一个数字，下面一根分三段的实心条，两根把手竖在交界。整块填满，不描边、不拼点。
+   图形和条的材质就是小程序 run-points/engine 的 solid.js、glyph.js，原样抄在 src/gem，一个字节不改 */
 const SOLID = (() => {
-  const TINT = {dark: {hp: ['#ff8d7e', '#ffe3dc'], sta: ['#f5c66a', '#fff1cf'], luck: ['#7fdca0', '#e2ffe9']}, light: {hp: ['#b23a2e', '#c9503f'], sta: ['#94660a', '#ad7c18'], luck: ['#1d7a45', '#2f9158']}}, W = '#ffffff', K = '#000000', BOX = 23, LONG = 14.5;
-  const SHAPE = {hp: [11.75, 13, 'M12 20.5C12 20.5 4.5 15.900 4.5 10.300C4.569 8.550 5.692 7.016 7.340 6.423C8.988 5.829 10.831 6.295 12 7.600C13.169 6.295 15.012 5.829 16.660 6.423C18.308 7.016 19.431 8.550 19.500 10.300C19.500 15.900 12 20.500 12 20.500Z'], sta: [12, 12, 'M13.500 2.500L5 13.500L10.500 13.500L9.500 21.500L19 10L13 10Z'], luck: [12, 11.25, 'M12 3L14.400 8.600L20.500 9.200L15.900 13.200L17.300 19.200L12 16L6.700 19.200L8.100 13.200L3.500 9.200L9.600 8.600Z']};
-  const FOLD = {hp: 'M12 7.600C13.169 6.295 15.012 5.829 16.660 6.423C18.308 7.016 19.431 8.550 19.500 10.300C19.500 15.900 12 20.500 12 20.500Z', sta: 'M10.500 13.500L9.500 21.500L19 10L13 10Z', luck: 'M12 12L12 3L14.400 8.600ZM12 12L20.500 9.200L15.900 13.200ZM12 12L17.300 19.200L12 16ZM12 12L6.700 19.200L8.100 13.200ZM12 12L3.500 9.200L9.600 8.600Z'};
-  const SPEC = {hp: 'M6.100 10.600C5.900 8.800 7 7.600 8.600 7.700C7.600 8.400 7 9.200 6.900 10.700C6.800 11.200 6.200 11.100 6.100 10.600Z', sta: 'M12.400 5.500L7.400 12.100L8.700 12.100L12.100 7.600Z', luck: 'M11.700 5.600L10.300 9.400L5.900 9.800L10.900 10.200Z'};
-  const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
-  const halo = (c, w, a, n, o) => Array.from({length: n}, (_, i) => ({c, a: a / n * 1.6, w: w * (1.04 - (i + 1) / n * .96), ...o}));
-  const star = (c, hi, on) => [...halo(K, 2.4, on ? .2 : .34, 5, {x: .2, y: .9}), {c: mix(hi, W, .6), to: mix(c, K, .45)}, {c: mix(c, W, .26), to: mix(c, K, .18), z: .93, x: .24, y: .32}, {c: K, a: .1, d: 'fold', z: .93, x: .24, y: .32}, {c: W, a: on ? .55 : .78, d: 'spec'}];
+  const {TINT, mix} = GEM, G = 1.9, PAD = 4, mem = {}, mk = (w, hh) => h('canvas', {width: w, height: hh}), look = () => ph().dataset.look || 'stardust';
   /* 画到一块方画布上，px 是边长 */
-  const icon = (c, k, light, px) => { c.width = c.height = px; const q = c.getContext('2d'), [sx, sy] = SHAPE[k], g = px / BOX, t = TINT[light ? 'light' : 'dark'][k]; q.lineJoin = q.lineCap = 'round';
-    star(t[0], t[1], light).forEach(l => { const z = l.z || 1, P = new Path2D((l.d === 'fold' ? FOLD : l.d === 'spec' ? SPEC : 0) ? (l.d === 'fold' ? FOLD : SPEC)[k] : SHAPE[k][2]); q.setTransform(g * z, 0, 0, g * z, px / 2 + (l.x || 0) * g, px / 2 + (l.y || 0) * g); q.translate(-sx, -sy); q.globalAlpha = l.a == null ? 1 : l.a; let f = l.c; if (l.to) { f = q.createLinearGradient(0, sy - LONG / 2, 0, sy + LONG / 2); f.addColorStop(0, l.c); f.addColorStop(1, l.to); } if (l.w) { q.strokeStyle = f; q.lineWidth = l.w / z; q.stroke(P); } else { q.fillStyle = f; q.fill(P); } }); return c; };
-  /* 条上的一格：同一块石头。上沿一道亮，往下收暗。r 四个角 [左上, 右上, 右下, 左下] */
-  const cell = (q, k, light, x, y, w, hh, r, lit) => { const [c, hi] = TINT[light ? 'light' : 'dark'][k], G = (a, b) => { const g = q.createLinearGradient(0, y, 0, y + hh); g.addColorStop(0, a); g.addColorStop(1, b); return g; }, box = (x, y, w, hh) => { q.beginPath(); q.roundRect(x, y, Math.max(.1, w), hh, r); q.fill(); };
-    q.fillStyle = G(mix(hi, W, .6), mix(c, K, .45)); box(x, y, w, hh); q.fillStyle = G(mix(c, W, .26), mix(c, K, .18)); box(x, y + 1.6, w, hh - 2.8); if (lit > .02) { const a = q.globalAlpha; q.globalAlpha = a * lit; q.fillStyle = hi; box(x, y, w, hh); q.globalAlpha = a; } };
+  const icon = (c, k, light, px) => { c.width = c.height = px; c.getContext('2d').drawImage(GEM.stamp(mk, k, look(), light, px), 0, 0); return c; };
+  /* 条里的一格，和小程序 run-points/engine/dust.js 的 cell 同一套：只要填的那几层，外面的光和影子不要，不然细缝会糊上；星尘、城市里面的亮压淡，不然看着像镶了边 */
+  const tile = (k, light, w, hh, z) => { const L = look(), id = [k, light, w.toFixed(1), hh, z, L].join(); if (mem[id]) return mem[id];
+    const list = GEM.stack(k, L, light).filter(l => !l.w && l.d !== 'dot').map(l => /cyber|stardust/.test(L) && l.z && l.a ? {...l, a: l.a * .22} : l);
+    return mem[id] = GEM.print(mk, GEM.block(w / G, hh / G, Math.min(1.8, w / G * .3)), list, Math.round((w + 2 * PAD) * z), Math.round((hh + 2 * PAD) * z), G * z); };
+  /* w、hh 是一格多大，low 是顶到头那一下压扁多少，lit 亮多少 */
+  const cell = (q, k, light, x, y, w, hh, z, low, lit) => { const c = tile(k, light, w, hh, z), s = (hh - low) / hh; q.drawImage(c, x - PAD, y + low / 2 - PAD * s, w + 2 * PAD, (hh + 2 * PAD) * s); if (lit > .02) { const a = q.globalAlpha; q.globalAlpha = a * lit; q.fillStyle = TINT[light ? 'light' : 'dark'][k][1]; q.beginPath(); q.roundRect(x, y + low / 2, w, hh - low, 3); q.fill(); q.globalAlpha = a; } };
   return {TINT, icon, cell, mix};
 })();
 /* 该你挑了：它跳一下、拍手，再看着你开口。举手和说话错开，气泡不压着手 */
@@ -1407,7 +1409,7 @@ function SPLIT(r, x, v, quick) {
   const KS = ['hp', 'sta', 'luck'], NAME = {hp: 'HP', sta: '体力', luck: '幸运'}, MAX = {hp: 5, sta: 10, luck: 5}, N = r.base, X = x.X, pm = x.pm, still = DICE.still() || !!x.bare, light = pm.dataset.tone === 'light', T = SOLID.TINT[light ? 'light' : 'dark'], dpr = Math.min(3, window.devicePixelRatio || 1);
   /* 毫秒，从这一屏开始算：骰子鼓一下、碎开、三颗依次到、条长出来、把手到位能拖、晃一次、出发。整段 1600 */
   const AT = {smash: 130, gem: [560, 700, 840], count: 260, bar: [820, 1120], live: 1140, nudge: 1200, go: 1300}, NUDGE = 420, AGAIN = 4000;
-  const W0 = pm.offsetWidth - 48, GAP = 30, BH = 60, CH = 36, Y0 = (BH - CH) / 2, u = (W0 - 2 * GAP) / N, SEAM = 1.6;
+  const W0 = pm.offsetWidth - 48, GAP = 30, BH = 60, CH = 30, Y0 = (BH - CH) / 2, u = (W0 - 2 * GAP) / N, SEAM = 2;
   const bar = h('div', {class: 'dz__bar'}), cv = h('canvas', {class: 'dz__cells', width: W0 * dpr, height: BH * dpr, 'aria-hidden': 'true'}), q = cv.getContext('2d'), nums = h('div', {class: 'dz__nums'}), box = h('div', {class: 'dz__pts gem'}, nums, bar), col = {}, out = {}, ic = {}; bar.append(cv);
   KS.forEach(k => { ic[k] = SOLID.icon(h('canvas', {class: 'k-' + k, 'aria-hidden': 'true'}), k, light, 58 * dpr); out[k] = h('b', {text: still || quick ? v[k] : 0}); out[k].style.color = light ? T[k][0] : T[k][1]; nums.append(col[k] = h('div', {onclick: () => plus(k)}, h('p', {}, ic[k], out[k]), h('span', {text: NAME[k]}))); });
   const H = [0, 1].map(j => { const b = h('button', {role: 'slider', 'aria-label': j ? '体力和幸运之间' : 'HP 和体力之间', 'aria-valuemin': 0, 'aria-valuemax': N, onkeydown: e => { const d = /^Arrow(Right|Up)$/.test(e.key) ? 1 : /^Arrow(Left|Down)$/.test(e.key) ? -1 : 0; if (d && live) { e.preventDefault(); e.stopPropagation(); touch(); b.classList.add('kb'); mv(j, cut(j) + d); } }}); b.innerHTML = '<svg viewBox="0 0 44 60" aria-hidden="true"><rect x="9.500" y="4" width="25" height="52" rx="12.500"/><path class="l" d="M19.500 23.500v13L13 30Z"/><path class="r" d="M24.500 23.500v13L31 30Z"/></svg>'; bar.append(b); return b; });
@@ -1425,7 +1427,7 @@ function SPLIT(r, x, v, quick) {
   const plus = k => { if (!live) return; touch(); if (v[k] >= MAX[k]) { stuck = 0; puff[k] = 1; return vibrate(12); } const f = KS.filter(z => z !== k && v[z] > 0).sort((a, b) => v[b] - v[a])[0]; if (f) set({...v, [k]: v[k] + 1, [f]: v[f] - 1}); };
   const draw = () => { const a = HX(0), b = HX(1), hw = col.hp.offsetWidth / 2 || 52, G = Math.min(hw * 2 + 6, (W0 - 2 * hw) / 2), c = [(a - GAP / 2) / 2, (a + b) / 2, (b + GAP / 2 + W0) / 2]; c[0] = clamp(c[0], hw, W0 - hw - 2 * G); c[2] = clamp(c[2], hw + 2 * G, W0 - hw); c[1] = clamp(c[1], c[0] + G, c[2] - G);
     KS.forEach((k, i) => { col[k].style.transform = `translateX(${c[i]}px)`; col[k].setAttribute('aria-label', NAME[k] + ' ' + v[k]); }); H.forEach((e, j) => { e.setAttribute('aria-valuenow', cut(j)); e.setAttribute('aria-valuetext', 'HP ' + v.hp + '，体力 ' + v.sta + '，幸运 ' + v.luck); if (hold !== j) e.style.left = HX(j) + 'px'; e.querySelector('.l').classList.toggle('no', !can(j, -1)); e.querySelector('.r').classList.toggle('no', !can(j, 1)); }); cells.forEach(m => { const k = kindOf(m.i); if (m.k && m.k !== k) m.f = 1; m.k = k; }); if (still) paint(0); };
-  const paint = dt => { q.setTransform(dpr, 0, 0, dpr, 0, 0); q.clearRect(0, 0, W0, BH); q.globalAlpha = 1 - gone; q.save(); q.beginPath(); q.rect(0, 0, W0 * grow, BH); q.clip(); cells.forEach(m => { const t = left(m.i); m.x = m.x == null || still ? t : Math.abs(t - m.x) < .3 ? t : m.x + (t - m.x) * (1 - Math.exp(-dt * 24)); m.f = m.f < .02 ? 0 : m.f * Math.exp(-dt * 9); const p = puff[m.k], y = p > 0 ? 4 * Math.sin(p * Math.PI) : 0, a = m.i === 0 || kindOf(m.i - 1) !== m.k ? 9 : 2.5, b = m.i === N - 1 || kindOf(m.i + 1) !== m.k ? 9 : 2.5; SOLID.cell(q, m.k, light, m.x + SEAM / 2, Y0 + y / 2, u - SEAM, CH - y, [a, b, b, a], Math.max(m.f, p > 0 ? .35 * Math.sin(p * Math.PI) : 0)); }); q.restore(); KS.forEach(k => { puff[k] = Math.max(0, puff[k] - dt / .22); }); };
+  const paint = dt => { q.setTransform(dpr, 0, 0, dpr, 0, 0); q.clearRect(0, 0, W0, BH); q.globalAlpha = 1 - gone; q.save(); q.beginPath(); q.rect(0, 0, W0 * grow, BH); q.clip(); cells.forEach(m => { const t = left(m.i); m.x = m.x == null || still ? t : Math.abs(t - m.x) < .3 ? t : m.x + (t - m.x) * (1 - Math.exp(-dt * 24)); m.f = m.f < .02 ? 0 : m.f * Math.exp(-dt * 9); const p = puff[m.k], y = p > 0 ? 4 * Math.sin(p * Math.PI) : 0; SOLID.cell(q, m.k, light, m.x + SEAM / 2, Y0, u - SEAM, CH, dpr, y, Math.max(m.f, p > 0 ? .35 * Math.sin(p * Math.PI) : 0)); }); q.restore(); KS.forEach(k => { puff[k] = Math.max(0, puff[k] - dt / .22); }); };
 
   x.foot.insertBefore(box, x.act); x.act.replaceChildren(); x.mid = 1; x.say(''); draw(); GLAD(x, quick, () => box.isConnected && !touched);
   const p1 = x.ground(x.HOME[0] - .4, 0), kb = x.K.body, rb = x.rival && x.rival.body, hide = b => { if (b) b.m.visible = b.gr.visible = false; }, from = x.K.at ? x.K.at() : {x: pm.offsetWidth / 2, y: 520, r: 60}; x.cam(1.2, 0);
@@ -1521,7 +1523,7 @@ const OPENING = (() => {
   /* 点数：骰子碎成光点，落下来排成一条。一点是一个小图形，心、闪电、星各归各的一段；手拨到哪儿，那儿的光点就散开，流过去，重新拼成另一样 */
   function points(r, x, quick) {
     x.pm.querySelectorAll('.dz__flat').forEach(e => e.remove());   /* 平面的那颗也收掉，台上只剩点数 */
-    const N = r.base, v = mine = quick && r.v ? {...r.v} : deal(N); if (ph().dataset.look === 'stardust') return SPLIT(r, x, v, quick); const X = x.X, still = DICE.still() || !!x.bare, PW = x.pm.offsetWidth, bar = h('div', {class: 'dz__bar'}), nums = h('div', {class: 'dz__nums', 'data-noink': ''}), box = h('div', {class: 'dz__pts'}, nums, bar), W0 = Math.min(342, PW - 48), GAP = 42, u = Math.min((W0 - 2 * GAP) / N, 34), L0 = (W0 - N * u - 2 * GAP) / 2, out = {}, tagOf = {}, BH = 76, light = x.pm.dataset.tone === 'light', T = TINT[light ? 'light' : 'dark'];
+    const N = r.base, v = mine = quick && r.v ? {...r.v} : deal(N); return SPLIT(r, x, v, quick); const X = x.X, still = DICE.still() || !!x.bare, PW = x.pm.offsetWidth, bar = h('div', {class: 'dz__bar'}), nums = h('div', {class: 'dz__nums', 'data-noink': ''}), box = h('div', {class: 'dz__pts'}, nums, bar), W0 = Math.min(342, PW - 48), GAP = 42, u = Math.min((W0 - 2 * GAP) / N, 34), L0 = (W0 - N * u - 2 * GAP) / 2, out = {}, tagOf = {}, BH = 76, light = x.pm.dataset.tone === 'light', T = TINT[light ? 'light' : 'dark'];
     KS.forEach(k => { const b = h('b'), s = h('span'); s.innerHTML = STAT_IC[k]; s.append(STAT_META[k].n.replace('值', '')); out[k] = b; b.style.color = light ? T[k][0] : T[k][1]; s.firstChild.style.fill = T[k][0]; tagOf[k] = h('div', {class: 'k-' + k}, b, s); if (!still) tagOf[k].style.opacity = 0; nums.append(tagOf[k]); });
     let hold = null, touched = 0, sway = [0, 0];
     const H = [0, 1].map(j => { const b = h('button', {role: 'slider', 'aria-label': j ? '体力和幸运之间' : 'HP 和体力之间', 'aria-valuemin': 0, 'aria-valuemax': N, onkeydown: e => { const d = /^Arrow(Right|Up)$/.test(e.key) ? 1 : /^Arrow(Left|Down)$/.test(e.key) ? -1 : 0; if (d) { e.preventDefault(); e.stopPropagation(); touched = 1; b.classList.add('kb'); mv(j, cut(j) + d); } }}); b.innerHTML = '<svg viewBox="0 0 44 76" aria-hidden="true"><path class="w" d="M11 33.500l-4 4.500 4 4.500M33 33.500l4 4.500-4 4.500"/><rect x="15" y="4" width="14" height="68" rx="7"/><path class="g" d="M20 32v12M24 32v12"/></svg>'; bar.append(b); return b; });
