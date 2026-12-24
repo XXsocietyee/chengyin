@@ -1,10 +1,11 @@
-/* ds-ok：颜色、纹理照故事页 pages/play/index.wxss 的 look-tex、look-city__veil、pw-glass、wfx，数值一样 */
+/* ds-ok：颜色、纹理照故事页 pages/play/index.wxss 的 look-tex、look-city__veil、wfx，数值一样 */
 .bd { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; }
 .bd__img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.bd--stardust .bd__img, .bd--survival .bd__img { left: -32px; top: -32px; width: calc(100% + 64px); height: calc(100% + 64px); } /* 底图四边各多烘了 32，同故事页 .pw-bg */
 .bd__tex { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .bd--cyber .bd__tex { background: repeating-linear-gradient(180deg, transparent 0, transparent 4rpx, rgba(0,0,0,.22) 4rpx, rgba(0,0,0,.22) 6rpx), linear-gradient(180deg, rgba(4,6,12,.74), rgba(4,6,12,.54) 20%, rgba(4,6,12,.54) 80%, rgba(4,6,12,.75)); } /* ds-ok */
-.bd--survival .bd__tex { opacity: .5; background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,.07) 38%, rgba(255,255,255,0) 46%, rgba(255,255,255,0) 68%, rgba(255,255,255,.04) 74%, rgba(255,255,255,0) 80%); } /* ds-ok */
-.bd--paper.bd-pal--red .bd__tex { background: linear-gradient(90deg, transparent 47rpx, rgba(178,46,36,.5) 47rpx, rgba(178,46,36,.5) 50rpx, transparent 50rpx, transparent 700rpx, rgba(178,46,36,.5) 700rpx, rgba(178,46,36,.5) 703rpx, transparent 703rpx); } /* ds-ok */
+.bd--paper .bd__tex { background: linear-gradient(155.2deg, rgba(255,255,255,0), rgba(255,255,255,.05) 50%, rgba(0,0,0,.04)); } /* ds-ok 网页 d_paper 的斜光 */
+.bd--paper.bd-pal--default .bd__tex { background: linear-gradient(155.2deg, rgba(255,240,200,0), rgba(255,240,200,.03) 50%, rgba(0,0,0,.04)); } /* ds-ok */
 .bd__air { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; }
 .bd__p { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, #FFFFFF 0%, rgba(255,255,255,.85) 55%, rgba(255,255,255,0) 100%); } /* ds-ok */
 .bd__air--star .bd__p { background: rgb(255,248,232); } /* ds-ok */

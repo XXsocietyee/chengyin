@@ -3,6 +3,6 @@
   <image wx:if="{{img}}" class="bd__img" src="{{img}}" mode="aspectFill" />
   <view class="bd__tex"></view>
   <view wx:if="{{kind}}" class="bd__air bd__air--{{kind}}" change:kind="{{air.drift}}" kind="{{reduced ? '' : kind}}">
-    <view wx:for="{{dots}}" wx:key="i" class="bd__p" data-z="{{item.z}}" style="left:{{item.x || 0}}%;top:{{item.y || 0}}%;width:{{item.d || 0}}px;height:{{item.d || 0}}px;opacity:{{item.o || 0}}"></view>
+    <view wx:for="{{dots}}" wx:key="i" class="bd__p" data-z="{{item.z}}" style="left:{{item.x || 0}}%;top:{{item.y || 0}}%;width:{{item.d || 0}}px;height:{{item.d || 0}}px;opacity:{{item.o || 0}}{{item.s || ''}}"></view>
   </view>
 </view>
