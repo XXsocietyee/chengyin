@@ -18,7 +18,7 @@ async function act(side, q, tag) {
 }
 const icons = { 1: 'o-radio', 2: 'o-safe', 3: 'o-frame', 4: 'o-mailbox' };
 async function web(browser, q, keep) {
-  const { page, errors, close } = await openPage(browser, { w: 1440, h: Math.max(1000, (q.H || 844) + 120), scale: 1, mounts: { '/': site } });
+  const { page, errors, close } = await openPage(browser, { w: 1440, h: Math.max(1000, (q.H || 844) + 120), scale: q.scale || 1, mounts: { '/': site } });
   try {
     await page.addInitScript(VT); await page.goto(SITE + '/index.html'); await page.waitForFunction(() => window.RP && document.fonts.status === 'loaded', null, { polling: 50 });
     const go = ms => page.evaluate(async ([n]) => { await window.__vt.adv(n, n > 600 ? 48 : 16); }, [ms]); await page.evaluate(() => { while (GAMES.length < 5) GAMES.push(GAMES[0]); }); await go(64);
@@ -44,17 +44,19 @@ async function web(browser, q, keep) {
 }
 let html = '';
 async function mini(browser, q, keep) {
-  html = html || buildPage(path.join(__dirname, '..'), true).html.replace('bottom: tall ? 34 : 0', 'bottom: Object.__film ? 0 : tall ? 34 : 0').replace('const stage = this._s = createStage(', 'const stage = this._s = Object.__stage = createStage(').replace(/module\.exports = \{ createServer, CASES[^\n]*/g, m => `${m} if (Object.__film) { scenes.film = one(Object.__film, {}); Object.__reply = reply; }`);
+  html = html || buildPage(path.join(__dirname, '..'), true).html.replace('bottom: tall ? 34 : 0', 'bottom: Object.__film ? 0 : tall ? 34 : 0').replace('(api && api.getFileSystemManager && api.getFileSystemManager()) || null', 'null'/* 不先存到手机里，宠物图直接用地址 */).replace('const stage = this._s = createStage(', 'const stage = this._s = Object.__stage = createStage(').replace(/module\.exports = \{ createServer, CASES[^\n]*/g, m => `${m} if (Object.__film) { scenes.film = one(Object.__film, {}); Object.__reply = reply; }`);
   const { page, errors, close } = await openPage(browser, { w: q.W || 390, h: q.H || 844, scale: q.scale || 1, mounts: { '/page.html': html, '/fs': '/', '/site': site, '/out': path.resolve(out) } });
+  if (env.LOG) page.on('console', m => console.log(q.out, m.text().slice(0, 600)));
   try {
-    await page.route(PET_BASE + '**', r => { const name = new URL(r.request().url()).pathname.split('/').slice(-2).join('/'), f = [name, name.replace('@stage', '')].map(n => path.join(pets, n)).find(n => fs.existsSync(n)) || ''; return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
-    await page.addInitScript(PIN.OPEN_PIC); await page.goto(SITE + '/page.html');
+    await page.route(u => u.href.startsWith(PET_BASE.replace(/\d+\/$/, '')), r => { const name = new URL(r.request().url()).pathname.split('/').slice(-2).join('/'), f = [name, name.replace('@stage', '')].map(n => path.join(pets, n)).find(n => fs.existsSync(n)) || ''; return fs.existsSync(f) ? r.fulfill({ contentType: 'image/webp', body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
+    if (!env.BLIND) await page.addInitScript(PIN.OPEN_PIC); await page.goto(SITE + '/page.html');   // BLIND=1：量不到像素的手机，用缩好的小轮廓
     const at = p => (p ? (/^data:|^http/.test(p) ? p : `${SITE}/site/${p}`) : ''), ic = keep.icons || {}, c = { kind: q.kind, dice: q.n, stat: q.stat, deeds: q.deeds || [], clue: q.clue, sideDone: !!q.side, from: q.from === undefined ? keep.from : q.from, icons: { deed: Object.fromEntries((q.deeds || []).map(s => [s, at(ic[s])])), side: at(ic.L) }, say: q.say || (q.kind === 'end' ? undefined : keep.say), clueText: keep.clue };
     await page.evaluate(async ([c, q]) => {
       Object.__film = c; DEMO.scenes.film = DEMO.one(c, {}); await SHOT.open({ scene: 'film', look: q.look, pal: q.pal || 'default', pet: q.pet || 'peng', reduced: !!q.reduced, w: q.W || 390, h: q.H || 844, force: ['pet'] });
     }, [c, q]);
     if (keep.bgFile) await page.evaluate(u => { const b = document.getElementById('phone'); b.style.background = `url(${u}) 0 0/100% 100%`; }, `${SITE}/out/${path.basename(keep.bgFile)}`);
     let pinned = 0; const step = s => page.evaluate(s => SHOT.live.step(s), s), srv = () => page.evaluate(() => SHOT.live.step({ server: (r, a) => Object.__reply(r, a) })), side = {
+      ready: () => page.evaluate(() => Object.__stage.cue('guide', 'open')),   // 这里没有开局那两行大字，替它说一声读完了
       go: ms => page.evaluate(n => SHOT.vt.adv(n, n > 600 ? 32 : 16), ms), st: () => page.evaluate(() => { const s = Object.__stage && Object.__stage.flow.st; return s === 'net' ? 'roll' : s; }),
       where: () => page.evaluate(() => { const s = Object.__stage, r = q => [q.x, q.y, q.r].map(v => Math.round(v * 10) / 10), b = s.pet.box(), u = s.ui.bub; return { pet: Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Math.round(v * 10) / 10])), die: r(s.die.at()), foe: r(s.rival.at()), bub: u.on ? [u.x - u.w / 2, u.y, u.w, u.h].map(Math.round) : null }; }), shot: async file => { await page.evaluate(() => SHOT.live.ready()); await page.locator('#phone').screenshot({ path: file }); },
       cast: async () => { await step({ call: ['onCast'] }); await srv(); }, pin: () => page.evaluate(`(${PIN.put})(Object.__stage, ${JSON.stringify((keep.pins || [])[pinned++])})`), again: () => step({ call: ['onAgain'] }), accept: async () => { await step({ call: ['onAccept'] }); await srv(); },

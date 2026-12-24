@@ -1,0 +1,1 @@
+{ "component": true, "usingComponents": { "run-duel": "../../../pages/playrun/components/run-duel/index", "run-open": "../../../pages/playrun/components/run-open/index" } }
