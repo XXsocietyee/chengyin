@@ -898,7 +898,7 @@ test('章节剧情复用探店日故事流并连接章节开场', () => {
   assert.match(storyWxml, /chfull__para st-line/, '正文必须共用探店日显形样式');
   assert.match(storyWxml, /cy-chapter-flip[^>]*mode="gate"/, '每章开场使用 2026-10-28 定稿的章节翻转过场');
   assert.match(tokens, /--cy-color-play-story-page:\s*#FFFFFF;/, '浅色 token 留着给 roadmap / session')
-  assert.doesNotMatch(storyWxml.replace('站，看护照"', '站"'),   // 城瘾自己的护照：点进度翻开，业主 12-24 定的，只认这一句
+  assert.doesNotMatch(storyWxml.replace("{{dice.on ? '，看护照' : ''}}", ''),   // 城瘾自己的护照：点进度翻开，业主 12-24 定的，只认这一句
     /passport|invite code|护照|邀请码/i,
     '只复用 Infinity 结构，不把 Atlys 业务对象带入城瘾')
   assert.equal((wxss.match(/\.chfull\s*\{/g) || []).length, 1,

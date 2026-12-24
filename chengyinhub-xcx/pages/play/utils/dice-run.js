@@ -13,7 +13,8 @@ const finishResult = require('./finish-result.js')
 const tap = require('./tap.js')
 const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
-const book = require('./dice-book.js'), storyTail = require('./story-tail.js'), diceMap = require('./dice-map.js')
+const book = require('./dice-book.js'), storyTail = require('./story-tail.js')
+const diceMap = require('./dice-map.js')   // 单独一句：动作清单只跟得到自己起头的 const
 const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
@@ -337,7 +338,7 @@ function methods(req, tools) {
     const mine = () => !this._playDisposed && this._bookFor === run.sessionId
     this._journeyBag().then((r) => { if (mine() && Number(r.code) === 200 && r.data) { this._bookRows = r.data.nodes; this._diceBook() } }, () => {})
     const query = finishResult.reportQuery(this.data.activityId, this.data.topicId, run.sessionId)
-    if (query) req('/api/play/player-journey/report', 'GET', query, undefined, true).then((r) => {
+    if (query) this._journeyReport(query).then((r) => {
       const report = finishResult.readReport(r), { elapsedSeconds } = finishResult.reportTiming(report) || {}
       if (!mine() || !report) return
       if (elapsedSeconds > 0) { this._reportElapsed = elapsedSeconds; this._reportElapsedKey = this._finishKey() }
