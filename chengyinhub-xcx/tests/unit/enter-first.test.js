@@ -114,3 +114,11 @@ test('玩家在等的时候：攒够 12 毫秒或六块才让一帧；没在等�
   assert.ok(frames >= 2 && frames <= 5, String(frames)); wait = false; frames = 0; for (let i = 0; i < 5; i += 1) await rest(); assert.equal(frames, 5)
   wait = true; off(); await assert.rejects(rest(), /enter-off/)
 })
+test('票的分包里那份副本自己是全的：从进场的入口往下，每一处 require 都找得到，引擎加了新文件没登记就红', () => {
+  const seen = new Set(), walk = (f) => {
+    if (seen.has(f)) return
+    seen.add(f)
+    for (const m of fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\brequire\(\s*['"](\.[^'"]+)['"]\s*\)/g)) { const to = path.join(path.dirname(f), m[1]), hit = [to, to + '.js'].find((q) => fs.existsSync(q) && fs.statSync(q).isFile()); assert.ok(hit, path.relative(X, f) + ' 要的 ' + m[1] + ' 不在：登记到 scripts/shared-copies.json 的 enter-run，再跑 gen-shared-copies.js --write'); const own = path.relative(X, hit); assert.ok(/^(subpackagePass|utils)\//.test(own), path.relative(X, f) + ' 同步引到别的分包 ' + own); walk(hit) }
+  }
+  ;['wallet.js', 'game.js', 'ahead.js'].forEach((f) => walk(path.join(E, f))); assert.ok([...seen].some((f) => /run-die\/engine\/die\.js$/.test(f)))
+})
