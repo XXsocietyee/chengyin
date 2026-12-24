@@ -141,7 +141,7 @@ Component({
       want.forEach((t) => {
         if (this._bells[t.key]) return;
         this._bells[t.key] = canvasClock(null);
-        this._bells[t.key].wait(t.ms).then((ok) => {
+        this._bells[t.key].wait(t.do === 'leave' && this._s.back && this.data.reduced ? 200 : t.ms).then((ok) => { // 减弱动态 200 毫秒就淡完了
           if (!ok || !this._s) return;
           if (!t.part || t.do) this._go({ type: 'tick', key: t.key });
           else if (!this.selectComponent(idOf(t.part))) this._go({ type: 'broken', part: t.part });

@@ -96,14 +96,14 @@ function take(s, run) {
 const pack = (s) => ({ ...s, flight: null, queue: [], reading: 0, retry: null, notice: null, dirty: true, remote: false, away: false, parked: null });
 
 // 玩家半路返回（或者要回故事页办事）：停下等玩家再点，不马上又送出去
-function pullBack(s) {
+function pullBack(s, left) {
   const { scene, step, kind, want, quiz, run } = s;
   const stay = { fresh: true }; // 以回来以后第一次重读到的为准，那之前、那一份没变，都不自己走
   if (scene === 'open' || scene === 'points') {
     if (run.stat) go(s, 'story'); // 其实已经分好了
     else {
-      go(s, 'story', { parked: stay });
-      s.tell.push({ type: 'die-idle', payload: { kind: 'start' } });
+      s.parked = stay;
+      if (left) s.tell.push({ type: 'leave' });
     }
   } else if (scene === 'ending' || scene === 'card') go(s, 'read', { step: scene === 'ending' && step === 'solo' ? 'text' : 'over' });
   else {
@@ -276,18 +276,19 @@ const ON = {
     if (again && s.run && mark(s.run, again) === again.mark) send(s, again.op, again.args);
   },
   act(s, { name, payload }) {
-    if (s.back) return; // 正往回走，手上的不算
+    if (name === 'keep' && payload && payload.part) { s.kept = { ...s.kept, [payload.part]: payload.state }; return; } // 恢复球撞了几下，再打开接着
+    if (s.back && name !== 'roll') return; // 正往回走，手上的不算；已经扔出去、还没来得及问的那一掷照问
     if (TO_PAGE.includes(name)) s.tell.push({ type: name, payload: payload || {} });
     else if (s.run && has(ACT, name)) ACT[name](s, payload || {});
   },
   done(s, { part, detail }) { if (s.run && DONE[part]) DONE[part](s, detail || {}); },
   page(s, { name, payload }) { if (s.run && !s.away && has(PAGE, name)) PAGE[name](s, payload || {}); },
-  // 普通页面演完带回来的
-  resume(s, { state }) {
+  // 普通页面演完带回来的；left：半路按了返回
+  resume(s, { state, left }) {
     const mine = s.run;
     Object.assign(s, pack(state), { remote: s.remote });
     take(s, mine); // 这边等的时候读到了更新的，以新的为准
-    if (s.run && VISIT.includes(s.scene)) pullBack(s);
+    if (s.run && VISIT.includes(s.scene)) pullBack(s, left);
   },
   press(s, e) {
     const from = e.on === 'notice' ? s.notice : still(s);

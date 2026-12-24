@@ -31,6 +31,7 @@ function createHost({ set, page }) {
     if (run.canRoll === 'mid') page.spot(at);   // 掷完还在这里
     const draw = (kind, text) => {
       const d = die.fromRun(run, { kind, text });
+      if (d && d.state === 'opening' && opening !== kind) return { ...d, state: 'idle' };   // 还没答要不要重掷就回来了：那颗要在，点了接着问
       return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;
     };
     const mid = at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
