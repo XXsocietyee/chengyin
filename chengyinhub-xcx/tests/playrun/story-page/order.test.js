@@ -86,6 +86,11 @@ test('没开掷骰的主题：第一章的开场 → 正文，也不先露；再
   await sleep(20); const n = b.rows.length; b.page.loadData(); await sleep(100); assert.ok(b.rows.slice(n).every((r) => r.layer === 'story'), '读着的时候重读一次，故事页闪了：' + line(b.rows))
 })
 
+test('没开掷骰的主题：停在第一章的开场就退出，再进直接回到开场，不回出发页、不再飞一遍', async (t) => {
+  const o = { dice: false, topic: 9 }, a = await door(o); fly(a); await map(a); await a.until(() => a.page.data.chapterGate.show, '开场'); check(t, a, ['brief', 'fly', 'gate']); const store = a.kept(); a.close()
+  const b = await door(Object.assign({ user: a.user, store }, o)); t.after(() => b.close()); await gate(b); check(t, b, ['gate', 'story']); assert.ok(!seq(b).some((x) => x === 'brief' || x === 'fly'), '又回到出发页或又飞了一遍：' + line(b.rows))
+})
+
 test('只有一处管先后：别处不许自己打开故事页', () => {
   const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '../../../pages/play'), read = (f) => fs.readFileSync(path.join(dir, f), 'utf8')
   assert.match(read('index.js'), /openChapterFull\(\) \{\n {4}if \(this\._orderWait\(\)\) return;/)
