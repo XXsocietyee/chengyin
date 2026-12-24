@@ -83,6 +83,8 @@ public class AiGatewayServiceImpl implements AiGatewayService
     private static final String RATE_GROUP_GEN = "gen";
     /** 频控分组:拍照审核(独立额度)—— 一次玩家拍照不该吃掉创作额度 */
     private static final String RATE_GROUP_PHOTO = "photo";
+    /** 频控分组:宠物聊天(独立额度)。只有这一池超限时不加数:说到 30 句以后再按不会把数顶上去,别的一句退回来才不会算错 */
+    private static final String RATE_GROUP_PET = "pet";
 
     @Autowired
     private RedisTemplate<Object, Object> redisTemplate;
@@ -124,6 +126,10 @@ public class AiGatewayServiceImpl implements AiGatewayService
      */
     @Value("${ai.model.photoDailyLimit:30}")
     private int photoDailyLimit;
+
+    /** 单用户每日「宠物聊天」上限(pet 独立池),北京时间零点换天。 */
+    @Value("${ai.model.petDailyLimit:30}")
+    private int petDailyLimit;
 
     private volatile Map<String, LlmClient> clientMap;
     private java.time.Clock themeDraftClock = java.time.Clock.system(QUOTA_ZONE);
@@ -559,10 +565,15 @@ public class AiGatewayServiceImpl implements AiGatewayService
         try {
             used = redisTemplate.execute(RESERVE_QUOTA_SCRIPT,
                     java.util.Arrays.<Object>asList(key, key + ":generation", receipt),
-                    Integer.valueOf(86400), Integer.valueOf(limit), Integer.valueOf(0));
+                    Integer.valueOf(86400), Integer.valueOf(limit), Integer.valueOf(RATE_GROUP_PET.equals(group) ? 1 : 0));
         } catch (RuntimeException unknown) {
             cancelQuota(key, receipt);
             throw unknown;
+        }
+        if (used != null && used == -2L) {
+            // 只有 pet 池会走到:已满,脚本没有加数。
+            if(quotaRecovery!=null) quotaRecovery.retain(receipt,"RATE_LIMITED");
+            throw new AiServiceException(AiServiceException.Reason.RATE_LIMITED, "今日AI次数已用完(" + limit + "/天)，明天再来吧");
         }
         if (used == null || used < 1) {
             cancelQuota(key, receipt);
@@ -681,6 +692,10 @@ public class AiGatewayServiceImpl implements AiGatewayService
         {
             return RATE_GROUP_PHOTO;
         }
+        if ("pet_chat".equals(bizType))
+        {
+            return RATE_GROUP_PET;
+        }
         return RATE_GROUP_GEN;
     }
 
@@ -694,6 +709,10 @@ public class AiGatewayServiceImpl implements AiGatewayService
         if (RATE_GROUP_PHOTO.equals(rateGroup))
         {
             return photoDailyLimit;
+        }
+        if (RATE_GROUP_PET.equals(rateGroup))
+        {
+            return petDailyLimit;
         }
         return aiModelConfig.getDailyLimit();
     }
