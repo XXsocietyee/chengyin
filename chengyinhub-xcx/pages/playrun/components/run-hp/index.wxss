@@ -1,9 +1,9 @@
 /* ds-ok：尺寸和 size.js 同一套 px，跟题上面那一排一样大 */
 .hp { position: relative; height: 41px; pointer-events: none; }
 .hp__one { display: flex; flex-direction: row; align-items: center; height: 41px; font-size: 17px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; } /* ds-ok */
-.hp__box { position: relative; flex-shrink: 0; width: 41px; height: 41px; margin: 0 3px 0 -6px; }
-/* 小图照最大的那一下（心长 44）画，平时缩着放，放大时不糊。缩放的定点在心的右边沿，往左长，不压字 */
-.hp__at { position: absolute; left: -21px; top: -14.5px; width: 70px; height: 70px; transform-origin: 57px 50%; transform: scale(.59); }
+.hp__box { position: relative; flex-shrink: 0; width: 43px; height: 41px; margin: 0 0 0 -6px; }
+/* 小图照最大的那一下（心长 44）画，平时缩着放，放大时不糊。缩放的定点在图形右边，往左长：最大那一下（扣到只剩 1，又正好在跳）离字还有 6，字不动 */
+.hp__at { position: absolute; left: -27px; top: -14.5px; width: 70px; height: 70px; transform-origin: 64px 50%; transform: scale(.59); }
 .hp__beat { position: absolute; left: 0; top: 0; width: 70px; height: 70px; }
 .hp__beat--hp { animation: hp-beat 1.1s ease-in-out infinite; }
 .hp__beat--luck { animation: hp-turn 3.6s ease-in-out infinite; }

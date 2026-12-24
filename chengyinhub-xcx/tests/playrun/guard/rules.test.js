@@ -140,13 +140,19 @@ test('故事页里掷骰的层：层级写死的数，fixed 不套 fixed，盖�
   ROOT.forEach((c) => named(c).forEach((x) => { assert.equal(x.up.length, 0, c + ' 要直接挂在页面根上'); assert.ok(fixed(x.n), c); }));
   const lost = named(TOP); assert.equal(lost.length, 1); assert.deepEqual(lost[0].up.map((n) => n.attrs.class.split(' ')[0]), ['play'], '挂到根上就会压住章节门、背包'); assert.ok(fixed(lost[0].n));
   IN.concat(FLOW).forEach((c) => named(c).forEach((x) => { assert.ok(!fixed(x.n), c); assert.ok(x.up.some((n) => has(n, 'chfull')), c + ' 在故事页里面'); }));
-  const z = (c) => +last(PCSS[c], 'z-index'), got = L.find((x) => x.n.tag === 'proto-sheets' && !x.up.length);
+  const z = (c) => +last(PCSS[c], 'z-index');
   assert.ok(z('dice-lost') > z('chfull') && z('dice-bar') > z('dice-stage'));
-  assert.ok(+last(got.d, 'z-index') > z('dice-stage'), '「获得」小卡的外壳要高过总控：写在组件里面的层级出不来');
+  assert.ok(!L.some((x) => x.n.tag === 'proto-sheets' && !x.up.length), '「获得」只出宠物模式自己那一张，页面根上不再放第二份');
 });
 test('.play 里面的弹层压不过根上的总控：手机上它们开着时总控要让开', () => {
   const stage = named('dice-stage').find((x) => x.n.kids.some((k) => k.tag === 'run-stage')), hid = /\{\{storyMap \|\| sky && \(((?:[^()])*)\)/.exec(stage.n.attrs.class); assert.ok(hid);
   const over = hid[1].split('||').map((s) => s.trim());
   // 会盖在故事页上面的：章节门、路线图、各张半屏和弹窗。新加一种，这里和页面上都要加
-  ['pSheet', 'themeBackpackOpen', 'routeFly.show', 'chapterGate.show', 'sessionToolsOpen', 'sheet.show', 'mapPopup.show', 'storyTasks.show', 'kitStart.show', 'casebook.show', 'journeyRewards.show', 'clueDrawer.show', 'evidence.show', 'cast.bill.show', 'cast.card.show', 'charOv.show', 'scoreOv.show', 'playKit.show && playKit.pop'].forEach((k) => assert.ok(over.includes(k), k + ' 开着时总控没让开'));
+  ['routeFly.show', 'chapterGate.show', 'sessionToolsOpen', 'sheet.show', 'mapPopup.show', 'storyTasks.show', 'kitStart.show', 'casebook.show', 'clueDrawer.show', 'evidence.show', 'cast.bill.show', 'cast.card.show', 'playKit.show && playKit.pop'].forEach((k) => assert.ok(over.includes(k), k + ' 开着时总控没让开'));
+  // 背包、状态卡、设置和各站奖励：掷骰的主题里挂在总控后面、浮在上面（dg-gear），总控不许再藏，藏了宠物模式后面就成了故事页
+  ['pSheet', 'themeBackpackOpen', 'journeyRewards.show', 'charOv.show', 'scoreOv.show'].forEach((k) => assert.ok(!over.includes(k), k + ' 开着时总控不该藏'));
+  const top = named('play-over')[0], at = (c) => L.indexOf(named(c)[0]); assert.equal(top.up.length, 0); assert.equal(top.n.attrs['wx:if'], '{{dice.ready}}');
+  assert.ok(at('play-over') > L.indexOf(stage) && at('play-over') > at('dice-bar')); assert.ok(+last(PCSS['play-over'], 'z-index') > +last(PCSS['dice-bar'], 'z-index'));
+  const page = fs.readFileSync(path.join(PLAY, 'index.wxml'), 'utf8'), over2 = page.slice(page.indexOf('class="play play-over'));
+  ['theme-backpack.wxml', 'play-overlays.wxml'].forEach((f) => { assert.ok(page.includes(`<block wx:if="{{!dice.ready}}"><include src="${f}" /></block>`), f); assert.equal(over2.split(`src="${f}"`).length, 2, f); });
 });

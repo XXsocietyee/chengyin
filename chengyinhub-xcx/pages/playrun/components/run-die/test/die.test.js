@@ -1,7 +1,7 @@
 const test = require('node:test'), {assert, seed, frozen, reach, scene, rival, flush, until, shown, WAIT, makeDie, F} = require('./help'), {performance} = require('node:perf_hooks');
 
 test('等 6 秒：一直在滚，没有两段一样；到了以后 3.2 秒内停', async () => {
-  const S = scene(), K = makeDie(S), hop = []; let t = 0; K.on(k => k === 'bounce' && hop.push(t)); K.throw([.4, -1.4]); const P = [];
+  const S = scene(), K = makeDie(S), hop = []; let t = 0; K.on(k => k === 'hit' && hop.push(t)); K.throw([.4, -1.4]); const P = [];
   for (; t < 6000; t += 1000 / 60) { S.tick(1000 / 60); P.push([K.body.p.slice(), K.body.q.slice()]); }
   assert.equal(K.state, 'roll'); assert.ok(hop.length > 8);
   let still = 0; for (let i = 30; i < P.length; i++) { const d = Math.hypot(...[0, 1, 2].map(j => P[i][0][j] - P[i - 1][0][j])); still = d < .02 ? still + 1 : 0; assert.ok(still < 8, '停住了'); }

@@ -1,7 +1,7 @@
 /* 地面加上站在上面的宠物，整个组件一块画布。方法和 run-pet 一样，见 ../run-pet/API.md；行为在 scene.js，这里只管画布、setData 和手指。
    比 run-pet 多出来的（都可以不用）：
      things([{id, x, near, src, scale, up, rot, layers}])  放东西，会动的部分用 layers，见 things.js；warm([地址]) 先取着
-     raise(h, 1)  离地几个身高，1 是太空里也不飘，给 0 就松手掉下来；carry(地址)  头上顶一张图，不给就拿掉；room(k)  手里举着东西，气泡再往上让 k 个身高，给 0 收回
+     raise(h, 1)  离地几个身高，1 是太空里也不飘，给 0 就松手掉下来；carry(地址)  头上顶一张图，不给就拿掉；room(k)  手里举着东西，气泡再往上让 k 个身高，给 0 收回；roof(y)  气泡最高只到这里（宠物模式顶上那一排的下沿）
      press(x, y) stroke(x, y, dx, dy) loose()  手指按在身上、来回摸、松开，毛跟着陷下去、歪过去、弹回来；prod(x, y) 点一下，返回 head / belly / foot；tuft(x, y) 飘一撮毛
      hold(x, y)   拎着跟手指走；fling(vx, vy) 松手扔出去 → Promise：fly / drop / land。位置是屏幕 css px，快慢是 px/秒，y 往上为正
      road(n, at)  镜头往前走 n（原型里一整段路是 130），纹理往后退，宠物自己追上来；at 是先摆到这段路的哪里
@@ -45,7 +45,7 @@ Component({
       const d = this.data, key = d.show ? d.pet : ''; if (key === this._key) return; this._drop(); this._key = key; if (!key) return;
       const win = wx.getWindowInfo(); this._w = win.windowWidth; this._h = win.windowHeight;
       readBig(); this._inked = false; this._s = createScene({
-        W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, reduced: d.reduced, data: d.data, scene: d.scene, scale: this._fit().k,
+        W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, roof: this._roof, reduced: d.reduced, data: d.data, scene: d.scene, scale: this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         load: () => (this._cv ? this._cv.createImage() : null),
         sheets: clock => createSheets({ make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
@@ -80,7 +80,7 @@ Component({
     /* ---- 每帧 ---- */
     /* 跟不上：画布小一档，烘好的地不重烘，不闪 */
     _pace() { return this._pc || (this._pc = pace(() => { this._less = 1; this._size(); })); },
-    _run() { if (!this._s || !this._cv || this._hid || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); if (!this._veil) this._pace().frame(Date.now()); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
+    _run() { if (!this._s || !this._cv || this._hid || this._ice || this._off || this._rest) return; this._s.resume(); if (this._raf) return; const cv = this._cv, tick = () => { this._raf = cv.requestAnimationFrame(tick); if (!this._veil) this._pace().frame(Date.now()); this._frame(); }; this._raf = cv.requestAnimationFrame(tick); },
     _halt() { this._pace().rest(); if (this._raf && this._cv) this._cv.cancelAnimationFrame(this._raf); this._raf = 0; },
     _frame() { const s = this._s; if (!s.frame() || s !== this._s) return; if (this._veil && this._inked) return; this._inked = true; const c = this._ctx, f = this._f; c.setTransform(f.k, 0, 0, f.k, 0, -f.top * f.k); c.clearRect(0, f.top, this._w, f.h); c.imageSmoothingEnabled = true; s.paint(c); },
     _call(n, a) { const s = this._s; if (!s) return undefined; if (this._off) { this._off = false; this._run(); } return s[n](...a); },
@@ -96,7 +96,7 @@ Component({
     _gaze(q) { const k = q ? q.dz.toFixed(3) + q.dx.toFixed(3) : ''; if (k === this._eye) return; this._eye = k; this._pic('gaze', q || { dz: 0, dx: 0 }); },
     /* ---- 接口 ---- */
     act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
-    say(...a) { return this._call('say', a) || 0; }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._pic('busy'); this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, room(...a) { this._call('room', a); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._pic('busy'); this._call('glow', a); }, gaze(...a) { this._gaze(a[0]); this._call('gaze', a); }, dice(...a) { this._call('dice', a); },
+    say(...a) { return this._call('say', a) || 0; }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._pic('busy'); this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, room(...a) { this._call('room', a); }, roof(y) { this._roof = y; this._call('roof', [y]); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._pic('busy'); this._call('glow', a); }, gaze(...a) { this._gaze(a[0]); this._call('gaze', a); }, dice(...a) { this._call('dice', a); }, dip(...a) { this._call('dip', a); }, focus(...a) { this._pic('busy'); this._call('focus', a); }, damp(...a) { return this._call('damp', a) || 0; },
     to(...a) { return this._call('to', a) || NO(); }, enter(...a) { return this._call('enter', a) || NO(); }, leave(...a) { return this._call('leave', a) || NO(); }, good(...a) { return this._call('good', a) || NO(); }, bad(...a) { return this._call('bad', a) || NO(); },
     cover(c, ms) { if (c) this._under = c; if (!this._under || !theme(this.data.look, this.data.pal, this.data.mode, this.data.scene).duel) return; const n = this._under; this.setData({ sky: c || `rgba(${[1, 3, 5].map(i => parseInt(n.slice(i, i + 2), 16)).join()},0)`, ease: Math.max(0, ms || 0) }); },
     /* 画布一点有几个像素：自己画进来的东西（立着的字）按它对齐 */
@@ -106,6 +106,8 @@ Component({
     flush() { if (this._raf) this._frame(); },
     /* 上面整个盖着（进场还没让开）：照样往前走，只是不画；第一格画一次，把用到的都备好。掀开那一下补上现在这一格 */
     veil(on) { on = !!on; if (!!this._veil === on) return; this._veil = on; this._pace().rest(); if (!on && this._s) this._s.repaint(); },
+    /* 上面盖着面板：钟和画面一起停在这一格 */
+    freeze(on) { this._ice = !!on; if (!on) this._run(); else { this._halt(); if (this._s) this._s.pause(); } },
     /* 画面留着，只是不再每帧画：较量提前挂好等人点开时用 */
     rest(on) { this._rest = !!on; if (on) this._halt(); else this._run(); },
     seen() { return !this._s || !!this._s.seen(); },

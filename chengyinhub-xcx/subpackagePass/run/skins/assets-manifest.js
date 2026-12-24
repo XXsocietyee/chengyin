@@ -36,4 +36,4 @@ const fonts = [
   { name: 'CyWenKai', files: [{ file: 'fonts-1/lxgw-wenkai.woff2', chars: 3666, bytes: 815452 }] },
 ];
 
-module.exports = { PET_BASE, FRAMES, petArt, petStill, PROP_BASE, FONT_BASE, fonts };
+module.exports = { PET_BASE, WIDE, FRAMES, petArt, petStill, PROP_BASE, FONT_BASE, fonts };

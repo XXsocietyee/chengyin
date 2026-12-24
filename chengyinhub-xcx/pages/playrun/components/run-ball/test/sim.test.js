@@ -75,12 +75,20 @@ test('两样都归零只补好一样，不算完', () => { const x = full({ run:
 test('减弱动态：球照样玩，和平常同一条路、同样几下，只是不抖、不挪', () => {
   const job = F.job(RUN.hp), one = (reduced) => { const log = [], g = createGame({ job, lay: layout(390, 844, 2, job), seed: 3, reduced, emit: (k, v) => log.push([k, v]) }), path = []; g.down(195, 400, 0); for (let i = 1; g.phase === 'play' && i < 6000; i++) { g.move(195 + Math.sin(i / 5) * 90, 400 + Math.cos(i / 7) * 60, i * 16); g.tick(16); path.push(g.sim.b.x, g.sim.b.y) } return { g, log, path } }
   const a = one(false), b = one(true), f = (x) => x.log.filter((e) => e[0] === 'feel').map((e) => e[1]); assert.deepEqual(b.path, a.path); assert.deepEqual(f(b), f(a)); assert.equal(b.g.phase, 'wait')
-  assert.ok(a.log.some((e) => e[0] === 'lean')); assert.ok(!b.log.some((e) => e[0] === 'lean'))
 })
-test('按住晃，整屏跟着手挪：一秒不超过 30 次，每次至少半像素，最多 30，松手回到 0', () => {
-  const job = F.job(RUN.max), at = []; let g; g = createGame({ job, lay: layout(390, 844, 2, job), seed: 3, emit: (k, v) => { if (k === 'lean') at.push([g.now, v.x, v.y]) } })
-  g.down(195, 400, 0); for (let i = 1; i < 240; i++) { g.move(195 + Math.sin(i / 9) * 160, 400, i * 8); g.tick(8) } g.up(); for (let i = 0; i < 200; i++) g.tick(8)
-  assert.ok(at.length > 20); assert.ok(at.some((q) => Math.abs(q[1]) > 20)); at.forEach((q, i) => { assert.ok(Math.abs(q[1]) <= 30 && Math.abs(q[2]) <= 30); if (i) { assert.ok(q[0] - at[i - 1][0] >= 1000 / 30); if (q[1] || q[2]) assert.ok(Math.hypot(q[1] - at[i - 1][1], q[2] - at[i - 1][2]) >= 0.5) } }); assert.deepEqual(at[at.length - 1].slice(1), [0, 0])
+test('手指按在球上就抓住：球跟着指尖走、浮在上面不被盖住；按着蹭空心只算一下，离开再撞才算下一下；松手甩出去', () => {
+  const job = F.job(RUN.hp), log = [], lay = layout(390, 844, 2, job), g = createGame({ job, lay, seed: 3, emit: (k, v) => log.push([k, v]) }), b = g.sim.b
+  let t = 0; const go = (ms) => { for (const e = t + ms; t < e; t += 16) g.tick(16) }, to = (x, y, n) => { const h = g.hand.at || [b.x, b.y]; for (let i = 1; i <= n; i++) { g.move(h[0] + (x - h[0]) * i / n, h[1] + (y - h[1]) * i / n, t); go(16) } g.hand.at = [x, y] }
+  go(700); g.down(b.x + 20, b.y, t); assert.ok(g.hand.held); g.hand.at = [b.x + 20, b.y]
+  to(200, 460, 14); go(300); assert.ok(Math.hypot(b.x - 200, b.y - 434) < 3, `${b.x} ${b.y}`); go(3000); assert.ok(Math.hypot(b.x - 200, b.y - 434) < 3, '握着不掉、宠物也踢不走')
+  const q = g.sim.T.reduce((m, x) => (x.n < m.n ? x : m)), n = q.n; to(q.x, q.y + 26, 8); go(900); assert.equal(q.n, n + 1, '按着不动只算一下')
+  to(200, 460, 10); go(200); to(q.x, q.y + 26, 8); go(300); assert.equal(q.n, n + 2)
+  to(200, 460, 10); go(200); g.move(230, 440, t); go(16); g.move(275, 410, t); go(16); g.up(t); assert.ok(!g.hand.held); assert.ok(b.vx > 400 && b.vy < 0, `甩出去 ${b.vx} ${b.vy}`)
+})
+test('从别处划过来，碰到球就拨走；没碰到什么都不发生；划得再快也不穿过去', () => {
+  const job = F.job(RUN.hp), g = createGame({ job, lay: layout(390, 844, 2, job), seed: 3, emit() {} }), b = g.sim.b; for (let i = 0; i < 60; i++) g.tick(16)
+  g.down(b.x - 120, b.y - 90, 0); g.move(b.x + 120, b.y - 90, 30); assert.equal(g.sim.moved, false); g.up(40)
+  g.down(b.x - 120, b.y, 1000); assert.ok(!g.hand.held); g.move(b.x + 120, b.y, 1030); assert.ok(g.sim.moved); assert.ok(b.vx > 900, b.vx); g.up(1040)
 })
 test('先撞满哪一颗，都飞到第一个还空着的格子；两样一起补各找各的', () => {
   for (const run of [RUN.hp, RUN.sta, RUN.all, { ...RUN.max, stat: { hp: 0, sta: 0, luck: 0 } }]) for (let seed = 1; seed < 20; seed++) {
@@ -142,7 +150,7 @@ test('地上的心：四套都是同一颗实心，没点亮三成亮，撞到�
   const { createPainter } = require('../engine/draw.js'), { tone } = require('../engine/tone.js')
   for (const [look, pal] of [['stardust', 'default'], ['paper', 'yellow'], ['survival', 'default'], ['cyber', 'default']]) for (const run of [RUN.hp, RUN.sta]) {
     const job = F.job(run), lay = layout(390, 844, 3, job), { log, g: ctx } = pad(), made = [], g = createGame({ job, lay, seed: 3, emit() {} })
-    const draw = createPainter({ ctx, lay, skin: tone(look, pal), marks: { bad: 2 }, makeCanvas: (width, height) => { const c = { width, height, getContext: () => pad().g }; made.push(c); return c } }), n = made.length, body = made[0]; assert.equal(n, 3)
+    const draw = createPainter({ ctx, lay, skin: tone(look, pal), marks: { bad: 2 }, makeCanvas: (width, height) => { const c = { width, height, getContext: () => pad().g }; made.push(c); return c } }), n = made.length, body = made[0]; assert.equal(n, tone(look, pal).light ? 3 : 4)
     const see = () => { log.length = 0; draw(g.view()); return log.filter((e) => e[1] === body) }
     while (!g.sim.T.some((q) => q.n)) { g.tick(16); if (g.now === 480) see().slice(0, 1).forEach((e) => assert.ok(e[2] <= 0.3)) }
     const hit = g.sim.T.findIndex((q) => q.n), l = see(), px = lay.canvas.pw / lay.w; assert.equal(l.length, job.parts[0].n); assert.ok(l[hit][2] > 0.85 && l[hit][3] > px * 1.1, '撞到那一下 ' + l[hit].slice(2) + ' ' + px + ' ' + g.now)

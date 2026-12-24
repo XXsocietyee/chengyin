@@ -4,7 +4,6 @@ const { HP } = require('../../../core/hp.js');
 const SAY = {
   lead: '跟我摇骰子\n决定你的点数',
   give: '……拿去吧。',
-  keep: '先不给，路上再问我。',
   none: '没事，路上还有机会。',
   share: '我分你 {n} 点。',
   clue: '收进背包',

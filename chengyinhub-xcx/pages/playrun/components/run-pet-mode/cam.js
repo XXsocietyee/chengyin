@@ -6,7 +6,7 @@ const PLAY = 'play', playOf = pu => PLAY + ':' + Math.round(pu * 1000) / 1000;  
 const END = 'playend:4.1';   // 玩完那一屏
 function make(w, h, name) {
   const v = space.view(name || PLAY, w, h), f = 603 * Math.max(.72, h / 844), foot = v.foot - v.hor;
-  return { mode: name || PLAY, w, h, f, hor: v.hor, foot: v.foot, tall: v.tall, d1: EYE * f / foot, pu: v.tall * EYE / foot, row: (h - 350), wide: d => w * d / f };
+  return { mode: name || PLAY, w, h, f, hor: v.hor, foot: v.foot, tall: v.tall, d1: EYE * f / foot, pu: v.tall * EYE / foot, tray: (v.foot - v.hor) * 1.02 /* 到站时地平线到问话那一行多高 */, row: (h - 350), wide: d => w * d / f };
 }
 const nearOf = (c, d) => c.d1 / d;
 const distY = (c, y) => EYE * c.f / Math.max(8, y - c.hor);
