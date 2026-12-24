@@ -13,7 +13,10 @@ function html(xcx = X) {
   if (HTML[xcx]) return HTML[xcx]
   let dir = path.join(__dirname, 'page'), made = ''
   if (xcx !== path.join(__dirname, '../../..')) { dir = made = path.join(xcx, 'tests/playrun/last-roll/page'); fs.cpSync(path.join(__dirname, 'page'), dir, { recursive: true }) }
-  const { buildPage } = require(path.join(xcx, 'scripts/dice-shot/page.js')); HTML[xcx] = buildPage(dir, true).html.replace("() => [{ route: 'pages/play/index', options: {} }]", () => '() => [window.STORY]')
+  const { buildPage } = require(path.join(xcx, 'scripts/dice-shot/page.js')), read = fs.readFileSync; let page = ''
+  fs.readFileSync = (f, ...o) => { const v = read(f, ...o); return /back-guard[\\/]index\.wxml$/.test(String(f)) ? String(v).replace('<page-container', '<view') : v }   // 返回守卫用的 page-container 截图工具没有，它不画东西（同 shut-seam）
+  try { page = buildPage(dir, true).html } finally { fs.readFileSync = read }
+  HTML[xcx] = page.replace("() => [{ route: 'pages/play/index', options: {} }]", () => '() => [window.STORY]')
     .replace("out.push({ k: `${pre}${n.i}`, t: n.t, comp: n.comp, a,", () => "const late = n.comp && window.LATE && window.LATE(n.t); if (late) Object.keys(a).forEach((k) => { if (!/^(class|style|id)$/.test(k)) delete a[k]; }); out.push({ k: `${pre}${n.i}`, t: late ? 'view' : n.t, comp: late ? undefined : n.comp, a,")   // 分包没下完时先顶着一个 view，同 componentPlaceholder
   return HTML[xcx]
 }

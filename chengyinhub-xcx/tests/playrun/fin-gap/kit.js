@@ -17,7 +17,7 @@ async function leave(browser, o, ms = 1600, each) {
     if (each) await w.p.evaluate(() => { window.DRAW = 1 })
     await w.p.evaluate(async ([src, f, big]) => { window.SEE = (0, eval)('(' + src + ')'); const st = window.STORY.selectComponent('#diceStage'), s = () => st._s, off = () => { const k = big && st.selectComponent('#run-duel'); return !!k && !!k.data.big && / off/.test(k.data.big.cls) }; for (let i = 0; i < 1400 && s().scene === 'duel' && s().step !== 'leave' && !off(); i += 1) await window.SHOT.vt.adv(f, f) }, [SEE.toString(), o.rough || 16, !!each])   // 出图从大字开始退算起
     if (each) for (let t = 0; t <= ms; t += step) { const q = await w.p.evaluate(() => window.SEE()); rows.push(q); await each(w, q, t); await w.run(step, 16) }
-    else rows.push(...await w.p.evaluate(async ([m, f, ask]) => { const out = []; for (let t = 0; t <= m; t += f) { const q = window.SEE(); out.push(q); if (t > 700 + ask && q.end > 0.1 && q.scene < 0.02) break; await window.SHOT.vt.adv(f, f) } return out }, [ms, step, o.ask || 0]))
+    else rows.push(...await w.p.evaluate(async ([m, f, all]) => { const out = []; for (let t = 0; t <= m; t += f) { const q = window.SEE(); out.push(q); if (!all && t > 700 && q.end > 0.1 && q.scene < 0.02) break; await window.SHOT.vt.adv(f, f) } return out }, [ms, step, !!o.all]))
     return { rows, sum: sum(rows, step), errs: w.errs }
   } finally { await w.close() }
 }
