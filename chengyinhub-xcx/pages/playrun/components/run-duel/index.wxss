@@ -59,7 +59,7 @@
 /* 样数多：数字收窄，整排再由 ui.js 缩到放得下；竖着撑高，缩完还有 44 */
 .dense .dz__b { width: 67px; height: 70px; margin: 0; }
 .dense .dz__b.is-clue { width: 79px; }
-.dense .dz__plus { width: 33px; }
+.dense .dz__plus { width: 33px; padding: 0; }
 /* 宠物旁边那几行：为什么加、为什么扣。加的是实的一块，扣的是空的一圈 */
 .dz__why { position: absolute; right: 14px; width: 36%; transition: opacity .2s; pointer-events: none; }
 .dz__why.off { opacity: 0; }
