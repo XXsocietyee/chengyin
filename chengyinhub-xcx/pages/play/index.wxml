@@ -181,7 +181,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view class="radar__rim" wx:if="{{navRim !== null}}" style="transform:rotate({{navRim}}deg)"><view class="radar__rim-tip"></view></view>
         <view class="radar__hit"></view>
       </view>
-      <text wx:if="{{dice.walked || dice.near}}" class="compass__dist {{!dice.walked && dice.near.state === 'here' ? 'flow-here' : ''}}">{{dice.walked || dice.near.text}}</text><block wx:else><text class="compass__dist {{flowCompass.state === 'here' ? 'flow-here' : ''}}" wx:if="{{flowCompass.state === 'here' || storyDistText || (!nextNode && total)}}">{{flowCompass.state === 'here' ? flowCompass.text : (nextNode ? storyDistText : (allDone ? '结局' : '本章走完'))}}</text></block>
+      <text wx:if="{{dice.walked || dice.near}}" class="compass__dist {{!dice.walked && dice.near.state === 'here' ? 'flow-here' : ''}}">{{dice.walked && allDone ? '结局' : dice.walked || dice.near.text}}</text><block wx:else><text class="compass__dist {{flowCompass.state === 'here' ? 'flow-here' : ''}}" wx:if="{{flowCompass.state === 'here' || storyDistText || (!nextNode && total)}}">{{flowCompass.state === 'here' ? flowCompass.text : (nextNode ? storyDistText : (allDone ? '结局' : '本章走完'))}}</text></block>
     </view>
     <view class="radar__fold" wx:if="{{(navMap && !playKit.kit && !journeyCheck.show)}}" style="top:calc({{chrome.contentTop}}px + 216rpx)" catchtap="foldNavMap" aria-role="button" aria-label="收起成方位" hover-class="cy-pressed" hover-stay-time="80"><image wx:if="{{dice.ico}}" src="{{dice.ico.back}}" style="width:24rpx;height:24rpx" /><cy-icon name="back" size="24" wx:else /></view>
     <view class="fx-story__t theme-chapter-nav {{isPreview ? 'theme-chapter-nav--preview' : ''}}" style="top:{{chrome.backMid - 20 + (dice.row || 0)}}px"><block wx:if="{{dice.on}}"><text class="theme-nm" overflow="ellipsis" max-lines="1">{{chapter.name}}</text></block><block wx:else>{{topicName && topicName !== chapter.name && !chapter.ending ? topicName + ' · ' : ''}}{{chapter.name}}</block></view>
@@ -226,7 +226,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     </view>
     <view class="story-map__back cyb cyb--at" style="top:{{chrome.backMid}}px" bindtap="closeStoryMap" aria-role="button" aria-label="收起地图，回到故事" hover-class="cyb--on" hover-stay-time="80"></view>
     <text class="story-map__hdt cyb-t" style="top:{{chrome.backMid}}px">{{!dice.on && topicName && topicName !== chapter.name ? topicName + ' · ' : ''}}{{chapter.name}}</text>
-    <view class="story-map__card" wx:if="{{(dice.map ? dice.map.id : nextNode) && !(chapterGate.show && chapterGate.held)}}">
+    <view class="story-map__card" style="{{dice.card}}" wx:if="{{(dice.map ? dice.map.id : nextNode) && !(chapterGate.show && chapterGate.held)}}">
       <view class="story-map__copy">
         <text class="story-map__k" wx:if="{{dice.map}}">{{dice.map.k}}</text><text class="story-map__k" wx:else>{{chapter.idxLabel ? chapter.idxLabel + ' · ' : ''}}下一站{{flowCompass.state === 'here' ? ' · ' + flowCompass.text : (storyDistText ? ' · ' + storyDistText : '')}}</text>
         <text class="story-map__t">{{dice.map ? dice.map.name : nextNode.name}}</text><text class="story-map__k" wx:if="{{!dice.map && storyLeg.on && storyLeg.prevName}}">从 {{storyLeg.prevName}} 出发</text><text class="story-map__k" wx:elif="{{dice.map.flat && dice.map.address}}">{{dice.map.address}}</text>
