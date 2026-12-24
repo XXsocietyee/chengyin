@@ -343,7 +343,7 @@ function methods(req, tools) {
     this._applyRunPanels(run, k.panelRun)
   },
   _diceFree() {
-    this._diceLeft(); clearTimeout(this._diceHomeT)
+    this._diceLeft(); if (this._diceHomeT) clearTimeout(this._diceHomeT)
     tap.drop(this)
     if (this._diceT) clearTimeout(this._diceT)
     if (this._diceLate) clearTimeout(this._diceLate)
