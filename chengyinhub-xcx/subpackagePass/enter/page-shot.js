@@ -133,4 +133,31 @@ async function shot({ deck, make, rest, W, H, dpr, items, font }) {
   } finally { free() }
 }
 
-module.exports = { shot, MOST }
+/** 没有玻璃卡带（减弱动态、画不了）：照 .wc 那一套在二维画布上摆。盖上去是淡入的，差一点看不出来。list 三张 [正中, 左, 右]，load(地址) → 图或 null */
+async function flat({ make, W, H, dpr, items, font, list, load }) {
+  const D = Math.min(dpr, MOST / Math.max(W, H)), r = W / 750, cv = make(Math.round(W * D), Math.round(H * D)), x = cv.getContext('2d'), face = font || 'sans-serif', y0 = Math.max(H / 2 - 414 * r, 290 * r)
+  const pics = await Promise.all(list.map((c) => (c && c.wImg ? load(c.wImg) : null)))
+  const fill = (g, im, a, b, w, h) => { const k = Math.max(w / im.width, h / im.height), p = w / k, q = h / k; g.drawImage(im, (im.width - p) / 2, (im.height - q) / 2, p, q, a, b, w, h) }
+  x.setTransform(D, 0, 0, D, 0, 0); x.fillStyle = '#050505'; x.fillRect(0, 0, W, H) /* ds-ok */
+  if (pics[0]) { const s = make(18, 39); fill(s.getContext('2d'), pics[0], 0, 0, 18, 39); x.imageSmoothingQuality = 'high'; x.drawImage(s, -W * 0.05, -H * 0.05, W * 1.1, H * 1.1) }
+  const shade = (a, b, w, h, stops) => { const g = x.createLinearGradient(0, b, 0, b + h); stops.forEach(([k, v]) => g.addColorStop(k, `rgba(0,0,0,${v})`)); x.fillStyle = g; x.fillRect(a, b, w, h) }
+  shade(0, 0, W, H, [[0, 0.45], [0.35, 0.35], [0.78, 0.82], [1, 0.98]])
+  x.textBaseline = 'middle'
+  ;[1, 2, 0].forEach((i) => {
+    const c = list[i], k = i ? 0.86 : 1, w = 577 * r * k, h = 865 * r * k, a = i ? (i === 1 ? 62.5 * r - w : 687.5 * r) : 86.5 * r, b = y0 + (865 * r - h) / 2
+    if (!c) return
+    x.save(); round(x, a, b, w, h, 54 * r * k); x.clip()
+    x.fillStyle = '#26262a'; x.fillRect(a, b, w, h) /* ds-ok */
+    if (pics[i]) fill(x, pics[i], a, b, w, h)
+    shade(a, b, w, h, [[0, 0], [0.4, 0], [0.64, 0.45], [1, 0.86]])
+    x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.78)'; x.font = `400 ${21 * r * k}px ${face}`; if (c.wSub) x.fillText(c.wSub, a + w / 2, b + h - 66 * r * k, w * 0.84) /* ds-ok */
+    x.fillStyle = '#fff'; x.font = `600 ${48 * r * k}px ${face}`; x.fillText(c.wTitle || '', a + w / 2, b + h - (c.wSub ? 124 : 80) * r * k, w * 0.84) /* ds-ok */
+    if (i) { x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(a, b, w, h) } /* ds-ok */
+    x.restore()
+  })
+  x.textAlign = 'left'
+  ;(items || []).forEach((o) => WRITE[o.id](x, o, r, face))
+  return { canvas: cv }
+}
+
+module.exports = { shot, flat, MOST }

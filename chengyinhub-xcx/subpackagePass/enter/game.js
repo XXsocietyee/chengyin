@@ -7,16 +7,18 @@ const { MOST } = require('./page-shot.js')
 const DPR = 1.5
 const RISE = 1300    // 掷骰那一屏从开起来到地平线抬到位、骰子落定、淡进来，要这么久
 const LAST = 12000   // 底下一直没画出来也不能一直盖着
+const AHEAD = 120    // 让开以前这么久，底下那一屏开始画
 
 /** page 是故事页，o = { note 口信, done() 这一步走完, away(note) 按了返回要回票夹 } */
 function create(page, { note, done, away }) {
   const kit = R.kit(note.look), now = () => Date.now(), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
-  let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0
+  let canvas = null, half = null, rest = null, game = null, stopFade = null, dead = false, landed = false, wantBack = false, up = 0, t0 = now(), landAt = 0, bare = 0, under = null
   const raf = (fn) => (canvas ? canvas.requestAnimationFrame(fn) : setTimeout(fn, 16)), set = (o) => { if (!dead) page.setData(Object.fromEntries(Object.entries(o).map(([k, v]) => ['enterIn.' + k, v]))) }
 
   function off() {
     if (dead) return
     dead = true
+    if (under) { under.veil(false); under = null }
     if (rest) rest.off()
     if (game) game.stop()
     if (stopFade) stopFade()
@@ -35,14 +37,23 @@ function create(page, { note, done, away }) {
     return !d1.on || d1.ready || !!d1.plain
   }
   /** 底下那一屏画出来、站稳了没有 */
-  function shown() {
+  function shown(rise = RISE) { return stood(rise) && (!under || bare > 1) }   // 掀开了还要再画两格
+  /** 进场整屏盖着的时候，底下那一屏只走不画：两屏一起画，手机一格要画三倍的东西，进场就慢下来。快让开了再掀开 */
+  function veil() {
+    if (dead || !game || !landed) return
+    const stage = page.data.order === 'dice' ? page.selectComponent('#diceStage') : null, duel = stage && stage.selectComponent('#run-duel')
+    if (duel && duel.veil && duel !== under) { under = duel; bare = 0; duel.veil(true) }
+    if (under && !bare && ((game.t >= (kit.SHOW || kit.LAND || kit.MS) - AHEAD && stood(RISE - AHEAD)) || now() - landAt > LAST)) { under.veil(false); bare = 1; raf(() => raf(() => { bare = 2 })); return }
+    if (!bare) raf(veil)
+  }
+  function stood(rise) {
     const d = page.data, d1 = d.dice || {}, stage = d.order === 'dice' && !d1.plain ? page.selectComponent('#diceStage') : null
     if (now() - landAt > LAST) return true
     if (d.order === 'dice' && !d1.plain) {
       const duel = stage && stage.selectComponent('#run-duel')
-      if (!duel || !duel.geo || !duel.geo()) { up = d1.scene === 'boot' || duel ? 0 : up || now(); return !!up && now() - up > RISE }   // 掷过了、在分点的：等它那一屏出来
+      if (!duel || !duel.geo || !duel.geo()) { up = d1.scene === 'boot' || duel ? 0 : up || now(); return !!up && now() - up > rise }   // 掷过了、在分点的：等它那一屏出来
       up = up || now()
-      return now() - up > RISE
+      return now() - up > rise
     }
     const open = (q) => !!(q && q.show)
     if (d.order === 'enter') return false
@@ -60,20 +71,22 @@ function create(page, { note, done, away }) {
     done()
     const look = () => { if (!dead && !shown()) raf(look) }   // 从这一刻起就看着，不等画面走到底才开始数
     look()
+    veil()
   }
-  /** 画不出来：图一直盖着，齐了就开底下那一屏，站稳了淡掉 */
+  /** 画不出来：图一直盖着，齐了就开底下那一屏，站稳了淡掉。演到一半才画不出的，图是交接那一格（星尘那格几乎全黑），不等站稳：底下一出来就淡，看着它自己升起来 */
   function plain() {
     if (dead) return
     if (half) { try { half.off() } catch (e) { /* 画布已经没了 */ } half = null }
     game = null
+    if (under) { under.veil(false); bare = 2 }
     set({ pic: note.pic, cv: false })
     canvas = null
     const look = () => {
       if (dead) return
       if (wantBack && !landed) { home(); return }
       if (!landed && (ready() || now() - t0 > R.WAIT)) { late(); land() }
-      if (landed && shown()) { stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
-      setTimeout(look, 60)
+      if (landed && shown(note.short ? RISE : 0)) { stopFade = R.fade({ set: (v) => set({ fade: v }), raf, now, out: true, then: over }); return }
+      setTimeout(look, 16)
     }
     look()
   }
@@ -91,7 +104,8 @@ function create(page, { note, done, away }) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: !!kit.AA })
     if (!gl) throw new Error('enter 没有 WebGL')
     rest = R.createRest({ raf })
-    const base = { gl, w: W, h: H, dpr, make, rest: rest.rest, at: note.at, page: note.page, W, H }
+    const base = { gl, w: W, h: H, dpr, make, rest: rest.rest, at: note.at, page: note.page, keep: note.keep, W, H }
+    note.keep = null   // 票夹算好的那几串数，用完就放掉
     const o = Object.assign(base, await stuff(Object.assign({ style: note.look, kit, half: 'back', pal: note.pal, who: note.pet, canvas }, base)))
     if (dead) return
     o.buddy.live = o.buddy.now = live
@@ -99,7 +113,7 @@ function create(page, { note, done, away }) {
     if (!half) throw new Error('enter 画不了')
     if (dead) { half.off(); return }
     half.draw(kit.HAND, now())
-    raf(() => {   // 画布上已经是同一格了，再撤图
+    raf(() => { if (dead) return; half.draw(kit.HAND, now()); raf(() => {   // 画布上已经连着两格是同一格了，再撤图：只画一格，真机上可能还没出来
       if (dead) return
       if (wantBack) { home(); return }
       set({ pic: '' })
@@ -109,9 +123,9 @@ function create(page, { note, done, away }) {
         onBroken: plain,
         onEnd: (how) => { game = null; if (how === 'back') home(); else over() },
       })
-    })
+    }) })
   }
-  start().catch((e) => { if (e.message !== R.OFF) plain() })
+  if (note.short) plain(); else start().catch((e) => { if (e.message !== R.OFF) plain() })
 
   return {
     off,

@@ -31,7 +31,7 @@ const TABLE = {
   stomp: [beat('heavy')],                                       // 结尾掷骰前跺一脚 45
   // 线索
   clue: [beat('medium')],                                       // 递过来、收起来、掉下来 14～22
-  take: [beat('medium')],                                       // 收下纪念卡，和收线索一样重
+  take: [beat('medium')],                                       // 收下护照，和收线索一样重
   // 生命、幸运
   loss: [beat('medium'), beat('heavy', 60)],                    // 掉一颗心 [30,30,60]
   gain: [beat('medium')],                                       // 得到一颗 16

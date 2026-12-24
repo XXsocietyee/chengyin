@@ -112,7 +112,7 @@ test('连着掉帧才降档,一档一档来', () => {
 })
 test('换页的口信只能拿一次,放久了不算', () => {
   run.give({ look: 'STARDUST', at: [195, 431] }, () => 0); assert.deepEqual(run.take(() => 100).at, [195, 431]); assert.equal(run.take(() => 100), null)
-  run.give({ look: 'STARDUST' }, () => 0); assert.equal(run.take(() => 9000), null)
+  run.give({ look: 'STARDUST' }, () => 0); assert.equal(run.take(() => 13000), null)
 })
 test('光线表:相邻两张混出来和现算的几乎一样', () => {
   const n = L.NX * L.NY, a = L.sheet(20, false), [lo, hi] = L.span(), X = lo + (hi - lo) * 20.5 / (L.FAR - 1), b = L.sheet(21, false)
@@ -152,16 +152,20 @@ test('圣诞颂歌就算带了掷骰也不走这里', () => {
   const src = fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.js'), 'utf8')
   assert.match(src, /nested\.diceOn === true && !xmasGate\.isCarol\(ownerId\)/)
 })
-test('开了掷骰:按外观选;没备好、减弱动态都盖黑 0.4 秒再进,点两下只进一次', () => {
+test('开了掷骰:按外观选;进场分包没下来、图也画不出,就照平常开页,不盖黑,点两下只进一次', () => {
   [false, true].forEach((reduced) => {
     const w = wallet(reduced); w.show({ diceOn: true, lookJson: '{"style":"PAPER"}' })
     assert.equal(w.p.data.ticketList[0].wEnter, 'PAPER')
     w.tap(); w.tap()
-    assert.equal(w.p.data.enterDim, true); assert.equal(w.p.data.entering, false)
-    const dim = w.timers.filter((t) => t[1] === 400); assert.equal(dim.length, 1)
-    dim[0][0](); assert.equal(w.nav.length, 1); assert.match(w.nav[0], /^\/pages\/play\/index/)
+    assert.equal(w.p.data.enterDim, false); assert.equal(w.p.data.entering, false)
+    assert.equal(w.nav.length, 1); assert.match(w.nav[0], /^\/pages\/play\/index/)
   })
   const w = wallet(); w.show({ diceOn: true, lookJson: '坏的' }); assert.equal(w.p.data.ticketList[0].wEnter, 'STARDUST')
+})
+test('盖票夹的那张底下不垫黑', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.wxss'), 'utf8'), js = fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.js'), 'utf8')
+  assert.match(css, /\.enter-dim\.is-cut \{ background: none; \}/)
+  assert.doesNotMatch(js.slice(js.indexOf('  _enterGo(')), /enterDim: true/, '点开始游戏的路上没有盖黑')
 })
 test('备好了:交给进场,不盖黑;演着再点不算', () => {
   const w = wallet(); w.show({ diceOn: true })

@@ -20,13 +20,14 @@ const KITS = {
   SURVIVAL: () => require('./survival.js'),
 }
 const STEP = 50          // 一格最多走这么久，卡一下不会跳过去
+const LONG = 160         // 一直这么慢（不是偶尔卡一下）就放宽到最近几格的平均，最多这么久：不然每格 150 毫秒的手机上，两秒的进场要演六秒
 const BACK = 600         // 倒着放回去一共这么久
 const WAIT = 8000        // 等骰子最多这么久
 const FAST = 5           // 点一下，快进
 const SLOW = 19          // 平均一格超过这么久就降一档
 const WARM = 8           // 先看这么多格再说
 const FADE = 400         // 减弱动态、没备好、画不了：淡进去这么久
-const KEEP = 4000        // 换页的口信放这么久就不算了
+const KEEP = 12000       // 换页的口信放这么久就不算了。慢手机开一页要好几秒，不能让它没口信可取、露出黑底
 
 const kit = (look) => (KITS[look] ? KITS[look]() : null)
 const has = (look) => !!KITS[look]
@@ -51,6 +52,7 @@ function play(o) {
   const start = front ? 0 : K.HAND, end = front ? K.HAND : K.MS
   const hold = K.HOLD || K.HAND, show = K.SHOW || K.LAND || K.MS, land = Math.max(hold + 1, Math.min(K.LAND || K.MS, show - (o.rise || 0)))
   const marks = (K.MARKS || []).filter((m) => m[0] >= start && m[0] < end)
+  let usual = 16           // 最近几格平均多久
   let t = o.from == null ? (o.rev ? end : start) : o.from
   let last = now(), rate = 1, rev = !!o.rev, from = t, waited = 0, late = false, landed = false, dead = false, slow = 0, seen = 0, ran = 0
   const ease = !front && K.after ? (ms) => K.after(ms) : (ms) => ms
@@ -68,8 +70,9 @@ function play(o) {
   }
   const step = () => {
     if (dead) return
-    const n = now(), real = n - last, dt = Math.max(0, Math.min(STEP, real))
+    const n = now(), real = n - last, dt = Math.max(0, Math.min(Math.max(STEP, Math.min(LONG, usual)), real))
     last = n
+    usual += (Math.min(200, Math.max(0, real)) - usual) * 0.3
     try {
       if (o.lost && o.lost()) throw new Error('画布丢了')
       watch(real)

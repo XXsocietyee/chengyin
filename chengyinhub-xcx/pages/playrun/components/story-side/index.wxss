@@ -40,7 +40,7 @@
 .sd__fly { position: absolute; z-index: 4; pointer-events: none; }
 .sd__k--fly { position: absolute; left: 0; bottom: 100%; margin-bottom: 19rpx; white-space: nowrap; }
 .sd__title--fly { margin-top: 0; }
-/* 收下纪念：和结局最后几行在同一屏，再往下滑才走。位置和字号由 model.js takeAt 给 */
+/* 收下护照：和结局最后几行在同一屏，再往下滑才走。位置和字号由 model.js takeAt 给 */
 .sd__way--fin .sd__next { display: flex; align-items: center; justify-content: center; }
 .sd__way--fin .sd__title { margin-top: 0; text-align: center; white-space: pre-wrap; }
 .sd__end { position: absolute; left: 0; right: 0; bottom: 0; height: 4rpx; pointer-events: none; }
