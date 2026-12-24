@@ -148,6 +148,23 @@ test('stage：单边不超过 1365，放掉以后画布缩成 1×1', () => {
   assert.equal(mat.Mat({ C: colors.colors('paper', 'red'), now: () => 0 }, { gl: null, w: 8, h: 8 }), null);
 });
 
+test('纸本：手擦到纸边，水也会干，画面停得下来', () => {
+  const gl = new Proxy({}, { get: (o, k) => {
+    if (typeof k !== 'string' || /^[A-Z0-9_]+$/.test(k)) return k;
+    if (k === 'getProgramParameter') return (_, n) => (n === 'ACTIVE_UNIFORMS' ? 0 : true);
+    if (k === 'getShaderParameter') return () => true;
+    return k === 'isContextLost' ? () => false : () => ({});
+  } });
+  const m = mat.Mat({ C: colors.colors('paper', 'red'), mat: 'paper', now: () => 0 }, { gl, w: 160, h: 120, board: [0, 0, 160, 120], sheet: [0, 0, 160, 120] });
+  assert.ok(m);
+  [[0, 60], [159, 60], [80, 0], [80, 119], [80, 60]].forEach(([x, y]) => { for (let i = 0; i < 12; i += 1) m.touch(x, y, i === 0); });
+  assert.ok(m.Q.some((v) => v > 0.5), '没沾上水');
+  let n = 0;
+  m.dirty = false;
+  while (m.step(0.016, n * 0.016) && n < 3000) n += 1;
+  assert.ok(n > 10 && n < 3000, `${n} 帧还没停`);
+});
+
 test('stage：在微信里用离屏画布和 canvas.createImage', async () => {
   const made = [];
   global.wx = { createOffscreenCanvas: (o) => { const c = { o, getContext: () => ({}) }; made.push(c); return c; } };
@@ -259,8 +276,12 @@ test('entry：字飞出去的不是候选字；没有字、减弱动态直接演
 test('entry：分行、行号、句读不落行首、卷出去的不要', () => {
   const C = colors.colors('cyber', 'blue');
   const c = paper();
-  const S = entry.chars(c, [{ text: '一二三四，五六', x: 0, y: 200, w: 40, z: 10, lh: 20 }, { text: '看不见', x: 0, y: 10, w: 90 }, { text: 'x', y: null }], C);
+  const S = entry.chars(c, [{ text: '一二三四，五六', x: 0, y: 200, w: 41, z: 10, lh: 20 }, { text: '看不见', x: 0, y: 10, w: 90 }, { text: 'x', y: null }], C);
   assert.deepEqual(S.map((q) => [q.c, q.ln]), [['一', 0], ['二', 0], ['三', 0], ['四', 0], ['，', 0], ['五', 1], ['六', 1]]);
+  // 字距和故事页一样算进去，不然越往后越靠左，从中间分开时分错边：纸本 18 号字第 10 个字差 3.2 像素
+  const at = (look, more) => entry.chars(c, [Object.assign({ text: '字'.repeat(10), x: 30, y: 200, w: 334, z: 18 }, more)], colors.colors(look)).pop();
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`);
+  near(at('paper').x, 30 + 9 * (at('paper', { ls: 0 }).w + 0.36)); near(at('stardust').x, 30 + 9 * (at('stardust', { ls: 0 }).w + 0.18)); near(at('paper', { ls: 0 }).x, 30 + 9 * at('paper', { ls: 0 }).w);
   const [w320, w430] = [320, 430].map((w) => entry.fromText(c, '字'.repeat(200), C, { w: w - 56 }));
   assert.ok(w320.every((q) => q.x + q.w <= 292.5) && w430.every((q) => q.x + q.w <= 402.5));
   assert.equal(w320.length, 200);

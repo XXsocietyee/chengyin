@@ -37,7 +37,7 @@ Component({
     attached() { this._in = true; this._sync(); },
     detached() { this._in = false; this._free(); },
   },
-  pageLifetimes: { hide() { this._lift(); } },
+  pageLifetimes: { hide() { this.onCancel(); } },
   methods: edge({
     _sync() {
       if (!this._in) return;
@@ -94,12 +94,15 @@ Component({
       const { model } = this._e;
       const top = this.data.box.y;
       const list = model.hits();
-      const n = { hits: list.map((h) => Object.assign({}, h, { top: h.top - top })), pins: named(model.pins()) };
+      const pins = named(model.pins());
       const { cp, ck, pin } = this._e.view.tones;
       const [bg, ink] = pin || [cp, ck];
-      if (n.pins) n.ink = `background:${bg};color:${ink}`;
-      if (i != null && list[i + 1]) n.live = list[i + 1].label;
-      this.setData(n);
+      const d = this.data;
+      this.setData({
+        hits: list.map((h) => Object.assign({}, h, { top: h.top - top })), pins,
+        ink: pins ? `background:${bg};color:${ink}` : d.ink,
+        live: i != null && list[i + 1] ? list[i + 1].label : d.live,
+      });
     },
     _settle({ seq, final, at, image }) {
       const box = { bottom: this._e ? this._e.model.G.L.bot : 0 };  // 宠物站位要知道纸的下沿
@@ -128,16 +131,17 @@ Component({
       if (t && this._e) this._e.model.move(this._at(t));
     },
     onUp(e) { if (this._find(e.changedTouches)) this._lift(); },
+    onCancel() { this._lift(true); },
     onTap(e) {
       this._lift();                                               // 读屏代点时不一定有松手
       if (this._e) this._e.model.tap(Number(e.currentTarget.dataset.i));
     },
     _find(list) { return toList(list).find((t) => t.identifier === this._id); },
     _at(t) { return point(t, this._rect || { left: 0, top: 0 }); },
-    _lift() {
+    _lift(cut) {
       if (!this._held) return;
       this._held = false;
-      if (this._e) this._e.model.up();
+      if (this._e) this._e.model.up(cut);
       this.triggerEvent('busy', { on: false });
     },
 
@@ -146,5 +150,5 @@ Component({
     save() { return this._e ? this._e.model.leave() : null; },
     demo() { if (this._e) this._e.model.demo(); },
     skip() { if (this._e) this._e.model.finish(); },
-  }, ['onDown', 'onMove', 'onUp', 'onUp']),
+  }, ['onDown', 'onMove', 'onUp', 'onCancel'], ['onTap']),
 });

@@ -149,10 +149,10 @@ function createModel(o) {
     const k = Math.floor(py / H);
     const s = at(k);
     hands += 1;
-    hand = { id, s: null, x0: x, y0: py, mv: 0, go: false, left: null };
+    hand = { id, s: null, x0: x, y0: py, mv: 0, go: false, left: null, back: [] };
     if (x < o.xs + 4 && !(s && x > o.xs + s.x - 12)) hand.left = k;
     else if (s && !s.done && s.on && s.on.hold) { resend(); hand.again = true; } else if (s && !s.done && !fixed(R[k])) {
-      if (s.on) free(s.on);
+      if (s.on) { hand.on = s.on; free(s.on); }
       if (want && want.s === s) { want = null; }
       Object.assign(hand, { s, px: s.x, py: s.y, gx: s.x, gy: s.y });
       nud = null;
@@ -179,7 +179,7 @@ function createModel(o) {
     hand.gy = hand.py + dy;
     if (!s.on) {
       const j = Math.max(0, Math.min(SN - 1, Math.round(hand.gy / H)));
-      if (j !== s.slot && !busyRow(R[j])) put(s, j);
+      if (j !== s.slot && !busyRow(R[j])) { hand.back.push(s.slot); put(s, j); }
     }
     o.kick();
   }
@@ -192,6 +192,9 @@ function createModel(o) {
     if (q.left != null) { if (q.mv < 7 && !lost && !q.again) tapLeft(q.left); } else if (s && !lost) {
       if (!q.go) tap(s.i);
       else if (s.slot < N && !s.on && s.x < 10 && Math.abs(s.y - s.slot * H) < H * 0.5) bite(R[s.slot], s);
+    } else if (s) {                                  // 被打断：怎么换过去的就怎么换回来，原来贴着的贴回去，不算交
+      while (q.back.length) put(s, q.back.pop());
+      if (q.on && !q.on.t && s.slot === q.on.k) { Object.assign(q.on, { s, t: T }); s.on = q.on; }
     }
     o.kick();
   }

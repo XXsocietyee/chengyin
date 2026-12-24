@@ -57,10 +57,13 @@ function stroke(c, p, col, w) {
 }
 
 // ---- 字从哪来 ----
+// 故事正文的字距，几个字宽：和 pages/play 的 .chfull__para、网页的 .ln 同一个数。不算进来，越往后的字越靠左，从中间分开时会分错边
+const GAP = { stardust: 0.01, paper: 0.02, survival: 0.02, cyber: 0.02 };
+// 基线在一行正中往下多少个字高：苹方 0.36，纸本的文楷高一点，0.334。连线从中间裂开时按基线看在裂口哪一边，差半像素就会分错
 const NOH = '，。、；：？！）」』》”’…—,.;:?!)';
 
 // 外壳给的几段字和位置 → 一个字一个字的位置。
-// from：[{ text, x, y, w, h?, z 字号, lh 行高, f? 字体, weight?, col?, a? }]，x y w h 是那一段在屏幕上的框，页面像素。
+// from：[{ text, x, y, w, h?, z 字号, lh 行高, f? 字体, weight?, col?, a?, ls? 字距像素 }]，x y w h 是那一段在屏幕上的框，页面像素。
 // o：top、bottom 只收整屏里这一段的字（卷出去的不要），limit 最多几个字，从后往前留
 function chars(c, from, C, opt) {
   const o = Object.assign({ top: 96, bottom: 840, limit: 500 }, opt);
@@ -74,6 +77,7 @@ function chars(c, from, C, opt) {
     const lh = p.lh || z * 1.8;
     const w = p.w || 1e9;
     const f = p.f || `${p.weight || 400} ${z}px ${C.face}`;
+    const ls = p.ls == null ? z * (GAP[C.mat] || 0) : p.ls;
     let x = 0;
     let row = 0;
     ln += 1;
@@ -84,7 +88,7 @@ function chars(c, from, C, opt) {
         ln += 1;
         return;
       }
-      const cw = pen.width(c, ch, f);
+      const cw = pen.width(c, ch, f) + ls;
       if (x > 0 && x + cw > w + 0.5 && NOH.indexOf(ch) < 0) {
         x = 0;
         row += 1;
@@ -93,7 +97,7 @@ function chars(c, from, C, opt) {
       if (ch.trim()) {
         const mid = p.y + (row + 0.5) * lh;
         r.push({
-          c: ch, x: p.x + x, w: cw, y: mid + z * 0.36, t: mid - z * 0.7, h: z * 1.4,
+          c: ch, x: p.x + x, w: cw, y: mid + z * (C.mat === 'paper' ? 0.334 : 0.36), t: mid - z * 0.7, h: z * 1.4,
           f, z, col: p.col || C.ink, a: p.a == null ? 1 : p.a, ln, p: pi,
         });
       }
@@ -117,7 +121,7 @@ function chars(c, from, C, opt) {
 
 // 故事里没有位置时，从题面自己的字长出来
 function fromText(c, text, C, box) {
-  const b = Object.assign({ x: 28, y: 122, w: 334, z: 20, lh: 32.4, weight: 500 }, box);
+  const b = Object.assign({ x: 28, y: 122, w: 334, z: 20, lh: 32.4, weight: 500, ls: 0 }, box);
   return chars(c, [Object.assign({ text }, b)], C, { top: 0, bottom: 1e9 });
 }
 

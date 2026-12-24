@@ -1,6 +1,6 @@
 'use strict';
 // 连线的两种画法：WebGL（照原型），和拿不到 WebGL 时的二维。都是 { paint(model), shot(框) → 成品图路径, free() }
-const { hex, mixHex, noise } = require('../../q-kit/u.js');
+const { hex, mixHex, noise, smooth } = require('../../q-kit/u.js');
 const { program, quad, tex, uniforms } = require('../../q-kit/gl.js');
 const { shot } = require('../../q-kit/shot.js');
 const { colors } = require('../../q-kit/colors.js');
@@ -10,6 +10,25 @@ const { D, X0, edges, setType, atlas } = require('./type.js');
 
 const ROW = { RR: 'R', NR: 'near', BD: 'bad', BL: 'bl', WT: 'wet', CY: 'cy', FL: 'fl' };
 const rgb = (h) => hex(h).map((v) => v / 255);
+
+// 谁压着谁：拎起来的在最上面；没连上的错开压，一条在上一条在下，影子有的落上去有的落下来（原型按乱序压）；
+// 连上的从上往下，长合以后行缝不漏影子
+const lie = (s) => (s.done ? s.home : s.i % 2 ? -1 : 99);
+const piled = (S) => S.slice().sort((a, b) => a.up - b.up || lie(a) - lie(b) || a.y - b.y);
+
+/** 相纸：下面那条后画，会把上面那条的影子盖住，漂开的缝里只剩底色。次序不动，把影子补上。
+    → 每一条上面挨着谁：[横差, 竖差（画布像素，负的是缝）, 影子落上来多重, 缝里垫纸多实]；上面没有就不给。R(s) = 这一条长合走了多远 */
+function shade(S, H, R) {
+  const L = piled(S);
+  return S.map((s) => {
+    const a = S.find((q) => q.slot === s.slot - 1);
+    if (!a) return null;
+    const dy = (a.y + H - s.y) * D;
+    const one = a.done && s.done ? 1 - Math.min(1, Math.min(R(a), R(s)) / 300) : 1;    // 都连上了，影子跟着长合淡掉
+    const low = L.indexOf(a) < L.indexOf(s) ? (1 - s.up) * (1 - smooth(16, 40, Math.abs(dy))) * a.al * one : 0;     // 上面那条后画的，影子自己就落上来了
+    return [(a.x - s.x) * D, dy, low, (1 - Math.max(a.up, s.up)) * (1 - smooth(8, 18, Math.abs(dy))) * a.al];
+  });
+}
 
 /** 料子的颜色 pp、字的颜色 ci */
 function paints(C) {
@@ -73,21 +92,31 @@ function openGl(o) {
       gl.clear(gl.COLOR_BUFFER_BIT);
       uniforms(gl, prog, {
         dr: g.dr, T: g.T, fa: g.fa, fc: [o.xs * D, g.fy * D],
-        side: 0, hm: 0, tr: 0, O: [(g.ox + g.lx) * D, oy], Cc: [0, 0], rot: 0, up: 0, al: g.al, gap: 0, mode: 0,
+        side: 0, hm: 0, tr: 0, nb: [0, 0, 0, 0], O: [(g.ox + g.lx) * D, oy], Cc: [0, 0], rot: 0, up: 0, al: g.al, gap: 0, mode: 0,
         fl: Math.sin(g.T * 61) + Math.sin(g.T * 37) > -0.5 ? 0.85 : 0.2,
       });
       rows(z, A.sh);
       box((X0 - 22) * D, oy - 44, (o.xs - X0 + 60) * D, N * HH + 100);
-      g.S.slice().sort((a, b) => a.up - b.up || a.y - b.y).forEach((s) => {
+      const zero = [0, 0, 0, 0];
+      const nb = C.mat === 'stardust' ? shade(g.S, H, (s) => (s.on ? z[s.on.k].R : 0)) : [];
+      const set = (s, home) => uniforms(gl, prog, { side: 1, hm: home, O: [(g.ox + s.x) * D, oy + (s.y - home * H) * D], Cc: [(o.xs + o.side.rw / 2) * D, (home + 0.5) * HH], rot: s.r });
+      if (nb.length) rows([none], [0]);
+      nb.forEach((q, i) => {      // 先在缝底下垫一窄条纸，影子才有地方落
+        const s = g.S[i];
+        if (!q || q[3] < 0.01 || s.al < 0.01) return;
+        set(s, s.home);
+        uniforms(gl, prog, { nb: q, al: s.al });
+        box((o.xs + g.ox + s.x) * D - 20, oy + s.y * D - 40, o.side.rw * D + 40, 64);
+      });
+      piled(g.S).forEach((s) => {
         if (s.al < 0.01) return;
         const v = (s.on && z[s.on.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || none;
+        const q = nb[s.i];
         rows([v], [A.sh[N + s.i]]);
         const near = v.near > 0 ? 66 * D : 30 * D;
         const one = (home, al) => {
-          uniforms(gl, prog, {
-            side: 1, hm: home, tr: s.i - home, O: [(g.ox + s.x) * D, oy + (s.y - home * H) * D], Cc: [(o.xs + o.side.rw / 2) * D, (home + 0.5) * HH],
-            rot: s.r, up: s.up, al, gap: Math.max(0, s.x) * D, mode: v.mode,
-          });
+          set(s, home);
+          uniforms(gl, prog, { tr: s.i - home, up: s.up, al, gap: Math.max(0, s.x) * D, mode: v.mode, nb: q ? [q[0], q[1], q[2], 0] : zero });
           box((o.xs + g.ox + s.x) * D - near, oy + s.y * D - 60, o.side.rw * D + near + 60, HH + 136);
         };
         if (s.fade < 1) one(s.was, s.al);
@@ -138,7 +167,7 @@ function openFlat(o) {
         piece(X0 + g.lx, o.xs + g.lx, k * H, 1);
         say(k, X0 + F.pad + g.lx, k * H, P.flat);
       });
-      g.S.slice().sort((a, b) => a.up - b.up || a.y - b.y).forEach((s) => {
+      piled(g.S).forEach((s) => {
         if (s.al < 0.01) return;
         const v = (s.on && z[s.on.k]) || (g.R.some((r) => r.s === s) && z[s.slot]) || {};
         c.globalAlpha = s.al * (1 - 0.35 * (v.bad || 0));
@@ -165,4 +194,4 @@ function openFlat(o) {
 }
 
 const openPen = (o) => (o.st.gl ? openGl(o) : openFlat(o));
-module.exports = { openPen };
+module.exports = { openPen, piled, shade };

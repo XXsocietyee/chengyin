@@ -24,6 +24,7 @@ Component({
     receipt: { type: null, value: null },
     area: { type: null, value: null },
     dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
+    keep: { type: Object, value: null },    // 上次写到一半就返回，save() 给的那份
   },
   data: { on: false, plain: false, cv: '', win: '', ink: '', keys: [], live: '', step: null, armed: -1, sent: -1, hint: '', into: '' },
   observers: { 'show, look, pal, dice, reduced, area, data.**, receipt, phase': function sync() { this.sync(); } },
@@ -79,7 +80,7 @@ Component({
           this.tick = canvasClock(c.canvas);
           this.clk = Clock({ clock: this.tick, reduced });
           this.m = Model({
-            W: a.w, top: TOP, bottom: BOT, look, reduced, data: this.q, now: this.clk.now, on: (n, x) => this.on(n, x),
+            W: a.w, top: TOP, bottom: BOT, look, reduced, data: this.q, kept: this.properties.keep, now: this.clk.now, on: (n, x) => this.on(n, x),
             measure: (t, z, wt) => hand.width(pen, t, `${wt} ${z}px ${C.face}`),
           });
           if (!this.m.z.fits) { this.toPlain(this.q); return; }
@@ -187,6 +188,8 @@ Component({
     onCancel() { this.finger = null; if (this.m) this.m.up(true); this.busy(false); },
     onTap(e) { if (this.m) this.m.tap(Number(e.currentTarget.dataset.i)); },
 
+    /** 玩家按了返回，外壳来要：停笔，回写到哪。画布还没拿到就把上次那份原样还回去 */
+    save() { return this.m ? this.m.save() : this.data.plain ? null : this.properties.keep; },
     demo() { return !!this.m && this.m.demo(); },
     skip() { if (this.m) this.m.skip(); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel']),

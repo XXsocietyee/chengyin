@@ -306,6 +306,7 @@ function Mat(x, o) {
         const z = 1 - a * a - b * b;
         const i = y * gw + u;
         if (z <= 0) continue;
+        if (K === 'paper' && (!u || !y || u === gw - 1 || y === gh - 1)) continue;   // 晾干只算里面：最外一圈沾了水就永远不干，旁边也跟着湿
         if (K === 'survival') me.R[i] += (1 - me.R[i]) * z * 0.24;
         else me.Q[i] = Math.min(1, me.Q[i] + z * (K === 'paper' ? 0.3 : 0.2));
       }

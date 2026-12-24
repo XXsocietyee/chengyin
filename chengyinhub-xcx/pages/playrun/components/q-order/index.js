@@ -50,7 +50,7 @@ Component({
     },
   },
   pageLifetimes: {
-    hide() { this.onUp(); },
+    hide() { this.onCancel(); },
     show() { if (this.game) this.game.kick(); },
   },
   methods: edge({
@@ -160,10 +160,6 @@ Component({
     },
     onDown(e) {
       if (!this.game || !this.rect) return;
-      if (e.touches.length > 1) {
-        this.onUp();
-        return;
-      }
       if (this.game.model.down(point(e, this.rect))) this.game.kick();
     },
     onDrag(e) {
@@ -173,6 +169,13 @@ Component({
     onUp() {
       if (!this.game) return;
       this.game.model.up();
+      this.game.kick();
+      this.place();
+    },
+    // 第二根手指、来电、下拉：这一下不算，条回原来那一格
+    onCancel() {
+      if (!this.game) return;
+      this.game.model.cancel();
       this.game.kick();
       this.place();
     },
@@ -193,5 +196,5 @@ Component({
     skip() {
       if (this.game) this.game.skip();
     },
-  }, ['onDown', 'onDrag', 'onUp', 'onUp']),
+  }, ['onDown', 'onDrag', 'onUp', 'onCancel'], ['onKey', 'onRun']),
 });
