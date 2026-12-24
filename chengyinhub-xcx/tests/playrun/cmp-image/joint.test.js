@@ -9,7 +9,7 @@ const { bundle } = require('../../../scripts/dice-shot/bundle.js');
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], dir = process.argv[2];
 const code = () => { const f = path.join(__dirname, 'ring-page.js'); if (!dir) return bundle(f, 'RING'); const to = path.join(path.resolve(dir), 'tests/playrun/cmp-image/ring-page-joint.js'); fs.copyFileSync(f, to); try { return bundle(to, 'RING'); } finally { fs.unlinkSync(to); } };
 const G0 = 'float GP(vec2 q,vec2 f){return f.y;}', bare = (js) => js.replace(/float GP\(vec2 q,vec2 f\)\{.*\}(?=\n)/, G0);
-const SEE = [['cyber', 'win', 1.2], ['cyber', 'win', 3], ['cyber', 'wrong', 0.4], ['survival', 'win', 0.05], ['paper', 'win', 0.2], ['stardust', 'wait', 0.7], ['paper', 'wait', 0.7]];
+const SEE = [['cyber', 'win', 1.2], ['cyber', 'win', 3], ['cyber', 'wrong', 0.4], ['survival', 'win', 0.05], ['paper', 'win', 0.2], ['stardust', 'wait', 0.7], ['paper', 'wait', 0.7], ['cyber', 'multi', 0.7], ['paper', 'multi', 0.2]];
 
 (async () => {
   const js = code(), web = bare(js).replace(/float SR\(vec2 q,float r\)\{.*\}(?=\n)/, 'float SR(vec2 q,float r){return (1.-r)*56.-8.+TH;}'), b = await chromium.launch({ args: GL });

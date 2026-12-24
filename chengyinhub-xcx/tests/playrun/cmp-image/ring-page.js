@@ -8,18 +8,18 @@ const S = require('../../../pages/playrun/components/q-image/engine/shape.js');
 const G = require('../../../pages/playrun/components/q-image/engine/glsl.js');
 const W = 390, H = 560, UP = 60;
 
-function table(look) {
+function table(look, multi) {
   const cv = document.body.appendChild(document.createElement('canvas')), st = stage(cv, { w: W, h: H + UP, dpr: 2, type: 'webgl' }), said = [];
-  const m = createModel({ n: 4, look, W, H, y0: 34, y1: 538, up: UP, room: 560, seed: 0, kick() {}, step() {}, answer() {}, settle: (d) => said.push(d), feel() {}, busy() {} });
+  const m = createModel({ multi, ready() {}, changed() {}, n: 4, look, W, H, y0: 34, y1: 538, up: UP, room: 560, seed: 0, kick() {}, step() {}, answer() {}, settle: (d) => said.push(d), feel() {}, busy() {} });
   let t = 0; const run = (sec) => { for (let i = 0; i < Math.round(sec * 60); i += 1) { t += 1 / 60; m.step(1 / 60, t); } };
   const pen = openGl(st, look, 'default', UP, 0), px = new Uint8Array(4), wait = () => st.gl.readPixels(0, 0, 1, 1, st.gl.RGBA, st.gl.UNSIGNED_BYTE, px);
   run(0.1); m.ready([1, 1, 1, 1]); run(1.5);
   return { m, st, pen, run, wait, free() { pen.free(); st.free(); cv.remove(); } };
 }
 // 原型的场：一格一个像素。走到哪里按长度算，和产品的 trace 一样
-function fine(ring) {
-  const h = H, F = new Uint8Array(W * h * 4), R = 46, u = S.along(ring);
-  for (let k = 1; k < ring.length; k += 1) {
+function fine(...rings) {
+  const h = H, F = new Uint8Array(W * h * 4), R = 46;
+  for (const ring of rings) for (let u = S.along(ring), k = 1; k < ring.length; k += 1) {
     const a = ring[k - 1], b = ring[k], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1e-6;
     for (let y = Math.max(0, Math.floor(Math.min(a[1], b[1]) - R)); y <= Math.min(h - 1, Math.max(a[1], b[1]) + R); y += 1) for (let x = Math.max(0, Math.floor(Math.min(a[0], b[0]) - R)); x <= Math.min(W - 1, Math.max(a[0], b[0]) + R); x += 1) {
       const t = Math.max(0, Math.min(1, ((x + 0.5 - a[0]) * dx + (y + 0.5 - a[1]) * dy) / L)), v = (1 - (Math.hypot(x + 0.5 - a[0] - dx * t, y + 0.5 - a[1] - dy * t) - (a[2] + (b[2] - a[2]) * t) + 8) / 56) * 255, i = (y * W + x) * 4;
@@ -50,13 +50,13 @@ function look(name, web) {
   m.choose(1); see('合上'); const q = Q()[20]; Object.assign(m.g.lens, { r: 62, to: 62, x: 200, y: 280, fx: q[0], fy: q[1] }); see('镜片里', true); m.g.lens.r = 0; m.g.lens.to = 0;
   m.receive({ kind: 'win', pick: 1 }); t.run(1); see('判对'); t.run(3); see('站定'); t.free(); return out;
 }
-// 接头那条缝（两倍屏的点，左右各 8、上下各 28）画出来的亮度。when：'wait' 等结果、'win' 判对几秒、'wrong' 判错几秒、'gap' 没交上松开口子
+// 接头那条缝（两倍屏的点，左右各 8、上下各 28）画出来的亮度。when：'wait' 等结果、'win' 判对几秒、'wrong' 判错几秒、'gap' 没交上松开口子、'multi' 多选三道圈（看第一道的接头）
 function joint(name, web, when, sec) {
-  const t = table(name), { m } = t, { gl } = t.st, w = t.st.canvas.width, h = t.st.canvas.height, I = new Uint8Array(w * h * 4);
-  m.choose(1); if (when === 'win' || when === 'wrong') m.receive({ kind: when, pick: 1 }); if (when === 'gap') m.receive({ kind: 'off' }); t.run(sec);
-  const g = m.g, Q = m.lines().find((l) => l.length > 9); if (web) { const f = fine(Q); Object.assign(g, { F: f.F, fw: f.w, fh: f.h, zw: f.w, zh: f.h, dirty: true }); }
+  const many = when === 'multi', t = table(name, many), { m } = t, { gl } = t.st, w = t.st.canvas.width, h = t.st.canvas.height, I = new Uint8Array(w * h * 4);
+  if (many) [0, 2].forEach((i) => m.choose(i)); m.choose(1); if (many) { m.submit(); m.receive({ kind: 'win', picks: [0, 1, 2] }); } if (when === 'win' || when === 'wrong') m.receive({ kind: when, pick: 1 }); if (when === 'gap') m.receive({ kind: 'off' }); t.run(sec);
+  const g = m.g, Q = m.lines().filter((l) => l.length > 9), J = Q[0][0]; if (web) { const f = fine(...Q); Object.assign(g, { F: f.F, fw: f.w, fh: f.h, zw: f.w, zh: f.h, dirty: true }); }
   t.pen.paint(m); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, I);
-  const [cx, cy, z] = g.cam, x0 = Math.round((g.join[0] * z + cx) * 2), y0 = Math.round((g.join[1] * z + cy + UP) * 2), out = [];
+  const [cx, cy, z] = g.cam, x0 = Math.round((J[0] * z + cx) * 2), y0 = Math.round((J[1] * z + cy + UP) * 2), out = [];
   for (let y = -28; y < 28; y += 1) for (let x = -8; x < 8; x += 1) { const o = ((h - 1 - y0 - y) * w + x0 + x) * 4; out.push(I[o] * 0.3 + I[o + 1] * 0.59 + I[o + 2] * 0.11); }
   t.free(); return { out, ph: g.ph };
 }

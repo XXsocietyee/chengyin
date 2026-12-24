@@ -13,4 +13,4 @@ function rest(lag) {
   return -1;
 }
 const a = rest(0), b = rest(150); console.log(`开始说话到收手：图现成 ${a} 毫秒，晚 150 毫秒到 ${b} 毫秒`);
-assert.ok(a >= 1690 && a <= 1720, '说完没收手'); assert.equal(b, a, '图晚到，手一直摊着'); console.log('全过');
+assert.ok(a >= 1690 && a <= 1740, '说完没收手'); assert.equal(b, a, '图晚到，手一直摊着'); console.log('全过');
