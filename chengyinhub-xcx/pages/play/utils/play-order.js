@@ -19,7 +19,8 @@ const STEPS = {
   fly: { next: 'gate', go: (p) => p._orderFly() },
   gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
 }
-/* 结局讲完、点了「收下纪念」以后的先后，也只有这一处管：路线图 → 护照 → 票夹。只有开了掷骰的走；没开的、圣诞颂歌、看过一次护照的，都不进来。
+/* 结局讲完、点了「收下护照」以后的先后，也只有这一处管：路线图 → 护照 → 票夹。只有开了掷骰的走；没开的、圣诞颂歌不进来。
+   看过一次护照的也不走这张表：从票夹点「查看记录」再进来，直接是翻开、盖好章的那一页（run-stage 的 flow.js），「分享」「再走一条线」「这一趟的记录」在它底下，按返回回到故事最后。
    【入口】是路线图收掉以后的 _afterDone('map')。结局后的路线图还没有，map 那一行空着，点完直接就是护照；它做好了在那一行加 go，收掉时说 _afterDone('map')，别处不动。
    【演完了】是 _afterDone('passport')，护照停在票夹那一格时总控说的 */
 const AFTER = {
@@ -52,7 +53,7 @@ const methods = {
   /** 票夹留的口信（subpackagePass/enter/wallet.js）：交接那一格的图 */
   _enterNote() {
     const g = (getApp() || {}).globalData || {}, was = g.enter
-    if (was && Date.now() - was.since < 4000) return was
+    if (was && Date.now() - was.since < 12000) return was
     if (was) g.enter = null   // 放久了的不留到下一次
     return null
   },
@@ -61,13 +62,14 @@ const methods = {
     const was = this._enterNote(), app = getApp().globalData, drop = () => { this._enterOn = false; if (this._playDisposed) return; this.setData({ enterIn: { on: false } }); this._orderDone('enter') }
     app.enter = null
     this._enterOn = this._enterFrom = true
-    this.setData({ enterIn: { on: true, cv: true, pic: was.pic, fade: 1 } })
+    this.setData({ enterIn: { on: true, cv: !was.short, short: !!was.short, pic: was.pic, tint: was.tint || '', fade: 1 } })
     require.async('../../../subpackagePass/enter/game.js').then((g) => {
       const note = g.take()
       if (this._playDisposed) return
       if (!note) { drop(); return }
       this._enter = g.create(this, { note, done: () => { this._enterOn = false; this._orderDone('enter') }, away: () => {
-        g.give(Object.assign({}, note, { home: true })); app.enter = { pic: note.pic, since: Date.now() }
+        if (note.short) { wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) }); return }   // 没演过，回票夹也不倒放
+        g.give(Object.assign({}, note, { home: true })); app.enter = { pic: note.pic, tint: note.tint, since: Date.now() }
         wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) + (this.data.topicId ? '&' : '?') + 'enterBack=1' })
       } })
     }, drop)

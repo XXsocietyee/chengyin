@@ -65,7 +65,7 @@ function saidOf(run, stop, inks) {
     return q ? { ...e, fs: q.fs, lines: q.lines, dwell: q.dwell, after: e.after && e.after.length ? e.after : q.after } : e;
   });
 }
-/** 结局和纪念卡用的：每一站最后写的那一句。本机没有的站不列 */
+/** 结局用的：每一站最后写的那一句。本机没有的站不列 */
 function inksOf(run, inks) {
   const o = {};
   Object.keys(inks).forEach((n) => { const q = saidOf(run, +n, inks).pop(); if (q && q.lines) o[n] = { text: q.text, fs: q.fs, lines: q.lines, dwell: q.dwell }; });

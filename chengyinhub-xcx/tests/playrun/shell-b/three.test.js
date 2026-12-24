@@ -21,7 +21,8 @@ async function shell(name, o = {}) {
     async go(ms, each) { const end = now + ms; for (;;) { const x = L.filter((y) => y.at <= end).sort((a, b) => a.at - b.at)[0]; if (!x) break; L = L.filter((y) => y !== x); now = Math.max(now, x.at); x.fn(); await tick(3); if (each) each(); } now = end; await tick(); } });
   await tick(); return P;
 }
-test('画布：进场那块收掉以后宠物再出来，同屏最多两块', async () => {
+test('画布：进场那块收掉以后宠物再出来，同屏最多两块', async (t) => {
+  const was = global.wx; t.after(() => { global.wx = was; }); global.wx = { ...was, createOffscreenCanvas: ({ width, height }) => ({ width, height, getContext: () => ctx, createImage: () => ({}) }) };
   for (const name of ['choice', 'match', 'sorting', 'spell', 'order', 'image', 'story', 'choice-dot']) {
     const P = await shell(name, { real: true, from: [{ text: '十七号的窗户，正对着这间屋子。', x: 28, y: 430, z: 18, w: 334, h: 34, lh: 34 }] }); let both = 0, most = P.count();
     await P.go(9000, () => { most = Math.max(most, P.count()); if (P.see('qs__entry').length) { A.equal(P.see('qs__pet').length, 0, name); if (P.see('qs__kid').length) both += 1; } });

@@ -26,7 +26,7 @@ const FAST = 5           // 点一下，快进
 const SLOW = 19          // 平均一格超过这么久就降一档
 const WARM = 8           // 先看这么多格再说
 const FADE = 400         // 减弱动态、没备好、画不了：淡进去这么久
-const KEEP = 4000        // 换页的口信放这么久就不算了
+const KEEP = 12000       // 换页的口信放这么久就不算了。慢手机开一页要好几秒，不能让它没口信可取、露出黑底
 
 const kit = (look) => (KITS[look] ? KITS[look]() : null)
 const has = (look) => !!KITS[look]
