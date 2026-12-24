@@ -87,7 +87,7 @@ function methods(req, tools) {
     this._diceStage = c
     try { c.start({ send: (url, method, data) => req(url, method, data, undefined, true),   // 没连上、登录过期、没交出去，core/contract.js 的 verdict 都认
       topicId: this.data.topicId, activityId: this.data.activityId || undefined, sessionId: (this._routeState || {}).sessionId || undefined,
-      taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale') }) } catch (e) { this._diceFail(true) }
+      taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale'), kept: { points: storyResume.read(this._runSessionScope()).points } }) } catch (e) { this._diceFail(true) }
   },
   _diceSet(patch) {
     const diff = {}
@@ -248,7 +248,7 @@ function methods(req, tools) {
   onPageFall() {},
   onDiceRun(e) { if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } },
   onDiceView(e) { if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } },   // 总控说的只有哪一场；没连上、要登录的提示在它自己身上
-  onDicePage(e) { if (this._dice) this._dice.page(e.detail.type, e.detail.payload) },
+  onDicePage(e) { if (e.detail.type === 'keep') { storyResume.patch(this._runSessionScope(), { points: e.detail.payload.state }); return } if (this._dice) this._dice.page(e.detail.type, e.detail.payload) },
   onDiceAct(e) { if (this._dice) this._dice.act(e.detail.type, e.detail.payload) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },
 }

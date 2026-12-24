@@ -6,7 +6,7 @@ let seed = 20261223; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x
 
 function rig(r, over) {
   const clock = fakeClock(), o = Object.assign({ W: 390, H: 844, reduced: false }, over), acts = [], cues = [], feels = [], dones = [], duel = createDuel({ W: o.W, H: o.H, n: r.start.n }); let bad = 0;
-  const f = createPoints({ clock, io: { ui: q => { if (/NaN|undefined|Infinity/.test(JSON.stringify(q))) bad++; }, cue: (w, a, g) => cues.push([w, a, g]), feel: x => feels.push(x), act: (t, p) => acts.push([t, p]), done: d => dones.push([clock.now(), d]) } });
+  const f = createPoints({ clock, io: { ui: q => { if (/NaN|undefined|Infinity/.test(JSON.stringify(q))) bad++; }, cue: (w, a, g) => cues.push([w, a, g]), feel: x => feels.push(x), act: (t, p) => { if (t !== 'keep') acts.push([t, p]); }, done: d => dones.push([clock.now(), d]) } });
   f.update(Object.assign({ show: true, run: r, data: {}, geo: duel.geo() }, o));
   return { f, clock, acts, cues, feels, dones, bad: () => bad };
 }
@@ -75,7 +75,7 @@ test('藏起来、拆掉：不留定时器', () => {
 test('真组件：手指事件进，act 出', () => {
   const w = world(), m = w.mount(path.join(__dirname, '..'), { show: true, run: run({ n: 14 }), look: 'cyber' }); w.T.run(1500);
   const x = m.data.knobs[0].x, e = c => ({ touches: [{ clientX: 24 + c }] }); m.call('onDown', e(x)); m.call('onMove', e(lay(m, 2))); m.call('onUp'); A.deepEqual(m.data.cols.map(c => c.n), [2, 8, 4]);
-  m.call('onAdd', { currentTarget: { dataset: { k: 'hp' } } }); m.call('onGo'); A.deepEqual(m.of('act'), [{ type: 'points', payload: { hp: 3, sta: 7, luck: 4 } }]); m.detach(); w.T.run(9000); A.deepEqual(w.left(), NONE); w.end();
+  m.call('onAdd', { currentTarget: { dataset: { k: 'hp' } } }); m.call('onGo'); A.deepEqual(m.of('act').filter(q => q.type === 'keep').map(q => q.payload.state.hp), [2, 3], '松一次手报一次'); A.deepEqual(m.of('act').filter(q => q.type !== 'keep'), [{ type: 'points', payload: { hp: 3, sta: 7, luck: 4 } }]); m.detach(); w.T.run(9000); A.deepEqual(w.left(), NONE); w.end();
 });
 const lay = (m, i) => { const c = m.data.cells; return c[0].left - 1 + (c[1].left - c[0].left) * i; };
 test('真组件：切后台再回来、收起、拆掉，什么都不剩，分好的不丢', () => {

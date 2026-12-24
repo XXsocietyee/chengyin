@@ -80,6 +80,13 @@ test('分包没下来：按钮版也在正文前面', async (t) => {
   const pack = Promise.reject(new Error('没下来')); pack.catch(() => {}); const w = await door({ pack }); t.after(() => w.close()); fly(w); await press(w, '掷'); await press(w, '就这样分'); await map(w); await gate(w); check(t, w, ALL)
 })
 
+test('掷完拨过分法、没点「出发」就退出：再进回到分点那屏，不重掷，拨到哪还在哪；点了「出发」再退出，直接看路线地图', async (t) => {
+  const bar = (w) => { const c = w.stage.c && w.stage.c.kids['run-points']; return c && c.data.ready ? c : null }, nums = (c) => c.data.cols.map((x) => x.n)
+  const a = await door(); fly(a); await roll(a); await a.until(() => bar(a), '分点', 9000); const first = nums(bar(a)); bar(a).onAdd({ currentTarget: { dataset: { k: 'hp' } } }); const mine = nums(bar(a)); assert.notDeepEqual(mine, first, '没拨动'); const store = a.kept(); a.close()   // 直接关掉，没按返回
+  const b = await door({ user: a.user, store }); fly(b); await b.until(() => bar(b), '回到分点', 9000); assert.deepEqual(nums(bar(b)), mine, '拨过的没留着'); check(t, b, ['brief', 'dice']); assert.ok(!b.log.some((l) => /^POST .*\/start$/.test(l)), '又掷了一次')
+  await points(b); assert.deepEqual([b.run.stat.hp, b.run.stat.sta, b.run.stat.luck], mine, '交上去的不是拨的那份'); await b.until(() => b.page.data.routeFly.show, '路线地图'); const again = b.kept(); b.close()
+  const c = await door({ user: a.user, store: again }); t.after(() => c.close()); fly(c); await map(c); await gate(c); check(t, c, ['brief', 'fly', 'gate', 'story'])
+})
 test('没开掷骰的主题：第一章的开场 → 正文，也不先露；再进不重放', async (t) => {
   const o = { dice: false, topic: 9 }, a = await door(o); fly(a); await map(a); await gate(a); check(t, a, ['brief', 'fly', 'gate', 'story']); const store = a.kept(); a.close()
   const b = await door(Object.assign({ user: a.user, store }, o)); t.after(() => b.close()); await b.until(() => b.page.data.order === 'read', '正文'); check(t, b, ['story'])
