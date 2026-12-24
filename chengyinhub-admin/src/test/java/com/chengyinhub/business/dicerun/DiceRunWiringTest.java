@@ -327,7 +327,7 @@ class DiceRunWiringTest {
             assertFalse(runtime.diceRunState(MEMBER, TOPIC, 0L, null, null).path("enabled").asBoolean(), "走过站就不再请他掷");
             ServiceException late = assertThrows(ServiceException.class,
                     () -> runtime.diceRunAct(MEMBER, TOPIC, 0L, null, "start", JSON.createObjectNode()));
-            assertEquals("DR_OFF", ((Map<?, ?>) late.getData()).get("errorCode"));
+            assertEquals("DR_OFF", late.getDetailMessage());
             arrive(20L, "SOLVED", "go-2");
         } finally {
             log.detachAppender(lines);

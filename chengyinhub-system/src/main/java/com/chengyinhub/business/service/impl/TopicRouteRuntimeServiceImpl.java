@@ -2151,7 +2151,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         if (!run.hasNonNull("points")) {
             // 没掷就到了站 = 不会掷的老版本,或者急停那阵子走的局:这一局照没有掷骰的样子走完
             if (state.getCompletedNodeIds().stream().allMatch(nodeId::equals)) {
-                CAST_LOG.warn("[掷骰] 没掷开局就到了第一站,这一局按没开走完 topicId={} sessionId={} client={}",
+                CAST_LOG.warn("[掷骰] 没掷开局就到了第一站，这一局按没开走完 topicId={} sessionId={} client={}",
                         session.getTopicId(), session.getId(), playClient());
             }
             return null;
