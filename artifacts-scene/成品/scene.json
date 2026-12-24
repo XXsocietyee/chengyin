@@ -43,9 +43,9 @@
  },
  "light": {
   "from": "left",
-  "azimuth": -60,
-  "elevation": 52,
+  "azimuth": -120,
+  "elevation": 54,
   "color": "#A8D3FF",
-  "note": "主光从左上偏后来；右边有一点黄的副光"
+  "note": "azimuth 从正前方往右为正；主光在左上、比画面中间更靠近镜头；右边有一点黄的副光"
  }
 }
