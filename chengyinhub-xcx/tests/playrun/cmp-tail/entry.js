@@ -30,11 +30,7 @@ module.exports = { mine, web, gap, N, F, LOOKS };
 
 if (require.main === module) {
   const src = git('origin/proto/dice-run:proto/kit/entry.js'), was = old(process.argv[2] || 'origin/dice/q-next'), now = require(KIT), r2 = (v) => Math.round(v * 100) / 100, gold = {};
-<<<<<<< Updated upstream
-  let md = '# 排序开场十六条：每 16.5 毫秒对一次网页\n\n`node tests/playrun/cmp-tail/entry.js` 写的。差 = 同一帧里位置差几像素、透明度差多少，取整段最大；「少／多」= 只有一边还在屏里的帧数。末世两边都有随机的抖（最多 1.5 像素），没有算进来。\n';
-=======
   let md = '# 排序开场十六条：每 16.5 毫秒对一次网页\n\n`node tests/playrun/cmp-tail/entry.js` 写的。差 = 同一帧里位置差几像素、透明度差多少，取整段最大；「少／多」= 只有一边还在屏里的帧数。末世两边都有随机的抖（横竖各最多 1.5 像素），没有算进来。\n';
->>>>>>> Stashed changes
   LOOKS.forEach((k) => { const w = web(k, src), a = mine(was, k), b = mine(now, k); if (k === 'stardust' || k === 'paper') gold[k] = w.map((f) => f.map((v) => v.map(r2)));
     md += `\n## ${k}\n\n收掉：网页 ${Math.round(w.findIndex((f) => !f.length) * F * 1000)}，改前 ${Math.round(a.findIndex((f) => !f.length) * F * 1000)}，改后 ${Math.round(b.findIndex((f) => !f.length) * F * 1000)} 毫秒\n\n| 第几条 | 改前位置 | 改前透明度 | 改前少／多 | 改后位置 | 改后透明度 | 改后少／多 |\n|---|---|---|---|---|---|---|\n`;
     for (let l = 0; l < N; l++) { const p = gap(w, a, l), q = gap(w, b, l); md += `| ${l + 1} | ${p.far.toFixed(1)} px | ${p.thin.toFixed(3)} | ${p.lone} 帧 | ${q.far.toFixed(1)} px | ${q.thin.toFixed(3)} | ${q.lone} 帧 |\n`; } });

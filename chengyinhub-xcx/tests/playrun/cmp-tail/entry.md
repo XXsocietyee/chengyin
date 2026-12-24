@@ -1,10 +1,6 @@
 # 排序开场十六条：每 16.5 毫秒对一次网页
 
-<<<<<<< Updated upstream
-`node tests/playrun/cmp-tail/entry.js` 写的。差 = 同一帧里位置差几像素、透明度差多少，取整段最大；「少／多」= 只有一边还在屏里的帧数。末世两边都有随机的抖（最多 1.5 像素），没有算进来。
-=======
 `node tests/playrun/cmp-tail/entry.js` 写的。差 = 同一帧里位置差几像素、透明度差多少，取整段最大；「少／多」= 只有一边还在屏里的帧数。末世两边都有随机的抖（横竖各最多 1.5 像素），没有算进来。
->>>>>>> Stashed changes
 
 ## stardust
 

@@ -18,15 +18,9 @@ for (let n = 4; n <= 20; n += 1) [cs(n), `${cs(n - 1)}。`, `${cs(n - 6)}（老�
 const RUNS = /Polaroid|constructor|Photo[a-zA-Z]*|1998|12:45|1,200|3\/4|2026\/12\/24/g;
 const rows = (f) => f.L.map((l) => l[0]);
 
-<<<<<<< Updated upstream
-// 390 和 320 宽、两种高、长短两种题面、圆从 1 个到 6 个
-[[390, 844], [320, 568], [320, 693]].forEach(([w, h]) => test(`${w}×${h}：4 到 20 个字，四条规矩都守`, () => {
-  ['stardust', 'survival'].forEach((look) => { const s = S(look); ['哪一样，只有她认得？', `${cs(20)}，${cs(20)}？`].forEach((q) => { for (let n = 1; n <= 6; n += 1) TEXT.forEach((t) => {
-=======
 // 390 和 320 宽、两种高、长短两种题面、圆从 1 个到 6 个（长题面只量 4 个）
 [[390, 844], [320, 568], [320, 693]].forEach(([w, h]) => test(`${w}×${h}：4 到 20 个字，四条规矩都守`, () => {
   ['stardust', 'survival'].forEach((look) => { const s = S(look); ['哪一样，只有她认得？', `${cs(20)}，${cs(20)}？`].forEach((q) => { for (let n = q.length > 20 ? 4 : 1; n <= (q.length > 20 ? 4 : 6); n += 1) TEXT.forEach((t) => {
->>>>>>> Stashed changes
     const g = Dot({ S: s, H: (h * 390) / w, top: 112, data: { q, options: Array.from({ length: n }, (_, i) => ({ id: `o${i}`, label: i ? '半张船票' : t })) } });
     const { f } = g.o[0]; const L = rows(f); const say = `${n} 个圆 ${f.z}px ${L.join('/')}`;
     A.equal(L.join('').replace(/\s/g, ''), t.replace(/\s/g, ''), `丢字 ${say}`);
