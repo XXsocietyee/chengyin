@@ -99,7 +99,7 @@ test('最后一章没有下一章', async (t) => {
 
 test('最后一章讲到底、还有一站没走到就点结局：说哪一站，不进掷骰，还能再点', async (t) => {
   const side = (d) => { const z = d.chapters[3]; z.blocks = z.blocks.filter((b) => b.nodeId !== 9008 && b.key !== 't8') }   // 第八站不在正文里
-  const w = await open({ rolls: [15, 19, 18], body: side }); t.after(() => w.close()); const said = []; global.wx.showToast = (o) => said.push(o.title); await opening(w); for (let i = 0; i < 7; i += 1) { await w.stop(); if (w.scene === 'ball') { await w.tap('run-ball'); await w.until(() => w.scene === 'story', '恢复') } }
+  const w = await open({ rolls: [15, 19, 18], body: side }); t.after(() => w.close()); const said = []; global.wx.showToast = (o) => said.push(o.title); await opening(w); for (let i = 0; i < 7; i += 1) { await w.stop(); if (w.run.zero.length) { await w.until(() => w.scene === 'ball', '恢复球'); await w.tap('run-ball'); await w.until(() => w.scene === 'story', '恢复') } }
   assert.equal(chapter(w), '704'); assert.equal(w.page.data.allDone, false); assert.equal(w.page.data.dice.end.early, '第8站'); assert.equal(w.page.data.dice.end.state, 'idle')
   const toast = w.page._wayTell; let told = ''; w.page._wayTell = (n) => { told = n; toast.call(w.page, n) }
   for (let k = 0; k < 2; k += 1) { told = ''; w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'end', from: null } } }); assert.equal(told, '第8站'); assert.equal(w.page.data.dice.end.state, 'opening'); await w.until(() => w.page.data.dice.end.state === 'idle', '放开') }

@@ -106,6 +106,7 @@ function methods(req, tools) {
       taleDone: storyContinuous.seen(this._runSessionScope(), 'dice-tale') }) } catch (e) { this._diceFail(true) }
   },
   _diceSet(patch) {
+    if (!this.data.dice.on) return   // 收掉以后才到的，不写
     const diff = {}
     Object.keys(patch).forEach((k) => { if (JSON.stringify(this.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k] })
     if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }

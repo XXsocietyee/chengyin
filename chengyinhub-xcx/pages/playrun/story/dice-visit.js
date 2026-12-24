@@ -20,6 +20,8 @@ function join(stage, page) {
     start(o) { args = o; stage.start(o); },
     stop() { args = null; stage.stop(); },
     state: () => stage.state(),
+    get data() { return stage.data; }, // 提示条、按提示条上的按钮，故事页直接问它要
+    onPress: (e) => stage.onPress(e),
     tell(name, payload) { return visit.tell(name, payload) || stage.tell(name, payload); },
     selectComponent: (id) => (away() || stage).selectComponent(id),
     // 总控说 visit 的时候叫。故事页已经收了（args 空了）就不接

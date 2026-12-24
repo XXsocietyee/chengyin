@@ -58,14 +58,14 @@ test('002 新的一页：标题先到，280 毫秒以后正文才写；减弱动
   assert.match(read('pages/play/index.js'), /_settleStory\(\) \{\n {4}if \(this\._dicePageLate \|\|/)
 })
 
-test('002 哪几次算新的一页：开局第一次铺、讲结局；路上那一掷不算。结局那章铺好了才立', () => {
+test('002 哪几次算新的一页：讲结局；路上那一掷不算。开局排在第一章前面，那时还没有哪一页可倒，正文由章节门带出来。结局那章铺好了才立', () => {
   const log = [], base = { enabled: true, answers: [], road: {}, echo: [], ending: { replace: false, lines: [], version: 'plain' }, phase: 'STORY' }
   let stand = null
   const page = new Proxy({ paras: () => [], prior: () => [], who: () => null, ending: () => ({}), spot: () => undefined, chapterId: () => 1, rise: () => log.push('rise'), lay: () => log.push('lay'), tale: (o) => { log.push('tale'); stand = o.stand } }, { get: (o, k) => o[k] || (() => {}) })
   const h = createHost({ set: (p) => { if (p.fall) log.push(p.fall.split('#')[0]) }, page })
   h.run(base)
   const see = (scene, step) => { log.length = 0; h.view({ scene, step: step || '', kind: 'mid' }); return log.join(' ') }
-  assert.equal(see('open'), 'down'); assert.equal(see('story'), 'rise lay up')
+  assert.equal(see('open'), ''); assert.equal(see('story'), 'lay')
   assert.equal(see('duel'), 'down'); assert.equal(see('story'), 'up', '路上那一掷立起来的是原来那一页')
   see('duel'); assert.equal(see('read', 'text'), 'tale', '结局还没拿到，先不立'); log.length = 0; stand(); assert.equal(log.join(' '), 'rise up')
 })
@@ -134,9 +134,9 @@ test('011、001 Skyline 那两处：钉着的盖两头，倒下去让开；跟�
 
 test('正文放得开：第一次开局、退出重进、骰子的包来得慢、开了减弱动态，等完标题都能量行、显形', async () => {
   const free = async (w, why) => { await sleep(120); w.page._revealAt = 0; w.page._settleStory(); assert.ok(w.page._revealAt > 0, why + '：正文一直不显示') }
-  const play = async (w) => { await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '掷'); if (!w.run.start.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '正文') }
+  const play = async (w, inside) => { if (!inside) await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '掷'); if (!w.run.start.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '正文') }
   const a = await open({ rolls: [15] }); await play(a); await free(a, '第一次开局'); a.close()
   const b = await open({ user: a.user, done: a.done }); await b.enter(); await b.until(() => b.scene === 'story', '正文'); await free(b, '退出重进'); b.close()
-  let give; const c = await open({ pack: new Promise((r) => { give = r }) }); await c.enter(); await c.until(() => c.page.data.chapterParas.length, '先给正文'); await free(c, '包来得慢'); give(); await c.until(() => c.stage.c, '骰子到了'); await free(c, '晚到以后'); c.close()
+  let give; const c = await open({ rolls: [15], pack: new Promise((r) => { give = r }) }); await c.enter(); await sleep(300); assert.equal(c.page.data.chapterParas.length, 0, '骰子没到就先露了正文'); give(); await c.until(() => c.stage.c, '骰子到了'); await play(c, true); await free(c, '包来得慢'); c.close()
   const d = await open({ rolls: [15] }); d.page.setData({ reducedMotion: true }); await play(d); await free(d, '减弱动态'); d.close()
 })

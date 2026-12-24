@@ -78,7 +78,7 @@ test('L2-012 真页面：往下读收成小圆，停 0.9 秒展开；没开掷�
 })
 
 test('L2-022 和进题：页面把装好的字体名传进回声、支线、过场；没装好不传，作者自己选了字体也不传', () => {
-  const x = read('pages/play/index.wxml'); assert.equal(x.split('font="{{dice.font}}"').length - 1, 3)
+  const x = read('pages/play/index.wxml'); assert.equal(x.split('font="{{dice.font}}"').length - 1, 4, '回声、支线，这一章和翻回去那几章各一处')
   const m = require(path.join(RUN, 'story/quiz.js')).methods({ passed() {}, lookOf() {}, mineMap() {} })
   const from = (lookClass, dice) => { let got; const q = { selectAll: () => q, fields: () => q, exec: (f) => f([[{ top: 100, left: 30, width: 330, height: 35, fontSize: '18px', lineHeight: '35px', fontWeight: '400', color: '#eee' }]]) }
     global.wx = { ...global.wx, getWindowInfo: () => ({ windowHeight: 844 }) }; m._quizFrom.call({ data: { chapterFull: true, chapterParas: [{ kind: 'text', text: '灯还开着' }], lookClass, dice }, createSelectorQuery: () => q }, (r) => { got = r }); return got[0].f }
