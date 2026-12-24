@@ -129,7 +129,7 @@ test('路上那颗没掷就走进下一章：骰子跟过来，掷了还能到�
   await to(w, () => w.done.size >= 6); const m = w.page.data.dice.mid, ps = w.page.data.chapterParas
   assert.ok(m, '读进后面的章，骰子没了'); assert.equal(m.d.state, 'idle'); assert.ok(m.at >= 0 && m.at < ps.length)
   await to(w, () => w.done.size >= 8); assert.ok(w.page.data.dice.mid, '走完以后骰子没了')
-  w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); if (!w.run.mid.final) await w.tap('run-duel', 1); await w.tap('run-duel')
+  await w.until(() => w.scene === 'story', '球收好，回到故事', 9000); w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); if (!w.run.mid.final) await w.tap('run-duel', 1); await w.tap('run-duel')
   await w.until(() => w.scene === 'story' && w.page.data.dice.end && w.page.data.dice.end.state === 'idle', '结尾那一掷出来')
 })
 

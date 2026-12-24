@@ -1,5 +1,5 @@
 'use strict'
-// 画布不回话、晚到、给了不走：1.5 秒后直接去恢复，不把人卡在空白里
+// 画布不回话、晚到、给了不走：1.5 秒后说清楚、直接补上，不把人卡在空白里
 const test = require('node:test'), assert = require('node:assert'), path = require('node:path')
 const { world, NONE } = require('../../run-open/test/kit/mount.js'), { RUN, reply } = require('../demo.js')
 const DIR = path.join(__dirname, '..')
@@ -12,12 +12,12 @@ const wire = (how) => (c) => {
     return q
   }
 }
-for (const how of ['mute', 'mute-cv', 'late', 'dead']) for (const reduced of [false, true]) test('恢复球画布 ' + how + (reduced ? '（减弱动态）' : '') + '：1.5 秒后去恢复，只报一次，收干净', async () => {
+for (const how of ['mute', 'mute-cv', 'late', 'dead']) for (const reduced of [false, true]) test('恢复球画布 ' + how + (reduced ? '（减弱动态）' : '') + '：1.5 秒后补上，只报一次，收干净', async () => {
   // mount 装好以后才给 createSelectorQuery，这里在它给的那一刻包一层
   const w = world({ wire: (c) => { let q = null; Object.defineProperty(c, 'createSelectorQuery', { get: () => q, set: (v) => { const k = { createSelectorQuery: v }; wire(how)(k); q = k.createSelectorQuery } }) } })
   try {
     const m = w.mount(DIR, { show: true, run: RUN.hp, reduced }); await w.T.go(1400); assert.equal(m.of('act').length, 0)
-    await w.T.go(400); assert.deepEqual(m.of('act').map((a) => a.type), ['heal']); assert.equal(m.data.vis, true)
+    await w.T.go(3000); assert.equal(m.of('act')[0].payload.ball, 2); assert.deepEqual(m.of('act').map((a) => a.type), ['heal']); assert.equal(m.data.vis, true)
     await w.T.go(1000); m.set({ run: reply(RUN.hp, m.of('act')[0].payload) }); await w.T.go(2600)
     assert.equal(m.of('done').length, 1); assert.equal(m.of('act').length, 1); assert.deepEqual(w.left(), NONE); m.detach(); assert.deepEqual(w.left(), NONE)
   } finally { w.end() }

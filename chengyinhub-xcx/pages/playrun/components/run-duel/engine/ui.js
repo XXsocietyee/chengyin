@@ -54,11 +54,11 @@ function createUi(o) {
     /* keep：手正按在骰子上。sr 那块盖在骰子上，按着的时候拆掉它，后面的移动和松手就收不到了 */
     hand(on, keep) { put('hand', on); if (!keep) put('sr', on); if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
     cast() { ui.hand(false); },
-    ask(n) { put('ask', n || 0); if (!n) put('askHint', ''); },
+    ask(n, many) { put('ask', n || 0); put('many', !!many); if (!n) put('askHint', ''); },
     askHint(on) { put('askHint', !on ? '' : still ? 'still' : 'go'); },
-    burn(n, gap, ms, to) {
-      /* 一颗接一颗从按钮上那颗星出发：和 index.wxss 里 dz__star2、dz__star 的大小对应，字宽按 17 号七个字、两个空格、一个数 */
-      const d = 28, x = 24 + (W - 48 - 84) / 2 - (d + 6 + 17 * 7.2) / 2 + d / 2, y = H - safe - 34 - 28;
+    burn(n, gap, ms, to, many) {
+      /* 一颗接一颗从按钮上那颗星出发：和 index.wxss 里 dz__star2、dz__star 的大小对应。体力那颗夹在「再掷」和数字中间；旧的那颗在最前面，字宽按 17 号七个字、两个空格、一个数 */
+      const d = many ? 24 : 28, x = 24 + (W - 48 - 84) / 2 + (many ? 13 : d / 2 - (d + 6 + 17 * 7.2) / 2), y = H - safe - 34 - 28;
       stars = Array.from({ length: n }, (_, i) => ({ x, y, d, id: i }));
       put('stars', stars.map(s => ({ id: s.id, x: s.x, y: s.y, d: s.d }))); put('starFly', stars.map(() => '')); stars.forEach((s, i) => tween(i * gap * (ms ? 1 : 0), () => {}, () => lob(s, to, ms, 0.5, 'starFly', i, () => cell('starFly', i, 'display:none'))));
     },

@@ -88,22 +88,23 @@ test('赢了等奖励：0.1 秒、3 秒，画面上的东西不动；三个点�
 
 /* ---------- 归零的球 ---------- */
 const F = require(at('run-ball/engine/fields.js')), { layout } = require(at('run-ball/engine/layout.js')), { RUN: BALL, reply } = require(at('run-ball/demo.js'))
+const HANDS = (g, q) => g.shake({ ax: Math.sin(q / 45) * 22, ay: Math.cos(q / 70) * 16, dt: .016 })      // 一直在摇
 function ball(createGame, ms) {
   for (const run of [BALL.hp, BALL.sta, BALL.all]) for (let seed = 1; seed < 6; seed++) {
     const job = F.job(run), out = []; let g; g = createGame({ job, lay: layout(390, 844, 2, job), seed, emit: (k, v) => out.push([k, v]) }); const heal = () => out.find((e) => e[0] === 'act'); let t = 0
-    while (!heal()) { g.tick(16); assert.ok((t += 16) < 120000) } const l = [], pos = () => [g.sim.b.x, g.sim.b.y, g.sim.b.r, g.sim.b.vx], n = out.length
-    for (let q = 0; q < ms; q += 16) { g.tilt({ x: Math.sin(q / 90), y: .3 }); g.tick(16); l.push(pos()) } l.forEach((v) => assert.equal(J(v), J(l[0]), '等 ' + ms + ' 毫秒时球动了')); g.receipt(reply(run, heal()[1].payload)); for (let q = 0; q < 1200; q += 16) { g.tick(16); assert.equal(J(pos()), J(l[0]), '回来以后球动了') } assert.ok(['cheer', 'play'].includes(g.phase)); assert.ok(!out.slice(n).some((e) => e[0] === 'lean'))
+    while (!heal()) { HANDS(g, t); g.tick(16); assert.ok((t += 16) < 120000) } const l = [], pos = () => [g.sim.b.x, g.sim.b.y, g.sim.b.r, g.sim.b.vx], n = out.length; for (let q = 0; q < 700; q += 16) g.tick(16)      // 心飞上去那一段球已经按住了
+    for (let q = 0; q < ms; q += 16) { HANDS(g, q); g.tick(16); l.push(pos()) } l.forEach((v) => assert.equal(J(v), J(l[0]), '等 ' + ms + ' 毫秒时球动了')); g.receipt(reply(run, heal()[1].payload)); for (let q = 0; q < 1200; q += 16) { g.tick(16); assert.equal(J(pos()), J(l[0]), '回来以后球动了') } assert.equal(g.phase, 'cheer'); assert.ok(!out.slice(n).some((e) => e[0] === 'lean'))
   }
 }
-test('球：撞满等服务器，0.1 秒、3 秒都一点不动，手机歪着也不动；0.6 秒以后才慢慢明暗', () => { const { createGame } = load('run-ball/engine/game.js'); ball(createGame, 100); ball(createGame, 3000) })
-test('球：没连上，0.35 秒回到中间，之后 3 秒不动', () => {
-  const { createGame } = load('run-ball/engine/game.js'), job = F.job(BALL.hp), lay = layout(390, 844, 2, job); let g, done; g = createGame({ job, lay, seed: 3, emit: (k) => { if (k === 'act') done = 1 } }); while (!done) g.tick(16); for (let i = 0; i < 90; i++) g.tick(16); g.fail(); assert.equal(g.phase, 'retry'); for (let q = 0; q < STOP; q += 16) g.tick(16); const l = []; for (let q = 0; q < LONG; q += 16) { g.tick(16); l.push([g.sim.b.x, g.sim.b.y, g.sim.b.r]) } assert.equal(l[0][0], lay.w / 2); same(l, '回中间')
+test('球：数到 0 等服务器，0.1 秒、3 秒都一点不动，手还在摇也不动；0.6 秒以后才慢慢明暗', () => { const { createGame } = load('run-ball/engine/game.js'); ball(createGame, 100); ball(createGame, 3000) })
+test('球：没连上，之后 3 秒不动', () => {
+  const { createGame } = load('run-ball/engine/game.js'), job = F.job(BALL.hp), lay = layout(390, 844, 2, job); let g, done; g = createGame({ job, lay, seed: 3, emit: (k) => { if (k === 'act') done = 1 } }); let t = 0; while (!done) { HANDS(g, t += 16); g.tick(16) } for (let i = 0; i < 90; i++) g.tick(16); g.fail(); for (let q = 0; q < STOP; q += 16) g.tick(16); const l = []; for (let q = 0; q < LONG; q += 16) { g.tick(16); l.push([g.sim.b.x, g.sim.b.y, g.sim.b.r]) } same(l, '没连上时')
 })
-test('球：按住晃，停一下再松手，不甩出去', () => { const { createHand } = load('run-ball/engine/sense.js'), log = [], h = createHand({ b: { x: 0, y: 0 }, over: false, hold: (p) => log.push(p ? 'hold' : 'free'), fling: () => log.push('fling'), push: () => log.push('push') }, 38); assert.equal(h.down(0, 0, 0), 'grab'); for (let i = 1; i < 30; i++) h.move(i * 10, 0, i * 16); assert.equal(h.up(29 * 16 + 200), ''); assert.ok(!/fling|push/.test(log)); assert.equal(log.pop(), 'free') })
+test('球：放着不动，3 秒以内停住，之后一直不动，一下不数', () => { const { createGame } = load('run-ball/engine/game.js'), job = F.job(BALL.hp), g = createGame({ job, lay: layout(390, 844, 2, job), seed: 3, emit() {} }); g.shake(null); for (let q = 0; q < 3000; q += 16) g.tick(16); const l = []; for (let q = 0; q < LONG; q += 16) { g.tick(16); l.push([g.sim.b.x, g.sim.b.y, g.left]) } same(l, '放着'); assert.equal(g.left, 60) })
 
 /* ---------- 把旧写法放回去，要量得出来 ---------- */
 const OLD = "const W = 28, calm = (x, v, h, to) => { const z = to || 0, n = v + ((z - x) * 150 - v * 8) * h; return [x + n * h, n]; };"
 const NEW = /const W = 28, calm = .*?\n/.exec(fs.readFileSync(at('run-pet/body.js'), 'utf8'))[0].trim(), BODY = { 'run-pet/body.js': [[NEW, OLD]] }
 test('反例：旧弹簧放回身子里，会红', () => { assert.throws(() => body(load('run-pet/body.js', BODY).createBody), /摆过头/); assert.throws(() => ground(load('run-ground/scene.js', BODY).createScene, 'paper')) })
 test('反例：头上那张纸又晃，会红', () => assert.throws(() => ground(load('run-ground/scene.js', { 'run-ground/scene.js': [['x.rotate(sw * .3);', 'x.rotate(-Math.sin(t / 700) * .04 + sw * .3);']] }).createScene, 'paper'), /帧动了/))
-test('反例：等服务器时球接着滚，会红', () => assert.throws(() => ball(load('run-ball/engine/game.js', { 'run-ball/engine/sim.js': [['    if (S.over) return hold(dt, now)\n', '']] }).createGame, 3000), /球动了/))
+test('反例：等服务器时球接着滚，会红', () => assert.throws(() => ball(load('run-ball/engine/game.js', { 'run-ball/engine/bounce.js': [['b.vx = b.vy = 0; say(\'over\', {})', 'say(\'over\', {})'], ['if (S.over) { b.sq', 'if (S.over && 0) { b.sq'], ['!p || S.over', '!p']] }).createGame, 3000), /球动了/))

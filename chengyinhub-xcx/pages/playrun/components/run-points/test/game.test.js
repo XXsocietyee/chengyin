@@ -12,8 +12,9 @@ async function game(topicId, dice, play, size) {
   const api = createRunApi({ topicId, onRun: r => { if (live) live.set({ run: r }); }, send: (url, method, data) => new Promise((ok, no) => {
     if (method === 'POST') posts.push(url.split('/').pop()); if (dead > 0) { dead--; return; }          // 一直没回来
     const a = call(user, method, url, data); setTimeout(() => (a.drop ? no(new Error('断网')) : ok(a)), 120); }) });
-  const wire = m => { live = m; m.c.on = (n, d) => { if (n !== 'act' || d.type === 'keep') return; if (d.type === 'refresh') { api.state().catch(() => {}); return; } const P = d.payload; (d.type === 'heal' ? api.heal(P.what) : api[d.type](P)).then(r => { if (!r.ok && live === m && m.c.fail) m.call('fail', r.why); }); }; };
-  const until = async (f, name, ms = 90000) => { for (let t = 0; t < ms; t += 64) { if (f()) return; await w.T.go(64); } A.fail('等不到：' + name); };
+  const wire = m => { live = m; m.c.on = (n, d) => { if (n !== 'act' || d.type === 'keep') return; if (d.type === 'refresh') { api.state().catch(() => {}); return; } const P = d.payload; (d.type === 'heal' ? api.heal(P.what, P.seq, P.ball) : api[d.type](P)).then(r => { if (!r.ok && live === m && m.c.fail) m.call('fail', r.why); }); }; };
+  const hand = require('../../run-ball/test/hand.js').createHand('平常摇', 5);
+  const until = async (f, name, ms = 90000) => { for (let t = 0; t < ms; t += 64) { if (f()) return; if (live && live.c._game) for (let i = 0; i < 3; i++) { w.acc.forEach(q => q(hand((t + i * 20) / 1000 + 1))); w.T.run(20); } await w.T.go(live && live.c._game ? 4 : 64); } A.fail('等不到：' + name); };
   // 时间是假的：等服务器的时候替它往前走
   const ask = async p => { let ok = false, v, e; p.then(x => { ok = true; v = x; }, x => { ok = true; e = x; }); await until(() => ok, '服务器'); if (e) throw e; return v; };
   const slow = { run: api.run }; ['state', 'start', 'roll', 'reroll', 'accept'].forEach(k => { slow[k] = (...a) => ask(api[k](...a)); });
@@ -48,13 +49,13 @@ test('开局没过、补点；路上没过，重掷后过', async t => t.diagnos
   await G.open(); A.deepEqual(G.said, ['我分你 3 点。']); A.equal(G.api.run().start.base, 6); await G.stops(3); await G.api.roll('mid'); A.equal(G.api.run().mid.canReroll, true); await G.api.reroll('mid'); A.equal(G.api.run().mid.ok, true); await G.stops(5); await G.api.roll('end');
 }))));
 test('开局没过、点数够：收回纸条', async () => { await game(4, [8, 18, 18], async G => { await G.open(); A.deepEqual(G.said, []); await G.stops(3); if (G.api.run().canRoll === 'mid') await G.api.roll('mid'); await G.stops(1); if (G.api.run().canRoll === 'mid') await G.api.roll('mid'); await G.api.roll('end'); if (G.api.run().phase === 'ASK') await G.api.accept('end'); }); });
-test('两样都归零，一颗球撞回来；球在撞的时候切后台、网断、做了没回，都只补一次', async () => {
+test('两样都归零，一颗球摇回来；摇的时候切后台、网断、做了没回，都只补一次', async () => {
   for (const how of ['顺利', '断网', '没回', '慢']) await game(1, [2, 20, 20], async G => {
     await G.open(); const s = G.api.run().stat; for (let i = 0; i < s.hp; i++) G.dev('wrong', { stop: 1 }); for (let i = 0; i < s.sta; i++) G.dev('stop'); await G.api.state(); A.deepEqual(G.api.run().zero, ['hp', 'sta']);
     const n = G.posts.length;
     await G.ball(async m => {
       m.hide(); G.w.T.run(30000); m.show(); if (how === '顺利') return; if (how === '慢') G.dies(1); else G.dev('fail', { code: how === '断网' ? 'DROP' : 'LOST', times: 1 });
-      await G.until(() => m.of('act').length, '撞满'); await G.until(() => how === '没回' ? m.of('done').length : m.c._game.phase === 'retry', '能再点'); if (how !== '没回') { m.call('onDown', { touches: [{ clientX: 200, clientY: 400 }] }); m.call('onUp', { touches: [] }); }
+      await G.until(() => m.of('act').length, '撞满'); await G.until(() => m.of('done').length, '自己再交，补上');
     });
     A.deepEqual(G.api.run().heals, { hp: 1, sta: 1 }); A.equal(G.posts.length - n, how === '顺利' || how === '没回' ? 1 : 2); A.deepEqual([G.api.run().stat.hp, G.api.run().stat.sta], [2, 3]);
     await G.stops(1); if (G.api.run().canRoll === 'mid') await G.api.roll('mid'); while (!G.api.run().road.over) { await G.stops(1); if (G.api.run().canRoll === 'mid') await G.api.roll('mid'); } await G.api.roll('end');

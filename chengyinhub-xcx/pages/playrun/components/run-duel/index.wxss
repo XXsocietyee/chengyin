@@ -101,6 +101,7 @@
 .dz--reduced .dz__star2 { animation: none; }
 .dz--reduced .dz__star2.show-still { animation: none; box-shadow: 0 0 0 4px var(--acc); }
 @keyframes dz-st { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.04); } 24% { transform: scale(1); } 36% { transform: scale(1.02); } 48% { transform: scale(1); } }
+.dz__sta { width: 24px; height: 24px; margin: 0 6px 0 8px; }
 .dz__star { width: 28px; height: 28px; margin-right: 6px; }
 .dz__word { color: var(--ink); font-size: 17px; line-height: 24px; font-weight: 600; } /* ds-ok */
 .dz__quit { position: absolute; right: 0; bottom: 0; width: 74px; height: 56px; border-radius: 28px; background: var(--popc); color: var(--ink); font-size: 16px; font-weight: 500; display: flex; align-items: center; justify-content: center; pointer-events: auto; } /* ds-ok */

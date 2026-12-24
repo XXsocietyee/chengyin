@@ -31,9 +31,11 @@
         <text class="dz__how">{{guideText}}</text>
       </view>
       <block wx:if="{{ask}}">
-        <view class="dz__star2 {{askHint === 'still' ? 'show-still' : ''}}" style="{{askHint === 'still' ? '' : askHint ? ring.go : ring.off}}{{starOn ? ';animation:none' : ''}}" bindtouchstart="onStar" bindtouchend="onStar" bindtouchcancel="onStar" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="用 {{ask}} 点幸运再掷" catchtap="onAgain">
-          <image class="dz__star" src="{{art.star}}" />
-          <text class="dz__word">用 {{ask}} 点幸运再掷</text>
+        <view class="dz__star2 {{askHint === 'still' ? 'show-still' : ''}}" style="{{askHint === 'still' ? '' : askHint ? ring.go : ring.off}}{{starOn ? ';animation:none' : ''}}" bindtouchstart="onStar" bindtouchend="onStar" bindtouchcancel="onStar" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="{{!many ? '用 ' + ask + ' 点幸运再掷' : ask < 0 ? '没有体力了，去摇球' : '再掷，花 1 点体力，还有 ' + ask + ' 点'}}" catchtap="onAgain">
+          <image wx:if="{{!many}}" class="dz__star" src="{{art.star}}" />
+          <text class="dz__word">{{!many ? '用 ' + ask + ' 点幸运再掷' : ask > 0 ? '再掷' : '去摇球'}}</text>
+          <image wx:if="{{many}}" class="dz__sta" src="{{art.sta}}" />
+          <text wx:if="{{many && ask > 0}}" class="dz__word">{{ask}}</text>
         </view>
         <view class="dz__quit" hover-class="dz--press" hover-stay-time="80" aria-role="button" aria-label="认了" catchtap="onAccept"><text>认了</text></view>
       </block>
@@ -43,7 +45,7 @@
     <view wx:if="{{item.k === 'clue' && !item.src}}" class="dz__slip" style="{{slip.box}}"><text class="dz__sliptext" style="{{slip.ink}}">{{slip.text}}</text></view>
     <image wx:else class="dz__ic" src="{{item.src}}" mode="aspectFit" />
   </view>
-  <view wx:for="{{stars}}" wx:key="id" class="dz__fly" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.d}}px;height:{{item.d}}px;margin:{{-item.d / 2}}px"><image class="dz__flyic" style="{{starFly[index]}}" src="{{art.star}}" /></view>
+  <view wx:for="{{stars}}" wx:key="id" class="dz__fly" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.d}}px;height:{{item.d}}px;margin:{{-item.d / 2}}px"><image class="dz__flyic" style="{{starFly[index]}}" src="{{many ? art.sta : art.star}}" /></view>
   <view wx:if="{{dotOn}}" class="dz__dot top {{dotCls}}" style="{{dotStyle}}"><image class="dz__d20" src="{{dotSrc || art[dotCls || 'n']}}" /><text class="dz__num" style="{{dotInk}}">{{dotNum}}</text></view>
   <image wx:for="{{art2}}" wx:key="k" class="dz__pre" src="{{item.src}}" data-k="{{item.k}}" bindload="onLetter" aria-hidden="{{true}}" />
   <view wx:if="{{big}}" class="dz__big {{big.cls}}" style="{{big.css}}" aria-role="alert" aria-label="{{big.say}}"><view class="dz__bigw" style="{{big.a}}"><image wx:if="{{big.src}}" class="dz__art" src="{{big.src}}" style="{{big.at}}" aria-hidden="{{true}}" /><text style="{{big.hide}}">{{big.w}}</text></view><text wx:if="{{big.s}}" class="dz__bign" style="{{big.b}}">{{big.s}}</text></view>
