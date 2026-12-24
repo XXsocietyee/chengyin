@@ -193,7 +193,7 @@ function methods() {
       if (this._playLocationDeclined) { done(); return; }
       if (this._loc && !isStaleFix(this._loc, Date.now(), this._staleFixFailedAt) || typeof wx.getLocation !== 'function') { done(); return; }
       const key = this._sessionKey();
-      cyLoading.show('正在定位');   // routes16 N3:重取期间有反馈,高精度最多等 8 秒
+      if (!this._going) cyLoading.show('正在定位');   // routes16 N3:重取期间有反馈,高精度最多等 8 秒。掷骰的卡上自己在等
       this._fixing = true;
       wx.getLocation({
         type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000,

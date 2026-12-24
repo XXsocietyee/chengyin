@@ -41,10 +41,10 @@ test('一站两题：第一道过了不交，再进来也不补；第二道过�
   const b = await again(t, a); await inStory(b); await sleep(200); assert.equal(b.posts.length, 0); assert.equal(b.count(), 0); b.page.onStoryDone(); await b.until(() => b.can() && b.shell.data.q.kind === 'spell', '第二道'); await b.give('spell', true); await b.until(() => b.done.has(1), '交了'); assert.equal(b.posts.length, 1); assert.equal(b.count(), 0)
 })
 test('答错、没答完就退出：再进来不补', async (t) => {
-  const a = await start(t, {}); a.page.onStoryDone(); await a.until(a.can, '题'); await a.give('choice', false); const b = await again(t, a); await inStory(b); await sleep(200); assert.equal(b.posts.length, 0); assert.equal(b.count(), 0); assert.equal(b.up().go, true)
+  const a = await start(t, {}); a.page.onStoryDone(); await a.until(a.can, '题'); await a.give('choice', false); const b = await again(t, a); await inStory(b); await sleep(200); assert.equal(b.posts.length, 0); assert.equal(b.count(), 0); assert.equal(b.up().seat, true)
 })
 test('没确认过到没到场的（这台手机没有记）：不替玩家交，照旧点了再问', async (t) => {
-  const a = await start(t, {}); a.off = false; const was = a.page.refreshRouteState; a.page.refreshRouteState = () => { a.off = true; return was.call(a.page) }; await right(a); await sleep(60); const b = await again(t, a, { store: {} }); await inStory(b); await sleep(250); assert.equal(b.posts.length, 0); assert.deepEqual(b.asked, []); assert.equal(b.count(), 0); assert.equal(b.up().go, true); assert.equal(b.up().next, false)
+  const a = await start(t, {}); a.off = false; const was = a.page.refreshRouteState; a.page.refreshRouteState = () => { a.off = true; return was.call(a.page) }; await right(a); await sleep(60); const b = await again(t, a, { store: {} }); await inStory(b); await sleep(250); assert.equal(b.posts.length, 0); assert.deepEqual(b.asked, []); assert.equal(b.count(), 0); assert.equal(b.up().seat, true); assert.equal(b.up().next, false)
   b.page.onStoryDone(); await b.until(() => b.count() === 1, '到站', 6000); assert.equal(b.asked[0], '开启定位')
 })
 test('第二站：不用再问，没交成就退出的照样补', async (t) => {

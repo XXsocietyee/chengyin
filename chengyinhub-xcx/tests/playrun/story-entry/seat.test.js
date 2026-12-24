@@ -1,0 +1,44 @@
+'use strict'
+// 空位、goStop、三个点、圆点的零件，外加没开掷骰的一份对照
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), X = path.join(__dirname, '../../..')
+const { nextStop, lay } = require(path.join(X, 'pages/play/utils/dice-seat.js')), read = (f) => fs.readFileSync(path.join(X, f), 'utf8')
+const N = (id, o) => Object.assign({ nodeId: id, name: '第' + id + '件', chapterId: 7 }, o), D = (o) => Object.assign({ chapter: { id: 7 }, nodes: [N(1), N(2)], nextNode: N(1), chapterParas: [{ kind: 'text' }] }, o)
+test('下一站：刚做完还没回话的往后找；试玩、结局、都走完、正文停在别的玩法上都没有；停在它自己那一块上有', () => {
+  assert.equal(nextStop(D()).nodeId, 1); assert.equal(nextStop(D(), '1').nodeId, 2); assert.equal(nextStop(D({ nodes: [N(1, { done: true }), N(2)] })).nodeId, 2); assert.equal(nextStop(D({ nodes: [N(1, { done: true }), N(2)] }), '', true), null, '分支路线不猜')
+  for (const o of [{ isPreview: true }, { isMock: true }, { allDone: true }, { nextNode: null }, { chapter: { ending: true } }, { chapter: { opening: true } }, { chapterParas: [] }, { chapterParas: [{ kind: 'kit', nodeId: 1 }] }, { chapterParas: [{ kind: 'choice' }] }]) assert.equal(nextStop(D(o)), null, JSON.stringify(o))
+  assert.equal(nextStop(D({ chapterParas: [{ kind: 'game', nodeId: 1 }] })).nodeId, 1); assert.equal(nextStop(D({ nodes: [N(1, { done: true })] }), '1'), null)
+})
+test('空位只增不减：正文没接长以前，矮了、没了都照原来的高占着', () => {
+  let s = lay(null, { id: 1, own: false }, 88, 'a'); assert.deepEqual([s.h, s.see], [88, true]); s = lay(s, { id: 1, own: false }, 108, 'a'); assert.equal(s.h, 108); s = lay(s, { id: 1, own: false }, 88, 'a'); assert.equal(s.h, 108)
+  s = lay(s, null, 88, 'a'); assert.deepEqual([s.h, s.see], [108, false]); assert.equal(lay(s, { id: 2, own: false }, 88, 'b').h, 88, '接长了才收'); assert.equal(lay(s, null, 88, 'b'), null)
+  assert.equal(lay(lay(null, { id: 1, own: true }, 88, 'a'), { id: 1, own: false }, 88, 'a').h, 196, '自己放的那张换成罗盘卡')
+})
+/** 只有 goStop 要的那几样的假页面 */
+function page(o) {
+  const p = Object.assign({ data: Object.assign(D(), { dice: { on: true }, act: {}, advancedPlay: {}, paraLimit: 9 }), did: 0, _diceSet(x) { Object.assign(this.data.dice, x) }, selectComponent: () => null, continueChapterStory() { this.did += 1; return Promise.resolve() } }, require(path.join(X, 'pages/play/utils/dice-seat.js')).methods, o); return p
+}
+test('goStop：没开掷骰的、做完的、没有的站不接；弹窗问着的时候不算在等；开了题就清掉', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'] }); const go = (ms) => t.mock.timers.tick(ms)
+  const off = page(); off.data.dice = { on: false }; assert.equal(off.goStop(1), false); assert.deepEqual(off.data.dice, { on: false }); assert.equal(off.did, 0)
+  const p = page(); assert.equal(p.goStop(9), false); let ask = true; p.selectComponent = () => ({ data: { show: ask } }); assert.equal(p.goStop('1'), true); assert.deepEqual(p.data.dice.going, { id: '1', state: 'sent' }); go(100); assert.equal(p.data.dice.going, null); go(9000); assert.equal(p.data.dice.going, null, '看弹窗的时间不算'); ask = false; p._locationRequesting = true; go(100); assert.equal(p.data.dice.going.state, 'sent'); go(700); assert.equal(p.data.dice.going.state, 'wait'); go(7400); assert.equal(p.data.dice.going.state, 'late')
+  assert.equal(p.goStop(1), true, '再试一次'); assert.equal(p.did, 2); p.data.advancedPlay = { show: true, node: { nodeId: 1 } }; go(100); assert.equal(p.data.dice.going, null)
+  const cut = page(); cut.data.netOff = true; cut.goStop(1); go(100); assert.equal(cut.data.dice.going.state, 'late'); cut._themeHidden = true; go(100); assert.equal(cut.data.dice.going, null, '离页')
+  const next = page(); next.goStop(1); next.data.nodes[0].done = true; next.data.nextNode = N(2); assert.equal(next.goStop(2), true, '上一站的没收掉，挡住了下一站')
+  const no = page(); no.goStop(1); go(300); assert.equal(no.data.dice.going, null, '被拦下、说过原因了'); assert.equal(no._goMute(1), false)
+})
+test('gate：整格在屏、服务器认的就是它、字写完了才真；出屏就假', () => {
+  let eye; const p = page({ createIntersectionObserver: () => ({ relativeToViewport() { return this }, observe(s, f) { assert.equal(s, '#nextSeat'); eye = f }, disconnect() {} }) }); p._seatLay(); assert.equal(p.data.dice.gate, false); eye({ intersectionRatio: 0.5 }); assert.equal(p.data.dice.gate, false); eye({ intersectionRatio: 1 }); assert.equal(p.data.dice.gate, true)
+  p.data.nextNode = N(2); p._seatGate(); assert.equal(p.data.dice.gate, false); p.data.nextNode = N(1); p._penFree = Date.now() + 1e5; p._seatGate(); assert.equal(p.data.dice.gate, false, '还在写'); clearTimeout(p._seatT); p._penFree = 0; eye({ intersectionRatio: 0 }); assert.equal(p.data.dice.gate, false)
+})
+test('没开掷骰的：空位不画；「去起点」卡、章末那一行、站卡的灰底还是原来那几样', () => {
+  const w = read('pages/play/index.wxml'); assert.match(w, /<view wx:if="\{\{dice\.seat\}\}" id="nextSeat"/); assert.match(w, /item\.kind === 'gostart'\}\}" class="nxd"><text class="nxd__k">去起点/); assert.equal((w.match(/wx:elif="\{\{!dice\.on\}\}" class="sheet-(cover__ss|kit__img) photo-tex"/g) || []).length, 2)
+  const s = require('../../../pages/play/utils/run-start-mode.js').methods(), items = [], p = Object.assign({}, s, { data: { dice: { on: true }, nextNode: N(1), nodes: [N(1, { lat: 1, lng: 1 })], chapter: { id: 7 } }, _savedStart() { this.saved = 1 } }); p._placeGoStart(items, false); assert.deepEqual([items.length, p.saved], [0, 1])
+})
+test('剧情题：描满后 0.6 秒没回才出三个点，轮着亮；回来就收；减弱动态只停在那里；没开掷骰的不画', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const was = global.Component; let def; global.Behavior = global.Behavior || ((b) => b); global.Component = (d) => { def = d }; const f = path.join(X, 'pages/playrun/components/q-story/index.js'); delete require.cache[f]; require(f); global.Component = was; const go = (ms) => t.mock.timers.tick(ms)
+  const make = (o) => { const c = Object.assign({ data: { dots: null }, ready: true, properties: Object.assign({ dice: true, reduced: false, area: { w: 390 } }, o), setData(x) { Object.entries(x).forEach(([k, v]) => { if (k === 'dots.k') this.data.dots.k = v; else this.data[k] = v }) } }); c.dots = def.methods.dots; return c }
+  const c = make(); c.dots(true); go(590); assert.equal(c.data.dots, null); go(20); assert.equal(c.data.dots.k, 0); go(320); assert.equal(c.data.dots.k, 1); go(320); assert.equal(c.data.dots.k, 2); c.dots(false); assert.equal(c.data.dots, null); go(2000); assert.equal(c.data.dots, null)
+  const r = make({ reduced: true }); r.dots(true); go(600); go(3000); assert.equal(r.data.dots.k, 0); const n = make({ dice: false }); n.dots(true); go(3000); assert.equal(n.data.dots, null)
+})
+test('其余几种题：等久了自己明暗，都接在同一个 0.6 秒上', () => { for (const f of ['q-choice/engine/model.js', 'q-choice/engine/multi.js', 'q-dot/engine/model.js', 'q-dot/engine/many.js', 'q-image/engine/model.js', 'q-spell/draw.js', 'q-order/draw.js', 'q-match/engine/model.js', 'q-sorting/model.js']) assert.match(read('pages/playrun/components/' + f), /breath\(/, f) })
+test('站名前那颗圆点：没画好以前空着，画不出来才是素圆', () => { assert.match(read('pages/playrun/components/story-echo/index.wxml'), /class="ec__dot" wx:elif="\{\{bare\}\}"/) })
