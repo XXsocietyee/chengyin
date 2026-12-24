@@ -89,7 +89,8 @@ function createHost({ set, page }) {
     if (scene === 'boot') { if (v.notice && v.notice.do && !ready) page.stuck(v.notice.do); return; }
     page.up();
     opening = scene === 'duel' ? v.kind : '';
-    const flat = DOWN.includes(scene) && step !== 'leave';
+    const last = scene === 'duel' && step === 'leave' && v.kind === 'end' && !!(run && run.end && run.end.final);   // 最后一掷收场，后面是结局：旧的那一页不再立起来
+    const flat = DOWN.includes(scene) && (step !== 'leave' || last);
     if (flat && !down && ready) { down = true; fall('down'); }   // 开局时故事页还没露过，没有哪一页可倒
     const first = !ready && !flat;
     const tale = scene === 'read' && !told, up = !flat && down;

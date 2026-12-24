@@ -75,7 +75,7 @@ Component({
       this.createSelectorQuery().select('.nc__go').boundingClientRect().select('.nc__me').boundingClientRect().select('.nc__dial').boundingClientRect().exec((r) => {
         const m = this.data.m, on = (b) => !!b && b.width > 0 && x >= b.left - 6 && x <= b.right + 6 && y >= b.top - 6 && y <= b.bottom + 6;
         if (!this._up || !m || !r) return;
-        const k = on(r[0]) ? 'go' : on(r[1]) ? 'me' : on(r[2]) ? 'dial' : '';
+        const k = m.mode === 'dial' ? 'dial' : on(r[0]) ? 'go' : on(r[1]) ? 'me' : on(r[2]) ? 'dial' : '';
         if (k) { this.setData({ press: k }); clearTimeout(this._p); this._p = setTimeout(() => { if (this._up) this.setData({ press: '' }); }, 160); }
         if (k === 'me' || k === 'go' && m.s === 'near') this.here(); else if (k === 'go') this.go(); else if (k) this.face(); else this.card();
       });

@@ -2,7 +2,7 @@
 <view wx:if="{{m}}" class="nc-root nc--{{look}} nc--{{look}}-{{pal}} is-{{m.s}} is-at-{{m.mode}} {{m.small ? 'is-small' : ''}} {{m.off ? 'is-off' : ''}} {{m.back ? 'is-back' : ''}} {{m.going === 'late' ? 'is-late' : ''}} {{reduced ? 'is-still' : ''}} {{away ? 'nc--away' : ''}} {{m.flow ? 'is-gone' : ''}} {{m.box ? 'is-sky' : ''}} {{m.inn ? 'is-inn' : ''}}" style="{{vars}}" change:go="{{mv.go}}" go="{{go}}">
   <view class="nc__lab" style="left:{{m.ox - 37}}px;top:{{m.oy + 52}}px" aria-hidden="true">{{m.s === 'near' ? '到了' : m.s === 'far' ? m.mins : ''}}</view>
   <view class="nc-roll" style="left:{{m.ox}}px;top:{{m.oy}}px">
-    <view class="nc" style="{{st.box}}" catchtouchstart="touch" catchtap="card" hover-class="is-down" hover-stay-time="60">
+    <view class="nc" style="{{st.box}}" bindtouchstart="touch" catchtap="card" hover-class="is-down" hover-stay-time="60">
       <view class="nc__body">
         <view class="nc__sh" style="{{st.rad}}"></view><view wx:if="{{look === 'stardust'}}" class="nc__glass" style="{{st.rad}}"></view>
         <view wx:if="{{!art.card}}" class="nc__glass nc__plain" style="{{st.rad}}"></view>
