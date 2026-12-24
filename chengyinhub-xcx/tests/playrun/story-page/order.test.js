@@ -66,9 +66,33 @@ test('断网一会儿就好：开局自己再试上，不等换按钮版', async
   const t0 = Date.now(); await w.until(() => w.scene === 'open', '自己接上开局', 9000); assert.ok(Date.now() - t0 < 2000, '一秒左右就该再试'); assert.equal(w.page.data.dice.plain, null)
   await roll(w); await points(w); await map(w); await gate(w); check(t, w, ALL)
 })
-test('换下一步时不先空一下：骰子出来以后出发页再盖一会儿；直接看地图的，地图挂上了才撤出发页', async (t) => {
+test('换下一步时不先空一下：骰子出来以后出发页再盖一会儿', async (t) => {
   const w = await door(); t.after(() => w.close()); w.page.setData({ reducedMotion: false }); fly(w); await w.until(() => w.scene === 'open', '开局', 9000); assert.equal(w.page.data.storyIntro.out, false, '骰子还没画出来，出发页就淡了'); await w.until(() => !w.page.data.storyIntro.show, '出发页撤掉')
-  const n = await door({ dice: false, topic: 9 }); t.after(() => n.close()); n.page.setData({ reducedMotion: false }); fly(n); assert.equal(n.page.data.routeFly.show, true); assert.equal(n.page.data.storyIntro.show, true); await n.until(() => !n.page.data.storyIntro.show, '出发页撤掉'); assert.equal(n.page.data.order, 'fly')
+})
+// 没开掷骰的主题照旧（master 的 startStoryIntro）：出发页先淡成空底，淡完了才出人物表、路线
+const PLAIN = { dice: false, topic: 9 }, FADE = require('../../../pages/play/utils/reading-motion.js').READ_RISE_MS
+/** 点「开始」，记下每一次变化时出发页、人物表、路线各在不在 */
+function press0(w, o = {}) {
+  const p = w.page, raw = p.setData, t0 = Date.now(), log = []; p.setData({ reducedMotion: !!o.calm })
+  if (o.cast) { let over; p._castGate = (go) => { over = go; p.setData({ 'cast.bill.show': true }); return true }; w.leave = () => { p.setData({ 'cast.bill.show': false }); over() } }
+  p.setData = function (d, cb) { raw.call(p, d, cb); const x = p.data; log.push({ at: Date.now() - t0, brief: x.storyIntro.show, out: x.storyIntro.out, cast: x.cast.bill.show, fly: x.routeFly.show, n: x.chapterParas.length, order: x.order }) }
+  fly(w); return log
+}
+const together = (log) => log.filter((x) => x.brief && (x.fly || x.cast))
+test('没开掷骰的主题点「开始」：出发页先淡成空底，再出路线', async (t) => {
+  const w = await door(PLAIN); t.after(() => w.close()); const log = press0(w)
+  assert.equal(w.page.data.storyIntro.out, true, '点了没有马上开始淡'); assert.equal(w.page.data.routeFly.show, false, '路线直接盖在出发页上')
+  await w.until(() => w.page.data.routeFly.show, '路线'); assert.deepEqual(together(log), [], '出发页还在，路线就上来了')
+  const up = log.find((x) => x.fly); assert.ok(up.at >= FADE - 20, '没淡完就出路线：' + up.at + ' 毫秒'); assert.ok(log.every((x) => !x.n && x.order !== 'read'), '底下露了正文')
+})
+test('没开掷骰、有人物表：先淡成空底，再出人物表，再出路线', async (t) => {
+  const w = await door(PLAIN); t.after(() => w.close()); const log = press0(w, { cast: true })
+  assert.equal(w.page.data.cast.bill.show, false, '人物表直接盖在出发页上'); await w.until(() => w.page.data.cast.bill.show, '人物表'); assert.equal(w.page.data.routeFly.show, false); w.leave()
+  await w.until(() => w.page.data.routeFly.show, '路线'); assert.deepEqual(together(log), [])
+})
+test('没开掷骰、关了动效：不淡，出发页撤掉再出路线', async (t) => {
+  const w = await door(PLAIN); t.after(() => w.close()); const log = press0(w, { calm: true })
+  await w.until(() => w.page.data.routeFly.show, '路线'); assert.deepEqual(together(log), []); assert.ok(log.every((x) => !x.out))
 })
 test('断网，掷完退出再进；开场一半退出再进', async (t) => {
   let off = false; const a = await door({ net: () => off }); fly(a); await roll(a); let store = a.kept(); a.close()
