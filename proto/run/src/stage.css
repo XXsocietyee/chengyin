@@ -42,3 +42,5 @@
 .sky-t{position:absolute;z-index:61;transform-origin:0 0;pointer-events:none;white-space:pre-wrap;text-wrap:balance}
 .phone.reduced .scr.sky.cin .chh__k{animation:none!important}@media (prefers-reduced-motion:reduce){#ph .scr.sky.cin .chh__k{animation:none}}
 #ph .scr.sky.cin .cin-h{opacity:0!important;transition:none!important}
+/* 整页出来时天色和页头一起慢慢亮 */
+#ph .scr.sky.cin-bg>:is(canvas.world,.world--city),#ph .scr.sky:not(.cin)>:is(canvas.world,.world--city){transition:opacity 1.7s cubic-bezier(.4,0,.6,1)!important}

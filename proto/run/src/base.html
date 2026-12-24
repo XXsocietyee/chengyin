@@ -7977,6 +7977,8 @@ openChapter = function () {
   if (!sky) inn.style.transform = `translateY(${dy.toFixed(1)}px)`;
   chh && chh.classList.add('cin-t');
   if (first) { first.style.opacity = 1; if (!sky) first.style.transform = 'none'; first.classList.add('cin-f'); if (sky) first.style.visibility = 'hidden'; }
+  /* 这一屏里的字跟着整页一起出来，只出这一次；不再交给逐字进场（inkIO），滑到下面才露面的那些才逐字 */
+  if (!S.g.xmas) requestAnimationFrame(() => { const R = rd.getBoundingClientRect(); inn.querySelectorAll('.ln').forEach(l => { if (l !== first && l.getBoundingClientRect().top < R.bottom) l._revealed = true; }); });
   let gone = false; const release = () => { if (gone) return; gone = true; if (!S.g.xmas) STEPS.done('words');
     inn.classList.add('cin-go'); inn.style.transform = '';
     el.classList.add('cin-bg');

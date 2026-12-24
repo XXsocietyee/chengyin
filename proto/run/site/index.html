@@ -3633,7 +3633,7 @@ html[data-rm="1"] .phone.is-app .di{transition:none}
 .gk.sg .sg-skip{margin-top:10px}
 .gk.sg-won .sg-skip,.gk.gk-won .sg-skip{display:none}
 </style>
-<link rel="stylesheet" href="pet.css"><link rel="stylesheet" href="hands.css"><link rel="stylesheet" href="run.css?903d37">
+<link rel="stylesheet" href="pet.css"><link rel="stylesheet" href="hands.css"><link rel="stylesheet" href="run.css?5bff42">
 <div class="stage">
   <div class="fitbox"><div class="phone" id="ph" data-look="home"></div></div>
   <div class="side" id="side"><div class="caption"><b>微信小程序</b>同一套世界与玩法。导航交给地图 App，到达提醒用订阅消息，分享卡发朋友圈。</div></div>
@@ -7978,6 +7978,8 @@ openChapter = function () {
   if (!sky) inn.style.transform = `translateY(${dy.toFixed(1)}px)`;
   chh && chh.classList.add('cin-t');
   if (first) { first.style.opacity = 1; if (!sky) first.style.transform = 'none'; first.classList.add('cin-f'); if (sky) first.style.visibility = 'hidden'; }
+  /* 这一屏里的字跟着整页一起出来，只出这一次；不再交给逐字进场（inkIO），滑到下面才露面的那些才逐字 */
+  if (!S.g.xmas) requestAnimationFrame(() => { const R = rd.getBoundingClientRect(); inn.querySelectorAll('.ln').forEach(l => { if (l !== first && l.getBoundingClientRect().top < R.bottom) l._revealed = true; }); });
   let gone = false; const release = () => { if (gone) return; gone = true; if (!S.g.xmas) STEPS.done('words');
     inn.classList.add('cin-go'); inn.style.transform = '';
     el.classList.add('cin-bg');
@@ -10745,9 +10747,9 @@ function xmCards() { const cs = XCARDS.get();
 <script src="props.js"></script>
 <script src="legs.js"></script>
 <script src="kinds.js"></script>
-<script src="play3d.js?3cc7df"></script>
+<script src="play3d.js?136bb2"></script>
 <script src="pet.js"></script>
 <script src="hands.js"></script>
 <script src="q.js?83ca29"></script>
 <script>boot = function () { chrome(); }; boot();</script>
-<script src="run.js?136296"></script>
+<script src="run.js?86b517"></script>
