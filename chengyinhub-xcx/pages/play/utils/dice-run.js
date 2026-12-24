@@ -20,7 +20,7 @@ const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
 const { normalizeRunStartMode } = require('./run-start-mode.js')
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
-const diceBar = require('./dice-bar.js'), LC = require('./look-colors.js'), dicePet = require('./dice-pet.js'), diceNext = require('./dice-next.js'), seat = require('./dice-seat.js').methods, leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
+const diceBar = require('./dice-bar.js'), LC = require('./look-colors.js'), dicePet = require('./dice-pet.js'), diceNext = require('./dice-next.js'), tale = require('./dice-tale.js').methods, seat = require('./dice-seat.js').methods, leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
 const WAIT = 20000   // 骰子最多等这么久。分包还没来：问要不要再试；来了却没连上：换按钮版
@@ -51,15 +51,17 @@ ping.came = () => !!live && Date.now() - (live._diceCame || 0) < 1000
 const diceAt = (r) => (r && r.version > 0 ? id(r.sessionId) + ':' + r.version : NaN)
 
 /** 任何一条请求，服务器回了话就是通了：微信没说「连上了」，总控那条「断网了」也收 */
-function heard(r) { const c = r && !r.netFail && !r.httpFail && live && live._diceStage; if (c && c.heard) c.heard() }
+function heard(r) { const c = r && !r.netFail && !r.httpFail && live && live._diceStage; if (c && c.heard) c.heard(); if (live && live._tale && r && !r.netFail && !r.httpFail) live._taleGet() }
 
 function methods(req, tools) {
   const m = {
   ...seat,   // 正文最后那一格空位、goStop
+  ...tale,   // 掷定以后重拉章节
   /** /nodes 回来了。第一次：记下开关、去取分包；以后每次：走过站了，重读 */
   _diceBoot(d) {
     const on = !!(d.diceRun && d.diceRun.enabled) && !this.data.isPreview && !this.data.isMock
     if (!on) { if (this.data.dice.on) this._diceOff(); return }
+    this._taleCame()
     if ('runStartMode' in d) this._runStartMode = normalizeRunStartMode(d.runStartMode)   // 服务器记着的开局方式：定了就不再问
     if (typeof d.runStarted === 'boolean') this._runStartedFact = d.runStarted
     if (this.data.dice.on) { if (this._plain || this.data.dice.lost || this._diceSeen !== diceAt(d.routeState)) this._diceStopped(); return }   // 动作回来时已经按这个版本读过了,不再读一遍
@@ -135,7 +137,7 @@ function methods(req, tools) {
     this._diceNet = this._diceNet === undefined && broken === 'net' && !!this._diceStage   // 自己换回只试一次，又没成就等玩家点
     clearTimeout(this._diceTryT); clearTimeout(this._diceLate); clearTimeout(this._diceNext); this._diceHush()
     if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
-    this._diceStage = this._dice = null; this._diceTrying = this._diceNoted = false; this._dicePetOff(); if (this._bagOff) this._bagOff()
+    this._diceStage = this._dice = null; this._taleLet(); this._diceTrying = this._diceNoted = false; this._dicePetOff(); if (this._bagOff) this._bagOff()
     this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null, way: null, veil: false, lock: false, lost: true, note: false, seatH: 0 })   // 罗盘卡没了，空位里换回自己放的那一张
     if (this.data.allDone && !this._plain) { this._diceWalked(); return }
     this._plainGo()
@@ -418,6 +420,7 @@ function methods(req, tools) {
     if (this._diceStage && !this._diceHome) this._diceStage.stop()   // 往票夹走的那一下还看得见它：不撤，拆页面时它自己收
     if (this._diceLook) this._diceLook.free()
     this._dicePetOff(); if (this._diceWallet) this._diceWallet.free()
+    if (this._taleOn) { this._taleOn.due = false; this._taleLet() } this._tale = null
     this._diceSeen = ''; this._diceWallet = this._diceStage = this._dice = this._diceP = this._diceLook = null; this._diceWant = false
     if (live === this) live = null
   },
@@ -446,13 +449,16 @@ function methods(req, tools) {
   onPageFall() {},
   onDiceRun(e) { const no = id((e.detail.run || {}).sessionId); if (no && !(this._routeState || {}).sessionId) this._serverRunKey = no   // 掷了开局才有这一局，/nodes 是在那以前读的：本机存的从这一刻起归它
     const hpName = ((this.data.themeBag || {}).names || {}).hp || '', { page } = this.data.dice; if (page && page.hpName !== hpName) this._diceSet({ page: { ...page, hpName } })
-    if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); this._dicePanels(e.detail.run)
+    if (this._dice) { this._dice.run(e.detail.run); this._quizAgain() } if (this._dicePet) this._dicePet.run(e.detail.run); this._dicePanels(e.detail.run); this._taleRun(e.detail.run)
     if (this._diceWallet && (e.detail.run || {}).phase === 'DONE') { this._diceBook(); this._diceWallet.ready() } },
-  onDiceView(e) { if (e.detail.scene === 'points' && this.data.order === 'dice' && !this.data.carol) setTimeout(() => this._flyHold(), 0)
+  onDiceView(e) { const fly = e.detail.scene === 'duel' && e.detail.step === 'leave', c = this._diceStage && this._diceStage.data
+    if (fly) { this._taleHold(); this._taleRun(c && c.run) }
+    if (e.detail.scene === 'points' && this.data.order === 'dice' && !this.data.carol) setTimeout(() => this._flyHold(), 0)
     if (e.detail.scene === 'ending' && e.detail.step === 'solo') this._diceEndAsk().catch(() => {})
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) { this._diceWallet.ready(); this._diceRoad() }
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (e.detail.scene === 'quiz' && e.detail.step === 'back') this._quizFold(true)   // 题自己那颗返回：正文和顶栏同一时候淡回来
-    if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(this._diceStage && this._diceStage.data.notice) },
+    if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(c && c.notice)
+    if (!fly) this._taleLet() },
   /** 总控的提示条在顶栏下面：页面自己的路线提示和它同一个位置，让它。玩家点了总控那颗「再试一次」，路线也跟着重读，读回来再放开 */
   _diceNote(on) {
     this._diceNoted = on
