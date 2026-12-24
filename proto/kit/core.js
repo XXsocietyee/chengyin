@@ -19,6 +19,12 @@
     for (i = 0; i < FB.length; i++) FB[i] = U.cl((FB[i] / sum - .5) * 2.1 + .5); return { fb: FB, wn: WN, n: NS }; };
   U.fb = function (x, y) { return FB[((y | 0) & 511) * NS + ((x | 0) & 511)]; }; U.wn = function (x, y) { return WN[((y | 0) & 511) * NS + ((x | 0) & 511)]; };
 
+  /* 焦点框只给键盘。脚本把焦点挪过去时，浏览器分不清刚才是手指还是键盘，一律画框；这里记住最后用的是哪样，core.css 照它收框。
+     在输入框里打字不算走键盘（手机键盘也会发 keydown），Tab 才算 */
+  var by = document.documentElement;
+  addEventListener('pointerdown', function (e) { if (e.isTrusted) delete by.dataset.key; }, true);
+  addEventListener('keydown', function (e) { if (!e.isTrusted || /^(Shift|Control|Alt|Meta)$/.test(e.key) || e.key !== 'Tab' && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; by.dataset.key = 1; }, true);
+
   // ---- 声音。都要用户碰过屏幕以后才会响 ----
   var ac, loops = {}, A = JN.a = {
     on: function () { if (!JN.snd || JN.fast) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; } catch (_) { return null; } },

@@ -1,3 +1,5 @@
+/* 焦点框只给键盘：整页就这一处管，data-key 由 core.js 记 */
+html:not([data-key]) :focus-visible{outline-style:none!important}
 @font-face{font-family:Rub;src:url(assets/fonts/mashan.woff2) format("woff2");font-display:block}
 #ph.jn-on .eggb,#ph.jn-on .walkpill{opacity:0!important;pointer-events:none;transition:opacity .2s}
 #ph.jn-hd .tophd__t,#ph.jn-hd .scr>:is(.hud2,.gauge,.lamp,.seals,.pet3d,.sb2){opacity:0!important;pointer-events:none!important;transition:opacity .22s!important}

@@ -1,6 +1,6 @@
 /* 答对以后气泡放得对不对：node proto/run/test/bubble.js [主题…] [宽=320] [题=match,image]
    需要 playwright。真页面里开题，用题自己的收尾入口 x.win 直接交成品（不演手指），再每一帧量。
-   连线、选图，和别的题里回复长、站到「继续」右边的：气泡右边离屏幕 35，左边至少 28，下沿离底 120（正文长时往下挪，最低 104），离正文至少 4，最多两行；
+   回复下面有地方（离 740 超过 105）的站在「继续」上面，没地方的站到右边，七种题一个规矩。站到右边的：气泡右边离屏幕 35，左边至少 28，下沿离底 120（正文长时往下挪，最低 104），离正文至少 4，最多两行；
    气泡不碰「继续」、不压正文、不压它的头和手；没说话的，得是真放不下。站在「继续」上面的，只查不碰、不压、不出屏。都按 390×844 算。 */
 const {chromium} = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const site = path.join(__dirname, '../site'), arg = process.argv.slice(2), W = +(arg.find(a => /^宽=/.test(a)) || '宽=390').slice(2), LOOK = arg.filter(a => !/=/.test(a)), part = (arg.find(a => /^题=/.test(a)) || '').slice(2), looks = LOOK.length ? LOOK : ['survival', 'paper', 'stardust', 'cyber'];
@@ -18,7 +18,7 @@ const one = async ([kind, look, text, first, H, line, want]) => {
     if (hit(r, go)) bad.add('碰到继续'); if (r.y < bot() + (L ? 3.4 : 0)) bad.add('压住正文'); if (r.x < 4 || r.x + r.w > 387 || r.y + r.h > 844) bad.add('出屏');
     if (!L) continue; const near = (a, b) => Math.abs(a - b) < .6, up = 844 - r.y - r.h; if (!near(390 - r.x - r.w, 35)) bad.add('右边不是 35'); if (r.x < 27.9) bad.add('左边不到 28'); if (up > 120.6 || up < 103.4) bad.add('下沿不在 104～120'); if (up < 119.4 && r.y - bot() > 5.6) bad.add('放得下却往下挪了'); if (r.h > 54.6) bad.add('超过两行'); const cs = getComputedStyle(bub); if ([cs.fontSize, cs.fontWeight, cs.lineHeight, cs.padding, cs.borderRadius].join() !== '15px,600,21px,6px 13px,15px 15px 4px') bad.add('字或边不对 ' + [cs.fontSize, cs.fontWeight, cs.lineHeight, cs.padding, cs.borderRadius]);
     /* 画出来的最高一点（头或举起来的手） */ g.clearRect(0, 0, 560, 560); g.drawImage(p.a.cv, 0, 0); const d = g.getImageData(0, 0, 560, 560).data; let i = 3; while (d[i] < 100) i += 4; const cv = R(p.a.cv), top = cv.y + (i / 2240 | 0) / 560 * cv.h; gap = Math.min(gap, top - r.y - r.h); if (cv.y + cv.h * .93 > 844) bad.add('脚出屏'); }
-  const low = p.el.classList.contains('is-low'), mute = ph().classList.contains('by-mute'); if (/match|image/.test(kind) && !low) bad.add('没站到右边'); if (low && !mute && gap < 0) bad.add('气泡碰到它'); if (!n && !mute) bad.add('没说话'); if (mute && want !== '不说' && (844 - 104 - 33 - bot() > 4.5)) bad.add('放得下却没说'); if (mute && (n || getComputedStyle(bub).display !== 'none')) bad.add('该闭嘴却说了');
+  const low = p.el.classList.contains('is-low'), mute = ph().classList.contains('by-mute'); const room = 740 - Math.min(732, bot()); if (Math.abs(room - 105) > 1.5 && low !== (room < 105)) bad.add(low ? '有地方却站到右边' : '没地方却站在上面'); if (low && !mute && gap < 0) bad.add('气泡碰到它'); if (!n && !mute) bad.add('没说话'); if (mute && want !== '不说' && (844 - 104 - 33 - bot() > 4.5)) bad.add('放得下却没说'); if (mute && (n || getComputedStyle(bub).display !== 'none')) bad.add('该闭嘴却说了');
   if (want && want !== (mute ? '不说' : (last && 844 - last[1] - last[3] < 119 ? '往下挪' : '在 120') + (last && last[3] > 40 ? '两行' : '一行'))) bad.add('该是' + want);
   return {n, 气泡: last, 离它: gap === 99 ? null : +gap.toFixed(1), 正文到: +bot().toFixed(1), by: p.el.style.getPropertyValue('--by'), low, mute, t: n ? bub.textContent.replace('\n', '／') : '', bad: [...bad]};
 };
@@ -26,7 +26,7 @@ const one = async ([kind, look, text, first, H, line, want]) => {
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const br = await chromium.launch(); let fail = 0, all = 0, low = 0;
   await Promise.all(looks.map(async look => { const c = await br.newContext({viewport: {width: 1100, height: 900}}), p = await c.newPage(); await p.route('**/*', r => r.request().url().startsWith('http://127.0.0.1') || r.request().url().startsWith('data:') ? r.continue() : r.abort()); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => { try { return !!BUDDY && !!QUIZ; } catch (e) { return false; } }); await p.evaluate(w => document.documentElement.style.setProperty('--fit', w / 390), W);
     let k = looks.indexOf(look); const run = []; for (const kind of KIND) for (const i of [k % 4, (k + 2) % 4]) run.push([kind, ...OK[i], k++ % 3 !== 2, 380]);
-    const TWO = '一次就全认对了，我在边上使了好大的劲，你都没看见。', BIG = TWO + TWO; if (KIND.includes('match')) run.push(['match', '长', OK[2][1], true, 435, '', '往下挪一行'], ['match', '短', OK[1][1], true, 380, TWO, '在 120两行'], ['match', '短', OK[1][1], true, 380, BIG, '不说']);
+    const TWO = '一次就全认对了，我在边上使了好大的劲，你都没看见。', BIG = TWO + TWO; if (KIND.includes('match')) run.push(['match', '长', OK[2][1], true, 435, '', '往下挪一行'], ['match', '长', OK[2][1], true, 380, TWO, '在 120两行'], ['match', '长', OK[2][1], true, 380, BIG, '不说'], ['match', '短', OK[1][1], true, 380, TWO]);
     for (const [kind, n, t, first, H, line, want] of run) { const r = await p.evaluate(one, [kind, look, t, first, H, line, want]); all++; r.low && low++; if (r.bad.length) fail++; console.log(r.bad.length ? '不对' : '对', look, W, kind, '回复' + n, first ? '一次对' : '试过才对', JSON.stringify(r)); } }));
   console.log(`${all} 次，站在右边的 ${low} 次，不对的 ${fail} 次`); await br.close(); srv.close(); process.exit(fail ? 1 : 0);
 })();

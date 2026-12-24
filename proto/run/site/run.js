@@ -1603,8 +1603,8 @@ const BUDDY = (() => {
   const place = (t, y) => { const a = WRAP.lines(t, (SAY.max - SAY.pad * 2) / SAY.fs), b = Math.min(SAY.at, 844 - y - SAY.gap - a.length * SAY.lh - SAY.py * 2); return a.length > 2 || b < SAY.low ? null : {t: a.join('\n'), b: Math.floor(b)}; };
   function good(first) {
     const p = P(), x = X(); if (!p || !x) return; clearTimeout(bt); clearTimeout(out); p.el.querySelector('.pt__bub').classList.remove('on');
-    /* 连线、选图一直站在「继续」右边；别的题站在它上面，回复长、上面没地方，也站到右边 */
-    const y = floor(x), by0 = clamp((740 - y) / 150, .5, .92), low = by0 <= .7 || /^(match|image)$/.test(x.kind.id), t = first ? pick('ok', m++) : pick('ok2', m2++), at = low && place(t, y), b = at ? at.b : SAY.at, foot = 814 + (SAY.at - b) / 2, by = low ? Math.min(.5, (foot + b - 850) / 162) : by0; /* 欢呼时手举到最高，也够不着气泡 */
+    /* 每种题一个规矩：回复下面有地方就站在「继续」上面，没地方才站到右边 */
+    const y = floor(x), by0 = clamp((740 - y) / 150, .5, .92), low = by0 <= .7, t = first ? pick('ok', m++) : pick('ok2', m2++), at = low && place(t, y), b = at ? at.b : SAY.at, foot = 814 + (SAY.at - b) / 2, by = low ? Math.min(.5, (foot + b - 850) / 162) : by0; /* 欢呼时手举到最高，也够不着气泡 */
     cl.toggle('by-low', low); cl.toggle('by-mute', low && !at); [['--by', by.toFixed(3)], ['--lb', (844 - foot - by * 8.2).toFixed(1) + 'px'], ['--bt', b + 'px']].forEach(q => p.el.style.setProperty(...q)); enter(p, 'by-ok'); p.el.classList.toggle('is-low', low); const still = DICE.still(), say = ms => (!low || at) && p.say(low ? at.t : t, ms);
     p.a.set('walk', 700); bt = setTimeout(() => { if (X() !== x) return; if (first) { p.a.set('cheer', 2600); say(2600); hop(p, low ? 8 : 34); bt = setTimeout(() => X() === x && hop(p, low ? 5 : 20), 620); } else { p.a.set('talk', 1700); say(2200); } cfg(x).onok && cfg(x).onok(p, x, first); }, still ? 0 : (cfg(x).wait && cfg(x).wait.ok != null ? cfg(x).wait.ok : .64) * 1000);
   }
