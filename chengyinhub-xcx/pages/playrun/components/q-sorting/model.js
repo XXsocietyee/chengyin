@@ -5,6 +5,7 @@
 const { clamp, mix, smooth } = require('../q-kit/u.js');
 const { SMALL } = require('../q-kit/break.js');
 const { breath, demos } = require('../q-kit/still.js');
+const { lead } = require('../q-kit/lead.js');
 const { sheet, strips, pathOf, lenAt, sigOf, curve } = require('./layout.js');
 
 const PULL = 32; // 手拉多远裂开一条
@@ -52,6 +53,18 @@ function createModel(o) {
   const push = (r, sd) => sd * -Math.max(0, Math.min(62, inner - 17 - r.w / 2));
   const lim = (r, sd) => r.cx + sd * (r.w / 2 + 13) + push(r, sd);
   const lane = (r, sd) => (sd < 0 ? (24 + lim(r, sd)) / 2 + 8 : (W - 24 + lim(r, sd)) / 2 - 8);
+  // 划到一半松手：线头亮着等人接着划。停在离屏边太近的地方，就顺着空当往里收一点，再往另一边划不会变成返回
+  const side = lead(W, o.dice);
+  function park() {
+    if (!side || G.full) return;
+    const w = G.raw, R = rows(), i = R.findIndex((r) => w[1] >= band(r)[0] && w[1] <= r.y1 + 6);
+    const at = i < 0 ? w[0] : R[i].ux, x = Math.max(side, Math.min(W - side, at));
+    if (x === at || i === R.length - 1) return;   // 最后一条旁边只剩往下，不用收
+    if (i >= 0) w[1] = Math.min(R[i].y1 + 6, R[i + 1].y0 - 8);
+    w[0] = x;
+    G.parked = true;
+    G.dirty = true;
+  }
   const lineTop = () => (G.lock ? rows()[G.lock - 1].y1 + 8 : G.L.top + G.L.hh);
   const lastRound = () => G.round >= data.bins.length - 2;
   const asks = () => data.step || lastRound();
@@ -91,6 +104,7 @@ function createModel(o) {
   // 直接把线摆成这样；读屏按钮、改一条、重来都走这里
   function setLine(sides, now) {
     const R = rows();
+    G.parked = false;
     let end = -1;
     R.forEach((r, i) => {
       if (r.side !== sides[i]) r.tb = G.now;
@@ -108,6 +122,7 @@ function createModel(o) {
     G.full = R.every((r) => r.side);
     if (end >= 0) G.raw = [R[end].ux, G.full ? R[end].y1 + 12 : Math.min(R[end].y1 + 6, R[end + 1].y0 - 8)];
     G.ph = G.full ? 'pull' : 'draw';
+    park();
     if (now) G.tip = G.full ? [mix(G.raw[0], G.L.mid, 0.3), G.L.bot + 12] : G.raw.slice();
     G.dirty = true;
   }
@@ -181,6 +196,7 @@ function createModel(o) {
     calm();
     const y = p[1] + G.scroll;
     const near = (d) => Math.hypot(p[0] - G.tip[0], y - Math.min(G.tip[1], d ? G.L.bot : 1e6)) < (d ? 56 : 110);
+    G.parked = false;
     G.dn = { p, s: p, far: 0, mode: G.ph, near: near(false), edit: G.ph === 'pull' && !G.asked && G.k - G.k0 < 0.9 && near(true) };
     G.far = 0;
     G.grab = p[0] < sideX(y) ? -1 : 1;
@@ -236,6 +252,7 @@ function createModel(o) {
     const end = rows()[rows().length - 1];
     if (!cut && G.ph === 'draw' && end.side && G.raw[1] > (end.y0 + end.y1) / 2) feed(0, 99);
     if (G.ph === 'draw' && G.full) G.ph = 'pull';
+    if (G.ph === 'draw') park();
     if (G.ph === 'pull' && G.strain > 0.3) stuck();
     emit('rows');
     kick();
@@ -663,7 +680,7 @@ function createModel(o) {
     }
     R.forEach((r) => {
       const b = band(r);
-      if (r.side && w[1] >= b[0] && w[1] <= b[1] + 2.5) tx = r.ux; // 多一点：刚过这一条就停手时，线头还贴着线
+      if (r.side && !G.parked && w[1] >= b[0] && w[1] <= b[1] + 2.5) tx = r.ux; // 多一点：刚过这一条就停手时，线头还贴着线
       const { off, gx } = r;
       mv(r, 'off', push(r, r.side) - r.side * TUG.out * G.tug * clamp((G.fy - r.y0) / 60 + 0.5), e2);
       if (r.side) {

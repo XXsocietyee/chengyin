@@ -6,7 +6,7 @@ const chapter = (w) => String(w.page.data.chapter.id), went = (w) => w.log.filte
 async function two(t, o) {
   const w = await start(Object.assign({ kinds: ['choice'], cut: true }, o)); t.after(() => w.close()); await w.opening(); w.clear(); w.page.setData({ reducedMotion: !!o.still })
   for (const n of [1, 2]) {
-    await w.start(n); await w.give('choice', true); await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000)
+    await w.start(n); w.deaf = n === 2; await w.give('choice', true); await w.until(() => w.shell && w.ph === 'read' && w.shell._m.view().ready, '能点继续', 6000); w.deaf = false   // 先交的那一次没连上，点了「继续」再去到站：慢在那里
     if (n === 2) w.lag = o.lag; w.shell.onNext(); if (n === 1) { await w.until(() => w.done.has(1), '第一站走完'); await sleep(60) }
   }
   return w

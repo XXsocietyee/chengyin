@@ -1,35 +1,74 @@
 'use strict'
-// 掷骰主题在故事页上的：章首图随手指揭开（组件 story-pic）、重进从哪读起。由页面直接展开。
+// 掷骰主题在故事页上的：每张图随手指揭开（组件 story-pic）、重进从哪读起。由页面直接展开。
 // 没开掷骰时每个方法都直接返回：不加字段、不发请求。
 const imageUrl = require('../../../utils/image-url.js')
 const storyContinuous = require('./story-continuous.js')
+/** 地址太长，存一个短的 */
+const mark = (s) => { let h = 5381; for (let i = 0; i < s.length; i += 1) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) }
+/** 上面 0.52 屏以内已经有两张没揭完的。list = [{ y0 }] */
+const crowd = (list, y0, H) => list.filter((o) => y0 >= o.y0 && y0 - o.y0 < 0.52 * H).length >= 2
 
 function methods(req) {
   const m = {   // 按钮清单只认「const 名字 = 对象」这一种写法
-  /** 章首图那一段多带的字段。null = 照原来的图显示：没开掷骰、没配外观、分包没到、这张加载失败过 */
-  _dicePic(ch) {
+  /** 一张图多带的字段。null = 照原来的图显示：没开掷骰、没配外观、分包还没到就先给了正文（图已经露着了，后来也不再盖） */
+  _dicePicOf(chId, raw, alt, o) {
     if (!this.data.dice.on || !this.data.lookOn) return null
-    const id = ch.id + '-cover', raw = String(ch.cover)
-    if (!this.data.dice.ready) this._picOff = Object.assign({}, this._picOff, { [id]: raw })   // 分包还没到就先给了正文：图已经露着了，后来也不再盖
-    if ((this._picOff || {})[id] === raw) return null
-    return { pic: { id, src: imageUrl.sized(raw, 'hero', { webp: true, dpr: (this.data.imgCtx || {}).dpr }), alt: ch.description || ch.name || '', seen: storyContinuous.seen(this._runSessionScope(), 'pic:' + id), h: 0 } }
+    const id = o.id || chId + '-' + mark(raw), off = this._picOff || (this._picOff = {}), at = id + raw
+    if (!this.data.dice.ready) off[at] = 1
+    if (off[at] === 1) return null
+    const scope = this._runSessionScope(), pic = { id, src: this._dicePicSrc(raw), alt, seen: storyContinuous.picSeen(scope, id), h: 0 }
+    if (o.fit) Object.assign(pic, { fit: true, r: (this._picR || {})[id] || 0 })
+    if (off[at] === 2) pic.gone = true
+    return pic
   },
-  /** 正文铺好以后：把滚动位置交给它 */
+  _dicePicSrc(raw) { return imageUrl.sized(raw, 'hero', { webp: true, dpr: (this.data.imgCtx || {}).dpr }) },
+  /** 章首图：4:3，在框里慢半拍 */
+  _dicePic(ch) {
+    const pic = this._dicePicOf(ch.id, String(ch.cover), ch.description || ch.name || '', { id: ch.id + '-cover' })
+    return pic && { pic }
+  },
+  /** 正文里的图：站的配图（said）同章首图，别的照原图长宽放全 */
+  _dicePics(items, chId) {
+    items.forEach((it) => { const pic = it && it.kind === 'image' && it.url ? this._dicePicOf(chId, String(it.url), it.altText || '', { fit: !it.said }) : null; if (pic) it.pic = pic })
+    return items
+  },
+  /** 滚动位置交给它们。正文重铺、图的高矮变了以后再叫一次，会重新量 */
   _dicePicLink() {
-    const c = this.selectComponent('#sp-cover')
-    if (!c || !c.link) return
+    const cover = this.selectComponent('#sp-cover'), all = this._picAll = (this._picAll || []).filter((c) => !c._gone)
+    if (cover && cover.link && all.indexOf(cover) < 0) all.push(cover)
+    all.forEach((c) => this._dicePicJoin(c))
+  },
+  _dicePicJoin(c) {
     if (this._sky && !this._skyTop) {   // 和 story-sky.js _skyBind 同一套；关了背景层或还没量到时它不建
       const W = wx.worklet
       this._skyTop = W.shared(0); this._skyGx = W.shared(0); this._skyGy = W.shared(0); this._skyBound = {}
     }
     c.link({ host: this, scroll: '.chfull__scroll', top: this._skyTop })
   },
+  /** Skyline 正文滚了一下（story-sky.js） */
+  _dicePicMoved() { (this._picAll || []).forEach((c) => c.moved()) },
+  /** 这一张上面是不是已经有两张还没揭完、挨得太近：是就先露着，同时在动的不超过两张 */
+  _dicePicCrowd(c, H) { return crowd((this._picAll || []).filter((o) => o !== c && !o._gone && !o.data.open && o._y0 != null).map((o) => ({ y0: o._y0 })), c._y0, H) },
   onStoryPic(e) {
-    const { type, payload } = e.detail, i = Number(e.currentTarget.dataset.i), item = (this.data.chapterParas || [])[i]
-    if (type === 'pic-seen' && !this._chapterReadCursor) storyContinuous.markSeen(this._runSessionScope(), 'pic:' + payload.id)
-    if (type !== 'pic-fail' || !item || !item.pic || item.pic.id !== payload.id) return
-    this._picOff = Object.assign({}, this._picOff, { [payload.id]: String(item.url) })
-    this.setData({ ['chapterParas[' + i + '].pic']: null })   // 换回原来那张图，它自己会退回原图再试
+    const { type, payload } = e.detail, el = e.currentTarget, path = el.dataset.at || 'chapterParas[' + Number(el.dataset.i) + ']'
+    if (type === 'pic-on') {
+      const c = this.selectComponent('#' + el.id), all = this._picAll = (this._picAll || []).filter((x) => !x._gone && x !== c)
+      if (c && c.link) { all.push(c); this._dicePicJoin(c) }
+      return
+    }
+    if (type === 'pic-seen' && !this._chapterReadCursor) storyContinuous.markPic(this._runSessionScope(), payload.id)
+    if (type === 'pic-size') this._picR = Object.assign({}, this._picR, { [payload.id]: payload.r })
+    const item = storyContinuous.itemAt(this.data, path), pic = item && item.pic
+    if (!pic || pic.id !== payload.id) return
+    if (type === 'pic-seen' && !pic.seen) this.setData({ [path + '.pic.seen']: true })   // 列表把这一格拆了再建，也不再盖
+    if (type === 'pic-size') this.setData({ [path + '.pic.r']: payload.r }, () => this._dicePicLink())
+    if (type !== 'pic-fail') return
+    const raw = String(item.url)
+    this.onImgRenditionError({ currentTarget: { dataset: { raw } } })
+    const src = this._dicePicSrc(raw)
+    if (src !== pic.src) { this.setData({ [path + '.pic.src']: src }); return }   // 小图没有，换原图再取一次
+    this._picOff[pic.id + raw] = 2
+    this.setData({ [path + '.pic.gone']: true }, () => this._dicePicLink())   // 原图也取不到：这一段不占地方
   },
 
   /** 站都走完、结尾还没掷：最后那一站在哪一章，服务器说了算；还没读到这一局，就看最后做完的那一站 */

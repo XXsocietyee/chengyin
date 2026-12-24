@@ -37,7 +37,7 @@ Component({
       if (this.data.show) this._state = d.state;
       const text = petLine(d.text, pet);
       const v = !this.data.show || (d.kind === 'end' && !slot) ? null : {
-        kind: d.kind, slot, text: slot ? M.dropStop(text) : text, ...M.layout(text, !!slot),
+        kind: d.kind, slot, lone: d.kind === 'mid' && !d.text, text: slot ? M.dropStop(text) : text, ...M.layout(text, !!slot),
         bg: face ? face.bg : '', ink: face ? face.num : '',
         num: slot === 'done' ? draw.value(d.die) : null,
         say: slot === 'done' ? draw.label(d.die) : petLine(d.ask, pet) || (d.kind === 'end' ? '掷最后一次' : '掷骰子'),

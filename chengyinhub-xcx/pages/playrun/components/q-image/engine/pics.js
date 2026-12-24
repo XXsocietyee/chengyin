@@ -2,12 +2,18 @@
 // 选图的图：取来、裁好、取不到时写字。图来自别的域名，这里从头到尾不读像素。
 const { clamp } = require('../../q-kit/u.js');
 const pen = require('../../q-kit/pen.js');
+const ahead = require('./ahead.js');
 const { freeImage } = require('../../../core/canvas.js');
 
 const MAX = 1024;   // 一张贴图最长边
 
-// 取一张。没取到给 null。用离屏画布自己的 createImage，画到它上面才稳
+// 取一张，故事里先取好的直接拿。没取到给 null
 function take(st, url) {
+  const got = ahead.take(url);
+  return got ? got.then((im) => im || load(st, url)) : load(st, url);
+}
+// 用离屏画布自己的 createImage，画到它上面才稳
+function load(st, url) {
   const pad = st.make2d(1, 1);
   if (!pad || typeof pad.canvas.createImage !== 'function') return st.image(url).catch(() => null);
   return new Promise((ok) => {

@@ -797,6 +797,7 @@ Page({
     if (!node || !node.hasAdvanced || node.done) return;
     const active = this.data.advancedPlay || {};
     if (active.show && active.node && String(active.node.nodeId) === String(node.nodeId)) return;
+    this._quizPics(node);   // 照片题：看得见这一站的卡，图先取好
     const game = this._advancedGameComponent();
     if (game && typeof game.prefetch === 'function') game.prefetch(node);
   },
@@ -4413,7 +4414,7 @@ Page({
     if (inlineCheck && !(blocks && blocks.length)) items.push({ kind: 'journeyCheck', nodeId: check.nodeId, mood: curMood });
     storyContinuous.sayOnce(items, this._dice && this._dice.after); this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
     guardFlowDeadEnd(this, items, !readOnly && cutNode, chap0, (n) => storyGameEntry(n, curMood));   // r17-L03 渲染不变量:截断处流末无站卡也无能点的章末行 ⇒ 补站卡 + 上报一次(utils/story-tap.js)
-    if (holdCover) flowWalk.placeChapterCover(items, Object.assign({ kind: 'cover', text: '', url: String(chap0.cover) }, this._dicePic(chap0)));
+    if (holdCover) flowWalk.placeChapterCover(items, Object.assign({ kind: 'cover', text: '', url: String(chap0.cover) }, this._dicePic(chap0))); this._dicePics(items, chap0.id);
     if (!readOnly && claims.length) this._claimThoughts(claims);
     // 只读回看一屏可读内容都没有(只有封面或空):不开空故事页,交给回看方按走完离开
     if (readOnly && !wasOpen && !items.some((item) => item.kind !== 'cover' && item.kind !== 'divider')) {
@@ -6983,13 +6984,14 @@ Page({
       arrivalRequestId = payload.routeActionId;
       return req('/api/play/arrive', 'POST', payload);
     }, isCurrent))
+      .then((r) => (that._quizSent === String(nodeId) ? that._quizTook(r) : r))   // 掷骰:判对那一刻在后面交的,回话留到点「继续」再办(playrun/story/quiz.js)
       .then((r) => {
         // L01-022:先别放行。成功分支里抛错时,catch 还要能认出这次写入仍是当前这一次。
         if (!isCurrent() || (r && r.obsolete)) return;
         if (r.code == 200 || r.code == '200') {
           committed = true;
           that._resolveRouteAction('arrive', nodeId);
-          that.setData({ arrivalGuard: NO_GUARD });
+          that.setData({ arrivalGuard: NO_GUARD }); that._cardOf = '';   // 收下了：站点卡用不着了，商家日也不出
           that._noteArrivalReading(nodeId, r.data && r.data.arrivalReading);
           // 完整结算回执的 done 是完成计数；只有纯到店回执才进入商家三步条。
           const completedReceipt = r.data && typeof r.data.firstTime === 'boolean' && Number.isInteger(r.data.done) && String(r.data.nodeId) === String(nodeId);
@@ -7029,7 +7031,7 @@ Page({
         if (!isCurrent() || committed || !notSent) return;
         that.recordArrivalNetworkFailure('打卡请求没有送达', { type: 'arrive', nodeId, via });
       }).finally(() => {
-        that._finishRouteWriteContext(context); that._quizLand(nodeId);
+        that._finishRouteWriteContext(context); that._quizLand(nodeId); that._cardBack(nodeId);
       });
   },
   checkin(nodeId, code, source) {
@@ -7341,7 +7343,7 @@ Page({
     const current = () => scopeCurrent() && this.data.advancedPlay === active
       && active.show && active.node === node && this._advancedGameComponent() === context.component;
     // 玩法作答可能更新路线变量和版本，收尾写入前先读取新的权威版本。
-    if (!this.data.isPreview && !this.data.isMock
+    if (!this.data.isPreview && !this.data.isMock && this._quizSent !== String(node.nodeId)
         && this._routeState
         && (this._routeState.routeMode === 'BRANCH_GRAPH' || this._routeState.sessionId)) {
       if (!(await this.refreshRouteState())) { if (this._advancedReadyIntent === context) this._advancedReadyIntent = null; return; }
@@ -7369,8 +7371,8 @@ Page({
        放行,于是落到老任务页 —— 那屏只写了 vm 1/2/3/4/6,这三个进来只剩一屏
        标题文字、零按钮的死路。 */
       if (node.vm === 0 || node.vm === 5 || node.vm === 8 || node.vm === 9 || node.vm === 10) {
-        if (this._quizCome(node)) return;
-        this.setData({ 'sheet.show': !(this.data.dice || {}).on, sheetOut: false });
+        if (this._quizCome(node) || this._cardLate(node)) return;
+        this.setData({ 'sheet.show': false, sheetOut: false });
         this.onSheetGoTap();
       } else {
         this.startGame();

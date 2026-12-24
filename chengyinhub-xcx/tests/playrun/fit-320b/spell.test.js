@@ -35,6 +35,7 @@ const { Clock } = require(`${DIR}q-kit/clock.js`);
 const { Play } = require(`${DIR}q-spell/draw.js`);
 const { tray, board, Model } = require(`${DIR}q-spell/model.js`);
 const pet = require(`${DIR}q-spell/pet.js`);
+const { lead } = require(`${DIR}q-kit/lead.js`);
 const { web } = require(`${DIR}run-pet/bubble.js`);
 const { area } = require('./area.js');
 const { KITS, kit } = require('./spell/demo.js');
@@ -99,7 +100,7 @@ t('8 全是拉丁字母：匾和字块都用端正的字体；汉字、数字、
 }));
 t('9 星尘小格：错位收一半，还是看得出错；大格和别的主题照旧', () => {
   const gap = (look, w, word) => { // 判错以后，里面那一块比原来移了几成格宽
-    const g = open(of(word), look, w), { model } = g.play, v = model.vs[0];
+    const g = open(word === '四字' ? kit('失物招领', [1, 3], '山上口河门灯') : of(word), look, w), { model } = g.play, v = model.vs[0];
     model.vs.forEach((x) => g.play.tiles.tap(model.tiles.findIndex((b) => !b.v)));
     g.play.apply('play', { seq: 0, fail: 0 });
     const mid = () => { let s = 0, n = 0; const y = v.y + Math.round(g.B.ch * (0.5 + v.o[1]) - g.B.ch * 0.22); for (let x = Math.round(g.B.cw * 0.25); x < g.B.cw * 0.85; x += 1) { const a = g.m.g[y * g.B.RW + v.x + x]; s += a * x; n += a; } return s / n / g.B.cw; };
@@ -109,7 +110,7 @@ t('9 星尘小格：错位收一半，还是看得出错；大格和别的主题
     g.play.free();
     return r;
   };
-  const small = gap('stardust', 320, '五字'), big = gap('stardust', 390, '五字'), stone = gap('survival', 320, '五字');
+  const small = gap('stardust', 320, '四字'), big = gap('stardust', 390, '五字'), stone = gap('survival', 320, '四字');
   assert(small.cw < 60 && big.cw >= 60 && stone.cw < 60, JSON.stringify([small, big, stone]));
   assert(small.by > 0.06 && small.by < 0.1, `小格移了 ${small.by}`);
   assert(big.by > 0.13 && stone.by > 0.13, JSON.stringify([big, stone]));
@@ -118,17 +119,17 @@ t('10 宠物：站着的话，脚不碰字块、气泡不压匾；站不下就�
   let tight = 0, stand = 0;
   const g0 = open(of('五字'), 'survival'), a0 = area(320, 'spell'), foot0 = g0.B.y + (g0.B.py + g0.B.ph) / g0.D + 3, box0 = { H: a0.h, n: 8 };
   const got = pet.spot(a0, box0);
-  pet.mark(a0, foot0);
+  pet.mark(a0, foot0, null, 64);
   assert.deepStrictEqual(pet.spot(a0, box0), got, '匾摆好以后自己记下沿');
   g0.play.free();
   each(['survival', 'paper'], (w, look, m) => ['五字', '两字', '长句', '英文'].forEach((k) => [1, 2, 3].forEach((rows) => {
     // 和 draw.js 同一个算法摆匾，不画
-    const a = area(w, 'spell', rows), n = of(k).pool.length, a2 = { ...a, bottom: a.bottom - 2 }, L2 = tray(n, a2), B2 = board(of(k).slots.map((x) => x.ch), a2, L2.y - 12, look, 2), g = { L: L2, B: B2, D: 2 };
-    pet.mark(a, B2.y + (B2.py + B2.ph) / 2 + 3);
+    const a = area(w, 'spell', rows), n = of(k).pool.length, a2 = { ...a, bottom: a.bottom - 2 }, side = lead(w, true, true), L2 = tray(n, a2, side), B2 = board(of(k).slots.map((x) => x.ch), a2, L2.y - 12, look, 2, side), g = { L: L2, B: B2, D: 2 };
+    pet.mark(a, B2.y + (B2.py + B2.ph) / 2 + 3, null, side);
     const s = pet.spot(a, { H: a.h, n }), tag = `${m} ${k} 题面 ${rows} 行`;
     const foot = a.h - s.bottom, tall = 103.3 * s.by, right = w - s.right, low = g.B.y + (g.B.py + g.B.ph) / g.D;
-    if (w === 390) { // 和改之前一样
-      const L = tray(n, a);
+    if (w === 390) { // 站位的算法照旧，跟着让开屏边以后的字块盘
+      const L = tray(n, a, side);
       assert.deepStrictEqual(s, { right: Math.round(w - (L.x + L.w) - 8), bottom: Math.round(a.h - L.y + 1), by: 0.44 }, tag);
     } else if (s.tight) {
       tight += 1;

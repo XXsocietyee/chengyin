@@ -170,6 +170,7 @@ const methods = {
     if (this._playDisposed || !this.data.chapterFull) return;
     if (this._tailBare) h = this._tailBare(h);
     this.onChapterScroll({ detail: { scrollTop: top || 0, scrollHeight: h } });
+    if (this._dicePicMoved) this._dicePicMoved();
     // 真机 z32 Q65:快滑两屏左右的段一直空白,要等别的东西逼一次重绘 —— 列表项按需渲染 + 快滑时观察器漏报。滑停 160ms 后按当前位置补量一圈行
     if (this._skyScrollProbeT) clearTimeout(this._skyScrollProbeT);
     this._skyScrollProbeT = setTimeout(() => { this._skyScrollProbeT = 0; this._skyProbe(top || 0, h || 0); }, 160);

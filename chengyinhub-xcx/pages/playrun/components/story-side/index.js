@@ -12,6 +12,7 @@ Component({
     run: { type: null, value: null },
     font: { type: String, value: '' },
     data: { type: null, value: null },
+    foot: { type: Number, value: 0 },   // 下一站那张卡下面留多少
   },
   data: { m: null, lk: 'stardust', echo: null, on: true, cut: false, flow: false, tap: false, p: 0, acc: '', take: null },
   observers: {

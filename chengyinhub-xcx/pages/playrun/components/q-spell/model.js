@@ -5,13 +5,22 @@ const RTL = /从右[往向]左/; // 老匾从右往左念，和原型同一个�
 const LATIN = /^[\x21-\x7e]+$/;
 const ABC = /^[A-Za-z\u00c0-\u024f]+$/; // 拉丁字母，数字不算
 
-// 字块盘：原型一行 4～6 个；窄屏把间隔收到 6，字块不小于 44
-function tray(n, area) {
-  const co = n <= 4 ? Math.max(1, n) : n <= 8 ? 4 : n <= 10 ? 5 : 6;
+// 字块盘：原型一行 4～6 个；窄屏把间隔收到 6，字块不小于 44。
+// side：左右各让开多少（q-kit/lead.js），没给照原型。给了就先保行数，一行放不下那么多才多排一行
+function tray(n, area, side) {
+  let co = n <= 4 ? Math.max(1, n) : n <= 8 ? 4 : n <= 10 ? 5 : 6;
+  if (side) {
+    const free = area.w - side * 2, rows = Math.ceil(n / co), most = Math.floor((free + 5) / 49);
+    co = Math.max(1, Math.min(Math.ceil(n / rows), most));
+    const gap = [10, 6, 5].find((g) => (free - (co - 1) * g) / co >= 44) || 5;
+    return put(n, area, co, gap, Math.max(44, Math.min(66, Math.floor((free - (co - 1) * gap) / co))));
+  }
   const want = co <= 4 ? 66 : co === 5 ? 58 : 48;
   const free = area.w - 24;
   const gap = co * want + (co - 1) * 10 <= free ? 10 : 6;
-  const size = Math.max(44, Math.min(want, Math.floor((free - (co - 1) * gap) / co)));
+  return put(n, area, co, gap, Math.max(44, Math.min(want, Math.floor((free - (co - 1) * gap) / co))));
+}
+function put(n, area, co, gap, size) {
   const rows = Math.ceil(n / co);
   const w = co * size + (co - 1) * gap;
   // 地方紧（小屏、字多、题面长）时行距再收一点，多留给匾
@@ -22,8 +31,8 @@ function tray(n, area) {
   return { co, size, gap, rows, x, y, w, h, at: (i) => ({ x: x + (i % co) * (size + gap), y: y + Math.floor(i / co) * (size + row) }) };
 }
 
-// 匾：六个字以内和原型一样排；更长的挑让字最大的那种分行。D 是图像倍数
-function board(text, area, y1, mat, D) {
+// 匾：六个字以内和原型一样排；更长的挑让字最大的那种分行。D 是图像倍数。side：字左右各让开多少，板子、纸、墙照旧围着字画；窄了，五个字也分两行
+function board(text, area, y1, mat, D, side) {
   const n = text.length;
   const W = Math.min(682, Math.floor(area.w)), H = Math.max(40, Math.min(682, Math.floor(y1 - area.top)));
   const tall = LATIN.test(text.join('')) ? 1.75 : 1;
@@ -31,12 +40,12 @@ function board(text, area, y1, mat, D) {
   const room = H - Math.max(30, Math.min(84, Math.round(H * 0.32)));
   const fit = (ro) => {
     const co = Math.ceil(n / ro);
-    let cw = Math.floor(Math.min(168, (W - 28 - mg) / co));
+    let cw = Math.floor(Math.min(168, (W - 28 - mg) / co, side ? (W - side * 2) / co : 168));
     const ch = Math.floor(Math.min(190, cw * tall, room / ro));
     if (tall === 1) cw = Math.min(cw, ch);
     return { co, ro, cw, ch, z: Math.min(cw * tall, ch) };
   };
-  let best = fit(n <= 5 ? 1 : 2);
+  let best = fit(n <= (side ? 4 : 5) ? 1 : 2);
   if (n > 6) for (let ro = 1; ro <= 6; ro++) { const f = fit(ro); if (f.z > best.z) best = f; }
   const cw = best.cw * D, ch = best.ch * D, RW = W * D, RH = H * D;
   const pw = best.co * cw + 36 * D, ph = best.ro * ch + 26 * D;
