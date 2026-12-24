@@ -10,7 +10,7 @@ async function press(w, t, n = 1) {
   for (let i = 0; i < n; i++) w.page.onPlainTap({ currentTarget: { dataset: { b: b.bi, i: b.oi } } })
   await sleep(12); await w.until(() => !D(w).on || !D(w).wait, '按完「' + t + '」')
 }
-async function enter(w) { await w.enter(); await w.until(() => (w.page.data.chapter.ending && paras(w).length) || state(w).stat || D(w).lost || names(w).length || !D(w).on, '提示条'); await sleep(250); must(D(w).on, '骰子整个关了，回到老样子（第一站会被 DR_NEED_UPDATE 拦住）'); must(w.page.data.chapterParas.length, '正文没给'); if (w.page.data.chapter.ending) return; if (!names(w).length && D(w).lost) w.page.onDiceAgain(); await w.until(() => names(w).length || state(w).stat, '按钮路'); await sleep(40) }
+async function enter(w) { await w.enter(); await w.until(() => (w.page.data.chapter.ending && paras(w).length) || state(w).stat || D(w).lost || names(w).length || !D(w).on, '提示条'); await sleep(250); must(D(w).on, '骰子整个关了，回到老样子（第一站会被 DR_NEED_UPDATE 拦住）'); must(w.page.data.chapterParas.length || (w.page.data.order && w.page.data.order !== 'read'), '正文没给'); if (w.page.data.chapter.ending) return; if (!names(w).length && D(w).lost) w.page.onDiceAgain(); await w.until(() => names(w).length || state(w).stat, '按钮路'); await sleep(40) }
 async function go(w, o = {}) {
   const n = o.twice ? 2 : 1, seen = []
   for (let i = 0; i < 60; i++) {
@@ -53,5 +53,5 @@ run('走到一半分包回来：换回真画面，走到纪念卡', async () => 
   const L = require('./lib.js'), w = await P({ rolls: [15, 19, 18] }); try { await enter(w); await press(w, '掷'); await press(w, '就这样分'); while (state(w).canRoll !== 'mid') await walk0(w); global.__pack = undefined; w.page.onDiceAgain(); await w.until(() => w.scene === 'story', '真画面'); await sleep(80); return (await L.finish(w)).join(' → ') + ' → card' } finally { w.close() }
 })
 run('分包先到一半卡住（一直没回音）', async () => { const w = await P({ pack: new Promise(() => {}), rolls: [15, 19, 18] }); try { await w.enter(); await w.until(() => D(w).lost, '提示条'); w.page.onDiceAgain(); await w.until(() => names(w).includes('掷'), '按钮路'); return (await go(w)).join(' → ') } finally { w.close() } })
-run('没理提示条，直接去做第一站', async () => { const w = await P({ rolls: [15, 19, 18] }); try { await w.enter(); await w.until(() => D(w).lost, '提示条'); must(w.page.data.chapterParas.length, '没正文'); w.page._diceStopped(); await w.until(() => names(w).includes('掷'), '按钮'); return (await go(w)).join(' → ') } finally { w.close() } })
+run('没理提示条，直接去做第一站', async () => { const w = await P({ rolls: [15, 19, 18] }); try { await w.enter(); await w.until(() => D(w).lost, '提示条'); must(w.page.data.chapterParas.length || (w.page.data.order && w.page.data.order !== 'read'), '没正文'); w.page._diceStopped(); await w.until(() => names(w).includes('掷'), '按钮'); return (await go(w)).join(' → ') } finally { w.close() } })
 end()

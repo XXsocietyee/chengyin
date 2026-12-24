@@ -13,7 +13,7 @@ async function walk(root) {
   global.getApp = () => app; const cfg = H.loadPageConfig(), page = H.makePage(cfg, { topicId: 9, kind: 'x' })
   page._fbRunStart = page._restoreRunSession = page.loadTeamProgress = page._loadPlayerGameModule = page.refreshThemeBackpack = page.loadHudCharacter = page.loadSessionStats = () => {}
   const snap = (at) => out.push({ at, keys: Object.keys(page.data).sort(), paras: (page.data.chapterParas || []).map((p) => Object.keys(p).sort().join() + '｜' + p.kind + '｜' + (p.text || p.name || '')), chapter: (page.data.chapter || {}).id, prior: (page.data.chapterPrior || []).map((c) => c.id), finish: !!page.data.showFinish, screen: page.data.screen, full: !!page.data.chapterFull, intro: !!(page.data.storyIntro || {}).show })
-  page.loadData(true); await sleep(60); snap('进来'); if (page.data.storyIntro && page.data.storyIntro.show) page.setData({ 'storyIntro.show': false }); page.openChapterFull(); await sleep(60); snap('读')
+  page.loadData(true); await sleep(60); snap('进来'); if (page.data.storyIntro && page.data.storyIntro.show) { page.startStoryIntro(); await sleep(900) } else page.openChapterFull(); await sleep(200); if (page.data.chapterGate.show) page.continueChapterGate(); await sleep(1500); snap('读')   // 照玩家那样点「出发」、过章节门
   for (let n = 1; n <= 8; n++) { if (page._chapterTrailNext) { page.onStoryDone(); await sleep(120) } done.add(n); page.loadData(); page.loadData(); await sleep(220); snap('走完' + n) }
   page.onStoryDone(); page.onStoryDone(); await sleep(200); snap('通关'); return { log, out }
 }
