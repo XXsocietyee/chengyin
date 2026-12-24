@@ -1,4 +1,4 @@
-// 把一局掷骰变成现有面板认得的行，数都是服务器给的
+// 把一局掷骰变成现有面板认得的行
 const { petOf } = require('../../core/pet.js');
 const { statRows, nameOf, hpLine } = require('./stat.js');
 const { answerOf } = require('./answer.js');
@@ -39,7 +39,7 @@ function bag(base, run, { nodes, chapterId, art }) {
     return { id: n.nodeId, state, mark: done ? '✓' : stop, name, text: text || { now: '正在前往', wait: '还没到' }[state] };
   });
   return { ...base,
-    names: { ...base.names, hp: nameOf('hp', base.names) },
+    names: { ...base.names, hp: nameOf('hp', base.names), luck: nameOf('luck', base.names) },
     valueRows: statRows(run, base.names),
     items: list(base.items).concat(mine.filter(inBag)),
     pendingRows: list(base.pendingRows).concat(mine.filter((i) => !inBag(i))),

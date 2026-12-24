@@ -174,7 +174,7 @@ test('040 我的状态：三条、雷达、三格都读这一局，不再请求�
   p.calls.length = 0;
   p.openCharOverlay();
   const { pop } = p.data.charOv.view;
-  assert.deepEqual(pop.bars.map((b) => [b.k, b.n, b.v, b.m]), [['hp', '心气', 4, 5], ['sta', '体力', 9, 10], ['luck', '幸运值', 1, 5]]);
+  assert.deepEqual(pop.bars.map((b) => [b.k, b.n, b.v, b.m]), [['hp', '心气', 4, 5], ['sta', '体力', 9, 10], ['luck', '幸运', 1, 5]]);
   assert.deepEqual(pop.facts.map((f) => f.v + f.k), ['4行动次数', '1/8走过的站', '1一次答对']);
   assert.deepEqual(pop.radar.labels.map((l) => l.t), ['心气', '体力', '幸运', '眼力', '脚程']);
   assert.deepEqual(pop.acts.map((a) => a.text), ['打开背包', '好的']);

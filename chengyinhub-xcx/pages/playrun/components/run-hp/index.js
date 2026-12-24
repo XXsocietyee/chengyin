@@ -15,7 +15,7 @@ const LIT = block(SHAPE.hp.d.map((q) => q[0] + q.slice(1).join(' ')).join(''), '
 Component({
   options: { virtualHost: true },
   properties: {
-    kind: { type: String, value: 'hp' },   // sta：恢复球补体力时，同一个样子换成闪电
+    k: { type: String, value: 'hp' },   // sta：恢复球补体力时，同一个样子换成闪电
     n: { type: Number, value: 0 },
     max: { type: Number, value: 0 },
     name: { type: String, value: '' },
@@ -30,8 +30,8 @@ Component({
   },
   data: { word: 'HP', color: '', pic: '', lit: LIT, gap: '', now: [], away: false },
   observers: {
-    'kind, look, pal, bg, ink'() { this._paint(); },
-    'kind, name'(k, v) { this.setData({ word: k === 'hp' ? hpName(null, v) : v }); },
+    'k, look, pal, bg, ink'() { this._paint(); },
+    'k, name'(k, v) { this.setData({ word: k === 'hp' ? hpName(null, v) : v }); },
     n(v) { if (this._on && v !== this._n) this._turn(v < this._n ? 'lose' : 'gain'); },
     bump() { if (this._on) this._turn('gain'); },
   },
@@ -41,7 +41,7 @@ Component({
     _paint() {
       const { look, pal, bg, ink } = this.data, s = skin(look, pal), far = (c) => (contrast('#000000', c) > contrast('#ffffff', c) ? '#000000' : '#ffffff'); /* ds-ok 量深浅 */
       const back = hex(bg) ? bg : hex(ink) && ink !== s.ink ? far(ink) : s.bg, light = back === s.bg ? dress(look, pal).light : far(back) === '#000000'; /* ds-ok 只给了字色：底是它的反面 */
-      this.setData({ color: hex(ink) ? ink : s.ink, pic: css(this.data.kind, s.look, light), lit: this.data.kind === 'hp' ? LIT : '', gap: block(GAP, back) });
+      this.setData({ color: hex(ink) ? ink : s.ink, pic: css(this.data.k, s.look, light), lit: this.data.k === 'hp' ? LIT : '', gap: block(GAP, back) });
     },
     /* 换一个 key，那一颗重新挂上，动作从头来；连掉几颗也一颗一颗看得清 */
     _turn(did) {

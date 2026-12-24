@@ -10,7 +10,7 @@ function hpName(run, own) {
 const hpLine = (text, name = HP) => text.replace('{hp}', `${/^\w/.test(name) ? ' ' : ''}${name}${/\w$/.test(name) ? ' ' : ''}`).trim();
 
 // 背包、「我的状态」那三行：故事页的名字表里各叫什么 key，没起名字时叫什么
-const KEYS = { hp: 'hp', sta: 'stamina', luck: 'luck' }, PLAIN = { sta: '体力', luck: '幸运值' };
-const statName = (k, names) => { const own = (names || {})[KEYS[k]]; return k === 'hp' ? hpName(null, own) : own || PLAIN[k]; };
+const KEYS = { hp: 'hp', sta: 'stamina', luck: 'luck' }, PLAIN = { sta: '体力', luck: '幸运' };
+const statName = (k, names) => { const own = (names || {})[KEYS[k]]; return k === 'hp' ? hpName(null, own) : own && own !== '幸运值' ? own : PLAIN[k]; };
 
 module.exports = { HP, KEYS, hpName, hpLine, statName };

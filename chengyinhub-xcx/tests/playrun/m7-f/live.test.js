@@ -47,7 +47,7 @@ test('从开局走到第七站：送、用、丢、装，全由服务器说了�
 
   for (let i = 1; i <= 7; i += 1) { await dev('stop', `stop=${i}&kind=choice&clean=1`); await api.state(); }
   assert.deepEqual(bag().items.map((i) => i.name), ['桂花糕', '护身符', '旧车票', '创可贴', '凉茶', '桂花糕']);
-  assert.deepEqual(bag().pendingRows.map((i) => [i.name, i.fx]), [['护身符', '幸运值 +1']]);
+  assert.deepEqual(bag().pendingRows.map((i) => [i.name, i.fx]), [['护身符', '幸运 +1']]);
   assert.deepEqual([bag().used, bag().capacity], [6, 6]);
   assert.deepEqual(stat(), [4, 2, 5]);
 

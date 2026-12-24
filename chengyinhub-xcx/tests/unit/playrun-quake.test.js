@@ -24,10 +24,10 @@ test('没抖完又掉一颗：从头抖，前一轮不再出来；收掉以后�
   q.go(); out.length = 0; q.free(); run(t, 1000); assert.deepEqual(out, []);
 });
 
-test('三处都用这一份，样式表里没有抖动动画', () => {
-  for (const f of ['components/run-stage/index.js', 'components/run-feel/index.js', 'story/host.js']) assert.match(read('pages/playrun/' + f), /createQuake\(/, f);
+test('两处都用这一份，样式表里没有抖动动画；答错那一排不抖', () => {
+  for (const f of ['components/run-stage/index.js', 'story/host.js']) assert.match(read('pages/playrun/' + f), /createQuake\(/, f);
   assert.match(read('pages/playrun/components/run-stage/index.wxml'), /class="rs__q [^"]*" style="\{\{quake\}\}"/);
-  assert.match(read('pages/playrun/components/run-feel/index.wxml'), /class="rf__at [^"]*" style="\{\{quake\}\}"/);
+  assert.doesNotMatch(read('pages/playrun/components/run-feel/index.wxml') + read('pages/playrun/components/run-feel/index.js'), /quake/i);
   assert.match(read('pages/play/index.wxml'), /\(dice\.quake && !reducedMotion \? dice\.quake : ''\)/);
   for (const f of ['pages/playrun/components/run-stage/index.wxss', 'pages/playrun/components/run-feel/index.wxss', 'pages/play/index.wxss']) assert.doesNotMatch(read(f), /quake|@keyframes dq-/, f);
 });

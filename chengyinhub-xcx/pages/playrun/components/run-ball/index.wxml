@@ -6,7 +6,7 @@
   <text class="rb__sr" aria-role="status" aria-live="polite">{{aria}}</text>
   <view wx:if="{{high}}" class="rb__high" style="opacity:{{high}}" aria-hidden="true"></view>
   <canvas type="2d" id="ball" class="rb__c" style="top:{{box.top}}px;height:{{box.height}}px" aria-hidden="true" />
-  <view wx:for="{{rows}}" wx:key="k" class="rb__stat" style="left:{{item.left}}px;top:{{item.top}}px"><run-hp kind="{{item.k}}" n="{{item.n}}" max="{{item.max}}" name="{{item.name}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" calm dim /></view>
+  <view wx:for="{{rows}}" wx:key="k" class="rb__stat" style="left:{{item.left}}px;top:{{item.top}}px"><run-hp k="{{item.k}}" n="{{item.n}}" max="{{item.max}}" name="{{item.name}}" look="{{look}}" pal="{{pal}}" reduced="{{reduced}}" calm dim /></view>
   <view class="rb__in" style="{{lean}}">
   <view wx:if="{{bub}}" class="rb__bub {{talk ? '' : 'is-off'}}" style="right:{{bub.right || 0}}px;bottom:{{bub.bottom || 0}}px;max-width:{{bub.max || 300}}px" aria-role="status"><text>{{bub.text}}</text><view class="rb__tip"></view></view>
   </view>

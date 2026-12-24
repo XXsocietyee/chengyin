@@ -2,7 +2,7 @@
 .rf__cv { position: absolute; pointer-events: none; }
 .rf__say { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: .01; pointer-events: none; }
 .rf__at { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
-/* 网页那一排长在题里：题抖它也抖，题退下去它也退下去 */
+/* 题退下去它也退下去 */
 .rf__at.is-under { opacity: 0; transition: opacity .35s; }
 .rf__row { position: absolute; display: flex; flex-direction: row; opacity: 1; pointer-events: none; transition: opacity .3s; }
 .rf__row--hp { animation: rf-in .2s ease-out; }

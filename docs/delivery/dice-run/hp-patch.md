@@ -9,6 +9,8 @@
 | 答错时顶上那排心 | `run-feel/index.*` | 改了：`run-hp` 一颗心加「HP 4/5」 |
 | 只剩 1，宠物说的话 | `q-shell/cue.js`、`run-pet/pets.js` | 改了：「HP 只剩 1 了，慢慢来。」 |
 | 恢复球的气泡、读屏 | `run-ball/engine/game.js`、`index.js` | 改了：「没 HP 了。摇一摇，撞回来！」 |
+| 背包三格的小图形 | `playkit/components/proto-bag` | 改了：掷骰局用分点那屏的材质，没开掷骰的还是原来三张 |
+| 「幸运值」 | `core/hp.js` 的 `statName` | 掷骰局改叫「幸运」 |
 | 背包读数、归零那行、道具「+1」、「已经是满的」 | `panel-items/` | 改了 |
 | 我的状态 | `panel-run/index.js` | 改了 |
 | 结算「生命值全满」 | `panel-run/index.js` | 改了：「HP 全满」 |
@@ -27,6 +29,8 @@
 ## 合之前要知道
 - `_applyBagRun`、`_applyRunPanels` 在 `pages/` 里没有人调用。背包、「我的状态」、结算的掷骰版要等 `panel-items/HOOK.md`、`panel-run/HOOK.md` 的接线接上才看得到，HP 也一样。下面的补丁不含那段接线。
 - 作者起的名字要靠补丁里 `dice-run.js` 和 `dress.js` 那两处才传得到答错和恢复球；没合之前这两处显示 HP。宠物那句「HP 只剩 1 了」和静态画面固定写 HP。
+
+- 答错不再左右抖，题面也不让开：`run-feel` 不发 `stage` 了，`run-stage` 里接它的 `onStage`、`_quake`、`_dim` 没人用，可以删，这里没删。
 
 ## 补丁
 在仓库根目录 `git apply`。

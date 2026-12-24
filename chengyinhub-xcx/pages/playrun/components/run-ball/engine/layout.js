@@ -43,7 +43,7 @@ function layout(W, H, dpr, job, opt) {
   row.reduce((x, r) => { r.left = Math.round(x); return x + r.w + GAP }, (W - row.reduce((a, r) => a + r.w + GAP, -GAP)) / 2)
   let i = 0
   job.parts.forEach((p, j) => {
-    const r = row[j]; for (let q = 0; q < p.cap; q++) slots.push({ k: p.k, x: (r.left + HP / 2 - 5) / k, y: 140, cell: HP / 23 / k, on: q < p.have })   // 都飞到那一颗心上：run-hp 的心往左让了 5
+    const r = row[j]; for (let q = 0; q < p.cap; q++) slots.push({ k: p.k, x: (r.left + HP / 2 - 6) / k, y: 140, cell: HP / 23 / k, on: q < p.have })   // 都飞到那一颗心上：run-hp 的心往左让了 6
     for (let q = 0; q < p.n; q++, i++) targets.push({ k: p.k, x: at[i][0] + ox, y: Y0 + (at[i][1] - 172) * f })
   })
   const X0 = 16, X1 = w - 16

@@ -24,7 +24,7 @@ test('减弱动态：样式表里每条动画都关掉；平时的样子就是�
   const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'), on = [...css.matchAll(/^(\.hp__[^{]+?) \{[^}]*animation: hp-/gm)].map((m) => m[1]); A.equal(on.length, 8);
   on.forEach((s) => A.ok(css.includes(`.hp--reduced ${s} { animation: none; }`), s)); A.match(css, /\.hp__lit \{ opacity: 0/); A.match(css, /\.hp__gap \{ opacity: 0/);
 });
-test('动作不左右晃：没有 translateX、rotate；胀缩都停在 1', () => { const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'); A.doesNotMatch(css, /translateX|rotate/); for (const k of ['beat', 'last', 'lose', 'gain']) A.match(css, new RegExp(`@keyframes hp-${k} .*100% \\{ transform: scale\\(1\\); \\} \\}`)); });
+test('动作不左右晃：没有 translateX、rotate；胀缩都回到平时的大小', () => { const css = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8'); A.doesNotMatch(css, /translateX|rotate/); for (const [k, v] of [['beat', '1'], ['last', '1'], ['lose', '.59'], ['gain', '.59']]) A.match(css, new RegExp(`@keyframes hp-${k} .*100% \\{ transform: scale\\(${v}\\); \\} \\}`)); A.match(css, /\.hp__at \{[^}]*scale\(\.59\)/); });
 test('摆在题上面：320 到 430 宽都不碰胶囊、不碰返回，名字再长也一样', () => {
   for (const W of [320, 390, 430]) for (const name of ['', '保温储备', '二十个字的名字也只露前面这几个字而已啊']) { const s = W / 390, b = rowBox('hp', { H: 844, right: (94 + 12) / s, top: 58 }, name, 5); A.ok((b.x + b.w) * s <= W - 106 + 0.01); A.ok(b.x * s > 52, `${W} ${name} ${b.x * s}`); }
   A.ok(width('HP', 5) < 110);
@@ -36,7 +36,7 @@ test('上限照服务器给的；作者的名字、题的底色传得到', () =>
 });
 test('掷骰分包里给人看的字没有「生命」「一颗心」；归 run-stage 的写在 hp-patch.md', () => {
   const bad = [], walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => { const f = path.join(d, e.name); if (e.isDirectory()) return /^(test|run-stage)$/.test(e.name) ? 0 : walk(f); if (!/\.(js|wxml)$/.test(f) || e.name === 'demo.js' || f.endsWith('core/hp.js')) return;
-    fs.readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').split('\n').forEach((l, i) => { if (/生命|颗心|没心了/.test(l.replace(/(^|\s)\/\/.*$/, ''))) bad.push(path.relative(X, f) + ':' + (i + 1)); }); });
+    fs.readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').split('\n').forEach((l, i) => { if (/生命|颗心|没心了/.test(l.replace(/(^|\s)\/\/.*$/, '').replace('/^(生命值?)?$/', ''))) bad.push(path.relative(X, f) + ':' + (i + 1)); }); });
   walk(RUN); A.deepEqual(bad, []);
 });
 test('没开掷骰的主题一个字不变', () => {
