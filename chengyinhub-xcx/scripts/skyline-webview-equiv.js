@@ -6,6 +6,7 @@
  *   ② 不带 Skyline 门(.k--sky / .st--sky / .play--sky / .is-sky)的选择器里新增 / 改写的声明同样会改 WebView,也须进允许清单;
  *      带门的选择器只在 Skyline 生效,随便加;
  *   ③ 编译检查:花括号配平;普通规则块里不能再开选择器(只有 @media / @supports / @keyframes 等能嵌套)。
+ *   pages/playrun 整个是基线之后才有的,没有旧样子可比,①② 不比它(2026-12-23 用户定,只这一个目录);③ 照查。从别处搬进来的文件仍按原来的比。
  * 用法:node scripts/skyline-webview-equiv.js [--base <ref>] [files…](不给文件 = 与基线相比改过的全部 .wxss)
  * 允许清单:scripts/skyline-webview-equiv-allow.json = [{ file, selector, decl, to?, reason }](decl / to 写「prop: value」,与本工具输出一致;
  *   等价改写写 to = 新声明,两边一起放行;纯新增(无门选择器)写 decl = 新声明)
@@ -17,6 +18,7 @@ const { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const REPO = path.resolve(ROOT, '..');
 const GATE = /\.(k--sky|st--sky|play--sky|is-sky)\b/;
+const NEW_DIR = 'pages/playrun/';
 const NESTING_AT = /^@(media|supports|keyframes|-webkit-keyframes|document|container|layer)\b/i;
 
 // 引号里的分号(data:image/png;base64,…)不是声明的结尾,先换掉
@@ -136,7 +138,9 @@ function main() {
   for (const rel of files) {
     const abs = path.join(ROOT, rel);
     if (!fs.existsSync(abs)) { console.log(`✗ ${rel}: 文件被删了(不许)`); bad++; continue; }
-    const r = compare(baseText(ref, RENAMED.get(rel) || rel), fs.readFileSync(abs, 'utf8'));
+    const from = RENAMED.get(rel) || rel;
+    const r = compare(baseText(ref, from), fs.readFileSync(abs, 'utf8'));
+    if (rel.startsWith(NEW_DIR) && from.startsWith(NEW_DIR)) { r.removed = []; r.added = []; }
     r.removed.concat(r.added).forEach((x) => touched.add(rel + '|' + x.selector));
     const issues = [];
     r.errors.forEach((e) => issues.push('编译:' + e));

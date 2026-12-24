@@ -4,8 +4,11 @@ const SLOT = { mid: 'mid', end: 'end' };
 const FIRST = 'first';
 // remote 时要送到普通页面去演的
 const VISIT = ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'card'];
+// 恢复球在不在：自己一场，或者盖在还没做完的题上
+const onBall = (s) => s.scene === 'ball' || (s.scene === 'quiz' && s.step === 'ball');
+const STAR = 650; // 答对收好以后多久拼星，网页 feel.js:78
 const sent = (s) => s.remote && VISIT.includes(s.scene);
-// 每个子组件最多占几块画布；同屏加起来不超过两块
+// 每个子组件最多占几块画布；同屏加起来不超过两块。题开着时例外：碎心、拼星那两秒多一块；球盖在题上时多球和宠物两块（题要原样留着，不能拆）
 const CANVAS = { 'run-duel': 2, 'run-open': 0, 'run-points': 0, 'run-ball': 1, 'run-pet': 1, 'run-pet-mode': 2, 'q-shell': 2, 'run-feel': 1, 'story-ending': 2, 'run-card': 2 };
 
 const dieOf = (s) => (s.scene === 'duel' ? s.run[s.kind] : s.run.start);
@@ -38,19 +41,20 @@ function focus(s) {
   if (s.notice && s.notice.btn) return 'notice';
   if (scene === 'off') return 'story';
   if (!run || s.away) return 'wait';
+  if (s.back) return 'watch';
   if (s.flight) return 'wait';
   if (still(s)) return 'still';
   const die = scene === 'open' || scene === 'duel' ? dieOf(s) : null;
   if (scene === 'open') return step === 'after' ? (run.clue ? 'clue' : 'watch') : die ? 'watch' : 'die';
   if (scene === 'points') return run.stat ? 'watch' : 'points';
   if (scene === 'duel') return step === 'leave' || (die && die.final) ? 'watch' : die ? 'ask' : 'die';
-  if (scene === 'ball') return run.zero.length ? 'ball' : 'watch';
-  if (scene === 'quiz') return step === 'leave' ? 'watch' : 'question';
+  if (onBall(s)) return run.zero.length ? 'ball' : 'watch';
+  if (scene === 'quiz') return step ? 'watch' : 'question';
   if (scene === 'pet') return 'pet';
   if (scene === 'card') return 'card';
   if (scene === 'ending') return step === 'solo' ? 'watch' : 'memento';
   if (scene === 'read') return step === 'text' ? 'ending-text' : 'memento';
-  if (run.zero.length && s.feels.length) return 'watch';
+  if (run.zero.length && (s.feels.length || s.due || s.rest)) return 'watch';
   if (run.phase === 'ASK') return run.end ? 'end-die' : 'mid-die';
   if (run.zero.length && run.road.over) return 'end-die'; // 恢复球半路返回：再点骰子就先恢复
   if (run.canRoll) return `${run.canRoll}-die`;
@@ -61,7 +65,7 @@ function focus(s) {
 // 子组件坏了，给一个能继续的静态画面。开局和分点在这里也一步不少
 function still(s) {
   const { scene, step, run, broken: b } = s;
-  if (!run || s.away) return null;
+  if (!run || s.away || s.back) return null;
   const stat = (v) => [{ k: 'hp', name: '生命', n: v.hp }, { k: 'sta', name: '体力', n: v.sta }, { k: 'luck', name: '幸运', n: v.luck }];
   if (sent(s)) return scene === 'open' ? { text: run.say.lead, btn: '掷', do: 'visit' } : { num: String(run.start.base), btn: '分点数', do: 'visit' };
   const over = (d) => ({ num: String(d.n), ok: d.ok, text: d.ok ? '过了' : '没过' });
@@ -73,7 +77,7 @@ function still(s) {
     if (!d) return { text: run.say[s.kind], btn: '掷', do: 'roll' };
     return { ...over(d), num: String(d.total), ...(d.final ? { btn: '继续', do: 'next' } : { btn: '重掷', do: 'reroll', btn2: '认了', do2: 'accept' }) };
   }
-  if (scene === 'ball' && b['run-ball'] && run.zero.length) return { rows: stat(run.stat).filter((r) => run.zero.includes(r.k)), btn: '恢复', do: 'heal' };
+  if (onBall(s) && b['run-ball'] && run.zero.length) return { rows: stat(run.stat).filter((r) => run.zero.includes(r.k)), btn: '恢复', do: 'heal' };
   if (scene === 'ending' && b['story-ending']) return { text: run.ending.lines.join('\n'), btn: '收下', do: 'memento' };
   if (scene === 'card' && b['run-card']) return { num: run.card ? run.card.serial : '', btn: '再走一条线', do: 'again', btn2: '返回', do2: 'back' };
   return null;
@@ -85,24 +89,37 @@ function timers(s) {
   const add = (what, ms, more) => out.push({ key: `${what}:${s.visit}:${(more && more.id) || ''}`, ms, do: what, ...more });
   if (s.notice && s.notice.brief) add('notice', 2400, { id: s.notice.id });
   if (!s.run || sent(s)) return out;
+  if (s.back) { add('leave', 600); return out; } // 按了返回：进来的倒放，演完落回故事
   if (s.scene === 'duel' && s.step === 'leave') add('leave', 460); // 大骰子飞回正文里
   if (s.scene === 'quiz' && s.step === 'leave') add('leave', 640);
-  if (s.feels.length) add('feel', 5000, { id: s.feels[0].id });
+  if (s.scene === 'quiz' && s.step === 'back') add('gone', 900); // 外壳没说收完
+  const f = playing(s);
+  if (f) add('feel', 5000, { id: f.id });
+  // 题一直没说坏掉、没说收好：不让它卡着。比外壳自己的兜底（6 秒、14 秒）长一点
+  s.feels.filter((x) => !x.on).forEach((x) => add('free', x.type === 'lose' ? 6500 : 15000, { id: x.id }));
+  if (s.read === 'wait') add('star', s.reduced ? 0 : STAR);
+  // 这两个跨画面，不跟着 visit 作废
+  if (s.due && s.due.on) out.push({ key: `due:${s.due.id}`, ms: s.due.ms, do: 'due' });
+  if (s.rest) out.push({ key: `rest:${s.rest}`, ms: 1700, do: 'rest' });
   // 回执已经到了，组件却迟迟不说演完：换静态画面
   const stuck = (part, ms) => { if (!s.broken[part]) add('stuck', ms, { part, id: part }); };
   const die = s.scene === 'open' || s.scene === 'duel' ? dieOf(s) : null;
   if (die && die.final && s.step === '') stuck('run-duel', 20000);
   if (s.scene === 'open' && s.step === 'after' && !s.run.clue) stuck('run-open', 12000);
   if (s.scene === 'points' && s.run.stat && !s.broken['run-points']) add('home', 8000);
-  if (s.scene === 'ball' && !s.run.zero.length && !s.broken['run-ball']) add('home', 8000);
+  if (onBall(s) && !s.run.zero.length && !s.broken['run-ball']) add('home', 8000);
   if (s.scene === 'ending' && s.step === 'solo') stuck('story-ending', 30000);
   return out;
 }
+
+// 该演的那一件：排在前面、已经放行的
+const playing = (s) => s.feels.find((f) => f.on) || null;
 
 function parts(s) {
   const { scene, step, run, broken: b } = s;
   const list = [];
   const put = (name, data, more) => { if (!b[name]) list.push({ name, data: data || {}, ...more }); };
+  const bump = s.kept && s.kept.ball ? { kept: s.kept.ball } : {}; // 撞到一半按了返回，再打开接着撞
   if (scene === 'open') {
     put('run-duel', { kind: FIRST });
     put('run-open', { step: step === 'after' ? 'after' : run.start || (s.flight && s.flight.op === 'start') ? 'roll' : 'lead' });
@@ -110,25 +127,29 @@ function parts(s) {
     put('run-duel', { kind: FIRST });
     put('run-points');
   } else if (scene === 'duel') put('run-duel', { kind: s.kind, from: s.from });
-  else if (scene === 'ball') { put('run-ball'); put('run-pet'); } else if (scene === 'quiz') put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' });
+  else if (scene === 'ball') { put('run-ball', bump); put('run-pet'); } else if (scene === 'quiz') {
+    put('q-shell', { ...s.quiz, checkFail: s.fails }, { hidden: step === 'leave' || step === 'back' });
+    if (step === 'ball') { put('run-ball', bump); put('run-pet'); }
+  }
   else if (scene === 'pet') put('run-pet-mode');
   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed });
   else if (scene === 'card') put('run-card');
-  else if (scene === 'story' && !quiet(run)) put('run-pet');
-  // 题里已经有两块画布，掉心只动那一排图标，不再开画布
-  if (s.feels.length) put('run-feel', { event: s.feels[0], over: scene !== 'quiz' }, { calm: scene === 'quiz' });
+  else if (scene === 'story' && run.stat && !quiet(run)) put('run-pet');
+  // 题开着就一直挂着：剩一颗的那颗要一直跳到这道题做完。没有事的时候它不占画布
+  const f = playing(s);
+  if (scene === 'quiz' || f) put('run-feel', { event: f && { id: f.id, type: f.type, k: f.k, from: f.from, to: f.to }, over: scene !== 'quiz' || !!s.read, quiz: scene === 'quiz' }, { idle: !f });
   return list;
 }
 
 function view(s) {
   const list = s.run && s.scene !== 'off' && !sent(s) ? parts(s) : [];
   const f = focus(s);
-  list.forEach((p) => { p.data = { ...p.data, focus: f }; });
+  list.forEach((p) => { p.data = { ...p.data, focus: f, ...(s.back ? { back: true } : null) }; });
   return {
     scene: s.scene, step: s.step, kind: s.kind, focus: f, parts: list, still: s.run ? still(s) : null, notice: s.notice,
     pet: s.lock || s.pet, wait: !!s.flight || (!s.run && !!s.reading), fails: s.fails, why: s.why, timers: timers(s),
-    canvas: list.reduce((n, p) => n + (p.calm ? 0 : CANVAS[p.name]), 0),
+    canvas: list.reduce((n, p) => n + (p.idle ? 0 : CANVAS[p.name]), 0),
   };
 }
 
-module.exports = { SLOT, VISIT, CANVAS, dieOf, mark, still, timers, view };
+module.exports = { SLOT, VISIT, CANVAS, onBall, dieOf, mark, still, timers, view };

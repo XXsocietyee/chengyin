@@ -61,8 +61,8 @@ const cast = type => [{ call: ['onCast'] }, { expect: 'act', type }, { server: r
 const web = (c, more) => Object.assign({ go: [c.kind === 'first' ? 'start' : c.kind, String(c.dice[0])] }, more);
 const scenes = {};
 /* 前四个只是等着：开局、手里 1 样、3 样、7 样 */
-scenes['开局'] = one({ kind: 'first', dice: [15] }, { at: [2600], proto: { go: ['start', '15'], wait: 2600 } });
-[['1 样', { hp: 1, sta: 5, luck: 1 }, [], false], ['3 样', { hp: 1, sta: 5, luck: 3 }, [1], true], ['7 样', { hp: 3, sta: 5, luck: 5 }, [1, 2, 3], true]].forEach(([k, stat, deeds, clue]) => { const c = { kind: 'mid', dice: [18], stat, deeds, clue }; scenes[k] = one(c, { at: [2600], proto: web(c, { wait: 2600 }) }); });
+scenes['开局'] = one({ kind: 'first', dice: [15] }, { at: [1200], proto: { go: ['start', '15'], wait: 1200 } });
+[['1 样', { hp: 1, sta: 5, luck: 1 }, [], false], ['3 样', { hp: 1, sta: 5, luck: 3 }, [1], true], ['7 样', { hp: 3, sta: 5, luck: 5 }, [1, 2, 3], true]].forEach(([k, stat, deeds, clue]) => { const c = { kind: 'mid', dice: [18], stat, deeds, clue }; scenes[k] = one(c, { at: [1200], proto: web(c, { wait: 1200 }) }); });
 Object.keys(CASES).forEach(k => {
   const c = CASES[k]; scenes[k] = one(c, { steps: [{ wait: 1800 }, ...cast(c.kind === 'first' ? 'start' : 'roll'), { wait: SHOWN[k] || 4200 }, { shot: '演完' }], proto: web(c, { cast: true, wait: SHOWN[k] || 4200 }) });
 });

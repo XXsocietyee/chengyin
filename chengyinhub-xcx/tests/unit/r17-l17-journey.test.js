@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { playWxml } = require('../lib/play-wxml.js');
 const path = require('node:path');
 const ROOT = path.resolve(__dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -26,7 +27,7 @@ test('自查(3):首页 press-release 选择器列表与 r16-z25 逐字一致,没
 });
 
 test('自查(2):「去徽章墙 ›」文字包在 <text> 里、容器横排不换行(Skyline 无 inline 布局)', () => {
-  const wxml = read('pages/play/index.wxml');
+  const wxml = playWxml();
   assert.match(wxml, /class="fsec__more"[^>]*bindtap="openBadgeWall"[^>]*><text class="fsec__more-t">去徽章墙<\/text><cy-icon name="chevron-right"/);
   const rule = read('pages/play/index.wxss').match(/\n\.fsec__more \{([^}]*)\}/)[1];
   for (const d of ['display: flex', 'flex-direction: row', 'align-items: center', 'white-space: nowrap']) assert.ok(rule.includes(d), d);
@@ -65,7 +66,7 @@ test('c1-P1-4 结果未知只给一句:不再把「网络异常，请重试」�
 
 test('c1-P1-8 / P1-9 / P2-13:海报文案不承诺「从第一站开始」;菜单常驻客服行;收尾页链到徽章墙', () => {
   assert.doesNotMatch(read('pages/playkit/components/proto-sheets/index.wxml'), /扫码直接从第一站开始/);
-  const wxml = read('pages/play/index.wxml');
+  const wxml = playWxml();
   assert.match(wxml, /<button class="drow drow--btn" open-type="contact"[^>]*>[\s\S]{0,200}联系客服/);   // integ/r17:与 L22「遇到问题」反馈行并存,本行改称联系客服
   assert.match(wxml, /bindtap="openBadgeWall"/);
 });

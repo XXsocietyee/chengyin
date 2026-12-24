@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 src, dst, cols, w = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 F = next((f for f in ('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',) if os.path.exists(f)), None)
 font = ImageFont.truetype(F, 13) if F else ImageFont.load_default()
-cells = []
+cells, duo = [], False      # duo：有没有网页那一半，没有就只排右边
 for a in sys.argv[5:]:
     a, _, pick = a.partition(':'); film, step = a.split('~')
     ms = {}
@@ -13,17 +13,19 @@ for a in sys.argv[5:]:
         p = f'{src}/{film}~{t}.json'
         if os.path.exists(p): ms = {m['i']: m['ms'] for m in json.load(open(p))['marks'] if m['s'] == step}
     for i in ([int(x) for x in pick.split(',')] if pick else sorted(ms)):
+        duo |= os.path.exists(f'{src}/{film}~{step}~{i:02d}~w.png')
         cells.append((f'{film} {step} {ms.get(i, "")}', *[f'{src}/{film}~{step}~{i:02d}~{t}.png' for t in 'wm']))
+W2 = (2 * w if duo else w) + 10; tail = '  网页 | 小程序' if duo else ''
 one = [Image.open(p) for c in cells for p in c[1:] if os.path.exists(p)]
 h = max(round(w * i.height / i.width) for i in one)
 rows = -(-len(cells) // cols)
-sheet = Image.new('RGB', (cols * (2 * w + 10), rows * (h + 24)), '#fff'); d = ImageDraw.Draw(sheet)
+sheet = Image.new('RGB', (cols * W2, rows * (h + 24)), '#fff'); d = ImageDraw.Draw(sheet)
 for n, (name, *ps) in enumerate(cells):
-    x, y = n % cols * (2 * w + 10), n // cols * (h + 24)
-    d.text((x + 2, y + 4), name + '  网页 | 小程序', fill='#000', font=font)
+    x, y = n % cols * W2, n // cols * (h + 24)
+    d.text((x + 2, y + 4), name + tail, fill='#000', font=font)
     for k, p in enumerate(ps):
         if os.path.exists(p):
-            im = Image.open(p).convert('RGB'); sheet.paste(im.resize((w, round(w * im.height / im.width)), Image.LANCZOS), (x + k * (w + 2), y + 22))
+            im = Image.open(p).convert('RGB'); sheet.paste(im.resize((w, round(w * im.height / im.width)), Image.LANCZOS), (x + (k * (w + 2) if duo else 0), y + 22))
 q = 88
 while True:
     b = io.BytesIO(); sheet.save(b, 'JPEG', quality=q, optimize=True)

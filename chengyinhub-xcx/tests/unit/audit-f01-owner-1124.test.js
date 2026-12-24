@@ -1,6 +1,7 @@
 'use strict'
 // AUDIT-1122 F01 业主决定(2026-11-24,全部按默认选项)。
 const test = require('node:test')
+const { playWxml } = require('../lib/play-wxml.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -235,7 +236,7 @@ test('L01-146 默认 A:卡片漂浮播三次停在静止位;低端手机外圈�
 })
 
 test('L01-043 默认 A:故事流滚动区不再挂 mask-image;上方固定一条按氛围配色的底色遮罩,高度同裁切线', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   const scroll = ruleOf(PLAY_WXSS, '.chfull__scroll')
   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」 —— 原型阅读面上下有遮罩(parity-20261207),不再断言没有 mask-image
   const cap = (PLAY_WXSS.match(/\.chfull__cap\{[^}]*\}/) || [''])[0]   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:后面追加了 .chfull.is-world .chfull__cap{display:none}(原型阅读面无遮色带),这里只看本条原始规则
@@ -249,7 +250,7 @@ test('L01-043 默认 A:故事流滚动区不再挂 mask-image;上方固定一条
 })
 
 test('L01-044 默认 A:卡包底图与站点大图底改取最小一档缩略图放大、轻度模糊', () => {
-  const wxml = read('pages/play/index.wxml')
+  const wxml = playWxml()
   assert.match(wxml, /<image class="fx-bg__im" src="\{\{img\.fit\(topicCover \|\| chapter\.cover, imgCtx, 48, true\)\}\}" data-raw="\{\{topicCover \|\| chapter\.cover\}\}" binderror="onImgRenditionError"/)
   assert.match(wxml, /<image class="fx-hero__bgim" wx:if="\{\{hero\.node\.photo\}\}" src="\{\{img\.fit\(hero\.node\.photo, imgCtx, 48, true\)\}\}" data-raw="\{\{hero\.node\.photo\}\}" binderror="onImgRenditionError"/)
   assert.match(ruleOf(PLAY_WXSS, '.fx-bg__im'), /filter:blur\(8rpx\)/)
@@ -285,7 +286,7 @@ test('L01-037 默认 A:逐字特效只给每章前几段或较短的段,其余�
 test('L01-037 默认 A:闪烁只更新被挑中的那一段(路径写),不再写全局 oddFlick', () => {
   const h = load('7')
   assert.equal('oddFlick' in h.definition.data, false)
-  assert.match(read('pages/play/index.wxml'), /\{\{item\.flick \? 'is-flick' : ''\}\}/)
+  assert.match(playWxml(), /\{\{item\.flick \? 'is-flick' : ''\}\}/)
   const page = realPage(h.definition, { chapterFull: true }, ['_clearFlick'])
   const writes = []
   const base = page.setData.bind(page)

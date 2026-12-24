@@ -3,12 +3,15 @@
 //                                                          错：裂到那一条拽住 held → 弹回 back → draw
 // 不碰画布和 wx。时间是秒，由外面走 step(dt, now)。
 const { clamp, mix, smooth } = require('../q-kit/u.js');
-const { sheet, strips, pathOf, lenAt, sigOf } = require('./layout.js');
+const { SMALL } = require('../q-kit/break.js');
+const { sheet, strips, pathOf, lenAt, sigOf, curve } = require('./layout.js');
 
 const PULL = 32; // 手拉多远裂开一条
 const AUTO = 300; // 手松开以后自己接着裂，px/秒（原型读屏按钮那条路的速度）
 const BANK = 440; // 等结果时手多拉的那一截，结果到了再补上的速度
 const AIR = { paper: [9, 0], survival: [5, 5], stardust: [0, 0], cyber: [0, 0] }; // 两半裂开后各退多少
+const EASE = curve(0.25, 0.1, 0.25, 1); // CSS 的 ease
+const SLIDE = curve(0.5, 0, 0.8, 0.4); // 换下一类时这张往左退
 const noop = () => {};
 
 // o = { data, area, look, face, measure, reduced, receipt, now(), emit(name, detail) }
@@ -25,7 +28,8 @@ function createModel(o) {
   let rec = o.receipt || { seq: 0, fail: 0, all: false };
   let last = null; // 上一次交出去的那条线
   let timers = [];
-  let told = '';
+  let told = '0'; // 一条没分时不报：外壳把 step 当成玩家动了手，示范会晚四秒
+  let tail = -1; // 剩下几类都没有条目：不再出空纸，自己一类一类问完。正在问第几类
   let G = null;
 
   // 停着的时候 G.now 是旧的，手一来先对一下表
@@ -46,6 +50,7 @@ function createModel(o) {
   const lastRound = () => G.round >= data.bins.length - 2;
   const asks = () => data.step || lastRound();
   const bottom = () => area.bottom - 20;
+  const head = () => area.top + (W < SMALL ? 10 : 10.5); // 网页：题面底边 + 18 + 两行话 43.5
 
   function tell() {
     const n = Object.keys(placed).length + (G.ph === 'final' ? 0 : rows().filter((r) => r.side).length);
@@ -58,12 +63,12 @@ function createModel(o) {
   function build(k, now) {
     const left = data.items.filter((q) => !placed[q.id]);
     const names = [data.bins[k].label, data.bins.slice(k + 1).map((b) => b.label).join('\n')];
-    const L = sheet({ measure, W, face, names, items: left, top: area.top + 10, bot: bottom() });
+    const L = sheet({ measure, W, face, names, items: left, top: head(), bot: bottom(), fold: Math.min(area.h, area.bottom + 14) });
     const tip = [L.mid, L.top + L.hh];
     G = {
       L, W, now, born: now, t0: now - 1, round: k, ph: 'draw', lock: 0, full: false, used: false, dn: null,
       tip: tip.slice(), raw: tip.slice(), dot: tip.slice(), dotR: 0,
-      dl: [0, 0], dr: [0, 0], I: rm ? 1 : 0, out: 0, k: 0, k0: 0, dk: 0, fy: L.top - 40, fs: 0,
+      dl: [0, 0], dr: [0, 0], I: rm ? 1 : 0, out: 0, leave: null, swap: null, under: 0, k: 0, k0: 0, dk: 0, fy: L.top - 40, fs: 0,
       W1: 0, gold: 0, reach: 0, strain: 0, jam: -1, gap: 0, scroll: 0, zoom: 1, grab: 1, far: 0,
       asked: false, verdict: null, bank: 0, demo: null, len: 1, maxLen: 0, path: null, paths: null, dirty: true, fresh: true,
     };
@@ -273,7 +278,7 @@ function createModel(o) {
       left -= q;
       if (G.k >= K + 1 - 1e-6) {
         G.k = K + 1;
-        if (row >= 0) emit('feel', 'snap');
+        if (row >= 0) emit('feel', 'touch');
         if (G.k >= n + 1) won();
       }
     }
@@ -330,16 +335,46 @@ function createModel(o) {
       if (r.side > 0) placed[r.id] = bin;
       else if (end) placed[r.id] = data.bins[G.round + 1].id;
     });
-    emit('feel', end ? 'right' : 'snap');
+    emit('feel', 'right');
     emit('rows');
     tell();
     kick();
   }
 
+  const none = () => data.items.every((q) => placed[q.id]);
+  function askTail(k) {
+    tail = k;
+    emit('answer', data.step ? { bin: data.bins[k].id, rows: [], in: [] } : { placement: Object.assign({}, placed) });
+  }
+  function tailBack(r) {
+    if (r.all) {
+      tail = -1;
+      if (G.ph === 'final') after(0.02, () => emit('final', { seq: rec.seq }));
+      else {
+        emit('feel', 'right');
+        compose(false);
+      }
+    } else if (r.ok) {
+      const k = tail + 1;
+      after(0.02, () => askTail(k));
+    } else { // 不逐项判才会错在前面：回到第一类，线都还在
+      tail = -1;
+      emit('feel', 'wrong');
+      after(rm ? 0.1 : 0.5, () => emit('settle', { seq: rec.seq }));
+      again();
+    }
+    kick();
+  }
+
   function finished() {
+    if (!lastRound() && none()) {
+      if (data.step) emit('settle', { seq: rec.seq });
+      askTail(data.step ? G.round + 1 : data.bins.length - 2);
+      return;
+    }
     if (!lastRound()) {
       const { seq } = rec;
-      G.leave = true;
+      G.leave = 0;
       after(rm ? 0.02 : 0.42, () => {
         build(G.round + 1, G.now);
         if (data.step) emit('settle', { seq });
@@ -352,20 +387,20 @@ function createModel(o) {
       emit('final', { seq: rec.seq });
       return;
     }
-    // 三类以上：这一张淡下去，合成的那张浮上来
-    G.fade = true;
-    after(rm ? 0.02 : 0.4, () => compose(false));
+    compose(false); // 三类以上：这一张淡下去，合成的那张同时浮上来
   }
 
-  function compose(now) {
-    const { L, paths } = strips({ measure, W, face, bins: data.bins, items: data.items, placement: placed, top: area.top + 10, look, sigs, now: G.now });
+  function compose(now, hold) {
+    const swap = now || rm ? null : 0;
+    if (swap === 0) emit('layer');
+    const { L, paths } = strips({ measure, W, face, bins: data.bins, items: data.items, placement: placed, top: head(), look, sigs, now: G.now });
     Object.assign(G, {
-      L, paths, path: null, fade: false, leave: false, out: 0, ph: 'final', I: now || rm ? 1 : 0, W1: 1, gold: 1, reach: 700, fy: L.bot + 400, fs: 3,
+      L, paths, path: null, swap, under: 1, leave: null, out: 0, ph: 'final', I: now || rm ? 1 : 0, W1: 1, gold: 1, reach: 700, fy: L.bot + 400, fs: 3,
       dot: [-300, -300], dotR: 0, gap: { paper: 9, survival: 10 }[look] || 0, len: 1, maxLen: 1, dl: [0, 0], dr: [0, 0], scroll: 0, jam: -1, strain: 0, dirty: true, fresh: true,
     });
     fit();
     emit('rows');
-    after(now || rm ? 0.02 : 0.75, () => emit('final', { seq: rec.seq }));
+    if (!hold) after(now || rm ? 0.02 : 0.75, () => emit('final', { seq: rec.seq }));
     kick();
   }
   function fit() {
@@ -403,12 +438,16 @@ function createModel(o) {
   }
 
   /* ---------- 服务器回来了 ---------- */
-  function receive(r) {
+  function receive(r, done) {
     if (!r) return;
     const was = rec;
     rec = r;
     // 说了没交上以后结果才到：照刚交的那一次接着演，不然画面还停在旧的一轮
     if (G.off && !G.asked && !r.all && r.seq > was.seq) waiting();
+    if (tail >= 0) {
+      if (r.seq > was.seq || (r.all && !was.all)) tailBack(r);
+      return;
+    }
     if (G.asked && !G.verdict) {
       if (r.seq > was.seq || (r.all && !was.all)) {
         const row = r.wrong && r.wrong.length ? rows().findIndex((q) => q.id === String(r.wrong[0])) : -1;
@@ -417,6 +456,18 @@ function createModel(o) {
         kick();
       } else if (r.fail > was.fail) loosen();
     } else if (r.all && !was.all) finish();
+    else if (data.step && r.ok && !r.all && r.seq > was.seq) skipTo(done);
+  }
+  // 重进以后上一次的「这一步对了」才到：照服务器记着的进下一轮
+  function skipTo(done) {
+    timers = [];
+    undemo();
+    const from = G.round + 1;
+    if (done) { data.done = done; Object.assign(placed, done.placement); }
+    open(Math.max(resumeRound(), Math.min(from, data.bins.length - 2)));
+    emit('settle', { seq: rec.seq });
+    emit('rows');
+    kick();
   }
   // 没交上：两半松下来，口子还张着一点、不再抖；线原样留着，再拉一次就再交一次
   const slack = () => (G.off && G.ph === 'pull' ? (G.k0 ? 0.14 : 0.8) : 0);
@@ -516,10 +567,16 @@ function createModel(o) {
     const R = L.rows;
     const e = ease(dt, 16);
     const e2 = ease(dt, 9);
-    if (G.fade) G.I = Math.max(0, G.I - dt * 2.9);
-    else if (G.leave) {
-      G.out = Math.min(1, G.out + dt / 0.42);
-      G.I = Math.max(0, G.I - dt / 0.34);
+    if (G.swap != null) { // 两张叠着换：旧的 0.34 秒淡完，新的 0.4 秒浮上来
+      G.swap += dt;
+      G.I = EASE(G.swap / 0.4);
+      G.under = 1 - EASE(G.swap / 0.34);
+      if (G.swap >= 0.4) G.swap = null;
+      act = true;
+    } else if (G.leave != null) {
+      G.leave += dt;
+      G.out = SLIDE(G.leave / 0.42);
+      G.I = 1 - EASE(G.leave / 0.34);
     } else if (G.I < 1) {
       G.I = rm ? 1 : Math.min(1, G.I + dt * 2.4);
       act = true;
@@ -672,7 +729,7 @@ function createModel(o) {
     return [{ i: -1, top: Math.round(G.L.top - G.scroll), h: Math.round(h), label: G.full ? '分开' : `左边${pair[0]}，右边${pair[1]}` }].concat(list);
   }
   // 纸滚下去以后箱名留在上沿
-  const pins = () => (G.L.tall && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: [data.bins[G.round].label], right: data.bins.slice(G.round + 1).map((b) => b.label) } : null);
+  const pins = () => (G.L.fold && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: G.L.hl[0].L, right: G.L.hl[1].L } : G.L.tall && G.ph !== 'final' && G.ph !== 'done' && G.scroll > 12 ? { left: [data.bins[G.round].label], right: data.bins.slice(G.round + 1).map((b) => b.label) } : null);
   function tap(i) {
     if (i >= 0) flip(i);
     else if (G.full && !G.asked && (G.ph === 'pull' || G.ph === 'draw')) {
@@ -683,18 +740,47 @@ function createModel(o) {
     }
   }
 
+  if (o.kept && !(o.receipt && o.receipt.all)) {
+    // 接着上次划：判对的几类听服务器的；整份才判的，本机记着
+    const ids = (m) => data.items.reduce((r, q) => { if (m && m[q.id]) r[q.id] = m[q.id]; return r; }, {});
+    if (!data.step) placed = Object.assign(ids(o.kept.placed), placed);
+    Object.keys(o.kept.lines || {}).forEach((k) => { memo[k] = ids(o.kept.lines[k]); });
+  }
   build(resumeRound(), o.now ? o.now() : 0);
   if (rec.all) finish();
+  else rest();
+
+  function open(k) { build(k, G.now); rest(); }
+  function rest() {
+    if (!none()) return;
+    const k = G.round; // 只剩空的几类
+    compose(true, true);
+    after(0.02, () => askTail(k));
+  }
 
   // 已经分好的类不再出现。服务器记着判过哪几类；没有就从分好的条反推
   function resumeRound() {
-    const cats = (data.done && data.done.cats) || {};
+    const { rounds, cats = {} } = data.done || {};
+    if (Number.isInteger(rounds)) return Math.max(0, Math.min(rounds, data.bins.length - 2)); // 做完几类，空的也算
     const at = data.bins.some((b) => b.id in cats) ? data.bins.filter((b) => b.id in cats).length : data.bins.reduce((m, b, k) => (data.items.some((q) => placed[q.id] === b.id) ? k + 1 : m), 0);
     return Math.min(at, data.bins.length - 2);
   }
 
+  // 箱名那条的上沿，页面像素：外壳的提示底板不许盖过这里
+  const keep = () => Math.round(G.L.top + (pins() ? -4 : 14));
+
+  // 划到哪了：整份才判的带上已经收走的几类，再加这一轮每条在哪边
+  function kept() {
+    const lines = Object.assign({}, memo);
+    if (G.ph !== 'final' && G.ph !== 'done') { lines[G.round] = {}; rows().forEach((r) => { if (r.side) lines[G.round][r.id] = r.side; }); }
+    return { placed: data.step ? {} : Object.assign({}, placed), lines };
+  }
+  // 按返回时存哪些。交出去还没回来的那一份不存：再进来看不出它错没错，照着再拉一次就多错一次
+  const leave = () => (tail >= 0 || (G.asked && asks()) ? null : kept());
+
   return {
     get G() { return G; },
+    keep, kept, leave,
     down, move, up, tap, hits, pins, demo, undemo, receive, waiting, finish, step,
     look(l, f) { look = l; face = f; },
     still(on) { rm = !!on; },

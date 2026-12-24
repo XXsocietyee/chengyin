@@ -883,6 +883,7 @@ function pickPlayKit(view, now) {
     return Object.assign(base, {
       prompt: seg.prompt || '',
       items: seg.items || [],
+      first: seg.first || null,   // 最上面那条自己那一截大字的轮廓，没有字本身
       maxAttempts: seg.maxAttempts || 0,
       attempts: seg.attempts || 0,
       finished: !!seg.finished,

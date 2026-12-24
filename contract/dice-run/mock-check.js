@@ -54,7 +54,8 @@ server.listen(0, '127.0.0.1', async () => {
     { const q = { topicId: 9 }; await dev('dice?n=14'); const s = await post('start', q); await post('points', { ...q, hp: 4, sta: 8, luck: 2 }); await dev('stop?kind=image&topicId=9')
       const l = (await get('topicId=9')).data; const g = await post('ask', { ...q, stop: 2, i: 1 }); const u = await post('item', { ...q, stop: 2, do: 'use', from: 'ask' })
       ok('宠物模式：只给现在这一站，不说哪一句有东西；问到才给，能用掉', s.data.leg.thing === 'mailbox' && l.leg.stop === 2 && !JSON.stringify(l.leg).includes('桂花糕') && g.data.items[0].from === 'ask' && u.data.stat.sta === 9 && u.data.items.length === 0)
-      for (let i = 0; i < 4; i++) await dev('stop?kind=image&topicId=9'); ok('宠物模式：没配的站不给奖励；没配过的主题没有 leg', (await post('deed', { ...q, stop: 6 })).errorCode === 'DR_BAD_REQUEST' && !(await post('deed', { ...q, stop: 3 })).errorCode && !('leg' in (await get()).data)) }
+      for (let i = 0; i < 4; i++) await dev('stop?kind=image&topicId=9'); ok('宠物模式：没配的站不给奖励；没配过的主题没有 leg', (await post('deed', { ...q, stop: 6 })).errorCode === 'DR_BAD_REQUEST' && !(await post('deed', { ...q, stop: 3 })).errorCode && !('leg' in (await get()).data))
+      ok('做成的事记得是在什么东西上做的；没掷骰的局没有这个字段', JSON.stringify((await get('topicId=9')).data.made) === '[{"stop":3,"thing":"gramo","part":"crank"}]' && !('made' in (await get('topicId=0')).data)) }
     const f5 = '&topicId=5'; await dev('dice?n=14,20'); await post('start', { topicId: 5 }); await post('points', { topicId: 5, hp: 5, sta: 8, luck: 1 })
     await dev('stop?kind=image' + f5); await dev('stop?kind=image&to=4' + f5); await dev('stop?kind=image' + f5); const mid5 = await post('roll', { topicId: 5, at: 'mid' }); await dev('stop?kind=image&to=8' + f5); const e5 = (await dev('stop?kind=image' + f5)).data
     ok('分支绕过骰子那一站，走到终点能掷结尾', mid5.errorCode === 'DR_ORDER' && e5.road.over && e5.canRoll === 'end' && e5.mid === null && (await post('roll', { topicId: 5, at: 'end' })).data.phase === 'DONE')

@@ -11,6 +11,12 @@ async function oldWay(w) {
   await w.until(() => w.done.size, '现有面板自己接着走', 6000)
 }
 
+// 放第一条：前面的用例关掉以后还可能晚到一次分包请求，会算到它头上
+test('没有这七种题的主题不取分包；拍照等别的玩法原样', async (t) => {
+  const n = fetched.length, w = await open({ kinds: ['photoCheck'] }); t.after(() => w.close()); await w.enter(); await w.at(1); w.read(1); await w.until(() => w.kit.kit, '题到了')
+  assert.equal(fetched.length, n); assert.equal('quiz' in w.kit, false); assert.equal(w.kit.kit.type, 'photocheck'); assert.equal(w.kit.cam, true); assert.equal(w.kit.card, true); assert.deepEqual(w.page.data.quiz, { show: false, veil: false, run: null, data: null })
+})
+
 test('分包下不来：现有面板接着，能做完', async (t) => {
   const pack = Promise.reject(new Error('没下来')); pack.catch(() => {})
   const w = await open({ pack }); t.after(() => w.close()); await w.enter(); await w.at(1); w.read(1)
@@ -70,10 +76,10 @@ for (const dice of [false, true]) test((dice ? '掷骰' : '不掷骰') + '：断
   w.shell.onRetry(); await w.go(); const last = w.srv.sent.filter((x) => x[0] === 'action'); assert.equal(last.length, 1); assert.deepEqual(last[0][1], cut[0]); await w.until(() => w.done.has(1), '走完')
 })
 
-test('次数用完：读完那句退回现有面板的终局，重试又是新题面', async (t) => {
+test('次数用完：留在新画面里说完，点「重新来过」从头做，这一站照样能走完', async (t) => {
   const w = await open({ limit: 1 }); t.after(() => w.close()); await w.enter(); await w.start(1); w.answer(KINDS.choice.wrong); await w.go()
-  await w.until(() => w.old(), '退回'); assert.equal(w.kit.kit.terminal, true); assert.equal(w.kit.kit.canRetry, true); assert.equal(w.done.size, 0)
-  w.page.onPlayKitAction({ detail: { type: 'qa', action: 'retry', detail: {} } }); await w.until(() => w.kit.quiz === 'on' && w.ph === 'play', '重试')
+  await w.until(() => w.ph === 'read' && w.shell.data.st.btn === '重新来过', '说完'); assert.equal(w.kit.kit.terminal, true); assert.equal(w.old(), false); assert.equal(w.done.size, 0)
+  w.shell.onNext(); await w.until(() => w.kit.quiz === 'on' && w.ph === 'play', '重试')
   await w.give('choice', true); await w.go(); await w.until(() => w.done.has(1), '走完')
 })
 
@@ -86,9 +92,4 @@ for (const dice of [false, true]) test((dice ? '掷骰' : '不掷骰') + '：一
 test('做题时骰子急停：同一道换到页面根上接着做', async (t) => {
   const w = await open({ dice: true, rolls: [15] }); t.after(() => w.close()); await w.opening(); await w.start(1); w.page._diceOff()
   await w.until(() => w.root && w.ph === 'play', '换过来'); await w.give('choice', true); await w.go(); await w.until(() => w.done.has(1), '走完')
-})
-
-test('没有这七种题的主题不取分包；拍照等别的玩法原样', async (t) => {
-  const n = fetched.length, w = await open({ kinds: ['photoCheck'] }); t.after(() => w.close()); await w.enter(); await w.at(1); w.read(1); await w.until(() => w.kit.kit, '题到了')
-  assert.equal(fetched.length, n); assert.equal('quiz' in w.kit, false); assert.equal(w.kit.kit.type, 'photocheck'); assert.equal(w.kit.cam, true); assert.equal(w.kit.card, true); assert.deepEqual(w.page.data.quiz, { show: false, veil: false, data: null })
 })

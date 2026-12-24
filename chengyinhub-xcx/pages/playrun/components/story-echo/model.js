@@ -27,9 +27,9 @@ function saidOf(v) {
   }).filter((s) => s.text);
 }
 
-/* 这一站错过几次、是不是一次答对：只认传进来的，没给就是 null */
+/* 错过几次、一次答对的占几成（0～1，也认 true / false）：只认传进来的，没给就是 null */
 const missesOf = (v) => (typeof v === 'number' && v >= 0 ? Math.min(9, Math.floor(v)) : null);
-const cleanOf = (v) => (typeof v === 'boolean' ? v : null);
+const cleanOf = (v) => (typeof v === 'boolean' || (typeof v === 'number' && v >= 0 && v <= 1) ? v : null);
 
 /* → { kind, station, img, answer, said, label, misses, clean }；kind: said | image | text | none */
 function view(data) {

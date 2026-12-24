@@ -2,6 +2,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { playWxml } = require('../lib/play-wxml.js');
 const path = require('node:path');
 const A = require('../../pages/play/utils/play-accuracy.js');
 
@@ -12,7 +13,7 @@ function updateNearFrom(once) {
   const body = once.slice(once.indexOf('    _updateNear() {'), once.indexOf('\n    /** 1.05 carol-taps A1'));
   return new Function('playAccuracy', 'ARRIVAL_RADIUS_METERS', 'return {' + body + '}')(A, require('../../pages/play/utils/arrival-radius.js').ARRIVAL_RADIUS_METERS)._updateNear;
 }
-const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
+const wxml = playWxml();
 
 function locationHandler(source, node, questArrival = false, ready = false, once = onceSrc) {
   const start = source.indexOf('that._playLocationHandler = (loc) => {');

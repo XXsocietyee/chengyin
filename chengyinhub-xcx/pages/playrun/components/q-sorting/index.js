@@ -1,12 +1,16 @@
 // 分类：一笔从上划到下，再用手把它分成两半。只做接线，手在 model.js，画在 draw.js。
+// 给外壳：keep() → 箱名那条的上沿（页面像素，没开着回 null）。提示、反馈的底板最低只能到这里，箱名要一直看得到。
 const { pick, dead } = require('../q-kit/pick.js');
-const { point } = require('../q-kit/touch.js');
+const { point, edge } = require('../q-kit/touch.js');
 const { toList } = require('../q-shell/contract.js');
 const { createEngine, boxOf } = require('./engine.js');
 
 const norm = (d) => (d ? Object.assign({}, d, { bins: toList(d.bins), items: toList(d.items), done: d.done || {} }) : null);
 const keyOf = (d) => (d ? JSON.stringify([d.q, d.step, d.bins, d.items]) : '');
 const fix = (r) => (r ? Object.assign({}, r, { wrong: r.wrong ? toList(r.wrong) : null }) : null);
+
+// 钉在上沿的箱名：每个带自己的序号，两个箱同名也认得清
+const named = (p) => p && { left: p.left.map((t, k) => ({ k, t })), right: p.right.map((t, k) => ({ k, t })) };
 
 Component({
   properties: {
@@ -18,13 +22,14 @@ Component({
     phase: { type: String, value: 'play' },
     receipt: { type: null, value: null },
     area: { type: null, value: null },
+    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
   },
   data: { box: null, flat: false, hits: [], pins: null, ink: '', live: '' },
   observers: {
     'show, data, area': function () { this._sync(); },
     'look, pal': function () { if (this._e) this._e.skin(this.properties.look, this.properties.pal); },
     reduced(on) { if (this._e) this._e.model.still(on); },
-    receipt(r) { if (this._e) this._e.model.receive(fix(r)); },
+    receipt(r) { if (this._e) this._e.model.receive(fix(r), (norm(this.properties.data) || {}).done); },
     phase(p) { if (this._e && p === 'judging') this._e.model.waiting(); },
   },
   lifetimes: {
@@ -32,7 +37,7 @@ Component({
     detached() { this._in = false; this._free(); },
   },
   pageLifetimes: { hide() { this._lift(); } },
-  methods: {
+  methods: edge({
     _sync() {
       if (!this._in) return;
       const p = this.properties;
@@ -44,6 +49,9 @@ Component({
       const a = p.area;
       const key = keyOf(d) + [a.w, a.h, a.top, a.bottom].join();
       if (key === this._key) return;
+      const ask = keyOf(d);
+      this._kept = ask === this._ask ? (this._e ? this._e.model.kept() : this._kept) : this._ask == null ? this.data.keep : null;   // 转屏：划到哪还在哪
+      this._ask = ask;
       this._free();
       this._key = key;
       this.setData({ box: boxOf(a), hits: [], pins: null, live: '' }, () => this._open(key, d).catch(() => dead(this)));
@@ -54,7 +62,7 @@ Component({
       const p = this.properties;
       this._data = d;
       this._e = createEngine({
-        canvas: c.canvas, area: p.area, look: p.look, pal: p.pal, reduced: p.reduced, data: d, receipt: fix(p.receipt), flat: this.data.flat,
+        canvas: c.canvas, area: p.area, look: p.look, pal: p.pal, reduced: p.reduced, data: d, receipt: fix(p.receipt), flat: this.data.flat, kept: this._kept,
         on: {
           answer: (answer) => this.triggerEvent('answer', { answer }),
           step: (s) => this.triggerEvent('step', s),
@@ -64,7 +72,8 @@ Component({
         },
       });
       if (!this._e) {                                             // 没有 webgl：换一块二维画布
-        if (!this.data.flat) this.setData({ flat: true }, () => this._open(key, d).catch(() => dead(this)));
+        if (this.data.flat) dead(this);                           // 二维也拿不到：交回现有画面
+        else this.setData({ flat: true }, () => this._open(key, d).catch(() => dead(this)));
         return;
       }
       this._where();
@@ -84,7 +93,7 @@ Component({
       const { model } = this._e;
       const top = this.data.box.y;
       const list = model.hits();
-      const n = { hits: list.map((h) => Object.assign({}, h, { top: h.top - top })), pins: model.pins() };
+      const n = { hits: list.map((h) => Object.assign({}, h, { top: h.top - top })), pins: named(model.pins()) };
       const { cp, ck, pin } = this._e.view.tones;
       const [bg, ink] = pin || [cp, ck];
       if (n.pins) n.ink = `background:${bg};color:${ink}`;
@@ -104,7 +113,9 @@ Component({
     /* ---------- 手 ---------- */
     onDown(e) {
       if (!this._e) return;
-      if (this._held) { this._lift(); return; }             // 第二根手指按下来，先放手
+      const two = this._held && e.touches && e.touches.length > 1;
+      this._lift();                                               // 按着的那一条被换掉时收不到松手，从这一下重新算
+      if (two) return;                                            // 真有第二根手指，先放手
       const t = e.changedTouches[0];
       this._held = true;
       this._id = t.identifier;
@@ -130,7 +141,9 @@ Component({
     },
 
     /* ---------- 外壳调 ---------- */
+    keep() { return this._e ? this._e.model.keep() : null; },
+    save() { return this._e ? this._e.model.leave() : null; },
     demo() { if (this._e) this._e.model.demo(); },
     skip() { if (this._e) this._e.model.finish(); },
-  },
+  }, ['onDown', 'onMove', 'onUp', 'onUp']),
 });

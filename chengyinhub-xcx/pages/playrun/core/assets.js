@@ -87,19 +87,35 @@ const face = (api, family, source, scopes) => new Promise((resolve) => {
     resolve(null);
   }
 });
-const readFont = (api, url) => new Promise((resolve) => {
-  try {
-    api.downloadFile({
-      url,
-      success: (r) => api.getFileSystemManager().readFile({
-        filePath: r.tempFilePath, encoding: 'base64', success: (f) => resolve(f.data), fail: () => resolve(null),
-      }),
-      fail: () => resolve(null),
-    });
-  } catch (e) {
-    resolve(null);
-  }
+const call = (fn, o) => new Promise((resolve) => {
+  try { fn({ ...o, success: (r) => resolve(r || {}), fail: () => resolve(null) }); } catch (e) { resolve(null); }
 });
+const FONT_DIR = 'dice-font'; // 存在手机里的那份，文件名带大小，换了字体自己就对不上
+// 普通文字那份：手机里有就直接读；没有就下，状态不是 200、大小或文件头不对的不用也不存
+async function readFont(api, url, path, bytes) {
+  const disk = api.getFileSystemManager();
+  const on = (name, o) => call((q) => disk[name](q), o);
+  const root = api.env && api.env.USER_DATA_PATH;
+  const dir = root && bytes ? `${root}/${FONT_DIR}` : '';
+  const kept = dir && `${dir}/${bytes}-${path.split('/').pop()}`;
+  const good = async (filePath) => {
+    const f = await on('readFile', { filePath, encoding: 'base64' });
+    const d = f && f.data;
+    const size = d ? (d.length / 4) * 3 - (d.endsWith('==') ? 2 : d.endsWith('=') ? 1 : 0) : 0;
+    return d && (!bytes || size === bytes) && (!/\.woff2$/.test(path) || d.startsWith('d09GM')) ? d : null; // d09GM：文件头 wOF2
+  };
+  const old = kept && await good(kept);
+  if (old) return old;
+  const r = await call((q) => api.downloadFile(q), { url });
+  const data = r && r.statusCode === 200 && await good(r.tempFilePath);
+  if (!data) return null;
+  if (kept) {
+    await on('mkdir', { dirPath: dir, recursive: true }); // 已经有了会报错，不要紧
+    const wrote = await on('copyFile', { srcPath: r.tempFilePath, destPath: kept });
+    if (!wrote) await on('unlink', { filePath: kept }); // 存了一半的不留；存不下就下次再下
+  }
+  return data;
+}
 const rendererNow = () => {
   const page = typeof getCurrentPages === 'function' && getCurrentPages().pop();
   return page && page.renderer === 'skyline' ? 'skyline' : 'webview';
@@ -107,12 +123,13 @@ const rendererNow = () => {
 
 // 装字体，成了给字体名，失败给 null。真机上画布只认网址，普通文字只认读成代码的，所以各装一次；
 // 回的是画布那一次，画布要等它好了再重画，普通文字自己会换。
+// bytes 是文件该有多大，给了才存在手机里。
 // skyline 只在 Skyline 页面写：普通页面写了，开发者工具里一直不回。
-function loadFont({ family, path, base = baseImgUrl, api = typeof wx === 'undefined' ? null : wx, renderer = rendererNow() }) {
+function loadFont({ family, path, bytes = 0, base = baseImgUrl, api = typeof wx === 'undefined' ? null : wx, renderer = rendererNow() }) {
   if (!path || !api || typeof api.loadFontFace !== 'function') return Promise.resolve(null);
   const url = base + path;
   once(`${family}|${renderer}`, async () => {
-    const data = await readFont(api, url);
+    const data = await readFont(api, url, path, bytes).catch(() => null);
     const scopes = renderer === 'skyline' ? ['webview', 'skyline'] : ['webview'];
     return data && face(api, family, `data:font/${path.split('.').pop()};base64,${data}`, scopes);
   });

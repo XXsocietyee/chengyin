@@ -48,7 +48,7 @@ function plan(ev, { view, skin, reduced }) {
   }
   /* 得到：同一种材料倒着放，拼好了落回那一排 */
   const [X, Y] = spot([SX, view.top + DROP]), mk = BREAK[look] * JOIN * q, up = to > from;
-  if (!up) { marks.push({ at: 0, do: 'icon', n: to, pop: to - 1 }, { at: 0, do: 'feel', name: 'gain' }); return out(340, tail); }   // 已经满了：跳一下，不多给
+  if (!up) { marks.push({ at: 0, do: 'icon', n: to, pop: to - 1 }, { at: 0, do: 'feel', name: 'gain' }); return out(340, Object.assign({}, tail, { hold: HOLD.gain - 340 })); }   // 已经满了：跳一下，不多给；网页从跳的那一下就开始数 1500
   for (let i = from; i < to; i++) {
     const [x1, y1] = R.at(i), a = T, b = a + mk; T = b + HOME * q;
     P.push({ from: a, to: b, draw: (c, t, px) => paint(c, 1 - io(t), X, Y, px) }, { from: b, to: T, draw: (c, t) => { const u = io(t); solid(c, k, X + (x1 - X) * u, Y + (y1 - Y) * u, BIG + (R.s - BIG) * u, col); } });

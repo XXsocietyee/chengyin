@@ -182,14 +182,15 @@ function methods() {
         }, 60);
       } catch (e) { /* 离屏画布不可用:留外观底色 */ }
     },
+    /** 有没有路线可飞 */
+    _flyReady() { const L = this._flyLayout; return !this.data.carol && !!(this.data.storyIntro || {}).brief && !!L && !!L.path && L.path.length >= 2; },
     /** 「看路线，出发」之后:有路线就先飞一遍;返回 true = 接管了,done 在「进入第一章」后调 */
     _flyStart(done) {
       const si = this.data.storyIntro || {};
       // code-perf P2-9
       if (si.bg && !si.show) this.setData({ 'storyIntro.bg': '' });
       const L = this._flyLayout;
-      if (this.data.carol) return false;
-      if (!si.brief || !L || !L.path || L.path.length < 2) return false;
+      if (!this._flyReady()) return false;
       const look = this._look || {};
       const nodes = this.data.nodes || [];
       const chs = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).map((c, i) => ({ no: CN[i] || String(i + 1), name: c.title || c.name || '', n: nodes.filter((n) => String(n.chapterId) === String(c.id)).length }));
@@ -224,8 +225,9 @@ function methods() {
     onRouteFlyGo() {
       const done = this._flyDone; this._flyDone = null;
       const reveal = this._legReveal; this._legReveal = null;
+      if (done) { done(); return; }   // 飞越留在上面,等下一步的画面起来了再撤(play-order.js _orderUp)
+      if (!reveal && this.data.order && this.data.order !== 'read') return;
       this.setData({ 'routeFly.show': false }, () => {
-        if (done) done();
         if (reveal) reveal();
       });
     },
@@ -333,7 +335,7 @@ function methods() {
       const unveil = () => {
         if (!wasOpen && typeof this._resumeStory === 'function') this._resumeStory();
         if (typeof this.measureChapter === 'function') this.measureChapter();
-        if (typeof this._scheduleChapterEntrance === 'function') this._scheduleChapterEntrance(false, false);
+        if (typeof this._scheduleChapterEntrance === 'function' && !this._scheduleChapterEntrance(false, false)) this._orderDone('gate');
         const gateUp = !!(this.data.chapterGate && this.data.chapterGate.show);
         if (!gateUp && typeof this.playChapterVideo === 'function' && !this.playChapterVideo(true) && typeof this.playChapterAudio === 'function') this.playChapterAudio(true);
       };
@@ -446,7 +448,7 @@ function methods() {
       if (!node) { this.openStoryMap(); return; }
       if (!(Number(node.lat || node.latitude) && Number(node.lng || node.longitude))) { this.openStoryMap(); return; }
       const full = (this.data.fmNodes || []).some((n) => n.lat && n.lng);
-      if (!L || !L.path) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, ni, typeof this._distText === 'function' ? this._distText(node) : '') } }); return; }   // 没有路线:只写站名和距离
+      if (!L || !L.path) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, ni, typeof this._distText === 'function' ? this._distText(node) : '', (this.data.dice || {}).on ? this._flyKind() : '') } }); return; }   // 没有路线:只写站名和距离
       const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = !L.bounds && L.km ? L.km * 1000 / L.total : 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
       const FMm = Math.round((RF.routeDist(L, si + 1) - RF.routeDist(L, si)) * mpp);
       const fix = this._flatFix();
@@ -472,10 +474,10 @@ function methods() {
 
 const GREET_ACTS = [{ text: '出发', value: 1 }];   // 原型 greet() go:'出发'
 /** 没有平面图时的导航弹层内容:站名 / 序号 / 去导航的坐标;距离只在定位算得出时才有(米),算不出就不写,不估。 */
-function mapPopupPlain(node, si, distText) {
+function mapPopupPlain(node, si, distText, kind) {
   const m = /^([\d.]+)\s*(km|m|公里|米)$/.exec(String(distText || node.distText || '').trim());
   const meters = m ? Math.round((m[2] === 'km' || m[2] === '公里') ? Number(m[1]) * 1000 : Number(m[1])) : 0;
-  return { si, plain: true, stop: { num: si + 1, name: stripNo(node.name), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true,
+  return { si, plain: true, kind, stop: { num: si + 1, name: stripNo(node.name), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true,
     m: meters > 0 ? meters : 0, min: meters > 0 ? Math.max(1, Math.round(meters / 70)) : 0 } };
 }
 module.exports = { data, methods };

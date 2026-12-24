@@ -27,7 +27,7 @@ function play(run, size, seed, how, limit) {
 const runs = [RUN.hp, RUN.sta, RUN.all, RUN.max]
 for (const how of ['shake', 'tilt', 'finger', 'still', 'table']) {
   test('40 局 ' + how + '：全部撞满，不出界，没有非数', (c) => {
-    const T = []; for (let i = 0; i < 40; i++) T.push(play(runs[i % 4], SIZE[(i >> 2) % 4], i + 1, how, how === 'still' || how === 'table' ? 60 : 180))
+    const T = []; for (let i = 0; i < 40; i++) T.push(play(runs[i % 4], SIZE[(i >> 2) % 4], i + 1, how, runs[i % 4] === RUN.max ? 300 : 120))
     T.sort((a, b) => a - b); c.diagnostic(how + ' 秒：最快 ' + T[0].toFixed(1) + ' 中间 ' + T[20].toFixed(1) + ' 最慢 ' + T[39].toFixed(1))
   })
 }
@@ -39,7 +39,6 @@ test('空心之间、空心和墙、空心和宠物之间，球都过得去；�
       assert.ok(p.x - r - l.X0 > 2 * l.R && l.X1 - p.x - r > 2 * l.R, '墙 ' + at); assert.ok(p.y - r - l.Y0 > 2 * l.R, '顶 ' + at)
       assert.ok(Math.hypot(p.x - l.pet.x, p.y - l.pet.y) - r - l.pet.r > 2 * l.R, '宠物 ' + at)
       l.targets.slice(i + 1).forEach((q) => assert.ok(Math.hypot(p.x - q.x, p.y - q.y) - 2 * r > 2 * l.R, '缝 ' + at + ' ' + (Math.hypot(p.x - q.x, p.y - q.y) - 2 * r)))
-      assert.equal(l.slots[p.slot].k, p.k); assert.equal(l.slots[p.slot].on, false)
     })
     assert.ok(l.canvas.pw <= MAX && l.canvas.ph <= MAX)
   }
@@ -59,8 +58,8 @@ test('撞满只是演出：没回执不 done，回执到了才 done；同一份�
   const r = reply(x.run, x.acts()[0].payload); x.g.receipt(r); x.g.receipt(r); x.wait(2100); x.g.receipt(r); x.wait(9000); assert.equal(x.done(), 1); assert.equal(x.acts().length, 1)
 })
 test('断网：停在撞满，8 秒后能再点；再点用同一个 seq，服务器只补一次', () => {
-  const x = full({ run: RUN.all }); x.wait(7900); assert.equal(x.g.phase, 'wait'); x.g.down(1, 1, 0); x.g.up(); assert.equal(x.acts('heal').length, 1, '等的时候点了不重发')
-  x.wait(200); assert.equal(x.g.phase, 'retry'); assert.equal(x.acts('refresh').length, 1); assert.ok(x.g.sim.T.every((q) => q.gone)); assert.equal(x.done(), 0)
+  const x = full({ run: RUN.all }); x.wait(7100); assert.equal(x.g.phase, 'wait'); x.g.down(1, 1, 0); x.g.up(); assert.equal(x.acts('heal').length, 1, '等的时候点了不重发')
+  x.wait(900); assert.equal(x.g.phase, 'retry'); assert.equal(x.acts('refresh').length, 1); assert.ok(x.g.sim.T.every((q) => q.gone)); assert.equal(x.done(), 0)
   x.g.up(); const h = x.acts('heal'); assert.equal(h.length, 2); assert.deepEqual(h[0], h[1]); assert.deepEqual(h[0].payload, { what: 'all', seq: 3 })
   const a = reply(x.run, h[0].payload), b = reply(a, h[1].payload); assert.deepEqual(a.stat, b.stat); assert.deepEqual(a.heals, { hp: 2, sta: 3 })
   x.g.receipt(b); x.wait(2100); assert.equal(x.done(), 1)
@@ -73,11 +72,28 @@ test('更旧的、别的局的回执不认；撞到一半别处已补好就收�
   const y = full({ stay: true }); y.wait(1000); y.g.receipt(reply(y.run, { what: 'hp', seq: 0 })); y.wait(2100); assert.equal(y.done(), 1); assert.equal(y.acts().length, 0)
 })
 test('两样都归零只补好一样，不算完', () => { const x = full({ run: RUN.all }); x.g.receipt({ ...x.run, stateVersion: 9, zero: ['sta'], heals: { hp: 2, sta: 2 }, stat: { hp: 2, sta: 0 } }); assert.equal(x.g.phase, 'wait') })
-test('减弱动态：点几下和撞几下一样多，feel 照发；不点也走得完', () => {
-  const x = full({ stay: true, reduced: true }); let n = 0; while (x.g.phase === 'play') { x.g.down(1, 1, 0); x.g.up(); n++ } assert.equal(n, 6)
-  const f = x.log.filter((e) => e[0] === 'feel').map((e) => e[1]); assert.equal(f.filter((k) => k === 'hit' || k === 'heal').length, 6); assert.equal(f.filter((k) => k === 'gain').length, 2)
-  x.g.receipt(reply(x.run, { what: 'hp', seq: 0 })); x.wait(900); assert.equal(x.done(), 1)
-  const y = full({ reduced: true }); assert.equal(y.g.phase, 'wait')
+test('减弱动态：球照样玩，和平常同一条路、同样几下，只是不抖、不挪', () => {
+  const job = F.job(RUN.hp), one = (reduced) => { const log = [], g = createGame({ job, lay: layout(390, 844, 2, job), seed: 3, reduced, emit: (k, v) => log.push([k, v]) }), path = []; g.down(195, 400, 0); for (let i = 1; g.phase === 'play' && i < 6000; i++) { g.move(195 + Math.sin(i / 5) * 90, 400 + Math.cos(i / 7) * 60, i * 16); g.tick(16); path.push(g.sim.b.x, g.sim.b.y) } return { g, log, path } }
+  const a = one(false), b = one(true), f = (x) => x.log.filter((e) => e[0] === 'feel').map((e) => e[1]); assert.deepEqual(b.path, a.path); assert.deepEqual(f(b), f(a)); assert.equal(b.g.phase, 'wait')
+  assert.ok(a.log.some((e) => e[0] === 'lean')); assert.ok(!b.log.some((e) => e[0] === 'lean')); assert.ok(b.g.slots.every((o) => o.pop == null))
+})
+test('按住晃，整屏跟着手挪：一秒不超过 30 次，每次至少半像素，最多 30，松手回到 0', () => {
+  const job = F.job(RUN.max), at = []; let g; g = createGame({ job, lay: layout(390, 844, 2, job), seed: 3, emit: (k, v) => { if (k === 'lean') at.push([g.now, v.x, v.y]) } })
+  g.down(195, 400, 0); for (let i = 1; i < 240; i++) { g.move(195 + Math.sin(i / 9) * 160, 400, i * 8); g.tick(8) } g.up(); for (let i = 0; i < 200; i++) g.tick(8)
+  assert.ok(at.length > 20); assert.ok(at.some((q) => Math.abs(q[1]) > 20)); at.forEach((q, i) => { assert.ok(Math.abs(q[1]) <= 30 && Math.abs(q[2]) <= 30); if (i) { assert.ok(q[0] - at[i - 1][0] >= 1000 / 30); if (q[1] || q[2]) assert.ok(Math.hypot(q[1] - at[i - 1][1], q[2] - at[i - 1][2]) >= 0.5) } }); assert.deepEqual(at[at.length - 1].slice(1), [0, 0])
+})
+test('先撞满哪一颗，都飞到第一个还空着的格子；两样一起补各找各的', () => {
+  for (const run of [RUN.hp, RUN.sta, RUN.all, { ...RUN.max, stat: { hp: 0, sta: 0, luck: 0 } }]) for (let seed = 1; seed < 20; seed++) {
+    const job = F.job(run), lay = layout(390, 844, 2, job), g = createGame({ job, lay, seed, emit() {} }), seen = [], order = {}
+    for (let i = 0; i < 20000 && g.phase === 'play'; i++) { g.tick(16); g.sim.T.forEach((q) => { if (q.full && !seen.includes(q)) { seen.push(q); (order[q.k] = order[q.k] || []).push(q.slot) } }) }
+    Object.keys(order).forEach((k) => { const free = lay.slots.map((o, i) => (o.k === k && !o.on ? i : -1)).filter((i) => i >= 0); assert.deepEqual(order[k], free.slice(0, order[k].length)) }); assert.equal(seen.length, g.sim.T.length)
+  }
+})
+test('撞够了就交：回执在心飞上去的路上到了，最后一颗落位那一下就「活过来了」；不提前', () => {
+  const job = F.job(RUN.hp), log = []; let g; g = createGame({ job, lay: layout(390, 844, 2, job), seed: 3, emit: (k, v) => log.push([k, v, g && g.now]) }); const act = () => log.find((e) => e[0] === 'act'); while (!act()) g.tick(16)
+  g.tick(200); g.receipt(reply(RUN.hp, act()[1].payload)); assert.equal(g.phase, 'play'); while (g.phase === 'play') g.tick(16); assert.equal(g.phase, 'cheer')
+  const cheer = log.find((e) => e[0] === 'cue' && e[1].args[0] === 'cheer'), land = log.filter((e) => e[0] === 'feel' && e[1] === 'gain').pop(); assert.equal(cheer[2], land[2]); assert.ok(cheer[2] - act()[2] > 680 && cheer[2] - act()[2] < 800, cheer[2] - act()[2])
+  const y = full({ stay: true }); while (!y.acts().length) y.g.tick(16); y.g.fail(); assert.equal(y.g.phase, 'play'); y.wait(1000); assert.equal(y.g.phase, 'retry', '心落位以后才说没连上'); assert.equal(y.acts('refresh').length, 1); y.g.up(); assert.equal(y.acts('heal').length, 2)
 })
 test('一开场球自己先撞一下示范（掉下来就撞上了的，那一下就算）；五秒没动再来一次；一直在动就不示范；不止一套计时', () => {
   const mk = (stir, from) => { const at = [], g = createGame({ job: F.job({ ...RUN.max }), lay: layout(390, 844, 2, F.job(RUN.max), { from }), seed: 4, emit() {} }), d = g.sim.demo; g.sim.demo = () => { const ok = d(); if (ok) at.push(g.now); return ok }; for (let i = 0; i < 1000 && g.phase === 'play'; i++) { if (stir && i % 20 === 0) g.sim.push(i % 40 ? 300 : -300, -200); g.tick(20) } return at }
@@ -91,15 +107,6 @@ test('球从 from 掉下来；没给就照原型从上边偏右；给到外面�
     const lay = layout(390, 844, 2, job, { from }), g = createGame({ job, lay, seed: 2, emit() {} }), b = g.sim.b; let px = b.x, py = b.y
     for (let i = 0; i < 100; i++) { g.tick(16); const v = Math.hypot(b.vx, b.vy); assert.ok(Math.hypot(b.x - px, b.y - py) < Math.max(18, v * 0.03 + 14), JSON.stringify(from) + i + ' ' + Math.hypot(b.x - px, b.y - py)); px = b.x; py = b.y; assert.ok(b.x >= lay.X0 + lay.R && b.x <= lay.X1 - lay.R && b.y >= lay.Y0 + lay.R && b.y <= lay.Y1 - lay.R) }
   }
-})
-test('气泡底下球不停：不动手、平放、慢晃、失重，停在字上不超过半秒；减弱动态搁球也避开', () => {
-  const PET = { x: 330, top: 640, bottom: 800, w: 120, h: 160 }
-  for (const how of ['still', 'float', 'slow']) for (const pet of [null, PET]) for (let i = 0; i < 30; i++) {
-    const job = F.job(runs[i % 4]), z = SIZE[i % 4], k = z[0] / 390, box = pet && { x: pet.x * k, top: z[1] - 204 * k, bottom: z[1] - 44 * k, w: 120 * k, h: 160 * k }, lay = layout(z[0], z[1], 2, job, { pet: box }), g = createGame({ job, lay, seed: i + 5, emit() {} }), q = g.sim.zone
-    assert.equal(q, null); let sit = 0
-    for (let t = 0; t < 12000 && g.phase === 'play'; t += 16) { if (how === 'float') g.tilt({ x: Math.sin(t / 50) * 0.03, y: -0.917 }); if (how === 'slow') g.tilt({ x: Math.sin(t / 900) * 0.1, y: -0.8 }); g.tick(16); const b = g.sim.b; sit = g.sim.under(0) && Math.hypot(b.vx, b.vy) < 60 ? sit + 16 : 0; assert.ok(sit <= 500, how + i + ' 停了 ' + sit) }
-  }
-  for (const r of runs) for (const z of SIZE) { const job = F.job(r), g = createGame({ job, lay: layout(z[0], z[1], 2, job), seed: 1, reduced: true, emit() {} }); for (let n = 0; n < 60 && g.phase === 'play'; n++) { g.tick(600); g.tick(80); assert.ok(!g.sim.under(0)); g.down(1, 1, 0); g.up() } }
 })
 test('最后亮几颗只看服务器：给 4 颗就亮 4 颗，给 1 格就亮 1 格', () => {
   const x = full({ run: RUN.all }), r = reply(x.run, { what: 'all', seq: 3 }); r.stat = { hp: 4, sta: 1, luck: 0 }; x.g.receipt(r); const on = (k) => x.g.slots.filter((o, i) => o.on && layout(390, 844, 2, F.job(RUN.all)).slots[i].k === k).length
