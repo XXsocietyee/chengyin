@@ -181,6 +181,7 @@ function methods(req, tools) {
     Object.keys(patch).forEach((k) => { if (JSON.stringify(this.data.dice[k]) !== JSON.stringify(patch[k])) diff['dice.' + k] = patch[k] })
     if (diff['dice.fall'] !== undefined) { this._diceTip(patch.fall); if (this._diceLook) this._diceLook.fall(patch.fall) }
     if (Object.keys(diff).length) this.setData(diff)
+    if (this._diceG && (diff['dice.veil'] !== undefined || diff['dice.fold'] !== undefined)) { const x = this.data.dice, on = x.veil && !x.fold ? 1 : 0; if (this._diceG.v.value !== on) this._diceG.v.value = on }   // 支线题收起是自己淡 0.3 秒，不归它
     if (diff['dice.seatH'] !== undefined) this._seatLay()
   },
   /** 开局、掷骰、分点、恢复球、宠物、结尾、护照开着时按返回：先回故事。true = 接住了，不离开主题 */
@@ -280,8 +281,10 @@ function methods(req, tools) {
   },
   /** 通关先等结尾那一掷和护照 */
   _diceHoldFinish() { return !!this.data.dice && this.data.dice.on && !this._diceEnded && (!this._dice || this._dice.holds()) },
+  /** 结局还在铺，正文还是旧的那一页：点了不往下走 */
+  _diceWait() { return !!(this._dice && this._dice.wait && this._dice.wait()) },
   /** 故事页最底下那一下归不归掷骰。上面已经盖着结局、护照了就归它：快点两下的第二下不算 */
-  _diceTail() { return this.data.dice.on && !!this._dice && (this.data.dice.veil || (this.data.chapter || {}).ending && this._dice.tail()) },
+  _diceTail() { return this.data.dice.on && !!this._dice && (this.data.dice.veil || this._diceWait() || (this.data.chapter || {}).ending && this._dice.tail()) },
   /** 讲结局。照讲：原来的结局章，后面接 lines；整段换掉（replace）：只留原来的图，字换成 lines。lines 是最后一屏放不下的那几段。什么都没有就直接到最后一屏 */
   _diceTale(o) {
     const { over, replace, lines, stand, shown } = Object.assign({ replace: false, lines: [] }, o), more = lines.map((t, i) => ({ type: 'text', key: 'dice-end-' + i, content: t }))
@@ -432,7 +435,7 @@ function methods(req, tools) {
   _diceFallSky() {
     if (!skyOn(this)) return
     const { shared } = wx.worklet, { h, hz, f, look } = this.data.dice
-    this._diceG = { p: shared(0), H: shared(h), hz: shared(hz), f: shared(f) }
+    this._diceG = { p: shared(0), H: shared(h), hz: shared(hz), f: shared(f), v: shared(this.data.dice.veil && !this.data.dice.fold ? 1 : 0) }
     this.applyAnimatedStyle('.chfull__stage', PF.fallUpdater(this._diceG, look))
   },
   _diceTip(v) {
@@ -475,7 +478,7 @@ function methods(req, tools) {
   openLeaveConfirm() { if (this._bagBack && this._bagBack()) return; if (this._dicePet && this._dicePet.back()) return; return leave.apply(this, arguments) },
   onDiceAct(e) { const { type, payload } = e.detail; if (this._dice) this._dice.act(type, payload); else if (this._plain) this._plainAct(type, payload) },
   onDiceMapPin(e) { this._mapPin(e) }, onDiceMapBlank() { this._mapBlank() },
-  onSeatGo() { this._seatGo() }, onSeatNav() { this._seatNav() }, onSeatTap(e) { this._seatTap(e) },
+  onSeatGo() { this._seatGo() }, onSeatNav() { this._seatNav() }, onNextTap(e) { this._seatTap(e) }, onNextDown(e) { this._seatTap(e, 'down') },
   onDiceNext(e) { if (this._next) this._next.act(e.detail.type) },
   onDiceHand(e) { if (this._dice) this._dice.hand(e, e.currentTarget.dataset.pane) },
   onDiceFeel(e) { if (this._diceKit) this._diceKit.haptic.play(e.detail.name) },

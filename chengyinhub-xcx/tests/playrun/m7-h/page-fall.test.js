@@ -20,6 +20,10 @@ test('Skyline 的样式和 wxs 一样', () => {
   const v = (value) => ({ value }), { hz, f } = M.lens(844), g = { p: v(0), H: v(844), hz: v(hz), f: v(f) }
   LOOKS.forEach((l) => { const up = M.fallUpdater(g, l); P.slice(1).forEach((p) => { g.p.value = p; const a = up(), b = W.style(l, p, 844, hz, f); assert.equal(a.transform, b.transform); assert.equal(a.opacity.toFixed(3), b.opacity); assert.equal(a.filter, b.filter || 'none') }) })
 })
+test('立到一半、立好以后要收起:动画自己写的也得是看不见', () => {
+  const v = (value) => ({ value }), g = { p: v(0.4), H: v(844), hz: v(250), f: v(603), v: v(1) }
+  LOOKS.forEach((l) => { const up = M.fallUpdater(g, l); [0, 0.2, 0.4, 0.9].forEach((p) => { g.p.value = p; g.v.value = 1; assert.equal(up().opacity, 0, l + p); g.v.value = 0; assert.ok(up().opacity > 0, l + p) }) })
+})
 test('写在自己身上的透视,和原型写在外层的投影落在同一点', () => {
   const H = 844, { hz, f } = M.lens(H)
   // 原型:外层 perspective f、原点 (0,hz),内层绕底边 rotateX。页面上离底边 h 高、离中线 x 的一点

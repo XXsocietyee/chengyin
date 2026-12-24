@@ -73,9 +73,9 @@ const methods = {
   },
   _seatGo() { const s = this.data.dice.seat; if (s) this.goStop(s.id) },
   /** 手机上手指到了外面这一层就不往里走，罗盘和空位里那张卡都收不到（12-24 真机）：点在哪替它说。卡自己收到了的，这里不会再来 */
-  _seatTap(e) {
+  _seatTap(e, act = 'hit') {
     const nav = ((e && e.currentTarget || {}).dataset || {}).card, c = (nav || this.data.dice.inn) && this.selectComponent('#' + (nav || 'nextCard')), t = (e && (e.changedTouches || e.touches) || [])[0] || (e && e.detail) || {}
-    if (c && c.hit) c.hit(t.clientX != null ? t.clientX : t.x, t.clientY != null ? t.clientY : t.y)
+    if (c && c[act]) c[act](t.clientX != null ? t.clientX : t.x, t.clientY != null ? t.clientY : t.y)
   },
   /** 只打开地图带路 */
   _seatNav() {
