@@ -4,6 +4,7 @@ module.exports = {
   canvasClock: require('./core/clock.js').canvasClock,
   haptic: require('./core/haptic.js'),
   createHost: require('./story/host.js').createHost,
+  way: require('./story/way.js').methods,
   canvasHost: require('./core/canvas-host.js'),
   visit: require('./core/visit.js'),
 };

@@ -9,6 +9,7 @@ const plain = require('./dice-plain.js')
 const cover = require('./dice-cover.js')
 const storyContinuous = require('./story-continuous.js')
 const storyResume = require('./story-resume.js')
+const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
 const STAGE = 'page'
@@ -44,7 +45,7 @@ function methods(req, tools) {
     if (this._plain && !this._diceTrying) return   // 晚到的，按钮路已经走起来了：等玩家点「再试一次」
     clearTimeout(this._diceTryT); this._diceTrying = false
     try {
-      this._diceKit = kit
+      this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }))
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
       this._diceFallSky()
       if (this._diceEarly) this._dice.late(true)
@@ -59,7 +60,7 @@ function methods(req, tools) {
     clearTimeout(this._diceTryT)
     if (this._diceStage) { try { this._diceStage.stop() } catch (e) { /* 本来就坏了 */ } }
     this._diceStage = this._dice = null; this._diceTrying = false
-    this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null })
+    this._diceSet({ ready: false, fall: '', mid: null, side: null, end: null, echo: null, way: null })
     if (this.data.allDone && !this._plain) { this._diceWalked(); return }
     this._diceRead()
     this._plainGo()
@@ -121,6 +122,7 @@ function methods(req, tools) {
       ending: () => (this.data.dice.page || {}).ending || {},
       finish: () => this._diceFinish(),
       tilt: () => this._tiltStart(),
+      way: (wait) => this._way(wait), next: (from) => this._wayGo(from), miss: (run) => this._wayMiss(run), tellMiss: (name) => this._wayTell(name),   // playrun/story/way.js
       off: () => this._diceOff(),
       share: (path) => { if (wx.showShareImageMenu) wx.showShareImageMenu({ path, fail: () => {} }); else wx.previewImage({ urls: [path] }) },
       again: () => Promise.resolve(this.replayThemeSession()).then((ok) => { if (!ok) tools.toast(this.data.themeRecordsError || '这一局暂时不能再玩') }),
@@ -223,7 +225,7 @@ function methods(req, tools) {
     if (this._diceLate) clearTimeout(this._diceLate)
     this._diceT = this._diceLate = null
     if (this._diceTryT) clearTimeout(this._diceTryT)
-    this._diceTryT = null; this._diceTrying = false; this._plainStop()
+    this._diceTryT = null; this._diceTrying = false; this._plainStop(); if (this._wayDone) this._wayDone()
     if (this._diceStage) this._diceStage.stop()
     this._diceStage = this._dice = this._diceP = null; this._diceWant = this._diceEarly = false
     if (live === this) live = null
