@@ -4,7 +4,7 @@ const { LIFT, RAD, FOOT, mix, smooth, measure, fit, seedOf, pacer, guard } = req
 const move = require('./stardust-move.js');
 const { paint, plate } = require('./stardust-paint.js');
 const { paintLine, paintMarks, write, small, fitName } = require('./stardust-stop.js');
-const { createSheets, riffled } = require('./stardust-sheets.js');
+const { createSheets, MOST } = require('./stardust-sheets.js');
 const { layout, fill, large, FROM } = require('./stardust-bag.js');
 const { engine, shoot, hold, quick, lit, lower, flying, bits, stamp, begin, flatly } = require('./stardust-gl.js');
 const card = require('./stardust-ticket.js');
@@ -91,12 +91,12 @@ async function prepare(o) {
   const walked = (trip.stops || []).length ? trip.stops : line.names.map((name) => ({ name })), marks = (x) => paintMarks(x, Z, walked.length ? walked : [{ name: trip.route }], about);
   const art = await paint({ trip, photos: photos.slice(0, 2), sticker, seed, Z, D: dpr, k, make, rest, lap, front: photos.length ? null : road, back: { up: bag.list.some((q) => q.up) ? null : marks, down: bag.list.some((q) => !q.up) ? null : sum } });
   const B = { Z, seed, first: N, route: wind(trip.done, seed, sw, sh), ...art }, X = await engine(gl, B, (v) => keep(v.off), () => { lap('上显卡'); return rest(); });
-  const book = createSheets({ X, Z, k, D: dpr, pages, seed, trip, make: own, rest, lap }), flips = riffled(N), m = flips.length; keep(book.off); await book.first(flips);
+  const book = createSheets({ X, Z, k, D: dpr, pages, seed, trip, make: own, rest, lap }), m = Math.min(MOST, N); keep(book.off); await book.first();
   const t = { title: trip.route, tag: '已通关', ...o.ticket }, tk = move.ticket(sw, sh), back = [], ink = X.blank(1, 1, new Uint8Array([5, 5, 5, 255])); for (const f of [() => card.face(make, t, tk, Math.min(dpr, stillScale(sw, sh))), () => card.wall(make, t.image, sw, sh)]) { const c = f(); lap('票'); await rest(); back.push(X.tex(c)); freeCanvas(c); lap('票'); await rest(); }
   [art.page, art.clean, art.foil, art.cover, ...art.cards.map((q) => q.c), ...art.spare].forEach(freeCanvas);
   // 里头的动作按「有章那张是 0」算，交给显卡以前换成全书的编号
-  const at = (p) => ({ ...p, low: N + (p.low || 0), leaves: p.leaves && p.leaves.map((q) => ({ ...q, i: N + q.i })) }), nth = (i) => (i < 0 ? flips[m + i] : N + i);
-  const over = at(OVER), opened = (t) => { const p = passing(t, H, m); return { ...p, low: nth(p.low || 0), board: p.leaves ? 0 : N, leaves: p.leaves && p.leaves.map((q) => ({ ...q, i: nth(q.i) })) }; };
+  const at = (p) => ({ ...p, low: N + (p.low || 0), leaves: p.leaves && p.leaves.map((q) => ({ ...q, i: N + q.i })) }), m0 = N - m;
+  const over = at(OVER), opened = (t) => { const p = passing(t, H, m); return { ...at(p), board: p.leaves ? m0 : N, from: m0 }; };
   await hold(X, B, F, { wait: opened(T.pass.ms), rest: REST, turned: over }, () => { lap('整图'); return rest(); });
 
   const drawn = await fill(bag.list, make, Math.min(dpr, 3) * 1.35, rest), seen = new Map();

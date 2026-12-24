@@ -121,9 +121,9 @@ async function engine(g, B, keep, pause) {
   });
   const flats = []; for (const c of [B.page, B.clean, B.cover, B.foil]) { flats.push(await texIn(c, pause)); await pause(); }
   const sheets = flats.slice(0, 2), [, , front, foil] = flats;
-  // N 前面几张纸是各站的；early[i] 第 i 张纸：上半是背面（下一跨页的上页），下半是正面；lead 第一站那面上页，贴在封面里头
+  // N 前面几个跨页是各站的；early[s] 第 s 个跨页；from 开场翻的第一张当成第几个跨页，它的图用第 0 个的
   return {
-    N: B.first, early: [], lead: null, g, draw, plain, lay, into, blank, texIn, target, drop, tex, thing, forget, M, cards, stone, sheets, front, foil, still: {}, level: 0, get view() { return view; },
+    N: B.first, early: [], from: 0, g, draw, plain, lay, into, blank, texIn, target, drop, tex, thing, forget, M, cards, stone, sheets, front, foil, still: {}, level: 0, get view() { return view; },
 off,
   };
 }
@@ -134,13 +134,14 @@ off,
    leaves 半空和已经翻过去的纸、low 下页是第几张、cast shade 纸投下来的影子、lay 清点的东西、hide 拿在手里的那样、
    cam mv dark fall 出现和合上用 */
 function setup(E_, B, F, o) {
+  E_.from = o.from || 0;
   const { W, H, E, sw, sh } = B.Z, P = o.cam || pose(o.v, 0, B.Z), tr = P.tr || [0, 0, 0], mv = o.mv || { x: 0, y: 0, k: 1 }, off = o.cards || [], J = o.jolt || [0, 0, 0], up = o.up || 0, a = o.a * RAD;
   const uA = new Float32Array(8), uQ = new Float32Array(4), uS = [0, 0], n0 = P.R.map((r) => r[2]);
   B.cards.filter((c) => c.print).forEach((c, i) => { const f = off[i] || [0, 0, 0, 0, 1]; if (!f[4] || o.hide === c.id) return; uA.set([c.x - W / 2 + f[0] * W, c.y - f[1] * W, c.w / 2, c.h / 2], i * 4); uQ.set([Math.cos(c.r - f[3]), Math.sin(c.r - f[3])], i * 2); uS[i] = f[2]; });
   const sc = (P.s || mix(F.s0, F.s, o.v)) * mv.k * (1 + .030 * up) * (1 - .125 * (o.back || 0)) * (1 - J[2]);
   const uC = [(P.c ? P.c[0] : mix(F.shut[0], F.open[0], o.v)) + J[0] + mv.x, (P.c ? P.c[1] : mix(F.shut[1], F.open[1], o.v)) - 15 * up + J[1] + mv.y];
   const lo = {
-    uM: P.M, uTr: [...tr, 0], uSd: 1, uTw: 0, uGr: 0, uLs: NONE, uDk: o.dark || 0, uFa: o.fall || [0, 0, 0, 0], uDm: 1, uV: [sw / 2, sh / 2, EYE, sc], uC, uR: B.rect, uBg: o.bg || [-1, -1, 0, 0], uBr: [sw, sh], uTy: 1, uP: [o.inked, o.flash || 0, o.die ? o.die[0] : 0, o.die ? o.die[1] : 0],
+    uM: P.M, uTr: [...tr, 0], uSd: 1, uTw: 0, uGr: 0, uLs: NONE, uDk: o.dark || 0, uFa: o.fall || [0, 0, 0, 0], uDm: 1, uV: [sw / 2, sh / 2, EYE, sc], uC, uR: B.rect, uBg: o.bg || [-1, -1, 0, 0], uBr: [sw, sh], uP: [o.inked, o.flash || 0, o.die ? o.die[0] : 0, o.die ? o.die[1] : 0],
     uSe: [SEAL.x * W - W / 2, SEAL.y * H, SEAL.r * W], uB: [W / 2, H, E, W * .03], uA, uQ, uS, uG: [0, H], uD: [0, 0, 0, 0], uE: [0, 0], uO: [Math.cos(a), Math.sin(a), 1, 1 - smooth(20, 9, o.a)], uW: [o.sweep, o.shine, 0, 9], uZ: E_.view,
     uK: [n0[0] * LIGHT[0] + n0[1] * LIGHT[1] + n0[2] * LIGHT[2], 26 * up, E_.level > 0 ? 1 : 0, 0], uF: [1, 1, 0], uF_low: 1,
   };
@@ -164,8 +165,8 @@ const bits = ({ draw, N }, { o }, s, up, u, turned) => { if (s === N + 1) (o.lay
 const pinned = ({ draw, cards }, { o, off, W }, u) => cards.forEach((q, i) => { const f = off[i] || [0, 0, 0, 0, 1]; if (f[4] && o.hide !== q.id) draw('card', q.m, { ...u, uD: [f[0] * W, f[1] * W, f[2], f[3]], uE: [q.x - W / 2, -q.y], uA1: f[4], uI1: o.shine * (q.print ? .26 : .14) }, q.t); });
 // 第 s 个跨页的上页、下页用哪张图。站的图还没备好就是一张空纸
 const page = (E_, s, up, u) => {
-  const { draw, M, g, foil, N, early, sheets, lead } = E_, one = up && !s && N > 0 && lead, t = s >= N ? sheets[Math.min(1, s - N)] : one || early[up ? s - 1 : s] || sheets[1];
-  g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, { ...u, uTy: one ? 2 : 1, ...(s !== N && { uA: EMPTY, uP: [0, 0, 0, 0] }) }, t);
+  const { draw, M, g, foil, N, early, sheets, from } = E_, t = s >= N ? sheets[Math.min(1, s - N)] : early[s === from ? 0 : s] || sheets[1];
+  g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, foil); draw('page', M.page, { ...u, ...(s !== N && { uA: EMPTY, uP: [0, 0, 0, 0] }) }, t);
 };
 const under = ({ N }, o) => (o.low == null ? N : o.low);
 const lower = (E_, S) => { const { o, lo } = S, one = o.leaves && o.leaves.length === 1 && !o.hand ? 1 - .42 * smooth(150, 20, o.leaves[0].t) : 1; page(E_, under(E_, o), false, { ...lo, uA: EMPTY, uLs: o.cast || NONE, uDm: one }); };

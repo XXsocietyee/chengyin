@@ -32,5 +32,5 @@ async function start({ sw, sh, dpr, name: who, still, bare }) {
 }
 // 停在第 s 个跨页
 const spread = (s) => ({ low: s, leaves: s ? [{ i: s - 1, t: 172.4, k: 0, rest: true }] : [], cast: [0, 1, 0], shade: [0, 1, 0], a: 7 });
-async function ready(s) { const L = [s - 2, s - 1, s, s + 1].filter((i) => i >= 0 && i < book.sheets), out = []; book.held.forEach((i) => { if (!L.includes(i)) book.drop(i); }); for (const i of L) { gaps = []; const t = last = performance.now(); await book.load(i); gaps.push([Math.round(performance.now() - last), '']); out.push([i, Math.round(performance.now() - t), Math.max(...gaps.map((g) => g[0]))]); } return out; }
+async function ready(s) { const L = [s, s + 1, s - 1, s - 2].filter((i) => i >= 0 && i < book.sheets), out = []; book.held.forEach((i) => { if (!L.includes(i)) book.drop(i); }); for (const i of L) { gaps = []; const t = last = performance.now(); await book.load(i); gaps.push([Math.round(performance.now() - last), '']); out.push([i, Math.round(performance.now() - t), Math.max(...gaps.map((g) => g[0]))]); } return out; }
 </script>
