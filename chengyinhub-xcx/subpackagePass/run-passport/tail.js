@@ -50,7 +50,9 @@ function sayTail({ kind, data: d }) {
   return d.badges.concat(d.cards).map((q) => q.name).concat(d.rewards.map((q) => `${q.name} ${q.taken ? '已领' : '没领'}`)).filter(Boolean).join('，');
 }
 
+// 四本各有自己的画法（<套>-sum.js）：把一面交给它。o 同那一套画各站的，up 真是上页，wide 的两面各画一次
+const onto = ({ paintSum, paintGot, paintCard }) => (x, { W, H }, f, up, o) => ({ sum: paintSum, got: paintGot, card: paintCard })[f.kind](f.side, f.data, { ...o, x, W, H, up: !!up });
 // 一面里用到的图，读好的；拿来认图换过没有
 const shown = (f) => (f.stops ? f.stops.map((s) => s.image) : f.kind === 'got' ? f.data.badges.concat(f.data.cards).map((q) => q.image) : [f.data.image]).map((v) => v || null);
 
-module.exports = { shown, paintTail, sayTail, KEEP };
+module.exports = { onto, shown, paintTail, sayTail };

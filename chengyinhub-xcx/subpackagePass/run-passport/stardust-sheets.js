@@ -2,7 +2,8 @@
 // 一个跨页一张贴图，上半是上页，下半是下页。第一个跨页的上页贴在封面里头
 const { orbits } = require('./stardust-paint.js');
 const { paintStop } = require('./stardust-stop.js');
-const { paintTail, shown } = require('./tail.js');
+const { onto, shown } = require('./tail.js');
+const paintTail = onto(require('./stardust-sum.js'));
 const TONE = require('./skins/passport-stardust.js');
 const { freeCanvas } = require('./lib/core/canvas.js');
 
@@ -19,7 +20,7 @@ function createSheets({ bed, X, Z: { W, H }, k, D, pages, tail = [], seed, trip,
   const count = (f) => (f && f.stops ? f.stops.length : 0), nth = (s, up) => pages.slice(0, s).reduce((v, p) => v + (p.up.wide ? 1 : count(p.up) + count(p.down)), 0) + (s >= n || up || pages[s].up.wide ? 0 : count(pages[s].up));
   async function face(x, s, up, z) {
     const f = of(s)[up ? 'up' : 'down']; if (!f) return; x.save(); x.setTransform(z, 0, 0, z, 0, up ? 0 : H * z); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.globalCompositeOperation = 'lighter';
-    if (f.kind) paintTail(x, { W, H }, f, up, TONE.bright(1)); else await paintStop(x, { W, H }, f, { seed, date: trip.date, route: trip.route, make, rest: wait, up, k: z, D, nth: nth(s, up) }); x.restore(); lap('各站'); await wait();
+    const o = { seed, date: trip.date, route: trip.route, make, rest: wait, up, k: z, D, nth: nth(s, up) }; if (f.kind) await paintTail(x, { W, H }, f, up, o); else await paintStop(x, { W, H }, f, o); x.restore(); lap('各站'); await wait();
   }
   // 这一跨页上现在是哪几张图：迟到的图来了，再叫一次 load 就换上；没换的不重画
   const pics = (s) => [of(s).up, of(s).down].flatMap((f) => (f ? shown(f) : [])), same = (a, b) => a.every((v, i) => v === b[i]);
