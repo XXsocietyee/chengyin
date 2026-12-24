@@ -231,9 +231,9 @@ test('示范真的动：歪过去、落回来，没点再来；一碰就停，�
   r.see(0); t.mock.timers.tick(30000); assert.equal(wags(), 3); assert.equal(r.c.data.rot, 0);
 });
 test('结尾骰子跟着手指滚进来，两头对得上原型', () => {
-  assert.deepEqual(M.rolled(0), { x: -284, rot: -480, op: 0.25 });
+  assert.deepEqual(M.rolled(0), { x: -300, rot: -480, op: 0.25 });
   assert.deepEqual(M.rolled(1), { x: 0, rot: 0, op: 1 });
-  const r = rig(states['end-idle']); r.see(0.5); assert.deepEqual(r.c.data.way, { x: -142, rot: -240, op: 0.63 });
+  const r = rig(states['end-idle']); r.see(0.5); assert.deepEqual(r.c.data.way, { x: -150, rot: -240, op: 0.63 });
 });
 
 /* ---------- 颜色 ---------- */
@@ -249,7 +249,9 @@ test('点数对它压到的每个面 ≥ 3:1（四主题 × 五配色 × 赢输�
 test('赢、输、幸运三种颜色各不相同；图里没有数字', () => {
   LOOKS.forEach((l) => PALS.forEach((p) => {
     const f = ['mid-win', 'mid-lose', 'mid-lucky'].map((k) => draw.face(l, p, states[k].data.die));
-    assert.equal(new Set(f.map((x) => x.num)).size, 3, l + p);
+    assert.equal(new Set(f.map((x) => x.edge)).size, 3, l + p + ' 边');
+    // 浅的骰子点数自己变绿变红；深的点数留本色，看边
+    assert.ok(f[0].num !== f[1].num || f.slice(0, 2).every((x) => contrast(x.edge, x.grounds[0]) >= 2), l + p + ' 输赢看不出来');
     f.forEach((x) => assert.ok(!decodeURIComponent(x.bg).includes('<text')));
   }));
 });
