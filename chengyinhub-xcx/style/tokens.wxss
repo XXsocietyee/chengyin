@@ -412,6 +412,12 @@ page {
   --cy-ease-out:    cubic-bezier(.22,.61,.36,1);  /* 减速收尾:入场 / 上滑 / 浮层(原 roam/play 事实标准) */
   --cy-ease-spring: cubic-bezier(.2,1.4,.5,1);    /* 过冲弹性:徽章 stamp / 庆祝元素落位 */
   --cy-ease-walk:   cubic-bezier(.2,.9,.25,1.1);  /* 原型 walk.js:边走边听胶囊 .walkpill 上滑 / 到站卡 walkArr 升起 */
+  /* 掷骰一局(2026-12-23,数值照网页原型) */
+  --cy-ease-bubble:     cubic-bezier(.2,.9,.3,1.2);   /* 宠物说话的气泡弹出 / 沉下 */
+  --cy-ease-bubble-tip: cubic-bezier(.3,1.2,.4,1);    /* 气泡顶出旧的 / 接上新的 */
+  --cy-ease-card-drop:  cubic-bezier(.22,1.25,.36,1); /* 纪念卡落下来 */
+  --cy-ease-card-fill:  cubic-bezier(.1,.7,.3,1);     /* 存图时按钮里那条走着的底 */
+  --cy-ease-ending:     cubic-bezier(.5,0,.3,1);      /* 结局整屏换字 */
   /* —— 弹簧三档(2026-12-05 业主批准的 liquid-rebound 原型 design/prototypes/motion-components) ——
    * 曲线 + 时长成对用:transition: transform var(--cy-motion-spring) var(--cy-spring)。
    * 手势弹簧(WXS 逐帧积分)用同档的 stiffness / damping / mass,镜像在 utils/wxs/spring.wxs 与

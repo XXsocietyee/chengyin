@@ -19,6 +19,7 @@ const IMAGE_MAX = 3;
 const lang = require('./lang.js');
 const mediaUrl = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 512 && lang.isMediaUrl(value, { mediaAsset: true });
 function draft(row) { return Object.assign(empty(), clone(row || {}), { next: row?.nextStepId || '' }); }
+const isEmpty = row => !String(row.reply || '').trim() && !row.next && ['images', 'costs', 'effects'].every(key => !(row[key] || []).length);
 function paths(config) {
   const result = ['outcomeRules.pass'];
   if (!once(config) || config.outcomeRules?.fail != null) result.push('outcomeRules.fail');
@@ -110,4 +111,4 @@ function apply(config, path, value) {
 }
 // 结果规则的缺省形状:一次性玩法只有 pass,其余 pass + fail(L04-041:原先三处各写一遍)
 function defaultRules(advanced) { return Object.assign({ version: 1, pass: {} }, once(advanced) ? {} : { fail: {} }); }
-module.exports = { get, paths, empty, draft, once, mains, validate, localReason, apply, defaultRules, IMAGE_MAX };
+module.exports = { get, paths, empty, isEmpty, draft, once, mains, validate, localReason, apply, defaultRules, IMAGE_MAX };

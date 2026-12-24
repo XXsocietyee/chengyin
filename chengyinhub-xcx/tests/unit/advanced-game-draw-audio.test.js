@@ -29,15 +29,15 @@ test('tapping a drawn rhythm toggles its original audio without starting another
   });
 
   instance.toggleDrawAudio({ currentTarget: { dataset: {
-    id: 'beat_one', url: '/pages/play/audio/merchant-games/rhythm-one.mp3'
+    id: 'beat_one', url: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/rhythm/rhythm-one-d6c70e1198.mp3'
   } } });
 
-  assert.equal(audio.src, '/pages/play/audio/merchant-games/rhythm-one.mp3');
+  assert.equal(audio.src, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/rhythm/rhythm-one-d6c70e1198.mp3');
   assert.equal(plays, 1);
   assert.equal(instance.data.playingDrawId, 'beat_one');
 });
 
-test('legacy /audio/merchant-games url from server config maps into the subpackage path', () => {
+test('legacy /audio/merchant-games url from server config maps to its OSS url', () => {
   let plays = 0;
   const audio = {
     src: '', play() { plays += 1; }, pause() {}, stop() {}, destroy() {},
@@ -56,7 +56,7 @@ test('legacy /audio/merchant-games url from server config maps into the subpacka
     id: 'beat_two', url: '/audio/merchant-games/rhythm-two.mp3'
   } } });
 
-  assert.equal(audio.src, '/pages/play/audio/merchant-games/rhythm-two.mp3');
+  assert.equal(audio.src, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-1/rhythm/rhythm-two-f654303fb7.mp3');
   assert.equal(plays, 1);
 });
 
@@ -97,11 +97,11 @@ test('packaged component dependency lists every dynamically configured merchant 
     'https://www.chengyinhub.com/prod-api/profile/merchant-game-covers/city-sidequest-observation.jpg',
     'https://www.chengyinhub.com/prod-api/profile/merchant-game-covers/travel-partner-decisions.jpg',
     'https://www.chengyinhub.com/prod-api/profile/merchant-game-covers/travel-safety-bingo.jpg',
-    'https://www.chengyinhub.com/prod-api/profile/merchant-game-covers/route-badge-story.jpg',
-    '/pages/play/audio/merchant-games/rhythm-one.mp3',
-    '/pages/play/audio/merchant-games/rhythm-two.mp3',
-    '/pages/play/audio/merchant-games/rhythm-three.mp3'
+    'https://www.chengyinhub.com/prod-api/profile/merchant-game-covers/route-badge-story.jpg'
   ]);
+  const { RHYTHM } = require('../../pages/play/utils/merchant-game-assets.js');
+  assert.deepEqual(Object.keys(RHYTHM), ['one', 'two', 'three'].map((n) => '/audio/merchant-games/rhythm-' + n + '.mp3'));
+  for (const url of Object.values(RHYTHM)) assert.ok(require('node:fs').existsSync(require('node:path').resolve(__dirname, '../../../docs/delivery/pkg-1223-cdn-upload', url.split('/pkg-1/')[1])), url);
 });
 
 test('page hide stops rhythm playback instead of leaking audio into the next page', () => {

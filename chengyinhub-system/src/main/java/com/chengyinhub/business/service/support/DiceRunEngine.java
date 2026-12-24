@@ -231,6 +231,7 @@ public final class DiceRunEngine {
         out.putObject("need").put("start", c.startNeed).put("mid", c.midNeed).put("end", c.endNeed);
         ObjectNode place = out.putObject("place").put("afterStop", c.afterStop).put("afterLine", c.afterLine)
                 .put("afterChapter", c.afterChapter).put("afterKey", c.afterKey);
+        if (c.afterPara > 0) place.put("afterPara", c.afterPara);
         place.set("quiet", array(c.quietStops));
         place.set("noBall", array(c.noBallStops));
         out.set("start", copy(run, "start"));

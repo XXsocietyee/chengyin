@@ -12,6 +12,7 @@
 | `pages/play/utils/game-shell.js` | 1 | 整屏玩法收起、故事流淡入 | 无：r17-L20 改用 `story-sky.js skyFade`（200ms ease-out worklet） | 已补 |
 | `pages/play/utils/play-look.js` | 1 | 大图从缩略图长出来 | 大图直接出现，不从缩略图长出 | 暂接受（计划：`share-element` 或复用 `story-sky.js skyTween` 做位移 + 缩放；r17-L20 因包体棘轮余量不足暂未合入） |
 | `pages/playrun/core/canvas-host.js` | 1 | 掷骰的画布放故事页还是普通页面；手机上一律故事页，只有模拟器换普通页面 | 无（真机已确认故事页拿得到画布） | 接受 |
+| `pages/playrun/core/assets.js` | 2 | 装手写字体：故事页多装一份给文字，画布那份两边都装 | 无（两边字体一样） | 接受 |
 | `pages/playrun/components/run-card/sky.js` | 1 | 纪念卡转起来：手势和弹簧在 UI 线程（worklet） | 无（数值与 WebView 的 `turn.wxs` 相同） | 接受 |
 | `pages/playrun/components/story-pic/index.js` | 1 | 故事图片随手指揭开：worklet | 无（同一套进度；真机未验） | 接受 |
 | `pages/play/utils/story-sky.js` | 1 | `skyOn()`：worklet 能用才走 Skyline 路径 | 无（判定函数本身） | 接受 |

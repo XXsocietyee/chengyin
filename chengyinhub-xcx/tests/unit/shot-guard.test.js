@@ -124,7 +124,7 @@ test('规则 2 marker-sunk:3D 路段图站钉埋进地面半个圆被抓到,修�
 });
 
 test('规则 2:静态模型从 wxss 认出 0×0 锚点 .mk,站钉配对为 .mk.mk--stop > .mk__c.m3pin', () => {
-  const m = g.fileModel(XCX, path.join(XCX, 'pages/play/components/route-fly/index'));
+  const m = g.fileModel(XCX, path.join(XCX, 'pages/playkit/components/route-fly/index'));
   assert.ok(m.marks.some((k) => k.a === '.mk.mk--stop' && k.c === '.mk__c.m3pin'), JSON.stringify(m.marks));
 });
 

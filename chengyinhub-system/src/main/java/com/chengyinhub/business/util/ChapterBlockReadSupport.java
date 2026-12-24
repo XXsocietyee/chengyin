@@ -242,16 +242,24 @@ public final class ChapterBlockReadSupport
             }
             Object content = block.get(KEY_CONTENT);
             String text = content == null ? "" : String.valueOf(content);
-            for (String part : text.split("\\n+"))
-            {
-                String value = part.trim();
-                if (!value.isEmpty())
-                {
-                    paragraphs.add(value);
-                }
-            }
+            paragraphs.addAll(paragraphs(text));
         }
         return paragraphs;
+    }
+
+    /** 一块正文拆成几段:一个换行就是一段,空行不算。手机故事页照同一个办法拆。 */
+    public static List<String> paragraphs(String text)
+    {
+        List<String> out = new ArrayList<>();
+        for (String part : text.split("\\n+"))
+        {
+            String value = part.trim();
+            if (!value.isEmpty())
+            {
+                out.add(value);
+            }
+        }
+        return out;
     }
 
     private static List<Object> legacyFallback(String description, List<CmsTopicNode> nodes)

@@ -1,0 +1,192 @@
+'use strict'
+// 任何主题的一站都走新题面（playrun/components/q-shell）：选择、选图、选字、排序、连线、分类、剧情选择。
+// 这一半定接不接、什么时候开、退回去；打开以后的事在分包 playrun/story/quiz.js，跟题壳一起取（pages/play 快满了）。
+// 只换画面：作答仍经 onPlayKitAction，判题和接口不变。新题面起不来就把同一个 kit 还给现有面板。
+//   playKit.quiz  'on' 新题面接着 | 'wait' 先不出（取分包、等玩家读完、等骰子那一场演完）| 空 = 现有面板
+//   quiz          { show 页面根上那一个开着, veil 故事正文收起, data 给外壳的 }
+const { TYPE_OF, pickPlayKit } = require('./playkit-view.js')
+const { mineMap } = require('./story-continuous.js')
+
+const TYPES = ['qa', 'hangman', 'sort', 'match', 'classify', 'branch']   // 主包先挡一道：别的玩法不取分包
+const PACK_MS = 2500     // 分包这么久没到，这一站用现有面板
+const LEFT_MS = 4000     // 点了继续、这么久还停在这一站：把现有面板放出来，不留空白
+const LOOKS = /\blook--(stardust|paper|survival|cyber)\b/
+const OFF = { show: false, veil: false, data: null }
+
+const str = (v) => (v == null ? '' : String(v))
+const passed = (k) => !!k && (k.type === 'hangman' ? !!k.solved : k.type === 'branch' ? !!k.ended : !!k.passed)
+const lookOf = (cls) => (LOOKS.exec(cls || '') || [0, 'stardust'])[1]
+const readMs = (n) => Math.min(9000, 1200 + n * 62)   // 网页 proto/run/src/run.js 的读完时间
+
+/** 这些站里有没有新题面可能接的 */
+function hasQuiz(nodes) {
+  return (nodes || []).some((n) => {
+    if (!n || n.done || !n.advancedConfigJson) return false
+    let c = null
+    try { c = JSON.parse(n.advancedConfigJson) } catch (e) { return false }
+    return !!c && TYPES.some((t) => c[t] && c[t].enabled !== false)
+  })
+}
+/** 站前面那几段正文：题从最后一段里长出来，等多久看它们有多少字 */
+function ownWords(paras, nodeId) {
+  const at = (paras || []).findIndex((p) => (p.kind === 'game' || p.kind === 'kit') && str(p.nodeId) === str(nodeId))
+  let i = at - 1, n = 0
+  while (i >= 0 && paras[i].kind === 'text' && (n === 0 || paras[i].blk === paras[at - 1].blk)) { n += Array.from(paras[i].text || '').length; i -= 1 }
+  return n
+}
+/** 同一站里还有下一个玩法时，服务端直接给下一个；刚做完的这一道从同一份视图里取回来 */
+function finished(view, kit) {
+  const seg = Object.keys(TYPE_OF).find((k) => TYPE_OF[k] === kit.type)
+  if (!view || !view.playKit || !seg || !view.playKit[seg]) return null
+  const k = pickPlayKit(Object.assign({}, view, { playKit: { [seg]: view.playKit[seg] } }), new Date())
+  return k && k.type === kit.type ? k : null
+}
+
+// 写成 const 对象再返回：台账、处理器门禁只扫 `const X = {` 的键
+function methods() {
+  const m = {
+  /* ---------- 分包 ---------- */
+  _quizBoot(nodes) { if (!this.data.isMock && hasQuiz(nodes)) this._quizFetch() },
+  /** false = 这台手机取不了分包，马上用现有面板 */
+  _quizFetch() {
+    if (this._quizC || this._quizP) return true
+    const fail = () => { this._quizP = null; if (this._quizHeld && !this._playDisposed) { this._quizOld = this._quizHeld; this._quizAgain() } }   // 正等着它的那一站马上用现有面板
+    try {
+      this._quizP = Promise.all([require.async('../../playrun/components/q-shell/contract.js'), require.async('../../playrun/story/quiz.js')]).then(([c, live]) => {
+        Object.assign(this, live.methods({ passed, lookOf, mineMap })); this._quizC = c; this._quizP = null; this._quizAgain()
+      }).catch(fail)
+      require.async('../../playrun/core/haptic.js').then((h) => { this._quizFeel = h }, () => {})
+      return true
+    } catch (e) { return false }
+  },
+
+  /** 页面写 playKit 的那一处从这里过 */
+  _quizPatch(p) { p.playKit = this._quizTake(p.playKit); return p },
+
+  /* ---------- 该不该接 ---------- */
+  _quizKey(kit) { return [(this.data.advancedPlay.node || {}).nodeId, kit && kit.sessionId].map(str).join('|') },
+  _quizRun() { return str((this._routeState || {}).sessionId) || 'one' },
+  _quizNode() { return str((this.data.advancedPlay.node || {}).nodeId) },
+  _quizOn() { return !!(this.data.playKit || {}).quiz },
+  /** playKit 的新状态从这里过一遍：接的话改成整屏、旧面板都不出；不接就原样 */
+  _quizTake(state) {
+    const kit = state && state.kit, q = this._quizNow
+    this._quizRaw = state
+    if (!kit) return state
+    const key = this._quizKey(kit), on = Object.assign({}, state, { quiz: 'on', show: true, card: false, pop: false })
+    if (q && q.key === key && this.data.playKit.quiz === 'on') {
+      if (q.done) return on
+      const same = kit.type === q.type, shown = same ? kit : finished((this._advancedGameComponent() || { data: {} }).data.state, q) || Object.assign({}, q.kit, { passed: true, solved: true, ended: true })
+      q.more = !same && !state.readyForBase   // 全做完时服务端给的又是第一道，不算还有
+      this._quizSync({ kit: shown })
+      return on
+    }
+    if (q) this._quizDrop()
+    if (TYPES.indexOf(kit.type) < 0 || this._quizOld === key || this._quizBad === this._quizRun()) return state
+    if (!passed(kit) && (kit.terminal || kit.finished)) return state
+    const wait = Object.assign({}, state, { quiz: 'wait', show: !this.data.chapterFull && state.show, card: false, pop: false })
+    // 早就做完、只差继续的：页面马上接着走，不把题再打开一遍
+    if (state.readyForBase && passed(kit) && !this.data.isPreview) return this.data.chapterFull ? this._quizHold(key, LEFT_MS, wait) : state
+    if (!this._quizC) return this._quizFetch() ? this._quizHold(key, PACK_MS, wait) : state
+    if (!this._quizC.kindOf(kit, lookOf(this.data.lookClass))) return state
+    const left = this._quizLeft(kit)
+    if (left > 0) { this._quizSoon(left); return wait }
+    const d = this.data.dice, stage = !!(d && d.on && this._dice && this._dice.ready())
+    if (stage && d.scene !== 'story' && ['boot', 'read', 'off'].indexOf(d.scene) < 0) return wait   // 骰子那一场演完再开
+    const stop = stage && d.scene === 'story' ? this._dice.stopOf(this._quizNode()) : 0
+    if (stage && d.scene === 'story' && !stop && this._quizLate !== key) return this._quizHold(key, PACK_MS, wait, 1)   // 这一局还没重读到这一站
+    clearTimeout(this._quizT); this._quizHeld = ''
+    this._quizOpen(key, kit, stop)
+    return on
+  },
+  /** 先都不出，过了 ms 还没等到就放手：late = 骰子没认出这一站，改用页面根上那一个；不然用现有面板 */
+  _quizHold(key, ms, wait, late) {
+    if (this._quizHeld !== key) {
+      this._quizHeld = key
+      clearTimeout(this._quizT)
+      this._quizT = setTimeout(() => { this._quizHeld = ''; if (late) this._quizLate = key; else this._quizOld = key; this._quizAgain() }, ms)
+    }
+    return wait
+  },
+  _quizSoon(ms) { clearTimeout(this._quizS); this._quizS = setTimeout(() => this._quizAgain(), ms) },
+  /** 等的东西到了：同一份再过一遍 */
+  _quizAgain() {
+    const now = this.data.playKit || {}
+    if (this._playDisposed || now.quiz !== 'wait' || !now.kit || !this._quizRaw) return
+    this.setData({ playKit: this._quizTake(Object.assign({}, this._quizRaw, { kit: now.kit, readyForBase: now.readyForBase })) })
+  },
+
+  /* ---------- 什么时候打开：自动开的先让玩家把这一站的话读完 ---------- */
+  _quizRead(nodeId) { this._quizAuto = Object.assign({}, this._quizAuto, { [str(nodeId)]: { at: Date.now() } }) },
+  _quizAsk(nodeId) { if (this._quizAuto) delete this._quizAuto[str(nodeId)] },
+  _quizLeft() {
+    const a = (this._quizAuto || {})[this._quizNode()]
+    if (!a || this.data.isPreview && !this.data.chapterFull) return 0
+    if (a.ms == null) a.ms = readMs(ownWords(this.data.chapterParas, this._quizNode()))
+    return a.at + a.ms - Date.now()
+  },
+  /** 点一下屏幕就不等了。true = 这一下用掉了 */
+  _quizSkip() {
+    if ((this.data.playKit || {}).quiz !== 'wait' || !(this._quizAuto || {})[this._quizNode()]) return false
+    this._quizAsk(this._quizNode()); clearTimeout(this._quizS); this._quizAgain()
+    return true
+  },
+  /** 这一站开过新题面：再点卡直接开，不弹开始弹窗 */
+  _quizSeen(nodeId) { return !!(this._quizDid || {})[str(nodeId)] },
+
+  /* ---------- 关 ---------- */
+  _quizDrop() {
+    const q = this._quizNow
+    this._quizNow = null
+    clearTimeout(this._quizW); clearTimeout(this._quizT); clearTimeout(this._quizS); this._quizHeld = ''
+    if (q && q.stop && q.sent && !q.done && !q.shut && this._diceStage) this._diceStage.tell('question-close')
+    if (this.data.quiz.show || this.data.quiz.veil || this.data.quiz.data) this.setData({ quiz: OFF })
+  },
+  /** 退回现有面板，接着同一个 kit 做。bad = 新题面在这一局里起不来，后面的站也不再试 */
+  _quizBack(bad) {
+    const now = this.data.playKit || {}, raw = this._quizRaw
+    if (bad) this._quizBad = this._quizRun()
+    this._quizDrop()
+    if (!now.quiz || !raw) return
+    this._quizOld = now.kit && !(now.kit.terminal || now.kit.finished && !passed(now.kit)) ? this._quizKey(now.kit) : ''   // 终局的不记：重试是同一个局号，重开还走新题面
+    this.setData({ playKit: Object.assign({}, raw, { kit: now.kit, readyForBase: now.readyForBase, quiz: '' }) })
+  },
+  /** closePlayKit 的前置：收掉新题面。过了的留着不出旧面板，页面马上接着走 */
+  _quizShut() {
+    if (!this._quizOn()) return
+    this._kitStartFull = ''
+    const ready = this.data.playKit.readyForBase
+    this._quizDrop()
+    if (ready) this._quizRest(); else this.setData({ 'playKit.quiz': '' })
+  },
+  _quizRest() {
+    const key = this._quizKey(this.data.playKit.kit)
+    clearTimeout(this._quizL)
+    this._quizL = setTimeout(() => { const n = this.data.playKit || {}; if (!this._playDisposed && n.quiz && n.kit && this._quizKey(n.kit) === key) this._quizBack(false) }, LEFT_MS)
+  },
+  /** 骰子收起来了，题还开着：换成页面根上那一个 */
+  _quizMove() {
+    const q = this._quizNow
+    if (!q || !q.stop || q.done || !this._quizOn()) return
+    q.shut = true
+    this._quizDrop()
+    this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
+  },
+  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
+
+  /* ---------- 外壳说的 ---------- */
+  onQuizAct(e) { this._quizHear(e.detail.type, e.detail.payload || {}) },
+  onQuizDone(e) { this._quizHear('done', e.detail || {}) },
+  _quizHear() {},
+  onQuizFeel(e) { if (this._quizFeel) this._quizFeel.play(e.detail.name) },
+  /* 下面几个分包到了就换成真的：没开过新题面，也就没有要接的 */
+  _quizFail() {},
+  _quizTail() { return false },
+  _quizParas() {},
+  /** 提示阶梯读回来了 */
+  _quizLadder(p) { if (p && p.then) p.then(() => { if (this._quizNow) this._quizSync({ hintOn: this._quizHintOn() }) }, () => {}) },
+  }
+  return m
+}
+
+module.exports = { methods, data: { quiz: OFF }, hasQuiz, ownWords, readMs }

@@ -20,6 +20,17 @@ test('N5条件/效果经作者读取、序列化不丢字段，合法配置通�
   assert.deepEqual(out.edges[0].conditions, [condition]); assert.deepEqual(out.edges[0].effects, effects);
   assert.equal(route.validate(g, nodes).valid, true);
 });
+test('「手里有 / 拿到过某样东西」经读取、存盘、转本机节点键都不丢，单独写和写在组合里都一样', () => {
+  const held = { op: 'ITEM_HELD', itemId: 'lamp', quantity: 2 }, got = { op: 'ITEM_ACQUIRED', itemId: 'key_1', quantity: 1 };
+  const conditions = [held, got, { op: 'NOT', condition: held }, { op: 'OR', conditions: [held, got] }];
+  const g = graph(conditions);
+  assert.deepEqual(JSON.parse(route.serialize(g)).edges[0].conditions, conditions);
+  assert.deepEqual(JSON.parse(route.serializeWithNodeKeys(g)).edges[0].conditions, conditions);
+  assert.equal(route.validate(g, nodes).valid, true);
+  for (const bad of [{ itemId: 'Lamp' }, { itemId: '' }, { quantity: 0 }, { quantity: 1000 }, { quantity: '2' }, { quantity: undefined }]) {
+    assert.equal(route.validate(graph([Object.assign({}, held, bad)]), nodes).valid, false, JSON.stringify(bad));
+  }
+});
 test('嵌套节点引用转clientNodeKey和复制均保留精确定位', () => {
   const g = graph(); const keyed = JSON.parse(route.serializeWithNodeKeys(g));
   assert.equal(keyed.edges[0].conditions[0].conditions[1].condition.nodeKey, '11');
