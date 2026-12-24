@@ -3,7 +3,7 @@ const fs = require('fs'), os = require('os'), path = require('path'), Module = r
 const C = path.join(__dirname, '../..'), X = path.join(C, '../../..'), out = path.resolve(process.argv[2] || 'shots'), M7F = path.join(X, 'tests/playrun/m7-f/shots.js');
 const m = new Module(M7F, module); m.filename = M7F; m.paths = module.paths; m._compile(fs.readFileSync(M7F, 'utf8').replace(/main\(\)\.catch[^\n]*/, 'module.exports = tool();'), M7F);
 const { shoot, host } = m.exports, LOOKS = { stardust: 'default', paper: 'yellow', survival: 'default', cyber: 'default' };
-const JOBS = [[path.join(C, 'run-feel'), ['HP扣一点', 'HP只剩1', 'HP加回来']], [path.join(C, 'run-ball'), ['HP归零']], [host, ['物品', '归零', '结算满']]];
+const JOBS = [[path.join(C, 'run-feel'), ['HP平时', 'HP扣一点', 'HP只剩1', 'HP加回来']], [path.join(C, 'run-ball'), ['HP归零']], [host, ['物品', '归零', '结算满']]];
 (async () => {
   fs.mkdirSync(out, { recursive: true }); const b = await chromium.launch(), bad = new Set(), q = JOBS.flatMap(([dir, scenes]) => Object.entries(LOOKS).map(([look, pal]) => ({ dir, scenes, look, pal })));
   await Promise.all([0, 1, 2, 3].map(async () => { for (let j; (j = q.shift());) {

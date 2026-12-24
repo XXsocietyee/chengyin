@@ -25,9 +25,9 @@ module.exports = {
   },
   /* 给 scripts/dice-shot 用：只有画布那一层，上面那排图标是普通视图，不在里面 */
   scenes: {
-    HP扣一点: real(ev('h1', 'lose', 'hp', 5, 4), [{ wait: 200 }, { shot: '平时' }, { wait: 280 }, { shot: '扣一点中间' }, { wait: 420 }, { shot: '碎开' }]),
+    HP平时: real(ev('h0', 'last', 'hp', 4, 4), [{ wait: 800 }, { shot: '平时' }]),
+    HP扣一点: real(ev('h1', 'lose', 'hp', 5, 4), [{ wait: 260 }, { shot: '数字在翻' }, { wait: 240 }, { shot: '扣一点中间' }, { wait: 700 }, { shot: '扣完' }]),
     HP只剩1: real(ev('h2', 'last', 'hp', 1, 1), [{ wait: 620 + 150 }, { shot: '只剩1' }]),
-    HP加回来: real(ev('h3', 'gain', 'hp', 2, 3), [{ wait: 1120 }, { shot: '拼好飞回' }, { wait: 260 }, { shot: '加回来中间' }, { wait: 700 }, { shot: '加完' }]),
-    HP浅底: real(ev('h4', 'lose', 'hp', 3, 2), [{ wait: 480 }, { shot: '浅底扣一点' }], { bg: '#fff8ea', tint: '#2a2420' }),
+    HP加回来: real(ev('h3', 'gain', 'hp', 2, 3), [{ wait: 380 }, { shot: '加回来中间' }, { wait: 700 }, { shot: '加完' }]),
     lose: scene(ev('s1', 'lose', 'hp', 3, 2), [350, 600, 900]), gain: scene(ev('s2', 'gain', 'luck', 2, 3), [200, 500]), nova: scene(ev('s3', 'nova'), [300]) }
 };

@@ -1,6 +1,6 @@
 /* 看得见的后果：掉一颗心、只剩一颗、得一颗星、心回来、掷出 20。盖在哪一屏上都行，自己不挡点击。
    data.event = {id, type:'lose'|'gain'|'last'|'nova', k, from, to, at}；at 是屏幕像素。data.tint、data.bg：题目自己换了字色底色时传。data.over 为真：这道题做完了。data.duel 为真：现在是掷骰画面，nova 不画。
-   发出：done {id}、feel {name}、stage {type:'shake'|'dim', ms}（题目自己抖一下、字让开一下，组件碰不到题目）。 */
+   发出：done {id}、feel {name}、没有别的：题不抖，字不让。 */
 const { makePlayer } = require('./engine/player.js');
 const { rowBox, CAP } = require('./engine/plan.js');
 const { d } = require('./engine/shape.js');
@@ -9,7 +9,6 @@ const { tone } = require('./engine/tone.js');
 const { hold } = require('../run-open/engine/hold.js');
 const { canvasClock } = require('../../core/clock.js');
 const { fitScale, freeCanvas } = require('../../core/canvas.js');
-const { createQuake } = require('../../core/quake.js');
 const base = require('../../core/base-behavior.js');
 
 const svg = (k, col, on) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="' + d(k) + '" fill="' + (on ? col : 'none') + '" stroke="' + col + '" stroke-width="1.6"/></svg>');
@@ -19,11 +18,11 @@ Component({
   options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base],
   properties: { petName: { type: String, value: '' } },
-  data: { say: '', flash: '', red: '', row: null, icons: [], bump: 0, bye: false, box: null, away: false, quake: '' },
+  data: { say: '', flash: '', red: '', row: null, icons: [], bump: 0, bye: false, box: null, away: false },
   observers: { 'show, look, pal, reduced, data, run'() { this._sync(); } },
   lifetimes: {
     attached() { this._on = true; this._sync(); },
-    detached() { this._on = false; if (this._quake) this._quake.free(); if (this._p) this._p.free(); this._p = null; this._drop(); if (this._ck) this._ck.free(); this._ck = null; }
+    detached() { this._on = false; if (this._p) this._p.free(); this._p = null; this._drop(); if (this._ck) this._ck.free(); this._ck = null; }
   },
   pageLifetimes: {
     hide() { if (this._ck) this._ck.pause(); this.setData({ away: true }); },
@@ -64,10 +63,9 @@ Component({
       };
       this._ck = hold(both); return this._ck;
     },
-    _shaker() { return this._quake || (this._quake = createQuake(quake => { if (this._on) this.setData({ quake }); })); },
     _drop() { if (this._fast) this._fast.free(); freeCanvas(this._cv); this._cv = this._fast = null; },
     _out() {
-      const px = v => Math.round(v * this._s * 100) / 100, send = (n, v) => this.triggerEvent(n, v);
+      const px = v => Math.round(v * this._s * 100) / 100;
       return {
         row: r => {
           if (!r) return this.setData({ row: null, icons: [], bye: false, flash: '' });
@@ -77,8 +75,8 @@ Component({
         },
         icon: m => { const w = this.data.row; if (w && w.k === 'hp') this.setData(w.n === m.n ? { bump: this.data.bump + 1 } : { 'row.n': m.n }); else this.setData({ icons: this._icons(m.n, m.pop) }); },
         last: () => {}, bye: () => this.setData({ bye: true }),
-        hit: () => { this.setData({ flash: this.data.flash === 'a' ? 'b' : 'a', red: this._skin.hit }); if ((this.data.data || NONE).quiz && !this.data.reduced) this._shaker().go(); send('stage', { type: 'shake', ms: 300 }); },
-        dim: ms => send('stage', { type: 'dim', ms: Math.round(ms) }), feel: name => this.fireFeel(name), done: id => this.fireDone({ id }),
+        hit: () => { this.setData({ flash: this.data.flash === 'a' ? 'b' : 'a', red: this._skin.hit }); },
+        feel: name => this.fireFeel(name), done: id => this.fireDone({ id }),
         open: (b, cb) => this._open({ x: px(b.x), y: px(b.y), w: px(b.w), h: px(b.h) }, b, cb),
         close: () => { this._drop(); this._try = 0; if (this._on) this.setData({ box: null }); }
       };
