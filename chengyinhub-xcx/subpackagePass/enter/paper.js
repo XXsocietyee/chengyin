@@ -22,8 +22,8 @@ const ticket = (o) => {
 /* 前后两半都要的：编译、地上的纸、门里那块地。同一块画布只备一份 */
 async function room(o) {
   const rest = o.rest || none, { make } = o, S = stage(o), pal = PAPER[o.pal] ? o.pal : 'default', P = PAPER[pal], W = o.w, H = o.h; await rest();
-  const tk = ticket(o), flip = make(1024, 2048), sheet = await paperTexture(make, rest, pal, 410, 864), x = flip.getContext('2d');
-  x.translate(0, 2048); x.scale(1024 / 410, -2048 / 864); x.drawImage(sheet, 0, 0, 410, 864); await rest();
+  const tk = ticket(o), sheet = await paperTexture(make, rest, pal, 410, 864);
+  const flip = [0, 1024].map((y) => { const c = make(1024, 1024), x = c.getContext('2d'); x.translate(0, 2048 - y); x.scale(1024 / 410, -2048 / 864); x.drawImage(sheet, 0, 0, 410, 864); return c; }); await rest();   /* 1024×2048 分上下两半画：微信的二维画布一边最多 1365 */
   const pc = make(420, 420), q = { S, W, H, P, pc, tk, F: 603 * Math.max(.72, H / 844), buddy: o.buddy && { cols: 8, ...o.buddy }, X: {} }; pc.getContext('2d').clearRect(0, 0, 420, 420);
   q.X.fib = S.tex(await fibre(make, rest), { mip: 1, wrap: 'repeat' }); await rest(); q.X.sheet = S.tex(flip, { mip: 1, wrap: 'mirror' }); await rest(); q.X.longs = S.tex(longs(P, make), { mip: 1, wrap: 'repeat', alpha: 1 }); await rest();
   q.X.pet = S.tex(pc, { alpha: 1 });

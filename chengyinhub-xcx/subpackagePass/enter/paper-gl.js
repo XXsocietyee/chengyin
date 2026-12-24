@@ -29,7 +29,7 @@ function stage(o) {
   const { pr, U: L } = program(VS, FS); ['tC', 'tS', 'tF', 'tG'].forEach((n, i) => gl.uniform1i(L[n], i));
   const mesh = (d, dyn) => { const a = d instanceof Float32Array ? d : new Float32Array(d), b = keep('Buffer', gl.createBuffer()); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, a, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); return { b, n: a.length / 12 }; };
   const bind = (u, t) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); };
-  const put = (t, cv, alpha) => { bind(0, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes(cv, alpha)); };
+  const put = (t, cv, alpha) => { if (Array.isArray(cv)) { const [a, b] = cv.map(q => bytes(q, alpha)), d = new Uint8Array(a.length + b.length); d.set(a); d.set(b, a.length); bind(0, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv[0].width, cv[0].height * 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); return; } bind(0, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes(cv, alpha)); };
   /* k：mip 要不要逐级缩小图；wrap 'repeat' / 'mirror'；alpha 有没有透明 */
   const tex = (cv, k = {}) => {
     const t = keep('Texture', gl.createTexture()), w = k.wrap === 'mirror' ? gl.MIRRORED_REPEAT : k.wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE; put(t, cv, k.alpha);
