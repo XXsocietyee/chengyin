@@ -1,5 +1,4 @@
 /* 故事页是 Skyline：fixed 会跳出总控那一层、被故事页压住，这里一处都不用。每一层都写了大小，铺满的靠外面那层（run-stage）铺满 */
-:host { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .rp { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 45; }
 .rp__box { position: absolute; left: 0; width: 100%; }
 .rp__scene { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }

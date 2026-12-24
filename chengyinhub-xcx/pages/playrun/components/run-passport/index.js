@@ -35,6 +35,7 @@ function layout(sw, sh) {
 }
 
 Component({
+  options: { virtualHost: true },   // 组件外壳不自成一层：层级和掷骰那几层在同一处比，铺满的是 run-stage 的 .rs
   behaviors: [base],
   data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '', btn: '', head: [], headTop: 0, headOn: false, wallet: false, go: '', was: '', barTop: 0, barH: 0 },
   observers: {

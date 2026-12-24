@@ -327,7 +327,7 @@ test('不用 fixed，也不用自己是 fixed 的组件；从外到里每一层�
   for (const n of ['index.wxss', 'index.wxml', 'index.js']) assert.doesNotMatch(read(n).replace(/\/\*[\s\S]*?\*\//g, ''), /position\s*:\s*fixed/, n);
   Object.values(JSON.parse(read('index.json')).usingComponents).forEach((p) => assert.doesNotMatch(fs.readFileSync(path.join(DIR, '../../../..', `${p}.wxss`), 'utf8'), /position\s*:\s*fixed/, p));
   const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, k, v]) => [k.trim(), v]), sized = (c, inline) => { const all = rules.filter(([k]) => k === c).map(([, v]) => v).join(';') + inline; return /(^|[;\s])width\s*:/.test(all) && /(^|[;\s])height\s*:/.test(all); };
-  assert.ok(sized(':host', ''));
+  assert.match(read('index.js'), /virtualHost: true/); assert.match(fs.readFileSync(path.join(DIR, '../run-stage/index.wxss'), 'utf8'), /\.rs \{ position: absolute; left: 0; top: 0; right: 0; bottom: 0;/, '没有外壳，铺满的靠它');
   const views = [...wxml.matchAll(/<(?:view|canvas)\b[^>]*>/g)].map(([t]) => [`.${/class="([\w-]+)/.exec(t)[1]}`, (/style="([^"]*)/.exec(t) || [0, ''])[1]]); assert.ok(views.length > 9);
   // 平页那本的高由里头两张写了高的画布撑开；小三角是边框画的
   views.filter(([c]) => !['.rp__book', '.rp__play'].includes(c)).forEach(([c, inline]) => assert.ok(sized(c, `;${inline}`), `${c} 没写大小`));
