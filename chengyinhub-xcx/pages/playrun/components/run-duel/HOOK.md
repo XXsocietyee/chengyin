@@ -10,7 +10,7 @@
 - `hold`：真的时候照常淡入、骰子照常落地，但不能抓、没有箭头、不示范。变成假才轮到玩家。故事页那一页倒下去的 560 毫秒用它。减弱动态不用倒，直接给假。
 - **它不铺底色。** 故事页的背景要一直在后面，正文要由故事页自己藏：先把那一页倒下去、字淡到 0，再把 `hold` 放开。不藏，字会从地面后面透出来。
 - `act`：`start {}`、`roll {at}`、`reroll {at}`、`accept {at}`、`refresh {}`。拿到新的一局状态就放进 `run` 或 `result`，两个都放也只演一次。
-- **没成要告诉它**：`selectComponent('#duel').fail(why)`，或者把 `{errorCode}` 放进 `result`。`core/run-api.js` 的 `ok:false` 直接传 `why`。它自己也数 8 秒。
+- **没成要告诉它**：`selectComponent('#duel').fail(why)`，或者把 `{errorCode}` 放进 `result`。`core/run-api.js` 的 `ok:false` 直接传 `why`。它自己数 35 秒（`beat.js` 的 `NET.wait`，和 `run-stage` 的 `HOLD` 一样长）；这段时间里小写的 `slow`、`net` 不理，骰子接着滚，别的（`login`、`update`、`conflict`、`refused`）马上收。
 - `feel {name}`：`stomp grab shake bounce slam crit tick last leap hit win big close luck lose burn press gain`。
 - `done`：`{kind, n, total, need, ok, crit, lucky, rerolled, extra, base}`。另有 `off`（没开掷骰）、`blocked`（现在掷不了，照 `run` 重新决定演哪个）、`resumed`（回来接着分点）。
 - 路上、结尾：`done` 以后自己淡掉，路上那颗在 420 毫秒里飞回 `from`；请等 460 毫秒再拆组件。开局：`done` 以后画面留着给 `run-open`、`run-points`，`show` 变假才收。
@@ -40,7 +40,8 @@
 ## 引导和摇手机
 - 轮到你掷就出「摇一摇手机」，不能摇就出「往上划，掷出去」。开局要等 `run-open` 的 `cue('guide', 'open')`，6 秒没等到自己出。问要不要再掷那一步不出。总控不用做什么。
 - 手一按上骰子（或摇起来），开局那两行马上退：两个组件用 `run-open/engine/touched.js` 直接通气，总控不用接。
-- 8 秒没回或断网，骰子回手边，这句换成「再试一次」；再扔走的还是原来那条路，服务器认得，不多掷。
+- 满 35 秒没回，骰子才回手边，这句换成「再试一次」；再扔走的还是原来那条路，服务器认得，不多掷。那以后结果才到，直接演，不用再扔。
+- 切到后台的那一段不算进 35 秒。
 - 等回话时再点，只轻震一下，不重复发。
 - 字和时间在 `engine/guide.js`，摇的门槛在 `engine/shake.js` 的 `RULE`，大小位置在 `index.wxss` 的 `.dz__guide`、`.dz__ph`。
 - 监听走 `utils/play-shake.js` 的 `holdAccelerometer`：全小程序一份，读数只给最后开的那个。故事里的硬币、骰子同时开着也不抢，这边放手它们接着听。恢复球和掷骰不同时出现。

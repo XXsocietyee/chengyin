@@ -12,7 +12,7 @@ function mount(box, o) {
   const stage = createStage({
     parts, canvas: o.nogl ? null : cv, clock, kind: c.kind, run: v.state(), look: o.look, pal: o.pal, reduced: !!o.reduced, W, H, safe: 0, top: 47, cap: { left: W - 97, bottom: 86 }, dpr: o.dpr || 2, crop: o.whole ? undefined : (top, h, then) => { cv.style.top = top + 'px'; cv.style.height = h + 'px'; then(); }, pet: g, hold: false, from: null,
     canvas2d: (w, h) => { if (o.pen === false) return null; const k = document.createElement('canvas'); k.width = w; k.height = h; return k; }, icons: b => (b.k === 'hp' ? pic.heart : b.k === 'deed' && o.icons && o.icons[b.stop] || (b.k === 'clue' ? '' : pic.paw)),
-    set: p => { Object.keys(p).forEach(k => { const m = /^(\w+)\[(\d+)\]\.(\w+)$/.exec(k); if (m) view[m[1]][m[2]][m[3]] = p[k]; else view[k] = p[k]; }); }, feel() {}, flat: () => { view.flat = true; }, solid: () => { view.flat = false; }, done() {}, act: (t, p) => late.push([clock.now() + 200, v.act(t, p)])
+    set: p => { Object.keys(p).forEach(k => { const m = /^(\w+)\[(\d+)\]\.(\w+)$/.exec(k); if (m) view[m[1]][m[2]][m[3]] = p[k]; else view[k] = p[k]; }); }, feel() {}, flat: () => { view.flat = true; }, solid: () => { view.flat = false; }, done() {}, act: (t, p) => late.push([clock.now() + (o.ms || 200), v.act(t, p)])
   });
   const stone = c => { const q = flatArt(o.look || 'stardust', dieLook(o.look || 'stardust', o.pal || 'default')); return q[c] || q.cut; };
   const dot = (f, top) => { if (!f) return ''; const [cls, num, st] = f.split('|'); return `<div class="dz__dot ${cls} ${top || ''}" style="${st}"><img class="dz__d20" src="${top ? pic[cls || 'n'] : stone(cls)[0]}"><span class="dz__num" style="${top ? '' : 'color:' + stone(cls)[1]}">${num}</span></div>`; };
