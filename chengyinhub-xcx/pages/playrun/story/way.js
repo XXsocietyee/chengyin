@@ -5,6 +5,7 @@ const { seen, MS } = require('../components/story-side/carry.js');
 const same = (a, b) => a != null && b != null && String(a) === String(b);
 const PENDING = ['game', 'kit', 'journeyCheck', 'choice'];   // 正文最后是还没做完的一块，那一块自己就是下一步
 const MAP = { w: 330, h: 150, pad: 200, dy: 18 };             // 网页 base.html nextCard 的那张图
+const COVER = 120;
 const LOOK = 40, TRIES = 25;   // 换章以后每 40 毫秒量一次新标题，最多一秒；量不到就直接显示
 /* 盖在正文上面的：开着就不走（网页 echo.js:80 ready） */
 const LAYERS = ['sheet', 'album', 'chapterPick', 'chapterGate', 'playKit', 'advancedPlay', 'quiz', 'journeyCheck', 'helpPanel', 'roleCard', 'medal', 'frag', 'leavePop', 'sceneConfirm', 'storyIntro', 'routeFly', 'chapStory'];
@@ -103,10 +104,17 @@ function methods({ trail, resume, toast, land }) {
       way.hold = !!wait || trail.trailState(card, d.nodes, {}, this._trailDoneAtLoad) === 'unknown';   // 这一章的收尾还没拿到
       return { way };
     },
+    _wayAt(at) { const d = this.data; return !this._playDisposed && !!d.dice.way && !d.dice.way.way.hold && [d.chapter.id, this._storyTop].join() === at; },
     /** 滑到底停稳了，或者点了那个名字。from = 名字此刻在屏幕上的位置 */
     _wayGo(from) {
       const d = this.data, w = d.dice.way && d.dice.way.way;
-      if (!w || this._wayT || this._playDisposed || covered(d)) return;
+      clearTimeout(this._wayC);
+      if (!w || this._wayT || this._playDisposed) return;
+      if (covered(d)) {   // 上面还盖着东西：到底那一下只来一次，记着，掀开了、还是这一章的章底就接着走
+        const at = [d.chapter.id, this._storyTop].join();
+        if (d.chapterFull) this._wayC = setTimeout(() => { if (this._wayAt(at)) this._wayGo(from); }, COVER);
+        return;
+      }
       const was = String(d.chapter.id), scope = this._runSessionScope(), s = resume.read(scope), next = this._chapterTrailNext;
       const gap = trail.gapBefore(d.chapterCards, next.id, Object.assign(this._wayRead(), { [was]: true }), d.nodes), id = String((gap || next).id);
       const win = wx.getWindowInfo(), fly = !d.reducedMotion && seen(from, { h: win.windowHeight }) ? { k: w.k, title: w.title, from, to: null } : null;
@@ -140,7 +148,7 @@ function methods({ trail, resume, toast, land }) {
       this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(got).exec();
     },
     _wayDone() {
-      clearTimeout(this._wayT); clearTimeout(this._wayQ);
+      clearTimeout(this._wayT); clearTimeout(this._wayQ); clearTimeout(this._wayC);
       this._wayT = this._wayQ = null; this._waySlow = false;
       if (!this._playDisposed && this.data.dice.fly) this.setData({ 'dice.fly': null });
     },

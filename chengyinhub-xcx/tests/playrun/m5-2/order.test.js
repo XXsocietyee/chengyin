@@ -206,7 +206,7 @@ t('减弱动态：不做示范，条一直整整齐齐', () => {
   r.run(0.5);
   assert.strictEqual(r.m.at(1).y, y);
 });
-t('示范只演动作：不换位置、不交；手一碰就停', () => {
+t('示范只演动作：不换位置、不交；手一碰就停，碰过再也不演', () => {
   const r = rig('paper');
   r.run(2.5);
   r.idle(30); // 玩家半分钟没动，画面早停了
@@ -217,7 +217,7 @@ t('示范只演动作：不换位置、不交；手一碰就停', () => {
   assert.strictEqual(r.g.demo, null);
   r.m.up();
   r.run(2);
-  assert.strictEqual(r.m.demo(), true);
+  assert.strictEqual(r.m.demo(), false);
   r.run(3);
   assert.deepStrictEqual(r.m.order(), ['d', 'b', 'a', 'c']);
   assert.strictEqual(r.of('answer').length, 0);
@@ -505,7 +505,7 @@ LOOKS.forEach((look) => {
       if (!ok) assert.strictEqual(r.of('settle').length, 1);
     }));
   });
-  t(`${look}：只捋到一半松手，停着；五秒没动示范一下，痕迹不往前走，再捋接着走`, () => {
+  t(`${look}：只捋到一半松手，停着一动不动，再捋接着走`, () => {
     const r = rig(look);
     r.run(2.5);
     r.swipe(0.4, r.lay.top + r.lay.h * 1.5);
@@ -515,11 +515,9 @@ LOOKS.forEach((look) => {
     r.run(0.3);
     const [front, y] = [r.g.front, r.g.tool.y];
     let most = 0;
-    for (let i = 0; i < 380; i += 1) { r.run(0.0165); most = Math.max(most, r.g.tool.y - y); }
-    assert(most > 8, `没示范：${most}`);
-    assert(!r.g.over && Math.abs(r.g.front - front) < 0.5, '示范把痕迹带走了');
-    r.run(1);
-    assert(Math.abs(r.g.tool.y - y) < 0.5, '示范完没回原处');
+    for (let i = 0; i < 380; i += 1) { r.run(0.0165); most = Math.max(most, Math.abs(r.g.tool.y - y)); }
+    assert(most < 0.01, `碰过了还自己动：${most}`);
+    assert(!r.g.over && Math.abs(r.g.front - front) < 0.5, '痕迹自己往前走了');
     r.swipe(1);
     r.m.up();
     r.run(3);
@@ -590,7 +588,7 @@ LOOKS.forEach((look) => t(`${look}：痕迹散了马上示范，工具照样走�
   tool.y = home + 200; tool.vy = 0;
   assert.strictEqual(b.game.model.demo(), true); b.game.kick(); b.run(1);
   assert(b.g.demo && Math.abs(tool.y - home) < 20, `示范到一半工具还在 ${tool.y - home}`);
-  b.run(3); b.g.moved = true; tool.y += 60;
-  assert.strictEqual(b.game.model.demo(), false, '工具自己演的，要等它回到位');
+  b.run(3);
+  assert.strictEqual(b.game.model.demo(), false, '进场自己蹭一下算一次，加这次两次，不再演');
 }));
 console.log(done.map((n) => `✓ ${n}`).join('\n') + `\n${done.length} 项全过`);

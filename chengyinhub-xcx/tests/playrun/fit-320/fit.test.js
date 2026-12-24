@@ -135,7 +135,7 @@ test('11 正文一屏放不下：从「返回」下面滑起，上一步那句�
   A.equal(into.pop(), 'qst-top');
   const css = require('node:fs').readFileSync(require.resolve(P + 'q-story/index.wxss'), 'utf8');
   A.match(/\.qst__plain \{[^}]*\}/.exec(css)[0], /mask-image: linear-gradient\(#000 90%, transparent\)/);
-  A.ok(Number(/([\d.]+)px$/.exec(/padding:([^;]*)/.exec(p.data.ink)[1])[1]) >= (area.h - area.top) * 0.1, '滑到底时最后一句要在渐隐的上面');
+  A.ok(parseFloat(/padding:([^;]*)/.exec(p.data.ink)[1].split(' ')[2]) >= (area.h - area.top) * 0.1, '滑到底时最后一句要在渐隐的上面');
 });
 
 test('11 微信字号放大时，手动断的行也不超宽', async () => {

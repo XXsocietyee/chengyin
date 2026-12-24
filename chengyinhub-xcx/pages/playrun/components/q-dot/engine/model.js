@@ -1,6 +1,9 @@
 // 句号题：手和状态。不碰 wx，时间由 step(秒) 往前走。
 // ph：in 圆长出来 | play 能动 | judge 松手，转回去、开始胀 | wait 胀着等回执 | bad 瘪下去 | hit 胀破 | good 收成一个句号 | done
-const { mix, clamp, spring, ease } = require('../../q-kit/u.js');
+const { mix, clamp, ease } = require('../../q-kit/u.js');
+const { breath, sit, demos } = require('../../q-kit/still.js');
+
+const LAND = 0.34;
 const { LX, LW, fit, opt, round, near, big, hang } = require('./type.js');
 const { many } = require('./many.js');
 
@@ -20,8 +23,8 @@ function Dot(o) {
   const S = o.S;
   const emit = o.emit || (() => {});
   const g = {
-    S, H: o.H, top: o.top, q: o.data.q, ph: 'in', now: 0, pt: 0, rot: { x: 0, v: 0 }, hs: { x: 1, v: 0 }, ht: { x: 0, v: 0 },
-    rf: -9, lt: -9, full: 0, held: null, pk: null, arm: null, lost: false, show: null, sh: 0, fl: 0, tone: 0, seq: 0, fail: 0, moving: true,
+    S, H: o.H, top: o.top, q: o.data.q, ph: 'in', now: 0, pt: 0, rot: { x: 0, v: 0 }, hs: { x: 1, v: 0 },
+    rf: -9, lt: -9, full: 0, held: null, pk: null, arm: null, lost: false, show: null, fl: 0, breath: null, tone: 0, seq: 0, fail: 0, moving: true,
     o: o.data.options.slice(0, 6).map((q, i) => ({ i, id: q.id, t: q.label, s: { x: 1, v: 0 }, sw: 0, dead: false })),
   };
   let hints = (o.data.hints || []).length;
@@ -31,6 +34,7 @@ function Dot(o) {
   let verdict = null;
   let tick = 0;
   let early = false;
+  const shows = demos();
   const inside = o.small ? near : round;   // 圆里的字，小屏按词断
   let lead = IN - FROM;               // 外壳从题装上就开始数示范，原型从圆长好才数：没碰过之前，每次晚这么多
 
@@ -38,8 +42,8 @@ function Dot(o) {
   const t = () => g.now - g.pt;
   // 一步里换阶段，等这一步走完才算数，不然后面的判断会拿着旧时间把动画跳过去
   function set(p) { if (stepping) next = p; else { g.ph = p; g.pt = g.now; } }
-  // 对错那一下：错了都抖，末世抖得重、对了也抖；城市的灯闪一下
-  const jolt = (k) => { g.sh = k; g.fl = S.mat === 'cyber' ? 1 : 0; };
+  // 对错那一下整屏不晃；城市的灯闪一下
+  const flash = () => { g.fl = S.mat === 'cyber' ? 1 : 0; };
   const paint = (k) => { g.tone = k; emit('tone', k); };
 
   // 还剩几个圆，就重新围一圈；字号收齐，最大的不超过最小的 1.35 倍。k 是矮屏上圆缩多少
@@ -123,6 +127,7 @@ function Dot(o) {
     g.show = null;
     early = false;
     lead = 0;
+    shows.touch();
     if (!open() || g.held) return false;
     const q = live().find((x) => { const c = pos(x); return Math.hypot(c[0] - p[0], c[1] - p[1]) < c[2] + 4; });
     if (!q) return false;
@@ -187,6 +192,7 @@ function Dot(o) {
     if (g.many) { g.many.tap(i); return; }
     const q = g.o[i];
     if (!q || q.dead || g.held || !open()) return;
+    shows.touch();
     g.show = null;
     early = false;
     lead = 0;
@@ -208,9 +214,11 @@ function Dot(o) {
   }
   // 示范：第一个圆往底下晃一截，底下那颗句号跟着鼓一下。数照网页 play.js 的 tz、7-dot.js 的 step 和 stop。不作答
   function demo() {
+    if (!shows.can()) return false;
     if (g.many) return g.many.demoGo();
     if (g.ph === 'in') { early = true; return true; }      // 圆还没长好，长好了马上演
     if (g.ph !== 'play' || g.held || g.arm || g.show || o.reduced) return false;
+    shows.did();
     g.show = { q: live()[0], t: -lead / 1.8 };
     g.moving = true;
     return true;
@@ -264,10 +272,9 @@ function Dot(o) {
     swap(arrange(verdict.text, 1), 0.46);
     g.full = g.now + 1.6;
     g.hs.v = -5;
-    g.ht.v = 2.2;
     g.sv = { x: s0, v: -7 };
     set('bad');
-    jolt(S.mat === 'survival' ? 9 : 4);
+    flash();
     emit('feel', 'wrong');
   }
 
@@ -275,12 +282,10 @@ function Dot(o) {
   function step(dt) {
     stepping = true;
     g.now += dt;
-    g.sh *= Math.exp(-dt * 9);
     g.fl *= Math.exp(-dt * 5);
     const T = t();
-    g.o.forEach((q) => { spring(q.s, g.held === q ? (g.at ? 1.1 : 1.05) : 1, 300 * S.k, 15 * S.c, dt); });
-    spring(g.hs, 1, 210, 11, dt);
-    spring(g.ht, 0, 170, 9, dt);
+    g.o.forEach((q) => { sit(q.s, g.held === q ? (g.at ? 1.1 : 1.05) : 1, dt, 0.002); });
+    sit(g.hs, 1, dt, 0.002);
     if (g.ph === 'in' && T > IN - FROM) set('play');
     if (g.ph === 'play') {
       if (early) { early = false; if (demo()) g.show.t = 0; }
@@ -293,11 +298,11 @@ function Dot(o) {
         if (w.t >= 1) { g.show = null; to = 0; }
       }
       if (g.held) g.rot.x += (g.to - g.rot.x) * (1 - Math.exp(-dt * 26));
-      else spring(g.rot, to, 70 * S.k, 13 * S.c, dt);
+      else sit(g.rot, to, dt, 0.008);
     }
     if (g.many) g.many.step(dt);
     if (g.ph === 'judge' || g.ph === 'wait') {
-      let u = g.tt ? clamp(T / g.tt) : 1;
+      let u = out(T / LAND);             // 转回去、胀起来一起走，LAND 秒停死；什么时候揭晓还照原来的数
       if (S.mat === 'survival') u = Math.floor(u * 7 + 0.3) / 7;
       if (g.ph === 'wait') u = 1;
       g.rot.x = g.r0 * (1 - u);
@@ -305,10 +310,12 @@ function Dot(o) {
       const v = Math.floor((Math.abs(g.r0) * u) / 0.26);
       if (v !== tick) { tick = v; if (u < 1) emit('feel', 'touch'); }
       const w = g.ph === 'wait' ? 1 : clamp((T - g.tt) / 0.62);
-      // 要胀不胀：一直绷着发颤，对和错在回执到之前一模一样
-      g.pk.sw = w <= 0 ? 0 : out(w) * (0.8 + 0.2 * w) + Math.sin(g.now * 70) * 0.012 * w - (g.ph === 'wait' ? 0.05 * (1 - Math.cos(T * 3)) : 0);
+      // 胀到顶就停住，等久了只有明暗；对和错在回执到之前一模一样
+      g.pk.sw = g.ph === 'wait' ? 1 : out(T / LAND);
+      g.breath = g.ph === 'wait' && !o.reduced ? breath(T + 0.6) : null;   // 胀满已经过了 0.6 秒
       if (w >= 1) {
         if (!verdict) { if (g.ph === 'judge') set('wait'); } else {
+          g.breath = null;
           g.rot.x = 0;
           if (verdict.ok) { g.o0 = pos(g.pk); poster(); set('hit'); } else fall();
           verdict = null;
@@ -316,20 +323,20 @@ function Dot(o) {
       }
     }
     if (g.ph === 'bad') {
-      spring(g.sv, 0, 230, 8, dt);
+      sit(g.sv, 0, dt, 0.002);
       g.pk.sw = g.sv.x * (1 - seg(T, 0.4, 0.6));
       if (T > 1.2) { g.pk.sw = 0; g.pk = null; set('play'); emit('settle', { seq: g.seq }); }
     }
     if (g.ph === 'hit') {
       if (g.tone === 0 && T > 0.3) paint(1);
-      if (T > 1.75) { g.pk.sw = 0; paint(-1); set('good'); jolt(S.mat === 'survival' ? 5 : 0); emit('feel', 'right'); }
+      if (T > 1.75) { g.pk.sw = 0; paint(-1); set('good'); flash(); emit('feel', 'right'); }
     }
     if (g.ph === 'good' && T > 1.4) set('done');
     stepping = false;
     if (next) { const p = next; next = ''; set(p); if (p === 'done') emit('settle', { seq: g.seq, at: { x: 0, y: g.py - 6, w: 390, h: g.ch + 12 } }); }
     const calm = (s, to) => Math.abs(s.v) < 0.02 && Math.abs(s.x - to) < 0.002;
-    g.moving = !(g.ph === 'done' || (g.ph === 'play' && !early && !g.held && !(g.many && g.many.busy) && !g.arm && !g.show && !g.pk && g.now >= g.full && calm(g.rot, 0) && calm(g.hs, 1) && calm(g.ht, 0) && g.o.every((q) => calm(q.s, 1))));
-    if (!g.moving && g.ph === 'play') { g.rot.x = g.rot.v = g.ht.x = 0; g.hs.x = 1; g.o.forEach((q) => { q.s.x = 1; }); }
+    g.moving = !(g.ph === 'done' || (g.ph === 'play' && !early && !g.held && !(g.many && g.many.busy) && !g.arm && !g.show && !g.pk && g.now >= g.full && calm(g.rot, 0) && calm(g.hs, 1) && g.o.every((q) => calm(q.s, 1))));
+    if (!g.moving && g.ph === 'play') { g.rot.x = g.rot.v = 0; g.hs.x = 1; g.o.forEach((q) => { q.s.x = 1; }); }
     return g.moving;
   }
   function run(till) { for (let i = 0; i < 900 && !till(); i += 1) { if (g.ph === 'wait' && !verdict) return; step(1 / 60); } }
@@ -363,7 +370,7 @@ function Dot(o) {
     tail(g.pk.t);
   }
 
-  if (o.data.multi) g.many = many(g, o, { set, jolt, poster, swap, arrange, run, emit, find: (p) => live().find((x) => { const c = pos(x); return Math.hypot(c[0] - p[0], c[1] - p[1]) < c[2] + 4; }) });
+  if (o.data.multi) g.many = many(g, o, { set, flash, shows, poster, swap, arrange, run, emit, find: (p) => live().find((x) => { const c = pos(x); return Math.hypot(c[0] - p[0], c[1] - p[1]) < c[2] + 4; }) });
   // 重进：错过的那一个已经退场；已经答对的直接是收尾的样子
   const r0 = o.receipt;
   if (r0) {

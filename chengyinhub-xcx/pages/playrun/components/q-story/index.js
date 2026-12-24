@@ -9,10 +9,11 @@ const { colors } = require('../q-kit/colors.js');
 const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { point, edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { lines: snap, SMALL } = require('../q-kit/break.js');
 const { readFontScale } = require('../../../../utils/font-scale.js');
 const { toList } = require('../q-shell/contract.js');
-const { Model, lines } = require('./engine/model.js');
+const { Model, pad, lines } = require('./engine/model.js');
 const { createDraw, hintInk } = require('./engine/draw.js');
 
 const BIG = 36, MID = 32;      // 标题和选项、正文的字号，rpx，和 index.wxss 用的两个变量一样大
@@ -39,10 +40,10 @@ Component({
     sync() {
       const { show, look, pal, dice, reduced, area: a, data: d, receipt } = this.properties;
       if (!this.ready) return;
-      if (!show || !d || !a || !a.w) { this.close(); this.path = []; return; }
+      if (!show || !d || !a || !a.w) { this.close(); this.path = []; this.first = this.wrote = ''; return; }
       const q = norm(d);
       const r = receipt || {};
-      const key = [look, pal, dice, reduced, a.w, a.h, a.top, a.bottom].join('|');
+      const key = [look, pal, dice, reduced, a.w, a.h, a.top, a.bottom, hold(`${this.first || (this.first = q.stepId + q.q)}`, look, () => this.sync())].join('|');
       if (key !== this.key) { this.close(); this.key = key; this.open(q, a, r); return; }
       if (!this.m && !this.data.plain) { this.q = q; this.seen = r; return; }   // 画布还在拿
       const was = this.seen;
@@ -58,14 +59,14 @@ Component({
       const roomy = a.h > 700;
       const TOP = a.top + (roomy ? 10 : 4);      // 844 高的屏上正好是网页的 122～800
       const BOT = a.bottom - (roomy ? 6 : 0);
-      const side = a.w < 350 ? 24 : 28;          // 和 model.js 的版心一样
+      const side = pad(a.w, dice);
       const y0 = Math.max(0, TOP - UP);
       const y1 = Math.min(a.h, BOT + UP);
       const key = this.key;
       this.q = q;
       this.seen = r;
       this.told = q.hints.length;
-      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-ink:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C, dice)};padding:${TOP - a.top}px ${side}px ${Math.max(60, a.h - BOT)}px`, win: `top:${a.top}px;height:${a.h - a.top}px`, keys: [], live: '', hint: this.fold(q.hints[q.hints.length - 1], MID) }, () => {
+      this.setData({ on: true, plain: false, cv: `top:${y0}px;height:${y1 - y0}px`, ink: `font-family:${C.face};color:${C.ink};--qst-ink:${C.ink};--qst-acc:${C.acc};--qst-hint:${hintInk(look, pal, C, dice)};padding:${TOP - a.top}px ${side.r}px ${Math.max(60, a.h - BOT)}px ${side.l}px`, win: `top:${a.top}px;height:${a.h - a.top}px`, keys: [], live: '', hint: this.fold(q.hints[q.hints.length - 1], MID) }, () => {
         pickCanvas(this, '.qst__cv').then((c) => {
           if (this.key !== key || this.m) return;
           let st = null;
@@ -82,9 +83,11 @@ Component({
           this.tick = canvasClock(c.canvas);
           this.clk = Clock({ clock: this.tick, reduced });
           this.m = Model({
-            W: a.w, top: TOP, bottom: BOT, look, reduced, data: this.q, kept: this.properties.keep, now: this.clk.now, on: (n, x) => this.on(n, x),
+            W: a.w, top: TOP, bottom: BOT, look, dice, reduced, data: this.q, kept: this.properties.keep, now: this.clk.now, on: (n, x) => this.on(n, x),
             measure: (t, z, wt) => hand.width(pen, t, `${wt} ${z}px ${C.face}`),
           });
+          if (this.wrote === this.first && this.m.z.st === 'in') this.m.z.ti -= 9;   // 字体到了重新排字：故事已经在屏上，不再淡进来一遍
+          this.wrote = this.first;
           if (!this.m.z.fits) { this.toPlain(this.q); return; }
           this.kick();
           if (this.seen.all) this.end(this.seen);
@@ -166,7 +169,8 @@ Component({
       const { w } = this.properties.area || {};
       if (!t || !w || w >= SMALL) return t || '';
       const z = rpx * w / 750 * readFontScale();
-      return snap(t, w - (w < 350 ? 48 : 56) - 2, (c) => (c < '\u2000' ? z * 0.62 : z), { line: 4, even: 8 }).L.join('\n');
+      const p = pad(w, this.properties.dice);
+      return snap(t, w - p.l - p.r - 2, (c) => (c < '\u2000' ? z * 0.62 : z), { line: 4, even: 8 }).L.join('\n');
     },
     onPick(e) {
       const i = Number(e.currentTarget.dataset.i);
@@ -183,9 +187,11 @@ Component({
     find(e) { return toList(e.changedTouches).find((t) => t.identifier === this.finger); },
     onDown(e) {
       const t = e.changedTouches[0];
-      if (!this.m || (this.finger != null && e.touches && e.touches.length > 1)) return;
+      if (!this.m || (this.finger != null && e.touches && e.touches.length > 1)) return false;
       if (this.finger != null) this.onCancel();   // 上一下没收到松手
-      if (this.m.down(this.at(t))) { this.finger = t.identifier; this.busy(true); }
+      const took = this.m.down(this.at(t));
+      if (took) { this.finger = t.identifier; this.busy(true); }
+      return took;
     },
     onMove(e) { const t = this.m && this.find(e); if (t) this.m.move(this.at(t)); },
     onUp(e) { if (this.m && this.find(e)) { this.finger = null; this.m.up(); this.busy(false); } },

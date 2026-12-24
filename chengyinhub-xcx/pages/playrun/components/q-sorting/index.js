@@ -2,6 +2,7 @@
 // 给外壳：keep() → 箱名那条的上沿（页面像素，没开着回 null）。提示、反馈的底板最低只能到这里，箱名要一直看得到。
 const { pick, dead } = require('../q-kit/pick.js');
 const { point, edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { toList } = require('../q-shell/contract.js');
 const { createEngine, boxOf } = require('./engine.js');
 
@@ -48,7 +49,7 @@ Component({
         return;
       }
       const a = p.area;
-      const key = keyOf(d) + [a.w, a.h, a.top, a.bottom].join();
+      const key = keyOf(d) + [a.w, a.h, a.top, a.bottom, hold(keyOf(d), p.look, () => this._sync())].join();
       if (key === this._key) return;
       const ask = keyOf(d);
       this._kept = ask === this._ask ? (this._e ? this._e.model.kept() : this._kept) : this._ask == null ? this.data.keep : null;   // 转屏：划到哪还在哪
@@ -117,15 +118,17 @@ Component({
 
     /* ---------- 手 ---------- */
     onDown(e) {
-      if (!this._e) return;
+      if (!this._e) return false;
       const two = this._held && e.touches && e.touches.length > 1;
       this._lift();                                               // 按着的那一条被换掉时收不到松手，从这一下重新算
-      if (two) return;                                            // 真有第二根手指，先放手
+      if (two) return false;                                       // 真有第二根手指，先放手
       const t = e.changedTouches[0];
       this._held = true;
       this._id = t.identifier;
       this._where();
-      if (this._e.model.down(this._at(t))) this.triggerEvent('busy', { on: true });
+      const took = !!this._e.model.down(this._at(t));
+      if (took) this.triggerEvent('busy', { on: true });
+      return took;
     },
     onMove(e) {
       const t = this._find(e.touches);

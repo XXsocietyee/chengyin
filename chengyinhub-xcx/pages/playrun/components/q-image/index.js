@@ -6,6 +6,7 @@ const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { open, ROOM } = require('./engine/run.js');
 
 const SKY = 78;                                          // 镜片最高到这里，再往上是返回和提示
@@ -48,7 +49,7 @@ Component({
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); return; }
       const ask = JSON.stringify([q.q, q.multi, q.options]);
-      const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl, hold(ask, look, () => this.open())].join('|');
       if (key === this.key) return;
       if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = Object.assign({}, k.bad); this.kept = k.on || null; this.ask = ask; }   // 换了题；只是转屏、换配色，圈错过的还在
       this.close();
@@ -157,7 +158,7 @@ Component({
     say(live) { if (this.on) this.setData({ live }); },
 
     at(t) { return [t.clientX, t.clientY - this.top]; },
-    onDown(e) { const t = e.changedTouches[0]; if (this.r) this.r.m.down(t.identifier, this.at(t)); },
+    onDown(e) { const t = e.changedTouches[0]; return !!this.r && !!this.r.m.down(t.identifier, this.at(t)); },
     onMove(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.move(t.identifier, this.at(t))); },
     onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); },
     onCancel() { if (this.r) this.r.m.cancel(); },

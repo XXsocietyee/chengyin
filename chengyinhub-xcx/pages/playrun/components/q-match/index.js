@@ -6,6 +6,7 @@ const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { edge } = require('../q-kit/touch.js');
+const { hold } = require('../../core/fonts.js');
 const { open, ROOM } = require('./engine/run.js');
 
 Component({
@@ -42,7 +43,7 @@ Component({
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); this.kept = null; return; }
       const ask = JSON.stringify([q.q, q.step, q.left, q.right]);
-      const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
+      const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl, hold(ask, look, () => this.open())].join('|');
       if (key === this.key) return;
       this.kept = ask === this.ask && this.r ? this.r.m.kept() : this.ask === ask ? this.kept : this.ask == null ? this.data.keep : null;   // 转屏、换配色：条在哪还在哪
       this.ask = ask;
@@ -85,7 +86,7 @@ Component({
       this.names();
     },
     close() {
-      this.key = '';
+      this.key = ''; this.held = this.late = false; this.word = null;
       if (this.r) { this.r.m.cancel(); this.r.free(); }
       if (this.clk) { this.clk.stop(); this.tick.free(); }
       if (this.st) this.st.free(!this.on);
@@ -98,6 +99,7 @@ Component({
     },
     names() {
       if (!this.on || !this.r) return;
+      if (this.held) { this.late = true; return; }                // 手还拖着：读屏的按钮和那句话等放下再换
       const { left, right } = this.data.data;
       const { m } = this.r;
       const b = this.r.boxes();
@@ -160,13 +162,14 @@ Component({
     },
     // 没做完就关：条挪到哪、哪几条先放上了。已经交上去的服务器记着，不带
     save() { if (!this.r) return null; const k = this.r.m.kept(); return { slots: k.slots, wait: k.wait.filter((x) => !x[2]) }; },
-    say(live) { if (this.on) this.setData({ live }); },
+    say(live) { if (this.on && this.held) this.word = live; else if (this.on) this.setData({ live }); },
+    free() { this.held = false; if (this.late) { this.late = false; this.names(); } if (this.word != null) { this.setData({ live: this.word }); this.word = null; } },
 
     at(t) { return [t.clientX, t.clientY - this.top - this.r.y]; },
-    onDown(e) { const t = e.changedTouches[0]; if (this.r) this.r.m.down(t.identifier, this.at(t)); },
+    onDown(e) { const t = e.changedTouches[0]; this.held = !!this.r; return !!this.r && !!this.r.m.down(t.identifier, this.at(t)); },
     onMove(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.move(t.identifier, this.at(t))); },
-    onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); },
-    onCancel() { if (this.r) this.r.m.cancel(); },
+    onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); this.free(); },
+    onCancel() { if (this.r) this.r.m.cancel(); this.free(); },
     onKey(e) { const { left, i } = e.currentTarget.dataset; if (this.r) this.r.m[left ? 'tapLeft' : 'tap'](Number(i)); },
   }, ['onDown', 'onMove', 'onUp', 'onCancel']),
 });

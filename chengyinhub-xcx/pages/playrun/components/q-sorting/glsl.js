@@ -1,6 +1,6 @@
-// 四种材料的着色器，原型 kinds/sorting/kind.js 原样搬来。改四处：行数上限 8 → 10（后端最多收 10 条）；
+// 四种材料的着色器，原型 kinds/sorting/kind.js 搬来。会晃的都停住：相纸的水纹不推纸、雾不飘，灯的前沿不乱闪。另改四处：行数上限 8 → 10（后端最多收 10 条）；
 // 读字的贴图走 TX，纸很长时一张贴图放两栏（fold），单边才不过 1365；小屏上裂缝少抖一点（uJ），纸没完时底边渐隐（uV）。
-const COM = 'precision highp float;varying vec2 p;uniform sampler2D X,D,Q,N;uniform vec2 S,tp;uniform vec4 R,rw[10],pl;uniform float uN,T,I,lt,uF,uE,uW,uG,uB,uP,uC,uJ,uV;uniform vec3 cp,ck,ca,cb,ct;\n' +
+const COM = 'precision highp float;varying vec2 p;uniform sampler2D X,D,Q,N;uniform vec2 S,tp;uniform vec4 R,rw[10],pl;uniform float uN,T,I,lt,uF,uE,uW,uG,uB,uP,uC,uJ,uV,uK;uniform vec3 cp,ck,ca,cb,ct;\n' +
   'float f(vec2 q){return texture2D(N,q/512.).r;}float w(vec2 q){return texture2D(N,(floor(q)+.5)/512.).a;}\n' +
   'float box(vec2 q){vec2 a=q-R.xy,b=R.xy+R.zw-q;return min(min(a.x,a.y),min(b.x,b.y));}\n' +
   /* 字：每一行自己左右挪；y 是这一行的「拽住」程度 */
@@ -35,17 +35,17 @@ const FSH = {
     'c=ov(c,vec4(a.rgb,1.)*a.a*al);c=ov(c,vec4(b.rgb*.97,1.)*b.a*ar);float ga=pour*(1.-smoothstep(-1.,2.2,max(-sl,sr)));ga=max(ga,pour*(1.-al)*(1.-ar));ga=max(ga,pour*(1.-smoothstep(2.2,4.4,min(abs(sl),abs(sr))+(f(p*1.1)-.5)*3.5)));c=ov(c,vec4(au,1.)*ga);}\n' +
     'float td=length(p-tp)+(f(p*1.3)-.5)*12.;c.rgb=mix(c.rgb,ck,(1.-smoothstep(uB-3.,uB,td))*(.6+.4*step(.3,w(p)))*.85);gl_FragColor=c*I;}',
   stardust: 'float im(vec2 q){float a=.32*f(q*.22)+.2*smoothstep(0.,R.w,q.y-R.y);for(int i=0;i<11;i++){float k=float(i);vec2 c=R.xy+R.zw*vec2(fract(sin(k*12.98+1.)*437.5),fract(sin(k*78.23+2.)*197.3));float r=26.+74.*fract(k*.377);a+=(1.-smoothstep(r-5.,r+3.,distance(q,c)))*(.12+.24*fract(k*.71));}return min(a,1.);}\n' +
-    'void main(){vec2 dv=p-tp;float r=length(dv)+.01,rp=uB*.02*sin(r*.12-T*7.)*exp(-r/90.);vec2 q=p+dv/r*rp*3.;float s=box(q),n=f(q*.9),n2=f(q*2.6);vec4 sh=vec4(0.,0.,0.,smoothstep(-34.,10.,box(p-vec2(0.,10.)))*.5);float o=op(q.y);\n' +
+    'void main(){vec2 dv=p-tp;float r=length(dv)+.01;vec2 q=p;float s=box(q),n=f(q*.9),n2=f(q*2.6);vec4 sh=vec4(0.,0.,0.,smoothstep(-34.,10.,box(p-vec2(0.,10.)))*.5);float o=op(q.y);\n' +
     'float x=sd(q)+(f(q*1.4)-.5)*5.;vec2 fr=far(q);vec3 t=tx(q);float tt=smoothstep(.2,.7,max(t.x,t.y));float inn=smoothstep(-1.,1.,s-14.),h=jam(q),ph=im(q);\n' +
     'float l0=mix(.07+.13*ph*n+.04*n2,mix(.82,1.,uN*t.y),tt);float dv0=smoothstep(-10.,80.,o*uP-fr.x+(n-.5)*120.+(n2-.5)*26.)*smoothstep(0.,.09,o);float tr=(1.-smoothstep(9.5,11.5,abs(x)));\n' +
-    'dv0*=1.-smoothstep(0.,.5,h)*(.75+.25*f(q*.5+T*9.));float lA=mix(.985-.27*ph-.03*n,.03,tt),lB=mix(.02+.27*ph,.985,tt);float sd_=smoothstep(-1.2,1.2,x),l=mix(lA,lB,sd_);\n' +
+    'dv0*=1.-smoothstep(0.,.5,h)*(.75+.25*f(q*.5));float lA=mix(.985-.27*ph-.03*n,.03,tt),lB=mix(.02+.27*ph,.985,tt);float sd_=smoothstep(-1.2,1.2,x),l=mix(lA,lB,sd_);\n' +
     'l=mix(l,.02,smoothstep(0.,2.,x)*(1.-smoothstep(9.,16.,x))*.8*(1.-tt));float lt_=mix(.95,.02,sd_)+.5*smoothstep(8.,10.,x);float lm=mix(l0,l,dv0);lm=mix(lm,lt_,tr*(1.-dv0));lm+=dv0*(1.-dv0)*.5*(.5-l);\n' +
-    'float fg=.44+.34*(f(q*.7+vec2(T*14.,T*5.))-.5);lm=mix(lm,mix(fg,.8,tt*.8),smoothstep(0.,.9,h)*.85);\n' +
+    'float fg=.44+.34*(f(q*.7)-.5);lm=mix(lm,mix(fg,.8,tt*.8),smoothstep(0.,.9,h)*.85);\n' +
     'lm+=(w(q)-.5)*.09*(1.-abs(lm-.5));vec3 c=mix(cp,cp*lm+vec3(.012),inn);float sp=(1.-smoothstep(uB-2.5,uB,r))*smoothstep(uB-9.,uB-2.,r);c+=sp*.75*inn;c+=(1.-smoothstep(uB*.2,uB,r))*.10*inn;c+=cos(r*.12-T*7.)*exp(-r/90.)*uB*.0035*inn;gl_FragColor=ov(sh,vec4(c,1.)*smoothstep(-1.,1.,s))*I;}',
   cyber: 'float lit(float s,float o){return smoothstep(-.004,.02,uE-s);}\n' +
     'void main(){float s=box(p),n=f(p*1.7);float x=sd(p);vec2 fr=far(p);vec3 t=tx(p);float h=jam(p);\n' +
     'vec2 b=vec2(p.x-R.x,p.y-R.y)/vec2(92.,34.);b.x+=mod(floor(b.y),2.)*.5;vec2 bf=fract(b);float mo=min(min(bf.x,1.-bf.x)*92.,min(bf.y,1.-bf.y)*34.);float br=f(floor(b)*vec2(37.,91.));vec3 al=cp*(.8+.5*br+.35*(n-.5)+.12*(w(p)-.5));al=mix(cp*.45,al,smoothstep(1.,3.,mo+(n-.5)*2.));\n' +
-    'float fk=fract(sin(floor(T*26.)*12.9)*437.);float bl=1.-smoothstep(-30.,60.,p.y-uF+(f(p*.7)-.5)*70.);float L=lit(fr.y,0.)*bl;float hd=exp(-abs(uE-fr.y)*26.)*step(.0001,uE)*(1.-uW);L*=1.-h*step(.38,fk);L*=mix(1.,.72+.28*step(.25,fk),hd);\n' +
+    'float fk=fract(sin(floor(T*26.)*12.9)*437.);float bl=1.-smoothstep(-30.,60.,p.y-uF+(f(p*.7)-.5)*70.);float L=lit(fr.y,0.)*bl;float hd=exp(-abs(uE-fr.y)*26.)*step(.0001,uE)*(1.-uW);L*=1.-h*step(.38,fk);L*=mix(1.,.9,hd);\n' +
     'float fa=exp(-fr.x/46.)*.75+exp(-fr.x/190.)*.62;vec3 ne=mix(ca,cb,smoothstep(-3.,3.,x));float te=smoothstep(.2,.7,max(t.x,t.y))*(.9+.16*(n-.5));float nm=uN*t.y;vec3 pa=mix(al,mix(vec3(.86,.88,.9),ck,nm),te);\n' +
     'vec3 c=pa*(vec3(.72+mix(.16,.28,nm)*te)+ne*L*fa*1.9);c+=ne*L*fa*.13;c+=te*L*fa*ne*.16;\n' +
     'float ax=abs(x),rr=6.5,pr=clamp(1.-ax/rr,0.,1.);float tb=(1.-smoothstep(rr-1.,rr+.6,ax))*(1.);c*=1.-.5*(1.-smoothstep(rr,rr+10.,abs(x-5.)))*(1.-L)*(1.);vec3 gs=mix(vec3(.15,.17,.21),vec3(.42,.46,.52),pr)+.5*(1.-smoothstep(0.,1.6,abs(x+2.4)));float LT=lit(fr.y,0.)*(1.-h*step(.38,fk));vec3 hot=mix(ne*1.1,vec3(1.),smoothstep(.2,.8,pr)*.92);c=mix(c,mix(gs,hot,LT),tb);\n' +
@@ -55,9 +55,9 @@ const FSH = {
 };
 const VS = 'attribute vec2 a;uniform vec2 S;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5)*S;gl_Position=vec4(a,0.,1.);}';
 const FOLD = 'vec4 TX(vec2 u){float c=step(.5,u.y);return texture2D(X,vec2((u.x+c)*.5,u.y*2.-c));}';
-// uJ 裂缝抖多狠（1 = 网页那样）；uV 底边渐隐的高，画布像素，0 = 不要
 // uN 两边的箱名往字色靠多少，照网页
-const source = (look, fold) => `#define FD mix(1.,smoothstep(0.,max(uV,1.),gl_FragCoord.y),step(.5,uV))\n#define STR ${look === 'paper' ? '.09' : '0.'}\n${fold ? COM.replace(/(uniform vec3[^;]*;)/, `$1${FOLD}`) : `#define TX(u) texture2D(X,u)\n${COM}`}${FSH[look].replace(/\*I;\}$/, '*I*FD;}')}`;
+// uJ 裂缝抖多狠（1 = 网页那样）；uV 底边渐隐的高，画布像素，0 = 不要；uK 裂口亮多少，减弱动态示范撕纸时用
+const source = (look, fold) => `#define FD mix(1.,smoothstep(0.,max(uV,1.),gl_FragCoord.y),step(.5,uV))\n#define STR ${look === 'paper' ? '.09' : '0.'}\n${fold ? COM.replace(/(uniform vec3[^;]*;)/, `$1${FOLD}`) : `#define TX(u) texture2D(X,u)\n${COM}`}${FSH[look].replace(/\*I;\}$/, '*I*FD;gl_FragColor.rgb+=uK*(1.-smoothstep(3.,16.,abs(sd(p))))*ct*gl_FragColor.a*step(0.,box(p));}')}`;
 // 拼整张那 0.4 秒：旧的那张存成一层，淡着垫在下面
 const LAYER = 'precision highp float;varying vec2 p;uniform vec2 S;uniform sampler2D X;uniform float I;void main(){gl_FragColor=texture2D(X,vec2(p.x/S.x,1.-p.y/S.y))*I;}';
 module.exports = { VS, source, LAYER, ROWS: 10 };
