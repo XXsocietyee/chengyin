@@ -119,7 +119,7 @@ function timers(s) {
   if (onBall(s) && !s.run.zero.length && !s.broken['run-ball']) add('home', 8000);
   if (s.scene === 'ending' && s.step === 'solo') stuck('story-ending', 30000);
   if (s.scene === 'map' && s.step !== 'over') stuck('run-map', 15000);
-  if (s.scene === 'passport' && s.step) add('cover', s.step === 'in' ? 25000 : s.step === 'on' ? 6000 : s.last ? 320 : 2000, { id: s.step }); // 护照备着的时候一直盖着；备不好、地图一直没收完：不挡着。结局那一屏淡掉要 0.3 秒
+  if (s.scene === 'passport' && s.step) add('cover', s.step === 'in' ? 20000 : s.step === 'on' ? 6000 : s.last ? 320 : 2000, { id: s.step }); // 护照备着的时候一直盖着；备不好、地图一直没收完：不挡着。结局那一屏淡掉要 0.3 秒
   return out;
 }
 

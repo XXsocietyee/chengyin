@@ -19,6 +19,7 @@ const { store } = require('../run-pet/store.js');
 
 const SLOW = 8000, HOLD = 35000; // HOLD：掷、再掷、认了，和 run-duel 的 NET.wait 一样长
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
+const MAP = 8000; // 路线图在 playkit 分包，轮到它了还没下完，结局那一屏留着等这么久
 const BOOK = 15000; // 护照在 subpackagePass，没下完先摆着两面空纸（.rs__book），轮到它以后等这么久
 const HANDS = ['run-duel', 'run-points', 'run-ball']; // 有 fail() 的
 const GEO = ['run-open', 'run-points', 'run-ball']; // 要知道骰子和宠物站在哪的
@@ -164,6 +165,7 @@ Component({
         after();
       }
       if ((!v.over || scene === 'passport' && !step) && this.data.leaf) this.setData({ leaf: '' });
+      if (scene === 'map' && !this._s.step && !this.data.leaf) this.setData({ leaf: this._push() });   // 图的分包还没到，没人来说 wait：也先往里推
       // 没有图可走，护照还没好：结局那一屏接着往里推；护照的第一格出来了，它才淡掉
       if (scene === 'passport' && step && this._s.last) { if (step === 'out') this.setData({ leaf: 'opacity:0;transition:opacity .3s' }); else if (!/scale\(1/.test(this.data.leaf)) this.setData({ leaf: this._push() }); }
       this._reads = this._s.reads;
@@ -257,7 +259,7 @@ Component({
     /* ---------- 钟 ---------- */
     _ring() {
       if (this._away) return;
-      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).filter((p) => !p.data.warm).map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: p.name === 'run-passport' ? BOOK : MOUNT, part: p.name })));
+      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).filter((p) => !p.data.warm).map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: p.name === 'run-passport' ? BOOK : p.name === 'run-map' ? MAP : MOUNT, part: p.name })));
       const keys = want.map((t) => t.key);
       Object.keys(this._bells).forEach((k) => { if (!keys.includes(k)) this._mute(k); });
       want.forEach((t) => {
@@ -266,7 +268,7 @@ Component({
         this._bells[t.key].wait(t.do === 'leave' && this._s.back && this.data.reduced ? 200 : t.ms).then((ok) => { // 减弱动态 200 毫秒就淡完了
           if (!ok || !this._s) return;
           if (!t.part || t.do) this._go({ type: 'tick', key: t.key });
-          else if (!this.selectComponent(idOf(t.part))) this._go({ type: 'broken', part: t.part });
+          else if (!this.selectComponent(idOf(t.part))) { if (t.part === 'run-map') console.warn('[run-map] 跳过：分包没下完'); this._go({ type: 'broken', part: t.part }); }
         });
       });
     },
