@@ -3,20 +3,21 @@
    node test/road-shot.js <剧本,…>     剧本名：路上-宠物[-外观[-宽]]，路上见下面 PLAN，例如 road-douya、touch-mian、arr-peng-cyber、arr-peng-paper-320
    云端没有的动作图两边都给 404，网页会退回站着的样子，那几张不能拿来比：看 json 里的 miss。 */
 /* 下面这些是网页里的，写在 evaluate 里用 */
-const { VC, RP, PET, PETW, CUR, LEGS, S, window, document, openWalk } = globalThis;
+const { VC, RP, PET, PETW, BX, ACT, CUR, LEGS, S, window, document, openWalk } = globalThis;
 const fs = require('fs'), path = require('path'), http = require('http'), { SITE, PET_ART, CLOCK, OUT } = process.env, XCX = path.resolve(__dirname, '../../../../..'), T = path.join(XCX, 'tests/playrun/pet'), PROPS = path.join(XCX, '../tools/run-assets/pet-props');
 const MIME = { '.html': 'text/html;charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' }, WIDE = /^(talk|walk|walkr|walks|sniff|cheer)$/;
 const T0 = Date.now(), log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(0) + 's', ...a);
+const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('原文变了，找不到：' + a); return s.replace(a, () => b); };
 function miniPage() {
-  const F = {}, go = d => fs.readdirSync(path.join(XCX, d), { withFileTypes: true }).forEach(e => { const p = d + '/' + e.name; if (e.isDirectory()) go(p); else if (/\.(js|json|wxml|wxss)$/.test(p)) F[p] = fs.readFileSync(path.join(XCX, p), 'utf8'); }); go('pages/playrun'); const esc = s => s.replace(/<\/(script)/gi, '<\\/$1'), lib = f => fs.readFileSync(path.join(T, 'lib', f), 'utf8'), mod = (n, f) => '(function(){var module={exports:{}},exports=module.exports;' + lib(f) + '\nwindow.' + n + '=module.exports})();';
+  const F = {}, go = d => fs.readdirSync(path.join(XCX, d), { withFileTypes: true }).forEach(e => { const p = d + '/' + e.name; if (e.isDirectory()) go(p); else if (/\.(js|json|wxml|wxss)$/.test(p)) F[p] = fs.readFileSync(path.join(XCX, p), 'utf8'); }); go('pages/playrun'); { const f = 'pages/playrun/components/run-pet/actor.js'; F[f] = swap(F[f], 'last = cur ?', 'window.ACT = last = cur ?'); } const esc = s => s.replace(/<\/(script)/gi, '<\\/$1'), lib = f => fs.readFileSync(path.join(T, 'lib', f), 'utf8'), mod = (n, f) => '(function(){var module={exports:{}},exports=module.exports;' + lib(f) + '\nwindow.' + n + '=module.exports})();';
   return '<!doctype html><meta charset="utf-8"><style>*{animation-duration:.001s!important;animation-delay:0s!important;transition:none!important}body{margin:0}#phone{position:relative;overflow:hidden;font-family:"Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif}</style><div id="phone"></div>' + ['window.FILES=' + JSON.stringify(F), mod('CLK', 'clock.js'), mod('WX', 'wxml.js'), lib('web.js')].map(s => '<script>' + esc(s) + '</script>').join('');
 }
 /* 网页只在送出去的时候改几处，都是为了两边能对上：图按真实大小取格子；走多远由剧本给，不自己走；只画拍照前那一步，别的步子只走逻辑 */
-const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('网页原文变了，找不到：' + a); return s.replace(a, () => b); };
+
 const patch = { 'pet.js': s => [
   ['x.drawImage(sheet(k), f % 8 * CW, (f >> 3) * CH, CW, CH, 0, 0, CW, CH)', '{ const q = sheet(k), cw = q.naturalWidth / 8, ch = q.naturalHeight / Math.ceil(CLIP[k][0] / 8); x.drawImage(q, f % 8 * cw, (f >> 3) * ch, cw, ch, 0, 0, CW, CH); }'],
   ['base = {m: d0 && stp ? d0.m : stp ? stp.m : 0, p: 0}', 'base = {m: window.M0, p: 0}'], ['p0 = Math.min(1, p0 + .2 / 170);', ''],
-  ['w.jump = m =>', 'window.PETW = w; w.setm = m => { base = {m, p: prog()}; setM(); }; w.jump = m =>']].reduce((q, [a, b]) => swap(q, a, b), s), 'play3d.js': s => { const n = s.match(/\bR\.render\(sc, cam\)/g); if (!n) throw new Error('找不到 R.render'); return s.replace(/\bR\.render\(sc, cam\)/g, '(window.SKIP ? (sc.updateMatrixWorld(), cam.updateMatrixWorld()) : R.render(sc, cam))'); } };
+  ['bx = {x: ft.x, y: hd.y, w: hh * .9, h: hh};', 'bx = window.BX = {x: ft.x, y: hd.y, w: hh * .9, h: hh};'], ['w.jump = m =>', 'window.PETW = w; w.setm = m => { base = {m, p: prog()}; setM(); }; w.jump = m =>']].reduce((q, [a, b]) => swap(q, a, b), s), 'play3d.js': s => { const n = s.match(/\bR\.render\(sc, cam\)/g); if (!n) throw new Error('找不到 R.render'); return s.replace(/\bR\.render\(sc, cam\)/g, '(window.SKIP ? (sc.updateMatrixWorld(), cam.updateMatrixWorld()) : R.render(sc, cam))'); } };
 let who = 'peng'; const miss = new Set();
 const serve = () => new Promise(ok => { const mini = miniPage(), clock = swap(fs.readFileSync(CLOCK, 'utf8'), 'd0=D()', 'd0=1e6');   /* 大钟走的是同一个点 */ const s = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]), end = (b, t) => { r.writeHead(200, { 'content-type': t, 'cache-control': 'no-store' }); r.end(b); }, no = () => { r.writeHead(404); r.end(); }, send = f => fs.existsSync(f) && fs.statSync(f).isFile() ? end(fs.readFileSync(f), MIME[path.extname(f)] || 'application/octet-stream') : no();
@@ -26,7 +27,7 @@ const serve = () => new Promise(ok => { const mini = miniPage(), clock = swap(fs
   m = u.match(/^\/petimg\/(\w+)\/(\w+)@\w+\.webp$/); if (m) return m[1] === 'peng' && WIDE.test(m[2]) ? send(path.join(PET_ART, 'peng2', m[2] + '@stage.webp')) : pet(m[1], m[2]);
   m = u.match(/^\/pet\/(\w+)\.webp$/); if (m) return pet(who, m[1]);
   if (/\/run-pet\/still\//.test(u)) return no();   // 包里那张不给，省得拍到它
-  if (u === '/') return end('<meta charset="utf-8"><script>' + clock + ';{let s=7;Math.random=()=>{s=s*16807%2147483647;return .02+.96*s/2147483647}}</script>' + fs.readFileSync(path.join(SITE, 'index.html'), 'utf8'), MIME['.html']);
+  if (u === '/') return end('<meta charset="utf-8"><script>' + clock + ';{const D0=Date;window.Date=class extends D0{constructor(...a){a.length?super(...a):super(D0.now())}};let s=7;Math.random=()=>{s=s*16807%2147483647;return .02+.96*s/2147483647}}</script>' + fs.readFileSync(path.join(SITE, 'index.html'), 'utf8'), MIME['.html']);
   const f = path.join(SITE, path.normalize(u)), n = path.basename(u); if (patch[n] && fs.existsSync(f)) return end(patch[n](fs.readFileSync(f, 'utf8')), MIME['.js']); send(f);
 }); s.listen(0, '127.0.0.1', () => ok(s)); });
 
@@ -46,7 +47,7 @@ async function web(br, base, o) {
   const el = (sel, t, x, y) => p.evaluate(([sel, t, x, y]) => { const b = document.querySelector(sel), r = document.querySelector('.pm').getBoundingClientRect(), k = r.width / document.querySelector('.pm').offsetWidth; b && b.dispatchEvent(new PointerEvent(t, { pointerId: 1, bubbles: true, clientX: r.left + x * k, clientY: r.top + y * k })); }, [sel, t, x, y]);
   return { p, step: (ms, skip) => p.evaluate(([ms, s]) => GO(ms, s), [ms, skip]), setm: m => p.evaluate(m => m ? PETW.setm(m) : PETW.jump(0), m), down: (x, y) => ev('pointerdown', x, y), move: (x, y) => ev('pointermove', x, y), up: (x, y) => ev('pointerup', x, y),
     btn: (k, t, x, y) => el(k === 'ball' ? '.pm__ball' : '.pm__ck', t, x, y),
-    info: () => p.evaluate(() => { const g = PETW.a, q = s => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(), b = document.querySelector('.pm').getBoundingClientRect(), k = b.width / document.querySelector('.pm').offsetWidth; return e && r.width && getComputedStyle(e).opacity > .3 ? { t: e.textContent.slice(0, 20), x: +((r.left - b.left) / k).toFixed(1), y: +((r.top - b.top) / k).toFixed(1), w: +(r.width / k).toFixed(1), h: +(r.height / k).toFixed(1) } : null; }; return { act: g.state, bub: q('.pm__bub'), ball: q('.pm__ball'), ck: q('.pm__ck'), part: q('.pm__part'), sug: q('.ai__sugs button'), go: q('.walk__arr button'), errs: VC.errs.splice(0).slice(0, 3) }; }),
+    info: () => p.evaluate(() => { const g = PETW.a, q = s => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(), b = document.querySelector('.pm').getBoundingClientRect(), k = b.width / document.querySelector('.pm').offsetWidth; return e && r.width && getComputedStyle(e).opacity > .3 ? { t: e.textContent.slice(0, 20), x: +((r.left - b.left) / k).toFixed(1), y: +((r.top - b.top) / k).toFixed(1), w: +(r.width / k).toFixed(1), h: +(r.height / k).toFixed(1) } : null; }; return { act: g.state, foot: BX.y + BX.h, tall: BX.h, x: BX.x, bub: q('.pm__bub'), ball: q('.pm__ball'), ck: q('.pm__ck'), part: q('.pm__part'), sug: q('.ai__sugs button'), go: q('.walk__arr button'), errs: VC.errs.splice(0).slice(0, 3) }; }),
     shot: () => p.locator('#ph').screenshot({ animations: 'allow' }) };
 }
 async function mini(br, base, o) {
@@ -54,18 +55,20 @@ async function mini(br, base, o) {
   await p.evaluate(([o, d, w]) => { let s = 7; Math.random = () => { s = s * 16807 % 2147483647; return .02 + .96 * s / 2147483647; }; PET.mount('pages/playrun/components/run-pet-mode/index', { show: true, pet: o.pet, look: o.look, pal: 'default', reduced: false, run: {}, data: d }, { w: w[0], h: w[1], bg: PET.bg(o.look, 'default') }); }, [o, data(), o.size || [390, 844]]);
   const fire = (n, x, y, k) => p.evaluate(([n, x, y, k]) => { const t = [{ clientX: x, clientY: y }], up = /Up/.test(n); CUR.self[n]({ type: up ? 'touchend' : 'touchmove', timeStamp: PET.clock.now, touches: up ? [] : t, changedTouches: t, currentTarget: { dataset: { k } } }); }, [n, x, y, k]);
   return { p, step: ms => p.evaluate(ms => PET.go(ms), ms), setm: v => { m = v; return p.evaluate(d => CUR.props({ data: d }), data()); }, down: (x, y) => fire('onDown', x, y), move: (x, y) => fire('onMove', x, y), up: (x, y) => fire('onUp', x, y), btn: (k, t, x, y) => fire({ pointerdown: 'dragDown', pointermove: 'dragMove', pointerup: 'dragUp' }[t], x, y, k),
-    info: () => p.evaluate(() => { const box = document.getElementById('phone').getBoundingClientRect(), q = s => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return e && r.width ? { t: e.textContent.slice(0, 20), x: +(r.left - box.left).toFixed(1), y: +(r.top - box.top).toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) } : null; }, b = CUR.self.body(); return { act: (CUR.self.selectComponent('#pet').a || {}).name, box: b, at: CUR.self.tell('at'), bub: q('[class*=say],[class*=bub]'), ball: q('.rm__ball'), ck: q('.rm__ck'), part: q('.rm__part'), sug: q('.rm__ask'), go: q('.rm__btn'), errs: PET.errors.splice(0).slice(0, 3) }; }),
+    info: () => p.evaluate(() => { const box = document.getElementById('phone').getBoundingClientRect(), q = s => { const e = document.querySelector(s), r = e && e.getBoundingClientRect(); return e && r.width ? { t: e.textContent.slice(0, 20), x: +(r.left - box.left).toFixed(1), y: +(r.top - box.top).toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) } : null; }, b = CUR.self.body(); return { act: window.ACT && ACT.name, foot: b.bottom, tall: b.h, x: b.x, box: b, at: CUR.self.tell('at'), bub: q('[class*=say],[class*=bub]'), ball: q('.rm__ball'), ck: q('.rm__ck'), part: q('.rm__part'), sug: q('.rm__ask'), go: q('.rm__btn'), errs: PET.errors.splice(0).slice(0, 3) }; }),
     shot: () => p.locator('#phone').screenshot() };
 }
-/* 剧本：[时刻, 做什么, 参数…]。body 是当时小程序量到的宠物的框，手指按它落，两边落在同一点 */
+/* 米数一小步一小步地改（真机上定位也是这样）：一下跳过 25 米地就往后退，它去追，说话和闻的动作两边都会被走路盖掉。
+   剧本：[时刻, 做什么, 参数…]。body 是当时小程序量到的宠物的框，手指按它落，两边落在同一点 */
 const PLAN = {
   /* 站着、说话（带换动作的连续帧）、走开、回来、往前走、闻、到站 */
-  road: { m: 350, got: 1, list: [[3504, 'shot', 'stand'], [4000, 'setm', 319], [4000, 'film', 'talk', 36], [5408, 'shot', 'talk'], [9008, 'tap', .5, .47], [9600, 'shot', 'away'], [10208, 'shot', 'away2'], [11808, 'film', 'turn', 18], [12608, 'shot', 'back'], [17008, 'setm', 285], [17408, 'shot', 'walk'], [21008, 'setm', 250], [24000, 'setm', 215], [27008, 'setm', 180], [30000, 'setm', 145], [33008, 'setm', 112], [36000, 'setm', 86], [37408, 'shot', 'sniff'], [41008, 'setm', 0], [41408, 'shot', 'come'], [46000, 'shot', 'arr']] },
+  road: { m: 325, got: 1, list: [[3504, 'shot', 'stand'], [4000, 'setm', 319], [4000, 'film', 'talk', 18], [4992, 'shot', 'talk'], [9008, 'tap', .5, .47], [9600, 'shot', 'away'], [10592, 'film', 'turn', 18], [11408, 'shot', 'back'], [15008, 'setm', 285], [15408, 'shot', 'walk'], [18000, 'setm', 92], [23008, 'setm', 86], [24208, 'shot', 'sniff'], [28000, 'setm', 0], [28608, 'shot', 'come'], [33008, 'shot', 'arr']] },
   /* 点头、肚子、脚，拎起来，松手 */
   touch: { m: 350, got: 1, list: [[4000, 'pet', .86, 0], [4096, 'shot', 'head'], [4096, 'film', 'head', 9], [8000, 'pet', .45, .1], [8160, 'shot', 'belly'], [8160, 'film', 'belly', 9], [12000, 'pet', .08, 0], [12096, 'shot', 'foot'], [12096, 'film', 'foot', 9], [16000, 'grab', .5, 0], [16400, 'drag', 0, -60], [16496, 'drag', 0, -120], [16592, 'drag', 0, -170], [17408, 'shot', 'lift'], [17600, 'drop'], [17600, 'film', 'drop', 27], [18208, 'shot', 'land']] },
   toys: { m: 350, got: 1, list: [[4000, 'toy', 'ball'], [4304, 'shot', 'fly'], [4304, 'film', 'ball', 27], [6400, 'shot', 'back'], [12000, 'toy', 'ck'], [12304, 'shot', 'eat'], [12000, 'film', 'eat', 18]] },
   dig: { m: 230, got: 0, list: [[4000, 'setm', 215], [5808, 'shot', 'dig'], [10000, 'shot', 'held']] },
-  look: { m: 350, got: 1, list: [[3504, 'shot', 'stand'], [4000, 'setm', 319], [5408, 'shot', 'talk'], [52000, 'shot', 'sleep'], [53008, 'setm', 0], [58000, 'shot', 'arr']] },
+  look: { m: 325, got: 1, list: [[3504, 'shot', 'stand'], [4000, 'setm', 319], [4992, 'shot', 'talk'], [52000, 'shot', 'sleep'], [53008, 'setm', 0], [58000, 'shot', 'arr']] },
+  trace: { m: 350, got: 1, list: [[4000, 'setm', 319], [4000, 'trace', 45], [12000, 'setm', 285], [15008, 'setm', 250], [18000, 'setm', 215], [21008, 'setm', 180], [24000, 'setm', 145], [27008, 'setm', 112], [30000, 'setm', 86], [30000, 'trace', 45], [40000, 'setm', 0], [40000, 'trace', 60]] },
   small: { m: 350, got: 1, list: [[3504, 'shot', 'stand'], [4000, 'setm', 0], [9008, 'shot', 'arr']] }
 };
 async function play(name, br, base) {
@@ -73,7 +76,8 @@ async function play(name, br, base) {
   const go = async (to, skip) => { if (to > t) { await both(q => q.step(to - t, skip)); t = to; } }, save = async (k, x) => { const [a, b, i, j] = await Promise.all([A.shot(), B.shot(), A.info(), B.info()]); fs.writeFileSync(path.join(OUT, name + '.' + k + '.web.png'), a); fs.writeFileSync(path.join(OUT, name + '.' + k + '.mini.png'), b); if (!x) info[k] = { web: i, mini: j }; };
   for (const [at, act, ...a] of P.list) {
     await go(at); const W = o.size ? o.size[0] : 390, H = o.size ? o.size[1] : 844, bd = act === 'pet' || act === 'grab' ? (await B.info()).box : null;
-    if (act === 'shot') await save(a[0]); else if (act === 'setm') await both(q => q.setm(a[0])); else if (act === 'film') { for (let i = 0; i < a[1]; i++) { await save(a[0] + '-f' + String(i).padStart(2, '0'), 1); await go(t + 32); } }
+    if (act === 'trace') { const l = info.trace = info.trace || []; for (let i = 0; i < a[0]; i++) { const [x, y] = await Promise.all([A.info(), B.info()]); l.push([t, x.act, +x.foot.toFixed(1), y.act, +y.foot.toFixed(1), x.bub && x.bub.y, y.bub && y.bub.y]); await go(t + 96); } }
+    else if (act === 'shot') await save(a[0]); else if (act === 'setm') await both(q => q.setm(a[0])); else if (act === 'film') { for (let i = 0; i < a[1]; i++) { await save(a[0] + '-f' + String(i).padStart(2, '0'), 1); await go(t + 32); } }
     else if (act === 'tap') await both(async q => { await q.down(W * a[0], H * a[1]); await q.up(W * a[0], H * a[1]); });
     else if (act === 'pet' || act === 'grab') { hand = [bd.x + a[1] * bd.h, bd.bottom - bd.h / .98 * a[0]]; at0 = hand; await both(async q => { await q.down(...hand); if (act === 'pet') await q.up(...hand); }); }
     else if (act === 'drag') { hand = [at0[0] + a[0], at0[1] + a[1]]; await both(q => q.move(...hand)); } else if (act === 'drop') await both(q => q.up(...hand));
