@@ -3,7 +3,8 @@
    属性 show look pal reduced data。data：{ trips:[model.passport 的结果], at }。
    data 由外面拼：在故事页用 model.passport(run, 站点接口的 data)，在票夹用 model.load({send, topicId})。
    事件：feel{name:'snap'} 一页落稳；time{step, ms, face} 每一步花了多少毫秒，给真机量用。
-   取数在 model.js，翻页的数在 book.js，翻的那一下在 turn-gl.js，一面纸画什么在 page.js。 */
+   取数在 model.js，翻页的数在 book.js，翻的那一下在 turn-gl.js，一面纸画什么在 page.js。
+   城市主题从封面打开时走 city.js：掀开、插照片、盖章，演完停在最后一帧，还不能往后翻。 */
 const base = require('../../core/base-behavior.js');
 const { canvasClock } = require('../../core/clock.js');
 const { pickCanvas, fitScale, sizeCanvas, freeCanvas } = require('../../core/canvas.js');
@@ -11,6 +12,9 @@ const { faces } = require('./model.js');
 const { createBook } = require('./book.js');
 const { createTurn } = require('./turn-gl.js');
 const { paint } = require('./page.js');
+const { openCity, LONG, CUES } = require('./city.js');
+const { createAssets } = require('../../core/assets.js');
+const { skin, rgb } = require('../../skins/index.js');
 
 const RATIO = 1.63;      // 一页宽比高
 const LIFT = 0.42;       // 纸掀起来会比书大，画布上下多留一页的这么多
@@ -27,7 +31,7 @@ function layout(sw, sh) {
 
 Component({
   behaviors: [base],
-  data: { on: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '' },
+  data: { on: false, scene: false, ready: false, box: null, turning: false, faded: false, up: false, shift: 0, say: '' },
   observers: {
     'show, data'(show) { if (show) this._open(); else this._close(); },
   },
@@ -35,19 +39,26 @@ Component({
     attached() { this._ready = true; if (this.data.show) this._open(); },
     detached() { this._ready = false; this._close(); },
   },
-  pageLifetimes: { hide() { this._rest(); }, resize() { if (this.data.on) this._open(); } },
+  pageLifetimes: { hide() { this._rest(); }, resize() { if (this.data.on) this._open(true); } },
   methods: {
-    _open() {
+    // still：已经演过，直接给最后的样子
+    _open(still) {
       const { trips, at } = this.data.data || {};
       if (!this._ready || !trips || !trips.length) return;
       this._close();
       const win = wx.getWindowInfo();
       const all = faces(trips);
       const job = { all, box: layout(win.windowWidth, win.windowHeight), dpr: win.pixelRatio || 2, sheets: new Map(), book: createBook(all.length, at || 0), clock: canvasClock(null) };
+      job.still = still === true || this.data.reduced;
       this._job = job;
-      this.setData({ on: true, box: job.box, turning: false, faded: false }, () => this._mount(job));
+      this.setData({ on: true, scene: this.data.look === 'cyber' && !at, ready: false, box: job.box, turning: false, faded: false, say: this._say(job, job.book.view()) }, () => this._mount(job));
     },
     async _mount(job) {
+      if (this.data.scene) {
+        if (await this._scene(job) || this._job !== job) return;
+        this.setData({ scene: false }, () => this._mount(job)); // 画不出来就用翻页那一套
+        return;
+      }
       const [up, down, gl] = await Promise.all(['#up', '#down', '#turn'].map((id) => pickCanvas(this, id)));
       if (this._job !== job) return;
       const { pw, ph, w, h } = job.box;
@@ -55,6 +66,61 @@ Component({
       job.flat.forEach((c) => { if (c) job.k = sizeCanvas(c, pw, ph, job.dpr); });
       if (gl && !this.data.reduced) this._bend(job, gl.canvas, w, h);
       this._lay(job);
+    },
+    // 城市那本。成了回 true
+    async _scene(job) {
+      const q = await pickCanvas(this, '#scene');
+      if (!q || this._job !== job) return false;
+      try {
+        const { canvas } = q;
+        const { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo();
+        const k = Math.min(job.dpr, 2);
+        canvas.width = Math.round(sw * k);
+        canvas.height = Math.round(sh * k);
+        const gl = canvas.getContext('webgl', { alpha: false, antialias: true, depth: false });
+        if (!gl) return false;
+        job.glCanvas = canvas;
+        job.clock = canvasClock(canvas);
+        const { trip } = job.all[1];
+        const { look, pal } = this.data;
+        const s = skin(look, pal);
+        const assets = createAssets({ canvas, base: '', wait: 4000 }); // 照片下不来就不带它
+        const photos = (await Promise.all(trip.photos.slice(0, 2).map((p) => assets.image(p.url)))).filter(Boolean);
+        assets.free();
+        let t = Date.now();
+        const city = await openCity({
+          gl, trip, photos, sw, sh, dpr: Math.min(job.dpr, 3),
+          lamps: [s.acc, s.acc2].map((c) => rgb(c).map((v) => v / 255)),
+          make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }),
+          rest: () => job.clock.wait(16).then(() => { t = Date.now(); }),
+          lap: (step) => { this._time('paint', t, step); t = Date.now(); },
+        });
+        if (this._job !== job) { city.off(); return false; }
+        job.city = city;
+        this._play(job);
+        return true;
+      } catch (e) { console.warn(e); return false; }
+    },
+    _play(job) {
+      const t0 = job.clock.now();
+      let last = 0;
+      let slow = 0;
+      let n = 0;
+      const frame = () => {
+        if (this._job !== job) return;
+        const t = job.still ? LONG : Math.min(LONG, job.clock.now() - t0);
+        job.city.frame(t);
+        if (!this.data.ready) this.setData({ ready: true });
+        if (!job.still) CUES.forEach(([ms, name]) => { if (last < ms && t >= ms) this.fireFeel(name); });
+        if (n) slow = Math.max(slow, t - last);
+        n += 1;
+        last = t;
+        if (t < LONG) { job.clock.raf(frame); return; }
+        if (job.still) return;
+        this._took('frame', slow, '最慢');
+        this._took('frame', LONG / n, '平均');
+      };
+      frame();
     },
     // 拿不到 WebGL 就淡过去，不影响看
     _bend(job, canvas, w, h) {
@@ -87,7 +153,8 @@ Component({
       }
       return job.sheets.get(i);
     },
-    _time(step, from, face) { this.triggerEvent('time', { step, ms: Date.now() - from, face: face || '' }); },
+    _took(step, ms, face) { this.triggerEvent('time', { step, ms, face: face || '' }); },
+    _time(step, from, face) { this._took(step, Date.now() - from, face); },
 
     // 摊平：把这一刻的两面摆到二维画布上，收起翻页那张
     _lay(job, then) {
@@ -139,7 +206,7 @@ Component({
         const landed = job.book.step(ms);
         this._show(job);
         if (landed) {
-          this.triggerEvent('time', { step: 'frame', ms: job.slow, face: '' });
+          this._took('frame', job.slow, '最慢');
           job.slow = 0;
           this._lay(job);
           this.fireFeel('snap');
@@ -210,6 +277,7 @@ Component({
       this._job = null;
       job.clock.free();
       if (job.turn) job.turn.free();
+      if (job.city) job.city.off();
       (job.flat || []).concat(job.glCanvas, ...job.sheets.values()).forEach(freeCanvas);
       if (this._ready) this.setData({ on: false, turning: false });
     },

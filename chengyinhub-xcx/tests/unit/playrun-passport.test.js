@@ -126,22 +126,24 @@ test('翻的那张和底下两面对得上：封面背后是第一趟的上页',
 });
 
 /* ---------- 组件，画布是假的 ---------- */
-function fakeGl(log) {
-  return new Proxy({ createTexture: () => ({}), getShaderParameter: () => true, getProgramParameter: () => true, getAttribLocation: () => 0,
+function fakeGl(log, canvas) {
+  return new Proxy({ canvas, createTexture: () => ({}), getShaderParameter: () => true, getProgramParameter: () => true, getAttribLocation: () => 0, getActiveUniform: () => ({ name: 'uB', type: 1 }),
     drawArrays: () => { log.draws += 1; }, texImage2D: () => { log.loads += 1; }, deleteTexture: () => { log.freed += 1; } },
   { get: (t, k) => (k in t ? t[k] : /^[A-Z_0-9]+$/.test(String(k)) ? 1 : () => ({})) });
 }
 
-function mount({ gl = true, reduced = false } = {}) {
+const pen = () => new Proxy({ measureText: (s) => ({ width: s.length * 10 }), createLinearGradient: () => ({ addColorStop() {} }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
+
+function mount({ gl = true, reduced = false, look = 'stardust' } = {}) {
   const log = { draws: 0, loads: 0, freed: 0, events: [], open: [] };
   const queue = [];
   const canvas = (type) => {
-    const c = { width: 300, height: 150, getContext: (k) => (k === 'webgl' ? (gl ? fakeGl(log) : null) : { scale() {}, fillRect() {}, fillText() {}, drawImage() {}, measureText: (s) => ({ width: s.length * 10 }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(4) }) }) };
+    const c = { width: 300, height: 150, createImage: () => ({ width: 40, height: 30, set src(v) { setImmediate(() => this.onload()); } }), getContext: (k) => (k === 'webgl' ? (gl ? fakeGl(log, c) : null) : pen()) };
     if (type === 'gl') { c.requestAnimationFrame = (fn) => queue.push(fn); c.cancelAnimationFrame = () => {}; }
     log.open.push(c);
     return c;
   };
-  const nodes = { '#up': canvas(), '#down': canvas(), '#turn': canvas('gl') };
+  const nodes = { '#up': canvas(), '#down': canvas(), '#turn': canvas('gl'), ...(look === 'cyber' ? { '#scene': canvas('gl') } : {}) };
   const was = { wx: global.wx, Component: global.Component, Behavior: global.Behavior, now: Date.now };
   let now = 1000;
   Date.now = () => now;
@@ -152,10 +154,10 @@ function mount({ gl = true, reduced = false } = {}) {
   const file = path.join(DIR, 'index.js');
   delete require.cache[file];
   require(file);
-  const vm = { ...cfg.behaviors[0].methods, ...cfg.methods, data: { ...structuredClone(cfg.data), reduced, show: true, data: { trips: [M.passport(whole, play)] } },
+  const vm = { ...cfg.behaviors[0].methods, ...cfg.methods, data: { ...structuredClone(cfg.data), reduced, look, show: true, data: { trips: [M.passport(whole, play)] } },
     setData(p, cb) { Object.assign(this.data, p); if (cb) cb(); },
     triggerEvent(name, detail) { log.events.push([name, detail]); },
-    createSelectorQuery: () => { let id; const q = { select: (s) => { id = s; return q; }, fields: () => q, exec: (fn) => fn([{ node: nodes[id], width: 1, height: 1 }]) }; return q; } };
+    createSelectorQuery: () => { let id; const q = { select: (s) => { id = s; return q; }, fields: () => q, exec: (fn) => fn([nodes[id] ? { node: nodes[id], width: 1, height: 1 } : null]) }; return q; } };
   cfg.lifetimes.attached.call(vm);
   const beat = () => new Promise((r) => setImmediate(r));
   const run = async (ms) => { for (let t = 0; t < ms; t += 16) { now += 16; queue.splice(0).forEach((f) => f()); await beat(); } };
@@ -210,4 +212,74 @@ test('WebGL 编译不过要抛出来，组件才知道该淡过去', () => {
   const gl = fakeGl({});
   const broken = new Proxy(gl, { get: (t, k) => (k === 'getShaderParameter' ? () => false : t[k]) });
   assert.throws(() => createTurn(broken, { w: 1, h: 1 }, 1), /passport shader/);
+});
+
+/* ---------- 城市那本：掀开、插照片、盖章 ---------- */
+const City = require(path.join(DIR, 'city-gl.js'));
+const Kit = require(path.join(DIR, 'kit.js'));
+
+test('城市三拍按顺序来，最后停的样子和静止那张一样', () => {
+  const { at, rest, LONG, HIT } = City;
+  assert.equal(at(0).q, 0);
+  near(at(1330).q, 1);
+  assert.deepEqual(at(1280).show, [0, 0], '没掀到底，照片还没来');
+  assert.ok(at(1400).show[0] > 0.99 && at(1400).show[1] === 0, '一张先一张后');
+  assert.deepEqual([at(HIT - 1).seal, at(HIT).seal], [0, 1]);
+  assert.ok(at(HIT - 200).high > 40 && at(HIT + 1).high < 1, '章从上面压到纸上');
+  assert.ok(at(HIT + 10).wet > 0.99 && at(HIT + 800).wet === 0, '墨先湿后干');
+  const end = at(LONG);
+  ['q', 'v', 'dy', 'shine', 'seal', 'wet', 'tool'].forEach((k) => near(end[k], rest[k], 0.001));
+  assert.deepEqual([end.show, end.slip], [rest.show, rest.slip]);
+});
+
+test('机读码放得下三次两位的点数，最后一位不丢', () => {
+  const seen = [];
+  const x = new Proxy({}, { get: (t, k) => (/To$/.test(String(k)) ? (...a) => seen.push(a) : () => {}), set: () => true });
+  const trip = { date: '2026.12.23', done: 9, km: '2.4', dice: [{ n: 12 }, { n: 20 }, { n: 17 }] };
+  const W = 400; const H = W / 1.63; const k = W * 0.022 / 6;
+  Kit.code(x, W, H, trip, '');
+  near(seen.pop()[0], W * 0.955 - 4 * k + 1.6 * k, 0.01); // 「7」那一撇收笔的地方
+});
+
+test('一页宽和两页高在大屏小屏都放得下', () => {
+  [[390, 844], [320, 568], [430, 932], [768, 1024]].forEach(([w, h]) => {
+    const Z = Kit.measure(w, h); const f = Kit.fit(Z);
+    assert.ok(f.s > 0 && Z.W * f.s <= w && Z.H * 2 * f.s <= h, `${w}×${h}`);
+  });
+});
+
+test('城市主题打开就演：手感三种、画完放掉画布、离开放掉贴图', async () => {
+  const m = mount({ look: 'cyber' });
+  try {
+    await m.beat(); await m.run(600);
+    assert.deepEqual([m.vm.data.scene, m.vm.data.ready], [true, true]);
+    assert.ok(m.log.open.slice(4).every((c) => c.width === 1), '贴图传完，画它的画布都收了');
+    await m.run(4400);
+    assert.deepEqual(m.log.events.filter(([n]) => n === 'feel').map(([, d]) => d.name), ['snap', 'tick', 'tick', 'slam']);
+    const time = m.log.events.filter(([n]) => n === 'time').map(([, d]) => `${d.step} ${d.face}`);
+    assert.ok(time.includes('frame 最慢') && time.includes('frame 平均') && time.includes('paint 印'));
+    const { draws } = m.log;
+    await m.run(200);
+    assert.equal(m.log.draws, draws, '停下来就不再画');
+  } finally { m.end(); }
+  assert.ok(m.log.freed > 0);
+  assert.equal(m.vm._job, null);
+});
+
+test('城市主题减弱动态：直接是盖好的样子，不震', async () => {
+  const m = mount({ look: 'cyber', reduced: true });
+  try {
+    await m.beat(); await m.run(600);
+    assert.equal(m.vm.data.ready, true);
+    assert.equal(m.log.events.filter(([n]) => n === 'feel').length, 0);
+  } finally { m.end(); }
+});
+
+test('城市主题没有 WebGL：换成能翻的那一套', async () => {
+  const m = mount({ look: 'cyber', gl: false });
+  try {
+    await m.beat(); await m.run(100);
+    assert.equal(m.vm.data.scene, false);
+    assert.ok(m.vm._job.flat[0] && m.vm._job.flat[1]);
+  } finally { m.end(); }
 });
