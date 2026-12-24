@@ -6,6 +6,7 @@ const { createStepCheck } = require('../core/step-check.js')
 
 const DRAW_MS = 2500     // 打开这么久还没画出来，这一局都用现有面板
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
+const CALM = 4, LOOKS_MAX = 40   // 新铺的那一行进场时从 .95 放大到 1：连着四次量到一样才算站稳，最多量两秒
 const DOT = 12                // 行首小记号的宽，网页 echo.css .ec-m
 const FOLD_MS = 900           // 外壳没说收完，最多等这么久
 const STEPS = ['match', 'classify', 'sort', 'hangman']   // 服务器一步一判的四种
@@ -243,8 +244,10 @@ function methods({ passed, lookOf, mineMap, req }) {
       const to = Math.max(0, Math.round(box.scrollTop + r.top - want)), far = Math.abs(to - box.scrollTop) > 1
       if (far && q.went !== to && left > 0) { q.went = to; box.node.scrollTo({ top: to, animated: false }); again(); return }
       Object.assign(this._quizLaid, { top: r.top, scroll: box.scrollTop })
-      const at = q.read.at
-      if (at && at.w > 0) this._quizSync({ home: { x: r.left + r.width / 2 - DOT / 2, y: r.top + r.height / 2 - DOT * at.h / at.w / 2, w: DOT } })
+      const at = q.read.at, x = r.left + r.width / 2, y = r.top + r.height / 2, was = q.spot, off = was ? Math.max(Math.abs(x - was.x), Math.abs(y - was.y)) : 9
+      if (at && at.w > 0 && off > 0.1) { q.spot = { x, y }; this._quizSync({ home: { x: x - DOT / 2, y: y - DOT * at.h / at.w / 2, w: DOT } }) }
+      q.calm = off > 0.1 ? 1 : q.calm + 1; q.looks = (q.looks || 0) + 1
+      if (q.calm < CALM && q.looks < LOOKS_MAX) setTimeout(() => this._quizSpot(q, left), TRY_MS)
     })
   },
   /** 服务器回来、整章又铺了一遍：玩家没动过就还停在原来那个位置。true = 这一站归这里管，不再往下带 */

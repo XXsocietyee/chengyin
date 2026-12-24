@@ -29,6 +29,10 @@ const prep = (kind, dice) => (srv) => {
   srv.adv = adv
   srv.answer = (r) => {
     if (/^\/api\/play\/(advanced|help)/.test(r.url) || !dice && /^\/api\/play\/check\/run\//.test(r.url)) { let out = null; adv.serve({ method: r.method, url: r.url, data: r.data, success: (x) => { out = x }, fail() {}, successStatusAbnormal: (x) => { out = x } }); return out }
+    if (!dice && r.url === '/api/play/arrive') {   // 到站：服务器收下，回执照 kit.js 那一份，下一站放开，故事接着往下走
+      const q = typeof r.data === 'string' ? JSON.parse(r.data) : r.data; srv.done.add(Number(q.nodeId) - 9000); const ids = Object.values(STOP), next = ids.find((i) => !srv.done.has(i))
+      return { code: 200, data: { nodeId: Number(q.nodeId), done: srv.done.size, firstTime: true, completionMode: 'SOLVED', routeState: { routeMode: 'LINEAR', status: next ? 'ACTIVE' : 'COMPLETED', sessionId: '71', version: srv.done.size + 1, currentNodeId: next ? 9000 + next : null, recommendedNodeId: next ? 9000 + next : null, nodeStates: Object.fromEntries(ids.map((i) => [9000 + i, srv.done.has(i) ? 'COMPLETED' : 'PLAYABLE'])), thoughts: [], opening: null } } }
+    }
     const res = old(r)
     if (r.url === '/api/play/nodes') { if (!dice) delete res.data.diceRun; if (!dice) res.data.routeState.sessionId = '71'; res.data.chapters.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') b.locationRequired = false })); res.data.nodes.forEach((x, i) => { const k = Object.keys(STOP)[i]; x.advancedConfigJson = JSON.stringify({ [DEFS[k].seg]: { enabled: true } }); if (k === 'spell') x.question = J[1].q }) }
     return res
