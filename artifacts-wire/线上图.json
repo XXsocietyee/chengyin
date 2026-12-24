@@ -1,0 +1,166 @@
+{
+ "cyber/default/far": {
+  "file": "cyber-default-far-00bb79b8.webp",
+  "bytes": 29016
+ },
+ "cyber/default/mid": {
+  "file": "cyber-default-mid-9c838d2e.webp",
+  "bytes": 142214
+ },
+ "cyber/default/near": {
+  "file": "cyber-default-near-84bb0a39.webp",
+  "bytes": 76712
+ },
+ "cyber/default/story": {
+  "file": "cyber-default-story-66c7b40d.webp",
+  "bytes": 107622
+ },
+ "cyber/default/mask": {
+  "file": "cyber-mask-0a1538a4.webp",
+  "bytes": 14992
+ },
+ "cyber/white/far": {
+  "file": "cyber-white-far-4dd4122a.webp",
+  "bytes": 30050
+ },
+ "cyber/white/mid": {
+  "file": "cyber-white-mid-f56e8dbb.webp",
+  "bytes": 142624
+ },
+ "cyber/white/near": {
+  "file": "cyber-white-near-6c711c77.webp",
+  "bytes": 78382
+ },
+ "cyber/white/story": {
+  "file": "cyber-white-story-e5f17109.webp",
+  "bytes": 106204
+ },
+ "cyber/red/far": {
+  "file": "cyber-red-far-db5c1ca8.webp",
+  "bytes": 27132
+ },
+ "cyber/red/mid": {
+  "file": "cyber-red-mid-858e2355.webp",
+  "bytes": 143450
+ },
+ "cyber/red/near": {
+  "file": "cyber-red-near-dbbfb644.webp",
+  "bytes": 77172
+ },
+ "cyber/red/story": {
+  "file": "cyber-red-story-d753700c.webp",
+  "bytes": 109824
+ },
+ "cyber/blue/far": {
+  "file": "cyber-blue-far-60e28d56.webp",
+  "bytes": 28254
+ },
+ "cyber/blue/mid": {
+  "file": "cyber-blue-mid-0f0c7d24.webp",
+  "bytes": 141726
+ },
+ "cyber/blue/near": {
+  "file": "cyber-blue-near-625181ef.webp",
+  "bytes": 77660
+ },
+ "cyber/blue/story": {
+  "file": "cyber-blue-story-21c31e53.webp",
+  "bytes": 101206
+ },
+ "cyber/yellow/far": {
+  "file": "cyber-yellow-far-cbd2816d.webp",
+  "bytes": 27308
+ },
+ "cyber/yellow/mid": {
+  "file": "cyber-yellow-mid-3a5cc1d7.webp",
+  "bytes": 143864
+ },
+ "cyber/yellow/near": {
+  "file": "cyber-yellow-near-94dbcf12.webp",
+  "bytes": 77028
+ },
+ "cyber/yellow/story": {
+  "file": "cyber-yellow-story-38caf16c.webp",
+  "bytes": 115970
+ },
+ "survival/blue/far": {
+  "file": "survival-blue-far-4265fb36.webp",
+  "bytes": 32912
+ },
+ "survival/red/far": {
+  "file": "survival-red-far-8c315b83.webp",
+  "bytes": 32186
+ },
+ "survival/white/far": {
+  "file": "survival-white-far-72618673.webp",
+  "bytes": 22902
+ },
+ "survival/yellow/far": {
+  "file": "survival-yellow-far-34d96964.webp",
+  "bytes": 32950
+ },
+ "survival/default/far": {
+  "file": "survival-default-far-f6fde27c.webp",
+  "bytes": 32294
+ },
+ "survival/blue/mid": {
+  "file": "survival-blue-mid-0f4f121d.webp",
+  "bytes": 89134
+ },
+ "survival/red/mid": {
+  "file": "survival-red-mid-af7dbe75.webp",
+  "bytes": 90202
+ },
+ "survival/white/mid": {
+  "file": "survival-white-mid-d32ed2df.webp",
+  "bytes": 80082
+ },
+ "survival/yellow/mid": {
+  "file": "survival-yellow-mid-538eb962.webp",
+  "bytes": 87318
+ },
+ "survival/default/mid": {
+  "file": "survival-default-mid-b89eb92d.webp",
+  "bytes": 91152
+ },
+ "survival/blue/near": {
+  "file": "survival-blue-near-29fd435a.webp",
+  "bytes": 134838
+ },
+ "survival/red/near": {
+  "file": "survival-red-near-fed97fb1.webp",
+  "bytes": 135472
+ },
+ "survival/white/near": {
+  "file": "survival-white-near-9c4bdc3a.webp",
+  "bytes": 150780
+ },
+ "survival/yellow/near": {
+  "file": "survival-yellow-near-b2c596a9.webp",
+  "bytes": 133074
+ },
+ "survival/default/near": {
+  "file": "survival-default-near-e0a4f1c4.webp",
+  "bytes": 133966
+ },
+ "survival/blue/story": {
+  "file": "survival-blue-story-a7ad8493.webp",
+  "bytes": 111286
+ },
+ "survival/default/story": {
+  "file": "survival-default-story-8729d745.webp",
+  "bytes": 116894
+ },
+ "survival/red/story": {
+  "file": "survival-red-story-93984e45.webp",
+  "bytes": 112704
+ },
+ "survival/white/story": {
+  "file": "survival-white-story-753c4e80.webp",
+  "bytes": 107082
+ },
+ "survival/yellow/story": {
+  "file": "survival-yellow-story-1d437e95.webp",
+  "bytes": 117206
+ }
+}

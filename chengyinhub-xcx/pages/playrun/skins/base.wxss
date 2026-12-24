@@ -1,3 +1,4 @@
+@import "./bubble.wxss";
 /* 行尾带 ds-ok 的是照网页写死的字号和白气泡，四个主题一样，不跟全站 token 走。 */
 /* 公用材质。组件 wxss 顶上写 @import "../../skins/base.wxss"; 根节点 class="pr"，style 写 skinVars(look, pal) 的结果。
    尺寸照 390 宽的网页。毛玻璃只写 blur 一种，用它的那一层不许再加 opacity。 */
@@ -16,12 +17,12 @@
 /* 按下去，写在 hover-class 上 */
 .pr-press { transform: scale(.97); }
 
-/* 宠物的话。尾巴在正下方，用 --pr-tail 左右挪 */
-.pr-bub { position: relative; padding: 13px 18px; border-radius: 22px; background: #fff; color: #111; box-shadow: 0 10px 26px rgba(0,0,0,.14); font-family: var(--pr-ui); font-size: 16px; font-weight: 500; line-height: 1.5; } /* ds-ok */
-.pr-bub::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px; margin-left: calc(var(--pr-tail, 0px) - 7px); border-radius: 0 0 3px 0; background: #fff; transform: rotate(45deg); } /* ds-ok */
+/* 宠物的话。材质在 bubble.wxss：class="pr-bub bub bub--{{look}}"，里面放一个 pr-bub__tip bub__tip。尾巴用 --pr-tail 左右挪 */
+.pr-bub { position: relative; padding: 13px 18px; border-radius: 22px; font-family: var(--pr-ui); font-size: 16px; font-weight: 500; line-height: 1.5; } /* ds-ok */
+.pr-bub__tip { position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px; margin-left: calc(var(--pr-tail, 0px) - 7px); border-radius: 0 0 3px 0; } /* ds-ok */
 /* 站在故事边上时：没有尾巴，靠近它的那个角是尖的 */
-.pr-bub--side { padding: 11px 15px; border-radius: 18px 5px 18px 18px; box-shadow: 0 8px 24px rgba(0,0,0,.2); font-size: 15px; font-weight: 600; line-height: 1.4; } /* ds-ok */
-.pr-bub--side::after { display: none; }
+.pr-bub--side { padding: 11px 15px; border-radius: 18px 5px 18px 18px; font-size: 15px; font-weight: 600; line-height: 1.4; } /* ds-ok */
+.pr-bub--side .pr-bub__tip { display: none; }
 
 /* 递来的纸条，四个主题都是同一张纸 */
 .pr-slip { padding: 22px; background: #fbf4e2; color: #241a10; box-shadow: 0 5px 14px rgba(0,0,0,.27); font-family: var(--pr-face); font-size: 21px; font-weight: 600; line-height: 1.6; text-align: center; } /* ds-ok */

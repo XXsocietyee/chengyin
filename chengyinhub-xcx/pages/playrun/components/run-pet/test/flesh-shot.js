@@ -17,7 +17,7 @@ const PLAY = {
   tuft: [['d', .38, .78], ['m', .04, 0, 4], ['m', -.04, 0, 4], ['m', .04, 0, 4], ['m', -.04, 0, 4], ['m', .04, 0, 4], ['m', -.04, 0, 2], ...[0, 3, 6, 9, 12, 16, 20, 24, 28, 34].flatMap((f, i, a) => [['s', f - (i ? a[i - 1] : 0)], ['c', '毛 ' + Math.round(f / 60 * 1000), [.46, .9, .5]]]), ['u']]
 };
 function mini() {
-  const F = {}, go = d => fs.readdirSync(path.join(XCX, d), { withFileTypes: true }).forEach(e => { const p = d + '/' + e.name; if (e.isDirectory()) go(p); else if (/\.(js|json|wxml|wxss)$/.test(p)) F[p] = fs.readFileSync(path.join(XCX, p), 'utf8'); }); go('pages/playrun');
+  const F = {}, go = d => fs.readdirSync(path.join(XCX, d), { withFileTypes: true }).forEach(e => { const p = d + '/' + e.name; if (e.isDirectory()) go(p); else if (/\.(js|json|wxml|wxss|wxs)$/.test(p)) F[p] = fs.readFileSync(path.join(XCX, p), 'utf8'); }); go('pages/playrun');
   const fx = 'pages/playrun/components/run-ground/fx.js'; F[fx] = F[fx].replace('rng(77)', '(() => .5)');
   const esc = s => s.replace(/<\/(script)/gi, '<\\/$1'), lib = f => fs.readFileSync(path.join(T, 'lib', f), 'utf8'), mod = (n, s) => '(function(){var module={exports:{}},exports=module.exports;' + s + '\nwindow.' + n + '=module.exports})();';
   return '<!doctype html><meta charset="utf-8"><style>*{transition:none!important}body{margin:0}#phone{position:relative;overflow:hidden}</style><div id="phone"></div>' + ['window.FILES=' + JSON.stringify(F), mod('CLK', lib('clock.js').replace("c.set(f, 16, null, [], 1)", 'c.set(f, 16.66, null, [], 1)')), mod('WX', lib('wxml.js')), lib('web.js').replace('clock.tick(16)', 'clock.tick(window.STEP || 16)')].map(s => '<script>' + esc(s) + '</script>').join('');

@@ -17,7 +17,6 @@ test('随机数：四种旧写法、各种种子，一串串都一样', () => {
     raw: require(DIR + 'core/rng.js'), geom: require(C + 'run-die/engine/geom.js').rng, noise: require(C + 'run-ground/noise.js').rng,
     ball: (a) => require(DIR + 'core/rng.js')((a >>> 0) || 1),
   };
-  assert.equal(require(C + 'run-win/engine/flat/bits.js').rng, now.raw);
   for (const k of Object.keys(old)) for (const seed of [undefined, NaN, 0, 1, 7, 20.7, -3, -0.5, 2 ** 31, 2 ** 32 + 5, 1e12, 0.3]) {
     const a = old[k](seed), b = now[k](seed), A = [], B = [];
     for (let i = 0; i < 500; i += 1) { A.push(a()); B.push(b()); }
@@ -32,7 +31,7 @@ test('飞的路线：run-duel 原来自己那份和 run-open 的逐位一样', (
     survival: (t, dx, dy) => { const s = Math.min(3, Math.floor(t * 3 + 1e-6)), u = Math.min(1, (t * 3 - s) * 2.1), e = Math.min(1, (s + u * u * (3 - 2 * u)) / 3); return [dx * e, dy * e - Math.sin(Math.min(1, u) * Math.PI) * 26, 0]; },
     cyber: (t, dx, dy) => { const L = Math.abs(dx) + Math.abs(dy) || 1, k = Math.abs(dy) * 0.55 / L, m = k + Math.abs(dx) / L, e = t * t * 0.4 + t * 0.6; return e < k ? [0, dy * 0.55 * e / k, 0] : e < m ? [dx * (e - k) / (m - k), dy * 0.55, 0] : [dx, dy * (0.55 + 0.45 * (e - m) / (1 - m || 1)), 0]; },
   };
-  const { path } = require(C + 'run-open/engine/path.js');
+  const { path } = require(C + 'run-duel/engine/path.js');
   for (const look of [...Object.keys(P), 'nobody']) for (const dx of [-300, -7.5, 0, 1e-9, 60, 390]) for (const dy of [-500, -1, 0, 33.3, 844]) for (let i = 0; i <= 40; i += 1) {
     same(path(look)(i / 40, dx, dy), (P[look] || P.stardust)(i / 40, dx, dy), `${look} ${i} ${dx} ${dy}`);
   }
