@@ -107,3 +107,15 @@ test('提示、背包第一次点就有反应；还没取来时连点两下，�
     assert.deepEqual(sent, ['/api/play/theme/action'])
   } finally { global.wx = oldWx; global.getApp = oldApp }
 })
+
+test('先取好：之后第一次点就是同步的；取不到不出声，点了再取；只取一次', async () => {
+  let n = 0
+  const c = clickMixin(() => { n += 1; return n === 1 ? Promise.reject(new Error('断网')) : Promise.resolve({ methods: () => ({ a: () => 5 }) }) }, ['a'])
+  const page = Object.assign({}, c.methods())
+  c.warm(); await tick()
+  c.warm(); c.warm(); await tick()
+  assert.equal(page.a(), 5)
+  c.warm()
+  assert.equal(n, 2)
+  for (const [f, k] of [['theme-backpack', 2], ['play-help-panel', 1]]) assert.equal(read('pages/play/utils/' + f + '.js').split('acts.warm()').length - 1, k, f)
+})
