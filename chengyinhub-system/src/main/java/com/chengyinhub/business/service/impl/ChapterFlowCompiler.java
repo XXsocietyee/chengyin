@@ -242,8 +242,10 @@ final class ChapterFlowCompiler
                 }
                 if (TYPE_TEXT.equals(block.getType()))
                 {
-                    if (block.getWho() != null && block.getWho().trim().length() > 20)
-                        throw invalid(chapterNumber, "角色名称不能超过 20 字");
+                    // 延伸阅读的 who 是那张卡的标题,不是人名
+                    boolean card = Boolean.TRUE.equals(block.getOptional());
+                    if (block.getWho() != null && block.getWho().trim().length() > (card ? 40 : 20))
+                        throw invalid(chapterNumber, card ? "延伸阅读的标题不能超过 40 字" : "角色名称不能超过 20 字");
                     if (block.getLevel() != null && (block.getLevel() < 0 || block.getLevel() > 3))
                         throw invalid(chapterNumber, "文字效果只允许 0 至 3");
                     boolean narrative = ChapterNarrativeBlocks.isNarrativeBlock(block);
