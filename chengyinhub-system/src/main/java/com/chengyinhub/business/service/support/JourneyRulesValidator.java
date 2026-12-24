@@ -278,6 +278,30 @@ public class JourneyRulesValidator {
             if (need != null) item.put("need", need.intValue());
             if (when != null) item.set("when", when);
             if (doneWhen != null) item.set("doneWhen", doneWhen);
+            ArrayNode bonus = normalizeThoughtBonus(row.get("bonus"), name);
+            if (bonus != null) item.set("bonus", bonus);
+        }
+        return out;
+    }
+
+    /** 想通以后给掷骰加几点:k 只收 hp / sta / luck,各最多写一次,n 只收 1 到 2。不配就不给。 */
+    private ArrayNode normalizeThoughtBonus(JsonNode source, String name) {
+        if (source == null || source.isNull()) return null;
+        if (!source.isArray()) throw new IllegalArgumentException("念头「" + name + "」想通给的点数必须是数组");
+        if (source.size() == 0) return null;
+        ArrayNode out = objectMapper.createArrayNode();
+        Set<String> seen = new HashSet<String>();
+        for (JsonNode one : source) {
+            String k = one.path("k").asText("");
+            if (!"hp".equals(k) && !"sta".equals(k) && !"luck".equals(k)) {
+                throw new IllegalArgumentException("念头「" + name + "」想通只能给 hp、sta、luck:" + k);
+            }
+            if (!seen.add(k)) throw new IllegalArgumentException("念头「" + name + "」想通给的 " + k + " 写了两次");
+            JsonNode n = one.path("n");
+            if (!n.isIntegralNumber() || !n.canConvertToInt() || n.asInt() < 1 || n.asInt() > 2) {
+                throw new IllegalArgumentException("念头「" + name + "」想通给的点数只能是 1 或 2");
+            }
+            out.addObject().put("k", k).put("n", n.asInt());
         }
         return out;
     }

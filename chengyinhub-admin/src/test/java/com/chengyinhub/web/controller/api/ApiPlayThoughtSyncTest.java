@@ -149,4 +149,25 @@ class ApiPlayThoughtSyncTest {
         ReflectionTestUtils.setField(controller, "topicRouteRuntimeService", runtime);
         return controller;
     }
+
+    /** heard / told 可选:带了才走新的那条,形状不对的项丢掉。 */
+    @Test
+    void heardAndToldAreForwardedOnlyWhenSent() {
+        ITopicRouteRuntimeService runtime = mock(ITopicRouteRuntimeService.class);
+        ApiPlayJourneyActionController controller = controllerWith(runtime, 3120);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("topicId", 10L);
+        Map<String, Object> heard = new LinkedHashMap<>();
+        heard.put("v3", "b2"); heard.put("v4", null);
+        body.put("heard", heard);
+        body.put("told", Arrays.asList("afternoon", ""));
+        assertEquals(200, controller.syncThoughts(body).get("code"));
+        verify(runtime).syncThoughts(7L, 10L, 0L, java.util.Collections.<String>emptyList(), -1, 0L,
+                java.util.Collections.singletonMap("v3", "b2"), java.util.Collections.singletonList("afternoon"));
+
+        body.put("heard", "nonsense"); body.remove("told");
+        controller.syncThoughts(body);
+        verify(runtime).syncThoughts(7L, 10L, 0L, java.util.Collections.<String>emptyList(), -1, 0L);
+        verifyNoMoreInteractions(runtime);
+    }
 }

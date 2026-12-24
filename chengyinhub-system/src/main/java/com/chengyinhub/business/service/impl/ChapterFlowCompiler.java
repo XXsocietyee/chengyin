@@ -54,6 +54,8 @@ final class ChapterFlowCompiler
     private static final String TYPE_ODD = "odd";
     static final java.util.Set<String> VOICES = new java.util.HashSet<>(java.util.Arrays.asList("规矩", "窗外", "心", "精密", "咔哒"));
     static final int MAX_VOICE_LENGTH = 200;
+    /** 内心声音的「哪一处」:同一处的几句写一样的值。 */
+    private static final Pattern VOICE_AT = Pattern.compile("^[a-z0-9_]{1,24}$");
     /** 条件正文 / 条件内心声音(2026-09-24「选择有回响」):when = 一条 HAS_TAG,只认选项标签与伏笔应验。 */
     private static final Pattern WHEN_TAG = Pattern.compile("^(tag\\.[a-z][a-z0-9_]{0,47}|thought\\.[a-z][a-z0-9_]{0,47}\\.done)$");
     /** 反转(终章):读到这里,整章正文翻成对话框里「我」发出去的消息;content 是对面回的话(按行一条),who 是对面的名字。 */
@@ -200,6 +202,8 @@ final class ChapterFlowCompiler
             boolean hasProjectedText = false;
             StringBuilder description = new StringBuilder();
             Set<String> blockKeys = new HashSet<>();
+            Set<String> voicePlaces = new HashSet<>();
+            String previousPlace = null;
 
             for (int blockIndex = 0; blockIndex < chapter.getBlocks().size(); blockIndex++)
             {
@@ -214,6 +218,16 @@ final class ChapterFlowCompiler
                 if (!block.getKey().matches("[A-Za-z0-9_-]{1,64}") || !blockKeys.add(block.getKey())) {
                     throw invalid(chapterNumber, "内容块标识无效或重复");
                 }
+                String place = block.getAt();
+                if (place != null && (!TYPE_VOICE.equals(block.getType()) || !VOICE_AT.matcher(place).matches()))
+                {
+                    throw invalid(chapterNumber, "只有内心声音可以写 at，要用 1 至 24 个小写字母、数字或下划线");
+                }
+                if (place != null && !place.equals(previousPlace) && !voicePlaces.add(place))
+                {
+                    throw invalid(chapterNumber, "同一处的几句内心声音要挨着放:" + place);
+                }
+                previousPlace = place;
                 if ((block.getSpeaker() != null || block.getAudioUrl() != null || block.getCond() != null)
                         && !TYPE_LINE.equals(block.getType()))
                 {
@@ -881,6 +895,7 @@ final class ChapterFlowCompiler
                 {
                     row.put("who", block.getWho());
                     row.put("content", block.getContent().trim());
+                    if (block.getAt() != null) row.put("at", block.getAt());
                     if (block.getWhen() != null) row.put("when", block.getWhen());
                 }
                 else if (TYPE_ODD.equals(block.getType()))

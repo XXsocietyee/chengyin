@@ -499,24 +499,40 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public TopicRouteState syncThoughts(Long memberId, Long topicId, Long activityId,
                                         List<String> claim, int todaySteps, long readingDay) {
+        return syncThoughts(memberId, topicId, activityId, claim, todaySteps, readingDay,
+                Collections.<String, String>emptyMap(), Collections.<String>emptyList());
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public TopicRouteState syncThoughts(Long memberId, Long topicId, Long activityId, List<String> claim,
+                                        int todaySteps, long readingDay, Map<String, String> heard, List<String> told) {
         Scope scope = requireScope(memberId, topicId, activityId,true);
         TopicRouteSession session = currentSession(memberId,topicId,scope.activityId);
         if (session == null) throw new IllegalStateException("本局还没开始");
-        if (!Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus()))
+        boolean marking = !heard.isEmpty() || !told.isEmpty();
+        // 最后一站以后还有正文可读、还有结尾那一掷:走完的局只收「读过」「演过」,念头不再推进。
+        boolean finished = marking && (claim == null || claim.isEmpty()) && todaySteps < 0
+                && Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(session.getStatus());
+        if (!finished && !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus()))
             throw new IllegalStateException("本局已结束，不能再推进念头");
         JourneyRules rules = sessionRules(session);
-        if (rules.getThoughts().size() == 0 && !hasStepEggs(themeConfig(session))) return routeView(session, scope);
+        boolean advancing = !finished && (rules.getThoughts().size() > 0 || hasStepEggs(themeConfig(session)));
+        if (!advancing && !marking) return routeView(session, scope);
         // todaySteps < 0 = 这次没有微信运动读数(没授权 / 只来认领):只处理认领与条件,不碰步数基线。
         if (todaySteps > MAX_TODAY_STEPS) {
             throw new IllegalArgumentException("步数不合理");
         }
         TopicRouteEngine.State state = readEngineState(session.getStateJson());
 
-        narrativeProgress.progressThoughts(session, state, rules, claim, todaySteps, readingDay);
+        if (advancing) narrativeProgress.progressThoughts(session, state, rules, claim, todaySteps, readingDay);
+        boolean marked = narrativeProgress.recordHeard(session, state, heard) | narrativeProgress.recordTold(state, rules, told);
+        if (!advancing && !marked) return routeView(session, scope);
 
-        session.setStateJson(writeSettled(session, state));
+        session.setStateJson(finished ? write(state) : writeSettled(session, state));
         session.setUpdateTime(new Date());
-        if (persistStateCas(session) != 1) {
+        // 走完的局用掷骰那条写法:同样按版本号写,只动 state_json 和版本号。
+        if ((finished ? routeMapper.updateDiceRunCas(session) : persistStateCas(session)) != 1) {
             throw new ServiceException("路线状态已更新，请刷新后重试", HttpStatus.CONFLICT);
         }
         session.setVersion(session.getVersion() + 1);
@@ -1107,6 +1123,19 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
             return new java.util.LinkedHashSet<String>(readEngineState(session.getStateJson()).getTags());
         } catch (RuntimeException unusableState) {
             return java.util.Collections.emptySet();
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TopicRouteEngine.State storyState(Long memberId, Long topicId, Long activityId) {
+        if (memberId == null || memberId <= 0L || topicId == null || topicId <= 0L) return null;
+        TopicRouteSession session = currentScopedSession(memberId, topicId, activityId);
+        if (session == null || !memberId.equals(session.getMemberId())) return null;
+        try {
+            return readEngineState(session.getStateJson());
+        } catch (RuntimeException unusableState) {
+            return null;
         }
     }
 

@@ -8,6 +8,7 @@ import com.chengyinhub.business.domain.CmsTopicChapter;
 import com.chengyinhub.business.domain.CmsTopicNode;
 import com.chengyinhub.business.domain.OmsTicket;
 import com.chengyinhub.common.constant.ProductType;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -278,5 +279,71 @@ class ChapterBlockReadSupportTest
             }
         }
         return paragraphs;
+    }
+
+    private static List<Object> storyBlocks(String... whens) throws Exception {
+        StringBuilder rows = new StringBuilder("[");
+        for (int i = 0; i < whens.length; i++) {
+            rows.append(i == 0 ? "" : ",").append("{\"type\":\"voice\",\"key\":\"b").append(i).append("\",\"content\":\"").append(i)
+                    .append("\",\"when\":").append(whens[i]).append("}");
+        }
+        return new ObjectMapper().readValue(rows.append("]").toString(), new TypeReference<List<Object>>() { });
+    }
+
+    private static com.chengyinhub.business.service.support.TopicRouteEngine.State storyState(String stat) throws Exception {
+        com.chengyinhub.business.service.support.TopicRouteEngine.State state = new com.chengyinhub.business.service.support.TopicRouteEngine.State();
+        state.getTags().add("tag.a");
+        state.getCompletedNodeIds().add(5L);
+        state.getVariables().put("relation.a", 2);
+        state.getVariables().put("sys.hp", 9);
+        if (stat != null) state.getDiceRun().set("stat", new ObjectMapper().readTree(stat));
+        return state;
+    }
+
+    private static String shownKeys(List<Object> rows) {
+        StringBuilder keys = new StringBuilder();
+        for (Object row : rows) keys.append(((Map<?, ?>) row).get("key"));
+        return keys.toString();
+    }
+
+    private static final String LOW = "{\"op\":\"LTE\",\"var\":\"dice.hp\",\"value\":1}";
+    private static final String[] DICE_WHENS = { LOW, "{\"op\":\"NOT\",\"condition\":" + LOW + "}", "{\"op\":\"GTE\",\"var\":\"dice.sta\",\"value\":3}",
+            "{\"op\":\"EQ\",\"var\":\"dice.luck\",\"value\":0}", "{\"op\":\"OR\",\"conditions\":[{\"op\":\"HAS_TAG\",\"value\":\"tag.a\"}," + LOW + "]}",
+            "{\"op\":\"NOT\",\"condition\":{\"op\":\"NOT\",\"condition\":" + LOW + "}}" };
+
+    @Test
+    void diceNumbersComeFromTheRunAndNothingShowsBeforeTheyExist() throws Exception {
+        List<Object> blocks = storyBlocks(DICE_WHENS);
+        com.chengyinhub.business.service.support.TopicRouteEngine.State hurt = storyState("{\"hp\":1,\"sta\":3,\"luck\":0}");
+        List<Object> shown = ChapterBlockReadSupport.projectForPlayer(blocks, Collections.<Long>emptySet(), hurt);
+        assertEquals("b0b2b3b4b5", shownKeys(shown));
+        assertFalse(shown.toString().contains("dice."), "条件本身不下发");
+        assertFalse(hurt.getVariables().containsKey("dice.hp"), "判条件不改这一局");
+        assertEquals("b1b4", shownKeys(ChapterBlockReadSupport.projectForPlayer(blocks, Collections.<Long>emptySet(),
+                storyState("{\"hp\":4,\"sta\":2,\"luck\":1}"))));
+        // 没开掷骰、还没分点:取反也不放出来;OR 里别的条件满足照样算
+        assertEquals("b4", shownKeys(ChapterBlockReadSupport.projectForPlayer(blocks, Collections.<Long>emptySet(), storyState(null))));
+        assertEquals("b4", shownKeys(ChapterBlockReadSupport.projectForPlayer(blocks, Collections.<Long>emptySet(), storyState("null"))));
+    }
+
+    @Test
+    void theRunProjectionLeavesTagOnlyBlocksExactlyAsBefore() throws Exception {
+        List<Object> tagOnly = storyBlocks("{\"op\":\"HAS_TAG\",\"value\":\"tag.a\"}", "{\"op\":\"HAS_TAG\",\"value\":\"tag.b\"}");
+        Set<String> tags = Collections.singleton("tag.a");
+        List<Object> before = ChapterBlockReadSupport.projectForPlayer(tagOnly, Collections.<Long>emptySet(), tags);
+        assertEquals(before, ChapterBlockReadSupport.projectForRun(tagOnly, Collections.<Long>emptySet(), tags,
+                () -> { throw new AssertionError("只写了 HAS_TAG 的主题不该多查一次"); }, 1L));
+
+        String[] rich = { "{\"op\":\"HAS_TAG\",\"value\":\"tag.a\"}", "{\"op\":\"NODE_COMPLETED\",\"nodeId\":5}",
+                "{\"op\":\"GTE\",\"var\":\"relation.a\",\"value\":2}", "{\"op\":\"GTE\",\"var\":\"sys.hp\",\"value\":9}",
+                "{\"op\":\"NOT\",\"condition\":{\"op\":\"HAS_TAG\",\"value\":\"tag.b\"}}", "{\"op\":\"ITEM_HELD\",\"itemId\":\"key\",\"quantity\":1}" };
+        List<Object> shown = ChapterBlockReadSupport.projectForRun(storyBlocks(rich), Collections.<Long>emptySet(), tags, () -> {
+            try { return storyState(null); } catch (Exception impossible) { throw new IllegalStateException(impossible); }
+        }, 1L);
+        assertEquals("b0b1b2b3b4", shownKeys(shown));
+        assertEquals(before.get(0), shown.get(0), "HAS_TAG 那块一字不差");
+        for (int i = 1; i < shown.size(); i++) assertFalse(((Map<?, ?>) shown.get(i)).containsKey("when"));
+        assertEquals("b0", shownKeys(ChapterBlockReadSupport.projectForRun(storyBlocks(rich), Collections.<Long>emptySet(), tags, () -> null, 1L)),
+                "没有局照旧只认标签");
     }
 }
