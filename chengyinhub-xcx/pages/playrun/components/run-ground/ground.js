@@ -9,7 +9,9 @@
 const { H, N, step, rng } = require('./noise.js');
 const { EYE, focal, dOfY, yOfD, pxAt } = require('./lens.js');
 const { rgb, rgba } = require('./themes.js');
+const { paper } = require('./paper.js');
 const MELT = 170, S0 = 130, CELL = 8, SEE = 46, SLIM = .5;
+const SLICE = 3;   // 新的纸本：一次最多做这么多毫秒就让出去
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* 上缘融进故事页的底色：离地平线 170 像素以内慢慢没有，看不出边 */
 const melt = (v, y) => step(0, 1, (y - v.hor) / MELT);
@@ -22,7 +24,7 @@ function glowAt(L, X, d) {
 function create(make) {
   let job = null, want = '';
   const cv = (w, h) => { const c = make(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); return { c, x: c.getContext('2d') }; };
-  const drop = o => { if (o) [o.comp, o.layer, o.field, o.sun, ...(o.levels || [])].forEach(q => { if (q) q.c.width = q.c.height = 1; }); };
+  const drop = o => { if (o) { if (o.torn) o.torn.free(); [o.comp, o.layer, o.field, o.sun, o.spot, ...(o.levels || [])].forEach(q => { if (q) q.c.width = q.c.height = 1; }); } };
   /* 按行填一张小图：每次算几行，时间到了就让出去 */
   const pixels = (w, h, f, done) => {
     const o = cv(w, h); let im = null, y = 0;
@@ -85,6 +87,13 @@ function create(make) {
     if (!T.ruled) for (let i = -3; i <= 4; i++) { const X = (i - .5) * U; rows((a, b, m) => { for (let j = 0; j < 5; j++) { const w = .06 * U / 5, k = .6 * a0 * m * (1 - (j + .5) / 5); x.fillStyle = 'rgba(255,255,255,' + k.toFixed(3) + ')'; slab(x, v, X + j * w, X + (j + 1) * w, a, b); x.fillStyle = 'rgba(0,0,0,' + k.toFixed(3) + ')'; slab(x, v, X - (j + 1) * w, X - j * w, a, b); } }); }
     for (let i = 1; i < 5; i++) { const d = 9.7 + i * 21; for (let j = 0; j < 5; j++) { const w = .07 * 21 / 5, m = .22 * a0 * melt(v, yOfD(v, d)) * (1 - (j + .5) / 5), X = v.w * d / focal(v.h); if (d - 2 < d0) continue; x.fillStyle = 'rgba(255,255,255,' + m.toFixed(3) + ')'; slab(x, v, -X, X, d - (j + 1) * w, d - j * w); x.fillStyle = 'rgba(0,0,0,' + m.toFixed(3) + ')'; slab(x, v, -X, X, d + j * w, d + (j + 1) * w); } }
   }
+  /* 手撕纸和折纸城，画法在 paper.js */
+  function tornJob(v, T, sc) { const torn = paper(v, T, sc, cv, strips); return { kind: 'duel', v, T, sc, torn, tasks: torn.tasks, tw: [], rest: homeLight(v) }; }
+  /* 宠物踩在纸上：脚底一块实影，顺着光往右下拖一条薄的 */
+  function tread(x, o, L) {
+    const { v, T } = o, k = T.light ? .62 : .9; if (!o.spot) { const s = o.spot = cv(48, 48), im = s.x.createImageData(48, 48); for (let i = 0; i < 2304; i++) { const a = (i % 48 - 23.5) / 12, b = (Math.floor(i / 48) - 23.5) / 12; im.data[i * 4] = 13; im.data[i * 4 + 1] = 6; im.data[i * 4 + 3] = 255 * Math.exp(-(a * a + b * b) * 1.25) * step(2, 1.6, Math.hypot(a, b)); } s.x.putImageData(im, 0, 0); }
+    const a0 = x.globalAlpha; [[2.6, 1.7, 4.6, 2.3, .34], [.2, .35, 3.6, 1.3, .62]].forEach(([X, z, rx, rz, a]) => { const d = Math.max(6, L.pet.d - z), p = pxAt(v, d), y = yOfD(v, d), t = yOfD(v, d + rz * 2), b = yOfD(v, Math.max(5, d - rz * 2)); x.globalAlpha = a0 * a * k; x.drawImage(o.spot.c, 0, 0, 48, 24, v.w / 2 + (L.pet.X + X - rx * 2) * p, t, rx * 4 * p, y - t); x.drawImage(o.spot.c, 0, 24, 48, 24, v.w / 2 + (L.pet.X + X - rx * 2) * p, y, rx * 4 * p, b - y); }); x.globalAlpha = a0;
+  }
   function duelJob(v, T, sc) {
     const o = { kind: 'duel', v, T, sc, layer: cv(v.w * sc, (v.h - v.hor) * sc), tasks: [], tw: [], rest: homeLight(v) }, x = o.layer.x, L = o.rest, st = 2; x.setTransform(sc, 0, 0, sc, 0, -v.hor * sc); x.imageSmoothingEnabled = true;
     const once = f => o.tasks.push(() => { f(); return true; }), field = f => o.tasks.push(pixels(Math.ceil(v.w / st), Math.ceil((v.h - v.hor) / st), f, c => { x.drawImage(c.c, 0, v.hor, Math.ceil(v.w / st) * st, Math.ceil((v.h - v.hor) / st) * st); c.c.width = 1; }));
@@ -98,16 +107,16 @@ function create(make) {
   /* 那一摊光：很软，用很小的一张图放大。光挪了才重算 */
   function light(o, L) {
     const { v, T } = o, w = Math.ceil(v.w / CELL) + 1, h = Math.ceil((v.h - v.hor) / CELL) + 1, key = lightKey(L); if (o.lk === key) return; o.lk = key; if (!o.field) o.field = cv(w, h);
-    const im = o.field.x.createImageData(w, h), q = [0, 0, 0, 0], da = L.da || 0; for (let y = 0; y < h; y++) { const sy = v.hor + y * CELL, m = melt(v, sy), d = dOfY(v, sy), k = d / focal(v.h); if (m > .003) for (let x = 0; x < w; x++) { const X = (x * CELL - v.w / 2) * k, g = glowAt(L, X, d); q[0] = q[1] = q[2] = q[3] = 0; over(q, T.lit, g * T.pool * (T.kind === 'sheet' ? 1 + .25 * N(X * 3, (-S0 - d) * 3) : 1)); if (T.kind === 'sheet') over(q, BLACK, (1 - g) * (T.light ? .035 : .10)); if (da) { const a = (X - L.die.X) / 3.3, b = (L.die.d - d + 1.6) / 5.4; over(q, L.dc, Math.min(1, Math.exp(-a * a - b * b) * 1.25) * da); }
+    const im = o.field.x.createImageData(w, h), q = [0, 0, 0, 0], da = L.da || 0; for (let y = 0; y < h; y++) { const sy = v.hor + y * CELL, m = melt(v, sy), d = dOfY(v, sy), k = d / focal(v.h); if (m > .003) for (let x = 0; x < w; x++) { const X = (x * CELL - v.w / 2) * k, g = glowAt(L, X, d); q[0] = q[1] = q[2] = q[3] = 0; over(q, T.lit, g * T.pool * (o.torn ? (T.light ? .9 : .7) : T.kind === 'sheet' ? 1 + .25 * N(X * 3, (-S0 - d) * 3) : 1)); if (T.kind === 'sheet' && !o.torn) over(q, BLACK, (1 - g) * (T.light ? .035 : .10)); if (da) { const a = (X - L.die.X) / 3.3, b = (L.die.d - d + 1.6) / 5.4; over(q, L.dc, Math.min(1, Math.exp(-a * a - b * b) * 1.25) * da); }
       const i = (y * w + x) * 4, a = q[3]; if (a > .001) { im.data[i] = q[0] / a; im.data[i + 1] = q[1] / a; im.data[i + 2] = q[2] / a; im.data[i + 3] = a * m * 255; } } } o.field.x.putImageData(im, 0, 0);
   }
 
   /* ---------- 实地 ---------- */
   /* 按行贴透视。tile：{levels 越远越缩的几张, w、h 一张顶多少长度, x0}；at(d) 这一行对着纹理的第几遍；al(y) 这一行多实 */
-  function strips(x, v, tile, at, al, sc, fast) {
-    const f = focal(v.h), c = v.w / 2, y1 = v.h; let y = v.hor + 1; while (y < y1) { const dy = fast ? Math.max(1.3, Math.min(4, (y - v.hor) * .016)) : Math.max(1 / sc, Math.min(2, (y - v.hor) * .006)), d = dOfY(v, y + dy / 2), a = al(y, d); if (a < .004) { y += dy; continue; }
+  function strips(x, v, tile, at, al, sc, fast, to) {
+    const f = focal(v.h), c = v.w / 2, y1 = to || v.h, lap = tile.thin ? 0 : .5 / sc; /* thin：透明的，行和行不能叠，叠了有横纹 */ let y = v.hor + (tile.thin ? Math.round(sc) / sc : 1); while (y < y1) { const dy = tile.thin ? Math.max(1, Math.round(Math.min(2, (y - v.hor) * .006) * sc)) / sc : fast ? Math.max(1.3, Math.min(4, (y - v.hor) * .016)) : Math.max(1 / sc, Math.min(2, (y - v.hor) * .006)), d = dOfY(v, y + dy / 2), a = al(y, d); if (a < .004) { y += dy; continue; }
       const k = f / d, n = Math.min(tile.levels.length - 1, Math.max(0, Math.round(Math.log2(tile.levels[0].c.width / tile.w / (k * sc) * Math.sqrt(d / EYE) * .5)))), im = tile.levels[n].c, wu = tile.w * Math.pow(2, n), dens = im.width / wu, hp = tile.h * dens, sh = Math.max(1, Math.min(hp, d * d / (EYE * f) * dy * dens)); let u = at(d), i = Math.floor(u); u -= i; if (tile.flip && i & 1) u = 1 - u; const sy = clamp(u * hp - sh / 2, 0, hp - sh); x.globalAlpha = a;
-      const half = c / k, x0 = tile.x0 || 0; for (let X = Math.floor((-half - x0) / wu) * wu + x0; X < half; X += wu) { const l = Math.max(X, -half), r = Math.min(X + wu, half); if (r - l > .001) x.drawImage(im, (l - X) * dens, sy, (r - l) * dens, sh, c + l * k, y, (r - l) * k, dy + .5 / sc); } y += dy; } x.globalAlpha = 1;
+      const half = c / k, x0 = tile.x0 || 0; for (let X = Math.floor((-half - x0) / wu) * wu + x0; X < half; X += wu) { const l = Math.max(X, -half), r = Math.min(X + wu, half); if (r - l > .001) x.drawImage(im, (l - X) * dens, sy, (r - l) * dens, sh, c + l * k, y, (r - l) * k, dy + lap); } y += dy; } x.globalAlpha = 1;
   }
   const mips = (o, base, n) => { o.levels = [base]; for (let i = 1; i < n; i++) { const p = o.levels[i - 1].c, m = cv(p.width, Math.max(2, p.height / 2)); m.x.imageSmoothingEnabled = true; [0, 1].forEach(j => m.x.drawImage(p, 0, 0, p.width, p.height, j * p.width / 2, 0, p.width / 2, m.c.height)); o.levels.push(m); } };
   function landJob(v, T, sc) {
@@ -132,10 +141,25 @@ function create(make) {
   }
 
   const keyOf = (v, T, sc) => T.key + '|' + (T.duel ? [v.w, v.h, Math.round(v.hor)].join() : [v.w, v.h, 'land'].join()) + '|' + sc.toFixed(3);
-  function prepare(v, T, sc) { const k = keyOf(v, T, sc || 1); if (k === want) return !job.tasks.length; drop(job); want = k; job = (T.duel ? duelJob : landJob)({ ...v }, T, sc || 1); return false; }
-  function work(ms) { if (!job) return true; const end = Date.now() + ms; while (job.tasks.length) { if (job.tasks[0](end)) job.tasks.shift(); if (Date.now() >= end) break; } return !job.tasks.length; }
+  /* 纸本：plain 为真（减弱动态、内存紧）、或者新的画到一半出错（画布拿不到），就用原来那块纸；原来那块也画不出来就只剩故事页自己的纸 */
+  let broke = false; const torn = T => T.kind === 'sheet' && !(broke || me.plain && me.plain());
+  const start = (v, T, sc) => { if (torn(T)) try { return tornJob(v, T, sc); } catch (e) { broke = true; } return (T.duel ? duelJob : landJob)(v, T, sc); };
+  const bare = (v, T, sc) => ({ kind: 'bare', v, T, sc, tasks: [], tw: [] });
+  function prepare(v, T, sc) { const k = keyOf(v, T, sc || 1) + (torn(T) ? '|torn' : ''); if (k === want) return !job.tasks.length; drop(job); want = k; job = T.kind === 'sheet' ? tried(() => start({ ...v }, T, sc || 1), () => bare({ ...v }, T, sc || 1)) : start({ ...v }, T, sc || 1); return false; }
+  function tried(f, g) { try { return f(); } catch (e) { return g(); } }
+  function work(ms) {
+    if (!job) return true; const end = Date.now() + (job.torn ? Math.min(ms, SLICE) : ms);
+    while (job.tasks.length) { if (job.T.kind !== 'sheet') { if (job.tasks[0](end)) job.tasks.shift(); } else { const j = job; try { if (j.tasks[0](end)) j.tasks.shift(); } catch (e) { drop(j); if (j.torn) { broke = true; job = tried(() => duelJob(j.v, j.T, j.sc), () => bare(j.v, j.T, j.sc)); } else job = bare(j.v, j.T, j.sc); } } if (Date.now() >= end) break; } return !job.tasks.length;
+  }
+  /* 现在这块还合不合适：打开减弱动态、内存紧了以后，要换成原来那块 */
+  const stale = () => !!job && !!job.torn && !torn(job.T);
   function paintGround(x, v, T, t, cam) {
     cam = cam || {}; if (!job || job.T !== T || job.tasks.length) return false; const a = cam.alpha == null ? 1 : cam.alpha; if (a <= 0) return true; x.save();
+    if (job.kind === 'bare') { x.restore(); return true; }
+    if (job.torn) { /* 光、镜头、宠物都没动就合成一张，每帧只贴一次；在动就一层层贴 */
+      const o = job, L = cam.light || o.rest, top = cam.top || 0, Y = top + Math.round((v.hor - top) * o.sc) / o.sc, w = (Math.ceil(v.w / CELL) + 1) * CELL, h = (Math.ceil((v.h - o.v.hor) / CELL) + 1) * CELL, eye = cam.eye, k = lightKey(L) + '|' + (eye ? eye.dz.toFixed(3) + ',' + eye.dx.toFixed(3) : '') + '|' + !!cam.gone, up = o.torn.up;
+      const all = c => { c.imageSmoothingEnabled = true; o.torn.put(c, Y, eye); light(o, L); c.drawImage(o.field.c, -CELL / 2, Y - CELL / 2, w, h); if (!cam.gone) tread(c, o, L); };
+      x.globalAlpha = a; if (o.ck === k && a === 1) { if (o.ok !== k) { const q = o.comp || (o.comp = cv(v.w * o.sc, (v.h - v.hor + up) * o.sc)); q.x.setTransform(1, 0, 0, 1, 0, 0); q.x.clearRect(0, 0, q.c.width, q.c.height); q.x.setTransform(o.sc, 0, 0, o.sc, 0, (up - Y) * o.sc); all(q.x); o.ok = k; } x.drawImage(o.comp.c, 0, Y - up, o.comp.c.width / o.sc, o.comp.c.height / o.sc); } else all(x); o.ck = k; x.restore(); return true; }
     if (job.kind === 'land') { const o = job, s = cam.s == null ? S0 : cam.s, k = s.toFixed(3) + '|' + v.hor.toFixed(2); if (!o.levels.length) { x.restore(); return true; }
       /* 镜头停住以后存成一张，之后每帧只贴图；走动时先画在一张小的上再放大，动着看不出 */
       if (k !== o.at) { o.at = k; o.kept = 0; const z = o.sc * SLIM, w = Math.ceil(v.w * z), hh = Math.ceil((v.h - v.hor) * z); if (!o.comp || o.comp.c.width !== w || o.comp.c.height !== hh) { if (o.comp) o.comp.c.width = 1; o.comp = cv(w, hh); } const q = o.comp; q.x.setTransform(1, 0, 0, 1, 0, 0); q.x.clearRect(0, 0, w, hh); q.x.setTransform(z, 0, 0, z, 0, -v.hor * z); q.x.imageSmoothingEnabled = true; land(q.x, { ...o, sc: z }, v, s, 1, 1); x.globalAlpha = a; x.drawImage(q.c, 0, v.hor, w / z, hh / z); } else { if (!o.kept) { const lh = Math.ceil((v.h - v.hor) * o.sc + 2); if (!o.layer || o.layer.c.height < lh) { if (o.layer) o.layer.c.width = 1; o.layer = cv(v.w * o.sc, lh); }   /* 地平线抬高了，地就长一截 */
@@ -149,6 +173,7 @@ function create(make) {
       if (!one && T.kind !== 'star') glow(); o.tw.forEach(q => { x.fillStyle = rgba(T.ink, a * q[4] * (.55 + .45 * Math.sin((cam.still ? 0 : t) * q[6] + q[5] * 90))); dot(x, q[0], q[1] - o.v.hor + y0, q[2], q[3]); }); }
     x.restore(); return true;
   }
-  return { prepare, work, paintGround, get ready() { return !!job && !job.tasks.length; }, free() { drop(job); job = null; want = ''; } };
+  const me = { plain: null, prepare, work, paintGround, stale, get torn() { return !!job && !!job.torn; }, get ready() { return !!job && !job.tasks.length; }, free() { drop(job); job = null; want = ''; } };
+  return me;
 }
 module.exports = { create, homeLight, melt, MELT, S0 };
