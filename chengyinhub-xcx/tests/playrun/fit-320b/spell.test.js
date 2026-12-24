@@ -35,6 +35,7 @@ const { Clock } = require(`${DIR}q-kit/clock.js`);
 const { Play } = require(`${DIR}q-spell/draw.js`);
 const { tray, board, Model } = require(`${DIR}q-spell/model.js`);
 const pet = require(`${DIR}q-spell/pet.js`);
+const { lead } = require(`${DIR}q-kit/lead.js`);
 const { web } = require(`${DIR}run-pet/bubble.js`);
 const { area } = require('./area.js');
 const { KITS, kit } = require('./spell/demo.js');
@@ -78,11 +79,11 @@ t('7 末世：没有残笔的空位四周有一圈淡的，比给好的字暗；
     g.play.free();
   });
 }));
-t('7 城市：没有残笔的弯一圈灯管；有残笔的照网页不画圈，只剩一点的给一圈更淡的；放上字就没了', () => [320, 390].forEach((w) => {
-  // 沿着缺口走一圈，最暗的那一处有多亮：有圈就处处都亮，只有几笔就有暗的
+t('7 城市：缺口边上没有那圈灯管，照网页；有没有残笔、剩多少都一样', () => [320, 390].forEach((w) => {
+  // 沿着缺口走一圈，最暗的那一处有多亮：有圈就处处都亮
   const low = (g, v) => { let a = 1; for (let k = 0; k < 64; k += 1) { let b = 0; [0.9, 0.94, 0.98].forEach((r) => { const q = (k / 32) * Math.PI, x = Math.round(g.B.cw * (0.5 + v.o[0] + Math.cos(q) * r * 0.39)), y = Math.round(g.B.ch * (0.5 + v.o[1] + Math.sin(q) * r * 0.374)); if (x >= 0 && y >= 0 && x < g.B.cw && y < g.B.ch) b = Math.max(b, g.m.g[(v.y + y) * g.B.RW + v.x + x]); else b = 1; }); a = Math.min(a, b); } return a; };
   const q = stubs(of('五字'), '失物招领处'), [a, b, c] = [of('五字'), q, bald(q)].map((k) => { const g = open(k, 'cyber', w), n = low(g, g.play.model.vs[0]); assert(k === q ? g.play.model.vs[0].stub : true); g.play.free(); return n; });
-  assert(b === 0 && c > 0.12 && c < a, `${w} ${a} ${b} ${c}`);
+  assert(a === 0 && b === 0 && c === 0, `${w} ${a} ${b} ${c}`);
 }));
 t('8 全是拉丁字母：匾和字块都用端正的字体；汉字、数字、混着的照旧', () => each(['survival', 'cyber', 'paper', 'stardust'], (w, look, m) => {
   const abc = (word, more) => Model(contract.question(kit(word, [0, 1], more), look, {})).abc;
@@ -99,7 +100,7 @@ t('8 全是拉丁字母：匾和字块都用端正的字体；汉字、数字、
 }));
 t('9 星尘小格：错位收一半，还是看得出错；大格和别的主题照旧', () => {
   const gap = (look, w, word) => { // 判错以后，里面那一块比原来移了几成格宽
-    const g = open(of(word), look, w), { model } = g.play, v = model.vs[0];
+    const g = open(word === '四字' ? kit('失物招领', [1, 3], '山上口河门灯') : of(word), look, w), { model } = g.play, v = model.vs[0];
     model.vs.forEach((x) => g.play.tiles.tap(model.tiles.findIndex((b) => !b.v)));
     g.play.apply('play', { seq: 0, fail: 0 });
     const mid = () => { let s = 0, n = 0; const y = v.y + Math.round(g.B.ch * (0.5 + v.o[1]) - g.B.ch * 0.22); for (let x = Math.round(g.B.cw * 0.25); x < g.B.cw * 0.85; x += 1) { const a = g.m.g[y * g.B.RW + v.x + x]; s += a * x; n += a; } return s / n / g.B.cw; };
@@ -109,7 +110,7 @@ t('9 星尘小格：错位收一半，还是看得出错；大格和别的主题
     g.play.free();
     return r;
   };
-  const small = gap('stardust', 320, '五字'), big = gap('stardust', 390, '五字'), stone = gap('survival', 320, '五字');
+  const small = gap('stardust', 320, '四字'), big = gap('stardust', 390, '五字'), stone = gap('survival', 320, '四字');
   assert(small.cw < 60 && big.cw >= 60 && stone.cw < 60, JSON.stringify([small, big, stone]));
   assert(small.by > 0.06 && small.by < 0.1, `小格移了 ${small.by}`);
   assert(big.by > 0.13 && stone.by > 0.13, JSON.stringify([big, stone]));
@@ -118,17 +119,17 @@ t('10 宠物：站着的话，脚不碰字块、气泡不压匾；站不下就�
   let tight = 0, stand = 0;
   const g0 = open(of('五字'), 'survival'), a0 = area(320, 'spell'), foot0 = g0.B.y + (g0.B.py + g0.B.ph) / g0.D + 3, box0 = { H: a0.h, n: 8 };
   const got = pet.spot(a0, box0);
-  pet.mark(a0, foot0);
+  pet.mark(a0, foot0, null, 64);
   assert.deepStrictEqual(pet.spot(a0, box0), got, '匾摆好以后自己记下沿');
   g0.play.free();
   each(['survival', 'paper'], (w, look, m) => ['五字', '两字', '长句', '英文'].forEach((k) => [1, 2, 3].forEach((rows) => {
     // 和 draw.js 同一个算法摆匾，不画
-    const a = area(w, 'spell', rows), n = of(k).pool.length, a2 = { ...a, bottom: a.bottom - 2 }, L2 = tray(n, a2), B2 = board(of(k).slots.map((x) => x.ch), a2, L2.y - 12, look, 2), g = { L: L2, B: B2, D: 2 };
-    pet.mark(a, B2.y + (B2.py + B2.ph) / 2 + 3);
+    const a = area(w, 'spell', rows), n = of(k).pool.length, a2 = { ...a, bottom: a.bottom - 2 }, side = lead(w, true, true), L2 = tray(n, a2, side), B2 = board(of(k).slots.map((x) => x.ch), a2, L2.y - 12, look, 2, side), g = { L: L2, B: B2, D: 2 };
+    pet.mark(a, B2.y + (B2.py + B2.ph) / 2 + 3, null, side);
     const s = pet.spot(a, { H: a.h, n }), tag = `${m} ${k} 题面 ${rows} 行`;
     const foot = a.h - s.bottom, tall = 103.3 * s.by, right = w - s.right, low = g.B.y + (g.B.py + g.B.ph) / g.D;
-    if (w === 390) { // 和改之前一样
-      const L = tray(n, a);
+    if (w === 390) { // 站位的算法照旧，跟着让开屏边以后的字块盘
+      const L = tray(n, a, side);
       assert.deepStrictEqual(s, { right: Math.round(w - (L.x + L.w) - 8), bottom: Math.round(a.h - L.y + 1), by: 0.44 }, tag);
     } else if (s.tight) {
       tight += 1;
@@ -137,7 +138,7 @@ t('10 宠物：站着的话，脚不碰字块、气泡不压匾；站不下就�
       assert.strictEqual(cue.bad(pet, { area: a, box: { H: a.h, n }, nth: 1, hp: 5 }).line, '', tag);
     } else {
       stand += 1;
-      const top = Math.min(...pet.bad.concat('只剩一颗心了，慢慢来。').map((line) => { const b = web(line, pet.bub, { x: right - 75 * s.by, y: foot, s: s.by, W: w, H: a.h }); return a.h - b.bottom - b.h; })); // 真宠物的气泡算法
+      const top = Math.min(...pet.bad.concat('HP 只剩 1 了，慢慢来。').map((line) => { const b = web(line, pet.bub, { x: right - 75 * s.by, y: foot, s: s.by, W: w, H: a.h }); return a.h - b.bottom - b.h; })); // 真宠物的气泡算法
       assert(foot <= g.L.y - 2 && top >= low, `${tag} 脚 ${foot} 字块 ${g.L.y} 气泡顶 ${top} 匾到 ${low}`);
     }
   })));

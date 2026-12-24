@@ -17,7 +17,7 @@ test('飞回来的那一刻正文里先空着，到了才出；位置照量到�
   w.page.selectComponent = (s) => (s === '#diceSide' ? { where: () => Promise.resolve({ top: 156, x: 52, y: 190, w: 330 }) } : find(s))
   w.page.createSelectorQuery = () => { const q = { in: () => q, select: () => q, selectAll: () => q, fields: () => q, boundingClientRect: () => q, scrollOffset: () => q, exec: (f) => setImmediate(() => f && f([null, null])) }; return q }
   await ask(w); await write(w, true); const W = global.wx.getWindowInfo().windowWidth
-  await w.until(() => shell(w).data.data.home, '量好位置'); assert.deepEqual(shell(w).data.data.home, { x: 52 - 28, y: 190 - 12, w: W })
+  await w.until(() => shell(w).data.data.home, '量好位置'); assert.deepEqual(shell(w).data.data.home, { x: 52 - 76, y: 190 - 12, w: W })
   assert.equal(d().side.d.said[0].fs, 26, '故事里那句没按写的时候的字号摆'); assert.equal(d().side.d.hold, undefined)
   shell(w).onNext(); await sleep(5); assert.equal(d().side.d.hold, true); assert.equal(d().veil, false)
   await w.until(() => !d().side.d.hold, '落地'); await w.until(() => w.scene === 'story', '回故事')

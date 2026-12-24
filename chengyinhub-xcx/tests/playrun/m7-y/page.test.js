@@ -109,7 +109,7 @@ test('最后一章讲到底、还有一站没走到就点结局：说哪一站�
 test('没开掷骰：章底一字不变，照旧走原来的换章', async (t) => {
   const w = await open({ topic: 9, dice: false }); t.after(() => w.close()); await w.enter(); await w.stop(); await w.stop()
   const d = w.page.data; assert.deepEqual(d.dice, { on: false }); assert.equal(w.page._way, undefined); assert.equal(chapter(w), '701')
-  const row = src.find((l) => l.includes('轻点 · ')), cond = /<view wx:if="\{\{(.*?)\}\}" class="nxd"/.exec(row)[1]
+  const row = src.find((l) => l.includes('轻点 · ')), cond = /<view wx:if="\{\{([^}]*)\}\}" class="nxd"/.exec(row)[1]
   const val = (e) => new Function('d', 'plim', 'with(d){return (' + e + ')}')(Object.assign({}, d), { end: () => true })
   assert.equal(val(cond), true); assert.equal(val("'轻点 · ' + (nextNode.name ? '去下一站 ' + nextNode.name : '下一章')"), '轻点 · 去下一站 第3站')
   assert.ok(!val('dice.way') && !val('dice.fly') && !val('dice.end'))
