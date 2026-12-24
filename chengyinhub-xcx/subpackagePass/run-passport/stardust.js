@@ -8,6 +8,7 @@ const { createSheets, MOST } = require('./stardust-sheets.js');
 const { layout, fill, large, FROM } = require('./stardust-bag.js');
 const { engine, shoot, hold, quick, lit, lower, flying, bits, stamp, begin, flatly } = require('./stardust-gl.js');
 const card = require('./stardust-ticket.js');
+const { dress } = require('./ticket.js');
 const { stillScale, MAX_SIDE, freeCanvas } = require('./lib/core/canvas.js');
 const { createCalm } = require('./calm.js');
 const T = require('./times.js');
@@ -57,7 +58,7 @@ function pressing(t) {
 // 合上：退到票的背后，桌面跟着暗下去。r 停在第几个跨页就合在哪：0 盖章，负的是前面各站，first 最前面那个
 function closing(t, Z, F, r = 1, first = 0) {
   const p = move.closing(t, Z, F), on = 1 - smooth(12, 70, p.a);
-  return { ...REST, ...p, low: r, leaves: r && r > first ? [{ i: r - 1, t: 180 - p.a - .6, k: 0 }] : [], cards: [0, 1, 2].map(() => [0, 0, 0, 0, on]), dark: p.go, sweep: mix(REST.sweep, 1.35 - .9 * p.go, 1 - p.q) - .06 };
+  return { ...REST, ...p, low: r, leaves: r && r > first ? [{ i: r - 1, t: 180 - p.a - .6, k: 0 }] : [], cards: [0, 1, 2].map(() => [0, 0, 0, 0, on]), sweep: mix(REST.sweep, 1.35 - .9 * p.go, 1 - p.q) - .06 };
 }
 
 // 桌面上的银丝绕着这一趟的站走。没有坐标，站就排成一条慢慢拐的线
@@ -94,7 +95,7 @@ async function prepare(o) {
   const art = await paint({ bed, trip, photos: photos.slice(0, 2), sticker, seed, Z, D: dpr, k, make, rest, lap, front: photos.length ? null : road, back: { up: bag.list.some((q) => q.up) ? null : marks, down: bag.list.some((q) => !q.up) ? null : sum } });
   const B = { Z, seed, first: N, last: lastly, here: !!o.here, route: wind(trip.done, seed, sw, sh), ...art }, X = await engine(gl, B, (v) => keep(v.off), () => { lap('上显卡'); return rest(); });
   const book = createSheets({ bed, X, Z, k, D: dpr, pages, here: o.here, tail, seed, trip, make: own, rest, lap }), m = Math.min(MOST, N); keep(book.off); await book.first(); freeCanvas(bed);
-  const t = { title: trip.route, tag: '已通关', ...o.ticket }, tk = move.ticket(sw, sh), back = [], ink = X.blank(1, 1, new Uint8Array([5, 5, 5, 255])); for (const f of [() => card.face(make, t, tk, Math.min(dpr, stillScale(sw, sh))), () => card.wall(make, t.image, sw, sh)]) { const c = f(); lap('票'); await rest(); back.push(X.tex(c)); freeCanvas(c); lap('票'); await rest(); }
+  const t = { title: trip.route, tag: '已通关', ...o.ticket }, tk = move.ticket(sw, sh), back = [], ink = X.blank(1, 1, new Uint8Array([5, 5, 5, 255])); for (const f of [() => card.face(make, t, tk, Math.min(dpr, stillScale(sw, sh))), () => { const w = card.wall(make, t.image, sw, sh); return t.near ? dress(make, w, t.near, sw, sh, Math.min(dpr, 1.5)) : w; }]) { const c = f(); lap('票'); await rest(); back.push(X.tex(c)); freeCanvas(c); lap('票'); await rest(); }
   [art.page, art.clean, art.foil, art.cover, ...art.cards.map((q) => q.c), ...art.spare].forEach(freeCanvas);
   // 里头的动作按「有章那张是 0」算，交给显卡以前换成全书的编号
   const at = (p) => ({ ...p, low: N + (p.low || 0), leaves: p.leaves && p.leaves.map((q) => ({ ...q, i: N + q.i })) }), m0 = N - m;
@@ -116,7 +117,7 @@ async function prepare(o) {
   // 停在第 s 个跨页（从书的第一张数），不给就是清点
   const stay = ({ at: s = lastly(), items } = {}, clock = 0) => shot({ a: LIFT, low: s, leaves: s ? [{ i: s - 1, t: FLAT, k: 0, tw: 0, rest: true }] : [], cast: [0, 1, 0], shade: [0, 1, 0], clock, items });
   // 票夹的底和那张票。wall 底看得见几成，on 票看得见几成
-  const full = { x: sw / 2, y: sh / 2, w: sw, h: sh }, arrive = (r) => { begin(X); if (r.wall) flatly(X, back[1], { ...full, on: r.wall }, Z); flatly(X, back[0], r, Z); }, veil = (on) => { if (on) flatly(X, ink, { ...full, on }, Z); };
+  const full = { x: sw / 2, y: sh / 2, w: sw, h: sh }, arrive = (r, wall = r.wall) => { begin(X); if (wall) flatly(X, back[1], { ...full, on: wall }, Z); if (r) flatly(X, back[0], r, Z); }, veil = (on) => { if (on) flatly(X, ink, { ...full, on }, Z); };
   // 减弱动态的短版：事情一样不少，只是不飞、不翻、不震
   const brief = {
     pass(t, bg) { show({ ...REST, bg }); veil(1 - u01(t, 0, SHORT.pass * .8)); },
@@ -137,7 +138,7 @@ async function prepare(o) {
     home(t, bg, where, clock) {
       const { at: s = lastly(), items } = where || {}, r = move.rising(t, sw, sh); if (t >= T.home.gone) { arrive(r); return; }
       if (t <= 0) { stay(where, clock); return; }
-      const p = at(closing(t, Z, F, s - N, -N)); shoot(X, B, F, { ...p, board: s < N ? 0 : N, bg, lay: p.a < 180 ? fell(items) : null }); if (r) arrive(r);
+      const p = at(closing(t, Z, F, s - N, -N)); shoot(X, B, F, { ...p, board: s < N ? 0 : N, bg, lay: p.a < 180 ? fell(items) : null }); if (r || move.wallAt(t)) arrive(r, move.wallAt(t));
     },
   };
   const ms = T.long('stardust', still);

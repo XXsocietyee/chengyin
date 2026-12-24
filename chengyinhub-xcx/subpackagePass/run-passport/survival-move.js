@@ -20,6 +20,6 @@ function unfold(t, f, su, cu, H, n = FLIP.length) {
 }
 
 // 票升上来：给页面摆票用。y 比停稳时低多少像素，rz 歪几度，side 票夹那一页别的东西（背景、标题、按钮、两边的票）出来几分
-function rise(t, sw, sh) { const O = T.home, k = ticket(sw, sh), u = 1 - Math.pow(1 - seg(t, ...O.rise), 3), e = seg(t, ...O.side); return { card: k, y: (sh - k.y + 30) * (1 - u), rz: 3 * (1 - u), side: e < .5 ? 4 * e * e * e : 1 - Math.pow(2 - 2 * e, 3) / 2 }; }
+function rise(t, sw, sh) { const O = T.home, k = ticket(sw, sh), u = 1 - Math.pow(1 - seg(t, ...O.rise), 3); return { card: k, y: (sh - k.y + 30) * (1 - u), rz: 3 * (1 - u) }; }
 
 module.exports = { END, drop, air, riffle, unfold, rise, card: ticket };

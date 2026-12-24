@@ -7,6 +7,7 @@ const { shot, flat, MOST } = require('./page-shot.js')
 const { stuff, early, palOf } = require('./stuff.js')
 const A = require('./ahead.js'), { pack, has, warm } = A
 const Hand = require('./hand.js')
+const { cut: sidesOf } = require('./sides.js')
 const { current } = require('../../utils/pet-choice.js')
 const DPR = 1.5, IDLE = 500, HOME = 2500
 const HOLD = 6000      // 东西都下来了，最多再等它备这么久
@@ -157,11 +158,13 @@ function create(page) {
     half = ready
     const end = await last(ready, kit, gl, let_), file = await save(end)   // 交接那一格存成一张图，游戏页一出来先放它
     if (gone()) return
+    const near = await beside(pic.canvas)
+    if (gone()) return
     if (has('play') && has('run')) { await warm(let_); if (gone()) return }   // 还没到的，飞到停下来的地方再跑
     if (want !== key()) { arm(); return }
     if (!file) throw new Error('enter 盖布没存下')
     ready.draw(home ? kit.HAND : 0, now())
-    shown = { kit, page: { canvas: pic.canvas, boxes: pic.boxes }, at: o.at, pal, pet, file, tint: tintOf(end), gl }
+    shown = { kit, page: { canvas: pic.canvas, boxes: pic.boxes }, at: o.at, pal, pet, file, near, tint: tintOf(end), gl }
     sig = want
     doing = ''
     if (home) { home = null; show(kit.HAND, () => { page.setData({ enterDim: false }); act({ rev: true }) }) }
@@ -213,18 +216,19 @@ function create(page) {
         hand.stop()
         if (how !== 'turn') { stay(); if (bad) page._enterDrop(true); return }
         const t = item(), note = { look: t.wEnter, pal: shown.pal, pet: shown.pet, at: shown.at, page: shown.page, pic: shown.file, tint: shown.tint, keep: half.keep ? half.keep() : null }
-        leave(o.url, note, stay)
+        leave(o.url, note, stay, shown.near)
       },
     }, o))
     if (shown.kit.TOUCH) hand.tilt(wx)
   }
   /** 关掉票夹再开，两页之间不滑。开不了就叫 fail 回到票夹 */
-  function leave(url, note, fail) {
+  function leave(url, note, fail, near) {
     R.give(note)
     // 游戏页取分包里的口信要等一下，第一格等不了：图和底色先放在 globalData 上
     const app = getApp().globalData
     app.enter = { pic: note.pic, tint: note.tint, short: note.short, since: now() }
     app.enterTicket = ticket()
+    if (app.enterTicket && near) app.enterTicket.near = near   // 左右两张票露出来的那一截：护照合上的时候跟着底一起浮出来
     wx.redirectTo({ url, fail: () => { R.take(); app.enter = app.enterTicket = null; fail() } })
   }
   /** 票夹这就关了：现在这张票留在内存里，半路退回来新开的那张票夹先摆它（signup/index.js 的 _leftHand）。只挑排版要的，手机号、入场码不带 */
@@ -244,6 +248,8 @@ function create(page) {
 
   /** 正中那张票在屏上哪里，和 .wt、玻璃卡带同一套数 */
   const cardOf = () => { const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = w.windowWidth, H = w.windowHeight, r = W / 750; return { x: 86.5 * r, y: Math.max(H / 2 - 414 * r, 290 * r), w: 577 * r, h: 865 * r, r: 54 * r, W, H } }
+  /** 左右两张露出来的那一截。剪不成就不带，换页照走 */
+  const beside = async (cv) => { try { const c = cardOf(); return page.data.ticketList.length > 1 ? await save(sidesOf(cv, c.W, c, make)) : '' } catch (e) { return '' } }
   /** 停在一张走完的票上：护照要的两份数先读着，点了不用现等。一分钟里有效，故事页拿走就没了（dice-run.js 的 _diceSoonOf） */
   function peek() {
     const t = item(), app = getApp(), g = app.globalData || {}
@@ -277,7 +283,7 @@ function create(page) {
     ahead()
     const mine = cut, left = () => mine !== cut || page._unloaded || page._hidden
     try {
-      const [cv, go] = await Promise.race([Promise.all([still(), query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]), new Promise((f, drop) => setTimeout(drop, 3000, new Error('慢')))]), pic = await save(cv, 'jpg')
+      const [cv, go] = await Promise.race([Promise.all([still(), query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]), new Promise((f, drop) => setTimeout(drop, 3000, new Error('慢')))]), [pic, near] = await Promise.all([save(cv, 'jpg'), beside(cv)])
       if (left()) return
       if (!pic) throw new Error('票夹没存下')
       const b = go && go[0], note = { look: t.wEnter || t.wSoft, short: true, pic, tint: tintOf(cv), go: b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null, card: cardOf() }
@@ -285,7 +291,7 @@ function create(page) {
       page.setData({ enterDim: true, enterPic: pic, enterCut: true, enterGo: note.go, enterFar: false })
       setTimeout(() => { if (!left()) page.setData({ enterFar: true }) }, 32)
       await Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))])
-      if (!left()) leave(url, note, () => page.setData({ enterDim: false, enterPic: '', enterCut: false }))
+      if (!left()) leave(url, note, () => page.setData({ enterDim: false, enterPic: '', enterCut: false }), near)
     } catch (e) { quit(); if (!left()) fall() }
   }
   return {

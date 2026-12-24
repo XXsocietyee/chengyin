@@ -17,7 +17,7 @@
    画布画不出来就换成能翻的平页：一面纸画什么在 page.js，翻页的数在 book.js，翻的那一下在 turn-gl.js，底下一直有「回到票夹」。 */
 const base = require('./lib/core/base-behavior.js');
 const { canvasClock } = require('./lib/core/clock.js');
-const { pickCanvas, fitScale, sizeCanvas, freeCanvas, loseContext } = require('./lib/core/canvas.js');
+const { pickCanvas, fitScale, sizeCanvas, freeCanvas, loseContext, stillScale } = require('./lib/core/canvas.js');
 const { faces, contents, late, wants } = require('./lib/model.js');
 const { createPics, shows } = require('./pics.js');
 const share = require('./share.js');
@@ -38,8 +38,10 @@ const T = require('./times.js');
 const sticker = require('./sticker.js');
 const { createSound } = require('./sound.js');
 const prefs = require('../../utils/sound-prefs.js');
+const { poster, slot } = require('./ticket.js');
 const { createAssets } = require('./lib/core/assets.js');
 const { skin, rgb } = require('./skin.js');
+const { wall, tone } = require('./stardust-ticket.js');
 
 // 用到哪本才取哪本
 const BOOKS = { survival: () => require('./survival.js'), paper: () => require('./paper.js'), stardust: () => require('./stardust.js'), cyber: () => require('./city.js') };
@@ -212,9 +214,9 @@ Component({
         const { trip } = job.all[1], { look, pal } = this.data, s = skin(look, pal);
         assets = createAssets({ canvas: job.from, base: '', limit: 4, wait: 4000 }); const cover = job.open ? '' : (this._ticket() || {}).image; // 照片下不来就不带它
         const list = trip.photos.slice(0, 2), t0 = job.clock.now(), pet = this._pet(job, assets).catch(() => {}); this._pics(job, list);
-        const got = await Promise.all([cover, ...list.map((p) => p.url)].map((u) => (u ? assets.image(u) : null)));
+        const got = await Promise.all([cover, cover && this._near(), ...list.map((p) => p.url)].map((u) => (u ? assets.image(u) : null)));
         if (!alive()) return false;
-        const [image, ...photos] = real(got);
+        const [image, near, ...photos] = real(got);
         photos.forEach((im, i) => { if (im) job.pics.put(list[i].url, im); });
         await this._extra(job, t0);
         await Promise.race([pet, job.clock.wait(Math.max(0, t0 + EXTRA - job.clock.now()))]); job.packed = true;
@@ -224,7 +226,7 @@ Component({
         const book = await BOOKS[look]().open({
           gl, trip: { ...trip, photos: kept }, photos: photos.filter(Boolean), sw, sh, dpr, still: job.still, alive,
           ...job.books[0],
-          ticket: ticket && { ...ticket, image }, sticker: job.sticker,
+          ticket: ticket && { ...ticket, image, near }, sticker: job.sticker,
           lamps: lamps(s),
           make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }),
           rest: async () => { joined += 1; if (joined > JOIN || Date.now() - woke >= BUSY || this._hushed() || (job.film && !job.film.calm)) { await this._calm(job); woke = Date.now(); joined = 0; } t = Date.now(); },
@@ -232,12 +234,24 @@ Component({
         });
         if (this._hushed()) await this._calm(job);
         if (!alive()) { book.off(); return false; }
-        job.sceneBook = book; try { job.hold = createHoldGl(gl, { sw, sh }); job.hold.warm(); } catch (e) { job.hold = null; } // 备不好就只是拿不起来
+        job.sceneBook = book; if (ticket && image && !job.still) await this._poster(job, { ...ticket, image, near }, sw, sh); if (!alive()) return false; try { job.hold = createHoldGl(gl, { sw, sh }); job.hold.warm(); } catch (e) { job.hold = null; } // 备不好就只是拿不起来
         if (!job.gone) job.hot = await warm(book, () => this._calm(job).then(() => alive() && !job.gone && !job.rest), job.seen) && !job.seen;
         if (!alive()) return false;
         if (job.gone) { if (!job.film) this._late(job, trip); } else { job.set = true; this._shown(job); }   // 备好了：盖在上面的路线图可以收了
         return true;
       } catch (e) { if (alive()) console.warn('[run-passport] 画不出来，换平页'); return false; } finally { if (assets) assets.free(); }   // 书备好了才放：图一放就空了，先放的话票和照片画出来是黑的、白的
+    },
+    // 从票夹进来的：那时候左右两张票露出来的那一截（subpackagePass/enter/sides.js）。不是同一张票的不用
+    _near() { const e = ((typeof getApp === 'function' && getApp() || {}).globalData || {}).enterTicket, t = this._ticket(); return e && e.near && t && ((e.row || {}).cmsTopic || {}).name === t.title ? e.near : null; },
+    // 票夹停稳的那一格先画成一张图留着。换过去盖在真票夹上，等它的画布和左右两张都好了再淡掉（signup/index.js 的 _handPic）。画不成就不盖
+    async _poster(job, ticket, sw, sh) {
+      let c = null;
+      try {
+        await this._calm(job); if (this._job !== job) return;
+        c = poster(flatPen, ticket, Math.round(sw), Math.round(sh), Math.min(job.dpr, 2, stillScale(sw, sh)), this.data.look === 'stardust' ? wall : undefined); await job.clock.wait(1);
+        const path = await new Promise((f) => wx.canvasToTempFilePath({ canvas: c, fileType: 'jpg', quality: .92, success: (r) => f(r.tempFilePath), fail: () => f('') }));
+        if (path && this._job === job) job.poster = { path, title: ticket.title, tone: tone(flatPen, ticket.image, slot(sw, sh)) };
+      } catch (e) { /* 照旧换过去 */ } finally { if (c) freeCanvas(c); }
     },
     // 这一局的宠物贴纸。没下来就不贴，不多等；走到一半的那本没有盖章那一页，不贴
     async _pet(job, assets) {
@@ -300,7 +314,7 @@ Component({
           wait: (v) => { if (live()) { job.held = v; this._hold(); } },
           hush: () => this._card(job),
           down: () => { if (live() && job.down) job.down(); },
-          shut: () => { if (live()) this.setData({ leaving: true, acts: [], pair: false }); },
+          shut: () => { const g = (typeof getApp === 'function' && getApp() || {}).globalData; if (g && live()) g.walletPic = job.poster ? { ...job.poster, at: Date.now() } : null; if (live()) this.setData({ leaving: true, acts: [], pair: false }); },
           done: () => { job.over = true; if (job.seen) this.fireAct(job.open ? 'close' : 'back'); else this.fireDone(); },
           time: (m) => { this._marks = this.marks().concat(m).slice(-20); console.info('[passport-time]'); },
         },

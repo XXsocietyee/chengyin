@@ -60,8 +60,8 @@ test('票停在票夹现在那一页的位置，数和那一页的样式对得�
     const r = w / 750, k = M.ticket(w, h), e = M.rising(T.home.ms, w, h), s = M.rising(T.home.rise[0], w, h);
     assert.deepEqual([k.x, k.w, k.h, k.r], [86.5 * r, 577 * r, 865 * r, 54 * r]);
     assert.equal(k.y, Math.max(h / 2 - 414 * r, 290 * r));
-    assert.deepEqual([e.dy, e.rz, e.around], [0, 0, 1]);
-    assert.ok(k.y + s.dy >= h && s.around === 0, '还没升上来以前在屏幕外面');
+    assert.deepEqual([e.dy, e.rz], [0, 0]);
+    assert.ok(k.y + s.dy >= h, '还没升上来以前在屏幕外面');
   }
 });
 
