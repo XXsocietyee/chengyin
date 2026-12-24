@@ -5,7 +5,7 @@
 | 元素 | 网页出处 | 小程序 | 状态 | 差在哪 |
 |---|---|---|---|---|
 | 支线题打开，正文淡掉 | `kit/core.js` open（`R.style.transition='opacity .3s'`） | `story/host.js` fold、`index.wxml` 251 | 做到 | 题真的画出来才开始淡，比网页晚一两拍，免得题起不来时一片空 |
-| 顶栏那几样淡掉，只留返回 | `kit/core.css:3` `#ph.jn-hd` 0.22 秒 | `index.wxml` 173、2110 | 做到 | 返回按钮换成题外壳自己的，低约 3 像素 |
+| 顶栏那几样淡掉，只留返回 | `kit/core.css:3` `#ph.jn-hd` 0.22 秒 | `index.wxml` 173、2110 | 做到 | 返回按钮换成题外壳自己的，和网页同高；故事页自己那枚原来就高约 6 像素 |
 | 关掉、点继续，正文淡回来 | `kit/core.js` leave、done | `story/host.js` fold | 做到 | |
 | 写的那句飞回正文 | `kit/core.js` done、`run/src/echo.js` landed | `q-shell/index.js` _fly、`story/reading.js` _sideHome | 有差别 | 网页飞到以后下面先有一份小字的重影，落定时字变小、换字体；小程序飞着时正文先空着，落在同一处、字号不变 |
 | 只带走写的那句 | `run/src/echo.js` landed（`_crop`） | `q-story/index.js` at.crop | 做到 | 写了几步的带走整张，网页也是 |
@@ -23,10 +23,10 @@
 | 页面跟到念的那段，停在 38% | `base.html:8252` readAloud | `story/reading.js` _narrFollow、_readTo | 做到 | |
 | 念到没做完的站停住 | `base.html:8252`（`card … return`） | 后面的正文本来没铺 | 做到 | |
 | 玩家滑过先不跟 | 网页没有这条 | `story/reading.js` _narrHand | 按任务书 | 停 3 秒、正念的那段还在眼前才接着跟 |
-| 章首第一段按主题出字 | `base.html:7946` openChapter → revealText | `story/reading.js` _firstFx、_firstGo | 做到 | 和章名同一刻开始；快慢按网页的一倍速 |
-| 纸本一段写完再写下一段 | `base.html:5889` paperWrite（PEN_FREE） | `story/reading.js` _penBusy | 做到 | 网页最多等 2.5 秒，长段会叠着写；这里按任务书一直等到写完 |
-| 点一下全部写完 | `base.html:5926` | `play-look.js` skipReveal、`story/reading.js` _penSkip | 做到 | |
-| Skyline 后面几段的出字 | 同上 | — | 没做 | Skyline 上正文原来就直接是写好的（列表行回收后会空，见 `index.js` 4534 的说明），只补了章首第一段 |
+| 章首第一段按主题出字 | `base.html:7954` openChapter → revealText | `story/reading.js` _firstFx、_firstGo | 做到 | 和章名同一刻开始；快慢按网页的一倍速 |
+| 纸本一段写完再写下一段 | `base.html:5879` paperWrite（PEN_FREE） | `story/reading.js` _penBusy | 做到 | 网页最多等 2.5 秒，长段会叠着写；这里按任务书一直等到写完 |
+| 点一下全部写完 | `base.html:5913` | `play-look.js` skipReveal、`story/reading.js` _penSkip | 做到 | |
+| Skyline 后面几段的出字 | 同上 | — | 没做 | Skyline 上正文原来就直接是写好的（列表行回收后会空，见 `index.js` 4533 的说明），只补了章首第一段 |
 | 减弱动态 | `base.html` RM | 各处都看 `reducedMotion` | 做到 | 有测试；没有出图 |
 
 其它看得见、不归这七条的差别：背景的雾和雨比网页淡，纸本「本章要走」有灰底框，每章多一张「开始阅读」封面，罗盘下没有米数。
