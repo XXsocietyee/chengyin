@@ -712,13 +712,13 @@ const WIN = (() => {
 /* 断行：不许留一个字单独成行，标点跟着上一个字算一个。放不下一行时先找句子断，再找逗号断，再匀开；数字和外文单词不拆。
    per 是一行最多几个字宽。作者写什么句子都走这一条；小程序 run-duel/engine/bubble.js 的 lines 是同一套算法、同一组数。 */
 const WRAP = (() => {
-  const STOP = /[，。！？、；：…—～」』”’）》,.!?;:)\]%]/, OPEN = /[「『“‘（《(\[]/, END = /[。！？…!?][」』”’）》)]*$/, MID = /[，、；：,;:—][」』”’）》)]*$/, TAIL = /^[的了吗呢吧啊呀着过们得地么]/;
-  const wide = c => /[\x20-\x7e]/.test(c) ? /[ ilj.,;:!'|]/.test(c) ? .3 : /[mwMW@]/.test(c) ? .9 : c === '1' ? .5 : .58 : 1, len = t => [...t].reduce((n, c) => n + wide(c), 0), trim = t => t.replace(/ +$/, '');
+  const STOP = /[，。！？、；：…—～」』”’）》,.!?;:)\]%]/, OPEN = /[「『“‘（《(\[]/, END = /[。！？…!?][」』”’）》)]*$/, MID = /[，、；：,;:—][」』”’）》)]*$/, TAIL = /^[的了吗呢吧啊呀着过们得地么]/, NUM = /[一二三四五六七八九十百千两半几第]$/;
+  const wide = c => /[\x20-\x7e]/.test(c) ? /[ ilj.,;:!'|]/.test(c) ? .3 : /[mwMW@]/.test(c) ? .9 : c === '1' ? .5 : .58 : 1, len = t => [...t].reduce((n, c) => n + wide(c), 0), trim = t => t.replace(/ +$/, ''), cut = t => END.test(t.trim()) || MID.test(t.trim());   // 半句话只剩一个字落在行首、行尾，也尽量不要
   function units(p, per) { const u = []; let glue = false; for (const c of [...p]) { const z = u[u.length - 1]; if (z && (glue || STOP.test(c) || c === ' ' || /[A-Za-z0-9'%.:-]/.test(c) && /[A-Za-z0-9'.:-]$/.test(z) && len(z) + 1 <= per)) u[u.length - 1] += c; else u.push(c); glue = OPEN.test(c); } return u; }
   function row(p, per) {
     if (len(trim(p)) <= per + .01) return [p]; const u = units(p, per), n = u.length, w = (i, j) => len(trim(u.slice(i, j).join(''))), lone = (i, j) => [...u.slice(i, j).join('')].filter(c => c !== ' ' && !STOP.test(c) && !OPEN.test(c)).length < 2, all = len(p);
     let best = null; for (const strict of [true, false]) { for (let K = 2; K <= n && !best; K++) { const avg = all / K, C = [Array(n + 1).fill(1e9)], B = [[]]; C[0][0] = 0;
-      for (let k = 1; k <= K; k++) { C[k] = Array(n + 1).fill(1e9); B[k] = []; for (let j = k; j <= n; j++) for (let i = j - 1; i >= k - 1; i--) { const l = w(i, j); if (l > per + .01 && j - i > 1) break; if (C[k - 1][i] >= 1e9 || strict && lone(i, j)) continue; const s = u[j - 1].trim(), c = C[k - 1][i] + Math.pow((l - avg) / per, 2) + (j === n || END.test(s) ? 0 : MID.test(s) ? .12 : .5 + (TAIL.test(u[j]) ? .3 : 0)); if (c < C[k][j]) { C[k][j] = c; B[k][j] = i; } } }
+      for (let k = 1; k <= K; k++) { C[k] = Array(n + 1).fill(1e9); B[k] = []; for (let j = k; j <= n; j++) for (let i = j - 1; i >= k - 1; i--) { const l = w(i, j); if (l > per + .01 && j - i > 1) break; if (C[k - 1][i] >= 1e9 || strict && lone(i, j)) continue; const s = u[j - 1].trim(), c = C[k - 1][i] + Math.pow((l - avg) / per, 2) + (j === n || END.test(s) ? 0 : MID.test(s) ? .12 : .5 + (TAIL.test(u[j]) ? .3 : 0) + (NUM.test(s) ? .3 : 0) + (cut(u[j]) || j > 1 && cut(u[j - 2]) ? .6 : 0)); if (c < C[k][j]) { C[k][j] = c; B[k][j] = i; } } }
       if (C[K][n] < 1e9) { best = []; for (let k = K, j = n; k; j = B[k--][j]) best.unshift(trim(u.slice(B[k][j], j).join(''))); } } if (best) break; }
     return best || [p]; }
   const lines = (t, per) => String(t).split('\n').flatMap(p => row(p, Math.max(2, per)));
@@ -823,7 +823,7 @@ const DICE = (() => {
         const c0 = X.ct.slice(), A = X.fw(), R = X.rt(); let cz = 0, cq = 0, cx = 0, cp = 0; const cam = (z, x) => { cq = z; cp = keep(z, x || 0); return cp; };
         /* 停稳以后骰子外沿离屏边至少 EDGE：骰子停哪儿都行，是镜头在 BRING 毫秒里把它带回来。小程序 run-duel/engine/ease.js 是同一条公式、同一组数 */
         const EDGE = 24, BRING = 360; let bring = null, landed = 0;
-        const keep = (z, x) => { if (!landed) return x; const [d, l] = local(K.pos), g = d - Math.max(z, cz), f = X.f(), m = X.W() / 2 - EDGE - DIE._.RAD * f / g; return clamp(x, l - m * g / f, l + m * g / f); };
+        const keep = (z, x) => { if (!landed) return x; const [d, l] = local(K.pos), g = d - (z < 0 ? z : Math.max(z, cz)), f = X.f(), m = X.W() / 2 - EDGE - DIE._.RAD * f / g; return clamp(x, l - m * g / f, l + m * g / f); };
         /* ---------- 两颗骰子 ---------- */
         const K = me.die = DIE.make(X, {D, hidden: !!o.from, heat: 0, luck: o.first ? 0 : ST().luck}), RX = .25, Rd = F - 5, rx = X.W() * Rd / X.f() * RX, rival = me.rival = DIE.rest ? DIE.rest(X, {n: N, d: Rd, x: rx, scale: 1.34}) : null;
         me.dye = DIE.dye && DIE.dye(X, K.body, rival && rival.body);
@@ -1573,6 +1573,8 @@ const HEAL = (() => {
   const POS = [[], [[190, 350]], [[112, 310], [272, 455]], [[94, 290], [292, 350], [128, 505]], [[90, 280], [292, 292], [104, 480], [282, 500]], [[82, 270], [306, 280], [194, 385], [84, 515], [300, 520]]], NOTE = [523, 587, 659, 784, 880, 1046, 1175, 1318, 1568];
   const SAY = {hp: ['没心了。摇一摇，撞回来！', '活过来了！'], sta: ['走不动了。摇一摇，撞回来！', '有劲了，走！'], hand: '按住屏幕，来回晃！'};
   const cfg = () => ({...DEF, ...((S && RUNS[S.g.id] || {}).ball || {})}), still = () => DICE.still(), look = () => ph().dataset.look || 'stardust', seed = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5; return v - Math.floor(v); }, ez = t => 1 - Math.pow(1 - t, 3);
+  /* 末世黄、红、蓝的天顶偏亮，返回和上面那排心背后压一层暗。小程序 run-ball/engine/tone.js 是同一张表 */
+  const HIGH = {survival: {yellow: .22, red: .34, blue: .46}};
   let cur = null, sensor = 0;
 
   /* 一格怎么被填满，四种材料四种填法：一粒粒落进去；一张纸从底下推上来；一道道划满；一截截亮起来 */
@@ -1597,7 +1599,7 @@ const HEAL = (() => {
     const me = cur = {k}, unback = BACK(() => fold()); HEAL.on = 1; stopReading && stopReading(); JN.a.hush();
     const cv = h('canvas', {class: 'bb__c', width: Math.round(PW * 2), height: Math.round(PH * 2), 'aria-hidden': 'true'}), g = cv.getContext('2d'), row = h('div', {class: 'bb__r'}), pet = DICE.actor(), bub = h('div', {class: 'pm__bub off', role: 'status'}), pw = h('div', {class: 'bb__p'}, bub, pet.cv), el = h('section', {class: 'bb', tabindex: '0', role: 'application', 'aria-label': (k === 'hp' ? '把心' : '把体力') + '撞满。摇手机，或者按方向键'}, cv, row, pw);
     const slots = Array.from({length: max}, (_, i) => { const e = h('i', {class: i < ST()[k] ? '' : 'off'}); e.innerHTML = STAT_IC[k]; row.append(e); return e; }); row.style.color = COL[k]; row.classList.toggle('many', max > 5);
-    pw.style.zoom = U; ph().append(el); ph().classList.add('bb-on'); requestAnimationFrame(() => { el.classList.add('on'); el.focus({preventScroll: true}); });
+    pw.style.width = pet.cv.style.width = 160 * U + 'px'; bub.style.bottom = 158 * U + 'px'; row.style.zoom = U; el.style.setProperty('--high', (HIGH[look()] || {})[ph().dataset.pal] || 0); ph().append(el); ph().classList.add('bb-on'); requestAnimationFrame(() => { el.classList.add('on'); el.focus({preventScroll: true}); });
     const say = t => { clearTimeout(me.bt); if (!t) return bub.classList.add('off'); bub.textContent = WRAP(t, WRAP.SAY); bub.classList.remove('off'); me.bt = setTimeout(() => bub.classList.add('off'), 1900 + t.length * 120); };
     const Sh = FEEL.shape(k), s = n < 3 ? 5.1 : n < 4 ? 4.4 : 3.6, ink = (getComputedStyle(SCR && SCR.querySelector('.rd') || ph()).getPropertyValue('--ink') || '#fff').trim(), L = FILL[look()] ? look() : 'stardust', face = DOT.face(R), T = POS[n].map((p, i) => ({x: p[0] + (w - 390) / 2, y: Y0 + (p[1] - Y0) * (Y1 - Y0) / 644, n: 0, u: 0, k: 0, t: i, mid: FEEL.MID[k], hit: 0, a: 0, born: 260 + i * 160, ...(kp && kp[i])}));
     const b = {x: o.x || 230, y: o.y || 190, vx: 60, vy: 0, sq: 0, sa: 0, r: 0}, tr = [], rings = [], P = {x: w - 88, y: hh - 92, r: 54, at: 0}; let last = performance.now(), t0 = last, id = 0, idle = 0, total = T.reduce((a, q) => a + q.n, 0), left = T.filter(q => q.n < HITS).length, hand = null, O = [0, 0], OT = [0, 0], moved = 0, over = 0, wall = 0, hd = 0, told = 0;
