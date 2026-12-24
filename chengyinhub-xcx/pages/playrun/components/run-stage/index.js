@@ -20,6 +20,7 @@ const { store } = require('../run-pet/store.js');
 
 const SLOW = 8000, HOLD = 35000; // HOLD：掷、再掷、认了，和 run-duel 的 NET.wait 一样长
 const MOUNT = 3000; // 子组件这么久还拿不到，当它坏了
+const MAP = 8000; // 路线图在 playkit 分包，轮到它了还没下完，结局那一屏留着等这么久
 const BOOK = 15000; // 护照在 subpackagePass，没下完先摆着两面空纸（.rs__book），轮到它以后等这么久
 const HANDS = ['run-duel', 'run-points', 'run-ball']; // 有 fail() 的
 const GEO = ['run-open', 'run-points', 'run-ball']; // 要知道骰子和宠物站在哪的
@@ -37,7 +38,7 @@ Component({
     noteTop: { type: String, value: '' }, // 提示条的 top，故事页的顶栏在它上面；不给就贴着状态栏下面
     netOff: { type: Boolean, value: false }, // 故事页自己已经挂着「网络断了」，这里的就不叠
   },
-  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, over: '', still: null, notice: null, top: 0, kept: false, back: false, act: {} },
+  data: { vars: '', who: 'peng', reduced: false, run: null, d: {}, gone: false, under: false, over: '', still: null, notice: null, leaf: '', atop: false, top: 0, kept: false, back: false, act: {} },
   observers: {
     'look, pal'(look, pal) { this.setData({ vars: skinVars(look, pal) }); },
     page() { if (this._s) this._paint(); },
@@ -89,6 +90,7 @@ Component({
     // 服务器回了话就是通了：微信没说「连上了」，断网那条也自己收
     heard() { if (this._cut()) this._go({ type: 'online' }); },
     tell(name, payload) {
+      if (name === 'ending-bottom') { const p = getCurrentPages().pop(), at = p && p._dice && p._dice.touched ? p._dice.touched() : 0; this._thru = Date.now() - at < 500 ? at : 0; }   // 结局那一章是手点过来的：同一阵连点不算在「收下纪念」上
       if (!this._s || (name === 'back' && this.data.d['run-pet-mode'] && this._call('run-pet-mode', 'chatFold'))) return; // 正打着字：先收输入框，再按才离开
       this._go({ type: 'page', name, payload });
     },
@@ -154,14 +156,19 @@ Component({
       const under = !!this._hush && v.scene === 'quiz' && !!d['run-ball']; // 球一出来题先退下去，球一走题马上露出来
       if (d['run-feel']) Object.assign(d['run-feel'], { tint: this._tint(d['run-feel'].event), under: under || (v.scene === 'quiz' && (v.step === 'leave' || v.step === 'back')) });
       const over = v.scene === 'quiz' && d['run-ball'] ? (this._hush ? 'on' : 'bye') : '';
-      const now = { run, d, kept, under, over, gone: v.parts.some((p) => p.hidden), who, still, notice, back: !!this._s.back };
+      const now = { run, d, kept, under, over, gone: v.parts.some((p) => p.hidden), who, still, notice, back: !!this._s.back, atop: v.over };
+      if (d['story-ending'] && this._thru) d['story-ending'].tap = this._thru;
+      if (d['run-passport'] && this._hit) d['run-passport'].hit = this._hit;
       const after = () => { if (this._v === v) this._after(v); };
-      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, kept, under, over, gone: now.gone, who, still, notice, back: now.back }, after);
+      if (Object.keys(now).some((k) => !same(this.data[k], now[k]))) this.setData({ run, d, kept, under, over, gone: now.gone, who, still, notice, back: now.back, atop: v.over }, after);
       else {
         if (d['run-duel'] && this._s.reads !== this._reads) this.setData({ run }); // 重读完了，内容没变也让骰子知道，不用干等
         after();
       }
-      if (!(d['run-map'] && !d['run-map'].warm) && this.data.leaf) this.setData({ leaf: '' });
+      if ((!v.over || scene === 'passport' && !step) && this.data.leaf) this.setData({ leaf: '' });
+      if (scene === 'map' && !this._s.step && !this.data.leaf) this.setData({ leaf: this._push() });   // 图的分包还没到，没人来说 wait：也先往里推
+      // 没有图可走，护照还没好：结局那一屏接着往里推；护照的第一格出来了，它才淡掉
+      if (scene === 'passport' && step && this._s.last) { if (step === 'out') this.setData({ leaf: 'opacity:0;transition:opacity .3s' }); else if (!/scale\(1/.test(this.data.leaf)) this.setData({ leaf: this._push() }); }
       this._reads = this._s.reads;
       this._ring();
       this._watch();
@@ -256,7 +263,7 @@ Component({
     /* ---------- 钟 ---------- */
     _ring() {
       if (this._away) return;
-      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).filter((p) => !p.data.warm).map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: p.name === 'run-passport' ? BOOK : MOUNT, part: p.name })));
+      const want = this._v.timers.concat(this._v.parts.filter((p) => !p.data.wait).filter((p) => !p.data.warm).map((p) => ({ key: `mount:${this._s.visit}:${p.name}`, ms: p.name === 'run-passport' ? BOOK : p.name === 'run-map' ? MAP : MOUNT, part: p.name })));
       const keys = want.map((t) => t.key);
       Object.keys(this._bells).forEach((k) => { if (!keys.includes(k)) this._mute(k); });
       want.forEach((t) => {
@@ -265,7 +272,7 @@ Component({
         this._bells[t.key].wait(t.do === 'leave' && this._s.back && this.data.reduced ? 200 : t.ms).then((ok) => { // 减弱动态 200 毫秒就淡完了
           if (!ok || !this._s) return;
           if (!t.part || t.do) this._go({ type: 'tick', key: t.key });
-          else if (!this.selectComponent(idOf(t.part))) this._go({ type: 'broken', part: t.part });
+          else if (!this.selectComponent(idOf(t.part))) { if (t.part === 'run-map') console.warn('[run-map] 跳过：分包没下完'); this._go({ type: 'broken', part: t.part }); }
         });
       });
     },
@@ -308,11 +315,20 @@ Component({
     _pet(name, args) { return this._call('run-pet', name, args); },
 
     /* ---------- 子组件 ---------- */
+    // 最后一颗停住：接下去一定是结局。让故事页先把走过的站拼好（_diceBook 平时要等骰子收了才拼），路线图从这时起备，护照的分包也从这时起下
+    _stop() {
+      this._go({ type: 'seen', what: 'stop' });
+      const page = this._v.parts.some((p) => p.name === 'run-map') && getCurrentPages().pop();
+      if (page && page._diceBook) page._diceBook();
+    },
+    // 手指最后一次按下：护照拿它认连着点的
+    onHit() { this._hit = Date.now(); },
+    // 点了收下、下一屏还没好：结局那一屏留着，慢慢往里推
+    _push() { return this.data.reduced ? '' : 'transform:scale(1.08);transition:transform 8s cubic-bezier(.2,.6,.4,1)'; },
     onAct(e) {
       const p = e.detail.payload;
-      if (e.detail.type === 'map' && p.step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `transform:translate(${Math.round(p.x - w.windowWidth / 2)}px,${Math.round(p.y - w.windowHeight / 2)}px) scale(.002);border-radius:34px` }); }
-      // 路线图还没备好：那一页先慢慢收着，一直在动
-      if (e.detail.type === 'map' && p.step === 'wait') this.setData({ leaf: this.data.reduced ? 'opacity:.55;transition:opacity 2.5s linear' : 'transform:scale(.86);border-radius:34px;transition:transform 2.5s linear,border-radius .2s' });
+      if (e.detail.type === 'map' && p.step === 'up') { const w = cachedWindowInfo() || {}; this.setData({ leaf: this.data.reduced ? 'opacity:0' : `background-color:var(--pr-bg);transform:translate(${Math.round(p.x - w.windowWidth / 2)}px,${Math.round(p.y - w.windowHeight / 2)}px) scale(.002);border-radius:34px` }); }
+      if (e.detail.type === 'map' && (p.step === 'wait' || p.step === 'fail')) this.setData({ leaf: this._push() });
       if (!this._s) return;
       const { type, payload } = e.detail;
       if (type === 'pet.chat') this._chat(payload); // 只是说话，不进流程，也不动这一局
@@ -329,6 +345,7 @@ Component({
     },
     onDone(e) { if (this._s) this._go({ type: 'done', part: e.currentTarget.dataset.part, detail: e.detail }); },
     onFeel(e) {
+      if (this._s && this._s.scene === 'duel' && this._s.kind === 'end' && /^(slam|crit)$/.test(e.detail.name)) this._stop();
       if (!e.detail.quiet) haptic.play(e.detail.name, e.detail.step);
       // 题里的东西真的坏掉了：掉心、抖、红边都从这一下开始
       if (this._s && e.detail.name === 'wrong' && e.currentTarget.dataset.part === 'q-shell') this._go({ type: 'seen', what: 'wrong' });

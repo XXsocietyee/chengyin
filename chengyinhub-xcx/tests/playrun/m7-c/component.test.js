@@ -30,6 +30,10 @@ test('点一下快进；那一下落在「收下」上也不算收下', (t) => {
   const { i, go } = start(t, '圆满'); go(200); touch(i, 700, 702); i.onTake(); assert.equal(i.data.at, 'last'); assert.equal(i.data.cut, true); assert.equal(count(i, 'done'), 1); assert.equal(count(i, 'act:memento'), 0);
   touch(i, 700, 702); i.onTake(); assert.equal(count(i, 'act:memento'), 1); i.detach();
 });
+test('按钮看得见就能按：字还在出也算收下；上一屏连着点过来的那一下不算，停过手再按才算', (t) => {
+  const { i, go } = start(t, '没写过话'); assert.equal(count(i, 'done'), 0); i.onTouchStart({ touches: [{ clientX: 100, clientY: 700 }] }); i.onTake(); assert.equal(count(i, 'act:memento'), 1); assert.equal(count(i, 'done'), 1); assert.equal(i.data.took, true); i.detach(); t.mock.timers.reset();
+  const b = start(t, '没写过话'); b.go(100); b.i.update({ page: { tap: Date.now() } }); b.go(300); b.i.onTake(); assert.equal(count(b.i, 'act:memento'), 0); b.go(300); b.i.onTake(); assert.equal(count(b.i, 'act:memento'), 1); b.i.detach();
+});
 test('没有结局数据：什么都不显示，也不发事件', (t) => { const { i, go } = start(t, '没有结局'); go(6000); assert.equal(i.data.on, false); assert.deepEqual(i.names(), []); i.detach(); });
 test('放不下的前几句：overflow 只说一次', (t) => {
   const { i, go } = start(t, '最长遗憾'); go(12000); const o = i.events.filter((e) => e[0] === 'overflow'); assert.equal(o.length, 1); assert.equal(o[0][1].text, o[0][1].lines.join('')); assert.ok(o[0][1].text.startsWith('八点')); assert.ok(!JSON.stringify([i.data.last, i.data.solo, o]).includes('{pet}')); i.detach();
