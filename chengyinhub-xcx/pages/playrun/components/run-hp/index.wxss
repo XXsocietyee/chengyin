@@ -14,8 +14,8 @@
 .hp__n { flex-shrink: 0; height: 22px; margin-left: 5px; overflow: hidden; }
 /* 上下两个数。平时露上面那个；少了往下翻，多了往上翻 */
 .hp__roll { height: 44px; }
-.hp__roll.is-lose { animation: hp-down .32s cubic-bezier(.3, .7, .3, 1); }
-.hp__roll.is-gain { transform: translateY(-22px); animation: hp-up .32s cubic-bezier(.3, .7, .3, 1); }
+.hp__roll.is-lose { animation: hp-down .32s var(--cy-ease-slab); }
+.hp__roll.is-gain { transform: translateY(-22px); animation: hp-up .32s var(--cy-ease-slab); }
 .hp__d { height: 22px; text-align: center; }
 .hp__m { flex-shrink: 0; }
 /* 页面不在眼前就不跳，回来再接着 */
