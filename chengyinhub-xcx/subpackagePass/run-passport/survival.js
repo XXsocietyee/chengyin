@@ -12,6 +12,7 @@ const { lifter } = require('./ticket.js');
 const { paintStop, paintLine, paintSeals, route, TINY } = require('./survival-stop.js');
 const BAG = require('./survival-bag.js');
 const { createCalm } = require('./calm.js');
+const { rest: resting } = require('./survival-rest.js');
 const { onto, noted, shown } = require('./tail.js');
 const paintTail = onto(require('./survival-sum.js'), require('./skins/passport-survival.js').red);
 const tone = require('./skins/passport-survival.js');
@@ -174,7 +175,7 @@ async function start(o) {
       const raw = now.raw = E.draw; E.draw = (k, m, u, t) => {
         if (k === 'card' && (now.bare || (u.uF[0] < 0 && u.uLf[2] < .5 && upper() !== 0))) return;   // 照片贴在盖章那一页，前面几页翻开时没有
         u.uLt = lite ? 1 : 0;
-        if (k === 'desk' && live) { if (now.calm && now.calm.skip) return; E.over(); const n = { ...u, ...now.bg }; if (now.calm && now.calm.dry) n.uBg = [...n.uBg.slice(0, 3), 2]; now.last = [m, n]; if (lite) small((R) => raw(k, m, { ...n, uZ: R }, E.desk)); else raw(k, m, n, E.desk); return; }
+        if (k === 'desk' && live) { if (now.calm && now.calm.skip) return; E.over(); const n = { ...u, ...now.bg }; now.last = [m, n, lite]; if (lite) small((R) => raw(k, m, { ...n, uZ: R }, E.desk)); else raw(k, m, n, E.desk); return; }
         if (k !== 'page') { raw(k, m, k === 'card' && u.uLf[2] > .5 && now.pins.some((q) => q.t === t) ? { ...u, uD: [0, 0, -12] } : u, t); return; }
         const under = !u.uF_low && u.uLf[2] < .5 && covered();
         raw(k, m, { ...u, ...worn(u), uHid: under ? 1 : now.hid }, sheet(u, t));
@@ -184,8 +185,11 @@ async function start(o) {
     tune(name, t, q) { if (q.lay && !now.all.length) now.all = q.lay; if (name !== 'home') return q; const v = { ...tune(q, Z.H), lay: q.lay, mv: aim(q) }; if (v.leaves) { v.up = Math.min(0, v.low); v.leaves = v.leaves.filter((l) => l.i >= 0).map((l) => ({ ...l, k: v.leaf.k })); now.o = v; } return v; },
   });
   // 轻一档：桌面先画成小一号的，再铺满。书、章、票不动
-  function small(run) {
+  function lowly() {
     if (!low) { const R = E.size.map((v) => Math.round(v * .6)), t = E.blank(...R), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); low = { R, t, f }; }
+  }
+  function small(run) {
+    lowly();
     gl.bindFramebuffer(gl.FRAMEBUFFER, low.f); gl.viewport(0, 0, ...low.R); run(low.R); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, ...E.size); E.quad(low.t, E.size, [0, 0, ...E.size]);
   }
   // 上页是不是整个被翻过去的纸盖着
@@ -209,7 +213,7 @@ async function start(o) {
   };
   const wait = () => show(press(0, { mv: { x: 0, y: 0, k: 1 } }, -1, B));   // 等盖章和章还没碰到纸，书是同一个样子
   const card = lifter(gl, Z, o.make, o.ticket, o.dpr), ms = TIMES.long('survival', o.still); if (card) o.keep(card.off); o.lap('票'); await o.rest();
-  if (live && !o.still && !o.once) { now.calm = createCalm(gl, { size: E.size, scale: .4, dry: true, desk: (clk, R, dry) => { const [m, u] = now.last; now.raw('desk', m, { ...u, uBg: [u.uBg[0], u.uBg[1], clk / 1000 % 3600, dry ? 2 : 1], uZ: R }, E.desk); } }); o.keep(now.calm.off); await o.rest(); }
+  if (live && !o.still && !o.once) { const r = now.rest = resting(E, Z, () => now.last, (m, u) => now.raw('desk', m, u, E.desk), () => { lowly(); return low; }); o.keep(r.off); now.calm = createCalm(gl, { size: E.size, desk: r.desk, ready: r.ready, settle: r.settle }); o.keep(now.calm.off); await o.rest(); }
   const arrive = (t, al) => { if (card && t >= HOME.rise[0]) { const r = M.rise(t, Z.sw, Z.sh); card.draw({ y: r.y, rz: r.rz, s: 1, bg: r.side }, al); } };
   const shot = (p) => { if (dead) return; kept = ''; back(p.clock == null ? TIMES.from.home : p.clock, 1e6); const q = open1({ ...p, first: -S, low: p.low - S, leaves: (p.leaves || []).map((l) => ({ ...l, i: l.i - S })) }, 1); show({ a: q.a, low: q.low, leaves: q.leaves, up: q.up, pins: 1, cast: q.cast, shade: q.shade, hide: p.hide && (p.hide.id || p.hide), lay: [...lying(now.all, p.items == null || p.items === Infinity ? TALLY.ms : p.items), ...now.pins], glow: p.glow }); };
   // 停在第 at 个跨页的样子（从书的第一张数），不给就是清点
@@ -256,7 +260,7 @@ async function start(o) {
     sheets: S, load, drop, again,
     get things() { return base.things.map((q) => { const v = box.list.find((n) => n.id === q.id); return { ...q, s: q.s + S, name: v ? v.name : q.name }; }); },
     async lift(id) { const v = box.list.find((q) => q.id === id && !q.of); if (!v) return base.lift(id); return { canvas: await box.big(id, Math.min(1000 / v.w, MAX_SIDE / Math.max(v.w, v.h))), w: v.w, h: v.h }; },
-    off: () => { if (dead) return; dead = true; if (now.calm) now.calm.off(); if (low) gl.deleteFramebuffer(low.f); if (card) card.off(); base.off(); },
+    off: () => { if (dead) return; dead = true; if (now.calm) { now.calm.off(); now.rest.off(); } if (low) gl.deleteFramebuffer(low.f); if (card) card.off(); base.off(); },
   };
 }
 

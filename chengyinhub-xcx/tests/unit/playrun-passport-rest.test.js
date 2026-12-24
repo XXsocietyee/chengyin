@@ -1,0 +1,53 @@
+'use strict';
+// 停着等人的时候：每格都画、桌面满分辨率、和动着的是同一条算式；路线图的倒影从接缝起是连着的
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const DIR = path.join(__dirname, '../../subpackagePass/run-passport'), read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
+const { createFilm } = require(path.join(DIR, 'film.js')), { createCalm } = require(path.join(DIR, 'calm.js')), T = require(path.join(DIR, 'times.js')), { measure, fit, FOOT } = require(path.join(DIR, 'kit.js'));
+
+// 什么都答应的假显卡，记下每次叫了什么
+function fake(w = 780, h = 1688) {
+  const log = [], g = new Proxy({ canvas: { width: w, height: h } }, { get: (o, k) => { if (k in o) return o[k]; if (/^[A-Z0-9_]+$/.test(k)) return k; return (...a) => { log.push([k, ...a]); return /^(get(Shader|Program)Parameter|create|getUniformLocation)/.test(k) ? { k } : k === 'getError' ? 0 : ''; }; } });
+  return { g, log };
+}
+
+test('停着等「盖章」：每一格都画，不再三格一次', () => {
+  const Z = measure(390, 844); let raf = null, now = 0; const calls = [];
+  const book = { Z, F: fit(Z, FOOT), ms: T.long('cyber', false), sheets: 0, scene() {}, shot() {}, pace() {}, calm: (paint, clk) => { if (paint) calls.push(clk); } };
+  const film = createFilm({ book, clock: { now: () => now, raf: (f) => { raf = f; return 1; }, caf() {} }, on: { frame() {}, button() {}, title() {}, wallet() {}, feel() {}, done() {}, time() {} } });
+  const beat = (n) => { for (let i = 0; i < n; i += 1) { now += 16; const f = raf; raf = null; f(); } };
+  film.run(); beat(Math.ceil(T.pass.ms / 16) + 5); calls.length = 0; beat(60); film.off();
+  assert.equal(calls.length, 60); calls.forEach((c, i) => { if (i) assert.equal(c - calls[i - 1], 16); });
+});
+
+test('停着：书只描一次，之后每格只叫桌面；从头到尾没有画小的', () => {
+  const { g, log } = fake(), size = [780, 1688]; let paints = 0; const desks = [];
+  const calm = createCalm(g, { size, desk: (clk, coat) => { assert.ok(coat); desks.push(clk); return true; } });
+  for (let i = 0; i < 20; i += 1) calm.frame(() => { paints += 1; }, i * 16);
+  assert.equal(paints, 3, '照画一格，黑底灰底各描一遍'); assert.deepEqual(desks, Array.from({ length: 19 }, (_, i) => (i + 1) * 16), '第二格起钟一格不停');
+  log.filter(([k]) => k === 'viewport').forEach((v) => assert.deepEqual(v.slice(1), [0, 0, ...size]));
+  calm.frame(null); calm.frame(() => { paints += 1; }, 999); assert.equal(paints, 4, '又动过就重描'); calm.off();
+  assert.equal(log.filter(([k]) => k === 'createTexture').length, log.filter(([k]) => k === 'deleteTexture').length);
+});
+
+test('描轮廓画坏了：开关都放回去', () => {
+  const { g } = fake(), calm = createCalm(g, { size: [8, 8], desk: () => true }); calm.frame(() => {}, 0);
+  assert.throws(() => calm.frame(() => { throw new Error('坏了'); }, 16)); assert.equal(calm.skip, false);
+});
+
+test('停着的桌面和动着的是同一条算式：数对不上就红', () => {
+  const same = (a, b, list) => { const x = read(a), y = read(b); list.forEach((s) => [x, y].forEach((t, i) => assert.ok(t.includes(s), `${[a, b][i]} 里没有 ${s}`))); };
+  same('city-bg.js', 'city-rest.js', ['bn(vec2(x.x*.018,x.y*.013-T*.42))*.75+bn(vec2(x.x*.05+9.,x.y*.045-T*1.1))*.45', 'bn(vec2(x.x*.011+x.y*.004,x.y*.014-T*.50))', 'smoothstep(.035,.16,max(sat(c', 'smoothstep(.006,.030,', 'mix(vec3(.78,.86,.16),vec3(.10,.82,.90),smoothstep(.18,.55,']);
+  same('paper-bg.js', 'paper-rest.js', ['bn(x*vec2(.9,.16))*.5+bn(x*vec2(.23,1.1)+7.)*.5', 'exp(-b*b/.045)*(.22+.20*', 'dot(q,vec2(.82,.40))']); assert.ok(read('paper-gl.js').includes('mix(vec3(1.),vec3(.20,.10,.22),k)') && read('paper-rest.js').includes('mix(vec3(1.),vec3(.20,.10,.22),'));
+  same('survival-bg.js', 'survival-rest.js', ['T*(.22+.34*h)', '.16*sin(v', '(n-.76)*1.3', '.075+.060*fract(n*17.)', 'T*1.25,49.,8.)', '74.,3.)']);
+  const S = require(path.join(DIR, 'stardust-fs.js')).DESK; ['vec3(.62,.72,.98)', 'smoothstep(.17,.36,', 'mix(vec3(1.),vec3(.10,.10,.19)', 'float pool=exp(-dot(e,e)*2.6)'].forEach((s) => ['calm', 'rest'].forEach((k) => assert.ok(S[k].includes(s), k)));
+});
+
+test('路线图垫的远景：倒影从接缝处一样亮，往下才慢慢暗', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/run-map/gl.js'), 'utf8'), [, a, b] = src.match(/float m=smoothstep\(([\d.]+),([\d.]+),b\.y\);b\.y=1\.-abs\(1\.-b\.y\);/);
+  const light = (y) => { const u = Math.max(0, Math.min(1, (y - a) / (b - a))); return 1 - .4 * u * u * (3 - 2 * u); };
+  assert.equal(light(1), 1); assert.ok(Math.abs(light(2) - .6) < 1e-9); for (let y = .9; y < 2; y += .002) assert.ok(Math.abs(light(y + .002) - light(y)) < .003);
+});

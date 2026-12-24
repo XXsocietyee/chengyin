@@ -247,7 +247,7 @@ function leaf(E_, S, L) {
   g.enable(g.CULL_FACE); const one = (f, run) => { g.cullFace(f); run(); }, both = [[g.BACK, front], [g.FRONT, back_]]; (L.k >= 0 ? both : both.reverse()).forEach((q) => one(...q)); g.disable(g.CULL_FACE);
 }
 const flying = (E_, S) => { if (S.inside) (S.o.leaves || []).forEach((L) => leaf(E_, S, L)); };
-const desk = (E_, { lo, o }, only) => { if (!only) { if (E_.calm && E_.calm.skip) return; E_.last = lo; } const { draw, M, desk: t } = E_; draw('desk', M.desk, { ...lo, ...(o.fall && { uM: o.flat, uTr: [0, 0, 0] }), uOnly: only }, t); };   // calm.js 描轮廓的时候不要石板；换一个钟再画要用这一刻的摆法
+const desk = (E_, { lo, o }, only) => { if (!only) { E_.one = false; if (E_.calm && E_.calm.skip) return; } const { draw, M, desk: t } = E_; draw('desk', M.desk, { ...lo, ...(o.fall && { uM: o.flat, uTr: [0, 0, 0] }), uOnly: only }, t); };   // calm.js 描轮廓的时候不要石板
 // 书和它的影子；only 是只要影子不要石板，留着叠到石板上
 function book(E_, S, only, bare) {
   const { draw, M, lines, front, cards } = E_, { o, lo, hi, inside, W } = S; if (!bare) desk(E_, S, only); draw('plate', M.spine, lo); half(E_, lo); if (!S.shut) lower(E_, S); // 合严了，里面那一页看不见
@@ -260,12 +260,10 @@ function shoot(E_, B, F, o) { const S = scene(E_, B, F, o); book(E_, S, 0); seal
 
 // 书停着不动的时候先画成整图，每帧一遍画完：石板现算，书盖住的地方直接取图。a、b 两张按 mix 混，jolt 整本往下挪几个像素
 function under(E_, S, a, b, mixed, jolt) {
-  if (E_.calm && E_.calm.skip) { E_.calm.over(a); return; }   // 停着的时候描书的轮廓：不要石板
+  E_.one = true; if (E_.calm && E_.calm.skip) { E_.calm.over(a); return; }   // 停着的时候描书的轮廓：不要石板
   const { g, draw, bind, M, fixed } = E_; bind(3, a); if (mixed > 0) bind(1, b); g.disable(g.BLEND);
-  draw('desk', M.desk, { ...S.lo, uOnly: 2, uMx: mixed || 0, uJ: jolt || 0 }, E_.desk); g.enable(g.BLEND); bind(3, fixed[1]); if (mixed > 0) bind(1, fixed[0]); E_.last = S.lo;
+  draw('desk', M.desk, { ...S.lo, uOnly: 2, uMx: mixed || 0, uJ: jolt || 0 }, E_.desk); g.enable(g.BLEND); bind(3, fixed[1]); if (mixed > 0) bind(1, fixed[0]);
 }
-// 只有石板，换一个钟、换个大小画一遍
-function stone({ draw, bind, M, fixed, last, none, desk: t }, clk, R) { bind(3, none); draw('desk', M.desk, { ...last, uBg: [last.uBg[0], last.uBg[1], clk / 1000 % 3600, last.uBg[3]], uZ: R, uOnly: 2, uMx: 0, uJ: 0 }, t); bind(3, fixed[1]); }
 // 盖章那一拍：没盖的和撞上那一下沿口全亮的，各一张。之后只有印那一块现算
 function hold(E_, B, F, pop) { const o = {...at(STILL), tool: 0, pop}, one = (hit) => E_.into((px) => book(E_, scene(E_, B, F, {...o, hit}, px), 1), !hit); E_.held[0] = one(0); E_.held[1] = one(1); }
 function press(E_, B, F, o) { const {draw, M, held} = E_, S = scene(E_, B, F, o), {lo} = S;
@@ -284,4 +282,4 @@ function hold3(E_, B, F, o) { E_.held[3] = E_.into((px) => book(E_, scene(E_, B,
 // 桌面和书没换姿势：贴整图，再现算会动的那几样。n 是 held 里第几张
 function quick(E_, B, F, o, n) { const S = scene(E_, B, F, o); under(E_, S, E_.held[n]); return S; }
 
-module.exports = { engine, shoot, hold, hold2, hold3, quick, stone, press, scene, lower, flying, bits, CLEAR, at, rest, LONG, HIT, STILL };
+module.exports = { engine, shoot, hold, hold2, hold3, quick, press, scene, lower, flying, bits, CLEAR, at, rest, LONG, HIT, STILL };
