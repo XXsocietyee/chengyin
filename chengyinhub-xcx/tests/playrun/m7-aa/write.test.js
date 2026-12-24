@@ -18,7 +18,12 @@ test('减弱动态：直接是写好的；没开掷骰：和原来一样', async
 })
 
 test('量不到位置，过一会儿也出来，不空着', async (t) => {
-  const w = await page(t, 'STARDUST'); w.page._look = { style: 'STARDUST' }; w.page._settleStory = () => {}; await opening(w); assert.equal(w.first[0].in, false); await w.until(() => w.page.data.chapterParas.find((p) => p.routeAfter).in, '兜底')
+  const w = await page(t, 'STARDUST'); w.page._look = { style: 'STARDUST' }; w.page._settleStory = () => {}; w.page._scheduleChapterEntrance = () => {}; await opening(w); assert.equal(w.first[0].in, false); await w.until(() => w.page.data.chapterParas.find((p) => p.routeAfter).in, '兜底')
+})
+
+test('等章名出来才开始：封面盖着、章名还没出时都空着', async (t) => {
+  const w = await page(t, 'PAPER'); w.page._look = { style: 'PAPER' }; const p = w.page, first = () => p.data.chapterParas.find((x) => x.routeAfter); p._scheduleChapterEntrance = () => { p._chEnterPending = true }; await opening(w); await sleep(120); assert.equal(first().in, false)
+  p._chEnterPending = false; p.data.chEnter = 'hold'; await sleep(80); assert.equal(first().in, false); p._settleStory(); await sleep(10); assert.equal(first().in, false, '量到了就抢着写'); p.data.chEnter = 'on'; await sleep(140); assert.equal(first().in, true)
 })
 
 /** 只有显字这一半的假页 */

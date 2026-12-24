@@ -22,10 +22,13 @@ const PATCH = { [file]: [
   ['return { png: await page.screenshot({ clip: await w.box() }), notes', 'if (!shots.length) await w.snap("停稳"); return { png: 1, shots, notes'],
   ['await sheet(br,', 'await ROWS(br,'], ["['网页', a.png]", "['网页', 1, a.shots]"], ["['小程序', b.png]", "['小程序', 1, b.shots]"],
   ['`${String(Object.keys(STATES).indexOf(s) + 1).padStart(2, \'0\')}-${s}-${l}.jpg`', '`${s}-${CN[l]}.jpg`'],
-  ['reduced: false', 'reduced: false'],
+] , [path.join(TOOL, 'inpage.js')]: [
+  ['getSetting: (o) =>', 'getBackgroundAudioManager: () => window.__bg || quiet(), getSetting: (o) =>'],   // 听读：什么时候念完由状态说了算
+  // 那边把 this.animate 直接落到最后一帧，这里照每一帧走，才看得到从原位长大
+  ["els.forEach((e) => e.animate([{}, css], { duration: ms || 1, fill: 'forwards' }))", "const tf = (f) => ['translateX', 'translateY', 'scale'].filter((k) => k in f).map((k) => k + '(' + [].concat(f[k]).map((v) => (k === 'scale' ? v : v + 'px')).join(',') + ')').join(' '); els.forEach((e) => { const a = tf(last) ? e.animate(frames.map((f) => ({ offset: f.offset, transform: tf(f) })), { duration: ms || 1 }) : e.animate([{}, css], { duration: ms || 1, fill: 'forwards' }); return a })"],
 ] }
 const read = fs.readFileSync
-fs.readFileSync = (f, ...a) => { let s = read(f, ...a); if (PATCH[f]) PATCH[f].forEach(([x, y]) => { if (String(s).includes(x)) s = String(s).split(x).join(y); else if (x !== 'reduced: false') throw new Error('截图工具变了，找不到：' + x) }); return s }
+fs.readFileSync = (f, ...a) => { let s = read(f, ...a); if (PATCH[f]) PATCH[f].forEach(([x, y]) => { if (String(s).includes(x)) s = String(s).split(x).join(y); else throw new Error('截图工具变了，找不到：' + x) }); return s }
 global.ROWS = rows
 const js = Module._extensions['.js']; Module._extensions['.js'] = (m, f) => (PATCH[f] ? m._compile(fs.readFileSync(f, 'utf8').replace(/^#!.*/, ''), f) : js(m, f))
 require(file)

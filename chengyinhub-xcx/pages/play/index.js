@@ -2100,7 +2100,7 @@ Page({
     this._storyVel = Math.abs(top - (this._storyTop || 0)) / dt * 16;
     this._storyDir = top >= (this._storyTop || 0) ? 'up' : 'down';
     this._storyTop = top;
-    this._storyAt = now; this._resumeReveal();
+    this._storyAt = now; this._resumeReveal(); if (this._narrHand) this._narrHand();
     if (!this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': true });
     if (this._settleTimer) clearTimeout(this._settleTimer);
     this._settleTimer = setTimeout(() => this._settleStory(), 24);
@@ -5022,7 +5022,7 @@ Page({
       this.setData({ paperCurlB: '0.000', paperCurlT: '0.000', paperLift: '0.000' });
     }
   },
-  onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); if (this._narrHand) this._narrHand(); },
+  onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
   showChapterGate() {
     const chapter = this.data.chapter || {};
     if (!chapter.id || chapter.ending || (this.data.chapterGate.show && this.data.chapterGate.endOnly)) return; if (this._chapterEndFirst(() => this.showChapterGate())) return;   // z27 西安:完成屏还在屏上时再铺一次(同页重读)不拿下一章的门盖掉它   // 结局章不弹开场门:它不是路线的第 N 章;routes16 五轮:「第 N 章完成」先单独放,点了再放门

@@ -18,6 +18,7 @@ const HAND_MS = 3000      // 玩家滑过以后，至少停这么久、正念的
 // 纸本的快慢是开方的，别的按倍数
 const FIRST = { stardust: 1.6, paper: Math.sqrt(2.4), survival: 1.4, cyber: 1.8 }
 const slowBy = (look, n) => (FIRST[look] || 1) / (n > 90 ? (look === 'paper' ? Math.sqrt(1.8) : 1.8) : 1)
+const POLL_MS = 60, NO_TITLE_MS = 420
 const NEXT_MS = 120       // 一段写完，隔一下再写下一段
 
 const methods = {
@@ -32,21 +33,29 @@ const methods = {
     const k = slowBy(d.dice.look, Array.from(item.text).length)
     r.chars.forEach((c) => { c.i = +(c.i * k).toFixed(2); c.w = +(c.w * k).toFixed(1) })
     if (r.mist) r.mist = Math.round((r.mist - 500) * k + 500)
-    this._firstGo(item.text, 0)
+    this._firstGo(item.text)
     return Object.assign(r, { in: false })
   },
-  /** 平时量到它在屏上就开始出；量不到（列表还没画出来）也不能一直空着 */
-  _firstGo(text, n) {
-    clearTimeout(this._firstT)
-    this._firstT = setTimeout(() => {
-      if (this._playDisposed) return
-      if ((this.data.chapterGate || {}).show || !this.data.chapterFull) { if (n < 600) this._firstGo(text, n + 1); return }   // 封面还盖着，翻开再说
-      const i = (this.data.chapterParas || []).findIndex((p) => p.routeAfter && p.text === text)
-      if (i >= 0 && !this.data.chapterParas[i].in) this.setData({ ['chapterParas[' + i + '].in']: true })
-    }, 900)
+  /** 等章名出来的那一刻一起开始（网页 openChapter）。封面还盖着就接着等；这一次没有章名入场，稍停就出，不能一直空着 */
+  _firstGo(text) {
+    clearInterval(this._firstT)
+    let still = 0
+    this._firstWait = true
+    this._firstT = setInterval(() => {
+      const d = this.data
+      if (this._playDisposed) { clearInterval(this._firstT); return }
+      if (!d.chapterFull || (d.chapterGate || {}).show || this._chEnterPending || d.chEnter === 'hold' || d.chEnter === 'arm') { still = 0; return }
+      if (!d.chEnter && (still += POLL_MS) < NO_TITLE_MS) return
+      clearInterval(this._firstT); this._firstWait = false
+      const i = d.chapterParas.findIndex((p) => p.routeAfter && p.text === text), p = d.chapterParas[i]
+      if (!p || p.in) return
+      this._penBusy(p, i, [], {}); if (p.typedKey) this._markTyped(p.typedKey)
+      this.setData({ ['chapterParas[' + i + '].in']: true })
+    }, POLL_MS)
   },
-  /** 纸本一支笔：正写着的写完了，才轮到下一段。true = 这一段先等着 */
+  /** 章首第一段等章名；纸本一支笔：正写着的写完了，才轮到下一段。true = 这一段先等着 */
   _penBusy(p, i, list, box) {
+    if (p.routeAfter && this._firstWait) return true
     if (this.data.dice.look !== 'paper' || p.kind !== 'text' || !p.fx || this.data.readSkip || this.data.reducedMotion) return false
     const t = Date.now(), at = list[this._penAt], away = at && (at.bottom <= box.top || at.top >= box.bottom)   // 正写的那段已经滑出去了，不等它
     if (this._penAt !== i && t < (this._penFree || 0) && !away) {

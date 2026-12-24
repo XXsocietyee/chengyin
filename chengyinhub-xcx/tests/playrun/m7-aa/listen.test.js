@@ -49,3 +49,10 @@ test('没开掷骰：不滚；屏上念完就停，新露出来的照旧顶上�
   const p = make(9, { old: true }); p._settleStory(); for (let i = 0; i < 5; i += 1) p.end(); assert.deepEqual(p.said(), [0, 1, 2, 3, 4]); assert.equal(p.top, 0); assert.deepEqual(p.went, [])
   const q = make(9, { old: true }); q._settleStory(); q.roll(400, true); assert.deepEqual(q.said(), [0, 5], '新段没有顶掉正念的')
 })
+
+test('逐字出的段念到时也划线，只在掷骰的主题里', () => {
+  const fs = require('node:fs'), css = fs.readFileSync(path.join(X, 'pages/play/index.wxss'), 'utf8'), L = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8').split('\n')[257]
+  assert.match(css, /\.chfull__para\.is-readch \.tfx__c \{ text-decoration: inherit; \}/)
+  const cls = (dice, item) => { const m = /class="(chfull__para st-line [^"]*)"/.exec(L)[1]; return m.replace(/\{\{([\s\S]*?)\}\}/g, (_, e) => new Function('d', 'with(d){return (' + e + ')}')({ dice, item, narrKey: 'a', lookOn: true, chEnter: '' })) }
+  assert.match(cls({ on: true }, { voiceKey: 'a', chars: [1] }), /is-reading is-readch/); assert.ok(!/is-readch/.test(cls({ on: true }, { voiceKey: 'a' }))); assert.ok(!/is-readch/.test(cls({ on: false }, { voiceKey: 'a', chars: [1] })))
+})
