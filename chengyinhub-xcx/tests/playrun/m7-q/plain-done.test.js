@@ -31,6 +31,7 @@ test('没开掷骰：成品图收进完成卡上的勾，缩到勾那么宽', as
     fields() { r.push(s === '.nxd' ? [{ dataset: { nodeid: 9009 }, top: 20, height: 90, width: 340, left: 25 }, { dataset: { nodeid: 9001 }, top: 220, height: 90, width: 340, left: 25 }] : s === '.chfull__scroll' ? box : []); return a },
     boundingClientRect() { r.push(s === '.nxd__ok' ? [{ top: 60, left: 41, width: 21, height: 21 }, { top: 265, left: 41, width: 21, height: 21 }] : null); return a } }; return a }
   t.after(() => { p.createSelectorQuery = q })
-  await w.until(() => w.ph === 'read', '读回复'); p.onQuizAct({ detail: { type: 'read', payload: { text: '', at: { x: 0, y: 0, w: 210, h: 105 } } } })
+  await w.until(() => (p._quizNow || {}).read, '读回复')   // 外壳自己那条先到（这里没有画布，它报不出位置），再补一条带位置的
+  p.onQuizAct({ detail: { type: 'read', payload: { text: '', at: { x: 0, y: 0, w: 210, h: 105 } } } })
   await w.until(() => w.shell.data.data.home, '量好落点'); assert.deepEqual(w.shell.data.data.home, { x: 51.5 - 10.5, y: 275.5 - 5.25, w: 21 })
 })
