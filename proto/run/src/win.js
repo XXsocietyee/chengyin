@@ -129,7 +129,7 @@ const WIN = (() => {
     return s;
   }
   /* 推近的时候骰子也别贴边：凑近多出来的那一截再往回让，外沿一直离屏边 24。正数往右，像素。小程序 run-win/engine/timeline.js 是同一条公式 */
-  const EDGE = 24;
+  const EDGE = 26;
   function hold(X, z, fx, a) { if (!a || z <= 1) return 0; const W = X.W(), c = (fx + 1) / 2 * W, need = k => { const l = c + (a.x - a.r - c) * k, r = c + (a.x + a.r - c) * k; return l < EDGE ? EDGE - l : r > W - EDGE ? W - EDGE - r : 0; }; return need(z) - need(1); }
   /* 每画一帧之前走一次：谁在哪儿、照多亮、镜头凑多近 */
   function frame(s, now, dt, cam, V4, M) {
