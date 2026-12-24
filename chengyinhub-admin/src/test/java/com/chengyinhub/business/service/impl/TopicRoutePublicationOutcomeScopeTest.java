@@ -42,6 +42,72 @@ class TopicRoutePublicationOutcomeScopeTest {
         assertEquals(1, quests(f.compiler.compileTemplateRules(f.topic)));
     }
 
+    /* 开了掷骰:任务局里不掷,所以状态和反馈话不再把主题编成任务局;真用了只有任务局才有的,发布时明说。没开掷骰的见上一条,照旧。 */
+    static final String DICE_RULES = "{\"schemaVersion\":1,\"stateEnabled\":true,\"diceRun\":{\"enabled\":true}}";
+
+    @Test
+    void diceThemeWithStateAndFeedbackIsNotCompiledAsATaskRun() throws Exception {
+        Fixture f = new Fixture(QA_WITH_FEEDBACK);
+        f.topic.setJourneyRulesJson(DICE_RULES);
+        assertEquals(0, quests(f.compiler.compileTemplateRules(f.topic)));
+        assertDoesNotThrow(() -> f.compiler.freezePublication(f.topic, null));
+    }
+
+    @Test
+    void switchedOffDiceStillCompilesTheTaskRun() throws Exception {
+        Fixture f = new Fixture(QA_WITH_FEEDBACK);
+        f.topic.setJourneyRulesJson(DICE_RULES.replace("\"enabled\":true}}", "\"enabled\":false}}"));
+        String off = f.compiler.compileTemplateRules(f.topic);
+        assertEquals(1, quests(off));
+        f.topic.setJourneyRulesJson("{\"schemaVersion\":1,\"stateEnabled\":true}");
+        assertEquals(f.compiler.compileTemplateRules(f.topic), off, "关着的掷骰和没有掷骰,编出来一个字节不差");
+    }
+
+    @Test
+    void savingAgainWithoutDiceKeepsTheCompiledTasksByteForByte() throws Exception {
+        Fixture f = new Fixture(QA_WITH_FEEDBACK);
+        f.topic.setJourneyRulesJson(STATE_RULES);
+        String saved = f.compiler.compileTemplateRules(f.topic);
+        f.topic.setThemeRuntimeConfigJson(saved);
+        assertEquals(saved, f.compiler.compileTemplateRules(f.topic));
+    }
+
+    @Test
+    void turningDiceOnLaterDropsTheTasksTheServerCompiled() throws Exception {
+        Fixture f = new Fixture(QA_WITH_FEEDBACK);
+        f.topic.setJourneyRulesJson(STATE_RULES);
+        String saved = f.compiler.compileTemplateRules(f.topic);
+        assertEquals(1, quests(saved));
+        f.topic.setThemeRuntimeConfigJson(saved);
+        f.topic.setJourneyRulesJson(DICE_RULES);
+        assertFalse(JSON.readTree(f.compiler.compileTemplateRules(f.topic)).has("gameplayRuntime"));
+        assertDoesNotThrow(() -> f.compiler.freezePublication(f.topic, null));
+    }
+
+    @Test
+    void tasksTheAuthorTouchedStayAndPublishExplains() throws Exception {
+        Fixture f = new Fixture(QA_WITH_FEEDBACK);
+        f.topic.setJourneyRulesJson(STATE_RULES);
+        f.topic.setThemeRuntimeConfigJson(f.compiler.compileTemplateRules(f.topic).replace("BLOCK_OVERFLOW", "LEGACY_END"));
+        f.topic.setJourneyRulesJson(DICE_RULES);
+        assertEquals(1, quests(f.compiler.compileTemplateRules(f.topic)));
+        assertEquals("章节完成要求和任务规则不能和掷骰一起用，请去掉一样",
+                assertThrows(IllegalArgumentException.class, () -> f.compiler.freezePublication(f.topic, null)).getMessage());
+    }
+
+    @Test
+    void diceThemeSaysWhichStationNeedsTheTaskRun() throws Exception {
+        String effects = QA_WITH_FEEDBACK.replace("\"pass\":{\"reply\":\"对了，钟楼就在江边。\"}",
+                "\"pass\":{\"reply\":\"对了\",\"effects\":[{\"var\":\"counter.keys\",\"op\":\"INC\",\"value\":1}]}");
+        for (String config : new String[]{D20_CHECK, effects}) {
+            Fixture f = new Fixture(config);
+            f.topic.setJourneyRulesJson(DICE_RULES);
+            assertEquals(0, quests(f.compiler.compileTemplateRules(f.topic)), "草稿照样能存");
+            assertEquals("「01 D20」用了检定、扣费、奖励或接着的下一段，不能和掷骰一起用，请去掉一样",
+                    assertThrows(IllegalArgumentException.class, () -> f.compiler.freezePublication(f.topic, null)).getMessage());
+        }
+    }
+
     @Test
     void d20StationStillNeedsTheGenericRunAndPublishRefusesWhenD20CheckIsOff() throws Exception {
         Fixture f = new Fixture(D20_CHECK);
