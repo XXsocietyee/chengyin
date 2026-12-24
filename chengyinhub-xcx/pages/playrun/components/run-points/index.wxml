@@ -7,11 +7,7 @@
   <view class="rp__foot">
     <view class="rp__nums" style="width:{{w || 342}}px">
       <view class="rp__col {{item.off ? 'is-off' : ''}} {{item.zero ? 'is-zero' : ''}}" hover-class="is-down" hover-stay-time="80" wx:for="{{cols}}" wx:key="k" data-k="{{item.k}}" style="transform:translateX({{item.x || 0}}px)" bindtap="onAdd" aria-role="button" aria-label="{{item.name}} {{item.n}}，加一" aria-disabled="{{item.max || !ready || sent}}">
-        <view class="rp__n rp__n--{{item.k}}">
-          <!-- 亮纸：同一个数字往八个方向各挪一点，叠成一圈深墨。Skyline 不能给字描边 -->
-          <block wx:if="{{light}}"><view class="rp__o rp__o--{{o}}" wx:for="{{8}}" wx:for-item="o" wx:key="*this" aria-hidden="true">{{item.n}}</view></block>
-          <view class="rp__m">{{item.n}}</view>
-        </view>
+        <view class="rp__n rp__n--{{item.k}}">{{item.n}}</view>
         <view class="rp__k"><view class="rp__ic rp__ic--{{item.k}}"></view><text>{{item.name}}</text></view>
       </view>
     </view>
@@ -19,7 +15,7 @@
       <block wx:if="{{flat}}"><view class="rp__i rp__ic--{{item.k}}" wx:for="{{cells}}" wx:key="id" style="left:{{item.x || 0}}px" aria-hidden="true"></view></block>
       <view class="rp__h {{knobOn ? 'is-on' : ''}} {{grab === index ? 'is-grab' : ''}}" wx:for="{{knobs}}" wx:key="j" style="left:{{item.x || 0}}px;transform:translateX({{item.dx || 0}}px)" aria-hidden="true">
         <view class="rp__hk"></view>
-        <view class="rp__hw" style="{{hands}}"></view>
+        <view class="rp__arrow" style="{{hands}}"></view>
       </view>
     </view>
     <!-- 交上了：按钮先走，三个数留到整屏一起收 -->

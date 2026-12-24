@@ -28,16 +28,8 @@
 .rp__n--hp { color: var(--rp-hp); }
 .rp__n--sta { color: var(--rp-sta); }
 .rp__n--luck { color: var(--rp-luck); }
-.rp__m { position: relative; }
-.rp__o { position: absolute; left: 0; top: 0; width: 92px; color: #1a1008; } /* ds-ok 描边的墨 */
-.rp__o--0 { left: 1.5px; top: 0; }
-.rp__o--1 { left: 1.35px; top: 1.35px; }
-.rp__o--2 { left: 0; top: 1.5px; }
-.rp__o--3 { left: -1.35px; top: 1.35px; }
-.rp__o--4 { left: -1.5px; top: 0; }
-.rp__o--5 { left: -1.35px; top: -1.35px; }
-.rp__o--6 { left: 0; top: -1.5px; }
-.rp__o--7 { left: 1.35px; top: -1.35px; }
+/* 亮纸：数字外面一圈深墨。Skyline 不能给字描边，绕一圈十六层不虚的字影，和网页 3px 的描边一样粗 */
+.rp--light .rp__n { text-shadow: 1.45px 0 0 #1a1008, 1.34px .55px 0 #1a1008, 1.03px 1.03px 0 #1a1008, .55px 1.34px 0 #1a1008, 0 1.45px 0 #1a1008, -.55px 1.34px 0 #1a1008, -1.03px 1.03px 0 #1a1008, -1.34px .55px 0 #1a1008, -1.45px 0 0 #1a1008, -1.34px -.55px 0 #1a1008, -1.03px -1.03px 0 #1a1008, -.55px -1.34px 0 #1a1008, 0 -1.45px 0 #1a1008, .55px -1.34px 0 #1a1008, 1.03px -1.03px 0 #1a1008, 1.34px -.55px 0 #1a1008; } /* ds-ok 描边的墨 */
 .rp__k { display: flex; flex-direction: row; align-items: center; height: 17px; margin-top: 8px; font-size: 14px; line-height: 17px; font-weight: 600; } /* ds-ok */
 .rp__ic { width: 17px; height: 17px; margin-right: 5px; background-repeat: no-repeat; background-size: 100% 100%; }
 .rp__ic--hp { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath fill=%22%23ff8d7e%22 d=%22M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z%22/%3E%3C/svg%3E"); }
@@ -56,7 +48,7 @@
 .rp__h.is-grab { transition: none; }
 .rp__hk { position: absolute; left: 15px; top: 4px; width: 14px; height: 68px; border-radius: 7px; background: var(--pr-ink); box-shadow: 0 1px 5px rgba(0, 0, 0, .467); } /* ds-ok */
 .rp__h.is-grab .rp__hk { transform: scaleX(1.25); }
-.rp__hw { position: absolute; left: 0; top: 0; width: 44px; height: 76px; background-repeat: no-repeat; background-size: 100% 100%; }
+.rp__arrow { position: absolute; left: 0; top: 0; width: 44px; height: 76px; background-repeat: no-repeat; background-size: 100% 100%; }
 
 /* 光点落定、数字停住了它才浮上来；在那以前这块是空的 */
 .rp__act { position: relative; width: 100%; height: 54px; margin-top: 10px; }
