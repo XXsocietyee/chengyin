@@ -293,6 +293,112 @@ public class AiGatewayServiceImpl implements AiGatewayService
         return generateReserved(memberId, role, bizType, systemPrompt, userPrompt, reservation, traceId, null, null, null, false);
     }
 
+    private static final String PET_CHAT = "pet_chat";
+
+    @Override
+    public void petLine(Long memberId, String systemPrompt, String playerText, com.chengyinhub.business.service.ai.PetTurn turn)
+    {
+        long t0 = System.currentTimeMillis();
+        String reservation = null, provider = null, why = "error";
+        int safety = 0;
+        try
+        {
+            turn.requireTime();
+            // 台账留在 PRE_RESERVE,不往后推:半路断电的话,到期任务会当没说成退掉。
+            reservation = consumeQuota(memberId, PET_CHAT);
+            String openid = resolveOpenid(memberId);
+            String verdict = petVerdict(playerText, openid, turn);
+            if (verdict != null)
+            {
+                why = "unsafe";
+                if (!IWxContentSecurityService.isDetectionUnavailable(verdict)) safety = AiGenerationLog.SAFETY_INPUT_BLOCKED;
+                return;
+            }
+            LlmClient client = selectClient(PET_CHAT);
+            provider = client.name();
+            String line = com.chengyinhub.business.service.ai.PetVoices.tidy(
+                    turn.outside(() -> client.chat(systemPrompt, playerText)));
+            client.takeLastUsage();
+            if (line == null) return;
+            if (com.chengyinhub.business.service.ai.PetTopics.of(line) != null)
+            {
+                why = "topic";
+                return;
+            }
+            verdict = petVerdict(line, openid, turn);
+            if (verdict != null)
+            {
+                why = "unsafe";
+                if (!IWxContentSecurityService.isDetectionUnavailable(verdict)) safety = AiGenerationLog.SAFETY_OUTPUT_BLOCKED;
+                return;
+            }
+            why = turn.settle(com.chengyinhub.business.service.ai.PetReply.yes(line, remainingQuota(memberId, PET_CHAT))) ? null : "slow";
+        }
+        catch (com.chengyinhub.business.service.ai.PetTurn.Late late)
+        {
+            why = "slow";
+        }
+        catch (AiServiceException refused)
+        {
+            why = refused.getReason() == AiServiceException.Reason.RATE_LIMITED ? "limit" : "error";
+        }
+        catch (RuntimeException failure)
+        {
+            // 只记是哪一类错:原话里可能带着玩家的字。
+            log.warn("[AiGateway] pet-chat failed type={}", failure.getClass().getSimpleName());
+        }
+        finally
+        {
+            petDone(memberId, reservation, provider, why, safety, (int) (System.currentTimeMillis() - t0));
+            if (why != null) turn.settle(com.chengyinhub.business.service.ai.PetReply.no(why));
+        }
+    }
+
+    /** null = 放行。检查本身坏了也算没过;到点另算。 */
+    private String petVerdict(String text, String openid, com.chengyinhub.business.service.ai.PetTurn turn)
+    {
+        try
+        {
+            return turn.outside(() -> checkTextFully(text, openid));
+        }
+        catch (com.chengyinhub.business.service.ai.PetTurn.Late late) { throw late; }
+        catch (RuntimeException broken)
+        {
+            return IWxContentSecurityService.MSG_BUSY;
+        }
+    }
+
+    /** 说成了留下次数,没说成退掉;再记一行没有字的记录。这里出错不影响已经定下的话。 */
+    private void petDone(Long memberId, String reservation, String provider, String why, int safety, int latencyMs)
+    {
+        if (reservation == null) return;
+        try
+        {
+            if (why == null) retainQuota(memberId, PET_CHAT, reservation, "SUCCESS");
+            else refundQuota(memberId, PET_CHAT, reservation);
+        }
+        catch (RuntimeException pending)
+        {
+            log.warn("[AiGateway] pet-chat quota pending traceId={} type={}", traceIdOf(reservation), pending.getClass().getSimpleName());
+        }
+        try
+        {
+            AiGenerationLog row = new AiGenerationLog();
+            row.setMemberId(memberId);
+            row.setRole("player");
+            row.setBizType(PET_CHAT);
+            row.setProvider(provider);
+            row.setSafetyFlag(safety);
+            row.setLatencyMs(latencyMs);
+            row.setTraceId(traceIdOf(reservation));
+            aiGenerationLogMapper.insertAiGenerationLog(row);
+        }
+        catch (RuntimeException failure)
+        {
+            log.warn("[AiGateway] pet-chat log failed traceId={} type={}", traceIdOf(reservation), failure.getClass().getSimpleName());
+        }
+    }
+
     @Override
     public AiGatewayResult generateNpcAsrHandoff(com.chengyinhub.business.service.ai.NpcAsrQuotaHandoff original,
             String systemPrompt,String userPrompt) {
