@@ -38,7 +38,7 @@ function createStage(o) {
     const f = plain(), m = scene.film; [die, parts3[0]] = layersOf(scene, () => (f ? flatDie : m ? makeFilm : parts.makeDie)(scene, { luck, hidden: !seenDie })); [rival, parts3[1]] = layersOf(scene, () => (f ? flatRest : m ? restFilm : parts.restDie)(scene, { n: need, d: Rd, x: rx, scale: 1.34 })); dust = puffs(scene, rgb(parts.lightOf(look, pal).g1)); if (f && o.flat) o.flat(!!scene.gl);
     if (die.seen && lamp && lamp.read) die.seen();
     un = die.on((k, d) => { d = d || {}; if (k === 'bounce') flow.bounce(d.i || 0, d.v || 0); if (k === 'slow') flow.slow(d.near); });
-    scene.add({ z: 0.5, step() {}, draw: gl => { if (!f && lamp.probe(gl, view, Object.assign(die.at(), { u: view.f / Math.max(4, -die.pos.z - view.dz) }), flow.st === 'wait' && !flow.held, more => { const U = die.body.U, t = U.t; U.t = t + more; die.body.layer.draw(gl, view); U.t = t; })) { wiped = true; if (die.seen) die.seen(); } }, free() {} });
+    scene.add({ z: 0.5, step() {}, draw: gl => { if (!f && lamp.probe(gl, view, Object.assign(die.at(), { u: die.size * view.f / Math.max(4, -die.pos.z - view.dz) }), flow.st === 'wait' && !flow.held, more => { const U = die.body.U, t = U.t; U.t = t + more; die.body.layer.draw(gl, view); U.t = t; })) { wiped = true; if (die.seen) die.seen(); } }, free() {} });
   };
   const icons = o.icons || (() => '');
   const ui = createUi({ W, H, safe: o.safe || 0, top: o.top || 0, cap: o.cap, look, clock, reduced: still, set: o.set, icons });
@@ -97,7 +97,7 @@ function createStage(o) {
     },
     ui: {
       say: (t, ms) => ui.say(t, ms), fly: (i, ms, s1) => ui.fly(i, ms, s1, here), burn: (n, gap, ms) => ui.burn(n, gap, ms, here),
-      arrive: ms => { const q = view.proj(0, die.r || 1.6, -view.dist(view.Y(0.93))); ui.arrive(from, { x: q.x, y: q.y + low }, ms); }, arrived: () => ui.dot(null), regrab: () => { burnHold = false; if (finger) take(finger); },
+      arrive: ms => { const q = here(); ui.arrive(from, { x: q.x, y: q.y + low, z: die.size }, ms); }, arrived: () => ui.dot(null), regrab: () => { burnHold = false; if (finger) take(finger); },
       cast: () => { ui.calm(); ui.cast(); }, row: l => { ui.row(l); }, _: (...a) => { const m = a.pop(); if (ui[m]) ui[m](...a); }
     }
   };
@@ -106,7 +106,8 @@ function createStage(o) {
   flow.hold(wantHold);
 
   /* ---------- 手势 ---------- */
-  const mine = p => { const c = here(); return Math.hypot(p.x - c.x, p.y - c.y) < 96; };
+  /* 骰子画小了，能按的地方不跟着小：原来那一圈照旧，再加上现在画着的这一圈 */
+  const mine = p => [here(), view.proj(die.pos.x, die.pos.y, die.pos.z)].some(c => Math.hypot(p.x - c.x, p.y - c.y) < 96);
   function take(p) { if (!flow.grab()) return; finger = p; hist = [[p.x, p.y, clock.now()]]; moved = 0; mark = 40; charge = 0; }
   let hist = [], moved = 0, mark = 40, charge = 0;
   const hand = {

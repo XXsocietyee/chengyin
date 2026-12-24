@@ -1,23 +1,24 @@
 /* 手机画不了 WebGL、或者画不出数字时的两颗骰子：没有立体，只算位置、转角和写着什么，由普通视图画出来。
    方法和 run-die 的一样，所以步骤一步不少。 */
 'use strict';
+const { sink } = require('../../run-die/engine/body.js'), { hand } = require('../../run-die/engine/die.js');
 const RAD = 2.05, LOW = RAD * 0.795;
 const ease = t => t * t * (3 - 2 * t), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function base(S, layerStep, R, p) {
-  const V = S.view, b = { p, rot: 0, num: '20', tone: '', lit: false, luck: 0, heat: 0, visible: true };
-  b.at = () => { const c = V.proj(p.x, p.y, p.z); return { x: c.x, y: c.y, r: R * V.f / Math.max(1, -p.z - V.dz) }; };
+  const V = S.view, b = { p, rot: 0, num: '20', tone: '', lit: false, luck: 0, heat: 0, visible: true, near: 0, small: () => 1, get size() { return 1 - (1 - b.small()) * b.near; } };
+  b.at = () => { const k = b.size, c = V.proj(p.x, p.y - sink(R, k, p.y), p.z); return { x: c.x, y: c.y, r: R * k * V.f / Math.max(1, -p.z - V.dz) }; };
   b.layer = S.add({ z: 0, step: layerStep, draw() {}, free() {} });
   return b;
 }
 function flatDie(S, o) {
   o = o || {}; const V = S.view, D = V.dist(V.Y(0.93)), home = { x: 0, y: LOW, z: -D }, fns = new Set(), still = !!S.reduced;
   let mode = '', t = 0, vx = 0, hot = 0, n = null, res = null, prom = null, from = null, bounced = 0, slowed = false, off = false, back = null, nud = false, fast = false;
-  const B = base(S, step, RAD, Object.assign({}, home)), p = B.p, emit = (k, d) => [...fns].forEach(f => f(k, d));
+  const B = base(S, step, RAD, Object.assign({}, home)), p = B.p, near = hand(S, B, () => (nud ? home.z : p.z)), emit = (k, d) => [...fns].forEach(f => f(k, d));
   B.luck = o.luck || 0; B.num = String(B.luck || 20); B.visible = !o.hidden;
   const put = q => { p.x = q.x; p.y = q.y; p.z = q.z; };
-  function stop() { mode = 'rest'; B.lit = true; put({ x: vx, y: LOW, z: -19 }); B.rot = 0; B.num = String(n); const r = res, k = n; res = null; emit('settle', { n: k }); r && r({ n: k, face: k }); }
+  function stop() { mode = 'rest'; near(0, true, true); B.lit = true; put({ x: vx, y: LOW, z: -19 }); B.rot = 0; B.num = String(n); const r = res, k = n; res = null; emit('settle', { n: k }); r && r({ n: k, face: k }); }
   function step(dt) {
-    if (off) return;
+    if (off) return; near(dt, mode === 'roll' || mode === 'stop' || mode === 'rest');
     if (back) { back.t = Math.min(1, back.t + dt / 0.4); const u = ease(back.t); put({ x: back.a.x + (home.x - back.a.x) * u, y: back.a.y + (LOW - back.a.y) * u + Math.sin(Math.PI * u) * 2, z: back.a.z + (home.z - back.a.z) * u }); B.rot *= 1 - u; if (back.t === 1) { const r = back.res; back = null; mode = ''; r(); } }
     if (mode !== 'roll' && mode !== 'stop') return;
     t += dt; B.rot += dt * 620; const u = Math.min(1, t / 0.8), h = Math.abs(Math.sin(t * 7)) * (mode === 'stop' ? 1 : 2.4);
@@ -27,7 +28,7 @@ function flatDie(S, o) {
     }
   }
   return {
-    flat: B, home, r: LOW, body: { R: RAD }, get pos() { return p; }, at: B.at,
+    flat: B, home, r: LOW, get size() { return B.size; }, body: { R: RAD }, get pos() { return p; }, at: B.at,
     on(f) { fns.add(f); return () => fns.delete(f); },
     show() { B.visible = true; }, hint(u) { if (mode) return false; if (!(u > 0)) { if (nud) put(home); nud = false; return true; } if (!nud && u > 0.15) return false; nud = true; const a = Math.sin(Math.PI * u); p.y = LOW + 1.5 * a; p.z = home.z - 2.4 * a; return true; }, wait() {},
     grab() { nud = false; mode = 'held'; B.lit = false; B.tone = ''; B.num = String(B.luck || 20); }, spin(dx) { B.rot += dx * 0.5; },
