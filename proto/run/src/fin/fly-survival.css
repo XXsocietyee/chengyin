@@ -1,1 +1,2 @@
-/* 飞进去 · 末世：都画在画布里，这里没有东西。规矩见 FLY.md */
+/* 飞进去 · 末世：都画在画布里，只有地图来源这一行小字在这儿。规矩见 FLY.md */
+.fly-osm{position:absolute;left:0;right:0;bottom:9px;text-align:center;font:400 9px/12px var(--ui);color:var(--ink);opacity:.42;pointer-events:none;visibility:hidden}

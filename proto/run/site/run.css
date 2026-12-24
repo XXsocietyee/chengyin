@@ -434,7 +434,8 @@ body.tw{background:#101012}
 /* 入梦 c 通用一路 */
 /* 飞进去 · 星尘：飞船升空 */
 /* 飞进去 · 纸本：折纸地图 */
-/* 飞进去 · 末世：都画在画布里，这里没有东西。规矩见 FLY.md */
+/* 飞进去 · 末世：都画在画布里，只有地图来源这一行小字在这儿。规矩见 FLY.md */
+.fly-osm{position:absolute;left:0;right:0;bottom:9px;text-align:center;font:400 9px/12px var(--ui);color:var(--ink);opacity:.42;pointer-events:none;visibility:hidden}
 /* 飞进去 · 城市：顺楼而上 */
 #ph.jn-hd.by-bad:has(.jn-spell) .scr>.pt{--by:.44;transform:translateX(260px);transition:transform .45s cubic-bezier(.5,0,.8,.6)}
 #ph.jn-hd.by-bad.by-in:has(.jn-spell) .scr>.pt{transform:none;transition:transform .5s cubic-bezier(.3,.9,.4,1)}
