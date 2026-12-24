@@ -2152,6 +2152,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look--cyber .chfull.is-proto .chprior__p, .play.look--cyber .chfull.is-proto .chfull__para { letter-spacing: .02em; text-shadow: 0 2rpx 6rpx rgba(0,0,0,.65), 0 0 35rpx rgba(0,0,0,.45); } /* ds-ok 原型 games.css 城市 .ln */
 .play.look--cyber .chfull.is-proto .chh__k, .play.look--cyber .chfull.is-proto .chh__t { text-shadow: 0 2rpx 4rpx rgba(0,0,0,.35), 0 0 27rpx rgba(0,0,0,.35); } /* ds-ok 原型 v4.css */
 .play.look--cyber .chfull.is-proto .fx-story__act { border-radius: 0; clip-path: polygon(0 0, calc(100% - 15rpx) 0, 100% 15rpx, 100% 100%, 15rpx 100%, 0 calc(100% - 15rpx)); background: rgba(25,240,255,.1); } /* ds-ok 原型 [data-look=cyber] .cb 切角 8px */
+.play.look--cyber .chfull.is-proto .pbag-n { right: 4rpx; top: 4rpx; } /* 城市圆钮切了角，数字往里收，不被裁掉一半 */
 .play.look--survival .chfull.is-proto .chprior__p, .play.look--survival .chfull.is-proto .chfull__para { letter-spacing: .02em; }
 /* 雷达开着时(原型 games.css:874 / world.css .nav__fold):标题让开(上移 8px 淡出),右边那排进度 / 背包 / 角色 / 工具留着;收起钮是墨色实心小圆 */
 .chfull.is-proto .fx-story__t.theme-chapter-nav { transition: opacity .25s, transform .35s cubic-bezier(.3,.7,.3,1); }
