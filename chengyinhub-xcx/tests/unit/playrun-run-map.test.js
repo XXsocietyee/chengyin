@@ -55,12 +55,9 @@ test('画不出来、一直没走完：照样到护照，不卡住', () => {
   for (const e of [map('fail'), { type: 'broken', part: 'run-map' }]) { const g = stage(); g.go(page('map')); g.go(e); assert.deepEqual(g.told, ['map-done']); assert.equal(parts(g.go(page('passport'))), 'run-passport'); }
   const g = stage(); const v = g.go(page('map')), t = v.timers.find((x) => x.part === 'run-map'); g.go({ type: 'tick', key: t.key }); assert.deepEqual(g.told, ['map-done']);
 });
-test('护照没画出来以前地图不走开，不拿纯色的本子顶；30 秒还没有就换静态画面，地图一起收', () => {
+test('护照一直没画出来：地图自己收拢，不挡着', () => {
   const g = stage(); g.go(page('map')); g.go({ type: 'done', part: 'run-map' }); let v = g.go(page('passport'));
-  assert.equal(v.timers.find((x) => x.do === 'cover'), undefined); const t = v.timers.find((x) => x.part === 'run-passport'); assert.equal(t.ms, 30000); assert.ok(v.parts.some((p) => p.name === 'run-map' && !p.data.out), '地图还盖着');
-  v = g.go({ type: 'tick', key: t.key }); assert.equal(parts(v), ''); assert.equal(v.still.btn, '回到票夹');
-  const h = stage(); h.go(page('map')); h.go({ type: 'done', part: 'run-map' }); h.go(page('passport')); v = h.go({ type: 'act', name: 'shown', payload: {} }); assert.equal(v.step, 'on');
-  for (const step of ['out', '']) { v = h.go({ type: 'tick', key: v.timers.find((x) => x.do === 'cover').key }); assert.equal(v.step, step, '收到一半没收完，2 秒也撤'); }
+  for (const step of ['out', '']) { v = g.go({ type: 'tick', key: v.timers.find((x) => x.do === 'cover').key }); assert.equal(v.step, step); }
 });
 test('返回：走到一半、等护照的时候都回到故事最后，东西都收走', () => {
   const a = stage(); a.go(page('map')); assert.equal(parts(a.go(page('back'))), ''); assert.equal(a.s.scene, 'read');

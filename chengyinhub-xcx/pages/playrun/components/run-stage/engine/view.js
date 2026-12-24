@@ -6,7 +6,6 @@ const { SAY } = require('../../run-duel/engine/beat.js');
 const SLOT = { mid: 'mid', end: 'end' };
 const FIRST = 'first';
 // remote 时要送到普通页面去演的
-const BOOK_MOST = 30000;
 const VISIT = ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'map', 'passport', 'book'];
 // 恢复球在不在：自己一场，或者盖在还没做完的题上
 const onBall = (s) => s.scene === 'ball' || (s.scene === 'quiz' && s.step === 'ball');
@@ -119,8 +118,7 @@ function timers(s) {
   if (onBall(s) && !s.run.zero.length && !s.broken['run-ball']) add('home', 8000);
   if (s.scene === 'ending' && s.step === 'solo') stuck('story-ending', 30000);
   if (s.scene === 'map' && s.step !== 'over') stuck('run-map', 15000);
-  if (s.scene === 'passport' && s.step === 'in') stuck('run-passport', BOOK_MOST); // 地图最后一格一直盖着等护照画出来，不先撤、不拿纯色的本子顶；太久就换静态画面
-  if (s.scene === 'passport' && s.step && s.step !== 'in') add('cover', 2000, { id: s.step }); // 地图一直没收完：不挡着
+  if (s.scene === 'passport' && s.step) add('cover', s.step === 'in' ? 9000 : 2000, { id: s.step }); // 护照一直没画出来、地图一直没收完：不挡着
   return out;
 }
 
@@ -149,7 +147,7 @@ function parts(s) {
   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed }, s.warm && step === 'last' ? { cv: 1 } : null); // 字停住了，写字那块已经拆了，只剩小骰子
   else if (scene === 'map') { put('run-map'); if (s.last && step !== 'over') put('story-ending', { part: 'last', resumed: s.resumed }); } // 结局最后一屏缩进最后一站，才撤
   // 地图停在看全程那一格，护照在底下备好了再收拢，一起放开
-  else if (scene === 'passport') { put('run-passport', { wait: step === 'in', seen: !s.book, cover: !!step }); if (step && !b['run-passport']) put('run-map', step === 'out' ? { out: true } : {}); }
+  else if (scene === 'passport') { put('run-passport', { wait: step === 'in', seen: !s.book, cover: !!step }); if (step) put('run-map', step === 'out' ? { out: true } : {}); }
   else if (scene === 'story' && run.stat && !quiet(run)) put('run-pet');
   // 有图可走的，结局的字一出来先备路线图；没有的，字停着的时候备护照。不露面、不接手指，轮到它了才放开
   if (s.map && s.book && !s.broken['run-map'] && run.phase === 'DONE' && (scene === 'read' || (scene === 'ending' && step === 'last'))) put('run-map', { warm: true }, { idle: true });
