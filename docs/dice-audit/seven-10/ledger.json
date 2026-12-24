@@ -1,0 +1,143 @@
+{
+ "head": "972b08730cd1bac7768696b931e60188a955d32f",
+ "counts": {
+  "业主后来改了": 5,
+  "有代码、手机没验": 4,
+  "一致": 2,
+  "不做": 1
+ },
+ "items": [
+  {
+   "id": "L2-058",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/feel.js:33-38",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-hp/index.wxss:51",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "答错时顶上只有一颗心配「HP 3/5」",
+   "diff": "不飞到屏中间；那颗心原地长到 44 再缩回，0.9 秒",
+   "by": "提交 793402ea1「扣点只由一颗心演，去掉大红心、散点和左右抖」；run-feel/HOOK.md。提交说明没写是业主要的，组长看",
+   "sure": false
+  },
+  {
+   "id": "L2-059",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/feel.js:12-18,39",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:36",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "答错时看心是不是只裂一道",
+   "diff": "没有四套材料的碎法，也没有题面变淡；只在那颗心上裂一道再合上",
+   "by": "提交 793402ea1「扣点只由一颗心演，去掉大红心、散点和左右抖」；run-feel/HOOK.md。提交说明没写是业主要的，组长看",
+   "sure": false
+  },
+  {
+   "id": "L2-060",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/feel.js:31；proto/run/src/run.css:45",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/index.wxss:11",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "四边红一下",
+   "diff": "红 0.6 秒和网页同（inset 0 0 90px 14px）；整屏不抖了",
+   "by": "提交 793402ea1「扣点只由一颗心演，去掉大红心、散点和左右抖」；run-feel/HOOK.md。提交说明没写是业主要的，组长看",
+   "sure": false
+  },
+  {
+   "id": "L2-061",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/feel.js:34,39",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:37",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "真机摸：两下加一下",
+   "diff": "微信给不了毫秒长度，用 loss（0、60 毫秒两下）加 crack；那第三下在 120 毫秒，网页在约 590 毫秒",
+   "by": "",
+   "sure": true
+  },
+  {
+   "id": "L2-062",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/feel.js:35；proto/run/src/run.css:44",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-hp/index.wxss:12",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "扣到只剩 1：那颗心一直跳到这题做完",
+   "diff": "网页 1.05 秒一下、放大到 1.42；小程序 0.62 秒一下、1.17",
+   "by": "",
+   "sure": true
+  },
+  {
+   "id": "L2-063",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/feel.js:42-46,55",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:13",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "一次答对后 0.65 秒出一颗星加数字",
+   "diff": "0.65 秒同；不用掉心材料倒放、不落回五格，换成一颗星胀一下数字翻上去",
+   "by": "提交 53a2878cc「得幸运也改成一颗星加数字…排开的图标和碎光删掉」。没写是业主要的",
+   "sure": false
+  },
+  {
+   "id": "L2-064",
+   "status": "一致",
+   "proto": "proto/run/src/feel.js:55",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-stage/index.js:229",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "",
+   "diff": "没有星这一条同；「只有一声」不做：brief/00-共同.md「这一版不做声音」",
+   "by": "",
+   "sure": true
+  },
+  {
+   "id": "L2-065",
+   "status": "一致",
+   "proto": "proto/run/src/feel.js:55；proto/run/src/run.js:30",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-stage/index.js:229",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "",
+   "diff": "",
+   "by": "",
+   "sure": true
+  },
+  {
+   "id": "L2-066",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/feel.js:43-44",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/player.js:21",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "幸运 5 再一次答对：星只胀亮一下，数还是 5",
+   "diff": "亮的是一颗星（0.7 秒），不是一排五格",
+   "by": "",
+   "sure": true
+  },
+  {
+   "id": "L2-067",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/feel.js:35,43",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:33",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "开读屏听一次",
+   "diff": "念「HP还剩 N」，网页念「生命还剩 N」；幸运 N 同",
+   "by": "提交 1ed909ec4「生命改叫 HP」。没写是业主要的",
+   "sure": false
+  },
+  {
+   "id": "L2-068",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/feel.js:31,34,36,44",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:25",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "系统开减少动态：心和数字直接变，不红不抖不飞",
+   "diff": "",
+   "by": "",
+   "sure": true
+  },
+  {
+   "id": "L2-069",
+   "status": "不做",
+   "proto": "proto/run/src/feel.js:47-48",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/draw.js:5",
+   "used": "run-stage/index.wxml:12 挂 run-feel；run-stage/engine/view.js:155 喂 data.event（开着掷骰才有这条路）",
+   "look": "",
+   "diff": "网页里 nova 只有定义没人调；小程序 run-feel 画得出但 run-stage 不发，掷骰画面归 run-win",
+   "by": "ledger-10b.json 自带 diff；run-feel/HOOK.md「那二十道光归 run-win」",
+   "sure": true
+  }
+ ]
+}

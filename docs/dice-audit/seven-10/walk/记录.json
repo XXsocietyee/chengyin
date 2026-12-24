@@ -1,0 +1,15348 @@
+{
+"nopic-image-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1149,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qi__hand",
+"qs__r is-in",
+"IMG",
+"qi__hand",
+"qs__r is-in",
+"IMG",
+"qi__hand",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1149,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1163,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"nopic-image-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1273,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qi__hand",
+"qs__r is-in",
+"IMG",
+"qi__hand",
+"qs__r is-in",
+"IMG",
+"qi__hand",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1273,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1287,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"nopic-image-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1149,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qi__hand",
+"qs__r is-in",
+"IMG",
+"qi__hand",
+"qs__r is-in",
+"IMG",
+"qi__hand",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1149,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1163,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"nopic-image-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1149,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qi__hand",
+"qs__r is-in",
+"IMG",
+"qi__hand",
+"qs__r is-in",
+"IMG",
+"qi__hand",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1149,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1163,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"offline-choice-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": "再试一次",
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "断网点了以后 1 秒",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "断网点了以后 9 秒",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "连上 6 秒后",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "再点一次以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+780,
+1688,
+true
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+575,
+108
+],
+"cardBox": [
+102,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+514,
+108
+]
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+}
+]
+},
+"offline-choice-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": "再试一次",
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1271,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "断网点了以后 1 秒",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1271,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "断网点了以后 9 秒",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1271,
+196
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "连上 6 秒后",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1271,
+196
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "再点一次以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+780,
+1688,
+true
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1080,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+635,
+108
+],
+"cardBox": [
+102,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1080,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+514,
+108
+]
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1095,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+}
+]
+},
+"offline-choice-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": "再试一次",
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "断网点了以后 1 秒",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "断网点了以后 9 秒",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "连上 6 秒后",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "再点一次以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+780,
+1688,
+true
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+575,
+108
+],
+"cardBox": [
+102,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+514,
+108
+]
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+}
+]
+},
+"offline-choice-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": "再试一次",
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "断网点了以后 1 秒",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "断网点了以后 9 秒",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "连上 6 秒后",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "再点一次以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+780,
+1688,
+true
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+379,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+575,
+108
+],
+"cardBox": [
+102,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+514,
+108
+]
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+}
+]
+},
+"reduced-choice-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-choice-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1080,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1080,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1095,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-choice-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-choice-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-image-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1149,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1149,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1163,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-image-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1273,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1273,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1287,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-image-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1149,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1149,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1163,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-image-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1149,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1149,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1163,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-match-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-match-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1080,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1080,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1095,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-match-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-match-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-order-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-order-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1045,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1045,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1059,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-order-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-order-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-sorting-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-sorting-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1080,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1080,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1095,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-sorting-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-sorting-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-spell-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-spell-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1080,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1080,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1095,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-spell-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-spell-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"reduced-story-cyber": {
+"done": false,
+"stuck": "下一站：点了「我到了」18 秒题没开（「我到了」在 y=752，上面盖着 rp__hit）",
+"button": "我到了",
+"retry": null,
+"covered": "「我到了」在 y=752，上面盖着 rp__hit",
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1059,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+683,
+108
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1059,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+682,
+108
+]
+},
+{
+"step": "停下时",
+"ph": "",
+"scroll": {
+"overflow": "hidden",
+"room": 884,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"rm__touch",
+"rm__touch",
+"rm__touch",
+"rm__touch",
+"rm__poke",
+"rm__poke",
+"rm__touch",
+"rm__touch",
+"rm__touch"
+],
+"cv": [
+[
+780,
+1688,
+false
+]
+],
+"seatBox": [
+689,
+108
+],
+"cardBox": [
+689,
+108
+]
+}
+]
+},
+"reduced-story-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1271,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1188,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+743,
+108
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1188,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+515,
+108
+]
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1203,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+}
+]
+},
+"reduced-story-stardust": {
+"done": false,
+"stuck": "下一站：点了「我到了」18 秒题没开（「我到了」在 y=752，上面盖着 rp__hit）",
+"button": "我到了",
+"retry": null,
+"covered": "「我到了」在 y=752，上面盖着 rp__hit",
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1059,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+683,
+108
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1059,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+682,
+108
+]
+},
+{
+"step": "停下时",
+"ph": "",
+"scroll": {
+"overflow": "hidden",
+"room": 884,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"rm__touch",
+"rm__touch",
+"rm__touch",
+"rm__touch",
+"rm__poke",
+"rm__poke",
+"rm__touch",
+"rm__touch",
+"rm__touch"
+],
+"cv": [
+[
+780,
+1688,
+false
+]
+],
+"seatBox": [
+689,
+108
+],
+"cardBox": [
+689,
+108
+]
+}
+]
+},
+"reduced-story-survival": {
+"done": false,
+"stuck": "下一站：点了「我到了」18 秒题没开（「我到了」在 y=752，上面盖着 rp__hit）",
+"button": "我到了",
+"retry": null,
+"covered": "「我到了」在 y=752，上面盖着 rp__hit",
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1059,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+683,
+108
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1059,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+682,
+108
+]
+},
+{
+"step": "停下时",
+"ph": "",
+"scroll": {
+"overflow": "hidden",
+"room": 884,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"rm__touch",
+"rm__touch",
+"rm__touch",
+"rm__touch",
+"rm__poke",
+"rm__poke",
+"rm__touch",
+"rm__touch",
+"rm__touch"
+],
+"cv": [
+[
+780,
+1688,
+false
+]
+],
+"seatBox": [
+689,
+108
+],
+"cardBox": [
+689,
+108
+]
+}
+]
+},
+"walk-choice-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-choice-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1080,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1080,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1095,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-choice-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-choice-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in",
+"qs__veil",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-image-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1149,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1149,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1163,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-image-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1273,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1273,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1287,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-image-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1149,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1149,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1163,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-image-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1149,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand",
+"IMG",
+"IMG",
+"qi__hand"
+],
+"cv": [
+[
+780,
+1508,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1149,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1163,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-match-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-match-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1080,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1080,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1095,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-match-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-match-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand",
+"qm__hand"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1346,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-order-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-order-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1045,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1045,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1059,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-order-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-order-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key",
+"q-order__key"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG",
+"IMG"
+],
+"cv": [
+[
+780,
+1330,
+false
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-sorting-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-sorting-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1080,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1080,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1095,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-sorting-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-sorting-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits",
+"qso__hit",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits",
+"qso__hits"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 921,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil",
+"IMG",
+"IMG",
+"qs__veil"
+],
+"cv": [
+[
+780,
+1244,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 921,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 935,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-spell-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-spell-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1080,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1080,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1095,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-spell-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-spell-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答错以后",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qs__g",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 951,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in",
+"IMG",
+"qs__r is-in",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+898,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 951,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 966,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": null
+}
+]
+},
+"walk-story-cyber": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1059,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+683,
+108
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1059,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+514,
+108
+]
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1074,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+}
+]
+},
+"walk-story-paper": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 845,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1271,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 771,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1188,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+743,
+108
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1188,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+515,
+108
+]
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1203,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand",
+"qc__hand"
+],
+"cv": [
+[
+780,
+1318,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+}
+]
+},
+"walk-story-stardust": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1059,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+682,
+108
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1059,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+514,
+108
+]
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1074,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+}
+]
+},
+"walk-story-survival": {
+"done": true,
+"stuck": "",
+"button": "我到了",
+"retry": null,
+"covered": null,
+"steps": [
+{
+"step": "进故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 775,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__body",
+"nc__body",
+"nc__body"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+1201,
+196
+],
+"cardBox": [
+155,
+108
+]
+},
+{
+"step": "题出来",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "答对那一下",
+"ph": "right",
+"scroll": {
+"overflow": "hidden",
+"room": 702,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand",
+"qst__hand"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "读回复",
+"ph": "read",
+"scroll": {
+"overflow": "hidden",
+"room": 1059,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in",
+"IMG",
+"qs__row",
+"qs__r is-in"
+],
+"cv": [
+[
+780,
+1460,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+683,
+108
+],
+"cardBox": [
+103,
+46
+]
+},
+{
+"step": "回到故事",
+"ph": "",
+"scroll": {
+"overflow": "auto",
+"room": 1059,
+"moved": true,
+"pointer": "auto"
+},
+"cover": [
+"nc__hit",
+"nc__b nc__go",
+"nc__b nc__me"
+],
+"cv": [
+[
+396,
+410,
+false
+]
+],
+"seatBox": [
+514,
+108
+],
+"cardBox": [
+514,
+108
+]
+},
+{
+"step": "下一站开了",
+"ph": "play",
+"scroll": {
+"overflow": "hidden",
+"room": 1074,
+"moved": true,
+"pointer": "none"
+},
+"cover": [
+"CANVAS",
+"CANVAS",
+"qd__key",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"CANVAS",
+"qd__key"
+],
+"cv": [
+[
+780,
+1688,
+true
+],
+[
+396,
+410,
+false
+]
+],
+"seatBox": null,
+"cardBox": [
+103,
+46
+]
+}
+]
+}
+}
