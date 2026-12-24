@@ -4,7 +4,6 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..'), DIR = path.join(ROOT, 'pages/playrun');
 const LOOPS = ['dz-up', 'dz-st', 'rp-sent', 'rf-beat', 'rmPulse', 'rmTurn', 'rmTap', 'rmSide', 'rmNow', 'rmDot'];
-const SHEET = 'components/run-hint/focus.wxss';   // 没有组件引用它，不会上屏
 
 function files(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -36,7 +35,7 @@ function scan(css) {
   }
   return { loops, bare };
 }
-const SHEETS = files(DIR).filter((f) => path.relative(DIR, f) !== SHEET).map((f) => ({ rel: path.relative(DIR, f), ...scan(fs.readFileSync(f, 'utf8')) })).filter((s) => s.loops.length);
+const SHEETS = files(DIR).map((f) => ({ rel: path.relative(DIR, f), ...scan(fs.readFileSync(f, 'utf8')) })).filter((s) => s.loops.length);
 
 test('循环的就是登记过的那 10 条，一条不多', () => {
   assert.deepEqual([...new Set(SHEETS.flatMap((s) => s.loops))].sort(), [...LOOPS].sort());

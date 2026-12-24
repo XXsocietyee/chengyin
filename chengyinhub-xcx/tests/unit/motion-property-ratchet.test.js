@@ -181,7 +181,7 @@ const KEYFRAMES_EXEMPT = new Map([
     '游玩页长按确认的进度条(.drow__hold--run):每次按下 wx:if 重新挂载、从 0 走满 3000ms(= RUN_HOLD_MS)。' +
     '「从 0 重启」正是本元素要的语义 —— 松手再按必须从空开始,不存在本门禁要防的重触发抖动;' +
     'transition 版需要 JS 先 setData 一帧起点再翻终点,1e763f00 正是为去掉这次 setData 才改成动画。只写 transform。'],
-  /* 2026-12-23 业主点头：掷骰分包（pages/playrun）的 25 组，逐组登记；run-hint/focus.wxss 没人引用，那 4 组不登。减弱动态时全部停。 */
+  /* 2026-12-23 业主点头：掷骰分包（pages/playrun）的 25 组，逐组登记；run-hint/focus.wxss 那 3 组改成了过渡，不占名额。减弱动态时全部停。 */
   /* 一直循环的 10 组。没有终点，过渡只能从 A 到 B 走一次，做不出来。元素按条件出现，页面一藏就摘掉（playrun-loop-hidden-contract 管）。 */
   ['dz-up', 'run-duel 上滑的箭头：等玩家掷时才有，手一碰就没了。'],
   ['dz-st', 'run-duel 要掷到的数：掷以前轻跳两下，掷出去就收。'],
