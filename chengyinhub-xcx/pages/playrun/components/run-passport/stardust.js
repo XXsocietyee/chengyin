@@ -3,7 +3,7 @@
 const { LIFT, RAD, FOOT, mix, smooth, measure, fit, seedOf, pacer, guard } = require('./kit.js');
 const move = require('./stardust-move.js');
 const { paint, plate } = require('./stardust-paint.js');
-const { paintLine, write, small, fitName } = require('./stardust-stop.js');
+const { paintLine, paintMarks, write, small, fitName } = require('./stardust-stop.js');
 const { createSheets, riffled } = require('./stardust-sheets.js');
 const { layout, fill, large, FROM } = require('./stardust-bag.js');
 const { engine, shoot, hold, quick, lit, lower, flying, bits, stamp, begin, flatly } = require('./stardust-gl.js');
@@ -83,10 +83,13 @@ async function prepare(o) {
   // 走过的站：清点没有东西时放它们的图；一张照片都没有时连成一条线
   const met = [...new Set(pages.flatMap((p) => [p.up, p.down]).flatMap((f) => (f ? f.stops : [])))], line = o.line || { names: (trip.stops || []).map((s) => s.name), image: null };
   const stops = o.stops || (N || o.line ? [...met, { name: line.names[line.names.length - 1], image: line.image }] : photos.map((image) => ({ image })));
-  const bag = layout({ trip, stops, clues: o.clues, items: o.items, said: o.said }, Z, seed), { W, H } = Z, about = { seed, date: trip.date, route: trip.route, make, rest, k, D: dpr, W };
+  const shown = [...new Map(stops.filter((s) => s.image).map((s) => [s.image, s])).values()]; // 几站共用一张图的只放一次
+  const bag = layout({ trip, stops: shown, clues: o.clues, items: o.items, said: o.said }, Z, seed), { W, H } = Z, about = { seed, date: trip.date, route: trip.route, make, rest, k, D: dpr, W };
   const road = (x) => paintLine(x, { x: W * .05, y: H * .07, w: W * .9, h: H * .86 }, line.names.length ? line : { names: [trip.to || trip.from || trip.route], image: line.image }, about);
   const sum = (x) => { const y = write(x, fitName(x, trip.route || trip.serial, W * .8, W * .1, W * .05, 2), W / 2, H * .3, 'center'); small(x, [trip.date, trip.done && `走过 ${trip.done} 站`].filter(Boolean).join('　'), W / 2, y + W * .05, W * .034, 'center'); };
-  const art = await paint({ trip, photos: photos.slice(0, 2), sticker, seed, Z, D: dpr, k, make, rest, lap, front: photos.length ? null : road, back: { up: bag.list.some((q) => q.up) ? null : road, down: bag.list.some((q) => !q.up) ? null : sum } });
+  // 线一本书只印一次。清点那面没有东西也没有图：盖满这一路的章
+  const walked = (trip.stops || []).length ? trip.stops : line.names.map((name) => ({ name })), marks = (x) => paintMarks(x, Z, walked.length ? walked : [{ name: trip.route }], about);
+  const art = await paint({ trip, photos: photos.slice(0, 2), sticker, seed, Z, D: dpr, k, make, rest, lap, front: photos.length ? null : road, back: { up: bag.list.some((q) => q.up) ? null : marks, down: bag.list.some((q) => !q.up) ? null : sum } });
   const B = { Z, seed, first: N, route: wind(trip.done, seed, sw, sh), ...art }, X = await engine(gl, B, (v) => keep(v.off), () => { lap('上显卡'); return rest(); });
   const book = createSheets({ X, Z, k, D: dpr, pages, seed, trip, make: own, rest, lap }), flips = riffled(N), m = flips.length; keep(book.off); await book.first(flips);
   const t = { title: trip.route, tag: '已通关', ...o.ticket }, tk = move.ticket(sw, sh), back = [], ink = X.blank(1, 1, new Uint8Array([5, 5, 5, 255])); for (const f of [() => card.face(make, t, tk, Math.min(dpr, stillScale(sw, sh))), () => card.wall(make, t.image, sw, sh)]) { const c = f(); lap('票'); await rest(); back.push(X.tex(c)); freeCanvas(c); lap('票'); await rest(); }
@@ -104,7 +107,7 @@ async function prepare(o) {
   const LAY = T.tally.items[0] - FROM, [T0, T1] = T.tally.turn, all = lie(Infinity);
   const show = (p, which = 'first') => quick(X, B, F, p, which);
   // 第二个跨页停着：书是整图，只贴上面的东西
-  const second = (p) => { const S = show(p, 'second'); bits(X, S, 1, true, { ...S.lo, uF: [-1, Math.cos((180 - FLAT) * RAD), Math.sin((180 - FLAT) * RAD)], uF_low: 0 }); bits(X, S, 1, false, S.lo); };
+  const second = (p) => { const S = show(p, 'second'); bits(X, S, N + 1, true, { ...S.lo, uF: [-1, Math.cos((180 - FLAT) * RAD), Math.sin((180 - FLAT) * RAD)], uF_low: 0 }); bits(X, S, N + 1, false, S.lo); };
   // 票夹的底和那张票。wall 底看得见几成，on 票看得见几成
   const full = { x: sw / 2, y: sh / 2, w: sw, h: sh }, arrive = (r) => { begin(X); if (r.wall) flatly(X, back[1], { ...full, on: r.wall }, Z); flatly(X, back[0], r, Z); }, veil = (on) => { if (on) flatly(X, ink, { ...full, on }, Z); };
   // 减弱动态的短版：事情一样不少，只是不飞、不翻、不震

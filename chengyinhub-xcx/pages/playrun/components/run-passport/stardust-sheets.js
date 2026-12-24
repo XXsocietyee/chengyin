@@ -6,11 +6,13 @@ const TONE = require('../../skins/passport-stardust.js');
 const { freeCanvas } = require('../../core/canvas.js');
 
 const MOST = 4;                      // 同时留在显卡里最多几张纸
+const SPELL = 8;                     // 一口气最多画这么多毫秒就看一眼
 const HALF = .5;                     // 开场连翻的那几下用半张的分辨率
 
 function createSheets({ X, Z: { W, H }, k, D, pages, seed, trip, make, rest, lap }) {
   const n = pages.length, held = new Map(), beds = new Map(); let gone = false, last = Promise.resolve();
-  const wait = async () => { await rest(); if (gone) throw new Error('passport: 书已经收了'); };
+  // 画了够久才让一帧：小图一帧能画好几步，不白等
+  let from = 0; const wait = async () => { if (Date.now() - from > SPELL) { await rest(); from = Date.now(); } if (gone) throw new Error('passport: 书已经收了'); };
   const sheet = (h, z) => { const c = make(Math.round(W * z), Math.round(h * z)); return [c, c.getContext('2d')]; };
   // 底下的轨道只画一次，每一面都从这里拓
   async function bed(z) {
@@ -21,8 +23,10 @@ function createSheets({ X, Z: { W, H }, k, D, pages, seed, trip, make, rest, lap
   const side = (s, up) => (pages[s] ? pages[s][up ? 'up' : 'down'] : null);
   async function face(x, s, up, z, y) {
     const f = side(s, up); if (!f) return; x.save(); x.setTransform(z, 0, 0, z, 0, y * z); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.globalCompositeOperation = 'lighter';
-    await paintStop(x, { W, H }, f, { seed: seed + s * 31 + (up ? 0 : 17), date: trip.date, route: trip.route, make, rest: wait, up, k: z, D }); x.restore(); lap('各站'); await wait();
+    await paintStop(x, { W, H }, f, { seed, date: trip.date, route: trip.route, make, rest: wait, up, k: z, D, nth: nth(s, up) }); x.restore(); lap('各站'); await wait();
   }
+  // 这一面头一站是第几站
+  const nth = (s, up) => { let v = 0; for (let i = 0; i <= s; i += 1) for (const f of [pages[i].up, pages[i].down]) { if (i === s && (f === side(s, up))) return v; if (f && !(f.wide && f === pages[i].up)) v += f.stops.length; } return v; };
   // 这张纸上现在是哪几张图：迟到的图来了，再叫一次 load 就换上
   const pics = (i) => [side(i, false), side(i + 1, true), i ? null : side(0, true)].flatMap((f) => (f ? f.stops.map((s) => s.image || null) : []));
   const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);

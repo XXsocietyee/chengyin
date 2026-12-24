@@ -54,13 +54,13 @@ function lines(t, m) {
   }
   if (i < a.length) out.push(a.slice(i).join('')); return out;
 }
-// 一句线索排成几行、多大的字。a 板宽，room 两头钉子占多少，W 页宽
-function setClue(t, a, room, W) {
-  const av = a - room, Q = [...t], half = Q.length / 2;
-  const cut = Q.reduce((b, ch, i) => (/[，。；！？、]/.test(ch) && i < Q.length - 1 && Math.abs(i + 1 - half) < Math.abs(b - half) ? i + 1 : b), 99);
-  const two = cut < 99 ? [Q.slice(0, cut).join(''), Q.slice(cut).join('')] : [t], f0 = av / (Math.max(...two.map((s) => [...s].length)) - .4);
-  if (f0 > W * .030) return { L: two, f: Math.min(W * .040, f0) };
-  return { L: lines(t, Math.floor(av / (W * .034))).slice(0, 3), f: W * .034 };
+const flat = (t) => String(t).replace(/\s*\n\s*/g, '').trim();
+// 一句线索排成几行、多大的字。a 板宽，room 两头钉子占多少，W 页宽，b 板高。放不下就缩小，还放不下就截在一句话的末尾
+function setClue(text, a, room, W, b = W * .16) {
+  const av = a - room, t = flat(text), lo = W * .028, cuts = [...t].reduce((o, ch, i, Q) => (/[。！？…；]/.test(ch) && !/[。！？…」』”）]/.test(Q[i + 1] || '') ? [...o, i + 1] : o), []), ends = [...new Set([[...t].length, ...cuts.reverse()])];
+  const set = (s) => { let best = null; for (let m = 1; m <= 9; m += 1) { const n = [...s].length, L = m === 1 ? [s] : lines(s, Math.ceil(n / m)), f = Math.min(W * .05, av / Math.max(...L.map((v) => [...v].length)), (b * .88) / L.length / 1.36); if (!best || f > best.f * 1.06) best = { L, f }; } return best; };
+  for (const n of ends) { const q = set([...t].slice(0, n).join('')); if (q.f >= lo) return q; }
+  const most = Math.floor(av / lo) * Math.floor(b * .88 / lo / 1.36), s = [...t].slice(0, most - 2).join('').replace(/[，、：\s]+$/, ''); return { ...set(`${s}…`) };
 }
 // 一条刻字的银板
 function slab(make, a, b, D, seed, { L, f }) {
@@ -72,21 +72,22 @@ function slab(make, a, b, D, seed, { L, f }) {
 }
 // 道具：蚀在深色板上的银。a、b 是像素。抠好的图按透明的边来，暗部留成深蓝，亮部是银；整张的照片只留中间一块，四边淡下去
 function etch(make, src, a, b) {
-  const [A, B] = [Math.round(a), Math.round(b)], c = make(A, B), x = c.getContext('2d'), n = Math.min(A, 1000), m = make(n, n), y = m.getContext('2d'), k = Math.min(n / src.width, n / src.height), w = src.width * k, h = src.height * k;
+  const [A, B] = [Math.round(a), Math.round(b)], c = make(A, B), x = c.getContext('2d'), n = Math.min(A, 1000), m = make(n, n), y = m.getContext('2d'), t = make(24, 24), p = t.getContext('2d'); p.drawImage(src, 0, 0, 24, 24); let solid = 0; const T = p.getImageData(0, 0, 24, 24).data; for (let i = 3; i < T.length; i += 4) solid += T[i] > 200; t.width = t.height = 1;
+  const cut = solid < 518, k = Math[cut ? 'min' : 'max'](n / src.width, n / src.height), w = src.width * k, h = src.height * k;
   x.fillStyle = ramp(x.createRadialGradient(A * .4, B * .35, 0, A / 2, B / 2, A * .8), TONE.etch); x.fillRect(0, 0, A, B); y.imageSmoothingQuality = 'high'; y.drawImage(src, (n - w) / 2, (n - h) / 2, w, h);
-  const M = y.getImageData(0, 0, n, n), d = M.data, N = new Uint32Array(256); let all = 0, solid = 0; const lum = (q) => d[q] * .3 + d[q + 1] * .56 + d[q + 2] * .14 | 0;
-  for (let q = 0; q < d.length; q += 28) if (d[q + 3] > 200) { N[lum(q)] += 1; all += 1; } solid = all / (d.length / 28);
-  const at = (u) => { let s = 0, i = 0; while (i < 255 && (s += N[i]) < all * u) i += 1; return i; }, lo = at(.03), gain = 1 / Math.max(40, at(.97) - lo), cut = solid < .9;
+  const M = y.getImageData(0, 0, n, n), d = M.data, N = new Uint32Array(256); let all = 0; const lum = (q) => d[q] * .3 + d[q + 1] * .56 + d[q + 2] * .14 | 0;
+  for (let q = 0; q < d.length; q += 28) if (d[q + 3] > 200) { N[lum(q)] += 1; all += 1; }
+  const at = (u) => { let s = 0, i = 0; while (i < 255 && (s += N[i]) < all * u) i += 1; return i; }, lo = at(.03), gain = 1 / Math.max(40, at(.97) - lo);
   for (let j = 0, q = 0; j < n; j += 1) for (let i = 0; i < n; i += 1, q += 4) {
     const u = clamp((lum(q) - lo) * gain), e = cut ? 1 : smooth(1, .86, Math.hypot((i / n - .5) / .5, (j / n - .5) / .5));
     TONE.etched.forEach(([l, up], o) => { d[q + o] = l * (.45 + .55 * u) + up * u * u; }); d[q + 3] *= e * (.35 + .65 * smooth(0, .4, u));
   }
-  y.putImageData(M, 0, 0); const z = Math.min(A, B) * (cut ? .82 : 1.04); x.imageSmoothingQuality = 'high'; x.drawImage(m, (A - z) / 2, (B - z) / 2 + B * .02, z, z); m.width = m.height = 1; return c;
+  y.putImageData(M, 0, 0); const z = cut ? Math.min(A, B) * .82 : Math.max(A, B) * 1.04; x.imageSmoothingQuality = 'high'; x.drawImage(m, (A - z) / 2, (B - z) / 2 + B * .02, z, z); m.width = m.height = 1; return c;
 }
 // 没有图的东西：一枚挂签，剪了两个角、穿着孔，名字刻在上面。a × b 是签的大小
-function tag(make, a, b, D, seed, name) {
-  const [c, x] = canvas(make, a, b, D), e = a * .24, r = random(seed), Q = [...name], y0 = b * .27, room = b * .92 - y0, w = a * .82; let best = { f: 0 };
-  for (let m = 1; m <= Q.length; m += 1) { const n = Math.ceil(Q.length / m); if (n > 1 && m > 1 && Q.length - (n - 1) * m === 1 && Q.length < 5) continue; const f = Math.min(w / m, room / n / 1.18, a * .27); if (f > best.f + .2) best = { f, m, n }; }
+function tag(make, a, b, D, seed, name, W) {
+  const [c, x] = canvas(make, a, b, D), e = a * .24, r = random(seed), Q = [...name], y0 = Math.max(b * .27, W * .047), room = b * .94 - y0, w = a * .82; let best = { f: 0 };
+  for (let m = Q.length; m > 0; m -= 1) { const n = Math.ceil(Q.length / m); if (n > 1 && m > 1 && Q.length - (n - 1) * m === 1 && Q.length < 5) continue; const f = Math.min(w / m, room / n / 1.18, a * .27); if (f > best.f + .2) best = { f, m, n }; }
   poly(x, [[e, 0], [a - e, 0], [a, e], [a, b], [0, b], [0, e]]); x.save(); x.clip(); brushed(x, a, b, TONE.slab, .5, .18, .09, r); x.restore();
   x.strokeStyle = TONE.white(.9); x.lineWidth = .9; x.beginPath(); poly(x, [[e + .2, .5], [a - e - .2, .5], [a - .5, e + .2], [a - .5, b - .5], [.5, b - .5], [.5, e + .2]]); x.stroke();
   x.strokeStyle = TONE.frame(.42); x.lineWidth = .5; x.beginPath(); poly(x, [[e + 1.4, 3], [a - e - 1.4, 3], [a - 3, e + 1.4], [a - 3, b - 3], [3, b - 3], [3, e + 1.4]]); x.stroke();
@@ -94,11 +95,12 @@ function tag(make, a, b, D, seed, name) {
   L.forEach((t, i) => { const y = y0 + room / 2 + (i - (L.length - 1) / 2) * best.f * 1.18; x.fillStyle = TONE.white(.8); x.fillText(t, a / 2, y + .7); x.fillStyle = TONE.text; x.fillText(t, a / 2, y); }); return c;
 }
 // 结局那句话：银墨直接印在纸上，上下各一道收尖的线，正中一颗星
-function quote(make, a, b, D, text) {
-  const [c, x] = canvas(make, a, b, D), W = a / .9; let f = Math.min(W * .047, b * .2), L;
+function quote(make, a, b, D, said) {
+  const text = flat(said), [c, x] = canvas(make, a, b, D), W = a / .9; let f = Math.min(W * .054, b * .24), L;
   for (;;) { L = lines(text, Math.max(4, Math.floor(a * .94 / f))); if (f <= W * .030 || (L.length * f * 1.5 <= b - W * .07 && Math.max(...L.map((t) => [...t].length)) * f <= a * .96)) break; f *= .95; }
   const h = L.length * f * 1.5, y0 = b / 2 - h / 2, line = (y) => { x.fillStyle = TONE.die; x.globalAlpha = .7; for (const d of [-1, 1]) { x.beginPath(); x.moveTo(a / 2 + d * W * .03, y - .45); x.lineTo(a / 2 + d * a * .44, y); x.lineTo(a / 2 + d * W * .03, y + .45); x.fill(); } x.globalAlpha = 1; star(x, a / 2, y, 1.1, 4.6); };
-  line(y0 - W * .022); line(y0 + h + W * .022); x.font = `600 ${f}px ${SANS}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = TONE.die; L.forEach((t, i) => x.fillText(t, a / 2, y0 + (i + .5) * f * 1.5)); return c;
+  line(y0 - W * .022); line(y0 + h + W * .022); x.font = `600 ${f}px ${SANS}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = TONE.die; x.shadowColor = TONE.frame(.9); x.shadowBlur = f * .5 * D; // 底下星盘的线从字后面过，字边上压暗一点
+  for (let k = 0; k < 2; k += 1) L.forEach((t, i) => x.fillText(t, a / 2, y0 + (i + .5) * f * 1.5)); return c;
 }
 // 影子烘进画布：离纸 z 像素，左上那盏灯
 function cast(make, c, D, z) {
@@ -110,7 +112,7 @@ function cast(make, c, D, z) {
 // 上页：n 块，挑排几列最大
 function grid(n, w, h, G, W) {
   let best = null;
-  for (let c = 1; c <= n; c += 1) { const q = Math.ceil(n / c), a = Math.min((w - G * (c - 1)) / c, (h - G * (q - 1)) / q / 1.14, W * .3); if (!best || a > best.a + .5) best = { a, c, q }; }
+  for (let c = 1; c <= n; c += 1) { const q = Math.ceil(n / c), a = Math.min((w - G * (c - 1)) / c, (h - G * (q - 1)) / q / 1.14, W * .3); if (!best || a > best.a + .5) best = { a, b: a * 1.14, c, q }; }
   return best;
 }
 // 数着数着的那一行字：没轮到的时候是空的，由外面写原来的标题
@@ -122,18 +124,18 @@ function layout({ trip, stops, clues = [], items = [], said = '' }, { W, H }, se
   const P = W * .05, w = W - P * 2, h = H - P * 2, G = W * .034, r = random(seed + 41), z = W * .036, tilt = (k) => (r() - .5) * 2 * k, list = [], beats = [];
   const put = (id, name, up, a, b, x, y, rot, at, paint, pins, more) => list.push({ id, name, up, w: a, h: b, x, y, rot, at, paint, pins, z, ...more });
   const beat = (at, n, d, say) => beats.push([at, n, d, say]);
-  const its = items.filter((e) => e && (e.image || e.name)).slice(0, MOST), has = its.length ? its : stops.filter((s) => s.image), n = has.length, walked = trip.done || stops.length;
+  const its = items.filter((e) => e && (e.image || e.name)).slice(0, MOST), has = its.length ? its : stops.filter((s) => s.image).slice(0, MOST), n = has.length, walked = trip.done || stops.length;
   if (walked) beat(FROM, walked, Math.min(90, 560 / walked), (i) => `走过 ${i} 站${trip.km ? `\u2002${(trip.km * i / walked).toFixed(1)} 公里` : ''}`);
   if (n) {
-    const { a, c, q } = grid(n, w, h, G, W), b = a * 1.14, dt = Math.min(90, 560 / n), gx = c > 1 ? Math.min((w - a * c) / (c - 1), a * (its.length ? .8 : .5)) : 0, x0 = (W - a * c - gx * (c - 1)) / 2, y0 = (H - b * q - G * (q - 1)) / 2, pins = [[0, -b / 2 + z * .42]];
-    const face = (s, i) => (!its.length ? (make, D) => plate(make, s.image, a, b, W, D, seed + i) : !s.image ? (make, D) => tag(make, a, b, D, seed + 20 + i, s.name) : (make, D) => { const src = etch(make, s.image, a * D, b * D), c1 = plate(make, src, a, b, W, D, seed + 20 + i); src.width = src.height = 1; return c1; });
+    const { a, b, c, q } = n > 1 ? grid(n, w, h, G, W) : its.length ? { a: h * .84, b: h * .96, c: 1, q: 1 } : { a: w * .84, b: h * .96, c: 1, q: 1 }, dt = Math.min(90, 560 / n), gx = c > 1 ? Math.min((w - a * c) / (c - 1), a * (its.length ? .8 : .5)) : 0, x0 = (W - a * c - gx * (c - 1)) / 2, y0 = (H - b * q - G * (q - 1)) / 2, pins = [[0, -b / 2 + z * .42]];
+    const face = (s, i) => (!its.length ? (make, D) => plate(make, s.image, a, b, W, D, seed + i) : !s.image ? (make, D) => tag(make, a, b, D, seed + 20 + i, s.name, W) : (make, D) => { const src = etch(make, s.image, a * D, b * D), c1 = plate(make, src, a, b, W, D, seed + 20 + i); src.width = src.height = 1; return c1; });
     has.forEach((s, i) => { const l = Math.floor(i / c), m = l === q - 1 ? n - c * l : c, off = (c - m) * (a + gx) / 2; put(`${its.length ? 'item' : 'stop'}-${i}`, s.name || trip.route, true, a, b, x0 + off + i % c * (a + gx), y0 + l * (b + G), tilt(1.6), FROM + i * dt, face(s, i), its.length && !s.image ? [[0, -b / 2 + b * .13]] : pins); });
     if (its.length) beat(FROM + 580, n, 560 / 3 / n, (i) => `${i} 件东西`);
   }
   const clue = clues[clues.length - 1], { dice } = trip, top = clue || dice.length, th = top ? h * (said ? .47 : .7) : 0;
   const rows = (clue ? 1 : 0) + (dice.length ? 1 : 0) + (said ? 1 : 0), y1 = P + (said ? 0 : (h - th) / 2); let at = FROM + 640; const step = (TILL - 240 - at) / (rows || 1);
   if (clue) {
-    const a = dice.length ? w * .60 : w, set = setClue(clue, a, z * 3.7, W); set.f = Math.max(set.f, Math.min(W * .05, th * .8 / set.L.length / 1.45, (a - z * 3.7) / Math.max(...set.L.map((t) => [...t].length)))); beat(at, clues.length, 60, (i) => `${i} 条线索`);
+    const a = dice.length ? w * .60 : w, set = setClue(clue, a, z * 3.7, W, th); beat(at, clues.length, 60, (i) => `${i} 条线索`);
     put('clue', clue, false, a, th, P, y1, -.7, at, (make, D) => slab(make, a, th, D, seed + 9, set), [[-a / 2 + z * .95, 0], [a / 2 - z * .95, 0]]); at += step;
   }
   if (dice.length) {
