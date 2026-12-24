@@ -260,7 +260,7 @@ Component({
         this._stand = s; this._run = null; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
         // 开着掷骰的：图先叠在画布上面装，装好那一刻两样对换，中间没有空的一帧。挪动从对换那一刻起，只补刚才那一两帧，不一下跳过去
         if (img && img.hold) {
-          this._run = (ok) => { this._run = null; this._off('img'); const lag = -Math.min(34, Math.round(this._clk.now() - t0)); this.setData(Object.assign({ 'img.lag': lag, 'img.move': L.move(r.img), 'view.show': true }, ok ? { 'img.hold': false } : { 'img.tow': L.tow(at, r.img, lag) })); };
+          this._run = (ok) => { this._run = null; this._off('img'); const lag = -Math.min(34, Math.round(this._clk.now() - t0)); this.setData({ 'img.lag': lag, 'img.move': L.move(r.img), 'view.show': true, 'img.hold': !ok, 'img.tow': ok ? '' : L.tow(at, r.img, lag) }); };
           this._later('img', HOLD, () => this._run && this._run(false)); return;
         }
         if (img) this._later('img', 16, /* 摆上、量好才能动，已经晚了一两帧：过渡从那么多毫秒以后接着走，和网页同一刻到同一处 */ () => this.setData({ 'img.lag': -Math.min(200, Math.round(this._clk.now() - t0)), 'img.move': L.move(r.img), 'view.show': true }));

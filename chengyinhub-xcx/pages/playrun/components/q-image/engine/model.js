@@ -543,7 +543,7 @@ function createModel(o) {
 
   // 画面停着时不走帧，T 也停着。外面叫进来先对一次钟：不然停了几秒以后的第一笔会当成按住不动的「看」，示范一闪就过
   const fresh = (fn) => (...a) => { if (o.now && born != null) T = Math.max(T, o.now()); return fn(...a); };
-  g.R = place(new Array(n).fill(1));
+  g.R = place(new Array(n).fill(o.dice ? 0.8 : 1));   // 图还没到的占位：手机拍的多是竖的，到了不用换排
   const lines = () => rings.map((r) => r.Q).concat([line()]);
   return { g, cw, line, lines, picks, submit: fresh(submit), place, part: fresh(part), ready: fresh(ready), light, down: fresh(down), move: fresh(move), up: fresh(up), cancel, choose: fresh(choose), rejoin: fresh(rejoin), receive: fresh(receive), restore: fresh(restore), demo: fresh(demo), skip, step, now: () => T, home: () => (from ? from.to : g.R), low: () => Math.max(...g.R.map((r) => r.y + r.h)) };
 }
