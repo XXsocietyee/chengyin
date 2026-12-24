@@ -1,5 +1,5 @@
 'use strict';
-/* run-passport · 护照。总控在结局讲完、路线图收掉以后挂它（run-stage 的 passport 那一场）。
+/* run-passport · 护照。总控在结局讲完、路线图收掉以后挂它（run-stage 的 passport 那一场，先后在 pages/play/utils/play-order.js）。
    属性 show look pal reduced data。data：{ trips:[model.passport 的结果], at, ticket }。
    data 由外面拼：在故事页用 model.passport(run, 站点接口的 data)，在票夹用 model.load({send, topicId})。
    ticket {image 封面地址, title, sub, tag, go}：回来的那张票和它底下按钮的字，由 story/wallet.js 照票夹页同一套算法给。

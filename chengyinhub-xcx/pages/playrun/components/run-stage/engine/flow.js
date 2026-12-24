@@ -25,12 +25,13 @@ const WAIT_BALL = { zero: 900, quiz: 1900, hp: 500, sta: 1700 };
 // remote：这一页拿不到画布。要画布的几步自己不演，发一次 visit 把整份状态带给普通页面里的另一个总控，演完 resume 带回来
 // taleDone：故事页记的「结局正文讲完没有」。false 是没讲完，重进先接着讲；不传直接到最后一屏
 // reduced：减弱动态，只影响等多久
-function create({ pet = 'peng', remote = false, taleDone, reduced = false } = {}) {
+// book：结局讲完接着演护照（故事页给，看过一次的不给）
+function create({ pet = 'peng', remote = false, taleDone, reduced = false, book = false } = {}) {
   return {
     run: null, seen: null, pet, lock: '', scene: 'boot', step: '', visit: 0, kind: '', from: null, want: null, quiz: null, resumed: false,
     n: 0, flight: null, queue: [], reading: 0, dirty: false, retry: null, fails: 0, reads: 0, why: '', notice: null, broken: {}, feels: [],
     due: null, rest: '', rested: false, hurt: '', read: '', clean: false, gave: '', reduced, // 归零了等多久来球 | 刚做完题，体力的球先等着 | 题里的东西坏没坏 | 题读到哪、是不是一次答对 | 哪一站的星先演过了
-    remote, taleDone, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
+    remote, taleDone, book: !!book, away: false, parked: null, // 出去演了 | 玩家半路返回，等再点
   };
 }
 
@@ -154,7 +155,7 @@ function pullBack(s, left) {
       s.parked = stay;
       if (left) s.tell.push({ type: 'leave' });
     }
-  } else if (scene === 'ending' || scene === 'card') go(s, 'read', { step: scene === 'ending' && step === 'solo' ? 'text' : 'over' });
+  } else if (scene === 'ending' || scene === 'card' || scene === 'passport') go(s, 'read', { step: scene === 'ending' && step === 'solo' ? 'text' : 'over' });
   else {
     go(s, 'story', { want: null, parked: stay });
     const at = scene === 'duel' ? !(run[kind] && run[kind].final) && kind : want && want.kind;
@@ -208,6 +209,9 @@ const afterSolo = (s) => {
   go(s, 'read', { step: 'text' }); // 故事页讲结局：照讲，或者换成 lines 里最后一屏放不下的那几段。讲完说一声 ending-bottom
 };
 
+// 有没有护照可演。没有（没走完、画不起来、看过了）就是原来的纪念卡
+const hasBook = (s) => s.book && !!s.run.card && !s.broken['run-passport'];
+
 // 球可以盖在还没做完的题上（scene 仍是 quiz，step 是 ball）：题一直挂着，补完把题露出来
 const ballOver = (s) => { if (s.scene === 'quiz') s.step = ''; else home(s); };
 
@@ -234,6 +238,7 @@ const DONE = {
   'run-pet-mode'(s, d) { if (s.scene === 'pet' && !s.back) { s.tell.push({ type: 'pet-done', payload: d }); home(s); } },
   'story-ending'(s) { if (s.scene === 'ending' && s.step === 'solo') afterSolo(s); },
   'run-feel'(s, d) { s.feels = s.feels.filter((f) => f.id !== d.id); },
+  'run-passport'(s) { if (s.scene === 'passport') s.tell.push({ type: 'passport-done', payload: {} }); },
 };
 
 const ACT = {
@@ -251,7 +256,7 @@ const ACT = {
   refresh: (s) => { s.dirty = true; },
   close: (s) => { if (s.scene === 'quiz' && !s.step) s.step = 'back'; }, // 先倒着收回去，收完说 gone
   gone: (s) => { if (s.scene === 'quiz' && s.step === 'back') shutQuiz(s); },
-  memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, 'card'); },
+  memento: (s) => { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) { if (hasBook(s)) s.tell.push({ type: 'tale-done', payload: {} }); else go(s, 'card'); } }, // 收下以后去哪由故事页定，见 play-order.js
   'pet.tap': (s) => { if (s.scene === 'story' && !s.broken['run-pet-mode']) go(s, 'pet', { feels: [] }); },
 };
 
@@ -278,9 +283,10 @@ const PAGE = {
   'mid-seen'(s) { if (s.scene === 'story' && s.run.canRoll === 'mid') s.tell.push({ type: 'pet-say', payload: { text: s.run.say.mid } }); },
   'ending-bottom'(s) { if (s.scene === 'read' && s.step === 'text') go(s, 'ending', { step: 'last' }); },
   memento: (s) => ACT.memento(s),
+  passport(s) { if (s.run.phase === 'DONE' && ['ending', 'read'].includes(s.scene)) go(s, hasBook(s) ? 'passport' : 'card'); },
   // 左上角、左边缘侧滑、安卓返回键都走这里
   back(s) {
-    if (s.scene === 'card' || (s.scene === 'ending' && s.step === 'last')) go(s, 'read', { step: 'over' });
+    if (s.scene === 'card' || s.scene === 'passport' || (s.scene === 'ending' && s.step === 'last')) go(s, 'read', { step: 'over' });
     else if (s.scene === 'quiz' && s.step === 'ball') { // 球盖在题上：题和球一起放下，回故事停着
       s.tell.push({ type: 'question-closed', payload: { stop: s.quiz.stop } });
       go(s, 'story', { want: null, parked: { hold: true, at: s.run.road.now } });
@@ -389,6 +395,7 @@ function settle(s) {
   }
   if ((s.scene === 'pet' && b['run-pet-mode']) || (s.scene === 'points' && b['run-points'] && run.stat)) home(s);
   if (onBall(s) && b['run-ball'] && !run.zero.length) ballOver(s);
+  if (s.scene === 'passport' && b['run-passport']) go(s, 'card');
   if (s.back) return;
   const wait = holding(s) || s.parked && (s.parked.fresh || s.parked.ver === run.stateVersion); // 玩家刚从这一步返回
   if (s.scene === 'story' && wait && run.phase === 'DONE') go(s, 'read', { step: 'text' }); // 结尾其实掷完了

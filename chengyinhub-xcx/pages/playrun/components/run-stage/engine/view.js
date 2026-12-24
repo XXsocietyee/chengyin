@@ -5,13 +5,13 @@ const { SAY } = require('../../run-duel/engine/beat.js');
 const SLOT = { mid: 'mid', end: 'end' };
 const FIRST = 'first';
 // remote 时要送到普通页面去演的
-const VISIT = ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'card'];
+const VISIT = ['open', 'points', 'duel', 'ball', 'quiz', 'pet', 'ending', 'card', 'passport'];
 // 恢复球在不在：自己一场，或者盖在还没做完的题上
 const onBall = (s) => s.scene === 'ball' || (s.scene === 'quiz' && s.step === 'ball');
 const STAR = 650; // 答对收好以后多久拼星，网页 feel.js:78
 const sent = (s) => s.remote && VISIT.includes(s.scene);
 // 每个子组件最多占几块画布；同屏加起来不超过两块。题开着时例外：碎心、拼星那两秒多一块；球盖在题上时多球和宠物两块（题要原样留着，不能拆）
-const CANVAS = { 'run-duel': 2, 'run-open': 0, 'run-points': 0, 'run-ball': 1, 'run-pet': 1, 'run-pet-mode': 2, 'q-shell': 2, 'run-feel': 1, 'story-ending': 2, 'run-card': 2 };
+const CANVAS = { 'run-duel': 2, 'run-open': 0, 'run-points': 0, 'run-ball': 1, 'run-pet': 1, 'run-pet-mode': 2, 'q-shell': 2, 'run-feel': 1, 'story-ending': 2, 'run-card': 2, 'run-passport': 1 };
 
 const dieOf = (s) => (s.scene === 'duel' ? s.run[s.kind] : s.run.start);
 
@@ -53,7 +53,7 @@ function focus(s) {
   if (onBall(s)) return run.zero.length ? 'ball' : 'watch';
   if (scene === 'quiz') return step ? 'watch' : 'question';
   if (scene === 'pet') return 'pet';
-  if (scene === 'card') return 'card';
+  if (scene === 'card' || scene === 'passport') return scene;
   if (scene === 'ending') return step === 'solo' ? 'watch' : 'memento';
   if (scene === 'read') return step === 'text' ? 'ending-text' : 'memento';
   if (run.zero.length && (s.feels.length || s.due || s.rest)) return 'watch';
@@ -136,6 +136,7 @@ function parts(s) {
   else if (scene === 'pet') put('run-pet-mode');
   else if (scene === 'ending') put('story-ending', { part: step, resumed: s.resumed });
   else if (scene === 'card') put('run-card');
+  else if (scene === 'passport') put('run-passport');
   else if (scene === 'story' && run.stat && !quiet(run)) put('run-pet');
   // 题开着就一直挂着：剩一颗的那颗要一直跳到这道题做完。没有事的时候它不占画布
   const f = playing(s);
