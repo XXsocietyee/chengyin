@@ -11,12 +11,13 @@ const serve = (dir) => new Promise((ok) => { const s = http.createServer((q, r) 
 
 /* 两边共用。过渡跟假时钟走，第一次看见时从零算起（真的时间已经走了几十毫秒，机器快慢不同，不能算进去）；不截图的帧欠着不画（软件显卡慢），要截图或者题自己要读画布时补上，画的内容不变 */
 const COMMON = () => {
+  const HELD = '.jn,.qs,.fl-h,.rf,.rs__q,.pt';   // 这些里面的动画跟假时钟走；.fl-h 是网页判错的红边，.rf 是 run-feel，.rs__q 是 run-stage 抖题的那一层，.pt 是网页的宠物
   // 动画一出现就停住：机器忙的时候，300 毫秒的抖动会在真的时间里先演完，图上就没有了
   const held = new WeakSet(), HOLD1 = (a) => { if (held.has(a)) return; held.add(a); a.pause(); a.currentTime = 0; }, an0 = Element.prototype.animate;
-  Element.prototype.animate = function (...x) { const a = an0.apply(this, x); if (this.closest('.jn,.qs')) HOLD1(a); return a; };
-  document.addEventListener('transitionrun', (e) => { if (e.target.closest && e.target.closest('.jn,.qs')) e.target.getAnimations({ subtree: !!e.pseudoElement }).forEach(HOLD1); }, true);
+  Element.prototype.animate = function (...x) { const a = an0.apply(this, x); if (this.closest(HELD)) HOLD1(a); return a; };
+  document.addEventListener('transitionrun', (e) => { if (e.target.closest && e.target.closest(HELD)) e.target.getAnimations({ subtree: !!e.pseudoElement }).forEach(HOLD1); }, true);
   const SEE = () => { const L = window.TRACE, q = L && document.querySelector('.jn-q,.qs__stem'); if (!q) return; const b = q.getBoundingClientRect(); let a = 1; for (let x = q; x && x.id !== 'ph' && x.id !== 'phone'; x = x.parentElement) a *= Number(getComputedStyle(x).opacity); L.push([b.left, b.top, a]); };   // 每一帧题面在哪、多透明
-  window.PUMP = (ms) => { document.getAnimations().forEach((a) => { try { const el = a.effect.target; if (!el.closest('.jn,.qs')) { if (el.closest('#ph') && Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); return; } HOLD1(a); const t = Number(a.currentTime) + ms, e = a.effect.getComputedTiming().endTime; if (Number.isFinite(e) && t >= e) a.finish(); else a.currentTime = t; } catch (_) { /* 已经没了 */ } }); SEE(); };
+  window.PUMP = (ms) => { document.getAnimations().forEach((a) => { try { const el = a.effect.target; if (!el.closest(HELD)) { if (el.closest('#ph') && Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish(); return; } HOLD1(a); const t = Number(a.currentTime) + ms, e = a.effect.getComputedTiming().endTime; if (Number.isFinite(e) && t >= e) a.finish(); else a.currentTime = t; } catch (_) { /* 已经没了 */ } }); SEE(); };
   window.FINGER = (mk) => { let el = null; return { down(p) { el = document.elementFromPoint(p[0], p[1]); mk(el, 'down', p); }, move(p) { if (el) mk(el, 'move', p); }, up(p) { if (el) mk(el, 'up', p); el = null; } }; };
   // 从清屏起，这一帧传的数、画的块都记下来；补的时候整帧重放一遍
   const G = WebGLRenderingContext.prototype, raw = {}, owed = new Map(); let on = true;
@@ -36,7 +37,7 @@ const BOXES = (isP) => { const P = document.querySelector(isP ? '#ph' : '#phone'
 
 /** 一边。state 在页面里跑，回这种题自己的数（两边同样的键） */
 function driver(page, isP, clip, state) {
-  const S = { page, isP, t: 0, pics: {}, log: {}, said: {} };
+  const S = { page, isP, org: [clip.x, clip.y], t: 0, pics: {}, log: {}, said: {} };
   const fine = (n) => page.evaluate(async ([m, c]) => { for (let i = 0; i < c; i++) { await SHOT.to(SHOT.t + m); PUMP(m); } }, [F, n]);
   let odd = 0;
   S.go = async (ms) => { let n = Math.round(ms / F); while (n > 0) { if (isP) { odd ^= 1; await page.clock.runFor(odd ? 17 : 16); await page.evaluate((m) => PUMP(m), F); n -= 1; S.t += F; } else { const c = Math.min(n, 12); await fine(c); n -= c; S.t += F * c; } } };
@@ -46,6 +47,8 @@ function driver(page, isP, clip, state) {
   // 从 zero 起第几毫秒截一张
   S.at = async (ms, tag) => { const left = S.t0 + ms - S.t; if (left > F) await S.go(left - F); await page.evaluate(() => PAY(true)); await S.go(F); S.pics[tag] = await page.screenshot({ clip }); S.said[tag] = Math.round(S.t - S.t0); S.log[tag] = Object.assign({}, await S.st(), await page.evaluate(BOXES, isP)); await page.evaluate(() => PAY(false)); };
   // 判错那一下：从 zero 起 0 到 400 毫秒，每两帧（33 毫秒）一张；抖了多少、题面和「提示」多透明一起记下
+  // 就拍现在这一帧，不往前走
+  S.snap = async (tag) => { await page.evaluate(() => PAY(true)); S.pics[tag] = await page.screenshot({ clip }); S.said[tag] = Math.round(S.t - S.t0); await page.evaluate(() => PAY(false)); };
   S.burst = async () => { const zero = await page.evaluate(() => TRACE.length - 1); const J = (S.shake = []); for (let i = 0; i <= 12; i++) { const ms = Math.round(i * 2 * F); if (i) { await S.go(F); await page.evaluate(() => PAY(true)); await S.go(F); } else await page.evaluate(() => PAY(true)); S.pics['b' + i] = await page.screenshot({ clip }); await page.evaluate(() => PAY(false)); const q = (await page.evaluate(BOXES, isP)), n = (k) => (q[k] ? [...q[k].split(' ').slice(0, 2).map(Number), Number(q[k].split(' a')[1])] : null); J.push({ ms, 题面: n('题面'), 提示: n('提示') }); } S.more = async () => { await S.go(700); S.trace = await page.evaluate(() => TRACE); S.at0 = zero; }; };
   // 走到 fn(状态) 成立的那一帧，从这里重新数毫秒
   S.until = async (fn, why, max = 15000) => { for (let i = 0; i < max; i += F) { const s = await S.st(); if (s && fn(s)) { S.zero(); return s; } await S.go(F); } throw new Error(`${isP ? '网页' : '小程序'}等不到${why}：${JSON.stringify(await S.st())}`); };
@@ -64,7 +67,7 @@ function driver(page, isP, clip, state) {
   return S;
 }
 
-/** o = {kind, look, pal, proto 目录, mine 给网页的题, kit 给小程序的 {kit, answer}, state:{proto,shell}, walk(S), still 两边的随机数都停在 0.5, ord 网页右边的次序} → 两边 */
+/** o = {kind, look, pal, proto 目录, mine 给网页的题, kit 给小程序的 {kit, answer}, state:{proto,shell}, walk(S), late 结果晚多少毫秒才回来, page 换一个有 demo.js 的目录, host 给那一页的, still 两边的随机数都停在 0.5, ord 网页右边的次序} → 两边 */
 async function both(o) {
   const site = path.join(o.proto, 'proto/run/site'), srv = await serve(site), url = `http://127.0.0.1:${srv.address().port}`, errs = [];
   const all = [], launch = async () => { const b = await chromium.launch({ executablePath: process.env.DICE_SHOT_BROWSER || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] }); all.push(b); return b; };   // 左右各开一个：本机的浏览器是单进程的，两页同开会崩
@@ -82,14 +85,14 @@ async function both(o) {
     P = driver(p, true, r, o.state.proto); await p.evaluate(() => PAY(false)); await o.walk(P);
   };
   const right = async () => {
-    const f = await from, p = await open('小程序', { width: 390, height: 844 }), built = buildPage(path.join(XCX, 'pages/playrun/components/q-shell'));
+    const f = await from, p = await open('小程序', { width: 390, height: 844 }), built = buildPage(o.page || path.join(XCX, 'pages/playrun/components/q-shell'));
     const html = (built.html || built).replace('from: o.entry ? from(o.name, env.W) : []', 'from: window.CMP.from').replace("k === 'sorting' ? two :", 'window.CMP.kit ? window.CMP.kit : k === \'sorting\' ? two :');   // 故事那几行字用网页量出来的位置；题可以换
-    if (!html.includes('window.CMP.from') || !html.includes('window.CMP.kit')) throw new Error('demo.js 换了写法，接不上');
+    if (!o.page && (!html.includes('window.CMP.from') || !html.includes('window.CMP.kit'))) throw new Error('demo.js 换了写法，接不上');
     await p.route('**/_shell', (r) => r.fulfill({ contentType: 'text/html', body: html }));
     await p.route(/\/peng\/.*\.webp/, (r) => { const g = path.join(site, 'pet', /(\w+)(@\w+)?\.webp/.exec(r.request().url())[1] + '.webp'); return fs.existsSync(g) ? r.fulfill({ path: g, contentType: 'image/webp', headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });   // 宠物图在云上，拿网页那一份顶
     await p.goto(url + '/_shell'); await p.evaluate(COMMON); await p.evaluate(back(o.look, o.pal)); await p.evaluate(FONT);
     await p.evaluate(() => Promise.all([['CyMaShan', 'mashan'], ['CyWenKai', 'wenkai-sub'], ['CY WenKai', 'wenkai-sub'], ['Rub', 'mashan']].map(([n, w]) => new FontFace(n, `url(/assets/fonts/${w}.woff2)`, w === 'mashan' ? {} : { weight: '400 700' }).load().then((x) => document.fonts.add(x)))));
-    await p.evaluate(async ([k, l, c, x, reduced, still]) => { window.CMP = x; if (still) Math.random = () => 0.5; window.WALK_SLOTS = x.slots; window.F = FINGER((el, t, q) => { const h = new Touch({ identifier: 1, target: el, clientX: q[0], clientY: q[1] }); el.dispatchEvent(new TouchEvent({ down: 'touchstart', move: 'touchmove', up: 'touchend' }[t], { bubbles: true, cancelable: true, touches: t === 'up' ? [] : [h], changedTouches: [h] })); }); await SHOT.open({ scene: 'walk-' + k, look: l, pal: c, pet: 'peng', reduced }); BACK(document.getElementById('phone')); const L = SHOT.live; let n = 0; const tick = () => { if (L.acts.length > n && !window.HOLD) { n = L.acts.length; L.judge(); const j = L.st.run.judges[3]; if (j && j.result === 'wrong' && x.peek && !j.peek) { j.peek = x.peek; L.put(); } if (j && j.result === 'wrong' && !j.text && L.st.run.judge.text) { j.text = L.st.run.judge.text; L.put(); } else if (j && j.result !== 'wrong' && j.text) { delete j.text; L.put(); } } SHOT.clock.raf(tick); }; tick(); }, [o.kind, o.look, o.pal, { from: f.from, slots: o.slots || f.slots, kit: o.kit || null, peek: o.peek || null }, !!o.reduced, !!o.still]);
+    await p.evaluate(async ([k, l, c, x, reduced, still]) => { window.CMP = x; window.HOST = x.host; if (still) Math.random = () => 0.5; window.WALK_SLOTS = x.slots; window.F = FINGER((el, t, q) => { const h = new Touch({ identifier: 1, target: el, clientX: q[0], clientY: q[1] }); el.dispatchEvent(new TouchEvent({ down: 'touchstart', move: 'touchmove', up: 'touchend' }[t], { bubbles: true, cancelable: true, touches: t === 'up' ? [] : [h], changedTouches: [h] })); }); await SHOT.open({ scene: 'walk-' + k, look: l, pal: c, pet: 'peng', reduced }); BACK(document.getElementById('phone')); const L = SHOT.live; let n = 0; let since = null; const tick = () => { if (L.acts.length > n && since == null) since = SHOT.clock.now(); if (L.acts.length > n && !window.HOLD && SHOT.clock.now() - since >= (x.late || 0)) { since = null; n = L.acts.length; L.judge(); const j = L.st.run.judges[3]; if (j && j.result === 'wrong' && x.peek && !j.peek) { j.peek = x.peek; L.put(); } if (j && j.result === 'wrong' && !j.text && L.st.run.judge.text) { j.text = L.st.run.judge.text; L.put(); } else if (j && j.result !== 'wrong' && j.text) { delete j.text; L.put(); } } SHOT.clock.raf(tick); }; tick(); }, [o.kind, o.look, o.pal, { from: f.from, slots: o.slots || f.slots, kit: o.kit || null, peek: o.peek || null, late: o.late || 0, host: o.host || '', hp: o.hp || 0 }, !!o.reduced, !!o.still]);
     H = driver(p, false, { x: 0, y: 0, width: 390, height: 844 }, o.state.shell); await p.evaluate(() => PAY(false)); await o.walk(H);
   };
   const bad = (await Promise.all([left(), right()].map((r) => r.then(() => null, (e) => { give({}); return e; })))).filter(Boolean);
@@ -109,7 +112,7 @@ async function sheet(P, H, tags, file, { w = 232, cols = 7, max = 400, note = {}
 async function gate(P, H, pick, dir, tag, max = 500) {
   fs.mkdirSync(dir, { recursive: true }); const b = await chromium.launch({ args: ['--disable-dev-shm-usage'] }), m = await b.newPage({ viewport: { width: 1568, height: 1688 } }), out = [];
   for (const [i, k] of Object.keys(pick).entries()) {
-    const t = pick[k], file = path.join(dir, `${tag}-${i + 1}-${k}.jpg`); if (!P.pics[t] || !H.pics[t]) { out.push(`${k}：少一边，没存`); continue; }
+    if (!pick[k]) continue; const t = pick[k], file = path.join(dir, `${tag}-${i + 1}-${k}.jpg`); if (!P.pics[t] || !H.pics[t]) { out.push(`${k}：少一边，没存`); continue; }
     await m.setContent(`<style>body{margin:0;background:#777;display:flex;gap:8px}img{display:block;width:780px;height:1688px}</style>${[P, H].map((S) => `<img src="data:image/png;base64,${S.pics[t].toString('base64')}">`).join('')}`); await m.evaluate(() => Promise.all([...document.images].map((x) => x.decode())));
     let Q = 92; do { await m.screenshot({ path: file, type: 'jpeg', quality: Q }); Q -= 4; } while (fs.statSync(file).size > max * 1000 && Q > 40); out.push(`${path.basename(file)} ${Math.round(fs.statSync(file).size / 1000)} KB Q${Q + 4}`);
   }
@@ -137,4 +140,4 @@ function gaps(P, H, tags, eps = 0.35) {
 }
 function args(d) { const A = process.argv.slice(2), opt = (k, v) => { const i = A.indexOf(k); return i < 0 ? v : A.splice(i, 2)[1]; }; const o = { proto: path.resolve(opt('--proto', path.join(XCX, '../../proto'))), out: path.resolve(opt('--out', d)), raw: opt('--raw', ''), way: opt('--way', ''), gate: opt('--gate', ''), burst: opt('--burst', ''), from: opt('--from', '判错') }; [o.look = 'paper', o.pal = 'default'] = A; return o; }
 function raw(dir, tag, P, H) { if (!dir) return; fs.mkdirSync(dir, { recursive: true }); [['p', P], ['m', H]].forEach(([n, S]) => S && Object.keys(S.pics).forEach((t) => fs.writeFileSync(path.join(dir, `${tag}-${t}-${n}.png`), S.pics[t]))); }
-module.exports = { both, sheet, gate, strip, jolt, gaps, args, raw, F };
+module.exports = { serve, COMMON, FONT, XCX, both, sheet, gate, strip, jolt, gaps, args, raw, F };
