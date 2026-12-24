@@ -5,6 +5,7 @@ const { pick, dead } = require('../q-kit/pick.js');
 const { canvasClock } = require('../../core/clock.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
+const { edge } = require('../q-kit/touch.js');
 const { open, ROOM } = require('./engine/run.js');
 
 const SKY = 78;                                          // 镜片最高到这里，再往上是返回和提示
@@ -14,13 +15,15 @@ const foot = (a) => Math.min(a.h, low(a) + ROOM);         // 画布的底边：�
 Component({
   behaviors: [base],
   properties: {
+    keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
+    dice: { type: Boolean, value: true },   // 这一局开没开掷骰，末世的主色跟着变
     phase: { type: String, value: 'play' },
     receipt: { type: Object, value: null },
     area: { type: Object, value: null },
   },
   data: { gl: true, cv: '', rows: [], live: '', reader: false },
   observers: {
-    'show, look, pal, reduced, area, data.**': function () { this.open(); },
+    'show, look, pal, dice, reduced, area, data.**': function () { this.open(); },
     receipt(r) { this.hear(r); },
     // 外壳的「再交一次」：松开的圈重新合上
     phase(p) { if (this.r && p === 'judging') this.r.m.rejoin(false); },
@@ -39,15 +42,15 @@ Component({
     hide() { if (this.r) this.r.m.cancel(); },
     show() { if (this.r) this.r.kick(); },
   },
-  methods: {
+  methods: edge({
     open() {
-      const { show, area: a, look, pal, reduced, data: q } = this.data;
+      const { show, area: a, look, pal, dice, reduced, data: q } = this.data;
       if (!this.on) return;
       if (!show || !q || !a || !a.w) { this.close(); return; }
-      const ask = JSON.stringify([q.q, q.options]);
-      const key = [ask, look, pal, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
+      const ask = JSON.stringify([q.q, q.multi, q.options]);
+      const key = [ask, look, pal, dice, reduced, a.w, a.top, a.bottom, this.data.gl].join('|');
       if (key === this.key) return;
-      if (ask !== this.ask) { this.bad = {}; this.ask = ask; }   // 换了题；只是转屏、换配色，圈错过的还在
+      if (ask !== this.ask) { const k = (this.ask == null && this.data.keep) || {}; this.bad = Object.assign({}, k.bad); this.kept = k.on || null; this.ask = ask; }   // 换了题；只是转屏、换配色，圈错过的还在
       this.close();
       this.key = key;
       const top = Math.max(0, a.top - ROOM);
@@ -58,7 +61,7 @@ Component({
       });
     },
     start(canvas, top, up) {
-      const { area: a, look, pal, reduced, data: q, gl } = this.data;
+      const { area: a, look, pal, dice, reduced, data: q, gl } = this.data;
       const H = foot(a) - top;
       const st = stage(canvas, { w: a.w, h: H + up, dpr: Math.min(2, a.dpr || 2), type: gl ? 'webgl' : '2d' });
       const flat = () => { this.close(); this.setData({ gl: false }, () => this.open()); };
@@ -69,9 +72,11 @@ Component({
       if (gl && !st.gl) { flat(); return; }
       try {
         this.r = open({
-          st, clock: this.clk, look, pal, reduced, options: q.options, W: a.w, H, up, top, y1: low(a) - top, room: a.h - 228, flat,
+          st, clock: this.clk, look, pal, dice, reduced, multi: q.multi, options: q.options, W: a.w, H, up, top, y1: low(a) - top, peak: a.peak ? a.peak - top : null, floor: a.bottom - 78 - top, room: a.h - 228, flat,
           say: () => this.room(),
-          answer: (i) => { this.say('在等结果'); this.triggerEvent('answer', { answer: { index: i } }); },
+          answer: (i) => { this.say('在等结果'); this.triggerEvent('answer', { answer: q.multi ? { indexes: i } : { index: i } }); },
+          ready: (label) => this.triggerEvent('ready', { on: !!label, label }),
+          changed: (list) => { this.kept = list; this.names(); },
           settle: (d) => this.settled(d),
           feel: (name) => this.fireFeel(name),
           busy: (on) => { if (this.on) this.triggerEvent('busy', { on }); },
@@ -84,6 +89,7 @@ Component({
       const at = (id) => q.options.findIndex((x) => x.id === id);
       if (!r.all && r.pick && this.seen.seq) this.bad[r.pick] = true;
       const { m } = this.r;
+      if (q.multi) { const list = r.all ? r.picks.map(at) : this.kept || []; if (r.all || list.length) m.restore({ picks: list, done: !!r.all }); return; }
       const wrong = Object.keys(this.bad).map(at);
       if (r.all || wrong.length) m.restore({ wrong, right: r.all ? at(r.pick || r.answer) : -1, done: !!r.all });
     },
@@ -105,8 +111,14 @@ Component({
           const t = options[i].alt || options[i].label;
           return { id: options[i].id, name: `圈第 ${i + 1} 张${t ? `，${t}` : ''}`, box: `left:${r.x - w}px;top:${this.top + r.y - h}px;width:${w * 2}px;height:${h * 2}px` };
         }),
-      });
+      }, () => { if (this.r) this.names(); });
     },
+    // 多选：圈着的那几张，读屏念「已圈」
+    names() {
+      const L = this.data.rows, on = (i) => (this.kept || []).indexOf(i) >= 0;
+      if (L.some((r, i) => !!r.on !== on(i))) this.setData({ rows: L.map((r, i) => (!!r.on === on(i) ? r : Object.assign({}, r, { on: on(i), name: on(i) ? `已圈，${r.name}` : r.name.replace(/^已圈，/, '') }))) });
+    },
+    submit() { if (this.r && (this.data.phase === 'play' || this.data.phase === 'off')) this.r.m.submit(); },
     // 答对以后那几句要占多高，推近的时候给它留出来
     room() {
       const w = this.data.area.w - 60;
@@ -118,8 +130,8 @@ Component({
       const { m } = this.r;
       const was = this.seen;
       this.seen = { seq: Number(r.seq) || 0, fail: Number(r.fail) || 0 };
-      if (r.all) m.receive({ kind: 'win', pick: this.data.data.options.findIndex((x) => x.id === r.pick) });
-      else if (this.seen.seq > was.seq) m.receive({ kind: 'wrong', over: r.over });
+      if (r.all) m.receive({ kind: 'win', picks: (r.picks || []).map((id) => this.data.data.options.findIndex((x) => x.id === id)).sort((a, b) => a - b), pick: this.data.data.options.findIndex((x) => x.id === r.pick) });
+      else if (this.seen.seq > was.seq) m.receive({ kind: 'wrong', over: r.over, answers: (r.answers || []).map((id) => this.data.data.options.findIndex((x) => x.id === id)), pick: this.data.data.options.findIndex((x) => x.id === r.pick) });
       else if (this.seen.fail > was.fail) { this.say('没交上'); m.receive({ kind: 'back' }); }
     },
     settled(d) {
@@ -127,9 +139,9 @@ Component({
       const { r, top } = this;
       const { m } = r;
       const box = { low: top + m.low(), floor: low(this.data.area), cw: m.cw() };
+      if (!d.ok && this.data.data.multi) { this.say(''); this.triggerEvent('settle', { seq, box }); return; }
       if (!d.ok) {
-        this.bad[this.data.data.options[d.pick].id] = true;
-        this.say(`第 ${d.pick + 1} 张不是`);
+        if (d.pick >= 0) { this.bad[this.data.data.options[d.pick].id] = true; this.say(`第 ${d.pick + 1} 张不是`); }
         this.triggerEvent('settle', { seq, box });
         return;
       }
@@ -140,6 +152,7 @@ Component({
     demo() { if (this.r) this.r.m.demo(); },
     // 判对可能在「没交上」以后才到：外壳直接叫这里，摆成圈好的样子，再说一声演完
     skip() { if (this.r) { this.hear(this.data.receipt); this.r.m.skip(); } },
+    save() { return { bad: this.bad, on: this.kept }; },
     say(live) { if (this.on) this.setData({ live }); },
 
     at(t) { return [t.clientX, t.clientY - this.top]; },
@@ -148,5 +161,5 @@ Component({
     onUp(e) { if (this.r) e.changedTouches.forEach((t) => this.r && this.r.m.up(t.identifier)); },
     onCancel() { if (this.r) this.r.m.cancel(); },
     onPick(e) { if (this.r) this.r.m.choose(Number(e.currentTarget.dataset.i)); },
-  },
+  }, ['onDown', 'onMove', 'onUp', 'onCancel']),
 });

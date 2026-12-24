@@ -61,6 +61,22 @@ test('两类：手一开始拉就交出去，一次对就做完', () => {
   A.deepEqual(r.of('step').pop(), { n: 4, total: 4 });
 });
 
+// review 09-B：第一轮交了就退出，重进以后判对才到。原来组件停在旧的一轮，再拉就卡死
+[3, 4].forEach((bins) => test(`${bins} 类：重进以后「这一步对了」才到，进下一轮，做得完`, () => {
+  const cls = [0, 1, 2, bins - 1, 0, 1];
+  const r = rig(bins, cls);
+  const was = r.rec();
+  r.draw(r.want()); r.pull(80);
+  const answer = r.of('answer').pop();
+  const again = createModel({ data: r.data(), area: AREA, look: 'paper', face: 'x', measure, receipt: was, now: () => 0, emit: (n) => { if (n === 'settle') again.told = true; } });
+  A.equal(again.G.round, 0);
+  A.ok(answer);
+  r.reply();
+  again.receive(r.rec(), r.data().done);
+  A.equal(again.G.round, 1); A.equal(again.G.asked, false); A.ok(again.told);
+  A.ok(again.G.L.rows.every((q) => q.id !== 'i0' && q.id !== 'i4'), '分好的还在纸上');
+}));
+
 test('回执没到：怎么拉都过不去第一条，对和错画出来一样', () => {
   const look = (V) => { const r = rig(2, [0, 1, 0, 1]); r.draw(V); r.pull(600, true); r.adv(3); return r; };
   const good = look([1, -1, 1, -1]);
@@ -203,12 +219,8 @@ test('宠物：句子齐、不写死名字，纸下面空就多探一点', () =>
   const pet = require('../../../pages/playrun/components/q-sorting/pet.js'); const cue = require('../../../pages/playrun/components/q-shell/cue.js');
   A.equal(pet.ok.length + pet.ok2.length + pet.bad.length, 8); A.ok(!JSON.stringify(pet).includes('阿蓬'));
   A.equal(pet.spot(AREA, { bottom: 480 }).bottom, 40); A.equal(pet.spot(AREA, { bottom: 780 }).bottom, 14); A.equal(pet.spot(AREA, null).bottom, 0);
-  const t = cue.tricks(pet, 'bad', false); A.ok(t.length >= 4); A.ok(t.every((x) => x.m === 'lean'));
-  // 拽的幅度：头顶最多偏一成多（原型横挪 9～11 px、歪 5 度），不能歪倒
-  const { createBody } = require('../../../pages/playrun/components/run-pet/body.js');
-  let ms = 0; let i = 0; let top = 0; const b = createBody({ clock: () => ms });
-  for (; ms < 1800; ms += 16) { while (i < t.length && t[i].ms <= ms) { b.lean(t[i].v); i += 1; } top = Math.max(top, Math.abs(b.step().lean)); }
-  A.ok(top > 0.08 && top < 0.17, String(top));
+  // 拽两下照网页 kinds/sorting/pet.js；怎么挪由 run-pet 管，有线索、只剩一颗心时不拽
+  const o = { nth: 1, hp: 3, area: AREA, box: { bottom: 480 }, pet: 'peng' }; A.deepEqual(cue.bad(pet, o).tug, { x: [0, 9, 1, 11, -3, 0], turn: 0.5, ms: 900, delay: 420 }); A.equal(cue.bad(pet, { ...o, hp: 1 }).tug, undefined);
 });
 
 test('线的两边：线左边是负，右边是正', () => {
@@ -220,4 +232,38 @@ test('线的两边：线左边是负，右边是正', () => {
 test('箱名的粗细：文楷不加粗，别的字体比句子重一档', () => {
   const hf = (face) => sheet({ measure: (f, t) => t.length * 15, W: 390, face, names: ['找得到', '找不到'], items: [{ label: '写着名字的课本' }], top: 200, bot: 700 }).hf;
   A.ok(hf('CyWenKai,serif').startsWith('500 ')); A.ok(hf('sans-serif').startsWith('600 '));
+});
+
+test('打开时不报进度：外壳把 step 当成玩家动了手，示范会从 2.4 秒推到 6.4 秒；动过以后照报', () => {
+  const r = rig(2, [0, 1, 0, 1]);
+  r.adv(2); A.deepEqual(r.of('step'), []);
+  r.m.demo(); r.adv(6); A.deepEqual(r.of('step'), []);
+  r.m.tap(0); A.deepEqual(r.of('step'), [{ n: 1, total: 4 }]);
+});
+
+test('拼整张：旧的和新的叠着换，旧的 0.34 秒淡完，新的 0.4 秒到位，0.75 秒后才交成品', () => {
+  const r = rig(3, [0, 1, 2]);
+  r.round(); r.draw(r.want()); r.pull(80); r.reply();
+  for (let i = 0; i < 400 && r.m.G.ph !== 'final'; i += 1) r.adv(0.016);
+  A.equal(r.of('layer').length, 1); A.ok(r.m.G.under > 0.9 && r.m.G.I < 0.1);
+  r.adv(0.208); A.ok(r.m.G.I > 0.6 && r.m.G.under > 0 && r.m.G.under < 0.3, `${r.m.G.I} ${r.m.G.under}`);
+  r.adv(0.208); A.equal(r.m.G.swap, null); A.equal(r.m.G.I, 1); A.equal(r.of('final').length, 0);
+  r.adv(0.4); A.equal(r.of('final').length, 1);
+});
+
+test('划到一半返回再进来：这一轮划好的几条还在；整份才判的，前几类也还在', () => {
+  const again = (r, step) => createModel({ data: r.data(), area: AREA, look: 'paper', face: 'x', measure, receipt: r.rec(), kept: JSON.parse(JSON.stringify(r.m.kept())), now: () => 0, emit: () => {} });
+  const a = rig(2, [0, 1, 0, 1]); a.adv(1); a.m.tap(0); a.m.tap(1); const sides = a.m.G.L.rows.map((r) => r.side); A.ok(sides.filter(Boolean).length >= 2 && sides.some((x) => !x));
+  const b = again(a); A.deepEqual(b.G.L.rows.map((r) => r.side), sides); A.equal(b.G.round, 0);
+  const c = rig(3, [0, 1, 2, 0], { step: false }); c.adv(1); c.draw(c.want()); c.m.tap(-1); c.adv(6); A.equal(c.m.G.round, 1);
+  const left = c.m.G.L.rows.map((r) => r.id), d = again(c); A.equal(d.G.round, 1); A.deepEqual(d.G.L.rows.map((r) => r.id), left);
+});
+
+test('交出去还没回来就按返回：那一份不存，再进来从头分，不会照着错的再交一次；没交的、看到判错的照存', () => {
+  const c = rig(3, [0, 1, 2, 0], { step: false }); c.adv(1); c.draw(flip(c.want(), 0)); c.m.tap(-1); c.adv(6); A.equal(c.m.G.round, 1); A.ok(c.m.leave().placed);
+  c.draw(c.want()); A.ok(c.m.leave()); c.pull(80); A.equal(c.of('answer').length, 1); A.equal(c.m.leave(), null);
+  const b = createModel({ data: c.data(), area: AREA, look: 'paper', face: 'x', measure, receipt: c.rec(), kept: c.m.leave(), now: () => 0, emit: () => {} });
+  A.equal(b.G.round, 0); A.ok(b.G.L.rows.every((r) => !r.side));
+  c.reply(); c.adv(6); A.ok(c.m.leave());
+  const a = rig(2, [0, 1, 0, 1]); a.adv(1); a.draw(flip(a.want(), 1)); A.ok(a.m.leave()); a.pull(80); A.equal(a.m.leave(), null); a.reply(); a.adv(3); A.ok(a.m.leave());
 });

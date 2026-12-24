@@ -2,8 +2,9 @@
 // 把手和画接成一件事。不碰 wx，小程序和截图网页跑同一份。
 const { createModel, layout } = require('./model.js');
 const { openPen } = require('./draw.js');
-const { X0 } = require('./type.js');
+const { X0, split } = require('./type.js');
 const { colors } = require('../../q-kit/colors.js');
+const { SMALL } = require('../../q-kit/break.js');
 
 const ROOM = 30;      // 画布比能用的地方往上多出这么多：影子、拎起来的那条
 
@@ -15,9 +16,11 @@ function open(o) {
   const { st, clock } = o;
   const N = Math.min(6, o.left.length);
   const right = o.right.slice(0, 7);
-  const L = layout(Math.max(N, right.length), o.W, ROOM, o.H);
-  const { mat } = colors(o.look, o.pal);
-  const pen = openPen({ st, look: o.look, pal: o.pal, T: o.left.slice(0, N).concat(right), N, H: L.H, xs: L.xs, sw: L.sw, half: L.half, y: L.y });
+  const { mat, face } = colors(o.look, o.pal, o.dice);
+  const T = o.left.slice(0, N).concat(right);
+  const even = layout(Math.max(N, right.length), o.W, ROOM, o.H);
+  const L = split(o.W < SMALL && st.make2d(1, 1).ctx, T, N, mat, Object.assign({ lw: even.half, rw: even.half }, even), o.W, face);
+  const pen = openPen({ st, look: o.look, pal: o.pal, dice: o.dice, T, N, H: L.H, xs: L.xs, sw: L.sw, half: L.half, side: { N, lw: L.lw, rw: L.rw, small: o.W < SMALL }, y: L.y });
   let dead = false;
   const kick = () => { if (!dead) clock.kick(loop); };
   // 最下面那行字的底边：宠物露头要避开它
@@ -50,7 +53,7 @@ function open(o) {
   return {
     m, kick, low,
     // 每条、每行在屏幕上的框，给读屏
-    boxes: () => ({ left: m.g.R.map((r) => ({ x: X0, y: L.y + r.k * L.H, w: L.half, h: L.H })), right: m.g.S.map((s) => ({ x: L.xs, y: L.y + s.slot * L.H, w: L.half + 17, h: L.H, done: s.done })) }),
+    boxes: () => ({ left: m.g.R.map((r) => ({ x: X0, y: L.y + r.k * L.H, w: L.lw, h: L.H })), right: m.g.S.map((s) => ({ x: L.xs, y: L.y + s.slot * L.H, w: L.rw + 17, h: L.H, done: s.done })) }),
     y: L.y,
     free() { dead = true; pen.free(); },
   };
