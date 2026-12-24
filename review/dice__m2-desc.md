@@ -16,7 +16,7 @@
 - 三份测试建表文件都跟着改了，依赖台账也登记了。
 
 跑过：
-- `python3 -m unittest ci.test_migration_ledger` → 过；`ci/migration-safety-check.sh` 在一分钟的时限里跑了一部分，已出的都过，没有跑完
+- `bash ci/migration-safety-check.sh` → 通过（分句、引号、依赖顺序都过）；`python3 -m unittest ci.test_migration_ledger` → 过
 - 三支后端叠在一起能编译，相关 Java 测试 816 条 0 红
 
 没跑：`SelfHostActivityDescriptionMySqlIT`。它要真 MySQL，照任务要求没起。PR 自己也写还没跑，合之前让 CI 跑一次
