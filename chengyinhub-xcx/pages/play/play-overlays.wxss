@@ -19,7 +19,7 @@
 .fje-v{margin-left:auto}
 
 /* ---- 全屏层 ---- */
-.pov{z-index:300;animation:floatUp var(--cy-motion-read-rise) cubic-bezier(.2,.8,.2,1) both}
+.pov{position:fixed;left:0;top:0;right:0;bottom:0;background:var(--cy-color-play-page);z-index:300;animation:floatUp var(--cy-motion-read-rise) cubic-bezier(.2,.8,.2,1) both}
 .pov::before{content:"";top:0;height:184rpx;z-index:5;background:linear-gradient(180deg,rgba(0,0,0,.72),transparent)} /* ds-ok 顶部压暗,保证关闭钮可读 */
 .pov__x{left:20rpx;z-index:6;box-shadow:0 0 0 1rpx var(--cy-color-play-line)}
 .cc-in{animation:floatUp var(--cy-motion-read-rise) cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * var(--cy-motion-read-stagger) + var(--cy-motion-read-stagger))}

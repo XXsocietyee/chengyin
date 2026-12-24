@@ -13,7 +13,7 @@
 .ac__pin-t, .qa__pl-n, .qa__rule-t, .pin__t, .tkt__b, .pb-slot__n { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ac__fcard, .ac__end, .jc__out, .jc__fit, .dz__out, .dzi__out, .d20__out, .qa__grid-in, .pst__in, .tkt__c, .pb-slot, .pb-empty, .pb-det, .pb-kv__c, .xbau__pg, .xbau__t, .xbau__o, .xe-in, .xp-grid, .xsh, .xe-badge__t { flex-direction: column; }
 .ac__ghost, .ac__pin, .ac__av, .jc__tier, .jc__tag, .jc__track, .dzi__die, .d20__track, .qa__img-fail, .qa__pause, .qa__input, .qa__fb, .qa__td, .pb-st, .pin__b, .pin__rb, .pb-btn, .pb-kv__c, .xe-in { box-sizing: border-box; }
-.ac__board-img, .ac__pin, .ac__pin::before, .ac__pin::after, .ac__av, .jc__dc-n, .jc__tick, .jc__error, .d20__dc, .d20__dc-n, .d20__tick, .qa__pic-img, .qa__pic-lb, .qa__pic-tag, .qs__ttl, .qs__tag, .qs__cn, .pb-x::before, .pb-st__bar, .tok__pic, .tok__sky, .pin__en::after, .pb-ind, .pb-fly__mark, .xcc__g, .xcc__w, .xcc__p, .xbau__garland, .xe-back, .xsh, .xsh__x { position: absolute; }
+.ac__board-img, .ac__pin, .ac__pin::before, .ac__pin::after, .ac__av, .jc__dc-n, .jc__tick, .jc__error, .d20__dc, .d20__dc-n, .d20__tick, .qa__pic-img, .qa__pic-lb, .qa__pic-tag, .qs__ttl, .qs__tag, .qs__cn, .pb-st__bar, .tok__pic, .tok__sky, .pin__en::after, .pb-ind, .pb-fly__mark, .xcc__g, .xcc__w, .xcc__p, .xbau__garland, .xe-back, .xsh, .xsh__x { position: absolute; }
 .jc__stage::before, .d20__stage::before { content: ''; left: 50%; top: 46%; width: 454rpx; height: 454rpx; margin: -227rpx 0 0 -227rpx; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--lk-a-rgb, 127, 127, 127), .36), rgba(var(--lk-a-rgb, 127, 127, 127), 0)); opacity: 0; }
 .ac__bar, .jc__acts { position: var(--pk-btn-pos, absolute); left: var(--pk-btn-x, var(--cy-page-x)); right: var(--pk-btn-x, var(--cy-page-x)); bottom: var(--pk-btn-bottom, calc(env(safe-area-inset-bottom) + 60rpx)); z-index: 5; }
 .ac__err, .ac__role, .ac-sl__o, .jc__k, .jc__kick, .jc__tag, .jc__nat, .jc__hint, .jc__cost, .jc__vitals { font-size: var(--cy-type-label); }
@@ -56,7 +56,7 @@
 .jc__tick, .d20__tick { top: 0; transform: translateX(-50%); }
 .ac__cov--none, .ac__end-btn, .ac-cf__title, .qa__fb-h, .tkt__ln, .tkt__b, .pb-tile { font-weight: 800; }
 .ac-cf__ava, .ac-cl__h, .pb-cap, .xy-k, .xbau__tk { margin-bottom: 19rpx; }
-.ac__arrow, .pb-x::before, .xe-back, .xsh__x { width: 88rpx; height: 88rpx; }
+.ac__arrow, .xe-back, .xsh__x { width: 88rpx; height: 88rpx; }
 .ac__testi, .ac-cf__sub, .pb-sr__e, .pb-empty__s, .pb-det__s { line-height: 1.6; }
 .jc__nat.is-gold, .d20__nat.is-crit { color: var(--gk-hi, var(--ink)); }
 .jc__clip, .d20__clip, .d20__fill { border-radius: 10rpx; /* ds-ok 原处已标 */ }

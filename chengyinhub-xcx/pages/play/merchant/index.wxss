@@ -69,8 +69,7 @@
 .mp-pad{ height:340rpx; } /* 底栏多了一行状态条,占位同步加高,别压住最后一张卡 */
 
 /* CTA 常驻:这一页很长,滚到底还要滑回去点按钮是纯浪费 */
-.mp-cta-wrap, .mp-sheet { position: fixed; left: 0; right: 0; bottom: 0; }
-.mp-cta-wrap{ z-index:9;
+.mp-cta-wrap{ position:fixed; left:0; right:0; bottom:0; z-index:9;
   padding:56rpx var(--cy-page-x) calc(52rpx + env(safe-area-inset-bottom));
   /* 底栏是一整块材质,内容从它下面滚过去 —— 而不是在卡片上再叠一枚芯片。
      所以渐变必须在状态条出现之前就落到实色(16%),否则那条会像是把卡片切了一刀。 */
@@ -94,7 +93,7 @@
 /* 顶边复查(2026-09-18):原来无任何上限,长题面/≥8 选项会把顶边顶进微信胶囊行。
    宿主页已接 resolveMenuChrome,在 wxml 两处 .mp-sheet 上传胶囊实测的 --cy-comp-sheet-max-h;
    拿不到才退回 token(token 的 env(safe-area-inset-top) 在无刘海机解析为 0,仍偏浅)。 */
-.mp-sheet{ z-index:21; background:var(--cy-color-play-surface-solid);
+.mp-sheet{ position:fixed; left:0; right:0; bottom:0; z-index:21; background:var(--cy-color-play-surface-solid);
   border-radius:var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0; padding:44rpx 40rpx calc(56rpx + env(safe-area-inset-bottom));
   max-height:min(var(--cy-comp-sheet-full), var(--cy-comp-sheet-max-h, var(--cy-comp-sheet-max-height))); overflow-y:auto;
   /* 2026-09-19 圆角批:content-box 下 max-height 不吃 padding-bottom(56rpx+安全区),

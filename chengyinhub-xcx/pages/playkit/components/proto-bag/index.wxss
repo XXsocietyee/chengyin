@@ -12,7 +12,7 @@
 .pb-k, .pb-st__n, .pb-h, .pb-task__i, .pb-kv__c { font-size: 23rpx; /* ds-ok 原处已标 */ } /* ds-ok 原型 .sh__k 12px */
 .pb-x, .pb-btn, .pb-sbtn { background: rgba(var(--pb-ink-rgb), .1); }
 .pb-x { flex: none; width: 58rpx; } /* ds-ok 原型 .sh__x 圆 */
-.pb-x::before { content: ""; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.pb-x::before { position: absolute; width: 88rpx; height: 88rpx; content: ""; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 
 /* statsStrip 在弹层里:三格读数卡 */
 .pb-stats { gap: 15rpx; margin: 4rpx 0 27rpx; }
