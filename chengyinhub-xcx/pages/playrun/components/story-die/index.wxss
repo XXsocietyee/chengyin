@@ -7,8 +7,8 @@
 .sd__sr{ position:absolute; left:0; top:0; width:2rpx; height:2rpx; overflow:hidden; opacity:0; }
 .sd__tail{ display:flex; flex-direction:row; flex:none; align-items:stretch; }
 /* 跟在做完的那一站、图片这些后面，没有正文可跟：页面那一块不留边，自己让出和正文一样的左右边，也留够自己那么高 */
-.sd-lone{ margin:0 58rpx 42rpx; font-size:31rpx; line-height:1.9; }
-.sd-lone.is-paper{ font-size:35rpx; line-height:1.95; } /* ds-ok 故事页正文的边和字号，同 play/index.wxss 的 .chfull.is-proto .chfull__para */
+.sd-lone{ margin:0 58rpx 42rpx; font-size:var(--cy-type-card-title); line-height:1.9; }
+.sd-lone.is-paper{ font-size:var(--cy-type-section-title); line-height:1.95; }
 .sd-lone .sd{ min-height:88rpx; }
 /* 入口、藏住、点数三种样子占同一块地方：换样子时正文不重排 */
 .sd__slot{ position:relative; flex:none; width:82rpx; }
