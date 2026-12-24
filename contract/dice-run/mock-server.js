@@ -23,7 +23,7 @@ const http = require('http'), R = require('./rules.js'), SAMPLES = require('./sa
 const PORT = +(process.argv[2] || process.env.PORT || 8787)
 const NAME = { peng: '阿蓬', douya: '豆芽', gudu: '咕嘟', mashu: '麻薯', mian: '绵绵' }
 const T = {
-  say: { lead: '跟我摇骰子\n决定你的点数', start: '掷到 11，我给你看样东西。', mid: '砸到我了！要不要看看写的什么？', end: '最后一次，我陪你掷。' },
+  say: { lead: '跟我摇骰子\n决定你的点数', start: '掷到 11，我给你看样东西。', mid: '砸到我了！要不要看看写的什么？' },   // 作者没写结尾那句，就没有 end
   clue: '录音机底下压着半张船票，日期是十一年前的今天。',
   miss: '{pet}把纸条顶在头上走了两步，一阵风从门缝里进来，纸条飘进了柜子底下。',
   side: { title: '纸条上的规矩', lines: ['纸条是上一任看店的人留的，写给接班的人：', '「有三样东西，不用等人来领，你自己留着。」'], gift: '你在登记簿上添了一行：{pet}，已领走。', reply: '它把纸条看了三遍，然后坐得端端正正。',

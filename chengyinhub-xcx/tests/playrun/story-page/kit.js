@@ -13,7 +13,7 @@ const fetched = []
 const compile = Module.prototype._compile
 Module.prototype._compile = function (src, file) {
   if (!/pages\/play\/utils\/(dice-run|play-quiz)\.js$/.test(file)) return compile.call(this, src, file)
-  global.__fetch = (id) => { fetched.push(id); return Promise.resolve(global.__pack).then(() => require(path.join(path.dirname(file), id))) }
+  global.__fetch = (id) => { fetched.push(id); return Promise.resolve(typeof global.__pack === 'function' ? global.__pack(id) : global.__pack).then(() => require(path.join(path.dirname(file), id))) }
   return compile.call(this, 'require.async = global.__fetch;' + src, file)
 }
 
@@ -51,6 +51,7 @@ async function open(o = {}) {
   const call = (m, u, q) => mock.call(user, m, u, Object.fromEntries(Object.entries(q || {}).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])))
   if (o.rolls) call('POST', '/dev/dice', { n: o.rolls.join(',') })
   H.installGlobals(); Object.assign(global.wx, { createOffscreenCanvas: canvas, onError() {}, offError() {}, onNetworkStatusChange() {}, offNetworkStatusChange() {} })
+  const asks = []; if (o.say) global.wx.showModal = (m) => { asks.push(m); const r = o.say(asks.length, m); if (r !== undefined) m.success({ confirm: r, cancel: !r }) }   // 弹窗问的话。say 回 true 再试、false 不等、不回就一直开着
   Object.entries(o.store || {}).forEach(([k, v]) => global.wx.setStorageSync(k, v))   // 同一台手机：上次存下的还在
   global.getCurrentPages = () => []
   const app = { globalData: {}, getAuthorization: () => 't', getUserID: () => 1, getRequestErrorMessage: (r, m) => m, sendRequest: (r) => {
@@ -78,14 +79,14 @@ async function open(o = {}) {
   }
   const setData = page.setData; page.setData = (p, cb) => { Object.keys(p).forEach((k) => { if (k === 'dice.fall' && p[k]) log.push('fall ' + p[k].split('#')[0]) }); setData(p, cb)
     if (p.chapterGate && p.chapterGate.show && page.data.order === 'gate' && !o.stay) setTimeout(() => { if (!page._playDisposed && page.data.chapterGate.show) page.continueChapterGate() }, 100) }   // 第一章的开场：玩家点一下进正文；stay 时用例自己点
-  const w = { page, log, done, call, stage, user, asked, H, app,
+  const w = { page, log, asks, done, call, stage, user, asked, H, app,
     get run() { return stage.c && stage.c._s && stage.c._s.run }, get scene() { return page.data.dice.scene },
     async until(fn, why, ms = 4000) { const t = now(); while (!fn()) { if (now() - t > ms) throw new Error('等不到：' + why + '；现在 ' + w.scene + ' ' + JSON.stringify(log.slice(-8))); await sleep(5) } },
     /** 点画面上那个组件的第 i 个动作 */
     async tap(part, i = 0) { await w.until(() => stage.c && stage.c.data.d[part], part + ' 出现'); const real = stage.c.kids[part]; if (real) return w.hand(part, i, real); const m = moves(part, stage.c.data.d[part], stage.c.data.run)[i]; if (!m) throw new Error(part + ' 没有动作'); log.push('tap ' + part + ' ' + m.text); if (m.on === 'act') stage.c.onAct({ detail: { type: m.name, payload: m.payload } }); else stage.c.onDone({ currentTarget: { dataset: { part } }, detail: m.detail }) },
     /** 真组件：手指按它自己的按钮，一直按到它发出那个动作或者演完 */
     async hand(part, i, c) {
-      const seen = c.sent.length, press = HAND[part](c, i), hit = (kind) => c.sent.slice(seen).find((e) => (e[0] === 'done' && at.part !== 'last') || (kind !== 'done' && e[0] === 'act' && !['up', 'ink', 'read'].includes(e[1].type))), at = stage.c.data.d[part]
+      const seen = c.sent.length, press = HAND[part](c, i), hit = (kind) => c.sent.slice(seen).find((e) => (e[0] === 'done' && at.part !== 'last') || (kind !== 'done' && e[0] === 'act' && !['up', 'ink', 'read', 'keep'].includes(e[1].type))), at = stage.c.data.d[part]
       const shown = part === 'run-duel' && i === 0 && !c.data.ask && stage.c.data.run[at.kind === 'first' ? 'start' : at.kind]   // 点数已经来了：看它演完，手不用动
       await w.until(() => { if (!c.live || hit(shown ? 'done' : '')) return true; if (!shown) press(); return false }, part + (shown ? ' 演完' : ' 有反应'), 9000)
       log.push('hand ' + part + ' ' + JSON.stringify((hit('') || [])[1] || {}))

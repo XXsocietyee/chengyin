@@ -251,6 +251,25 @@ class DiceRunRuntimeTest {
         assertEquals(first, state());
     }
 
+    /** 宠物聊天认的那一只:本人、正走着、开局定下的;别人的、没开局的、走完的、急停的都没有。 */
+    @Test
+    void theChattingPetIsTheOneThisRunStartedWith() {
+        assertNull(runtime.diceRunPet(ME, TOPIC));
+        roll(14);
+        act("start", "pet", "gudu");
+        assertEquals("gudu", runtime.diceRunPet(ME, TOPIC));
+        assertNull(runtime.diceRunPet(OTHER, TOPIC));
+        assertNull(runtime.diceRunPet(ME, TOPIC + 1));
+        assertNull(runtime.diceRunPet(null, TOPIC));
+        when(config.selectConfigByKey(DiceRunHints.BYPASS_KEY)).thenReturn("true");
+        assertNull(runtime.diceRunPet(ME, TOPIC));
+        when(config.selectConfigByKey(DiceRunHints.BYPASS_KEY)).thenReturn(null);
+        jdbc.update("update topic_route_session set activity_id=55");
+        assertEquals("gudu", runtime.diceRunPet(ME, TOPIC), "活动里的局也算");
+        jdbc.update("update topic_route_session set status=1");
+        assertNull(runtime.diceRunPet(ME, TOPIC));
+    }
+
     @Test
     void linearTopicWithOnlyDiceAlsoGetsARun() throws Exception {
         publish("LINEAR", dice(STORY));

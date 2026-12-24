@@ -19,6 +19,7 @@ public class NpcFeatureFlags {
     private static final String KEY_EVENT = "feature.flag.roamNpcEvent";
     private static final String KEY_SHOP_CHAT = "feature.flag.shopNpcChat";
     private static final String KEY_MERCHANT_CHAT = "feature.flag.merchantNpcChat";
+    private static final String KEY_PET_CHAT = "feature.flag.petNpcChat";
 
     @Autowired
     private ISysConfigService configService;
@@ -54,6 +55,11 @@ public class NpcFeatureFlags {
     /** 店铺主页门店 NPC 对话开关；与按主题通行证进入的 shop-chat 分开控制。 */
     public boolean merchantChatOn() {
         return on(KEY_MERCHANT_CHAT);
+    }
+
+    /** 掷骰里宠物聊天(/api/ai/npc/pet-chat)的总开关,没配就是关。与 {@link #chatOn()} 是两回事,互不带动。 */
+    public boolean petChatOn() {
+        return on(KEY_PET_CHAT);
     }
 
     /**

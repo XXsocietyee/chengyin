@@ -1,7 +1,7 @@
 /* 盖在画布上的普通视图：字、气泡、加成图标、箭头、再掷和认了。这里只算样子和位置，set(补丁) 由外面交给 setData。
    一帧最多交一次。飞的东西走自己的路线，每帧改一条 transform。 */
 'use strict';
-const path = require('./path.js'), { back, home } = require('./ease.js'), { layout, len } = require('./bubble.js');
+const path = require('./path.js'), { back, home, fall } = require('./ease.js'), { layout, len } = require('./bubble.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
 const WIDE = { hp: 28, deed: 42, clue: 46, side: 42 };
 
@@ -11,6 +11,9 @@ function createUi(o) {
   const put = (k, v) => { if (last[k] === v) return; last[k] = v; patch[k] = v; dirty = true; };
   const cell = (k, i, v) => { const a = last[k] || []; if (a[i] === v) return; const b = a.slice(); b[i] = v; put(k, b); };   // 一排里的一个
   const tween = (ms, f, done) => { if (!(ms > 0)) { f(1); done && done(); return; } jobs.add({ t: 0, ms, f, done }); };
+
+  /* 尾巴上那一点：300 毫秒里淡掉、缩小；纸本那块方的顺便转正 */
+  const wisp = ms => { const e = fall(ms / 300), r = v => Math.round(v * 1000) / 1000; return `opacity:${r(0.6 * (1 - e))};transform:${look === 'paper' ? `rotate(${r(30 * (1 - e))}deg) ` : ''}scale(${r(1 - 0.8 * e)})`; }, tail = () => put('trails', trails.map(t => ({ id: t.id, x: t.x, y: t.y, s: wisp(t.t) })));
 
   /* 一排图标各在哪儿：和 index.wxss 里的宽度、间距对应 */
   function place() {
@@ -23,7 +26,7 @@ function createUi(o) {
     tween(ms, u => {
       const c = b(), q = go(u, c.x - a.x, c.y - a.y), s = 1 + Math.sin(u * Math.PI) * 0.22 - (1 - s1) * u * u * u;
       cell(key, i, `transform:translate(${px(q[0])},${px(q[1])}) rotate(${Math.round(q[2])}deg) scale(${Math.round(s * 1000) / 1000});z-index:6`);
-      if (u * 7 > j && u < 0.9 && ms > 0) { j++; trails.push({ id: ++trailId, x: Math.round(a.x + q[0]), y: Math.round(a.y + q[1]), t: 0 }); put('trails', trails.map(t => ({ id: t.id, x: t.x, y: t.y }))); }
+      if (u * 7 > j && u < 0.9 && ms > 0) { j++; trails.push({ id: ++trailId, x: Math.round(a.x + q[0]), y: Math.round(a.y + q[1]), t: -1 }); }
     }, done);
   }
   const ui = {
@@ -45,7 +48,7 @@ function createUi(o) {
     hand(on, keep) { put('hand', on); if (!keep) put('sr', on); if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
     cast() { ui.hand(false); },
     ask(n) { put('ask', n || 0); put('askStars', Array.from({ length: n || 0 }, (_, i) => ({ id: `s${i}` }))); if (!n) put('askHint', ''); },
-    askHint(on) { if (still) put('askHint', on ? 'still' : ''); else put('askHint', last.askHint === 'a' ? 'b' : 'a'); },
+    askHint(on) { put('askHint', !on ? '' : still ? 'still' : 'go'); },
     burn(n, gap, ms, to) {
       /* 从按钮上那几颗原来的位置出发：和 index.wxss 里 dz__stars 的大小、换行对应 */
       const d = n > 2 ? 19 : n > 1 ? 27 : 32, per = n === 4 ? 2 : 3, rows = Math.ceil(n / per), top = H - safe - 34 - 44 - (rows * (d + 1) + 4 + 15) / 2;
@@ -72,7 +75,7 @@ function createUi(o) {
     /* 每帧：气泡跟着头走，底边在头顶上面，只往上长；tip：箭头从哪儿升起、升多高 */
     step(ms, head, tip) {
       [...jobs].forEach(j => { j.t += ms * (fast ? 5 : 1); const u = Math.min(1, j.t / j.ms); if (u === 1) jobs.delete(j); j.f(u); if (u === 1 && j.done) j.done(); });
-      if (trails.length) { const n = trails.length; trails.forEach(t => { t.t += ms; }); trails = trails.filter(t => t.t < 320); if (trails.length !== n && (!trails.length || n - trails.length > 2)) put('trails', trails.map(t => ({ id: t.id, x: t.x, y: t.y }))); }
+      if (trails.length) { trails.forEach(t => { t.t = t.t < 0 ? 0 : t.t + ms; }); trails = trails.filter(t => t.t < 300); tail(); }
       if (bubT && clock.now() > bubT) { bubT = 0; bub.on = false; put('bubOn', false); }
       if (bub.on && head) {
         const room = Math.round((head.top - 12) / 4) * 4; if (room !== bub.room) { bub.room = room; bub.fit = layout(bub.text, { W, bottom: room, top: o.top || 0, cap: o.cap }); put('bubLines', bub.fit.lines.join('\n')); }

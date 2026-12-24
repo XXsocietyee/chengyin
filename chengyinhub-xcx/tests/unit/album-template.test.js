@@ -48,5 +48,8 @@ test('作者自己的空相册不能打开 1/0 的空白预览;先看再选的�
   assert.equal(preview.buildSampleKit('album'), null);
   const demo = preview.buildPreviewKit(catalog.applyToConfig(config.defaultConfig(), 'album', {demo: true}));
   assert.equal(demo.type, 'album');
-  assert.ok(demo.images.length >= 2 && demo.images.every(image => /^\//.test(image.url)));
+  assert.ok(demo.images.length >= 2);
+  // 第二张 2026-12-23 起在线上;没取到时露出相框那块底色
+  assert.deepEqual(demo.images.map(image => image.url).filter(url => !/^\//.test(url)), ['https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261223/pkg-2/hero-default/mer1-621d10cd83.jpg']);
+  assert.match(require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../pages/playkit/components/playkit-album/index.wxss'), 'utf8'), /\.al \{[^}]*background: var\(--gk-tile\)/);
 });

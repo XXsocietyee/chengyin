@@ -29,7 +29,7 @@ function createServer(o) {
       v: 1, enabled: !o.off, pet, sessionId: 'demo', stateVersion: s.ver, phase: !s.start ? 'START' : !s.points ? 'POINTS' : open ? 'ASK' : s.end ? 'DONE' : 'PLAY',
       canRoll: o.kind === 'first' || open || (o.kind && s[SLOT[o.kind]]) ? '' : SLOT[o.kind] || '', stat: s.points ? s.stat : null, need, deeds: s.deeds, start: s.start, mid: s.mid, end: s.end,
       side: s.sideDone ? { done: true } : null, clue: s.start && s.start.ok ? o.clueText || '录音机底下压着半张船票，日期是十一年前的今天。' : null,
-      say: { lead: '跟我摇骰子\n决定你的点数', start: o.kind === 'first' && o.say ? o.say : '掷到 11，我给你看样东西。', mid: o.kind === 'mid' && o.say ? o.say : o.long ? text('{pet}说那边好像有东西，灯一亮一灭的，要不要一起过去看看究竟是谁落下的？') : '那边好像有东西，要不要看看？', end: o.kind === 'end' && o.say ? o.say : '最后一次，我陪你掷。' }
+      say: { lead: '跟我摇骰子\n决定你的点数', start: o.kind === 'first' && o.say ? o.say : '掷到 11，我给你看样东西。', mid: o.kind === 'mid' && o.say ? o.say : o.long ? text('{pet}说那边好像有东西，灯一亮一灭的，要不要一起过去看看究竟是谁落下的？') : '那边好像有东西，要不要看看？', ...(o.kind === 'end' && o.say ? { end: o.say } : {}) }
     }));
   }
   function act(type, p) {

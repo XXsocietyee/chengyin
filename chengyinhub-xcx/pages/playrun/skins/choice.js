@@ -1,4 +1,4 @@
-const table = require('./table.js');
+const { row } = require('./row.js');
 const { lookOf, palOf, choiceStyle } = require('../core/look.js');
 const { mix } = require('./color.js');
 const { material } = require('./material.js');
@@ -56,10 +56,10 @@ const SLIP = {
 };
 
 // grounds[0] 是做题时的底，[1] 是答对翻过去的，再往后两张轮着用
-function choiceSkin(look, pal) {
+function choiceSkin(look, pal, dice) {
   const l = lookOf(look);
   const p = palOf(pal);
-  const c = table[l][p];
+  const c = row(look, pal, dice);
   const m = material(l, c);
   const style = choiceStyle(l);
   if (style === 'choice-dot') return { style, light: c.light, ...DOT[l](c, m.strong) };
