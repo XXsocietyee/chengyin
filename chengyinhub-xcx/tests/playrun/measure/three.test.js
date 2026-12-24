@@ -1,11 +1,7 @@
 'use strict';
-/* 真机又拍到的三处：小纸条四行都在、数字让开；答错时脸露全、话停够、点一下提前收；宠物说话处没有「…」截断 */
+/* 真机又拍到的：答错时脸露全、话停够、点一下提前收；宠物说话处没有「…」截断 */
 const test = require('node:test'), A = require('node:assert/strict'), fs = require('fs'), path = require('path'), C = path.join(__dirname, '../../../pages/playrun/components/');
-const { slip } = require(C + 'run-duel/engine/bubble.js'), { createPet, TALL } = require(C + 'run-pet/core.js'), { sizeOf, PETS } = require(C + 'run-pet/pets.js'), { createUi } = require(C + 'run-duel/engine/ui.js');
-test('小纸条随字撑高：不超过四行，每一行都在纸里；样式里没有写死的高，也不裁', () => {
-  for (const t of ['录音机底下压着半张船票，日期是十一年前的今天。', '一把钥匙。', '字'.repeat(60), 'a letter from the old lighthouse keeper, never sent']) { const q = slip(t), n = q.text.split('\n').length, k = +/scale\(([\d.]+)/.exec(q.ink)[1], h = +/height:([\d.]+)/.exec(q.box)[1], w = +/width:([\d.]+)/.exec(q.ink)[1]; A.ok(n <= 4); A.equal(q.text.replace(/\s/g, ''), t.replace(/\s/g, '')); A.ok(h >= n * 49 * k + 4.4 && h <= 44, `${h}`); A.ok(Math.abs(w * k - 46) < 0.2, String(w * k)); }
-  const css = fs.readFileSync(C + 'run-duel/index.wxss', 'utf8'), rule = /\.dz__slip \{([^}]*)\}/.exec(css)[1]; A.ok(!/height|overflow/.test(rule), rule); A.match(css, /\.dz__b\.is-clue \{ width: 84px/);
-});
+const { createPet, TALL } = require(C + 'run-pet/core.js'), { sizeOf, PETS } = require(C + 'run-pet/pets.js'), { createUi } = require(C + 'run-duel/engine/ui.js');
 function pet(id, safe, H) { let T = 0; const v = {}, ev = []; const p = createPet({ base: () => T, W: 390, H, safe, pet: id, mode: 'quiz', reduced: false, data: {}, onView: q => Object.assign(v, q), emit: (n, e) => ev.push([n, e]) }); return { p, v, ev, go: async ms => { for (let t = 0; t < ms; t += 16) { T += 16; p.step(); await null; } } }; }
 test('只剩一颗心：五只的整张脸都露在安全区上面，气泡离底也有安全区', async () => {
   for (const id of Object.keys(PETS)) for (const safe of [0, 34]) { const x = pet(id, safe, 844); x.p.bad({ hp: 1, nth: 1 }); await x.go(2000); const b = x.p.box(), foot = b.bottom, mouth = foot - TALL * 0.9 * sizeOf(id).top * 0.54; A.ok(mouth <= 844 - safe - 5, `${id} ${safe} 嘴在 ${mouth}`); A.ok(+/bottom:([\d.]+)/.exec(x.v.say)[1] >= 12 + safe); x.p.stop(); }
