@@ -104,6 +104,102 @@ const css = (k, look, light) => svg(FORM[k], stack(k, look, light), BOX, BOX);
 module.exports = { KS, TINT, BOX, LONG, mix, stamp, css, stack, layers, block, print, svg };
 })();M["./solid.js"]=module.exports}
 return{...M["./glyph.js"],...M["./solid.js"]}})();
+const TALKING=(()=>{const M={},R=n=>M[n];{const module={exports:{}},require=R;(()=>{/* 宠物的话有多宽：真的拿画布量，不按字数估。量过的记住；数字按加粗的量（和 num.wxs 一样切），所以量的就是画出来的。
+   量不了（没有画布、字体没认出来）才估，往宽里估。big() 是微信里字调大了几倍（1～1.3），所有气泡用这一个数。 */
+const FONT = '-apple-system, "PingFang SC", sans-serif', BOLD = 800, MOST = 1.3;
+let ctx, face = FONT, big = 1, memo = new Map(), ems = new Map();
+const put = (c, font) => { memo = new Map(); ems = new Map(); ctx = null; if (c && c.measureText) for (const f of [font || FONT, 'sans-serif']) { c.font = `600 100px ${f}`; const w = +(c.measureText('国') || {}).width; if (w > 80 && w < 130) { ctx = c; face = f; break; } } return !!ctx; };
+const open = () => { if (ctx !== undefined) return; let c = null; try { c = wx.createOffscreenCanvas({ type: '2d', width: 8, height: 8 }).getContext('2d'); } catch (e) { c = null; } put(c); };
+/* 估：真机上最宽的那几款字体也装得下 */
+const guess = c => (c.length > 1 ? 1.3 : c === ' ' ? 0.34 : /[ilj.,;:!'|]/.test(c) ? 0.36 : /[mwMW@%]/.test(c) ? 0.98 : /[A-Z]/.test(c) ? 0.76 : /[\x21-\x7e]/.test(c) ? 0.66 : 1);
+const raw = (t, size, weight) => { ctx.font = `${weight} ${size}px ${face}`; return ctx.measureText(t).width; };
+/* 一个字几个字宽，断行用 */
+function em(c) { let w = ems.get(c); if (w === undefined) { open(); w = ctx ? raw(c, 100, /\d/.test(c) ? BOLD : 600) / 100 : guess(c); ems.set(c, w); } return w; }
+const len = t => { let n = 0; for (const c of t) n += em(c); return n; };
+/* 一行多宽，px */
+function width(t, size, weight) {
+  const k = `${weight}|${size}|${t}`; let w = memo.get(k); if (w !== undefined) return w; open(); w = 0;
+  if (ctx) for (const s of String(t).match(/\d+|\D+/g) || []) w += raw(s, size, /\d/.test(s) ? BOLD : weight); else w = len(t) * size;
+  if (memo.size > 400) memo.clear(); memo.set(k, w); return w;
+}
+/* 框里放字的那一块：最宽一行，多留 2 */
+const widest = (lines, size, weight) => Math.ceil(Math.max(...lines.map(l => width(l, size, weight)))) + 2;
+const setBig = k => { big = Math.max(1, Math.min(MOST, +k || 1)); };
+const readBig = () => { try { setBig((+wx.getAppBaseInfo().fontSizeSetting || 16) / 16); } catch (e) { setBig(1); } return big; };
+module.exports = { FONT, len, width, widest, setBig, readBig, big: () => big, usePen: put };
+})();M["./measure.js"]=module.exports}
+{const module={exports:{}},require=R;(()=>{/* 一句话怎么断行、放不下怎么拆成几句先后说。所有气泡共用，网页 proto/run/src/bubble.js 是同一套。纯函数。 */
+'use strict';
+const { len, widest, big } = require('./measure.js');
+const MAX = 4, LEAST = 13, STOP = /[，。！？、；：…—～」』”’）》,.!?;:)\]%]/, OPEN = /[「『“‘（《(\[]/, END = /[。！？…!?][」』”’）》)]*$/, MID = /[，、；：,;:—][」』”’）》)]*$/, TAIL = /^[的了吗呢吧啊呀着过们得地么]/, NUM = /[一二三四五六七八九十百千两半几第]$/;
+const trim = t => t.replace(/ +$/, ''), cut = t => END.test(t.trim()) || MID.test(t.trim());   // 半句话只剩一个字落在行首、行尾，也尽量不要
+/* 断行：不许留一个字单独成行，标点跟着上一个字算一个。放不下一行时先找句子断，再找逗号断，再匀开；数字和外文单词不拆。
+   和网页 proto/run/src/dice.js 的 WRAP 是同一套算法、同一组数。每行最多 per 个字宽 */
+function units(p, per) {
+  const u = []; let glue = false;
+  for (const c of [...p]) { const z = u[u.length - 1]; if (z && (glue || STOP.test(c) || c === ' ' || (/[A-Za-z0-9'%.:-]/.test(c) && /[A-Za-z0-9'.:-]$/.test(z) && len(z) + 1 <= per))) u[u.length - 1] += c; else u.push(c); glue = OPEN.test(c); }
+  return u;
+}
+/* 一行一行往下排，满了就换行；末行只剩一个字就从上一行借一个下来 */
+function pour(u, per, W, solo) {
+  const cut = [0]; let n = 0;
+  u.forEach((t, i) => { if (i > cut[cut.length - 1] && n + W[i].t > per + 0.01) { cut.push(i); n = 0; } n += W[i].f; });
+  const k = cut.length - 1; while (k && solo(cut[k], u.length) && cut[k] - cut[k - 1] > 2) cut[k]--;
+  return cut.map((c, i) => trim(u.slice(c, cut[i + 1]).join('')));
+}
+/* rough：反正放不下，不用细排。细排从最少几行起试，不许留单字的最多多试三行；长句子一行一行排，不然要算好几秒 */
+const LONG = 60;
+function row(p, per, rough) {
+  if (len(trim(p)) <= per + 0.01) return [p];
+  const u = units(p, per), n = u.length, W = u.map(t => ({ f: len(t), t: len(trim(t)) })), F = [0], N = [0];   // F 宽度、N 实字数，都从头累着
+  u.forEach((t, i) => { F.push(F[i] + W[i].f); N.push(N[i] + [...t].filter(c => c !== ' ' && !STOP.test(c) && !OPEN.test(c)).length); });
+  const w = (i, j) => F[j - 1] - F[i] + W[j - 1].t, lone = (i, j) => N[j] - N[i] < 2, all = F[n];
+  if (rough || [...p].length > LONG) return pour(u, per, W, lone);
+  const pay = u.map((t, i) => { const s = t.trim(); return i === n - 1 || END.test(s) ? 0 : MID.test(s) ? 0.12 : 0.5 + (TAIL.test(u[i + 1]) ? 0.3 : 0) + (NUM.test(s) ? 0.3 : 0) + (cut(u[i + 1]) || (i > 0 && cut(u[i - 1])) ? 0.6 : 0); });
+  const low = Math.max(2, Math.ceil(u.reduce((m, t) => m + Math.min(per, len(t.replace(/ /g, ''))), 0) / (per + 0.01) - 1e-6));
+  for (const strict of [true, false]) for (let K = low; K <= (strict ? Math.min(n, low + 3) : n); K++) {
+    const avg = all / K, C = [Array(n + 1).fill(1e9)], B = [[]]; C[0][0] = 0;
+    for (let k = 1; k <= K; k++) {
+      C[k] = Array(n + 1).fill(1e9); B[k] = [];
+      for (let j = k; j <= n; j++) for (let i = j - 1; i >= k - 1; i--) {
+        const l = w(i, j); if (l > per + 0.01 && j - i > 1) break; if (C[k - 1][i] >= 1e9 || (strict && lone(i, j))) continue;
+        const c = C[k - 1][i] + Math.pow((l - avg) / per, 2) + pay[j - 1]; if (c < C[k][j]) { C[k][j] = c; B[k][j] = i; }
+      }
+    }
+    if (C[K][n] < 1e9) { const out = []; for (let k = K, j = n; k; j = B[k--][j]) out.unshift(trim(u.slice(B[k][j], j).join(''))); return out; }
+  }
+  return [p];
+}
+/* max：最多要几行。明摆着超过就粗排 */
+const lines = (text, per, max) => { const q = Math.max(2, per), ps = String(text).split('\n'), rough = max && ps.reduce((n, p) => n + Math.max(1, Math.ceil(len(p.replace(/ /g, '')) / (q + 0.01) - 1e-6)), 0) > max; return ps.reduce((a, p) => a.concat(row(p, q, rough)), []); };
+/* 从想要的大小一号一号往下试，最小 13；微信里字调大了，两头都跟着大 */
+const sizes = top => { const a = [], lo = Math.max(LEAST, LEAST * big()), hi = Math.max(top * big(), lo); for (let z = hi; z > lo + 0.01; z -= 1) a.push(+z.toFixed(2)); a.push(+lo.toFixed(2)); return a; };
+/* 能从哪儿拆：先句号，再逗号，实在没有就在字中间，不拆数字、外文单词，标点不落在开头 */
+function spots(t) {
+  const c = Array.from(t), a = [[], [], []]; let s = '';
+  for (let i = 0; i < c.length - 1; i++) { s += c[i]; const n = c[i + 1]; if (STOP.test(n) || n === ' ' || OPEN.test(c[i]) || (/[A-Za-z0-9'.]/.test(c[i]) && /[A-Za-z0-9'.]/.test(n))) continue; a[n === '\n' || c[i] === '\n' || END.test(trim(s.slice(-4))) ? 0 : MID.test(trim(s.slice(-4))) ? 1 : 2].push(s.length); }
+  return a;
+}
+/* 这一句全放得下就全放；放不下拆成两句，两句尽量一样长；还不行就先说放得下的最长一段。
+   fits(字, 字号) 给出排好的样子，放不下给 null；要给一个 force，连一句都放不下时照样排。→ {...样子, text 这回说的, rest 还没说的} */
+function page(text, list, fits, force) {
+  const t = String(text).trim(); for (const z of list) { const g = fits(t, z); if (g) return { ...g, text: t, rest: '' }; }
+  const a = spots(t.length > 400 ? t.slice(0, 400) : t), two = i => [t.slice(0, i).trim(), t.slice(i).trim()];
+  if (len(t) < 110) for (const z of list) for (const k of a) { let best = null; for (const i of k) { const [p, q] = two(i), d = Math.abs(len(p) - len(q)); if ((!best || d < best.d) && fits(p, z) && fits(q, z)) best = { d, p, q }; } if (best) return { ...fits(best.p, z), text: best.p, rest: best.q }; }
+  for (const z of list) for (const k of a) for (let n = k.length; n--;) if (k[n] < 100) { const [p, q] = two(k[n]), g = fits(p, z); if (g) return { ...g, text: p, rest: q }; }
+  return { ...force(t, list[list.length - 1]), text: t, rest: '' };
+}
+/* 一个框：max 连内边距最宽多少，high 最高多少。n 给 0 就是放不下也排 */
+function box(t, z, { max, high, px, py, lh, weight }, n) { const per = (max - 2 * px - 2) / z; if (n && len(t.replace(/[ \n]/g, '')) > per * n) return null; const rows = lines(t, per, MAX), h = Math.ceil(rows.length * z * lh) + 2 * py; return n && (rows.length > n || h > high) ? null : { lines: rows, size: z, w: Math.min(Math.max(max, 0), widest(rows, z, weight || 600) + 2 * px), h }; }
+/* 想要 top 那么大的字，放进 q 这个框 → {lines, size, w, h, text, rest} */
+const fill = (text, top, q) => page(text, sizes(top), (t, z) => box(t, z, q, MAX), (t, z) => box(t, z, q, 0));
+/* 只按字宽拆：一段最多 wide 个字宽 */
+const split = (t, wide) => { const g = page(t, [1], s => (len(s) <= wide ? {} : null), () => ({})); return g.rest ? [g.text].concat(split(g.rest, wide)) : [g.text]; };
+/* 读完要多久：一个字 0.18 秒，至少 3 秒 */
+const read = t => Math.max(3000, Array.from(t).length * 180);
+module.exports = { len, lines, page, fill, split, sizes, read, widest, big, MAX, LEAST };
+})();M["./lines.js"]=module.exports}
+return{...M["./measure.js"],...M["./lines.js"]}})();
 /* HP：一颗实心的心配「HP 4/5」，掉、加、归零、背包、加成那一排都用这一份。和小程序 run-hp 同一组数。
    图形只从 GEM（小程序 run-points/engine/solid.js 原样）取，四套材质整块填满，不描边、不拼点。没开掷骰的路线，字照原来的。 */
 const HPX = (() => {
@@ -944,20 +1040,10 @@ const GUIDE = (() => {
 })();
 
 /* 断行：不许留一个字单独成行，标点跟着上一个字算一个。放不下一行时先找句子断，再找逗号断，再匀开；数字和外文单词不拆。
-   per 是一行最多几个字宽。作者写什么句子都走这一条；小程序 run-duel/engine/bubble.js 的 lines 是同一套算法、同一组数。 */
-const WRAP = (() => {
-  const STOP = /[，。！？、；：…—～」』”’）》,.!?;:)\]%]/, OPEN = /[「『“‘（《(\[]/, END = /[。！？…!?][」』”’）》)]*$/, MID = /[，、；：,;:—][」』”’）》)]*$/, TAIL = /^[的了吗呢吧啊呀着过们得地么]/, NUM = /[一二三四五六七八九十百千两半几第]$/;
-  const wide = c => /[\x20-\x7e]/.test(c) ? /[ ilj.,;:!'|]/.test(c) ? .3 : /[mwMW@]/.test(c) ? .9 : c === '1' ? .5 : .58 : 1, len = t => [...t].reduce((n, c) => n + wide(c), 0), trim = t => t.replace(/ +$/, ''), cut = t => END.test(t.trim()) || MID.test(t.trim());   // 半句话只剩一个字落在行首、行尾，也尽量不要
-  function units(p, per) { const u = []; let glue = false; for (const c of [...p]) { const z = u[u.length - 1]; if (z && (glue || STOP.test(c) || c === ' ' || /[A-Za-z0-9'%.:-]/.test(c) && /[A-Za-z0-9'.:-]$/.test(z) && len(z) + 1 <= per)) u[u.length - 1] += c; else u.push(c); glue = OPEN.test(c); } return u; }
-  function row(p, per) {
-    if (len(trim(p)) <= per + .01) return [p]; const u = units(p, per), n = u.length, w = (i, j) => len(trim(u.slice(i, j).join(''))), lone = (i, j) => [...u.slice(i, j).join('')].filter(c => c !== ' ' && !STOP.test(c) && !OPEN.test(c)).length < 2, all = len(p);
-    let best = null; for (const strict of [true, false]) { for (let K = 2; K <= n && !best; K++) { const avg = all / K, C = [Array(n + 1).fill(1e9)], B = [[]]; C[0][0] = 0;
-      for (let k = 1; k <= K; k++) { C[k] = Array(n + 1).fill(1e9); B[k] = []; for (let j = k; j <= n; j++) for (let i = j - 1; i >= k - 1; i--) { const l = w(i, j); if (l > per + .01 && j - i > 1) break; if (C[k - 1][i] >= 1e9 || strict && lone(i, j)) continue; const s = u[j - 1].trim(), c = C[k - 1][i] + Math.pow((l - avg) / per, 2) + (j === n || END.test(s) ? 0 : MID.test(s) ? .12 : .5 + (TAIL.test(u[j]) ? .3 : 0) + (NUM.test(s) ? .3 : 0) + (cut(u[j]) || j > 1 && cut(u[j - 2]) ? .6 : 0)); if (c < C[k][j]) { C[k][j] = c; B[k][j] = i; } } }
-      if (C[K][n] < 1e9) { best = []; for (let k = K, j = n; k; j = B[k--][j]) best.unshift(trim(u.slice(B[k][j], j).join(''))); } } if (best) break; }
-    return best || [p]; }
-  const lines = (t, per) => String(t).split('\n').flatMap(p => row(p, Math.max(2, per)));
-  return Object.assign((t, per) => lines(t, per).join('\n'), {lines, len, SAY: 13});
-})();
+   per 是一行最多几个字宽。作者写什么句子都走这一条；算法是小程序 core/lines.js 那一份，字宽是画布量的。 */
+const WRAP = (() => { let on = 0; const pen = () => { if (on) return; on = 1; TALKING.usePen(document.createElement('canvas').getContext('2d'), getComputedStyle(ph()).getPropertyValue('--ui').trim() || 'sans-serif'); };
+  const lines = (t, per) => { pen(); return TALKING.lines(t, per); };
+  return Object.assign((t, per) => lines(t, per).join('\n'), {lines, pen, len: t => { pen(); return TALKING.len(t); }, SAY: 13}); })();
 /* 左上角的返回：和故事页同一个，一直在最上面，场景怎么推近、怎么震都不带着它。点了回到故事，不是退出主题 */
 const BACK = (fn, label) => { const t = SCR && SCR.querySelector('.tophd__t'), e = h('div', {class: 'tophd dz-back'}, circleBtn('back', () => { vibrate(8); fn(); }, label || '返回故事'), h('div', {class: 'tophd__t', text: t ? t.textContent : ''})); document.querySelectorAll('.dz-back').forEach(q => q.remove()); ph().insertBefore(e, $('.sb', ph())); ph().classList.add('dz-bk'); return () => { if (!e.isConnected) return; e.remove(); if (!document.querySelector('.dz-back')) ph().classList.remove('dz-bk'); }; };
 /* 掷骰这一场：你和阿蓬的较量。它那颗已经掷好，亮在脚边；你把自己的拎起来扔出去，够到它就赢。【较量组】
@@ -1045,10 +1131,10 @@ const DICE = (() => {
       const kind = o.first ? 'first' : o.end ? 'end' : 'mid', N = o.need;
       const scr = SCR, a = actor(), bub = h('div', {class: 'pm__bub off', role: 'status'}), pm = h('div', {class: 'pm dz__pm'}), foot = h('div', {class: 'dz__foot'}), row = h('div', {class: 'dz__row', 'data-noink': ''}), act = h('div', {class: 'dz__act'}), el = h('section', {class: 'walk is-pet dz is-' + kind, 'aria-label': '掷骰，阿蓬掷了 ' + N}, pm);
       pm.append(bub, foot); foot.append(row, act); ph().insertBefore(el, $('.sb', ph())); scr && scr.classList.add('in-pet'); ph().classList.add('dz-on'); const nar = el.offsetWidth < 350; el.classList.toggle('is-nar', nar); el.classList.toggle('is-low', el.offsetHeight < 620);
-      let bt = 0; const say = (t, ms) => { clearTimeout(bt); if (!t) return bub.classList.add('off'); bub.textContent = WRAP(t, Math.min(WRAP.SAY, (Math.min(270, pm.offsetWidth - 28) - (nar ? 28 : 36)) / (el.offsetHeight < 620 ? 13 : nar ? 14 : 16))); bub.classList.remove('off'); if (ms !== 0) bt = setTimeout(() => bub.classList.add('off'), ms || 1600 + t.length * 110); };
+      let hy = 0; const say = (t, ms) => { if (!t) { TALK.stop(bub); return bub.classList.add('off'); } TALK(bub, t, {ms: ms === 0 ? 0 : ms || 1600 + t.length * 110, room: hy ? hy - 12 - (el.classList.contains('is-low') ? 98 : 112) : 0, put: () => bub.classList.remove('off'), hide: () => bub.classList.add('off')}); };
       const leg = {o: null, word: '\u2003', carry: null, m: 0, m0: 1, got: 1, done: 0, arrived: true, play: 'fate', i: 0, mark: 1, st: {}};
-      const g3 = PLAY3.mount(pm, a, {leg: () => leg, start() {}, take() {}, done() {}, ballBack() {}, on: () => el.isConnected, say() {}, head: hd => { const w = bub.offsetWidth, x = clamp(hd.x + 18, w / 2 + 14, pm.offsetWidth - w / 2 - 14); bub.style.transform = `translate(${x - w / 2}px,${Math.max(el.classList.contains('is-low') ? 98 : 112, hd.y - bub.offsetHeight - 12)}px)`; bub.style.setProperty('--t', clamp(hd.x - x, -w / 2 + 22, w / 2 - 22) + 'px'); }});
-      const wipe = () => { clearTimeout(bt); g3 && g3.off(); me.die && me.die.free(); me.rival && me.rival.free(); me.dye && me.dye.free(); PET.actors.delete(a); el.remove(); };
+      const g3 = PLAY3.mount(pm, a, {leg: () => leg, start() {}, take() {}, done() {}, ballBack() {}, on: () => el.isConnected, say() {}, head: hd => { hy = hd.y; const w = bub.offsetWidth, x = clamp(hd.x + 18, w / 2 + 14, pm.offsetWidth - w / 2 - 14); bub.style.transform = `translate(${x - w / 2}px,${Math.max(el.classList.contains('is-low') ? 98 : 112, hd.y - bub.offsetHeight - 12)}px)`; bub.style.setProperty('--t', clamp(hd.x - x, -w / 2 + 22, w / 2 - 22) + 'px'); }});
+      const wipe = () => { TALK.stop(bub); g3 && g3.off(); me.die && me.die.free(); me.rival && me.rival.free(); me.dye && me.dye.free(); PET.actors.delete(a); el.remove(); };
       /* o.stay：交出去以后自己最后那一格先留着，等下一步露面了再撤（STEPS 管），中间不露底 */
       const close = r => { if (me.shut) return; me.shut = 1; unback(); say(''); if (o.stay && r && !me.cut) { el.classList.add('stay'); if (cur === me) cur = null; res({r, off: () => { me.cut = 1; el.classList.add('out'); setTimeout(wipe, 520); }}); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); return; } if (!o.first) hand(me, r); /* 开局按返回去票夹，没有故事页里的那只 */ el.classList.add('out'); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); setTimeout(wipe, 460); SFX.play('whoosh', {v: .7}); if (cur === me) cur = null; res(r); };
       const drop0 = () => { unback(); wipe(); scr && scr.classList.remove('in-pet'); ph().classList.remove('dz-on'); cur = null; };   // 半路换一局：不给结果，直接收掉
@@ -2011,12 +2097,16 @@ const BUDDY = (() => {
   const X = () => JN.X && JN.X(), P = () => { const p = PET.p; return p && p.el.isConnected && !p.el.classList.contains('is-tuck') ? p : null; }, cl = document.getElementById('ph').classList;
   const K = {}, set = (id, o) => { K[id] = {...K[id], ...o}; }, cfg = x => K[x.kind.id] || K[x.kind.of] || {}, pick = (k, i) => { const a = cfg(X())[k] || (k === 'ok2' ? OK2 : PET.SAY[k]); return a[i % a.length]; };
   const gone = () => { clearTimeout(bt); clearTimeout(out); cl.remove('by-ok', 'by-bad', 'by-in', 'by-low'); const p = PET.p; if (p && p.el.isConnected) { p.el.classList.remove('is-low'); p.el.querySelector('.pt__bub').classList.remove('on'); p.act = null; } };
-  const enter = (p, k) => { clearTimeout(bt); clearTimeout(out); cl.remove('by-ok', 'by-bad', 'by-in'); p.el.style.transition = 'none'; cl.add(k); void p.el.offsetWidth; p.el.style.transition = ''; void p.el.offsetWidth; cl.add('by-in'); };
+  const enter = (p, k) => { clearTimeout(bt); clearTimeout(out); cl.remove('by-ok', 'by-bad', 'by-in'); p.el.style.transition = 'none'; cl.add(k); void p.el.offsetWidth; p.el.style.transition = ''; void p.el.offsetWidth;
+    /* 答错：整张脸露出来，离底留 40（安全区）。脸到脚 54.7、格子底到脚 11.9，都按它自己的大小缩；和小程序 run-pet/core.js 同一条 */ if (k === 'by-bad') { const c = getComputedStyle(p.el), z = parseFloat(c.scale) || .9, b = parseFloat(c.bottom) || 0; const d = cl.contains('od-tight') ? 46 : Math.min(46, (66.6 * z + b - 40) / z), e = p.el.querySelector('.pt__bub'); p.el.style.setProperty('--dip', d.toFixed(1) + 'px'); /* 气泡离屏底至少 12 加安全区 34 */ e.style.bottom = ''; e.style.bottom = Math.max(parseFloat(getComputedStyle(e).bottom) || 0, (46 - b) / z + (/jn-spell/.test(X().root.className) ? 0 : d)) + 'px'; void p.el.offsetWidth; } else p.el.querySelector('.pt__bub').style.bottom = '';
+    cl.add('by-in'); };
   const hop = (p, up) => DICE.still() || p.el.querySelector('canvas').animate([{transform: 'none'}, {transform: 'scale(1.08,.9)', offset: .16}, {transform: `translateY(${-up}px) scale(.95,1.06)`, offset: .48}, {transform: 'scale(1.07,.92)', offset: .82}, {transform: 'none'}], {duration: 520, easing: 'ease-out'});
+  /* 点一下话就提前收，它也缩回去；不当成要提示 */
+  const skip = p => { const b = p.el.querySelector('.pt__bub'); b.classList.add('is-skip'); b.onpointerup = () => { if (b._go || !b.classList.contains('is-skip')) return; b.classList.remove('on', 'is-skip'); clearTimeout(out); cl.remove('by-in'); }; };
   function bad(v) {
     const p = P(), x = X(); if (!p || !x || v < 1) return; /* 一颗都不剩：摇球那一场里见 */ if (last !== x) { last = x; x._miss = 0; } x._miss++; const hint = x._miss > 1 && x.data.h && x.data.h.length && (x.st.hintLv || 0) < x.data.h.length;
     clearTimeout(bt); /* 连着错两下：只来一次，按后一下来，不然后一下的提示会被前一下挤掉 */
-    bt = setTimeout(() => { if (X() !== x || x.ph !== 'play') return; const c = cfg(x), sp = c.spot && c.spot(x) || {}; ['right', 'bottom'].forEach(k => p.el.style.setProperty('--b' + k[0], sp[k] == null ? '' : sp[k] + 'px')); p.el.style.removeProperty('--by'); enter(p, 'by-bad'); p.a.set('sad', hint ? 7000 : 2800); const hold = hint ? 7000 : 2700; hint ? p.say(PET.SAY.hint, hold - 300, () => { x.root.querySelector('.jn-h').click(); p.a.set('sniff', 1500); clearTimeout(out); out = setTimeout(() => cl.remove('by-in'), 1300); }) : p.say(v === 1 ? ONE() : pick('bad', n++), hold - 500); out = setTimeout(() => cl.remove('by-in'), hold); c.onbad && c.onbad(p, x, x._miss); }, DICE.still() ? 0 : (cfg(x).wait && cfg(x).wait.bad != null ? cfg(x).wait.bad : .52) * 1000);
+    let more = 0; bt = setTimeout(() => { if (X() !== x || x.ph !== 'play') return; const c = cfg(x), sp = c.spot && c.spot(x) || {}; ['right', 'bottom'].forEach(k => p.el.style.setProperty('--b' + k[0], sp[k] == null ? '' : sp[k] + 'px')); p.el.style.removeProperty('--by'); enter(p, 'by-bad'); p.a.set('sad', hint ? 7000 : 2800); const line = v === 1 ? ONE() : hint ? '' : pick('bad', n++), hold = hint ? 7000 : TALKING.read(line) + 500; hint ? p.say(PET.SAY.hint, hold - 300, () => { x.root.querySelector('.jn-h').click(); p.a.set('sniff', 1500); clearTimeout(out); out = setTimeout(() => cl.remove('by-in'), 1300); }) : (more = p.say(line, hold - 500) || 0, skip(p)); out = setTimeout(() => cl.remove('by-in'), hold + more); c.onbad && c.onbad(p, x, x._miss); }, DICE.still() ? 0 : (cfg(x).wait && cfg(x).wait.bad != null ? cfg(x).wait.bad : .52) * 1000);
   }
   function good(first) {
     const p = P(), x = X(); if (!p || !x) return; clearTimeout(bt); clearTimeout(out);
@@ -2070,7 +2160,7 @@ const HEAL = (() => {
     const me = cur = {k}, unback = BACK(() => fold()); HEAL.on = 1; stopReading && stopReading(); JN.a.hush();
     const cv = h('canvas', {class: 'bb__c', width: Math.round(PW * 2), height: Math.round(PH * 2), 'aria-hidden': 'true'}), g = cv.getContext('2d'), row = h('div', {class: 'bb__r'}), pet = DICE.actor(), bub = h('div', {class: 'pm__bub off', role: 'status'}), pw = h('div', {class: 'bb__p'}, bub, pet.cv), el = h('section', {class: 'bb', tabindex: '0', role: 'application', 'aria-label': (k !== 'hp' ? '把体力' : HPX.on() ? '把 HP ' : '把心') + '撞满。摇手机，或者按方向键'}, cv, row, pw);
     pw.style.width = 160 * U + 'px'; bub.style.bottom = 158 * U + 'px'; row.style.zoom = U; el.style.setProperty('--high', (HIGH[look()] || {})[ph().dataset.pal] || 0); ph().append(el); ph().classList.add('bb-on'); requestAnimationFrame(() => { el.classList.add('on'); el.focus({preventScroll: true}); });
-    const say = t => { clearTimeout(me.bt); if (!t) return bub.classList.add('off'); bub.textContent = WRAP(t, WRAP.SAY); bub.classList.remove('off'); me.bt = setTimeout(() => bub.classList.add('off'), 1900 + t.length * 120); };
+    const say = t => { if (!t) { TALK.stop(bub); return bub.classList.add('off'); } TALK(bub, t, {ms: 1900 + t.length * 120, put: () => bub.classList.remove('off'), hide: () => bub.classList.add('off')}); };
     const s = n < 3 ? 5.1 : n < 4 ? 4.4 : 3.6, ink = (getComputedStyle(SCR && SCR.querySelector('.rd') || ph()).getPropertyValue('--ink') || '#fff').trim(), lt = HPX.light(ink), chip = HPX.chip({k, n: ST()[k], max, ink}), face = DOT.face(R), T = POS[n].map((p, i) => ({x: p[0] + (w - 390) / 2, y: Y0 + (p[1] - Y0) * (Y1 - Y0) / 644, n: 0, u: 0, k: 0, t: i, hit: 0, a: 0, born: 260 + i * 160, ...(kp && kp[i])}));
     row.append(chip.el);
     const b = {x: o.x || 230, y: o.y || 190, vx: 60, vy: 0, sq: 0, sa: 0, r: 0}, tr = [], rings = [], P = {x: w - 88, y: hh - 92, r: 54, at: 0}; let last = performance.now(), t0 = last, id = 0, idle = 0, total = T.reduce((a, q) => a + q.n, 0), left = T.filter(q => q.n < HITS).length, hand = null, O = [0, 0], OT = [0, 0], moved = 0, over = 0, wall = 0, hd = 0, told = 0;
@@ -2181,6 +2271,28 @@ const QUIZ = (() => {
   return {T, VAR, base, open, play, stop, DO, drag, calm, alive, sl};
 })();
 
+/* 宠物说一句话。框是浏览器随字撑开的；这里管断行、字号和放不下时拆成几句：最多四行，字看着不小于 13，前一句停够读完的时间再换，点一下提前换，一个字都不少。
+   TALK(气泡, 话, {ms 最后一句停多久、0 一直留着, room 最多多高, put(字, 后面还有没有) 露出来, hide() 收起来}) → 比一句说完多花几毫秒。规则和小程序是同一份代码（src/talk） */
+const TALK = (() => {
+  const n = v => parseFloat(v) || 0, sc = e => { const v = e ? getComputedStyle(e).scale : ''; return n(v) || 1; };
+  const box = (e, room) => { e.style.fontSize = ''; const c = getComputedStyle(e), k = sc(e) * sc(e.closest('.pt')), size = n(c.fontSize), lh = (n(c.lineHeight) || size * 1.4) / size, px = n(c.paddingLeft) + n(c.paddingRight), py = n(c.paddingTop) + n(c.paddingBottom), P = e.offsetParent || ph(), max = c.maxWidth === 'none' ? (e.closest('.is-low') ? 300 : 230) / k : /%/.test(c.maxWidth) ? P.offsetWidth * n(c.maxWidth) / 100 : n(c.maxWidth) || Math.min(270, ph().offsetWidth - 28); return {least: 13 / k, size, lh, px, py, max: Math.min(max, (ph().offsetWidth - 24) / k), room: room || 1e4}; };
+  function one(e, t, room) {
+    WRAP.pen(); const b = box(e, room), top = Math.max(b.size, b.least), list = []; for (let z = top; z > b.least + .01; z--) list.push(z); list.push(b.least);
+    const lay = (s, z, k) => { const l = TALKING.lines(s, (b.max - b.px - 2) / z, 4); return k && (l.length > 4 || l.length * z * b.lh + b.py > b.room) ? null : {l, z}; }; return {...TALKING.page(t, list, (s, z) => lay(s, z, 1), (s, z) => lay(s, z, 0)), lh: b.lh};
+  }
+  const stop = e => { clearTimeout(e._bt); e._go = null; e.classList.remove('is-more', 'is-skip'); };
+  function talk(e, t, o) {
+    stop(e); t = String(t); let extra = 0; for (let r = t; r;) { const q = one(e, r, o.room); r = q.rest; if (r) extra += TALKING.read(q.text); }
+    const go = left => { const q = one(e, left, o.room), more = !!q.rest; e._go = more ? () => go(q.rest) : null; o.put(q.l.join('\n'), more); e.textContent = q.l.join('\n'); e.style.fontSize = q.z + 'px'; e.style.lineHeight = q.lh; e.classList.toggle('is-more', more); clearTimeout(e._bt); if (more) e._bt = setTimeout(() => e._go && e._go(), TALKING.read(q.text)); else if (o.ms) e._bt = setTimeout(o.hide, o.ms); };
+    go(t); return extra;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.is-more'); if (b && b._go) { e.stopPropagation(); e.preventDefault(); b._go(); } }, true);
+  /* 故事角落和做题的那只：说话的方法是宠物模式那份文件给的，出来一只就接上一只 */
+  const dressed = () => { const p = PET.p; if (!p || !p.say || p._fit) return; p._fit = 1; const say = p.say, b = p.el.querySelector('.pt__bub'); p.say = (t, ms, act) => { if (p.el.classList.contains('is-tuck')) return 0; return talk(b, t, {ms: 0, put: (s, more) => { b._mine = 1; say(s, more ? 6e5 : ms, more ? null : act); b._mine = 0; }, hide() {}}); };
+    /* 别处把它收起来了（收起、离开这一题），后面几句就不说了 */ new MutationObserver(() => { if (!b.classList.contains('on') && b._go) stop(b); }).observe(b, {attributes: true, attributeFilter: ['class']}); };
+  new MutationObserver(dressed).observe(document.body, {childList: true, subtree: true}); dressed();
+  return Object.assign(talk, {stop});
+})();
 /* 气泡里的数字单独包一层好上色；能点的那句句尾加一颗箭头。各处照旧只写 textContent，这里在画出来之前接手 */
 (() => {
   const B = '.pm__bub,.pt__bub,.msg:not(.me)';

@@ -153,7 +153,7 @@ body.tw{background:#101012}
 .twk[hidden],.twv[hidden],.tws[hidden]{display:none}.twft{margin-top:4px;padding-top:10px;display:grid;gap:8px}.twk+.twv+.twseg~.twft .tws{position:static;margin:0;padding:0;box-shadow:none}
 @media (min-width:1011px){.twft{position:sticky;bottom:0;background:#101012;box-shadow:0 -10px 14px #101012}}
 .dz.walk{padding:0;z-index:46}.dz.walk .dz__pm{position:absolute!important;inset:0!important;width:auto!important;height:auto!important;margin:0!important;display:block!important;padding:0!important;opacity:1!important;visibility:visible!important}
-.phone .dz .dz__pm .pm__bub{font-size:16px;line-height:24px;max-width:270px;white-space:pre}.dz .pm__bub{position:absolute;left:0;top:0;max-width:270px;margin:0;z-index:3;pointer-events:none;transition:opacity .22s}.dz .pm__bub.off{opacity:0}.dz .pm__bub::after{left:calc(50% + var(--t,0px))}
+.phone .dz .dz__pm .pm__bub{font-size:16px;line-height:24px;max-width:270px;white-space:pre-wrap}.dz .pm__bub{position:absolute;left:0;top:0;max-width:270px;margin:0;z-index:3;pointer-events:none;transition:opacity .22s}.dz .pm__bub.off{opacity:0}.dz .pm__bub::after{left:calc(50% + var(--t,0px))}
 .dz__foot{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:0 24px calc(34px + env(safe-area-inset-bottom,0px));pointer-events:none}.dz__foot button{pointer-events:auto}
 .dz__row{display:flex;justify-content:center;align-items:center;gap:7px;height:44px}
 .dz__b{position:relative;display:grid;place-items:center;min-width:28px;height:44px}.dz__b svg{width:28px;height:28px;fill:#ff453a}.dz__b img{width:42px;height:42px;object-fit:contain}.dz__b b{position:absolute;right:-5px;bottom:-1px;font:800 13px/1 var(--ui);color:var(--ink)}.dz__b.used{opacity:0}
@@ -202,9 +202,9 @@ body.tw{background:#101012}
 #ph.jn-hd:is(.by-ok,.by-bad) .scr>.pt{opacity:1!important;scale:var(--by,.9);bottom:var(--bb,0px);right:var(--br,4px);transition:transform .5s cubic-bezier(.3,.9,.4,1)}
 #ph.jn-hd.by-ok .scr>.pt{bottom:calc(96px - var(--by,.92)*9px);right:4px;transform:translateX(190px);transition:transform .62s linear}
 #ph.jn-hd.by-bad .scr>.pt{--by:.9;transform:translateY(170px);transition:transform .42s cubic-bezier(.5,0,.8,.6)}
-#ph.jn-hd.by-ok.by-in .scr>.pt{transform:none}#ph.jn-hd.by-bad.by-in .scr>.pt{transform:translateY(46px);transition:transform .5s cubic-bezier(.2,1.2,.4,1)}
+#ph.jn-hd.by-ok.by-in .scr>.pt{transform:none}#ph.jn-hd.by-bad.by-in .scr>.pt{transform:translateY(var(--dip,46px));transition:transform .5s cubic-bezier(.2,1.2,.4,1)}
 #ph.jn-hd .pt :is(.pt__fold,.pt__card){display:none}#ph.jn-hd .pt__hit{pointer-events:none}
-#ph.jn-hd.by-ok .pt.is-low .pt__bub{right:calc(22px / var(--by,.6));bottom:calc((7px - 40px) / var(--by,.5));max-width:none;white-space:nowrap;padding:6px 13px;border-radius:15px 4px 15px 15px;scale:calc(1 / var(--by,.6));transform-origin:100% 100%}#ph.jn-hd.by-ok .pt.is-low .pt__bub::after{display:none}#ph.jn-hd .pt__bub{right:118px;bottom:66px;max-width:190px;border-radius:18px 18px 5px 18px;font-size:15px;padding:11px 15px}
+#ph.jn-hd.by-ok .pt.is-low .pt__bub{right:calc(22px / var(--by,.6));bottom:calc((7px - 40px) / var(--by,.5));max-width:none;padding:6px 13px;border-radius:15px 4px 15px 15px;scale:calc(1 / var(--by,.6));transform-origin:100% 100%}#ph.jn-hd.by-ok .pt.is-low .pt__bub::after{display:none}#ph.jn-hd .pt__bub{right:118px;bottom:66px;max-width:190px;border-radius:18px 18px 5px 18px;font-size:15px;padding:11px 15px}
 @media (prefers-reduced-motion:reduce){#ph.jn-hd .scr>.pt{transition:none!important}}.phone.reduced.jn-hd .scr>.pt{transition:none!important}
 /* 演示用的手指 */
 .qz-f{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;z-index:58;pointer-events:none;background:rgba(255,255,255,.34);border:2px solid #fff;box-shadow:0 3px 14px rgba(0,0,0,.4);opacity:0;transform:scale(1.35);transition:opacity .16s,transform .16s}.qz-f.on{opacity:1}.qz-f.dn{transform:none}
@@ -213,7 +213,7 @@ body.tw{background:#101012}
 .bb{position:absolute;inset:0;z-index:45;opacity:0;transition:opacity .4s;touch-action:none;outline:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.bb.on{opacity:1}.bb:active{cursor:grabbing}
 .bb__c{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .bb__r{position:absolute;left:0;right:0;top:128px;display:flex;justify-content:center;gap:9px;pointer-events:none}
-.bb__p{position:absolute;right:8px;bottom:18px;width:160px;pointer-events:none}.bb__p canvas{display:block;width:116.875%;height:auto;margin:0 -8.75% -5.625% -8.125%;translate:-.2674% -.143%;scale:.998217 .996250;transform-origin:50% 88.1%}.bb__p .pm__bub{position:absolute;right:34px;bottom:158px;width:max-content;max-width:300px;margin:0;font-weight:600;white-space:pre;transition:opacity .2s,transform .28s cubic-bezier(.2,.9,.3,1.2);transform-origin:80% 100%}.bb__p .pm__bub::after{left:auto;right:42px}.bb__p .pm__bub.off{opacity:0;transform:translateY(8px) scale(.94)}
+.bb__p{position:absolute;right:8px;bottom:18px;width:160px;pointer-events:none}.bb__p canvas{display:block;width:116.875%;height:auto;margin:0 -8.75% -5.625% -8.125%;translate:-.2674% -.143%;scale:.998217 .996250;transform-origin:50% 88.1%}.bb__p .pm__bub{position:absolute;right:34px;bottom:158px;width:max-content;max-width:300px;margin:0;font-weight:600;white-space:pre-wrap;transition:opacity .2s,transform .28s cubic-bezier(.2,.9,.3,1.2);transform-origin:80% 100%}.bb__p .pm__bub::after{left:auto;right:42px}.bb__p .pm__bub.off{opacity:0;transform:translateY(8px) scale(.94)}
 #ph.bb-on :is(.rd,.pt,.jn,.hud2,.seals,.gauge,.lamp,.walkpill,.eggb,.fl){opacity:0!important;pointer-events:none!important;transition:opacity .35s!important}
 .tpx{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}.tpx button{padding:0;border:0;border-radius:10px;overflow:hidden;aspect-ratio:4/3;opacity:.45;background:#222;cursor:pointer;outline:3px solid transparent;outline-offset:-3px}.tpx img{width:100%;height:100%;object-fit:cover;display:block}.tpx .on,.tpx .yes{opacity:1}.tpx .on{outline-color:#fff}.tpx .yes{outline-color:#34c759}
 .rn span:empty{display:none}
@@ -605,7 +605,7 @@ html.only{overflow:hidden}.only body{background:#0a0a0c}.only .twp,.only .twb,.o
 /* 排得太满，底下放不下气泡：有线索的时候，这句话贴在左上角「提示」旁边 */
 #ph.jn-hd:has(.jn-order).by-bad.od-tight .pt__bub{display:none}
 .od-tip{position:absolute;z-index:5;left:112px;top:74px;height:36px;padding:0 14px;border:0;border-radius:5px 18px 18px 18px;font:500 14px/36px var(--ui);white-space:nowrap}
-#ph.jn-hd:has(.jn-match).by-bad .pt__bub{bottom:54px;padding:8px 14px;white-space:nowrap;max-width:none}
+#ph.jn-hd:has(.jn-match).by-bad .pt__bub{bottom:54px;padding:8px 14px;max-width:none}
 #ph.jn-hd:has(.jn-match).by-bad .scr>.pt.mt-s{scale:.54}
 #ph.jn-hd:has(.jn-match).by-bad .mt-s .pt__bub{bottom:50px;right:124px;font-size:23px;line-height:1.2;padding:8px 20px;border-radius:22px 22px 6px 22px}
 #ph.jn-hd:has(.jn-sorting).by-bad .scr>.pt{--by:.9!important}
@@ -618,11 +618,11 @@ html.only{overflow:hidden}.only body{background:#0a0a0c}.only .twp,.only .twb,.o
 /* 答错时气泡贴着屏幕底边，矮一点，让出最后一项和起点 */
 #ph.jn-hd:has(.jn-choice,.jn-choice-block,.jn-choice-dot).by-bad .pt__bub{bottom:61px;padding:7px 14px}
 /* 句号：最底下正中是要拨过去的地方，气泡窄一点，折成两行，靠在它右边 */
-#ph.jn-hd:has(.jn-choice-dot).by-bad .pt__bub{right:98px;max-width:86px;padding:6px 8px;font-size:14px;line-height:1.35;text-wrap:balance;border-radius:14px 14px 4px 14px}
+#ph.jn-hd:has(.jn-choice-dot).by-bad .pt__bub{right:98px;max-width:86px;padding:6px 8px;font-size:14px;line-height:1.35;border-radius:14px 14px 4px 14px}
 /* 图底下最少有 38px 的空，阿蓬和气泡都收在里面 */
 #ph.jn-hd:has(.jn-image).by-bad .scr>.pt{--by:.72;bottom:0}
-#ph.jn-hd:has(.jn-image).by-bad.by-in .scr>.pt{transform:translateY(calc(50px - var(--bb,0px)))}
-#ph.jn-hd:has(.jn-image).by-bad .pt__bub{right:132px;bottom:calc(54px - var(--bb,0px));padding:6px 14px;font-size:19px;border-radius:16px 16px 4px 16px;white-space:nowrap;max-width:none}
+#ph.jn-hd:has(.jn-image).by-bad.by-in .scr>.pt{transform:translateY(min(calc(50px - var(--bb,0px)),var(--dip,50px)))}
+#ph.jn-hd:has(.jn-image).by-bad .pt__bub{right:132px;bottom:calc(54px - var(--bb,0px));padding:6px 14px;font-size:19px;border-radius:16px 16px 4px 16px;max-width:none}
 #ph.jn-hd:has(.jn-image).by-bad .pt__bub.is-act::after{content:'';position:absolute;inset:-11px -12px -6px}
 /* 宠物的气泡：四套材质都在这里，别处只留位置和大小。数和小程序 skins/bubble.wxss 是同一组，见 docs/delivery/dice-run/bubble-numbers.md
    b1 顶上的底，b2 底下的底（尖角同色），e 边，t 字，n 数字，m 玩家自己那边的底，mt 它的字，me 它的边 */
@@ -666,3 +666,9 @@ html.only{overflow:hidden}.only body{background:#0a0a0c}.only .twp,.only .twb,.o
 .phone[data-look=paper]{--bi-t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14' viewBox='0 0 22 14'%3E%3Cpath fill='%23d3b183' d='M1 3.800L4 5.300 5.300 7.600 7.500 8.800 8.800 11.300 11.200 13.600 13 11.500 14.600 9.200 17 7.400 18.300 5 21 3.800Z'/%3E%3Cpath fill='%23412c1a' d='M1 0V3.200L5.200 4.700 6.600 6.700 8.700 8 9.900 10.300 11.100 11.500 12.200 10.300 13.500 8.200 15.800 6.500 17 4.500 21 3.200V0Z'/%3E%3C/svg%3E")}
 .phone[data-look=survival]{--bi-t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14' viewBox='0 0 22 14'%3E%3Cpath fill='%23272c2d' d='M1 0V3L3.500 4 11 11.600 18.500 4 21 3V0Z'/%3E%3Cpath fill='none' stroke='%23f2aa70' stroke-width='2.1' stroke-linejoin='round' d='M1.300 2.700L11 12.300 20.700 2.700'/%3E%3Cpath stroke='%233a2114' stroke-width='2.3' d='M14.600 8.700L16.800 6.600'/%3E%3C/svg%3E")}
 /* 小图完 */
+
+/* 大小：框随字撑开，不写死宽高、不裁；断行是 bubble.js 排好的，万一量少了就再换一行。后面还有话、点一下能收的，手指点得到 */
+.phone :is(.pm__bub,.pt__bub):not(.is-dots){width:max-content;height:auto;overflow:visible;white-space:pre-wrap;text-wrap:wrap}
+.phone .pt__bub.on:is(.is-more,.is-skip),.phone .pm .pm__bub.is-more{pointer-events:auto;cursor:pointer}
+/* 加成里的小纸条：随字撑高，四行都在；「+几」在它下面，不压字 */
+#ph .dz .dz__slip{height:auto;overflow:visible}#ph .dz .dz__i:has(.dz__slip){height:auto;min-height:38px}#ph .dz .dz__slip i{width:290px;padding:28px 18px;transform:none;zoom:.138}
