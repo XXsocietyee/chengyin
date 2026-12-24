@@ -112,6 +112,12 @@
      转速不一致肉眼可见,字面量散在各组件里则调转速必漏一处。契约有负控盯这一条。 */
   animation: cy-btn-spin var(--cy-motion-spinner-cycle) linear infinite;
 }
+/* utils/act.js:转圈挨着字,前后边距加起来是零,按钮一点不变大;「再试一次」盖在原来的字的位置上 */
+.btn__spinner--by { flex-shrink: 0; box-sizing: border-box; margin-left: calc(var(--cy-space-1) - var(--cy-space-1-5)); margin-right: calc(0rpx - var(--cy-space-1) - var(--cy-space-3-5)); }
+.btn.btn--wait { flex-wrap: nowrap; } /* 字占满一行时，圈不掉到下一行 */
+.btn--again .btn__label { display: flex; opacity: 0; }
+.btn__again { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.btn.btn--nudge { transform: translateX(8rpx); } /* 去和回都走基态的弹簧 */
 @keyframes cy-btn-spin { to { transform: rotate(360deg); } }
 /* Skyline 丢异色 border 的圆角:sk = 半高裁切 + ::before 整圆(sky-c-1220-probe.md) */
 .btn__spinner.sk { height: calc(var(--cy-space-3-5) / 2); margin-bottom: calc(var(--cy-space-3-5) / 2); border: 0; border-radius: 0; overflow: hidden; transform-origin: 50% 100%; }
@@ -119,6 +125,7 @@
 
 .btn--reduced-motion .btn__spinner { animation: none; }
 .btn--reduced-motion { transition: none; }
+.btn--reduced-motion.btn--nudge { transform: none; }
 .btn--reduced-motion.btn--press { transform: none; }
 
 /* ═══ qx-u3 成功 morph(ref3「Morph」)· 只在传了 morph 的按钮上生效 ═══
@@ -149,6 +156,7 @@
 .btn__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* 减动效:收圆 / 长回直接到位(.btn.btn--morph 的 transition 特异性更高,必须同级覆盖) */
 .btn.btn--morph.btn--reduced-motion { transition: none; }
+.btn--reduced-motion.btn--nudge { transform: none; }
 .btn--reduced-motion .cy-mm__spin { animation: none; }
 .btn--reduced-motion .cy-mm__spin, .btn--reduced-motion .cy-mm__check, .btn--reduced-motion .cy-mm::after { transition: none; }
 .btn--reduced-motion .cy-mm::after { display: none; }

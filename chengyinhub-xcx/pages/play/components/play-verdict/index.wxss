@@ -4,110 +4,91 @@
  * 原型:结果是一块 .gres —— 56px 点阵绿勾 / 红叉(dither.js)、一句 14.5px/1.6 的话、50px 的「继续」主钮,落在外观自己的底上。
  * 不盖「通过」章、不整屏铺成功绿、不闪红(判错那一下由台面抖点波给)。只有 opacity / transform 过渡,没有 @keyframes。
  */
-.pv {
-  position: absolute;
-  left: 0; right: 0; top: 0; bottom: 0;
+.pv, .pv__go, .pv__art { display: flex; align-items: center; justify-content: center; }
+.pv, .pv__fill, .pv__cue { position: absolute; left: 0; right: 0; }
+.pv { top: 0; bottom: 0;
   z-index: 9;
   overflow: hidden;
   border-radius: var(--pk-verdict-radius, 0); /* ds-ok 整屏为 0;故事流内嵌时由外层给圆角,不再是一块直角绿砖 */
-  display: flex;
-  align-items: center;
-  justify-content: center;
   pointer-events: none;
 }
 
 /* 底:外观自己的底色(台面里 = 玩家页外观;独立弹出 = .pk-lookhost 给的 --pk-embed-*;都没有 = 玩家端暗底),淡入 */
-.pv__fill {
-  position: absolute;
-  left: 0; right: 0; top: 0; bottom: 0;
+.pv__fill { top: 0; bottom: 0;
   opacity: 0;
   background: var(--pk-embed-bg, var(--lk-bg, var(--cy-color-bg-page)));
   transition: opacity var(--cy-motion-read-transition, 320ms) var(--cy-ease);
 }
-.pv--on .pv__fill { opacity: 1; }
+.pv--on .pv__fill, .pv--on .pv__body, .pv--on .pv__cue { opacity: 1; }
+.pv__go, .pv__body { box-sizing: border-box; width: 100%; }
+.pv__body, .pv__cue { text-align: center; opacity: 0; }
 
 .pv__body {
   position: relative;
-  box-sizing: border-box;
-  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 0 42rpx;                       /* ds-ok 原型 .gk--full 左右 22px */
-  text-align: center;
-  opacity: 0;
   transition: opacity var(--cy-motion-read-fade, 160ms) var(--cy-ease) var(--cy-motion-read-fade, 160ms);
 }
-.pv--on .pv__body { opacity: 1; }
 
 /* 记号位(原型 .gmark--d:56px,上 4 下 10):点阵勾 / 叉由 gk-mark 画;rising 为真才挂上 = 从点阵里显出来那一下跟着进场 */
-.pv__art { display: flex; align-items: center; justify-content: center; min-height: 108rpx; margin: 8rpx 0 19rpx; } /* ds-ok 原型 56px / 4px 0 10px */
+.pv__art { min-height: 108rpx; margin: 8rpx 0 19rpx; } /* ds-ok 原型 56px / 4px 0 10px */
 
 /* 失败:两个字(业主 2026-11-24「失败一律红」) */
+.pv__word, .pv--closable .pv__word { color: var(--cy-color-status-danger); }
 .pv__word {
   margin: 4rpx 15rpx 12rpx;               /* ds-ok 原型 .gres__t 2px 8px 6px */
   font-size: var(--cy-type-section-title);
   font-weight: 700;
   line-height: 1.4;
-  color: var(--cy-color-status-danger);
 }
 /* 一句话(原型 .gres__t:500 14.5px/1.6,最宽 300px,墨色) */
+.pv__go, .pv__text { font-size: var(--cy-type-body); }
 .pv__text {
   width: calc(100% - 30rpx);              /* Skyline:居中 flex 列里只给 max-width 的字不折行(z27 真机 Q53),给定宽;WebView 折行点与居中不变 */
   max-width: 577rpx;                      /* ds-ok 原型 300px */
   margin: 4rpx 15rpx 12rpx;               /* ds-ok 原型 2px 8px 6px */
-  font-size: var(--cy-type-body);
   font-weight: 500;
   line-height: 1.6;
   color: var(--pk-embed-ink, var(--lk-ink, var(--cy-color-text-primary)));
 }
-.pv__remember { margin-top: var(--cy-space-2); font-size: var(--cy-type-caption); color: var(--pk-embed-sub, var(--lk-mute, var(--cy-color-text-secondary))); letter-spacing: calc(var(--cy-type-caption) * .04); }
+.pv__remember, .pv__cue { font-size: var(--cy-type-caption); color: var(--pk-embed-sub, var(--lk-mute, var(--cy-color-text-secondary))); }
+.pv__remember { margin-top: var(--cy-space-2); letter-spacing: calc(var(--cy-type-caption) * .04); }
 /* 「继续」(原型 .gres .sbtn2.pri.w:整宽 50px 胶囊,高亮底,上距 12px);形状 / 按压跟外观变量(gk-looks.wxss、gameskin.wxss --liq-*) */
 .pv__go {
-  box-sizing: border-box;
-  width: 100%;
   height: 96rpx;                          /* ds-ok 原型 50px */
   margin-top: 23rpx;                      /* ds-ok 原型 12px */
-  display: flex; align-items: center; justify-content: center;
   border-radius: var(--gk-btn-r, var(--cy-radius-pill));
   clip-path: var(--gk-clip, none);
   background: var(--gk-hi, var(--pk-embed-accent, var(--lk-a, var(--cy-color-text-primary))));
   color: var(--gk-on, var(--pk-embed-bg, var(--lk-bg, var(--cy-color-bg-page))));
   box-shadow: var(--gk-sel-sh, none);
-  font-size: var(--cy-type-body);
   font-weight: 700;
   line-height: 1;
   transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1));
 }
 .pv__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.25, .7, .35, 1)); }
 .pv--reduced .pv__go { transition: none; transform: none; }
-.pv__cue {
-  position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 64rpx);
-  text-align: center; font-size: var(--cy-type-caption); letter-spacing: 2rpx;
-  color: var(--pk-embed-sub, var(--lk-mute, var(--cy-color-text-secondary)));
-  opacity: 0;
+.pv__cue { bottom: calc(env(safe-area-inset-bottom) + 64rpx); letter-spacing: 2rpx;
   transition: opacity var(--cy-motion-read-fade, 160ms) var(--cy-ease) var(--cy-motion-read-transition, 320ms);
 }
-.pv--on .pv__cue { opacity: 1; }
-.pv--reduced .pv__cue { transition: none; opacity: 1; }
+.pv--reduced .pv__cue, .pv--reduced .pv__fill, .pv--reduced .pv__body { transition: none; opacity: 1; }
 
 /* 减动效:不淡入、不闪,直接是结果那一屏。
    ⚠️ 用类兜底不用 @media (prefers-reduced-motion):小程序里那条媒体查询不生效,
    系统开关要走 wx.getSystemInfo 的 theme/无障碍设置 —— 仓内统一由 reduced-motion
    behavior 读出来挂 --reduced 类。写成媒体查询等于**看着有兜底,实际一直在动**。 */
-.pv--reduced .pv__fill { transition: none; opacity: 1; }
-.pv--reduced .pv__body { transition: none; opacity: 1; }
 
 /* 结果反馈配图与「继续」(2026-10-22):图最多 3 张一行排开;独立弹出时整屏可点 */
 /* 压过玩法台面(台面走 --cy-z-sheet);判定屏是全屏结果,与居中弹窗同档 */
 .pv--closable { pointer-events: auto; position: fixed; z-index: var(--cy-z-modal); }
 .pv__imgs { display: flex; gap: var(--cy-space-2); justify-content: center; flex-wrap: wrap; margin: var(--cy-space-2) 0; }
-.pv__img { width: 180rpx; height: 180rpx; border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface); }
+.pv__img, .pv--closable .pv__img { background: var(--cy-color-bg-surface); }
+.pv__img { width: 180rpx; height: 180rpx; border-radius: var(--cy-radius-md); }
 
 /* 独立弹出(玩家端作者回话、编辑页预览):同一块结果,底色读 --pk-embed-bg(宿主 .pk-lookhost 上由 look-tokens.wxss 给);没有外观 = 玩家端暗底 */
 .pv--closable .pv__fill { background: var(--pk-embed-bg, var(--cy-color-bg-page)); }
-.pv--closable .pv__word { color: var(--cy-color-status-danger); }
-.pv--closable .pv__img { background: var(--cy-color-bg-surface); }
 /* 淡出回到故事:只动透明度(过渡,不加 keyframes);减弱动态在 JS 里直接收起,不走这条 */
 .pv { transition: opacity var(--cy-motion-fade-swap) var(--cy-ease-out); }
 .pv--leaving { opacity: 0; pointer-events: none; }

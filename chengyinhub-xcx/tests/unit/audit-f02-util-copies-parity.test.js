@@ -4,6 +4,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
+const ROOT = require('node:path').resolve(__dirname, '../..');
+const gen = require('../../scripts/gen-shared-copies.js');
+const family = require('../../scripts/shared-copies.json').families.find((f) => f.name === 'playkit-utils');
 const NAMES = ['keep-numerals', 'playkit-questo', 'playkit-steps', 'sensor-contract'];
 const SAMPLES = [
   undefined, null, '', '  三 杯 拿铁  ', '第 12 站 · 300 米', 'ABC-123', 0, 7, -3, 2.5, true, [], ['甲', '乙'],
@@ -20,8 +23,12 @@ for (const name of NAMES) {
   test(`L02-027: ${name} behaves the same in pages/play and pages/playkit`, () => {
     const a = require(`../../pages/play/utils/${name}.js`);
     const b = require(`../../pages/playkit/utils/${name}.js`);
-    assert.deepEqual(Object.keys(a).sort(), Object.keys(b).sort(), 'same exports');
-    for (const key of Object.keys(a)) {
+    // 减包 size-h(2026-12-24):playkit 那份只留本分包用到的导出 —— 导出就是登记的那几项,用到的一项不少,每一项行为照旧逐一比
+    const dest = `pages/playkit/utils/${name}.js`;
+    const rule = ((family.trim['pages/playkit/utils'] || {})[`${name}.js`] || { exports: Object.keys(a) });
+    assert.deepEqual(Object.keys(b).sort(), [...rule.exports].sort(), 'registered exports');
+    for (const used of gen.usedExports(ROOT, dest)) assert.ok(used in b, `${dest} 缺 ${used}`);
+    for (const key of Object.keys(b)) {
       if (typeof a[key] !== 'function') { assert.deepEqual(a[key], b[key], key); continue; }
       for (const x of SAMPLES) {
         for (const args of [[x], [x, x], [x, SAMPLES[13]], [SAMPLES[14], x]]) {

@@ -23,10 +23,13 @@ const scaleFor = (w, h, want) => Math.min(want || SCALE, MAX / Math.max(w, h));
 function load(e, canvas, src, wait) {
   if (!src) return Promise.resolve(null);
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), wait || WAIT);
-    const done = (v) => { clearTimeout(timer); resolve(v); };
+    let img = null;
+    const done = (v) => { clearTimeout(timer); if (!v && img) { img.onload = img.onerror = null; img.src = ''; } resolve(v); };
+    const timer = setTimeout(() => { late = true; done(null); }, wait || WAIT);
+    let late = false;
     e.local(src).then((path) => {
-      const img = canvas.createImage();
+      if (late) return;
+      img = canvas.createImage();
       img.onload = () => done(img.width && img.height ? img : null);
       img.onerror = () => done(null);
       img.src = path;
@@ -50,8 +53,8 @@ function layer(w, h, want, fn, over) {
   try {
     const b = board(e, w, h, want);
     if (!b) return Promise.reject(new Error('no canvas'));
-    fn(b.ctx, b.tools);
-    return e.save(b.canvas, 'png').then((path) => { drop(b); if (!path) throw new Error('empty'); return path; });
+    try { fn(b.ctx, b.tools); } catch (err) { drop(b); throw err; }
+    return e.save(b.canvas, 'png').then((path) => { drop(b); if (!path) throw new Error('empty'); return path; }, (err) => { drop(b); throw err; });
   } catch (err) { return Promise.reject(err); }
 }
 
@@ -62,10 +65,12 @@ function front(plan, over, wait) {
     const b = board(e, plan.w, plan.h);
     if (!b) return Promise.reject(new Error('no canvas'));
     const want = withPics ? [plan.photo && plan.photo.src, plan.pet && plan.pet.img] : [null, null];
-    return Promise.all(want.map((s) => load(e, b.canvas, s, wait))).then((pics) => {
+    let pics = [];
+    return Promise.all(want.map((s) => load(e, b.canvas, s, wait))).then((got) => {
+      pics = got;
       draw.paintFront(b.ctx, plan, { photo: pics[0], pet: pics[1] }, b.tools);
-      return e.save(b.canvas, 'png').then((path) => { drop(b, pics); if (!path) throw new Error('empty'); return path; });
-    });
+      return e.save(b.canvas, 'png');
+    }).then((path) => { drop(b, pics); if (!path) throw new Error('empty'); return path; }, (err) => { drop(b, pics); throw err; });
   };
   return once(true).catch(() => once(false));
 }

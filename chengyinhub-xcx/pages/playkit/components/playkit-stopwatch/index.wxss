@@ -1,18 +1,12 @@
 @import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
+@import "../../style/same-ballshake.wxss";
 
 /* cy-playkit-stopwatch · 精准停表
  * 2026-12-07 业主:与 HTML 原型一致(kitsC):games.js KIT.stopwatch;games.css .gk--full(418-421)、
  * .swt(173-174 + 431)、.hold(154-155)、.swt~.hold(432)。原型 390px 画布,1px = 750/390 rpx。
  * 2026-12-08 kitsB:结果行照原型 .gres;读数藏 / 现走 .3s(两层换透明度);圆钮按压照 .hold:active × spring.js 小件。
  * 外层 .sw-sc 只管滚动:内容比屏高时停在最下面(原型结果出来后 scrollIntoView),不高时与原来逐像素一样。 */
-.sw-sc {
-  position: var(--pk-col-pos, absolute);
-  left: 0; right: 0; top: 0; bottom: 0;
-  display: flex;
-  flex-direction: column-reverse;
-  overflow-y: var(--pk-col-overflow, auto);
-}
 .sw {
   flex: 1 0 auto;
   min-height: var(--pk-card-h-tall, 0);
@@ -22,15 +16,11 @@
   padding: var(--pk-card-pad, var(--pk-top, 200rpx) 42rpx max(77rpx, calc(env(safe-area-inset-bottom) + 12rpx))); /* ds-ok 原型 .gk--full 104px 22px 40px */
   color: var(--gk-ink, var(--pk-embed-ink, var(--ink)));
 }
+.sw__k, .sw__s { color: var(--gk-mute, var(--pk-embed-sub, var(--sub))); }
 .sw__k {
   min-height: 31rpx;                               /* ds-ok 原型 .gk__k min-height 16px */
   padding-right: 85rpx;                            /* ds-ok 原型 44px,让出右上角种类角标 */
-  font-size: var(--cy-type-label);                 /* 原型 .gk__k 12.5px */
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: calc(var(--cy-type-label) * .04);                           /* 原型 .5px @12.5px */
-  color: var(--gk-mute, var(--pk-embed-sub, var(--sub)));
-  margin-bottom: 19rpx;                            /* ds-ok 原型 10px */
+  font-size: var(--cy-type-label);                 /* 原型 .gk__k 12.5px */                           /* 原型 .5px @12.5px */                            /* ds-ok 原型 10px */
 }
 .sw__t {
   font-size: var(--cy-type-sheet-title);          /* 原型 .gk--full>.gk__t 22px */
@@ -45,14 +35,10 @@
 .swt {
   position: relative;
   flex: none;
-  margin: 19rpx 0 50rpx;                           /* ds-ok 原型 10px 0 26px */
-  font-family: var(--gk-num-font, inherit);        /* AUDIT-SYSTEM:原型 .swt 随外观字体,只有末世 / 城市等宽(games.css:173、gameskin.css:157/174) */
+  margin: 19rpx 0 50rpx;                           /* ds-ok 原型 10px 0 26px */        /* AUDIT-SYSTEM:原型 .swt 随外观字体,只有末世 / 城市等宽(games.css:173、gameskin.css:157/174) */
   font-size: var(--cy-play-display-2xl);          /* 原型 72px */
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: calc(var(--cy-play-display-2xl) * -.03);                          /* 原型 -2.16px @72px */
-  font-variant-numeric: tabular-nums;
-  text-align: center;
+  line-height: 1.1;                          /* 原型 -2.16px @72px */
 }
 .swt__c, .swt__b { display: block; transition: opacity .3s ease; }   /* 原型 .swt transition .3s */
 .swt__b {
@@ -73,8 +59,6 @@
   margin: 0 auto 15rpx;                            /* ds-ok 原型 0 auto 8px */
   border-radius: 50%;
   display: flex;
-  align-items: center;
-  justify-content: center;
   background: rgba(127, 127, 127, .15);            /* ds-ok 原型 .hold */
   box-shadow: inset 0 0 0 19rpx var(--gk-card, var(--pk-embed-soft, transparent)); /* ds-ok 原型 inset 0 0 0 10px var(--card) */
   font-size: var(--cy-type-button);               /* 原型 17px */
@@ -83,13 +67,10 @@
   transition: transform var(--liq-out, .52s cubic-bezier(.3, 2.1, .45, 1));   /* 松手回弹(spring.js k300 c11) */
 }
 .sw__b--press { transform: scale(.893, .864); transition: transform var(--liq-in, .14s ease-out); }   /* 原型 .hold:active scale(.96) × spring.js 小件 .93 × .9 */
-.sw--rm .sw__b, .sw--rm .sw__b--press { transition: none; transform: none; }
 .sw__s {
   margin: 12rpx 0 19rpx;                           /* ds-ok 原型 .sub 6px 0 10px */
   font-size: var(--cy-type-body);                 /* 原型 .gk .sub 13.5px,最近的全站档 */
   line-height: 1.55;
-  text-align: center;
-  color: var(--gk-mute, var(--pk-embed-sub, var(--sub)));
 }
 
 /* 结果行(原型 games.css .gres / .gmark--d / .gres__t / .gres .sbtn2):对 = 绿勾 + 一句 +「继续」;错 = 红叉 + 一句,2.2s 后 .45s 淡出 */
@@ -110,19 +91,15 @@
   margin: 4rpx 15rpx 12rpx;                        /* ds-ok 原型 2px 8px 6px */
   font-weight: 500;
   line-height: 1.6;
-  font-variant-numeric: tabular-nums;
   color: var(--gk-ink, var(--pk-embed-ink, var(--ink)));
 }
 .sw__go {
-  box-sizing: border-box;
   width: 100%;
   height: 96rpx;                                   /* ds-ok 原型 .sbtn2 50px */
   margin-top: 23rpx;                               /* ds-ok 原型 .gres .sbtn2 12px */
   padding: 0 38rpx;                                /* ds-ok 原型 0 20px */
   border-radius: var(--gk-btn-r, 48rpx);           /* ds-ok 原型 25px;纸本 / 生存外观的方角走 --gk-btn-r */
   display: flex;
-  align-items: center;
-  justify-content: center;
   background: var(--gk-hi, var(--accent));
   color: var(--gk-on, var(--bg));
   font-size: var(--cy-type-body);                  /* 原型 .gres .sbtn2 15.5px */

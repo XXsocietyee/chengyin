@@ -1,7 +1,8 @@
 /* 收藏一排:通关结算单和 proto-sheets「这一趟」共用一份 */
 .stamprow { width: 100%; height: 200rpx; margin-top: 23rpx; white-space: nowrap; }
-.stamprow__l { display: flex; flex-direction: row; align-items: flex-start; gap: 15rpx; height: 200rpx; padding: 12rpx 4rpx 23rpx; box-sizing: border-box; }
-.keep { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; }
+.stamprow__l, .keep { display: flex; box-sizing: border-box; }
+.stamprow__l { flex-direction: row; align-items: flex-start; gap: 15rpx; height: 200rpx; padding: 12rpx 4rpx 23rpx; }
+.keep { position: relative; flex: none; flex-direction: column; align-items: center; }
 .keep__n { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .keep--paper { width: 138rpx; height: 169rpx; padding: 16rpx 12rpx 12rpx; justify-content: flex-end; background: #faf6ec; color: #1d1a16; border: 2rpx dashed rgba(138,43,28,0.45); } /* ds-ok 纸本邮票 */
 .keep--paper .keep__mark { position: absolute; right: 8rpx; top: 8rpx; width: 36rpx; height: 36rpx; border-radius: 50%; border: 3rpx solid #8a2b1c; } /* ds-ok 邮戳 */

@@ -1,121 +1,111 @@
 /* L02-112(业主 2026-11-24 默认 A):减少动效改挂在页面根的 .play--reduced-motion 上 —— 小程序里 prefers-reduced-motion 媒体查询不生效 */
-.theme-story-hud{display:flex;gap:30rpx;flex:1;align-items:center;align-self:flex-start;padding-top:18rpx;color:var(--cy-comp-sheet-role-text-secondary);font-size:var(--cy-type-body)}
-.theme-hp{display:flex;align-items:center;gap:14rpx;min-height:72rpx}
-.theme-challenge-entry{display:flex;align-items:center;min-height:88rpx;color:var(--cy-color-status-danger);font-size:var(--cy-type-label)}
-.theme-heart{color:var(--cy-color-status-danger);font-size:var(--cy-type-section-title);line-height:1}
+.theme-story-hud, .hud2, .fx-story__radar.is-big { align-self: flex-start; }
+.theme-story-hud{gap:30rpx;flex:1;padding-top:18rpx}
+.theme-hp{gap:14rpx}
+.theme-challenge-entry, .theme-heart, .hl__err { color: var(--cy-color-status-danger); }
+.theme-challenge-entry{min-height:88rpx}
 .chfull .fx-story__t.theme-chapter-nav{position:absolute;left:210rpx;text-align:center;right:210rpx;font-size:var(--cy-type-body);line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* 主题名 · 章节名过长时单行省略,折行会压到下方指南针 */
 /* a1-v3-13-14 标题居中:左右对称各让 210rpx(右侧是胶囊,左侧是返回 / 雷达),试玩与正式同一条中线 */
-.tb-sheet{min-height:50vh;padding:var(--cy-space-4) 0 var(--cy-space-5);color:var(--cy-comp-sheet-player-text)}
-.tb-title{display:block;font-size:var(--cy-type-page-title);font-weight:700;line-height:1.2;margin:var(--cy-space-4) 0 var(--cy-space-5);overflow-wrap:anywhere}
-.tb-close{display:flex;align-items:center;justify-content:center;margin-left:auto;width:var(--cy-btn-h);height:var(--cy-btn-h);border-radius:var(--cy-radius-pill);font-size:var(--cy-type-section-title);color:var(--cy-comp-sheet-player-text);background:var(--cy-comp-sheet-player-surface)}
+.tb-sheet{min-height:50vh;padding:var(--cy-space-4) 0 var(--cy-space-5)}
+.tb-title, .tb-total, .tb-name, .tb-purpose, .tb-heading, .po-proof, .hl__p { display: block; overflow-wrap: anywhere; }
+.tb-title{line-height:1.2;margin:var(--cy-space-4) 0 var(--cy-space-5)}
+.tb-close{margin-left:auto;width:var(--cy-btn-h);height:var(--cy-btn-h)}
 /* r2 规则 2:关闭钮在右上角;紧跟的标题上提到同一行,右侧让出关闭钮 */
 .tb-close + .tb-title{display:flex;align-items:center;min-height:var(--cy-btn-h);margin-top:calc(-1 * var(--cy-btn-h));padding-right:calc(var(--cy-btn-h) + var(--cy-space-3))}
-.tb-group{background:var(--cy-comp-sheet-player-surface);border-radius:var(--cy-radius-xl);margin-bottom:var(--cy-space-4);overflow:hidden}
-.tb-summary,.tb-details,.tb-owner,.tb-challenge{padding:var(--cy-space-4)}
-.tb-total{display:block;font-size:var(--cy-type-page-title);font-weight:700;margin:var(--cy-space-2) 0;overflow-wrap:anywhere}
-.tb-total-unit{font-size:var(--cy-type-section-title);font-weight:400;color:var(--cy-comp-sheet-player-muted)}
-.tb-meter{height:var(--cy-space-1);border-radius:var(--cy-radius-pill);background:var(--cy-comp-sheet-player-divider);overflow:hidden;margin:var(--cy-space-3) 0}
-.tb-meter-fill{height:100%;max-width:100%;background:var(--cy-comp-sheet-player-text);border-radius:var(--cy-radius-pill)}
-.tb-row{display:flex;align-items:center;gap:var(--cy-space-3);padding:var(--cy-space-4);min-width:0}
-.tb-summary .tb-row{padding:var(--cy-space-2) 0}
+.tb-total{margin:var(--cy-space-2) 0}
+.tb-total-unit, .tb-chevron, .tb-purpose, .tb-empty, .tb-status, .ptb__r { color: var(--cy-comp-sheet-player-muted); }
+.tb-total-unit, .sc-r.is-wait .sc-r__v { font-weight: 400; }
+.tb-meter{height:var(--cy-space-1);background:var(--cy-comp-sheet-player-divider);margin:var(--cy-space-3) 0}
+.tb-meter-fill{height:100%;max-width:100%}
 .tb-row + .tb-row{border-top:1rpx solid var(--cy-comp-sheet-player-divider)}
-.tb-avatar{display:flex;flex:none;align-items:center;justify-content:center;width:var(--cy-space-8);height:var(--cy-space-8);border-radius:var(--cy-radius-pill);background:var(--cy-comp-sheet-player-elevated);color:var(--cy-comp-sheet-player-text);font-size:var(--cy-type-section-title)}
-.tb-copy{flex:1;min-width:0;overflow-wrap:anywhere}
-.tb-name{display:block;font-size:var(--cy-type-body);font-weight:600;line-height:1.4;overflow-wrap:anywhere}
-.tb-purpose{display:block;font-size:var(--cy-type-label);line-height:1.6;color:var(--cy-comp-sheet-player-muted);margin-top:var(--cy-space-1);overflow-wrap:anywhere}
-.tb-value{flex:none;max-width:35%;text-align:right;font-size:var(--cy-type-body);overflow-wrap:anywhere}
-
-.tb-chevron{color:var(--cy-comp-sheet-player-muted);font-size:var(--cy-type-section-title)}
-.tb-section{display:block;font-size:var(--cy-type-body);font-weight:600;margin:var(--cy-space-5) 0 var(--cy-space-3)}
+.tb-avatar, .tb-number { flex: none; width: var(--cy-space-8); }
+.tb-avatar{height:var(--cy-space-8)}
+.ks__hk, .ks__c, .ks__t, .tb-copy, .tb-button--flex, .ch-name, .hl__btn, .gp2__title, .gp2__opt-v, .gp2__neterr-t, .finish-route-recommendation__body, .fx-meta__row .fx-meta__l, .fx-hero__hdr-c, .fx-hero__li-t, .fx-shop__c, .fx-shop__addr, .fx-perk__c, .fx-npc__inp, .fx-npc__input { flex: 1; min-width: 0; }
+.tb-copy, .tb-value, .tb-button, .tb-detail-row, .tb-plan-lines { overflow-wrap: anywhere; }
+.tb-value{max-width:35%}
+.tb-section{margin:var(--cy-space-5) 0 var(--cy-space-3)}
 /* 第十三轮 m1 P4:本局结束的说明与「通过」结果卡之间留出间距,结果卡自带内边距,不再压在说明那一行上 */
 .tb-ended{margin-bottom:var(--cy-space-3)}
-.tb-outcome{padding:var(--cy-space-4)}
 .tb-outcome .tb-heading{margin-bottom:0}
-.tb-heading{display:block;font-size:var(--cy-type-section-title);font-weight:600;margin-bottom:var(--cy-space-2);overflow-wrap:anywhere}
-.tb-pill,.tb-button{display:flex;align-items:center;justify-content:center;border-radius:var(--cy-radius-pill);min-height:var(--cy-btn-h);padding:0 var(--cy-space-4);font-size:var(--cy-type-label);box-sizing:border-box;overflow-wrap:anywhere;text-align:center}
-.tb-pill.is-selected,.tb-button{background:var(--cy-comp-sheet-player-text);color:var(--cy-comp-sheet-player-page)}
+.tb-heading{margin-bottom:var(--cy-space-2)}
+.tb-button, .flow-legtoggle, .fx-npc__inp { padding: 0 var(--cy-space-4); }
+.tb-button{min-height:var(--cy-btn-h)}
+.tb-button, .tb-check { background: var(--cy-comp-sheet-player-text); color: var(--cy-comp-sheet-player-page); }
 .tb-button--small{min-height:var(--cy-space-6);padding:var(--cy-space-1) var(--cy-space-3);flex:none;max-width:45%}
-.tb-button--muted{background:var(--cy-comp-sheet-player-elevated);color:var(--cy-comp-sheet-player-text-secondary)}
-.tb-button--flex{flex:1;min-width:0}
 .tb-button--primary{width:100%;min-height:var(--cy-btn-h)}
-.tb-button.is-busy{opacity:.4;pointer-events:none}
-.is-disabled{opacity:.45}
-.tb-actions{display:flex;flex-wrap:wrap;gap:var(--cy-space-2);margin-top:var(--cy-space-3)}
-.tb-empty{padding:var(--cy-space-8) 0;color:var(--cy-comp-sheet-player-muted);text-align:center;font-size:var(--cy-type-body)}
-.tb-detail-row{display:flex;justify-content:space-between;align-items:center;gap:var(--cy-space-4);padding:var(--cy-space-3) 0;font-size:var(--cy-type-body);min-width:0;overflow-wrap:anywhere}
+.tb-button.is-busy, .pov::before, .cy-read-big, .carol-night, .gp2__ctaw::before, .look-tex, .look-city--v, .look-city__veil, .look-tint, .st-intro__credit, .dice-bar, .brief-drift { pointer-events: none; }
+.tb-button.is-busy{opacity:.4}
+.is-disabled, .gmod__task-submit.is-disabled, .gmod__choice.is-disabled { opacity: .45; }
+.tb-empty, .tb-number, .ch-empty, .pb-cl-empty, .sc-hero, .sc-t, .pbag-n, .sc-p__r, .pov-empty, .play-empty-card, .woo__title, .gp2__scorecap, .finsheet__title, .finsheet__retry, .fx-tile__lock, .fx-npc__stage, .fd-ritual__box, .dplain__n { text-align: center; }
+.tb-empty{padding:var(--cy-space-8) 0}
+.ks__h, .ks__row, .xd__ctl, .tb-detail-row, .ch-hd, .ch-row, .hl__h, .hl__score, .hl__kv, .voucher__top, .gp2__ctl, .finish-milestone__head, .finish-milestone__rail, .finish-journal-entry, .gmod__node-head, .gmod__choice, .gmod__team-row, .pref-inherit__tag, .fin-pane__hd { justify-content: space-between; }
+.tb-detail-row{gap:var(--cy-space-4);min-width:0}
 .tb-detail-row>text:first-child{color:var(--cy-comp-sheet-player-muted);flex:1;min-width:0}
 .tb-detail-row>text:last-child{max-width:60%;text-align:right;overflow-wrap:anywhere}
 .tb-detail-row + .tb-detail-row{border-top:1rpx solid var(--cy-comp-sheet-player-divider)}
-.tb-footer{padding:var(--cy-space-3) 0}
-.tb-select-icon{position:relative}
-.tb-check{display:flex;align-items:center;justify-content:center;position:absolute;right:0;bottom:0;width:var(--cy-space-4);height:var(--cy-space-4);border-radius:var(--cy-radius-pill);background:var(--cy-comp-sheet-player-text);color:var(--cy-comp-sheet-player-page);font-size:var(--cy-type-label);text-align:center}
-.tb-number{width:var(--cy-space-8);flex:none;min-height:var(--cy-btn-h);border-radius:var(--cy-radius-sm);background:var(--cy-comp-sheet-player-elevated);text-align:center;color:var(--cy-comp-sheet-player-text);font-size:var(--cy-type-body)}
+.tb-check{width:var(--cy-space-4);height:var(--cy-space-4)}
+.tb-number{min-height:var(--cy-btn-h)}
 .tb-warning{color:var(--cy-color-status-warning)}
 /* V3-21:物品图直接放,不再垫一块灰底(透明底的物品图会露出灰方块) */
 image.tb-avatar{background:transparent}
-.tb-clue-copy{display:block;margin-top:var(--cy-space-3);font-size:var(--cy-type-body);line-height:1.8;color:var(--cy-comp-sheet-player-text-secondary)}
 
-.tb-plan-lines{padding:0 var(--cy-space-4) var(--cy-space-4);overflow-wrap:anywhere}
-.tb-status{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cy-space-2);margin-top:var(--cy-space-2);color:var(--cy-comp-sheet-player-muted);font-size:var(--cy-type-label)}
-.tb-pass{display:flex;align-items:center;gap:var(--cy-space-1);padding:var(--cy-space-1) var(--cy-space-2);border-radius:var(--cy-radius-pill);background:var(--cy-comp-sheet-player-elevated);color:var(--cy-comp-sheet-player-text-secondary)}
+.tb-plan-lines{padding:0 var(--cy-space-4) var(--cy-space-4)}
 
 /* qx-b4 §26.1 合作局共享帮助:行沿用 tb-row 的字号与按钮;跳过确认的确认键用危险色 */
-.ch-hd { display: flex; align-items: baseline; justify-content: space-between; gap: var(--cy-space-2); padding: var(--cy-space-2) 0 var(--cy-space-3); }
+.ks__hk, .tb-actions, .tb-status, .ch-hd, .ch-row, .flow-first, .play-topstack, .fx-meta__row, .fx-lhd, .gmod__write-actions, .gmod__choices, .gmod__team-copy, .pref-options, .gp2__head-acts { gap: var(--cy-space-2); }
+.ks__hk, .ch-hd, .flow-brief__s, .fx-lhd { display: flex; align-items: baseline; }
+.ch-hd { padding: var(--cy-space-2) 0 var(--cy-space-3); }
 .ch-title { font-size: var(--cy-font-subtitle); font-weight: 800; color: var(--cy-comp-sheet-role-text); }
-.ch-free { font-size: var(--cy-font-label); color: var(--cy-comp-sheet-role-text-secondary); }
-.ch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); min-height: 96rpx; border-top: 1rpx solid var(--cy-comp-sheet-role-divider); }
-.ch-name { flex: 1; min-width: 0; font-size: var(--cy-font-body); color: var(--cy-comp-sheet-role-text); }
+.theme-story-hud, .hud2-line, .ch-free { color: var(--cy-comp-sheet-role-text-secondary); }
+.ch-free { font-size: var(--cy-font-label); }
+.ch-row, .ch-confirm { border-top: 1rpx solid var(--cy-comp-sheet-role-divider); }
+.ch-row { display: flex; align-items: center; min-height: 96rpx; }
+.ch-name, .ch-content { font-size: var(--cy-font-body); color: var(--cy-comp-sheet-role-text); }
 .ch-name.is-off { color: var(--cy-comp-sheet-role-muted); }
-.ch-content { display: flex; flex-direction: column; gap: var(--cy-space-1); margin: 0 0 var(--cy-space-3); padding: var(--cy-space-3); border-radius: var(--cy-radius-md); background: var(--cy-comp-sheet-role-surface); font-size: var(--cy-font-body); line-height: var(--cy-leading-normal); color: var(--cy-comp-sheet-role-text); }
+.ch-content, .po-input, .po-reason { padding: var(--cy-space-3); border-radius: var(--cy-radius-md); }
+.ch-content, .finish-milestone__tier { flex-direction: column; gap: var(--cy-space-1); }
+.ch-content { display: flex; margin: 0 0 var(--cy-space-3); background: var(--cy-comp-sheet-role-surface); line-height: var(--cy-leading-normal); }
 .ch-charge { font-size: var(--cy-font-caption); color: var(--cy-comp-sheet-role-text-secondary); }
-.ch-confirm { display: flex; flex-direction: column; gap: var(--cy-space-2); padding: var(--cy-space-3) 0; border-top: 1rpx solid var(--cy-comp-sheet-role-divider); font-size: var(--cy-font-body); color: var(--cy-comp-sheet-role-text); }
-.ch-actions { display: flex; justify-content: flex-end; gap: var(--cy-space-2); }
+.ch-confirm, .ch-actions { display: flex; gap: var(--cy-space-2); }
+.tb-detail-row, .tb-footer, .ch-confirm, .fx-shop__nav { padding: var(--cy-space-3) 0; }
+.ch-confirm { flex-direction: column; font-size: var(--cy-font-body); color: var(--cy-comp-sheet-role-text); }
+.ch-actions, .fx-msg--me, .pref-consent__acts { justify-content: flex-end; }
 .ch-danger { background: var(--cy-danger); color: var(--cy-text-inverse); }
-.ch-err { display: block; padding-top: var(--cy-space-2); font-size: var(--cy-font-label); color: var(--cy-danger); }
-.ch-empty { padding: var(--cy-space-4) 0; text-align: center; font-size: var(--cy-font-label); color: var(--cy-comp-sheet-role-text-secondary); }
+.ch-err { padding-top: var(--cy-space-2); color: var(--cy-danger); }
+.ch-err, .ch-empty, .fx-tile__lock { font-size: var(--cy-font-label); }
+.ch-empty, .gmod__node { padding: var(--cy-space-4) 0; }
+.ch-empty { color: var(--cy-comp-sheet-role-text-secondary); }
 /* V3-16:装载一格一块(原型 v103-slots,业主「上面有格」);没有物品时下面是同一张底的空态 */
 .tb-close + .ch-hd{margin-top:calc(-1 * var(--cy-btn-h));min-height:var(--cy-btn-h);align-items:center;padding-right:calc(var(--cy-btn-h) + var(--cy-space-3))} /* a1-v3-21 关闭在右上角,标题同一行 */
 
 /* 细节打磨二期 L1/L5/L7 */
-.tb-button--flex { transition: var(--cy-tr-press); }
-.tb-button--muted { transition: var(--cy-tr-press); }
-.tb-button--small { transition: var(--cy-tr-press); }
-.tb-close { transition: var(--cy-tr-press); }
-.tb-row { transition: var(--cy-tr-press); }
-.tb-button--primary { transition: var(--cy-tr-press); }
-.ch-danger { transition: var(--cy-tr-press); }
-.tb-total,
-.tb-total-unit,
-.tb-value,
-.tb-number { font-variant-numeric: tabular-nums; }
+.ch-danger, .sc-dispute { transition: var(--cy-tr-press); }
 
 /* L02-114(业主 2026-11-24 默认 A):背包与玩家操作 9 个半屏共用的玩家配色,原先逐个内联在 style 上;只有 --cy-comp-sheet-max-h 随顶栏变,仍内联 */
 .tb-player-sheet{--cy-comp-sheet-blur:0px;--cy-comp-sheet-role-glass:var(--cy-comp-sheet-player-glass);--cy-comp-sheet-role-text:var(--cy-comp-sheet-player-text);--cy-comp-sheet-role-text-secondary:var(--cy-comp-sheet-player-text-secondary);--cy-comp-sheet-role-muted:var(--cy-comp-sheet-player-muted);--cy-comp-sheet-role-surface:var(--cy-comp-sheet-player-surface);--cy-comp-sheet-role-divider:var(--cy-comp-sheet-player-divider);--cy-comp-sheet-role-btn-bg:var(--cy-comp-sheet-player-text);--cy-comp-sheet-role-btn-fg:var(--cy-comp-sheet-player-page);}
 
 /* cloud-bag(2026-12-07 原型 1:1):背包入口只留顶栏右侧这一颗(原型 .hud2__r 的 .cb,进度药丸之后);角标 = 物品 + 线索件数(world.css .cb__n) */
 .fx-story__acts > .fx-story__act { position: relative; }
-.pbag-n { position: absolute; right: -6rpx; top: -6rpx; min-width: 33rpx; height: 33rpx; padding: 0 8rpx; box-sizing: border-box; border-radius: 17rpx; background: var(--lk-a, var(--cy-comp-sheet-player-text)); color: var(--lk-bg, var(--cy-comp-sheet-player-page)); font-size: 19rpx; font-weight: 800; line-height: 33rpx; text-align: center; } /* ds-ok 原型 .cb__n 17px / 10px */
+.pbag-n { right: -6rpx; top: -6rpx; min-width: 33rpx; height: 33rpx; padding: 0 8rpx; border-radius: 17rpx; background: var(--lk-a, var(--cy-comp-sheet-player-text)); color: var(--lk-bg, var(--cy-comp-sheet-player-page)); font-size: 19rpx; line-height: 33rpx; } /* ds-ok 原型 .cb__n 17px / 10px */
 /* 线索页(原型 .bag2__clues):一行两张卡,图 4:3 在上,文字在下;没有线索时同物品页的空态 */
 .pb-clues { display: flex; flex-wrap: wrap; gap: 19rpx; } /* Skyline 无 grid */
-.pb-clue { width: calc(50% - 9.5rpx); min-width: 0; border-radius: 31rpx; overflow: hidden; background: rgba(127,127,127,.12); padding-bottom: 17rpx; } /* ds-ok 原型 .bag2__clue 16px */
+.pb-clue, .gp2__card, .fgroup { border-radius: 31rpx; /* ds-ok 原处已标 */ }
+.pb-clue { width: calc(50% - 9.5rpx); padding-bottom: 17rpx; } /* ds-ok 原型 .bag2__clue 16px */
 .pb-clue > .tb-name, .pb-clue > .tb-purpose, .pb-clue > .tb-clue-copy { display: block; padding: 17rpx 21rpx 0; font-size: 25rpx; line-height: 1.45; } /* ds-ok 原型 13px / 9px 11px */
-.pb-clue > .tb-name { font-weight: 600; }
-.pb-clue__img { display: block; width: 100%; aspect-ratio: 4 / 3; height: auto; }
+.pb-clue__img { aspect-ratio: 4 / 3; height: auto; }
 .pb-clue > image:not(.pb-clue__img) { display: block; width: 100%; margin-top: 12rpx; }
 .look-dice .tb-group.is-none { display: none; } /* 空的一组也占下边距 */
 .look-dice .pb-clue > .tb-clue-copy { margin-top: 0; font-weight: 500; color: var(--lkp-ink, var(--lk-ink)); } /* 原型 .bag2__clue span:上下各 9 */
-.pb-cl-empty { display: flex; flex-direction: column; align-items: center; padding: 35rpx 15rpx 15rpx; text-align: center; }
-.pb-cl-empty__b { font-size: 31rpx; font-weight: 700; line-height: 1.4; margin-bottom: 8rpx; } /* ds-ok 原型 .bag2__empty b 16px */
+.pb-cl-empty { padding: 35rpx 15rpx 15rpx; } /* ds-ok 原型 .bag2__empty b 16px */
 
 /* 费用 / 奖励 / 交换 / 任务:外壳用 proto-sheet 的底和圆角,块用背包卡同一张灰面。大字号挂在 .tb-root。 */
 .tb-player-sheet.tb-flow { --cy-comp-sheet-role-glass: var(--lk-pop, #2A2A2A); --cy-comp-sheet-role-page: var(--lk-bg, var(--cy-comp-sheet-player-page)); --cy-comp-sheet-role-surface: rgba(127, 127, 127, .12); --cy-comp-sheet-role-text: var(--lk-ink, var(--cy-comp-sheet-player-text)); --cy-comp-sheet-role-text-secondary: var(--lk-mute, var(--cy-comp-sheet-player-text-secondary)); --cy-comp-sheet-role-muted: var(--lk-mute, var(--cy-comp-sheet-player-muted)); --cy-comp-sheet-role-btn-bg: var(--lk-ink, var(--cy-comp-sheet-player-text)); --cy-comp-sheet-role-btn-fg: var(--lk-bg, var(--cy-comp-sheet-player-page)); --cy-comp-sheet-role-divider: rgba(127, 127, 127, .18); --cy-comp-sheet-radius: 65rpx; --cy-comp-sheet-blur: 0px; } /* ds-ok 原型 .sh 底 / 圆角 34px */
-.tb-sheet.tb-flow { color: var(--lk-ink, var(--cy-comp-sheet-player-text)); font-size: 28rpx; background: transparent; } /* ds-ok 原型背包字 14.5px */
+.tb-sheet.tb-flow { color: var(--lk-ink, var(--cy-comp-sheet-player-text)); font-size: 28rpx; } /* ds-ok 原型背包字 14.5px */
 .tb-group.tb-flow, .tb-sheet.tb-flow .tb-group { background: rgba(127, 127, 127, .12); border-radius: 31rpx; } /* ds-ok 原型背包卡 rgba(127,127,127,.12) / 16px */
 .tb-sheet.tb-flow .tb-title { font-size: 40rpx; font-weight: 700; line-height: 1.38; } /* ds-ok 原型 .sh h2 21px */
 .tb-sheet.tb-flow .tb-heading, .tb-group.tb-flow .tb-heading, .tb-sheet.tb-flow .tb-name, .tb-group.tb-flow .tb-name { font-size: 28rpx; font-weight: 600; line-height: 1.3; color: var(--lk-ink, var(--cy-comp-sheet-player-text)); } /* ds-ok 原型 14.5px */
 .tb-sheet.tb-flow .tb-purpose, .tb-group.tb-flow .tb-purpose { font-size: 26rpx; font-weight: 500; line-height: 1.6; color: var(--lk-mute, var(--cy-comp-sheet-player-muted)); } /* ds-ok 原型 13.5px */
 .tb-sheet.tb-flow .tb-detail-row, .tb-group.tb-flow .tb-detail-row { font-size: 26rpx; color: var(--lk-ink, var(--cy-comp-sheet-player-text)); } /* ds-ok 原型 13.5px */
 .tb-section.tb-flow, .tb-sheet.tb-flow .tb-section { display: block; margin: 15rpx 0; font-size: 23rpx; font-weight: 600; line-height: 1; color: var(--lk-mute, var(--cy-comp-sheet-player-muted)); background: none; } /* ds-ok 原型 .sh__h 12px */
-.tb-root.is-read-big .tb-flow .tb-title, .tb-root.is-read-big .tb-flow .tb-heading, .tb-root.is-read-big .tb-flow .tb-name, .tb-root.is-read-big .tb-flow .tb-purpose, .tb-root.is-read-big .tb-flow .tb-section, .tb-root.is-read-big .tb-flow .tb-detail-row, .tb-root.is-read-big .tb-section.tb-flow { font-size: var(--cy-type-sheet-title); }
 
-.pb-cl-empty__s { font-size: 26rpx; font-weight: 500; line-height: 1.6; color: var(--lk-mute, var(--cy-comp-sheet-player-text-secondary)); } /* ds-ok 原型 13.5px */
+.pb-cl-empty__s { color: var(--lk-mute, var(--cy-comp-sheet-player-text-secondary)); } /* ds-ok 原型 13.5px */

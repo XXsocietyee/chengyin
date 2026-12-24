@@ -17,7 +17,142 @@
         "subpackageMember/components/cy-illus",
         "subpackageP3/components/cy-illus",
         "subpackageJourney/components/cy-illus"
-      ]
+      ],
+      "trim": {
+        "subpackageP3/components/cy-illus": {
+          "art-b.js": {
+            "keys": {
+              "D": [
+                "clue",
+                "badge"
+              ],
+              "NAMES": [
+                "clue",
+                "badge"
+              ],
+              "D2": [
+                "stamp",
+                "gem"
+              ],
+              "NAMES2": [
+                "stamp",
+                "gem"
+              ],
+              "SPLIT": [
+                "clue",
+                "badge"
+              ],
+              "MOTION": [
+                "clue",
+                "badge"
+              ]
+            },
+            "items": {
+              "LIST": [
+                "clue",
+                "badge"
+              ]
+            },
+            "exports": [
+              "NAMES",
+              "has",
+              "split",
+              "MOTION"
+            ]
+          },
+          "art.js": {
+            "items": {
+              "ORDER": [
+                "clue",
+                "badge",
+                "stamp",
+                "gem"
+              ]
+            },
+            "exports": [
+              "layers"
+            ]
+          },
+          "index.wxss": {
+            "names": {
+              "prefix": "ib--",
+              "keep": [
+                "clue",
+                "badge",
+                "stamp",
+                "gem"
+              ]
+            }
+          }
+        },
+        "subpackageJourney/components/cy-illus": {
+          "art-b.js": {
+            "keys": {
+              "D": [
+                "clue"
+              ],
+              "NAMES": [
+                "clue"
+              ],
+              "D2": [
+                "trophy",
+                "envelope",
+                "star",
+                "sparkles"
+              ],
+              "NAMES2": [
+                "trophy",
+                "envelope",
+                "star",
+                "sparkles"
+              ],
+              "SPLIT": [
+                "clue"
+              ],
+              "MOTION": [
+                "clue"
+              ]
+            },
+            "items": {
+              "LIST": [
+                "clue"
+              ]
+            },
+            "exports": [
+              "NAMES",
+              "has",
+              "split",
+              "MOTION"
+            ]
+          },
+          "art.js": {
+            "items": {
+              "ORDER": [
+                "clue",
+                "trophy",
+                "envelope",
+                "star",
+                "sparkles"
+              ]
+            },
+            "exports": [
+              "layers"
+            ]
+          },
+          "index.wxss": {
+            "names": {
+              "prefix": "ib--",
+              "keep": [
+                "clue",
+                "trophy",
+                "envelope",
+                "star",
+                "sparkles"
+              ]
+            }
+          }
+        }
+      }
     },
     {
       "name": "playkit-utils",
@@ -36,7 +171,33 @@
       ],
       "copies": [
         "pages/playkit/utils"
-      ]
+      ],
+      "trim": {
+        "pages/playkit/utils": {
+          "keep-numerals.js": {
+            "exports": [
+              "tidyText"
+            ]
+          },
+          "sensor-contract.js": {
+            "exports": [
+              "SCAN_MATCH_NOTE",
+              "PHOTO_VERIFIED_NOTE",
+              "PHOTO_FALLBACK_VERDICT",
+              "withAttempt",
+              "freshAttempt",
+              "rewardNote"
+            ]
+          },
+          "playkit-questo.js": {
+            "exports": [
+              "stripOptionKey",
+              "codePoints",
+              "hangmanPayload"
+            ]
+          }
+        }
+      }
     },
     {
       "name": "circle-theme",
@@ -46,7 +207,17 @@
       ],
       "copies": [
         "pages/topic/utils"
-      ]
+      ],
+      "trim": {
+        "pages/topic/utils": {
+          "circle-theme.js": {
+            "exports": [
+              "themeOf",
+              "validateSelection"
+            ]
+          }
+        }
+      }
     },
     {
       "name": "chapter-flip-utils",
@@ -61,7 +232,30 @@
       ],
       "copies": [
         "pages/playkit/utils"
-      ]
+      ],
+      "trim": {
+        "pages/playkit/utils": {
+          "look-colors.js": {
+            "exports": [
+              "colorsFor",
+              "luminance"
+            ]
+          },
+          "reading-motion.js": {
+            "exports": [
+              "READ_RISE_MS",
+              "READ_STAGGER_MS",
+              "READ_CHAR_MS",
+              "READ_TRANSITION_MS"
+            ]
+          },
+          "chapter-flip-data.js": {
+            "exports": [
+              "sheetFrom"
+            ]
+          }
+        }
+      }
     },
     {
       "name": "xmas-finale-utils",
@@ -85,6 +279,484 @@
       "copies": [
         "pages/play/utils"
       ]
+    },
+    {
+      "name": "theme-look",
+      "source": "pages/play/utils",
+      "files": [
+        "theme-look.js"
+      ],
+      "copies": [
+        "pages/publish/utils/publish",
+        "pages/publishkit/utils/publish"
+      ],
+      "trim": {
+        "pages/publish/utils/publish": {
+          "theme-look.js": {
+            "exports": [
+              "STYLES",
+              "TRANSITIONS",
+              "STORY_FONTS",
+              "PALETTES",
+              "PALETTE_LABELS",
+              "XMAS",
+              "SURVIVAL_PALETTE_CLIMATE",
+              "paletteLabel",
+              "isXmas",
+              "MAPS",
+              "TIMES",
+              "TEXT_FX",
+              "DEFAULT_STYLE",
+              "SKINS",
+              "WEATHERS",
+              "PRESS",
+              "INTRO",
+              "COMPANIONS",
+              "chapterLook",
+              "normalizeLook",
+              "serializeLook",
+              "lookClass",
+              "styleOf"
+            ]
+          }
+        },
+        "pages/publishkit/utils/publish": {
+          "theme-look.js": {
+            "exports": [
+              "skinOf",
+              "normalizeLook",
+              "lookClass",
+              "textFxFor",
+              "textFxChars"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "discover-search",
+      "source": "pages/search2/shared/utils",
+      "files": [
+        "discover-search.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "pages/publish/shared/utils",
+        "pages/searchmap/shared/utils"
+      ],
+      "trim": {
+        "pages/publish/shared/utils": {
+          "discover-search.js": {
+            "exports": [
+              "firstImage"
+            ]
+          }
+        },
+        "pages/searchmap/shared/utils": {
+          "discover-search.js": {
+            "exports": [
+              "filterRows",
+              "mapPointKind"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "station-image",
+      "source": "pages/play/utils",
+      "files": [
+        "station-image.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "pages/topic/utils"
+      ],
+      "trim": {
+        "pages/topic/utils": {
+          "station-image.js": {
+            "exports": [
+              "parseImageList",
+              "firstImage",
+              "isDisplayable",
+              "resolveStationImage"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "merchant-official-channel",
+      "source": "pages/coop/shared/utils",
+      "files": [
+        "merchant-official-channel.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "pages/activity/shared/utils",
+        "pages/merchant/shared/utils"
+      ],
+      "trim": {
+        "pages/activity/shared/utils": {
+          "merchant-official-channel.js": {
+            "exports": [
+              "recruitmentGapLabel",
+              "recruitmentGapText"
+            ]
+          }
+        },
+        "pages/merchant/shared/utils": {
+          "merchant-official-channel.js": {
+            "exports": [
+              "isMerchantRecruitableEvent",
+              "decorateRecruitableEvent"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "merchant-identity-policy",
+      "source": "pages/merchant/shared/utils",
+      "files": [
+        "merchant-identity-policy.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "subpackageMember/shared/utils"
+      ],
+      "trim": {
+        "subpackageMember/shared/utils": {
+          "merchant-identity-policy.js": {
+            "exports": [
+              "resolveApplicationResponse"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "fe-author-sale",
+      "source": "pages/publish/shared/utils",
+      "files": [
+        "fe-author-sale.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "pages/topic/shared/utils"
+      ],
+      "trim": {
+        "pages/topic/shared/utils": {
+          "fe-author-sale.js": {
+            "exports": [
+              "selfSupplyBody",
+              "selfSupply",
+              "withdrawSelfSupply"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "calendar",
+      "source": "pages/topic/shared/utils",
+      "files": [
+        "calendar.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "pages/publishkit/shared/utils"
+      ],
+      "trim": {
+        "pages/publishkit/shared/utils": {
+          "calendar.js": {
+            "exports": [
+              "parse",
+              "monthDays",
+              "daysBetween",
+              "today",
+              "addDays"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "product-order",
+      "source": "pages/topic/shared/utils/commerce",
+      "files": [
+        "product-order.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "subpackageMember/shared/utils/commerce"
+      ],
+      "trim": {
+        "subpackageMember/shared/utils/commerce": {
+          "product-order.js": {
+            "exports": [
+              "PAY_MODE",
+              "FULFILLMENT",
+              "REASON_TEXT",
+              "reasonText",
+              "quoteRequest",
+              "orderRequest"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "coupon-form",
+      "source": "pages/publishkit/shared/utils",
+      "files": [
+        "coupon-form.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "subpackageMember/shared/utils"
+      ],
+      "trim": {
+        "subpackageMember/shared/utils": {
+          "coupon-form.js": {
+            "exports": [
+              "COUPON_TYPE_LABELS"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "topic-state-keys",
+      "source": "pages/publishkit/components/topic-state-keys",
+      "files": [
+        "rules.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "pages/publish/components/topic-state-keys"
+      ],
+      "trim": {
+        "pages/publish/components/topic-state-keys": {
+          "rules.js": {
+            "exports": [
+              "normalizeKeys",
+              "nameError",
+              "newKey"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "im-send-recovery",
+      "source": "subpackageB/shared/utils",
+      "files": [
+        "im-send-recovery.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "pages/shezhi/shared/utils"
+      ],
+      "trim": {
+        "pages/shezhi/shared/utils": {
+          "im-send-recovery.js": {
+            "exports": [
+              "invalidate"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "profile-review",
+      "source": "pages/merchant/shared/utils",
+      "files": [
+        "profile-review.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "pages/gerenziliao/shared/utils"
+      ],
+      "trim": {
+        "pages/gerenziliao/shared/utils": {
+          "profile-review.js": {
+            "exports": [
+              "memberAvatarText"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "refund-tiers",
+      "source": "pages/activity/utils",
+      "files": [
+        "refund-tiers.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "subpackageMember/utils"
+      ],
+      "trim": {
+        "subpackageMember/utils": {
+          "refund-tiers.js": {
+            "exports": [
+              "PASS_REFUND_TEXT",
+              "PASS_RENEWAL_TEXT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "account-link-joining",
+      "source": "pages/gerenziliao/shared/utils",
+      "files": [
+        "account-link-joining.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "pages/topic/shared/utils"
+      ],
+      "trim": {
+        "pages/topic/shared/utils": {
+          "account-link-joining.js": {
+            "exports": [
+              "currentUser",
+              "markJoining"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "coop-invite-request",
+      "source": "pages/coop/utils",
+      "files": [
+        "coop-invite-request.js"
+      ],
+      "rebaseRelativeRequires": true,
+      "copies": [
+        "pages/topic/utils",
+        "subpackageMember/utils"
+      ],
+      "trim": {
+        "pages/topic/utils": {
+          "coop-invite-request.js": {
+            "exports": [
+              "writeKey",
+              "classify"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "look-tokens",
+      "note": "编辑器弹窗预览读的外观变量与 .lk-* 类;发布页和它拉起的组件都没读的变量、都不会出现的类不带(size-h)",
+      "source": "pages/play",
+      "files": [
+        "look-tokens.wxss"
+      ],
+      "copies": [
+        "pages/publish/fabu"
+      ],
+      "trim": {
+        "pages/publish/fabu": {
+          "look-tokens.wxss": {
+            "dropVars": [
+              "--lk-ok-rgb",
+              "--pk-embed-bg",
+              "--pk-embed-ink",
+              "--pk-embed-sub",
+              "--pk-embed-soft",
+              "--pk-embed-accent",
+              "--pk-embed-ok",
+              "--pk-embed-scrim",
+              "--pk-embed-cd-bg",
+              "--pk-embed-cd-border",
+              "--pk-embed-cd-fg",
+              "--pk-embed-cd-bar",
+              "--pk-embed-cd-fill",
+              "--alb-bg",
+              "--alb-ink",
+              "--alb-sub",
+              "--alb-line",
+              "--alb-hi",
+              "--alb-hi2",
+              "--alb-hi0",
+              "--alb-c0",
+              "--alb-c1",
+              "--alb-c2",
+              "--alb-c3",
+              "--alb-c4",
+              "--pk-embed-back",
+              "--pk-embed-typed",
+              "--pk-embed-fb-bg",
+              "--pk-embed-fb-ink",
+              "--pk-cd-bg",
+              "--pk-cd-border",
+              "--pk-cd-fg",
+              "--pk-cd-bar",
+              "--pk-cd-fill",
+              "--lk-b",
+              "--lk-b-rgb",
+              "--lk-bg-rgb",
+              "--lk-ctl",
+              "--lk-dim",
+              "--lk-a-text",
+              "--gk-hi",
+              "--gk-on",
+              "--cyb-bg",
+              "--cyb-r",
+              "--cyb-clip",
+              "--cyb-tsh"
+            ],
+            "dropClasses": [
+              "lk-num",
+              "lk-dim",
+              "lk-line",
+              "lk-popwrap",
+              "sheet-body",
+              "atmosphere--default",
+              "atmosphere--blue",
+              "atmosphere--red",
+              "atmosphere--yellow",
+              "atmosphere--white",
+              "atmosphere--xmas"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "timeline",
+      "note": "俱乐部 / 会员只用竖版(从不传 mode)",
+      "source": "pages/merchant/components/cy/timeline",
+      "files": [
+        "index.wxss"
+      ],
+      "copies": [
+        "pages/club/components/cy/timeline",
+        "subpackageMember/components/cy/timeline"
+      ],
+      "trim": {
+        "pages/club/components/cy/timeline": {
+          "index.wxss": {
+            "dropClasses": [
+              "cyt--horizontal"
+            ]
+          }
+        },
+        "subpackageMember/components/cy/timeline": {
+          "index.wxss": {
+            "dropClasses": [
+              "cyt--horizontal"
+            ]
+          }
+        }
+      }
     }
   ]
 }

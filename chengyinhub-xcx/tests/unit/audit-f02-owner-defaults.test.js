@@ -30,7 +30,7 @@ test('L02-019 (owner A): an idle chapter gate repaints every 100 ms instead of e
       data: {}, _gone: false, _cv: { requestAnimationFrame: () => { rafs += 1; return 9; } },
       _turn: null, _flash: 0, _shards: [], _waves: [], _confetti: [], _confettiUntil: 0, _sparks: [{ life: 1 }],
       _tiles: [{ loose: 0, vx: 0.01, vy: 0, x: 10, tx: 10, y: 5, ty: 5, sz: 7, tsz: 7 }],
-      _paint() {},
+      _paint() {}, _pace: { rest() {}, frame() {} },
     });
     Object.keys(def.methods).forEach((k) => { vm[k] = def.methods[k].bind(vm); });
     vm._loop();
@@ -156,11 +156,12 @@ test('L02-114 (owner A): the nine backpack / player sheets share one tb-player-s
 
 test('L02-115 (owner A): unused look button styles are gone from both synced look-tokens copies', () => {
   const a = read('pages/play/look-tokens.wxss'); const b = read('pages/publish/fabu/look-tokens.wxss');
-  assert.equal(a, b, 'copies stay identical');
-  const css = a.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.equal(b, require('../../scripts/gen-shared-copies.js').expectedCopy('pages/publish/fabu/look-tokens.wxss', 'pages/play/look-tokens.wxss'), 'copy is generated');
+  for (const css of [a, b].map((x) => x.replace(/\/\*[\s\S]*?\*\//g, ''))) {
   for (const sel of ['.lk-btn--accent', '.lk-btn--text', '.lk-btn--ok', '.lk-plain']) assert.ok(!css.includes(sel), sel);
   assert.match(css, /\.lk-btn--primary \{/);
   assert.match(css, /\.lk-btn--ghost \{/);
+  }
 });
 
 // 2026-12-07 parity2:包体积棘轮超了,业主「图片走 OSS、不进包」—— 这张图挪到仓库 assets/xfer-20261207/play/(上传 OSS 后由 OSS 地址加载)

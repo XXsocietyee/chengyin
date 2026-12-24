@@ -582,7 +582,7 @@ class GlassDeck {
     let H = this.H;
     gl.viewport(0, 0, this.fbW, this.fbH);
     // 1 背景(条带模式下背景在 WXML 里,画布清成透明)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.out || null);   // out:进场要把整屏先画成一张(subpackagePass/enter/page-shot.js),平时没有,照旧画到屏上
     gl.disable(gl.BLEND);
     if (this.band) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } else this.drawBg();
     // 2 卡 → 离屏
@@ -604,7 +604,7 @@ class GlassDeck {
       order.forEach(i => this.drawCard(i, scale));
     }
     // 3 透镜 → 屏幕(叠在背景上);以下 H / 卡心一律按整屏算
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.out || null);
     const P = this.pLens;
     gl.useProgram(P.p);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.fbTex); gl.uniform1i(P.u.uTex, 0);

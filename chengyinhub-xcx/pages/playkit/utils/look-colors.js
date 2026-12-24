@@ -1,3 +1,4 @@
+// 按 pages/play/utils 生成,只留本分包用到的部分;别手改,跑 scripts/gen-shared-copies.js --write
 // 外观主色的 JS 镜像(l-icons 2026-11-11):章节门画布画圆点章节号 / 章节印要用外观主色 --lk-a 与墨色 --lk-ink,
 // 画布读不到 CSS 变量,所以把 pages/play/look-tokens.wxss 里四种外观 × 五种配色的 a / ink / bg 逐字抄成一份。
 // tests/unit/l-icons-20261111.test.js 从 wxss 重新解析并与这里逐项比对,改 wxss 必须同步改这里。
@@ -16,7 +17,6 @@ var DICE_BG = { PAPER: { BLUE: '#D2B286' } };
 // gen:look-palettes END dice
 // 老主题(没选过外观)的章节门:回落原型深色(chapter-flip/index.wxss .cf 的 #1F1F21 / #F5F5F2),主色用原来的金
 var LEGACY = { a: '#F1C94B', ink: '#F5F5F2', bg: '#1F1F21' };
-
 /** look = { style, palette, legacy, dice } (theme-look.normalizeLook 的产物);palette 没设或读不懂按 DEFAULT。 */
 function colorsFor(look) {
   if (!look || look.legacy || !look.style) return LEGACY;
@@ -26,7 +26,6 @@ function colorsFor(look) {
   var own = String(look.style).toUpperCase(), hit = st[key] ? key : 'DEFAULT', a = look.dice && (DICE_A[own] || {})[hit];
   return a ? { a: a, ink: c.ink, bg: (DICE_BG[own] || {})[hit] || c.bg } : c;
 }
-
 /** 相对亮度(WCAG):'#RRGGBB' -> 0..1。 */
 function luminance(hex) {
   var n = parseInt(String(hex || '').replace('#', ''), 16) || 0;
@@ -35,26 +34,4 @@ function luminance(hex) {
     return sum + v * [0.2126, 0.7152, 0.0722][i];
   }, 0);
 }
-/** 外观 × 配色的底是不是浅底(状态栏 / 胶囊要换黑字)。按底与墨谁亮判,不另列名单:各风格的白,加上纸本的四种浅纸。
- *  palette 传主题配色;主题没设配色时传章节配色(故事流铺的就是它)。老主题(legacy)没有外观底色,一律 false。 */
-function isLight(look, palette) {
-  if (!look || look.legacy || !look.style) return false;
-  var c = colorsFor({ style: look.style, palette: palette || look.palette });
-  return luminance(c.bg) > luminance(c.ink); // 底比墨亮 = 深字浅底(xfer-20261207:牛皮纸亮度不到 .5 也算浅底)
-}
-/** 玩家页此刻最上面那层整屏面是不是浅底 —— 状态栏前景色只从这里取(2026-11-22 业主:浅底上白字看不见)。
- *  s = { look, chapterPreset, intro, ending, finish, stats, boot, album, gate, held, story, chapterFull }
- *  开场页 / 本局完成 / 完成页 / 初始状态 / 开机 / 等待放行都是深底;相册、章节门取外观底;故事流取主题配色(没设取章节配色)。 */
-function statusBarLight(s) {
-  s = s || {};
-  var look = s.look || null, preset = String(s.chapterPreset || '').toUpperCase();
-  if (s.intro || s.ending || s.finish || s.stats || s.boot) return false;
-  if (s.album) return isLight(look);
-  if (s.gate) return !s.held && isLight(look);
-  if (!s.story) return false;
-  // 老主题(没配风格):只有章节故事流铺本章配色,白底才换;自由探索 fx-story 仍是纯黑底
-  if (!look || look.legacy) return !!s.chapterFull && preset === 'WHITE';
-  return isLight(look, look.palette || preset);
-}
-
-module.exports = { LOOK_COLORS: LOOK_COLORS, DICE_A: DICE_A, DICE_BG: DICE_BG, LEGACY: LEGACY, colorsFor: colorsFor, luminance: luminance, isLight: isLight, statusBarLight: statusBarLight };
+module.exports = { colorsFor: colorsFor, luminance: luminance };

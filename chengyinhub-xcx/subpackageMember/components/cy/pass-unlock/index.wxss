@@ -20,10 +20,21 @@
 .pu.is-on .pu__warm--2 { transform: translateY(4%); }
 .pu.is-on .pu__warm--3 { transform: translateY(0); }
 
-.pu__skip { position: absolute; right: 24rpx; top: var(--pu-top); z-index: 3; min-width: 88rpx; min-height: 88rpx; padding: 0 16rpx; box-sizing: border-box;
-  display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-body); color: var(--pu-on-warm); }
+.pu__skip, .pu__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--cy-type-body);
+}
+.pu__skip { position: absolute; right: 24rpx; top: var(--pu-top); z-index: 3; min-width: 88rpx; min-height: 88rpx; padding: 0 16rpx; box-sizing: border-box; color: var(--pu-on-warm); }
 
-.pu__stage { position: absolute; left: 0; right: 0; top: calc(var(--pu-top) + 120rpx); height: 600rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pu__stage, .pu__text, .pu__foot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+.pu__stage { left: 0; right: 0; top: calc(var(--pu-top) + 120rpx); height: 600rpx; justify-content: center; }
 .pu__obj { transform: scale(1.18); }
 .pu__mini { transform: scale(.62); margin: -48rpx 0 -40rpx; }
 
@@ -61,7 +72,8 @@
 .pu__cell.is-sep { width: 20rpx; background: transparent; }
 .pu__col { display: flex; flex-direction: column; transition: transform 1.2s cubic-bezier(.2, .9, .3, 1); }
 .pu__n, .pu__sep { display: block; height: 72rpx; line-height: 72rpx; text-align: center; font-size: 44rpx; font-weight: 700; font-variant-numeric: tabular-nums; } /* ds-ok: 拨盘数字定值 */
-.pu__unit { margin-left: 8rpx; font-size: var(--cy-type-body); color: var(--pu-on-warm); line-height: 72rpx; }
+.pu__unit, .pu__line { font-size: var(--cy-type-body); color: var(--pu-on-warm); }
+.pu__unit { margin-left: 8rpx; line-height: 72rpx; }
 
 /* 链条 */
 .pu__chain { display: flex; align-items: center; justify-content: center; transform: scale(1.5); }
@@ -71,17 +83,19 @@
 .pu__link.is-hit { opacity: 1; transform: none; }
 
 /* 文字区 */
-.pu__text { position: absolute; left: 48rpx; right: 48rpx; bottom: calc(300rpx + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 12rpx; text-align: center; }
+.pu__text, .pu__foot {
+  left: 48rpx;
+  right: 48rpx;
+}
+.pu__text { bottom: calc(300rpx + env(safe-area-inset-bottom)); gap: 12rpx; text-align: center; }
 .pu__eyebrow { font-size: var(--cy-type-caption); font-weight: 700; letter-spacing: 8rpx; color: var(--pu-on-warm); }
-.pu__title { font-size: 52rpx; font-weight: 700; line-height: 1.25; } /* ds-ok: 参考帧大标题 */
-.pu__line { font-size: var(--cy-type-body); color: var(--pu-on-warm); }
+.pu__title { font-size: 52rpx; font-weight: 700; line-height: 1.25; }  /* ds-ok: 原值未改,只挪位置 */
 
-.pu__foot { position: absolute; left: 48rpx; right: 48rpx; bottom: calc(48rpx + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 36rpx; }
+.pu__foot { bottom: calc(48rpx + env(safe-area-inset-bottom)); gap: 36rpx; }
 .pu__dots { display: flex; gap: 12rpx; }
 .pu__dot { width: 12rpx; height: 12rpx; border-radius: 6rpx; background: rgba(255, 255, 255, .4); transition: transform .3s ease, background-color .3s ease; } /* ds-ok 分页点 */
 .pu__dot.is-cur { background: var(--cy-color-text-primary); transform: scaleX(2.2); }
-.pu__btn { width: 100%; min-height: 96rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-text-primary); color: var(--cy-color-bg-page);
-  display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-body); font-weight: 700; }
+.pu__btn { width: 100%; min-height: 96rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-text-primary); color: var(--cy-color-bg-page); font-weight: 700; }
 
 /* 减少动态效果:一步一个终态,不飞、不转、不滚 */
 .pu.pu--reduced, .pu--reduced .pu__warm, .pu--reduced .pu__row, .pu--reduced .pu__box, .pu--reduced .pu__tick, .pu--reduced .pu__coin,

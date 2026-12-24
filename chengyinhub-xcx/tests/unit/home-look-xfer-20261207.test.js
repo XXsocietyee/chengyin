@@ -6,7 +6,7 @@ const fs = require('fs')
 const path = require('path')
 const ROOT = path.join(__dirname, '..', '..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
-const look = require('../../pages/publish/utils/publish/theme-look.js')
+const look = require('../../pages/play/utils/theme-look.js')
 const editor = require('../../pages/publish/fabu/theme-look-editor.js')
 const tickets = require('../../pages/topic/utils/ticket-stack.js')
 const JAVA = read('../chengyinhub-system/src/main/java/com/chengyinhub/business/util/ThemeLook.java')
@@ -25,7 +25,7 @@ test('通用外观项:取值域与后端一致,圣诞不是任何一项的选项
   // 陪伴角色与玩家页 KINDS 同口径
   assert.deepEqual(look.COMPANIONS.slice(1).map((o) => o[0].toLowerCase()), require('../../pages/play/utils/play-companion.js').KINDS)
   // 两份 theme-look.js 逐字相同
-  assert.equal(read('pages/play/utils/theme-look.js'), read('pages/publish/utils/publish/theme-look.js'))
+  assert.equal(read('pages/publish/utils/publish/theme-look.js'), require('../../scripts/gen-shared-copies.js').expectedCopy('pages/publish/utils/publish/theme-look.js', 'pages/play/utils/theme-look.js'))
 })
 
 test('通用外观项:读写往返、默认不落库、lookClass 只多出作者设过的项', () => {

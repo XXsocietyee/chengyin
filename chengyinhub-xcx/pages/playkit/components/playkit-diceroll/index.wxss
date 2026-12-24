@@ -1,5 +1,6 @@
 @import "/pages/playkit/style/gk-eyebrow.wxss";
 @import "/pages/playkit/style/play-surface.wxss";
+@import "../../style/same-accusation.wxss";
 
 /* cy-playkit-diceroll · 掷骰子(2026-12-07 kitsC:逐值照原型 dice3d.css .d3 / .d3-stage / .d3-out / .d3-total / .d3-track …)
  * 原型 390px 画布:1px = 750/390 rpx。骰子材质跟外观走 —— 画布读自己的 color(墨色)/ border-color(底色)/ outline-color(强调色)。
@@ -43,17 +44,18 @@
 .dzi--flash::after { opacity: 1; transition: opacity .22s ease-out; }
 .dz--reduced.dzi::after { display: none; }
 /* 卡里的眉标(原型 .gk__k「掷骰子」12.5px/600/.04em mute,右边让出 62rpx 的种类角标) */
-.dzi__lab { align-self: stretch; display: flex; align-items: center; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: calc(var(--cy-type-label) * .04); color: var(--gk-mute, var(--pk-embed-sub)); text-align: left; }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
+.dzi__lab, .dz__sub, .dzi__sub { color: var(--gk-mute, var(--pk-embed-sub)); }
+.dzi__lab { font-size: var(--cy-type-label); }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
 /* 收起后的那一行(原型 .gk-won__a 700 18px/1.4,margin 2px 0 4px) */
-.dzi__won { align-self: stretch; margin: 0; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; text-align: left; }   /* 原型 margin 2px 0 4px 与上下两块的 10px 外距合并(块流);这一列是 flex 不合并,这里不再加 */
+.dzi__won { margin: 0; font-size: var(--cy-type-section-title); }   /* 原型 margin 2px 0 4px 与上下两块的 10px 外距合并(块流);这一列是 flex 不合并,这里不再加 */
 /* 商家填的标题:原型卡片 .gk__t 18px/700(内嵌靠左,整屏居中) */
-.dz__k, .dzi__k { align-self: stretch; margin-bottom: 27rpx; font-weight: 700; line-height: 1.4; letter-spacing: -.005em; text-align: var(--pk-col-text, center); }   /* ds-ok 原型 .gk__t margin-bottom 14px */
+.dz__k, .dzi__k { margin-bottom: 27rpx; letter-spacing: -.005em; text-align: var(--pk-col-text, center); }   /* ds-ok 原型 .gk__t margin-bottom 14px */
 .dzi__k { padding-right: 58rpx; }   /* ds-ok 原型 .gk__t padding-right 30px */
 .dz__k { font-size: var(--cy-type-section-title); }
 .dzi__k { font-size: var(--cy-type-section-title); }
 
 /* 台面:原型 .d3-stage 214px,点骰子也掷 */
-.dz__stage { position: relative; width: 100%; height: 412rpx; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }   /* ds-ok 原型 .d3-stage 214px */
+.dz__stage { width: 100%; height: 412rpx; flex: none; flex-direction: column; }   /* ds-ok 原型 .d3-stage 214px */
 .dz__cv {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
   color: var(--gk-ink, var(--lk-ink, inherit));                              /* 原型 .d3-cv color:var(--ink):材质 = 外观墨色(没有外观 = 这一屏的字色) */
@@ -66,14 +68,14 @@
 .dz--press { opacity: .96; }
 
 /* 台面下面:原型 .d3-out--short(min-height 66px,居中,行距 6px) */
-.dz__out, .dzi__out { width: 100%; min-height: 127rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12rpx; }   /* ds-ok 原型 66px / 6px */
+.dz__out, .dzi__out { width: 100%; min-height: 127rpx; gap: 12rpx; }   /* ds-ok 原型 66px / 6px */
 /* 落定的点数:原型 .d3-total italic 900 48px/1 + d3-pop */
-.dz__sum, .dzi__sum { font-style: italic; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; transition: transform .5s cubic-bezier(.2, 1.2, .3, 1), opacity .5s cubic-bezier(.2, 1.2, .3, 1); }
+.dz__sum, .dzi__sum { line-height: 1; transition: transform .5s cubic-bezier(.2, 1.2, .3, 1), opacity .5s cubic-bezier(.2, 1.2, .3, 1); }
 .dz__sum { font-size: var(--cy-type-data-2xl); }
 .dzi__sum { font-size: var(--cy-type-data-2xl); }
-.dz--land .dz__sum, .dz--land .dzi__sum { transform: translateY(-38rpx) scale(1.18); opacity: 0; transition: none; }   /* ds-ok 原型 d3-pop 起点 -20px */
+.dz--land .dz__sum, .dz--land .dzi__sum, .d20--land .d20__total { transform: translateY(-38rpx) scale(1.18); opacity: 0; transition: none; }   /* ds-ok 原型 d3-pop 起点 -20px */
 /* 原型 .d3-sub 14px/1.55 mute,最宽 22em */
-.dz__sub, .dzi__sub { max-width: 22em; line-height: 1.55; color: var(--gk-mute, var(--pk-embed-sub)); }
+.dz__sub, .dzi__sub { max-width: 22em; line-height: 1.55; }
 .dz__sub { font-size: var(--cy-type-body); }
 .dzi__sub { font-size: var(--cy-type-body); }
 /* 卡里的主按钮照原型 .sbtn2.pri(50px 胶囊 / 高亮底 / 700);取值与 style/gk-kit.wxss 的 .g-btn.gk-btn 同一组
@@ -87,66 +89,54 @@
 .g-btn.gk-btn.g-btn--disabled { background: var(--gk-hi); color: var(--gk-on); opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
 /* 结果行(原型 .gres:勾 + 一句),取值同 gk-kit.wxss 的 .gk-res;收起后离上一行 10px。「继续」在卡里顺排:掷骰钮上距 14px,结果行里的 12px */
 .gk-res { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 31rpx; }   /* ds-ok 原型 16px */
-.gk-res__t { max-width: 577rpx; width: calc(100% - 30rpx); margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--gk-ink, var(--pk-embed-ink)); }   /* ds-ok 原型 2px 8px 6px / 300px,14.5px/500 */
-.dzi--won .dz__res { margin-top: 19rpx; }   /* ds-ok 原型 .gk-won .gres margin-top 10px */
+.gk-res__t { max-width: 577rpx; width: calc(100% - 30rpx); margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--gk-ink, var(--pk-embed-ink)); }   /* ds-ok 原型 2px 8px 6px / 300px,14.5px/500 */   /* ds-ok 原型 .gk-won .gres margin-top 10px */
 .gk-res__m { margin: 8rpx 0 19rpx; }   /* ds-ok 原型 .gmark--d 4px 0 10px */
 .g-btn.dzi__btn { margin-top: 27rpx; }      /* ds-ok 原型 .d3 .acts margin-top 14px(故事流那层给的 --pk-btn-mt 是 48rpx) */
 .g-btn.dzi__btn--res { margin-top: 23rpx; font-size: var(--cy-type-button); }   /* ds-ok 原型 .gres .sbtn2 12px;字 15.5px */
 .dz--reduced .dz__cv, .dz--reduced .dz__sum, .dz--reduced .dzi__sum { transition: none; }
 
 /* 画布起不来时的静态点位骰子(一排居中,不动)+ 一行说明 + 重试 */
-.dzi__dice { flex: none; display: flex; gap: 28rpx; }
+.dzi__dice { flex: none; gap: 28rpx; }
 .dzi__die {
-  display: flex;
-  flex-wrap: wrap;
   align-content: flex-start;
   width: 148rpx;                           /* ds-ok 原型 74px */
   height: 148rpx;
   padding: 16rpx;                          /* ds-ok 原型 9px 内距 + 2px 格间距:点心位置不变 */
-  box-sizing: border-box;
   border-radius: var(--gk-r);
   background: var(--gk-card, #f8f6f3);     /* ds-ok 兜底骰面回落米白;有外观时跟 --gk-card */
   box-shadow: inset 0 0 0 2rpx rgba(var(--gk-ink-rgb, 42, 37, 64), .08);
 }
-.dzi__pip { margin: 8.33rpx; width: 22rpx; height: 22rpx; border-radius: 50%; background: var(--gk-ink, #2a2540); }   /* ds-ok 兜底点位跟卡面墨色 */
-.dz__fb { margin-top: var(--cy-space-3); font-size: var(--cy-type-caption); opacity: .7; text-align: center; }
-.dz__retry { display: inline-flex; align-items: center; min-height: 88rpx; padding: 0 var(--cy-space-3); text-decoration: underline; } /* ds-ok: 44px 热区 */
+.dzi__pip { margin: 8.33rpx; width: 22rpx; height: 22rpx; background: var(--gk-ink, #2a2540); }   /* ds-ok 兜底点位跟卡面墨色 */
+.dz__fb { font-size: var(--cy-type-caption); opacity: .7; }
+.dz__retry, .d20__retry { display: inline-flex; padding: 0 var(--cy-space-3); } /* ds-ok: 44px 热区 */
 
 /* ===== D20 自定 DC(原型 KIT.d20 = d20Game 不带三档)===== */
 .d20 { padding-bottom: calc(env(safe-area-inset-bottom) + var(--cy-space-8) + var(--cy-space-8)); overflow-y: var(--pk-col-overflow, auto); }
 /* 2026-12-08 kitsB:卡里(内嵌)不再给贴底按钮留位 —— 按钮顺排在内容后面,卡的内距在台面;题目两边让开右上角的种类角标 */
 .d20--card { padding-bottom: 0; overflow: visible; }
 .d20--card .d20__kick, .d20--card .d20__title { padding: 0 85rpx; }
-.d20__content { display: flex; flex-direction: column; align-items: center; width: 100%; flex: none; margin: auto 0; text-align: center; }
+.d20__content { flex-direction: column; width: 100%; flex: none; margin: auto 0; }
 /* 原型 .d3-kick 600 13px/1.4 .06em mute(同 journey-check .jc__kick) */
-.d20__kick { font-size: var(--cy-type-label); font-weight: 600; line-height: 1.4; letter-spacing: calc(var(--cy-type-label) * .06); color: var(--gk-mute, var(--sub)); }
-.d20__title { font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); }   /* 原型 .gk__t 18px/700 */
+.d20__kick { font-size: var(--cy-type-label); }
+.d20__title { font-size: var(--cy-type-section-title); }   /* 原型 .gk__t 18px/700 */
 /* 原型 .d3-meta:普通 / DC / 加值 一行,13px/500 mute,间距 6px 14px */
-.d20__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12rpx 27rpx; margin-top: 15rpx; font-size: var(--cy-type-label); font-weight: 500; line-height: 1.4; color: var(--gk-mute, var(--sub)); font-variant-numeric: tabular-nums; }   /* ds-ok 原型 gap 6px 14px / margin-top 8px */
+.d20__meta { flex-wrap: wrap; gap: 12rpx 27rpx; font-size: var(--cy-type-label); }   /* ds-ok 原型 gap 6px 14px / margin-top 8px */
 
-/* 难度线 1–20(原型 .d3-track):竖线是 DC,条子在骰子停稳后涨到达成值 */
-.d20__track { position: relative; width: 100%; box-sizing: border-box; padding: 0 19rpx; margin-top: 65rpx; }   /* ds-ok 原型 padding 0 10px / margin-top 34px */
-.d20__bar { position: relative; height: 19rpx; border-radius: 10rpx; background: rgba(127, 127, 127, .18); }   /* ds-ok 原型 .d3-bar 10px / r5 / rgba(127,127,127,.18) */
-.d20__clip { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 10rpx; overflow: hidden; }   /* ds-ok 原型 .d3-clip */
-.d20__fill {
-  position: absolute; left: 0; right: 0; top: 0; bottom: 0;
-  border-radius: 10rpx;   /* ds-ok 原型 .d3-fill */
-  background: var(--gk-ink, var(--ink));
+/* 难度线 1–20(原型 .d3-track):竖线是 DC,条子在骰子停稳后涨到达成值 */   /* ds-ok 原型 padding 0 10px / margin-top 34px */   /* ds-ok 原型 .d3-bar 10px / r5 / rgba(127,127,127,.18) */   /* ds-ok 原型 .d3-clip */
+.d20__fill {   /* ds-ok 原型 .d3-fill */
   transform: translateX(-100%);
   transition: transform .9s cubic-bezier(.2, .8, .2, 1), background-color .3s ease;   /* 原型 .d3-fill:translateX 涨到 0,再淡背景色;不动画 width */
 }
 .d20__fill.is-ok { background: var(--cy-color-status-success); }
 .d20__fill.is-no { background: var(--cy-color-status-danger); }
 /* 原型 .d3-dc 过渡 left。left 每帧触发布局,改成满宽轨道 translateX */
-.d20__dc-slide { position: absolute; left: 0; top: -15rpx; bottom: -15rpx; width: 100%; transform: translateX(0%); transition: transform .4s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
-.d20__dc { position: absolute; left: 0; top: 0; bottom: 0; width: 4rpx; margin-left: -2rpx; border-radius: 2rpx; background: var(--gk-ink, var(--ink)); }   /* ds-ok 原型 .d3-dc 2px / -8px */
-.d20__dc-n { position: absolute; top: -40rpx; left: 50%; transform: translateX(-50%); font-size: var(--cy-type-body); font-weight: 800; line-height: 1; color: var(--gk-ink, var(--ink)); white-space: nowrap; font-variant-numeric: tabular-nums; }   /* ds-ok 原型 .d3-dc b 15px/800,top -21px */
-.d20__ticks { position: relative; height: 27rpx; margin-top: 17rpx; font-size: var(--cy-type-caption); font-weight: 500; line-height: 1; color: var(--gk-mute, var(--sub)); font-variant-numeric: tabular-nums; }   /* ds-ok 原型 .d3-ticks 14px / 9px */
-.d20__tick { position: absolute; top: 0; transform: translateX(-50%); }
+.d20__dc-slide { transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.d20__dc { bottom: 0; width: 4rpx; margin-left: -2rpx; border-radius: 2rpx; }   /* ds-ok 原型 .d3-dc 2px / -8px */
+.d20__dc-n { font-size: var(--cy-type-body); }   /* ds-ok 原型 .d3-dc b 15px/800,top -21px */
+.d20__ticks { font-size: var(--cy-type-caption); }   /* ds-ok 原型 .d3-ticks 14px / 9px */
 
-/* 台面(原型 .d3-stage 214px);天然 20 时后面亮一圈强调色(原型 .is-crit::before;不呼吸 —— 不加关键帧) */
-.d20__stage { position: relative; width: 100%; height: 412rpx; flex: none; }   /* ds-ok 原型 .d3-stage 214px */
-.d20__stage::before { content: ''; position: absolute; left: 50%; top: 46%; width: 454rpx; height: 454rpx; margin: -227rpx 0 0 -227rpx; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--lk-a-rgb, 127, 127, 127), .36), rgba(var(--lk-a-rgb, 127, 127, 127), 0)); opacity: 0; transition: opacity .4s ease; pointer-events: none; }   /* ds-ok 原型 236px 光晕 */
+/* 台面(原型 .d3-stage 214px);天然 20 时后面亮一圈强调色(原型 .is-crit::before;不呼吸 —— 不加关键帧) */   /* ds-ok 原型 .d3-stage 214px */
+.d20__stage::before { transition: opacity .4s ease; }   /* ds-ok 原型 236px 光晕 */
 .d20__stage.is-crit::before { opacity: 1; }
 .d20__canvas {
   position: relative; width: 100%; height: 100%;
@@ -157,26 +147,17 @@
   transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);   /* 只给没有 this.animate 的基础库 */
 }
 .d20--thud .d20__canvas { transform: scale(1.07, .93); transition: none; }
-.d20__retry { display: inline-flex; align-items: center; min-height: 88rpx; padding: 0 var(--cy-space-3); color: var(--gk-ink, var(--ink)); } /* ds-ok: accessible retry touch target. */
-.d20__error { font-size: var(--cy-type-caption); color: var(--gk-mute, var(--sub)); }
+.d20__retry { min-height: 88rpx; } /* ds-ok: accessible retry touch target. */
+.d20__error { font-size: var(--cy-type-caption); }
 
-/* 台面下面(原型 .d3-out,min-height 118px,行距 4px) */
-.d20__out { width: 100%; min-height: 227rpx; display: flex; flex-direction: column; align-items: center; gap: 8rpx; }   /* ds-ok 原型 118px / 4px */
+/* 台面下面(原型 .d3-out,min-height 118px,行距 4px) */   /* ds-ok 原型 118px / 4px */
 .d20__total {
   font-size: var(--cy-type-data-2xl);            /* 原型 .d3-total italic 900 48px/1 */
-  font-style: italic;
-  font-weight: 900;
-  line-height: 1;
-  color: var(--gk-ink, var(--ink));
-  font-variant-numeric: tabular-nums;
   transition: transform .5s cubic-bezier(.2, 1.2, .3, 1), opacity .5s cubic-bezier(.2, 1.2, .3, 1);   /* 原型 d3-pop */
-}
-.d20--land .d20__total { transform: translateY(-38rpx) scale(1.18); opacity: 0; transition: none; }   /* ds-ok 原型 d3-pop 起点 -20px */
-.d20__nat { font-size: var(--cy-type-label); font-weight: 700; line-height: 1.35; color: var(--gk-mute, var(--sub)); }   /* 原型 .d3-nat 13px/700 */
-.d20__nat.is-crit { color: var(--gk-hi, var(--ink)); }
-.d20__line { font-size: var(--cy-type-body); line-height: 1.5; color: var(--gk-mute, var(--sub)); font-variant-numeric: tabular-nums; }   /* 原型 .d3-line 14px */
-.d20__b { font-weight: 700; color: var(--gk-ink, var(--ink)); }
-.d20__verdict { margin-top: 4rpx; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.3; }   /* ds-ok 原型 .d3-verdict 18px/700,margin-top 2px */
+}   /* ds-ok 原型 d3-pop 起点 -20px */
+.d20__nat { font-size: var(--cy-type-label); line-height: 1.35; }   /* 原型 .d3-nat 13px/700 */
+.d20__line { font-size: var(--cy-type-body); }   /* 原型 .d3-line 14px */
+.d20__verdict { margin-top: 4rpx; font-size: var(--cy-type-section-title); }   /* ds-ok 原型 .d3-verdict 18px/700,margin-top 2px */
 .d20__verdict.is-ok { color: var(--cy-color-status-success); }
 .d20__verdict.is-no { color: var(--cy-color-status-danger); }
 /* 原型 finish → api.ok 那一行(.gres / .gres--quiet):墨色一句,成功带 ✓;失败安静一句、行高 1.7(故事照样继续) */
@@ -185,11 +166,10 @@
 .d20__result { margin-top: var(--cy-space-3); font-size: var(--cy-type-body); line-height: 1.6; color: var(--gk-ink, var(--ink)); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* 按住摇骰(原型 .d3-roll / .d3-charge):按钮里一条底色蓄力条 1.4s 线性涨满;松手回 0 不走过渡 */
-.d20__roll { overflow: hidden; touch-action: none; user-select: none; background: var(--gk-hi); color: var(--gk-on); box-shadow: var(--gk-sel-sh, none); }   /* 原型 .d3-roll 是 .sbtn2.pri:卡面高亮色(纸本砖红 / 星尘白 / 末世橙 / 城市黄),不读页面强调色 --lk-a(纸本金、星尘米白,r7 P2) */
+.d20__roll { background: var(--gk-hi); color: var(--gk-on); box-shadow: var(--gk-sel-sh, none); }   /* 原型 .d3-roll 是 .sbtn2.pri:卡面高亮色(纸本砖红 / 星尘白 / 末世橙 / 城市黄),不读页面强调色 --lk-a(纸本金、星尘米白,r7 P2) */
 .d20__roll.g-btn--disabled { opacity: .55; box-shadow: none; }   /* 原型 .sbtn2[disabled] */
-.d20__charge { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--gk-on); opacity: .24; transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }   /* ds-ok 原型 .d3-charge background:var(--bg)，--bg 即 --gk-on */
+.d20__charge { left: 0; top: 0; bottom: 0; width: 100%; background: var(--gk-on); opacity: .24; transform-origin: 0 50%; transform: scaleX(0); }   /* ds-ok 原型 .d3-charge background:var(--bg)，--bg 即 --gk-on */
 .d20__charge.is-on { transform: scaleX(1); transition: transform 1.4s linear; }
-.d20__roll-t { position: relative; }
 .pk--reduced .d20__fill, .pk--reduced .d20__canvas, .pk--reduced .d20__total, .pk--reduced .d20__stage::before, .pk--reduced .d20__dc-slide { transition: none; }
 /* 按下:原型 spring.js 的按压(宽按钮压到 x .975 / y .96);这里是 transform 过渡,松手弹回 */
 .g-btn.gk-btn.dzi__btn.g-btn--press { transform: scale(.975, .96); }

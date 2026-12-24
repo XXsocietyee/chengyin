@@ -66,8 +66,16 @@ node pack.js --film /tmp/f --name 星尘 --out ../../../../docs/dice-audit/story
 
 | 测试 | 结果 | 和 feat 头 3dd434291 比 |
 |---|---|---|
-| `tests/playrun` 加 `pages/playrun` 里的，全套 1437 条 | 红在 5 个文件 | 都是 feat 头本来就红的：`guard/hands`（排序第二根手指）、`m5-10/kit` 和 `tone` 和 `m7-b/component`（纸本蓝换了颜色，测试没跟）、`m7-aa/write`（没有出发页以后测试没跟）。feat 红的 `m5-0/shell` 这里好了 |
+| `tests/playrun` 加 `pages/playrun` 里的，全套 1451 条 | 红在 5 个文件 | 都是 feat 头本来就红的：`guard/hands`（排序第二根手指）、`m5-10/kit` 和 `tone` 和 `m7-b/component`（纸本蓝换了颜色，测试没跟）、`m7-aa/write`（没有出发页以后测试没跟）。feat 红的 `m5-0/shell` 这里好了 |
 | 没开掷骰的底（`m7-bag/plain`、`m7-look/same`） | 过 | 页面数据和展开的节点与 feat 头一字不差。`plain.base.json` 照 feat 头重录过，因为 feat 自己改了页面数据 |
-CLOUD
+| `tests/unit` 20 片，本地照云上的切法 | 红 2 条 | 见下 |
+| `ci/xcx-check.sh` | XCX | 和 feat 头一样没有红的 |
+
+单测红的两条：
+
+- 全部包合计大小：feat 头 15771.3 KB，这里 15838.5 KB，上限 15445.8 KB。feat 头本来就红，这边**多了约 67 KB**。
+- `skyline-webview-equiv`：feat 头是绿的，**这条红是这一支带来的**，117 处。理由在 `story-skyline-理由.md`，等组长定。
+
+**云上 20 片没有完整跑成。** 最后那次 `actions/runs/51589239320`（987f914fc）13:00 被人取消，没有重派。前一次 `51585038063`（09308ca57，父提交 3066c453d）取消前跑完的 11 片（1、6、7、10、11、12、13、16、18、19、20）和静态门都是绿的，其余 9 片没跑。
 
 没跑：真机、微信开发者工具、Skyline。

@@ -74,5 +74,5 @@ test('减弱动态：有底，不荡；城市有循环片：不另加；分包�
 })
 test('那一层：只在开局这一步出，铺满，不接手指', () => {
   const x = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), c = fs.readFileSync(path.join(X, 'pages/play/index.wxss'), 'utf8')
-  assert.match(x, /<view wx:if="\{\{order === 'dice' && dice\.hold\}\}" class="look-city" style="pointer-events:none;[^"]*transition:opacity \.6s,transform 6s/); assert.match(/\n\.look-city \{([^}]*)\}/.exec(c)[1], /position:absolute;.*width:100%; height:100%;/)
+  assert.match(x, /<view wx:if="\{\{order === 'dice' && dice\.hold\}\}" class="look-city" style="pointer-events:none;[^"]*transition:opacity \.6s,transform 6s/); const d = require('../guard/layers.js').sheet(c)['look-city']; [/position: ?absolute/, /width: ?100%/, /height: ?100%/].forEach((r) => assert.match(d, r))
 })

@@ -30,9 +30,8 @@
 /* 状态签按内容自然宽度,不再 102rpx 定宽裁掉「未开始」 */
 .canyubox_li_right_top_zt{ max-width: 100%;}
 .canyubox_li_right_top_zt text{ width: 100%; height: 40rpx; line-height: 40rpx; overflow: hidden; display: block; border-radius: var(--cy-radius-sm); text-align: center; font-size: var(--cy-type-label); font-weight:bold;}
-.canyubox_li_right_time{ font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); margin-bottom: var(--cy-space-1-5);}
-.canyubox_li_right_time image{ width: 24rpx; height: 24rpx; vertical-align: top;margin: var(--cy-legacy-4) var(--cy-legacy-6) 0 0;}
-.canyubox_li_right_txt{font-size: var(--cy-type-label); color: var(--cy-color-text-secondary);}
-.canyubox_li_right_txt image{ width: 24rpx; height: 24rpx; vertical-align: top; margin: var(--cy-legacy-4) var(--cy-legacy-6) 0 0;}
+.canyubox_li_right_time, .canyubox_li_right_txt { font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); }
+.canyubox_li_right_time{ margin-bottom: var(--cy-space-1-5);}
+.canyubox_li_right_time image, .canyubox_li_right_txt image{ width: 24rpx; height: 24rpx; vertical-align: top;margin: var(--cy-legacy-4) var(--cy-legacy-6) 0 0;}
 /* 2026-11-02 round2:与我的订单/积分明细同一入场(utils/page-motion.js;容器 --pm-* 置 1 时先隐着,再依次浮上来;静止时无过渡) */
 .canyubox_li { filter: opacity(calc(1 - var(--pm-l, 0))); translate: 0 calc(var(--pm-l, 0) * 31rpx); transition: filter var(--pm-l-d, 0s) ease, translate var(--pm-l-d, 0s) cubic-bezier(.2,.82,.2,1), transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) var(--cy-ease-out); transition-delay: calc(var(--pm-l-s, 0) * (0ms + min(var(--pmi, 0), 8) * 30ms)), calc(var(--pm-l-s, 0) * (0ms + min(var(--pmi, 0), 8) * 30ms)), 0s, 0s; }

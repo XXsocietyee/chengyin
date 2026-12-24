@@ -4,18 +4,16 @@
 
 /* 规则难度:三张大卡,选中的填满强调色、微微浮起,点一下回弹 */
 .dif { display: flex; gap: 20rpx; padding-top: 4rpx; }
+.dif__c, .xp__go { display: flex; align-items: center; color: var(--cy-color-text-primary); }
 .dif__c {
   flex: 1 1 0;
   min-width: 0;
-  display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 16rpx;
   padding: 32rpx 8rpx 28rpx;
   border-radius: var(--cy-radius-lg);
   background: var(--cy-color-bg-surface);
   box-shadow: inset 0 0 0 1px var(--cy-color-border-strong);
-  color: var(--cy-color-text-primary);
   transition: transform var(--cy-motion-expand) var(--cy-ease-spring), box-shadow var(--cy-motion-expand) var(--cy-ease-standard), background-color var(--cy-motion-fast) var(--cy-ease-standard), color var(--cy-motion-fast) var(--cy-ease-standard);
 }
 .dif__c.is-on { background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); box-shadow: 0 20rpx 44rpx rgba(0, 0, 0, .16), 0 4rpx 12rpx rgba(0, 0, 0, .10); transform: translateY(-6rpx); } /* ds-ok 选中的难度卡微微浮起(原型 dif__c.is-on) */
@@ -36,14 +34,19 @@
 @media (prefers-reduced-motion: reduce) { .dif__c { transition: none; } }
 
 /* 就地展开 */
-.xp__row { position: relative; display: flex; align-items: center; min-height: 92rpx; padding: var(--cy-space-2) var(--cy-space-4); box-sizing: border-box; background: var(--cy-color-bg-surface); }
-.xp__row--hr::before { content: ""; position: absolute; left: var(--cy-space-4); right: 0; top: 0; height: 1px; background: var(--cy-color-border-subtle); }
+.xp__row, .xp__field {
+  display: flex;
+  align-items: center;
+  background: var(--cy-color-bg-surface);
+  position: relative;
+}
+.xp__row { min-height: 92rpx; padding: var(--cy-space-2) var(--cy-space-4); box-sizing: border-box; }
+.xp__row--hr::before, .xp__del::before { content: ""; position: absolute; left: var(--cy-space-4); right: 0; top: 0; height: 1px; background: var(--cy-color-border-subtle); }
 .xp__del { position: relative; display: flex; align-items: center; min-height: 92rpx; padding: 0 var(--cy-space-4); font-size: var(--cy-type-body); color: var(--cy-color-status-danger); }
-.xp__del::before { content: ""; position: absolute; left: var(--cy-space-4); right: 0; top: 0; height: 1px; background: var(--cy-color-border-subtle); }
 .xp__in { flex: 1 1 auto; min-width: 0; text-align: right; font-size: var(--cy-type-body); color: var(--cy-color-text-primary); }
 .xp__in--l { text-align: left; }
-.xp__field { position: relative; display: flex; align-items: center; gap: var(--cy-space-2); min-height: 100rpx; padding: 0 var(--cy-space-4); background: var(--cy-color-bg-surface); }
-.xp__go { flex: none; min-height: 88rpx; display: flex; align-items: center; font-size: var(--cy-type-button); font-weight: 600; color: var(--cy-color-text-primary); }
+.xp__field { gap: var(--cy-space-2); min-height: 100rpx; padding: 0 var(--cy-space-4); }
+.xp__go { flex: none; min-height: 88rpx; font-size: var(--cy-type-button); font-weight: 600; }
 .xp__go.is-off { color: var(--cy-color-text-disabled); }
 
 

@@ -4,7 +4,7 @@
 function mine(scene, make) { const list = [], add = scene.add; scene.add = l => { list.push(l); return add(l); }; try { return [make(), list]; } finally { scene.add = add; } }
 function shrink(scene, list, a) {
   const V = scene.view, q = { x: a.x, y: a.y, s: 1 };
-  const matrix = V.matrix, moved = o => { const m = matrix(o), s = q.s, x = 2 * (q.x - s * a.x) / V.W - 1 + s, y = 1 - s - 2 * (q.y - s * a.y) / V.H; for (let c = 0; c < 16; c += 4) { m[c] = s * m[c] + x * m[c + 3]; m[c + 1] = s * m[c + 1] + y * m[c + 3]; } return m; };
+  const matrix = V.matrix, moved = (o, h) => { const m = matrix(o, h), s = q.s, x = 2 * (q.x - s * a.x) / V.W - 1 + s, y = 1 - s - 2 * (q.y - s * a.y) / V.H; for (let c = 0; c < 16; c += 4) { m[c] = s * m[c] + x * m[c + 3]; m[c + 1] = s * m[c + 1] + y * m[c + 3]; } return m; };
   list.forEach(l => {
     const { draw, draw2d } = l; l.step = null;   // 停在这一刻的样子，不再滚
     if (draw) l.draw = (...p) => { V.matrix = moved; try { draw(...p); } finally { V.matrix = matrix; } };

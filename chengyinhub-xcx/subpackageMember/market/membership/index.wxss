@@ -1,3 +1,5 @@
+@import '../../style/market.wxss';
+
 .pp { color: var(--cy-color-text-primary); background: var(--cy-color-bg-page); }
 .pp__frame, .pp__body, .pp__slide, .pp__copy, .pp__scene, .pp__benefits, .pp__detail { display: flex; flex-direction: column; }
 .pp__frame { height: 100vh; box-sizing: border-box; padding: 0 38rpx calc(44rpx + env(safe-area-inset-bottom)); background: radial-gradient(ellipse 92% 61% at 65% 104%, rgba(198,204,214,.58), transparent 96%); } /* ds-ok 第六轮钥匙下的银灰光晕 */
@@ -14,7 +16,7 @@
 .pp__copy { text-align: center; align-items: center; gap: 12rpx; }
 .pp__eb { font-size: var(--cy-type-caption); letter-spacing: .25em; color: var(--cy-text-body); }
 .pp__h { font-size: var(--cy-type-page-title); line-height: 1.25; font-weight: 700; }
-.pp__desc, .pp__intro { font-size: var(--cy-type-body); color: var(--cy-text-body); }
+.pp__desc, .pp__intro, .pp__plan { font-size: var(--cy-type-body); color: var(--cy-text-body); }
 .pp__dots, .pp__links, .pp__pill, .pp__seal, .pp__cover, .pp__day, .pp__stamp { display: flex; align-items: center; justify-content: center; }
 .pp__dots { height: 88rpx; gap: var(--cy-space-2); width: 200rpx; align-self: center; }
 .pp__dot { width: 46rpx; height: 14rpx; background: var(--cy-color-text-primary); opacity: .35; border-radius: var(--cy-radius-pill); transform: scaleX(.31); transform-origin: right; transition: transform var(--cy-motion-fast), opacity var(--cy-motion-fast); }
@@ -22,9 +24,9 @@
 .pp__dot.selected { transform: scaleX(1); opacity: 1; }
 .pp__foot { flex: none; }
 .pp__plans { display: flex; padding: 6rpx; margin-bottom: var(--cy-space-2); background: var(--cy-color-bg-surface-subtle); border-radius: var(--cy-radius-pill); }
-.pp__plan { flex: 1; line-height: 88rpx; text-align: center; color: var(--cy-text-body); font-size: var(--cy-type-body); border-radius: var(--cy-radius-pill); transition: var(--cy-tr-press); }
-.pp__plan.is-on { color: var(--cy-color-text-inverse); background: var(--cy-color-text-primary); font-weight: 650; }
-.pp__pill { min-height: 104rpx; padding: 0 20rpx; border-radius: var(--cy-radius-pill); font-size: var(--cy-type-card-title); font-weight: 650; text-align: center; background: var(--cy-color-text-primary); color: var(--cy-color-text-inverse); }
+.pp__plan { flex: 1; line-height: 88rpx; text-align: center; border-radius: var(--cy-radius-pill); transition: var(--cy-tr-press); }
+.pp__plan.is-on, .pp__pill { color: var(--cy-color-text-inverse); background: var(--cy-color-text-primary); font-weight: 650; }
+.pp__pill { min-height: 104rpx; padding: 0 20rpx; border-radius: var(--cy-radius-pill); font-size: var(--cy-type-card-title); text-align: center; }
 .pp__pill.is-off { opacity: .65; }
 .pp__secondary { margin-top: 20rpx; color: var(--cy-color-text-primary); background: var(--cy-comp-sheet-bg); }
 .pp__links { margin-top: 12rpx; gap: var(--cy-space-3); }
@@ -76,18 +78,7 @@
   .is-held .pp__foot { margin-top: 36rpx; }
 }
 .pp__sh { display: flex; flex-direction: column; gap: var(--cy-space-3); padding: var(--cy-space-2) 0; color: var(--cy-color-text-primary); }
-.mk-card { display: flex; flex-direction: column; gap: var(--cy-space-1-5); padding: var(--cy-space-4); background: var(--cy-color-bg-surface); border-radius: var(--cy-radius-lg); transition: var(--cy-tr-press); }
-.mk-card__head { display: flex; gap: var(--cy-space-2); }
+.mk-card { transition: var(--cy-tr-press); }
 .mk-card__kind, .mk-card__city, .mk-card__meta, .mk-card__cover { font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); }
-.mk-card__name { font-size: var(--cy-type-card-title); font-weight: 700; }
-.mk-card__foot { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cy-space-3); margin-top: var(--cy-space-1); }
-.mk-card__price { font-size: var(--cy-type-body); font-weight: 700; font-variant-numeric: tabular-nums; }
-.mk-group { background: var(--cy-color-bg-surface); border-radius: var(--cy-radius-lg); overflow: hidden; }
-.mk-group__title { display: block; margin-top: var(--cy-space-2); font-size: var(--cy-type-label); font-weight: 700; color: var(--cy-color-text-secondary); }
-.mk-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--cy-space-3); min-height: 88rpx; box-sizing: border-box; padding: var(--cy-space-3) var(--cy-space-4); }
-
-.mk-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
-.mk-row__side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4rpx; }
-.mk-row__title { font-size: var(--cy-type-body); }
-.mk-row__sub { font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); font-variant-numeric: tabular-nums; }
-.mk-row__amt { font-size: var(--cy-type-body); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mk-card__name { font-size: var(--cy-type-card-title); }
+.mk-row { justify-content: space-between; }
