@@ -143,7 +143,7 @@ function createStage(o) {
       if (scene.gl && g.q) die.body.q = qn(qm(qa([0, 0, 1], -360 * e * Math.PI / 180), g.q));
     }
     if (to) g.rival.set(g.fade = 1 - Math.min(1, g.t / OUT));
-    scene.tick(ms); if (off) return; ui.step(ms); if (die.flat) ui.flats([die, rival].map(face)); ui.flush();
+    scene.tick(ms); if (off) return; pet.sync(); pet.next(); ui.step(ms); if (die.flat) ui.flats([die, rival].map(face)); ui.flush();
     if (u === 1) { if (raf !== null) clock.caf(raf); raf = null; }
   }
   /* 从这一刻起你那颗归返回管：停在现在的样子，往正文里缩 */
