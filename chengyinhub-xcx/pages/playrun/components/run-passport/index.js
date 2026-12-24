@@ -208,12 +208,12 @@ Component({
       try {
         const list = trip.photos.slice(0, 2), got = await Promise.all(list.map((p) => assets.image(p.url))), photos = got.filter(Boolean);
         if (job.sceneBook) {
-          const pic = await share.scene({ open: BOOKS[look]().open, die: s.die, trip: { ...trip, photos: list.filter((_, i) => got[i]) }, photos, sw, sh, still: job.still, alive, lamps: lamps(s), make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }), rest: () => job.clock.wait(1), lap() {} }).catch(() => '');
+          const pic = await share.scene({ open: BOOKS[look]().open, skin: s, trip: { ...trip, photos: list.filter((_, i) => got[i]) }, photos, sw, sh, still: job.still, alive, lamps: lamps(s), make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }), rest: () => job.clock.wait(1), lap() {} }).catch(() => '');
           if (pic || !alive()) return pic;
         }
         if (!job.seal) await this._ink(job);
         const { pw, ph } = job.box;
-        return await share.flat({ pw, ph, faces: job.all.slice(2, 4), seal: job.seal, photos, die: s.die });
+        return await share.flat({ pw, ph, faces: job.all.slice(2, 4), seal: job.seal, photos, skin: s });
       } finally { assets.free(); }
     },
     // 拿不到 WebGL 就淡过去，不影响看

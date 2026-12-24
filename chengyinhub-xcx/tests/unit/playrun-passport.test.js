@@ -377,6 +377,12 @@ for (const [name, how, gl2] of [['星尘', { look: 'stardust' }, true], ['城市
   assert.equal(m.log.freed, m.log.made); assert.ok(m.log.open.slice(4).every((c) => c.width === 1), '画布没收');
 });
 
+test('分享图上的三颗骰子：四套各是各的料，不随输赢变绿变红，数字都看得清', () => {
+  const { stuff } = require(path.join(DIR, 'share.js')), { skin } = require('../../pages/playrun/skins/index.js'), { contrast } = require('../../pages/playrun/core/tint.js'), body = {};
+  for (const l of ['stardust', 'paper', 'survival', 'cyber']) for (const p of ['default', 'red', 'yellow', 'blue', 'white']) { const { plain } = stuff(skin(l, p)); body[l + p] = plain.body; [plain.body, plain.face].forEach((g) => assert.ok(contrast(plain.num, g) >= 4, `${l} ${p} ${contrast(plain.num, g)}`)); }
+  assert.equal(new Set(['stardust', 'paper', 'survival', 'cyber'].map((l) => body[`${l}default`])).size, 4); assert.notEqual(body.cyberdefault, body.cyberred, '配色没跟着走');
+});
+
 test('分享图没存成：说一声，按钮还能再点；画到一半走人不再说话', async () => {
   const m = mount({ look: 'paper', film: true, data: seen }), d = m.vm.data, tap = () => m.vm.onAct({ currentTarget: { dataset: { type: 'share' } } }), acts = () => m.log.events.filter(([e]) => e === 'act').map(([, q]) => q.type);
   wx.canvasToTempFilePath = (o) => setImmediate(() => o.fail(new Error('x')));
