@@ -24,7 +24,7 @@ function load(view = fixtures.personal) {
     openSetting(options) { options.success({ authSetting: { 'scope.werun': true } }); },
   };
   delete require.cache[pagePath]; require(pagePath);
-  const page = { ...definition, data: { ...clone(definition.data), topicId: 9, nodes: [{ nodeId: 41, name: '主挑战' }] }, _themeHidden: true };
+  const page = { ...definition, ...require('../helpers/play-acts.js').taken('theme-backpack', () => Promise.resolve({ code: 500 })), data: { ...clone(definition.data), topicId: 9, nodes: [{ nodeId: 41, name: '主挑战' }] }, _themeHidden: true };
   page.setData = function(patch) { for (const [key, value] of Object.entries(patch)) {
     const parts = key.split('.'); let target = this.data;
     for (const part of parts.slice(0, -1)) target = target[part] || (target[part] = {});
