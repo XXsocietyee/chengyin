@@ -2720,10 +2720,6 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .fin-pane .fsec__h{ display:none; }
 .play--sky .fin-pane.is-all .fsec__h{ display:block; }
 .play--sky .fin-pane .frow{ padding:18rpx 31rpx; }
-/* 从票夹演着进来:盖住这一页的全部,只让确认框和轻提示在上面 */
-.enter-in { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 890; }
-.enter-in.is-pic { background: #000; } /* ds-ok 图还没解开的那一格 */
-.enter-in__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 /* 掷骰总控:压过故事流(106)和返回钮,低于地图(108)。读正文时只有它自己的按钮接手指 */
 .dice-stage { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 107; pointer-events: none; }
 .dice-stage.is-on { pointer-events: auto; }
@@ -2787,6 +2783,3 @@ page { background: var(--cy-color-bg-page); }
 /* 天气不断：封面淡掉、字先出来的这一段只把背景压暗，天气照样走；放开时压暗退掉 */
 .chfull.ch-cin.ch-lead .ch-cin__veil { opacity: .6; }
 .chfull.ch-lead.ch-cin--go .ch-cin__veil { opacity: 0; }
-/* 出发页等骰子：背景那张画（星、纸、街景）自己慢慢推近，别的不动。压在原来的底图上，和它同一张 */
-.brief-drift { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; background-position: center; pointer-events: none; }
-.brief-drift.is-go { transform: scale(1.2); transition: transform 9s linear; }

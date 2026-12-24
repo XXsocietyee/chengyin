@@ -15,6 +15,7 @@ const svg = (k, col, on) => 'data:image/svg+xml,' + encodeURIComponent('<svg xml
 const NONE = {};
 
 Component({
+  options: { virtualHost: true },   // 层级和掷骰那层在同一处比：手机上组件外壳会自成一层
   behaviors: [base],
   properties: { petName: { type: String, value: '' } },
   data: { say: '', flash: '', red: '', row: null, icons: [], last: false, bye: false, box: null, away: false, quake: '' },

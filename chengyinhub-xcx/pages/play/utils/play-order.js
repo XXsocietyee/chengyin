@@ -1,69 +1,40 @@
 'use strict'
-// 进一局的先后只有这一处管：出发页（从票夹演着进来的是 enter，不出出发页）→ 开局骰子、分点 → 第一章的开场（路线地图 → 章节门 → 章名和第一段）→ 正文。
-// 进游戏的飞行（finale 在做）接在 brief 后面，加一行就行。
+// 进一局的先后只有这一处管。开了掷骰：开局骰子、分点 → 第一章的开场（路线地图 → 章节门 → 章名和第一段）→ 正文，没有出发页（业主 12-24）。
+// 没开掷骰：出发页 → 第一章的开场 → 正文。票夹进游戏的那段动画（finale 在做）接在 dice 前面。
 // data.order 是现在走到哪一步。一步完了调 _orderDone(那一步)，这里才放下一步，别处不许自己往下走。
 // 走到 read 以前故事页一帧都不露（index.wxml 的 is-wait），openChapterFull 在 gate 以前直接返回。
-// 盖在上面的那一层（出发页、路线地图）等下一步的画面起来了才撤（_orderUp），中间不空一下。没开掷骰的照旧：出发页先淡干净再往下走（index.js startStoryIntro）。
+// 盖在上面的那一层（出发页、路线地图）等下一步的画面起来了才撤（_orderUp），中间不空一下。没开掷骰的：出发页先淡干净再往下走（index.js startStoryIntro）。
 // 圣诞颂歌不走这张表：order 一直是空的，和以前一样。
 const storyResume = require('./story-resume.js')
 const RM = require('./reading-motion.js')
 const playLook = require('./play-look.js')
-const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
-const { ticketWalletUrl } = require('./ticket-wallet-url.js')
 
 // go(page)：开始这一步。true = 接住了，走完自己说；false = 这一步没有，直接下一步
 const STEPS = {
-  enter: { next: 'dice', go: (p) => p._orderCome() },
   brief: { next: 'dice' },
-  dice: { next: 'fly', go: (p) => { const on = p._diceOpen(); if (on) p._briefDrift(); return on } },
+  dice: { next: 'fly', go: (p) => p._diceOpen() },
   fly: { next: 'gate', go: (p) => p._orderFly() },
   gate: { next: 'read', go: (p) => { p._briefOut(() => p.openChapterFull()); return true } },
 }
-const EARLY = ['enter', 'brief', 'dice', 'fly']
+const EARLY = ['brief', 'dice', 'fly']
 const COVER_TRIES = 60   // 封面一直没盖满（没下到），约 3.6 秒后地图也得撤
-const RISE = 200   // 骰子从说「开局」到画出来要这么久，出发页多盖一会儿，中间不露空底
+const MAP_WAIT = 2000, MAP_ASK = 100   // 路线图的清单还没到：最多等这么久，多久问一次
 
 const methods = {
-  /** 从票夹演着进来的（subpackagePass/enter/wallet.js 留了口信）：第一格就盖着交接那张图，接着演后半。没有口信 = false，照旧从出发页起 */
-  _orderCome() {
-    const app = getApp().globalData || {}, was = this._orderNote()
-    app.enter = null
-    if (!was) return false
-    this.setData({ enterIn: { on: true, cv: true, pic: was.pic, fade: 1 } })
-    const done = () => {   // 出发页那一下该做的在这儿补：记下看过，要起名的先起名
-      if (!this._enterRead) { this.setData({ order: '' }); return }   // 不走这张表的（没读出来、自由探索）：只撤盖布
-      storyResume.patch(this._runSessionScope(), { intro: true })
-      const next = () => this._orderDone('enter')
-      if (!this._castGate(next)) next()
-    }
-    const lost = () => { if (this._playDisposed) return; this.setData({ enterIn: { on: false }, order: '' }); if (this._enterRead) this._openStory() }   // 进场的分包没来：回到出发页
-    require.async('../../../subpackagePass/enter/game.js').then((g) => {
-      if (this._playDisposed) return
-      const note = g.take()
-      if (!note) { lost(); return }
-      this._enter = g.create(this, { note, done, away: () => {
-        g.give(Object.assign({}, note, { home: true })); app.enter = { pic: note.pic, since: Date.now() }
-        wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) + (this.data.topicId ? '&' : '?') + 'enterBack=1' })
-      } })
-    }, lost)
-    this._enterFrom = true
-    return true
-  },
-  _orderNote() { const was = ((getApp() || {}).globalData || {}).enter; return was && Date.now() - was.since < 4000 ? was : null },
-  /** 演着进来的，票夹已经关了：离开这一局就重新开一张票夹，不退到票夹的上一页 */
-  _orderAway() {
-    if (!this._enterFrom) return false
-    releaseNativeBackGuards(() => wx.redirectTo({ url: ticketWalletUrl(this.data.topicId) }))
-    return true
-  },
-  onEnterTap(e) { const t = (e.touches && e.touches[0]) || {}; if (this._enter) this._enter.tap(t.clientX, t.clientY) },
-  onEnterBack() { if (this._enter) this._enter.back() },
   _orderFrom(step) {
     for (let at = step; STEPS[at]; at = STEPS[at].next) {
       this.setData({ order: at })
       if (STEPS[at].go(this)) return
     }
     this.setData({ order: 'read' })
+  },
+  /** 开了掷骰的进一局：不出出发页，直接到骰子。起名、人物表配了的照出 */
+  _orderBegin() {
+    if (['gate', 'read'].includes(this.data.order)) { this.openChapterFull(); return }
+    if (this.data.order) return   // 已经在走了：重读一次不从头来
+    this.setData({ kitGrace: true, storyIntro: this._introSkip() })   // 骰子用不着玩法那个分包，不等它
+    const go = () => { if (!this.data.order) this._orderFrom('dice') }
+    if (!this._castGate(go)) go()
   },
   _orderDone(step) { if (this.data.order === step && !this._playDisposed) this._orderFrom(STEPS[step].next) },
   /** 还没轮到正文。true = 这次先别铺 */
@@ -78,15 +49,7 @@ const methods = {
     const f = this.data.routeFly, g = this.data.chapterGate
     if (g.show && g.first) this._orderCover(0)   // 封面盖满了才撤地图
     else if (f.show && !(f.card || {}).leg) this.setData({ 'routeFly.show': false })
-    if (this.data.order !== 'dice' || this.data.dice.plain || this.data.reducedMotion) { this._briefOut(); return }
-    this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed) this._briefOut() }, RISE))
-  },
-  /** 出发页点过「出发」、骰子还没来：背景那张画慢慢推近，不是一动不动 */
-  _briefDrift() {
-    const si = this.data.storyIntro
-    if (!si.show || si.out || this.data.reducedMotion) return
-    this.setData({ 'storyIntro.drift': 'on' })
-    this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed && this.data.storyIntro.show) this.setData({ 'storyIntro.drift': 'go' }) }, 34))
+    this._briefOut()
   },
   /** 出发页淡出，撤干净了再 then。底下先铺一层空底，不露地图也不露正文 */
   _briefOut(then) {
@@ -143,7 +106,18 @@ const methods = {
   _orderOpened() { return !!(storyResume.read(this._runSessionScope()).gates || []).length || (this.data.nodes || []).some((n) => n.done) },
   /** 第一章的开场先看一遍路线地图。没看完就退出的，再进从头放 */
   _orderFly() {
-    if (!this._flyReady() || (!this.data.isPreview && this._orderOpened())) return false
+    if (!this.data.isPreview && this._orderOpened()) return false
+    if (this._flyComing()) {   // 清单还在路上：等一等，不少这一屏
+      const by = Date.now() + MAP_WAIT, ask = () => {
+        if (this._playDisposed || this.data.order !== 'fly') return
+        if (this._flyComing() && Date.now() < by) { this._fxTimers = (this._fxTimers || []).concat(setTimeout(ask, MAP_ASK)); return }
+        this._flyTold = true
+        if (!this._orderFly()) this._orderDone('fly')
+      }
+      ask()
+      return true
+    }
+    if (!this._flyReady()) return false
     const done = () => this._orderDone('fly')
     if (this._flyStart(done)) this._briefOut()   // 地图压在出发页上面：先挂上再撤底下的，不先空一下
     else this._briefOut(done)
@@ -151,4 +125,4 @@ const methods = {
   },
 }
 
-module.exports = { STEPS, methods, data: { order: '' } }   // chLead、enterIn 用到才有：没开掷骰的主题，页面数据一处不多
+module.exports = { STEPS, methods, data: { order: '' } }   // chLead 用到才有：没开掷骰的主题，页面数据一处不多
