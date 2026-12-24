@@ -1,5 +1,5 @@
 /* 一颗骰子的身子：网格、地上的影子和光、几盏灯各自往目标走。照搬原型 die.js 的 body()，矩阵和贴图换成自己的。 */
-const {PULL} = require('./view'), G = require('./geom'), {VS, fs, GV, GF} = require('./shader'), {atlas, single} = require('./glyph');
+const {PULL} = require('./view'), G = require('./geom'), {VS, fs, GV} = require('./shader'), {GF, cast} = require('./shadow'), {atlas, single} = require('./glyph');
 const {clamp, ease, VX, FC, INR, NUMF, dot, crs, nrm, qv, qi} = G;
 const RAD = 2.05, FLAT = R => INR * R;
 const col = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -50,7 +50,7 @@ function body(S, R, n) {
   /* 骰子和地面各自的一套数 */
   const U = {map: AT.tex, oa: null, ob: null, face: fnum, mx: 0, hasO: 0, t: Math.random() * 40, kind: k.kind, dk: k.dk, heat: 0, lit: 0, rn: 0, ro: 0, rf: 0, sm: 0, fill: 0, front: -.4, dimN: .85, own: 0, gold: 0, lp: [0, 0, 0], eye: [0, 0, 9], fn: NUMF[fnum].n, base: col(k.base), ink: ik, edge: col(k.edge), glow: glow0, res: glow0, key: nrm([-.5, .72, .5]), lk: 0, cv: 0, au: 0, gild: 1, burn: 0, ash: 0, lw: 0, cool: 0, cr: 0, sw: 0, op: 1, low: R, lc: LC[0], gm, aaq: .01, modelMatrix: M, vp: VP, cameraPosition: V.eye()};
   const GU = {k: 0, y: 0, op: 1, so: g.so, lt: g.lt, c: glow0, s: col(g.sh), modelMatrix: GM, vp: VP};
-  const mesh = S.share('die', () => S.mesh({attrs: geo()})), quad = S.share('ground', () => S.mesh({attrs: {position: [[-4, 0, -4, -4, 0, 4, 4, 0, 4, -4, 0, -4, 4, 0, 4, 4, 0, -4], 3]}}));
+  const mesh = S.share('die', () => S.mesh({attrs: geo()})), quad = S.share('ground', () => S.mesh({attrs: {position: [[-6, 0, -6, -6, 0, 6, 6, 0, 6, -6, 0, -6, 6, 0, 6, 6, 0, -6], 3]}}));
   /* 灯：每一盏有目标值和快慢。want 改目标，它自己走过去 */
   const L = {heat: [0, 6], lit: [0, 9], rn: [0, 9], ro: [0, 9], sm: [0, 9], fill: [0, 4], dimN: [.85, 5], gold: [0, 5], gild: [1, 5], ash: [0, 16], lw: [0, 9], cr: [0, 30]}, seq = [];
   let kick = 0, frn = null, morph = null, txt = null, cur = fnum, lg = null, off = false;
@@ -136,10 +136,11 @@ function body(S, R, n) {
   }};
   const floorL = {z: -2, draw(gl) {
     if (!B.visible) return; ready(); const r = R * B.size; model(GM, [B.p[0], .06, B.p[2]], [0, 0, 0, 1], r);
-    GU.y = Math.max(0, B.p[1] - FLAT(R)) / r; GU.k = clamp(U.heat * .12 + U.lit * .32 + U.sm * .2 + U.fill * .25, 0, 1.3);
+    GU.y = Math.max(0, B.p[1] - FLAT(R)) / r; Object.assign(GU, cast(GU.y, S.look)); GU.k = clamp(U.heat * .12 + U.lit * .32 + U.sm * .2 + U.fill * .25, 0, 1.3);
     GU.op = U.op; GU.c = mixc(mixc(U.glow, gm, U.au * U.gild * (1 - U.burn) * .8), U.res, clamp(U.front - .5, 0, 1));
     S.state('pre', true, false); quad.draw(S.program(GV, GF).use().set(GU));
   }};
+  if (!('lift' in B)) Object.defineProperty(B, 'lift', {get: () => Math.max(0, B.p[1] - FLAT(R)) / (2 * R)});   // 离地几颗高
   B.layer = skinL; S.add(floorL); S.add(skinL);
   if (big) B.tex(String(n));
   return B;

@@ -40,7 +40,7 @@ function createScene(o) {
   let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
   let jobs = [], wait = {}, bub = null, lt = now(), last = '', buf = null, was = null, ver = 0, stepped = null;
 
-  let dice = [], rolled = '';   // 台上的骰子，场景图上的影、光、倒影照它画
+  let dice = [], rolled = '', focus = null, dip = 0;   // 台上的骰子，场景图上的影、光、倒影照它画
   let eye = null;   // 镜头往前压 dz、往旁边挪 dx
 
   /* ---- 钟 ---- */
@@ -168,7 +168,7 @@ function createScene(o) {
   const castBuf = r => { const m = s.st && s.st.name && petBuf(r); return m ? { ...m, key: buf.key } : null; };
   const wetPic = () => { const im = things.pic(wetOf(T.look)); return im && im.width ? im : null; };
   function paint(x) {
-    const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
+    const t = now(), sec = t / 1000 % 900, rise = born == null ? 0 : reduced ? 1 : clamp((t - born) / RISE, 0, 1), r = rect(), bob = T.duel || reduced || !(cam.to - cam.s) ? 0 : Math.abs(Math.sin(t / 300)) * clamp((cam.to - cam.s) / 8, 0, 1) * .16 + dip, C = { s: cam.s, top: s.top, light, still: reduced, alpha: rise };
     
     if (old) { if (!old.T.duel) { x.globalAlpha = 1; x.fillStyle = old.T.sky; x.globalAlpha = T.duel ? 1 - rise : 1; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } old.g.paintGround(x, v, old.T, sec, { ...C, alpha: T.duel ? 1 - rise : 1 }); }
     if (!T.duel) { x.globalAlpha = old && old.T.duel ? rise : 1; if (!old || old.T.duel) { x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } else { x.globalAlpha = rise; x.fillStyle = T.sky; x.fillRect(0, 0, W, H); } x.globalAlpha = 1; }
@@ -178,6 +178,7 @@ function createScene(o) {
     const part = things.split(grip || toss ? 99 : r.near); if (!away) { const p = spot(), q = L.toLand(v, p), h = s.body.hop + r.up, k = clamp(1 - h * 5 / 9, .45, 1) * r.tall / L.pxAt(v, q.d); if (T.kind === 'pic') { if (!sink) pic.tread(x, v, T, { x: r.x, y: r.y, tall: r.tall, up: h }, q, castBuf(r), rise); } else if (T.kind !== 'space' && !sink) fx.shadow(x, v, q, q.d, .62 * k, .27 * k, T, .55); }
     x.restore();
     const need = !away && s.st && s.st.name && (T.wet > .3 || tint.dark || tint.rim || tint.gain), m = need && petBuf(r); if (m && T.kind === 'pic') pic.mirror(x, v, T, r, s.body.hop + r.up, m, wetPic(), scale, reduced ? 0 : sec, eye, rise);
+    if (focus) pic.gather(x, v, focus.x, focus.y, focus.r, focus.g, rise);
     if (T.kind === 'pic' && dice.length) pic.dice(x, v, T, dice, wetPic(), scale, reduced ? 0 : sec, eye, rise);
     if (T.live && !reduced) pic.live(x, v, T, sec, rise);
     things.paint(x, vt, part.back, 1);
@@ -239,7 +240,13 @@ function createScene(o) {
     /* 台上现在有哪几颗骰子、压在哪、多亮，见 pic.js。只有场景图用 */
     /* 场景图换上了、台上静着：把远骰子照亮的那片路做好。它站的地方是定的（run-duel/engine/stage.js 的 rx、Rd）。srcs 是中、近两层在手机里的地址 */
     gild(srcs) { const at = T; if (mode !== 'duel' || !at.sunAt || !at.sunAt.far || pic.gilt || !o.load) return; const ims = srcs.map(() => o.load()); let n = 0; if (ims.some(i => !i)) return; ims.forEach((im, i) => { im.onload = () => { if (++n < ims.length) return; if (T === at) { const d = homeLight(goal).pet.d - 5, U = L.pxAt(goal, d); pic.gild(goal, T, { x: W * .75, y: L.yOfD(goal, d), r: 2.75 * U }, ims); ver++; } ims.forEach(k => { k.onload = null; k.src = ''; }); }; im.src = srcs[i]; }); },
-    dice(a) { if (T.kind !== 'pic') return; const k = a.map(q => [q.x, q.y, q.cy, q.r].map(n => n.toFixed(1)) + ',' + q.up.toFixed(2) + ',' + q.lit.toFixed(2) + ',' + q.c + q.q.map(n => n.toFixed(2)) + q.t).join('|'); if (k === rolled) return; rolled = k; dice = a; ver++; },
+    /* 灯收到骰子周围：{x, y, r, g}，g 是 0 就不收 */
+    focus(q) { const g = q && q.g > .01 ? q : null; if (!g && !focus || g && focus && Math.abs(g.g - focus.g) + Math.abs(g.x - focus.x) + Math.abs(g.y - focus.y) < .004) return; focus = g; ver++; },
+    /* 骰子砸地那一下，地和宠物跟着镜头一沉。n 和骰子那块画布的 view.bob 是同一个数 */
+    dip(n) { if (n === dip) return; dip = n; ver++; },
+    /* 屏上这一点的地有多湿，0～1：骰子砸在水里还是干地上 */
+    damp(X, Y) { const im = T.kind === 'pic' && T.wet && wetPic(); return im ? pic.damp(v, T, im, eye, X, Y) : 0; },
+    dice(a) { if (T.kind !== 'pic') return; const k = a.map(q => [q.x, q.y, q.cy, q.r].map(n => n.toFixed(1)) + ',' + q.up.toFixed(2) + ',' + q.lit.toFixed(2) + ',' + (q.brk || 0).toFixed(2) + ',' + q.c + q.q.map(n => n.toFixed(2)) + q.t).join('|'); if (k === rolled) return; rolled = k; dice = a; ver++; },
     skin(l, p) { look = l; pal = p; dress(); }, setMode, setScale(k) { if (k === scale) return; scale = pad.k = k; ground.prepare(goal, T, scale); born = null; ver++; },
     setReduced(b) { reduced = !!b; actor.setReduced(b); body.setReduced(b); mover.setReduced(b); if (b) { fx.clear(); cam.s = cam.to; lag = lagV = 0; v = { ...goal }; shift = null; if (off) { const f = off.end; off = null; f(); } } ver++; },
     resize(w, h) { if (w === W && h === H) return; W = w; H = h; goal = seat(); v = { ...goal }; shift = null; mover.setView(goal); light = null; fx.free(); ground.prepare(goal, T, scale); born = null; ver++; lay(); },
