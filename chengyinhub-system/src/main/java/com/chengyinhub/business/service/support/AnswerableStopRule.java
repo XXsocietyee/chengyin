@@ -28,12 +28,26 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * 其题组已由 {@code TopicRoutePublicationCompiler.validateGameplayRuntime} 校验。普通路线上特殊玩法
  * 只是答题前的闸({@code AdvancedGameRuntimeServiceImpl.completeGate}),不能替代基础题,所以照样要查。
  *
+ * <p>App 传感器挑战站(validationMethod=7,sensorType still/steps/audio_clip)同样拒绝,码 {@link #CODE_NOT_COMPLETABLE}:
+ * 唯一的完成口 {@code SensorChallengeServiceImpl.validateAndAcquire} 有意拒绝每一次新上报(手机自报数值无法核验),
+ * 扫码/到达/答题/拍照各口也都拒绝这类站({@code PlayBasicCommandApplication}、{@code PlayPhotoCommandApplication})。
+ * 例外只有真能绕开传感器完成的两类,照常放行:
+ * <ul>
+ *   <li>自由探索(探店日)且不是纯内容探索:站点与通关由章节核销判定({@code PerkLedgerServiceImpl.isExploreCompleted}),
+ *       与验证方式无关;调用方传 {@code stopsCompleteByRedemption=true}。纯内容探索要每个玩法站 status=1,照样拒绝。</li>
+ *   <li>组队通用任务路线({@code gameplayRuntime.runtimeScope=TEAM})上被任务引用的站:由工作人员/核销到达加任务玩法结算。</li>
+ * </ul>
+ * 个人通用任务路线上的这类站没有到达来源(扫码/GPS 都先被拒),任务开不了局,也照样拒绝,虽然问答判据跳过这类路线。
+ * 拍照滤镜(method 2 + sensorType)与高级玩法里的小游戏(quietHold、reaction 等)不在此列。
+ *
  * <p>只在「让路线公开」的写口({@code TopicPublicationService.persistRouteSnapshot})与发布预检调用;
  * 草稿保存、已发布头、开局冻结({@code freezePublishedJourney})与只读后台都不经过这里。
  */
 public final class AnswerableStopRule {
 
     public static final String CODE = "QUESTION_UNANSWERABLE";
+    /** App 传感器挑战站:现在没有任何完成口能让它完成。 */
+    public static final String CODE_NOT_COMPLETABLE = "STOP_NOT_COMPLETABLE";
     private static final String[] OPTION_KEYS = {"A", "B", "C", "D"};
     private static final int MAX_NAME = 16;
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -43,12 +57,21 @@ public final class AnswerableStopRule {
 
     /** 正式发布写口:有一站答不出来就整笔拒绝(调用方事务回滚),消息指名第一站。 */
     public static void assertAnswerable(String frozenSnapshot) {
+        assertAnswerable(frozenSnapshot, false);
+    }
+
+    /** @param stopsCompleteByRedemption 自由探索且非纯内容:站点由章节核销完成,传感器站不拒。 */
+    public static void assertAnswerable(String frozenSnapshot, boolean stopsCompleteByRedemption) {
         JsonNode frozen = readOrNull(frozenSnapshot);
-        if (frozen != null) assertAnswerable(frozen);
+        if (frozen != null) assertAnswerable(frozen, stopsCompleteByRedemption);
     }
 
     public static void assertAnswerable(JsonNode frozen) {
-        refuse(problems(frozen));
+        assertAnswerable(frozen, false);
+    }
+
+    public static void assertAnswerable(JsonNode frozen, boolean stopsCompleteByRedemption) {
+        refuse(problems(frozen, stopsCompleteByRedemption));
     }
 
     private static JsonNode readOrNull(String frozenSnapshot) {
@@ -74,11 +97,17 @@ public final class AnswerableStopRule {
      */
     public static List<PublicationProblem> assertApprovedStopsAnswerable(String frozenSnapshot,
                                                                         java.util.Collection<Long> approvedNodeIds) {
+        return assertApprovedStopsAnswerable(frozenSnapshot, approvedNodeIds, false);
+    }
+
+    public static List<PublicationProblem> assertApprovedStopsAnswerable(String frozenSnapshot,
+                                                                        java.util.Collection<Long> approvedNodeIds,
+                                                                        boolean stopsCompleteByRedemption) {
         JsonNode frozen = readOrNull(frozenSnapshot);
         if (frozen == null) return Collections.emptyList();
         List<PublicationProblem> refused = new ArrayList<PublicationProblem>();
         List<PublicationProblem> tolerated = new ArrayList<PublicationProblem>();
-        for (PublicationProblem problem : problems(frozen)) {
+        for (PublicationProblem problem : problems(frozen, stopsCompleteByRedemption)) {
             if (approvedNodeIds != null && approvedNodeIds.contains(problem.getNodeId())) refused.add(problem);
             else tolerated.add(problem);
         }
@@ -88,18 +117,38 @@ public final class AnswerableStopRule {
 
     /** 逐站列出答不出来的问答站;没有问题返回空表。 */
     public static List<PublicationProblem> problems(JsonNode frozen) {
+        return problems(frozen, false);
+    }
+
+    /** 逐站列出答不出来的问答站与完成不了的传感器站(按站序);没有问题返回空表。 */
+    public static List<PublicationProblem> problems(JsonNode frozen, boolean stopsCompleteByRedemption) {
         if (frozen == null || !frozen.isObject()) return Collections.emptyList();
-        if (frozen.path("themeConfig").path("gameplayRuntime").path("quests").size() > 0) return Collections.emptyList();
+        JsonNode game = frozen.path("themeConfig").path("gameplayRuntime");
+        boolean taskRoute = game.path("quests").size() > 0;
+        Set<Long> teamQuestNodes = new HashSet<Long>();
+        if (taskRoute && "TEAM".equals(game.path("runtimeScope").asText()))
+            for (JsonNode quest : game.path("quests")) teamQuestNodes.add(quest.path("nodeId").asLong());
         JsonNode answers = frozen.path(NodeJourneySnapshot.NODE_ANSWERS_KEY);
         List<PublicationProblem> problems = new ArrayList<PublicationProblem>();
         for (JsonNode station : frozen.path("routeStations")) {
             long nodeId = station.path("nodeId").asLong();
-            String message = refusal(station.path("nodeName").asText(null), nodeId,
-                    answers.path(String.valueOf(nodeId)), frozen.path("nodeConfigs").path(String.valueOf(nodeId)));
-            if (message != null) problems.add(PublicationProblem.at(CODE, nodeId,
-                    "nodes[nodeId=" + nodeId + "].template", message));
+            String field = "nodes[nodeId=" + nodeId + "].template";
+            JsonNode answer = answers.path(String.valueOf(nodeId));
+            String message = taskRoute ? null : refusal(station.path("nodeName").asText(null), nodeId,
+                    answer, frozen.path("nodeConfigs").path(String.valueOf(nodeId)));
+            if (message != null) {
+                problems.add(PublicationProblem.at(CODE, nodeId, field, message));
+            } else if (!stopsCompleteByRedemption && !teamQuestNodes.contains(nodeId) && appSensor(answer)) {
+                problems.add(PublicationProblem.at(CODE_NOT_COMPLETABLE, nodeId, field,
+                        label(station.path("nodeName").asText(null), nodeId) + "是 App 传感器挑战，现在无法完成，请换成别的玩法"));
+            }
         }
         return problems;
+    }
+
+    private static boolean appSensor(JsonNode answer) {
+        return answer != null && answer.isObject()
+                && answer.path("validationMethod").asInt(0) == com.chengyinhub.common.constant.ValidationMethod.APP_SENSOR;
     }
 
     static String refusal(String stationName, long nodeId, JsonNode answer) {

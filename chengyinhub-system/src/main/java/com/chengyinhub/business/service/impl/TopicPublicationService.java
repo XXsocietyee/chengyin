@@ -54,6 +54,7 @@ public class TopicPublicationService {
     @Autowired private TopicSelfHostActivityService selfHostActivityService;
     @Autowired private com.chengyinhub.business.service.ITopicRouteRuntimeService topicRouteRuntimeService;
     @Autowired private com.chengyinhub.business.service.support.ThemeStateKeyService themeStateKeyService;
+    @Autowired private com.chengyinhub.business.service.support.PureContentExploreService pureContentExploreService;
     /** BE-06:正式发布事务内把精确冻结内容落成不可变修订;发布头推进失败时随事务一起回滚。 */
     @Autowired private com.chengyinhub.business.service.ITopicContentRevisionService contentRevisionService;
     private static <T> List<T> nullToEmpty(List<T> rows) { return rows == null ? Collections.<T>emptyList() : rows; }
@@ -739,18 +740,20 @@ public class TopicPublicationService {
     /** @param approvedStopScope null = 路线归属者发布,全站检查;非 null = 商家点位过审,只拒本次过审的站。 */
     private int persistRouteSnapshot(Long topicId, String snapshot, Date publishedAt, String publishRequestId,
                                      Set<Long> approvedStopScope) {
-        // QA-407:让路线公开的唯一写口;有一站问答谁都答不出来就整笔拒绝。已发布头与开局冻结不经过这里。
+        // QA-407:让路线公开的唯一写口;有一站问答谁都答不出来、或是完成不了的 App 传感器站,就整笔拒绝。
+        // 已发布头与开局冻结不经过这里。主题行已被本事务的发布入口锁住,这里只做只读取属性。
+        CmsTopic current = cmsTopicMapper.selectCmsTopicById(topicId);
+        boolean byRedemption = pureContentExploreService != null && pureContentExploreService.stopsCompleteByRedemption(current);
         if (approvedStopScope == null) {
-            com.chengyinhub.business.service.support.AnswerableStopRule.assertAnswerable(snapshot);
+            com.chengyinhub.business.service.support.AnswerableStopRule.assertAnswerable(snapshot, byRedemption);
         } else {
             for (com.chengyinhub.business.domain.vo.PublicationProblem other : com.chengyinhub.business.service.support
-                    .AnswerableStopRule.assertApprovedStopsAnswerable(snapshot, approvedStopScope))
-                LOG.warn("QA-407 商家点位过审照常发布，路线另有答不出来的站 topicId={} nodeId={} code={}",
+                    .AnswerableStopRule.assertApprovedStopsAnswerable(snapshot, approvedStopScope, byRedemption))
+                LOG.warn("QA-407 商家点位过审照常发布，路线另有答不出来或完成不了的站 topicId={} nodeId={} code={}",
                         topicId, other.getNodeId(), other.getCode());
         }
-        // 主题行已被本事务的发布入口锁住,这里只做只读取属性;没有主题时按原串继续。
-        String publishSnapshot = TopicContentGeography.decoratePublication(
-                snapshot, cmsTopicMapper.selectCmsTopicById(topicId));
+        // 没有主题时按原串继续。
+        String publishSnapshot = TopicContentGeography.decoratePublication(snapshot, current);
         com.chengyinhub.business.domain.dto.TopicContentRevisionWriteResult revision =
                 contentRevisionService.recordPublishedRevision(
                         com.chengyinhub.business.domain.dto.TopicContentRevisionWrite.of(
