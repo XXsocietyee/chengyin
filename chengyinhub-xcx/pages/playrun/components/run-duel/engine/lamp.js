@@ -12,8 +12,9 @@ function under(g, d) {
 }
 const SPOT = [[-0.7, 0.1], [0.7, 0.1], [-0.4, 0.8], [0.4, 0.8], [0, -0.8], [-0.6, -0.5], [0.6, -0.5], [0, 0.3], [0, 0]];
 /* 取骰子身上九点的中间值。这几点常落在数字边上，清晰度不一样读到的就不一样，城市会从提亮变成压暗。
-   网页在手机上一个像素画两格，这里的画布没那么细，所以读之前把骰子单独按两格画一遍（paint），挪到画布正中读 */
-const FINE = 2;
+   网页在手机上一个像素画两格，这里的画布没那么细，所以读之前把骰子单独按两格画一遍（paint），挪到画布正中读。
+   它身上的光一直在闪，网页读到哪一格全凭运气；这里错开九个时刻各读一次取中间，落在网页最常见的那一档 */
+const FINE = 2, TIMES = 9;
 function readDie(gl, view, at, paint) {
   const ox = Math.round(gl.drawingBufferWidth / 2 - at.x * FINE), oy = Math.round(gl.drawingBufferHeight / 2 - (view.H - at.y) * FINE); gl.viewport(ox, oy, view.W * FINE, view.H * FINE); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); paint();
   const b = new Uint8Array(4), v = [], u = at.u || at.r / 2.05;   // 点撒在正中一个世界单位里。u：骰子那么远的地方一个世界单位有几个像素，照网页按深度算，不按斜着的距离
@@ -26,7 +27,7 @@ function createLamp({ pet, ground, still }) {
   return {
     /* 挂在骰子画完以后；ready：骰子停在手边、没人碰 */
     /* 返回真：为了读，画布上的东西擦掉了，整张再画一遍 */
-    probe(gl, view, at, ready, paint) { if (done || !ready) { if (!ready) n = 0; return false; } if (++n < 12) return false; done = true; const d = readDie(gl, view, at, paint); if (d === null) return true; const w = under(ground, d); to = w.a; tint = w.c.map(Math.round); return true; },
+    probe(gl, view, at, ready, paint) { if (done || !ready) { if (!ready) n = 0; return false; } if (++n < 12) return false; done = true; const all = []; for (let i = 0; i < TIMES; i++) { const v = readDie(gl, view, at, () => paint(i * 3.7)); if (v !== null) all.push(v); } const d = all.length ? all.sort((a, b) => a - b)[all.length >> 1] : null; if (d === null) return true; const w = under(ground, d); to = w.a; tint = w.c.map(Math.round); return true; },
     step(dt, die, body) {
       const e = still ? 1 : 1 - Math.exp(-dt * 6); follow(me, { x: die.x, d: -die.z }, e); follow(foe, body, 1); da += (to - da) * e; if (Math.abs(to - da) < 0.01) da = to;
       const k = [me.x * 8, me.d * 8, foe.x * 8, foe.d * 8, da * 20].map(Math.round).join(); if (k === was) return; was = k;
