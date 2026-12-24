@@ -73,6 +73,15 @@ class AppMediaOutputConfigurationTest {
         assertEquals("", out.path("coverImg").asText());
     }
 
+    /** 躲猫猫的 cover 是「躲在柱子还是树后面」,照发;别的 cover 还是图,没登记的不外发。 */
+    @Test void hidingPlaceIsNotAnImage() throws Exception {
+        com.fasterxml.jackson.databind.JsonNode out = mapper.readTree(mapper.writeValueAsString(new ObjectMapper().readTree("""
+                {"leg":{"play":"hide","cover":"tree"},"bad":{"play":"hide","cover":"https://unknown/a.jpg"},"card":{"cover":"tree"}}""")));
+        assertEquals("tree", out.path("leg").path("cover").asText());
+        assertEquals("", out.path("bad").path("cover").asText());
+        assertEquals("", out.path("card").path("cover").asText());
+    }
+
     /** M-29:门店相册存 JSON 字符串数组,逐张投影且保持数组形状,不能按分隔符切碎。 */
     @Test void merchantGalleryJsonArrayKeepsShapeAndHidesUnknownImages() throws Exception {
         String json = mapper.writeValueAsString(Map.of("gallery", "[\"media-asset:1\",\"https://unknown/a.jpg\"]",

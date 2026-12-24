@@ -42,6 +42,9 @@ KINDS.forEach((name) => test(`${name}：等的时候连点五下只发一次，�
   A.ok(quiet >= 590 && quiet <= 625, `${quiet}`); A.strictEqual(see(P, 'qs__wait').length, 0, '不出三个点');
   const r = name === 'match' && P.kid().r.boxes().right[0], p = r ? [r.x + r.w / 2, P.kid().top + r.y + r.h / 2] : [195, 420];   // 连线别的条还能拿：点正在等的那一条
   for (let i = 0; i < 5; i += 1) { const f = P.feels.length; P.take(); P.down(p, name === 'spell' ? { k: 2 } : null); P.up(p); A.ok(P.feels.length > f && /"nod":"down"/.test(P.take()), `第 ${i + 1} 下没回应`); await P.go(120); }
+  // 题组件就算又报了同一份，外壳也不再发
+  const d = sent(P)[n - 1][1].payload, same = { choice: { index: 0 }, 'choice-dot': { index: 2 }, image: { index: 0 }, story: { index: 0 } }[name] || d.payload || d.detail;
+  for (let i = 0; i < 5; i += 1) P.s.onAnswer({ detail: { answer: same } });
   A.strictEqual(sent(P).length, n);
   while (P.now() - t0 < 7950) await P.go(16); A.strictEqual(see(P, 'qs__retry').length, 0);
   await P.go(100); A.strictEqual(see(P, 'qs__retry').length, 1); const was = JSON.stringify(sent(P)[n - 1][1]);

@@ -221,7 +221,7 @@ function methods({ passed, lookOf, mineMap, req, resume, isStaleFix, stamp, done
   },
   _quizFolded(q) { if (this._quizNow !== q || !q.fold || q.folded) return; q.folded = true; this.closePlayKit() },
   _quizDone(q, p) {
-    if (this.data.dice.on && !q.laid && passed(q.kit)) this._quizLay(q, true)   // 「继续」点得快，做完的样子还没铺：现在铺，不然这一站没有自己的一行
+    if (this.data.dice.on && !q.laid && passed(q.kit)) { q.read = q.read || { text: p.text }; this._quizLay(q, true) }   // 「继续」点得比回执快，做完的样子还没铺：现在铺，不然这一站没有自己的一行
     q.done = true
     const landed = Date.now(); this._quizLed = null           // 落稳了才有，见 _quizLead
     this._quizFly = landed + FLY_MS                       // 落地以前，下一站的题来了也先等着（play-quiz.js）
@@ -262,7 +262,7 @@ function methods({ passed, lookOf, mineMap, req, resume, isStaleFix, stamp, done
   },
   /** 外壳开始读回复、这一站也真的过了：故事先摆成做完的样子，滚到位，量出小记号在哪，告诉外壳 */
   _quizLay(q, now1) {
-    const r = q.read || now1 && {}, at = r && r.at, now = this.data.playKit || {}
+    const r = q.read, at = r && r.at, now = this.data.playKit || {}
     if (!r || q.laid || q.done || q.more || !passed(q.kit) || !this.data.chapterFull || this.data.isPreview) return
     if (!now1 && !now.readyForBase && !(this._quizRaw && this._quizRaw.readyForBase)) return
     q.laid = true
@@ -427,8 +427,9 @@ function methods({ passed, lookOf, mineMap, req, resume, isStaleFix, stamp, done
   /** 同一章重铺了一遍，或者题刚收走：还停在 top。先直接放一次，免得露出最上面那一帧；手机上晚一拍才回到 0，再看两眼 */
   _quizStay(top) {
     if (!this.data.dice.on) return
-    const land = this.data.quiz.land
-    if (land && (!this._quizNow || this._quizNow.done) && (this.data.nodes || []).some((x) => x.done && str(x.nodeId) === land)) this.setData({ 'quiz.land': '' })
+    const land = this.data.quiz.land, next = this.data.nextNode   // 下一站要走过去的，正文里本来就没有它的卡，不等
+    if (land && (!this._quizNow || this._quizNow.done) && (this.data.nodes || []).some((x) => x.done && str(x.nodeId) === land)
+      && (this._chapterTrailNext || !next || str(next.nodeId) !== land && !this._isStoryGame((this.data.nodes || []).find((x) => str(x.nodeId) === str(next.nodeId)) || next) || (this.data.chapterParas || []).some((p) => p.kind === 'game' || p.kind === 'kit'))) this.setData({ 'quiz.land': '' })
     if (!(top > 2)) return
     const n = this._quizStayN = (this._quizStayN || 0) + 1, ch = str((this.data.chapter || {}).id)
     const look = (left) => this._quizRects([], (box) => {

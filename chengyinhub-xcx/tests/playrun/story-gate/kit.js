@@ -37,7 +37,7 @@ async function open(o) {
 }
 const SRC = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), WXS = {}; new Function('module', 'getRegExp', /<wxs module="plim">([\s\S]*?)<\/wxs>/.exec(SRC)[1])(WXS, (s) => new RegExp(s))
 const IF = (re) => new Function('d', 'plim', 'with (d) { return !!(' + re.exec(SRC)[1] + ') }')
-const WAY = IF(/<block wx:if="\{\{(!dice\.way)\}\}">/), OUT = IF(/<block wx:if="\{\{([^"]*)\}\}"><view wx:if="\{\{!\(\(dice/), ROW = IF(/<view wx:if="\{\{([^"]*)\}\}" id="diceNext"/), MAP = IF(/<view wx:if="\{\{([^"]*)\}\}" catchtap="noop"><story-side id="diceWay"/)
+const OUT = IF(/<block wx:if="\{\{([^"]*)\}\}"><block wx:if="\{\{!dice\.way\}\}">/), WAY = IF(/<block wx:if="\{\{(!dice\.way)\}\}">/), ROW = IF(/<view wx:if="\{\{([^"]*)\}\}" class="nxd"[^>]*id="diceNext"/), MAP = IF(/<view wx:if="\{\{([^"]*)\}\}" catchtap="noop"><story-side [^>]*id="diceWay"/)
 /** { go: 「去起点」卡在, next: 章末那一行、或者下一站的地图卡在, card: 站点卡、老面板 } */
 function up(d) {
   const k = d.playKit || {}, see = d.chapterFull && !d.storyMap && !(d.quiz && d.quiz.veil)
