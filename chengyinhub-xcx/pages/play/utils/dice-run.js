@@ -170,9 +170,18 @@ function methods(req, tools) {
     if (JSON.stringify(q) !== JSON.stringify(was)) storyResume.patch(scope, { diceAt: q })
     return q
   },
+  /** 进场还盖着、还没动：掷骰那一屏先挂好、备齐、停着，走到开局那一步再放开。真 = 备完了，可以动了 */
+  _diceAhead() {
+    const d = this.data.dice
+    if (this.data.order !== 'enter' || !d.on || d.plain || this._plain || this._diceFar || !d.ready || !this._dice) return false
+    if (!this.data.chapterFull && !this.data.storyIntro.show) this.setData({ chapterFull: true, chapterParas: [] })   // 故事页那一层（城市连街景图）也趁现在挂，别等落地
+    if (!d.park && !this._diceStage) { this._diceSet({ park: true }); this._diceWant = true; this._diceStart(0) }
+    return !!(this._diceStage && this._diceStage.calm && this._diceStage.calm())
+  },
   /** 先后表走到开局这一步（play-order.js）。true = 接住了，掷完分完由 lay 说一声 */
   _diceOpen() {
     if (!this.data.dice.on || !this._diceP || (this._plain ? this._plainOpened() : this._dice && this._dice.ready())) return false
+    if (this.data.dice.park) this._diceSet({ park: false })
     if (!this.data.chapterFull && !this.data.storyIntro.show) this.setData({ chapterFull: true, chapterParas: [] })
     this._diceWant = true
     if (this._plain || (this._dice && this._dice.showing())) { if (!this._plain || this.data.dice.plain) this._orderUp(); return true }

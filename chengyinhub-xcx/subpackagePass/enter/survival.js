@@ -113,14 +113,16 @@ async function front(o) {
 /* 游戏页那半：HAND 到 MS。wait(从开始等算起过了几毫秒)：停在 WAIT 那一段接着往前走，最多 8 秒；之后 draw 接着落地 */
 async function back(o) {
  if (!fits(o)) return null;
- const R = await ready(o, 'back'), {G, S} = R; let was = 0;
+ const R = await ready(o, 'back'), {G, S} = R; let was = 0, stood = 0;
  const fade = prog(G, 'attribute vec2 aP;void main(){gl_Position=vec4(aP,0.,1.);}', 'precision mediump float;uniform float uA;void main(){gl_FragColor=vec4(0.,0.,0.,uA);}', ['aP'], '让开');
  const draw = t => {
   t = Math.max(T.HAND, t); const {gl} = G, out = 1 - sg(t - T.OPEN, ...T.GONE);
   if (out <= 0) { wipe(G); return; } R.world(t, true); G.rain();
   if (out < 1) { /* 整层一起淡掉，露出底下真的掷骰屏 */ gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); gl.useProgram(fade); gl.uniform1f(fade.u.uA, out); quad(G); }
  };
- return {G, off: () => off(G), grade: n => grade(G, n), draw, wait(ms) { ms = Math.min(8000, Math.max(0, ms)); const d = Math.max(0, ms - was); was = ms; S.ex += World.SP.v(World.HU) * d / 1000; S.rt += d; draw(T.WAIT); }};
+ return {G, off: () => off(G), grade: n => grade(G, n), draw,
+  /* 停在交接那一格：雨和火照走，人不动 */ idle(ms) { S.rt += Math.max(0, ms - stood); stood = ms; draw(T.HAND); },
+  wait(ms) { ms = Math.min(8000, Math.max(0, ms)); const d = Math.max(0, ms - was); was = ms; S.ex += World.SP.v(World.HU) * d / 1000; S.rt += d; draw(T.WAIT); }};
 }
 /* 把画布上刚画好的这一格抄成一张普通画布 */
 function grab(G, make) {

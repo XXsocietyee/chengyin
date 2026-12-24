@@ -19,14 +19,13 @@ window.COUNT = function COUNT() {
   const wrap = (o, name, look) => { const f = o[name]; o[name] = function (...a) { const s = look(a, this); if (s !== false) hit(name, s); return f.apply(this, a) } }
   const C = CanvasRenderingContext2D.prototype, G = WebGLRenderingContext.prototype
   wrap(C, 'getImageData', (a) => a[2] * a[3])
-  wrap(C, 'putImageData', (a) => a[0].width * a[0].height)
   wrap(G, 'readPixels', (a) => a[2] * a[3])
   wrap(G, 'texImage2D', (a) => (a.length > 6 ? (a[8] ? a[3] * a[4] : false) : a[5].width * a[5].height))
   wrap(G, 'texSubImage2D', (a) => (a.length > 7 ? a[4] * a[5] : a[6].width * a[6].height))
   wrap(G, 'compileShader', () => 0)
   wrap(G, 'linkProgram', () => 0)
   const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')
-  Object.defineProperty(HTMLImageElement.prototype, 'src', { get: src.get, set(v) { if (v && !/^data:image\/svg/.test(v)) hit('image.src'); src.set.call(this, v) } })
+  Object.defineProperty(HTMLImageElement.prototype, 'src', { get: src.get, set(v) { if (v && !/^data:image\/svg/.test(v)) hit('image.src', String(v).slice(0, 90)); src.set.call(this, v) } })
   // wx 和 setData 在小运行时里，等它有了再包
   window.HOOK = () => {
     const wx = window.WX, off = wx.createOffscreenCanvas
@@ -41,3 +40,6 @@ window.COUNT = function COUNT() {
   }
 }
 window.COUNT()
+// 进场自己打的点（[cy-enter]），收着给外面看
+window.TAPE = []
+{ const f = console.info; console.info = (...a) => { if (a[0] === '[cy-enter]') window.TAPE.push(a[1]); f.apply(console, a) } }

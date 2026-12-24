@@ -165,7 +165,7 @@ async function back(o) {
   /* 等骰子：每秒飘一米多，先收住脚再匀着飘，到第 8 秒停下 */
   const float = ms => { const s = Math.min(ms, 8000) / 1000; return 7 * (1 - Math.exp(-s / .28)) + 1.5 * s - s * s * 1.5 / 16; };
   draw(TT.stride); await tick(); draw(HAND); X.t = -1; /* 备的时候画的不算停着，雨从交接那一格接着下 */
-  return {draw, wait(ms) { X.drift = float(ms); X.idle = (ms * .012 + 31) % 62 - 31; X.n = ms; X.t = -1; draw(TH); }, grade: grader(X), get q() { return X.q; }, get stat() { return K.stat; }, slice: tick.stat(), off() { if (pc) pc.off(); K.off(); }};
+  return {draw, idle(ms) { draw(HAND, ms); }, wait(ms) { X.drift = float(ms); X.idle = (ms * .012 + 31) % 62 - 31; X.n = ms; X.t = -1; draw(TH); }, grade: grader(X), get q() { return X.q; }, get stat() { return K.stat; }, slice: tick.stat(), off() { if (pc) pc.off(); K.off(); }};
 }
 
 /* 盖布揭开 ms 毫秒以后该画第几毫秒：从停着的那一格慢慢迈步，约半秒回到原来的速度，不窜 */

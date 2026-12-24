@@ -4,7 +4,7 @@
 // 每一套（star.js、cyber.js）导出：
 //   MS 总长；HAND 交接时刻。可选：HOLD 骰子没好就停在哪一刻（不写就是 HAND）；LAND 底下真的那一屏从哪一刻起要在（不写就是 MS）；
 //   SHOW 底下还没画出来最多走到哪一刻（不写就是 LAND）；after(盖布撤掉几毫秒) 给回该画的时刻，从停住起步不窜（不写就是匀着走）；AA 画布要不要抗锯齿；MARKS = [[毫秒, 震动]]；GRADES 最多降几档（不写就是 0）。
-//   front(o)、back(o) 给回 { draw(t, 现在), off() }，back 多一个 wait(过了几毫秒, 现在)，可选 grade(第几档)。两个都可以是 Promise。
+//   front(o)、back(o) 给回 { draw(t, 现在), off() }，back 多一个 wait(过了几毫秒, 现在)，可选 idle(停了几毫秒)：停在 HAND 那一格但画面是活的，接着 draw 不跳；可选 grade(第几档)。两个都可以是 Promise。
 //   cover(o) 给回交接那一格的画布。
 // o 里的 page.boxes：card0 是正中那张票，card1 左边，card2 右边。
 //
@@ -31,6 +31,15 @@ const KEEP = 4000        // 换页的口信放这么久就不算了
 const kit = (look) => (KITS[look] ? KITS[look]() : null)
 const has = (look) => !!KITS[look]
 
+// 打点。phone 组按 [cy-enter] 这个标签读，一行一条 JSON：step 哪一步，ms 从按下算起；longest 这一段最长一格，over50 超过 50 毫秒的有几格，n 一共几格
+//   press 按下 · first 第一格画出来 · turn 前半完 · page 游戏页第一格 · alive 盖布撤了、画面活着等 · set 掷骰屏备齐 · go 后半起步 · land 落地 · off 撤完。中途坏了、返回了记 broken、back
+const TAG = '[cy-enter]'
+let press = 0
+function mark(step, more) {
+  if (step === 'press') press = Date.now()
+  if (press) console.info(TAG, JSON.stringify(Object.assign({ step, ms: Date.now() - press }, more)))
+}
+
 let grade = 0            // 降到第几档。两页接着用，下一次进场也接着用
 let note = null
 
@@ -44,18 +53,19 @@ function take(now) {
 
 /**
  * o：kit half side raf now onEnd(怎么完的)；可选 from（从哪一刻起）、rev（一上来就倒着放）、ready()（骰子好了没有）、rise（底下那一屏要开多久才站稳，来不及就提前开）、
- * shown()（底下画出来没有）、onLand()、vib(震法)、onLate()（等满了还没好）、lost()（画布丢了）、onBroken(错)。
+ * spent（起步以前已经等了多久，算进 WAIT 里）、shown()（底下画出来没有）、onLand()、vib(震法)、onLate()（等满了还没好）、lost()（画布丢了）、onBroken(错)。
  */
 function play(o) {
   const { kit: K, half, now, raf } = o, front = o.side === 'front'
   const start = front ? 0 : K.HAND, end = front ? K.HAND : K.MS
   const hold = K.HOLD || K.HAND, show = K.SHOW || K.LAND || K.MS, land = Math.max(hold + 1, Math.min(K.LAND || K.MS, show - (o.rise || 0)))
   const marks = (K.MARKS || []).filter((m) => m[0] >= start && m[0] < end)
+  const lap = { n: 0, longest: 0, over50: 0 }
   let t = o.from == null ? (o.rev ? end : start) : o.from
   let last = now(), rate = 1, rev = !!o.rev, from = t, waited = 0, late = false, landed = false, dead = false, slow = 0, seen = 0, ran = 0
   const ease = !front && K.after ? (ms) => K.after(ms) : (ms) => ms
 
-  const stop = (how) => { dead = true; if (o.onEnd) o.onEnd(how) }
+  const stop = (how) => { dead = true; mark(how === 'turn' ? 'turn' : how === 'back' ? 'back' : 'off', lap); if (o.onEnd) o.onEnd(how) }
   const watch = (ms) => {      // 掉帧降档：只往下降，不来回跳
     if (!half.grade || ms > 200) return
     slow = slow ? slow * 0.8 + ms * 0.2 : ms
@@ -72,6 +82,7 @@ function play(o) {
     last = n
     try {
       if (o.lost && o.lost()) throw new Error('画布丢了')
+      lap.n += 1; if (lap.n > 1) { lap.longest = Math.max(lap.longest, real); if (real > 50) lap.over50 += 1 }
       watch(real)
       if (rev) {
         t -= dt * Math.max(0.2, (front ? from : K.HAND) / BACK)
@@ -83,7 +94,7 @@ function play(o) {
         if (!front && !ok && next > hold && t <= hold) {
           t = hold
           waited += dt
-          if (waited >= WAIT) { late = true; if (o.onLate) o.onLate() }
+          if (waited >= WAIT - (o.spent || 0)) { late = true; if (o.onLate) o.onLate() }
           half.wait(waited, n)
         } else {
           const was = t
@@ -91,11 +102,12 @@ function play(o) {
           if (!front && landed && t > show && o.shown && !o.shown()) t = Math.max(was, show)
           marks.forEach((m) => { if (was <= m[0] && t > m[0] && o.vib) o.vib(m[1]) })
           half.draw(t, n)
-          if (!front && !landed && t >= land) { landed = true; if (o.onLand) o.onLand() }
+          if (!front && !landed && t >= land) { landed = true; mark('land'); if (o.onLand) o.onLand() }
           if (t >= end) { stop(front ? 'turn' : 'done'); return }
         }
       }
-    } catch (e) { dead = true; if (o.onBroken) o.onBroken(e); else throw e; return }
+      if (lap.n === 1) mark(front ? 'first' : 'go')
+    } catch (e) { dead = true; mark('broken', { why: String(e && e.message).slice(0, 80) }); if (o.onBroken) o.onBroken(e); else throw e; return }
     raf(step)
   }
   if (half.grade && grade) half.grade(grade)
@@ -139,5 +151,5 @@ function createRest({ raf, busy }) {
   return { rest, off() { dead = true }, get dead() { return dead } }
 }
 
-module.exports = { KITS, kit, has, give, take, play, fade, createRest, OFF, STEP, BACK, WAIT, FADE, KEEP,
+module.exports = { KITS, kit, has, give, take, play, fade, createRest, mark, TAG, OFF, STEP, BACK, WAIT, FADE, KEEP,
   get grade() { return grade }, resetGrade() { grade = 0 } }

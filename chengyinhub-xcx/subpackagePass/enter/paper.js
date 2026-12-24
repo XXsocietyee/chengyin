@@ -73,15 +73,17 @@ async function front(o) {
 /* ---------- 后半：游戏页 ---------- 从同一格接着走到掷骰那屏。门框已经在画外，不用画。
    live：底下真的那屏开了以后 {up 骰子离地多高, dy 地平线差几个像素}，照它弹 */
 async function back(o) {
-  const k = kit(o), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0;
+  const k = kit(o), rest = o.rest || none, q = await k.q, { S, W, H, F, inn, cam, lamp } = q; let extra = 0, late = 0, lit = 0, stood = 0;
   const paint = (t, clock, live) => {
-    const [x, y, z, pt, h0] = cam(clamp(t, HAND, TL)), c = { x, y, z, pt, hz: h0 + (live ? live.dy || 0 : 0) }, l = { lit: 1, gl: lampOf(t, z), in: 1 };
+    const [x, y, z, pt, h0] = cam(clamp(t, HAND, TL)), c = { x, y, z, pt, hz: h0 + (live ? live.dy || 0 : 0) }, glim = q.glim = 1 + .06 * lit * Math.sin(stood / 130) * Math.sin(stood / 47), l = { lit: 1, gl: lampOf(t, z) * glim, in: 1 };
     inn.pet(clock); S.begin(c, Math.PI / 2, W, H, F, l); S.clear(); inn.draw(t, c, clock, live && { up: live.up || 0 });
     S.begin(c, Math.PI / 2, W, H, F, l); S.gl.uniform4f(S.L.uFe, 0, 0, 0, 1); S.bind(2, q.X.fib); if (z > -2.4) S.draw(lamp);
   };
-  const draw = (t, now, live) => { t = Math.max(HAND, t); paint(on(t, extra), t + late, live); if (t > TL) inn.veil(1 - sm(TL, MS, t)); };
+  const draw = (t, now, live) => { t = Math.max(HAND, t); lit = Math.min(lit, clamp(1 - (t - HAND) / 200, 0, 1)); paint(on(t, extra), t + late, live); if (t > TL) inn.veil(1 - sm(TL, MS, t)); };
   draw(3400); await rest(); draw(HAND);
   return { draw, foot: inn.foot, off: leave(o, k), grade(n) { S.low = n; },
+    /* 停在交接那一格：门里那盏灯轻轻闪，起步以后 0.2 秒收回去 */
+    idle(ms) { stood = ms; lit = Math.min(1, ms / 300); paint(HAND, HAND, null); },
     /* 骰子没到，已经等了 ms：接着往里走，越走越慢，最多 8 秒。到了就照旧 draw(HOLD 以后的时刻)，不会往回跳 */
     wait(ms) { late = clamp(ms, 0, 8000); extra = drift(late); paint(Math.min(TL, HOLD + extra), HOLD + late, null); } };
 }

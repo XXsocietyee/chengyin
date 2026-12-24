@@ -52,7 +52,7 @@ async function open(o) {
     // 软件显卡一帧几百毫秒：window.SKIP 开着的时候只走逻辑，不真画；要截的那一格关掉再走一步
     // 往小贴图里画的照画（宠物换格）：跳过了，后面真画的那一格会用到旧的
     const small = (g) => !!g.getParameter(g.FRAMEBUFFER_BINDING) && g.getParameter(g.VIEWPORT)[2] <= 560
-    ;['drawArrays', 'drawElements'].forEach((k) => { const f = WebGLRenderingContext.prototype[k]; WebGLRenderingContext.prototype[k] = function (...a) { if (!window.SKIP || small(this)) f.apply(this, a) } })
+    ;['drawArrays', 'drawElements'].forEach((k) => { const f = WebGLRenderingContext.prototype[k]; WebGLRenderingContext.prototype[k] = function (...a) { if (!window.SKIP || small(this) || (window.SKIP === 'enter' && !(this.canvas.closest && this.canvas.closest('.enter, .enter-in')))) f.apply(this, a) } })
     if (c.noGl) { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, q) { if (/webgl/.test(t) && window.NOGL && window.NOGL(this)) return null; return g.call(this, t, q) } }
     const get = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (t, q) { return get.call(this, t, /webgl/.test(t) ? Object.assign({}, q, { preserveDrawingBuffer: true }) : q) }
@@ -68,7 +68,7 @@ async function open(o) {
     /** 页面现在的数据 */
     page: (f, a) => pg.evaluate(([s, q]) => { const p = window.WX.PAGES[window.WX.PAGES.length - 1].self; return p ? new Function('p', 'd', 'a', 'return (' + s + ')')(p, p.data, q) : null }, [f, a]),
     tap: async (x, y) => { await pg.evaluate(([a, b]) => { window.SHOT.live.step && 0; return 0 }, [x, y]); await pg.evaluate((q) => window.SHOT.live.step({ tap: q }), [x, y]) },
-    skip: (on) => pg.evaluate((v) => { window.SKIP = v }, !!on),
+    skip: (on) => pg.evaluate((v) => { window.SKIP = v }, on === 'enter' ? on : !!on),
     /** 按「开始游戏」 */
     start: () => pg.evaluate(() => window.SHOT.live.step({ tap: '.wl-start' })),
     shot: async (f) => { const a = await pg.screenshot({ type: 'png' }); if (f) fs.writeFileSync(f, a); return a },

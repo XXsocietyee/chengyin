@@ -150,6 +150,7 @@ function create(page) {
     /** 点了「开始游戏」。true = 接住了；false = 还没备好或画不了，票夹走 0.4 秒淡入。fall 是中途坏了怎么走 */
     go(url, fall) {
       if (game) return true
+      R.mark('press')
       if (!half || sig !== key() || !calm()) { clear(); return false }
       page.setData({ enterOn: true })
       act({ url, fall })

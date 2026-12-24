@@ -44,6 +44,7 @@ async function back(o) {
       G.link(P.pic, dyn, 5, PICA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     }
     let q1 = 0           // 等了多久
+    let lit = 0, stood = 0   // 停在交接那一格：灯轻轻闪，起步以后 0.2 秒收回去
     /** 张着手迎你：来回放，倒着数到第 0 格，正好接上真的那只开口；等过骰子的，把多走的拍子凑成整圈 */
     const pose = (s, q2) => { const e = mix(q1, Math.round(q1 / TP) * TP, sm(0, 1100, q2)), f = Math.floor(Math.abs(LS + 860 - s - e) * 0.015) % 46; return f > 23 ? 46 - f : f }
 
@@ -77,7 +78,7 @@ async function back(o) {
       }
       // 远得看不出是谁的时候只是一点光
       const sz = at.p1 * F / (PF + d), who = pet ? sm(11, 26, sz) : 0
-      if (who < 1) { G.glow(); G.dot(P.dot, L.lampAt(at, d, 1 - who, 1, 1), W, H); G.over() }
+      if (who < 1) { G.glow(); G.dot(P.dot, L.lampAt(at, d, (1 - who) * (1 + 0.1 * lit * Math.sin(stood / 130) * Math.sin(stood / 47)), 1, 1), W, H); G.over() }
       if (a * who > 0 || (a > 0 && dice.length)) {
         const u = P.pic.use()
         gl.uniform4f(u.uF, fx, fy, 0, fw); gl.uniform3f(u.uE, 0, hh, -d)
@@ -103,7 +104,8 @@ async function back(o) {
       if (left < 1) { const u = P.veil.use(); gl.uniform1f(u.uA, left); gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_ALPHA); G.full(P.veil); G.over() }
     }
     return {
-      draw(t, n) { paint(t, n || 0) },
+      draw(t, n) { lit = Math.min(lit, clamp(1 - (t - HAND) / 200, 0, 1)); paint(t, n || 0) },
+      idle(ms) { stood = ms; lit = Math.min(1, ms / 300); paint(HAND, 0) },
       /** 骰子没好：先滑着慢下来，再一直慢慢往前飘 */
       wait(ms, n) { q1 = ms; paint(HO, n || 0) },
       off() { G.off() },

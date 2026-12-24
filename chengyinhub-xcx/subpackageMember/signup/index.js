@@ -880,7 +880,8 @@ Page({
     }).catch(() => { this._enterAsk = false; });
   },
   _enterGo(item, kind) {
-    if (this._navigating || this.data.enterDim || (this._enter && this._enter.busy)) return;
+    haptic({ type: 'light', reducedMotion: this.data.reduced });   // 备没备好都当场震一下;按下的样子是按钮自己的 hover-class
+    if (this._navigating || this.data.enterDim || (this._enter && this._enter.busy)) return;   // 已经在进了:只回一下,不再发
     const target = this._ticketTarget(item, kind);
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
@@ -899,6 +900,8 @@ Page({
     if (this._enter) this._enter.off();
     if (this.data.enterDim && !this._unloaded) this.setData({ enterDim: false });
   },
+  /* 盖黑那 0.4 秒里又点了:回一下,不再发 */
+  onDimTap() { haptic({ type: 'light', reducedMotion: this.data.reduced }); },
   onEnterTap(e) { const p = this._glassPt(e); if (p && this._enter) this._enter.tap(p.x, p.y); },
 
   /* 进页:卡带从下面升上来;新卡到账(arrive):从右上方斜着落进来。减动效不播 */

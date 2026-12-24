@@ -6,6 +6,7 @@ const { stuff, cellOf } = require('./stuff.js')
 const { MOST } = require('./page-shot.js')
 const DPR = 1.5
 const RISE = 1300    // 掷骰那一屏从开起来到地平线抬到位、骰子落定、淡进来，要这么久
+const STAND = 4000   // 停在交接那一格等掷骰屏备齐，从页面开起来算最多这么久；到点照演，没备完的边演边备
 const LAST = 12000   // 底下一直没画出来也不能一直盖着
 
 /** page 是故事页，o = { note 口信, done() 这一步走完, away(note) 按了返回要回票夹 } */
@@ -34,6 +35,15 @@ function create(page, { note, done, away }) {
     if (d.loading || (!d.order && d.bootHold)) return false
     return !d1.on || d1.ready || !!d1.plain
   }
+  /** 动起来以前：正文到了就让掷骰那一屏先挂好、备齐、停着。真 = 可以动了 */
+  function set_() {
+    const d = page.data, d1 = d.dice || {}
+    if (now() - t0 > STAND || d.emptyTip || d.showFinish || casting()) return true
+    if (d.loading || !d.order) return false
+    return !d1.on || !!d1.plain || !page._diceAhead || page._diceAhead()
+  }
+  let calm = false
+  const prep = () => { if (dead || calm) return; calm = set_(); if (calm) R.mark('set', { late: now() - t0 > STAND }); else setTimeout(prep, 50) }
   /** 底下那一屏画出来、站稳了没有 */
   function shown() {
     const d = page.data, d1 = d.dice || {}, stage = d.order === 'dice' && !d1.plain ? page.selectComponent('#diceStage') : null
@@ -99,18 +109,28 @@ function create(page, { note, done, away }) {
     if (!half) throw new Error('enter 画不了')
     if (dead) { half.off(); return }
     half.draw(kit.HAND, now())
-    raf(() => {   // 画布上已经是同一格了，再撤图
-      if (dead) return
-      if (wantBack) { home(); return }
-      set({ pic: '' })
+    let s0 = 0
+    const go = () => {
       game = R.play({
-        kit, half, side: 'back', raf, now, ready, rise: RISE + 100, shown, onLand: land, onLate: late, lost: () => gl.isContextLost(),
+        kit, half, side: 'back', raf, now, ready, spent: now() - s0, rise: RISE + 100, shown, onLand: land, onLate: late, lost: () => gl.isContextLost(),
         vib: (v) => { try { wx.vibrateShort({ type: Array.isArray(v) || v > 30 ? 'medium' : 'light', fail() {} }) } catch (e) { /* 不震也行 */ } },
         onBroken: plain,
         onEnd: (how) => { game = null; if (how === 'back') home(); else over() },
       })
-    })
+    }
+    // 画布上已经是同一格了，撤图。掷骰屏没备齐就停在这一格，雨照下、灯照闪
+    const stand = () => {
+      if (dead) return
+      if (wantBack) { home(); return }
+      if (!s0) { s0 = now(); set({ pic: '' }); R.mark('alive') }
+      if (calm) { go(); return }
+      try { if (gl.isContextLost()) throw new Error('画布丢了'); if (half.idle) half.idle(now() - s0) } catch (e) { plain(); return }
+      raf(stand)
+    }
+    raf(stand)
   }
+  R.mark('page')
+  prep()
   start().catch((e) => { if (e.message !== R.OFF) plain() })
 
   return {
