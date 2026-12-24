@@ -1,5 +1,5 @@
 // 只在 Skyline 挂，挂两处。cover：跟着那一页一起倒，盖住该没掉的字。edge：钉在屏上不动，盖住两头，倒下去、收起来（off）时让开。
-// edge 两头各让多少；img 后面那张底图（没有就用纯色）；color 盖字用的颜色，不给按配色取；fall 同故事页的 dice.fall。
+// edge 两头各让多少；img 后面那张底图（没有就用纯色）；paper 纸本那张会滚的纸（story-paper.js），有它就不看 img：两头实的铺同一张纸，中间几条淡的用纸的颜色；color 盖字用的颜色，不给按配色取；fall 同故事页的 dice.fall。
 const { BARS, bands, wave, toneOf } = require('./model.js');
 const W = typeof wx !== 'undefined' && wx.worklet ? wx.worklet : null;
 const DOWN = 560, UP = 520;   // 同 pages/play/utils/page-fall.js
@@ -15,10 +15,15 @@ const slatUp = (p, b) => () => {
   return { transform: 'scaleY(' + k.toFixed(3) + ')' };
 };
 
+const rollBy = (top, roll) => () => {
+  'worklet';
+  return { transform: 'translateY(' + (-(((top.value % roll) + roll) % roll)).toFixed(1) + 'px)' };
+};
+
 Component({
   properties: {
     look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' }, reduced: { type: Boolean, value: false },
-    h: { type: Number, value: 0 }, edge: { type: null, value: null }, cover: { type: Boolean, value: false }, off: { type: Boolean, value: false }, img: { type: String, value: '' }, fit: { type: String, value: '' }, color: { type: String, value: '' }, fall: { type: String, value: '' },
+    h: { type: Number, value: 0 }, edge: { type: null, value: null }, cover: { type: Boolean, value: false }, off: { type: Boolean, value: false }, img: { type: String, value: '' }, paper: { type: null, value: null }, fit: { type: String, value: '' }, color: { type: String, value: '' }, fall: { type: String, value: '' },
   },
   data: { down: false, bands: [], tone: '', wave: '', slats: [] },
   observers: {
@@ -31,6 +36,12 @@ Component({
     fall(v) { if (this.data.cover) this._move(v); else this.setData({ down: v.startsWith('down') }); },
   },
   methods: {
+    onPaper() { this.triggerEvent('paper'); },
+    /** 纸跟着正文滚：top 是页面的滚动位置，roll 一圈多高。只有两头实的那两条里有纸 */
+    follow(top, roll) {
+      if (!W || typeof this.applyAnimatedStyle !== 'function') return;
+      [0, this.data.bands.length - 1].forEach((i) => this.applyAnimatedStyle('#pp' + i, rollBy(top, roll)));
+    },
     _bind() {
       if (this._p || !W || typeof this.applyAnimatedStyle !== 'function') return;
       const { look, h } = this.data;

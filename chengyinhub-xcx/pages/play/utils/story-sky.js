@@ -21,7 +21,7 @@ const runOnJS = typeof wx !== 'undefined' && wx.worklet ? wx.worklet.runOnJS : n
 const LINE_SEL = '.st-line';
 
 // 背景各层(index.wxml 里的 id):move = 带 .pw-move(跟字滚),否则只吃倾斜(.pw-tilt)
-const LAYERS = [['pw-bg', 0], ['pw-city', 1], ['pw-cityv', 1], ['pw-sheet', 1], ['pw-glass', 1]];
+const LAYERS = [['pw-bg', 0], ['pw-city', 1], ['pw-cityv', 1], ['pw-sheet', 1], ['pw-glass', 1], ['pw-paper', 1]];
 const TILT_EASE_MS = 450;   // WXS 每帧往目标插 0.06(约 280ms 的指数收敛);这里用一段 ease-out 走过去
 
 // Skyline 下 mask-image 抠不出 SVG 数据 URI 的形(开发者工具 Skyline 实测:背包 / 返回钮整块填色成方块;真机同)。
@@ -259,7 +259,7 @@ const methods = {
         const r = res[n + 1];
         if (!r) { delete this._skyBound[id]; return; }
         const ds = r.dataset || {};
-        const span = move ? Math.max(0, (r.height || 0) - box.height) : 0;
+        const span = move ? (Number(ds.span) || Math.max(0, (r.height || 0) - box.height)) : 0;   // 接成一圈的纸自己写着一圈多高
         const k = ds.k ? Number(ds.k) : 1, loop = Number(ds.loop) === 1, tx = Number(ds.tx) || 0, ty = Number(ds.ty) || 0;
         const key = [span, k, loop, tx, ty].join(',');
         if (this._skyBound[id] === key) return;

@@ -1,5 +1,6 @@
 'use strict'
 // 开了掷骰的主题读故事时多出来的那几件：支线那句飞回正文。分包到了就混进故事页（dice-run.js _diceGot），没开掷骰的不取、不混。
+const { cells, spend } = require('./ink.js')
 const SIDE_TOP = 156      // 做完回来，这一块停在离顶多少（网页 kit/core.js done）
 const PAD = 12            // 成品图里第一行字上面空着的（q-story/index.js over）
 
@@ -20,13 +21,14 @@ const FIRST = { stardust: 1.6, paper: Math.sqrt(2.4), survival: 1.4, cyber: 1.8 
 const slowBy = (look, n) => (FIRST[look] || 1) / (n > 90 ? (look === 'paper' ? Math.sqrt(1.8) : 1.8) : 1)
 const POLL_MS = 60, NO_TITLE_MS = 420
 const NEXT_MS = 120       // 一段写完，隔一下再写下一段
+const WATCH_MS = 1000     // Skyline 多久看一次有没有该出没出的段
 
 const methods = {
   /* ---------- 出字 ---------- */
   /** 新开一章、重进：第一段也按主题出字，不直接是写好的。r = 这一段原来的动效 */
   _firstFx(fx, item, i) {
     const d = this.data, fresh = !this._chapterReadCursor && (!d.chapterFull || this._shownChapterId !== String((d.chapter || {}).id))
-    if (!d.dice.on || !item.routeAfter || !fresh || d.reducedMotion) return fx.call(this, item, i)
+    if (!d.dice.on || !item.routeAfter || !fresh || d.reducedMotion) return this._ink(fx.call(this, item, i), item)
     const own = this._isTyped; this._isTyped = () => false   // 这一局打出过也再出一次
     let r; try { r = fx.call(this, item, i) } finally { this._isTyped = own }
     if (!r.chars) return r
@@ -34,7 +36,49 @@ const methods = {
     r.chars.forEach((c) => { c.i = +(c.i * k).toFixed(2); c.w = +(c.w * k).toFixed(1) })
     if (r.mist) r.mist = Math.round((r.mist - 500) * k + 500)
     this._firstGo(item.text)
-    return Object.assign(r, { in: false })
+    return Object.assign(this._ink(r, item), { in: false })
+  },
+  /** 换成一格一格的（ink.js）。作者自己挑了动效的照旧。Skyline 上原来一铺好就是写好的，这里改成滑到了才写 */
+  _ink(r, item) {
+    const d = this.data
+    if (!d.dice.on || !r.chars || (this._look || {}).textFx) return r
+    if (d.reducedMotion) { delete r.chars; return r }   // 直接就是一整段
+    const list = cells(r, item.text, d.dice.look, d.mk)
+    if (!list) { if (this._sky) delete r.chars; return r }
+    Object.assign(r, { chars: list, ink: d.dice.look })
+    if (this._sky && !item.in) { r.in = false; this._inkWatch() }
+    return r
+  },
+  /** 这一段开始写了：写完换回一整段系统的字 */
+  _inkDone(i, p) {
+    if (!p.ink || !p.chars) return
+    setTimeout(() => this._inkPlain([i], p.text), spend(p, this.data.mk))
+  },
+  _inkPlain(list, text) {
+    if (this._playDisposed) return
+    const L = this.data.chapterParas || [], patch = {}
+    list.forEach((i) => {
+      const p = L[i], at = 'chapterParas[' + i + '].'
+      if (!p || !p.chars || !p.ink || (text !== undefined && p.text !== text)) return
+      patch[at + 'chars'] = null
+      if (p.drop) patch[at + 'drop'] = ''   // 逐字出的段没有首字下沉，写完了也别忽然变出来
+      if (!p.in) { patch[at + 'in'] = true; if (p.typedKey) this._markTyped(p.typedKey) }
+    })
+    if (Object.keys(patch).length) this.setData(patch)
+  },
+  /** Skyline 的观察器会漏报（story-sky.js 的 z29、z32）：在屏上两秒还没轮到它写、也没有笔在写，就直接给出整段。宁可不演，不能空着 */
+  _inkWatch() {
+    if (this._inkT) return
+    const age = {}; let blind = 0
+    this._inkT = setInterval(() => {
+      const d = this.data, L = d.chapterParas || [], left = L.map((p, i) => i).filter((i) => L[i].ink && L[i].chars && !L[i].in)
+      if (this._playDisposed || !left.length) { clearInterval(this._inkT); this._inkT = 0; return }
+      if (!d.chapterFull || (d.chapterGate || {}).show || this._firstWait || d.chEnter || Date.now() < (this._penFree || 0)) return
+      const seen = this._skySeen || {}, on = left.filter((i) => seen['chapter-block-' + L[i].i])
+      blind = Object.keys(seen).length ? 0 : blind + 1
+      const late = blind > 2 ? left : on.filter((i) => (age[L[i].i] = (age[L[i].i] || 0) + 1) > 2)
+      if (late.length) this._inkPlain(late)
+    }, WATCH_MS)
   },
   /** 等章名出来的那一刻一起开始（网页 openChapter）。封面还盖着就接着等；这一次没有章名入场，稍停就出，不能一直空着 */
   _firstGo(text) {
@@ -56,7 +100,7 @@ const methods = {
   /** 章首第一段等章名；纸本一支笔：正写着的写完了，才轮到下一段。true = 这一段先等着 */
   _penBusy(p, i, list, box) {
     if (p.routeAfter && this._firstWait) return true
-    if (this.data.dice.look !== 'paper' || p.kind !== 'text' || !p.fx || this.data.readSkip || this.data.reducedMotion) return false
+    if (this.data.dice.look !== 'paper' || p.kind !== 'text' || !p.fx || this.data.readSkip || this.data.reducedMotion) { this._inkDone(i, p); return false }
     const t = Date.now(), at = list[this._penAt], away = at && (at.bottom <= box.top || at.top >= box.bottom)   // 正写的那段已经滑出去了，不等它
     if (this._penAt !== i && t < (this._penFree || 0) && !away) {
       clearTimeout(this._penT)
@@ -65,6 +109,7 @@ const methods = {
     }
     const c = p.chars && p.chars[p.chars.length - 1]
     this._penAt = i; this._penFree = t + (c ? c.i * 46 + c.w : 500) + NEXT_MS
+    this._inkDone(i, p)
     return false
   },
   /** 点了一下：等着的也都出来 */
