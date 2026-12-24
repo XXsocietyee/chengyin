@@ -62,7 +62,7 @@ function createModel(o) {
   let label = '';
   let lost = false;
   if (many) g.me = new Array(n).fill(false);
-  if (o.dice) { g.here = new Array(n).fill(false); g.on = new Array(n).fill(0); }   // here 哪几张到了，只在等图的时候有；on 每张淡进来多少，没淡满的画一圈细边
+  if (o.dice) { g.here = new Array(n).fill(false); g.on = new Array(n).fill(0); }   // here 哪几张到了，只在等图的时候有；on 每张淡进来多少，没到的一点不画
 
   /* ---------- 场。最外一圈格子永远空着：镜头拉远时贴图边上的值会被一直拉长 ---------- */
   function seg(a, b, pa, pb, rad) {
@@ -160,8 +160,8 @@ function createModel(o) {
     const old = g.R;
     g.R = R;
     light(plain);
-    if (!rm && g.inn > 0.2) { from = { R: old, to: R, t: T }; g.R = old; }
-    if (g.inn === 0) here.forEach((v, i) => { if (v) g.on[i] = 1; });   // 占位还没露过面：跟着整张一起浮上来
+    if (!rm && g.on.some((v) => v > 0)) { from = { R: old, to: R, t: T }; g.R = old; }   // 一张都还没露面：直接摆好，不看着它挪
+    if (g.inn === 0) here.forEach((v, i) => { if (v) g.on[i] = 1; });   // 很快就到的：跟着整张一起浮上来
     g.here = here.slice();
     o.kick();
   }
@@ -172,7 +172,7 @@ function createModel(o) {
     g.R = R || place(ar);
     if (g.on && g.inn === 0) g.on.fill(1);
     light(plain || []);
-    if (!rm && g.inn > 0.2) { from = { R: old, to: g.R, t: T }; g.R = old; }
+    if (!rm && g.inn > 0.2 && (!g.on || g.on.some((v) => v > 0))) { from = { R: old, to: g.R, t: T }; g.R = old; }
     g.here = null;
     g.ph = 'play';
     shown = T;
@@ -475,10 +475,10 @@ function createModel(o) {
     let go = false;
     if (g.on) g.on.forEach((v, i) => { if (v < 1 && (!g.here || g.here[i])) { g.on[i] = rm ? 1 : Math.min(1, v + dt * 2.6); go = true; } });
     if (g.ph === 'load') {
-      // 图很快就到的话，占位的样子不露面；减弱动态时不明暗
+      // 图很快就到的话，占位的样子不露面；减弱动态时不明暗。开了掷骰的没有占位，没到就只有题目
       if (T - born > 0.25) g.inn = Math.min(1, g.inn + dt * 2.6);
-      if (g.here && g.inn > 0) { g.oth = 1; g.wave = rm ? 0.5 : 0.5 + 0.5 * Math.sin((T - born) * 2.4); } else g.oth = rm ? 0.5 : 0.5 + 0.2 * Math.sin((T - born) * 3.4);
-      if (!from) return !rm || g.inn < 1 || go;
+      if (g.here && g.inn > 0) g.oth = 1; else g.oth = rm ? 0.5 : 0.5 + 0.2 * Math.sin((T - born) * 3.4);
+      if (!from) return (!rm && !g.on) || g.inn < 1 || go;
     }
     if (from) {
       const u = smooth(0, 0.4, T - from.t);
