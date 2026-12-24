@@ -3,6 +3,8 @@ const { str, list, saidOf, missesOf, cleanOf } = require('../story-echo/model.js
 const { last } = require('../story-ending/model.js');
 const { skin, contrast, mix } = require('../../skins/index.js');
 
+const { carry, seen, MS } = require('./carry.js');
+
 const STATES = ['idle', 'opening', 'done'];
 const KINDS = ['next', 'fin'];   // 最后一章的尽头是 story-die 的 end，不在这里
 
@@ -21,9 +23,19 @@ function view(data) {
     misses: missesOf(d.misses),
     clean: cleanOf(d.clean),
     fresh: !!d.fresh,
+    hold: !!d.hold,   // 那句话正飞回来：先空着，位置留好
     /* 下一章没有名字就没有可点的东西：不显示，也不自动走 */
     way: way && way.title ? way : null,
+    fly: flyOf(d.fly),
   };
+}
+
+/* 换章时盖在新一页上面的那两行字：先停在旧的位置，to 来了就走过去（carry.js）。整块一起走，不缩放，照网页 echo.js:84 */
+function flyOf(f) {
+  if (!f || typeof f !== 'object' || !seen(f.from, { h: Infinity }) || !str(f.title)) return null;
+  const r = f.to ? carry(f.from, { x: f.to.x, y: f.to.y }, 0) : null;
+  return { k: str(f.k), title: str(f.title), go: !!r,
+    st: 'left:' + f.from.x + 'px;top:' + f.from.y + 'px;width:' + f.from.w + 'px;' + (r && !r.still ? 'transform:translate(' + (-r.x).toFixed(1) + 'px,' + (-r.y).toFixed(1) + 'px);transition:transform ' + MS + 'ms var(--cy-ease-way)' : '') };
 }
 
 /* 支线入口：连点只算一次；页面把 state 从 opening 改回 idle 才能再点。
@@ -100,4 +112,7 @@ function takeAt(title, W, H) {
   return { show: l.take.show, fs: l.take.fs, lh: l.take.lh, h: l.take.h, base: Math.round(H * TAKE_AT - l.take.h / 2) };
 }
 
-module.exports = { eyebrow, takeAt, view, gate, arrival, rise, STEPS, STILL, AGAIN };
+/* 箭头：每 every 毫秒一次，at 开始往右，back 开始回来；FLOW 线走一趟（网页 5 秒 70 像素，这里一趟 700） */
+const TAP = { every: 2600, at: 1430, back: 1872 }, FLOW = 50000;
+
+module.exports = { TAP, FLOW, eyebrow, takeAt, view, gate, arrival, rise, STEPS, STILL, AGAIN };

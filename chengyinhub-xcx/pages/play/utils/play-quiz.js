@@ -3,7 +3,7 @@
 // 这一半定接不接、什么时候开、退回去；打开以后的事在分包 playrun/story/quiz.js，跟题壳一起取（pages/play 快满了）。
 // 只换画面：作答仍经 onPlayKitAction，判题和接口不变。新题面起不来就把同一个 kit 还给现有面板。
 //   playKit.quiz  'on' 新题面接着 | 'wait' 先不出（取分包、等玩家读完、等骰子那一场演完）| 空 = 现有面板
-//   quiz          { show 页面根上那一个开着, veil 故事正文收起, data 给外壳的 }
+//   quiz          { show 页面根上那一个开着, lock 正文不让滚, veil 正文收起（ms 毫秒淡掉，第 lo 到 hi 段一下子收）, fold 正往回收, kept 收回去过、外壳留着, data 给外壳的 }
 const { TYPE_OF, pickPlayKit } = require('./playkit-view.js')
 const { mineMap } = require('./story-continuous.js')
 
@@ -11,7 +11,8 @@ const TYPES = ['qa', 'hangman', 'sort', 'match', 'classify', 'branch']   // 主�
 const PACK_MS = 2500     // 分包这么久没到，这一站用现有面板
 const LEFT_MS = 4000     // 点了继续、这么久还停在这一站：把现有面板放出来，不留空白
 const LOOKS = /\blook--(stardust|paper|survival|cyber)\b/
-const OFF = { show: false, veil: false, data: null }
+const DEAF_MS = 500      // 刚走到这一站的半秒不收点击，防误触
+const OFF = { show: false, veil: false, run: null, data: null }
 
 const str = (v) => (v == null ? '' : String(v))
 const passed = (k) => !!k && (k.type === 'hangman' ? !!k.solved : k.type === 'branch' ? !!k.ended : !!k.passed)
@@ -43,7 +44,7 @@ function finished(view, kit) {
 }
 
 // 写成 const 对象再返回：台账、处理器门禁只扫 `const X = {` 的键
-function methods() {
+function methods(req) {
   const m = {
   /* ---------- 分包 ---------- */
   _quizBoot(nodes) { if (!this.data.isMock && hasQuiz(nodes)) this._quizFetch() },
@@ -53,7 +54,7 @@ function methods() {
     const fail = () => { this._quizP = null; if (this._quizHeld && !this._playDisposed) { this._quizOld = this._quizHeld; this._quizAgain() } }   // 正等着它的那一站马上用现有面板
     try {
       this._quizP = Promise.all([require.async('../../playrun/components/q-shell/contract.js'), require.async('../../playrun/story/quiz.js')]).then(([c, live]) => {
-        Object.assign(this, live.methods({ passed, lookOf, mineMap })); this._quizC = c; this._quizP = null; this._quizAgain()
+        Object.assign(this, live.methods({ passed, lookOf, mineMap, req })); this._quizC = c; this._quizP = null; this._quizAgain()
       }).catch(fail)
       require.async('../../playrun/core/haptic.js').then((h) => { this._quizFeel = h }, () => {})
       return true
@@ -89,7 +90,7 @@ function methods() {
     if (!this._quizC) return this._quizFetch() ? this._quizHold(key, PACK_MS, wait) : state
     if (!this._quizC.kindOf(kit, lookOf(this.data.lookClass))) return state
     const left = this._quizLeft(kit)
-    if (left > 0) { this._quizSoon(left); return wait }
+    if (left > 0) { const a = this._quizAuto[this._quizNode()]; if (!a.aimed) { a.aimed = true; this._quizAim(true) } this._quizSoon(left); return wait }
     const d = this.data.dice, stage = !!(d && d.on && this._dice && this._dice.ready())
     if (stage && d.scene !== 'story' && ['boot', 'read', 'off'].indexOf(d.scene) < 0) return wait   // 骰子那一场演完再开
     const stop = stage && d.scene === 'story' ? this._dice.stopOf(this._quizNode()) : 0
@@ -127,6 +128,7 @@ function methods() {
   /** 点一下屏幕就不等了。true = 这一下用掉了 */
   _quizSkip() {
     if ((this.data.playKit || {}).quiz !== 'wait' || !(this._quizAuto || {})[this._quizNode()]) return false
+    if (Date.now() - this._quizAuto[this._quizNode()].at < DEAF_MS) return true
     this._quizAsk(this._quizNode()); clearTimeout(this._quizS); this._quizAgain()
     return true
   },
@@ -139,7 +141,7 @@ function methods() {
     this._quizNow = null
     clearTimeout(this._quizW); clearTimeout(this._quizT); clearTimeout(this._quizS); this._quizHeld = ''
     if (q && q.stop && q.sent && !q.done && !q.shut && this._diceStage) this._diceStage.tell('question-close')
-    if (this.data.quiz.show || this.data.quiz.veil || this.data.quiz.data) this.setData({ quiz: OFF })
+    if (this.data.quiz.show || this.data.quiz.lock || this.data.quiz.veil || this.data.quiz.data) this.setData({ quiz: q && q.folded && !q.stop ? Object.assign({ kept: true }, OFF) : OFF })
   },
   /** 退回现有面板，接着同一个 kit 做。bad = 新题面在这一局里起不来，后面的站也不再试 */
   _quizBack(bad) {
@@ -171,7 +173,7 @@ function methods() {
     this._quizDrop()
     this.setData({ 'playKit.quiz': 'wait' }); this._quizAgain()
   },
-  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
+  _quizFree() { ['_quizW', '_quizT', '_quizS', '_quizL', '_quizF', '_quizG', '_quizB'].forEach((k) => { if (this[k]) clearTimeout(this[k]) }); this._quizNow = null },
 
   /* ---------- 外壳说的 ---------- */
   onQuizAct(e) { this._quizHear(e.detail.type, e.detail.payload || {}) },
@@ -182,6 +184,9 @@ function methods() {
   _quizFail() {},
   _quizTail() { return false },
   _quizParas() {},
+  _quizNodes(nodes) { return nodes },
+  _quizPin() { return false },
+  _quizFold() { return false },
   /** 提示阶梯读回来了 */
   _quizLadder(p) { if (p && p.then) p.then(() => { if (this._quizNow) this._quizSync({ hintOn: this._quizHintOn() }) }, () => {}) },
   }

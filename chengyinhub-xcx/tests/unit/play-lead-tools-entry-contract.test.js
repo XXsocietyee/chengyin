@@ -7,7 +7,7 @@ const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
 const PAGE_JS = path.join(ROOT, 'pages/play/index.js')
-const PAGE_WXML = path.join(ROOT, 'pages/play/index.wxml')
+const { playWxml } = require('../lib/play-wxml')
 const GROUP_CODE_JS = path.join(ROOT, 'subpackageRoam/components/cy/scene-qr-group-code/index.js')
 
 const LEAD_TOOL_HANDLERS = [
@@ -122,18 +122,18 @@ function settlePromiseQueue() {
 }
 
 test('领队四工具在既有抽屉完成接线，且可见性由真实领队态共同决定', () => {
-  assertLeadToolWiring(fs.readFileSync(PAGE_WXML, 'utf8'))
+  assertLeadToolWiring(playWxml())
 })
 
 test('负控：移除任一工具 bindtap 时接线契约必须判红', () => {
-  const source = fs.readFileSync(PAGE_WXML, 'utf8')
+  const source = playWxml()
   const mutated = source.replace(` bindtap="${LEAD_TOOL_HANDLERS[0]}"`, '')
   assert.notEqual(mutated, source, '负控锚点失效')
   assert.throws(() => assertLeadToolWiring(mutated), assert.AssertionError)
 })
 
 test('负控：入口对非领队或非带队场次可见时权限契约必须判红', () => {
-  const source = fs.readFileSync(PAGE_WXML, 'utf8')
+  const source = playWxml()
   const mutated = source.replace(/wx:if="\{\{lead\.exists && lead\.isLeader\}\}"/, 'wx:if="{{true}}"')
   assert.notEqual(mutated, source, '负控锚点失效')
   assert.throws(() => assertLeadToolWiring(mutated), assert.AssertionError)
@@ -284,7 +284,7 @@ test('整团结算的等待、成功、失败与取消都产生可观察反馈',
 
 // C-04(2026-11-02 walk-fix):导演运行时接管的路线局,旧带队入口放行恒被拒;播放页不再给出这一项。
 test('导演接管的场次不在播放页显示「解锁下一章节」', () => {
-  const wxml = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../pages/play/index.wxml'), 'utf8')
+  const wxml = require('../lib/play-wxml').playWxml()
   const row = /<view class="drow(?: dt-c\d)?"[^>]*bindtap="leadUnlockFromTools"[^>]*>/.exec(wxml)
   require('node:assert/strict').ok(row, '播放页缺放行入口')
   require('node:assert/strict').match(row[0], /!lead\.directorRun/)
@@ -298,13 +298,13 @@ test('C-03: play 页轻提示抬到底部主键之上，不压「开始游戏」
   const root = path.join(__dirname, '..', '..')
   const read = (p) => fs.readFileSync(path.join(root, p), 'utf8')
   // AUDIT-SYSTEM:游玩页 toast 另带原型 core.js:70 的默认 2200ms、无图标(ms / plain),lift 不变
-  assert.match(read('pages/play/index.wxml'), /<cy-toast (?:wx:if="\{\{!sky\}\}" )?id="cy-toast" lift[ >]/)
+  assert.match(require('../lib/play-wxml').playWxml(), /<cy-toast (?:wx:if="\{\{!sky\}\}" )?id="cy-toast" lift[ >]/)
   assert.match(read('components/cy/toast/index.wxml'), /\{\{lift \? 'ct--lift' : ''\}\}/)
   const css = read('components/cy/toast/index.wxss')
   const lift = Number((css.match(/\.ct\.ct--lift \{ bottom: calc\(env\(safe-area-inset-bottom\) \+ (\d+)rpx\); \}/) || [])[1])
   // 开场主键:底部留白 48 + 提示行约 53 + 按钮 104 ≈ 205rpx;rig 实测按钮顶距底 284rpx
   assert.ok(lift >= 300, 'lifted toast clears the 104rpx start button and its tip line')
-  const play = read('pages/play/index.wxml')
+  const play = require('../lib/play-wxml').playWxml()
   // z51:WebView 一份(.play 里,wx:if !sky)、Skyline 一份(页面根末尾,wx:if sky),同一时刻只有一份
   assert.equal((play.match(/<cy-toast /g) || []).length, 2)
   assert.equal((play.match(/<cy-toast wx:if="\{\{!sky\}\}" /g) || []).length, 1)

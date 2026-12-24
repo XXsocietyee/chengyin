@@ -48,7 +48,7 @@ function createStoryNarration(opts) {
   const tell = () => {
     const k = current ? current.key : '', h = (current || pausedItem || {}).key || '';
     if (h !== had) { had = h; try { onHeld(h); } catch (e) {} }
-    if (k !== shown) { shown = k; try { onChange(k); } catch (e) {} }
+    if (k !== shown) { shown = k; try { onChange(k); if (k && o.onPlay) o.onPlay(k); } catch (e) {} }
   };
   let on = o.on !== false;
   let ctx = null;
@@ -79,6 +79,7 @@ function createStoryNarration(opts) {
     fin(it);
     playNext();
     tell();
+    if (!current && o.onDry) o.onDry(it.key);   // 屏上这几段自己念完了,后面没有排着的
   }
   function clear(keep) {   // keep:暂停可续,正在念的与排队的留着
     if (keep && !current) return;   // pause 同步触发 onPause 时，回调已经保存了暂停的段落及队列
@@ -162,7 +163,7 @@ function createStoryNarration(opts) {
     clear(keep);
   }
 
-  function reveal(list, again) {
+  function reveal(list, again, after) {   // after:页面跟着念滚过去露出来的,排在正念的后面,不顶掉它
     if (mix) return false;   // again:念过的也再念(点「边走边听」)
     const fresh = [];
     (list || []).forEach((it) => {
@@ -173,6 +174,7 @@ function createStoryNarration(opts) {
     if (!on || !fresh.length) return false;
     // 2026-12-14 审计:用户暂停着(旁白钮 / 悬浮窗 / 来电)只记已读、排到暂停那段后面,不自己念;点继续才接着念
     if (pausedItem) { pausedQueue.push(...fresh); return false; }
+    if (after && current) { queue.push(...fresh); return false; }
     queue = fresh.slice(1);
     start(fresh[0]);
     return true;
@@ -257,7 +259,7 @@ function createStoryNarration(opts) {
   }
 
   return {
-    reveal, playClip, resume, setOn, destroy, sync, playMix, mixTime, fadeMix, stop,
+    reveal, seen: (k) => seen.has(k), playClip, resume, setOn, destroy, sync, playMix, mixTime, fadeMix, stop,
     skipMix: () => { if (mix) halt('stop', false); },
     hide: () => { if (!mgr && current) { halt('pause', true); hidPaused = !!pausedItem; } },   // 只暂停正在念的，保留玩家已暂停的段落及队列
     resumeHidden: () => (hidPaused ? resume() : false),

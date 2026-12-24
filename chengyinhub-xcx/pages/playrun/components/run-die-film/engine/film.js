@@ -43,7 +43,7 @@ function sprite(S, R, n) {
   /* 重写的数字是亮着的那种颜色 */
   const lit = k => color(k) || T.glow;
   /* 代码画的那颗：颜色跟着同一套规矩 */
-  const palette = k => { const c = color(k), L = B.luck, z = Math.max(dim, out) * .7, d = q => z > .01 ? mix(q, BLACK, z) : q; return {base: d(c ? mix(T.base, c, .4) : T.base), ink: d(T.ink), edge: d(c || T.edge), tone: L ? f => f <= L ? d(T.luck[L - 1]) : null : null}; };
+  const palette = k => { const c = color(k), L = B.luck, z = Math.max(dim, out) * (S.look === 'stardust' ? .35 : .7), d = q => z > .01 ? mix(q, BLACK, z) : q; return {base: d(c ? mix(T.base, c, .4) : T.base), ink: d(T.ink), edge: d(c || T.edge), tone: L ? f => f <= L ? d(T.luck[L - 1]) : null : null}; };
   function look() {
     if (film) return film;
     const k = B.kind(), {n: n2, text} = B.pic(), tail = '|' + (text == null ? '' : text), g = /^wait/.test(k) ? 'wait' : k === 'crit' ? 'crit' : /^luck/.test(k) ? 'luck' : k ? 'face-' + k : 'face'; let c = k ? A.have(k, n2) : null;
@@ -56,7 +56,7 @@ function sprite(S, R, n) {
   /* 换字那一面离镜头近，比骰子中心低一点、大一点 */
   const paint = (g, s, r) => {
     if (s.img || s.cv) {
-      put(g, s.img || s.cv, s.sx || 0, s.sy || 0, r); const z = Math.max(dim, out) * .7;
+      put(g, s.img || s.cv, s.sx || 0, s.sy || 0, r); const z = Math.max(dim, out) * (S.look === 'stardust' ? .35 : .7);
       if (s.text != null) { g.save(); g.scale(r, r); g.translate(0, .045); g.scale(1.09, 1.09); drawLabel(g, posed(s.num), s.text, A.plate(s.id.split('|')[0], s.cv, posed(s.num)), z > .01 ? mix(lit(s.k), '#000000', z) : lit(s.k)); g.restore(); }
       if (s.cv && z > .01) { const m = A.dark(s.id.split('|')[0], s.cv); if (m) { const a = g.globalAlpha; g.globalAlpha = (a == null ? 1 : a) * z; put(g, m, 0, 0, r); g.globalAlpha = a == null ? 1 : a; } }
     } else { g.scale(r, r); drawDie(g, s.q, palette(s.k), s.text); }

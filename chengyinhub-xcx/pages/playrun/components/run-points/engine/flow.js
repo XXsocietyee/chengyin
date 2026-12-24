@@ -7,6 +7,7 @@ const { line } = require('../../run-open/engine/say.js');
 const { createNudge } = require('../../../core/nudge.js');
 const handoff = require('../../run-open/engine/handoff.js');
 const D = require('./deal.js');
+const { BACK, FADE } = require('../../run-duel/engine/ease.js');
 
 const ease = u => u * u * (3 - 2 * u);
 const n2 = v => Math.round(v * 100) / 100;
@@ -32,10 +33,11 @@ function createPoints(o) {
   const draw = () => set({ cells: cells(), cols: cols(v), knobs: knobs() });
 
   function begin(r) {
-    N = r.start.base; caps = r.caps; v = D.first(r.suggest, N, caps); lay = D.layout(N, view.W);
+    const kept = p.data && p.data.kept;      // 上次按返回时拨到哪：同一局、同一掷、加起来还对得上才用
+    N = r.start.base; caps = r.caps; v = kept && kept.at === r.id + ':' + r.start.n && D.fits(kept, N, caps) ? { hp: kept.hp, sta: kept.sta, luck: kept.luck } : D.first(r.suggest, N, caps); lay = D.layout(N, view.W);
     hold = null; off = [];
     const slip = handoff.take(r.id + ':' + r.start.n);      // 刚收下的那张纸：从 run-open 手里接过来，接着掉
-    if (slip && slip.stow) { L.tween(handoff.STOW, u => set({ fold: slip.stow(u) }), () => { set({ fold: null }); handoff.sit(cue, io.feel); }); }
+    if (slip && slip.stow) { L.tween(handoff.STOW, u => set({ fold: slip.stow(u) }), () => { set({ fold: null }); handoff.sit(cue, io.feel, L, slip.at, q => set({ dust: q })); }); }
     else if (slip && !p.reduced) { const paper = u => set({ paper: { text: slip.text, size: slip.size, css: handoff.fall(slip, u) } }); L.tween(handoff.FALL, paper, () => set({ paper: null })); }
     if (slip && slip.trip && !p.reduced) handoff.stroll(L, cue, slip.trip);      // 它还在往回走
     const safe = p.safe || 0, g = p.geo || {}, die = g.die || restGeo(view).die, w = view.die(die);
@@ -109,12 +111,21 @@ function createPoints(o) {
   function finish(r) {
     if (stop) stop();
     stop = null; hold = null; calm();
-    if (st === 'pour') { L.clear(); off = []; set({ knobOn: true, paper: null, fold: null }); }
+    if (st === 'pour') { L.clear(); off = []; set({ knobOn: true, paper: null, fold: null, dust: [] }); }
     // 以服务器记下的为准（另一台手机先交了，就显示那一份）
     if (D.fits(r.stat, N, caps) && !D.same(r.stat, v)) { v = { hp: r.stat.hp, sta: r.stat.sta, luck: r.stat.luck }; lucky(v.luck, 170); }
     st = 'done'; draw(); set({ sent: false, gone: true, ready: false });
     cue('pet', 'act', 'poke', 900); cue('pet', 'hop', 1);
     L.later(260, () => { flush(); io.done({ hp: v.hp, sta: v.sta, luck: v.luck }); });
+  }
+
+  /* 按了返回：拨到哪先报出去，手上的都停，数字、横杠、按钮往下退掉（样式 .is-back）。已经交出去的不再交 */
+  function quit() {
+    if (st === 'back') return;
+    if (v && /^(pour|free|sent)$/.test(st)) io.act('keep', { part: 'points', state: { at: key.split(':').slice(0, 2).join(':'), hp: v.hp, sta: v.sta, luck: v.luck } });
+    st = 'back'; hold = stop = null; L.clear(); calm(); handoff.reset();
+    set({ back: true, grab: -1, hot: false, hint: false, dust: [] });
+    L.later(p.reduced ? FADE : BACK, () => set({ on: false, paper: null, fold: null }), true);
   }
 
   return {
@@ -125,6 +136,8 @@ function createPoints(o) {
       if (!view || view.W !== W || view.H !== H || was.geo !== p.geo) view = createView({ W, H, view: p.geo && p.geo.view });
       const r = read(p.run);
       if (!r.on || !p.show) { if (st) this.stop(); return flush(); }
+      if (p.data && p.data.back) { quit(); return flush(); }
+      if (st === 'back') this.stop();      // 没拆就又打开了：从头来
       if (!r.start || !r.start.base) return flush();
       const id = r.id + ':' + r.start.n + ':' + r.start.base;
       if (id === key && r.ver < seen) return flush();            // 迟到的旧状态，丢掉
@@ -160,7 +173,7 @@ function createPoints(o) {
     hurry() { if (st === 'pour') L.hurry(); },
     /** 页面知道这次没交上去（断网、报错）：马上让玩家能再点，不用等满八秒 */
     fail() { if (st === 'sent') { if (stop) stop(); stop = null; free(); flush(); } },
-    stop() { L.clear(); calm(); st = ''; key = ''; seen = 0; hold = null; stop = null; ui = {}; set({ on: false, cells: [], cols: [], sent: false, ready: false, gone: false, hot: false, hint: false, paper: null, fold: null }); flush(); },
+    stop() { L.clear(); calm(); st = ''; key = ''; seen = 0; hold = null; stop = null; ui = {}; set({ back: false, grab: -1, on: false, cells: [], cols: [], sent: false, ready: false, gone: false, hot: false, hint: false, paper: null, fold: null, dust: [] }); flush(); },
     free() { L.free(); calm(); st = 'free!'; },
   };
 }

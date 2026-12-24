@@ -1,7 +1,7 @@
 // 没有掷骰的主题，一道题逐步判：连线、分类、排序、选字。有掷骰的用 run-api 的 check。
 // 题要先照现有接口开起来；全做对以后照现有接口把整份交上去才算完成。
 // createStepCheck({ send, topicId, activityId, nodeId, slow }) → { read(), check(payload), judge() }
-//   read、check 都回 { ok, judge, why, wait, msg }；没判过 judge 是 null
+//   read、check 都回 { ok, judge, run, why, wait, msg, res }；没判过 judge 是 null，run 是服务器回的整份，没办成时 res 是收到的那份回应
 //   why：slow 太久没回来 / net 断网 / wait 答错要等 wait 秒 / ended 次数用完或过时 / login / refused
 const { STATE, ACTIONS, verdict } = require('./contract.js');
 
@@ -29,10 +29,10 @@ function createStepCheck({ send, topicId, activityId, nodeId, slow = 8000 }) {
     const v = verdict(body);
     if (v !== 'ok') {
       const why = (body && WHY[body.errorCode]) || SOFT[v] || v;
-      return { ok: false, v, why, judge, wait: why === 'wait' && body.data ? body.data.wait : 0, msg: body && body.msg };
+      return { ok: false, v, why, judge, wait: why === 'wait' && body.data ? body.data.wait : 0, msg: body && body.msg, res: body };
     }
     take(body.data);
-    return { ok: true, judge };
+    return { ok: true, judge, run: body.data };
   };
   const limit = (job) => {
     let timer;

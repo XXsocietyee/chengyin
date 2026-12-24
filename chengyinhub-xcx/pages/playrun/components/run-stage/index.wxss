@@ -10,3 +10,18 @@
 .rs__btn--main { border-color: var(--pr-acc); background-color: var(--pr-acc); color: var(--pr-bg); font-weight: 600; }
 .rs__note { pointer-events: auto; position: fixed; left: 32rpx; right: 32rpx; z-index: 70; display: flex; flex-direction: row; align-items: center; justify-content: space-between; min-height: 96rpx; padding: 16rpx 16rpx 16rpx 40rpx; border-radius: var(--cy-radius-pill); background-color: var(--pr-card); }
 .rs__say { flex: 1; font-size: var(--cy-type-button); color: var(--pr-ink); }
+
+/* 题。答错抖 300 毫秒、球来了退下去，数照网页 proto/run/src/feel.js:46（中间几格按它整段的缓动折算过）和 run.css:64；球走了马上回来，不淡 */
+.rs__q { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 28; }
+.rs__q.is-under { opacity: 0; pointer-events: none; transition: opacity .35s; }
+.rs__q--a { animation: rs-quake-a .3s linear; }
+.rs__q--b { animation: rs-quake-b .3s linear; }
+.rs__q--reduced.rs__q--a, .rs__q--reduced.rs__q--b { animation: none; }
+.rs__q--reduced.is-under { transition: none; }
+@keyframes rs-quake-a { 0% { transform: translate(0, 0); } 12.6% { transform: translate(-15.4rpx, -4.6rpx); } 26.6% { transform: translate(13.1rpx, -3.9rpx); } 42.5% { transform: translate(-8.5rpx, -2.5rpx); } 61.6% { transform: translate(4.6rpx, -1.4rpx); } 100% { transform: translate(0, 0); } }
+@keyframes rs-quake-b { 0% { transform: translate(0, 0); } 12.6% { transform: translate(-15.4rpx, -4.6rpx); } 26.6% { transform: translate(13.1rpx, -3.9rpx); } 42.5% { transform: translate(-8.5rpx, -2.5rpx); } 61.6% { transform: translate(4.6rpx, -1.4rpx); } 100% { transform: translate(0, 0); } }
+/* 球盖在题上时宠物也在题前面，跟着球一起淡进淡出（run.css:60 .bb） */
+.rs__pet { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 44; pointer-events: none; transition: opacity .4s; }
+.rs__pet--on { opacity: 1; }
+.rs__pet--bye { opacity: 0; }
+.rs__pet--reduced { transition: none; }

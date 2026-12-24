@@ -40,6 +40,7 @@ test('逐字表的 k 在一段里不重复(星尘一行同一时刻也不撞)', 
 
 test('圣诞颂歌:不播开场路线飞越,也不播章间骑行', () => {
   const fly = read('pages/play/utils/play-fly.js');
+  assert.match(fly, /_flyReady\(\) \{ [^\n]*return !this\.data\.carol && [^\n]*\},\n/);
   assert.match(fly, /_flyReady\(\) \{ const L = this\._flyLayout; return !this\.data\.carol && /);
   assert.match(fly, /if \(!this\._flyReady\(\)\) return false;/);
   assert.match(fly, /this\.data\.reducedMotion \|\| this\._flyDone \|\| this\.data\.carol\) return false;/);

@@ -45,11 +45,11 @@ function body(S, R, n) {
   const LC = k.luck.map(col), ik = col(k.ink), warm = clamp((ik[0] - ik[2]) * 1.6, 0, 1) * .85, CV = [0, .22, .42, .62, .82, 1.1], gm = col(k.gold), glow0 = col(k.glow);
   const M = new Float32Array(16), VP = new Float32Array(16), GM = new Float32Array(16);
   /* 骰子和地面各自的一套数 */
-  const U = {map: AT.tex, oa: null, ob: null, face: fnum, mx: 0, hasO: 0, t: Math.random() * 40, kind: k.kind, dk: k.dk, heat: 0, lit: 0, sm: 0, fill: 0, front: -.4, dimN: 0, gold: 0, eye: [0, 0, 9], fn: NUMF[fnum].n, base: col(k.base), ink: ik, edge: col(k.edge), glow: glow0, res: glow0, key: nrm([-.5, .72, .5]), lk: 0, cv: 0, au: 0, gild: 1, burn: 0, ash: 0, lw: 0, cool: 0, lc: LC[0], gm, aaq: .01, modelMatrix: M, vp: VP, cameraPosition: V.eye()};
+  const U = {map: AT.tex, oa: null, ob: null, face: fnum, mx: 0, hasO: 0, t: Math.random() * 40, kind: k.kind, dk: k.dk, heat: 0, lit: 0, sm: 0, fill: 0, front: -.4, dimN: 0, gold: 0, eye: [0, 0, 9], fn: NUMF[fnum].n, base: col(k.base), ink: ik, edge: col(k.edge), glow: glow0, res: glow0, key: nrm([-.5, .72, .5]), lk: 0, cv: 0, au: 0, gild: 1, burn: 0, ash: 0, lw: 0, cool: 0, cr: 0, sw: 0, lc: LC[0], gm, aaq: .01, modelMatrix: M, vp: VP, cameraPosition: V.eye()};
   const GU = {k: 0, y: 0, so: g.so, lt: g.lt, c: glow0, s: col(g.sh), modelMatrix: GM, vp: VP};
   const mesh = S.share('die', () => S.mesh({attrs: geo()})), quad = S.share('ground', () => S.mesh({attrs: {position: [[-4, 0, -4, -4, 0, 4, 4, 0, 4, -4, 0, -4, 4, 0, 4, 4, 0, -4], 3]}}));
   /* 灯：每一盏有目标值和快慢。want 改目标，它自己走过去 */
-  const L = {heat: [0, 6], lit: [0, 9], sm: [0, 9], fill: [0, 4], dimN: [0, 5], gold: [0, 5], gild: [1, 5], ash: [0, 16], lw: [0, 9]}, seq = [];
+  const L = {heat: [0, 6], lit: [0, 9], sm: [0, 9], fill: [0, 4], dimN: [0, 5], gold: [0, 5], gild: [1, 5], ash: [0, 16], lw: [0, 9], cr: [0, 30]}, seq = [];
   let kick = 0, frn = null, morph = null, txt = null, cur = fnum, lg = null, off = false;
   const lset = v => { const i = Math.floor(v), u = v - i; U.lk = v; U.cv = CV[i] + ((CV[i + 1] || CV[i]) - CV[i]) * u; U.au = ease(clamp((v - 4.25) / .75, 0, 1)); U.cool = clamp(v, 0, 1) * warm; U.lc = mixc(LC[clamp(i - 1, 0, 4)], LC[clamp(i, 0, 4)], i ? u : 0); };
   const drop = () => { [U.oa, U.ob].forEach(q => q && q.free()); U.oa = U.ob = null; };
@@ -91,13 +91,13 @@ function body(S, R, n) {
     },
     light(on, quick) {
       const w = B.want; B.clear(); w('ash', 0, 16);
-      if (!on) { w('lw', 0, 7); w('gild', 1, 5); w('sm', 0, 7); w('lit', 0, 7); w('fill', 0, 6); w('dimN', 0, 5); w('heat', 0, 4); return; }
+      if (!on) { w('cr', 0, 9); w('lw', 0, 7); w('gild', 1, 5); w('sm', 0, 7); w('lit', 0, 7); w('fill', 0, 6); w('dimN', 0, 5); w('heat', 0, 4); return; }
       if (quick) { w('sm', .55, 30); w('lit', 1, 30); w('fill', .7, 30); w('dimN', .8, 30); w('heat', .3, 30); return; }
       w('heat', .22, 5); w('sm', 1, 8); w('dimN', .85, 5); B.at(150, () => w('lit', 1, 7)); B.at(430, () => w('fill', .8, 5)); B.at(620, () => { w('sm', .55, 3); w('heat', .34, 3); });
     },
     tick(dt) {
       if (AT.left) AT.work(3);
-      U.t += dt;
+      U.t += dt; if (U.sw) U.sw = Math.min(1, U.sw + dt * 1.9);
       for (let i = 0; i < seq.length; i++) if ((seq[i][0] -= dt) <= 0) { const f = seq[i][1]; seq.splice(i--, 1); f(); }
       kick *= Math.exp(-dt * 5.5);
       for (const a in L) { const q = L[a]; U[a] += (q[0] + (a === 'heat' ? kick * .55 : a === 'sm' ? kick * .35 : a === 'fill' ? kick * .5 : 0) - U[a]) * (S.reduced ? 1 : 1 - Math.exp(-dt * q[1])); }
