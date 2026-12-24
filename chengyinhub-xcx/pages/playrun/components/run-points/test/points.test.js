@@ -102,7 +102,7 @@ test('收下纸条 → 纸收完 → 才分点 → 全落定 → 按钮：一样
       const paper = !O.c.gone && !!(O.data.mode && O.data.paper), btn = !O.c.gone && !!O.data.btn, pts = !!(Q && Q.data.on), s = paper ? '纸' : !pts ? '空' : Q.data.ready ? '按钮' : Q.data.knobOn ? '停住' : '落';
       A.ok(!btn && !(paper && pts), swap + ' 叠在一起 ' + i); if (seen[seen.length - 1] !== s) seen.push(s); w.T.run(16);
     }
-    A.deepEqual(seen.filter(s => s !== '空'), ['纸', '落', '停住', '按钮'], swap); w.end();
+    A.deepEqual(seen.filter(s => s !== '空'), ['纸', '落', '停住', '按钮'], swap); if (!O.c.gone) O.detach(); Q.detach(); w.end();   // 画布的回话在测试收场以后才到，拆掉它才不会再画
   }
 });
 test('宽 320～430：图形、数字不出界；画布一边不超过 1365', () => {
@@ -119,7 +119,7 @@ test('递完纸条没走完：从走到的地方直接去中间，不跳；点�
     w.T.run(at); O.call('onKeep'); w.T.run(2400);
     const p = road.filter(q => q.do === 'place').map(q => q.args[0]), home = require('../../run-open/engine/view.js').createView({ W: 390, H: 844 }).home, end = p[p.length - 1];
     A.ok(Math.hypot(end.d - home.d + 0.4, end.x) < 1e-6, `${at} ${swap} 没走到`); A.ok(p.slice(1).every((q, i) => Math.hypot(q.d - p[i].d, q.x - p[i].x) < 2.4), `${at} ${swap} 跳了`); 
-    Q.call('onGo'); Q.set({ run: run({ n: 14, phase: 'PLAY', ver: 2, stat: { hp: 4, sta: 6, luck: 4 } }) }); w.T.run(100); A.equal(Q.data.gone, true); A.equal(Q.data.on, true); A.equal(Q.data.cols[0].n, 4); w.T.run(300); A.equal(Q.of('done').length, 1); w.end();
+    Q.call('onGo'); Q.set({ run: run({ n: 14, phase: 'PLAY', ver: 2, stat: { hp: 4, sta: 6, luck: 4 } }) }); w.T.run(100); A.equal(Q.data.gone, true); A.equal(Q.data.on, true); A.equal(Q.data.cols[0].n, 4); w.T.run(300); A.equal(Q.of('done').length, 1); Q.detach(); w.end();
   }
 });
 test('没过：折纸塞完那一下坐扁、扬尘，尘从脚边往外飘，六百毫秒散干净；没人接手 run-open 自己也演', () => {
@@ -127,7 +127,7 @@ test('没过：折纸塞完那一下坐扁、扬尘，尘从脚边往外飘，�
     const w = world(), R = run({ n: 8, ok: false }), O = w.mount(path.join(__dirname, '../../run-open'), { show: true, run: R, data: { step: 'after' } }); let Q = null, most = 0, sat = 0, wide = 0;
     O.c.on = (n, d) => { if (n === 'cue' && d.do === 'squash' && d.args[0] === -8) sat++; if (n === 'done' && swap) { O.detach(); Q = w.mount(path.join(__dirname, '..'), { show: true, run: R }); Q.c.on = O.c.on; } };
     for (let i = 0; i < 130; i++) { w.T.run(16); const d = (Q || O).data.dust; if (d.length) { most = Math.max(most, d.length); const x = d.map(q => +q.css.match(/translate\(([\d.-]+)px/)[1]); wide = Math.max(wide, Math.max(...x) - Math.min(...x)); } }
-    A.equal(sat, 1); A.equal(most, 4); A.ok(wide > 160 && wide < 280, String(wide)); A.deepEqual((Q || O).data.dust, []); w.end();
+    A.equal(sat, 1); A.equal(most, 4); A.ok(wide > 160 && wide < 280, String(wide)); A.deepEqual((Q || O).data.dust, []); (Q || O).detach(); w.end();
   }
 });
 test('退出再进来：骰子那边还没有位置，图形直接摆好，不碎第二次，上次拨的还在；正常掷完照样碎', () => {
