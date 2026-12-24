@@ -224,14 +224,14 @@ Component({
     },
     /** 播完:收起视频,露出底下实时平面的终帧(全线俯视、各站点亮、关数 N / N 已淡出),路线卡按原型动作浮上。
      *  lead 12-10 DevTools:原生视频停住 / 播完会退回 poster(片子首帧:起点、灰站钉、「0 / 7 关」),所以不再停在视频上 */
-    _vEnd(now) {
-      if (!this._vid || this.data.vmode === 'end' || this._seen) { if (this._ct && now === true) { clearTimeout(this._ct); this._ct = null; this._vCard(false); } return; }   // 真城市的末格停着的时候点跳过:路线卡马上来
+    _vEnd() {
+      if (!this._vid || this.data.vmode === 'end' || this._seen) { if (this._ct && this._skip) { clearTimeout(this._ct); this._ct = null; this._vCard(false); } return; }   // 真城市的末格停着的时候点跳过:路线卡马上来
       this._vClear();
       try { wx.createVideoContext('flyVideo', this).pause(); } catch (e) { /* 已停 */ }
       if (this._film) {   // 停在末格那张图上:先盖上去,再拆视频和首格
         this._seen = true; this.setData({ filmEnd: true });
         this._swap = setTimeout(() => { this._swap = null; this.setData({ vmode: 'end', vshow: false, filmA: '' }); }, SWAP_MS);
-        this._ct = setTimeout(() => { this._ct = null; this._vCard(false); }, now === true ? 0 : this._quick ? Math.min(SEE_MS, Math.max(0, this._left4())) : SEE_MS * motionScale());
+        this._ct = setTimeout(() => { this._ct = null; this._vCard(false); }, this._skip ? 0 : this._quick ? Math.min(SEE_MS, Math.max(0, this._left4())) : SEE_MS * motionScale());
         return;
       }
       this.setData({ vmode: 'end', vshow: false });
@@ -363,7 +363,7 @@ Component({
     /** 点地图 / 右下角常驻「跳过」(r17 #6,c1 P1-5):收掉动画,直接落到终帧(全线俯视、各站点亮、读数 N / N),路线卡照常浮上。
      *  开场视频在播 → 直接当播完(收视频、落终帧、卡浮上);动画还没起跑也能跳(不再等开飞) */
     onSkip() {
-      if (this._vid) { this._vEnd(true); return; }
+      this._skip = true; if (this._vid) { this._vEnd(); return; }
       if (!this._tl || this.data.cardOn || this.data.legOn) return;
       this._begun = true; this._settle(this._tl.T_END); this.setData({ blackOff: true });
     },

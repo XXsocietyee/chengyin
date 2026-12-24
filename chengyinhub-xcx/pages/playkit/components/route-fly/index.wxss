@@ -234,7 +234,8 @@
 .fv__poster, .fv { z-index:2; }
 .fv, .fv__last { opacity:0; }
 .fv__last.on { opacity:1; }
-.is-film .m3 { opacity:0; }
+.is-film .m3, .is-film.is-up .op2__black { opacity:0; }
+.is-film.is-up .op2__black { transition:none; } /* 首格解好了就不要黑幕 */
 .is-film .fv__attr.is-side { bottom:calc(21px + env(safe-area-inset-bottom)); } /* 自带的那行还剩半截在下面 */
 .is-film .fv__attr { z-index:6; color:rgba(255,255,255,.86); text-shadow:0 0 3px rgba(0,0,0,.6); } /* ds-ok 压在片子上,不随主题变 */
 .fv.on { opacity:1; }
