@@ -23,6 +23,26 @@ const fadeBad = (g, i) => (g.win && i === g.pick ? g.bad[i] * (1 - smooth(0.1, 0
 
 // 选中的是不是这张。多选时 g.me 是四个真假
 const mine = (g, i) => (g.me ? !!g.me[i] : i === g.pick);
+// 合上的圈接在哪、两头往哪走。正画着的、松开口子的不算：那里没有从 1 跳回 0
+function joins(m, top) {
+  const { g } = m;
+  const a = new Float32Array(16);
+  const b = new Float32Array(16);
+  const w = new Float32Array(16);
+  const list = g.me ? m.lines().slice(0, -1) : g.ph === 'play' ? [] : m.lines();
+  list.filter((Q) => Q.length > 3 && Math.hypot(Q[0][0] - Q[Q.length - 1][0], Q[0][1] - Q[Q.length - 1][1]) < 0.01).slice(0, 4).forEach((Q, i) => {
+    const to = (p, q) => { const x = q[0] - p[0]; const y = q[1] - p[1]; const l = Math.hypot(x, y) || 1; return [x / l, y / l, (q[2] - p[2]) / l]; };
+    const z = Q[Q.length - 1];
+    const p = to(Q[0], Q[1]);
+    const q = to(Q[Q.length - 2], z);
+    let L = 0;
+    for (let k = 1; k < Q.length; k += 1) L += Math.hypot(Q[k][0] - Q[k - 1][0], Q[k][1] - Q[k - 1][1]);
+    a.set([Q[0][0], Q[0][1] + top, p[0], p[1]], i * 4);
+    b.set([q[0], q[1], 1 / L, 0], i * 4);
+    w.set([Q[0][2], p[2], z[2], q[2]], i * 4);
+  });
+  return [a, b, w];
+}
 // top：y=0 在屏幕上的高；up：画布比 y=0 还高出多少
 function openGl(st, look, pal, up, top, dice) {
   const { gl } = st;
@@ -80,10 +100,11 @@ function openGl(st, look, pal, up, top, dice) {
       const uS = new Float32Array(8);
       g.R.forEach((r, i) => { uR.set([r.x, r.y + top, r.w, r.h], i * 4); uS.set([r.a, fadeBad(g, i)], i * 2); });
       const L = g.lens;
+      const [uQa, uQb, uQw] = joins(m, top);
       prog.use();
       gl.viewport(0, 0, st.canvas.width, st.canvas.height);
       uniforms(gl, prog, {
-        uR, uS, uZ: [g.zw, g.zh], uPx: [st.canvas.width, st.canvas.height, st.dpr, top], uO: [0, top - up], uE: g.edge && g.crop ? [g.edge[0], g.edge[1] + top, g.edge[2], g.edge[3]] : [0, 0, 0, 0],
+        uR, uS, uQa, uQb, uQw, uZ: [g.zw, g.zh], uPx: [st.canvas.width, st.canvas.height, st.dpr, top], uO: [0, top - up], uE: g.edge && g.crop ? [g.edge[0], g.edge[1] + top, g.edge[2], g.edge[3]] : [0, 0, 0, 0],
         uT: m.now() % 600, uInkB: Math.max(0, g.ink), uWait: g.wait, uWin: g.win, uBad: g.badT, uOth: g.oth, uIn: g.inn,
         uL: [L.x, L.y + top, L.fy + top, L.r], uC: [g.cam[0], g.cam[1] + top * (1 - g.cam[2]), g.cam[2], L.fx], uJ: [g.join[0], g.join[1] + top, 0], uP: [g.fin[0], g.fin[1] + top, g.touch], uMe: [0, 1, 2, 3].map((i) => (mine(g, i) ? 1 : 0)), uTube: g.tube,
       });
@@ -139,7 +160,7 @@ function openFlat(st, look, pal, up, dice) {
     const { g } = m;
     if (P.length < 2) return;
     c.save();
-    c.globalAlpha *= Math.max(0, g.ink) * (1 - smooth(0.5, 1.3, g.badT)) * (1 - g.wait * (0.35 + 0.35 * Math.sin(m.now() * 5)));
+    c.globalAlpha *= Math.max(0, g.ink) * (1 - smooth(0.5, 1.3, g.badT)) * (1 - g.wait * 0.45);
     c.translate(0, g.badT * g.badT * 40);
     c.strokeStyle = ink;
     c.lineWidth = P[0][2] * 2;

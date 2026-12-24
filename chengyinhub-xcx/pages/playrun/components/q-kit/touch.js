@@ -15,6 +15,7 @@ function point(e, rect) {
 // 题里的手势都从这里过：
 // 1 一次只认一根手指。第二根落下（落在题外面也算），手里的那一下按「被打断」收，两根都作废；抬起一根，再按下的那一根照常。
 // 2 iPhone 从屏幕左边往右划就是返回，关不掉。从离左边 24 以内起手的，不算开始拖：点一下照样算，划过的当没碰；别的手指照常。
+// 组件的「按下」回真 = 手里拿住了东西。记在 took 上，外壳看它决定震不震；moves 数手指动了几下，外壳看它还在不在涨：手动着的时候不发不急的 setData。
 // names：这一块的 [按下, 拖, 松手, 被打断]，照组件自己的方法名。一个组件有两块就套两层，手指是同一份账。
 // taps：手指也点得到的那几个 bindtap。作废的手指抬起来时微信可能还补一个 tap，不能当成点了。
 const EDGE = 24, SLIP = 10, LATE = 350;
@@ -41,7 +42,7 @@ function edge(methods, names, taps) {
     const p = spot(t);
     g.side = new Set(rest.map((x) => x.identifier));
     g.foul = null;
-    const r = was[down].call(this, only(e, t));
+    const r = was[down].call(this, only(e, t)); this.took = !!r;
     g.hold = { id: t.identifier, t, stop: was[cancel], edge: p[0] < EDGE, x: p[0], y: p[1], far: false };
     return r;
   };
@@ -50,7 +51,7 @@ function edge(methods, names, taps) {
     const t = each(e.changedTouches).find((x) => x.identifier === h.id), extra = h.edge ? [] : more(g, e);
     if (extra.length) { jam(this, g, e, extra); return undefined; }
     if (!t) return undefined;
-    h.t = t;
+    h.t = t; this.moves = (this.moves || 0) + 1;
     if (!h.edge) return was[move].call(this, only(e, t));
     const p = spot(t); if (Math.hypot(p[0] - h.x, p[1] - h.y) > SLIP) h.far = true;
     return undefined;

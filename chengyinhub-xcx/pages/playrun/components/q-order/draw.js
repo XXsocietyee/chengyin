@@ -3,6 +3,7 @@ const u = require('../q-kit/u.js');
 const { Clock } = require('../q-kit/clock.js');
 const { stage } = require('../q-kit/stage.js');
 const { colors } = require('../q-kit/colors.js');
+const { breath } = require('../q-kit/still.js');
 const pen = require('../q-kit/pen.js');
 const { layout, D, LX, P } = require('./layout.js');
 const { createModel } = require('./model.js');
@@ -79,7 +80,7 @@ function createOrder(o) {
     solved: o.solved,
     on,
     fx: {
-      ready: () => !jobs.length && (!peeked || S.kw >= 1), // 错位的字浮出来了，工具才越过第一道缝
+      ready: () => !jobs.length, // 错位的字做好了，工具就越过第一道缝；字在它走过的地方接着浮，等浮完才走会比网页晚 0.2 秒到底
       dust,
       ring,
       wipe() {
@@ -114,6 +115,7 @@ function createOrder(o) {
           if (b > g.end) hit(g.end - 12);
         }
         each((p, y0) => S.sweep(p, a - y0, b - y0, x - LX, T));
+        if (g.waiting) return;   // 等结果：不再起水纹、溅火星
         if (m === 'stardust' && rnd() < dt * 9) ring(x + (rnd() - 0.5) * G.cw, b, 0.45);
         if (m === 'cyber' && rnd() < dt * 26) sparks(x, b, 2);
       },
@@ -166,6 +168,7 @@ function createOrder(o) {
       p.y += p.vy * dt;
       return p.l < p.m;
     });
+    if (g.waiting) { rg.forEach((r) => { r.t -= dt * 5; }); pt.forEach((q) => { q.m = Math.min(q.m, 0.2); }); } // 等结果：荡着的水纹、飞着的灰赶紧收掉
     rg = rg.filter((r) => T - r.t < 1.5);
     if (pt.length || rg.length) busy = true;
     frame += 1;
@@ -199,13 +202,11 @@ function createOrder(o) {
   function strip(s, T) {
     const p = parts[s.i];
     const lf = s.lift;
-    const jy = m === 'survival' ? Math.sin(T * 90 + s.i) * g.jolt * 1.1 : 0;
-    const bob = m === 'stardust' && !reduced && !g.go ? Math.sin(T * 1.5 + s.slot * 1.1) * lf * 1.6 : 0;
     const w = W + 2 * P;
     const hh = h + 2 * P;
     c.save();
     c.globalAlpha = s.a;
-    c.translate(LX + W / 2 + s.x + s.ox, s.y + s.oy + jy + bob - lf * (m === 'survival' ? 2 : 5) + h / 2);
+    c.translate(LX + W / 2 + s.x + s.ox, s.y + s.oy - lf * (m === 'survival' ? 2 : 5) + h / 2);
     c.rotate(s.r + s.tilt);
     c.translate(-W / 2, -h / 2);
     if (m !== 'cyber') {
@@ -248,7 +249,7 @@ function createOrder(o) {
     list.forEach((s) => s.lift >= 0.05 && strip(s, T));
     if (m === 'cyber' && !reduced && !g.clr) {
       Object.keys(g.fault).forEach((k) => {
-        if (T - g.fault[k] < 0.5 || rnd() < 0.06) arc(top + k * h + model.at(Number(k)).oy + 1.5);
+        if (T - g.fault[k] < 0.35) arc(top + k * h + model.at(Number(k)).oy + 1.5);
       });
     }
     rings(T);
@@ -313,21 +314,18 @@ function createOrder(o) {
     if (!a) return;
     const using = (g.hold && g.hold.t) || g.auto || g.waiting;
     let { y } = t;
-    let r = m === 'paper' ? Math.max(-0.12, Math.min(0.12, (t.tx - t.x) * 0.01)) : 0;
+    const r = m === 'paper' ? Math.max(-0.12, Math.min(0.12, (t.tx - t.x) * 0.01)) : 0;
     if (m === 'survival') y -= 7 * (1 - Math.min(1, g.hit)) * (using ? 1 : 0.4);
-    if (g.waiting && !reduced && T - g.t > 0) { // 等结果：在原地小幅来回，手上的动作没停
-      y += Math.sin(T * 5) * 1.6;
-      r += Math.sin(T * 3.4) * 0.035;
-    }
     c.save();
-    c.globalAlpha = a * model.faint();
+    const dim = g.waiting && g.asked && !reduced ? breath(T - g.asked) : 0; // 等久了：工具慢慢明暗，不挪
+    c.globalAlpha = a * model.faint() * (1 - 0.3 * dim);
     c.translate(t.x, y);
     c.rotate(r);
     c.scale(G.ts, G.ts);
     c.drawImage(art.canvas, -art.x, -art.y, art.w, art.h);
     if (m === 'cyber') {
       const lit = using || g.ph === 'show' || g.demo;
-      spark(c, K.tube, lit, reduced ? 1 : lit ? 0.85 + 0.15 * Math.sin(T * 61) : 0.72 + 0.28 * Math.sin(T * 2.4));
+      spark(c, K.tube, lit, reduced || g.waiting ? 1 : lit ? 0.85 + 0.15 * Math.sin(T * 61) : 0.72 + 0.28 * Math.sin(T * 2.4));
     }
     c.restore();
   }

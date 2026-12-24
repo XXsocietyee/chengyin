@@ -69,7 +69,7 @@ Component({
       if (!this.on) return;
       const { show, look, pal, dice, reduced, area } = this.data;
       const data = show ? this.question() : null;
-      const key = data ? JSON.stringify([look, pal, dice, reduced, area, data.items]) : '';
+      const key = data ? JSON.stringify([look, pal, dice, reduced, area, data.items, data.hasWord]) : '';
       if (key === this.key) return;
       const kept = this.game && JSON.stringify(data && data.items) === this.items ? this.game.model.order() : !this.game && this.data.keep ? this.data.keep.order : null; // 转屏、换肤：排到哪还在哪
       this.key = key;
@@ -122,6 +122,7 @@ Component({
       if (!this.on) return;
       if (name === 'live') {
         if (!this.game) return;
+        if (this.game.model.g.hold) { this.late = detail; return; }      // 手还拖着：读屏那几个按钮等放下再换
         const t = (i) => this.game.labels[i];
         const say = detail.pick != null ? `拿起：${t(detail.pick)}` : detail.i != null ? `${t(detail.i)}，放到第 ${detail.slot + 1} 条` : '';
         this.names();
@@ -129,8 +130,9 @@ Component({
       } else if (name === 'settle' && detail.ok) this.finish(detail.seq);
       else if (name === 'settle') this.triggerEvent('settle', { seq: detail.seq, box: this.where() });
       else if (name === 'answer') this.triggerEvent('answer', { answer: detail });
-      else this.triggerEvent(name, name === 'feel' ? { name: detail } : name === 'busy' ? { on: detail } : detail);
+      else this.triggerEvent(name, name === 'feel' ? (detail === 'wrong' ? { name: detail, quiet: true } : { name: detail }) : name === 'busy' ? { on: detail } : detail);
     },
+    told() { const d = this.late; this.late = null; if (d) this.hear('live', d); },
     where() {
       const { layout, model } = this.game;
       return { top: layout.top, h: layout.h, n: layout.n, sag: model.g.sag };
@@ -159,8 +161,9 @@ Component({
       game.kick();
     },
     onDown(e) {
-      if (!this.game || !this.rect) return;
-      if (this.game.model.down(point(e, this.rect))) this.game.kick();
+      if (!this.game || !this.rect || !this.game.model.down(point(e, this.rect))) return false;
+      this.game.kick();
+      return true;
     },
     onDrag(e) {
       if (!this.game || !this.rect) return;
@@ -169,6 +172,7 @@ Component({
     onUp() {
       if (!this.game) return;
       this.game.model.up();
+      this.told();
       this.game.kick();
       this.place();
     },
@@ -176,6 +180,7 @@ Component({
     onCancel() {
       if (!this.game) return;
       this.game.model.cancel();
+      this.told();
       this.game.kick();
       this.place();
     },

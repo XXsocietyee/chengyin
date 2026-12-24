@@ -9,6 +9,7 @@ const hand = require('../q-kit/pen.js');
 const { shot } = require('../q-kit/shot.js');
 const { edge } = require('../q-kit/touch.js');
 const { createModel } = require('./engine/model.js');
+const { tail } = require('./engine/type.js');
 const { createMulti } = require('./engine/multi.js');
 const { createDraw, palette, fontOf } = require('./engine/draw.js');
 
@@ -76,6 +77,7 @@ Component({
       if (this.data.gl && !draw) { if (st) st.free(); this.setData({ gl: false }, () => this.open()); return; }
       const pen = draw ? st.make2d(1, 1).ctx : null;
       const measure = pen ? (t, z, big) => hand.width(pen, t, font(z, big)) : (t, z) => Array.from(t).length * z;
+      this.wide = (t) => measure(t, 14.5, 0);
       this.st = st;
       this.top = top;
       this.pen = draw;
@@ -118,8 +120,8 @@ Component({
       this.setData({
         rows: m.g.rows.map((r, i) => {
           const gone = r.fail > 0 && !this.data.data.multi;
-          const said = gone ? this.bad[r.id] || '' : '';
-          return { id: r.id, box: this.box(r, first || r !== m.g.sel ? 1 : 0), t: options[i].label, gone, said, on: !!r.on, name: r.on ? `${options[i].label}，已选` : gone ? `${options[i].label}，不是这一句。${said}` : options[i].label };
+          const said = gone ? tail(this.bad[r.id] || '', this.data.area.w - 84, this.wide) : '';
+          return { id: r.id, box: this.box(r, first || r !== m.g.sel ? 1 : 0), t: options[i].label, gone, said, on: !!r.on, name: r.on ? `${options[i].label}，已选` : gone ? `${options[i].label}，不是这一句。${said.replace('\n', '')}` : options[i].label };
         }),
       }, () => { this.see = {}; });
     },
@@ -183,9 +185,11 @@ Component({
 
     can() { return this.m && (this.data.phase === 'play' || this.data.phase === 'off'); },
     onDown(e) {
-      if (!this.can()) return;
-      e.changedTouches.forEach((t) => { if (this.m.down(t.identifier, t.clientX, t.clientY)) this.busy(true); });
+      if (!this.can()) return false;
+      let took = false;
+      e.changedTouches.forEach((t) => { if (this.m.down(t.identifier, t.clientX, t.clientY)) { took = true; this.busy(true); } });
       this.kick();
+      return took;
     },
     onMove(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.move(t.identifier, t.clientX, t.clientY)); this.kick(); } },
     onUp(e) {

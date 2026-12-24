@@ -2,6 +2,7 @@
 // 选图的手和状态。手指贴在图里是看：镜片在手指上方打开。绕着一张图走一圈是认：圈合上就是回答。
 // 不画、不碰 wx。长度都是画布里的 px，时间是秒。画的人读 g。
 const { clamp, mix, smooth } = require('../../q-kit/u.js');
+const { breath, demos } = require('../../q-kit/still.js');
 const S = require('./shape.js');
 
 const MATS = { stardust: 0, paper: 1, survival: 2, cyber: 3 };
@@ -44,6 +45,7 @@ function createModel(o) {
   let dm = null;          // 示范 {k:'lens'|'ring'|'gap', t, P, i}
   let owed = false;       // 图还没到就叫了示范
   let first = true;
+  const shows = demos();
   let cyc = Math.floor(((o.seed == null ? Math.random() : o.seed) % 1) * n);
   let slip = 0;           // 圈松开了多少
   let slipTo = 0;
@@ -179,6 +181,7 @@ function createModel(o) {
   function down(id, p) {
     if (g.ph === 'bad' && T - t1 > 0.8) settle();   // 错的那一下还没演完，手已经画下一笔：让手先走
     if ((g.ph !== 'play' && g.ph !== 'off') || st || from) return false;
+    shows.touch();
     stopDemo();
     const i = S.hit(g.R, p);
     st = { id, p: [[p[0], p[1], S.nib(m, 0, 0)]], m: i >= 0 && S.ell(g.R[i], p) < 0.8 ? 'look' : '', t: T, len: 0, at: p, v: 0, void: false };
@@ -266,7 +269,7 @@ function createModel(o) {
   function submit() { if (!many || g.ph !== 'play' || !rings.length) return; cancel(); stopDemo(); wipe(); lost = false; g.ph = 'wait'; t1 = T; tell(); o.feel('snap'); o.answer(picks()); o.kick(); }
   const circle = (list) => { rings = []; list.forEach((i) => { if (i >= 0 && i < n) close(S.ring(g.R[i], i, 90, m), i); }); wipe(); };
   // 不用手指画：读屏点一下就圈上
-  function choose(i) { if ((g.ph !== 'play' && g.ph !== 'off') || from || !(i >= 0 && i < n)) return; stopDemo(); if (many && rings.some((r) => r.i === i)) { drop(i); return; } cancel(); close(S.ring(g.R[i], i, 90, m), i); hand(); }
+  function choose(i) { if ((g.ph !== 'play' && g.ph !== 'off') || from || !(i >= 0 && i < n)) return; shows.touch(); stopDemo(); if (many && rings.some((r) => r.i === i)) { drop(i); return; } cancel(); close(S.ring(g.R[i], i, 90, m), i); hand(); }
 
   /* ---------- 回来了 ---------- */
   function receive(r) {
@@ -390,9 +393,11 @@ function createModel(o) {
   // 头一次：镜片从第一张滑到第二张，再绕一张走大半圈，自己退掉。以后只走大半圈，按顺序换下一张，不泄题。
   // 没交上时：圈合拢一下，又松开
   function demo() {
+    if (!shows.can()) return;
     if (g.ph === 'load' || from) { owed = true; return; }
     if (st || dm || (g.ph !== 'play' && g.ph !== 'off')) return;
     owed = false;
+    shows.did();
     dm = { k: g.ph === 'off' ? 'gap' : first && !rm ? 'lens' : 'ring', t: Math.max(T, shown + 0.55), at: 0, i: free(cyc % n) };
     if (g.ph === 'play') first = false;
     o.kick();
@@ -469,7 +474,7 @@ function createModel(o) {
       go = true;
       if (!st.m && T - st.t > 0.17 && S.hit(g.R, st.at) >= 0) { st.m = 'look'; look(g.fin); }
     }
-    const w = g.ph === 'wait' ? Math.min(1, g.wait + dt * 4) : Math.max(0, g.wait - dt * 6);
+    const w = g.ph === 'wait' ? (rm ? 0 : breath(T - t1)) : Math.max(0, g.wait - dt * 6);      // 等久了整圈一起慢慢明暗，没有东西跑
     if (w !== g.wait || (g.ph === 'wait' && !rm)) go = true;
     g.wait = w;
     if (slip !== slipTo && ring) {
@@ -489,7 +494,7 @@ function createModel(o) {
     if (fade && many) { wipe(); go = true; }   // 别的圈还在，这一笔直接收掉
     if (g.ph === 'show') { if (T - t1 > 1.6) settle(); go = true; }
     if (fade) { g.ink -= dt * (m === 3 ? 4 : 2.1); if (g.ink <= 0) wipe(); go = true; }
-    if (g.touch > 0) { g.touch = st ? 1 : Math.max(0, g.touch - dt * 1.6); go = true; }
+    if (g.touch > 0) { g.touch = st ? 1 : Math.max(0, g.touch - dt * 4); go = true; }
     if (g.tube > 0 && !(st && st.m === 'pen')) { g.tube = Math.max(0, g.tube - dt * 3); go = true; }
     const t = T - t1;
     if (g.ph === 'bad') {

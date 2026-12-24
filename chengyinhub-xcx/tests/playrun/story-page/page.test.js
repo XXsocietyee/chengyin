@@ -152,7 +152,7 @@ test('掷完结尾断网：结局没拿到给「再试一次」，拿到了照�
   const app = getApp(), old = app.sendRequest, asked = [], was = wx.showModal; t.after(() => { app.sendRequest = old; wx.showModal = was })
   let bad = true; app.sendRequest = (r) => (r.url === '/api/play/journey/ending' && bad ? setImmediate(() => r.fail({ errMsg: 'request:fail' })) : r.url === '/api/play/journey/ending' ? setImmediate(() => r.success({ code: 200, data: { chapter: { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] } } })) : old.call(app, r))
   wx.showModal = (o) => { asked.push(o); bad = false; o.success({ confirm: true }) }
-  const told = []; w.page._diceStage = { tell: (n) => told.push(n), stop() {} }
+  const told = []; w.page._diceStage = { tell: (n) => told.push(n), stop() {}, selectComponent: () => null }
   w.page._diceTale(); await w.until(() => w.page.data.chapterParas.some((p) => p.text === '故事讲完了。'), '重试后照讲')
   assert.equal(asked.length, 1); assert.equal(asked[0].confirmText, '再试一次'); assert.deepEqual(told, [], '没讲就去了最后一屏')
 })
@@ -169,7 +169,7 @@ for (const replace of [true, false]) {
     assert.ok(lines.length > 3); lines.slice(0, -1).forEach((x, i) => assert.equal(x, T9[i]))
     const m = model.normalize(model.fromRun(run, {}), {}), tail = model.last({ ...screenOf(), lines: m.lines, version: m.version, die: m.die, take: m.take }).paras.map((p) => p.text).join('')
     assert.equal(lines.join('') + tail, T9.join(''), '丢了字')
-    const told = []; w.page._diceStage = { tell: (n) => told.push(n), stop() {} }
+    const told = []; w.page._diceStage = { tell: (n) => told.push(n), stop() {}, selectComponent: () => null }
     w.page._diceTale({ replace, lines }); await w.until(() => seenText(w).includes('第1段'), '先读')
     assert.equal(seenText(w).includes('原来的结局。'), !replace); assert.ok(w.page.data.chapterParas.some((p) => p.kind === 'image'), '图没留着'); lines.forEach((x) => assert.ok(seenText(w).includes(x)))
     assert.deepEqual(told, []); assert.equal(w.page.data.chapter.ending, true)

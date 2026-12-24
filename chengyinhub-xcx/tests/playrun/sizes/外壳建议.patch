@@ -1,0 +1,34 @@
+--- chengyinhub-xcx/pages/playrun/components/q-shell/index.js
++++ chengyinhub-xcx/pages/playrun/components/q-shell/index.js
+@@ -108,7 +108,7 @@
+       if (v.ph !== 'right' && v.ph !== 'read' && v.ph !== 'fly') { if (!(v.kind === 'sorting' && v.ph === 'judging')) put('won', false); put('shut', false); }
+       const said = L.tail(v.msg || (v.ph === 'wrong' && this._soon && v.receipt ? v.receipt.text : ''), f.w - f.side * 2, 14.5), bad = v.bad || (!v.msg && !!said), own = bad && v.kind === 'choice' && !(v.data && v.data.multi), r = v.reply;
+       if (said !== this._words) { this._words = said; this._rows = 0; }
+-      const note = said && !own ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length, v.kind === 'spell' ? petOf('spell').sheet && petOf('spell').sheet(d.area) : null) : {};
++      const note = said && !own && !BARE(v.kind) ? L.note(said, f, this._qh || 0, v.kind, this._rows, ((v.data || {}).right || []).length, v.kind === 'spell' ? petOf('spell').sheet && petOf('spell').sheet(d.area) : null) : {};
+       put('squeeze', note.fit && !this._held && v.ph !== 'right' && v.ph !== 'read' ? note.fit : { k: 1, y: (d.squeeze || {}).y || 0 });
+       put('st', { read: v.ph === 'read', fly: v.ph === 'fly', msg: said, bad, own, wait: v.wait, off: v.off, plate: !!note.plate, long: !!note.long, noteH: note.h || 0, top: note.top || 0, push: this._held || v.ph === 'right' || v.ph === 'read' ? 0 : note.push || 0, zoom: note.zoom || 1, from: note.from || 0, step: v.step, ready: v.ready, time: v.secs == null ? '' : `限时 ${v.secs}s`, redo: v.redo, redoOff: v.redoOff, btn: v.btn, end: v.over ? r : '', over: v.over && !BARE(v.kind) });
+       put('bare', BARE(v.kind));   // 圆形句号、剧情选择自己画题面、反馈和等待的样子
+--- chengyinhub-xcx/pages/playrun/components/q-shell/index.wxss
++++ chengyinhub-xcx/pages/playrun/components/q-shell/index.wxss
+@@ -7,6 +7,7 @@
+ .qs__title{font-weight:500;white-space:pre-wrap}
+ .qs__body{margin-top:6px;font-size:16px;line-height:26px;white-space:pre-wrap} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
+ .qs__m{position:absolute;z-index:2;min-height:44px;pointer-events:none}
++.qs__words{white-space:pre-wrap}
+ .qs__say{font-size:14.5px;line-height:21.75px;opacity:.86} /* ds-ok 字号照原型 kit/core.css，跟主题走 --pr-* */
+ .qs__say.is-bad{opacity:1;font-weight:500}
+ .qs__say.is-plate{margin:0 -12px;padding:2px 12px;width:auto;box-sizing:border-box;border-radius:10px;background:var(--pr-popc);opacity:1}
+--- chengyinhub-xcx/pages/playrun/components/q-shell/layout.js
++++ chengyinhub-xcx/pages/playrun/components/q-shell/layout.js
+@@ -71,7 +71,9 @@
+   if (rows < 2) return { rows, plate: false, long: false, top: Math.round(y0 + 10), pad: 0, h: LINE, push: gap };
+   const long = rows > 2, pad = long ? 10 : 2, h = Math.min(rows, Math.floor((f.h * 0.4 - pad * 2) / LINE)) * LINE + pad * 2;
+   let top = y0 + (long ? 4 : 8); if (long && kind === 'sorting') top = Math.min(top, Math.max(f.headTop + 46, see - 6 - h));
+-  return { rows, plate: true, long, top: Math.round(top), pad, h, push: long ? Math.max(0, Math.ceil(top + h + 6 - see)) : gap };
++  const push = long ? Math.max(0, Math.ceil(top + h + 6 - see)) : gap, room = area(f, qh, kind).bottom - see;
++  // 窄屏：让下去以后底下不够，整张跟着缩，最小 .7，和 390 的连线同一条规矩
++  return { rows, plate: true, long, top: Math.round(top), pad, h, push, ...(f.w < 390 && push > 0 && (kind === 'match' || kind === 'order') ? { zoom: Math.round(Math.max(0.7, (room - push) / room) * 1000) / 1000, from: Math.round(see) } : {}) };
+ }
+ /** 回复比那块地方长：高度收到整行。ps = 每一段 {top, height}，从第一段的顶算起。放得下回 null */
+ function whole28(ps, max) {

@@ -60,7 +60,7 @@ Component({
       const st = stage(canvas, { w: a.w, h: H, dpr: a.dpr || 2 });
       const font = fontOf(palette(look, pal, dice));
       const tool = (st.make2d(1, 1) || st).ctx;
-      const L = layout({ columns: q.columns, rows: q.rows, rules: q.rules, W: a.w, top: a.top, bottom: a.bottom, measure: (t, z, b) => pen.width(tool, t, font(z, b)) });
+      const L = layout({ columns: q.columns, rows: q.rows, rules: q.rules, dice, W: a.w, top: a.top, bottom: a.bottom, measure: (t, z, b) => pen.width(tool, t, font(z, b)) });
       this.st = st;
       this.y0 = y0;
       this.L = L;
@@ -152,7 +152,7 @@ Component({
     busy(on) { if (this.held !== on) { this.held = on; if (this.on) this.triggerEvent('busy', { on }); } },
 
     can() { return this.m && (this.data.phase === 'play' || this.data.phase === 'off'); },
-    onDown(e) { const t = e.changedTouches[0]; if (this.can() && this.m.down(t.identifier, t.clientX, t.clientY)) this.busy(true); this.kick(); },
+    onDown(e) { const t = e.changedTouches[0]; const took = this.can() && !!this.m.down(t.identifier, t.clientX, t.clientY); if (took) this.busy(true); this.kick(); return took; },
     onMove(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.move(t.identifier, t.clientX, t.clientY)); this.kick(); } },
     onUp(e) { if (this.m) { e.changedTouches.forEach((t) => this.m.up(t.identifier)); if (!e.touches.length) this.busy(false); this.kick(); } },
     onCancel() { if (this.m) { this.m.cancel(); this.busy(false); this.kick(); } },

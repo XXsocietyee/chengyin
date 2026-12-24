@@ -78,11 +78,11 @@ t('7 末世：没有残笔的空位四周有一圈淡的，比给好的字暗；
     g.play.free();
   });
 }));
-t('7 城市：没有残笔的弯一圈灯管；有残笔的照网页不画圈，只剩一点的给一圈更淡的；放上字就没了', () => [320, 390].forEach((w) => {
-  // 沿着缺口走一圈，最暗的那一处有多亮：有圈就处处都亮，只有几笔就有暗的
+t('7 城市：缺口边上没有那圈灯管，照网页；有没有残笔、剩多少都一样', () => [320, 390].forEach((w) => {
+  // 沿着缺口走一圈，最暗的那一处有多亮：有圈就处处都亮
   const low = (g, v) => { let a = 1; for (let k = 0; k < 64; k += 1) { let b = 0; [0.9, 0.94, 0.98].forEach((r) => { const q = (k / 32) * Math.PI, x = Math.round(g.B.cw * (0.5 + v.o[0] + Math.cos(q) * r * 0.39)), y = Math.round(g.B.ch * (0.5 + v.o[1] + Math.sin(q) * r * 0.374)); if (x >= 0 && y >= 0 && x < g.B.cw && y < g.B.ch) b = Math.max(b, g.m.g[(v.y + y) * g.B.RW + v.x + x]); else b = 1; }); a = Math.min(a, b); } return a; };
   const q = stubs(of('五字'), '失物招领处'), [a, b, c] = [of('五字'), q, bald(q)].map((k) => { const g = open(k, 'cyber', w), n = low(g, g.play.model.vs[0]); assert(k === q ? g.play.model.vs[0].stub : true); g.play.free(); return n; });
-  assert(b === 0 && c > 0.12 && c < a, `${w} ${a} ${b} ${c}`);
+  assert(a === 0 && b === 0 && c === 0, `${w} ${a} ${b} ${c}`);
 }));
 t('8 全是拉丁字母：匾和字块都用端正的字体；汉字、数字、混着的照旧', () => each(['survival', 'cyber', 'paper', 'stardust'], (w, look, m) => {
   const abc = (word, more) => Model(contract.question(kit(word, [0, 1], more), look, {})).abc;
