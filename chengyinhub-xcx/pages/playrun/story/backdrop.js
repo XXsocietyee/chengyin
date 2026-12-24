@@ -47,10 +47,10 @@ function createBackdrop({ world, page, ground, then, bare }) {
   function show(q) {
     const w = wx.getWindowInfo(), d = page.data, fit = S.cover(w.windowWidth, w.windowHeight, 32) + ';transition:background-image .4s';
     me.top = q.top; me.mid = q.mid; me.ink = null;
-    if (d.worldBg === q.url && d.worldFit === fit && !d.lookCity) return;
-    page.setData({ worldBg: q.url, worldFit: fit, lookWorld: true, lookDepth: [-10, -8], lookGlass: false, lookCity: '', lookCityVideo: '', lookCityCredit: '' }, () => page._skyBind());
+    if (d.worldBg === q.url && d.worldFit === fit && (d.worldShade || '') === q.shade && !d.lookCity) return;
+    page.setData({ worldBg: q.url, worldFit: fit, worldShade: q.shade, lookWorld: true, lookDepth: [-10, -8], lookGlass: false, lookCity: '', lookCityVideo: '', lookCityCredit: '' }, () => page._skyBind());
   }
-  const put = ({ url, top, mid, ink, key, look, weather }) => { me.top = top; me.mid = mid; me.ink = ink; if (url !== page.data.worldBg) page.setData({ worldBg: url }, () => page._skyBind()); if (then) then(key, look, weather, ink); };   // 节点这时才有，Skyline 重挂跟滚、跟倾斜
+  const put = ({ url, top, mid, ink, key, look, weather }) => { me.top = top; me.mid = mid; me.ink = ink; if (url !== page.data.worldBg) page.setData(Object.assign({ worldBg: url }, page.data.worldShade ? { worldShade: '' } : null), () => page._skyBind()); if (then) then(key, look, weather, ink); };   // 节点这时才有，Skyline 重挂跟滚、跟倾斜
 
   function bake(j, look, weather) {
     const { windowWidth: W, windowHeight: H } = wx.getWindowInfo();

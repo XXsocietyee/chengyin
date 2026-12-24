@@ -24,7 +24,7 @@ const slatUp = (p, b) => () => {
 Component({
   properties: {
     look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' }, reduced: { type: Boolean, value: false },
-    h: { type: Number, value: 0 }, edge: { type: null, value: null }, cover: { type: Boolean, value: false }, off: { type: Boolean, value: false }, img: { type: String, value: '' }, fit: { type: String, value: '' }, color: { type: String, value: '' }, fall: { type: String, value: '' },
+    h: { type: Number, value: 0 }, edge: { type: null, value: null }, cover: { type: Boolean, value: false }, off: { type: Boolean, value: false }, img: { type: String, value: '' }, fit: { type: String, value: '' }, shade: { type: String, value: '' }, color: { type: String, value: '' }, fall: { type: String, value: '' },
     air: { type: null, value: null }, tilt: { type: String, value: '' }, stop: { type: Boolean, value: false },   // 会动的那一层，见 story-air
   },
   data: { down: false, bands: [], tone: '', wave: '', slats: [] },

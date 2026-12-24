@@ -3,7 +3,7 @@
 // g = { top, y0, H, h, p, fin }:top 是故事页的滚动位置(页面给),其余由组件量到后写入。
 
 /** 第 i 扇窗(img = 窗里那张图,反着挪回来)。band 是边宽,百叶传 -1。只有第一扇的窗记进度、报揭满 */
-function winUpdater(g, band, i, img, runOnJS, onFull) {
+function winUpdater(g, band, i, img, runOnJS, onFull, fit) {
   const { top, y0, H, h, p, fin } = g
   const lead = i === 0 && !img
   return () => {
@@ -16,7 +16,7 @@ function winUpdater(g, band, i, img, runOnJS, onFull) {
     }
     const t = band < 0 ? (1 - Math.min(Math.max(q * 1.8 - i / 9 * 0.8, 0), 1)) * (hh / 9 + 1) : (1 - q * (1 + band)) * hh
     if (!img) return { transform: 'translateY(' + t.toFixed(2) + 'px)' }
-    const k = V > 0 ? Math.min(Math.max((y + hh / 2 - V / 2) / ((V + hh) / 2), -1), 1) : 0
+    const k = V > 0 && !fit ? Math.min(Math.max((y + hh / 2 - V / 2) / ((V + hh) / 2), -1), 1) : 0
     return { transform: 'translateY(' + (k * 0.1452 * hh - t).toFixed(2) + 'px)' }
   }
 }

@@ -35,6 +35,14 @@ const SETS = {
     blue: ['60e28d56 0f0c7d24 625181ef 21c31e53', [15, 17, 19], [41, 48, 55]],
     white: ['4dd4122a f56e8dbb 6c711c77 e5f17109', [8, 18, 22], [46, 47, 60]] }, layers: [[0, 1010, 4], [830, 1432, 8], [2090, 1010, 12]], sun: { x: .87, d: .5, long: .73, a: .42, soft: 64 }, wet: .95, smear: 1, live: 'lamp' }
 };
+/* 故事底上再压一层，正文才看得清（每 12 像素一格量，最亮、最花的那格也有 7:1）：颜色和盖几成。没写的不用压。纸本的蓝往亮里提。换图要重量，见 tests/playrun/story-scroll/contrast.py */
+const SHADE = {
+  stardust: { default: [4, 4, 4, .05], blue: [5, 9, 7, .06], white: [250, 251, 252, .23] },
+  paper: { red: [249, 246, 237, .09], yellow: [243, 234, 215, .23], blue: [238, 226, 209, .32] },
+  survival: { default: [5, 6, 6, .21], red: [10, 4, 4, .27], yellow: [15, 10, 4, .26], blue: [6, 9, 7, .26] },
+  cyber: { default: [4, 4, 5, .12], red: [15, 13, 23, .23], yellow: [15, 8, 6, .21], blue: [10, 12, 14, .2], white: [9, 12, 17, .22] }
+};
+const shadeOf = (look, pal) => (hasStory(look, pal) && SHADE[lookOf(look)][palOf(pal)]) || null;
 const setOf = (look, pal) => { const s = SETS[lookOf(look)]; return s && s.pals[palOf(pal)] ? s : null; };
 const url = (look, pal, name) => `${NET}${lookOf(look)}-${palOf(pal)}-${name}-${SETS[lookOf(look)].pals[palOf(pal)][0].split(' ')[NAMES.concat('story').indexOf(name)]}.webp`;
 const hasStory = (look, pal) => { const s = setOf(look, pal); return !!s && s.pals[palOf(pal)][0].split(' ').length > 3; };
@@ -54,12 +62,12 @@ function drift(set, i, f, eye) { const m = set.layers[i][2], e = eye || { dz: 0,
 function early(look, pal) { look = String(look).toLowerCase(); if (setOf(look, pal)) NAMES.concat(hasStory(look, pal) ? 'story' : []).forEach(n => store.get(url(look, pal, n))); }
 /** 三层在手机里的地址；有一张没来就是 null */
 const layers = (look, pal) => Promise.all(NAMES.map(n => store.get(url(look, pal, n)))).then(a => (a.every(Boolean) ? a : null));
-/** 故事底头顶那一条、地平线那一片是什么颜色 */
-const tones = (look, pal) => { const p = setOf(look, pal).pals[palOf(pal)]; return { top: p[1], mid: p[2] }; };
+/** 故事底头顶那一条、地平线那一片是什么颜色，压过以后的；shade 压的那一层 */
+const tones = (look, pal) => { const p = setOf(look, pal).pals[palOf(pal)], s = shadeOf(look, pal), on = c => (s ? c.map((v, i) => Math.round(v + (s[i] - v) * s[3])) : c); return { top: on(p[1]), mid: on(p[2]), shade: s ? `rgba(${s})` : '' }; };
 /** 故事底铺进一块比屏多出 out 的地方要写的样式，和掷骰那一屏对得上 */
 function cover(W, H, out) { const f = fit(W, H), n = v => Math.round(v * 100) / 100; return `background-size:${n(W0 * f.z)}px ${n(H0 * f.z)}px;background-position:${n(f.x + out)}px ${n(f.y + out)}px`; }
 /** 故事底的小图，读成能写进样式的一串（不到 1 KB）；读不了给空 */
 const dusk = (look, pal) => new Promise(r => { try { wx.getFileSystemManager().readFile({ filePath: tiny(look, pal, 1), encoding: 'base64', success: q => r('data:image/webp;base64,' + q.data), fail: () => r('') }); } catch (e) { r(''); } });
 /** 故事页那张压暗的 */
 const story = (look, pal) => (hasStory(look, pal) ? store.get(url(look, pal, 'story')) : Promise.resolve(null));
-module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, layers, story, tones, cover, hasStory, dusk, S0, F0, CX, HZ };
+module.exports = { SETS, NAMES, NET, setOf, url, tiny, wet, fit, boxes, drift, early, layers, story, tones, shadeOf, cover, hasStory, dusk, S0, F0, CX, HZ };

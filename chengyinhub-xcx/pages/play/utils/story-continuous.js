@@ -47,7 +47,7 @@ function chapterItems(card, nodes, vars, mine, bk) {
       const n = list.find((x) => sameId(x.nodeId, b.nodeId))
       if (!n || !n.done) break
       items.push(doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
-      if (bk) saidParas(((mine || {})[String(n.nodeId)] || {}).said, n.story, (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '' }) })
+      if (bk) saidParas(((mine || {})[String(n.nodeId)] || {}).said, n.story, (p) => { if (p.kind === 'text') text(p.text); else items.push({ kind: 'image', url: p.url, altText: '', said: true }) })
       if (n.story) text(n.story)
     } else if (b.type === 'text' || b.type === 'line') text(b.content, b.who ? String(b.who) : '', b.key)
     else if (b.type === 'reveal' || b.type === 'voice') text(b.content, String(b.who || ''))
@@ -110,6 +110,20 @@ function markSeen(scope, key) {
   if (keys.length > 160) keys.slice(0, keys.length - 160).forEach((k) => { delete fx[k] })
   storyResume.patch(scope, { fx })
 }
+/** 掷骰的主题：揭过的图。单独记，图多的路线不挤掉上面那些 */
+function picSeen(scope, id) { return !!((storyResume.read(scope).pics || {})[id]) || seen(scope, 'pic:' + id) }
+function markPic(scope, id) {
+  if (picSeen(scope, id)) return
+  const keys = Object.keys(storyResume.read(scope).pics || {}).slice(-399).concat(id)
+  storyResume.patch(scope, { pics: Object.fromEntries(keys.map((k) => [k, 1])) })
+}
+/** chapterParas[3] / chapterPrior[0].items[2] → 此刻那一段，没有就是空 */
+function itemAt(data, path) {
+  const m = /^chapter(?:Paras\[(\d+)\]|Prior\[(\d+)\]\.items\[(\d+)\])$/.exec(path || '')
+  if (!m) return null
+  const list = m[1] != null ? data.chapterParas : ((data.chapterPrior || [])[+m[2]] || {}).items
+  return (Array.isArray(list) && list[+(m[1] != null ? m[1] : m[3])]) || null
+}
 /** 本章读到过的最远一段(之前的段落重进时直接落定,不再显形) */
 function readMax(scope, chapterId) { const r = (storyResume.read(scope).readMax || {})[String(chapterId)]; return Number.isFinite(r) ? r : -1 }
 function noteRead(scope, chapterId, i) {
@@ -127,7 +141,7 @@ function saidParas(s, story, add) {
   const put = (x) => { const l = String(x || '').trim(); if (l && seen.indexOf(bare(l)) < 0) { seen.push(bare(l)); add({ kind: 'text', text: l }) } }
   const list = (v) => (Array.isArray(v) ? v : [])
   list(s.lines).forEach((t) => String(t || '').split(/\n+/).forEach(put))
-  list(s.images).forEach((url) => add({ kind: 'image', text: '', url, altText: '' }))
+  list(s.images).forEach((url) => add({ kind: 'image', text: '', url, altText: '', said: true }))
   put(s.remember)
 }
 /** 玩家自己的答案(本机,提交那一刻记;同局同站一份,后一次覆盖前一次)。服务端只回揭晓的答案,换设备就只显示那一句。 */
@@ -173,7 +187,9 @@ const methods = {
     const d = this.data
     const chap = d.chapter || {}
     if (readOnly || d.isPreview || chap.ending || chap.id == null || chap.id === '') return []
-    return priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on })
+    const list = priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()), open: this._priorOpen || null, bk: d.dice && d.dice.on })
+    if (d.dice && d.dice.on) list.forEach((c) => this._dicePics(c.items, c.id))
+    return list
   },
   /** routes16 perf 第六轮:离开本页(去结算 / 报告 / 商家页,页还在栈里)正文图全卸,回来再装 */
   _imgSleep(on) { if (!!this.data.imgOff !== !!on) this.setData({ imgOff: !!on }) },
@@ -190,10 +206,7 @@ const methods = {
       if (this._farT.unref) this._farT.unref()
       return
     }
-    const m = /^chapter(?:Paras\[(\d+)\]|Prior\[(\d+)\]\.items\[(\d+)\])$/.exec(p || '')
-    if (!m) return
-    const list = m[1] != null ? this.data.chapterParas : ((this.data.chapterPrior || [])[+m[2]] || {}).items
-    const it = Array.isArray(list) ? list[+(m[1] != null ? m[1] : m[3])] : null
+    const it = itemAt(this.data, p)
     if (!it || it.kind !== 'image' || !it.url || it.url !== o.u) return
     const d = { [p + '.far']: !!o.far }
     if (o.h > 0) d[p + '.h'] = o.h
@@ -202,7 +215,7 @@ const methods = {
   /** 只在前几章真变了才下发(每完成一站都会重铺当前章;前几章不变就不重传、不打乱收起状态) */
   _syncPrior(readOnly) {
     const next = this._priorChapters(readOnly)
-    const sig = JSON.stringify(next)
+    const sig = JSON.stringify(next, (k, v) => (k === 'pic' ? undefined : v))   // 图看没看过不算变
     if (sig === this._priorSig && (this.data.chapterPrior || []).length === next.length) return false
     this._priorSig = sig
     this.setData({ chapterPrior: next })
@@ -262,4 +275,4 @@ const methods = {
   },
 }
 
-module.exports = { saidParas, mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, hasUnfinishedStop, landTop, chapterStarted, seen, markSeen, readMax, noteRead, methods }
+module.exports = { saidParas, mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, hasUnfinishedStop, landTop, chapterStarted, seen, markSeen, picSeen, markPic, itemAt, readMax, noteRead, methods }

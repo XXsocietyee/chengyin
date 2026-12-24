@@ -4,6 +4,7 @@
 .sv__b { position: absolute; left: 0; right: 0; overflow: hidden; }
 /* 底图比屏幕大多少、从哪里开始，model.js 的 paint 算好写在行内 */
 .sv__i { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; }
+.sv__d { width: 100%; height: 100%; }
 .sv__air { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .sv__melt { position: absolute; left: 0; top: 0; right: 0; transform: translateY(-100%); }
 .sv__s { position: absolute; left: 0; right: 0; transform: scaleY(0); transform-origin: 50% 100%; }
