@@ -20,7 +20,7 @@ const LOW = 'bottom:50rpx;'   // 离屏底 26 像素，不再加安全区：正�
 
 /** pet(方法, 参数)；line(哪一类) 给一句写好的话 */
 function guide({ now, later, drop, pet, line }) {
-  let on = false, busy = 0, quiet = now(), moved = -1e9, skip = 0, beat = -1e9, asleep = false, pose = 'idle', leg = null, game = false, timer = 0, owed = false, due = 0
+  let on = false, busy = 0, quiet = now(), moved = -1e9, skip = 0, beat = -1e9, asleep = false, pose = 'idle', leg = null, game = false, timer = 0, owed = false, due = 0, mute = 0
   const said = {}
   const plan = (ms) => { drop(timer); timer = later(settle, Math.max(20, ms)) }
   const act = (name, ms, text, hold) => { busy = now() + ms; pose = 'idle'; pet('act', [name, ms]); if (text) pet('say', [text, { ms: hold || 2800 }]); plan(ms + 20) }
@@ -38,7 +38,7 @@ function guide({ now, later, drop, pet, line }) {
   function settle() {
     const t = now()
     if (!on) return
-    if (t < busy) { plan(busy - t); return }
+    if (t < Math.max(busy, mute)) { plan(Math.max(busy, mute) - t); return }
     if (owed && t < due) { plan(due - t); return }
     if (owed) { owed = false; act('cheer', 2800, line('ok')); return }
     if (remind()) return
@@ -64,12 +64,14 @@ function guide({ now, later, drop, pet, line }) {
     touch() {
       if (!on) return
       quiet = now()
-      if (asleep) { asleep = false; steady('idle'); if (!game) pet('say', [line('wake')]) } else if (quiet >= busy && pose === 'idle' && quiet - moved >= STOP) pet('act', ['idle'])
+      if (asleep) { asleep = false; steady('idle'); if (!game && quiet >= mute) pet('say', [line('wake')]) } else if (quiet >= busy && pose === 'idle' && quiet - moved >= STOP) pet('act', ['idle'])
       if (quiet >= busy) plan(STOP)
     },
     leg(next) { leg = next; look() },
     /** 做完一站：0.35 秒后欢呼，页面自己滚的 0.9 秒不算 */
     done() { skip = now() + 900; quiet = now(); asleep = false; owed = true; due = now() + 350; if (on) plan(Math.max(350, busy - now())) },
+    /** 正文里的声音在说：这么久不冒话，说着的收掉，该说的排到后面 */
+    hush(ms) { mute = now() + ms; if (on) { pet('hush', []); plan(ms) } },
     skip(ms) { skip = now() + ms },
     game(v) { if (game !== v) { game = v; look() } },
   }
@@ -231,7 +233,7 @@ function create(page, put, soon) {
     if (w.on && (w.ms || '') !== ms) page.setData({ 'walkPill.ms': ms })
   }
   return {
-    view: told, locate, open, close, pill, back: close, bag: () => page.openThemeBackpack(),
+    view: told, hush: g.hush, locate, open, close, pill, back: close, bag: () => page.openThemeBackpack(),
     run(next) {
       const k = next && next.road ? next.road.now + ',' + next.road.over : key, moved = key && k !== key
       run = next; key = k

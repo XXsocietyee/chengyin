@@ -1,0 +1,4 @@
+<view wx:if="{{v}}" class="st st--{{lk}} is-{{st}} {{v.done ? 'is-done' : ''}}" aria-role="text" aria-label="{{v.label}}">
+  <view class="st__m" aria-hidden="true"><view class="st__dot"></view></view>
+  <view class="st__row" aria-hidden="true"><text wx:if="{{v.done}}" class="st__k">想通了</text><text class="st__n">{{v.name}}</text><text wx:if="{{v.text}}" class="st__d">{{v.text}}</text></view>
+</view>

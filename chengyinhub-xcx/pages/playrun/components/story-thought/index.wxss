@@ -1,0 +1,19 @@
+/* 正文里的念头。行首外面挂一个圈：得到是空的，想通是实的。字号、行高、左边和正文一致；颜色取故事页根上的 --lk-*。 */
+.st { position: relative; margin: 0 18rpx; --st-lh: 59rpx; } /* ds-ok 同正文，外面已经让了 40 */
+.st__m { position: absolute; left: -36rpx; top: 0; width: 20rpx; height: var(--st-lh); display: flex; align-items: center; justify-content: center; }
+.st__dot { box-sizing: border-box; width: 18rpx; height: 18rpx; border-radius: 50%; border: 3rpx solid var(--lk-ink, #F2F2F0); } /* ds-ok 同外观 */
+.is-done .st__dot { background: var(--lk-ink, #F2F2F0); } /* ds-ok 同外观 */
+.st__row { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+.st__n { font-size: 31rpx; line-height: var(--st-lh); font-weight: 600; color: var(--lk-ink, #F2F2F0); margin-right: 20rpx; } /* ds-ok 同正文 */
+.st__d { font-size: 31rpx; line-height: var(--st-lh); color: var(--lk-mute, #9AA0AA); } /* ds-ok 同正文 */
+.st__k { font-size: 24rpx; line-height: var(--st-lh); color: var(--lk-mute, #9AA0AA); margin-right: 18rpx; } /* ds-ok 比正文小一档 */
+.is-wait { opacity: 0; }
+.is-on { opacity: 1; transition: opacity .4s ease; }
+.st--paper { --st-lh: 68rpx; } /* ds-ok 同故事页纸本 */
+.st--paper .st__n, .st--paper .st__d, .st--paper .st__k { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 同故事页纸本 */
+.st--paper .st__n, .st--paper .st__d { font-size: 35rpx; } /* ds-ok 同故事页纸本 */
+.st--paper .st__n { font-weight: 400; } /* 文楷只有一种粗细 */
+.st--survival .st__dot { border-radius: 4rpx; border-color: var(--lk-a, #FF8A3D); } /* ds-ok 同外观 */
+.st--survival.is-done .st__dot { background: var(--lk-a, #FF8A3D); } /* ds-ok 同外观 */
+.st--cyber .st__dot { border-radius: 0; border-color: var(--lk-b, #24E0E8); } /* ds-ok 同外观 */
+.st--cyber.is-done .st__dot { background: var(--lk-b, #24E0E8); } /* ds-ok 同外观 */

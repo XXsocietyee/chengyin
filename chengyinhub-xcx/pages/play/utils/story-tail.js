@@ -8,7 +8,7 @@ const SOON = 80      // 隔多久量一次，两次停在同一处才算停稳
 const HOLD = 1500    // 重铺以后，成品字、画过的字还会自己换一次高矮
 const DEAF = 160     // Skyline 不在屏上的不回话：滚动区答了，再等这么久还没回，就是在屏外
 const GAP = 2
-const SHORT = /^(chapterParas(\[\d+\](\.text)?)?|chapterPrior|chapter|chapterRoute|allDone|nextNode|cast|flowHold|playKit(\.(kit|quiz|show|card))?|quiz(\.land)?|dice(\.(way|end|mid|side|echo|plain|at|go|obj|seatH)\b.*)?)$/
+const SHORT = /^(chapterParas(\[\d+\](\.(text|v))?)?|chapterPrior|chapter|chapterRoute|allDone|nextNode|cast|flowHold|playKit(\.(kit|quiz|show|card))?|quiz(\.land)?|dice(\.(way|end|mid|side|echo|plain|at|go|obj|seatH)\b.*)?)$/
 const LATE = /^(chapterParas|dice\.echo\b.*)$/
 
 /** 这一次会不会让正文变矮。说不准的都算会 */

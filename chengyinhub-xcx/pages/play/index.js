@@ -3885,7 +3885,7 @@ Page({
       if (!claim.length) this._stepSyncAt = Date.now();
       return this._weRunCipher(current).then((cipher) => {
       if (!current()) return false;
-      if (cipher === false) { releaseClaims(); return false; }
+      if (cipher === false && !(claim.length && this.data.dice.on)) { releaseClaims(); return false; }
       if (!claim.length && !cipher) return true;       // 未授权运动:继续正常游玩,使用未应验结局
       return req('/api/play/journey/thought/sync', 'POST', Object.assign({ topicId },
         params, { claim }, cipher || {}), { 'content-type': 'application/json' }).then((res) => {
@@ -4382,14 +4382,14 @@ Page({
           curOdd = Math.max(0, Math.min(3, Number(b.level) || 0));   // 标记块,同 mood 不产出 item
         } else if (b.type === 'voice' && STORY_VOICE_COLORS[b.who] && b.content) {
           items.push({ kind: 'voice', who: (curOdd >= 3 && STORY_VOICE_ALT[b.who]) || b.who, color: STORY_VOICE_COLORS[b.who],
-            text: applyStoryVars(String(b.content), vars), mood: curMood, odd: curOdd, cond: condOf(b) });
+            text: applyStoryVars(String(b.content), vars), mood: curMood, odd: curOdd, cond: condOf(b), ...(this._voiceLay && { src: b }) });
         } else if (b.type === 'thought' && !readOnly) {
           // 原型 gainThought「得到一个念头」。真玩家只认服务端已下发的念头(没得到的不露名字 = 防剧透);
           // 试玩认草稿里配的。查不到就不出卡,不画空壳。
           const known = this.data.isPreview ? (this._previewThoughts || [])
             : ((this._routeState && this._routeState.thoughts) || []);
           const t = known.find((x) => x && String(x.key) === String(b.thoughtKey));
-          if (t) items.push({ kind: 'thought', name: String(t.name || ''), desc: String(t.desc || ''), need: Number(t.need) || 0, mood: curMood });
+          if (t) items.push({ kind: 'thought', name: String(t.name || ''), desc: String(t.desc || ''), need: Number(t.need) || 0, mood: curMood, ...(this._voiceLay && { src: b }) });
           else if (!this.data.isPreview && b.thoughtKey) claims.push(String(b.thoughtKey));   // 读到了 ⇒ 向服务端认领
         }
       } if (i >= blocks.length) endCaps.forEach((b) => push(b.content, condOf(b), false, '', b));   // 章节结语(cap:end)
@@ -4411,7 +4411,7 @@ Page({
     if (inlineKit && !kitPlaced && !this._playKitNodeId) items.push({ kind: 'kit', mood: curMood });
     // 存量章节没有块流:检定仍可内嵌;完整块流只在其所属的未完成节点处铺。
     if (inlineCheck && !(blocks && blocks.length)) items.push({ kind: 'journeyCheck', nodeId: check.nodeId, mood: curMood });
-    storyContinuous.sayOnce(items, this._dice && this._dice.after); this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
+    storyContinuous.sayOnce(items, this._dice && this._dice.after); if (this._voiceLay) this._voiceLay(items, readOnly); this._placeGoStart(items, readOnly); this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // r17 #6:首站还没开局 → 第一章末「去起点」卡   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
     guardFlowDeadEnd(this, items, !readOnly && cutNode, chap0, (n) => storyGameEntry(n, curMood));   // r17-L03 渲染不变量:截断处流末无站卡也无能点的章末行 ⇒ 补站卡 + 上报一次(utils/story-tap.js)
     if (holdCover) flowWalk.placeChapterCover(items, Object.assign({ kind: 'cover', text: '', url: String(chap0.cover) }, this._dicePic(chap0)));
     if (!readOnly && claims.length) this._claimThoughts(claims);

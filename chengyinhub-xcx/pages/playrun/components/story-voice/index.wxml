@@ -1,0 +1,5 @@
+<view wx:if="{{v}}" class="sv sv--{{lk}} is-{{st}} {{v.lit ? 'is-lit' : ''}} {{jit ? 'is-j' + jit : ''}}" aria-role="text" aria-label="{{v.label}}">
+  <view class="sv__mark" aria-hidden="true"><view class="sv__bar sv__bar--a"></view><view class="sv__bar sv__bar--b"></view><view class="sv__bar sv__bar--c"></view></view>
+  <text class="sv__who" aria-hidden="true">{{v.who}}</text>
+  <view class="sv__row" aria-hidden="true"><view wx:for="{{v.cells}}" wx:key="i" class="sv__c sv__c--{{item.s}} {{item.gap ? 'sv__c--gap' : ''}}" style="{{st === 'on' ? 'transition-delay:' + item.ms + 'ms' : ''}}"><text class="sv__t" style="{{st === 'on' ? 'transition-delay:' + item.ms + 'ms' : ''}}">{{item.t}}</text></view></view>
+</view>
