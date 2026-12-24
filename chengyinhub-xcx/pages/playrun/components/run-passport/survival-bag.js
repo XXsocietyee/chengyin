@@ -2,7 +2,7 @@
 // lay 只算摆在哪（页宽的单位，左上角是这半页的角），art 画一样东西。落到纸上、影子、翻，照 print-gl.js 的来
 const { SANS, fat, HEX, random, RAD } = require('./kit.js');
 const { SPAN } = require('./print-gl.js');
-const { plate, fit, whole, write, TINY } = require('./survival-stop.js');
+const { plate, whole, phrase, write, clock, TINY } = require('./survival-stop.js');
 const P = require('./survival-paint.js');
 const { freeCanvas } = require('../../core/canvas.js');
 const tone = require('../../skins/passport-survival.js');
@@ -20,15 +20,15 @@ function grid(n, x, y, w, h, wide, tall, gap) {
 function lay({ W, H, items, stubs, clue, dice, said, seed }) {
   const R = random(seed + 41), L = [], pad = W * .05, top = H * .085, n = Math.min(MOST, items || stubs), kind = items ? 'item' : 'stub', tilt = (d) => (R() - .5) * d; let at = 0;
   if (n) { const dt = Math.min(110, 620 / n); grid(n, pad, top, W - pad * 2, H * .84, items ? 1.9 : .86, items ? 1.02 : 1.2, W * .02).forEach((q, i) => { const s = n > 6 ? .97 : .95; L.push({ kind, n: i, up: 1, x: q.x + q.w * (1 - s) / 2, y: q.y + q.h * (1 - s) / 2, w: q.w * s, h: q.h * s, rot: tilt(n > 6 ? 2.6 : 4), at: i * dt, z: 1.8 }); }); at = n * dt + 130; }
-  // 那句话印在最底下，字多就高一点；线索和骰子分上面剩的
-  const bare = !clue && !dice, sh = said ? (bare ? H * .8 : H * (said > 44 ? .36 : said > 22 ? .29 : .22)) : 0, say = said ? { x: pad, y: H * .93 - sh, w: W * .86, h: sh } : null, h = (said ? H * .93 - sh : H * .92) - top * .8, y = top * .8;
+  // 那句话印在最底下，字多就高一点；没有就喷日期和主题名。线索和骰子分上面剩的
+  const bare = !clue && !dice, sh = bare ? H * .8 : H * (said > 44 ? .36 : said > 22 ? .29 : .22), say = { x: pad, y: H * .93 - sh, w: W * .86, h: sh }, h = H * .93 - sh - top * .8, y = top * .8;
   if (clue) { const w = dice ? W * .54 : W * .8, b = Math.min(h * .96, w * (clue > 24 ? .60 : .46)); L.push({ kind: 'note', n: 0, up: 0, x: dice ? pad : (W - w) / 2, y: y + (h - b) / 2, w, h: b, rot: -1.6 + tilt(1.4), at, z: 2 }); at += 260; }
   if (dice) {
     // 旁边有线索就叠成品字，没有就排成一行
     const x0 = clue ? pad + W * .57 : pad, w = W - pad - x0, z = clue ? Math.min(w / (dice > 1 ? 1.86 : 1), h / (dice > 2 ? 1.80 : dice > 1 ? 1.5 : 1)) : Math.min(h, w / (dice * 1.08), W * .27);
     for (let i = 0; i < dice; i += 1) { const [a, b] = clue ? (dice === 1 ? [0, 0] : dice === 2 ? [i - .5, (i - .5) * .5] : [[-.47, -.40], [.47, -.22], [-.06, .42]][i]) : [(i - (dice - 1) / 2) * 1.12, (i % 2 ? 1 : -1) * .05]; L.push({ kind: 'die', n: i, up: 0, x: x0 + w / 2 + a * z * .94 - z / 2, y: y + h / 2 + b * z * .94 - z / 2, w: z, h: z, rot: tilt(24), at: at + i * 90, z: 0 }); }
   }
-  const last = Math.max(0, ...L.map((q) => q.at)), k = last > SPAN - 230 ? (SPAN - 230) / last : 1; L.forEach((q) => { q.at *= k; });
+  const last = Math.max(0, ...L.map((q) => q.at)), k = last > SPAN - 280 ? (SPAN - 280) / last : 1; L.forEach((q) => { q.at *= k; });
   return { list: L, say };
 }
 
@@ -45,7 +45,7 @@ async function tag(q, it, D, W, o) {
   let [tx, ty, tw, th] = box;
   if (it.image) { const len = [...(it.name || '')].length, pw = !len ? tw : Math.min(th * 1.2, tw * (len > 5 ? .60 : .70)), k = plate(it.image, pw, th, W, { k: D, make: o.make, rest: o.rest, seed: o.seed + q.n, fine: .62 }); const p = await k; x.drawImage(p, tx, ty, pw, th); freeCanvas(p); tx += pw + e; tw -= pw + e; }
   // 有图的签，名字竖着写在旁边，最多两行
-  if (it.name && it.image) { const s = [...it.name], c2 = s.length > 5 ? 2 : 1, per = Math.ceil(s.length / c2), f = Math.min(W * .075, th / per / 1.08, tw / c2 / 1.1), cx = tx + tw / 2 + (c2 - 1) * f * .55; x.font = `900 ${f}px ${fat}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = tone.ink; s.forEach((ch, i) => { const l = Math.floor(i / per), m = Math.min(per, s.length - l * per); x.fillText(ch, cx - l * f * 1.1, ty + th / 2 + (i % per - (c2 > 1 ? per : m) / 2 + .5) * f * 1.08 + f * .37); }); } else if (it.name) { const t = fit(x, it.name, tw * .94, th * .94, Math.min(W * .1, h * .4), W * TINY, fat, 900, 1.16), y = ty + (th - t.h) / 2; write(x, { ...t }, tx + tw / 2 + g * .8, y + g * .6, tone.orange(.45), .5, fat, 900, 1.16); write(x, t, tx + tw / 2, y, tone.ink, .5, fat, 900, 1.16); }
+  if (it.name && it.image) { const s = [...it.name], c2 = s.length > 5 ? 2 : 1, per = Math.ceil(s.length / c2), f = Math.min(W * .075, th / per / 1.08, tw / c2 / 1.1), cx = tx + tw / 2 + (c2 - 1) * f * .55; x.font = `900 ${f}px ${fat}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = tone.ink; s.forEach((ch, i) => { const l = Math.floor(i / per), m = Math.min(per, s.length - l * per); x.fillText(ch, cx - l * f * 1.1, ty + th / 2 + (i % per - (c2 > 1 ? per : m) / 2 + .5) * f * 1.08 + f * .37); }); } else if (it.name) { const t = phrase(x, it.name, tw * .94, th * .94, Math.min(W * .1, h * .4), W * TINY, 1.16), y = ty + (th - t.h) / 2; write(x, { ...t }, tx + tw / 2 + g * .8, y + g * .6, tone.orange(.45), .5, fat, 900, 1.16); write(x, t, tx + tw / 2, y, tone.ink, .5, fat, 900, 1.16); }
   // 孔和铁圈
   const r = Math.min(cut * .34, W * .012); x.strokeStyle = tone.clip.wire[1][2]; x.lineWidth = r * .7; x.beginPath(); x.arc(...hole, r * 1.35, 0, 7); x.stroke(); x.strokeStyle = tone.clip.wire[2][2]; x.lineWidth = r * .2; x.beginPath(); x.arc(...hole, r * 1.5, 2.6, 4.6); x.stroke(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = tone.solid; x.beginPath(); x.arc(...hole, r, 0, 7); x.fill();
   return c;
@@ -91,4 +91,7 @@ async function pack(t, { W, H, k, make, rest, seed }) {
 // 结局那句话：印在纸上，左边一道橘红的竖线
 function words(x, s, b, W) { const t = whole(x, s, b.w - W * .03, b.h, b.h > W * .3 ? W * .085 : W * .06, W * TINY, fat, 900, SAY), y = b.y + (b.h - t.h) / 2; x.fillStyle = tone.orange(.6); x.fillRect(b.x, y + t.f * .22, W * .0065, t.h - t.f * .44); x.fillStyle = tone.green(.6); x.fillRect(b.x + W * .0045, y + t.f * .3, W * .0025, t.h - t.f * .44); write(x, t, b.x + W * .026, y, tone.ink, 0, fat, 900, SAY); }
 
-module.exports = { pack, lay, words };
+// 没有那句话：日期和主题名，喷漆漏版。b 和那句话同一块
+function sign(x, date, name, b, W, seed) { const R = random(seed), s = [date, name].filter(Boolean), one = phrase(x, s.join('  '), b.w, b.h, W * .075, W * TINY); if (s.length < 2 || (one.L.length === 1 && one.f > W * .045)) { clock(x, s.join('  '), W / 2, b.y + b.h / 2, one.f, W, R, .5); return; } s.forEach((v, i) => clock(x, v, W / 2, b.y + b.h * (i ? .76 : .26), phrase(x, v, b.w, b.h * .5, W * .075, W * TINY).f, W, R, .5)); }
+
+module.exports = { pack, lay, words, sign };
