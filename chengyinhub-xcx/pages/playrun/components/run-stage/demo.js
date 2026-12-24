@@ -55,7 +55,7 @@ function play(env, o) {
     if (busy) return;
     if (v.notice && v.notice.btn) { host.net = ''; go({ type: 'press', on: 'notice', do: v.notice.do }); return; }
     if (v.still) { go({ type: 'press', on: 'still', do: v.still.do }); return; }
-    const leave = v.timers.find((t) => t.do === 'leave');
+    const leave = v.timers.find((t) => ['leave', 'free', 'star', 'due', 'rest'].includes(t.do)); // 机器人不看演出，要等的直接到点
     if (leave) { go({ type: 'tick', key: leave.key }); return; }
     const { run } = s;
     const front = v.parts.slice().reverse().find((p) => p.name !== 'run-pet' && moves(p.name, dress(p, run), run).length);

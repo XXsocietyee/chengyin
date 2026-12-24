@@ -175,6 +175,7 @@ Component({
       if (was === v.ph) { if (v.ph === 'read' && this._said !== v.reply) this._read(v); return; }   // 整份补交回来才有那句话，重新排一次
       if (v.ph === 'enter') this._enter();
       if (v.ph === 'read') this._read(v);
+      if (v.ph === 'read' && v.said && (this.properties.data || {}).stop === 0) this.fireAct('written', { said: v.said });   // 支线：故事趁盖着先把这句摆好，量好位置，飞回去才落得准
       if (v.ph === 'fly') this._fly(v);
     },
     _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
@@ -234,7 +235,7 @@ Component({
       const lay = (th, ps) => {
         const f = this._f, r = L.read(f, v.at, th, this.data.st.over ? this.data.area.top : 0), cut = ps ? L.whole28(ps, r.textMax) : null, more = !!cut, max = cut || r.textMax, s = L.stand(f, r.textBottom, v.kind === 'story'), at = v.at;
         const moved = this.data.img && this.data.img.move; if (moved) { this._stand = s; this.setData({ 'img.move': L.move(r.img), view: { top: r.textTop, max, more, right: this.data.view.right, show: true } }); return; }
-        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, move: '' } : null;
+        const img = v.image && r.img ? { src: v.image, box: `left:${at.x}px;top:${at.y}px;width:${at.w}px;height:${at.h}px`, h: at.h, crop: null, move: '' } : null;
         this._stand = s; this.setData({ img, view: { top: r.textTop, max, more, right: f.side, show: !img } });
         if (img) this._later('img', 16, () => this.setData({ 'img.move': L.move(r.img), 'view.show': true }));
       };
@@ -249,7 +250,8 @@ Component({
     _fly(v) {
       if (!v.image || !v.at) return;
       // done 已经发出去了，故事正把那颗小记号摆好、量位置。等到了再飞；一直不给就原地淡掉，不飞去空地方
-      const go = (n) => { if (this._ph !== 'fly') return; if (this._home) { this._m.flew(this._clk.now()); this._arm(); this.setData({ 'img.move': L.move(L.home(v.at, this._home)) }); } else if (n) this._later('fly', 16, () => go(n - 1)); else this.setData({ 'img.lost': true }); };
+      const crop = (this.properties.data || {}).stop === 0 && v.at.crop, near = (h) => (crop ? Object.assign({}, h, { y: h.y - crop.y }) : h);   // 支线只带走写的那一句（网页 echo.js landed）
+      const go = (n) => { if (this._ph !== 'fly') return; if (this._home) { this._m.flew(this._clk.now()); this._arm(); this.setData({ 'img.crop': crop || null, 'img.move': L.move(L.home(v.at, near(this._home))) }); } else if (n) this._later('fly', 16, () => go(n - 1)); else this.setData({ 'img.lost': true }); };
       this._later('fly', 16, () => go(18));
     },
 
