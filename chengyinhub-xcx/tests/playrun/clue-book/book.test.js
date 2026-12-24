@@ -69,6 +69,7 @@ test('加几只写服务器算进这一局的：没配、旧后端都没有「+1
 test('打开背包才问案件册：没读到只剩手里有的，急停就收走，旧的回话不算', async () => {
   const jar = []; const bar = require(rig.at('pages/play/utils/play-topbar.js')), make = bar.methods || bar.playTopbarMethods || bar
   const p = { data: { topicId: 1 }, setData(d) { Object.assign(this.data, d) }, _routeState: { sessionId: 's1', thoughts: [{ name: '伞', done: true, desc: '一句' }] } }
+  p._voiceRead = (l) => l   // 读没读到的筛在 story/voice.js，story-voice/page.test.js 里测
   Object.assign(p, make((url) => new Promise((ok, no) => jar.push({ url, ok, no })))); await p.loadClueBook(); assert.equal(jar.length, 0, '没开掷骰的局不问')
   p._bagRun = { run: {}, panel: require(rig.at('pages/playrun/components/panel-items/index.js')) }
   let job = p.loadClueBook(); assert.equal(p.data.clueBook.thoughts.length, 1); jar[0].no(new Error('断网')); await job; assert.deepEqual([p.data.clueBook.relations, p.data.clueBook.costs], [[], []])
