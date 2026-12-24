@@ -91,6 +91,7 @@ function createBook() {
       const n = w * h, was = rec.bytes; rec.bytes = n > BIG ? n * 4 * (o.type === 'webgl' ? deep : 1) : 0; rec.size = w + '×' + h
       if (rec.bytes) { all.add(rec); c.gone = false; if (rec.bytes > was) weigh() } else { if (was) c.gone = true; all.delete(rec) }
     }
+    if (!o.node) delete c.requestAnimationFrame   // 离屏的没有自己的帧
     set(); return c
   }
 
