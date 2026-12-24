@@ -17,7 +17,7 @@ css=r('kit/core.css')+r('kit/play.css')+''.join(r(f'kinds/{k}/kind.css') for k i
 # 实心图形的材质：和小程序 run-points/engine 里的两份一字不差，换新版直接整份盖过来
 solid='const SOLIDM=(()=>{const M={},require=n=>M[n];'+''.join("(()=>{const module={exports:{}};"+r('run/src/solid/'+n)+(';Object.assign(module.exports,{GEM,mix})' if n=='solid.js' else '')+f";M['./{n}']=module.exports}})();" for n in('glyph.js','solid.js'))+"return{...M['./glyph.js'],...M['./solid.js']}})();\n"
 w=lambda n,t:open(os.path.join(J,OUT,n),'w').write(t)
-w('q.js',js);w('run.css',css);w('run.js','const REFS='+r('run/src/refs.json')+';\n'+solid+''.join(r('run/src/'+f)+'\n' for f in('hp.js','sfxmap.js','sfx.js','packs.js','ends.js','mock.js','skin.js','die.js','win.js','guide.js','dice.js','scroll.js','run.js','split.js','open.js','echo.js','stage.js','steps.js','feel.js','buddy.js','dot.js','ball.js','quiz.js','bubble.js'))+''.join(r(f'kinds/{k}/pet.js')+'\n' for k in ks if (not ONE or k==ONE) and has(f'kinds/{k}/pet.js'))+''.join(r(f'run/src/fin/{n}.js')+'\n' for n in FJ)+r('run/src/panel.js'))
+w('q.js',js);w('run.css',css);w('run.js','const REFS='+r('run/src/refs.json')+';\n'+solid+''.join(r('run/src/'+f)+'\n' for f in('hp.js','sfxmap.js','sfx.js','packs.js','ends.js','mock.js','skin.js','die.js','win.js','letter.js','guide.js','dice.js','scroll.js','run.js','split.js','open.js','echo.js','stage.js','steps.js','feel.js','buddy.js','dot.js','ball.js','quiz.js','bubble.js'))+''.join(r(f'kinds/{k}/pet.js')+'\n' for k in ks if (not ONE or k==ONE) and has(f'kinds/{k}/pet.js'))+''.join(r(f'run/src/fin/{n}.js')+'\n' for n in FJ)+r('run/src/panel.js'))
 s=r('run/src/base.html')
 # 立体字和骰子的声音也走 SFX（只改这一页自己那份 play3d.js，宠物模式的原文件不动）
 P3=os.path.join(J,'run/site/play3d.js');q3=open(P3).read()

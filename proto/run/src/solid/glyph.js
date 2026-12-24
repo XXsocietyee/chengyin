@@ -6,15 +6,9 @@ const SHAPE = {
   luck: { box: [8, 39, 7, 37], d: [['M', 12, 3], ['L', 14.4, 8.6], ['L', 20.5, 9.2], ['L', 15.9, 13.2], ['L', 17.3, 19.2], ['L', 12, 16], ['L', 6.7, 19.2], ['L', 8.1, 13.2], ['L', 3.5, 9.2], ['L', 9.6, 8.6], ['Z']] },
 };
 Object.keys(SHAPE).forEach(k => { const q = SHAPE[k], b = q.box; q.x = (b[0] + b[1] + 1) / 4; q.y = (b[2] + b[3] + 1) / 4; q.s = Math.max(b[1] - b[0], b[3] - b[2]) / 2; });
-/* 折一道以后暗的那半：心的右半边、闪电的下半截、星的五个面 */
-const FOLD = {
-  hp: [['M', 12, 7.6], ['C', 13.169, 6.295, 15.012, 5.829, 16.66, 6.423], ['C', 18.308, 7.016, 19.431, 8.55, 19.5, 10.3], ['C', 19.5, 15.9, 12, 20.5, 12, 20.5], ['Z']],
-  sta: [['M', 10.5, 13.5], ['L', 9.5, 21.5], ['L', 19, 10], ['L', 13, 10], ['Z']],
-  luck: [[12, 3, 14.4, 8.6], [20.5, 9.2, 15.9, 13.2], [17.3, 19.2, 12, 16], [6.7, 19.2, 8.1, 13.2], [3.5, 9.2, 9.6, 8.6]].reduce((a, q) => a.concat([['M', 12, 12], ['L', q[0], q[1]], ['L', q[2], q[3]], ['Z']]), []),
-};
-/** 照 d 走一遍，不给就是整个轮廓 */
-function trace(c, k, d) {
+/** 照 d 走一遍 */
+function trace(c, d) {
   c.beginPath();
-  (d || SHAPE[k].d).forEach(q => { if (q[0] === 'M') c.moveTo(q[1], q[2]); else if (q[0] === 'L') c.lineTo(q[1], q[2]); else if (q[0] === 'C') c.bezierCurveTo(q[1], q[2], q[3], q[4], q[5], q[6]); else c.closePath(); });
+  d.forEach(q => { if (q[0] === 'M') c.moveTo(q[1], q[2]); else if (q[0] === 'L') c.lineTo(q[1], q[2]); else if (q[0] === 'C') c.bezierCurveTo(q[1], q[2], q[3], q[4], q[5], q[6]); else c.closePath(); });
 }
-module.exports = { SHAPE, FOLD, trace };
+module.exports = { SHAPE, trace };
