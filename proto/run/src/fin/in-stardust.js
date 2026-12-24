@@ -5,7 +5,8 @@
    后半段（游戏页）：只用封面的平均色、阿蓬、骰子、星，不用票夹页的任何东西。先是一个橙点，再看出是阿蓬。
    全由时间决定，往回走也对。一帧：前半段 1 次；后半段 地 1、星 1、光丝 1、橙点 1、阿蓬和骰子 3。 */
 {
-  const MS = 5600, LAND = .86, HOLD = .8, LS = MS * LAND, BK0 = 3300, BK1 = 3700, TOUCH = 5300, SWAP = 5560, SPAN = 2.4, mix = (a, b, u) => a + (b - a) * u, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  /* 时间，毫秒：吸 0–2300，黑 2300–2700，里面 2700–4650，画布化开 4650–4850。HO 是等骰子的地方，LS 是底下换成真第一屏的时刻 */
+  const MS = 4400, HO = 3350, LS = 3700, LAND = LS / MS, HOLD = HO / MS, BK0 = 2300, BK1 = 2700, TOUCH = 4650, SWAP = 4850, SPAN = 2.4, mix = (a, b, u) => a + (b - a) * u, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   /* 单调三次插值：不冲过头 */
   const curve = P => { const n = P.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d[i] = (P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]); m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) { if (d[i - 1] * d[i] <= 0) m[i] = 0; else { const a = P[i][0] - P[i - 1][0], b = P[i + 1][0] - P[i][0]; m[i] = 3 * (a + b) / ((2 * b + a) / d[i - 1] + (b + 2 * a) / d[i]); } }
     return t => { if (t <= P[0][0]) return P[0][1]; if (t >= P[n - 1][0]) return P[n - 1][1]; let i = 0; while (t > P[i + 1][0]) i++; const h = P[i + 1][0] - P[i][0], s = (t - P[i][0]) / h, q = s * s, c = q * s; return (2 * c - 3 * q + 1) * P[i][1] + (c - 2 * q + s) * h * m[i] + (-2 * c + 3 * q) * P[i + 1][1] + (c - q) * h * m[i + 1]; }; };
@@ -15,7 +16,7 @@
     rs:   [[250, 0], [600, 4], [1400, 20], [2600, 27], [3300, 28]],          // 黑洞多大（史瓦西半径）
     inc:  [[500, 0], [1400, 34], [2600, 56], [2950, 44], [3300, 24]],        // 整页往后躺多少度
     roll: [[600, 0], [1400, -6], [2600, -20], [3300, -30]],                  // 盘歪多少度
-    dist: [[0, F0], [600, F0], [1400, F0], [2600, 800], [2950, 390], [3300, 120]],   // 人离黑洞多远
+    dist: [[0, F0], [600, F0], [1400, F0], [2600, 800], [2950, 390], [3300, 122], [3330, 112]],   // 人离黑洞多远
     off:  [[300, 0], [900, 45], [1500, 50], [2300, 0]],                      // 洞比页面先探出来多少：页面在它后面，才会被挤到环外
     sw:   [[200, 0], [600, .10], [1400, .55], [2600, .82], [3300, 1.4]],    // 转
     ring: [[800, 0], [1400, .35], [2600, 1], [3300, 1]],
@@ -23,6 +24,12 @@
     /* 每一块被吸走多大一圈：标题、按钮、票、左卡、右卡 */ a0: [[500, 0], [1400, 95], [2600, 318], [3000, 480]], a1: [[500, 0], [1400, 95], [2600, 352], [3000, 500]], a2: [[500, 0], [1400, 95], [2600, 158], [3000, 320]], a3: [[500, 0], [1400, 95], [2600, 268], [3000, 480]], a4: [[500, 0], [1400, 95], [2600, 268], [3000, 480]],
     /* 抽成丝到几成 */ thin: [[1300, 0], [2600, 1]]}, SKEW = [2.6, .8, 0, .55, .55], SLIM = [1, 1.25, 1, 2.8, 2.8], TURN = [.42, .62, 0, 0, 0];
   const K_ = {}; for (const k in KEY) K_[k] = curve(KEY[k]);
+  /* 分镜是按匀速写的，这条把它变成越来越快：每一段都比前一段陡 */
+  const WARP = curve([[0, 0], [500, 480], [1150, 1250], [1700, 2150], [2050, 2790], [2300, 3330]]);
+  /* 里面那段只由离阿蓬多远决定：Z 是远近的对数，一路放慢到 0；OLD 把远近换成地、星、光丝各自的节拍 */
+  const Z0 = 4.3, ZZ = s => Z0 * Math.pow(1 - clamp((s - BK1) / (TOUCH - BK1), 0, 1), 2.3), OLD = curve([[0, 5400], [.38, 5060], [1.115, 4800], [2.374, 4450], [3.36, 4150], [4.1, 3700]]);
+  /* 便宜手机：只降洞那一段的清晰度，记住降到哪一档 */
+  const QS = [1, .8, .64, .5, .4]; let qi = 0;
 
   /* ---------- 着色器 ---------- */
   const HD = 'precision highp float;', FULL = 'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
@@ -33,11 +40,15 @@ vec4 shade(vec2 c){float rs=max(uH.x,.001),r=length(c)+1e-4,x=r/rs,f=atan(c.y,c.
 /* 陷下去：中间的画往里缩，坑壁朝左上那边暗、朝右下那边亮 */float dn=uD*exp(-r*r/6200.),r1=r*(1.+dn*.9);
 /* 倒着推：这一点的东西原来在哪 */float tw=uG.y*1.6*log(1.+pow(210./(r+18.),1.6)*min(1.,rs/14.+.12)),f0=f+tw,wob=1.+(.11*sin(f0+.7)+.05*sin(2.*f0+2.1))*(1.-w*.6);
 /* 丝：一根一根，顺着转的方向，跟着东西一起走 */vec2 lu=vec2(lx*.62+f0*.15915,f0*.15915);float ld=clamp(log2(max(fwidth(lx)*.62*1024.,1e-3)),0.,5.);vec2 ln=texture2DLodEXT(uN,lu,ld).rg;float fil=ln.r*.6+texture2DLodEXT(uN,vec2(lx*1.9+f0*.3183+.37,f0*.15915+.4),min(ld+1.6,5.)).r*.75;
-vec4 o=vec4(0.);for(int i=0;i<5;i++){float fi=f0-uA[i].w,da=fi-uA[i].x;da-=6.28319*floor(da*.15915+.5);float A=uA[i].y*wob*exp(-uA[i].z*da),r0=pow(pow(r1,2.4)+pow(A,2.4),.41667),sl=uX[i].y*(1.+5.*smoothstep(.0,.34,uA[i].z*da)),rq=uX[i].x+(r0-uX[i].x)*sl;if(rq<0.)continue;vec2 q=rq*vec2(cos(fi),sin(fi));vec4 b=uB[i];
-vec2 e=smoothstep(vec2(-1.),vec2(1.),min(q-b.xy,b.zw-q));if(e.x*e.y<=0.)continue;vec2 t=vec2((q.x+uS.z-uC.x)/uC.y,(uS.w-q.y)/uS.y);float st=r0/r1;vec4 p=texture2DLodEXT(uP,t,clamp(log2(st*sl*1.3),0.,4.)*.8*w)*e.x*e.y;
+float fr=f+uG.y*5.*pow(3./(x+.6),1.1);vec3 ck=texture2DLodEXT(uR,vec2(fr*.15915,clamp((x-1.6)/9.,.04,.96)),3.).rgb;
+vec4 o=vec4(0.);for(int i=0;i<5;i++){float fi=f0-uA[i].w,da=fi-uA[i].x;da-=6.28319*floor(da*.15915+.5);float A=uA[i].y*wob*exp(-uA[i].z*da),r0=pow(pow(r1,2.4)+pow(A,2.4),.41667),sl=uX[i].y*(1.+5.*smoothstep(.0,.34,uA[i].z*da)),rq=uX[i].x+(r0-uX[i].x)*sl;vec2 q=rq*vec2(cos(fi),sin(fi));vec4 b=uB[i];
+/* 这个像素在原来那张页上盖住多大一块，就按盖住的份数算：再细的丝也不会断成虚线 */vec2 fw=clamp(fwidth(q),1.,90.),e=clamp((min(q+fw*.75+.5,b.zw)-max(q-fw*.75-.5,b.xy))/(fw*1.5+1.),0.,1.);e*=e*(3.-2.*e);if(rq<0.||e.x*e.y<=0.)continue;vec2 t=vec2((q.x+uS.z-uC.x)/uC.y,(uS.w-q.y)/uS.y);float st=r0/r1;vec4 p=texture2DLodEXT(uP,t,max(clamp(log2(st*sl*1.3),0.,4.)*.8,clamp(log2(max(fw.x,fw.y)*2.2)-.35,0.,5.))*w);
+/* 标题抽长以后，字和字之间的空也要连上：化成一整根 */if(i==0){float af=smoothstep(1.25,2.3,st)*w;vec2 m=(q-b.xy)/(b.zw-b.xy);p=mix(p,vec4(.74,.77,.80,.9)*(.55+.45*fil)*smoothstep(0.,.4,m.y)*smoothstep(1.,.6,m.y),af);}
+p*=e.x*e.y;
+/* 封面暗而平的地方，也抽出封面自己颜色的丝 */if(i==2){float df=w*w*(1.-smoothstep(.30,.62,dot(p.rgb,vec3(.33))));p.rgb=mix(p.rgb,p.rgb*(.16+1.35*fil)+ck*fil*fil*p.a*1.7,df);}
 p.rgb*=mix(1.,.38+1.45*fil,smoothstep(1.2,3.2,st)*w)*(1.+w*.9*smoothstep(7.,3.,x));o+=(1.-o.a)*p;}
 vec2 dr=c/r;float wall=uD*r*exp(-r*r/6200.)*.0165;o.rgb*=1.-wall*.55+wall*.95*dot(dr,vec2(.6,-.8));o.rgb*=1.-uD*.62*exp(-r*r/1500.);
-/* 环：封面整张绕成一圈，越往里越白 */float R=smoothstep(1.4,2.2,x)*exp(-max(x-2.6,0.)*mix(.95,.27,w))*w,fr=f+uG.y*5.*pow(3./(x+.6),1.1);vec3 ck=texture2DLodEXT(uR,vec2(fr*.15915,clamp((x-1.6)/9.,.04,.96)),3.).rgb;
+/* 环：封面整张绕成一圈，越往里越白 */float R=smoothstep(1.4,2.2,x)*exp(-max(x-2.6,0.)*mix(.95,.27,w))*w;
 float hot=pow(2.4/max(x,2.),1.5);vec3 ri=ck*(.04+2.0*fil*fil+.16*ln.g)*(.40+1.7*hot);float k=clamp(R*1.7,0.,1.);
 /* 块压在环上面，快到环边才化进光里 */float keep=mix(1.,smoothstep(1.8,3.9,x),w);o*=keep;vec3 c0=o.rgb+(1.-o.a*.92)*ri*k;float al=max(o.a,k);
 /* 褪色：离洞越近越是星尘的银白 */float sil=smoothstep(8.4,2.8,x)*w;float l=dot(c0,vec3(.3,.56,.14));c0=mix(c0,vec3(.90,.95,1.04)*l*1.12,sil*.97);return vec4(c0,al);}
@@ -51,6 +62,7 @@ vec4 a=shade(hit*rs)*n;float w=uG.z,xr=length(hit)+.01;
 vec3 c=a.rgb;c+=vec3(.0196)*(1.-a.a)*(1.-smoothstep(.0,.3,w));
 /* 贴着洞边只有一圈细的光 */float lw=max(ed*.8,.013);c+=vec3(.93,.97,1.05)*(exp(-pow((b-b0-lw*1.6)/lw,2.))*.95+exp(-max(b-b0,0.)*2.6)*.24*w)*smoothstep(.02,.3,w);
 /* 收高光：最亮处也留颜色和细丝 */float m=max(c.r,max(c.g,c.b))+1e-4,q=m<.78?m:.78+.19*(1.-exp(-(m-.78)/.26));c*=mix(1.,q/m,smoothstep(0.,.25,w));gl_FragColor=vec4(c*mix(1.,in_,step(.3,uH.x)),1.);}`],
+    blit: [FULL, HD + 'varying vec2 v;uniform sampler2D uT;void main(){gl_FragColor=vec4(texture2D(uT,v*.5+.5).rgb,1.);}'],
     /* 星：飞行那版的亮星，只留稀的 */
     star: ['attribute vec4 aP;varying float b;varying vec3 c;uniform vec4 uF;uniform vec3 uE;uniform vec3 uD;void main(){vec3 q=aP.xyz-uE*vec3(1.,uD.z,1.);q.z=mod(q.z,1400.)+6.;float low=step(aP.y,0.)*uD.z;b=(1.-low)*smoothstep(6.,60.,q.z)*smoothstep(1400.,900.,q.z)*uD.y;c=mix(vec3(1.,.90,.80),vec3(.80,.89,1.),fract(aP.w*7.3));gl_Position=vec4(q.x*uF.x+q.z*uF.z,q.y*uF.y+q.z*uF.w,0.,q.z);float m=fract(aP.w);gl_PointSize=(3.+m*m*m*15.)*uD.x*(1.+30./(q.z+30.));b*=.35+.65*m;}', HD + 'varying float b;varying vec3 c;void main(){float r=length(gl_PointCoord*2.-1.),e=smoothstep(1.,.6,r);gl_FragColor=vec4((mix(c,vec3(1.),.6)*smoothstep(.30,.12,r)+c*(exp(-r*r*34.)*.55+exp(-r*r*6.)*.20*e))*b,0.);}'],
     /* 光丝：刚才那张票剩下的几缕，从身后伸过来，越往前越细，往身后收掉 */
@@ -109,22 +121,27 @@ float q=clamp(y*uF.y*uR.y/uR.x,0.,1.);q=q*q*(3.-2.*q);float a1=pl*.27,a2=clamp(s
       w.around = () => {};   // 票夹其余的东西由这里吸走，不用公用层淡掉
       const use = k => { gl.useProgram(P[k].p); return P[k].u; }, bind = (p, b, st, L) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i); let o = 0; L.forEach(([n, k]) => { const a = P[p].a[n]; if (a != null) { gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, k, gl.FLOAT, false, st * 4, o * 4); } o += k; }); }, tx = (u, t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, i); }, full = k => { bind(k, B.quad, 2, [['a', 2]]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
       const Q = new Float32Array(20), quad = (x0, y0, z, x1, y1, u0 = 0, v0 = 0, u1 = 1, v1 = 1) => { [[x0, y0, u0, v1], [x1, y0, u1, v1], [x0, y1, u0, v0], [x1, y1, u1, v0]].forEach((p, i) => { Q[i * 5] = p[0]; Q[i * 5 + 1] = p[1]; Q[i * 5 + 2] = z; Q[i * 5 + 3] = p[2]; Q[i * 5 + 4] = p[3]; }); gl.bindBuffer(gl.ARRAY_BUFFER, B.dyn); gl.bufferData(gl.ARRAY_BUFFER, Q, gl.DYNAMIC_DRAW); bind('pic', B.dyn, 5, [['aP', 3], ['aU', 2]]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-      const RD = Math.PI / 180, DD = curve([[3700, 2300], [4150, 1080], [4450, 380], [4800, 80], [5060, 18], [TOUCH, 0]]);
-      const BOX = [[14, 104, 52, 27], [c.hand.start.x, c.hand.start.y, 239, 54], [tk.x, tk.y, tk.w, tk.h], [tk.x - w.deck.slot, tk.y, tk.w, tk.h], [tk.x + w.deck.slot, tk.y, tk.w, tk.h]].map(([x, y, a, b], i) => { const q = [x - 2 - CX, CY - y - b - 2, x + a + 2 - CX, CY - y + 2], mx = (q[0] + q[2]) / 2, my = (q[1] + q[3]) / 2; return {q, f: i === 2 ? 0 : Math.atan2(my, mx), r: i === 2 ? 0 : Math.hypot(mx, my)}; }), bx = new Float32Array(BOX.flatMap(b => b.q)), ax = new Float32Array(20), xx = new Float32Array(10);
-      function hole(s) { const u = use('hole'), k = n => K_[n](s), th = k('thin'); gl.disable(gl.BLEND); tx(u.uP, pg, 0); tx(u.uR, K.T.ring, 1); tx(u.uN, K.T.nz, 2); gl.uniform4f(u.uS, W, H, CX, CY); gl.uniform4f(u.uC, -(SPAN - 1) / 2 * W, SPAN * W, F0, 0); gl.uniform4f(u.uH, k('rs'), k('inc') * RD, k('roll') * RD, k('dist')); gl.uniform4f(u.uG, k('off'), k('sw'), k('ring'), 0); gl.uniform1f(u.uD, k('dent')); BOX.forEach((b, i) => { ax[i * 4] = b.f; ax[i * 4 + 1] = k('a' + i); ax[i * 4 + 2] = SKEW[i] * th; ax[i * 4 + 3] = TURN[i] * th; xx[i * 2] = b.r; xx[i * 2 + 1] = mix(1, SLIM[i], th); }); gl.uniform4fv(u['uB[0]'], bx); gl.uniform4fv(u['uA[0]'], ax); gl.uniform2fv(u['uX[0]'], xx); full('hole'); }
-      let last = null, landed = null, at0 = 0, vib = 0;
-      function land(s, n, a) { const d = DD(s), hh = 9.6 + Math.min(120, d * .16), hor = mix(200 + (H - 350) * .4, CY + 8, sm(0, 420, d)) - F * hh / (PF + d), fx = 2 * F / W, fy = 2 * F / H, uF = [fx, fy, 0, 1 - 2 * hor / H]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const lift = sm(4300, 5100, s); gl.clearColor(...BG.map(v => v * lift), 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      const RD = Math.PI / 180;
+      const BOX = [[14, 104, 52, 27], [c.hand.start.x, c.hand.start.y, 239, 54], [tk.x, tk.y, tk.w, tk.h], [tk.x - w.deck.slot, tk.y, tk.w, tk.h], [tk.x + w.deck.slot, tk.y, tk.w, tk.h]].map(([x, y, a, b], i) => { /* 两边的卡在票夹里有一点弧，比票高出几个点，框放宽才不会一开始就被切平 */ const g = i > 2 ? 9 : 2, l = i === 4 ? 6 : 2, r = i === 3 ? 6 : 2, q = [x - l - CX, CY - y - b - g, x + a + r - CX, CY - y + g], mx = (q[0] + q[2]) / 2, my = (q[1] + q[3]) / 2; return {q, f: i === 2 ? 0 : Math.atan2(my, mx), r: i === 2 ? 0 : Math.hypot(mx, my)}; }), bx = new Float32Array(BOX.flatMap(b => b.q)), ax = new Float32Array(20), xx = new Float32Array(10);
+      /* 洞那一段：清晰度不够一档就先画小再放大。录像时钟下永远是最清楚的一档 */
+      const FB = {}; const fbo = q => { if (FB[q]) return FB[q]; const w = Math.round(K.cv.width * q), h2 = Math.round(K.cv.height * q), t = K.tex(null, {w, h: h2}), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return FB[q] = {f, t, w, h: h2}; }; let slow = 0, seen = 0;
+      function hole(s, real) { if (FIN.clk == null && real && ++seen > 3) { slow = slow * .8 + real * .2; if (slow > 19.5 && seen > 8 && qi < QS.length - 1) { qi++; seen = 0; slow = 0; } } const q = FIN.clk == null ? QS[qi] : 1; if (q === 1) return hole1(s); const f = fbo(q); gl.bindFramebuffer(gl.FRAMEBUFFER, f.f); gl.viewport(0, 0, f.w, f.h); hole1(s); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, K.cv.width, K.cv.height); tx(use('blit').uT, f.t, 0); full('blit'); }
+      function hole1(s0) { const s = WARP(s0), u = use('hole'), k = n => K_[n](s), th = k('thin'); gl.disable(gl.BLEND); tx(u.uP, pg, 0); tx(u.uR, K.T.ring, 1); tx(u.uN, K.T.nz, 2); gl.uniform4f(u.uS, W, H, CX, CY); gl.uniform4f(u.uC, -(SPAN - 1) / 2 * W, SPAN * W, F0, 0); gl.uniform4f(u.uH, k('rs'), k('inc') * RD, k('roll') * RD, k('dist')); gl.uniform4f(u.uG, k('off'), k('sw'), k('ring'), 0); gl.uniform1f(u.uD, k('dent')); BOX.forEach((b, i) => { ax[i * 4] = b.f; ax[i * 4 + 1] = k('a' + i); ax[i * 4 + 2] = SKEW[i] * th; ax[i * 4 + 3] = TURN[i] * th; xx[i * 2] = b.r; xx[i * 2 + 1] = mix(1, SLIM[i], th); }); gl.uniform4fv(u['uB[0]'], bx); gl.uniform4fv(u['uA[0]'], ax); gl.uniform2fv(u['uX[0]'], xx); full('hole'); }
+      const had = new Set(PET.actors); let last = null, landed = null, at0 = 0, vib = 0, waiting = false, q1 = 0, q2 = 0, rt = 0; const TW = 260;
+      function land(now_, n, a) { const zz = ZZ(now_) * (1 - .3 * (1 - Math.exp(-q1 / 3500)) * sm(BK1, HO, now_)), d = PF * (Math.exp(zz) - 1), s = OLD(zz), hh = 9.6 + Math.min(120, d * .16), hor = mix(200 + (H - 350) * .4, CY + 8, sm(0, 420, d)) - F * hh / (PF + d), fx = 2 * F / W, fy = 2 * F / H, uF = [fx, fy, 0, 1 - 2 * hor / H]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const lift = sm(4300, 5100, s); gl.clearColor(...BG.map(v => v * lift), 1); gl.clear(gl.COLOR_BUFFER_BIT);
         { const u = use('land'); gl.uniform4f(u.uF, ...uF); gl.uniform4f(u.uP, -d, hh, sm(4500, 5000, s), a * sm(4100, 4700, s)); gl.uniform4f(u.uL, 0, DIE + 1.6, PX, PF + 3); gl.uniform3f(u.uBg, ...BG); gl.uniform3f(u.uInk, ...INK); gl.uniform3f(u.uLit, ...LIT); gl.uniform2f(u.uR, 170, H / 2); gl.uniform1f(u.uT, n / 1000); full('land'); }
         { const u = use('star'); gl.uniform4f(u.uF, ...uF); gl.uniform3f(u.uE, 0, hh, -d); gl.uniform3f(u.uD, D0, a * (1 - sm(4950, 5400, s)), sm(4300, 4800, s)); bind('star', B.star, 4, [['aP', 4]]); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, K.stars); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }
         const p1 = 186 * PF / F * 508 / 330, sz = p1 * F / (PF + d), who = sm(11, 26, sz); gl.blendFunc(gl.ONE, gl.ONE);
         { const L = 1 - sm(3850, 4900, s), u = use('lace'); if (L > .01) { gl.uniform4f(u.uF, 0, 0, 0, 1 - 2 * CY / H); gl.uniform3f(u.uS, W * D0 / 2, H * D0 / 2, D0); gl.uniform1f(u.uL, .06 + .94 * L); gl.uniform4f(u.uM, ...K.tone.map(v => v * 1.15), a * 1.5 * Math.min(1, L * 1.6)); bind('lace', B.lace, 3, [['aP', 3]]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, K.laces); } }
         if (who < 1) { const u = use('dot'), y = hor + F * (hh - p1 * .42) / (PF + d), x = W / 2 + F * PX / (PF + d), R = 26 + sz * .8; gl.uniform4f(u.uS, x / W * 2 - 1, 1 - y / H * 2, R * 2 / W, R * 2 / H); gl.uniform4f(u.uM, 1, .42, .08, a * (1 - who)); bind('dot', B.quad, 2, [['aP', 2]]); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        /* 底下换成真的第一屏以后，用真的那只这一刻的样子 */let real = landed != null && DICE.cur && DICE.cur.a && DICE.cur.a.cv; if (real && !K.ok) { try { K.ok = real.getContext('2d').getImageData(240, 320, 1, 1).data[3] > 0; } catch (e) {} } if (!K.ok) real = null; if (!real) FIN.pet(K.petc, 'idle', n); const u = use('pic'); gl.uniform4f(u.uF, ...uF); gl.uniform3f(u.uE, 0, hh, -d); gl.uniform1f(u.uM, a * who); tx(u.uT, K.T.pet, 0); if (real || K.pf !== K.petc._f) { K.pf = real ? 0 : K.petc._f; gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, real || K.petc); }
+        /* 底下换成真的第一屏以后，用真的那只这一刻的样子 */if (landed != null && !K.act) K.act = [...PET.actors].find(o => !had.has(o) && o.cv && o.cv.width === 480); let real = landed != null && K.act && K.act.cv; if (real && !K.ok) { try { K.ok = real.getContext('2d').getImageData(240, 320, 1, 1).data[3] > 0; } catch (e) {} } if (!K.ok) real = null; if (!real) FIN.pet(K.petc, 'idle', Math.abs(now_ - LS - 60)); /* 倒着数到第 0 格，正好接上真的那只刚站好的样子 */ const u = use('pic'); gl.uniform4f(u.uF, ...uF); gl.uniform3f(u.uE, 0, hh, -d); gl.uniform1f(u.uM, a * who); tx(u.uT, K.T.pet, 0); if (real || K.pf !== K.petc._f) { K.pf = real ? 0 : K.petc._f; gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, real || K.petc); }
         const pw = p1 * 480 / 508, ft = p1 * 38 / 508; quad(PX - pw / 2, -ft, PF, PX + pw / 2, p1 - ft); if (K.dice) K.dice.forEach((b, i) => { tx(u.uT, K.T.dice, 0); const x = v => (v - W / 2) * b.d / F, y = v => 9.6 - (v - HZ) * b.d / F; quad(x(b.x), y(b.y + b.h), b.d, x(b.x + b.w), y(b.y), i / 2, 0, (i + 1) / 2, 1); }); }
-      return {wait() {}, frame(u, n) { const dt = last == null ? 16 : clamp(n - last, 0, 60); last = n; let s = u * MS;
+      return {/* 最多等 8 秒；还没来就倒着退回票夹，不把人关在里面 */wait() { waiting = true; if (q1 > 8000 && FIN.run && FIN.run.back) FIN.run.back(); }, frame(u, n) { const dt = last == null ? 16 : clamp(n - last, 0, 60); last = n; let s = u * MS;
+        const pn = performance.now(), real = rt ? pn - rt : 0; rt = pn;
+        /* 等骰子：先滑着慢下来，再一直慢慢往前飘；等到了再顺着加回去，两头的快慢都接得上 */ if (waiting) q1 += dt; else if (q1) q2 += dt; waiting = false; const off = TW * (Math.exp(-q2 / TW) - Math.exp(-q1 / TW));
         /* 换底那一刻公用层会把 u 停住 500 毫秒；这里的时间不停 */ if (u >= LAND - 1e-4) { if (landed == null) landed = 0; landed += dt; at0 = Math.max(at0, LS + landed); s = at0; }
-        for (const [q, v] of [[600, 14], [2600, [20, 30, 40]], [BK0, 50], [TOUCH, 18]]) if (vib < q && s >= q) c.vib(v); vib = Math.max(vib, s); gl.viewport(0, 0, K.cv.width, K.cv.height); root.classList.toggle('ins-ui', s < SWAP);
+        for (const [q, v] of [[560, 14], [1900, [20, 30, 40]], [BK0, 50], [TOUCH, 18]]) if (vib < q && s >= q) c.vib(v); vib = Math.max(vib, s); gl.viewport(0, 0, K.cv.width, K.cv.height); root.classList.toggle('ins-ui', s < TOUCH); K.cv.style.opacity = landed == null ? 1 : 1 - sm(TOUCH, SWAP, s);
         /* 第 0 格什么都不画，看见的就是真票夹；停稳了画布让开，露出来的是真的第一屏 */
         if (s < 12 || s >= SWAP && landed != null) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); return; }
-        if (s < BK0) return hole(s); /* 满屏：边到边一个颜色 */if (s < BK1) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; } land(s, n, sm(BK1, BK1 + 260, s)); }}; }};
+        if (s < BK0) return hole(s, real); /* 满屏：边到边一个颜色 */if (s < BK1) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; } land(s + off * sm(BK1, HO, s), n, sm(BK1, BK1 + 200, s)); }}; }};
 }
