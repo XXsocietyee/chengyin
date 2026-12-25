@@ -45,7 +45,7 @@ const cache = {}, WHITE = '#ffffff'; /* ds-ok 画布里的装饰色，照原型 
 /* scene：别的镜头也站在场景图上（宠物模式），默认只有掷骰。
    一种地要的全部颜色。mode：duel 掷骰，free / arrive 实地 */
 function theme(look, pal, mode, scene) {
-  const l = lookOf(look), p = palOf(pal), set = (scene || mode === 'duel') && setOf(l, p), duel = mode === 'duel' || !!set, key = duel ? l + '.' + p : l + '.land';
+  const l = lookOf(look), p = palOf(pal), set = (mode === 'duel' || scene && l !== 'stardust' /* 月面只在掷骰和分点 */) && setOf(l, p), duel = mode === 'duel' || !!set, key = duel ? l + '.' + p : l + '.land';
   if (cache[key]) return cache[key];
   const c = skin(l, p), base = { key, duel, look: l, pal: p, wet: 0, light: 0, float: 0, dust: null, ac: rgb(c.acc), ac2: rgb(c.acc2) };
   if (set) return cache[key] = { ...base, ...DUEL[l][p], kind: 'pic', step: .16, life: 6, wet: set.wet, smear: set.smear, shade: DUEL[l][p].low.map(n => Math.round(n * .36)), sunAt: set.sun, live: set.live };   // 有场景图的：地是图，这里只管影子和倒影

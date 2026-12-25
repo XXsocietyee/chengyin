@@ -70,7 +70,7 @@ Component({
     },
     paint() {
       const k = lookOf(this.data.look), pal = this.data.pal, c = K.ink(k, pal);
-      this.ground = k; const z = readBig(); width('1', 16, 600);   /* 量字的那块画布先开好，玩的时候不再开 */ this.setData({ vars: K.vars(k, pal, S.tones(k, pal).top) + `;--say:${16 * z}px;--say-w:${Math.min(270 * z, this.w - 40)}px;--opt:${15 * z}px`, skinCls: 'rm--' + k + (this.w <= 340 ? ' is-slim' : ''), toy: { ball: this.src('x:ball-' + k), ck: this.src('x:cookie') }, ic: { close: I.close(c.ink), retry: I.retry(c.ink), arrow: I.arrow(c.ink) }, cue: { turn: I.cue('turn', I.CUE[k]), tap: I.cue('tap', I.CUE[k]), up: I.cue('up', I.CUE[k]), side: I.cue('side', I.CUE[k]) } }); this.pkPaint();
+      this.ground = k; const z = readBig(); width('1', 16, 600);   /* 量字的那块画布先开好，玩的时候不再开 */ this.setData({ vars: K.vars(k, pal, k === 'stardust' ? [4, 5, 11] /* 星空的天色 */ : S.tones(k, pal).top) + `;--say:${16 * z}px;--say-w:${Math.min(270 * z, this.w - 40)}px;--opt:${15 * z}px`, skinCls: 'rm--' + k + (this.w <= 340 ? ' is-slim' : ''), toy: { ball: this.src('x:ball-' + k), ck: this.src('x:cookie') }, ic: { close: I.close(c.ink), retry: I.retry(c.ink), arrow: I.arrow(c.ink) }, cue: { turn: I.cue('turn', I.CUE[k]), tap: I.cue('tap', I.CUE[k]), up: I.cue('up', I.CUE[k]), side: I.cue('side', I.CUE[k]) } }); this.pkPaint();
     },
     petId() { const r = this.data.run; return r && r.pet || this.data.pet; },
     /* 叫宠物做事。方法名见 run-pet/API.md */

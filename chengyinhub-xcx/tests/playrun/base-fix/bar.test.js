@@ -74,7 +74,7 @@ test('老站卡的「故事」标签：掷骰的点了和返回一样；别的�
 test('宠物模式的顶栏按配色取字色：四套加各配色，字和量到的场景图顶上那一条都够 4.5', () => {
   const I = require('../../../pages/playrun/components/run-pet-mode/ink.js'), B = require('../../../pages/play/utils/dice-bar.js'), a = require('node:assert/strict')
   // 390×844 截图里标题旁边那一条的颜色，纸本、星尘的白按最不利的取
-  const TOP = { 'stardust default': [47, 46, 48], 'stardust white': [184, 185, 187], 'paper default': [26, 24, 23], 'paper red': [163, 156, 141], 'paper yellow': [148, 135, 107], 'paper blue': [140, 116, 84], 'paper white': [160, 157, 148], 'survival default': [40, 44, 52], 'survival white': [83, 86, 88], 'cyber default': [12, 18, 25] }
+  const TOP = { 'stardust default': [47, 46, 48], 'stardust white': [4, 5, 11], 'paper default': [26, 24, 23], 'paper red': [163, 156, 141], 'paper yellow': [148, 135, 107], 'paper blue': [140, 116, 84], 'paper white': [160, 157, 148], 'survival default': [40, 44, 52], 'survival white': [83, 86, 88], 'cyber default': [12, 18, 25] }
   Object.keys(TOP).forEach((k) => { const c = I.bar(...k.split(' ')), n = (x, y) => B.contrast(B.lum(x), B.lum(y)); a.ok(n(B.rgb(c.ink), TOP[k]) >= 4.5, k + ' ' + n(B.rgb(c.ink), TOP[k])); a.ok(n(B.rgb(c.ink), B.rgb(c.popc)) >= 4.5, k + ' 圆钮'); a.ok(n(B.rgb(c.ink), B.rgb(c.bg)) >= 4.5, k + ' 进度') })
   a.deepEqual(I.bar('cyber', 'red'), I.ink('cyber', 'red'))
 })
