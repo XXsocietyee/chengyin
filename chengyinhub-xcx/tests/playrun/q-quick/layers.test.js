@@ -33,6 +33,7 @@ test('六种时候，屏上每个能按的都按得到自己', { concurrency: 4 
   };
   try { await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) { const n = jobs.shift(); await t.test(n, () => one(n)); } }));
     // 反过来：盖一层透明的，要认得出来
-    const q = await page(b, { name: 'choice', look: 'paper' }); await until(q, kid); const bad = await q.p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;z-index:99'; document.querySelector('.qs').appendChild(d); return LIVE.blocked(document.getElementById('phone')).out.map((x) => x[0]); }); A.ok(bad.includes('返回') && bad.includes('提示')); await q.close();
+    const q = await page(b, { name: 'choice', look: 'paper' }); await until(q, kid); await until(q, () => { const h = document.querySelector('.qs__hint'); return h && Number(getComputedStyle(h).opacity) > 0.99; });   // 「提示」题出来后约 0.3 秒才淡进来，没显出来的不算能按的
+    const bad = await q.p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;z-index:99'; document.querySelector('.qs').appendChild(d); return LIVE.blocked(document.getElementById('phone')).out.map((x) => x[0]); }); A.ok(bad.includes('返回') && bad.includes('提示'), `盖住了只认出：${bad.join('、')}`); await q.close();
   } finally { await b.close(); }
 });

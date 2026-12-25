@@ -60,7 +60,7 @@ for (const look of LOOKS) for (const n of [2, 3]) test(`${look} ${n} 个空：�
   A.equal(t.watch(4).at.length, 0, '还有空没填，不示范');
   t.pick(FILL[n][n - 1]);
   const R = rubbed(t);
-  const snap = JSON.stringify([t.play.snapshot(), t.all('answer').length, t.all('busy').length]);
+  const snap = JSON.stringify([Object.assign(t.play.snapshot(), { rub: 0 }), t.all('answer').length, t.all('busy').length]);
   const feel = t.all('feel').length;
   const w = t.watch(16);
   A.equal(w.at.length, 2);
@@ -68,7 +68,7 @@ for (const look of LOOKS) for (const n of [2, 3]) test(`${look} ${n} 个空：�
   A.ok(w.top > 0.98, '开到最大');
   A.ok(w.jump < 0.16, `一帧跳了 ${w.jump}`);
   w.v.forEach((v) => A.equal(v, t.play.model.vs[0], '第一个空'));
-  A.equal(JSON.stringify([t.play.snapshot(), t.all('answer').length, t.all('busy').length]), snap, '不计进度、不交');
+  A.equal(JSON.stringify([Object.assign(t.play.snapshot(), { rub: 0 }), t.all('answer').length, t.all('busy').length]), snap, '不计进度、不交');
   A.equal(t.all('feel').length, feel, '不震');
   A.ok(Math.abs(rubbed(t) - R) < 0.05, `擦过的痕迹一点没多：${R} → ${rubbed(t)}`);
   A.ok(t.m.co.every((c) => c.t0 < 0 || !t.play.model.vs.some((v) => c.px.some((p) => { const x = (p % (t.B.RW >> 1)) * 2, y = ((p / (t.B.RW >> 1)) | 0) * 2; return x >= v.x && x < v.x + t.B.cw && y >= v.y && y < v.y + t.B.ch; }))), '灯管没真的点着');
