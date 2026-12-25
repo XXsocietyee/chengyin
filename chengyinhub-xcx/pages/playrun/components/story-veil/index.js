@@ -24,12 +24,12 @@ const slatUp = (p, b) => () => {
 Component({
   properties: {
     look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' }, reduced: { type: Boolean, value: false },
-    h: { type: Number, value: 0 }, edge: { type: null, value: null }, cover: { type: Boolean, value: false }, off: { type: Boolean, value: false }, img: { type: String, value: '' }, fit: { type: String, value: '' }, color: { type: String, value: '' }, fall: { type: String, value: '' },
+    h: { type: Number, value: 0 }, edge: { type: null, value: null }, low: { type: Boolean, value: false } /* 故事页：宠物站在右下角也只在最底下淡一小条，edge.bottom 只管垫多高 */, cover: { type: Boolean, value: false }, off: { type: Boolean, value: false }, img: { type: String, value: '' }, fit: { type: String, value: '' }, color: { type: String, value: '' }, fall: { type: String, value: '' },
     air: { type: null, value: null }, tilt: { type: String, value: '' }, stop: { type: Boolean, value: false },   // 会动的那一层，见 story-air
   },
   data: { down: false, bands: [], tone: '', wave: '', slats: [] },
   observers: {
-    'edge, h, img, fit, air, tone': function (edge, h, img, fit, air, tone) { const { look } = this.data; this.setData({ bands: edge && h ? paint(bands(edge, h), { look, H: h, img, fit, tone, air }) : [] }, () => this._roll()); },
+    'edge, low, h, img, fit, air, tone': function (edge, low, h, img, fit, air, tone) { const { look } = this.data; this.setData({ bands: edge && h ? paint(bands(low ? { top: edge.top, bottom: 0 } : edge, h), { look, H: h, img, fit, tone, air }) : [] }, () => this._roll()); },
     'look, pal, color, cover': function (look, pal, color, cover) {
       const tone = color || toneOf(look, pal);
       if (look !== this._look) { this._look = look; this._p = null; }
