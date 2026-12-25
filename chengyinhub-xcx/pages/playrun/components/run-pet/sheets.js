@@ -30,6 +30,10 @@ function createSheets(o) {
   const failed = n => { const t = bad.get(n); if (t == null) return false; if (clock() - t < AGAIN) return true; bad.delete(n); return false; };
   function still() {
     if (!o.still) return null;
+    if (!one && o.take) {   // 站着的这张也从共用的那份拿
+      const q = one = { im: null, ok: false }, use = p => { if (p) o.take(p, im => { if (one === q && im) { q.im = im; q.ok = true; } }); };
+      if (/^http/.test(o.still)) o.store.get(o.still).then(use); else use(o.still);
+    }
     if (!one) {
       const im = o.loader(); if (!im) return null; one = { im, ok: false }; im.onload = () => { if (one && one.im === im) one.ok = true; };
       if (o.store && /^http/.test(o.still)) o.store.get(o.still).then(p => { if (p && one && one.im === im) im.src = p; }); else im.src = o.still;
