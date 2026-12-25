@@ -125,7 +125,7 @@ function judge(S, o, t0) {
 const from = (o, x) => body0({...o, p: [x[0], x[1], x[2]], v: [x[3], x[4], x[5]], w: [x[6], x[7], x[8]], q: [x[9], x[10], x[11], x[12]]});
 
 /* 宠物拨的那一下：爪子把它扶到一个角上，一拧，往上一送，松手。只有这时候才加力气 */
-const FLICK = 28;
+const FLICK = 28, EDGY = .3;   // 棱正对着人的时候左右两面一样正，分不清是几：最近的偏 .39 就这样了，过了 .3 就不要
 function twirl(x, R, r, F) { let k = 0, m = 9; corners(x, R); for (let i = 0; i < 12; i++) if (VW[i * 3 + 1] < m) { m = VW[i * 3 + 1]; k = i; } const a = r() * 6.283, l = .05 + .08 * r(), T = FLICK * H1, up = 24 + 4 * r(), air = 2 * up / PLAN.g + .1; return {corner: k, tilt: [Math.sin(l) * Math.cos(a), -Math.cos(l), Math.sin(l) * Math.sin(a)], v: [-x[0] / (air + T) * .6, up, (-F.aim - x[2]) / (air + T) * .6], w: [0, (r() < .5 ? -1 : 1) * (54 + 5 * r()), 0]}; }
 function tip(x, l, n) { push(x, l.v, l.w, n); const q = [x[9], x[10], x[11], x[12]], a = qv(q, VX[l.corner]), c = crs(a, l.tilt), s = Math.hypot(...c); if (s > 1e-9) x.set(qn(qm(qa(c.map(v => v / s), Math.atan2(s, dot(a, l.tilt)) / n), q)), 9); }
 
@@ -144,7 +144,7 @@ function heft(o) {
     const z = now(), FLY = INR * R; let cap = 128; while (cap-- && p.tried < 600 && (!p.best || p.best.score > GOOD)) {
       if (!p.cur) { const y = vary(p); p.cur = from(spec, y); p.cur.x0 = y; } const c = p.cur; run(c, 20);
       if (p.best && rank(...hops(c.top.map(y => (y - FLY) / 2 / R), p.loose), p.tiny) >= p.best.rank) { p.tried++; p.cur = null; }   // 光这几下就已经不如手上那把，不用往下算
-      else if (c.over || c.s > HZ * 6) { p.tried++; const j = judge(c, {...spec, loose: p.loose}, p.t0); const v = j && rank(j.two, j.score, p.tiny); if (j && (!p.best || v < p.best.rank)) p.best = {...j, rank: v, x0: c.x0, s: c.s, fast: c.fast || 0}; p.cur = null; }
+      else if (c.over || c.s > HZ * 6) { p.tried++; const j = judge(c, {...spec, loose: p.loose}, p.t0); const v = j && rank(j.two, j.score, p.tiny) + (p.k === 'twist' && Math.abs(j.e) > EDGY ? 9 : 0); if (j && (!p.best || v < p.best.rank)) p.best = {...j, rank: v, x0: c.x0, s: c.s, fast: c.fast || 0}; p.cur = null; }
       if (now() - z > ms) break;
     }
   };
@@ -174,7 +174,7 @@ function heft(o) {
     px.set(x); at++;
     if (mode === 'push' || mode === 'twist') {
       if (left) { mode === 'twist' ? tip(x, l, left) : l.q ? serve(x, l, left) : push(x, l.v, l.w, left); if (--left) return; }   // 减到 0 就停在这儿：后面要是报错，再进来也不许接着往下减，不然 skip 出不来
-      for (let i = 0; i < 2000 && !P.best; i++) seek(P, 0);   // 再慢也要算完一把才松手
+      for (let i = 0, m = P.tried + 8; i < 2000 && (!P.best || P.best.rank > 9 && P.tried < m); i++) seek(P, 0);   // 再慢也要算完一把才松手；宠物拨的那把看不清是几就再挑，最多多挑八把
      
       const b = P.best || {...judge0, x0: P.base.slice()}; at0 = at; log.tried += P.tried; mode = mode === 'twist' ? 'plan' : 'fly'; take(b); x.set(live.x); P = null; return;
     }
