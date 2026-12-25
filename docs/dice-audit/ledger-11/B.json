@@ -1,10 +1,11 @@
 {
  "head": "432e849fb0e5e8572bdca9ffd27157a7c6fa9107",
  "counts": {
-  "有代码、手机没验": 81,
-  "业主后来改了": 9,
-  "一致": 4,
-  "没做": 1
+  "有代码、手机没验": 98,
+  "业主后来改了": 17,
+  "一致": 13,
+  "没做": 2,
+  "不做": 1
  },
  "items": [
   {
@@ -92,6 +93,278 @@
    "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 做题时挂 run-pet（mode=quiz）；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-351 叫它答错、353-368 叫它答对；q-shell 挂在 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8",
    "look": "最后一点 HP 打掉时宠物不出来",
    "diff": "判据同网页（扣完 <1 不来）；HP 取当时这一局的 run.stat（index.js:347），服务器回得慢时要看会不会先冒出来。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-001",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/kind.js:2",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/strips.js:100-132; chengyinhub-xcx/pages/playrun/components/q-order/strips.js:275-460; chengyinhub-xcx/pages/playrun/components/q-order/layout.js:69-128; chengyinhub-xcx/pages/playrun/components/q-order/draw.js:130-152",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "四套外观排序题：撕口是否一个样、大字排的时候看不见、捋过后大字是否骑在缝上",
+   "diff": "打乱改由服务端做（chengyinhub-system/src/main/java/com/chengyinhub/business/util/AdvancedGamePublicProjection.java:589）。开场最上面一条露一笔没有字的墨（q-order/draw.js:430、strips.js:654-665），网页没有，出处提交 f060b7529。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-002",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/kind.js:120",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:60-75; chengyinhub-xcx/pages/playrun/components/q-order/model.js:146-158; chengyinhub-xcx/pages/playrun/components/q-order/model.js:420-448; chengyinhub-xcx/pages/playrun/components/q-order/draw.js:203-240",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "拖一条：别的条让开、拿起浮一点；末世掉灰加震、城市震；星尘手感",
+   "diff": "网页星尘是软弹簧（58/9.5）且拿起时上下漂；小程序弹簧收紧、去掉了漂，出处 brief/q-still.md（业主真机提的「落定一次到位」）。震动只有档位（12、6、4 都落到 light 一类）；星尘换位不震（model.js:70），拿起那一下四套都震。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-003",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/kind.js:148",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/index.wxss:13-24; chengyinhub-xcx/pages/playrun/components/q-order/index.wxml:5; chengyinhub-xcx/pages/playrun/components/q-order/model.js:198-208; chengyinhub-xcx/pages/playrun/components/q-order/model.js:302-335; chengyinhub-xcx/pages/playrun/components/q-order/draw.js:101-117",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "手指点一下工具不该自己捋完；末世从头捋有没有边走边震 5；缝前等回执时工具顿不顿",
+   "diff": "上回两处：1) 透明按钮手指点得到 → 已修（index.wxss:18 pointer-events:none，提交 7bc9c73c9）。2) 末世震动仍是交出顺序以后才发（draw.js 里 if (g.sent)），但交的点在第一条的八成处（model.js:40），只漏开场示范和起手一两下。另：回执没到时工具停在第一道缝前（网页本机判题没有这段等）；排过一次后工具停位比网页低最多 12 像素（model.js:31）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-004",
+   "status": "没做",
+   "proto": "proto/kinds/order/kind.js:165",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:241-248; chengyinhub-xcx/pages/playrun/components/q-order/model.js:298-301; chengyinhub-xcx/pages/playrun/components/q-order/model.js:450-477; chengyinhub-xcx/pages/playrun/components/q-order/draw.js:91-100",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "答错时缝是不是工具走到哪条裂哪条",
+   "diff": "裂缝有，「走过那一条时当场裂」没做：回执一到所有错缝同时裂，可能裂在工具前面。出处只有提交 084bdf27f（说明无理由），没查到业主原话；任务书 brief/m5-2.md 原写「捋到哪道断缝就在哪裂开」，docs/dice-audit/story-fin.md:41 仍记「要组长定」。四套裂开快慢（0.9/0.9/0.1/0.08 秒）和网页同；震 18-30-18 落成两下 medium。上回标「业主后来改了」没有业主出处，改判。",
+   "by": "B",
+   "sure": false,
+   "need": {
+    "what": "错缝改成工具走到哪条才裂哪条（回执已到时按 seams() 的过缝时刻裂）",
+    "visible": true,
+    "file": "chengyinhub-xcx/pages/playrun/components/q-order/model.js",
+    "kb": 0.4,
+    "size": "小",
+    "diff": "现在回执一到全部一起裂；是否要改请组长定"
+   }
+  },
+  {
+   "id": "L4-005",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/kind.js:166; proto/kinds/order/kind.js:142",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:249-268; chengyinhub-xcx/pages/playrun/components/q-order/model.js:338-346; chengyinhub-xcx/pages/playrun/components/q-order/model.js:159-166",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "捋到底停一下才说错；6 秒后痕迹散、条还在原位；半路松手时的表现",
+   "diff": "6 秒、各外观停顿时长一致。结果回来是错的而手已松开时，工具从停处自己捋到底（model.js:300），网页停在原处等玩家；出处提交 084bdf27f。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-006",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/kind.js:126",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:77-89; chengyinhub-xcx/pages/playrun/components/q-order/model.js:145-150; chengyinhub-xcx/pages/playrun/components/q-order/model.js:366-370",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "拿起任何一条，痕迹散开的样子和节奏",
+   "diff": "时长 0.1/0.22/0.32 秒同网页；画面样子要看。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-007",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/kind.js:212",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:488-495; chengyinhub-xcx/pages/playrun/components/q-order/model.js:514-518; chengyinhub-xcx/pages/playrun/components/q-order/draw.js:335-415",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "答对长合开始震一次，演完时还有没有第二下",
+   "diff": "四套长合过程和 1.9/1.7/1.45/1.2 秒一致，20-60-30 落成 light+medium。演完时多一次 cheer 震（model.js:516），网页没有；上回记「没做」，本次按 brief/q-11.md（「以 sound-q 的震动表为准」，docs/dice-audit/q-11/README.md:40 明写不改）当作有意保留，是组长任务书定的，不是业主原话。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-008",
+   "status": "业主后来改了",
+   "proto": "proto/kinds/order/kind.js:108",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/contract.js:220-224; chengyinhub-xcx/pages/playrun/components/q-order/draw.js:130-152",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "作者没填大词的排序题，整条给字、答对不出词",
+   "diff": "大字只在答对以后由服务器给，没填就没有，不从站名取、不写「先后」：出处 contract/dice-run/README.md:234、q-shell/API.md:72（任务书 brief/m5-2.md 原写照网页取站名，后改）。没查到业主原话。小程序最多 6 个字（网页 4 个）。",
+   "by": "B",
+   "sure": false
+  },
+  {
+   "id": "L4-009",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/kind.js:136",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:278-295; chengyinhub-xcx/pages/playrun/components/q-order/model.js:405-419; chengyinhub-xcx/pages/playrun/components/q-order/model.js:507-512; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:184-190",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "开场工具往下探一下缩回；停手 3 秒、5 秒后的追加示范",
+   "diff": "开场 0.95 秒探一下一致。开了掷骰另有网页没有的停手示范：没排过演挪条、排过演工具下探（model.js:510），出处 brief/hint-q.md「停 3 秒就自己示范」。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-010",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/kind.js:136; proto/kinds/order/kind.js:143",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:142-144; chengyinhub-xcx/pages/playrun/components/q-order/model.js:299-301; chengyinhub-xcx/pages/playrun/components/q-order/model.js:327-365; chengyinhub-xcx/pages/playrun/components/q-order/model.js:399-404",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "捋到一半松手：走过了停在原地，没走过弹回；停 3 秒工具下探提醒",
+   "diff": "停／弹回条件一致。已交且判错时松手会自己捋完（提交 084bdf27f）；弹回改成不来回摆（brief/q-still.md）；交了停在半路多了下探提醒（model.js:399-404，brief/hint-q.md）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-011",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/kind.js:114; proto/kinds/order/kind.js:118",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/index.js:108-120; chengyinhub-xcx/pages/playrun/components/q-order/index.wxml:4-6; chengyinhub-xcx/pages/playrun/components/q-order/model.js:182-208",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "开读屏：念「第 N 条：内容」、点两下换位置、「从头捋到尾」能用（按钮现在 pointer-events:none，要确认读屏仍能激活）",
+   "diff": "手机没有上下键，改成点一条拿起再点位置放下；念法和「从头捋到尾」一致。上回的手指误触已修（7bc9c73c9）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-012",
+   "status": "一致",
+   "proto": "proto/kinds/order/kind.js:155",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/model.js:428-430; chengyinhub-xcx/pages/playrun/components/q-order/draw.js:64-73",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "开减弱动态：条直接到位，不掉灰不冒火花",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-013",
+   "status": "业主后来改了",
+   "proto": "proto/kinds/order/kind.js:103",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/contract.js:36; chengyinhub-xcx/pages/playrun/components/q-order/layout.js:15; chengyinhub-xcx/pages/playrun/components/q-order/layout.js:69-128",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:6 kind=order 时挂 q-order（q-shell/contract.js:36 定 kind；q-shell 由 chengyinhub-xcx/pages/play/index.wxml:1640 和 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 挂载）",
+   "look": "8 条、每条很长时在小屏上放不放得下",
+   "diff": "小程序支持 2～8 条（网页 2～6）：出处 brief/m5-2.md「2 到 8 条都要好看」，是任务书定的，没查到业主原话。",
+   "by": "B",
+   "sure": false
+  },
+  {
+   "id": "L4-014",
+   "status": "一致",
+   "proto": "proto/kinds/order/pet.js:6",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:17; chengyinhub-xcx/pages/playrun/components/q-order/pet.js:21; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:11-23",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:7 引入 q-order/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-368 经 cue.js 叫 chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 的 run-pet",
+   "look": "阿蓬说的这句原话",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-015",
+   "status": "一致",
+   "proto": "proto/kinds/order/pet.js:6",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:17; chengyinhub-xcx/pages/playrun/components/q-order/pet.js:21; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:11-23",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:7 引入 q-order/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-368 经 cue.js 叫 chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 的 run-pet",
+   "look": "阿蓬说的这句原话",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-016",
+   "status": "一致",
+   "proto": "proto/kinds/order/pet.js:6",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:17; chengyinhub-xcx/pages/playrun/components/q-order/pet.js:21; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:11-23",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:7 引入 q-order/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-368 经 cue.js 叫 chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 的 run-pet",
+   "look": "阿蓬说的这句原话",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-017",
+   "status": "一致",
+   "proto": "proto/kinds/order/pet.js:7",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:18; chengyinhub-xcx/pages/playrun/components/q-order/pet.js:21; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:11-23",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:7 引入 q-order/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-368 经 cue.js 叫 chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 的 run-pet",
+   "look": "阿蓬说的这句原话",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-018",
+   "status": "一致",
+   "proto": "proto/kinds/order/pet.js:7",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:18; chengyinhub-xcx/pages/playrun/components/q-order/pet.js:21; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:11-23",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:7 引入 q-order/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-368 经 cue.js 叫 chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 的 run-pet",
+   "look": "阿蓬说的这句原话",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-019",
+   "status": "一致",
+   "proto": "proto/kinds/order/pet.js:8",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:19; chengyinhub-xcx/pages/playrun/components/q-order/pet.js:21; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:11-23",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:7 引入 q-order/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-368 经 cue.js 叫 chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 的 run-pet",
+   "look": "阿蓬说的这句原话",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-020",
+   "status": "一致",
+   "proto": "proto/kinds/order/pet.js:8",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:19; chengyinhub-xcx/pages/playrun/components/q-order/pet.js:21; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:11-23",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:7 引入 q-order/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-368 经 cue.js 叫 chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 的 run-pet",
+   "look": "阿蓬说的这句原话",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-021",
+   "status": "一致",
+   "proto": "proto/kinds/order/pet.js:8",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:19; chengyinhub-xcx/pages/playrun/components/q-order/pet.js:21; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:11-23",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:7 引入 q-order/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-368 经 cue.js 叫 chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 的 run-pet",
+   "look": "阿蓬说的这句原话",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-022",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/pet.js:11; proto/kinds/order/pet.css:19-22",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:8-15; chengyinhub-xcx/pages/playrun/components/q-order/pet.js:23; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-351",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:7 引入 q-order/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-368 经 cue.js 叫 chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 的 run-pet",
+   "look": "排序答错：宠物从左下探头、气泡朝右、不挡右下工具；条排满时只露头",
+   "diff": "右距、70 像素门槛一致。减弱动态时网页下沉多 58，小程序一律 46（pet.js:13）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-023",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/pet.js:13-14; proto/kinds/order/pet.css:23",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:414-415; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:13-15; chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:27; chengyinhub-xcx/pages/playrun/components/q-shell/index.wxss:24-26",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:7 引入 q-order/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-368 经 cue.js 叫 chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 的 run-pet",
+   "look": "挤的排序题第二次错：「提示」旁出现小按钮、7 秒走",
+   "diff": "条件和 7 秒一致；小按钮开了掷骰时套各外观的气泡底（index.wxml:27），网页是白底下划线。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L4-024",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/pet.js:12-15",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:349; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:383-387; chengyinhub-xcx/pages/playrun/components/q-order/model.js:132-137",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:7 引入 q-order/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-368 经 cue.js 叫 chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 的 run-pet",
+   "look": "答错后再拿起工具，宠物有没有抬头",
+   "diff": "",
    "by": "B",
    "sure": true
   },
@@ -1057,6 +1330,138 @@
    "used": "q-shell/index.js:367 story 分支 _later(pet, storyDelay, come)",
    "look": "剧情选完：约 1 秒后慢慢走来闻一闻，找的是不是短行右边的空处，会不会压字",
    "diff": "上回「站位不像网页」已改回：layout.js perch 照网页 floor 找右边最空处（提交 51d45b26b）。差别：行宽按字数估；回复长到要滚时仍只按「继续」上沿算；字宽不是量 DOM。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L2-058",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/feel.js:33-38",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:36-41; chengyinhub-xcx/pages/playrun/components/run-feel/index.wxml:4-6; chengyinhub-xcx/pages/playrun/components/run-hp/index.js:36-54",
+   "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）",
+   "look": "答错掉 HP：顶上一颗心加数字缩、裂、合，数字往下翻",
+   "diff": "整排五颗心、飞下来变大改成一颗实心心加「HP 4/5」原地缩裂合：出处 dice/pet-brief 的 pet-brief/guide/hp.md（业主 12-24 定） 第 7 组第 3 条、提交 793402ea1。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L2-059",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/feel.js:12-18,39",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:36-41; chengyinhub-xcx/pages/playrun/components/run-hp/index.wxss:17-18; chengyinhub-xcx/pages/playrun/components/run-hp/index.wxss:51",
+   "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）",
+   "look": "掉 HP 时屏幕中间不再有大心碎开、题面不变淡",
+   "diff": "中间大心按四种材料碎掉整个去掉，改为那颗小心裂一道再合上（dice/pet-brief 的 pet-brief/guide/hp.md（业主 12-24 定）；提交 793402ea1「去掉大红心、散点」）。题面变淡一并去掉（docs/delivery/dice-run/hp-patch.md「题面也不让开」）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L2-060",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/feel.js:31; proto/run/src/run.css:45",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/index.wxml:3; chengyinhub-xcx/pages/playrun/components/run-feel/index.wxss:10-12; chengyinhub-xcx/pages/playrun/components/run-feel/engine/player.js:21; chengyinhub-xcx/pages/playrun/components/run-feel/engine/tone.js:5",
+   "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）",
+   "look": "掉 HP 时四边红一下；屏幕不左右抖",
+   "diff": "红边 0.6 秒、内阴影 90/14 同网页。抖 300 毫秒去掉了：题里出处 brief/q-still.md「整屏晃在题目里去掉」（业主真机提的）；故事页那次也不抖了（提交 793402ea1、hp-patch.md），这一半没查到业主原话。",
+   "by": "B",
+   "sure": false
+  },
+  {
+   "id": "L2-061",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/feel.js:34,39",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:39-40; chengyinhub-xcx/pages/playrun/core/haptic.js:37; chengyinhub-xcx/pages/playrun/core/haptic.js:42",
+   "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）",
+   "look": "掉 HP 的两段震动",
+   "diff": "30-30-60 在开头（loss）一致；碎时那一下 40（crack）跟着新动画提前到第 120 毫秒，网页约在 590 毫秒。只有轻中重三档。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L2-062",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/feel.js:35; proto/run/src/run.css:44",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-hp/index.wxss:12; chengyinhub-xcx/pages/playrun/components/run-hp/index.wxss:50; chengyinhub-xcx/pages/playrun/components/run-feel/engine/player.js:28; chengyinhub-xcx/pages/playrun/components/run-feel/engine/player.js:17",
+   "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）",
+   "look": "HP 剩 1：那颗一直快跳，做完题停",
+   "diff": "剩一颗一直跳到题做完照旧；样子换成一颗心快跳，0.62 秒一轮（网页 1.05 秒）：出处 dice/pet-brief 的 pet-brief/guide/hp.md（业主 12-24 定）「只剩 1 时跳得快一点」。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L2-063",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/feel.js:42-46,55",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:89-95; chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:110; chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:37-40; chengyinhub-xcx/pages/playrun/components/run-hp/index.wxss:10",
+   "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）；flow.js:404 到点调 star()，view.js:13 定 650 毫秒",
+   "look": "答对一次：0.65 秒后出一颗星加「幸运 N/5」，转一下胀一下、震一下",
+   "diff": "不再倒放拼星、飞回那一排，改成一颗星加数字（提交 53a2878cc「排开的图标和碎光删掉」，和 HP 同一组件）。0.65 秒一致。业主 12-24 原话只点名 HP 和分点屏，幸运这处是否业主认可没查到原话。",
+   "by": "B",
+   "sure": false
+  },
+  {
+   "id": "L2-064",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/feel.js:55",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:89-91; chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:461; chengyinhub-xcx/pages/playrun/components/run-stage/index.js:243; chengyinhub-xcx/pages/playrun/story/quiz-sound.js:36-45",
+   "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）；声音经 chengyinhub-xcx/pages/playrun/components/run-stage/index.js:358",
+   "look": "错过才答对：没有星，有声音",
+   "diff": "错过的不先演星（clean 为假），服务器也只给一次答对的（DiceRunEngine.java:280）。声音用同一个「对」，整题演完用 done2；网页是单独的 ok2。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L2-065",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/feel.js:55; proto/run/src/run.js:30",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-stage/index.js:243; chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:89-91; chengyinhub-system/src/main/java/com/chengyinhub/business/service/support/DiceRunEngine.java:36-37",
+   "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）",
+   "look": "剧情选择做完没有星",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L2-066",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/feel.js:43-44",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:89-95; chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:37-40; chengyinhub-xcx/pages/playrun/components/run-feel/index.js:73; chengyinhub-xcx/pages/playrun/components/run-hp/index.js:36-37",
+   "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）",
+   "look": "幸运满 5 再一次答对：那颗星只胀一下",
+   "diff": "照网页只亮一下不飞（flow.js:88 注释、flow.js:94 to 封顶；index.js:73 数没变就 bump）。样子是一颗星胀一下。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L2-067",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/feel.js:35,43",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:33; chengyinhub-xcx/pages/playrun/components/run-feel/index.wxml:2; chengyinhub-xcx/pages/playrun/components/run-hp/index.wxml:1",
+   "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）",
+   "look": "开读屏：掉 HP 念「HP还剩 N」、得幸运念「幸运 N」",
+   "diff": "「生命」改念 HP（作者起过名字的照作者的）：出处 dice/pet-brief 的 pet-brief/guide/hp.md（业主 12-24 定）「名字」一节。幸运 N 一致。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L2-068",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/feel.js:31,34,36,44",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:25; chengyinhub-xcx/pages/playrun/components/run-feel/engine/player.js:21; chengyinhub-xcx/pages/playrun/components/run-feel/index.wxss:14-16; chengyinhub-xcx/pages/playrun/components/run-hp/index.wxss:34-40",
+   "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）",
+   "look": "开减弱动态：数字直接变，不抖不飞",
+   "diff": "直接到结果一致；红边在小程序减弱动态时也不亮，网页的红边仍会闪（run.css:45 没有排除）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L2-069",
+   "status": "不做",
+   "proto": "proto/run/src/feel.js:47-48",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-feel/engine/draw.js:5-13; chengyinhub-xcx/pages/playrun/components/run-feel/engine/plan.js:28-31",
+   "used": "没有调用：只有 demo/test 给 nova；run-feel/index.js:2 说明掷骰画面里归 run-win",
+   "look": "不用看",
+   "diff": "网页 feel.js 里 nova 只定义、导出，没有任何地方调用；小程序搬了代码同样不接（run-feel/HOOK.md「掷骰画面里别给 nova：那二十道光归 run-win」；brief/ledger-10b.json L2-069「先不做」）。",
    "by": "B",
    "sure": true
   }
