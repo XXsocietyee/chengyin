@@ -1003,7 +1003,7 @@
  ],
  "dice": {
   "enabled": true,
-  "startNeed": 11,
+  "startNeed": 12,
   "midNeed": 16,
   "endNeed": 22,
   "afterStop": 3,
