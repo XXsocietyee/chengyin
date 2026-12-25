@@ -2143,7 +2143,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-note, .play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand, .play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-note { margin: 0 46rpx; padding: 0 12rpx 1.95em; background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.95em - 2rpx), rgba(178,46,36,.30) calc(1.95em - 2rpx), rgba(178,46,36,.30) 1.95em); background-size: 100% 1.95em; } /* ds-ok 原型红格信笺:行下朱线跟 1.95em 行高走,段距也是一行格 */
 .play.look--paper .chfull.is-proto .fx-story__act { background: rgba(255,252,244,.7); } /* ds-ok 原型 [data-look^=paper] .cb */
 .play.look--paper.look-palette--red .chfull.is-proto .compass__dial { background: rgba(var(--lk-ink-rgb, 42,36,32), .06); } /* ds-ok 原型红格 --glass */
-.play.look--paper .chfull.is-proto .fest-b { color: var(--lk-ink); } /* 节日那两个字：纸上用这套自己的墨色 */
+.play.look-dice.look--paper .chfull.is-proto .fest-b { color: var(--lk-ink); } /* 节日那两个字：纸上用这套自己的墨色 */
 .play.look--paper .chfull.is-proto .ch-route { padding: 28rpx 32rpx 30rpx; border-radius: 24rpx; overflow: hidden; background-color: var(--lk-card, #EAD8B2); background-image: linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,.22)); box-shadow: 0 2rpx 2rpx rgba(60,40,20,.18), 0 19rpx 54rpx rgba(60,40,20,.16), inset 0 0 0 1rpx rgba(60,40,20,.12); } /* ds-ok 原型纸本 .cr:一张压在纸上的小笺;业主 12-11:要圆角、内边距,字不贴边 */
 .play.look--paper:not(.look-palette--default) .chfull.is-proto .ch-route__i.is-now .ch-route__n { color: #FFFFFF; } /* ds-ok 原型 games.css .cr__i.now i */
 .play.look--survival.look-palette--white .chfull.is-proto .ch-route__i.is-now .ch-route__n { color: #FFFFFF; } /* ds-ok 原型 games.css */
@@ -2153,7 +2153,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look--cyber .chfull.is-proto .chprior__p, .play.look--cyber .chfull.is-proto .chfull__para { letter-spacing: .02em; text-shadow: 0 2rpx 6rpx rgba(0,0,0,.65), 0 0 35rpx rgba(0,0,0,.45); } /* ds-ok 原型 games.css 城市 .ln */
 .play.look--cyber .chfull.is-proto .chh__k, .play.look--cyber .chfull.is-proto .chh__t { text-shadow: 0 2rpx 4rpx rgba(0,0,0,.35), 0 0 27rpx rgba(0,0,0,.35); } /* ds-ok 原型 v4.css */
 .play.look--cyber .chfull.is-proto .fx-story__act { border-radius: 0; clip-path: polygon(0 0, calc(100% - 15rpx) 0, 100% 15rpx, 100% 100%, 15rpx 100%, 0 calc(100% - 15rpx)); background: rgba(25,240,255,.1); } /* ds-ok 原型 [data-look=cyber] .cb 切角 8px */
-.play.look--cyber .chfull.is-proto .pbag-n { right: 4rpx; top: 4rpx; } /* 城市圆钮切了角，数字往里收，不被裁掉一半 */
+.play.look-dice.look--cyber .chfull.is-proto .pbag-n { right: 4rpx; top: 4rpx; } /* 城市圆钮切了角，数字往里收，不被裁掉一半 */
 .play.look--survival .chfull.is-proto .chprior__p, .play.look--survival .chfull.is-proto .chfull__para { letter-spacing: .02em; }
 /* 雷达开着时(原型 games.css:874 / world.css .nav__fold):标题让开(上移 8px 淡出),右边那排进度 / 背包 / 角色 / 工具留着;收起钮是墨色实心小圆 */
 .chfull.is-proto .fx-story__t.theme-chapter-nav { transition: opacity .25s, transform .35s cubic-bezier(.3,.7,.3,1); }
