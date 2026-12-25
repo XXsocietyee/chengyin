@@ -195,6 +195,17 @@ class DiceRunExtrasTest {
         assertEquals("豆芽的铃铛", g.view().path("items").path(0).path("name").asText());
     }
 
+    /** 小游戏做成,零件从背包拿掉;再 take 不变、不报错,也不又发一件。 */
+    @Test
+    void thePartLeavesTheBagOnceItsGameIsWon() throws Exception {
+        Game g = started("{\"petStops\":{\"1\":{\"thing\":\"clock\",\"part\":\"hand\",\"play\":\"strike\"}}}", 14, 4, 8, 2);
+        assertTrue(g.play("{'op':'take','stop':1}"));
+        assertTrue(g.play("{'op':'deed','stop':1}"));
+        assertEquals(0, g.view().get("items").size());
+        assertFalse(g.play("{'op':'take','stop':1}"));
+        assertEquals(0, g.view().get("items").size());
+    }
+
     /** 能配的零件都有名字。 */
     @Test
     void everyPartHasAName() throws Exception {

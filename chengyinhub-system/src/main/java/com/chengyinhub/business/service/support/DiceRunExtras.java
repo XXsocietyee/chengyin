@@ -135,12 +135,12 @@ public final class DiceRunExtras {
 
     /**
      * 宠物在这一段路上挖到的零件进背包,放不下就先等着。是哪一件只看这一局冻住的配置,和 leg 里给出去的是同一件。
-     * 每站一件:有了就返回 false,走过去以后重发也一样。只有它写 from=part,而且丢不掉,所以看背包就知道给过没有。
+     * 每站一件:给过就返回 false,走过去以后重发也一样。小游戏做成(deeds)时零件从背包拿掉,所以背包和 deeds 都要看。
      */
     public static boolean take(DiceRunRules c, ObjectNode run, DiceRunEngine.Road road, int stop) {
         if (!run.hasNonNull("points")) throw order();
         if (stop < 1 || stop > road.stops) throw DiceRunJudge.badRequest();
-        if (held(run, stop, PART) >= 0) return false;
+        if (held(run, stop, PART) >= 0 || has(run.path("deeds"), stop)) return false;
         if (stop != road.now) throw order();
         String part = c.petStops == null || c.quietStops.contains(stop) || !c.petStops.containsKey(stop) ? ""
                 : c.petStops.get(stop).path(PART).asText("");
@@ -221,6 +221,13 @@ public final class DiceRunExtras {
                 if (gifts.size() > before.path("gifts").size() && "hint".equals(gifts.get(gifts.size() - 1).path("k").asText())) {
                     ObjectNode passes = object(run, "passes");
                     passes.put(String.valueOf(stop), passes.path(String.valueOf(stop)).asInt() + 1);
+                }
+                // 小游戏做成,这一站的零件用掉了:装着的、等着的都拿掉
+                if (has(run.path("deeds"), stop)) {
+                    for (java.util.Iterator<JsonNode> it = run.path("items").iterator(); it.hasNext();) {
+                        JsonNode one = it.next();
+                        if (one.path(PART).asBoolean() && one.path("stop").asInt() == stop) it.remove();
+                    }
                 }
                 about.put("stop", stop);
                 break;

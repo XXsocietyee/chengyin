@@ -297,6 +297,7 @@ function core(r, o, die) {
       if (!reached(r, o.stop)) throw err('DR_ORDER')
       if (r.deeds.includes(o.stop)) return r
       r.deeds.push(o.stop)
+      r.items = r.items.filter(x => !(x.part && x.stop === o.stop))   // 小游戏做成，零件用掉了
       /* 小游戏奖励，每站一次。hint 由服务器自己查：这一站的题有没有还没看过的提示，手机传的不算 */
       if (o.hint && !r.done.includes(o.stop)) { r.gifts.push({ stop: o.stop, k: 'hint', n: 1 }); r.passes[o.stop] = (r.passes[o.stop] || 0) + 1 }
       else { const v = Math.min(CAP.luck, r.stat.luck + 1); r.gifts.push({ stop: o.stop, k: 'luck', n: v - r.stat.luck }); r.stat.luck = v }
@@ -362,7 +363,7 @@ function core(r, o, die) {
     case 'take': {
       if (!r.points) throw err('DR_ORDER')
       if (!Number.isInteger(o.stop) || o.stop < 1 || o.stop > r.stops) throw err('DR_BAD_REQUEST')
-      if (r.items.some(x => x.part && x.stop === o.stop)) return r
+      if (r.deeds.includes(o.stop) || r.items.some(x => x.part && x.stop === o.stop)) return r
       if (o.stop !== r.now) throw err('DR_ORDER')
       const id = r.cfg.quietStops.includes(o.stop) ? '' : (petAt(r, o.stop) || {}).part
       if (!id) throw err('DR_BAD_REQUEST')
