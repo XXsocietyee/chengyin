@@ -22,7 +22,7 @@ Component({
   },
   methods: {
     /** 行首圆记号此刻在屏上的位置，题里的成品图收进它 */
-    spot(cb) { this.createSelectorQuery().select('.ec__m').boundingClientRect((r) => cb(r && r.width > 0 ? r : null)).exec(); },
+    spot(cb) { getApp().qm(this).select('.ec__m').boundingClientRect((r) => cb(r && r.width > 0 ? r : null)).exec(); },
     _sync() {
       if (!this._up) return;
       const p = this.properties;
@@ -84,7 +84,7 @@ Component({
     _shot(z, paint) {
       return new Promise((ok) => {
         this.setData({ busy: true }, () => {
-          this.createSelectorQuery().select('.ec__cv').fields({ node: true }).exec((res) => {
+          getApp().qm(this).select('.ec__cv').fields({ node: true }).exec((res) => {
             const cv = res && res[0] && res[0].node;
             if (!cv || !this._up) { ok(null); return; }
             this._cv = cv;
@@ -105,7 +105,7 @@ Component({
         ink.paint(g, l, { look: o.look, pal: o.pal, font: o.font, p: 1, own: true, off, scale: k });
       });
     },
-    _box(sel) { return new Promise((ok) => this.createSelectorQuery().select(sel).boundingClientRect((r) => ok(r)).exec()); },
+    _box(sel) { return new Promise((ok) => getApp().qm(this).select(sel).boundingClientRect((r) => ok(r)).exec()); },
     /** 整块的顶边、写的那句的位置，屏幕坐标。画好了就从那张图往里收 PAD：图四边的负边距会把外面那一行也撑高，量行不准 */
     where() { return Promise.all([this._box('.ec'), this._box('.ec__ink'), this._box('.ec__img')]).then(([box, row, img]) => (box && row ? { top: box.top, x: row.left, y: img && img.height > 0 ? img.top + ink.PAD : row.top, w: row.width, drawn: !!(img && img.height > 0) } : null)); },
     _free() { if (this._cv) { this._cv.width = this._cv.height = 0; this._cv = null; } },

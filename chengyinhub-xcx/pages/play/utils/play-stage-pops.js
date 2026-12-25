@@ -134,7 +134,7 @@ function methods() {
       const left = Math.max(n || 0, this._finFitLeft || 0); clearTimeout(this._finFitT); this._finFitLeft = left;   // 路线卡回调的 _finFit(1) 不能截断开面板时那一串
       if (left > 0) this._finFitT = setTimeout(() => { const k = this._finFitLeft - 1; this._finFitLeft = 0; this._finFit(k); }, 1000);
       if (this.data.finAll) return;
-      const q = wx.createSelectorQuery().in(this);
+      const q = getApp().qm(wx).in(this);
       ['.fin-pane__sc', '.fin-pane__more', '.finsheet__settle', '.finsheet__cta', '.finsheet__routewrap, .finsheet__map', '.finsheet'].forEach((s) => q.select(s).boundingClientRect());
       q.exec((r) => {
         const [sc, more, settle, cta, rw, sheet] = r || [], f = this.data.finFit || {}, bar = settle || cta;

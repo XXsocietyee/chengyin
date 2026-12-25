@@ -75,8 +75,8 @@ Component({
       /* 模拟器的 Skyline 里查画布一直不回话：不能干等。晚到的那块还掉，不再换上来 */
       this._later(() => { if (mine()) this._begin(kind, run, box || all, null, win, safe); }, WAIT);
       this._show(this._v, () => {
-        if (!mine()) return; this.createSelectorQuery().select('.dz').boundingClientRect().exec(r => { box = r && r[0] || null; });   // 大小单独量：画布不回话的时候它可能还是好的
-        this.createSelectorQuery().select('.dz__cv').fields({ node: true }).exec(r => { const c = r && r[0] && r[0].node || null; if (mine()) this._begin(kind, run, box || all, c, win, safe); else if (c && c !== this._cv) freeCanvas(c); });
+        if (!mine()) return; getApp().qm(this).select('.dz').boundingClientRect().exec(r => { box = r && r[0] || null; });   // 大小单独量：画布不回话的时候它可能还是好的
+        getApp().qm(this).select('.dz__cv').fields({ node: true }).exec(r => { const c = r && r[0] && r[0].node || null; if (mine()) this._begin(kind, run, box || all, c, win, safe); else if (c && c !== this._cv) freeCanvas(c); });
       });
     },
     /* 有画布的起不来就出平面的；平面的也起不来，收干净、说一声现在掷不了，再把错原样抛出去（总控靠 wx.onError 认出是谁坏了） */
@@ -134,7 +134,7 @@ Component({
     /* 画布画不了了（显卡丢了）：平面的先顶着，换一块新的，等手上没动静再变回立体的。试两次还不行就一直用平面的 */
     _remount() {
       if (!this._clock || !this._cv || this._lost >= RETRY) return; this._lost++; this._clock.use(canvasClock(null)); this._cv = null; const token = this._token;
-      this._later(() => this.setData({ film: !!this._pick && this._pick.kind === 'film', cvs: [{ id: `c${token}-${this._lost}` }] }, () => { const q = this.createSelectorQuery(); q.select('.dz__cv').fields({ node: true }); q.exec(r => { const c = r && r[0] && r[0].node; if (!c || token !== this._token || !this._s) return; this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }); }), 0);
+      this._later(() => this.setData({ film: !!this._pick && this._pick.kind === 'film', cvs: [{ id: `c${token}-${this._lost}` }] }, () => { const q = getApp().qm(this); q.select('.dz__cv').fields({ node: true }); q.exec(r => { const c = r && r[0] && r[0].node; if (!c || token !== this._token || !this._s) return; this._cv = c; this._clock.use(canvasClock(c)); this._s.revive(c); }); }), 0);
     },
     /* 画面上会变的分两拨：每帧都可能动的位置，和偶尔才换的内容。哪一拨变了就发哪一拨 */
     _show(q, then) {

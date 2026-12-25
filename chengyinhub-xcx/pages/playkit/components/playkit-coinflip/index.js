@@ -134,7 +134,7 @@ Component({
       const version = this._coinVersion = (this._coinVersion || 0) + 1;
       if (this.data.coinError) this.setData({ coinError: false });
       wx.nextTick(() => {
-        this.createSelectorQuery().select('#coinCanvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
+        getApp().qm(this).select('#coinCanvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
           if (version !== this._coinVersion || this._coin) return;
           const item = res && res[0];
           if (!item || !item.node || !item.width || !item.height) { this.onCoinCanvasError(); return; }

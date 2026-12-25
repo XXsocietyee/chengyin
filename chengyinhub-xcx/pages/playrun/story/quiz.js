@@ -117,7 +117,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     let told = false
     const end = (box, list) => { if (!told) { told = true; cb(box, list) } }
     setTimeout(() => end(null, []), 200)
-    const q = this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, rect: true, scrollOffset: true })
+    const q = getApp().qm(this).select('.chfull__scroll').fields({ node: true, size: true, rect: true, scrollOffset: true })
     sels.forEach((s) => q.select(s).boundingClientRect())
     q.exec((r) => end((r && r[0]) || null, (r || []).slice(1)))
   },
@@ -153,13 +153,13 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     trail('问正文 共' + paras.length + '段')
     const F = { rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'fontFamily', 'color', 'opacity', 'letterSpacing'] }
     if (offs('own')) {
-      const mine = paras.slice(own.lo, own.hi + 1), ask = this.createSelectorQuery()
+      const mine = paras.slice(own.lo, own.hi + 1), ask = getApp().qm(this)
       mine.forEach((p) => ask.select('#' + (p.nodeId ? 'chapter-game-' + p.nodeId : 'chapter-block-' + p.i)).fields(F))
       ask.exec((res) => { trail('正文回话 ' + ((res || []).filter(Boolean).length) + '/' + mine.length); end([]) })
       return
     }
-    if (offs('ask5')) for (let i = 0; i < 4; i += 1) this.createSelectorQuery().selectAll('.chfull__para').fields(F).exec(() => {})
-    this.createSelectorQuery().selectAll('.chfull__para').fields({ rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'fontFamily', 'color', 'opacity', 'letterSpacing'] }).exec((res) => {
+    if (offs('ask5')) for (let i = 0; i < 4; i += 1) getApp().qm(this).selectAll('.chfull__para').fields(F).exec(() => {})
+    getApp().qm(this).selectAll('.chfull__para').fields({ rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'fontFamily', 'color', 'opacity', 'letterSpacing'] }).exec((res) => {
       const rows = (res && res[0]) || []; trail('正文回话 ' + rows.length + '行')
       if (q && rows.length === paras.length) Object.assign(q, own)
       end(rows.length !== paras.length ? [] : rows.map((r, i) => ({ r, p: paras[i], i }))
@@ -352,7 +352,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
   },
   /** 那一站完成卡上的勾在哪 */
   _quizTick(id, cb) {
-    this.createSelectorQuery().selectAll('.nxd').fields({ rect: true, size: true, dataset: true }).selectAll('.nxd__ok').boundingClientRect().exec((res) => {
+    getApp().qm(this).selectAll('.nxd').fields({ rect: true, size: true, dataset: true }).selectAll('.nxd__ok').boundingClientRect().exec((res) => {
       const card = ((res && res[0]) || []).find((r) => r && r.dataset && str(r.dataset.nodeid) === id)
       cb(card && ((res && res[1]) || []).find((r) => r && r.width > 0 && r.top >= card.top && r.top < card.top + card.height) || null)
     })
@@ -426,7 +426,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     const ask = (c, sels) => new Promise((ok) => {
       if (!c || !c.createSelectorQuery) { ok([]); return }
       setTimeout(() => ok([]), 200)      // Skyline 里不在屏上的行不回话
-      const q = c.createSelectorQuery(); sels.forEach((s) => q.select(s).boundingClientRect()); q.exec((r) => ok(r || []))
+      const q = getApp().qm(c); sels.forEach((s) => q.select(s).boundingClientRect()); q.exec((r) => ok(r || []))
     })
     const box = new Promise((ok) => this._quizRects([], ok)), pet = this._diceStage && this._diceStage.selectComponent && this._diceStage.selectComponent('#pet')
     Promise.all([box, ask(kid(to.in || []), [to.sel]), ask(pet, ['.rp__hit', '.rp__fold', '.rp__say']), ask(this.selectComponent('#walkPill'), ['.wp__solid'])]).then(([b, r, p, w]) => cb(b, r[0], p.concat(w)))

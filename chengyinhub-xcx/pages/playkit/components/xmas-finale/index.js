@@ -96,7 +96,7 @@ Component({
     /** 平静的雪(原型 xmSnow 40 片):画在花环页最底层的画布上;减少动态效果时不下 */
     _snow() {
       if (this.data.reducedMotion) return;
-      this.createSelectorQuery().select('#xfSnow').fields({ node: true, size: true }).exec((res) => {
+      getApp().qm(this).select('#xfSnow').fields({ node: true, size: true }).exec((res) => {
         const cv = res && res[0] && res[0].node;
         if (!cv || this._snowOff) return;
         const Wc = res[0].width, Hc = res[0].height;
@@ -277,7 +277,7 @@ Component({
       if (this.data.busy) return Promise.reject(new Error('busy'));
       this.setData({ busy: true });
       return new Promise((resolve, reject) => {
-        this.createSelectorQuery().select('#xfCanvas').fields({ node: true, size: true }).exec((res) => {
+        getApp().qm(this).select('#xfCanvas').fields({ node: true, size: true }).exec((res) => {
           const canvas = res && res[0] && res[0].node;
           if (!canvas) { reject(new Error('no canvas')); return; }
           canvas.width = w; canvas.height = h;

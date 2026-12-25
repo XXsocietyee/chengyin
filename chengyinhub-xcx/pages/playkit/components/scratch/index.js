@@ -70,7 +70,7 @@ Component({
   },
   methods: {
     _prepare() {
-      const query = wx.createSelectorQuery().in(this);
+      const query = getApp().qm(wx).in(this);
       query.select('#scratchCanvas').fields({ node: true, size: true }).exec((res) => {
         const item = res && res[0];
         if (!item || !item.node) return;   // 组件还没上屏:等下一次 observer 再来
@@ -159,7 +159,7 @@ Component({
     },
 
     _syncRect() {
-      wx.createSelectorQuery().in(this).select('#scratchCanvas').boundingClientRect((rect) => {
+      getApp().qm(wx).in(this).select('#scratchCanvas').boundingClientRect((rect) => {
         if (rect) this._rect = rect;
       }).exec();
     },

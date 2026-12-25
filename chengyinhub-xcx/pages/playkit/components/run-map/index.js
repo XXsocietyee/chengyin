@@ -48,7 +48,7 @@ Component({
     async _mount(job, d) {
       const alive = () => this._job === job, later = (ms) => new Promise((ok) => { const id = setTimeout(() => { job.held.delete(q); ok(alive()); }, ms), q = () => { clearTimeout(id); ok(false); }; job.held.add(q); });
       try {
-        const canvas = await new Promise((ok) => this.createSelectorQuery().select('#scene').fields({ node: true }).exec((r) => ok(r && r[0] && r[0].node)));
+        const canvas = await new Promise((ok) => getApp().qm(this).select('#scene').fields({ node: true }).exec((r) => ok(r && r[0] && r[0].node)));
         if (!alive()) return;
         if (!canvas) throw new Error('run-map: 没有画布');
         const win = wx.getWindowInfo(), sw = win.windowWidth, sh = win.windowHeight, size = (k) => { canvas.width = Math.round(sw * k); canvas.height = Math.round(sh * k); };

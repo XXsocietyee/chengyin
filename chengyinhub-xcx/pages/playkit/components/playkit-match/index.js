@@ -188,7 +188,7 @@ Component({
       const pairs = this._pairs || [];
       if (!pairs.length) { if (this.data.lines.length) this.setData({ lines: [] }); return; }
       if (typeof this.createSelectorQuery !== 'function') return;
-      const q = this.createSelectorQuery();
+      const q = getApp().qm(this);
       q.select('.ma__cols').boundingClientRect();
       q.selectAll('.ma__anchor').boundingClientRect();
       q.exec((res) => {

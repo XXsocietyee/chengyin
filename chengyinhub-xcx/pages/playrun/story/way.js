@@ -42,7 +42,7 @@ function methods({ trail, resume, toast, land }) {
     _landCurrent() {
       const slow = () => land && land.call(this);
       if (!this._wayT || !this.data.dice.fly || !(this.data.chapterPrior || []).length) { slow(); return; }
-      this.createSelectorQuery().select('.chfull__scroll').fields({ node: true }).exec((res) => {
+      getApp().qm(this).select('.chfull__scroll').fields({ node: true }).exec((res) => {
         const node = res && res[0] && res[0].node;
         if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView('#chapter-cur', { animated: false }); else slow();
       });
@@ -99,7 +99,7 @@ function methods({ trail, resume, toast, land }) {
         this._wayT = setTimeout(() => this._wayDone(), MS + 40);
       };
       this._wayQ = setTimeout(() => got(null), 200);   // Skyline 里不在屏上的行不回话
-      this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(got).exec();
+      getApp().qm(this).select('.chh .chh__t').boundingClientRect(got).exec();
     },
     _wayDone() {
       clearTimeout(this._wayT); clearTimeout(this._wayQ); clearTimeout(this._wayC);

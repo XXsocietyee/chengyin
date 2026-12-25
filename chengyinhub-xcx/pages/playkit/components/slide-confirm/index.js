@@ -34,7 +34,7 @@ Component({
     },
     _measure() {
       if (typeof this.createSelectorQuery !== 'function') return;
-      this.createSelectorQuery().select('.sc').boundingClientRect((r) => {
+      getApp().qm(this).select('.sc').boundingClientRect((r) => {
         if (r && r.width) { this._w = r.width; this._left = r.left || 0; }
       }).exec();
     },

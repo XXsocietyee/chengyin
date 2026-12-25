@@ -224,13 +224,13 @@ const methods = {
     }
     const ids = pick.slice(0, 40).map((i) => rowId(lines[i], i, true));
     if (!ids.length) return;
-    this.createSelectorQuery().select('.chfull__scroll').boundingClientRect().exec((r) => {
+    getApp().qm(this).select('.chfull__scroll').boundingClientRect().exec((r) => {
       const box = r && r[0];
       if (!box || !box.height || this._playDisposed) return;
       let added = 0, left = ids.length;   // added = 量到在屏的行数(新登记或已登记都算:已登记却没显形的也要再落定一次)
       const done = () => { if (--left === 0 && added && !this._playDisposed) this._settleStory(); };
       ids.forEach((id) => {
-        this.createSelectorQuery().select('#' + id).boundingClientRect().exec((q) => {
+        getApp().qm(this).select('#' + id).boundingClientRect().exec((q) => {
           const rc = q && q[0];
           if (rc && rc.height && rc.bottom > box.top && rc.top < box.top + box.height) { seen[id] = 1; added += 1; }
           done();
@@ -252,7 +252,7 @@ const methods = {
     if (!this._sky || this._playDisposed || this.data.reducedMotion || PF.has('bgfx') || !this.data.chapterFull) return;
     const W = wx.worklet;
     if (!this._skyTop) { this._skyTop = W.shared(0); this._skyGx = W.shared(0); this._skyGy = W.shared(0); this._skyBound = {}; }
-    const q = this.createSelectorQuery();
+    const q = getApp().qm(this);
     q.select('.chfull__scroll').boundingClientRect();
     LAYERS.forEach(([id]) => q.select('#' + id).fields({ id: true, dataset: true, size: true }));
     q.exec((res) => {

@@ -240,7 +240,7 @@ Component({
       this._destroyDie();
       const version = this._dieVersion;
       wx.nextTick(() => {
-        this.createSelectorQuery().select('#jcCanvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
+        getApp().qm(this).select('#jcCanvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
           if (version !== this._dieVersion) return;
           const item = res && res[0];
           if (!item || !item.node || !item.width || !item.height) { this.setData({ dieError: true, landed: true }); return; }

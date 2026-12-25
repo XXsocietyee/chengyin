@@ -518,7 +518,7 @@ Component({
       this._waveSafeT = setTimeout(off, ms((bad ? ditherWave.DUR_BAD : ditherWave.DUR_OK) + 600));
       const start = (tries) => {
         if (seq !== this._waveSeq) return;
-        const q = typeof this.createSelectorQuery === 'function' ? this.createSelectorQuery() : wx.createSelectorQuery().in(this);
+        const q = typeof this.createSelectorQuery === 'function' ? getApp().qm(this) : getApp().qm(wx).in(this);
         q.select('#st-wave').fields({ node: true, size: true });
         q.select('#st-wave').boundingClientRect();
         q.exec((res) => {
@@ -596,9 +596,9 @@ Component({
     },
     _reveal() {
       if (!this.data.show || typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
-      const q = wx.createSelectorQuery();
+      const q = getApp().qm(wx);
       q.in(this).select('.st').boundingClientRect();
-      wx.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, scrollOffset: true }).exec((res) => {
+      getApp().qm(wx).select('.chfull__scroll').fields({ node: true, rect: true, scrollOffset: true }).exec((res) => {
         const view = res && res[0];
         if (!view || !view.node || typeof view.node.scrollTo !== 'function') return;
         q.exec((r) => {

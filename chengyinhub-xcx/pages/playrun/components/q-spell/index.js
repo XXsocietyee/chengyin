@@ -64,7 +64,7 @@ Component({
       });
     },
     measure() {
-      this.createSelectorQuery().select('.qs').boundingClientRect((r) => { this.at = r || { left: 0, top: 0 }; }).exec();
+      getApp().qm(this).select('.qs').boundingClientRect((r) => { this.at = r || { left: 0, top: 0 }; }).exec();
     },
     start(canvas, data, area, keep) {
       const d = this.data;

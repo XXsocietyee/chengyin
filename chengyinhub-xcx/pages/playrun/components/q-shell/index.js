@@ -204,7 +204,7 @@ Component({
       if (v.ph === 'read' && v.said && (this.properties.data || {}).stop === 0) this.fireAct('written', { said: v.said });   // 支线：故事趁盖着先把这句摆好，量好位置，飞回去才落得准
       if (v.ph === 'fly') this._fly(v);
     },
-    _box(sel, fn) { this.createSelectorQuery().select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
+    _box(sel, fn) { getApp().qm(this).select(sel).boundingClientRect((r) => { if (this._ready && r) fn(r); }).exec(); },
     // 题面真正占多高，量出来再把下面那块地方给题组件
     _stemBox() { this._box('.qs__stem', (r) => { this._qh = r.height; const f = this._f; this.setData({ roll: r.height > f.qMax + 1, msgTop: L.msgTop(f, r.height), area: L.under(this.data.bare ? L.whole(f) : L.area(f, r.height, this._m.view().kind, this.data.dice), f, this.data.q) }, () => { if (this._words) this._flush(); }); }); },
     _arm() { this._off('due'); const at = this._m.due(); if (at) this._later('due', at - this._clk.now(), () => { this._m.tick(this._clk.now()); this._flush(); }); },
@@ -272,7 +272,7 @@ Component({
         if (img) this._later('img', 16, /* 摆上、量好才能动，已经晚了一两帧：过渡从那么多毫秒以后接着走，和网页同一刻到同一处 */ () => this.setData({ 'img.lag': -Math.min(200, Math.round(this._clk.now() - t0)), 'img.move': L.move(r.img), 'view.show': true }));
       };
       // 回复刚放进去、还没画出来时量不到：下一帧再量，几次都没有也要把字和按钮放出来。站位照原型把最后一段的 9 像素也算进去；能不能拖按真的字算
-      const ask = (n) => this.createSelectorQuery().selectAll('.qs__p').boundingClientRect((a) => {
+      const ask = (n) => getApp().qm(this).selectAll('.qs__p').boundingClientRect((a) => {
         if (!this._ready || this._ph !== 'read') return;
         if (!a || !a.length) { if (n) this._later('lay', 16, () => ask(n - 1)); else lay(0); return; }
         const y = a[0].top, ps = a.map((b) => ({ top: b.top - y, height: b.height })), z = ps[ps.length - 1]; lay(z.top + z.height + 9, ps);

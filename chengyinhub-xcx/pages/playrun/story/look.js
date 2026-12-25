@@ -47,13 +47,13 @@ function createLook({ world, page }) {
   }
   function measure() {
     if (page._playDisposed || !page.data.chapterFull || page.data.dice.scene === 'quiz') return;   // 题盖着的时候宠物和听读不在，量了也不算数：留着原来的，飞回来那一刻底下就是收好的
-    const q = page.createSelectorQuery();
+    const q = getApp().qm(page);
     q.select('.chfull').boundingClientRect();
     TOPS.forEach((s) => q.select(s).boundingClientRect());
     q.exec((r) => {
       const stage = page.selectComponent('#diceStage'), pet = stage && stage.selectComponent && stage.selectComponent('#pet');
       if (!pet || page.data.dice.scene !== 'story' || !pet.createSelectorQuery) { put(r || [], []); return; }
-      pet.createSelectorQuery().select('.rp__hit').boundingClientRect().select('.rp__fold').boundingClientRect().exec((p) => put(r || [], p || []));
+      getApp().qm(pet).select('.rp__hit').boundingClientRect().select('.rp__fold').boundingClientRect().exec((p) => put(r || [], p || []));
     });
   }
   function remeasure() {

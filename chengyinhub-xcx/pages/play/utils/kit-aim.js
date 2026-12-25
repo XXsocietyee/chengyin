@@ -64,7 +64,7 @@ function liftAction(page, anchor, t0) {
   if (!id) return;
   let rpx = 0.5;
   try { const w = (typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowWidth; if (w > 0) rpx = w / 750; } catch (e) { /* 取不到屏宽:按 375 宽 */ }
-  page.createSelectorQuery()
+  getApp().qm(page)
     .select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true, rect: true })
     .select('#kitblk-' + id).fields({ rect: true, computedStyle: ['paddingBottom'] })
     .select('#chapter-kit-' + id).boundingClientRect()

@@ -295,7 +295,7 @@ Component({
       const H = Math.round((MY + 8 + P + (ticket ? 22 : 0)) * S);
       const list = tm ? this.data.treeCards : this.data.shelf;
       return new Promise((resolve, reject) => {
-        this.createSelectorQuery().select('#ceCanvas').fields({ node: true }).exec((res) => {
+        getApp().qm(this).select('#ceCanvas').fields({ node: true }).exec((res) => {
           const cv = res && res[0] && res[0].node;
           if (!cv) { reject(new Error('no canvas')); return; }
           cv.width = W; cv.height = H;

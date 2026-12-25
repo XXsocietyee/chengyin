@@ -39,7 +39,7 @@ function stateOf(ctx, id) {
 
 function settle(ctx, id, cfg, s, timer) {
   const want = { node: true, size: true, scrollOffset: true, computedStyle: ['paddingLeft', 'paddingRight'] };
-  let q = ctx.createSelectorQuery().select('#' + id).fields(want);
+  let q = getApp().qm(ctx).select('#' + id).fields(want);
   if (cfg.item) q = q.selectAll('#' + id + ' .' + cfg.item).boundingClientRect();
   q.exec((res) => {
     const box = res && res[0];

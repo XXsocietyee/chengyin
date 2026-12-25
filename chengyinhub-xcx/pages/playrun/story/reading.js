@@ -168,7 +168,7 @@ const methods = {
       mark(); this.setData({ chapterGameAnchor: idOf(d.chapterParas[Math.max(0, i - 1)]) })
       return
     }
-    this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).select('#' + id).boundingClientRect().select('#' + eye).boundingClientRect().exec((res) => {
+    getApp().qm(this).select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).select('#' + id).boundingClientRect().select('#' + eye).boundingClientRect().exec((res) => {
       const box = res && res[0], at = res && res[1], on = res && res[2]
       if (this._playDisposed || !box || !at || !box.node || !box.node.scrollTo || (look >= 0 && !(on && on.bottom > box.top + 80 && on.top < box.top + box.height - 40))) return
       const top = Math.max(0, Math.round(box.scrollTop + at.top - box.top - box.height * READ_AT))
@@ -188,7 +188,7 @@ const methods = {
     if (this.renderer !== 'skyline' || !wx.worklet || !this.applyAnimatedStyle || this.data.reducedMotion || !from || !from.width || !wx.worklet.spring) return false
     const mine = this._heroAt = {}, open = () => { if (this._heroAt === mine && !this._playDisposed && this.data.heroBox.show && !this.data.heroBox.on) this.setData({ 'heroBox.on': true }) }
     setTimeout(open, 300)   // 量不到、绑不上，图也要出来
-    wx.createSelectorQuery().select('.lbx__img').boundingClientRect().exec((res) => {
+    getApp().qm(wx).select('.lbx__img').boundingClientRect().exec((res) => {
       const to = res && res[0], W = wx.worklet
       if (this._heroAt !== mine || this._playDisposed || !this.data.heroBox.show || this.data.heroBox.on) return
       if (!to || !to.width) { open(); return }
@@ -211,7 +211,7 @@ const methods = {
     c.lines().then((L) => {
       if (!L.length) { end([]); return }
       const last = L[L.length - 1], far = last.y + last.h - H * SIDE_AT
-      this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, scrollOffset: true }).exec((res) => {
+      getApp().qm(this).select('.chfull__scroll').fields({ node: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]
         if (!box || !box.node || !box.node.scrollTo) { give(); return }
         this._storyTo(box.node, { top: Math.max(0, Math.round(box.scrollTop + far)), animated: false })   // 不用滚也叫一次：正在滑的停下来
@@ -228,7 +228,7 @@ const methods = {
       if (!r) { if (!(again > 4)) setTimeout(() => this._sideHome(said, cb, (again || 0) + 1), 120); return }   // 服务器那份还没铺进来
       const give = (dy) => cb({ x: r.x - ((said && said[0] && said[0].x) || penX(W)), y: r.y - dy - PAD, w: W })
       const far = r.top - Math.max(SIDE_TOP, ((this.data.chrome || {}).contentTop || 0) + 24)
-      this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, scrollOffset: true }).exec((res) => {
+      getApp().qm(this).select('.chfull__scroll').fields({ node: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]
         if (!box || !box.node || !box.node.scrollTo || Math.abs(far) < 2 || again === 9) { give(0); return }
         this._storyTo(box.node, { top: Math.max(0, Math.round(box.scrollTop + far)), animated: false })

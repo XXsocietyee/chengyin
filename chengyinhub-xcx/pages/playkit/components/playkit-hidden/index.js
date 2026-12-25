@@ -174,7 +174,7 @@ Component({
 
     onTapScene(e) {
       if (this.data.submitting || this.data.won) return;
-      const q = wx.createSelectorQuery().in(this);
+      const q = getApp().qm(wx).in(this);
       q.select('.hd__frame').boundingClientRect((rect) => {
         if (this.data.submitting) return;
         const t = (e.touches && e.touches[0]) || e.detail || {};

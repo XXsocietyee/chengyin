@@ -62,7 +62,7 @@ Component({
     /* 一开始底线就在屏幕下面，观察器不回话：自己量一次，不然滑到底也当成一打开就在底部 */
     _below() {
       const end = this._end;
-      this.createSelectorQuery().select('.sd__end').fields({ rect: true, size: true }, (r) => {
+      getApp().qm(this).select('.sd__end').fields({ rect: true, size: true }, (r) => {
         if (!r || r.top >= ((wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {}).windowHeight) { end.out(); if (end === this._end && this._up) this._settle(); }
       }).exec();
     },
@@ -132,7 +132,7 @@ Component({
     _leave() {
       const kind = this.data.m.way.kind;
       this.fireFeel('press');
-      this.createSelectorQuery().select('.sd__name').fields({ rect: true, size: true, computedStyle: ['fontSize'] }, (r) => {
+      getApp().qm(this).select('.sd__name').fields({ rect: true, size: true, computedStyle: ['fontSize'] }, (r) => {
         const from = r && Number.isFinite(r.left) ? { x: r.left, y: r.top, w: r.width, h: r.height, fs: parseFloat(r.fontSize) || 0 } : null;
         this.fireAct('next', { kind, from });
       }).exec();
@@ -140,7 +140,7 @@ Component({
     /** 前面那几行在屏幕上哪里、多大的字，进题的过场从这些字里长出来（q-shell 的 data.from） */
     lines() {
       const ps = this.data.ps || [];
-      return new Promise((ok) => this.createSelectorQuery().selectAll('.sd__line').fields({ rect: true, size: true, computedStyle: ['fontSize', 'lineHeight', 'letterSpacing', 'fontWeight', 'color'] }, (r) => {
+      return new Promise((ok) => getApp().qm(this).selectAll('.sd__line').fields({ rect: true, size: true, computedStyle: ['fontSize', 'lineHeight', 'letterSpacing', 'fontWeight', 'color'] }, (r) => {
         const list = r || [];
         ok(list.length !== ps.length ? [] : list.map((q, i) => { const z = parseFloat(q.fontSize) || 17; return { text: ps[i].t, x: q.left, y: q.top, w: q.width, h: q.height, z, lh: parseFloat(q.lineHeight) || z * 1.8, ls: parseFloat(q.letterSpacing) || 0, weight: q.fontWeight || 400, col: q.color || '', a: 1 }; }));
       }).exec());

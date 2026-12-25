@@ -28,7 +28,7 @@ Component({
   lifetimes: {
     attached() { this._pos = this.data.cur; this._imgs = {}; },
     ready() {
-      this.createSelectorQuery().select('#ag').fields({ node: true, size: true }).exec((res) => {
+      getApp().qm(this).select('#ag').fields({ node: true, size: true }).exec((res) => {
         const node = res && res[0] && res[0].node;
         if (!node || this._gone) return;
         const info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {};

@@ -71,7 +71,7 @@ Component({
     /* 底下那几张场景图：镜头动了跟着错开；骰子在滚、宠物在走的时候不换图 */
     _pic(n, ...a) { const p = this.data.pic && this.selectComponent('#scene'); if (p) p[n](...a); },
     _measure() {
-      const s = this._s; if (!s) return; this.createSelectorQuery().select('.rg').boundingClientRect().exec(r => {
+      const s = this._s; if (!s) return; getApp().qm(this).select('.rg').boundingClientRect().exec(r => {
         if (s !== this._s) return; const b = r && r[0]; if (b && b.width && b.height) { this._w = b.width; this._h = b.height; this._x = b.left; this._y = b.top; s.resize(b.width, b.height); this._place(); }
         if (this._cv) { this._size(); return this._run(); } pickCanvas(this, '.rg__cv').then(n => { if (s !== this._s || !n || this._cv) return; this._cv = n.canvas; this._ctx = n.canvas.getContext('2d'); this._size(); this._run(); });
       });

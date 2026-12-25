@@ -102,7 +102,7 @@ Component({
       this.follow();
     },
     place() {
-      this.createSelectorQuery().select('.q-order').boundingClientRect((b) => { if (b) this.rect = b; }).exec();
+      getApp().qm(this).select('.q-order').boundingClientRect((b) => { if (b) this.rect = b; }).exec();
     },
     // 每个位置一个透明的按钮，读屏点着也能排完
     names() {

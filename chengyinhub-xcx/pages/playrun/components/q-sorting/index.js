@@ -82,7 +82,7 @@ Component({
       this._rows();
     },
     // 组件在屏幕上的位置，手指坐标要减掉它
-    _where() { this.createSelectorQuery().select('.qso').boundingClientRect((r) => { if (r) this._rect = { left: r.left, top: r.top }; }).exec(); },
+    _where() { getApp().qm(this).select('.qso').boundingClientRect((r) => { if (r) this._rect = { left: r.left, top: r.top }; }).exec(); },
     _free() {
       this._lift();
       this._key = '';

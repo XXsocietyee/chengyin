@@ -34,7 +34,7 @@ function clearTimers(comp) {
 /** 内嵌才收:量 .gk 的 position。量不到(单测 / 还没布局)就不收 —— 宁可多留几行,不把整屏玩法收成一条。 */
 function collapseIfInline(comp, won) {
   if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
-  const q = wx.createSelectorQuery().in(comp);
+  const q = getApp().qm(wx).in(comp);
   q.select('.gk').fields({ computedStyle: ['position'] }, (res) => {
     if (!res || res.position !== 'relative' || !comp.data.gres || !comp.data.gres.ok) return;
     const reduced = !!(comp.data && comp.data.reducedMotion);

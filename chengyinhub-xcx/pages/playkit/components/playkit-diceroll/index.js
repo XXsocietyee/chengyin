@@ -227,7 +227,7 @@ Component({
       const version = this._d20Version;
       this.setData({ d20Rolling: false, d20Error: false });
       wx.nextTick(() => {
-        this.createSelectorQuery().select('#d20Canvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
+        getApp().qm(this).select('#d20Canvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
           if (version !== this._d20Version) return;
           const item = res && res[0];
           if (!item || !item.node || !item.width || !item.height) { this.onD20CanvasError(); return; }
@@ -264,7 +264,7 @@ Component({
       const version = this._d6Version;
       if (this.data.d6Error) this.setData({ d6Error: false });
       wx.nextTick(() => {
-        this.createSelectorQuery().select('#d6Canvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
+        getApp().qm(this).select('#d6Canvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
           if (version !== this._d6Version) return;
           const item = res && res[0];
           if (!item || !item.node || !item.width || !item.height) { this.onD6CanvasError(); return; }

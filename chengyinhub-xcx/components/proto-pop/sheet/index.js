@@ -70,13 +70,13 @@ Component({
       if (pressed) { cb(pressed); return; }
       const owner = queryOwner(this);
       if (!this.data.anchor || !owner) { cb(null); return; }
-      owner.createSelectorQuery().selectAll(this.data.anchor).boundingClientRect((list) => {
+      getApp().qm(owner).selectAll(this.data.anchor).boundingClientRect((list) => {
         cb((list || []).find((x) => x && x.width > 0 && x.height > 0) || null);
       }).exec();
     },
     _deckle(seq) {
       const seed = this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e9));
-      this.createSelectorQuery().select('.sh').boundingClientRect((r) => {
+      getApp().qm(this).select('.sh').boundingClientRect((r) => {
         if (seq !== this._seq || !r || !r.width) return;
         if (isDice(this.data.look)) this.setData({ _paper: sheetUrl(r.width, r.height, seed, this.data.look) });
         else this.setData({ _tear: tearUrl(r.width, r.height, seed) });

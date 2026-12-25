@@ -52,7 +52,7 @@ Component({
         this.setData({ ff: this.scene.S.ff, fw: this.scene.S.w });
         this.scene.receipt(receipt, phase);
         if (this.want) { this.want = false; this.scene.demo(); }
-        this.createSelectorQuery().select('.qd').boundingClientRect((r) => { this.box = r; }).exec();
+        getApp().qm(this).select('.qd').boundingClientRect((r) => { this.box = r; }).exec();
       }).catch(() => dead(this));
     },
     drop() {

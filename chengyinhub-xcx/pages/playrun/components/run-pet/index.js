@@ -90,7 +90,7 @@ Component({
     _drop() { this._halt(); this._hush(); if (this._core) this._core.stop(); if (this._clk) this._clk.free(); freeCanvas(this._cv); this._unpin(); free(); this._core = this._cv = this._ctx = this._clk = null; this._key = ''; this._stopped = this._due = false; },
     _measure() {
       const core = this._core; if (!core) return;
-      this.createSelectorQuery().select('.rp').boundingClientRect().select('.rp__cv').node().exec(r => {
+      getApp().qm(this).select('.rp').boundingClientRect().select('.rp__cv').node().exec(r => {
         if (core !== this._core) return; if (r[0] && r[0].width && r[0].height) core.resize(r[0].width, r[0].height);
         const cv = r[1] && r[1].node; if (!cv || this._cv) return;
         this._k = sizeCanvas(cv, BOX.w, BOX.h, 0, this.data.reduced); this._clk = canvasClock(cv); this._cv = cv; this._ctx = cv.getContext('2d'); this._last = ''; this._paper(); this._run(); this._feel();

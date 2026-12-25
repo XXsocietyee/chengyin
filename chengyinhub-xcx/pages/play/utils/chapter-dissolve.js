@@ -79,7 +79,7 @@ function plan(opts) {
 
 /** 屏上看得见的行数(章名 / 路线 / 段落,与 wxs 同一组选择器)。 */
 function countVisible(page, cb) {
-  const q = page && page.createSelectorQuery ? page.createSelectorQuery() : null;
+  const q = page && page.createSelectorQuery ? getApp().qm(page) : null;
   if (!q) { cb(LINE_CAP); return; }
   if (page._sky && page._skySeen) { cb(Math.min(LINE_CAP, Object.keys(page._skySeen).length)); return; }   // Skyline:列表项按需渲染,量不在屏的项不回调;用在屏行数(story-sky.js)
   q.select('.chfull__scroll').boundingClientRect().selectAll('.chh, .ch-route, .chfull__para').boundingClientRect().exec((res) => {

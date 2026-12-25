@@ -118,8 +118,8 @@ Component({
         if (!this._first) { this._first = true; if (!open && this._host && this._host._dicePicCrowd && this._host._dicePicCrowd(this, box.height)) { this._onFull(); return } }
         if (this._sky) { this._bindSky(y0, me.height, box.height); this._seat(box) } else this._bindWeb(y0, me.height, box)
       }
-      if (this._host) this._host.createSelectorQuery().select(this._scroll).fields({ rect: true, size: true, scrollOffset: true }).exec((r) => { box = r && r[0]; got() })
-      this.createSelectorQuery().select('.sp').boundingClientRect().exec((r) => { me = r && r[0]; got() })
+      if (this._host) getApp().qm(this._host).select(this._scroll).fields({ rect: true, size: true, scrollOffset: true }).exec((r) => { box = r && r[0]; got() })
+      getApp().qm(this).select('.sp').boundingClientRect().exec((r) => { me = r && r[0]; got() })
     },
     _bindWeb(y0, h, box) {
       const slow = !this.properties.reduced && !this.data.fit && !!this._host && !!this.id && typeof this._host.animate === 'function'

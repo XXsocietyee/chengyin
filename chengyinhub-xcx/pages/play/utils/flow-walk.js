@@ -314,7 +314,7 @@ function methods() {
       const kit = this.data.playKit && this.data.playKit.kit
       if (!this.data.chapterFull || !kit || kit.present !== 'inline' || typeof this.createSelectorQuery !== 'function') { next(); return }
       this._flowHolding = true
-      this.createSelectorQuery().select('.chfull__kit').boundingClientRect().exec((res) => {
+      getApp().qm(this).select('.chfull__kit').boundingClientRect().exec((res) => {
         this._flowHolding = false
         const h = res && res[0] ? Math.round(res[0].height) : 0
         if (h > 0) this.setData({ flowHold: h }, next); else next()
@@ -328,7 +328,7 @@ function methods() {
       const prev = this._flowDone
       this._flowDone = { id: String(chapter.id), n }
       if (skip || !prev || prev.id !== String(chapter.id) || n <= prev.n || this._quizPin()) return
-      this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
+      getApp().qm(this).select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]
         if (!box || !this.data.chapterFull || !box.node || typeof box.node.scrollTo !== 'function') return
         // KNOWN 13:回到 0 时从 _storyTop 接着带

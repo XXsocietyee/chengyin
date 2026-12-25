@@ -44,7 +44,7 @@ Component({
       this._target = { x: width / 2 + 160 * scale, y: height / 2 + 63.5 * scale, size: 127 * scale };
       this._from = this.data.film.from || { x: width * .85, y: height * .13 };
       if (this.data.film.from) return;
-      wx.createSelectorQuery().select('.ptb-bag').boundingClientRect(r => {
+      getApp().qm(wx).select('.ptb-bag').boundingClientRect(r => {
         if (r && r.width) this._from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       }).exec();
     },

@@ -49,7 +49,7 @@ Component({
     ready() {
       // 实测 action 槽宽度:宽 action(如"看公开主页"胶囊)时**左右同收**,标题仍几何居中且不与 action 重叠。
       // 图标/空 action 宽度≈0 → 退回基线内距,其它页零漂移。
-      this.createSelectorQuery().select('.nav__actions').boundingClientRect(rect => {
+      getApp().qm(this).select('.nav__actions').boundingClientRect(rect => {
         if (this._dead) return;
         const w = rect && rect.width ? Math.round(rect.width) : 0;
         const next = this._titleInsets(this.data.windowWidth, this.data.actionsRight, w);

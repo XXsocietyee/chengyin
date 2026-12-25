@@ -116,7 +116,7 @@ Component({
     ready() {
       // 画布查询在 Skyline 开发者工具里不回调;1.5s 没回就按无画布起门,门与「开始阅读」不等画布
       (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone && !this._booted) this._noCanvas(); }, NO_CANVAS_MS));
-      this.createSelectorQuery().select('#cf').fields({ node: true, size: true }).exec((res) => {
+      getApp().qm(this).select('#cf').fields({ node: true, size: true }).exec((res) => {
         const item = res && res[0];
         if (this._gone || this._booted) return;
         if (!item || !item.node) { this._noCanvas(); return; }
@@ -357,7 +357,7 @@ Component({
       if (!this._left || this._walked) return;
       this._walked = true; clearTimeout(this._wait);
       if (!to.width) { this._fade(); return; }
-      this.createSelectorQuery().select('.cf__ct, .cf__book-t').boundingClientRect((r) => {
+      getApp().qm(this).select('.cf__ct, .cf__book-t').boundingClientRect((r) => {
         if (this._gone) return;
         if (!r || !r.height) { this._fade(); return; }
         const k = r.height / to.height, s = k > 0.7 && k < 2 ? k : 1, at = 'left:' + to.left + 'px;top:' + to.top + 'px;width:' + to.width + 'px;--ms:' + this.data.ms + ';transform:';

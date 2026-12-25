@@ -103,7 +103,7 @@ Component({
       if (!this.data.show) return;
       const v = e.detail && e.detail.value, cur = this.data.cur;
       if (v === 'keep' && cur && !this.data.reducedMotion) {
-        this.createSelectorQuery().select('.cp-art').boundingClientRect((r) => {
+        getApp().qm(this).select('.cp-art').boundingClientRect((r) => {
           if (!this._gone && r && r.width && this.data.cur && this.data.cur.id === cur.id) {
             this.triggerEvent('stow', { id: cur.id, name: cur.name, x: r.left + r.width / 2, y: r.top + r.height / 2 });
           }

@@ -35,7 +35,8 @@ const methods = {
     const at = () => { const d = this.data; return JSON.stringify([this._playLoadEpoch, (d.chapter || {}).id, d.sheet.show && d.sheet.node.nodeId, d.kitStart.show && d.kitStart.nodeId, d.advancedPlay.show]) }
     const was = at()
     this._startId = id
-    act.run(this, key(id), { mute: !!auto, again: true, send: () => g.open(node), done: (r) => {
+    const qm = (getApp() || {}).qm; if (qm) qm.tap()   // 只给真机对照：diceOff 写 mute
+    act.run(this, key(id), { mute: !!auto, again: true, send: () => g.open(node), done: (r0) => { const then = (r) => {
       const g0 = (getApp() || {}).globalData || {}; if (g0.trailMark) g0.trailMark('back'); this._backAt = Date.now()
       if (this._playDisposed || this._startId !== id || at() !== was) return   // 关掉了、走开了、点了别的站
       if (r && r.refused) { toast(r.refused); return }
@@ -47,7 +48,7 @@ const methods = {
       show()
       if (!this._cutOpen()) { go(); return }
       setTimeout(() => { if (!this._playDisposed) go() }, CUT.go)
-    } })
+    }; if (qm) qm.back(() => then(r0)); else then(r0) } })
     return true
   },
   /** 开始前还要先交一条命令的（通用局）：那一条也在按钮里等 */

@@ -326,7 +326,7 @@ function methods() {
         if (c.current()) this.setData({ carolFilm: { side: c.side, door, from }, chapterFull: false });
       };
       if (!door || !this.data.chapterFull) { show(null); return; }
-      this.createSelectorQuery().select('.ptb-bag').boundingClientRect(r =>
+      getApp().qm(this).select('.ptb-bag').boundingClientRect(r =>
         show(r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null)).exec();
     },
     onCarolFilmReady() {

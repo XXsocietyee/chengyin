@@ -135,7 +135,7 @@ Component({
       this.fireFeel('press');
       clearTimeout(this._hintT);
       this.setData({ 'v.slot': 'busy', rot: 0, rotMs: 0 });
-      this.createSelectorQuery().select('.sd__die').boundingClientRect((r) => {
+      getApp().qm(this).select('.sd__die').boundingClientRect((r) => {
         if (!this._live) return;
         this.fireAct('open-roll', { kind: v.kind, from: r && r.width ? { x: r.left, y: r.top, w: r.width } : null });
       }).exec();

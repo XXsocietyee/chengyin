@@ -84,7 +84,7 @@ Component({
       this.setData({ box }, () => {
         if (!this._on || no !== this._try) return;
         if (this._cv) return use(this._cv);
-        this.createSelectorQuery().select('#rf-cv').fields({ node: true }).exec(r => { if (!this._on || no !== this._try) return; const cv = r && r[0] && r[0].node; if (cv) use(cv); else cb(null); });
+        getApp().qm(this).select('#rf-cv').fields({ node: true }).exec(r => { if (!this._on || no !== this._try) return; const cv = r && r[0] && r[0].node; if (cv) use(cv); else cb(null); });
       });
     }
   }

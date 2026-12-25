@@ -368,7 +368,7 @@ Component({
     },
     _stage() {
       return new Promise((resolve) => {
-        this.createSelectorQuery()
+        getApp().qm(this)
           .select('#ocStage').fields({ node: true, size: true })
           .select('.oc__vf').boundingClientRect()
           .select('.oc__sheet').boundingClientRect()

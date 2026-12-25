@@ -119,7 +119,7 @@ Component({
     _tear() {
       if (this.data.look !== 'paper' || this._tearAsked) return;
       this._tearAsked = true; // 每帧 setData 都会进这里,只量一次;卡片节点下一拍才在
-      wx.nextTick(() => this.createSelectorQuery().select('.op2__pop').boundingClientRect((r) => { if (r && r.width) this.setData({ tear: deckle.tearUrl(r.width, r.height, 11), rough: deckle.rough(12) }); }).exec());
+      wx.nextTick(() => getApp().qm(this).select('.op2__pop').boundingClientRect((r) => { if (r && r.width) this.setData({ tear: deckle.tearUrl(r.width, r.height, 11), rough: deckle.rough(12) }); }).exec());
     },
     /** 没建好就建;布局先过一遍 JSON(别的运行环境递来的数组也变成本地数组),出错记在 _err 留给探针(开发者工具里 selectComponent('#routeFly')._err),下一拍再试 */
     _try() {
@@ -168,7 +168,7 @@ Component({
         legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
       }, () => {
         // perf 第五轮诊断:飞越平面上的路线节点数(控制台只许固定文案:分档打;确数在 getApp().globalData.flyNodes)
-        try { this.createSelectorQuery().selectAll('.seg,.seg__in,.sw__in').fields({}).exec((r) => { const n = (r[0] || []).length; getApp().globalData.flyNodes = n;
+        try { getApp().qm(this).selectAll('.seg,.seg__in,.sw__in').fields({}).exec((r) => { const n = (r[0] || []).length; getApp().globalData.flyNodes = n;
           if (n > 500) console.info('[route-fly] 路线节点 > 500'); else if (n > 200) console.info('[route-fly] 路线节点 201–500'); else console.info('[route-fly] 路线节点 ≤ 200'); }); } catch (e) { /* 计数只是诊断 */ }
         if (this._vid) return;   // 视频在播 / 已定格:不画动画首帧(会把黑幕和卡片状态盖回去)
         this._safeRender(0);
@@ -364,7 +364,7 @@ Component({
     _celebrate() {
       if (!CF || this._fxDone || this._leg || (this.data.card && this.data.card.leg) || this.data.reducedMotion || this.data.lite) return;
       this._fxDone = true;
-      this.setData({ fx: true }, () => this.createSelectorQuery().select('#flyFx').fields({ node: true, size: true }).exec((res) => {
+      this.setData({ fx: true }, () => getApp().qm(this).select('#flyFx').fields({ node: true, size: true }).exec((res) => {
         const r = res && res[0]; const cv = r && r.node; if (!cv || !r.width || this._fxOff) { this.setData({ fx: false }); return; }
         const dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2;
         cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);

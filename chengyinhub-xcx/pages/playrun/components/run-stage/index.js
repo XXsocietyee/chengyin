@@ -198,7 +198,7 @@ Component({
       if (!page || !page.createSelectorQuery) return Promise.resolve({ gap: 0, moving: false });
       const h = (cachedWindowInfo() || {}).windowHeight || 844;
       return new Promise((resolve) => {
-        const q = page.createSelectorQuery();
+        const q = getApp().qm(page);
         q.select('.chfull__scroll').scrollOffset();
         q.select(`.chfull__scroll >>> .sd__die${run.canRoll === 'end' ? '--end' : ''}`).boundingClientRect();
         q.exec((r) => {

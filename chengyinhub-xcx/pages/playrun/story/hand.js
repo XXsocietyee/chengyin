@@ -27,7 +27,7 @@ const wide = () => (cachedWindowInfo() || {}).windowWidth || 390;
 
 const box = (c, sel) => new Promise((ok) => {
   if (!c || !c.createSelectorQuery) { ok(null); return; }
-  c.createSelectorQuery().select(sel).boundingClientRect((r) => ok(r || null)).exec();
+  getApp().qm(c).select(sel).boundingClientRect((r) => ok(r || null)).exec();
 });
 /** pet 角落的宠物，pill 听读那颗。压到了是 true */
 const covers = (pet, pill) => (pet && pill && pet.data.line ? Promise.all([box(pet, '.rp__say'), box(pill, '.wp__solid')]).then(([a, b]) => yields(a, b)) : Promise.resolve(false));

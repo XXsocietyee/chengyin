@@ -145,7 +145,7 @@ const methods = {
         else this._spotT = setTimeout(() => ask(now), SPOT_MS)
       }
       this._spotT = setTimeout(() => got(null), SPOT_WAIT)
-      this.createSelectorQuery().select('.chh .chh__t').boundingClientRect(got).exec()
+      getApp().qm(this).select('.chh .chh__t').boundingClientRect(got).exec()
     }
     ask(null)
   },

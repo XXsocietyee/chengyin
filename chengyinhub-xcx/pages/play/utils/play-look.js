@@ -303,7 +303,7 @@ function methods() {
       if (typeof wx === 'undefined' || !wx.createSelectorQuery) { show(null); return true; }
       const y = e && e.detail && Number(e.detail.y);   // proto/read-r7:正文里不止一张图,从点中的那一张长出来
       const seen = this._sky ? Object.keys(this._skySeen || {}) : null;   // Skyline:只量在屏行里的图(列表项按需渲染,story-sky.js)
-      let hq = wx.createSelectorQuery();
+      let hq = getApp().qm(wx);
       if (seen) seen.forEach((id) => { hq = hq.select('#' + id + ' .hero').boundingClientRect(); }); else hq = hq.selectAll('.hero').boundingClientRect();
       hq.exec((res) => {
         const rs = seen ? (res || []).filter(Boolean) : (res && res[0]) || [], hit = rs.find((r) => r && y >= r.top && y <= r.bottom);
@@ -320,7 +320,7 @@ function methods() {
       if (this._heroGrow && this._heroGrow(this._heroFrom)) return;
       const from = this._heroFrom, still = !!this.data.reducedMotion || !from || !from.width || typeof this.animate !== 'function' || this.renderer === 'skyline' || typeof wx === 'undefined' || !wx.createSelectorQuery;
       if (still) { this.setData({ 'heroBox.on': true }); return; }
-      wx.createSelectorQuery().select('.lbx__img').boundingClientRect().exec((res) => {
+      getApp().qm(wx).select('.lbx__img').boundingClientRect().exec((res) => {
         const to = res && res[0];
         if (pageGone(this) || !(this.data.heroBox || {}).show) return;
         if (!to || !to.width) { this.setData({ 'heroBox.on': true }); return; }

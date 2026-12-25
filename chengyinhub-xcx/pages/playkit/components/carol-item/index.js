@@ -64,7 +64,7 @@ Component({
           if (job!==this._job) return;
           this._request = null;
           if (res.statusCode!==200) return;
-          this.createSelectorQuery().select('.ci__mesh').fields({node:true,size:true}).exec(r => {
+          getApp().qm(this).select('.ci__mesh').fields({node:true,size:true}).exec(r => {
             if (job!==this._job) return;
             try {
               this._viewer = model.create(r[0].node,r[0].width,res.data,fail);

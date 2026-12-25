@@ -171,7 +171,7 @@ Component({
 
     _canvas(id, w, h, done) {
       const n = this._flow;
-      this.createSelectorQuery().select(id).fields({ node: true }).exec((r) => {
+      getApp().qm(this).select(id).fields({ node: true }).exec((r) => {
         const cv = r && r[0] && r[0].node;
         if (!this._live || this._flow !== n) return;
         if (!cv) { done(null); return; }

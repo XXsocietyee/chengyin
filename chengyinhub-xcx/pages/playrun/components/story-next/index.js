@@ -23,7 +23,7 @@ Component({
     /** 页面接线：host 页面（普通页面跟着滚动要用） */
     link(o) { this._host = o.host; },
     /** 正文里那张在屏上哪儿。停在最底时手机不回页面那头的查询，组件自己问才有 */
-    spot(cb) { this.createSelectorQuery().select('.nc-root').boundingClientRect((r) => cb(r && r.width ? r : null)).exec(); },
+    spot(cb) { getApp().qm(this).select('.nc-root').boundingClientRect((r) => cb(r && r.width ? r : null)).exec(); },
     _sync() {
       if (!this._up) return;
       const p = this.properties, d = p.show && p.data && p.data.name ? p.data : null;
@@ -72,7 +72,7 @@ Component({
     /** 屏上这一点落在哪一颗。离按钮边 6 以内也算按着；这一颗马上变成按着的样子 */
     _at(x, y, cb) {
       if (!this._up || !this.data.m || this.data.m.off) return;
-      this.createSelectorQuery().select('.nc__go').boundingClientRect().select('.nc__me').boundingClientRect().select('.nc__dial').boundingClientRect().exec((r) => {
+      getApp().qm(this).select('.nc__go').boundingClientRect().select('.nc__me').boundingClientRect().select('.nc__dial').boundingClientRect().exec((r) => {
         const m = this.data.m, on = (b) => !!b && b.width > 0 && x >= b.left - 6 && x <= b.right + 6 && y >= b.top - 6 && y <= b.bottom + 6;
         if (!this._up || !m || !r) return;
         const k = m.mode === 'dial' ? 'dial' : on(r[0]) ? 'go' : on(r[1]) ? 'me' : on(r[2]) ? 'dial' : '';

@@ -26,6 +26,7 @@ const requireLoginGuard = require('./utils/auth/require-login.js');
 const { avatarSrc, resetIdentity } = require('./utils/identity-sync.js');
 const singlePage = require('./utils/single-page-mode.js');
 App({
+  qm: require('./utils/qm.js'),   // 只给真机对照
   // 开发版判定:只用于开发调试入口(如 debug_user_view、显式预览参数);不得用于伪造登录身份(F-W1-01)。
   isDevEnv: function () {
     try {

@@ -254,7 +254,7 @@ Component({
     _measure() {
       if (this._measuring) return;
       this._measuring = true;
-      this.createSelectorQuery().select('.est__r').boundingClientRect().select('.est__thumb').boundingClientRect().exec((res) => {
+      getApp().qm(this).select('.est__r').boundingClientRect().select('.est__thumb').boundingClientRect().exec((res) => {
         this._measuring = false;
         const r = res && res[0];
         if (!r || !(r.width > 0)) return;

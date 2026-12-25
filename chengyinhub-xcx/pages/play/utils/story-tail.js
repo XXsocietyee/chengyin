@@ -98,8 +98,8 @@ const methods = () => ({
   _tailRead(cb) {
     let told = false, end = null
     const say = (box) => { if (!told) { told = true; cb(box, end) } }
-    const at = (f) => this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).exec((r) => f((r && r[0]) || null))
-    this.createSelectorQuery().select('#storyTail').boundingClientRect().exec((r) => { if (r && r[0]) end = r[0].top })
+    const at = (f) => getApp().qm(this).select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).exec((r) => f((r && r[0]) || null))
+    getApp().qm(this).select('#storyTail').boundingClientRect().exec((r) => { if (r && r[0]) end = r[0].top })
     at((box) => {
       if (!box || end != null) say(box)
       else setTimeout(() => at((now) => say(now && Math.abs(now.scrollTop - box.scrollTop) < 0.5 ? now : null)), DEAF)   // 等的时候又滚了：这一次不算

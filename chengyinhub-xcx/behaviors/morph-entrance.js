@@ -97,11 +97,11 @@ module.exports = function morphEntrance({ shellSelector }) {
        *
        * ⚠️ 这里必须用**全局** wx.createSelectorQuery 跨到宿主页面去量触发元素 ——
        *   组件伸手拿宿主的节点确实是 Feature Envy,但触发元素本来就在页面里,
-       *   this.createSelectorQuery() 够不着。cy-dropdown 量的是它自己的内部触发器,
+       *   getApp().qm(this) 够不着。cy-dropdown 量的是它自己的内部触发器,
        *   情形不同,不能照搬。想彻底解耦得让调用方自己量好 rect 传进来,
        *   代价是每个调用方都要写一遍量测 —— 两个试点还不值得。 */
       _measureAnchor() {
-        const q = wx.createSelectorQuery();
+        const q = getApp().qm(wx);
         q.select(this.data.anchorSelector).boundingClientRect();
         q.in(this).select(shellSelector).boundingClientRect();
         q.exec((res) => {

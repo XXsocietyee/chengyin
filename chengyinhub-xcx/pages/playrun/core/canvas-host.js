@@ -10,7 +10,7 @@ function pick(page, { device = wx.getDeviceInfo(), sdk = wx.getAppBaseInfo().SDK
   if (!tryOut || wx.getStorageSync(KEY) === sdk) return Promise.resolve('here');
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve('page'), ms);
-    page.createSelectorQuery().select('#diceTry').node().exec((res) => {
+    getApp().qm(page).select('#diceTry').node().exec((res) => {
       clearTimeout(timer);
       const ok = !!(res && res[0] && res[0].node);
       if (ok) wx.setStorageSync(KEY, sdk); // 只记成的，没成下次再试

@@ -112,7 +112,7 @@ Component({
       if (!this.data.customPanel && !this.data.labels.length) return;
       var that = this;
       var epoch = this._openEpoch = (this._openEpoch || 0) + 1;
-      var query = this.createSelectorQuery();
+      var query = getApp().qm(this);
       query.select('.cdd__trigger').boundingClientRect();
       query.selectViewport().scrollOffset();
       query.exec(function (res) {

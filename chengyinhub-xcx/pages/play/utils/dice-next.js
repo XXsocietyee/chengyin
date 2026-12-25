@@ -84,7 +84,7 @@ function create(page, put, now) {
   /** 原来那个罗盘在哪，卡就从哪长出来 */
   function measure() {
     spot = { y: d().chrome.contentTop }
-    page.createSelectorQuery().select('.fx-story__compass').boundingClientRect((r) => { if (!dead && r && r.height && r.top > 0 && Math.abs(r.top - spot.y) > 0.5) { spot = { y: r.top }; paint() } }).exec()
+    getApp().qm(page).select('.fx-story__compass').boundingClientRect((r) => { if (!dead && r && r.height && r.top > 0 && Math.abs(r.top - spot.y) > 0.5) { spot = { y: r.top }; paint() } }).exec()
   }
   /** 展开着的时候正文从卡下面开始，不盖正在读的那几行 */
   const chart = () => (d().navMap ? d().chrome.contentTop + 272 * W / 750 : 0)   // 小地图和收起它的那颗：字也从它们下面开始，不压半行
@@ -113,7 +113,7 @@ function create(page, put, now) {
       if (dead || !a || !a.width || !(d().dice.gate)) { cb(false); return }
       cb({ x: Math.round(a.left), y: Math.round(a.top * 10) / 10, s: b ? b.scrollTop || 0 : y, max: b && b.scrollHeight ? Math.max(0, b.scrollHeight - (d().tail || 0) - b.height) : 0 })
     }
-    page.createSelectorQuery().select('#nextSeat').boundingClientRect().select('.chfull__scroll').fields({ rect: true, size: true, scrollOffset: true }).exec(got)
+    getApp().qm(page).select('#nextSeat').boundingClientRect().select('.chfull__scroll').fields({ rect: true, size: true, scrollOffset: true }).exec(got)
   }
   /** 一次只落一张：手机回得慢，前一次还没落完又来一次，两次互相作废，字就一直藏着。藏了的字，落不成一定还回来 */
   function land() {

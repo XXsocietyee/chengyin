@@ -216,7 +216,7 @@ Component({
     },
     _withVars(open) {
       if (!this.data.inline) { open(''); return; }
-      const q = this.createSelectorQuery && this.createSelectorQuery();
+      const q = this.createSelectorQuery && getApp().qm(this);
       if (!q) { open(''); return; }
       q.select('.ac-probe').fields({ computedStyle: PROBE_FIELDS }, (box) => open(portalVars(box))).exec();
     },
@@ -260,7 +260,7 @@ Component({
     /** 陈述槽区定高:先按条数估一个(首帧不空),渲染后量 .ac-sl__in 的真实高度,再与小屏可用高度取小 */
     _fitSlots() {
       if (!this.data.slotCount || !this.createSelectorQuery) return;
-      const q = this.createSelectorQuery();
+      const q = getApp().qm(this);
       q.select('.ac-sl__in').boundingClientRect((r) => {
         if (!r || !(r.height > 0) || !this.data.confirmOpen) return;
         const h = slotBoxRpx(this.data.slots, r.height * 750 / winWidth(), slotCapRpx());

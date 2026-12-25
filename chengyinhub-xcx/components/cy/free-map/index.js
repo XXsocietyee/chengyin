@@ -153,7 +153,7 @@ Component({
       this._numIcons = SHARED_ICONS.num;
       try {
         const cv = await new Promise((res, rej) =>
-          this.createSelectorQuery().select('#iconcv').fields({ node: true }).exec(r =>
+          getApp().qm(this).select('#iconcv').fields({ node: true }).exec(r =>
             r && r[0] && r[0].node ? res(r[0].node) : rej('no iconcv')));
         const S = 108; cv.width = S; cv.height = S;
         const g = cv.getContext('2d');

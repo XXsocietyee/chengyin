@@ -652,7 +652,7 @@ Component({
     onSeekWave(e) {
       const x = e && e.detail && Number(e.detail.x);
       if (!(this.data.audioDuration > 0) || !(x >= 0)) return;
-      this.createSelectorQuery().select('.qa__wave').boundingClientRect((rect) => {
+      getApp().qm(this).select('.qa__wave').boundingClientRect((rect) => {
         if (!rect || !(rect.width > 0)) return;
         const ratio = Math.max(0, Math.min(1, (x - rect.left) / rect.width));
         const lit = Math.round(ratio * WAVE_BARS.length);

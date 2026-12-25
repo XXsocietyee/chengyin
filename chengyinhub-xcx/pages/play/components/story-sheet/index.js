@@ -95,7 +95,7 @@ Component({
     // 纸本:按卡的实际尺寸画一道毛边(量不到就保持直边纸)
     _deckle(seq) {
       const seed = this._seed || (this._seed = 1 + Math.floor(Math.random() * 1e9));
-      this.createSelectorQuery().select('.sts__panel').boundingClientRect((r) => {
+      getApp().qm(this).select('.sts__panel').boundingClientRect((r) => {
         if (seq !== this._seq || !r || !r.width) return;
         this.setData({ tear: tearUrl(r.width, r.height, seed) });
       }).exec();

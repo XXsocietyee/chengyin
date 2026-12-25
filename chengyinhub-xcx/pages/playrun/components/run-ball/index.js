@@ -64,7 +64,7 @@ Component({
     _screen() { let w = null; try { w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync() } catch (e) { w = null } return { left: 0, top: 0, width: (w && w.windowWidth) || 390, height: (w && w.windowHeight) || 844 } },
     /** 先量场地，定好画布多高，再拿画布 */
     _mount(my, n) {
-      this.createSelectorQuery().select('#field').boundingClientRect().exec((res) => {
+      getApp().qm(this).select('#field').boundingClientRect().exec((res) => {
         if (this._job !== my || this._game) return
         const r = res && res[0]
         if (!r || !r.width || !r.height) { if (n < 5) this._later(my, () => this._mount(my, n + 1)); else this._start(my, null, this._screen()); return }

@@ -1917,7 +1917,7 @@ Page({
     try { rpx = (wx.getWindowInfo().windowWidth || 375) / 750; } catch (e) {}
     const GAP = 22 * rpx;
 
-    wx.createSelectorQuery()
+    getApp().qm(wx)
       .select('.fx').boundingClientRect()
       .select('.fx-grid').boundingClientRect()
       .exec((r1) => {
@@ -1932,7 +1932,7 @@ Page({
         // measuring 会给瓦片挂 transform:none(见 index.wxss),量到的就是**布局框**本身。
         // 比从变换后的框反推可靠:那个框同时吃了 scale 和 rotate,反推必然带误差。
         that.setData({ tileH: Math.round(tileH), measuring: true }, () => {
-          wx.createSelectorQuery()
+          getApp().qm(wx)
             .select('.fx-pack').boundingClientRect()
             .selectAll('.fx-tile').boundingClientRect()
             .select('.fx').boundingClientRect()
@@ -2119,7 +2119,7 @@ Page({
     const lines = this.data.chapterFull ? this.data.chapterParas : this.data.chapStory.lines;
     const dir = this._storyDir === 'down' ? 'down' : 'up';
     const skyIds = this._skyLineIds(lines, chapterFull);   // Skyline:列表项按需渲染,只量在屏的行(story-sky.js);WebView = null
-    let sq = wx.createSelectorQuery().in(this).select('.st-scroll').boundingClientRect();
+    let sq = getApp().qm(wx).in(this).select('.st-scroll').boundingClientRect();
     if (skyIds) skyIds.forEach((id) => { sq = sq.select('#' + id).boundingClientRect(); }); else sq = sq.selectAll('.st-line').boundingClientRect();
     sq.exec((r) => {
         const box = r && r[0], list = alignRows(lines, skyIds ? (r || []).slice(1).filter(Boolean) : (r && r[1]) || [], chapterFull);
@@ -2312,7 +2312,7 @@ Page({
    *  色值必须留在本文件:玩家端整页单色有契约扫描,扫的是这几个文件。 */
   _startNpcFigure() {
     const that = this;
-    wx.createSelectorQuery().in(this).select('#npcFig').fields({ node: true, size: true }).exec((res) => {
+    getApp().qm(wx).in(this).select('#npcFig').fields({ node: true, size: true }).exec((res) => {
       // L01-150:查询回来时人已经离开,这一帧不再开呼吸(前台仍照常画)
       if (that._playDisposed || that._themeHidden || !that.data.shopNpc || !that.data.shopNpc.show) return;
       const item = res && res[0];
@@ -2701,7 +2701,7 @@ Page({
     if (node && node.scrollTo) { node.scrollTo({ top: top, animated: false }); return; }
     if (this._heroScrollQuery) return;
     this._heroScrollQuery = true;
-    wx.createSelectorQuery().in(this).select('.fx-hero__body').node().exec((res) => {
+    getApp().qm(wx).in(this).select('.fx-hero__body').node().exec((res) => {
       this._heroScrollQuery = false;
       if (this._playDisposed || !this.data.hero.show) return;
       const next = res && res[0] && res[0].node;
@@ -2797,7 +2797,7 @@ Page({
     // 发牌播放中不开:此刻量到的是半空中的矩形
     if (tile && idx < this.data.dealFly && !(idx < this.data.dealLand) && !this.data.packOpen) return;
     const that = this;
-    wx.createSelectorQuery().selectAll('.fx-tile').boundingClientRect().exec((r) => {
+    getApp().qm(wx).selectAll('.fx-tile').boundingClientRect().exec((r) => {
       const from = r && r[0] && r[0][idx];
       if (!from || !from.width) { that.heroEnter({ currentTarget: { dataset: { id: node.nodeId } } }); return; }
       let win = { windowWidth: 375, windowHeight: 812 };
@@ -4163,8 +4163,8 @@ Page({
   _chapterEntranceQuery(done) {
     let q = null;
     try {
-      if (typeof this.createSelectorQuery === 'function') q = this.createSelectorQuery();
-      else if (typeof wx !== 'undefined' && typeof wx.createSelectorQuery === 'function') q = wx.createSelectorQuery();
+      if (typeof this.createSelectorQuery === 'function') q = getApp().qm(this);
+      else if (typeof wx !== 'undefined' && typeof wx.createSelectorQuery === 'function') q = getApp().qm(wx);
     } catch (e) { q = null; }
     if (!q || typeof q.select !== 'function' || typeof q.exec !== 'function') { done(null); return; }
     try {
@@ -8780,7 +8780,7 @@ Page({
     if (this._quizSkip() || this._diceWait() || (this.data.dice.on && this.openHeroPic(e))) return; if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; } if (this.openHeroPic && this.openHeroPic(e)) return;   // proto-1208 点在章节图上 = 看大图,不翻页
     if (this.data.advancedPlay.show && this.data.playKit.kit && this.data.playKit.readyForBase) { this.continueStoryGame(); return; }
     const endReady = !(this.data.dice || {}).way && !(this.data.dice || {}).seat && storyEndReady(this.data.chapterParas);
-    this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
+    getApp().qm(this).select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
       const box = res && res[0];
       if (!box || !this.data.chapterFull) return; box.scrollHeight = this._tailBare(box.scrollHeight);
       // Skyline type=list 的 scrollHeight 是估值(结局章 40 段估多 500px+),到底了也算不到底 → 同一章、离估计末尾一屏内、隔 300ms 以上再点一下位置没动 = 到底
@@ -10275,7 +10275,7 @@ Page({
     const current = () => this._isFinishArtworkCurrent(artwork);
     if (!current()) return;
     this._queueFinishCanvas(current, release => {
-      wx.createSelectorQuery().select('#snapcv').fields({ node: true }).exec((res) => {
+      getApp().qm(wx).select('#snapcv').fields({ node: true }).exec((res) => {
         if (!current()) { release(); return; }
         if (!res || !res[0] || !res[0].node) { release(); this.setData({ finishSnapError: true }); return; }
         const cv = res[0].node;
@@ -10362,7 +10362,7 @@ Page({
       }).then((snapPath) => {
         if (!current()) return;
         if (!snapPath) { fail(); return; }
-        wx.createSelectorQuery().select('#routecv').fields({ node: true }).exec((res) => {
+        getApp().qm(wx).select('#routecv').fields({ node: true }).exec((res) => {
           if (!current()) return;
           if (!res || !res[0] || !res[0].node) { fail(); return; }
           const cv = res[0].node, dpr = 2; this._routeCv = cv;
@@ -10405,7 +10405,7 @@ Page({
     const rc = this.data.routeCard || {};
     if (rc.on && rc.error && !rc.ready) { cb(this.data.finishSnap || ''); return; }
     if (!rc.on || !rc.ready) { cb(''); return; }
-    wx.createSelectorQuery().select('#routecv').fields({ node: true }).exec((res) => {
+    getApp().qm(wx).select('#routecv').fields({ node: true }).exec((res) => {
       const cv = res && res[0] && res[0].node;
       if (!cv) { cb(''); return; }
       wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.92, success: (r) => cb(r.tempFilePath), fail: () => cb('') });
@@ -10435,7 +10435,7 @@ Page({
     this._queueFinishCanvas(current, release => {
     let delivered = false;
     const deliver = path => { if (delivered) return; delivered = true; release(); if (current() && cb) cb(path); };
-    wx.createSelectorQuery().select('#snapcv').fields({ node: true }).exec((res) => {
+    getApp().qm(wx).select('#snapcv').fields({ node: true }).exec((res) => {
       if (!current()) { release(); return; }
       if (!res || !res[0] || !res[0].node) { deliver(''); return; }
       const cv = res[0].node;

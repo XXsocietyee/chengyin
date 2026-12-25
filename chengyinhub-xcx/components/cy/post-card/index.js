@@ -100,7 +100,7 @@ Component({
     // 由调用方决定退回直接跳转 —— 不让它退化成居中弹窗(稿子明令禁止的形态)。
     emitUser() {
       const detail = this.eventDetail();
-      const q = this.createSelectorQuery();
+      const q = getApp().qm(this);
       q.select('.post-card__avatar-img').boundingClientRect();
       q.exec((res) => {
         this.triggerEvent('user', Object.assign(detail, { anchor: (res && res[0]) || null }));

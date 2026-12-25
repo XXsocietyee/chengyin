@@ -4,8 +4,7 @@ const { stillScale, texScale, moveScale, pace, MAX_SIDE } = require('../../../ut
 // 组件里取画布节点。没找到就给 null，由组件走静态画面。
 function pickCanvas(comp, selector) {
   return new Promise((resolve) => {
-    comp
-      .createSelectorQuery()
+    getApp().qm(comp)
       .select(selector)
       .fields({ node: true, size: true })
       .exec((res) => {

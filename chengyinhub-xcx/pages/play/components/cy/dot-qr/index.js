@@ -71,7 +71,7 @@ Component({
       })
     },
     _mount(epoch) {
-      this.createSelectorQuery().select('#dq').fields({ node: true, size: true }).exec((res) => {
+      getApp().qm(this).select('#dq').fields({ node: true, size: true }).exec((res) => {
         const item = res && res[0]
         if (epoch !== this._epoch || !item || !item.node || !item.width) return this._fail()
         const cv = this._cv = item.node, S = item.width

@@ -242,7 +242,7 @@ Component(withNativeBackGuard({
       };
       const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
       const H = (w && (w.windowHeight || w.screenHeight)) || 0;
-      this.createSelectorQuery().select('.sh__panel').boundingClientRect((r) => {
+      getApp().qm(this).select('.sh__panel').boundingClientRect((r) => {
         if (this._dead) return;
         if (!r || !r.height || !H) { done('half'); return; }
         // +1px 容差:贴着档位线的面板算进这一档

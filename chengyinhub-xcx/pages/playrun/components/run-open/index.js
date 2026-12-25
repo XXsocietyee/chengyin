@@ -25,7 +25,7 @@ Component({
           cue: (who, act, args) => this.triggerEvent('cue', { who, do: act, args }),
           feel: name => this.fireFeel(name),
           done: d => this.fireDone(d),
-          measure: fn => this.createSelectorQuery().select('.ro__paper').fields({ size: true }).exec(q => fn(q && q[0] ? { w: q[0].width, h: q[0].height } : null)),
+          measure: fn => getApp().qm(this).select('.ro__paper').fields({ size: true }).exec(q => fn(q && q[0] ? { w: q[0].width, h: q[0].height } : null)),
         },
       });
       this._sync();

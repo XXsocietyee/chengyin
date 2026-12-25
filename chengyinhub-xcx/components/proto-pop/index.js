@@ -62,7 +62,7 @@ Component({
         // Skyline 上这一查可能被忽略:量不到也要亮
         if (this._inTimer) clearTimeout(this._inTimer);
         this._inTimer = setTimeout(() => { this._inTimer = null; show(null); }, IN_FALLBACK_MS * (this.data._ms || 1));
-        this.createSelectorQuery().select('.pp').boundingClientRect(show).exec();
+        getApp().qm(this).select('.pp').boundingClientRect(show).exec();
       });
     },
     _close() {
