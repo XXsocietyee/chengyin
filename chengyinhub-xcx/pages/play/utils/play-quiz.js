@@ -335,7 +335,8 @@ function methods(req) {
   onQuizAct(e) { this._quizHear(e.detail.type, e.detail.payload || {}) },
   onQuizDone(e) { this._quizHear('done', e.detail || {}) },
   _quizHear() {},
-  onQuizFeel(e) { if (this._quizFeel) this._quizFeel.play(e.detail.name); if (this._quizSound) this._quizSound.hear(e.detail) },
+  /** 后补的几下轻震只在开了掷骰的主题里：没开的，走完和句号胀破不震，末世写完那下照旧一下 */
+  onQuizFeel(e) { const n = e.detail.name, plain = !(this.data.dice || {}).on; if (this._quizFeel && !(plain && (n === 'end' || n === 'heal'))) this._quizFeel.play(plain && n === 'burn' ? 'snap' : n); if (this._quizSound) this._quizSound.hear(e.detail) },
   /* 下面几个分包到了就换成真的：没开过新题面，也就没有要接的 */
   _quizFail() {},
   _quizPics() {},
