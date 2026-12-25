@@ -23,6 +23,8 @@ const SEAT_MS = 8000     // 玩法这么久没消息，把它自己那张带重�
 const SOON_MS = 50       // 等到了，马上接着走
 const CARD_MS = 600, CARD_TRIES = 20   // 去到站，隔这么久看一眼发没发出去；重取定位最多 8 秒
 const DEAF_MS = 500      // 刚走到这一站的半秒不收点击，防误触
+// 只给真机对照：diceOff 写 shell，做完一题题壳留着不拆
+const held = () => String(((typeof getApp === 'function' && getApp() || {}).globalData || {}).diceOff || '').split(',').indexOf('shell') >= 0
 const OFF = { show: false, veil: false, run: null, data: null }
 
 const str = (v) => (v == null ? '' : String(v))
@@ -227,7 +229,7 @@ function methods(req) {
     clearTimeout(this._quizW); clearTimeout(this._quizT); clearTimeout(this._quizS); this._quizHeld = ''
     if (q && q.stop && q.sent && !q.done && !q.shut && this._diceStage) this._diceStage.tell('question-close')
     if (q && q.done && this._quizFly > Date.now()) return   // 成品图还在飞：外壳留到落地，_quizDone 的定时器收
-    if (this.data.quiz.show || this.data.quiz.lock || this.data.quiz.veil || this.data.quiz.data) this.setData({ quiz: Object.assign(q && q.folded && !q.stop ? { kept: true } : {}, OFF) })   // 每次给一份新的：后面按路径改 quiz.veil 会改到它身上
+    if (this.data.quiz.show || this.data.quiz.lock || this.data.quiz.veil || this.data.quiz.data) this.setData({ quiz: Object.assign(q && (q.folded || q.done && (this.data.dice || {}).on && held()) && !q.stop ? { kept: true } : {}, OFF) })   // 每次给一份新的：后面按路径改 quiz.veil 会改到它身上
   },
   /** 开了掷骰的，正文里没有内嵌玩法那张卡：老面板接手就盖整屏，不然屏上什么都没有 */
   _quizPlain(state) {

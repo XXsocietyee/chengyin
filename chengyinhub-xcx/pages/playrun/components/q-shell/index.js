@@ -87,7 +87,7 @@ Component({
         const q = C.question(d.kit, p.look, { run: p.run, stop: d.stop, node: d.node, name: d.name, stem: d.stem }), k = q ? keyOf(d.kit, q, d.stop) : '';
         if (!k && !this._doneKey && d.stop === 0 && d.kit && !d.kit.ended) this.fireAct('fallback');   // 支线的题新画面不接
         if (!k || k === this._doneKey) return;                     // 刚做完的这一道，等页面收走
-        this._doneKey = ''; this._key = k; this._petBox = null; this._up = this._drawn = this._hand = this._went = false; this._openAt = now; this._off('alive'); this._stem = ''; m.open(x, now);   // 关和开可能挤在同一拍，上一道的记号在这里清
+        this._doneKey = ''; this._key = k; this._petBox = null; this._up = this._drawn = this._hand = this._went = false; this._openAt = now; this._off('alive'); this._stem = ''; this._nth = (this._nth || 0) + 1; if (this._nth > 1) no('shell'); m.open(x, now);   // 关和开可能挤在同一拍，上一道的记号在这里清
       } else m.update(x, now);
       this._flush();
     },

@@ -150,7 +150,7 @@ Component({
       if (d['run-pet-mode'] && talk.on()) d['run-pet-mode'].chat = true;
       GEO.forEach((name) => { if (d[name]) d[name].geo = this._geo || null; });
       const { pet: who, still, notice } = v;
-      const { scene, step } = this._s, kept = scene !== 'quiz' || !step ? this.data.kept : step === 'back';   // 倒着收回去的题壳不拆，再点开还记得做过的几步；做完才拆
+      const { scene, step } = this._s, kept = scene !== 'quiz' || !step ? this.data.kept : step === 'back' || String(((typeof getApp === 'function' && getApp() || {}).globalData || {}).diceOff || '').split(',').indexOf('shell') >= 0;   // 只给真机对照：diceOff 写 shell，做完也不拆。倒着收回去的题壳不拆，再点开还记得做过的几步；做完才拆
       const under = !!this._hush && v.scene === 'quiz' && !!d['run-ball']; // 球一出来题先退下去，球一走题马上露出来
       if (d['run-feel']) Object.assign(d['run-feel'], { tint: this._tint(d['run-feel'].event), under: under || (v.scene === 'quiz' && (v.step === 'leave' || v.step === 'back')) });
       const over = v.scene === 'quiz' && d['run-ball'] ? (this._hush ? 'on' : 'bye') : '';
