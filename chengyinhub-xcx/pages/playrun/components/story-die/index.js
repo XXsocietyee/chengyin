@@ -41,7 +41,7 @@ Component({
         bg: face ? face.bg : '', ink: face ? face.num : '',
         num: slot === 'done' ? draw.value(d.die) : null,
         say: slot === 'done' ? draw.label(d.die) : petLine(d.ask, pet) || (d.kind === 'end' ? '掷最后一次' : '掷骰子'),
-        miss: out ? petLine(out.miss, pet) : '',
+        miss: out && out.miss ? petLine(out.miss, pet).split('\n') : [],
         still: reduced,
       };
       const first = !!out && !this._told;

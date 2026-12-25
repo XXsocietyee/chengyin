@@ -393,7 +393,7 @@ public final class DiceRunExtras {
         array(run, "asked").add(stop);
         ObjectNode item = NODES.objectNode().put("stop", stop).put("from", ASK).putNull("stat").put("d", 0);
         item.setAll((ObjectNode) one.get("give").deepCopy());
-        item.put("name", DiceRunRules.text(item.path("name").asText(), DiceRunRules.petName(run.path("pet").asText())));
+        item.put("name", DiceRunRules.text(item.path("name").asText(), run.path("pet").asText()));
         item.put("in", inBag(run) < BAG ? "bag" : "wait");
         array(run, "items").add(item);
         return true;

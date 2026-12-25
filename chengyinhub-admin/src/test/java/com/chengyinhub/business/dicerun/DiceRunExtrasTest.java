@@ -152,7 +152,6 @@ class DiceRunExtrasTest {
         assertEquals(2, g.view().get("items").size());
     }
 
-    /** 能配的零件都有名字。 */
     private static final String LOSE = "{\"afterStop\":1,\"loseGive\":{\"mid\":{\"id\":\"umbrella\",\"name\":\"还回来的伞\"},\"end\":{\"id\":\"postcard\",\"name\":\"对岸寄来的明信片\"}}}";
 
     /** 掷输给的东西不占格子:背包满了照样直接进来,后面该给的一格都不少;它也不算「没得到过」。 */
@@ -188,6 +187,15 @@ class DiceRunExtrasTest {
         assertEquals("豆芽拖出来的伞", g.view().path("items").path(0).path("name").asText());
     }
 
+    /** 问话送的那件,名字里的 {pet} 是这一局那只,不是默认那只。 */
+    @Test
+    void theNameOnAnAskedGiftSaysWhichPet() throws Exception {
+        Game g = started("{'petStops':{'1':{'play':'ask','ask':{'items':[{'q':'这是什么','say':'拿着。','give':{'id':'bell','name':'{pet}的铃铛'}}]}}}}".replace('\'', '"'), 14, 4, 8, 2);
+        assertTrue(g.play("{'op':'ask','stop':1,'i':0}"));
+        assertEquals("豆芽的铃铛", g.view().path("items").path(0).path("name").asText());
+    }
+
+    /** 能配的零件都有名字。 */
     @Test
     void everyPartHasAName() throws Exception {
         for (String part : "crank knob hand rope wing film lens stamp key ring leaf bulb bucket brush coin".split(" ")) {
