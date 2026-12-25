@@ -150,7 +150,6 @@ page{ background: var(--cy-bg-page);}
   visibility: visible;
   height: auto;
   /*box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);*/
-  animation: tabSlideDown 0.3s ease-out;
 }
 
 /* 吸顶导航栏样式 */

@@ -1,14 +1,4 @@
 /* 主题详情页与商家版主题页共用的样式 */
-@keyframes tabSlideDown {
-  from {
-    transform: translateY(-100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
 .topic .slide1 .slide-txt { width: 100%; position: absolute; bottom: 0; left: 0; box-sizing: border-box; text-align: center; }
 .topic .slide1 .slide-txt .txt1 { font-size: var(--cy-font-display); font-weight: bold; }
 .topic .slide1 .cover-brief { max-width: none; }  /* 与下方「查看详情与报名」按钮同宽;商家版 merchantinfo.wxss 同步 */
