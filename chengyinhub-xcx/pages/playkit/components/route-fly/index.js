@@ -27,6 +27,7 @@ const SWAP_MS = 120;         // 末格盖上去这么久才拆视频,中间不�
 const QUICK_IMG_MS = 300;    // 底图这么久没到就先飞
 const TICK = 33;
 const PAD = { stardust: '#05060c', paper: '#d6c29c', survival: '#ccd6e1', cyber: '#0a0c18' };   /* ds-ok 代码画的底四边的颜色:镜头斜着看,图外面接着是它 */
+const SKIP_IN_MS = 450;
 const SKY = 150;   // Skyline:逻辑层写帧间隔(ms),视图层 transition 补间
 const SAMPLE = 50;   // this.animate 取样间隔(ms,时间线时间)
 const STATE_MS = 50; // 离散状态循环
@@ -80,7 +81,7 @@ Component({
   },
   data: {
     dim: 0, farAt: '', labS: '', labF: '',
-    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', pad: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', litMode: '', blackOff: false, hazeOn: false, cloudGo: false, lvOn: false, etaOn: false, cardPre: true, legUp: false, flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
+    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', pad: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', litMode: '', blackOff: false, hazeOn: false, cloudGo: false, lvOn: false, etaOn: false, cardPre: true, legUp: false, flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false, skipIn: false,
     vmode: '', vsrc: '', vposter: '', vshow: false, imgHold: false, film: false, filmA: '', filmB: '', filmUp: false, filmEnd: false,
     plain: false, leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
@@ -120,7 +121,7 @@ Component({
         if (!this._leg && !this._vid && !this.data.cardOn) { this._stop(); this._endFrame(); this.setData({ blackOff: true, cardOn: true }); }
       }, 300);
     },
-    detached() { this._stop(); clearInterval(this._wd); this._vClear(); if (this._swap) clearTimeout(this._swap); if (this._riseT) clearTimeout(this._riseT); this._fxOff = true; },
+    detached() { this._stop(); clearInterval(this._wd); this._vClear(); if (this._swap) clearTimeout(this._swap); if (this._riseT) clearTimeout(this._riseT); clearTimeout(this._skipT); this._fxOff = true; },
   },
   methods: {
     /** 纸本路线卡(开场 / 章间同一套)的毛边遮罩与按钮印字边:卡一出现按实际尺寸生成一次 */
@@ -268,6 +269,8 @@ Component({
         this._ms = motionScale();
         const t0 = this._leg ? 0 : this._quick ? Math.min(this._tl.T_END - 1, (Date.now() - this._born) / this._ms) : RF.T_LOAD;
         this._t0 = Date.now() - t0 * this._ms;
+        // 开了掷骰的:露出来头一下「起点」正好在右下角,「跳过」晚一点再淡进来;点屏幕别处照旧能跳
+        if ((this.data.card || {}).dice) this._skipT = setTimeout(() => this.setData({ skipIn: true }), SKIP_IN_MS * this._ms);
         // Skyline 不支持组件 animate(官方 migration/compatibility.html):worklet 在 UI 线程驱动(fly-sky.js);没有 worklet 时每 SKY ms 写一帧,CSS transition 补间(.m3--sky)
         const sky = this.renderer === 'skyline';
         this._wk = sky ? FS.start(this, t0) : null;

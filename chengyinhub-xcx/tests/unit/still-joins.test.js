@@ -24,6 +24,16 @@ test('路线地图：分完点露出来第一格就在动，布局先到、后�
 })
 test('路线地图：没开掷骰的那一遍照旧，黑幕退了才动', () => { for (const early of [true, false]) assert.equal(fly({ chs: [], stats: [] }, early)._tl.T_BLACK, 417) })
 
+test('路线地图：露出来 450 毫秒以后「跳过」才淡进来；点地图照样跳；没开掷骰的一露出来就有', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const wxml = require('node:fs').readFileSync(path.join(X, 'pages/playkit/components/route-fly/index.wxml'), 'utf8'), hush = /\{\{(card\.dice && !skipIn[^}]*)\? 'is-hush'/.exec(wxml)
+  assert.ok(hush, '外层没有挂 is-hush'); const hidden = (vm) => new Function('card', 'skipIn', 'vmode', 'reducedMotion', 'return !!(' + hush[1] + ')')(vm.data.card, vm.data.skipIn, vm.data.vmode, vm.data.reducedMotion)
+  const open = (card) => { const vm = fly(card, false); vm.play(); vm.onImgLoad(); return vm }
+  const vm = open({ quick: true, dice: true, chs: [], stats: [] }); assert.ok(hidden(vm), '刚露出来就看得见'); t.mock.timers.tick(440); assert.ok(hidden(vm), '不到 450 毫秒'); t.mock.timers.tick(20); assert.ok(!hidden(vm), '过了 450 毫秒还没出来')
+  const tap = open({ quick: true, dice: true, chs: [], stats: [] }); tap.onSkip(); assert.equal(tap.data.blackOff, true, '藏着的时候点地图也要能跳'); assert.ok(!hidden(open({ chs: [], stats: [] })))
+  vm._stop(); tap._stop()
+})
+
 /* ---------- 护照最后那一格盖着真票夹 ---------- */
 let wallet; const G = {}, was = { getApp: global.getApp, Page: global.Page, wx: global.wx }
 global.getApp = () => ({ globalData: G, getImgUrl: (s) => s, getUserID: () => '7', getPageSize: () => 10, getTotalPage: (t, n) => Math.ceil(t / n), getRequestErrorMessage: (r, s) => s, sendRequest() {} })

@@ -55,6 +55,6 @@ test('四条短的、正文又长：先缩选项，正文一号不缩', () => {
   const d = (n) => ({ stepId: 'a', q: '还有十分钟', body: '搬东西的车就要到了。录音机还放在窗台上，你打算怎么办？', hints: [], options: ['敲门', '推门', '车票', '钥匙'].slice(0, n).map((label, i) => ({ id: 'o' + i, label })) })
   const a = play([], { data: d(2) }), b = play([], { data: d(4) }); A.equal(a.o()[0].fs, 64); A.ok(b.o()[0].fs < 64 && b.o()[0].fs >= 40, `${b.o()[0].fs}`); A.equal(b.m.z.m.b.fs, a.m.z.m.b.fs); A.equal(b.m.z.m.t.fs, a.m.z.m.t.fs)
 })
-test('没开掷骰：字号、示范照旧，起笔过 76', () => {
-  const s = play(['敲门', '推门'], { dice: false }), r = s.o()[0]; A.equal(r.lines[0].x, 76); A.equal(r.fs, s.m.z.z.o); let far = 0; for (let i = 0; i < 400; i += 1) { s.run(1 / 60); far = Math.max(far, r.s - r.lo) } A.ok(far < 47)
+test('没开掷骰：字号、位置、示范照旧', () => {
+  const s = play(['敲门', '推门'], { dice: false }), r = s.o()[0]; A.equal(r.lines[0].x, 28); A.equal(r.fs, s.m.z.z.o); let far = 0; for (let i = 0; i < 400; i += 1) { s.run(1 / 60); far = Math.max(far, r.s - r.lo) } A.ok(far < 47)
 })

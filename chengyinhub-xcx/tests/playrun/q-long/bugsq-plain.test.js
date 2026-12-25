@@ -1,20 +1,23 @@
 'use strict'
-// 真机第 97、98 条是没开掷骰的城市线：长选项描到一半停手不能整句退回；答完那句话一行一块，不靠 white-space。
+// 一行一块、长选项停手不退、起笔离屏边远一点，只在开了掷骰的主题里；没开的照原样。
 const test = require('node:test'), A = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
-const X = path.join(__dirname, '../../..'), C = path.join(X, 'pages/playrun/components')
-const { kinds } = require('../q-edge/starts.js')
+const C = path.join(__dirname, '../../../pages/playrun/components')
+const { kinds, LOOKS } = require('../q-edge/starts.js')
 const K = kinds(), LONG = ['把门留着，等她自己推开再开灯', '先敲三下门，报上你自己的名字', '什么也不说，把那张字条塞进去']
-
-test('没开掷骰：长选项描到七成停手 5 秒，还在原处', () => {
-  const s = K.story('cyber', 390, false, LONG), r = s.m.z.m.o[0]
-  s.m.down([r.lines[0].x, r.y + r.lh / 2])
-  for (let x = r.lines[0].x; x < r.lines[0].x + r.lines[0].w * 0.7; x += 4) { s.m.move([x, r.y + r.lh / 2]); s.c.go(1 / 60) }
-  s.m.up(); const at = r.s; A.ok(at > r.s0 + 40, '没描上'); s.c.go(5); A.ok(Math.abs(r.s - at) < 0.5, `退了 ${at} → ${r.s}`); A.deepEqual(s.got, [])
+function part(dice) {
+  const s = K.story('cyber', 390, dice, LONG), r = s.m.z.m.o[0], l = r.lines[0], y = r.y + r.lh / 2
+  s.m.down([l.x, y]); for (let x = l.x; x < l.x + l.w * 0.7; x += 4) { s.m.move([x, y]); s.c.go(1 / 60) }
+  s.m.up(); const at = r.s; A.ok(at > r.s0 + 40, '没描上'); s.c.go(5); A.deepEqual(s.got, []); return [r.s, at, r.s0]
+}
+test('长选项描到一半停手：没开掷骰的退回去，开了的停在原处', () => {
+  const [s, , s0] = part(false); A.ok(Math.abs(s - s0) < 1, `没退 ${s}`)
+  const [d, at] = part(true); A.ok(Math.abs(d - at) < 0.5, `退了 ${at} → ${d}`)
 })
-test('没开掷骰：题面、正文、回话都一行一块，不直接铺整段', () => {
+test('没开掷骰：四套剧情题起笔还在 28', () => { for (const look of LOOKS) A.equal(K.story(look, 390, false).left, 28) })
+test('一行一块都关在开了掷骰里，没开的直接铺整段', () => {
   for (const f of ['q-shell', 'q-story']) {
-    const x = fs.readFileSync(path.join(C, f, 'index.wxml'), 'utf8')
-    for (const v of ['stem.q', 'q.body', 'st.msg', 'step.q', 'step.prev', 'hint', 'item.t']) A.ok(!new RegExp('wx:else>\\{\\{' + v.replace('.', '\\.') + '\\}\\}').test(x), f + ' ' + v)
-    A.ok(x.includes('ln.rows('), f)
+    const x = fs.readFileSync(path.join(C, f, 'index.wxml'), 'utf8'), n = x.split('ln.rows(').length - 1
+    A.ok(n > 4, f); A.equal((x.match(/<block wx:if="\{\{dice\}\}"><view wx:for="\{\{ln\.rows\(/g) || []).length, n, f)
+    A.equal((x.match(/<\/block><block wx:else>\{\{/g) || []).length, n, f)
   }
 })
