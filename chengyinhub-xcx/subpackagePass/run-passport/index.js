@@ -48,6 +48,7 @@ const BOOKS = { survival: () => require('./survival.js'), paper: () => require('
 const lamps = (s) => [s.acc, s.acc2].map((c) => rgb(c).map((v) => v / 255));
 const LATE = 400;        // 点了以后备了这么久还没好，就走短版
 const BUSY = 8;          // 备书的时候一帧干不满这么多毫秒就不让，零碎的几步并在一帧里：让一次手机上就等一帧
+const HASTE = 8, WARM = 3;   // 人已经停在看全程那一格等着：一帧多做几步，早点露面
 const JOIN = 3;          // 最多连着并几步：画布的活是攒着的，并多了最后一次全算出来，一卡就是一百毫秒
 const SHARP = 1.5;       // 画布比页面像素密几倍，四本都照这个量过
 
@@ -104,7 +105,7 @@ Component({
     // from：屏幕大小变了、显卡丢了，从原来那一刻接着
     _open(from) {
       const { at, wait, actions, trips: given } = this.data.data || {}, open = !!(given && given[0] && given[0].open), seen = !!(this.data.data || {}).seen || open, none = !given || !given.length, trips = none ? [] : given.map((t) => ({ ...t, ...(t.open ? { photos: [], card: null } : null) })); // 路线卡后来才补进来，记在自己这份里
-      if (!this._ready || (none && !seen) || (this.data.data || {}).hush) return;
+      if (!this._ready || (none && !seen) || (this.data.data || {}).hush) { if (this._ready && this._hushed()) sticker.early((this.data.data || {}).pet || this.data.pet); return; }   // 贴纸那张图的文件先下着：不解开，不碰画布
       const was = from && this._job && this._job.film ? this._job.film.place : null;
       this._close(true);
       const win = wx.getWindowInfo();
@@ -180,11 +181,14 @@ Component({
     async _extra(job, t0) {
       const live = () => this._job === job;
       if (!job.all[1].trip.photos.length && job.end) await job.end; // 没拍照：盖章那一页印的是最后一站的图，和照片一样要等
-      while (live() && !job.pics.done && job.clock.now() - t0 < (job.gone ? GRACE : EXTRA)) await job.clock.wait(16);
+      while (live() && !job.pics.done && job.clock.now() - t0 < this._most(job)) await job.clock.wait(16);
       if (live()) this._fill(job);
     },
     // 路线图正走着：别抢它的手机
     _hushed() { return !!(this.data.data || {}).hush; },
+    // 盖在上面的已经演完、停着等它
+    _haste() { const d = this.data.data || {}; return !!(d.wait && d.cover) && !d.hush; },
+    _most(job) { return job.gone || this._haste() ? GRACE : EXTRA; },
     // 让一帧。在演、手里拿着纸的时候一直让着
     async _calm(job) {
       await job.clock.wait(1);
@@ -219,7 +223,7 @@ Component({
         const [image, near, ...photos] = real(got);
         photos.forEach((im, i) => { if (im) job.pics.put(list[i].url, im); });
         await this._extra(job, t0);
-        await Promise.race([pet, job.clock.wait(Math.max(0, t0 + EXTRA - job.clock.now()))]); job.packed = true;
+        await Promise.race([pet, job.clock.wait(Math.max(0, t0 + this._most(job) - job.clock.now()))]); job.packed = true;
         if (!alive()) return false;
         let t = Date.now(), woke = t, joined = 0;
         const kept = job.kept = list.filter((_, i) => photos[i]), ticket = job.open ? null : this._ticket();
@@ -229,13 +233,14 @@ Component({
           ticket: ticket && { ...ticket, image, near }, sticker: job.sticker,
           lamps: lamps(s),
           make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: Math.round(w), height: Math.round(h) }),
-          rest: async () => { joined += 1; if (joined > JOIN || Date.now() - woke >= BUSY || this._hushed() || (job.film && !job.film.calm)) { await this._calm(job); woke = Date.now(); joined = 0; } t = Date.now(); },
+          rest: async () => { joined += 1; if (joined > (this._haste() ? HASTE : JOIN) || Date.now() - woke >= BUSY || this._hushed() || (job.film && !job.film.calm)) { await this._calm(job); woke = Date.now(); joined = 0; } t = Date.now(); },
           lap: (step) => { this._time('paint', t, step); t = Date.now(); },
         });
         if (this._hushed()) await this._calm(job);
         if (!alive()) { book.off(); return false; }
         job.sceneBook = book; if (ticket && image && !job.still) await this._poster(job, { ...ticket, image, near }, sw, sh); if (!alive()) return false; try { job.hold = createHoldGl(gl, { sw, sh }); job.hold.warm(); } catch (e) { job.hold = null; } // 备不好就只是拿不起来
-        if (!job.gone) job.hot = await warm(book, () => this._calm(job).then(() => alive() && !job.gone && !job.rest), job.seen) && !job.seen;
+        let n = 0; const go = () => alive() && !job.gone && !job.rest;
+        if (!job.gone) job.hot = await warm(book, () => { n += 1; return this._haste() && n % WARM && go() ? Promise.resolve(true) : this._calm(job).then(go); }, job.seen) && !job.seen;
         if (!alive()) return false;
         if (job.gone) { if (!job.film) this._late(job, trip); } else { job.set = true; this._shown(job); }   // 备好了：盖在上面的路线图可以收了
         return true;
