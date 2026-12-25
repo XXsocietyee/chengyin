@@ -95,9 +95,10 @@ function createPic(make) {
       if (wet && !T.smear) cut(mir, wet, v, T, eye, r.x - w / 2, y0, k);
       done(mir, key, t); put(1);
     },
-    /* 骰子压在地上。q：{ x, y 贴地那一点在屏上, r 半径, up 离地几个半径, lit 自己多亮 0～1, c 光的颜色, q 朝向, n 亮着的那一面 } */
-    dice(x, v, T, list, wet, sc, t, eye, a) {
+    /* 骰子压在地上。q：{ x, y 贴地那一点在屏上, r 半径, up 离地几个半径, lit 自己多亮 0～1, c 光的颜色, q 朝向, n 亮着的那一面, k 骰子收走时淡到几成，不给是 1 } */
+    dice(x, v, T, list, wet, sc, t, eye, all) {
       list.forEach((q, id) => {
+        const a = all * (q.k == null ? 1 : q.k); if (a <= 0) return;
         const S = shade(q.up / 2), f = S.core, d = dOfY(v, q.y), flat = EYE / d, r = q.r, s = T.sunAt, low = Math.pow(f, .32);
         /* 光：摊在地上的一片。一层软的打底，一层照在石子尖上的碎亮点，往人这边拖得长一点 */
         if (q.lit > .02) { const w = lamp(q.c), W = r * 6.4, up = r * 1.5 * (.5 + flat), dn = r * 3.4 * (.5 + flat); x.globalAlpha = a * q.lit * (.4 + .6 * low); x.drawImage(w.c, 0, 0, TILE[0], TILE[1] / 2, q.x - W / 2, q.y - up, W, up); x.drawImage(w.c, 0, TILE[1] / 2, TILE[0], TILE[1] / 2, q.x - W / 2, q.y, W, dn);
