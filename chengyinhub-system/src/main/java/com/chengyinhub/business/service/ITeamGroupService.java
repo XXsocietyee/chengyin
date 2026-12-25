@@ -68,6 +68,13 @@ public interface ITeamGroupService {
      */
     ActivityCancelResult cancelTopicByHost(Long topicId, Long hostMemberId, Long actorMemberId, String reason);
     ActivityCancelResult cancelTopicByHost(Long topicId,Long hostMemberId,Long actorMemberId,String reason,Long cancellationEpoch);
+    /**
+     * 本人发起、还没完成的取消当时存下的原因;没有则 null。重试要沿用它:机审时好时坏会让同一句话两次得到
+     * 不同的公开原因,回执比对就把重试当成另一次取消拒掉。只读,不授权:取消本身仍逐项核对身份和范围。
+     */
+    String unfinishedActivityCancelReason(Long activityId, Long actorMemberId);
+    /** 同上,主题取消;cancellationEpoch 为空按第 0 轮。 */
+    String unfinishedTopicCancelReason(Long topicId, Long actorMemberId, Long cancellationEpoch);
     /** Read-only original cancellation cursor, with the same current host authorization as preview. */
     Long topicCancellationEpoch(Long topicId,Long hostMemberId);
 

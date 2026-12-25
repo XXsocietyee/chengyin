@@ -11,7 +11,7 @@ import java.util.function.Supplier;
  *   <li>机审没结论(繁忙 / 不可用 / 需人工复核):照常取消,原话不展示,改用固定文案;</li>
  *   <li>判定违规:拒绝,主办方改写后再取消。</li>
  * </ul>
- * 取消回执按原因比对同一次请求。首次退回固定文案、重试时机审恢复的,用固定文案重试即命中原回执。
+ * 取消回执按原因比对同一次请求。上次没完成的取消由调用方沿用回执里的原因,不用这里的结果。
  */
 public final class HostCancelReason {
     public static final String ACTIVITY = "主办方取消活动";
