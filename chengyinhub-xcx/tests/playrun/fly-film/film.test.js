@@ -17,7 +17,7 @@ function phone(t, answer = {}) {
   const asked = [], was = global.wx, say = (o, k, r) => setTimeout(() => (r ? o.success(r) : o.fail({ errMsg: 'fail' })), 0), at = (u) => { asked.push(u); const k = Object.keys(answer).find((n) => u.endsWith(n)); return k ? answer[k] : 'ok' }
   global.wx = {
     getImageInfo: (o) => say(o, 0, at(o.src) === 'ok' && { path: 'wx:' + o.src.split('/').pop() }),
-    request: (o) => { const a = at(o.url), m = /1\.json$/.test(o.url); say(o, 0, a !== 'off' && { statusCode: a === 'ok' ? 200 : 404, data: a === 'ok' ? (m ? S.manifest() : S.camera()) : 'x' }) },
+    request: (o) => { const a = at(o.url), list = o.url === S.FILM_BASE + '1.json' ? S.filmList() : /1\.json$/.test(o.url) ? S.manifest() : S.camera(); say(o, 0, a !== 'off' && { statusCode: a === 'ok' ? 200 : 404, data: a === 'ok' ? list : 'x' }) },
     downloadFile: (o) => { const a = at(o.url); say(o, 0, a !== 'off' && { statusCode: a === 'ok' || a === 'page' ? 200 : 404, tempFilePath: a === 'page' ? 'tmp-page' : 'tmp-film' }) },
     getFileSystemManager: () => ({ readFile: (o) => say(o, 0, { data: o.filePath === 'tmp-page' ? 'tml>' : MP4 }) }), getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }),
   }; t.after(() => { global.wx = was }); return asked
@@ -32,14 +32,56 @@ test('片子没有、断网、下来是一页报错的字：不给播；末格�
   for (const f of ['a-first.jpg', 'a-last.jpg']) { const { film } = await get(t, LOOK, { [f]: 'off' }); assert.ok(!F.ready(film, 'paper', 'blue'), f) }
   const { film } = await get(t, LOOK, { 'camera.json': '404' }); assert.ok(F.ready(film, 'paper', 'blue')); assert.equal(film.end, undefined)
 })
-test('页面：拿到清单、站点对得上才开始下；站点换过了不下。没写 film 的线路多一个请求都没有', async (t) => {
-  const page = (nodes) => ({ ...fly, _look: LOOK, _flyBase: S.BASE, _flyPatchKm() {}, _briefBg() {}, setData(p) { Object.assign(this.data, p) }, data: { topicId: 1, nodes, dice: { on: true }, routeFly: {}, storyIntro: {} } })
+test('页面：拿到清单、站点对得上才开始下；站点换过了不下。线路清单没写 film 也照样有片子', async (t) => {
+  const page = (nodes) => ({ ...fly, _look: LOOK, _flyBase: S.BASE, _filmBase: S.FILM_BASE, _flyPatchKm() {}, _briefBg() {}, setData(p) { Object.assign(this.data, p) }, data: { topicId: 1, nodes, dice: { on: true }, routeFly: {}, storyIntro: {} } })
   const run = async (nodes) => { const asked = phone(t), p = page(nodes); p._flyPrep(); await wait(60); clearTimeout(p._flyLate); return { asked, p } }
   // node 的 require 没有 async：自己给一个，把这份页面方法重新跑一遍
   const file = require.resolve(X + '/pages/play/utils/play-fly.js'), src = fs.readFileSync(file, 'utf8'), m = { exports: {} }, req = (k) => require(path.resolve(path.dirname(file), k)); req.async = (k) => Promise.resolve().then(() => req(k)); new Function('require', 'module', 'exports', src)(req, m, m.exports); Object.assign(fly, m.exports.methods())
   const a = await run(S.nodes()); assert.equal(a.asked.filter((u) => /a-/.test(u)).length, 5, a.p._flyWhy); assert.ok(F.ready(a.p._flyLayout.film, 'paper', 'blue')); assert.equal(a.p._flyLayoutFor(a.p._flyLayout).film, a.p._flyLayout.film)
-  const b = await run(S.nodes().map((n) => ({ ...n, lng: n.lng + 0.05 }))); assert.deepEqual(b.asked, [S.BASE + '1.json'])
+  const b = await run(S.nodes().map((n) => ({ ...n, lng: n.lng + 0.05 }))); assert.deepEqual(b.asked, [S.FILM_BASE + '1.json', S.BASE + '1.json'])
   assert.equal(RF.layoutFromManifest({ ...S.manifest(), film: undefined }).film, null)
+})
+
+/* ---------- 片子的清单另一份 ---------- */
+const OLD = S.BASE + '1.json', NEW = S.FILM_BASE + '1.json'
+const OLD_FILM = { 'paper-blue': { video: 'old.mp4', first: 'old-first.jpg', last: 'old-last.jpg', map: 'old-map.jpg', camera: 'old-camera.json' } }   // 线路清单里写着的 film：谁都不该去下
+const ok = (data) => ({ statusCode: 200, data }), line = () => ok(S.manifest(OLD_FILM))
+/** 进页，两份清单什么时候回来由用例说；别的请求当场回 */
+async function enter(t, { dice = true, look = LOOK, more = {} } = {}) {
+  const asked = phone(t), was = global.wx.request, held = {}, ready = []
+  global.wx.request = (o) => { if (o.url !== OLD && o.url !== NEW) return was(o); asked.push(o.url); held[o.url] = o }
+  const p = { ...fly, _look: look, _flyBase: S.BASE, _filmBase: S.FILM_BASE, _flyPatchKm() {}, _briefBg() {}, _flyDraw() {}, _maybeLeg() { ready.push(1) }, setData(q) { Object.assign(this.data, q) }, data: { topicId: 1, nodes: S.nodes(), dice: { on: dice }, routeFly: {}, storyIntro: {} }, ...more }
+  p._flyPrep(); t.after(() => clearTimeout(p._flyLate))
+  const back = async (u, r) => { if (r) held[u].success(r); else held[u].fail({ errMsg: 'request:fail' }); await wait(30) }
+  return { p, asked, held, ready, back, film: () => p._flyLayout && p._flyLayout.film, files: () => asked.filter((u) => u !== OLD && u !== NEW) }
+}
+const WANT = Object.values(S.FILM).map((n) => S.BASE + n).sort()
+
+test('掷骰的线：两份清单一起发；新清单后回来，路线图不等它，回来了照样下', async (t) => {
+  const e = await enter(t); assert.deepEqual(e.asked.slice().sort(), [NEW, OLD].sort())
+  await e.back(OLD, line()); assert.equal(e.ready.length, 1, 'ready 被片子清单拖住了'); assert.ok(e.p._flyLayout); assert.equal(e.film(), null, '线路清单里的 film 还在读'); assert.deepEqual(e.files(), [])
+  await e.back(NEW, ok(S.filmList())); assert.deepEqual(e.files().sort(), WANT); assert.ok(F.ready(e.film(), 'paper', 'blue')); assert.equal(e.ready.length, 1)
+})
+test('掷骰的线：新清单先回来，线路清单到了才下，ready 的时刻不变', async (t) => {
+  const e = await enter(t); await e.back(NEW, ok(S.filmList())); assert.deepEqual(e.files(), []); assert.equal(e.p._flyLayout, null); assert.equal(e.ready.length, 0)
+  await e.back(OLD, line()); assert.equal(e.ready.length, 1); assert.deepEqual(e.files().sort(), WANT); assert.ok(F.ready(e.film(), 'paper', 'blue'))
+})
+test('掷骰的线：新清单不回来、断网、404、回来一页网页、没写 film、外观配色对不上，都当没有片子', async (t) => {
+  for (const [how, r, look] of [['不回来'], ['断网', null], ['404', { statusCode: 404, data: S.filmList() }], ['网页', ok('<html>oops</html>')], ['没写 film', ok({})], ['空的', ok(null)], ['配色不对', ok(S.filmList()), { style: 'PAPER', palette: 'RED' }]]) {
+    const e = await enter(t, { look: look || LOOK }); await e.back(OLD, line()); if (how !== '不回来') await e.back(NEW, r)
+    assert.equal(e.ready.length, 1, how); assert.ok(e.p._flyLayout.baked, how); assert.ok(!e.film(), how); assert.deepEqual(e.files(), [], how); assert.equal(e.asked.length, 2, how + '：重试了')
+  }
+})
+test('掷骰的线：新清单回来时已经换了线、换了布局，不认', async (t) => {
+  for (const swap of [(p) => { p._flyFor = '2' }, (p) => { p._flyLayout = { film: null } }]) {
+    const e = await enter(t); await e.back(OLD, line()); const L = e.p._flyLayout; swap(e.p); await e.back(NEW, ok(S.filmList())); assert.deepEqual(e.files(), []); assert.equal(L.film, null); assert.ok(!e.film())
+  }
+})
+test('没开掷骰：只要线路清单这一份，清单里写着 film 也不读', async (t) => {
+  const e = await enter(t, { dice: false }); assert.deepEqual(e.asked, [OLD]); await e.back(OLD, line()); assert.deepEqual(e.asked, [OLD]); assert.equal(e.ready.length, 1); assert.equal(e.film(), null)
+})
+test('预览递了本地清单：一个请求都不发', async (t) => {
+  const e = await enter(t, { more: { _flyManifest: S.manifest(), data: { topicId: 1, isPreview: true, nodes: S.nodes(), dice: { on: true }, routeFly: {}, storyIntro: {} } } }); assert.deepEqual(e.asked, []); assert.ok(e.p._flyLayout)
 })
 
 /* ---------- 开场组件 ---------- */

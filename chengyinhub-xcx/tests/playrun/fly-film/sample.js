@@ -17,6 +17,8 @@ const FILM = { video: 'a-film.mp4', first: 'a-first.jpg', last: 'a-last.jpg', ma
 const Z = 17, X0 = 16777216, Y0 = 16770000, ll = (x, y) => { const n = 256 * Math.pow(2, Z), k = Math.PI - 2 * Math.PI * (y + Y0) / n; return { lng: (x + X0) / n * 360 - 180, lat: 180 / Math.PI * Math.atan(Math.sinh(k)) } }
 const path = road.map((p) => [Math.round(p[0] * 1000), Math.round(p[1] * 1800)])
 const manifest = (film = { 'paper-blue': FILM }) => ({ W: 1000, H: 1800, z: Z, x0: X0, y0: Y0, km: 1.2, path, stops: at.map((i) => [path[i][0], path[i][1], i]), film })
+/** 片子自己的清单：五样都是整条地址，和线路清单不在一处 */
+const FILM_BASE = 'https://web/film/', filmList = () => ({ film: { 'paper-blue': Object.fromEntries(Object.entries(FILM).map(([k, n]) => [k, BASE + n])) } })
 const NAMES = ['旧书铺', '修表摊', '茶水间', '晒谷场', '小码头', '钟楼下']
 const nodes = (n = N) => at.slice(0, n).map((i, k) => ({ nodeId: k + 1, name: `${k + 1} · ${NAMES[k]}`, chapterId: 1, done: true, doneAt: k + 1, imgUrl: k === 3 ? '' : `https://web/pic/${k}.jpg`, ...ll(path[i][0], path[i][1]) }))
-module.exports = { N, FRAMES, BASE, FILM, road, at, shot, camera, manifest, nodes, ll }
+module.exports = { N, FRAMES, BASE, FILM, FILM_BASE, filmList, road, at, shot, camera, manifest, nodes, ll }
