@@ -323,3 +323,10 @@ test('收藏：掷骰局玩家拍的照片优先、天色压暗；没开的照�
   assert.match(stampModel(list, 'look--survival look-dice', '').pinStyle, /#1A2233/);
   assert.match(stampModel(list, 'look--survival', '').pinStyle, /#5D707D/);
 });
+
+test('L5-051 顶栏背包数字：挖到的零件算一件，放在待领取里的不算', () => {
+  const { countsOf } = require('../../../pages/play/utils/theme-backpack.js');
+  const tea = { stop: 1, id: 'tea', name: '凉茶', in: 'bag', stat: 'sta', d: 3 }, part = { stop: 2, from: 'part', part: true, id: 'coil', name: '线圈', in: 'bag', stat: null, d: 0 };
+  const num = (items) => { const c = countsOf(require(DIR).bag({}, { enabled: true, items, answers: [], road: {}, zero: [], stat: { hp: 4, sta: 5, luck: 2 }, caps: { hp: 5, sta: 10, luck: 5 }, pet: 'peng', start: { ok: true }, clue: '一句' }, { nodes: [], chapterId: 1, art: () => '' })); return c.items + c.clues; };
+  assert.deepEqual([num([]), num([tea]), num([tea, part]), num([tea, { ...part, in: 'wait' }])], [1, 2, 3, 2]);
+});
