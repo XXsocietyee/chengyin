@@ -1983,7 +1983,11 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
         self.assertTrue(all(o["forbidden_backrefs"] and "allowed_consumers" not in o for o in q_owners))
         # 原 60 条 Q_ 边保持冻结;与 PC_(平台自发兑换码,2026-11-23)相连的 4 条在下方 PC_ 段逐条断言,
         # 与 R17_(r17 车道,2026-12-22)相连的 2 条在下方 r17 段逐条断言。
+        # 同伴席位票带「已通关」和外观,读本人票夹那份只读查询(业主 1225 同意):只多这 1 条,单独断言,原 60 条不变。
+        seat_query = ("Q_SEAT_INVITATION_API", "C_REGISTRATION_QUERY_APPLICATION")
+        self.assertEqual(1, [tuple(e) for e in now["allowed_directions"]].count(seat_query))
         self.assertEqual(60, len([e for e in now["allowed_directions"] if any(n.startswith("Q_") for n in e)
+                                  and tuple(e) != seat_query
                                   and not any(n.startswith(("PC_", "R17_")) for n in e)]))
         # 上线候选新增边界(业主 2026-11-10/11 批准上线):8 个 P_ 职责各登记 1 个类型,只有反馈链 2 条前向边。
         p_owners = [o for o in now["owners"] if o["id"].startswith("P_")]
@@ -2201,15 +2205,21 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                           ("UD_USAGE_CHOICE", "UD_USAGE_CHOICE_STORE"),
                           ("UD_USAGE_CHOICE_API", "UD_USAGE_CHOICE_PORT")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("UD_") for n in e)})
+        # 宠物说话(业主 1225 同意):只登记 PetChatService 这 1 个类,没有对外方向。
+        pn = [o for o in now["owners"] if o["id"].startswith("PN_")]
+        self.assertEqual([("PN_PET_CHAT", "chengyinhub-system", ["com.chengyinhub.business.service.impl.PetChatService"],
+                           ["com.chengyinhub.web.controller.api.ApiAiNpcController"])],
+                         [(o["id"], o["module"], o["members"], o["forbidden_backrefs"]) for o in pn])
+        self.assertEqual([], [e for e in now["allowed_directions"] if any(n.startswith("PN_") for n in e)])
         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
         def pre_owners(owners):
-            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "R17_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_"))
+            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "R17_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_", "PN_"))
                     and o["id"] not in l8_owners and o["id"] not in r9_owners
                     and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
         def pre_directions(directions):
             return [e for e in directions
-                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "R17_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_")) for n in e) and tuple(e) not in self.original_intent_edges
+                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "R17_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_", "PN_")) for n in e) and tuple(e) not in self.original_intent_edges
                     and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))

@@ -2560,6 +2560,12 @@
         "module": "chengyinhub-admin",
         "members": ["com.chengyinhub.web.controller.api.ApiPrivacyAnalyticsController"],
         "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AnalyticsPreferenceServiceImpl", "com.chengyinhub.business.mapper.MemberAnalyticsPreferenceMapper"]
+      },
+      {
+        "id": "PN_PET_CHAT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.PetChatService"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiAiNpcController"]
       }
     ],
     "allowed_directions": [
@@ -3078,6 +3084,7 @@
       ["Q_SCOPED_LEADERBOARD_API", "Q_SCOPED_LEADERBOARD_STORAGE"],
       ["Q_SEAT_INVITATION", "Q_SEAT_INVITATION_STORAGE"],
       ["Q_SEAT_INVITATION_API", "Q_SEAT_INVITATION"],
+      ["Q_SEAT_INVITATION_API", "C_REGISTRATION_QUERY_APPLICATION"],
       ["Q_TOPIC_REVISION", "D_CONTENT_RULES"],
       ["Q_TOPIC_REVISION", "Q_TOPIC_REVISION_STORAGE"],
       ["Q_VIDEO_BOUNTY", "Q_ATTRIBUTION"],
