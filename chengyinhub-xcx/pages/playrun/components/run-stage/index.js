@@ -91,7 +91,7 @@ Component({
     // 服务器回了话就是通了：微信没说「连上了」，断网那条也自己收
     heard() { if (this._cut()) this._go({ type: 'online' }); },
     tell(name, payload) {
-      if (name === 'tale-laid') { const p = getCurrentPages().pop(), api = this._api; if (p && p.data && (p.data.dice || {}).hush) { setTimeout(() => { if (this._live && this._api === api) this.tell(name); }, 32); return; } }   // 铺好了，还在往章名落（dice-run.js 的 _diceHush）：落稳了才收骰子
+      if (name === 'tale-laid') { const p = getCurrentPages().pop(), api = this._api; if (p && p.data && (p.data.dice || {}).hush) { setTimeout(() => { if (this._live && this._api === api) this.tell(name); }, 32); return; } }   // 铺好了，还在往章名落（dice-run.js 的 _taleHush）：落稳了才收骰子
       if (name === 'ending-bottom') { const p = getCurrentPages().pop(), at = p && p._dice && p._dice.touched ? p._dice.touched() : 0; this._thru = Date.now() - at < 500 ? at : 0; }   // 结局那一章是手点过来的：同一阵连点不算在「收下纪念」上
       if (!this._s || (name === 'back' && this.data.d['run-pet-mode'] && this._call('run-pet-mode', 'chatFold'))) return; // 正打着字：先收输入框，再按才离开
       this._go({ type: 'page', name, payload });
