@@ -16,27 +16,28 @@ const send = (url) => {
   return after(80, { code: 200, data: done ? over() : run('结尾可以掷') })
 }
 const real = dice.methods(send, { toast() {} }), keep = {}
-;['_diceSet', '_diceTip', '_diceTell', '_dicePage', '_diceTale', '_diceEndAsk', '_diceEndingChapter', '_diceTail', '_diceWait', '_taleHush'].forEach((k) => { keep[k] = real[k] })
+;['_diceSet', '_diceTip', '_diceTell', '_dicePage', '_diceTale', '_diceEndAsk', '_diceEndingChapter', '_diceTail', '_diceWait', '_taleHush', 'onDiceFeel'].forEach((k) => { keep[k] = real[k] })
 Component({
   data: { inkc: '', topicId: 4, topicName: '样例路线', topicCover: '', tone: '', worldBg: '', stage: '', text: OLD, ending: false, order: 'read', reducedMotion: !!C.calm, chEnter: '', chapterGate: {}, chapterFull: true, nodes: NAMES.map((name, i) => ({ name, lat: .001 + i * .0009, lng: .001 + (i % 3) * .0011, done: true, doneAt: i + 1, picUrl: '', imgUrl: i % 3 && !C.bare ? `https://web/pic${i}.jpg` : '' })), chapterCards: [], chapter: { id: 1, atmosphereClass: '' }, themeBag: {}, walkPill: {},
     dice: { on: true, ready: true, look: C.look, pal: 'default', scene: 'story', lock: false, veil: false, fall: '', h: 844, page: { ending: { name: '样例路线' } } } },
   lifetimes: { attached() { globalThis.STORY = this } },
+  // onDiceFeel 也是真的：末世那套倒下落地时 playrun/story/look.js 会叫它
   methods: { ...keep, _afterFrom: order.methods._afterFrom, _afterDone: order.methods._afterDone,
-    _runSessionScope: () => 's', onDiceFeel() {}, _diceSpot() {}, _playMember: () => '', _boundPlayOwner: () => '', _syncStatusBar() {}, _seatLay() {}, _skyBind() {}, _chapterWeather: () => 'clear', measureChapter() {}, _tiltStart() {}, _wayOver: () => true, _way: () => null, _wayMiss: () => null, _quizHud: () => null, _saveToAlbum() {},
+    _runSessionScope: () => 's', _diceSpot() {}, _playMember: () => '', _boundPlayOwner: () => '', _syncStatusBar() {}, _seatLay() {}, _skyBind() {}, _chapterWeather: () => 'clear', measureChapter() {}, _tiltStart() {}, _wayOver: () => true, _way: () => null, _wayMiss: () => null, _quizHud: () => null, _saveToAlbum() {},
     begin() {
       if (C.calm) wx.setStorageSync('play_reduced_motion', true)
-      const { h, hz, f } = { h: 844, ...PF.lens(844) }; this._look = { style: C.look.toUpperCase(), palette: 'DEFAULT', dice: true }; this._lookKey = C.look; this._sky = !C.web; if (C.sky) this.setData({ sky: true })   // 手机上：新章落稳以前正文藏着（dice.hush）
+      const { h, hz, f } = { h: 844, ...PF.lens(844) }; this._look = { style: C.look.toUpperCase(), palette: 'DEFAULT', dice: true }; this._lookKey = C.look; this._sky = !C.web; if (C.sky) this.data.sky = true   // 手机上：新章落稳以前正文藏着（dice.hush）。dice-run.js 自己读，这张壳不画，不走 setData
       this._diceG = { p: wx.worklet.shared(0), v: wx.worklet.shared(0), H: { value: h }, hz: { value: hz }, f: { value: f } }; this.setData({ tone: LC.colorsFor(this._look).bg, inkc: LC.colorsFor(this._look).ink })
       const up = PF.fallUpdater(this._diceG, C.look), paint = () => { const s = up(), d = this.data.dice, inline = d.veil ? 0 : 1; const css = `transform:${s.transform};filter:${s.filter};opacity:${C.web ? Math.min(inline, s.opacity) : s.opacity}`; if (css !== this.data.stage) this.setData({ stage: css }) }   // 手机上动画样式盖过内联的
       setInterval(paint, 16)
-      this._diceKit = { asksOf: () => 0 }; this._diceLook = createLook({ world, page: this }); this._diceLook.laid()
+      this._diceKit = { asksOf: () => 0, haptic: { play() {} } }; this._diceLook = createLook({ world, page: this }); this._diceLook.laid()
       this._dice = createHost({ set: (p) => this._diceSet(p), page: this._dicePage() }); this._dice.laid(); this._diceStage = this.selectComponent('#diceStage')
       this._diceStage.start({ send, topicId: 4, taleDone: false, passport: true, map: !C.flat })
     },
     selectAllComponents: () => [],
     roll() { this._diceTell('open-roll', { kind: 'end' }) },
     cast() { this._diceStage.selectComponent('#run-duel').onCast() },
-    _playEndingChapter(ch, next) { this._next = next; setTimeout(() => this.setData({ chapter: Object.assign({ ending: true }, ch), ending: true, text: ch.blocks.map((b) => b.content || b.text).join('\n') }), 50) },
+    _playEndingChapter(ch, next) { this._next = next; setTimeout(() => { this.data.chapter = Object.assign({ ending: true }, ch); this.setData({ ending: true, text: ch.blocks.map((b) => b.content || b.text).join('\n') }) }, 50) },
     /** 故事页收到一下点：结局那一章读完了往下 */
     tap() { if (this._diceTail()) return; if (this._next) { const f = this._next; this._next = null; f() } },
     _diceGoWallet() { globalThis.WALLET = true }, _wayGo() {}, _sideHome() {}, _sideFrom() {}, doRelogin() {}, goBackDetail() {},
