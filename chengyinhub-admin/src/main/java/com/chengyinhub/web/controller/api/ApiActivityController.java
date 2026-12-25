@@ -1482,9 +1482,8 @@ public class ApiActivityController extends BaseController {
                     viewRegistration.setTicketId(listOmsTicket.get(i).getId());
                     viewRegistration.setRegistrationStatus(2);
                     List<ViewRegistration> viewRegistrationList = viewRegistrationService.selectRegistrationSummaries(viewRegistration);
-                    PublicTicketVO publicTicket = PublicTicketVO.from(listOmsTicket.get(i), viewRegistrationList);
-                    publicTicket.setTimezone(activityInfoVO.getTimezone());
-                    publicTickets.add(publicTicket);
+                    publicTickets.add(PublicTicketVO.from(listOmsTicket.get(i), viewRegistrationList)
+                            .withEventTimezone(activityInfoVO.getTimezone()));
                 }
                 activityInfoVO.setOmsTicketList(publicTickets);
             }

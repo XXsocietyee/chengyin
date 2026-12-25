@@ -90,10 +90,16 @@ class AppActivityListWireContractTest {
         OmsTicket ticket = new OmsTicket();
         ticket.setStartTime(start);
         ticket.setSignupDeadline(new Date(1_814_400_000_000L)); // 2027-07-01 08:00 +08:00(夏令时一侧)
-        JsonNode wire = json.readTree(json.writeValueAsBytes(PublicTicketVO.from(ticket, null)));
-        assertTrue(wire.get("timezone").isNull());
+        JsonNode routePage = json.readTree(json.writeValueAsBytes(PublicTicketVO.from(ticket, null)));
+        for (String field : new String[]{"timezone", "startAtUtc", "endAtUtc", "signupDeadlineUtc"}) {
+            assertTrue(routePage.path(field).isMissingNode(), "主题页的票不带 " + field);
+        }
+        JsonNode wire = json.readTree(json.writeValueAsBytes(PublicTicketVO.from(ticket, null).withEventTimezone(null)));
+        assertTrue(wire.path("timezone").isMissingNode());
         assertEquals("2027-01-01T00:00:00Z", wire.get("startAtUtc").textValue());
-        assertTrue(wire.get("endAtUtc").isNull());
+        assertTrue(wire.path("endAtUtc").isMissingNode());
         assertEquals("2027-07-01T00:00:00Z", wire.get("signupDeadlineUtc").textValue());
+        assertEquals("Asia/Shanghai", json.readTree(json.writeValueAsBytes(
+                PublicTicketVO.from(ticket, null).withEventTimezone("Asia/Shanghai"))).get("timezone").textValue());
     }
 }
