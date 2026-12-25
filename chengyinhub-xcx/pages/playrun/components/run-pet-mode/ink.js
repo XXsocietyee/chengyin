@@ -17,5 +17,5 @@ const bar = (look, pal) => ({ ...ink(look, pal), ...BAR[lookOf(look) + ' ' + pal
 /* 进度条的底：同一个墨色，淡到两成多 */
 const faint = (c, a) => 'rgba(' + [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join() + ',' + a + ')';
 /* back：站在场景图上时，图露出来以前先是它的平均色 */
-const vars = (look, pal, back) => { const c = ink(look, pal); return 'background:rgb(' + back.join() + ')' + ';' + ['sky', 'bg', 'ink', 'popc', 'ctl', 'acc'].map(k => '--pr-' + k + ':' + c[k]).join(';') + ';--pip:' + c.ink + ';--bar:' + faint(c.ink, .22) + ';--main:' + c.main + ';--on:' + c.on; };
+const vars = (look, pal, back) => { const c = ink(look, pal); return 'background:rgb(' + back.join() + ')' + ';' + ['sky', 'bg', 'ink', 'popc', 'ctl', 'acc'].map(k => '--pr-' + k + ':' + c[k]).join(';') + ';--pip:' + c.ink + ';--bar:' + faint(c.ink, .22) + ';--main:' + c.main + ';--on:' + c.on + ';--on-fin:' + (c === INK.paper ? '#fff' : '#141210'); };   // on-fin 「聊完了」的字：只有纸本那块深红上用白的
 module.exports = { ink, bar, vars, turned };

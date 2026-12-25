@@ -23,3 +23,10 @@ test('星尘五种配色的宠物模式都在星空里：顶上那条按黑的�
   const { petKit } = require(path.join(X, 'pages/playrun/entry.js')), dark = petKit.tones('stardust', 'default').top
   assert.ok(Math.max(...dark) < 60); for (const p of ['red', 'yellow', 'blue', 'white']) assert.deepEqual(petKit.tones('stardust', p).top, dark); assert.notDeepEqual(petKit.tones('paper', 'white').top, petKit.tones('paper', 'default').top)
 })
+test('「聊完了」的字和底：四套每种配色都够 4.5', () => {
+  const { vars } = require(path.join(X, 'pages', C, 'run-pet-mode/ink.js')), hex = (c) => (c.length === 4 ? c.replace(/[0-9a-f]/gi, '$&$&') : c).slice(1).match(/../g).map((q) => parseInt(q, 16) / 255).map((v) => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), lum = (c) => { const [r, g, b] = hex(c); return .2126 * r + .7152 * g + .0722 * b }
+  for (const look of ['stardust', 'paper', 'survival', 'cyber']) for (const pal of ['default', 'red', 'yellow', 'blue', 'white']) {
+    const v = vars(look, pal, [0, 0, 0]), at = (k) => lum(v.match(new RegExp('--' + k + ':(#[0-9a-fA-F]+)'))[1]), a = at('pr-acc'), b = at('on-fin')
+    assert.ok((Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 4.5, look + ' ' + pal)
+  }
+})
