@@ -39,3 +39,13 @@ test('圆形句号、证据表也有一句；作者写了就用作者的；次�
 test('没开掷骰，作者写了回话：只说作者那句', async (t) => {
   const w = await open({ r5: true, mute: true }); t.after(() => w.close()); await w.enter(); await w.start(1); w.answer(KINDS.choice.wrong); await w.until(() => w.shell._m.view().msg, '说话'); A.equal(w.shell._m.view().msg, '不是这一张。'); A.equal(w.shell.data.receipt.text, '不是这一张。')
 })
+
+test('L4-087 剧情回复长到能滚：整块算挡着，找不到空处就不出宠物，不压字', () => {
+  const L = require(path.join(C, 'q-shell/layout.js'))
+  for (const [w, h] of [[320, 568], [390, 844]]) {
+    const f = { w, h, side: 24, goTop: h - 100 }, top = 200, box = [0, w, top, f.goTop - 20], pic = [24, w - 24, 90, 180]
+    A.equal(L.stand(f, box[3], true, [box, pic]).low, true, w + '')
+    const t = L.stand(f, 260, true, [[0, w, top, 260]]), feet = h - t.bottom; A.equal(t.low, false); A.ok(feet - 112 * t.by >= 260 || feet - 4 <= top, '压着字 ' + JSON.stringify(t))
+  }
+  A.match(read('q-shell/index.js'), /more \|\| !ps && paras \? \[\[0, f\.w, r\.textTop, r\.textTop \+ max\]\]/)
+})
