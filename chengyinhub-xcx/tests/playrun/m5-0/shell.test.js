@@ -90,6 +90,11 @@ t('掉心、抖、题面暗下去只由故事页做：服务器先说，外壳�
     for (let i = 0; i < 30; i++) { P.clk.go(100); calm(P); } eq(felt, ['wrong']);
   });
 });
+t('没有字飞进来、飞回去的，整屏那块画布从头到尾不挂；有字的才挂', () => {
+  const on = (P) => !!(P.s.data.inky || P.s.data.entry), P = page('choice'), seen = [on(P)], set = P.s.setData; P.s.setData = function (d, cb) { const r = set.call(this, d, cb); seen.push(on(P)); return r; }
+  P.clk.go(400); P.s._leave(); P.clk.go(100); eq(seen.some(Boolean), false)
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../pages/playrun/components/q-shell/index.wxml'), 'utf8'); eq((src.match(/<canvas wx:if="\{\{([^}]*)\}\}" type="2d" class="qs__entry"/) || [])[1], 'inky || entry')
+})
 t('没有字飞进来的，题面和「提示」晚一拍才显，好让它淡进来；分类过一轮「提示」一下就回来', () => { const P = page('choice'); eq(P.s.data.entering, true); P.clk.go(20); eq(P.s.data.entering, false); const Q = page('sorting'); Q.clk.go(20); eq(Q.s.data.wonce, false); Q.s.onFeel({ detail: { name: 'right' } }); eq([Q.s.data.won, Q.s.data.wonce], [true, true]); });
 t('重进答对过的题：叫题组件直接摆成完成的样子', () => { const P = page('choice', { kit: { passed: true, attempts: 1, feedback: KITS.choice.ok } }); P.clk.go(50); eq(P.s.data.phase, 'right'); P.clk.go(1600); eq(P.see('qs__go'), 1); });
 t('连开连关 30 次不留定时器', () => { const P = page('choice'); for (let i = 0; i < 30; i++) { P.s.setProps({ show: false }); P.s.setProps({ show: true }); } P.s.setProps({ show: false }); P.clk.go(300); eq(P.clk.left(), 0); });
