@@ -23,3 +23,13 @@ test('没到、做过（换了站）、归零、顶栏回来的：都不开', as
   cases[2].pet.run({ sessionId: 's', road: { now: 3 }, deeds: [], zero: ['hp'], leg: { stop: 3 } }); cases[2].pet.page('pet-done', { go: 3, quiz: true }); cases[3].pet.page('pet-done', {})
   await sleep(450); cases.forEach((r) => { assert.deepEqual(r.went, []); r.pet.free() })
 })
+
+test('L5-053 本章没有下一站：头上的纸拿掉', async () => {
+  const d = { dice: { page: {}, pet: 'peng', look: 'paper' }, nextNode: { nodeId: 1 }, nodes: [], flowCompass: { state: 'far' }, walkPill: {}, chapter: {}, chapterGate: {} }, carried = []
+  const actor = { data: {}, carry: (v) => carried.push(v), enter() {}, act() {}, say() {} }
+  const page = { data: d, setData() {}, _diceStage: { tell() {}, selectComponent: (s) => (s === '#pet' ? actor : null) } }
+  const kit = { pets: require(path.join(X, 'pages/playrun/components/run-pet/pets.js')), things: { ON: {} }, ink: {}, art: { petArt: () => ({ url: '' }) }, paper: (p) => 'paper-' + p }
+  const pet = create(page, (p) => Object.assign(d.dice, p), Promise.resolve(kit)); await sleep(5)
+  pet.run({ sessionId: 's', road: { now: 1 }, deeds: [], leg: { stop: 1, paper: 'card' } }); pet.view({ scene: 'story' }); await sleep(5); assert.equal(carried.at(-1), 'paper-card')
+  d.nextNode = null; pet.locate(); assert.equal(carried.at(-1), ''); pet.free()
+})

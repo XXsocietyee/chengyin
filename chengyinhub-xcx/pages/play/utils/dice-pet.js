@@ -97,7 +97,7 @@ function faceStyle(pet, url, look) {
 /** page 故事页；put 写 dice.*；soon 给分包入口带出来的 petKit（句子、东西的名字、地的颜色、图的网址） */
 function create(page, put, soon) {
   let cheered = 0   // 刚从题里回来，已经替这一站高兴过了
-  let K, lines, last, run, key, closing, tucked, dead, scene = '', first = true, turn = 0, want = false   // want：点了头像，总控这会儿还不能开（成品图在往回飞），记着
+  let K, lines, last, run, key, closing, tucked, dead, scene = '', first = true, turn = 0, sheet = false, want = false   // want：点了头像，总控这会儿还不能开（成品图在往回飞），记着
   try { tucked = !!wx.getStorageSync('dice.pet.tuck') } catch (e) { tucked = false }   // 上次收着，这次进来还收着（run-pet 存的）
   const m0 = {}   // 每一站头一次量到有多远，当这一段的全长
   const seen = {}   // 每一站最后一次量到的：定位丢了接着用，不忽然变成到了
@@ -175,6 +175,7 @@ function create(page, put, soon) {
     if (!run) return
     const at = distance(page.data, page._loc), l = run.leg, stop = l ? l.stop : run.road && run.road.now
     if (at && at.m != null) { m0[at.id] = Math.max(m0[at.id] || 0, at.m, 1); seen[at.id] = at }
+    if (!!at !== sheet) paper()
     g.leg(at && { stop: at.id, m: at.m, m0: m0[at.id] || 0, here: at.here })
     const near = at && (at.here ? at : seen[at.id] || { m: null, here: true })   // 一次都没量到过：宠物模式里算到了，小游戏开得了；只管它，不记到站
     const leg = at && stop ? { ...l, stop, carry: l && l.paper, m: near.m, m0: m0[at.id] || null, arrived: near.here, turn: page.data.flowCompass.needle,
@@ -183,8 +184,8 @@ function create(page, put, soon) {
     if (K && K.art.PROP_BASE) put(l && l.thing && at ? { at: at.id, obj: propPic(K.art.PROP_BASE, l.thing), what: K.things.ON[l.thing], room: ROOM } : { at: 0 })
   }
 
-  /** 它头上那张纸：这一趟送的是什么 */
-  const paper = () => { const l = run && run.leg; pet('carry', [K && K.paper && l && l.paper ? K.paper(l.paper) : '']) }
+  /** 它头上那张纸：这一趟送的是什么。本章没有下一站就不顶 */
+  const paper = () => { const l = run && run.leg; sheet = !!distance(page.data, page._loc); pet('carry', [K && K.paper && l && l.paper && sheet ? K.paper(l.paper) : '']) }
   /** 先透明，下一拍再按给的样子淡进来 */
   function fadeIn(s) { put({ fade: calm() || HIDE }); if (!still()) later(() => put({ fade: 'transition:opacity ' + s + 's' }), 40) }
   /** 宠物模式自己的那一排（玩着的时候的 ✕、一句提示）让到页面顶栏下面，不叠在一起 */
