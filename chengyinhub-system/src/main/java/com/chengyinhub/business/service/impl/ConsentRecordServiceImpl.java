@@ -220,7 +220,7 @@ public class ConsentRecordServiceImpl implements IConsentRecordService {
             boolean anyVersion = agreementDocumentService.hasType(record.getDocType())
                     || (!alias.equals(record.getDocType()) && agreementDocumentService.hasType(alias));
             availability = anyVersion ? "MISMATCH" : "MISSING";
-        } else if (found.getStatus() == null || found.getStatus() != 1 || found.getPublishTime() == null) {
+        } else if (!everPublished(found)) {
             availability = "UNPUBLISHED";
         } else if (StringUtils.isBlank(found.getTitle()) || StringUtils.isBlank(found.getContent())) {
             availability = "INCOMPLETE";
@@ -234,6 +234,15 @@ public class ConsentRecordServiceImpl implements IConsentRecordService {
             doc.put("publishedAt", found.getPublishTime().getTime());
         }
         return doc;
+    }
+
+    /**
+     * 每种协议只有一个生效版本(uk 约束),旧版本停用后仍是用户当时同意的原文,要能看。
+     * 发布过 = 有发布时间且已到;草稿没有发布时间,排期未到的停用稿也不算。
+     */
+    private static boolean everPublished(AgreementDocument document) {
+        if (document.getPublishTime() == null || document.getStatus() == null) return false;
+        return document.getStatus() == 1 || !document.getPublishTime().after(new Date());
     }
 
     private static Map<String, Object> usageEnvelope(Long memberId) {
