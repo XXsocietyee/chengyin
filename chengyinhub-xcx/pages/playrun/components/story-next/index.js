@@ -8,7 +8,7 @@ const L = require('./look.js'), M = require('./move.js');
 const TIDY = 700;   // 弹簧停稳要多久
 Component({
   behaviors: [base],
-  data: { m: null, vars: '', art: {}, dial: {}, go: null, z: null, roll: '', away: false, st: {}, pin: '', press: '' },
+  data: { m: null, vars: '', art: {}, dial: {}, go: null, roll: '', away: false, st: {}, pin: '', press: '' },
   pageLifetimes: { hide() { this.setData({ away: true }); }, show() { this.setData({ away: false }); } },
   observers: { 'show, look, pal, reduced, data': function () { this._sync(); } },
   lifetimes: {
@@ -34,11 +34,11 @@ Component({
         Object.assign(more, { vars: skinVars(look, pal) + ';' + L.vars(L.tint(look, pal)), dial: L.dial(look, pal), z: { w: s.w, h: s.h, ds: s.ds, pad: s.pad, rad: ['paper', 'cyber'].includes(look) ? 3 : L.RAD[look], two: d.s === 'noloc', thin: look === 'stardust' } });   // 撕边、切角画在图里，里面那层只要不露出方角
       }
       if (more.vars) L.art(look, pal, s.w, s.h).then((art) => { if (this._up && this._key === key) this.setData({ art }); });
-      const was = this._was, z = more.z || this.data.z, go = this._go(was, d, z); this._was = { mode: d.mode, id: d.id, x: d.x, y: d.y, needle: d.needle, key: this._key, seat: d.seat, flow: d.flow };
+      const was = this._was, z = this._z = more.z || this._z, go = this._go(was, d, z); this._was = { mode: d.mode, id: d.id, x: d.x, y: d.y, needle: d.needle, key: this._key, seat: d.seat, flow: d.flow };
       if (go && !this._sky) more.go = go;
       if (!this._sky && go && go.roll !== undefined) this._rollWeb(go);
       if (go && this._sky) Object.assign(more, this._pose(go, d));
-      if (more.vars) this.setData({ vars: more.vars, dial: more.dial, z: more.z });
+      if (more.vars) this.setData({ vars: more.vars, dial: more.dial });
       if (more.st) this.setData({ m: more.m, st: more.st, pin: more.pin === undefined ? this.data.pin : more.pin });
       else if (more.go) this.setData({ m: more.m, go: more.go });
       else this.setData({ m: more.m });
