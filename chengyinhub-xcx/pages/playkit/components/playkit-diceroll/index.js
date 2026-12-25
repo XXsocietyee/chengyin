@@ -57,6 +57,7 @@ const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
 const { createD20Renderer, createD6Renderer, PALETTE_FIELDS, playThud, slowMs } = require('../../utils/d20-renderer.js');
+const skyStyle = require('../../utils/sky-style.js');
 /* 类数组归一(与 pages/playkit/utils/kit-list.js 同一份;本组件在单测沙箱里只放行固定几个依赖,不能多 require) */
 function toList(v) { if (Array.isArray(v)) return v; if (!v || typeof v !== 'object') return []; return Object.keys(v).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b).map((k) => v[k]); }
 // 慢放(MOTION-GAMES):getApp().globalData.motionScale
@@ -227,7 +228,8 @@ Component({
       const version = this._d20Version;
       this.setData({ d20Rolling: false, d20Error: false });
       wx.nextTick(() => {
-        this.createSelectorQuery().select('#d20Canvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
+        const ink = skyStyle.palette(this);
+        this.createSelectorQuery().select('#d20Canvas').fields(ink ? { node: true, size: true } : { node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
           if (version !== this._d20Version) return;
           const item = res && res[0];
           if (!item || !item.node || !item.width || !item.height) { this.onD20CanvasError(); return; }
@@ -240,7 +242,7 @@ Component({
               this.setData({ d20Rolling: false });
               if (landed) this._land('medium', '#d20Canvas');
             }, () => this.onD20CanvasError());
-            if (this._d20.setPalette) this._d20.setPalette(item);
+            if (this._d20.setPalette) this._d20.setPalette(ink || item);
             const result = this.data.result;
             if (result) this._d20.settle(result.values, result.kept, true);
           } catch (error) { this.onD20CanvasError(); }
@@ -264,7 +266,8 @@ Component({
       const version = this._d6Version;
       if (this.data.d6Error) this.setData({ d6Error: false });
       wx.nextTick(() => {
-        this.createSelectorQuery().select('#d6Canvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
+        const ink = skyStyle.palette(this);
+        this.createSelectorQuery().select('#d6Canvas').fields(ink ? { node: true, size: true } : { node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
           if (version !== this._d6Version) return;
           const item = res && res[0];
           if (!item || !item.node || !item.width || !item.height) { this.onD6CanvasError(); return; }
@@ -275,7 +278,7 @@ Component({
               this._d6Settled = null;
               if (settled) this._settle(settled);
             }, () => this.onD6CanvasError());
-            if (this._d6.setPalette) this._d6.setPalette(item);
+            if (this._d6.setPalette) this._d6.setPalette(ink || item);
             const list = toList(this.data.values).filter((n) => n >= 1 && n <= 6);
             if (list.length) this._d6.settle(list, true);
           } catch (error) { this.onD6CanvasError(); }

@@ -20,6 +20,7 @@
 const SPIN_MS = 2200;
 
 const { createCoinRenderer, PALETTE_FIELDS, playThud, slowMs } = require('../../utils/d20-renderer.js');
+const skyStyle = require('../../utils/sky-style.js');
 // 慢放(MOTION-GAMES):getApp().globalData.motionScale
 const slow = (n) => (typeof slowMs === 'function' ? slowMs(n) : n);
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
@@ -134,7 +135,8 @@ Component({
       const version = this._coinVersion = (this._coinVersion || 0) + 1;
       if (this.data.coinError) this.setData({ coinError: false });
       wx.nextTick(() => {
-        this.createSelectorQuery().select('#coinCanvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
+        const ink = skyStyle.palette(this);
+        this.createSelectorQuery().select('#coinCanvas').fields(ink ? { node: true, size: true } : { node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
           if (version !== this._coinVersion || this._coin) return;
           const item = res && res[0];
           if (!item || !item.node || !item.width || !item.height) { this.onCoinCanvasError(); return; }
@@ -145,7 +147,7 @@ Component({
               this._coinPending = '';
               if (f) this._settle(f);
             }, () => this.onCoinCanvasError());
-            this._coin.setPalette(item);
+            this._coin.setPalette(ink || item);
             const f = normalizeFace(this.data.face);
             if (f) this._coin.rest(f);
             else this._coin.idle();

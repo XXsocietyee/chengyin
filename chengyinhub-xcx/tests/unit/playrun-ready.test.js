@@ -165,3 +165,39 @@ test('换了主题：旧的放掉，按新的备', async () => {
   assert.ok([...kept.keys()].every((k) => k.startsWith('g1|')));
   t.r.drop();
 });
+
+// 换个主题名当钥匙，免得和上一条用过的那块混
+const stuck = (gls, o = {}) => () => {
+  const c = canvas();
+  const raw = c.getContext();
+  const x = { made: 0, lost: false };
+  const ctx = new Proxy(raw, { get: (g, k) => (k === 'getExtension' ? (n) => (n === 'WEBGL_lose_context' ? null : {}) : k === 'isContextLost' ? () => x.lost : k === 'createProgram' ? () => { x.made += 1; return g.createProgram(); } : g[k]) });
+  c.getContext = () => ctx;
+  gls.push(Object.assign(x, { c }, o));
+  return c;
+};
+
+test('还不掉画布的手机：进几次页都只有一块，编过的那套不再编', async () => {
+  const gls = [];
+  for (let i = 0; i < 4; i += 1) {
+    const t = table({ gl: stuck(gls) });
+    t.r.want(SPEC);
+    await t.all();
+    t.r.drop();
+  }
+  assert.equal(gls.length, 1);
+  assert.equal(gls[0].made, 6);
+  const t = table({ gl: stuck(gls) });
+  t.r.want({ ...SPEC, look: 'paper' });
+  await t.all();
+  t.r.drop();
+  assert.equal(gls.length, 1);
+  assert.equal(gls[0].made, 12);
+  gls[0].lost = true; // 系统收走了：另开一块，从头编
+  const again = table({ gl: stuck(gls) });
+  again.r.want(SPEC);
+  await again.all();
+  again.r.drop();
+  assert.equal(gls.length, 2);
+  assert.equal(gls[1].made, 6);
+});

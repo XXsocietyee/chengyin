@@ -18,6 +18,7 @@ const FLASH_MS = 225;    // 原型 gkFlash .9s 的 25% 处是峰值,之后退掉
  * 判对 = vibrate([15, 40, 25]),判错 = vibrate(60)。实现只在 utils/judge-haptic.js 一处(2026-12-09 AUDIT-GAMES 并掉这里原来那份拷贝):
  * 同一次判定经好几层(玩法 → 结果行 → 台面 → 页面)进来,由它按极性去重,只震一遍。减弱动态不震,没有声音。 */
 const judgeHaptic = require('./judge-haptic.js');
+const { inlineOf } = require('./sky-style.js');
 const OK_PATTERN = [15, 40, 25];
 const BAD_PULSE = 60;
 function hapticOk(comp) { return !!comp && judgeHaptic.ok(comp); }
@@ -34,14 +35,15 @@ function clearTimers(comp) {
 /** 内嵌才收:量 .gk 的 position。量不到(单测 / 还没布局)就不收 —— 宁可多留几行,不把整屏玩法收成一条。 */
 function collapseIfInline(comp, won) {
   if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
-  const q = wx.createSelectorQuery().in(comp);
-  q.select('.gk').fields({ computedStyle: ['position'] }, (res) => {
-    if (!res || res.position !== 'relative' || !comp.data.gres || !comp.data.gres.ok) return;
+  const inl = inlineOf(comp), flash = (on) => {
+    if (!on || !comp.data.gres || !comp.data.gres.ok) return;
     const reduced = !!(comp.data && comp.data.reducedMotion);
     // VERDICT 1210-6(lead b12):判对后卡不收(题、选项、✓ 一行都留着,玩完能回看);只留那一下绿闪
     comp.setData({ gkFlash: !reduced });
     if (!reduced) comp._gresFlash = setTimeout(() => { comp._gresFlash = null; comp.setData({ gkFlash: false }); }, ms(FLASH_MS));
-  }).exec();
+  };
+  if (inl !== null) { flash(inl); return; }   // 手机上问一次 position 要等 1 秒
+  wx.createSelectorQuery().in(comp).select('.gk').fields({ computedStyle: ['position'] }, (res) => flash(!!res && res.position === 'relative')).exec();
 }
 
 /** 判定那一下的抖点波(原型 gameApi.ok / bad → ditherWave):交给台面画。找不到台面(不在 cy-play-stage 里的玩法 / 单测)就不画。 */

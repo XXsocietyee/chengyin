@@ -27,6 +27,7 @@ function mountCoin(props) {
       if (name.endsWith('/motion.js')) return { haptic(o) { calls.haptic.push(o.type); } };
       if (name.endsWith('/gk-result.js')) return { ok(c, t, o) { calls.ok.push([t, o]); c.setData({ gres: { ok: true, t } }); }, bad() {}, reset(c) { c.setData({ gres: null }); }, clearTimers() {} };
       if (name.endsWith('/d20-renderer.js')) return { createCoinRenderer() { throw new Error('no canvas in this test'); }, PALETTE_FIELDS: [] };
+      if (name.endsWith('/sky-style.js')) return require('../../pages/playkit/utils/sky-style.js');
       throw new Error('unexpected dependency: ' + name);
     },
   }, { filename: file });
