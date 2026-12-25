@@ -9,6 +9,8 @@ module.exports = (look, from, to) => test(`收场 → 结局第一笔（${look}�
   const todo = LIST.slice(from, to), one = async () => { for (let q; (q = todo.shift());) { const [name, o] = q; await t.test(name, async (s) => {
     const { rows, sum, errs } = await leave(b, { look, rough: 48, ...o }, (o.ask || 0) + 1600); s.diagnostic(JSON.stringify(sum))
     assert.equal(sum.old, 0, '旧正文露了 ' + sum.old + ' 格'); assert.notEqual(sum.first, null, '一直没有结局'); assert.ok(sum.gap <= 100, `场面没了以后空了 ${sum.gap} 毫秒`); assert.ok(sum.blank < 160, `连着空了 ${sum.blank} 毫秒`)
+    if (!o.frame) assert.ok(sum.idle <= 400, `大字没了以后空停 ${sum.idle} 毫秒`)
+    if (o.said) assert.ok(rows.every((r) => r.bar < 0.02), '顶上闪了章名'); else assert.ok(rows.every((r) => r.bar < 0.02 || r.end > 0.1 || r.scene > 0.5 && !r.wait), '章名没跟着正文一起出来')
     if (!o.said) assert.ok((o.ask < 6000 || rows.some((r) => r.wait)) && rows.filter((r) => r.wait).every((r) => r.scene > 0.3), '话还没回来，骰子那一屏先没了')
     assert.ok(sum.cvs <= 2, '同屏画布 ' + sum.cvs + ' 块'); assert.deepEqual(errs, [])
   }) } }
