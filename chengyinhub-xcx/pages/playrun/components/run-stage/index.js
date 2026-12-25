@@ -246,7 +246,7 @@ Component({
     _shut() { if (this._eye) this._eye.free(); this._eye = null; },
     _after(v) {
       const duel = this.data.d['run-duel'] && this.selectComponent('#run-duel');
-      if (duel && duel !== this._duel) { this._duel = duel; duel.onFree = () => { if (this._duel === duel && this._s) this._go({ type: 'act', name: 'die-canvas-freed' }); }; }   // 骰子的画布还了，路线图、护照才动手
+      if (duel && duel !== this._duel) { this._duel = duel; duel.onFree = () => { if (this._duel === duel) this.onAct({ detail: { type: 'die-canvas-freed', payload: { all: true } } }); }; }   // 骰子的画布还了，路线图、护照才动手
       if (v.fails !== this._fails) {
         this._fails = v.fails;
         v.parts.forEach((p) => { if (HANDS.includes(p.name)) this._call(p.name, 'fail', [v.why]); });
