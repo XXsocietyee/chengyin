@@ -63,8 +63,8 @@ Component({
       if (!this._away) return;
       this._away = false;
       this._warm();
-      if (this._s) { if (this._freed) this._go({ type: 'act', name: 'die-canvas-freed' }); this._ring(); this._watch(); this.tell('stopped'); }
-      this._freed = false;
+      const freed = this._freed; this._freed = null;
+      if (this._s) { if (freed) this._go({ type: 'act', name: 'die-canvas-freed', payload: freed }); this._ring(); this._watch(); this.tell('stopped'); }
     },
   },
   methods: {
@@ -121,6 +121,7 @@ Component({
       this._sent = null;
       this._noted = false;
       this._hush = false;
+      this._freed = null;
       if (this._dim) this._dim.free();
       this._dim = null;
       act.drop(this);
@@ -337,7 +338,7 @@ Component({
       if (e.detail.type === 'map' && (p.step === 'wait' || p.step === 'fail')) this.setData({ leaf: this._push() });
       if (!this._s) return;
       const { type, payload } = e.detail;
-      if (type === 'die-canvas-freed' && this._away) { this._freed = true; return; }   // 切在后台才还掉的：回来再挂结局那一屏，不在没人看的时候写
+      if (type === 'die-canvas-freed' && this._away) { if (!this._freed || this._freed.all) this._freed = payload || {}; return; }   // 切在后台才还掉的：原样记住，回来再说，不在没人看的时候写。两种都来过，按不带 all 的算
       if (type === 'pet.chat') this._chat(payload); // 只是说话，不进流程，也不动这一局
       else {
         const { flight, queue } = this._s;
