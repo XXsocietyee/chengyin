@@ -162,7 +162,7 @@ function create(page, put, soon) {
     if (c && c.data.on) { if (tries < 10) later(() => openStop(stop, tries + 1), 100); return }
     const n = p.nextNode && (p.nodes || []).find((x) => String(x.nodeId) === String(p.nextNode.nodeId))
     if (!n || !n.hasTemplate || stop !== (run.leg ? run.leg.stop : run.road.now) || (run.zero || []).length || (p.advancedPlay || {}).show) return
-    if (!(n.arrived || p.flowCompass.state === 'here') || Number(p.mode) === 2 && n.merchantId && !n.arrived) return
+    if (!n.arrived) return   // 没点过「我到了」：停在那张卡片，等玩家自己点（开题那条路会记到站）
     page.goStop(n.nodeId)
   }
 
