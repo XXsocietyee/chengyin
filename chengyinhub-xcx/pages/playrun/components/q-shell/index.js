@@ -18,6 +18,7 @@ const { SAY } = require('../run-pet/pets.js');
 const { warm } = require('../q-kit/u.js');
 
 // 题的底子要一张噪声图，手机上算要几百毫秒：外壳的代码一到（玩家还在读故事）就一小段一小段算好，点题时现成
+const trail = (k) => { try { const g = getApp().globalData; if (g.trail && g.trailMark) g.trailMark(k); } catch (e) { /* 只给真机对照 */ } };
 const soon = (ms) => (fn) => { const id = setTimeout(fn, ms); if (id && id.unref) id.unref(); };
 soon(800)(() => warm(soon(16)));
 
@@ -65,7 +66,7 @@ Component({
   observers: { 'show, look, pal, reduced, run.**, data.**': function () { this.sync(); } },
   lifetimes: {
     created() { this._clk = this._qsClock || real; this._m = Machine(); this._offs = {}; this._home = null; },
-    attached() { this._ready = true; this.sync(); this._font(); },
+    attached() { trail('题壳挂上'); this._ready = true; this.sync(); this._font(); },
     detached() { this._ready = false; if (this._nudge) { this._nudge.free(); this._nudge = null; } this._toneBack(); this._drop(); this._m.close(); },
   },
   pageLifetimes: { hide() { this._off('alive'); this._busy(false); if (this._nudge) this._nudge.pause(); }, show() { const v = this._m.view(); if (v.open && v.ph !== 'enter' && !this._drawn) { this._openAt = this._clk.now(); this._alive(this._due()); } this._aim(v); }, resize() { this._f = null; this.sync(); } },
@@ -225,12 +226,12 @@ Component({
       this._later('in', IN_MS, () => { if (this._ph !== 'enter' || this._back) return; if (this._entry) this._entry(); done(); });
       pickCanvas(this, '.qs__entry').then((c) => {
         if (!this._ready || this._ph !== 'enter' || this._back) return;
-        const o = this._paper(c, v, from); if (!o) { done(); return; }
+        trail('进场画布拿到'); const o = this._paper(c, v, from); if (!o) { done(); return; } trail('进场画布定好大小');
         const { clk } = o, t0 = clk.now(); let open = false;
         const end = () => { o.free(); if (this._entry === end) this._entry = null; if (this._ready) this.setData({ entry: false }, () => { if (this._ready) this._flush(); }); };
         this._entry = end; this.setData({ entry: true });
-        const step = () => { if (this._entry !== end) return; this._ent = (clk.now() - t0) / 1000; const r = o.draw(this._ent); if (r >= 1 && !open) { open = true; done(); } if (r >= 2) end(); else clk.raf(step); };
-        step(); if (this._ready && this._entry === end) this.fireAct('ink');   // 第一帧马上画，不闪空；画好才叫故事页收字
+        const step = () => { if (this._entry !== end) return; this._ent = (clk.now() - t0) / 1000; const r = o.draw(this._ent); if (r >= 1 && !open) { open = true; trail('题出来'); done(); } if (r >= 2) end(); else clk.raf(step); };
+        step(); trail('进场第一帧画完'); if (this._ready && this._entry === end) this.fireAct('ink'); trail('ink 发完');   // 第一帧马上画，不闪空；画好才叫故事页收字
       });
     },
     /* ---------- 没做完就回故事：进来那一段倒着演，题收回成那几行字 ---------- */

@@ -120,7 +120,14 @@ function steps(page) {
     late('onAdvancedSession', 'quizkit', 1200); late('_quizAim', 'stage', 4000, (a) => !!a[1]);
     over('_quizTake', (was, a) => { if (page._slowOn && (a[0] || {}).kit && !page._quizNow) mark('quizkit'); return was(...a); });
   };
-  const t = setInterval(() => { wrap(); slow(); }, 100); wrap(); slow();
+  /* trail：globalData.trail 设 1 才记。start 回来以后 1.5 秒里每一步 [毫秒, 哪样] 记进 globalData.trailAt，同时写进存储 cy_trail：崩了重开还读得到最后一步 */
+  let t1 = 0;
+  g.trailMark = (k) => {
+    if (!g.trail) return; const n = Date.now(); if (k === 'back') { t1 = n; g.trailAt = []; } if (!t1 || n - t1 > 1500) return;
+    g.trailAt.push([n - t1, k]); try { wx.setStorageSync('cy_trail', { at: t1, list: g.trailAt.map((v) => v.join(' ')).join('|') }); } catch (e) { /* 记不上不碍事 */ }
+  };
+  const seen = () => over('setData', (was, a) => { if (g.trail && t1 && Date.now() - t1 < 1500) g.trailMark('页面 ' + Object.keys(a[0] || {}).slice(0, 6).join(',')); return was(...a); });
+  const t = setInterval(() => { wrap(); slow(); seen(); }, 100); wrap(); slow(); seen();
 }
 
 function boot(page) {
