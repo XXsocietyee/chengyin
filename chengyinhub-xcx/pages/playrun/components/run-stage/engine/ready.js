@@ -52,7 +52,7 @@ function sources(look, pal, deriv) {
   return list;
 }
 
-function createReady({ parts, tick, look, room, pen, gl, art }) {
+function createReady({ parts, tick, look, room, pen, gl, art, take }) {
   hook(parts);
   let spec = '';
   let jobs = [];
@@ -129,10 +129,11 @@ function createReady({ parts, tick, look, room, pen, gl, art }) {
   const plan = (s) => {
     const { kind } = skin(s.look, s.pal);
     const list = [() => {
-      const { canvas } = open2d();
+      const src = art(s), { canvas } = open2d();
+      if (take) { if (src) take(src, () => {}); return; }   // 共用的那份：解一次，走了也留着
       if (!canvas || !canvas.createImage) return;
       pic = canvas.createImage();
-      pic.src = art(s);
+      pic.src = src;
     }];
     list.push(open2d, () => { const S = parts.createScene({ canvas: null, W: 390, H: 844, dpr: 1, look: s.look, pal: s.pal, reduced: true }); parts.makeDie(S, { hidden: true }); S.free(); }); // 骰子的形状，算一次整个小程序都能用
     for (let n = 20; n > 0; n -= 1) list.push(digit(n, kind));

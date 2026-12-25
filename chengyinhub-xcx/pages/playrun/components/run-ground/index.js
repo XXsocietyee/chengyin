@@ -12,7 +12,7 @@
      gaze({dz, dx})  掷骰时镜头往前压了多少、往旁边挪了多少（地面单位），纸本的地和远处的城跟着动 */
 const { createScene } = require('./scene.js');
 const { theme } = require('./themes.js');
-const { createSheets } = require('../run-pet/sheets.js');
+const { createSheets } = require('../run-pet/sheets.js'), { take } = require('../run-pet/pool.js');
 const { store } = require('../run-pet/store.js'), { still } = require('../run-pet/still.js');
 const { idOf } = require('../run-pet/pets.js');
 const { PETS } = require('../../core/pet.js');
@@ -48,7 +48,7 @@ Component({
         W: this._w, H: this._h, pet: idOf(d.pet), look: d.look, pal: d.pal, mode: d.mode, roof: this._roof, reduced: d.reduced, data: d.data, scene: d.scene, scale: this._fit().k,
         make: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
         load: () => (this._cv ? this._cv.createImage() : null),
-        sheets: clock => createSheets({ make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), clock, store, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
+        sheets: clock => createSheets({ make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }), clock, store, take, still: still(d.pet), resolve: (pet, name, tier) => petArt(pet, name, tier).url, pet: idOf(d.pet), tier: 'stage', loader: () => this._cv.createImage() }),
         onView: v => this._show(v), emit: (n, e) => this.triggerEvent(n, e)
       });
       this._sky(); this._place(); wx.nextTick(() => this._measure());
