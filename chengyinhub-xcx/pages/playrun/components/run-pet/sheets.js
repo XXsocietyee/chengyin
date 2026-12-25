@@ -3,6 +3,7 @@
    loader()                  给一张空图：小程序 () => canvas.createImage()，浏览器 () => new Image()
    resolve(pet, name, tier)  给地址
    store                     给了就先下到手机里再用，几处共用，见 store.js；不给就直接用网上的地址
+   take(地址, 到了)          给了（要有 store）图就从共用的那份拿，放掉只是撒手，见 pool.js
    make(w, h)                给一张离屏画布，图到了先在上面解开；不给就不先解
    still                     一张站着的地址，包里的直接用，线上的走 store；一张都还没到的时候画它，名字是 STILL
    keep(names) 只留这几张：没有的去取，多的立刻放掉。
@@ -14,21 +15,25 @@ function createSheets(o) {
   const clock = o.clock || Date.now, all = new Map(), bad = new Map(); let one = null, kept = [], held = [];
   /* 画一个点，逼它现在就解开，不留到换动作那一格 */
   let dot = null; const thaw = im => { if (!o.make) return; try { dot = dot || o.make(1, 1).getContext('2d'); dot.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); } catch (e) { /* 解不开就到时候再说 */ } };
-  const drop = e => { e.im.onload = e.im.onerror = null; e.im.src = ''; e.im = null; };
+  const drop = e => { if (!o.take) { e.im.onload = e.im.onerror = null; e.im.src = ''; } e.im = null; };
   const lose = e => { drop(e); all.delete(e.name); bad.set(e.name, o.store ? Infinity : clock()); };
   function open(e) {
-    const im = e.im = o.loader(), url = o.resolve(o.pet, e.name, o.tier);
+    const im = e.im = o.take ? {} : o.loader(), url = o.resolve(o.pet, e.name, o.tier);
     im.onload = () => { if (e.im === im) { thaw(im); e.ok = true; } };   // 先解开再说「到了」：旧的那张放到这一刻才换
     im.onerror = () => {
       if (e.im !== im) return; if (o.store) o.store.forget(url); if (e.tried) return lose(e);
       drop(e); e.tried = true; open(e);
     };
     if (!o.store) { im.src = url; return; }
-    o.store.get(url).then(p => { if (e.im !== im) return; if (p) im.src = p; else lose(e); });
+    o.store.get(url).then(p => { if (e.im !== im) return; if (!p) lose(e); else if (o.take) o.take(p, got => { if (e.im !== im) return; if (!got) { im.onerror(); return; } e.im = got; thaw(got); e.ok = true; }); else im.src = p; });
   }
   const failed = n => { const t = bad.get(n); if (t == null) return false; if (clock() - t < AGAIN) return true; bad.delete(n); return false; };
   function still() {
     if (!o.still) return null;
+    if (!one && o.take) {   // 站着的这张也从共用的那份拿
+      const q = one = { im: null, ok: false }, use = p => { if (p) o.take(p, im => { if (one === q && im) { q.im = im; q.ok = true; } }); };
+      if (/^http/.test(o.still)) o.store.get(o.still).then(use); else use(o.still);
+    }
     if (!one) {
       const im = o.loader(); if (!im) return null; one = { im, ok: false }; im.onload = () => { if (one && one.im === im) one.ok = true; };
       if (o.store && /^http/.test(o.still)) o.store.get(o.still).then(p => { if (p && one && one.im === im) im.src = p; }); else im.src = o.still;
