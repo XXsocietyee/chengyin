@@ -63,7 +63,8 @@ Component({
       if (!this._away) return;
       this._away = false;
       this._warm();
-      if (this._s) { this._ring(); this._watch(); this.tell('stopped'); }
+      if (this._s) { if (this._freed) this._go({ type: 'act', name: 'die-canvas-freed' }); this._ring(); this._watch(); this.tell('stopped'); }
+      this._freed = false;
     },
   },
   methods: {
@@ -334,6 +335,7 @@ Component({
       if (e.detail.type === 'map' && (p.step === 'wait' || p.step === 'fail')) this.setData({ leaf: this._push() });
       if (!this._s) return;
       const { type, payload } = e.detail;
+      if (type === 'die-canvas-freed' && this._away) { this._freed = true; return; }   // 切在后台才还掉的：回来再挂结局那一屏，不在没人看的时候写
       if (type === 'pet.chat') this._chat(payload); // 只是说话，不进流程，也不动这一局
       else {
         const { flight, queue } = this._s;

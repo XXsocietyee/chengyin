@@ -45,8 +45,8 @@ Component({
   },
   pageLifetimes: {
     resize() { if (this._live && this._m) { this._lay(); this._paintAll(); } },
-    hide() { clearTimeout(this._timer); this._stopInk(); },
-    show() { if (this._live && this._flow) { this._run([]); this._startInk(); } },
+    hide() { this._slept = Date.now(); clearTimeout(this._timer); this._stopInk(); },
+    show() { const at = this._slept; this._slept = 0; if (this._live && this._flow) { if (at) this._flow.nap(Date.now() - at); this._run([]); this._startInk(); } },
   },
   methods: {
     _sync() {
