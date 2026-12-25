@@ -8,6 +8,8 @@ const SKIP = 10;        // 刚动起来的几格不算
 const COUNT = 45;       // 数这么多格下一次结论
 let phone = null, step = 0, low = false;
 
+// 真机对照：globalData.canvasLock 是 1、2、3 就一直用那一档（3、2.4、2 倍），不量、不降、不存，报内存紧也不变；没设就照旧
+const lock = () => { try { const n = Number(getApp().globalData.canvasLock); return n >= 1 && n <= STEPS.length ? n : 0; } catch (e) { return 0; } };
 function read() {
   if (phone) return phone;
   phone = { dpr: 2, old: false }; step = 0;
@@ -23,7 +25,7 @@ const stillScale = (w, h) => fit(Math.min(read().dpr, read().old ? 2 : 3), w, h)
 /** 贴图：一块块字、票面、纸。倍数和画面一样，一边最多 2048，低内存的 1365 */
 const texScale = (w, h) => Math.min(stillScale(w, h), (read().old ? MAX_SIDE : 2048) / Math.max(w || 1, h || 1, 1));
 /** 在动的画面 */
-const moveScale = (w, h) => { read(); return fit(Math.min(phone.dpr, STEPS[step]), w, h); };
+const moveScale = (w, h) => { read(); return fit(Math.min(phone.dpr, STEPS[lock() ? lock() - 1 : step]), w, h); };
 
 /** 看着一块在动的画布：每画一格叫 frame(毫秒)，停下来叫 rest()。跟不上就一档档降并叫 onStep()，自己按 moveScale 重设大小。
  *  降到底也没快（省电模式锁 30 帧就是这样），回到原来那档，这一次不再看。 */
@@ -35,7 +37,7 @@ function pace(onStep) {
   const keep = () => { was = 0; try { wx.setStorageSync(KEY, step + 1); } catch (e) { /* 下次再量 */ } };
   return {
     frame(now) {
-      if (off) return;
+      if (off || lock()) return;
       const d = last == null ? 0 : now - last; last = now;
       if (d <= 0 || d > 250) return;   // 切后台回来那一格不算
       n += 1; if (n <= SKIP) return;
