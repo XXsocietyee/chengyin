@@ -1439,9 +1439,11 @@ public class ApiTopicController extends BaseController {
         if (checked.getRefusal() != null) {
             return error(checked.getRefusal());
         }
-        String publicReason = checked.getText();
         try {
             Long hostMemberId = resolveProjectOwnerMemberId(actorMemberId, scope);
+            // 上次取消没完成:沿用当时存下的原因,否则机审结论一变,重试会被当成另一次取消。
+            String unfinishedReason = teamGroupService.unfinishedTopicCancelReason(tid, actorMemberId, cancellationEpoch);
+            String publicReason = unfinishedReason != null ? unfinishedReason : checked.getText();
             com.chengyinhub.business.domain.dto.ActivityCancelResult res =
                     cancellationEpoch==null?teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,publicReason)
                             :teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,publicReason,cancellationEpoch);

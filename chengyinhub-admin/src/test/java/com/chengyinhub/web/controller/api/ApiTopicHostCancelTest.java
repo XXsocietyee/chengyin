@@ -121,7 +121,21 @@ class ApiTopicHostCancelTest
             assertEquals(200, controller.topicCancel("42", "台风停运", null).get(AjaxResult.CODE_TAG), verdict);
         }
         verify(refundCore, org.mockito.Mockito.times(3)).cancelTopicByHost(42L, ME, ME, "主办方取消主题");
+        verify(refundCore, org.mockito.Mockito.times(3)).unfinishedTopicCancelReason(42L, ME, null);
         org.mockito.Mockito.verifyNoMoreInteractions(refundCore);
+    }
+
+    /** 首次退回固定文案后没完成、重试时机审恢复:沿用回执里的原因,重试才接得上原来那次取消。 */
+    @Test
+    void retryOfAnUnfinishedCancelKeepsTheStoredReason()
+    {
+        textCheckAnswers(null);
+        when(refundCore.unfinishedTopicCancelReason(42L, ME, 2L)).thenReturn("主办方取消主题");
+        when(refundCore.cancelTopicByHost(42L, ME, ME, "主办方取消主题", 2L)).thenReturn(new ActivityCancelResult(1, 0, 0));
+
+        assertEquals(200, controller.topicCancel("42", "台风停运", null, 2L).get(AjaxResult.CODE_TAG));
+
+        verify(refundCore).cancelTopicByHost(42L, ME, ME, "主办方取消主题", 2L);
     }
 
     @Test

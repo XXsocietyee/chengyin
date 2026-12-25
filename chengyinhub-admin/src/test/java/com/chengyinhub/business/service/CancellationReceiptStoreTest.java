@@ -65,6 +65,18 @@ class CancellationReceiptStoreTest {
         }
     }
 
+    @Test void onlyTheSameActorsUnfinishedReceiptGivesItsReasonBack() {
+        assertNull(CancellationReceiptStore.unfinishedReason(null,21L));
+        assertNull(CancellationReceiptStore.unfinishedReason("damaged",21L));
+        transaction(() -> store.begin(original,false));
+        String pending=transaction(() -> activities.selectCancellationReceiptForUpdate(11L));
+        assertEquals("原原因",CancellationReceiptStore.unfinishedReason(pending,21L));
+        assertNull(CancellationReceiptStore.unfinishedReason(pending,22L));
+        transaction(() -> store.complete(original,new ActivityCancelResult(1,0,0)));
+        String done=transaction(() -> activities.selectCancellationReceiptForUpdate(11L));
+        assertNull(CancellationReceiptStore.unfinishedReason(done,21L));
+    }
+
     @Test void rolledBackDoneKeepsOriginalPendingAndOnlySameRequestCanResume() {
         transaction(() -> store.begin(original,false));
         String pending=transaction(() -> activities.selectCancellationReceiptForUpdate(11L));
