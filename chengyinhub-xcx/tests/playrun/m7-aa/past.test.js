@@ -36,3 +36,9 @@ test('收起的章先不放，点开才有；没掷、还能掷、作者改了�
   assert.equal(pastAt(run, C(L), { ch: 7, kind: 'text', bk: '改了', n: 0 }).k, 2); assert.equal(pastAt(run, C(L), null).k, 2); assert.equal(pastAt(run, C(L), { ch: 8, kind: 'text', bk: 'b', n: 0 }), null)
   assert.equal(pastAt({ ...run, mid: null }, C(L), null), null); assert.equal(pastAt({ ...run, canRoll: 'mid' }, C(L), null), null)
 })
+
+test('没掷就进了下一章：前面那句跟着骰子过来；那一段不是正文就空着', () => {
+  const { leadOf } = require('../../../pages/playrun/story/place.js'), run = { answers: [], place: { afterChapter: '2', afterKey: 'b', afterPara: 1 } }
+  const prior = [{ id: '1', items: [{ kind: 'text', bk: 'b', text: '别的章' }] }, { id: '2', items: [{ kind: 'text', bk: 'a', text: '前一段' }, { kind: 'text', bk: 'b', text: '背面还有一行字' }] }]
+  assert.equal(leadOf(run, prior), '背面还有一行字'); assert.equal(leadOf(run, [prior[0]]), ''); assert.equal(leadOf({ answers: [] }, prior), ''); assert.equal(leadOf(run, [{ id: '2' }]), '')
+})

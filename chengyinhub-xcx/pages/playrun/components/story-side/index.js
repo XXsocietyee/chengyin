@@ -39,6 +39,8 @@ Component({
       const wait = this._gate.state(m.state, now());
       if (wait > 0) this._tGate = setTimeout(() => this._gate.state('idle', now() + 1), wait);
       const way = m.way ? m.way.kind + '|' + m.way.k + '|' + m.way.title : '';
+      if (this._slow && m.way && !m.way.slow) this._end.again();
+      this._slow = !!m.way && m.way.slow;
       if (way !== this._way) { if (this._way && way) this._end.reset(); else this._end = this._arrival(way); this._way = way; }
       const first = !this.data.m, still = p.reduced;
       if (!first && this.data.m.state !== 'done' && m.state === 'done') this.fireFeel('cheer');   // 眼前做完的才震，网页 run.js:65；重进不震
@@ -113,8 +115,8 @@ Component({
       this._tEnd = setTimeout(() => {
         const w = this.data.m && this.data.m.way;
         if (!this._up || !w) return;
-        if (this._end.due(now(), w.hold)) this._leave(); else if (!w.hold && this._end.waiting) this._settle();
-      }, model.STILL + 10);
+        if (this._end.due(now(), w.hold, w.slow)) this._leave(); else if (!w.hold && this._end.waiting) this._settle();
+      }, this._end.left(now(), m.way.slow) + 10);
     },
     /* 页面愿意的话，滚动时叫一下：手还在动就重新数。不叫也能用 */
     moved() { this._end.move(now()); this._settle(); },

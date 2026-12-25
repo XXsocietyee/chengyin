@@ -79,12 +79,37 @@ test('弹层开着不走，关了再滑能走', async (t) => {
   w.page.setData({ 'sheet.show': true }); go(); await sleep(30); assert.equal(chapter(w), '701'); w.page.setData({ 'sheet.show': false }); go(); await w.until(() => chapter(w) === '702', '走')
 })
 
-test('路上那颗还没掷：章底停着不自己走，点名字还能走；掷了就放开', async (t) => {
+test('路上那颗还没掷：章底多停一会儿；掷了就放开', async (t) => {
   const w = await end1(t); w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } }); await w.until(() => chapter(w) === '702' && !w.page._wayT, '第二章')
-  await w.stop(); await w.stop(); clear(w); await w.until(() => w.page.data.dice.way, '第二章章底'); assert.equal(w.page.data.dice.mid.d.state, 'idle'); assert.equal(w.page.data.dice.way.way.hold, true)
-  const b = await bottom(w); b.see(false); b.see(true); await sleep(80); assert.equal(b.went(), 0, '没掷就自己走了')
+  await w.stop(); await w.stop(); clear(w); await w.until(() => w.page.data.dice.way, '第二章章底'); assert.equal(w.page.data.dice.mid.d.state, 'idle'); assert.equal(w.page.data.dice.way.way.hold, false); assert.equal(w.page.data.dice.way.way.slow, true)
+  const b = await bottom(w); b.see(false); b.see(true); await sleep(100); assert.equal(b.went(), 0, '还没看见骰子就走了')
   w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.until(() => w.scene === 'duel', '掷骰'); await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); if (!w.run.mid.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.until(() => w.scene === 'story', '回故事')
-  assert.equal(w.page.data.dice.way.way.hold, false); b.sync(); await w.until(() => chapter(w) === '703', '放开以后走')
+  assert.ok(!w.page.data.dice.way.way.slow); b.sync(); await w.until(() => chapter(w) === '703', '放开以后走')
+})
+
+test('新标题一直量不到：飘着的章名最多一秒就收；玩家又滑了，马上收', async (t) => {
+  for (const touch of [false, true]) {
+    const w = await end1(t), deaf = { select: () => deaf, boundingClientRect: () => deaf, fields: () => deaf, scrollOffset: () => deaf, selectAll: () => deaf, in: () => deaf, exec: () => {} }; w.page.createSelectorQuery = () => deaf
+    const from = Date.now(); w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } }); await w.until(() => w.page.data.dice.fly, '起飞'); if (touch) { await sleep(5); w.page._storyTouchAt = Date.now() }
+    const at = touch ? Date.now() : from; while (w.page.data.dice.fly && Date.now() - at < 9000) await sleep(5)
+    assert.ok(Date.now() - at < (touch ? 700 : 1800), '还飘着 ' + (Date.now() - at))
+  }
+})
+
+test('路上那颗一直不掷：停 3 秒自己进下一章，中间重画不重新数', async (t) => {
+  const w = await end1(t); w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } }); await w.until(() => chapter(w) === '702' && !w.page._wayT, '第二章')
+  await w.stop(); await w.stop(); clear(w); await w.until(() => w.page.data.dice.way, '第二章章底'); assert.equal(w.page.data.dice.mid.d.state, 'idle')
+  const b = await bottom(w), from = Date.now(); b.see(false); b.see(true); const redraw = setInterval(b.sync, 20)
+  while (chapter(w) !== '703' && Date.now() - from < 6000) await sleep(20)
+  clearInterval(redraw); const ms = Date.now() - from; assert.equal(chapter(w), '703', '停在章名走不了'); assert.ok(ms >= 2900 && ms < 4500, '停了 ' + ms); assert.equal(w.run.canRoll, 'mid', '没掷的那颗丢了')
+})
+
+test('停着的时候点了那颗：先掷，不抢着换章；掷完接着走', async (t) => {
+  const w = await end1(t); w.page.onDiceAct({ detail: { type: 'next', payload: { kind: 'next', from: FROM } } }); await w.until(() => chapter(w) === '702' && !w.page._wayT, '第二章')
+  await w.stop(); await w.stop(); clear(w); await w.until(() => w.page.data.dice.way, '第二章章底'); const b = await bottom(w); b.see(false); b.see(true); await sleep(30)
+  w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.until(() => w.scene === 'duel', '掷骰'); await sleep(400); assert.equal(chapter(w), '702', '掷到一半换章了')
+  await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); if (!w.run.mid.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.until(() => w.scene === 'story', '回故事')
+  b.sync(); await w.until(() => chapter(w) === '703', '掷完接着走')
 })
 
 test('后面没有正文的章也停在章底，等玩家自己滑', async (t) => {

@@ -35,6 +35,11 @@ function pastAt(run, chapters, spot) {
   });
   return hit;
 }
+/** 没掷就进了下一章：骰子跟过来，它前面那句也跟过来 */
+function leadOf(run, chapters) {
+  for (const c of chapters) { const L = c.items || [], i = midIn(run, L, c.id); if (i >= 0) return L[i].kind === 'text' ? L[i].text : ''; }
+  return '';
+}
 /** 那一块的第几段（afterPara 从 1 数），没写、写多了就是它的最后一段。one(x) 认不认这一段 */
 function inBlock(list, p, one) {
   const own = list.filter(one);
@@ -127,4 +132,4 @@ function due(run) {
 const resumeAt = (run) => (run && run.enabled && run.sessionId != null && (!run.road.over || run.phase !== 'DONE')
   ? { nodeId: run.road.nodeId, chapterId: run.road.chapterId, over: run.road.over } : null);
 
-module.exports = { asksOf, nodeOf, midAt, pastAt, echoOf, endOf, sideOf, inksOf, due, resumeAt };
+module.exports = { asksOf, nodeOf, midAt, pastAt, leadOf, echoOf, endOf, sideOf, inksOf, due, resumeAt };

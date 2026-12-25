@@ -58,7 +58,7 @@ function createHost({ set, page }) {
       if (d && d.state === 'opening' && opening !== kind) return { ...d, state: 'idle' };   // 还没答要不要重掷就回来了：那颗要在，点了接着问
       return d && opening === kind ? { ...d, state: 'opening', die: null, miss: '' } : d;
     };
-    const mid = at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : '');
+    const mid = at < 0 ? null : draw('mid', paras[at].kind === 'text' ? paras[at].text : place.leadOf(run, prior));
     // 掷完已经读到后面的章：骰子和支线留在前几章里原来那一段
     const old = at < 0 ? place.pastAt(run, prior, page.spot()) : null, was = old && draw('mid', old.item.kind === 'text' ? old.item.text : '');
     const won = [mid, was].some((d) => !!d && d.state === 'done') && run.mid.ok;

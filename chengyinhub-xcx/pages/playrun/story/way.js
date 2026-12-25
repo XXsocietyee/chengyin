@@ -47,7 +47,7 @@ function methods({ trail, resume, toast, land }) {
         if (node && typeof node.scrollIntoView === 'function') node.scrollIntoView('#chapter-cur', { animated: false }); else slow();
       });
     },
-    /** 章底要画的。没有下一章是 null。wait：路上那颗还没掷，先让玩家看见它，不自己走 */
+    /** 章底要画的。没有下一章是 null。wait：路上那颗还没掷，多停一会儿让玩家看见它；不掷也走，它跟到下一章 */
     _way(wait) {
       const d = this.data, next = this._chapterTrailNext, ch = d.chapter || {};
       if (!next || d.isPreview || ch.ending || this._chapterReadCursor) return null;
@@ -55,7 +55,8 @@ function methods({ trail, resume, toast, land }) {
       const way = lines(gap ? { idxLabel: gap.meta, name: gap.title } : next, d.topicName);
       if (!way.title) return null;
       const card = (d.chapterCards || []).find((c) => c && same(c.id, ch.id));
-      way.hold = !!wait || trail.trailState(card, d.nodes, {}, this._trailDoneAtLoad) === 'unknown';   // 这一章的收尾还没拿到
+      if (wait) way.slow = true;
+      way.hold = trail.trailState(card, d.nodes, {}, this._trailDoneAtLoad) === 'unknown';   // 这一章的收尾还没拿到
       return { way };
     },
     _wayAt(at) { const d = this.data; return !this._playDisposed && !!d.dice.way && !d.dice.way.way.hold && [d.chapter.id, this._storyTop].join() === at; },
@@ -64,6 +65,7 @@ function methods({ trail, resume, toast, land }) {
       const d = this.data, w = d.dice.way && d.dice.way.way;
       clearTimeout(this._wayC);
       if (!w || this._wayT || this._playDisposed) return;
+      if (w.slow && d.dice.lock) return;   // 正要掷：掷完再说
       if (covered(d)) {   // 上面还盖着东西：到底那一下只来一次，记着，掀开了、还是这一章的章底就接着走
         const at = [d.chapter.id, this._storyTop].join();
         if (d.chapterFull) this._wayC = setTimeout(() => { if (this._wayAt(at)) this._wayGo(from); }, COVER);
@@ -76,6 +78,7 @@ function methods({ trail, resume, toast, land }) {
       resume.patch(scope, { gates: (s.gates || []).concat(id), ends: (s.ends || []).concat(id), fx: Object.assign({}, s.fx, { ['dissolve:' + was]: 1, ['enter:' + id]: 1 }) });
       this._legOrd = null;
       this.setData({ 'dice.fly': fly && { fly } });
+      this._wayS = Date.now();
       this._wayT = setTimeout(() => this._wayLand(id, 0, null), LOOK);
       this.continueChapterStory();
     },
@@ -84,7 +87,7 @@ function methods({ trail, resume, toast, land }) {
       if (this._playDisposed) return;
       const again = (r) => { this._wayT = setTimeout(() => this._wayLand(id, n + 1, r), LOOK); };
       const fly = this.data.dice.fly && this.data.dice.fly.fly;
-      if (!this.data.dice.on || n >= (fly ? TRIES : 3)) { this._wayDone(); return; }   // 不飞的也等三次，换章的滚动落定
+      if (!this.data.dice.on || n >= (fly ? TRIES : 3) || fly && (Date.now() - this._wayS > TRIES * LOOK || this._storyTouchAt > this._wayS)) { this._wayDone(); return; }   // 不飞的也等三次，换章的滚动落定。手机上问不到时一次要 240 毫秒，照钟算；玩家又滑了就不飞，不压在正文上
       if (!fly || String(this.data.chapter.id) !== id) { again(null); return; }
       let told = false;
       const got = (r) => {

@@ -12,7 +12,7 @@ function view(data) {
   const d = data && typeof data === 'object' ? data : {};
   const w = d.way && typeof d.way === 'object' ? d.way : null;
   const title = str(d.title);
-  const way = w && KINDS.indexOf(w.kind) >= 0 ? { kind: w.kind, k: str(w.k), title: str(w.title), hold: !!w.hold } : null;
+  const way = w && KINDS.indexOf(w.kind) >= 0 ? { kind: w.kind, k: str(w.k), title: str(w.title), hold: !!w.hold, slow: !!w.slow } : null;
   return {
     title,
     lines: list(d.lines).map(str).filter(Boolean),
@@ -65,7 +65,7 @@ function gate(quiet) {
 
 /* 一章滑到底：到底以后停稳 still 毫秒才走，一次到底只走一次；离开底部再回来才算下一次。
    一打开就已经在底部（恢复进度、章太短）不算滑到底，得先离开过。 */
-const STILL = 170, AGAIN = 1200;
+const STILL = 170, SLOW = 3000, AGAIN = 1200;   // SLOW：路上那颗还没掷，多停一会儿
 function arrival() {
   let away = false, bottom = false, since = 0, fired = false, sent = -1e9;
   return {
@@ -83,8 +83,8 @@ function arrival() {
     /* 又滑动了（页面愿意告诉的话）：重新数 */
     move(now) { if (bottom && !fired) since = now; },
     /* 到点了没有 */
-    due(now, hold) {
-      if (!bottom || !away || fired || hold || now - since < STILL || now - sent < AGAIN) return false;
+    due(now, hold, slow) {
+      if (!bottom || !away || fired || hold || now - since < (slow ? SLOW : STILL) || now - sent < AGAIN) return false;
       fired = true; sent = now;
       return true;
     },
@@ -94,6 +94,10 @@ function arrival() {
       fired = true; sent = now;
       return true;
     },
+    /* 还要停多久。中间重画多少次都从停稳那一刻算 */
+    left(now, slow) { return Math.max(0, since + (slow ? SLOW : STILL) - now); },
+    /* 掷完了：停在原地也要再走一次 */
+    again() { fired = false; },
     get waiting() { return bottom && away && !fired; },
   };
 }
@@ -121,4 +125,4 @@ function takeAt(title, W, H) {
 /* 箭头：每 every 毫秒一次，at 开始往右，back 开始回来；FLOW 线走一趟（网页 5 秒 70 像素，这里一趟 700） */
 const TAP = { every: 2600, at: 1430, back: 1872 }, FLOW = 50000;
 
-module.exports = { TAP, FLOW, eyebrow, takeAt, view, gate, arrival, rise, STEPS, STILL, AGAIN };
+module.exports = { TAP, FLOW, eyebrow, takeAt, view, gate, arrival, rise, STEPS, STILL, SLOW, AGAIN };

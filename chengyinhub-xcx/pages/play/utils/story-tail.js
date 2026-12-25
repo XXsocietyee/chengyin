@@ -70,7 +70,7 @@ const methods = () => ({
       if (this._playDisposed || turn !== this._tailTurn) return   // 量的时候正文又变了，那一次自己会再来
       const still = box && this._tailAt != null && Math.abs(box.scrollTop - this._tailAt) < 0.5
       this._tailAt = box ? box.scrollTop : null
-      if (!still) { this._tailSoon(); return }
+      if (!still && !(box && end != null && end < box.bottom / 4)) { this._tailSoon(); return }   // 快滑冲进垫的那截、快一屏全空：不等停稳，马上滚回去（12-25 真机空 2.4 秒）
       const p = plan({ at: box.scrollTop, edge: box.bottom, end })
       if (p.to != null) { this._tailBack(box, p.to); this._tailSoon(true); return }
       if (Date.now() < (this._tailTill || 0)) { this._tailSoon(); return }
@@ -113,7 +113,9 @@ const methods = () => ({
       if (!box || end != null) say(box)
       else setTimeout(() => at((now) => say(now && Math.abs(now.scrollTop - box.scrollTop) < 0.5 ? now : null)), DEAF)   // 等的时候又滚了：这一次不算
     })
-    setTimeout(() => say(!heard && end != null && this._tailBox && this._storyAt != null ? Object.assign({}, this._tailBox, { scrollTop: this._storyTop || 0 }) : null), 1000)
+    const deaf = () => !heard && end != null && this._tailBox && this._storyAt != null ? Object.assign({}, this._tailBox, { scrollTop: this._storyTop || 0 }) : null
+    setTimeout(() => { const b = deaf(); if (b) say(b) }, 240)
+    setTimeout(() => say(deaf()), 1000)
   },
   /** 滚动区报的总高里不算垫的那截 */
   _tailBare(h) { return h ? h - (this.data.tail || 0) : h },

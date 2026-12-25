@@ -60,6 +60,19 @@ test('滚动区不回话：照记下的位置收；已经滑进空白里的滚�
   const b = dumb(); b._tailOn(); b.setData({ 'dice.way': null }); await sleep(700); b.mute = true; b.setData({ 'dice.mid': null }); b.top = b._storyTop = 4200; const eye = setInterval(() => { b._storyTop = b.top }, 20); await sleep(6500); clearInterval(eye); assert.deepEqual([b.top + VH <= 3000, b.top > 2000, b.data.tail], [true, true, 0])
 })
 
+// 真机 build-12b：换章那一下还在快滑，冲进垫的那截，滚动区又不回话，整屏空白露了 2.4 秒
+test('快滑冲进垫的那截：手一离开不到 1 秒就滚回正文，不等停稳', { timeout: 20000 }, async () => {
+  for (const mute of [false, true]) {
+    const p = page({ h: 3000, top: 900 }), q = p.createSelectorQuery; p._storyTop = 900
+    p.createSelectorQuery = () => { let s; const x = q(), sel = x.select, ex = x.exec; x.select = (n) => { s = n; return sel(n) }; x.exec = (f) => { if (s === '#storyTail') { if (p.fling) f([{ top: p.h - p.top, height: p.data.tail }]); else ex(f) } else if (!(p.fling && mute)) ex(f) }; return x }
+    p._tailOn(); p.setData({ 'dice.way': null }); await sleep(700); assert.equal(p.data.tail, 0)
+    p.fling = true; p.setData({ 'dice.mid': null }); p.top = 3300; p._storyTouchAt = Date.now(); const t0 = Date.now(); let back = 0
+    while (Date.now() - t0 < 3000) { if (p.top + VH <= 3060) { back = Date.now() - t0; break } p.top += 2; p._storyTop = p.top; await sleep(16) }   // 惯性一直没停
+    assert.ok(back && back < 1000, (mute ? '不回话' : '回话') + '：空了 ' + (back || '3000+'))
+    for (let i = 0; i < 160 && p.data.tail; i += 1) { p._storyTop = p.top; await sleep(20) } assert.deepEqual([p.top + VH <= 3000, p.data.tail], [true, 0])   // 差的那几像素随后补上，垫的也收掉
+  }
+})
+
 // 真页面：滑过以后点「我已到达」，到题出来，一次都不垫。真机上开题时底下垫着更容易闪退
 test('真页面点「我已到达」到题出来：底下一次都不垫', { timeout: 60000 }, async (t) => {
   const K = require('../story-gate/kit.js'), w = await K.start(t, { look: { style: 'SURVIVAL', palette: 'DEFAULT' }, lookClass: 'look--survival look-dice', at: 'lat' }), p = w.page, all = [], set = p.setData
