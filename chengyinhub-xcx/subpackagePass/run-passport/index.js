@@ -8,8 +8,8 @@
    ticket {image 封面地址, title, sub, tag, go}：回来的那张票和它底下按钮的字，由 story/wallet.js 照票夹页同一套算法给。
    盖章后面还有得到的、数、路线卡（没有的整个不要，见 lib/model.js），最后是清点。停在哪一页都能合上：底下的「回到票夹」，或者最后一页再往上划；seen 的那本按左上角，合好了才 act back。
    没走完的（trip.open）：直接翻开在最近走过的那一站，没有盖章；合好了 act close，不去票夹。点页上一样东西（章、照片、贴纸、徽章、卡、清点的那些）拿起来看：翻面、放大、再点贴回去（pick.js 是哪一样、长什么样，hold.js 手里怎么动，hold-gl.js 怎么画）。
-   路线卡那一页停稳了，书下面那一排换成「保存图片」「分享」（第一次走完的，「回到票夹」并进来排第三）：act save、同一个分享。
-   点「分享」：等手里的页落稳，画一张翻开盖好章的那一页（share.js），act share{path}；画不成 act share-failed。
+   路线卡那一页停稳了，书下面那一排换成「保存图片」「分享」（第一次走完的，「回到票夹」并进来排第三）。
+   点「分享」「保存图片」：等手里的页落稳，画一张翻开盖好章的那一页（share.js），act share{path}、act save{path}，同一张；画不成 act share-failed。
    事件：done 演完了，停在票夹那一格；act{type} 点了哪个入口，back 是左上角返回；feel{name} 手感；time{step, ms, face} 每一步花了多少毫秒，给真机量用。
    每段停下时控制台打一条「[passport-time]」（仓库不许带数字），数字在 marks()：最近 20 段的 {name, from, to, worst 最长一格}。真机：getCurrentPages().pop().selectComponent('#diceStage').selectComponent('#run-passport').marks()
    四本书各一个文件，接法在 BOOK.md；走到哪了在 film.js，手翻在 hand.js。
@@ -344,11 +344,11 @@ Component({
       const { type } = e.currentTarget.dataset;
       this.fireFeel('press');
       const { film } = this._job || {};
-      if (type === 'share') this._share(this._job); else if (type === 'back' && film) film.press(); else this.fireAct(type === 'back' && this._job && this._job.open ? 'close' : type);
+      if (type === 'share' || type === 'save') this._share(this._job, type); else if (type === 'back' && film) film.press(); else this.fireAct(type === 'back' && this._job && this._job.open ? 'close' : type);
     },
     onHeld() { const { film } = this._job || {}; if (film && film.holding) film.holding.close(); },
     // 同一本只画一次。画的时候桌面停一停，把手机让给它
-    async _share(job) {
+    async _share(job, type) {
       if (!job || this.data.busy) return;
       if (!job.pic) {
         const alive = () => this._job === job;
@@ -361,7 +361,7 @@ Component({
         this.setData({ busy: false });
         if (job.film && !job.rest) job.film.run();
       }
-      this.fireAct(job.pic ? 'share' : 'share-failed', job.pic ? { path: job.pic } : {});
+      this.fireAct(job.pic ? type : 'share-failed', job.pic ? { path: job.pic } : {});
     },
     async _shoot(job, alive) {
       const { look, pal } = this.data, { trip } = job.all[1], s = skin(look, pal), { windowWidth: sw, windowHeight: sh } = wx.getWindowInfo(), assets = createAssets({ canvas: job.from, base: '', limit: 2, wait: 4000 });
