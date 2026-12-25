@@ -25,7 +25,7 @@ module.exports = {
     pets: require('./components/run-pet/pets.js'),
     things: require('./components/run-pet-mode/lines.js'),
     ink: require('./components/run-pet-mode/ink.js'),
-    tones: require('./components/scene-pic/scene.js').tones,
+    tones: (look, pal) => require('./components/scene-pic/scene.js').tones(look, look === 'stardust' ? 'default' : pal),   // 星尘站在星空里，五种配色都是黑的
     art: require('./skins/assets-manifest.js'),
     paper: (id) => require('./components/run-pet-mode/art.js').src(null, 'c:' + id, 'pic'),
   },

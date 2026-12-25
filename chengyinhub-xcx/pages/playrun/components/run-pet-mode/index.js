@@ -69,7 +69,7 @@ Component({
     },
     paint() {
       const k = lookOf(this.data.look), pal = this.data.pal, c = K.ink(k, pal);
-      this.ground = k; const z = readBig(); width('1', 16, 600);   /* 量字的那块画布先开好，玩的时候不再开 */ this.setData({ vars: K.vars(k, pal, S.tones(k, pal).top) + `;--say:${16 * z}px;--say-w:${Math.min(270 * z, this.w - 40)}px;--opt:${15 * z}px`, skinCls: 'rm--' + k + (this.w <= 340 ? ' is-slim' : ''), toy: { ball: this.src('x:ball-' + k), ck: this.src('x:cookie') }, ic: { close: I.close(c.ink), retry: I.retry(c.ink), arrow: I.arrow(c.ink) }, cue: { turn: I.cue('turn', I.CUE[k]), tap: I.cue('tap', I.CUE[k]), up: I.cue('up', I.CUE[k]), side: I.cue('side', I.CUE[k]) } }); this.pkPaint();
+      this.ground = k; const z = readBig(); width('1', 16, 600);   /* 量字的那块画布先开好，玩的时候不再开 */ this.setData({ vars: K.vars(k, pal, k === 'stardust' ? [4, 5, 11] /* 星空的天色 */ : S.tones(k, pal).top) + `;--say:${16 * z}px;--say-w:${Math.min(270 * z, this.w - 40)}px;--opt:${15 * z}px`, skinCls: 'rm--' + k + (this.w <= 340 ? ' is-slim' : ''), toy: { ball: this.src('x:ball-' + k), ck: this.src('x:cookie') }, ic: { close: I.close(c.ink), retry: I.retry(c.ink), arrow: I.arrow(c.ink) }, cue: { turn: I.cue('turn', I.CUE[k]), tap: I.cue('tap', I.CUE[k]), up: I.cue('up', I.CUE[k]), side: I.cue('side', I.CUE[k]) } }); this.pkPaint();
     },
     petId() { const r = this.data.run; return r && r.pet || this.data.pet; },
     /* 叫宠物做事。方法名见 run-pet/API.md */
@@ -154,7 +154,7 @@ Component({
     },
     /* 和上一次一样就不重画 */
     lay(list) { const s = JSON.stringify(list, (k, v) => k === 'img' && v && v.getContext ? v.width : v); if (s === this.sig) return; this.sig = s; this.tell('things', list); },
-    frame() { if (!this.k) return; const n = this.k.now(); const quick = this.gs || this.bp /* 球在外面 */ || this.data.face === 'end'; if (!quick && n - this.ft < FRAME - 4) return; const ms = Math.min(120, n - this.ft); this.ft = n; this.push(ms); if (this.gs) { this.gs = this.g.step(this.gs, ms); this.draw(ms); } else { this.brain(ms); this.stage(ms); } if (quick) this.tell('flush'); },
+    frame() { if (!this.k) return; const n = this.k.now(); const quick = this.gs || this.bp /* 球在外面 */ || this.data.face === 'end'; if (!quick && n - this.ft < FRAME - 4) return; const ms = Math.min(120, n - this.ft); this.ft = n; this.push(ms); { const d = this.data, t = this.tk; this.tell('tidy', !!(d.typing || d.log.length || t && t.busy || n - (this.askAt || -1e9) < 5000)); } /* 聊天、等它回话的时候，地上不画脚印圈 */ if (this.gs) { this.gs = this.g.step(this.gs, ms); this.draw(ms); } else { this.brain(ms); this.stage(ms); } if (quick) this.tell('flush'); },
     /* 不在小游戏里的时候：立着的、刨到的、球、饼干、盖章的那张纸 */
     stage(ms) {
       const l = this.leg(), p = this.pr, c = this.cam(), a = [], now = this.k.now(), still = this.data.reduced, b = this.body(), near = Math.min(1.15, (this.tell('at') || HOME.free).near + .01), front = near + .12 /* 往回跑时算的比画的旧，多留些 */, small = (id, img, x, y, s, n, more) => { const g = this.pic(img), r = g.r; a.push(this.spot(id, x, y, s * Math.min(1, r), s / Math.max(1, r), n, Object.assign(g.o, more))); };

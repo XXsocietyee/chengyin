@@ -13,7 +13,6 @@ const C = {
   survival: { face: '#dbe5ee', side: '#5f7892', back: '#26333f', acc: '#ff8a3d', accS: '#7a2f0b', gd: '#343233', sh: '#000000', so: .4, cap: 1, font: '800 $px "PingFang SC",-apple-system,sans-serif' },
   stardust: { face: '#f6f3e6', side: '#7d83ad', back: '#15172b', acc: '#ffd27a', accS: '#7a5412', gd: '#04050b', sh: '#000000', so: 0, sky: 1, font: '800 $px "PingFang SC",-apple-system,sans-serif' }
 };
-C.dawn = { ...C.stardust, face: '#23252f', side: '#6b6f8c', back: '#b9bbc6', acc: '#b8620a', gd: '#e1e2e4' };   // ds-ok 星尘白的浅底：字用深的
 const rgb = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number), mix = (a, b, k) => { const p = rgb(a), q = rgb(b); return 'rgb(' + p.map((n, i) => Math.round(n + (q[i] - n) * k)).join() + ')'; }, clamp = (n, a, b) => Math.max(a, Math.min(b, n)), add = (c, n) => 'rgb(' + rgb(c).map(v => Math.round(clamp(v + n, 0, 255))).join() + ')', SNOW = '#ffffff', RIME = '#edf5ff'; /* ds-ok 字顶上的雪，正面和侧面 */
 function createWords(make) {
   const list = [], pool = {}, last = {}; let todo = [], look = '', walk = 0, seq = 0, clock = 0;

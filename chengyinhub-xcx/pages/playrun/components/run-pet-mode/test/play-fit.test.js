@@ -8,7 +8,7 @@ const HALF = Math.max(...Object.values(SIZE).map(q => q.half));
 
 test('五种配色的场景图上，数字、长短条、影子和进度点都看得清', () => {
   for (const look of LOOKS) for (const pal of PALS) {
-    const back = S.tones(look, pal).mid, at = look + ' ' + pal, pip = K.vars(look, pal, back).match(/--pip:(#\w+)/)[1], word = (W.TINT || {})[K.turned && K.turned(look, pal) || look];
+    const back = look === 'stardust' ? [4, 5, 11] /* 宠物模式的星尘站在星空里 */ : S.tones(look, pal).mid, at = look + ' ' + pal, pip = K.vars(look, pal, back).match(/--pip:(#\w+)/)[1], word = (W.TINT || {})[K.turned && K.turned(look, pal) || look];
     assert(ratio(rgb(K.ink(look, pal).face), back) >= 3, at + ' 长短条和影子'); assert(ratio(rgb(K.ink(look, pal).lit), back) >= 1.8, at + ' 亮起来的'); assert(ratio(rgb(pip), back) >= 3, at + ' 进度点'); assert(ratio(rgb((word || K.ink(look, pal)).face), back) >= 3, at + ' 数字');
   }
 });

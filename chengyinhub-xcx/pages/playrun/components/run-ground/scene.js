@@ -41,6 +41,7 @@ function createScene(o) {
   let ground = create(make), born = null, cam = { s: S0, to: S0 }, lag = 0, lagV = 0, tint = { dark: 0, rim: 0, color: WHITE }, light = null, off = null, away = false, sink = 0;
   let jobs = [], wait = {}, bub = null, lt = now(), last = '', buf = null, was = null, ver = 0, stepped = null;
 
+  let quiet = false;   // 聊天时地上什么都不画
   let dice = [], rolled = '', focus = null, dip = 0;   // 台上的骰子，场景图上的影、光、倒影照它画
   let eye = null;   // 镜头往前压 dz、往旁边挪 dx
 
@@ -141,7 +142,7 @@ function createScene(o) {
     carryOn(dt);
     const m = lag && mover.moving ? { moving: true, ...heading(L.toLand(v, mover.goal).X - L.toLand(v, mover.at()).X, -lag) } : mover.step(t); if (m.moving) { if (actor.want !== m.act || actor.wantFlip !== m.flip) { if (stepped !== m.act + m.flip) { actor.act(m.act, 0, { flip: m.flip }); stepped = m.act + m.flip; } } } else { stepped = null; if (lag > .3 && actor.want !== 'walkb') actor.act('walkb'); }
     if (!T.duel) body.world(puOf(14), T.kind === 'space' ? 18 : 34); const st = actor.step(t), b = body.step(t), p = spot(), land = L.toLand(v, p), q = { X: land.X, s: cam.s + land.d };
-    if (was && !away && !reduced) { const dx = q.X - was.X, ds = q.s - was.s, L0 = Math.hypot(dx, ds); if ((m.moving || lag > .3 || /^play/.test(mode) && /^walk/.test(actor.want || '') && !actor.posed) && L0 > 1e-4 && L0 < 6) { fx.walked(q, dx, ds, L0); if (T.kind !== 'space' && dt && L0 / dt > 13 && Math.random() < L0 / 1.35) fx.puff(q, 1); } if (was.hop > .01 && b.hop <= .01 && was.hop0 > .25 && T.kind !== 'space') fx.puff(q, 3); }
+    if (was && !away && !reduced) { const dx = q.X - was.X, ds = q.s - was.s, L0 = Math.hypot(dx, ds); if ((m.moving || lag > .3 || /^play/.test(mode) && /^walk/.test(actor.want || '') && !actor.posed) && L0 > 1e-4 && L0 < 6) { if (!quiet) fx.walked(q, dx, ds, L0); if (T.kind !== 'space' && dt && L0 / dt > 13 && Math.random() < L0 / 1.35) fx.puff(q, 1); } if (was.hop > .01 && b.hop <= .01 && was.hop0 > .25 && T.kind !== 'space') fx.puff(q, 3); }
     was = { ...q, hop: b.hop, hop0: b.hop > .01 ? Math.max(was && was.hop > .01 ? was.hop0 : 0, b.hop) : 0 };
     fx.step(dt, T); fx.dt = (fx.dt || 0) + dt; if (old && t - old.t > RISE) { old.g.free(); old = null; }
     lay();
@@ -232,11 +233,12 @@ function createScene(o) {
     raise(h, f) { flat = f; h = Math.max(0, h || 0); if (h) { held = true; lift = h; liftV = 0; } else { held = false; if (reduced) lift = liftV = 0; } },
     /* 头上顶一张图；不给就拿掉 */
     carry(src) { card = src ? (typeof src === 'string' ? { src } : { img: src }) : null; ver++; }, road(n, at) { if (at != null) cam.s = cam.to = at; n = Math.max(0, n || 0); cam.to += n; if (reduced) cam.s = cam.to; else lag += n; },
-    ripple(q) { if (reduced) return; const l = L.toLand(v, q); fx.ring({ X: l.X, s: cam.s + l.d }, q.v); }, puff(q) { const c = q.wet ? WATER : q.color; if (reduced || T.kind === 'space' && !c) return; const l = L.toLand(v, q); fx.puff({ X: l.X, s: cam.s + l.d }, q.n || 3, c, (q.up || 0) * toScreen(v, q).tall / L.pxAt(v, l.d)); },
-    halo(q) { if (reduced && !q.tap) return; const l = L.toLand(v, q); fx.halo({ X: l.X, s: cam.s + l.d }, q.big); },
+    ripple(q) { if (reduced || quiet) return; const l = L.toLand(v, q); fx.ring({ X: l.X, s: cam.s + l.d }, q.v); }, puff(q) { const c = q.wet ? WATER : q.color; if (reduced || T.kind === 'space' && !c) return; const l = L.toLand(v, q); fx.puff({ X: l.X, s: cam.s + l.d }, q.n || 3, c, (q.up || 0) * toScreen(v, q).tall / L.pxAt(v, l.d)); },
+    halo(q) { if (quiet || reduced && !q.tap) return; const l = L.toLand(v, q); fx.halo({ X: l.X, s: cam.s + l.d }, q.big); },
     glow(q) { if (!q) { light = null; } else { const h = homeLight(goal), a = q.die && L.toLand(goal, q.die), b = q.pet && L.toLand(goal, q.pet); light = { die: a || h.die, pet: b || h.pet, dc: q.dc, da: q.da || 0 }; } ver++; },
     /* 镜头动了多少，地面单位。只有纸本掷骰的地跟着动 */
     gaze(q) { const a = q && (q.dz || q.dx) ? { dz: q.dz || 0, dx: q.dx || 0 } : null; if (a && eye ? Math.abs(a.dz - eye.dz) + Math.abs(a.dx - eye.dx) < .002 : a === eye) return; eye = a; if (T.kind === 'pic') ver++; },
+    tidy(on) { on = !!on; if (on === quiet) return; quiet = on; if (on) { fx.clear(); ver++; } },
     slim() {},
     /* 台上现在有哪几颗骰子、压在哪、多亮，见 pic.js。只有场景图用 */
     /* 场景图换上了、台上静着：把远骰子照亮的那片路做好。它站的地方是定的（run-duel/engine/stage.js 的 rx、Rd）。srcs 是中、近两层在手机里的地址 */

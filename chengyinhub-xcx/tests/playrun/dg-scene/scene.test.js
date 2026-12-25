@@ -13,6 +13,7 @@ function open(p) {
 test('四套五色：脚下都看得见地和影子，没有一色是全黑的', async () => {
   for (const look of LOOKS) for (const pal of PALS) {
     const x = open({ look, pal }); await x.e.clock.wait(1500); const g = x.ground(), T = theme(look, g.pal, g.mode, g.scene); x.ok()
+    if (look === 'stardust') { assert.equal(T.kind, 'space', '星尘的宠物模式是星空，不铺月面图'); assert.equal(g.pic, false); assert.match(x.s.data.vars, /^background:rgb\(4,5,11\)/); continue }
     assert.equal(T.kind, 'pic', look + ' ' + pal); assert.equal(g.pic, true, look + ' ' + pal); assert.equal(g.pal, pal, '借了别的颜色的图'); assert.equal(g.dim, 0.2); assert.ok(T.so > 0.2, '没有影子'); assert.ok(!T.float, '飘着')
     const back = x.s.data.vars.match(/^background:([^;]+)/)[1]; assert.equal(back, 'rgb(' + S.tones(look, pal).top.join() + ')', '图露出来以前的底色')
   }

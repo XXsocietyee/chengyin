@@ -38,7 +38,7 @@ function createLook({ world, page }) {
     const big = d.navMap && !(d.playKit && d.playKit.kit);   // 小地图展开时网页也不算它
     const pill = !!(d.walkPill && d.walkPill.voice && d.themeBgmOn && !(d.playKit && d.playKit.show));
     const e = edges({ page: box, tops: rects.slice(big ? 2 : 1), bottoms: pet, pill });
-    air.ends(e);
+    air.ends(d.dice.scene === 'story' ? { top: e.top, bottom: 0 } : e);   // 故事页底下只淡一小条；正文垫多高照旧按宠物算
     page._diceSet({ edge: { top: e.top, bottom: e.bottom } }); follow();   // WebView 由 index.wxss 的 is-edge 抠，Skyline 由 story-veil 盖
   }
   /** Skyline 盖两头的纸跟着正文滚；页面的共享变量量过一次才有 */
