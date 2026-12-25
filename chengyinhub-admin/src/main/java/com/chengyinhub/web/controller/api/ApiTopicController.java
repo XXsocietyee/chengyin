@@ -883,6 +883,10 @@ public class ApiTopicController extends BaseController {
         } else if (pictures == IWxContentSecurityService.PictureCheck.UNAVAILABLE) {
             held = flagForSpotCheck(topicId, memberId, "MEDIA_UNCHECKED", null, dto.getImgUrl(), dto.getImgArr());
         }
+        // 与 createTopic 同口径:仍是草稿就按草稿回执,不报「已提交审核」—— 草稿没有审核单(auditTaskId 恒空),
+        // 机审没结论只在库里记留置,发布草稿时再走审核。
+        if (held && (v2Result == null ? Integer.valueOf(1).equals(cmsTopicService.selectTopicIsDraft(topicId))
+                : "DRAFT".equals(v2Result.getReviewState()))) held = false;
         if (held && v2Result != null) v2Result.markHeldForReview();
         wxContentSecurityService.submitMediaCheck(
                 IWxContentSecurityService.BIZ_TYPE_TOPIC,
