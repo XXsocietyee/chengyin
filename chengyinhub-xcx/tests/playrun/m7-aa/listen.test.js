@@ -1,13 +1,13 @@
 'use strict'
 // L2-111：念到哪一段，页面跟到哪一段；玩家自己滑过就先不跟
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path')
-const { X, sleep } = require('./kit.js'), R = require(path.join(X, 'pages/playrun/story/reading.js')), N = require(path.join(X, 'pages/play/utils/story-narration.js')), W = require(path.join(X, 'pages/play/utils/flow-walk.js')).methods()
+const { X, sleep } = require('./kit.js'), R = require(path.join(X, 'pages/playrun/story/reading.js')), N = require(path.join(X, 'pages/play/utils/story-narration.js')), W = require(path.join(X, 'pages/play/utils/flow-walk.js')).methods(), T = require(path.join(X, 'pages/play/utils/story-tail.js')).methods()
 const H = 844, LINE = 200
 /** 一章 n 段，每段都有配音，一段高 200。滚动、量位置、放音都是假的，跟随和念的先后是真的 */
 function make(n, o) {
   const played = []; let ctx = null
   const p = Object.assign({ data: Object.assign({ chapterFull: true, dice: { on: true }, playKit: {}, chapterGate: {}, reducedMotion: false, chapterParas: Array.from({ length: n }, (_, i) => Object.assign({ i, kind: 'text', text: '第' + i }, o && o.mute && o.mute.includes(i) ? {} : { voiceKey: 'v' + i, narrationVoice: 'https://x.test/' + i + '.mp3' })) }, o && o.data), top: 0, went: [],
-    setData(d) { Object.assign(p.data, d); if (d.chapterGameAnchor) p.went.push(d.chapterGameAnchor) }, _chfullCovered: () => false }, W, R, o && o.old ? { _narrFollow: undefined, _narrOn: undefined, _narrHand: undefined } : {})
+    setData(d) { Object.assign(p.data, d); if (d.chapterGameAnchor) p.went.push(d.chapterGameAnchor) }, _chfullCovered: () => false }, { _storyTo: T._storyTo, _storySlip: T._storySlip }, W, R, o && o.old ? { _narrFollow: undefined, _narrOn: undefined, _narrHand: undefined } : {})
   const max = n * LINE - H, rect = (i) => ({ top: i * LINE - p.top, bottom: i * LINE - p.top + LINE, height: LINE })
   p.roll = (top, mine) => { p.top = p._storyTop = Math.max(0, Math.min(max, top)); if (p._narrHand) p._narrHand(); p._settleStory(); if (!mine) p.went.push(p.top) }
   p.createSelectorQuery = () => { const r = []; const q = { select: (s) => { q.s = s; return q }, fields: () => { r.push({ top: 0, height: H, scrollTop: p.top, node: { scrollTo: ({ top }) => p.roll(top) } }); return q }, boundingClientRect: () => { r.push(rect(Number(q.s.split('-').pop()))); return q }, exec: (f) => f(r) }; return q }
