@@ -36,7 +36,7 @@ function matrix(rows) {
     const of = Math.min(most, Math.ceil(list.length / PER_SHARD))
     return Array.from({ length: of }, (_, i) => ({ kind, shard: i + 1, of }))
   }
-  const browser = cut('browser', rows.filter(row => row.browser), 4)
+  const browser = cut('browser', rows.filter(row => row.browser), 8)   // 4 片时每片都顶到 10 分钟(2026-12-24 实测)
   return [...cut('node', rows.filter(row => !row.browser), MAX_SHARDS - browser.length), ...browser]
 }
 
