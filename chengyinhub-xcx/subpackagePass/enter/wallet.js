@@ -254,9 +254,10 @@ function create(page) {
   function peek() {
     const t = item(), app = getApp(), g = app.globalData || {}
     if (!t || !t.wSoft || t.wGo !== '查看记录' || t.kind === 'activity' || !app.sendRequest || (g.recordSoon && g.recordSoon.topicId === String(t.ownerId) && now() - g.recordSoon.at < SOON)) return
-    const get = (u, data) => new Promise((f) => app.sendRequest({ url: u, method: 'GET', data, hideLoading: true, autoErrorToast: false, success: (r) => f(r && Number(r.code) === 200 ? r : null), successStatusAbnormal: () => f(null), fail: () => f(null) }))
-    const nodes = get('/api/play/nodes', { topicId: String(t.ownerId) })
-    g.recordSoon = { topicId: String(t.ownerId), owner: page._walletOwner, at: now(), nodes, state: nodes.then((r) => { const s = r && r.data && r.data.routeState; return s && s.sessionId ? get('/api/play/check/run/state', { topicId: String(t.ownerId), sessionId: s.sessionId, pet: current() }) : null }) }
+    const topicId = String(t.ownerId), ask = (go) => new Promise((f) => go({ success: (r) => f(r && Number(r.code) === 200 ? r : null), miss: () => f(null) }))
+    const nodes = ask(({ success, miss }) => app.sendRequest({ url: '/api/play/nodes', method: 'GET', data: { topicId }, hideLoading: true, autoErrorToast: false, success, successStatusAbnormal: miss, fail: miss }))
+    const state = (sessionId) => ask(({ success, miss }) => app.sendRequest({ url: '/api/play/check/run/state', method: 'GET', data: { topicId, sessionId, pet: current() }, hideLoading: true, autoErrorToast: false, success, successStatusAbnormal: miss, fail: miss }))
+    g.recordSoon = { topicId, owner: page._walletOwner, at: now(), nodes, state: nodes.then((r) => { const s = r && r.data && r.data.routeState; return s && s.sessionId ? state(s.sessionId) : null }) }
     pack('run').then(() => pack('play'))
   }
   /** 票夹此刻的样子，画成一张 */
