@@ -190,6 +190,6 @@
     </view>
   </view>
 </view>
-<view class="cf__ctl {{line.go ? 'is-go' : ''}} cf__ctl--{{variant}} {{sky ? 'is-sky' : ''}}" style="{{line.style}}" wx:if="{{line}}" aria-hidden="true"><text class="cf__ctl-a">{{line.t}}</text><text class="cf__ctl-b" wx:if="{{variant === 'fog'}}">{{line.t}}</text></view><!-- 第一章的章名：从封面走到故事页那一行，走到了页面换成自己的 -->
+<view class="cf__ctl {{line.go ? 'is-go' : ''}} cf__ctl--{{variant}} {{sky ? 'is-sky' : ''}} {{look && look.dice ? 'is-dice' : ''}}" style="{{line.style}}" wx:if="{{line}}" aria-hidden="true"><text class="cf__ctl-a">{{line.t}}</text><text class="cf__ctl-b" wx:if="{{variant === 'fog'}}">{{line.t}}</text></view><!-- 第一章的章名：从封面走到故事页那一行，走到了页面换成自己的 -->
 <wxs module="cardx" src="./card.wxs"></wxs>
 <wxs module="prismx" src="../../utils/wxs/gate-prism.wxs"></wxs>

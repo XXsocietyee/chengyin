@@ -373,7 +373,8 @@
 .cf--lead .cf__ct { letter-spacing: normal; }
 .cf.is-line .cf__ct, .cf.is-line .cf__book-t { visibility: hidden; }
 .cf__ctl { position: fixed; z-index: 135; font-size: 46rpx; line-height: 1.3; font-weight: 700; color: var(--lk-ink, #F5F5F2); text-wrap: balance; transform-origin: 0 0; pointer-events: none; } /* ds-ok 同 .chh__t */
-.cf--lead.cf--v-brush .cf__ct, .cf--dice.cf--v-brush .cf__ct, .cf__ctl--brush { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; font-weight: 400; } /* 掷骰的纸本章名不加粗：封面、走着的、故事页三处一样（网页也是） */
+.cf--lead.cf--v-brush .cf__ct, .cf--dice.cf--v-brush .cf__ct, .cf__ctl--brush { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; }
+.cf--dice.cf--v-brush .cf__ct, .cf__ctl--brush.is-dice { font-weight: 400; } /* 掷骰的纸本章名不加粗：封面、走着的、故事页三处一样（网页也是）；没开掷骰的照旧加粗 */
 .cf__ctl.is-sky { position: absolute; }
 .cf__ctl.is-go { transition: transform calc(.8s*var(--ms,1)) var(--cy-ease-standard, ease); }
 .cf__ctl-a, .cf__ctl-b { display: block; }
