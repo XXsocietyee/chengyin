@@ -4,6 +4,8 @@ const model = require('./model.js');
 
 const now = () => Date.now();
 const KEEP = 3000;
+// 手机（Skyline）上带着字样问，第 2 次进页起要等满一秒才回（12-24 红米）：只问位置，字样照 index.wxss 的 .sd__p、.sd__title 算
+const AT = { rect: true, size: true }, rpx = (n) => (n * ((wx.getWindowInfo ? wx.getWindowInfo() : {}).windowWidth || 375)) / 750;
 let left = null;   // 刚拆掉的那一块：重铺会把它换成新的，滑没滑过要接着算
 
 Component({
@@ -134,17 +136,18 @@ Component({
     _leave() {
       const kind = this.data.m.way.kind;
       this.fireFeel('press');
-      this.createSelectorQuery().select('.sd__name').fields({ rect: true, size: true, computedStyle: ['fontSize'] }, (r) => {
-        const from = r && Number.isFinite(r.left) ? { x: r.left, y: r.top, w: r.width, h: r.height, fs: parseFloat(r.fontSize) || 0 } : null;
+      this.createSelectorQuery().select('.sd__name').fields(this._sky() ? AT : { ...AT, computedStyle: ['fontSize'] }, (r) => {
+        const from = r && Number.isFinite(r.left) ? { x: r.left, y: r.top, w: r.width, h: r.height, fs: this._sky() ? (this.data.take ? this.data.take.fs : rpx(46)) : parseFloat(r.fontSize) || 0 } : null;
         this.fireAct('next', { kind, from });
       }).exec();
     },
+    _sky() { return this.renderer === 'skyline'; },
     /** 前面那几行在屏幕上哪里、多大的字，进题的过场从这些字里长出来（q-shell 的 data.from） */
     lines() {
-      const ps = this.data.ps || [];
-      return new Promise((ok) => this.createSelectorQuery().selectAll('.sd__line').fields({ rect: true, size: true, computedStyle: ['fontSize', 'lineHeight', 'letterSpacing', 'fontWeight', 'color'] }, (r) => {
+      const ps = this.data.ps || [], lk = this.data.lk, paper = lk === 'paper', sky = this._sky(), z0 = rpx(paper ? 35 : 31);
+      return new Promise((ok) => this.createSelectorQuery().selectAll('.sd__line').fields(sky ? AT : { ...AT, computedStyle: ['fontSize', 'lineHeight', 'letterSpacing', 'fontWeight', 'color'] }, (r) => {
         const list = r || [];
-        ok(list.length !== ps.length ? [] : list.map((q, i) => { const z = parseFloat(q.fontSize) || 17; return { text: ps[i].t, x: q.left, y: q.top, w: q.width, h: q.height, z, lh: parseFloat(q.lineHeight) || z * 1.8, ls: parseFloat(q.letterSpacing) || 0, weight: q.fontWeight || 400, col: q.color || '', a: 1 }; }));
+        ok(list.length !== ps.length ? [] : list.map((q, i) => { if (sky) return { text: ps[i].t, x: q.left, y: q.top, w: q.width, h: q.height, z: z0, lh: z0 * (paper ? 1.95 : 1.9), ls: lk === 'stardust' ? 0 : z0 * 0.02, weight: 400, col: '', a: paper ? 1 : 0.86 }; const z = parseFloat(q.fontSize) || 17; return { text: ps[i].t, x: q.left, y: q.top, w: q.width, h: q.height, z, lh: parseFloat(q.lineHeight) || z * 1.8, ls: parseFloat(q.letterSpacing) || 0, weight: q.fontWeight || 400, col: q.color || '', a: 1 }; }));
       }).exec());
     },
     /** 写的那句在屏幕上哪里；还没有就是 null */
