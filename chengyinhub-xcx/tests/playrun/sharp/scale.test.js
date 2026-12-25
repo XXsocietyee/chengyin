@@ -19,6 +19,16 @@ test('跟不上就降到 2，记住这台手机；跟得上一直不动', () => 
   run(S.pace(() => { steps += 1 }), 300, (k) => (k > 2 ? 26 : 17)); assert.deepEqual([steps, S.moveScale(407, 888)], [2, 2])
   phone(3, 8192); assert.equal(S.moveScale(407, 888), 2, '下次打开还是这一档'); assert.equal(S.stillScale(407, 888), 3, '停住的不跟着降')
 })
+test('降过的第二天从高一档试：跟得上记回去、再下次又高一档；跟不上降回来，当天不再试', () => {
+  wipe(); store.cy_canvas_step = 3; store.cy_canvas_day = 'Wed Dec 23 2026'; const real = Date, at = (s) => { global.Date = class extends real { constructor(...a) { super(...(a.length ? a : [s])) } } }
+  try {
+    at('2026-12-24T10:00:00'); phone(3, 8192); assert.equal(S.moveScale(407, 888), 2.4); run(S.pace(() => assert.fail('跟得上不该动')), 200, () => 16.7); assert.equal(store.cy_canvas_step, 2)
+    phone(3, 8192); assert.equal(S.moveScale(407, 888), 3, '跟得上，当天就能再往上'); run(S.pace(() => {}), 300, (k) => (k > 2.5 ? 26 : 17)); assert.deepEqual([S.moveScale(407, 888), store.cy_canvas_step], [2.4, 2])
+    phone(3, 8192); assert.equal(S.moveScale(407, 888), 2.4, '刚试过没跟上，当天不再试')
+    at('2026-12-25T10:00:00'); phone(3, 8192); assert.equal(S.moveScale(407, 888), 3)
+    S.tight(); assert.equal(S.moveScale(407, 888), 2); store.cy_canvas_step = 3; phone(3, 2800); assert.equal(S.moveScale(100, 100), 2, '老手机不试')
+  } finally { global.Date = real }
+})
 test('省电模式锁 30 帧：降了也没快，升回来，不记，也不来回跳', () => {
   wipe(); phone(3, 8192); let steps = 0; run(S.pace(() => { steps += 1 }), 900, () => 33.4); assert.deepEqual([steps, S.moveScale(407, 888)], [3, 3]); assert.deepEqual(store, {})
 })
