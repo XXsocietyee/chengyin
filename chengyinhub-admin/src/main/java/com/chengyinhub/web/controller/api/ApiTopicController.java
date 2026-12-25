@@ -1428,16 +1428,19 @@ public class ApiTopicController extends BaseController {
         if (actorMemberId == null || actorMemberId <= 0) {
             return error("请先登录");
         }
-        // F-L5C-02:取消原因会展示给全部已付款玩家,写入前送检。
-        String reasonSecMsg = wxContentSecurityService.checkText(reason, resolveOpenid(actorMemberId));
-        if (reasonSecMsg != null) {
-            return error(reasonSecMsg);
+        // F-L5C-02:取消原因会展示给全部已付款玩家,写入前送检;机审没结论不挡取消,见 HostCancelReason。
+        final Long checkMemberId = actorMemberId;
+        com.chengyinhub.business.service.support.HostCancelReason checked = com.chengyinhub.business.service.support.HostCancelReason.resolve(reason, com.chengyinhub.business.service.support.HostCancelReason.TOPIC,
+                () -> wxContentSecurityService.checkText(reason, resolveOpenid(checkMemberId)));
+        if (checked.getRefusal() != null) {
+            return error(checked.getRefusal());
         }
+        String publicReason = checked.getText();
         try {
             Long hostMemberId = resolveProjectOwnerMemberId(actorMemberId, scope);
             com.chengyinhub.business.domain.dto.ActivityCancelResult res =
-                    cancellationEpoch==null?teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,reason.trim())
-                            :teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,reason.trim(),cancellationEpoch);
+                    cancellationEpoch==null?teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,publicReason)
+                            :teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,publicReason,cancellationEpoch);
             StringBuilder msg = new StringBuilder(res.getRefundedOrders() > 0
                     ? ("主题已取消,已为 " + res.getRefundedOrders() + " 笔订单全额退款(原路退回,预计1-3个工作日)")
                     : "主题已取消(无可自动退款的已付款订单)");
