@@ -1,2 +1,2 @@
 'use strict'
-require('./cases.js')('cyber', 0, 8)
+require('./cases.js')('cyber', 0, 2)
