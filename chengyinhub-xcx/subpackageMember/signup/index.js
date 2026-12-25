@@ -175,7 +175,7 @@ Page({
     this.rebuildTicketList();
     const t = (this.data.ticketList || [])[this.data.currentSwiperTicket], mine = this._hand;
     if (mine && t && t.wKey === mine.wKey) {   // 从现在起屏上就是这一张,等真的来了再换
-      mine.show = { route: routeOf(t), id: exactRegistrationId(t.id), img: t.wImg || '' }; this._won = { route: mine.show.route, id: mine.show.id, img: mine.show.img, over: mine.won, state: mine.state };
+      mine.show = { route: routeOf(t), id: exactRegistrationId(t.id), img: t.wImg || '', type: h.row.type || '' }; this._won = { route: mine.show.route, id: mine.show.id, img: mine.show.img, over: mine.won, state: mine.state };
       this._handTimer = setTimeout(() => { if (!this._unloaded && this._hand === mine && mine.show) { mine.show = null; this.rebuildTicketList(); } }, HAND_MS);
     }
     return true;
@@ -216,17 +216,19 @@ Page({
     return { key: e.key, row: over ? Object.assign({}, e.row, { topicCompleted: true, clearState: 'CLEARED' }) : e.row, owner: e.owner, at: Date.now() };
   },
   /* 真的列表能换上来了没有:里头有同一条线路(场次)的票、封面也取到了;或者三路都有了结果、就是没有它。
-     先对报名号,再对线路,同伴席位排最后。没到时候就给 false,屏上还是交接的那张,位置不动 */
+     先对报名号;落下的是同伴席位就等同伴席位;护照没问到是哪一种的再对线路,自己的在前。没到时候就给 false,屏上还是交接的那张,位置不动 */
   _handOver(real) {
     const h = this._hand, s = h.show, same = real.filter(t => routeOf(t) === s.route);
     const own = this._topic || {}, more = own.state === 'loading' || (own.state === 'ready' && own.more);   // 自己的票还没读完:先到的同伴席位、别的单不顶掉屏上这张
-    const t = s.id && real.find(x => exactRegistrationId(x.id) === s.id) || !more && (same.find(x => !x.wSeat) || same[0]);
+    const sat = h.wKey.startsWith('seat-') && h.wKey !== 'seat-0', seat = this._seat || { read: true };
+    if (sat && !seat.read) { if (!seat.miss || more) return false; h.to = h.wKey; return true; }   // 同伴席位没读成:还摆着落下的那张
+    const t = s.id && real.find(x => exactRegistrationId(x.id) === s.id) || !more && (sat && real.find(x => x.wKey === h.wKey) || same.find(x => !x.wSeat) || same[0]);
     if (t) {
       if (t.wImg && s.img && t.wImg !== s.img && h.pic !== t.wImg && typeof wx.getImageInfo === 'function') {   // 换了一张封面:先取下来
         if (h.ask !== t.wImg) { h.ask = t.wImg; const done = () => { if (this._hand === h && h.ask === t.wImg && !this._unloaded) { h.pic = t.wImg; this.rebuildTicketList(); } }; wx.getImageInfo({ src: t.wImg, success: done }); }
         return false;
       }
-      h.to = t.wKey;
+      h.to = t.wKey; if (t.wSeat && s.type && this._won) this._won.as = { wKey: t.wKey, type: s.type };   // 护照上印的是什么,这一趟就还写什么
       return true;
     }
     const busy = (b) => !b || b.state === 'loading' || (b.state === 'ready' && b.more) || (b.login && this._handLogin());
@@ -444,7 +446,7 @@ Page({
         cmsTopic: act ? null : { id: s.ownerId, name: s.topicName || '', imgUrl: s.topicCover || '', diceOn: s.diceOn === true, lookJson: s.lookJson || '' },
         cmsActivity: act ? { id: s.ownerId } : null,
         wKey: 'seat-' + s.invitationId, wTitle: s.topicName || '—', wImg: s.topicCover || '',
-        wType: '同伴席位', wColor: '#5AA9FF', wUntil: s.usableUntil || '' // ds-ok v13 类型色(同城市定向)
+        wType: s.type || '同伴席位', wColor: '#5AA9FF', wUntil: s.usableUntil || '' // ds-ok v13 类型色(同城市定向)
       };
     });
     const seen = new Set();
@@ -457,6 +459,7 @@ Page({
       if (!won || routeOf(item) !== won.route || (won.id && !item.wSeat && exactRegistrationId(item.id) !== won.id)) return item;
       const more = {};
       if (won.over && !item.topicCompleted) Object.assign(more, { topicCompleted: true, clearState: won.state || 'CLEARED' });
+      if (won.as && won.as.wKey === item.wKey) more.wType = won.as.type;
       if (!item.wImg && won.img) more.wImg = won.img;   // 真的那条没带封面:接着用交过来的,不变成灰票
       return Object.assign({}, item, more);
     }).map(walletCard);

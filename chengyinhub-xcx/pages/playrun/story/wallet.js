@@ -46,6 +46,7 @@ function createWallet({ page, send, put }) {
   };
   // 走到这里就是走完了：服务器还没记上也按走完的写，回票夹不变回去
   const show = (item) => { last = { ...item, topicCompleted: true, ...(item.clearState === 'NONE' ? null : { clearState: DONE }) }; const w = words(last, walked()); put({ ...w, image: pic(w.image) }); };
+  const sit = (s) => { seat = some(s, ['invitationId', 'ownerId', 'ownerType', 'topicId', 'topicName', 'topicCover', 'usableUntil']); show({ ownerType: 1, seat: true, usableUntil: s.usableUntil || '', cmsTopic: { name: s.topicName, imgUrl: s.topicCover } }); };
   async function read() {
     if (sure || busy) return;
     busy = true; seq += 1; const mine = seq;
@@ -57,7 +58,7 @@ function createWallet({ page, send, put }) {
       if (mine !== seq || !r || Number(r.code) !== 200 || !r.data) return;
       if (reg) { if (String(r.data.id) === reg) { sure = r.data.topicCompleted === true; show(r.data); } return; }
       const s = (Array.isArray(r.data) ? r.data : []).find((q) => q && Number(q.ownerType) !== 2 && String(q.ownerId) === String(topic.id));
-      if (s) { sure = true; seat = some(s, ['invitationId', 'ownerId', 'ownerType', 'topicId', 'topicName', 'topicCover', 'usableUntil']); show({ ownerType: 1, seat: true, usableUntil: s.usableUntil || '', cmsTopic: { name: s.topicName, imgUrl: s.topicCover } }); }
+      if (s) { sure = true; sit(s); }
     } catch (e) { /* 断网：就用手上有的 */ } finally { busy = false; }
   }
   return {
@@ -65,15 +66,15 @@ function createWallet({ page, send, put }) {
     ready() {
       if (!seq) {
         const e = ((typeof getApp === 'function' && getApp() || {}).globalData || {}).enterTicket;   // 从票夹进来的：那张票就在手上，封面、字都有
-        if (e && e.key === '_topic' && e.row && (reg ? String(e.row.id) === reg : String(e.topicId) === String(topic.id))) { if (!reg) own = true; show(e.row); } else show({ ownerType: 1, cmsTopic: topic });
+        if (e && e.key === '_topic' && e.row && (reg ? String(e.row.id) === reg : String(e.topicId) === String(topic.id))) { if (!reg) own = true; show(e.row); } else if (e && e.key === '_seat' && e.row && !reg && String(e.topicId) === String(topic.id)) { sure = true; sit(e.row); } else show({ ownerType: 1, cmsTopic: topic });
       }
       read();
     },
-    // 护照上现在这张票，交给票夹先摆着：{ key 票夹那三条里的哪一条, row, owner, at }
+    // 护照上现在这张票，交给票夹先摆着：{ key 票夹那三条里的哪一条, row, owner, at }。没问到是哪一种（invitationId '0'）的，type 是护照上印的那几个字，票夹照着写
     hand(owner) {
       if (!last || !owner) return null;
       const at = Date.now(), o = { ownerType: 1, ownerId: topic.id };
-      if (!reg && !own) return { key: '_seat', row: { topicCompleted: true, clearState: DONE, ...(seat || { ...o, invitationId: '0', topicName: topic.name, topicCover: topic.imgUrl }) }, owner: String(owner), at };
+      if (!reg && !own) return { key: '_seat', row: { topicCompleted: true, clearState: DONE, ...(seat || { ...o, invitationId: '0', topicName: topic.name, topicCover: topic.imgUrl, type: Number(topic.productType) === 2 ? '自由探索' : '城市定向' }) }, owner: String(owner), at };
       return { key: Number(last.ownerType) === 2 ? '_activity' : '_topic', row: pick({ id: reg, ...o, registrationStatus: 2, paymentStatus: 2, ...last }), owner: String(owner), at };
     },
     free() { seq = -1; sure = true; },
