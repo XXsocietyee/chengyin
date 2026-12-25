@@ -1,12 +1,13 @@
 /* 盖在画布上的普通视图：字、气泡、加成那几条、箭头、再掷和认了。这里只算样子和位置，set(补丁) 由外面交给 setData。
    一帧最多交一次。飞的东西走自己的路线，每帧改一条 transform；带字的一直正着。 */
 'use strict';
-const { path } = require('./path.js'), { home } = require('./ease.js'), { layout, len, even, read } = require('./bubble.js'), { big } = require('../../../core/measure.js'), { SAY } = require('./beat.js'), { word } = require('../../run-win/engine/word.js');
+const { path } = require('./path.js'), { home } = require('./ease.js'), { layout, len, even, read } = require('./bubble.js'), { big } = require('../../../core/measure.js'), { word } = require('../../run-win/engine/word.js');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), px = v => Math.round(v * 10) / 10 + 'px';
 /* UP、UPLOW：你那颗骰子最低到离底多高，矮屏另一个。
-   加成那几条写在宠物右边、它那颗上面，一条是图形、原因、「+2」：离右边多远、最宽占屏幕几成、图形和数字一共几个字宽、两条隔多远；放不下就只留 FEW 条往上滚，掷之前 TURN 毫秒滚一条，滚一遍 */
-const UP = 144, UPLOW = 122, RIGHT = 11, WIDE = 0.36, SIDE = 4, LEAD = 6, FEW = 3, TURN = 1100;
+   加成那几条是你的，写在你那颗右边，一条是图形、原因、「+2」：离右边多远、离骰子多远、图形和数字一共几个字宽、两条隔多远；放不下就只留 FEW 条往上滚，掷之前 TURN 毫秒滚一条，滚一遍。停稳 CALM 毫秒才定地方：两颗的要先各就各位 */
+const UP = 144, UPLOW = 122, RIGHT = 8, GAP = 7, SIDE = 4, LEAD = 6, FEW = 3, TURN = 1100, CALM = 230;
 
+/* o.edge()：手里那几颗最右到哪 */
 function createUi(o) {
   const { W, H, safe, look, clock, set, icons } = o, still = !!o.reduced, go = path(look);
   let patch = {}, dirty = false, jobs = new Set(), fast = false, bubT = 0, bub = { on: false, text: '', rest: '', fit: null, room: -1 }, stars = [], last = {};
@@ -16,16 +17,30 @@ function createUi(o) {
 
   const mid = H - safe - (H < 620 ? UPLOW : UP);
   /* rows 是几条：为什么掷两颗在最上面（lead 是 1），后面是加成。at 是加到第几条，adding：正在加；to 是最下面露着的那条 */
-  const lid = Math.max(o.top || 0, o.cap ? o.cap.bottom + 4 : 0);
-  let rows = [], lead = 0, at = -1, adding = false, to = 0, fs = 14, lh = 20, room = 0, all = true, base = 0, roll = 0, wide = 0;
+  let raw = [], near = null, wait = 0, rows = [], lead = 0, at = -1, adding = false, to = 0, fs = 14, lh = 20, room = 0, all = true, base = 0, roll = 0, wide = 0;
   const span1 = (a, b) => rows.slice(a, b + 1).reduce((n, q) => n + q.h, 0), many = () => Math.min(FEW, rows.length);
   function lay() {
     const n = rows.length; all = span1(0, n - 1) <= room; if (all) to = n - 1; else if (adding) to = Math.max(at, many() - 1);
     let from = all ? 0 : to - many() + 1; while (from < to && span1(from, to) > room) from++;
     const low = span1(to + 1, n - 1); let y = low - span1(0, n - 1); put('whyAt', rows.map((q, i) => { y += q.h; q.y = -y; const come = !adding || i <= at, on = come && i >= from && i <= to; return `transform:translate(${come ? 0 : 10}px,${y}px);opacity:${on ? 1 : 0}`; }));
   }
-  /* 最高能写到哪：气泡挡在上面就让到它下面 */
-  const fits = v => { v = Math.max(0, Math.floor(v)); if (v !== room) { room = v; lay(); } };
+  /* 字多大：按你那颗右边空多宽算，长的原因折两行 */
+  function size() {
+    const free = W - RIGHT - GAP - o.edge(), l = raw; fs = Math.max(12, Math.min(13 * big(), free / (SIDE + Math.min(6, Math.max(3, ...l.map(b => len(b.t))))))); lh = Math.round(fs * 1.3); fs = Math.floor(fs * 10) / 10; wide = 0;
+    rows = l.map((b, i) => { const t = even(b.t, Math.max(3, free / fs - SIDE + .05)), n = t.split('\n'), w = (Math.max(...n.map(len)) + SIDE) * fs; wide = Math.max(wide, w); return Object.assign({}, b, { id: i, t, w, h: n.length * lh + LEAD }); });
+    put('why', rows.map(({ id, t, n, up, src }) => ({ id, t, n, up, src }))); put('whySize', `font-size:${fs}px;line-height:${lh}px`); put('icon', Math.round(fs * 1.25));
+  }
+  /* 定地方，定了就不动。near：你那颗停在哪、它那颗、字最低到哪、离骰子多远。和你那颗一样高；碰到骰子就往下让，再不行往上，上面不过它那颗的底；全摆不下就三条三条滚。掷之前骰子会自己跳，右边那一条都空着，不用让 */
+  function place() {
+    if (base || !near || !rows.length) return; const { die: c, foe, pad } = near, top = foe.y + foe.r + 8, end = adding ? near.floor + 56 : near.floor; let t;
+    for (const cut of [false, true]) {
+      room = cut ? 0 : Math.floor(end - top); lay(); if (!cut && !all) continue;
+      const l = cut ? rows.slice().sort((a, b) => b.h - a.h).slice(0, many()).map(q => ({ h: q.h, w: wide })) : rows, h = l.reduce((n, q) => n + q.h, 0), hi = end - h, t0 = clamp(c.y - h / 2, top, hi); t = t0; if (cut) { room = h; lay(); }
+      const ok = v => { let y = v; return v >= top && v <= hi && l.every(q => { const a = y, z = y += q.h; return Math.hypot(Math.max(0, W - RIGHT - q.w - c.x), Math.max(0, a - c.y, c.y - z)) >= c.r + pad; }); };
+      let d = 0; if (adding) while (d < H && !ok(t = t0 + d) && !ok(t = t0 - d)) d += 4; if (d >= H) { t = hi; if (!cut) continue; } base = Math.round(t + h); break;
+    }
+    put('whyStyle', `bottom:${H - safe - base}px`); put('whyOn', true);
+  }
   /* 从 a 飞到 b()。后面不拖小点。edge：横着最右到哪 */
   function lob(a, b, ms, s1, key, i, done, z, flat, edge) {
     tween(ms, u => {
@@ -42,26 +57,24 @@ function createUi(o) {
     next() { if (bub.on && bub.rest) turn(); },
     say(t, ms) { bubT = 0; if (!t) { bub.on = false; put('bubOn', false); return; } bub = { on: true, text: String(t), rest: '', fit: null, room: -1, ms }; put('bubOn', true); span(); },
     /* 输赢大字。q 不给就退下去 */
-    big(q) { put('big', q ? word(Object.assign({ W, H, safe }, q)) : last.big ? Object.assign({}, last.big, { cls: last.big.cls + ' off' }) : null); },
+    big(q) { if (q) { put('whyOn', false); wait = 0; } put('big', q ? word(Object.assign({ W, H, safe }, q)) : last.big ? Object.assign({}, last.big, { cls: last.big.cls + ' off' }) : null); },
     row(list, q) {
-      lead = q ? 1 : 0; const l = (q ? [q] : []).concat(list.map(b => ({ t: b.label, n: (b.n < 0 ? '−' : '+') + Math.abs(b.n), up: b.n > 0, src: icons(b), k: b.k })));
-      fs = Math.max(12, Math.min((W < 350 ? 13 : 14) * big(), W * WIDE / (SIDE + Math.min(6, Math.max(3, ...l.map(b => len(b.t))))))); lh = Math.round(fs * 1.3); fs = Math.round(fs * 10) / 10; wide = 0;
-      rows = l.map((b, i) => { const t = even(b.t, W * WIDE / fs - SIDE), n = t.split('\n'), w = (Math.max(...n.map(len)) + SIDE) * fs; wide = Math.max(wide, w); return Object.assign(b, { id: i, t, w, h: n.length * lh + LEAD }); });
-      adding = false; to = many() - 1; roll = 0; put('why', rows.map(({ id, t, n, up, src }) => ({ id, t, n, up, src }))); put('whySize', `font-size:${fs}px;line-height:${lh}px`); put('icon', Math.round(fs * 1.25)); put('bits', list.map((b, i) => ({ id: i, src: l[i + lead].src, x: 0, y: 0 }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); lay();
+      lead = q ? 1 : 0; const l = raw = (q ? [q] : []).concat(list.map(b => ({ t: b.label, n: (b.n < 0 ? '−' : '+') + Math.abs(b.n), up: b.n > 0, src: icons(b), k: b.k })));
+      size(); adding = false; to = many() - 1; roll = 0; put('bits', list.map((b, i) => ({ id: i, src: l[i + lead].src, x: 0, y: 0 }))); put('fly', list.map(() => '')); put('used', list.map(() => false)); lay();
     },
     /* 开始加：先只留「为什么掷两颗」，后面的飞一条出来一条 */
-    sum() { adding = true; at = lead - 1; base = 0; put('whyOn', true); lay(); },
+    sum() { adding = true; at = lead - 1; base = 0; wait = still ? 1 : CALM; lay(); },
     hit(i) { if (rows[i + lead].up || still) cell('used', i, true); },
     /* 这一条出来，它的图形从原地飞进骰子（几点写在那一条上，不跟着飞），走在它那颗的左边，不压着「18」「+4」；扣的反着走，从骰子上掉回那一条 */
     fly(i, ms, die, foe) {
-      const q = rows[i + lead]; at = Math.max(at, i + lead); lay(); if (!ms) return;
+      place(); const q = rows[i + lead]; at = Math.max(at, i + lead); lay(); if (!ms) return;
       const s = { x: W - RIGHT - q.w + fs * .625, y: base - q.y - q.h + LEAD / 2 + (q.h - LEAD) / 2 }; cell('bits', i, Object.assign({}, last.bits[i], s)); lob(s, die, ms, 0.3, 'fly', i, q.up ? null : () => cell('used', i, true), q.up ? 1 : -1, true, foe && foe.x - foe.r - 17);
     },
     /* 剩下的一次加完 */
-    all() { at = rows.length - 1; put('used', rows.slice(lead).map(() => true)); lay(); },
+    all() { place(); at = rows.length - 1; put('used', rows.slice(lead).map(() => true)); lay(); },
     refill() { put('fly', last.fly.map(() => '')); put('used', last.used.map(() => false)); adding = false; to = many() - 1; roll = 0; lay(); },
     /* keep：手正按在骰子上。sr 那块盖在骰子上，按着的时候拆掉它，后面的移动和松手就收不到了 */
-    hand(on, keep) { put('hand', on); if (!keep) { put('sr', on); if (!on) put('whyOn', false); else tween(still ? 0 : 600, () => {}, () => put('whyOn', last.hand)); }   /* 骰子从上面落下来、它那颗蹦起来，都会穿过那几条：停好了再出 */ if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
+    hand(on, keep) { put('hand', on); if (!keep) { put('sr', on); if (!on) put('whyOn', false); else tween(still ? 0 : 600, () => {}, () => { if (!last.hand) return; base = 0; size(); wait = 1; }); }   /* 骰子从上面落下来、它那颗蹦起来，都会穿过那几条：停好了再出 */ if (on) put('arrow', true); else if (last.arrow) tween(220, () => {}, () => { if (!last.hand) put('arrow', false); }); },
     cast() { ui.hand(false); },
     ask(n, many, nudge) { put('ask', n || 0); if (n) { put('nudge', nudge || 0); put('whyOn', false); } put('many', !!many); if (!n) put('askHint', ''); },
     askHint(on) { put('askHint', !on ? '' : still ? 'still' : 'go'); },
@@ -88,9 +101,9 @@ function createUi(o) {
     /* 进场时整个场面往下低多少 */
     sink(v) { put('lens', v ? `transform:translateY(${px(v)})` : ''); },
     /* 图没取到：换成爪印 */
-    lost(i, src) { cell('why', i, Object.assign({}, last.why[i], { src })); rows[i].src = src; if (i >= lead) cell('bits', i - lead, Object.assign({}, last.bits[i - lead], { src })); },
-    /* 它那颗旁边挂的「+4」：贴着右上角，跟着它走。挪了 2 像素以上才动 */
-    more(t, q, dim, edge) { put('more', t); if (!t) return; const z = Math.max(15, Math.round(q.r * 0.52)), x = Math.round(Math.min(q.x + q.r * 0.82, edge - String(t).length * z * 0.62) / 2) * 2, y = Math.round((q.y - q.r * 0.95) / 2) * 2; put('moreAt', `transform:translate(${x}px,${y}px);font-size:${z}px;line-height:${z + 4}px${dim < 1 ? ';opacity:' + dim : ''}`); },
+    lost(i, src) { cell('why', i, Object.assign({}, last.why[i], { src })); raw[i].src = rows[i].src = src; if (i >= lead) cell('bits', i - lead, Object.assign({}, last.bits[i - lead], { src })); },
+    /* 它那颗旁边挂的「+4」：贴着右上角，跟着它走，挪了 2 像素以上才动。镜头推近右边放不下时往左收，收多少就顺着骰子的边往上让多少 */
+    more(t, q, dim, edge) { put('more', t); if (!t) return; const z = Math.max(15, Math.round(q.r * 0.52)), x = Math.round(Math.min(q.x + q.r * 0.82, edge - String(t).length * z * 0.62) / 2) * 2, dx = clamp((x - q.x) / q.r, 0, 0.82), y = Math.round((q.y - q.r * (0.38 + Math.sqrt(1 - dx * dx))) / 2) * 2; put('moreAt', `transform:translate(${x}px,${y}px);font-size:${z}px;line-height:${z + 4}px${dim < 1 ? ';opacity:' + dim : ''}`); },
     flats(a) { a.forEach((q, i) => put(['flatA', 'flatB', 'flatC'][i], q)); },
     tween, hurry() { fast = true; }, calm() { fast = false; },
     /* 每帧：气泡跟着头走，底边在头顶上面，只往上长；tip：箭头从哪儿升起、升多高 */
@@ -102,10 +115,7 @@ function createUi(o) {
         const f = bub.fit, w = f.w, x = clamp(head.x + 18, w / 2 + 14, Math.max(w / 2 + 14, f.right - w / 2)), y = head.top - 12 - f.h, beak = clamp(head.x - x, -w / 2 + 22, w / 2 - 22), st = `min-width:${px(w)};min-height:${f.h}px;padding:${f.py}px ${f.px}px;font-size:${f.size}px;line-height:${f.lh}px;`;
         if (Math.abs((ui.bx || 0) - x) + Math.abs((ui.by || 0) - y) > 0.8 || ui.bs !== st) { ui.bx = x; ui.by = y; ui.bs = st; put('bubStyle', `${st}transform:translate(${px(x - w / 2)},${px(y + f.h - H)})`); put('tip', px(w / 2 + beak - 7)); }
       }
-      if (side && last.whyOn) {      // 正在加的时候地方只量一次，给「等等……」留着
-        const g = adding ? layout(SAY.wait, { W, bottom: 300, top: 0 }) : bub.on && bub.fit, left = W - RIGHT - wide, x = adding ? head.x + 18 : ui.bx, low = adding ? head.top - 8 : ui.by + (g && g.h) + 4, first = !base;
-        base = adding && base ? Math.min(base, side) : side; put('whyStyle', `bottom:${H - safe - base}px`); if (!adding || first) fits(base - (g && x + g.w / 2 > left ? Math.max(lid, low) : lid));
-      }
+      near = side; if (wait) { wait = Math.max(0, wait - ms * (fast ? 5 : 1)); if (!wait) place(); }
       if (last.hand && !all) { roll += ms; const n = Math.floor(roll / TURN) + many() - 1, k = n < rows.length ? n : many() - 1; if (k !== to) { to = k; lay(); } }
       if (last.hand && tip) put('arrowStyle', `height:${Math.round(tip.go / tip.k)}px;transform-origin:31px 31px;transform:translate(${Math.round(tip.x) - 31}px,${Math.round(tip.y) - 31}px)${tip.k < 1 ? ` scale(${Math.round(tip.k * 100) / 100})` : ''}${tip.off ? ';opacity:0' : ''}`);
     },

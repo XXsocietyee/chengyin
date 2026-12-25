@@ -12,10 +12,12 @@ function createServer(o) {
   const roll = () => (dice.length ? dice.shift() : 1 + Math.floor(rnd() * 20));
   const s = { ver: 1, stat: Object.assign({ hp: 4, sta: 6, luck: 3 }, o.stat), deeds: o.deeds || [1, 2], start: null, mid: null, end: null, sideDone: !!o.sideDone, points: o.kind !== 'first' };
   if (o.kind !== 'first') s.start = { n: 12, need: need.start, total: 12, ok: o.clue !== false, crit: false, lucky: false, bonus: [], extra: 0, base: 12, canReroll: false, rerolled: false, final: true };
+  /* 封顶 +6 照合同第 10 节：先减生命，再减做成的事……；摸来的是花幸运换的，不受封顶。没配那六样的路线不封 */
+  const cap = l => { l = l.map(b => Object.assign({}, b)); let over = o.d20 ? l.reduce((n, b) => n + (b.k === 'touch' ? 0 : b.n), 0) - 6 : 0; for (const k of ['hp', 'deed', 'side', 'clue', 'thought', 'mod']) for (let i = l.length - 1; i >= 0 && over > 0; i--) if (l[i].k === k && l[i].n > 0) { const n = Math.min(over, l[i].n); l[i].n -= n; over -= n; } return l.filter(b => b.n); };
   const bonus = at => {
     const b = []; for (let i = 0; i < s.stat.hp; i++) b.push({ k: 'hp', n: 1 });
     s.deeds.slice(-3).forEach(stop => b.push({ k: 'deed', n: 1, stop }));
-    if (at === 'mid' && s.start && s.start.ok) b.push({ k: 'clue', n: 2 }); if (at === 'end' && s.sideDone) b.push({ k: 'side', n: 2 }); return b.concat(at === 'start' ? [] : o.extra || []);
+    if (at === 'mid' && s.start && s.start.ok) b.push({ k: 'clue', n: 2 }); if (at === 'end' && s.sideDone) b.push({ k: 'side', n: 2 }); return cap(b.concat(at === 'start' ? [] : o.extra || []));
   };
   const die = at => {
     const two = o.mode ? [roll(), roll()] : null, n = two ? Math[o.mode === 'advantage' ? 'max' : 'min'](...two) : roll(), b = bonus(at), plus = b.reduce((a, c) => a + c.n, 0), luck = s.stat.luck, d = { kind: at, n, need: need[at], luck, bonus: b, crit: false, lucky: false }; if (two) Object.assign(d, { rolls: two, mode: o.mode, why: o.why }); if (o.d20) Object.assign(d, { nudges: 0, canNudge: false });
