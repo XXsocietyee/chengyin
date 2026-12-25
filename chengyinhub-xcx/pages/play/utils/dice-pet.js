@@ -145,6 +145,19 @@ function create(page, put, soon) {
     })
   }
 
+  /** 宠物模式里点「回到故事」：滚到这一站；quiz 是刚玩完回来的，两块画布收掉以后开题 */
+  function toStop({ go, quiz }) { toEnd(); if (quiz) later(() => openStop(go, 0), 350) }
+  /** 走卡上「到了」那个入口（goStop）。只开已经到了的、有玩法的：没到的不开、不发到站请求 */
+  function openStop(stop, tries) {
+    const c = part('#run-pet-mode'), p = page.data
+    if (dead || scene !== 'story') return
+    if (c && c.data.on) { if (tries < 10) later(() => openStop(stop, tries + 1), 100); return }
+    const n = p.nextNode && (p.nodes || []).find((x) => String(x.nodeId) === String(p.nextNode.nodeId))
+    if (!n || !n.hasTemplate || stop !== (run.leg ? run.leg.stop : run.road.now) || (run.zero || []).length || (p.advancedPlay || {}).show) return
+    if (!(n.arrived || p.flowCompass.state === 'here') || Number(p.mode) === 2 && n.merchantId && !n.arrived) return
+    page.goStop(n.nodeId)
+  }
+
   const who = () => (run && run.pet) || d().pet
   const setPage = (more) => put({ page: { ...d().page, ...more } })
 
@@ -278,7 +291,7 @@ function create(page, put, soon) {
     },
     /** 成品图起飞，不等服务器那份回来（网页 JN.done 里就叫了） */
     landed() { cheered = Date.now(); g.done() },
-    page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end) toEnd(true) } },
+    page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end) toEnd(true); else if (p.go != null) toStop(p) } },
     scroll() { g.game(!!(page.data.advancedPlay.inline && page.data.playKit.kit)); g.scroll(); pill() },
     touchstart() { g.touch() },
     free() { dead = true; g.hide(); timers.forEach(clearTimeout); if (page.data.walkPill.ms && !page._playDisposed) page.setData({ 'walkPill.ms': '' }) },

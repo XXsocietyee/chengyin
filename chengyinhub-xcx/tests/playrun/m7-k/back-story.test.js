@@ -1,0 +1,25 @@
+'use strict'
+// L5-452：宠物模式里点「回到故事」，滚到这一站；玩完从收尾那颗回来的，画布收掉后开题。没到的不开
+const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path')
+const X = path.join(__dirname, '../../..'), { create } = require(path.join(X, 'pages/play/utils/dice-pet.js'))
+const sleep = (ms) => new Promise((f) => setTimeout(f, ms))
+
+function rig(node, more) {
+  const went = [], scrolled = [], canvas = { data: { on: true } }
+  const d = { dice: { page: {}, pet: 'peng', look: 'paper' }, nextNode: { nodeId: 9001 }, nodes: [{ nodeId: 9001, hasTemplate: true, ...node }], flowCompass: { state: 'far' }, walkPill: {}, chapter: {}, chapterParas: [], ...more }
+  const q = { select: () => q, fields: () => q, exec: (f) => f([{ scrollTop: 0, scrollHeight: 2000, height: 700, node: { scrollTo: (o) => scrolled.push(o.top) } }]) }
+  const page = { data: d, setData() {}, goStop: (id) => went.push(id), createSelectorQuery: () => q, _diceStage: { tell() {}, selectComponent: (s) => (s === '#run-pet-mode' ? canvas : null) } }
+  const pet = create(page, (p) => Object.assign(d.dice, p), new Promise(() => {}))
+  pet.run({ sessionId: 's', road: { now: 3 }, deeds: [], zero: [], leg: { stop: 3 } }); pet.view({ scene: 'story' })
+  return { pet, went, scrolled, canvas }
+}
+test('到了、玩完回来：先滚到底，画布收掉才开题', async () => {
+  const r = rig({ arrived: true }); r.pet.page('pet-done', { go: 3, quiz: true }); assert.deepEqual(r.scrolled, [1300]); assert.deepEqual(r.went, [])
+  await sleep(420); assert.deepEqual(r.went, [], '画布还在'); r.canvas.data.on = false; await sleep(150); assert.deepEqual(r.went, [9001]); r.pet.free()
+})
+test('没到、做过（换了站）、归零、顶栏回来的：都不开', async () => {
+  const cases = [rig({}), rig({ arrived: true }), rig({ arrived: true }), rig({ arrived: true })]; cases.forEach((r) => { r.canvas.data.on = false })
+  cases[0].pet.page('pet-done', { go: 3, quiz: true }); cases[1].pet.page('pet-done', { go: 2, quiz: true })
+  cases[2].pet.run({ sessionId: 's', road: { now: 3 }, deeds: [], zero: ['hp'], leg: { stop: 3 } }); cases[2].pet.page('pet-done', { go: 3, quiz: true }); cases[3].pet.page('pet-done', {})
+  await sleep(450); cases.forEach((r) => { assert.deepEqual(r.went, []); r.pet.free() })
+})
