@@ -3,6 +3,7 @@
 // 开局是幂等的（服务端续用已有一局），所以没送到可以自己再发一次；回来的那份由 advanced-game 的 start() 接着用。
 const act = require('../../../utils/act.js')
 const toast = require('../../../utils/toast.js')
+const qm = require('../../../utils/qm.js')   // 不从 getApp() 上取：真机把挂上去的函数包一层，tap、back 就没了
 const key = (id) => 'task' + id
 // 手机上（Skyline）开局一回来就把「正在开题」、玩法接手、换成题、收掉按钮的等待一口气写完，整个小程序会闪退。隔开写，从回来那一刻算起，毫秒
 const CUT = { go: 12, kit: 36, going: 112 }
@@ -35,7 +36,7 @@ const methods = {
     const at = () => { const d = this.data; return JSON.stringify([this._playLoadEpoch, (d.chapter || {}).id, d.sheet.show && d.sheet.node.nodeId, d.kitStart.show && d.kitStart.nodeId, d.advancedPlay.show]) }
     const was = at()
     this._startId = id
-    const qm = (getApp() || {}).qm; if (qm) qm.tap()   // 只给真机对照：diceOff 写 mute
+    qm.tap()   // 只给真机对照：diceOff 写 mute
     act.run(this, key(id), { mute: !!auto, again: true, send: () => g.open(node), done: (r0) => { const then = (r) => {
       const g0 = (getApp() || {}).globalData || {}; if (g0.trailMark) g0.trailMark('back'); this._backAt = Date.now()
       if (this._playDisposed || this._startId !== id || at() !== was) return   // 关掉了、走开了、点了别的站
@@ -48,7 +49,7 @@ const methods = {
       show()
       if (!this._cutOpen()) { go(); return }
       setTimeout(() => { if (!this._playDisposed) go() }, CUT.go)
-    }; if (qm) qm.back(() => then(r0)); else then(r0) } })
+    }; qm.back(() => then(r0)) } })
     return true
   },
   /** 开始前还要先交一条命令的（通用局）：那一条也在按钮里等 */
