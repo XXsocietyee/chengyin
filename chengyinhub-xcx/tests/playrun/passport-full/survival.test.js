@@ -1,7 +1,7 @@
 'use strict';
-// 末世那本：每一面都有东西、都在页里、字不小于书里最小的字、站名一面一次、线只印一次。node --test artifacts-full/surv/faces.test.js
+// 末世那本：每一面都有东西、都在页里、字不小于书里最小的字、站名一面一次、线只印一次。node --test tests/playrun/passport-full/*.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('node:path');
-const X = path.resolve(__dirname, '../../chengyinhub-xcx'), D = path.join(X, 'subpackagePass/run-passport'), need = (n) => require(path.join(D, n));
+const X = path.resolve(__dirname, '../../..'), D = path.join(X, 'subpackagePass/run-passport'), need = (n) => require(path.join(D, n));
 const T = need('survival-stop.js'), B = need('survival-bag.js'), { measure } = need('kit.js'), { SPAN } = need('print-gl.js'), S = require(path.join(X, 'tests/playrun/passport-samples.js'));
 const SIZE = [[320, 568], [390, 844], [430, 932]], im = (u) => ({ width: 640, height: 400, url: u }), near = .6;
 

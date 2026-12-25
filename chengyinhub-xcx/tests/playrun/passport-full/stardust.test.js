@@ -1,10 +1,10 @@
 'use strict';
-// 星尘每一面都有内容：只查这一套自己的数。node --test artifacts-full/star/stardust-full.test.js
+// 星尘每一面都有内容：只查这一套自己的数。node --test tests/playrun/passport-full/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const ROOT = path.resolve(__dirname, '../../chengyinhub-xcx'), DIR = path.join(ROOT, 'subpackagePass/run-passport');
+const ROOT = path.resolve(__dirname, '../../..'), DIR = path.join(ROOT, 'subpackagePass/run-passport');
 const S = require(path.join(DIR, 'stardust.js')), B = require(path.join(DIR, 'stardust-bag.js')), { createSheets, MOST } = require(path.join(DIR, 'stardust-sheets.js'));
 const { measure } = require(path.join(DIR, 'kit.js')), T = require(path.join(DIR, 'times.js')), Samples = require(path.join(ROOT, 'tests/playrun/passport-samples.js'));
 const image = { width: 400, height: 300 }, eight = Array.from({ length: 8 }, (_, i) => ({ name: `第${i + 1}处`, image })), trip = { route: '最后一件失物', done: 8, km: '1.5', dice: [{ n: 12 }, { n: 20 }, { n: 17 }] };
