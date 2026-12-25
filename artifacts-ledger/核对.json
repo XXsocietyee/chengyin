@@ -1,0 +1,1263 @@
+[
+ {
+  "id": "L2-078",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:70",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/model.js:131",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:5"
+  ],
+  "path": "pages/play 掷骰局 → 总控 run-stage 在结局场景挂 story-ending（engine/view.js parts） → 写过话时先出单独那一屏（字 24～50）",
+  "why": "14:05 后改过：接着骰子收场时提早落笔（flow.js SOON）、断行按词、切后台回来接着写",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "L2-079",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/draw.js:26",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/draw.js:30",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:72"
+  ],
+  "path": "pages/play 掷骰局 → 总控 run-stage 在结局场景挂 story-ending（engine/view.js parts） → version=regret 时 inkBox 按 cut 算停笔处",
+  "why": "停笔处按排版算出来，不是写死的七成四／六成二",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-080",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:5",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:22",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:70"
+  ],
+  "path": "pages/play 掷骰局 → 总控 run-stage 在结局场景挂 story-ending（engine/view.js parts） → 写完停 2400 自己往上走；手一碰就停",
+  "why": "网页滑 2600，这里 1496 就让开（代码注释写明）",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-081",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:22",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:106"
+  ],
+  "path": "pages/play 掷骰局 → 总控 run-stage 在结局场景挂 story-ending（engine/view.js parts） → 手指推或自己走时按 follow() 位移和淡出",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-082",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/story/host.js:33",
+   "chengyinhub-xcx/pages/playrun/story/host.js:89",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:183"
+  ],
+  "path": "结局场景在 VEIL 里：故事页那一页收起；单写那句时顶上不露章名",
+  "why": "14:05 后改过：从最后一掷收场到那句写完，顶上章名也藏住（view.js mute）",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "L2-083",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/model.js:87",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/model.js:101"
+  ],
+  "path": "pages/play 掷骰局 → 总控 run-stage 在结局场景挂 story-ending（engine/view.js parts） → 最后一屏 stack() 一句一段、间距递增，最后一句最大 27",
+  "why": "14:05 后改过：断行按词，词不拆开",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "L2-084",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/index.wxss:16",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/index.wxml:9",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:89"
+  ],
+  "path": "服务器给 version≠regret → lost=false → 正文挂 is-won → 每行居中",
+  "why": "赢了居中、遗憾版靠左，已接上",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-085",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/model.js:101"
+  ],
+  "path": "pages/play 掷骰局 → 总控 run-stage 在结局场景挂 story-ending（engine/view.js parts） → version=regret 时每句多隔 30×序号",
+  "why": "14:05 后同一文件改过断行，间距规则没变",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-086",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/model.js:156",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/model.js:165",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/dress.js:33"
+  ],
+  "path": "服务器给 ending.version 和 lines → fromRun → 两版字",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-087",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/model.js:10",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/index.wxml:18",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:84",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311"
+  ],
+  "path": "pages/play 掷骰局 → 总控 run-stage 在结局场景挂 story-ending（engine/view.js parts） → 最后一屏按钮「收下纪念」，或到底再往上推一下 → memento",
+  "why": "字按业主定稿「收下纪念」",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-088",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:17",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:117"
+  ],
+  "path": "页面 reducedMotion → story-ending reduced → 不演、直接写好",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-089",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:70",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:494"
+  ],
+  "path": "run.echo 里没有写过的话 → 不排单独那一屏，直接最后一屏",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-090",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:80",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:160",
+   "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:171"
+  ],
+  "path": "点一下 → flow.tap 全部出完；按钮看得见就能按",
+  "why": "「4 秒内看出来」是观感，只能手机上看",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-091",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311",
+   "chengyinhub-xcx/pages/play/index.js:9837"
+  ],
+  "path": "「收下纪念」→ memento → tale-done → AFTER（路线图 → 护照 → 票夹）",
+  "why": "业主 Q111c（提交 64948d25f）：结局 → 完成面板两屏，不再叠纪念卡；网页现在通关走 FIN.out() 也不出这张卡。小程序点「收下纪念」→ 路线图 → 护照，全仓没有 story-card 组件",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-092",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311",
+   "chengyinhub-xcx/pages/play/index.js:9837"
+  ],
+  "path": "「收下纪念」→ memento → tale-done → AFTER（路线图 → 护照 → 票夹）",
+  "why": "业主 Q111c（提交 64948d25f）：结局 → 完成面板两屏，不再叠纪念卡；网页现在通关走 FIN.out() 也不出这张卡。小程序点「收下纪念」→ 路线图 → 护照，全仓没有 story-card 组件",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-093",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311",
+   "chengyinhub-xcx/pages/play/index.js:9837"
+  ],
+  "path": "「收下纪念」→ memento → tale-done → AFTER（路线图 → 护照 → 票夹）",
+  "why": "业主 Q111c（提交 64948d25f）：结局 → 完成面板两屏，不再叠纪念卡；网页现在通关走 FIN.out() 也不出这张卡。小程序点「收下纪念」→ 路线图 → 护照，全仓没有 story-card 组件",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-094",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311",
+   "chengyinhub-xcx/pages/play/index.js:9837"
+  ],
+  "path": "「收下纪念」→ memento → tale-done → AFTER（路线图 → 护照 → 票夹）",
+  "why": "业主 Q111c（提交 64948d25f）：结局 → 完成面板两屏，不再叠纪念卡；网页现在通关走 FIN.out() 也不出这张卡。小程序点「收下纪念」→ 路线图 → 护照，全仓没有 story-card 组件",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-095",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311",
+   "chengyinhub-xcx/pages/play/index.js:9837"
+  ],
+  "path": "「收下纪念」→ memento → tale-done → AFTER（路线图 → 护照 → 票夹）",
+  "why": "业主 Q111c（提交 64948d25f）：结局 → 完成面板两屏，不再叠纪念卡；网页现在通关走 FIN.out() 也不出这张卡。小程序点「收下纪念」→ 路线图 → 护照，全仓没有 story-card 组件",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-096",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311",
+   "chengyinhub-xcx/pages/play/index.js:9837"
+  ],
+  "path": "「收下纪念」→ memento → tale-done → AFTER（路线图 → 护照 → 票夹）",
+  "why": "业主 Q111c（提交 64948d25f）：结局 → 完成面板两屏，不再叠纪念卡；网页现在通关走 FIN.out() 也不出这张卡。小程序点「收下纪念」→ 路线图 → 护照，全仓没有 story-card 组件",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-097",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311",
+   "chengyinhub-xcx/pages/play/index.js:9837"
+  ],
+  "path": "「收下纪念」→ memento → tale-done → AFTER（路线图 → 护照 → 票夹）",
+  "why": "业主 Q111c（提交 64948d25f）：结局 → 完成面板两屏，不再叠纪念卡；网页现在通关走 FIN.out() 也不出这张卡。小程序点「收下纪念」→ 路线图 → 护照，全仓没有 story-card 组件",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-098",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311",
+   "chengyinhub-xcx/pages/play/index.js:9837"
+  ],
+  "path": "「收下纪念」→ memento → tale-done → AFTER（路线图 → 护照 → 票夹）",
+  "why": "业主 Q111c（提交 64948d25f）：结局 → 完成面板两屏，不再叠纪念卡；网页现在通关走 FIN.out() 也不出这张卡。小程序点「收下纪念」→ 路线图 → 护照，全仓没有 story-card 组件",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-099",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311",
+   "chengyinhub-xcx/pages/play/index.js:9837"
+  ],
+  "path": "「收下纪念」→ memento → tale-done → AFTER（路线图 → 护照 → 票夹）",
+  "why": "业主 Q111c（提交 64948d25f）：结局 → 完成面板两屏，不再叠纪念卡；网页现在通关走 FIN.out() 也不出这张卡。小程序点「收下纪念」→ 路线图 → 护照，全仓没有 story-card 组件",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-100",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311",
+   "chengyinhub-xcx/pages/play/index.js:9837"
+  ],
+  "path": "「收下纪念」→ memento → tale-done → AFTER（路线图 → 护照 → 票夹）",
+  "why": "业主 Q111c（提交 64948d25f）：结局 → 完成面板两屏，不再叠纪念卡；网页现在通关走 FIN.out() 也不出这张卡。小程序点「收下纪念」→ 路线图 → 护照，全仓没有 story-card 组件",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "L2-101",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:311",
+   "chengyinhub-xcx/pages/play/index.js:9837"
+  ],
+  "path": "「收下纪念」→ memento → tale-done → AFTER（路线图 → 护照 → 票夹）",
+  "why": "业主 Q111c（提交 64948d25f）：结局 → 完成面板两屏，不再叠纪念卡；网页现在通关走 FIN.out() 也不出这张卡。小程序点「收下纪念」→ 路线图 → 护照，全仓没有 story-card 组件",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "PN-028",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/play/play-tools.wxml:53",
+   "chengyinhub-xcx/pages/playkit/components/proto-sheets/build.js:28",
+   "chengyinhub-xcx/pages/play/utils/dice-plain.js:112"
+  ],
+  "path": "故事页顶栏「游玩工具」→「我的游玩记录」→ openPSheet(record) → proto-sheets recordView；掷骰局再换成服务器的数",
+  "why": "没开掷骰的主题仍记在页面里，退出归零",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "PN-032",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/dress.js:13",
+   "chengyinhub-xcx/pages/playrun/story/host.js:142",
+   "chengyinhub-xcx/pages/playrun/story/book-panel.js:4"
+  ],
+  "path": "护照底下「这一趟的记录」→ record → 打开故事页的完成面板",
+  "why": "纪念卡那个入口随 Q111c 撤了（chapter-flip 全仓只有 mode=\"gate\" 一处挂载，onRecap 走不到）；现在从护照进、开的是完成面板，不是结算单",
+  "changed": false,
+  "ask": "换成护照入口 + 完成面板算不算业主认可的替代，请组长确认"
+ },
+ {
+  "id": "PN-033",
+  "v": "没做",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:169",
+   "chengyinhub-xcx/pages/play/index.wxml:420"
+  ],
+  "path": "走不到：chapter-flip 只以 mode=\"gate\" 挂载；proto-sheets 的 recap 没有入口",
+  "why": "写了没接。完成面板只有分数数字，没有分数条",
+  "changed": false,
+  "ask": "若组长认为 Q111c 连结算单一起撤了，应改「业主后来改了」（与 18.md 里 PN-034 等同一判法）"
+ },
+ {
+  "id": "PN-034",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/proto-sheets/build.js:99",
+   "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.js:85",
+   "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.js:481",
+   "chengyinhub-xcx/pages/playrun/components/panel-run/index.js:36",
+   "chengyinhub-xcx/pages/play/utils/dice-book.js:12"
+  ],
+  "path": "故事页没有入口；护照合计走 dice-run._diceBook → dice-book.sumOf",
+  "why": "沿用原判：总负责 12-24 13:55 定结算单不另做，护照里都有。代码里的结算面板要 chapter-flip 的 recapHost 为真才打得开，全仓没有页面传。",
+  "changed": false,
+  "ask": "护照合计有公里、分钟、步数，没见「一次答对」这一格；要不要算齐请组长定"
+ },
+ {
+  "id": "PN-035",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/run-passport/model.js:101",
+   "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:162"
+  ],
+  "path": "护照上的点数：run.start/mid/end → passport model 的 dice",
+  "why": "沿用原判：总负责 12-24 13:55 定结算单不另做，护照里都有。三颗点数在护照上。",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "PN-036",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/proto-sheets/build.js:105",
+   "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.js:481",
+   "chengyinhub-xcx/pages/playrun/story/passport-play.js:25"
+  ],
+  "path": "护照上的结局那句：playOf 的 ending",
+  "why": "沿用原判：总负责 12-24 13:55 定结算单不另做，护照里都有。代码里的结算面板要 chapter-flip 的 recapHost 为真才打得开，全仓没有页面传。",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "PN-037",
+  "v": "没做",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:175",
+   "chengyinhub-xcx/pages/play/index.wxml:1364"
+  ],
+  "path": "四档评语只在纪念卡结算单和 recap 弹层里，两处都走不到；完成面板的「他们怎么看你」只在开了人物表时出，是按信任值的另一套",
+  "why": "写了没接",
+  "changed": false,
+  "ask": "人物表那套能不能顶四档评语，请组长定"
+ },
+ {
+  "id": "PN-038",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/proto-sheets/build.js:88",
+   "chengyinhub-xcx/pages/playrun/components/panel-run/index.js:24",
+   "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:178"
+  ],
+  "path": "故事页没有入口",
+  "why": "沿用原判：总负责 12-24 13:55 定结算单不另做，护照里都有。代码里的结算面板要 chapter-flip 的 recapHost 为真才打得开，全仓没有页面传。",
+  "changed": false,
+  "ask": "「全程一次答对、没用提示、生命全满、拍了几张」这几枚小标签护照上没有；「护照里都有」是否盖得住请组长确认"
+ },
+ {
+  "id": "PN-039",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/proto-sheets/build.js:108",
+   "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:181"
+  ],
+  "path": "故事页没有入口；徽章在护照里（got.badges、badgeTotal）",
+  "why": "沿用原判：总负责 12-24 13:55 定结算单不另做，护照里都有。代码里的结算面板要 chapter-flip 的 recapHost 为真才打得开，全仓没有页面传。",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-001",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackageMember/signup/index.js:516",
+   "chengyinhub-xcx/subpackageMember/signup/index.js:1028",
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:302",
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:240"
+  ],
+  "path": "票夹点「开始游戏」(signup/index.js:516→_enterGo)，开了掷骰的主题才走→wallet.go→四套 front",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-002",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:225",
+   "chengyinhub-xcx/pages/play/utils/play-order.js:62",
+   "chengyinhub-xcx/subpackagePass/enter/game.js:177"
+  ],
+  "path": "票夹点「开始游戏」(signup/index.js:516→_enterGo)，开了掷骰的主题才走→演完前半换页→play-order enter 步→game.js 接后半",
+  "why": "小程序用一张交接图跨两页",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-003",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:306",
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:55",
+   "chengyinhub-xcx/subpackagePass/enter/run.js:86"
+  ],
+  "path": "票夹点「开始游戏」(signup/index.js:516→_enterGo)，开了掷骰的主题才走→没备好 stand 停着等；故事页分包没到停在 STAY",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-004",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:315",
+   "chengyinhub-xcx/subpackagePass/enter/game.js:202"
+  ],
+  "path": "票夹点「开始游戏」(signup/index.js:516→_enterGo)，开了掷骰的主题才走→演的时候点屏幕→game.fast",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-005",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:318",
+   "chengyinhub-xcx/subpackagePass/enter/game.js:195",
+   "chengyinhub-xcx/subpackagePass/enter/game.js:181"
+  ],
+  "path": "票夹点「开始游戏」(signup/index.js:516→_enterGo)，开了掷骰的主题才走→途中按返回→game.back 倒放回票夹",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-006",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:212",
+   "chengyinhub-xcx/subpackagePass/enter/game.js:179"
+  ],
+  "path": "票夹点「开始游戏」(signup/index.js:516→_enterGo)，开了掷骰的主题才走→R.play 的 vib 回调震动",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-007",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:304",
+   "chengyinhub-xcx/subpackagePass/enter/game.js:190"
+  ],
+  "path": "减弱动态时 wallet.go 走 short：图盖着换页再淡掉",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-008",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackageMember/signup/index.js:1143",
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:304"
+  ],
+  "path": "票夹「继续游戏」票带 wSoft → go() 走短版：票夹画成图盖着换页，开好再淡掉",
+  "why": "用盖图淡出代替网页的淡入",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-009",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:188",
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:273",
+   "chengyinhub-xcx/subpackagePass/enter/game.js:128",
+   "chengyinhub-xcx/subpackagePass/enter/game.js:190"
+  ],
+  "path": "画不了/图没到：wallet 走 short，game 走 plain",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-010",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:319",
+   "chengyinhub-xcx/subpackagePass/enter/wallet.js:222",
+   "chengyinhub-xcx/subpackagePass/enter/game.js:183",
+   "chengyinhub-xcx/subpackagePass/enter/survival.js:97",
+   "chengyinhub-xcx/subpackagePass/enter/survival-world.js:98"
+  ],
+  "path": "末世 kit.TOUCH → 手指经 hand.down/move、倾斜经 hand.tilt → S.touch → 风雨跟着偏",
+  "why": "已接上（倾斜要先同意过隐私弹窗才开）",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-020",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:347",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:161",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/index.js:337",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:189"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）；故事页缩到最后一站，镜头从 rise 升起",
+  "why": "缩的是结局那一层的样子，手机上看过才知道像不像",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-021",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/way.js:53",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:179"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-022",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:157",
+   "chengyinhub-xcx/pages/playkit/components/run-map/way.js:65"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-023",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:20",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:161"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）",
+  "why": "纸本网页是红铅笔，小程序 CONF 是蓝色 [.122,.176,.667]（film.js:23）",
+  "changed": true,
+  "ask": "纸本路线颜色是不是定稿改的，组长定"
+ },
+ {
+  "id": "F-024",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:165",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:166",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:167"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-025",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/board.js:22",
+   "chengyinhub-xcx/pages/playkit/components/run-map/board.js:26",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:169",
+   "chengyinhub-xcx/pages/playkit/components/run-map/seat.js:11"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）",
+  "why": "",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "F-026",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/board.js:16",
+   "chengyinhub-xcx/pages/playkit/components/run-map/board.js:35",
+   "chengyinhub-xcx/pages/playkit/components/run-map/board.js:38",
+   "chengyinhub-xcx/pages/playkit/components/run-map/board.js:11"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）；图迟到先垫纸色，没图排站名",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-027",
+  "v": "没做",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:136",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:163",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:183"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）",
+  "why": "雨、雪有（city 雨、末世雪）。车流写了没接：只在 m.roads 有路时生成，抽象路线(way.js flat)和片子底(real.js:101)给的都是空数组，passport.map 全仓没人给",
+  "changed": false,
+  "ask": "三样里缺车流，按整条算没做；组长若按雨雪算有可改"
+ },
+ {
+  "id": "F-028",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:179",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:180",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:108"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）→停下看全程换 cheer",
+  "why": "",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "F-029",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.js:153"
+  ],
+  "path": "路线图演满 1.5 秒后点一下",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-030",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:191",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:163",
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.js:154"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）→护照画出来后 out，停下那一格收拢退开",
+  "why": "整张退开、宠物跳出画面；网页护照那边怎么接没逐帧比",
+  "changed": true,
+  "ask": "与网页的衔接要逐帧对或真机看"
+ },
+ {
+  "id": "F-031",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/dress.js:34",
+   "chengyinhub-xcx/pages/play/utils/play-fly.js:122",
+   "chengyinhub-xcx/pages/play/utils/dice-run.js:390",
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.js:99",
+   "chengyinhub-xcx/pages/playkit/components/run-map/real.js:12"
+  ],
+  "path": "进页读线路清单 → fetchFilm 下最后一格和 camera → dice.page.passport.film → dress 给 run-map → real() 当底图",
+  "why": "链路接上了。清单里没有这套外观配色的 film、或站数对不上，就退回抽象路线",
+  "changed": true,
+  "ask": "线上清单里各线各外观有没有 film 数据，仓里看不到"
+ },
+ {
+  "id": "F-032",
+  "v": "没做",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/real.js:26",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:132",
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.js:104",
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.wxml:4",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/dress.js:34"
+  ],
+  "path": "署名：real() 出了底图 → credit=true → 右下角出字。路名水名：film.js 只在 d.map 有 roads 时画",
+  "why": "写了一半：署名接上了；画路名水名的代码没接，passport.map 没人传，real() 给的 roads、water 是空的",
+  "changed": false,
+  "ask": "片子最后一格那张图里自带不自带路名，图不在仓里，看不到"
+ },
+ {
+  "id": "F-033",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:34",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:69",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:124"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）；没有真底图（片子清单里没有 map/end）走这套",
+  "why": "业主定：没有真地图时用自己的抽象路线",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "F-034",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/run-passport/model.js:35",
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.js:77",
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.wxml:3"
+  ],
+  "path": "trail 给主题名 → say = 主题名，走过 各站 → 画布 aria-label",
+  "why": "已接上",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-035",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.js:141",
+   "chengyinhub-xcx/pages/playkit/components/run-map/film.js:189",
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.wxss:4"
+  ],
+  "path": "系统/页面减弱动态→直接画走完那一格，淡出",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-036",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/dice-run.js:222",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:360",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:362"
+  ],
+  "path": "路线图上按返回→_diceBack→flow back→shut 回故事",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-037",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.js:110",
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.js:124",
+   "chengyinhub-xcx/pages/playkit/components/run-map/index.js:126",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:313",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:122"
+  ],
+  "path": "结局后点收下→play-order map 步→run-stage 挂 run-map（走过的站有经纬度时）；画不出/超时→fail→去护照",
+  "why": "加了先等大骰子画布还回来才动手",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "F-038",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/play-look.js:449",
+   "chengyinhub-xcx/pages/play/utils/look-colors.js:54"
+  ],
+  "path": "状态栏字色跟底下故事页走：纸本浅底为深字",
+  "why": "",
+  "changed": false,
+  "ask": "进路线图时 showFinish 等是否为真，要真机看字色"
+ },
+ {
+  "id": "F-040",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:9",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:282",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:306"
+  ],
+  "path": "结局后 run-stage 挂 run-passport（view.js）→ index.js _open/_scene → film.js 的 pass 段；没备好时合着的一本先飞进来",
+  "why": "14:05 后改了：有人停在看全程那一格时备书更快（fe564893e）",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "F-041",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:33",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.wxml:15"
+  ],
+  "path": "film.head() → on.title → wxml 的 rp__head",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-042",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:9",
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:91",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:330"
+  ],
+  "path": "停在「盖章」→ 按钮 onButton → film.press",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-043",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:12",
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:68"
+  ],
+  "path": "停在盖章页没人碰 → look() → hand.peek",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-044",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:13",
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:66"
+  ],
+  "path": "手翻到清点那页 → look() 让东西落下",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-045",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/hand.js:13",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:503",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:526"
+  ],
+  "path": "wxml 触摸 → onDown/onMove/onUp → film.down/move/up → hand.js",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-046",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:105",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:530"
+  ],
+  "path": "点画面 → film.tap 跳到下一个停处",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-047",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:91",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:330"
+  ],
+  "path": "按「回到票夹」或最后一页上划 → film.press / hand 的 out()",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-048",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:89",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:322",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:323"
+  ],
+  "path": "press → home 段：合上、票升起 → done",
+  "why": "14:05 后改了：合上回票夹不黑、票夹标题按钮跟票一起出（1d27cc0de 等）",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "F-049",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/dice-run.js:419",
+   "chengyinhub-xcx/pages/play/utils/play-order.js:29",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:322"
+  ],
+  "path": "done → flow wallet → play-order AFTER.wallet → _diceGoWallet",
+  "why": "14:05 后改了：换页前先垫一张停稳图，不黑（1d27cc0de）",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "F-050",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:54",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:97",
+   "chengyinhub-xcx/pages/playrun/story/passport-play.js:24"
+  ],
+  "path": "dice-run _diceBook → playOf.nodes → model.passport.stops → 各站页",
+  "why": "14:05 后改了：站名按词断行（1126bf2cf）",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "F-051",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:107",
+   "chengyinhub-xcx/subpackagePass/run-passport/paper-stop.js:134"
+  ],
+  "path": "玩家拍的进盖章跨页；一张没有时画走过的线",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-052",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/paper-stop.js:134",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:172",
+   "chengyinhub-xcx/subpackagePass/run-passport/survival.js:54"
+  ],
+  "path": "没照片 → paintLine；有末站图时印那张图",
+  "why": "画的是按站序排的蛇形示意线，没有真实方位、没有江面岸线",
+  "changed": false,
+  "ask": "业主定的是没有真地图用抽象路线。照这条算「业主后来改了」，还是算没做，请组长定"
+ },
+ {
+  "id": "F-053",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/city-bag.js:95",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:101",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:102"
+  ],
+  "path": "contents → 清点那页（小票、纸条、点数、结局那句）",
+  "why": "14:05 后改了：字按词断行（1126bf2cf）",
+  "changed": true,
+  "ask": ""
+ },
+ {
+  "id": "F-054",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/story/passport-play.js:26",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:105",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:106"
+  ],
+  "path": "themeBag → playOf.bag → model items/clues",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-055",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/dice-run.js:406",
+   "chengyinhub-xcx/pages/playrun/story/passport-play.js:19",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:75",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:105",
+   "chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayerRunBook.java:65"
+  ],
+  "path": "走完(DONE) → 战报 book.missed → playOf.bag.missed → 护照背包页浅印一格",
+  "why": "已接上；后端要部署了才给得出 missed",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-056",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:59",
+   "chengyinhub-xcx/pages/play/utils/dice-book.js:12"
+  ],
+  "path": "dice-book.sumOf → model.sumOf → 「数」那页",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-057",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/dice-run.js:406",
+   "chengyinhub-xcx/pages/play/utils/dice-book.js:13",
+   "chengyinhub-xcx/pages/play/utils/dice-book.js:32",
+   "chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayerRunBook.java:63"
+  ],
+  "path": "战报 report.book → _bookMore → sumOf/gotOf → 护照合计和得到的",
+  "why": "已接上；后端要部署了才有",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-058",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/dice-book.js:30",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:68"
+  ],
+  "path": "dice-book.gotOf → model.gotOf → 得到的那页",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-059",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/dice-run.js:408",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/card.js:18",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:170"
+  ],
+  "path": "走完后 cardOf 离屏画路线卡 → _card 补进书",
+  "why": "是抽象路线图，不是网页的城市图（见 F-031）",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-060",
+  "v": "没做",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/index.wxml:22",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:347",
+   "chengyinhub-xcx/pages/playrun/core/base-behavior.js:16",
+   "chengyinhub-xcx/pages/play/utils/dice-run.js:274",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/any-page.js:89"
+  ],
+  "path": "路线卡页停稳 → 底下两颗 → onAct；分享走 _share 能用；保存图片只发 act save、不带图片路径，故事页 save 见 path 为空就什么都不做",
+  "why": "写了没接：「保存图片」点了没反应（index.js:347 只给 share 画图）；「分享」是通的",
+  "changed": false,
+  "ask": "按钮在、位置对，只缺图片路径，改动很小；组长决定这条算没做还是拆成两条"
+ },
+ {
+  "id": "F-061",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:263",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:264",
+   "chengyinhub-xcx/subpackagePass/run-passport/paper.js:59",
+   "chengyinhub-xcx/subpackagePass/run-passport/survival.js:72",
+   "chengyinhub-xcx/subpackagePass/run-passport/city.js:27"
+  ],
+  "path": "走完的护照：取宠物贴纸图 → job.sticker → 四套各自贴上",
+  "why": "已接上（走到一半的书不贴）",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-062",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:529",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:541",
+   "chengyinhub-xcx/subpackagePass/run-passport/pick.js:1",
+   "chengyinhub-xcx/subpackagePass/run-passport/hold.js:1"
+  ],
+  "path": "停稳后点页上一样东西 → _look → pick 认是哪样、画正反面 → hold 揭起、翻面、放大",
+  "why": "已接上。hand.js:1 那句「去掉了揭起来放大」是旧注释",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-063",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:529",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:541",
+   "chengyinhub-xcx/subpackagePass/run-passport/pick.js:42",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:554"
+  ],
+  "path": "点照片 → _look → pick → hold 拿起放大，原图到了换上；再点贴回",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-064",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/sound.js:6",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:114",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:488",
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:40",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:318"
+  ],
+  "path": "护照挂载时按「音乐」开关建四声；翻页、落桌、盖章、合上各放",
+  "why": "已接上，四个 mp3 在仓里",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-065",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:317",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/index.js:357",
+   "chengyinhub-xcx/subpackagePass/run-passport/city.js:53"
+  ],
+  "path": "各套 cues → film feel → fireFeel → run-stage haptic.play",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-066",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:427",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.wxml:5",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.wxml:9"
+  ],
+  "path": "_say 写进画布的 aria-label",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-067",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:9",
+   "chengyinhub-xcx/subpackagePass/run-passport/film.js:24",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:116"
+  ],
+  "path": "data.reduced → 走 SHORT 步骤，直接盖好",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-068",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/index.wxml:6",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:127"
+  ],
+  "path": "整屏 WebGL 画不出 → scene:false → 上下两张画布翻页",
+  "why": "小程序多做的兜底",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-069",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:181",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:191"
+  ],
+  "path": "_extra 最多等 0.5～1.5 秒，没到先印替补",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-070",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/subpackagePass/run-passport/index.wxml:24",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:360",
+   "chengyinhub-xcx/pages/play/utils/dice-run.js:223"
+  ],
+  "path": "手里拿着：cy-back-guard 先贴回；否则 _diceBack → flow back → 回故事",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-071",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:69",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:163",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/dress.js:13",
+   "chengyinhub-xcx/subpackagePass/run-passport/index.js:122"
+  ],
+  "path": "看过（dice-run.js:199 passport:false）→ flow 直接进 passport，seen → 分享/再走一条线/这一趟的记录",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-072",
+  "v": "业主后来改了",
+  "at": [
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/dress.js:13",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/any-page.js:49"
+  ],
+  "path": "掷骰护照底下是分享、再走一条线、这一趟的记录；没开掷骰的护照有「回到路线」",
+  "why": "沿用原判：掷骰那本不加（组长定，12-24）",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-073",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/play/utils/any-pass.js:19",
+   "chengyinhub-xcx/pages/play/utils/any-pass.js:26",
+   "chengyinhub-xcx/pages/playkit/utils/any-pass.js:18",
+   "chengyinhub-xcx/subpackagePass/run-passport/lib/any-page.js:49"
+  ],
+  "path": "没开掷骰的主题走完或点顶上进度 → any-pass → 分包 any-page 开护照；圣诞颂歌排除",
+  "why": "已并进来，接上了",
+  "changed": false,
+  "ask": ""
+ },
+ {
+  "id": "F-074",
+  "v": "有代码、手机没验",
+  "at": [
+   "chengyinhub-xcx/pages/play/index.wxml:189",
+   "chengyinhub-xcx/pages/play/utils/any-pass.js:19",
+   "chengyinhub-xcx/pages/play/utils/dice-run.js:237",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:357",
+   "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:158"
+  ],
+  "path": "顶上进度 → onPassPill → onDiceBook → flow book → 走到一半的护照",
+  "why": "",
+  "changed": false,
+  "ask": ""
+ }
+]
