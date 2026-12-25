@@ -205,7 +205,9 @@ class ActivityPublishRoleGateTest
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
         verify(clubEventOpsService).cancelActivityByOwnerWithClubWrapUp(MEMBER_ID, 9L, "天气原因");
-        verifyNoInteractions(teamGroupService);
+        // 只读一次未完成取消的原因,不碰退款核心
+        verify(teamGroupService).unfinishedActivityCancelReason(9L, MEMBER_ID);
+        org.mockito.Mockito.verifyNoMoreInteractions(teamGroupService);
     }
 
     /**
