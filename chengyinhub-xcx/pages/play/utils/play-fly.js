@@ -139,6 +139,7 @@ function methods() {
       const L = this._flyLayout = all && all.total > 60 ? Object.assign(all, { drawn: true }) : RF.layoutFromOrder(nodes.length);
       this._flyImg = this._flyLocal = this._flyFlat = ''; this._flyBleed = null;
       this._flyPatchKm();
+      { const g = (typeof getApp === 'function' && (getApp() || {}).globalData) || {}, h = g.offHit = g.offHit || {}; h.flew = (h.flew || 0) + 1; if (String(g.diceOff || '').split(',').indexOf('fly') >= 0) { h.fly = (h.fly || 0) + 1; return; } }   // 只给真机对照：diceOff 写 fly，不画底
       const look = String((this._look || {}).style || 'STARDUST').toLowerCase(), gone = () => this._playDisposed || this._flyLayout !== L, rest = () => new Promise((ok, no) => setTimeout(() => (gone() ? no(new Error('走了')) : ok()), 16));
       const bad = (e) => { this._flyWhy = 'land ' + (e && (e.message || e.errMsg)); };   // 底画不出来:路线、站点照样走,只有底色
       try {

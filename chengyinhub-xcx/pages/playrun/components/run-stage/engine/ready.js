@@ -19,6 +19,10 @@ const WAIT = 60; // 编完等这么多帧再还画布
 const GLYPH = /^g\d\|/; // run-die/engine/glyph.js 给数字图起的名字
 const kept = new Map(); // 画好的数字图。故事页和后备页共用这一份
 const hooked = new WeakSet();
+// 有的手机还不掉 WebGL 画布，进一次页就多留一块：那就全程只用这一块，编过的那一套不再编
+// 只给真机对照：diceOff 写 oldgl，照旧每页新建一块
+const oldgl = () => { const g = (typeof getApp === 'function' && (getApp() || {}).globalData) || {}; if (String(g.diceOff || '').split(',').indexOf('oldgl') < 0) return false; const h = g.offHit = g.offHit || {}; h.oldgl = (h.oldgl || 0) + 1; return true; };
+let spare = null; // { canvas, ctx, deriv, made }
 
 const keep = (key, make) => {
   if (!kept.has(key)) kept.set(key, make());
@@ -70,7 +74,9 @@ function createReady({ parts, tick, look, room, pen, gl, art }) {
   const wipe = () => {
     if (!glass) return;
     const { canvas, ctx } = glass;
+    const held = glass === spare;
     glass = null;
+    if (held) return;
     loseContext(ctx);
     freeCanvas(canvas);
   };
@@ -96,13 +102,18 @@ function createReady({ parts, tick, look, room, pen, gl, art }) {
   };
   const compile = (i, s) => () => {
     if (!room()) return;
+    if (!glass && spare && !oldgl() && !(spare.ctx.isContextLost && spare.ctx.isContextLost())) glass = spare;
     if (!glass) {
       const canvas = gl();
       const ctx = canvas && canvas.getContext('webgl');
       if (!ctx) return;
-      glass = { canvas, ctx, deriv: !!ctx.getExtension('OES_standard_derivatives') };
+      glass = { canvas, ctx, deriv: !!ctx.getExtension('OES_standard_derivatives'), made: new Set() };
+      spare = ctx.getExtension('WEBGL_lose_context') || oldgl() ? null : glass;
     }
     const c = glass.ctx;
+    const id = `${s.look}|${s.pal}|${i}`;
+    if (glass.made.has(id)) return;
+    glass.made.add(id);
     const [vs, fs] = sources(s.look, s.pal, glass.deriv)[i];
     const p = c.createProgram();
     [[c.VERTEX_SHADER, vs], [c.FRAGMENT_SHADER, fs]].forEach(([type, src]) => {
