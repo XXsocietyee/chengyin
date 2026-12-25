@@ -7,5 +7,7 @@ const off = module.exports.off
 const NAMES = ['hero', 'lines', 'wfx', 'tilt', 'textfx', 'blur', 'hud', 'radar', 'bgfx', 'cards']
 const pf = {}
 NAMES.forEach((n) => { if (off.indexOf(n) >= 0) pf[n] = true })
-module.exports.has = (n) => pf[n] === true
+// 真机对照：globalData.pf 写名字、逗号连，进页前设，只认走 has() 的几样（wfx 漂浮物、bgfx 背景层跟滑、lines 等）
+const live = (n) => { try { return String(getApp().globalData.pf || '').split(',').indexOf(n) >= 0 } catch (e) { return false } }
+module.exports.has = (n) => pf[n] === true || live(n)
 module.exports.data = { pf, pfOff: ',' + NAMES.filter((n) => pf[n]).join(',') + ',', pfCls: ['blur', 'cards'].filter((n) => pf[n]).map((n) => 'pf-off-' + n).join(' ') }

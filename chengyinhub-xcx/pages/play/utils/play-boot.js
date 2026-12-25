@@ -126,7 +126,7 @@ function steps(page) {
     if (!g.trail) return; const n = Date.now(); if (k === 'back') { t1 = n; g.trailAt = []; } if (!t1 || n - t1 > 1500) return;
     g.trailAt.push([n - t1, k]); try { wx.setStorageSync('cy_trail', { at: t1, list: g.trailAt.map((v) => v.join(' ')).join('|') }); } catch (e) { /* 记不上不碍事 */ }
   };
-  const seen = () => over('setData', (was, a) => { if (g.trail && t1 && Date.now() - t1 < 1500) g.trailMark('页面 ' + Object.keys(a[0] || {}).slice(0, 6).join(',')); return was(...a); });
+  const seen = () => page._trailOn || (page._trailOn = true, 1) && over('setData', (was, a) => { if (g.trail && t1 && Date.now() - t1 < 1500) g.trailMark('页面 ' + Object.keys(a[0] || {}).slice(0, 6).join(',')); return was(...a); });
   const t = setInterval(() => { wrap(); slow(); seen(); }, 100); wrap(); slow(); seen();
 }
 
