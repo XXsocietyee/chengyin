@@ -1,7 +1,7 @@
 'use strict'
 // 真 index.js + 真 reveal.wxs / sky.js，假钟 16 毫秒一格。时刻从最后一次滚动算起。
 const fs = require('node:fs'), path = require('node:path'), RT = require('../m7-a/runtime.js')
-const DIR = path.join(__dirname, '../../../pages/playrun/components/story-pic'), H = 800, FH = 260, STEP = 16
+const DIR = path.join(__dirname, '../../../pages/playkit/components/story-pic'), H = 800, FH = 260, STEP = 16
 const wxsSrc = fs.readFileSync(path.join(DIR, 'reveal.wxs'), 'utf8')
 let def, now = 0, timers = [], seq = 0
 const wait = (f, ms) => { timers.push({ id: ++seq, at: now + (ms || 0), f }); return seq }, clear = (id) => { timers = timers.filter((t) => t.id !== id) }

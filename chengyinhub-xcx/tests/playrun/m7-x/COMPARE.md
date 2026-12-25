@@ -1,6 +1,6 @@
 # M7-x 网页对照表 · 章首揭图、出发页
 
-网页出处在 `proto/run/src/`。「组件」指 `pages/playrun/components/story-pic/`。图在 `../m7-i/shots/`，由 `../m7-i/shots.js` 出，左网页右小程序，原尺寸 png。
+网页出处在 `proto/run/src/`。「组件」指 `pages/playkit/components/story-pic/`。图在 `../m7-i/shots/`，由 `../m7-i/shots.js` 出，左网页右小程序，原尺寸 png。
 小程序那边是真页面数据加真 wxml、wxss、组件，在无头 Chromium 里排的（WebView 那条路）。**Skyline 和真机没看过。**
 
 ## 章首揭图（图 1–4、6、7）

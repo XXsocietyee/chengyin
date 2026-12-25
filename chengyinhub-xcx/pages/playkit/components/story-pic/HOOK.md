@@ -8,7 +8,7 @@
 | 正文里的图、图组、前几章的图 | 真 | 按原图长宽放全，不裁、不错动，只揭开 |
 
 ```xml
-<story-pic id="sp-3" show="{{看得见的时候}}" look pal reduced data="{{item.pic}}" off="{{离屏远了}}" data-i="3" bind:act="onStoryPic" />
+<story-pic id="sp-3" show="{{看得见的时候}}" look bg="{{dice.bg}}" reduced data="{{item.pic}}" off="{{离屏远了}}" data-i="3" bind:act="onStoryPic" />
 ```
 `item.pic = { id, src, alt, seen, h, fit, r, gone }`：`id` 本局里认这一张；`r` 是高 ÷ 宽，图到了组件自己量、发 `pic-size`，页面记住，重铺时框一开始就是对的；`gone` 是原图也取不到，页面不留位置。
 卸图用 `off`，框和进度都留着；别把 `src` 换掉。

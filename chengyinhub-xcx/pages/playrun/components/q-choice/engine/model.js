@@ -1,7 +1,7 @@
 'use strict';
 // 手和状态。手感、节奏、数值照搬原型 kinds/choice/kind.js；对错只听外面给的回执。
 // 往下推，上面的一句句压扁；往上推，下面的压扁；往回拉就展开。压到只剩一句再松手，重量落在它身上。
-const { layout } = require('./type.js');
+const { layout, roomy } = require('./type.js');
 const { land, breath, demos } = require('../../q-kit/still.js');
 
 const FLAT = 11;        // 压扁以后剩多高
@@ -15,7 +15,6 @@ const HOLD_SEC = 0.62;  // 顶着重量至少这么久才揭晓
 const LATE = 0.05;      // 外壳装上题比原型晚三帧，从这一秒接着数，摊开那一下和原型同一刻
 const SNAP_SEC = 0.2;   // 收场前这么早就不再变样了，先去存成品图：存图要两三帧，等演完再存就比原型晚
 const TIP = { first: 2, again: 4, sec: 1.2, most: 2, back: 0.25, deep: 0.55 };   // 还没选成：手停多久示范、隔多久再来、一次多长、最多几次、手碰上来多久亮回、往里压几句
-const AGAIN_SEC = 3;    // 点过的那句，这么久以内再点一次就选它
 
 const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const mix = (a, b, t) => a + (b - a) * t;
@@ -31,9 +30,10 @@ function createModel(o) {
   const quick = !!o.quick;       // 没有画布的普通列表：没有东西要演，回执一到就算完
   const opts = o.options.slice(0, MOST);
   const avail = o.bottom - o.top - EDGE * 2;
-  const plan = layout(opts.map((q) => q.label), avail, o.W, o.measure, o.judge !== false);
+  const base = layout(opts.map((q) => q.label), avail, o.W, o.measure, o.judge !== false);
+  const plan = (o.dice === true && !quick && roomy(opts.map((q) => q.label), avail, o.W, o.measure, base)) || base;
   const n = opts.length;
-  const grow = Math.max(0, Math.min(avail - plan.sum, plan.sum * 0.42));
+  const grow = plan.grow != null ? plan.grow : Math.max(0, Math.min(avail - plan.sum, plan.sum * 0.42));
   const g = {
     mat, n, plan, FLAT, EDGE,
     mid: plan.rows.every((q) => q.lines.length < 3 && q.w < 220 && q.lines[0].big),   // 都是短词：居中
@@ -181,7 +181,7 @@ function createModel(o) {
     const other = f.j === g.a ? g.b : g.a;
     f.j.t = Math.min(n - 1 - Math.round(other.t), toCount(f.j, Math.max(0, f.from + (f.j === g.a ? dy : -dy))));
     const c = Math.floor(f.j.t + 0.5);
-    if (c !== (f.j.c || 0)) { f.j.c = c; g.dust = 1; o.feel(o.mat === 'survival' ? 'snap' : 'touch'); }
+    if (c !== (f.j.c || 0)) { f.j.c = c; g.dust = 1; o.feel(o.mat === 'survival' ? 'snap' : 'touch', true); }
   }
   function up(id, broken) {
     const f = fingers[id];
@@ -197,7 +197,6 @@ function createModel(o) {
   }
   function tap(py) {
     const q = g.rows.find((r) => py < r.y + height(r)) || g.rows[n - 1];
-    if (tapped.i === q.i && now - tapped.at < AGAIN_SEC && q.fail < 1) { choose(q.i); return; }
     tapped = { i: q.i, at: now };
     if (!still) nudge = { a: q.i > 0 ? 1 : 0, b: q.i < n - 1 ? 1 : 0, at: now - 0.034, k: 1 };   // 按着时已经往里靠了一点，从那儿接着来
     o.feel('touch');
@@ -215,7 +214,7 @@ function createModel(o) {
     verdict = null;
     o.answer(q.i);
   }
-  // 读屏、点两下：直接压到只剩这一句
+  // 读屏：直接压到只剩这一句。手指点几下都只顶一下
   function choose(i) {
     if (busy() || !g.rows[i] || g.rows[i].fail >= 1) return;
     if (o.now) now = Math.max(now, o.now());   // 停着时不走帧，钟是旧的：不对一次，压下去那一下会直接跳到底
@@ -341,11 +340,11 @@ function createModel(o) {
     receive(v) { if (g.state === 'fall' || g.state === 'hold') verdict = v; },
     /** 示范：两头各顶一下。减弱动态时由外面给不动的样子 */
     demo() { if (!H.able && !busy() && !still && shows.can()) wantDemo = true; },
-    /** 重进：以前错过的、已经答对的，直接摆好 */
-    restore({ wrong, right }) {
+    /** 重进：以前错过的、已经答对的，直接摆好。back：离开过又回来的，怎么选还要再示范 */
+    restore({ wrong, right, back }) {
       const at = (id) => g.rows.find((q) => q.id === id);
       const bad = wrong && at(wrong);
-      if (bad) { bad.fail = 1; bad.said = true; shows.touch(); H.able = false; }
+      if (bad) { bad.fail = 1; bad.said = true; shows.touch(); if (!back) H.able = false; }
       const q = right && at(right);
       if (!q) return;
       g.intro = false; g.shown = 1;

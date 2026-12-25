@@ -40,7 +40,7 @@ test('示范：能动以后 0.8 秒开始，一条一条从头描到尾再退掉
 test('示范描到一半手碰下去：示范停，手下那条从起头算，别的退掉；示范过的不会当成已经写了交出去', () => {
   for (const at of [1.6, 2.1]) for (const i of [0, 1]) {
     const s = play(['敲门', '推门']); s.run(at); const r = s.o()[i], q = s.o()[1 - i]; A.ok(s.o()[0].s > s.o()[0].lo + 20)
-    s.m.down([r.lines[0].x + r.L - 4, r.y + r.lh / 2]); s.run(0.3); A.ok(!s.m.z.lure); A.equal(s.got(), 0); A.ok(r.s <= r.s0 + 40); A.ok(q.s <= q.lo + 0.5, '另一条还留着'); s.m.up(); s.run(3); A.equal(s.got(), 0); A.equal(s.m.demo(), false)
+    s.m.down([r.lines[0].x + r.L - 4, r.y + r.lh / 2]); s.run(0.3); A.ok(!s.m.z.lure); A.equal(s.got(), 0); A.ok(r.s <= r.s0 + 40); A.ok(q.s <= q.lo + 0.5, '另一条还留着'); s.m.up(); s.run(3); A.equal(s.got(), 0); for (let n = 0; n < 2; n += 1) { A.equal(s.m.demo(), true, '没写成，手停了再演（hint-q）'); s.run(7) } A.equal(s.m.demo(), false); A.equal(s.got(), 0)
   }
 })
 test('读屏点按：示范到一半也从头写完，只交一次', () => { const s = play(['敲门', '推门']); s.run(1.7); s.m.tap(1); s.run(1.5); A.equal(s.got(), 1) })
@@ -55,6 +55,6 @@ test('四条短的、正文又长：先缩选项，正文一号不缩', () => {
   const d = (n) => ({ stepId: 'a', q: '还有十分钟', body: '搬东西的车就要到了。录音机还放在窗台上，你打算怎么办？', hints: [], options: ['敲门', '推门', '车票', '钥匙'].slice(0, n).map((label, i) => ({ id: 'o' + i, label })) })
   const a = play([], { data: d(2) }), b = play([], { data: d(4) }); A.equal(a.o()[0].fs, 64); A.ok(b.o()[0].fs < 64 && b.o()[0].fs >= 40, `${b.o()[0].fs}`); A.equal(b.m.z.m.b.fs, a.m.z.m.b.fs); A.equal(b.m.z.m.t.fs, a.m.z.m.t.fs)
 })
-test('没开掷骰：字号、位置、示范照旧', () => {
-  const s = play(['敲门', '推门'], { dice: false }), r = s.o()[0]; A.equal(r.lines[0].x, 28); A.equal(r.fs, s.m.z.z.o); let far = 0; for (let i = 0; i < 400; i += 1) { s.run(1 / 60); far = Math.max(far, r.s - r.lo) } A.ok(far < 47)
+test('没开掷骰：字号、示范照旧，起笔过 76', () => {
+  const s = play(['敲门', '推门'], { dice: false }), r = s.o()[0]; A.equal(r.lines[0].x, 76); A.equal(r.fs, s.m.z.z.o); let far = 0; for (let i = 0; i < 400; i += 1) { s.run(1 / 60); far = Math.max(far, r.s - r.lo) } A.ok(far < 47)
 })

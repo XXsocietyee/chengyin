@@ -5,7 +5,7 @@
       <text class="ec__n" wx:if="{{m.station}}">{{m.station}}</text>
       <text class="ec__k">已完成</text>
     </view>
-    <image class="ec__pic" wx:if="{{m.kind === 'image'}}" src="{{m.img}}" mode="aspectFill" aria-hidden="true" />
+    <image class="ec__pic" wx:if="{{m.kind === 'image' && !noPic}}" binderror="lostPic" src="{{m.img}}" mode="aspectFill" aria-hidden="true" />
     <text class="ec__a" wx:elif="{{m.kind === 'text'}}" aria-hidden="true">{{m.answer}}</text>
     <block wx:for="{{rows}}" wx:key="k">
       <view class="ec__ink" style="min-height:{{item.h}}px" aria-role="text" aria-label="你写的：{{item.text}}">
