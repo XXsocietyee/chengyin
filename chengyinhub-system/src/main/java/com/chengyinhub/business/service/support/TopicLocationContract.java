@@ -85,8 +85,12 @@ public final class TopicLocationContract {
      */
     public static final String KEY_PLACE_COUNTRY_CODE = "placeCountryCode";
 
+    /** 第一站所在地的 IANA 时区名，与国家码一起由作者端提交、一起冻结；缺失 = 没有时区（中国时间）。 */
+    public static final String KEY_PLACE_TIMEZONE = "placeTimezone";
+
     private static final Set<String> KNOWN_ROOT_KEYS =
-            set("schemaVersion", "locationSlots", "locationBindings", "adoption", KEY_PLACE_COUNTRY_CODE);
+            set("schemaVersion", "locationSlots", "locationBindings", "adoption", KEY_PLACE_COUNTRY_CODE,
+                    KEY_PLACE_TIMEZONE);
     private static final Set<String> KNOWN_SLOT_KEYS = set("slotKey", "title", "purpose", "required",
             "observationTarget", "observationAction", "accessRequirements", "hostRequired",
             "propRequirements", "alternativePolicy", "derived", "sourceNodeId");
@@ -141,6 +145,11 @@ public final class TopicLocationContract {
         if (root.hasNonNull("adoption")) normalized.set("adoption", normalizeAdoption(root.path("adoption")));
         if (root.hasNonNull(KEY_PLACE_COUNTRY_CODE)) {
             normalized.put(KEY_PLACE_COUNTRY_CODE, isoCountry(root.get(KEY_PLACE_COUNTRY_CODE).asText(), KEY_PLACE_COUNTRY_CODE));
+        }
+        if (root.hasNonNull(KEY_PLACE_TIMEZONE)) {
+            java.time.ZoneId zone = ClubEventZone.stored(root.get(KEY_PLACE_TIMEZONE).asText());
+            if (zone == null) throw new IllegalArgumentException(KEY_PLACE_TIMEZONE + " 必须是 IANA 时区名");
+            normalized.put(KEY_PLACE_TIMEZONE, zone.getId());
         }
         carryUnknown(root, normalized, KNOWN_ROOT_KEYS);
         return normalized;
@@ -207,6 +216,18 @@ public final class TopicLocationContract {
         try {
             return isoCountry(value.asText(), KEY_PLACE_COUNTRY_CODE);
         } catch (IllegalArgumentException invalid) {
+            return null;
+        }
+    }
+
+    /** 从合同原文读时区名；缺失、非法或合同不可解析时返回 null，不抛异常。 */
+    public static String placeTimezone(String raw) {
+        if (StringUtils.isBlank(raw)) return null;
+        try {
+            JsonNode value = JSON.readTree(raw).path(KEY_PLACE_TIMEZONE);
+            java.time.ZoneId zone = value.isTextual() ? ClubEventZone.stored(value.asText()) : null;
+            return zone == null ? null : zone.getId();
+        } catch (Exception invalid) {
             return null;
         }
     }
@@ -288,6 +309,9 @@ public final class TopicLocationContract {
         // NEW_CITY 换到别的城市，国家由作者在新实例上重新选择，不从来源推断。
         String sourceCountry = placeCountryCode(source.getContentContractJson());
         if (sourceCountry != null && !INTENT_NEW_CITY.equals(intent)) result.put(KEY_PLACE_COUNTRY_CODE, sourceCountry);
+        // 时区跟着国家走：站点沿用则时区沿用，换城则由作者重新提交。
+        String sourceZone = placeTimezone(source.getContentContractJson());
+        if (sourceZone != null && !INTENT_NEW_CITY.equals(intent)) result.put(KEY_PLACE_TIMEZONE, sourceZone);
         return canonical(result.toString());
     }
 

@@ -17,6 +17,7 @@ import java.util.Date;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -324,5 +325,44 @@ class TopicLocationBindingServiceTest {
         assertEquals(403, assertThrows(ServiceException.class,
                 () -> service.setPlaceCountry(TOPIC_ID, "JP", STRANGER, STRANGER)).getCode());
         assertNull(TopicLocationContract.placeCountryCode(topic.getContentContractJson()));
+    }
+
+    // ------------------------------------------------------------ placeTimezone(feature.flag.clubEventTimezone)
+
+    private void timezoneSwitch(boolean on) {
+        com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate gate =
+                mock(com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate.class);
+        when(gate.isEnabled()).thenReturn(on);
+        when(gate.seriesZone(any())).thenCallRealMethod();
+        ReflectionTestUtils.setField(service, "timezoneGate", gate);
+    }
+
+    @Test
+    void placeTimezoneIsKeptWithItsCountryAndClearedWhenTheCountryChanges() {
+        timezoneSwitch(true);
+        assertEquals("America/Los_Angeles", service.setPlaceCountry(TOPIC_ID, "US", "America/Los_Angeles", OWNER, OWNER)
+                .get("placeTimezone"));
+        assertEquals("America/Los_Angeles", service.setPlaceCountry(TOPIC_ID, "US", OWNER, OWNER).get("placeTimezone"),
+                "a client that does not send the zone keeps it");
+        assertNull(service.setPlaceCountry(TOPIC_ID, "JP", OWNER, OWNER).get("placeTimezone"),
+                "the old zone belongs to the old country");
+        service.setPlaceCountry(TOPIC_ID, "JP", "Asia/Tokyo", OWNER, OWNER);
+        assertNull(service.setPlaceCountry(TOPIC_ID, "JP", "", OWNER, OWNER).get("placeTimezone"), "empty clears");
+    }
+
+    @Test
+    void placeTimezoneIsRefusedWhenInvalidOrSwitchedOffAndNothingIsSaved() {
+        String before = topic.getContentContractJson();
+        timezoneSwitch(true);
+        ServiceException invalid = assertThrows(ServiceException.class,
+                () -> service.setPlaceCountry(TOPIC_ID, "US", "+08:00", OWNER, OWNER));
+        assertEquals("TIMEZONE_INVALID", ((Map<?, ?>) invalid.getData()).get("errorCode"));
+        timezoneSwitch(false);
+        ServiceException off = assertThrows(ServiceException.class,
+                () -> service.setPlaceCountry(TOPIC_ID, "US", "America/Los_Angeles", OWNER, OWNER));
+        assertEquals("TIMEZONE_NOT_AVAILABLE", ((Map<?, ?>) off.getData()).get("errorCode"));
+        assertEquals(before, topic.getContentContractJson());
+        assertFalse(service.setPlaceCountry(TOPIC_ID, "US", OWNER, OWNER).containsKey("placeTimezone"),
+                "without a zone the answer keeps today's shape");
     }
 }

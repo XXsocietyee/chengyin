@@ -44,6 +44,8 @@ public class PublicationProblem {
     public static final String CODE_FREE_EXPLORE_SELF_PLAY_PRICED = "FREE_EXPLORE_SELF_PLAY_PRICED";
     /** 站点不在中国境内且作者没有选国家：先选 placeCountryCode。 */
     public static final String CODE_NODE_COUNTRY_REQUIRED = "NODE_COUNTRY_REQUIRED";
+    /** 路线选了中国以外的国家/地区但没有时区：先提交 placeTimezone。 */
+    public static final String CODE_NODE_TIMEZONE_REQUIRED = "NODE_TIMEZONE_REQUIRED";
     /** 站点不在作者所选国家/地区的合理范围内（含经纬度填反、忘了选点）。 */
     public static final String CODE_NODE_POSITION_OUTSIDE_COUNTRY = "NODE_POSITION_OUTSIDE_COUNTRY";
     /** 站点坐标是 0/0（仅在已选非 CN 国家时出现；未选或 CN 仍按原「节点纬度无效」）。 */

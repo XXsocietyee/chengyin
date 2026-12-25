@@ -213,4 +213,36 @@ class TopicContentGeographyTest {
         assertFalse(manifest.toString().contains("秘密"));
         assertFalse(manifest.has("nodeAnswers"));
     }
+
+    @Test
+    void timezoneIsFrozenWithTheCountryAndReachesTheManifestAndNewRuns() throws Exception {
+        CmsTopic topic = new CmsTopic();
+        topic.setContentContractJson("{\"placeCountryCode\":\"US\",\"placeTimezone\":\"America/Los_Angeles\"}");
+        JsonNode frozen = JSON.readTree(TopicContentGeography.decoratePublication(withTheme().toString(), topic));
+        assertEquals("America/Los_Angeles",
+                frozen.path("themeConfig").path("contentGeography").path("timezone").asText());
+
+        // 作者之后改了时区:已冻结的发布不变。
+        TopicContentGeography kept = TopicContentGeography.of(frozen, null,
+                "{\"placeCountryCode\":\"US\",\"placeTimezone\":\"America/New_York\"}");
+        assertEquals("America/Los_Angeles", kept.getTimezone());
+
+        ObjectNode manifest = TopicContentPublicManifest.build(frozen, 5L, 1L, "sha", kept);
+        TopicContentGeography read = TopicContentGeography.fromManifestJson(manifest.toString());
+        assertEquals("America/Los_Angeles", read.getTimezone());
+        ObjectNode run = withTheme();
+        read.writeIntoRunSnapshot(run);
+        assertEquals("America/Los_Angeles", run.path("themeConfig").path("contentGeography").path("timezone").asText());
+    }
+
+    @Test
+    void routesWithoutATimezoneKeepTodaysBytesAndNeverBorrowALaterOne() throws Exception {
+        CmsTopic topic = new CmsTopic();
+        topic.setContentContractJson("{\"placeCountryCode\":\"US\",\"placeTimezone\":\"+08:00\"}");
+        JsonNode frozen = JSON.readTree(TopicContentGeography.decoratePublication(withTheme().toString(), topic));
+        assertFalse(frozen.path("themeConfig").path("contentGeography").has("timezone"), "no zone, no key");
+        assertNull(TopicContentGeography.of(frozen, null,
+                "{\"placeCountryCode\":\"US\",\"placeTimezone\":\"America/New_York\"}").getTimezone(),
+                "an old publication without a zone stays without one");
+    }
 }

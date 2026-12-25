@@ -50,6 +50,9 @@ public class TopicLocationBindingService {
     private CmsTopicNodeMapper cmsTopicNodeMapper;
     @Autowired
     private TopicContentWriteGuard contentWriteGuard;
+    /** 时区写入总闸 feature.flag.clubEventTimezone；未装配（手工构造）视为关。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate timezoneGate;
 
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> bind(TopicLocationBindingCommand command, Long ownerMemberId,
@@ -108,6 +111,17 @@ public class TopicLocationBindingService {
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> setPlaceCountry(Long topicId, String placeCountryCode, Long ownerMemberId,
                                                Long principalMemberId) {
+        return setPlaceCountry(topicId, placeCountryCode, null, ownerMemberId, principalMemberId);
+    }
+
+    /**
+     * @param placeTimezone 第一站所在地的 IANA 时区名。null = 没传：国家不变时保留原时区，国家变了就清掉
+     *                      （旧时区属于旧国家）；空串 = 清除；闸关时传了非空值 → TIMEZONE_NOT_AVAILABLE，
+     *                      非法名 → TIMEZONE_INVALID，都不写库。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> setPlaceCountry(Long topicId, String placeCountryCode, String placeTimezone,
+                                               Long ownerMemberId, Long principalMemberId) {
         if (topicId == null || topicId <= 0L) throw new ServiceException("缺少主题ID", 400);
         String code;
         String raw = placeCountryCode == null ? "" : placeCountryCode.trim();
@@ -119,6 +133,8 @@ public class TopicLocationBindingService {
         } catch (IllegalArgumentException invalid) {
             throw new ServiceException("国家码须为两位大写字母（ISO 3166-1），或留空", 400);
         }
+        java.time.ZoneId requestedZone =
+                com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate.seriesZone(timezoneGate, placeTimezone);
         CmsTopic topic = cmsTopicMapper.selectCmsTopicById(topicId);
         requireOwnedEditable(topic, ownerMemberId);
         if (contentWriteGuard == null) {
@@ -129,6 +145,10 @@ public class TopicLocationBindingService {
         requireOwnedEditable(topic, ownerMemberId);
         ObjectNode contract = StringUtils.isBlank(topic.getContentContractJson())
                 ? TopicLocationContract.empty() : TopicLocationContract.parse(topic.getContentContractJson());
+        boolean countryChanged = !Objects.equals(code,
+                TopicLocationContract.placeCountryCode(topic.getContentContractJson()));
+        if (requestedZone != null) contract.put(TopicLocationContract.KEY_PLACE_TIMEZONE, requestedZone.getId());
+        else if (placeTimezone != null || countryChanged) contract.remove(TopicLocationContract.KEY_PLACE_TIMEZONE);
         if (code == null) contract.remove(TopicLocationContract.KEY_PLACE_COUNTRY_CODE);
         else contract.put(TopicLocationContract.KEY_PLACE_COUNTRY_CODE, code);
         String updated = contract.toString();
@@ -165,6 +185,8 @@ public class TopicLocationBindingService {
         data.put("sourceContentRevisionId", summary.get("sourceContentRevisionId"));
         data.put("adoption", contract.path("adoption").isMissingNode() ? null : contract.path("adoption"));
         data.put("placeCountryCode", TopicLocationContract.placeCountryCode(topic.getContentContractJson()));
+        String timezone = TopicLocationContract.placeTimezone(topic.getContentContractJson());
+        if (timezone != null) data.put("placeTimezone", timezone);
         return data;
     }
 

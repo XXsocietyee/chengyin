@@ -82,6 +82,23 @@ class UsRoutePublicationMySqlIT {
                     issue.getCode().startsWith("NODE_") || "TOPIC_BUNDLE_INVALID".equals(issue.getCode())),
                     "选了 US 之后发布前检查不再拦站点位置");
 
+            // 3b) 时区开关打开后:中国以外的路线没有时区不能发布;提交时区后放行(开关关时上面已证明不拦)。
+            ClubEventTimezoneFeatureGate zoneOn = new ClubEventTimezoneFeatureGate() {
+                @Override public boolean isEnabled() { return true; }
+            };
+            ReflectionTestUtils.setField(bundle, "timezoneGate", zoneOn);
+            ReflectionTestUtils.setField(places, "timezoneGate", zoneOn);
+            assertTrue(checks.check(f.topics.selectCmsTopicById(id)).stream().anyMatch(issue ->
+                    PublicationProblem.CODE_NODE_TIMEZONE_REQUIRED.equals(issue.getCode())
+                            && issue.getNodeId() != null), "开关打开且没有时区必须提示");
+            assertEquals(PublicationProblem.CODE_NODE_TIMEZONE_REQUIRED,
+                    TopicPublicationContentException.dataOf(assertThrows(RuntimeException.class,
+                            () -> bundle.freezeForSubmission(id, OWNER))).getIssues().get(0).getCode());
+            assertEquals("America/New_York", f.tx.execute(tx ->
+                    places.setPlaceCountry(id, "US", "America/New_York", OWNER, OWNER)).get("placeTimezone"));
+            assertTrue(checks.check(f.topics.selectCmsTopicById(id)).stream().noneMatch(issue ->
+                    issue.getCode().startsWith("NODE_")), "有时区后不再拦");
+
             // 4) 专业版发布：提审冻结 → 审核通过（状态 1，与审核台同一步）→ 正式发布快照
             String submitted = bundle.freezeForSubmission(id, OWNER).getSnapshotJson();
             f.db.update("update cms_topic set is_draft=0,status=1,user_status=1,check_status=1 where id=?", id);
