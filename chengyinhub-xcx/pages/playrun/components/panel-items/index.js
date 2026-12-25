@@ -8,9 +8,10 @@ const CAP = 6; // 合同第 3 节
 const TIP = { tea: '走累了喝一口。', plaster: '磕到碰到的时候用。' };
 const list = (v) => v || [];
 const inBag = (i) => i.in === 'bag';
+const kept = (i) => /mid|end/.test(i.from); // 掷输给的，不占格子
 // 同一站可能有两件
 const idOf = (i) => `run:${i.stop}${i.from || ''}`;
-const bagged = (run) => run.items.filter(inBag).length;
+const bagged = (run) => run.items.filter((i) => inBag(i) && !kept(i)).length;
 const dots = (...a) => a.filter(Boolean).join(' · ');
 
 // 站号认服务器的，没走到的按顺序数
@@ -32,7 +33,7 @@ function bag(base, run, { nodes, chapterId, art }) {
   const mine = run.items.map((i) => {
     const part = i.from === 'part', fx = i.stat ? `${nameOf(i.stat, base.names)} +${i.d}` : part ? `第 ${i.stop} 站用` : '纪念品，不能使用'; // part：宠物路上挖到的零件，丢不掉、用不了
     return { id: idOf(i), in: i.in, name: i.name, initial: i.name[0], image: i.img || (part ? src(null, `p:${i.id}`) : undefined), art: i.img || part ? '' : art(i.name), fx, effectText: fx, content: TIP[i.id],
-      from: nameAt(stops, i.stop).slice(0, 8), slotCost: 1, canUse: !!i.stat, canDiscard: !part, canClaim: true, ...(part && { part }) };
+      from: nameAt(stops, i.stop).slice(0, 8), slotCost: kept(i) ? 0 : 1, canUse: !!i.stat, canDiscard: !part && !kept(i), canClaim: true, ...(part && { part }) };
   });
   const own = base.inventoryEnabled ? base : {};
   const notes = [run.clue, run.side && run.side.gift].filter(Boolean);

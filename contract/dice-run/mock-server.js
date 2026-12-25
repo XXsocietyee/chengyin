@@ -19,6 +19,7 @@
    /dev/story?tags=a,b&gone=c&vars=relation.keeper:-1&held=umbrella:1   改这一局骰子以外的状态：贴标签、撕标签、变量、带着几件；回来的 story 是现在的样子
    topicId=3 配了加值、念头、封顶、优势劣势、掷完打标签（合同第 10 节）：标签 tag.kept_letter 加 1，relation.keeper 小于 0 结尾减 1，thought.umbrella.done 念头加 1；
              走过第 2 站路上有优势，路上掷过结尾有优势，tag.door_shut 结尾有劣势。支线选 a 贴 tag.kept_letter，选 b 店主的信任减 1。
+   topicId=7 配了掷输给的东西和结尾两版台词（合同第 11 节）：路上输给伞，结尾输给明信片。
    topicId=9 配了宠物模式：第 2 站问话送桂花糕，第 4 站安静，第 6 站往后没配；1、3、5 站路上有零件（take）。
    topicId=5 有分支：1→2→3 或 4→5→7 或 8，7 和 8 都是终点。/dev/stop?to=4 选走哪条，不填走前一条；走 4 就绕过了骰子那一站 */
 'use strict'
@@ -47,6 +48,7 @@ const ODDS = { order: [9001, 9002, 9003, 9004, 9005, 9006, 9007, 9008], thoughts
   advantageIf: { mid: [{ op: 'NODE_COMPLETED', nodeId: 9002, label: '登记簿翻过了' }], end: [tag('tag.lost_item_found', '失物找着了')] }, disadvantageIf: { end: [tag('tag.door_shut', '门关上了')] },
   outcomeTags: { mid: { ok: 'tag.lost_item_found', no: 'tag.lost_item_missed' }, end: { ok: 'tag.light_kept', no: 'tag.light_out' } } }
 const PICKED = { a: { effects: [{ op: 'ADD_TAG', value: 'tag.kept_letter' }] }, b: { effects: [{ op: 'INC', var: 'relation.keeper', value: -1 }] } }
+const LOSE = { loseGive: { mid: { id: 'umbrella', name: '还回来的伞' }, end: { id: 'postcard', name: '对岸寄来的明信片' } }, sayEndIf: { ok: '那张纸条，我看了三遍呢。', no: '那把伞是我拖出来的，你记得吧。' } }
 const FORK = { 1: [2], 2: [3, 4], 3: [5], 4: [5], 5: [7, 8], 7: [], 8: [] }
 const ANSWER = { match: [['a', '1'], ['b', '2'], ['c', '3'], ['d', '4']], sorting: { cats: ['x', 'y', 'z'], placement: { a: 'x', b: 'y', c: 'z', d: 'x', e: 'y' } }, order: ['a', 'b', 'c', 'd'], spell: '等她来' }
 const FAIL = { match: '这两样对不上。', sorting: '有一件放错了边。', order: '有一处接不上。', spell: '再听一遍。' }
@@ -56,7 +58,7 @@ const games = new Map(); let nextId = 9000001, dice = [], fail = null, slow = 0,
 const d20 = () => dice.length ? dice.shift() : 1 + require('crypto').randomInt(20)
 const fill = (v, pet) => JSON.parse(JSON.stringify(v).split('{pet}').join(NAME[pet] || NAME.peng))
 const key = p => p.user + '|' + p.topicId
-const game = p => { const k = key(p); if (!games.has(k)) games.set(k, { r: R.create(Object.assign({ sideHints: HINTS.length }, p.topicId === '9' ? PET : p.topicId === '3' ? ODDS : {}), p.topicId === '4' ? 4 : 8), id: null, ver: 0, hints: new Set(), kinds: {}, sent: {}, plain: p.topicId === '6', sample: '', pick: '', at: null }); return games.get(k) }
+const game = p => { const k = key(p); if (!games.has(k)) games.set(k, { r: R.create(Object.assign({ sideHints: HINTS.length }, p.topicId === '9' ? PET : p.topicId === '3' ? ODDS : p.topicId === '7' ? LOSE : {}), p.topicId === '4' ? 4 : 8), id: null, ver: 0, hints: new Set(), kinds: {}, sent: {}, plain: p.topicId === '6', sample: '', pick: '', at: null }); return games.get(k) }
 
 function full(g, peek) {
   if (g.sample) return SAMPLES[g.sample]
@@ -73,6 +75,7 @@ function full(g, peek) {
     card: v.good === null ? null : g.card
   }
   if (v.leg !== undefined) out.leg = v.leg
+  if (r.cfg.sayEndIf && v.mid && v.mid.final) out.say = Object.assign({}, T.say, { end: v.canRoll === 'end' || v.end ? r.cfg.sayEndIf[v.mid.ok ? 'ok' : 'no'] : '' })
   if (v.ahead) out.ahead = v.ahead
   return fill(out, pet)
 }

@@ -1121,6 +1121,132 @@ class DiceRunRuntimeTest {
         assertEquals("没找着", end.path("why").asText());
     }
 
+    // ---- 掷输给的东西、结尾掷之前的两版台词 ----
+
+    private static final String UMBRELLA = "{\"stop\":2,\"from\":\"mid\",\"id\":\"umbrella\",\"name\":\"还回来的伞\",\"stat\":null,\"d\":0,\"in\":\"bag\"}";
+    private static final String POSTCARD = "{\"stop\":4,\"from\":\"end\",\"id\":\"postcard\",\"name\":\"对岸寄来的明信片\",\"stat\":null,\"d\":0,\"in\":\"bag\"}";
+
+    private static String lose() {
+        return dice(STORY).replace("'win':", "'loseGive':{'mid':{'id':'umbrella','name':'还回来的伞'},'end':{'id':'postcard','name':'对岸寄来的明信片'}},"
+                + "'sayEndIf':{'ok':'那张纸条，我看了三遍呢。','no':'那把伞是我拖出来的，你记得吧。'},'win':");
+    }
+
+    private int accepted() { return jdbc.queryForObject("select count(*) from topic_route_action where action_id like 'dr:accept:%'", Integer.class); }
+
+    /** 骰子那一站走完,停在要不要认的那一步。 */
+    private void lostOnTheRoad() {
+        started(14);
+        walk("LONG");
+        walk("COMPLETED");
+        roll(9);
+        assertTrue(act("roll", "at", "mid").path("mid").path("canReroll").asBoolean());
+        assertEquals("[]", state().path("items").toString(), "还能再掷,不给");
+        assertEquals("[]", run().path("items").isArray() ? run().path("items").toString() : "[]");
+    }
+
+    @Test
+    void losingGivesTheThingOnceAndItStays() {
+        publish("BRANCH_GRAPH", lose());
+        lostOnTheRoad();
+        JsonNode got = act("accept", "at", "mid");
+        assertEquals("[" + UMBRELLA + "]", got.path("items").toString());
+        String stored = row().getStateJson();
+        assertEquals(got, act("accept", "at", "mid"), "重发回同一份");
+        assertEquals(got, state());
+        for (String what : new String[]{"use", "drop"}) refused("DR_ORDER", 409, () -> act("item", "do", what, "stop", 2, "from", "mid"));
+        assertEquals(got, act("item", "do", "take", "stop", 2, "from", "mid"), "本来就在背包里");
+        assertEquals(stored, row().getStateJson());
+        // 开局以后作者改了配置,这一局不变
+        publish("BRANCH_GRAPH", dice(STORY));
+        assertEquals("", state().path("say").path("end").asText(), "没轮到结尾,不给看");
+        walk("LEFT");
+        walk("COMPLETED");
+        assertEquals("那把伞是我拖出来的，你记得吧。", state().path("say").path("end").asText());
+        roll(6);
+        assertFalse(act("roll", "at", "end").path("end").path("ok").asBoolean(), "没落在幸运面里");
+        assertEquals("[" + UMBRELLA + "]", state().path("items").toString());
+        assertEquals("[" + UMBRELLA + "," + POSTCARD + "]", act("accept", "at", "end").path("items").toString());
+        assertEquals("[" + UMBRELLA + "," + POSTCARD + "]", act("accept", "at", "end").path("items").toString());
+        assertEquals(2, accepted());
+    }
+
+    @Test
+    void twoPhonesAcceptingTheLossAtOnceGetOneThing() {
+        publish("BRANCH_GRAPH", lose());
+        lostOnTheRoad();
+        JsonNode[] theirs = new JsonNode[1];
+        otherPhone = () -> theirs[0] = act("accept", "at", "mid");
+        JsonNode mine = act("accept", "at", "mid");
+        assertEquals(theirs[0], mine);
+        assertEquals("[" + UMBRELLA + "]", mine.path("items").toString());
+        assertEquals("[" + UMBRELLA + "]", state().path("items").toString());
+        assertEquals(1, accepted());
+    }
+
+    /** 两台手机一台认、一台再掷:先到的算,另一台重新读,东西跟着那一颗走。 */
+    @Test
+    void acceptingAndRethrowingAtOnceStillGivesAtMostOne() {
+        publish("BRANCH_GRAPH", lose());
+        lostOnTheRoad();
+        roll(20);
+        otherPhone = () -> act("reroll", "at", "mid", "seq", 0);
+        try { act("accept", "at", "mid"); } catch (ServiceException later) { assertEquals("DR_CONFLICT", later.getDetailMessage()); }
+        assertTrue(state().path("mid").path("ok").asBoolean());
+        assertEquals("[]", state().path("items").toString());
+    }
+
+    @Test
+    void winningGivesNothingAndSaysTheOtherLine() {
+        publish("BRANCH_GRAPH", lose());
+        started(14);
+        walk("LONG");
+        walk("COMPLETED");
+        roll(20);
+        JsonNode won = act("roll", "at", "mid");
+        assertEquals("[]", won.path("items").toString());
+        assertFalse(won.toString().contains("还回来的伞"), "赢了不告诉他还有别的");
+        walk("LEFT");
+        walk("COMPLETED");
+        assertEquals("那张纸条，我看了三遍呢。", state().path("say").path("end").asText());
+    }
+
+    /** 绕过了骰子那一站:路上没掷过,结尾说原来那句,伞和两句都不出。 */
+    @Test
+    void neverRolledOnTheRoadKeepsTheOldLine() {
+        publish("BRANCH_GRAPH", lose());
+        started(14);
+        walk("SHORT");
+        walk("LEFT");
+        walk("COMPLETED");
+        assertEquals("end", state().path("canRoll").asText());
+        assertEquals("结尾这句", state().path("say").path("end").asText());
+        publish("BRANCH_GRAPH", lose().replace("'sayEnd':'结尾这句',", ""));
+        jdbc.update("delete from topic_route_session");
+        started(14);
+        walk("SHORT");
+        walk("LEFT");
+        walk("COMPLETED");
+        assertFalse(state().path("say").has("end"), "原来就没写,还是没有这个字段");
+    }
+
+    /** 以前开的局:快照里没有这两栏。掷输照走,不给也不报错,之后主题配上了也一样。 */
+    @Test
+    void anOldRunLosesTheOldWay() {
+        started(14);
+        walk("LONG");
+        walk("COMPLETED");
+        publish("BRANCH_GRAPH", lose());
+        roll(9, 3);
+        act("roll", "at", "mid");
+        assertEquals("[]", act("accept", "at", "mid").path("items").toString());
+        walk("LEFT");
+        walk("COMPLETED");
+        assertEquals("结尾这句", state().path("say").path("end").asText());
+        act("roll", "at", "end");
+        assertEquals("[]", act("accept", "at", "end").path("items").toString());
+        assertFalse(row().getStateJson().contains("\"from\":\"mid\""));
+    }
+
     // ---- 写回那一条 SQL ----
 
     @Test
