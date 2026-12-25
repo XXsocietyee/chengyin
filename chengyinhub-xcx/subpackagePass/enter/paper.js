@@ -96,4 +96,4 @@ async function back(o) {
 /* 交接那一格：票夹停着时先画好存成一张，换页时两边都放它。门里的街，不是平色 */
 async function cover(o) { const b = await back(o), k = KITS.get(o.gl), q = await k.q; b.draw(HAND); const c = q.S.shot(o.make); b.off(); return c; }
 
-module.exports = { AA: true, MS, HAND, HOLD, STAY: T.STAY, /* 底下那屏从 4240 开始搭，没画出来就停在 4500 */ LAND: T.OPEN, SHOW: TL, GRADES: 2, after: T.after, front, cover, back };
+module.exports = { AA: true, ART: true /* 要干净的封面原图：染卡纸、贴门扇，票面上的字不带进去 */, MS, HAND, HOLD, STAY: T.STAY, /* 底下那屏从 4240 开始搭，没画出来就停在 4500 */ LAND: T.OPEN, SHOW: TL, GRADES: 2, after: T.after, front, cover, back };

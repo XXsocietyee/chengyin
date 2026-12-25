@@ -119,6 +119,8 @@ function create(page) {
     }
     return out
   }
+  /** 封面原图。取不到、两秒没来就给 null，那一套自己从票面上裁 */
+  const clean = (src) => new Promise((give) => { const im = canvas.createImage(); im.onload = () => give(im.width > 0 ? im : null); im.onerror = () => give(null); setTimeout(give, 2000, null); im.src = src })
   async function prepare(mine) {
     ahead()
     const kit = R.kit(item().wEnter), win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), W = win.windowWidth, H = win.windowHeight, dpr = Math.min(win.pixelRatio || 2, DPR, MOST / Math.max(W, H)), want = key(), t = item(), pal = palOf(t.wLook), pet = current()
@@ -149,10 +151,11 @@ function create(page) {
     const pic = await shot({ deck: page._glass, make, rest: let_, W, H, dpr: page._glass.dpr, items, font: FONT })
     if (gone()) return
     const more = await stuff({ style, kit, half: 'front', pal, who: pet, gl, canvas, W, H, make, rest: let_ })
+    const art = kit.ART && t.wImg ? await clean(t.wImg) : null
     if (gone()) return
     got = true
     soon()
-    const c = pic.boxes[0], o = Object.assign({ gl, w: W, h: H, dpr, make, rest: let_, page: pic, touch: hand.touch, at: [c.x + c.w / 2, c.y + c.h / 2], seed: Number(t.ownerId) || 7 }, more)
+    const c = pic.boxes[0], o = Object.assign({ gl, w: W, h: H, dpr, make, rest: let_, page: pic, art, touch: hand.touch, at: [c.x + c.w / 2, c.y + c.h / 2], seed: Number(t.ownerId) || 7 }, more)
     const ready = await kit.front(o)
     if (gone() || !ready) { if (ready) ready.off(); if (!gone()) throw new Error('enter 画不了'); return }
     half = ready
