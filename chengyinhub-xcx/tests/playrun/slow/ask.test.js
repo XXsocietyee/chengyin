@@ -9,3 +9,7 @@ test('开关', () => {
   assert.deepEqual(run(''), ['.chfull__para']); assert.deepEqual(run('noask'), []); assert.equal(g.offHit.noask, 1)
   assert.equal(run('ask5').length, 5); assert.deepEqual(run('own'), ['#chapter-block-1']); assert.equal(g.offHit.own, 1)
 })
+test('落点那一问', () => {
+  const run = (off, sky) => { g.diceOff = off; g.offHit = {}; let n = 0, got; const p = Object.assign({}, M, { data: { sky, chapterFull: true, chapterParas: [{ i: 0 }], dice: { on: true } }, setData() {}, createSelectorQuery: () => ({}), _quizOwn: () => ({ lo: 0, hi: 0 }), _quizRects(l, cb) { n += 1; cb({}, [null]) } }); p._quizAim(false, (v) => { got = v }); return [n, got] }
+  assert.deepEqual(run('', true), [1, false]); assert.deepEqual(run('noaim', true), [0, false]); assert.equal(g.offHit.noaim, 1); assert.deepEqual(run('noaim', false), [1, false])
+})

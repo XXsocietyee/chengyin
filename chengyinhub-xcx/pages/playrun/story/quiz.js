@@ -12,7 +12,7 @@ const BORN_MS = 1000     // 总控里连外壳都没有：不等满，换页面�
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
 const CALM = 4, LOOKS_MAX = 40   // 新铺的那一行进场时从 .95 放大到 1：连着四次量到一样才算站稳，最多量两秒
 const AIM = 520, AIM_DICE = 652   // 这一站最后一行的底停在哪（按 844 高算）。开着掷骰的照网页真停下的地方：正文到这一站就完了，滚到底是 652
-// 只给真机对照：globalData.diceOff 写 noask 不量正文，ask5 同样的一问连发 5 遍，own 只量这一站自己那几段
+// 只给真机对照：globalData.diceOff 写 noask 不量正文，ask5 同样的一问连发 5 遍，own 只量这一站自己那几段；noaim 不量落点（手机上量回来也不滚，本来就用不着）
 const G = () => (typeof getApp === 'function' && (getApp() || {}).globalData) || {}, offs = (k) => { const g = G(); if (String(g.diceOff || '').split(',').indexOf(k) < 0) return false; const h = g.offHit = g.offHit || {}; h[k] = (h[k] || 0) + 1; return true }, trail = (k) => { const g = G(); if (g.trail && g.trailMark) g.trailMark(k) }
 const OPEN_MS = 60        // 开着掷骰的，决定开题到量字之间等的，网页 run.js go()
 const WATCH_MS = 250      // 落点量稳以后，隔这么久再看一眼
@@ -127,6 +127,7 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (!own) { end(false); return }
     const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667
     if (this.data.dice.on) this.setData({ 'dice.own': [own.lo, own.hi] })
+    if (this.data.sky && this.data.dice.on && offs('noaim')) { trail('不问落点'); end(false); return }
     trail('问落点')
     this._quizRects(['#chapter-block-' + this.data.chapterParas[own.hi].i], (box, [r]) => {
       trail('落点回话 ' + !!r)
