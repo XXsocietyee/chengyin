@@ -114,9 +114,12 @@ function methods(send) {
       return !this._playDisposed && c.owner && c.owner === now.owner && c.runId === now.runId && c.nodeId === now.nodeId
         && c.epoch === now.epoch;
     },
-    _helpSet(patch) {
-      const next = Object.assign({}, this.data.helpPanel, patch), dice = this._runPanels;
+    /* wait:题目刚打开那一阵先记着不写,别的一写就一起带上 */
+    _helpSet(patch, wait) {
+      const next = Object.assign({}, this._helpLate || this.data.helpPanel, patch), dice = this._runPanels;
       if (dice) next.rows = dice.mod.pay(next.rows, this._helpDice());
+      if (wait && this._helpHold) { this._helpLate = next; return; }
+      clearTimeout(this._helpHold); this._helpHold = this._helpLate = null;
       this.setData({ helpPanel: next });
     },
     /* 掷骰局:这一站宠物有没有送提示;没开的主题 _runPanels 一直是空 */
@@ -153,18 +156,22 @@ function methods(send) {
       try { wx.setStorageSync(PENDING_KEY, all); } catch (e) { /* 留着只会让下次沿用同号,仍安全 */ }
     },
     /** 进入任务页时读一次;没有阶梯就什么都不改,旧提示入口照旧。 */
-    loadHelpLadder() {
+    loadHelpLadder(opening) {
+      // 掷骰局手机上,题目刚铺完就写提示面板会闪退(真机 50 次对照):等 1.5 秒
+      if (opening && this.data.sky && (this.data.dice || {}).on) {
+        clearTimeout(this._helpHold); this._helpHold = setTimeout(() => { if (!this._playDisposed) this._helpSet({}); }, 1500);
+      }
       this._helpEpoch = (this._helpEpoch || 0) + 1;
       const c = this._helpCapture();
       this._helpSet({ show: false, enabled: false, rows: [], skip: null, freeLeft: null, receipt: { lines: [] }, receiptOpen: false,
-        notice: '', receiptError: '', busy: false, nodeId: c.nodeId });
+        notice: '', receiptError: '', busy: false, nodeId: c.nodeId }, true);
       if (this.data.isPreview || this.data.isMock || !c.runId || !c.nodeId) return Promise.resolve(false);
       return send(BASE, 'GET', { runId: c.runId, nodeId: c.nodeId }).then(body => {
         if (!this._helpCurrent(c)) return false;
-        if (!ok(body)) { this._helpSet({ enabled: false }); return false; }   // 读不到 = 不出新面板,旧入口照旧
+        if (!ok(body)) { this._helpSet({ enabled: false }, true); return false; }   // 读不到 = 不出新面板,旧入口照旧
         const view = project(body.data);
         if (body.data && (id(body.data.runId) !== c.runId || id(body.data.nodeId) !== c.nodeId)) return false;
-        this._helpSet(Object.assign({ enabled: view.enabled }, view));
+        this._helpSet(Object.assign({ enabled: view.enabled }, view), true);
         if (view.enabled) acts.warm();
         if (view.enabled) this.setData({ canHint: false, canReveal: false });   // 新旧入口互斥
         this._helpArmReady(c, view);
@@ -175,7 +182,7 @@ function methods(send) {
     _helpArmReady(c, v) {
       const a = v.readyAfter || {};
       clearTimeout(this._helpReadyTimer);
-      if (!v.ready && a.sinceArrivalSec >= 0) this._helpReadyTimer = setTimeout(() => this._helpCurrent(c) && this._helpSet({ ready: true }), (a.idleSec - a.sinceArrivalSec) * 1e3);
+      if (!v.ready && a.sinceArrivalSec >= 0) this._helpReadyTimer = setTimeout(() => this._helpCurrent(c) && this._helpSet({ ready: true }, true), (a.idleSec - a.sinceArrivalSec) * 1e3);
     },
     noteHelpWrong(w) { if (w >= (this.data.helpPanel.readyAfter || {}).wrong) this._helpSet({ ready: true }); },
     /** r17 #10「找不到地方」:方向免费,不走提示阶梯、不扣分;打开地图导航到本站。 */
@@ -187,8 +194,9 @@ function methods(send) {
       const c = this._helpCapture();
       // routes16 五轮:面板里装的是别的站(或空)的阶梯 → 先按本站重读,读到再开;本站没有阶梯就不开
       if (!c.nodeId) return;
-      if (String(this.data.helpPanel.nodeId) !== c.nodeId) return this.loadHelpLadder().then((on) => { if (on) this.openHelpPanel(); });
-      if (!this.data.helpPanel.enabled) return;
+      const h = this._helpLate || this.data.helpPanel;
+      if (String(h.nodeId) !== c.nodeId) return this.loadHelpLadder().then((on) => { if (on) this.openHelpPanel(); });
+      if (!h.enabled) return;
       // 原型 hintPop:t = 这一站的站名(不是玩法标题)
       const stop = (this.data.nodes || []).find((n) => n && id(n.nodeId) === c.nodeId);
       this._helpSet({ show: true, notice: '', title: (stop && stop.name) || '' });

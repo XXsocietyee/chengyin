@@ -632,12 +632,12 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
 
   /* ---------- 提示：按现有阶梯看下一条，不弹面板 ---------- */
   _quizHintRow() {
-    const h = this.data.helpPanel || {}
+    const h = this._helpLate || this.data.helpPanel || {}   // 刚打开时面板还没写到页面上，先看手里那份
     if (!h.enabled || str(h.nodeId) !== this._quizNode()) return null
     return (h.rows || []).find((r) => r.pending || (r.state === 'review' && !r.content) || r.state === 'free' || r.state === 'cost') || null
   },
   /** 「提示」在不在：看过了也一直在，再点重看最后一条（网页 core.js:63）。还有没有下一条另看 _quizHintRow */
-  _quizHintOn() { const h = this.data.helpPanel || {}; return !!this._quizHintRow() || !!(h.enabled && str(h.nodeId) === this._quizNode() && (h.rows || []).some((r) => r.content)) },
+  _quizHintOn() { const h = this._helpLate || this.data.helpPanel || {}; return !!this._quizHintRow() || !!(h.enabled && str(h.nodeId) === this._quizNode() && (h.rows || []).some((r) => r.content)) },
   _quizSay(text) { const q = this._quizNow; if (q && text) { q.hints = q.hints.concat(text); this._quizSync({ hints: q.hints, hintOn: this._quizHintOn() }) } },
   _quizHint() {
     const q = this._quizNow, row = this._quizHintRow()

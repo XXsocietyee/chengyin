@@ -274,8 +274,8 @@ function methods(req, keyFactory) {
       this._runPanels = on ? { run, mod: mod || was.mod, art: itemArtFor } : null;
       if (this.data.charOv.show) { if (on && run.stat) this.setData({ 'charOv.view': this._charView() }); else this.closeCharOverlay(); }
       if (!this.data.helpPanel) return;
-      if (!on) { this._helpSet({}); this.loadHelpLadder(); return; }   // 急停:回到老样子
-      this._helpSet({});
+      if (!on) { this._helpSet({}, true); this.loadHelpLadder(); return; }   // 急停:回到老样子
+      this._helpSet({}, true);
       if (was && this.data.helpPanel.show && JSON.stringify(was.run.passes) !== JSON.stringify(run.passes)) return this.loadHelpCounter(this._helpCapture());   // 开着提示时宠物刚送来一条
     },
     closeCharOverlay() { this.setData({ 'charOv.show': false }); },

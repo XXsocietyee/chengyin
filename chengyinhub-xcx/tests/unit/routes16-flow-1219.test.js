@@ -450,7 +450,7 @@ test('P2 模拟器 9914501 st7 留言站:玩法开着没有内嵌 playKit 时也
     page._helpSkip()
     assert.equal(sent.length, 0, '没有本站时不发 nodeId 空串')
   } finally { delete global.wx; delete global.getApp }
-  assert.match(read('pages/play/index.js'), /if \(!kit\) \{ this\.setData\(\{ playKit: \{ show: false, kit: null \} \}, \(\) => \{ if \(!active\.node\.done && !this\.data\.isPreview && String\(this\.data\.helpPanel\.nodeId\) !== String\(active\.node\.nodeId\) && current\(\)\) this\.loadHelpLadder\(\); \}\); return; \}/)
+  assert.match(read('pages/play/index.js'), /if \(!kit\) \{ this\.setData\(\{ playKit: \{ show: false, kit: null \} \}, \(\) => \{ if \(!active\.node\.done && !this\.data\.isPreview && String\(\(this\._helpLate \|\| this\.data\.helpPanel\)\.nodeId\) !== String\(active\.node\.nodeId\) && current\(\)\) this\.loadHelpLadder\(true\); \}\); return; \}/)
 })
 
 test('P2 内容车道 E2 §3 方案 A:夜城路线有自己的章节图 / 封面就铺自己的,东京模型只兜底,CC 署名与东京循环片只跟东京图', () => {

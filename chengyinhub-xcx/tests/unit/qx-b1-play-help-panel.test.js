@@ -157,3 +157,24 @@ test('F01:服务端越级拒绝(LEVEL_OUT_OF_ORDER)如实显示,不解锁也不�
   assert.equal(t.p.data.helpPanel.rows[0].content, null)
   assert.deepEqual(store['play-help-pending:v1'], {})
 })
+
+test('掷骰局手机上题目刚打开:1.5 秒内面板一笔不写,题里读得到;到点一次写齐;点了提示马上写;没开掷骰照旧马上写', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const quiz = require('../../pages/playrun/story/quiz.js').methods({}), hintOn = p => quiz._quizHintOn.call(p)
+  const open = async (dice, sky, more = []) => {
+    const q = page([{ code: 200, data: view() }, ...more]), writes = [], set = q.p.setData
+    Object.assign(q.p.data, { dice: { on: dice }, sky }); q.p._quizNode = () => '11'; q.p._quizHintRow = quiz._quizHintRow
+    q.p.setData = function (patch) { if (Object.keys(patch).some(k => /^helpPanel/.test(k))) writes.push(patch); return set.call(this, patch) }
+    assert.equal(await q.p.loadHelpLadder(true), true)
+    return { ...q, writes }
+  }
+  let q = await open(true, true)
+  assert.equal(q.writes.length, 0, '刚打开不写'); assert.equal(hintOn(q.p), true, '「提示」照样亮')
+  t.mock.timers.tick(1499); assert.equal(q.writes.length, 0)
+  t.mock.timers.tick(1); assert.equal(q.writes.length, 1); assert.equal(q.p.data.helpPanel.rows.length, 3); assert.equal(q.p.data.helpPanel.nodeId, '11')
+  t.mock.timers.tick(5000); assert.equal(q.writes.length, 1, '不再补写')
+  q = await open(true, true, [new Error('net')]); q.p._helpUse(q.p._quizHintRow(), false)
+  assert.equal(q.p.data.helpPanel.busy, true, '点了提示马上写'); assert.equal(q.p.data.helpPanel.rows.length, 3)
+  q = await open(true, true); q.p._playDisposed = true; t.mock.timers.tick(2000); assert.equal(q.writes.length, 0, '走了就不写')
+  for (const [dice, sky] of [[false, true], [true, false]]) assert.equal((await open(dice, sky)).writes.length, 2, '别的照旧')
+})
