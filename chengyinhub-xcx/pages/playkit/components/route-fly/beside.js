@@ -5,11 +5,18 @@
 //   steer(tl, L, { W, H, top }) → 同一条时间线，镜头绕着屏上那个跟随点转开一点，线离「跳过」至少 12 个点
 const RF = require('./timeline.js');
 const STEP = 8, R = 22, GAP = 4;   // 「我」连边的半径；和别的牌子至少隔多少
+const BASE = 390, EDGE = 4, SWEEP = 250;   // 字离屏沿至少多少；那一站前后这么久都在屏里才管（镜头正把它甩出去、甩进来的格子哪一侧都躲不开）
 const PIN = { survival: [-18, -37, 18, 4], '': [-18, -29, 18, 7] }, DOT = [-10, -10, 10, 10];   // 站号（末世的路牌带杆，最高）、起点那颗点，都从线上那一点量
 const LAB = { b: [-20, 13, 20, 33], r: [13, -10, 53, 10], l: [-53, -10, -13, 10], br: [6, 13, 46, 33], bl: [-46, 13, -6, 33] };   // 「起点」：上面留给「我」
 const FLAG = { r: [-3, -46, 46, 2], l: [-46, -46, 3, 2], ru: [-3, -66, 40, 2], lu: [-40, -66, 3, 2] };   // 旗连「终点」，杆脚在线头上；u 是字放在旗上面
 const LONG = { r: [-3, -46, 94, 2], l: [-94, -46, 3, 2], ru: [-3, -66, 90, 2], lu: [-90, -66, 3, 2] };   // 章间：「终点 · 第 N 站」
+const word = (w) => ({ r: [4, -21, 4 + w, -1], l: [-4 - w, -21, -4, -1], ru: [0, -66, w, -46], lu: [-w, -66, 0, -46] }), WORD = word(38), LONGWORD = word(88);   // 旗上只有字不许出屏，量的是 index.wxss 里字那一块
 const move = (r, p, k = 1) => [p.x + r[0] * k, p.y + r[1] * k, p.x + r[2] * k, p.y + r[3] * k];
+/** 哪几格要管字出不出屏 */
+function shown(at, W, H) {
+  const n = at.length, k = Math.round(SWEEP / STEP), off = [0]; for (const p of at) off.push(off[off.length - 1] + (p && p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H ? 0 : 1));
+  return at.map((_, i) => off[Math.min(n, i + k + 1)] === off[Math.max(0, i - k)]);
+}
 const lap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 /** 圆心 (x, y) 离方块多远；在里面是负的 */
 const away = (x, y, r) => { const dx = Math.max(r[0] - x, x - r[2]), dy = Math.max(r[1] - y, y - r[3]); return dx > 0 && dy > 0 ? Math.hypot(dx, dy) : Math.max(dx, dy); };
@@ -28,9 +35,10 @@ function beside(tl, L, { W, H, top, look, long }) {
   const pts = L.stopPts, end = pts.length - 1, n = Math.max(1, Math.ceil(tl.T_END / STEP) + 1), path = L.path.filter((_, i) => i % 3 === 0), on = (p) => p && p.x > -W && p.x < 2 * W && p.y > -H && p.y < 2 * H;
   const fr = Array.from({ length: n }, (_, i) => { const f = tl.frameAt(Math.min(tl.T_END, i * STEP)), at = (q) => { const p = RF.project(f.cam, q, W, H, top); return on(p) ? p : null; };
     return { me: at(f.me), pins: pts.slice(1, -1).map(at).filter(Boolean).map((p) => move(PIN[look] || PIN[''], p, 1.2)), s: at(pts[0]), e: at(pts[end]), way: i % 6 && i < n - 1 ? null : path.map(at).filter(Boolean) }; }), few = fr.filter((f) => f.way);
-  /* 两个字挑哪一侧：压站号最亏，压线、出屏也亏；停下来那一格看得最久 */
-  const pick = (set, key) => { let best = null; Object.keys(set).forEach((k, i) => { let c = i * 40; few.forEach((f, j) => { const p = f[key]; if (!p) return; const r = move(set[k], p), w = j === few.length - 1 ? few.length / 2 : 1; f.pins.forEach((q) => { c += lap(r, q) * w; }); f.way.forEach((q) => { if (q.x > r[0] && q.x < r[2] && q.y > r[1] && q.y < r[3] && Math.hypot(q.x - p.x, q.y - p.y) > 9) c += 14 * w; }); c += (Math.max(0, 8 - r[0]) + Math.max(0, r[2] - W + 8)) * 30 * w; }); if (!best || c < best[0]) best = [c, k]; }); return best[1]; };
-  const start = pick(LAB, 's'), flag = pick(FL, 'e');
+  /* 两个字挑哪一侧：压站号最亏，压线、出屏也亏；停下来那一格看得最久。挑中的那侧会出屏、别的侧有全程不出屏又不压站号的，就换过去（「我」自己会抬开）；原型那一档 390 宽照旧 */
+  const pick = (set, key, word = set) => { let best = null, safe = null; const see = shown(fr.map((f) => f[key]), W, H), cut = (b) => fr.some((f, i) => { if (!see[i]) return false; const r = move(b, f[key]); return r[0] < EDGE || r[1] < EDGE || r[2] > W - EDGE || r[3] > H - EDGE; }), pinned = (b) => fr.some((f) => f[key] && f.pins.some((q) => lap(move(b, f[key]), q) > 0));
+    Object.keys(set).forEach((k, i) => { let c = i * 40; few.forEach((f, j) => { const p = f[key]; if (!p) return; const r = move(set[k], p), w = j === few.length - 1 ? few.length / 2 : 1; f.pins.forEach((q) => { c += lap(r, q) * w; }); f.way.forEach((q) => { if (q.x > r[0] && q.x < r[2] && q.y > r[1] && q.y < r[3] && Math.hypot(q.x - p.x, q.y - p.y) > 9) c += 14 * w; }); c += (Math.max(0, 8 - r[0]) + Math.max(0, r[2] - W + 8)) * 30 * w; }); const out = W !== BASE && cut(word[k]); if (!best || c < best[0]) best = [c, k, out]; if (!out && !pinned(set[k]) && (!safe || c < safe[0])) safe = [c, k]; }); return (best[2] && safe ? safe : best)[1]; };
+  const start = pick(LAB, 's'), flag = pick(FL, 'e', long ? LONGWORD : WORD);
   const up = fr.map((f) => (f.me ? rise(f.me.x, f.me.y - R, f.pins.concat(f.s ? [move(DOT, f.s), move(LAB[start], f.s)] : [], f.e ? [move(FL[flag], f.e)] : [])) - f.me.y : -R));
   const me = (t) => { const u = Math.max(0, Math.min(n - 1, t / STEP)), i = Math.min(n - 1, Math.floor(u)), a = up[i], b = up[Math.min(n - 1, i + 1)]; return [0, +(Math.abs(b - a) > R ? Math.min(a, b) : a + (b - a) * (u - i)).toFixed(1)]; };   // 跨过站号那一下不停在半路
   return { me, start, flag };
