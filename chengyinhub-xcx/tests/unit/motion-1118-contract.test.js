@@ -316,6 +316,7 @@ test('motion-1118 ⑤:列出的页面里远程图都在占位色上淡入,失败
       if (/cy-img-fade|story-mini__c|bm-ic|image-item|moh-ico|wbg|pic"|cy-cover-fb__art/.test(t.attrs)) continue
       if (/class="kb__im/.test(t.attrs)) continue // 在 .kb 淡入层里
       if (rel === 'subpackageA/pages/myproject/index.wxml' && /^\s*src="\{\{item\}\}" mode="aspectFit"/.test(t.attrs)) continue // 申诉附件:本机刚选的临时图,不走网络
+      if (rel === 'subpackageMember/signup/index.wxml' && /^\s*wx:if="\{\{handPic\}\}" class="wl-hand [^"]*" src="\{\{handPic\}\}"/.test(t.attrs)) continue // 护照交给票夹的那一格:本机刚画的图,不走网络,第一格就要整张盖住,淡入会露一下底;业主 1225 同意
       if (rel === 'pages/topic/index/index.wxml') continue // 详情正文里的图在骨架之后、首屏以外,本轮只管首屏封面与头图
       assert.fail(`${rel} 远程图没走淡入:<image ${t.attrs.trim().slice(0, 80)}>`)
     }

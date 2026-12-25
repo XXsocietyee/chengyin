@@ -3,24 +3,24 @@
   "file": "pages/playkit/components/list-sheet/index.wxss",
   "selector": ".ls-grid",
   "decl": "display: flex",
-  "reason": "2026-12-23 背包「回忆」照片格（#611）：新元素，两种渲染都用同一份 flex 三列，不改任何已有元素"
+  "reason": "2026-12-23 背包「回忆」照片格（#611）：新元素，两种渲染都用同一份 flex 三列，不改任何已有元素；业主 1225 同意"
  },
  {
   "file": "pages/playkit/components/list-sheet/index.wxss",
   "selector": ".ls-grid",
   "decl": "flex-wrap: wrap",
-  "reason": "2026-12-23 背包「回忆」照片格（#611）：新元素，两种渲染都用同一份 flex 三列，不改任何已有元素"
+  "reason": "2026-12-23 背包「回忆」照片格（#611）：新元素，两种渲染都用同一份 flex 三列，不改任何已有元素；业主 1225 同意"
  },
  {
   "file": "pages/playkit/components/list-sheet/index.wxss",
   "selector": ".ls-grid",
   "decl": "gap: 15rpx",
-  "reason": "2026-12-23 背包「回忆」照片格（#611）：新元素，两种渲染都用同一份 flex 三列，不改任何已有元素"
+  "reason": "2026-12-23 背包「回忆」照片格（#611）：新元素，两种渲染都用同一份 flex 三列，不改任何已有元素；业主 1225 同意"
  },
  {
   "file": "pages/playkit/components/list-sheet/index.wxss",
   "selector": ".ls-grid",
   "decl": "margin: 12rpx 0 8rpx",
-  "reason": "2026-12-23 背包「回忆」照片格（#611）：新元素，两种渲染都用同一份 flex 三列，不改任何已有元素"
+  "reason": "2026-12-23 背包「回忆」照片格（#611）：新元素，两种渲染都用同一份 flex 三列，不改任何已有元素；业主 1225 同意"
  }
 ]

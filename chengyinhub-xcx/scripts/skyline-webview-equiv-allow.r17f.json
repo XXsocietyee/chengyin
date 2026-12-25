@@ -3,6 +3,6 @@
     "file": "pages/play/index.wxss",
     "selector": ".finsheet--card .finsheet__grid .fst--hero, .finsheet--card .finsheet__grid .fst--dup",
     "decl": "display: none",
-    "reason": "r17f 真机(Redmi Skyline):有路线卡时藏大数字原来靠相邻兄弟选择器 .finsheet__card + .finsheet__grid,Skyline 不认 → 大数字照画,分页内容被按钮行盖住。改挂外层类名;WebView 上旧规则本来就藏,结果不变"
+    "reason": "r17f 真机(Redmi Skyline):有路线卡时藏大数字原来靠相邻兄弟选择器 .finsheet__card + .finsheet__grid,Skyline 不认 → 大数字照画,分页内容被按钮行盖住。改挂外层类名;WebView 上旧规则本来就藏,结果不变；业主 1225 同意"
   }
 ]

@@ -346,6 +346,9 @@ const MATRIX = [
   ['pages/topic/index/index.js', "url: '/api/play/nodes'", 'required', 'member', 'current-session'],
   // RECHECK-1122 FE-G9:订单详情读本主题 nodes 只取 perkOnly(同 /api/play/nodes 权限档,本人会话)。
   ['subpackageMember/components/cy/scene-member-order-detail/index.js', "url: '/api/play/nodes'", 'required', 'member', 'current-session'],
+  // 2026-12-25 票夹点「开始」就先把第一屏要的两样读上(本人票、本人本局,和游玩页同端点同权限档);业主 1225 同意。
+  ['subpackagePass/enter/wallet.js', "url: '/api/play/nodes'", 'required', 'member', 'current-session'],
+  ['subpackagePass/enter/wallet.js', "url: '/api/play/check/run/state'", 'required', 'member', 'current-session'],
   ['subpackageRoam/nearby/index.js', "url: '/api/roam/pois'", 'optional', 'visitor/member', 'public-detail+viewer-personalization'],
   // 2026-10-27 W8 收口逐条复核后端(均未进 SecurityConfig permitAll，全部默认认证)：
   //   赛事联络/签到:玩家读 OfficialEventAttendanceService.read(id, uid, false) 仅公开可见赛事 + 本人 mine 投影;
@@ -606,7 +609,8 @@ test('全部 GET 调用点都有 URL + method + auth/角色/scope 分类，新�
   // 2026-12-22 r17-L16 Round-2:作者节点漏斗不再单开页面,改在我的项目页面板里直接读(已入 MATRIX),162 → 163。
   // 2026-12-22 r17 CI:组队社交层轮询从内部 _send 包装改成直接 GET /api/team/social/state(U1 静态路径门禁要求字面路径),已入 MATRIX,163 → 164。
   // 2026-12-24 减包 size-h:fe-author-sale 在 pages/topic 那份只留自供三件(POST),没人调的「承接进度」GET 不再带,164 → 163。
-  assert.equal(directCount, 163, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
+  // 2026-12-25 票夹提前读 /api/play/nodes 与 /api/play/check/run/state 两处(已入 MATRIX,业主 1225 同意),163 → 165。
+  assert.equal(directCount, 165, '直接 GET 数量变化时必须逐条复核权限并更新矩阵');
   // 2026-10-09 U04 只读主题请求增加6处，22 → 28。
   // 2026-10-19 Claude 小程序线移植到 master(用户批准冻结数值更新):漫游 BL-41 可参与官方活动 req 包装 GET +1(已入 MATRIX),28 → 29。
   // 2026-10-22 L21 BL-186:pages/play 本章结算 GET /api/play/journey/stage-end(与 /ending 同档),29 → 30。

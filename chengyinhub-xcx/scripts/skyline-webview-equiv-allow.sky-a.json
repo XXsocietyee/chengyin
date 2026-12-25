@@ -1626,25 +1626,25 @@
   "file": "pages/playkit/components/xmas-finale/stop/index.wxss",
   "selector": ".xnx",
   "decl": "-webkit-backdrop-filter: blur(27rpx)",
-  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)"
+  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)；业主 1225 同意"
  },
  {
   "file": "pages/playkit/components/xmas-finale/stop/index.wxss",
   "selector": ".xnx",
   "decl": "backdrop-filter: blur(27rpx)",
-  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)"
+  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)；业主 1225 同意"
  },
  {
   "file": "pages/playkit/components/xmas-finale/stop/index.wxss",
   "selector": ".xnx",
   "decl": "-webkit-backdrop-filter: var(--xm-bf, blur(27rpx))",
-  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)"
+  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)；业主 1225 同意"
  },
  {
   "file": "pages/playkit/components/xmas-finale/stop/index.wxss",
   "selector": ".xnx",
   "decl": "backdrop-filter: var(--xm-bf, blur(27rpx))",
-  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)"
+  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)；业主 1225 同意"
  },
  {
   "file": "pages/playkit/components/chapter-flip/index.wxss",

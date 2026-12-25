@@ -4,7 +4,7 @@
   "selector": ".sts--look .sts__panel--cyber .sts__step",
   "decl": "color: var(--lk-a, #F3E600)",
   "to": "color: var(--lk-a-text, var(--lk-a, #F3E600))",
-  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)"
+  "reason": "r17-L20 c4 P2-1:强调色当 23rpx 小字时读 --lk-a-text(只在 3 档强调色 <4.5:1 的配色定义,其余回落 --lk-a 原值),两端同改的对比度修复(WCAG 1.4.3)；业主 1225 同意"
  },
  {
   "file": "pages/play/flow.wxss",
