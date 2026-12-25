@@ -1,8 +1,8 @@
 {
  "head": "432e849fb0e5e8572bdca9ffd27157a7c6fa9107",
  "counts": {
-  "有代码、手机没验": 108,
-  "业主后来改了": 17,
+  "有代码、手机没验": 107,
+  "业主后来改了": 18,
   "一致": 3,
   "没做": 2,
   "不做": 1
@@ -942,14 +942,14 @@
   },
   {
    "id": "L4-077",
-   "status": "有代码、手机没验",
+   "status": "业主后来改了",
    "proto": "proto/kinds/story/kind.js:145",
    "mini": "chengyinhub-xcx/pages/playrun/components/q-story/engine/model.js:247-257; chengyinhub-xcx/pages/playrun/components/q-story/engine/model.js:366-377",
    "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:10 挂 q-story；chengyinhub-xcx/pages/playrun/components/q-shell/contract.js:39 branch→story；外壳由 chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:8 和 chengyinhub-xcx/pages/play/index.wxml:1640 挂",
    "look": "短选项写到一半松手 0.75 秒后退回、能换一句；长选项看停着不退",
-   "diff": "短选项和没开掷骰的同网页。开掷骰的长选项（多于一行或 8 个字）停手不退，过八成 0.35 秒后自己描完（brief/q-long.md 97）",
+   "diff": "短选项和没开掷骰的同网页。开掷骰的长选项（多于一行或 8 个字）停手不退，过八成 0.35 秒后自己描完（brief/q-long.md 97）。出处另见 brief/faults-q.md 第 97 条（真机故障原话）、brief/q-long.md 第 1 条；两处没明写是业主本人提的。抽查改判。",
    "by": "B",
-   "sure": true
+   "sure": false
   },
   {
    "id": "L4-078",
@@ -1087,9 +1087,9 @@
    "mini": "chengyinhub-xcx/pages/playrun/components/run-pet/core.js:152-169; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-349; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:11-16",
    "used": "q-shell/machine.js:242 发 pet bad → q-shell/index.js:332 → :348 cue.bad → q.bad；q-shell/index.wxml:33 挂 run-pet（mode=quiz）；故事页 run-stage/index.wxml:8、游玩页 pages/play/index.wxml:1640 挂 q-shell",
    "look": "答错后探头高度：矮屏和带底部横条的 iPhone 上是否比网页高、是否压到最后一项；缩回前有没有先站直",
-   "diff": "170 起、0.5 秒回弹、0.42 秒缩回同网页。停留改成读字时间（至少 3 秒）+0.5。探头终点为露整张脸抬高：没有安全区也按 28 算（core.js:159），默认站位比网页的 46 高约 15～22 像素（按代码算，未实看），依据 docs/delivery/dice-run/bubble-fit.md:39。垂头 3.2 秒，缩回前约 0.3 秒先站直（选图除外）。",
+   "diff": "170 起、0.5 秒回弹、0.42 秒缩回同网页。停留改成读字时间（至少 3 秒）+0.5。探头终点为露整张脸抬高：没有安全区也按 28 算（core.js:159），默认站位比网页的 46 高约 15～22 像素（按代码算，未实看），依据 docs/delivery/dice-run/bubble-fit.md:39。垂头 3.2 秒，缩回前约 0.3 秒先站直（选图除外）。 时长差的出处只有 bubble-fit.md:39（话至少停 3 秒），没查到业主原话；要组长定算不算「没做」。",
    "by": "B",
-   "sure": true
+   "sure": false
   },
   {
    "id": "L5-056",
@@ -1406,7 +1406,7 @@
    "mini": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:89-91; chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:461; chengyinhub-xcx/pages/playrun/components/run-stage/index.js:243; chengyinhub-xcx/pages/playrun/story/quiz-sound.js:36-45",
    "used": "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:123-133 记下掉/得；chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:172 派给 run-feel；chengyinhub-xcx/pages/playrun/components/run-stage/index.wxml:12 挂载（run-stage 在 chengyinhub-xcx/pages/play/index.wxml:1941）；声音经 chengyinhub-xcx/pages/playrun/components/run-stage/index.js:358",
    "look": "错过才答对：没有星，有声音",
-   "diff": "错过的不先演星（clean 为假），服务器也只给一次答对的（DiceRunEngine.java:280）。声音用同一个「对」，整题演完用 done2；网页是单独的 ok2。",
+   "diff": "错过的不先演星（clean 为假），服务器也只给一次答对的（DiceRunEngine.java:280）。声音用同一个「对」，整题演完用 done2；网页是单独的 ok2。 另：「错过」只记在内存，退出重进后错过的题会放一次就对那声（星仍不给），抽查时读代码看到，没跑过。",
    "by": "B",
    "sure": true
   },
