@@ -18,7 +18,7 @@ function Scene(o) {
   const k = area.w / 390;                    // 设计宽 390 → 这台手机
   const st = stage(canvas, { w: area.w, h: area.h, dpr: area.dpr });
   const clock = Clock(o.clock ? { clock: o.clock } : { canvas });
-  const S = pack(colors(o.look, o.pal, o.dice), o.look, st.dpr * k);
+  const S = pack(colors(o.look, o.pal, o.dice), o.look, st.dpr * k); S.plain = o.dice === false;
   const meter = st.make2d(1, 1);
   S.mc = meter ? meter.ctx : st.ctx;
   let dead = false;
