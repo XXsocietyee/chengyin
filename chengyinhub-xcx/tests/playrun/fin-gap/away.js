@@ -14,11 +14,12 @@ module.exports = (style) => test(style + ' 五个时刻切走 5 秒再回来', a
   for (const [name, now] of Object.entries(WHEN)) {
     const w = await open({ rolls: [15, 19, 18], look: { style, palette: 'DEFAULT' }, ending: { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] } })
     try {
-      w.page._playOwner = w.page._playMember(); await toEnd(w); const c = w.stage.c, kid = () => c.kids['story-ending']; let made = 0, was = null; const count = () => { const e = kid(); if (e && e !== was) { was = e; made += 1 } }
+      w.page._playOwner = w.page._playMember(); await toEnd(w); const c = w.stage.c, kid = () => c.kids['story-ending']; let made = 0, was = null, eye = () => {}; const count = () => { const e = kid(); if (e && e !== was) { was = e; made += 1; const step = e._run; e._run = function (x) { const r = step.call(e, x); Promise.resolve().then(() => eye()); return r } } }
       await w.tap('run-duel'); await w.until(() => w.run.end, '掷出'); if (!w.run.end.final) await w.tap('run-duel', 1)
       /* 总控每办完一件事就看一眼，到时候了当场切走：钟快十倍，隔一会儿看一眼会错过「画布刚还」那一下 */
       const go = c._go, snap = {}; let gone = false
       const look = () => { count(); const e = kid() && kid()._flow ? kid() : null; if (gone || !now(c, e)) return; gone = true; const t0 = Date.now(); Object.assign(snap, { e, ink: e ? e._flow.ink(t0) : -1, left: e ? e._flow.due() - t0 : 0 }); w.hide() }
+      eye = look   // 结局那个组件自己每走一步也看
       c._go = function (x) { const r = go.call(c, x); if (!gone) Promise.resolve().then(look); return r }
       const from = Date.now(); void w.tap('run-duel'); while (!gone) { if (Date.now() - from > 90000) throw new Error('等不到：' + name); await new Promise(setImmediate); look() }
       const e0 = snap.e, ink0 = snap.ink, left0 = snap.left
