@@ -46,7 +46,7 @@ const t = (name, fn) => { fn(); count += 1; console.log(`✓ ${name}`); };
 const of = (k) => kit(...KITS[k]);
 function open(k, look, w = 320, rows = 1) {
   const data = contract.question(k, look, { run: { enabled: true, judge: null }, stop: 2 }), ui = {}, clock = Clock();
-  const play = Play({ canvas: fakeCanvas(10, 10), webgl: false, data, area: area(w, 'spell', rows), look, pal: 'default', reduced: true, clock, out: { set: (p) => Object.assign(ui, p), fire() {} } });
+  const play = Play({ canvas: fakeCanvas(10, 10), webgl: false, data, area: area(w, 'spell', rows), look, pal: 'default', reduced: false, clock, out: { set: (p) => Object.assign(ui, p), fire() {} } });
   const s = play.state(), { B, m } = s, D = B.RW / B.W;
   const at = (i) => { const q = i % B.co; return { x: B.px + 18 * D + q * B.cw, y: B.py + 13 * D + Math.floor(i / B.co) * B.ch }; };
   // 一格里看得见几成。inset 往里收，不算毛边

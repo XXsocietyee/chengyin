@@ -118,7 +118,7 @@ Component({
     save() {
       const s = this.play && this.play.snapshot(); if (!s || s.wait) return null;
       const picks = Object.assign({}, s.picks); s.bad.forEach((i) => { delete picks[i]; });
-      return { picks, wet: s.wet.filter((i) => s.bad.indexOf(i) < 0), said: s.said && !s.bad.length, bad: [], off: false, wait: false, hurt: false, seen: null };
+      return { picks, wet: s.wet.filter((i) => s.bad.indexOf(i) < 0), said: s.said && !s.bad.length, bad: [], off: false, wait: false, hurt: false, seen: null, rub: s.rub };
     },
     demo() { if (this.play) this.play.demo(); },
     skip() { if (this.play) this.play.skip(); },

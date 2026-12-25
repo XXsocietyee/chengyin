@@ -16,6 +16,7 @@ const { SMALL } = require('../q-kit/break.js');
 const { mark } = require('./pet.js');
 
 const D = 2;
+const GX = 96, GY = 48;   // 存抹到哪用的格子
 const NEAR = 64;    // 字少放大时，笔画离屏边至少多远：再近从那里起手擦会变成返回
 const LEAST = 36;   // 匾上一格最小多大，再小认不清
 const FACE = 'CyMaShan,STKaiti,"Kaiti SC",KaiTi,serif';
@@ -30,9 +31,10 @@ function Play(o) {
   const now = clock.now;
   const steps = o.dice === true;   // 开了掷骰：每一步停手都示范，擦到一半、判错以后也算
   const shows = demos(steps);
+  const did = (k) => Object.keys(k.picks || {}).length || k.wet.length || k.bad.length || k.hurt || k.rub;
+  const K = o.keep && did(o.keep) ? o.keep : null;   // 看一眼就退出去也会存一份空的：不算做过，开场那一抹照演，不然只剩一张白纸
   // said 这一份已经交过或说过错；wait 在等回执，dim 等久了；won 开始收尾的时刻
-  const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, dim: false, gl: {} };
-  const K = o.keep || null;
+  const G = { t: now(), idle: now(), said: false, wait: 0, won: 0, down: false, demo: null, hurt: 0, phase: 'play', ended: false, off: false, dead: false, dim: false, gl: {}, mine: !!(K && K.rub) };   // mine：玩家自己抹过
   // 擦给他看：示范过几次、上次什么时候完、玩家擦过没有、正在示范哪一格、手碰上来的时刻和那时开了多少
   const H = { n: 0, end: -99, rubbed: false, on: null, back: -1, from: 0, lit: false, due: 0, wait: null };
   // 原型的字块离底边 40，外壳给到 38
@@ -40,7 +42,7 @@ function Play(o) {
   const side = lead(area.w, o.dice, true);
   let few = false;
   let deal = side;   // 字块盘让开多少。屏矮、字又多，盘多排一行会把匾上的字挤到认不清：盘照原来摆，字块点一下就能放
-  let seen = K ? K.seen : null, L, B, m, st, id;
+  let seen = o.keep ? o.keep.seen : null, L, B, m, st, id;
 
   // ---------- 摆匾 ----------
   const shape = (ch) => {
@@ -115,9 +117,31 @@ function Play(o) {
     const wet = K ? known.filter((v) => K.wet.indexOf(v.i) >= 0) : known;
     if (wet.length) m.soak(round(wet));
     if (mat === 'survival') open(wet);
+    if (K && K.rub) rubIn(K.rub); else if (reduced || K) lay(known.filter((v) => wet.indexOf(v) < 0));
     if (K) { G.said = K.said; G.off = K.off; G.wait = K.wait ? now() : 0; }
     m.I = reduced || K ? 1 : 0;
     return true;
+  }
+  // 开场那一抹走的路，k 0～1
+  const trail = (k) => { const e = k * k * (3 - 2 * k); return [B.board[0] + B.board[2] * mix(0.24, 0.8, e), B.dy + Math.sin(e * 13) * 12 * D]; };
+  // 不演那一抹的（减少动态、做到一半回来）：直接铺上，匾上的字才看得见。放好了没抹开的那几格不算，还要自己抹
+  function lay(dry) {
+    for (let i = 1, p = trail(0); i <= 40; i++) { const q = trail(i / 40); m.line(p[0], p[1], q[0], q[1], i === 1); p = q; }
+    if (dry.length) { m.wipe(inGap(dry)); if (cy) m.dark(tubeAt(dry)); }
+  }
+  // 抹到哪：整张图 GX×GY 个点，一点一个 0～9。灯管记的是哪几条亮着。换了大小照比例摆回去
+  function rubOut() {
+    const x0 = 0, y0 = 0, w = B.RW, h = B.RH, a = new Float32Array(m.gw * m.gh); let t = '';
+    if (cy) m.co.forEach((c) => { if (c.t0 >= 0 && !c.bad) c.px.forEach((p) => { a[((p / (B.RW >> 1) | 0) >> 1) * m.gw + ((p % (B.RW >> 1)) >> 1)] = 1; }); });
+    else for (let i = 0; i < a.length; i++) a[i] = Math.min(1, Math.max(m.R[i], m.Q[i]));
+    for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) t += Math.round(9 * (a[Math.min(m.gh - 1, (y0 + h * (j + 0.5) / GY) >> 2) * m.gw + Math.min(m.gw - 1, (x0 + w * (i + 0.5) / GX) >> 2)] || 0));
+    return t;
+  }
+  function rubIn(t) {
+    const x0 = 0, y0 = 0, w = B.RW, h = B.RH, v = (i, j) => Number(t[Math.max(0, Math.min(GY - 1, j)) * GX + Math.max(0, Math.min(GX - 1, i))]) / 9;
+    const at1 = (x, y) => { const X = (x - x0) / w * GX - 0.5, Y = (y - y0) / h * GY - 0.5, i = Math.floor(X), j = Math.floor(Y); return X < -1 || Y < -1 || X > GX || Y > GY ? 0 : mix(mix(v(i, j), v(i + 1, j), X - i), mix(v(i, j + 1), v(i + 1, j + 1), X - i), Y - j); };
+    if (cy) { const hw = B.RW >> 1; m.co.forEach((c) => { let n = 0; c.px.forEach((p) => { if (at1((p % hw) * 2, (p / hw | 0) * 2) > 0.2) n += 1; }); if (!c.bad && n > c.px.length * 0.6) { c.t0 = Math.max(0, now() - 9); c.die = -1; c.arr = null; } }); } else m.rim(at1);
+    m.dirty = true;
   }
   // 末世一开场是一整块黑石头：给好的字整格显出来，没有残笔的空位外面抹一圈淡的，数得出有几个
   function open(wet) {
@@ -244,7 +268,7 @@ function Play(o) {
       if (d < 3 * D) return;
       hand.mv += d / D;
       if (hand.mv > 7) {
-        H.rubbed = true;
+        H.rubbed = G.mine = true;
         if (steps) H.n = 0;
         m.line(hand.x, hand.y, p[0], p[1]);
         const v = at(p[0], p[1]);
@@ -368,7 +392,7 @@ function Play(o) {
       return;
     }
     if (d.sweep) {
-      const k = clamp(u / 1.15), e = k * k * (3 - 2 * k), X = B.board[0] + B.board[2] * mix(0.24, 0.8, e), y = B.dy + Math.sin(e * 13) * 12 * D;
+      const k = clamp(u / 1.15), [X, y] = trail(k);
       if (d.p) { m.line(d.p[0], d.p[1], X, y, !d.p2); d.p2 = 1; }
       d.p = [X, y];
       pad(X / D, y / D, k < 0.97);
@@ -559,7 +583,7 @@ function Play(o) {
       if (ch.length) out.fire('step', { n: m0.filled(), total: m0.vs.length });
       return true;
     },
-    snapshot: () => ({ picks: m0.picks(), wet: m0.vs.filter((v) => m0.char(v) && covered(v)).map((v) => v.i), said: G.said, bad: m0.vs.filter((v) => v.off).map((v) => v.i), off: G.off, wait: !!G.wait, seen, hurt: !!G.hurt }),
+    snapshot: () => ({ picks: m0.picks(), wet: m0.vs.filter((v) => m0.char(v) && covered(v)).map((v) => v.i), said: G.said, bad: m0.vs.filter((v) => v.off).map((v) => v.i), off: G.off, wait: !!G.wait, seen, hurt: !!G.hurt, rub: G.mine || Object.keys(m0.picks()).length ? rubOut() : null }),
     /** 演完的样子 */
     skip() {
       if (G.ended || !(seen && seen.all)) return;
