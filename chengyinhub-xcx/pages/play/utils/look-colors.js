@@ -47,6 +47,7 @@ function isLight(look, palette) {
  *  开场页 / 本局完成 / 完成页 / 初始状态 / 开机 / 等待放行都是深底;相册、章节门取外观底;故事流取主题配色(没设取章节配色)。 */
 function statusBarLight(s) {
   s = s || {};
+  if (s.pet != null) return s.pet;   // 宠物模式：按地面顶上的明暗
   var look = s.look || null, preset = String(s.chapterPreset || '').toUpperCase();
   if (s.intro || s.ending || s.finish || s.stats || s.boot) return false;
   if (s.album) return isLight(look);
