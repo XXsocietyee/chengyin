@@ -698,4 +698,27 @@ class ActivityPublishRoleGateTest
             return "阿测";
         }
     }
+
+    /** 机审没结论不能挡住取消和退款;固定文案不送检,违规仍拒绝。 */
+    @Test
+    void clubCancelDoesNotDependOnTheTextCheckBeingAvailable()
+    {
+        when(roleService.resolveRole(member)).thenReturn(IRoleService.ROLE_CLUB);
+        IClubEventOpsService clubEventOpsService = mock(IClubEventOpsService.class);
+        when(clubEventOpsService.cancelActivityByOwnerWithClubWrapUp(MEMBER_ID, 9L, "主办方取消活动"))
+                .thenReturn(new ActivityCancelResult(1, 0, 0));
+        ReflectionTestUtils.setField(controller, "clubEventOpsService", clubEventOpsService);
+
+        assertEquals(200, controller.activityCancel("9", " 主办方取消活动 ", null).get(AjaxResult.CODE_TAG));
+        verify(wxContentSecurityService, never()).checkText(anyString(), any());
+
+        when(wxContentSecurityService.checkText(anyString(), any())).thenReturn(IWxContentSecurityService.MSG_UNAVAILABLE);
+        assertEquals(200, controller.activityCancel("9", "天气原因", null).get(AjaxResult.CODE_TAG));
+        verify(clubEventOpsService, org.mockito.Mockito.times(2))
+                .cancelActivityByOwnerWithClubWrapUp(MEMBER_ID, 9L, "主办方取消活动");
+
+        when(wxContentSecurityService.checkText(anyString(), any())).thenReturn("内容包含违规信息");
+        assertEquals("内容包含违规信息", controller.activityCancel("9", "违规原因", null).get(AjaxResult.MSG_TAG));
+        org.mockito.Mockito.verifyNoMoreInteractions(clubEventOpsService);
+    }
 }
