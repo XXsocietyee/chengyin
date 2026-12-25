@@ -143,7 +143,7 @@ Component({
         if (job.out >= (this.data.reduced ? FADE : EXIT)) { this._close(); this._tell('gone'); return; }
         const was = job.film.level; if (job.film.pace(gap) !== was) job.size(LIGHT);   // 轻一档：画布小一点，事情一样不少
         if (!this.data.reduced && (job.t < end || job.out >= 0 || n % 3 === 0)) this._draw(job);   // 停着等的时候只有宠物在动，三帧画一次
-        if (job.t >= end && !job.over) { job.over = true; this._draw(job); this.triggerEvent('done', {}); if (job.film) job.film.fill().then((did) => { if (did && this._job === job && job.out < 0) this._draw(job); }); }
+        if (job.t >= end && !job.over) { job.over = true; this._draw(job); job.film.stay(); this.triggerEvent('done', {}); if (job.film) job.film.fill().then((did) => { if (did && this._job === job && job.out < 0) this._draw(job); }); }
         if (this._job === job) job.raf = job.canvas.requestAnimationFrame(step);
       };
       job.raf = job.canvas.requestAnimationFrame(step);

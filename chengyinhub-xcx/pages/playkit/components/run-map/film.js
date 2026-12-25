@@ -1,7 +1,8 @@
 'use strict';
 /* 结局后的路线图：故事那一页贴在最后一站上，镜头升起来看见整座城，宠物从第一站走到最后一站，走到哪亮到哪、立起那一站的邮票，停下来看全程，再收拢给护照。
    照网页站点现在演的 proto/run/src/fin/rmap.js（结尾那条的样子）。不碰 wx；画面只由 t 和 clk 定，同一刻画两次一样。
-   open(o) → { ms, frame(t, clk), gone(t, clk), pace(毫秒), level, off() }
+   open(o) → { ms, frame(t, clk), gone(t, clk), pace(毫秒), level, stay(), off() }
+   stay()：走完停住了。往后只画最后那一格：传进显卡的原图、走路的那几张都还掉，护照要在底下备，两样别叠着
    o：gl 已经定好大小、带透明；sw sh；look；stops [{name, lat, lng, dim 没走过：不亮、不立小图}]；pics、sheets [Promise<图|null>]，sheets 是 { 动作: Promise }，cell(动作) 每格多大；
       map 可能没有：{ meta, pics: [没亮, 亮 1, 亮 2, 亮 3, 高低] }；make(w, h) 离屏二维画布；rest() 让一帧；wait(毫秒)；alive()；still 减弱动态；
       far 垫在底下的远景 [Promise 大的, Promise 小的]（星尘、城市，代码画的底才用），dim 压多暗；
@@ -57,6 +58,9 @@ async function open(o) {
   const fill = () => filling || (filling = Promise.resolve().then(async () => { let did = false; while (todo.length && !halt()) { const job = todo.shift(); try { if (await job() === false) { todo.unshift(job); break; } did = true; } catch (e) { /* 补不上就当没有 */ } } filling = null; return did; }));
   const later = (job) => { if (!dead) { todo.push(job); fill(); } };
   const step = (s) => { if (o.step) o.step(s); };
+  /* 原图：不带底图的那份和带的共用，走着时先记着，停住了（stay）才还；停住以后迟到的，用完就还 */
+  const eaten = []; let stayed = false;
+  const ate = (im) => { if (stayed) im.src = ''; else eaten.push(im); };
   /* 倒影那张：显卡自己糊（这张图画不进二维画布），只画一次 */
   const wetted = () => { const f = g.createFramebuffer(), p = pr.wet, w = 256, h = 184; take('wet'); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tex.wet, 0); g.viewport(0, 0, w, h); g.disable(g.BLEND); g.useProgram(p.p); bind(0, 'far'); g.uniform1i(p.u.T, 0); const q = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, q); g.bufferData(g.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(p.a.a); g.vertexAttribPointer(p.a.a, 2, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); g.disableVertexAttribArray(p.a.a); g.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(f); g.deleteBuffer(q); };
   const off = () => { if (dead) return; dead = true; Object.values(tex).forEach((t) => g.deleteTexture(t)); Object.values(buf).forEach((b) => g.deleteBuffer(b)); if (pr) Object.values(pr).forEach((q) => g.deleteProgram(q.p)); tmp.forEach((c) => { c.width = 1; c.height = 1; }); };
@@ -87,17 +91,21 @@ async function open(o) {
   const sheet = {}; let B = null, K, FP, cars = [], face = null, bv = 0;
   /* 宠物：每个动作的格子缩好拼成一张，换格只换取哪一块。哪个动作出错就当没有那一个 */
   const pet = async (k, im, stop) => {
+    if (stayed && k !== 'cheer' && sheet.cheer) { ate(im); return true; }   // 停住了只用高兴那一张
     let q = null;
     try {
       const { w, h } = o.cell(k), wide = w > 360;
-      if (!shows(im, canvas, () => console.warn('[run-map] 宠物画出来是空的'), [wide ? 30 : 0, wide ? 19.5 : 0, 360, 381])) return true;
+      if (!shows(im, canvas, () => console.warn('[run-map] 宠物画出来是空的'), [wide ? 30 : 0, wide ? 19.5 : 0, 360, 381])) { ate(im); return true; }
       const c = SHEETS[k] || 5, n0 = CLIP[k][0], cw = Math.floor(MAX_SIDE / c), ch = Math.round(cw * 381 / 360), rows = Math.ceil(n0 / c); q = canvas(cw * c, ch * rows); const y = q.getContext('2d');
       for (let f = 0; f < n0; f++) y.drawImage(im, f % 8 * w + (wide ? 30 : 0), (f >> 3) * h + (wide ? 19.5 : 0), 360, 381, f % c * cw, (f / c | 0) * ch, cw, ch);
       if (!await paste('pet' + k, q, stop)) return false;
-      if (!g.getError()) sheet[k] = { c, rows };
+      if (!g.getError()) sheet[k] = { c, rows }; ate(im); if (stayed) alone();
     } catch (e) { if (stop === still0) sure(); } finally { if (q) q.width = q.height = 1; }
     return true;
   };
+  /* 停住以后宠物只有高兴这一个动作，别的贴图还掉。它没到就都留着：petAt 拿别的顶 */
+  const alone = () => { if (sheet.cheer) for (const k of Object.keys(sheet)) if (k !== 'cheer') { g.deleteTexture(tex['pet' + k]); delete tex['pet' + k]; delete sheet[k]; if (face && face[0] === 'pet' + k) face = null; } };
+  const stay = () => { if (dead || stayed) return; stayed = true; eaten.splice(0).forEach(ate); (o.far || []).forEach((p) => p.then((im) => { if (im) ate(im); })); alone(); };
   const pets = async () => {
     for (const k of Object.keys(o.sheets)) {
       const late = () => o.sheets[k].then((im) => { if (im) later(() => pet(k, im, halt)); }, () => {});
@@ -111,13 +119,14 @@ async function open(o) {
   const petAt = (k, t) => { const a = [k, 'idle', 'walkf', 'walkr', 'cheer'].find((q) => sheet[q]); if (!a) return false; const [c, fps, back] = CLIP[a]; let f = Math.floor(t / 1000 * fps); if (back) { const L = 2 * c - 2; f %= L; if (f >= c) f = L - f; } else f %= c; const q = sheet[a]; face = ['pet' + a, f % q.c / q.c, (f / q.c | 0) / q.rows, 1 / q.c, 1 / q.rows]; return true; };
   try {
     step('shader'); pr = await programs(g, async () => { await o.rest(); sure(); }); sure();
-    if (!real && o.far && has(look)) { step('pic'); try { const wait = (p, ms) => Promise.race([p, Promise.resolve(o.wait(ms)).then(() => null)]); far = await wait(o.far[0], o.bare ? 0 : 900); sure(); two = !!far && fold(look); far = far || await wait(o.far[1], o.bare ? 0 : 200); sure(); if (far) { up('far', far); if (g.getError()) far = null; else if (two) wetted(); } } catch (e) { sure(); far = null; } await o.rest(); sure(); }
+    if (!real && o.far && has(look)) { step('pic'); try { const wait = (p, ms) => Promise.race([p, Promise.resolve(o.wait(ms)).then(() => null)]); far = await wait(o.far[0], o.bare ? 0 : 900); sure(); two = !!far && fold(look); far = far || await wait(o.far[1], o.bare ? 0 : 200); sure(); if (far) { up('far', far); far = g.getError() ? null : { width: far.width, height: far.height }; if (far && two) wetted(); } } catch (e) { sure(); far = null; } await o.rest(); sure(); }
     step('land');
     if (real) { ['dark', 'lit0', 'lit1', 'lit2', 'z'].forEach((k, i) => up(k, real.pics[i])); await o.rest(); sure(); } else if (o.bare) { const c = far ? [0, 0, 0] : Q.tint.bg; up('dark', new Uint8Array([...c, 255]), 1, 1); up('lit0', new Uint8Array([...c.map((v, i) => Math.round(v + (Q.tint.ink[i] - v) * .14)), 255]), 1, 1); up('z', new Uint8Array([0, 0, 255, 255]), 1, 1); } else await land();
     const w = wave(P); up('wave', w.d, w.w, w.h); await o.rest(); sure();
     step('board');
-    const reboard = async () => { if (!B || B.v === bv) return true; const v = B.v; if (!await paste('board2', B.c, halt)) return false; const old = tex.board; tex.board = tex.board2; tex.board2 = old; bv = v; return true; };
-    try { const b = await boards({ stops, look, make: canvas, pics: o.pics, wait: o.wait, late: o.late, moving, later, changed: () => later(reboard) }); sure(); bv = b.v; await paste('board', b.c); B = b; if (g.getError()) B = null; } catch (e) { sure(); B = null; }
+    const drawn = () => { if (!B.left && B.v === bv) B.c.width = B.c.height = 1; };   // 每一站的图都到了、都传上去了：站牌的草稿不留
+    const reboard = async () => { if (!B || B.v === bv) return true; const v = B.v; if (!await paste('board2', B.c, halt)) return false; g.deleteTexture(tex.board); tex.board = tex.board2; delete tex.board2; bv = v; drawn(); return true; };
+    try { const b = await boards({ stops, look, make: canvas, pics: o.pics, wait: o.wait, late: o.late, moving, later, ate, changed: () => later(reboard) }); sure(); bv = b.v; await paste('board', b.c); B = b; drawn(); if (g.getError()) B = null; } catch (e) { sure(); B = null; }
     let md = 9; for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const a = P.at(P.stops[i]), b = P.at(P.stops[j]); md = Math.min(md, Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]) * P.a / .95)); }
     K = mk(W, H, F.z, clamp(md * W * .92, 34, 62)); FP = seats(P, cam, W, H, n, K); await o.rest(); sure();
     if (real && m.roads.length) { try { await paste('lab', labels(m, P, W, look, FP.map((e) => e.r), canvas)); if (g.getError()) throw new Error('lab'); } catch (e) { sure(); if (tex.lab) g.deleteTexture(tex.lab); delete tex.lab; } }
@@ -176,7 +185,7 @@ async function open(o) {
 
   let shot = false;
   return {
-    ms: LEAD + MS, exit: EXIT, UP, bare: !!o.bare, fill,
+    ms: LEAD + MS, exit: EXIT, UP, bare: !!o.bare, fill, stay,
     frame(t, clk) { if (dead) return; if (still) { draw(MS, MS, 0, true); return; } shot = false; draw(clamp(t - LEAD, 0, MS), clk, 1 - E.io(seg(t, 0, UP)), true); },
     /* 收拢：停下来那一张（不带宠物）只拍一次，退开；宠物蹲一下，跳出画面 */
     gone(t, clk) {
