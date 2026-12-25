@@ -6,6 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.time.ZoneId;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -38,6 +40,24 @@ public class ClubEventTimezoneResolver {
     public String zoneIdOf(Long activityId) {
         ZoneId zone = zoneOf(activityId);
         return zone == null ? null : zone.getId();
+    }
+
+    /** 一页活动的时区名,一次查询;没有声明的活动不在结果里。读失败同 {@link #zoneOf}:按都未声明处理。 */
+    public Map<Long, String> zoneIdsOf(Collection<Long> activityIds) {
+        Map<Long, String> zones = new HashMap<>();
+        if (activityIds == null || activityIds.isEmpty()) return zones;
+        try {
+            for (Map<String, Object> row : activityMapper.selectClubEventZonesByIds(activityIds)) {
+                String zone = ClubEventZone.resolveId(text(row.get("eventTimezone")), text(row.get("seriesTimezone")));
+                if (zone != null && row.get("activityId") instanceof Number) {
+                    zones.put(((Number) row.get("activityId")).longValue(), zone);
+                }
+            }
+            return zones;
+        } catch (RuntimeException unreadable) {
+            log.warn("活动时区批量读取失败,按未声明处理 count={}: {}", activityIds.size(), unreadable.toString());
+            return new HashMap<>();
+        }
     }
 
     private static String text(Object value) {

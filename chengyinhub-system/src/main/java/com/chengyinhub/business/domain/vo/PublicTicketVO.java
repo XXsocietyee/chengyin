@@ -97,6 +97,14 @@ public class PublicTicketVO {
         return out;
     }
 
+    /** 活动当地时区(IANA);null = 未声明,端上不猜。时间字段仍是中国时间文本,同一时刻另给 …Utc。 */
+    private String timezone;
+    public String getTimezone() { return timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+    public String getStartAtUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtc(startTime); }
+    public String getEndAtUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtc(endTime); }
+    public String getSignupDeadlineUtc() { return com.chengyinhub.business.service.support.ClubEventZone.isoUtc(signupDeadline); }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getName() { return name; }

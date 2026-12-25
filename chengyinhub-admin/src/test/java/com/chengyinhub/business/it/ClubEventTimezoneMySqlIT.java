@@ -223,6 +223,9 @@ class ClubEventTimezoneMySqlIT {
                 String.class, plain.getId()));
         assertEquals("Europe/Berlin", new ClubEventTimezoneResolver(activities).zoneIdOf(plain.getId()),
                 "单场活动没有系列:只看活动列");
+        assertEquals(Map.of(plain.getId(), "Europe/Berlin", local.getId(), "America/Los_Angeles"),
+                new ClubEventTimezoneResolver(activities).zoneIdsOf(Arrays.asList(plain.getId(), local.getId(), 999_999_999L)),
+                "列表一次查询,口径与单场相同");
     }
 
     private static CmsActivity activity(String name, Date start, String zone) {
@@ -283,6 +286,7 @@ class ClubEventTimezoneMySqlIT {
         assertNull(rows.get(0).get("tz"), "中国系列的场次行不写时区列");
         Long first = jdbc.queryForObject("select min(id) from cms_activity", Long.class);
         assertEquals("Asia/Shanghai", new ClubEventTimezoneResolver(activities).zoneIdOf(first), "活动无列 → 系列");
+        assertEquals(Map.of(first, "Asia/Shanghai"), new ClubEventTimezoneResolver(activities).zoneIdsOf(Arrays.asList(first)));
 
         // 月历:洛杉矶 11 月 30 日 19:00 = 中国 12 月 1 日 11:00
         jdbc.update("insert into cms_activity(id, member_id, name, status, publish_status, del_flag, start_date, end_date,"
