@@ -6,11 +6,7 @@ const { buildPage } = require('../../../scripts/dice-shot/page.js')
 let html = null
 function page() {
   if (html) return html
-  const was = fs.readFileSync; fs.readFileSync = (f, ...a) => {
-    const v = was(f, ...a)
-    if (/route-fly[\\/]index\.wxml$/.test(String(f))) return String(v).replace(/<video id="flyVideo" class="([^"]*)"[^>]*><\/video>/, '<view id="flyVideo" class="$1"></view>')
-    return /back-guard[\\/]index\.wxml$/.test(String(f)) ? String(v).replace('<page-container', '<view') : v   // 返回守卫用的 page-container 截图工具没有，它不画东西（同 shut-seam、last-roll）
-  }
+  const was = fs.readFileSync; fs.readFileSync = (f, ...a) => { const v = was(f, ...a); return /route-fly[\\/]index\.wxml$/.test(String(f)) ? String(v).replace(/<video id="flyVideo" class="([^"]*)"[^>]*><\/video>/, '<view id="flyVideo" class="$1"></view>') : v }
   try { return (html = buildPage(path.join(__dirname, 'page'), true).html) } finally { fs.readFileSync = was }
 }
 const launch = () => require('playwright').chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
