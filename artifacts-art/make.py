@@ -206,6 +206,7 @@ def kraft(lines=True):
             a = a * (1 - ink[..., None]) + ink[..., None] * np.array([.17, .10, .07])
     return save_img(a, 'kraft.png'), save_img(f, 'kraft_h.png')
 
+CLOTH = ('#95a2b7', '#5b677d', '#aebacd', '#282f3b')        # 伞布:干、湿、线头和锁边、纹路缝里
 def umbrella(out, draft):
     import bpy; from mathutils import Matrix, Vector
     reset()
@@ -246,8 +247,8 @@ def umbrella(out, draft):
     tw = c.math('SINE', c.math('MULTIPLY', c.math('ADD', x, y), TAU * fr * .5))
     weave = c.math('ADD', c.math('MULTIPLY', c.math('MULTIPLY', warp, weft), .8), c.math('MULTIPLY', tw, .2))
     obj = c.n('TexCoord').outputs['Object']; wet = c.rng(c.noise(obj, 1.6, 5, .6), .42, .60, 0, 1); slub = c.noise(c.map(v, (3, 60, 1)), 1, 3)
-    base = c.mix(wet, lin('#44464e'), lin('#1d1f25')); base = c.mix(c.rng(weave, -.8, .8, .40, 0), base, (.004, .004, .005)); base = c.mix(c.rng(slub, .5, .8, 0, .35), base, lin('#565861'))
-    hem = c.rng(lp, .865, .885, 0, 1); base = c.mix(c.math('MULTIPLY', hem, .35), base, lin('#50525c'))
+    base = c.mix(wet, lin(CLOTH[0]), lin(CLOTH[1])); base = c.mix(c.rng(weave, -.8, .8, .40, 0), base, lin(CLOTH[3])); base = c.mix(c.rng(slub, .5, .8, 0, .35), base, lin(CLOTH[2]))
+    hem = c.rng(lp, .865, .885, 0, 1); base = c.mix(c.math('MULTIPLY', hem, .35), base, lin(CLOTH[2]))
     c.set(Base_Color=base, Roughness=c.rng(wet, 0, 1, .78, .43), Sheen_Weight=.55, Sheen_Roughness=.35, Sheen_Tint=(.75, .85, 1, 1), Specular_IOR_Level=.5,
           Normal=c.bump(c.math('ADD', weave, c.math('MULTIPLY', slub, 1.4)), .007, .5))
     mesh('canopy', V.reshape(-1, 3), F, c.m, {'uvw': UV.reshape(-1, 3)}, M=M)
@@ -286,7 +287,7 @@ def umbrella(out, draft):
     idx = (np.mod(tt[row], TAU) / TAU * NT).astype(int); np.maximum.at(rs, idx, rr[row]); rs = maximum_filter1d(rs, NT // 40, mode='wrap')
     hull = gaussian_filter1d(maximum_filter1d(rs, NT // 12, mode='wrap'), NT / 60, mode='wrap') * .985
     b = Mat('band'); v = b.attr('uvw'); x, y, _ = b.sep(v); rib = b.math('SINE', b.math('MULTIPLY', x, TAU * 14)); edge = b.rng(b.math('ABSOLUTE', y), .115, .125, 0, 1)
-    b.set(Base_Color=b.mix(b.rng(rib, -1, 1, 0, .8), b.mix(edge, lin('#2c2d33'), lin('#4b4d56')), lin('#101116')), Roughness=.5, Sheen_Weight=.3, Normal=b.bump(rib, .012, .7))
+    b.set(Base_Color=b.mix(b.rng(rib, -1, 1, 0, .8), b.mix(edge, lin('#4d5768'), lin('#7c879b')), lin('#2a303c')), Roughness=.5, Sheen_Weight=.3, Normal=b.bump(rib, .012, .7))
     def band(a0, a1, lift, hw, point=False):
         n = 700; A = np.linspace(a0, a1, n); r = np.interp(np.mod(A, TAU), np.linspace(0, TAU, NT, endpoint=False), hull, period=TAU) + lift
         prof = [(-1, 0), (-1, .7), (-.93, 1), (.93, 1), (1, .7), (1, 0)]; V = []; U = []
@@ -370,7 +371,7 @@ def card_art():
     h, w = int(CH * PPU), int(CW * PPU); yy, xx = np.mgrid[0:h, 0:w]; X = (xx + .5) / PPU - CW / 2; Y = CH / 2 - (yy + .5) / PPU
     m = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)]) / 255
     n1 = fbm(h, w, 420, 5, 1); n2 = fbm(h, w, 90, 4, 2); fb = fibres(h, w, 26000, 3)
-    hz = -.22; lx = -.95; ly = .52                                              # 岸线、灯
+    hz = -.22                                                                    # 岸线
     t = ss(hz, 1.9, Y)[..., None]; sky = m('#6f93a6') * (1 - t) + m('#284268') * t; a = sky.copy()
     cl = ss(.1, 1.1, fbm(h, w, 260, 4, 11, 5)) * ss(0, .9, Y); a = a * (1 - .22 * cl[..., None]) + .22 * cl[..., None] * m('#8fa6b0')
     far = .42 + .16 * np.sin(X * 1.1 + .6) + .07 * np.sin(X * 2.7); k = ss(-.006, .006, hz + far - Y)[..., None]; a = a * (1 - k) + k * m('#3a5670')
@@ -383,14 +384,16 @@ def card_art():
     rip = fbm(h, w, 34, 3, 21, 9); dep = np.clip(hz - Y, 0, 2); a += np.where(k, (.055 * ss(.2, 1.2, rip) - .045 * ss(-.2, -1.2, rip))[..., None], 0)
     k = ((Y < hz) * ss(.42, .0, dep + .04 * rip) * .6)[..., None]; a = a * (1 - k) + k * m('#16263d')     # 岸的倒影
     k = ss(.02, .012, np.abs(Y - hz))[..., None]; a = a * (1 - k) + k * m('#0d1829')
-    d = np.hypot(X - lx, Y - ly); gl = np.exp(-(d / .30) ** 2) * .6 + .60 * np.exp(-d / .50); gl *= np.where(Y < hz, .35, 1); warm = m('#ffc261'); a = 1 - (1 - a) * (1 - gl[..., None] * warm)
-    post = ss(.030, .022, np.abs(X - lx)) * (Y < ly - .1) * (Y > hz); post = np.maximum(post, ss(.10, .09, np.abs(X - lx)) * ss(.02, .012, np.abs(Y - hz - .03))); a = a * (1 - post[..., None]) + post[..., None] * m('#0b1424')
-    capk = (np.abs(X - lx) < .20 - (Y - ly - .15) * .9) & (Y > ly + .15) & (Y < ly + .28); a[capk] = m('#0b1424')
-    k = ss(.185, .172, d)[..., None]; a = a * (1 - k) + k * m('#fff6cf')
-    for i in range(24):                                                          # 水里的倒影:一道道扁梭形
-        q = i / 23; y0 = hz - .07 - 1.42 * q ** 1.12; wd = (.17 + .32 * q) * r.uniform(.65, 1.15); x0 = lx + r.normal(0, .02 + .07 * q); hh = .022 + .016 * q
-        e = ((X - x0) / wd) ** 2 + ((Y - y0 - .012 * np.sin(X * 14 + i)) / hh) ** 2; k = (ss(1.15, .75, e) * (1 - .55 * q))[..., None]; a = a * (1 - k) + k * (m('#ffd98a') * (1 - q) + m('#f0a24c') * q)
-    k = np.exp(-((X - lx) / (.18 + .3 * dep)) ** 2) * (Y < hz) * .28 * np.exp(-dep / 1.1); a = 1 - (1 - a) * (1 - k[..., None] * warm)
+    warm = m('#ffc261')
+    for lx, ly, z in ((-.95, .52, 1.0), (.55, .40, .80)):                        # 两盏灯:近的大、远的小
+        d = np.hypot(X - lx, Y - ly) / z; gl = np.exp(-(d / .30) ** 2) * .6 + .60 * np.exp(-d / .50); gl *= np.where(Y < hz, .35, 1); a = 1 - (1 - a) * (1 - gl[..., None] * warm)
+        post = ss(.030 * z, .022 * z, np.abs(X - lx)) * (Y < ly - .1 * z) * (Y > hz); post = np.maximum(post, ss(.10 * z, .09 * z, np.abs(X - lx)) * ss(.02, .012, np.abs(Y - hz - .03))); a = a * (1 - post[..., None]) + post[..., None] * m('#0b1424')
+        capk = (np.abs(X - lx) < (.20 - ((Y - ly) / z - .15) * .9) * z) & (Y > ly + .15 * z) & (Y < ly + .28 * z); a[capk] = m('#0b1424')
+        k = ss(.185, .172, d)[..., None]; a = a * (1 - k) + k * m('#fff6cf')
+        for i in range(24):                                                      # 水里的倒影:一道道扁梭形
+            q = i / 23; y0 = hz - .07 - 1.42 * z * q ** 1.12; wd = (.17 + .32 * q) * z * r.uniform(.65, 1.15); x0 = lx + r.normal(0, .02 + .07 * q); hh = .022 + .016 * q
+            e = ((X - x0) / wd) ** 2 + ((Y - y0 - .012 * np.sin(X * 14 + i)) / hh) ** 2; k = (ss(1.15, .75, e) * (1 - .55 * q))[..., None]; a = a * (1 - k) + k * (m('#ffd98a') * (1 - q) + m('#f0a24c') * q)
+        k = np.exp(-((X - lx) / ((.18 + .3 * dep) * z)) ** 2) * (Y < hz) * .28 * np.exp(-dep / 1.1); a = 1 - (1 - a) * (1 - k[..., None] * warm)
     # 旧印刷:褪色、网点感
     g = r.normal(0, 1, (h, w)); a = a * .93 + .04 * m('#d8b98a') + .012 * gaussian_filter(g, 1.2)[..., None] * 2 + .09 * (fb - .5)[..., None]
     paper = m('#e2cfa6') * (1 + .035 * n1[..., None] + .02 * n2[..., None] + .50 * (fb - .5)[..., None])
