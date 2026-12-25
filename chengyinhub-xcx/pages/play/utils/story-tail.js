@@ -96,12 +96,17 @@ const methods = () => ({
       clearTimeout(this._slipT); this._slipT = setTimeout(() => { if (!this._playDisposed) this.setData({ 'dice.slip': false }) }, ms)
     })
   },
-  /** cb(滚动区, 垫的那截从哪开始)；在屏外的给 null */
+  /** cb(滚动区, 垫的那截从哪开始)；在屏外的给 null。没排出来的那截，手机有时回一个高 0、顶 0 的空框：
+   *  当真了就以为正文底在屏幕顶上，一屏一屏往回滚到第一章，还留下一屏空白（12-24 真机 tail 890）。空框不认，看列表报的总高：下面还有正文才算够不着，说不准就再等 */
   _tailRead(cb) {
-    let told = false, end = null
-    const say = (box) => { if (!told) { told = true; cb(box, end) } }
+    let told = false, end = null, flat = false
+    const say = (b) => {
+      if (told) return
+      told = true
+      cb(b && flat && !(b.scrollHeight - (this.data.tail || 0) - b.height - b.scrollTop >= GAP / 2) ? null : b, end)
+    }
     const at = (f) => this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).exec((r) => f((r && r[0]) || null))
-    this.createSelectorQuery().select('#storyTail').boundingClientRect().exec((r) => { if (r && r[0]) end = r[0].top })
+    this.createSelectorQuery().select('#storyTail').boundingClientRect().exec((r) => { if (r && r[0]) { if (r[0].height === 0) flat = true; else end = r[0].top } })
     at((box) => {
       if (!box || end != null) say(box)
       else setTimeout(() => at((now) => say(now && Math.abs(now.scrollTop - box.scrollTop) < 0.5 ? now : null)), DEAF)   // 等的时候又滚了：这一次不算
