@@ -11,11 +11,14 @@ function rig(node, more) {
   const page = { data: d, setData() {}, goStop: (id) => went.push(id), createSelectorQuery: () => q, _diceStage: { tell() {}, selectComponent: (s) => (s === '#run-pet-mode' ? canvas : null) } }
   const pet = create(page, (p) => Object.assign(d.dice, p), new Promise(() => {}))
   pet.run({ sessionId: 's', road: { now: 3 }, deeds: [], zero: [], leg: { stop: 3 } }); pet.view({ scene: 'story' })
-  return { pet, went, scrolled, canvas }
+  return { pet, page, went, scrolled, canvas }
 }
 test('到了、玩完回来：先滚到底，画布收掉才开题', async () => {
   const r = rig({ arrived: true }); r.pet.page('pet-done', { go: 3, quiz: true }); assert.deepEqual(r.scrolled, [1300]); assert.deepEqual(r.went, [])
   await sleep(420); assert.deepEqual(r.went, [], '画布还在'); r.canvas.data.on = false; await sleep(150); assert.deepEqual(r.went, [9001]); r.pet.free()
+})
+test('列表锁着时直接叫滚会归零、翻回第一章：滚到这一站走 _storyTo', () => {
+  const r = rig({ arrived: true }), went = []; r.page._storyTo = (node, o) => went.push(o.top); r.pet.page('pet-done', { go: 3 }); assert.deepEqual([went, r.scrolled], [[1300], []]); r.pet.free()
 })
 test('没到、做过（换了站）、归零、顶栏回来的：都不开', async () => {
   const cases = [rig({}), rig({ arrived: true }), rig({ arrived: true }), rig({ arrived: true })]; cases.forEach((r) => { r.canvas.data.on = false })

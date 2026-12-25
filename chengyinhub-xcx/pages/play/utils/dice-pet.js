@@ -148,7 +148,7 @@ function create(page, put, soon) {
     page.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((r) => {
       const b = r && r[0], top = b ? b.scrollHeight - (page.data.tail || 0) - b.height : 0
       if (dead || !b || !b.node || !b.node.scrollTo || !(top > 0)) return
-      if (Math.abs(top - b.scrollTop) > 2) b.node.scrollTo({ top, animated: !still() })
+      if (Math.abs(top - b.scrollTop) > 2) { const o = { top, animated: !still() }; if (page._storyTo) page._storyTo(b.node, o); else b.node.scrollTo(o) }   // 列表锁着直接滚会归零
       if (more) later(() => { if (scene === 'story' && !((page._storyTouchAt || 0) > t)) toEnd() }, 900)
     })
   }

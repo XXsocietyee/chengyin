@@ -333,7 +333,8 @@ function methods() {
         if (!box || !this.data.chapterFull || !box.node || typeof box.node.scrollTo !== 'function') return
         // KNOWN 13:回到 0 时从 _storyTop 接着带
         const from = box.scrollTop < 1 && this._storyTop > 0 ? this._storyTop : box.scrollTop
-        box.node.scrollTo({ top: from + flowStep(box.width), animated: !this.data.reducedMotion })
+        const o = { top: from + flowStep(box.width), animated: !this.data.reducedMotion }
+        if (this._storyTo) this._storyTo(box.node, o); else box.node.scrollTo(o)
       })
     },
     /** 从票夹播完 opening-v2.mp4 进游玩页:首屏拿到首章混音立刻从 10.1 秒接播,覆盖出发前 / 路线飞越 / 章节门整段,不再等到进正文才起播导致中间断流。 */
