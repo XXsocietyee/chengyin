@@ -33,6 +33,9 @@ const PALS = ['red', 'yellow', 'blue', 'white']
 const after = (name, then) => function (e) { flow[name].call(this, e); if (this._dicePet) this._dicePet[then](); if (this._next && this._next[then]) this._next[then](e) }
 // 不改这一局数值的 POST:步数、队伍足迹、暂停快照、同行的话、问答、领队。改了路线的,/nodes 带回来的版本会变,照样重读
 const CALM = /\/(thought\/sync|team\/|run-session\/|reactive\/|npc\/|topic\/|club\/|run\/profile|tag\/|feedback\/|verify\/)/
+// 只给真机对照：diceOff 写 dice（这一页当没开掷骰）、look（后面的底图和正文两头不起）、head（顶栏）、pet（角上宠物）、next（罗盘卡）、fallsky（倒下立起的共享变量）
+const offs = (k) => { const g = (typeof getApp === 'function' && (getApp() || {}).globalData) || {}; if (String(g.diceOff || '').split(',').indexOf(k) < 0) return false; const h = g.offHit = g.offHit || {}; h[k] = (h[k] || 0) + 1; return true }
+const NONE = () => new Proxy({}, { get: (t, k) => (k === 'then' ? undefined : () => undefined) })   // 什么都不做的替身
 let live = null     // 正开着的那一页，给 req 用
 
 const lookOf = (cls) => (/\blook--(stardust|paper|survival|cyber)\b/.exec(cls || '') || [0, 'stardust'])[1]
@@ -58,7 +61,7 @@ function methods(req, tools) {
   ...seat,   // 正文最后那一格空位、goStop
   /** /nodes 回来了。第一次：记下开关、去取分包；以后每次：走过站了，重读 */
   _diceBoot(d) {
-    const on = !!(d.diceRun && d.diceRun.enabled) && !this.data.isPreview && !this.data.isMock
+    const on = !!(d.diceRun && d.diceRun.enabled) && !this.data.isPreview && !this.data.isMock && !offs('dice')
     if (!on) { if (this.data.dice.on) this._diceOff(); return }
     if ('runStartMode' in d) this._runStartMode = normalizeRunStartMode(d.runStartMode)   // 服务器记着的开局方式：定了就不再问
     if (typeof d.runStarted === 'boolean') this._runStartedFact = d.runStarted
@@ -113,16 +116,16 @@ function methods(req, tools) {
     try {
       this._diceKit = kit; Object.assign(this, kit.way({ trail, resume: storyResume, toast: tools.toast, land: this._landCurrent }), kit.bag(kit.panelItems, tools))
       kit.reading.into(this)
-      this._diceLook = kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
+      this._diceLook = offs('look') ? NONE() : kit.createLook({ world, page: this })   // 后面的底图、正文两头、倒下立起时跟着动的
       this._diceLook.laid(); if (this._sky) this._diceSet({ ico: kit.icons(LC.colorsFor(this._look), /look--paper.*look-palette--default/.test(this.data.lookClass)) })
       this._dice = kit.createHost({ set: (p) => this._diceSet(p), page: this._dicePage() })
-      this._diceFallSky()
+      if (!offs('fallsky')) this._diceFallSky()
       this._diceWallet = kit.wallet.createWallet({ page: this, send: (url, method, data) => req(url, method, data, undefined, true), put: (ticket) => this._diceBook({ ticket }) })
       if (['gate', 'read'].includes(this.data.order)) this._dice.laid()   // 正文已经铺着了
       const put = (p) => { if (this.data.dice.on && !this._playDisposed) this._diceSet(p) }
-      this._diceHead = diceBar.create(this, put)
-      this._dicePet = dicePet.create(this, put, Promise.resolve(kit.petKit))
-      this._next = diceNext.create(this, put)
+      this._diceHead = offs('head') ? NONE() : diceBar.create(this, put)
+      this._dicePet = offs('pet') ? NONE() : dicePet.create(this, put, Promise.resolve(kit.petKit))
+      this._next = offs('next') ? NONE() : diceNext.create(this, put)
     } catch (e) { this._diceFail(true); return }
     this._plainStop()
     if (this.data.order === 'dice' && this._diceWant) this._diceClock(Math.max(BOOT, this._diceBy - Date.now()))
