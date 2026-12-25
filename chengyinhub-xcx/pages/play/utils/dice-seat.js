@@ -72,7 +72,7 @@ const methods = {
   },
   _seatOff() {
     if (this._seatT) clearTimeout(this._seatT)
-    clearTimeout(this._seatS)
+    if (this._seatS) clearTimeout(this._seatS)
     if (this._seatIO) { try { this._seatIO.disconnect() } catch (e) { /* 已经断开 */ } }
     this._seatIO = null; this._seatIn = false; this._seatOpen = ''
     this._diceSet({ gate: false })

@@ -330,7 +330,7 @@ Component({
     // 手指最后一次按下：护照拿它认连着点的
     onHit() { this._hit = Date.now(); },
     // 点了收下、下一屏还没好：结局那一屏留着，慢慢往里推
-    _push() { return this.data.reduced ? '' : 'transform:scale(1.08);transition:transform 8s cubic-bezier(.2,.6,.4,1)'; },
+    _push() { return this.data.reduced ? '' : 'transform:scale(1.08);transition:transform 8s var(--cy-ease-push-in)'; },
     onShut() { this.triggerEvent('shut'); },
     onAct(e) {
       const p = e.detail.payload;
