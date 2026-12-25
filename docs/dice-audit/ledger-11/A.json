@@ -1,10 +1,10 @@
 {
  "head": "432e849fb0e5e8572bdca9ffd27157a7c6fa9107",
  "counts": {
-  "有代码、手机没验": 65,
-  "业主后来改了": 7,
+  "有代码、手机没验": 88,
+  "业主后来改了": 10,
   "不做": 1,
-  "一致": 6
+  "一致": 2
  },
  "items": [
   {
@@ -250,6 +250,248 @@
    "sure": true
   },
   {
+   "id": "L3-024",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/kind.js:4-23",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:62-64; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:69-87; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:89-107; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:103-105; chengyinhub-xcx/pages/playrun/components/q-spell/model.js:37-59; chengyinhub-xcx/pages/playrun/components/q-spell/mat.js:151-163",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "四套外观各开一道选字题：相纸、宣纸竖格、石匾双边框砖墙、灯牌砖墙；缺口盖住字的多少、残笔接得顺不顺",
+   "diff": "缺口位置不再由手机按「约三分之二」挑：有残笔时用服务器下发的 stub.o，没有残笔的题按格号取固定偏移（draw.js:103）。出处 brief/spell-2.md 第 1 条。另开掷骰、缺口和给定字合计不超过 3 格且空当大时匾放大（draw.js:93-94，brief/hint-q.md 第四节）。四套画法的数值与原型同",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-025",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/kind.js:45-46",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:253-280; chengyinhub-xcx/pages/playrun/components/q-spell/index.wxml:2-5; chengyinhub-xcx/pages/playrun/components/q-kit/mat.js:292-322; chengyinhub-xcx/pages/playrun/components/q-kit/mat.js:426-446",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "四套外观手摸匾：显影、洇水、沾墨、灯管从摸处往两头通电；跟手、掉帧",
+   "diff": "手势门槛（3 像素起算、挪过 7 像素才算摸）与原型同；画法由 q-kit/mat.js 照原型，观感要上手机看",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-026",
+   "status": "业主后来改了",
+   "proto": "proto/kinds/spell/kind.js:42-43",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/model.js:11-34; chengyinhub-xcx/pages/playrun/components/q-spell/style.js:9-18; chengyinhub-xcx/pages/playrun/components/q-spell/index.wxml:8-10; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:90-95",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "390 和 320 宽、3/4/8/12 个候选字：一行几个、字块多大、好不好点",
+   "diff": "没开掷骰同原型（4 个内一行、最多 6 列、48～66，窄屏不小于 44）。开掷骰时：字块盘左右让开，390 宽最多一行 4 个（出处 brief/q-edge.md、brief/m5-1.md 点按区 ≥44）；缺口和给定字不超过 3 格、候选 3～4 个且空当大时排两列、块 66～90（出处 brief/hint-q.md 第四节「空屏」）",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-027",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/kind.js:48-50",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:308-339; chengyinhub-xcx/pages/playrun/components/q-spell/drag.wxs:4-25; chengyinhub-xcx/pages/playrun/components/q-spell/index.js:105; chengyinhub-xcx/pages/playrun/components/q-spell/index.js:135-139; chengyinhub-xcx/pages/playrun/components/q-spell/style.js:20",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "拖字块进缺口：放大 1.12、抬高 26 像素、跟手是否迟滞（苹果和安卓各看）",
+   "diff": "6 像素起拖、1.12 倍、抬高 26、落点先看抬高处再看指尖，同原型。开掷骰时按下就拿起、渲染层跟手。拖起那一下多一次轻震（draw.js:320），原型没有",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-028",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/kind.js:27; proto/kinds/spell/kind.js:51",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:202-212; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:341-347; chengyinhub-xcx/pages/playrun/components/q-spell/model.js:104-113; chengyinhub-xcx/pages/playrun/components/q-spell/index.js:139",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "轻点字块，是否填进刚摸过的空或第一个空",
+   "diff": "落位先后（刚摸过的空、第一个空、刚放的那格）同原型",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-029",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/kind.js:28; proto/kinds/spell/kind.js:47; proto/kinds/spell/kind.js:51",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:213-224; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:281-292; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:341-355",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "点匾上已放的字、点字块盘里变淡的那块，字是否退回",
+   "diff": "多一条：缺口全填了但还没摸够时，点匾是「全算摸过」（随即交卷），不是退字（draw.js:290）。出处 brief/m5-1.md「摸不动的人：点一下匾就算摸过」",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-030",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/kind.js:27",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:208; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:376-379; chengyinhub-xcx/pages/playrun/core/haptic.js:56",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "放进一个字时手机震一下（轻震）",
+   "diff": "网页震 14 毫秒，小程序用微信 light 轻震，时长不能指定。开掷骰时手指落下、拖起也各有轻震（q-shell/index.js:302-316、draw.js:320），原型没有",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-031",
+   "status": "一致",
+   "proto": "proto/kinds/spell/kind.js:29",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:196-197; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:242-250; chengyinhub-xcx/pages/playrun/components/q-kit/mat.js:324-348",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "",
+   "diff": "缺口全填、每格摸过超过 55%（隔一行一列取样）、手抬起且停 0.3 秒、城市 0.8 秒，逐项同原型。另加：手势被来电、下拉打断时摸满了也不交，手再碰一下才交（draw.js:243,294-302）",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-032",
+   "status": "业主后来改了",
+   "proto": "proto/kinds/spell/kind.js:31; proto/kit/core.js:58",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:500-511; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:364; chengyinhub-xcx/pages/playrun/components/q-spell/style.js:36; chengyinhub-xcx/pages/playrun/components/q-shell/API.md:62",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "四套外观放错字：字留着能换；城市错的那几格灯还亮着；错的那格字是否淡下去；掉心、那句话是否出来",
+   "diff": "原型城市灭错的那几格，小程序灯不灭、匾不动（brief/spell-2.md 第 4 条）；但 brief/pics-c.md 又写「答错只灭错的那几格，不改」，两份任务书打架，需业主确认。开掷骰时错的那格另蒙一层淡下去直到换字（brief/hint-q.md 第二节）。错话只有服务器那一句，原型按错字组合给专门句子的 d.wr 没有对应（原型里也没填数据）",
+   "by": "11a",
+   "sure": false
+  },
+  {
+   "id": "L3-033",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/kind.js:30; proto/kinds/spell/kind.js:32; proto/kinds/spell/kind.js:37-38; proto/kinds/spell/kind.js:40",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:486-492; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:512-526; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:540-551; chengyinhub-xcx/pages/playrun/core/haptic.js:40",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "四套外观答对：笔画从摸处连成整块，约 2.1 秒后上移进故事；震两下",
+   "diff": "0.2 秒后起、1.5 秒走完、2.1 秒收场同原型；震动由 20-60-30 改成 light 后 55 毫秒 medium（haptic.js:40）。声音不在这一版",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-034",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/kind.js:36",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:126-127; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:372-382; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:394-401; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:602",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "进题不碰：约 0.75 秒后是否手指在匾上来回摸一遍（而不是字块飞向缺口）",
+   "diff": "时长、路线同原型（0.75 秒起、1.15 秒走完）。原型只演一次；小程序停手后还会再示范（字块飞向缺口或擦缺口一角），出处 brief/q-still.md「示范最多两次」、brief/q-demo.md。外壳 demo() 若在 0.75 秒内到达且画布已建好会顶掉这遍来回摸（draw.js:375），要真机看",
+   "by": "11a",
+   "sure": false
+  },
+  {
+   "id": "L3-035",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/kind.js:18; proto/kinds/spell/kind.js:42; proto/kinds/spell/kind.js:59",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/model.js:4; chengyinhub-xcx/pages/playrun/components/q-spell/model.js:70; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:102",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "题面写「从右往左」的匾，字序是否从右排起",
+   "diff": "只按题面或正文里「从右往左／向左」判（原型编辑台还有单独开关）；候选字全是拉丁字母或数字、或给定字含拉丁字母时不反排（mo:70）",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-036",
+   "status": "业主后来改了",
+   "proto": "proto/kinds/spell/kind.js:35-36",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:120; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:123; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:128-131; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:386-393; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:602; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:183-190",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:5 挂 q-spell（index.json 注册）；q-shell 由 components/run-stage/index.wxml:8（run-stage 挂在 pages/play/index.wxml:1941 掷骰总控等处）和 pages/play/index.wxml:1640（故事页题目层）挂上。掷骰开了走得到（q-shell/index.js:78 认开没开，题跟着）",
+   "look": "系统开减弱动态进选字题：匾直接显好、不来回摸；铺好的那一道和约 1.6 秒停着的手指是否可接受",
+   "diff": "匾直接显好、来回摸不演，同原型。多两样：一进来就静静铺好一道抹痕（draw.js:120,128-131，提交 eabd306dd 修「第一次进来是白纸」）；停着的手指加字块约 1.6 秒（draw.js:386-393，出处 brief/00-共同.md「能动的东西自己先动一下示范」业主要求）。任务书没有点名这一题",
+   "by": "11a",
+   "sure": false
+  },
+  {
+   "id": "L3-037",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/pet.js:3",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:13; chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:16; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:123-148",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:6 引 q-spell/pet.js；q-shell/index.js:340-351 _pet 调 cue.bad、353-367 _good 调 cue.good；q-shell/index.wxml:33 挂 run-pet。掷骰开了走得到（story/quiz.js:70 掷骰开时 petOff=false，没开则不带宠物）",
+   "look": "一次答对、错过再答对各一次，和网页对开口时刻与气泡停留",
+   "diff": "文字逐字相同、轮着说的先后同、代码里开口最早 0.64 秒同原型默认。回复太长、按钮和回复之间站不下时只来不说话（q-shell/layout.js stand 的 mute）。抽查改判：小程序要等宠物走到位才开口（run-pet/core.js 的 good：at 与走路时间取晚的），实际时刻随站位变，得手机上看。看过提示才答对时小程序说 ok2 那组（q-shell/machine.js 的 read），网页只看答错过",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-038",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/pet.js:3",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:13; chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:16; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:123-148",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:6 引 q-spell/pet.js；q-shell/index.js:340-351 _pet 调 cue.bad、353-367 _good 调 cue.good；q-shell/index.wxml:33 挂 run-pet。掷骰开了走得到（story/quiz.js:70 掷骰开时 petOff=false，没开则不带宠物）",
+   "look": "一次答对、错过再答对各一次，和网页对开口时刻与气泡停留",
+   "diff": "文字逐字相同、轮着说的先后同、代码里开口最早 0.64 秒同原型默认。回复太长、按钮和回复之间站不下时只来不说话（q-shell/layout.js stand 的 mute）。抽查改判：小程序要等宠物走到位才开口（run-pet/core.js 的 good：at 与走路时间取晚的），实际时刻随站位变，得手机上看。看过提示才答对时小程序说 ok2 那组（q-shell/machine.js 的 read），网页只看答错过",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-039",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/pet.js:3",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:13; chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:16; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:123-148",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:6 引 q-spell/pet.js；q-shell/index.js:340-351 _pet 调 cue.bad、353-367 _good 调 cue.good；q-shell/index.wxml:33 挂 run-pet。掷骰开了走得到（story/quiz.js:70 掷骰开时 petOff=false，没开则不带宠物）",
+   "look": "一次答对、错过再答对各一次，和网页对开口时刻与气泡停留",
+   "diff": "文字逐字相同、轮着说的先后同、代码里开口最早 0.64 秒同原型默认。回复太长、按钮和回复之间站不下时只来不说话（q-shell/layout.js stand 的 mute）。抽查改判：小程序要等宠物走到位才开口（run-pet/core.js 的 good：at 与走路时间取晚的），实际时刻随站位变，得手机上看。看过提示才答对时小程序说 ok2 那组（q-shell/machine.js 的 read），网页只看答错过",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-040",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/pet.js:4",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:14; chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:16; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:123-148",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:6 引 q-spell/pet.js；q-shell/index.js:340-351 _pet 调 cue.bad、353-367 _good 调 cue.good；q-shell/index.wxml:33 挂 run-pet。掷骰开了走得到（story/quiz.js:70 掷骰开时 petOff=false，没开则不带宠物）",
+   "look": "一次答对、错过再答对各一次，和网页对开口时刻与气泡停留",
+   "diff": "文字逐字相同、轮着说的先后同、代码里开口最早 0.64 秒同原型默认。回复太长、按钮和回复之间站不下时只来不说话（q-shell/layout.js stand 的 mute）。抽查改判：小程序要等宠物走到位才开口（run-pet/core.js 的 good：at 与走路时间取晚的），实际时刻随站位变，得手机上看。看过提示才答对时小程序说 ok2 那组（q-shell/machine.js 的 read），网页只看答错过",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-041",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/pet.js:4",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:14; chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:16; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:123-148",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:6 引 q-spell/pet.js；q-shell/index.js:340-351 _pet 调 cue.bad、353-367 _good 调 cue.good；q-shell/index.wxml:33 挂 run-pet。掷骰开了走得到（story/quiz.js:70 掷骰开时 petOff=false，没开则不带宠物）",
+   "look": "一次答对、错过再答对各一次，和网页对开口时刻与气泡停留",
+   "diff": "文字逐字相同、轮着说的先后同、代码里开口最早 0.64 秒同原型默认。回复太长、按钮和回复之间站不下时只来不说话（q-shell/layout.js stand 的 mute）。抽查改判：小程序要等宠物走到位才开口（run-pet/core.js 的 good：at 与走路时间取晚的），实际时刻随站位变，得手机上看。看过提示才答对时小程序说 ok2 那组（q-shell/machine.js 的 read），网页只看答错过",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-042",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/pet.js:5",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:15; chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:29-36",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:6 引 q-spell/pet.js；q-shell/index.js:340-351 _pet 调 cue.bad、353-367 _good 调 cue.good；q-shell/index.wxml:33 挂 run-pet。掷骰开了走得到（story/quiz.js:70 掷骰开时 petOff=false，没开则不带宠物）",
+   "look": "小于 390 宽的手机放错字：宠物有没有说出这句",
+   "diff": "句子与原型同；宽小于 390 且匾和字块之间站不下时只露头不说话（pet.js:29-36），出处 brief/fit-320b.md 第 10 条。390 起照原型",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-043",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/pet.js:5",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:15; chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:29-36",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:6 引 q-spell/pet.js；q-shell/index.js:340-351 _pet 调 cue.bad、353-367 _good 调 cue.good；q-shell/index.wxml:33 挂 run-pet。掷骰开了走得到（story/quiz.js:70 掷骰开时 petOff=false，没开则不带宠物）",
+   "look": "小于 390 宽的手机放错字：宠物有没有说出这句",
+   "diff": "句子与原型同；宽小于 390 且匾和字块之间站不下时只露头不说话（pet.js:29-36），出处 brief/fit-320b.md 第 10 条。390 起照原型",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-044",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/pet.js:5",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:15; chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:29-36",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:6 引 q-spell/pet.js；q-shell/index.js:340-351 _pet 调 cue.bad、353-367 _good 调 cue.good；q-shell/index.wxml:33 挂 run-pet。掷骰开了走得到（story/quiz.js:70 掷骰开时 petOff=false，没开则不带宠物）",
+   "look": "小于 390 宽的手机放错字：宠物有没有说出这句",
+   "diff": "句子与原型同；宽小于 390 且匾和字块之间站不下时只露头不说话（pet.js:29-36），出处 brief/fit-320b.md 第 10 条。390 起照原型",
+   "by": "11a",
+   "sure": true
+  },
+  {
+   "id": "L3-045",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/pet.js:6; proto/kinds/spell/pet.css:1-3",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:18; chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:20; chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:25-38; chengyinhub-xcx/pages/playrun/components/q-spell/draw.js:107",
+   "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:6 引 q-spell/pet.js；q-shell/index.js:340-351 _pet 调 cue.bad、353-367 _good 调 cue.good；q-shell/index.wxml:33 挂 run-pet。掷骰开了走得到（story/quiz.js:70 掷骰开时 petOff=false，没开则不带宠物）",
+   "look": "放错字时宠物从右边滑进来站在字块盘上沿，不压字块和匾（375、390、430 宽）",
+   "diff": "390 起站位算法同原型；窄屏放不下时改到字块底下露头（brief/fit-320b.md 第 10 条）",
+   "by": "11a",
+   "sure": true
+  },
+  {
    "id": "L3-046",
    "status": "业主后来改了",
    "proto": "proto/kinds/image/kind.js:64-74; proto/kinds/image/kind.js:94-94",
@@ -383,58 +625,58 @@
   },
   {
    "id": "L3-058",
-   "status": "一致",
+   "status": "有代码、手机没验",
    "proto": "proto/kinds/image/pet.js:16-16; proto/run/src/buddy.js:23-23",
-   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:4-4; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:19-23; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:353-365",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:4-4; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:19-23; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:353-365; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:123-148",
    "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:9 引 q-image/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-351 _pet→cue.bad、353-365 _good→cue.good；chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 run-pet（故事页开掷骰才出，story/quiz.js:70 petOff）",
-   "look": "",
-   "diff": "文字逐字同；轮换顺序同；答对后 0.64 秒开口、气泡 2.6 秒同值。看过提示才答对时小程序算“错过”用 ok2（machine.js:286），原型只看答错过",
+   "look": "一次答对、错过再答对各一次，和网页对开口时刻与气泡停留",
+   "diff": "文字逐字同；轮换顺序同；代码里开口最早 0.64 秒、气泡 2.6 秒同值。看过提示才答对时小程序算“错过”用 ok2（machine.js:286），原型只看答错过。抽查改判：小程序要等宠物走到位才开口（run-pet/core.js 的 good：at 与走路时间取晚的），实际时刻随站位变，得手机上看",
    "by": "11a",
    "sure": true
   },
   {
    "id": "L3-059",
-   "status": "一致",
+   "status": "有代码、手机没验",
    "proto": "proto/kinds/image/pet.js:16-16; proto/run/src/buddy.js:23-23",
-   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:4-4; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:19-23; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:353-365",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:4-4; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:19-23; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:353-365; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:123-148",
    "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:9 引 q-image/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-351 _pet→cue.bad、353-365 _good→cue.good；chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 run-pet（故事页开掷骰才出，story/quiz.js:70 petOff）",
-   "look": "",
-   "diff": "文字逐字同；轮换顺序同；答对后 0.64 秒开口、气泡 2.6 秒同值。看过提示才答对时小程序算“错过”用 ok2（machine.js:286），原型只看答错过",
+   "look": "一次答对、错过再答对各一次，和网页对开口时刻与气泡停留",
+   "diff": "文字逐字同；轮换顺序同；代码里开口最早 0.64 秒、气泡 2.6 秒同值。看过提示才答对时小程序算“错过”用 ok2（machine.js:286），原型只看答错过。抽查改判：小程序要等宠物走到位才开口（run-pet/core.js 的 good：at 与走路时间取晚的），实际时刻随站位变，得手机上看",
    "by": "11a",
    "sure": true
   },
   {
    "id": "L3-060",
-   "status": "一致",
+   "status": "有代码、手机没验",
    "proto": "proto/kinds/image/pet.js:16-16; proto/run/src/buddy.js:23-23",
-   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:4-4; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:19-23; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:353-365",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:4-4; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:19-23; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:353-365; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:123-148",
    "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:9 引 q-image/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-351 _pet→cue.bad、353-365 _good→cue.good；chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 run-pet（故事页开掷骰才出，story/quiz.js:70 petOff）",
-   "look": "",
-   "diff": "文字逐字同；轮换顺序同；答对后 0.64 秒开口、气泡 2.6 秒同值。看过提示才答对时小程序算“错过”用 ok2（machine.js:286），原型只看答错过",
+   "look": "一次答对、错过再答对各一次，和网页对开口时刻与气泡停留",
+   "diff": "文字逐字同；轮换顺序同；代码里开口最早 0.64 秒、气泡 2.6 秒同值。看过提示才答对时小程序算“错过”用 ok2（machine.js:286），原型只看答错过。抽查改判：小程序要等宠物走到位才开口（run-pet/core.js 的 good：at 与走路时间取晚的），实际时刻随站位变，得手机上看",
    "by": "11a",
    "sure": true
   },
   {
    "id": "L3-061",
-   "status": "一致",
+   "status": "有代码、手机没验",
    "proto": "proto/kinds/image/pet.js:17-17; proto/run/src/buddy.js:23-23",
-   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:5-5; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:19-23; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:353-365",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:5-5; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:19-23; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:353-365; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:123-148",
    "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:9 引 q-image/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-351 _pet→cue.bad、353-365 _good→cue.good；chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 run-pet（故事页开掷骰才出，story/quiz.js:70 petOff）",
-   "look": "",
-   "diff": "文字逐字同；轮换顺序同；答对后 0.64 秒开口、气泡 2.2 秒同值。看过提示才答对时小程序算“错过”用 ok2（machine.js:286），原型只看答错过。docs/dice-audit/check/cL4.json L4-017 实测过排序题同一条路上“错过才答对”开口晚约 1.4 秒，选图没量",
+   "look": "一次答对、错过再答对各一次，和网页对开口时刻与气泡停留",
+   "diff": "文字逐字同；轮换顺序同；代码里开口最早 0.64 秒、气泡 2.2 秒同值。看过提示才答对时小程序算“错过”用 ok2（machine.js:286），原型只看答错过。docs/dice-audit/check/cL4.json L4-017 实测过排序题同一条路上“错过才答对”开口晚约 1.4 秒，选图没量。抽查改判：小程序要等宠物走到位才开口（run-pet/core.js 的 good：at 与走路时间取晚的），实际时刻随站位变，得手机上看",
    "by": "11a",
-   "sure": false
+   "sure": true
   },
   {
    "id": "L3-062",
-   "status": "一致",
+   "status": "有代码、手机没验",
    "proto": "proto/kinds/image/pet.js:17-17; proto/run/src/buddy.js:23-23",
-   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:5-5; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:19-23; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:353-365",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:5-5; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:19-23; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:353-365; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:123-148",
    "used": "chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:9 引 q-image/pet.js；chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-351 _pet→cue.bad、353-365 _good→cue.good；chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:33 run-pet（故事页开掷骰才出，story/quiz.js:70 petOff）",
-   "look": "",
-   "diff": "文字逐字同；轮换顺序同；答对后 0.64 秒开口、气泡 2.2 秒同值。看过提示才答对时小程序算“错过”用 ok2（machine.js:286），原型只看答错过。docs/dice-audit/check/cL4.json L4-017 实测过排序题同一条路上“错过才答对”开口晚约 1.4 秒，选图没量",
+   "look": "一次答对、错过再答对各一次，和网页对开口时刻与气泡停留",
+   "diff": "文字逐字同；轮换顺序同；代码里开口最早 0.64 秒、气泡 2.2 秒同值。看过提示才答对时小程序算“错过”用 ok2（machine.js:286），原型只看答错过。docs/dice-audit/check/cL4.json L4-017 实测过排序题同一条路上“错过才答对”开口晚约 1.4 秒，选图没量。抽查改判：小程序要等宠物走到位才开口（run-pet/core.js 的 good：at 与走路时间取晚的），实际时刻随站位变，得手机上看",
    "by": "11a",
-   "sure": false
+   "sure": true
   },
   {
    "id": "L3-063",
