@@ -1236,7 +1236,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
         cmsActivity.setCancelTime(null);
         cmsActivity.setCancelReason(null);
         cmsActivity.setIsSettlement(null);
-        cmsActivity.setTimezone(clubZoneOrNull(cmsActivity.getTimezone(), cmsActivity.getClubId()));
+        cmsActivity.setTimezone(zoneIdOrNull(cmsActivity.getTimezone()));
         cmsActivity.setCreateBy(username);
         cmsActivity.setCreateTime(DateUtils.getNowDate());
         int rows = cmsActivityMapper.insertCmsActivity(cmsActivity);
@@ -1271,7 +1271,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
         editable.setPublishStatus(null);
         editable.setCheckStatus(null);
         editable.setReason(null);
-        editable.setTimezone(clubZoneOrNull(editable.getTimezone(), before.getClubId()));
+        editable.setTimezone(zoneIdOrNull(editable.getTimezone()));
         editable.setUpdateBy(username);
         editable.setUpdateTime(DateUtils.getNowDate());
         int rows = cmsActivityMapper.updateCmsActivity(editable);
@@ -1384,8 +1384,8 @@ public class CmsActivityServiceImpl implements ICmsActivityService
 
         // M1-3 社群活动:俱乐部主理人发社群活动时挂 club_id(公域列表不出,仅成员可见)
         activity.setClubId(request.getClubId());
-        // 时区只属于俱乐部活动;个人活动不存(请求里带了也只校验)。
-        if (eventZone != null && request.getClubId() != null && request.getClubId() > 0) {
+        // 活动所在地的时区,个人活动与俱乐部活动同样保存;不传就不写。
+        if (eventZone != null) {
             activity.setTimezone(eventZone.getId());
         }
         // 分级审核(2026-10-20 拍板,推翻 M0-6「活动一律先审后发」):活动按内容处理,默认先发后审,
@@ -1479,9 +1479,8 @@ public class CmsActivityServiceImpl implements ICmsActivityService
         assertNoPaidTicketOnFreeTopic(request);
         requirePaidPublisherIdentity(request, memberId);
         CmsActivity currentForCollect = cmsActivityMapper.selectCmsActivityById(request.getId());
-        // 可选时区只写俱乐部活动,不传就不动这一列。
-        if (eventZone != null && currentForCollect != null && currentForCollect.getClubId() != null
-                && currentForCollect.getClubId() > 0) {
+        // 可选时区:不传就不动这一列。
+        if (eventZone != null) {
             editable.setTimezone(eventZone.getId());
         }
         syncLiveActivityTickets(request, request.getId(), memberId, username);
@@ -1625,10 +1624,10 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     @Autowired(required = false)
     private ClubEventTimezoneFeatureGate timezoneGate;
 
-    /** 可选时区:闸关忽略;闸开非法即拒(TIMEZONE_INVALID);只有俱乐部活动才保存,其余返回 null(不写列)。 */
-    private String clubZoneOrNull(String raw, Long clubId) {
+    /** 可选时区:闸关忽略;闸开非法即拒(TIMEZONE_INVALID);没传返回 null(不写列)。个人活动与俱乐部活动同口径。 */
+    private String zoneIdOrNull(String raw) {
         java.time.ZoneId zone = ClubEventTimezoneFeatureGate.singleEventZone(timezoneGate, raw);
-        return zone != null && clubId != null && clubId > 0 ? zone.getId() : null;
+        return zone == null ? null : zone.getId();
     }
 
     /** 普通编辑只接收活动内容字段，对齐 CmsActivityController.toEditableActivity。 */

@@ -82,6 +82,56 @@ class ActivityCollaboratorSaveTest {
         assertThrows(ServiceException.class, () -> service.publishActivity(request(Arrays.asList(21L)), 88L, "creator", false));
     }
 
+    /** 个人活动(不挂俱乐部)也保存所在地时区;总闸关时忽略,没传不动原值,非地区名拒绝且什么都不写。 */
+    @Test
+    void personalEventKeepsItsZoneOnlyBehindTheSwitch() {
+        when(activities.updateCmsActivityByOwner(any())).thenReturn(1);
+        CmsActivityPublishRequest request = request(null);
+        request.setTimezone("America/Los_Angeles");
+
+        zoneSwitch("false");
+        assertNull(published(request).getTimezone());
+        assertNull(edited(request).getTimezone());
+
+        zoneSwitch("true");
+        assertEquals("America/Los_Angeles", published(request).getTimezone());
+        assertEquals("America/Los_Angeles", edited(request).getTimezone());
+        assertNull(published(request(null)).getTimezone());
+        assertNull(edited(request(null)).getTimezone());
+
+        request.setTimezone("+08:00");
+        clearInvocations(activities);
+        assertThrows(ServiceException.class, () -> service.publishActivity(request, 88L, "creator", false));
+        assertThrows(ServiceException.class, () -> service.updateActivityByOwner(request, 88L, "creator", false));
+        verify(activities, never()).insertCmsActivity(any());
+        verify(activities, never()).updateCmsActivityByOwner(any());
+    }
+
+    private void zoneSwitch(String value) {
+        com.chengyinhub.system.service.ISysConfigService config = mock(com.chengyinhub.system.service.ISysConfigService.class);
+        when(config.selectConfigByKey("feature.flag.clubEventTimezone")).thenReturn(value);
+        com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate gate =
+                new com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate();
+        ReflectionTestUtils.setField(gate, "configService", config);
+        ReflectionTestUtils.setField(service, "timezoneGate", gate);
+    }
+
+    private CmsActivity published(CmsActivityPublishRequest request) {
+        clearInvocations(activities);
+        service.publishActivity(request, 88L, "creator", false);
+        ArgumentCaptor<CmsActivity> row = ArgumentCaptor.forClass(CmsActivity.class);
+        verify(activities).insertCmsActivity(row.capture());
+        return row.getValue();
+    }
+
+    private CmsActivity edited(CmsActivityPublishRequest request) {
+        clearInvocations(activities);
+        service.updateActivityByOwner(request, 88L, "creator", false);
+        ArgumentCaptor<CmsActivity> row = ArgumentCaptor.forClass(CmsActivity.class);
+        verify(activities).updateCmsActivityByOwner(row.capture());
+        return row.getValue();
+    }
+
     private CmsActivityPublishRequest request(List<Long> ids) {
         CmsActivityPublishRequest request = new CmsActivityPublishRequest();
         request.setId(9L);
