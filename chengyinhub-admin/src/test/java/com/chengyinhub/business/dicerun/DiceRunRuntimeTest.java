@@ -1043,6 +1043,31 @@ class DiceRunRuntimeTest {
         assertEquals(java.nio.file.Files.readString(pin).trim(), "[" + start + ",\n" + before + ",\n" + asked + ",\n" + JSON.valueToTree(read(row())) + "]");
     }
 
+    /** 没写封顶也只加到 6。改之前就掷过的那一颗不重算,再掷也沿用它当时的那份;还没掷的照新的算。 */
+    @Test
+    void aRouteWithoutACapStopsAtSixAndWhatWasRolledStays() throws Exception {
+        publish("BRANCH_GRAPH", dice(STORY));
+        roll(14);
+        act("start");
+        act("points", "hp", 5, "sta", 8, "luck", 1);
+        walk("LONG");
+        walk("COMPLETED");
+        roll(3);
+        JsonNode mid = act("roll", "at", "mid").path("mid");
+        assertEquals("[{'k':'hp','n':1},{'k':'hp','n':1},{'k':'hp','n':1},{'k':'hp','n':1},{'k':'clue','n':2}]".replace('\'', '"'), mid.path("bonus").toString());
+        assertEquals(9, mid.path("total").asInt());
+
+        ObjectNode old = (ObjectNode) JSON.readTree(row().getStateJson());
+        ObjectNode die = (ObjectNode) old.path("diceRun").path("mid");
+        ((com.fasterxml.jackson.databind.node.ArrayNode) die.path("bonus")).insertObject(0).put("k", "hp").put("n", 1);
+        die.put("total", 10);
+        jdbc.update("update topic_route_session set state_json=? where id=?", old.toString(), row().getId());
+        assertEquals(6, state().path("mid").path("bonus").size());
+        assertEquals(10, state().path("mid").path("total").asInt());
+        roll(9);
+        assertEquals(16, act("reroll", "at", "mid", "seq", 0).path("mid").path("total").asInt());
+    }
+
     @Test
     void whatIsShownBeforeTheRollIsWhatTheRollUses() {
         publish("BRANCH_GRAPH", odds(STORY));
