@@ -2546,6 +2546,8 @@ page { background: var(--cy-color-bg-page); }
 .dice-air { z-index: 0; }
 .play.look-dice.look--paper .chfull.is-air .look-tex { background: none; }
 .play--sky .chfull.is-proto.is-edge .chfull__cap, .play--sky .chfull.is-proto.is-edge .chfull__stage::after { display: none; }
+.play--sky .chfull.is-proto.is-edge.is-cap .chfull__cap { display: block; height: calc(var(--rt) + 34px); background: linear-gradient(rgba(var(--lk-bg-rgb), 1) var(--rt), rgba(var(--lk-bg-rgb), 0)); }
+.play--sky .chfull.is-proto.is-edge.is-cap .chfull__stage::after { display: block; height: calc(var(--rb) + 34px); background: linear-gradient(0deg, rgba(var(--lk-bg-rgb), 1) var(--rb), rgba(var(--lk-bg-rgb), 0)); }
 .chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
 .chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }
 /* 掷骰的主题逐字出(story/ink.js):一个字一格,一格两份字 —— ik__d 是写好的,ik__w 是还湿着 / 还虚着的那一份。只动透明度,Skyline 都认。

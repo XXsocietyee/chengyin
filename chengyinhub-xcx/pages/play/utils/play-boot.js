@@ -75,7 +75,7 @@ function steps(page) {
   const quiz = () => page._going || page._quizNow || (page.data.advancedPlay || {}).show, bare = () => off('canvas') || off('kid');
   const wrap = () => {
     if (page._playLeft || page._playDisposed) { clearInterval(t); return; }
-    const s = String(g.diceOff || ''), mine = ['guard', 'scroll', 'still', 'kit', 'cover', 'seat', 'stage', 'veil', 'pic', 'nc'].filter(off);
+    const s = String(g.diceOff || ''), mine = ['guard', 'scroll', 'still', 'kit', 'cover', 'seat', 'stage', 'veil', 'vcov', 'vedge', 'vfix', 'pic', 'nc'].filter(off);
     if (page._diagS !== s) { page._diagS = s; page.setData({ diag: mine.reduce((o, k) => Object.assign(o, { [k]: true }), {}) }); }
     over('_quizOpen', (was, a) => { ['guard', 'scroll', 'still', 'kit', 'cover', 'seat'].filter((k) => (page.data.diag || {})[k]).forEach(hit); return was(...a); });
     over('_startAsk', (was, a) => { if (!off('loc')) return was(...a); hit('loc'); return false; });
