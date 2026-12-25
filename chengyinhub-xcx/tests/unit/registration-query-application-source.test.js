@@ -87,7 +87,9 @@ test('application leaf calls remain the exact existing read ports without QR/ini
     // 2026-12-24:票夹要先知道外观和有没有掷骰(只读,和公开主题列表同一条批量查询)
     'selectTicketFaceByIds',
     // 2026-12-25:同伴席位票要知道本人通关没有,读本人的勋章(只读;业主 1225 同意)
-    'selectListByMember']);
+    'selectListByMember',
+    // 2026-12-25:同伴席位票的「已通关」要对本人在这些主题上最新的一局,按本人编号查(只读;业主 1225 同意)
+    'selectLatestByTopics']);
   const calls = [...application.matchAll(/\b\w+(?:Service|Mapper)\.(\w+)\(/g)].map(match => match[1]);
   assert.ok(calls.length >= 20); for (const call of calls) assert.ok(permitted.has(call), call);
 });
