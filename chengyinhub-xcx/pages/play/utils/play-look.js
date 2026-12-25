@@ -446,7 +446,7 @@ function methods() {
      *  开场页、章节门、故事流、相册、本局完成、完成页开关时都调这一个;颜色没变不重复调微信 API。 */
     _syncStatusBar() {
       const d = this.data || {}, gate = d.chapterGate || {};
-      const light = lookColors.statusBarLight({
+      const light = this._petLight != null ? this._petLight : lookColors.statusBarLight({   // 宠物模式里按地面顶上的明暗（dice-pet.js）
         look: this._look, chapterPreset: (d.chapter || {}).atmospherePreset,
         intro: !!(d.storyIntro || {}).show, ending: !!(d.previewEnding || {}).show, finish: !!d.showFinish,
         stats: !!(d.startState || {}).show, boot: !!d.bootStage, album: !!(d.album || {}).show,

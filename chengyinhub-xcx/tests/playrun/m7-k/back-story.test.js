@@ -33,3 +33,12 @@ test('L5-053 本章没有下一站：头上的纸拿掉', async () => {
   pet.run({ sessionId: 's', road: { now: 1 }, deeds: [], leg: { stop: 1, paper: 'card' } }); pet.view({ scene: 'story' }); await sleep(5); assert.equal(carried.at(-1), 'paper-card')
   d.nextNode = null; pet.locate(); assert.equal(carried.at(-1), ''); pet.free()
 })
+
+test('L5-207 宠物模式里状态栏的字按地面顶上的明暗定，出来还原', async () => {
+  const d = { chrome: { contentTop: 80 }, dice: { page: {}, pet: 'peng', look: 'paper', pal: 'default' }, walkPill: {}, chapter: {}, chapterGate: {}, flowCompass: {} }, got = []
+  const page = { data: d, setData() {}, _diceStage: { tell() {}, selectComponent: () => null }, _syncStatusBar() { got.push(this._petLight) } }
+  const kit = { pets: require(path.join(X, 'pages/playrun/components/run-pet/pets.js')), ink: require(path.join(X, 'pages/playrun/components/run-pet-mode/ink.js')), tones: (l, p) => ({ top: p === 'white' ? [240, 240, 240] : [10, 10, 10] }), art: { petArt: () => ({ url: '' }) } }
+  const pet = create(page, (p) => Object.assign(d.dice, p), Promise.resolve(kit)); await sleep(5)
+  pet.view({ scene: 'pet' }); assert.equal(got.at(-1), false); d.dice.pal = 'white'; await sleep(150); assert.equal(got.at(-1), true, '换配色跟着变')
+  pet.view({ scene: 'story' }); assert.equal(got.at(-1), null); pet.free()
+})

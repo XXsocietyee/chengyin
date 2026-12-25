@@ -25,6 +25,7 @@ module.exports = {
     pets: require('./components/run-pet/pets.js'),
     things: require('./components/run-pet-mode/lines.js'),
     ink: require('./components/run-pet-mode/ink.js'),
+    tones: require('./components/scene-pic/scene.js').tones,
     art: require('./skins/assets-manifest.js'),
     paper: (id) => require('./components/run-pet-mode/art.js').src(null, 'c:' + id, 'pic'),
   },

@@ -2,7 +2,7 @@
 // 角落里的宠物：故事页什么时候叫它做什么（网页 proto/run/site/pet.js:28-51、174-182）。它自己怎么动在 run-pet 里。
 // 只有 dice.on 时由 dice-run.js 建。guide 是纯逻辑，钟和宠物都从外面给，能在 node 里测。
 const { meters } = require('./play-topbar.js')
-const { petBar } = require('./dice-bar.js')
+const { petBar, lum } = require('./dice-bar.js')
 
 const STOP = 420        // 手停这么久，脚也停
 const SLEEP = 22000     // 这么久没人理就趴下
@@ -116,7 +116,15 @@ function create(page, put, soon) {
     const c = part('#run-pet-mode'), p = page.data, on = !!(p.pSheet || p.themeBackpackOpen || ['charOv', 'helpPanel', 'journeyRewards'].some((k) => (p[k] || {}).show))
     if (c && c.freeze) c.freeze(on)
     heard()
+    topBar(true)
     later(() => watch(mine), 100)
+  }
+
+  /** 手机状态栏的字：宠物模式里看地面顶上亮不亮，黑白两个挑对比高的（不低于 4.5）；出来照旧 */
+  function topBar(on) {
+    const l = on && K && K.tones ? lum(K.tones(d().look, d().pal).top) : null
+    page._petLight = l == null ? null : (l + 0.05) / 0.05 >= 1.05 / (l + 0.05)
+    if (page._syncStatusBar) page._syncStatusBar()
   }
 
   /** 正文朗读：进宠物模式停下，回来接着读；owe 是还欠着它没接着读，玩家自己说了停、说了讲就按他的 */
@@ -231,7 +239,7 @@ function create(page, put, soon) {
       put({ ...(K && petBar(K.ink.bar(d().look, d().pal), d().look)), hud: K ? 'is-pt' : '', soft: still() ? '' : 'transition:opacity .3s;' })
       fadeIn(0.45); under(turn, 0); watch(turn)
     } else if (was === 'pet') {
-      put({ bar: '', backFx: '' })
+      topBar(false); put({ bar: '', backFx: '' })
       g.skip(1200); later(() => put({ soft: '' }), 400)
       if (owe) later(() => { if (scene === 'story' && voice() === 'off') sound().resume() }, 300)
       owe = false
@@ -295,7 +303,7 @@ function create(page, put, soon) {
     page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end) toEnd(true); else if (p.go != null) toStop(p) } },
     scroll() { g.game(!!(page.data.advancedPlay.inline && page.data.playKit.kit)); g.scroll(); pill() },
     touchstart() { g.touch() },
-    free() { dead = true; g.hide(); timers.forEach(clearTimeout); if (page.data.walkPill.ms && !page._playDisposed) page.setData({ 'walkPill.ms': '' }) },
+    free() { dead = true; if (page._petLight != null) topBar(false); g.hide(); timers.forEach(clearTimeout); if (page.data.walkPill.ms && !page._playDisposed) page.setData({ 'walkPill.ms': '' }) },
   }
 }
 
