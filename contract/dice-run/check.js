@@ -9,7 +9,7 @@ const sub = (got, want, at) => { if (want === null || typeof want !== 'object' |
 C.suggest.forEach(c => t('分点建议 ' + c.n, () => { assert.equal(R.base(c.n), c.base); assert.deepEqual(R.suggest(c.base), c.suggest); assert.ok(R.pointsOk(c.base, c.suggest)) }))
 C.points.forEach(c => t('分点 ' + c.id, () => assert.equal(R.pointsOk(c.base, c.points), c.ok)))
 C.bonus.forEach(c => t('加成 ' + c.id, () => { const b = R.bonus(c.at, c); assert.deepEqual(b, c.list); assert.equal(b.reduce((s, x) => s + x.n, 0), c.sum) }))
-C.cap.forEach(c => t('封顶 ' + c.id, () => { const b = R.cap(JSON.parse(JSON.stringify(c.list)), c.max); assert.deepEqual(b, c.want); assert.ok(b.reduce((s, x) => s + x.n, 0) <= c.max) }))
+C.cap.forEach(c => t('封顶 ' + c.id, () => { const b = R.cap(JSON.parse(JSON.stringify(c.list)), c.max); assert.deepEqual(b, c.want); if (c.max) assert.ok(b.reduce((s, x) => s + x.n, 0) <= c.max) }))
 C.judge.forEach(c => t('输赢 ' + c.id, () => assert.deepEqual(R.judge(c.n, c.need, c.plus, c.luck), c.want)))
 C.flows.forEach(c => t('流程 ' + c.id, () => {
   const r = R.create(c.config, c.stops), q = c.dice.slice()

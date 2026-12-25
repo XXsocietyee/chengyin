@@ -23,7 +23,7 @@ import java.util.function.IntSupplier;
  * 掷骰一局里旧 d20 那几样:加值、念头、封顶、优势劣势、掷出 1、掷输另一条路(合同第 10 节)。不可变,不查库,不产生随机数。
  *
  * <p>条件一律交给 {@link TopicRouteEngine#conditionsPass},看的是整份本局状态,这里不另写求值。
- * 六样配置一样都没写时 {@link DiceRunRules#odds} 是 null,除了加值照 {@link #MAX_CAP} 封顶,掷骰和下发跟没有这个类时一字不差。
+ * 六样配置一样都没写时 {@link DiceRunRules#odds} 是 null,掷骰和下发跟没有这个类时一字不差。
  */
 public final class DiceRunOdds {
     private static final String CAP = "bonusCap";
@@ -40,7 +40,6 @@ public final class DiceRunOdds {
     /** 和旧检定的 mods、advantageIf 同一个上限。 */
     private static final int MAX_ROWS = 16;
     private static final int MAX_VALUE = 3;
-    /** 作者最多能写到这里,没写也照这个封。 */
     private static final int MAX_CAP = 6;
     private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
     private static final TopicRouteEngine CONDITIONS = new TopicRouteEngine();
@@ -82,7 +81,7 @@ public final class DiceRunOdds {
         }
 
         /** 原来那几条后面接念头、作者写的加值,再照封顶裁。 */
-        ArrayNode bonus(ArrayNode base) { return odds == null ? cap(base, MAX_CAP) : odds.bonus(at, base, story, pet); }
+        ArrayNode bonus(ArrayNode base) { return odds == null ? base : odds.bonus(at, base, story, pet); }
 
         /** 有优劣势就真的掷两颗,优势留大的,劣势留小的。 */
         int roll(IntSupplier d20) {
@@ -141,13 +140,14 @@ public final class DiceRunOdds {
             if (!has(mod.path("at"), at) || !passes(mod.path("when"), story)) continue;
             base.addObject().put("k", "mod").put("n", mod.path("value").asInt()).put("label", DiceRunRules.text(mod.path("label").asText(), pet));
         }
-        return cap(base, config.path(CAP).asInt(MAX_CAP));
+        return cap(base, config.path(CAP).asInt());
     }
 
-    /** 超过封顶就照 CUT 的先后减;同一种从最后一条减起,减到 0 的不出,负数不动。合计永远等于各条相加。 */
+    /** 超过封顶就照 CUT 的先后减;同一种从最后一条减起,减到 0 的不出,负数不动。合计永远等于各条相加。max 是 0 就是不封。 */
     static ArrayNode cap(ArrayNode list, int max) {
         int over = -max;
         for (JsonNode one : list) over += one.path("n").asInt();
+        if (max <= 0) return list;
         for (String kind : CUT) {
             for (int i = list.size() - 1; i >= 0 && over > 0; i--) {
                 int n = list.get(i).path("n").asInt();

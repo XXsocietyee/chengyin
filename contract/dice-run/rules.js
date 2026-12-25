@@ -48,11 +48,9 @@ function judge(n, need, plus, luck) {
   return { total: n + plus, ok: n + plus >= need, crit: false, lucky: false }
 }
 
-/* ---------- 旧 d20 那几样:加值、念头、封顶、优势劣势、掷出 1、掷输另一条路。六样配置一样都没写,除了封顶 6,下面全不走 ---------- */
+/* ---------- 旧 d20 那几样:加值、念头、封顶、优势劣势、掷出 1、掷输另一条路。六样配置一样都没写,下面全不走,结果和以前一字不差 ---------- */
 const ODDS = ['bonusCap', 'thoughtBonus', 'mods', 'advantageIf', 'disadvantageIf', 'outcomeTags']
 const odds = c => ODDS.some(k => c[k] !== undefined && c[k] !== null)
-/** 没写 bonusCap 就照这个封 */
-const TOP = 6
 /** 封顶时先减哪一样 */
 const CUT = ['hp', 'deed', 'side', 'clue', 'thought', 'mod']
 const COMPARE = { EQ: (a, b) => a === b, NE: (a, b) => a !== b, GT: (a, b) => a > b, GTE: (a, b) => a >= b, LT: (a, b) => a < b, LTE: (a, b) => a <= b }
@@ -74,7 +72,7 @@ function pass(r, c) {
 }
 /** 超过封顶就照 CUT 的先后减;同一种从最后一条减起,减到 0 的不出,负数不动。合计永远等于各条相加 */
 function cap(list, max) {
-  let over = list.reduce((s, b) => s + b.n, 0) - max
+  let over = max ? list.reduce((s, b) => s + b.n, 0) - max : 0
   for (const k of CUT) for (let i = list.length - 1; i >= 0 && over > 0; i--) {
     if (list[i].k !== k || list[i].n < 0) continue
     const n = Math.min(over, list[i].n); list[i].n -= n; over -= n
@@ -85,11 +83,11 @@ function cap(list, max) {
 function plan(r, at) {
   const c = r.cfg, list = bonus(at, { hp: r.stat.hp, deeds: r.deeds, startOk: r.start.ok, sideDone: !!(r.side && r.side.done) })
   const next = r.next ? [{ k: 'touch', n: r.next }] : []   // 摸来的「下一掷 +2」是花幸运换的，不受封顶
-  if (!odds(c)) return { bonus: cap(list, TOP).concat(next) }
+  if (!odds(c)) return { bonus: list.concat(next) }
   if (c.thoughtBonus) (c.thoughts || []).forEach(t => { if (r.story.tags.includes('thought.' + t.key + '.done')) list.push({ k: 'thought', n: c.thoughtBonus, key: t.key, label: t.name }) })
   ;(c.mods || []).forEach(m => { if ((m.at || ['mid', 'end']).includes(at) && pass(r, m.when)) list.push({ k: 'mod', n: m.value, label: m.label }) })
   const hit = k => ((c[k] || {})[at] || []).find(x => pass(r, x)), good = hit('advantageIf'), bad = hit('disadvantageIf'), one = good && bad ? null : good || bad
-  const out = { bonus: cap(list, c.bonusCap || TOP).concat(next) }
+  const out = { bonus: cap(list, c.bonusCap).concat(next) }
   if (one) { out.mode = good ? 'advantage' : 'disadvantage'; if (one.label) out.why = one.label }
   return out
 }
