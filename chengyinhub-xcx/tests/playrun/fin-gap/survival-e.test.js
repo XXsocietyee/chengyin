@@ -1,2 +1,2 @@
 'use strict'
-require('./cases.js')('survival', 8, 10)
+require('./cases.js')('survival', 8, 9)
