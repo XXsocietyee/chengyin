@@ -9,6 +9,8 @@ const { edge } = require('../q-kit/touch.js');
 const { hold } = require('../../core/fonts.js');
 const { open, ROOM } = require('./engine/run.js');
 
+// 只给真机对照：diceOff 写 flat，不用显卡画布，走本来就有的普通画布那条路
+const flat2d = () => { const g = (typeof getApp === 'function' && (getApp() || {}).globalData) || {}; if (String(g.diceOff || '').split(',').indexOf('flat') < 0) return false; const h = g.offHit = g.offHit || {}; h.flat = (h.flat || 0) + 1; return true; };
 Component({
   behaviors: [base],
   properties: {
@@ -27,6 +29,7 @@ Component({
   lifetimes: {
     attached() {
       this.on = true;
+      if (flat2d()) this.setData({ gl: false });
       // 读屏：先点右边一条，再点左边一行。平时直接在画布上拖或点
       if (wx.checkIsOpenAccessibility) wx.checkIsOpenAccessibility({ success: (r) => { if (this.on && r.open) this.setData({ reader: true }); } });
       this.open();

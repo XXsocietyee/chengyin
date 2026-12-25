@@ -10,6 +10,8 @@ const sky = require('./sky.js')(typeof wx !== 'undefined' && wx.worklet);
 const norm = (d) => (d ? Object.assign({}, d, { slots: toList(d.slots), pool: toList(d.pool) }) : null);
 const spot = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || { clientX: 0, clientY: 0 };
 
+// 只给真机对照：diceOff 写 flat，不用显卡画布，走本来就有的普通画布那条路
+const flat2d = () => { const g = (typeof getApp === 'function' && (getApp() || {}).globalData) || {}; if (String(g.diceOff || '').split(',').indexOf('flat') < 0) return false; const h = g.offHit = g.offHit || {}; h.flat = (h.flat || 0) + 1; return true; };
 Component({
   properties: {
     keep: { type: Object, value: null },   // 上次没做完做到哪，save() 给的那份
@@ -31,6 +33,7 @@ Component({
     'phase, receipt': function (phase, receipt) { if (this.play) this.play.apply(phase, receipt); },
   },
   lifetimes: {
+    attached() { if (flat2d()) this.setData({ webgl: false }); },
     ready() { this.live = true; this.open(); },
     detached() { this.live = false; this.close(); },
   },
