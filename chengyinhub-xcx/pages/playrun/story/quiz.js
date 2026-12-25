@@ -12,6 +12,8 @@ const BORN_MS = 1000     // 总控里连外壳都没有：不等满，换页面�
 const TRY_MS = 50, TRIES = 8   // 故事铺好、滚到位要一两拍，量不到就再量
 const CALM = 4, LOOKS_MAX = 40   // 新铺的那一行进场时从 .95 放大到 1：连着四次量到一样才算站稳，最多量两秒
 const AIM = 520, AIM_DICE = 652   // 这一站最后一行的底停在哪（按 844 高算）。开着掷骰的照网页真停下的地方：正文到这一站就完了，滚到底是 652
+// 只给真机对照：globalData.diceOff 写 noask 不量正文，ask5 同样的一问连发 5 遍，own 只量这一站自己那几段
+const G = () => (typeof getApp === 'function' && (getApp() || {}).globalData) || {}, offs = (k) => { const g = G(); if (String(g.diceOff || '').split(',').indexOf(k) < 0) return false; const h = g.offHit = g.offHit || {}; h[k] = (h[k] || 0) + 1; return true }, trail = (k) => { const g = G(); if (g.trail && g.trailMark) g.trailMark(k) }
 const OPEN_MS = 60        // 开着掷骰的，决定开题到量字之间等的，网页 run.js go()
 const WATCH_MS = 250      // 落点量稳以后，隔这么久再看一眼
 const LEAD_MS = 250, LEADS = 40, LEAD_CALM = 3   // 往下带：每隔这么久量一次，最多几次；连着几次都露全了就收手
@@ -125,7 +127,9 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (!own) { end(false); return }
     const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667
     if (this.data.dice.on) this.setData({ 'dice.own': [own.lo, own.hi] })
+    trail('问落点')
     this._quizRects(['#chapter-block-' + this.data.chapterParas[own.hi].i], (box, [r]) => {
+      trail('落点回话 ' + !!r)
       const node = box && box.node
       if (this.data.sky && this.data.dice.on) { end(false); return }   // 手机上就地开，不叫滚：这时列表锁着，锁着的一叫滚就归零、翻回第一章（12-24 真机，见 story-tail.js _storyTo）
       if (!node || typeof node.scrollTo !== 'function' || !r || !(r.height > 0)) { end(false); return }
@@ -139,13 +143,23 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
    纸本的正文是手写体：装好的字体名（dice.kai）跟着一起给，过场就用正文那一种字 */
   _quizFrom(cb) {
     let told = false
-    const end = (list) => { if (!told) { told = true; cb(list) } }
+    const end = (list) => { if (!told) { told = true; trail('量字完 ' + list.length); cb(list) } }
+    if (offs('noask')) { end([]); return }
     if (!this.data.chapterFull || typeof this.createSelectorQuery !== 'function') { end([]); return }
     setTimeout(() => end([]), 200)
     const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667, paras = this.data.chapterParas || [], own = this._quizOwn(), q = this._quizNow, kai = /\bstory-font--hand\b/.test(this.data.lookClass) && (this.data.dice || {}).kai
     if (!own) { end([]); return }
+    trail('问正文 共' + paras.length + '段')
+    const F = { rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'fontFamily', 'color', 'opacity', 'letterSpacing'] }
+    if (offs('own')) {
+      const mine = paras.slice(own.lo, own.hi + 1), ask = this.createSelectorQuery()
+      mine.forEach((p) => ask.select('#' + (p.nodeId ? 'chapter-game-' + p.nodeId : 'chapter-block-' + p.i)).fields(F))
+      ask.exec((res) => { trail('正文回话 ' + ((res || []).filter(Boolean).length) + '/' + mine.length); end([]) })
+      return
+    }
+    if (offs('ask5')) for (let i = 0; i < 4; i += 1) this.createSelectorQuery().selectAll('.chfull__para').fields(F).exec(() => {})
     this.createSelectorQuery().selectAll('.chfull__para').fields({ rect: true, size: true, dataset: true, computedStyle: ['fontSize', 'lineHeight', 'fontWeight', 'fontFamily', 'color', 'opacity', 'letterSpacing'] }).exec((res) => {
-      const rows = (res && res[0]) || []
+      const rows = (res && res[0]) || []; trail('正文回话 ' + rows.length + '行')
       if (q && rows.length === paras.length) Object.assign(q, own)
       end(rows.length !== paras.length ? [] : rows.map((r, i) => ({ r, p: paras[i], i }))
         .filter(({ r, p, i }) => i >= own.lo && i <= own.hi && p && p.kind === 'text' && p.text && r && r.height > 0 && r.top < h && r.top + r.height > 0)
