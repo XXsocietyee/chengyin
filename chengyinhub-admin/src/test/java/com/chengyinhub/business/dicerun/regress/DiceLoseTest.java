@@ -42,18 +42,19 @@ class DiceLoseTest {
     private final List<Long> stops = new ArrayList<>();
     private final List<JsonNode> hits = new ArrayList<>();
     private String mid, say, book, ending;
+    private List<String> got;
     private JsonNode last;
 
     @Test void everyLineIsHeardOnItsOwnSideOnly() throws Exception {
         play(false, "o1", true, false);
-        assertEquals(List.of("还回来的伞"), names());
+        assertEquals(List.of("还回来的伞"), got);
         assertEquals(mid, last.path("miss").asText(), "以后再看还是这一段");
         assertEquals(List.of(BOOK_LOST), heard(book));
         assertEquals(PET_LOST, say);
         assertEquals(List.of(STAY_LOST), heard(ending));
 
         play(true, "o1", true, false);
-        assertEquals(List.of(), names());
+        assertEquals(List.of(), got);
         assertEquals("", mid);
         assertEquals(List.of(BOOK_WON), heard(book));
         assertEquals(PET_WON, say);
@@ -67,17 +68,14 @@ class DiceLoseTest {
 
     @Test void losingTheLastRollGivesThePostcardOnce() throws Exception {
         play(false, "o1", false, false);
-        assertEquals(List.of("还回来的伞", "对岸寄来的明信片"), names());
+        assertEquals(List.of("还回来的伞", "对岸寄来的明信片"), got);
         assertEquals(theme.path("dice").path("miss").asText().replace("{pet}", "阿蓬"), mid);
         assertEquals(lines("WAIT"), words(last.path("ending").path("lines")));
         assertEquals(7, last.path("ending").path("lines").size());
         assertEquals(List.of(), heard(ending), "换成遗憾那一版,她没有来");
-        dice("POST", "accept", "at", "end");
-        dice("POST", "accept", "at", "mid");
-        assertEquals(List.of("还回来的伞", "对岸寄来的明信片"), names());
 
         play(true, "o2", false, false);
-        assertEquals(List.of("对岸寄来的明信片"), names());
+        assertEquals(List.of("对岸寄来的明信片"), got);
         assertEquals(lines("GO"), words(last.path("ending").path("lines")));
         assertEquals("桥绕了三公里，你到对岸的时候，那盏灯已经灭了。", last.path("ending").path("lines").path(0).asText());
     }
@@ -130,6 +128,10 @@ class DiceLoseTest {
         }
         say = dice("GET", "state").path("say").path("end").asText();
         roll("end", endWin);
+        got = names();
+        // 重发「认了」不多给
+        for (String at : new String[]{"mid", "end"}) dice("POST", "accept", "at", at);
+        assertEquals(got, names());
         for (String all : new String[]{nodes(), dice("GET", "state").toString()}) assertFalse(all.contains("loseGive"), "作者的配置不下发");
         ending = call(stage.form(ApiPlayJourneyController.class, "GET", "/api/play/journey/ending", "topicId", topicId, "activityId", 0));
     }

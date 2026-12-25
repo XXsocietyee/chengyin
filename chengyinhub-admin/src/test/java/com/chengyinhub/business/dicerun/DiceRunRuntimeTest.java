@@ -1162,8 +1162,8 @@ class DiceRunRuntimeTest {
         walk("LEFT");
         walk("COMPLETED");
         assertEquals("那把伞是我拖出来的，你记得吧。", state().path("say").path("end").asText());
-        roll(3);
-        act("roll", "at", "end");
+        roll(6);
+        assertFalse(act("roll", "at", "end").path("end").path("ok").asBoolean(), "没落在幸运面里");
         assertEquals("[" + UMBRELLA + "]", state().path("items").toString());
         assertEquals("[" + UMBRELLA + "," + POSTCARD + "]", act("accept", "at", "end").path("items").toString());
         assertEquals("[" + UMBRELLA + "," + POSTCARD + "]", act("accept", "at", "end").path("items").toString());
