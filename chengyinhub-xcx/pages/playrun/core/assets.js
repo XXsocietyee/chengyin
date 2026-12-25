@@ -107,10 +107,13 @@ const once = (key, make) => {
   }
   return fonts.get(key);
 };
+// 只给真机对照：diceOff 写 font（不装）、fontg（只装给眼前这一页，以后的新页不带）
+const off = (k) => { const g = (typeof getApp === 'function' && (getApp() || {}).globalData) || {}; if (String(g.diceOff || '').split(',').indexOf(k) < 0) return false; const h = g.offHit = g.offHit || {}; h[k] = (h[k] || 0) + 1; return true; };
 const face = (api, family, source, scopes) => new Promise((resolve) => {
+  if (off('font')) { resolve(null); return; }
   try {
     api.loadFontFace({
-      global: true, family, source: `url("${source}")`, scopes, success: () => resolve(family), fail: () => resolve(null),
+      global: !off('fontg'), family, source: `url("${source}")`, scopes, success: () => resolve(family), fail: () => resolve(null),
     });
   } catch (e) {
     resolve(null);
