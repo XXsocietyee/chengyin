@@ -171,6 +171,8 @@ function settle(r, at) {
   const d = r[at]; d.final = true
   /* 掷定了才打标签,和这一掷在同一笔里;一颗只定一次 */
   const tag = ((r.cfg.outcomeTags || {})[at] || {})[d.ok ? 'ok' : 'no']; if (tag && !r.story.tags.includes(tag)) r.story.tags.push(tag)
+  /* 掷输给的东西也在这一笔里,直接进背包,不占格子 */
+  const gift = !d.ok && (r.cfg.loseGive || {})[at]; if (gift) r.items.push(Object.assign({ stop: r.done[r.done.length - 1], from: at, stat: null, d: 0 }, gift, { in: 'bag' }))
   if (at === 'mid' && d.ok && r.cfg.hasSide) r.side = { tries: 0, done: !r.cfg.hasSideQuestion, hints: 0 }
 }
 /* ---------- 逐项判题：答案在服务器，只回这一步对不对、错的是哪一项 ---------- */
@@ -214,7 +216,8 @@ const isMiss = (r, s) => r.missed.includes(s)
 const count = (r, s) => { r.tally.wrong++; r.misses[s] = (r.misses[s] || 0) + 1 }
 /** 这一站配的宠物模式。没配过 petStops 的主题是 null */
 const petAt = (r, s) => (r.cfg.petStops && r.cfg.petStops[s]) || null
-const inBag = r => r.items.filter(i => i.in === 'bag').length
+const LOST = ['mid', 'end']
+const inBag = r => r.items.filter(i => i.in === 'bag' && !LOST.includes(i.from)).length
 /** 摸一件还能摸到哪几样，已经满了的不算 */
 const finds = r => [r.stat.sta < CAP.sta && 'sta', r.stat.hp < CAP.hp && 'hp', !r.next && 'next', inBag(r) < BAG && 'item'].filter(Boolean)
 const wasTouched = (r, s) => r.touched.some(t => t.stop === s)
@@ -294,6 +297,7 @@ function core(r, o, die) {
       if (!reached(r, o.stop)) throw err('DR_ORDER')
       if (r.deeds.includes(o.stop)) return r
       r.deeds.push(o.stop)
+      r.items = r.items.filter(x => !(x.part && x.stop === o.stop))   // 小游戏做成，零件用掉了
       /* 小游戏奖励，每站一次。hint 由服务器自己查：这一站的题有没有还没看过的提示，手机传的不算 */
       if (o.hint && !r.done.includes(o.stop)) { r.gifts.push({ stop: o.stop, k: 'hint', n: 1 }); r.passes[o.stop] = (r.passes[o.stop] || 0) + 1 }
       else { const v = Math.min(CAP.luck, r.stat.luck + 1); r.gifts.push({ stop: o.stop, k: 'luck', n: v - r.stat.luck }); r.stat.luck = v }
@@ -359,7 +363,7 @@ function core(r, o, die) {
     case 'take': {
       if (!r.points) throw err('DR_ORDER')
       if (!Number.isInteger(o.stop) || o.stop < 1 || o.stop > r.stops) throw err('DR_BAD_REQUEST')
-      if (r.items.some(x => x.part && x.stop === o.stop)) return r
+      if (r.deeds.includes(o.stop) || r.items.some(x => x.part && x.stop === o.stop)) return r
       if (o.stop !== r.now) throw err('DR_ORDER')
       const id = r.cfg.quietStops.includes(o.stop) ? '' : (petAt(r, o.stop) || {}).part
       if (!id) throw err('DR_BAD_REQUEST')
@@ -443,11 +447,11 @@ function core(r, o, die) {
     case 'item': {
       if (!r.points) throw err('DR_ORDER')
       if (!['use', 'drop', 'take'].includes(o.do)) throw err('DR_BAD_REQUEST')
-      const from = o.from || '', ask = from === 'ask', gone = { '': r.gone, ask: r.askGone, touch: r.touchGone, part: [] }[from]; if (!gone) throw err('DR_BAD_REQUEST')
+      const from = o.from || '', ask = from === 'ask', gone = { '': r.gone, ask: r.askGone, touch: r.touchGone, part: [], mid: [], end: [] }[from]; if (!gone) throw err('DR_BAD_REQUEST')
       if (gone.includes(o.stop)) return r
       const i = r.items.findIndex(x => x.stop === o.stop && (x.from || '') === from), it = r.items[i]; if (!it) throw err('DR_ORDER')
       if (o.do === 'take') { if (it.in === 'bag') return r; if (inBag(r) >= BAG) throw err('DR_BAG_FULL'); it.in = 'bag'; return r }
-      if (it.part) throw err('DR_ORDER')
+      if (it.part || LOST.includes(from)) throw err('DR_ORDER')
       if (o.do === 'use') { const d = ask ? it : ITEMS[it.id]; if (it.in !== 'bag' || !d.stat) throw err('DR_ORDER'); if (r.stat[d.stat] >= CAP[d.stat]) throw err('DR_FULL'); r.stat[d.stat] = Math.min(CAP[d.stat], r.stat[d.stat] + d.d) }
       r.items.splice(i, 1); gone.push(o.stop); return r
     }
@@ -462,6 +466,6 @@ function view(r) {
   const pet = r.cfg.petStops ? { leg: leg(r) } : {}
   /* 掷之前就看得见:只给现在能掷的那一颗 */
   if (odds(r.cfg) && canRoll(r)) pet.ahead = plan(r, canRoll(r))
-  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from === 'ask' ? i : i.part ? Object.assign(i, { name: PARTS[i.id], stat: null, d: 0 }, i.in === 'wait' ? { pending: true } : {}) : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, touched: s.touched, next: s.next, canTouch: canTouch(r), judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
+  return Object.assign({ pet: s.pet, phase: phase(r), canRoll: canRoll(r), road: { now: r.now, over: r.over }, stat: s.stat, zero: done ? [] : zero(r), heals: s.heals, start: s.start, mid: s.mid, end: s.end, side: s.side, deeds: s.deeds.sort((a, b) => a - b), made: made(r), gifts: s.gifts, items: s.items.map(i => i.from === 'ask' || LOST.includes(i.from) ? i : i.part ? Object.assign(i, { name: PARTS[i.id], stat: null, d: 0 }, i.in === 'wait' ? { pending: true } : {}) : Object.assign(i, ITEMS[i.id])), passes: s.passes, swaps: s.swaps, touched: s.touched, next: s.next, canTouch: canTouch(r), judge: s.judgeAt === null ? null : shown(s.judges[s.judgeAt]), judges: Object.fromEntries(Object.entries(s.judges).map(([k, j]) => [k, shown(j)])), log: s.log, misses: s.misses, tally: s.tally, good: r.end && r.end.final ? r.end.ok : null }, pet)
 }
 module.exports = { plainCheck, plainView, LOGTEXT, BAG, LOG, ITEMS, PARTS, GIVE, JUDGE, CAP, MIN, PETS, GRADED, DEF, base, suggest, pointsOk, bonus, cap, judge, create, step, view }

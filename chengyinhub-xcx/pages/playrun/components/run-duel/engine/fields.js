@@ -9,9 +9,9 @@ const STOCK = { start: n => `掷到 ${n}，我给你看样东西。`, mid: () =>
 
 const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
 const tidy = (list, lead) => brief((Array.isArray(list) ? list : []).filter(b => b && b.n)
-  .map((b, i) => ({ k: b.k, n: b.n, i, label: b.label }))
+  .map((b, i) => ({ k: b.k, n: b.n, i, label: b.label, stop: b.stop }))
   .sort((a, b) => (ORDER[a.k] === undefined ? 1 : ORDER[a.k]) - (ORDER[b.k] === undefined ? 1 : ORDER[b.k]) || a.i - b.i)
-  .reduce((l, b) => { const label = String(b.label || WHY[b.k] || ''), same = l.find(a => a.k === b.k && a.label === label && a.n > 0 === b.n > 0); if (same) same.n += b.n; else l.push({ k: b.k, n: b.n, label }); return l; }, []), lead);   // 同一样合成一条
+  .reduce((l, b) => { const label = String(b.label || WHY[b.k] || ''), same = l.find(a => a.k === b.k && a.label === label && a.n > 0 === b.n > 0); if (same) same.n += b.n; else l.push({ k: b.k, n: b.n, label }); if (b.stop != null) (same || l[l.length - 1]).stop = b.stop; return l; }, []), lead);   // 同一样合成一条
 /* 按大小排，最多露 FEW 条（为什么掷两颗那条也算，lead 是 1），其余并成一条「其他」；只多出一条就不并。一样大的先露扣的。
    扣的在前：先扣再加，过门槛那一颗才准。花幸运补的不并，外面要按它认 */
 const FEW = 4;
@@ -42,7 +42,7 @@ function readDie(d) {
 function preview(run, kind) {
   if (!run || kind === 'first' || !run.stat) return [];
   const out = [];
-  out.push({ k: 'hp', n: num(run.stat.hp, 0) }, { k: 'deed', n: Math.min(3, (run.deeds || []).length) });
+  out.push({ k: 'hp', n: num(run.stat.hp, 0) }, { k: 'deed', n: Math.min(3, (run.deeds || []).length), stop: run.deeds && run.deeds.length ? Math.max(...run.deeds) : undefined });
   if (kind === 'mid' && run.start && run.start.ok) out.push({ k: 'clue', n: 2 });
   if (kind === 'end' && run.side && run.side.done) out.push({ k: 'side', n: 2 });
   return tidy(out, 0);

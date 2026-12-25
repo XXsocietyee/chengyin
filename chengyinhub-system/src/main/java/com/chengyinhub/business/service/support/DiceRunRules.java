@@ -91,6 +91,8 @@ public final class DiceRunRules {
     public final String sayStart;
     public final String sayMid;
     public final String sayEnd;
+    /** 路上那颗定了以后,结尾掷之前改说这一句:ok 掷过、no 没掷过;没写是空串。 */
+    private final JsonNode sayEndIf;
     public final String miss;
     /** 没写就是空串。 */
     public final String clue;
@@ -112,6 +114,8 @@ public final class DiceRunRules {
     public final List<String> lose;
     /** 结局代码 → 这个结局的遗憾版,整段换掉。 */
     public final Map<String, List<String>> bad;
+    /** 掷输给的东西,mid、end → {id, name, img};没配是空的。 */
+    final JsonNode loseGive;
     /** null = 每一站;空 = 哪站都不。 */
     public final List<Integer> staStops;
     public final List<Integer> luckStops;
@@ -140,6 +144,7 @@ public final class DiceRunRules {
         sayStart = said(c, "sayStart", "掷到 " + startNeed + "，我给你看样东西。");
         sayMid = said(c, "sayMid", "那边好像有东西，要不要看看？");
         sayEnd = c.path("sayEnd").asText("").trim();
+        sayEndIf = c.path("sayEndIf");
         miss = said(c, "miss", "{pet}绕了一圈回来，什么也没找着。");
         clue = c.path("clue").asText("").trim();
         hasClue = !clue.isEmpty();
@@ -161,6 +166,7 @@ public final class DiceRunRules {
         Map<String, List<String>> regrets = new LinkedHashMap<String, List<String>>();
         for (JsonNode row : c.path("bad")) regrets.put(row.path("endingId").asText(), texts(row.path("lines")));
         bad = Collections.unmodifiableMap(regrets);
+        loseGive = c.path("loseGive");
         staStops = stopList(c.path("staStops"), null);
         luckStops = stopList(c.path("luckStops"), null);
         itemStops = stopList(c.path("itemStops"), null);
@@ -197,6 +203,12 @@ public final class DiceRunRules {
     /** 支线那道题 {kind, kit, config, q, ok, no},带着答案,后三样没写就没有;没有题是 null。每次给一份新的,改了不影响配置。 */
     public JsonNode sideQuestion() {
         return sideQuestion == null ? null : sideQuestion.deepCopy();
+    }
+
+    /** 结尾掷之前说的话。路上那颗还没定、这一边没写,都用原来那句。 */
+    String sayEnd(JsonNode mid) {
+        String line = mid.path("final").asBoolean() ? sayEndIf.path(mid.path("ok").asBoolean() ? "ok" : "no").asText("") : "";
+        return line.isEmpty() ? sayEnd : line;
     }
 
     /** 把 {pet} 换成这一局那只宠物的名字;不认识的当阿蓬。 */
@@ -257,6 +269,7 @@ public final class DiceRunRules {
         text(raw, out, "sayStart", "开局前说的话", MAX_TEXT);
         text(raw, out, "sayMid", "路上掷之前说的话", MAX_TEXT);
         text(raw, out, "sayEnd", "结尾掷之前说的话", MAX_TEXT);
+        sayEndIf(raw.get("sayEndIf"), out);
         text(raw, out, "clue", "线索", MAX_TEXT);
         text(raw, out, "miss", "路上没掷过接的那句", MAX_TEXT);
         side(raw.get("side"), out, todo);
@@ -276,6 +289,7 @@ public final class DiceRunRules {
         stops(raw, out, "quietStops", "宠物安静的站", false);
         stops(raw, out, "noBallStops", "路上不弹撞球的站", false);
         petStops(raw, out, todo);
+        loseGive(raw.get("loseGive"), out, todo);
         DiceRunOdds.normalize(raw, out, todo);
         if (out.toString().getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
             throw bad("掷骰", "写的字太多了，支线的题或收尾删短一些");
@@ -631,6 +645,36 @@ public final class DiceRunRules {
         out.put("stat", stat);
         number(raw, out, "d", field, 1, 3, 1);
         return out;
+    }
+
+    private static void sayEndIf(JsonNode raw, ObjectNode out) {
+        if (raw == null || raw.isNull()) return;
+        if (!raw.isObject()) throw bad("结尾掷之前说的话", "内容不对，请重新填一次");
+        ObjectNode clean = JSON.createObjectNode();
+        text(raw, clean, "ok", "路上掷过了，结尾掷之前说的话", MAX_TEXT);
+        text(raw, clean, "no", "路上没掷过，结尾掷之前说的话", MAX_TEXT);
+        if (!clean.isEmpty()) out.set("sayEndIf", clean);
+    }
+
+    /** 编号不许和别的东西撞:背包和战报按编号认东西。 */
+    private static void loseGive(JsonNode raw, ObjectNode out, List<String> todo) {
+        if (raw == null || raw.isNull()) return;
+        if (!raw.isObject()) throw bad("掷输给的东西", "内容不对，请重新填一次");
+        Set<String> taken = new HashSet<String>(PARTS);
+        for (JsonNode pet : out.path("petStops")) {
+            for (JsonNode one : pet.path("ask").path("items")) taken.add(one.path("give").path("id").asText(""));
+        }
+        ObjectNode clean = JSON.createObjectNode();
+        for (String at : Arrays.asList("mid", "end")) {
+            if (!raw.hasNonNull(at)) continue;
+            String field = ("mid".equals(at) ? "路上" : "结尾") + "掷输给的东西";
+            ObjectNode one = give(raw.get(at), field, todo);
+            if (one.has("stat")) throw bad(field, "是留着的，不能加状态");
+            String id = one.path("id").asText("");
+            if (!id.isEmpty() && (DiceRunExtras.known(id) || !taken.add(id))) throw bad(field, "编号和别的东西重了（" + id + "），换一个");
+            clean.set(at, one);
+        }
+        if (!clean.isEmpty()) out.set("loseGive", clean);
     }
 
     private static String code(JsonNode raw, String key, String field, List<String> known) {

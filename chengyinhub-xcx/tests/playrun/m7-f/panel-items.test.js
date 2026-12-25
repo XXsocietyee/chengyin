@@ -330,3 +330,11 @@ test('L5-051 顶栏背包数字：挖到的零件算一件，放在待领取里�
   const num = (items) => { const c = countsOf(require(DIR).bag({}, { enabled: true, items, answers: [], road: {}, zero: [], stat: { hp: 4, sta: 5, luck: 2 }, caps: { hp: 5, sta: 10, luck: 5 }, pet: 'peng', start: { ok: true }, clue: '一句' }, { nodes: [], chapterId: 1, art: () => '' })); return c.items + c.clues; };
   assert.deepEqual([num([]), num([tea]), num([tea, part]), num([tea, { ...part, in: 'wait' }])], [1, 2, 3, 2]);
 });
+test('掷输给的：在物品里，不占格子，不能用也丢不掉', () => {
+  const r = run('背包里有东西'), had = panel.bag({ names: {} }, r, { nodes: nodes(3), art: () => '' });
+  const lost = [{ stop: 3, from: 'mid', id: 'umbrella', name: '还回来的伞', stat: null, d: 0, in: 'bag' }, { stop: 8, from: 'end', id: 'postcard', name: '对岸寄来的明信片', stat: null, d: 0, in: 'bag' }];
+  const got = panel.bag({ names: {} }, { ...r, items: r.items.concat(lost) }, { nodes: nodes(3), art: () => '' });
+  assert.equal(got.used, had.used);
+  assert.deepEqual(got.items.slice(-2).map((i) => [i.name, i.initial, i.canUse, i.canDiscard, i.slotCost, i.content]), [['还回来的伞', '还', false, false, 0, undefined], ['对岸寄来的明信片', '对', false, false, 0, undefined]]);
+  assert.equal(got.pendingRows.length, had.pendingRows.length);
+});

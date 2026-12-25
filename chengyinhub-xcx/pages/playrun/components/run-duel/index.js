@@ -3,6 +3,7 @@
    自己不发请求、不掷点数、不算输赢。kind（first | mid | end）、from、icons 从 data 来。 */
 'use strict';
 const parts = require('./parts.js');
+const { src: propUrl } = require('../run-pet-mode/art.js'), { PARTS } = require('../run-pet-mode/parts.js'), { store } = require('../run-pet/store.js');
 const { createStage } = require('./engine/stage.js');
 const { relay } = require('./engine/relay.js');
 const { dieLook, skin } = require('../../skins/index.js');
@@ -63,11 +64,16 @@ Component({
       if (!this._parked) return; const p = this.properties, same = this._key(p.run) === this._parked, s = this._s; if (!same) { this._again(); return; }
       this._parked = ''; const g = this.selectComponent('#pet'); if (g && g.rest) g.rest(false); s.open({ run: p.run, from: (p.data || {}).from }); if (this._s === s) s.start();
     },
+    /* 做成过的那几件的图（run.made），掷之前先下到手机里；没有图、没下来的用爪印 */
+    _things(run) {
+      const got = this._thing || (this._thing = {});
+      (run.made || []).slice(-3).forEach(m => { const url = m.part || m.thing ? propUrl(null, m.part ? 'p:' + m.part : 'o:' + m.thing + (PARTS[m.thing] && PARTS[m.thing].l.length ? '-all' : ''), 'pic') : ''; if (url) store.get(url).then(path => { if (path) got[m.stop] = path; }); });
+    },
     _open() {
       const p = this.properties, run = p.run; if (this._s || this._opening || !run || (p.data && p.data.back)) return;
       const kind = this._kind(run);
       if (run.enabled === false) { this.triggerEvent('done', { kind, off: true }); return; }
-      this._opening = true; this._said = []; this._asked = this._numb = false;   /* 画布还没到时别人叫它做的事：先记着，建好了按次序补上 */
+      this._things(run); this._opening = true; this._said = []; this._asked = this._numb = false;   /* 画布还没到时别人叫它做的事：先记着，建好了按次序补上 */
       this._token = (this._token || 0) + 1; this._lost = 0; const token = this._token, win = wx.getWindowInfo(), sa = win.safeArea, safe = sa ? Math.max(0, win.screenHeight - sa.bottom) : 0;
       const d = p.data || {}, pick = this._pick = d.film ? parts.createPick({ store: { get: k => wx.getStorageSync(k), set: (k, v) => wx.setStorageSync(k, v) } }) : null;   // 图在哪：data.film = {manifest, base}
       const c = this._paint(p.look, p.pal); this._v = blank(); this._pics = null;
@@ -104,7 +110,7 @@ Component({
       const stage = this._s = createStage({
         parts: parts.withCanvas(small), canvas: this._cv, clock, kind, run, look: p.look, pal: p.pal, reduced: p.reduced, hold: p.hold, park: p.park, who: petOf(p.pet).id, from: d.from || null, W: box.width, H: box.height, safe, top: Math.max((win.statusBarHeight || 0) - box.top + 4, cap ? cap.bottom + 6 : 4),   /* 气泡不盖住返回和标题那一行 */ cap, dpr: win.pixelRatio || 2, crop: (top, h, then) => this.setData({ cv: `top:${top}px;height:${h}px` }, then), pet: this.selectComponent('#pet'), tall: tallOf(kind, win.windowHeight), film: canvas && this._pick && { pick: this._pick, manifest: d.film.manifest, base: d.film.base },
         canvas2d: small, shake: !this._numb && typeof wx.startAccelerometer === 'function' && typeof wx.onAccelerometerChange === 'function', known: heard, listen: on => (on ? this._listen() : this._deaf()),
-        icons: b => (b.k === 'hp' ? this.data.art.heart : this.data.art[{ touch: 'luck2', luck: 'luck2', thought: 'thought', mod: 'mod', rest: 'mod' }[b.k]] || (b.k === 'deed' ? this.data.art.paw : icons[b.k] || (b.k === 'clue' ? this.data.art.mod : this.data.art.paw))),
+        icons: b => (b.k === 'hp' ? this.data.art.heart : b.k === 'deed' && this._thing[b.stop] || this.data.art[{ touch: 'luck2', luck: 'luck2', thought: 'thought', mod: 'mod', rest: 'mod' }[b.k]] || (b.k === 'deed' ? this.data.art.paw : icons[b.k] || (b.k === 'clue' ? this.data.art.mod : this.data.art.paw))),
         set: (q, then) => { ['flatA', 'flatB', 'flatC'].forEach(k => { if (q[k] !== undefined) q[k] = this._flat(q[k], k); }); Object.assign(this._v, q); this._show(q, then); },
         act: (type, payload) => this.fireAct(type, payload), feel: (name, step) => { this.fireFeel(name, step); if (SOUND[name] && (name !== 'tick' || step !== undefined) /* 赢了推光也发 tick，那些不响 */) sound.play(SOUND[name], { step }); },
         flat: drawing => { this.setData({ flat: true }); if (!drawing) this._remount(); }, solid: () => { this.setData({ flat: false }); this._later(() => this._warm(), 60); },

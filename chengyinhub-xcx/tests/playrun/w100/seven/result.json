@@ -1,0 +1,65 @@
+[
+ {
+  "id": "L5-452",
+  "end": "补好了",
+  "at": "pages/play/utils/dice-pet.js:157",
+  "web": "",
+  "shot": "",
+  "note": "回故事滚到底（本站卡），玩赢从收尾按钮回来、且已到站的，350 毫秒后走 goStop；行为改动，无图",
+  "ask": ""
+ },
+ {
+  "id": "L5-045",
+  "end": "做不到",
+  "at": "pages/play/utils/dice-pet.js:230",
+  "web": "proto/run/src/run.css:64",
+  "shot": "",
+  "note": "恢复球这一场屏上只有 run-pet 一只（run-ball 不画宠物），按要求藏掉就一只都没有；没改",
+  "ask": "网页藏角落那只、球场里另画一只 160 宽的。要不要改成：角落那只淡出，换 run-pet mode=ball 那只出来？还是你在真机上看到了两只（请截一张）？"
+ },
+ {
+  "id": "L5-053",
+  "end": "补好了",
+  "at": "pages/play/utils/dice-pet.js:196",
+  "web": "",
+  "shot": "",
+  "note": "本章没有下一站时传空纸；改前改后图没出",
+  "ask": ""
+ },
+ {
+  "id": "L4-087",
+  "end": "补好了",
+  "at": "pages/playrun/components/q-shell/index.js:267",
+  "web": "",
+  "shot": "",
+  "note": "长回复能滚时整块算挡着，没空处不出宠物；320/390 最长句的图没出",
+  "ask": ""
+ },
+ {
+  "id": "L5-207",
+  "end": "补好了",
+  "at": "pages/play/utils/dice-pet.js:124",
+  "web": "",
+  "shot": "L5-207-状态栏.jpg",
+  "note": "按地面顶上平均色选黑白，20 种配色最低 8.7；图是示意",
+  "ask": ""
+ },
+ {
+  "id": "L5-449",
+  "end": "补好了",
+  "at": "pages/playrun/components/run-duel/index.js:68",
+  "web": "",
+  "shot": "L5-449-加值小图.jpg",
+  "note": "图用 run-pet-mode/art.js 的地址、掷之前先下；图是示意排法",
+  "ask": ""
+ },
+ {
+  "id": "L5-618",
+  "end": "补好了",
+  "at": "contract/dice-run/rules.js:300",
+  "web": "",
+  "shot": "",
+  "note": "两边 deed 时拿掉零件、take 看 deeds；手机端 done 也算拿过，免得重刨；Java 测试没跑",
+  "ask": ""
+ }
+]

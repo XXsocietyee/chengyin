@@ -24,7 +24,7 @@ const paint = ({ w, h, s, head, bare }) => {
 const scene = (k) => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d'), H = k * 57; x.fillStyle = `hsl(${H},45%,72%)`; x.fillRect(0, 0, 400, 300); x.fillStyle = '#fff3c4'; x.beginPath(); x.arc(90 + k * 40, 80, 34, 0, 7); x.fill(); x.fillStyle = `hsl(${H + 40},35%,38%)`; x.beginPath(); x.moveTo(0, 230); x.quadraticCurveTo(140, 110 + k * 12, 400, 210); x.lineTo(400, 300); x.lineTo(0, 300); x.fill(); return c.toDataURL('image/jpeg', .9) }
 /** 样片的全部文件 → { 'maps/1.json': …, 'f/0.jpg': … } */
 async function sample(b, manifest = S.manifest()) {
-  const p = await b.newPage(), out = { 'maps/1.json': JSON.stringify(manifest), 'maps/a-camera.json': JSON.stringify(S.camera()), 'maps/a-film.mp4': Buffer.from('\0\0\0\x18ftypmp42') }
+  const p = await b.newPage(), out = { 'maps/1.json': JSON.stringify(manifest), 'film/1.json': JSON.stringify(S.filmList()), 'maps/a-camera.json': JSON.stringify(S.camera()), 'maps/a-film.mp4': Buffer.from('\0\0\0\x18ftypmp42') }
   const draw = async (f, w, h, bare) => Buffer.from((await p.evaluate(paint, { w, h, bare, s: S.shot(f), head: f / (S.FRAMES - 1) })).split(',')[1], 'base64')
   for (let f = 0; f < S.FRAMES; f++) out[`f/${f}.jpg`] = await draw(f, 360, 780)
   out['maps/a-first.jpg'] = await draw(0, 1080, 2340); out['maps/a-last.jpg'] = await draw(S.FRAMES - 1, 1080, 2340); out['maps/a-map.jpg'] = await draw(S.FRAMES - 1, 1080, 2340, true)

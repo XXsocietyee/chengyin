@@ -447,6 +447,7 @@ function methods() {
     _syncStatusBar() {
       const d = this.data || {}, gate = d.chapterGate || {};
       const light = lookColors.statusBarLight({
+        pet: this._petLight,   // 宠物模式里按地面顶上的明暗（dice-pet.js）
         look: this._look, chapterPreset: (d.chapter || {}).atmospherePreset,
         intro: !!(d.storyIntro || {}).show, ending: !!(d.previewEnding || {}).show, finish: !!d.showFinish,
         stats: !!(d.startState || {}).show, boot: !!d.bootStage, album: !!(d.album || {}).show,
