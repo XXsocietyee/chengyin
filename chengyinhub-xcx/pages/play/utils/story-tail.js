@@ -65,7 +65,7 @@ const methods = () => ({
     const d = this.data, turn = this._tailTurn
     if (this._playDisposed || !d.tail) return
     if (!d.chapterFull) { this._tailSet.call(this, { tail: 0 }); return }
-    if (d.quiz.lock || d.playKit.quiz && d.playKit.show || Date.now() - (this._storyTouchAt || 0) < 300) { this._tailSoon(true, 300); return }   // 题盖着、手刚按下：先不动
+    if (d.dice.lock || d.dice.veil || d.quiz.lock || d.playKit.quiz && d.playKit.show || Date.now() - (this._storyTouchAt || 0) < 300) { this._tailSoon(true, 300); return }   // 题盖着、手刚按下：先不动。台子盖着时整页放倒成地面，量到的是变了形的，当真了会滚回第一章（12-24 真机）
     this._tailRead((box, end) => {
       if (this._playDisposed || turn !== this._tailTurn) return   // 量的时候正文又变了，那一次自己会再来
       const still = box && this._tailAt != null && Math.abs(box.scrollTop - this._tailAt) < 0.5
@@ -97,21 +97,23 @@ const methods = () => ({
     })
   },
   /** cb(滚动区, 垫的那截从哪开始)；在屏外的给 null。没排出来的那截，手机有时回一个高 0、顶 0 的空框：
-   *  当真了就以为正文底在屏幕顶上，一屏一屏往回滚到第一章，还留下一屏空白（12-24 真机 tail 890）。空框不认，看列表报的总高：下面还有正文才算够不着，说不准就再等 */
+   *  当真了就以为正文底在屏幕顶上，一屏一屏往回滚到第一章，还留下一屏空白（12-24 真机 tail 890）。空框不认，看列表报的总高：下面还有正文才算够不着，说不准就再等。
+   *  掷完、换章以后，手机有时一直不回滚动区那一问，垫的那截就收不掉、滑下去整屏空白（12-24 真机 tail 6000）：正文底量到了，就用滚动时记下的位置和上回拿到的滚动区 */
   _tailRead(cb) {
-    let told = false, end = null, flat = false
+    let told = false, end = null, flat = false, heard = false
     const say = (b) => {
       if (told) return
       told = true
+      if (b && b.node) this._tailBox = b
       cb(b && flat && !(b.scrollHeight - (this.data.tail || 0) - b.height - b.scrollTop >= GAP / 2) ? null : b, end)
     }
-    const at = (f) => this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).exec((r) => f((r && r[0]) || null))
+    const at = (f) => this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).exec((r) => { heard = true; f((r && r[0]) || null) })
     this.createSelectorQuery().select('#storyTail').boundingClientRect().exec((r) => { if (r && r[0]) { if (r[0].height === 0) flat = true; else end = r[0].top } })
     at((box) => {
       if (!box || end != null) say(box)
       else setTimeout(() => at((now) => say(now && Math.abs(now.scrollTop - box.scrollTop) < 0.5 ? now : null)), DEAF)   // 等的时候又滚了：这一次不算
     })
-    setTimeout(() => say(null), 1000)
+    setTimeout(() => say(!heard && end != null && this._tailBox && this._storyAt != null ? Object.assign({}, this._tailBox, { scrollTop: this._storyTop || 0 }) : null), 1000)
   },
   /** 滚动区报的总高里不算垫的那截 */
   _tailBare(h) { return h ? h - (this.data.tail || 0) : h },

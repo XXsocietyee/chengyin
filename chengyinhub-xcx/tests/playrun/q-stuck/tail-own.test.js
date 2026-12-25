@@ -44,6 +44,22 @@ test('那截没排出来，手机回一个高 0、顶 0 的空框：不往回滚
   b.blind = true; b._tailOn(); b.setData({ 'dice.way': null }); await sleep(700); assert.deepEqual([b.top, b.data.tail], [1200, T.TALL]); b.blind = false; await sleep(700); assert.deepEqual([b.top + VH <= 1500, b.data.tail], [true, 0])
 })
 
+// 真机 build-12：路上掷骰时故事页整页放倒成地面，量到的是变了形的位置，当真了就平滑滚回第一章开头
+test('台子盖着的时候不量、不滚，掀开再收', async () => {
+  for (const k of ['lock', 'veil']) {
+    const a = page({ h: 1500, top: 657 }), q = a.createSelectorQuery; a.data.dice[k] = true
+    a.createSelectorQuery = () => { let s; const x = q(), sel = x.select, ex = x.exec; x.select = (n) => { s = n; return sel(n) }; x.exec = (f) => (s === '#storyTail' && a.data.dice[k] ? f([{ top: -120, height: 260 }]) : ex(f)); return x }
+    a._tailOn(); a.setData({ 'dice.way': null }); await sleep(900); assert.deepEqual([a.top, a.data.tail], [657, T.TALL], k + ' 盖着的时候动了')
+    a.data.dice[k] = false; await sleep(900); assert.deepEqual([a.top + VH <= 1501, a.top > 600, a.data.tail], [true, true, 0], k + ' 掀开以后没收')
+  }
+})
+// 真机 build-12：滚动区那一问一直不回，垫的 3000 收不掉，玩家滑进去又接 3000，整屏空白走不下去
+test('滚动区不回话：照记下的位置收；已经滑进空白里的滚回正文底', { timeout: 20000 }, async () => {
+  const dumb = (top) => { const p = page({ h: 3000, top: 900 }), q = p.createSelectorQuery; p._storyTop = 900; p.createSelectorQuery = () => { let s; const x = q(), sel = x.select, ex = x.exec; x.select = (n) => { s = n; return sel(n) }; x.exec = (f) => { if (s === '#storyTail') { if (p.mute) f([{ top: p.h - p.top, height: p.data.tail }]); else ex(f) } else if (!p.mute) ex(f) }; return x }; return p }
+  const a = dumb(); a._tailOn(); a.setData({ 'dice.way': null }); await sleep(700); assert.equal(a.data.tail, 0); a.mute = true; a.setData({ 'dice.mid': null }); await sleep(3600); assert.deepEqual([a.top, a.data.tail], [900, 0])
+  const b = dumb(); b._tailOn(); b.setData({ 'dice.way': null }); await sleep(700); b.mute = true; b.setData({ 'dice.mid': null }); b.top = b._storyTop = 4200; const eye = setInterval(() => { b._storyTop = b.top }, 20); await sleep(6500); clearInterval(eye); assert.deepEqual([b.top + VH <= 3000, b.top > 2000, b.data.tail], [true, true, 0])
+})
+
 // 真页面：滑过以后点「我已到达」，到题出来，一次都不垫。真机上开题时底下垫着更容易闪退
 test('真页面点「我已到达」到题出来：底下一次都不垫', { timeout: 60000 }, async (t) => {
   const K = require('../story-gate/kit.js'), w = await K.start(t, { look: { style: 'SURVIVAL', palette: 'DEFAULT' }, lookClass: 'look--survival look-dice', at: 'lat' }), p = w.page, all = [], set = p.setData
