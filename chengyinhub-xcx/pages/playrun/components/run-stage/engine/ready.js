@@ -21,6 +21,8 @@ const kept = new Map(); // 画好的数字图。故事页和后备页共用这�
 const hooked = new WeakSet();
 // 有的手机还不掉 WebGL 画布，进一次页就多留一块：那就全程只用这一块，编过的那一套不再编
 // 只给真机对照：diceOff 写 oldgl，照旧每页新建一块
+// 只给真机对照：diceOff 写 wpic 不解宠物大图、wpen 不开小画布不画数字、wdie 不算骰子形状、wgl 不编着色器
+const cut = (n) => { const g = (typeof getApp === 'function' && (getApp() || {}).globalData) || {}; if (String(g.diceOff || '').split(',').indexOf(n) < 0) return false; const h = g.offHit = g.offHit || {}; h[n] = (h[n] || 0) + 1; return true; };
 const oldgl = () => { const g = (typeof getApp === 'function' && (getApp() || {}).globalData) || {}; if (String(g.diceOff || '').split(',').indexOf('oldgl') < 0) return false; const h = g.offHit = g.offHit || {}; h.oldgl = (h.oldgl || 0) + 1; return true; };
 let spare = null; // { canvas, ctx, deriv, made }
 
@@ -131,15 +133,17 @@ function createReady({ parts, tick, look, room, pen, gl, art }) {
   const plan = (s) => {
     const { kind } = skin(s.look, s.pal);
     const list = [() => {
+      if (cut('wpic')) return;
       const { canvas } = open2d();
       if (!canvas || !canvas.createImage) return;
       pic = canvas.createImage();
       pic.src = art(s);
     }];
-    list.push(open2d, () => { const S = parts.createScene({ canvas: null, W: 390, H: 844, dpr: 1, look: s.look, pal: s.pal, reduced: true }); parts.makeDie(S, { hidden: true }); S.free(); }); // 骰子的形状，算一次整个小程序都能用
-    for (let n = 20; n > 0; n -= 1) list.push(digit(n, kind));
+    if (!cut('wpen')) list.push(open2d);
+    if (!cut('wdie')) list.push(() => { const S = parts.createScene({ canvas: null, W: 390, H: 844, dpr: 1, look: s.look, pal: s.pal, reduced: true }); parts.makeDie(S, { hidden: true }); S.free(); }); // 骰子的形状，算一次整个小程序都能用
+    if (!cut('wpen')) for (let n = 20; n > 0; n -= 1) list.push(digit(n, kind));
     list.push(() => { freeCanvas(brush && brush.canvas); });
-    for (let i = 0; i < sources(s.look, s.pal, true).length; i += 1) list.push(compile(i, s));
+    if (!cut('wgl')) for (let i = 0; i < sources(s.look, s.pal, true).length; i += 1) list.push(compile(i, s));
     list.push(rest(WAIT), wipe);
     return list;
   };
