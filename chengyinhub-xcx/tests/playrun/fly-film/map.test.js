@@ -6,8 +6,12 @@ const MS = 4000
 test('结局路线图', { skip: has ? false : '没有 playwright', timeout: 240000 }, async (t) => {
   const b = await launch(); t.after(() => b.close()); const files = await sample(b)
   const walk = async (o = {}, look) => {
-    const p = await open(b, { files, ...o }); await p.until(() => { const l = window.FLY._flyLayout; return l && (!l.film || l.film.map || l.film.end) }, '清单'); await p.go(300); await p.at(() => window.FLY.last()); await p.go(400)
-    await p.until(() => (window.FLY.job() || {}).full, '底备好', 40000); const r = await p.at((MS) => { const j = window.FLY.job(); return { credit: j.credit, at: j.full.at(MS), box: j.full.boxes() } }, MS); if (look) await look(p, r); await p.close(); assert.deepEqual(p.errs, []); return r
+    const p = await open(b, { files, ...o }); let r
+    try {
+      await p.until(() => { const l = window.FLY._flyLayout; return l && (!l.film || l.film.map || l.film.end) }, '清单'); await p.go(300); await p.at(() => window.FLY.last()); await p.go(400)
+      await p.until(() => (window.FLY.job() || {}).full, '底备好', 40000); r = await p.at((MS) => { const j = window.FLY.job(); return { credit: j.credit, at: j.full.at(MS), box: j.full.boxes() } }, MS); if (look) await look(p, r)
+    } finally { await p.close() }   // 出错那一项也关页
+    assert.deepEqual(p.errs, []); return r
   }
   await Promise.all([
     ...[[390, 844], [320, 568], [430, 932]].map(([w, h]) => t.test(`站画在 camera 写的地方，都在屏里：${w}×${h}`, async () => {

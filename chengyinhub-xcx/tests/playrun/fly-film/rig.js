@@ -6,7 +6,11 @@ const { buildPage } = require('../../../scripts/dice-shot/page.js')
 let html = null
 function page() {
   if (html) return html
-  const was = fs.readFileSync; fs.readFileSync = (f, ...a) => { const v = was(f, ...a); return /route-fly[\\/]index\.wxml$/.test(String(f)) ? String(v).replace(/<video id="flyVideo" class="([^"]*)"[^>]*><\/video>/, '<view id="flyVideo" class="$1"></view>') : v }
+  const was = fs.readFileSync; fs.readFileSync = (f, ...a) => {
+    const v = was(f, ...a)
+    if (/route-fly[\\/]index\.wxml$/.test(String(f))) return String(v).replace(/<video id="flyVideo" class="([^"]*)"[^>]*><\/video>/, '<view id="flyVideo" class="$1"></view>')
+    return /back-guard[\\/]index\.wxml$/.test(String(f)) ? String(v).replace('<page-container', '<view') : v   // 返回守卫用的 page-container 截图工具没有，它不画东西（同 shut-seam、last-roll）
+  }
   try { return (html = buildPage(path.join(__dirname, 'page'), true).html) } finally { fs.readFileSync = was }
 }
 const launch = () => require('playwright').chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
@@ -33,9 +37,10 @@ async function sample(b, manifest = S.manifest()) {
 
 /** o：{ files, frames 片子几格, w h, look pal, nodes, reduced, play: 'ok' | 'err' 播不出来 | 'stuck' 一直不开播, art(名字) 宠物图, scale } */
 async function open(b, o) {
+  const body = page()   // 先打好包再开页：在下面取页面的回调里才打，出错就成了没人接的异常，浏览器被收掉，别的用例跟着报「浏览器没了」
   const p = await b.newPage({ viewport: { width: o.w || 390, height: o.h || 844 }, deviceScaleFactor: o.scale || 1 }), errs = [], logs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => logs.push(m.text()))
   await p.route(/^https?:/, (r) => {
-    const u = decodeURIComponent(new URL(r.request().url()).pathname).slice(1); if (u === 'rig.html') return r.fulfill({ body: page(), contentType: 'text/html; charset=utf-8' })
+    const u = decodeURIComponent(new URL(r.request().url()).pathname).slice(1); if (u === 'rig.html') return r.fulfill({ body, contentType: 'text/html; charset=utf-8' })
     const pet = /\/peng\/(\w+)@/.exec(u), v = pet ? (o.art && o.art(pet[1])) : typeof o.files === 'function' ? o.files(u) : o.files[u]
     if (v === null) return r.abort(); if (v === undefined || v === 404) return r.fulfill({ status: 404, body: 'x', headers: { 'access-control-allow-origin': '*' } })
     return r.fulfill({ body: v, contentType: TYPE[u.split('.').pop()] || 'image/webp', headers: { 'access-control-allow-origin': '*' } })
