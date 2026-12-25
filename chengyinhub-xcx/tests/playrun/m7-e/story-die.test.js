@@ -95,10 +95,10 @@ test('fromRun：能掷才是入口；没定不给点数；定了给点数；没�
 test('输赢只认 die.ok：点数再高，服务器说没过就是没过；缺了 ok 两样都不接', () => {
   const lose = { kind: 'mid', state: 'done', text: '甲。', die: { kind: 'mid', total: 99, need: 1, ok: false }, miss: '没找着。' };
   const r = rig({ show: true, data: lose });
-  assert.equal(r.c.data.v.miss, '没找着。');
+  assert.deepEqual(r.c.data.v.miss, ['没找着。']);
   assert.equal(r.count('side-ready'), 0);
   const q = rig({ show: true, data: { ...lose, die: { kind: 'mid', total: 99 } } });
-  assert.equal(q.c.data.v.miss, '');
+  assert.deepEqual(q.c.data.v.miss, []);
   assert.equal(q.count('side-ready'), 0);
   assert.equal(rig({ show: true, data: { ...lose, die: null } }).c.data.v.slot, '');
 });
@@ -261,7 +261,9 @@ test('组件不发请求、不直接震动、不写死宠物；换宠物名字�
   const src = ['index.js', 'model.js', 'draw.js', 'index.wxml'].map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
   assert.ok(!/wx\.(request|vibrate)|阿蓬|peng|示例文字|@keyframes/.test(src));
   const r = rig({ show: true, pet: 'mian', data: { ...states['mid-lose'].data, text: '落在{pet}头上。', miss: '{pet}绕了一圈回来。' } });
-  assert.ok(r.html().includes('落在绵绵头上')); assert.equal(r.c.data.v.miss, '绵绵绕了一圈回来。');
+  const two = rig({ show: true, pet: 'mian', data: { ...states['mid-lose'].data, miss: '纸条飘走了。\n{pet}把伞拖到亮处。' } });
+  assert.deepEqual(two.c.data.v.miss, ['纸条飘走了。', '绵绵把伞拖到亮处。']); assert.equal(two.html().split('sd__miss').length - 1, 2, '一行一段');
+  assert.ok(r.html().includes('落在绵绵头上')); assert.deepEqual(r.c.data.v.miss, ['绵绵绕了一圈回来。']);
 });
 test('点按区 ≥ 44px（按最窄的 320 宽算）', () => {
   const css = fs.readFileSync(path.join(dir, 'index.wxss'), 'utf8');

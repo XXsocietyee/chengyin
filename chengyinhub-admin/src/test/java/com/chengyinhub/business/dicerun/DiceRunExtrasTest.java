@@ -152,6 +152,49 @@ class DiceRunExtrasTest {
         assertEquals(2, g.view().get("items").size());
     }
 
+    private static final String LOSE = "{\"afterStop\":1,\"loseGive\":{\"mid\":{\"id\":\"umbrella\",\"name\":\"还回来的伞\"},\"end\":{\"id\":\"postcard\",\"name\":\"对岸寄来的明信片\"}}}";
+
+    /** 掷输给的东西不占格子:背包满了照样直接进来,后面该给的一格都不少;它也不算「没得到过」。 */
+    @Test
+    void whatALostRollGivesTakesNoRoomAndIsNeverMissed() throws Exception {
+        Game g = started(LOSE, 14, 4, 8, 2);
+        g.play("{'op':'stop','stop':1,'kind':'image','clean':false}");
+        for (int stop = 11; stop <= 16; stop++) g.run.withArray("items").addObject().put("stop", stop).put("id", "cake").put("in", "bag");
+        g.dice.add(6);
+        g.play("{'op':'roll','at':'mid'}");
+        g.play("{'op':'accept','at':'mid'}");
+        assertEquals("{\"stop\":1,\"from\":\"mid\",\"id\":\"umbrella\",\"name\":\"还回来的伞\",\"stat\":null,\"d\":0,\"in\":\"bag\"}", g.view().path("items").path(6).toString());
+        g.play("{'op':'item','do':'drop','stop':11}");
+        g.play("{'op':'stop','stop':2,'kind':'image','clean':true}");
+        assertEquals("bag", g.view().path("items").path(6).path("in").asText(), "手里五件加一把伞,这一件还放得下");
+
+        for (String id : Arrays.asList("umbrella", "postcard")) assertFalse(DiceRunExtras.missed(g.rules, g.run).contains(id), id);
+        Game won = started(LOSE, 14, 4, 8, 2);
+        won.play("{'op':'stop','stop':1,'kind':'image','clean':false}");
+        won.dice.add(20);
+        won.play("{'op':'roll','at':'mid'}");
+        assertEquals("[]", won.view().path("items").toString());
+        for (String id : Arrays.asList("umbrella", "postcard")) assertFalse(DiceRunExtras.missed(won.rules, won.run).contains(id), "赢家不该看见漏了 " + id);
+    }
+
+    @Test
+    void theNameOnALostRollGiftSaysWhichPet() throws Exception {
+        Game g = started(LOSE.replace("还回来的伞", "{pet}拖出来的伞"), 14, 4, 8, 2);
+        g.play("{'op':'stop','stop':1,'kind':'image','clean':false}");
+        g.dice.add(6);
+        g.play("{'op':'roll','at':'mid'}");
+        g.play("{'op':'accept','at':'mid'}");
+        assertEquals("豆芽拖出来的伞", g.view().path("items").path(0).path("name").asText());
+    }
+
+    /** 问话送的那件,名字里的 {pet} 是这一局那只,不是默认那只。 */
+    @Test
+    void theNameOnAnAskedGiftSaysWhichPet() throws Exception {
+        Game g = started("{'petStops':{'1':{'play':'ask','ask':{'items':[{'q':'这是什么','say':'拿着。','give':{'id':'bell','name':'{pet}的铃铛'}}]}}}}".replace('\'', '"'), 14, 4, 8, 2);
+        assertTrue(g.play("{'op':'ask','stop':1,'i':0}"));
+        assertEquals("豆芽的铃铛", g.view().path("items").path(0).path("name").asText());
+    }
+
     /** 能配的零件都有名字。 */
     @Test
     void everyPartHasAName() throws Exception {
@@ -317,6 +360,7 @@ class DiceRunExtrasTest {
                 case "side": clean = s.path("right").asBoolean(); changed = DiceRunEngine.side(rules, run, seq, clean, kind); if (changed) choose(s); break;
                 default: throw new AssertionError("考题里有不认识的一步:" + s);
             }
+            DiceRunExtras.lose(rules, run, before);
             DiceRunOdds.tag(rules, before, run, story);
             return DiceRunExtras.after(rules, run, before, op, stop, kind, clean, s.path("skip").asBoolean()) | changed;
         }
