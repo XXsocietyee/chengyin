@@ -8,7 +8,10 @@ const SKIP = 10;        // 刚动起来的几格不算
 const COUNT = 45;       // 数这么多格下一次结论
 let phone = null, step = 0, low = false;
 
+// 真机对照：globalData.canvasLock 设了，就一直是第 1 档，不降、不存、不读存过的；锁住时拦了几次记在 lockHit
+const lock = () => { try { const g = getApp().globalData; return g.canvasLock ? g : null; } catch (e) { return null; } };
 function read() {
+  if (lock()) { if (!phone) phone = { dpr: Number(wx.getWindowInfo().pixelRatio) || 2, old: false }; step = 0; return phone; }
   if (phone) return phone;
   phone = { dpr: 2, old: false }; step = 0;
   try { phone.dpr = Number(wx.getWindowInfo().pixelRatio) || 2; } catch (e) { /* 用 2 */ }
@@ -40,7 +43,8 @@ function pace(onStep) {
       if (d <= 0 || d > 250) return;   // 切后台回来那一格不算
       n += 1; if (n <= SKIP) return;
       sum += d; if (n < SKIP + COUNT) return;
-      const avg = sum / COUNT;
+      const avg = sum / COUNT, g = lock();
+      if (g) { if (avg > SLOW) g.lockHit = (g.lockHit || 0) + 1; again(); return; }
       if (avg > SLOW && step < STEPS.length - 1 && phone.dpr > STEPS[step + 1]) { if (!was) { was = avg; from = step; } go(step + 1); return; }
       if (was && avg > was * 0.9) { off = true; was = 0; go(from); return; }
       if (was) keep();
