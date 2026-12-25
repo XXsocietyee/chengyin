@@ -11,6 +11,7 @@ const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
 const { createD20Renderer, PALETTE_FIELDS, playThud, slowMs, noAnim } = require('../../utils/d20-renderer.js');
+const skyStyle = require('../../utils/sky-style.js');
 /* 类数组归一(与 utils/to-list.js 同一份;本组件在单测沙箱里的 require 只放行几个模块) */
 function toList(v) { if (Array.isArray(v)) return v; if (!v || typeof v !== 'object') return []; return Object.keys(v).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b).map((k) => v[k]); }
 // 慢放(MOTION-GAMES):getApp().globalData.motionScale
@@ -240,7 +241,8 @@ Component({
       this._destroyDie();
       const version = this._dieVersion;
       wx.nextTick(() => {
-        this.createSelectorQuery().select('#jcCanvas').fields({ node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
+        const ink = skyStyle.palette(this, true);
+        this.createSelectorQuery().select('#jcCanvas').fields(ink ? { node: true, size: true } : { node: true, size: true, computedStyle: PALETTE_FIELDS }).exec((res) => {
           if (version !== this._dieVersion) return;
           const item = res && res[0];
           if (!item || !item.node || !item.width || !item.height) { this.setData({ dieError: true, landed: true }); return; }
@@ -248,7 +250,7 @@ Component({
             const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
             this._die = createD20Renderer(item.node, item.width, item.height, count, info.pixelRatio, () => this._onLanded(), () => this.setData({ dieError: true, landed: true }));
             this._dieN = count;
-            if (this._die.setPalette) this._die.setPalette(item);
+            if (this._die.setPalette) this._die.setPalette(ink || item);
             if (r && r.dice && r.dice.length === count) { this._die.settle(r.dice, r.kept, true); this._die.setGold(r.nat === 'CRIT'); }
           } catch (error) { this.setData({ dieError: true, landed: true }); }
         });

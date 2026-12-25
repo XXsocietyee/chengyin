@@ -56,6 +56,13 @@ function fitHeight(bodyH, rest) {
   return Math.max(FIT_MIN_PX, Math.floor(bodyH - rest));
 }
 
+/** 题块自己的底边距（index.wxss .chfull__kit：--cy-space-6 的 64rpx + 32rpx + 安全区）。手机上带着字样去问要等 1 秒，照样式表算 */
+const PAD_RPX = 96;
+function padBottom(rpx) {
+  let safe = 0;
+  try { const w = wx.getWindowInfo(), a = w.safeArea; safe = a && a.bottom > 0 && w.screenHeight > a.bottom ? w.screenHeight - a.bottom : 0; } catch (e) { /* 取不到按没有安全区 */ }
+  return PAD_RPX * rpx + safe;
+}
 function liftAction(page, anchor, t0) {
   if (!page || page._playDisposed || !page.data || !page.data.chapterFull) return;
   if ((page._storyTouchAt || 0) > t0) return;
@@ -64,9 +71,10 @@ function liftAction(page, anchor, t0) {
   if (!id) return;
   let rpx = 0.5;
   try { const w = (typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowWidth; if (w > 0) rpx = w / 750; } catch (e) { /* 取不到屏宽:按 375 宽 */ }
+  const sky = !!page.data.sky && !page.data.carol;   // 圣诞照原来的走
   page.createSelectorQuery()
     .select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true, rect: true })
-    .select('#kitblk-' + id).fields({ rect: true, computedStyle: ['paddingBottom'] })
+    .select('#kitblk-' + id).fields(sky ? { rect: true } : { rect: true, computedStyle: ['paddingBottom'] })
     .select('#chapter-kit-' + id).boundingClientRect()
     // 卡中段:只压检定 .jc__fit。真机 1219 R6(抢稿 st9):问答选项压矮后第三个选项藏在「确认」下面的内滚里,看着像只有两个 ——
     // 选项是玩家必须看全的东西,不压,故事流照常往下滚
@@ -74,8 +82,9 @@ function liftAction(page, anchor, t0) {
     .exec((res) => {
       const box = res && res[0], blk = res && res[1], anc = res && res[2], body = res && res[3];
       if (!box || !blk || !box.node || typeof box.node.scrollTo !== 'function') return;
+      if (sky && (page._playDisposed || (page._storyTouchAt || 0) > t0)) return;   // 问的这会儿玩家已经自己滑了，不拽他
       const top0 = box.top || 0;
-      const plan = liftPlan({ bottom: blk.bottom - top0, padBottom: parseFloat(blk.paddingBottom) || 0 },
+      const plan = liftPlan({ bottom: blk.bottom - top0, padBottom: sky ? padBottom(rpx) : parseFloat(blk.paddingBottom) || 0 },
         anc ? anc.top - top0 : 0, box.height, FADE_RPX * rpx);
       if (plan.by > 0) box.node.scrollTo({ top: box.scrollTop + Math.round(plan.by), animated: !page.data.reducedMotion });
       const fit = fitHeight(body && body.height, plan.rest);
@@ -102,4 +111,4 @@ function liftSoon(page, anchor) {
   arm();
 }
 
-module.exports = { reaimWhenSettled, SKY_AGAIN_MS, liftPlan, fitHeight, liftAction, liftSoon, FADE_RPX, LIFT_SOON_MS, FIT_MIN_PX };
+module.exports = { reaimWhenSettled, SKY_AGAIN_MS, liftPlan, fitHeight, padBottom, liftAction, liftSoon, FADE_RPX, LIFT_SOON_MS, FIT_MIN_PX };

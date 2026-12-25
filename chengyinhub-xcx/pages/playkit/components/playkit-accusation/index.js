@@ -11,6 +11,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const gkResult = require('../../utils/gk-result.js');
+const { lookKey } = require('../../utils/sky-style.js');
 const { toList, keyed } = require('../../utils/kit-list.js');
 const kitImg = require('../../utils/kit-img.js');   // r17-L21(c5 P2-1)
 const { motionScale } = require('../../../../utils/motion-scale.js');
@@ -156,7 +157,7 @@ Component({
       const suspects = withInitials(list);
       const cur = Math.min(this.data.cur, Math.max(0, suspects.length - 1));
       // WXML 不读 .length:几位嫌疑人在这里算好(属性数组也可能以 {0:…} 进来,先拉平)
-      this.setData({ suspects, cur, susCount: suspects.length });
+      this.setData({ suspects, cur, susCount: suspects.length }, () => this._probe());
     },
   },
   lifetimes: { detached() { this._clearFlip(); this._clearEnd(); this._clearPop(); this._clearOk(); this._clearErr(); releaseSubmit(this); } },
@@ -214,8 +215,23 @@ Component({
       this.setData({ cfOn: false, cfOut: true, cfCmd: closeCmd(this._cfSeq || 0) });
       this._outT = setTimeout(() => { this._outT = null; this.setData({ confirmOpen: false, clueOpen: -1, cfOut: false, cfCmd: '' }); }, CF_OUT_MS * (this.data.cfMs || 1));
     },
+    /** 手机上问一次外观要等 1 秒：题一露出来就先问好存着，点开弹窗直接用。还没回就等那一次；外观换了、没读到的重问 */
+    _probe() {
+      const key = this.data.inline && this.data.show && this.createSelectorQuery ? lookKey(this) : '';
+      if (!key) return null;
+      if (this._pv && this._pv.key === key) return this._pv;
+      const p = this._pv = { key, done: false, vars: '', wait: [] };
+      this.createSelectorQuery().select('.ac-probe').fields({ computedStyle: PROBE_FIELDS }, (box) => {
+        p.done = true; p.vars = portalVars(box);
+        if (!p.vars && this._pv === p) this._pv = null;
+        p.wait.splice(0).forEach((f) => f(p.vars));
+      }).exec();
+      return p;
+    },
     _withVars(open) {
       if (!this.data.inline) { open(''); return; }
+      const p = this._probe();
+      if (p) { if (p.done) open(p.vars); else p.wait.push(open); return; }
       const q = this.createSelectorQuery && this.createSelectorQuery();
       if (!q) { open(''); return; }
       q.select('.ac-probe').fields({ computedStyle: PROBE_FIELDS }, (box) => open(portalVars(box))).exec();

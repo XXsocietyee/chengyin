@@ -59,6 +59,7 @@ function mount(kind, props = {}) {
       if (name.endsWith('/gk-result.js')) return { ok() {}, bad() {}, reset() {}, clearTimers() {} };
       if (name === './faces.js') return { faceMark() { return ''; }, faceCode() { return ''; }, toDataUri(x) { return x; } };
       if (name.endsWith('/d20-renderer.js')) return { createD20Renderer() { throw new Error('unexpected canvas'); } };
+      if (name.endsWith('/sky-style.js')) return require('../../pages/playkit/utils/sky-style.js');
       throw new Error('unexpected dependency: ' + name);
     },
   }, { filename: file });
