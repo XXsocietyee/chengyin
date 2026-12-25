@@ -143,6 +143,7 @@ function methods(send) {
         && c.epoch === now.epoch;
     },
     _helpSet(patch) {
+      if (this._lateWrite && this._lateWrite('nohelp', () => this._helpSet(patch))) return;
       const next = Object.assign({}, this.data.helpPanel, patch), dice = this._runPanels;
       if (dice) next.rows = dice.mod.pay(next.rows, this._helpDice());
       this.setData({ helpPanel: next });

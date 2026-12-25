@@ -15,6 +15,14 @@ const methods = {
     if (on('split')) h.split = (h.split || 0) + 1; if (on('late')) h.late = (h.late || 0) + 1
     return !!this.data.sky && on('split')
   },
+  /** 只给真机对照：diceOff 写 nogo（按钮晚收）、nohelp（提示面板晚写），start 回来 1.5 秒以后才写。true = 已经排好，这一次别写 */
+  _lateWrite(k, f) {
+    const g = (getApp() || {}).globalData || {}, left = (this._backAt || 0) + 1500 - Date.now()
+    if (!this.data.sky || left <= 0 || String(g.diceOff || '').split(',').indexOf(k) < 0) return false
+    const h = g.offHit = g.offHit || {}; h[k] = (h[k] || 0) + 1
+    setTimeout(() => { if (!this._playDisposed) f() }, left)
+    return true
+  },
   /** 这一样还要等多少毫秒才能写 */
   _cutLeft(k) { return this.data.sky && this._cutAt && (this._cutOn || {})[k] ? Math.max(0, this._cutAt + CUT[k] - Date.now()) : 0 },
   /** go 打开玩法。true = 归这里管，等回来了再 go。story：go 里还会再走一遍 startGame，那一遍直接放行。auto：读到自己开的，不震 */
@@ -28,7 +36,7 @@ const methods = {
     const was = at()
     this._startId = id
     act.run(this, key(id), { mute: !!auto, again: true, send: () => g.open(node), done: (r) => {
-      const g0 = (getApp() || {}).globalData || {}; if (g0.trailMark) g0.trailMark('back')
+      const g0 = (getApp() || {}).globalData || {}; if (g0.trailMark) g0.trailMark('back'); this._backAt = Date.now()
       if (this._playDisposed || this._startId !== id || at() !== was) return   // 关掉了、走开了、点了别的站
       if (r && r.refused) { toast(r.refused); return }
       if (this.data.kitStart.show) this.closeKitStart()
