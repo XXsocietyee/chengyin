@@ -65,7 +65,7 @@ function createFlow(o) {
   function open(run) {
     const s = F.read(run, kind);
     if (!s || s.off || s.error) { st = 'done'; result = { kind, off: true }; emit('done', result); return; }
-    S = s; ver = s.ver; sid = s.sid; luck = s.luck; sta = s.sta; setRow(mine(s), s.die || s.ahead); if ((s.die || s.ahead || {}).mode) emit('die', 'pair');
+    S = s; ver = s.ver; sid = s.sid; luck = s.luck; sta = s.sta; if ((s.die || s.ahead || {}).mode) emit('die', 'pair'); setRow(mine(s), s.die || s.ahead);   // 先有第二颗，才知道右边空多宽
     const d = s.die;
     if (d && kind === 'first') { played = keyOf(d); cur = d; emit('die', 'gone'); return finish(true); }   // 掷过了，回来接着分点：两颗早就收走了，不再摆出来
     if (d && !d.final) {                                                                                            // 掷过、没过、还没回答

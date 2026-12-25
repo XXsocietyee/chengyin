@@ -16,10 +16,10 @@ test('原因：label 原样，没有 label 的用自己那几句；同一样合�
   assert.deepEqual(list([{ k: 'mod', n: 1, label: '甲' }, { k: 'mod', n: -2, label: '乙' }, { k: 'mod', n: 2, label: '甲' }, { k: 'mod', n: -1, label: '甲' }]), ['乙-2', '甲-1', '甲3']);
   assert.deepEqual(F.tell({ mode: 'disadvantage', why: '天黑了' }), { t: '天黑了', up: false, n: '↓' }); assert.equal(F.tell({ mode: '', why: '' }), null); assert.equal(F.tell(null), null);
 });
-test('原因：轮到你才出，掷出去就收；断网回手里再出；再掷的时候照旧有；字的框在宠物右边、它那颗上面，不碰气泡和你那颗', async () => {
+test('原因：轮到你才出，掷出去就收；断网回手里再出；再掷的时候照旧有；字的框在你那颗右边、它那颗下面，不碰气泡和两边的骰子', async () => {
   for (const [W, H] of [[320, 568], [390, 844]]) for (const reduced of [false, true]) {
     const x = deal(MORE['原因多'], { W, H, reduced, top: 24, cap: { left: W - 97, bottom: 60 } }); await x.go(32); assert.ok(!x.view.whyOn); await x.until('wait'); await x.go(900); assert.equal(x.view.whyOn, true); assert.equal(x.view.why.length, 8); assert.equal(x.view.why[0].t, '灯还亮着');
-    const v = x.s.rival.at(), u = x.s.ui.bub, mine = [x.s.die.at(), x.s.die.mate.at()], seen = new Set(); for (let t = 0; t < 9000; t += 100) { await x.go(100); const l = x.s.ui.list, on = l.rows.filter(q => q.on); assert.ok(on.length >= 3 && on.length <= 8); on.forEach(q => { seen.add(q.t + q.n); assert.ok(q.bottom <= v.y - v.r + 1, '压到它那颗'); assert.ok(q.top >= 60, '顶到胶囊'); assert.ok(u.y + u.h <= q.top + 1 || u.x + u.w / 2 <= q.left + 1, `压到气泡 ${W} ${u.y + u.h} ${q.top}`); mine.forEach(c => assert.ok(c.y - c.r > q.bottom, '压到你那颗')); }); } assert.equal(seen.size, 8, '掷之前每一条都看得到');
+    const v = x.s.rival.at(), u = x.s.ui.bub, mine = [x.s.die.at(), x.s.die.mate.at()], seen = new Set(); for (let t = 0; t < 9000; t += 100) { await x.go(100); const l = x.s.ui.list, on = l.rows.filter(q => q.on); assert.ok(on.length >= 3 && on.length <= 8); on.forEach(q => { seen.add(q.t + q.n); assert.ok(q.top >= v.y + v.r, '高过它那颗的底，看着像它的'); assert.ok(q.top >= 60, '顶到胶囊'); assert.ok(u.y + u.h <= q.top + 1 || u.x + u.w / 2 <= q.left + 1, `压到气泡 ${W} ${u.y + u.h} ${q.top}`); mine.forEach(c => assert.ok(q.left >= c.x + c.r, '压到你那颗，它自己跳的时候也不许')); }); } assert.equal(seen.size, 8, '掷之前每一条都看得到');
     x.s.flow.cast([0, -1]); await x.go(32); assert.equal(x.view.whyOn, false); x.free();
   }
   const s = thrown(MORE['原因'], { net: (i, k) => (k === 'roll' && !i ? { down: 1 } : { ms: 100 }) }); s.step(1200); s.until('wait'); assert.deepEqual(s.of('ui', 'hand').filter(q => q.a[0]).length, 2); s.until(['ask', 'done']);

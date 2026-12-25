@@ -50,7 +50,7 @@ function createStage(o) {
     if (!scene.film && !f) mate.body.q = die.body.q.slice(); if (lamp.read && mate.seen) mate.seen(); un(); parts.pair(scene, die, mate); un = die.on(hear);
   };
   const icons = o.icons || (() => '');
-  const ui = createUi({ W, H, safe: o.safe || 0, top: o.top || 0, cap: o.cap, look, clock, reduced: still, set: o.set, icons });
+  const ui = createUi({ W, H, safe: o.safe || 0, top: o.top || 0, cap: o.cap, look, clock, reduced: still, set: o.set, icons, edge: () => Math.max(...[die].concat(mate || []).map(k => { const c = k.at(); return c.x + c.r; })) });
   const port = petPort({ get W() { return view.W; }, get dx() { return view.dx; }, get dz() { return view.dz; }, get f() { return view.f; }, proj: (...a) => { const b = view.bob; view.bob = 0; const s = view.proj(...a); view.bob = b; return s; }, Y: q => view.Y(q) }, o.pet, (t, ms) => ui.say(t, ms), sizeOf(o.who).top, o.tall, o.who, () => lensAt, still), pet = port; lamp = createLamp({ pet, ground: parts.groundOf(look, pal), still });
   flow = createFlow({ kind, get from() { return !!from; }, reduced: still, who: o.who, prize: o.prize, now: clock.now, tapWin: () => !win || win.tap(), emit: (who, what, ...a) => { if (!off && !gone) (DO[who][what] || DO[who]._)(...a, what); } });
 
@@ -241,8 +241,9 @@ function createStage(o) {
   const rise = () => { const k = here(), b = pet.box(); return arrow(k.x, k.y - k.r + low, b.bottom + low); };
   /* 它那颗旁边的「+4」。它输了、灭了，跟着暗；收没了就不写 */
   const extra = () => { if (!theirs0.more) return; const c = flow.cur; ui.more((rival.flat || rival.body).visible ? theirs0.more : '', rival.at(), /^(show|done)$/.test(flow.st) && c && c.ok ? 0.45 : 1, (W - 6 - lensAt.x) / lensAt.z + lensAt.x /* 镜头推近时右边还看得见的地方 */); };
-  /* 原因写在宠物右边、它那颗上面：不压你那颗，也不压它的话 */
-  const beside = () => { const y = view.proj(rx, 5, -Rd).y; return Math.round(((y - lensAt.y) * lensAt.z + lensAt.y - lensAt.up + low - 6) / 4) * 4; }, trio = () => [die, rival].concat(mate || []);
+  /* 原因写在你那颗右边：两边的骰子在屏上哪、字最低到哪、离骰子多远 */
+  const beside = () => { const f = c => ({ x: (c.x - lensAt.x) * lensAt.z + lensAt.x, y: (c.y - lensAt.y) * lensAt.z + lensAt.y - lensAt.up + low, r: c.r * lensAt.z }); const c = die.at(), p = die.pos; if (mate && scene.gl) Object.assign(c, { x: 0, y: 0 }, view.proj(p.x, p.y, p.z));   // 两颗的停下还要各自站好：按最后站的地方算
+    return { die: f(c), foe: f(rival.at()), floor: ui.rowTop, pad: !mate ? 2 : scene.gl ? 6 : 16 }; }, trio = () => [die, rival].concat(mate || []);
   const face = k => { const b = k.flat, w = gone && k === die ? gone.die : k === rival && melt && melt.w || null, o = gone && k !== die && gone.fade < 1 ? gone.fade : k !== rival && hushed > 600 ? 0.76 + 0.24 * glow() : 1, q = w ? w.at(k.at()) : k.at(), z = Math.round(q.r / 66 * 100) / 100; return !b.visible ? '' : `${b.tone || (b.luck && k !== rival && +b.num <= b.luck ? 'warm' : b.lit ? 'lit' : 'cut')}|${b.num}|transform:translate(${Math.round(q.x - 70)}px,${Math.round(q.y - 70)}px) scale(${z}) rotate(${Math.round(b.rot % 360)}deg)${o < 1 ? ';opacity:' + Math.round(o * 100) / 100 : ''}`; };
   const later = (ms, f) => ui.tween(ms, () => {}, f);
   const loop = () => { raf = clock.raf(loop); const n = clock.now(), d = n - last; last = n; if (pick && !gone) pick.count(d); scene.beat(n); frame(clamp(d, 1, 50)); };
