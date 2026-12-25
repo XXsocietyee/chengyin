@@ -17,7 +17,7 @@ module.exports = Object.assign(K.define('ask', {
   },
   on: {
     open(s) { if (s.open) tell(s, { say: s.open }); }, answer(s, a) { s.st = 'you'; s.back = a.back; tell(s, a); },
-    said(s, hit) { if (hit) { K.act(s, 'poke'); K.hop(s, 0); } else K.act(s, 'idle'); /* 答完一句，旁边听的那只抖一下 */ K.ask(s); if (!s.back && !s.left.length && s.more) K.later(s, 500, 'more'); },
+    said(s, hit) { if (hit) { K.act(s, 'poke', 700 /* 抖完回到待机，脸朝玩家 */); K.hop(s, 0); } else K.act(s, 'idle'); /* 答完一句，旁边听的那只抖一下 */ K.ask(s); if (!s.back && !s.left.length && s.more) K.later(s, 500, 'more'); },
     more(s) { const t = s.more; s.more = ''; tell(s, { say: t }); }
   },
   input(s, ev) {

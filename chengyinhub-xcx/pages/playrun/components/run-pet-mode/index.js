@@ -25,6 +25,7 @@ Component({
   pageLifetimes: { show() { this.bg = 0; this.setData({ away: false }); this.flow(); }, hide() { this.chatDrop(); this.chatFold(); this.bg = 1; if (this.pk && this.pk.got) this.pkEnd(); this.flow(); this.setData({ away: true }); } },
   observers: {
     face(v) { if (v !== 'road' && v !== 'arrive') this._tied = 0; },   // 托盘拆了，下次重新绑
+    'typing, log'(typing, log) { this.tell('tidy', !!(typing || log && log.length)); },   // 聊天时地上不画脚印圈
     top(v) { if (this.data.on) this.tell('roof', v + 52); },   // 气泡最高只到「往哪走」那一排下面
     show(v) { if (this.up) { if (v) this.open(); else this.shut(); } },
     'look, pal, pet, reduced'() { if (this.data.on) this.paint(); },
