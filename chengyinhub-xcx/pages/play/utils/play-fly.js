@@ -16,6 +16,9 @@ const storyResume = require('./story-resume.js');
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
 const CN = '一二三四五六七八九十';
 const HOLD_WAIT = 3000;   // 分点那一屏最多为地图扣这么久
+let drew = null;   // 代码画好的那张底 { id, local, bleed }：同一条线、同一外观，再进页直接用，一块画布都不建
+/** 图文件都还在不在 */
+const there = (paths) => { const fs = wx.getFileSystemManager && wx.getFileSystemManager(); return !fs || !fs.access ? Promise.resolve(true) : Promise.all(paths.map((path) => new Promise((ok, no) => fs.access({ path, success: ok, fail: no })))).then(() => true, () => false); };
 const DICE_WAIT = 2000;   // 开了掷骰:清单最多等这么久,到点就用代码画的底
 // 不是玩法的配置段(服务端投影先写 hintChallenge,再 timer / leaderboard / multiplayer…;每站都开着):不能算成玩法(真机 12-19 第二轮「3 个玩法」)
 const NOT_KIT = ['schemaVersion', 'mistakeCooldownSec', 'hintLadder', 'outcomeRules', 'hintChallenge', 'backgroundMusic', 'present', 'timer', 'leaderboard', 'multiplayer'];
@@ -142,12 +145,15 @@ function methods() {
       this._flyPatchKm();
       const look = String((this._look || {}).style || 'STARDUST').toLowerCase(), gone = () => this._playDisposed || this._flyLayout !== L, rest = () => new Promise((ok, no) => setTimeout(() => (gone() ? no(new Error('走了')) : ok()), 16));
       const bad = (e) => { this._flyWhy = 'land ' + (e && (e.message || e.errMsg)); };   // 底画不出来:路线、站点照样走,只有底色
-      try {
-        this._flyDrew = require.async('../../playkit/utils/fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), view: this._flyView(), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then(({ canvas, bleed, near, at, clear }) => {
+      const id = [this.data.topicId, look, L.W, L.H].concat(this._flyView()).join() + JSON.stringify(L.stopPts), put = (v) => { if (gone()) return; this._flyLocal = v.local; this._flyBleed = v.bleed; if ((this.data.routeFly.show || this.data.routeFly.hold) && !this.data.routeFly.img) this.setData({ 'routeFly.img': v.local, 'routeFly.bleed': this._flyUnder() }); };
+      const paint = () => require.async('../../playkit/utils/fly-land.js').then((m) => m.bake({ L, look, seed: String(this.data.topicId || ''), view: this._flyView(), rest, make: (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height }) })).then(({ canvas, bleed, near, at, clear }) => {
           const free = () => { canvas.width = canvas.height = near.width = near.height = 1; }, save = (c) => new Promise((success, fail) => wx.canvasToTempFilePath({ canvas: c, fileType: clear ? 'png' : 'jpg', quality: 0.9, success: (r) => success(r.tempFilePath), fail }));
           if (gone()) { free(); return; }
-          return save(canvas).then((a) => save(near).then((b) => [a, b])).then(([a, b]) => { free(); if (gone()) return; this._flyLocal = a; this._flyBleed = { bleed, near: b, at }; if ((this.data.routeFly.show || this.data.routeFly.hold) && !this.data.routeFly.img) this.setData({ 'routeFly.img': a, 'routeFly.bleed': this._flyUnder() }); }, (e) => { free(); bad(e); });
-        }).catch(bad);
+          return save(canvas).then((a) => save(near).then((b) => [a, b])).then(([a, b]) => { free(); drew = { id, local: a, bleed: { bleed, near: b, at } }; put(drew); }, (e) => { free(); bad(e); });
+        });
+      try {
+        const was = drew && drew.id === id ? drew : null;
+        this._flyDrew = (was ? there([was.local, was.bleed.near]) : Promise.resolve(false)).then((ok) => (ok ? put(was) : paint())).catch(bad);
       } catch (e) { bad(e); }
     },
     /** 代码画的底摆在哪;星尘、城市再垫一张掷骰场景的远景:只用已经下好的,没有就是包里那张 */
