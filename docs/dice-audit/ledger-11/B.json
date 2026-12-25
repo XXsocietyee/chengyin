@@ -1,9 +1,9 @@
 {
  "head": "432e849fb0e5e8572bdca9ffd27157a7c6fa9107",
  "counts": {
-  "有代码、手机没验": 60,
-  "业主后来改了": 8,
-  "一致": 2,
+  "有代码、手机没验": 81,
+  "业主后来改了": 9,
+  "一致": 4,
   "没做": 1
  },
  "items": [
@@ -795,6 +795,270 @@
     "size": "小",
     "diff": "网页 floor() 把写过的句子算挡着（pet.js:10），小程序没算"
    }
+  },
+  {
+   "id": "L5-054",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/buddy.js:9",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:345; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:356; chengyinhub-xcx/pages/playrun/components/run-pet/index.js:137; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:125; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:154",
+   "used": "q-shell/index.js:345（答错）、:356（答对）问 q.tucked()，收着就整段返回；q-shell/index.wxml:33 挂 run-pet（mode=quiz）；故事页 run-stage/index.wxml:8、游玩页 pages/play/index.wxml:1640 挂 q-shell",
+   "look": "收起宠物后：长回复答对时「继续」不让位；排满的排序题第二次答错不出线索条",
+   "diff": "上回缺的两处收起分支已补：不出线索条、按钮不右移（提交 51d45b26b）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-055",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/buddy.js:14-18; proto/run/src/run.css:51-52",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-pet/core.js:152-169; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:339-349; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:11-16",
+   "used": "q-shell/machine.js:242 发 pet bad → q-shell/index.js:332 → :348 cue.bad → q.bad；q-shell/index.wxml:33 挂 run-pet（mode=quiz）；故事页 run-stage/index.wxml:8、游玩页 pages/play/index.wxml:1640 挂 q-shell",
+   "look": "答错后探头高度：矮屏和带底部横条的 iPhone 上是否比网页高、是否压到最后一项；缩回前有没有先站直",
+   "diff": "170 起、0.5 秒回弹、0.42 秒缩回同网页。停留改成读字时间（至少 3 秒）+0.5。探头终点为露整张脸抬高：没有安全区也按 28 算（core.js:159），默认站位比网页的 46 高约 15～22 像素（按代码算，未实看），依据 docs/delivery/dice-run/bubble-fit.md:39。垂头 3.2 秒，缩回前约 0.3 秒先站直（选图除外）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-056",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/buddy.js:16-17",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:24-26; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:332-344; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:381",
+   "used": "q-shell/index.js:338 _badNow 等题组件报「错」或 settle 才叫；:344 按各题 pet.js 的 wait.bad 延时",
+   "look": "连错两下只来一次；开减弱动态后答错立刻来；起算时刻和网页比",
+   "diff": "默认 520 毫秒、各题秒数同网页，提前 40 毫秒叫；从题组件报「错」起算（网页是扣血那一刻）；减弱动态 0；再错先 _off(pet) 只留后一下。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-057",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/buddy.js:15",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:12; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:154",
+   "used": "q-shell/index.js:345-348 读 run.stat.hp 传给 cue.bad",
+   "look": "最后一点 HP 答错时宠物不探头，直接摇球",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-058",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/buddy.js:15-17",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:13; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:156-163; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:416; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:348; chengyinhub-xcx/pages/playrun/story/quiz.js:642-647",
+   "used": "q-shell/index.wxml:33 bind:act=onPetAct → q-shell/index.js:416 onHint → 故事页 quiz.js:223 _quizHint",
+   "look": "同一题错两次且还有提示：气泡样子、点了是否出提示、嗅一下再缩回、多出的两下小跳",
+   "diff": "7 秒、6.7 秒、嗅 1.5 秒、1.3 秒后缩回同网页。气泡是外观换亮边加箭头、不是下划线（bubble-fit.md / skins/bubble.wxss）；多 0.7 秒和其后一次小跳（brief/00-共同.md 示范规矩）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-059",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/buddy.js:19-24; proto/run/src/buddy.js:13; proto/run/src/run.css:50; proto/run/src/run.css:52",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-pet/core.js:123-149; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:19-22; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:353-366; chengyinhub-xcx/pages/playrun/components/q-shell/layout.js:131-137",
+   "used": "q-shell/machine.js:286 发 pet good → q-shell/index.js:343 _good → :365 q.good",
+   "look": "一次答对：从右边跑进来站在「继续」上、欢呼、两跳高度和压扁",
+   "diff": "走 0.62 秒、0.64 秒欢呼 2.6 秒、跳 34/20、间隔 620 同网页。看过提示的不算一次答对、改成走进来点头（q-shell/API.md:24、contract/dice-run/README.md:139）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-060",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/buddy.js:23",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-pet/core.js:129-138; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:21; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:363-365",
+   "used": "q-shell/index.js:363 first=x.first 传给 cue.good → :365 q.good",
+   "look": "错过一次再答对：走进来只说话不跳",
+   "diff": "1.7 秒、句子停 2.2 秒同网页；回复很长、底下没地方说话时连说话动作也不做（core.js:136），网页仍做。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-061",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/buddy.js:22; proto/run/src/run.css:54; proto/run/src/run.css:70",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/layout.js:131-137; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:364; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:128-137; chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:32",
+   "used": "q-shell/index.js:269 L.stand 算站位，:364 改 view.right，wxml:32 按钮右移",
+   "look": "长回复题答对：宠物缩小站到「继续」右边、按钮收窄、话在底下不压字",
+   "diff": "缩放范围、0.5、右移 98、跳 10/6 同网页。话可折两行（网页不折行），实在没地方就不说（most/mute）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-062",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/run.css:53",
+   "mini": "chengyinhub-xcx/pages/playrun/components/run-pet/index.wxml:5-9; chengyinhub-xcx/pages/playrun/components/run-pet/index.wxss:7-10; chengyinhub-xcx/pages/playrun/components/run-pet/index.js:106",
+   "used": "q-shell/index.wxml:33 挂 run-pet（mode=quiz）；故事页 run-stage/index.wxml:8、游玩页 pages/play/index.wxml:1640 挂 q-shell；rp__hit / rp__fold 只在 corner 渲染",
+   "look": "答题结果时点宠物身上没反应、按钮照样能点；没有收起箭头和头上的纸",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-063",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/buddy.js:11; proto/run/src/buddy.js:27",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/machine.js:110; chengyinhub-xcx/pages/playrun/components/q-shell/machine.js:299; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:341-342; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:120; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:174",
+   "used": "关题 / 下一题 / 重开 emit pet gone → q-shell/index.js:342 q.gone()",
+   "look": "宠物说话时按返回或点「继续」，它和气泡立刻一起没",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-064",
+   "status": "有代码、手机没验",
+   "proto": "proto/run/src/buddy.js:13; proto/run/src/buddy.js:17; proto/run/src/buddy.js:22-23; proto/run/src/run.css:55",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:364; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:26; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:28; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:145; chengyinhub-xcx/pages/playrun/components/run-pet/body.js:50",
+   "used": "q-shell/index.js:364 减弱动态时 a.at=0；:344 答错延时 0；:365 不排转身",
+   "look": "开「减少动态效果」答对、答错：立刻站好立刻说话、不跳",
+   "diff": "上回缺的答对等待已补（a.at = still ? 0，提交 51d45b26b）；不跳（body.play 在减弱动态下不演）、位置直接到。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-065",
+   "status": "一致",
+   "proto": "proto/run/src/buddy.js:8",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:4; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:21; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:130",
+   "used": "q-shell/cue.js:21 c.ok2 缺省时用 OK2（c 来自 q-shell/index.js:340 petOf）；现有题型都自带 ok2，和网页一样很少走到",
+   "look": "",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-066",
+   "status": "一致",
+   "proto": "proto/run/src/buddy.js:8",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:4; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:21; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:130",
+   "used": "q-shell/cue.js:21 c.ok2 缺省时用 OK2（同上）",
+   "look": "",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-067",
+   "status": "业主后来改了",
+   "proto": "proto/run/src/buddy.js:8; proto/run/src/buddy.js:17",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:4; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:13; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:156; chengyinhub-xcx/pages/playrun/core/pet-words.js:13-21; chengyinhub-xcx/pages/playrun/components/run-pet/index.js:50",
+   "used": "run-pet/index.js:50 mood 传给 core，HP 掉到 1 时 core.js:156 改用看血那句",
+   "look": "答错后 HP 只剩 1：气泡说的是哪一句",
+   "diff": "生命改叫 HP，通用句改成「HP 只剩 1 了，慢慢来。」（docs/delivery/dice-run/hp-patch.md:10）；MOOD_ON 开着时实际说按宠物分的看血句（pet-words.js:16-20）。pet-words.js:13 写「业主看过才上线」，没查到业主认可看血句的记录。",
+   "by": "B",
+   "sure": false
+  },
+  {
+   "id": "L5-116",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/choice/pet.js:8-10; proto/kinds/choice/pet.css:2-4",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-choice/pet.js:7-12; chengyinhub-xcx/pages/playrun/components/q-dot/pet.js:6-12; chengyinhub-xcx/pages/playrun/components/q-shell/kinds.js:12-13",
+   "used": "q-shell/index.js:340 petOf(kind) → cue → q.good / q.bad",
+   "look": "四套外观选择题答对答错：站位、气泡两行、压扁弹起、探头碰不碰最后一项和底下的圆",
+   "diff": "秒数、站位、台词、压扁弹起帧同网页。探头为露脸抬高，按代码算比网页高约 21～27 像素（core.js:159，未实看）。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-118",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/image/pet.js:5-14; proto/kinds/image/pet.js:25",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:17; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:22; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:129-134; chengyinhub-xcx/pages/playrun/components/run-pet/turns.js:11-25; chengyinhub-xcx/pages/playrun/components/q-image/index.js:140",
+   "used": "q-shell/index.js:363 把 box.cw 交给 cue.good，:365 q.good",
+   "look": "一次圈对：1.25 秒后转一整圈、方向跟手一样；图没下完不转",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-119",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/image/pet.js:19-24; proto/kinds/image/pet.css:2-5",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-image/pet.js:7-13; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:380; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:167; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:171-172; chengyinhub-xcx/pages/playrun/components/q-image/engine/model.js:309",
+   "used": "q-image/engine/model.js:309 o.feel('right') → q-shell/index.js:380 q.calm()；pet.js droop → cue.js:15 → core.js:167",
+   "look": "选图答错后马上圈对：是否立刻缩回；一直垂头；图铺到底时头压不压图",
+   "diff": "上回缺的两处已补：又圈对马上缩回、一直垂头到缩回（提交 51d45b26b）。剩一处要实看：露脸抬高（core.js:159）使图底下空得少时比网页高约 22 像素，可能压到图角。",
+   "by": "B",
+   "sure": false
+  },
+  {
+   "id": "L5-121",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/match/pet.js:8; proto/kinds/match/pet.js:10; proto/kinds/match/pet.css:1-3",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-match/pet.js:11-15; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:348",
+   "used": "q-shell/kinds.js:8 → q-shell/index.js:348 cue.bad(box)",
+   "look": "连线答错：行数多时缩到 0.54 贴底、压不压最后一行",
+   "diff": "秒数、46 像素门槛、0.54 同网页；剩不到 32 或屏宽不到 390 时只露头不说话（brief/fit-320.md 第 5 条）。说话时探头为露脸抬高（core.js:159），缩小那版比网页高约 23～29 像素，按代码算可能压到最后一行，未实看。",
+   "by": "B",
+   "sure": false
+  },
+  {
+   "id": "L5-122",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/pet.js:4; proto/kinds/order/pet.js:10-11; proto/kinds/order/pet.css:1-5",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-order/pet.js:8-24; chengyinhub-xcx/pages/playrun/components/q-order/index.js:139-142",
+   "used": "q-shell/index.js:348 cue.bad(area, box)",
+   "look": "排序答错：左下角探头、气泡朝右不压工具；排满时只露头",
+   "diff": "站位、气泡、1.75 秒、70 像素同网页；减弱动态且排满时网页多缩 58，这里仍是 46。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-123",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/pet.js:13-14; proto/kinds/order/pet.css:6",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:414-415; chengyinhub-xcx/pages/playrun/components/q-shell/index.wxml:27; chengyinhub-xcx/pages/playrun/components/q-shell/index.wxss:24-26; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:14-16; chengyinhub-xcx/pages/playrun/components/q-shell/layout.js:15",
+   "used": "q-shell/index.js:349 _tip(a.tip)，点了 onTip（:415）→ onHint",
+   "look": "排满的排序题第二次答错：左上出「我闻到一条线索」、0.26 秒滑入、7 秒消失、点开提示",
+   "diff": "时长、左 112、圆角、字号同网页；底色用外观气泡样式、不是白底下划线；top 按胶囊算，不固定 74。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-124",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/order/pet.js:15",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:349; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:383-386; chengyinhub-xcx/pages/playrun/components/q-order/model.js:138-142",
+   "used": "q-order 的 busy 事件 → q-shell/index.wxml:6 bind:busy=onBusy → q.act(idle,1500)",
+   "look": "排序题第一次错和第二次错（出提示时）立刻重新拿工具：它有没有抬头",
+   "diff": "上回缺的提示分支已补：_sad 在有提示时记 7 秒（q-shell/index.js:349，提交 51d45b26b）。靠拿起工具的事件，不是网页的 100 毫秒轮询。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-125",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/sorting/pet.js:12; proto/kinds/sorting/pet.css:1-3",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-sorting/pet.js:7-14; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:15; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:113; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:167",
+   "used": "run-pet/core.js:167 pull(x.tug)，run-pet/index.js:121 画出来",
+   "look": "分类答错探头后左右拽两下；只剩 1 或给提示时不拽",
+   "diff": "",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-126",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/spell/pet.js:6; proto/kinds/spell/pet.css:1-3",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-spell/pet.js:16-38; chengyinhub-xcx/pages/playrun/components/run-pet/core.js:159-160",
+   "used": "q-shell/index.js:348 cue.bad 带 slide / bub / spot",
+   "look": "选字答错：从右边滑进来站在匾和字块之间，字大小正常",
+   "diff": "从右 260 滑 0.5 秒、0.44 倍、气泡 2.27 同网页；屏宽不到 390 且站不下时改在字块下露头不说话。",
+   "by": "B",
+   "sure": true
+  },
+  {
+   "id": "L5-127",
+   "status": "有代码、手机没验",
+   "proto": "proto/kinds/story/pet.js:8-21; proto/kinds/story/pet.css:2-3",
+   "mini": "chengyinhub-xcx/pages/playrun/components/q-shell/index.js:267-269; chengyinhub-xcx/pages/playrun/components/q-shell/index.js:358-361; chengyinhub-xcx/pages/playrun/components/q-shell/layout.js:110-134; chengyinhub-xcx/pages/playrun/components/q-shell/cue.js:28; chengyinhub-xcx/pages/playrun/components/q-story/pet.js:4",
+   "used": "q-shell/index.js:367 story 分支 _later(pet, storyDelay, come)",
+   "look": "剧情选完：约 1 秒后慢慢走来闻一闻，找的是不是短行右边的空处，会不会压字",
+   "diff": "上回「站位不像网页」已改回：layout.js perch 照网页 floor 找右边最空处（提交 51d45b26b）。差别：行宽按字数估；回复长到要滚时仍只按「继续」上沿算；字宽不是量 DOM。",
+   "by": "B",
+   "sure": true
   }
  ]
 }
