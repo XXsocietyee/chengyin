@@ -170,6 +170,7 @@ Component({
     /* ---------- 骰子提前备好 ---------- */
     // 出发页开着、或者读到能掷的那一段就备；掷着停手；别的时候放掉
     _warm() {
+      { const g = (typeof getApp === 'function' && (getApp() || {}).globalData) || {}; if (String(g.diceOff || '').split(',').indexOf('warm') >= 0) { const h = g.offHit = g.offHit || {}; h.warm = (h.warm || 0) + 1; return; } }   // 只给真机对照：不提前备骰子
       if (this._away || !this._live) return;
       if (!this._dice) this._dice = createReady({
         parts: duelParts,
