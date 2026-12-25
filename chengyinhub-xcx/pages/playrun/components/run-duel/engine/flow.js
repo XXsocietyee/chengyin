@@ -282,6 +282,7 @@ function createFlow(o) {
     big = { at: base === null ? now() : base, off: 0 }; emit('ui', 'big', d);
     if (!d.ok && kind !== 'end' && !asks(d)) later(BIG.talk, () => say(words(kind === 'first' ? 'startLost' : 'midLost', o.who), 0), true);      // 输了马上接一句；还能再掷就先不说「归我了」，等它问完
     later(BIG.in + BIG.rest, hide, true);
+    if (kind === 'end' && !asks(d)) later(BIG.in + BIG.rest + BIG.out + BEAT.bow, won, true);      // 后面接结局：不等输赢那段演到底，大字没了就收
     later(Math.max(300, landed + NET.limit - next - now()), () => { if (st === 'show') { emit('win', 'skip'); won(); } }, true);   // 再慢也不让手干等
   }
   /* 没过就问：再掷一次花 1 点体力，有几点就能再掷几次；没有体力，先去摇球。旧后端只问一次，花光幸运 */

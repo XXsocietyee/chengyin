@@ -521,7 +521,7 @@ function methods(req, tools) {
     if (e.detail.scene === 'ending' && e.detail.step === 'solo' || e.detail.scene === 'duel' && e.detail.kind === 'end' && e.detail.step === 'leave' && !e.detail.back) this._diceEndAsk().catch(() => {})
     if (this._diceWallet && ['ending', 'passport'].includes(e.detail.scene)) { this._diceWallet.ready(); this._diceRoad() }
     if (this._dice) { this._dice.view(Object.assign({ notice: this._diceStage && this._diceStage.data.notice }, e.detail)); this._quizAgain() } if (e.detail.scene === 'quiz' && e.detail.step === 'back') this._quizFold(true)   // 题自己那颗返回：正文和顶栏同一时候淡回来
-    if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(c && c.notice)
+    if (this._dicePet) { this._diceHead.view(e.detail.scene, e.detail.step, e.detail.mute); this._dicePet.view(e.detail) } if (this._diceLook) this._diceLook.view(); if (this._bagFail) this._bagFail(c && c.notice)
     if (!fly) this._taleLet() },
   /** 总控的提示条在顶栏下面：页面自己的路线提示和它同一个位置，让它。玩家点了总控那颗「再试一次」，路线也跟着重读，读回来再放开 */
   _diceNote(on) {

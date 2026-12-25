@@ -170,7 +170,7 @@ Component({
     /* 后面接什么（总控的 tale）：wait 还没备好，宠物和骰子留着慢慢暗，不先黑；ink、last 这一套还没淡完那一屏就要写字，大骰子先走，走了把画布让给它；别的照常 */
     _fade(tale) {
       const swift = tale === 'ink' || tale === 'last'; this._tale = tale; clearTimeout(this._end); this.setData({ out: true, slow: tale === 'wait', swift }); if (tale === 'wait') return;
-      if (swift) this._later(() => this._strip(), 200); this._end = this._later(() => this._free(), 460);
+      if (swift) { if (this._s) this._s.ebb(200); this._later(() => this._strip(), 200); } this._end = this._later(() => this._free(), 460);
     },
     _strip() { const s = this._s, c = this._cv; if (!s || this._bare) return; this._bare = true; s.bare(); this._clock.use(canvasClock(null)); this._cv = null; if (this._lit) { this._lit.free(); this._lit = null; } this.setData({ cvs: [], flat: false }); if (c) freeCanvas(c); this.fireAct('die-canvas-freed'); },
     _free() {

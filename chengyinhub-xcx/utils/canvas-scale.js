@@ -2,19 +2,24 @@
 const STEPS = [3, 2.4, 2];
 const SIDE = 4096;      // 一边最多多少像素
 const MAX_SIDE = 1365;  // 护照那样一次要十几张的贴图，一边到这里，省内存
-const KEY = 'cy_canvas_step';
+const KEY = 'cy_canvas_step', DAY = 'cy_canvas_day';   // 停在第几档；哪天降的
 const SLOW = 20;        // 平均一格超过这么多毫秒 = 不到 50 帧
 const SKIP = 10;        // 刚动起来的几格不算
 const COUNT = 45;       // 数这么多格下一次结论
-let phone = null, step = 0, low = false;
+let phone = null, step = 0, low = false, up = false;   // up：这次是从高一档试起的，还没量出跟不跟得上
+
+const today = () => new Date().toDateString();
+const put = (k, v) => { try { wx.setStorageSync(k, v); } catch (e) { /* 下次再量 */ } };
 
 function read() {
   if (phone) return phone;
-  phone = { dpr: 2, old: false }; step = 0;
+  phone = { dpr: 2, old: false }; step = 0; up = false;
   try { phone.dpr = Number(wx.getWindowInfo().pixelRatio) || 2; } catch (e) { /* 用 2 */ }
   try { const m = Number(wx.getDeviceInfo().memorySize); phone.old = m > 0 && m < 3600; } catch (e) { /* 当新手机 */ }
   try { const s = Number(wx.getStorageSync(KEY)); if (s >= 1 && s <= STEPS.length) step = s - 1; } catch (e) { /* 从头量 */ }
-  if (phone.old || low) step = 2;
+  if (phone.old || low) { step = 2; return phone; }
+  // 降过的不是一辈子：过了那天，进小程序从高一档试，跟得上记回去、下次再往上；跟不上当天不再试
+  try { if (step && wx.getStorageSync(DAY) !== today()) { step -= 1; up = true; } } catch (e) { /* 照存的那档 */ }
   return phone;
 }
 const fit = (k, w, h) => Math.min(k, (read().old ? MAX_SIDE : SIDE) / Math.max(w || 1, h || 1, 1));
@@ -32,7 +37,7 @@ function pace(onStep) {
   let last = null, n = 0, sum = 0, was = 0, from = 0, off = phone.old;
   const again = () => { last = null; n = 0; sum = 0; };
   const go = (s) => { step = s; again(); if (onStep) onStep(); };
-  const keep = () => { was = 0; try { wx.setStorageSync(KEY, step + 1); } catch (e) { /* 下次再量 */ } };
+  const keep = () => { was = 0; up = false; put(KEY, step + 1); put(DAY, today()); };
   return {
     frame(now) {
       if (off) return;
@@ -43,14 +48,14 @@ function pace(onStep) {
       const avg = sum / COUNT;
       if (avg > SLOW && step < STEPS.length - 1 && phone.dpr > STEPS[step + 1]) { if (!was) { was = avg; from = step; } go(step + 1); return; }
       if (was && avg > was * 0.9) { off = true; was = 0; go(from); return; }
-      if (was) keep();
+      if (was) keep(); else if (up && avg <= SLOW) { up = false; put(KEY, step + 1); }
       again();
     },
     rest: again,
   };
 }
 /** 手机说内存紧（play-memory.js 听着）：在动的画到 2 倍，到关掉为止 */
-const tight = () => { low = true; step = 2; };
+const tight = () => { low = true; up = false; step = 2; };
 /** 只给测试：忘掉这台手机 */
 const forget = () => { phone = null; low = false; };
 

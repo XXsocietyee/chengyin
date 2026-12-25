@@ -70,9 +70,9 @@ function create(page, put) {
     return { ...depth(rgb(c.ink), top), bg: rgb(c.bg) }
   }
   /** 进掷骰：第二行退掉，字看不清才压淡影；出来：第二行马上在，淡影自己退 */
-  function view(scene, step) {
+  function view(scene, step, mute) {
     const on = DUEL.includes(scene) && step !== 'leave'
-    put({ hud: on || scene === 'ball' ? 'is-dz' : '' })
+    put({ hud: on || scene === 'ball' ? 'is-dz' : mute ? 'is-dz is-mute' : '' })   // mute：上面那一条撤了，底下的也不露
     if (on === was) return
     was = on
     turn += 1
