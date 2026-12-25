@@ -76,7 +76,7 @@ test('手机上开题不叫滚：列表锁着时一叫滚就归零、翻回第�
   const had = global.wx; global.wx = had || {}; t.after(() => { global.wx = had }); const quiz = require('../../../pages/playrun/story/quiz.js').methods, m = typeof quiz === 'function' ? quiz(() => Promise.resolve({})) : quiz
   for (const [sky, n] of [[true, 0], [false, 1]]) {
     const went = [], got = [], p = Object.assign({}, m, { data: { sky, dice: { on: true }, chapterFull: true, advancedPlay: { node: { nodeId: 1 } }, chapterParas: [{ kind: 'text', i: 0 }, { kind: 'game', nodeId: 1, i: 1 }] }, _storyTop: 900, setData(x) { Object.assign(this.data, x) }, createSelectorQuery() {}, _quizNode: () => '1' })
-    p._quizRects = (s, cb) => cb({ scrollTop: 0, node: { scrollTo: (o) => went.push(o.top) } }, [{ bottom: 200, height: 30 }]); p._quizAim(false, (x) => got.push(x)); assert.deepEqual([went.length, got], [n, [false]], 'sky ' + sky)
+    let asks = 0; p._quizRects = (s, cb) => { asks += 1; cb({ scrollTop: 0, node: { scrollTo: (o) => went.push(o.top) } }, [{ bottom: 200, height: 30 }]) }; p._quizAim(false, (x) => got.push(x)); assert.deepEqual([went.length, got, asks], [n, [false], n], 'sky ' + sky)   // 手机上连位置都不问：开题那一下问着，界面线程会死
   }
 })
 test('正文自己滚：手机上列表锁着就先放开、滚完再锁回；没锁、开发者工具、没开掷骰的直接滚；没有别的地方绕过它', (t) => {

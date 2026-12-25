@@ -125,9 +125,9 @@ function methods({ passed, lookOf, mineMap, req, compassView, opts, resume, isSt
     if (!own) { end(false); return }
     const h = (wx.getWindowInfo ? wx.getWindowInfo() : {}).windowHeight || 667
     if (this.data.dice.on) this.setData({ 'dice.own': [own.lo, own.hi] })
+    if (this.data.sky && this.data.dice.on) { end(false); return }   // 手机上就地开，不叫滚：这时列表锁着，锁着的一叫滚就归零、翻回第一章（12-24 真机，见 story-tail.js _storyTo）。量也不量：开题那一下正文在换，问着位置时界面线程会死（12-25 真机，三次都在问出去 120 毫秒左右）
     this._quizRects(['#chapter-block-' + this.data.chapterParas[own.hi].i], (box, [r]) => {
       const node = box && box.node
-      if (this.data.sky && this.data.dice.on) { end(false); return }   // 手机上就地开，不叫滚：这时列表锁着，锁着的一叫滚就归零、翻回第一章（12-24 真机，见 story-tail.js _storyTo）
       if (!node || typeof node.scrollTo !== 'function' || !r || !(r.height > 0)) { end(false); return }
       const to = Math.max(this.data.dice.on ? box.scrollTop : 0, Math.round(box.scrollTop + r.bottom - h * (this.data.dice.on ? AIM_DICE : AIM) / 844)), far = Math.abs(to - box.scrollTop) > 1
       if (far || !soft) node.scrollTo({ top: far ? to : box.scrollTop, animated: !!soft && !this.data.reducedMotion })   // 不用滚也叫一次：正在滑的停下来
