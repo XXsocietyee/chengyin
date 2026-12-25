@@ -8,7 +8,6 @@ test('聊天：圆角 20，连着说隔 4、换人隔 10，一段最后一句收
   const css = read(C + 'run-pet-mode/index.wxss'), x = read(C + 'run-pet-mode/index.wxml')
   assert.match(css, /\.rm__msg\{[^}]*margin-top:4px[^}]*border-radius:20px/); assert.match(css, /\.is-turn\{margin-top:10px\}/); assert.match(css, /\.is-end\{border-bottom-left-radius:6px\}/)
   assert.match(x, /is-turn/); assert.match(x, /is-end/); assert.match(x, /rm__in bub bub--\{\{look\}\} bub--pick/)
-  assert.match(x + read(C + 'run-pet-mode/index.js'), /'typing, log'\(typing, log\) \{ this\.tell\('tidy'/)
 })
 test('故事页只在最底下淡一小条；垫多高还按宠物算', () => {
   const x = read('play/index.wxml')
@@ -16,4 +15,11 @@ test('故事页只在最底下淡一小条；垫多高还按宠物算', () => {
 })
 test('星尘：掷骰还是月面，宠物模式是星空', () => {
   assert.equal(theme('stardust', 'default', 'duel').kind, 'pic'); assert.equal(theme('stardust', 'default', 'arrive', true).kind, 'space'); assert.equal(theme('paper', 'default', 'free', true).kind, 'pic')
+})
+test('打字、有对话、等它回话、刚回完那几秒：地上都不画脚印圈', () => {
+  assert.match(read(C + 'run-pet-mode/index.js'), /this\.tell\('tidy', !!\(d\.typing \|\| d\.log\.length \|\| t && t\.busy \|\| n - \(this\.askAt \|\| -1e9\) < 5000\)\)/)
+})
+test('星尘五种配色的宠物模式都在星空里：顶上那条按黑的算，状态栏用白字', () => {
+  const { petKit } = require(path.join(X, 'pages/playrun/entry.js')), dark = petKit.tones('stardust', 'default').top
+  assert.ok(Math.max(...dark) < 60); for (const p of ['red', 'yellow', 'blue', 'white']) assert.deepEqual(petKit.tones('stardust', p).top, dark); assert.notDeepEqual(petKit.tones('paper', 'white').top, petKit.tones('paper', 'default').top)
 })
