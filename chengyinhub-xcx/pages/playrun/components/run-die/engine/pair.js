@@ -55,12 +55,14 @@ function twin(size) {
 }
 /* 停稳以后，从镜头平时站的地方算 [横, 远]：留下的往前，另一颗退到左后边。再往右，两颗之间那条光就没地方走，会绕到左边从退下的那颗后面穿 */
 const TIDY = .34, FRONT = .4, BESIDE = -3.8;
+/* 掷之前两颗一起靠左这么多（占屏宽几成），和停稳以后站的地方差不多；右边空出来写加成那几条 */
+const LEAN = .155;
 function pair(S, A, B) {
-  const W = S.view.W, two = [A, B], bods = two.map(K => K.body), [a, b] = bods, gl = !!a.U, flat = B.flat || b, Y = INR * a.R, gap = W * HOLD + 10, rolling = A.state === 'roll'; let to = null, from, t = 1, tm = 0, sway = 0, was, called, turn, over; const az = p => Math.atan2(-p[0], -p[2]);
-  two.forEach((K, i) => { (K.flat || K.body).hold = HOLD; if (gl) K.home.x += (i ? 1 : -1) * gap / 2 * A.home.z / S.view.f; });
+  const W = S.view.W, two = [A, B], bods = two.map(K => K.body), [a, b] = bods, gl = !!a.U, flat = B.flat || b, Y = INR * a.R, gap = W * HOLD + 10, lean = W * LEAN, rolling = A.state === 'roll'; let to = null, from, t = 1, tm = 0, sway = 0, was, called, turn, over; const az = p => Math.atan2(-p[0], -p[2]);
+  two.forEach((K, i) => { (K.flat || K.body).hold = HOLD; if (gl) K.home.x += ((i ? 1 : -1) * gap / 2 + lean) * A.home.z / S.view.f; });
   if (rolling) B.throw([0, -1]);   // 已经在滚了才知道是两颗：这一把各滚各的
   if (gl) { const T = twin(() => bods.map(q => q.size)); two.forEach((K, i) => { K.heft = T(i); if (!/roll|rest/.test(K.state)) K.body.p[0] = K.home.x; }); Object.defineProperty(A, 'pos', {get() { const [x, y, z] = to ? to[0] : a.p; return {x, y, z}; }}); }
-  else { const base = a.screen || A.at; two.forEach((K, i) => { const f = y => { const c = base(y), r = c.r, u = to ? ease(t) : 0, w = r * (1.04 + sway * .4) * (1 - u); c.x += (i ? -w - r * 2.12 * u : w) + u * Math.max(0, r * 3.1 + 8 - c.x); if (i) { c.y -= r * .34 * u; c.r *= 1 - .12 * u; } return c; }; if (a.screen) K.body.screen = f; else K.at = f; }); }   // 不走物理的：都照主的那条路，左右各让半颗，一碰一碰
+  else { const base = a.screen || A.at; two.forEach((K, i) => { const f = y => { const c = base(y), r = c.r, u = to ? ease(t) : 0, w = r * (1.04 + sway * .4) * (1 - u); c.x += (i ? -w - r * 2.12 * u : w) - lean * (1 - u) + u * Math.max(0, r * 3.1 + 8 - c.x); if (i) { c.y -= r * .34 * u; c.r *= 1 - .12 * u; } return c; }; if (a.screen) K.body.screen = f; else K.at = f; }); }   // 不走物理的：都照主的那条路，左右各让半颗，一碰一碰
   const move = () => { const u = ease(t); bods.forEach((q, i) => { q.p = from[i].map((v, j) => v + (to[i][j] - v) * u + (j === 1 ? Math.sin(Math.PI * u) * (i ? over : .5) : 0)); q.q = qm(qa([0, 1, 0], turn[i][1] * u), turn[i][0]); }); };   // 跟着转一点，那一面一直对着人；挨得近、要换边，就让副的跳着让开
   /* 主的亮着，副的暗下去，点数还看得清 */
   const seat = () => {

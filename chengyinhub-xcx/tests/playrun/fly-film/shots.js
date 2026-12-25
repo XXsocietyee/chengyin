@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict'
 // 截图。node shots.js --out 目录 [--dir 片子目录 --art 宠物图目录]
-//   不给 --dir 用自己编的样片。给了就用那份真片子：maps/1.json（清单）、清单里写的文件、f/<第几格>.jpg、count（几格）、nodes.json、pics/。真片子的图不许放进公开仓库。
+//   不给 --dir 用自己编的样片。给了就用那份真片子：maps/1.json（线路清单）、film/1.json（片子清单）、清单里写的文件、f/<第几格>.jpg、count（几格）、nodes.json、pics/。真片子的图不许放进公开仓库。
 const { launch, sample, open, fs, path, S } = require('./rig.js')
 const A = process.argv.slice(2), arg = (k, d) => (A.includes(k) ? A[A.indexOf(k) + 1] : d), OUT = path.resolve(arg('--out', 'out')), DIR = arg('--dir'), ART = arg('--art')
 const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f) : undefined), art = (k) => (ART ? read(`${ART}/${k}.webp`) : undefined)

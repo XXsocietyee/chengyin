@@ -27,7 +27,7 @@ test('量完怎么做：够不着就撤，露出来先滚回去，不满一屏�
 function page(o) {
   const p = Object.assign({ data: { dice: { on: true }, quiz: {}, playKit: {}, chapterFull: true, tail: 0 }, h: 2000, top: 1200, _storyAt: 1, _sky: true, sets: [] }, o)
   p.setData = function (d, cb) { p.sets.push(d); for (const k in d) if (/^dice\./.test(k)) p.data.dice[k.slice(5)] = d[k]; else if (k !== 'h') p.data[k] = d[k]; if ('h' in d) p.h = d.h; p.worst = Math.max(p.worst || 0, p.top - Math.max(0, p.h + p.data.tail - VH)); if (cb) cb() }
-  p.createSelectorQuery = () => { let s; const q = { select: (x) => { s = x; return q }, boundingClientRect: () => q, fields: () => q, exec: (f) => setImmediate(() => { if (p.busy) p.busy(); if (s === '#storyTail') { if (p.h < p.top + VH) f([{ top: p.h - p.top }]) } else f([{ scrollTop: p.top, bottom: VH, node: { scrollTo: (x) => { p.top = x.top } } }]) }) }; return q }
+  p.createSelectorQuery = () => { let s; const q = { select: (x) => { s = x; return q }, boundingClientRect: () => q, fields: () => q, exec: (f) => setImmediate(() => { if (p.busy) p.busy(); if (s === '#storyTail') { if (p.h < p.top + VH) f([{ top: p.h - p.top }]); else if (p.flat) f([{ top: 0, height: 0 }]) } else f([{ scrollTop: p.top, height: VH, scrollHeight: p.h + p.data.tail, bottom: VH, node: { scrollTo: (x) => { p.top = x.top } } }]) }) }; return q }
   return Object.assign(p, T.methods())
 }
 test('手按着不撤、量的时候又变矮不撤旧的、关了开关不垫、没跑在 Skyline 上不动', async () => {
@@ -35,6 +35,13 @@ test('手按着不撤、量的时候又变矮不撤旧的、关了开关不垫�
   const b = page(); b._tailOn(); let once = 0; b.busy = () => { if (!once++) { b.busy = null; b.setData({ 'dice.end': null, h: 1100 }) } }; b.setData({ 'dice.way': null, h: 1500 }); await sleep(900); assert.equal(b.data.tail, 0); assert.ok(!(b.worst > 0.5)); assert.ok(b.top + VH <= 1100)
   const c = page(); c.data.dice.noTail = true; c._tailOn(); c.setData({ 'dice.way': null }); assert.equal(c.data.tail, 0)
   const d = page({ _sky: false }); d._tailOn(); d.setData({ 'dice.way': null }); assert.equal(d.sets.length, 1); assert.equal(d.data.tail, 0)
+})
+
+// 真机 1224：做完最后一站、路上掷赢、收完恢复球，故事一屏一屏退回第一章，底下还留一屏空白（tail 890 = 屏高 + 2）
+test('那截没排出来，手机回一个高 0、顶 0 的空框：不往回滚、不留空白；正停在最底又量不准就等着', async () => {
+  const a = page({ h: 6000, top: 4000, flat: true }); a._tailOn(); a.setData({ 'dice.way': null }); await sleep(700); assert.deepEqual([a.top, a.data.tail], [4000, 0])
+  const b = page({ h: 1500, top: 1200 }), q = b.createSelectorQuery; b.createSelectorQuery = () => { let s; const x = q(), sel = x.select, ex = x.exec; x.select = (k) => { s = k; return sel(k) }; x.exec = (f) => (b.blind && s === '#storyTail' ? f([{ top: 0, height: 0 }]) : ex(f)); return x }
+  b.blind = true; b._tailOn(); b.setData({ 'dice.way': null }); await sleep(700); assert.deepEqual([b.top, b.data.tail], [1200, T.TALL]); b.blind = false; await sleep(700); assert.deepEqual([b.top + VH <= 1500, b.data.tail], [true, 0])
 })
 
 // 真页面：滑过以后点「我已到达」，到题出来，一次都不垫。真机上开题时底下垫着更容易闪退

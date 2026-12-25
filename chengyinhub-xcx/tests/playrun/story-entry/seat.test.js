@@ -68,6 +68,8 @@ test('手机上开题：补的那一格等题把正文盖住了才接上，免�
   const N5 = { nodeId: 5, name: '站' }, a = make(); a._quizSeat(N5); assert.equal(a.data.chapterParas.length, 2); assert.deepEqual(a._quizOwn(), { lo: 0, hi: 1 }, '照样找得到这一站自己的话')
   a._quizVeil({}); assert.equal(a.data.chapterParas.length, 2); t.mock.timers.tick(340); assert.equal(a.data.chapterParas.length, 3); assert.deepEqual([a.data.chapterParas[2].seat, a.stays], [1, [900]]); a._quizSeatNow(); assert.equal(a.data.chapterParas.length, 3)
   const b = make(); b._quizSeat(N5); b._quizNow = null; b.data.quiz = {}; b._quizDrop(); assert.equal(b.data.chapterParas.length, 3, '题没起来：马上补')
+  // 真机 1224：开题回了 500，那一行一直没补，提示和重试没地方显示
+  const src = read('pages/play/index.js'), e = make(); e.onStart = new Function('e', src.split('onAdvancedStartError(e) {')[1].split('}); }')[0] + '})'); e.data.advancedPlay = { inline: true }; e._quizSeat(N5); assert.equal(e.data.chapterParas.length, 2); e.onStart({ detail: { error: '忙' } }); assert.equal(e.data.chapterParas.length, 3, '没打开也要补上那一行')
   const c = make(); c.will = false; c._quizSeat(N5); assert.equal(c.data.chapterParas.length, 3); const d = make({ sky: false }); d._quizSeat(N5); assert.equal(d.data.chapterParas.length, 3)
 })
 test('手机上开题不叫滚：列表锁着时一叫滚就归零、翻回第一章；开发者工具里照旧', (t) => {

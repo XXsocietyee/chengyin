@@ -1,7 +1,7 @@
 'use strict';
-// 一条线路照真城市做的那段片子：开场飞行播它，结局后的路线图拿它最后一格（不带线的那张）当底。配置全在线路清单里（maps/<线路>.json 的 film），这里不认得哪条线。
+// 一条线路照真城市做的那段片子：开场飞行播它，结局后的路线图拿它最后一格（不带线的那张）当底。配置在片子自己的清单里（upload/finale-film/list-1/<线路>.json 的 film，只有开了掷骰的线取），这里不认得哪条线。
 //   清单：film: { "<外观>-<配色>": { video 带线那条, first 第一格, last 最后一格, map 最后一格不带线和站牌的那张, camera 每格的位置 } }，小写，没设配色写 default；文件写名字（和清单同一个目录）或整条 https 地址。
-//   外观、配色对不上就当没有。进页拿到清单就开始下，五样各下各的；先整段下到手机里再播，播的时候不靠网。
+//   外观、配色对不上就当没有。进页两份清单都到了就开始下，五样各下各的；先整段下到手机里再播，播的时候不靠网。
 //   下好的记在 L.film：{ key, src, first, last, map, end }，少哪样就没有哪个键。开场要 src first last，路线图要 map end。
 const keyOf = (look, pal) => String(look || 'stardust').toLowerCase() + '-' + String(pal || 'default').toLowerCase();
 const spot = (p) => Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === 'number' && v >= 0 && v <= 1);
@@ -15,7 +15,7 @@ function endOf(c) {
   return { route: r.map((p) => p.map((v) => +v.toFixed(4))), at, len: ra[ra.length - 1] };
 }
 
-/** 进页拿到清单以后叫一次。L 是这条线的布局，base 是清单所在的目录 */
+/** 进页拿到清单以后叫一次。L 是这条线的布局，base 是片子清单所在的目录 */
 function fetchFilm(look, L, base) {
   const all = L.film, key = keyOf((look || {}).style, (look || {}).palette), it = all && all[key]; L.film = null;
   if (!it) return;
