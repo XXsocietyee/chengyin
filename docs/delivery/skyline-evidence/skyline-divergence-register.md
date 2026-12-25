@@ -14,6 +14,8 @@
 | `pages/playrun/core/canvas-host.js` | 1 | 掷骰的画布放故事页还是普通页面；手机上一律故事页，只有模拟器换普通页面 | 无（真机已确认故事页拿得到画布） | 接受 |
 | `pages/playrun/core/assets.js` | 2 | 装掷骰的字体：Skyline 页面多装一份给 Skyline 用的 | 无（同一个字体文件，普通文字和画布都用上；真机未验） | 接受 |
 | `pages/playkit/components/story-pic/index.js` | 1 | 故事图片随手指揭开：worklet | 无（同一套进度；真机未验） | 接受 |
+| `pages/playkit/utils/sky-style.js` | 1 | 画布要的颜色：Skyline 照外观直接查表，WebView 问节点的样式（Skyline 上带样式的查询第 2 次进页起要等约 1 秒） | 无（逐格和样式表对过；真机未验） | 接受 |
+| `pages/playrun/components/story-side/index.js` | 1 | 支线名字飞成题的起点字号：Skyline 用已知的数，WebView 问节点的字号；手势也分两条 | 无（同一个起点；真机未验） | 接受 |
 | `pages/playrun/components/run-stage/engine/dim.js` | 1 | 掷骰压在题上时，题面变暗：Skyline 用共享变量，WebView 用组件的 animate | 无（同一个终值和时长；真机未验） | 接受 |
 | `pages/playrun/components/story-air/flash.js` | 2 | 故事页雷暴打闪那半秒：Skyline 用共享变量，WebView 用组件的 animate | 无（同一条亮度曲线；真机未验） | 接受 |
 | `pages/playrun/story/reading.js` | 1 | 点停点图放大、收回：Skyline 用共享变量的弹簧 | 无（量不到、减弱动态时两边都走同一条普通过渡；真机未验） | 接受 |
