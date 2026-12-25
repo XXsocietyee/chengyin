@@ -255,7 +255,7 @@ Component({
       const { seen } = this._s;
       if (seen !== this._seen) { this._seen = seen; this.triggerEvent('run', { run: seen }); }
       const v = this._v;
-      const now = { scene: v.scene, step: v.step, kind: v.kind, focus: v.focus, canvas: v.canvas, pet: v.pet, ...(v.tale ? { tale: v.tale } : null) };
+      const now = { scene: v.scene, step: v.step, kind: v.kind, focus: v.focus, canvas: v.canvas, pet: v.pet, ...(v.tale ? { tale: v.tale } : null), ...(v.mute ? { mute: true } : null) };
       if (!same(now, this._sent)) { this._sent = now; this.triggerEvent('view', now); }
       const on = !!v.notice; // 自己的提示条在不在：故事页同一处的路线提示要让
       if (on !== !!this._noted) { this._noted = on; this.triggerEvent('page', { type: 'note', payload: { on } }); }

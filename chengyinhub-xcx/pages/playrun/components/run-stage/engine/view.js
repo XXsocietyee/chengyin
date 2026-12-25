@@ -178,6 +178,7 @@ function view(s) {
   list.forEach((p) => { p.data = { ...p.data, focus: f, ...(s.back ? { back: true } : null) }; });
   return {
     scene: s.scene, step: s.step, kind: s.kind, focus: f, parts: list, still: s.run ? still(s) : null, notice: s.notice, tale: s.tale,
+    mute: (lastDie(s) && s.step === 'leave' && s.tale !== 'text') || (s.scene === 'ending' && s.step === 'solo'), // 从最后一掷收场到单写的那句写完，顶上不露章名
     over: ['map', 'passport'].includes(s.scene), pet: s.lock || s.pet, wait: !!s.flight || (!s.run && !!s.reading), fails: s.fails, why: s.why, timers: timers(s),
     canvas: list.reduce((n, p) => n + (p.idle ? 0 : p.cv || (p.data.part === 'last' && s.scene === 'map' ? 1 : CANVAS[p.name])), 0),
   };
