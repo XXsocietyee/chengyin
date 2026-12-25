@@ -1,6 +1,6 @@
 'use strict';
 /* 每个跨页停稳了各截一张，拼成一张：node 每面.js 外观 样例名,样例名 输出.jpg [390x844]。平页写 flat */
-const path = require('path'), fs = require('fs'), { launch } = require(path.join(__dirname, '../artifacts-full/all/kit.js')), [, , look, names, out, size = '390x844'] = process.argv, S = size.split('x').map(Number);
+const path = require('path'), fs = require('fs'), { launch } = require(path.join(__dirname, '../chengyinhub-xcx/tests/playrun/passport-full/all/kit.js')), [, , look, names, out, size = '390x844'] = process.argv, S = size.split('x').map(Number);
 (async () => { const k = await launch(), rows = [];
   await Promise.all(names.split(',').map(async (name, r) => { const { p, info } = await k.open({ look, name, size: S }), cells = []; rows[r] = [name, cells];
     if (look === 'flat') { cells.push((await p.locator('canvas').screenshot({ type: 'jpeg', quality: 85 })).toString('base64')); return; }

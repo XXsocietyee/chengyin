@@ -11,7 +11,7 @@ for (const r of [OLD, NEW]) {
 (async () => {
   const shots = {}; let br;
   for (const [tag, root] of [['改前', OLD], ['改后', NEW]]) {
-    process.env.ROOT = root; const file = path.join(root, 'artifacts-full/all/kit.js'); const { launch } = require(file), k = await launch();
+    process.env.ROOT = root; const file = ['chengyinhub-xcx/tests/playrun/passport-full/all/kit.js', 'artifacts-full/all/kit.js'].map((f) => path.join(root, f)).find(require('fs').existsSync); const { launch } = require(file), k = await launch();
     for (const W of [390, 320]) for (const look of LOOKS) {
       const { p } = await k.open({ look, name: '补齐', size: [W, W === 390 ? 844 : 568], dpr: 2, view: 1, cover: {} });
       const end = await p.evaluate(() => book.sheets + 1 + (opened.tail || []).length);

@@ -1,7 +1,7 @@
 'use strict';
 /* 页上每一样东西都真的拿起来：正面一张、翻过去一张，四套各一排，node 拿起来.js 外观 样例名 输出目录 390x844 [宠物图]。
    另出 一条-*.png：揭起、飞、翻、放回，隔一段一格。真的 pick.js、hold.js、hold-gl.js，云端浏览器软件渲染 */
-const path = require('path'), fs = require('fs'), { launch } = require(path.join(__dirname, '../artifacts-full/all/kit.js')), [, , look, name, out, size = '390x844', pet] = process.argv, S = size.split('x').map(Number); fs.mkdirSync(out, { recursive: true });
+const path = require('path'), fs = require('fs'), { launch } = require(path.join(__dirname, '../chengyinhub-xcx/tests/playrun/passport-full/all/kit.js')), [, , look, name, out, size = '390x844', pet] = process.argv, S = size.split('x').map(Number); fs.mkdirSync(out, { recursive: true });
 const SITE = '/images/home-route-free-placeholder.jpg', art = pet ? `data:image/webp;base64,${fs.readFileSync(pet).toString('base64')}` : '';
 const EDIT = `window.got_ = got; const im = got.get('${SITE}'); if (${!!pet}) { const make = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), c = make(3360, 840), x = c.getContext('2d'); for (let i = 0; i < 14; i += 1) x.drawImage(im, i % 8 * 480, (i / 8 | 0) * 508, 480, 508, i % 8 * 420 + 12, (i / 8 | 0) * 420, 396, 420); q.sticker = load(DIR + 'sticker.js').cut(c, 'peng', make); }`;
 const inside = (look) => {

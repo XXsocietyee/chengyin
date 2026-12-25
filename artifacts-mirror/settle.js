@@ -1,5 +1,5 @@
 // 护照停稳：一直动着（每格照原样画）和停稳后头 18 格，一格多久、和同一刻照原样画的差多少。node settle.js <仓库根> <外观,…> [出图目录]，SIZE=320x568 DPR=2
-const fs = require('fs'), path = require('path'), [, , root, looks, out] = process.argv; process.env.ROOT = root; const { launch } = require('../artifacts-full/all/kit.js')
+const fs = require('fs'), path = require('path'), [, , root, looks, out] = process.argv; process.env.ROOT = root; const { launch } = require('../chengyinhub-xcx/tests/playrun/passport-full/all/kit.js')
 ;(async () => { const k = await launch(), size = (process.env.SIZE || '390x844').split('x').map(Number); if (out) fs.mkdirSync(out, { recursive: true })
   for (const look of looks.split(',')) { const { p } = await k.open({ look, name: '九站', dpr: +(process.env.DPR || 2), size })
     const r = await p.evaluate(async ({ save }) => {

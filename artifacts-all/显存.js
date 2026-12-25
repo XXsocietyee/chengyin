@@ -1,7 +1,7 @@
 'use strict';
 /* 只数显卡里的贴图，不看画面：备好一本，把每一段各画一格，再照真的 stock.js 从盖章翻到第一站、再翻到最后，记最高。
    node 显存.js 外观,外观 样例名,样例名；ROOT=另一份仓库 量改之前的 */
-const path = require('path'), ROOT = path.resolve(process.env.ROOT || path.join(__dirname, '..')), { launch } = require(path.join(ROOT, 'artifacts-full/all/kit.js')), [, , looks, names] = process.argv;
+const path = require('path'), ROOT = path.resolve(process.env.ROOT || path.join(__dirname, '..')), { launch } = require(['chengyinhub-xcx/tests/playrun/passport-full/all/kit.js', 'artifacts-full/all/kit.js'].map((f) => path.join(ROOT, f)).find(require('fs').existsSync)), [, , looks, names] = process.argv;
 (async () => { const k = await launch(), jobs = looks.split(',').flatMap((l) => names.split(',').map((n) => [l, n]));
   await Promise.all([0, 1].map(async () => { while (jobs.length) { const [look, name] = jobs.shift(), { p, info } = await k.open({ look, name });
     const r = await p.evaluate(async () => { const open = M.peak, tail = opened.tail || [], n = book.sheets, end = n + 1 + tail.length, { createStock } = load(DIR + 'stock.js'), s = createStock(book, () => {}, () => tail.length); let top = M.now, most = 0; const see = () => { top = Math.max(top, M.now); most = Math.max(most, s.held.length); };

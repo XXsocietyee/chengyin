@@ -1,6 +1,6 @@
 // 停着第 1、30、300 格 对 同一刻整屏重画，逐点比；停前最后一格；每格耗时。node rest.js <仓库根> <外观,外观> [dpr] [放图的目录]，SIZE=320x568 NAME=九站 LEVEL=1
 const path=require('path'),fs=require('fs'),[,,root,looks,dpr='2',out]=process.argv;process.env.ROOT=root;
-const {launch}=require('../artifacts-full/all/kit.js');
+const {launch}=require('../chengyinhub-xcx/tests/playrun/passport-full/all/kit.js');
 (async()=>{const k=await launch();await Promise.all(looks.split(',').map(async look=>{const {p}=await k.open({look,name:process.env.NAME||'九站',dpr:+dpr,size:(process.env.SIZE||'390x844').split('x').map(Number)});
  const r=await p.evaluate(async({save,level})=>{window.LEVEL=level;const g=gl,w=g.drawingBufferWidth,h=g.drawingBufferHeight,read=()=>{const d=new Uint8Array(w*h*4);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,d);return d},R=[],pics=[];
   const png=d=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),m=x.createImageData(w,h);for(let y=0;y<h;y++)m.data.set(d.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);for(let i=3;i<m.data.length;i+=4)m.data[i]=255;x.putImageData(m,0,0);return c.toDataURL()};

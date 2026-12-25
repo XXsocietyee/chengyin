@@ -1,6 +1,6 @@
 // 把纸本真的跑进浏览器（软件渲染），样例用 tests/playrun/passport-samples.js。FONT=<放 noto-sans-sc 的 woff2 的目录>，没有就用系统的字
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(process.env.ROOT || path.join(__dirname, '../..')), type = { '.js': 'text/javascript', '.html': 'text/html', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
+const ROOT = path.resolve(process.env.ROOT || path.join(__dirname, '../../../../..')), type = { '.js': 'text/javascript', '.html': 'text/html', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 const C = (n) => `/assets/covers/official-20-chapters/99${n}.jpg`;
 // 样例的占位图太素，换成仓库里别的现成图，看得出印得怎么样
 const COVER = { '/images/home-hero-club.jpg': C(13311), '/images/index-figma/nearby-card.jpg': C(14313), '/images/home-hero-shop.jpg': C(13612), '/images/home-hero-friends.jpg': C(13212), '/images/index-figma/reco-hero.jpg': C(14411), '/images/home-banner-2.jpg': C(14712), '/images/home-route-free-placeholder.jpg': C(13312), '/images/home-route-city-placeholder.jpg': C(13811), '/images/home-hero-fog.jpg': C(15114) };

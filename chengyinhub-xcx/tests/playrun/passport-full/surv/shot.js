@@ -1,6 +1,6 @@
 // 每一面截图。node shot.js <网页样例 site 目录> <输出目录> '<JSON：{who:["全有"], size:[390,844], crop, scenes:["pass:2600"], turn:[[0,60]]}>'
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const [, , web, out, js] = process.argv, o = JSON.parse(js || '{}'), repo = path.resolve(__dirname, '../..'), [W, H] = o.size || [390, 844], dpr = o.dpr || 2, type = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
+const [, , web, out, js] = process.argv, o = JSON.parse(js || '{}'), repo = path.resolve(__dirname, '../../../../..'), [W, H] = o.size || [390, 844], dpr = o.dpr || 2, type = { '.js': 'text/javascript', '.html': 'text/html', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = u.startsWith('/web/') ? path.join(web, u.slice(4)) : u.startsWith('/repo/') ? path.join(repo, u.slice(5)) : path.join(__dirname, u); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': type[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });
 (async () => {
   await new Promise((r) => srv.listen(0, r)); fs.mkdirSync(out, { recursive: true }); const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errs = [];

@@ -2,14 +2,14 @@
 /* 备一本、备一面、翻一格各多少毫秒。node 量.js 玩家 [处理器放慢几倍]；ROOT=另一份仓库 可以拿改之前的比。
    显卡是软件的，画一格只算提交那几毫秒；都是云端机器的数，不是手机的 */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(process.env.ROOT || path.join(__dirname, '../..')), [who = '全有', slow = '1'] = process.argv.slice(2), FONT = process.env.FONT, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
+const ROOT = path.resolve(process.env.ROOT || path.join(__dirname, '../../../../..')), [who = '全有', slow = '1'] = process.argv.slice(2), FONT = process.env.FONT, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 const mid = (L, q = .5) => { const a = L.slice().sort((x, y) => x - y); return +(a[Math.min(a.length - 1, Math.floor(a.length * q))] || 0).toFixed(1); };
 (async () => {
   const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); fs.readFile(u === '/font.woff2' ? FONT : path.join(ROOT, u), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPE[path.extname(u)] || 'application/octet-stream' }); r.end(e ? '' : d); }); }).listen(0); await new Promise((ok) => srv.on('listening', ok));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), all = [], tops = []; let last;
   for (let i = 0; i < 5; i += 1) {
     const p = await b.newPage({ viewport: { width: 390, height: 844 } }); if (+slow > 1) await (await p.context().newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +slow });
-    await p.goto(`http://127.0.0.1:${srv.address().port}/artifacts-full/city/page.html`); const f = await p.evaluate((a) => start(a), { who, sw: 390, sh: 844, dpr: 1.5, font: FONT && '/font.woff2' }); all.push(f.all); tops.push(f.top[0][0]); last = f;
+    await p.goto(`http://127.0.0.1:${srv.address().port}/chengyinhub-xcx/tests/playrun/passport-full/city/page.html`); const f = await p.evaluate((a) => start(a), { who, sw: 390, sh: 844, dpr: 1.5, font: FONT && '/font.woff2' }); all.push(f.all); tops.push(f.top[0][0]); last = f;
     if (i === 4) { const R = await p.evaluate(async () => {
       const K = book.sheets || 0; if (!K) return null; const load_ = [], gap = [], flip = []; let peak = 0; const count = () => { peak = Math.max(peak, live.size); };
       const T0 = live.size - K; for (let i = 0; i < K; i += 1) book.drop(i);

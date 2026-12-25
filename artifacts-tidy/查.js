@@ -1,5 +1,5 @@
 'use strict';
-const path = require('path'), fs = require('fs'), { launch } = require(path.join(__dirname, '../artifacts-full/all/kit.js')), [, , look, name, out, size = '390x844', pet] = process.argv, S = size.split('x').map(Number); fs.mkdirSync(out, { recursive: true });
+const path = require('path'), fs = require('fs'), { launch } = require(path.join(__dirname, '../chengyinhub-xcx/tests/playrun/passport-full/all/kit.js')), [, , look, name, out, size = '390x844', pet] = process.argv, S = size.split('x').map(Number); fs.mkdirSync(out, { recursive: true });
 const SITE = '/images/home-route-free-placeholder.jpg', art = pet ? `data:image/webp;base64,${fs.readFileSync(pet).toString('base64')}` : '';
 const EDIT = `window.got_ = got; const im = got.get('${SITE}'); if (${!!pet}) { const make = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), c = make(3360, 840), x = c.getContext('2d'); for (let i = 0; i < 14; i += 1) x.drawImage(im, i % 8 * 480, (i / 8 | 0) * 508, 480, 508, i % 8 * 420 + 12, (i / 8 | 0) * 420, 396, 420); q.sticker = load(DIR + 'sticker.js').cut(c, 'peng', make); }`;
 const inside = (look) => {

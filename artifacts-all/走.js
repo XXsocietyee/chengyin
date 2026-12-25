@@ -1,7 +1,7 @@
 'use strict';
 /* 真的 film.js、hand.js、stock.js、书，跑进浏览器走一遍：盖章 → 自己往上划到底 → 划回两页 → 合上，每一步截一张。钟是假的，一格 16 毫秒。
    node 走.js 外观 样例名 输出目录 [390x844] [倍数] [seen]；FILM=1 另外每 FILM 格截一张给成片用。最后报：合上多少毫秒、显存峰值、每一段最多几张。ROOT=另一份仓库 只量改之前的显存（走老的那条） */
-const fs = require('fs'), path = require('path'), { launch } = require(path.join(__dirname, '../artifacts-full/all/kit.js')), [, , look = 'cyber', name = '全有', out = '/tmp/walk', size = '390x844', dpr = '1.5', mode = ''] = process.argv, S = size.split('x').map(Number); fs.mkdirSync(out, { recursive: true });
+const fs = require('fs'), path = require('path'), { launch } = require(path.join(__dirname, '../chengyinhub-xcx/tests/playrun/passport-full/all/kit.js')), [, , look = 'cyber', name = '全有', out = '/tmp/walk', size = '390x844', dpr = '1.5', mode = ''] = process.argv, S = size.split('x').map(Number); fs.mkdirSync(out, { recursive: true });
 const inside = () => {
   window.ride = ({ seen, still, old, slow }) => {
     const T = load(DIR + 'times.js'), { createFilm, warm } = load(DIR + 'film.js'), q = window.ridden = { say: [], pages: [], peak: 0, stock: 0, now: 0 }, tail = window.opened.tail || []; let raf = null, now = 0, id = 0; const texs = () => { q.peak = Math.max(q.peak, M.now); };
