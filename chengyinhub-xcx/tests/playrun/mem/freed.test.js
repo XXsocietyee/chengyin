@@ -22,6 +22,10 @@ test('写过话：骰子还在淡，画布先还了，路线图当场就动手�
   const g = at({ echo: [{ stop: 8, text: '把门留着' }] }); g.go(seen('stop')); let v = g.go({ type: 'done', part: 'run-duel' }); assert.equal(g.s.tale, 'ink'); assert.deepEqual(hush(v), [true, true])
   v = g.go(seen('freed')); assert.equal(v.scene, 'duel'); assert.equal(g.s.bare, true); assert.deepEqual(hush(v), [false, true])
 })
+test('整场放完才说的那一句：放开路线图，不把结局提前挂上', () => {
+  const g = at({ echo: [{ stop: 8, text: '把门留着' }] }); g.go(seen('stop')); g.go({ type: 'done', part: 'run-duel' })
+  const v = g.go({ type: 'act', name: 'die-canvas-freed', payload: { all: true } }); assert.equal(g.s.bare, false); assert.ok(!v.parts.some((p) => p.name === 'story-ending')); assert.deepEqual(hush(v), [false, true])
+})
 test('没写过话：故事页铺结局时骰子留着，路线图一直停手；换了屏、还了才动手', () => {
   const g = at(); g.go({ type: 'page', name: 'tale-early' }); g.go(seen('stop')); let v = g.go({ type: 'done', part: 'run-duel' }); assert.equal(g.s.tale, 'wait'); assert.deepEqual(hush(v), [true, true])
   v = g.go({ type: 'page', name: 'tale-laid' }); assert.deepEqual(hush(v), [true, true]); v = g.go(tick(v, 'leave')); assert.equal(v.scene, 'read'); assert.deepEqual(hush(v), [true, true])
