@@ -63,7 +63,8 @@ async function all() {
   out.操作 = [r.sets, calls.map(([u, m, d]) => [u, m, { ...d, actionId: d.actionId ? 'id' : undefined }]), toasts.slice()];
   return still(out);
 }
-const sums = (v) => Object.fromEntries(Object.entries(v).map(([k, x]) => { const t = JSON.stringify(x); return [k, `${t.length} ${createHash('sha256').update(t).digest('hex').slice(0, 16)}`]; }));
+const { bare } = require('../m7-look/same.js');   // 没有样子的传值先去掉，见那边
+const sums = (v) => Object.fromEntries(Object.entries(v).map(([k, x]) => { const t = JSON.stringify(bare(x)); return [k, `${t.length} ${createHash('sha256').update(t).digest('hex').slice(0, 16)}`]; }));
 module.exports = { all, sums, NODES, VIEW, ZERO };
 if (require.main === module) all().then((v) => {
   const text = JSON.stringify(sums(v), null, 1);

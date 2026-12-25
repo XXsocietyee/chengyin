@@ -5,12 +5,22 @@ const D = require(path.join(X, 'components/proto-pop/deckle.js')), text = (t) =>
 
 test('没开掷骰：背包、底部卡、工具卡、列表卡展开的节点和 feat/dice-run 一样', () => { assert.deepEqual(sum(all(X)), require('./same.base.json')) })
 
+// 这几块整块只有掷骰才挂（下面核挂的条件），里面的类不用再带前缀
+const ONLY = { 'pages/playkit/components/list-sheet/index.wxss': /^(\.ls--(paper|cyber) )?\.ls-(tap|k)\b/, 'pages/playkit/components/proto-bag/index.wxss': /^\.pb-drop(?![a-z])/ }
 test('没开掷骰：新加的样式一条都碰不到（每个选择器都带 look-dice，或者只有掷骰才挂的 is-dice、pb--）', () => {
   for (const [f, from] of [['components/proto-pop/sheet/index.wxss', '开了掷骰的主题'], ['pages/playkit/components/list-sheet/index.wxss', '开了掷骰的主题'], ['pages/playkit/components/proto-bag/index.wxss', '开了掷骰的主题']]) {
     const s = read(f), at = s.indexOf(from); assert.ok(at > 0, f); const css = s.slice(s.indexOf('*/', at) + 2).split('/* Skyline 彩虹边 */')[0].replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\("[^"]*"\)/g, '')
     const heads = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',').map((x) => x.trim())); assert.ok(heads.length > 3, f)
-    heads.forEach((h) => assert.match(h, /\.look-dice\b|\.is-dice\b|^\.pb--(stardust|paper|survival|cyber)\b/, f + ' ' + h))
+    heads.filter((h) => !(ONLY[f] && ONLY[f].test(h))).forEach((h) => assert.match(h, /\.look-dice\b|\.is-dice\b|^\.pb--(stardust|paper|survival|cyber)\b/, f + ' ' + h))
   }
+  // 刚得的徽章那张：盖在 badge 里，badge 只从 drop 来，drop 只有掷骰才给
+  const bag = read('pages/playkit/components/proto-bag/index.wxml'); assert.equal((bag.match(/class="pb-drop[ "]/g) || []).length, 1); assert.match(bag, /<view wx:if="\{\{badge\}\}" class="pb-drop /)
+  assert.match(read('pages/play/theme-backpack.wxml'), / drop="\{\{dice\.on && [^"]*: null\}\}"/)
+  // 列表卡里能点的行、自己带的眉标，只有 pick / stay 才有；这两样只有掷骰才挂
+  assert.match(read('pages/playkit/components/list-sheet/index.wxml'), /<text wx:if="\{\{stay\}\}" class="ls-k">[\s\S]*<view wx:if="\{\{pick\}\}" class="ls-list">\s*<view [^>]*class="ls-tap"/)
+  const use = ['pages/play', 'pages/playkit/components'].flatMap((d) => fs.readdirSync(path.join(X, d), { recursive: true }).filter((n) => String(n).endsWith('.wxml')).map((n) => path.join(d, String(n)))).flatMap((n) => (read(n).match(/<list-sheet [^>]*>/g) || []).filter((t) => / (pick|stay)[ =]/.test(t)).map((t) => [n, t]))
+  assert.equal(use.length, 2); use.forEach(([n, t]) => assert.ok(/wx:if="\{\{dice\.on && /.test(t) || n.includes('lead-sheet'), n))
+  assert.match(read('pages/play/play-help.wxml'), /<lead-sheet wx:if="\{\{dice\.on && kitReady\}\}"/)
   assert.match(read('pages/play/index.wxss'), /^\.rd-back\.look-dice\.look--paper\.look-palette--default \{ --cyb-bg: var\(--lk-ink\); --cyb-ink: var\(--lk-bg\); \}/m)
 })
 

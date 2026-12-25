@@ -130,7 +130,7 @@ function methods({ send, BASE, TYPE_LABEL, ok, definitive, newRequestId }) {
           this._helpForget(c, 'skip', 0);
           this._helpSet({ busy: false, skipPending: false, skip: null,
             receipt: receiptView(body.data.helpReceipt, TYPE_LABEL) || { lines: [] }, receiptOpen: true });
-          if (typeof this.onHelpSkipped === 'function') this.onHelpSkipped(c.nodeId, body.data);
+          if (typeof this._helpSkipped === 'function') this._helpSkipped(c.nodeId, body.data);
           return;
         }
         if (definitive(body)) {

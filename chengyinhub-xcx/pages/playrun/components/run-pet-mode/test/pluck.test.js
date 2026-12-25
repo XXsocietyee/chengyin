@@ -65,7 +65,7 @@ test('demo：能摸、四种结果、没成、摸过了、没有幸运都有', (
 {
   const dir = [process.env.DICE_MOCK, path.join(X, '../contract/dice-run')].find(d => d && fs.existsSync(path.join(d, 'mock-server.js')) && /'touch'/.test(fs.readFileSync(path.join(d, 'mock-server.js'), 'utf8')));
   test('接合同那边的假服务器：成了但没回、再点一次，只扣一点', { skip: dir ? false : '合同里还没有 touch' }, async () => {
-    const { call } = require(path.join(dir, 'mock-server.js')), go = (op, p) => call('摸', op === 'state' ? 'GET' : 'POST', '/api/play/check/run/' + op, p), dev = (op, p) => call('摸', 'GET', '/dev/' + op, p); dev('dice', { n: '12' }); go('start', { pet: 'mian' }); const r0 = go('points', { hp: 4, sta: 6, luck: 2 }).data; A.equal(r0.canTouch, true);
+    const { call } = require(path.join(dir, 'mock-server.js')), URL = { start: '/api/play/check/run/start', points: '/api/play/check/run/points', touch: '/api/play/check/run/touch' }, go = (op, p) => call('摸', 'POST', URL[op], p), dev = (op, p) => call('摸', 'GET', '/dev/' + op, p); dev('dice', { n: '12' }); go('start', { pet: 'mian' }); const r0 = go('points', { hp: 4, sta: 6, luck: 2 }).data; A.equal(r0.canTouch, true);
     const x = await open(r0, { leg: { stop: 1 } }); dev('fail', { code: 'LOST' }); x.tap(); A.ok(go('touch', x.sent()[0].d.payload).drop); x.i.props({ data: Object.assign({}, x.data, { touchFail: 1 }) }); await x.wait(2000); A.equal(x.s.data.star.n, 2); x.tap(); const r = go('touch', x.sent()[1].d.payload).data; A.equal(r.stat.luck, 1); A.equal(r.touched.length, 1); x.i.props({ run: r }); await x.wait(2000); A.ok(x.s.data.got); A.equal(x.s.data.star.n, 2); x.i.tap(x.node('rm__held')); A.equal(x.s.data.star.n, r.stat.luck); x.ok();
   });
 }

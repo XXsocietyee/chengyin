@@ -93,7 +93,7 @@ test('跳过:只在服务端给 SKIP 层时可点;确认文案固定;成功后�
   const t = page([{ code: 200, data: view() },
     { code: 200, data: { skipped: true, assisted: true, score: 0, helpReceipt: { scoreState: 'SCORED', baseScore: 100, bonus: 0, helpDeduction: 0, skipDeduction: 100, netScore: 0, pointsCharged: 0, skipped: true, assisted: true, levels: [] } } }])
   let skipped = null
-  t.p.onHelpSkipped = (nodeId, body) => { skipped = [nodeId, body.skipped] }
+  t.p._helpSkipped = (nodeId, body) => { skipped = [nodeId, body.skipped] }
   await t.p.loadHelpLadder()
   t.p.tapHelpSkip(); await new Promise(r => setImmediate(r))
   assert.equal(modalCalls.at(-1).title, '跳过这一站')

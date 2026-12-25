@@ -466,7 +466,7 @@ Page({
     throw new Error('Unknown play help endpoint');
   }),
   /** UG-08:跳过已由服务端结算(0 分 + 辅助完成)。不放庆祝、不走 onComplete,收起任务页后重读服务端进度。 */
-  onHelpSkipped(nodeId, data) {
+  _helpSkipped(nodeId, data) {
     this._stageEvent('stage_skip', nodeId); this._stageEvent('assisted_complete', nodeId, { via: 'skip' });   // CG-01-P2-9
     if (String((this.data.game || {}).nodeId) !== String(nodeId)) return this._helpSkipDone(nodeId, data);   // routes16 P1:玩法站跳过成功 = 与过关同一条收尾
     this.setData({ screen: '', 'helpPanel.show': false });

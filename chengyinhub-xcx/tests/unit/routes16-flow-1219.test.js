@@ -573,6 +573,6 @@ test('P1 跳过这一关成功(skipped=true):玩法站也收起玩法与面板�
   await page._helpSkipDone(9913322, {})
   assert.deepEqual(calls, [], '已完成不重复收尾')
   const js = read('pages/play/index.js')
-  assert.match(js, /onHelpSkipped\(nodeId, data\) \{\n.*\n    if \(String\(\(this\.data\.game \|\| \{\}\)\.nodeId\) !== String\(nodeId\)\) return this\._helpSkipDone\(nodeId, data\);/)
-  assert.match(read('pages/playkit/utils/play-help-acts.js'), /if \(typeof this\.onHelpSkipped === 'function'\) this\.onHelpSkipped\(c\.nodeId, body\.data\);/)
+  assert.match(js, /_helpSkipped\(nodeId, data\) \{\n.*\n    if \(String\(\(this\.data\.game \|\| \{\}\)\.nodeId\) !== String\(nodeId\)\) return this\._helpSkipDone\(nodeId, data\);/)
+  assert.match(read('pages/playkit/utils/play-help-acts.js'), /if \(typeof this\._helpSkipped === 'function'\) this\._helpSkipped\(c\.nodeId, body\.data\);/)
 })

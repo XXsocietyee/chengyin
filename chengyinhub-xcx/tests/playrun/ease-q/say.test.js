@@ -33,8 +33,7 @@ const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16))
 const ratio = (fg, bg) => (lum(bg) + 0.05) / (lum(hex(fg)) + 0.05)
 
 test('对比：末世亮底橙上的小字、纸本蓝下一站卡的按钮字', () => {
-  const read = (f) => require('node:fs').readFileSync(path.join(X, 'pages/playrun/components', f), 'utf8')
-  const dot = /b: S\.hot, f: S\.lt \? '(#\w{6})'/.exec(read('q-dot/engine/draw.js'))[1]
+  const dot = require(path.join(X, 'pages/playrun/components/q-dot/engine/draw.js')).ground({ mat: 'survival', lt: true, hot: '#d9480f' }, 0).f   // 开了掷骰的；没开的照原样，见 q-11/plain.test.js
   assert.ok(ratio(dot, [217, 72, 15]) >= 4.5)
   const nk = require(path.join(X, 'pages/playrun/components/story-next/look.js')).tint('paper', 'blue').nk
   assert.ok(ratio(nk, [159, 128, 86]) >= 4.5, nk)
