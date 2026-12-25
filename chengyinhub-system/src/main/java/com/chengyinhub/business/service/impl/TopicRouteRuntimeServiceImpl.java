@@ -5201,8 +5201,9 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         return dice.state;
     }
 
-    /** 掷定的那一颗打标签,和这一掷同一笔写回。标签可能刚让某个念头想通。 */
+    /** 掷定的那一颗给东西、打标签,和这一掷同一笔写回。标签可能刚让某个念头想通。 */
     private void diceTags(DiceRun dice, ObjectNode before) {
+        DiceRunExtras.lose(dice.rules, dice.run, before);
         if (DiceRunOdds.tag(dice.rules, before, dice.run, dice.state)) diceThoughts(dice);
     }
 

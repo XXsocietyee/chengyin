@@ -1,0 +1,1229 @@
+{
+ "note": "《最后一件失物》：路上掷输给一把伞，结尾掷输给一张明信片；后面三处按路上的输赢换一段。DiceLoseTest 照它走真接口。",
+ "topic": {
+  "name": "最后一件失物·掷输",
+  "subtitle": "失物招领处今晚关门，还剩一盘没人领的带子",
+  "description": "失物招领处的最后一夜。架子空了，只剩一台没有签的录音机，还在自己转。",
+  "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/lost-cover.jpg",
+  "imgArr": "https://www.chengyinhub.com/prod-api/profile/topic-covers/lost-card.jpg",
+  "audioUrl": "/audio/merchant-games/rhythm-one.mp3",
+  "audioDuration": 95,
+  "finishMedalName": "收下最后一张签",
+  "finishMedalImg": "https://www.chengyinhub.com/prod-api/profile/topic-covers/lost-medal.png",
+  "look": {
+   "style": "PAPER",
+   "params": {
+    "paper": "KRAFT",
+    "grain": "LIGHT",
+    "stamp": "VISITED"
+   },
+   "transition": "WIPE",
+   "storyFont": "SONG",
+   "palette": "WHITE",
+   "map": "white",
+   "textFx": "wipe"
+  }
+ },
+ "rules": {
+  "schemaVersion": 1,
+  "stateEnabled": true
+ },
+ "keys": [
+  {
+   "key": "counter.leave",
+   "type": "counter",
+   "label": "怎么还"
+  },
+  {
+   "key": "tag.umbrella_kept",
+   "type": "tag",
+   "label": "带着那把伞"
+  },
+  {
+   "key": "tag.note_read",
+   "type": "tag",
+   "label": "读过那张纸条"
+  }
+ ],
+ "story": {
+  "schemaVersion": 1,
+  "ending": {
+   "endings": [
+    {
+     "code": "WAIT",
+     "title": "她自己来拿",
+     "summary": "七点五十，有人推门进来。",
+     "chapterId": "@e1",
+     "when": [
+      {
+       "var": "counter.leave",
+       "op": "EQ",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "code": "GO",
+     "title": "你送过了河",
+     "summary": "灯下摆着一只空盒子，大小刚刚好。",
+     "chapterId": "@e2",
+     "fallback": true
+    }
+   ]
+  }
+ },
+ "chapters": [
+  {
+   "key": "c1",
+   "name": "最后一夜",
+   "imgArr": "https://www.chengyinhub.com/prod-api/profile/topic-covers/ch1.jpg",
+   "blocks": [
+    {
+     "type": "text",
+     "key": "c1t1",
+     "content": "今晚是失物招领处的最后一夜。\n明早八点，搬东西的车就到。"
+    },
+    {
+     "type": "node",
+     "key": "c1n1",
+     "nodeIndex": 0
+    },
+    {
+     "type": "text",
+     "key": "c1t2",
+     "content": "是个姑娘的声音，后面全是沙沙声。"
+    },
+    {
+     "type": "node",
+     "key": "c1n2",
+     "nodeIndex": 1
+    },
+    {
+     "type": "text",
+     "key": "c1t3",
+     "content": "你把录音机拎到柜台中间。\n它比看上去沉。"
+    },
+    {
+     "type": "node",
+     "key": "c1n3",
+     "nodeIndex": 2
+    },
+    {
+     "type": "text",
+     "key": "c1t4",
+     "content": "架子顶上轻轻响了一声，有张纸条飘下来。"
+    }
+   ],
+   "nodes": [
+    {
+     "key": "image",
+     "name": "没有签的那一件",
+     "address": "白塔渡口 7 号",
+     "description": "架子最里头",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-image.jpg",
+     "nodeTime": 3,
+     "template": {
+      "title": "没有签的那一件那道题",
+      "description": "架子最里头（题目简介）",
+      "storyText": "架子上的东西都挂着签。\n只有最里头那一件，没有。",
+      "feedbackText": "没有签的那一件做完了。",
+      "config": {
+       "schemaVersion": 1,
+       "qa": {
+        "enabled": true,
+        "mode": "PICK",
+        "title": "有两只圆盘，还在自己转。是哪一件？",
+        "options": [
+         {
+          "id": "a",
+          "label": "第一件",
+          "correct": false,
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/a.jpg",
+          "alt": "一只台灯",
+          "fb": "它没有圆盘。"
+         },
+         {
+          "id": "b",
+          "label": "第二件",
+          "correct": false,
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/b.jpg",
+          "alt": "一把伞",
+          "fb": "它没有圆盘。"
+         },
+         {
+          "id": "c",
+          "label": "第三件",
+          "correct": true,
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/c.jpg",
+          "alt": "一台录音机"
+         },
+         {
+          "id": "d",
+          "label": "第四件",
+          "correct": false,
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/d.jpg",
+          "alt": "一只闹钟",
+          "fb": "它没有圆盘。"
+         },
+         {
+          "id": "e",
+          "label": "第五件",
+          "correct": false,
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/e.jpg",
+          "alt": "一顶帽子",
+          "fb": "它没有圆盘。"
+         },
+         {
+          "id": "f",
+          "label": "第六件",
+          "correct": false,
+          "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/f.jpg",
+          "alt": "一只箱子",
+          "fb": "它没有圆盘。"
+         }
+        ]
+       },
+       "hintLadder": [
+        {
+         "level": 1,
+         "type": "TEXT",
+         "payload": "会转的，不会只有一个表盘。"
+        },
+        {
+         "level": 2,
+         "type": "TEXT",
+         "payload": "两只圆盘下面，有一排红灯。"
+        }
+       ],
+       "outcomeRules": {
+        "version": 1,
+        "pass": {
+         "reply": "带子走到头，又自己倒了回去。"
+        },
+        "fail": {}
+       }
+      }
+     },
+     "hit": [
+      [
+       "SUBMIT_QA",
+       {
+        "optionId": "c"
+       }
+      ]
+     ]
+    },
+    {
+     "key": "spell",
+     "name": "洇开的两个字",
+     "address": "白塔渡口 6 号",
+     "description": "登记簿那一栏",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-spell.jpg",
+     "nodeTime": 3,
+     "template": {
+      "title": "洇开的两个字那道题",
+      "description": "登记簿那一栏（题目简介）",
+      "storyText": "登记簿上有它。\n捡到的地方那一栏，有两个字叫水洇开了。",
+      "feedbackText": "洇开的两个字做完了。",
+      "config": {
+       "schemaVersion": 1,
+       "hangman": {
+        "enabled": true,
+        "prompt": "捡到的地方：□□，末班船，靠窗的座位。",
+        "answer": "渡口",
+        "format": [
+         null,
+         null
+        ],
+        "inputMode": "pool",
+        "pool": [
+         "渡",
+         "口",
+         "山",
+         "上",
+         "桥",
+         "头",
+         "车",
+         "站"
+        ],
+        "wrongReplies": [
+         {
+          "match": [
+           "山口"
+          ],
+          "reply": "山上没有船。"
+         }
+        ]
+       },
+       "hintLadder": [
+        {
+         "level": 1,
+         "type": "TEXT",
+         "payload": "船停靠的地方。"
+        },
+        {
+         "level": 2,
+         "type": "TEXT",
+         "payload": "「渡」字开头。"
+        }
+       ],
+       "outcomeRules": {
+        "version": 1,
+        "pass": {
+         "reply": "末班船停了十一年，那儿早就没有船了。"
+        },
+        "fail": {
+         "reply": "船从哪儿开？"
+        }
+       }
+      }
+     },
+     "hit": [
+      [
+       "SUBMIT_HANGMAN",
+       {
+        "input": "渡口"
+       }
+      ]
+     ]
+    },
+    {
+     "key": "order",
+     "name": "断成四截的带子",
+     "address": "白塔渡口 7 号",
+     "description": "柜台中间",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-order.jpg",
+     "nodeTime": 3,
+     "template": {
+      "title": "断成四截的带子那道题",
+      "description": "柜台中间（题目简介）",
+      "storyText": "你插上电，声音清楚了一点。\n带子断过，接的时候乱了。",
+      "feedbackText": "断成四截的带子做完了。",
+      "config": {
+       "schemaVersion": 1,
+       "sort": {
+        "enabled": true,
+        "prompt": "四截声音，先后是什么？",
+        "word": "末班船",
+        "items": [
+         {
+          "id": "a",
+          "label": "姑娘坐下来，按了录音"
+         },
+         {
+          "id": "b",
+          "label": "船笛响了，她跑下船去"
+         },
+         {
+          "id": "c",
+          "label": "座位空了，带子还在转"
+         },
+         {
+          "id": "d",
+          "label": "有人捡起它，送到这儿"
+         }
+        ],
+        "answerOrder": [
+         "a",
+         "b",
+         "c",
+         "d"
+        ]
+       },
+       "hintLadder": [
+        {
+         "level": 1,
+         "type": "TEXT",
+         "payload": "先有人录，才会有人忘。"
+        },
+        {
+         "level": 2,
+         "type": "TEXT",
+         "payload": "她跑下去以后，座位才空。"
+        }
+       ],
+       "outcomeRules": {
+        "version": 1,
+        "pass": {
+         "reply": "她下船太急，把它忘在了座位上。"
+        },
+        "fail": {
+         "reply": "有一处接不上，再听一遍。"
+        }
+       }
+      }
+     },
+     "hit": [
+      [
+       "SUBMIT_SORT",
+       {
+        "order": [
+         "a",
+         "b",
+         "c",
+         "d"
+        ]
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "c2",
+   "name": "簿子上的名字",
+   "imgArr": "https://www.chengyinhub.com/prod-api/profile/topic-covers/ch2.jpg",
+   "blocks": [
+    {
+     "type": "text",
+     "key": "c2t1",
+     "content": "登记簿里夹着一张明信片，寄给「失物招领处」。"
+    },
+    {
+     "type": "image",
+     "key": "c2p1",
+     "url": "https://www.chengyinhub.com/prod-api/profile/topic-covers/card.jpg",
+     "altText": "明信片正面，画着河和两盏灯"
+    },
+    {
+     "type": "text",
+     "key": "c2o1",
+     "content": "这间屋子从前是渡口的候船室，墙上还留着一排挂伞的钩子。",
+     "who": "延伸阅读 · 候船室墙上那一排挂伞的钩子是谁钉的",
+     "optional": true
+    },
+    {
+     "type": "node",
+     "key": "c2n1",
+     "nodeIndex": 0
+    },
+    {
+     "type": "text",
+     "key": "c2t2",
+     "content": "她来的那天，带子还没送到。"
+    },
+    {
+     "type": "node",
+     "key": "c2n2",
+     "nodeIndex": 1
+    },
+    {
+     "type": "text",
+     "key": "c2t3",
+     "content": "你走到窗边，把窗帘拉开了。"
+    },
+    {
+     "type": "node",
+     "key": "c2n3",
+     "nodeIndex": 2,
+     "locationRequired": false
+    }
+   ],
+   "nodes": [
+    {
+     "key": "match",
+     "name": "登记簿上的四个人",
+     "address": "白塔渡口 8 号",
+     "description": "簿子翻到最后",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-match.jpg",
+     "nodeTime": 3,
+     "template": {
+      "title": "登记簿上的四个人那道题",
+      "description": "簿子翻到最后（题目简介）",
+      "storyText": "来问过的人，簿子上都记着他们说的话，\n却没写丢的是什么。",
+      "feedbackText": "登记簿上的四个人做完了。",
+      "config": {
+       "schemaVersion": 1,
+       "match": {
+        "enabled": true,
+        "prompt": "他们各丢了什么？",
+        "left": [
+         {
+          "id": "a",
+          "label": "屋里太安静了"
+         },
+         {
+          "id": "b",
+          "label": "夜里看不成书"
+         },
+         {
+          "id": "c",
+          "label": "信写好了，寄不出去"
+         },
+         {
+          "id": "d",
+          "label": "那句话只录过一遍"
+         }
+        ],
+        "right": [
+         {
+          "id": "w",
+          "label": "收音机"
+         },
+         {
+          "id": "x",
+          "label": "台灯"
+         },
+         {
+          "id": "y",
+          "label": "邮票"
+         },
+         {
+          "id": "z",
+          "label": "录音带"
+         }
+        ],
+        "extra": [
+         {
+          "id": "v",
+          "label": "雨靴"
+         }
+        ],
+        "pairs": [
+         [
+          "a",
+          "w"
+         ],
+         [
+          "b",
+          "x"
+         ],
+         [
+          "c",
+          "y"
+         ],
+         [
+          "d",
+          "z"
+         ]
+        ]
+       },
+       "hintLadder": [
+        {
+         "level": 1,
+         "type": "TEXT",
+         "payload": "少了它，才会有那句话。"
+        },
+        {
+         "level": 2,
+         "type": "TEXT",
+         "payload": "夜里看书要用灯。"
+        }
+       ],
+       "outcomeRules": {
+        "version": 1,
+        "pass": {
+         "reply": "最后一个就是她。簿子上记着名字：阿禾。"
+        },
+        "fail": {
+         "reply": "再看看他少了什么。"
+        }
+       }
+      }
+     },
+     "hit": [
+      [
+       "SUBMIT_MATCH",
+       {
+        "pairs": [
+         [
+          "a",
+          "w"
+         ],
+         [
+          "b",
+          "x"
+         ],
+         [
+          "c",
+          "y"
+         ],
+         [
+          "d",
+          "z"
+         ]
+        ]
+       }
+      ]
+     ]
+    },
+    {
+     "key": "sorting",
+     "name": "阁楼的箱子",
+     "address": "白塔渡口 5 号",
+     "description": "楼梯尽头",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-sorting.jpg",
+     "nodeTime": 3,
+     "template": {
+      "title": "阁楼的箱子那道题",
+      "description": "楼梯尽头（题目简介）",
+      "storyText": "阁楼上有一只箱子，装着剩下的东西。\n她的地址应该就在里面。",
+      "feedbackText": "阁楼的箱子做完了。",
+      "config": {
+       "schemaVersion": 1,
+       "classify": {
+        "enabled": true,
+        "prompt": "哪些还找得到主人？",
+        "bins": [
+         {
+          "id": "y",
+          "label": "找得到"
+         },
+         {
+          "id": "n",
+          "label": "找不到"
+         }
+        ],
+        "items": [
+         {
+          "id": "a",
+          "label": "写着名字的课本"
+         },
+         {
+          "id": "b",
+          "label": "磨花了的硬币"
+         },
+         {
+          "id": "c",
+          "label": "绣着地址的手帕"
+         },
+         {
+          "id": "d",
+          "label": "单只的旧手套"
+         }
+        ],
+        "answer": {
+         "a": "y",
+         "b": "n",
+         "c": "y",
+         "d": "n"
+        }
+       },
+       "hintLadder": [
+        {
+         "level": 1,
+         "type": "TEXT",
+         "payload": "看看上面有没有字。"
+        },
+        {
+         "level": 2,
+         "type": "TEXT",
+         "payload": "硬币和手套上什么也没写。"
+        }
+       ],
+       "outcomeRules": {
+        "version": 1,
+        "pass": {
+         "reply": "手帕上绣的是阿禾的地址：河对岸，十七号。"
+        },
+        "fail": {
+         "reply": "有一件放错了边。"
+        }
+       }
+      }
+     },
+     "hit": [
+      [
+       "SUBMIT_CLASSIFY",
+       {
+        "placement": {
+         "a": "y",
+         "b": "n",
+         "c": "y",
+         "d": "n"
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "key": "choice",
+     "name": "十一年",
+     "address": "白塔渡口 3 号",
+     "description": "窗边",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-choice.jpg",
+     "nodeTime": 3,
+     "template": {
+      "title": "十一年那道题",
+      "description": "窗边（题目简介）",
+      "storyText": "十七号的窗户，正对着这间屋子。\n那边亮着一盏灯。",
+      "feedbackText": "十一年做完了。",
+      "config": {
+       "schemaVersion": 1,
+       "qa": {
+        "enabled": true,
+        "mode": "PICK",
+        "lead": "对岸的灯还亮着",
+        "audioUrl": "/audio/merchant-games/rhythm-two.mp3",
+        "title": "她就住在对岸，为什么一直没来拿？",
+        "options": [
+         {
+          "id": "a",
+          "label": "她早就忘了这件事",
+          "correct": false,
+          "fb": "忘了的人不会留地址。"
+         },
+         {
+          "id": "b",
+          "label": "她找不到这间屋子",
+          "correct": false,
+          "fb": "两扇窗户正对着。"
+         },
+         {
+          "id": "c",
+          "label": "她以为带子没送到",
+          "correct": true,
+          "fb": "那天她早来了一个钟头。"
+         },
+         {
+          "id": "d",
+          "label": "她已经不住那儿了",
+          "correct": false,
+          "fb": "再想想她来的那天。"
+         }
+        ]
+       },
+       "hintLadder": [
+        {
+         "level": 1,
+         "type": "TEXT",
+         "payload": "她来问过一次，那天带子还没到。"
+        },
+        {
+         "level": 2,
+         "type": "TEXT",
+         "payload": "没有人告诉过她后来的事。"
+        }
+       ],
+       "outcomeRules": {
+        "version": 1,
+        "pass": {
+         "reply": "后来再也没有人告诉她，带子到了。"
+        },
+        "fail": {}
+       }
+      }
+     },
+     "hit": [
+      [
+       "SUBMIT_QA",
+       {
+        "optionId": "c"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "c3",
+   "name": "对岸的灯",
+   "imgArr": "https://www.chengyinhub.com/prod-api/profile/topic-covers/ch3.jpg",
+   "blocks": [
+    {
+     "type": "text",
+     "key": "c3t1",
+     "content": "你把录音机抱到窗台上，喇叭朝着河。"
+    },
+    {
+     "type": "node",
+     "key": "c3n1",
+     "nodeIndex": 0
+    },
+    {
+     "type": "text",
+     "key": "c3t2",
+     "content": "过了很久，对岸传来一声：「听得见。」"
+    },
+    {
+     "type": "text",
+     "key": "c3eno",
+     "content": "倒数第二行多了一条：伞一把，已归还。名字那一栏是空的。",
+     "when": {
+      "op": "HAS_TAG",
+      "value": "tag.umbrella_kept"
+     }
+    },
+    {
+     "type": "text",
+     "key": "c3eok",
+     "content": "倒数第二行还是那张纸条上的话：有三样东西，不用等人来领。",
+     "when": {
+      "op": "HAS_TAG",
+      "value": "tag.note_read"
+     }
+    },
+    {
+     "type": "node",
+     "key": "c3n2",
+     "nodeIndex": 1
+    }
+   ],
+   "nodes": [
+    {
+     "key": "dot",
+     "name": "隔着一条河",
+     "address": "白塔渡口 5 号",
+     "description": "窗台上",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-dot.jpg",
+     "nodeTime": 3,
+     "template": {
+      "title": "隔着一条河那道题",
+      "description": "窗台上（题目简介）",
+      "storyText": "对岸那盏灯灭了一下，又亮了。\n她看见这边了。",
+      "feedbackText": "隔着一条河做完了。",
+      "config": {
+       "schemaVersion": 1,
+       "qa": {
+        "enabled": true,
+        "mode": "PICK",
+        "title": "哪一样，只有她认得？",
+        "options": [
+         {
+          "id": "a",
+          "label": "带子里的那句话",
+          "correct": true
+         },
+         {
+          "id": "b",
+          "label": "窗台上的尾巴",
+          "correct": false,
+          "fb": "这个谁都认得。"
+         },
+         {
+          "id": "c",
+          "label": "窗边的灯",
+          "correct": false,
+          "fb": "这个谁都认得。"
+         },
+         {
+          "id": "d",
+          "label": "柜台上的登记簿",
+          "correct": false,
+          "fb": "这个谁都认得。"
+         }
+        ]
+       },
+       "hintLadder": [
+        {
+         "level": 1,
+         "type": "TEXT",
+         "payload": "她只录过一遍。"
+        },
+        {
+         "level": 2,
+         "type": "TEXT",
+         "payload": "是听的，不是看的。"
+        }
+       ],
+       "outcomeRules": {
+        "version": 1,
+        "pass": {
+         "reply": "十一年前她自己的声音，从窗口飘了出去。"
+        },
+        "fail": {}
+       }
+      }
+     },
+     "hit": [
+      [
+       "SUBMIT_QA",
+       {
+        "optionId": "a"
+       }
+      ]
+     ]
+    },
+    {
+     "key": "story",
+     "name": "天亮以前",
+     "address": "白塔渡口 4 号",
+     "description": "门口",
+     "imgUrl": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stop-story.jpg",
+     "nodeTime": 3,
+     "template": {
+      "title": "天亮以前那道题",
+      "description": "门口（题目简介）",
+      "storyText": "天快亮了。",
+      "feedbackText": "天亮以前做完了。",
+      "config": {
+       "schemaVersion": 1,
+       "branch": {
+        "enabled": true,
+        "startStepId": "go",
+        "steps": [
+         {
+          "id": "go",
+          "title": "还有十分钟",
+          "body": "搬东西的车就要到了。录音机还放在窗台上，你打算怎么办？",
+          "options": [
+           {
+            "id": "o1",
+            "label": "把门留着，等她自己来拿",
+            "nextStepId": "e1",
+            "effects": [
+             {
+              "op": "SET",
+              "var": "counter.leave",
+              "value": 1
+             }
+            ]
+           },
+           {
+            "id": "o2",
+            "label": "抱上录音机，给她送过河去",
+            "nextStepId": "e2",
+            "effects": [
+             {
+              "op": "SET",
+              "var": "counter.leave",
+              "value": 2
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "id": "e1",
+          "title": "门没有锁",
+          "body": "你坐在门槛上，听着脚步声。",
+          "terminal": true,
+          "outcomeCode": "WAIT",
+          "outcomeLabel": "她坐了头班船",
+          "options": []
+         },
+         {
+          "id": "e2",
+          "title": "桥要绕三公里",
+          "body": "你抱着录音机，走在前面。",
+          "terminal": true,
+          "outcomeCode": "GO",
+          "outcomeLabel": "桥上有风",
+          "options": []
+         }
+        ]
+       },
+       "hintLadder": [
+        {
+         "level": 1,
+         "type": "TEXT",
+         "payload": "两句都可以写。"
+        },
+        {
+         "level": 2,
+         "type": "TEXT",
+         "payload": "想想她等了多久。"
+        }
+       ]
+      }
+     },
+     "hit": [
+      [
+       "CHOOSE",
+       {
+        "optionId": "{pick}"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "e1",
+   "name": "结局 · 她自己来拿",
+   "blocks": [
+    {
+     "type": "text",
+     "key": "e1t1",
+     "content": "她的头发还是湿的，先蹲下去，看了一眼录音机。"
+    },
+    {
+     "type": "text",
+     "key": "e1eno",
+     "content": "你把伞递过去。她摸了摸那张小签，说：「这是我还的。那天我来过。」",
+     "when": {
+      "op": "HAS_TAG",
+      "value": "tag.umbrella_kept"
+     }
+    },
+    {
+     "type": "text",
+     "key": "e1eok",
+     "content": "你给她找了条干毛巾。她擦着头发，说：「那天我来过的。」",
+     "when": {
+      "op": "HAS_TAG",
+      "value": "tag.note_read"
+     }
+    },
+    {
+     "type": "text",
+     "key": "e1t2",
+     "content": "登记簿的最后一行，是她自己签的名。"
+    }
+   ],
+   "nodes": []
+  },
+  {
+   "key": "e2",
+   "name": "结局 · 你送过了河",
+   "blocks": [
+    {
+     "type": "text",
+     "key": "e2t1",
+     "content": "她说：「放这儿吧。我每天都把它擦一遍。」"
+    },
+    {
+     "type": "text",
+     "key": "e2eno",
+     "content": "她把伞挂到门后，说：「这是我还的。那天我去过。」",
+     "when": {
+      "op": "HAS_TAG",
+      "value": "tag.umbrella_kept"
+     }
+    },
+    {
+     "type": "text",
+     "key": "e2eok",
+     "content": "她往河那边看了一眼，说：「那天我去过的。」",
+     "when": {
+      "op": "HAS_TAG",
+      "value": "tag.note_read"
+     }
+    },
+    {
+     "type": "text",
+     "key": "e2t2",
+     "content": "回去的路上，谁也没说话。"
+    }
+   ],
+   "nodes": []
+  }
+ ],
+ "dice": {
+  "enabled": true,
+  "startNeed": 11,
+  "midNeed": 16,
+  "endNeed": 22,
+  "afterStop": 3,
+  "afterLine": 1,
+  "afterChapter": "@c1",
+  "afterKey": "c1t4",
+  "afterPara": 1,
+  "lead": "跟{pet}掷一颗\n看看今晚的手气",
+  "sayStart": "掷到 12，{pet}给你看样东西。",
+  "sayMid": "砸到我了！要不要看看写的什么？",
+  "clue": "录音机底下压着半张船票，日期是十一年前的今天。",
+  "miss": "{pet}把纸条顶在头上走了两步，一阵风从门缝里进来，纸条飘进了柜子底下。\n你趴下去够纸条，够到的是一把伞。\n伞面还是好的，柄上系着张小签：「末班船那天借的，谢谢。」\n登记簿从头翻到尾，没有一个人说过自己丢了伞。\n{pet}把它拖到亮处，抖了自己一身灰。",
+  "side": {
+   "title": "纸条上的规矩",
+   "lines": [
+    "纸条是上一任看店的人留的，写给接班的人。",
+    "「有三样东西，不用等人来领，你自己留着。」"
+   ],
+   "gift": "你在登记簿上添了一行：{pet}，已领走。",
+   "question": {
+    "kind": "story",
+    "kit": "branch",
+    "config": {
+     "enabled": true,
+     "startStepId": "s",
+     "steps": [
+      {
+       "id": "s",
+       "title": "第三样",
+       "body": "第三样叫墨点盖住了，{pet}抬头看着你。",
+       "options": [
+        {
+         "id": "w",
+         "label": "在墨点旁边写上名字",
+         "nextStepId": "x"
+        },
+        {
+         "id": "q",
+         "label": "蹲下来，问它想不想留下",
+         "nextStepId": "y"
+        }
+       ]
+      },
+      {
+       "id": "x",
+       "title": "写上名字",
+       "body": "{pet}把纸条看了三遍，坐得端端正正。",
+       "terminal": true,
+       "outcomeCode": "NAME",
+       "options": []
+      },
+      {
+       "id": "y",
+       "title": "问一句",
+       "body": "它没有回答，把尾巴搭在了你的鞋上。",
+       "terminal": true,
+       "outcomeCode": "ASK",
+       "options": []
+      }
+     ]
+    },
+    "q": "第三样是什么？",
+    "hints": [
+     "墨点是脚印的形状。",
+     "它一直跟着你。"
+    ]
+   }
+  },
+  "win": [
+   "后来那间屋子改成了早餐铺。窗台上留着一台录音机，每天七点五十，有人在里面说一句：「听得见。」"
+  ],
+  "lose": [
+   "八点，车来了，她还没到。",
+   "你把录音机放在门口的台阶上，底下压着登记簿，翻在她那一页。",
+   "车开出去很远，{pet}还趴在后窗上看。"
+  ],
+  "bad": [
+   {
+    "endingId": "WAIT",
+    "lines": [
+     "八点，车来了，她还没到。",
+     "你把录音机放在门口的台阶上，底下压着登记簿，翻在她那一页。",
+     "车开出去很远，{pet}还趴在后窗上看。",
+     "过了些日子，你收到一张明信片，寄给「失物招领处」。",
+     "正面是那条河，对岸亮着一盏灯。",
+     "背面没有署名，只写了三个字：「听得见。」",
+     "{pet}把它压在爪子底下，谁来拿都不给。"
+    ]
+   },
+   {
+    "endingId": "GO",
+    "lines": [
+     "桥绕了三公里，你到对岸的时候，那盏灯已经灭了。",
+     "你把录音机放在她门口，底下压着登记簿，翻在她那一页。",
+     "往回走了很远，{pet}还在回头看。"
+    ]
+   }
+  ],
+  "heal": {
+   "hp": 3,
+   "sta": 4,
+   "hits": 5
+  },
+  "staStops": [
+   1,
+   3,
+   5
+  ],
+  "luckStops": [
+   1,
+   4
+  ],
+  "itemStops": [
+   2,
+   5
+  ],
+  "safeStops": [
+   2
+  ],
+  "quietStops": [
+   8
+  ],
+  "noBallStops": [
+   7
+  ],
+  "petPaper": "note",
+  "petStops": {
+   "1": {
+    "thing": "gramo",
+    "part": "crank",
+    "play": "turn"
+   },
+   "2": {
+    "thing": "mailbox",
+    "part": "stamp",
+    "play": "catch",
+    "count": 5,
+    "item": "letter"
+   },
+   "3": {
+    "thing": "tree",
+    "play": "hide",
+    "cover": "tree"
+   },
+   "4": {
+    "thing": "clock",
+    "part": "hand",
+    "play": "d20",
+    "dc": 14
+   },
+   "5": {
+    "thing": "gate",
+    "part": "key",
+    "play": "ask",
+    "ask": {
+     "open": "{pet}蹲在门边：你想问什么？",
+     "more": "还有想问的吗？",
+     "items": [
+      {
+       "q": "箱子是谁的",
+       "say": "是一位常来的客人。",
+       "back": [
+        {
+         "t": "他长什么样",
+         "say": "总戴一顶灰帽子。"
+        },
+        {
+         "t": "他还来吗",
+         "say": "下雨天才来。"
+        }
+       ]
+      },
+      {
+       "q": "钥匙在哪儿",
+       "say": "在这儿，{pet}一直替你收着。",
+       "give": {
+        "id": "stub",
+        "name": "半张票根",
+        "img": "https://www.chengyinhub.com/prod-api/profile/topic-covers/stub.png",
+        "stat": "luck",
+        "d": 2
+       }
+      },
+      {
+       "q": "楼上有人吗",
+       "say": "只有风。"
+      }
+     ]
+    }
+   },
+   "6": {
+    "thing": "crate",
+    "part": "coin",
+    "play": "toss",
+    "count": 4,
+    "item": "coin"
+   },
+   "7": {
+    "word": "渡口",
+    "part": "bulb",
+    "play": "light"
+   }
+  },
+  "outcomeTags": {
+   "mid": {
+    "ok": "tag.note_read",
+    "no": "tag.umbrella_kept"
+   }
+  },
+  "loseGive": {
+   "mid": {
+    "id": "umbrella",
+    "name": "还回来的伞"
+   },
+   "end": {
+    "id": "postcard",
+    "name": "对岸寄来的明信片"
+   }
+  },
+  "sayEndIf": {
+   "ok": "那张纸条，我看了三遍呢。",
+   "no": "那把伞是我拖出来的，你记得吧。"
+  }
+ }
+}

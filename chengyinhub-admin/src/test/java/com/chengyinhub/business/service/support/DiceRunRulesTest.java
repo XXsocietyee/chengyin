@@ -331,6 +331,32 @@ class DiceRunRulesTest {
     private static String mod(String fields) { return "{\"enabled\":true,\"mods\":[{\"label\":\"收着那封信\",\"value\":1,\"when\":" + LETTER + "}," + fields + "]}"; }
 
     @Test
+    void whatALostRollGivesIsKeptAsWritten() throws Exception {
+        String raw = "{\"enabled\":true,\"loseGive\":{\"mid\":{\"id\":\"umbrella\",\"name\":\" 还回来的伞 \",\"x\":1},\"end\":{\"id\":\"postcard\",\"name\":\"对岸寄来的明信片\"}},"
+                + "\"sayEndIf\":{\"ok\":\" 那张纸条，我看了三遍呢。 \",\"no\":\"那把伞是我拖出来的，你记得吧。\"}}";
+        ObjectNode once = clean(raw);
+        assertEquals("{\"mid\":{\"id\":\"umbrella\",\"name\":\"还回来的伞\"},\"end\":{\"id\":\"postcard\",\"name\":\"对岸寄来的明信片\"}}", once.get("loseGive").toString());
+        assertEquals("{\"ok\":\"那张纸条，我看了三遍呢。\",\"no\":\"那把伞是我拖出来的，你记得吧。\"}", once.get("sayEndIf").toString());
+        assertEquals(once.toString(), clean(once.toString()).toString());
+        for (String empty : new String[] {"null", "{}", "{\"mid\":null}"}) assertFalse(clean("{\"enabled\":true,\"loseGive\":" + empty + "}").has("loseGive"), empty);
+        for (String empty : new String[] {"null", "{}", "{\"ok\":\"  \"}"}) assertFalse(clean("{\"enabled\":true,\"sayEndIf\":" + empty + "}").has("sayEndIf"), empty);
+    }
+
+    @Test
+    void aWrongLostRollGiftIsRefused() throws Exception {
+        String ask = "\"petStops\":{\"4\":{\"play\":\"ask\",\"ask\":{\"items\":[{\"q\":\"一\",\"say\":\"二\",\"give\":{\"id\":\"letter9\",\"name\":\"信\"}}]}}},";
+        for (String id : new String[] {"cake", "ticket", "stamp", "letter9"}) {
+            refused("「路上掷输给的东西」：编号和别的东西重了（" + id + "）", "{\"enabled\":true," + ask + "\"loseGive\":{\"mid\":{\"id\":\"" + id + "\",\"name\":\"伞\"}}}");
+        }
+        refused("「结尾掷输给的东西」：编号和别的东西重了", "{\"enabled\":true,\"loseGive\":{\"mid\":{\"id\":\"a\",\"name\":\"伞\"},\"end\":{\"id\":\"a\",\"name\":\"信\"}}}");
+        refused("是留着的", "{\"enabled\":true,\"loseGive\":{\"mid\":{\"id\":\"a\",\"name\":\"伞\",\"stat\":\"hp\",\"d\":1}}}");
+        refused("最多 12 字", "{\"enabled\":true,\"loseGive\":{\"mid\":{\"id\":\"a\",\"name\":\"" + zi(13) + "\"}}}");
+        for (String key : new String[] {"loseGive", "sayEndIf"}) refused("内容不对", "{\"enabled\":true,\"" + key + "\":[]}");
+        refused("最多 600 字", "{\"enabled\":true,\"sayEndIf\":{\"no\":\"" + zi(601) + "\"}}");
+        assertTrue(String.join("", DiceRunRules.unfinished(rules("{\"enabled\":true,\"loseGive\":{\"mid\":{\"id\":\"a\"}}}"))).contains("还没填名字"));
+    }
+
+    @Test
     void theOldD20PiecesAreKeptAndStable() throws Exception {
         String raw = "{\"enabled\":true,\"bonusCap\":6,\"thoughtBonus\":1,\"mods\":[{\"label\":\" 店主不信你 \",\"value\":-1,\"at\":[\"end\",\"mid\"],\"x\":1,"
                 + "\"when\":{\"op\":\"AND\",\"conditions\":[" + LETTER + ",{\"op\":\"NODE_COMPLETED\",\"nodeId\":\"30\"}]}}],"
