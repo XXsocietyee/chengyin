@@ -1,0 +1,1842 @@
+[
+ {
+  "id": "L2-078",
+  "screen": "结局",
+  "el": "先单独还给你最后写的那句话",
+  "desc": "0.9 秒后当面重写一遍，停过的地方还会停；字 24～50 像素，占满一屏",
+  "src": [
+   "proto/run/src/echo.js:86-96",
+   "proto/run/src/echo.css:30-33"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:5",
+    "chengyinhub-xcx/pages/playrun/components/story-ending/model.js:142"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-079",
+  "screen": "结局",
+  "el": "没掷过：墨不够，最后几个字没写成",
+  "desc": "写到七成四停住；短句六成二",
+  "src": [
+   "proto/run/src/echo.js:37,92"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:194"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-080",
+  "screen": "结局",
+  "el": "写完自己慢慢往下滑到正文",
+  "desc": "写完停 2.4 秒，滑 2.6 秒；一碰就停",
+  "src": [
+   "proto/run/src/echo.js:93-96"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:5",
+    "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:67"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-081",
+  "screen": "结局",
+  "el": "往下滑，那句话跟着淡掉",
+  "desc": "走三分之一的速度，400 像素内淡完",
+  "src": [
+   "proto/run/src/echo.js:93"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:21",
+    "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:103"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-082",
+  "screen": "结局",
+  "el": "写的时候顶栏和宠物都不在",
+  "desc": "",
+  "src": [
+   "proto/run/src/echo.js:91,93",
+   "proto/run/src/echo.css:32"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/story/host.js:32",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:145"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-083",
+  "screen": "结局",
+  "el": "最后几行，一句一行，越走越开",
+  "desc": "最后一句 27 像素",
+  "src": [
+   "proto/run/src/echo.js:89-90",
+   "proto/run/src/echo.css:34-38,53"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/model.js:103"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-084",
+  "screen": "结局",
+  "el": "掷过了：收在中间",
+  "desc": "居中",
+  "src": [
+   "proto/run/src/echo.css:36"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/index.wxss:15",
+    "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:100"
+   ],
+   "why": "第 11 包补上：dice/fin-small 1448bf81",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-085",
+  "screen": "结局",
+  "el": "没掷过：越散越远",
+  "desc": "每行间距多 30 像素",
+  "src": [
+   "proto/run/src/echo.css:37,53"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/model.js:112"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-086",
+  "screen": "结局",
+  "el": "两版结局的字不一样",
+  "desc": "过：原结局加一段；没过：换成有遗憾的那一版",
+  "src": [
+   "proto/run/src/run.js:77-78",
+   "proto/run/src/ends.js:1-4"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/model.js:167",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/dress.js:32"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-087",
+  "screen": "结局",
+  "el": "「收下《主题名》的纪念」",
+  "desc": "继续往下滑也能进",
+  "src": [
+   "proto/run/src/echo.js:77,81",
+   "proto/run/src/echo.css:28,32"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/index.wxml:18",
+    "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:78",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "字按业主定稿「收下纪念」",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-088",
+  "screen": "结局",
+  "el": "减弱动态：那句话直接写好，不自动滑",
+  "desc": "",
+  "src": [
+   "proto/run/src/echo.js:94",
+   "proto/run/src/echo.css:33"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:16"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-089",
+  "screen": "结局",
+  "el": "没写过剧情选择",
+  "desc": "没有那一屏，直接是正文",
+  "src": [
+   "proto/run/src/echo.js:91"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:69",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:461"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-090",
+  "screen": "结局",
+  "el": "整个结局要在 4 秒内看出赢没赢、是哪一版",
+  "desc": "点一下就全出来，写的时候按钮能用",
+  "src": [
+   "proto/run/src/echo.js:86-96"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/story-ending/flow.js:77",
+    "chengyinhub-xcx/pages/playrun/components/story-ending/index.js:159"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-091",
+  "screen": "纪念卡",
+  "el": "你写的那句话是主角",
+  "desc": "字 18～46 像素，放得下就用大的",
+  "src": [
+   "proto/run/src/echo.js:104-105",
+   "proto/run/src/echo.css:41"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "网页现在通关走 fin/hook.js → FIN.out()，不再出这张纪念卡；小程序同样是「收下纪念」→ 路线图 → 护照（play-order.js AFTER），全仓没有 story-card 组件。业主原话里没有直接一句说撤卡，按「护照要装下全部」推的，组长确认",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-092",
+  "screen": "纪念卡",
+  "el": "没写过：用结局最后一句",
+  "desc": "25 像素，超过 20 字用 19",
+  "src": [
+   "proto/run/src/echo.js:106",
+   "proto/run/src/echo.css:41,44"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "网页现在通关走 fin/hook.js → FIN.out()，不再出这张纪念卡；小程序同样是「收下纪念」→ 路线图 → 护照（play-order.js AFTER），全仓没有 story-card 组件。业主原话里没有直接一句说撤卡，按「护照要装下全部」推的，组长确认",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-093",
+  "screen": "纪念卡",
+  "el": "三颗骰子的位置和角度由这一趟的点数定",
+  "desc": "差得最少的那颗最大，88 像素，别的 60",
+  "src": [
+   "proto/run/src/echo.js:98-101",
+   "proto/run/src/echo.css:42,47-49"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "网页现在通关走 fin/hook.js → FIN.out()，不再出这张纪念卡；小程序同样是「收下纪念」→ 路线图 → 护照（play-order.js AFTER），全仓没有 story-card 组件。业主原话里没有直接一句说撤卡，按「护照要装下全部」推的，组长确认",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-094",
+  "screen": "纪念卡",
+  "el": "过绿、没过红、幸运金",
+  "desc": "金 #e9b949",
+  "src": [
+   "proto/run/src/echo.js:101",
+   "proto/run/src/echo.css:55"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "网页现在通关走 fin/hook.js → FIN.out()，不再出这张纪念卡；小程序同样是「收下纪念」→ 路线图 → 护照（play-order.js AFTER），全仓没有 story-card 组件。业主原话里没有直接一句说撤卡，按「护照要装下全部」推的，组长确认",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-095",
+  "screen": "纪念卡",
+  "el": "没掷过的那颗不出现，卡片重新排",
+  "desc": "一颗都没有时字放到 30 像素",
+  "src": [
+   "proto/run/src/echo.js:107",
+   "proto/run/src/echo.css:44"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "网页现在通关走 fin/hook.js → FIN.out()，不再出这张纪念卡；小程序同样是「收下纪念」→ 路线图 → 护照（play-order.js AFTER），全仓没有 story-card 组件。业主原话里没有直接一句说撤卡，按「护照要装下全部」推的，组长确认",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-096",
+  "screen": "纪念卡",
+  "el": "主题图在上面，往下淡出",
+  "desc": "高 158",
+  "src": [
+   "proto/run/src/echo.css:40"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "网页现在通关走 fin/hook.js → FIN.out()，不再出这张纪念卡；小程序同样是「收下纪念」→ 路线图 → 护照（play-order.js AFTER），全仓没有 story-card 组件。业主原话里没有直接一句说撤卡，按「护照要装下全部」推的，组长确认",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-097",
+  "screen": "纪念卡",
+  "el": "底下：主题名和结局名",
+  "desc": "15、13 像素",
+  "src": [
+   "proto/run/src/echo.css:43"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "网页现在通关走 fin/hook.js → FIN.out()，不再出这张纪念卡；小程序同样是「收下纪念」→ 路线图 → 护照（play-order.js AFTER），全仓没有 story-card 组件。业主原话里没有直接一句说撤卡，按「护照要装下全部」推的，组长确认",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-098",
+  "screen": "纪念卡",
+  "el": "背面有支线里写的那句",
+  "desc": "没做支线就没有",
+  "src": [
+   "proto/run/src/echo.js:108",
+   "proto/run/src/echo.css:45"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "网页现在通关走 fin/hook.js → FIN.out()，不再出这张纪念卡；小程序同样是「收下纪念」→ 路线图 → 护照（play-order.js AFTER），全仓没有 story-card 组件。业主原话里没有直接一句说撤卡，按「护照要装下全部」推的，组长确认",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-099",
+  "screen": "纪念卡",
+  "el": "分享图就是卡的正面",
+  "desc": "240×336，不带反光层",
+  "src": [
+   "proto/run/src/echo.js:109-110",
+   "proto/run/src/echo.css:46"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "网页现在通关走 fin/hook.js → FIN.out()，不再出这张纪念卡；小程序同样是「收下纪念」→ 路线图 → 护照（play-order.js AFTER），全仓没有 story-card 组件。业主原话里没有直接一句说撤卡，按「护照要装下全部」推的，组长确认",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-100",
+  "screen": "纪念卡",
+  "el": "读屏",
+  "desc": "你写的：那句话；掷出 N",
+  "src": [
+   "proto/run/src/echo.js:105",
+   "proto/run/src/run.js:46"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "网页现在通关走 fin/hook.js → FIN.out()，不再出这张纪念卡；小程序同样是「收下纪念」→ 路线图 → 护照（play-order.js AFTER），全仓没有 story-card 组件。业主原话里没有直接一句说撤卡，按「护照要装下全部」推的，组长确认",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "L2-101",
+  "screen": "纪念卡",
+  "el": "结算那一屏用同一套：那句话加三颗骰子",
+  "desc": "300×220",
+  "src": [
+   "proto/run/src/echo.js:102-103",
+   "proto/run/src/echo.css:50"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:26",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:290"
+   ],
+   "why": "网页现在通关走 fin/hook.js → FIN.out()，不再出这张纪念卡；小程序同样是「收下纪念」→ 路线图 → 护照（play-order.js AFTER），全仓没有 story-card 组件。业主原话里没有直接一句说撤卡，按「护照要装下全部」推的，组长确认",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "PN-028",
+  "screen": "故事页面板 · 我的游玩记录",
+  "el": "已玩几分钟、完成几站、一次答对几题 · 答错几次、拍照几张",
+  "desc": "已玩几分钟、完成几站、一次答对几题 · 答错几次、拍照几张",
+  "src": [
+   "run/src/base.html:7130"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/dice-plain.js:99",
+    "chengyinhub-xcx/pages/playkit/components/proto-sheets/index.js:49"
+   ],
+   "why": "掷骰的线读服务器；没开掷骰的主题仍记在页面里，退出归零",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "PN-032",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "从纪念卡「看这一趟的记录」打开",
+  "desc": "从纪念卡「看这一趟的记录」打开",
+  "src": [
+   "run/src/base.html:8779-8781"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/story/host.js:127",
+    "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.js:470"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "PN-033",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "分数条，满格彩色",
+  "desc": "分数条，满格彩色",
+  "src": [
+   "run/src/base.html:8787"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:170",
+    "chengyinhub-xcx/pages/play/utils/chapter-flip-data.js:140"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "PN-034",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "四格：走过的站、公里、分钟、一次答对",
+  "desc": "四格：走过的站、公里、分钟、一次答对",
+  "src": [
+   "run/src/base.html:8788"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/proto-sheets/build.js:99",
+    "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.js:84"
+   ],
+   "why": "总负责 12-24 13:55 定：结算单不另做，护照里都有",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "PN-035",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "三颗骰子，赢输幸运各有颜色",
+  "desc": "三颗骰子，赢输幸运各有颜色",
+  "src": [
+   "run/src/run.js:80",
+   "run/src/run.css:23"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:162"
+   ],
+   "why": "总负责 12-24 13:55 定：结算单不另做，护照里都有",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "PN-036",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "本局结局",
+  "desc": "本局结局",
+  "src": [
+   "run/src/base.html:8789"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/proto-sheets/build.js:105",
+    "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:162"
+   ],
+   "why": "总负责 12-24 13:55 定：结算单不另做，护照里都有",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "PN-037",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "他们怎么看你：四档评语",
+  "desc": "他们怎么看你：四档评语",
+  "src": [
+   "run/src/base.html:8784,8790"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:173",
+    "chengyinhub-xcx/pages/play/utils/chapter-flip-data.js:132"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "PN-038",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "成就小标签：全程一次答对、没用一条提示、彩蛋、生命全满、拍了几张",
+  "desc": "成就小标签：全程一次答对、没用一条提示、彩蛋、生命全满、拍了几张",
+  "src": [
+   "run/src/base.html:8791"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:178",
+    "chengyinhub-xcx/pages/playkit/components/proto-sheets/build.js:88"
+   ],
+   "why": "总负责 12-24 13:55 定：结算单不另做，护照里都有",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "PN-039",
+  "screen": "故事页面板 · 这一趟结算",
+  "el": "收藏标题带数量（星图徽章 5 / 8），下面一排",
+  "desc": "收藏标题带数量（星图徽章 5 / 8），下面一排",
+  "src": [
+   "run/src/base.html:8792"
+  ],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/chapter-flip/index.wxml:181"
+   ],
+   "why": "总负责 12-24 13:55 定：结算单不另做，护照里都有",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-001",
+  "screen": "进场",
+  "el": "点「开始游戏」，票变成这个主题的开场（四套各一种）",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:68",
+   "proto/run/src/fin/dream.js:4"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackageMember/signup/index.js:966",
+    "chengyinhub-xcx/subpackagePass/enter/wallet.js:270"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-002",
+  "screen": "进场",
+  "el": "后半段换到游戏页接着演，落在掷骰那块地上",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:76"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/play-order.js:62",
+    "chengyinhub-xcx/subpackagePass/enter/game.js:76"
+   ],
+   "why": "小程序用一张交接图跨两页",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-003",
+  "screen": "进场",
+  "el": "东西没备好：停在那一格等，不黑屏",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:77"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/enter/wallet.js:48"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-004",
+  "screen": "进场",
+  "el": "演的时候点屏幕快进",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:71"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/enter/wallet.js:286",
+    "chengyinhub-xcx/subpackagePass/enter/game.js:150"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-005",
+  "screen": "进场",
+  "el": "途中返回：倒着放回票夹",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:73"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/enter/wallet.js:199",
+    "chengyinhub-xcx/subpackagePass/enter/game.js:103"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-006",
+  "screen": "进场",
+  "el": "进场里跟画面走的震动",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/in-stardust.js:148",
+   "proto/run/src/fin/in-survival.js:383"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/enter/wallet.js:204",
+    "chengyinhub-xcx/subpackagePass/enter/game.js:132"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-007",
+  "screen": "进场",
+  "el": "减弱动态：不演长动画，淡过去",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:70"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/enter/wallet.js:272",
+    "chengyinhub-xcx/subpackagePass/enter/game.js:138"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-008",
+  "screen": "进场",
+  "el": "接着上次进来：很短一下淡入",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:69"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackageMember/signup/index.js:1096"
+   ],
+   "why": "第 11 包补上：dice/fin-joins 0a4418db，票盖着换页",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-009",
+  "screen": "进场",
+  "el": "画不了或图没到：垫图顶上，不卡住",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:70"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/enter/game.js:86",
+    "chengyinhub-xcx/subpackagePass/enter/wallet.js:242"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-010",
+  "screen": "进场",
+  "el": "末世：手指按着拖、手机倾斜能拨动风雨",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/in-survival.js:328",
+   "proto/run/src/fin/dream.js:6"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/enter/survival.js:97"
+   ],
+   "why": "第 11 包补上：dice/fin-small 1448bf81",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-020",
+  "screen": "路线图",
+  "el": "故事最后一页缩到最后一站上，镜头升起来看见整座城",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:201"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/run-stage/index.js:163",
+    "chengyinhub-xcx/pages/playkit/components/run-map/film.js:55"
+   ],
+   "why": "缩的是结局那一层的样子，手机上看过才知道像不像",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-021",
+  "screen": "路线图",
+  "el": "阿蓬从第一站走到最后一站，到站停一下；走的方向换朝向",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:19"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/way.js:52",
+    "chengyinhub-xcx/pages/playkit/components/run-map/film.js:123"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-022",
+  "screen": "路线图",
+  "el": "走到哪亮到哪，最后整城铺亮",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:39"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/film.js:102"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-023",
+  "screen": "路线图",
+  "el": "？路线四套四种材料：车灯带、银线、红铅笔、雪地脚印",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:16"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/film.js:19"
+   ],
+   "why": "纸本网页是红铅笔，小程序 CONF 里是蓝色（[.122,.176,.667]），组长看是不是定稿改色",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-024",
+  "screen": "路线图",
+  "el": "每站一个圆记，没到空的、到了填满；脚下一圈「我在这儿」",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:150"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/film.js:109"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-025",
+  "screen": "路线图",
+  "el": "到站弹出那一站的邮票（图加站名），四套四种边框，避开宠物和屏幕边",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:47",
+   "proto/run/src/fin/rmap.js:126"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/board.js:22",
+    "chengyinhub-xcx/pages/playkit/components/run-map/seat.js:11"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-026",
+  "screen": "路线图",
+  "el": "站点图迟到先垫纸色，到了淡进来；没有图整张排站名",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:60"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/board.js:11"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-027",
+  "screen": "路线图",
+  "el": "车流、雨、雪",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:89"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/film.js:107",
+    "chengyinhub-xcx/pages/playkit/components/run-map/film.js:127"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-028",
+  "screen": "路线图",
+  "el": "停下看全程，宠物欢呼",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:154"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/film.js:124"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-029",
+  "screen": "路线图",
+  "el": "点一下跳到停下来的那一格",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:52"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/index.js:110"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-030",
+  "screen": "路线图",
+  "el": "？停下那一格直接接进护照（城退到护照两页之间）",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:198"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/film.js:4",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/view.js:148"
+   ],
+   "why": "小程序是整张退开、宠物跳出画面；网页这一下护照那边怎么接没逐帧比",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-031",
+  "screen": "路线图",
+  "el": "真城市底图（街、楼、江面）",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:13",
+   "proto/run/src/fin/rmap.js:8"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/dress.js:33",
+    "chengyinhub-xcx/pages/playkit/components/run-map/index.js:66"
+   ],
+   "why": "第 11 包补上：dice/fly-real 32fce8e1，片子补站中",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-032",
+  "screen": "路线图",
+  "el": "地上的路名、水名；右下角 OpenStreetMap 署名",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:67",
+   "proto/run/src/fin/rmap.js:96"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/board.js:2",
+    "chengyinhub-xcx/pages/playkit/components/run-map/index.js:70"
+   ],
+   "why": "第 11 包补上：dice/fly-real 32fce8e1，片子补站中",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-033",
+  "screen": "路线图",
+  "el": "没有底图时的抽象路线，不编街道",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:12"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/land.js:2",
+    "chengyinhub-xcx/pages/playkit/components/run-map/film.js:42"
+   ],
+   "why": "业主定：没有真地图时用这一套自己的抽象路线",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-034",
+  "screen": "路线图",
+  "el": "读屏：念主题名和走过的站",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:97"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/index.js:46"
+   ],
+   "why": "第 11 包补上：dice/fin-small 1448bf81",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-035",
+  "screen": "路线图",
+  "el": "减弱动态：直接是走完的样子，淡进淡出",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:44",
+   "proto/run/src/fin/rmap.js:202"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/index.js:15",
+    "chengyinhub-xcx/pages/playkit/components/run-map/index.wxss:3"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-036",
+  "screen": "路线图",
+  "el": "返回（左边右划、返回键）回到故事最后",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:54"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:334",
+    "chengyinhub-xcx/pages/play/utils/dice-run.js:187"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-037",
+  "screen": "路线图",
+  "el": "画不出来、没备好：不卡，直接去护照",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:56"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/index.js:27",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:237"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-038",
+  "screen": "路线图",
+  "el": "？纸本城还亮着时状态栏字用深色",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:164"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playkit/components/run-map/index.js:23"
+   ],
+   "why": "卡在：要看故事页导航在 map 场的字色，真机一眼可定",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-040",
+  "screen": "护照",
+  "el": "合着的护照飞进来落到桌上（影子先到），掀封面、连翻几页",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/book-time.js:6"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/index.js:249",
+    "chengyinhub-xcx/subpackagePass/run-passport/index.js:239"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-041",
+  "screen": "护照",
+  "el": "标题在固定位置出现",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:31"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/index.wxml:15",
+    "chengyinhub-xcx/subpackagePass/run-passport/film.js:31"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-042",
+  "screen": "护照",
+  "el": "停住等「盖章」，按下盖章，章抬走",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:44",
+   "proto/run/src/fin/book-time.js:8"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/film.js:7",
+    "chengyinhub-xcx/subpackagePass/run-passport/film.js:84"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-043",
+  "screen": "护照",
+  "el": "停在盖章页过一会纸角掀一下",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/book-hand.js:10"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/film.js:11"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-044",
+  "screen": "护照",
+  "el": "清点那页东西一样样落下来",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/book-time.js:10"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/film.js:60"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-045",
+  "screen": "护照",
+  "el": "手翻：拖着纸翻、点一下翻、松手弹回",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/book-hand.js:33"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/hand.js:13",
+    "chengyinhub-xcx/subpackagePass/run-passport/index.js:461"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-046",
+  "screen": "护照",
+  "el": "点一下快进到下一个停的地方",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:52"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/film.js:95"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-047",
+  "screen": "护照",
+  "el": "「回到票夹」，或最后一页再往上划合上",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:44"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/film.js:7",
+    "chengyinhub-xcx/subpackagePass/run-passport/index.js:482"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-048",
+  "screen": "护照",
+  "el": "合上封面、书退走、票升上来、章落在票上、两边票进来",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/book-time.js:14",
+   "proto/run/src/fin/book.js:339"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/index.js:212",
+    "chengyinhub-xcx/subpackagePass/run-passport/film.js:8"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-049",
+  "screen": "护照",
+  "el": "停到票夹以后接着是真票夹页",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:63"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/story/wallet.js:69",
+    "chengyinhub-xcx/pages/play/utils/play-order.js:29"
+   ],
+   "why": "票夹分包没到时停在封面，按钮走条/「再试一次」",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-050",
+  "screen": "护照",
+  "el": "各站一面：站图、站名、到的时间",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:19"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:93",
+    "chengyinhub-xcx/pages/play/utils/dice-run.js:326"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-051",
+  "screen": "护照",
+  "el": "盖章那一页：玩家拍的照片（没拍印走过的线）",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/book.js:73"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:103",
+    "chengyinhub-xcx/subpackagePass/run-passport/paper-stop.js:125"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-052",
+  "screen": "护照",
+  "el": "？没拍照时的那条线照真实方位画，带江面岸线",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/book.js:73",
+   "proto/run/src/fin/book.js:76"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/paper-stop.js:125",
+    "chengyinhub-xcx/subpackagePass/run-passport/city.js:72"
+   ],
+   "why": "业主定的是没有真地图用抽象路线；不照方位画算不算抽象路线请组长定",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-053",
+  "screen": "护照",
+  "el": "清点：小票（一大几小）、纸条、掷出的点数、结局那句话",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/tally.js:1"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/city-bag.js:95",
+    "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:97"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-054",
+  "screen": "护照",
+  "el": "得到的道具、线索装进护照",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:22"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/story/passport-play.js:26",
+    "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:102"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-055",
+  "screen": "护照",
+  "el": "？没拾到的也占一格",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:22"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:101",
+    "chengyinhub-xcx/pages/playrun/story/passport-play.js:26"
+   ],
+   "why": "第 11 包补上：dice/fin-more 801aac81",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-056",
+  "screen": "护照",
+  "el": "合计：走过几站、公里（「1.3 公里」）、分钟",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/book.js:60"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:58",
+    "chengyinhub-xcx/pages/play/utils/dice-book.js:11"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-057",
+  "screen": "护照",
+  "el": "合计里的步数、徽章一共几枚、得到的卡",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:22"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/dice-book.js:15",
+    "chengyinhub-xcx/pages/play/utils/dice-run.js:345"
+   ],
+   "why": "第 11 包补上：dice/passport-every 6571f08b",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-058",
+  "screen": "护照",
+  "el": "得到的徽章、奖励",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/badge.js:4"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/dice-book.js:32",
+    "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:67"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-059",
+  "screen": "护照",
+  "el": "路线卡那一页",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/rmap.js:195"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/play/utils/dice-book.js:47",
+    "chengyinhub-xcx/subpackagePass/run-passport/index.js:128"
+   ],
+   "why": "是抽象路线图，不是网页的城市图（见 F-031）",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-060",
+  "screen": "护照",
+  "el": "路线卡页书下面「保存图片」「分享」",
+  "desc": "",
+  "src": [],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/index.wxml:20",
+    "chengyinhub-xcx/pages/playrun/story/host.js:124"
+   ],
+   "why": "业主定的位置",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-061",
+  "screen": "护照",
+  "el": "阿蓬贴纸贴在护照上",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/sticker.js:4"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/city.js:72"
+   ],
+   "why": "第 11 包补上：dice/fin-more 801aac81",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-062",
+  "screen": "护照",
+  "el": "页上每样东西能揭起来放大看（正反面、三条信息）",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/book-hand.js:83",
+   "proto/run/src/fin/badge.js:11"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/hand.js:1",
+    "chengyinhub-xcx/subpackagePass/run-passport/index.js:475"
+   ],
+   "why": "第 11 包补上：dice/fin-more a48bbbfa",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-063",
+  "screen": "护照",
+  "el": "点照片放大看、再点收回",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/book-hand.js:83"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/photos.js:1",
+    "chengyinhub-xcx/subpackagePass/run-passport/index.wxml:24"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-064",
+  "screen": "护照",
+  "el": "？声音：掀页、落桌、盖章、合上（跟「音乐」开关）",
+  "desc": "",
+  "src": [
+   "proto/run/src/sfx.js:4",
+   "proto/run/src/fin/book.js:294",
+   "proto/run/src/fin/book-hand.js:22"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/core/haptic.js:7"
+   ],
+   "why": "第 11 包补上：dice/fin-more a48bbbfa",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-065",
+  "screen": "护照",
+  "el": "震动：飞落、盖章、翻到位、合上",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/pass.js:178",
+   "proto/run/src/fin/book-hand.js:39"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/city.js:52",
+    "chengyinhub-xcx/pages/playrun/components/run-stage/index.js:325"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-066",
+  "screen": "护照",
+  "el": "读屏念摊开的那两页",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:49"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/index.js:375"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-067",
+  "screen": "护照",
+  "el": "减弱动态：直接摊开、直接盖好",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:44"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/film.js:22"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-068",
+  "screen": "护照",
+  "el": "画布画不出来：换能翻的平页，底下一直有「回到票夹」",
+  "desc": "",
+  "src": [],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/index.wxml:1"
+   ],
+   "why": "小程序多做的兜底",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-069",
+  "screen": "护照",
+  "el": "没网、图没到：用手上有的先印，不卡",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/stamp.js:1"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/index.js:166"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-070",
+  "screen": "护照",
+  "el": "返回：先放下手里的，再回故事",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:54"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:268",
+    "chengyinhub-xcx/pages/play/utils/dice-run.js:187"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-071",
+  "screen": "护照",
+  "el": "看过一次再进来：直接是翻开盖好章的那页，底下「分享」「再走一条线」「这一趟的记录」",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/core.js:63"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/dress.js:13",
+    "chengyinhub-xcx/subpackagePass/run-passport/index.js:93"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-072",
+  "screen": "护照",
+  "el": "？「回到路线」在「保存图片」「分享」下面",
+  "desc": "",
+  "src": [],
+  "r1224": {
+   "v": "业主后来改了",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/dress.js:13"
+   ],
+   "why": "掷骰那本不加：和「这一趟的记录」是同一块面板（组长定，12-24）",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-073",
+  "screen": "护照",
+  "el": "除圣诞颂歌外每场都有护照",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/hook.js:2"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/subpackagePass/run-passport/lib/model.js:74"
+   ],
+   "why": "第 11 包补上：dice/passport-every 6571f08b",
+   "by": "finale",
+   "t": "12-24"
+  }
+ },
+ {
+  "id": "F-074",
+  "screen": "护照",
+  "el": "走到一半点顶上进度翻开看护照",
+  "desc": "",
+  "src": [
+   "proto/run/src/fin/book.js:73"
+  ],
+  "r1224": {
+   "v": "有代码、手机没验",
+   "at": [
+    "chengyinhub-xcx/pages/playrun/components/run-stage/engine/flow.js:329",
+    "chengyinhub-xcx/pages/play/utils/dice-run.js:196"
+   ],
+   "why": "",
+   "by": "finale",
+   "t": "12-24"
+  }
+ }
+]
