@@ -55,7 +55,7 @@
 .rm__n{position:absolute;right:-3px;top:-3px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--pr-ink);color:var(--num);font-size:var(--t12);font-weight:700;line-height:20px;text-align:center}
 .rm__part{width:56px;height:56px;padding:4px;box-sizing:border-box;border-radius:50%;background:var(--pr-popc);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-weight:700}
 .rm__part.is-now{box-shadow:0 0 0 3px var(--pr-acc)}.rm__part.is-b1{animation:rmNow 1.5s ease-in-out 1}.rm__part.is-b2{animation:rmNow2 1.5s ease-in-out 1}.rm__part.is-rest{animation:none} /* 换着名字才会再播一遍；多久一下由 index.js 的 knock 管 */
-.rm__asks{pointer-events:auto}.rm__asks.is-up{margin-bottom:10px}
+.rm__asks{pointer-events:auto}.rm__asks.is-up{margin-bottom:10px}.rm__over{margin-bottom:10px;text-align:center;font-size:var(--t18);font-weight:700}
 /* 问话：一行，放得下哪几句由 asks.js 算，左右留白和间隔照它写 */
 .rm__row{display:flex;flex-direction:row;height:44px;margin-top:8px}.rm__row.is-0{margin-top:0}
 .rm__ask{flex:none;height:44px;line-height:41px;margin-right:8px;padding:0 12.5px;border-radius:var(--r);white-space:nowrap}

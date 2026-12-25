@@ -59,9 +59,9 @@ Component({
       const p = this.selectComponent && this.selectComponent('#pet'); if (p && p.stop) p.stop();
       if (this.up) { this.setData({ on: false, ice: false, toast: '', toastPre: false, wonPre: false, bump: false, toss: '', shake: '', fin: false, hit: '', star: null, got: '', starDrag: '' }); this.bare(); }
     },
-    /* 回到故事：锚点原样还回去。这一章走完了就带上 end，故事翻到最后 */
-    close() { if (!this.k) return; const a = (this.data.data || {}).anchor, end = this.data.fin; this.shut(); this.fireDone(Object.assign({ anchor: a, snack: this.snack }, end ? { end } : {})); },
-    tapClose() { this.fireFeel('press'); this.close(); },
+    /* 回到故事：锚点原样还回去。这一章走完了就带上 end，故事翻到最后；点的是到站、玩完那颗就带上 go，故事接着开这一站 */
+    close(go) { if (!this.k) return; const a = (this.data.data || {}).anchor, end = this.data.fin; this.shut(); this.fireDone(Object.assign({ anchor: a, snack: this.snack }, end ? { end } : go ? { go } : {})); },
+    tapClose() { this.fireFeel('press'); this.close(/arrive|end/.test(this.data.face)); },
     size() {
       const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), m = wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null;
       const f = wx.getAppBaseInfo ? wx.getAppBaseInfo() : null; return { big: Math.max(1, Math.min(1.3, (f && +f.fontSizeSetting || 16) / 16)) /* 微信里的字号，和 utils/font-scale.js 一样算 */, r: w.pixelRatio || 2, w: w.windowWidth || 390, h: w.windowHeight || 844, top: Math.round((m && m.bottom ? m.bottom : (w.statusBarHeight || 44) + 40) + 10) };

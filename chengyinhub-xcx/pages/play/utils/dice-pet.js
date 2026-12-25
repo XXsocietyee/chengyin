@@ -2,7 +2,7 @@
 // 角落里的宠物：故事页什么时候叫它做什么（网页 proto/run/site/pet.js:28-51、174-182）。它自己怎么动在 run-pet 里。
 // 只有 dice.on 时由 dice-run.js 建。guide 是纯逻辑，钟和宠物都从外面给，能在 node 里测。
 const { meters } = require('./play-topbar.js')
-const { petBar } = require('./dice-bar.js')
+const { petBar } = require('./dice-bar.js'), mode = require('./dice-mode.js')
 
 const STOP = 420        // 手停这么久，脚也停
 const SLEEP = 22000     // 这么久没人理就趴下
@@ -278,7 +278,7 @@ function create(page, put, soon) {
     },
     /** 成品图起飞，不等服务器那份回来（网页 JN.done 里就叫了） */
     landed() { cheered = Date.now(); g.done() },
-    page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end) toEnd(true) } },
+    page(type, p) { if (type === 'pet.take') take(p); if (type === 'pet.story') tell(p.do); if (type === 'pet-done') { setPage({ petMode: { ...d().page.petMode, snack: p.snack } }); if (p.end) toEnd(true); if (p.go) mode.toStop({ page, later, scene: () => scene, open }) } },
     scroll() { g.game(!!(page.data.advancedPlay.inline && page.data.playKit.kit)); g.scroll(); pill() },
     touchstart() { g.touch() },
     free() { dead = true; g.hide(); timers.forEach(clearTimeout); if (page.data.walkPill.ms && !page._playDisposed) page.setData({ 'walkPill.ms': '' }) },

@@ -39,3 +39,18 @@ test('L5-215：走完一章从宠物模式回去，滚到正文最后，垫的�
   await done({ snack: 2 }); await sleep(150); A.deepEqual(to, []); await done({ snack: 2, end: true }); A.deepEqual(to, [4000]); box.scrollHeight = 5600; await sleep(200); A.deepEqual(to, [4000, 4600], '行排出来以后没再对一次')
   box.scrollHeight = 7000; await done({ end: true }); x.p._storyTouchAt = Date.now() + 5; box.scrollHeight = 9000; await sleep(200); A.deepEqual(to, [6000], '和手抢'); x.p.createSelectorQuery = ask
 })
+
+test('L5-452：到站、玩完点「回到故事」滚到这一站的卡，350 毫秒后开题；做完 1.6 秒回宠物模式；别的收法不开', async (t) => {
+  const x = await story(t), went = [], box = { top: 0, scrollTop: 100, height: 800, scrollHeight: 5000, node: { scrollTo: (o) => went.push(o.top) } }, ask = x.p.createSelectorQuery
+  x.p.createSelectorQuery = () => { const got = [], q = { select: (s) => (got.push(s === '#nextSeat' ? { top: 900, width: 358 } : s === '.chfull__scroll' ? box : null), q), fields: () => q, boundingClientRect: () => q, scrollOffset: () => q, exec: (f) => f(got) }; return q }; x.p.setData({ tail: 200 })
+  const stops = []; x.p.goStop = (id) => (stops.push([String(id), Date.now()]), true)
+  const done = async (p) => { await x.go(); went.length = 0; x.w.stage.c.onDone({ currentTarget: { dataset: { part: 'run-pet-mode' } }, detail: p }); await x.w.until(() => x.w.scene === 'story', '回故事') }
+  await done({ snack: 2 }); await sleep(500); A.deepEqual([went, stops], [[], []], '返回、顶栏那颗也开了题')
+  const id = String(x.p.data.nextNode.nodeId), at = Date.now(); await done({ snack: 2, go: true }); A.deepEqual(went, [840]); A.equal(stops.length, 0, '没等 350'); await x.w.until(() => stops.length, '开题'); A.equal(stops[0][0], id); A.ok(stops[0][1] - at >= 350)
+  x.p.setData({ nodes: x.p.data.nodes.map((n) => (String(n.nodeId) === id ? { ...n, done: true } : n)) }); const t1 = Date.now(); await x.w.until(() => x.w.scene === 'pet', '做完没回宠物模式', 3000); A.ok(Date.now() - t1 >= 1600, '没等 1.6 秒'); x.p.createSelectorQuery = ask
+})
+test('L5-044：题开着的时候角落里那只不挂', () => {
+  const V = require('../../../pages/playrun/components/run-stage/engine/view.js'), F = require('../../../pages/playrun/components/run-stage/engine/flow.js')
+  const s = { ...F.create({ pet: 'peng' }), scene: 'quiz', step: '', quiz: {}, run: { pet: 'peng', stat: { hp: 3 }, zero: [], road: { now: 1 }, deeds: [] } }
+  A.deepEqual(V.view(s).parts.map((p) => p.name).filter((n) => n.startsWith('run-pet')), [])
+})

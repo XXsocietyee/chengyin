@@ -26,6 +26,7 @@
       <view wx:if="{{part}}" class="rm__part {{part.now ? 'is-now' : ''}} {{rest ? 'is-rest' : beat ? 'is-b' + beat : ''}}" hover-class="rm-press" hover-stay-time="80" bindtap="tapPart" aria-role="button" aria-label="{{part.label || ''}}"><image wx:if="{{part.src}}" class="rm__img" style="{{part.fit}}" src="{{part.src}}" mode="aspectFit"/><text wx:else>{{part.text || ''}}</text></view>
     </view>
     <view wx:if="{{face === 'road' && asks.length}}" class="rm__asks {{fin ? 'is-up' : ''}}"><view class="rm__row is-{{index}}" wx:for="{{asks}}" wx:key="i"><view wx:for="{{item.l}}" wx:for-item="q" wx:key="id" class="rm__ask bub bub--{{look}} bub--pick" style="font-size:{{askPx}}px" hover-class="rm-press" hover-stay-time="80" data-id="{{q.id}}" bindtap="ask" aria-role="button">{{q.q || ''}}</view></view></view>
+    <view wx:if="{{fin}}" class="rm__over">这一章走完了</view>
     <view wx:if="{{face === 'arrive' || fin}}" class="rm__btn is-ink is-go" hover-class="rm-press" hover-stay-time="80" bindtap="tapClose" aria-role="button">回到故事</view>
   </view>
 
