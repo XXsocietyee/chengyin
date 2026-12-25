@@ -6,7 +6,7 @@ const thrown = (c, o) => { const server = createServer(c), s = sim(Object.assign
 const deal = (c, o) => { const v = createServer(c), x = rig(Object.assign({ kind: c.kind, run: v.state(), net: (t, p) => ({ ms: 200, run: v.act(t, p) }) }, o)); x.v = v; return x; };
 const NEAR = Object.assign({}, MORE['差一点'], { stat: { hp: 2, sta: 2, luck: 0 } }), MOST = { kind: 'mid', d20: true, dice: [2], clue: true, deeds: [1], stat: { hp: 1, sta: 1, luck: 0 }, need: { mid: 40 }, extra: Array.from({ length: 16 }, (_, i) => ({ k: 'mod', n: 1, label: '第' + i + '样' })) };
 /* 名字：[怎么摆, 每一跳的数字, 音高级数] */
-const T = { 一条: [MORE['一条'], [17], [1]], 三条: [MORE['三条'], [13, 15, 17], [1, 2, 3]], 七条带扣分: [MORE['七条'], [11, 13, 15, 17, 18, 20, 21, 23], [-1, 0, 1, 2, 3, 4, 5, 6]], 扣分: [MORE['扣'], [12, 14, 15, 17], [-1, 0, 1, 2]], 差一点: [NEAR, [12, 14], [1, 2]] };
+const T = { 一条: [MORE['一条'], [17], [1]], 三条: [MORE['三条'], [13, 15, 17], [1, 2, 3]], 七条带扣分: [MORE['七条'], [11, 13, 15, 17, 20], [-1, 0, 1, 2, 3]], 扣分: [MORE['扣'], [12, 14, 16, 17], [-1, 0, 1, 2]], 差一点: [NEAR, [12, 14], [1, 2]] };
 test('每一跳照顺序累加，音高一条比一条高、扣的往下一级；从停住到出输赢不超过 1.5 秒；减弱动态同一张时间表', () => {
   for (const reduced of [false, true]) for (const k of Object.keys(T)) {
     const [c, nums, lv] = T[k], s = thrown(c, { reduced }); s.until('show'); const t0 = s.flow.landed, face = s.of('die', 'face').filter(q => q.t >= t0 && q.a[0] != null), f = s.out.filter(q => q.who === 'feel' && /tick|leap/.test(q.what) && q.t >= t0), all = s.of('win', 'play')[0].t - t0, tag = k + reduced;
@@ -19,7 +19,7 @@ test('扣的那条往红走，加回来就褪掉；过门槛那条当场变成�
 test('没有加成：不演，不空等；掷出 20、掷出 1、幸运面照旧，不加加成', () => {
   for (const [c, most] of [[CASES['first-win'], 180], [Object.assign({}, MORE['一条'], { stat: { hp: 0, sta: 4, luck: 0 } }), 180], [CASES['mid-20'], 344], [CASES['mid-lucky'], 1100], [MORE['掷出1'], 900]]) { const s = thrown(c); s.until('show'); const all = s.of('win', 'play')[0].t - s.flow.landed; assert.ok(all <= most, c.kind + all); assert.equal(s.of('ui', 'fly').length, 0); assert.equal(s.of('ui', 'sum').length, 0); assert.equal(s.of('feel', 'tick').length, 0); }
 });
-test('十八条也在 1.5 秒内：装不下就两条一起，顺序不乱，最后对上', () => { const s = thrown(MOST); s.until('show'); const all = s.of('win', 'play')[0].t - s.flow.landed, h = s.of('ui', 'hit'); assert.equal(h.length, 19); assert.ok(all <= 1500, all); assert.deepEqual(h.map(q => q.a[0]), h.map((q, i) => i)); assert.equal(s.shown, s.server.raw.mid.total); });
+test('十八条也只露四条、其余并成一条：一条一条加，1.5 秒内，最后对上', () => { const s = thrown(MOST); s.until('show'); const all = s.of('win', 'play')[0].t - s.flow.landed, h = s.of('ui', 'hit'); assert.equal(h.length, 5); assert.ok(all <= 1500, all); assert.deepEqual(h.map(q => q.a[0]), h.map((q, i) => i)); assert.equal(s.shown, s.server.raw.mid.total); });
 test('点一下跳到底：剩下的一次加完、只震一下、数字对，马上出输赢；连点不跳过输赢那一屏，也不多发一次请求', () => {
   for (const k of Object.keys(T)) for (const wait of [0, 300, 500, 700]) {
     const c = T[k][0], s = thrown(c); s.until('sum'); s.step(wait); if (s.flow.st !== 'sum' || s.shown === s.server.raw[c.kind].total) continue; const n = s.out.filter(q => /^(tick|leap)$/.test(q.what)).length, t = s.t; for (let i = 0; i < 12; i++) { s.flow.tap(); s.step(20); }
@@ -37,7 +37,7 @@ test('地方：320、390 宽，字 1 倍、1.3 倍，正在加的那几条在你
   const M = require('../../../core/measure.js'), long = Object.assign({}, MORE['七条'], { extra: MORE['七条'].extra.concat({ k: 'mod', n: 1, label: '柜台后面那盏还没关的灯' }) }); let rolled = 0;
   for (const big of [1, 1.3]) for (const [W, H] of [[320, 568], [390, 844]]) for (const c of [MORE['七条'], long, MORE['三条']]) {
     M.setBig(big); const x = deal(c, { W, H, top: 24, cap: { left: W - 97, bottom: 60 } }); await x.until('wait'); await x.go(700); const check = () => { const l = x.s.ui.list, on = l.rows.filter(q => q.on), r = x.s.rival.at(), d = x.s.die.at(), u = x.s.ui.bub, tag = `${W} ${big} ${x.s.flow.st}`; assert.ok(l.fs >= 12); on.forEach(q => { assert.ok(q.left > W * 0.58 && q.top >= 60, tag + ' 出屏或压宠物 ' + q.left); assert.ok(q.top >= r.y + r.r, tag + ' 高过它那颗的底'); assert.ok(Math.hypot(Math.max(0, q.left - d.x), Math.max(0, q.top - d.y, d.y - q.bottom)) >= d.r - 1, tag + ' 压你那颗'); if (u.on) assert.ok(u.y + u.h <= q.top + 1 || u.x + u.w / 2 <= q.left + 1, tag + ' 压气泡'); }); on.slice(1).forEach((q, i) => assert.ok(q.top >= on[i].bottom, tag + ' 叠住')); if (!l.all) { rolled++; assert.ok(on.length <= 3); } return on; };
-    check(); x.s.flow.cast([0, -1.2]); await x.until('sum'); while (x.s.flow.st === 'sum') { await x.go(16); check(); } assert.equal(check().pop().n, '+2'); await x.go(32); assert.equal(x.view.whyOn, false, '全加完就退下去，不留到输赢'); x.free();
+    check(); x.s.flow.cast([0, -1.2]); await x.until('sum'); while (x.s.flow.st === 'sum') { await x.go(16); check(); } assert.equal(check().pop().n, '+' + x.s.flow.row.slice(-1)[0].n); await x.go(32); assert.equal(x.view.whyOn, false, '全加完就退下去，不留到输赢'); x.free();
   } M.setBig(1); assert.ok(rolled > 0);
 });
 test('它那颗：大于 20 写 18，旁边挂差的，合起来还是门槛；不超过 20 照旧；立体的、画好的、平面的都一样；「几比几」不变', async () => {

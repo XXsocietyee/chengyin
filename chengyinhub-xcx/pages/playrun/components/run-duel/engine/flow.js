@@ -245,10 +245,10 @@ function createFlow(o) {
     const list = d.bonus, B = BEAT.sum, end = ms => later(ms, verdict, true); left = list.length;
     if (!left) return void later(BEAT.bare, () => { if (tot !== d.total) { tot = d.total; emit('die', 'face', String(tot), { ms: 90 }); } verdict(); });
     if (d.crit) return void later(kind === 'first' ? BEAT.bare : BEAT.crit[0], () => later(BEAT.crit[1], verdict));
-    /* 一条一条来：每条撞上的那一刻都从停住算起，手机再忙、减弱动态都是同一张时间表。li 是过门槛的那一条；扣的先掉完，加的才起飞；条数太多就两条一起 */
+    /* 一条一条来：每条撞上的那一刻都从停住算起，手机再忙、减弱动态都是同一张时间表。li 是过门槛的那一条；扣的先掉完，加的才起飞 */
     let sum = n, li = -1, lv = 0, red = false; if (d.ok && !sure) list.forEach((b, i) => { sum += b.n; if (li < 0 && b.n > 0 && sum >= d.need) li = i; });
-    const tail = !d.ok && near ? B.near : B.tail, room = B.all - B.hold - B.wing - tail - (li < 0 ? 0 : B.breath); let per = 1; while ((Math.ceil(left / per) - 1) * B.gap[0] > room) per++;
-    const gap1 = Math.min(B.gap[1], room / Math.max(1, Math.ceil(left / per) - 1)), at = i => B.hold + (list[i].n < 0 ? 0 : B.wing) + Math.floor(i / per) * gap1 + (li >= 0 && i >= li ? B.breath : 0);
+    const tail = !d.ok && near ? B.near : B.tail, room = B.all - B.hold - B.wing - tail - (li < 0 ? 0 : B.breath);
+    const gap1 = Math.min(B.gap, room / Math.max(1, left - 1)), at = i => B.hold + (list[i].n < 0 ? 0 : B.wing) + i * gap1 + (li >= 0 && i >= li ? B.breath : 0);
     const show = (leap, step) => {
       emit('die', 'face', String(tot), { ms: 90 }); emit('die', 'kick', leap ? 1.3 : 1.1); emit('feel', leap ? 'leap' : 'tick', step);
       if (leap) { emit('die', 'glow', true); heat(1); pet('puffAt', 5); emit('rival', 'hop', 9); foe(0.3); pet('step', 3, -0.8, 9); pet('squash', -7); emit('cam', 'to', 0, 0); pet('pose', 'idle', 10); }
