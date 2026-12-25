@@ -33,7 +33,12 @@ function spread(src, L, side, make) {
   return { canvas: out, bleed: `left:${-l / k}px;top:${-t / q}px;width:${out.width / k}px;height:${out.height / q}px;` };
 }
 
-async function bake({ L, look, seed, view, make, rest }) {
+/** 画到一半走了、画不成：建过的一块不留，全缩掉 */
+async function bake(o) {
+  const all = [], make = (w, h) => { const c = o.make(w, h); all.push(c); return c; };
+  try { return await draw({ ...o, make }); } catch (e) { all.forEach((c) => { c.width = c.height = 1; }); throw e; }
+}
+async function draw({ L, look, seed, view, make, rest }) {
   const lk = LANDS[look] ? look : 'stardust', Q = CONF[lk], u = UNIT / Math.min(L.W, L.H), W = L.W * u, H = L.H * u, dpr = Math.min(1024 / UNIT, SIDE / Math.max(W, H));
   const fine = dpr * TWICE, pts = L.path.map((p) => ({ x: p.x * u, y: p.y * u })), tmp = [], canvas = (w, h) => { const c = make(Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); tmp.push(c); return c; };
   const v = { W, H, dpr: fine, seed: hash(seed || lk), pts, stops: L.stopPts.map((p) => ({ x: p.x * u, y: p.y * u })), tint: Q.tint, sky: Q.sky, clear: has(lk), make: canvas, tile: [0, Math.round(H * fine)], at: (x) => x.setTransform(fine, 0, 0, fine, 0, 0), keep: (f) => f() };
