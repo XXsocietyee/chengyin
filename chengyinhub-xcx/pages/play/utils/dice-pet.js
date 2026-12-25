@@ -165,7 +165,7 @@ function create(page, put, soon) {
     g.leg(at && { stop: at.id, m: at.m, m0: m0[at.id] || 0, here: at.here })
     const near = at && (at.here ? at : seen[at.id] || { m: null, here: true })   // 一次都没量到过：宠物模式里算到了，小游戏开得了；只管它，不记到站
     const leg = at && stop ? { ...l, stop, carry: l && l.paper, m: near.m, m0: m0[at.id] || null, arrived: near.here, turn: page.data.flowCompass.needle,
-      got: !!got[run.sessionId + '-' + stop], done: (run.deeds || []).includes(stop) } : null
+      got: !!got[run.sessionId + '-' + stop] || (run.deeds || []).includes(stop), done: (run.deeds || []).includes(stop) } : null
     setPage({ petMode: { ...d().page.petMode, bar: true, leg } })
     if (K && K.art.PROP_BASE) put(l && l.thing && at ? { at: at.id, obj: propPic(K.art.PROP_BASE, l.thing), what: K.things.ON[l.thing], room: ROOM } : { at: 0 })
   }
