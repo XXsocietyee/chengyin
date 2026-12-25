@@ -56,6 +56,14 @@ public interface IAdvancedGameRuntimeService {
     }
 
     /**
+     * 本人在这一站的拍照玩法里确认了「不拍照继续」且玩法已过:站点自己的拍照收尾不再另要一张照片,可由到达收尾。
+     * 只表示已记录,不是照片核验证明,不豁免到店、开局定位等任何现场判定。
+     */
+    default boolean photoSkippedAtStation(Long memberId, Long activityId, Long topicId, Long nodeId) {
+        return false;
+    }
+
+    /**
      * 跳过本题(BE-16 L5 / M.7「跳过记 0 分」):本题记 0 分、只留辅助完成痕迹,
      * 不产生答对、到达、扫码、照片、核销或支付任何证明。
      *

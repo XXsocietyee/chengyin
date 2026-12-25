@@ -611,6 +611,38 @@ class ApiPlayGpsGeofenceValidationTest
     }
 
     @Test
+    void confirmedPhotoSkipFinishesAPhotoStopOnArrivalButKeepsTheStartCheck() {
+        node.setTemplateId(60L);
+        CmsMemberTemplate template = new CmsMemberTemplate(); template.setValidationMethod(2);
+        when(templateService.selectCmsMemberTemplateById(60L)).thenReturn(template);
+        var advanced = mock(com.chengyinhub.business.service.IAdvancedGameRuntimeService.class);
+        PlayNodeAccessTestFixtures.setField(controller, "advancedGameRuntimeService", advanced);
+        assertEquals("该站需完成对应任务后才能打卡", arrive(null, null).get("msg"));
+        when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        // 跳过照片不是现场证明:还没开局时仍要起点 300 米内的定位。
+        assertEquals("ARRIVE_LOCATION_MISSING", arrive(null, null).get("errorCode"));
+        verifyNoProgressAndNoReward();
+        when(fixture(IShopDayProofService.class, "shopDayProofService").runStarted(eq(PLAYER), eq(ACTIVITY), any())).thenReturn(true);
+        assertEquals(200, arrive(null, null).get("code"));
+        verify(progressionService).onNodeDone(PLAYER);
+    }
+
+    @Test
+    void photoSkipDoesNotFinishScanStopsPhotoFiltersOrStores() {
+        var advanced = freeCollectStation(2, true, false);
+        when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        assertEquals("该站需完成对应任务后才能打卡", arrive(null, null).get("msg"));
+        fixture(ICmsTopicService.class, "cmsTopicService").selectCmsTopicById(TOPIC)
+                .setProductType(com.chengyinhub.common.constant.PlayMode.LINEAR_ORIENTEERING);
+        CmsMemberTemplate template = templateService.selectCmsMemberTemplateById(60L);
+        template.setSensorType("filter_shot");
+        assertEquals("该站需完成对应任务后才能打卡", arrive(null, null).get("msg"));
+        template.setSensorType(null); template.setValidationMethod(4);
+        assertEquals("该站需完成对应任务后才能打卡", arrive(null, null).get("msg"));
+        verifyNoProgressAndNoReward();
+    }
+
+    @Test
     void freeCollectStoreArrivalAloneCannotFinishAnAdvancedScan() {
         freeCollectStation(4, true, false);
         assertEquals("该站需完成对应任务后才能打卡", arrive(null, null).get("msg"));

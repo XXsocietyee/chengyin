@@ -697,7 +697,14 @@ public class PlayBasicCommandApplication {
                     && advancedGameRuntimeService != null) {
                 stationGameProof = advancedGameRuntimeService.hasStationGameProof(memberId, actId, ctx.topicId, node.getId());
             }
-            if (!ValidationMethod.completesOnArrive(vmTpl.getValidationMethod()) && !stationGameProof) {
+            // 玩法里已确认「不拍照继续」的拍照站:不再另要一张照片,由到达收尾。只过这道完成方式闸,
+            // 不当 stationGameProof 用(开局定位、解锁、领队闸照旧);滤镜拍照与实体店到店不适用。
+            boolean photoSkipped = Integer.valueOf(ValidationMethod.PHOTO).equals(arriveValidationMethod)
+                    && !stationGameProof && !freeCollectStore && advancedGameRuntimeService != null
+                    && !com.chengyinhub.business.service.support.SensorChallengePolicy.isPhotoFilter(
+                            arriveValidationMethod, vmTpl.getSensorType())
+                    && advancedGameRuntimeService.photoSkippedAtStation(memberId, actId, ctx.topicId, node.getId());
+            if (!ValidationMethod.completesOnArrive(vmTpl.getValidationMethod()) && !stationGameProof && !photoSkipped) {
                 // 白名单判据见 ValidationMethod#completesOnArrive:
                 // 原来这里逐个列"要拒的 vm",新增完成方式会默认从这条路放行,
                 // 等于绕过它自己的判定且零报错。

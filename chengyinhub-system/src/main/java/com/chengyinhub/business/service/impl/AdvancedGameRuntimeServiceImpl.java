@@ -4212,6 +4212,18 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
     }
 
     @Override
+    public boolean photoSkippedAtStation(Long memberId, Long activityId, Long topicId, Long nodeId) {
+        if (memberId == null || memberId <= 0L || topicId == null || nodeId == null) return false;
+        GameRuntimeSession session = existingSession(memberId, activityId == null ? 0L : activityId, topicId, nodeId);
+        if (session == null) return false;
+        JsonNode config = readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
+        ObjectNode state = objectState(session.getStateJson());
+        JsonNode photo = state.path("photoCheck");
+        return enabled(config.get("photoCheck")) && photo.path("passed").asBoolean(false)
+                && photo.path("textConfirmed").asBoolean(false) && readyForBase(session, config, state);
+    }
+
+    @Override
     public boolean solvedForArrival(Long memberId, Long activityId, Long topicId, Long nodeId) {
         if (memberId == null || memberId <= 0L || topicId == null || nodeId == null) return false;
         GameRuntimeSession session;

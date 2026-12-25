@@ -2567,6 +2567,21 @@ class AdvancedGameRuntimeServiceImplTest {
         session.setStateJson("{}"); assertFalse(service.hasStationGameProof(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID));
     }
 
+    @Test void photoSkipCountsOnlyWhenThePlayerConfirmedItInThisRun() {
+        GameRuntimeSession session = runningSession("{\"photoCheck\":{\"enabled\":true}}",
+                "{\"photoCheck\":{\"passed\":true,\"textConfirmed\":true,\"verdict\":\"RECORDED\"}}");
+        when(sessionMapper.selectPlayerByOwner(ACTIVITY_ID, TOPIC_ID, NODE_ID, MEMBER_ID)).thenReturn(session);
+        assertTrue(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID));
+        assertFalse(service.hasStationGameProof(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID), "不拍照继续不是照片证明");
+        session.setStateJson("{\"photoCheck\":{\"passed\":true,\"verdict\":\"PASS\"}}");
+        assertFalse(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID), "交过照片的不算跳过");
+        session.setStateJson("{}");
+        assertFalse(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID));
+        session.setConfigSnapshotJson("{\"photoCheck\":{\"enabled\":false}}");
+        session.setStateJson("{\"photoCheck\":{\"passed\":true,\"textConfirmed\":true}}");
+        assertFalse(service.photoSkippedAtStation(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID));
+    }
+
     @Test void ordinaryPhotoVerifiesUploadBeforeRecordingGenericTaskFact() throws Exception {
         com.fasterxml.jackson.databind.JsonNode config = new com.fasterxml.jackson.databind.ObjectMapper().readTree(
                 "{\"schemaVersion\":1,\"qa\":{\"enabled\":true,\"mode\":\"SHOT\",\"title\":\"拍下路灯\",\"maxTries\":0}}");
