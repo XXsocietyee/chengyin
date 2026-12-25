@@ -1,16 +1,7 @@
 'use strict'
 // 真的 pages/play、真的总控和流程，对着合同里的假服务器走到最后一掷：收场到结局，正文那一层一格不露，场面没了以后一格不空。这里没有画布，看的是页面和组件手上的数据；真的像素在同目录另外几个
-const test = require('node:test'), assert = require('node:assert/strict'), { open, sleep } = require(process.env.GAP_PAGE || '../story-page/kit.js')
+const test = require('node:test'), assert = require('node:assert/strict'), { open, sleep, toEnd } = require('./road.js')
 const END = { id: 900, name: '尾声', blocks: [{ type: 'text', key: 'z', content: '故事讲完了。' }] }
-/** 从头走到结尾那颗骰子前 */
-async function toEnd(w) {
-  await w.enter(); await w.tap('run-duel'); await w.until(() => w.run.start, '开局'); if (!w.run.start.final) await w.tap('run-duel', 1)
-  await w.tap('run-duel'); await w.tap('run-open'); await w.tap('run-points'); await w.until(() => w.run.stat, '分点'); await w.tap('run-points'); await w.until(() => w.scene === 'story', '故事')
-  const go = async (kind) => { for (let i = 0; i < 20 && w.run.canRoll !== kind; i += 1) { if (w.scene === 'ball') { await w.tap('run-ball'); await w.until(() => w.scene === 'story', '回故事') } else await w.stop() } await sleep(150) }
-  await go('mid'); w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'mid', from: null } } }); await w.until(() => w.scene === 'duel', '路上那颗'); await w.tap('run-duel'); await w.until(() => w.run.mid, '掷出'); if (!w.run.mid.final) await w.tap('run-duel', 1); await w.tap('run-duel'); await w.until(() => w.scene === 'story', '回故事')
-  await go('end')
-  w.page.onDiceAct({ detail: { type: 'open-roll', payload: { kind: 'end', from: null } } }); await w.until(() => w.scene === 'duel', '掷骰')
-}
 async function last(o) {
   let w = null
   const mute = (run) => (run && Array.isArray(run.echo) ? { ...run, echo: [] } : run)

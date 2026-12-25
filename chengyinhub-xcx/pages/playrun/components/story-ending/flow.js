@@ -64,6 +64,8 @@ function create(o) {
     },
     /* 写到哪里 0→1；还没落笔是 -1，什么都不画（没写成的那几个字也不能先露出来） */
     ink(now) { const p = s.wrote || !tl.write ? 1 : (now - t0 - tl.lead) / tl.write; return p < 0 ? -1 : Math.min(1, p); },
+    /* 切到后台 ms 那么久：写到哪、停了多久都从切走那一刻接着算。已经在往下一屏走的不顺延：那是样式在走，后台照样走完 */
+    nap(ms) { if (s.at !== 'solo') return; t0 += ms; if (leaveAt !== null) leaveAt += ms; if (hintAt !== null) hintAt += ms; },
     /* 手碰到了：自己不再往下带，以玩家为准。写还接着写 */
     touch(now) { if (s.at === 'solo') { leaveAt = o.last ? null : Math.max(now, t0 + GUARD); hintAt = now + HINT_MS; } return []; },
     /* 手指推到 y（往上为正） */

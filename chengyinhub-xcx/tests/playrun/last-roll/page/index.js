@@ -16,7 +16,7 @@ const send = (url) => {
   return after(80, { code: 200, data: done ? over() : run('结尾可以掷') })
 }
 const real = dice.methods(send, { toast() {} }), keep = {}
-;['_diceSet', '_diceTip', '_diceTell', '_dicePage', '_diceTale', '_diceEndAsk', '_diceEndingChapter', '_diceTail', '_diceWait', '_diceHush', '_taleHush'].forEach((k) => { keep[k] = real[k] })
+;['_diceSet', '_diceTip', '_diceTell', '_dicePage', '_diceTale', '_diceEndAsk', '_diceEndingChapter', '_diceTail', '_diceWait', '_taleHush'].forEach((k) => { keep[k] = real[k] })
 Component({
   data: { inkc: '', topicId: 4, topicName: '样例路线', topicCover: '', tone: '', worldBg: '', stage: '', text: OLD, ending: false, order: 'read', reducedMotion: !!C.calm, chEnter: '', chapterGate: {}, chapterFull: true, nodes: NAMES.map((name, i) => ({ name, lat: .001 + i * .0009, lng: .001 + (i % 3) * .0011, done: true, doneAt: i + 1, picUrl: '', imgUrl: i % 3 && !C.bare ? `https://web/pic${i}.jpg` : '' })), chapterCards: [], chapter: { id: 1, atmosphereClass: '' }, themeBag: {}, walkPill: {},
     dice: { on: true, ready: true, look: C.look, pal: 'default', scene: 'story', lock: false, veil: false, fall: '', h: 844, page: { ending: { name: '样例路线' } } } },
