@@ -25,6 +25,6 @@
         </view>
       </view>
     </view>
-    <view wx:for="{{v.miss}}" wx:key="*this" class="sd__miss {{grown ? '' : 'is-low'}} {{v.still ? 'is-still' : ''}}">{{item}}</view>
+    <view wx:for="{{v.miss}}" wx:key="k" class="sd__miss {{grown ? '' : 'is-low'}} {{v.still ? 'is-still' : ''}}">{{item.t}}</view>
   </view>
 </block>
