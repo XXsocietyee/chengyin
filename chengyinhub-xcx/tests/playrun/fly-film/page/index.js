@@ -14,7 +14,7 @@ Component({
     onRouteFlySet() { this.set = true }, onGo() { this.gone = true },
     /** 进页：拿到清单，开始下 */
     prep(o) {
-      this._look = { style: this.data.look.toUpperCase(), palette: this.data.pal.toUpperCase() }; this._flyBase = o.base; this._topicMeta = { city: '样城', totalTime: 5400 }
+      this._look = { style: this.data.look.toUpperCase(), palette: this.data.pal.toUpperCase() }; this._flyBase = o.base; this._filmBase = o.base.replace(/maps\/$/, 'film/'); this._topicMeta = { city: '样城', totalTime: 5400 }
       // 前几样页面方法自己读，这张壳不画，不走 setData
       Object.assign(this.data, { topicId: '1', topicName: '样片', nodes: o.nodes, chapterCards: [{ id: 1, title: '第一章' }], dice: { on: o.dice !== false, page: {} } }); this.setData({ reducedMotion: !!o.reduced }); this._flyPrep()
     },

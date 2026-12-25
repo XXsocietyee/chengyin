@@ -14,6 +14,7 @@ const chapterFlip = require('./chapter-flip-data.js');
 const storyResume = require('./story-resume.js');
 
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
+const OSS_FILM = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/finale-film/list-1/';   // 片子的清单另一份,只有掷骰的线取;换片子传 list-2,不覆盖
 const CN = '一二三四五六七八九十';
 const HOLD_WAIT = 3000;   // 分点那一屏最多为地图扣这么久
 let drew = null;   // 代码画好的那张底 { id, local, bleed }：同一条线、同一外观，再进页直接用，一块画布都不建
@@ -103,6 +104,9 @@ function methods() {
       if (pm) { this._flyLayout = pm; this._flyImg = pm.img ? base + pm.img[this._flyKind()] : ''; this._flyFlat = pm.img && pm.img.flat ? base + pm.img.flat[this._flyKind()] : this._flyImg; this._flyWhy = 'preview manifest'; this._flyPatchKm(); ready(); this._briefBg(); return; }
       if ((this.data.dice || {}).on) this._flyLate = setTimeout(() => { if (this._flyFor === id && !this._flyTold) { this._flyWhy = 'manifest slow'; this._flyDraw(); } }, DICE_WAIT);
       const fallback = () => { if (this._flyFor !== id || this._flyDrawn) return; if ((this.data.dice || {}).on) { this._flyDraw(); return; } this._flyLayout = RF.layoutFromCoords((this.data.nodes || []).map((n) => [Number(n.lng || n.longitude), Number(n.lat || n.latitude)]).filter((c) => c[0] && c[1])); this._flyPatchKm(); ready(); };
+      // 片子的清单:和线路清单同时发,谁也不等谁;取不到、不像清单,都当这条线没有片子
+      const filmBase = this._filmBase || OSS_FILM;
+      const filmList = (this.data.dice || {}).on ? new Promise((ok) => { try { wx.request({ url: filmBase + id + '.json', dataType: 'json', success: (r) => ok(r && r.statusCode === 200 && r.data && r.data.film), fail: () => ok(null) }); } catch (e) { ok(null); } }) : null;
       try {
         wx.request({
           url: base + id + '.json', dataType: 'json',   // OSS 上的公开静态清单(不是后端接口、不带会话)
@@ -116,10 +120,10 @@ function methods() {
             const take = (G) => {
               if (this._flyFor !== id || this._flyDrawn) return;
               // code-perf P0-2:GCJ 站点 → WGS 清单(L.dll);清单过期 → 站点现算
+              L.film = null;   // 线路清单里的 film 不再读
               if (G) {
                 L.dll = G.offset(co.length ? co : L.bounds ? [[(L.bounds[0] + L.bounds[2]) / 2, (L.bounds[1] + L.bounds[3]) / 2]] : []);
                 if (nodes.length && !G.fits(L, nodes.length, co)) { this._flyWhy = 'manifest stale'; fallback(); return; }
-                G.fetchFilm(this._look, L, base);
               }
               this._flyLayout = L; const raw = L.img ? base + L.img[this._flyKind()] : ''; const cap = (u, f) => (G && G.capped ? G.capped(u, L, OSS_MAPS, f) : u); this._flyImg = cap(raw);
               // code-perf P0-3:预取底图(与 <image> 同一地址);第三轮:贴图封顶(fly-geo.js capped)
@@ -127,6 +131,8 @@ function methods() {
               if (want && wx.getImageInfo) wx.getImageInfo({ src: want, success: (r) => { if (this._flyImg === want && r && r.path) this._flyLocal = r.path; }, fail() {} });
               this._flyFlat = cap(L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : raw, true);   // 平面图;没有就用 3D 底图缩到 1024
               this._flyPatchKm(); clearTimeout(this._flyLate); ready();
+              // 片子晚到晚下:这时还是这条线、这份布局才认
+              if (G && filmList) filmList.then((film) => { if (film && this._flyFor === id && this._flyLayout === L) { L.film = film; G.fetchFilm(this._look, L, filmBase); } });
             };
             flyGeo().then(take, () => take(null));
           },
