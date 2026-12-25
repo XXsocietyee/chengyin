@@ -3,8 +3,8 @@
    尖角和底同一个颜色 --bub-lo。掷骰主题不描边、不发光、不投影；--bub-rim 只给收起时那团光（run-pet 的 rp__lit）和 bub--plain 用。玩家说的用 --bub-me，可以说的话用 --bub-pk、--bub-pt。
    没开掷骰的主题（答题时也有宠物）用 bub--plain，照旧是原来的白底。ds-ok：材料本色，不跟配色走，两边同一组数 */
 .bub { --bub-lo: #2b303b; --bub-rim: #8b99b1; --bub-ink: #f3f6ff; --bub-n: #ffd27a; --bub-me: #3b5b9d; --bub-mt: #ffffff; --bub-pk: #1a1a1a; --bub-pt: var(--pr-ink, #f3f6ff); color: var(--bub-ink); background: var(--bub-lo); } /* ds-ok 星尘 */
-.bub--paper { --bub-lo: #4a3320; --bub-rim: #d3b183; --bub-ink: #fbeed2; --bub-n: #f6cb69; --bub-me: #8a2b1c; --bub-mt: #fff1dc; --bub-pk: #ead9b0; --bub-pt: #3a2817; } /* ds-ok 纸本 */
-.bub--survival { --bub-lo: #343a3c; --bub-rim: #f2aa70; --bub-ink: #fbf1e0; --bub-n: #ffad6b; --bub-me: #8f4014; --bub-mt: #fbf1e0; --bub-pk: #465058; --bub-pt: #fbf1e0; } /* ds-ok 末世 */
+.bub--paper { --bub-lo: #5d4229; --bub-rim: #d3b183; --bub-ink: #fbeed2; --bub-n: #f6cb69; --bub-me: #8a2b1c; --bub-mt: #fff1dc; --bub-pk: #ead9b0; --bub-pt: #3a2817; } /* ds-ok 纸本 */
+.bub--survival { --bub-lo: #4a5357; --bub-rim: #f2aa70; --bub-ink: #fbf1e0; --bub-n: #ffb57a; --bub-me: #8f4014; --bub-mt: #fbf1e0; --bub-pk: #465058; --bub-pt: #fbf1e0; } /* ds-ok 末世 */
 .bub--cyber { --bub-lo: #363b5c; --bub-rim: #c4f5ff; --bub-ink: #f1f8ff; --bub-n: #f3e600; --bub-me: #0b5866; --bub-mt: #f1f8ff; --bub-pk: #262a3c; --bub-pt: #f1f8ff; } /* ds-ok 城市 */
 .bub__tip { background: var(--bub-lo); transform: translateY(1.5px) rotate(45deg); }
 .bub__n { color: var(--bub-n); font-weight: 800; }
