@@ -70,4 +70,3 @@
 /* 细节打磨二期 L1/L5/L7 */
 .cyinfobottom_box_but { transition: var(--cy-tr-press); }
 .cyinfobottom_box_but--cancel { transition: var(--cy-tr-press); }
-.cyinfobottom_box_but.cyinfobottom_box_but { width: 524rpx; } /* 微信给 button:not([size=mini]) 定死 184px，单个类压不过它 */

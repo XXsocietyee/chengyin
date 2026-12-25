@@ -5,4 +5,3 @@
 .entry-value { color: var(--cy-text-body); text-align: right; word-break: break-all; }
 .entry-button { margin-top: var(--cy-space-4); min-height: 88rpx; display: flex; align-items: center; justify-content: center; background: var(--cy-color-bg-surface); color: var(--cy-text-title); border-radius: var(--cy-radius-lg); font-size: var(--cy-font-body); }
 .entry-button::after { border: 0; }
-.entry-button.entry-button { width: 100%; } /* 微信给 button:not([size=mini]) 定死 184px，单个类压不过它 */

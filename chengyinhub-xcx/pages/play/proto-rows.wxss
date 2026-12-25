@@ -13,7 +13,7 @@
 /* 原型 walk.js:小程序的「背景音乐 / 旁白」就在更多里,排在最上面的一张卡(games.css .audrow:圆角 18、底 .12、行高 60)。
  * 行还是页面里原来那几行(开关逻辑不动);同在 .tsh-shelf 里的「动态效果」只在设置卡出现。 */
 .tsh-host .tsh-shelf { order: -9; margin: 8rpx 0 27rpx; border-radius: 35rpx; background: rgba(127,127,127,.12); overflow: hidden; } /* ds-ok 原型 .audrow margin 4 0 14 / 圆角 18 */
-.tsh-host .drow--btn { width: 100%; } /* 微信给 button:not([size=mini]) 定死 184px，单个类压不过它 */
+.look-dice .tsh-host .drow--btn { width: 100%; } /* 微信给 button:not([size=mini]) 定死 184px，单个类压不过它 */
 .tsh-host .tsh-shelf .drow { min-height: 115rpx; margin: 0; padding: 15rpx 27rpx; gap: 23rpx; border-radius: 0; background: none; }
 .tsh-host .tsh-shelf .drow + .drow { border-top: 1rpx solid rgba(127,127,127,.16); } /* ds-ok 原型 .audrow__r 60px / 8 14 / gap 12 */
 .tsh-host .tsh-shelf .drow:last-child { display: none; }

@@ -15,7 +15,6 @@
 .xbau__pg { background: var(--xm-navy); }
 .xbau__pg--1 { z-index: 2; transition: opacity .5s; }
 .xbau__pg--1.gone { opacity: 0; pointer-events: none; }
-.xbau.out { pointer-events: none; }
 .xbau.out { opacity: 0; } /* 原型 .xbau.out:花环淡出,圣诞卡再淡入(不翻) */
 /* 开场卡(Figma 7 号图 ×2.52) */
 .xcc__g { width: 750rpx; transform-origin: 50% 0; transform: translateY(-101%); transition: transform 1.1s var(--cy-spring-soft); }

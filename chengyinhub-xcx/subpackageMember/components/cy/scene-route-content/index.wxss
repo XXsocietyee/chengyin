@@ -157,4 +157,3 @@
 .src-favorite-card__placeholder { transition: var(--cy-tr-press); }
 .src-list__item { transition: var(--cy-tr-press); }
 .src-list__amount { font-variant-numeric: tabular-nums; }
-.src-favorite-card__action.src-favorite-card__action { width: var(--cy-btn-h); } /* 微信给 button:not([size=mini]) 定死 184px，单个类压不过它 */
