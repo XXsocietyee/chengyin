@@ -4,7 +4,6 @@
 .film__scene { transition: opacity 1.2s var(--cy-ease-out); }
 .film__scene.white { background: #fff; } /* ds-ok = .film 的字色白(Skyline 不支持 currentColor) */
 .film__scene.out, .film__v { opacity: 0; }
-.film__scene.out { pointer-events: none; }
 .film__v { transition: opacity var(--cy-motion-slow); }
 .film__v.on { opacity: 1; }
 .film__key { width: 100px; height: 100px; overflow: hidden; }

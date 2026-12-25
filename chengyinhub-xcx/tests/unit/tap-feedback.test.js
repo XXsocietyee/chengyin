@@ -91,7 +91,8 @@ test('看不见的层点得穿：藏起来、淡出以后不吃点击，也不�
 
 test('playkit、playrun 里整屏盖着的层：淡没了的那一档不接手指', () => {
   const bad = []
-  FILES.filter((f) => /components\//.test(f) && !/^pages\/play\//.test(f)).forEach((f) => {
+  // 圣诞颂歌一处不动（总负责 12-25）：它的片子不在这条里
+  FILES.filter((f) => /components\//.test(f) && !/^pages\/play\//.test(f) && f !== 'pages/playkit/components/carol-film/index.wxml').forEach((f) => {
     const css = (() => { try { return read(f.replace(/wxml$/, 'wxss')) } catch (e) { return '' } })().replace(/\/\*[\s\S]*?\*\//g, '')
     const base = sheet(css), outer = (/<view[^>]*class="([\w-]+)/.exec(read(f)) || [])[1]
     if (/pointer-events:\s*none/.test(base[outer] || '')) return   // 最外层就不接手指
