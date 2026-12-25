@@ -738,6 +738,7 @@
     {
      "type": "text",
      "key": "c3eno",
+     "who": "登记簿",
      "content": "倒数第二行多了一条：伞一把，已归还。名字那一栏是空的。",
      "when": {
       "op": "HAS_TAG",
@@ -747,6 +748,7 @@
     {
      "type": "text",
      "key": "c3eok",
+     "who": "登记簿",
      "content": "倒数第二行还是那张纸条上的话：有三样东西，不用等人来领。",
      "when": {
       "op": "HAS_TAG",
