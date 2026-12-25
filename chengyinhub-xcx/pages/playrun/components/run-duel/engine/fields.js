@@ -9,9 +9,9 @@ const STOCK = { start: n => `掷到 ${n}，我给你看样东西。`, mid: () =>
 
 const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
 const tidy = list => (Array.isArray(list) ? list : []).filter(b => b && b.n)
-  .map((b, i) => ({ k: b.k, n: b.n, i, label: b.label }))
+  .map((b, i) => ({ k: b.k, n: b.n, i, label: b.label, stop: b.stop }))
   .sort((a, b) => (a.n > 0) - (b.n > 0) || (ORDER[a.k] === undefined ? 1 : ORDER[a.k]) - (ORDER[b.k] === undefined ? 1 : ORDER[b.k]) || a.i - b.i)
-  .reduce((l, b) => { const label = String(b.label || WHY[b.k] || ''), same = l.find(a => a.k === b.k && a.label === label && a.n > 0 === b.n > 0); if (same) same.n += b.n; else l.push({ k: b.k, n: b.n, label }); return l; }, []);   // 扣的在前：先扣再加，过门槛那一颗才准。同一样合成一条
+  .reduce((l, b) => { const label = String(b.label || WHY[b.k] || ''), same = l.find(a => a.k === b.k && a.label === label && a.n > 0 === b.n > 0); if (same) same.n += b.n; else l.push({ k: b.k, n: b.n, label }); if (b.stop != null) (same || l[l.length - 1]).stop = b.stop; return l; }, []);   // 扣的在前：先扣再加，过门槛那一颗才准。同一样合成一条
 /* 为什么掷两颗，也写在宠物旁边那几行里 */
 const tell = q => (q && q.why ? { t: q.why, up: q.mode[0] === 'a', n: q.mode[0] === 'a' ? '↑' : '↓' } : null);
 /* 它那颗上写几、旁边挂几：骰子上没有比 20 大的数，大于 20 就写 18，差的挂在旁边 */
@@ -35,7 +35,7 @@ function readDie(d) {
 function preview(run, kind) {
   if (!run || kind === 'first' || !run.stat) return [];
   const out = [];
-  out.push({ k: 'hp', n: num(run.stat.hp, 0) }, { k: 'deed', n: Math.min(3, (run.deeds || []).length) });
+  out.push({ k: 'hp', n: num(run.stat.hp, 0) }, { k: 'deed', n: Math.min(3, (run.deeds || []).length), stop: run.deeds && run.deeds.length ? Math.max(...run.deeds) : undefined });
   if (kind === 'mid' && run.start && run.start.ok) out.push({ k: 'clue', n: 2 });
   if (kind === 'end' && run.side && run.side.done) out.push({ k: 'side', n: 2 });
   return tidy(out);
