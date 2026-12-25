@@ -9,10 +9,10 @@ const fill = (s, d) => s.replace(/\{\{([\s\S]*?)\}\}/g, (_, e) => { const v = va
 const wxs = (f) => { const m = { exports: {} }; new Function('module', read(f))(m); return m.exports }
 const flow = require(path.join(X, 'pages/playrun/components/run-stage/engine/flow.js'))
 const px = (s, w = 390) => { const m = /top:(?:calc\((\d+)px \+ (\d+)rpx\)|(\d+)px)/.exec(s); return m ? (m[3] ? +m[3] : +m[1] + m[2] * w / 750) : NaN }
-const BANNERS = [...(BAR + W).matchAll(/style="([^"]*)"[^>]*><cy-offline-banner/g)].map((m) => m[1])
+const BANNERS = [...(BAR + W).matchAll(/style="([^"]*)"[^>]*><cy-offline-banner/g)].map((m) => m[1]).filter((t) => /top:/.test(t)).concat(/<view class="play-timebar" wx:elif="[^"]*timeBanner[^"]*" style="([^"]*)"/.exec(W)[1])   // 倒计时那条的位置写在外面一层
 
-test('四条横条：掷骰的在顶栏那排按钮和距离字下面；没开掷骰的一个字不变', () => {
-  assert.equal(BANNERS.length, 3)
+test('五条横条（断网、断线、改线、倒计时、总控那条）：掷骰的在顶栏那排按钮和距离字下面；没开掷骰的一个字不变', () => {
+  assert.equal(BANNERS.length, 4)
   const nt = wxs('pages/play/utils/wxs/note-top.wxs'), at = (dice, navMap, w) => { const d = { chrome: { contentTop: 92 }, dice, navMap: !!navMap, nt }, list = BANNERS.map((s) => px(fill(s, d), w)); list.push(px('top:' + val(/note-top="\{\{([^"]*)\}\}"/.exec(W)[1], d), w)); return list }
   for (const w of [320, 390, 430]) {
     const r = w / 750
