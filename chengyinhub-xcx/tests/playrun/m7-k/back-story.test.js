@@ -17,6 +17,10 @@ test('到了、玩完回来：先滚到底，画布收掉才开题', async () =>
   const r = rig({ arrived: true }); r.pet.page('pet-done', { go: 3, quiz: true }); assert.deepEqual(r.scrolled, [1300]); assert.deepEqual(r.went, [])
   await sleep(420); assert.deepEqual(r.went, [], '画布还在'); r.canvas.data.on = false; await sleep(150); assert.deepEqual(r.went, [9001]); r.pet.free()
 })
+test('人在范围里、还没点「我到了」：只滚到这一站的卡片，不开题、不记到站', async () => {
+  const r = rig({}, { flowCompass: { state: 'here' } }); r.canvas.data.on = false; r.pet.page('pet-done', { go: 3, quiz: true }); await sleep(450)
+  assert.deepEqual([r.scrolled, r.went], [[1300], []]); r.pet.free()
+})
 test('列表锁着时直接叫滚会归零、翻回第一章：滚到这一站走 _storyTo', () => {
   const r = rig({ arrived: true }), went = []; r.page._storyTo = (node, o) => went.push(o.top); r.pet.page('pet-done', { go: 3 }); assert.deepEqual([went, r.scrolled], [[1300], []]); r.pet.free()
 })
