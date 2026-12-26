@@ -330,6 +330,11 @@ jobs:
         run: |
           python3 ci/test_forbidden_hosts_gate.py
           python3 ci/forbidden_hosts_gate.py
+      - name: Verify share pages and app-link template
+        # 分享落地页（web/share/）与 App 链接文件模板：纯 node / python 标准库，毫秒级，挂无条件 job 防止漏跑。
+        run: |
+          node --test web/share/tests/share-core.test.js web/share/tests/share-page.test.js
+          python3 web/share/tests/test_aasa.py
 
   fast_gates:
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'selected' && 'PARTIAL SELECTED - Fast gates (CWD / API existence / silentError)' || 'Fast gates (CWD / API existence / silentError)' }}

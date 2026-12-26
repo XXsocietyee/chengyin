@@ -1,0 +1,114 @@
+/* 城瘾分享页。取值来自 App CheinDesign/CheinTokens.swift：亮色 = merchant 色板，暗色 = player 色板；
+   CheinSpace.side 16、cardGap 16、sectionTop 30、cta 52、hit 44；CheinRadius.card 20。 */
+:root {
+  --ground: #F2F2F7;
+  --surface: #FFFFFF;
+  --raised: #E9E9EB;
+  --ink: #000000;
+  --ink2: #4A4A4E;
+  --line: rgba(0, 0, 0, 0.12);
+  --pri: #000000;
+  --on-pri: #FFFFFF;
+  --sec: #E9E9EB;
+  --side: 16px;
+  --gap: 16px;
+  --top: 30px;
+  --cta: 52px;
+  --hit: 44px;
+  --card: 20px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #000000;
+    --surface: #1C1C1E;
+    --raised: #2C2C2E;
+    --ink: #FFFFFF;
+    --ink2: #BABABF;
+    --line: rgba(255, 255, 255, 0.12);
+    --pri: #FFFFFF;
+    --on-pri: #000000;
+    --sec: #2C2C2E;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.47;
+}
+.bar {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) var(--side) 0;
+  min-height: var(--hit);
+}
+.brand { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.02em; line-height: var(--hit); }
+.page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px var(--side) max(var(--top), env(safe-area-inset-bottom));
+  outline: none;
+}
+.cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--card);
+  background: var(--raised);
+}
+.title {
+  margin: var(--top) 0 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.summary { margin: 12px 0 0; color: var(--ink2); overflow-wrap: anywhere; }
+.facts {
+  margin: var(--gap) 0 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+}
+.facts dt { color: var(--ink2); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.actions { margin-top: var(--top); display: grid; gap: 12px; }
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--cta);
+  padding: 0 24px;
+  border: 0;
+  border-radius: calc(var(--cta) / 2);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.primary { background: var(--pri); color: var(--on-pri); }
+.secondary { background: var(--sec); color: var(--ink); }
+.notice .cta { margin-top: var(--top); width: 100%; }
+.hint { margin: 0; color: var(--ink2); }
+.mini { margin: 8px 0 0; display: grid; justify-items: center; gap: 8px; color: var(--ink2); font-size: 15px; }
+.mini-code { width: 160px; height: 160px; border-radius: 12px; background: #FFFFFF; }
+.status { margin: var(--gap) 0 0; color: var(--ink2); }
+.skeleton { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.55; } }
+a:focus-visible, button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+@media (min-width: 600px) {
+  .title { font-size: 34px; }
+}
