@@ -80,6 +80,8 @@ test('application leaf calls remain the exact existing read ports without QR/ini
     'attachPartySnapshots',
     // 2026-12-26 #953 第 4 步:订单行挂下单时复制的当地时区(只读 id + timezone)
     'attachTimezones',
+    // 2026-12-26 B23:本人自玩通行证一键开局时刻(只读 id + playStartedAt,一页一次)
+    'attachPlayStartedAt',
     // 2026-11-19 FE-G6(#866):订单详情权益行「店名 · 权益名」,按章节只读生效供给(selectLiveDisplayByChapterIds)
     'entitlementRowNames',
     // 1.06z:通关后「再玩一次」开了新局,票夹按最新一局判是否已通关(只读当前局)
