@@ -823,7 +823,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
                 // routeState 只给分支局用(NodeAccessPolicy 的线性分支不读它),这里传 null 省掉一次视图重建。
                 access.put(node.getId(), stationAllowed(mode, session, node, nodes, completed, null, liveBlock));
             } catch (RuntimeException unavailable) {
-                STATION_ACCESS_LOG.warn("站点准入只读判定失败,本站维持原口径 topic={} node={} failureType={}",
+                STATION_ACCESS_LOG.warn("站点准入只读判定失败，本站维持原口径 topic={} node={} failureType={}",
                         topicId, node.getId(), unavailable.getClass().getSimpleName());
             }
         }

@@ -765,7 +765,7 @@ public class PlayNodeQueryApplication {
         try {
             access = topicRouteRuntimeService.stationAccess(read.memberId, read.tId, read.progActId);
         } catch (RuntimeException e) {
-            logger.warn("站点路线顺序读取失败,维持原口径 topic={} activity={} failureType={}",
+            logger.warn("站点路线顺序读取失败，维持原口径 topic={} activity={} failureType={}",
                     read.tId, read.progActId, e.getClass().getSimpleName());
             return;
         }
