@@ -208,7 +208,7 @@ public class CmsRegistration extends BaseEntity
     private Date firstSuccessfulScanAt;
 
     /**
-     * 只读:自玩通行证(owner_type=1, purchase_kind=2)本人在本单付款后开的第一手游玩时间,只在玩家三处订单读面回填。
+     * 只读:自玩通行证(owner_type=1, purchase_kind=2)本人在本单付款后最新一局的开局时间(付款后还没有局时取付款后第一条节点进度),只在玩家三处订单读面回填。
      * 与 firstSuccessfulScanAt(到店扫码)独立;任何付款/退款/取消/核销/结算规则不得读它。null 不下发。
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
