@@ -103,11 +103,11 @@ class RegistryContractTest(unittest.TestCase):
         reg = registry()
         expected = {
             'com.chengyinhub.business.service.RefundPayoutMybatisIntegrationTest': 30,
-            'com.chengyinhub.business.service.impl.RefundRetryAndRemainderMySqlIT': 10,
+            'com.chengyinhub.business.service.impl.RefundRetryAndRemainderMySqlIT': 15,
             'com.chengyinhub.business.service.CoopDepositRefundMybatisIntegrationTest': 36,
         }
         self.assertEqual(list(expected), reg['batches']['architecture-day-refund-lifecycle']['classes'])
-        self.assertEqual(76, sum(expected.values()))
+        self.assertEqual(81, sum(expected.values()))
         self.assertEqual([], workflow_problems(WORKFLOW.read_text(), reg))
         for fqcn, count in expected.items():
             with self.subTest(fqcn=fqcn):
@@ -490,7 +490,7 @@ class RegistryContractTest(unittest.TestCase):
         # 23 条真库 + OWN_C01_51 外层 4 条普通；AI 15+7；E04-07 5+5（原回执41/43新增回归）；E02-22 9 + E02-25 2 + 三夹具 3；B05 3；F3 12（含死锁重试负控）。
         # 类条数全局唯一，按 master 侧登记：冲回 3→4、券生命周期 12→16、分享快照并发 2→3（extra-storage 71→76）。
         # 漏斗最大年份修复 4（含 TIMESTAMPADD 负控，master）。
-        # port-prelaunch-69(W8)：退款通知 9 + 退款重试余量 10 + 漫游定位留存 21。
+        # port-prelaunch-69(W8)：退款通知 9 + 退款重试余量 15(backend-1226 B17 +5) + 漫游定位留存 21。
         # p0-acceptance-ac1(AC1)：核销 5 + 跨账号 3 + 城市跑 2 + 自由探索供给闸 2 + 注销 1 + 需补供给恢复(P0-23) 4。
         # port-*：同批 master 侧移植，类与条数同原批；port-core-funds 27；port-ai-quota 22；port-f3-growth 12；port-f3-evidence 4。
         expected = {"core-funds": 27, "ai-quota": 32, "e04-07-coupon": 10, "community-e02": 14,
@@ -499,7 +499,7 @@ class RegistryContractTest(unittest.TestCase):
                     "port-extra-storage": 148,
                     "port-core-funds": 27, "port-ai-quota": 32,
                     "port-f3-growth": 12, "port-f3-evidence": 4,
-                    "funnel-max-date": 4, "port-prelaunch-69": 40,
+                    "funnel-max-date": 4, "port-prelaunch-69": 45,
                     "p0-acceptance-ac1": 18, "architecture-day-batch1": 79,
                     "architecture-day-wave2": 87, "architecture-day-photo": 15,
                     "architecture-day-broadcast-migration": 12, "architecture-day-settlement": 7,
@@ -537,8 +537,8 @@ class RegistryContractTest(unittest.TestCase):
                     "architecture-day-media-retry-budget": 8,
                     "architecture-day-before-start-notice": 12,
                     "architecture-day-commerce-generic-guard": 6,
-                    "architecture-day-refund-lifecycle": 76,
-                    "architecture-day-integrated-changes": 983,  # FreeSelfPlayCreateRealDbIT +1, Source counts: D89 adoption +5, AI recovery +8, ASR refund +1
+                    "architecture-day-refund-lifecycle": 81,  # RefundRetryAndRemainder +5 (backend-1226 B17)
+                    "architecture-day-integrated-changes": 988,  # RefundRetryAndRemainder +5 (backend-1226 B17), FreeSelfPlayCreateRealDbIT +1, Source counts: D89 adoption +5, AI recovery +8, ASR refund +1
                     "payment-intent-correctness": 30,
                     "marketing-db-acceptance": 311,  # ClubBadgeOriginalReceiptMySqlIT +16 (backend-1226 B12), ClubEventTimezoneMySqlIT +4 (backend-1222 P5), ContactlessStartMySqlIT +14, ApplePassMySqlIT +25, whole-yuan SeatProductBackfillMySqlIT 4 -> 5, DEC-F17 PlatformCodeSeatOrderMySqlIT +5, ClubEventTransferCancellation 14 -> 15, PostGameOutcomeMapperMySqlIT +10 (qx-c3), PlatformPassMySqlIT +9 (D108/D113), SeatProductBackfillMySqlIT +4 (seat products 20261124 + SEATS2 open-ended), DEC-F12 RegistrationSeatInvitationMySqlIT 7 -> 11
                     "launch-l-payout": 9,  # l-payout EcomPayoutMapperMySqlIT

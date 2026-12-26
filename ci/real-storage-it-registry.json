@@ -2046,7 +2046,7 @@
       }
     },
     "com.chengyinhub.business.service.impl.RefundRetryAndRemainderMySqlIT": {
-      "tests": 10,
+      "tests": 15,
       "storage": [
         "mysql"
       ],
