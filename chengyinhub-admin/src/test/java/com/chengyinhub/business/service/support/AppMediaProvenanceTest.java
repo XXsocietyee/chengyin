@@ -72,6 +72,37 @@ class AppMediaProvenanceTest {
         assertDoesNotThrow(() -> AppMediaProvenance.requirePublication(row));
     }
 
+    @Test void refusalIssueNamesTheAssetLikePublishCheckWithoutPrivateFields() throws Exception {
+        Map<String,Object> row = new HashMap<>(Map.of("id",41L,"sourceType","original","licenseNote"," ",
+                "memberId",9L,"objectKey","private object"));
+        var preview = AppMediaProvenance.publicationProblem(row);
+        ServiceException failure = assertThrows(ServiceException.class, () -> AppMediaProvenance.requirePublication(row));
+        assertEquals(422, failure.getCode());
+        assertEquals("ASSET_LICENSE_MISSING：请补充素材来源和授权声明后再公开", failure.getMessage());
+        var issues = com.chengyinhub.business.exception.TopicPublicationContentException.dataOf(failure).getIssues();
+        assertEquals(1, issues.size());
+        var issue = issues.get(0);
+        assertEquals("请补充素材来源和授权声明后再公开：media-asset:41", issue.getMessage());
+        assertEquals("ASSET_LICENSE_MISSING", issue.getCode());
+        assertEquals("error", issue.getLevel());
+        assertEquals("mediaAsset", issue.getField());
+        assertNull(issue.getNodeId());
+        // publish-check 读的预览问题不带编号,由 TopicPublishCheckService 自己拼一次。
+        assertEquals("请补充素材来源和授权声明后再公开", preview.getMessage());
+        String encoded = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(failure.getData());
+        assertFalse(encoded.contains("private")); assertFalse(encoded.contains("licenseNote"));
+        assertFalse(encoded.contains("memberId")); assertFalse(encoded.contains("objectKey"));
+
+        for (Object id : new Object[]{null, 0L}) {
+            Map<String,Object> noId = new HashMap<>(Map.of("sourceType","licensed"));
+            if (id != null) noId.put("id", id);
+            ServiceException old = assertThrows(ServiceException.class, () -> AppMediaProvenance.requirePublication(noId));
+            assertEquals("ASSET_LICENSE_MISSING：请补充素材来源和授权声明后再公开", old.getMessage());
+            assertEquals("请补充素材来源和授权声明后再公开", com.chengyinhub.business.exception.TopicPublicationContentException
+                    .dataOf(old).getIssues().get(0).getMessage());
+        }
+    }
+
     @Test void publicProjectionNeverContainsPrivateDeclarationOrStorageFields() {
         Map<String,Object> row=new HashMap<>(Map.of("sourceType","ai-generated","licenseNote","private agreement",
                 "attribution","Test author","aiModel","private model","objectKey","private key","memberId",9L));

@@ -16,6 +16,7 @@ import com.chengyinhub.business.service.ITemplatePublishService;
 import com.chengyinhub.business.service.support.TemplateLibraryRepublishReview;
 import com.chengyinhub.business.service.support.TemplateAdoptionService;
 import com.chengyinhub.common.core.domain.AjaxResult;
+import com.chengyinhub.common.exception.ServiceException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -232,6 +233,49 @@ class ApiTemplateMerchantOperatorScopeTest {
 
         assertEquals(200, result.get(AjaxResult.CODE_TAG));
         verify(publishService).publishTemplateWithTransaction(any(), eq(PRINCIPAL), eq("operator901"));
+    }
+
+    @Test
+    void publishRefusedForMissingDeclarationNamesTheAssetInDataIssues() throws Exception {
+        Map<String, Object> asset = new HashMap<>(Map.of("id", 41L, "sourceType", "original",
+                "memberId", 9L, "objectKey", "private object"));
+        ServiceException refusal = org.junit.jupiter.api.Assertions.assertThrows(ServiceException.class,
+                () -> com.chengyinhub.business.service.support.AppMediaProvenance.requirePublication(asset));
+        when(publishService.publishTemplateWithTransaction(any(), eq(PRINCIPAL), eq("operator901"))).thenThrow(refusal);
+        when(publishService.submitTemplateToMarket(71L, PRINCIPAL, "operator901")).thenThrow(refusal);
+
+        for (AjaxResult result : java.util.List.of(controller.publish(request(null)),
+                controller.submitTemplateToMarket(71L, null))) {
+            assertEquals(422, result.get(AjaxResult.CODE_TAG));
+            assertEquals("ASSET_LICENSE_MISSING：请补充素材来源和授权声明后再公开", result.get(AjaxResult.MSG_TAG));
+            var data = (com.chengyinhub.business.exception.TopicPublicationContentException.Issues) result.get(AjaxResult.DATA_TAG);
+            assertEquals(1, data.getIssues().size());
+            var issue = data.getIssues().get(0);
+            assertEquals("ASSET_LICENSE_MISSING", issue.getCode());
+            assertEquals("error", issue.getLevel());
+            assertEquals("mediaAsset", issue.getField());
+            assertEquals("请补充素材来源和授权声明后再公开：media-asset:41", issue.getMessage());
+            String encoded = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(result);
+            org.junit.jupiter.api.Assertions.assertTrue(encoded.contains("\"issues\""));
+            for (String secret : new String[]{"private", "licenseNote", "memberId", "objectKey"})
+                org.junit.jupiter.api.Assertions.assertFalse(encoded.contains(secret), secret);
+        }
+    }
+
+    @Test
+    void otherPublishRefusalsKeepCodeAndMsgOnly() {
+        when(publishService.publishTemplateWithTransaction(any(), eq(PRINCIPAL), eq("operator901")))
+                .thenThrow(new ServiceException("模板不存在", 404));
+        when(publishService.submitTemplateToMarket(71L, PRINCIPAL, "operator901"))
+                .thenThrow(new ServiceException("模板不存在", 404));
+
+        for (AjaxResult result : java.util.List.of(controller.publish(request(null)),
+                controller.submitTemplateToMarket(71L, null))) {
+            assertEquals(404, result.get(AjaxResult.CODE_TAG));
+            assertEquals("模板不存在", result.get(AjaxResult.MSG_TAG));
+            org.junit.jupiter.api.Assertions.assertFalse(result.containsKey(AjaxResult.DATA_TAG));
+            assertEquals(java.util.Set.of(AjaxResult.CODE_TAG, AjaxResult.MSG_TAG), result.keySet());
+        }
     }
 
     @Test

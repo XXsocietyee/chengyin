@@ -226,6 +226,10 @@ class TopicPublishCheckRuleProjectionTest {
         assertEquals("error",preview.getLevel());
         assertEquals(preview.getNodeId(),formal.getNodeId());
         assertEquals(preview.getField(),formal.getField());
+        // 编号只出现一次;publish-check 与公开被拒时给出同一句。
+        assertEquals("请补充素材来源和授权声明后再公开：media-asset:7", preview.getMessage());
+        assertEquals(preview.getMessage(), formal.getMessage());
+        assertEquals(1, preview.getMessage().split("media-asset:", -1).length - 1);
         row.remove("sourceType");
         assertEquals("warn",first(service.check(topic),AppMediaProvenance.LICENSE_MISSING).getLevel());
         org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> media.requireMedia(7L,"media-asset:7",true));

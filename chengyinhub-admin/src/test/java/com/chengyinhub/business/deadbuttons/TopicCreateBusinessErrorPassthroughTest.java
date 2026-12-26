@@ -119,6 +119,27 @@ class TopicCreateBusinessErrorPassthroughTest {
     }
 
     @Test
+    void missingAssetDeclarationRefusalKeepsMsgAndCarriesTheNamedAssetInDataIssues() {
+        java.util.Map<String, Object> asset = new java.util.HashMap<>(java.util.Map.of("id", 41L, "sourceType", "licensed"));
+        ServiceException refusal = org.junit.jupiter.api.Assertions.assertThrows(ServiceException.class,
+                () -> com.chengyinhub.business.service.support.AppMediaProvenance.requirePublication(asset));
+        when(topicService.createTopic(any(), anyLong(), anyString())).thenThrow(refusal);
+        when(topicService.createTopicV2WithReview(any(), anyLong(), anyString())).thenThrow(refusal);
+
+        for (AjaxResult result : new AjaxResult[] {
+                controller.createTopic(freeExploreDto()), controller.createTopicV2(freeExploreDto())}) {
+            assertEquals(422, result.get(AjaxResult.CODE_TAG));
+            assertEquals("ASSET_LICENSE_MISSING：请补充素材来源和授权声明后再公开", result.get(AjaxResult.MSG_TAG));
+            var issues = ((com.chengyinhub.business.exception.TopicPublicationContentException.Issues)
+                    result.get(AjaxResult.DATA_TAG)).getIssues();
+            assertEquals(1, issues.size());
+            assertEquals("ASSET_LICENSE_MISSING", issues.get(0).getCode());
+            assertEquals("mediaAsset", issues.get(0).getField());
+            assertEquals("请补充素材来源和授权声明后再公开：media-asset:41", issues.get(0).getMessage());
+        }
+    }
+
+    @Test
     void businessBadRequestAndForbiddenPreserveTheirCodesAndSanitizeMessages() {
         when(topicService.createTopic(any(), anyLong(), anyString()))
                 .thenThrow(new ServiceException("Error querying database. Cause: java.sql.SQLException", 400));

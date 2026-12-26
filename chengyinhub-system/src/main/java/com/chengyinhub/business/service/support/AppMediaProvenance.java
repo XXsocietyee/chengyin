@@ -66,7 +66,15 @@ public final class AppMediaProvenance {
         if (problem != null && PublicationProblem.LEVEL_ERROR.equals(problem.getLevel()))
             throw TopicPublicationContentException.withIssues(
                     new ServiceException(LICENSE_MISSING + "：请补充素材来源和授权声明后再公开", 422),
-                    java.util.List.of(problem));
+                    java.util.List.of(located(problem, row.get("id"))));
+    }
+
+    /** The refusal names the picture the same way publish-check does; without a numeric id it keeps the old text. */
+    private static PublicationProblem located(PublicationProblem problem, Object id) {
+        if (!(id instanceof Long || id instanceof Integer || id instanceof Short) || ((Number) id).longValue() <= 0)
+            return problem;
+        return PublicationProblem.at(problem.getCode(), problem.getNodeId(), problem.getField(),
+                problem.getMessage() + "：media-asset:" + ((Number) id).longValue());
     }
 
     public static Map<String, Object> ownerView(Map<String, Object> row) {

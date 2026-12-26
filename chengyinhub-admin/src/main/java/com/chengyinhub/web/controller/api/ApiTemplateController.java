@@ -155,9 +155,9 @@ public class ApiTemplateController extends BaseController {
             }
 
         } catch (ServiceException e) {
-            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+            return publicationError(e, new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage()));
         } catch (IllegalArgumentException e) {
-            return error(e.getMessage());
+            return publicationError(e, error(e.getMessage()));
         } catch (Exception e) {
             logger.error("发布模板失败：", e);
             return AjaxResult.error("发布模板失败，请稍后重试");
@@ -211,6 +211,14 @@ public class ApiTemplateController extends BaseController {
             logger.error("保存草稿失败：", e);
             return error("保存草稿失败，请稍后重试");
         }
+    }
+
+    /** 公开被内容规则拒绝时附上可定位的问题列表(如缺来源声明的 media-asset:id);其余错误原样不变。 */
+    private static AjaxResult publicationError(RuntimeException failure, AjaxResult legacy) {
+        com.chengyinhub.business.exception.TopicPublicationContentException.Issues data =
+                com.chengyinhub.business.exception.TopicPublicationContentException.dataOf(failure);
+        if (data != null) legacy.put(AjaxResult.DATA_TAG, data);
+        return legacy;
     }
 
     private Object authorTemplateId(Long id) {
@@ -308,9 +316,9 @@ public class ApiTemplateController extends BaseController {
                     memberTemplateId, memberId, getAppUserName());
             return success(taskId);
         } catch (ServiceException e) {
-            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+            return publicationError(e, new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage()));
         } catch (IllegalArgumentException | IllegalStateException e) {
-            return error(e.getMessage());
+            return publicationError(e, error(e.getMessage()));
         } catch (Exception e) {
             logger.error("提交模板广场审核失败：", e);
             return error("提交模板广场审核失败，请稍后重试");
