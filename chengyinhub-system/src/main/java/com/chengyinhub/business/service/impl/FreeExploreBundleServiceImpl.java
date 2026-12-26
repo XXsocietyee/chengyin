@@ -310,6 +310,7 @@ public class FreeExploreBundleServiceImpl implements IFreeExploreBundleService {
         if (!onSale) throw new FreeExploreBundleException("BUNDLE_NOT_ON_SALE", "该主题暂未开售");
         List<CmsTopicChapter> chapters = chapterMapper.selectRequiredByTopic(topicId);
         List<MerchantChapterOffer> offers = offerMapper.selectByTopic(topicId);
+        Date now = clock.get();
         List<Map<String, Object>> items = new ArrayList<>();
         for (CmsTopicChapter chapter : chapters == null ? Collections.<CmsTopicChapter>emptyList() : chapters) {
             List<Map<String, Object>> stores = new ArrayList<>();
@@ -319,6 +320,8 @@ public class FreeExploreBundleServiceImpl implements IFreeExploreBundleService {
                 store.put("offerId", offer.getId());
                 store.put("merchantName", offer.getMerchantName());
                 store.put("validEnd", offer.getValidEnd());
+                // 2026-12-26 审计#13:此刻预约会不会收这家店;与 requireLiveOffer 同一判据。
+                store.put("available", acceptsStore(offer, chapter.getId(), now));
                 stores.add(store);
             }
             Map<String, Object> item = new LinkedHashMap<>();
@@ -794,11 +797,19 @@ public class FreeExploreBundleServiceImpl implements IFreeExploreBundleService {
 
     private MerchantChapterOffer requireLiveOffer(Long offerId, Long chapterId, Date at) {
         MerchantChapterOffer offer = offerMapper.selectById(offerId);
-        if (offer == null || !chapterId.equals(offer.getChapterId()) || !isLive(offer)
-                || (offer.getValidEnd() != null && !offer.getValidEnd().after(at))) {
+        if (!acceptsStore(offer, chapterId, at)) {
             throw new FreeExploreBundleException("BUNDLE_STORE_UNAVAILABLE", "该门店当前不提供本章节权益");
         }
         return offer;
+    }
+
+    /**
+     * 门店在 at 时刻能否承接本章节权益。预约/换店(requireLiveOffer)与目录每店的 available 共用这一条,
+     * 不另写第二份判据。
+     */
+    private boolean acceptsStore(MerchantChapterOffer offer, Long chapterId, Date at) {
+        return offer != null && chapterId != null && chapterId.equals(offer.getChapterId()) && isLive(offer)
+                && (offer.getValidEnd() == null || offer.getValidEnd().after(at));
     }
 
     private boolean isLive(MerchantChapterOffer offer) {
