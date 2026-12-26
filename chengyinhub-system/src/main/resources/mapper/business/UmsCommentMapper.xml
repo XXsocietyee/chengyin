@@ -155,7 +155,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where id = #{id}
     </select>
 
-    <!-- 按提交意图找原评论:不看删除/隐藏状态,让调用方拒绝重建已删或已隐藏的评论。只在带 request_id 时调用。 -->
+    <!-- 按提交意图找原评论:不看删除/隐藏状态，让调用方拒绝重建已删或已隐藏的评论。只在带 request_id 时调用。 -->
     <select id="selectUmsCommentByMemberRequest" resultMap="UmsCommentResult">
         select id, member_id, owner_type, owner_id, rating, contents, reply_id, img_arr, status, del_flag,
                create_by, create_time, update_by, update_time, request_id

@@ -21,8 +21,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 /**
- * E-B13 / 1226:评论提交带 request_id 时,同一会员同一 ID 只落一条,无论重发多晚。
- * 事实在库里(唯一键 member_id + request_id),不靠会过期的 Redis 记忆;真唯一键并发见 CommentRequestReplayMySqlIT。
+ * E-B13 / 1226:评论提交带 request_id 时，同一会员同一 ID 只落一条，无论重发多晚。
+ * 事实在库里(唯一键 member_id + request_id)，不靠会过期的 Redis 记忆;真唯一键并发见 CommentRequestReplayMySqlIT。
  */
 class ApiCommentRequestDedupTest {
     private static final String RID = "req_1700000000000_abcd1234";

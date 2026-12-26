@@ -120,14 +120,14 @@ public class ApiCommentController extends BaseController {
         if (requestId == null) {
             return doAddComment(owner_type, owner_id, rating, contents, reply_id, img_arr, null);
         }
-        // E-B13 / 1226:同一会员同一 request_id 只落一条评论,无论重发多晚。事实存在库里(唯一键 member_id + request_id),
-        // 不再依赖会过期的 Redis 记忆。先查原评论:有就回放或拒绝,没有才写。
+        // E-B13 / 1226:同一会员同一 request_id 只落一条评论，无论重发多晚。事实存在库里(唯一键 member_id + request_id),
+        // 不再依赖会过期的 Redis 记忆。先查原评论:有就回放或拒绝，没有才写。
         AjaxResult prior = replayCommentRequest(requester, requestId, owner_type, owner_id, reply_id, contents);
         if (prior != null) return prior;
         try {
             return doAddComment(owner_type, owner_id, rating, contents, reply_id, img_arr, requestId);
         } catch (org.springframework.dao.DuplicateKeyException race) {
-            // 同时到达的两次重发:发布事务按会员行锁串行,后到的一条撞唯一键并整笔回滚(含首评奖励)。回放先到的那条。
+            // 同时到达的两次重发:发布事务按会员行锁串行，后到的一条撞唯一键并整笔回滚(含首评奖励)。回放先到的那条。
             AjaxResult winner = replayCommentRequest(requester, requestId, owner_type, owner_id, reply_id, contents);
             if (winner != null) return winner;
             throw race;
@@ -139,7 +139,7 @@ public class ApiCommentController extends BaseController {
         return addComment(owner_type, owner_id, rating, contents, reply_id, img_arr, null);
     }
 
-    /** 只认格式合规的 request_id(16-64 位字母数字_-);其余与不带一样,按旧行为直接写。 */
+    /** 只认格式合规的 request_id(16-64 位字母数字_-);其余与不带一样，按旧行为直接写。 */
     static String commentRequestId(Long memberId, String requestId) {
         if (memberId == null || memberId <= 0 || requestId == null) return null;
         String rid = requestId.trim();
@@ -148,7 +148,7 @@ public class ApiCommentController extends BaseController {
 
     /**
      * 同一提交意图已落过库时的答复:同一目标同一正文 → 原样回放原评论;正文或目标不同 → 拒绝;
-     * 原评论已删除或已隐藏 → 拒绝,不重建。没有原评论返回 null。
+     * 原评论已删除或已隐藏 → 拒绝，不重建。没有原评论返回 null。
      */
     private AjaxResult replayCommentRequest(Long memberId, String requestId, String owner_type, String owner_id,
                                             String reply_id, String contents) {
@@ -170,7 +170,7 @@ public class ApiCommentController extends BaseController {
                 && java.util.Objects.equals(existing.getReplyId(), optionalLong(reply_id));
     }
 
-    /** 与 doAddComment 写入时同一换算:空串不写(null),其余按 Convert.toLong(.., 0)。 */
+    /** 与 doAddComment 写入时同一换算:空串不写(null)，其余按 Convert.toLong(.., 0)。 */
     private static Long optionalLong(String value) {
         return StringUtils.isNotEmpty(value) ? Convert.toLong(value, 0L) : null;
     }

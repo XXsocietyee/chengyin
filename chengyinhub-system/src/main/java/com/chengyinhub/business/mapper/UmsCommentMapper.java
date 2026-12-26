@@ -24,7 +24,7 @@ public interface UmsCommentMapper
      */
     public UmsComment selectUmsCommentById(Long id);
 
-/** 按会员与提交意图 ID 取原评论(含已删除/已隐藏),供迟到的重发回放或拒绝。 */
+/** 按会员与提交意图 ID 取原评论(含已删除/已隐藏)，供迟到的重发回放或拒绝。 */
     UmsComment selectUmsCommentByMemberRequest(@Param("memberId") Long memberId, @Param("requestId") String requestId);
 
 /** 锁定评论当前状态，拒绝删除或隐藏后的互动。 */
