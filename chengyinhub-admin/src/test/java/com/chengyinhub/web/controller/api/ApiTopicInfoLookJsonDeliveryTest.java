@@ -95,8 +95,62 @@ class ApiTopicInfoLookJsonDeliveryTest {
         verify(mapper, never()).selectLookJsonById(anyLong());
     }
 
+    /**
+     * 路线时区只取已发布修订冻结的值(草稿合同里另一个时区不算);路线的票带同一时区与 UTC 时刻,
+     * 时间文本仍是中国时间。洛杉矶冬令时与夏令时各一张票。
+     */
+    @Test
+    void topicInfo_sendsThePublishedRouteZoneOnThePageAndOnItsTickets() throws Exception {
+        CmsTopicMapper mapper = mock(CmsTopicMapper.class);
+        com.chengyinhub.business.domain.vo.TopicContentRevisionView published =
+                new com.chengyinhub.business.domain.vo.TopicContentRevisionView();
+        published.setId(1L);
+        published.setPublicManifestJson("{\"contentGeography\":{\"schemaVersion\":1,\"countryCode\":\"US\","
+                + "\"cityCode\":null,\"timezone\":\"America/Los_Angeles\"}}");
+        when(mapper.selectLatestContentRevisionHeader(TOPIC_ID)).thenReturn(published);
+        CmsTopic topic = topic();
+        topic.setContentContractJson("{\"placeCountryCode\":\"US\",\"placeTimezone\":\"America/New_York\"}");
+        topic.setStartDate(new java.util.Date(1_798_761_600_000L)); // 2027-01-01 08:00 +08:00 = 洛杉矶 12-31 16:00
+        com.chengyinhub.business.domain.OmsTicket winter = new com.chengyinhub.business.domain.OmsTicket();
+        winter.setId(1L);
+        winter.setStartTime(new java.util.Date(1_798_761_600_000L));
+        com.chengyinhub.business.domain.OmsTicket summer = new com.chengyinhub.business.domain.OmsTicket();
+        summer.setId(2L);
+        summer.setSignupDeadline(new java.util.Date(1_814_400_000_000L)); // 2027-07-01 08:00 +08:00
+
+        AjaxResult result = topicInfo(topic, mapper, java.util.Arrays.asList(winter, summer));
+
+        JsonNode json = new ObjectMapper().valueToTree(result.get("data"));
+        assertEquals("America/Los_Angeles", json.get("timezone").asText(), "已发布版本的时区,不是草稿里的纽约");
+        assertEquals("2027-01-01T00:00:00Z", json.get("startAtUtc").asText());
+        assertTrue(json.get("endAtUtc").isNull());
+        JsonNode tickets = json.get("omsTicketList");
+        assertEquals("America/Los_Angeles", tickets.get(0).get("timezone").asText());
+        assertEquals("2027-01-01T00:00:00Z", tickets.get(0).get("startAtUtc").asText());
+        assertEquals("2027-07-01T00:00:00Z", tickets.get(1).get("signupDeadlineUtc").asText());
+    }
+
+    /** 没有发布修订(或修订没冻结时区):timezone = null,不猜,不回读草稿。 */
+    @Test
+    void topicInfo_withoutAPublishedZone_sendsNull() throws Exception {
+        CmsTopicMapper mapper = mock(CmsTopicMapper.class);
+        CmsTopic topic = topic();
+        topic.setContentContractJson("{\"placeCountryCode\":\"US\",\"placeTimezone\":\"America/New_York\"}");
+
+        AjaxResult result = topicInfo(topic, mapper);
+
+        JsonNode json = new ObjectMapper().valueToTree(result.get("data"));
+        assertTrue(json.has("timezone") && json.get("timezone").isNull());
+        assertTrue(json.get("startAtUtc").isNull());
+    }
+
     /** topicInfo 的最小依赖集:空章节/无票/无报名,足够走到组装 TopicInfoVO 并返回。 */
     private AjaxResult topicInfo(CmsTopic topic, CmsTopicMapper mapper) {
+        return topicInfo(topic, mapper, Collections.emptyList());
+    }
+
+    private AjaxResult topicInfo(CmsTopic topic, CmsTopicMapper mapper,
+                                 java.util.List<com.chengyinhub.business.domain.OmsTicket> tickets) {
         ICmsTopicService topicService = mock(ICmsTopicService.class);
         when(topicService.selectCmsTopicDetailById(TOPIC_ID, VIEWER)).thenReturn(topic);
         ApiTopicController controller = spy(new ApiTopicController());
@@ -110,7 +164,7 @@ class ApiTopicInfoLookJsonDeliveryTest {
         ReflectionTestUtils.setField(controller, "cmsTopicChapterService", chapterService);
         ReflectionTestUtils.setField(controller, "cmsTopicNodeService", mock(ICmsTopicNodeService.class));
         IOmsTicketService ticketService = mock(IOmsTicketService.class);
-        when(ticketService.selectOmsTicketList(any())).thenReturn(Collections.emptyList());
+        when(ticketService.selectOmsTicketList(any())).thenReturn(tickets);
         ReflectionTestUtils.setField(controller, "omsTicketService", ticketService);
         ReflectionTestUtils.setField(controller, "viewCollaboratorsService", mock(IViewCollaboratorsService.class));
         ReflectionTestUtils.setField(controller, "umsMemberService", mock(IUmsMemberService.class));

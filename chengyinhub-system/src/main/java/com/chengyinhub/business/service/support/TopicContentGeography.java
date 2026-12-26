@@ -22,6 +22,8 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  *       <b>绝不推断成 CN</b>。</li>
  *   <li>{@code cityCode}：本次发布时实际使用的 {@code cms_topic.city_code}
  *       （冻结图已声明则优先）。</li>
+ *   <li>{@code timezone}：第一站所在地的 IANA 时区名，取作者提交的 {@code contentContract.placeTimezone}。
+ *       没有就<b>不写这个键</b>（老路线的冻结字节不变）。冻结图已声明国家/城市时只认冻结图自己的时区。</li>
  * </ul>
  *
  * <p>本类不是第二套存储：冻结值只写进既有的发布头/修订 payload 与其公共 manifest 投影。
@@ -39,10 +41,12 @@ public final class TopicContentGeography {
 
     private final String countryCode;
     private final String cityCode;
+    private final String timezone;
 
-    private TopicContentGeography(String countryCode, String cityCode) {
+    private TopicContentGeography(String countryCode, String cityCode, String timezone) {
         this.countryCode = countryCode;
         this.cityCode = cityCode;
+        this.timezone = timezone;
     }
 
     /**
@@ -60,7 +64,10 @@ public final class TopicContentGeography {
         if (city == null) city = trimToNull(authoredCityCode);
         String country = normalizeCountry(text(declared, "countryCode"));
         if (country == null) country = normalizeCountry(explicitAuthoredCountry(authoredContentContractJson));
-        return new TopicContentGeography(country, city);
+        // 冻结过的地理不混入作者现在的时区:旧发布没有时区就是没有。
+        String zone = hasValues(declared) ? ClubEventZone.resolveId(text(declared, "timezone"), null)
+                : TopicLocationContract.placeTimezone(authoredContentContractJson);
+        return new TopicContentGeography(country, city, zone);
     }
 
     /**
@@ -120,7 +127,8 @@ public final class TopicContentGeography {
             JsonNode declared = parsed == null ? null : parsed.path(KEY);
             if (declared == null || !declared.isObject()) return null;
             TopicContentGeography geography = new TopicContentGeography(
-                    normalizeCountry(text(declared, "countryCode")), text(declared, "cityCode"));
+                    normalizeCountry(text(declared, "countryCode")), text(declared, "cityCode"),
+                    ClubEventZone.resolveId(text(declared, "timezone"), null));
             return geography.isEmpty() ? null : geography;
         } catch (Exception unusable) {
             // 存量/手工数据不是合法 JSON:当作没有冻结地理,不阻断开局,也不猜。
@@ -128,17 +136,31 @@ public final class TopicContentGeography {
         }
     }
 
+    /**
+     * 已发布路线的当地时区:只取最新发布修订自己的公共 manifest(发布当时冻结的值),
+     * 绝不读作者正在编辑的草稿合同。没有修订、没有冻结时区或不可解析 → null(按中国时间,不猜)。
+     */
+    public static String publishedTimezone(com.chengyinhub.business.domain.vo.TopicContentRevisionView published) {
+        if (published == null) return null;
+        TopicContentGeography geography = fromManifestJson(published.getPublicManifestJson());
+        return geography == null ? null : geography.getTimezone();
+    }
+
     public boolean isEmpty() {
-        return countryCode == null && cityCode == null;
+        return countryCode == null && cityCode == null && timezone == null;
     }
 
     public String getCountryCode() { return countryCode; }
 
     public String getCityCode() { return cityCode; }
 
+    /** IANA 时区名;null = 没有(按中国时间)。 */
+    public String getTimezone() { return timezone; }
+
     @Override
     public String toString() {
-        return "TopicContentGeography{countryCode=" + countryCode + ", cityCode=" + cityCode + '}';
+        return "TopicContentGeography{countryCode=" + countryCode + ", cityCode=" + cityCode
+                + ", timezone=" + timezone + '}';
     }
 
     private ObjectNode toNode() {
@@ -146,13 +168,15 @@ public final class TopicContentGeography {
         node.put("schemaVersion", SCHEMA_VERSION);
         node.put("countryCode", countryCode);
         node.put("cityCode", cityCode);
+        if (timezone != null) node.put("timezone", timezone);
         return node;
     }
 
     private static boolean hasValues(JsonNode node) {
         return node != null && node.isObject()
                 && (trimToNull(node.path("countryCode").asText(null)) != null
-                    || trimToNull(node.path("cityCode").asText(null)) != null);
+                    || trimToNull(node.path("cityCode").asText(null)) != null
+                    || trimToNull(node.path("timezone").asText(null)) != null);
     }
 
     /** 作者显式填写的 country;它是内容合同里的一个字段,不是主题列。 */

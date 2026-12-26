@@ -666,7 +666,11 @@ public class ApiClubController extends BaseController {
         if (Boolean.TRUE.equals(body.getOperationConfigUpdated())) {
             club.setOperationConfigUpdated(true);
             club.setPrioritySignupEnabled(body.getPrioritySignupEnabled());
-            club.setMemberDiscountPrice(body.getMemberDiscountPrice());
+            // 2026-12-26 审计#30:App 与小程序都有意不提交成员优惠价;没带这个键就沿用刚读出的库值,
+            // 不能当成 null 把存量抹掉。特意传 null / 空串的旧客户端照旧清空。
+            if (body.isMemberDiscountPriceSent()) {
+                club.setMemberDiscountPrice(body.getMemberDiscountPrice());
+            }
             club.setMemberReservedQuota(body.getMemberReservedQuota());
         }
         boolean joinPolicySupported;
@@ -756,6 +760,7 @@ public class ApiClubController extends BaseController {
         club.setViewerIdentityUnavailable(false);
         club.setIsOwner(false);
         club.setMyJoinReviewReason("");
+        boolean governorView = false;   // 主理人或在册管理员:才下发「公开可见」开关的当前值
         try {
             Long memberId = currentMemberId();
             boolean owner = OwnershipUtils.isOwner(club.getMemberId(), memberId);
@@ -773,6 +778,7 @@ public class ApiClubController extends BaseController {
                 // ⚠️ 被委派 club:member:approve 但不是 role=1 的人仍会看到 0 ——
                 //    那要把 canApproveMembers 提成公开判据,不在本次范围内。
                 if (owner || Boolean.TRUE.equals(club.getViewerIsAdmin())) {
+                    governorView = true;
                     club.setPendingJoinRequestCount(clubMemberService.countPendingJoinRequests(club.getId()));
                 }
             } catch (RuntimeException e) {
@@ -785,6 +791,11 @@ public class ApiClubController extends BaseController {
         club.setWelcomeNote(clubService.selectWelcomeNote(club.getId()));
         PublicClubVO vo = PublicClubVO.from(club);
         vo.setViewerCanGovern(viewerCanGovern(club.getId(), viewerOrGuest()));
+        // 2026-12-26 审计#6:开放设置页的「公开可见」开关读这一项。与待审条数同一判据(主理人/管理员);
+        // 其余查看者不设,回包里不出现这个键。
+        if (governorView) {
+            vo.setPublicVisible(club.getPublicVisible() == null ? 1 : club.getPublicVisible());
+        }
         return AjaxResult.success(vo);
     }
 

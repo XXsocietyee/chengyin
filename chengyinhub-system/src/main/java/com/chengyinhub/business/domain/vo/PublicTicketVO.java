@@ -97,6 +97,29 @@ public class PublicTicketVO {
         return out;
     }
 
+    /**
+     * 只有活动页的票带当地时区与 UTC 时刻(时间字段仍是中国时间文本);主题页共用本类,不下发这四个字段。
+     * 时区未声明时 timezone 不下发,端上不猜。
+     */
+    private boolean eventTimes;
+    private String timezone;
+    public PublicTicketVO withEventTimezone(String eventTimezone) {
+        this.eventTimes = true;
+        this.timezone = eventTimezone;
+        return this;
+    }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getTimezone() { return timezone; }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getStartAtUtc() { return eventUtc(startTime); }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getEndAtUtc() { return eventUtc(endTime); }
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    public String getSignupDeadlineUtc() { return eventUtc(signupDeadline); }
+    private String eventUtc(java.util.Date at) {
+        return eventTimes ? com.chengyinhub.business.service.support.ClubEventZone.isoUtc(at) : null;
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getName() { return name; }
