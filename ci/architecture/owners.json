@@ -2455,6 +2455,66 @@
         "module": "chengyinhub-admin",
         "members": ["com.chengyinhub.web.controller.api.ApiPrivacyAnalyticsController"],
         "forbidden_backrefs": ["com.chengyinhub.business.service.impl.AnalyticsPreferenceServiceImpl", "com.chengyinhub.business.mapper.MemberAnalyticsPreferenceMapper"]
+      },
+      {
+        "id": "PT_PLAY_TOGETHER_STORE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.PlayCrewMapper", "com.chengyinhub.business.mapper.PlayPresenceMapper", "com.chengyinhub.business.mapper.PlayInviteMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.support.PlayCrewService", "com.chengyinhub.business.service.support.PlayOpenTeamService", "com.chengyinhub.business.service.IPlayPresenceService", "com.chengyinhub.business.service.impl.PlayPresenceServiceImpl", "com.chengyinhub.business.service.IPlayInviteService", "com.chengyinhub.business.service.impl.PlayInviteServiceImpl", "com.chengyinhub.web.controller.api.ApiPlayCrewController", "com.chengyinhub.web.controller.api.ApiPlayPresenceController", "com.chengyinhub.web.controller.api.ApiPlayInviteController"]
+      },
+      {
+        "id": "PT_PLAY_CREW",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.support.PlayCrewService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.support.PlayOpenTeamService", "com.chengyinhub.business.service.IPlayPresenceService", "com.chengyinhub.business.service.impl.PlayPresenceServiceImpl", "com.chengyinhub.business.service.IPlayInviteService", "com.chengyinhub.business.service.impl.PlayInviteServiceImpl", "com.chengyinhub.web.controller.api.ApiPlayCrewController"]
+      },
+      {
+        "id": "PT_PLAY_TOGETHER_PORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.IPlayPresenceService", "com.chengyinhub.business.service.IPlayInviteService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.PlayPresenceServiceImpl", "com.chengyinhub.business.service.impl.PlayInviteServiceImpl", "com.chengyinhub.business.service.support.PlayOpenTeamService", "com.chengyinhub.business.mapper.PlayCrewMapper", "com.chengyinhub.business.mapper.PlayPresenceMapper", "com.chengyinhub.business.mapper.PlayInviteMapper", "com.chengyinhub.web.controller.api.ApiPlayPresenceController", "com.chengyinhub.web.controller.api.ApiPlayInviteController"]
+      },
+      {
+        "id": "PT_PLAY_TOGETHER",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.support.PlayOpenTeamService", "com.chengyinhub.business.service.impl.PlayPresenceServiceImpl", "com.chengyinhub.business.service.impl.PlayInviteServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPlayCrewController", "com.chengyinhub.web.controller.api.ApiPlayPresenceController", "com.chengyinhub.web.controller.api.ApiPlayInviteController"]
+      },
+      {
+        "id": "PT_PLAY_TOGETHER_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiPlayCrewController", "com.chengyinhub.web.controller.api.ApiPlayPresenceController", "com.chengyinhub.web.controller.api.ApiPlayInviteController"],
+        "forbidden_backrefs": ["com.chengyinhub.business.mapper.PlayCrewMapper", "com.chengyinhub.business.mapper.PlayPresenceMapper", "com.chengyinhub.business.mapper.PlayInviteMapper"]
+      },
+      {
+        "id": "IX_CHAT_RULES_STORE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.ImDmRequestMapper", "com.chengyinhub.business.mapper.ImGroupExtrasMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.IImGroupExtrasService", "com.chengyinhub.business.service.impl.ImGroupExtrasServiceImpl", "com.chengyinhub.business.service.IImSendPolicyService", "com.chengyinhub.business.service.impl.ImSendPolicyServiceImpl", "com.chengyinhub.business.service.impl.ImServiceImpl", "com.chengyinhub.web.controller.api.ApiImController"]
+      },
+      {
+        "id": "IX_CHAT_RULES_PORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.IImGroupExtrasService", "com.chengyinhub.business.service.IImSendPolicyService"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.ImGroupExtrasServiceImpl", "com.chengyinhub.business.service.impl.ImSendPolicyServiceImpl", "com.chengyinhub.business.mapper.ImDmRequestMapper", "com.chengyinhub.business.mapper.ImGroupExtrasMapper", "com.chengyinhub.business.service.impl.ImServiceImpl", "com.chengyinhub.web.controller.api.ApiImController"]
+      },
+      {
+        "id": "IX_CHAT_RULES",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.ImGroupExtrasServiceImpl", "com.chengyinhub.business.service.impl.ImSendPolicyServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiImController"]
+      },
+      {
+        "id": "CB_BADGE_RECEIPT_STORE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.ClubBadgeRequestReceiptMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.ClubBadgeRequestReceiptService", "com.chengyinhub.web.controller.api.ApiClubController"]
+      },
+      {
+        "id": "CB_BADGE_RECEIPT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.impl.ClubBadgeRequestReceiptService"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiClubController"]
       }
     ],
     "allowed_directions": [
@@ -3024,7 +3084,18 @@
       ["TA_TEAM_AREA", "TA_TEAM_AREA_PORT"],
       ["UD_USAGE_CHOICE", "UD_USAGE_CHOICE_PORT"],
       ["UD_USAGE_CHOICE", "UD_USAGE_CHOICE_STORE"],
-      ["UD_USAGE_CHOICE_API", "UD_USAGE_CHOICE_PORT"]
+      ["UD_USAGE_CHOICE_API", "UD_USAGE_CHOICE_PORT"],
+      ["PT_PLAY_CREW", "PT_PLAY_TOGETHER_STORE"],
+      ["PT_PLAY_TOGETHER", "PT_PLAY_CREW"],
+      ["PT_PLAY_TOGETHER", "PT_PLAY_TOGETHER_PORT"],
+      ["PT_PLAY_TOGETHER", "PT_PLAY_TOGETHER_STORE"],
+      ["PT_PLAY_TOGETHER_API", "PT_PLAY_CREW"],
+      ["PT_PLAY_TOGETHER_API", "PT_PLAY_TOGETHER"],
+      ["PT_PLAY_TOGETHER_API", "PT_PLAY_TOGETHER_PORT"],
+      ["PT_PLAY_TOGETHER_PORT", "PT_PLAY_CREW"],
+      ["IX_CHAT_RULES", "IX_CHAT_RULES_PORT"],
+      ["IX_CHAT_RULES", "IX_CHAT_RULES_STORE"],
+      ["CB_BADGE_RECEIPT", "CB_BADGE_RECEIPT_STORE"]
     ],
     "exact_directions": [
       {

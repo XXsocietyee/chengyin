@@ -209,38 +209,43 @@ class AppMediaPublicationGuardTest {
         assertFalse(held.getMessage().contains("暂不支持外部链接"));
     }
 
-    @Test void approvedNewMediaNeedsDeclarationOnlyWhenContentBecomesPublic() {
+    @Test void approvedNewUnknownMediaPublishesInThemesAndTemplatesWithoutDeclaration() {
         java.util.Map<String,Object> row=new java.util.HashMap<>(java.util.Map.of("id",7L,"memberId",9L,"ownerType","APP",
-                "reviewState","APPROVED","sourceType","unknown"));
+                "reviewState","APPROVED","sourceType","unknown","mediaType","IMAGE"));
         when(assets.select(7L)).thenReturn(row);
         assertEquals("media-asset:7",guard.requireMedia(9L,"media-asset:7",false));
-        com.chengyinhub.common.exception.ServiceException failure=assertThrows(com.chengyinhub.common.exception.ServiceException.class,
-                ()->guard.requireMedia(9L,"media-asset:7",true));
-        assertTrue(failure.getMessage().contains("ASSET_LICENSE_MISSING"));
-        row.put("sourceType","licensed");
-        assertThrows(com.chengyinhub.common.exception.ServiceException.class,()->guard.requireMedia(9L,"media-asset:7",true));
-        row.put("licenseNote","test-only declaration");
         assertEquals("media-asset:7",guard.requireMedia(9L,"media-asset:7",true));
+        CmsMemberTemplate template=new CmsMemberTemplate();template.setImgUrl("media-asset:7");
+        template.setAdvancedConfigJson("{\"album\":{\"images\":[{\"url\":\"media-asset:7\"}]}}");
+        assertDoesNotThrow(()->guard.requireTemplate(9L,template,true));
+        assertEquals("media-asset:7",template.getImgUrl());
+        CmsTopic topic=new CmsTopic();topic.setId(77L);topic.setMemberId(9L);
+        topic.setImgUrl("media-asset:7");topic.setImgArr("["+quote("media-asset:7")+"]");
+        topic.setThemeRuntimeConfigJson("{\"resourceSlots\":[{\"imageUrl\":\"media-asset:7\"}]}");
+        assertDoesNotThrow(()->guard.requireTopic(9L,topic,true));
+        assertEquals(java.util.Set.of("media-asset:7"),guard.missingTopicLicenses(topic));
+        assertEquals("warn",guard.publicationLicenseProblem("media-asset:7").getLevel());
         row.put("reviewState","HOLD");
         assertThrows(com.chengyinhub.common.exception.ServiceException.class,()->guard.requireMedia(9L,"media-asset:7",true));
+        assertThrows(com.chengyinhub.common.exception.ServiceException.class,()->guard.requireTemplate(9L,template,true));
     }
 
-    @Test void declarationGateCoversTopicGalleryAndNestedResourceReferences() {
+    @Test void missingDeclarationOnlyWarnsAcrossTopicGalleryAndNestedResourceReferences() {
         java.util.Map<String,Object> row=new java.util.HashMap<>(java.util.Map.of("id",7L,"memberId",9L,"ownerType","APP",
                 "reviewState","APPROVED","sourceType","unknown"));
         when(assets.select(7L)).thenReturn(row);
         CmsTopic topic=new CmsTopic();topic.setId(77L);topic.setMemberId(9L);topic.setImgArr("["+quote("media-asset:7")+"]");
-        assertThrows(com.chengyinhub.common.exception.ServiceException.class,()->guard.requireTopic(9L,topic,true));
+        assertDoesNotThrow(()->guard.requireTopic(9L,topic,true));
         assertDoesNotThrow(()->guard.requireTopic(9L,topic,false));
         assertEquals(java.util.Set.of("media-asset:7"),guard.missingTopicLicenses(topic));
-        assertThrows(com.chengyinhub.common.exception.ServiceException.class,()->guard.requireJson(9L,
-                "{\"resourceSlots\":[{\"imageUrl\":\"media-asset:7\"}]}",true));
+        assertDoesNotThrow(()->guard.requireJson(9L,"{\"resourceSlots\":[{\"imageUrl\":\"media-asset:7\"}]}",true));
         row.remove("sourceType");
         assertDoesNotThrow(()->guard.requireTopic(9L,topic,true));
         assertEquals(java.util.Set.of("media-asset:7"),guard.missingTopicLicenses(topic));
     }
-    @Test void declarationDiagnosticsDoNotReplacePermissionOrReviewFailures() {
-        var row = new java.util.HashMap<String,Object>(java.util.Map.of("id",7L,"memberId",9L,"ownerType","APP", "reviewState","HOLD", "sourceType","unknown"));
+
+    @Test void warningDoesNotReplacePermissionReviewTypeOrFormatFailures() {
+        var row = new java.util.HashMap<String,Object>(java.util.Map.of("id",7L,"memberId",9L,"ownerType","APP", "reviewState","HOLD", "sourceType","unknown","mediaType","AUDIO"));
         when(assets.select(7L)).thenReturn(row);
         ServiceException foreign = assertThrows(ServiceException.class, () -> guard.requireMedia(10L,"media-asset:7",true));
         assertEquals(403, foreign.getCode());
@@ -250,13 +255,13 @@ class AppMediaPublicationGuardTest {
         assertNull(com.chengyinhub.business.exception.TopicPublicationContentException.dataOf(held));
         assertEquals("media-asset:7",guard.requireMedia(9L,"media-asset:7",false));
         row.put("reviewState","APPROVED");
-        var preview = guard.publicationLicenseProblem("media-asset:7");
-        ServiceException publication = assertThrows(ServiceException.class, () -> guard.requireMedia(9L,"media-asset:7",true));
-        var formal = com.chengyinhub.business.exception.TopicPublicationContentException.dataOf(publication).getIssues().get(0);
-        assertEquals(preview.getCode(), formal.getCode());
-        assertEquals(preview.getLevel(), formal.getLevel());
-        assertEquals(preview.getNodeId(), formal.getNodeId());
-        assertEquals(preview.getField(), formal.getField());
+        assertEquals("media-asset:7",guard.requireMedia(9L,"media-asset:7",true));
+        com.chengyinhub.business.domain.CmsTopicChapter chapter = new com.chengyinhub.business.domain.CmsTopicChapter();
+        chapter.setVideoPosterUrl("media-asset:7");
+        assertEquals(422, assertThrows(ServiceException.class, () -> guard.requireChapter(9L,chapter,true)).getCode());
+        CmsTopic topic = new CmsTopic(); topic.setId(77L); topic.setMemberId(9L); topic.setImgArr("[\"media-asset:7\"");
+        assertThrows(ServiceException.class, () -> guard.requireTopic(9L,topic,true));
+        assertEquals("warn",guard.publicationLicenseProblem("media-asset:7").getLevel());
         row.remove("sourceType");
         assertEquals("warn",guard.publicationLicenseProblem("media-asset:7").getLevel());
         assertEquals("media-asset:7",guard.requireMedia(9L,"media-asset:7",true));

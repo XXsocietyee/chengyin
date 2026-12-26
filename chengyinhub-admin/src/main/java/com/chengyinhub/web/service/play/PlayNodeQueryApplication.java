@@ -114,6 +114,10 @@ public class PlayNodeQueryApplication {
     private com.chengyinhub.business.mapper.CmsTopicTemplateMetaMapper topicTemplateMetaMapper;
     @Autowired
     private com.chengyinhub.business.mapper.GameRuntimeSessionMapper gameRuntimeSessionMapper;
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IAdvancedGameRuntimeService advancedGameRuntimeService;
+    private static final com.chengyinhub.business.service.support.AdvancedGameConfigValidator ADVANCED_CONFIG =
+            new com.chengyinhub.business.service.support.AdvancedGameConfigValidator();
     @Autowired
     private com.chengyinhub.business.service.INodeMerchantOverrideService nodeMerchantOverrideService;
     @Autowired
@@ -522,6 +526,7 @@ public class PlayNodeQueryApplication {
         m.put("advancedConfigJson", com.chengyinhub.business.util.AdvancedGamePublicProjection
                 .safeConfigJson(themeNodeConfig==null?tpl.getAdvancedConfigJson():themeNodeConfig.toString(),
                         read.bargainOffered));
+        rememberAdvancedGame(read, n.getId(), m, themeNodeConfig==null?tpl.getAdvancedConfigJson():themeNodeConfig.toString());
         attachNodeExperienceMetadata(read, m, (String) m.get("advancedConfigJson"));
         // 高级玩法也复用模板题面；答案仍只由服务端判定。
         if (validationMethod != null && validationMethod == 0) {
@@ -539,6 +544,19 @@ public class PlayNodeQueryApplication {
         com.chengyinhub.business.domain.vo.PublicCouponSummaryVO nodeCoupon =
                 com.chengyinhub.business.domain.vo.PublicCouponSummaryVO.from(resolveCoupon(tpl.getCouponId()));
         if (nodeCoupon != null) m.put("coupon", nodeCoupon);
+    }
+
+    /**
+     * QA-097b:本站有启用的高级玩法(冻结配置,与 advancedConfigJson 同源)时记下,finishNodes 一次读全路线状态。
+     * 前置未解锁的站不记:状态字段不比今天多透露一个字。配置读不出只少这两个字段,不拖垮列表。
+     */
+    private void rememberAdvancedGame(NodeProjection read, Long nodeId, Map<String, Object> view, String advancedSource) {
+        if (nodeId == null || Boolean.TRUE.equals(view.get("locked"))) return;
+        try {
+            if (ADVANCED_CONFIG.hasEnabledMechanic(advancedSource)) read.advancedGameViews.put(nodeId, view);
+        } catch (RuntimeException e) {
+            logger.warn("高级玩法配置读取失败,本站不下发玩法状态 topic={} node={}", read.tId, nodeId, e);
+        }
     }
 
     void finishNode(NodeProjection read, NodeTask task) {
@@ -730,7 +748,41 @@ public class PlayNodeQueryApplication {
         catch (NumberFormatException e) { return null; }
     }
 
+    /**
+     * QA-454:本人进行中的非主题、非共享线性局,站点的 locked / lockReason 跟 /arrive 的路线顺序判据走
+     * (ITopicRouteRuntimeService#stationAccess,与 canPlay 共用一条),不另算一份;lockReason 是 /arrive 给玩家的同一句。
+     * 已完成的站从不上锁。其余局(无本局、已结束、主题局、共享局、分支局、Beta 试玩)以及判据读失败时维持原口径。
+     * 只改这两个字段:地址隐藏与高级玩法状态仍按原前置站口径,逐站投影时已定。
+     */
+    void applyRouteOrderLocks(NodeProjection read) {
+        if (topicRouteRuntimeService == null || !read.registered || read.playMode != PlayMode.LINEAR_ORIENTEERING) return;
+        TopicRouteState route = read.routeState;
+        if (route == null || route.getSessionId() == null || !TopicRouteState.LINEAR.equals(route.getRouteMode())) return;
+        // 共享局:canPlay 对本场共享局一律放行,站序由本场共享命令自己管。
+        if (read.contentSnapshot != null && read.contentSnapshot.hasNonNull("gameSessionId")) return;
+        if (read.routeTopic != null && Integer.valueOf(1).equals(read.routeTopic.getBetaFlag())) return;
+        Map<Long, Boolean> access;
+        try {
+            access = topicRouteRuntimeService.stationAccess(read.memberId, read.tId, read.progActId);
+        } catch (RuntimeException e) {
+            logger.warn("站点路线顺序读取失败，维持原口径 topic={} activity={} failureType={}",
+                    read.tId, read.progActId, e.getClass().getSimpleName());
+            return;
+        }
+        if (access == null) return;
+        for (Map<String, Object> view : read.nodes) {
+            if (!(view.get("nodeId") instanceof Long nodeId) || !access.containsKey(nodeId)) continue;
+            boolean done = Boolean.TRUE.equals(view.get("done")) || read.completedNodeIds.contains(nodeId);
+            boolean locked = !done && !Boolean.TRUE.equals(access.get(nodeId));
+            view.put("locked", locked);
+            // 解锁的站不能留着前面判据写的锁定原因,否则客户端看到「未锁却有原因」
+            if (locked) view.put("lockReason", ITopicRouteRuntimeService.ROUTE_ORDER_LOCKED);
+            else view.remove("lockReason");
+        }
+    }
+
     Map<String, Object> finishNodes(NodeProjection read) {
+        applyRouteOrderLocks(read);
         if (read.playMode == PlayMode.FREE_COLLECT) {
             read.nodes.sort(Comparator.comparing(m -> Boolean.TRUE.equals(m.get("crowded"))));
         }
@@ -958,10 +1010,12 @@ public class PlayNodeQueryApplication {
         }
         // 咔哒(建档题被改写)那句内心声音按站下发(2026-09-24 存档修复):以前只在打开那一站的玩法时
         // 随会话视图回来,重新进页面后故事流里那一句就消失了。best-effort,读不出来只是少一句话。
+        List<com.chengyinhub.business.domain.GameRuntimeSession> ownSessions = null;
         try {
             Map<String, Object> voices = new LinkedHashMap<>();
             List<com.chengyinhub.business.domain.GameRuntimeSession> own =
                     gameRuntimeSessionMapper.selectPlayerSessionsByTopic(read.progActId, read.tId, read.memberId);
+            ownSessions = own == null ? java.util.Collections.emptyList() : own;
             for (com.chengyinhub.business.domain.GameRuntimeSession s : own == null
                     ? java.util.Collections.<com.chengyinhub.business.domain.GameRuntimeSession>emptyList() : own) {
                 if (s.getNodeId() == null || StringUtils.isBlank(s.getStateJson())) continue;
@@ -973,6 +1027,7 @@ public class PlayNodeQueryApplication {
         } catch (Exception e) {
             logger.warn("咔哒内心声音读取失败 member={} topic={} activity={}", read.memberId, read.tId, read.progActId, e);
         }
+        attachAdvancedGameStates(read, ownSessions);
         // 内容身份(只读):复用既有发布版本号 + 冻结内容快照版本,不新造第二身份体系。
         // 有本局冻结时以快照版本为准 —— 那一局的正文/答案/章节都来自快照,不随之后的发布改变。
         Long publishedVersion = read.routeTopic == null ? null : read.routeTopic.getPublishedConfigVersion();
@@ -985,6 +1040,40 @@ public class PlayNodeQueryApplication {
         data.put("compatibility", com.chengyinhub.business.service.support.ContentCapabilityRequirements
                 .compatibility(read.contentSnapshot, read.capabilityDeclaration));
         return data;
+    }
+
+    /**
+     * QA-097b:有启用高级玩法的站加 advancedGameState / advancedGameSessionId(只读,一次读全路线)。
+     * 未报名(旁观带队等)没有本人局 ⇒ NOT_STARTED,不查库。读不出 ⇒ 两个字段都不加,warn 留痕,其余照旧。
+     */
+    private void attachAdvancedGameStates(NodeProjection read,
+            List<com.chengyinhub.business.domain.GameRuntimeSession> ownSessions) {
+        Map<Long, Map<String, Object>> views = new LinkedHashMap<>();
+        for (Map.Entry<Long, Map<String, Object>> e : read.advancedGameViews.entrySet()) {
+            Object config = e.getValue().get("advancedConfigJson");
+            if (config instanceof String && StringUtils.isNotBlank((String) config)) views.put(e.getKey(), e.getValue());
+        }
+        if (views.isEmpty()) return;
+        if (!read.registered) {
+            for (Map<String, Object> view : views.values()) view.put("advancedGameState", "NOT_STARTED");
+            return;
+        }
+        if (advancedGameRuntimeService == null) return;
+        try {
+            // storyVoices 那次没读到(ownSessions=null)时由服务自己再读一次;读挂了整段不加。
+            Map<Long, Map<String, Object>> states = advancedGameRuntimeService.queryAdvancedGameStates(
+                    read.memberId, read.progActId, read.tId, views.keySet(), ownSessions);
+            for (Map.Entry<Long, Map<String, Object>> e : views.entrySet()) {
+                Map<String, Object> state = states == null ? null : states.get(e.getKey());
+                Object label = state == null ? null : state.get("advancedGameState");
+                if (label == null) continue;
+                e.getValue().put("advancedGameState", label);
+                Object sessionId = state.get("advancedGameSessionId");
+                if (sessionId != null && !"NOT_STARTED".equals(label)) e.getValue().put("advancedGameSessionId", sessionId);
+            }
+        } catch (Exception e) {
+            logger.warn("高级玩法状态读取失败,不下发玩法状态 member={} topic={} activity={}", read.memberId, read.tId, read.progActId, e);
+        }
     }
 
     /**
@@ -1139,6 +1228,8 @@ public class PlayNodeQueryApplication {
                 com.chengyinhub.business.service.support.ContentCapabilityRequirements.Declaration.NONE;
         /** 节点模板 advanced_config_json 中收集的行进同步播报节拍，最终与 journey_story_json 合并去重。 */
         final List<Map<String, Object>> templateCorridorBeats = new ArrayList<>();
+        /** QA-097b:有启用高级玩法、且未前置上锁的站(nodeId → 该站回包),finishNodes 里补玩法状态。 */
+        final Map<Long, Map<String, Object>> advancedGameViews = new LinkedHashMap<>();
 
         NodeProjection(
                 Long memberId,

@@ -18,6 +18,12 @@ public interface IPlayerProgressionService
     /** 读成长(无则返回默认值对象,不落库) */
     PlayerGrowth getGrowth(Long memberId);
 
+    /**
+     * 连续打卡最后计入的那一天(yyyy-MM-dd),与 {@link #onNodeDone} 判定连续的日历日同一口径;
+     * 无连续打卡(streakDays 为空或 0、或没有最后打卡时刻)返回 null。只读传入对象,不再查库。
+     */
+    String streakLastDay(PlayerGrowth growth);
+
     /** P-22「累计打卡 N 处」:核销过的店 + 完成的城市站点,不重复计。只读,无数据为 0。 */
     int countCheckinPlaces(Long memberId);
 

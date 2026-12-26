@@ -82,6 +82,10 @@ public class AccountFootprintEraser {
     @Autowired private ClubEventRsvpMapper clubEventMapper;
     @Autowired private ClubCalendarFeedMapper clubCalendarMapper;
     @Autowired private ClubLeadMapper clubLeadMapper;
+    @Autowired private PlayPresenceMapper playPresenceMapper;
+    @Autowired private PlayInviteMapper playInviteMapper;
+    @Autowired private PlayCrewMapper playCrewMapper;
+    @Autowired private ClubBadgeRequestReceiptMapper clubBadgeReceiptMapper;
 
     /** 必须在注销事务内调用。 */
     public void erase(Long memberId) {
@@ -143,6 +147,14 @@ public class AccountFootprintEraser {
         s.add(step(clubEventMapper::eraseShareLinksByMember, "club_event_share_link"));
         s.add(step(clubEventMapper::erasePhotosByMember, "club_event_photo"));
         s.add(step(clubCalendarMapper::eraseFeedsByMember, "club_calendar_feed"));
+        // 俱乐部徽章原操作凭证:本人发起的整行删除。别人颁给本人的那几行是发起人的凭证,只存一个会员号,保留;
+        // 删掉会让发起人的回读把已颁发误关成 NOT_APPLIED。
+        s.add(step(clubBadgeReceiptMapper::deleteByActor, "club_badge_request_receipt"));
+        // 一起玩:本人对各游戏「是否让别人看到我」的回答(Redis 在场名单条目由注销服务另行摘除)
+        s.add(step(playPresenceMapper::deleteChoicesByMember, "play_presence_choice"));
+        s.add(step(playInviteMapper::deleteByMember, "play_invite")); // 本人发出与收到的一起玩邀请
+        // 本人当队长的免费队的「公开」行(表里没有会员列,按 play_team.leader_member_id 找);队伍与成员行本身不动
+        s.add(step(playCrewMapper::eraseLeader, "play_crew_open", "play_team"));
         s.add(batch(routeSessionMapper::selectActionIdsByMember, routeSessionMapper::eraseActionsByIds,
                 "topic_route_action", "topic_route_session"));
         // 自玩进度要先查报名/席位/礼物/队伍才知道是否只属于本人;任一依据表不在就不删,只走下面的清坐标

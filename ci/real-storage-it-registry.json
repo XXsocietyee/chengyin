@@ -730,7 +730,9 @@
         "com.chengyinhub.business.it.ApplePassMySqlIT",
         "com.chengyinhub.business.it.ContactlessStartMySqlIT",
         "com.chengyinhub.business.it.SeatProductBackfillMySqlIT",
-        "com.chengyinhub.business.it.PlatformCodeSeatOrderMySqlIT"
+        "com.chengyinhub.business.it.PlatformCodeSeatOrderMySqlIT",
+        "com.chengyinhub.business.it.ClubEventTimezoneMySqlIT",
+        "com.chengyinhub.business.it.ClubBadgeOriginalReceiptMySqlIT"
       ]
     },
     "launch-l-payout": {
@@ -1125,7 +1127,7 @@
       "note": "H b501 delivery review.patch, source-only. Canonical schema/actual domain/Mapper/transaction; hosted scratch and independent CLEAN required. Not HTTP or provider proof."
     },
     "com.chengyinhub.business.it.P0CrossAccountMySqlIT": {
-      "tests": 3,
+      "tests": 4,
       "storage": [
         "mysql"
       ],
@@ -2044,7 +2046,7 @@
       }
     },
     "com.chengyinhub.business.service.impl.RefundRetryAndRemainderMySqlIT": {
-      "tests": 10,
+      "tests": 15,
       "storage": [
         "mysql"
       ],
@@ -2256,6 +2258,24 @@
         "CHENGYIN_MYBATIS_IT": "1"
       },
       "note": "US route pass proof; publish-status after every step and refusal points (no own club, stop outside country, dates). Fixture needs CHENGYIN_TEST_MYSQL_* as well."
+    },
+    "com.chengyinhub.business.it.ClubEventTimezoneMySqlIT": {
+      "tests": 4,
+      "storage": [
+        "mysql"
+      ],
+      "gates": {},
+      "note": "Club event time zone: migration repeatable and additive, rows without a zone unchanged, Los Angeles weekly series stored as China time of the same moment across DST, resolver and Los Angeles month border on real SQL."
+    },
+    "com.chengyinhub.business.it.ClubBadgeOriginalReceiptMySqlIT": {
+      "tests": 16,
+      "storage": [
+        "mysql"
+      ],
+      "gates": {
+        "CHENGYIN_MYBATIS_IT": "1"
+      },
+      "note": "Club badge original receipt (backend-1226 B12): every state, headers absent/one/malformed/wrong hash, repeated and foreign ids, closing before the write, two-connection waits on the unique key while a write runs or rolls back, refused text check and badge limit leave no finished row, lost role still reads its own receipt; migration run twice."
     }
   }
 }

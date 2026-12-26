@@ -31,6 +31,8 @@ public class TopicPublicationContentGuard {
     private com.chengyinhub.business.service.support.TopicContentWriteGuard contentWriteGuard;
     @Autowired
     private com.chengyinhub.business.service.support.TopicRouteOutcomeReader routeOutcomeReader;
+    @Autowired
+    private PureContentExploreService pureContentExploreService;
     private final TopicRouteConfigValidator topicRouteConfigValidator = new TopicRouteConfigValidator();
     private final TopicRoutePublishGate topicRoutePublishGate = new TopicRoutePublishGate();
     private static final ObjectMapper ROUTE_JSON = new ObjectMapper();
@@ -387,6 +389,9 @@ public class TopicPublicationContentGuard {
         List<ThemeStateKey> projected = projectDeclarationsInMemory(topic, compiled);
         String frozen = topicRouteRuntimeService.previewPublication(disposable, normalized, projected);
         if (StringUtils.isBlank(frozen)) throw new IllegalStateException("主题发布内容快照为空");
+        // QA-407:与发布写口 persistRouteSnapshot 同一判据,预检就能指名答不出来/完成不了的那一站。
+        AnswerableStopRule.assertAnswerable(frozen,
+                pureContentExploreService != null && pureContentExploreService.stopsCompleteByRedemption(topic));
     }
 
     /**

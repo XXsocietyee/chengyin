@@ -85,7 +85,7 @@ class ImLegacyReadLockMySqlIT {
         members = session.getMapper(ImConversationMemberMapper.class);
         messages = session.getMapper(ImMessageMapper.class);
         manager = new DataSourceTransactionManager(source);
-        target = new ImServiceImpl();
+        target = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(target, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(target, "conversationMapper", conversations);
         ReflectionTestUtils.setField(target, "memberMapper", members);
         ReflectionTestUtils.setField(target, "messageMapper", messages);

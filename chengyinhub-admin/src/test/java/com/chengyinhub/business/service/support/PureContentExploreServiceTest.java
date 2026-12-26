@@ -49,6 +49,26 @@ class PureContentExploreServiceTest {
         when(progress.selectPlayerNodeProgressList(any())).thenReturn(Collections.emptyList());
     }
 
+    /** 发布闸用的判据:自由探索里只有非纯内容路线按章节核销完成;玩法模式与 resolveMode 同口径(NULL 回落票 mode)。 */
+    @Test void onlyNonPureFreeExploreStopsCompleteByRedemption() {
+        OmsTicketMapper tickets = mock(OmsTicketMapper.class);
+        ReflectionTestUtils.setField(service, "ticketMapper", tickets);
+        assertFalse(service.stopsCompleteByRedemption(topic), "纯内容探索要求每个玩法站 status=1");
+        game.setMerchantMemberId(80L);
+        assertTrue(service.stopsCompleteByRedemption(topic), "有商家:按核销通关");
+        topic.setProductType(1);
+        assertFalse(service.stopsCompleteByRedemption(topic), "经典定向");
+        topic.setProductType(null);
+        OmsTicket ticket = new OmsTicket(); ticket.setMode(2);
+        when(tickets.selectOmsTicketList(any())).thenReturn(Arrays.asList(ticket));
+        assertTrue(service.stopsCompleteByRedemption(topic), "存量 product_type NULL 回落本主题票 mode");
+        org.mockito.ArgumentCaptor<OmsTicket> probe = org.mockito.ArgumentCaptor.forClass(OmsTicket.class);
+        verify(tickets).selectOmsTicketList(probe.capture());
+        assertEquals(1L, probe.getValue().getOwnerType()); assertEquals(10L, probe.getValue().getOwnerId());
+        ticket.setMode(1);
+        assertFalse(service.stopsCompleteByRedemption(topic));
+        assertFalse(service.stopsCompleteByRedemption(null));
+    }
     @Test void noMerchantIsEligibleButAnEmptyRequiredChapterIsNot() {
         assertTrue(service.isPureContent(10L));
         when(nodes.selectCmsTopicNodeList(any())).thenReturn(Collections.emptyList());

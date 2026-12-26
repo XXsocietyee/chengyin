@@ -65,6 +65,7 @@ public class ApiConfigController extends BaseController {
             // 要重新启用某个开关,先接上判断点再加回来。
             "drops",              // 服务端 RewardDropServiceImpl 读
             "roamDemoPois",       // 小程序 utils/roam-demo-gate.js 读(开发版演示种子门)
+            "playTogether",       // 两端都读(PlayCrewService 建队/加入闸 + PlayTogetherFeatureGate 在场名单 + App 一起玩入口),默认关
             "finishNearbyRoute",  // 小程序 play/index.js 读
             "clubMembership",     // 两端都读(ClubMembershipFeatureGate + club 页)
             "merchantDeskProducts", // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
@@ -73,7 +74,10 @@ public class ApiConfigController extends BaseController {
             "clubRsvp",           // be-clubs:ClubRsvpFeatureGate(活动回复/分享落地页/照片墙)+ App 活动页,默认关
             "clubCalendarFeed",    // be-clubs:ClubCalendarFeedFeatureGate(日历订阅 ICS + 列表)+ App 俱乐部日历,默认关
             "clubMeetupCheckin",  // 服务端 ClubMeetupCheckinFeatureGate(/api/club/lead/checkin* 与 /medals/my)读,默认关
-            "usageRecords" // 服务端 ConsentRecordServiceImpl 读;iOS 设置「同意记录」(GET /api/compliance/usage-records),默认关
+            "clubEventTimezone",  // 服务端 ClubEventTimezoneFeatureGate(系列/单场的 timezone 写入)读;App 只在开时发送 timezone,默认关
+            "usageRecords", // 服务端 ConsentRecordServiceImpl 读;iOS 设置「同意记录」(GET /api/compliance/usage-records),默认关
+            "imMessageRequests",  // 两端都读(ImMessageRequestFeatureGate 私信消息请求闸 + App/小程序请求界面),12-19 #46 默认关
+            "imGroupExtras"       // 两端都读(ImGroupExtrasFeatureGate 群聊编辑/撤回/置顶/搜索/慢速模式 + App 入口),12-19 #47 默认关
     };
 
     @Operation(summary = "M10 灰度功能开关:返回各特性 on/off")

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.chengyinhub.business.mapper.ImDmRequestMapper">
+
+    <resultMap type="com.chengyinhub.business.domain.ImDmRequest" id="ImDmRequestResult">
+        <result property="id"             column="id"/>
+        <result property="conversationId" column="conversation_id"/>
+        <result property="requesterId"    column="requester_id"/>
+        <result property="recipientId"    column="recipient_id"/>
+        <result property="status"         column="status"/>
+        <result property="firstMessageId" column="first_message_id"/>
+        <result property="decidedBy"      column="decided_by"/>
+        <result property="decisionSource" column="decision_source"/>
+        <result property="decidedAt"      column="decided_at"/>
+        <result property="createTime"     column="create_time"/>
+        <result property="updateTime"     column="update_time"/>
+    </resultMap>
+
+    <sql id="requestColumns">
+        id, conversation_id, requester_id, recipient_id, status, first_message_id,
+        decided_by, decision_source, decided_at, create_time, update_time
+    </sql>
+
+    <select id="selectByConversation" resultMap="ImDmRequestResult">
+        select <include refid="requestColumns"/> from im_dm_request where conversation_id = #{conversationId}
+    </select>
+
+    <select id="selectByConversationForUpdate" resultMap="ImDmRequestResult" useCache="false" flushCache="true">
+        select <include refid="requestColumns"/> from im_dm_request where conversation_id = #{conversationId}
+        for update
+    </select>
+
+    <select id="selectForViewer" resultMap="ImDmRequestResult">
+        select <include refid="requestColumns"/> from im_dm_request
+        where (requester_id = #{viewerId} or recipient_id = #{viewerId})
+          and conversation_id in
+          <foreach collection="ids" item="cid" open="(" separator="," close=")">#{cid}</foreach>
+    </select>
+
+    <insert id="insertRequest" parameterType="com.chengyinhub.business.domain.ImDmRequest"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into im_dm_request (conversation_id, requester_id, recipient_id, status, first_message_id)
+        values (#{conversationId}, #{requesterId}, #{recipientId}, #{status}, #{firstMessageId})
+    </insert>
+
+    <update id="transition">
+        update im_dm_request
+        set status = #{toStatus}, decided_by = #{decidedBy}, decision_source = #{decisionSource},
+            decided_at = now(3)
+        where id = #{id} and status in
+          <foreach collection="fromStatuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+    </update>
+
+    <select id="countRecentByRequester" resultType="int">
+        select count(*) from im_dm_request
+        where requester_id = #{requesterId}
+          and create_time &gt;= date_sub(now(3), interval #{hours} hour)
+    </select>
+
+    <!-- 发出方看不到「已拒绝」：DECLINED 对请求方一律投影为 PENDING（见 ImSendPolicyServiceImpl）。 -->
+    <select id="selectInbox" resultType="java.util.HashMap">
+        select r.id as requestId, r.conversation_id as conversationId, r.status as status,
+               r.requester_id as requesterId, r.recipient_id as recipientId,
+               r.create_time as createTime, m.content as preview,
+               u.id as counterpartyId, coalesce(u.nickname, u.name) as nickname, u.avatar as avatar
+        from im_dm_request r
+        left join im_message m on m.id = r.first_message_id and m.status = 0
+        <choose>
+            <when test="incoming">
+                left join ums_member u on u.id = r.requester_id
+                where r.recipient_id = #{viewerId} and r.status = 'PENDING'
+            </when>
+            <otherwise>
+                left join ums_member u on u.id = r.recipient_id
+                where r.requester_id = #{viewerId} and r.status in ('PENDING', 'DECLINED')
+            </otherwise>
+        </choose>
+        order by r.create_time desc, r.id desc
+        limit #{limit}
+    </select>
+
+    <select id="countMutualFollow" resultType="int">
+        select count(*) from ums_member_follow a
+        inner join ums_member_follow b on b.member_id = a.follow_member_id and b.follow_member_id = a.member_id
+        where a.member_id = #{a} and a.follow_member_id = #{b}
+    </select>
+
+    <!-- 同俱乐部：俱乐部有效（status=1, del_flag=0），双方各为主理人或正常成员。 -->
+    <select id="countSharedClub" resultType="int">
+        select count(*) from (
+            select c.id as club_id from club c
+            where c.member_id = #{a} and c.status = 1 and c.del_flag = 0
+            union
+            select cm.club_id from club_member cm
+            inner join club c on c.id = cm.club_id and c.status = 1 and c.del_flag = 0
+            where cm.member_id = #{a} and cm.status = 1 and cm.del_flag = 0
+        ) mine
+        inner join (
+            select c.id as club_id from club c
+            where c.member_id = #{b} and c.status = 1 and c.del_flag = 0
+            union
+            select cm.club_id from club_member cm
+            inner join club c on c.id = cm.club_id and c.status = 1 and c.del_flag = 0
+            where cm.member_id = #{b} and cm.status = 1 and cm.del_flag = 0
+        ) theirs on theirs.club_id = mine.club_id
+    </select>
+
+    <!-- 同队伍：队伍未结束/未解散，双方都是正常成员。 -->
+    <select id="countSharedTeam" resultType="int">
+        select count(*) from play_team_member a
+        inner join play_team_member b on b.team_id = a.team_id and b.member_id = #{b} and b.status = 1
+        inner join play_team t on t.id = a.team_id and t.status not in (3, 4)
+        where a.member_id = #{a} and a.status = 1
+    </select>
+</mapper>

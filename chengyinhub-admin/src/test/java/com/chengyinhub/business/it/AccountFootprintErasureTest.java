@@ -96,6 +96,11 @@ public class AccountFootprintErasureTest extends AccountFootprintErasureScenario
             "club_event_photo(" + ID + "activity_id bigint not null,club_id bigint not null,member_id bigint not null,"
                     + "media_asset_id bigint not null unique,state varchar(12) default 'VISIBLE' not null,hidden_by_member_id bigint,"
                     + "create_time datetime not null,update_time datetime not null)",
+            "play_invite(" + ID + "sender_member_id bigint not null,receiver_member_id bigint not null)",
+            "club_badge_request_receipt(" + ID + "actor_member_id bigint not null,request_id char(36) not null,club_id bigint not null,"
+                    + "operation varchar(8) not null,source_sha256 char(64) not null,state varchar(16) not null,badge_id bigint,"
+                    + "badge_code varchar(80),receiver_member_id bigint,applied_at datetime(3),create_time datetime(3) not null,"
+                    + "update_time datetime(3) not null,unique(actor_member_id,request_id))",
             "club_calendar_feed(" + ID + "member_id bigint not null,club_key bigint default 0 not null,token_hash char(64) not null unique,"
                     + "create_time datetime not null,revoked_at datetime,last_fetched_at datetime)",
             "account_media_erasure(" + ID + "member_id bigint not null,object_key varchar(255) not null,source varchar(128) not null,"

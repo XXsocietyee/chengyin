@@ -65,6 +65,17 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
     @Autowired
     private IClubAccessService clubAccessService;
 
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver zoneResolver;
+
+    /** 场次时刻文字:活动没有时区或是中国时间 ⇒ 与今天逐字相同;否则当地时刻 + 短时区名。 */
+    private String sessionTimeText(java.util.Date sessionTime, Long sessionId, SimpleDateFormat chinaFormat) {
+        if (sessionTime == null) return "时间待定";
+        java.time.ZoneId zone = zoneResolver == null || sessionId == null ? null : zoneResolver.zoneOf(sessionId);
+        if (com.chengyinhub.business.service.support.ClubEventZone.chinaTime(zone)) return chinaFormat.format(sessionTime);
+        return com.chengyinhub.business.service.support.ClubEventZone.label(sessionTime, zone, "yyyy-MM-dd HH:mm");
+    }
+
     @Override
     public ClubCustomerVO.ListPage listCustomers(Long principalMemberId, Long clubId, String filter, String keyword) {
         return listCustomers(principalMemberId, clubId, filter, keyword, null, null);
@@ -231,7 +242,7 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
             if (session == null) {
                 session = new ClubCustomerVO.Session();
                 session.setKey(sessionKey);
-                session.setTimeText(raw.getSessionTime() == null ? "时间待定" : sessionFormat.format(raw.getSessionTime()));
+                session.setTimeText(sessionTimeText(raw.getSessionTime(), raw.getSessionId(), sessionFormat));
                 sessions.put(sessionKey, session);
             }
             ClubCustomerVO.TopicRow row = new ClubCustomerVO.TopicRow();
@@ -376,7 +387,7 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
         out.setPhoneText(phoneText(raw.getPhone(), fullPhone, canSeePhone));
         out.setPhoneVisible(canSeePhone || fullPhone);
         out.setPhoneCallable(fullPhone && isCallable(raw.getPhone()));
-        out.setSessionTimeText(raw.getSessionTime() == null ? "时间待定" : sessionFormat.format(raw.getSessionTime()));
+        out.setSessionTimeText(sessionTimeText(raw.getSessionTime(), raw.getSessionId(), sessionFormat));
         out.setStatusCode(statusCode);
         out.setStatusText(topicStatusText(statusCode));
         out.setStatusTimeText(raw.getVerificationTime() == null ? "" : clockFormat.format(raw.getVerificationTime()));
@@ -399,6 +410,7 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
                 : ("REVIEWED".equals(statusCode) ? 3
                 : ("VERIFIED".equals(statusCode) ? 2 : ("CONTACTED".equals(statusCode) ? 1 : 0))));
         out.setRegistrationId(registrationId);
+        out.setActivityId(raw.getSessionId());
         // 清退退款 owner-only,且只对「已付款未核销」的单成立 —— 与名册
         // ApiClubController 的 roster.setCanRefund 同口径。已核销的单退不了
         // (服务端也会拒),这里就不该给按钮;核销员看得到这一屏但不该看到退款。

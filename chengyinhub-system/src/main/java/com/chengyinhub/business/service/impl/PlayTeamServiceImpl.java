@@ -7,6 +7,7 @@ import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.domain.vo.PlayTeamNearbyVO;
+import com.chengyinhub.business.domain.vo.PlayTeamSessionVO;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.ImBlockMapper;
@@ -154,7 +155,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         String normalizedCode = normalizeInviteCode(inviteCode);
         PlayTeam team = normalizedCode == null ? requireTeam(teamId, false)
                 : teamMapper.selectPlayTeamByInviteCode(normalizedCode);
-        if (team == null) throw new IllegalArgumentException("邀请已失效");
+        if (team == null || PlayTeam.isCrew(team)) throw new IllegalArgumentException("邀请已失效");
         if (normalizedCode != null && !inviteAvailable(team)) throw new IllegalArgumentException("邀请已失效");
         teamId = team.getId();
         PlayTeamMember activeMembership = viewerMemberId != null && viewerMemberId > 0
@@ -165,9 +166,12 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         }
         List<PlayTeamMember> members = teamMapper.selectActiveMembers(teamId);
         Map<String, Object> result = new HashMap<>();
-        // j4 F10:非成员凭邀请码只看邀请页要用的:标题、人数、状态、加入方式与成员昵称头像。
-        // 不回邀请码、队长 / 成员 id、场次归属与创建时间。队伍 id 留着:入队命令按它冻结目标(邀请换队即拒)。
+        // j4 F10:非成员凭邀请码只看邀请页要用的:标题、人数、状态、加入方式、场次 id 与成员昵称头像。
+        // 不回邀请码、队长 / 成员 id、ownerType 与创建时间。队伍 id 留着:入队命令按它冻结目标(邀请换队即拒)。
+        // 场次 id(activityId)是 1224 起改的:没票的人要靠它去买这一场的票;非场次队伍为 null。
         result.put("team", joined ? team : invitePreview(team));
+        // 1224:成员另看场次摘要(名称、开始时间、地点名);非成员不回这个键。
+        if (joined) result.put("session", sessionSummary(team));
         List<Map<String, Object>> visibleMembers = new ArrayList<>();
         if (members != null) {
             for (PlayTeamMember member : members) {
@@ -198,7 +202,32 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         preview.put("joinMode", team.getJoinMode());
         preview.put("joinedCount", team.getJoinedCount());
         preview.put("maxMembers", team.getMaxMembers());
+        preview.put("activityId", sessionActivityId(team));
         return preview;
+    }
+
+    private static Long sessionActivityId(PlayTeam team) {
+        return team.getOwnerType() != null && team.getOwnerType() == 2 ? team.getOwnerId() : null;
+    }
+
+    /** 场次不存在、已删或读取失败都回 null,不拖垮整份详情;失败只记队伍 id。 */
+    private PlayTeamSessionVO sessionSummary(PlayTeam team) {
+        Long activityId = sessionActivityId(team);
+        if (activityId == null) return null;
+        CmsActivity activity;
+        try {
+            activity = cmsActivityMapper.selectCmsActivityById(activityId);
+        } catch (RuntimeException e) {
+            log.warn("队伍详情读取场次摘要失败 teamId={}", team.getId());
+            return null;
+        }
+        if (activity == null || (activity.getDelFlag() != null && activity.getDelFlag() != 0)) return null;
+        PlayTeamSessionVO session = new PlayTeamSessionVO();
+        session.setActivityId(activityId);
+        session.setName(activity.getName());
+        session.setStartDate(activity.getStartDate());
+        session.setPlaceName(activity.getAddressName());
+        return session;
     }
 
     @Override
@@ -209,7 +238,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         if (normalizedCode == null) throw new IllegalArgumentException("邀请链接已升级，请让队长重新分享");
         PlayTeam observed = teamMapper.selectPlayTeamByInviteCode(normalizedCode);
         // 邀请码不可解析(撤销/换码)与队伍已过招募期必须能区分:前者要重新要链接,后者要换队。
-        if (observed == null) throw new TeamRejection("INVITE_REVOKED", "邀请已失效");
+        if (observed == null || PlayTeam.isCrew(observed)) throw new TeamRejection("INVITE_REVOKED", "邀请已失效");
         if (!inviteAvailable(observed)) throw new TeamRejection("INVITE_EXPIRED", "邀请已失效");
         Long teamId = observed.getId();
         if (memberId.equals(observed.getLeaderMemberId())) {
@@ -262,7 +291,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
             if (teamMapper.rejectPending(teamId, targetMemberId, new Date()) == 0) {
                 throw new TeamRejection("APPLY_NOT_PENDING", "申请已处理或已失效");
             }
-            notifyService.notifyTeamStatus(targetMemberId, displayTitle(team), "入队申请未通过");
+            notifyService.notifyTeamStatus(targetMemberId, teamId, displayTitle(team), "入队申请未通过");
             return;
         }
         // 申请后 24h 内可能已退票或被队长拉黑:同意时重验,与 apply 同口径。
@@ -282,7 +311,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         }
         expirePendingIfFull(teamId);
         imService.getOrCreateTeamGroup(teamId, targetMemberId);
-        notifyService.notifyTeamStatus(targetMemberId, displayTitle(team), "入队申请已通过");
+        notifyService.notifyTeamStatus(targetMemberId, teamId, displayTitle(team), "入队申请已通过");
     }
 
     @Override
@@ -312,7 +341,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
                     || teamMapper.updateMemberRole(teamId, next.getMemberId(), 0, 1) == 0) {
                 throw new TeamRejection("LEADER_HANDOVER_FAILED", "队长移交失败，请重试");
             }
-            notifyService.notifyTeamStatus(next.getMemberId(), displayTitle(team), "你已成为队长");
+            notifyService.notifyTeamStatus(next.getMemberId(), teamId, displayTitle(team), "你已成为队长");
         }
         if (teamMapper.markMemberStatus(teamId, memberId,
                 PlayTeamMember.STATUS_JOINED, PlayTeamMember.STATUS_QUIT) == 0
@@ -335,7 +364,8 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
             throw new TeamRejection("TEAM_STATE_CHANGED", "队伍状态已变化，请刷新后重试");
         }
         imService.leaveTeamGroup(teamId, targetMemberId);
-        notifyService.notifyTeamStatus(targetMemberId, displayTitle(team), "你已被移出队伍");
+        // 已被移出的人打不开队伍页，卡片不带 teamId。
+        notifyService.notifyTeamStatus(targetMemberId, null, displayTitle(team), "你已被移出队伍");
     }
 
     @Override
@@ -353,7 +383,8 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
             for (PlayTeamMember member : members) {
                 if (member != null && member.getMemberId() != null
                         && !leaderMemberId.equals(member.getMemberId())) {
-                    notifyService.notifyTeamStatus(member.getMemberId(), displayTitle(team), "队伍已解散");
+                    // 队伍已解散，页面打不开，卡片不带 teamId。
+                    notifyService.notifyTeamStatus(member.getMemberId(), null, displayTitle(team), "队伍已解散");
                 }
             }
         }
@@ -362,7 +393,10 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     @Override
     public List<PlayTeam> my(Long memberId) {
         requireMember(memberId);
-        return teamMapper.selectMyTeams(memberId);
+        List<PlayTeam> mine = teamMapper.selectMyTeams(memberId);
+        // 一起玩的队伍走 /api/play/crew/status,不进活动队伍列表。
+        if (mine == null || mine.stream().noneMatch(PlayTeam::isCrew)) return mine;
+        return mine.stream().filter(team -> !PlayTeam.isCrew(team)).toList();
     }
 
     @Override
@@ -468,14 +502,14 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
                 throw new TeamRejection("APPLY_STATE_CHANGED", "申请状态已变化，请刷新后重试");
             }
         }
-        notifyService.notifyTeamStatus(team.getLeaderMemberId(), displayTitle(team), "收到新的入队申请");
+        notifyService.notifyTeamStatus(team.getLeaderMemberId(), teamId, displayTitle(team), "收到新的入队申请");
         return expireAt;
     }
 
     @Override
     public Long report(Long teamId, Long memberId, String reason) {
         requireMember(memberId);
-        PlayTeam team = requireTeam(teamId, false);
+        PlayTeam team = requireTeam(teamId, false, true);
         // 只有公开队伍或本队成员看得到队伍内容;其余一律按不存在处理,不借举报接口探测私密队伍。
         boolean visible = (team.getJoinMode() != null && team.getJoinMode() == 2)
                 || teamMapper.selectActiveMember(team.getId(), memberId) != null;
@@ -676,10 +710,15 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     }
 
     private PlayTeam requireTeam(Long teamId, boolean forUpdate) {
+        return requireTeam(teamId, forUpdate, false);
+    }
+
+    /** 活动队伍入口一律不认一起玩的队伍;只有举报允许它(举报后该队不再收人)。 */
+    private PlayTeam requireTeam(Long teamId, boolean forUpdate, boolean crewAllowed) {
         if (teamId == null || teamId <= 0) throw new IllegalArgumentException("队伍参数有误");
         PlayTeam team = forUpdate ? teamMapper.selectPlayTeamByIdForUpdate(teamId)
                 : teamMapper.selectPlayTeamById(teamId);
-        if (team == null) throw new IllegalArgumentException("队伍不存在");
+        if (team == null || (!crewAllowed && PlayTeam.isCrew(team))) throw new IllegalArgumentException("队伍不存在");
         return team;
     }
 

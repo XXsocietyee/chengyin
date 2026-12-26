@@ -633,7 +633,7 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
         ClubWaitlistEntry entry = validateOffered(memberId, request, now, true);
         if (mapper.claimOfferCas(entry.getId(), entry.getVersion(), memberId,
                 entry.getActivityId(), entry.getTicketId(), now) != 1) {
-            throw conflict("候补 offer 已被使用");
+            throw conflict("候补名额已被使用");
         }
         return toClaim(entry);
     }
@@ -644,12 +644,12 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
         Long offerId = request.getWaitlistOfferId();
         String rawToken = request.getWaitlistOfferToken();
         if (offerId == null || offerId <= 0 || rawToken == null || rawToken.length() > 256 || now == null) {
-            throw badRequest("候补 offer 与 token 必须成对提交");
+            throw badRequest("候补名额信息不完整，请从候补通知重新进入");
         }
         if (!Integer.valueOf(2).equals(request.getOwnerType()) || request.getOwnerId() == null
                 || request.getTicketId() == null
                 || request.getTickets() != null && !request.getTickets().isEmpty()) {
-            throw badRequest("候补 offer 仅支持同活动同票种单票报名");
+            throw badRequest("候补名额只能用于同一场活动的同一种票");
         }
         ClubEventSeries policy = forUpdate ? requirePolicy(request.getOwnerId(), true) : null;
         ClubWaitlistEntry entry = forUpdate
@@ -658,7 +658,7 @@ public class ClubWaitlistServiceImpl implements IClubWaitlistService, IClubWaitl
                 || !memberId.equals(entry.getMemberId()) || !request.getOwnerId().equals(entry.getActivityId())
                 || !request.getTicketId().equals(entry.getTicketId()) || entry.getOfferExpiresAt() == null
                 || !entry.getOfferExpiresAt().after(now) || !tokenCodec.matches(entry, rawToken)) {
-            throw forbidden("候补 offer 无效、已过期或不属于当前报名");
+            throw forbidden("候补名额无效、已过期或不属于当前报名");
         }
         if (!forUpdate) policy = requirePolicyForQuote(entry.getActivityId());
         if (!entry.getClubId().equals(policy.getClubId())) throw forbidden("候补俱乐部范围不一致");

@@ -572,4 +572,16 @@ public interface ICmsRegistrationService
 
     /** F12:给订单行挂上亲子票人数构成(party);默认不做事,供测试替身沿用。 */
     default void attachPartySnapshots(List<CmsRegistration> rows) { }
+
+    /** 订单列表 / 详情:回填下单时复制的当地时区(单独一次查询,不进通用列清单)。 */
+    default void attachTimezones(List<CmsRegistration> rows) { }
+
+    /**
+     * 通知 / 订阅消息里写时刻用的时区:订单的,否则活动或路线的;都没有(或读不到)为 null = 北京时间。
+     * 默认不做事,供测试替身沿用。
+     */
+    default java.time.ZoneId noticeZone(CmsRegistration order) { return null; }
+
+    /** 玩家订单读面:本人自玩通行证回填 playStartedAt(一页一次查询,读失败留空不拦列表);其余行不填。 */
+    default void attachPlayStartedAt(Long memberId, List<CmsRegistration> rows) { }
 }

@@ -307,4 +307,96 @@ class GameSharedRouteQueryTest {
         verifyNoInteractions(live);
         assertEquals(config.toString(), session.getModuleConfigSnapshotJson());
     }
+
+    // ==================== QA-097b:节点列表读每站共享实例(只读、不加锁) ====================
+
+    private void cooperative() throws Exception {
+        ObjectNode config = (ObjectNode) json.readTree(session.getModuleConfigSnapshotJson());
+        ((ObjectNode) config.path("themeConfig").path("gameplayRuntime")).put("cooperationVersion", 1);
+        session.setModuleConfigSnapshotJson(config.toString());
+        when(mapper.selectStoryStateForUpdate(50L, "TEAM", 90L)).thenReturn(team);
+    }
+
+    private void teamState(java.util.function.Consumer<TopicRouteEngine.State> change) throws Exception {
+        TopicRouteEngine.State state = json.readValue(team.getVariablesJson(), TopicRouteEngine.State.class);
+        change.accept(state);
+        team.setVariablesJson(json.writeValueAsString(state));
+    }
+
+    @Test void cooperativeGameStopInstancesTakeNoRowLockAndOneStoryReadForSixStops() throws Exception {
+        cooperative();
+        String oldRun = run.getVariablesJson(), oldTeam = team.getVariablesJson();
+        java.util.List<Long> stops = java.util.List.of(11L, 12L, 13L, 14L, 15L, 16L);
+        java.util.Map<Long, com.fasterxml.jackson.databind.JsonNode> out = runtime.querySharedRouteInstances(7L, 80L, 70L, stops);
+        assertEquals(stops, new java.util.ArrayList<>(out.keySet()));
+        for (com.fasterxml.jackson.databind.JsonNode stop : out.values()) {
+            assertEquals(50L, stop.path("gameSessionId").asLong());
+            assertEquals(90L, stop.path("teamId").asLong());
+            assertEquals(2, stop.path("authorityEpoch").asInt());
+            assertEquals("game:50", stop.path("runtimeInstance").asText());
+        }
+        verify(mapper, never()).selectStoryStateForUpdate(anyLong(), anyString(), anyLong());
+        verify(mapper, never()).selectSessionByActivityForUpdate(anyLong());
+        verify(mapper, times(1)).selectStoryState(50L, "TEAM", 90L);
+        verify(mapper, times(1)).selectStoryState(50L, "RUN", 50L);
+        verify(mapper, times(1)).selectSessionByActivity(70L);
+        verify(mapper, times(1)).selectActiveTeamId(70L, 7L);
+        verify(activities, times(1)).selectCmsActivityById(70L);
+        verify(teams, times(1)).hasPaidRegistration(7L, 2, 70L);
+        verifyNoMoreInteractions(mapper, teams, activities);
+        assertEquals(oldRun, run.getVariablesJson()); assertEquals(oldTeam, team.getVariablesJson());
+        assertEquals(4, session.getRevision()); assertEquals(7, team.getRevision());
+    }
+
+    @Test void stopInstancesMatchTheSnapshotForNormalStopAndZeroHpChallenge() throws Exception {
+        ObjectNode config = (ObjectNode) json.readTree(session.getModuleConfigSnapshotJson());
+        ((ObjectNode) config.path("themeConfig").path("gameplayRuntime").path("survival")).put("zeroHpPolicy", "CHALLENGE")
+                .putObject("zeroChallenge").put("challengeNodeId", 12L);
+        session.setModuleConfigSnapshotJson(config.toString());
+        teamState(state -> {
+            state.getThemeRuntime().put("awaitingChallenge", true);
+            state.getThemeRuntime().putObject("challenge").put("instanceId", "c1");
+        });
+        java.util.Map<Long, com.fasterxml.jackson.databind.JsonNode> out = runtime.querySharedRouteInstances(7L, 80L, 70L, java.util.List.of(11L, 12L));
+        assertEquals("game:50:challenge:c1", out.get(12L).path("runtimeInstance").asText());
+        sameAsSnapshot(out, 11L);
+        sameAsSnapshot(out, 12L);
+    }
+
+    @Test void stopInstanceMatchesTheSnapshotForAnActiveOperation() throws Exception {
+        mappedQuests(false);
+        teamState(state -> state.getThemeRuntime().putObject("activeOperation").put("nodeId", 11L)
+                .put("sourceNodeId", 101L).put("receiptId", 74L).put("epoch", 2));
+        java.util.Map<Long, com.fasterxml.jackson.databind.JsonNode> out = runtime.querySharedRouteInstances(7L, 80L, 70L, java.util.List.of(11L));
+        assertEquals("game:50:operation:74", out.get(11L).path("runtimeInstance").asText());
+        sameAsSnapshot(out, 11L);
+    }
+
+    @Test void stopInstanceMatchesTheSnapshotForAnActiveQuest() throws Exception {
+        mappedQuests(true);
+        teamState(state -> state.getThemeRuntime().with("gameplay").put("activeQuestReceiptId", 73L));
+        java.util.Map<Long, com.fasterxml.jackson.databind.JsonNode> out = runtime.querySharedRouteInstances(7L, 80L, 70L, java.util.List.of(11L));
+        assertEquals("game:50:quest:73", out.get(11L).path("runtimeInstance").asText());
+        sameAsSnapshot(out, 11L);
+    }
+
+    @Test void stopInstancesUseTheSameAccessChecks() {
+        when(mapper.selectActiveTeamId(70L, 7L)).thenReturn(91L);
+        assertEquals("GAME_TEAM_REQUIRED", assertThrows(GameSessionException.class,
+                () -> runtime.querySharedRouteInstances(7L, 80L, 70L, java.util.List.of(11L))).getErrorCode());
+        assertEquals("GAME_FORBIDDEN_SCOPE", assertThrows(GameSessionException.class,
+                () -> runtime.querySharedRouteInstances(7L, 81L, 70L, java.util.List.of(11L))).getErrorCode());
+        when(teams.hasPaidRegistration(7L, 2, 70L)).thenReturn(0);
+        assertEquals("GAME_FORBIDDEN_SCOPE", assertThrows(GameSessionException.class,
+                () -> runtime.querySharedRouteInstances(7L, 80L, 70L, java.util.List.of(11L))).getErrorCode());
+        session.setModuleConfigSnapshotJson("{\"playMode\":\"ROUTE\",\"themeConfig\":{}}");
+        assertNull(runtime.querySharedRouteInstances(7L, 80L, 70L, java.util.List.of(11L)));
+        verify(mapper, never()).selectStoryStateForUpdate(anyLong(), anyString(), anyLong());
+    }
+
+    private void sameAsSnapshot(java.util.Map<Long, com.fasterxml.jackson.databind.JsonNode> out, long nodeId) {
+        com.fasterxml.jackson.databind.JsonNode snapshot = runtime.querySharedRouteSnapshot(7L, 80L, 70L, nodeId);
+        for (String field : new String[]{"gameSessionId", "teamId", "authorityEpoch", "runtimeInstance"})
+            assertEquals(snapshot.path(field), out.get(nodeId).path(field), field + " @" + nodeId);
+    }
 }

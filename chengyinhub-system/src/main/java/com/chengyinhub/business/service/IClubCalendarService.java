@@ -15,4 +15,13 @@ public interface IClubCalendarService {
      * @throws IllegalArgumentException clubId 缺失或 month 不是 yyyy-MM
      */
     Map<String, Object> monthSessions(Long clubId, String month, boolean includeUnpublished, Long viewerMemberId);
+
+    /**
+     * 同上,月份边界与每条的 date 按 {@code zone} 的当地日计算;zone 为 null 时与上面逐字相同(中国时间)。
+     * startDate / endDate 仍是中国时间文本;每条另带 startAt / endAt(ISO-8601 UTC)与活动自己的 timezone。
+     */
+    default Map<String, Object> monthSessions(Long clubId, String month, boolean includeUnpublished,
+                                              Long viewerMemberId, java.time.ZoneId zone) {
+        return monthSessions(clubId, month, includeUnpublished, viewerMemberId);
+    }
 }

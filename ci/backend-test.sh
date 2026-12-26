@@ -47,6 +47,9 @@ mvn -B clean test
 # ⚠️ 不在此清单里的三套 Explore*RealDbIT 连的是 chengyin_explore_it,
 #   由自托管的 ci/funds-mysql-it-gate.sh 负责;CoopServiceRealDbIT 已烂透,见其类注释。
 MYBATIS_ITS=(
+  # 一起玩的队伍:抢最后一席、同一人同时进两队、同 requestId 重试建队、退出后旧码、到期、队长退出、开关关 ——
+  #   真 InnoDB 行锁(先锁本人再锁队伍,READ_COMMITTED)+ 真迁移连跑两遍。
+  PlayCrewMySqlIT
   AuthorWriteReceiptMySqlIT
   WechatMemberRegistrationMySqlIT
   # 2026-12-22 账号关联:「空账号」逐类数据判定、并发绑号/合并、事务回滚与审计脱敏,真表结构 + 真行锁才验得动。
@@ -110,6 +113,9 @@ MYBATIS_ITS=(
   CityDirectorConsoleMySqlIT
   HangoutAuditLockMyBatisIT
   ImSendIdempotencyMybatisIntegrationTest
+  # 2026-12-19 业主 #46/#47:私信消息请求端到端(真 ImServiceImpl→闸事务链)、关系 SQL、编辑/撤回窗口按库时钟、
+  #   慢速模式剩余秒、群内搜索转义与可见性、置顶唯一键、群管理员 SQL。不点名 = 没人跑这些真库边界。
+  ImDmGateGroupExtrasMyBatisIT
   # R9-02 迟到下注竞态:两个真事务交错(结算等锁定读、锁定读拒已结算),Mock 单测测不到
   PredictLateBetRaceMySqlIT
   # 结算事务兜底:结算中途中断必须整轮回滚(走 @Transactional 真代理),负控=去掉事务边界留孤儿注
@@ -215,6 +221,12 @@ MYBATIS_ITS=(
   ImChatImageFallbackMysqlIntegrationTest
   # 12-22 发帖图片先审后发(#490):无小程序 openid 的会员,真库上的审核单、发布状态与同图同版本不重审。
   PostPhotoFallbackMySqlIT
+  # 12-22 俱乐部活动时区:迁移只加一列且可重复;不传时区的行逐字同今天;洛杉矶系列跨夏令时落库仍是同一时刻的中国时间;
+  #   「这场活动的时区」(活动列→系列)与月历的洛杉矶月界走真 SQL。
+  ClubEventTimezoneMySqlIT
+  # 12-26 俱乐部徽章原操作结果(backend-1226 B12):带头创建/颁发与凭证同事务、回读关号(NOT_APPLIED)、
+  #   两连接上回读等写事务的唯一键锁、写回滚后关号、关号在先写零徽章;不带头原接口不变、表缺失照常。
+  ClubBadgeOriginalReceiptMySqlIT
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT

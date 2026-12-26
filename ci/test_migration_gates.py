@@ -1210,7 +1210,8 @@ class SharedLedgerExecutionOrder(unittest.TestCase):
         loop = ('        for m in ordered:\n'
                 '            strict_notice = ((bool(notice_forward) and m["migrationId"] == NOTICE_V2)\n'
                 '                             or (bool(broadcast_forward) and m["migrationId"] == BROADCAST_UNION)\n'
-                '                             or (bool(index_assertion_forward) and m["migrationId"] in (INDEX_CATALOG_NEW, INDEX_REVENUE_NEW)))\n'
+                '                             or (bool(index_assertion_forward) and m["migrationId"] in (INDEX_CATALOG_NEW, INDEX_REVENUE_NEW))\n'
+                '                             or (bool(content_i18n_forward) and m["migrationId"] == CONTENT_I18N_NEW))\n'
                 '            ok = run_file(cur, REPO / m["path"], m["migrationId"], results,\n'
                 '                          keep_going=False if strict_notice else a.keep_going,\n'
                 '                          schema_only=True, observations=observations)\n'
@@ -1277,12 +1278,12 @@ class SharedLedgerExecutionOrder(unittest.TestCase):
         self._assert_schema_mutations_rejected(source, [
             ("skip selector", 'notice_forward = notice_forward_plan(all_migrations, selected)', 'notice_forward = None'),
             ("swap selector inputs", 'notice_forward_plan(all_migrations, selected)', 'notice_forward_plan(selected, all_migrations)'),
-            ("drop bypass", '        if notice_forward or broadcast_forward or index_assertion_forward:\n', '        if (notice_forward or broadcast_forward) and not a.drop:\n'),
+            ("drop bypass", '        if notice_forward or broadcast_forward or index_assertion_forward or content_i18n_forward:\n', '        if (notice_forward or broadcast_forward) and not a.drop:\n'),
             ("invert fresh readback", 'fresh[0] != 0', 'fresh[0] < 0'),
             ("allow noninteger readback", 'type(fresh[0]) is not int', 'False'),
             ("probe foreign schema", 'schema_name=%s", (a.schema,)', 'schema_name=%s", ("foreign",)'),
             ("adopt concurrent schema", '"CREATE DATABASE `%s` DEFAULT CHARACTER SET utf8mb4"', '"CREATE DATABASE IF NOT EXISTS `%s` DEFAULT CHARACTER SET utf8mb4"'),
-            ("delete existing before probe", '        if notice_forward or broadcast_forward or index_assertion_forward:\n', '        if notice_forward or broadcast_forward or index_assertion_forward:\n            cur.execute("DROP DATABASE IF EXISTS `%s`" % a.schema)\n'),
+            ("delete existing before probe", '        if notice_forward or broadcast_forward or index_assertion_forward or content_i18n_forward:\n', '        if notice_forward or broadcast_forward or index_assertion_forward or content_i18n_forward:\n            cur.execute("DROP DATABASE IF EXISTS `%s`" % a.schema)\n'),
             ("drop exact replacement selection", 'selected = notice_forward["selected"] if notice_forward else selected', 'selected = selected'),
             ("reverse replacement selection", 'selected = notice_forward["selected"] if notice_forward else selected', 'selected = list(reversed(notice_forward["selected"])) if notice_forward else selected'),
             ("hide replacement receipt", 'REPLACED_UNAPPLIED %s -> %s fingerprints=%s', 'APPLIED %s -> %s fingerprints=%s'),
@@ -1344,8 +1345,8 @@ class SharedLedgerExecutionOrder(unittest.TestCase):
         self._assert_schema_mutations_rejected(source, [
             ("skip broadcast selector", 'broadcast_forward = broadcast_forward_plan(all_migrations, selected)', 'broadcast_forward = None'),
             ("swap broadcast inputs", 'broadcast_forward_plan(all_migrations, selected)', 'broadcast_forward_plan(selected, all_migrations)'),
-            ("omit broadcast absence gate", 'if notice_forward or broadcast_forward or index_assertion_forward:', 'if notice_forward:'),
-            ("require both before fresh gate", 'if notice_forward or broadcast_forward or index_assertion_forward:', 'if notice_forward and broadcast_forward:'),
+            ("omit broadcast absence gate", 'if notice_forward or broadcast_forward or index_assertion_forward or content_i18n_forward:', 'if notice_forward:'),
+            ("require both before fresh gate", 'if notice_forward or broadcast_forward or index_assertion_forward or content_i18n_forward:', 'if notice_forward and broadcast_forward:'),
             ("drop broadcast replacement", 'selected = broadcast_forward["selected"] if broadcast_forward else selected', 'selected = selected'),
             ("reverse broadcast replacement", 'selected = broadcast_forward["selected"] if broadcast_forward else selected', 'selected = list(reversed(broadcast_forward["selected"])) if broadcast_forward else selected'),
             ("additional selected rebind", '    if deferred:\n', '    selected = selected\n    if deferred:\n'),
@@ -1357,9 +1358,58 @@ class SharedLedgerExecutionOrder(unittest.TestCase):
             ("disable union strictness", 'bool(broadcast_forward) and m["migrationId"] == BROADCAST_UNION', 'False'),
             ("strict old instead of union", 'bool(broadcast_forward) and m["migrationId"] == BROADCAST_UNION', 'bool(broadcast_forward) and m["migrationId"] == BROADCAST_OLD'),
             ("omit broadcast replacement receipt", '(broadcast_forward, BROADCAST_OLD, BROADCAST_UNION)', '(None, BROADCAST_OLD, BROADCAST_UNION)'),
-            ("invent additional replacement", '(index_assertion_forward, INDEX_REVENUE_OLD, INDEX_REVENUE_NEW)):', '(index_assertion_forward, INDEX_REVENUE_OLD, INDEX_REVENUE_NEW), (broadcast_forward, "other", "new")):'),
+            ("invent additional replacement", '(content_i18n_forward, CONTENT_I18N_OLD, CONTENT_I18N_NEW)):', '(content_i18n_forward, CONTENT_I18N_OLD, CONTENT_I18N_NEW), (broadcast_forward, "other", "new")):'),
             ("wrong receipt identity", '(broadcast_forward, BROADCAST_OLD, BROADCAST_UNION)', '(broadcast_forward, BROADCAST_UNION, BROADCAST_OLD)'),
             ("mark replacement applied", 'REPLACED_UNAPPLIED %s -> %s fingerprints=%s', 'APPLIED %s -> %s fingerprints=%s'),
+        ])
+
+    def test_content_i18n_forward_identity_and_replacement_mutations_are_rejected(self):
+        source = self._schema_source()
+        start = source.index('CONTENT_I18N_OLD = ')
+        block = source[start:source.index('\ndef main():', start)]
+        controls = [
+            ("drop pending pair count", 'if len(rows) != 1 or len(pending) != 1:', 'if False:'),
+            ("ignore pending identity", 'or pending[0] != entry', 'or False'),
+            ("ignore manifest fingerprint", 'entry.get("sha256") != expected_sha', 'False'),
+            ("ignore file fingerprint", 'hashlib.sha256(target.read_bytes()).hexdigest() != expected_sha', 'False'),
+            ("allow symlink", 'target.is_symlink() or not target.is_file()', 'not target.is_file()'),
+            ("ignore declared order", 'entry.get("order") != index + 1', 'False'),
+            ("allow postdeploy", 'entry.get("executionPhase") is not None', 'False'),
+            ("drop dependency check", 'entry.get("dependsOn") != dependencies[key]', 'False'),
+            ("drop table maker", '["p3_phase_b_player_world_creator", "preset_route"]', '["p3_phase_b_player_world_creator"]'),
+            ("drop upstream guard", 'len(upstream) != 1 or upstream[0] >= positions[CONTENT_I18N_NEW]', 'False'),
+            ("fake old identity", 'CONTENT_I18N_OLD = "content_i18n_20261209"', 'CONTENT_I18N_OLD = "other"'),
+            ("fake new identity", 'CONTENT_I18N_NEW = "content_i18n_preset_tables_20261222"', 'CONTENT_I18N_NEW = "other"'),
+            ("fake path", '"chengyinhub-admin/sql/migration_content_i18n_preset_tables_20261222.sql",', '"chengyinhub-admin/sql/other.sql",'),
+            ("fake old digest", 'ece76fd0ce3e40e17691b074e6affde49bc641b9227800e51a782a2ba3667ffe', '0' * 64),
+            ("fake new digest", '4f08d34a67423ec113e59a397b36092b5c3c2d1a7f0c9c954a8ceda3215537cc', '0' * 64),
+            ("replace new instead of old", 'if row["migrationId"] != CONTENT_I18N_OLD]', 'if row["migrationId"] != CONTENT_I18N_NEW]'),
+            ("skip another migration too", 'if row["migrationId"] != CONTENT_I18N_OLD]', 'if row["migrationId"] not in (CONTENT_I18N_OLD, "other")]'),
+            ("silently retain both", '"selected": [row for row in selected if row["migrationId"] != CONTENT_I18N_OLD]', '"selected": selected'),
+        ]
+        mutations = []
+        for name, needle, replacement in controls:
+            self.assertIn(needle, block, "content i18n control must target its actual selector only")
+            mutations.append(("content i18n " + name, block, block.replace(needle, replacement)))
+        self._assert_schema_mutations_rejected(source, mutations)
+
+    def test_content_i18n_forward_preparation_and_strict_execution_mutations_are_rejected(self):
+        source = self._schema_source()
+        selector = '    content_i18n_forward = content_i18n_forward_plan(all_migrations, selected)'
+        replacement = 'selected = content_i18n_forward["selected"] if content_i18n_forward else selected'
+        self._assert_schema_mutations_rejected(source, [
+            ("skip selector", selector, '    content_i18n_forward = None'),
+            ("swap inputs", 'content_i18n_forward_plan(all_migrations, selected)', 'content_i18n_forward_plan(selected, all_migrations)'),
+            ("rebind selector", selector, '    content_i18n_forward_plan = lambda *args: {}\n' + selector),
+            ("mutate identities", selector, '    CONTENT_I18N_FORWARD_FILES[CONTENT_I18N_OLD] = ("fake.sql", "0" * 64)\n' + selector),
+            ("extend identities", selector, '    CONTENT_I18N_FORWARD_FILES.update({"third": ("fake.sql", "0" * 64)})\n' + selector),
+            ("drop replacement", replacement, 'selected = selected'),
+            ("extra migration filter", replacement, 'selected = [m for m in content_i18n_forward["selected"] if m["migrationId"] != "other"] if content_i18n_forward else selected'),
+            ("omit absence gate", ' or content_i18n_forward:', ':'),
+            ("disable strictness", 'bool(content_i18n_forward) and m["migrationId"] == CONTENT_I18N_NEW', 'False'),
+            ("strict old instead of new", 'bool(content_i18n_forward) and m["migrationId"] == CONTENT_I18N_NEW', 'bool(content_i18n_forward) and m["migrationId"] == CONTENT_I18N_OLD'),
+            ("omit receipt", '(content_i18n_forward, CONTENT_I18N_OLD, CONTENT_I18N_NEW)', '(None, CONTENT_I18N_OLD, CONTENT_I18N_NEW)'),
+            ("mutate selection", '    if deferred:\n', '    content_i18n_forward["selected"] = selected\n    if deferred:\n'),
         ])
 
     def test_schema_contract_accepts_only_nonsemantic_layout_changes(self):

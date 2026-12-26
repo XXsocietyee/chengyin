@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.chengyinhub.business.mapper.ImGroupExtrasMapper">
+
+    <resultMap type="com.chengyinhub.business.domain.ImMessagePin" id="ImMessagePinResult">
+        <result property="id"             column="id"/>
+        <result property="conversationId" column="conversation_id"/>
+        <result property="messageId"      column="message_id"/>
+        <result property="pinnedBy"       column="pinned_by"/>
+        <result property="createTime"     column="create_time"/>
+    </resultMap>
+
+    <select id="selectSlowModeSeconds" resultType="java.lang.Integer">
+        select slow_mode_seconds from im_group_setting where conversation_id = #{conversationId}
+    </select>
+
+    <insert id="upsertSlowMode">
+        insert into im_group_setting (conversation_id, slow_mode_seconds, update_by)
+        values (#{conversationId}, #{seconds}, #{updateBy})
+        on duplicate key update slow_mode_seconds = values(slow_mode_seconds), update_by = values(update_by)
+    </insert>
+
+    <select id="countClubAdmin" resultType="int">
+        select count(*) from (
+            select 1 as hit from club c
+            where c.id = #{clubId} and c.status = 1 and c.del_flag = 0 and c.member_id = #{memberId}
+            union all
+            select 1 as hit from club_role_assignment cra
+            inner join club_member cm on cm.club_id = cra.club_id
+                and cm.member_id = cra.target_member_id and cm.status = 1 and cm.del_flag = 0
+            inner join club c on c.id = cra.club_id and c.status = 1 and c.del_flag = 0
+            where cra.club_id = #{clubId} and cra.target_member_id = #{memberId}
+              and cra.scope_type = 'CLUB' and cra.scope_id = #{clubId}
+              and cra.role_code in ('CLUB_CO_OWNER', 'CLUB_OPERATOR')
+              and cra.status = 'ACTIVE' and (cra.expires_at is null or cra.expires_at &gt; now())
+        ) admins
+    </select>
+
+    <select id="countTeamLeader" resultType="int">
+        select count(*) from play_team_member m
+        inner join play_team t on t.id = m.team_id and t.status not in (3, 4)
+        where m.team_id = #{teamId} and m.member_id = #{memberId} and m.status = 1 and m.role = 1
+    </select>
+
+    <select id="countHangoutOwner" resultType="int">
+        select count(*) from im_conversation_member
+        where conversation_id = #{conversationId} and member_id = #{memberId} and role = 1 and deleted = 0
+    </select>
+
+    <select id="selectPin" resultMap="ImMessagePinResult">
+        select id, conversation_id, message_id, pinned_by, create_time from im_message_pin
+        where conversation_id = #{conversationId} and message_id = #{messageId}
+    </select>
+
+    <select id="countPins" resultType="int">
+        select count(*) from im_message_pin p
+        inner join im_message m on m.id = p.message_id and m.conversation_id = p.conversation_id
+        where p.conversation_id = #{conversationId} and m.status = 0
+    </select>
+
+    <insert id="insertPin" parameterType="com.chengyinhub.business.domain.ImMessagePin"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into im_message_pin (conversation_id, message_id, pinned_by)
+        values (#{conversationId}, #{messageId}, #{pinnedBy})
+    </insert>
+
+    <delete id="deletePin">
+        delete from im_message_pin where conversation_id = #{conversationId} and message_id = #{messageId}
+    </delete>
+
+    <select id="selectPins" resultMap="ImMessagePinResult">
+        select p.id, p.conversation_id, p.message_id, p.pinned_by, p.create_time from im_message_pin p
+        inner join im_message m on m.id = p.message_id and m.conversation_id = p.conversation_id
+        where p.conversation_id = #{conversationId} and m.status = 0
+        order by p.create_time desc, p.id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectRevisionsAfter" resultType="java.util.LinkedHashMap" useCache="false">
+        select id, message_id from im_message_revision
+        where conversation_id = #{conversationId} and id &gt; #{afterId}
+        order by id asc
+        limit #{limit}
+    </select>
+
+    <insert id="insertRevision">
+        insert into im_message_revision
+            (message_id, conversation_id, actor_member_id, action, actor_role,
+             previous_content, previous_extra_json, new_content)
+        values (#{messageId}, #{conversationId}, #{actorMemberId}, #{action}, #{actorRole},
+                #{previousContent}, #{previousExtraJson}, #{newContent})
+    </insert>
+</mapper>

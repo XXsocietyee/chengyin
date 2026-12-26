@@ -49,6 +49,19 @@ public interface GameRuntimeSessionMapper {
                                           @Param("memberId") Long memberId);
 
     /**
+     * QA-097b 只读:本人本主题当前 play_instance_id(最新一条 topic_route_session,没有则 'default'),
+     * 与 {@link #selectPlayerByOwner} 的子查询同一口径。节点列表一次读出,再按站从已读个人局里挑。
+     */
+    String selectCurrentPlayInstance(@Param("activityId") Long activityId,
+                                     @Param("topicId") Long topicId,
+                                     @Param("memberId") Long memberId);
+
+    /** QA-097b 只读:本人所在队伍在本场本主题的全部团局,id 倒序;与 {@link #selectTeamByMember} 同一口径,一次覆盖全部站。 */
+    List<GameRuntimeSession> selectTeamSessionsByMemberTopic(@Param("activityId") Long activityId,
+                                                             @Param("topicId") Long topicId,
+                                                             @Param("memberId") Long memberId);
+
+    /**
      * 某玩家在同一场次同一主题下全部玩法会话的 state_json(读故事变量 {名字} 用,
      * 节点顺序即剧情顺序)。个人局与所在队伍的团局都算,与 selectAccessibleById 同一口径。
      */

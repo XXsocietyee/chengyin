@@ -124,6 +124,19 @@ public final class CancellationReceiptStore {
 
     public Snapshot current(Request request) { transaction(); return decode(read(request), request); }
 
+    /** 未完成且由同一人发起的取消存下的原因,否则 null。损坏的回执也返回 null,由加锁后的 decode 拒绝。 */
+    public static String unfinishedReason(String raw,Long actor) {
+        if(raw==null || actor==null || raw.length()>32768) return null;
+        try {
+            JSONObject record=JSON.parseObject(raw);
+            if(record==null || !"PENDING".equals(record.get("state"))
+                    || !(record.get("identity") instanceof JSONObject identity)
+                    || !(identity.get("actor") instanceof Number owner) || owner.longValue()!=actor
+                    || !(record.get("reason") instanceof String reason) || reason.isBlank()) return null;
+            return reason;
+        } catch(RuntimeException bad) {return null;}
+    }
+
     public record OwnedReceipt(Snapshot snapshot,String requestId,String reason) { }
 
     /** Read-only recovery after CURRENT scope/owner authorization and locks. Another actor's
@@ -194,7 +207,10 @@ public final class CancellationReceiptStore {
     public ActivityCancelResult complete(Request request, ActivityCancelResult result) {
         require(result != null, "原取消结果缺失");
         Map<String,Object> payload = counts(result);
-        return finish(request,"ACTIVITY",payload).activity();
+        ActivityCancelResult stored = finish(request,"ACTIVITY",payload).activity();
+        // 真付款笔数只随本次结果回给入口拼文案,不写进回执(回执与哈希保持原样,旧回执照常重放)。
+        return new ActivityCancelResult(stored.getRefundedOrders(),stored.getManualOrders(),
+                stored.getClosedPendingOrders(),result.getPaidRefundedOrders());
     }
 
     public ClubEventCancellationResult complete(Request request, ClubEventCancellationResult result) {

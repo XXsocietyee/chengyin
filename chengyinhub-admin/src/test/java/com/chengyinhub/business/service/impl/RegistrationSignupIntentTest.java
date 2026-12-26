@@ -79,7 +79,8 @@ class RegistrationSignupIntentTest {
     }
     @Test void freshWinnerUsesOriginalFirstIdAndOneCardOnlyAfterCommit() {
         begin(); register(List.of(99L, 98L), 9L, true);
-        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功", "{\"cardType\":\"signup\",\"topicId\":88}", "registration-signup:99");
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"你的报名已提交\"}", "registration-signup:99");
         verifyNoInteractions(im, wx, notices);
         commitCallbacks();
         verify(im, times(1)).deliverSystemNotification(501L);
@@ -87,6 +88,117 @@ class RegistrationSignupIntentTest {
         verify(notices).dispatchInNewTransaction(eq("registration-qrcode"), eq(99L), any());
         verify(notices).dispatchInNewTransaction(eq("registration-qrcode"), eq(98L), any());
         verify(wx).notifySignupSuccess(9L, "原活动标题");
+    }
+    // 1226 #8:signup 卡副标题写报名时的活动名，自选日期票接参与日期；没有快照时退回主题名。
+    @Test void freshSignupCardNamesTheThemeAndDateBesideTheOldKeys() {
+        paid.setActivityTitle("外滩夜行"); paid.setParticipateDate("2026-12-30");
+        begin(); register(List.of(99L), 9L, true);
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"外滩夜行 · 2026-12-30\"}", "registration-signup:99");
+    }
+    @Test void sessionSignupCardUsesSessionStartInChinaTime() {
+        com.chengyinhub.business.mapper.CmsActivityMapper activities = mock(com.chengyinhub.business.mapper.CmsActivityMapper.class);
+        ReflectionTestUtils.setField(service, "cmsActivityMapper", activities);
+        com.chengyinhub.business.domain.CmsActivity activity = new com.chengyinhub.business.domain.CmsActivity();
+        activity.setId(66L); activity.setTopicId(88L);
+        activity.setStartDate(java.util.Date.from(java.time.Instant.parse("2026-12-30T11:00:00Z")));
+        when(activities.selectCmsActivityById(66L)).thenReturn(activity);
+        paid.setOwnerType(2L); paid.setOwnerId(66L);
+        CmsTopic named = new CmsTopic(); named.setId(88L); named.setName("城市夜行");
+        when(topics.selectCmsTopicById(88L)).thenReturn(named);
+        begin(); register(List.of(99L), 9L, true);
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"城市夜行 · 2026-12-30 19:00\"}", "registration-signup:99");
+    }
+    // 订单带当地时区:副标题按 ClubEventZone.label 写当地时刻 + 缩写;没有时区、读失败都逐字同北京时间。
+    @Test void sessionSignupCardUsesTheOrdersOwnTimeZoneWhenItHasOne() {
+        com.chengyinhub.business.mapper.CmsActivityMapper activities = mock(com.chengyinhub.business.mapper.CmsActivityMapper.class);
+        ReflectionTestUtils.setField(service, "cmsActivityMapper", activities);
+        com.chengyinhub.business.domain.CmsActivity activity = new com.chengyinhub.business.domain.CmsActivity();
+        activity.setId(66L); activity.setTopicId(88L);
+        activity.setStartDate(java.util.Date.from(java.time.Instant.parse("2026-12-30T11:00:00Z")));
+        when(activities.selectCmsActivityById(66L)).thenReturn(activity);
+        paid.setOwnerType(2L); paid.setOwnerId(66L);
+        CmsTopic named = new CmsTopic(); named.setId(88L); named.setName("城市夜行");
+        when(topics.selectCmsTopicById(88L)).thenReturn(named);
+        CmsRegistration zone = new CmsRegistration(); zone.setId(99L); zone.setTimezone("America/Los_Angeles");
+        when(registrations.selectRegistrationTimezones(any())).thenReturn(List.of(zone));
+        begin(); register(List.of(99L), 9L, true);
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"城市夜行 · 2026-12-30 03:00 PST\"}", "registration-signup:99");
+
+        releaseFixtureSynchronization(); paid.setTimezone(null);
+        when(registrations.selectRegistrationTimezones(any())).thenThrow(new IllegalStateException("read failed"));
+        begin(); register(List.of(99L), 9L, true);
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"城市夜行 · 2026-12-30 19:00\"}", "registration-signup:99");
+    }
+    // 1226 B27:时区 = 订单的,否则活动 / 路线的,否则北京时间;中国时区逐字不变,不合法的存量值往下退且不报错。
+    private com.chengyinhub.business.mapper.CmsActivityMapper sessionAt(String startUtc, String eventZone) {
+        com.chengyinhub.business.mapper.CmsActivityMapper activities = mock(com.chengyinhub.business.mapper.CmsActivityMapper.class);
+        ReflectionTestUtils.setField(service, "cmsActivityMapper", activities);
+        ReflectionTestUtils.setField(service, "clubEventTimezoneResolver",
+                new com.chengyinhub.business.service.support.ClubEventTimezoneResolver(activities));
+        com.chengyinhub.business.domain.CmsActivity activity = new com.chengyinhub.business.domain.CmsActivity();
+        activity.setId(66L); activity.setTopicId(88L);
+        activity.setStartDate(java.util.Date.from(java.time.Instant.parse(startUtc)));
+        when(activities.selectCmsActivityById(66L)).thenReturn(activity);
+        Map<String, Object> zones = new HashMap<>();
+        zones.put("eventTimezone", eventZone);
+        when(activities.selectClubEventZones(66L)).thenReturn(zones);
+        paid.setOwnerType(2L); paid.setOwnerId(66L);
+        CmsTopic named = new CmsTopic(); named.setId(88L); named.setName("城市夜行");
+        when(topics.selectCmsTopicById(88L)).thenReturn(named);
+        return activities;
+    }
+    private void assertSignupSub(String sub) {
+        begin(); register(List.of(99L), 9L, true);
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"" + sub + "\"}",
+                "registration-signup:99");
+        releaseFixtureSynchronization(); clearInvocations(intents);
+    }
+    @Test void shanghaiOrderSignupCardStaysByteIdentical() {
+        sessionAt("2026-12-30T11:00:00Z", "America/Los_Angeles");
+        paid.setTimezone("Asia/Shanghai");
+        assertSignupSub("城市夜行 · 2026-12-30 19:00");
+    }
+    @Test void losAngelesOrderSignupCardInWinterAndSummer() {
+        sessionAt("2027-01-15T03:00:00Z", null);
+        paid.setTimezone("America/Los_Angeles");
+        assertSignupSub("城市夜行 · 2027-01-14 19:00 PST");
+        sessionAt("2027-07-15T02:00:00Z", null);
+        assertSignupSub("城市夜行 · 2027-07-14 19:00 PDT");
+    }
+    @Test void orderWithoutZoneUsesTheEventZone() {
+        sessionAt("2027-07-15T02:00:00Z", "America/Los_Angeles");
+        when(registrations.selectRegistrationTimezones(any())).thenReturn(List.of());
+        assertSignupSub("城市夜行 · 2027-07-14 19:00 PDT");
+    }
+    @Test void nothingKnownStaysBeijingTime() {
+        sessionAt("2027-07-15T02:00:00Z", null);
+        when(registrations.selectRegistrationTimezones(any())).thenReturn(List.of());
+        assertSignupSub("城市夜行 · 2027-07-15 10:00");
+    }
+    @Test void invalidStoredZoneFallsBackWithoutError() {
+        sessionAt("2027-01-15T03:00:00Z", "America/Los_Angeles");
+        paid.setTimezone("+08:00");
+        assertSignupSub("城市夜行 · 2027-01-14 19:00 PST");
+        sessionAt("2027-01-15T03:00:00Z", "Not/AZone");
+        paid.setTimezone("GMT+8");
+        assertSignupSub("城市夜行 · 2027-01-15 11:00");
+    }
+    @Test void routeOrderWithoutZoneUsesThePublishedRouteZone() {
+        CmsRegistration order = new CmsRegistration(); order.setId(77L); order.setOwnerType(1L); order.setOwnerId(88L);
+        when(registrations.selectRegistrationTimezones(any())).thenReturn(List.of());
+        com.chengyinhub.business.domain.vo.TopicContentRevisionView published = new com.chengyinhub.business.domain.vo.TopicContentRevisionView();
+        published.setPublicManifestJson("{\"contentGeography\":{\"countryCode\":\"US\",\"timezone\":\"America/Los_Angeles\"}}");
+        when(topics.selectLatestContentRevisionHeader(88L)).thenReturn(published);
+        assertEquals(java.time.ZoneId.of("America/Los_Angeles"), service.noticeZone(order));
+        when(topics.selectLatestContentRevisionHeader(88L)).thenThrow(new IllegalStateException("read failed"));
+        order.setTimezone(null);
+        assertNull(service.noticeZone(order), "读不到就是北京时间,不抛");
+        assertNull(service.noticeZone(null));
     }
     @Test void historyWithoutOriginalIntentNeverCreatesOrSendsSignup() {
         begin(); register(List.of(99L), 9L, false); commitCallbacks();

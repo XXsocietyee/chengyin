@@ -102,6 +102,8 @@ class NpcFeatureFlagsTest {
         assertEquals(
                 new java.util.TreeSet<>(java.util.Arrays.asList(
                         "drops", "roamNpcEvent", "roamNpcChat", "roamDemoPois",
+                        // 一起玩的队伍:PlayCrewService 与 App 入口读同一个键,默认关
+                        "playTogether",
                         "finishNearbyRoute", "clubMembership", "communityPostRead",
                         "communityPostWrite", "shopNpcChat", "shopNpcVoice",
                         "shopNpcVoiceAvailable", "merchantNpcChat", "merchantDeskProducts",
@@ -122,10 +124,17 @@ class NpcFeatureFlagsTest {
                         // be-clubs:活动回复 / 分享落地页 / 照片墙,默认关
                         "clubRsvp", "clubCalendarFeed",
                         // 俱乐部聚会到场签到 / 亲临现场印章 / 勋章(ClubMeetupCheckinFeatureGate)
-                        "clubMeetupCheckin")),
+                        "clubMeetupCheckin",
+                        // 俱乐部活动/系列的当地时区写入(ClubEventTimezoneFeatureGate)
+                        "clubEventTimezone",
+                        // 12-19 #46:私信消息请求闸,与服务端 ImMessageRequestFeatureGate 同一个 sys_config 键
+                        "imMessageRequests",
+                        // 12-19 #47:群聊编辑/撤回/置顶/搜索/慢速模式,与服务端 ImGroupExtrasFeatureGate 同一个 sys_config 键
+                        "imGroupExtras")),
                 new java.util.TreeSet<>(data.keySet()),
                 "下发键集合必须与小程序/App 的受控功能键逐项一致");
         assertFalse(data.containsKey("selfPlay"), "无人读取的假开关不得再下发(X09)");
+        assertEquals(false, data.get("playTogether"), "一起玩的队伍必须默认关闭");
         assertFalse(data.containsKey("xpBudget"), "无人读取的假开关不得再下发(X09)");
         assertEquals(false, data.get("merchantNpcChat"), "门店主页对话必须默认关闭");
         assertEquals(false, data.get("clubMembership"), "会员收费功能必须默认关闭");
@@ -135,11 +144,14 @@ class NpcFeatureFlagsTest {
         assertEquals(false, data.get("supportTickets"), "我的工单读取必须默认关闭");
         assertEquals(false, data.get("clubMeetupCheckin"), "到场签到必须默认关闭");
         assertEquals(false, data.get("usageRecords"), "同意记录读取必须默认关闭");
+        assertEquals(false, data.get("imMessageRequests"), "12-19 #46:没有配置行时私信消息请求必须是关的");
+        assertEquals(false, data.get("imGroupExtras"), "12-19 #47:没有配置行时群聊扩展必须是关的");
         assertEquals(true, data.get("finishNearbyRoute"), "配置明确为 true 时必须能开启完赛推荐灰度");
         assertEquals("", data.get("aigcFilingNo"), "备案号未配置时下发空串,小程序不显示");
         assertEquals(false, data.get("appDiagnostics"), "be-platform L09:诊断上报必须默认关闭");
         assertEquals(false, data.get("clubRsvp"), "be-clubs 活动回复必须默认关闭");
         assertEquals(false, data.get("clubCalendarFeed"), "be-clubs 日历订阅必须默认关闭");
+        assertEquals(false, data.get("clubEventTimezone"), "俱乐部活动时区写入必须默认关闭");
     }
 
     @Test

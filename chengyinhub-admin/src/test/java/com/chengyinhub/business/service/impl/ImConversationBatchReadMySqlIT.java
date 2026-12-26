@@ -90,7 +90,7 @@ class ImConversationBatchReadMySqlIT
         members = session.getMapper(ImConversationMemberMapper.class);
         conversations = session.getMapper(ImConversationMapper.class);
         messages = session.getMapper(ImMessageMapper.class);
-        service = new ImServiceImpl();
+        service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(service, "memberMapper", members);
         ReflectionTestUtils.setField(service, "conversationMapper", conversations);
         ReflectionTestUtils.setField(service, "messageMapper", messages);
@@ -146,6 +146,11 @@ class ImConversationBatchReadMySqlIT
         assertEquals(Arrays.asList(102L, 101L, 103L, 105L, 104L), reader.stream()
                 .map(row -> (Long) row.get("conversationId")).toList());
         assertEquals("[图片]", reader.get(1).get("lastMsgText"));
+        // 1224:私聊最新可见图片的发送者 2;102 最新是发送者 0 的撤回消息,系统口径回 null;105 无消息回 null。
+        assertEquals(2L, reader.get(1).get("lastMsgSenderId"));
+        assertNull(reader.get(0).get("lastMsgSenderId"));
+        assertTrue(reader.get(3).containsKey("lastMsgSenderId"));
+        assertNull(reader.get(3).get("lastMsgSenderId"));
         assertEquals(Map.of("id", 2L, "nickname", "name fallback", "avatar", "avatar-2"),
                 reader.get(1).get("counterparty"));
         assertEquals(Map.of("id", 3L, "nickname", "", "avatar", ""), reader.get(4).get("counterparty"));
@@ -230,8 +235,13 @@ class ImConversationBatchReadMySqlIT
             Map<String, Object> row = new HashMap<>();
             row.put("conversationId", conversation.getId()); row.put("type", conversation.getType());
             row.put("lastMsgType", latest == null ? null : latest.getMsgType());
-            row.put("lastMsgText", latest == null ? "" : latest.getMsgType() == ImMessage.MSG_IMAGE ? "[图片]" : latest.getContent());
+            // #445:撤回的最新消息只显示「[消息已撤回]」,不再露出原文
+            row.put("lastMsgText", latest == null ? "" : Integer.valueOf(ImMessage.STATUS_RECALLED).equals(latest.getStatus())
+                    ? ImServiceImpl.RECALLED_SUMMARY : latest.getMsgType() == ImMessage.MSG_IMAGE ? "[图片]" : latest.getContent());
             row.put("lastMsgAt", latest == null ? null : latest.getCreateTime());
+            // 1224:列表行加了同一条最新消息的发送者;0(系统/客服)或缺失为 null
+            row.put("lastMsgSenderId", latest == null || latest.getSenderId() == null || latest.getSenderId() <= 0
+                    ? null : latest.getSenderId());
             row.put("unread", membership.getUnreadCount());
             row.put("muted", membership.getMuted() == null ? 0 : membership.getMuted());
             Map<String, Object> cp = new HashMap<>();
@@ -255,6 +265,7 @@ class ImConversationBatchReadMySqlIT
                 }
             }
             row.put("counterparty", cp);
+            row.put("dmRequest", null); // #445:列表每行都带 dmRequest;私信规则闸为替身(等同开关关)时为 null
             result.add(row);
         }
         result.sort((left, right) -> {

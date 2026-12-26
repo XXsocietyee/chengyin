@@ -22,7 +22,7 @@ class ImFoundationReadRecoveryTest {
     private ImMessageMapper messages;
     private ImConversationMember active;
     @BeforeEach void setup() {
-        service = new ImServiceImpl(); conversations = mock(ImConversationMapper.class);
+        service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class)); conversations = mock(ImConversationMapper.class);
         members = mock(ImConversationMemberMapper.class); messages = mock(ImMessageMapper.class);
         ReflectionTestUtils.setField(service, "conversationMapper", conversations);
         ReflectionTestUtils.setField(service, "memberMapper", members);

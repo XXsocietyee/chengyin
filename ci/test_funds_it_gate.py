@@ -96,7 +96,7 @@ def all_required_clean(directory):
         ("PlayerRunSessionOrderingMybatisIntegrationTest", 6),
         ("RoamShareSnapshotConcurrencyMySqlIT", 3),
         ("ClubEventTransferCancellationMySqlIT", 15),
-        ("RefundRetryAndRemainderMySqlIT", 10),
+        ("RefundRetryAndRemainderMySqlIT", 15),
         ("ClubSessionMerchantFeeMySqlIT", 15),
         ("SignupNoticeAfterCommitPersistenceMySqlIT", 18),
         ("TopicLikeDesiredStateMySqlIT", 3),

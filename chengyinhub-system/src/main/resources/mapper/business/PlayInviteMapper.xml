@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 一起玩·邀请。时间列都是 epoch 毫秒(服务时钟);「过期」不落库,按 expires_ms 现算。 -->
+<mapper namespace="com.chengyinhub.business.mapper.PlayInviteMapper">
+
+    <resultMap id="PlayInviteResult" type="com.chengyinhub.business.domain.PlayInvite">
+        <id property="id" column="id"/>
+        <result property="inviteRef" column="invite_ref"/>
+        <result property="requestKey" column="request_key"/>
+        <result property="senderMemberId" column="sender_member_id"/>
+        <result property="receiverMemberId" column="receiver_member_id"/>
+        <result property="scopeKind" column="scope_kind"/>
+        <result property="scopeId" column="scope_id"/>
+        <result property="scopeCity" column="scope_city"/>
+        <result property="title" column="title"/>
+        <result property="state" column="state"/>
+        <result property="teamId" column="team_id"/>
+        <result property="createdMs" column="created_ms"/>
+        <result property="expiresMs" column="expires_ms"/>
+        <result property="declinedMs" column="declined_ms"/>
+        <result property="closedMs" column="closed_ms"/>
+        <result property="direction" column="direction"/>
+        <result property="otherNickname" column="other_nickname"/>
+        <result property="otherAvatar" column="other_avatar"/>
+    </resultMap>
+
+    <sql id="columns">
+        i.id, i.invite_ref, i.request_key, i.sender_member_id, i.receiver_member_id, i.scope_kind, i.scope_id,
+        i.scope_city, i.title, i.state, i.team_id, i.created_ms, i.expires_ms, i.declined_ms, i.closed_ms
+    </sql>
+
+    <!-- 与在场名单同一「正常账号」判据:启用、未删、不在注销流程里。 -->
+    <select id="lockActiveAccount" resultType="long" useCache="false" flushCache="true">
+        select id from ums_member
+        where id = #{member} and status = 1 and del_flag = 0
+          and (deregister_status is null or deregister_status = 'NORMAL')
+        for update
+    </select>
+
+    <select id="selectByRequestKey" resultMap="PlayInviteResult" useCache="false" flushCache="true">
+        select <include refid="columns"/> from play_invite i where i.request_key = #{requestKey}
+    </select>
+
+    <select id="selectByRef" resultMap="PlayInviteResult" useCache="false" flushCache="true">
+        select <include refid="columns"/> from play_invite i where i.invite_ref = #{ref}
+    </select>
+
+    <select id="selectByRefForUpdate" resultMap="PlayInviteResult" useCache="false" flushCache="true">
+        select <include refid="columns"/> from play_invite i where i.invite_ref = #{ref} for update
+    </select>
+
+    <select id="selectOpenBetween" resultMap="PlayInviteResult" useCache="false" flushCache="true">
+        select <include refid="columns"/> from play_invite i
+        where ((i.sender_member_id = #{a} and i.receiver_member_id = #{b} and i.state in ('SENT', 'DECLINED'))
+            or (i.sender_member_id = #{b} and i.receiver_member_id = #{a} and i.state = 'SENT'))
+          and i.expires_ms &gt; #{nowMs}
+        order by i.created_ms desc
+        limit 1
+    </select>
+
+    <select id="countSentSince" resultType="int" useCache="false" flushCache="true">
+        select count(*) from play_invite where sender_member_id = #{sender} and created_ms &gt; #{sinceMs}
+    </select>
+
+    <select id="countDeclinedSince" resultType="int" useCache="false" flushCache="true">
+        select count(*) from play_invite
+        where sender_member_id = #{sender} and receiver_member_id = #{receiver}
+          and declined_ms is not null and declined_ms &gt; #{sinceMs}
+    </select>
+
+    <insert id="insert" parameterType="com.chengyinhub.business.domain.PlayInvite" useGeneratedKeys="true" keyProperty="id">
+        insert into play_invite (invite_ref, request_key, sender_member_id, receiver_member_id, scope_kind, scope_id,
+                                 scope_city, title, state, created_ms, expires_ms)
+        values (#{inviteRef}, #{requestKey}, #{senderMemberId}, #{receiverMemberId}, #{scopeKind}, #{scopeId},
+                #{scopeCity}, #{title}, 'SENT', #{createdMs}, #{expiresMs})
+    </insert>
+
+    <update id="close">
+        update play_invite
+        set state = #{to}, closed_ms = #{nowMs}<if test="teamId != null">, team_id = #{teamId}</if>
+        where id = #{id} and state in
+        <foreach item="s" collection="from" open="(" separator="," close=")">#{s}</foreach>
+    </update>
+
+    <update id="decline">
+        update play_invite set state = 'DECLINED', declined_ms = #{nowMs}
+        where id = #{id} and state = 'SENT' and expires_ms &gt; #{nowMs}
+    </update>
+
+    <update id="cancelBetween">
+        update play_invite set state = 'CANCELLED', closed_ms = #{nowMs}
+        where ((sender_member_id = #{a} and receiver_member_id = #{b})
+            or (sender_member_id = #{b} and receiver_member_id = #{a}))
+          and state in ('SENT', 'DECLINED') and expires_ms &gt; #{nowMs}
+    </update>
+
+    <update id="cancelSentInScope">
+        update play_invite set state = 'CANCELLED', closed_ms = #{nowMs}
+        where sender_member_id = #{sender} and scope_kind = #{scopeKind} and scope_id = #{scopeId}
+          and state in ('SENT', 'DECLINED') and expires_ms &gt; #{nowMs}
+    </update>
+
+    <!-- 发起人那边,被拒的邀请到点前仍算「开着」(看起来和 SENT 一样);收的人那边只有 SENT 算开着。
+         收到的那一段排除任一方向有 im_block 的(资料页 / 聊天里拉黑不会改邀请行);发起人那一段不变。
+         昵称 / 头像取 ums_member 公开字段(与在场名单同源)。 -->
+    <select id="selectOpen" resultMap="PlayInviteResult" useCache="false" flushCache="true">
+        (select <include refid="columns"/>, 'RECEIVED' as direction, o.nickname as other_nickname, o.avatar as other_avatar
+         from play_invite i join ums_member o on o.id = i.sender_member_id
+              and o.status = 1 and o.del_flag = 0 and (o.deregister_status is null or o.deregister_status = 'NORMAL')
+         where i.receiver_member_id = #{member} and i.state = 'SENT' and i.expires_ms &gt; #{nowMs}
+           and not exists (select 1 from im_block b
+                           where (b.member_id = i.receiver_member_id and b.blocked_member_id = i.sender_member_id)
+                              or (b.member_id = i.sender_member_id and b.blocked_member_id = i.receiver_member_id))
+         order by i.created_ms desc limit #{receivedLimit})
+        union all
+        (select <include refid="columns"/>, 'SENT' as direction, o.nickname as other_nickname, o.avatar as other_avatar
+         from play_invite i join ums_member o on o.id = i.receiver_member_id
+         where i.sender_member_id = #{member} and i.state in ('SENT', 'DECLINED') and i.expires_ms &gt; #{nowMs}
+         order by i.created_ms desc limit #{sentLimit})
+        <if test="eventId != null">
+        union all
+        (select null, null, null, null, null, null, null, null, null, null, t.id, null, null, null, null,
+                'SEAT', null, null
+         <include refid="eventSeatFrom"/>
+         limit 1)
+        </if>
+    </select>
+
+    <!-- 活动队(owner_type=2)沿用 PlayTeamMapper.reserveSlot 的空位判据:招募中(status=0)且 joined_count < max_members。 -->
+    <sql id="eventSeatFrom">
+        from play_team_member me
+        join play_team t on t.id = me.team_id and t.owner_type = 2 and t.owner_id = #{eventId}
+             and t.status = 0 and t.joined_count &lt; t.max_members
+             and (t.expire_time is null or t.expire_time &gt; #{now})
+        where me.member_id = #{member} and me.status = 1
+    </sql>
+
+    <select id="inFullEventTeam" resultType="boolean" useCache="false" flushCache="true">
+        select exists (select 1
+            from play_team_member me
+            join play_team t on t.id = me.team_id and t.owner_type = 2 and t.owner_id = #{eventId}
+                 and t.status in (0, 1) and (t.expire_time is null or t.expire_time &gt; #{now})
+            where me.member_id = #{member} and me.status = 1)
+    </select>
+
+    <select id="selectEventSeat" resultType="long" useCache="false" flushCache="true">
+        select t.id <include refid="eventSeatFrom"/> order by t.id limit 1
+    </select>
+
+    <select id="selectTitle" resultType="string">
+        <choose>
+            <when test="scopeKind == 'TOPIC'">select name from cms_topic where id = #{numericId}</when>
+            <otherwise>select name from cms_activity where id = #{numericId}</otherwise>
+        </choose>
+    </select>
+
+    <delete id="deleteOlderThan">
+        delete from play_invite where created_ms &lt; #{beforeMs} order by created_ms limit #{limit}
+    </delete>
+
+    <delete id="deleteByMember">
+        delete from play_invite where sender_member_id = #{member} or receiver_member_id = #{member}
+    </delete>
+</mapper>

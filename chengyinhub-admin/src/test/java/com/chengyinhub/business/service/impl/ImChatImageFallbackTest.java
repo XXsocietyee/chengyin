@@ -205,6 +205,12 @@ class ImChatImageFallbackTest
         });
 
         target = new ImServiceImpl();
+
+        // #445:私信规则闸(开关默认关);这里只测 IM 主路径,用替身
+
+        org.springframework.test.util.ReflectionTestUtils.setField(target, "sendPolicy",
+
+                org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(target, "conversationMapper", conversations);
         ReflectionTestUtils.setField(target, "memberMapper", members);
         ReflectionTestUtils.setField(target, "messageMapper", messages);

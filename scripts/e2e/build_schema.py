@@ -549,6 +549,56 @@ def index_assertion_forward_plan(migrations, selected):
     }
 
 
+# content_i18n_20261209 写错三张表名(cms_preset_*,从没建过),空库跑到第 6 条 ALTER 必停;
+# 20261222 是已批准的替代,八张真表全补。同样只对不存在的临时库有效,不是可配置的跳过名单。
+CONTENT_I18N_OLD = "content_i18n_20261209"
+CONTENT_I18N_NEW = "content_i18n_preset_tables_20261222"
+CONTENT_I18N_FORWARD_FILES = {
+    CONTENT_I18N_OLD: ("chengyinhub-admin/sql/migration_content_i18n_20261209.sql",
+                       "ece76fd0ce3e40e17691b074e6affde49bc641b9227800e51a782a2ba3667ffe"),
+    CONTENT_I18N_NEW: ("chengyinhub-admin/sql/migration_content_i18n_preset_tables_20261222.sql",
+                       "4f08d34a67423ec113e59a397b36092b5c3c2d1a7f0c9c954a8ceda3215537cc"),
+}
+
+
+def content_i18n_forward_plan(migrations, selected):
+    paths = {path for _, (path, _) in CONTENT_I18N_FORWARD_FILES.items()}
+    if not any(row.get("migrationId") in CONTENT_I18N_FORWARD_FILES or row.get("path") in paths
+               for row in migrations + selected):
+        return None
+    dependencies = {
+        CONTENT_I18N_OLD: ["p3_phase_b_player_world_creator"],
+        CONTENT_I18N_NEW: ["p3_phase_b_player_world_creator", "preset_route"],
+    }
+    positions = {}
+    for key, (path, expected_sha) in CONTENT_I18N_FORWARD_FILES.items():
+        rows = [(i, row) for i, row in enumerate(migrations)
+                if row.get("migrationId") == key or row.get("path") == path]
+        pending = [row for row in selected
+                   if row.get("migrationId") == key or row.get("path") == path]
+        if len(rows) != 1 or len(pending) != 1:
+            raise RuntimeError("content i18n forward requires one complete pending old/new pair: " + key)
+        index, entry = rows[0]
+        target = REPO / path
+        if (entry.get("migrationId") != key or entry.get("path") != path
+                or entry.get("sha256") != expected_sha or pending[0] != entry
+                or entry.get("order") != index + 1 or entry.get("executionPhase") is not None
+                or entry.get("dependsOn") != dependencies[key]
+                or target.is_symlink() or not target.is_file()
+                or hashlib.sha256(target.read_bytes()).hexdigest() != expected_sha):
+            raise RuntimeError("content i18n forward identity/fingerprint/dependency/order drift: " + key)
+        positions[key] = index
+    for dependency in dependencies[CONTENT_I18N_NEW]:
+        upstream = [i for i, row in enumerate(migrations) if row.get("migrationId") == dependency]
+        if len(upstream) != 1 or upstream[0] >= positions[CONTENT_I18N_NEW]:
+            raise RuntimeError("content i18n forward prerequisite is missing or out of order: " + dependency)
+    return {
+        "fingerprints": {key: {"path": value[0], "sha256": value[1]}
+                         for key, value in CONTENT_I18N_FORWARD_FILES.items()},
+        "selected": [row for row in selected if row["migrationId"] != CONTENT_I18N_OLD],
+    }
+
+
 def main():
     global POLICY_CUSTODY
     ap = argparse.ArgumentParser()
@@ -578,6 +628,8 @@ def main():
     selected = broadcast_forward["selected"] if broadcast_forward else selected
     index_assertion_forward = index_assertion_forward_plan(all_migrations, selected)
     selected = index_assertion_forward["selected"] if index_assertion_forward else selected
+    content_i18n_forward = content_i18n_forward_plan(all_migrations, selected)
+    selected = content_i18n_forward["selected"] if content_i18n_forward else selected
     deferred = [m for m in selected if m.get("executionPhase") == "POST_DEPLOY"]
     ordered = [m for m in selected if m.get("executionPhase") != "POST_DEPLOY"]
     if deferred:
@@ -589,7 +641,7 @@ def main():
         cur.execute("SELECT VERSION(), @@version_comment")
         ver = cur.fetchone()
         print("目标实例: %s / %s  @ %s:%d" % (ver[0], ver[1], a.host, a.port))
-        if notice_forward or broadcast_forward or index_assertion_forward:
+        if notice_forward or broadcast_forward or index_assertion_forward or content_i18n_forward:
             # This check precedes every DROP/CREATE/import, including explicit --drop.
             cur.execute("SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name=%s", (a.schema,))
             fresh = cur.fetchone()
@@ -601,7 +653,8 @@ def main():
             for forward, old, new in ((notice_forward, NOTICE_OLD, NOTICE_V2),
                                       (broadcast_forward, BROADCAST_OLD, BROADCAST_UNION),
                                       (index_assertion_forward, INDEX_CATALOG_OLD, INDEX_CATALOG_NEW),
-                                      (index_assertion_forward, INDEX_REVENUE_OLD, INDEX_REVENUE_NEW)):
+                                      (index_assertion_forward, INDEX_REVENUE_OLD, INDEX_REVENUE_NEW),
+                                      (content_i18n_forward, CONTENT_I18N_OLD, CONTENT_I18N_NEW)):
                 if forward:
                     print("REPLACED_UNAPPLIED %s -> %s fingerprints=%s" %
                           (old, new, json.dumps(forward["fingerprints"], sort_keys=True)))
@@ -643,7 +696,8 @@ def main():
         for m in ordered:
             strict_notice = ((bool(notice_forward) and m["migrationId"] == NOTICE_V2)
                              or (bool(broadcast_forward) and m["migrationId"] == BROADCAST_UNION)
-                             or (bool(index_assertion_forward) and m["migrationId"] in (INDEX_CATALOG_NEW, INDEX_REVENUE_NEW)))
+                             or (bool(index_assertion_forward) and m["migrationId"] in (INDEX_CATALOG_NEW, INDEX_REVENUE_NEW))
+                             or (bool(content_i18n_forward) and m["migrationId"] == CONTENT_I18N_NEW))
             ok = run_file(cur, REPO / m["path"], m["migrationId"], results,
                           keep_going=False if strict_notice else a.keep_going,
                           schema_only=True, observations=observations)

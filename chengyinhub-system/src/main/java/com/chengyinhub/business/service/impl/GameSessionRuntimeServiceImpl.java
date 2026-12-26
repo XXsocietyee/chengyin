@@ -1961,6 +1961,38 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
         return projectSharedRouteState(session, sessionConfig(session), state);
     }
 
+    /**
+     * QA-097b:节点列表读高级玩法状态用。访问校验与 {@link #querySharedRouteSnapshot} 相同(共享局、主题一致、
+     * 活动可用、本场有效玩家与在队、运行控制账存在),但本队 story 只用普通 selectStoryState 读一次:
+     * 合作谜题局里 requireRouteOwner 会 FOR UPDATE,刷新列表不能去排解谜者手上的那把锁。
+     * 每站实例号与快照同一函数 {@link #sharedInstance}。
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, JsonNode> querySharedRouteInstances(Long memberId, Long topicId, Long activityId, java.util.Collection<Long> nodeIds) {
+        if (activityId == null || activityId <= 0) return null;
+        GameSession session = runtimeMapper.selectSessionByActivity(activityId);
+        if (!isSharedRoute(session)) return null;
+        if (!Objects.equals(topicId, session.getTopicId())) throw error("GAME_FORBIDDEN_SCOPE", "活动与主题不匹配");
+        CmsActivity activity = requireActivity(activityId, true);
+        PlayerScope player = requirePlayer(GameActorContext.player(memberId), activity);
+        ObjectNode control = sharedRunControl().persistedRunControl(session);
+        if (control == null) throw error("GAME_CONFIG_INVALID", "本局共享运行控制账不可用");
+        int epoch = control.path("authorityEpoch").asInt(1);
+        GameStoryState owner = runtimeMapper.selectStoryState(session.getId(), "TEAM", player.teamId);
+        if (owner == null) throw error(GameplayRuntimeConfig.cooperativePuzzles(sessionConfig(session).path("themeConfig"))
+                ? "GAME_FORBIDDEN_SCOPE" : "GAME_TEAM_REQUIRED", "该队伍不在本局冻结名单中");
+        TopicRouteEngine.State state = routeOwnerState(owner);
+        NodeJourneySnapshot.requireContentSnapshot(sessionConfig(session).deepCopy());
+        Map<Long, JsonNode> out = new LinkedHashMap<>();
+        if (nodeIds != null) for (Long nodeId : nodeIds) {
+            if (nodeId == null || out.containsKey(nodeId)) continue;
+            out.put(nodeId, objectMapper.createObjectNode().put("gameSessionId", session.getId()).put("teamId", player.teamId)
+                    .put("authorityEpoch", epoch).put("runtimeInstance", sharedInstance(session, state, nodeId)));
+        }
+        return out;
+    }
+
     @Override
     @Transactional(readOnly = true)
     public JsonNode querySharedRouteSnapshot(Long memberId, Long topicId, Long activityId, Long nodeId) {
@@ -3181,7 +3213,8 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
         // 第十二轮 k4(j2 N-04):开局被时段挡下时说清本场几点到几点,主理人才知道等到什么时候
         if (!isWithinActivityServiceWindow(activity, now)) {
             String window = activity == null || activity.getStartDate() == null || activity.getEndDate() == null ? ""
-                    : "（本场 " + minuteText(activity.getStartDate()) + " 至 " + minuteText(activity.getEndDate()) + "）";
+                    : "（本场 " + eventMinuteText(activity.getStartDate(), activity)
+                        + " 至 " + eventMinuteText(activity.getEndDate(), activity) + "）";
             throw error("GAME_ACTIVITY_OUTSIDE_SERVICE_WINDOW", "当前不在活动服务时段" + window);
         }
         List<GameStationRun> stations = safe(runtimeMapper.selectStations(session.getId()));
@@ -5766,6 +5799,19 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
             decoded[i / 2] = (byte) ((high << 4) | low);
         }
         return decoded;
+    }
+
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventZoneResolver;
+
+    /** 俱乐部活动的时刻文字:活动有非中国时区时按当地时刻 + 短时区名(同年省去年份),否则同 {@link #minuteText}。 */
+    private String eventMinuteText(Date value, CmsActivity activity) {
+        java.time.ZoneId zone = value == null || clubEventZoneResolver == null || activity.getClubId() == null
+                ? null : clubEventZoneResolver.zoneOf(activity.getId());
+        if (com.chengyinhub.business.service.support.ClubEventZone.chinaTime(zone)) return minuteText(value);
+        String full = com.chengyinhub.business.service.support.ClubEventZone.label(value, zone, "yyyy-MM-dd HH:mm");
+        String year = String.valueOf(clock.now().toInstant().atZone(zone).getYear());
+        return full.startsWith(year + "-") ? full.substring(5) : full;
     }
 
     /** 给人看的时刻:到分钟,同年省去年份(「11-05 11:14」)。 */

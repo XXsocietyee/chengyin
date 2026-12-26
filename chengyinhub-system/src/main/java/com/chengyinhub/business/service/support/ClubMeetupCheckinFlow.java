@@ -53,6 +53,17 @@ public class ClubMeetupCheckinFlow {
     private final ClubMeetupCheckinPolicy policy;
     private final ClubAttendanceMedals medals;
     private final SecureRandom random = new SecureRandom();
+    /** 可选:活动自己的时区(只做展示提示;所有时刻字段仍是 UTC,timezone 仍是 "UTC")。 */
+    private ClubEventTimezoneResolver zoneResolver;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setZoneResolver(ClubEventTimezoneResolver zoneResolver) {
+        this.zoneResolver = zoneResolver;
+    }
+
+    private String eventTimezone(CmsActivity activity) {
+        return zoneResolver == null || activity == null ? null : zoneResolver.zoneIdOf(activity.getId());
+    }
 
     public ClubMeetupCheckinFlow(ClubLeadMapper clubLeadMapper,
                                  ICmsActivityService cmsActivityService,
@@ -115,6 +126,7 @@ public class ClubMeetupCheckinFlow {
         out.put("eventName", activity.getName());
         out.put("isLeader", isLeader);
         out.put("timezone", "UTC");
+        out.put("eventTimezone", eventTimezone(activity));
         ClubMeetupCheckinPolicy.Window window = safeWindow(activity);
         out.put("opensAt", window == null ? null : iso(window.opensAt()));
         out.put("closesAt", window == null ? null : iso(window.closesAt()));
@@ -190,6 +202,9 @@ public class ClubMeetupCheckinFlow {
             stamp.put("checkedInAt", iso(at));
             stamp.put("checkedInAtMs", at == null ? null : at.getTime());
             stamp.put("eventStartAt", iso(toDate(r.get("eventStartAt"))));
+            Object stampActivity = r.get("activityId");
+            stamp.put("eventTimezone", zoneResolver == null || !(stampActivity instanceof Number) ? null
+                    : zoneResolver.zoneIdOf(((Number) stampActivity).longValue()));
             stamps.add(stamp);
         }
         out.put("stamps", stamps);
@@ -262,6 +277,7 @@ public class ClubMeetupCheckinFlow {
         stamp.put("clubName", club == null ? null : club.getName());
         stamp.put("city", club == null ? null : club.getCity());
         stamp.put("eventStartAt", iso(activity.getStartDate()));
+        stamp.put("eventTimezone", eventTimezone(activity));
         out.put("stamp", stamp);
         out.put("inPerson", ClubAttendanceMedals.progress(ClubAttendanceMedals.IN_PERSON, count, "次"));
         out.put("newlyUnlocked", unlocked);

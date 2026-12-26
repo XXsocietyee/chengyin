@@ -180,7 +180,7 @@ class ImServiceImplTest {
         playTeamMapper = mock(PlayTeamMapper.class);
         clubParticipationGuard = mock(IClubParticipationGuard.class);
         auditTaskService = mock(IAuditTaskService.class);
-        ImServiceImpl service = new ImServiceImpl();
+        ImServiceImpl service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(service, "conversationMapper", conversationMapper);
         ReflectionTestUtils.setField(service, "memberMapper", memberMapper);
         ReflectionTestUtils.setField(service, "messageMapper", messageMapper);
@@ -758,6 +758,79 @@ class ImServiceImplTest {
         assertEquals("内容含违规信息", ex.getMessage());
         verify(messageMapper, never()).insertImMessage(any(ImMessage.class));
         verify(wxContentSecurityService).checkText(eq("脏话 某路1号"), any());
+    }
+
+    @Test
+    void refusedTextCarriesRejectedCodeAndIsNotStored() {
+        ImServiceImpl service = service();
+        stubSendableConversation();
+        when(wxContentSecurityService.checkText(eq("坏话"), any())).thenReturn("内容含违规信息");
+
+        com.chengyinhub.common.exception.ServiceException ex = assertThrows(
+                com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.send(1L, 100L, null, ImMessage.MSG_TEXT, "坏话", null));
+
+        assertEquals("内容含违规信息", ex.getMessage());
+        assertEquals(null, ex.getCode());
+        assertEquals("IM_TEXT_REJECTED", ex.getDetailMessage());
+        verify(messageMapper, never()).insertImMessage(any(ImMessage.class));
+    }
+
+    @Test
+    void textCheckWithoutResultCarriesUnavailableCodeAndIsNotStored() {
+        ImServiceImpl service = service();
+        stubSendableConversation();
+        when(wxContentSecurityService.checkText(eq("hi"), any())).thenReturn(IWxContentSecurityService.MSG_BUSY);
+
+        com.chengyinhub.common.exception.ServiceException ex = assertThrows(
+                com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.send(1L, 100L, null, ImMessage.MSG_TEXT, "hi", null));
+
+        assertEquals(IWxContentSecurityService.MSG_BUSY, ex.getMessage());
+        assertEquals(null, ex.getCode());
+        assertEquals("IM_TEXT_CHECK_UNAVAILABLE", ex.getDetailMessage());
+        verify(messageMapper, never()).insertImMessage(any(ImMessage.class));
+    }
+
+    @Test
+    void refusedPlaceCardCarriesTheSameTextCodes() {
+        ImServiceImpl service = service();
+        stubSendableConversation();
+        String card = "{\"cardType\":\"location\",\"name\":\"某处\",\"lat\":31.2,\"lng\":121.4}";
+        when(wxContentSecurityService.checkText(any(), any())).thenReturn("内容含违规信息");
+        com.chengyinhub.common.exception.ServiceException rejected = assertThrows(
+                com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.send(1L, 100L, null, ImMessage.MSG_CARD, "x", card));
+        assertEquals("内容含违规信息", rejected.getMessage());
+        assertEquals("IM_TEXT_REJECTED", rejected.getDetailMessage());
+
+        when(wxContentSecurityService.checkText(any(), any())).thenReturn(IWxContentSecurityService.MSG_UNAVAILABLE);
+        com.chengyinhub.common.exception.ServiceException unavailable = assertThrows(
+                com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.send(1L, 100L, null, ImMessage.MSG_CARD, "x", card));
+        assertEquals(IWxContentSecurityService.MSG_UNAVAILABLE, unavailable.getMessage());
+        assertEquals("IM_TEXT_CHECK_UNAVAILABLE", unavailable.getDetailMessage());
+        verify(messageMapper, never()).insertImMessage(any(ImMessage.class));
+    }
+
+    @Test
+    void otherSendRefusalsKeepNoTextCode() {
+        ImServiceImpl service = service();
+        stubSendableConversation();
+        when(wxContentSecurityService.checkMediaAsync("https://o/private.jpg", null)).thenReturn(null);
+        com.chengyinhub.common.exception.ServiceException image = assertThrows(
+                com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.send(1L, 100L, null, ImMessage.MSG_IMAGE, "https://o/private.jpg", null));
+        assertEquals("内容审核服务繁忙，请稍后重试", image.getMessage());
+        assertEquals(null, image.getDetailMessage());
+
+        com.chengyinhub.common.exception.ServiceException badCoordinates = assertThrows(
+                com.chengyinhub.common.exception.ServiceException.class,
+                () -> service.send(1L, 100L, null, ImMessage.MSG_CARD, "x",
+                        "{\"cardType\":\"location\",\"name\":\"某处\",\"lat\":999,\"lng\":121.4}"));
+        assertEquals("位置坐标不合法", badCoordinates.getMessage());
+        assertEquals(null, badCoordinates.getDetailMessage());
+        verify(wxContentSecurityService, never()).checkText(any(), any());
     }
 
     @Test

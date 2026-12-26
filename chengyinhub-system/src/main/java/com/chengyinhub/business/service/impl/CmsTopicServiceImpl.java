@@ -2337,6 +2337,12 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         topicPublicationService.publishApprovedRouteSnapshot(topicId);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void publishApprovedMerchantStops(Long topicId, java.util.Collection<Long> approvedNodeIds) {
+        topicPublicationService.publishApprovedMerchantStops(topicId, approvedNodeIds);
+    }
+
 
 
     /**
@@ -2558,7 +2564,10 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     public Long createTopic(TopicCreateDTO dto, Long memberId, String username) {
         ChapterFlowCompiler.assertNoBlockPayload(dto == null ? null : dto.getChapters(),
                 "旧版保存接口不接受章节 blocks，请使用 /api/topic/v2/create");
-        return createTopicInternal(dto, memberId, username, false).getTopicId();
+        // 素材归属:新建没有已存引用;一次保存共用一份核对上下文(门店与公开相册只查一次)。
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope media = mediaPublicationGuard == null ? null : mediaPublicationGuard.openTopic(null)) {
+            return createTopicInternal(dto, memberId, username, false).getTopicId();
+        }
     }
 
     @Override
@@ -2571,7 +2580,9 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     @Transactional(rollbackFor = Exception.class)
     public TopicBundleSubmitResultVO createTopicV2WithReview(
             TopicCreateDTO dto, Long memberId, String username) {
-        return createTopicInternal(dto, memberId, username, true);
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope media = mediaPublicationGuard == null ? null : mediaPublicationGuard.openTopic(null)) {
+            return createTopicInternal(dto, memberId, username, true);
+        }
     }
 
     /**
@@ -3060,6 +3071,10 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         if (hasOpenBundleReview && isSimplePublishMode(dto.getPublishMode())) {
             throw new IllegalStateException("主题组合审核中，不能切换为简易版");
         }
+        // 素材归属:同一主题保存前已存的引用(含已发布快照)先收齐,再删重建章节与站点。
+        // 手工 new 的旧单测可能没注入媒体闸(重建内的媒体校验同样依赖它):运行态必注入。
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope storedMedia =
+                     mediaPublicationGuard == null ? null : mediaPublicationGuard.openTopic(topicId)) {
         if (scope == com.chengyinhub.business.util.TopicEditWindow.Scope.WHITELIST) {
             applyWhitelistEdit(exist, dto, username);
             if (hasOpenBundleReview) {
@@ -3084,6 +3099,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
             } else if (!keepDraft && (submitDraftV2 || !isSimplePublishMode(dto.getPublishMode()))) {
                 publishBeforeReview(topicId, memberId);
             }
+        }
         }
         return reviewResult != null ? reviewResult
                 : noBundleReview(topicId, keptDraft ? "DRAFT" : "NOT_REQUIRED");

@@ -500,12 +500,30 @@ class ClubEventRsvpServiceImplTest {
 
     @Test
     void eventWithoutASeriesTimezoneSaysUnknownInsteadOfGuessing() {
-        when(mapper.selectEventTimezone(ACTIVITY)).thenReturn(null);
+        when(activities.selectClubEventZones(ACTIVITY)).thenReturn(null);
         assertNull(((Map<?, ?>) service.summary(VIEWER, ACTIVITY, null).get("event")).get("timezone"));
-        when(mapper.selectEventTimezone(ACTIVITY)).thenReturn("Not/AZone");
+        when(activities.selectClubEventZones(ACTIVITY)).thenReturn(zones(null, "Not/AZone"));
         assertNull(((Map<?, ?>) service.summary(VIEWER, ACTIVITY, null).get("event")).get("timezone"));
-        when(mapper.selectEventTimezone(ACTIVITY)).thenReturn("Europe/Berlin");
+        when(activities.selectClubEventZones(ACTIVITY)).thenReturn(zones(null, "Europe/Berlin"));
         assertEquals("Europe/Berlin", ((Map<?, ?>) service.summary(VIEWER, ACTIVITY, null).get("event")).get("timezone"));
+    }
+
+    @Test
+    void eventColumnWinsOverSeriesAndAnInvalidEventValueFallsBackToTheSeries() {
+        when(activities.selectClubEventZones(ACTIVITY)).thenReturn(zones("America/Los_Angeles", "Asia/Shanghai"));
+        assertEquals("America/Los_Angeles", ((Map<?, ?>) service.summary(VIEWER, ACTIVITY, null).get("event")).get("timezone"));
+        when(activities.selectClubEventZones(ACTIVITY)).thenReturn(zones("+08:00", "Asia/Shanghai"));
+        assertEquals("Asia/Shanghai", ((Map<?, ?>) service.summary(VIEWER, ACTIVITY, null).get("event")).get("timezone"));
+        when(activities.selectClubEventZones(ACTIVITY)).thenThrow(new org.springframework.jdbc.BadSqlGrammarException(
+                "select", "select a.timezone", new java.sql.SQLException("Unknown column 'a.timezone'")));
+        assertNull(((Map<?, ?>) service.summary(VIEWER, ACTIVITY, null).get("event")).get("timezone"));
+    }
+
+    private static Map<String, Object> zones(String event, String series) {
+        Map<String, Object> row = new java.util.HashMap<>();
+        row.put("eventTimezone", event);
+        row.put("seriesTimezone", series);
+        return row;
     }
 
     @Test

@@ -7,7 +7,7 @@
        曾用下方超大左对齐 hero-title(照 Airbnb 210.png),但那让本页成为全站唯一的左标题二级页,
        与统一导航规范冲突,已撤销。 -->
   <cy-nav-bar title="消息" custom-back bind:back="onBack" />
-  <view class="message-tools">
+  <view wx:if="{{!requestsMode}}" class="message-tools">
     <cy-tabs class="tabs-row" tabs="{{tabs}}" active="{{activeTab}}" variant="fill" wide="{{true}}" bind:change="onTabChange" />
   </view>
 
@@ -18,6 +18,9 @@
        没有待答的轮次就整行不出 —— 一个常驻的「0 条」入口等于每天骗一次点击。 -->
   <cy-cell wx:if="{{canSettlePredict}}" class="pool-entry" title="预测待答"
            description="待公布答案" bind:tap="goPredictInbox" />
+  <!-- 12-19 #46:陌生人发来的消息请求收成一行,没有就不出 -->
+  <cy-cell wx:if="{{!requestsMode && activeTab === 'in' && requestCount && !loginRequired && !error}}" class="pool-entry" title="消息请求"
+           value="{{requestCount > 99 ? '99+' : requestCount + ''}}" bind:tap="openRequests" />
 
   <view wx:if="{{refreshing}}" class="refresh-status cy-refresh-float" aria-role="status" aria-live="polite">
     <cy-icon name="clock" size="28" /><text>正在刷新消息</text>
@@ -30,7 +33,7 @@
   <!-- M-06(owner 2026-10-27 m681):商家视角的协作邀请不再是一条条消息,而是顶部一条横滑卡片带;
        卡片同宽同高,点开进协作邀请详情。玩家视角保持下面原来的邀请行。 -->
   <!-- W2-04 收口:收件箱没有邀约时也留「协作邀请 · 邀约提醒」这一行 —— 空列表时最需要先开提醒 -->
-  <view wx:if="{{isMerchantView && !loginRequired && (activeTab === 'in' || invitesOut.length)}}" class="invite-strip {{(activeTab === 'in' ? invitesIn.length : invitesOut.length) ? '' : 'invite-strip--bare'}}">
+  <view wx:if="{{isMerchantView && !requestsMode && !loginRequired && (activeTab === 'in' || invitesOut.length)}}" class="invite-strip {{(activeTab === 'in' ? invitesIn.length : invitesOut.length) ? '' : 'invite-strip--bare'}}">
     <!-- 走查 v2 IMG_0752:邀约提醒做成开关,放在「协作邀请」标题旁(原合作中心那一行「开启」按钮)。
          订阅须在点击手势内请求,所以开关的 change 直接发起订阅;关掉只改本地显示,微信侧订阅随用随失效。 -->
     <view class="invite-strip__head">
@@ -100,16 +103,17 @@
   <cy-error load-failure class="cy-fade-in" wx:elif="{{error}}" title="加载失败" sub="{{errorMsg}}" retry="重试" bind:retry="retryConversations" />
 
   <!-- 空态 -->
-  <cy-empty wx:elif="{{loaded && viewList.length === 0 && !(activeTab === 'in' ? invitesIn.length : invitesOut.length)}}"
+  <cy-empty wx:elif="{{loaded && viewList.length === 0 && !(activeTab === 'in' ? invitesIn.length : invitesOut.length) && (requestsMode || !requestCount)}}"
             fill
             size="lg"
-            title="{{activeTab === 'in' ? '还没有消息' : '还没有发出的邀请'}}"
-            cta="{{activeTab === 'in' && communityPostRead ? '去发现找人' : ''}}"
+            title="{{requestsMode ? '没有消息请求' : activeTab === 'in' ? '还没有消息' : '还没有发出的邀请'}}"
+            cta="{{!requestsMode && activeTab === 'in' && communityPostRead ? '去发现找人' : ''}}"
             bindcta="onEmptyCta" class="cy-fade-in" />
 
   <!-- 列表 -->
   <scroll-view class="body" wx:else scroll-y enhanced show-scrollbar="{{false}}" style="{{pmList === 1 ? '--pm-l:1;' : (pmList === 2 ? '--pm-l-d:.32s;--pm-l-s:1;' : '')}}">
-    <text wx:if="{{isMerchantView && viewList.length && (activeTab === 'in' ? invitesIn.length : invitesOut.length)}}" class="invite-strip__title">消息</text>
+    <text wx:if="{{requestsMode}}" class="invite-strip__title">消息请求</text>
+    <text wx:elif="{{isMerchantView && viewList.length && (activeTab === 'in' ? invitesIn.length : invitesOut.length)}}" class="invite-strip__title">消息</text>
     <view class="conv-wrap" wx:for="{{viewList}}" wx:key="conversationId">
       <!-- 左滑露出的操作 -->
       <view class="conv-actions" style="opacity: {{item.offset ? 1 : 0}};">
@@ -132,7 +136,7 @@
             bindtouchcancel="onTouchEnd"
             bindtap="openChat" data-id="{{item.conversationId}}"
             data-name="{{item.counterparty.nickname}}" data-avatar="{{item.counterparty.avatar}}"
-            data-type="{{item.type}}"
+            data-type="{{item.type}}" data-peer="{{item.counterparty.id}}"
             aria-role="button" aria-label="打开{{item.counterparty.nickname}}的会话">
         <view class="avatar">
           <view wx:if="{{item.type==2}}" class="sys-avatar">

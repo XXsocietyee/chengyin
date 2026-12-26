@@ -50,7 +50,7 @@ class OWN_C06_27Test {
         assertNull(TopicRouteSessionScope.findCurrent(mapper,7L,20L,null));
         when(mapper.selectMemberTopicSessions(7L,20L)).thenReturn(Arrays.asList(original,row(32L,7L,20L,8L)));
         IllegalArgumentException error=assertThrows(IllegalArgumentException.class,()->TopicRouteSessionScope.findCurrent(mapper,7L,20L,null));
-        assertEquals("存在多个场次，请指定 activityId",error.getMessage());
+        assertEquals("你在这个主题有多个场次，请先选择场次",error.getMessage());
         verify(mapper,never()).selectCurrentByOwner(anyLong(),anyLong(),anyLong());
     }
     @Test void currentOwnerTopicAndActivityMismatchRemainErrors() {

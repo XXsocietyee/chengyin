@@ -2166,15 +2166,58 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
                           ("UD_USAGE_CHOICE", "UD_USAGE_CHOICE_STORE"),
                           ("UD_USAGE_CHOICE_API", "UD_USAGE_CHOICE_PORT")},
                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("UD_") for n in e)})
+        # 2026-12-22 一起玩(#485/#496/#488/#497/#508):存储、免费队、接口、实现、入口各登记 1 个职责;
+        # 免费队单列,因为邀请接口的返回类型 PlayCrewService.View 属于它,和实现放一组会成环。
+        pt = [o for o in now["owners"] if o["id"].startswith("PT_")]
+        self.assertEqual(["PT_PLAY_TOGETHER_STORE", "PT_PLAY_CREW", "PT_PLAY_TOGETHER_PORT", "PT_PLAY_TOGETHER", "PT_PLAY_TOGETHER_API"], [o["id"] for o in pt])
+        self.assertEqual(["chengyinhub-system", "chengyinhub-system", "chengyinhub-system", "chengyinhub-system", "chengyinhub-admin"], [o["module"] for o in pt])
+        self.assertEqual([["PlayCrewMapper", "PlayPresenceMapper", "PlayInviteMapper"], ["PlayCrewService"], ["IPlayPresenceService", "IPlayInviteService"],
+                          ["PlayOpenTeamService", "PlayPresenceServiceImpl", "PlayInviteServiceImpl"], ["ApiPlayCrewController", "ApiPlayPresenceController", "ApiPlayInviteController"]],
+                         [[m.rsplit(".", 1)[1] for m in o["members"]] for o in pt])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in pt))
+        self.assertEqual({},
+                         {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in pt if "allowed_consumers" in o})
+        self.assertEqual({("PT_PLAY_CREW", "PT_PLAY_TOGETHER_STORE"),
+                          ("PT_PLAY_TOGETHER", "PT_PLAY_CREW"),
+                          ("PT_PLAY_TOGETHER", "PT_PLAY_TOGETHER_PORT"),
+                          ("PT_PLAY_TOGETHER", "PT_PLAY_TOGETHER_STORE"),
+                          ("PT_PLAY_TOGETHER_API", "PT_PLAY_CREW"),
+                          ("PT_PLAY_TOGETHER_API", "PT_PLAY_TOGETHER"),
+                          ("PT_PLAY_TOGETHER_API", "PT_PLAY_TOGETHER_PORT"),
+                          ("PT_PLAY_TOGETHER_PORT", "PT_PLAY_CREW")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("PT_") for n in e)})
+        # 2026-12-22 私信规则与群聊扩展(#445):存储、接口、实现各登记 1 个职责;入口 ApiImController 是旧类,不登记。
+        ix = [o for o in now["owners"] if o["id"].startswith("IX_")]
+        self.assertEqual(["IX_CHAT_RULES_STORE", "IX_CHAT_RULES_PORT", "IX_CHAT_RULES"], [o["id"] for o in ix])
+        self.assertEqual(["chengyinhub-system", "chengyinhub-system", "chengyinhub-system"], [o["module"] for o in ix])
+        self.assertEqual([["ImDmRequestMapper", "ImGroupExtrasMapper"], ["IImGroupExtrasService", "IImSendPolicyService"], ["ImGroupExtrasServiceImpl", "ImSendPolicyServiceImpl"]],
+                         [[m.rsplit(".", 1)[1] for m in o["members"]] for o in ix])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in ix))
+        self.assertEqual({},
+                         {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in ix if "allowed_consumers" in o})
+        self.assertEqual({("IX_CHAT_RULES", "IX_CHAT_RULES_PORT"),
+                          ("IX_CHAT_RULES", "IX_CHAT_RULES_STORE")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("IX_") for n in e)})
+        # 2026-12-26 俱乐部徽章原操作凭证(backend-1226 B12):存储、实现各登记 1 个职责;入口 ApiClubController 是旧类,不登记。
+        cb = [o for o in now["owners"] if o["id"].startswith("CB_")]
+        self.assertEqual(["CB_BADGE_RECEIPT_STORE", "CB_BADGE_RECEIPT"], [o["id"] for o in cb])
+        self.assertEqual(["chengyinhub-system", "chengyinhub-system"], [o["module"] for o in cb])
+        self.assertEqual([["ClubBadgeRequestReceiptMapper"], ["ClubBadgeRequestReceiptService"]],
+                         [[m.rsplit(".", 1)[1] for m in o["members"]] for o in cb])
+        self.assertTrue(all(o["forbidden_backrefs"] for o in cb))
+        self.assertEqual({},
+                         {o["id"]: sorted(m.rsplit(".", 1)[1] for m in o["allowed_consumers"]) for o in cb if "allowed_consumers" in o})
+        self.assertEqual({("CB_BADGE_RECEIPT", "CB_BADGE_RECEIPT_STORE")},
+                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("CB_") for n in e)})
         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
         def pre_owners(owners):
-            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_"))
+            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_", "PT_", "IX_", "CB_"))
                     and o["id"] not in l8_owners and o["id"] not in r9_owners
                     and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
         def pre_directions(directions):
             return [e for e in directions
-                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_")) for n in e) and tuple(e) not in self.original_intent_edges
+                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_", "CR_", "ME_", "TP_", "PS_", "DX_", "CE_", "TA_", "UD_", "PT_", "IX_", "CB_")) for n in e) and tuple(e) not in self.original_intent_edges
                     and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))

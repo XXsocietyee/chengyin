@@ -12,10 +12,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.chengyinhub.business.domain.ImMessage;
+import com.chengyinhub.business.service.IImGroupExtrasService;
+import com.chengyinhub.business.service.IImSendPolicyService;
 import com.chengyinhub.business.service.IImService;
+import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.core.text.Convert;
+import com.chengyinhub.common.enums.LimitType;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.framework.aspectj.AgeGateAspect;
 
@@ -32,6 +36,10 @@ public class ApiImController extends BaseController
 {
     @Autowired
     private IImService imService;
+    @Autowired
+    private IImSendPolicyService sendPolicyService;
+    @Autowired
+    private IImGroupExtrasService groupExtrasService;
 
     @Autowired
     private AgeGateAspect ageGate;
@@ -56,15 +64,30 @@ public class ApiImController extends BaseController
         return messages(conversation_id, cursor_id, size, null);
     }
 
+    public AjaxResult messages(String conversation_id, String cursor_id, String size, String after_id)
+    {
+        return messages(conversation_id, cursor_id, size, after_id, null);
+    }
+
+    /**
+     * 12-19 #47：after_change_id（可选）另回本会话该位置之后被编辑/撤回的消息（changes + nextChangeId +
+     * changesHasMore）；不传时请求与返回和以前完全相同。
+     */
     @Operation(summary = "会话消息分页")
     @PostMapping("/messages")
-    public AjaxResult messages(String conversation_id, String cursor_id, String size, String after_id)
+    public AjaxResult messages(String conversation_id, String cursor_id, String size, String after_id,
+                               String after_change_id)
     {
         try
         {
             Long cid = Convert.toLong(conversation_id, 0L);
             Long cursor = Convert.toLong(cursor_id, 0L);
             int sz = Convert.toInt(size, 20);
+            if (after_change_id != null)
+            {
+                return AjaxResult.success(imService.listMessages(getAppUserId(), cid, cursor, sz,
+                        after_id == null ? null : Convert.toLong(after_id, -1L), Convert.toLong(after_change_id, -1L)));
+            }
             return AjaxResult.success(after_id == null ? imService.listMessages(getAppUserId(), cid, cursor, sz)
                     : imService.listMessages(getAppUserId(), cid, cursor, sz, Convert.toLong(after_id, -1L)));
         }
@@ -306,9 +329,153 @@ public class ApiImController extends BaseController
         }
     }
 
-    /** 业务拒绝(拉黑、违规、参数)把后端原话给用户;其余异常仍走通用文案,不外泄内部信息(3-22)。 */
+    // ===== 12-19 #46 私信权限：预检、消息请求收件箱、接受/拒绝 =====
+
+    @Operation(summary = "私信权限预检")
+    @PostMapping("/dm/permission")
+    public AjaxResult dmPermission(String target_member_id)
+    {
+        return invoke("IM 私信权限预检异常",
+                () -> sendPolicyService.permission(getAppUserId(), Convert.toLong(target_member_id, 0L)));
+    }
+
+    @Operation(summary = "消息请求列表")
+    @PostMapping("/dm/requests")
+    public AjaxResult dmRequests(String box)
+    {
+        return invoke("IM 消息请求列表异常", () -> sendPolicyService.listRequests(getAppUserId(), box));
+    }
+
+    @Operation(summary = "接受消息请求")
+    @PostMapping("/dm/request/accept")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult dmAccept(String conversation_id)
+    {
+        return invoke("IM 接受消息请求异常", () -> {
+            sendPolicyService.accept(getAppUserId(), Convert.toLong(conversation_id, 0L));
+            return null;
+        });
+    }
+
+    @Operation(summary = "拒绝消息请求")
+    @PostMapping("/dm/request/decline")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult dmDecline(String conversation_id)
+    {
+        return invoke("IM 拒绝消息请求异常", () -> {
+            sendPolicyService.decline(getAppUserId(), Convert.toLong(conversation_id, 0L));
+            return null;
+        });
+    }
+
+    // ===== 12-19 #47 群聊扩展：编辑、撤回、置顶、搜索、慢速模式 =====
+
+    @Operation(summary = "编辑群消息")
+    @PostMapping("/message/edit")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult editMessage(String message_id, String content)
+    {
+        return invoke("IM 编辑消息异常",
+                () -> groupExtrasService.edit(getAppUserId(), Convert.toLong(message_id, 0L), content));
+    }
+
+    @Operation(summary = "撤回群消息")
+    @PostMapping("/message/recall")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult recallMessage(String message_id)
+    {
+        return invoke("IM 撤回消息异常",
+                () -> groupExtrasService.recall(getAppUserId(), Convert.toLong(message_id, 0L)));
+    }
+
+    @Operation(summary = "置顶群消息")
+    @PostMapping("/message/pin")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult pinMessage(String message_id)
+    {
+        return invoke("IM 置顶消息异常",
+                () -> groupExtrasService.pin(getAppUserId(), Convert.toLong(message_id, 0L)));
+    }
+
+    @Operation(summary = "取消置顶群消息")
+    @PostMapping("/message/unpin")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult unpinMessage(String message_id)
+    {
+        return invoke("IM 取消置顶异常", () -> {
+            groupExtrasService.unpin(getAppUserId(), Convert.toLong(message_id, 0L));
+            return null;
+        });
+    }
+
+    @Operation(summary = "群置顶列表")
+    @PostMapping("/group/pins")
+    public AjaxResult groupPins(String conversation_id)
+    {
+        return invoke("IM 群置顶列表异常",
+                () -> groupExtrasService.listPins(getAppUserId(), Convert.toLong(conversation_id, 0L)));
+    }
+
+    @Operation(summary = "群内搜索")
+    @PostMapping("/group/search")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult groupSearch(String conversation_id, String keyword, String sender_id,
+                                  String from_date, String to_date, String cursor_id, String size)
+    {
+        return invoke("IM 群内搜索异常", () -> groupExtrasService.search(getAppUserId(),
+                Convert.toLong(conversation_id, 0L), keyword, Convert.toLong(sender_id, null),
+                from_date, to_date, Convert.toLong(cursor_id, null), Convert.toInt(size, 20)));
+    }
+
+    @Operation(summary = "设置群慢速模式")
+    @PostMapping("/group/slow-mode")
+    @RateLimiter(time = 60, count = 20, limitType = LimitType.MEMBER)
+    public AjaxResult groupSlowMode(String conversation_id, String seconds)
+    {
+        return invoke("IM 设置慢速模式异常", () -> groupExtrasService.setSlowMode(getAppUserId(),
+                Convert.toLong(conversation_id, 0L), Convert.toInt(seconds, null)));
+    }
+
+    @Operation(summary = "群设置")
+    @PostMapping("/group/settings")
+    public AjaxResult groupSettings(String conversation_id)
+    {
+        return invoke("IM 群设置异常",
+                () -> groupExtrasService.settings(getAppUserId(), Convert.toLong(conversation_id, 0L)));
+    }
+
+    private interface Action { Object run(); }
+
+    private AjaxResult invoke(String logMessage, Action action)
+    {
+        try
+        {
+            return AjaxResult.success(action.run());
+        }
+        catch (ServiceException e)
+        {
+            return bizError(e);
+        }
+        catch (Exception e)
+        {
+            logger.error(logMessage, e);
+            return AjaxResult.error("操作失败，请稍后重试");
+        }
+    }
+
+    /**
+     * 业务拒绝(拉黑、违规、参数)把后端原话给用户;其余异常仍走通用文案,不外泄内部信息(3-22)。
+     * 12-19:带 IM_* 稳定错误码时一并下发 errorCode(及慢速模式的 retryAfterSeconds 等 data),供 App/小程序分支。
+     */
     private static AjaxResult bizError(ServiceException e)
     {
-        return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        AjaxResult result = new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        String errorCode = e.getDetailMessage();
+        if (errorCode != null && errorCode.matches("IM_[A-Z_]{2,60}"))
+        {
+            result.put("errorCode", errorCode);
+            if (e.getData() != null) result.put(AjaxResult.DATA_TAG, e.getData());
+        }
+        return result;
     }
 }

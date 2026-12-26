@@ -15,10 +15,16 @@
 | `/api/logout` | POST, Authorization | — | `code:200` | — | AppAuthWireContractTest |
 | `/api/activity/list` | POST multipart | is_my, pageNum, pageSize, keyword? | `code:200`, `rows[]` 或 `data{rows,total}`；行：`id` 数字>0、`name` 字符串（必填）、`minAmout`(拼写如此)数字、`startDate/endDate` 字符串 `yyyy-MM-dd HH:mm:ss`、lat/lng/distance 字符串或数字、`sysCategoryList[].categoryName`、`isLiked` 0/1/2 | `code:401` → unauthorized | AppActivityListWireContractTest |
 | `/api/activity/info` | POST multipart | id | `code:200`, `data` 为 null → 活动不存在；`errorCode:"ACTIVITY_CANCELLED"` → 已取消 | — | （App 侧解码已有测试） |
+| `/api/team/info` | POST JSON | teamId 或 inviteCode | `code:200`, `data{team,members,joined,leader,seats,invite,viewer}`；**成员**另有 `session`。邀请预览（非成员凭有效邀请码）的 `team` 只有 `id,title,status,joinMode,joinedCount,maxMembers,activityId`；`activityId` = 场次队伍（ownerType 2）的 ownerId，否则 null。**成员**看到完整 `team`，外加 `session{activityId,name,startDate,placeName}`：`startDate` 与 `/api/team/nearby` 的 `startDate` 同名同格式（`yyyy-MM-dd HH:mm:ss`，Asia/Shanghai），`placeName` = 场次 `address_name`；不回完整地址、坐标、价格。非场次队伍、场次缺失/已删或读取失败时 `session:null`，其余照旧。非成员没有 `session` 键 | 非成员无邀请码 / 邀请失效 → `code:500,errorCode:"TEAM_INFO_REFUSED"`（不变） | PlayTeamServiceImplTest, ApiPlayTeamInfoRefusalTest |
+| `/api/im/conversations` | POST | — | `code:200`, `data[]`；行：`conversationId,type,lastMsgType,lastMsgText,lastMsgAt,`**`lastMsgSenderId`**`,unread,muted,counterparty,dmRequest`。`lastMsgSenderId` 是生成 `lastMsgType/lastMsgText/lastMsgAt` 的同一条最新可见消息的发送者；无可见消息、发送者缺失或 ≤0（系统、客服）为 null；撤回的消息保留发送者。后台客服会话列表不变 | `code:401` → unauthorized | ImConversationBatchReadTest, ImConversationBatchReadMySqlIT, ImClubConversationBatchMySqlIT |
 
 ### 本 PR 的后端增量修复（只加字段，不改既有字段/语义）
 1. `SmsVerificationService.SendResult` 增加 `errorCode`，`/api/sms/send` 失败时随包体下发 `errorCode`。此前 App 的 `AuthChannelError.sms(errorCode:)` 永远拿不到值，限流/日上限/海外号码全落到通用 "请求失败"。
 2. `/api/userInfo` 的 `appUser` 增加 `role`（只读 token 本人 `ums_member.role`，空则不输出）。此前会话对象不含 role，App `currentAccount` 在未开 fallback 时一律 `malformedResponse`，冷启动恢复会话失败被踢回登录。
+
+### 1224 只读增量（只加键，不改不删既有键）
+3. `/api/team/info`：邀请预览的 `team` 加 `activityId`（没票的人凭它去买这一场的票）；成员加顶层 `session{activityId,name,startDate,placeName}`。非成员拿不到 `session`，也仍拿不到邀请码、队长/成员 id、ownerType 与创建时间。
+4. `/api/im/conversations`：每行加 `lastMsgSenderId`（规则见上表）。
 
 ### 已知但未在后端修的差异
 - `/api/login/apple`：App 发 `givenName/familyName`，master 的 `loginApple(String identityToken)` 不接收（被忽略，新账号仍叫默认昵称）。需新增参数，属行为变更，留给 owner。

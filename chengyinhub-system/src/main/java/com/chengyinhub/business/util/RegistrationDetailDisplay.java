@@ -82,7 +82,7 @@ public final class RegistrationDetailDisplay {
             return verdict.reason;
         }
         if (verdict.refundable && verdict.deadline != null) {
-            String deadlineText = "可免费取消至 " + formatCnDeadline(verdict.deadline);
+            String deadlineText = "可免费取消至 " + formatDeadline(verdict.deadline, registration);
             // F-W5-07:¥0 免费单没有「全额退/不退」可言,不能挂收费票的退款规则句。
             if (isFreeOrder(registration)) {
                 return "免费报名，" + deadlineText;
@@ -106,6 +106,17 @@ public final class RegistrationDetailDisplay {
         }
         Long points = registration.getPointUsed();
         return points == null || points <= 0L;
+    }
+
+    /**
+     * 订单带了下单时的当地时区就写当地时刻 + 短时区名(ClubEventZone.label,如「12月31日 16:00 PST」);
+     * 没有时区(或就是中国时间)时与今天逐字相同。只改文字,截止时刻本身仍按中国时间口径算好。
+     */
+    private static String formatDeadline(Date deadline, CmsRegistration registration) {
+        java.time.ZoneId zone = registration == null ? null
+                : com.chengyinhub.business.service.support.ClubEventZone.stored(registration.getTimezone());
+        if (zone == null) return formatCnDeadline(deadline);
+        return com.chengyinhub.business.service.support.ClubEventZone.label(deadline, zone, "M月d日 HH:mm");
     }
 
     private static String formatCnDeadline(Date deadline) {

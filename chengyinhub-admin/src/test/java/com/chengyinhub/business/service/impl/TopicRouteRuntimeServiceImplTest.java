@@ -1982,6 +1982,72 @@ class TopicRouteRuntimeServiceImplTest {
     }
 
     /**
+     * QA-451 主题路线:拍照站「不拍照继续」由到达收尾后,进度行与路线推进参数和交照片完全相同
+     * (outcome=COMPLETED、触发 CHOICE、服务端进度回执),见 ApiPlayGpsGeofenceValidationTest。
+     * 这里用真主题引擎、按发布冻结的主题配置走完两站拍照站:没完成第一站时第二站锁着;
+     * 第一站收尾后第二站打开;同一动作重放不再写;最后一站收尾后本局正常结束并落到冻结的结局。
+     */
+    @Test
+    void themedLinearRunOpensTheNextPhotoStopAndReachesTheFrozenEndingAfterArrivalFinishes() throws Exception {
+        useLinearJourneyTopic();
+        CmsTopic topic = topicMapper.selectCmsTopicById(10L);
+        topic.setJourneyRulesJson(GenericRouteRuntimeServiceTest.rules());
+        topic.setThemeRuntimeConfigJson("{\"schemaVersion\":1,\"hpName\":\"体力\",\"endings\":["
+                + "{\"id\":\"walked\",\"title\":\"走完了\",\"fallback\":true,\"success\":true}]}");
+        CmsTopicNode one = node(1L, 1L); one.setTemplateId(901L);
+        CmsTopicNode two = node(2L, 2L); two.setTemplateId(901L);
+        when(nodeMapper.selectCmsTopicNodeList(any(CmsTopicNode.class))).thenReturn(Arrays.asList(one, two));
+        when(nodeMapper.selectCmsTopicNodeById(1L)).thenReturn(one);
+        when(nodeMapper.selectCmsTopicNodeById(2L)).thenReturn(two);
+        CmsMemberTemplate photo = new CmsMemberTemplate(); photo.setId(901L); photo.setValidationMethod(2);
+        when(templateMapper.selectCmsMemberTemplateById(901L)).thenReturn(photo);
+        when(templateMapper.selectCmsMemberTemplateByIds(any(List.class))).thenReturn(Collections.singletonList(photo));
+        topic.setPublishedRouteGraphJson(runtime.freezePublication(topic, null));
+        // 发布后草稿删掉主题与结局:进行中的局只认冻结的那份。
+        topic.setJourneyRulesJson(null); topic.setThemeRuntimeConfigJson(null); topic.setPublishedThemeRuntimeConfigJson(null);
+        when(routeMapper.updateStateCas(any(TopicRouteSession.class))).thenReturn(1);
+        java.util.List<PlayerNodeProgress> facts = new java.util.ArrayList<>();
+        when(progressMapper.selectPlayerNodeProgressList(any(PlayerNodeProgress.class))).thenAnswer(inv -> {
+            PlayerNodeProgress probe = inv.getArgument(0);
+            java.util.List<PlayerNodeProgress> rows = new java.util.ArrayList<>();
+            for (PlayerNodeProgress fact : facts)
+                if (probe.getNodeId() == null || probe.getNodeId().equals(fact.getNodeId())) rows.add(fact);
+            return rows;
+        });
+
+        TopicRouteState opened = runtime.state(7L, 10L, 0L);
+        assertEquals(TopicRouteState.LINEAR, opened.getRouteMode());
+        assertEquals(1L, opened.getCurrentNodeId());
+        assertEquals("走完了", json.readTree(stored[0].getConfigSnapshotJson())
+                .path("themeConfig").path("endings").path(0).path("title").asText(), "结局按发布冻结");
+        assertFalse(runtime.canPlay(7L, 10L, 0L, 2L), "第一站没收尾,第二站锁着");
+        assertThrows(IllegalStateException.class, () -> runtime.advance(7L, 10L, 0L, 0, "skip-early", "CHOICE",
+                new NodeOutcome(2L, "COMPLETED", "player-node-progress:702")), "锁着的站没有完成事实,不能推进");
+
+        PlayerNodeProgress first = new PlayerNodeProgress(); first.setNodeId(1L); first.setStatus(1); facts.add(first);
+        TopicRouteState afterFirst = runtime.advance(7L, 10L, 0L, 0, "skip-photo-1", "CHOICE",
+                new NodeOutcome(1L, "COMPLETED", "player-node-progress:701"));
+        assertEquals(2L, afterFirst.getCurrentNodeId(), "下一站打开");
+        assertEquals(TopicRouteState.PLAYABLE, afterFirst.getNodeStates().get(2L));
+        assertTrue(runtime.canPlay(7L, 10L, 0L, 2L));
+        assertEquals(Integer.valueOf(TopicRouteSession.STATUS_RUNNING), stored[0].getStatus());
+        TopicRouteState replayed = runtime.advance(7L, 10L, 0L, 0, "skip-photo-1", "CHOICE",
+                new NodeOutcome(1L, "COMPLETED", "player-node-progress:701"));
+        assertEquals(json.valueToTree(afterFirst), json.valueToTree(replayed), "同一请求原样回执");
+        verify(routeMapper, times(1)).updateStateCas(any(TopicRouteSession.class));
+
+        PlayerNodeProgress last = new PlayerNodeProgress(); last.setNodeId(2L); last.setStatus(1); facts.add(last);
+        runtime.advance(7L, 10L, 0L, 1, "skip-photo-2", "CHOICE",
+                new NodeOutcome(2L, "COMPLETED", "player-node-progress:702"));
+        assertEquals(Integer.valueOf(TopicRouteSession.STATUS_COMPLETED), stored[0].getStatus(), "最后一站收尾,本局正常结束");
+        JsonNode result = json.readTree(stored[0].getStateJson()).path("themeRuntime").path("result");
+        assertEquals("COMPLETED", result.path("reason").asText());
+        assertTrue(result.path("success").asBoolean());
+        assertEquals("walked", result.path("endingId").asText(), "落到冻结的结局");
+        verify(routeMapper, times(2)).updateStateCas(any(TopicRouteSession.class));
+    }
+
+    /**
      * R19-INT 收口 a:只配 roleViews 的线性主题也必须建局 —— 双人视角分半要用本局 activityId
      * 定队伍,不建局时 /api/play/encounter 直接报「这一局还没开始」,本人那一半永远拿不到。
      * 冻结快照里 roleViews 必须在,到店后才读得到这一半。
@@ -2334,6 +2400,164 @@ class TopicRouteRuntimeServiceImplTest {
         completedStations(27L, 29L, 30L, 31L, 32L);
         assertEquals(28L, runtime.state(7L, 10L, 0L).getCurrentNodeId());
         assertTrue(runtime.canPlay(7L, 10L, 0L, 28L));
+    }
+
+    // ---- QA-454:站点列表的只读准入 stationAccess 与 canPlay 同一条判据 ----
+
+    /** 线性旅程局 count 站:1 号站挂 effects 模板让本主题建局;末站另挂前置站 2(unlock-after)。 */
+    private List<CmsTopicNode> linearJourneyStations(int count) {
+        useLinearJourneyTopic();
+        List<CmsTopicNode> stations = new ArrayList<>();
+        for (long id = 1; id <= count; id++) {
+            CmsTopicNode station = node(id, id);
+            if (id == 1) station.setTemplateId(101L);
+            stations.add(station);
+            when(nodeMapper.selectCmsTopicNodeById(id)).thenReturn(station);
+        }
+        stations.get(count - 1).setUnlockAfterNodeId(2L);
+        when(nodeMapper.selectCmsTopicNodeList(any(CmsTopicNode.class))).thenReturn(stations);
+        CmsMemberTemplate effects = template(101L, "{\"effects\":[{\"op\":\"INC\",\"var\":\"counter.visits\",\"value\":1}]}");
+        when(templateMapper.selectCmsMemberTemplateByIds(any())).thenReturn(Collections.singletonList(effects));
+        when(templateMapper.selectCmsMemberTemplateById(101L)).thenReturn(effects);
+        when(routeMapper.updateStateCas(any(TopicRouteSession.class))).thenReturn(1);
+        return stations;
+    }
+
+    private Object[] routeMocks() {
+        return new Object[] {routeMapper, topicMapper, nodeMapper, templateMapper, progressMapper,
+                activityMapper, registrationMapper, roleMapper, cmsTopicChapterMapper};
+    }
+
+    /** 本次调用打到 mapper 的次数;readOnly 时每一次都必须是 select。 */
+    private int mapperCalls(boolean readOnly) {
+        int calls = 0;
+        for (Object mapper : routeMocks()) {
+            for (org.mockito.invocation.Invocation call : org.mockito.Mockito.mockingDetails(mapper).getInvocations()) {
+                if (readOnly) assertTrue(call.getMethod().getName().startsWith("select"),
+                        "站点列表只读,不许调 " + call.getMethod().getName());
+                calls++;
+            }
+        }
+        return calls;
+    }
+
+    @Test
+    void stationAccessAgreesWithCanPlayForEveryStopOfARunningLinearRun() {
+        List<CmsTopicNode> stations = linearJourneyStations(5);
+        completedStations();
+        assertEquals(99L, runtime.state(7L, 10L, 0L).getSessionId(), "本局已建好");
+        Long[][] progress = {{}, {1L}, {1L, 2L}, {1L, 2L, 3L}, {1L, 3L, 4L}, {1L, 2L, 3L, 4L}, {1L, 2L, 3L, 4L, 5L}};
+        for (Long[] done : progress) {
+            completedStations(done);
+            clearInvocations(routeMocks());
+            Map<Long, Boolean> access = runtime.stationAccess(7L, 10L, 0L);
+            mapperCalls(true);
+            assertNotNull(access);
+            for (CmsTopicNode station : stations) {
+                assertEquals(runtime.canPlay(7L, 10L, 0L, station.getId()), access.get(station.getId()),
+                        "已完成 " + Arrays.toString(done) + " 时第 " + station.getId() + " 站:列表与 /arrive 的判据不一致");
+            }
+        }
+        completedStations(1L);
+        Map<Long, Boolean> afterFirst = runtime.stationAccess(7L, 10L, 0L);
+        assertEquals(Boolean.TRUE, afterFirst.get(1L), "已完成的第一站");
+        assertEquals(Boolean.TRUE, afterFirst.get(2L), "下一站");
+        assertEquals(Boolean.FALSE, afterFirst.get(3L), "再往后的站");
+        assertEquals(Boolean.FALSE, afterFirst.get(5L), "挂前置站的末站");
+        completedStations(1L, 3L, 4L);
+        assertEquals(Boolean.FALSE, runtime.stationAccess(7L, 10L, 0L).get(5L), "前置站 2 没完成,末站不放行");
+    }
+
+    @Test
+    void stationAccessNeverWritesNorOpensARun() {
+        linearJourneyStations(3);
+        completedStations();
+        clearInvocations(routeMocks());
+        assertNull(runtime.stationAccess(7L, 10L, 0L), "还没有本局:不替玩家建局,列表维持原口径");
+        mapperCalls(true);
+        verify(routeMapper, never()).insertSession(any(TopicRouteSession.class));
+        assertNull(stored[0]);
+
+        runtime.state(7L, 10L, 0L);
+        String before = stored[0].getStateJson();
+        completedStations(1L);
+        clearInvocations(routeMocks());
+        assertNotNull(runtime.stationAccess(7L, 10L, 0L));
+        mapperCalls(true);
+        assertEquals(before, stored[0].getStateJson(), "只读不改本局状态");
+    }
+
+    @Test
+    void stationAccessLeavesOtherRunsAsToday() throws Exception {
+        // 老线性主题(无旅程规则、无本局)
+        CmsTopic topic = topicMapper.selectCmsTopicById(10L);
+        topic.setRouteMode("LINEAR"); topic.setRouteGraphJson(null); topic.setPublishedRouteGraphJson(null);
+        assertNull(runtime.stationAccess(7L, 10L, 0L), "无本局的老线性主题");
+
+        // 已结束的局
+        linearJourneyStations(3);
+        completedStations();
+        runtime.state(7L, 10L, 0L);
+        stored[0].setStatus(TopicRouteSession.STATUS_COMPLETED);
+        assertNull(runtime.stationAccess(7L, 10L, 0L), "已结束的局");
+        stored[0].setStatus(TopicRouteSession.STATUS_RUNNING);
+        assertNotNull(runtime.stationAccess(7L, 10L, 0L));
+
+        // 主题局(通用个人局):有本人任务,准入由任务规则决定
+        ObjectNode snapshot = (ObjectNode) json.readTree(stored[0].getConfigSnapshotJson());
+        snapshot.putObject("themeConfig").putObject("gameplayRuntime").putArray("quests").addObject().put("nodeId", 2L);
+        stored[0].setConfigSnapshotJson(snapshot.toString());
+        assertNull(runtime.stationAccess(7L, 10L, 0L), "主题局");
+
+        // 分支局
+        stored[0] = null;
+        useBranchTopicForStationAccess();
+        runtime.state(7L, 10L, 0L);
+        assertNotNull(stored[0]);
+        assertNull(runtime.stationAccess(7L, 10L, 0L), "分支局");
+    }
+
+    private void useBranchTopicForStationAccess() {
+        CmsTopic topic = topicMapper.selectCmsTopicById(10L);
+        topic.setRouteMode("BRANCH_GRAPH");
+        topic.setRouteGraphJson("{\"schemaVersion\":1,\"startNodeId\":1,\"terminalNodeIds\":[2]," +
+                "\"edges\":[{\"id\":\"go\",\"fromNodeId\":1,\"toNodeId\":2," +
+                "\"trigger\":{\"type\":\"CHOICE\",\"outcomeCode\":\"COMPLETED\"}}]}");
+        topic.setPublishedRouteGraphJson(topic.getRouteGraphJson());
+        topic.setPublishedConfigVersion(3L);
+        CmsTopicNode one = node(1L, 1L); CmsTopicNode two = node(2L, 2L);
+        when(nodeMapper.selectCmsTopicNodeList(any(CmsTopicNode.class))).thenReturn(Arrays.asList(one, two));
+        when(nodeMapper.selectCmsTopicNodeById(1L)).thenReturn(one);
+        when(nodeMapper.selectCmsTopicNodeById(2L)).thenReturn(two);
+    }
+
+    @Test
+    void stationAccessQueryCountDoesNotGrowWithStops() {
+        linearJourneyStations(3);
+        completedStations();
+        runtime.state(7L, 10L, 0L);
+        completedStations(1L);
+        clearInvocations(routeMocks());
+        assertEquals(3, runtime.stationAccess(7L, 10L, 0L).size());
+        int threeStops = mapperCalls(true);
+
+        stored[0] = null;
+        List<CmsTopicNode> forty = linearJourneyStations(40);
+        completedStations();
+        runtime.state(7L, 10L, 0L);
+        completedStations(1L);
+        clearInvocations(routeMocks());
+        assertEquals(40, runtime.stationAccess(7L, 10L, 0L).size());
+        int fortyStops = mapperCalls(true);
+
+        clearInvocations(routeMocks());
+        for (CmsTopicNode station : forty) runtime.canPlay(7L, 10L, 0L, station.getId());
+        int canPlayPerStop = mapperCalls(false);
+
+        System.out.println("QA-454 stationAccess mapper calls: 3 stops=" + threeStops + ", 40 stops=" + fortyStops
+                + "; canPlay once per stop for 40 stops=" + canPlayPerStop);
+        assertEquals(threeStops, fortyStops, "40 站与 3 站查询数相同:不按站多查");
+        assertTrue(fortyStops < canPlayPerStop, "一次读全路线,不是逐站调 canPlay");
     }
 
     @Test

@@ -10,6 +10,7 @@
     "20261219_club_loop_calendar": [],
     "20261219_club_loop_rsvp": ["20261012_app_media_asset", "20261012_app_media_asset_namespaces"],
     "20261219_usage_records": ["compliance_consent_deregister_20260711", "compliance_agreement_docs_20260711"],
+    "20261219_im_dm_gate_group_extras": ["im"],
     "20261210_external_game": ["topic_source_menu_20260722", "20261101_author_write_receipt"],
     "content_i18n_20261209": ["p3_phase_b_player_world_creator"],
     "content_i18n_preset_tables_20261222": ["preset_route", "p3_phase_b_player_world_creator"],
@@ -38,6 +39,9 @@
     "20261111_creator_income_detail_idempotency": ["p3_phase_b_player_world_creator"],
     "20261111_ai_generation_log_retention_index": ["ai_generation_log"],
     "20261111_aigc_filing_config_seed": [],
+    "20261222_play_crew": ["20260820_play_team_core"],
+    "20261222_play_invite": ["20261222_play_crew", "20261222_play_presence_choice"],
+    "20261222_play_open_team": ["20261222_play_crew"],
     "zz_questo_collation_align_20261109": ["20261108_play_help_run_quota", "20261108_registration_seat_invitation", "20261108_topic_content_revision", "marketing_attribution_20261108", "marketing_extra_seat_20261108", "marketing_product_20261108", "marketing_promotion_20261108", "marketing_redemption_constraint_name_20261108", "marketing_revenue_allocation_20261108", "marketing_z_channel_voucher_20261108", "public_content_catalog_20261108", "public_content_catalog_index_shape_20261109", "video_bounty_group_verification_20261108", "video_bounty_host_tip_20261108", "z_channel_voucher_snapshot_20261109", "z_marketing_revenue_channel_reverse_kind_20261108", "z_marketing_revenue_channel_reverse_kind_index_shape_20261109", "z_workshop_apple_iap_20261109", "z_workshop_paid_review_20261109"],
     "20261109_app_media_provenance": ["20261012_app_media_asset", "20261012_app_media_asset_namespaces"],
     "club_host_reservation_20261109": ["club_role_event_ops_20260823", "club_waitlist_offer_window_20260911"],
@@ -151,6 +155,7 @@
     "20261027_user_invoice_processing_backfill": ["20261026_user_invoice_processing", "20261022_f7_user_invoice"],
     "20261027_orient_scoring_menu_grants": ["20261012_missing_business_menu", "topic_source_menu_20260722", "web_admin_roles_20260719"],
     "20261025_coop_invite_request_receipt": [],
+    "20261226_club_badge_request_receipt": [],
     "20261028_remove_wildlife_theme": ["seed_official_solo_story_topics_20260823", "publish_solo_story_topics_20260827"],
     "20261028_template_shelf_list_free_explore": ["seed_shanghai_solo_topics_20260822", "seed_topic_template_shelf_20260726"],
     "20261025_official_poi_quotes": ["20261024_official_roam_challenges"],
@@ -1028,6 +1033,7 @@
     "20261222_account_media_erasure": ["20261012_app_media_asset", "20261012_app_media_asset_namespaces"],
     "20261222_account_media_erasure_job_post_deploy": ["20261222_account_media_erasure"],
     "20261222_member_age_band": ["20261217_member_hero_bg"],
+    "20261222_play_presence_choice": [],
     "20261218_xmas_station_photo_ai": [],
     "20261218_xmas_station_photo_text": [],
     "20261218_xmas_final_stop_feedback": [],
@@ -1045,6 +1051,8 @@
     "20261222_apple_pass": ["20261110_platform_pass", "20261113_platform_pass_hardening"],
     "20261222_apple_pass_notification_shape": ["20261222_apple_pass"],
     "20261222_k1_club_directory_roster_indexes": ["club"],
-    "20261219_club_loop_checkin": ["club_lead", "p4_badge_def_engine", "p5_identity_card_seed", "club_role_assignment_20260823"]
+    "20261219_club_loop_checkin": ["club_lead", "p4_badge_def_engine", "p5_identity_card_seed", "club_role_assignment_20260823"],
+    "20261222_club_event_timezone": [],
+    "20261226_registration_timezone": []
   }
 }

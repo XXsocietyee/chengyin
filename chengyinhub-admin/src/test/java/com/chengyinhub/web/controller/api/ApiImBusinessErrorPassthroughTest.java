@@ -38,6 +38,32 @@ class ApiImBusinessErrorPassthroughTest {
     }
 
     @Test
+    void refusedTextPassesItsCodeThroughWithTheSameCodeAndMessage() {
+        when(service.send(eq(42L), eq(100L), isNull(), eq(1), eq("坏话"), isNull()))
+                .thenThrow(new ServiceException("内容含违规信息").setDetailMessage("IM_TEXT_REJECTED"));
+        AjaxResult rejected = controller.send("100", null, "1", "坏话", null);
+        assertEquals(500, rejected.get(AjaxResult.CODE_TAG));
+        assertEquals("内容含违规信息", rejected.get(AjaxResult.MSG_TAG));
+        assertEquals("IM_TEXT_REJECTED", rejected.get("errorCode"));
+
+        when(service.send(eq(42L), eq(100L), isNull(), eq(1), eq("hi"), isNull()))
+                .thenThrow(new ServiceException("内容审核服务繁忙，请稍后重试").setDetailMessage("IM_TEXT_CHECK_UNAVAILABLE"));
+        AjaxResult unavailable = controller.send("100", null, "1", "hi", null);
+        assertEquals(500, unavailable.get(AjaxResult.CODE_TAG));
+        assertEquals("IM_TEXT_CHECK_UNAVAILABLE", unavailable.get("errorCode"));
+    }
+
+    @Test
+    void refusalWithoutCodeStillHasNoErrorCode() {
+        when(service.send(eq(42L), eq(100L), isNull(), eq(2), eq("https://o/a.jpg"), isNull()))
+                .thenThrow(new ServiceException("内容审核服务繁忙，请稍后重试"));
+        AjaxResult result = controller.send("100", null, "2", "https://o/a.jpg", null);
+        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertEquals("内容审核服务繁忙，请稍后重试", result.get(AjaxResult.MSG_TAG));
+        assertEquals(false, result.containsKey("errorCode"));
+    }
+
+    @Test
     void unexpectedFailuresStillUseTheGenericMessage() {
         doThrow(new IllegalStateException("jdbc url leaked")).when(service).block(42L, 7L);
         assertEquals("操作失败，请稍后重试", controller.block("7").get(AjaxResult.MSG_TAG));

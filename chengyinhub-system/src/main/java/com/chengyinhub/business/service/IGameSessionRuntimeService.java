@@ -19,6 +19,13 @@ public interface IGameSessionRuntimeService {
     com.chengyinhub.business.domain.route.TopicRouteState querySharedRouteState(Long memberId, Long topicId, Long activityId);
     /** Server-only original snapshot. No initialization, zero-HP refresh, effects or writes. */
     default com.fasterxml.jackson.databind.JsonNode querySharedRouteSnapshot(Long memberId, Long topicId, Long activityId, Long nodeId) { return null; }
+    /**
+     * QA-097b 只读、不加锁:共享局里每站的 {gameSessionId, teamId, authorityEpoch, runtimeInstance}。
+     * 一次请求只读一次本队 story(普通 select,不 FOR UPDATE),访问校验与 querySharedRouteSnapshot 相同。
+     * 非共享局返回 null。
+     */
+    default Map<Long, com.fasterxml.jackson.databind.JsonNode> querySharedRouteInstances(Long memberId, Long topicId, Long activityId,
+            java.util.Collection<Long> nodeIds) { return null; }
     default com.chengyinhub.business.domain.route.TopicRouteState sharedRouteState(Long memberId, Long topicId, Long activityId) { return null; }
     default com.fasterxml.jackson.databind.JsonNode sharedRouteSnapshot(Long memberId, Long topicId, Long activityId, Long nodeId) { return null; }
     default com.fasterxml.jackson.databind.JsonNode recordSharedZeroChallengeResult(Long memberId,Long topicId,Long activityId,Long nodeId,String instance,String submissionId,boolean passed,Long hits,boolean retry,Integer authorityEpoch) { throw new UnsupportedOperationException(); }

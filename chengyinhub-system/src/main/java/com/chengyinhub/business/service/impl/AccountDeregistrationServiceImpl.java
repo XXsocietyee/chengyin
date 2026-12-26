@@ -89,6 +89,9 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
     private AccountMediaErasureService mediaErasure;
     @Autowired
     private JoinedAccounts joinedAccounts;
+    /** 一起玩在场名单:注销时摘 Redis 名单条目(回答行 play_presence_choice 由 AccountFootprintEraser 按表删)。只装配部分组件的测试上下文没有它。 */
+    @Autowired(required = false)
+    private PlayPresenceRedisStore playPresenceStore;
 
     @Override
     public DeregistrationStatusVO precheck(Long memberId) {
@@ -412,6 +415,8 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         deregistrationMapper.deleteAppleAccountCodes(memberId);
         deregistrationMapper.deleteMemberAddresses(memberId);
         roamHangoutService.closeAllByMember(memberId);   // 附近的局:局主没了,局转关、群转关
+        // 一起玩:从 Redis 在场名单摘掉本人(尽力而为,条目 150 秒内也会自行过期);回答行由下面的 footprintEraser 删
+        if (playPresenceStore != null) playPresenceStore.eraseMember(memberId);
         footprintEraser.erase(memberId);   // 到访/坐标/时刻/设备足迹;放在关局之后,关局仍要读原行
     }
 

@@ -237,9 +237,65 @@ class ImConversationBatchReadTest
         verifyNoInteractions(conversations,messages,profiles,topics);
     }
 
+    // 1224:lastMsgSenderId 取同一条最新可见消息的发送者;系统 / 客服(0、负数、缺失)与空会话为 null,撤回保留发送者。
+    @Test
+    void lastMsgSenderIdComesFromTheSameLatestMessage()
+    {
+        ConversationSummary otherText = row(1, 11L, "2026-10-23 10:00:01.000000");
+        otherText.getLatest().setSenderId(88L);
+        ConversationSummary ownText = row(2, 12L, "2026-10-23 10:00:02.000000");
+        ownText.getLatest().setSenderId(7L);
+        ConversationSummary picture = row(3, 13L, "2026-10-23 10:00:03.000000");
+        picture.getLatest().setSenderId(88L); picture.getLatest().setMsgType(ImMessage.MSG_IMAGE);
+        ConversationSummary system = row(4, 14L, "2026-10-23 10:00:04.000000");
+        system.getConversation().setType(ImConversation.TYPE_SYSTEM); system.getLatest().setSenderId(0L);
+        ConversationSummary negative = row(5, 15L, "2026-10-23 10:00:05.000000");
+        negative.getConversation().setType(ImConversation.TYPE_MERCHANT); negative.getLatest().setSenderId(-1L);
+        ConversationSummary missingSender = row(6, 16L, "2026-10-23 10:00:06.000000");
+        ConversationSummary recalled = row(7, 17L, "2026-10-23 10:00:07.000000");
+        recalled.getLatest().setSenderId(88L); recalled.getLatest().setStatus(ImMessage.STATUS_RECALLED);
+        ConversationSummary group = row(8, 18L, "2026-10-23 10:00:08.000000");
+        group.getConversation().setType(ImConversation.TYPE_GROUP); group.getConversation().setBizKey("club_42");
+        group.getLatest().setSenderId(55L);
+        ConversationSummary empty = row(9, null, null);
+        when(members.selectMyConversationSummaries(7L)).thenReturn(
+                Arrays.asList(otherText, ownText, picture, system, negative, missingSender, recalled, group, empty));
+        ClubConversationSummary club = new ClubConversationSummary();
+        club.setId(42L); club.setMemberId(9L); club.setStatus(1L); club.setDelFlag(0); club.setViewerMember(true);
+        when(members.selectClubConversationSummaries(7L, List.of(42L))).thenReturn(List.of(club));
+
+        List<Map<String, Object>> result = service().listConversations(7L);
+
+        java.util.Map<Long, Map<String, Object>> byId = new java.util.HashMap<>();
+        for (Map<String, Object> r : result)
+        {
+            assertEquals(java.util.Set.of("conversationId", "type", "lastMsgType", "lastMsgText", "lastMsgAt",
+                    "lastMsgSenderId", "unread", "muted", "counterparty", "dmRequest"), r.keySet());
+            byId.put((Long) r.get("conversationId"), r);
+        }
+        assertEquals(9, byId.size());
+        assertEquals(88L, byId.get(1L).get("lastMsgSenderId"));
+        assertEquals("message-1", byId.get(1L).get("lastMsgText"));
+        assertEquals(7L, byId.get(2L).get("lastMsgSenderId"));
+        assertEquals(88L, byId.get(3L).get("lastMsgSenderId"));
+        assertEquals("[图片]", byId.get(3L).get("lastMsgText"));
+        assertNull(byId.get(4L).get("lastMsgSenderId"));
+        assertEquals("message-4", byId.get(4L).get("lastMsgText"));
+        assertNull(byId.get(5L).get("lastMsgSenderId"));
+        assertNull(byId.get(6L).get("lastMsgSenderId"));
+        assertEquals(88L, byId.get(7L).get("lastMsgSenderId"));
+        assertEquals(ImServiceImpl.RECALLED_SUMMARY, byId.get(7L).get("lastMsgText"));
+        assertEquals(55L, byId.get(8L).get("lastMsgSenderId"));
+        assertEquals(ImConversation.TYPE_GROUP, byId.get(8L).get("type"));
+        assertNull(byId.get(9L).get("lastMsgSenderId"));
+        assertNull(byId.get(9L).get("lastMsgType"));
+        assertEquals("", byId.get(9L).get("lastMsgText"));
+        verifyNoInteractions(conversations, messages, profiles, topics);
+    }
+
     private ImServiceImpl service()
     {
-        ImServiceImpl service = new ImServiceImpl();
+        ImServiceImpl service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(service, "memberMapper", members);
         ReflectionTestUtils.setField(service, "conversationMapper", conversations);
         ReflectionTestUtils.setField(service, "messageMapper", messages);

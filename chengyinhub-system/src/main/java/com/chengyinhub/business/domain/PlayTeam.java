@@ -14,6 +14,13 @@ public class PlayTeam extends BaseEntity {
     public static final int STATUS_ENDED = 3;
     public static final int STATUS_DISBANDED = 4;
 
+    /** 一起玩的免费私密队(PlayCrewService)。不对应场次、票或主题;活动队伍仍是 owner_type=2。 */
+    public static final int OWNER_TYPE_CREW = 91;
+
+    public static boolean isCrew(PlayTeam team) {
+        return team != null && Integer.valueOf(OWNER_TYPE_CREW).equals(team.getOwnerType());
+    }
+
     private Long id;
     private Integer ownerType;
     private Long ownerId;

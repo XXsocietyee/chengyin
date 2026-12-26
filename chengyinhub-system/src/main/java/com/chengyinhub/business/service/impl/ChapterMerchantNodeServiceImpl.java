@@ -339,7 +339,7 @@ public class ChapterMerchantNodeServiceImpl implements IChapterMerchantNodeServi
         node.setNodeAuditTime(new Date());
         node.setUpdateTime(new Date());
         nodeService.updateCmsTopicNode(node);
-        if (approve) republishPlayerRoute(topic);
+        if (approve) republishPlayerRoute(topic, java.util.Collections.singletonList(node.getId()));
         return node;
     }
 
@@ -348,10 +348,11 @@ public class ChapterMerchantNodeServiceImpl implements IChapterMerchantNodeServi
      * 主题过审后才招进来的商家点位(店名/玩法/权益/分身)不重编就永远到不了玩家端 ——
      * 2026-10-29 实走六店自由探索时玩家看到的全是建期占位节点。已发布主题在点位过审后重编一次。
      */
-    private void republishPlayerRoute(CmsTopic topic) {
+    private void republishPlayerRoute(CmsTopic topic, List<Long> approvedNodeIds) {
         if (topic == null || !Integer.valueOf(1).equals(topic.getStatus())
                 || topic.getPublishedConfigVersion() == null || topic.getPublishedConfigVersion() <= 0L) return;
-        topicService.publishApprovedRouteSnapshot(topic.getId());
+        // QA-407:别的商家的旧站答不出来不卡本次过审,只拒本次过审的站(其余记日志,见 TopicPublicationService)。
+        topicService.publishApprovedMerchantStops(topic.getId(), approvedNodeIds);
     }
 
     private void notifyPlayersOfReplacement(CmsTopic topic, Long chapterId, Long replacementOfferId) {
@@ -393,7 +394,11 @@ public class ChapterMerchantNodeServiceImpl implements IChapterMerchantNodeServi
             nodeService.updateCmsTopicNode(node);
             n++;
         }
-        if (approve && n > 0) republishPlayerRoute(topicMapper.selectCmsTopicByIdForUpdate(mine.get(0).getTopicId()));
+        if (approve && n > 0) {
+            List<Long> approvedIds = new java.util.ArrayList<>();
+            for (CmsTopicNode node : mine) approvedIds.add(node.getId());
+            republishPlayerRoute(topicMapper.selectCmsTopicByIdForUpdate(mine.get(0).getTopicId()), approvedIds);
+        }
         return n;
     }
 

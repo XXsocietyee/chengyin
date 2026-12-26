@@ -372,6 +372,9 @@ public interface ICmsTopicService
     /** 内容审核真正通过后，将当前草稿路线经发布门禁固化为玩家可读快照。 */
     void publishApprovedRouteSnapshot(Long topicId);
 
+    /** 自由探索商家点位过审后重编已发布路线;只因本次过审的站答不出来而拒绝(QA-407)。 */
+    void publishApprovedMerchantStops(Long topicId, java.util.Collection<Long> approvedNodeIds);
+
     /**
      * R19-PENDINGSHELL:内容审核通过后补建自办活动壳(幂等)。
      *

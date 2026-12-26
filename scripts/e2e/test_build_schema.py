@@ -258,6 +258,58 @@ class BuildSchemaMigrationSelectionTest(unittest.TestCase):
                         build_schema.REPO, target_commit="a" * 40,
                         dependency_path=build_schema.REPO / "ci/migration-dependencies.json")["migrations"])
 
+    # 《圣诞颂歌》上线后的内容更正:只改固定主题的业务行。空库没有这些行,
+    # 且部分脚本引用的列在回放顺序里更晚才建,不能当成结构重放。
+    XMAS_CONTENT_CORRECTIONS = {
+        "chengyinhub-admin/sql/migration_20261217_xmas_sh_ch1_nocoord.sql":
+            "322e8a96320c003deeadd536233fa9d907ba90d2341c406f9f0d61dc65b03ec8",
+        "chengyinhub-admin/sql/migration_20261218_xmas_carol_replay.sql":
+            "8b45f633b63d79a1809c7b27378632e5cdb3c8f1fd9398923207cf882ef7e18b",
+        "chengyinhub-admin/sql/migration_20261218_xmas_station_photo_ai.sql":
+            "42c810e410dc636a4aa949ba37fa15966b1df779d4f0e49557deef69f1d0f304",
+        "chengyinhub-admin/sql/migration_20261218_xmas_photo_requirement_short.sql":
+            "51035093d212dece9600fdc930dde51441378074b53377ba0a97340f6aa14350",
+        "chengyinhub-admin/sql/migration_20261218_xmas_photo_plain_ai.sql":
+            "de6233a8b5346dfac9b5db64efb19daf55f0d0f1df0bc2bd8f0540a3ec8072eb",
+        "chengyinhub-admin/sql/migration_20261218_xmas_photo_fallback_pass.sql":
+            "fa809afc6319e8f157699733c0c1f1e7d7aa2e5b646cf305fd31343afca1d1f1",
+        "chengyinhub-admin/sql/migration_20261218_xmas_sh_yuyuan.sql":
+            "6730162e3acb3eb519615494d56de89c9791b58e05a0066c363c0873c9973a7b",
+    }
+
+    def test_xmas_content_corrections_skip_but_persistent_schema_replays(self):
+        policy = json.loads(build_schema.SCHEMA_REPLAY_POLICY.read_text(encoding="utf-8"))
+        for path, fingerprint in self.XMAS_CONTENT_CORRECTIONS.items():
+            with self.subTest(path=path):
+                source = (build_schema.REPO / path).read_bytes()
+                self.assertEqual(fingerprint, policy["dataOnlyMigrations"][path])
+                self.assertEqual(fingerprint, hashlib.sha256(source).hexdigest())
+                for statement in build_schema.split_statements(source.decode("utf-8")):
+                    sql = build_schema.executable_statement(statement).strip()
+                    if sql:
+                        self.assertRegex(
+                            sql, r"(?is)^(?:SELECT|UPDATE|INSERT|(?:CREATE|DROP)\s+TEMPORARY\s+TABLE)\b",
+                            "do not classify persistent or dynamic DDL as data-only")
+        selected = {item["path"] for item in build_schema.migrations_after_baseline(
+            build_schema.build_manifest(build_schema.REPO, target_commit="a" * 40,
+                dependency_path=build_schema.REPO / "ci/migration-dependencies.json")["migrations"])}
+        self.assertTrue(set(self.XMAS_CONTENT_CORRECTIONS).isdisjoint(selected))
+        for schema in ("theme_runtime_20261004", "20260822_advanced_game_runtime"):
+            self.assertIn("chengyinhub-admin/sql/migration_" + schema + ".sql", selected)
+
+    def test_xmas_content_correction_rejects_changed_fingerprint(self):
+        path = "chengyinhub-admin/sql/migration_20261217_xmas_sh_ch1_nocoord.sql"
+        policy = json.loads(build_schema.SCHEMA_REPLAY_POLICY.read_text(encoding="utf-8"))
+        policy["dataOnlyMigrations"][path] = "0" * 64
+        manifest = build_schema.build_manifest(build_schema.REPO, target_commit="a" * 40,
+            dependency_path=build_schema.REPO / "ci/migration-dependencies.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            stale = pathlib.Path(tmp) / "policy.json"
+            stale.write_text(json.dumps(policy), encoding="utf-8")
+            with mock.patch.object(build_schema, "SCHEMA_REPLAY_POLICY", stale):
+                with self.assertRaisesRegex(RuntimeError, "data-only 指纹不一致"):
+                    build_schema.migrations_after_baseline(manifest["migrations"])
+
     def test_content_seed_closure_is_excluded_but_its_persistent_schema_still_replays(self):
         names = [
             "seed_new_city_lifestyle_category_20260821", "seed_circle_theme_batch2_20260821",
@@ -946,7 +998,8 @@ class NoticeFreshForwardSelectionTest(unittest.TestCase):
                 mock.patch("builtins.print") as emitted:
             self.assertEqual(1, build_schema.main())
         ordered = [row for row in self.selected if row.get("executionPhase") != "POST_DEPLOY"
-                   and row["migrationId"] not in (build_schema.NOTICE_OLD, build_schema.BROADCAST_OLD)]
+                   and row["migrationId"] not in (build_schema.NOTICE_OLD, build_schema.BROADCAST_OLD,
+                                              build_schema.CONTENT_I18N_OLD)]
         ids = [row["migrationId"] for row in ordered]
         self.assertEqual(["baseline", "baseline-seed"] + ids[:ids.index(build_schema.NOTICE_V2) + 1],
                          [call.args[2] for call in run.call_args_list])
@@ -965,6 +1018,79 @@ class NoticeFreshForwardSelectionTest(unittest.TestCase):
         self.assertTrue(any("controlled original strict v2 preflight failure" in str(call)
                             for call in emitted.call_args_list))
         admin.close.assert_called_once_with(); connection.close.assert_called_once_with()
+
+
+class ContentI18nForwardSelectionTest(unittest.TestCase):
+    """写错表名的 20261209 由 20261222 替代;纯选择逻辑,不冒充 MySQL 执行回执。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.manifest = build_schema.build_manifest(build_schema.REPO, target_commit="a" * 40)
+        cls.selected = build_schema.migrations_after_baseline(cls.manifest["migrations"])
+
+    def copies(self):
+        import copy
+        return copy.deepcopy(self.manifest["migrations"]), copy.deepcopy(self.selected)
+
+    def assert_rejected(self, migrations, selected):
+        with self.assertRaisesRegex(RuntimeError, "content i18n forward"):
+            build_schema.content_i18n_forward_plan(migrations, selected)
+
+    def test_only_the_old_file_is_replaced_and_everything_else_is_kept(self):
+        migrations, selected = self.copies()
+        plan = build_schema.content_i18n_forward_plan(migrations, selected)
+        self.assertEqual([row for row in self.selected if row["migrationId"] != build_schema.CONTENT_I18N_OLD],
+                         plan["selected"])
+        self.assertEqual(len(self.selected) - 1, len(plan["selected"]))
+        self.assertIn(build_schema.CONTENT_I18N_NEW, {row["migrationId"] for row in plan["selected"]})
+        self.assertEqual((self.manifest["migrations"], self.selected), (migrations, selected))
+        self.assertEqual(set(build_schema.CONTENT_I18N_FORWARD_FILES), set(plan["fingerprints"]))
+        other = [{"migrationId": "other", "path": "other.sql"}]
+        self.assertIsNone(build_schema.content_i18n_forward_plan(other, other))
+
+    def test_missing_duplicate_or_nonpending_half_is_rejected(self):
+        for key in build_schema.CONTENT_I18N_FORWARD_FILES:
+            for side in (0, 1):
+                for duplicate in (False, True):
+                    with self.subTest(key=key, side=side, duplicate=duplicate):
+                        rows = self.copies()
+                        row = next(row for row in rows[side] if row["migrationId"] == key)
+                        if duplicate:
+                            rows[side].append(dict(row))
+                        else:
+                            rows[side].remove(row)
+                        self.assert_rejected(*rows)
+
+    def test_identity_hash_dependency_phase_order_or_byte_drift_is_rejected(self):
+        for key, (path, _) in build_schema.CONTENT_I18N_FORWARD_FILES.items():
+            for field, value in (("migrationId", "foreign"), ("path", "foreign.sql"), ("sha256", "0" * 64),
+                                 ("dependsOn", []), ("executionPhase", "POST_DEPLOY"), ("order", 0)):
+                with self.subTest(key=key, field=field):
+                    migrations, selected = self.copies()
+                    for rows in (migrations, selected):
+                        next(row for row in rows if row["migrationId"] == key)[field] = value
+                    self.assert_rejected(migrations, selected)
+            target, read_bytes = build_schema.REPO / path, pathlib.Path.read_bytes
+            with self.subTest(key=key, field="bytes"), mock.patch.object(
+                    pathlib.Path, "read_bytes",
+                    lambda file: read_bytes(file) + (b"\n" if file == target else b"")):
+                self.assert_rejected(*self.copies())
+
+    def test_table_maker_must_exist_once_and_run_first(self):
+        for dependency in ("preset_route", "p3_phase_b_player_world_creator"):
+            with self.subTest(dependency=dependency):
+                migrations, selected = self.copies()
+                next(row for row in migrations if row["migrationId"] == dependency)["migrationId"] = "foreign"
+                self.assert_rejected(migrations, selected)
+
+    def test_replacement_covers_every_table_the_old_file_meant(self):
+        old, new = [(build_schema.REPO / build_schema.CONTENT_I18N_FORWARD_FILES[key][0]).read_text(encoding="utf-8")
+                    for key in (build_schema.CONTENT_I18N_OLD, build_schema.CONTENT_I18N_NEW)]
+        wanted = {re.sub(r"^cms_preset_", "preset_", name)
+                  for name in re.findall(r"(?m)^ALTER TABLE (\w+)\s+ADD COLUMN i18n", old)}
+        self.assertEqual(8, len(wanted))
+        self.assertEqual(wanted, set(re.findall(r"'ALTER TABLE (\w+) ADD COLUMN i18n", new)))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -735,7 +735,7 @@ def _schema_contract_dump(node):
 
 
 def check_schema_manifest_order_source(source):
-    """Exact ledger pipeline and four approved fresh-only replacement pairs."""
+    """Exact ledger pipeline and five approved fresh-only replacement pairs."""
     import hashlib
 
     try:
@@ -846,18 +846,68 @@ def broadcast_forward_plan(migrations, selected):
         "selected": [row for row in selected if row["migrationId"] != BROADCAST_OLD],
     }
 '''
-    broadcast_contracts = {
-        node.name if isinstance(node, ast.FunctionDef) else node.targets[0].id: node
-        for node in ast.parse(broadcast_contract_source).body
+    # Same exact SOURCE contract for the approved content-i18n table-name replacement.
+    content_i18n_contract_source = r'''CONTENT_I18N_OLD = "content_i18n_20261209"
+CONTENT_I18N_NEW = "content_i18n_preset_tables_20261222"
+CONTENT_I18N_FORWARD_FILES = {
+    CONTENT_I18N_OLD: ("chengyinhub-admin/sql/migration_content_i18n_20261209.sql",
+                       "ece76fd0ce3e40e17691b074e6affde49bc641b9227800e51a782a2ba3667ffe"),
+    CONTENT_I18N_NEW: ("chengyinhub-admin/sql/migration_content_i18n_preset_tables_20261222.sql",
+                       "4f08d34a67423ec113e59a397b36092b5c3c2d1a7f0c9c954a8ceda3215537cc"),
+}
+
+
+def content_i18n_forward_plan(migrations, selected):
+    paths = {path for _, (path, _) in CONTENT_I18N_FORWARD_FILES.items()}
+    if not any(row.get("migrationId") in CONTENT_I18N_FORWARD_FILES or row.get("path") in paths
+               for row in migrations + selected):
+        return None
+    dependencies = {
+        CONTENT_I18N_OLD: ["p3_phase_b_player_world_creator"],
+        CONTENT_I18N_NEW: ["p3_phase_b_player_world_creator", "preset_route"],
     }
-    for name, wanted in broadcast_contracts.items():
+    positions = {}
+    for key, (path, expected_sha) in CONTENT_I18N_FORWARD_FILES.items():
+        rows = [(i, row) for i, row in enumerate(migrations)
+                if row.get("migrationId") == key or row.get("path") == path]
+        pending = [row for row in selected
+                   if row.get("migrationId") == key or row.get("path") == path]
+        if len(rows) != 1 or len(pending) != 1:
+            raise RuntimeError("content i18n forward requires one complete pending old/new pair: " + key)
+        index, entry = rows[0]
+        target = REPO / path
+        if (entry.get("migrationId") != key or entry.get("path") != path
+                or entry.get("sha256") != expected_sha or pending[0] != entry
+                or entry.get("order") != index + 1 or entry.get("executionPhase") is not None
+                or entry.get("dependsOn") != dependencies[key]
+                or target.is_symlink() or not target.is_file()
+                or hashlib.sha256(target.read_bytes()).hexdigest() != expected_sha):
+            raise RuntimeError("content i18n forward identity/fingerprint/dependency/order drift: " + key)
+        positions[key] = index
+    for dependency in dependencies[CONTENT_I18N_NEW]:
+        upstream = [i for i, row in enumerate(migrations) if row.get("migrationId") == dependency]
+        if len(upstream) != 1 or upstream[0] >= positions[CONTENT_I18N_NEW]:
+            raise RuntimeError("content i18n forward prerequisite is missing or out of order: " + dependency)
+    return {
+        "fingerprints": {key: {"path": value[0], "sha256": value[1]}
+                         for key, value in CONTENT_I18N_FORWARD_FILES.items()},
+        "selected": [row for row in selected if row["migrationId"] != CONTENT_I18N_OLD],
+    }
+'''
+    source_contracts = {
+        node.name if isinstance(node, ast.FunctionDef) else node.targets[0].id: (family, node)
+        for family, text in (("broadcast", broadcast_contract_source),
+                             ("content i18n", content_i18n_contract_source))
+        for node in ast.parse(text).body
+    }
+    for name, (family, wanted) in source_contracts.items():
         definitions = [node for node in tree.body
                        if (isinstance(node, ast.FunctionDef) and node.name == name)
                        or (isinstance(node, ast.Assign) and len(node.targets) == 1
                            and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name)]
         if len(definitions) != 1 or ast.dump(definitions[0]) != ast.dump(wanted):
-            problems.append("schema runner must preserve broadcast forward contract: " + name)
-    contract_names = set(contracts) | set(broadcast_contracts)
+            problems.append("schema runner must preserve %s forward contract: %s" % (family, name))
+    contract_names = set(contracts) | set(source_contracts)
 
     expected = [
         'manifest = build_manifest(REPO, target_commit=head, dependency_path=REPO / "ci/migration-dependencies.json")',
@@ -869,6 +919,8 @@ def broadcast_forward_plan(migrations, selected):
         'selected = broadcast_forward["selected"] if broadcast_forward else selected',
         'index_assertion_forward = index_assertion_forward_plan(all_migrations, selected)',
         'selected = index_assertion_forward["selected"] if index_assertion_forward else selected',
+        'content_i18n_forward = content_i18n_forward_plan(all_migrations, selected)',
+        'selected = content_i18n_forward["selected"] if content_i18n_forward else selected',
         'deferred = [m for m in selected if m.get("executionPhase") == "POST_DEPLOY"]',
         'ordered = [m for m in selected if m.get("executionPhase") != "POST_DEPLOY"]',
     ]
@@ -879,13 +931,13 @@ def broadcast_forward_plan(migrations, selected):
         writes = [node for node in ast.walk(main) if isinstance(node, ast.Name)
                   and isinstance(node.ctx, (ast.Store, ast.Del)) and node.id == target]
         matches = [i for i, node in enumerate(main.body) if ast.dump(node) == ast.dump(wanted)]
-        if len(matches) != 1 or len(writes) != (4 if target == "selected" else 1):
+        if len(matches) != 1 or len(writes) != (5 if target == "selected" else 1):
             problems.append("schema runner must preserve ledger selection: " + target)
         else:
             indices.append(matches[0])
 
     # This whole direct try/finally is the sole legal preparation/reporting block.
-    # The three exact selected rebindings above cover only the four fixed replacement pairs.
+    # The four exact selected rebindings above cover only the five fixed replacement pairs.
     # The exact absence check, CREATE without IF NOT EXISTS, reporting and close all
     # precede imports/run_file. Existing or concurrently created schemas cannot be adopted.
     expected_prepare = ast.parse("""\
@@ -894,7 +946,7 @@ try:
     cur.execute("SELECT VERSION(), @@version_comment")
     ver = cur.fetchone()
     print("目标实例: %s / %s  @ %s:%d" % (ver[0], ver[1], a.host, a.port))
-    if notice_forward or broadcast_forward or index_assertion_forward:
+    if notice_forward or broadcast_forward or index_assertion_forward or content_i18n_forward:
         # This check precedes every DROP/CREATE/import, including explicit --drop.
         cur.execute("SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name=%s", (a.schema,))
         fresh = cur.fetchone()
@@ -906,7 +958,8 @@ try:
         for forward, old, new in ((notice_forward, NOTICE_OLD, NOTICE_V2),
                                   (broadcast_forward, BROADCAST_OLD, BROADCAST_UNION),
                                   (index_assertion_forward, INDEX_CATALOG_OLD, INDEX_CATALOG_NEW),
-                                  (index_assertion_forward, INDEX_REVENUE_OLD, INDEX_REVENUE_NEW)):
+                                  (index_assertion_forward, INDEX_REVENUE_OLD, INDEX_REVENUE_NEW),
+                                  (content_i18n_forward, CONTENT_I18N_OLD, CONTENT_I18N_NEW)):
             if forward:
                 print("REPLACED_UNAPPLIED %s -> %s fingerprints=%s" %
                       (old, new, json.dumps(forward["fingerprints"], sort_keys=True)))
@@ -934,7 +987,8 @@ finally:
         'for m in ordered:\n'
         '    strict_notice = ((bool(notice_forward) and m["migrationId"] == NOTICE_V2)\n'
         '                     or (bool(broadcast_forward) and m["migrationId"] == BROADCAST_UNION)\n'
-        '                     or (bool(index_assertion_forward) and m["migrationId"] in (INDEX_CATALOG_NEW, INDEX_REVENUE_NEW)))\n'
+        '                     or (bool(index_assertion_forward) and m["migrationId"] in (INDEX_CATALOG_NEW, INDEX_REVENUE_NEW))\n'
+        '                     or (bool(content_i18n_forward) and m["migrationId"] == CONTENT_I18N_NEW))\n'
         '    ok = run_file(cur, REPO / m["path"], m["migrationId"], results, '
         'keep_going=False if strict_notice else a.keep_going, schema_only=True, observations=observations)\n'
         '    if not ok and (strict_notice or not a.keep_going):\n'
@@ -968,15 +1022,15 @@ finally:
                    and isinstance(node.func, ast.Name) and node.func.id == "connect"]
     if sorted(map(ast.dump, connections)) != sorted(map(ast.dump, [expected_connect.value, expected_reconnect.value])):
         problems.append("schema runner must preserve its exact scratch connections")
-    # The other four loops only report the four fixed replacements, failures/observations. An extra loop may not
+    # The other four loops only report the five fixed replacements, failures/observations. An extra loop may not
     # replay another selection even if it does not mention `ordered`.
     if len([node for node in ast.walk(main) if isinstance(node, (ast.For, ast.AsyncFor, ast.While))]) != 5:
         problems.append("schema runner must not add execution loops")
-    flow = {"manifest", "all_migrations", "selected", "ordered", "notice_forward", "broadcast_forward", "index_assertion_forward", "deferred"}
+    flow = {"manifest", "all_migrations", "selected", "ordered", "notice_forward", "broadcast_forward", "index_assertion_forward", "content_i18n_forward", "deferred"}
     protected = flow | contract_names | {"build_manifest", "migrations_after_baseline", "run_file"}
     for node in ast.walk(tree):
         if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)) and node.id in protected:
-            # Only the eleven exact direct ledger assignments and the pinned top-level
+            # Only the thirteen exact direct ledger assignments and the pinned top-level
             # constants are legal writes; no extra selected/ordered rebind is admitted.
             parents = [parent for parent in ast.walk(tree) if isinstance(parent, ast.Assign)
                        and len(parent.targets) == 1 and parent.targets[0] is node]
@@ -994,7 +1048,8 @@ finally:
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
             if (isinstance(node.func.value, ast.Name)
                     and (node.func.value.id in flow
-                         or (node.func.value.id == "INDEX_ASSERTION_FORWARD_FILES" and node.func.attr != "items"))):
+                         or (node.func.value.id in ("INDEX_ASSERTION_FORWARD_FILES", "CONTENT_I18N_FORWARD_FILES")
+                             and node.func.attr != "items"))):
                 problems.append("schema runner must not mutate ledger selection")
         if (isinstance(node, ast.Attribute) and isinstance(node.ctx, (ast.Store, ast.Del))
                 and isinstance(node.value, ast.Name) and node.value.id == "a"
