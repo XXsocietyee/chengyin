@@ -2551,12 +2551,18 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .hero.dice-cover { margin: 12rpx -58rpx 65rpx; } /* ds-ok 掷骰主题的章首图：出血到屏边，同 .hero */
 .chfull.is-proto .chfull__para.is-pic:not(.ch-cin__hide) { opacity: 1 !important; transform: none !important; } /* 揭开就是它的进场，不再跟着正文变淡、缩放（网页 run.css:33）：不然滑着的时候是缩小的，停手才放大，位置也量不准 */
 .chfull.is-proto .hero.is-gone { display: none; } /* 图取不到：不留空框 */
-/* 掷骰那一页：顶栏后面的淡影（网页 stage.css:12）；Skyline 两头由 story-veil 盖；从地面立起来的新一页，底和顶栏一直在，标题跟着页面立（stage.css:8-11） */
+/* 掷骰那一页：顶栏后面的淡影（网页 stage.css:12）；Skyline 两头用外观底色渐隐；从地面立起来的新一页，底和顶栏一直在，标题跟着页面立（stage.css:8-11） */
 .play--reduced-motion .dice-shade { transition: none; }
 .chfull.is-proto.is-edge .chfull__scroll { -webkit-mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); mask-image: linear-gradient(transparent 0, transparent var(--rt), #000 calc(var(--rt) + 34px), #000 calc(100% - var(--rb) - 34px), transparent calc(100% - var(--rb))); } /* ds-ok 遮罩只看透明度；两道边现量，网页 stage.css:17 */
 .dice-air { z-index: 0; }
 .play.look-dice.look--paper .chfull.is-air .look-tex { background: none; }
 .play--sky .chfull.is-proto.is-edge .chfull__cap, .play--sky .chfull.is-proto.is-edge .chfull__stage::after { display: none; }
+.chfull__edges { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 3; pointer-events: none; transition: opacity .2s; }
+.chfull__edges.is-off { opacity: 0; }
+.play--reduced-motion .chfull__edges { transition: none; }
+.chfull__edge { position: absolute; left: 0; right: 0; height: calc(var(--edge) + 34px); pointer-events: none; }
+.chfull__edge--top { top: 0; background-image: linear-gradient(180deg, rgba(var(--lk-bg-rgb), 1) var(--edge), rgba(var(--lk-bg-rgb), 0) 100%); }
+.chfull__edge--bottom { bottom: 0; background-image: linear-gradient(0deg, rgba(var(--lk-bg-rgb), 1) var(--edge), rgba(var(--lk-bg-rgb), 0) 100%); }
 .chfull.is-rise.ch-cin .ch-cin__veil { opacity: 0; transition: none; }
 .chfull.is-rise.ch-cin .fx-story__hd, .chfull.is-rise.ch-cin .chh { opacity: 1; transform: none; transition: none; }
 /* 掷骰的主题逐字出(story/ink.js):一个字一格,一格两份字 —— ik__d 是写好的,ik__w 是还湿着 / 还虚着的那一份。只动透明度,Skyline 都认。
