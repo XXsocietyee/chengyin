@@ -29,7 +29,8 @@ function html(list, d, L) {
 function one(n, d, L) {
   if (n.tag === 'block') return html(n.kids, d, L)
   if (n.tag === 'template') { const m = n.attrs.is && L.tpl[val(n.attrs.is, d)]; return m ? html(m, Object.assign({}, L.mods, run('({' + n.attrs.data.slice(2, -2).replace(/^\s*(\w+)\s*$/, '$1') + '})', d)), L) : '' }
-  if (n.tag === 'wxs' || n.tag === 'include') return ''
+  if (n.tag === 'wxs') return ''
+  if (n.tag === 'include') return html(parse(read(path.join(PLAY, n.attrs.src))), d, L)
   const t = TAG[n.tag] || 'div', skip = /^(wx:|bind|catch|change:|hover-|data-(?!look)|mode$|webp$|lazy-load$)/
   const at = Object.entries(n.attrs).filter(([k]) => !skip.test(k)).map(([k, v]) => [k, val(v, d)]).filter(([, v]) => typeof v !== 'object' && v !== false && v !== undefined).map(([k, v]) => ` ${k === 'aria-role' ? 'role' : k}="${esc(px(String(v)))}"`).join('')
   const fit = n.attrs.mode ? ` data-fit="${val(n.attrs.mode, d)}"` : ''
