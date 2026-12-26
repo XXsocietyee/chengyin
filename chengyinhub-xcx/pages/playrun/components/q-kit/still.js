@@ -27,4 +27,4 @@ function demos(again) {
   return { can: () => !over && n < DEMOS, did() { n += 1; }, touch() { over = !again; n = 0; }, done() { over = true; } };
 }
 
-module.exports = { land, breath, sit, demos, LAND, DEMOS };
+module.exports = { land, breath, sit, demos, LAND };

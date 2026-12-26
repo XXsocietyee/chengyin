@@ -265,4 +265,4 @@ function createScene(o) {
   };
   actor.act('idle'); return s;
 }
-module.exports = { createScene, homeOf };
+module.exports = { createScene };

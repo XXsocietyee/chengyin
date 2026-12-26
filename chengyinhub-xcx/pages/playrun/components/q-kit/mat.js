@@ -622,4 +622,4 @@ function Mat(x, o) {
   return me;
 }
 
-module.exports = { Mat, glyph, tube, blur, sheetColor };
+module.exports = { Mat, glyph, tube, blur };

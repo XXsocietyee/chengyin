@@ -166,4 +166,4 @@ function fromRun(run, page) {
   };
 }
 
-module.exports = { TAKE, takeRow, dims, MIN_FS, TAKE_H, HUD, MAX_LINES, MAX_CHARS, measure, paired, fillPet, split, wrap, last, soloBox, normalize, keyOf, fromRun };
+module.exports = { TAKE, takeRow, dims, HUD, measure, paired, fillPet, split, wrap, last, soloBox, normalize, keyOf, fromRun };

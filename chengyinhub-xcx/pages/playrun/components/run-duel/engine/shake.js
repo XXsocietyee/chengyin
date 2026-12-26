@@ -18,7 +18,7 @@ function createShaker(rule) {
   let last = 0, n = 0, s = null, best = null, loud = 0;
   const reset = () => { n = 0; s = best = null; };
   return {
-    reset, get count() { return n; },
+    reset, get loose() { return n < R.need; },
     feed(a, now) {
       const q = read(a, now), k = clamp(now - last, 5, 60) * 0.21; last = now; if (!q) return null;
       const x = -q.x / k, y = q.y / k, m = q.m, was = n >= R.on, out = (k2, v) => ({ k: k2, x, y, v });   // sense.js 给的是推球的力，这里换回加速度
@@ -37,4 +37,4 @@ function createShaker(rule) {
     }
   };
 }
-module.exports = { createShaker, RULE };
+module.exports = { createShaker };

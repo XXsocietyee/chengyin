@@ -30,4 +30,4 @@ function update(mem, leg) {
   }
   return { mem: { key, said, u }, events };
 }
-module.exports = { SNIFF, HERE, ROAD, REST, create, update, gone, here, has, keyOf, away, asked, given };
+module.exports = { HERE, ROAD, REST, create, update, gone, here, has, keyOf, away, asked, given };

@@ -57,4 +57,4 @@ function createEngine(write) {
   };
 }
 
-module.exports = { createEngine, pose, css, ARM };
+module.exports = { createEngine, pose, css };
