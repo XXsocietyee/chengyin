@@ -3,6 +3,7 @@
 // node --test tests/playrun/slow-net/sheet.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path')
 const { open, sleep, X } = require('../story-gate/kit.js')
+const TAP = { type: 'tap', currentTarget: { dataset: {} } }
 const WXML = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8')
 
 async function sheet(t, o) {
@@ -34,20 +35,25 @@ test('我已到达，还没回来就换一张站点卡：新卡的按钮是干�
 })
 test('开始任务，开局回得慢：站点卡留着，按钮在等，回来才开玩法', async (t) => {
   const w = await sheet(t), p = w.page
-  w.slowStart = 11000; p.startGame(); await sleep(150)
+  w.slowStart = 11000; p.startGame(TAP); await sleep(150)
   assert.equal(p.data.sheet.show, true, '站点卡收了'); assert.equal(p.data.advancedPlay.show, false, '空面板盖上来了'); assert.equal(w.act('task9001'), 'wait')
-  p.startGame(); await sleep(750); assert.equal(w.starts, 1, '重复开局'); assert.equal(w.act('task9001'), 'again', '8 秒没回要能再试')
+  p.startGame(TAP); await sleep(750); assert.equal(w.starts, 1, '重复开局'); assert.equal(w.act('task9001'), 'again', '8 秒没回要能再试')
   await w.until(() => p.data.advancedPlay.show, '回话到了开玩法'); assert.equal(p.data.sheet.show, false)
 })
 test('开始任务，断网：不黑屏，写「再试一次」；网好了点一下就开', async (t) => {
   const w = await sheet(t), p = w.page
-  w.net(false); p.startGame(); await sleep(300)
+  w.net(false); p.startGame(TAP); await sleep(300)
   assert.equal(p.data.sheet.show, true); assert.equal(p.data.advancedPlay.show, false); assert.equal(w.act('task9001'), 'again')
-  w.net(true); p.startGame(); await w.until(() => p.data.advancedPlay.show, '开玩法', 4000)
+  w.net(true); p.startGame(TAP); await w.until(() => p.data.advancedPlay.show, '开玩法', 4000)
 })
 test('开始任务，等着时关了卡：晚到的回话不开玩法', async (t) => {
   const w = await sheet(t), p = w.page
-  w.slowStart = 5000; p.startGame(); await sleep(150); p.closeSheet(); await sleep(900); assert.equal(p.data.advancedPlay.show, false)
+  w.slowStart = 5000; p.startGame(TAP); await sleep(150); p.closeSheet(); await sleep(900); assert.equal(p.data.advancedPlay.show, false)
+})
+test('程序自己开的（背包开始任务以后接着开站）：照旧直接开，不等在卡上', async (t) => {
+  const w = await sheet(t), p = w.page
+  p.startGame(); await sleep(100); assert.equal(p.data.advancedPlay.show, true); assert.equal(w.act('task9001'), '')
+  await w.until(() => !w.game.data.loading, '开局读完')
 })
 test('圣诞颂歌照旧：按钮不接等待样子', async (t) => {
   const w = await sheet(t, { bare: true }), p = w.page

@@ -4,6 +4,7 @@
 const act = require('../../../utils/act.js')
 const toast = require('../../../utils/toast.js')
 const { waits } = require('./tap.js')   // 没开掷骰的：只在站点卡上按的那一下等，不震
+const held = (page, id) => !!(page.data.dice && page.data.dice.on) || page._sheetPress === id && waits(page)   // 程序自己开的不等
 const key = (id) => 'task' + id
 
 const methods = {
@@ -12,7 +13,7 @@ const methods = {
     const g = this._advancedGameComponent(), id = String(node.nodeId)
     if (story) this._startGo = ''
     if (this._startGo === id) { this._startGo = ''; return false }
-    if (!waits(this) || this.data.isPreview || !node.hasAdvanced || this._advancedReadyNodeId === node.nodeId || !g || !g.open) return false
+    if (!held(this, id) || this.data.isPreview || !node.hasAdvanced || this._advancedReadyNodeId === node.nodeId || !g || !g.open) return false
     if (this._startCmd === id) { act.run(this, key(id), {}); return true }   // 「开始任务」那条命令还没回来：晃一下
     const at = () => { const d = this.data; return JSON.stringify([this._playLoadEpoch, (d.chapter || {}).id, d.sheet.show && d.sheet.node.nodeId, d.kitStart.show && d.kitStart.nodeId, d.advancedPlay.show]) }
     const was = at()
@@ -30,7 +31,7 @@ const methods = {
   /** 开始前还要先交一条命令的（通用局）：那一条也在按钮里等 */
   _startCmdWait(node, job) {
     const id = String(node.nodeId)
-    if (!waits(this)) return job
+    if (!held(this, id)) return job
     this._startCmd = id
     act.run(this, key(id), { mute: !this.data.dice.on, send: () => job.then((ok) => (ok === true ? {} : { netFail: true })) })
     const end = (ok) => { this._startCmd = ''; act.drop(this, key(id), ''); return ok }
