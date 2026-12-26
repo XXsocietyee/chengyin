@@ -197,4 +197,4 @@ function into(page, resume) {
   }
 }
 
-module.exports = { into, lay, spot, find, clues, QUIET, LUCKY }
+module.exports = { into, lay, spot, find, clues, QUIET }

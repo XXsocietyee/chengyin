@@ -4,6 +4,7 @@
    ④ 远处的地不算掷骰那一层石板（本来就乘 0）；⑤ 票夹的底色从真页面取，不写死。 */
 const { clamp, sm, rng } = require('./cyber-math.js')
 const Cells = require('./pet-cells.js')
+const noder = require('./noder.js')
 const TT = {open: 440, rise: 880, step: 210, stand: 640, door: 2250, pass: 2070, back: 2460, stride: 2900, rest: 4274, melt: [4294, 4444]};
 const LV = [207, 241, 242].map(v => v / 255); /* 尽头那盏灯的颜色 */
 const HD = '#extension GL_OES_standard_derivatives:enable\nprecision highp float;\n', HASH = 'float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}\n';
@@ -57,7 +58,12 @@ vec3 n=normalize(vec3(-a*1.05-g*2.6,.62));float ed=clamp(length(a),0.,1.);vec3 o
   pag: ['attribute vec2 a0;varying vec2 q,uv;varying vec3 P;' + CAM + 'uniform vec4 uQ,uK,uF;uniform vec3 uO;uniform vec2 uTi;uniform float uLf;/* uK 票：半宽、上、下、圆角；uF：推开多少、一米几个像素、眼高、门的位置 */' + `
 void main(){vec2 p=uQ.xy+(a0*.5+.5)*uQ.zw;uv=a0*.5+.5;q=p;float dy=max(max(uK.y-p.y,p.y-uK.z),0.),fy=exp(-dy*dy/9000.),s=uF.x*fy,ax=abs(p.x),sg=p.x<0.?-1.:1.,h=0.;const float L=330.;float e=ax-uK.x;if(uLf<.5){if(e>0.){float c=(L-s)/L,u=e/L*7.+.35*sin(p.y*.011+sg)+.12*sin(p.y*.031);ax=uK.x+s+e*c;h=abs(fract(u)-.5)*2.;h=(1.-h)*L/14.*sqrt(max(1.-c*c,0.))*min(1.,e/12.);}else{float k=ax/uK.x;ax+=s*k*k*k;h=0.;}}
 P=vec3(sg*ax,p.y,h+uO.z);if(uLf>.5)P=vec3(p+uO.xy,uO.z+abs(uTi.x)*(.5+.5*a0.x*sign(uTi.x))+uTi.y*(.5-.5*a0.y));gl_Position=pj(vec3((P.x)/uF.y,uF.w-P.z/uF.y,uF.z-P.y/uF.y));}`, HD + 'varying vec2 q,uv;varying vec3 P;uniform vec4 uK,uM,uQ;uniform vec3 uLt,uO;uniform vec4 uW;uniform vec2 uHf;uniform sampler2D uT;' + HASH + `/* uW：缝半宽、光多强、页面自己还剩多亮、门洞开没开；uM.x 0 底 1 贴着的东西 2 影子 */
-void main(){if(uW.x>.0&&abs(P.x)<uW.x&&P.y>uK.y&&P.y<uK.z)discard;vec2 c=vec2(clamp(P.x,-uW.x,uW.x),clamp(P.y,uK.y+8.,uK.z-8.)),dl=P.xy-c;float r=length(dl);vec2 ld=dl/max(r,.01);vec3 n=normalize(cross(dFdx(P),dFdy(P)));if(n.z<0.)n=-n;
+void main(){if(uW.x>.0&&abs(P.x)<uW.x&&P.y>uK.y&&P.y<uK.z)discard;vec2 c=vec2(clamp(P.x,-uW.x,uW.x),clamp(P.y,uK.y+8.,uK.z-8.)),dl=P.xy-c;float r=length(dl);vec2 ld=dl/max(r,.01);
+#ifdef NODER
+vec3 n=vec3(0.,0.,1.);
+#else
+vec3 n=normalize(cross(dFdx(P),dFdy(P)));if(n.z<0.)n=-n;
+#endif
 const float hL=46.;vec3 L=normalize(vec3(-ld*r,hL));float la=max(dot(n,L),0.),fl_=max(dot(n,L),0.),I=uW.y*(uM.x<.5?la:fl_)*110./(r+70.);
 if(uM.x<.5){vec3 c0=texture2D(uT,q/(2.*uHf)+.5).rgb;/* 小程序的票夹底是糊开的封面，不是网页的近黑：和贴着的东西一起背着光暗下去 */c0*=mix(1.,uW.z,min(1.,uW.y));gl_FragColor=vec4(c0+uLt*vec3(.80,.95,1.)*I*.105+(H(gl_FragCoord.xy)-.5)/255.,1.);return;}
 if(uM.x>1.5){/* 影子朝背光那边拖 */float a=0.;for(int i=0;i<10;i++){float t=(float(i)+.5+.8*(H(q)-.5))/10.;vec2 z=(P.xy-uO.xy-ld*t*uM.y-uQ.xy-uM.zw)/(uQ.zw-2.*uM.zw);if(z.x>0.&&z.x<1.&&z.y>0.&&z.y<1.)a=max(a,texture2D(uT,z).a*(1.-t*.85));}gl_FragColor=vec4(0.,0.,0.,a*.92*min(1.,uW.y));return;}
@@ -85,9 +91,9 @@ const QUAL = [{ref: .5, rain: 1, lights: 10, size: 1}, {ref: .35, rain: .6, ligh
 /* 一块画布上的家当。全部切成小块做，tick 到点就让一帧 */
 async function open(o, ks, M, mats, tick) {
   const gl = o.gl, W = o.w, HH = o.h, dpr = o.dpr, cv = {width: Math.round(W * dpr), height: Math.round(HH * dpr)}, G = {}, junk = [], K = {gl, G, cv, dpr, W, HH, dead: false};
-  if (!gl.getExtension('OES_standard_derivatives')) throw Error('cyber: 没有 OES_standard_derivatives');
+  const fit = noder(gl);
   const par = gl.getExtension('KHR_parallel_shader_compile');
-  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, fit(s)); gl.compileShader(x); return x; };
   for (const k of ks) { const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, S[k][0]), b = sh(gl.FRAGMENT_SHADER, S[k][1]); gl.attachShader(p, a); gl.attachShader(p, b); AT[k].forEach((n, i) => gl.bindAttribLocation(p, i, 'a' + i)); gl.linkProgram(p); gl.deleteShader(a); gl.deleteShader(b); G[k] = {p, u: {}}; await o.rest(); }
   const alive = () => { if (K.dead || gl.isContextLost && gl.isContextLost()) throw Error('cyber: 画布没了'); };
   for (const k of ks) {

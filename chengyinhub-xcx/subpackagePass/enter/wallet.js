@@ -177,7 +177,8 @@ function create(page) {
     if (gone()) return
     const near = await beside(pic.canvas)
     if (gone()) return
-    if (has('play') && has('run')) { await warm(let_); if (gone()) return }   // 还没到的，飞到停下来的地方再跑
+    // 玩家已经点了在等就不先跑故事页的代码（新装第一次点跑得久，过了 HOLD 会退成短版、进场整段不演）：飞到停下来的地方再跑
+    if (!wait && has('play') && has('run')) { await warm(() => (wait ? Promise.reject(new Error(R.OFF)) : let_())).catch((e) => { if (!wait) throw e }); if (gone()) return }
     if (want !== key()) { arm(); return }
     if (!file) throw new Error('enter 盖布没存下')
     ready.draw(home ? kit.HAND : 0, now())
@@ -347,8 +348,9 @@ function create(page) {
       covering = w.key
       page.setData({ enterDim: true, enterPic: pic, enterCut: true, enterGo: note.go, enterFar: false })
       setTimeout(() => { if (!left()) page.setData({ enterFar: true }) }, 32)
-      await bounded(Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))]))
-      if (!left()) leave(url, note, uncover, near, w.key)
+      // 跑代码只是顺手的：跑不完也带着盖着的图换页，不撤图照平常开页（那是「加载中」和黑屏）
+      await bounded(Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))])).catch(() => {})
+      if (!left() && covering === w.key) leave(url, note, uncover, near, w.key)
     } catch (e) {
       if (left() || (w !== wait && covering !== w.key)) return
       quit()

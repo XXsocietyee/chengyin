@@ -42,12 +42,28 @@ function setup(t, block) {
   return { app, page, wallet, calls, tick, go, release: () => resume() }
 }
 
-for (const stage of ['query', 'jpg', 'png', 'warm', 'play']) {
+// 跑故事页代码没回话：图已经盖上了，照样带着它换页（退回普通开页是「加载中」和黑屏）
+test('票夹短版：warm 无回调，带着盖着的图换页，迟到不再开一次', async t => {
+  const { app, page, calls, tick, go, release } = setup(t, 'warm')
+  await go()
+  assert.equal(!!page.data.enterDim, true)
+  await tick(2999)
+  assert.deepEqual(calls, [])
+  await tick(1)
+  assert.deepEqual(calls, ['redirect'])
+  assert.equal(app.globalData.enterTicket.row.id, 31)
+  assert.equal(page.data.enterDim, true, '换页以前图不撤')
+  release()
+  await tick(420)
+  assert.deepEqual(calls, ['redirect'])
+})
+
+for (const stage of ['query', 'jpg', 'png', 'play']) {
   test('票夹短版：' + stage + ' 无回调能退出，迟到不重开，重试仍是原票', async t => {
     const { app, page, wallet, calls, tick, go, release } = setup(t, stage)
     const expected = stage === 'play' ? ['retry'] : ['plain']
     await go()
-    assert.equal(!!page.data.enterDim, stage === 'warm')
+    assert.equal(!!page.data.enterDim, false)
     await tick(stage === 'play' ? 19999 : 2999)
     assert.deepEqual(calls, [])
     await tick(1)

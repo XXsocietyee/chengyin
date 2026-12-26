@@ -62,12 +62,14 @@ test('光线表:能存、能平滑两样都要有,半精度没有用全精度,�
   const phone = await star.front(Object.assign({ gl: fakeGl((n) => (/^OES_(standard_derivatives|texture_float(_linear)?)$/.test(n) ? {} : null)), page }, size))
   assert.deepEqual([phone.soft, phone.lod], ['float', false])
 })
-test('只硬要算边缘那一样:别的一个没有也演得了,着色器里不提没有的功能', async () => {
+test('没有的功能不提:别的一个没有也演得了,着色器里不提没有的功能', async () => {
   const gl = fakeGl((n) => (n === 'OES_standard_derivatives' ? {} : null)), f = await star.front(Object.assign({ gl, page }, size))
   f.draw(2000)
   const hole = gl.log.find((q) => q.u && q.u.uH)
   assert.equal(f.soft, false); assert.doesNotMatch(hole.s, /shader_texture_lod|texture2DLodEXT/); assert.ok(hole.u.uN1 && hole.u.uP1, '各级拼图接上了')
-  await assert.rejects(star.front(Object.assign({ gl: fakeGl(() => null), page }, size)), /OES_standard_derivatives/)
+  const bare = fakeGl(() => null)
+  ;(await star.front(Object.assign({ gl: bare, page }, size))).draw(2000)
+  assert.doesNotMatch(bare.log.find((q) => q.u && q.u.uH).s, /#extension/, '算边缘也没有：照样演（noder.js）')
 })
 
 /** 拨钟的一局 */

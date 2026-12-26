@@ -1,16 +1,17 @@
 'use strict'
 // 星尘进场的显卡小工具：编程序、传贴图、一张整屏、拖尾巴的星。两半共用。
 const S = require('./star-shade.js')
+const noder = require('./noder.js')
 
-/** 只硬要算边缘这一样（几乎每台都有）。别的功能缺了各处自己换写法，不许在这儿加 */
+/** 什么功能都不硬要：缺了各处自己换写法，不许在这儿加 */
 function kit(gl) {
-  if (!gl.getExtension('OES_standard_derivatives')) throw new Error('enter-star 缺 OES_standard_derivatives')
+  const fit = noder(gl)
   const made = { t: [], b: [], f: [], p: [] }
   const G = {
     gl,
     /** 编着色器。先都交出去，用到再问，显卡能并着编 */
     program([vs, fs]) {
-      const p = gl.createProgram(), so = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([k, s]) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); return o })
+      const p = gl.createProgram(), so = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([k, s]) => { const o = gl.createShader(k); gl.shaderSource(o, fit(s)); gl.compileShader(o); gl.attachShader(p, o); return o })
       gl.linkProgram(p)
       made.p.push(p)
       const P = {

@@ -20,7 +20,11 @@ void main(){vec2 u=vU.xy;
 #ifdef PAGE
 if(uLit<=0.&&vK<16.5){gl_FragColor=vec4(texture2D(tC,vec2(gl_FragCoord.x/uRs.x,1.-gl_FragCoord.y/uRs.y)).rgb,1.);return;}
 #endif
+#ifdef NODER
+vec3 V=normalize(uE-vW),N=V;float px=.004;
+#else
 vec3 dx=dFdx(vW),dy=dFdy(vW),N=normalize(cross(dx,dy)),V=normalize(uE-vW);if(dot(N,V)<0.)N=-N;float px=max(length(dx),length(dy));
+#endif
 vec3 fb=texture2D(tF,u*.17).rgb,f2=texture2D(tF,u*.53+.3).rgb,f3=texture2D(tF,u*1.45+.7).rgb;vec3 c=vC;float em=0.,al=1.,tr=.35;
 
 #ifdef PAGE

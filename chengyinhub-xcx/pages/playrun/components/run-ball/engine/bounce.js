@@ -70,4 +70,4 @@ function createBounce({ box, start, pet, need, left, keep, rnd, on }) {
   S.advance = (ms) => { acc += clamp(Number(ms) || 0, 0, 80); while (acc >= STEP) { acc -= STEP; step(STEP / 1000) } }
   return S
 }
-module.exports = { createBounce, SHAKE, GAP, STEP }
+module.exports = { createBounce, GAP, STEP }

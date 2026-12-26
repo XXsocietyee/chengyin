@@ -71,3 +71,8 @@ test('四种屏：那一句不压骰子、加成、气泡、箭头，不出屏',
     } x.free();
   }
 });
+test('手机晃了一两下骰子跳起来，这时往上甩照样掷出去，不用甩第二次；只点不划还是不算', async () => {
+  const x = deal('mid-win'); await x.until('wait'); await calm(x, 1000); for (let u = 0; u < 0.34 && !x.s.flow.held; u += 0.016) { x.s.shake.feed(held(50, 0, 24 * sin(2 * PI * 3 * u)), x.clock.now()); await x.go(16); } assert.ok(x.s.flow.held, '晃得拎起来了');
+  const c = x.s.die.at(); x.s.hand.down({ x: c.x, y: c.y + 80 }); x.s.hand.up(false); assert.equal(x.sent.length, 0, '点一下不算');
+  x.s.hand.down({ x: c.x, y: c.y + 80 }); x.s.hand.move({ x: c.x, y: c.y }); x.s.hand.move({ x: c.x, y: c.y - 120 }); x.s.hand.up(false); assert.equal(x.s.flow.st, 'net'); assert.equal(x.sent.filter(q => q[1] === 'roll').length, 1); x.free();
+});

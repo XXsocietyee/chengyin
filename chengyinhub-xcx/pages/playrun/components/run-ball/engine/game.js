@@ -110,4 +110,4 @@ function createGame({ job, lay, reduced, seed, emit, kept, name }) {
     },
   }
 }
-module.exports = { createGame, SAY, WAIT, NUMB }
+module.exports = { createGame, SAY, WAIT }

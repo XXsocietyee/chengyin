@@ -130,4 +130,4 @@ function sheen({ W, H, light: day }) {
 }
 const lean = (s) => { const [x, y] = String(s || '').split(',').map((v) => Math.max(-1, Math.min(1, Number(v) || 0))); return { x: x || 0, y: y || 0 }; };
 
-module.exports = { build, storm, curve, star, fly, strikeAt, light, sheen, lean, TILE, METEOR, STEPS, RATIO, LIFE, LEFT, FROM, LEAVES, GLOW };
+module.exports = { build, storm, curve, star, fly, strikeAt, light, sheen, lean, TILE, STEPS, RATIO, LIFE, LEFT, FROM, GLOW };
