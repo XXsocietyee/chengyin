@@ -371,11 +371,12 @@ class ClubWaitlistServiceImplTest {
         assertEquals("候补名额无效、已过期或不属于当前报名", invalid.getMessage());
 
         ClubWaitlistEntry offered = entry(61L, ClubWaitlistEntry.OFFERED, 1, new Date(NOW.getTime() + 60_000L));
-        offered.setOfferTokenHash(tokenCodec.hash(raw));
+        String offeredRaw = tokenCodec.token(offered);
+        offered.setOfferTokenHash(tokenCodec.hash(offeredRaw));
         when(mapper.selectWaitlistByIdForUpdate(61L)).thenReturn(offered);
         when(mapper.claimOfferCas(61L, 1, MEMBER, ACTIVITY, TICKET, NOW)).thenReturn(0);
         ServiceException used = assertThrows(ServiceException.class,
-                () -> service.claimForOrder(MEMBER, request(61L, raw, ACTIVITY, TICKET), NOW));
+                () -> service.claimForOrder(MEMBER, request(61L, offeredRaw, ACTIVITY, TICKET), NOW));
         assertEquals("候补名额已被使用", used.getMessage());
     }
 
