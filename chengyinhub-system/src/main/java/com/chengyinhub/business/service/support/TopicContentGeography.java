@@ -136,6 +136,16 @@ public final class TopicContentGeography {
         }
     }
 
+    /**
+     * 已发布路线的当地时区:只取最新发布修订自己的公共 manifest(发布当时冻结的值),
+     * 绝不读作者正在编辑的草稿合同。没有修订、没有冻结时区或不可解析 → null(按中国时间,不猜)。
+     */
+    public static String publishedTimezone(com.chengyinhub.business.domain.vo.TopicContentRevisionView published) {
+        if (published == null) return null;
+        TopicContentGeography geography = fromManifestJson(published.getPublicManifestJson());
+        return geography == null ? null : geography.getTimezone();
+    }
+
     public boolean isEmpty() {
         return countryCode == null && cityCode == null && timezone == null;
     }
