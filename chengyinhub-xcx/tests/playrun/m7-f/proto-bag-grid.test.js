@@ -58,3 +58,25 @@ test('线索、任务和圣诞格子不借用普通物品', () => {
   tap(bag, 8);
   assert.equal(bag.data.detail.carol, true);
 });
+
+test('物品图失败只写一次，详情跟随同一件，迟到的旧图错误不回退', () => {
+  const held = { id: 'run:1', fx: 'a', image: 'new', art: 'old' };
+  const other = { id: 7, image: 'new' };
+  for (const detail of [null, other, held]) {
+    const bag = mount({ bag: { items: [held, other] }, detail });
+    const writes = [], update = bag.setData;
+    bag.setData = patch => { writes.push(Object.keys(patch)); update(patch); };
+    const fail = (id, src) => bag.onRunArtError({ currentTarget: { dataset: { id, src } } });
+    fail('run:2', 'new');
+    fail(7, 'new');
+    fail(held.id, 'old');
+    assert.equal(writes.length, 0);
+    fail(held.id, 'new');
+    fail(held.id, 'new');
+    assert.equal(writes.length, 1);
+    assert.deepEqual(writes[0].sort(), detail === held ? ['detail', 'gridItems'] : ['gridItems']);
+    assert.equal(bag.data.gridItems[0].image, '');
+    assert.equal(bag.data.gridItems[0].art, '');
+    assert.deepEqual(bag.data.detail, detail === held ? bag.data.gridItems[0] : detail);
+  }
+});

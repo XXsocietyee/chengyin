@@ -187,7 +187,8 @@ if (typeof Component === 'function') Component({
       if (i < 0) return;
       const item = { ...items[i], image: '', art: '' };
       items[i] = item;
-      this.setData({ gridItems: items, ...(this.data.detail && this.data.detail.id === id ? { detail: item } : {}) });
+      if (this.data.detail && this.data.detail.id === id) this.setData({ gridItems: items, detail: item });
+      else this.setData({ gridItems: items });
     },
     onArtError(e) { this.triggerEvent('arterror', { i: Number(e.currentTarget.dataset.i) }); },
     onPendingArtError(e) { this.setData({ ['bag.pendingRows[' + Number(e.currentTarget.dataset.i) + '].art']: '', ['bag.pendingRows[' + Number(e.currentTarget.dataset.i) + '].image']: '' }); },   /* 掷骰局待领取的图没取到:回落字块 */
