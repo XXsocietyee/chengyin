@@ -111,6 +111,11 @@
         where club_id = #{clubId} and role = 1 and status = 1 and del_flag = 0
     </select>
 
+    <select id="selectActiveAdminIds" parameterType="Long" resultType="java.lang.Long">
+        select member_id from club_member
+        where club_id = #{clubId} and role = 1 and status = 1 and del_flag = 0
+    </select>
+
     <insert id="insertClubMember" parameterType="ClubMember" useGeneratedKeys="true" keyProperty="id">
         insert into club_member (club_id, member_id, role, status, join_message, join_time, del_flag)
         values (#{clubId}, #{memberId}, #{role}, #{status}, #{joinMessage}, #{joinTime}, 0)
