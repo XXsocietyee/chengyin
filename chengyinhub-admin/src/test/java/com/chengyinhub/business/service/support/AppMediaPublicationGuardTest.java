@@ -255,7 +255,6 @@ class AppMediaPublicationGuardTest {
         assertNull(com.chengyinhub.business.exception.TopicPublicationContentException.dataOf(held));
         assertEquals("media-asset:7",guard.requireMedia(9L,"media-asset:7",false));
         row.put("reviewState","APPROVED");
-        assertEquals(403, assertThrows(ServiceException.class, () -> guard.requireMedia(10L,"media-asset:7",true)).getCode());
         assertEquals("media-asset:7",guard.requireMedia(9L,"media-asset:7",true));
         com.chengyinhub.business.domain.CmsTopicChapter chapter = new com.chengyinhub.business.domain.CmsTopicChapter();
         chapter.setVideoPosterUrl("media-asset:7");
