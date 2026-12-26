@@ -584,9 +584,10 @@ function Play(o) {
     G.wait = 0;
     m.I = 1;
     G.off = true;
-    // 字都还在，只是要交的那几格淡回去：再摸一遍就是再交一次
-    if (cy) m.dark(tubeAt(m0.vs)); else m.wipe(inGap());
-    out.set({ said: '没交上，点一下匾再交' });
+    // 开了掷骰、外壳给「再交一次」的：放好的字留着。别的照旧淡回去，再摸一遍就是再交一次
+    const held = steps && G.phase === 'off';
+    if (!held) { if (cy) m.dark(tubeAt(m0.vs)); else m.wipe(inGap()); }
+    out.set({ said: held ? '没交上，可以再交一次' : '没交上，点一下匾再交' });
     paint();
     clock.kick(loop);
   }
@@ -618,6 +619,7 @@ function Play(o) {
       const rc = r || { seq: 0, fail: 0 }, first = !seen, old = seen || rc;
       seen = { seq: rc.seq, fail: rc.fail, all: !!rc.all };
       G.phase = phase || 'play';
+      if (steps && G.phase === 'judging') G.off = false;   // 点了「再交一次」：字没淡，不用等手再摸才算回来
       if (rc.all) { if (first || (old.all && !G.won)) me.skip(); else if (!G.won) right(); return; }
       if (first) return;
       if (rc.seq > old.seq && !rc.ok) { G.wait = 0; m.I = 1; paint(); wrong(rc.wrong); return; }

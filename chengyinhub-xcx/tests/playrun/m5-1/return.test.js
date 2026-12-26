@@ -67,6 +67,31 @@ test('两格都有字：拖过去就对换；下面暗着的那块也能拖去�
   t.play.free()
 })
 
+for (const look of ['stardust', 'paper', 'survival', 'cyber']) {
+  test(look + '：交的时候断网，放好的字还看得见；点「再交一次」对错都照常', () => {
+    const t = open(look)
+    t.pick('来'); t.pick('等'); t.rub(0); t.rub(1); t.clock.adv(2)
+    t.play.apply('judging', { seq: 0, fail: 0 }); t.play.apply('off', { seq: 0, fail: 1 }); t.clock.adv(4)
+    assert.deepEqual(t.play.snapshot().wet, [0, 2], '两个空里的字还看得见')
+    assert.equal(t.answers(), 1, '不自己再交')
+    t.play.apply('judging', { seq: 0, fail: 1 }); t.play.apply('off', { seq: 0, fail: 2 }); t.clock.adv(2)
+    assert.deepEqual(t.play.snapshot().wet, [0, 2], '又没交上，还在')
+    t.play.apply('judging', { seq: 0, fail: 2 })
+    assert.equal(t.play.snapshot().off, false)
+    t.play.apply('wrong', { seq: 1, fail: 2, ok: false, wrong: ['0', '2'] }); t.clock.adv(2)
+    assert.deepEqual(t.m.picks(), {}, '判错照常飞回下面')
+    t.play.free()
+  })
+}
+
+test('没开掷骰的照旧：断网把字淡回去', () => {
+  const t = open('stardust', { dice: false })
+  t.pick('来'); t.pick('等'); t.rub(0); t.rub(1); t.clock.adv(2)
+  t.play.apply('judging', { seq: 0, fail: 0 }); t.play.apply('off', { seq: 0, fail: 1 }); t.clock.adv(2)
+  assert.deepEqual(t.play.snapshot().wet, [])
+  t.play.free()
+})
+
 test('没开掷骰的照旧：判错字留着', () => {
   const t = open('stardust', { dice: false })
   t.pick('来'); t.pick('等'); t.rub(0); t.rub(1); t.clock.adv(2)
