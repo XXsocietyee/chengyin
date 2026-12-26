@@ -99,6 +99,54 @@ for (const [name, early] of [['丢弃没确认以后局号短暂消失', false],
   }
 })
 
+const gap = {
+  开背包: p => { p.closeThemeBackpack(); p.openThemeBackpack() },
+  来新状态: (p, run) => p._applyBagRun({ ...run }, panel),
+  开背包和来新状态: (p, run) => { gap.来新状态(p, run); gap.开背包(p) }
+}
+const lose = p => { p._routeState = { sessionId: '', version: 0 } }
+
+for (const [name, during] of Object.entries(gap)) for (const early of [false, true]) test((early ? '在路上' : '断网以后') + '局号缺着时' + name + '，回来仍用原操作号点重试，只发一次', async t => {
+  const { p, run, write, calls, removed } = await open(t)
+  const sent = write('DISCARD'), first = calls.shift()
+  if (!early) { first.resolve({ netFail: true }); await sent }
+  lose(p)
+  during(p, run)
+  if (early) { first.resolve({ netFail: true }); await sent }
+  for (let i = 0; i < 2; i++) {
+    during(p, run)
+    assert.equal(await write('DISCARD'), false)
+    assert.equal(await p.refreshThemeBackpack(), false)
+    assert.equal(p.data.themeBagError, '操作结果未确认，点击重试')
+  }
+  assert.equal(calls.length, 0, '没有局号的时候不读不写')
+  p._routeState = { sessionId: '11', version: 1 }
+  during(p, run)
+  while (calls.length) { assert.equal(calls[0].method, 'GET'); calls.shift().resolve({ netFail: true }) }
+  await new Promise(setImmediate)
+  const retry = p.retryThemeBagAction()
+  p.retryThemeBagAction()
+  assert.deepEqual(calls.map(x => x.method), ['POST'])
+  const post = calls.shift()
+  assert.deepEqual(post.data, first.data)
+  post.resolve({ code: 200, data: removed })
+  assert.equal(await retry, true)
+  assert.ok(!p._themePending && !p.data.themeBagUnknown && !p.data.themeBagBusy)
+})
+
+for (const name of ['账号', '登录代次', '主题', '局号']) test('局号缺着时开过背包、来过状态，再换' + name + '照旧清掉', async t => {
+  const ctx = await open(t), { p, run, calls } = ctx
+  await unknown(ctx)
+  lose(p)
+  gap.开背包和来新状态(p, run)
+  p._routeState = { sessionId: '11', version: 1 }
+  changes[name](p)
+  const retry = p.retryThemeBagAction()
+  while (calls.length) { assert.equal(calls[0].method, 'GET'); calls.shift().resolve({ netFail: true }) }
+  assert.equal(await retry, false)
+  assert.ok(!p._themePending && !p.data.themeBagUnknown && !p.data.themeBagError)
+})
+
 test('未知操作换局后不能重发，旧物品也不能再用', async t => {
   const { p, write, calls } = await open(t)
   const sent = write('DISCARD')

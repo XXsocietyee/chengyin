@@ -330,7 +330,8 @@ function methods(req) {
     },
     _applyThemeView(view, quiet) {
       acts.warm();   // 背包有东西了：点了才跑的那些先取好
-      this._themeOwner = bagOwner(this);
+      // 局号缺着且有没确认的命令：归属仍记原来那一局，免得局号回来时被当成换了局。
+      if (bagSession(this) || !(this._inventory && this._inventory.command)) this._themeOwner = bagOwner(this);
       this._themeRaw = view;
       if (this._bagRun) view = Object.assign({}, view, { hpName: this._bagRun.panel.nameOf('hp', { hp: view.hpName }), awaitingChallenge: false, zeroHp: null });   // 掷骰局归零只有恢复球；没起名字的叫 HP，费用、效果那些字一起换
       const previous = this.data.themeBag;
@@ -424,7 +425,10 @@ function methods(req) {
       if (!this.data.topicId) return Promise.resolve(false);
       const owner = bagOwner(this);
       let bag = inventory(this);
-      if (!bag && needsInventory(this)) return Promise.resolve(false);
+      if (!bag && needsInventory(this)) {
+        if (this._themePending && this.data.themeBagUnknown) this.setData({ themeBagError: '操作结果未确认，点击重试' });
+        return Promise.resolve(false);
+      }
       if (bag && this._themePending) {
         if (!this.data.themeBagUnknown) return Promise.resolve(false);
         this.setData({ themeBagError: '操作结果未确认，点击重试' });
