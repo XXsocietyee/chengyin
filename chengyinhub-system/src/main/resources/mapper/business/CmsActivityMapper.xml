@@ -478,6 +478,20 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where a.id = #{activityId}
     </select>
 
+    <select id="selectClubEventZonesByIds" resultType="java.util.LinkedHashMap">
+        select a.id as activityId,
+               a.timezone as eventTimezone,
+               (select s.timezone
+                  from club_event_occurrence o
+                  join club_event_series s on s.id = o.series_id
+                 where o.activity_id = a.id
+                 order by o.id
+                 limit 1) as seriesTimezone
+        from cms_activity a
+        where a.id in
+        <foreach collection="activityIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
     <delete id="deleteCmsActivityById" parameterType="Long">
         delete from cms_activity where id = #{id}
     </delete>

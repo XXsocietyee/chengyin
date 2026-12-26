@@ -389,6 +389,9 @@ public interface CmsRegistrationMapper
     /** F12:按订单 id 读人数构成(只读 id + party_snapshot_json,不进通用列清单)。 */
     java.util.List<CmsRegistration> selectPartySnapshots(@Param("ids") java.util.Collection<Long> ids);
 
+    /** 按订单 id 读下单时复制的当地时区(只读 id + timezone,不进通用列清单);timezone 为 null 的单不返回。 */
+    java.util.List<CmsRegistration> selectRegistrationTimezones(@Param("ids") java.util.Collection<Long> ids);
+
     /** DEC-F17:N 座平台兑换码的 ¥0 席位锚单(金额全 0、已付、create_by=platform-code),见 CodeGrantSeatOrder。 */
     int insertCodeGrantSeatOrder(CmsRegistration row);
 
