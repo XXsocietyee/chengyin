@@ -3,8 +3,8 @@
   "kind": "release-migration-pack",
   "releaseCloseout": "release-closeout-20261222",
   "generatedFor": {
-    "masterCommit": "c542247f76aa8897c06849744b7d3495b0cebd3d",
-    "sourceTree": "cbac3789e82f03300badfc86147ce1efd5809aca",
+    "masterCommit": "f9229724d47d2b93e87a3b18694624a7448a0dde",
+    "sourceTree": "ccad411d8f0b1174e1106cd3d4f1cb395a076884",
     "migrationTree": "093b82aca5a5efdef8b131ca5b6f27891218f4f4",
     "dependencySha256": "2b182992bee83ceb51235669d52a943fe75a66760762ba12cdc12e7db71e3933",
     "date": "2026-12-22"
@@ -174,7 +174,7 @@
     {
       "switch": "chengyin.account-link.enabled",
       "where": "app property",
-      "beforeOn": "Stays off in this release. Needs its own decision, and the duplicate-phone look (_precheck_ums_member_phone_duplicates_20261222.sql) must be understood first."
+      "beforeOn": "Wanted for 1.0, its own release yes. migration_20261222_account_link.sql APPLIED and the duplicate-phone look understood. It also changes WeChat sign-in and phone binding; joining two accounts cannot be undone."
     },
     {
       "switch": "feature.flag.appDiagnostics",
@@ -255,6 +255,41 @@
       "switch": "sys_job dataRetentionCleanupTask.run()",
       "where": "sys_job status",
       "beforeOn": "Its own OK after a fresh backup and the counts in check b5 (first run deletes for good)."
+    },
+    {
+      "switch": "chengyin.team-area.enabled",
+      "where": "app property (restart)",
+      "beforeOn": "Only after privacy text v2.2 is public."
+    },
+    {
+      "switch": "feature.flag.clubEventTimezone",
+      "where": "sys_config (no row = off)",
+      "beforeOn": "The app version that sends placeTimezone is released."
+    },
+    {
+      "switch": "feature.flag.imMessageRequests",
+      "where": "sys_config (no row = off)",
+      "beforeOn": "#475 is live for mini-program users too."
+    },
+    {
+      "switch": "feature.flag.imGroupExtras",
+      "where": "sys_config (no row = off)",
+      "beforeOn": "Privacy text names the 90 days, then the clean-up job for edited and recalled messages is on (not in master yet), then this switch."
+    },
+    {
+      "switch": "feature.flag.playTogether",
+      "where": "sys_config",
+      "beforeOn": "The age rules (#453) are live."
+    },
+    {
+      "switch": "compliance.accepted-versions.privacy_policy",
+      "where": "app property (restart)",
+      "beforeOn": "Only as RELEASE-STEPS.md section 8: [v2.2] before the app's v2.2 text is published; compliance.doc-versions.privacy_policy stays v2.1."
+    },
+    {
+      "switch": "sys_job clubEventOpsTask.run() / clubPostMediaReviewTask.run() / merchantCrmDeliveryRecoveryTask.run()",
+      "where": "sys_job (paused)",
+      "beforeOn": "One owner decision per job; before clubEventOpsTask a person decides about the overdue announcements counted by b16."
     }
   ],
   "baselinePhaseChecks": {
