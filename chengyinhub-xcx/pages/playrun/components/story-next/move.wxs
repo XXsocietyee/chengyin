@@ -3,8 +3,8 @@
 var KEYS = ['l', 't', 'r', 'b'];
 function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 function lay(l, t, r, b, z) {
-  var w = Math.max(36.8, r - l), h = Math.max(36.8, b - t), kh = cl((h - 46) / Math.max(1, z.h - 46)), kw = cl((w - 46) / Math.max(1, z.w - 46)), k = Math.min(1, kw * 1.15);
-  var kd = Math.min(kh, cl(kw * 4)), s = 46 / z.ds + (1 - 46 / z.ds) * kd, a1 = cl((k - 0.42) / 0.4), a2 = cl((k - (z.two ? 0.62 : 0.8)) / 0.2);
+  var w = Math.max(48, r - l), h = Math.max(48, b - t), kh = cl((h - 60) / Math.max(1, z.h - 60)), kw = cl((w - 60) / Math.max(1, z.w - 60)), k = Math.min(1, kw * 1.15);
+  var kd = Math.min(kh, cl(kw * 4)), s = 60 / z.ds + (1 - 60 / z.ds) * kd, a1 = cl((k - 0.42) / 0.4), a2 = cl((k - (z.two ? 0.62 : 0.8)) / 0.2);
   return { l: l, t: t, w: w, h: h, k: k, rad: 23 + (z.rad - 23) * k, full: cl((k - 0.7) / 0.25), mid: Math.min(cl(k / 0.14), 1 - (z.thin ? cl((k - 0.7) / 0.25) : cl((k - 0.95) / 0.05))), disc: z.thin ? 1 - cl(k / 0.14) : 1 - cl((k - 0.14) / 0.1), dx: z.pad * kd, dy: (h - z.ds * s) / 2, ds: s, a1: a1, tx: (1 - a1) * -14, a2: a2, ax: z.two ? 0 : Math.min(0, w - z.w), as: 0.9 + 0.1 * a2 };
 }
 function near(from, to) { var b = to; while (b - from > 180) b -= 360; while (b - from < -180) b += 360; return b; }

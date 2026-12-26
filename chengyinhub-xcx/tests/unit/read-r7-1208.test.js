@@ -82,7 +82,7 @@ test('r7b:WXML 严格解析——整页标签逐个配对;路线块是 chapterPa
   assert.doesNotMatch(para.attrs, /wx:(if|elif|else)\b/, '段落 view 不带条件,一项一个')
   // 掷骰（没开就一个都不挂）：路上那颗骰子、支线跟在段落 view 后面，各自带条件
   loop.children.slice(2).forEach((n) => assert.match(n.attrs, /wx:if="\{\{dice\.(?:(mid|side) && dice\.\1\.at === index\b|plain\}\}")/, '段落后面只许多掷骰的三样：路上那颗、支线、骰子起不来时的按钮'))
-  assert.match(route.attrs, /wx:if="\{\{item\.routeBefore\}\}"/)
+  assert.match(route.attrs, /wx:if="\{\{item\.routeBefore && !\(dice\.leads\[chapter\.id\] && item\.route\.count === 1\)\}\}"/)
   let row = null
   walk(route, (n) => { if (/wx:for="\{\{item\.route\.stops\}\}"/.test(n.attrs)) row = n })
   assert.ok(row, '站点行按 item.route.stops 铺')

@@ -1,6 +1,6 @@
 <!-- Skyline 固定收边只画渐隐，气氛留在正文下方，cover 跟正文一起倒下。 -->
 <view wx:if="{{sky && dice.ready && dice.edge}}"
-      class="chfull__edges {{dice.veil || pfall.down(dice.fall) ? 'is-off' : ''}}"
+      class="chfull__edges {{dice.veil || pfall.down(dice.fall) ? 'is-off' : ''}} {{advancedPlay.show && playKit.kit && playKit.show && !playKit.card ? 'is-kit' : ''}}"
       aria-hidden="true">
   <!-- 故事页底部只淡 34px，宠物高度仍计入正文尾部留白。 -->
   <view wx:for="{{['top', 'bottom']}}" wx:for-item="side" wx:key="*this"

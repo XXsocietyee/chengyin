@@ -1,5 +1,5 @@
 // 2026-10-22 owner:搜索结果里的模板要和模板页长得一样。
-// utils/template-art.js 的玩法图标表必须与模板页 INTERACTION_ICON_BY_TITLE 逐条一致,结果行用模板页同一套 .cml-* 样式。
+// pages/search2/shared/utils/template-art.js 的玩法图标表必须与模板页 INTERACTION_ICON_BY_TITLE 逐条一致,结果行用模板页同一套 .cml-* 样式。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -12,7 +12,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 // 主包模板页不再有 INTERACTION_ICON_BY_TITLE。搜索结果所在分包取不到那批图，继续用这张 SVG 表;
 // 这里守住它自身成立：每个图标文件都真实存在、且都对应货架上保留的玩法。
 test('搜索用的玩法图标表：文件都存在，标题都是货架保留的玩法', () => {
-  const { INTERACTION_ICON_BY_TITLE } = require('../../utils/template-art.js');
+  const { INTERACTION_ICON_BY_TITLE } = require('../../pages/search2/shared/utils/template-art.js');
   const shelfArt = require('../../pages/templatedetail/shelf/art.js');
   Object.entries(INTERACTION_ICON_BY_TITLE).forEach(([title, icon]) => {
     assert.ok(fs.existsSync(path.join(ROOT, icon)), icon + ' 不存在');

@@ -74,3 +74,10 @@ test('一份气氛层含星云、纸光或雷暴，开题锁定时暂停，返�
   assert.equal(render({ air: 'active' }).air.attrs.air, 'active')
   assert.equal(render({ look: 'cyber' }).air, undefined)
 })
+
+test('题面开着时收边收起，不在标题后面留一条黑；看站卡时照旧', () => {
+  const open = playKit => render({}, { advancedPlay: { show: true, node: {} }, playKit }).edges.attrs.class
+  assert.match(open({ show: true, kit: { type: 'spell' } }), /is-kit/)
+  assert.doesNotMatch(open({ show: true, kit: { type: 'spell' }, card: true }), /is-kit/)
+  assert.doesNotMatch(render().edges.attrs.class, /is-kit/)
+})
