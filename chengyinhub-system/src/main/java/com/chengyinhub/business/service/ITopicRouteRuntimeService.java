@@ -101,6 +101,11 @@ public interface ITopicRouteRuntimeService {
                             Integer expectedVersion, String routeActionId, String trustedTriggerType, NodeOutcome outcome);
     boolean canPlay(Long memberId, Long topicId, Long activityId, Long nodeId);
     boolean canPlay(Long memberId, Long topicId, Long activityId, Long nodeId, String routeActionId);
+    /**
+     * 站点列表只读(QA-454):本人进行中的非主题线性局,每站按 canPlay 同一条路线顺序判据放不放行(true=放行)。
+     * 不建局、不写库;不适用的局返回 null,某站判据抛错时该站不在结果里。
+     */
+    default Map<Long, Boolean> stationAccess(Long memberId, Long topicId, Long activityId) { return null; }
     boolean isCompleted(Long memberId, Long topicId, Long activityId, int total, int done);
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     default PlayCheckReceipt roll(Long memberId, Long topicId, Long nodeId, String checkId) {
