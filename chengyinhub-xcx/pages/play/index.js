@@ -4436,7 +4436,8 @@ Page({
     audioSession.keepAwake('chapterFull', true); this._syncPrior(readOnly);   // STORY-FLOW 1211:前几章变了才下发
     this._nextGo(this.data.nextNode, nodes);
     this.setData({
-      chapterFull: true, storyTitle: storyPrint.enabled(this.data) ? storyPrint.text(chap0.name || '') : null,
+      chapterFull: true,
+      ...(storyPrint.enabled(this.data) ? { 'dice.storyTitle': storyPrint.text(chap0.name || '') } : {}),
       chRide: !!legHold,
       routeInFlow,
       chapterRoute: (this._chRoute = (this.data.lookOn && !chap0.ending && !this.data.carol) ? flowWalk.readingRoute(nodes, chap0.id, this._routeKm && this._routeKm()) : { minutes: 0, count: 0, stops: [] }),   // proto/read-r7b:路线也挂在第一段那一项上(item.route),循环里只读本项数据

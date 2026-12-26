@@ -105,3 +105,32 @@ test('第二章章门简介：先取原首句，再只对掷骰显示去句号',
     assert.equal(p.data.chapterCards[1].description, description)
   }
 })
+
+test('同页切换：非掷骰不增加标题字段，换章和圣诞不沿用上次的显示标题', async t => {
+  const w = await open({ dice: false })
+  t.after(() => w.close())
+  const p = w.page
+  for (const [id, on, carol, name, title] of [
+    [1, false, false, '原章。', '原章。'],
+    [2, true, false, '风起。', '风起'],
+    [3, true, false, '雨停.', '雨停'],
+    [4, true, true, '雪落。', '雪落。'],
+    [5, false, false, '纸页。', '纸页。'],
+    [6, true, false, '云开。', '云开'],
+  ]) {
+    if (on && !p.data.dice.on) p.setData({ dice: { on: true, ready: true } })
+    if (!on) p._diceBoot({})
+    const chapter = { id, name, description: '窗边。下一句。', blocks: [{ type: 'text', content: source }] }
+    p.setData({ chapter, chapterCards: [{ id, title: name }], order: 'read', lookOn: true, reducedMotion: true, carol })
+    p.openChapterFull()
+    const html = page(p.data, 'chfull')
+    assert.ok(html.includes('class="chh__t">' + title + '</span>'))
+    if (on) assert.equal(html.match(/class="theme-nm"[^>]*>([^<]*)</)[1], title)
+    else assert.deepEqual(p.data.dice, { on: false })
+    assert.equal(Object.hasOwn(p.data, 'storyTitle'), false)
+    assert.equal(p.data.chapter.name, name)
+    assert.equal(p.data.chapterGate.info.desc, on && !carol ? '窗边' : '窗边。')
+    const row = p.data.chapterParas.find(q => q.text === source)
+    assert.equal(row.print, on && !carol ? shown : undefined)
+  }
+})
