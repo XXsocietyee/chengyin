@@ -3138,7 +3138,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     @Transactional(isolation=Isolation.READ_COMMITTED,rollbackFor=Exception.class)
     public void assertGameplayOutcomeStart(Long memberId,Long topicId,Long activityId,Long nodeId,String instance) {
         requireScope(memberId,topicId,activityId);TopicRouteSession session=currentSession(memberId,topicId,activityId);
-        if(!genericPlayer(session) || !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus()) || !java.util.Objects.equals(instance,gameplayInstance(memberId,topicId,activityId,nodeId)))throw new ServiceException("Attempt no longer belongs to the current play-through",409);
+        if(!genericPlayer(session) || !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(session.getStatus()) || !java.util.Objects.equals(instance,gameplayInstance(memberId,topicId,activityId,nodeId)))throw new ServiceException("这次挑战已不属于当前这一局，请刷新后重新开始",409);
         JsonNode snapshot=validator.readTree(session.getConfigSnapshotJson());
         new com.chengyinhub.business.service.support.GameplayOutcomeEngine().assertPassAffordable(snapshot.path("nodeConfigs").path(String.valueOf(nodeId)),sessionRules(session),readEngineState(session.getStateJson()),snapshot.path("themeConfig"));
     }

@@ -343,7 +343,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if(shared!=null)gameSessionRuntimeService.assertSharedGameplayOutcomeStart(memberId,topicId,input.activityId,nodeId,sharedInstance(shared),shared.path("authorityEpoch").asInt());
             else if(personalGameplay)topicRouteRuntimeService.assertGameplayOutcomeStart(memberId,topicId,input.activityId,nodeId,topicRouteRuntimeService.gameplayInstance(memberId,topicId,input.activityId,nodeId));
             // 第十一轮 h5:非通用主题里站点自己的结果反馈按普通站点判过/没过;要动通用局的结果(检定、预测、分支、数值)发布时已编成通用局。
-            else if(TopicRoutePublicationCompiler.outcomeNeedsGenericRun(config))throw new IllegalStateException("Outcome settlement requires a frozen theme play-through");
+            else if(TopicRoutePublicationCompiler.outcomeNeedsGenericRun(config))throw new IllegalStateException("这一关要在主题路线开局后才能玩");
         }
         // 时段只限制新尝试；恢复已有会话仍按原 deadline 过期，不能被作者的新时段挡住。
         requireWithinTimeWindow(config.get("timeWindow"));

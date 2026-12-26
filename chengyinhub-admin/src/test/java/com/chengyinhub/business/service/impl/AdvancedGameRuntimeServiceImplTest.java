@@ -155,6 +155,21 @@ class AdvancedGameRuntimeServiceImplTest {
         assertEquals("RUNNING", state.get("status"));
     }
 
+    /** 结果要改数值的站点，没有主题路线局时拒绝开局；拒绝句给玩家看，不带英文内部词。 */
+    @Test
+    void outcomeThatNeedsThemeRunRefusesStartInPlainWords() {
+        when(templateMapper.selectCmsMemberTemplateById(TEMPLATE_ID)).thenReturn(template(
+                "{\"schemaVersion\":1,\"hangman\":{\"enabled\":true,\"answer\":\"ABC\"},"
+                        + "\"outcomeRules\":{\"version\":1,\"pass\":{\"reply\":\"对了\","
+                        + "\"effects\":[{\"var\":\"counter.keys\",\"op\":\"INC\",\"value\":1}]},\"fail\":{}}}"));
+
+        IllegalStateException refused = assertThrows(IllegalStateException.class,
+                () -> service.start(MEMBER_ID, ACTIVITY_ID, TOPIC_ID, NODE_ID, null));
+
+        assertEquals("这一关要在主题路线开局后才能玩", refused.getMessage());
+        verify(sessionMapper, never()).insert(any());
+    }
+
     /** CG-09-P2-5 / CG-10-D-3:逐字猜词配了资料图才在会话视图里下发 referenceImage。 */
     @Test
     void hangmanReferenceImageIsProjectedWhenConfigured() {
