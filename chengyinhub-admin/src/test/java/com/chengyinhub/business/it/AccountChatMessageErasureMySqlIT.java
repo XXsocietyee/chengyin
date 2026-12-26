@@ -545,6 +545,7 @@ class AccountChatMessageErasureMySqlIT {
         // 共用的文件:A 发出的地址排队,删前查到 B 的消息里还写着它,保留;队列走现有的照片文件删除
         assertEquals(1, db.queryForObject("select count(*) from account_media_erasure where object_key=? and member_id=?",
                 Integer.class, KEY_B, A));
+        db.update("update account_media_erasure set next_attempt_at=date_sub(now(), interval 1 minute)"); // 到点;避开秒级列的四舍五入
         media.runOnce();
         assertEquals("STILL_USED", db.queryForObject("select keep_reason from account_media_erasure where object_key=?", String.class, KEY_B),
                 "B 还在用:不删");
