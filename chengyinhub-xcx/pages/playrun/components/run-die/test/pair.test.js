@@ -59,3 +59,9 @@ test('掷出 1 那一下：磕歪、贴着地、光暗下去，朝人的还是 1
 test('纸本的数字压过再解，和压之前一个点不差', () => {
   const {fill, width} = require('../engine/digits'), h = createHash('sha256'); for (let n = 0; n < 32; n++) { h.update(Buffer.from(fill(String(n), 128, 160, {size: 122, sx: .9, by: 116, fat: 5}).buffer)); h.update(width(String(n)).toFixed(3)); } assert.equal(h.digest('hex'), '401923305c7b2fec22cfd66fa77e912f12607d87f72b02b3dc41554869b0c5fb');
 });
+
+test('纸本数字描边：快的写法和逐点填的写法一个数不差', () => {
+  const { fill, width } = require('../engine/digits'), h = createHash('sha256');
+  for (const size of [116, 122, 146]) for (const fat of [0, 1, 3, 5]) for (let n = 0; n < 32; n++) h.update(Buffer.from(fill(String(n), 128, 160, {size, sx: Math.min(1, 104 / (width(String(n)) * size)), by: 80 + 12.4 + size * .36, fat}).buffer));
+  assert.equal(h.digest('hex'), '0b152a2bec8411ea6b019a967871169f25a116fc56bf70e04088b50830e99aa7');
+});

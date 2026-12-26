@@ -10,7 +10,8 @@ const FONT = [f => `700 ${f}px ui-rounded,"SF Pro Rounded",-apple-system,"PingFa
 function edt(g, w, h) {
   const n = Math.max(w, h), f = new Float64Array(n), v = new Int16Array(n), z = new Float64Array(n + 1);
   const run = (o, st, m) => {
-    for (let i = 0; i < m; i++) f[i] = g[o + i * st];
+    let eq = 1; for (let i = 0; i < m; i++) if ((f[i] = g[o + i * st]) !== f[0]) eq = 0;
+    if (eq) return;   // 一整条一样的数，变换完还是它
     let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20;
     for (let q = 1; q < m; q++) { let s; do { const r = v[k]; s = (f[q] - f[r] + q * q - r * r) / (2 * q - 2 * r); } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = 1e20; }
     k = 0;
