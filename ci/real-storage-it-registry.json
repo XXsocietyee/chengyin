@@ -1127,7 +1127,7 @@
       "note": "H b501 delivery review.patch, source-only. Canonical schema/actual domain/Mapper/transaction; hosted scratch and independent CLEAN required. Not HTTP or provider proof."
     },
     "com.chengyinhub.business.it.P0CrossAccountMySqlIT": {
-      "tests": 3,
+      "tests": 4,
       "storage": [
         "mysql"
       ],

@@ -575,4 +575,7 @@ public interface ICmsRegistrationService
 
     /** 订单列表 / 详情:回填下单时复制的当地时区(单独一次查询,不进通用列清单)。 */
     default void attachTimezones(List<CmsRegistration> rows) { }
+
+    /** 玩家订单读面:本人自玩通行证回填 playStartedAt(一页一次查询,读失败留空不拦列表);其余行不填。 */
+    default void attachPlayStartedAt(Long memberId, List<CmsRegistration> rows) { }
 }

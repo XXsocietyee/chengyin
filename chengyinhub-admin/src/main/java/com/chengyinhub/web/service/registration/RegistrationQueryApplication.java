@@ -209,6 +209,7 @@ public class RegistrationQueryApplication {
             registration.setRefundApplication(latestRegistrationRefund(registration.getId(), memberId));
             // 下单时复制的当地时区:下面的退款截止文案据此写当地时刻;没有时区时文案与今天相同。
             registrationService.attachTimezones(java.util.Collections.singletonList(registration));
+            registrationService.attachPlayStartedAt(memberId, java.util.Collections.singletonList(registration));
             // 订单详情展示 enrich:脱敏手机号 / 支付方式文案 / 退款截止文案 / 权益章节名
             com.chengyinhub.business.util.RegistrationDetailDisplay.enrich(registration, topicChapterService);
             // FE-G6:权益行优先「店名 · 权益名」(读不到时保留上面的章节名)
@@ -481,6 +482,7 @@ public class RegistrationQueryApplication {
         attachSoleTicketCancelAmounts(list);
         registrationService.attachPartySnapshots(list);
         registrationService.attachTimezones(list);
+        registrationService.attachPlayStartedAt(member_id, list);
         stampServerNow(list);
         return AjaxResult.success(list);
     }
@@ -559,6 +561,7 @@ public class RegistrationQueryApplication {
         attachSoleTicketCancelAmounts(all);
         registrationService.attachPartySnapshots(all);
         registrationService.attachTimezones(all);
+        registrationService.attachPlayStartedAt(memberId, all);
         stampServerNow(all);
         return AjaxResult.success(all);
     }

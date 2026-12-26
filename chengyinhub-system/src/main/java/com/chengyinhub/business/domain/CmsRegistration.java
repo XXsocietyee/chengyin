@@ -207,6 +207,15 @@ public class CmsRegistration extends BaseEntity
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date firstSuccessfulScanAt;
 
+    /**
+     * 只读:自玩通行证(owner_type=1, purchase_kind=2)本人在本单付款后开的第一手游玩时间,只在玩家三处订单读面回填。
+     * 与 firstSuccessfulScanAt(到店扫码)独立;任何付款/退款/取消/核销/结算规则不得读它。null 不下发。
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private Date playStartedAt;
+
     /** 核销码 */
     @Excel(name = "核销码")
     private String verificationCode;
@@ -925,6 +934,9 @@ public class CmsRegistration extends BaseEntity
     {
         return verificationStatus;
     }
+
+    public Date getPlayStartedAt() { return playStartedAt; }
+    public void setPlayStartedAt(Date playStartedAt) { this.playStartedAt = playStartedAt; }
 
     public Date getFirstSuccessfulScanAt() { return firstSuccessfulScanAt; }
 

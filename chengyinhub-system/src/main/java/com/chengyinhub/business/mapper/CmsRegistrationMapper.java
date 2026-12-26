@@ -392,6 +392,10 @@ public interface CmsRegistrationMapper
     /** 按订单 id 读下单时复制的当地时区(只读 id + timezone,不进通用列清单);timezone 为 null 的单不返回。 */
     java.util.List<CmsRegistration> selectRegistrationTimezones(@Param("ids") java.util.Collection<Long> ids);
 
+    /** 自玩通行证「已开始游玩」时间:本人、owner_type=1、purchase_kind=2 的这些单,一页一次查询;只返回 id + playStartedAt。 */
+    java.util.List<CmsRegistration> selectPlayStartedAt(@Param("memberId") Long memberId,
+                                                       @Param("ids") java.util.Collection<Long> ids);
+
     /** DEC-F17:N 座平台兑换码的 ¥0 席位锚单(金额全 0、已付、create_by=platform-code),见 CodeGrantSeatOrder。 */
     int insertCodeGrantSeatOrder(CmsRegistration row);
 
