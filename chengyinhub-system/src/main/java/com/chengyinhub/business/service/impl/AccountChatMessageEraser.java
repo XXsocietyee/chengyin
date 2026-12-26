@@ -7,6 +7,7 @@ import com.chengyinhub.business.domain.ImPoll;
 import com.chengyinhub.business.domain.ImPollOption;
 import com.chengyinhub.business.mapper.AccountDeregistrationMapper;
 import com.chengyinhub.business.mapper.ImConversationMapper;
+import com.chengyinhub.business.mapper.ImGroupExtrasMapper;
 import com.chengyinhub.business.mapper.ImMessageErasureHoldMapper;
 import com.chengyinhub.business.mapper.ImMessageMapper;
 import com.chengyinhub.business.mapper.ImPollMapper;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * 注销时清空本人发出的聊天消息(群聊、单聊、客服会话)。说明见 docs/api/deregistration-chat-messages.md。
@@ -45,8 +47,14 @@ import java.util.Set;
  *       以及留证表里事项已了结的消息。</li>
  * </ul>
  *
- * <p>未了结事项(举报、客服工单、订单/退款/客诉)的消息同样清空,原文只留在 im_message_erasure_hold,结案后删;
- * 那里写着的文件因此仍算「在用」,{@link AccountMediaErasureService} 不会删。清空的消息里写着的文件在同一事务里排队。
+ * <p>编辑前原文、撤回前原文与编辑后文字在 im_message_revision:留痕行与 id 保留(变更流只读 id),原文置空;撤回的消息也清。
+ *
+ * <p>未了结事项(法律保全、举报、客服工单、订单/退款/客诉)的消息同样清空,原文只留在 im_message_erasure_hold
+ * (撤回或编辑过的另在留痕里原样留着),结案后删;那里写着的文件因此仍算「在用」,{@link AccountMediaErasureService} 不会删。
+ * 清空的消息与留痕里写着的文件在同一事务里排队。
+ *
+ * <p>一批一个小事务;整批失败时逐条重试,单独失败的那条记下 id 跳过,不挡同批其余的、后面的批次和别的账号;
+ * 没清完的账号留在「待清」,每日补清按上次尝试时间轮着来。
  */
 @Component
 public class AccountChatMessageEraser {
@@ -57,8 +65,11 @@ public class AccountChatMessageEraser {
     static final int MAX_BATCHES_PER_CALL = 50;
     static final int PENDING_ACCOUNTS_PER_RUN = 20;
     private static final String HOLD = "im_message_erasure_hold";
+    private static final String REVISIONS = "im_message_revision";
+    private static final String LEGAL_HOLDS = "community_erasure_job";
+    private static final String LEGAL_HOLD = "LEGAL_HOLD";
     private static final List<String> HOLD_SOURCES = List.of("audit_task", "cms_support_ticket", "oms_order",
-            "mms_merchant", "refund_application", "cms_activity", "cms_registration", "coop_complaint");
+            "mms_merchant", "refund_application", "cms_activity", "cms_registration", "coop_complaint", LEGAL_HOLDS, REVISIONS);
 
     @Value("${" + SWITCH + ":false}")
     private boolean enabled;
@@ -69,6 +80,7 @@ public class AccountChatMessageEraser {
     @Autowired private ImMessageMapper messageMapper;
     @Autowired private ImConversationMapper conversationMapper;
     @Autowired private ImPollMapper pollMapper;
+    @Autowired private ImGroupExtrasMapper groupExtrasMapper;
     @Autowired private ImMessageErasureHoldMapper holdMapper;
     @Autowired private AccountMediaErasureService mediaErasure;
     @Autowired private JoinedAccounts joinedAccounts;
@@ -94,7 +106,7 @@ public class AccountChatMessageEraser {
         boolean ready = schemaReady();
         if (!ready) {
             // 没有按发送者的索引,计数就要扫整张表:不计,只提示先落迁移
-            log.info("注销聊天消息:迁移未落,本次不计数也不清空 deregistrationId={}", deregistrationId);
+            log.info("注销聊天消息:迁移未落，本次不计数也不清空 deregistrationId={}", deregistrationId);
             return;
         }
         List<Long> senders = senders(memberId);
@@ -120,19 +132,26 @@ public class AccountChatMessageEraser {
         int changed = 0;
         for (Map<String, Object> row : deregistrationMapper.selectChatErasurePending(PENDING_ACCOUNTS_PER_RUN)) {
             if (budget[0] <= 0) break;
-            changed += run(number(value(row, "id")), senders(number(value(row, "member_id"))), budget);
+            Long id = number(value(row, "id"));
+            // 先记下这次尝试:总也清不完的账号排到后面,不挡别的账号
+            deregistrationMapper.touchChatErasure(id, now);
+            try {
+                changed += run(id, senders(number(value(row, "member_id"))), budget);
+            } catch (RuntimeException e) {
+                log.warn("注销聊天消息:这个账号这轮没清完，下次接着清 deregistrationId={} type={}", id, e.getClass().getSimpleName());
+            }
         }
         changed += releaseClosed(budget);
         if (changed > 0) log.info("注销聊天消息:补清 rows={}", changed);
         return changed;
     }
 
-    /** 清这些发送者的消息;全部清完(除仍在审核的图片外没有剩余)才把申请记为已清完。 */
+    /** 清这些发送者的消息与留痕原文;全部清完(除仍在审核的图片外没有剩余)才把申请记为已清完。 */
     private int run(Long deregistrationId, List<Long> senders, int[] budget) {
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
         Set<String> tables = holdSources();
         int changed = 0;
-        boolean finished = true;
+        boolean[] incomplete = {false};
         for (Long sender : senders) {
             long after = 0;
             while (true) {
@@ -141,19 +160,68 @@ public class AccountChatMessageEraser {
                 if (ids == null || ids.isEmpty()) break;
                 budget[0]--;
                 after = ids.get(ids.size() - 1);
-                Integer done = tx.execute(status -> eraseBatch(sender, ids, tables));
-                if (done == null || done < 0) { finished = false; break; } // 没有队列表:保持原样
+                int done = each(ids, part -> eraseBatch(sender, part, tables), incomplete);
+                if (done < 0) break; // 没有队列表:保持原样
                 changed += done;
             }
-            tx.executeWithoutResult(status -> {
-                if (deregistrationMapper.lockDeletedMember(sender) == null) return;
-                pollMapper.eraseOptionsOfCreator(sender, null);
-                pollMapper.erasePollsOfCreator(sender, null);
-            });
-            if (number(value(messageMapper.countBySenderForErasure(sender), "remaining")) > 0) finished = false;
+            if (tables.contains(REVISIONS)) {
+                after = 0;
+                while (true) {
+                    if (budget[0] <= 0) return changed;
+                    List<Long> ids = groupExtrasMapper.selectRevisedMessageIdsOfErasedSender(sender, after, BATCH);
+                    if (ids == null || ids.isEmpty()) break;
+                    budget[0]--;
+                    after = ids.get(ids.size() - 1);
+                    if (each(ids, part -> eraseRevisions(sender, part, tables), incomplete) < 0) break;
+                }
+            }
+            try {
+                tx.executeWithoutResult(status -> {
+                    if (deregistrationMapper.lockDeletedMember(sender) == null) return;
+                    pollMapper.eraseOptionsOfCreator(sender, null);
+                    pollMapper.erasePollsOfCreator(sender, null);
+                });
+            } catch (RuntimeException e) {
+                incomplete[0] = true;
+                log.warn("注销聊天消息:没发出的投票这轮没清成 type={}", e.getClass().getSimpleName());
+            }
+            if (number(value(messageMapper.countBySenderForErasure(sender), "remaining")) > 0) incomplete[0] = true;
         }
-        if (finished) deregistrationMapper.markChatErasureDone(deregistrationId, new Date());
+        if (!incomplete[0]) deregistrationMapper.markChatErasureDone(deregistrationId, new Date());
         return changed;
+    }
+
+    /**
+     * 一批一个小事务。整批失败时逐条各开一个小事务重试,单独失败的那条只记 id 与异常类型后跳过(不记内容),
+     * 不挡同批其余的与后面的批次;跳过的留到下次补清。返回改动数;-1 = 没有队列表,调用方停下这一位发送者。
+     */
+    private int each(List<Long> ids, Function<List<Long>, Integer> work, boolean[] incomplete) {
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+        try {
+            Integer done = tx.execute(status -> work.apply(ids));
+            if (done == null || done < 0) {
+                incomplete[0] = true;
+                return -1;
+            }
+            return done;
+        } catch (RuntimeException batchFailed) {
+            int changed = 0;
+            for (Long id : ids) {
+                try {
+                    Integer done = tx.execute(status -> work.apply(List.of(id)));
+                    if (done == null || done < 0) {
+                        incomplete[0] = true;
+                        return changed == 0 ? -1 : changed;
+                    }
+                    changed += done;
+                } catch (RuntimeException rowFailed) {
+                    incomplete[0] = true;
+                    log.warn("注销聊天消息:这一条没清成，跳过，下次补清再试 messageId={} type={}", id,
+                            rowFailed.getClass().getSimpleName());
+                }
+            }
+            return changed;
+        }
     }
 
     /** 一个小事务:加锁重读、判未了结事项、文件排队、留证、清空、改投票与会话摘要。返回 -1 = 没有队列表。 */
@@ -163,10 +231,7 @@ public class AccountChatMessageEraser {
         if (rows == null || rows.isEmpty()) return 0;
         List<Long> locked = new ArrayList<>();
         for (ImMessage row : rows) locked.add(row.getId());
-        Map<Long, String> held = new HashMap<>();
-        for (Map<String, Object> reason : holdMapper.selectHoldReasons(sender, locked, tables)) {
-            held.put(number(value(reason, "message_id")), String.valueOf(value(reason, "reason")));
-        }
+        Map<Long, String> held = holdReasons(sender, locked, tables);
         List<String> files = new ArrayList<>();
         List<Long> pollMessages = new ArrayList<>();
         for (ImMessage row : rows) {
@@ -194,7 +259,49 @@ public class AccountChatMessageEraser {
         return changed;
     }
 
-    /** 留证行事项了结后:文件排队、删留证原文。每行一个小事务。 */
+    /**
+     * 一个小事务:这些消息在 im_message_revision 里的原文置空,里面写着的文件先排队。有未了结事项的不动,
+     * 并保证留证表里有它一行(撤回的消息此前没有),结案后由 {@link #release} 一起清。返回 -1 = 没有队列表。
+     */
+    private int eraseRevisions(Long sender, List<Long> ids, Set<String> tables) {
+        if (deregistrationMapper.lockDeletedMember(sender) == null) return 0;
+        Map<Long, String> held = holdReasons(sender, ids, tables);
+        List<Long> free = new ArrayList<>();
+        for (Long id : ids) {
+            String reason = held.get(id);
+            if (reason == null) free.add(id);
+            else holdMapper.insertHoldFromMessage(id, sender, reason);
+        }
+        if (free.isEmpty()) return 0;
+        List<String> files = revisionTexts(sender, free);
+        if (!mediaErasure.collectChatFiles(sender, files)) return -1;
+        return groupExtrasMapper.eraseRevisionTextsOfErasedSender(sender, free);
+    }
+
+    private List<String> revisionTexts(Long sender, List<Long> messageIds) {
+        List<String> files = new ArrayList<>();
+        for (Map<String, Object> row : groupExtrasMapper.selectRevisionTextsOfErasedSenderForUpdate(sender, messageIds)) {
+            files.add(text(row, "previous_content"));
+            files.add(text(row, "previous_extra_json"));
+            files.add(text(row, "new_content"));
+        }
+        return files;
+    }
+
+    /** 仍有未了结事项的消息及原因。本人有法律保全时一律 LEGAL_HOLD。 */
+    private Map<Long, String> holdReasons(Long sender, List<Long> ids, Set<String> tables) {
+        Map<Long, String> held = new HashMap<>();
+        if (tables.contains(LEGAL_HOLDS) && holdMapper.countLegalHolds(sender) > 0) {
+            for (Long id : ids) held.put(id, LEGAL_HOLD);
+            return held;
+        }
+        for (Map<String, Object> reason : holdMapper.selectHoldReasons(sender, ids, tables)) {
+            held.put(number(value(reason, "message_id")), String.valueOf(value(reason, "reason")));
+        }
+        return held;
+    }
+
+    /** 留证行事项了结后:文件排队、删留证原文与留痕原文。每行一个小事务;一行失败不挡别的。 */
     private int releaseClosed(int[] budget) {
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
         Set<String> tables = holdSources();
@@ -211,14 +318,22 @@ public class AccountChatMessageEraser {
                         .add(number(value(row, "message_id")));
             }
             for (Map.Entry<Long, List<Long>> entry : bySender.entrySet()) {
-                Set<Long> stillHeld = new HashSet<>();
-                for (Map<String, Object> reason : holdMapper.selectHoldReasons(entry.getKey(), entry.getValue(), tables)) {
-                    stillHeld.add(number(value(reason, "message_id")));
+                Set<Long> stillHeld;
+                try {
+                    stillHeld = holdReasons(entry.getKey(), entry.getValue(), tables).keySet();
+                } catch (RuntimeException e) {
+                    log.warn("注销聊天消息:留证这轮没判成 type={}", e.getClass().getSimpleName());
+                    continue;
                 }
                 for (Long messageId : entry.getValue()) {
                     if (stillHeld.contains(messageId)) continue;
-                    Boolean done = tx.execute(status -> release(entry.getKey(), messageId, tables));
-                    if (Boolean.TRUE.equals(done)) released++;
+                    try {
+                        Boolean done = tx.execute(status -> release(entry.getKey(), messageId, tables));
+                        if (Boolean.TRUE.equals(done)) released++;
+                    } catch (RuntimeException e) {
+                        log.warn("注销聊天消息:留证这一条没释放成，下次再试 messageId={} type={}", messageId,
+                                e.getClass().getSimpleName());
+                    }
                 }
             }
         }
@@ -230,11 +345,15 @@ public class AccountChatMessageEraser {
         Map<String, Object> hold = holdMapper.selectHeldForUpdate(messageId);
         if (hold == null) return false; // 另一轮已释放
         // 加锁后再判一次:选出之后到这里之间可能又有了举报
-        if (!holdMapper.selectHoldReasons(sender, List.of(messageId), tables).isEmpty()) return false;
+        if (!holdReasons(sender, List.of(messageId), tables).isEmpty()) return false;
         List<String> files = new ArrayList<>();
         files.add(text(hold, "content"));
         files.add(text(hold, "extra_json"));
+        files.add(text(hold, "poll_json"));
+        boolean revisions = tables.contains(REVISIONS);
+        if (revisions) files.addAll(revisionTexts(sender, List.of(messageId)));
         if (!mediaErasure.collectChatFiles(sender, files)) return false;
+        if (revisions) groupExtrasMapper.eraseRevisionTextsOfErasedSender(sender, List.of(messageId));
         return holdMapper.deleteHold(messageId, sender) == 1;
     }
 

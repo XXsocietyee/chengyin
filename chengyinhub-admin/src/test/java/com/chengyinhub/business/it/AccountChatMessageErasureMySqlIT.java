@@ -9,6 +9,7 @@ import com.chengyinhub.business.mapper.AppMediaAssetMapper;
 import com.chengyinhub.business.mapper.ImBlockMapper;
 import com.chengyinhub.business.mapper.ImConversationMapper;
 import com.chengyinhub.business.mapper.ImConversationMemberMapper;
+import com.chengyinhub.business.mapper.ImDmRequestMapper;
 import com.chengyinhub.business.mapper.ImGroupExtrasMapper;
 import com.chengyinhub.business.mapper.ImMessageErasureHoldMapper;
 import com.chengyinhub.business.mapper.ImMessageMapper;
@@ -49,13 +50,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 注销清空本人发出的聊天消息,跑在真 MySQL 与仓库真实 DDL 上:群聊与单聊、每种消息、每种未了结事项结案前后、
- * 别人看到的列表 / 分页 / 增量 / 变更流 / 未读 / 已读位 / 会话列表 / 搜索、开关三态、大量消息与中途崩溃、
- * 并入账号、两轮同时跑,以及别人的消息逐字节不变。
+ * 注销清空本人发出的聊天消息,跑在真 MySQL 与仓库真实 DDL 上:群聊、单聊、俱乐部群与队伍群、每种消息、
+ * 编辑与撤回的留痕原文、每种未了结事项(含法律保全)结案前后、别人看到的列表 / 分页 / 增量 / 变更流 / 未读 / 已读位 /
+ * 会话列表 / 私信请求预览 / 置顶 / 搜索、开关三态、大量消息与中途停下、一条坏行、撤销的注销、并入账号、两轮同时跑,
+ * 以及别人的消息逐字节不变。全部是合成数据。
  */
 class AccountChatMessageErasureMySqlIT {
     private static final String SUITE = "account_chat_erasure";
@@ -70,9 +74,14 @@ class AccountChatMessageErasureMySqlIT {
     private static final long DM_SHOP = 803;// A 与商家单聊
     private static final long CS = 804;     // A 的客服会话
     private static final long DM_JB = 805;  // J 与 B 单聊
+    private static final long CLUB = 806;   // 俱乐部群
+    private static final long TEAM = 807;   // 队伍群
+    private static final long K = 506;      // 另一位注销的人
+    private static final long DEREG_K = 9002;
     private static final String KEY_A = "upload/" + "a".repeat(32) + ".jpg";
     private static final String KEY_HELD = "upload/" + "b".repeat(32) + ".jpg";
     private static final String KEY_B = "upload/" + "c".repeat(32) + ".jpg";
+    private static final String KEY_R = "upload/" + "e".repeat(32) + ".jpg"; // A 撤回的图片,原文只在留痕里
     private static final String URL = "https://cdn.fixture.example.invalid/";
 
     private JdbcTemplate db;
@@ -211,7 +220,7 @@ class AccountChatMessageErasureMySqlIT {
         assertEquals(1, ((Number) rows.get(DM).get("lastMsgType")).intValue());
         assertEquals("消息已删除", db.queryForObject("select last_msg_text from im_conversation where id=?", String.class, DM));
         assertEquals("B 最后说的", db.queryForObject("select last_msg_text from im_conversation where id=?", String.class, GROUP),
-                "最新一条是别人的,摘要不动");
+                "最新一条是别人的，摘要不动");
 
         // 群内搜索:搜不到清空的消息,别人的照常
         ImMessageMapper messages = sql.getMapper(ImMessageMapper.class);
@@ -326,7 +335,7 @@ class AccountChatMessageErasureMySqlIT {
     }
 
     @Test
-    void manyMessagesGoInSmallBatchesAndACrashInTheMiddleIsFinishedByTheFollowUp() {
+    void manyMessagesGoInSmallBatchesAndAStopInTheMiddleIsFinishedByTheFollowUp() {
         List<Object[]> rows = new ArrayList<>();
         for (int i = 0; i < 1500; i++) {
             rows.add(new Object[]{10_000 + i, DM, A, B, 1, "很多-" + i, null, 0, 1});
@@ -337,16 +346,16 @@ class AccountChatMessageErasureMySqlIT {
         AccountMediaErasureService media = spy(media());
         AtomicInteger calls = new AtomicInteger();
         doAnswer(call -> {
-            if (calls.incrementAndGet() == 4) throw new IllegalStateException("崩在半路");
+            if (calls.incrementAndGet() == 4) throw new Stop(); // 进程在半路停下;不是坏行,不逐条重试
             return call.callRealMethod();
         }).when(media).collectChatFiles(anyLong(), any());
         AccountChatMessageEraser on = eraser(true, false, media);
         on.markPending(DEREG);
         complete();
-        assertThrows(IllegalStateException.class, () -> on.afterDeregistration(DEREG, A));
+        assertThrows(Stop.class, () -> on.afterDeregistration(DEREG, A));
         int left = db.queryForObject("select count(*) from im_message where sender_id=? and (extra_json is null or extra_json != '{\"deletedMessage\":true}') and status != 1",
                 Integer.class, A);
-        assertTrue(left > 0 && left < 1500, "前三批已提交,第四批整批回滚:" + left);
+        assertTrue(left > 0 && left < 1500, "前三批已提交，第四批整批回滚:" + left);
         assertEquals("PENDING", chatState());
         db.update("update im_message set check_status=1 where id=7");
         on.followUp(new Date());
@@ -384,6 +393,232 @@ class AccountChatMessageErasureMySqlIT {
         assertEquals(1, db.queryForObject("select count(*) from account_media_erasure where object_key=?", Integer.class, KEY_A));
         assertEquals("DONE", chatState());
         assertEquals(othersBefore, othersSnapshot());
+    }
+
+    // ==================== 编辑与撤回的留痕 ====================
+
+    @Test
+    void editedAndRecalledOriginalsAreEmptiedInTheRevisionsAndTheChangeFeedStaysPut() {
+        revisions();
+        Map<String, Object> changesBefore = im.listMessages(B, GROUP, null, 50, null, 0L);
+        List<Map<String, Object>> rowsBefore = db.queryForList(
+                "select id, message_id, conversation_id, actor_member_id, action, actor_role, create_time from im_message_revision order by id");
+        String othersRevision = String.valueOf(db.queryForMap("select * from im_message_revision where id=30"));
+
+        AccountChatMessageEraser on = eraser(true, false, media());
+        on.markPending(DEREG);
+        complete();
+        on.afterDeregistration(DEREG, A);
+
+        assertEquals(0, db.queryForObject("select count(*) from im_message_revision r join im_message m on m.id=r.message_id"
+                + " where m.sender_id=? and (r.previous_content is not null or r.previous_extra_json is not null or r.new_content is not null)",
+                Integer.class, A), "编辑前原文、撤回前原文、编辑后文字都置空，撤回的也清");
+        assertEquals(rowsBefore, db.queryForList(
+                "select id, message_id, conversation_id, actor_member_id, action, actor_role, create_time from im_message_revision order by id"),
+                "留痕行、id、动作与时间不变");
+        assertEquals(othersRevision, String.valueOf(db.queryForMap("select * from im_message_revision where id=30")), "别人的留痕不动");
+        Map<String, Object> changesAfter = im.listMessages(B, GROUP, null, 50, null, 0L);
+        assertEquals(changesBefore.get("nextChangeId"), changesAfter.get("nextChangeId"), "变更流位置不变");
+        assertEquals(((List<?>) changesBefore.get("changes")).size(), ((List<?>) changesAfter.get("changes")).size());
+        assertEquals(List.of(KEY_R), db.queryForList("select object_key from account_media_erasure where object_key=?", String.class, KEY_R),
+                "撤回的图片只在留痕里有地址，也排队");
+        assertEquals("", db.queryForObject("select content from im_message where id=3", String.class), "撤回的消息行保持撤回");
+
+        Map<String, String> settled = snapshot();
+        db.update("update im_message set check_status=1, visible_at=now(6) where id=7");
+        on.followUp(new Date());
+        assertEquals("DONE", chatState());
+        Map<String, String> done = snapshot();
+        on.followUp(new Date());
+        assertEquals(done, snapshot(), "重跑没有变化");
+        assertNotEquals(settled, done);
+    }
+
+    @Test
+    void aRecalledMessageInAnOpenReportKeepsItsOriginalUntilTheReportIsClosed() {
+        revisions();
+        db.update("insert into audit_task(id,biz_type,biz_id,source_type,status,submitted_at,version) values(1,'IM_MESSAGE',3,'report',3,now(),1)");
+        AccountChatMessageEraser on = eraser(true, false, media());
+        on.markPending(DEREG);
+        complete();
+        db.update("update im_message set check_status=1, visible_at=now(6) where id=7");
+        on.afterDeregistration(DEREG, A);
+
+        assertEquals(URL + KEY_R, db.queryForObject("select previous_content from im_message_revision where id=32", String.class),
+                "举报升级中:撤回前原文留着");
+        assertEquals("REPORT", db.queryForObject("select hold_reason from im_message_erasure_hold where message_id=3", String.class));
+        assertEquals(List.of(), db.queryForList("select object_key from account_media_erasure where object_key=?", String.class, KEY_R));
+        assertNull(db.queryForObject("select previous_content from im_message_revision where id=31", String.class), "没被举报的照常清");
+        assertEquals("DONE", chatState(), "留证的算清完，由留证补清接手");
+
+        Map<String, String> waiting = snapshot();
+        assertEquals(0, on.followUp(new Date()));
+        assertEquals(waiting, snapshot(), "没结案:不动");
+
+        db.update("update audit_task set status=1 where id=1");
+        assertEquals(1, on.followUp(new Date()));
+        assertNull(db.queryForObject("select previous_content from im_message_revision where id=32", String.class));
+        assertEquals(0, db.queryForObject("select count(*) from im_message_erasure_hold", Integer.class));
+        assertEquals(List.of(KEY_R), db.queryForList("select object_key from account_media_erasure where object_key=?", String.class, KEY_R),
+                "结案后文件才排队");
+    }
+
+    // ==================== 法律保全 ====================
+
+    @Test
+    void aLegalHoldKeepsEveryOriginalOutOfSightUntilItIsLifted() throws Exception {
+        revisions();
+        db.execute(AccountFootprintErasureMySqlIT.createTable("community_erasure_job", "migration_community_post_platform_20260909.sql"));
+        db.update("insert into community_erasure_job(id,subject_member_id,post_id,trigger_type,request_id,legal_hold,checklist_json,state,"
+                + "next_attempt_at,create_time,update_time) values(1,?,null,'ACCOUNT_DEREGISTER','fixture-legal-1',1,'{}','BLOCKED_LEGAL_HOLD',now(),now(),now())", A);
+        db.update("update im_message set check_status=1, visible_at=now(6) where id=7");
+        Map<String, String> othersBefore = othersSnapshot();
+        AccountChatMessageEraser on = eraser(true, false, media());
+        on.markPending(DEREG);
+        complete();
+        on.afterDeregistration(DEREG, A);
+
+        for (long id : new long[]{1, 2, 5, 6, 7, 10, 11, 12, 21}) assertErased(id);
+        assertEquals(List.of("LEGAL_HOLD"), db.queryForList("select distinct hold_reason from im_message_erasure_hold", String.class));
+        assertEquals("A 的秘密", db.queryForObject("select content from im_message_erasure_hold where message_id=1", String.class));
+        assertEquals("A 的旧秘密", db.queryForObject("select previous_content from im_message_revision where id=31", String.class),
+                "保全中:留痕原文也留着");
+        assertEquals(List.of(), db.queryForList("select object_key from account_media_erasure where member_id=?", String.class, A),
+                "保全中:一个文件都不排队");
+        assertEquals(othersBefore, othersSnapshot());
+
+        Map<String, String> waiting = snapshot();
+        on.followUp(new Date());
+        assertEquals(waiting, snapshot(), "没解除:不动");
+
+        db.update("update community_erasure_job set legal_hold=0 where id=1");
+        on.followUp(new Date());
+        assertEquals(0, db.queryForObject("select count(*) from im_message_erasure_hold", Integer.class));
+        assertEquals(0, db.queryForObject("select count(*) from im_message_revision r join im_message m on m.id=r.message_id"
+                + " where m.sender_id=? and (r.previous_content is not null or r.new_content is not null)", Integer.class, A));
+        assertTrue(db.queryForList("select object_key from account_media_erasure where member_id=?", String.class, A)
+                .containsAll(List.of(KEY_A, KEY_HELD, KEY_R)), "解除后文件才排队，留痕里的也在内");
+        assertEquals(othersBefore, othersSnapshot());
+    }
+
+    // ==================== 俱乐部群、队伍群、置顶与私信请求 ====================
+
+    @Test
+    void clubAndTeamChatsPinsAndMessageRequestPreviewsShowTheSameSentence() {
+        // B 不在这两个群里:B 的会话列表不用去读俱乐部与队伍的资格
+        conversation(CLUB, 4, "club_7", "A 在俱乐部说", A, C);
+        conversation(TEAM, 4, "team_8", "C 在队里说", A, C);
+        message(40, CLUB, A, 0, 1, "A 在俱乐部说", null, 0, 1);
+        message(41, CLUB, A, 0, 2, URL + KEY_B, null, 0, 1); // 与 B 消息里写着的是同一个文件
+        message(42, TEAM, A, 0, 1, "A 在队里说", null, 0, 1);
+        message(43, TEAM, C, 0, 1, "C 在队里说", null, 0, 1);
+        db.update("insert into im_message_pin(conversation_id,message_id,pinned_by) values(?,1,?),(?,40,?)", GROUP, B, CLUB, C);
+        db.update("insert into im_dm_request(conversation_id,requester_id,recipient_id,status,first_message_id) values(?,?,?,'PENDING',21)", DM, A, B);
+        db.update("update im_message set check_status=1, visible_at=now(6) where id=7");
+        Map<String, String> othersBefore = othersSnapshot();
+
+        AccountMediaStorage storage = mock(AccountMediaStorage.class);
+        when(storage.ownerOf(any())).thenReturn(new AccountMediaStorage.Owner(true, String.valueOf(A)));
+        ISysConfigService config = mock(ISysConfigService.class);
+        when(config.selectConfigByKey(AccountMediaErasureService.SWITCH)).thenReturn("true");
+        AccountMediaErasureService media = media();
+        ReflectionTestUtils.setField(media, "storage", storage);
+        ReflectionTestUtils.setField(media, "configService", config);
+        AccountChatMessageEraser on = eraser(true, false, media);
+        on.markPending(DEREG);
+        complete();
+        on.afterDeregistration(DEREG, A);
+
+        for (long id : new long[]{40, 41, 42}) assertErased(id);
+        assertEquals("消息已删除", db.queryForObject("select last_msg_text from im_conversation where id=?", String.class, CLUB));
+        assertEquals("C 在队里说", db.queryForObject("select last_msg_text from im_conversation where id=?", String.class, TEAM));
+        assertEquals(2, db.queryForObject("select count(*) from im_message_pin", Integer.class), "置顶行保留，读的是清空后的消息行");
+        assertEquals(List.of("消息已删除", "消息已删除"), db.queryForList(
+                "select m.content from im_message_pin p join im_message m on m.id=p.message_id order by p.id", String.class));
+        List<Map<String, Object>> inbox = sql.getMapper(ImDmRequestMapper.class).selectInbox(B, true, 10);
+        assertEquals(1, inbox.size());
+        assertEquals("消息已删除", inbox.get(0).get("preview"), "私信请求预览读的是消息行");
+        Map<Long, Map<String, Object>> rows = new LinkedHashMap<>();
+        for (Map<String, Object> row : im.listConversations(B)) rows.put(((Number) row.get("conversationId")).longValue(), row);
+        assertNull(rows.get(DM).get("lastMsgSenderId"), "会话列表不带清空消息的发送者");
+        assertEquals(B, ((Number) rows.get(GROUP).get("lastMsgSenderId")).longValue(), "别人的照常");
+        // 共用的文件:A 发出的地址排队,删前查到 B 的消息里还写着它,保留;队列走现有的照片文件删除
+        assertEquals(1, db.queryForObject("select count(*) from account_media_erasure where object_key=? and member_id=?",
+                Integer.class, KEY_B, A));
+        media.runOnce();
+        assertEquals("STILL_USED", db.queryForObject("select keep_reason from account_media_erasure where object_key=?", String.class, KEY_B),
+                "B 还在用:不删");
+        verify(storage, never()).delete(KEY_B);
+        assertEquals(othersBefore, othersSnapshot());
+        assertEquals("DONE", chatState());
+    }
+
+    // ==================== 坏行与撤销 ====================
+
+    @Test
+    void aBadRowIsSkippedWithoutBlockingItsBatchOrAnotherAccount() {
+        db.update("insert into ums_member(id,name,nickname,avatar,del_flag,deregister_status) values(?,?,?,?,2,'COMPLETED')", K, "名字-K", "名字-K", "a");
+        db.update("insert into account_deregistration(id,member_id,status,apply_time,execute_after,complete_time,create_time,chat_erasure)"
+                + " values(?,?,'COMPLETED',now(),now(),now(),now(),'PENDING')", DEREG_K, K);
+        db.update("insert into im_conversation_member(id,conversation_id,member_id,unread_count,muted,deleted) values(?,?,?,0,0,0)",
+                ids.incrementAndGet(), GROUP, K);
+        message(50, GROUP, K, 0, 1, "K 说", null, 0, 1);
+        message(44, DM, A, B, 1, "坏的一条", null, 0, 1);
+        db.update("update im_message set check_status=1, visible_at=now(6) where id=7");
+        AccountMediaErasureService media = spy(media());
+        boolean[] broken = {true};
+        doAnswer(call -> {
+            List<?> values = call.getArgument(1);
+            if (broken[0] && values.contains("坏的一条")) throw new IllegalArgumentException("坏行");
+            return call.callRealMethod();
+        }).when(media).collectChatFiles(anyLong(), any());
+        AccountChatMessageEraser on = eraser(true, false, media);
+        on.markPending(DEREG);
+        complete();
+        db.update("update account_deregistration set update_time='2026-12-01' where id=?", DEREG);
+
+        on.followUp(new Date());
+        assertEquals("坏的一条", db.queryForObject("select content from im_message where id=44", String.class), "坏行原样，跳过");
+        for (long id : new long[]{1, 2, 5, 6, 7, 10, 11, 12, 21}) assertErased(id);
+        assertEquals("PENDING", chatState());
+        assertErased(50);
+        assertEquals("DONE", db.queryForObject("select chat_erasure from account_deregistration where id=?", String.class, DEREG_K),
+                "别的账号照常清完");
+        List<Long> order = db.queryForList("select id from account_deregistration where chat_erasure='PENDING' and status='COMPLETED'"
+                + " order by update_time, id", Long.class);
+        assertEquals(List.of(DEREG), order);
+
+        broken[0] = false;
+        on.followUp(new Date());
+        assertErased(44);
+        assertEquals("DONE", chatState());
+    }
+
+    @Test
+    void aCancelledDeletionRequestEmptiesNothing() {
+        AccountChatMessageEraser on = eraser(true, false, media());
+        on.markPending(DEREG); // 冷静期内:记了「待清」
+        db.update("update account_deregistration set status='CANCELLED', cancel_time=now() where id=?", DEREG);
+        Map<String, String> before = snapshot();
+        on.markPending(DEREG);
+        assertEquals(0, on.followUp(new Date()));
+        on.afterDeregistration(DEREG, A); // 即使被误调,本人不是已注销账号也一行不动
+        assertEquals(before, snapshot(), "撤销的注销:一行不动");
+        assertEquals("名字-" + A, db.queryForObject("select nickname from ums_member where id=?", String.class, A));
+    }
+
+    /** A 编辑过 1、撤回过图片 3、B 的 13 也编辑过(seed 里的 30)。 */
+    private void revisions() {
+        db.update("update im_message set msg_type=2 where id=3");
+        db.update("insert into im_message_revision(id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,new_content,create_time)"
+                + " values(31,1,?,?,'EDIT','SENDER','A 的旧秘密','A 的秘密',now())", GROUP, A);
+        db.update("insert into im_message_revision(id,message_id,conversation_id,actor_member_id,action,actor_role,previous_content,previous_extra_json,new_content,create_time)"
+                + " values(32,3,?,?,'RECALL','SENDER',?,null,null,now())", GROUP, A, URL + KEY_R);
+    }
+
+    /** 测试里模拟进程停下:不是 RuntimeException,不会被当成坏行逐条重试。 */
+    private static final class Stop extends Error {
+        Stop() { super("进程在半路停下"); }
     }
 
     // ==================== 数据 ====================
@@ -493,7 +728,8 @@ class AccountChatMessageErasureMySqlIT {
     private Map<String, String> snapshot() {
         Map<String, String> all = new LinkedHashMap<>();
         for (String table : List.of("im_message", "im_conversation", "im_conversation_member", "im_poll", "im_poll_option",
-                "im_poll_vote", "im_message_erasure_hold", "account_media_erasure", "account_deregistration")) {
+                "im_poll_vote", "im_message_revision", "im_message_pin", "im_dm_request", "im_message_erasure_hold",
+                "account_media_erasure", "account_deregistration")) {
             all.put(table, String.valueOf(db.queryForList("select * from " + table + " order by 1")));
         }
         return all;
@@ -519,6 +755,7 @@ class AccountChatMessageErasureMySqlIT {
         ReflectionTestUtils.setField(eraser, "messageMapper", sql.getMapper(ImMessageMapper.class));
         ReflectionTestUtils.setField(eraser, "conversationMapper", sql.getMapper(ImConversationMapper.class));
         ReflectionTestUtils.setField(eraser, "pollMapper", sql.getMapper(ImPollMapper.class));
+        ReflectionTestUtils.setField(eraser, "groupExtrasMapper", sql.getMapper(ImGroupExtrasMapper.class));
         ReflectionTestUtils.setField(eraser, "holdMapper", sql.getMapper(ImMessageErasureHoldMapper.class));
         ReflectionTestUtils.setField(eraser, "mediaErasure", media);
         ReflectionTestUtils.setField(eraser, "joinedAccounts", new JoinedAccounts(sql.getMapper(AccountDeregistrationMapper.class)));
@@ -568,7 +805,7 @@ class AccountChatMessageErasureMySqlIT {
         static SqlSessionTemplate of(DriverManagerDataSource source) throws Exception {
             return P0AcceptanceSchema.sql(source, "AccountDeregistrationMapper", "AccountMediaErasureMapper", "AppMediaAssetMapper",
                     "ImConversationMapper", "ImConversationMemberMapper", "ImMessageMapper", "ImPollMapper",
-                    "ImMessageErasureHoldMapper", "ImGroupExtrasMapper");
+                    "ImMessageErasureHoldMapper", "ImGroupExtrasMapper", "ImDmRequestMapper");
         }
     }
 }

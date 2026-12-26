@@ -292,7 +292,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         try {
             chatMessageEraser.afterDeregistration(deregistration.getId(), deregistration.getMemberId());
         } catch (RuntimeException e) {
-            log.warn("注销聊天消息清空未完成,留待补清 deregistrationId={} type={}", deregistration.getId(),
+            log.warn("注销聊天消息清空未完成，留待补清 deregistrationId={} type={}", deregistration.getId(),
                     e.getClass().getSimpleName());
         }
     }

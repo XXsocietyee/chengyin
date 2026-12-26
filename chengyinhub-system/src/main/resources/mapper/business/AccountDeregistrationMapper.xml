@@ -214,8 +214,13 @@
     <select id="selectChatErasurePending" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">
         select id, member_id from account_deregistration
         where chat_erasure = 'PENDING' and status = 'COMPLETED'
-        order by id limit #{limit}
+        order by update_time, id limit #{limit}
     </select>
+
+    <update id="touchChatErasure">
+        update account_deregistration set update_time = #{now}
+        where id = #{id} and chat_erasure = 'PENDING' and status = 'COMPLETED'
+    </update>
 
     <update id="markChatErasureDone">
         update account_deregistration set chat_erasure = 'DONE', update_time = #{now}

@@ -13,7 +13,17 @@
             now(3), now(3))
     </insert>
 
+    <!-- 撤回的消息只有留痕里还有原文:留证行照消息现在的样子记一行(撤回后内容为空),原文仍在留痕里,结案后一起清。重复执行不改已有的一份。 -->
+    <insert id="insertHoldFromMessage">
+        insert ignore into im_message_erasure_hold
+            (message_id, conversation_id, sender_id, msg_type, content, extra_json, poll_json, hold_reason, create_time, update_time)
+        select m.id, m.conversation_id, m.sender_id, m.msg_type, m.content, m.extra_json, null, #{holdReason}, now(3), now(3)
+        from im_message m
+        where m.id = #{messageId} and m.sender_id = #{senderId}
+    </insert>
+
     <!-- 未了结事项:
+         LEGAL_HOLD     由 countLegalHolds 按人判,见下;
          REPORT         这条消息有未结的举报审核单(audit_task status 0 待审 / 3 升级);
          SUPPORT_TICKET 本人有未完结的客服工单(cms_support_ticket status 0/1),工单不记会话,所以留本人在客服会话里的消息;
          ORDER          单聊对方与本人之间有未了结的订单、退款、报名或客诉(对方是商家或活动发起人;两个方向都算),
@@ -77,6 +87,12 @@
             <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
         ) held
         where held.reason is not null
+    </select>
+
+    <!-- 法律保全:聊天没有自己的保全标记,本人有保全中的广场删除任务(community_erasure_job.legal_hold = 1)时按人整体留证,取保守的一边。
+         任务表没有按人的索引,所以每批只数一次,不在每条消息上关联;普通读,不加锁。调用前先确认表存在。 -->
+    <select id="countLegalHolds" resultType="int" useCache="false" flushCache="true">
+        select count(*) from community_erasure_job where subject_member_id = #{senderId} and legal_hold = 1
     </select>
 
     <select id="selectHeldAfter" resultType="java.util.LinkedHashMap" useCache="false" flushCache="true">

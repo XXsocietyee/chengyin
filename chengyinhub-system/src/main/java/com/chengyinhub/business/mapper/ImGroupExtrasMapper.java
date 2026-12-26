@@ -44,4 +44,17 @@ public interface ImGroupExtrasMapper
                        @Param("actorMemberId") Long actorMemberId, @Param("action") String action,
                        @Param("actorRole") String actorRole, @Param("previousContent") String previousContent,
                        @Param("previousExtraJson") String previousExtraJson, @Param("newContent") String newContent);
+
+    // ===== 2026-12-22 注销覆盖:已注销账号发出的消息的编辑/撤回原文(只由 AccountChatMessageEraser 调用;调用前先确认表存在) =====
+
+    /** 本人(须已注销)发出、留痕里还有原文的消息 id,按 id 正序;撤回的消息也在内。只读。 */
+    List<Long> selectRevisedMessageIdsOfErasedSender(@Param("senderId") Long senderId, @Param("afterId") long afterId,
+                                                     @Param("limit") int limit);
+
+    /** 加行锁取这些消息留痕里的原文:previous_content, previous_extra_json, new_content。 */
+    List<Map<String, Object>> selectRevisionTextsOfErasedSenderForUpdate(@Param("senderId") Long senderId,
+                                                                         @Param("messageIds") List<Long> messageIds);
+
+    /** 留痕行、id 与动作不变(变更流位置不变),原文置空;返回实际改动的行数。 */
+    int eraseRevisionTextsOfErasedSender(@Param("senderId") Long senderId, @Param("messageIds") List<Long> messageIds);
 }

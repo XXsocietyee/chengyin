@@ -199,7 +199,7 @@ public class AccountMediaErasureService {
      */
     public boolean collectChatFiles(Long memberId, List<String> values) {
         if (mapper.countQueueTable() == 0) {
-            log.warn("注销聊天消息:当前库没有删除队列表,消息保持原样 member={}", memberId);
+            log.warn("注销聊天消息:当前库没有删除队列表，消息保持原样 member={}", memberId);
             return false;
         }
         Set<String> keys = new LinkedHashSet<>();
