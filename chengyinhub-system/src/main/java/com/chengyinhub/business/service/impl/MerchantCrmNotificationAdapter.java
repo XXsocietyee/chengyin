@@ -25,6 +25,8 @@ public class MerchantCrmNotificationAdapter {
         card.put("campaignId", campaign.getId());
         card.put("merchantName", campaign.getMerchantNameSnapshot());
         card.put("title", campaign.getTitle());
+        // 卡片渲染只认 title/sub：正文放进 sub，与定向广播卡同口径。
+        card.put("sub", campaign.getContent());
         try {
             Long receipt = imService.sendSystem(memberId, ImMessage.MSG_CARD,
                     campaign.getContent(), JSON.writeValueAsString(card));

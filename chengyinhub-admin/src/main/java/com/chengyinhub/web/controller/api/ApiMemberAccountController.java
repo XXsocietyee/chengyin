@@ -37,15 +37,15 @@ public class ApiMemberAccountController extends BaseController {
         return success(playContactService.forTopic(topicId, nodeId));
     }
 
-    @Operation(summary = "我的申诉:本人的计分申诉与成绩争议(跨局,新的在前)")
+    @Operation(summary = "我的申诉:本人的计分申诉与成绩争议(跨局,新的在前);kind=arrival 时改列本人的到达申诉")
     @GetMapping("/api/orient/scoring/mine")
-    public AjaxResult myAppeals(String status, Integer pageNum, Integer pageSize) {
+    public AjaxResult myAppeals(String kind, String status, Integer pageNum, Integer pageSize) {
         Long memberId = memberId();
         if (memberId == null) {
             return error("请先登录");
         }
         try {
-            return success(memberAccountService.myAppeals(memberId, status, pageNum, pageSize));
+            return success(memberAccountService.myAppeals(memberId, kind, status, pageNum, pageSize));
         } catch (ServiceException e) {
             return error(e.getMessage());
         }

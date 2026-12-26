@@ -35,6 +35,40 @@ class RegistrationQueryUsableWindowTest {
         assertEquals(TicketUsableWindow.EXPIRED, row.getUsableState());
     }
 
+    /** 同一窗口另给 UTC 文本;窗口仍按中国日界算,时区不参与计算。洛杉矶的场次在当地是前一天。 */
+    @Test
+    void usableWindowAlsoCarriesTheSameMomentsInUtc() throws Exception {
+        CmsRegistration row = topicRow(ProductType.ORIENTEERING, day(2026, 12, 1), day(2026, 12, 31));
+        row.setTimezone("America/Los_Angeles");
+        TicketUsableWindow.stamp(row, at(2026, 11, 30, 23, 59));
+        assertEquals("2026-12-01 00:00:00", row.getUsableFrom(), "时区不改窗口");
+        assertEquals("2026-11-30T16:00:00Z", row.getUsableFromUtc());
+        assertEquals("2026-12-31T15:59:59Z", row.getUsableUntilUtc());
+
+        CmsRegistration session = new CmsRegistration();
+        session.setOwnerType(2L);
+        CmsActivity activity = new CmsActivity();
+        activity.setStartDate(at(2027, 1, 1, 9, 0)); // 中国 1 月 1 日 09:00 = 洛杉矶 12 月 31 日 17:00
+        activity.setEndDate(at(2027, 1, 1, 12, 0));
+        session.setCmsActivity(activity);
+        TicketUsableWindow.stamp(session, at(2026, 12, 1, 0, 0));
+        assertEquals("2027-01-01T01:00:00Z", session.getUsableFromUtc());
+        assertEquals("2027-01-01T01:00:00Z", session.getStartAtUtc());
+        assertEquals("2027-01-01T04:00:00Z", session.getEndAtUtc());
+        assertNull(session.getRefundDeadlineUtc());
+        session.setRefundInfo(new com.chengyinhub.business.util.RefundPolicy.Verdict(true, "可全额退款", at(2026, 12, 31, 9, 0)));
+        assertEquals("2026-12-31T01:00:00Z", session.getRefundDeadlineUtc());
+
+        com.fasterxml.jackson.databind.JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(session));
+        assertNull(json.get("timezone").textValue(), "没有时区就是 null,不猜");
+        assertEquals("2027-01-01 09:00:00", json.get("usableFrom").textValue(), "原字段格式不变");
+        // 时区只出不进:请求体里的 timezone 不收
+        CmsRegistration fromRequest = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readValue("{\"timezone\":\"America/Los_Angeles\"}", CmsRegistration.class);
+        assertNull(fromRequest.getTimezone());
+    }
+
     @Test
     void passHasNoStartAndUsesExpiresAt() {
         CmsRegistration row = topicRow(ProductType.ORIENTEERING, day(2026, 12, 1), day(2026, 12, 31));

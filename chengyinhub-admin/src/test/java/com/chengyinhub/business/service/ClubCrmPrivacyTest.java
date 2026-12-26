@@ -226,6 +226,19 @@ class ClubCrmPrivacyTest {
      * 明文立刻又能从聚合结果流到回包,而上面那些字符串断言可能仍然是绿的。
      */
     @Test
+    void 核销详情下发场次编号且主题级报名为空() {
+        ClubCustomerVO.RawCheckinRow session = new ClubCustomerVO.RawCheckinRow();
+        session.setDisplayName("林夏");
+        session.setPhone(PLAIN_PHONE);
+        session.setSessionId(88L);
+        when(mapper.selectCheckinDetail(CLUB, 501L)).thenReturn(session);
+        when(mapper.selectCheckinDetail(CLUB, 502L)).thenReturn(new ClubCustomerVO.RawCheckinRow());
+
+        assertEquals(Long.valueOf(88L), service.checkinDetail(OWNER, CLUB, 501L).getActivityId());
+        org.junit.jupiter.api.Assertions.assertNull(service.checkinDetail(OWNER, CLUB, 502L).getActivityId());
+    }
+
+    @Test
     void 下发VO上不许有原始手机号字段() {
         for (Class<?> type : new Class<?>[]{
                 ClubCustomerVO.Row.class, ClubCustomerVO.Summary.class, ClubCustomerVO.TopicRow.class }) {

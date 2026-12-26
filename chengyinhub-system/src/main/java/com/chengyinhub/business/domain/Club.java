@@ -4,6 +4,7 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 import com.chengyinhub.common.annotation.Excel;
 import com.chengyinhub.common.core.domain.BaseEntity;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.math.BigDecimal;
 import java.util.Date;
 
@@ -129,6 +130,14 @@ public class Club extends BaseEntity
     /** 成员优惠价（元，NULL=不启用） */
     private BigDecimal memberDiscountPrice;
 
+    /**
+     * 非持久：请求体里是否带了 memberDiscountPrice 这个键(哪怕值是 null)。
+     * Jackson 只在键出现时才调 setter,所以「没带」与「特意传空」在这里分得开。
+     * 只给 /api/club/update-mine 判断要不要沿用库里的值;不下发、不入库。
+     */
+    @JsonIgnore
+    private boolean memberDiscountPriceSent;
+
     /** 为成员保留的报名名额 */
     private Integer memberReservedQuota;
 
@@ -244,7 +253,12 @@ public class Club extends BaseEntity
     public Integer getPrioritySignupEnabled() { return prioritySignupEnabled; }
     public void setPrioritySignupEnabled(Integer prioritySignupEnabled) { this.prioritySignupEnabled = prioritySignupEnabled; }
     public BigDecimal getMemberDiscountPrice() { return memberDiscountPrice; }
-    public void setMemberDiscountPrice(BigDecimal memberDiscountPrice) { this.memberDiscountPrice = memberDiscountPrice; }
+    public void setMemberDiscountPrice(BigDecimal memberDiscountPrice) {
+        this.memberDiscountPrice = memberDiscountPrice;
+        this.memberDiscountPriceSent = true;
+    }
+    @JsonIgnore
+    public boolean isMemberDiscountPriceSent() { return memberDiscountPriceSent; }
     public Integer getMemberReservedQuota() { return memberReservedQuota; }
     public void setMemberReservedQuota(Integer memberReservedQuota) { this.memberReservedQuota = memberReservedQuota; }
     public Boolean getOperationConfigUpdated() { return operationConfigUpdated; }

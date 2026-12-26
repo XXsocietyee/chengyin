@@ -190,6 +190,70 @@ class Doc2L8MapperMyBatisIT {
         }
     }
 
+    @Test
+    void myArrivalAppealsListOnlyOwnGuardAppealsNewestFirst() throws Exception {
+        try (SqlSession session = open()) {
+            try (Statement st = session.getConnection().createStatement()) {
+                for (String table : new String[] {"audit_appeal", "play_arrive_guard_log"}) {
+                    st.execute("drop table if exists " + table);
+                }
+                createTopicTable(st);
+                // 列与类型取自 migration_audit_appeal_20261020 / migration_play_arrive_guard_log_20261022,只建用到的列
+                st.execute("create table audit_appeal(id bigint primary key, biz_type varchar(40) not null, biz_id bigint not null,"
+                        + " task_id bigint not null, member_id bigint not null, reason text not null, state varchar(16) not null,"
+                        + " handled_by bigint null, created_at datetime not null)");
+                st.execute("create table play_arrive_guard_log(id bigint primary key, member_id bigint not null, topic_id bigint null,"
+                        + " node_id bigint not null, node_lat decimal(10,6) not null, node_lng decimal(10,6) not null,"
+                        + " detail varchar(255) null, created_at datetime(3) not null)");
+                st.execute("insert into cms_topic(id,name) values(7,'雾港夜行')");
+                for (int i = 41; i <= 47; i++) {
+                    st.execute("insert into play_arrive_guard_log values(" + i + ",9,7," + (30 + i - 40)
+                            + ",31.230416,121.473701,'speed=99',now(3))");
+                }
+                st.execute("insert into play_arrive_guard_log values(48,10,7,38,31.230416,121.473701,null,now(3))");
+                String[] states = {"SUBMITTED", "REVIEWING", "ACCEPTED", "REJECTED", "WITHDRAWN"};
+                for (int i = 0; i < states.length; i++) {
+                    st.execute("insert into audit_appeal values(" + (101 + i) + ",'play_arrive_guard'," + (41 + i) + "," + (201 + i)
+                            + ",9,'定位跳了','" + states[i] + "',77,'2026-12-0" + (1 + i) + " 10:00:00')");
+                }
+                // 同一秒的两条按 id 倒序
+                st.execute("insert into audit_appeal values(106,'play_arrive_guard',46,206,9,'r','SUBMITTED',null,'2026-12-05 10:00:00')");
+                // 别人的申诉、别人的守卫留痕、别的申诉类型、未知状态:都不能出现在 9 号的列表里
+                st.execute("insert into audit_appeal values(107,'play_arrive_guard',48,207,10,'r','SUBMITTED',null,'2026-12-09 10:00:00')");
+                st.execute("insert into audit_appeal values(108,'play_arrive_guard',48,208,9,'r','SUBMITTED',null,'2026-12-09 10:00:00')");
+                st.execute("insert into audit_appeal values(109,'cms_topic',47,209,9,'r','SUBMITTED',null,'2026-12-09 10:00:00')");
+                st.execute("insert into audit_appeal values(110,'play_arrive_guard',47,210,9,'r','DRAFT',null,'2026-12-09 10:00:00')");
+            }
+            MemberAccountMapper mapper = session.getMapper(MemberAccountMapper.class);
+            List<MyAppealRow> mine = mapper.selectMyArrivalAppeals(9L, null, 0, 20);
+            assertEquals(java.util.Arrays.asList(106L, 105L, 104L, 103L, 102L, 101L),
+                    java.util.Arrays.asList(mine.stream().map(MyAppealRow::getId).toArray()));
+            assertEquals(6, mapper.countMyArrivalAppeals(9L, null));
+            MyAppealRow first = mine.get(0);
+            assertEquals("arrival", first.getKind());
+            assertEquals("SUBMITTED", first.getState());
+            assertEquals(Long.valueOf(7L), first.getTopicId());
+            assertEquals("雾港夜行", first.getTopicName());
+            assertEquals(Long.valueOf(36L), first.getNodeId());
+            assertNotNull(first.getCreateTime());
+            assertNull(first.getResolutionNote());
+            assertNull(first.getSessionId());
+            assertEquals("WITHDRAWN", mine.get(1).getState());
+            assertEquals(java.util.Arrays.asList(104L, 103L),
+                    java.util.Arrays.asList(mapper.selectMyArrivalAppeals(9L, null, 2, 2).stream().map(MyAppealRow::getId).toArray()));
+            assertEquals(3, mapper.countMyArrivalAppeals(9L, Boolean.TRUE));
+            assertEquals(java.util.Arrays.asList(106L, 102L, 101L), java.util.Arrays.asList(
+                    mapper.selectMyArrivalAppeals(9L, Boolean.TRUE, 0, 20).stream().map(MyAppealRow::getId).toArray()));
+            assertEquals(3, mapper.countMyArrivalAppeals(9L, Boolean.FALSE));
+            assertEquals(java.util.Arrays.asList(105L, 104L, 103L), java.util.Arrays.asList(
+                    mapper.selectMyArrivalAppeals(9L, Boolean.FALSE, 0, 20).stream().map(MyAppealRow::getId).toArray()));
+            List<MyAppealRow> other = mapper.selectMyArrivalAppeals(10L, null, 0, 20);
+            assertEquals(1, other.size());
+            assertEquals(Long.valueOf(107L), other.get(0).getId());
+            assertEquals(0, mapper.countMyArrivalAppeals(11L, null));
+        }
+    }
+
     /** 本类唯一一条 cms_topic 建表(列取两处用到的并集);别在别处再建。 */
     private static void createTopicTable(Statement st) throws Exception {
         st.execute("drop table if exists cms_topic");

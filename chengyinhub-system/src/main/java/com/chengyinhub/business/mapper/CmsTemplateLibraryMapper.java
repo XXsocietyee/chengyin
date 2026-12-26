@@ -120,4 +120,13 @@ public interface CmsTemplateLibraryMapper
     /** 举报下架申诉成立：从驳回态恢复到下架前记录的状态。 */
     int restoreReportTakedown(@Param("id") Long id, @Param("status") Long status,
                               @Param("reason") String reason);
+
+    /**
+     * Media ownership check for plays: live (status 1, not deleted) public library rows whose advanced config mentions the
+     * asset, by its 'media-asset:<id>' string or its storage object key. Preselection only, read-only, limited; the caller
+     * decides on the parsed album JSON.
+     */
+    List<CmsTemplateLibrary> selectLiveAlbumCandidates(@Param("assetRef") String assetRef,
+                                                       @Param("objectKey") String objectKey,
+                                                       @Param("limit") int limit);
 }

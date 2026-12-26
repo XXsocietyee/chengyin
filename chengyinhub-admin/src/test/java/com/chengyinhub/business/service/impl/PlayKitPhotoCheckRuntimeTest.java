@@ -542,6 +542,7 @@ class PlayKitPhotoCheckRuntimeTest {
         Map<?, ?> kit = kit(view);
         assertEquals(true, kit.get("passed"));
         assertEquals(false, kit.get("textConfirmed"));
+        assertFalse(kit.containsKey("finishByArrive"), "交了照片的不给到达收尾标记");
         assertEquals("/profile/upload/2026/10/12/0123456789abcdef0123456789abcdef.jpg", kit.get("lastUrl"));
         assertEquals(java.util.List.of(MEMBER_ID + ":/profile/upload/2026/10/12/0123456789abcdef0123456789abcdef.jpg"), verified);
         verifyNoInteractions(quota);
@@ -586,6 +587,7 @@ class PlayKitPhotoCheckRuntimeTest {
         Map<?, ?> kit = kit(view);
         assertEquals(true, kit.get("passed"), "拒了同意也能往下走:" + view);
         assertEquals(true, kit.get("textConfirmed"));
+        assertEquals(true, kit.get("finishByArrive"), "端上据此改用到达收尾");
         assertEquals(false, kit.get("photoVerified"), "没拍照不算核验");
         verifyNoInteractions(quota);
         verify(visionService, never()).review(anyLong(), anyString(), anyString());

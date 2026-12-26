@@ -70,6 +70,14 @@ public class ClubRegistrationRosterVO {
         public void setCmsRegistrationList(List<Registration> cmsRegistrationList) {
             this.cmsRegistrationList = cmsRegistrationList;
         }
+
+        /** 票所属场次的当地时区(场次票 = 活动列,否则系列,否则已发布路线冻结的值;主题票 = 已发布路线冻结的值);当地时区(IANA);未声明不下发,端上不猜。时间字段仍是中国时间文本,同一时刻另给 …Utc(只在时区已知时) */
+        private String timezone;
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        public String getTimezone() { return timezone; }
+        public void setTimezone(String timezone) { this.timezone = timezone; }
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        public String getSignupDeadlineUtc() { return timezone == null ? null : com.chengyinhub.business.service.support.ClubEventZone.isoUtc(signupDeadline); }
     }
 
     public static class Registration {

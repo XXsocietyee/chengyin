@@ -120,9 +120,19 @@ public class PasswordSignInService {
         requireEnabled();
         SmsVerificationService.SendResult sent = sms.send(requirePhone(memberId), address);
         if (!sent.isSuccess()) {
-            throw new PasswordSignInException(PasswordSignInError.SMS_NOT_SENT, sent.getMessage(), 0L);
+            throw new PasswordSignInException(PasswordSignInError.SMS_NOT_SENT, sent.getMessage(), 0L,
+                    smsRefusalCode(sent.getErrorCode()));
         }
         return sent.getMessage();
+    }
+
+    /**
+     * 2026-12-26 审计#20:短信服务自己的拒绝(发得太勤、今日已达上限)原样转给 App,让它显示对应状态;
+     * 其余没发出去的原因仍是 SMS_NOT_SENT。号码只取本人已绑定的,没有号码可填,也就无从探测别人是否注册。
+     */
+    static String smsRefusalCode(String smsErrorCode) {
+        return SmsVerificationService.ERROR_RATE_LIMITED.equals(smsErrorCode)
+                || SmsVerificationService.ERROR_DAILY_LIMIT.equals(smsErrorCode) ? smsErrorCode : null;
     }
 
     /** 设置或修改密码；成功后只剩 current 这一个会话有效。 */

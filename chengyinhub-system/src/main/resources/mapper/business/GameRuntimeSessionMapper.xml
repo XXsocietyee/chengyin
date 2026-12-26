@@ -166,6 +166,20 @@
         limit 1
     </select>
 
+    <select id="selectCurrentPlayInstance" resultType="java.lang.String">
+        select coalesce((select r.play_instance_id from topic_route_session r
+            where r.member_id=#{memberId} and r.topic_id=#{topicId} and r.activity_id=#{activityId}
+            order by r.id desc limit 1),'default')
+    </select>
+
+    <select id="selectTeamSessionsByMemberTopic" resultMap="GameRuntimeSessionResult">
+        select <include refid="columns"/> from game_runtime_session s
+        join play_team_member m on m.team_id=s.owner_id and m.member_id=#{memberId} and m.status=1
+        where s.activity_id=#{activityId} and s.topic_id=#{topicId}
+          and s.owner_type=2
+        order by s.id desc
+    </select>
+
     <update id="updateStateCas" parameterType="com.chengyinhub.business.domain.GameRuntimeSession">
         update game_runtime_session
         set state_json=#{stateJson}, status=#{status}, score=#{score},

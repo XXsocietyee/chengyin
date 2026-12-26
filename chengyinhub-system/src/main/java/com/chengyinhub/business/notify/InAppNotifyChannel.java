@@ -47,6 +47,11 @@ public class InAppNotifyChannel implements NotifyChannel {
             extra.put("cardType", "teamStatus");
             extra.put("teamTitle", message.get("teamTitle"));
             extra.put("statusText", message.get("statusText"));
+            // 卡片渲染只认 title/sub：结论作标题，队伍名作副标题；能打开队伍页时才带 teamId。
+            extra.put("title", message.get("statusText"));
+            extra.put("sub", message.get("teamTitle"));
+            String teamId = message.get("teamId");
+            if (teamId.matches("[1-9][0-9]{0,18}")) extra.put("teamId", Long.valueOf(teamId));
             Long id = imService.sendSystem(message.memberId(), ImMessage.MSG_CARD,
                     message.get("statusText"), extra.toJSONString());
             return id != null && id > 0;

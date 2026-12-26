@@ -25,6 +25,8 @@ public interface OfficialEventV2Mapper {
     int activateDraftMissions(@Param("eventId") Long eventId);
     int activateDraftRequirements(@Param("eventId") Long eventId);
     List<OfficialEventBinding> selectBindingsByEvent(@Param("eventId") Long eventId);
+    /** 一页活动引用的主题(ACTIVE + REFERENCE 的 THEME 绑定),只读、一次查询:eventId / topicId。 */
+    List<java.util.Map<String, Object>> selectActiveThemeRefsByEvents(@Param("eventIds") java.util.Collection<Long> eventIds);
     OfficialEventBinding selectBindingById(@Param("id") Long id);
     OfficialEventBinding selectBindingByEventAndCode(@Param("eventId") Long eventId, @Param("bindingCode") String bindingCode);
 

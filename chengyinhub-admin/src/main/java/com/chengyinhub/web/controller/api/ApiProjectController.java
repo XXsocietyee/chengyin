@@ -78,6 +78,10 @@ public class ApiProjectController extends BaseController {
     @Autowired
     private com.chengyinhub.business.service.IProjectHomeReadService projectHomeReadService;
 
+    /** 项目行的时区来源(场次:活动列/系列;主题:已发布路线冻结值);未装配时不出新字段。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventZoneResolver;
+
     @Autowired
     private IMmsMerchantService mmsMerchantService;
 
@@ -274,12 +278,16 @@ public class ApiProjectController extends BaseController {
                 }
             }
         }
+        Map<Long, String> authoredRouteZones = new HashMap<>();
         if (topics != null) {
             java.util.Set<Long> templateIds = new java.util.HashSet<>(cmsTopicMapper.selectTemplateTopicIdsByMemberId(memberId));
             Map<Long, Integer> signupCounts = cmsActivityService.countSignedUpRegistrationsByTopicIds(
                     topics.stream().map(CmsTopic::getId).filter(java.util.Objects::nonNull)
                             .collect(java.util.stream.Collectors.toList()));
             for (CmsTopic t : topics) {
+                String authoredZone = com.chengyinhub.business.service.support.TopicLocationContract
+                        .placeTimezone(t.getContentContractJson());
+                if (t.getId() != null && authoredZone != null) authoredRouteZones.put(t.getId(), authoredZone);
                 t.setSignupCount(signupCounts.getOrDefault(t.getId(), 0));
                 Map<String, Object> item = mapTopic(t, draftSet, acceptedChapterTopics, acceptedTypes);
                 item.put("isTemplate", templateIds.contains(t.getId()));
@@ -346,6 +354,7 @@ public class ApiProjectController extends BaseController {
         int from = Math.min((pn - 1) * ps, total);
         int to = Math.min(from + ps, total);
         List<Map<String, Object>> pageRows = filtered.subList(from, to);
+        attachProjectTimes(pageRows, authoredRouteZones);
 
         Map<String, Object> data = new HashMap<>();
         data.put("total", total);
@@ -385,6 +394,42 @@ public class ApiProjectController extends BaseController {
             instant = java.time.Instant.ofEpochMilli(parsed.getTime());
         }
         return instant.atZone(java.time.ZoneId.of("Asia/Shanghai")).toLocalDate();
+    }
+
+    /**
+     * 本页项目行补可选的 timezone / startAtUtc / endAtUtc:场次 = 活动列,否则所属系列;主题 = 已发布路线冻结的时区,
+     * 否则作者自己填的路线时区(本人列表,草稿也看得到自己填的值)。都没有就不放,原有键一字不动。
+     * 每种来源整页一次查询。
+     */
+    private void attachProjectTimes(List<Map<String, Object>> rows, Map<Long, String> authoredRouteZones) {
+        if (clubEventZoneResolver == null || rows == null || rows.isEmpty()) return;
+        List<Long> topicIds = new ArrayList<>();
+        List<Long> activityIds = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            Object id = row.get("id");
+            if (!(id instanceof Long)) continue;
+            if ("topic".equals(row.get("bizType"))) topicIds.add((Long) id);
+            else if ("activity".equals(row.get("bizType"))) activityIds.add((Long) id);
+        }
+        Map<Long, String> routeZones = topicIds.isEmpty()
+                ? java.util.Collections.emptyMap() : clubEventZoneResolver.routeZoneIdsOf(topicIds);
+        Map<Long, String> eventZones = activityIds.isEmpty()
+                ? java.util.Collections.emptyMap() : clubEventZoneResolver.zoneIdsOf(activityIds);
+        for (Map<String, Object> row : rows) {
+            Object id = row.get("id");
+            if (!(id instanceof Long)) continue;
+            String zone;
+            if ("topic".equals(row.get("bizType"))) {
+                zone = routeZones.get(id);
+                if (zone == null && authoredRouteZones != null) zone = authoredRouteZones.get(id);
+            } else if ("activity".equals(row.get("bizType"))) {
+                zone = eventZones.get(id);
+            } else {
+                continue;
+            }
+            com.chengyinhub.business.service.support.ClubEventZone.putEventTimes(row, zone,
+                    "startTime", "startAtUtc", "endTime", "endAtUtc");
+        }
     }
 
     private String scopeOf(Map<String, Object> body) {

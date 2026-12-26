@@ -158,7 +158,10 @@ class ImClubConversationBatchMySqlIT
             row.put("lastMsgType",latest==null?null:latest.getMsgType());
             ImMessage projected=latest==null?null:ReflectionTestUtils.invokeMethod(service,"projectRouteMessage",latest,viewer);
             row.put("lastMsgText",latest==null?"":Integer.valueOf(ImMessage.MSG_IMAGE).equals(latest.getMsgType())?"[图片]":projected.getContent());
-            row.put("lastMsgAt",latest==null?null:latest.getCreateTime());row.put("unread",m.getUnreadCount());
+            row.put("lastMsgAt",latest==null?null:latest.getCreateTime());
+            // 1224:列表行加了同一条最新消息的发送者;0(系统/客服)或缺失为 null
+            row.put("lastMsgSenderId",latest==null||latest.getSenderId()==null||latest.getSenderId()<=0?null:latest.getSenderId());
+            row.put("unread",m.getUnreadCount());
             row.put("muted",m.getMuted()==null?0:m.getMuted());
             row.put("counterparty",ReflectionTestUtils.invokeMethod(service,"summaryCounterparty",m,viewer));
             row.put("dmRequest",null); // #445:列表每行都带 dmRequest;私信规则闸为替身(等同开关关)时为 null

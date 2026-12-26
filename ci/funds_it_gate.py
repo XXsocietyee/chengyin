@@ -267,7 +267,9 @@ EXPECTED = {
     # 精确 topic/club/activity scope 和并发退款幂等。
     "ClubEventTransferCancellationMySqlIT": 15,
     # Frozen merge retains master nine financial cases plus original UNKNOWN recovery.
-    "RefundRetryAndRemainderMySqlIT": 10,
+    # backend-1226 B17:+5 一单一退(主题通行证工单复核后后台建单被拒、工单各状态、两次玩家取消并发、
+    # 工单判额与后台批准并发、已退订单不能再判人工退款)。
+    "RefundRetryAndRemainderMySqlIT": 15,
     "SignupNoticeAfterCommitPersistenceMySqlIT": 18,
     "TopicLikeDesiredStateMySqlIT": 3,
     "MonitorMissingJobsMySqlIT": 3,

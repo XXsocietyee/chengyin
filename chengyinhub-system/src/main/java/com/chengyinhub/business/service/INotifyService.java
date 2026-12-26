@@ -29,8 +29,17 @@ public interface INotifyService {
     boolean notifyBeforeStart(Long memberId, String topicName, String whenText);
 
     /** Original ticket × recipient, immutable start time; UNKNOWN is read-only and never authorizes resend. */
+    default com.chengyinhub.business.domain.dto.BeforeStartNotifyResult.Delivery notifyBeforeStart(
+            Long ticketId, Long memberId, String topicName, java.util.Date startsAt) {
+        return notifyBeforeStart(ticketId, memberId, topicName, startsAt, null);
+    }
+
+    /**
+     * 同上;zone = 订单(否则路线 / 活动)的当地时区,null 或中国时间 = 与今天逐字相同。
+     * 只影响首次冻结的文字,已冻结的原意图不重新渲染。
+     */
     com.chengyinhub.business.domain.dto.BeforeStartNotifyResult.Delivery notifyBeforeStart(
-            Long ticketId, Long memberId, String topicName, java.util.Date startsAt);
+            Long ticketId, Long memberId, String topicName, java.util.Date startsAt, java.time.ZoneId zone);
 
 
     /** 合作被邀约 → 通知受邀方 */
@@ -54,8 +63,11 @@ public interface INotifyService {
     /** 漫游完成 24–72h 召回 */
     boolean notifyRoamRecall(Long memberId, int distanceM, int poisFound);
 
-    /** 玩家队伍状态站内提醒；微信通道不处理该事件。 */
-    boolean notifyTeamStatus(Long memberId, String teamTitle, String statusText);
+    /**
+     * 玩家队伍状态站内提醒；微信通道不处理该事件。
+     * teamId 只在收件人还能打开队伍页时传；被移出或队伍已解散时传 null，卡片只写文字。
+     */
+    boolean notifyTeamStatus(Long memberId, Long teamId, String teamTitle, String statusText);
 
     /** 售后商家超时自动转平台客服,通知玩家；仅站内信通道处理。amount 可为空串。 */
     boolean notifyAftercarePlatformTakeover(Long memberId, String amount);

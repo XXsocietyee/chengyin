@@ -182,6 +182,25 @@ class ChapterMerchantNodeServiceImplTest {
                 service.audit(PUBLISHER, 1L, false, "请重新选点").getNodeAuditStatus());
     }
 
+    /** QA-407 评审 1:承接申请连带过审只按本商家这几站做可答性检查,别人的旧站不卡这次过审。 */
+    @Test
+    void applicationApprovalRepublishesScopedToTheApprovedStops() {
+        CmsTopicNode first = draft();
+        first.setId(31L); first.setTopicId(TOPIC);
+        CmsTopicNode second = draft();
+        second.setId(32L); second.setTopicId(TOPIC);
+        when(nodeSvc.selectCmsTopicNodeList(any())).thenReturn(java.util.Arrays.asList(first, second));
+        ReflectionTestUtils.setField(service, "topicMapper", topicMapper);
+        CmsTopic published = new CmsTopic();
+        published.setId(TOPIC); published.setStatus(1); published.setPublishedConfigVersion(3L);
+        when(topicMapper.selectCmsTopicByIdForUpdate(TOPIC)).thenReturn(published);
+
+        assertEquals(2, service.auditAlongApplication(CHAPTER, ME, PUBLISHER, true, null));
+
+        verify(topicSvc).publishApprovedMerchantStops(TOPIC, java.util.Arrays.asList(31L, 32L));
+        verify(topicSvc, never()).publishApprovedRouteSnapshot(any());
+    }
+
     @Test
     void applicationApprovalValidatesAllAttachedNodesBeforeUpdatingAny() {
         CmsTopicNode valid = draft();

@@ -307,6 +307,7 @@ public class RegistrationSeatInvitationServiceImpl implements IRegistrationSeatI
         List<RegistrationSeatInvitation> rows = invitations.selectClaimedByRecipient(callerMemberId);
         List<SeatInvitationVO> out = new ArrayList<>();
         if (rows == null) return out;
+        java.util.Map<Long, String> orderZones = orderTimezones(rows);
         for (RegistrationSeatInvitation row : rows) {
             if (row == null) continue;
             SeatInvitationVO view = view(row, now, false, true);
@@ -315,7 +316,11 @@ public class RegistrationSeatInvitationServiceImpl implements IRegistrationSeatI
             view.setOwnerId(row.getOwnerId());
             view.setTopicId(row.getTopicId());
             CmsRegistration original = registrations.selectCmsRegistrationById(row.getRegistrationId());
-            if (original != null) view.setUsableUntil(original.getExpiresAt());
+            if (original != null) {
+                view.setUsableUntil(original.getExpiresAt());
+                // 原单下单时复制的当地时区,与可用截止同在受让人卡面上;没有时区不下发。
+                view.setTimezone(orderZones.get(row.getRegistrationId()));
+            }
             CmsTopic topic = row.getTopicId() == null ? null : topics.selectCmsTopicById(row.getTopicId());
             if (topic != null) {
                 view.setTopicName(topic.getName());
@@ -324,6 +329,25 @@ public class RegistrationSeatInvitationServiceImpl implements IRegistrationSeatI
             out.add(view);
         }
         return out;
+    }
+
+    /** 这些席位原单下单时复制的当地时区,一次窄读;没有时区的单不在结果里,读失败按都未声明。 */
+    private java.util.Map<Long, String> orderTimezones(List<RegistrationSeatInvitation> rows) {
+        java.util.Map<Long, String> zones = new java.util.HashMap<>();
+        java.util.Set<Long> ids = new java.util.LinkedHashSet<>();
+        for (RegistrationSeatInvitation row : rows) {
+            if (row != null && row.getRegistrationId() != null) ids.add(row.getRegistrationId());
+        }
+        if (ids.isEmpty()) return zones;
+        try {
+            List<CmsRegistration> found = registrations.selectRegistrationTimezones(ids);
+            if (found != null) for (CmsRegistration zone : found) {
+                if (zone != null && zone.getId() != null && zone.getTimezone() != null) zones.put(zone.getId(), zone.getTimezone());
+            }
+        } catch (RuntimeException unreadable) {
+            return new java.util.HashMap<>();
+        }
+        return zones;
     }
 
     /** 账号上已验证的手机号 → 盲索引;没有/不是大陆手机号返回 null。明文只在本方法栈内。 */

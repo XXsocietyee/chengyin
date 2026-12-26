@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.ClubBadgeRequestReceiptMapper">
+    <resultMap id="Receipt" type="com.chengyinhub.business.domain.ClubBadgeRequestReceipt">
+        <id property="id" column="id"/>
+        <result property="actorMemberId" column="actor_member_id"/>
+        <result property="requestId" column="request_id"/>
+        <result property="clubId" column="club_id"/>
+        <result property="operation" column="operation"/>
+        <result property="sourceSha256" column="source_sha256"/>
+        <result property="state" column="state"/>
+        <result property="badgeId" column="badge_id"/>
+        <result property="badgeCode" column="badge_code"/>
+        <result property="receiverMemberId" column="receiver_member_id"/>
+        <result property="appliedAt" column="applied_at"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+    <select id="selectByRequest" resultMap="Receipt">
+        SELECT id, actor_member_id, request_id, club_id, operation, source_sha256, state, badge_id, badge_code,
+               receiver_member_id, applied_at, create_time, update_time
+        FROM club_badge_request_receipt
+        WHERE actor_member_id = #{actorMemberId} AND request_id = #{requestId}
+    </select>
+    <insert id="insertReceipt" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO club_badge_request_receipt (actor_member_id, request_id, club_id, operation, source_sha256, state,
+            create_time, update_time)
+        VALUES (#{actorMemberId}, #{requestId}, #{clubId}, #{operation}, #{sourceSha256}, #{state},
+            #{createTime}, #{createTime})
+    </insert>
+    <update id="finishReceipt">
+        UPDATE club_badge_request_receipt
+        SET state = #{state}, badge_id = #{badgeId}, badge_code = #{badgeCode}, receiver_member_id = #{receiverMemberId},
+            applied_at = #{appliedAt}, update_time = #{appliedAt}
+        WHERE id = #{id} AND state = 'PENDING'
+    </update>
+    <delete id="deleteByActor">
+        DELETE FROM club_badge_request_receipt WHERE actor_member_id = #{memberId}
+    </delete>
+</mapper>

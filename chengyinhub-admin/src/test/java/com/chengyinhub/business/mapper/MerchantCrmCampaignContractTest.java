@@ -167,6 +167,33 @@ class MerchantCrmCampaignContractTest {
         assertFalse(adapter.contains("getorcreateteamgroup"));
     }
 
+    // 1226 #4:触达卡片正文进 sub(卡片渲染只认 title/sub),原 cardType/campaignId/merchantName/title 与 content 不变。
+    @Test
+    void campaignCardCarriesItsBodyInSubBesideTheOldKeys() throws Exception {
+        com.chengyinhub.business.service.IImService im = org.mockito.Mockito.mock(com.chengyinhub.business.service.IImService.class);
+        com.chengyinhub.business.service.impl.MerchantCrmNotificationAdapter adapter =
+                new com.chengyinhub.business.service.impl.MerchantCrmNotificationAdapter();
+        org.springframework.test.util.ReflectionTestUtils.setField(adapter, "imService", im);
+        com.chengyinhub.business.domain.MerchantCrmCampaign campaign = new com.chengyinhub.business.domain.MerchantCrmCampaign();
+        campaign.setId(41L);
+        campaign.setMerchantNameSnapshot("示例书店");
+        campaign.setTitle("周末读书会");
+        campaign.setContent("本周六下午三点开放预约");
+        org.mockito.ArgumentCaptor<String> extra = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.when(im.sendSystem(org.mockito.ArgumentMatchers.eq(7L), org.mockito.ArgumentMatchers.eq(3),
+                org.mockito.ArgumentMatchers.eq("本周六下午三点开放预约"), extra.capture())).thenReturn(501L);
+
+        org.junit.jupiter.api.Assertions.assertEquals(501L, adapter.send(7L, campaign));
+
+        com.fasterxml.jackson.databind.JsonNode card = new com.fasterxml.jackson.databind.ObjectMapper().readTree(extra.getValue());
+        org.junit.jupiter.api.Assertions.assertEquals("merchantCrmCampaign", card.path("cardType").asText());
+        org.junit.jupiter.api.Assertions.assertEquals(41L, card.path("campaignId").asLong());
+        org.junit.jupiter.api.Assertions.assertEquals("示例书店", card.path("merchantName").asText());
+        org.junit.jupiter.api.Assertions.assertEquals("周末读书会", card.path("title").asText());
+        org.junit.jupiter.api.Assertions.assertEquals("本周六下午三点开放预约", card.path("sub").asText());
+        assertFalse(card.has("action"), "触达卡片不新增去向");
+    }
+
     @Test
     void staleProcessingRecoveryIsRegisteredAsEnabledNonConcurrentJob() throws Exception {
         String schema = normalized(read("sql/migration_merchant_operator_crm_phase1a_delivery_20260823.sql"));

@@ -843,7 +843,8 @@ class RegistrationCallbackIntentMySqlIT {
         assertEquals(7L, ((Number) intent.get("recipient")).longValue());
         assertEquals(com.chengyinhub.business.domain.ImMessage.MSG_CARD, ((Number) intent.get("msg_type")).intValue());
         assertEquals("报名成功", intent.get("content"));
-        String expectedExtra = "{\"cardType\":\"signup\",\"topicId\":23}";
+        // 1226 #8:原 cardType/topicId 不变，另补 title/sub(主题名)。
+        String expectedExtra = "{\"cardType\":\"signup\",\"topicId\":23,\"title\":\"报名成功\",\"sub\":\"Callback transaction fixture\"}";
         assertEquals(expectedExtra, intent.get("extra_json"));
         assertEquals(com.chengyinhub.business.service.support.CanonicalDigest.sha256Hex(com.alibaba.fastjson2.JSON.toJSONString(
                 java.util.Arrays.asList(7L, ((Number) intent.get("msg_type")).intValue(), "报名成功", expectedExtra))), intent.get("request_hash"));

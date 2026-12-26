@@ -72,6 +72,14 @@ public class PlayerProgressionServiceImpl implements IPlayerProgressionService
     }
 
     @Override
+    public String streakLastDay(PlayerGrowth growth)
+    {
+        if (growth == null || nz(growth.getStreakDays()) <= 0) return null;
+        LocalDate last = toLocalDate(growth.getLastCheckinDate());
+        return last == null ? null : last.toString();
+    }
+
+    @Override
     public int countCheckinPlaces(Long memberId)
     {
         if (memberId == null || memberId <= 0) return 0;

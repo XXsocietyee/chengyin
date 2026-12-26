@@ -183,6 +183,68 @@ class AppAuthWireContractTest {
         assertFalse(user.has("role"));
     }
 
+    @Test
+    void userInfoFillsNameAndPictureFromTheMembersOwnRowAndKeepsTheRestOfTheAnswer() throws Exception {
+        Fixture f = new Fixture(true);
+        UmsMember row = member(42L, "club");
+        row.setNickname("本人行昵称");
+        row.setAvatar("profile/42/avatar.png");
+        when(f.members.selectUmsMemberById(42L)).thenReturn(row);
+
+        JsonNode body = f.call(post("/api/userInfo"));
+
+        assertEquals(200, body.get("code").intValue());
+        JsonNode user = body.get("appUser");
+        assertEquals("本人行昵称", user.get("nickName").textValue());
+        assertEquals("profile/42/avatar.png", user.get("avatar").textValue());
+        assertEquals(42L, user.get("userId").longValue());
+        assertEquals("club", user.get("role").textValue());
+        assertEquals(1, user.get("userType").intValue());
+        assertEquals(java.util.Set.of("createBy", "createTime", "updateBy", "updateTime", "remark", "userId",
+                "userName", "nickName", "email", "mobile", "sex", "avatar", "status", "delFlag", "loginIp",
+                "loginDate", "userType", "role"), toKeySet(user));
+        // 只读一次本人行，角色与资料共用；会话对象不被改写。
+        verify(f.members).selectUmsMemberById(42L);
+        assertEquals("合成用户", f.session.getAppUser().getNickName());
+        assertEquals(null, f.session.getAppUser().getAvatar());
+    }
+
+    @Test
+    void userInfoKeepsTodaysNameAndPictureWhenTheRowIsMissingOrTheMemberIsUnavailable() throws Exception {
+        Fixture missing = new Fixture(true);
+        when(missing.members.selectUmsMemberById(42L)).thenReturn(null);
+        JsonNode none = missing.call(post("/api/userInfo")).get("appUser");
+        assertEquals("合成用户", none.get("nickName").textValue());
+        assertTrue(none.get("avatar").isNull());
+        assertFalse(none.has("role"));
+
+        Fixture disabled = new Fixture(true);
+        UmsMember row = member(42L, "player");
+        row.setNickname("停用会员昵称");
+        row.setAvatar("profile/42/avatar.png");
+        row.setStatus(0L);
+        when(disabled.members.selectUmsMemberById(42L)).thenReturn(row);
+        JsonNode off = disabled.call(post("/api/userInfo")).get("appUser");
+        assertEquals("合成用户", off.get("nickName").textValue());
+        assertTrue(off.get("avatar").isNull());
+        assertEquals("player", off.get("role").textValue());
+
+        Fixture blank = new Fixture(true);
+        UmsMember empty = member(42L, "player");
+        empty.setNickname(" ");
+        empty.setAvatar("");
+        when(blank.members.selectUmsMemberById(42L)).thenReturn(empty);
+        JsonNode kept = blank.call(post("/api/userInfo")).get("appUser");
+        assertEquals("合成用户", kept.get("nickName").textValue());
+        assertTrue(kept.get("avatar").isNull());
+    }
+
+    private static java.util.Set<String> toKeySet(JsonNode node) {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        node.fieldNames().forEachRemaining(keys::add);
+        return keys;
+    }
+
     // ---------- /api/login/apple ----------
 
     @Test
@@ -226,6 +288,7 @@ class AppAuthWireContractTest {
         final RedisCache redis = mock(RedisCache.class);
         final SmsCodeSender sender = mock(SmsCodeSender.class);
         final MockMvc mvc;
+        LoginAppUser session;
 
         Fixture(boolean codeAccepted) {
             this(codeAccepted, new MockEnvironment()
@@ -243,6 +306,7 @@ class AppAuthWireContractTest {
             appUser.setUserType(1);
             LoginAppUser session = new LoginAppUser(42L, appUser);
             session.setToken("synthetic-session");
+            this.session = session;
             ApiLoginController controller = new ApiLoginController() {
                 @Override
                 protected boolean checkMscode(String phone, String code, HttpServletRequest request) {

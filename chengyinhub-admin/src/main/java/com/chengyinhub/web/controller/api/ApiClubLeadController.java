@@ -385,6 +385,10 @@ public class ApiClubLeadController extends BaseController {
         if (ed != null) { upd.setEndDate(ed); chg.append("结束时间; "); }
         String note = Convert.toStr(body.get("dayNote"), null);
         if (note != null) { upd.setDayNote(note); chg.append("当日备注"); }
+        // 可选时区(IANA):只保存;startDate/endDate 仍按中国时间解析。只改显示口径,不改时刻,不受已售锁限制。
+        java.time.ZoneId zone = com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate.singleEventZone(
+                clubEventTimezoneGate, body.get("timezone"));
+        if (zone != null) { upd.setTimezone(zone.getId()); chg.append("; 时区"); }
         if (chg.length() == 0) return error("无可改运营字段");
         // F-L5C-02:集合地点与当日备注给参与者看,与 /broadcast 同一道内容安全闸。
         String opsText = com.chengyinhub.business.service.IWxContentSecurityService.joinText(addr, addrName, note);
@@ -412,6 +416,10 @@ public class ApiClubLeadController extends BaseController {
         receipt.put("noticeReceipt", "LOGGED_ONLY");
         return AjaxResult.success("已更新；已留痕，未推送通知发起人", receipt);
     }
+
+    /** 时区写入总闸;关(或未装配)时 edit-ops 的 timezone 忽略。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate clubEventTimezoneGate;
 
     private java.util.Date parseOpsDate(Object o) {
         if (o == null) return null;

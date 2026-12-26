@@ -81,7 +81,10 @@ class MarketingCashOriginalRefundMySqlIT {
                 "migration_20261023_wx_pay_order_intent.sql", "migration_wx_payment_callback_inbox_outbox_20260725.sql",
                 "migration_20261024_wx_verified_payment_fact.sql", "migration_20261024_registration_payment_fact.sql",
                 "migration_20261029_activity_cancellation_receipt.sql", "migration_20261029_topic_cancellation_receipt.sql",
-                "migration_marketing_product_20261108.sql", "migration_marketing_revenue_allocation_20261108.sql");
+                "migration_marketing_product_20261108.sql", "migration_marketing_revenue_allocation_20261108.sql",
+                // 退款核心在报名行锁内读人工退款工单(一单一退)，表用仓库原文迁移。
+                "migration_event_cancel_manual_refund_case_20260826.sql", "migration_manual_refund_case_topic_20260918.sql",
+                "migration_partial_chapter_aftercare_20261002.sql");
         P0AcceptanceSchema.createTableFromMigration(db,"migration_20260823_topic_route_graph.sql");
         var sql = P0AcceptanceSchema.sql(source,"CmsTopicMapper","CmsActivityMapper","CmsRegistrationMapper",
                 "RefundApplicationMapper","MarketingProductMapper","MarketingProductOrderMapper","GiftEntitlementMapper",

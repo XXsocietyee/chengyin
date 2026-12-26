@@ -4,13 +4,15 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 
 import java.util.Date;
 
-/** 我的申诉一行(文档二 C1):计分申诉 appeal 或成绩争议 dispute。 */
+/** 我的申诉一行(文档二 C1):计分申诉 appeal 或成绩争议 dispute;另有按 kind=arrival 单独列出的到达申诉。 */
 public class MyAppealRow {
 
     private String kind;
     private Long id;
     /** 0 处理中 / 1 已采纳 / 2 已驳回(orient_score_appeal / orient_result_dispute 同口径)。 */
     private Integer status;
+    /** 仅到达申诉 arrival:audit_appeal.state 原值(SUBMITTED/REVIEWING/ACCEPTED/REJECTED/WITHDRAWN)。 */
+    private String state;
     private Long sessionId;
     private Long topicId;
     private String topicName;
@@ -25,6 +27,8 @@ public class MyAppealRow {
     public void setId(Long id) { this.id = id; }
     public Integer getStatus() { return status; }
     public void setStatus(Integer status) { this.status = status; }
+    public String getState() { return state; }
+    public void setState(String state) { this.state = state; }
     public Long getSessionId() { return sessionId; }
     public void setSessionId(Long sessionId) { this.sessionId = sessionId; }
     public Long getTopicId() { return topicId; }

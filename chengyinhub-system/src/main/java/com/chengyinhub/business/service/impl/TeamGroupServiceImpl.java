@@ -48,6 +48,7 @@ import java.util.List;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.Map;
 
 /**
  * 报名退款服务实现。
@@ -553,6 +554,8 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
         int refunded = topicSales.getRefundedOrders();
         int manual = topicSales.getManualOrders();
         int closed = topicSales.getClosedPendingOrders();
+        // 真付款笔数:任一场次是按旧回执重放的(不知道)就整体不知道,文案不报笔数
+        Integer paidRefunded = topicSales.getPaidRefundedOrders();
         // ③ 逐场取消该主题下的场次(含承办方的场次:主题都取消了,承办场次不能继续卖)。
         //    授权已在主题层判过,这里以场次自己的归属人为 owner 走同一个退款核心。
         //    整个方法一个事务:任一场失败全部回滚,而微信退款只在提交后派发 —— 不会出现退了一半的钱。
@@ -570,11 +573,13 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             refunded += r.getRefundedOrders();
             manual += r.getManualOrders();
             closed += r.getClosedPendingOrders();
+            paidRefunded = paidRefunded == null || r.getPaidRefundedOrders() == null
+                    ? null : paidRefunded + r.getPaidRefundedOrders();
         }
         logger.info("主办方取消主题完成 topicId={} hostMemberId={} actorMemberId={} 自动退款={}单 "
                 + "关闭待支付={}单 待人工处置={}单", topicId, hostMemberId, actorMemberId, refunded, closed, manual);
         return cancellationReceipts().complete(request,
-                new com.chengyinhub.business.domain.dto.ActivityCancelResult(refunded, manual, closed));
+                new com.chengyinhub.business.domain.dto.ActivityCancelResult(refunded, manual, closed, paidRefunded));
     }
 
     @Override
@@ -706,8 +711,9 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             RegistrationCancellationPayments observed) {
         com.chengyinhub.business.domain.CmsActivity act = requireCancellableActivity(activityId, ownerMemberId);
         // 系列场次沿用俱乐部通知任务；独立场次在退款改变报名状态前保留受影响玩家。
-        Set<Long> noticeRecipients = act.getClubId() == null || act.getClubId() <= 0
-                ? standaloneCancellationRecipients(activityId) : Collections.emptySet();
+        // 收件人 → 是否付过钱或积分:免费单的通知不提退款
+        Map<Long, Boolean> noticeRecipients = act.getClubId() == null || act.getClubId() <= 0
+                ? standaloneCancellationRecipients(activityId) : Collections.emptyMap();
 
         com.chengyinhub.business.domain.dto.ActivityCancelResult sales =
                 cancelPaidSales(2L, activityId, act, actorMemberId, reason, refuseSettled, observed);
@@ -724,10 +730,13 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
         if (cmsActivityMapper.updateCmsActivity(upd) != 1) {
             throw new ServiceException("活动状态已变化，请刷新后重试", HttpStatus.CONFLICT);
         }
-        for (Long memberId : noticeRecipients) {
+        for (Map.Entry<Long, Boolean> recipient : noticeRecipients.entrySet()) {
+            Long memberId = recipient.getKey();
             String name = StringUtils.isEmpty(act.getName()) ? "你报名的场次" : "“" + act.getName() + "”";
             String content = "场次取消通知\n" + name
-                    + "已取消。请在「我的票夹」查看订单状态；退款和未完成权益请联系主办方处理。";
+                    + (Boolean.TRUE.equals(recipient.getValue())
+                    ? "已取消。请在「我的票夹」查看订单状态；退款和未完成权益请联系主办方处理。"
+                    : "已取消。请在「我的票夹」查看订单状态；未完成权益请联系主办方处理。");
             String extra = "{\"type\":\"ACTIVITY_CANCELLED\",\"activityId\":" + activityId
                     + (act.getTopicId() == null ? "" : ",\"topicId\":" + act.getTopicId()) + "}";
             // REQUIRED 与取消共用事务；失败必须回滚，现金退款仍等提交后才派发。
@@ -744,12 +753,12 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
         return sales;
     }
 
-    private Set<Long> standaloneCancellationRecipients(Long activityId) {
+    private Map<Long, Boolean> standaloneCancellationRecipients(Long activityId) {
         CmsRegistration probe = new CmsRegistration();
         probe.setOwnerType(2L);
         probe.setOwnerId(activityId);
         List<CmsRegistration> rows = currentCancellationRows(2L, activityId);
-        Set<Long> recipients = new java.util.LinkedHashSet<>();
+        Map<Long, Boolean> recipients = new java.util.LinkedHashMap<>();
         if (rows != null) for (CmsRegistration row : rows) {
             if (row == null || !Long.valueOf(2L).equals(row.getOwnerType())
                     || !activityId.equals(row.getOwnerId())) {
@@ -760,9 +769,18 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             if (row.getMemberId() == null || row.getMemberId() <= 0) {
                 throw new ServiceException("取消通知接收人无效，请刷新后重试", HttpStatus.CONFLICT);
             }
-            recipients.add(row.getMemberId());
+            // 同一人多单:任一单付过钱或积分就按付费文案(提退款)
+            boolean paid = Integer.valueOf(2).equals(row.getPaymentStatus()) && !CodeGrantSeatOrder.isCodeGranted(row)
+                    && returnsMoneyOrPoints(List.of(row));
+            recipients.merge(row.getMemberId(), paid, Boolean::logicalOr);
         }
         return recipients;
+    }
+
+    /** 主办方取消时撞上人工退款工单:说清是平台在处理、请联系平台、这次没有取消成。 */
+    static String hostManualRefundCaseMessage(Long ownerType) {
+        String what = Long.valueOf(1L).equals(ownerType) ? "主题" : "活动";
+        return "有一笔订单正在由平台处理退款，请先联系平台。" + what + "还没有取消";
     }
 
     /**
@@ -793,6 +811,8 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                 .filter(row -> Integer.valueOf(2).equals(row.getPaymentStatus())).toList();
 
         int refundedOrders = 0;
+        // 其中真退回了钱或积分的订单数:只给主办方回执文案用,免费单退「0 元」不能说成全额退款
+        int paidRefundedOrders = 0;
         java.util.Set<String> handledOrders = new java.util.HashSet<>();
         java.util.Set<String> manualOrders = new java.util.LinkedHashSet<>();
         Set<Long> paidRegistrationIds = new HashSet<>();
@@ -856,11 +876,25 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                 }
                 // 退款核心先锁全组，再在同事务取代未派发旧申请；不能先将旧申请驳回。
                 // 上面已在锁内判过「无已核销」,不该走到转人工分支;真走到了说明快照与锁内事实不一致
-                if (!refundResolvingOrder(orderSnapshot.payer, orderSnapshot.payer.getTicketName(),
-                        "主办方取消活动,全额退款", actorMemberId, true)) {
+                boolean refunded;
+                try {
+                    refunded = refundResolvingOrder(orderSnapshot.payer, orderSnapshot.payer.getTicketName(),
+                            "主办方取消活动,全额退款", actorMemberId, true);
+                } catch (ServiceException refusal) {
+                    // 一单一退(#987):人工退款工单接管的订单,退款核心拒绝时那句是写给平台工作人员的。
+                    // 主办方看到的换成自己的话;只换文案,异常照样整次回滚,钱、状态、回执都不动。
+                    if (RefundServiceImpl.MANUAL_CASE_OWNS_REFUND.equals(refusal.getMessage())) {
+                        throw new ServiceException(hostManualRefundCaseMessage(ownerType), HttpStatus.CONFLICT);
+                    }
+                    throw refusal;
+                }
+                if (!refunded) {
                     throw new ServiceException("订单核销状态已变化，请刷新后重试", HttpStatus.CONFLICT);
                 }
                 refundedOrders++;
+                if (returnsMoneyOrPoints(orderSnapshot.paidRows)) {
+                    paidRefundedOrders++;
+                }
             }
         }
 
@@ -910,7 +944,20 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                 ownerType, activityId, actorMemberId, refundedOrders, closedPendingOrders,
                 manualOrders.size(), manualOrders);
         return new com.chengyinhub.business.domain.dto.ActivityCancelResult(
-                refundedOrders, manualOrders.size(), closedPendingOrders);
+                refundedOrders, manualOrders.size(), closedPendingOrders, paidRefundedOrders);
+    }
+
+    /** 这单里有没有真付过钱或积分:现金快照、应付额、所用积分任一大于 0。只读快照,不参与退款判定。 */
+    private static boolean returnsMoneyOrPoints(List<CmsRegistration> paidRows) {
+        for (CmsRegistration row : paidRows) {
+            if (row == null) continue;
+            if ((row.getWechatPaymentAmount() != null && row.getWechatPaymentAmount().signum() > 0)
+                    || (row.getPayableAmount() != null && row.getPayableAmount().signum() > 0)
+                    || (row.getPointUsed() != null && row.getPointUsed() > 0)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -1058,6 +1105,18 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
     private Request topicCancellationRequest(CmsTopic topic,Long owner,Long actor,String reason,Long suppliedEpoch) {
         return new Request(Resource.TOPIC,topic.getId(),actor,owner,topic.getMemberId(),topic.getId(),
                 null,"TOPIC_HOST","topic-cancel-"+topic.getId(),reason,cancellationReceipts().requestEpoch(topic.getId(),suppliedEpoch));
+    }
+
+    @Override
+    public String unfinishedActivityCancelReason(Long activityId, Long actorMemberId) {
+        return CancellationReceiptStore.unfinishedReason(
+                cmsActivityMapper.selectCancellationReceipt(activityId), actorMemberId);
+    }
+
+    @Override
+    public String unfinishedTopicCancelReason(Long topicId, Long actorMemberId, Long cancellationEpoch) {
+        return CancellationReceiptStore.unfinishedReason(cmsTopicMapper.selectCancellationReceipt(
+                topicId, cancellationEpoch == null ? 0L : cancellationEpoch), actorMemberId);
     }
 
     @Override
@@ -1830,7 +1889,8 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
                     }
                     try {
                         com.chengyinhub.business.domain.dto.BeforeStartNotifyResult.Delivery result =
-                                notifyService.notifyBeforeStart(t.getId(), r.getMemberId(), t.getName(), t.getStartTime());
+                                notifyService.notifyBeforeStart(t.getId(), r.getMemberId(), t.getName(), t.getStartTime(),
+                                        beforeStartZone(r));
                         if (result != null && result.deliveredNow()) delivered++;
                         else if (result != null && result.alreadyDelivered()) skipped++;
                         else failed++; // UNKNOWN/PENDING/not-ready: wake/read original; never assume not executed
@@ -1843,6 +1903,11 @@ public class TeamGroupServiceImpl implements ITeamGroupService {
             }
         }
         return new BeforeStartNotifyResult(scanned, skipped, delivered, failed);
+    }
+
+    /** 提醒里写时刻用的时区:订单的,否则路线 / 活动的;都没有(或读不到)为 null = 北京时间,文字与今天相同。 */
+    private java.time.ZoneId beforeStartZone(CmsRegistration r) {
+        return cmsRegistrationService == null ? null : cmsRegistrationService.noticeZone(r);
     }
 
     private String fmt(Date d) {

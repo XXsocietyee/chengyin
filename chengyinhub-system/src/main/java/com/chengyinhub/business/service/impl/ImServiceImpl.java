@@ -177,6 +177,9 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
                     ? RECALLED_SUMMARY : Integer.valueOf(ImMessage.MSG_IMAGE).equals(latest.getMsgType())
                     ? "[图片]" : projectRouteMessage(latest, memberId).getContent());
             row.put("lastMsgAt", latest == null ? null : latest.getCreateTime());
+            // 1224:同一条最新可见消息的发送者;系统 / 客服(0 或缺失)与无消息都回 null,撤回的仍保留发送者。
+            row.put("lastMsgSenderId", latest == null || latest.getSenderId() == null || latest.getSenderId() <= 0
+                    ? null : latest.getSenderId());
             row.put("unread", m.getUnreadCount());
             row.put("muted", m.getMuted() == null ? 0 : m.getMuted());
             row.put("counterparty", clubId == null ? summaryCounterparty(m, memberId) : clubSummaryCounterparty(c, club));
@@ -903,7 +906,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
                     name + " " + (address == null ? "" : address), openid);
             if (secMsg != null)
             {
-                throw new ServiceException(secMsg);
+                throw textRefused(secMsg);
             }
             out.put("name", name);
             out.put("address", address == null ? "" : address);
@@ -929,6 +932,22 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         out.put("topicId", topicId);
         // 落库摘要不写主题名:主题之后下架或转私密时摘要无法收回;展示由 projectRouteMessage 按 topicId 现拉。
         return new SafeCard(out.toJSONString(), ROUTE_CARD_SUMMARY);
+    }
+
+    /** 文字(含位置卡的名称/地址)被内容安全拒收:消息未落库。 */
+    static final String IM_TEXT_REJECTED = "IM_TEXT_REJECTED";
+
+    /** 文字内容安全没给出结论(繁忙/不可用):消息同样未落库,与「违规」分开。 */
+    static final String IM_TEXT_CHECK_UNAVAILABLE = "IM_TEXT_CHECK_UNAVAILABLE";
+
+    /**
+     * 同步文字机审拒收时的异常:code 与 msg 与改动前一致(500 + 原文案),只补 detailMessage 供 bizError 透出 errorCode。
+     * 只在插入消息之前调用,带这两个码即表示这条消息没有落库。
+     */
+    private static ServiceException textRefused(String secMsg)
+    {
+        return new ServiceException(secMsg).setDetailMessage(IWxContentSecurityService.isDetectionUnavailable(secMsg)
+                ? IM_TEXT_CHECK_UNAVAILABLE : IM_TEXT_REJECTED);
     }
 
     /** 路线卡的落库摘要。只说「这是一张路线卡」,不带主题名。 */
@@ -1113,7 +1132,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             String secMsg = textCheckWaived(phrase) ? null : wxContentSecurityService.checkText(content, openid);
             if (secMsg != null)
             {
-                throw new ServiceException(secMsg);
+                throw textRefused(secMsg);
             }
         }
         else if (type == ImMessage.MSG_IMAGE)

@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS play_presence_choice (
   update_time DATETIME NOT NULL COMMENT '最后一次回答时间',
   UNIQUE KEY uk_play_presence_choice (member_id, scope_kind, scope_id),
   KEY idx_play_presence_choice_scope (scope_kind, scope_id, member_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='一起玩:在场名单可见性回答(每人每游戏一行)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='一起玩:在场名单可见性回答(每人每游戏一行)';
 
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
 SELECT '功能开关-一起玩', 'feature.flag.playTogether', 'false', 'N', 'admin', NOW(),

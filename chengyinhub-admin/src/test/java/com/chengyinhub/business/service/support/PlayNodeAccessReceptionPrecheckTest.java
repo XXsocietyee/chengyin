@@ -68,5 +68,6 @@ class PlayNodeAccessReceptionPrecheckTest {
         assertNull(access.routeAccessError(MEMBER, ACTIVITY, TOPIC, node(), "a-1"));
         when(routes.canPlay(MEMBER, TOPIC, ACTIVITY, NODE, "a-1")).thenReturn(false);
         assertEquals("该地点尚未解锁", access.routeAccessError(MEMBER, ACTIVITY, TOPIC, node(), "a-1"));
+        assertEquals("该地点尚未解锁", PlayNodeAccessService.ROUTE_ORDER_LOCKED, "QA-454:站点列表 lockReason 用 /arrive 这同一句");
     }
 }

@@ -50,6 +50,8 @@ public interface CmsActivityMapper
     /** 复制活动票前锁定父活动，串行化同一活动的幂等检查与插入。 */
     CmsActivity selectCmsActivityByIdForUpdate(Long id);
 
+    /** 不加锁,只用来取未完成取消的原因;授权与身份比对仍在加锁后做。 */
+    String selectCancellationReceipt(@Param("id") Long id);
     /** Cancellation owner only, after current authorization/scope locks. Never a generic entity patch. */
     String selectCancellationReceiptForUpdate(@Param("id") Long id);
     int compareAndSetCancellationReceipt(@Param("id") Long id, @Param("requestHash") String requestHash,
@@ -161,4 +163,10 @@ public interface CmsActivityMapper
     Integer selectContentSafetyHold(@Param("id") Long id);
 
     int completeActivityIfReceived(@Param("shareOrderId") Long shareOrderId);
+    /** 俱乐部活动时区的两层来源:eventTimezone = cms_activity.timezone,seriesTimezone = 所属系列的时区(无系列为 null)。 */
+    java.util.Map<String, Object> selectClubEventZones(@org.apache.ibatis.annotations.Param("activityId") Long activityId);
+
+    /** {@link #selectClubEventZones} 的批量版(列表一页一次),每行另带 activityId;ids 不得为空。 */
+    java.util.List<java.util.Map<String, Object>> selectClubEventZonesByIds(
+            @org.apache.ibatis.annotations.Param("activityIds") java.util.Collection<Long> activityIds);
 }

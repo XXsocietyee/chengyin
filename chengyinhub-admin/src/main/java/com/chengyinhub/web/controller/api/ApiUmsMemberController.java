@@ -77,6 +77,16 @@ public class ApiUmsMemberController extends BaseController {
     }
 
     @Autowired
+    private com.chengyinhub.business.service.support.AppMediaOwnerRule mediaOwnership;
+
+    /** Media ownership check: the member's own upload, or already stored in the member's profile pictures. */
+    private String ownedMedia(Long memberId, String reference, boolean multiple, String... stored) {
+        String safe = reviewedMedia(memberId, reference, multiple);
+        if (mediaOwnership != null) mediaOwnership.require(memberId, safe, null, stored);
+        return safe;
+    }
+
+    @Autowired
     private IUmsMemberAddressService umsMemberAddressService;
 
     @Autowired
@@ -716,15 +726,17 @@ public class ApiUmsMemberController extends BaseController {
         umsMember.setId(member_id);
         umsMember.setName(request.getName());
         umsMember.setNickname(request.getName());
-        umsMember.setAvatar(reviewedMedia(member_id, request.getAvatar(), false));
+        String[] storedPictures = cur == null ? new String[0]
+                : new String[] {cur.getAvatar(), cur.getCasePics(), cur.getHeroBg()};
+        umsMember.setAvatar(ownedMedia(member_id, request.getAvatar(), false, storedPictures));
         umsMember.setWechat(request.getWechat());
-        umsMember.setCasePics(reviewedMedia(member_id, request.getCasePics(), true));
+        umsMember.setCasePics(ownedMedia(member_id, request.getCasePics(), true, storedPictures));
         umsMember.setIntroduction(request.getIntroduction());
         umsMember.setCaseIntroducton(request.getCaseIntroducton());
         umsMember.setWebsite(request.getWebsite());
         umsMember.setWorkAddress(request.getWorkAddress());
         umsMember.setTagIds(request.getTagIds());
-        umsMember.setHeroBg(reviewedMedia(member_id, request.getHeroBg(), false));
+        umsMember.setHeroBg(ownedMedia(member_id, request.getHeroBg(), false, storedPictures));
 
         int rows;
         try {

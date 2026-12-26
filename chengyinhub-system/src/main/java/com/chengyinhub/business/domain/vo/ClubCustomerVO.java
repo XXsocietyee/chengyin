@@ -367,6 +367,10 @@ public class ClubCustomerVO {
         private int railStep;
         /** 这条报名单的 id,前端清退退款要拿它去调 /api/registration/cancel-by-owner。 */
         private Long registrationId;
+        /** 这单所属场次(cms_activity.id),给「本场带队」「通知本场成员」定位用;主题级报名没有场次,为 null。 */
+        private Long activityId;
+        public Long getActivityId() { return activityId; }
+        public void setActivityId(Long activityId) { this.activityId = activityId; }
         /**
          * ★ 权限声明不是摆设:清退退款 owner-only,且只对「已付款未核销」的单成立。
          * 管理员或已核销/已退款的单回包写 true 就是给了一个必定被服务端拒的假按钮。
@@ -414,11 +418,22 @@ public class ClubCustomerVO {
         public void setCanRefund(boolean canRefund) { this.canRefund = canRefund; }
         public int getRailStep() { return railStep; }
         public void setRailStep(int v) { this.railStep = v; }
+
+        /** 这单下单时复制的当地时区(cms_registration.timezone);当地时区(IANA);未声明不下发,端上不猜。时间字段仍是中国时间文本,同一时刻另给 …Utc(只在时区已知时) */
+        private String timezone;
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        public String getTimezone() { return timezone; }
+        public void setTimezone(String timezone) { this.timezone = timezone; }
+        /** 场次开始(sessionTimeText 那个时刻)的 UTC 文本;只在 timezone 已知时有。 */
+        private String startAtUtc;
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        public String getStartAtUtc() { return startAtUtc; }
+        public void setStartAtUtc(String v) { this.startAtUtc = v; }
     }
 
     /** 核销详情的原始行,整形前的样子。 */
     public static class RawCheckinRow {
-        /** 场次(cms_activity.id);主题级报名为 null。只用于本场号码权限判定,不下发。 */
+        /** 场次(cms_activity.id);主题级报名为 null。用于本场号码权限判定,核销详情以 activityId 下发。 */
         private Long sessionId;
         public Long getSessionId() { return sessionId; }
         public void setSessionId(Long sessionId) { this.sessionId = sessionId; }

@@ -21,6 +21,8 @@ public interface AppMediaAssetMapper {
     /** 注销:本人在 App 里上传过的全部 OSS 对象键。 */
     java.util.List<String> selectUploadedKeys(@Param("memberId") Long memberId);
     java.util.List<String> selectObjectKeysByIds(@Param("ids") java.util.Collection<Long> ids);
+    /** 归属核对:一次读齐一组素材的上传者、对象键与主体类型。 */
+    java.util.List<Map<String,Object>> selectOwnersByIds(@Param("ids") java.util.Collection<Long> ids);
     /** 删文件前封口:审核态不再是 APPROVED,别人就不能再把它挂到自己的内容上。 */
     int sealForErasure(@Param("id") Long id,@Param("memberId") Long memberId);
     /** 登记表上线前的上传没有行:补一行占位,同样挡住新引用。 */

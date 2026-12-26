@@ -148,7 +148,7 @@ class PlayTeamSeatAndScopeTest {
 
         assertEquals("TEAM_FULL", error.getErrorCode());
         verify(teamMapper, never()).approvePending(anyLong(), anyLong(), any(Date.class));
-        verify(notifyService, never()).notifyTeamStatus(anyLong(), any(), any());
+        verify(notifyService, never()).notifyTeamStatus(anyLong(), any(), any(), any());
         verify(imService, never()).getOrCreateTeamGroup(anyLong(), anyLong());
     }
 
@@ -169,7 +169,7 @@ class PlayTeamSeatAndScopeTest {
         assertEquals("队伍已满或已停止招募", error.getMessage());
         verify(teamMapper, never()).insertPlayTeamMember(any());
         verify(teamMapper, never()).reactivateMember(anyLong(), anyLong());
-        verify(notifyService, never()).notifyTeamStatus(anyLong(), any(), any());
+        verify(notifyService, never()).notifyTeamStatus(anyLong(), any(), any(), any());
     }
 
     // ---------- 跨队 / 跨角色 / 跨组织拒绝 ----------
@@ -208,7 +208,7 @@ class PlayTeamSeatAndScopeTest {
 
         assertEquals("成员不在队伍中", error.getMessage());
         verify(teamMapper, never()).releaseSlot(anyLong());
-        verify(notifyService, never()).notifyTeamStatus(anyLong(), any(), any());
+        verify(notifyService, never()).notifyTeamStatus(anyLong(), any(), any(), any());
     }
 
     @Test
@@ -241,7 +241,7 @@ class PlayTeamSeatAndScopeTest {
                 () -> service.kick(TEAM_ID, LEADER_ID, MEMBER_ID));
 
         assertEquals("TEAM_STATE_CHANGED", error.getErrorCode());
-        verify(notifyService, never()).notifyTeamStatus(anyLong(), any(), any());
+        verify(notifyService, never()).notifyTeamStatus(anyLong(), any(), any(), any());
     }
 
     // ---------- 票款身份与参与身份不互相冒充 ----------

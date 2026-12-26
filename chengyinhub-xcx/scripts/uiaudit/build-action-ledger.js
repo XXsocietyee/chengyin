@@ -1203,6 +1203,17 @@ const ACTION_VARIANTS = new Map([
     apis: [api], writeApis: [api], effectClasses: ['write', 'state'],
     requiredRequests: [{ urlTemplate: api, method: 'POST', kind: 'write' }],
   }))],
+  // 2026-12-22 #475 私信请求:同意与拒绝共用 _decideDmRequest,按 accept 参数各走一条写。
+  // 静态体会同时看到两条写和失败回读里的 /api/im/read,一次点击实际只发自己那一条,
+  // 所以两个处理函数各自如实声明唯一的写请求。
+  ['subpackageB/pages/im/chat/index.js:onDmAccept', [
+    { id: null, handler: 'onDmAccept', predicate: null, apis: ['/api/im/dm/request/accept'], writeApis: ['/api/im/dm/request/accept'], effectClasses: ['write', 'state'],
+      requiredRequests: [{ urlTemplate: '/api/im/dm/request/accept', method: 'POST', kind: 'write' }] },
+  ]],
+  ['subpackageB/pages/im/chat/index.js:onDmDecline', [
+    { id: null, handler: 'onDmDecline', predicate: null, apis: ['/api/im/dm/request/decline'], writeApis: ['/api/im/dm/request/decline'], effectClasses: ['write', 'state'],
+      requiredRequests: [{ urlTemplate: '/api/im/dm/request/decline', method: 'POST', kind: 'write' }] },
+  ]],
   ['subpackageB/pages/im/chat/index.js:onDangerConfirm', [
     // 由确认组件的事件 key 分流，验收按对应单写请求回读，不把互斥动作算成两次写。
     { id: 'block', handler: 'onDangerConfirm', predicate: null, apis: ['/api/im/block'],

@@ -92,6 +92,17 @@ public class CommittedOfficialNoticeService {
      * An existing identity is read before any profile/config preparation. It is never re-rendered or rearmed. */
     @Transactional(propagation=Propagation.NEVER)
     public Delivery beforeStart(Long ticketId, Long recipient, String topicName, Date startsAt) {
+        return beforeStart(ticketId, recipient, topicName, startsAt, null);
+    }
+
+    /**
+     * zone = 订单(否则路线 / 活动)的当地时区。null 或中国时间:date5 / thing7 与今天逐字相同。
+     * 其他时区:date5 仍是微信 date 形状(yyyy-MM-dd HH:mm),写当地时刻;短时区名写进 thing7
+     * (「当地时间 PST，请准时到场」),因为 date 字段不能带后缀。已冻结的原意图不重新渲染。
+     */
+    @Transactional(propagation=Propagation.NEVER)
+    public Delivery beforeStart(Long ticketId, Long recipient, String topicName, Date startsAt,
+                                java.time.ZoneId zone) {
         if (com.chengyinhub.common.config.RestoreDispatchGuard.isRestoreMode())
             return readBeforeStart(ticketId, recipient);
         outsideTransaction();
@@ -101,9 +112,12 @@ public class CommittedOfficialNoticeService {
         CommittedOfficialNoticeWx stored=independent.execute(tx -> mapper.selectByKeyForUpdate(key));
         if(stored==null) {
             if(!beforeStartWindow(planned)) return new Delivery(null,"OUTSIDE_WINDOW",false);
-            String whenText=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date(planned));
+            boolean local=!ClubEventZone.chinaTime(zone);
+            String whenText=local ? beforeStartLocalWhen(planned,zone)
+                    : new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date(planned));
             IWxSubscribeMsgService.PreparedBeforeStart prepared=beforeStartWx.prepareBeforeStart(recipient,topicName,whenText);
             if(prepared==null) return new Delivery(null,"NOT_READY",false); // definitely no provider invocation
+            if(local) prepared=withArrivalTip(prepared,beforeStartArrivalTip(planned,zone));
             BeforeStartPayload payload=new BeforeStartPayload(ticketId,planned,topicName,prepared);
             CommittedOfficialNoticeWx requested=new CommittedOfficialNoticeWx();
             requested.setNoticeType(CommittedOfficialNoticeWx.BEFORE_START);
@@ -296,9 +310,37 @@ public class CommittedOfficialNoticeService {
                 || !Objects.equals(row.getTitle(),p.message().fields().get("thing1"))
                 || !Objects.equals(row.getBody(),p.message().fields().get("date5"))
                 || !"详见活动详情".equals(p.message().fields().get("thing8"))
-                || !"请准时到场".equals(p.message().fields().get("thing7")))
+                || !beforeStartArrivalTipValid(p.message().fields().get("thing7")))
             throw new IllegalStateException("出发提醒冻结输入无法核实");
         return p;
+    }
+
+    static final String BEFORE_START_ARRIVAL_TIP="请准时到场";
+    private static final java.util.regex.Pattern LOCAL_ARRIVAL_TIP=
+            java.util.regex.Pattern.compile("当地时间 [A-Za-z0-9+\\-:]{1,9}，请准时到场");
+
+    /** 当地时刻,微信 date 形状;秒以下舍去,与中国时间那一支同精度。 */
+    static String beforeStartLocalWhen(long planned,java.time.ZoneId zone) {
+        return java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+                .format(java.time.Instant.ofEpochMilli(planned).atZone(zone));
+    }
+
+    /** 中国时间(含没有时区)= 今天的固定句;其他时区带该时刻的短时区名(夏令时分得开),不超过 thing 的 20 字。 */
+    static String beforeStartArrivalTip(long planned,java.time.ZoneId zone) {
+        if(ClubEventZone.chinaTime(zone)) return BEFORE_START_ARRIVAL_TIP;
+        return "当地时间 "+ClubEventZone.shortName(java.time.Instant.ofEpochMilli(planned),zone)+"，"+BEFORE_START_ARRIVAL_TIP;
+    }
+
+    private static boolean beforeStartArrivalTipValid(String tip) {
+        return BEFORE_START_ARRIVAL_TIP.equals(tip) || (tip!=null && LOCAL_ARRIVAL_TIP.matcher(tip).matches());
+    }
+
+    private static IWxSubscribeMsgService.PreparedBeforeStart withArrivalTip(
+            IWxSubscribeMsgService.PreparedBeforeStart prepared,String tip) {
+        java.util.Map<String,String> fields=new java.util.LinkedHashMap<>(prepared.fields());
+        fields.put("thing7",tip);
+        return new IWxSubscribeMsgService.PreparedBeforeStart(prepared.memberId(),prepared.openid(),
+                prepared.templateId(),prepared.page(),fields);
     }
 
     private static void outsideTransaction() {

@@ -82,10 +82,28 @@ class UsRoutePublicationMySqlIT {
                     issue.getCode().startsWith("NODE_") || "TOPIC_BUNDLE_INVALID".equals(issue.getCode())),
                     "选了 US 之后发布前检查不再拦站点位置");
 
+            // 3b) 时区开关打开后:中国以外的路线没有时区不能发布;提交时区后放行(开关关时上面已证明不拦)。
+            ClubEventTimezoneFeatureGate zoneOn = new ClubEventTimezoneFeatureGate() {
+                @Override public boolean isEnabled() { return true; }
+            };
+            ReflectionTestUtils.setField(bundle, "timezoneGate", zoneOn);
+            ReflectionTestUtils.setField(places, "timezoneGate", zoneOn);
+            assertTrue(checks.check(f.topics.selectCmsTopicById(id)).stream().anyMatch(issue ->
+                    PublicationProblem.CODE_NODE_TIMEZONE_REQUIRED.equals(issue.getCode())
+                            && issue.getNodeId() != null), "开关打开且没有时区必须提示");
+            assertEquals(PublicationProblem.CODE_NODE_TIMEZONE_REQUIRED,
+                    TopicPublicationContentException.dataOf(assertThrows(RuntimeException.class,
+                            () -> bundle.freezeForSubmission(id, OWNER))).getIssues().get(0).getCode());
+            assertEquals("America/New_York", f.tx.execute(tx ->
+                    places.setPlaceCountry(id, "US", "America/New_York", OWNER, OWNER)).get("placeTimezone"));
+            assertTrue(checks.check(f.topics.selectCmsTopicById(id)).stream().noneMatch(issue ->
+                    issue.getCode().startsWith("NODE_")), "有时区后不再拦");
+
             // 4) 专业版发布：提审冻结 → 审核通过（状态 1，与审核台同一步）→ 正式发布快照
             String submitted = bundle.freezeForSubmission(id, OWNER).getSnapshotJson();
             f.db.update("update cms_topic set is_draft=0,status=1,user_status=1,check_status=1 where id=?", id);
             TopicPublicationService publication = (TopicPublicationService) f.get("topicPublicationService");
+            realContentRevisions(f, publication);
             f.tx.execute(tx -> {
                 bundle.applyDecision(id, OWNER, submitted, true);
                 publication.publishApprovedRouteSnapshot(id);
@@ -94,6 +112,16 @@ class UsRoutePublicationMySqlIT {
             CmsTopic published = f.topics.selectCmsTopicById(id);
             assertNotNull(published.getPublishedRouteGraphJson(), "专业版发布快照已落库");
             assertTrue(published.getPublishedConfigVersion() != null && published.getPublishedConfigVersion() > 0L);
+            // 4b) 读侧时区只认已发布版本:合同里的时区之后变成芝加哥(过审后服务层不让改,这里直接写库模拟下一版草稿),
+            //     公开页与票仍是发布时冻结的纽约。
+            assertEquals("America/New_York", com.chengyinhub.business.service.support.TopicContentGeography
+                    .publishedTimezone(f.topics.selectLatestContentRevisionHeader(id)), "发布修订冻结了时区");
+            f.db.update("update cms_topic set content_contract_json=replace(content_contract_json,"
+                    + " 'America/New_York', 'America/Chicago') where id=?", id);
+            assertEquals("America/Chicago", TopicLocationContract.placeTimezone(
+                    f.topics.selectCmsTopicById(id).getContentContractJson()), "草稿已改");
+            assertEquals("America/New_York", com.chengyinhub.business.service.support.TopicContentGeography
+                    .publishedTimezone(f.topics.selectLatestContentRevisionHeader(id)), "草稿不影响已发布时区");
 
             // 5) 玩家侧公开列表（生产 SQL）里能看到它
             CmsTopic query = new CmsTopic();
@@ -113,6 +141,50 @@ class UsRoutePublicationMySqlIT {
             // 7) 全程之后库里的坐标仍是作者发来的原文
             assertStoredVerbatim(f.db.queryForList(
                     "select id,name,latitude,longitude from cms_topic_node where topic_id=? order by sort_id,id", id));
+        }
+    }
+
+    /**
+     * 同一套真库发布链(真实 mapper XML / 创建 / 整包审核 / 发布编译):站点模板是 App 传感器挑战(validationMethod=7)。
+     * 草稿照常保存;正式发布被 STOP_NOT_COMPLETABLE 拒绝,指名那一站,发布头不落库。
+     */
+    @Test
+    void sensorStopDraftSavesButPublicationIsRefusedAndNothingIsPublished() throws Exception {
+        try (TopicContentGraphMySqlFixture f = new TopicContentGraphMySqlFixture()) {
+            f.open();
+            f.tx.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+            f.db.update("update cms_member_template set validation_method=7,sensor_type='steps',"
+                    + "sensor_config='{\"targetSteps\":120,\"windowSec\":300}' where id=701");
+            publicListTables(f);
+
+            long id = f.create(usRoute(f), true);
+            CmsTopic draft = f.topics.selectCmsTopicById(id);
+            assertNotNull(draft, "带传感器站的草稿照常保存");
+            assertEquals(2, f.db.queryForObject("select count(*) from cms_topic_node where topic_id=?", Integer.class, id));
+
+            TopicLocationBindingService places = new TopicLocationBindingService();
+            ReflectionTestUtils.setField(places, "cmsTopicMapper", f.topics);
+            ReflectionTestUtils.setField(places, "cmsTopicNodeMapper", f.nodes);
+            ReflectionTestUtils.setField(places, "contentWriteGuard", f.guard);
+            f.tx.execute(tx -> places.setPlaceCountry(id, "US", OWNER, OWNER));
+            TopicBundleReviewService bundle = bundle(f);
+            String submitted = bundle.freezeForSubmission(id, OWNER).getSnapshotJson();
+            f.db.update("update cms_topic set is_draft=0,status=1,user_status=1,check_status=1 where id=?", id);
+            TopicPublicationService publication = (TopicPublicationService) f.get("topicPublicationService");
+            TopicPublicationContentException.InvalidArgument refused = assertThrows(
+                    TopicPublicationContentException.InvalidArgument.class, () -> f.tx.execute(tx -> {
+                        bundle.applyDecision(id, OWNER, submitted, true);
+                        publication.publishApprovedRouteSnapshot(id);
+                        return null;
+                    }));
+            assertEquals("「Statue of Libert…」是 App 传感器挑战，现在无法完成，请换成别的玩法", refused.getMessage(),
+                    "长站名截到 16 字,整句仍在 60 字闸内");
+            List<PublicationProblem> issues = TopicPublicationContentException.dataOf(refused).getIssues();
+            assertEquals(2, issues.size(), "两站都列出");
+            assertTrue(issues.stream().allMatch(issue -> "STOP_NOT_COMPLETABLE".equals(issue.getCode())));
+            CmsTopic after = f.topics.selectCmsTopicById(id);
+            assertNull(after.getPublishedRouteGraphJson(), "发布头不落库");
+            assertTrue(after.getPublishedConfigVersion() == null || after.getPublishedConfigVersion() == 0L);
         }
     }
 
@@ -154,6 +226,29 @@ class UsRoutePublicationMySqlIT {
         ReflectionTestUtils.setField(bundle, "themeStateKeyMapper",
                 f.sql.getMapper(com.chengyinhub.business.mapper.ThemeStateKeyMapper.class));
         return bundle;
+    }
+
+    /**
+     * 发布修订落真表(migration_20261108_topic_content_revision.sql + 生产 mapper XML 与服务),
+     * 读侧时区才能走真实的「最新发布修订」SQL;本类其余断言不依赖修订。
+     */
+    private static void realContentRevisions(TopicContentGraphMySqlFixture f, TopicPublicationService publication)
+            throws Exception {
+        java.nio.file.Path migration = java.nio.file.Paths.get("sql", "migration_20261108_topic_content_revision.sql");
+        if (!java.nio.file.Files.exists(migration)) migration = java.nio.file.Paths.get("chengyinhub-admin").resolve(migration);
+        javax.sql.DataSource data = f.db.getDataSource();
+        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+                new org.springframework.core.io.FileSystemResource(migration.toFile())).execute(data);
+        org.mybatis.spring.SqlSessionFactoryBean factory = new org.mybatis.spring.SqlSessionFactoryBean();
+        factory.setDataSource(data);
+        factory.setTypeAliasesPackage("com.chengyinhub.business.domain");
+        factory.setMapperLocations(new org.springframework.core.io.ClassPathResource(
+                "mapper/business/CmsTopicContentRevisionMapper.xml"));
+        TopicContentRevisionServiceImpl revisions = new TopicContentRevisionServiceImpl();
+        ReflectionTestUtils.setField(revisions, "revisionMapper", new org.mybatis.spring.SqlSessionTemplate(
+                factory.getObject()).getMapper(com.chengyinhub.business.mapper.CmsTopicContentRevisionMapper.class));
+        ReflectionTestUtils.setField(revisions, "cmsTopicMapper", f.topics);
+        ReflectionTestUtils.setField(publication, "contentRevisionService", revisions);
     }
 
     /** 公开列表的可见性子查询引用这些表；MySQL 解析阶段就要求存在（本路线不属于俱乐部/圈层，短路后不取数）。 */

@@ -230,15 +230,21 @@ public class AppMediaReferenceGuard {
         return uri.getScheme() + "://" + uri.getRawAuthority() + "/" + key;
     }
 
+    /** 引用对应的已登记媒体行;未登记返回 null。只读,供主题/模板保存时核对素材归属。 */
+    public Map<String, Object> registeredAsset(String reference) {
+        if (reference == null || reference.trim().isEmpty()) return null;
+        Map<String, Object> row = resolve(reference);
+        return registered(row) ? row : null;
+    }
+
+    /** 引用(含签名地址)指向的本站存储对象 key;认不出返回 null。 */
+    public static String storageKeyOf(String reference) {
+        return reference == null || reference.trim().isEmpty() ? null : storageKey(reference.trim());
+    }
+
     /** 引用是否落在媒体登记表里;登记过的媒体始终按审核事实与归属判定,不走任何沿用放行。 */
     public boolean isRegistered(String reference) {
         return reference != null && !reference.trim().isEmpty() && registered(resolve(reference));
-    }
-
-    /** Only content publication uses this additional declaration gate; review and ownership stay separate. */
-    public void requirePublicationDeclaration(String reference) {
-        Map<String,Object> row=reference==null?null:resolve(reference);
-        if(registered(row))AppMediaProvenance.requirePublication(row);
     }
 
     public com.chengyinhub.business.domain.vo.PublicationProblem publicationProblem(String reference) {

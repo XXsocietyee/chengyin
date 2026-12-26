@@ -45,6 +45,11 @@ public class SysCategoryServiceImpl implements ISysCategoryService
         byIdCache.clear();
     }
 
+    /** selectSysCategoryListByIds 的固定顺序:sort_id 升序(空值在前),再按 id 升序。 */
+    private static final java.util.Comparator<SysCategory> BY_SORT_THEN_ID = java.util.Comparator
+            .comparing(SysCategory::getSortId, java.util.Comparator.nullsFirst(java.util.Comparator.<Long>naturalOrder()))
+            .thenComparing(SysCategory::getId, java.util.Comparator.nullsFirst(java.util.Comparator.<Long>naturalOrder()));
+
     private static SysCategory copyOf(SysCategory source)
     {
         SysCategory copy = new SysCategory();
@@ -173,12 +178,13 @@ public class SysCategoryServiceImpl implements ISysCategoryService
                 if (!found.containsKey(id)) byIdCache.put(id, new CachedCategory(null, expiresAt));
             }
         }
-        // 与 `id in (...)` 主键扫描同序(升序);不存在的 id 照旧不出现。
+        // 与 SQL 的 `order by sort_id, id` 同序(sort_id 空值在前,同 MySQL 升序);不存在的 id 照旧不出现。
         List<SysCategory> out = new java.util.ArrayList<>();
         for (Long id : ids) {
             SysCategory hit = found.get(id);
             if (hit != null) out.add(copyOf(hit));
         }
+        out.sort(BY_SORT_THEN_ID);
         return out;
     }
 }

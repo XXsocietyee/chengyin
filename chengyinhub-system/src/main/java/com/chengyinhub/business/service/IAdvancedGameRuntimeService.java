@@ -38,8 +38,28 @@ public interface IAdvancedGameRuntimeService {
         return false;
     }
 
+    /**
+     * QA-097b:/api/play/nodes 回到进行中的一局时,告诉端上每站高级玩法本局的状态。纯读:不建局、不写、不刷新到期、
+     * 不改版本、不发奖、不加行锁。选局与 start / completeGate 同一规则;到期按 expireIfNeeded 同一判定在内存里算。
+     *
+     * @param playerSessions 调用方已读的 selectPlayerSessionsByTopic(activityId, topicId, memberId);null 时自己读一次
+     * @return nodeId → {advancedGameState, advancedGameSessionId?};读不出的站不在结果里
+     */
+    default Map<Long, Map<String, Object>> queryAdvancedGameStates(Long memberId, Long activityId, Long topicId,
+            Collection<Long> nodeIds, List<com.chengyinhub.business.domain.GameRuntimeSession> playerSessions) {
+        return java.util.Collections.emptyMap();
+    }
+
     /** 当前局的拍照/扫码玩法本身已有可信证明，可替代旧拍照/扫码收尾。 */
     default boolean hasStationGameProof(Long memberId, Long activityId, Long topicId, Long nodeId) {
+        return false;
+    }
+
+    /**
+     * 本人在这一站的拍照玩法里确认了「不拍照继续」且玩法已过:站点自己的拍照收尾不再另要一张照片,可由到达收尾。
+     * 只表示已记录,不是照片核验证明,不豁免到店、开局定位等任何现场判定。
+     */
+    default boolean photoSkippedAtStation(Long memberId, Long activityId, Long topicId, Long nodeId) {
         return false;
     }
 

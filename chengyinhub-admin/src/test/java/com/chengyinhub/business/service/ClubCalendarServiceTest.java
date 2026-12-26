@@ -38,6 +38,8 @@ class ClubCalendarServiceTest {
     private static final long CLUB_MEMBER = 600L;
     private static final long LEFT_MEMBER = 601L;
     private static final long PAID_OUTSIDER = 650L;
+    private static final String ACTIVITY_COLUMNS = "cms_activity(id, name, topic_id, club_id, status, publish_status, "
+            + "del_flag, cancel_time, start_date, end_date, create_time, update_time)";
 
     private SqlSession session;
     private ClubCalendarServiceImpl service;
@@ -61,13 +63,15 @@ class ClubCalendarServiceTest {
                     + "club_id bigint, club_member_only int, member_id bigint)");
             st.execute("create table cms_activity(id bigint primary key, name varchar(100), topic_id bigint, club_id bigint, "
                     + "status bigint, publish_status bigint, del_flag int, cancel_time timestamp, start_date timestamp, "
-                    + "end_date timestamp, create_time timestamp, update_time timestamp)");
+                    + "end_date timestamp, create_time timestamp, update_time timestamp, timezone varchar(64))");
+            st.execute("create table club_event_series(id bigint primary key, timezone varchar(64))");
+            st.execute("create table club_event_occurrence(id bigint primary key, series_id bigint, activity_id bigint)");
             st.execute("create table club(id bigint primary key, member_id bigint, del_flag int)");
             st.execute("create table club_member(id bigint primary key, club_id bigint, member_id bigint, status int, del_flag int)");
             st.execute("create table cms_registration(id bigint primary key, member_id bigint, owner_type int, owner_id bigint, "
                     + "topic_id bigint, payment_status int, registration_status int)");
             st.execute("insert into cms_topic values (11,0,1,1,7,0,1),(12,0,2,1,7,0,1)");
-            st.execute("insert into cms_activity values "
+            st.execute("insert into " + ACTIVITY_COLUMNS + " values "
                     // 公开:本月两场(同日 + 跨日),updatedAt 取较新者
                     + "(101,'夜走',11,7,1,1,0,null,'2028-02-29 19:00:00','2028-02-29 23:59:59','2028-02-01 10:00:00','2028-02-20 08:00:00'),"
                     + "(102,'晨跑',11,7,1,1,0,null,'2028-02-01 00:00:00','2028-02-01 23:59:59','2028-02-01 09:00:00',null),"
@@ -142,7 +146,7 @@ class ClubCalendarServiceTest {
     @Test
     void moreThanTheCapIsMarkedTruncated() throws Exception {
         try (Statement st = session.getConnection().createStatement()) {
-            StringBuilder sql = new StringBuilder("insert into cms_activity values ");
+            StringBuilder sql = new StringBuilder("insert into " + ACTIVITY_COLUMNS + " values ");
             for (int i = 0; i <= IClubCalendarService.MAX_SESSIONS_PER_MONTH; i++) {
                 if (i > 0) sql.append(',');
                 sql.append("(").append(1000 + i).append(",'批量',11,9,1,1,0,null,'2028-05-02 10:00:00',null,")
@@ -165,7 +169,7 @@ class ClubCalendarServiceTest {
             st.execute("insert into cms_topic values (13,0,1,1,7,1," + TOPIC_AUTHOR + ")");
             st.execute("insert into club values (7," + CLUB_OWNER + ",0)");
             st.execute("insert into club_member values (1,7," + CLUB_MEMBER + ",1,0),(2,7," + LEFT_MEMBER + ",0,0)");
-            st.execute("insert into cms_activity values (109,'成员专场',13,7,1,1,0,null,'2028-02-15 10:00:00',null,"
+            st.execute("insert into " + ACTIVITY_COLUMNS + " values (109,'成员专场',13,7,1,1,0,null,'2028-02-15 10:00:00',null,"
                     + "'2028-02-05 10:00:00','2028-02-05 10:00:00')");
             st.execute("insert into cms_registration values (1," + PAID_OUTSIDER + ",2,109,13,2,2)");
         }
@@ -186,6 +190,72 @@ class ClubCalendarServiceTest {
                 "已付款报名的人保留可见,与主题列表同口径");
         assertTrue(ids(sessions(service.monthSessions(7L, "2028-02", true, CLUB_OWNER))).contains(109L),
                 "治理者视角不受此闸影响");
+    }
+
+    // ------------------------------------------------------------ 时区
+
+    @Test
+    void withoutATimezoneEveryOldFieldIsUnchangedAndEachEntryAddsUtcTimesAndTheEventZone() {
+        List<Map<String, Object>> sessions = sessions(service.monthSessions(7L, "2028-02", false, VIEWER));
+        Map<String, Object> leap = sessions.get(1);
+        assertEquals(List.of("activityId", "topicId", "name", "date", "startDate", "endDate", "startAt", "endAt",
+                "timezone", "state", "updatedAt"), List.copyOf(leap.keySet()));
+        assertEquals("2028-02-29", leap.get("date"));
+        assertEquals("2028-02-29 19:00:00", leap.get("startDate"));
+        assertEquals("2028-02-29 23:59:59", leap.get("endDate"));
+        assertEquals("2028-02-29T11:00:00Z", leap.get("startAt"));
+        assertEquals("2028-02-29T15:59:59Z", leap.get("endAt"));
+        assertNull(leap.get("timezone"), "单场活动没有时区:null,不猜");
+        assertEquals(service.monthSessions(7L, "2028-02", false, VIEWER),
+                service.monthSessions(7L, "2028-02", false, VIEWER, null), "zone=null 与旧方法逐字相同");
+    }
+
+    @Test
+    void monthBordersAndDateFollowTheRequestedZone() throws Exception {
+        try (Statement st = session.getConnection().createStatement()) {
+            // 洛杉矶 2027-11-30 19:00(PST)= 上海 2027-12-01 11:00
+            st.execute("insert into " + ACTIVITY_COLUMNS + " values (201,'洛杉矶周二夜走',11,7,1,1,0,null,"
+                    + "'2027-12-01 11:00:00','2027-12-01 13:00:00','2027-11-01 10:00:00','2027-11-01 10:00:00')");
+            st.execute("update cms_activity set timezone = 'America/Los_Angeles' where id = 201");
+        }
+        // 不传时区:按中国时间,这一场在 12 月 1 日
+        Map<String, Object> cnDecember = only(service.monthSessions(7L, "2027-12", false, VIEWER), 201L);
+        assertEquals("2027-12-01", cnDecember.get("date"));
+        assertTrue(ids(sessions(service.monthSessions(7L, "2027-11", false, VIEWER))).isEmpty());
+
+        // 传洛杉矶:它属于 11 月,date 是 11 月 30 日;startDate 仍是中国时间文本
+        Map<String, Object> laNovember = only(service.monthSessions(7L, "2027-11", false, VIEWER, LA), 201L);
+        assertEquals("2027-11-30", laNovember.get("date"));
+        assertEquals("2027-12-01 11:00:00", laNovember.get("startDate"));
+        assertEquals("2027-12-01T03:00:00Z", laNovember.get("startAt"));
+        assertEquals("2027-12-01T05:00:00Z", laNovember.get("endAt"));
+        assertEquals("America/Los_Angeles", laNovember.get("timezone"));
+        assertTrue(ids(sessions(service.monthSessions(7L, "2027-12", false, VIEWER, LA))).isEmpty(),
+                "洛杉矶的 12 月从上海 12 月 1 日 16:00 起");
+        // 显式传中国时区与不传完全相同
+        assertEquals(service.monthSessions(7L, "2027-12", false, VIEWER),
+                service.monthSessions(7L, "2027-12", false, VIEWER, java.time.ZoneId.of("Asia/Shanghai")));
+    }
+
+    @Test
+    void seriesZoneIsUsedWhenTheEventHasNoneAndTheEventColumnWins() throws Exception {
+        try (Statement st = session.getConnection().createStatement()) {
+            st.execute("insert into club_event_series values (1,'Asia/Shanghai'),(2,'America/New_York')");
+            st.execute("insert into club_event_occurrence values (1,1,101),(2,2,102)");
+            st.execute("update cms_activity set timezone = 'America/Los_Angeles' where id = 102");
+        }
+        List<Map<String, Object>> sessions = sessions(service.monthSessions(7L, "2028-02", false, VIEWER));
+        assertEquals("America/Los_Angeles", sessions.get(0).get("timezone"), "活动列优先于系列");
+        assertEquals("Asia/Shanghai", sessions.get(1).get("timezone"), "活动无列 → 系列");
+    }
+
+    private static final java.time.ZoneId LA = java.time.ZoneId.of("America/Los_Angeles");
+
+    private static Map<String, Object> only(Map<String, Object> out, long activityId) {
+        List<Map<String, Object>> list = sessions(out).stream()
+                .filter(s -> Long.valueOf(activityId).equals(s.get("activityId"))).collect(Collectors.toList());
+        assertEquals(1, list.size());
+        return list.get(0);
     }
 
     @SuppressWarnings("unchecked")

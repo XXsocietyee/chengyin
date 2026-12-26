@@ -46,8 +46,6 @@ public interface ClubEventRsvpMapper {
     /** 1 = 该场次的父主题在架且对 viewer 可见(仅成员可见主题闸);viewerMemberId 可空。 */
     int countVisibleActivity(@Param("activityId") Long activityId, @Param("viewerMemberId") Long viewerMemberId);
 
-    /** 系列场次登记的时区(club_event_series.timezone);独立活动无系列时为 null。 */
-    String selectEventTimezone(@Param("activityId") Long activityId);
 
     int countCheckin(@Param("activityId") Long activityId, @Param("memberId") Long memberId);
 

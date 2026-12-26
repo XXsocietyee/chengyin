@@ -883,6 +883,10 @@ public class ApiTopicController extends BaseController {
         } else if (pictures == IWxContentSecurityService.PictureCheck.UNAVAILABLE) {
             held = flagForSpotCheck(topicId, memberId, "MEDIA_UNCHECKED", null, dto.getImgUrl(), dto.getImgArr());
         }
+        // 与 createTopic 同口径:仍是草稿就按草稿回执,不报「已提交审核」—— 草稿没有审核单(auditTaskId 恒空),
+        // 机审没结论只在库里记留置,发布草稿时再走审核。
+        if (held && (v2Result == null ? Integer.valueOf(1).equals(cmsTopicService.selectTopicIsDraft(topicId))
+                : "DRAFT".equals(v2Result.getReviewState()))) held = false;
         if (held && v2Result != null) v2Result.markHeldForReview();
         wxContentSecurityService.submitMediaCheck(
                 IWxContentSecurityService.BIZ_TYPE_TOPIC,
@@ -1428,28 +1432,28 @@ public class ApiTopicController extends BaseController {
         if (actorMemberId == null || actorMemberId <= 0) {
             return error("请先登录");
         }
-        // F-L5C-02:取消原因会展示给全部已付款玩家,写入前送检。
-        String reasonSecMsg = wxContentSecurityService.checkText(reason, resolveOpenid(actorMemberId));
-        if (reasonSecMsg != null) {
-            return error(reasonSecMsg);
+        // F-L5C-02:取消原因会展示给全部已付款玩家,写入前送检;机审没结论不挡取消,见 HostCancelReason。
+        final Long checkMemberId = actorMemberId;
+        com.chengyinhub.business.service.support.HostCancelReason checked = com.chengyinhub.business.service.support.HostCancelReason.resolve(reason, com.chengyinhub.business.service.support.HostCancelReason.TOPIC,
+                () -> wxContentSecurityService.checkText(reason, resolveOpenid(checkMemberId)));
+        if (checked.getRefusal() != null) {
+            return error(checked.getRefusal());
         }
         try {
             Long hostMemberId = resolveProjectOwnerMemberId(actorMemberId, scope);
+            // 上次取消没完成:沿用当时存下的原因,否则机审结论一变,重试会被当成另一次取消。
+            String unfinishedReason = teamGroupService.unfinishedTopicCancelReason(tid, actorMemberId, cancellationEpoch);
+            String publicReason = unfinishedReason != null ? unfinishedReason : checked.getText();
             com.chengyinhub.business.domain.dto.ActivityCancelResult res =
-                    cancellationEpoch==null?teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,reason.trim())
-                            :teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,reason.trim(),cancellationEpoch);
-            StringBuilder msg = new StringBuilder(res.getRefundedOrders() > 0
-                    ? ("主题已取消,已为 " + res.getRefundedOrders() + " 笔订单全额退款(原路退回,预计1-3个工作日)")
-                    : "主题已取消(无可自动退款的已付款订单)");
-            if (res.getManualOrders() > 0) {
-                msg.append(";另有 ").append(res.getManualOrders())
-                        .append(" 笔订单含已核销的票,无法自动退款,平台将人工跟进处理");
-            }
+                    cancellationEpoch==null?teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,publicReason)
+                            :teamGroupService.cancelTopicByHost(tid,hostMemberId,actorMemberId,publicReason,cancellationEpoch);
+            // 退款句只数真退了钱或积分的订单,免费单不算「全额退款」;refundedOrders 等计数原样回给客户端。
+            String msg = res.hostMessage("主题");
             Map<String,Object> original=new HashMap<>();original.put("refundedOrders",res.getRefundedOrders());
             original.put("manualOrders",res.getManualOrders());original.put("closedPendingOrders",res.getClosedPendingOrders());
             original.put("cancellationEpoch",cancellationEpoch==null?0L:cancellationEpoch);
             original.put("cancellationState","DONE");
-            return AjaxResult.success(msg.toString(),original);
+            return AjaxResult.success(msg,original);
         } catch (ServiceException se) {
             return AjaxResult.error(se.getMessage());
         } catch (Exception e) {
@@ -2346,6 +2350,38 @@ public class ApiTopicController extends BaseController {
         }
     }
 
+    /** 已发布路线冻结的时区;没有发布修订 / 没有冻结时区 / 读失败 → null(不猜,不读草稿)。 */
+    /** 时区来源(活动列/系列、已发布路线冻结值);未装配时新字段一律不出,原答案不变。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventZoneResolver;
+
+    /** 主题详情里一页场次的时区(活动列,否则所属系列),一次查询。 */
+    private Map<Long, String> sessionZones(List<CmsActivity> activities) {
+        if (clubEventZoneResolver == null || activities == null || activities.isEmpty()) return Collections.emptyMap();
+        List<Long> ids = new ArrayList<>();
+        for (CmsActivity activity : activities) if (activity != null && activity.getId() != null) ids.add(activity.getId());
+        return ids.isEmpty() ? Collections.emptyMap() : clubEventZoneResolver.zoneIdsOf(ids);
+    }
+
+    /** 一页主题的已发布路线冻结时区,一次查询。 */
+    private Map<Long, String> routeZones(List<CmsTopic> topics) {
+        if (clubEventZoneResolver == null || topics == null || topics.isEmpty()) return Collections.emptyMap();
+        List<Long> ids = new ArrayList<>();
+        for (CmsTopic topic : topics) if (topic != null && topic.getId() != null) ids.add(topic.getId());
+        return clubEventZoneResolver.routeZoneIdsOf(ids);
+    }
+
+    private String publishedRouteZone(Long topicId) {
+        if (cmsTopicMapper == null) return null;
+        try {
+            return com.chengyinhub.business.service.support.TopicContentGeography.publishedTimezone(
+                    cmsTopicMapper.selectLatestContentRevisionHeader(topicId));
+        } catch (RuntimeException unreadable) {
+            logger.warn("路线时区读取失败,按未声明处理 topicId={}: {}", topicId, unreadable.toString());
+            return null;
+        }
+    }
+
     @PostMapping("/info-to-user")
     @Parameters({
             @Parameter(name = "id", description = "主题id"),
@@ -2392,6 +2428,8 @@ public class ApiTopicController extends BaseController {
                                 com.chengyinhub.business.service.support.CastConfigSupport.parse(storedCast), java.util.Collections.<Long>emptySet()));
                 // 主题外观 look_json:通用列清单不查这一列,同 castConfig 单独读;原样下发,路线地图据此取底图与配色。
                 topicInfoVO.setLookJson(cmsTopicMapper.selectLookJsonById(topicId));
+                // 路线当地时区:只认已发布版本冻结的值(最新发布修订的 manifest),草稿改了不影响这里。
+                topicInfoVO.setTimezone(publishedRouteZone(topicId));
             }
             // R22-SEC S1:主题级剧情配置整段不下发 —— journey_story_json 含结局条件(when)、
             // optionalClues 与 relationKey,属于剧透;阶段结算 / 结局 / 尾声由 /api/play/journey 下的接口
@@ -2591,8 +2629,10 @@ public class ApiTopicController extends BaseController {
                 for (OmsTicket ticket : listOmsTicket) ticketIds.add(ticket.getId());
                 Map<Long, Integer> registrationCounts = viewRegistrationService.countRegistrationsByTicketIds(ticketIds, 2);
                 for (OmsTicket ticket : listOmsTicket) {
+                    // 路线的票同活动页的票:带路线时区与 UTC 时刻,时间字段仍是中国时间文本。
                     publicTickets.add(PublicTicketVO.fromWithoutRegistrationIdentities(
-                            ticket, registrationCounts.getOrDefault(ticket.getId(), 0)));
+                            ticket, registrationCounts.getOrDefault(ticket.getId(), 0))
+                            .withEventTimezone(topicInfoVO.getTimezone()));
                 }
                 if (Integer.valueOf(ProductType.FREE_EXPLORE).equals(cmsTopic.getProductType())) {
                     omsTicketService.applyActivityShellRemaining(topicId, publicTickets);
@@ -2636,8 +2676,10 @@ public class ApiTopicController extends BaseController {
             List<PublicActivitySummaryVO> activitySummaries = new ArrayList<>();
             if (visibleActivities != null) {
                 Map<Long, String> clubNames = hostClubNames(visibleActivities, cmsTopic);
+                Map<Long, String> sessionZones = sessionZones(visibleActivities);
                 for (CmsActivity activity : visibleActivities) {
                     PublicActivitySummaryVO summary = PublicActivitySummaryVO.from(activity, cmsTopic);
+                    summary.setTimezone(sessionZones.get(activity.getId()));
                     summary.setViewerCanReport(PublicActivitySummaryVO.viewerCanReport(activity, memberId));
                     // P-19:场次卡写执行俱乐部(不是主题的内容俱乐部),与报名门卡指向的俱乐部一致
                     Long clubId = activity.getClubId();
@@ -2993,8 +3035,11 @@ public class ApiTopicController extends BaseController {
         TableDataInfo data = getDataTable(list);
         if (publicList) {
             List<PublicTopicListVO> publicRows = new ArrayList<>();
+            Map<Long, String> zones = routeZones(list);
             for (CmsTopic topic : list) {
-                publicRows.add(PublicTopicListVO.from(topic));
+                PublicTopicListVO row = PublicTopicListVO.from(topic);
+                row.setTimezone(zones.get(topic.getId()));
+                publicRows.add(row);
             }
             data.setRows(publicRows);
         }
@@ -3122,8 +3167,11 @@ public class ApiTopicController extends BaseController {
         }
         TableDataInfo data = getDataTable(list);
         List<PublicTopicListVO> publicRows = new ArrayList<>();
+        Map<Long, String> zones = routeZones(list);
         for (CmsTopic topic : list) {
-            publicRows.add(PublicTopicListVO.from(topic));
+            PublicTopicListVO row = PublicTopicListVO.from(topic);
+            row.setTimezone(zones.get(topic.getId()));
+            publicRows.add(row);
         }
         data.setRows(publicRows);
         return AjaxResult.success(data);

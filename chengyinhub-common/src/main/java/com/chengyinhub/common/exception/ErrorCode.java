@@ -37,7 +37,9 @@ public enum ErrorCode
     /** 业务规则拒绝(文案可直接展示)。 */
     BUSINESS_REJECTED(400, false, "操作未能完成"),
     /** 未预期的服务端错误。 */
-    INTERNAL_ERROR(500, true, "系统繁忙，请稍后重试");
+    INTERNAL_ERROR(500, true, "系统繁忙，请稍后重试"),
+    /** 报名单已保存,但其后的确认/支付准备未完成;响应附 {@code data.registrationId},同一 requestId 再发可续上。 */
+    REGISTRATION_SAVED_UNCONFIRMED(500, true, "报名已保存，结果待确认，请稍后重试");
 
     private final int status;
     private final boolean retryable;

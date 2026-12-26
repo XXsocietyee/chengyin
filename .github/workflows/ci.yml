@@ -330,6 +330,11 @@ jobs:
         run: |
           python3 ci/test_forbidden_hosts_gate.py
           python3 ci/forbidden_hosts_gate.py
+      - name: Verify share pages and app-link template
+        # 分享落地页（web/share/）与 App 链接文件模板：纯 node / python 标准库，毫秒级，挂无条件 job 防止漏跑。
+        run: |
+          node --test web/share/tests/share-core.test.js web/share/tests/share-page.test.js
+          python3 web/share/tests/test_aasa.py
 
   fast_gates:
     name: ${{ github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'selected' && 'PARTIAL SELECTED - Fast gates (CWD / API existence / silentError)' || 'Fast gates (CWD / API existence / silentError)' }}
@@ -388,7 +393,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: XXsocietyee/chengyin
-          ref: 1977c9afb415481da78b5ef931c1ec1e5c417e50
+          ref: 577ccccd2a79cf035548a5346c061d6b6df3ea81
           path: .architecture-gate
           fetch-depth: 0
           persist-credentials: false
@@ -666,7 +671,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: XXsocietyee/chengyin
-          ref: 1977c9afb415481da78b5ef931c1ec1e5c417e50
+          ref: 577ccccd2a79cf035548a5346c061d6b6df3ea81
           path: chengyinhub-admin/target/f-private-port-verifier
           fetch-depth: 1
           persist-credentials: false

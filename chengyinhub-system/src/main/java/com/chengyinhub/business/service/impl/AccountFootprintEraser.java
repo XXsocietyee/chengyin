@@ -85,6 +85,7 @@ public class AccountFootprintEraser {
     @Autowired private PlayPresenceMapper playPresenceMapper;
     @Autowired private PlayInviteMapper playInviteMapper;
     @Autowired private PlayCrewMapper playCrewMapper;
+    @Autowired private ClubBadgeRequestReceiptMapper clubBadgeReceiptMapper;
 
     /** 必须在注销事务内调用。 */
     public void erase(Long memberId) {
@@ -146,6 +147,9 @@ public class AccountFootprintEraser {
         s.add(step(clubEventMapper::eraseShareLinksByMember, "club_event_share_link"));
         s.add(step(clubEventMapper::erasePhotosByMember, "club_event_photo"));
         s.add(step(clubCalendarMapper::eraseFeedsByMember, "club_calendar_feed"));
+        // 俱乐部徽章原操作凭证:本人发起的整行删除。别人颁给本人的那几行是发起人的凭证,只存一个会员号,保留;
+        // 删掉会让发起人的回读把已颁发误关成 NOT_APPLIED。
+        s.add(step(clubBadgeReceiptMapper::deleteByActor, "club_badge_request_receipt"));
         // 一起玩:本人对各游戏「是否让别人看到我」的回答(Redis 在场名单条目由注销服务另行摘除)
         s.add(step(playPresenceMapper::deleteChoicesByMember, "play_presence_choice"));
         s.add(step(playInviteMapper::deleteByMember, "play_invite")); // 本人发出与收到的一起玩邀请

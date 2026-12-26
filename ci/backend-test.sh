@@ -221,6 +221,12 @@ MYBATIS_ITS=(
   ImChatImageFallbackMysqlIntegrationTest
   # 12-22 发帖图片先审后发(#490):无小程序 openid 的会员,真库上的审核单、发布状态与同图同版本不重审。
   PostPhotoFallbackMySqlIT
+  # 12-22 俱乐部活动时区:迁移只加一列且可重复;不传时区的行逐字同今天;洛杉矶系列跨夏令时落库仍是同一时刻的中国时间;
+  #   「这场活动的时区」(活动列→系列)与月历的洛杉矶月界走真 SQL。
+  ClubEventTimezoneMySqlIT
+  # 12-26 俱乐部徽章原操作结果(backend-1226 B12):带头创建/颁发与凭证同事务、回读关号(NOT_APPLIED)、
+  #   两连接上回读等写事务的唯一键锁、写回滚后关号、关号在先写零徽章;不带头原接口不变、表缺失照常。
+  ClubBadgeOriginalReceiptMySqlIT
   # 2026-12-22 注销清空本人发出的聊天消息(开关默认关):关/只计数一行不动、每种消息、未了结事项留证与结案补清、
   #   别人的列表/分页/未读/变更流不变、大量消息与中途崩溃、并入账号、两轮同时跑、别人的消息逐字节不变。
   AccountChatMessageErasureMySqlIT

@@ -343,7 +343,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if(shared!=null)gameSessionRuntimeService.assertSharedGameplayOutcomeStart(memberId,topicId,input.activityId,nodeId,sharedInstance(shared),shared.path("authorityEpoch").asInt());
             else if(personalGameplay)topicRouteRuntimeService.assertGameplayOutcomeStart(memberId,topicId,input.activityId,nodeId,topicRouteRuntimeService.gameplayInstance(memberId,topicId,input.activityId,nodeId));
             // 第十一轮 h5:非通用主题里站点自己的结果反馈按普通站点判过/没过;要动通用局的结果(检定、预测、分支、数值)发布时已编成通用局。
-            else if(TopicRoutePublicationCompiler.outcomeNeedsGenericRun(config))throw new IllegalStateException("Outcome settlement requires a frozen theme play-through");
+            else if(TopicRoutePublicationCompiler.outcomeNeedsGenericRun(config))throw new IllegalStateException("这一关要在主题路线开局后才能玩");
         }
         // 时段只限制新尝试；恢复已有会话仍按原 deadline 过期，不能被作者的新时段挡住。
         requireWithinTimeWindow(config.get("timeWindow"));
@@ -1698,25 +1698,33 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
     }
 
     private GameRuntimeSession existingSession(Long memberId, Long activityId, Long topicId, Long nodeId) {
-        JsonNode shared = gameSessionRuntimeService == null ? null : gameSessionRuntimeService.sharedRouteSnapshot(memberId, topicId, activityId, nodeId);
+        return existingSession(liveLookup, memberId, activityId, topicId, nodeId);
+    }
+
+    /**
+     * 选局规则唯一一份(start / completeGate / 只读节点状态共用)。{@code lookup} 只决定「去哪儿取」:
+     * {@link #liveLookup} 走原查询(共享局含刷新);{@link ReadOnlyLookup} 不写不锁,并在一条路线内复用已读集合。
+     */
+    private GameRuntimeSession existingSession(SessionLookup lookup, Long memberId, Long activityId, Long topicId, Long nodeId) {
+        JsonNode shared = lookup.sharedSnapshot(memberId, topicId, activityId, nodeId);
         if (shared != null) {
-            GameRuntimeSession current = sessionMapper.selectOwnerByInstance(activityId, topicId, nodeId, GameRuntimeSession.OWNER_TEAM,
+            GameRuntimeSession current = lookup.ownerByInstance(activityId, topicId, nodeId, GameRuntimeSession.OWNER_TEAM,
                     shared.path("teamId").asLong(), sharedInstance(shared));
-            if (current != null || !shared.has("challenge")) return current;
+            if (current != null || !sharedChallenge(shared)) return current;
             return sessionMapper.selectLatestZeroChallenge(activityId, topicId, nodeId, GameRuntimeSession.OWNER_TEAM,
                     shared.path("teamId").asLong(), shared.path("gameSessionId").asLong(), null, shared.path("authorityEpoch").asInt());
         }
-        if (topicRouteRuntimeService != null && topicRouteRuntimeService.genericPlayer(memberId, topicId, activityId)) {
-            Long routeId = topicRouteRuntimeService.gameplaySessionId(memberId, topicId, activityId);
+        if (topicRouteRuntimeService != null && lookup.genericPlayer(memberId, topicId, activityId)) {
+            Long routeId = lookup.gameplaySessionId(memberId, topicId, activityId);
             JsonNode challenge = topicRouteRuntimeService.zeroChallenge(memberId, topicId, activityId, nodeId);
             if (challenge != null) {
-                GameRuntimeSession current = sessionMapper.selectOwnerByInstance(activityId, topicId, nodeId, GameRuntimeSession.OWNER_PLAYER,
+                GameRuntimeSession current = lookup.ownerByInstance(activityId, topicId, nodeId, GameRuntimeSession.OWNER_PLAYER,
                         memberId, topicRouteRuntimeService.gameplayInstance(memberId, topicId, activityId, nodeId));
                 if (current != null) return current;
                 return sessionMapper.selectLatestZeroChallenge(activityId, topicId, nodeId, GameRuntimeSession.OWNER_PLAYER,
                         memberId, null, routeId, null);
             }
-            List<GameRuntimeSession> sessions = sessionMapper.selectPlayerSessionsByTopic(activityId, topicId, memberId);
+            List<GameRuntimeSession> sessions = lookup.playerSessions(activityId, topicId, memberId);
             for (int i = sessions.size() - 1; i >= 0; i--) {
                 GameRuntimeSession candidate = sessions.get(i);
                 if (!nodeId.equals(candidate.getNodeId()) || !settledR5(candidate)) continue;
@@ -1725,16 +1733,198 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                 JsonNode feedback = outcomeFeedback(memberId, candidate, state, null);
                 if (feedback != null && (!feedback.path("ended").asBoolean() || !feedback.path("writable").asBoolean())) return candidate;
             }
-            return sessionMapper.selectOwnerByInstance(activityId, topicId, nodeId, GameRuntimeSession.OWNER_PLAYER, memberId,
+            return lookup.ownerByInstance(activityId, topicId, nodeId, GameRuntimeSession.OWNER_PLAYER, memberId,
                     topicRouteRuntimeService.gameplayInstance(memberId, topicId, activityId, nodeId));
         }
         // 恢复与完成必须选同一局。历史个人/团局并存时延续个人局，否则延续可访问的最新团局。
         // start 的 teamId 只用于首次建局，已有局的归属不会因新传参数或模板改版而切换。
-        GameRuntimeSession session = sessionMapper.selectPlayerByOwner(activityId, topicId, nodeId, memberId);
+        GameRuntimeSession session = lookup.playerByOwner(activityId, topicId, nodeId, memberId);
         if (session == null && activityId > 0) {
-            session = sessionMapper.selectTeamByMember(activityId, topicId, nodeId, memberId);
+            session = lookup.teamByMember(activityId, topicId, nodeId, memberId);
         }
         return session;
+    }
+
+    /** 共享局本站是否在零血挑战里。刷新版快照带 challenge;只读版快照不带,但实例号同一判据(sharedInstance 的 :challenge:)。 */
+    private static boolean sharedChallenge(JsonNode shared) {
+        return shared.has("challenge") || shared.path("runtimeInstance").asText("").contains(":challenge:");
+    }
+
+    /** {@link #existingSession} 的取数来源。规则本身只写一份,这里只换取法。 */
+    private interface SessionLookup {
+        JsonNode sharedSnapshot(Long memberId, Long topicId, Long activityId, Long nodeId);
+        boolean genericPlayer(Long memberId, Long topicId, Long activityId);
+        Long gameplaySessionId(Long memberId, Long topicId, Long activityId);
+        GameRuntimeSession ownerByInstance(Long activityId, Long topicId, Long nodeId, int ownerType, Long ownerId, String instance);
+        List<GameRuntimeSession> playerSessions(Long activityId, Long topicId, Long memberId);
+        GameRuntimeSession playerByOwner(Long activityId, Long topicId, Long nodeId, Long memberId);
+        GameRuntimeSession teamByMember(Long activityId, Long topicId, Long nodeId, Long memberId);
+    }
+
+    /** 原取法,逐字等价于改动前的 existingSession。 */
+    private final SessionLookup liveLookup = new SessionLookup() {
+        @Override public JsonNode sharedSnapshot(Long memberId, Long topicId, Long activityId, Long nodeId) {
+            return gameSessionRuntimeService == null ? null : gameSessionRuntimeService.sharedRouteSnapshot(memberId, topicId, activityId, nodeId);
+        }
+        @Override public boolean genericPlayer(Long memberId, Long topicId, Long activityId) {
+            return topicRouteRuntimeService.genericPlayer(memberId, topicId, activityId);
+        }
+        @Override public Long gameplaySessionId(Long memberId, Long topicId, Long activityId) {
+            return topicRouteRuntimeService.gameplaySessionId(memberId, topicId, activityId);
+        }
+        @Override public GameRuntimeSession ownerByInstance(Long activityId, Long topicId, Long nodeId, int ownerType, Long ownerId, String instance) {
+            return sessionMapper.selectOwnerByInstance(activityId, topicId, nodeId, ownerType, ownerId, instance);
+        }
+        @Override public List<GameRuntimeSession> playerSessions(Long activityId, Long topicId, Long memberId) {
+            return sessionMapper.selectPlayerSessionsByTopic(activityId, topicId, memberId);
+        }
+        @Override public GameRuntimeSession playerByOwner(Long activityId, Long topicId, Long nodeId, Long memberId) {
+            return sessionMapper.selectPlayerByOwner(activityId, topicId, nodeId, memberId);
+        }
+        @Override public GameRuntimeSession teamByMember(Long activityId, Long topicId, Long nodeId, Long memberId) {
+            return sessionMapper.selectTeamByMember(activityId, topicId, nodeId, memberId);
+        }
+    };
+
+    /**
+     * QA-097b 只读取法:一条路线(同一 member/activity/topic)内只读一次可复用的集合,不写、不锁、不刷新共享局。
+     * 共享局整条路线读一次 querySharedRouteInstances(本队 story 普通读,不 FOR UPDATE);其余全部是普通 select。
+     */
+    private final class ReadOnlyLookup implements SessionLookup {
+        private final Long memberId;
+        private final Collection<Long> nodeIds;
+        private List<GameRuntimeSession> playerSessions;
+        private boolean sharedLoaded;
+        private Map<Long, JsonNode> shared;
+        private RuntimeException sharedFailure;
+        private Boolean generic;
+        private Long routeId;
+        private String currentInstance;
+        private List<GameRuntimeSession> teamSessions;
+
+        ReadOnlyLookup(Long memberId, Collection<Long> nodeIds, List<GameRuntimeSession> playerSessions) {
+            this.memberId = memberId;
+            this.nodeIds = nodeIds;
+            this.playerSessions = playerSessions;
+        }
+
+        @Override public JsonNode sharedSnapshot(Long memberId, Long topicId, Long activityId, Long nodeId) {
+            if (!sharedLoaded) {
+                sharedLoaded = true;
+                try {
+                    shared = gameSessionRuntimeService == null || activityId == null || activityId <= 0 ? null
+                            : gameSessionRuntimeService.querySharedRouteInstances(memberId, topicId, activityId, nodeIds);
+                } catch (RuntimeException e) {
+                    sharedFailure = e;
+                }
+            }
+            // 读挂一次,整条路线的站都不下发(不逐站重试同一组查询)
+            if (sharedFailure != null) throw sharedFailure;
+            if (shared == null) return null;
+            JsonNode stop = shared.get(nodeId);
+            if (stop == null) throw new IllegalStateException("共享局本站实例不可用");
+            return stop;
+        }
+        @Override public boolean genericPlayer(Long memberId, Long topicId, Long activityId) {
+            if (generic == null) generic = topicRouteRuntimeService.genericPlayer(memberId, topicId, activityId);
+            return generic;
+        }
+        @Override public Long gameplaySessionId(Long memberId, Long topicId, Long activityId) {
+            if (routeId == null) routeId = topicRouteRuntimeService.gameplaySessionId(memberId, topicId, activityId);
+            return routeId;
+        }
+        @Override public GameRuntimeSession ownerByInstance(Long activityId, Long topicId, Long nodeId, int ownerType, Long ownerId, String instance) {
+            if (ownerType != GameRuntimeSession.OWNER_PLAYER || !Objects.equals(memberId, ownerId))
+                return sessionMapper.selectOwnerByInstance(activityId, topicId, nodeId, ownerType, ownerId, instance);
+            for (GameRuntimeSession s : playerSessions(activityId, topicId, memberId))
+                if (nodeId.equals(s.getNodeId()) && Objects.equals(instance, s.getPlayInstanceId())) return s;
+            return null;
+        }
+        @Override public List<GameRuntimeSession> playerSessions(Long activityId, Long topicId, Long memberId) {
+            if (playerSessions == null) playerSessions = sessionMapper.selectPlayerSessionsByTopic(activityId, topicId, memberId);
+            if (playerSessions == null) playerSessions = Collections.emptyList();
+            return playerSessions;
+        }
+        @Override public GameRuntimeSession playerByOwner(Long activityId, Long topicId, Long nodeId, Long memberId) {
+            if (currentInstance == null) currentInstance = StringUtils.defaultIfBlank(
+                    sessionMapper.selectCurrentPlayInstance(activityId, topicId, memberId), "default");
+            return ownerByInstance(activityId, topicId, nodeId, GameRuntimeSession.OWNER_PLAYER, memberId, currentInstance);
+        }
+        @Override public GameRuntimeSession teamByMember(Long activityId, Long topicId, Long nodeId, Long memberId) {
+            if (teamSessions == null) teamSessions = sessionMapper.selectTeamSessionsByMemberTopic(activityId, topicId, memberId);
+            if (teamSessions == null) teamSessions = Collections.emptyList();
+            for (GameRuntimeSession s : teamSessions) if (nodeId.equals(s.getNodeId())) return s;
+            return null;
+        }
+    }
+
+    @Override
+    public Map<Long, Map<String, Object>> queryAdvancedGameStates(Long memberId, Long activityId, Long topicId,
+            Collection<Long> nodeIds, List<GameRuntimeSession> playerSessions) {
+        Map<Long, Map<String, Object>> out = new LinkedHashMap<>();
+        if (memberId == null || memberId <= 0L || topicId == null || nodeIds == null || nodeIds.isEmpty()) return out;
+        long actId = activityId == null ? 0L : activityId;
+        ReadOnlyLookup lookup = new ReadOnlyLookup(memberId, nodeIds, playerSessions);
+        for (Long nodeId : nodeIds) {
+            if (nodeId == null || out.containsKey(nodeId)) continue;
+            try {
+                GameRuntimeSession session;
+                // 与 solvedForArrival 同口径:通用个人局这一站还没有任务实例(409)= 尚未开局。
+                try { session = existingSession(lookup, memberId, actId, topicId, nodeId); }
+                catch (ServiceException noInstance) { if (!Integer.valueOf(409).equals(noInstance.getCode())) throw noInstance; session = null; }
+                out.put(nodeId, readGameState(session, memberId, topicId, actId, nodeId));
+            } catch (RuntimeException e) {
+                logger.warn("高级玩法状态读取失败,本站不下发状态 member={} activity={} topic={} node={}", memberId, actId, topicId, nodeId, e);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * 一局的只读状态。到期判定与 expireIfNeeded 同一函数({@link #timeoutStatus}),但不落库;
+     * COMPLETED 只在 completeGate 就玩法本身会放行时给出(本站 D20 检定未结算 → STARTED;零血挑战判完没成功 → FAILED)。
+     */
+    private Map<String, Object> readGameState(GameRuntimeSession session, Long memberId, Long topicId, long actId, Long nodeId) {
+        Map<String, Object> view = new LinkedHashMap<>();
+        if (session == null) {
+            view.put("advancedGameState", "NOT_STARTED");
+            return view;
+        }
+        JsonNode config = readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
+        ObjectNode state = objectState(session.getStateJson());
+        Integer status = timeoutStatus(session, config);
+        boolean timedOut = status != null;
+        if (status == null) status = session.getStatus();
+        String label;
+        if (Integer.valueOf(GameRuntimeSession.STATUS_COMPLETED).equals(status)) {
+            if (state.has("zeroChallengeInstance") && !state.path("challenge").path("success").asBoolean()) label = "FAILED";
+            else if (compassCheckConfigured(config)
+                    && topicRouteRuntimeService != null && topicRouteRuntimeService.pendingCompassCheck(memberId, topicId, actId, nodeId)) label = "STARTED";
+            else label = "COMPLETED";
+        } else if (timedOut || Integer.valueOf(GameRuntimeSession.STATUS_EXPIRED).equals(status)) {
+            label = "TIMED_OUT";
+        } else if (Integer.valueOf(GameRuntimeSession.STATUS_RUNNING).equals(status)) {
+            label = "STARTED";
+        } else if (Integer.valueOf(GameRuntimeSession.STATUS_FAILED).equals(status)) {
+            label = timedOutFailure(session, state) ? "TIMED_OUT" : "FAILED";
+        } else {
+            throw new IllegalStateException("未知的高级玩法状态 " + status);
+        }
+        view.put("advancedGameState", label);
+        view.put("advancedGameSessionId", session.getId());
+        return view;
+    }
+
+    /** 已落库的到期失败(expireIfNeeded 写过):R5 记 reason=TIMEOUT;旧局 completed_at 落在 deadline 之后(act 在 deadline 后先走到期)。 */
+    private static boolean timedOutFailure(GameRuntimeSession session, ObjectNode state) {
+        if ("TIMEOUT".equals(state.path("gameplayDecision").path("reason").asText())) return true;
+        return session.getDeadlineAt() != null && session.getCompletedAt() != null
+                && session.getCompletedAt().after(session.getDeadlineAt());
+    }
+
+    /** legacyCompassCheck 对本站冻结配置的同一前置(罗盘 + 检定开启、无 outcomeRules);不满足时 pendingCompassCheck 恒 false,省一次查库。 */
+    private boolean compassCheckConfigured(JsonNode config) {
+        return !config.has("outcomeRules") && enabled(config.get("compass")) && enabled(config.get("check"));
     }
 
     private boolean routeStarted(Long memberId, long actId, Long topicId) {
@@ -1965,15 +2155,31 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
 
 
 
+    /**
+     * expireIfNeeded 的判定本身(不写库):不到期 / 不适用返回 null,否则返回到期后应落的状态。
+     * 节点列表的只读状态与 expireIfNeeded 共用这一个函数,不各写一份。
+     */
+    private Integer timeoutStatus(GameRuntimeSession session, JsonNode config) {
+        if (objectState(session.getStateJson()).has("zeroChallengeInstance")) return null;
+        if (!Integer.valueOf(GameRuntimeSession.STATUS_RUNNING).equals(session.getStatus())
+                || session.getDeadlineAt() == null || !clock.now().after(session.getDeadlineAt())) return null;
+        JsonNode frozen = config != null ? config : readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
+        String timeout = frozen.path("timer").path("timeoutResult").asText("EXPIRED");
+        if (frozen.path("outcomeRules").path("version").asInt() == 1)
+            return "COMPLETED".equals(timeout) ? GameRuntimeSession.STATUS_COMPLETED : GameRuntimeSession.STATUS_FAILED;
+        return "FAILED".equals(timeout) ? GameRuntimeSession.STATUS_FAILED : GameRuntimeSession.STATUS_EXPIRED;
+    }
+
     private GameRuntimeSession expireIfNeeded(GameRuntimeSession session,Long memberId) {
         if (objectState(session.getStateJson()).has("zeroChallengeInstance")) return session;
         if (!Integer.valueOf(GameRuntimeSession.STATUS_RUNNING).equals(session.getStatus())
                 || session.getDeadlineAt() == null || !clock.now().after(session.getDeadlineAt())) return session;
         JsonNode config = readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
+        Integer expired = timeoutStatus(session, config);
+        if (expired == null) return session;
         int oldVersion = session.getVersion();
         String timeout = config.path("timer").path("timeoutResult").asText("EXPIRED");
-        session.setStatus("FAILED".equals(timeout)
-                ? GameRuntimeSession.STATUS_FAILED : GameRuntimeSession.STATUS_EXPIRED);
+        session.setStatus(expired);
         session.setUpdateTime(clock.now());
         if (session.getCompletedAt() == null) session.setCompletedAt(session.getUpdateTime());
         boolean r5=config.path("outcomeRules").path("version").asInt()==1;ObjectNode decision=null;
@@ -1981,7 +2187,6 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             boolean completed="COMPLETED".equals(timeout);
             decision=objectMapper.createObjectNode().put("nodeId",session.getNodeId()).put("outcome",completed?"PASS":"FAIL").put("reason","TIMEOUT");
             ObjectNode state=objectState(session.getStateJson());state.set("gameplayDecision",decision.deepCopy());session.setStateJson(writeJson(state));
-            session.setStatus(completed?GameRuntimeSession.STATUS_COMPLETED:GameRuntimeSession.STATUS_FAILED);
         }
         if (sessionMapper.updateStateCas(session) == 1) {
             session.setVersion(oldVersion + 1);
@@ -3564,6 +3769,9 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("degraded", st.path("degraded").asBoolean(false));
             putText(value, "lastUrl", st);
             if (recordPhotoMode(cfg) || st.path("textConfirmed").asBoolean(false)) value.put("textConfirmed", st.path("textConfirmed").asBoolean(false));
+            // 已确认「不拍照继续」:告诉端上本服务端认「拍照站由到达收尾」(photoSkippedAtStation);旧服务端没有这个键。
+            // 只在 validationMethod=2 的普通拍照站有意义,站点类型由端上自己判。
+            if (st.path("passed").asBoolean(false) && st.path("textConfirmed").asBoolean(false)) value.put("finishByArrive", true);
             putText(value, "lastReason", st);
             value.put("lastConfidence", st.path("lastConfidence").asInt(0));
             // C1:只有视觉模型当场真判 PASS 才算「照片已核验」;降级与次数用尽兜底放行不算。
@@ -4004,6 +4212,18 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             return true;
         }
         return enabled(config.get("scan")) && state.path("scan").path("scanned").asBoolean();
+    }
+
+    @Override
+    public boolean photoSkippedAtStation(Long memberId, Long activityId, Long topicId, Long nodeId) {
+        if (memberId == null || memberId <= 0L || topicId == null || nodeId == null) return false;
+        GameRuntimeSession session = existingSession(memberId, activityId == null ? 0L : activityId, topicId, nodeId);
+        if (session == null) return false;
+        JsonNode config = readJson(session.getConfigSnapshotJson(), "高级玩法配置不可用");
+        ObjectNode state = objectState(session.getStateJson());
+        JsonNode photo = state.path("photoCheck");
+        return enabled(config.get("photoCheck")) && photo.path("passed").asBoolean(false)
+                && photo.path("textConfirmed").asBoolean(false) && readyForBase(session, config, state);
     }
 
     @Override

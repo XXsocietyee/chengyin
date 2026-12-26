@@ -368,8 +368,11 @@ public class ApiActivityController extends BaseController {
         TableDataInfo data = getDataTable(list);
         if (publicList) {
             List<PublicActivityListVO> publicRows = new ArrayList<>();
+            Map<Long, String> zones = eventZones(activityIds);
             for (CmsActivity activity : list) {
-                publicRows.add(PublicActivityListVO.from(activity));
+                PublicActivityListVO row = PublicActivityListVO.from(activity);
+                row.setTimezone(zones.get(activity.getId()));
+                publicRows.add(row);
             }
             data.setRows(publicRows);
         }
@@ -496,8 +499,11 @@ public class ApiActivityController extends BaseController {
 
         TableDataInfo data = getDataTable(list);
         List<PublicActivityListVO> publicRows = new ArrayList<>();
+        Map<Long, String> zones = eventZones(activityIds);
         for (CmsActivity activity : list) {
-            publicRows.add(PublicActivityListVO.from(activity));
+            PublicActivityListVO row = PublicActivityListVO.from(activity);
+            row.setTimezone(zones.get(activity.getId()));
+            publicRows.add(row);
         }
         data.setRows(publicRows);
         return AjaxResult.success(data);
@@ -583,11 +589,15 @@ public class ApiActivityController extends BaseController {
         if (memberId == null || memberId <= 0) {
             return error("请先登录");
         }
-        // F-L5C-02:取消原因会展示给全部已报名用户,写入前送检。
-        String reasonSecMsg = wxContentSecurityService.checkText(reason, resolveOpenid(memberId));
-        if (reasonSecMsg != null) {
-            return error(reasonSecMsg);
+        // F-L5C-02:取消原因会展示给全部已报名用户,写入前送检;机审没结论不挡取消,见 HostCancelReason。
+        final Long checkMemberId = memberId;
+        final String rawReason = reason;
+        com.chengyinhub.business.service.support.HostCancelReason checked = com.chengyinhub.business.service.support.HostCancelReason.resolve(reason, com.chengyinhub.business.service.support.HostCancelReason.ACTIVITY,
+                () -> wxContentSecurityService.checkText(rawReason, resolveOpenid(checkMemberId)));
+        if (checked.getRefusal() != null) {
+            return error(checked.getRefusal());
         }
+        String publicReason = checked.getText();
         try {
             ActivityCancelResult res;
             if (MerchantOperationScope.isMerchant(scope)) {
@@ -595,7 +605,8 @@ public class ApiActivityController extends BaseController {
                 // 场次归属按店主判,退款走同一个退款核心;承办别人主题的场次在 service 里 403。
                 Long ownerMemberId = merchantAccessService.require(memberId, MerchantPermission.PROJECT_MANAGE)
                         .getOwnerMemberId();
-                res = teamGroupService.cancelActivityByMerchantHost(cid, ownerMemberId, memberId, reason.trim());
+                res = teamGroupService.cancelActivityByMerchantHost(cid, ownerMemberId, memberId,
+                        unfinishedCancelReasonOr(publicReason, cid, memberId));
             } else {
                 if (!isClubActivityPublisher(memberId)) {
                     return error("仅俱乐部主理人可取消活动");
@@ -603,18 +614,12 @@ public class ApiActivityController extends BaseController {
                 // [6-17] 取消活动必须与 /event-ops/cancel 同一套收尾:系列场次还要终止候补、发站内取消通知、
                 // 回收领队。退款金额与派发逻辑仍全在 teamGroupService.cancelActivityByOwner 里,本入口不改钱。
                 // ⚠️ 签名是 (actorMemberId, activityId, reason):传反 = 拿活动 id 当操作人(越权),见 FIX-WEATHER。
-                res = clubEventOpsService.cancelActivityByOwnerWithClubWrapUp(memberId, cid, reason.trim());
+                res = clubEventOpsService.cancelActivityByOwnerWithClubWrapUp(memberId, cid,
+                        unfinishedCancelReasonOr(publicReason, cid, memberId));
             }
-            // ⚠️ else 分支不能写「无已付款报名」—— 全部单都含已核销票被跳过时 refundedOrders=0,
-            // 那句话是假的:明明有已付款报名,只是一笔都没自动退。
-            StringBuilder msg = new StringBuilder(res.getRefundedOrders() > 0
-                    ? ("活动已取消,已为 " + res.getRefundedOrders() + " 笔订单全额退款(原路退回,预计1-3个工作日)")
-                    : "活动已取消(无可自动退款的已付款报名)");
-            if (res.getManualOrders() > 0) {
-                msg.append(";另有 ").append(res.getManualOrders())
-                        .append(" 笔订单含已核销的票,无法自动退款,平台将人工跟进处理");
-            }
-            return AjaxResult.success(msg.toString());
+            // ⚠️ 不能写「无已付款报名」—— 全部单都含已核销票被跳过时 refundedOrders=0,那句话是假的。
+            // 退款句只数真退了钱或积分的订单,免费单不算「全额退款」;见 ActivityCancelResult.hostMessage。
+            return AjaxResult.success(res.hostMessage("活动"));
         } catch (ServiceException se) {
             // 业务异常:文案本就是写给主办方看的,原样回显
             return AjaxResult.error(se.getMessage());
@@ -847,7 +852,26 @@ public class ApiActivityController extends BaseController {
                 () -> publishOnce(request));
     }
 
+    /** 读侧:活动当地时区(活动列,否则系列);未装配时一律未声明。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventZoneResolver;
+
+    private Map<Long, String> eventZones(List<Long> activityIds) {
+        return clubEventZoneResolver == null ? java.util.Collections.emptyMap() : clubEventZoneResolver.zoneIdsOf(activityIds);
+    }
+
+    /** 时区写入总闸;关(或未装配)时 timezone 忽略。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate clubEventTimezoneGate;
+
     private AjaxResult publishOnce(CmsActivityPublishRequest request) {
+        // 可选 timezone 先校验:下面的兜底 catch 只回文案,时区拒绝要带 data.errorCode。
+        try {
+            com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate.singleEventZone(
+                    clubEventTimezoneGate, request == null ? null : request.getTimezone());
+        } catch (ServiceException invalidZone) {
+            return com.chengyinhub.business.service.support.ClubEventZone.toResult(invalidZone);
+        }
         try {
 
             // 添加调试日志
@@ -952,6 +976,13 @@ public class ApiActivityController extends BaseController {
     }
 
     private AjaxResult updateOnce(CmsActivityPublishRequest request) {
+        // 可选 timezone 先校验:下面的兜底 catch 只回文案,时区拒绝要带 data.errorCode。
+        try {
+            com.chengyinhub.business.service.impl.ClubEventTimezoneFeatureGate.singleEventZone(
+                    clubEventTimezoneGate, request == null ? null : request.getTimezone());
+        } catch (ServiceException invalidZone) {
+            return com.chengyinhub.business.service.support.ClubEventZone.toResult(invalidZone);
+        }
         Long memberId = 0L;
         try {
             memberId = getAppUserId();
@@ -1069,12 +1100,31 @@ public class ApiActivityController extends BaseController {
             } else if (substantiveSpotCheck) {
                 flagForSpotCheck(cid, publisher.ownerMemberId(), "SUBSTANTIVE_EDIT", request, true);
             }
-            return success("活动已更新");
+            AjaxResult updated = success("活动已更新");
+            // 2026-12-26 审计#33:这次编辑后活动在待审(被退回审核或仍在审)时加 reviewPending: true,
+            // App 据此显示「已提交审核」而不是「活动已更新」。code/msg 不变,仍在架的不带这一项。
+            if (awaitingReviewAfterEdit(cid)) {
+                updated.put("reviewPending", true);
+            }
+            return updated;
         } catch (ServiceException se) {
             return error(se.getMessage());
         } catch (Exception e) {
             logger.error("更新活动失败: activityId={}, memberId={}", cid, memberId, e);
             return error("系统繁忙，请稍后重试");
+        }
+    }
+
+    /**
+     * 编辑提交后复读一次活动状态:status=0 即待审(已下架等审核)。复读失败只少带这个标记,不把已成功的保存报成失败。
+     */
+    private boolean awaitingReviewAfterEdit(Long activityId) {
+        try {
+            CmsActivity after = cmsActivityService.selectCmsActivityById(activityId);
+            return after != null && Long.valueOf(0L).equals(after.getStatus());
+        } catch (RuntimeException e) {
+            logger.warn("活动编辑后复读审核状态失败,回包不带 reviewPending: activityId={}", activityId, e);
+            return false;
         }
     }
 
@@ -1358,6 +1408,7 @@ public class ApiActivityController extends BaseController {
             }
             ActivityInfoVO activityInfoVO = new ActivityInfoVO();
             BeanUtils.copyBeanProp(activityInfoVO, cmsActivity);
+            activityInfoVO.setTimezone(eventZones(java.util.Collections.singletonList(activityId)).get(activityId));
             /* CU-M-106:活动状态的判定与「我的项目」列表共用 ActivityLifecycle —— cms_activity.status
                是审核码(0 待审 / 1 通过 / 2 未过),不是 official_event 那套 0..9 生命周期码。
                详情页过去拿它查生命周期表,审核通过(1)就被念成「即将开始」,而同一行在列表说「进行中」。 */
@@ -1449,7 +1500,8 @@ public class ApiActivityController extends BaseController {
                     viewRegistration.setTicketId(listOmsTicket.get(i).getId());
                     viewRegistration.setRegistrationStatus(2);
                     List<ViewRegistration> viewRegistrationList = viewRegistrationService.selectRegistrationSummaries(viewRegistration);
-                    publicTickets.add(PublicTicketVO.from(listOmsTicket.get(i), viewRegistrationList));
+                    publicTickets.add(PublicTicketVO.from(listOmsTicket.get(i), viewRegistrationList)
+                            .withEventTimezone(activityInfoVO.getTimezone()));
                 }
                 activityInfoVO.setOmsTicketList(publicTickets);
             }
@@ -1574,5 +1626,9 @@ public class ApiActivityController extends BaseController {
 
     }
 
-
+    /** 上次取消没完成:沿用当时存下的原因,否则机审结论一变,重试会被当成另一次取消。 */
+    private String unfinishedCancelReasonOr(String publicReason, Long activityId, Long actorMemberId) {
+        String unfinished = teamGroupService.unfinishedActivityCancelReason(activityId, actorMemberId);
+        return unfinished != null ? unfinished : publicReason;
+    }
 }

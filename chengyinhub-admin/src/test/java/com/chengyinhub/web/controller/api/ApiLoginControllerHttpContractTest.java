@@ -142,6 +142,89 @@ class ApiLoginControllerHttpContractTest {
         assertThrows(IllegalArgumentException.class, controller::wechatSessionBaseUrl);
     }
 
+    // ---------------------------------------------------------------- 审计#19:linkedMiniProgram
+
+    @Test
+    void wechatAppSignInMatchedToMiniProgramAccountSaysLinkedMiniProgram() {
+        AjaxResult result = wechatAppLogin(member(7L, "mini-openid", 1L), true);
+
+        assertEquals(200, result.get("code"));
+        assertEquals("jwt", result.get("token"));
+        assertEquals(Boolean.TRUE, result.get("linkedMiniProgram"));
+    }
+
+    @Test
+    void wechatAppSignInWithoutMiniProgramIdentityKeepsTheOldAnswer() {
+        AjaxResult appOnly = wechatAppLogin(member(7L, "", 1L), false);
+        assertEquals("jwt", appOnly.get("token"));
+        assertFalse(appOnly.containsKey("linkedMiniProgram"));
+
+        // 存量混存:wx_open_id 里放的是 App openid 本身,不是小程序身份
+        AjaxResult legacy = wechatAppLogin(member(7L, "app-openid", 1L), false);
+        assertEquals("jwt", legacy.get("token"));
+        assertFalse(legacy.containsKey("linkedMiniProgram"));
+
+        AjaxResult created = wechatAppLogin(null, false);
+        assertEquals("jwt", created.get("token"));
+        assertFalse(created.containsKey("linkedMiniProgram"), "新建账号不带");
+    }
+
+    @Test
+    void refusedWechatAppSignInNeverRevealsLinkedMiniProgram() {
+        AjaxResult frozen = wechatAppLogin(member(7L, "mini-openid", 2L), true);
+
+        assertEquals(500, frozen.get("code"));
+        assertEquals("账号已被冻结", frozen.get("msg"));
+        assertFalse(frozen.containsKey("linkedMiniProgram"));
+        assertFalse(frozen.containsKey("token"));
+    }
+
+    private static com.chengyinhub.business.domain.UmsMember member(Long id, String wxOpenId, Long status) {
+        com.chengyinhub.business.domain.UmsMember m = new com.chengyinhub.business.domain.UmsMember();
+        m.setId(id);
+        m.setWxOpenId(wxOpenId);
+        m.setUnionId("union-1");
+        m.setAppOpenId("app-openid");
+        m.setStatus(status);
+        m.setDelFlag(0);
+        m.setRole("player");
+        return m;
+    }
+
+    /** byUnion=true:App openid 查不到、按 unionid 对上(小程序首登的老账号);否则按 app_open_id 对上。member=null 走新建。 */
+    private static AjaxResult wechatAppLogin(com.chengyinhub.business.domain.UmsMember member, boolean byUnion) {
+        WechatAppSuccessController controller = new WechatAppSuccessController();
+        ReflectionTestUtils.setField(controller, "configService", configService(SECRET_APP_SECRET));
+        IUmsMemberService members = mock(IUmsMemberService.class);
+        when(members.selectUmsMemberList(any())).thenAnswer(inv -> {
+            com.chengyinhub.business.domain.UmsMember q = inv.getArgument(0);
+            if (member == null) return Collections.emptyList();
+            boolean hit = byUnion ? "union-1".equals(q.getUnionId()) : "app-openid".equals(q.getAppOpenId());
+            return hit ? Collections.singletonList(member) : Collections.emptyList();
+        });
+        when(members.insertUmsMember(any())).thenAnswer(inv -> {
+            inv.getArgument(0, com.chengyinhub.business.domain.UmsMember.class).setId(99L);
+            return 1;
+        });
+        ReflectionTestUtils.setField(controller, "umsMemberService", members);
+        com.chengyinhub.framework.web.service.AppLoginService login =
+                mock(com.chengyinhub.framework.web.service.AppLoginService.class);
+        when(login.loginByMember(any(), org.mockito.ArgumentMatchers.eq("wechat"),
+                org.mockito.ArgumentMatchers.eq("app-openid"), any())).thenReturn("jwt");
+        ReflectionTestUtils.setField(controller, "appLoginService", login);
+        ReflectionTestUtils.setField(controller, "cmsPointsSettingService",
+                mock(com.chengyinhub.business.service.ICmsPointsSettingService.class));
+        return controller.loginWechatApp("app-code");
+    }
+
+    /** 微信开放平台换 openid 成功。 */
+    private static class WechatAppSuccessController extends ApiLoginController {
+        @Override
+        protected String sendHttpGet(String url) {
+            return "{\"openid\":\"app-openid\",\"unionid\":\"union-1\"}";
+        }
+    }
+
     private static ISysConfigService configService(String appSecret) {
         ISysConfigService configService = mock(ISysConfigService.class);
         when(configService.selectConfigByKey("app.wechat.appid")).thenReturn("wx-appid");

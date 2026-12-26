@@ -429,6 +429,37 @@ class AuditTaskCommercialReviewTest {
         org.junit.jupiter.api.Assertions.assertFalse(card.contains("原因：你提交的"), card);
     }
 
+    /** 1226 #11:守卫申诉结果用玩家读得懂的话，事实不变：成立只可回现场重新确认，不补记完成、不补发奖励。 */
+    @Test
+    void guardAppealResultSaysTheSameFactsInPlainWords() {
+        for (Integer status : new Integer[]{AuditTask.STATUS_APPROVED, AuditTask.STATUS_REJECTED}) {
+            org.mockito.Mockito.clearInvocations(imService);
+            AuditTask task = task(93L, AuditTask.STATUS_PENDING, "{}");
+            task.setBizType(com.chengyinhub.business.service.support.ArriveLocationGuard.APPEAL_BIZ_TYPE);
+            task.setSourceType(AuditTaskServiceImpl.SOURCE_APPEAL);
+            task.setSubmitterId(990010L);
+            AuditReviewDTO noReason = review(status);
+            noReason.setReasonText(null);
+            ReflectionTestUtils.invokeMethod(service, "notifyReviewResult", task, noReason);
+
+            ArgumentCaptor<String> json = ArgumentCaptor.forClass(String.class);
+            boolean accepted = AuditTask.STATUS_APPROVED.equals(status);
+            verify(imService).sendSystem(eq(990010L), any(), eq(accepted ? "申诉已通过" : "申诉未通过"), json.capture());
+            String card = json.getValue();
+            for (String internal : new String[]{"原局", "核验", "风控", "判定", "补记完成或奖励"}) {
+                org.junit.jupiter.api.Assertions.assertFalse(card.contains(internal), internal + " -> " + card);
+            }
+            if (accepted) {
+                org.junit.jupiter.api.Assertions.assertTrue(card.contains("回到现场重新确认到达"), card);
+                org.junit.jupiter.api.Assertions.assertTrue(card.contains("不会补记完成，也不会补发奖励"), card);
+                org.junit.jupiter.api.Assertions.assertTrue(card.contains("定位和检查条件与原来一样"), card);
+            } else {
+                org.junit.jupiter.api.Assertions.assertTrue(card.contains("原来的到达结果不变"), card);
+            }
+            org.junit.jupiter.api.Assertions.assertTrue(card.contains("\"result\":{\"taskId\":93"), "结果卡原结构不变: " + card);
+        }
+    }
+
     @Test
     void commercialReviewWithoutCurrentOwnerDoesNotFallBackToPlatformSubmitter() {
         AuditTask task = task(92L, AuditTask.STATUS_PENDING, "{}");

@@ -42,6 +42,12 @@ class PlayTeamServiceImplTest {
     private static final Long TEAM_ID = 31L;
     private static final Long LEADER_ID = 7L;
     private static final Long MEMBER_ID = 8L;
+    private static final java.util.Set<String> PREVIEW_TOP_KEYS = new HashSet<>(Arrays.asList(
+            "team", "members", "joined", "leader", "seats", "invite", "viewer"));
+    private static final java.util.Set<String> MEMBER_TOP_KEYS = new HashSet<>(Arrays.asList(
+            "team", "members", "joined", "leader", "seats", "invite", "viewer", "session"));
+    private static final java.util.Set<String> SESSION_KEYS = new HashSet<>(Arrays.asList(
+            "activityId", "name", "startDate", "placeName"));
 
     private PlayTeamMapper teamMapper;
     private ImBlockMapper blockMapper;
@@ -185,11 +191,204 @@ class PlayTeamServiceImplTest {
     @SuppressWarnings("unchecked")
     private static void assertInvitePreviewOnly(Map<String, Object> result) {
         Map<String, Object> team = (Map<String, Object>) result.get("team");
-        assertEquals(new HashSet<>(Arrays.asList("id", "title", "status", "joinMode", "joinedCount", "maxMembers")), team.keySet());
+        // 1224:邀请预览只多场次 id(没票的人靠它去买票),其余仍不回。
+        assertEquals(new HashSet<>(Arrays.asList("id", "title", "status", "joinMode", "joinedCount", "maxMembers",
+                "activityId")), team.keySet());
+        assertEquals(PREVIEW_TOP_KEYS, result.keySet());
         List<Map<String, Object>> visible = (List<Map<String, Object>>) result.get("members");
         for (Map<String, Object> row : visible) {
             assertEquals(new HashSet<>(Arrays.asList("role", "memberName", "memberAvatar")), row.keySet());
         }
+    }
+
+    // ---- 1224:场次摘要 session 与邀请预览 activityId ----
+
+    private PlayTeam sessionTeam() {
+        PlayTeam team = recruitingTeam();
+        team.setOwnerType(2);
+        team.setOwnerId(9L);
+        team.setInviteCode("session-invite");
+        return team;
+    }
+
+    private static CmsActivity sessionActivity() {
+        CmsActivity activity = new CmsActivity();
+        activity.setId(9L);
+        activity.setName("夜游老城");
+        activity.setStartDate(new Date(1767225600000L));
+        activity.setAddressName("钟楼广场");
+        activity.setAddress("不应下发的完整地址");
+        activity.setLongitude("108.94");
+        activity.setLatitude("34.26");
+        activity.setDelFlag(0);
+        return activity;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void assertSessionOfActivity9(Map<String, Object> result) {
+        assertEquals(MEMBER_TOP_KEYS, result.keySet());
+        com.chengyinhub.business.domain.vo.PlayTeamSessionVO session =
+                (com.chengyinhub.business.domain.vo.PlayTeamSessionVO) result.get("session");
+        assertNotNull(session);
+        assertEquals(9L, session.getActivityId());
+        assertEquals("夜游老城", session.getName());
+        assertEquals(new Date(1767225600000L), session.getStartDate());
+        assertEquals("钟楼广场", session.getPlaceName());
+        Map<String, Object> json = new com.fasterxml.jackson.databind.ObjectMapper().convertValue(session, Map.class);
+        assertEquals(SESSION_KEYS, json.keySet());
+        // 完整地址、坐标、价格不进 session 的序列化结果
+        String wire;
+        try {
+            wire = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(session);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new AssertionError(e);
+        }
+        for (String leaked : Arrays.asList("不应下发的完整地址", "108.94", "34.26", "address\"", "longitude", "latitude", "minAmout", "price")) {
+            assertTrue(!wire.contains(leaked), "session 不得带出 " + leaked);
+        }
+    }
+
+    @Test
+    void infoForLeaderAddsSessionSummary() {
+        PlayTeam team = sessionTeam();
+        when(teamMapper.selectPlayTeamById(TEAM_ID)).thenReturn(team);
+        when(teamMapper.selectActiveMember(TEAM_ID, LEADER_ID)).thenReturn(member(LEADER_ID, 1));
+        when(teamMapper.selectActiveMembers(TEAM_ID)).thenReturn(Arrays.asList(member(LEADER_ID, 1)));
+        when(cmsActivityMapper.selectCmsActivityById(9L)).thenReturn(sessionActivity());
+
+        Map<String, Object> result = service.info(TEAM_ID, null, LEADER_ID);
+
+        assertSessionOfActivity9(result);
+        assertEquals(team, result.get("team"));
+        assertEquals(true, result.get("leader"));
+    }
+
+    @Test
+    void infoForOrdinaryMemberAddsSessionSummary() {
+        PlayTeam team = sessionTeam();
+        when(teamMapper.selectPlayTeamById(TEAM_ID)).thenReturn(team);
+        when(teamMapper.selectActiveMember(TEAM_ID, MEMBER_ID)).thenReturn(member(MEMBER_ID, 0));
+        when(teamMapper.selectActiveMembers(TEAM_ID)).thenReturn(Arrays.asList(member(LEADER_ID, 1), member(MEMBER_ID, 0)));
+        when(cmsActivityMapper.selectCmsActivityById(9L)).thenReturn(sessionActivity());
+
+        Map<String, Object> result = service.info(TEAM_ID, null, MEMBER_ID);
+
+        assertSessionOfActivity9(result);
+        assertEquals(team, result.get("team"));
+        assertEquals(false, result.get("leader"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void inviteePreviewCarriesActivityIdButNoSession() {
+        when(teamMapper.selectPlayTeamByInviteCode("session-invite")).thenReturn(sessionTeam());
+        when(teamMapper.selectActiveMember(TEAM_ID, MEMBER_ID)).thenReturn(null);
+        when(teamMapper.selectActiveMembers(TEAM_ID)).thenReturn(Arrays.asList(member(LEADER_ID, 1)));
+        when(cmsActivityMapper.selectCmsActivityById(9L)).thenReturn(sessionActivity());
+
+        Map<String, Object> result = service.info(null, "session-invite", MEMBER_ID);
+
+        assertInvitePreviewOnly(result);
+        assertEquals(false, result.containsKey("session"));
+        assertEquals(9L, ((Map<String, Object>) result.get("team")).get("activityId"));
+        verify(cmsActivityMapper, never()).selectCmsActivityById(any());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void nonSessionOwnerTypeGivesNullActivityIdAndNullSession() {
+        PlayTeam team = sessionTeam();
+        team.setOwnerType(1);
+        when(teamMapper.selectPlayTeamByInviteCode("session-invite")).thenReturn(team);
+        when(teamMapper.selectPlayTeamById(TEAM_ID)).thenReturn(team);
+        when(teamMapper.selectActiveMember(TEAM_ID, LEADER_ID)).thenReturn(member(LEADER_ID, 1));
+        when(teamMapper.selectActiveMembers(TEAM_ID)).thenReturn(Arrays.asList(member(LEADER_ID, 1)));
+
+        Map<String, Object> preview = service.info(null, "session-invite", 0L);
+        assertInvitePreviewOnly(preview);
+        Map<String, Object> previewTeam = (Map<String, Object>) preview.get("team");
+        assertTrue(previewTeam.containsKey("activityId"));
+        assertEquals(null, previewTeam.get("activityId"));
+
+        Map<String, Object> mine = service.info(TEAM_ID, null, LEADER_ID);
+        assertEquals(MEMBER_TOP_KEYS, mine.keySet());
+        assertEquals(null, mine.get("session"));
+        verify(cmsActivityMapper, never()).selectCmsActivityById(any());
+    }
+
+    @Test
+    void crewTeamStaysRefusedBeforeAnySessionRead() {
+        PlayTeam crew = sessionTeam();
+        crew.setOwnerType(PlayTeam.OWNER_TYPE_CREW);
+        when(teamMapper.selectPlayTeamById(TEAM_ID)).thenReturn(crew);
+        when(teamMapper.selectPlayTeamByInviteCode("session-invite")).thenReturn(crew);
+
+        assertEquals("队伍不存在", assertThrows(IllegalArgumentException.class,
+                () -> service.info(TEAM_ID, null, LEADER_ID)).getMessage());
+        assertEquals("邀请已失效", assertThrows(IllegalArgumentException.class,
+                () -> service.info(null, "session-invite", 0L)).getMessage());
+        verify(cmsActivityMapper, never()).selectCmsActivityById(any());
+    }
+
+    @Test
+    void missingOrDeletedSessionGivesNullSessionAndKeepsTheRest() {
+        PlayTeam team = sessionTeam();
+        when(teamMapper.selectPlayTeamById(TEAM_ID)).thenReturn(team);
+        when(teamMapper.selectActiveMember(TEAM_ID, LEADER_ID)).thenReturn(member(LEADER_ID, 1));
+        when(teamMapper.selectActiveMembers(TEAM_ID)).thenReturn(Arrays.asList(member(LEADER_ID, 1)));
+
+        when(cmsActivityMapper.selectCmsActivityById(9L)).thenReturn(null);
+        Map<String, Object> missing = service.info(TEAM_ID, null, LEADER_ID);
+        assertEquals(MEMBER_TOP_KEYS, missing.keySet());
+        assertEquals(null, missing.get("session"));
+        assertEquals(team, missing.get("team"));
+
+        CmsActivity deleted = sessionActivity();
+        deleted.setDelFlag(2);
+        when(cmsActivityMapper.selectCmsActivityById(9L)).thenReturn(deleted);
+        Map<String, Object> gone = service.info(TEAM_ID, null, LEADER_ID);
+        assertEquals(MEMBER_TOP_KEYS, gone.keySet());
+        assertEquals(null, gone.get("session"));
+    }
+
+    @Test
+    void failingSessionReadGivesNullSessionAndKeepsTheRest() {
+        PlayTeam team = sessionTeam();
+        when(teamMapper.selectPlayTeamById(TEAM_ID)).thenReturn(team);
+        when(teamMapper.selectActiveMember(TEAM_ID, LEADER_ID)).thenReturn(member(LEADER_ID, 1));
+        when(teamMapper.selectActiveMembers(TEAM_ID)).thenReturn(Arrays.asList(member(LEADER_ID, 1)));
+        when(cmsActivityMapper.selectCmsActivityById(9L)).thenThrow(new IllegalStateException("db down"));
+
+        Map<String, Object> result = service.info(TEAM_ID, null, LEADER_ID);
+
+        assertEquals(MEMBER_TOP_KEYS, result.keySet());
+        assertEquals(null, result.get("session"));
+        assertEquals(team, result.get("team"));
+        assertEquals(true, result.get("joined"));
+        assertNotNull(result.get("seats"));
+    }
+
+    @Test
+    void sessionStartDateSerialisesLikeNearbyStartDate() throws Exception {
+        // 用生产的 Jackson 时区定制(ApplicationConfig)造 ObjectMapper,两边同一时刻必须是同一串。
+        org.springframework.http.converter.json.Jackson2ObjectMapperBuilder builder =
+                new org.springframework.http.converter.json.Jackson2ObjectMapperBuilder();
+        new com.chengyinhub.framework.config.ApplicationConfig().jacksonObjectMapperCustomization().customize(builder);
+        com.fasterxml.jackson.databind.ObjectMapper json = builder.build();
+        Date start = new Date(1767225600000L); // 2026-01-01T00:00:00Z
+        com.chengyinhub.business.domain.vo.PlayTeamSessionVO session = new com.chengyinhub.business.domain.vo.PlayTeamSessionVO();
+        session.setActivityId(9L);
+        session.setStartDate(start);
+        com.chengyinhub.business.domain.vo.PlayTeamNearbyVO nearby = new com.chengyinhub.business.domain.vo.PlayTeamNearbyVO();
+        nearby.setStartDate(start);
+
+        String sessionStart = json.readTree(json.writeValueAsString(session)).get("startDate").asText();
+        String nearbyStart = json.readTree(json.writeValueAsString(nearby)).get("startDate").asText();
+
+        assertEquals("2026-01-01 08:00:00", sessionStart);
+        assertEquals(nearbyStart, sessionStart);
+        assertEquals("{\"activityId\":9,\"name\":null,\"startDate\":\"2026-01-01 08:00:00\",\"placeName\":null}",
+                json.writeValueAsString(session));
     }
 
     @Test
@@ -563,7 +762,30 @@ class PlayTeamServiceImplTest {
         order.verify(teamMapper).markMemberStatus(TEAM_ID, LEADER_ID, 1, 2);
         order.verify(teamMapper).releaseSlot(TEAM_ID);
         verify(imService).leaveTeamGroup(TEAM_ID, LEADER_ID);
-        verify(notifyService).notifyTeamStatus(eq(MEMBER_ID), any(), eq("你已成为队长"));
+        verify(notifyService).notifyTeamStatus(eq(MEMBER_ID), eq(TEAM_ID), any(), eq("你已成为队长"));
+    }
+
+    // 1226 #3:还能打开队伍页的通知带 teamId；被移出、队伍已解散只给文字。
+    @Test
+    void teamNoticeCarriesTeamIdOnlyWhileThePageCanStillBeOpened() {
+        PlayTeam team = recruitingTeam();
+        team.setTitle("周末夜跑队");
+        when(teamMapper.selectPlayTeamByIdForUpdate(TEAM_ID)).thenReturn(team);
+        when(teamMapper.rejectPending(eq(TEAM_ID), eq(MEMBER_ID), any())).thenReturn(1);
+        service.handle(TEAM_ID, LEADER_ID, MEMBER_ID, false);
+        verify(notifyService).notifyTeamStatus(MEMBER_ID, TEAM_ID, "周末夜跑队", "入队申请未通过");
+
+        when(teamMapper.markMemberStatus(TEAM_ID, MEMBER_ID, PlayTeamMember.STATUS_JOINED,
+                PlayTeamMember.STATUS_KICKED)).thenReturn(1);
+        when(teamMapper.releaseSlot(TEAM_ID)).thenReturn(1);
+        service.kick(TEAM_ID, LEADER_ID, MEMBER_ID);
+        verify(notifyService).notifyTeamStatus(MEMBER_ID, null, "周末夜跑队", "你已被移出队伍");
+
+        when(teamMapper.selectActiveMembers(TEAM_ID)).thenReturn(List.of(member(LEADER_ID, 1), member(9L, 0)));
+        when(teamMapper.disbandTeam(TEAM_ID, LEADER_ID)).thenReturn(1);
+        service.disband(TEAM_ID, LEADER_ID);
+        verify(notifyService).notifyTeamStatus(9L, null, "周末夜跑队", "队伍已解散");
+        verify(notifyService, never()).notifyTeamStatus(eq(LEADER_ID), any(), any(), any());
     }
 
     @Test

@@ -102,4 +102,14 @@ public interface CmsMemberTemplateMapper
     int restoreReportTakedown(@Param("id") Long id, @Param("ownerId") Long ownerId, @Param("status") Long status,
                               @Param("checkStatus") Integer checkStatus, @Param("publishStatus") Long publishStatus,
                               @Param("reason") String reason);
+
+    /**
+     * Media ownership check for plays: not-deleted templates of the given members whose advanced config mentions the asset,
+     * by its 'media-asset:<id>' string or its storage object key. Preselection only, read-only, limited; the caller decides
+     * on the parsed album JSON.
+     */
+    List<CmsMemberTemplate> selectOwnAlbumCandidates(@Param("memberIds") java.util.Collection<Long> memberIds,
+                                                     @Param("assetRef") String assetRef,
+                                                     @Param("objectKey") String objectKey,
+                                                     @Param("limit") int limit);
 }
