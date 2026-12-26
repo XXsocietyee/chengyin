@@ -13,12 +13,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 
-/** Review admission before a business object becomes public; existing callers retain ownership checks. */
+/**
+ * Review admission before a business object becomes public, plus the media ownership check for plays and templates:
+ * a registered app upload must come from the content owner, the owner's shop (owner or active staff), a source
+ * template, or already be stored in the same content ({@link #openTopic}, {@link #openStored}, {@link #openSubmitted}).
+ */
 @Component
 public class AppMediaPublicationGuard {
     @Autowired private AppMediaReferenceGuard references;
@@ -27,6 +32,13 @@ public class AppMediaPublicationGuard {
     @Autowired private CmsTopicNodeMapper nodes;
     @Autowired private CmsMemberTemplateMapper templates;
     @Autowired private CmsTemplateLibraryMapper libraries;
+    @Autowired(required = false) private CmsTopicContentRevisionMapper revisions;
+    @Autowired(required = false) private MerchantOperatorMapper merchantOperators;
+    @Autowired(required = false) @org.springframework.context.annotation.Lazy
+    private com.chengyinhub.business.access.merchant.IMerchantAccessService merchantAccess;
+    private static final String MEDIA_ASSET = "media-asset:[1-9][0-9]{0,18}";
+    private static final String FOREIGN_MEDIA = "媒体不属于当前账号，请重新上传";
+    private static final ThreadLocal<MediaScope> CURRENT = new ThreadLocal<>();
     private final ObjectMapper json = new ObjectMapper();
     /** Absolute http(s) URL anywhere, or a protocol-relative //host at the start; slashes may be backslashes. */
     private static final java.util.regex.Pattern EXTERNAL_LINK =
@@ -55,7 +67,14 @@ public class AppMediaPublicationGuard {
         requireFields(owner, node, publish, Set.of(), "imgUrl");
     }
 
+    /** Content already submitted counts as stored: review and publication of a saved play keep today's rules. */
     public void requireTopicPublication(Long topicId) {
+        try (MediaScope submitted = openSubmitted()) {
+            requireStoredTopicPublication(topicId);
+        }
+    }
+
+    private void requireStoredTopicPublication(Long topicId) {
         CmsTopic topic = topics.selectCmsTopicById(topicId);
         if (topic == null) throw new ServiceException("主题不存在，不能审核媒体", 422);
         Long owner = topic.getMemberId();
@@ -164,7 +183,7 @@ public class AppMediaPublicationGuard {
             String safe;
             if (AppMediaSchema.MEDIA_JSON_FIELDS.contains(field) || "journeyStoryJson".equals(field)) safe = requireJson(owner, value, publish, inherited, field);
             else if (AppMediaSchema.MULTI_MEDIA_FIELDS.contains(field))
-                safe = inheritedAsIs(value, inherited) ? value : requireNamedAttachments(owner, value, publish, field);
+                safe = inheritedAsIs(value, inherited) ? value : requireNamedAttachments(owner, value, publish, inherited, field);
             else safe = requireMedia(owner, value, publish, inherited, field);
             if (publish && AppMediaSchema.MULTI_MEDIA_FIELDS.contains(field)) requireMediaListJson(safe);
             properties.setPropertyValue(field, safe);
@@ -182,12 +201,16 @@ public class AppMediaPublicationGuard {
         if (com.chengyinhub.business.support.NpcAvatar.isPreset(reference)) return reference;
         if ((reference.startsWith("/images/") || reference.startsWith("/assets/"))
                 && !reference.contains("..") && !reference.contains("%")) return reference;
-        return references.requireAttachment(actor(owner), reference, publish, field);
+        String safe = references.requireAttachment(actor(owner), reference, publish, field);
+        requireOwned(owner, safe, inherited, field);
+        return safe;
     }
 
-    private String requireNamedAttachments(Long owner, String referencesText, boolean publish, String field) {
+    private String requireNamedAttachments(Long owner, String referencesText, boolean publish, Set<String> inherited, String field) {
         try {
-            return references.requireAttachments(actor(owner), referencesText, publish);
+            String safe = references.requireAttachments(actor(owner), referencesText, publish);
+            for (String item : listItems(safe)) requireOwned(owner, item, inherited, field);
+            return safe;
         } catch (ServiceException rejected) {
             String label = field == null || field.isBlank() ? "媒体" : field;
             String detail = rejected.getMessage();
@@ -257,5 +280,177 @@ public class AppMediaPublicationGuard {
             return safe;
         }
         return value;
+    }
+
+    // ===== Media ownership check for plays and templates =====
+
+    /**
+     * Opens the ownership context of one play save. Reads the play's stored references once (cover, gallery, cast,
+     * runtime and published configs, chapters, stops and the latest published snapshot); call it before the save
+     * deletes and rebuilds chapters and stops. Close it with try-with-resources.
+     */
+    public MediaScope openTopic(Long topicId) {
+        StoredReferences stored = new StoredReferences();
+        if (topicId != null && topicId > 0) {
+            CmsTopic topic = topics.selectCmsTopicById(topicId);
+            if (topic != null) {
+                stored.addBean(topic);
+                stored.addText(topics.selectCastConfigById(topicId));
+                CmsTopicChapter chapterQuery = new CmsTopicChapter(); chapterQuery.setTopicId(topicId);
+                java.util.List<CmsTopicChapter> chapterRows = chapters.selectCmsTopicChapterList(chapterQuery);
+                if (chapterRows != null) for (CmsTopicChapter row : chapterRows) stored.addBean(row);
+                CmsTopicNode nodeQuery = new CmsTopicNode(); nodeQuery.setTopicId(topicId);
+                java.util.List<CmsTopicNode> nodeRows = nodes.selectCmsTopicNodeList(nodeQuery);
+                if (nodeRows != null) for (CmsTopicNode row : nodeRows) stored.addBean(row);
+                if (revisions != null) {
+                    CmsTopicContentRevision latest = revisions.selectLatestByTopicId(topicId);
+                    if (latest != null) stored.addText(latest.getSnapshotJson());
+                }
+            }
+        }
+        return new MediaScope(false, stored);
+    }
+
+    /** Opens the ownership context of a template (or other stored content) save: the stored rows count as already present. */
+    public MediaScope openStored(Object... storedContent) {
+        StoredReferences stored = new StoredReferences();
+        if (storedContent != null) for (Object content : storedContent) stored.addBean(content);
+        return new MediaScope(false, stored);
+    }
+
+    /** Content already submitted or stored as a whole (review approval, admin edits): no new ownership refusal. */
+    public MediaScope openSubmitted() {
+        return new MediaScope(true, new StoredReferences());
+    }
+
+    /** One save's ownership context; bound to the current thread until closed. */
+    public final class MediaScope implements AutoCloseable {
+        private final MediaScope previous;
+        private final boolean submitted;
+        private final StoredReferences stored;
+        private final Map<Long, Set<Long>> shopMembers = new HashMap<>();
+        private final Map<Long, Map<String, Object>> assets = new HashMap<>();
+        private boolean closed;
+
+        private MediaScope(boolean submitted, StoredReferences stored) {
+            this.submitted = submitted;
+            this.stored = stored;
+            this.previous = CURRENT.get();
+            CURRENT.set(this);
+        }
+
+        @Override
+        public void close() {
+            if (closed) return;
+            closed = true;
+            if (previous == null) CURRENT.remove(); else CURRENT.set(previous);
+        }
+    }
+
+    /** Stored references matched by asset: 'media-asset:<id>' and any (signed) address of the same storage object. */
+    private static final class StoredReferences {
+        private static final ObjectMapper JSON = new ObjectMapper();
+        private final Set<Long> ids = new HashSet<>();
+        private final Set<String> keys = new HashSet<>();
+
+        void addBean(Object bean) {
+            if (bean == null) return;
+            if (bean instanceof String text) { addText(text); return; }
+            BeanWrapper properties = new BeanWrapperImpl(bean);
+            for (java.beans.PropertyDescriptor property : properties.getPropertyDescriptors()) {
+                if (property.getPropertyType() != String.class || !properties.isReadableProperty(property.getName())) continue;
+                Object value;
+                try { value = properties.getPropertyValue(property.getName()); } catch (RuntimeException unreadable) { continue; }
+                if (value instanceof String text) addText(text);
+            }
+        }
+
+        void addText(String text) {
+            if (text == null || text.trim().isEmpty()) return;
+            Set<String> values = new HashSet<>();
+            String value = text.trim();
+            values.add(value);
+            if (value.startsWith("{") || value.startsWith("[")) {
+                try { collectTree(JSON.readTree(value), values); } catch (IOException notJson) { /* 整串已收录 */ }
+            } else {
+                java.util.Collections.addAll(values, value.split("[;,]"));
+            }
+            for (String candidate : values) add(candidate);
+        }
+
+        private void add(String candidate) {
+            String value = candidate == null ? "" : candidate.trim();
+            if (value.isEmpty()) return;
+            if (value.matches(MEDIA_ASSET)) { ids.add(Long.valueOf(value.substring("media-asset:".length()))); return; }
+            String key = AppMediaReferenceGuard.storageKeyOf(value);
+            if (key != null) keys.add(key);
+        }
+
+        boolean contains(long id, Object objectKey) {
+            return ids.contains(id) || (objectKey != null && keys.contains(objectKey.toString()));
+        }
+    }
+
+    /**
+     * A registered app upload in a play or template must belong to the owner, to the owner's shop (owner or active staff),
+     * to a source template, or already be stored in the same content. Admin and system actors without a member owner,
+     * official and bundled media and assets not owned by an app account keep today's rules.
+     */
+    private void requireOwned(Long owner, String safe, Set<String> inherited, String field) {
+        if (owner == null || owner <= 0 || safe == null) return;
+        String value = safe.trim();
+        if (!value.matches(MEDIA_ASSET)) return;
+        MediaScope scope = CURRENT.get();
+        if (scope != null && scope.submitted) return;
+        long id = Long.parseLong(value.substring("media-asset:".length()));
+        if (scope != null && scope.stored.ids.contains(id)) return;
+        Map<String, Object> asset = scope == null ? references.registeredAsset(value)
+                : scope.assets.computeIfAbsent(id, ignored -> references.registeredAsset(value));
+        if (asset == null || !"APP".equals(asset.get("ownerType"))) return;
+        Object uploader = asset.get("memberId");
+        if (uploader instanceof Number number && number.longValue() == owner) return;
+        Object objectKey = asset.get("objectKey");
+        if (scope != null && scope.stored.contains(id, objectKey)) return;
+        if (inherited != null && !inherited.isEmpty()) {
+            StoredReferences source = new StoredReferences();
+            for (String reference : inherited) source.add(reference);
+            if (source.contains(id, objectKey)) return;
+        }
+        if (uploader instanceof Number number) {
+            Set<Long> shop = scope == null ? shopMembers(owner) : scope.shopMembers.computeIfAbsent(owner, this::shopMembers);
+            if (shop.contains(number.longValue())) return;
+        }
+        String label = field == null || field.isBlank() ? "媒体" : field;
+        throw new ServiceException(label + "：" + FOREIGN_MEDIA, 403);
+    }
+
+    /** Owner and active staff of the shop the owner runs or works for; empty when the owner has no shop. */
+    private Set<Long> shopMembers(Long owner) {
+        Set<Long> members = new HashSet<>();
+        if (merchantAccess == null) return members;
+        com.chengyinhub.business.access.merchant.MerchantAccessContext shop;
+        try { shop = merchantAccess.resolve(owner); } catch (ServiceException noShop) { return members; }
+        if (shop == null || shop.getMerchantId() == null) return members;
+        if (shop.getOwnerMemberId() != null) members.add(shop.getOwnerMemberId());
+        java.util.List<MerchantOperator> team = merchantOperators == null ? null
+                : merchantOperators.selectTeamByMerchantId(shop.getMerchantId());
+        if (team != null) for (MerchantOperator staff : team) {
+            if (staff != null && MerchantOperator.STATUS_ACTIVE.equals(staff.getStatus()) && staff.getOperatorMemberId() != null)
+                members.add(staff.getOperatorMemberId());
+        }
+        return members;
+    }
+
+    private java.util.List<String> listItems(String safe) {
+        java.util.List<String> items = new java.util.ArrayList<>();
+        if (safe == null || safe.trim().isEmpty()) return items;
+        if (safe.trim().startsWith("[")) {
+            try {
+                for (JsonNode item : json.readTree(safe)) if (item.isTextual()) items.add(item.textValue());
+            } catch (IOException invalid) { /* requireAttachments 已校验格式 */ }
+            return items;
+        }
+        java.util.Collections.addAll(items, safe.split(";"));
+        return items;
     }
 }

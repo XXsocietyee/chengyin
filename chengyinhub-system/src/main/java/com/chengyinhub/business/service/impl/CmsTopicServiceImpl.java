@@ -3066,6 +3066,10 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         if (hasOpenBundleReview && isSimplePublishMode(dto.getPublishMode())) {
             throw new IllegalStateException("主题组合审核中，不能切换为简易版");
         }
+        // 素材归属:同一主题保存前已存的引用(含已发布快照)先收齐,再删重建章节与站点。
+        // 手工 new 的旧单测可能没注入媒体闸(重建内的媒体校验同样依赖它):运行态必注入。
+        try (com.chengyinhub.business.service.support.AppMediaPublicationGuard.MediaScope storedMedia =
+                     mediaPublicationGuard == null ? null : mediaPublicationGuard.openTopic(topicId)) {
         if (scope == com.chengyinhub.business.util.TopicEditWindow.Scope.WHITELIST) {
             applyWhitelistEdit(exist, dto, username);
             if (hasOpenBundleReview) {
@@ -3090,6 +3094,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
             } else if (!keepDraft && (submitDraftV2 || !isSimplePublishMode(dto.getPublishMode()))) {
                 publishBeforeReview(topicId, memberId);
             }
+        }
         }
         return reviewResult != null ? reviewResult
                 : noBundleReview(topicId, keptDraft ? "DRAFT" : "NOT_REQUIRED");
