@@ -236,6 +236,7 @@ function methods(req, tools) {
   /** 顶上那颗进度点了：走到哪、护照写到哪，合上回原来那一行 */
   onDiceBook() {
     if (!this.data.dice.on || !this._diceStage || !this._diceKit) return
+    this._bookDraw = null   // 每次中途打开都是新任务，旧回调不能补到新书里
     this.onDiceFeel({ detail: { name: 'tap' } }); this._diceBook(); this._diceTell('book')
   },
   _diceTell(name, payload) {
@@ -386,7 +387,16 @@ function methods(req, tools) {
     const run = (this._runPanels || {}).run
     if (run && run.phase === 'DONE') this._diceBookMore(run)
     const play = this._diceKit.playOf(this.data, run, this._bookMore)
-    if (run) Object.assign(play, { sum: book.sumOf(this, run, this._bookMore), got: book.gotOf(this, this._bookRows, this._bookMore) }, this._bookCard && this._bookCard.url ? { card: this._bookCard } : null)
+    if (run) {
+      Object.assign(play, { sum: book.sumOf(this, run, this._bookMore), got: book.gotOf(this, this._bookRows, this._bookMore) })
+      if (run.phase !== 'DONE') {
+        // playOf 不传 skipped。送进中途模型前剔除跳过项，未到站只占空位。
+        const nodes = (this.data.nodes || []).filter(Boolean)
+        play.nodes = play.nodes.filter((n, i) => !nodes[i].skipped).map((n) => n.done ? n : { done: false })
+        const card = this._diceRouteCard(run)
+        if (card) play.card = card
+      } else if (this._bookCard && this._bookCard.url) play.card = this._bookCard
+    }
     const was = this.data.dice.page.passport || {}, next = Object.assign({}, was, { play, film: (this._flyLayout || {}).film }, more)
     if (JSON.stringify(next) !== JSON.stringify(was)) this.setData({ 'dice.page.passport': next })
   },
@@ -406,6 +416,46 @@ function methods(req, tools) {
       this._bookMore = report.book || null; this._diceBook()
     }).catch(() => {})
     require.async('../../../subpackagePass/run-passport/lib/card.js').then((m) => m.cardOf(this)).then((url) => { if (mine() && url) { this._bookCard = { url, title: this.data.topicName }; this._diceBook() } }, () => {})
+  },
+  /** 取卡不挡翻页。中途每次打开只接收当前场次、当前进度的图。 */
+  _diceRouteCard(run) {
+    const { topicId, topicName, dice } = this.data, stage = this._diceStage
+    const sessionId = id(run.sessionId), phase = run.phase
+    const walked = () => (this.data.nodes || []).filter((n) => n && n.done && !n.skipped)
+      .map((n) => [n.nodeId, n.doneAt, n.lat, n.lng, n.name])
+    const before = walked(), done = before.length
+    const matches = () => {
+      const now = (this._runPanels || {}).run, route = (this._routeState || {}).sessionId
+      const modelRun = stage && stage.data && stage.data.run
+      if (!now || now.phase !== phase || this.data.topicId !== topicId) return false
+      if (modelRun && id(modelRun.sessionId) !== sessionId) return false
+      return sessionId && done && id(now.sessionId) === sessionId && (!route || id(route) === sessionId) &&
+        (!this.data.routeSessionId || id(this.data.routeSessionId) === sessionId) && JSON.stringify(walked()) === JSON.stringify(before)
+    }
+    if (!matches()) { this._bookDraw = null; return }
+    const key = JSON.stringify([topicId, run.sessionId, run.phase, dice.look, dice.pal, before])
+    if (this._bookDraw && this._bookDraw.key === key) return this._bookDraw.card
+    const job = this._bookDraw = { key }
+    const live = () => !this._playDisposed && this._bookDraw === job && this._diceStage === stage && this.data.dice.on &&
+      this.data.dice.scene === 'book' && matches()
+    const draw = async (again) => {
+      if (!live()) { if (this._bookDraw === job) this._bookDraw = null; return }
+      let url
+      try {
+        const m = await diceMap.within(require.async('../../../subpackagePass/run-passport/lib/card.js'), BOOT)
+        if (m && live()) url = await m.cardOf(this)
+        const spots = url && m.mark && m.mark({}, url).spots
+        if (spots && spots.length !== done) url = ''
+      } catch (e) { url = '' }
+      if (this._bookDraw !== job) return
+      if (live() && typeof url === 'string' && url.trim()) {
+        job.card = { url, title: topicName, routeCardScope: { doneOnly: true, sessionId, done } }
+        this._diceBook()
+      } else if (live() && !again) setTimeout(() => draw(true), RETRY)
+      else this._bookDraw = null
+    }
+    // onDiceBook 先交数据再通知总控，等它切到 book 再检查场次。
+    Promise.resolve().then(() => draw(false))
   },
   /** 票夹的分包先下着，护照一出来就叫：没下完就换页，微信会盖灰罩、露出故事页。没取到隔 1、2、4 秒自己再取，还不行护照上写「再试一次」。→ Promise<到了没有> */
   _diceRoad() {

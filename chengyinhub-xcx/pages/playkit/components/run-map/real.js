@@ -24,6 +24,6 @@ async function real(o) {
   /* 停下来的镜头：路线放中间，不露图的边 */
   const mid = (i) => { const v = road.map((p) => p[i]); return (Math.min(...v) + Math.max(...v)) / 2; }, zoom = Math.max(1, o.sh / (o.sw * a)), hx = .5 / zoom, hy = o.sh / (2 * o.sw * zoom * a);
   const map = { meta: { W, H, route: road.reduce((r, p) => r.concat(p), []), stopAt: e.at.map((i) => i / (road.length - 1)), len: e.len, roads: [], water: [], fw: [0, 0, -1], rt: [1, 0, 0], up: [0, 1, 0], tv: 1, eye: [0, 0, 100], fit: { h: 1, x: clamp(mid(0), hx, 1 - hx), y: clamp(mid(1), hy, 1 - hy) } }, pics: [dark, ...lit, z] };
-  return { map, stops: all.map((s) => ({ name: s.name, dim: s.k < 0 })), pics: all.map((s) => (s.k < 0 ? Promise.resolve(null) : o.pics[s.k])), free: () => map.pics.forEach((c) => { c.width = c.height = 1; }) };
+  return { map, stops: all.map((s) => ({ name: s.k < 0 ? '' : s.name, dim: s.k < 0 })), pics: all.map((s) => (s.k < 0 ? Promise.resolve(null) : o.pics[s.k])), free: () => map.pics.forEach((c) => { c.width = c.height = 1; }) };
 }
 module.exports = { real };

@@ -14,17 +14,17 @@ const D0 = 46, GAP = 6 // 罗盘直径；卡离罗盘多远。同组件 move.js
 const LAYERS = ['sheet', 'album', 'chapterPick', 'chapterGate', 'playKit', 'advancedPlay', 'quiz', 'journeyCheck', 'helpPanel', 'roleCard', 'medal', 'frag', 'leavePop', 'sceneConfirm', 'storyIntro', 'routeFly', 'chapStory', 'mapPopup', 'evidence', 'casebook', 'journeyRewards', 'clueDrawer', 'storyTasks', 'kitStart']
 const FLAGS = ['storyMap', 'sessionToolsOpen', 'showJournal', 'showFinish', 'netOff', 'themeBackpackOpen', 'pSheet', 'chEnter', 'isPreview', 'isMock']
 const same = (a, b) => a != null && b != null && String(a) === String(b)
-const placed = (n) => !!(Number(n.lat) && Number(n.lng))
+const placed = (n) => !!(n && Number(n.lat) && Number(n.lng) && Math.abs(n.lat) <= 90 && Math.abs(n.lng) <= 180)
 
 /** 下一站。没有、不在这一章都是 null。在家（这一站不用走过去）就写后面第一个要走过去的，ahead：只指路，不算到站 */
 function station(d) {
   const n = d.nextNode, ch = d.chapter || {}, all = d.nodes || []
   if (!n || d.allDone || d.isPreview || d.isMock || ch.ending || ch.opening) return null
   const i = all.findIndex((x) => same(x.nodeId, n.nodeId)), to = all[i] || n
-  if (to.done || (to.chapterId != null && ch.id != null && !same(to.chapterId, ch.id))) return null
+  if (to.done || to.locked || to.skipped || (to.chapterId != null && ch.id != null && !same(to.chapterId, ch.id))) return null
   if (to.name && (placed(n) || to.address)) return Object.assign({}, to, { lat: n.lat, lng: n.lng })
-  const far = all.slice(i + 1).find((x) => !x.done && x.name && placed(x))
-  return far ? Object.assign({}, far, { ahead: true }) : null
+  const far = all.slice(i + 1).find((x) => !x.done && !x.skipped && !x.locked && x.name && placed(x))
+  return far ? { nodeId: far.nodeId, lat: far.lat, lng: far.lng, name: '下一站', ahead: true } : null
 }
 /** 没定位时按上一站到这一站算：上一站刚做完，人就在那儿。太远的不写 */
 function fromLast(d, n) {
@@ -35,9 +35,9 @@ function fromLast(d, n) {
 /** 远、到了、没定位；几分钟 */
 function where(d, n, loc) {
   const c = (n.ahead ? compassView(loc, n, 0) : d.flowCompass) || {}
-  if (n.ahead && (!d.gpsOk || !loc || c.needle == null)) return { s: 'far', min: 0, needle: null }
-  if (c.state === 'here' && !n.ahead) return { s: 'near', min: 0, needle: null }
-  if (!d.gpsOk || !loc || !placed(n) || c.needle == null) return { s: 'noloc', min: fromLast(d, n), needle: null }
+  if (n.ahead && (!d.gpsOk || !loc || !Number.isFinite(c.needle))) return { s: 'far', min: 0, needle: null }
+  if (c.state === 'here' && !n.ahead && d.gpsOk && loc && placed(n)) return { s: 'near', min: 0, needle: null }
+  if (!d.gpsOk || !loc || !placed(n) || !Number.isFinite(c.needle)) return { s: 'noloc', min: fromLast(d, n), needle: null }
   const v = /^([\d.]+)\s*(公里|千米|km|米|m)/i.exec(c.text || (n.ahead ? '' : d.storyDistText) || ''), m = v ? Number(v[1]) * (/公里|千米|km/i.test(v[2]) ? 1000 : 1) : 0
   return { s: 'far', min: m ? Math.max(1, Math.ceil(m / PACE)) : 0, needle: c.needle }
 }
@@ -219,4 +219,4 @@ function create(page, put, now) {
     free() { dead = true; clearInterval(timer); clearTimeout(landT); if (tap) page.onStoryTap = tap },
   }
 }
-module.exports = { PACE, create, station, where, clear, height, IDLE }
+module.exports = { PACE, placed, create, station, where, clear, height, IDLE }

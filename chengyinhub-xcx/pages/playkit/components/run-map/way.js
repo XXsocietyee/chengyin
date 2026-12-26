@@ -7,8 +7,9 @@ const E = { out2: (u) => 1 - (1 - u) * (1 - u), io: (u) => (u < .5 ? 4 * u * u *
 const MS = 4000, LEAD = 620, UP = 980;   // 走完全程；先从最后一站升起来这么久才开走；升起来一共多久
 
 /* 有坐标的站 → 米。中间缺坐标的站，匀在前后两站之间；两头缺的，顺着最近那一段再往外一点。一站都没有回 null */
+const located = (s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && s.lat !== 0 && s.lng !== 0 && Math.abs(s.lat) <= 90 && Math.abs(s.lng) <= 180;
 function meters(stops) {
-  const n = stops.length, has = stops.map((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng)), ok = has.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
+  const n = stops.length, has = stops.map(located), ok = has.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
   if (!ok.length) return null;
   const o = stops[ok[0]], k = Math.cos(o.lat * Math.PI / 180), p = stops.map((s, i) => (has[i] ? [(s.lng - o.lng) * k * 111320, (o.lat - s.lat) * 110540] : null));
   if (ok.length === 1) return stops.map((_, i) => [(i - ok[0]) * 60, (i - ok[0]) * 90]);
@@ -22,8 +23,8 @@ function meters(stops) {
   return p;
 }
 /* 米 → 图（W×H）：不变形，居中；特别扁或特别长的最多拉 1.35 倍。挨得太近的推开 */
-function place(s, W, H) {
-  const B = { l: 58, r: W - 58, t: Math.max(140, H * .17), b: H - 92 }, xs = s.map((q) => q[0]), ys = s.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+function place(s, W, H, B = { l: 58, r: W - 58, t: Math.max(140, H * .17), b: H - 92 }) {
+  const xs = s.map((q) => q[0]), ys = s.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const kx = (B.r - B.l) / Math.max(1, x1 - x0), ky = (B.b - B.t) / Math.max(1, y1 - y0), k = Math.min(kx, ky), sx = Math.min(kx, k * 1.35), sy = Math.min(ky, k * 1.35), D = Math.min(66, 460 / s.length);
   const p = s.map((q) => ({ x: (B.l + B.r) / 2 + (q[0] - (x0 + x1) / 2) * sx, y: (B.t + B.b) / 2 + (q[1] - (y0 + y1) / 2) * sy }));
   for (let n = 0; n < 90; n++) for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) { let dx = p[j].x - p[i].x, dy = p[j].y - p[i].y, d = Math.hypot(dx, dy); if (d >= D) continue; if (d < .01) { dx = Math.cos(i * 2.4); dy = Math.sin(i * 2.4); d = 1; } const m = (D - d) / 2 / d * .6; for (const [q, f] of [[p[i], -m], [p[j], m]]) { q.x = clamp(q.x + dx * f, B.l, B.r); q.y = clamp(q.y + dy * f, B.t, B.b); } }
@@ -64,4 +65,4 @@ function path(m, n) {
 }
 /* 哪儿什么时候亮：离走过的路近的先亮，越远越晚；连成一片，不分段 */
 function wave(P) { const w = 128, hh = Math.round(w * P.a), d = new Uint8Array(w * hh * 4), q = []; for (let i = 0; i < P.N; i += Math.max(3, Math.round(P.N / 150))) q.push([P.p[i][0], P.p[i][1] * P.a, i / (P.N - 1)]); for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) { const u = (x + .5) / w, v = (y + .5) / w; let a = 9, b = 9; for (const [px, py, s] of q) { const e = Math.hypot(u - px, v - py), c = s + e * .9; if (c < a) a = c; if (e < b) b = e; } const o = (y * w + x) * 4; d[o] = Math.min(255, a * 102); d[o + 1] = Math.min(255, b * 255); d[o + 3] = 255; } return { w, h: hh, d }; }
-module.exports = { MS, LEAD, UP, E, seg, mix, meters, place, curve, flat, path, wave };
+module.exports = { MS, LEAD, UP, E, seg, mix, located, meters, place, curve, flat, path, wave };

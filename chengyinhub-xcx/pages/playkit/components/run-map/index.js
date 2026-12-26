@@ -14,7 +14,7 @@ const { real } = require('./real.js');
 const { dimOf } = require('../../utils/far.js');
 const SHARP = 1.5;      // 画布比页面像素密几倍，同护照
 const LIGHT = 1.1;      // 轻一档
-const FRAME = 50;       // 卡了一下也最多往前走这么多毫秒
+const FRAME = 200;      // 前台掉到每秒 5 帧也能按时演完；切后台由 hide 停表
 const STILL = 1100;     // 减弱动态：直接是走完的样子，停这么久
 const FADE = 400;       // 减弱动态：淡掉
 const LATE = 5000;      // 先备着的时候：站点图最多等多久
@@ -49,7 +49,7 @@ Component({
   data: { on: false, cv: false, ready: false, wait: false, gone: false, credit: false, say: '', attr: '\u00a9 OpenStreetMap 贡献者' },
   observers: {
     // 总控每变一次都重给一遍 data：站没换就不从头来，只看要不要收拢
-    'show, data'(show, data) { const job = this._job; if (job && show && job.key === this._sign() && !(data.warm && !job.warm)) { if (job.warm && !data.warm) this._begin(job); if (job.hush && !data.hush) this._lay(job); if (data.out) this._leave(job); return; } if (show) this._open(); else this._close(); },
+    'show, data'(show, data) { const job = this._job; if (job && show && data && job.key === this._sign() && !(data.warm && !job.warm)) { if (job.warm && !data.warm) this._begin(job); if (job.hush && !data.hush) this._lay(job); if (data.out) this._leave(job); return; } if (show) this._open(); else this._close(); },
   },
   lifetimes: { attached() { this._live = true; if (this.data.show) this._open(); }, detached() { this._live = false; this._close(); } },
   pageLifetimes: {
@@ -64,8 +64,9 @@ Component({
     _tell(step, more) { this.triggerEvent('act', { type: 'map', payload: { step, ...more } }); },
     _open(from) {
       const d = this.data.data || {};
-      if (!this._live || !d.stops || !d.stops.length || (d.warm && !d.stops.some((q) => q.lat != null))) return;   // 没有图可走，不用备
+      if (!this._live) return;
       this._close();
+      if (!d.stops || !d.stops.length || (d.warm && !d.stops.some((q) => q.lat != null))) return;
       const job = this._job = { key: this._sign(), t: 0, clk: 0, out: -1, raf: 0, held: new Set(), pics: [], sheets: [], warm: !!d.warm, born: Date.now(), step: 'shader' };
       if (from) Object.assign(job, { t: from.t, clk: from.clk, out: from.out, over: from.over, again: true });
       if (d.hush) { job.hush = true; job.step = 'hush'; if (!job.warm) this._hold(job); return; }
@@ -126,9 +127,10 @@ Component({
     _quit(job) { if (this._job !== job) return; this._close(); this._tell('fail'); },
     _up(job, film) {
       const alive = () => this._job === job;
-      if (job.film || job.over) return;
+      if (job.film || !alive()) return;   // 等护照时重建的画布也要接管末帧，over 只管不重复发 done
       job.film = film; if (!job.again) WENT[film.bare ? 'bare' : 'full'][film.took < 1000 ? 0 : film.took < 3000 ? 1 : 2](); if (film !== job.full && job.full) job.full.off(); if (film !== job.bare && job.bare) job.bare.off(); job.bare = job.full = null;
       this._draw(job);
+      if (job.over) film.stay();
       job.waiting = false; this.setData({ ready: true, wait: false, credit: !!job.credit }, () => { if (!alive()) return; if (!job.again) this._tell('up', film.end()); if ((this.data.data || {}).out) this._leave(job); this._go(job); });
     },
     _draw(job) { if (job.out >= 0 && !this.data.reduced) job.film.gone(job.out, job.clk); else job.film.frame(Math.min(job.t, job.film.ms), job.clk); },
@@ -137,14 +139,14 @@ Component({
       let last = Date.now(), n = 0;
       const step = () => {
         job.raf = 0;
-        if (this._job !== job) return;
+        if (this._job !== job || job.away) return;
         const now = Date.now(), gap = now - last, ms = Math.min(FRAME, Math.max(0, gap)), end = this.data.reduced ? STILL : job.film.ms; last = now; n += 1;
         job.t += ms; job.clk += ms; if (job.out >= 0) job.out += ms;
         if (job.out >= (this.data.reduced ? FADE : EXIT)) { this._close(); this._tell('gone'); return; }
         const was = job.film.level; if (job.film.pace(gap) !== was) job.size(LIGHT);   // 轻一档：画布小一点，事情一样不少
         if (!this.data.reduced && (job.t < end || job.out >= 0 || n % 3 === 0)) this._draw(job);   // 停着等的时候只有宠物在动，三帧画一次
         if (job.t >= end && !job.over) { job.over = true; this._draw(job); job.film.stay(); this.triggerEvent('done', {}); if (job.film) job.film.fill().then((did) => { if (did && this._job === job && job.out < 0) this._draw(job); }); }
-        if (this._job === job) job.raf = job.canvas.requestAnimationFrame(step);
+        if (this._job === job && !job.away) job.raf = job.canvas.requestAnimationFrame(step);
       };
       job.raf = job.canvas.requestAnimationFrame(step);
     },

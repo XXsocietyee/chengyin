@@ -1,11 +1,12 @@
 'use strict';
-// 抽象路线的一张静止图：整条线都没有坐标的主题，大地图上用。底和分完点那张（route-fly）是同一份画法（run-map/land-*.js），只画一次，没有循环，不碰页面和组件。
-//   drawRoute(ctx, { w, h, dpr, look, pal, stops: [{ name, state: 'done' | 'next' | 'todo' }], bg, pad, make }) → { spots: [{ i, x, y, r }] }
+// 路线静止图：大地图传 project 时沿用演出站位，缺坐标或太挤时用示意图。底和分完点那张（route-fly）是同一份画法（run-map/land-*.js），只画一次，没有循环，不碰页面和组件。
+//   drawRoute(ctx, { w, h, dpr, look, pal, project, stops: [{ name, lat, lng, state: 'done' | 'next' | 'todo' }], bg, pad, make }) → { spots: [{ i, x, y, r }] }
 //   ctx   二维画布，离屏、在屏都行；大小由叫的人先设好（w×dpr、h×dpr），这里不改
 //   bg    可选，已经解好的场景远景（星尘、城市才垫，压暗）；没有就用这一套的底色
 //   pad   { top: 88, bottom: 160 }；make(宽, 高) 离屏画布，不给就用 wx.createOffscreenCanvas
 //   spots 每一站的圆心和能点的半径，css 像素；h 不小于 need(站数, w) 时半径不小于 22，再矮就挤
 const LANDS = { stardust: () => require('../components/run-map/land-stardust.js'), paper: () => require('../components/run-map/land-paper.js'), survival: () => require('../components/run-map/land-survival.js'), cyber: () => require('../components/run-map/land-cyber.js') };
+const way = require('../components/run-map/way.js');
 const { CONF } = require('../components/run-map/film.js');
 const { hash } = require('../components/run-map/board.js');
 const { colorsFor } = require('./look-colors.js');
@@ -32,6 +33,23 @@ function place(n, w, h, pad) {
     const row = Math.floor(i / c), k = i % c, col = row % 2 ? c - 1 - k : k;
     return { x: SIDE + (w - SIDE * 2) * col / (c - 1), y: low - row * step + (k % 2 ? -SINK : SINK) * (rows > 1 ? 0.5 : 1) };
   }) };
+}
+/** 复用结局演出的投影。至少两处不同位置才按坐标摆；缺失点由 meters 插值。 */
+function layout(stops, w, h, pad, project) {
+  if (!project) return place(stops.length, w, h, pad);
+  const p = Object.assign({}, PAD, pad), coords = stops.map((s) => ({ lat: Number(s.lat), lng: Number(s.lng) }));
+  const valid = coords.filter(way.located);
+  if (valid.some((q) => q.lat !== valid[0].lat || q.lng !== valid[0].lng)) {
+    const at = way.place(way.meters(coords), w, h, { l: SIDE, r: w - SIDE, t: p.top, b: h - p.bottom });
+    let step = h;
+    for (let i = 1; i < at.length; i++) for (let j = 0; j < i; j++) {
+      const dy = Math.abs(at[i].y - at[j].y);
+      if (Math.hypot(at[i].x - at[j].x, dy) < 44.2) return place(stops.length, w, h, pad); // 热区直径 44，给坐标取整留余量
+      step = Math.min(step, dy);
+    }
+    return { at, c: 1, step };
+  }
+  return place(stops.length, w, h, pad);
 }
 /** 站和站之间连成圆滑的一条，回每一小点和它属于第几段 */
 function curve(at) {
@@ -103,7 +121,7 @@ function names(x, look, w, at, stops) {
 
 function drawRoute(ctx, opt) {
   const o = Object.assign({ dpr: 1, stops: [] }, opt), look = LANDS[String(o.look).toLowerCase()] ? String(o.look).toLowerCase() : 'stardust', { w, h, stops } = o, n = stops.length; o.pal = String(o.pal || 'default').toLowerCase();
-  const glow = colorsFor({ style: look, palette: o.pal, dice: true }).a, { c, step, at } = n ? place(n, w, h, o.pad) : { c: 1, step: 0, at: [] }, pts = n ? curve(at) : [];
+  const glow = colorsFor({ style: look, palette: o.pal, dice: true }).a, { c, step, at } = n ? layout(stops, w, h, o.pad, o.project) : { c: 1, step: 0, at: [] }, pts = n ? curve(at) : [];
   ctx.save(); ctx.setTransform(o.dpr, 0, 0, o.dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   ground(ctx, o, look, pts, at);
   /* 两头都走过的那一段才是走过的；连着的并成一条 */

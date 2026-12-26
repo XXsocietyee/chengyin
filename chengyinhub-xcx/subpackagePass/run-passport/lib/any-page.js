@@ -2,7 +2,7 @@
 /* 护照打开以后，故事页（pages/play）那一侧的事：读、摆上去、合上以后去哪。放在这个分包里，故事页只留开关（pages/play/utils/any-pass.js）。
    page 是故事页，job 是这一次打开 {kind: 'first' | 'seen' | 'open', key, live()}。 */
 const { tripOf, passLook, createWallet, back } = require('./any.js');
-const { cardOf } = require('./card.js');
+const routeCard = require('./card.js');
 const sticker = require('../sticker.js');
 const { current } = require('../../../utils/pet-choice.js');
 const { toTimestamp } = require('../../../utils/datetime.js');
@@ -37,7 +37,8 @@ async function read(page, job, { req, book }) {
     const elapsed = tookOf(report), { summary, title, badge } = end || {}, { book: more, rewards } = report || {};
     if (!half && elapsed) { page._reportElapsed = elapsed; page._reportElapsedKey = job.key; } // 用时先认战报的
     if (end) page._endingBadge = badge || null;
-    const trip = tripOf(page.data, { half, report, id: (page._routeState || {}).sessionId, ending: summary || title || '', sum: book.sumOf(page, null, more), got: book.gotOf(page, (rewards || {}).nodes, more) }); // 和掷骰那本同一份算法
+    const data = half ? { ...page.data, nodes: (page.data.nodes || []).filter((n) => n && !n.skipped) } : page.data;
+    const trip = tripOf(data, { half, report, id: (page._routeState || {}).sessionId, ending: summary || title || '', sum: book.sumOf(page, null, more), got: book.gotOf(page, (rewards || {}).nodes, more) }); // 和掷骰那本同一份算法
     if (!trip) { if (half) page._passClose(); else page._passOld(); return; }
     show(page, job, trip, req);
   };
@@ -47,7 +48,7 @@ function show(page, job, trip, req) {
   const half = job.kind === 'open', seen = job.kind !== 'first', on = () => job.live() && (page.data.pass || {}).on;
   const data = { trips: [trip], seen, column: true, pet: current(), road: { ok: half } };
   if (seen) data.actions = half ? [] : [{ type: 'share', text: '分享' }, { type: 'route', text: '回到路线' }];
-  job.free = () => { clearTimeout(job.mount); clearTimeout(job.retry); if (job.wallet) job.wallet.free(); };
+  job.free = () => { clearTimeout(job.mount); clearTimeout(job.retry); clearTimeout(job.cardRetry); if (job.wallet) job.wallet.free(); };
   if (!half) {
     job.wallet = createWallet({ page, send: (url, method, q) => req(url, method, q, undefined, true), put: (ticket) => { data.ticket = ticket; if (on()) page.setData({ 'pass.data.ticket': ticket }); } });
     job.wallet.ready();
@@ -55,12 +56,42 @@ function show(page, job, trip, req) {
     page._finishShownKey = job.key;
   }
   const look = passLook(page._look);
+  const progress = () => JSON.stringify((page.data.nodes || []).filter((n) => n && n.done && !n.skipped)
+    .map((n) => [n.nodeId, n.doneAt, n.lat, n.lng, n.name]));
+  const before = half && progress();
+  const currentTrip = () => {
+    if (!on()) return false;
+    if (!half) return true;
+    if (page.data.allDone || page.data.topicCompleted) return false;
+    const sessionId = (page._routeState || {}).sessionId, now = page.data.pass.data.trips[0];
+    return /^[1-9]\d*$/.test(trip.id) && (typeof sessionId === 'string' || Number.isSafeInteger(sessionId)) &&
+      String(sessionId) === trip.id && (!page.data.routeSessionId || String(page.data.routeSessionId) === trip.id) &&
+      now && now.open && now.id === trip.id && now.done === trip.done && trip.done > 0 && progress() === before;
+  };
   page.setData({ pass: { on: true, data, ...look } }, () => {
+    if (!on()) return;
     job.mount = setTimeout(() => { if (!job.live()) return; const c = page.selectComponent('#passBook'); if (c && c.marks) page._passMiss = 0; else page._passFail(); }, MOUNT_WAIT);
-    if (half) return;
-    page._fbRunFinish();
-    // 路线卡要现画，晚几秒补进来；画不成那一页就不出
-    cardOf(page, look).then((url) => { if (url && on()) page.setData({ 'pass.data.trips': [{ ...trip, card: { url, title: trip.route } }] }); });
+    if (!half) page._fbRunFinish();
+    // 保留页面上的投影和局次。中途只认这次打开时已经走过的站。
+    const draw = async (again) => {
+      if (!currentTrip()) return;
+      let url;
+      try {
+        url = await routeCard.cardOf(page, look);
+        // 旧版画法可能连未到站也画了；有站位记录时核对实际站数。
+        const spots = half && url && routeCard.mark && routeCard.mark({}, url).spots;
+        if (spots && spots.length !== trip.done) url = '';
+      } catch (e) { url = ''; }
+      if (!currentTrip()) return;
+      if (typeof url !== 'string' || !url.trim()) {
+        if (half && !again) job.cardRetry = setTimeout(() => draw(true), AGAIN[0]);
+        return;
+      }
+      const card = { url, title: trip.route };
+      if (half) card.routeCardScope = { doneOnly: true, sessionId: trip.id, done: trip.done };
+      page.setData({ 'pass.data.trips': [{ ...trip, card }] });
+    };
+    draw(false);
   });
 }
 
