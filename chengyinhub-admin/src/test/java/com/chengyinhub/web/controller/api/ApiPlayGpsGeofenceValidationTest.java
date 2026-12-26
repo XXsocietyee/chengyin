@@ -34,6 +34,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Collections;
 import java.util.Date;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -608,6 +609,257 @@ class ApiPlayGpsGeofenceValidationTest
         when(fixture(IShopDayProofService.class, "shopDayProofService").runStarted(eq(PLAYER), eq(ACTIVITY), any())).thenReturn(true);
         assertEquals(200, arrive(null, null).get("code"));
         verify(progressionService).onNodeDone(PLAYER);
+    }
+
+    @Test
+    void confirmedPhotoSkipFinishesAPhotoStopOnArrivalButKeepsTheStartCheck() {
+        node.setTemplateId(60L);
+        CmsMemberTemplate template = new CmsMemberTemplate(); template.setValidationMethod(2);
+        when(templateService.selectCmsMemberTemplateById(60L)).thenReturn(template);
+        var advanced = mock(com.chengyinhub.business.service.IAdvancedGameRuntimeService.class);
+        PlayNodeAccessTestFixtures.setField(controller, "advancedGameRuntimeService", advanced);
+        assertEquals("该站需完成对应任务后才能打卡", arrive(null, null).get("msg"));
+        when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        // 跳过照片不是现场证明:还没开局时仍要起点 300 米内的定位。
+        assertEquals("ARRIVE_LOCATION_MISSING", arrive(null, null).get("errorCode"));
+        verifyNoProgressAndNoReward();
+        when(fixture(IShopDayProofService.class, "shopDayProofService").runStarted(eq(PLAYER), eq(ACTIVITY), any())).thenReturn(true);
+        assertEquals(200, arrive(null, null).get("code"));
+        verify(progressionService).onNodeDone(PLAYER);
+    }
+
+    @Test
+    void photoSkipDoesNotFinishScanStopsPhotoFiltersOrStores() {
+        var advanced = freeCollectStation(2, true, false);
+        when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        assertEquals("该站需完成对应任务后才能打卡", arrive(null, null).get("msg"));
+        fixture(ICmsTopicService.class, "cmsTopicService").selectCmsTopicById(TOPIC)
+                .setProductType(com.chengyinhub.common.constant.PlayMode.LINEAR_ORIENTEERING);
+        CmsMemberTemplate template = templateService.selectCmsMemberTemplateById(60L);
+        template.setSensorType("filter_shot");
+        assertEquals("该站需完成对应任务后才能打卡", arrive(null, null).get("msg"));
+        template.setSensorType(null); template.setValidationMethod(4);
+        assertEquals("该站需完成对应任务后才能打卡", arrive(null, null).get("msg"));
+        verifyNoProgressAndNoReward();
+    }
+
+    // ---- QA-451:主题路线(本局有主题配置、按发布冻结站点内容)上的「不拍照继续」 ----
+
+    private static final String THEME_SNAPSHOT = "\"runtimeSnapshotVersion\":1,"
+            + "\"themeConfig\":{\"schemaVersion\":1,\"hpName\":\"体力\","
+            + "\"endings\":[{\"id\":\"walked\",\"title\":\"走完了\",\"fallback\":true,\"success\":true}]},";
+    /** 新制冻结:判定方式冻在模板呈现里(contentSnapshotVersion=1)。 */
+    private static final String FROZEN_PHOTO_STOP = "{\"contentSnapshotVersion\":1,\"templateId\":60,"
+            + "\"nodePresentation\":{\"id\":46,\"topicId\":44,\"templateId\":60},"
+            + "\"templatePresentation\":{\"title\":\"拍下路灯\",\"validationMethod\":2}}";
+    /** 改动前开的局:老快照只有答案区的 validationMethod。 */
+    private static final String LEGACY_PHOTO_STOP = "{\"validationMethod\":2}";
+
+    private com.chengyinhub.business.service.IAdvancedGameRuntimeService themedPhotoRun(String frozenStop,
+            com.chengyinhub.business.domain.route.TopicRouteState next) {
+        fixture(ICmsTopicService.class, "cmsTopicService").selectCmsTopicById(TOPIC)
+                .setProductType(com.chengyinhub.common.constant.PlayMode.LINEAR_ORIENTEERING);
+        node.setTemplateId(60L);
+        // 草稿已改成到点即完成:本局仍按冻结的拍照站判,不读当前模板。
+        CmsMemberTemplate draft = new CmsMemberTemplate(); draft.setValidationMethod(0);
+        when(templateService.selectCmsMemberTemplateById(60L)).thenReturn(draft);
+        BasicPlayCommandFixtures.routeVersion(controller, ACTIVITY, TOPIC, 3);
+        com.chengyinhub.business.mapper.TopicRouteSessionMapper routes = fixture(
+                com.chengyinhub.business.mapper.TopicRouteSessionMapper.class, "playCommandRouteMapper");
+        routes.selectCurrentByOwner(ACTIVITY, TOPIC, PLAYER).setConfigSnapshotJson(
+                "{" + THEME_SNAPSHOT + "\"nodeAnswers\":{\"" + NODE + "\":" + frozenStop + "}}");
+        var route = mock(com.chengyinhub.business.service.ITopicRouteRuntimeService.class);
+        when(route.canPlay(eq(PLAYER), eq(TOPIC), eq(ACTIVITY), eq(NODE), any())).thenReturn(true);
+        PlayNodeAccessTestFixtures.setField(controller, "topicRouteRuntimeService", route);
+        var coordinator = mock(com.chengyinhub.web.service.TopicRouteCompletionCoordinator.class);
+        when(coordinator.advanceOriginal(eq(PLAYER), eq(TOPIC), eq(ACTIVITY), eq(NODE), eq(99L), any(), eq(3),
+                eq("player-node-progress:701"), any(), any())).thenReturn(next);
+        PlayNodeAccessTestFixtures.setField(controller, "topicRouteCompletionCoordinator", coordinator);
+        var advanced = mock(com.chengyinhub.business.service.IAdvancedGameRuntimeService.class);
+        // 跳过与留念照都只是记录不是核验:奖励封顶同一档(真服务见 AdvancedGameRuntimeServiceImplTest)。
+        when(advanced.rewardCappedToXpBadge(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        PlayNodeAccessTestFixtures.setField(controller, "advancedGameRuntimeService", advanced);
+        PlayNodeAccessTestFixtures.setField(controller, "photoUploadFactVerifier",
+                (com.chengyinhub.web.service.play.PlayPhotoCommandApplication.PlayPhotoUploadFactVerifier) (picUrl, memberId) -> { });
+        when(fixture(IShopDayProofService.class, "shopDayProofService").runStarted(eq(PLAYER), eq(ACTIVITY), any())).thenReturn(true);
+        when(progressService.insertPlayerNodeProgress(any())).thenAnswer(call -> {
+            call.<PlayerNodeProgress>getArgument(0).setId(701L); return 1;
+        });
+        when(completionAwardService.grantOnce(anyLong(), anyLong(), anyLong(), any(), any())).thenReturn(new TopicCompletionAwardVO());
+        return advanced;
+    }
+
+    private static com.chengyinhub.business.domain.route.TopicRouteState routeAt(Long current, String status) {
+        var state = new com.chengyinhub.business.domain.route.TopicRouteState();
+        state.setRouteMode("LINEAR"); state.setStatus(status); state.setSessionId(99L); state.setVersion(4);
+        state.setCurrentNodeId(current);
+        return state;
+    }
+
+    /** 本次完成带出的全部奖励写入(积分、成长、徽章、掉落、券、通关奖)与路线推进参数,用来比对跳过与交照片。 */
+    private java.util.List<String> rewardAndRouteCalls() {
+        java.util.List<String> calls = new java.util.ArrayList<>();
+        for (Object rewards : new Object[] { pointsAwardService, progressionService, completionAwardService,
+                fixture(IGrowthService.class, "growthService"), fixture(IRewardDropService.class, "rewardDropService"),
+                fixture(ISmsCouponHistoryService.class, "smsCouponHistoryService") })
+            for (var call : org.mockito.Mockito.mockingDetails(rewards).getInvocations())
+                calls.add(call.getMethod().getName() + java.util.Arrays.toString(call.getArguments()));
+        for (var call : org.mockito.Mockito.mockingDetails(PlayNodeAccessTestFixtures.getField(controller,
+                "topicRouteCompletionCoordinator")).getInvocations()) {
+            Object[] args = call.getArguments().clone();
+            args[5] = "<routeActionId>"; // 每次请求自带的动作标识,其余参数必须一致
+            calls.add(call.getMethod().getName() + java.util.Arrays.toString(args));
+        }
+        java.util.Collections.sort(calls);
+        return calls;
+    }
+
+    private void clearRewardAndRouteCalls() {
+        org.mockito.Mockito.clearInvocations(pointsAwardService, progressionService, completionAwardService,
+                fixture(IGrowthService.class, "growthService"), fixture(IRewardDropService.class, "rewardDropService"),
+                fixture(ISmsCouponHistoryService.class, "smsCouponHistoryService"),
+                PlayNodeAccessTestFixtures.getField(controller, "topicRouteCompletionCoordinator"));
+    }
+
+    @Test
+    void themedRunConfirmedPhotoSkipFinishesTheStopWithThePhotoRewardOnceAndOpensTheNextStop() throws Exception {
+        var advanced = themedPhotoRun(FROZEN_PHOTO_STOP, routeAt(47L, "ACTIVE"));
+        assertEquals("该站需完成对应任务后才能打卡", arrive(null, null).get("msg"), "冻结的是拍照站,不按草稿到点即完成");
+        verifyNoProgressAndNoReward();
+
+        AjaxResult photo = BasicPlayCommandFixtures.photo(controller, ACTIVITY.toString(), NODE.toString(),
+                "/profile/upload/2026/12/25/0123456789abcdef0123456789abcdef.jpg", null, "themed-photo", 3);
+        assertEquals(200, photo.get("code"), String.valueOf(photo));
+        java.util.List<String> photoRewards = rewardAndRouteCalls();
+        org.junit.jupiter.api.Assertions.assertTrue(photoRewards.stream().anyMatch(call -> call.startsWith("advanceOriginal"))
+                && photoRewards.stream().anyMatch(call -> call.startsWith("onNodeDone")), "交照片确实收了尾:" + photoRewards);
+        clearRewardAndRouteCalls();
+
+        when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        AjaxResult skip = BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "themed-skip", 3, null);
+        assertEquals(200, skip.get("code"), String.valueOf(skip));
+        Map<?, ?> data = (Map<?, ?>) skip.get("data");
+        assertEquals(Boolean.TRUE, data.get("firstTime"), "这一站完成了");
+        assertEquals("XP_BADGE_ONLY", data.get("rewardCeiling"));
+        assertEquals(47L, ((com.chengyinhub.business.domain.route.TopicRouteState) data.get("routeState")).getCurrentNodeId(), "下一站打开");
+        assertEquals(photoRewards, rewardAndRouteCalls(), "跳过与交照片:同样的奖励、同样的路线推进");
+        verify(pointsAwardService, never()).award(anyLong(), anyLong(), anyLong(), any());
+        verify(progressionService).onNodeDone(PLAYER);
+
+        // 同一请求重发:原样回执,不再发奖、不再推进。
+        clearRewardAndRouteCalls();
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        AjaxResult replay = BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "themed-skip", 3, null);
+        assertEquals(json.readTree(json.writeValueAsBytes(skip)), json.readTree(json.writeValueAsBytes(replay)));
+        assertEquals(java.util.List.of(), rewardAndRouteCalls(), "重发不发第二份奖励");
+    }
+
+    @Test
+    void themedRunPhotoSkipAgainAfterFinishingNeverPaysASecondReward() {
+        var advanced = themedPhotoRun(FROZEN_PHOTO_STOP, routeAt(47L, "ACTIVE"));
+        when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        assertEquals(200, BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "themed-skip-first", 3, null).get("code"));
+        clearRewardAndRouteCalls();
+        // 换了请求标识再点一次:进度行已在(唯一键冲突),只回「该节点已完成」。
+        PlayerNodeProgress done = new PlayerNodeProgress();
+        done.setId(701L); done.setMemberId(PLAYER); done.setActivityId(ACTIVITY); done.setTopicId(TOPIC);
+        done.setNodeId(NODE); done.setStatus(1);
+        when(progressService.selectPlayerNodeProgressList(any())).thenReturn(Collections.singletonList(done));
+        org.mockito.Mockito.doThrow(new org.springframework.dao.DuplicateKeyException("uk_progress"))
+                .when(progressService).insertPlayerNodeProgress(any());
+        AjaxResult again = BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "themed-skip-again", 3, null);
+        assertEquals(200, again.get("code"));
+        assertEquals("该节点已完成", again.get("msg"));
+        assertEquals(Boolean.FALSE, ((Map<?, ?>) again.get("data")).get("firstTime"));
+        verify(pointsAwardService, never()).award(anyLong(), anyLong(), anyLong(), any());
+        verify(progressionService, never()).onNodeDone(anyLong());
+        verify(fixture(IGrowthService.class, "growthService"), never()).addExp(anyLong(), org.mockito.ArgumentMatchers.anyInt(), any());
+    }
+
+    @Test
+    void themedRunUnconfirmedPhotoSkipFinishesNothing() {
+        themedPhotoRun(FROZEN_PHOTO_STOP, routeAt(47L, "ACTIVE"));
+        AjaxResult refused = BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "themed-not-confirmed", 3, null);
+        assertEquals("TASK_REQUIRED", refused.get("errorCode"));
+        verifyNoProgressAndNoReward();
+        verify(fixture(IGrowthService.class, "growthService"), never()).addExp(anyLong(), org.mockito.ArgumentMatchers.anyInt(), any());
+        org.mockito.Mockito.verifyNoInteractions(PlayNodeAccessTestFixtures.getField(controller, "topicRouteCompletionCoordinator"));
+    }
+
+    @Test
+    void themedRunLastStopSkippedEndsTheRunNormally() {
+        var advanced = themedPhotoRun(FROZEN_PHOTO_STOP, routeAt(null, "COMPLETED"));
+        when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        PlayerNodeProgress done = new PlayerNodeProgress();
+        done.setMemberId(PLAYER); done.setActivityId(ACTIVITY); done.setTopicId(TOPIC); done.setNodeId(NODE); done.setStatus(1);
+        when(progressService.selectPlayerNodeProgressList(any())).thenReturn(Collections.singletonList(done));
+        AjaxResult last = BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "themed-skip-last", 3, null);
+        assertEquals(200, last.get("code"), String.valueOf(last));
+        Map<?, ?> data = (Map<?, ?>) last.get("data");
+        assertEquals(Boolean.TRUE, data.get("completed"), "最后一站收尾即通关");
+        assertEquals("COMPLETED", ((com.chengyinhub.business.domain.route.TopicRouteState) data.get("routeState")).getStatus());
+        // 通关奖与拍照站同口径封顶:只发探索值、徽章与通关勋章,发一次。
+        verify(completionAwardService).grantOnce(PLAYER, TOPIC, ACTIVITY, null,
+                com.chengyinhub.common.constant.RewardPolicy.XP_BADGE_ONLY);
+        verify(completionAwardService, never()).grantOnce(anyLong(), anyLong(), anyLong(), any());
+    }
+
+    @Test
+    void themedRunFrozenBeforeThisChangeStillFinishesBySkip() {
+        var advanced = themedPhotoRun(LEGACY_PHOTO_STOP, routeAt(47L, "ACTIVE"));
+        when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        AjaxResult skip = BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "legacy-skip", 3, null);
+        assertEquals(200, skip.get("code"), String.valueOf(skip));
+        assertEquals(Boolean.TRUE, ((Map<?, ?>) skip.get("data")).get("firstTime"));
+        verify(progressionService).onNodeDone(PLAYER);
+        verify(templateService, never()).selectCmsMemberTemplateById(60L);
+    }
+
+    @Test
+    void themedTaskRunConfirmedPhotoSkipRecordsTheArrivalForTheTaskWithoutTheOldNodeReward() {
+        var advanced = themedPhotoRun(FROZEN_PHOTO_STOP, routeAt(47L, "ACTIVE"));
+        var route = fixture(com.chengyinhub.business.service.ITopicRouteRuntimeService.class, "topicRouteRuntimeService");
+        when(route.genericPlayer(PLAYER, TOPIC, ACTIVITY)).thenReturn(true);
+        when(route.nodeArrivalConfig(PLAYER, TOPIC, ACTIVITY, NODE)).thenReturn(new com.fasterxml.jackson.databind.ObjectMapper()
+                .createObjectNode().put("longitude", NODE_LNG).put("latitude", NODE_LAT));
+        when(route.recordPlayerArrival(eq(PLAYER), eq(TOPIC), eq(ACTIVITY), eq(NODE), eq("task-skip"), eq(3), eq("GPS")))
+                .thenReturn(Collections.singletonMap("version", 4));
+        assertEquals("TASK_REQUIRED", BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "task-not-confirmed", 3, null).get("errorCode"), "没确认不记到达");
+        verify(route, never()).recordPlayerArrival(anyLong(), anyLong(), anyLong(), anyLong(), any(), any(), any());
+
+        when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        when(fixture(com.chengyinhub.business.mapper.CmsRegistrationMapper.class, "cmsRegistrationMapper")
+                .markFirstSuccessfulScan(anyLong(), anyLong(), anyLong(), anyLong(), any())).thenReturn(1);
+        AjaxResult skip = BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "task-skip", 3, null);
+        assertEquals(200, skip.get("code"), String.valueOf(skip));
+        assertEquals(Collections.singletonMap("version", 4), ((Map<?, ?>) skip.get("data")).get("themeRuntime"));
+        verify(route).recordPlayerArrival(PLAYER, TOPIC, ACTIVITY, NODE, "task-skip", 3, "GPS");
+        // 任务局的奖励只由任务结算发,到达这一步不走旧节点奖励链。
+        verifyNoProgressAndNoReward();
+        org.mockito.Mockito.verifyNoInteractions(PlayNodeAccessTestFixtures.getField(controller, "topicRouteCompletionCoordinator"));
+    }
+
+    @Test
+    void themedRunLockedStopCannotBeFinishedBySkip() {
+        var advanced = themedPhotoRun(FROZEN_PHOTO_STOP, routeAt(47L, "ACTIVE"));
+        when(advanced.photoSkippedAtStation(PLAYER, ACTIVITY, TOPIC, NODE)).thenReturn(true);
+        var route = fixture(com.chengyinhub.business.service.ITopicRouteRuntimeService.class, "topicRouteRuntimeService");
+        when(route.canPlay(eq(PLAYER), eq(TOPIC), eq(ACTIVITY), eq(NODE), any())).thenReturn(false);
+        AjaxResult locked = BasicPlayCommandFixtures.arrive(controller, ACTIVITY.toString(), NODE.toString(),
+                null, null, null, "locked-skip", 3, null);
+        assertNotEquals(200, locked.get("code"));
+        assertEquals("该地点尚未解锁", locked.get("msg"));
+        verifyNoProgressAndNoReward();
+        org.mockito.Mockito.verifyNoInteractions(PlayNodeAccessTestFixtures.getField(controller, "topicRouteCompletionCoordinator"));
     }
 
     @Test
