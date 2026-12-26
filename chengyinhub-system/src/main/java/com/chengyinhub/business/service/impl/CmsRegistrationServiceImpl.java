@@ -3868,7 +3868,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
 
     /**
      * 报名卡副标题里的时间：自选日期票用参与日期；场次票用场次开始时间；都没有就不写。
-     * 订单下单时复制了当地时区(cms_registration.timezone)就按 ClubEventZone.label 写当地时刻 + 时区缩写;
+     * 时区按 {@link #noticeZone}(订单,否则活动/路线);非中国时间就按 ClubEventZone.label 写当地时刻 + 时区缩写,
      * 没有时区(或与中国时间同规则)时逐字与原来相同(北京时间、无后缀)。
      */
     private String signupNoticeWhen(CmsRegistration paid) {
@@ -3879,16 +3879,28 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         CmsActivity activity = cmsActivityMapper.selectCmsActivityById(paid.getOwnerId());
         if (activity == null || activity.getStartDate() == null) return null;
         return com.chengyinhub.business.service.support.ClubEventZone.label(activity.getStartDate(),
-                signupNoticeZone(paid), "yyyy-MM-dd HH:mm");
+                noticeZone(paid), "yyyy-MM-dd HH:mm");
     }
 
-    /** 订单复制的当地时区;没有、不合法或读不到都按没有(北京时间),报名通知不因此挡住付款事务。 */
-    private java.time.ZoneId signupNoticeZone(CmsRegistration paid) {
+    /**
+     * 通知里写时刻用的时区:订单下单时复制的时区(cms_registration.timezone);订单没有(或存量值不合法)时
+     * 用活动 / 已发布路线的时区(同 {@link #purchaseTimezone});都没有为 null(北京时间,与今天相同)。
+     * 读失败一律按没有处理,不抛异常,通知不因此挡住付款事务或提醒批次。
+     */
+    @Override
+    public java.time.ZoneId noticeZone(CmsRegistration order) {
+        if (order == null) return null;
         try {
-            if (paid.getTimezone() == null) attachTimezones(java.util.Collections.singletonList(paid));
-            return com.chengyinhub.business.service.support.ClubEventZone.stored(paid.getTimezone());
+            if (order.getTimezone() == null && order.getId() != null) {
+                attachTimezones(java.util.Collections.singletonList(order));
+            }
+            java.time.ZoneId own = com.chengyinhub.business.service.support.ClubEventZone.stored(order.getTimezone());
+            if (own != null) return own;
+            Integer ownerType = order.getOwnerType() == null ? null : order.getOwnerType().intValue();
+            return com.chengyinhub.business.service.support.ClubEventZone.stored(
+                    purchaseTimezone(ownerType, order.getOwnerId()));
         } catch (RuntimeException unreadable) {
-            logger.warn("报名通知读取订单时区失败,按北京时间 registrationId={}", paid.getId());
+            logger.warn("通知读取订单时区失败,按北京时间 registrationId={}", order.getId());
             return null;
         }
     }
