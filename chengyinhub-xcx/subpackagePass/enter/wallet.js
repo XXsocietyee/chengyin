@@ -22,6 +22,8 @@ function create(page) {
   let canvas = null, half = null, rest = null, game = null, sig = '', shown = null, turn = 0, timer = null, home = null, style = '', doing = '', wait = null, cut = 0, lift = false, got = false, sky = false, late = false
   const hand = Hand.create(), now = () => Date.now(), raf = (fn) => canvas.requestAnimationFrame(fn), make = (width, height) => wx.createOffscreenCanvas({ type: '2d', width, height })
   const item = () => (page.data.ticketList || [])[page.data.currentSwiperTicket]
+  // 追加别的票、队伍信息到了，只需重画，不取消当前票的点击。
+  const target = () => { const t = item(); return t && JSON.stringify([t.wKey, t.ownerId, t.wGo, t.wLocked, t.wEnter, t.wSoft]) }
   const key = () => { const t = item(), d = page.data; return t ? JSON.stringify([t.wKey, t.wEnter, t.wLook, t.wTitle, t.wSub, t.wTag, t.wImg, t.wGo, d.ticketList.length, d.currentTeam, current()]) : '' }
   const calm = () => { const g = page._glass; return !!g && !g.dead && !g.raf && !g.drag && !g.pending && page.data.glassOn && !page.data.flipped && !page._hidden }
   const query = (fill) => new Promise((give) => { const q = wx.createSelectorQuery().in(page); fill(q); q.exec(give) })
@@ -52,7 +54,7 @@ function create(page) {
   }
   /** 浮着等，最多 ms，到点叫 end */
   function stand(o, ms, end) {
-    const w = wait = Object.assign({ key: key(), by: now() + ms }, o)
+    const w = wait = Object.assign({ key: target(), by: now() + ms }, o)
     w.end = () => { if (wait === w) end(w) }
     w.timer = setTimeout(w.end, ms)
     page._enterLift()
@@ -171,7 +173,7 @@ function create(page) {
     begin()
   }
   /** 等着的时候换了票：不等了 */
-  const check = () => { if (wait && wait.key !== key()) quit() }
+  const check = () => { if (wait && wait.key !== target()) quit() }
   /** 停稳了就备。票换了、字变了重备；备好了没变就不动 */
   function arm() {
     if (game || lift || !item() || !R.has(item().wEnter)) return
@@ -233,8 +235,19 @@ function create(page) {
   }
   /** 票夹这就关了：现在这张票留在内存里，半路退回来新开的那张票夹先摆它（signup/index.js 的 _leftHand）。只挑排版要的，手机号、入场码不带 */
   function ticket() {
-    const t = item(), key = t && (t.wSeat ? '_seat' : '_topic'), row = t && ((page[key] || {}).list || []).find((r) => String(t.wSeat ? 'seat-' + r.invitationId : r.id) === String(t.id))
-    return row ? { key, row: Object.assign(some(row, ROW), row.cmsTopic ? { cmsTopic: some(row.cmsTopic, TOPIC) } : null), owner: page._walletOwner, topicId: t.ownerId, record: t.wGo === '查看记录' } : null
+    const t = item()
+    if (!t) return null
+    const key = t.wSeat ? '_seat' : '_topic', same = (r) => String(t.wSeat ? 'seat-' + r.invitationId : r.id) === String(t.id)
+    // 列表还没取回时，屏上显示的是护照交过来的那一行。
+    const row = ((page[key] || {}).list || []).find(same) || (page._hand && page._hand.rows[key] || []).find(same)
+    if (!row) return null
+    const saved = some(row, ROW)
+    if (row.cmsTopic) {
+      saved.cmsTopic = some(row.cmsTopic, TOPIC)
+      // 轮播图补出的封面也要跟票回来，只带卡面选中的这一张。
+      if (!String(saved.cmsTopic.imgUrl || '').trim() && t.wImg) saved.cmsTopic.imgUrl = t.wImg
+    }
+    return { key, row: saved, owner: page._walletOwner, topicId: t.ownerId, record: t.wGo === '查看记录' }
   }
   /** 等着的、备好了：换上来演 */
   function begin() {
@@ -278,14 +291,14 @@ function create(page) {
       const o = stand({ url, fall, short: true }, Math.max(0, (by || now() + GET) - now()), give)
       if (has('play')) o.end(); else pack('play').then(o.end)
     })
-    const same = w.key === key()
-    if (!same || page._unloaded || page._hidden) { quit(); return }
+    if (w !== wait) return
+    if (w.key !== target() || page._unloaded || page._hidden) { quit(); return }
     if (!has('play')) { again(); return }
     ahead()
     const mine = cut, left = () => mine !== cut || page._unloaded || page._hidden
     try {
       const [cv, go] = await Promise.race([Promise.all([still(), query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]), new Promise((f, drop) => setTimeout(drop, 3000, new Error('慢')))]), [pic, near] = await Promise.all([save(cv, 'jpg'), beside(cv)])
-      if (left()) return
+      if (left() || w !== wait) return
       if (!pic) throw new Error('票夹没存下')
       const b = go && go[0], note = { look: t.wEnter || t.wSoft, short: true, pic, tint: tintOf(cv), go: b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null, card: cardOf() }
       quit()
@@ -297,14 +310,14 @@ function create(page) {
   }
   return {
     arm, check, peek, off() { off(); if (page._hidden) sky = false },
-    get busy() { return !!(game || wait || lift) }, get ready() { return !!sig }, get t() { return game ? game.t : 0 },
+    get busy() { return !!(game || wait || lift || (page.data.enterDim && page.data.enterCut)) }, get ready() { return !!sig }, get t() { return game ? game.t : 0 },
     /** 点了「开始游戏」。备好了马上演，没备好停着等，等不到、画不了走短版。fall：连短版都不行，照平常开页 */
     go(url, fall) {
       if (game || wait || lift) return
       if (page.data.reduced || (item() || {}).wSoft || page._enterBad || (page._glass ? page._glass.dead : !page.data.glassWant)) { short(url, fall); return }
       if (sig === key() && calm()) { show(0, () => act({ url, fall, by: now() + GET })); return }
       stand({ url, fall }, GET, (w) => {
-        if (w.key !== key()) { quit(); return }
+        if (w.key !== target()) { quit(); return }
         if (got || late) { late = false; short(url, fall, w.by) } else { late = true; again() }   // 图一直不来：第二回就不再等它
       })
       soon()
