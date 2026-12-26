@@ -368,8 +368,11 @@ public class ApiActivityController extends BaseController {
         TableDataInfo data = getDataTable(list);
         if (publicList) {
             List<PublicActivityListVO> publicRows = new ArrayList<>();
+            Map<Long, String> zones = eventZones(activityIds);
             for (CmsActivity activity : list) {
-                publicRows.add(PublicActivityListVO.from(activity));
+                PublicActivityListVO row = PublicActivityListVO.from(activity);
+                row.setTimezone(zones.get(activity.getId()));
+                publicRows.add(row);
             }
             data.setRows(publicRows);
         }
@@ -496,8 +499,11 @@ public class ApiActivityController extends BaseController {
 
         TableDataInfo data = getDataTable(list);
         List<PublicActivityListVO> publicRows = new ArrayList<>();
+        Map<Long, String> zones = eventZones(activityIds);
         for (CmsActivity activity : list) {
-            publicRows.add(PublicActivityListVO.from(activity));
+            PublicActivityListVO row = PublicActivityListVO.from(activity);
+            row.setTimezone(zones.get(activity.getId()));
+            publicRows.add(row);
         }
         data.setRows(publicRows);
         return AjaxResult.success(data);
@@ -851,6 +857,14 @@ public class ApiActivityController extends BaseController {
         if (request == null || request.getRequestId() == null || request.getRequestId().isBlank()) return publishOnce(request);
         return authorWriteReceipts.execute(getAppUserId(), "ACTIVITY_PUBLISH", request.getRequestId(), request,
                 () -> publishOnce(request));
+    }
+
+    /** 读侧:活动当地时区(活动列,否则系列);未装配时一律未声明。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventZoneResolver;
+
+    private Map<Long, String> eventZones(List<Long> activityIds) {
+        return clubEventZoneResolver == null ? java.util.Collections.emptyMap() : clubEventZoneResolver.zoneIdsOf(activityIds);
     }
 
     /** 时区写入总闸;关(或未装配)时 timezone 忽略。 */
@@ -1382,6 +1396,7 @@ public class ApiActivityController extends BaseController {
             }
             ActivityInfoVO activityInfoVO = new ActivityInfoVO();
             BeanUtils.copyBeanProp(activityInfoVO, cmsActivity);
+            activityInfoVO.setTimezone(eventZones(java.util.Collections.singletonList(activityId)).get(activityId));
             /* CU-M-106:活动状态的判定与「我的项目」列表共用 ActivityLifecycle —— cms_activity.status
                是审核码(0 待审 / 1 通过 / 2 未过),不是 official_event 那套 0..9 生命周期码。
                详情页过去拿它查生命周期表,审核通过(1)就被念成「即将开始」,而同一行在列表说「进行中」。 */
@@ -1473,7 +1488,8 @@ public class ApiActivityController extends BaseController {
                     viewRegistration.setTicketId(listOmsTicket.get(i).getId());
                     viewRegistration.setRegistrationStatus(2);
                     List<ViewRegistration> viewRegistrationList = viewRegistrationService.selectRegistrationSummaries(viewRegistration);
-                    publicTickets.add(PublicTicketVO.from(listOmsTicket.get(i), viewRegistrationList));
+                    publicTickets.add(PublicTicketVO.from(listOmsTicket.get(i), viewRegistrationList)
+                            .withEventTimezone(activityInfoVO.getTimezone()));
                 }
                 activityInfoVO.setOmsTicketList(publicTickets);
             }
