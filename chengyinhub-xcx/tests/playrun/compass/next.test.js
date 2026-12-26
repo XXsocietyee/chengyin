@@ -67,7 +67,7 @@ test('展开着空位进了屏：同一张卡直接飞下去；落着的时候�
   const w = use(t); assert.equal(w.mode, 'open'); w.page.seat = { left: 16, top: 500, width: 358, height: 88 }; w.d.dice.gate = true; w.go(800); assert.equal(w.mode, 'end'); w.scroll(120); w.go(7000); assert.equal(w.mode, 'end')
 })
 test('展开着正文从卡下面开始，收了还原', (t) => {
-  const w = use(t); w.c.touch(); const e = { top: 160, bottom: 150 }; assert.deepEqual(w.c.edge(e), e); w.c.open(); assert.deepEqual(w.c.edge(e), { top: 223, bottom: 150 }, "正文在最上头：渐隐收进卡里，章名不变淡"); w.c.touch(); assert.deepEqual(w.c.edge(e), e)
+  const w = use(t); w.c.touch(); const e = { top: 160, bottom: 150 }; assert.deepEqual(w.c.edge(e), e); w.c.open(); assert.deepEqual(w.c.edge(e), { top: 237, bottom: 150 }, "正文在最上头：渐隐收进卡里，章名不变淡"); w.c.touch(); assert.deepEqual(w.c.edge(e), e)
 })
 test('罗盘在卡开着时点：卡收起，出小地图；卡只有一个节点，页面上只挂一处，原来的罗盘这时藏着', (t) => {
   const w = use(t); w.c.act('next-dial'); assert.equal(w.mode, 'dial'); assert.equal(w.did('小地图'), 1)
@@ -105,7 +105,7 @@ test('往回滑：卡的下边进了底下渐隐那一段就整张收回罗盘�
 })
 test('手机上接手指的外面一层 none 都没有；外框只罩住罗盘或卡；藏着、落下去了才不接', (t) => {
   const w = use(t, { page: { _sky: true, selectComponent: (s) => (s === '#nextCard' ? { spot: (cb) => cb({ left: 16, top: 560, width: 375 }) } : { link() {} }) } }), y = w.card.y, NONE = /pointer-events:none/
-  assert.equal(w.mode, 'open'); assert.equal(w.card.box, `left:16px;top:${y}px;width:358px;height:${52 + w.d.dice.seatH}px;`); w.c.touch(); assert.equal(w.card.box, `left:16px;top:${y}px;width:46px;height:46px;`)
+  assert.equal(w.mode, 'open'); assert.equal(w.card.box, `left:16px;top:${y}px;width:358px;height:${66 + w.d.dice.seatH}px;`); w.c.touch(); assert.equal(w.card.box, `left:16px;top:${y}px;width:60px;height:60px;`)
   w.scroll(491); w.d.dice.gate = true; w.go(1500); assert.match(w.card.box, NONE); assert.equal(w.d.dice.inn.box, 'in'); w.d.dice.gate = false; w.go(100); assert.doesNotMatch(w.card.box, NONE); w.d.sheet = { show: true }; w.go(100); assert.match(w.card.box, NONE)
   const page = fs.readFileSync(path.join(X, 'pages/play/index.wxml'), 'utf8'), css = fs.readFileSync(path.join(X, 'pages/playrun/components/story-next/index.wxss'), 'utf8'); assert.doesNotMatch(/<story-next[^>]*id="nextCard"[^>]*>/.exec(page)[0], /pointer-events/); assert.match(css, /\.is-sky, \.is-sky \.nc-roll, \.is-sky \.nc__clip \{ pointer-events: auto; \}/)
   const web = use(t); assert.equal(web.card.box, undefined, '普通页面照旧'); web.close()

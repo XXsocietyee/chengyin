@@ -1,7 +1,7 @@
 /* 宠物模式：盖在故事页上面的一屏。属性、事件、怎么接看 HOOK.md。
    东西都画在地面那块画布里（stage / draw → lay）；骰子、示范、按钮、进度是 wxml。手势交给纯逻辑（leg / games / ball / reward），要问外面的用 act 发出去。
    不定位，不发请求，不加幸运也不加提示。定时都在 this.k 里，收起时一次清干净。 */
-const { readBig, width } = require('../../core/measure.js'), base = require('../../core/base-behavior.js'), { PETS, petOf, petLine } = require('../../core/pet.js'), { speakAs } = require('../run-pet/pets.js'), { lookOf } = require('../../core/look.js'), K = require('./ink.js');
+const { readBig, width } = require('../../core/measure.js'), base = require('../../core/base-behavior.js'), { PETS, petLine } = require('../../core/pet.js'), { speakAs } = require('../run-pet/pets.js'), { lookOf } = require('../../core/look.js'), K = require('./ink.js');
 const C = require('./cam.js'), T = require('./things.js'), { PARTS, RATIO, HELD } = require('./parts.js'), M = require('./move.js'), { createSprites } = require('./sprites.js'), { createWords } = require('./words.js'), { boxOf } = require('../run-ground/things.js'), space = require('../run-pet/space.js'), LENS = require('../run-ground/lens.js'), L = require('./leg.js'), W = require('./lines.js'), G = require('./games/index.js'), R = require('./reward.js'), B = require('./ball.js'), S = require('../scene-pic/scene.js'), I = require('./icons.js'), art = require('./art.js'), Q = require('./asks.js'), { createClock } = require('./clock.js'), { createDie, cube } = require('./die.js'), { FLY } = require('./games/_kit.js'), { skin } = require('../../skins/index.js'), { pickCanvas, moveScale, stillScale } = require('../../core/canvas.js'), { TAG } = require('./ai.js');
 const chat = require('./chat.js');
 let askRound = 0;
@@ -79,7 +79,7 @@ Component({
     /* 叫宠物做事。方法名见 run-pet/API.md */
     tell(m, ...a) { const p = this.selectComponent('#pet'); return p && p[m] ? p[m](...a) : undefined; },
     say(key, line) { const now = this.k ? this.k.now() : 0; if (!FREE.test(key)) { if (key !== 'lift' && now - (this.sayAt || 0) < 700) return; this.sayAt = now; } this.speak([line || W.pick(this.seq, key)]); },
-    speak(lines, o) { const id = this.talk = (this.talk || 0) + 1, go = i => { if (!this.k || this.talk !== id || i >= lines.length) return; const t = o && o.tag ? lines[i] : speakAs(lines[i], this.petId()), ms = o && o.ms || 1700 + t.length * 90; const more = this.tell('say', t, { ms, small: !!this.gs || this.data.face === 'end', tag: o && o.tag }) || 0; if (lines[i + 1]) this.k.after(ms + more, () => go(i + 1)); }; go(0); },
+    speak(lines, o) { const id = this.talk = (this.talk || 0) + 1, go = i => { if (!this.k || this.talk !== id || i >= lines.length) return; const t = o && o.tag ? lines[i] : speakAs(lines[i], this.petId()), ms = o && o.ms || 1700 + t.length * 90; this.tell('wall', this.data.face === 'arrive' && !this.gs ? this.wallX : 0); const more = this.tell('say', t, { ms, small: !!this.gs || this.data.face === 'end', tag: o && o.tag }) || 0; if (lines[i + 1]) this.k.after(ms + more, () => go(i + 1)); }; go(0); },
     /* 到了就不再退，定位抖一下、后来才量出米数都一样，照网页；关掉再开重新算。只管这一面，不是到站 */
     leg() { const d = this.data.data || {}, l = L.has(d.leg) ? d.leg : null, k = L.keyOf(l); if (!l || this.hereAt !== k && !L.here(l)) return l; this.hereAt = k; return l.arrived ? l : Object.assign({}, l, { arrived: true }); },
     /* 自己先记一笔，外面的 leg 还没更新也不会重复 */
@@ -109,7 +109,7 @@ Component({
     scene() {
       const l = this.leg(), o = T.of(l); if (!l || !(l.thing || l.word)) { this.pr = null; return; }
       const end = this.data.face === 'end', away = L.away(this.mem.u), x0 = Math.min(2.4, Math.max(0, 9.2 - o.w * o.k * .56)), cam = this.cam(), to = end ? [30, -o.dx * o.k, 1] : this.data.mode === 'arrive' ? [Math.max(away, C.EYE * cam.f / (cam.tray - 24)) /* 矮屏上再退一点，脚不压在问话底下 */, ...C.room(cam, cam.w / 2 * (1 + HOME.arrive.x) + cam.tall * .47, away, x0, o.w * o.k, o.dx * o.k)] : [away, x0, 1]; if (!this.pr || this.data.reduced) this.pr = { d: to[0], x: to[1], k: to[2] }; this.pr.to = to; this.pr.v = end || this.pr.back ? 7 : 1.9;
-      const b = C.box(cam, C.put(cam, to[0], to[1], 0, o.w * o.k * to[2], o.h * o.k * to[2])); this.word = l.thing ? null : b;
+      const b = C.box(cam, C.put(cam, to[0], to[1], 0, o.w * o.k * to[2], o.h * o.k * to[2])); this.word = l.thing ? null : b; this.wallX = b.left >= 130 ? b.left + 8 : 0;   /* 气泡不盖住它；太窄就不让了 */
       if (l.thing) this.tell('warm', ['p:' + l.part, 'c:' + l.carry].filter(q => RATIO[q]).concat('x:ball-' + this.ground, 'x:cookie').map(q => this.src(q)).concat(L.here(l) ? this.turns(l) : []));
     },
     /* 到了站先取好开玩、玩完和中间那几个角度；躲猫猫是三根柱子 */
@@ -204,6 +204,8 @@ Component({
       return this.askRows.map(l => ({ l }));
     },
     ctx() { const l = this.leg(), d = this.data.data || {}; return { m: l ? (l.m == null ? l.m0 : l.m) : null, arrived: !!(l && L.here(l)), thing: l ? W.ON[l.thing] || l.word || '' : '', verb: l && G.can(l) ? W.VERB[l.play] : '', voice: d.voice || '', end: !l && !!d.over }; },
+    /* 手上这一样没演完：页面的「获得」先等着 */
+    busy() { return !!(this.k && (this.pk || this.data.held || this.data.toast || this.seal && this.k.now() - this.seal < 1200)); },
     /* 一件一件演，不挤在一起 */
     next() {
       if (!this.k || this.playing || this.gs || this.data.ballOut || !this.todo || !this.todo.length) return; const now = this.k.now(); if (now < (this.busyTill || 0) || this.touch || this.data.typing || this.todo[0].k === 'chat' && now - (this.askAt || 0) < 6000) { if (!this.waitNext) { this.waitNext = 1; this.k.after(300, () => { this.waitNext = 0; this.next(); }); } return; }
@@ -338,7 +340,7 @@ Component({
     dragMove(e) { const d = this.drag; if (!d) return; const p = this.pt(e), x = p.x - d.p.x, y = p.y - d.p.y; d.mv = Math.max(d.mv, Math.hypot(x, y)); d.h.push(p); if (d.h.length > 6) d.h.shift(); if (d.sky) this.toyMove(x, y); else this.toySet(d.k, x, y); },
     toySet(kind, x, y) { const st = 'transform:translate3d(' + n1(x) + 'px,' + n1(y) + 'px,0) scale(1.12);transition:none'; if (kind === 'ball') this.setData({ ballDrag: st }); else if (kind === 'star') this.setData({ starDrag: st }); else this.setData({ ckDrag: st }); },
     dragUp(e, late) {
-      const d = this.drag; if (d && d.cut && !late || d && d.sky && !late && e.type === 'touchcancel' && this.toyCut(e)) return; this.drag = null; if (d && d.sky) this.toyUp(); if (!d || !this.k) return; const p = this.pt(e), a = d.h[0], z = d.h[d.h.length - 1], dt = Math.max(16, z.t - a.t), tap = d.mv < 8, up = d.p.y - p.y; if (!d.sky) this.setData({ ballDrag: '', ckDrag: '', starDrag: '' }); if (e.type === 'touchcancel') return this.pk ? 0 : this.tell('act', 'idle');
+      const d = this.drag; if (d && d.cut && !late || d && d.sky && !late && e.type === 'touchcancel' && this.toyCut(e)) return; this.drag = null; if (d && d.sky) this.toyUp(); if (!d || !this.k) return; const p = this.pt(e), a = d.h[0], z = d.h[d.h.length - 1], dt = Math.max(16, z.t - a.t), tap = d.mv < (d.k === 'ck' ? 24 /* 宠物跑远了身子很小，拖不到它身上，手指抖一下也算点 */ : 8), up = d.p.y - p.y; if (!d.sky) this.setData({ ballDrag: '', ckDrag: '', starDrag: '' }); if (e.type === 'touchcancel') return this.pk ? 0 : this.tell('act', 'idle');
       if (d.k === 'ball') { if (tap || up > 40) this.throwBall(tap ? 0 : (z.x - a.x) / dt, tap ? 1.1 : Math.max(.5, (a.y - z.y) / dt)); /* 快慢只看手指挪动的那几下，和网页一样 */ return; }
       const b = this.body(); if (tap || (Math.abs(p.x - b.x) < b.w * 1.3 && p.y > b.top - 30 && p.y < b.bottom + 40)) { if (d.k === 'star') this.pkGo(p, d.p); else this.eat(); } else if (!this.playing && !this.data.held) this.tell('act', 'idle');
     },

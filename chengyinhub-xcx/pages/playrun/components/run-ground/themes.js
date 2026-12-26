@@ -41,15 +41,16 @@ const LAND = {
   survival: { kind: 'snow', sky: '#6f88a3', g1: '#f1f6fa', g2: '#b4c6d7', acc: '#d3591b', sh: '#2c4664', so: .32, step: .3, life: 14, dust: { color: '#ffffff', n: 170, size: .75, fall: -4.2 } }, /* ds-ok 画布里的装饰色，照原型 */
   stardust: { kind: 'space', sky: '#04050b', g1: '#04050b', g2: '#04050b', acc: '#ffd27a', sh: '#000000', so: 0, step: .5, life: 6, float: 1, dust: { color: '#cfd6ff', n: 36, size: .35, fall: .5 } } /* ds-ok 画布里的装饰色，照原型 */
 };
+const FLOOR = { floor: ['#313a63', '#12162a'], float: 0, so: .55 };   // ds-ok 星尘宠物模式脚下的地（不是月面）：地平线那头、脚下那头
 const cache = {}, WHITE = '#ffffff'; /* ds-ok 画布里的装饰色，照原型 */
 /* scene：别的镜头也站在场景图上（宠物模式），默认只有掷骰。
    一种地要的全部颜色。mode：duel 掷骰，free / arrive 实地 */
 function theme(look, pal, mode, scene) {
-  const l = lookOf(look), p = palOf(pal), set = (mode === 'duel' || scene && l !== 'stardust' /* 月面只在掷骰和分点 */) && setOf(l, p), duel = mode === 'duel' || !!set, key = duel ? l + '.' + p : l + '.land';
+  const l = lookOf(look), p = palOf(pal), set = (mode === 'duel' || scene && l !== 'stardust' /* 月面只在掷骰和分点 */) && setOf(l, p), duel = mode === 'duel' || !!set, floor = scene && !duel && l === 'stardust', key = duel ? l + '.' + p : l + (floor ? '.floor' : '.land');
   if (cache[key]) return cache[key];
   const c = skin(l, p), base = { key, duel, look: l, pal: p, wet: 0, light: 0, float: 0, dust: null, ac: rgb(c.acc), ac2: rgb(c.acc2) };
   if (set) return cache[key] = { ...base, ...DUEL[l][p], kind: 'pic', step: .16, life: 6, wet: set.wet, smear: set.smear, shade: DUEL[l][p].low.map(n => Math.round(n * .36)), sunAt: set.sun, live: set.live };   // 有场景图的：地是图，这里只管影子和倒影
-  return cache[key] = { ...base, ...LAND[l] };
+  return cache[key] = { ...base, ...LAND[l], ...(floor ? FLOOR : null) };
 }
 const rgb = c => Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const rgba = (c, a) => { const v = rgb(c); return 'rgba(' + v[0] + ',' + v[1] + ',' + v[2] + ',' + (Math.round(a * 1000) / 1000) + ')'; };

@@ -29,7 +29,7 @@ Component({
   properties: {
     pet: { type: String, value: 'peng' },
     show: { type: Boolean, value: false }, look: { type: String, value: 'stardust' }, pal: { type: String, value: 'default' },
-    reduced: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, dim: { type: Number, value: 0 } /* 场景图再压暗几分 */, scene: { type: Boolean, value: false } /* 宠物模式、到站也站在场景图上 */, data: { type: Object, value: {} }
+    reduced: { type: Boolean, value: false }, veiled: { type: Boolean, value: false }, mode: { type: String, value: 'duel' }, dim: { type: Number, value: 0 } /* 场景图再压暗几分 */, scene: { type: Boolean, value: false } /* 宠物模式、到站也站在场景图上 */, data: { type: Object, value: {} }
   },
   data: { line: '', lines: [], say: '', tail: '', kind: '', tag: '', tap: false, more: false, pre: false, bye: false, area: '', pic: false, sky: '', ease: 360, names: NAMES },
   observers: {
@@ -70,7 +70,7 @@ Component({
     _place() { const f = this._fit(), a = `top:${f.top}px;height:${f.h}px`; if (a !== this.data.area) this.setData({ area: a }); return f; },
     _sky() { const T = theme(this.data.look, this.data.pal, this.data.mode, this.data.scene), c = T.duel ? 'transparent' : T.sky; if (c !== this.data.sky) this.setData({ sky: c, ease: 360 }); const pic = T.kind === 'pic'; if (pic !== this.data.pic) { this._eye = null; this.setData({ pic }); } },
     /* 三层都换上了，台上正静着 */
-    onScene(e) { if (this._s) this._s.gild(e.detail.src.slice(1)); },
+    onScene(e) { if (this._s) this._s.gild(e.detail.src.slice(1)); this.triggerEvent('ground'); },
     /* 底下那几张场景图：镜头动了跟着错开；骰子在滚、宠物在走的时候不换图 */
     _pic(n, ...a) { const p = this.data.pic && this.selectComponent('#scene'); if (p) p[n](...a); },
     _measure() {
@@ -99,7 +99,7 @@ Component({
     _gaze(q) { const k = q ? q.dz.toFixed(3) + q.dx.toFixed(3) : ''; if (k === this._eye) return; this._eye = k; this._pic('gaze', q || { dz: 0, dx: 0 }); },
     /* ---- 接口 ---- */
     act(...a) { this._call('act', a); }, pose(...a) { this._call('pose', a); }, put(...a) { this._call('put', a); }, shade(...a) { this._call('shade', a); }, hop(...a) { this._call('hop', a); }, squash(...a) { this._call('squash', a); }, lean(...a) { this._call('lean', a); },
-    say(...a) { return this._call('say', a) || 0; }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._pic('busy'); this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, tidy(...a) { this._call('tidy', a); }, room(...a) { this._call('room', a); }, roof(y) { this._roof = y; this._call('roof', [y]); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._pic('busy'); this._call('glow', a); }, gaze(...a) { this._gaze(a[0]); this._call('gaze', a); }, dice(...a) { this._call('dice', a); }, dip(...a) { this._call('dip', a); }, focus(...a) { this._pic('busy'); this._call('focus', a); }, damp(...a) { return this._call('damp', a) || 0; },
+    say(...a) { return this._call('say', a) || 0; }, hush() { this._call('hush', []); }, tuck() {}, gone() { this._call('gone', []); }, things(...a) { this._call('things', a); }, road(...a) { this._call('road', a); }, ripple(...a) { this._pic('busy'); this._call('ripple', a); }, halo(...a) { this._call('halo', a); }, tidy(...a) { this._call('tidy', a); }, room(...a) { this._call('room', a); }, roof(y) { this._roof = y; this._call('roof', [y]); }, wall(x) { this._call('wall', [x]); }, raise(...a) { this._call('raise', a); }, carry(...a) { this._call('carry', a); }, warm(...a) { this._call('warm', a); }, puff(...a) { this._call('puff', a); }, glow(...a) { this._pic('busy'); this._call('glow', a); }, gaze(...a) { this._gaze(a[0]); this._call('gaze', a); }, dice(...a) { this._call('dice', a); }, dip(...a) { this._call('dip', a); }, focus(...a) { this._pic('busy'); this._call('focus', a); }, damp(...a) { return this._call('damp', a) || 0; },
     to(...a) { return this._call('to', a) || NO(); }, enter(...a) { return this._call('enter', a) || NO(); }, leave(...a) { return this._call('leave', a) || NO(); }, good(...a) { return this._call('good', a) || NO(); }, bad(...a) { return this._call('bad', a) || NO(); },
     cover(c, ms) { if (c) this._under = c; if (!this._under || !theme(this.data.look, this.data.pal, this.data.mode, this.data.scene).duel) return; const n = this._under; this.setData({ sky: c || `rgba(${[1, 3, 5].map(i => parseInt(n.slice(i, i + 2), 16)).join()},0)`, ease: Math.max(0, ms || 0) }); },
     /* 画布一点有几个像素：自己画进来的东西（立着的字）按它对齐 */

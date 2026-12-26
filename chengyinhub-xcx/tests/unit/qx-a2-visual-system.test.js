@@ -113,7 +113,7 @@ test('V3-30 图标居中:偏心 ≥1.5% 的 glyph 改 viewBox 起点,生成器�
   const vb = (name) => {
     const line = icons.split('\n').find((l) => l.startsWith('.cyi--' + name + ' {'))
     assert.ok(line, name)
-    return decodeURIComponent(line.match(/viewBox%3D%22([^%]+(?:%20[^%]+){3})%22/)[1])
+    return decodeURIComponent(line.match(/,([^"]*)"/)[1]).match(/viewBox=['"]([^'"]+)['"]/)[1]
   }
   const expected = {
     calendar: '0 -1 24 24', comment: '0 1.05 24 24', 'turn-right': '0 0.75 24 24', gps: '0.45 0.45 24 24',
