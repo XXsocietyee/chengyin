@@ -1,7 +1,7 @@
 // 玩法模板的具象图标:与模板页 pages/template/index.js 的 INTERACTION_ICON_BY_TITLE 逐条一致
 // (模板页那份带 UI 基线行号锚点暂不动;两边改一处要同步改另一处,template-art 单测会比对)。
 // 搜索结果里的玩法模板用这里取图,和模板页长得一样,不再用通用链接图标占位。
-const { gameTemplateCover } = require('./template-display.js');
+const { gameTemplateCover } = require('../../../../utils/template-display.js');
 
 const INTERACTION_ICON_BY_TITLE = {
   '今晚的暗号': '/images/interaction-templates/merchant-secret-code.svg',

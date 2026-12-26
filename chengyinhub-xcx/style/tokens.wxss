@@ -29,9 +29,6 @@ page {
   --cy-ref-blue-600:   #2563EB;   /* R1 浅端信息 */
   --cy-ref-blue-400:   #4C86FF;   /* R1 暗端信息 */
   --cy-ref-amber-500:  #F59F00;   /* 稀有金 */
-  --cy-ref-ink-900:    #181818;   /* 深墨(浅端文字,2026-07-31 去墨蓝:原 #0F172B B-R=+28 可感知偏蓝,
-                                     按相对亮度不变、只中性化色相换算得出,商家域 text-primary 是全仓
-                                     唯一引用点,直接改原语,不留双真源) */
   --cy-ref-gray-900:   #33363C;   /* 商家中性灰(2026-07-31:商家配色禁墨蓝,CTA/选中改灰,不带蓝色相) */
 
   /* ==========================================================
@@ -521,9 +518,6 @@ page {
   --cy-comp-play-roadmap-accent-soft: var(--cy-color-play-story-accent-soft);
   --cy-comp-play-roadmap-accent-fade: var(--cy-color-play-story-accent-fade);
   --cy-comp-play-roadmap-cta-fg:      var(--cy-color-play-story-cta-fg);
-  /* 封面兜底(组件 cy-cover-fallback):文字封面的字号。
-     默认按列表卡的封面尺寸取卡片标题档;hero 等大面消费方在自己那侧覆写本钩子放大。 */
-  --cy-comp-cover-fallback-font: var(--cy-type-card-title);
   /* Tab 栏:fill 变体单 item 的最小宽度(含内距,组件侧 box-sizing:border-box)。
      只是极短标签(一个字)的下限兜底 —— 「几个 tab 开始横滑」由标签内容宽决定,不由这一档决定:
      两字标签实测约 104rpx,390pt 屏一行约放得下 7 个,再多自动转横滑。
@@ -830,7 +824,6 @@ page {
      面板仍是玻璃(见 --cy-comp-sheet-player-glass),只把面板里的记录卡改成实底 */
   --cy-comp-sheet-player-history-card: var(--cy-comp-sheet-player-card);
   --cy-comp-sheet-player-history-metric: var(--cy-comp-sheet-player-card);
-  --cy-comp-sheet-route-arrow-size: 34rpx;
   --cy-comp-sheet-shadow-card: 0 2rpx 10rpx rgba(0,0,0,.28);
   --cy-comp-sheet-activity-scrim: linear-gradient(180deg, rgba(0,0,0,0) 25%, rgba(0,0,0,.78) 100%);
   /* 封面/照片装饰(主题无关:照片遮罩/渐变/白字,不随明暗切换;卡片组件读本层) */
@@ -863,7 +856,6 @@ page {
   --cy-bg-card-2:      var(--cy-color-bg-surface-subtle);
   --cy-bg-glass:       var(--cy-color-bg-glass);
   --cy-bg-elevated:    var(--cy-color-bg-elevated);
-  --cy-bg-raised:      var(--cy-color-bg-raised);
   --cy-bg-interactive: var(--cy-color-bg-interactive);
   --cy-bg-accent-weak: var(--cy-color-brand-soft);
   --cy-bg-subtle:      rgba(255,255,255,0.04);   /* 保留字面:半透明微亮底,语义合并推迟逐页迁移 */
@@ -902,7 +894,6 @@ page {
   /* white-* 系列(2026-07-03 增量;-8/-16/-40 语义并入,-4/-64 半透明保留字面) */
   --cy-white-4:  rgba(255,255,255,0.04);
   --cy-white-16: var(--cy-color-border-strong);
-  --cy-white-40: var(--cy-color-text-disabled);
   --cy-white-64: rgba(255,255,255,0.64);   /* 保留字面:半透明次级文字,合并推迟逐页迁移 */
   --cy-price:    #FFFFFF;                   /* 金额数字;护栏在组件层做 */
 
@@ -1165,7 +1156,6 @@ page.theme-light,
   --cy-bg-card-2:      var(--cy-color-bg-surface-subtle);
   --cy-bg-glass:       var(--cy-color-bg-glass);
   --cy-bg-elevated:    var(--cy-color-bg-elevated);
-  --cy-bg-raised:      var(--cy-color-bg-raised);
   --cy-bg-interactive: var(--cy-color-bg-interactive);
   --cy-bg-accent-weak: var(--cy-color-brand-soft);
   --cy-text-body:        var(--cy-color-text-secondary);
@@ -1185,7 +1175,6 @@ page.theme-light,
   --cy-danger-soft:   var(--cy-color-status-danger-soft);
   --cy-gold:          var(--cy-color-rare);
   --cy-white-16: var(--cy-color-border-strong);
-  --cy-white-40: var(--cy-color-text-disabled);
   --cy-btn-solid-bg: var(--cy-color-action-primary-bg);
   --cy-btn-solid-fg: var(--cy-color-action-primary-fg);
   /* ★ 与 .theme-topic-editor 同一个洞(见该块注释):cy-btn 读的是 comp 档,comp 档在
@@ -1351,7 +1340,6 @@ page.theme-topic-editor,
   --cy-bg-card-2:      var(--cy-color-bg-surface-subtle);
   --cy-bg-glass:       var(--cy-color-bg-glass);
   --cy-bg-elevated:    var(--cy-color-bg-elevated);
-  --cy-bg-raised:      var(--cy-color-bg-raised);
   --cy-bg-interactive: var(--cy-color-bg-interactive);
   --cy-bg-accent-weak: var(--cy-color-brand-soft);
   --cy-text-body:        var(--cy-color-text-secondary);
@@ -1511,7 +1499,6 @@ page.theme-dark,
   --cy-bg-card-2:      var(--cy-color-bg-surface-subtle);
   --cy-bg-glass:       var(--cy-color-bg-glass);
   --cy-bg-elevated:    var(--cy-color-bg-elevated);
-  --cy-bg-raised:      var(--cy-color-bg-raised);
   --cy-bg-interactive: var(--cy-color-bg-interactive);
   --cy-bg-accent-weak: var(--cy-color-brand-soft);
   --cy-text-body:        var(--cy-color-text-secondary);
@@ -1531,7 +1518,6 @@ page.theme-dark,
   --cy-danger-soft:   var(--cy-color-status-danger-soft);
   --cy-gold:          var(--cy-color-rare);
   --cy-white-16: var(--cy-color-border-strong);
-  --cy-white-40: var(--cy-color-text-disabled);
   --cy-btn-solid-bg: var(--cy-color-action-primary-bg);
   --cy-btn-solid-fg: var(--cy-color-action-primary-fg);
   /* 与 .theme-merchant 对称重声明(嵌套主题不停在浅值):cy-btn 读的 comp 档 */

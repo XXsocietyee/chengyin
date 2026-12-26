@@ -2,7 +2,7 @@
 // 页面只负责请求与跳转；这里不依赖 wx/app，便于单测且避免四处手写字段兜底。
 
 const { merchantHomeUrl } = require('../../../../utils/merchant-home-link.js');
-const { templateArt } = require('../../../../utils/template-art.js');
+const { templateArt } = require('./template-art.js');
 const { formatDurationMinutes } = require('../../../../utils/template-display.js');
 const { priceFrom } = require('../../../../utils/topic-price.js');
 const { firstCategoryName } = require('../../../../utils/category-icon.js');
