@@ -72,6 +72,49 @@ class TemplatePublishQuestionMediaTest
         return service;
     }
 
+    private static String album(String image)
+    {
+        return "{\"schemaVersion\":1,\"album\":{\"enabled\":true,\"images\":[{\"url\":\"" + image + "\",\"line\":\"配文\"}]}}";
+    }
+
+    private Long save(TemplatePublishServiceImpl service, CmsTemplatePublishRequest request, boolean publish)
+    {
+        return publish ? service.publishTemplateWithTransaction(request, 7L, "member7")
+                : service.saveOrUpdateDraft(request, 7L, "member7");
+    }
+
+    /** Media ownership check for templates: an own template's album never takes another account's picture. */
+    @Test
+    void ownTemplateAlbumRefusesAnotherAccountsPictureOnDraftAndPublish() throws Exception
+    {
+        for (boolean publish : new boolean[]{false, true})
+        {
+            memberRow.set(null); libraryRow.set(null);
+            TemplatePublishServiceImpl service = service();
+            Object guard = ReflectionTestUtils.getField(service, "mediaPublicationGuard");
+            Object references = ReflectionTestUtils.getField(guard, "references");
+            com.chengyinhub.business.mapper.AppMediaAssetMapper assets =
+                    (com.chengyinhub.business.mapper.AppMediaAssetMapper) ReflectionTestUtils.getField(references, "mapper");
+            // Another account's approved upload: neither bought (no workshop snapshot) nor adopted (no source template).
+            when(assets.select(5L)).thenReturn(java.util.Map.of("id", 5L, "memberId", 99L, "ownerType", "APP",
+                    "reviewState", "APPROVED", "mediaType", "IMAGE"));
+            CmsTemplatePublishRequest foreign = request();
+            foreign.setAdvancedConfigJson(album("media-asset:5"));
+            com.chengyinhub.common.exception.ServiceException refused = assertThrows(
+                    com.chengyinhub.common.exception.ServiceException.class, () -> save(service, foreign, publish));
+            assertEquals(403, refused.getCode());
+            assertEquals("imageUrl：媒体不属于当前账号，请重新上传", refused.getMessage());
+            assertNull(memberRow.get(), "nothing is written");
+            // The same album with the author's own picture saves, so the refusal above is the ownership check.
+            CmsTemplatePublishRequest own = request();
+            own.setAdvancedConfigJson(album("media-asset:1"));
+            assertEquals(91L, save(service, own, publish));
+            assertNotNull(memberRow.get());
+            assertEquals("media-asset:1", new com.fasterxml.jackson.databind.ObjectMapper().readTree(
+                    memberRow.get().getAdvancedConfigJson()).path("album").path("images").path(0).path("url").asText());
+        }
+    }
+
     private void publishAndSubmitMarket(CmsTemplatePublishRequest request)
     {
         memberRow.set(null); libraryRow.set(null);
