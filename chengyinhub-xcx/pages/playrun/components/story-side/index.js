@@ -8,6 +8,7 @@ const KEEP = 3000;
 const session = p => String((p.run || {}).sessionId || '').trim();
 // 手机（Skyline）上带着字样问，第 2 次进页起要等满一秒才回（12-24 红米）：只问位置，字样照 index.wxss 的 .sd__p、.sd__title 算
 const AT = { rect: true, size: true };
+const isSky = c => c.renderer === 'skyline';
 const rpx = n => n * (win('Width') || 375) / 750;
 let left;   // 刚拆掉的那一块：重铺会把它换成新的，滑没滑过要接着算
 
@@ -167,7 +168,7 @@ Component({
     go() { if ((this.data.m || {}).way && this._end.tap(now())) this._leave(); },
     /* 名字此刻在哪儿一起报上去，下一页的标题从这里走起（carry.js） */
     _leave() {
-      const kind = this.data.m.way.kind, way = this._way, sky = this.renderer === 'skyline';
+      const kind = this.data.m.way.kind, way = this._way, sky = isSky(this);
       this.fireFeel('press');
       this.createSelectorQuery().select('.sd__name').fields(sky ? AT : { ...AT, computedStyle: ['fontSize'] }, r => {
         if (this._up === false || this._way !== way) return;
@@ -177,10 +178,9 @@ Component({
     },
     /** 前面那几行在屏幕上哪里、多大的字，进题的过场从这些字里长出来（q-shell 的 data.from） */
     lines() {
-      const ps = this.data.ps || [], lk = this.data.lk, paper = lk === 'paper', sky = this.renderer === 'skyline', z0 = sky && rpx(paper ? 35 : 31);
-      return new Promise(ok => this.createSelectorQuery().selectAll('.sd__line').fields(sky ? AT : { ...AT, computedStyle: ['fontSize', 'lineHeight', 'letterSpacing', 'fontWeight', 'color'] }, r => {
-        const list = r || [];
-        ok(list.length !== ps.length ? [] : list.map((q, i) => {
+      const { ps, lk } = this.data, paper = lk === 'paper', sky = isSky(this), z0 = sky && rpx(paper ? 35 : 31);
+      return new Promise(ok => this.createSelectorQuery().selectAll('.sd__line').fields(sky ? AT : { ...AT, computedStyle: ['fontSize', 'lineHeight', 'letterSpacing', 'fontWeight', 'color'] }, list => {
+        ok(!ps || !list || list.length !== ps.length ? [] : list.map((q, i) => {
           const box = { text: ps[i].t, x: q.left, y: q.top, w: q.width, h: q.height };
           if (sky) return { ...box, z: z0, lh: z0 * (paper ? 1.95 : 1.9), ls: lk === 'stardust' ? 0 : z0 * 0.02, weight: 400, col: '', a: paper ? 1 : 0.86 };
           const z = parseFloat(q.fontSize) || 17;
