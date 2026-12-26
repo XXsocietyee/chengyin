@@ -12,7 +12,7 @@ const last = (a) => a[a.length - 1] || null;
 const place = (name) => text(name).replace(/^\d+\s*[·.、\-－—:：]\s*/, '') || text(name);
 
 // 跳过的站也可能标为 done，整本书和路线卡都不计入。
-const nodesOf = (play) => list(play && play.nodes).filter((n) => !n.skipped);
+const nodesOf = (play) => list(play && play.nodes).filter((n) => !n.skipped && !/^SKIPPED$/i.test(n.completionMode));
 
 // 走过的顺序：按完成时刻；没有时刻的留在作者排的位置
 function walked(nodes) {
@@ -46,13 +46,11 @@ function whole(v) {
 }
 
 // 几点到的，照中国时间写。两种写法都认：毫秒数、「2026-12-23 14:05:00」。没有就空着
-function clockOf(v) {
-  const n = Number(v);
-  if (n > 0) return new Date(n + 288e5).toISOString().slice(11, 16);
-  const m = /[ T](\d{2}:\d{2})/.exec(text(v));
-  return m ? m[1] : '';
+function arrival(v) {
+  const n = Number(v), s = n > 0 ? new Date(n + 288e5).toISOString() : text(v);
+  const time = /[ T](\d{2}:\d{2})/.exec(s), day = /^\d{4}-\d{2}-\d{2}/.exec(s);
+  return { time: time ? time[1] : '', day: day ? day[0].replace(/-/g, '.') : '' };
 }
-const dayOf = (v) => { const n = Number(v); if (n > 0) return new Date(n + 288e5).toISOString().slice(0, 10).replace(/-/g, '.'); const m = /^\d{4}-\d{2}-\d{2}/.exec(text(v)); return m ? m[0].replace(/-/g, '.') : ''; }; // 哪天到的
 // 一站的图从先到后：玩家拍的、这站的配图、这一章的图、主题封面。前一张取不到就用后一张
 const pics = (n, cover) => [[n.picUrl, true], [n.imgUrl], [n.chapterImg], [cover]].map(([url, mine]) => ({ url: text(url), mine: !!mine })).filter((p, i, a) => p.url && a.findIndex((q) => q.url === p.url) === i);
 
@@ -131,7 +129,7 @@ function passport(run, play) {
     route,
     from: done ? place(stops[0].name) : '',
     to: done > 1 ? place(last(stops).name) : '',
-    stops: stops.map((n) => ({ name: place(n.name), time: clockOf(n.doneAt), day: dayOf(n.doneAt), pics: pics(n, cover) })), // 照走的先后，前面一站一面
+    stops: stops.map((n) => ({ name: place(n.name), ...arrival(n.doneAt), pics: pics(n, cover) })), // 照走的先后，前面一站一面
     done,
     total,
     km: sum && sum.km !== undefined ? String(sum.km) : '',
@@ -276,4 +274,4 @@ const faces = (trips, books = trips.map((t) => contents(t))) => [null, { kind: '
   return [...book.pages.flatMap(flat), ...(book.here ? flat(book.here) : sides('up', 'down')), ...book.tail.flatMap(flat), ...sides('items', 'end')];
 }));
 
-module.exports = { passport, routeCard, kmOf: (play) => distance(walked(nodesOf(play))), trail, load, faces, place, spreads, contents, late };
+module.exports = { passport, nodesOf, routeCard, kmOf: (play) => distance(walked(nodesOf(play))), trail, load, faces, place, spreads, contents, late };

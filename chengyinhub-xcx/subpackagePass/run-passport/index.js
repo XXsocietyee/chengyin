@@ -374,6 +374,13 @@ Component({
     // 同一本只画一次。画的时候桌面停一停，把手机让给它
     async _share(job, type) {
       if (!job || job.open || this.data.busy) return;
+      // 临时图可能已被清理。只在用户再次操作时检查，不自动重试相册写入。
+      if (job.pic && wx.getFileSystemManager) {
+        const fs = wx.getFileSystemManager();
+        if (fs && fs.accessSync) {
+          try { fs.accessSync(job.pic); } catch (e) { job.pic = ''; }
+        }
+      }
       if (!job.pic) {
         const alive = () => this._job === job;
         this.setData({ busy: true });
