@@ -1,0 +1,54 @@
+'use strict'
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { page, style } = require('../m7-i/render.js')
+const { FADE } = require('../../../pages/playrun/story/page-edges.js')
+
+function render(look, h, top, patch = {}, sky = true) {
+  const dice = { on: true, ready: true, scene: 'story', look, h, edge: { top, bottom: 149 }, ...patch }
+  return page({ chapterFull: true, chapter: {}, chapterParas: [], chapterGate: {}, chrome: {}, quiz: {}, playKit: {},
+    lookClass: 'look-dice look--' + look, lookOn: true, sky, dice }, 'chfull')
+}
+
+test('四套阅读面按实测高度淡字，雷雨和底图不跟着变暗', () => {
+  const css = style()
+  assert.match(css, /\.chfull\.is-trim \.chfull__stage \{ mask-image: var\(--read-mask, none\); mask-size: 100% 100%; mask-repeat: no-repeat;/)
+  assert.equal(css.match(/var\(--read-mask/g).length, 1)
+  assert.match(css, /\.chfull__edges \.chfull__edge \{ left: var\(--edge-inset, 0\); right: var\(--edge-inset, 0\); opacity: var\(--edge-strength, 1\)/)
+  for (const look of ['survival', 'stardust', 'paper', 'cyber']) {
+    for (const [height, top] of [[867, 144], [690, 112], [932, 196]]) {
+      const html = render(look, height, top, { air: look === 'survival' ? { k: 'sky', flash: {} } : null })
+      const svg = decodeURIComponent(/--read-mask:url\(&quot;data:image\/svg\+xml,(.*?)&quot;\)/.exec(html)[1])
+      const h = height - top - 12
+      const stops = Array.from(svg.matchAll(/<stop offset='([^']+)'(?: stop-opacity='([^']+)')?\/>/g),
+        m => [Math.round(Number(m[1]) * h), Number(m[2] ?? 1)])
+      assert.deepEqual(stops, [[0, 0], [FADE - 12, 1], [h - FADE, 1], [h, 0]])
+      assert.match(html, /data-tag="view" class="chfull__edge chfull__edge--bottom" style="--edge:0px"/)
+      const [, strength, inset] = /--edge-strength:([\d.]+);--edge-inset:([\d.]+)px/.exec(html)
+      assert.ok(Number(strength) > 0 && Number(strength) <= 0.1)
+      assert.equal(Number(inset), 58 * 390 / 750)
+      if (look === 'survival') assert.equal(html.match(/data-tag="story-air"/g).length, 1)
+    }
+  }
+})
+
+test('只在掷骰故事里淡字，倒下期间不裁，测量不足时保留原收边', () => {
+  for (const patch of [{ on: false }, { ready: false }, { edge: null }, { scene: 'quiz' }]) {
+    assert.doesNotMatch(render('survival', 867, 144, patch), /--read-mask|--edge-strength/)
+  }
+  assert.doesNotMatch(render('survival', 867, 144, {}, false), /--read-mask|--edge-strength/)
+  assert.doesNotMatch(render('survival', 212, 144), /--read-mask|--edge-strength/)
+  assert.doesNotMatch(render('survival', 867, 144, { fall: 'down#3' }), /\bis-trim\b/)
+})
+
+test('雷暴只加深工具按钮的底，闪电间隙也不切换', () => {
+  const storm = { air: { k: 'sky', flash: {} } }
+  const tint = 'background-color:rgba(var(--lk-bg-rgb),.44)'
+  const html = render('survival', 867, 144, storm)
+  assert.equal(html.split(tint).length, 2)
+  assert.ok(html.match(/<div [^>]*aria-label="游玩工具"[^>]*>/)[0].includes(tint))
+  for (const patch of [{}, { air: { k: 'sky' } }, { ...storm, on: false }, { ...storm, scene: 'quiz' }]) {
+    assert.ok(!render('survival', 867, 144, patch).includes(tint))
+  }
+  assert.ok(!render('survival', 867, 144, storm, false).includes(tint))
+})
