@@ -731,7 +731,8 @@
         "com.chengyinhub.business.it.ContactlessStartMySqlIT",
         "com.chengyinhub.business.it.SeatProductBackfillMySqlIT",
         "com.chengyinhub.business.it.PlatformCodeSeatOrderMySqlIT",
-        "com.chengyinhub.business.it.ClubEventTimezoneMySqlIT"
+        "com.chengyinhub.business.it.ClubEventTimezoneMySqlIT",
+        "com.chengyinhub.business.it.ClubBadgeOriginalReceiptMySqlIT"
       ]
     },
     "launch-l-payout": {
@@ -2265,6 +2266,16 @@
       ],
       "gates": {},
       "note": "Club event time zone: migration repeatable and additive, rows without a zone unchanged, Los Angeles weekly series stored as China time of the same moment across DST, resolver and Los Angeles month border on real SQL."
+    },
+    "com.chengyinhub.business.it.ClubBadgeOriginalReceiptMySqlIT": {
+      "tests": 16,
+      "storage": [
+        "mysql"
+      ],
+      "gates": {
+        "CHENGYIN_MYBATIS_IT": "1"
+      },
+      "note": "Club badge original receipt (backend-1226 B12): every state, headers absent/one/malformed/wrong hash, repeated and foreign ids, closing before the write, two-connection waits on the unique key while a write runs or rolls back, refused text check and badge limit leave no finished row, lost role still reads its own receipt; migration run twice."
     }
   }
 }
