@@ -1563,8 +1563,9 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     private static boolean reviewableContentChanged(CmsActivity before, CmsActivityPublishRequest request) {
         return changed(before.getName(), request.getName())
                 || changed(before.getDescription(), request.getDescription())
-                || changed(before.getImgUrl(), request.getImgUrl())
-                || changed(before.getImgArr(), request.getImgArr())
+                // 同一张图换了签名不算改封面(口径同 ContentEditClassifier.mediaChanged)
+                || com.chengyinhub.business.service.support.ContentEditClassifier.mediaChanged(before.getImgUrl(), request.getImgUrl())
+                || com.chengyinhub.business.service.support.ContentEditClassifier.mediaChanged(before.getImgArr(), request.getImgArr())
                 || changedSecond(before.getStartDate(), request.getStartDate())
                 || changedSecond(before.getEndDate(), request.getEndDate())
                 || changed(before.getAddressName(), request.getAddressName())

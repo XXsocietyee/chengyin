@@ -934,6 +934,16 @@ public class ApiMerchantController extends BaseController {
 
         List<NpcProfile> exists = npcProfileMapper.selectMerchantNpcList(merchantId, null);
         NpcProfile mine = (exists == null || exists.isEmpty()) ? null : exists.get(0);
+        // 形象图的媒体归属:本人、店主或本店在职店员上传,或本店形象已存的这张图原样带回;别人新上传的图拒绝。
+        if (!preset && mediaOwnership != null) {
+            try {
+                mediaOwnership.require(memberId, avatar,
+                        mediaOwnership.shopTeam(merchantId, access.getOwnerMemberId()),
+                        mine == null ? null : mine.getAvatar());
+            } catch (ServiceException rejected) {
+                return error(rejected.getMessage());
+            }
+        }
 
         NpcProfile save = new NpcProfile();
         save.setName(name);

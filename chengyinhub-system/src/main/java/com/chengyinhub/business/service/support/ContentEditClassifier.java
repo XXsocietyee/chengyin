@@ -34,8 +34,8 @@ public final class ContentEditClassifier {
 
     public static EditClass classifyActivity(CmsActivity before, CmsActivityPublishRequest request) {
         if (before == null || request == null) return EditClass.SUBSTANTIVE;
-        if (changed(before.getImgUrl(), request.getImgUrl())
-                || changed(before.getImgArr(), request.getImgArr())
+        if (mediaChanged(before.getImgUrl(), request.getImgUrl())
+                || mediaChanged(before.getImgArr(), request.getImgArr())
                 || changedSecond(before.getStartDate(), request.getStartDate())
                 || changedSecond(before.getEndDate(), request.getEndDate())
                 || changed(before.getAddressName(), request.getAddressName())
@@ -51,6 +51,46 @@ public final class ContentEditClassifier {
         if (name == EditClass.SUBSTANTIVE || description == EditClass.SUBSTANTIVE) return EditClass.SUBSTANTIVE;
         if (name == EditClass.LIGHT || description == EditClass.LIGHT) return EditClass.LIGHT;
         return EditClass.NONE;
+    }
+
+    /**
+     * 封面/图集是否换了图。未传(null)视为未改。同一张图的本站地址只差签名参数(? 之后的部分)不算改动,
+     * 主机与对象路径仍要一致;认不出的引用(media-asset:id、预设等)按原文比较。换了图、增删或调换顺序都算改动。
+     */
+    public static boolean mediaChanged(String before, String requested) {
+        if (requested == null || requested.equals(before)) return false;
+        if (before == null) return true;
+        return !canonicalMedia(before).equals(canonicalMedia(requested));
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper MEDIA_JSON =
+            new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /** 一张图、';'/',' 分隔的多张图或 JSON 字符串数组,逐张去掉本站地址的签名参数;空项不计。 */
+    static List<String> canonicalMedia(String value) {
+        List<String> items = new ArrayList<>();
+        String text = value.trim();
+        if (text.startsWith("[")) {
+            try {
+                for (com.fasterxml.jackson.databind.JsonNode item : MEDIA_JSON.readTree(text)) {
+                    items.add(item.isTextual() ? item.textValue() : item.toString());
+                }
+            } catch (java.io.IOException | RuntimeException invalid) {
+                items.clear();
+                items.add(text);
+            }
+        } else {
+            java.util.Collections.addAll(items, text.split("[;,]"));
+        }
+        List<String> canonical = new ArrayList<>();
+        for (String item : items) {
+            String one = item == null ? "" : item.trim();
+            if (one.isEmpty()) continue;
+            int query = one.indexOf('?');
+            if (query > 0 && AppMediaReferenceGuard.storageKeyOf(one) != null) one = one.substring(0, query);
+            canonical.add(one);
+        }
+        return canonical;
     }
 
     /** 单个文本字段:未传/未变 = NONE;去空白标点相同或编辑距离很小 = LIGHT;其余 = SUBSTANTIVE。 */

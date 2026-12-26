@@ -75,7 +75,7 @@ class ApiChapterMerchantNodeNpcBindingTest {
     @Test
     void saveBindsJsonBody() throws Exception {
         NodeNpcService npc = mock(NodeNpcService.class);
-        when(npc.save(eq(OWNER), eq(NODE), any(NpcProfile.class), any())).thenReturn(new NpcProfile());
+        when(npc.save(any(), any(), eq(OWNER), eq(NODE), any(NpcProfile.class), any())).thenReturn(new NpcProfile());
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller(npc, ownerAccess())).build();
 
         mvc.perform(post("/api/merchant/chapter-node/npc/save")
@@ -84,7 +84,7 @@ class ApiChapterMerchantNodeNpcBindingTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200));
 
-        verify(npc).save(eq(OWNER), eq(NODE), any(NpcProfile.class), any());
+        verify(npc).save(any(), any(), eq(OWNER), eq(NODE), any(NpcProfile.class), any());
     }
 
     @Test
