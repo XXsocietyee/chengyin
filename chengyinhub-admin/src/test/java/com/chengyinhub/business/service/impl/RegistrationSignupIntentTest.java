@@ -78,6 +78,14 @@ class RegistrationSignupIntentTest {
         verifyNoInteractions(intents, im, wx, notices);
     }
     @Test void freshWinnerUsesOriginalFirstIdAndOneCardOnlyAfterCommit() {
+        // 一次付款两张单:99 = 路线票(1月10日至1月20日,中国时间);98 = 同路线通行证,付款即可用,3月1日到期
+        CmsTopic dated = new CmsTopic(); dated.setId(88L);
+        dated.setStartDate(at("2027-01-10T04:00:00Z")); dated.setEndDate(at("2027-01-20T04:00:00Z"));
+        when(topics.selectCmsTopicById(88L)).thenReturn(dated);
+        CmsRegistration pass = new CmsRegistration(); pass.setId(98L); pass.setMemberId(9L);
+        pass.setOwnerType(1L); pass.setOwnerId(88L); pass.setPaymentStatus(2);
+        pass.setPaymentTime(at("2027-01-12T02:00:00Z")); pass.setExpiresAt(at("2027-03-01T00:00:00Z"));
+        when(registrations.selectCmsRegistrationById(98L)).thenReturn(pass);
         begin(); register(List.of(99L, 98L), 9L, true);
         verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
                 "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"你的报名已提交\"}", "registration-signup:99");
@@ -87,7 +95,91 @@ class RegistrationSignupIntentTest {
         verify(im, never()).sendSystem(any(), any(), any(), any());
         verify(notices).dispatchInNewTransaction(eq("registration-qrcode"), eq(99L), any());
         verify(notices).dispatchInNewTransaction(eq("registration-qrcode"), eq(98L), any());
-        verify(wx).notifySignupSuccess(9L, "原活动标题");
+        // 只发一条订阅消息:开始取最早的(99 的路线开始日零点),结束取最晚的(98 的到期)
+        verify(wx, times(1)).notifySignupSuccess(9L, "原活动标题", at("2027-01-09T16:00:00Z"), null,
+                at("2027-03-01T00:00:00Z"), null);
+    }
+    private static Date at(String isoUtc) { return Date.from(java.time.Instant.parse(isoUtc)); }
+    private void registerAndCommit() { begin(); register(List.of(99L), 9L, true); commitCallbacks(); }
+    private com.chengyinhub.business.domain.CmsActivity datedSession(String startUtc, String endUtc) {
+        com.chengyinhub.business.mapper.CmsActivityMapper activities = mock(com.chengyinhub.business.mapper.CmsActivityMapper.class);
+        ReflectionTestUtils.setField(service, "cmsActivityMapper", activities);
+        com.chengyinhub.business.domain.CmsActivity activity = new com.chengyinhub.business.domain.CmsActivity();
+        activity.setId(66L); activity.setTopicId(88L);
+        activity.setStartDate(startUtc == null ? null : at(startUtc));
+        activity.setEndDate(endUtc == null ? null : at(endUtc));
+        when(activities.selectCmsActivityById(66L)).thenReturn(activity);
+        paid.setOwnerType(2L); paid.setOwnerId(66L);
+        return activity;
+    }
+    // 1226 B42:订阅消息的时间来自订单与活动,不是发送时刻;时间不全就不发这一条,站内信照旧。
+    @Test void signupMessageCarriesTheDatedEventInChinaTime() {
+        datedSession("2027-01-15T11:00:00Z", "2027-01-15T13:30:00Z");
+        when(registrations.selectRegistrationTimezones(any())).thenReturn(List.of());
+        registerAndCommit();
+        verify(wx).notifySignupSuccess(9L, "原活动标题", at("2027-01-15T11:00:00Z"), null, at("2027-01-15T13:30:00Z"), null);
+    }
+    @Test void signupMessageCarriesTheOrdersLosAngelesZoneInWinterAndSummer() {
+        CmsRegistration zone = new CmsRegistration(); zone.setId(99L); zone.setTimezone("America/Los_Angeles");
+        when(registrations.selectRegistrationTimezones(any())).thenReturn(List.of(zone));
+        java.time.ZoneId la = java.time.ZoneId.of("America/Los_Angeles");
+        datedSession("2027-01-15T03:00:00Z", "2027-01-15T05:00:00Z");
+        registerAndCommit();
+        verify(wx).notifySignupSuccess(9L, "原活动标题", at("2027-01-15T03:00:00Z"), null, at("2027-01-15T05:00:00Z"), la);
+        releaseFixtureSynchronization(); paid.setTimezone(null);
+        datedSession("2027-07-15T02:00:00Z", "2027-07-15T04:00:00Z");
+        registerAndCommit();
+        verify(wx).notifySignupSuccess(9L, "原活动标题", at("2027-07-15T02:00:00Z"), null, at("2027-07-15T04:00:00Z"), la);
+    }
+    @Test void signupMessageCarriesTheWholeMultiDayEvent() {
+        datedSession("2027-05-01T01:00:00Z", "2027-05-03T10:00:00Z");
+        registerAndCommit();
+        verify(wx).notifySignupSuccess(9L, "原活动标题", at("2027-05-01T01:00:00Z"), null, at("2027-05-03T10:00:00Z"), null);
+    }
+    @Test void signupMessageForChosenDayTicketCarriesThatDay() {
+        CmsTopic dated = new CmsTopic(); dated.setId(88L);
+        dated.setStartDate(at("2027-01-10T04:00:00Z")); dated.setEndDate(at("2027-01-20T04:00:00Z"));
+        when(topics.selectCmsTopicById(88L)).thenReturn(dated);
+        paid.setParticipateDate("2027-01-12");
+        registerAndCommit();
+        verify(wx).notifySignupSuccess(9L, "原活动标题", null, java.time.LocalDate.of(2027, 1, 12),
+                at("2027-01-20T15:59:59Z"), null);
+    }
+    @Test void alwaysOpenRoutePassUsesPaymentAndItsOwnValidUntil() {
+        paid.setPaymentTime(at("2027-01-12T02:00:00Z")); paid.setExpiresAt(at("2027-04-12T02:00:00Z"));
+        registerAndCommit();
+        verify(wx).notifySignupSuccess(9L, "原活动标题", at("2027-01-12T02:00:00Z"), null, at("2027-04-12T02:00:00Z"), null);
+    }
+    @Test void alwaysOpenRouteWithoutAnyValidUntilSendsNoMessageButKeepsTheCard() {
+        paid.setPaymentTime(at("2027-01-12T02:00:00Z")); // 路线没有起止,票也没有到期:没有可信的截止时间
+        registerAndCommit();
+        verify(wx, never()).notifySignupSuccess(any(), any(), any(), any(), any(), any());
+        verify(intents).enqueue(9L, ImMessage.MSG_CARD, "报名成功",
+                "{\"cardType\":\"signup\",\"topicId\":88,\"title\":\"报名成功\",\"sub\":\"你的报名已提交\"}", "registration-signup:99");
+        verify(im).deliverSystemNotification(501L);
+    }
+    @Test void missingEventTimeSendsNoMessageButKeepsTheCard() {
+        datedSession("2027-01-15T11:00:00Z", null);
+        registerAndCommit();
+        datedSession(null, "2027-01-15T13:30:00Z");
+        releaseFixtureSynchronization(); registerAndCommit();
+        verify(wx, never()).notifySignupSuccess(any(), any(), any(), any(), any(), any());
+        verify(im, times(2)).deliverSystemNotification(501L);
+        verify(notices, times(2)).dispatchInNewTransaction(eq("registration-qrcode"), eq(99L), any());
+    }
+    @Test void failedZoneLookupFallsBackToChinaTime() {
+        datedSession("2027-01-15T11:00:00Z", "2027-01-15T13:30:00Z");
+        when(registrations.selectRegistrationTimezones(any())).thenThrow(new IllegalStateException("read failed"));
+        registerAndCommit();
+        verify(wx).notifySignupSuccess(9L, "原活动标题", at("2027-01-15T11:00:00Z"), null, at("2027-01-15T13:30:00Z"), null);
+    }
+    @Test void failedTimeReadStaysBestEffortAfterCommit() {
+        datedSession("2027-01-15T11:00:00Z", "2027-01-15T13:30:00Z");
+        // 付款事务里读到订单;提交后再读订单时库不可用
+        when(registrations.selectCmsRegistrationById(99L)).thenReturn(paid).thenThrow(new IllegalStateException("db down"));
+        assertDoesNotThrow(this::registerAndCommit);
+        verify(wx, never()).notifySignupSuccess(any(), any(), any(), any(), any(), any());
+        verify(im).deliverSystemNotification(501L);
     }
     // 1226 #8:signup 卡副标题写报名时的活动名，自选日期票接参与日期；没有快照时退回主题名。
     @Test void freshSignupCardNamesTheThemeAndDateBesideTheOldKeys() {
@@ -201,26 +293,32 @@ class RegistrationSignupIntentTest {
         assertNull(service.noticeZone(null));
     }
     @Test void historyWithoutOriginalIntentNeverCreatesOrSendsSignup() {
-        begin(); register(List.of(99L), 9L, false); commitCallbacks();
+        paid.setPaymentTime(at("2027-01-12T02:00:00Z")); paid.setExpiresAt(at("2027-04-12T02:00:00Z"));
+        begin(); register(List.of(99L), 9L, false);
+        verifyNoInteractions(registrations, topics); // 站内信判定不读现值
+        commitCallbacks();
         verify(intents).findIntentId("registration-signup:99");
         verify(intents, never()).enqueue(any(), any(), any(), any(), any());
-        verifyNoInteractions(im, registrations, topics);
-        verify(wx).notifySignupSuccess(9L, "原活动标题"); // existing WX branch is independent of the IM cut
+        verifyNoInteractions(im);
+        // existing WX branch is independent of the IM cut; it reads the order's own times after commit
+        verify(wx).notifySignupSuccess(9L, "原活动标题", at("2027-01-12T02:00:00Z"), null, at("2027-04-12T02:00:00Z"), null);
     }
     @Test void historyWithOriginalIntentOnlyWakesThatIdentityWithoutLiveRebuild() {
         when(intents.findIntentId("registration-signup:99")).thenReturn(501L);
-        begin(); register(List.of(99L), 9L, false); commitCallbacks();
+        begin(); register(List.of(99L), 9L, false);
+        verifyNoInteractions(registrations, topics); // 站内信只唤醒原意图;提交后订阅消息另读订单时间
+        commitCallbacks();
         verify(im).deliverSystemNotification(501L);
         verify(intents, never()).enqueue(any(), any(), any(), any(), any());
-        verifyNoInteractions(registrations, topics);
     }
     @Test void existingFreshIntentKeepsFrozenPayloadDespiteLiveChanges() {
         when(intents.findIntentId("registration-signup:99")).thenReturn(501L);
         paid.setMemberId(90L); paid.setOwnerId(888L);
-        begin(); register(List.of(99L), 9L, true); commitCallbacks();
+        begin(); register(List.of(99L), 9L, true);
+        verifyNoInteractions(registrations, topics); // 冻结的站内信不按现值重建
+        commitCallbacks();
         verify(im).deliverSystemNotification(501L);
         verify(intents, never()).enqueue(any(), any(), any(), any(), any());
-        verifyNoInteractions(registrations, topics);
     }
     @Test void missingOrMismatchedOriginalPaidRecipientRejectsBeforeEnqueue() {
         begin(); paid.setMemberId(19L);

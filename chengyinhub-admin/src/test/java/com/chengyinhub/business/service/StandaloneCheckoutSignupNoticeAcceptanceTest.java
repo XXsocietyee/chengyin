@@ -193,7 +193,10 @@ class StandaloneCheckoutSignupNoticeAcceptanceTest {
 
     @Test
     void signupNoticeIsSentOnlyOnceAfterZeroAmountConfirmation() {
-        givenStandaloneActivity(PLATFORM);
+        CmsActivity activity = givenStandaloneActivity(PLATFORM);
+        long second = System.currentTimeMillis() / 1000L * 1000L; // 票夹口径的时刻精确到秒
+        activity.setStartDate(new Date(second + 3_600_000L));
+        activity.setEndDate(new Date(second + 86_400_000L));
         CmsRegistration zero = pendingOrder(BigDecimal.ZERO);
         when(registrationMapper.selectByRegistrationNo("R" + REG)).thenReturn(zero);
         CmsRegistration paid = pendingOrder(BigDecimal.ZERO);
@@ -220,7 +223,9 @@ class StandaloneCheckoutSignupNoticeAcceptanceTest {
         verify(intents, times(1)).enqueue(eq(MEMBER), any(), eq("报名成功"), any(), eq("registration-signup:" + REG));
         verify(imService, times(1)).deliverSystemNotification(11L);
         verify(imService, never()).sendSystem(anyLong(), any(), anyString(), any());
-        verify(notifyService, times(1)).notifySignupSuccess(eq(MEMBER), any());
+        // 订阅消息带活动真实的开始与结束,不是发送时刻
+        verify(notifyService, times(1)).notifySignupSuccess(eq(MEMBER), any(), eq(activity.getStartDate()),
+                org.mockito.ArgumentMatchers.isNull(), eq(activity.getEndDate()), any());
     }
 
     @Test
@@ -298,6 +303,6 @@ class StandaloneCheckoutSignupNoticeAcceptanceTest {
     private void verifyNoSignupOrWechatEffects() {
         verify(wechat, never()).createOrder(any()); verify(wechat, never()).createAppOrder(any());
         verify(imService, never()).deliverSystemNotification(anyLong());
-        verify(notifyService, never()).notifySignupSuccess(anyLong(), any());
+        verify(notifyService, never()).notifySignupSuccess(anyLong(), any(), any(), any(), any(), any());
     }
 }
