@@ -3,13 +3,28 @@
 const next = require('./dice-next.js'), { compassView } = require('./flow-walk.js'), { stillScale } = require('../../../utils/canvas-scale.js')
 const same = (a, b) => a != null && b != null && String(a) === String(b)
 const { placed } = next
+const { skippedOnly } = require('./run-start-mode.js')
+const visited = (n) => n.done && !skippedOnly(n)
+function targetOf(d) {
+  const to = next.station(d) || d.nextNode
+  if (!to) return null
+  const node = (d.nodes || []).find((n) => same(n.nodeId, to.nodeId)) || to
+  return skippedOnly(node) || node.locked ? null : to
+}
+// 原生大地图读 fmNodes，宿主会把跳过也标为 completed。只调整图钉，不改原站点。
+function pins(d) {
+  const skipped = new Set(d.nodes.filter(skippedOnly).map((n) => String(n.nodeId)))
+  const reset = (n) => n.state === 'completed' && skipped.has(String(n.nodeId))
+  if (!skipped.size || !(d.fmNodes || []).some(reset)) return {}
+  return { fmNodes: d.fmNodes.map((n) => reset(n) ? { ...n, state: 'restricted' } : n) }
+}
 // 原生地图断网、样式未就绪或没有有效站位时，仍能展开和收回。
 const flat = (d) => d.netOff || d.fmStyleReady === false || !d.nodes.some(placed) || d.nodes.some((n) => n.lat && n.lng && !placed(n))
 const at = (n) => ({ latitude: Number(n.lat), longitude: Number(n.lng) })
 
 /** 线分三截：走过的实线压暗，这一截亮着带箭头，后面的虚线。样式从页面原来那条线上取 */
 function lines(nodes, to, base) {
-  const on = nodes.filter(placed), k = on.findIndex((n) => same(n.nodeId, to && to.nodeId)), b = base || {}, hex = String(b.color || '#FFFFFF').slice(0, 7) /* ds-ok 没给颜色时的兜底，画布取色用不了变量 */
+  const on = nodes.filter((n) => placed(n) && !skippedOnly(n)), k = on.findIndex((n) => same(n.nodeId, to && to.nodeId)), b = base || {}, hex = String(b.color || '#FFFFFF').slice(0, 7) /* ds-ok 没给颜色时的兜底，画布取色用不了变量 */
   const cut = (i, j, o) => (j > i && i >= 0 ? [Object.assign({}, b, { points: on.slice(i, j + 1).map(at) }, o)] : [])
   const end = on.length - 1, dim = { color: hex + '8C', arrowLine: false }
   if (k < 0) return cut(0, end, on.every((n) => n.done) ? dim : {})
@@ -17,17 +32,17 @@ function lines(nodes, to, base) {
   return old.concat(cut(k, end, { color: hex + 'B3', dottedLine: true, arrowLine: false, borderWidth: 0 }), leg)
 }
 /** 未到站只标序号，当前导航目标保留站名 */
-const visible = (n, to) => !n.skipped && !n.locked && (n.done || (to && !to.ahead && same(n.nodeId, to.nodeId)))
-const walk = (d, to) => d.nodes.map((n) => ({ id: String(n.nodeId), lat: n.lat, lng: n.lng, name: visible(n, to) ? String(n.name || '') : '', state: n.done ? 'done' : same(n.nodeId, to && to.nodeId) ? 'next' : 'todo' }))
+const visible = (n, to) => !skippedOnly(n) && !n.locked && (n.done || (to && !to.ahead && same(n.nodeId, to.nodeId)))
+const walk = (d, to) => d.nodes.map((n) => ({ id: String(n.nodeId), lat: n.lat, lng: n.lng, name: visible(n, to) ? String(n.name || '') : '', state: visited(n) ? 'done' : same(n.nodeId, to && to.nodeId) ? 'next' : 'todo' }))
 /** 卡上写什么。没给定位就不写几分钟 */
 function card(d, loc, pick) {
-  const to = next.station(d) || d.nextNode, n = (pick != null && (d.nodes || []).find((x) => same(x.nodeId, pick))) || to
+  const to = targetOf(d), n = (pick != null && (d.nodes || []).find((x) => same(x.nodeId, pick))) || to
   if (!n) return null
   const mine = same(n.nodeId, to && to.nodeId), num = d.nodes.some(placed) ? ((d.fmNodes || []).find((x) => same(x.nodeId, n.nodeId)) || {}).num : d.nodes.findIndex((x) => same(x.nodeId, n.nodeId)) + 1
   const c = d.gpsOk && loc && placed(n) ? compassView(loc, n, 0) : {}, v = /^([\d.]+)\s*(公里|千米|km|米|m)/i.exec(c.text || ''), m = v ? Number(v[1]) * (/公里|千米|km/i.test(v[2]) ? 1000 : 1) : 0
-  const more = n.done ? '去过了' : c.state === 'here' ? '到了' : m ? '走过去 ' + Math.max(1, Math.ceil(m / next.PACE)) + ' 分钟' : ''
+  const skipped = skippedOnly(n), more = skipped ? '' : n.done ? '去过了' : c.state === 'here' ? '到了' : m ? '走过去 ' + Math.max(1, Math.ceil(m / next.PACE)) + ' 分钟' : ''
   const show = visible(n, to), nav = placed(n) && (show || (mine && to.ahead))
-  return { id: String(n.nodeId), k: [mine ? '下一站' : num ? '第 ' + num + ' 站' : '', more].filter(Boolean).join(' · '), name: show ? String(n.name || '') : '未到站', lat: nav ? n.lat : null, lng: nav ? n.lng : null, address: show ? n.address || '' : '', picked: !mine }
+  return { id: String(n.nodeId), k: [mine ? '下一站' : num ? '第 ' + num + ' 站' : '', more].filter(Boolean).join(' · '), name: skipped ? '已跳过' : show ? String(n.name || '') : '未到站', lat: nav ? n.lat : null, lng: nav ? n.lng : null, address: show ? n.address || '' : '', picked: !mine }
 }
 
 // 远景超时就用主题底色。分包或导出不回调时也要放掉画布，允许重新打开。
@@ -46,7 +61,7 @@ function methods() {
       if (flat(d)) { this._diceFlatOpen(); return true }
       this._mapPick = null; this._flyPlan = null
       const on = d.nodes.filter(placed), mid = (k) => (Math.min(...on.map((n) => Number(n[k]))) + Math.max(...on.map((n) => Number(n[k])))) / 2
-      this.setData({ 'dice.map': this._diceMapNow(), 'storyLeg.all': true, storyMap: true, storyMapCenter: { lat: mid('lat'), lng: mid('lng') }, sessionToolsOpen: false })
+      this.setData({ ...pins(d), 'dice.map': this._diceMapNow(), 'storyLeg.all': true, storyMap: true, storyMapCenter: { lat: mid('lat'), lng: mid('lng') }, sessionToolsOpen: false })
       this.onDiceFeel({ detail: { name: 'tap' } }); this._flushTrail(true)
       return true
     },
@@ -93,7 +108,7 @@ function methods() {
       }
     },
     _diceMapNow(keepFlat) {
-      const d = this.data, to = next.station(d) || d.nextNode
+      const d = this.data, to = targetOf(d)
       if (keepFlat || flat(d)) {
         this._diceFlatPaint(walk(d, to))
         return Object.assign({ flat: true }, this._flat, card(d, this._loc, this._mapPick))
@@ -106,7 +121,9 @@ function methods() {
     _diceMapSync() {
       if (!this.data.storyMap || !this.data.dice.map) return
       const now = this._diceMapNow(this.data.dice.map.flat)
-      if (JSON.stringify(now) !== JSON.stringify(this.data.dice.map)) this.setData({ 'dice.map': now })
+      const patch = now.flat ? {} : pins(this.data)
+      if (JSON.stringify(now) !== JSON.stringify(this.data.dice.map)) patch['dice.map'] = now
+      if (patch.fmNodes || patch['dice.map']) this.setData(patch)
     },
     _mapPin(e) { if (!this.data.dice.map) return; this._mapPick = e.detail.nodeId != null ? e.detail.nodeId : e.currentTarget.dataset.id; this._mapPinAt = Date.now(); this.onDiceFeel({ detail: { name: 'tap' } }); this._diceMapSync() },
     /** 点空白。有的机器点站也会跟着报一次空白，刚点过站的不算 */

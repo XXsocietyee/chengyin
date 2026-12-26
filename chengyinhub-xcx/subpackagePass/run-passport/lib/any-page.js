@@ -13,6 +13,8 @@ const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js
 const READ_WAIT = 2500;            // 战报、背包、结局最多等这么久，没到就不带它
 const MOUNT_WAIT = 8000;           // 护照这么久还没挂上，算打不开
 const AGAIN = [1000, 2000, 4000];  // 票夹的分包没取到，隔这么久自己再取
+// 宿主完成回执可能只带 completionMode，和故事页 skippedOnly 一致。
+const included = (n) => n && !n.skipped && !/^SKIPPED$/i.test(n.completionMode);
 const HEAVY = { stamp: 'heavy', slam: 'medium', snap: 'medium', take: 'medium' };
 const soon = (p) => Promise.race([Promise.resolve(p).catch(() => null), new Promise((f) => setTimeout(() => f(null), READ_WAIT))]);
 
@@ -37,7 +39,7 @@ async function read(page, job, { req, book }) {
     const elapsed = tookOf(report), { summary, title, badge } = end || {}, { book: more, rewards } = report || {};
     if (!half && elapsed) { page._reportElapsed = elapsed; page._reportElapsedKey = job.key; } // 用时先认战报的
     if (end) page._endingBadge = badge || null;
-    const data = half ? { ...page.data, nodes: (page.data.nodes || []).filter((n) => n && !n.skipped) } : page.data;
+    const data = half ? { ...page.data, nodes: (page.data.nodes || []).filter(included) } : page.data;
     const trip = tripOf(data, { half, report, id: (page._routeState || {}).sessionId, ending: summary || title || '', sum: book.sumOf(page, null, more), got: book.gotOf(page, (rewards || {}).nodes, more) }); // 和掷骰那本同一份算法
     if (!trip) { if (half) page._passClose(); else page._passOld(); return; }
     show(page, job, trip, req);
@@ -56,7 +58,7 @@ function show(page, job, trip, req) {
     page._finishShownKey = job.key;
   }
   const look = passLook(page._look);
-  const progress = () => JSON.stringify((page.data.nodes || []).filter((n) => n && n.done && !n.skipped)
+  const progress = () => JSON.stringify((page.data.nodes || []).filter((n) => included(n) && n.done)
     .map((n) => [n.nodeId, n.doneAt, n.lat, n.lng, n.name]));
   const before = half && progress();
   const currentTrip = () => {

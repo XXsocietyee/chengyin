@@ -18,7 +18,7 @@ const diceMap = require('./dice-map.js')   // 单独一句：动作清单只跟�
 const trail = require('./chapter-trail.js')
 const cyModal = require('../../../utils/modal.js')
 const hold = require('./dice-hold.js')
-const { normalizeRunStartMode } = require('./run-start-mode.js')
+const { normalizeRunStartMode, skippedOnly } = require('./run-start-mode.js')
 const { releaseNativeBackGuards } = require('../../../utils/native-back-guard.js')
 const diceBar = require('./dice-bar.js'), LC = require('./look-colors.js'), dicePet = require('./dice-pet.js'), diceNext = require('./dice-next.js'), tale = require('./dice-tale.js').methods, seat = require('./dice-seat.js').methods, leave = require('./play-look.js').methods().openLeaveConfirm, flow = require('./flow-walk.js').methods()
 // 总控（带画布）放在哪种页面，只改这一处。page = 故事页自己；webview = 另开一页，等 base 的写法
@@ -392,7 +392,7 @@ function methods(req, tools) {
       if (run.phase !== 'DONE') {
         // playOf 不传 skipped。送进中途模型前剔除跳过项，未到站只占空位。
         const nodes = (this.data.nodes || []).filter(Boolean)
-        play.nodes = play.nodes.filter((n, i) => !nodes[i].skipped).map((n) => n.done ? n : { done: false })
+        play.nodes = play.nodes.filter((n, i) => !skippedOnly(nodes[i])).map((n) => n.done ? n : { done: false })
         const card = this._diceRouteCard(run)
         if (card) play.card = card
       } else if (this._bookCard && this._bookCard.url) play.card = this._bookCard
@@ -421,7 +421,7 @@ function methods(req, tools) {
   _diceRouteCard(run) {
     const { topicId, topicName, dice } = this.data, stage = this._diceStage
     const sessionId = id(run.sessionId), phase = run.phase
-    const walked = () => (this.data.nodes || []).filter((n) => n && n.done && !n.skipped)
+    const walked = () => (this.data.nodes || []).filter((n) => n && n.done && !skippedOnly(n))
       .map((n) => [n.nodeId, n.doneAt, n.lat, n.lng, n.name])
     const before = walked(), done = before.length
     const matches = () => {

@@ -164,3 +164,82 @@ test('掷骰完结态保留原图片字段，不加中途标记', async (t) => {
   assert.equal(spy.mock.calls.length, 0)
   assert.deepEqual(value().card, { url: 'done', title: '样例' })
 })
+
+for (const isDice of [false, true]) {
+  test('跟进：' + (isDice ? '掷骰' : '普通') + '取卡剔除两种跳过，已到站改为跳过时丢弃旧图', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const { p, open, close, value } = setup(isDice)
+    const ns = p.data.nodes, pending = []
+    ns[1].completionMode = 'SKIPPED'
+    t.mock.method(card, 'cardOf', () => new Promise((resolve) => pending.push(resolve)))
+    await open()
+    pending.shift()('one'); await flush()
+    assert.deepEqual(value().card.routeCardScope, { doneOnly: true, sessionId: '17', done: 1 })
+    assert.doesNotMatch(JSON.stringify(value()), /S2|SKIP|HIDDEN/)
+    close()
+    await open()
+    ns[1].lng += 1
+    pending.shift()('same'); await flush()
+    assert.equal(value().card.url, 'same')
+    close()
+    await open()
+    ns[0].completionMode = 'skipped'
+    pending.shift()('stale'); await flush()
+    assert.ok(!value().card)
+    close()
+  })
+}
+
+test('跟进：大地图的跳过站不标已到、不露站名或导航', () => {
+  const ns = nodes(1)
+  ns[0].completionMode = 'SKIPPED'
+  ns[1].skipped = true
+  const fmNodes = ns.map((n) => ({ nodeId: n.nodeId, state: n.done ? 'completed' : 'restricted' }))
+  const p = { ...methods(), data: { dice: { on: true }, storyLeg: {}, nodes: ns, nextNode: ns[2], fmNodes },
+    setData: put, onDiceFeel() {}, _flushTrail() {} }
+  p._diceMapOpen()
+  assert.ok(p.data.fmNodes.every((n) => n.state !== 'completed'))
+  assert.equal(fmNodes[0].state, 'completed', '不改宿主的原始图钉对象')
+  for (const nodeId of [1, 2]) {
+    p._mapPin({ detail: { nodeId } })
+    assert.doesNotMatch(JSON.stringify(p.data.dice.map), /去过了|到了|S1|S2|PRIVATE/)
+    assert.equal(p.data.dice.map.name, '已跳过')
+    assert.equal(p.data.dice.map.lat, null)
+  }
+  let stops
+  p._diceFlatPaint = (list) => { stops = list }
+  p.data.netOff = true
+  p._diceMapSync()
+  assert.deepEqual(stops.map((n) => n.state), ['todo', 'todo', 'next', 'todo'])
+  assert.deepEqual(stops.map((n) => n.name), ['', '', 'S3', ''])
+  ns[0].completionMode = 'SOLVED'
+  p._diceMapSync()
+  assert.equal(stops[0].state, 'done')
+})
+
+test('跟进：断网只留可点罗盘，打开离线图，复网恢复正常到站', (t) => {
+  const wx = global.wx
+  const w = require('./kit.js').open({ data: { flowCompass: { state: 'here' } },
+    page: { ...methods(), setData: put, openStoryMap() { this._diceMapOpen() }, _diceFlatPaint() {} } })
+  t.after(() => { w.close(); global.wx = wx })
+  w.go(100)
+  assert.equal(w.mode, 'open')
+  w.d.netOff = true
+  w.c.act('next-here')  // 离线通知刚到，上一帧的按钮还在
+  w.go(200)
+  assert.deepEqual([w.mode, w.card.off], ['dial', false])
+  w.c.act('next-here')
+  assert.equal(w.did('到站'), 0)
+  w.c.act('next-dial')
+  assert.ok(w.d.storyMap && w.d.dice.map.flat)
+  assert.equal(w.did('小地图'), 0)
+  w.go(100)
+  assert.ok(w.card.off)
+  w.d.storyMap = w.d.netOff = false
+  w.d.dice.map = null
+  w.go(100)
+  w.c.act('next-dial')
+  assert.deepEqual([w.mode, w.card.s, w.card.off], ['open', 'near', false])
+  w.c.act('next-here')
+  assert.equal(w.did('到站'), 1)
+})
