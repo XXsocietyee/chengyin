@@ -158,6 +158,10 @@ test('落地接着打招呼：掷骰屏那只演到哪一格就画哪一格；�
   live = { name: 'idle', img: idle, frame: 20, cols: 8, w: 480, h: 508 }; assert.deepEqual(draw(4760).slice(1, 3), [4 * 480, 2 * 508]);
 });
 
+test('票面那张画布只传一次：手机上隔一会儿再传是黑的', async () => {
+  const f = fake(), was = f.gl.texImage2D, seen = new Map(); f.gl.texImage2D = function (...a) { const c = a[a.length - 1]; if (c && c.getContext) seen.set(c, (seen.get(c) || 0) + 1); return was && was.apply(this, a); };
+  await S.front(opts(f)); assert.ok(seen.size > 0); assert.ok([...seen.values()].every((n) => n === 1), [...seen.values()].join());
+});
 test('走的时候收干净', async () => {
   const f = fake(), F = await S.front(opts(f)), B = await S.back(opts(f));
   assert.ok(f.live.size > 10); F.draw(100); B.draw(3000); F.off(); B.off();

@@ -62,13 +62,13 @@ async function dice(G, o) {
  S.free(true); off(big); G.dice = true;
 }
 /* 路上那张票：从票夹那张画里裁，再用同一套雨打花。1024 见方，躺平了要多级缩小才不闪 */
-function face(G, o, k) {
+function face(G, o, k, keep) {
  const {gl, W, H} = G, src = o.make(Math.round(k.w * 2), Math.round(k.h * 2)), x = src.getContext('2d'), pg = o.page && o.page.canvas, t = tex(G, 3, {w: 1024, h: 1024}, {mip: 1});
  if (pg) { const s = pg.width / W; x.drawImage(pg, k.x * s, k.y * s, k.w * s, k.h * s, 0, 0, src.width, src.height); } else { x.fillStyle = '#cfc8b8'; /* ds-ok 纸色 */ x.fillRect(0, 0, src.width, src.height); }
- const S = kit(o); tex(S, 11, src);
+ const S = kit(o); tex(keep ? G : S, 11, src); /* 票夹那半的纸上还要用这一张，留着：手机上同一张画布隔一会儿再传，传上去是黑的 */
  const p = prog(S, 'attribute vec2 aP;varying vec2 vU;void main(){vU=aP*.5+.5;gl_Position=vec4(aP,0.,1.);}', `precision highp float;varying vec2 vU;uniform vec4 uBox;${Paper.BLEED}void main(){gl_FragColor=vec4(bleed(vU,(uBox.xy+vU*uBox.zw)/uPg,1./uBox.zw,1.,.74,vec3(.98,.95,.87)),1.);}`, ['aP'], '票面');
  into(S, t, 1024, 1024, false, () => { gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.useProgram(p); gl.uniform1i(p.u.uPic, 11); gl.uniform1i(p.u.uWt, 8); gl.uniform1i(p.u.uN, 0); gl.uniform2f(p.u.uPg, W, H); gl.uniform4f(p.u.uBox, k.x, k.y, k.w, k.h); quad(S); });
- gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); off(S); return src;
+ gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); off(S);
 }
 /* 阿蓬：一格放在 560 见方的正中，脚对脚（和掷骰屏一样）；伸手那几张一格就是 560 见方。
    now() 是掷骰屏那只此刻的样子 {name, img, frame, cols, w, h, flip}，w h 是一格的像素；没好就给 null。掷骰屏开了以后，等它一打招呼、或者两边待机正好演到同一格，就换成照着它画，
@@ -91,13 +91,13 @@ async function ready(o, half) {
  const G = kit(o), k = ticket(o), {gl} = G;
  try {
   gl.getExtension('OES_standard_derivatives'); gl.disable(gl.CULL_FACE); gl.clearColor(0, 0, 0, 0);
-  await dice(G, o); await World.build(G, o); await maps(G, o, half); const src = face(G, o, k); await o.rest();
+  await dice(G, o); await World.build(G, o); await maps(G, o, half); face(G, o, k, half === 'front'); await o.rest();
   G.buddy = pet(o.buddy); if (G.buddy) { G.p2 = o.make(512, 512); G.p2key = G.buddy.draw(G.p2.getContext('2d'), 1400, null); G.pt = tex(G, 2, G.p2, {pre: 1, mip: 1}); await o.rest(); const b = o.buddy, k = 512 / 560; if (b.src && !b.draw && b.w / b.h <= .97) { G.cell = await sheets(G, Object.assign({}, b, {img: b.src}), 512, [40 * k, 26 * k, 480 * k, 508 * k], o, half === 'back'); await o.rest(); } }
   G.lite = o.lite || {}; G.land = o.land;
   const S = {lk: [0, 0], lv: [0, 0], ex: 0, rt: 0, pn: 0, touch: o.touch}, frame = World.world(G, {ticket: k, skin: skin(o.pal)}, S);
   /* 阿蓬的钟：不管等了多久，落地时都停在掷骰屏开头那一格 */
   const opt = (t, tk) => { const r = ((S.rt + PET / 2) % PET) - PET / 2; return {t, af: Math.max(0, t - T.OPEN), tk, idle: t - T.OPEN + r * (S.pk == null ? 1 : S.pk) * (1 - sg(t, T.WAIT, T.OPEN)) + 20 * PET}; };
-  return {G, k, S, src, world: (t, tk, first) => frame(where(t), 1000 + t + S.rt, Object.assign(opt(t, tk), {first}))};
+  return {G, k, S, world: (t, tk, first) => frame(where(t), 1000 + t + S.rt, Object.assign(opt(t, tk), {first}))};
  } catch (e) { off(G); throw e; }
 }
 const wipe = (G, c) => { const {gl} = G; gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.depthMask(true); gl.clearColor(...(c ? [...c.map(v => v / 255), 1] : [0, 0, 0, 0])); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.clearColor(0, 0, 0, 0); };
@@ -105,7 +105,7 @@ const wipe = (G, c) => { const {gl} = G; gl.viewport(0, 0, gl.drawingBufferWidth
 async function front(o) {
  if (!fits(o)) return null;
  const R = await ready(o, 'front'), {G, k, S} = R; let pap;
- try { await Paper.outfit(G, o); tex(G, 10, o.page.canvas); tex(G, 11, R.src); await o.rest(); pap = Paper.sheet(G, k); } catch (e) { off(G); throw e; }
+ try { await Paper.outfit(G, o); tex(G, 10, o.page.canvas); await o.rest(); pap = Paper.sheet(G, k); } catch (e) { off(G); throw e; }
  return {G, off: () => { off(G); Cells.later(); }, grade: n => grade(G, n), draw(t, now, idle) {
   t = Math.min(t, T.HAND); /* 等故事页：雨接着下，阿蓬接着喘气；放行以后到交接那一刻阿蓬正好收回来 */ S.rt = idle || 0; S.pk = 1 - sg(t, T.STAY, T.HAND);
   const {gl} = G, hide = G.lite.hide && t < T.TEAR; if (hide) { /* 只铺一层天色：路照算，但一个点都不涂 */ wipe(G, World.WX[skin(o.pal).weather].s); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); } G.cut = hide;
