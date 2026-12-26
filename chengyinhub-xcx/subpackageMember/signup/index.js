@@ -71,6 +71,7 @@ Page({
        ⚠️ 不要为了「合并」去动后端:两类票的字段和落点本来就不同,合到一个接口只会把
           差异塞进 if,还丢掉各自的分页。 */
     ticketList: [],
+    coverAttempt: {},
     imgOn: {}, imgBad: {}, currentSwiperTicket: 0, deckCmd: '', deckStrips: DECK_STRIPS, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // peek 卡带(位姿在 deck.wxs,不进 data)/ 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
     flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, // 2026-10-28 翻面入场码 + 开始游戏
     handPic: '', handPicOut: false, handTone: '', // 护照最后那一格,盖着等画布
@@ -144,6 +145,13 @@ Page({
   onShow() {
     this._hidden = false;
     if (this._glass) this._glass.resume();
+    if (!this._unloaded && !this._coverOff && app.networkStatus) {
+      let offline = false; // 订阅时回放当前状态，只有离线转在线才补取
+      this._coverOff = app.networkStatus.subscribe(next => {
+        if (offline && !next) this._retryCover();
+        offline = next;
+      });
+    }
     if (this.data.carolStage === 4) { clearTimeout(this._goTimer); this.setData({ entering: false, carolStage: 0 }); }   // 从游戏回来:收起片尾黑幕
     this._playedIntro = false;
     this._lightStart();
@@ -303,6 +311,7 @@ Page({
   onHide() {
     if (this._glass) this._glass.interrupt();
     this._hidden = true; this._hand = null;
+    this._stopCover();
     if (!this._pin) this._won = null;
     if (this._handTimer) clearTimeout(this._handTimer);
     this._refreshOnShow = true;
@@ -333,6 +342,7 @@ Page({
 
   onUnload() {
     this._unloaded = true; if (this._picTimer) clearTimeout(this._picTimer);
+    this._stopCover();
     this._invalidateWalletRequests();
     this._gateTick(false); this._clearQrTimer(); if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
     if (this._glassAwayTimer) clearTimeout(this._glassAwayTimer); if (this._glassWaitTimer) clearTimeout(this._glassWaitTimer);
@@ -682,9 +692,63 @@ Page({
     this.setData({ flipped: true }); this._glassFlip();
     if (String(item.id) !== this._qrFor || !(this._qrExpiresAt > Date.now() + QR_REFRESH_LEAD_MS)) this._loadQr(item);
   },
+  _stopCover() {
+    if (this._coverOff) this._coverOff();
+    this._coverOff = null;
+    this._checkCover();
+  },
+  _coverCard() {
+    const d = this.data;
+    if (this._hidden || this._unloaded || this._walletOwner !== walletOwner() ||
+        d.walletState !== 'ready' || (d.focusState && d.focusState !== 'ready')) return;
+    return d.ticketList[d.currentSwiperTicket];
+  },
+  _checkCover(cancel) {
+    const a = this._coverRetry;
+    if (!a) return;
+    const t = this._coverCard();
+    if (!cancel && t && t.wKey === a.key && t.wImg === a.src && this._glass === a.deck) return true;
+    this._coverRetry = null;
+    if (!a.deck && !this._unloaded) this.setData({ ['imgBad.' + a.key]: true });
+  },
+  _finishCover(a) {
+    if (this._coverRetry !== a || !this._checkCover()) return false;
+    this._coverRetry = null;
+    return true;
+  },
+  _retryCover() {
+    const t = this._coverCard();
+    if (!t || !t.wImg || this._checkCover()) return;
+    const a = { key: t.wKey, src: t.wImg, deck: this._glass };
+    if (a.deck) {
+      this._coverRetry = a;
+      if (!a.deck.retryCover(t, () => this._finishCover(a))) this._coverRetry = null;
+    } else if (!this.data.glassWant && this.data.imgBad[a.key] && this._imgTry && this._imgTry[a.key] === 4) {
+      this._coverRetry = a;
+      this._imgTry[a.key] = 'online';
+      a.id = this._coverSeq = (this._coverSeq || 0) + 1;
+      this.setData({ ['coverAttempt.' + a.key]: a.id, ['imgBad.' + a.key]: false });
+    }
+  },
+  _coverEventKey(e) {
+    const k = imgFade.fadeKey(e);
+    if (!k || this._unloaded || this.data.imgBad[k]) return;
+    if (this._imgTry && this._imgTry[k] === 'online') {
+      // 补取编号只挂在正面，镜面和上次挂载的回调都不能结算这次补取。
+      const a = this._coverRetry, ds = e.currentTarget.dataset;
+      if (!a || a.deck || a.key !== k || a.id !== Number(ds.coverId) || a.src !== ds.coverSrc || !this._finishCover(a)) return;
+    }
+    return k;
+  },
+  onCoverLoad(e) { if (this._coverEventKey(e)) this.onImgFadeLoad(e); },
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
   // z25 冒牌货:封面图加载失败时卡面原来停在黑色占位,改落票夹插画(与没封面同一张)
-  onCardImgErr(e) { const k = e && e.currentTarget && e.currentTarget.dataset.fadeKey; if (k && !this.data.imgBad[k]) { this.setData({ ['imgBad.' + k]: true }); const n = (this._imgTry = this._imgTry || {})[k] || 0; if (n < 3) { this._imgTry[k] = n + 1; setTimeout(() => { if (!this._unloaded) this.setData({ ['imgBad.' + k]: false }); }, [1000, 3000, 8000][n]); } } },
+  onCardImgErr(e) { const k = this._coverEventKey(e); if (!k) return; this.setData({ ['imgBad.' + k]: true });
+    const n = (this._imgTry = this._imgTry || {})[k] || 0;
+    if (n === 'online') return;
+    this._imgTry[k] = n + 1; // 第四次失败才算耗尽，不能抢在 8 秒重试之前
+    if (n < 3) setTimeout(() => { if (!this._unloaded) this.setData({ ['imgBad.' + k]: false }); }, [1000, 3000, 8000][n]);
+  },
 
   onCardTap(e) {
     if (this.data.entering || Date.now() - (this._deckAt || 0) < DECK_TAP_QUIET_MS) return;
@@ -988,6 +1052,7 @@ Page({
      减动效、没有 WebGL、着色器编不过 ⇒ 不再尝试,留在 WXML 卡带。 */
   _glassSync() {
     if (this._unloaded) return;
+    this._checkCover();
     if (this.data.reduced) { this._glassDown(); return; }
     const ready = this.data.walletState === 'ready' && (!this.data.focusState || this.data.focusState === 'ready') && (this.data.ticketList || []).length > 0;
     if (!ready) { if (this.data.glassOn) this.setData({ glassOn: false, glassAway: true, glassWait: true }); return; }
@@ -1220,6 +1285,7 @@ Page({
     const list = this.data.ticketList || [], n = list.length;
     const next = Number(e && e.index);
     if (!(next >= 0 && next < n) || next === this.data.currentSwiperTicket) return;
+    this._checkCover(true);
     // 手选只改变定位目标，通关依据仍属于交接的票。
     const card = list[next];
     if (this._pin) this._pin = { key: card.wSeat ? '_seat' : '_' + card.kind, wKey: card.wKey, route: routeOf(card) };
