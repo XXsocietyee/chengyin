@@ -320,6 +320,29 @@ class ClubBadgeOriginalReceiptMySqlIT {
         assertEquals(2, count("club_badge_request_receipt"));
     }
 
+    @Test
+    void closingIdsIsRateLimitedPerMemberAndOnlyAfterTheReadFindsNothing() throws Exception {
+        com.chengyinhub.common.annotation.RateLimiter limit = ClubBadgeRequestReceiptService.class
+                .getMethod("close", Long.class, ClubBadgeSourceHash.Request.class)
+                .getAnnotation(com.chengyinhub.common.annotation.RateLimiter.class);
+        assertNotNull(limit, "关号走项目的按会员限流");
+        assertEquals(com.chengyinhub.common.enums.LimitType.MEMBER, limit.limitType());
+        assertEquals(30, limit.count());
+        assertEquals(3600, limit.time());
+        // 已有结果的回读不走关号(不占限流额度)
+        assertEquals(200, controller(OWNER).badgeCreate(createBody(CLUB), ID, CREATE_HASH).get("code"));
+        ApiClubController reader = controller(OWNER);
+        ClubBadgeRequestReceiptService service = spy((ClubBadgeRequestReceiptService) ReflectionTestUtils.getField(reader, "badgeReceipts"));
+        ReflectionTestUtils.setField(reader, "badgeReceipts", service);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("clubId", CLUB);
+        body.put("requestId", ID);
+        body.put("operation", "CREATE");
+        body.put("sourceSHA256", CREATE_HASH);
+        assertEquals(200, reader.badgeOriginalReceipt(body).get("code"));
+        verify(service, never()).close(anyLong(), any());
+    }
+
     // ------------------------------------------------------------ 两个连接的竞态
 
     @Test
