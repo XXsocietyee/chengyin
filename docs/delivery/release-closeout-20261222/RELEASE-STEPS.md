@@ -99,7 +99,7 @@ The recorded production baseline is master `fa8a9d00`. What really runs may be n
    - Run the script before the code. If `recommendationScoreDailyTask` is on and the table is missing, its runs fail.
 
 9. **Privacy text order.** The per-client version change (#512) must be live before a privacy text v2.2 is published for the app. Never raise the shared version number alone. See section 8.
-10. **#994 and #1000 go live together**, in the same build, never one alone. See section 9.
+10. **#994, #1000 and #1007 go live together**, in the same build, never one alone. See section 9.
 11. **Every step checks first whether it was already done** (step 0). A script marked `APPLIED` is skipped.
 
 
@@ -132,7 +132,7 @@ Read the output in this order:
   - **b10** Public plays with a stop nobody can complete (an App sensor challenge). One summary line, then one line per stop.
   - **b11** The two message tables of `20261219_im_dm_gate_group_extras`, and whether one with an older structure is already there.
   - **b12** How many event types (活动类型) the event form can offer.
-  - **b13** Media ownership count (plays and templates).
+  - **b13** Media ownership count (plays and templates; clubs, club badges, club posts, profiles, comments and shops).
   - **b14** Covers stored under old package paths.
   - **b15** Manual refund cases already recorded whose order has another approved refund.
   - **b16** Club announcements that are due but not sent.
@@ -177,9 +177,8 @@ What b10, b11 and b12 mean, and what to do:
   - **What to do on `NONE_CANNOT_PUBLISH`:** tell the owner before the release. The owner chooses the names, and an administrator adds them on the category page of the admin site (类型 活动, 状态 显示, top level). This release adds none.
 
 - **b13 to b18: the new counts for this refresh.** Counts and dates only. Keep them; you compare them in step 6 and after the release.
-  - **b13, media ownership count.** Plays (with their chapters and stops) and templates that hold a registered App picture whose registered owner is another account. It is an upper bound: pictures that the publishing check accepts anyway (shop staff, library albums, source templates) are still counted.
+  - **b13, media ownership count.** Rows that hold a registered App picture whose registered owner is another account: plays (with their chapters and stops) and templates (#1000), and clubs, club badges, club posts, member profiles, comments and shops (#1007). It is an upper bound: pictures that the new checks accept anyway (club admins and role holders, shop staff, library albums, source templates, and a picture already stored in the same row) are still counted. The new profile background (`hero_bg`) is not read, because that column only exists after this release.
     - Owner decides what happens to the counted plays and templates. This release changes none of them.
-    - The check covers plays and templates only. #1007 (the same check for clubs, shops, profiles, posts and comments) is not merged yet, so those are not counted.
   - **b14, covers under old paths.** Plays and templates whose cover is under `/prod-api/profile/covers/topic-templates/` or `/covers/merchant-games/`. The new app answers show these covers as empty. If a number is above 0, tell the owner before the release.
   - **b15, refund cases.** Manual refund cases in state `MANUAL_REFUND_RECORDED` whose order also has another approved refund. If `recorded_with_other_approved_refund` is above 0, staff finish these cases first.
   - **b16, club announcements due but not sent.** `due_not_sent` and `oldest_due`. Needed before `clubEventOpsTask` goes on (section 10).
@@ -274,13 +273,14 @@ Going back: remove `v2.2` from `compliance.accepted-versions.privacy_policy` and
 
 **Note: emptying chat messages of deleted accounts.** This is not in master today. It exists only on an unmerged branch, with a start setting `chengyin.deregistration.erase-chat-messages.enabled` (default off). It is not in this release. If the v2.2 text names it, the owner decides before v2.2 is public: wait for that change in a later release, or take it out of the text.
 
-### 9 Picture source and media ownership (#994 and #1000)
+### 9 Picture source and media ownership (#994, #1000 and #1007)
 
 - #994: a missing picture source only gives the server a warning. It no longer blocks publishing.
 - #1000: plays may only use registered pictures of their own account (or of accepted colleagues).
-- Both are in this release's code. They go live together, in the same build, and never one alone. A code rollback takes both back together.
+- #1007: the same ownership check for what members write themselves: clubs (logo, cover, case pictures, badge icon), club posts, profile pictures, comments and shop pictures. A member may use their own uploads or pictures already stored in the same row; for clubs and shops also those of the current owner and active admins or staff. Otherwise the save is refused with 403. No migration, no switch.
+- All three are in this release's code. They go live together, in the same build, and never one alone. A code rollback takes all three back together.
 - Before the release: keep b13 (media ownership count). Owner decides what happens to the counted plays and templates. This release changes none of them.
-- #1007 (the same check for clubs, shops, profiles, posts, comments) is not merged when this package was made. The count does not cover them yet.
+- b13 now also counts the #1007 rows. A counted club, post, profile, comment or shop keeps working; only a new picture from another account is refused when it is saved.
 
 ### 10 Timed jobs that stay paused (owner decides, one job at a time)
 
@@ -392,7 +392,7 @@ If one of these fails, see "Going back".
 
 Roll the code back first, then decide about the database.
 
-The old code works with every new table and column of this release. #994 and #1000 go back together with the code. The iPhone app 1.0 needs the new server: once 1.0 is out, roll the server back only with the owner's yes.
+The old code works with every new table and column of this release. #994, #1000 and #1007 go back together with the code. The iPhone app 1.0 needs the new server: once 1.0 is out, roll the server back only with the owner's yes.
 
 1. **Before you roll the code back**, delete the job row: `DELETE FROM sys_job WHERE invoke_target = 'accountMediaErasureTask.run()';`. Otherwise the old code does not start, or all timed jobs stop. This is the only database step a code rollback needs. The old code works with every other new table, column and index.
 2. **Can be undone without losing data:**

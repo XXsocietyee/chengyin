@@ -743,8 +743,8 @@ def with_bean_blocks(text, new_names, old_names):
     return text
 
 
-def release_set(pack):
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True,
+def release_set(pack, source="HEAD"):
+    head = subprocess.run(["git", "rev-parse", "--verify", source + "^{commit}"], cwd=REPO, capture_output=True,
                           text=True, check=True).stdout.strip()
     baseline = pack["baseline"]
     if "reconstruction" in baseline:
@@ -1254,11 +1254,19 @@ def main():
     inventory.add_argument("--inventory", action="store_true", help="只打印发布集清单（不连库）")
     inventory.add_argument("--refresh-pack", action="store_true", help="从已提交 HEAD 刷新已审元数据/预检顺序/文档；不连库")
     ap.add_argument("--scaffold-new", action="store_true", help="与 --refresh-pack 合用：为新迁移写 UNREVIEWED 占位项")
+    ap.add_argument("--source", default="HEAD",
+                    help="与 --refresh-pack 合用：包的目标提交（如负责人指定的 master 提交）；其迁移集必须与 HEAD 相同")
     a = ap.parse_args()
 
     pack = json.loads(PACK_JSON.read_text(encoding="utf-8"))
     diff, computed = release_set(pack)
     if a.refresh_pack:
+        if a.source != "HEAD":
+            target_diff, target = release_set(pack, a.source)
+            strip = lambda items: [{k: m[k] for k in ("migrationId", "path", "sha256", "order", "dependsOn")} for m in items]
+            if strip(target) != strip(computed):
+                raise SystemExit("--source %s 的发布集与 HEAD 不同：先合并该提交再刷新" % a.source)
+            diff, computed = target_diff, target
         refresh_pack(pack, diff, computed, scaffold=a.scaffold_new)
         return 0
     if a.inventory:

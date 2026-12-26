@@ -1400,15 +1400,26 @@ SELECT /*+ MAX_EXECUTION_TIME(10000) */ 'b12_event_types' AS event_type_check,
 FROM sys_category c
 WHERE c.type = 2;
 
--- b13 media ownership count (#994 + #1000 go live together). Plays (with their chapters and stops) and templates that hold a
---     registered App picture (media-asset:<id> in app_media_asset, owner_type APP) whose registered owner is another account
---     than the owner of the play or template. Counts only. It is an upper bound: shop staff, library albums and source
---     templates that the publishing check accepts are not taken out. Up to 20 references per field are read.
---     #1007 (the same check for clubs, shops, profiles, posts and comments) is not merged yet, so those are not counted here.
+-- b13 media ownership count (#994 + #1000 + #1007 go live together). Rows that hold a registered App picture
+--     (media-asset:<id> in app_media_asset, owner_type APP) whose registered owner is another account than the row's owner:
+--     #1000: plays (with their chapters and stops) and templates;
+--     #1007: clubs (logo, cover, case_images; owner club.member_id), club badges (growth_badge.icon_url with a club_id; owner
+--     club.member_id), club posts (images; author), member profiles (avatar, case_pics; the member), comments (img_arr; author)
+--     and shops (logo, cover_image, wechat_qrcode; mms_merchant.member_id).
+--     Counts only. It is an upper bound: colleagues the new check accepts (club admins and role holders, shop staff, library
+--     albums, source templates) and pictures already stored in the same row (accepted when the row is saved again) are not
+--     taken out. ums_member.hero_bg is not read: that column is new in this release, so the check before the release could not
+--     run with it. Up to 20 references per field are read.
 SELECT /*+ MAX_EXECUTION_TIME(120000) */ 'b13_media_ownership' AS media_ownership_check,
        COUNT(DISTINCT IF(r.kind = 'PLAY', r.row_id, NULL)) AS plays_with_other_owner_picture,
        COUNT(DISTINCT IF(r.kind = 'MEMBER_TEMPLATE', r.row_id, NULL)) AS member_templates_with_other_owner_picture,
        COUNT(DISTINCT IF(r.kind = 'LIBRARY_TEMPLATE', r.row_id, NULL)) AS library_templates_with_other_owner_picture,
+       COUNT(DISTINCT IF(r.kind = 'CLUB', r.row_id, NULL)) AS clubs_with_other_owner_picture,
+       COUNT(DISTINCT IF(r.kind = 'CLUB_BADGE', r.row_id, NULL)) AS club_badges_with_other_owner_picture,
+       COUNT(DISTINCT IF(r.kind = 'CLUB_POST', r.row_id, NULL)) AS club_posts_with_other_owner_picture,
+       COUNT(DISTINCT IF(r.kind = 'MEMBER_PROFILE', r.row_id, NULL)) AS member_profiles_with_other_owner_picture,
+       COUNT(DISTINCT IF(r.kind = 'COMMENT', r.row_id, NULL)) AS comments_with_other_owner_picture,
+       COUNT(DISTINCT IF(r.kind = 'SHOP', r.row_id, NULL)) AS shops_with_other_owner_picture,
        COUNT(DISTINCT r.kind, r.row_id, a.id) AS references_counted
 FROM (
   SELECT s.kind, s.row_id, s.owner_id, REGEXP_SUBSTR(s.txt, 'media-asset:[0-9]+', 1, n.n) AS ref
@@ -1433,6 +1444,24 @@ FROM (
            CONCAT_WS(' ', l.img_url, l.story_img, l.audio_url, l.question_img, l.question_audio,
                      l.question_option_media_json, l.advanced_config_json, l.story_json)
     FROM cms_template_library l
+    UNION ALL
+    SELECT 'CLUB', cl.id, cl.member_id, CONCAT_WS(' ', cl.logo, cl.cover, cl.case_images)
+    FROM club cl WHERE cl.del_flag = '0'
+    UNION ALL
+    SELECT 'CLUB_BADGE', gb.id, cl.member_id, gb.icon_url
+    FROM growth_badge gb JOIN club cl ON cl.id = gb.club_id WHERE gb.club_id IS NOT NULL
+    UNION ALL
+    SELECT 'CLUB_POST', cp.id, cp.author_member_id, cp.images
+    FROM club_post cp WHERE cp.del_flag = 0
+    UNION ALL
+    SELECT 'MEMBER_PROFILE', um.id, um.id, CONCAT_WS(' ', um.avatar, um.case_pics)
+    FROM ums_member um WHERE um.del_flag = 0
+    UNION ALL
+    SELECT 'COMMENT', uc.id, uc.member_id, uc.img_arr
+    FROM ums_comment uc WHERE uc.del_flag = 0
+    UNION ALL
+    SELECT 'SHOP', mm.id, mm.member_id, CONCAT_WS(' ', mm.logo, mm.cover_image, mm.wechat_qrcode)
+    FROM mms_merchant mm WHERE mm.del_flag = 0
   ) s
   JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL SELECT 15 UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18 UNION ALL SELECT 19 UNION ALL SELECT 20) n
   WHERE s.txt LIKE '%media-asset:%'
