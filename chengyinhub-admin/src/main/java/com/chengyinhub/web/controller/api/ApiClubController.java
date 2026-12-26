@@ -232,6 +232,17 @@ public class ApiClubController extends BaseController {
     }
 
     @Autowired
+    private com.chengyinhub.business.service.support.AppMediaOwnerRule mediaOwnership;
+
+    /** Media ownership check: own, already stored in the same row, or uploaded by the given colleagues. */
+    private String ownedMedia(Long memberId, String reference, boolean multiple,
+                              java.util.function.Supplier<? extends java.util.Collection<Long>> colleagues, String... stored) {
+        String safe = reviewedMedia(memberId, reference, multiple);
+        if (mediaOwnership != null) mediaOwnership.require(memberId, safe, colleagues, stored);
+        return safe;
+    }
+
+    @Autowired
     private IImService imService;
 
     @Autowired
@@ -413,8 +424,8 @@ public class ApiClubController extends BaseController {
         Club club = new Club();
         club.setMemberId(memberId);
         club.setName(body.getName());
-        club.setLogo(reviewedMedia(memberId, body.getLogo(), false));
-        club.setCover(reviewedMedia(memberId, body.getCover(), false));
+        club.setLogo(ownedMedia(memberId, body.getLogo(), false, null));
+        club.setCover(ownedMedia(memberId, body.getCover(), false, null));
         club.setDescription(body.getDescription());
         club.setClubType(body.getClubType());
         club.setClubTypes(body.getClubTypes());
@@ -423,7 +434,7 @@ public class ApiClubController extends BaseController {
         club.setKeywords(body.getKeywords());
         club.setStyle(body.getStyle());
         club.setJoinReason(body.getJoinReason());
-        club.setCaseImages(reviewedMedia(memberId, body.getCaseImages(), true));
+        club.setCaseImages(ownedMedia(memberId, body.getCaseImages(), true, null));
         club.setCategoryId(body.getCategoryId());
         club.setAddress(body.getAddress());
         club.setLeaderName(body.getLeaderName());
@@ -654,9 +665,13 @@ public class ApiClubController extends BaseController {
                 openidOf(memberId));
         if (secMsg != null) return error(secMsg);
         // 仅白名单字段可改;status / memberId / memberCount / level 不允许前端篡改
+        // 图片:本人、本俱乐部主理人与在任管理员上传的,或本俱乐部资料图里已存着的。
+        java.util.function.Supplier<java.util.Set<Long>> clubTeam =
+                mediaOwnership == null ? null : mediaOwnership.clubTeam(club);
+        String storedLogo = club.getLogo(), storedCover = club.getCover(), storedCases = club.getCaseImages();
         club.setName(body.getName());
-        club.setLogo(reviewedMedia(memberId, body.getLogo(), false));
-        club.setCover(reviewedMedia(memberId, body.getCover(), false));
+        club.setLogo(ownedMedia(memberId, body.getLogo(), false, clubTeam, storedLogo, storedCover, storedCases));
+        club.setCover(ownedMedia(memberId, body.getCover(), false, clubTeam, storedLogo, storedCover, storedCases));
         club.setDescription(body.getDescription());
         club.setClubType(body.getClubType());
         club.setClubTypes(body.getClubTypes());
@@ -1744,7 +1759,8 @@ public class ApiClubController extends BaseController {
         gb.setBadgeCode("CLUB" + clubId + "_" + System.currentTimeMillis() + "_"
                 + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 8));
         gb.setBadgeName(name.length() > 120 ? name.substring(0, 120) : name);
-        gb.setIconUrl(reviewedMedia(memberId, badgeStr(body.get("iconUrl")), false));
+        gb.setIconUrl(ownedMedia(memberId, badgeStr(body.get("iconUrl")), false,
+                mediaOwnership == null ? null : mediaOwnership.clubTeam(club)));
         gb.setBadgeDesc(badgeStr(body.get("badgeDesc")));
         gb.setStatus("0");
         gb.setSortNo(0);
@@ -2006,6 +2022,7 @@ public class ApiClubController extends BaseController {
         }
         publicTopicAudit(topics);
         if (viewerId == null || viewerId <= 0L) guestTopicProjection(topics);
+        attachRouteZones(topics);
         return AjaxResult.success(topics);
     }
 
@@ -2020,6 +2037,15 @@ public class ApiClubController extends BaseController {
             t.setCreateBy(null);
             t.setUpdateBy(null);
         }
+    }
+
+    /** 俱乐部主题卡:已发布路线冻结的当地时区(一页一次查询);未声明的主题不下发时区与 UTC 时刻。 */
+    private void attachRouteZones(List<CmsTopic> topics) {
+        if (topics == null || topics.isEmpty() || clubEventZoneResolver == null) return;
+        java.util.Set<Long> ids = new java.util.LinkedHashSet<>();
+        for (CmsTopic t : topics) if (t != null && t.getId() != null) ids.add(t.getId());
+        Map<Long, String> zones = clubEventZoneResolver.routeZoneIdsOf(ids);
+        for (CmsTopic t : topics) if (t != null && t.getId() != null) t.setTimezone(zones.get(t.getId()));
     }
 
     /** 第十二轮 k2:游客主题投影:不带作者会员 id 与按查看者算的标记。 */
@@ -2194,6 +2220,8 @@ public class ApiClubController extends BaseController {
         }
         Map<String, Integer> labelUsed = new HashMap<>();
         Map<String, String> sessionLabels = new LinkedHashMap<>();
+        // 每张场次票来自哪一场(按对象认,复制票的 owner 字段不必再读一遍)。
+        Map<OmsTicket, Long> ticketSession = new java.util.IdentityHashMap<>();
         for (String id : sessionIds) {
             String label = sessionLabelById.get(id);
             if (labelHits.get(label) > 1) {
@@ -2216,9 +2244,26 @@ public class ApiClubController extends BaseController {
                 for (OmsTicket tk : sessionTickets) {
                     if (tk == null) continue;
                     if (label != null) tk.setName(label + " · " + (tk.getName() == null ? "票" : tk.getName()));
+                    ticketSession.put(tk, session.getId());
                     tickets.add(tk);
                 }
             }
+        }
+        // 票的当地时区:场次票认场次(活动列,否则系列),否则 / 主题票认已发布路线冻结的值。各一次查询,不按行读。
+        Map<Long, String> rosterEventZones = new HashMap<>();
+        Map<Long, String> rosterRouteZones = new HashMap<>();
+        if (clubEventZoneResolver != null) {
+            List<Long> sessionKeys = new ArrayList<>();
+            if (sessions != null) for (CmsActivity session : sessions) if (session != null && session.getId() != null) sessionKeys.add(session.getId());
+            rosterEventZones = clubEventZoneResolver.zoneIdsOf(sessionKeys);
+            boolean routeNeeded = false;
+            for (OmsTicket tk : tickets) {
+                if (tk != null && !rosterEventZones.containsKey(ticketSession.get(tk))) {
+                    routeNeeded = true;
+                    break;
+                }
+            }
+            if (routeNeeded) rosterRouteZones = clubEventZoneResolver.routeZoneIdsOf(java.util.Collections.singletonList(topicId));
         }
         List<ClubRegistrationRosterVO.Ticket> safeTickets = new ArrayList<>();
         for (OmsTicket tk : tickets) {
@@ -2257,6 +2302,8 @@ public class ApiClubController extends BaseController {
             safeTicket.setTotalInventory(tk.getTotalInventory());
             safeTicket.setSignupDeadline(tk.getSignupDeadline());
             safeTicket.setTeamStatus(tk.getTeamStatus());
+            String ticketZone = rosterEventZones.get(ticketSession.get(tk));
+            safeTicket.setTimezone(ticketZone != null ? ticketZone : rosterRouteZones.get(topicId));
             safeTicket.setCmsRegistrationList(safeRegistrations);
             safeTickets.add(safeTicket);
         }
@@ -2866,7 +2913,7 @@ public class ApiClubController extends BaseController {
         post.setClubId(body.getClubId());
         post.setAuthorMemberId(memberId);
         post.setContent(body.getContent());
-        post.setImages(reviewedMedia(memberId, body.getImages(), true));
+        post.setImages(ownedMedia(memberId, body.getImages(), true, null));
         post.setRefType(refType);
         post.setRefId(refId);
         post.setType(body.getType() != null ? body.getType() : 0);
@@ -2892,8 +2939,14 @@ public class ApiClubController extends BaseController {
         String secMsg = wxContentSecurityService.checkText(body.getContent(), openidOf(memberId));
         if (secMsg != null) return error(secMsg);
         try {
+            // 图片:本人上传的,或这条动态图片里已存着的。
+            String storedImages = null;
+            if (StringUtils.isNotEmpty(body.getImages())) {
+                ClubPost current = clubPostService.selectClubPostById(body.getId());
+                storedImages = current == null ? null : current.getImages();
+            }
             ClubPostUpdateResult result = clubPostService.updatePost(memberId, body.getId(), body.getContent(),
-                    reviewedMedia(memberId, body.getImages(), true), body.getVersion(), body.getRequestId());
+                    ownedMedia(memberId, body.getImages(), true, null, storedImages), body.getVersion(), body.getRequestId());
             ClubPost updated = result.getPost();
             return AjaxResult.success("已更新", updated);
         } catch (ServiceException e) {

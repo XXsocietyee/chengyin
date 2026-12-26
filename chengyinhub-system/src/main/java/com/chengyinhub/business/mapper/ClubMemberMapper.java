@@ -41,6 +41,9 @@ public interface ClubMemberMapper
     /** D22:该俱乐部现有管理员数(role=1 且 status=1 正常态)。不含主理人 —— 他不在本表里。 */
     public int countAdminsByClub(Long clubId);
 
+    /** 该俱乐部在任管理员的会员号(口径同 countAdminsByClub)。 */
+    public List<Long> selectActiveAdminIds(Long clubId);
+
     public int insertClubMember(ClubMember clubMember);
 
     public int updateClubMember(ClubMember clubMember);
