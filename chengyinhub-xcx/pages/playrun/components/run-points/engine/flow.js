@@ -95,6 +95,7 @@ function createPoints(o) {
 
   function change(q) {
     if (D.same(v, q)) return false;
+    if (v.luck !== q.luck) cue('die', 'preview', q.luck);
     v = q; io.feel('drag');
     return true;
   }

@@ -6,7 +6,7 @@ const parts = require('./parts.js');
 const { src: propUrl } = require('../run-pet-mode/art.js'), { PARTS } = require('../run-pet-mode/parts.js'), { store } = require('../run-pet/store.js');
 const { createStage } = require('./engine/stage.js');
 const { relay } = require('./engine/relay.js');
-const { dieLook, skin } = require('../../skins/index.js');
+const { dieLook, skin, mix } = require('../../skins/index.js');
 const { art, flatArt, how } = require('./engine/art.js'), story = require('../story-die/draw.js');
 const { tint, readable } = require('./engine/tint.js');
 const small = (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h });
@@ -53,6 +53,8 @@ Component({
   methods: {
     _paint(look, pal) {
       const s = tint(look, pal), light = !!skin(look, pal).light, warm = readable(s.d2, '#ff9c4a') === '#ff9c4a' ? '#ff9c4a' : '#c2500a', v = { ink: s.ink, how: how(look, s.ink, light), popc: s.popc, acc: s.acc, dn: readable(s.d2, s.dn), warm, dyn: s.dyn, dxn: s.dxn, low: `rgba(8,14,24,${low(look, pal)})` }; /* ds-ok 骰子上幸运数字的颜色 */
+      // 纸本小图还没解好时，先用同一套纸色铺出地面。
+      if (look === 'paper') v.floor = mix(s.bg, s.ink, light ? .14 : .52);
       this._stone = flatArt(look, dieLook(look, pal));
       return { art: art(look, s, light), ink: Object.keys(v).map(k => `--${k}:${v[k]}`).join(';') };
     },
@@ -180,8 +182,10 @@ Component({
     },
     _strip() { const s = this._s, c = this._cv; if (!s || this._bare) return; this._bare = true; s.bare(); this._clock.use(canvasClock(null)); this._cv = null; if (this._lit) { this._lit.free(); this._lit = null; } this.setData({ cvs: [], flat: false }); if (c) freeCanvas(c); this.fireAct('die-canvas-freed'); },
     _free() {
-      this._opening = false; this._said = null; this._parked = ''; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout); const s = this._s, c = this._clock; this._s = this._clock = this._cv = null; this._out = this._bare = false; this._tale = '';
-      if (this._lit) { this._lit.free(); this._lit = null; } if (s) { s.free(); if (this.data.live) this.setData({ live: false, out: false, back: false, cvs: [] }); } if (c) c.free(); if (this.onFree) this.onFree();   // 同 die-canvas-freed，直接叫：拆掉的时候发事件不一定到
+      this._opening = false; this._said = null; this._token = (this._token || 0) + 1; (this._timers || []).splice(0).forEach(clearTimeout);
+      const s = this._s; this._out = this._bare = false; this._tale = ''; this._drop();
+      if (s && this.data.live) this.setData({ live: false, out: false, back: false, cvs: [] });
+      if (this.onFree) this.onFree();   // 同 die-canvas-freed，直接叫：拆掉的时候发事件不一定到
     },
     _later(f, ms) { const id = setTimeout(() => { const i = this._timers.indexOf(id); if (i >= 0) this._timers.splice(i, 1); f(); }, ms); this._timers.push(id); return id; },
 

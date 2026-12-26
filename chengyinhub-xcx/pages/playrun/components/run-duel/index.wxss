@@ -28,11 +28,11 @@
 /* 先等 200 毫秒再用 340 毫秒淡入。等的那一段写在关键帧里：Skyline 不认 backwards，用延时会先闪一下 */
 @keyframes dz-in { 0% { opacity: 0; } 37.04% { opacity: 0; } 100% { opacity: 1; } }
 .dz__sky { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.look-paper .dz__sky { background-image: linear-gradient(transparent 24%, var(--floor) 40%, transparent 92%); }
 .out .dz__sky { opacity: 0; transition: opacity .4s linear; }
 .back .dz__sky { opacity: 0; transition: opacity .6s var(--cy-ease-run-back); }
 .back.dz--reduced .dz__sky { opacity: 1; transition: none; }
-.dz__lens { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.dz__ground, .dz__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.dz__lens, .dz__ground, .dz__cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .dz__cv { z-index: 1; pointer-events: none; }
 
 .dz__bub { position: absolute; left: 0; bottom: 0; z-index: 3; box-sizing: border-box; max-width: 100%; font-family: -apple-system, "PingFang SC", sans-serif; border-radius: 22px; opacity: 1; transition: opacity .22s; pointer-events: none; } /* ds-ok */
@@ -119,6 +119,7 @@
 .dz--press { transform: scale(.97); }
 .dz__fly { position: absolute; z-index: 6; pointer-events: none; }
 .dz__flyic { width: 100%; height: 100%; }
+.dz__light { border-radius: 50%; background: var(--how); box-shadow: 0 0 9px var(--acc); }
 
 .dz__dot { position: absolute; left: 0; top: 0; z-index: 2; width: 140px; height: 140px; transform-origin: 50% 50%; pointer-events: none; }
 .dz__dot.top { z-index: 7; }
