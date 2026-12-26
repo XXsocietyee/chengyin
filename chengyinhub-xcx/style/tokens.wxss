@@ -572,6 +572,7 @@ page {
   --cy-comp-icon-pair-compact-circle:  64rpx;
   --cy-comp-icon-pair-compact-glyph:   32rpx;
   --cy-comp-icon-pair-standard-hit:    88rpx;
+  --cy-comp-icon-pair-standard-circle: 88rpx;
   --cy-comp-icon-pair-standard-glyph:  40rpx;
   /* 用户已裁决的构图例外；登记详情与 optical 元数据见 components/cy/icon/spec.json。
      searchmap 虽与 compact 同值，仍单独登记以保护其页面边缘锚点与既有负控。 */

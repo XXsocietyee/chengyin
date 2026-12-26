@@ -25,8 +25,10 @@ test('字形贴边的图标照旧铺满(92% 会削笔画)', () => {
 
 test('filter-lines:Skyline 用正方取景,WebView 原图在 @supports 里', () => {
   const icons = read('components/cy/icon/icons.wxss')
-  const sky = icons.indexOf('.cyi--filter-lines { --cyi-m: url("data:image/svg+xml,%3Csvg%20overflow%3D%22visible%22%20viewBox%3D%220%20-2%2018%2018%22')
-  const wv = icons.indexOf('@supports (display: block) { .cyi--filter-lines { --cyi-m: url("data:image/svg+xml,%3Csvg%20preserveAspectRatio%3D%22none%22')
+  // 按解码后的 SVG 认,不绑百分号转义写法
+  const decoded = icons.replace(/data:image\/svg\+xml,([^"]*)/g, (m, u) => 'data:image/svg+xml,' + decodeURIComponent(u).replace(/'/g, '&apos;'))
+  const sky = decoded.indexOf(".cyi--filter-lines { --cyi-m: url(\"data:image/svg+xml,<svg overflow=&apos;visible&apos; viewBox=&apos;0 -2 18 18&apos;")
+  const wv = decoded.indexOf("@supports (display: block) { .cyi--filter-lines { --cyi-m: url(\"data:image/svg+xml,<svg preserveAspectRatio=&apos;none&apos;")
   assert.ok(sky >= 0 && wv > sky)
   assert.match(read('scripts/ds-build-icons.py'), /SKY_SQUARE = \{/)
 })
