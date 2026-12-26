@@ -63,6 +63,20 @@ class RegistrationSignupNoticeCardTest
                 "无主题的通用卡不因名称/时间改变");
     }
 
+    // #953 第 4 步:场次时间按订单的当地时区写;没有时区时与原来的北京时间文字逐字相同。
+    @Test
+    void sessionTimeUsesTheOrdersZoneOnlyWhenItHasOne()
+    {
+        java.util.Date start = java.util.Date.from(java.time.Instant.parse("2027-01-01T01:00:00Z")); // 北京 1 月 1 日 09:00
+        assertEquals("2027-01-01 09:00", CmsRegistrationServiceImpl.signupNoticeTime(start, null));
+        assertEquals("2027-01-01 09:00", CmsRegistrationServiceImpl.signupNoticeTime(start, "Asia/Shanghai"));
+        assertEquals("2027-01-01 09:00", CmsRegistrationServiceImpl.signupNoticeTime(start, "+08:00"), "非法值按没有时区");
+        assertEquals("2026-12-31 17:00 PST", CmsRegistrationServiceImpl.signupNoticeTime(start, "America/Los_Angeles"),
+                "洛杉矶当地还是前一天");
+        assertEquals("2027-07-01 10:00 PDT", CmsRegistrationServiceImpl.signupNoticeTime(
+                java.util.Date.from(java.time.Instant.parse("2027-07-01T17:00:00Z")), "America/Los_Angeles"));
+    }
+
     private static void assertNoPromiseOfProgress(String extra)
     {
         assertFalse(extra.contains("查看进度"), "卡面又出现了打不开的「查看进度」承诺");

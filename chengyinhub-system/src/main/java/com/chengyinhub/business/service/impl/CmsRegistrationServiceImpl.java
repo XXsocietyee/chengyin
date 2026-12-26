@@ -3838,7 +3838,10 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         return topic == null ? null : topic.getName();
     }
 
-    /** 报名卡副标题里的时间：自选日期票用参与日期；场次票用场次开始时间(北京时间)；都没有就不写。 */
+    /**
+     * 报名卡副标题里的时间：自选日期票用参与日期；场次票用场次开始时间；都没有就不写。
+     * 场次时间按订单下单时复制的当地时区写(带短时区名);订单没有时区时仍是北京时间,文字与原来相同。
+     */
     private String signupNoticeWhen(CmsRegistration paid) {
         if (paid.getParticipateDate() != null && !paid.getParticipateDate().trim().isEmpty()) {
             return paid.getParticipateDate().trim();
@@ -3846,8 +3849,24 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (!Long.valueOf(2L).equals(paid.getOwnerType()) || paid.getOwnerId() == null) return null;
         CmsActivity activity = cmsActivityMapper.selectCmsActivityById(paid.getOwnerId());
         if (activity == null || activity.getStartDate() == null) return null;
-        return java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-                .format(activity.getStartDate().toInstant().atZone(java.time.ZoneId.of("Asia/Shanghai")));
+        String zone = paid.getTimezone();
+        if (zone == null && paid.getId() != null) {
+            try {
+                List<CmsRegistration> zones = cmsRegistrationMapper.selectRegistrationTimezones(
+                        Collections.singletonList(paid.getId()));
+                if (zones != null && !zones.isEmpty() && zones.get(0) != null) zone = zones.get(0).getTimezone();
+            } catch (RuntimeException unreadable) {
+                // 只是卡面文字:读不到时区就按原来的北京时间写,不挡付款通知。
+                logger.warn("报名卡读订单时区失败,按北京时间 registrationId={}: {}", paid.getId(), unreadable.toString());
+            }
+        }
+        return signupNoticeTime(activity.getStartDate(), zone);
+    }
+
+    /** 没有时区(或中国时间)= 原来的北京时间文字;其他时区 = 当地时刻 + 短时区名(ClubEventZone.label)。 */
+    static String signupNoticeTime(Date start, String zone) {
+        return com.chengyinhub.business.service.support.ClubEventZone.label(start,
+                com.chengyinhub.business.service.support.ClubEventZone.stored(zone), "yyyy-MM-dd HH:mm");
     }
 
     /**
