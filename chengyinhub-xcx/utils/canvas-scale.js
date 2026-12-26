@@ -1,4 +1,4 @@
-// 画布和图画到几倍，只此一处：3 倍屏就画 3 倍；在动的跟不上、手机说内存紧，降到 2.4、2。别处不许再写 Math.min(…, 2)。
+// 画几倍只此一处：3 倍屏画 3 倍；跟不上、内存紧降到 2.4、2。别处不许写 Math.min(…, 2)。
 const STEPS = [3, 2.4, 2];
 const SIDE = 4096;      // 一边最多多少像素
 const MAX_SIDE = 1365;  // 护照那样一次要十几张的贴图，一边到这里，省内存
@@ -6,7 +6,7 @@ const KEY = 'cy_canvas_step', DAY = 'cy_canvas_day';   // 停在第几档；哪�
 const SLOW = 20;        // 平均一格超过这么多毫秒 = 不到 50 帧
 const SKIP = 10;        // 刚动起来的几格不算
 const COUNT = 45;       // 数这么多格下一次结论
-const HITCH = 60, HITCHES = 5;   // 超过这么多毫秒是顿了一下（开题、传贴图、回收内存），每一段最多这么几格不算
+const HITCH = 60, HITCHES = 5;   // 顿一下：一段最多几格不算
 let phone = null, step = 0, low = false, up = false;   // up：这次是从高一档试起的，还没量出跟不跟得上
 
 const today = () => new Date().toDateString();
@@ -33,7 +33,7 @@ const moveScale = (w, h) => { read(); return fit(Math.min(phone.dpr, STEPS[step]
 
 /** 看着一块在动的画布：每画一格叫 frame(毫秒)，停下来叫 rest()。跟不上就一档档降并叫 onStep()，自己按 moveScale 重设大小。
  *  降到底也没快（省电模式锁 30 帧就是这样），回到原来那档，这一次不再看。
- *  dice：开了掷骰那几块。几块一起量同一个档：顿一下不算慢；别的画布改过档就跟着改大小、重新量，不接着再降一档。 */
+ *  dice（掷骰）：顿一下不算慢；别的画布改过档就跟着改，不叠着降。 */
 function pace(onStep, dice) {
   read();
   let last = null, n = 0, sum = 0, odd = 0, was = 0, from = 0, off = phone.old, at = step;
