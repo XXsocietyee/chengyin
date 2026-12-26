@@ -328,9 +328,12 @@ function methods() {
       const prev = this._flowDone
       this._flowDone = { id: String(chapter.id), n }
       if (skip || !prev || prev.id !== String(chapter.id) || n <= prev.n || this._quizPin()) return
+      const touch = this._storyTouchAt, id = this._flowDone.id
       this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]
         if (!box || !this.data.chapterFull || !box.node || typeof box.node.scrollTo !== 'function') return
+        // 等尺寸时已经换章或玩家接手了，就不再从上一站的位置往下带。
+        if (this._playDisposed || (this.data.dice || {}).on && (touch !== this._storyTouchAt || !sameId(id, (this.data.chapter || {}).id))) return
         // KNOWN 13:回到 0 时从 _storyTop 接着带
         const from = box.scrollTop < 1 && this._storyTop > 0 ? this._storyTop : box.scrollTop
         const o = { top: from + flowStep(box.width), animated: !this.data.reducedMotion }

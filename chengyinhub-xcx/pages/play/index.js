@@ -8779,10 +8779,10 @@ Page({
   onStoryTap(e) {
     if (this._quizSkip() || this._diceWait() || (this.data.dice.on && this.openHeroPic(e))) return; if (this._tapSettledAt && Date.now() - this._tapSettledAt < 400) { this._tapSettledAt = 0; return; } if (this.openHeroPic && this.openHeroPic(e)) return;   // proto-1208 点在章节图上 = 看大图,不翻页
     if (this.data.advancedPlay.show && this.data.playKit.kit && this.data.playKit.readyForBase) { this.continueStoryGame(); return; }
-    const endReady = !(this.data.dice || {}).way && !(this.data.dice || {}).seat && storyEndReady(this.data.chapterParas);
+    const id = (this.data.chapter || {}).id, endReady = !(this.data.dice || {}).way && !(this.data.dice || {}).seat && storyEndReady(this.data.chapterParas);
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
       const box = res && res[0];
-      if (!box || !this.data.chapterFull) return; box.scrollHeight = this._tailBare(box.scrollHeight);
+      if (!box || !this.data.chapterFull || this._storyTapStale(id)) return; box.scrollHeight = this._tailBare(box.scrollHeight);
       // Skyline type=list 的 scrollHeight 是估值(结局章 40 段估多 500px+),到底了也算不到底 → 同一章、离估计末尾一屏内、隔 300ms 以上再点一下位置没动 = 到底
       const key = (this.data.chapter || {}).id + ':' + Math.round(box.scrollTop), now = Date.now();
       const stuck = key === this._tapKey && now - this._tapAt > 300 && box.scrollTop + 2 * box.height >= box.scrollHeight; this._tapKey = key; this._tapAt = now;

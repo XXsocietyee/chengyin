@@ -418,7 +418,12 @@ function methods() {
     skipReveal() {
       if (this._releaseChapterEntrance && this._releaseChapterEntrance()) { this._tapSettledAt = Date.now(); return; }   // AUDIT-PLAY 1.4:这一下只放开章首入场,不往前翻
       this._storyTouchAt = Date.now();   // kit-aim:玩家动过故事流后不再自动对准玩法卡
-      if (this._storyAt && Date.now() - this._storyAt < READ_TAP_SCROLL_MS) return;
+      if (this._storyAt && Date.now() - this._storyAt < READ_TAP_SCROLL_MS) {
+        // 章名已朝旧位置起飞，正文又滑走了：收掉浮字，露出随正文滚动的章名。
+        const fly = this.data.dice && this.data.dice.fly;
+        if (fly && fly.fly && fly.fly.to && this._wayDone) this._wayDone();
+        return;
+      }
       const timers = this._decodeTimers || {};
       // 点屏继续(onStoryTap)要知道这一下是不是「只把正在显形的字落定」:是的话这次点不再往前翻
       const busy = Object.keys(timers).length > 0 || (this._revealAt && Date.now() - this._revealAt < REVEAL_BUSY_MS);

@@ -10,6 +10,8 @@ const GAP = 2
 const SHORT = /^(chapterParas(\[\d+\](\.(text|v))?)?|chapterPrior|chapter|chapterRoute|allDone|nextNode|cast|flowHold|playKit(\.(kit|quiz|show|card))?|quiz(\.land)?|dice(\.(way|end|mid|side|echo|plain|at|go|obj|seat|seatH)\b.*)?)$/
 const LATE = /^(chapterParas|dice\.echo\b.*)$/
 
+const covered = (d) => !!(d.dice.lock || d.dice.veil || d.quiz.lock || d.playKit.quiz && d.playKit.show)
+
 /** 这一次会不会让正文变矮。说不准的都算会 */
 const may = (d) => Object.keys(d || {}).filter((k) => SHORT.test(k))
 
@@ -46,7 +48,13 @@ const methods = () => ({
     this._tailTurn = 0
     this.setData = (d, cb) => {
       const now = this.data, hit = now.dice.on && !now.dice.noTail && (now.chapterFull || d.chapterFull) && !this._playDisposed && this._storyAt != null && !this._going && !asking(now, d) ? may(d).filter((k) => !same(now, d, k)) : []
-      if (!hit.length) { set.call(this, d, cb); return }
+      if (!hit.length) {
+        // 掷骰、恢复球可能在量章底的途中盖上又收起。旧框作废，露出正文后重新量。
+        const was = now.tail && covered(now)
+        set.call(this, d, cb)
+        if (this.data.tail && was !== covered(this.data)) { this._tailTurn += 1; this._tailSoon(true) }
+        return
+      }
       this._tailTurn += 1
       if (hit.some((k) => LATE.test(k))) this._tailTill = Date.now() + HOLD
       const at = this._storyTop || 0
@@ -62,12 +70,14 @@ const methods = () => ({
     this._tailT = setTimeout(() => this._tailLook(), ms || SOON)
   },
   _tailLook() {
-    const d = this.data, turn = this._tailTurn
+    const d = this.data, turn = this._tailTurn, touch = this._storyTouchAt
     if (this._playDisposed || !d.tail) return
     if (!d.chapterFull) { this._tailSet.call(this, { tail: 0 }); return }
-    if (d.dice.lock || d.dice.veil || d.quiz.lock || d.playKit.quiz && d.playKit.show || Date.now() - (this._storyTouchAt || 0) < 300) { this._tailSoon(true, 300); return }   // 题盖着、手刚按下：先不动。台子盖着时整页放倒成地面，量到的是变了形的，当真了会滚回第一章（12-24 真机）
+    if (covered(d) || Date.now() - (this._storyTouchAt || 0) < 300) { this._tailSoon(true, 300); return }   // 题盖着、手刚按下：先不动。台子盖着时整页放倒成地面，量到的是变了形的，当真了会滚回第一章（12-24 真机）
     this._tailRead((box, end) => {
       if (this._playDisposed || turn !== this._tailTurn) return   // 量的时候正文又变了，那一次自己会再来
+      if (touch !== this._storyTouchAt || covered(this.data)) { this._tailSoon(true); return }
+      if (box && box.node) this._tailBox = box
       const still = box && this._tailAt != null && Math.abs(box.scrollTop - this._tailAt) < 0.5
       this._tailAt = box ? box.scrollTop : null
       if (!still && !(box && end != null && end < box.bottom / 4)) { this._tailSoon(); return }   // 快滑冲进垫的那截、快一屏全空：不等停稳，马上滚回去（12-25 真机空 2.4 秒）
@@ -100,23 +110,30 @@ const methods = () => ({
    *  当真了就以为正文底在屏幕顶上，一屏一屏往回滚到第一章，还留下一屏空白（12-24 真机 tail 890）。空框不认，看列表报的总高：下面还有正文才算够不着，说不准就再等。
    *  掷完、换章以后，手机有时一直不回滚动区那一问，垫的那截就收不掉、滑下去整屏空白（12-24 真机 tail 6000）：正文底量到了，就用滚动时记下的位置和上回拿到的滚动区 */
   _tailRead(cb) {
-    let told = false, end = null, flat = false, heard = false
+    let told = false, end = null, endAt, flat = false, heard = false
     const say = (b) => {
       if (told) return
       told = true
-      if (b && b.node) this._tailBox = b
       cb(b && flat && !(b.scrollHeight - (this.data.tail || 0) - b.height - b.scrollTop >= GAP / 2) ? null : b, end)
     }
     const at = (f) => this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, size: true, scrollOffset: true }).exec((r) => { heard = true; f((r && r[0]) || null) })
-    this.createSelectorQuery().select('#storyTail').boundingClientRect().exec((r) => { if (r && r[0]) { if (r[0].height === 0) flat = true; else end = r[0].top } })
+    this.createSelectorQuery().select('#storyTail').boundingClientRect().exec((r) => { if (r && r[0]) { if (r[0].height === 0) flat = true; else { end = r[0].top; endAt = this._storyTop || 0 } } })
     at((box) => {
       if (!box || end != null) say(box)
       else setTimeout(() => at((now) => say(now && Math.abs(now.scrollTop - box.scrollTop) < 0.5 ? now : null)), DEAF)   // 等的时候又滚了：这一次不算
     })
-    const deaf = () => !heard && end != null && this._tailBox && this._storyAt != null ? Object.assign({}, this._tailBox, { scrollTop: this._storyTop || 0 }) : null
+    const deaf = () => {
+      if (told || heard || end == null || !this._tailBox || this._storyAt == null) return null
+      // 快滑时等回话的这段路也要扣掉，让章底和滚动位置对应同一帧。
+      const scrollTop = this._storyTop || 0
+      end += endAt - scrollTop
+      return Object.assign({}, this._tailBox, { scrollTop })
+    }
     setTimeout(() => { const b = deaf(); if (b) say(b) }, 240)
     setTimeout(() => say(deaf()), 1000)
   },
+  /** 点正文时还在读，量完可能已换章或掷骰。别在锁住的列表上补翻页。 */
+  _storyTapStale(id) { return this._playDisposed || this.data.dice.on && (covered(this.data) || id !== (this.data.chapter || {}).id) },
   /** 滚动区报的总高里不算垫的那截 */
   _tailBare(h) { return h ? h - (this.data.tail || 0) : h },
 })
