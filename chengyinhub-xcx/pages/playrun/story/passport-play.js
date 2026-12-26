@@ -21,7 +21,7 @@ function playOf(data, run, book) {
     topicName: text(topicName),
     cover: one(topicCover),
     ending: text(list(end && end.lines).join('\n').split('\n').filter((t) => t.trim()).pop()),
-    nodes: list(nodes).map((n) => ({ name: n.name, latitude: n.lat, longitude: n.lng, done: n.done, doneAt: n.doneAt, picUrl: one(n.picUrl), imgUrl: one(n.imgUrl), chapterImg: covers[n.chapterId] || '' })),
+    nodes: list(nodes).map((n) => ({ name: n.name, latitude: n.lat, longitude: n.lng, done: n.done, skipped: !!n.skipped, doneAt: n.doneAt, picUrl: one(n.picUrl), imgUrl: one(n.imgUrl), chapterImg: covers[n.chapterId] || '' })),
     bag: {
       items: list(bag.items).map((i) => ({ id: `${i.id}`, name: text(i.name), image: i.image || i.art || '', ...(/^run:/.test(i.id) && i.from ? { at: i.from } : {}) })), // at：在哪一站捡的
       clues: list(bag.clues).filter((c) => !c.photo).map(clueText).filter(Boolean),

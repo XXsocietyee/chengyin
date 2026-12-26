@@ -18,8 +18,8 @@
 const base = require('./lib/core/base-behavior.js');
 const { canvasClock } = require('./lib/core/clock.js');
 const { pickCanvas, fitScale, sizeCanvas, freeCanvas, loseContext, stillScale } = require('./lib/core/canvas.js');
-const { faces, contents, late, wants, routeCard } = require('./lib/model.js');
-const { createPics, shows } = require('./pics.js');
+const { faces, contents, late, routeCard } = require('./lib/model.js');
+const { createPics, shows, wants } = require('./pics.js');
 const share = require('./share.js');
 const { SEAL, FOOT, measure, fit, seedOf } = require('./kit.js');
 const { draw: seal } = require('./stamp.js');

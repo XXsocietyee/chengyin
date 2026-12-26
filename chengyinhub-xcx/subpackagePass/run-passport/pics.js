@@ -52,4 +52,14 @@ function createPics({ canvas, make, rest, more = () => {}, wait = 4000 }) {
   };
 }
 
-module.exports = { createPics, shows };
+// 要取哪些图，先要紧的：封面（谁都能拿它垫）、最后一站、背包、再从离盖章那一页近的往前。each(一串地址, 是不是背包里的)
+function wants(trip, each) {
+  const urls = (s) => s.pics.map((p) => p.url), back = trip.stops.slice().reverse(), cover = back.length ? urls(back[0]).pop() : '';
+  if (cover) each([cover]);
+  if (back.length) each(urls(back[0]));
+  trip.items.forEach((q) => { if (q.url) each([q.url], true); });
+  if (trip.got) trip.got.badges.concat(trip.got.cards).forEach((q) => { if (q.image) each([q.image], true); });
+  back.slice(1).forEach((s) => { if (s.pics.length) each(urls(s)); });
+}
+
+module.exports = { createPics, shows, wants };

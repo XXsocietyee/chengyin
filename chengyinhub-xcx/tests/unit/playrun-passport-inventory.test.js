@@ -7,6 +7,7 @@ const source = require('../../pages/playrun/components/run-passport/model.js');
 const M = read('lib/model.js'), { tripOf } = read('lib/any.js'), { createBook } = read('book.js');
 const { onto, noted, sayTail } = read('tail.js'), { createStock } = read('stock.js');
 const { measure, fit, FOOT } = read('kit.js'), pick = read('pick.js');
+const { wants } = read('pics.js');
 const run = { enabled: true, sessionId: 'sample', card: { serial: 'T' } };
 const nodes = [{ name: '样例站', done: true }];
 const things = (n) => Array.from({ length: n }, (_, i) => ({ id: String(i), name: '物品' + i }));
@@ -35,7 +36,7 @@ test('未拾取只留匿名浅印，和实物去重，图迟到仍在原位，�
   const items = [{ missed: true, id: 'hidden', name: 'hidden', image: 'hidden' }, ...things(12), { id: 'pic', image: 'img' }];
   const bag = { items, missed: ['hidden', 'other', 'other', '0', '  '] };
   const trip = M.passport(run, { nodes, bag }), book = M.contents(trip), wanted = [];
-  M.wants(trip, (urls) => wanted.push(...urls));
+  wants(trip, (urls) => wanted.push(...urls));
   assert.deepEqual(wanted, ['img']);
   assert.equal(trip.items.length, 15);
   assert.doesNotMatch(JSON.stringify(trip), /hidden|other/);
@@ -186,13 +187,28 @@ const visited = { url: 'visited', title: 'hidden', routeCardScope: scope };
 const half = { open: true, topicName: '样例', ending: 'hidden', card: visited,
   nodes: [...nodes, { name: 'hidden-skip', done: true, skipped: true, picUrl: 'hidden-skip-photo' }, { name: 'hidden', done: false, imgUrl: 'hidden-photo', picUrl: 'hidden-mine' }] };
 
+test('故事页保留跳过标记，经过 dress 后只用实际到站数校验卡片', () => {
+  const { playOf } = require('../../pages/playrun/story/passport-play.js');
+  const { dress } = require('../../pages/playrun/components/run-stage/engine/dress.js');
+  const play = playOf({ ...half, dice: {} }, run);
+  assert.deepEqual(play.nodes.map((n) => n.skipped), [false, true, false]);
+  const open = (done) => dress({ name: 'run-passport', data: { open: true } }, { ...run, card: null },
+    { passport: { play: { ...play, card: { ...visited, routeCardScope: { ...scope, done } } } } }).trips[0];
+  const trip = open(1), book = M.contents(trip, (u) => u);
+  assert.deepEqual([trip.id, trip.done, trip.total, book.card.image], [run.sessionId, 1, 2, 'visited']);
+  assert.equal(open(2).card, null);
+  assert.doesNotMatch(JSON.stringify([trip, book, source.trail({ ...play, open: true }, () => '')]), /hidden/);
+  const finished = source.passport(run, play);
+  assert.deepEqual([finished.done, finished.total, finished.photos.length], [1, 2, 0]);
+});
+
 test('中途只取已到站，标题、图、读屏、背包来源均不带未到站内容', () => {
   const play = { ...half, bag: { items: [{ id: 'i', name: '物品', at: 'hidden' }], missed: ['hidden'] } };
   const { dress } = require('../../pages/playrun/components/run-stage/engine/dress.js');
   const [trip] = dress({ name: 'run-passport', data: { open: true } }, { ...run, card: null, echo: [{ text: 'hidden' }] },
     { passport: { play } }).trips;
   const urls = [], book = M.contents(trip, (u) => { urls.push(u); return { width: 400, height: 440 }; });
-  M.wants(trip, (a) => urls.push(...a));
+  wants(trip, (a) => urls.push(...a));
   assert.deepEqual(urls, ['visited']);
   assert.deepEqual([trip.id, trip.done, trip.total], [run.sessionId, 1, 2]);
   assert.deepEqual(trip.card, { url: 'visited', title: '样例', routeCardScope: scope });
