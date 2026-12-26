@@ -104,7 +104,7 @@
 
   // ---------- 图片 ----------
 
-  /** 只放行配置里的 https 主机；这两个自有主机的 http:// 升级为 https://（与 App PlayStationImage.secured 一致）。 */
+  /** 只放行配置里的 https 主机；这两个自有主机的 明文 http 地址升级为 https（与 App PlayStationImage.secured 一致）。 */
   function safeImage(value, hosts) {
     if (typeof value !== 'string') return null;
     var first = value.split(/[,;]/)[0].trim();
