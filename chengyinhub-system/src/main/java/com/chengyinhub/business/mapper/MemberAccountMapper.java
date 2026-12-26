@@ -15,6 +15,12 @@ public interface MemberAccountMapper {
 
     int countMyAppeals(@Param("memberId") Long memberId, @Param("open") Boolean open);
 
+    /** 本人的到达申诉(audit_appeal.biz_type=play_arrive_guard),新的在前。open 口径同上。 */
+    List<MyAppealRow> selectMyArrivalAppeals(@Param("memberId") Long memberId, @Param("open") Boolean open,
+                                             @Param("offset") int offset, @Param("limit") int limit);
+
+    int countMyArrivalAppeals(@Param("memberId") Long memberId, @Param("open") Boolean open);
+
     /** 仍有效的俱乐部治理封禁条数(与 ClubParticipationGuardImpl 同口径:俱乐部封禁未到期、平台封禁无期限)。 */
     int countEffectiveBans(@Param("memberId") Long memberId, @Param("now") Date now);
 }
