@@ -324,8 +324,16 @@ function create(page) {
     if (!has('play')) { again(); return }
     ahead()
     const mine = cut, left = () => mine !== cut || page._unloaded || page._hidden
+    // 绘制、两张图并行导出、预热各等至多三秒，超时沿用普通开页。
+    const bounded = async job => {
+      let timer
+      const limit = new Promise((_, reject) => { timer = setTimeout(reject, 3000, new Error('慢')) })
+      try { return await Promise.race([job, limit]) } finally { clearTimeout(timer) }
+    }
     try {
-      const [cv, go] = await Promise.race([Promise.all([still(), query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]), new Promise((f, drop) => setTimeout(drop, 3000, new Error('慢')))]), [pic, near] = await Promise.all([save(cv, 'jpg'), beside(cv)])
+      const [cv, go] = await bounded(Promise.all([still(), query((q) => q.select('.wl-start').fields({ rect: true, size: true })).catch(() => null)]))
+      if (left() || w !== wait) return
+      const [pic, near] = await bounded(Promise.all([save(cv, 'jpg'), beside(cv)]))
       if (left() || w !== wait) return
       if (!valid(w.key)) { quit(); return }
       if (!pic) throw new Error('票夹没存下')
@@ -334,10 +342,10 @@ function create(page) {
       covering = w.key
       page.setData({ enterDim: true, enterPic: pic, enterCut: true, enterGo: note.go, enterFar: false })
       setTimeout(() => { if (!left()) page.setData({ enterFar: true }) }, 32)
-      await Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))])
+      await bounded(Promise.all([warm(() => new Promise((f) => setTimeout(f, 16))), new Promise((f) => setTimeout(f, DISSOLVE))]))
       if (!left()) leave(url, note, uncover, near, w.key)
     } catch (e) {
-      if (left()) return
+      if (left() || (w !== wait && covering !== w.key)) return
       quit()
       if (covering) uncover()
       if (valid(w.key)) fall()
