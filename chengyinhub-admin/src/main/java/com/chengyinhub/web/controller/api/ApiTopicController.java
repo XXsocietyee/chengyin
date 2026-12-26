@@ -2350,7 +2350,6 @@ public class ApiTopicController extends BaseController {
         }
     }
 
-    /** 已发布路线冻结的时区;没有发布修订 / 没有冻结时区 / 读失败 → null(不猜,不读草稿)。 */
     /** 时区来源(活动列/系列、已发布路线冻结值);未装配时新字段一律不出,原答案不变。 */
     @Autowired(required = false)
     private com.chengyinhub.business.service.support.ClubEventTimezoneResolver clubEventZoneResolver;
@@ -2371,6 +2370,7 @@ public class ApiTopicController extends BaseController {
         return clubEventZoneResolver.routeZoneIdsOf(ids);
     }
 
+    /** 已发布路线冻结的时区;没有发布修订 / 没有冻结时区 / 读失败 → null(不猜,不读草稿)。 */
     private String publishedRouteZone(Long topicId) {
         if (cmsTopicMapper == null) return null;
         try {
