@@ -23,7 +23,8 @@
 | `/pages/topic/index/index?id=N` | 主题：封面、名称、简介、时间、地点 | `POST /prod-api/api/topic/info-to-user`（表单 `id`、`commentLimit=1`） | 方法级 `@Anonymous`（`ApiTopicController#topicInfo`）；登记于 `anonymous-endpoints-reviewed.txt`；游客 `memberId=0` 只过公开闸 `del_flag=0 and status=1 and user_status=1` + 圈子公开闸 + `club_member_only=0`（`CmsTopicMapper.xml`）；票走 `PublicTicketVO`、发布者走 `PublicMemberSummaryVO{id,nickname,avatar}`；无手机号字段。测试：`GuestBrowseAnonymousReadTest`、`PublicReadEndpointsSecurityChainTest#guestBrowseReadsAreAnonymousButTheirWriteAndPersonalSiblingsAreNot` |
 | `/pages/square/detail/index?id=N` | 动态：首张图、正文前 30 字为标题、前 80 字为简介；`noindex` | `GET /prod-api/api/v1/community/posts/{id}` | 方法级 `@Anonymous`（`ApiCommunityPostController#detail`），登记于 reviewed 清单；先过 `CommunityPostFeatureGate.canRead(0)`；`visibilityPolicy` 对游客只给 `lifecycle='PUBLISHED' AND audience='PUBLIC'`；`selectMedia` 只给 `review_state='PASS'`；非作者的 `poiName`/`approximate_geohash` 为 NULL；无手机号字段。旧的 `POST /api/creativesquare/info` 已停用（410），不用 |
 | `/pages/activity/detail/index?id=N` | 活动：封面、名称、简介、时间（活动时区）、地点 | `POST /prod-api/api/activity/info`（表单 `id`） | 方法级 `@Anonymous`（`ApiActivityController#activityInfo`），登记于 reviewed 清单；`ActivityGuestProjection.publiclyVisible` 要求 `status=1 且 publishStatus=1`，否则 `success(null)`；`apply` 去掉报名名单、评价、票下报名名单；俱乐部活动对非成员只回门卡（页面按不可看处理）。测试：`ActivityInfoGuestProjectionTest` |
-| `/pages/activity/official-detail/index?id=N` | 官方活动：封面、标题、副标题、时间（中国时间）、城市 | `GET /prod-api/api/official/events/{id}` | `SecurityConfig` 只对 GET 放行 `/api/official/events/*`（`PublicReadEndpointsSecurityChainTest#officialEventsAreAnonymousOnlyForGet`）；V1 草稿(0)/下架(9) 返回 null → `活动不存在`，V2 `status<1 或 =9` 抛「活动当前不可见」；本人态只在 `memberId>0` 时加；`participants` 是人数；无手机号与会员字段 |
+| `/pages/activity/official-detail/index?id=N` | 官方活动：封面、标题、副标题、时间（服务端给了 `timezone` + `startAtUtc` 时按活动时区，否则中国时间）、城市 | `GET /prod-api/api/official/events/{id}` | `SecurityConfig` 只对 GET 放行 `/api/official/events/*`（`PublicReadEndpointsSecurityChainTest#officialEventsAreAnonymousOnlyForGet`）；V1 草稿(0)/下架(9) 返回 null → `活动不存在`，V2 `status<1 或 =9` 抛「活动当前不可见」；本人态只在 `memberId>0` 时加；`participants` 是人数；无手机号与会员字段 |
+| `/pages/club/detail/index?id=N` | 俱乐部：封面（没有用 logo）、名称、简介、城市、成员人数 | `POST /prod-api/api/club/detail`（JSON `{"id":N}`） | 方法级 `@Anonymous`（`ApiClubController#detail`）；#990 起游客走 `guestCanViewClub`（`status=1` 且公开可见），否则 `error("这个俱乐部只对成员开放")` → 页面「无法查看」；出参 `PublicClubVO` 白名单，游客不下发欢迎语与「公开可见」开关；`memberCount` 是人数；无手机号字段。测试：`GuestBrowseAnonymousReadTest` |
 | 其余全部路径（见第 3 节） | 通用落地页：品牌名一句话 + 获取方式 | 无，不发请求 | — |
 
 页面只显示上表列出的几项。各接口还会回一些页面不用的公开字段，浏览器开发者工具里看得到，列在这里供业主判断：
@@ -32,18 +33,28 @@
 - 动态：作者 `authorId/authorNickname/authorAvatar`、计数。
 - 活动：创建者 `memberId`、`collaboratorsList`（`PublicCollaboratorVO`）、`organizerShopName/Logo`、票价、评分。
 - 官方活动：`story`、`contentJson`、`rewardJson`、`merchantIds`、`participants`（人数）。
+- 俱乐部：主理人 `memberId`、`leaderName`、`level`、`tags`、`keywords`、`clubTypes`、`topicCount`、会员价 `memberDiscountPrice(Text)`、`memberReservedQuota`、`joinPolicy` 与游客本人态（`isJoined=false` 等）。页面不读，不显示主理人或任何成员名字。
 
 **没有游客接口的页面（先给落地页）及所需服务端工作：**
 
 | 路径 | 为什么 | 需要的服务端工作（本 PR 不做） |
 |---|---|---|
-| `/pages/club/detail/index` | `POST /api/club/detail` 虽是 `@Anonymous`，但对游客只校验 `publicVisible`，**不校验 `status=1`**（同控制器的名单/榜单用 `guestCanViewClub` 校验了），未在营业或待审的俱乐部也会返回；出参还含 `leaderName`、`memberId` | 详情对游客改用 `guestCanViewClub`；或给分享页一个只含名称/封面/简介/城市的投影 |
 | `/subpackageMember/market/passes/index` | `GET /api/platform-pass` 是游客可读，但内容是售卖方案、价格（分）、支付渠道与 Apple 购买参数；本次不碰支付相关内容 | 由业主决定是否需要一个只含方案名称的展示投影 |
 | 其他 AASA 路径（模板详情、据点、足迹、商家主页、目录、邀请、队伍、旅程等） | 本次只做上表四类详情 | 各页面若要显示内容，需逐个确认游客接口与投影 |
 
 图片：只加载 `config.js` 里 `imageHosts` 的 https 主机（与 App 的 `PlayStationImage.secured` / `QUESTIFY_IMAGE_ORIGINS` 一致）。
 接口返回的媒体地址是 OSS 签名地址（动态的图片 300 秒有效），页面每次现取，不缓存。签名地址的主机由服务端环境变量决定，仓库里看不到；
 若与 `chengyin-oss.oss-cn-shanghai.aliyuncs.com` 不同，封面不显示，需同时改 `config.js` 与 CSP 的 `img-src`。
+
+### 2.1 各页面与当前服务端游客答复的核对（2026-12-26，按 master 源码，未请求任何服务器）
+
+| 页面 | 结果 | 处理 |
+|---|---|---|
+| 主题 | `TopicInfoVO` 的 `name/description/imgUrl/addressName/timezone/startAtUtc/endAtUtc/startDate/endDate` 与页面读的一致（`startAtUtc` 为 `ClubEventZone.isoUtc` 的 `…Z` 写法） | 无需改 |
+| 活动 | `ActivityInfoVO` 同上一致；俱乐部活动门卡 `gate:true` 仍按不可看 | 无需改 |
+| 动态 | `data.post.title/body`、`data.media[].media_type/derived_object_key`（签名地址）一致 | 未改：媒体另有 `alt_text`（作者写的图片说明），页面图片说明仍用「封面：标题」，是否改用 `alt_text` 由业主定 |
+| 官方活动 | 服务端在能定出时区时另给 `timezone` 与 `startAtUtc/endAtUtc`（`OfficialEventServiceImpl.attachEventTimes`），页面原来一律按中国时间写 | 已改：有效时区 + UTC 时刻时按活动时区写，否则照旧中国时间 |
+| 全部 | 英文页图片说明用了中文全角冒号「Cover：…」 | 已改：英文用「Cover: …」 |
 
 ## 3. 服务器规则示例（nginx）
 
