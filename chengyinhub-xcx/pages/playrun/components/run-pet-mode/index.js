@@ -393,7 +393,7 @@ Component({
         const pet = this.petId(), turn = this.round + ':' + this.gs.next;
         put('log', v.log.map(q => ({ ...q, t: petLine(q.t, pet) })));
         const choices = this.gs.bag ? [] : v.options.map((t, i) => ({ i, t: petLine(t, pet), fin: !!v.fin, turn }));
-        for (const { i, t } of this.g.menu(this.gs, this.askRun())) choices.push({ i, t, turn });
+        for (const { i, t } of this.g.menu(this.gs, this.askChoices())) choices.push({ i, t, turn });
         put('options', choices);
         put('pick', h ? 'is-hint' + (h.still ? ' is-rest' : '') : '');
       }
@@ -436,22 +436,28 @@ Component({
       this.fireFeel('win'); this.tell('hop', 2);
       this.tip((q.in === 'wait' ? '待领取：' : '拿到') + (a.length > 6 ? a.slice(0, 5).join('') + '…' : q.name));
     },
-    askRun() {
+    // run 先于故事页投影到达时，旧行也必须仍在当前背包里。
+    askChoices() {
       const { run, data } = this.data, offer = data && data.offer;
-      if (!run || offer === null) return null;
-      if (run.sessionId && (!offer || offer.session !== String(run.sessionId) || offer.stop !== this.gs.leg.stop)) return null;
-      return { items: run.items, side: run.side, clue: run.clue, theme: run.sessionId && offer ? offer.items : [] };
+      if (!offer || !run || offer.session !== String(run.sessionId) || offer.stop !== this.gs.leg.stop) return [];
+      return offer.items.filter(q => {
+        if (q.i === 'clue') return q.say === run.clue;
+        if (q.i === 'side') return run.side && run.side.done === true && q.say === run.side.gift;
+        if (!q.name) return offer.themeVersion >= run.stateVersion;
+        return Array.isArray(run.items) && run.items.some(x => x && x.in === 'bag' && !x.pending &&
+          q.i === [x.stop, x.from, x.id].join(':') && x.name === q.name && x.stat === q.stat && x.d === q.d);
+      });
     },
     syncAsk() {
       if (!this.gs || this.gs.id !== 'ask') return;
       if (this.askSession !== (this.data.run || {}).sessionId) { this.wish = null; this.quit(); }
-      else if (this.gs.source) this.gs = this.g.refresh(this.gs, this.askRun());
+      else if (this.gs.source) this.gs = this.g.refresh(this.gs, this.askChoices());
     },
     tapOption(e) {
       const g = this.gs, { i, turn } = e.currentTarget.dataset, { run } = this.data;
       if (!g || g.id !== 'ask' || g.st !== 'you' || turn && turn !== this.round + ':' + g.next) return;
       this.fireFeel('press');
-      this.feed('pick', { i, run: this.askRun() });
+      this.feed('pick', { i, list: this.askChoices() });
       // 只有真正消费了一条主问题才上报。出示、追问、收起和结束都不算。
       const stop = g.leg.stop;
       if (this.gs.left.length < g.left.length && Number.isInteger(stop) && stop > 0) {

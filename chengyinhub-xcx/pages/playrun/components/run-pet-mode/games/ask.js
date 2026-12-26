@@ -1,40 +1,21 @@
 /* 问：跟立着的那样东西聊，宠物坐在旁边听。照原型 play3d.js 的 askIt 和 pet.js 的 askOn。
    只点写好的选项，不打字，不接 AI。句子从外面放在 leg.ask 里：{open, more, items:[{q, say, back:[{t, say}]}]}，名字写 {pet}。
    没有句子 can(leg) 就是假，不出入口。输入多一种 {type:'pick', i}：点了 view.options 的第几个。 */
-const K = require('./_kit.js'), { statName } = require('../../../core/hp.js');
+const K = require('./_kit.js');
 const valid = (items, key) => Array.isArray(items) ? items.filter(q => q && q[key] && q.say) : [];
-/* 只拿背包面板已经可见的物品和线索。用站号和来源区分同名物品，点下时重新核对。
-   本地追问沿用 back，不占配置里的问题编号，也不拿赠品或答案来配对。 */
-const text = v => typeof v === 'string' && v.trim();
-function sources(run) {
-  const { items: a, clue, side, theme = [] } = run || {};
-  const notes = [...theme];
-  if (text(clue)) notes.push({ i: 'clue', t: '线索说了什么？', say: clue });
-  if (side && side.done === true && text(side.gift)) notes.push({ i: 'side', t: '支线留下了什么？', say: side.gift });
-  const bag = Array.isArray(a) ? a.filter(x => x && x.in === 'bag' && !x.pending && text(x.id) && Number.isInteger(x.stop) && x.stop > 0 && text(x.name)) : [];
-  return [...bag.map(x => ({ i: [x.stop, x.from, x.id].join(':'), t: bag.some(b => b !== x && b.name === x.name) ? x.name + ' · ' + x.stop : x.name, x })), ...notes];
-}
-function menu(s, run) {
+// 本地追问沿用 back，不占配置里的问题编号。
+function menu(s, list) {
   if (s.back || s.st !== 'you' || s.over || !s.left.length && s.more) return [];
-  const list = sources(run);
   if (s.bag) return [{ i: 'fold', t: '收起' }, ...list];
   return list.length ? [{ i: 'bag', t: '出示' }] : [];
 }
 // 只核对这次出示用到的内容。失效时撤掉待答和反问，换一轮防止旧点击落到主问题上。
-const source = ({ i, x, say, t }) => JSON.stringify(x ? [i, x.name, x.stat, x.d] : [i, say, t]);
-function refresh(s, run) {
-  if (sources(run).some(q => source(q) === s.source)) return s;
+const source = q => JSON.stringify(q.name ? [q.i, q.name, q.stat, q.d] : [q.i, q.say, q.t]);
+function refresh(s, list) {
+  if (list.some(q => source(q) === s.source)) return s;
   const next = { ...s, source: null, back: null, tm: [], st: 'you', next: s.next + 1 };
   K.later(next, 0, 'said');
   return next;
-}
-function show(x) {
-  const part = x.from === 'part', stat = statName(x.stat), at = '第' + x.stop + '站';
-  const use = part ? at + '用的零件。' : stat && x.d > 0 ? stat + ' +' + x.d : '留作纪念吧。';
-  return { t: '出示「' + x.name + '」', say: '还记得这件东西吗？', back: [
-    { t: '哪儿来的？', say: at + (part ? '挖到的。' : x.from === 'ask' ? '聊着聊着拿到的。' : x.from === 'touch' ? '摸到的。' : '拿到的。') },
-    { t: part ? '在哪儿用？' : stat ? '能补什么？' : '能用掉吗？', say: use }
-  ] };
 }
 // 主问题、反问和收尾共用同一排。背包用字符串标识，不能当作主问题序号。
 const options = s => s.back || (s.left.length ? s.left.slice(0, 3).map(i => s.items[i]) : s.more ? [] : [{ t: '聊完了' }]);
@@ -63,14 +44,13 @@ module.exports = Object.assign(K.define('ask', {
   input(s, ev) {
     if (ev.type === 'down') { const c = s.cam, q = s.prop, a = K.C.px(c, q.d, q.x, q.top), b = K.C.px(c, q.d, q.x, 0); if (ev.y > a.y - 12 && ev.y < b.y + 12 && Math.abs(ev.x - b.x) < 80) { q.hop = 1; s.hit = s.t; K.buzz(s, 'press'); } return; }   // 点那样东西，它抖一下
     if (ev.type !== 'pick' || s.st !== 'you') return;
-    const { i, run } = ev, local = typeof i === 'string';
-    let q = local ? menu(s, run).find(b => b.i === i) : !s.bag && Number.isInteger(i) && options(s)[i];
+    const { i, list } = ev, local = typeof i === 'string';
+    const q = local ? menu(s, list).find(b => b.i === i) : !s.bag && Number.isInteger(i) && options(s)[i];
     if (!q) return;
     if (local) {
       s.bag = i === 'bag';
-      if (!q.x && !q.say) return;
+      if (!q.say) return;
       s.source = source(q);
-      if (q.x) q = show(q.x);
     } else if (!q.say) return K.end(s, true);
     const hit = !local && !s.back;
     const back = s.back ? [] : valid(q.back, 't');
@@ -78,7 +58,7 @@ module.exports = Object.assign(K.define('ask', {
     if (hit) s.left.splice(i, 1);
     s.back = null;
     if (!s.log.length && s.open) log(s, 0, s.open);
-    s.tm = []; log(s, 1, q.t); s.st = 'think'; K.buzz(s, 'press');
+    s.tm = []; log(s, 1, local && q.name ? '出示「' + q.name + '」' : q.t); s.st = 'think'; K.buzz(s, 'press');
     K.later(s, 450, 'answer', { say: q.say, hit, back: back.length ? back : null });
   },
   step() {},

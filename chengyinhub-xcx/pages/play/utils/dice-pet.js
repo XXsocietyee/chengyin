@@ -95,6 +95,34 @@ function faceStyle(pet, url, look) {
   return `background-color:#E9D9B8;background-image:url(${url});background-position:${p(x / (2720 - s))} ${p((720 + y) / (1440 - s))};background-size:${p(2720 / s)} ${p(1440 / s)};${look === 'cyber' ? 'border-radius:8px' : ''}`   // ds-ok 头像的底，网页写死的 #e9d9b8
 }
 
+// 在故事页合并已知内容。只给问话区选项和核对用的字段，不传物品原文、未领内容或发奖配置。
+function askChoices(run, theme, nameOf) {
+  const text = v => typeof v === 'string' && v.trim()
+  const bag = Array.isArray(run.items) ? run.items.filter(x => x && x.in === 'bag' && !x.pending &&
+    text(x.id) && Number.isInteger(x.stop) && x.stop > 0 && text(x.name)) : []
+  const choices = bag.map(x => {
+    const same = bag.filter(b => b.name === x.name)
+    const here = same.filter(b => b.stop === x.stop)
+    let t = same.length > 1 ? x.name + ' · ' + x.stop : x.name
+    if (here.length > 1 && (x.from || here.filter(b => !b.from).length > 1)) {
+      const origin = here.filter(b => b.from === x.from).length === 1 && { ask: '问话', part: '零件', touch: '触摸' }[x.from]
+      t += ' · ' + (origin || here.indexOf(x) + 1)
+    }
+    const part = x.from === 'part', stat = nameOf(x.stat), at = '第' + x.stop + '站'
+    const use = part ? at + '用的零件。' : stat && x.d > 0 ? stat + ' +' + x.d : '留作纪念吧。'
+    return { i: [x.stop, x.from, x.id].join(':'), t, name: x.name, stat: x.stat, d: x.d,
+      say: '还记得这件东西吗？', back: [
+        { t: '哪儿来的？', say: at + (part ? '挖到的。' : x.from === 'ask' ? '聊着聊着拿到的。' : x.from === 'touch' ? '摸到的。' : '拿到的。') },
+        { t: part ? '在哪儿用？' : stat ? '能补什么？' : '能用掉吗？', say: use }
+      ] }
+  })
+  choices.push(...theme)
+  const { clue, side } = run
+  if (text(clue)) choices.push({ i: 'clue', t: '线索说了什么？', say: clue })
+  if (side && side.done === true && text(side.gift)) choices.push({ i: 'side', t: '支线留下了什么？', say: side.gift })
+  return choices
+}
+
 /** page 故事页；put 写 dice.*；soon 给分包入口带出来的 petKit（句子、东西的名字、地的颜色、图的网址） */
 function create(page, put, soon) {
   let cheered = 0   // 刚从题里回来，已经替这一站高兴过了
@@ -115,7 +143,7 @@ function create(page, put, soon) {
   function watch(mine) {
     if (mine !== turn) return
     const offer = (d().page.petMode || {}).offer
-    if (offer && (offer.session !== askSession() || offer.items.length && !currentBag())) locate()
+    if (offer && (offer.session !== askSession() || offer.themeVersion != null && !currentBag())) locate()
     const c = part('#run-pet-mode'), p = page.data, on = !!(p.pSheet || p.themeBackpackOpen || ['charOv', 'helpPanel', 'journeyRewards'].some((k) => (p[k] || {}).show))
     if (c && c.freeze) c.freeze(on)
     heard()
@@ -242,8 +270,12 @@ function create(page, put, soon) {
       got: !!got[run.sessionId + '-' + stop] || (run.deeds || []).includes(stop), done: (run.deeds || []).includes(stop) } : null
     // 旧小游戏可沿用上次距离，新增出示和追问必须有当前站的距离。
     const session = askSession()
-    const offer = session && at && id(at.id) && run.road && id(at.id) === id(run.road.nodeId) && Number.isFinite(at.m) && at.m <= 20
-      ? { session, stop, items: visibleItems() } : null
+    let offer = null
+    if (session && at && id(at.id) && run.road && id(at.id) === id(run.road.nodeId) && Number.isFinite(at.m) && at.m <= 20) {
+      const theme = visibleItems()
+      offer = { session, stop, themeVersion: theme.length ? receipt.version : null,
+        items: askChoices(run, theme, page._diceKit.panelItems.nameOf) }
+    }
     setPage({ petMode: { ...d().page.petMode, bar: true, leg, offer } })
     if (K && K.art.PROP_BASE) put(l && l.thing && at ? { at: at.id, obj: propPic(K.art.PROP_BASE, l.thing), what: K.things.ON[l.thing], room: ROOM } : { at: 0 })
   }
@@ -371,4 +403,4 @@ function create(page, put, soon) {
   }
 }
 
-module.exports = { create, guide, distance, faceStyle, propPic, FACE, LEFT }
+module.exports = { create, guide, distance, faceStyle, propPic, askChoices, FACE, LEFT }
