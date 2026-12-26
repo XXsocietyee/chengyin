@@ -42,6 +42,27 @@ class RegistrationSignupNoticeCardTest
                 "挂到主题的报名照旧发可点开的 signup 卡，收口不许把它一并降成通用卡");
     }
 
+    // 1226 #8:signup 卡补 title/sub，原 cardType/topicId 不变；无主题的通用卡文案不变。
+    @Test
+    void themedSignupNoticeAddsTitleAndNameWithTimeWhenThereIsOne() throws Exception
+    {
+        JsonNode card = JSON.readTree(RegistrationCheckoutServiceImpl.signupNoticeExtra(88L, "外滩夜行", "2026-12-30 19:00"));
+        assertEquals("signup", card.path("cardType").asText());
+        assertEquals(88L, card.path("topicId").asLong());
+        assertEquals("报名成功", card.path("title").asText());
+        assertEquals("外滩夜行 · 2026-12-30 19:00", card.path("sub").asText());
+
+        JsonNode noTime = JSON.readTree(RegistrationCheckoutServiceImpl.signupNoticeExtra(88L, "外滩夜行", null));
+        assertEquals("外滩夜行", noTime.path("sub").asText());
+        JsonNode nothing = JSON.readTree(RegistrationCheckoutServiceImpl.signupNoticeExtra(88L, " ", ""));
+        assertEquals("你的报名已提交", nothing.path("sub").asText());
+        assertNoPromiseOfProgress(nothing.toString());
+
+        assertEquals(RegistrationCheckoutServiceImpl.signupNoticeExtra(null),
+                RegistrationCheckoutServiceImpl.signupNoticeExtra(null, "外滩夜行", "2026-12-30"),
+                "无主题的通用卡不因名称/时间改变");
+    }
+
     private static void assertNoPromiseOfProgress(String extra)
     {
         assertFalse(extra.contains("查看进度"), "卡面又出现了打不开的「查看进度」承诺");
