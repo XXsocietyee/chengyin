@@ -11,6 +11,9 @@ const last = (a) => a[a.length - 1] || null;
 // 站名前面的序号（「3 · 旧书店」）不要
 const place = (name) => text(name).replace(/^\d+\s*[·.、\-－—:：]\s*/, '') || text(name);
 
+// 跳过的站也可能标为 done，整本书和路线卡都不计入。
+const nodesOf = (play) => list(play && play.nodes).filter((n) => !n.skipped);
+
 // 走过的顺序：按完成时刻；没有时刻的留在作者排的位置
 function walked(nodes) {
   const done = nodes.filter((n) => n.done);
@@ -32,7 +35,7 @@ function distance(stops) {
 }
 
 // 路线图要的：走过的站，照走的先后，带经纬度；没有的那一站是 null，由画面匀在前后两站之间。all 是这条线所有的站，k 是走过的第几个，没走过 -1
-const trail = (play, art) => { const nodes = list(play && play.nodes), done = walked(nodes); return { name: text(play && play.topicName), all: nodes.map((n) => ({ name: place(n.name), k: done.indexOf(n) })), stops: done.map((n) => { const [lat, lng] = at(n) || [null, null]; return { name: place(n.name), pic: n.picUrl || n.imgUrl || '', lat, lng }; }), art: Object.fromEntries(['walkr', 'walkf', 'walkb', 'cheer', 'idle'].map((a) => [a, art(a)])) }; };
+const trail = (play, art) => { const raw = nodesOf(play), done = walked(raw), nodes = play && play.open ? done : raw; return { name: text(play && play.topicName), all: nodes.map((n) => ({ name: place(n.name), k: done.indexOf(n) })), stops: done.map((n) => { const [lat, lng] = at(n) || [null, null]; return { name: place(n.name), pic: n.picUrl || n.imgUrl || '', lat, lng }; }), art: Object.fromEntries(['walkr', 'walkf', 'walkb', 'cheer', 'idle'].map((a) => [a, art(a)])) }; };
 // 纸条、结局那句：好几行接成一段，超过 LONG 个字截在整句，第一句就太长才截字
 const LONG = 60;
 function whole(v) {
@@ -71,27 +74,60 @@ function gotOf(got) {
   return badges.length + cards.length + rewards.length ? { badges, badgeTotal: num(got.badgeTotal), cards, rewards } : null; // badgeTotal：一共几枚，没给是 null
 }
 
-// 没拾到的：bag.missed 是战报里的一串编号，走完才有。编号也不往下带，留着能猜出是什么
-const lost = (bag) => { const have = new Set(list(bag.items).map((q) => text(q.id))); return [...new Set(list(bag.missed).map(text))].filter((id) => id && !have.has(id)).map((_, i) => ({ id: `missed${i}`, missed: true })); };
+// 先收齐手里的东西。战报只用来数浅印，原编号、图、名字都不带到书里。
+function inventory(bag, open, stops) {
+  const items = [], missed = new Set(), have = new Set();
+  for (const q of list(bag.items)) {
+    const id = text(q.id);
+    if (q.missed) { if (id) missed.add(id); continue; }
+    const name = text(q.name), url = text(q.image);
+    if (!name && !url) continue;
+    have.add(id);
+    items.push({ id: q.id, name, url, ...(q.at && (!open || stops.some((n) => place(n.name) === place(q.at))) ? { at: place(q.at) } : {}) });
+  }
+  if (!open) {
+    for (const v of list(bag.missed)) if (text(v)) missed.add(text(v));
+    let n = 0;
+    for (const id of missed) {
+      if (have.has(id)) continue;
+      while (have.has('missed' + n)) n += 1;
+      items.push({ id: 'missed' + n++, name: '', url: '', missed: true });
+    }
+  }
+  return items;
+}
+
+// 中途只认同一局、同一进度的已到站图。标题只取本局已有的路线名。
+function routeCard(card, id, open, done, route) {
+  const url = text(card && card.url);
+  if (!url) return null;
+  if (!open) return { url, title: text(card.title) };
+  const scope = card.routeCardScope;
+  if (!scope || scope.doneOnly !== true || !done || scope.done !== done ||
+      !id || typeof id !== 'string' || !id.trim() || scope.sessionId !== id) return null;
+  return { url, title: route, routeCardScope: { doneOnly: true, sessionId: id, done } };
+}
 
 // 没走完、没开掷骰都是 null；play.open 真是走到一半的书
 function passport(run, play) {
   const open = !!(play && play.open); // 走到一半也有书
   if (!run || (!open && (!run.enabled || !run.card))) return null;
-  const nodes = list(play && play.nodes);
+  const id = text(run.sessionId), route = text(play && play.topicName);
+  if (play && play.sessionId != null && text(play.sessionId) !== id) return null;
+  const nodes = nodesOf(play);
   const stops = walked(nodes);
   const echo = list(run.echo);
   const total = !open && run.road && run.road.over ? stops.length : nodes.length, sum = sumOf(play && play.sum, stops.length, total); // 分支线走完了，没走的那几支不算没到
   const said = last(echo.filter((e) => e.stop !== 0)) || last(echo);
   const ago = Number(last(stops) && last(stops).doneAt), pass = run.card || { completedAt: ago > 0 ? new Date(ago + 288e5).toISOString().slice(0, 10) : '' };
   const [date] = text(pass.completedAt).split(' ');
-  const bag = (play && play.bag) || {}, cover = text(play && play.cover);
+  const source = (play && play.bag) || {}, bag = source.sessionId == null || text(source.sessionId) === id ? source : {}, cover = text(play && play.cover);
   return {
-    id: text(run.sessionId),
+    id,
     serial: text(pass.serial),
     date: date.replace(/-/g, '.'),
     year: date.slice(2, 4),
-    route: text(play && play.topicName),
+    route,
     from: stops.length ? place(stops[0].name) : '',
     to: stops.length > 1 ? place(last(stops).name) : '',
     stops: stops.map((n) => ({ name: place(n.name), time: clockOf(n.doneAt), day: dayOf(n.doneAt), pics: pics(n, cover) })), // 照走的先后，前面一站一面
@@ -99,15 +135,15 @@ function passport(run, play) {
     total,
     km: sum && sum.km !== undefined ? String(sum.km) : '',
     dice: [run.start, run.mid, run.end].filter(Boolean).map((d) => ({ n: d.n, ok: !!d.ok, crit: !!d.crit })),
-    said: said ? text(said.text) : '',
+    said: !open && said ? text(said.text) : '',
     open,
     ending: open ? '' : whole(play && play.ending),
-    items: list(bag.items).concat(open ? [] : lost(bag)).map((q) => ({ id: q.id, name: q.missed ? '' : text(q.name), url: q.missed ? '' : text(q.image), ...(q.missed ? { missed: true } : q.at ? { at: place(q.at) } : {}) })).filter((q) => q.name || q.url || q.missed).slice(0, ITEMS),
+    items: inventory(bag, open, stops),
     clues: list(bag.clues).filter((c) => typeof c === 'string').map(whole).filter(Boolean),
     photos: open ? [] : stops.filter((n) => n.picUrl).map((n) => ({ url: n.picUrl, mine: true })), // 盖章那一跨页只放玩家拍的，一张没有就印走过的那条线
     got: gotOf(play && play.got),
     sum,
-    card: !open && play && play.card && text(play.card.url) ? { url: text(play.card.url), title: text(play.card.title) } : null, // 图画好了才有，会晚几秒到
+    card: routeCard(play && play.card, id, open, stops.length, route),
   };
 }
 
@@ -161,31 +197,61 @@ const cardPages = (card) => (card ? [pair('card', card, null)] : []);
 function contents(trip, got = () => null) {
   const best = (a) => { const p = a.find((q) => got(q.url)); return { image: p ? got(p.url) : null, mine: !!(p && p.mine), ...(p && p.mine ? { url: p.url } : {}) }; }; // url：玩家拍的才有，点开看大图用
   const all = trip.stops.map((s) => ({ name: s.name, time: s.time, ...best(s.pics) })), end = last(all);
-  const names = all.map((s) => s.name).filter(Boolean), said = trip.ending || whole(trip.said), face = trip.card && got(trip.card.url);
+  const names = all.map((s) => s.name).filter(Boolean), said = trip.open ? '' : trip.ending || whole(trip.said);
+  const safe = routeCard(trip.card, trip.id, trip.open, all.length, trip.route), face = safe && got(safe.url);
   const mine = trip.got && { ...trip.got, badges: trip.got.badges.map((q) => ({ name: q.name, image: (q.image && got(q.image)) || null })), cards: trip.got.cards.map((q) => ({ name: q.name, image: (q.image && got(q.image)) || null })) };
-  const card = face ? { image: face, said, title: trip.card.title } : null;
+  const card = face && (!trip.open || !face.spots || face.spots.length === all.length) ? { image: face, said, title: safe.title } : null;
   // 走到一半：没有盖章那一跨页，它的位置放最近走过的那一站（here），书就翻开在那儿；没走到的排在后面
   const went = trip.open ? spreads(all).concat(blankPages(Math.max(0, (trip.total || 0) - all.length))) : [], at = Math.max(0, trip.open ? spreads(all).length - 1 : 0);
+  // 每跨页最多 12 件，均分后最后一批仍用原有的落物动画。
+  const items = trip.items.map((q) => {
+    const image = (q.url && got(q.url)) || null;
+    return { id: q.id, name: q.name || (image || q.missed ? '' : '道具'), image, ...(q.missed ? { missed: true } : {}) };
+  });
+  const tail = [...went.slice(at + 1), ...gotPages(mine), ...sumPages(trip.sum), ...cardPages(card)];
+  const count = Math.ceil(items.length / ITEMS);
+  let start = 0;
+  for (let i = 1; i < count; i += 1) {
+    const next = Math.ceil(items.length * i / count);
+    tail.push(pair('bag', { items: items.slice(start, next) }, null));
+    start = next;
+  }
   return {
     pages: trip.open ? went.slice(0, at) : spreads(all.slice(0, -1)),
     here: trip.open ? went[at] || blankPages(1)[0] : null,
     line: { names: names.length ? names : [trip.route || trip.date || trip.serial].filter(Boolean), image: end && !trip.open ? end.image : null },
-    items: trip.items.map((q) => ({ id: q.id, name: q.name, image: (q.url && got(q.url)) || null, ...(q.missed ? { missed: true } : {}) })), // missed：没拾到的，只有浅印
+    items: items.slice(start),
     clues: trip.clues.slice(),
     said: trip.open || (card && said && (trip.clues.length || trip.dice.length)) ? '' : said, // 清点那页写的；路线卡上已经写了就不再写一遍，除非那一面就只剩它。主题没写结局那句，就用玩家自己写过的那句
     sum: trip.sum || null,
     card,
-    tail: [...went.slice(at + 1), ...gotPages(mine), ...sumPages(trip.sum), ...cardPages(card)],
+    tail,
   };
 }
 // grow：路线卡还能不能插进来。翻过盖章那一页以后就不插了
 function late(o, trip, got, grow = true) {
   const now = contents(trip, got), moved = [], n = o.pages.length + 1;
-  now.tail.forEach((p, i) => {
-    const was = o.tail[i];
-    if (!was) { if (grow) { o.tail.push(p); o.card = now.card; o.said = now.said; } return; }
-    if (p.kind !== 'got') return;
-    ['up', 'down'].forEach((k) => ['badges', 'cards'].forEach((m) => p[k].data[m].forEach((q, j) => { const v = was[k].data[m][j]; if (v.image !== q.image) { v.image = q.image; if (!moved.includes(n + i)) moved.push(n + i); } })));
+  // 只在盖章页之前插卡。已备的清点页保持原引用，翻过以后也照常补图。
+  if (grow && now.card && !o.card) {
+    const i = now.tail.findIndex((p) => p.kind === 'card');
+    o.tail.splice(i, 0, now.tail[i]); o.card = now.card; o.said = now.said;
+  }
+  const update = (rows, fresh, k) => {
+    rows.forEach((q, j) => {
+      if (q.image === fresh[j].image) return;
+      Object.assign(q, fresh[j]);
+      if (!moved.includes(k)) moved.push(k);
+    });
+  };
+  o.tail.forEach((was, i) => {
+    // 清点续页靠末尾对齐，路线图刚到或暂时不可读都不影响物品顺序。
+    if (was.kind === 'bag') {
+      const page = now.tail[now.tail.length - o.tail.length + i];
+      update(was.up.data.items, page.up.data.items, n + i);
+    } else if (was.kind === 'got') {
+      const p = now.tail[i];
+      for (const k of ['up', 'down']) for (const m of ['badges', 'cards']) update(was[k].data[m], p[k].data[m], n + i);
+    }
   });
   const all = (b) => b.pages.concat(b.here || []);
   all(o).forEach((p, i) => ['up', 'down'].forEach((k) => (p[k].stops || []).forEach((s, j) => {
@@ -195,7 +261,7 @@ function late(o, trip, got, grow = true) {
     if (!moved.includes(i)) moved.push(i);
   })));
   o.line.image = now.line.image;
-  o.items.forEach((q, i) => { q.image = now.items[i].image; });
+  update(o.items, now.items, n + o.tail.length);
   return moved;
 }
 // 要取哪些图，先要紧的：封面（谁都能拿它垫）、最后一站、背包、再从离盖章那一页近的往前。each(一串地址, 是不是背包里的)
@@ -215,4 +281,4 @@ const faces = (trips, books = trips.map((t) => contents(t))) => [null, { kind: '
   return [...book.pages.flatMap((p) => [{ kind: 'stop', trip, page: p.up, top: true }, { kind: 'stop', trip, page: p.down }]), ...(book.here ? two(book.here, trip) : ['up', 'down'].map((kind) => ({ kind, trip, book }))), ...book.tail.flatMap((p) => two(p, trip)), ...['items', 'end'].map((kind) => ({ kind, trip, book }))];
 }));
 
-module.exports = { passport, kmOf: (play) => distance(walked(list(play && play.nodes))), trail, load, faces, place, spreads, contents, late, wants };
+module.exports = { passport, routeCard, kmOf: (play) => distance(walked(nodesOf(play))), trail, load, faces, place, spreads, contents, late, wants };

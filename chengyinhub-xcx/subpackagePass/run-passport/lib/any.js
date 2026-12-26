@@ -29,15 +29,15 @@ function playOf(d, ending) {
   list(d.chapterCards).concat(d.chapter || []).forEach((c) => { if (c && c.id != null && one(c.cover)) covers[c.id] = one(c.cover); });
   return {
     topicName: text(d.topicName), cover: one(d.topicCover), ending: text(ending),
-    nodes: list(d.nodes).map((n) => ({ name: n.name, latitude: n.lat, longitude: n.lng, done: n.done, doneAt: n.doneAt, picUrl: one(n.picUrl), imgUrl: one(n.imgUrl), chapterImg: covers[n.chapterId] || '' })),
-    bag: { items: list(bag.items).map((i) => ({ id: `${i.id}`, name: text(i.name), image: i.image || i.art || '' })), clues: list(bag.clues).map(clueText).filter(Boolean) },
+    nodes: list(d.nodes).filter((n) => !n.skipped).map((n) => ({ name: n.name, latitude: n.lat, longitude: n.lng, done: n.done, doneAt: n.doneAt, picUrl: one(n.picUrl), imgUrl: one(n.imgUrl), chapterImg: covers[n.chapterId] || '' })),
+    bag: { sessionId: bag.sessionId, items: list(bag.items).map((i) => ({ id: `${i.id}`, name: text(i.name), image: i.image || i.art || '', ...(i.missed ? { missed: true } : {}) })), clues: list(bag.clues).map(clueText).filter(Boolean) },
   };
 }
 
 /* data 故事页的 data；id 这一局的号；ending 结局那句；report 战报（读不到是 null）；sum、got 是 pages/play/utils/dice-book.js 算的，公里数只有 sum.km 这一个来源；
    half 走到一半。一站都没走过是 null */
 function tripOf(data, { id, ending, report, sum, got, half } = {}) {
-  const free = Number(data.mode) === 2, done = list(data.nodes).filter((n) => n.done);
+  const free = Number(data.mode) === 2, done = list(data.nodes).filter((n) => n.done && !n.skipped);
   if (!done.length) return null;
   const over = !half, last = Math.max(...done.map((n) => Number(n.doneAt) || 0)), r = report || {};
   const day = dayOf((over && (r.completedAt || r.endedAt)) || last), play = playOf(data, over ? ending || r.endingQuote : '');

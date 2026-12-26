@@ -68,6 +68,7 @@ const within = (x, it, w, th, W) => { const r = Math.min(w, th) / 2 * .90, cw = 
 const middle = (x, q, X, Y) => write(x, q, X, Y - q.f * .6 * q.L.length + q.f * .02, 'center');
 // 一枚徽章是一颗星：图刻在圆里，外面一圈刻度；一张卡是一扇窗：图刻在方里，四角各一颗小星。没有图就刻名字
 async function piece(x, it, c, W, q) {
+  if (it.missed) return q.trace(c);
   if (q.note) q.note({ kind: it.kind, q: it, x: c.x - (c.room - c.w) / 2, y: c.y, w: c.room, h: c.h, paint: (y, z) => piece(y, it, c, W, { ...q, ...z, D: z.k, note: null }) });
   const { x: a, y: b, w, h } = c, inner = !it.image && within(x, it, w, h, W), named = !inner && it.name, nh = named ? Math.min(h * .3, W * L.LEAST * 1.2 * 2.05) : 0, th = h - nh - (named ? W * .010 : 0), X = a + w / 2;
   if (it.kind === 'badge') {

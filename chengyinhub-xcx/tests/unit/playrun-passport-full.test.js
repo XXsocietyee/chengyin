@@ -39,9 +39,12 @@ test('几点到的：毫秒数、带时刻的字都认，没有就不写；图�
   assert.deepEqual([pic('own', 'site', 'cover'), pic('site', 'cover'), pic('chapter', 'cover'), pic('cover'), pic()], [['own', true], ['site', false], ['chapter', false], ['cover', false], [null, false]]);
 });
 
-test('背包：没名字没图的不要，最多 12 件；线索只收字；故事页没给也能开', () => {
+test('背包：没名字没图的不要，15 件全保留且每跨页最多 12 件；线索只收字；故事页没给也能开', () => {
   const { run } = S.sample('全有'), bag = { items: [{ id: 1 }, null, ...Array.from({ length: 15 }, (_, i) => ({ id: i, name: `东西${i}` }))], clues: ['甲', '', { text: '没解开', open: false }, '乙'] };
-  const t = M.passport(run, { bag, nodes: [] }); assert.equal(t.items.length, 12); assert.deepEqual(t.clues, ['甲', '乙']);
+  const t = M.passport(run, { bag, nodes: [] }); assert.equal(t.items.length, 15); assert.deepEqual(t.clues, ['甲', '乙']);
+  const book = M.contents(t), pages = book.tail.filter((p) => p.kind === 'bag').map((p) => p.up.data.items).concat([book.items]);
+  assert.ok(pages.every((items) => items.length > 0 && items.length <= 12));
+  assert.deepEqual(pages.flat().map((q) => q.id), Array.from({ length: 15 }, (_, i) => i));
   const none = M.passport(run, null); assert.deepEqual([none.items, none.clues, none.photos], [[], [], []]); assert.ok(M.contents(none).line.names.length);
 });
 

@@ -17,11 +17,23 @@ function place({ book: { Z, F }, sw, sh }, q) {
   return { x: m[0], y: m[1], w: 2 * Math.hypot(e[0] - m[0], e[1] - m[1]), h: 2 * Math.hypot(g[0] - m[0], g[1] - m[1]), rz: Math.atan2(e[1] - m[1], e[0] - m[0]) };
 }
 
+function itemFacts(trip, it) {
+  if (!it || it.missed) return null;
+  const src = trip.items.find((v) => v.id === it.id) || {};
+  const stop = src.at && trip.stops.find((s) => s.name.startsWith(src.at));
+  return [it.name || '道具', stop ? stop.name : src.at, stop ? day(stop) : '', '路上得到的'];
+}
+
 const FROM = ['开局掷的', '路上掷的', '结尾掷的'];
 // 书自己登记的那几样（清点的东西、骰子、线索）：背面写什么。认不出的、没拾到的回 null
-function known({ content, trip, book }, q) {
+function known({ content, trip, look }, q) {
   const [, kind, n] = /^([a-z]+)-?(\d*)/.exec(q.id) || [], i = Number(n), end = [trip.route, trip.date];
-  if (kind === 'item') { const it = content.items.find((v) => q.id === `item${v.id}` && v.name === q.name) || content.items[i]; if (!it || it.missed) return null; const src = trip.items.find((v) => v.id === it.id) || {}, stop = src.at && trip.stops.find((s) => s.name.startsWith(src.at)); return [it.name || trip.route, stop ? stop.name : src.at, stop ? day(stop) : '', '路上得到的']; }
+  // 纸本用物品本身的编号（可能是字母），另外三套用当前页内的下标。
+  if (look === 'paper' && q.id.startsWith('item')) {
+    const it = content.items.find((v) => q.id === 'item' + v.id);
+    if (it) return itemFacts(trip, it);
+  }
+  if (kind === 'item') return itemFacts(trip, content.items[i]);
   if (kind === 'stop') { const seen = new Set(), pics = content.pages.flatMap((p) => p.up.stops.concat(p.up.wide ? [] : p.down.stops)).concat(content.line || []).filter((s) => s.image && !seen.has(s.image) && seen.add(s.image)), s = trip.stops.find((v) => v.name === q.name) || (pics[i] && (pics[i].name ? trip.stops.find((v) => v.name === pics[i].name) : trip.stops[trip.stops.length - 1])); return s ? [s.name, day(s), trip.route] : null; }
   if (kind === 'die') { const d = trip.dice[i]; return d ? [`${d.n} 点`, trip.dice.length === 3 ? FROM[i] : '', ...end] : null; }
   if (kind === 'clue' || kind === 'note') return ['线索', trip.route, content.clues.length ? '路上得到的' : ''];
@@ -34,7 +46,9 @@ function list(o) {
   const shot = (url) => { const s = trip.stops.find((v) => v.pics.some((p) => p.mine && p.url === url)); return s ? [s.name, day(s), '自己拍的'] : [trip.route, '自己拍的']; };
   const spot = (f, up) => (f.spots || []).map((s, i) => {
     if (s.kind !== 'seal') { const a = s.w * .09, b = s.h * .10; s = { ...s, x: s.x - a, y: s.y - b, w: s.w + a * 2, h: s.h + b * 2 }; } // 四边留点纸，名字不贴边
-    const v = s.y + s.h / 2, base = { ...s, id: `${s.kind}${i}`, up, x: s.x + s.w / 2 - W / 2, y: up ? H - v : v, z: 1, box: s }; if (s.kind !== 'seal') { const one = f.data[s.kind === 'badge' ? 'badges' : 'cards']; return { ...base, facts: [s.q.name || (one[i] || one[0] || {}).name || trip.route, trip.route, s.kind === 'badge' ? '徽章' : '拍成的卡'] }; }
+    const v = s.y + s.h / 2, base = { ...s, id: `${s.kind}${i}`, up, x: s.x + s.w / 2 - W / 2, y: up ? H - v : v, z: 1, box: s };
+    if (f.kind === 'bag') return { ...base, kind: 'item', facts: itemFacts(trip, s.q) };
+    if (s.kind !== 'seal') { const one = f.data[s.kind === 'badge' ? 'badges' : 'cards']; return { ...base, facts: [s.q.name || (one[i] || one[0] || {}).name || trip.route, trip.route, s.kind === 'badge' ? '徽章' : '拍成的卡'] }; }
     const q = f.stops[i], t = q && trip.stops.find((k) => k.name === q.name && k.time === q.time); return t && { ...base, facts: [t.name, day(t), '走到这一站盖的'] };
   }).filter(Boolean);
   const faces = (p) => [[p.up, true], [p.down, false]].forEach(([f, up]) => {

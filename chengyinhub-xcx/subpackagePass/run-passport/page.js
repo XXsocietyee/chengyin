@@ -41,7 +41,9 @@ function block(ctx, s, b, least, most, weight, mid) {
   let f = most; const n = () => Math.max(1, Math.floor(b.w / f / 1.02)), one = b.w / [...s].length / 1.02;
   if (one >= Math.max(least, most * 0.55) && [...s].length <= 8) f = Math.min(f, one); // 地名、东西名：缩一点能放一行就不拆
   while (f > least && rows(s, n()).length * f * 1.35 > b.h) f -= 0.5;
-  const list = rows(s, n()), y0 = b.y + (mid ? (b.h - list.length * f * 1.35) / 2 : 0);
+  const list = rows(s, n());
+  if (b.fit) f = Math.min(f, b.h / list.length / 1.35);
+  const y0 = b.y + (mid ? (b.h - list.length * f * 1.35) / 2 : 0);
   ctx.textAlign = mid ? 'center' : 'left';
   list.forEach((r, i) => line(ctx, r, b.x + (mid ? b.w / 2 : 0), y0 + (i + 0.5) * f * 1.35, f, b.w, weight));
   ctx.textAlign = 'left';
@@ -108,9 +110,9 @@ function grid(ctx, w, h, list) {
     const j = Math.floor(i / c), last = j === r - 1 ? n - j * c : c, x = w * L + (w * FULL - last * a) / 2 + (i % c) * a + w * 0.01, y = h * 0.08 + j * b + h * 0.012, p = a - w * 0.02, t = b - h * 0.024, name = q.name ? w * 0.077 : 0;
     ctx.fillStyle = TONE.text;
     if (q.missed) { ctx.save(); ctx.globalAlpha = 0.28; ctx.strokeStyle = TONE.text; ctx.lineWidth = w * 0.003; for (const m of [0, w * 0.012]) ctx.strokeRect(x + m, y + m, p - m * 2, t - m * 2); ctx.restore(); return; }
-    if (q.image) { shot(ctx, q.image, x, y, p, t - name); block(ctx, q.name, { x, y: y + t - name, w: p, h: name }, w * SMALL, w * 0.036, 600, true); return; }
+    if (q.image) { shot(ctx, q.image, x, y, p, t - name); block(ctx, q.name, { x, y: y + t - name, w: p, h: name, fit: true }, w * SMALL, w * 0.036, 600, true); return; }
     const k = Math.min(p, t) * 0.18; ctx.strokeStyle = TONE.text; ctx.lineWidth = w * 0.004; ctx.beginPath(); ctx.moveTo(x + k, y); ctx.lineTo(x + p, y); ctx.lineTo(x + p, y + t); ctx.lineTo(x + k, y + t); ctx.lineTo(x, y + t - k); ctx.lineTo(x, y + k); ctx.closePath(); ctx.stroke();
-    ring(ctx, x + k * 0.9, y + t / 2, w * 0.007, w * 0.003); block(ctx, q.name, { x: x + k * 1.5, y, w: p - k * 2, h: t }, w * SMALL, w * 0.06, 800, true);
+    ring(ctx, x + k * 0.9, y + t / 2, w * 0.007, w * 0.003); block(ctx, q.name, { x: x + k * 1.5, y, w: p - k * 2, h: t, fit: true }, w * SMALL, w * 0.06, 800, true);
   });
 }
 // 清点的下半页：纸条、结局那句、三颗骰子，有几样就排几样，占满
@@ -142,6 +144,10 @@ function paint(ctx, { w, h }, face, seal, photos, dice) {
   }
   ctx.fillStyle = TONE.text;
   if (kind === 'stop') { stop(ctx, w, h, face); return; }
+  if (kind === 'tail' && face.page.kind === 'bag') {
+    const { items } = face.page.data, half = Math.ceil(items.length / 2);
+    grid(ctx, w, h, up ? items.slice(0, half) : items.slice(half)); return;
+  }
   if (kind === 'tail') { paintTail(ctx, { W: w, H: h }, face.page, !!face.top, TONE.text); return; }
   if (kind === 'items') {
     const all = [...new Set(book.pages.flatMap((p) => [...p.up.stops, ...p.down.stops]))].concat({ name: trip.stops.length ? trip.stops[trip.stops.length - 1].name : '', image: book.line.image }).filter((s) => s.image);

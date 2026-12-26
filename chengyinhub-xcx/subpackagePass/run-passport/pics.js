@@ -37,12 +37,18 @@ function createPics({ canvas, make, rest, more = () => {}, wait = 4000 }) {
   function next() {
     while (!off && busy < AT_ONCE && queue.length) { busy += 1; const q = queue.shift(); one(q).catch(() => {}).then(() => { busy -= 1; q.done(); next(); }); }
   }
+  // 开始合上就取消排队和下载，已画好的小图留给合上动画。
+  function stop() {
+    off = true;
+    queue.splice(0).forEach((q) => q.done());
+    assets.free();
+  }
   return {
-    put, get: (url) => kept.get(url) || null,
+    stop, put, get: (url) => kept.get(url) || null,
     want(urls, side) { return new Promise((done) => { if (off || !urls.length) { done(); return; } queue.push({ urls, side, done }); next(); }); },
     get done() { return !busy && !queue.length; },
     // 画到一半走了，读着的也一起放
-    off() { off = true; queue.splice(0).forEach((q) => q.done()); assets.free(); kept.forEach((c) => freeCanvas(c)); kept.clear(); },
+    off() { stop(); kept.forEach((c) => freeCanvas(c)); kept.clear(); },
   };
 }
 

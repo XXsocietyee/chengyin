@@ -52,6 +52,7 @@ function paintTail(x, Z, face, up, ink) { x.fillStyle = ink; ({ sum, got, card, 
 
 // 读屏念的
 function sayTail({ kind, data: d }) {
+  if (kind === 'bag') return d.items.filter((q) => !q.missed).map((q) => q.name || '道具').join('、') || '未拾取';
   if (kind === 'blank') return `还有 ${d.n} 站没到`;
   if (kind === 'card') return d.said || d.title || '走过的路线';
   if (kind === 'sum') return [d.km !== undefined && far(d.km), d.minutes !== undefined && time(d.minutes), ...less(d)].filter(Boolean).join('，');
@@ -59,10 +60,23 @@ function sayTail({ kind, data: d }) {
 }
 
 // 四本各有自己的画法（<套>-sum.js）：把一面交给它。o 同那一套画各站的，up 真是上页，wide 的两面各画一次
-const onto = ({ paintSum, paintGot, paintCard }, ink) => (x, { W, H }, f, up, o) => (f.kind === 'blank' ? blank(x, { W, H }, f, !!up, ink) : ({ sum: paintSum, got: paintGot, card: paintCard })[f.kind](f.side, f.data, { ...o, x, W, H, up: !!up }));
+const onto = ({ paintSum, paintGot, paintCard }, ink) => (x, { W, H }, f, up, o) => {
+  if (f.kind === 'blank') return blank(x, { W, H }, f, !!up, ink);
+  const opts = { ...o, x, W, H, up: !!up };
+  if (f.kind === 'bag') {
+    // 借用各套整跨页的卡格。浅印没有名字、图片、触点，也不进奖励统计。
+    const trace = (c) => {
+      const w = Math.min(c.w, c.h * .74) * .9, h = w / .74;
+      x.save(); x.strokeStyle = ink; x.globalAlpha = .4; x.lineWidth = W * .003;
+      x.setLineDash([W * .012, W * .009]); x.strokeRect(c.x + (c.w - w) / 2, c.y + (c.h - h) / 2, w, h); x.restore();
+    };
+    return paintGot('wide', { cards: f.data.items }, { ...opts, trace });
+  }
+  return ({ sum: paintSum, got: paintGot, card: paintCard })[f.kind](f.side, f.data, opts);
+};
 // 印在这一面上的章、徽章、卡各在哪，给「拿起来看」用（pick.js）：画的人每画一枚叫一次 note({kind, q, x, y, w, h, paint})，数是这一面里的页面像素；paint(画笔, {k, make, rest}) 在同一处照样再画一枚。重画一遍就重记
 const noted = (f) => { f.spots = []; return (q) => { f.spots.push(q); }; };
 // 一面里用到的图，读好的；拿来认图换过没有
-const shown = (f) => (f.stops ? f.stops.map((s) => s.image) : f.kind === 'blank' ? [] : f.kind === 'got' ? f.data.badges.concat(f.data.cards).map((q) => q.image) : [f.data.image]).map((v) => v || null);
+const shown = (f) => (f.stops ? f.stops.map((s) => s.image) : f.kind === 'blank' ? [] : f.kind === 'bag' ? f.data.items.map((q) => q.image) : f.kind === 'got' ? f.data.badges.concat(f.data.cards).map((q) => q.image) : [f.data.image]).map((v) => v || null);
 
 module.exports = { onto, noted, shown, paintTail, sayTail };

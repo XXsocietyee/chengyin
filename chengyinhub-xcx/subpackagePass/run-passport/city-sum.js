@@ -72,6 +72,7 @@ function etch(x, name, w, h) { const r = random([...String(name)].reduce((n, c) 
 const HOUSE = { badge: (x, w, h) => { HEX.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](w / 2 + p[0] * h / 2, h / 2 + p[1] * h / 2)); }, card: (x, w, h) => { const r = w * .07; x.moveTo(r, 0); x.arcTo(w, 0, w, h, r); x.arcTo(w, h, 0, h, r); x.arcTo(0, h, 0, 0, r); x.arcTo(0, 0, w, 0, r); } };
 // 一枚徽章（六角窗）或一张卡（竖窗），图嵌在卡面里，名字在下面
 function gem(x, q, c, kind, o) {
+  if (q.missed) return o.trace(c);
   const { W, edge, note } = o; if (note) note({ kind, q, x: c.x, y: c.y, w: c.w, h: c.h, paint: (y) => gem(y, q, c, kind, { W, edge }) });
   const low = foot(q, c.w, W), h = c.h - low, w = kind === 'badge' ? Math.min(c.w, h * .866) : Math.min(c.w, h / 1.32), z = kind === 'badge' ? w / .866 : w * 1.32, im = q.image; x.save(); x.translate(c.x + (c.w - w) / 2, c.y + (h - z) / 2);
   x.beginPath(); HOUSE[kind](x, w, z); x.closePath(); x.save(); x.clip(); x.fillStyle = shade(.55); x.fillRect(0, 0, w, z); if (im) { const v = Math.max(w / im.width, z / im.height); x.drawImage(im, (w - im.width * v) / 2, (z - im.height * v) / 2, im.width * v, im.height * v); } else etch(x, q.name, w, z); x.restore();
