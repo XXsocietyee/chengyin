@@ -249,6 +249,7 @@ public class PlayPlayerQueryApplication {
         data.put("totalCheckins", g.getTotalCheckins());
         data.put("totalMileage", g.getTotalMileage());
         data.put("streakDays", g.getStreakDays());
+        data.put("streakLastDay", playerProgressionService.streakLastDay(g));
         // P-22(2026-11-02 业主批准):「累计打卡 N 处」= 核销过的店 + 完成的城市站点,不重复计。
         data.put("checkinPlaces", playerProgressionService.countCheckinPlaces(memberId));
         return AjaxResult.success(data);
@@ -272,6 +273,7 @@ public class PlayPlayerQueryApplication {
         data.put("totalCheckins", g.getTotalCheckins());
         data.put("totalMileage", g.getTotalMileage());
         data.put("streakDays", g.getStreakDays());
+        data.put("streakLastDay", playerProgressionService.streakLastDay(g));
         data.put("fragmentCount", fragments.size());
         data.put("fragments", fragments);
         data.put("eggCount", eggs.size());
