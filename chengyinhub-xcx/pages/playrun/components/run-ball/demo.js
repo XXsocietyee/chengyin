@@ -24,7 +24,8 @@ const STATES = [
 ]
 /** 给 scripts/dice-shot 用：真组件，没有宠物。shake 是摇几毫秒，手机的读数 20 毫秒一条 */
 const wx = { getPrivacySetting: (o) => o.success({ needAuthorization: false }) }
-const back = (stat) => (run) => ({ ...run, stateVersion: 99, stat: { ...run.stat, ...stat }, zero: [], heals: { hp: 9, sta: 9 } })
+// 数满就停止监听。tryShake 会跟着停，不向已释放的监听器继续发读数。
+const finish = [{ call: ['tryShake', 13000, 2.5] }, { wait: 13000 }, { expect: 'act', type: 'heal' }]
 /* 模拟的手：一秒来回三趟半，方向慢慢变，手歇一下再来 */
 const hand = (i, a) => { const t = i / 50, on = t % 3 < 2.4 ? 1 : 0, s = Math.sin(t * 22) * a * on, th = t * 0.9; return { x: Math.cos(th) * s, y: 0.8 + Math.sin(th) * s * 0.8, z: 0.5 } }
 let beat = 0
@@ -36,8 +37,8 @@ const scenes = {
   HP归零: scene(RUN.hp, rest), 体力归零: scene(RUN.sta, rest), 两样都没了: scene(RUN.all, rest), 旧后端两样: scene(RUN.oldAll, rest),
   答错过的球: scene(RUN.hp, [{ wait: 900 }, { shot: '缺口' }], { from, marks: { bad: 3, ok: 0.5 } }), 接着数: scene(RUN.hp, rest, { kept: { at: '9000001:hp:0', left: 7 } }),
   摇着: scene(RUN.hp, [...shake(7000), { shot: '摇着' }], { from }),
-  补上: scene(RUN.hp, [...shake(13000), { wait: 300 }, { server: back({ hp: 1 }) }, { wait: 300 }, { shot: '补上' }], { from, kept: { at: '9000001:hp:0', left: 9 } }),
-  没连上: { ...scene(RUN.sta, [...shake(13000), { shot: '等' }], { from, kept: { at: '9000001:sta:0', left: 5 } }) },
+  补上: scene(RUN.hp, [...finish, { wait: 300 }, { server: (run, act) => reply(run, act.payload) }, { wait: 300 }, { shot: '补上' }], { from, kept: { at: '9000001:hp:0', left: 9 } }),
+  没连上: scene(RUN.sta, [...finish, { shot: '等' }], { from, kept: { at: '9000001:sta:0', left: 5 } }),
   摇不了: { ...scene(RUN.hp, []), wx: { getPrivacySetting: (o) => o.success({ needAuthorization: false }) }, steps: [{ wait: 5400 }, { shot: '说清楚' }] },
 }
 module.exports = { RUN, STATES, reply, scenes, hand }

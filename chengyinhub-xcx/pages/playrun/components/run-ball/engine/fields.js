@@ -12,12 +12,12 @@ function job(run, want) {
   const list = B ? [all.indexOf(want) >= 0 ? want : all[0]] : all, caps = run.caps || {}, stat = run.stat || {}, heals = run.heals || {}
   const parts = list.map((k) => {
     const cap = int(caps[k], CAP[k], 1, 10), have = int(stat[k], 0, 0, cap)
-    return { k, cap, have, n: B ? int(B.n, 1, 1, 5) : Math.max(1, Math.min(cap, int(to[k], DEF[k], 1, 5)) - have), seq: int(heals[k], 0, 0, 1e9) }
+    return { k, cap, have, n: B ? 1 : Math.max(1, Math.min(cap, int(to[k], DEF[k], 1, 5)) - have), seq: int(heals[k], 0, 0, 1e9) }
   })
   return {
     what: list.length > 1 ? 'all' : list[0], seq: parts.reduce((a, p) => a + p.seq, 0),
-    need: int(B && B.hits, 60, 1, 200), wait: B ? int(B.wait, 12, 0, 60) * 1000 + 500 : 0, fresh: !!B,
-    parts, session: String(run.sessionId || ''), version: int(run.stateVersion, 0, 0, 1e9),
+    need: 60, wait: B ? int(B.wait, 12, 0, 60) * 1000 + 500 : 0, fresh: !!B,
+    parts, session: session(run), version: version(run),
   }
 }
 /** 交给服务器的那一份。numb：手机收不到晃动，补 1 点放行 */
