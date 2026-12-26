@@ -18,7 +18,9 @@ test('六种时候，屏上每个能按的都按得到自己', { concurrency: 4 
     let q = await open(5); await until(q, kid); await q.p.waitForTimeout(2600); await look(q, `${name} 题开着`, ['返回', '提示']);
     if (!story) { await q.p.evaluate(() => P.stage.tell('question-update', { hints: ['看看纸上的线。'] })); await until(q, () => !!P.s.data.st.msg); await q.p.waitForTimeout(300); await look(q, `${name} 提示开着`, ['返回', '提示']); }
     await q.p.evaluate((n) => LIVE.send(P, n), name); await q.p.waitForTimeout(1000); await look(q, `${name} 在等`, ['返回']);
-    if (!story) { await q.p.evaluate(() => P.judge()); await until(q, () => P.s._m.view().ph === 'play'); await q.p.waitForTimeout(500); await look(q, `${name} 答错`, ['返回', '提示']); }
+    if (!story) { await q.p.evaluate(() => P.judge()); await until(q, () => P.s._m.view().ph === 'play'); await q.p.waitForTimeout(500);
+      await until(q, () => [...document.querySelectorAll('.qs__k')].every((e) => !e.style.transform.includes('translate(') && !e.getAnimations().length));   // 选字：放错的字块飞回字盘时正经过空上，电脑忙时半秒还没飞完
+      await look(q, `${name} 答错`, ['返回', '提示']); }
     await q.p.evaluate(async (n) => { P.s._m.answer({ index: 0, picks: { 0: '渡', 1: '头' }, order: ['a2', 'a1', 'a3', 'a4'], pairs: [['l1', 'r2']], bin: 'b1', rows: ['i1', 'i2', 'i3', 'i4'], in: ['i2'] }); P.s._flush(); void n; const m = P.s._m, now = P.s._clk.now; m.tick(now() + 8100); P.s._flush(); }, name);
     if (await q.p.evaluate(() => P.s._m.view().ph === 'off')) await look(q, `${name} 没交上`, ['返回', '再交一次']); else A.fail(`${name} 没到「没交上」`);
     await q.close(); if (story) return;
