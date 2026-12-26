@@ -18,6 +18,38 @@ function nodeOf(chapter, block) {
   return nodes[block.nodeIndex];
 }
 
+// 自由探索按 nodes 拖拽，故事流则按 blocks 还原 nodes。站点与其后正文一起移动，
+// 章首和结语留在原位。只移动已有的块，独立商家点仍由故事流按 nodes 的位置插回。
+function orderChapter(chapter, nodes = chapter.nodes) {
+  const next = Object.assign({}, chapter, { nodes });
+  if (!Array.isArray(chapter.blocks) || !nodes || !nodes.length) return next;
+  const lead = [], tail = [], groups = new Map();
+  let part = lead;
+  for (const block of chapter.blocks) {
+    if (!block) return next;
+    if (isEndCap(block)) part = tail;
+    if (block.type === 'node') {
+      const node = nodeOf(chapter, block);
+      // 缺失或重复的引用留给原故事流校验，不能在此丢块或猜绑定。
+      if (!node || !node._localId || groups.has(node._localId)) return next;
+      part = [];
+      groups.set(node._localId, part);
+    }
+    part.push(block);
+  }
+  const blocks = lead.slice();
+  nodes.forEach((node, index) => {
+    const group = groups.get(node._localId);
+    if (!group) return;
+    const anchor = Object.assign({}, group[0], { nodeKey: node._localId, _nodeNumber: index + 1 });
+    if (anchor.nodeIndex != null) anchor.nodeIndex = index;
+    blocks.push(anchor, ...group.slice(1));
+    groups.delete(node._localId);
+  });
+  if (!groups.size) next.blocks = blocks.concat(tail);
+  return next;
+}
+
 /** ends:分支路线的终点站 id(routeGraph.terminalNodeIds);直线路线不传,最后一站就是终点。 */
 function stopsOf(chapters, ends) {
   const list = (chapters || []).filter(Boolean), stops = [], byNode = new Map();
@@ -41,4 +73,4 @@ function stopsOf(chapters, ends) {
   return stops;
 }
 
-module.exports = { stopsOf, CAP_END };
+module.exports = { stopsOf, orderChapter, CAP_END };

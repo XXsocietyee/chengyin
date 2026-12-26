@@ -54,11 +54,16 @@ function align(run, refs, chapters, runtime) {
   };
   if (run.afterStop != null) out.afterStop = stop(run.afterStop);
   SETS.forEach(k => { if (Array.isArray(run[k])) out[k] = Array.from(new Set(run[k].map(stop))).sort((a, b) => a - b); });
-  // 宠物模式不在这张表里改,标出来也没处清:站删了就先收着,站回来再放回去
+  // 站删了先收着对应配置，撤销删除再按本机编号放回去
   const pets = Object.assign({}, was.pets), rows = {};
-  Object.keys(run.petStops || {}).forEach(n => { pets[was.stops[n] || 'no-' + n] = run.petStops[n]; });
+  Object.keys(run.petStops || {}).forEach(n => {
+    if (was.stops[n]) pets[was.stops[n]] = run.petStops[n];
+    else rows[n] = run.petStops[n]; // 读入时就找不到的站，保留给作者检查
+  });
   Object.keys(pets).forEach(who => { if (at[who]) rows[at[who]] = pets[who]; else next.pets[who] = pets[who]; });
-  if (Object.keys(rows).length) out.petStops = rows; else delete out.petStops;
+  if (run.petStops == null || (typeof run.petStops === 'object' && !Array.isArray(run.petStops))) {
+    if (Object.keys(rows).length) out.petStops = rows; else delete out.petStops;
+  }
 
   if (Array.isArray(run.bad)) {
     const code = {}, fixed = sceneEndings(runtime).map(row => str(row.code)), taken = run.bad.map(row => str(row.endingId));
@@ -93,7 +98,12 @@ const bare = v => {
  * 跨到下一章的要写章,玩家那边靠它才找得到;新章第一次存还没有章号,下次存补上。
  */
 function outgoing(run, stops) {
-  const out = bare(run), stop = stops[run.afterStop - 1];
+  const out = JSON.parse(JSON.stringify(run)), stop = stops[run.afterStop - 1];
+  // 只清理由表单填入的空栏。扩展对象内的空字符串也可能是有意义的值。
+  for (const k of ['afterKey', 'afterChapter', 'lead', 'sayStart', 'sayMid', 'sayEnd', 'clue', 'miss', 'petPaper']) {
+    if (out[k] === '') delete out[k];
+  }
+  if (out.side && out.side.question) out.side.question = bare(out.side.question);
   if (!stop || !run.afterKey) return out;
   const line = stop.lines.find(l => l.key === run.afterKey && (!run.afterChapter || !l.chapter || l.chapter === str(run.afterChapter)));
   const chapter = line ? line.chapter : str(run.afterChapter);

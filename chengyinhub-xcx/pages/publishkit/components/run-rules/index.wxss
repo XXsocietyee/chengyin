@@ -37,3 +37,6 @@
 .rr-c__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rr-c.is-on { background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); }
 .rr-c.is-gone { background: transparent; color: var(--cy-color-status-danger); box-shadow: inset 0 0 0 1px var(--cy-color-status-danger); }
+.rr-img { flex: none; width: 64rpx; height: 64rpx; margin-right: var(--cy-space-2); border-radius: var(--cy-radius-sm); }
+.rr-preview { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: var(--cy-z-sheet); background: var(--cy-color-bg-page); }
+.rr-exit { position: absolute; left: var(--cy-space-3); top: calc(env(safe-area-inset-top) + var(--cy-space-3)); z-index: var(--cy-z-sheet); }

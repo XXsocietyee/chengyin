@@ -212,8 +212,8 @@
         </view>
       </block>
     </view>
-    <run-rules wx:if="{{!d20Enabled || diceOn}}" value="{{diceRun}}" stops="{{diceStops}}" endings="{{diceEndings}}" readonly="{{editScope === 'WHITELIST'}}" bind:change="onDiceRunChange" bind:sheetchange="onDiceSheet">
-      <run-try slot="question" value="{{diceRun.side.question || null}}" rules="{{diceRun}}" pics="{{dicePics}}" endings="{{diceEndings}}" look="{{diceLook}}" pal="{{dicePal}}" pet="{{dicePet}}" readonly="{{editScope === 'WHITELIST'}}" bind:change="onDiceQuestion" bind:sheetchange="onDiceTry" />
+    <run-rules wx:if="{{!d20Enabled || diceOn}}" value="{{diceRun}}" look="{{diceLook}}" pal="{{dicePal}}" pet="{{dicePet}}" pics="{{dicePics}}" problems="{{diceProblems}}" stops="{{diceStops}}" endings="{{diceEndings}}" readonly="{{editScope !== 'FULL'}}" bind:change="onDiceRunChange" bind:sheetchange="onDiceSheet">
+      <run-try slot="question" value="{{diceRun.side.question || null}}" rules="{{diceRun}}" pics="{{dicePics}}" endings="{{diceEndings}}" look="{{diceLook}}" pal="{{dicePal}}" pet="{{dicePet}}" readonly="{{editScope !== 'FULL'}}" bind:change="onDiceQuestion" bind:sheetchange="onDiceTry" />
     </run-rules>
     <!-- 文档二 L1:可玩时段(俱乐部带队的主题整行不出现)、开局前准备,各一行,右边是当前值 -->
     <view class="node-card" wx:if="{{clubIndex < 0}}" bindtap="openPlayWindow" aria-role="button" aria-label="可玩时段 {{playWindowLabel}}" hover-class="cy-pressed" hover-stay-time="80"><view class="node-card__row"><view class="node-card__ico"><cy-icon name="clock" size="32" /></view><view class="node-card__main"><text class="node-card__title">可玩时段</text></view><view class="node-pill"><text>{{playWindowLabel}}</text><cy-icon name="chevron-right" size="24" /></view></view></view>

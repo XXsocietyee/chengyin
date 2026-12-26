@@ -57,7 +57,7 @@ function detail(rules, scope) {
     tickets: [],
   };
 }
-function open(rules, scope) {
+function open(rules, scope, source) {
   const page = Object.assign({}, config);
   page.data = JSON.parse(JSON.stringify(config.data));
   Object.assign(page.data, { draftUuid: 'd', draftMemberId: 7, editingTopicId: '77' });
@@ -70,7 +70,7 @@ function open(rules, scope) {
     });
     if (cb) cb();
   };
-  page.applyEditingTopic(detail(rules, scope));
+  page.applyEditingTopic(source || detail(rules, scope));
   return page;
 }
 const saved = (page) => { const p = page._buildSubmitPayload({ draft: true }); assert.ok(p, toasts.join()); return p; };
@@ -256,10 +256,13 @@ function serve(body, tweak) {
     if (!Object.keys(run.side).length) delete run.side;
   }
   if (tweak) tweak(run);
+  const storedStory = JSON.parse(story());
+  const endingIds = body.chapters.map((c, i) => c.ending && base + i).filter(Boolean);
+  storedStory.ending.endings.forEach((row, i) => { row.chapterId = endingIds[i]; });
   let nid = 900;
   return {
     isDraft: true, editScope: 'FULL', tickets: [], collaboratorIds: body.collaboratorIds,
-    topic: Object.assign({}, body, { id: 77, chapters: undefined, tickets: undefined, configVersion: body.configVersion + 1, status: 0, journeyRulesJson: JSON.stringify(rules), journeyStoryJson: story() }),
+    topic: Object.assign({}, body, { id: 77, chapters: undefined, tickets: undefined, configVersion: body.configVersion + 1, status: 0, journeyRulesJson: JSON.stringify(rules), journeyStoryJson: JSON.stringify(storedStory) }),
     chapters: body.chapters.map((c, i) => {
       const nodes = c.nodes.map((n) => ({ id: ++nid, chapterId: base + i, topicId: 77, name: n.name, address: n.address, nodeTime: n.nodeTime, templateId: n.templateId || 0 }));
       return { id: base + i, topicId: 77, name: c.name, cmsTopicNodeList: nodes, blocks: c.blocks.map((b) => (b.type === 'node' ? { type: 'node', key: b.key, nodeId: nodes[b.nodeIndex].id } : b)) };
@@ -346,6 +349,155 @@ test('两种骰子不能同时开', () => {
   assert.match(wxml, /<run-rules wx:if="\{\{!d20Enabled \|\| diceOn\}\}"/);
 });
 
+const THREE = {
+  ...RUN, afterStop: 1, afterKey: 't1', staStops: [1], luckStops: [2], itemStops: [1, 3],
+  safeStops: [2], quietStops: [3], noBallStops: [1], heal: { hp: 4, sta: 5, hits: 6 },
+  petStops: { 1: { play: 'hide', cover: 'tree' }, 2: { play: 'catch', count: 4 } },
+};
+function freePage(scope, input = THREE) {
+  const raw = rulesOf(input, { future: { v: 7 } }), source = detail(raw, scope);
+  Object.assign(source.topic, { productType: 2, imgUrl: 'media-asset:1', configVersion: 5 });
+  source.chapters.splice(0, 2, chapter(71, '合成', [[1, '甲'], [2, '乙'], [3, '丙']],
+    [stop(1), text('t1', '一'), stop(2), text('t2', '二'), stop(3), text('t3', '三')]));
+  const page = open(raw, scope, source);
+  page.data.rowHpx = 68; // 375px 模拟屏，onLoad 将一行 136rpx 折算为 68px
+  return page;
+}
+function dragSecond(page) {
+  const ch = chapters(page)[0];
+  const e = { currentTarget: { dataset: { chapterlid: ch._localId, nodelid: ch.nodes[1]._localId } } };
+  page.onNodeDragStart(e);
+  page.onNodeDragChange({ detail: { source: 'touch', y: 0 } });
+  page.onNodeDragEnd(e);
+}
+function checkMoved(body) {
+  const ch = body.chapters[0], rules = JSON.parse(body.journeyRules);
+  assert.deepEqual(ch.nodes.map(n => n.name), ['乙', '甲', '丙']);
+  assert.deepEqual(ch.blocks.map(b => b.key), ['n2', 't2', 'n1', 't1', 'n3', 't3']);
+  assert.deepEqual(ch.blocks.filter(b => b.type === 'node').map(b => b.nodeIndex), [0, 1, 2]);
+  assert.deepEqual(rules.future, { v: 7 });
+  assert.deepEqual(rules.diceRun, {
+    ...THREE, afterStop: 2, staStops: [2], luckStops: [1], itemStops: [2, 3],
+    safeStops: [1], quietStops: [3], noBallStops: [2], petStops: { 1: THREE.petStops[2], 2: THREE.petStops[1] },
+  });
+}
+
+test('自由探索真实拖拽：发布、草稿、换号回读、重开再存的站、正文和规则始终一致', () => {
+  const page = freePage('FULL');
+  assert.deepEqual(saved(page).chapters[0].nodes.map(n => n.id), [1, 2, 3]);
+  dragSecond(page);
+  assert.deepEqual(chapters(page)[0].nodes.map(n => n.id), [2, 1, 3]);
+  assert.deepEqual(chapters(page)[0].blocks.map(b => b.key), ['n2', 't2', 'n1', 't1', 'n3', 't3']);
+  checkMoved(page._buildSubmitPayload());
+  const body = save(page);
+  assert.equal(page.data.themeSaveState, 'saved', page.data.submitError);
+  assert.deepEqual(body.chapters[0].nodes.map(n => n.id), [2, 1, 3]);
+  checkMoved(body);
+  assert.deepEqual(chapters(page)[0].nodes.map(n => [n.id, n.name]), [[901, '乙'], [902, '甲'], [903, '丙']]);
+  checkMoved(saved(page));
+  const reopened = open(null, 'FULL', serve(body));
+  reopened.openTopicDetail();
+  assert.deepEqual(reopened.data.diceStops.map(s => [s.name, s.lines[0].key]), [['乙', 't2'], ['甲', 't1'], ['丙', 't3']]);
+  checkMoved(save(reopened));
+  assert.equal(reopened.data.themeSaveState, 'saved', reopened.data.submitError);
+});
+
+test('仅 nodes 换序的旧本机草稿：直接提交、恢复、上下移，扩展字段不丢', () => {
+  const page = freePage('FULL'), ch = chapters(page)[0];
+  ch.nodes = [ch.nodes[1], ch.nodes[0], ch.nodes[2]];
+  checkMoved(saved(page));
+  assert.equal(ch.blocks[0].key, 'n1', '提交不改原对象');
+  page._materializeCityStoryChapters(true);
+  checkMoved(saved(page));
+  const restored = chapters(page)[0];
+  restored.blocks.unshift(text('lead', '前'));
+  restored.blocks.splice(3, 0, { type: 'image', key: 'pic', url: 'a.jpg', future: [7] });
+  restored._capEnd = '后';
+  page._reorderNode(restored._localId, restored.nodes[0]._localId, 1);
+  const out = saved(page).chapters[0];
+  assert.deepEqual(out.nodes.map(n => n.id), [1, 2, 3]);
+  assert.deepEqual(out.blocks.map(b => b.key), ['lead', 'n1', 't1', 'n2', 't2', 'pic', 'n3', 't3', 'cap-end']);
+  assert.deepEqual(out.blocks[5].future, [7]);
+  assert.deepEqual(diceOf(page), THREE);
+});
+
+test('旧恢复球整份及部分字段随其他编辑无损往返，含宠物和规则扩展', () => {
+  for (const heal of [{ ...THREE.heal, extra: [1] }, { hits: 4, extra: { v: 1 } }]) {
+    const run = { ...THREE, heal, extra: { v: 2 }, petStops: { 1: { ...THREE.petStops[1], future: [3] } } };
+    const page = freePage('FULL', run);
+    page.openTopicDetail();
+    const m = form.read(page.data.diceRun, page.data.diceStops);
+    form.setNeed(m, 'startNeed', 12);
+    page.onDiceRunChange({ detail: { value: form.write(m) } });
+    dragSecond(page);
+    const body = save(page);
+    assert.equal(page.data.themeSaveState, 'saved', page.data.submitError);
+    for (const savedRun of [JSON.parse(body.journeyRules).diceRun, diceOf(page)]) {
+      assert.equal(savedRun.startNeed, 12);
+      assert.deepEqual(savedRun.heal, heal);
+      assert.deepEqual(savedRun.extra, run.extra);
+      assert.deepEqual(savedRun.petStops[2], run.petStops[1]);
+    }
+  }
+});
+
+test('02 自由探索首站下拖，按节点身份提交并回读', () => {
+  const input = { enabled: true, afterStop: 2, afterKey: 't2', afterLine: 1, safeStops: [2], noBallStops: [1],
+    petStops: { 1: { thing: 'rail' }, 2: { thing: 'clock' } } };
+  const page = freePage('FULL', input), ch = chapters(page)[0];
+  const e = { currentTarget: { dataset: { chapterlid: ch._localId, nodelid: ch.nodes[0]._localId } } };
+  page.onNodeDragStart(e);
+  page.onNodeDragChange({ detail: { source: 'touch', y: page.data.rowHpx } });
+  page.onNodeDragEnd(e);
+  const body = saved(page);
+  assert.deepEqual(body.chapters[0].nodes.map(n => n.id), [2, 1, 3]);
+  assert.deepEqual(body.chapters[0].blocks.map(b => b.key), ['n2', 't2', 'n1', 't1', 'n3', 't3']);
+  const expected = { ...input, afterStop: 1, safeStops: [1], noBallStops: [2], petStops: { 1: { thing: 'clock' }, 2: { thing: 'rail' } } };
+  assert.deepEqual(JSON.parse(page._buildSubmitPayload().journeyRules).diceRun, expected);
+  assert.deepEqual(JSON.parse(save(page).journeyRules).diceRun, expected);
+  assert.equal(page.data.themeSaveState, 'saved', page.data.submitError);
+  assert.deepEqual(diceOf(page), expected);
+});
+
+test('03 关闭的三站草稿保留第七站宠物，换序和重新打开也不丢', () => {
+  const input = { enabled: false, petStops: { 7: { thing: 'tree', play: 'hide', cover: 'tree' } } };
+  const page = freePage('FULL', input);
+  assert.deepEqual(diceOf(page), input);
+  page.openTopicDetail();
+  dragSecond(page);
+  const body = save(page);
+  assert.deepEqual(JSON.parse(body.journeyRules).diceRun, input);
+  assert.deepEqual(diceOf(open(null, 'FULL', serve(body))), input);
+});
+
+test('04 只改线索保留三层 future 和旧恢复设置', () => {
+  const input = { ...THREE, future: 1, side: { ...THREE.side, future: 2 }, heal: { hp: 4, sta: 5, hits: 2, future: 3 } };
+  const page = freePage('FULL', input);
+  page.openTopicDetail();
+  const m = form.read(page.data.diceRun, page.data.diceStops);
+  form.put(m, 'clue', '新线索');
+  page.onDiceRunChange({ detail: { value: form.write(m) } });
+  const out = diceOf(page);
+  assert.equal(out.clue, '新线索');
+  assert.deepEqual([out.future, out.side.future, out.heal.future], [1, 2, 3]);
+  assert.deepEqual(out.heal, input.heal);
+  assert.deepEqual(out.side, input.side);
+});
+
+for (const [id, group, input, hint] of [
+  ['06', 'petStops.1', { petStops: { 1: { thing: 'clock', play: 'ask', ask: { items: [{ q: '问' }] } } } }, /回话|回答/],
+  ['07', 'loseGive.end', { loseGive: { end: { id: 'giftC' } } }, /物品名|名字/],
+]) test(id + ' 未完成的' + group + '保留草稿，表单和发布均提示', () => {
+  const run = { enabled: true, afterStop: 1, afterKey: 't1', afterLine: 1, ...input };
+  const page = freePage('FULL', run);
+  page.openTopicDetail();
+  const m = form.read(page.data.diceRun, page.data.diceStops);
+  assert.deepEqual(diceOf(page), run);
+  assert.match(form.check(m, page.data.diceStops, [])[group], hint);
+  assert.match(require('../../pages/publish/fabu/theme-dice-run.js').publishIssue(page.data.formData), hint);
+  assert.equal(page._buildSubmitPayload(), null);
+});
+
 test('只能看:两块都只读,号不换、什么都不写', () => {
   const page = open(rulesOf(RUN), 'WHITELIST');
   page.openTopicDetail();
@@ -354,8 +506,31 @@ test('只能看:两块都只读,号不换、什么都不写', () => {
   page.onDiceQuestion({ detail: { value: null } });
   assert.equal(page.data.formData.journeyRules, raw);
   assert.equal(raw, rulesOf(RUN));
-  for (const tag of ['run-rules', 'run-try']) assert.match(wxml, new RegExp('<' + tag + ' [^>]*readonly="\\{\\{editScope === \'WHITELIST\'\\}\\}"'));
+  for (const tag of ['run-rules', 'run-try']) assert.match(wxml, new RegExp('<' + tag + ' [^>]*readonly="\\{\\{editScope !== \'FULL\'\\}\\}"'));
 });
+
+for (const [id, scope] of [['只读', 'WHITELIST'], ['09', 'SELLING_FROZEN'], ['10', 'NONE']]) {
+  test(id + ' ' + scope + ' 禁止修改规则、题目、拖拽、上下移和回填结语', () => {
+    const page = freePage(scope);
+    const before = structuredClone(page.data.formData);
+    page.openTopicDetail();
+    page.onDiceRunChange({ detail: { value: { ...THREE, startNeed: 5 } } });
+    page.onDiceQuestion({ detail: { value: { kind: 'story' }, issues: 1 } });
+    dragSecond(page);
+    const ch = chapters(page)[0];
+    page._reorderNode(ch._localId, ch.nodes[1]._localId, -1);
+    page._moveNodeToIndex(ch._localId, ch.nodes[0]._localId, 2);
+    assert.deepEqual(page.data.formData, before);
+    assert.deepEqual(page.data.diceRun, THREE);
+    const raw = rulesOf({ ...THREE, afterKey: 'old-end' });
+    const source = detail(raw, scope);
+    source.chapters[0].blocks.at(-1).key = 'old-end';
+    page.applyEditingTopic(source);
+    page._captureDice(source.chapters, { side: { title: '未存' }, todo: 1 });
+    page.openTopicDetail();
+    assert.equal(page.data.formData.journeyRules, raw);
+  });
+}
 
 test('支线的题:填、清空;新主题从零打开也写得进去', () => {
   const page = open('');
