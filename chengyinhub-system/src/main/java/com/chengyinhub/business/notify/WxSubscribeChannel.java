@@ -33,7 +33,9 @@ public class WxSubscribeChannel implements NotifyChannel {
                 case REFUND:
                     return wx.notifyRefund(m.memberId(), m.get("topicName"), m.get("amount"), m.get("orderNo"));
                 case SIGNUP_SUCCESS:
-                    return wx.notifySignupSuccess(m.memberId(), m.get("topicName"));
+                    return wx.notifySignupSuccess(m.memberId(), m.get("topicName"), instantOf(m.get("startsAt")),
+                            dayOf(m.get("startDay")), instantOf(m.get("endsAt")),
+                            com.chengyinhub.business.service.support.ClubEventZone.stored(m.get("zone")));
                 case BEFORE_START:
                     return wx.notifyBeforeStart(m.memberId(), m.get("topicName"), m.get("whenText"));
                 case COOP_INVITED:
@@ -69,6 +71,26 @@ public class WxSubscribeChannel implements NotifyChannel {
             log.error("[通知] 微信通道异常 event={} memberId={} reason={}",
                     m.event(), m.memberId(), t.getClass().getSimpleName(), t);
             return false;
+        }
+    }
+
+    /** 语义字段里的毫秒时刻;空或认不出 = null(由微信服务判定这一条不发)，不猜。 */
+    private static java.util.Date instantOf(String millis) {
+        if (millis == null || millis.isEmpty()) return null;
+        try {
+            return new java.util.Date(Long.parseLong(millis));
+        } catch (NumberFormatException unreadable) {
+            return null;
+        }
+    }
+
+    /** 语义字段里的 ISO 日期(yyyy-MM-dd);空或认不出 = null。 */
+    private static java.time.LocalDate dayOf(String isoDay) {
+        if (isoDay == null || isoDay.isEmpty()) return null;
+        try {
+            return java.time.LocalDate.parse(isoDay);
+        } catch (java.time.format.DateTimeParseException unreadable) {
+            return null;
         }
     }
 

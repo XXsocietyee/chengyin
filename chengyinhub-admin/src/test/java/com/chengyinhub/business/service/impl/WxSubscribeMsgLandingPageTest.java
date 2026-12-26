@@ -53,8 +53,84 @@ class WxSubscribeMsgLandingPageTest {
     @Test void refundAndSignupOpenMyOrders() {
         assertTrue(wx.notifyRefund(100L, "报名退款", "12.00", "T20261124000001"));
         assertEquals("subpackageMember/order/order", page());
-        assertTrue(wx.notifySignupSuccess(100L, "老城夜行"));
+        assertTrue(wx.notifySignupSuccess(100L, "老城夜行", at("2027-01-15T03:00:00Z"), null,
+                at("2027-01-15T06:00:00Z"), null));
         assertEquals("subpackageMember/order/order", page());
+    }
+
+    // —— 1226 B42:报名成功的 date3 / time12 是活动真实的开始与结束,不是发送时刻 ——
+
+    private static java.util.Date at(String isoUtc) {
+        return java.util.Date.from(java.time.Instant.parse(isoUtc));
+    }
+
+    private static final java.time.ZoneId LA = java.time.ZoneId.of("America/Los_Angeles");
+
+    private JSONObject signupData() {
+        JSONObject data = JSON.parseObject(wx.body).getJSONObject("data");
+        assertEquals(Set.of("thing1", "thing2", "date3", "time12", "thing10"), data.keySet());
+        for (String key : data.keySet()) {
+            assertFalse(data.getJSONObject(key).getString("value").isBlank(), key + " 不能为空:微信拒收空字段");
+        }
+        return data;
+    }
+
+    private String field(JSONObject data, String key) {
+        return data.getJSONObject(key).getString("value");
+    }
+
+    @Test void signupDatedEventInChinaShowsChinaClock() {
+        assertTrue(wx.notifySignupSuccess(100L, "老城夜行", at("2027-01-15T11:00:00Z"), null,
+                at("2027-01-15T13:30:00Z"), null));
+        JSONObject data = signupData();
+        assertEquals("2027年1月15日 19:00", field(data, "date3"));
+        assertEquals("2027年1月15日 21:30", field(data, "time12"));
+        assertEquals("老城夜行", field(data, "thing1"));
+        assertEquals("玩家", field(data, "thing10"));
+        // 写明中国时区与不写时区是同一个钟面
+        assertTrue(wx.notifySignupSuccess(100L, "老城夜行", at("2027-01-15T11:00:00Z"), null,
+                at("2027-01-15T13:30:00Z"), java.time.ZoneId.of("Asia/Shanghai")));
+        assertEquals("2027年1月15日 19:00", field(signupData(), "date3"));
+    }
+
+    @Test void signupLosAngelesEventInWinterAndSummerShowsLocalClockWithoutSuffix() {
+        assertTrue(wx.notifySignupSuccess(100L, "海湾夜跑", at("2027-01-15T03:00:00Z"), null,
+                at("2027-01-15T05:00:00Z"), LA));
+        JSONObject winter = signupData();
+        assertEquals("2027年1月14日 19:00", field(winter, "date3"));   // PST = UTC-8
+        assertEquals("2027年1月14日 21:00", field(winter, "time12"));
+        assertTrue(wx.notifySignupSuccess(100L, "海湾夜跑", at("2027-07-15T02:00:00Z"), null,
+                at("2027-07-15T04:00:00Z"), LA));
+        JSONObject summer = signupData();
+        assertEquals("2027年7月14日 19:00", field(summer, "date3"));   // PDT = UTC-7
+        assertEquals("2027年7月14日 21:00", field(summer, "time12"));
+        assertFalse(wx.body.contains("PST") || wx.body.contains("PDT"), "微信 date/time 字段不收时区缩写");
+    }
+
+    @Test void signupMultiDayEventShowsStartAndRealEnd() {
+        assertTrue(wx.notifySignupSuccess(100L, "三日徒步", at("2027-05-01T01:00:00Z"), null,
+                at("2027-05-03T10:00:00Z"), null));
+        JSONObject data = signupData();
+        assertEquals("2027年5月1日 09:00", field(data, "date3"));
+        assertEquals("2027年5月3日 18:00", field(data, "time12"));
+    }
+
+    @Test void signupChosenDayTicketShowsOnlyTheDay() {
+        assertTrue(wx.notifySignupSuccess(100L, "自选日期", null, java.time.LocalDate.of(2027, 1, 20),
+                at("2027-03-31T15:59:59Z"), LA));
+        JSONObject data = signupData();
+        assertEquals("2027年1月20日", field(data, "date3"));
+        assertEquals("2027年3月31日 08:59", field(data, "time12"));
+    }
+
+    @Test void signupWithoutStartOrEndOrWithEndBeforeStartIsNotSent() {
+        assertFalse(wx.notifySignupSuccess(100L, "没有开始", null, null, at("2027-01-15T06:00:00Z"), null));
+        assertFalse(wx.notifySignupSuccess(100L, "没有结束", at("2027-01-15T03:00:00Z"), null, null, null));
+        assertFalse(wx.notifySignupSuccess(100L, "结束在前", at("2027-01-15T06:00:00Z"), null,
+                at("2027-01-15T03:00:00Z"), null));
+        assertFalse(wx.notifySignupSuccess(100L, "结束在前", null, java.time.LocalDate.of(2027, 1, 20),
+                at("2027-01-19T03:00:00Z"), null));
+        assertNull(wx.body, "时间不全时一条都不发,也不拿发送时刻顶上");
     }
 
     /** 「订单编号」是玩家能拿去订单页对上的真单号,不是占位常量;空号写「-」,超长截到模板上限 32 位。 */

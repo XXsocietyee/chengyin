@@ -74,9 +74,15 @@ public class NotifyServiceImpl implements INotifyService {
     }
 
     @Override
-    public boolean notifySignupSuccess(Long memberId, String topicName) {
+    public boolean notifySignupSuccess(Long memberId, String topicName, java.util.Date startsAt,
+                                       java.time.LocalDate startDay, java.util.Date endsAt, java.time.ZoneId zone) {
+        // 语义字段:时刻用毫秒数，日期用 ISO 日期，时区用 IANA 名;通道各自换成自己的格式。
         return fanout(NotifyMessage.of(NotifyEvent.SIGNUP_SUCCESS, memberId)
-                .with("topicName", topicName));
+                .with("topicName", topicName)
+                .with("startsAt", startsAt == null ? null : String.valueOf(startsAt.getTime()))
+                .with("startDay", startDay == null ? null : startDay.toString())
+                .with("endsAt", endsAt == null ? null : String.valueOf(endsAt.getTime()))
+                .with("zone", zone == null ? null : zone.getId()));
     }
 
     @Override

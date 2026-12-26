@@ -130,7 +130,7 @@ public class NotifyFanoutContractTest {
     public void 第一条成功后其余通道仍必须收到消息() {
         FakeChannel first = new FakeChannel(true, false);
         FakeChannel second = new FakeChannel(true, false);
-        serviceWith(Arrays.asList(first, second)).notifySignupSuccess(100L, "上海骑行");
+        serviceWith(Arrays.asList(first, second)).notifySignupSuccess(100L, "上海骑行", null, null, null, null);
 
         assertEquals(1, first.seen.size());
         assertEquals(1, second.seen.size(),
@@ -162,8 +162,18 @@ public class NotifyFanoutContractTest {
     @Test
     public void 报名成功字段原样透传() {
         Fixture f = new Fixture();
-        f.svc.notifySignupSuccess(100L, "上海骑行");
-        verify(f.wx).notifySignupSuccess(100L, "上海骑行");
+        java.util.Date start = java.util.Date.from(java.time.Instant.parse("2027-01-15T03:00:00.123Z"));
+        java.util.Date end = java.util.Date.from(java.time.Instant.parse("2027-01-17T05:30:00Z"));
+        java.time.ZoneId la = java.time.ZoneId.of("America/Los_Angeles");
+        f.svc.notifySignupSuccess(100L, "上海骑行", start, null, end, la);
+        verify(f.wx).notifySignupSuccess(100L, "上海骑行", start, null, end, la);
+        // 自选日期票只带日期;没有时区就是 null(中国时间),不被写成别的
+        java.time.LocalDate day = java.time.LocalDate.of(2027, 1, 20);
+        f.svc.notifySignupSuccess(100L, "上海骑行", null, day, end, null);
+        verify(f.wx).notifySignupSuccess(100L, "上海骑行", null, day, end, null);
+        // 什么时间都没有也原样到微信服务,由它决定这一条不发
+        f.svc.notifySignupSuccess(100L, "上海骑行", null, null, null, null);
+        verify(f.wx).notifySignupSuccess(100L, "上海骑行", null, null, null, null);
     }
 
     @Test
