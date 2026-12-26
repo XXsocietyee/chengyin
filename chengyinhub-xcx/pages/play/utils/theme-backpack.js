@@ -150,7 +150,7 @@ function bagSession(p) {
 }
 // 旧局退出后到新局绑定前，仍不能退回无归属检查的普通读写。
 function needsInventory(p) {
-  return p._itemListener || (p._bagBare && p._routeState);
+  return p._itemListener || (p._bagBare && p._routeState) || (p._inventory && p._inventory.command);
 }
 function inventory(p, redraw) {
   const last = p._inventory, session = bagSession(p);
@@ -159,6 +159,8 @@ function inventory(p, redraw) {
   const current = p._playOwner && p._isPlayAccountCurrent && p._isPlayAccountCurrent();
   // 节点刷新会暂时清空开局回传的局号，本局道具跟随已绑定的 run。
   const staleRun = live && (live.owner !== bagOwner(p, session || bagId(live.run.sessionId)) || (p._playOwner && !current));
+  // 局号只是暂时没了，人和局都没换：没确认的那一条连同操作号留着，局号回来再由玩家重试。这段时间不读不写。
+  if (last && last.command && !session && !staleRun && current && last.owner === bagOwner(p, last.session)) return null;
   if (staleRun || (last && !last.current()) || (p._themeOwner && p._themeOwner !== owner)) {
     // 先撤旧投影，读失败也不能回填。新局自己带来的物品仍由本局渲染。
     if (staleRun) p._bagRun = null;
@@ -176,7 +178,7 @@ function inventory(p, redraw) {
   } else if (last) return last;
   if (!session || !current || (redraw && !last)) return null;
   const bag = {
-    session,
+    session, owner,
     current: () => p._inventory === bag && owner === bagOwner(p) && p._isPlayAccountCurrent(),
     accepts(v) {
       const run = p._bagRun && p._bagRun.run;
@@ -537,6 +539,7 @@ function methods(req) {
         if (epoch !== (this._themeEpoch || 0)) return false;
         if (bag && !bag.current()) {
           if (this._themePending === command) inventory(this);
+          if (this._themePending === command) this.setData({ themeBagUnknown: true, themeBagError: '操作结果未确认，点击重试' });
           return false;
         }
         if (res.code == 200 && res.data) {

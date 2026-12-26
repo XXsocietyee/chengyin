@@ -77,6 +77,28 @@ test('消耗结果未知，重开背包保留重试，沿用原动作且能恢�
   assert.equal(await read, true)
 })
 
+for (const [name, early] of [['丢弃没确认以后局号短暂消失', false], ['等丢弃回话的时候局号短暂消失', true]]) test(name + '，回来沿用原操作号重试；换了局不带过去', async t => {
+  for (const back of ['11', '12']) {
+    const { p, write, calls, removed } = await open(t)
+    const sent = write('DISCARD'), first = calls.shift()
+    if (!early) { first.resolve({ netFail: true }); await sent }
+    p._routeState = { sessionId: '', version: 0 }
+    await p.refreshThemeBackpack()
+    assert.equal(await write('DISCARD'), false)
+    if (early) { first.resolve({ netFail: true }); await sent }
+    assert.equal(calls.length, 0, '没有局号的时候不读不写')
+    assert.equal(p.data.themeBagUnknown, true)
+    p._routeState = { sessionId: back, version: 1 }
+    const again = p.retryThemeBagAction ? p.retryThemeBagAction() : write('DISCARD')
+    await new Promise(setImmediate)
+    const sends = calls.filter((c) => c.method === 'POST')
+    if (back === '12') { assert.equal(sends.length, 0); assert.equal(p._themePending, null); continue }
+    assert.equal(sends.length, 1); assert.deepEqual(sends[0].data, first.data)
+    sends[0].resolve({ code: 200, data: removed }); await new Promise(setImmediate)
+    assert.equal(p.data.themeBag.items.length, 0)
+  }
+})
+
 test('未知操作换局后不能重发，旧物品也不能再用', async t => {
   const { p, write, calls } = await open(t)
   const sent = write('DISCARD')
