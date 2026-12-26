@@ -21,7 +21,7 @@ test('没开掷骰：新加的样式一条都碰不到（每个选择器都带 l
   const use = ['pages/play', 'pages/playkit/components'].flatMap((d) => fs.readdirSync(path.join(X, d), { recursive: true }).filter((n) => String(n).endsWith('.wxml')).map((n) => path.join(d, String(n)))).flatMap((n) => (read(n).match(/<list-sheet [^>]*>/g) || []).filter((t) => / (pick|stay)[ =]/.test(t)).map((t) => [n, t]))
   assert.equal(use.length, 2); use.forEach(([n, t]) => assert.ok(/wx:if="\{\{dice\.on && /.test(t) || n.includes('lead-sheet'), n))
   assert.match(read('pages/play/play-help.wxml'), /<lead-sheet wx:if="\{\{dice\.on && kitReady\}\}"/)
-  assert.match(read('pages/play/index.wxss'), /^\.rd-back\.look-dice\.look--paper\.look-palette--default \{ --cyb-bg: var\(--lk-ink\); --cyb-ink: var\(--lk-bg\); \}/m)
+  assert.match(read('pages/play/index.wxss'), /^\.rd-back\.look-dice\.look--paper\.look-palette--default(?:, [^{]*)? \{ --cyb-bg: var\(--lk-ink\); --cyb-ink: var\(--lk-bg\); \}/m)
 })
 
 test('开了掷骰：节点一个不多一个不少，只有类名和行内样式不同（邮票的号码 stamps.js 有意写短，不算）', () => {
