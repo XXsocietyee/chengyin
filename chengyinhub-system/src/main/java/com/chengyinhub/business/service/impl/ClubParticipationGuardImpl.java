@@ -13,6 +13,9 @@ import java.util.Date;
 
 @Service
 public class ClubParticipationGuardImpl implements IClubParticipationGuard {
+    /** 拒绝原因机器码(refusal-codes 1226):只随「你当前无法参与该俱乐部」下发，不区分来源与期限。 */
+    public static final String CLUB_PARTICIPATION_RESTRICTED = "CLUB_PARTICIPATION_RESTRICTED";
+
     @Autowired private ClubGovernanceMapper clubGovernanceMapper;
 
     @Override
@@ -39,7 +42,8 @@ public class ClubParticipationGuardImpl implements IClubParticipationGuard {
 
     private boolean positive(Long value) { return value != null && value > 0; }
     private ServiceException blocked() {
-        return new ServiceException("你当前无法参与该俱乐部", HttpStatus.FORBIDDEN);
+        return new ServiceException("你当前无法参与该俱乐部", HttpStatus.FORBIDDEN)
+                .setDetailMessage(CLUB_PARTICIPATION_RESTRICTED);
     }
     private ServiceException forbidden() {
         return new ServiceException("俱乐部治理状态无效", HttpStatus.FORBIDDEN);

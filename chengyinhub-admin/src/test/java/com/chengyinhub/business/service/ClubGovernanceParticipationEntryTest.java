@@ -103,4 +103,54 @@ class ClubGovernanceParticipationEntryTest {
 
         assertEquals(HttpStatus.FORBIDDEN, result.get(AjaxResult.CODE_TAG));
     }
+
+    /** refusal-codes 1226:守卫自己的码随 403 原句下发;没有码的 ServiceException 不加码。 */
+    @Test
+    void guardRefusalCarriesParticipationRestrictedOnPostAndComment() {
+        com.chengyinhub.business.mapper.ClubGovernanceMapper governance =
+                mock(com.chengyinhub.business.mapper.ClubGovernanceMapper.class);
+        com.chengyinhub.business.domain.ClubGovernanceBan ban = new com.chengyinhub.business.domain.ClubGovernanceBan();
+        ban.setClubId(CLUB);
+        ban.setTargetMemberId(MEMBER);
+        ban.setStatus(com.chengyinhub.business.domain.ClubGovernanceBan.STATUS_ACTIVE);
+        ban.setSourceType(com.chengyinhub.business.domain.ClubGovernanceBan.SOURCE_PLATFORM);
+        when(governance.selectEffectiveByClubAndMember(org.mockito.ArgumentMatchers.eq(CLUB),
+                org.mockito.ArgumentMatchers.eq(MEMBER), any(java.util.Date.class))).thenReturn(ban);
+        com.chengyinhub.business.service.impl.ClubParticipationGuardImpl realGuard =
+                new com.chengyinhub.business.service.impl.ClubParticipationGuardImpl();
+        ReflectionTestUtils.setField(realGuard, "clubGovernanceMapper", governance);
+        ReflectionTestUtils.setField(controller, "clubParticipationGuard", realGuard);
+
+        ClubPost post = new ClubPost();
+        post.setClubId(CLUB);
+        post.setContent("内容");
+        AjaxResult publish = controller.postCreate(post);
+        assertEquals(HttpStatus.FORBIDDEN, publish.get(AjaxResult.CODE_TAG));
+        assertEquals("你当前无法参与该俱乐部", publish.get(AjaxResult.MSG_TAG));
+        assertEquals("CLUB_PARTICIPATION_RESTRICTED", publish.get("errorCode"));
+
+        ClubPost existing = new ClubPost();
+        existing.setId(81L);
+        existing.setClubId(CLUB);
+        when(posts.selectClubPostById(81L)).thenReturn(existing);
+        ClubPostComment request = new ClubPostComment();
+        request.setPostId(81L);
+        request.setContent("评论");
+        AjaxResult comment = controller.commentCreate(request);
+        assertEquals(HttpStatus.FORBIDDEN, comment.get(AjaxResult.CODE_TAG));
+        assertEquals("你当前无法参与该俱乐部", comment.get(AjaxResult.MSG_TAG));
+        assertEquals("CLUB_PARTICIPATION_RESTRICTED", comment.get("errorCode"));
+        verify(posts, never()).insertClubPostInActiveClub(any(), any());
+        verify(comments, never()).insertClubPostComment(any());
+    }
+
+    @Test
+    void uncodedGuardRefusalStaysUncoded() {
+        ClubPost post = new ClubPost();
+        post.setClubId(CLUB);
+        post.setContent("内容");
+        AjaxResult publish = controller.postCreate(post);
+        assertEquals(HttpStatus.FORBIDDEN, publish.get(AjaxResult.CODE_TAG));
+        assertEquals(null, publish.get("errorCode"));
+    }
 }

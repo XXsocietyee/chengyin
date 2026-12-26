@@ -53,6 +53,25 @@ public interface IWxContentSecurityService
         return message == MSG_BUSY || message == MSG_UNAVAILABLE;
     }
 
+    /** 拒绝原因机器码(refusal-codes 1226):文本命中违规。 */
+    String CONTENT_BLOCKED = "CONTENT_BLOCKED";
+    /** 拒绝原因机器码(refusal-codes 1226):需要人工复核。 */
+    String CONTENT_UNDER_REVIEW = "CONTENT_UNDER_REVIEW";
+
+    /**
+     * {@link #checkText} 的拒绝文案 → 机器码。只给调用方在既有拒绝响应上补 errorCode，不改文案与判定。
+     * 违规 → CONTENT_BLOCKED;人工复核 → CONTENT_UNDER_REVIEW;可重试的「审不了」(MSG_BUSY) → UPSTREAM_UNAVAILABLE。
+     * null(放行)、MSG_UNAVAILABLE(重试无用，不能说成可重试)与不认识的文案返回 null，调用方保持今天的推断码。
+     */
+    static String errorCodeOf(String checkMessage)
+    {
+        if (checkMessage == null) return null;
+        if (MSG_BUSY.equals(checkMessage)) return com.chengyinhub.common.exception.ErrorCode.UPSTREAM_UNAVAILABLE.name();
+        if (REVIEW_REQUIRED.equals(checkMessage)) return CONTENT_UNDER_REVIEW;
+        if (ISensitiveContentLibrary.VIOLATION_MESSAGE.equals(checkMessage)) return CONTENT_BLOCKED;
+        return null;
+    }
+
     String checkText(String content, String openid);
 
     /**

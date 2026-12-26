@@ -4,6 +4,7 @@ import com.chengyinhub.business.domain.community.CommunityPostFeedQuery;
 import com.chengyinhub.business.domain.dto.CommunityPostRequests;
 import com.chengyinhub.business.domain.dto.CommunityReportSubmitRequest;
 import com.chengyinhub.business.service.ICommunityPostService;
+import com.chengyinhub.business.service.impl.CommunityPostServiceImpl;
 import com.chengyinhub.common.annotation.Anonymous;
 import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.core.controller.BaseController;
@@ -287,7 +288,11 @@ public class ApiCommunityPostController extends BaseController {
     }
 
     private AjaxResult serviceError(ServiceException e) {
-        return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        AjaxResult result = new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        // refusal-codes 1226:服务层给的拒绝原因码不再在这里丢掉;只认 CommunityPostServiceImpl 自己的码。
+        String errorCode = CommunityPostServiceImpl.refusalCodeOf(e);
+        if (errorCode != null) result.put("errorCode", errorCode);
+        return result;
     }
 
     private interface Handler { AjaxResult run(Long memberId); }

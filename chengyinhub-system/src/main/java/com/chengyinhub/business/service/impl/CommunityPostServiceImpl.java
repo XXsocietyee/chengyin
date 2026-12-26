@@ -281,7 +281,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
             safety.setReviewMode(PublishSafetyRequest.ReviewMode.PRE_REVIEW.name());
             SafetyDecision safetyDecision = safetyGate.decide(safety);
             if (safetyDecision == null || safetyDecision.isBlock()) {
-                throw error("内容未通过安全检查，请修改后重试", 400);
+                throw coded(error("内容未通过安全检查，请修改后重试", 400), safetyBlockCode(safetyDecision));
             }
             String target = safetyDecision.isPass() ? CommunityPost.LIFECYCLE_PUBLISHED : CommunityPost.LIFECYCLE_CHECKING;
             if (mapper.updateContentCas(replacement, expectedVersion, target, now) != 1) stale();
@@ -354,7 +354,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         safety.setReviewMode(PublishSafetyRequest.ReviewMode.PRE_REVIEW.name());
         SafetyDecision safetyDecision = safetyGate.decide(safety);
         if (safetyDecision == null || safetyDecision.isBlock()) {
-            throw error("内容未通过安全检查，请修改后重试", 400);
+            throw coded(error("内容未通过安全检查，请修改后重试", 400), safetyBlockCode(safetyDecision));
         }
         String target = safetyDecision.isPass() ? CommunityPost.LIFECYCLE_PUBLISHED : CommunityPost.LIFECYCLE_CHECKING;
         Date now = new Date();
@@ -591,7 +591,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
             return feedbackResultOrDetail(memberId, postId, action);
         }
         if (!Integer.valueOf(1).equals(post.getInteractionEnabled()) && ("LIKE".equals(action) || "BOOKMARK".equals(action))) {
-            throw error("该帖文已关闭互动", 409);
+            throw coded(error("该帖文已关闭互动", 409), COMMUNITY_INTERACTION_CLOSED);
         }
         boolean inserted = false;
         if (mapper.countMemberAction(postId, memberId, action) == 0) {
@@ -636,7 +636,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     public Map<String, Object> comment(Long memberId, Long postId, CommunityPostRequests.Comment request) {
         requirePrincipal(memberId);
         if (mapper.countActiveMemberEnforcement(memberId, Arrays.asList("COMMENT_TIMEOUT", "READ_ONLY", "TEMP_SUSPEND", "PERMANENT_BAN"), new Date()) > 0) {
-            throw error("当前账号暂不可回复", 403);
+            throw coded(error("当前账号暂不可回复", 403), COMMUNITY_ACCOUNT_RESTRICTED);
         }
         if (request == null || blank(request.getBody()) || request.getBody().trim().length() > 2000) {
             throw error("评论正文应为 1-2000 字", 400);
@@ -657,7 +657,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         boolean follows = mapper.countFollow(memberId, post.getAuthorId()) > 0;
         boolean member = positive(post.getCommunityId()) && mapper.countCommunityMember(memberId, post.getCommunityId()) > 0;
         boolean mentioned = mapper.countMention(postId, memberId) > 0;
-        if (!policy.canComment(post, memberId, follows, member, mentioned)) throw error("作者限制了谁可以回复", 403);
+        if (!policy.canComment(post, memberId, follows, member, mentioned)) throw coded(error("作者限制了谁可以回复", 403), COMMUNITY_REPLY_RESTRICTED);
         enforceSlowMode(post, memberId);
         Long rootId = null;
         Long parentId = request.getParentId();
@@ -700,7 +700,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         safety.setSnapshot(json(inserted));
         safety.setReviewMode(PublishSafetyRequest.ReviewMode.PRE_REVIEW.name());
         SafetyDecision decision = safetyGate.decide(safety);
-        if (decision == null || decision.isBlock()) throw error("回复未通过安全检查，请修改后重试", 400);
+        if (decision == null || decision.isBlock()) throw coded(error("回复未通过安全检查，请修改后重试", 400), safetyBlockCode(decision));
         String lifecycle = decision.isPass() ? "PUBLISHED" : "CHECKING";
         if (decision.isPass() && mapper.updateCommentLifecycle(commentId, "CHECKING", "PUBLISHED", 0, now) != 1) stale();
         mapper.recomputeCounts(postId);
@@ -2202,7 +2202,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         Date now = new Date();
         if (mapper.countActiveMemberEnforcement(memberId,
                 Arrays.asList("POST_RATE_LIMIT", "READ_ONLY", "TEMP_SUSPEND", "PERMANENT_BAN"), now) > 0) {
-            throw error("当前账号暂不可发布", 403);
+            throw coded(error("当前账号暂不可发布", 403), COMMUNITY_ACCOUNT_RESTRICTED);
         }
         if (mapper.countRecentPosts(memberId, new Date(now.getTime() - 3600_000L)) >= 20) {
             throw error("发布过于频繁，请稍后再试", 429);
@@ -2378,6 +2378,33 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     }
     private void stale() { throw error("数据已变化，请刷新后重试", 409); }
     private ServiceException error(String message, int code) { return new ServiceException(message, code); }
+
+    /** 拒绝原因机器码(refusal-codes 1226):放在 detailMessage，由控制器 serviceError 下发为 errorCode。 */
+    public static final String COMMUNITY_ACCOUNT_RESTRICTED = "COMMUNITY_ACCOUNT_RESTRICTED";
+    public static final String COMMUNITY_REPLY_RESTRICTED = "COMMUNITY_REPLY_RESTRICTED";
+    public static final String COMMUNITY_INTERACTION_CLOSED = "COMMUNITY_INTERACTION_CLOSED";
+    private static final java.util.Set<String> REFUSAL_CODES = java.util.Set.of(COMMUNITY_ACCOUNT_RESTRICTED,
+            COMMUNITY_REPLY_RESTRICTED, COMMUNITY_INTERACTION_CLOSED, IWxContentSecurityService.CONTENT_BLOCKED);
+
+    /** 只认本服务自己发的码;其它 detailMessage(可能是内部调试文本)一律不下发。 */
+    public static String refusalCodeOf(ServiceException refusal)
+    {
+        String code = refusal == null ? null : refusal.getDetailMessage();
+        return code != null && REFUSAL_CODES.contains(code) ? code : null;
+    }
+
+    /** 安全门禁 BLOCK 只有文本或图片风险才算 CONTENT_BLOCKED;缺结论或请求无效不加码。 */
+    static String safetyBlockCode(SafetyDecision decision)
+    {
+        if (decision == null) return null;
+        String reason = decision.getReasonCode();
+        return "TEXT_RISK".equals(reason) || "MEDIA_RISK".equals(reason) ? IWxContentSecurityService.CONTENT_BLOCKED : null;
+    }
+
+    private static ServiceException coded(ServiceException refusal, String errorCode)
+    {
+        return errorCode == null ? refusal : refusal.setDetailMessage(errorCode);
+    }
     private static boolean positive(Long value) { return value != null && value > 0; }
     private static boolean blank(String value) { return value == null || value.trim().isEmpty(); }
     private static boolean safeMediaObjectKey(String value) {

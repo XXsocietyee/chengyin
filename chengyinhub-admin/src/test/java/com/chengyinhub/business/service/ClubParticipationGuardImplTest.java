@@ -81,6 +81,28 @@ class ClubParticipationGuardImplTest {
         assertEquals(HttpStatus.FORBIDDEN, missingMember.getCode());
     }
 
+    @Test
+    void activeBanCarriesParticipationRestrictedCodeWithUnchangedCodeAndMessage() {
+        when(mapper.selectEffectiveByClubAndMember(eq(CLUB), eq(MEMBER), any(Date.class)))
+                .thenReturn(ban(ClubGovernanceBan.SOURCE_CLUB, future(7)));
+        ServiceException local = assertThrows(ServiceException.class, () -> guard.requireAllowed(CLUB, MEMBER));
+        assertEquals(HttpStatus.FORBIDDEN, local.getCode());
+        assertEquals("你当前无法参与该俱乐部", local.getMessage());
+        assertEquals("CLUB_PARTICIPATION_RESTRICTED", local.getDetailMessage());
+
+        // 平台封禁与俱乐部封禁同一个码:不透露是谁封的、封多久。
+        when(mapper.selectEffectiveByClubAndMember(eq(CLUB), eq(MEMBER), any(Date.class)))
+                .thenReturn(ban(ClubGovernanceBan.SOURCE_PLATFORM, null));
+        ServiceException platform = assertThrows(ServiceException.class, () -> guard.requireAllowed(CLUB, MEMBER));
+        assertEquals("你当前无法参与该俱乐部", platform.getMessage());
+        assertEquals("CLUB_PARTICIPATION_RESTRICTED", platform.getDetailMessage());
+
+        // 治理状态无效不是参与限制:不加码。
+        ServiceException invalid = assertThrows(ServiceException.class, () -> guard.requireAllowed(null, MEMBER));
+        assertEquals("俱乐部治理状态无效", invalid.getMessage());
+        assertEquals(null, invalid.getDetailMessage());
+    }
+
     private ClubGovernanceBan ban(String source, Date expiresAt) {
         ClubGovernanceBan row = new ClubGovernanceBan();
         row.setId(81L);
