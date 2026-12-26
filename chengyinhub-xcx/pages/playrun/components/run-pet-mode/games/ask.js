@@ -7,8 +7,8 @@ const valid = (items, key) => Array.isArray(items) ? items.filter(q => q && q[ke
    本地追问沿用 back，不占配置里的问题编号，也不拿赠品或答案来配对。 */
 const text = v => typeof v === 'string' && v.trim();
 function sources(run) {
-  const { items: a, clue, side } = run || {};
-  const notes = [];
+  const { items: a, clue, side, theme = [] } = run || {};
+  const notes = [...theme];
   if (text(clue)) notes.push({ i: 'clue', t: '线索说了什么？', say: clue });
   if (side && side.done === true && text(side.gift)) notes.push({ i: 'side', t: '支线留下了什么？', say: side.gift });
   const bag = Array.isArray(a) ? a.filter(x => x && x.in === 'bag' && !x.pending && text(x.id) && Number.isInteger(x.stop) && x.stop > 0 && text(x.name)) : [];
@@ -21,7 +21,7 @@ function menu(s, run) {
   return list.length ? [{ i: 'bag', t: '出示' }] : [];
 }
 // 只核对这次出示用到的内容。失效时撤掉待答和反问，换一轮防止旧点击落到主问题上。
-const source = ({ i, x, say }) => JSON.stringify(x ? [i, x.name, x.stat, x.d] : [i, say]);
+const source = ({ i, x, say, t }) => JSON.stringify(x ? [i, x.name, x.stat, x.d] : [i, say, t]);
 function refresh(s, run) {
   if (sources(run).some(q => source(q) === s.source)) return s;
   const next = { ...s, source: null, back: null, tm: [], st: 'you', next: s.next + 1 };

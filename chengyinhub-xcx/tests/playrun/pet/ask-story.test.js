@@ -32,22 +32,35 @@ function tap(c, node) {
   c[a.bindtap]({ currentTarget: { dataset: { do: a['data-do'], i: a['data-i'], turn: a['data-turn'] } } })
 }
 
-test('故事到站 → 宠物问话 → 出示 → 背包丢弃，迟到的追问不能变成主问题', async t => {
-  const w = await open({ topic: 9, rolls: [15] })
+async function station(t) {
+  const w = await open({ topic: 9, rolls: [15], body(d) {
+    if (w.run?.sessionId) d.routeState.sessionId = w.run.sessionId
+  } })
   t.after(() => w.close())
   await opening(w)
   await w.right()
   const p = w.page
   await w.until(() => w.run.leg?.play === 'ask' && p.data.dice.face, '问话站')
-  // 合成距离，先远后近，只让宿主算距离，不给组件塞 leg 或 run。
-  p.setData({ nextNode: { ...p.data.nextNode, lat: 1, lng: 1 }, 'flowCompass.state': 'far' })
-  p._loc = { latitude: 2, longitude: 1 }
-  p._dicePet.locate()
+  return w
+}
+function enter(p) {
   const storyButtons = buttons(story, {
     ...p.data, plim: { head: x => x, end: () => true, go: () => false }, img: { one: x => x, fit: x => x },
     lk: { rows: () => [] }, hud: { topBanner: () => '' }, helpHere: { on: () => false }, ring: { svg: () => '' }
   })
   tap(p, storyButtons.find(n => n.at['data-do'] === 'open'))
+}
+function position(p, latitude) {
+  p.setData({ nextNode: { ...p.data.nextNode, lat: 1, lng: 1 }, 'flowCompass.state': 'far' })
+  p._loc = latitude ? { latitude, longitude: 1 } : null
+  p._dicePet.locate()
+}
+
+test('故事到站 → 宠物问话 → 出示 → 背包丢弃，迟到的追问不能变成主问题', async t => {
+  const w = await station(t), p = w.page
+  // 合成距离，先远后近，只让宿主算距离，不给组件塞 leg 或 run。
+  position(p, 2)
+  enter(p)
   const pet = () => w.stage.c.kids['run-pet-mode']
   await w.until(() => pet()?.data.face === 'road', '还在路上')
   const c = pet()
@@ -55,8 +68,7 @@ test('故事到站 → 宠物问话 → 出示 → 背包丢弃，迟到的追�
   assert.ok(!buttons(mode, c.data).some(n => ['tapPart', 'tapOption'].includes(n.at.bindtap)))
   assert.equal(c.data.log.length, 0)
   assert.equal(w.op('ask'), 0)
-  p._loc = { latitude: 1, longitude: 1 }
-  p._dicePet.locate()
+  position(p, 1)
   await w.until(() => c.data.part?.now, '到站按钮')
   assert.deepEqual(c.data.run.items, w.run.items)
   assert.equal(c.data.data.leg.stop, 2)
@@ -108,4 +120,161 @@ test('故事到站 → 宠物问话 → 出示 → 背包丢弃，迟到的追�
   assert.equal(c.data.run.items.length, 1)
   tap(c, find('tapClose'))
   await w.until(() => w.scene === 'story', '回到故事')
+})
+
+async function mixed(t, latitude) {
+  const w = await station(t), p = w.page, run = w.run
+  const item = { kind: 'ITEM', id: run.items[0].id, name: run.items[0].name, quantity: 2, content: '不可透传' }
+  const view = { sessionId: Number(run.sessionId), version: run.stateVersion, status: 'ACTIVE', scope: 'PLAYER',
+    inventoryEnabled: true, allowDiscard: true, capacity: 8, contents: [item, { ...item, id: 'empty', quantity: 0 }],
+    pending: { grant: { itemId: 'waiting', name: '待领样品', quantity: 1 } } }
+  let respond = () => view
+  const calls = []
+  const api = require('../../../pages/play/utils/theme-backpack.js').methods(async (_, method, data) => {
+    calls.push({ method, data })
+    return { code: 200, data: await respond() }
+  })
+  p.refreshThemeBackpack = api.refreshThemeBackpack
+  p._themePersonalCommand = api._themePersonalCommand
+  p.refreshRouteState = async () => true
+  position(p, latitude)
+  enter(p)
+  await w.until(() => w.stage.c.kids['run-pet-mode']?.data.part?.now, '问话入口')
+  const c = w.stage.c.kids['run-pet-mode']
+  const find = key => buttons(mode, c.data).find(n => n.at.bindtap === 'tapOption' && n.at['data-i'] === key)
+  tap(c, buttons(mode, c.data).find(n => n.at.bindtap === 'tapPart'))
+  const theme = () => buttons(mode, c.data).filter(n => n.at.bindtap === 'tapOption' && W.text(n).includes('主题'))
+  return { w, p, c, view, item, find, theme, calls, reply(fn) { respond = fn } }
+}
+
+test('距离未知保留旧问话，到站才可出示同名同号的两种物品，失去距离撤回', async t => {
+  const { w, p, c, item, find, theme, calls } = await mixed(t)
+  assert.ok(find(0))
+  assert.ok(!find('bag'))
+  position(p, 1)
+  await w.until(() => find('bag'), '到站可出示')
+  tap(c, find('bag'))
+  await w.until(() => theme().length === 1, '同局主题物品')
+  assert.equal(String(calls.at(-1).data.sessionId), w.run.sessionId)
+  assert.equal(c.data.options.filter(q => q.t.includes(item.name)).length, 2)
+  assert.equal(new Set(c.data.options.map(q => q.i)).size, c.data.options.length)
+  assert.doesNotMatch(JSON.stringify(c.data.data), /不可透传|待领样品/)
+  tap(c, theme()[0])
+  await w.until(() => c.gs.back, '可追问数量')
+  const old = find(0)
+  position(p)
+  await w.until(() => !c.gs.back && !find('bag'), '撤回')
+  tap(c, old)
+  assert.deepEqual(c.gs.left, [0, 1])
+  assert.equal(w.op('ask'), 0)
+})
+
+test('主题物品减一、移除、旧响应和切局同数量均不能复用旧追问', async t => {
+  const { w, p, c, item, view, calls, find, theme, reply } = await mixed(t, 1)
+  tap(c, find('bag'))
+  await w.until(() => theme().length === 1, '正式入口自动同步主题背包')
+  const oldItem = theme()[0]
+  tap(c, oldItem)
+  await w.until(() => c.gs.back, '出示两件')
+  const old = find(0)
+  let release
+  reply(() => new Promise(resolve => { release = resolve }))
+  tap(p, buttons(top, p.data).find(n => n.at['data-do'] === 'bag'))
+  await w.until(() => p.data.themeBackpackOpen && release, '打开背包等待刷新')
+  const late = p._themeLoading
+  const one = { ...view, version: view.version + 1, contents: [{ ...item, quantity: 1 }] }
+  reply(() => one)
+  assert.equal(w.press('DISCARD', item.id), true)
+  await w.until(() => !p.data.themeBagBusy, '丢弃回执')
+  assert.equal(calls.at(-1).method, 'POST')
+  release(view)
+  await late
+  p.closeThemeBackpack()
+  await w.until(() => !c.data.ice, '背包收起')
+  assert.equal(c.gs.back, null)
+  tap(c, old)
+  await w.until(() => find('bag'), '物品变化后返回主问题')
+  tap(c, find('bag'))
+  tap(c, oldItem)
+  assert.equal(c.gs.st, 'you')
+  tap(c, theme()[0])
+  await w.until(() => c.gs.back, '剩一件')
+  tap(c, find(0))
+  await w.until(() => c.data.log.some(q => q.t.includes('1 件')), '数量来自新回执')
+  reply(() => ({ ...one, version: one.version + 1, contents: [] }))
+  await p.refreshThemeBackpack()
+  tap(c, find('bag'))
+  assert.equal(theme().length, 0)
+  const newer = { ...one, version: one.version + 3 }
+  for (const invalid of [one, { ...newer, sessionId: view.sessionId + 1 }, { ...newer, sessionId: null },
+    { ...newer, scope: 'TEAM' }, { ...newer, status: 'ENDED' }, { ...newer, inventoryEnabled: false },
+    { ...newer, contents: [] }, { ...newer, contents: [{ ...item, pending: true }] }]) {
+    reply(() => invalid)
+    await p.refreshThemeBackpack()
+    await sleep(50)
+    assert.equal(theme().length, 0)
+  }
+  reply(() => new Promise(resolve => { release = resolve }))
+  const previous = p.refreshThemeBackpack()
+  p._routeState.sessionId = String(view.sessionId + 1)
+  release(newer)
+  await previous
+  await sleep(50)
+  assert.equal(theme().length, 0)
+  assert.deepEqual(c.gs.left, [0, 1])
+  assert.equal(w.op('ask'), 0)
+})
+
+test('切局同站同数量，旧出示和追问不能落入新局；刷新中身份失效不再展示', async t => {
+  const { w, p, c, view, find, theme, reply } = await mixed(t, 1)
+  tap(c, find('bag'))
+  await w.until(() => theme().length, '第一局')
+  const oldItem = theme()[0]
+  tap(c, oldItem)
+  await w.until(() => c.gs.back, '第一局追问')
+  const oldBack = find(0)
+  const sessionId = String(view.sessionId + 1)
+  reply(() => ({ ...view, sessionId }))
+  p._routeState.sessionId = sessionId
+  w.stage.c._go({ type: 'run', run: { ...w.run, sessionId } })
+  await w.until(() => w.scene === 'story', '换局回故事')
+  enter(p)
+  const pet = () => w.stage.c.kids['run-pet-mode']
+  await w.until(() => pet()?.data.part?.now, '新局同站')
+  const next = pet()
+  const option = key => buttons(mode, next.data).find(n => n.at.bindtap === 'tapOption' && n.at['data-i'] === key)
+  tap(next, buttons(mode, next.data).find(n => n.at.bindtap === 'tapPart'))
+  tap(next, option('bag'))
+  await w.until(() => option(oldItem.at['data-i']), '新局同物品同数量')
+  tap(next, oldItem)
+  assert.equal(next.gs.st, 'you')
+  tap(next, option(oldItem.at['data-i']))
+  await w.until(() => next.gs.back, '新局追问')
+  tap(next, oldBack)
+  assert.ok(next.gs.back)
+  let release
+  reply(() => new Promise(resolve => { release = resolve }))
+  const before = p.refreshThemeBackpack()
+  p._playOwner = ''
+  release({ ...view, sessionId })
+  assert.equal(await before, false)
+  await w.until(() => !next.gs.back && !option('bag'), '身份不明撤回')
+  assert.equal(w.op('ask'), 0)
+})
+
+test('物品操作回执迟到时身份已失效，不再重读其他局的背包', async t => {
+  const { w, p, c, view, item, find, theme, reply, calls } = await mixed(t, 1)
+  tap(c, find('bag'))
+  await w.until(() => theme().length, '操作前已入包')
+  let release
+  reply(() => new Promise(resolve => { release = resolve }))
+  const post = p._themePersonalCommand('DISCARD', item.id)
+  assert.equal(calls.at(-1).method, 'POST')
+  const count = calls.length
+  p._playOwner = ''
+  reply(() => view)
+  release({ ...view, version: view.version + 1, contents: [] })
+  await post
+  assert.equal(calls.length, count)
+  await w.until(() => !theme().length, '回执不能恢复出示')
 })

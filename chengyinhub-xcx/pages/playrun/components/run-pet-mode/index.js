@@ -4,6 +4,7 @@
 const { readBig, width } = require('../../core/measure.js'), base = require('../../core/base-behavior.js'), { PETS, petOf, petLine } = require('../../core/pet.js'), { speakAs } = require('../run-pet/pets.js'), { lookOf } = require('../../core/look.js'), K = require('./ink.js');
 const C = require('./cam.js'), T = require('./things.js'), { PARTS, RATIO, HELD } = require('./parts.js'), M = require('./move.js'), { createSprites } = require('./sprites.js'), { createWords } = require('./words.js'), { boxOf } = require('../run-ground/things.js'), space = require('../run-pet/space.js'), LENS = require('../run-ground/lens.js'), L = require('./leg.js'), W = require('./lines.js'), G = require('./games/index.js'), R = require('./reward.js'), B = require('./ball.js'), S = require('../scene-pic/scene.js'), I = require('./icons.js'), art = require('./art.js'), Q = require('./asks.js'), { createClock } = require('./clock.js'), { createDie, cube } = require('./die.js'), { FLY } = require('./games/_kit.js'), { skin } = require('../../skins/index.js'), { pickCanvas, moveScale, stillScale } = require('../../core/canvas.js'), { TAG } = require('./ai.js');
 const chat = require('./chat.js');
+let askRound = 0;
 const FRAME = 33, FAST = 16 /* 玩的时候每帧都算，和网页一样跟手；平时两帧一次 */, COME = 6000, HOME = { free: { x: 0, near: .99 }, arrive: { x: -.42, near: 1.02 /* 网页停在这 */ } }, IDLE = 5000, SNACK = 3, CRUMB = '#c98a45' /* ds-ok 饼干的颜色，照原型 pet.js 的 eat() */, FREE = /^(hello|back|chat|near|here|end|eat|full|done)$/;   // 这几句随时说；手碰出来的那些 700 毫秒里只说第一句，照网页
 const LAMP = { paper: 230, survival: 255 };   // 钟面的光偏黄：蓝的这一路原来多亮，它照样吃雾；夜里那两种没有，是白的
 const SPIN = 900, thin = a => { const c = Math.cos(a); return Math.abs(c) < .12 ? c < 0 ? -.12 : .12 : c; };   // 举着的零件转 1 弧度多少毫秒；侧过来时最窄多窄
@@ -28,9 +29,9 @@ Component({
     top(v) { if (this.data.on) this.tell('roof', v + 52); },   // 气泡最高只到「往哪走」那一排下面
     show(v) { if (this.up) { if (v) this.open(); else this.shut(); } },
     'look, pal, pet, reduced'() { if (this.data.on) this.paint(); },
-    data(d) { this.pkFail((d || {}).touchFail); if (this.data.on && !this.coming) this.road(); },
+    data(d) { this.syncAsk(); this.pkFail((d || {}).touchFail); if (this.data.on && !this.coming) this.road(); },
     run(v) {
-      if (this.gs && this.gs.id === 'ask' && this.gs.source) this.gs = this.g.refresh(this.gs, v);
+      this.syncAsk();
       this.gifted(v); if (this.data.on && this.rw) this.pay(R.onRun(this.rw, v)); if (this.data.on && this.k) this.pkSee(v);
     }
   },
@@ -370,6 +371,7 @@ Component({
       const l = this.leg(); if (!this.k || this.gs || !l || !L.here(l) || !G.can(l)) return; this.chatDrop(); this.chatFold(); this.pkEnd(1); this.job++; this.playing = 0; this.todo = []; if (this.data.held) this.take(); else if (!this.got()) { this.mine().got = 1; this.fireAct('pet.take', { stop: l.stop, part: l.part, art: this.partArt(l) }); }
       if (this.keep) { this.keep = null; this.sp.free(); } this.digging = 0; this.touch = this.fly = this.bite = this.seal = this.bp = null; this.mv = M.create(); this.ft = this.k.now(); this.tell('hush'); const g = this.g = G.get(l.play), d = this.data.data || {}; this.fxAt = this.dieK = 0; this.petKey = ''; this.pr0 = this.pr;
       this.gs = g.start({ seed: d.seed == null ? Math.floor(Math.random() * 1e9) : d.seed, w: this.w, h: this.h, lv: d.lv || 0, leg: l, from: this.pr, reduced: this.data.reduced });
+      if (l.play === 'ask') { this.askSession = (this.data.run || {}).sessionId; this.round = this.askSession + ':' + ++askRound; }
       this.setData({ face: 'play', mode: this.gs.cam.mode, held: null, part: null, asks: [], end: null, gift: null, demo: '', ballOut: false }, () => { if (this.gs && this.g.view(this.gs).die) this.dieIn(); }); this.draw(0);   // 点下去这一下就换好，不等下一帧
     },
     feed(type, p) { if (this.gs.over) return; this.gs = this.g.input(this.gs, Object.assign({ type }, p)); },
@@ -388,10 +390,10 @@ Component({
       const cue = hs && hs.at.length && z[0] !== 76; if (cue || !this.cueOff) this.cueOff = cue ? 0 : o.hint && o.cueOn ? this.gs.t : 0; if (hs && hs.at.length || !this.cueOff || this.gs.t - this.cueOff > 200) { put('hint', hs && hs.at.length ? hs : null); if (!cue) this.cueOff = 0; } put('cueOn', !!(cue && o.hint && this.gs.t > 50));
       put('prog', v.prog ? { on: v.prog.n, of: v.prog.of, need: v.prog.need || 0, him: v.prog.him == null ? -1 : v.prog.him, dots: Array.from({ length: v.prog.of }, (_, i) => ({ i })) } : null); put('bar', v.bar == null ? null : Math.round(v.bar * 40) / 40); put('btn', v.btn ? { text: v.btn.text, hold: !!v.btn.hold, cls: (v.btn.hold ? 'is-ink is-hold ' : '') + (v.btn.on ? 'is-down ' : '') + (v.btn.wait ? 'is-wait ' : '') + (h && (h.kind === 'btn' || h.kind === 'hold') ? 'is-hint' + (h.still ? ' is-rest' : '') : '') } : null);
       if (v.log) {
-        const pet = this.petId(), turn = this.job + ':' + this.gs.next;
+        const pet = this.petId(), turn = this.round + ':' + this.gs.next;
         put('log', v.log.map(q => ({ ...q, t: petLine(q.t, pet) })));
         const choices = this.gs.bag ? [] : v.options.map((t, i) => ({ i, t: petLine(t, pet), fin: !!v.fin, turn }));
-        for (const { i, t } of this.g.menu(this.gs, o.run)) choices.push({ i, t, turn });
+        for (const { i, t } of this.g.menu(this.gs, this.askRun())) choices.push({ i, t, turn });
         put('options', choices);
         put('pick', h ? 'is-hint' + (h.still ? ' is-rest' : '') : '');
       }
@@ -434,11 +436,22 @@ Component({
       this.fireFeel('win'); this.tell('hop', 2);
       this.tip((q.in === 'wait' ? '待领取：' : '拿到') + (a.length > 6 ? a.slice(0, 5).join('') + '…' : q.name));
     },
+    askRun() {
+      const { run, data } = this.data, offer = data && data.offer;
+      if (!run || offer === null) return null;
+      if (run.sessionId && (!offer || offer.session !== String(run.sessionId) || offer.stop !== this.gs.leg.stop)) return null;
+      return { items: run.items, side: run.side, clue: run.clue, theme: run.sessionId && offer ? offer.items : [] };
+    },
+    syncAsk() {
+      if (!this.gs || this.gs.id !== 'ask') return;
+      if (this.askSession !== (this.data.run || {}).sessionId) { this.wish = null; this.quit(); }
+      else if (this.gs.source) this.gs = this.g.refresh(this.gs, this.askRun());
+    },
     tapOption(e) {
       const g = this.gs, { i, turn } = e.currentTarget.dataset, { run } = this.data;
-      if (!g || g.id !== 'ask' || g.st !== 'you' || turn && turn !== this.job + ':' + g.next) return;
+      if (!g || g.id !== 'ask' || g.st !== 'you' || turn && turn !== this.round + ':' + g.next) return;
       this.fireFeel('press');
-      this.feed('pick', { i, run });
+      this.feed('pick', { i, run: this.askRun() });
       // 只有真正消费了一条主问题才上报。出示、追问、收起和结束都不算。
       const stop = g.leg.stop;
       if (this.gs.left.length < g.left.length && Number.isInteger(stop) && stop > 0) {

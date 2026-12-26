@@ -292,6 +292,8 @@ function methods(req) {
         };
       }
       this.setData({ themeBag: viewBag(next), themePlanAcceptKeys: acceptKeys, themeBagError: this._gameplayPending && this._gameplayPending.input.operation.startsWith('ZERO_HP_') && this.data.themeBagUnknown ? this.data.themeBagError : '' });
+      const pet = this._dicePet;
+      if (pet && pet.askSession && pet.askSession()) pet.locate();
       this._applyZeroHpView(view);
       if (this._applyR5OutcomeView) this._applyR5OutcomeView(view);
       if (this._applyPlayerOpsView) this._applyPlayerOpsView(view);
@@ -348,13 +350,19 @@ function methods(req) {
       if (this.data.isMock || this.data.isPreview) return Promise.resolve(false);
       if (this.data.themeBag.scope === 'TEAM') return this._loadPlayerGameModule();
       if (!this.data.topicId) return Promise.resolve(false);
-      if (this._themeLoading && (later || !this._themeLate)) return this._themeLoading;
+      const pet = this._dicePet, session = pet && pet.askSession && pet.askSession();
+      if (session && this._themePending) return Promise.resolve(false);
+      const same = session ? this._themeAsk && this._themeAsk.current() : !this._themeAsk;
+      if (this._themeLoading && same && (later || !this._themeLate)) return this._themeLoading;
       this._themeLate = !!later;
       const epoch = this._themeEpoch || 0;
-      const loading = req('/api/play/theme/state', 'GET', Object.assign({ topicId: this.data.topicId }, this._sessionParams()), null, true, later).then(res => {
-        if (epoch !== (this._themeEpoch || 0)) return false;
+      const params = Object.assign({ topicId: this.data.topicId }, this._sessionParams());
+      const ask = this._themeAsk = session && pet.askRequest(session);
+      if (session) params.sessionId = session;
+      const loading = req('/api/play/theme/state', 'GET', params, null, true, later).then(res => {
+        if (epoch !== (this._themeEpoch || 0) || this._themeLoading !== loading) return false;
         if (res.code == 200 && res.data) {
-          if (this.data.themeBag.scope === 'TEAM') return false;
+          if (this.data.themeBag.scope === 'TEAM' || (ask && !ask.accept(res.data))) return false;
           this._applyThemeView(res.data);
           if (this._routeState && String(this._routeState.sessionId) === String(res.data.sessionId) && this._routeState.version < res.data.version && !this._themeSending) this.refreshRouteState();
           if (this.data.chapterFull) this._enterThemeChapter();
@@ -365,7 +373,7 @@ function methods(req) {
         // Older themes have no inventory configuration. Retain life HUD from journey rules.
         if (this.data.themeBackpackOpen && !(this._bagRun && !this._themeView)) this.setData({ themeBagError: res.msg || '背包暂未加载，点击重试' });
         return false;
-      }).finally(() => { if (this._themeLoading === loading) this._themeLoading = null; });
+      }).finally(() => { if (this._themeLoading === loading) { this._themeLoading = null; this._themeAsk = null; } });
       this._themeLoading = loading;
       return loading;
     },
@@ -420,16 +428,25 @@ function methods(req) {
       if (!this._themePending && rewards.ended(view) && (operation !== 'RECEIVE' || !rewards.canClaim(view, contentId))) return Promise.resolve(false);
       const command = this._themePending || Object.assign({ sessionId: view.sessionId, expectedVersion: view.version, actionId: 'bag_' + Date.now().toString(36) + Math.random().toString(36).slice(2), operation, contentId }, discardOwned === undefined ? {} : { discardOwned });
       this._themePending = command; this._themeSending = true;
+      const pet = this._dicePet, session = pet && pet.askSession && pet.askSession();
+      const ask = session && pet.askRequest(session);
       this.setData({ themeBagBusy: true, themeBagError: '' });
       const epoch = this._themeEpoch || 0;
       return req('/api/play/theme/action', 'POST', command, { 'content-type': 'application/json' }, true).then(res => {
         if (epoch !== (this._themeEpoch || 0)) return false;
+        // 旧问话的操作回执不能在新身份或新局下触发重读。
+        if (ask && !ask.current()) {
+          if (!res.netFail && this._themePending === command) this._themePending = null;
+          return false;
+        }
         if (res.code == 200 && res.data) {
-          this._themePending = null; this.setData({ themeBagUnknown: false }); this._applyThemeView(res.data);
+          const fresh = String(res.data.sessionId) === String(command.sessionId) && Number(res.data.version) > Number(command.expectedVersion);
+          this._themePending = null; this.setData({ themeBagUnknown: false });
+          if (ask && (!fresh || !ask.accept(res.data))) return this.refreshThemeBackpack();
+          this._applyThemeView(res.data);
           if (operation === 'RECEIVE') { toast('待领奖励已领取'); this.setData({ themePendingClaim: null }); }
           bagFeedback(operation, view, contentId, this.data.reducedMotion);
           // L02-015
-          const fresh = String(res.data.sessionId) === String(command.sessionId) && Number(res.data.version) > Number(command.expectedVersion);
           return (fresh ? Promise.resolve(true) : this.refreshThemeBackpack()).then(() => this.refreshRouteState()).then(() => true);
         }
         if (res.netFail) this.setData({ themeBagUnknown: true, themeBagError: '操作结果未确认，点击重试' });

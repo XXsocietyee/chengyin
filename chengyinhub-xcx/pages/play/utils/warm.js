@@ -9,6 +9,7 @@ module.exports = [
   () => require('./play-stage-pops.js'),
   () => require('./story-tap.js'),
   () => require('../../../utils/modal.js'),
+  () => require('./story-print.js'),
   () => require('./keep-numerals.js'),
   () => require('../../../utils/loading.js'),
   () => require('../../../utils/safe-decode.js'),
