@@ -25,7 +25,7 @@
       <!-- 听歌识曲(2026-12-07 原型 music.js musicPlayer):圆形播放钮 + 波形(已播段点亮)+ 时长;音频归页面,进度由页面 playKit.kit.position / duration 写回 -->
       <view class="qa__player" wx:if="{{audioUrl}}">
         <view class="qa__play" bindtap="onToggleAudio" aria-role="button" aria-label="{{playing ? '暂停题目音频' : '播放题目音频'}}"
-              bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="qa__press" hover-stay-time="80"><view class="{{playing ? 'qa__pause' : 'qa__tri'}}"></view></view>
+              bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="{{reducedMotion ? 'qa__hint--press' : 'qa__press'}}" hover-stay-time="80"><view class="{{playing ? 'qa__pause' : 'qa__tri'}}"></view></view>
         <view class="qa__pl-b">
           <view class="qa__pl-t"><text class="qa__pl-n">听这一段</text><text class="qa__pl-s">可以反复听，听完再选</text></view>
           <view class="qa__wave {{audioDuration > 0 ? 'qa__wave--seek' : ''}}" bindtap="onSeekWave" hover-class="qa__press" hover-stay-time="80" aria-role="slider" aria-label="{{audioDuration > 0 ? '点波形跳到这一段，已播 ' + audioPos + ' / 共 ' + audioTotal : '题目音频波形'}}"><view wx:for="{{waveBars}}" wx:key="k" class="qa__bar {{index < litBars ? 'qa__bar--on' : ''}}" style="height:{{item.h}}rpx;{{playing && index === litBars ? (reducedMotion ? 'background:var(--gk-ink)' : 'transform:scaleY(1.25);background:var(--gk-ink)') : ''}}"></view></view>
@@ -132,7 +132,7 @@
               wx:for="{{optionList}}" wx:key="k"
               data-i="{{index}}" bindtap="onPick"
               aria-disabled="{{finished || passed || submitted}}" aria-selected="{{item.state === 'is-on'}}" aria-role="button" aria-label="选项 {{item.key}}:{{item.t}}{{item.alt && item.alt !== item.t ? '，' + item.alt : ''}}{{item.state === 'is-right' ? '，正确' : (item.state === 'is-wrong' ? '，不对' : '')}}"
-              hover-class="{{finished || passed || submitted ? 'none' : 'qa__opt--press'}}" hover-stay-time="80">
+              hover-class="{{finished || passed || submitted ? 'none' : reducedMotion ? 'qa__press' : 'qa__opt--press'}}" hover-stay-time="80">
           <cy-gk-mark wx:if="{{item.state === 'is-right' || item.state === 'is-wrong'}}" class="gk-opt__m" ok="{{item.state === 'is-right'}}" size="in" />
           <view wx:else class="gk-opt__i" aria-hidden="true"></view>
           <view class="qa__opt-k">{{item.key}}</view>
@@ -159,7 +159,7 @@
       <!-- 内嵌(原型 inlineShell):按钮排在作答区后面、判定那句(.gres)在按钮下面 —— 原型 api.bad 把 .gres 追加在 .acts 之后 -->
       <view wx:if="{{inline && mode !== 'shot' && !(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn gk-btn qa__cta--in {{(ctaDisabled && !(mode === 'type' && !poolOn && !typed && !passed && !finished)) || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
             bindtap="onCta"
-            aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
+            aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="{{ctaDisabled || submitted || cooldownLeft > 0 ? 'none' : reducedMotion ? 'qa__press' : 'g-btn--press'}}" hover-stay-time="80">
         {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}
       </view>
       <view class="qa__shot-note" wx:if="{{submitted && !finished && !passed && !feedback}}" aria-live="polite">正在确认答案</view>
@@ -208,7 +208,7 @@
   <!-- 故事流内嵌且已答对:下面就是「继续故事」,这里不再叠一枚同义的「继续」(实走复核:两枚白按钮上下摞着) -->
   <view wx:elif="{{!(inline && mode !== 'shot') && !(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn gk-btn {{(ctaDisabled && !(mode === 'type' && !poolOn && !typed && !passed && !finished)) || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
         bindtap="onCta"
-        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="{{ctaDisabled || submitted || cooldownLeft > 0 ? 'none' : reducedMotion ? 'qa__press' : 'g-btn--press'}}" hover-stay-time="80">
     {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}
   </view>
 </cy-play-stage>
