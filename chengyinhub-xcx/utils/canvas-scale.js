@@ -6,6 +6,7 @@ const KEY = 'cy_canvas_step', DAY = 'cy_canvas_day';   // 停在第几档；哪�
 const SLOW = 20;        // 平均一格超过这么多毫秒 = 不到 50 帧
 const SKIP = 10;        // 刚动起来的几格不算
 const COUNT = 45;       // 数这么多格下一次结论
+const HITCH = 60, HITCHES = 5;   // 超过这么多毫秒是顿了一下（开题、传贴图、回收内存），每一段最多这么几格不算
 let phone = null, step = 0, low = false, up = false;   // up：这次是从高一档试起的，还没量出跟不跟得上
 
 const today = () => new Date().toDateString();
@@ -31,18 +32,21 @@ const texScale = (w, h) => Math.min(stillScale(w, h), (read().old ? MAX_SIDE : 2
 const moveScale = (w, h) => { read(); return fit(Math.min(phone.dpr, STEPS[step]), w, h); };
 
 /** 看着一块在动的画布：每画一格叫 frame(毫秒)，停下来叫 rest()。跟不上就一档档降并叫 onStep()，自己按 moveScale 重设大小。
- *  降到底也没快（省电模式锁 30 帧就是这样），回到原来那档，这一次不再看。 */
-function pace(onStep) {
+ *  降到底也没快（省电模式锁 30 帧就是这样），回到原来那档，这一次不再看。
+ *  dice：开了掷骰那几块。几块一起量同一个档：顿一下不算慢；别的画布改过档就跟着改大小、重新量，不接着再降一档。 */
+function pace(onStep, dice) {
   read();
-  let last = null, n = 0, sum = 0, was = 0, from = 0, off = phone.old;
-  const again = () => { last = null; n = 0; sum = 0; };
-  const go = (s) => { step = s; again(); if (onStep) onStep(); };
+  let last = null, n = 0, sum = 0, odd = 0, was = 0, from = 0, off = phone.old, at = step;
+  const again = () => { last = null; n = 0; sum = 0; odd = 0; };
+  const go = (s) => { step = at = s; again(); if (onStep) onStep(); };
   const keep = () => { was = 0; up = false; put(KEY, step + 1); put(DAY, today()); };
   return {
     frame(now) {
       if (off) return;
+      if (dice && at !== step) { was = 0; go(step); return; }
       const d = last == null ? 0 : now - last; last = now;
       if (d <= 0 || d > 250) return;   // 切后台回来那一格不算
+      if (dice && d > HITCH && odd < HITCHES) { odd += 1; return; }
       n += 1; if (n <= SKIP) return;
       sum += d; if (n < SKIP + COUNT) return;
       const avg = sum / COUNT;

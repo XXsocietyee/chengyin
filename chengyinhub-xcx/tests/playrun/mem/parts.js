@@ -23,9 +23,10 @@ function mount(book, file, props) {
 const NAME = { choice: 'q-choice', 'choice-dot': 'q-dot', image: 'q-image', spell: 'q-spell', hangman: 'q-spell', order: 'q-order', match: 'q-match', sorting: 'q-sorting', story: 'q-story' }
 const AREA = { w: 390, h: 844, top: 200, bottom: 700, dpr: 3 }
 /** 一道题：进来，答对，出成品图。turn 是中途换一次配色，同一块画布要能接着画 */
-async function quiz(book, look, kind, cut, turn) {
+async function quiz(book, look, kind, cut, turn, keep) {
   const k = KITS[kind], kit = clone(k.kit), data = contract.question(kit, look), none = contract.receipt(kit, data)
   const c = mount(book, RUN + NAME[kind] + '/index', { show: true, look, pal: 'default', data, area: AREA, receipt: none })
+  if (keep) keep(c)
   let settled = null; c.ears.settle = (e) => { settled = e.detail }
   await ms(Math.min(cut, 1400))
   if (turn) { c.setData({ pal: 'red' }); await ms(900) }
