@@ -101,4 +101,52 @@ class ApiTopicHostCancelTest
         assertEquals("DONE",original.get("cancellationState"));assertEquals(2L,original.get("cancellationEpoch"));
         assertEquals(4,original.get("refundedOrders"));assertEquals(1,original.get("manualOrders"));assertEquals(2,original.get("closedPendingOrders"));
     }
+
+    private void textCheckAnswers(String verdict)
+    {
+        com.chengyinhub.business.service.IWxContentSecurityService security = mock(com.chengyinhub.business.service.IWxContentSecurityService.class);
+        when(security.checkText(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any())).thenReturn(verdict);
+        ReflectionTestUtils.setField(controller, "wxContentSecurityService", security);
+        ReflectionTestUtils.setField(controller, "umsMemberService", mock(com.chengyinhub.business.service.IUmsMemberService.class));
+    }
+
+    /** 机审没结论不能挡住取消和退款:照常取消,玩家只看到固定文案。 */
+    @Test
+    void unfinishedTextCheckStillCancelsWithTheFixedText()
+    {
+        when(refundCore.cancelTopicByHost(42L, ME, ME, "主办方取消主题")).thenReturn(new ActivityCancelResult(1, 0, 0));
+        for (String verdict : new String[]{com.chengyinhub.business.service.IWxContentSecurityService.MSG_BUSY, com.chengyinhub.business.service.IWxContentSecurityService.MSG_UNAVAILABLE, com.chengyinhub.business.service.IWxContentSecurityService.REVIEW_REQUIRED})
+        {
+            textCheckAnswers(verdict);
+            assertEquals(200, controller.topicCancel("42", "台风停运", null).get(AjaxResult.CODE_TAG), verdict);
+        }
+        verify(refundCore, org.mockito.Mockito.times(3)).cancelTopicByHost(42L, ME, ME, "主办方取消主题");
+        verify(refundCore, org.mockito.Mockito.times(3)).unfinishedTopicCancelReason(42L, ME, null);
+        org.mockito.Mockito.verifyNoMoreInteractions(refundCore);
+    }
+
+    /** 首次退回固定文案后没完成、重试时机审恢复:沿用回执里的原因,重试才接得上原来那次取消。 */
+    @Test
+    void retryOfAnUnfinishedCancelKeepsTheStoredReason()
+    {
+        textCheckAnswers(null);
+        when(refundCore.unfinishedTopicCancelReason(42L, ME, 2L)).thenReturn("主办方取消主题");
+        when(refundCore.cancelTopicByHost(42L, ME, ME, "主办方取消主题", 2L)).thenReturn(new ActivityCancelResult(1, 0, 0));
+
+        assertEquals(200, controller.topicCancel("42", "台风停运", null, 2L).get(AjaxResult.CODE_TAG));
+
+        verify(refundCore).cancelTopicByHost(42L, ME, ME, "主办方取消主题", 2L);
+    }
+
+    @Test
+    void rejectedReasonIsStillRefusedBeforeAnyMoneyMoves()
+    {
+        textCheckAnswers("内容包含违规信息");
+
+        AjaxResult result = controller.topicCancel("42", "违规原因", null);
+
+        assertEquals(500, result.get(AjaxResult.CODE_TAG));
+        assertEquals("内容包含违规信息", result.get(AjaxResult.MSG_TAG));
+        verifyNoInteractions(refundCore);
+    }
 }

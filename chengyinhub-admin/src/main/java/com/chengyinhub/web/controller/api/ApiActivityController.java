@@ -583,11 +583,15 @@ public class ApiActivityController extends BaseController {
         if (memberId == null || memberId <= 0) {
             return error("请先登录");
         }
-        // F-L5C-02:取消原因会展示给全部已报名用户,写入前送检。
-        String reasonSecMsg = wxContentSecurityService.checkText(reason, resolveOpenid(memberId));
-        if (reasonSecMsg != null) {
-            return error(reasonSecMsg);
+        // F-L5C-02:取消原因会展示给全部已报名用户,写入前送检;机审没结论不挡取消,见 HostCancelReason。
+        final Long checkMemberId = memberId;
+        final String rawReason = reason;
+        com.chengyinhub.business.service.support.HostCancelReason checked = com.chengyinhub.business.service.support.HostCancelReason.resolve(reason, com.chengyinhub.business.service.support.HostCancelReason.ACTIVITY,
+                () -> wxContentSecurityService.checkText(rawReason, resolveOpenid(checkMemberId)));
+        if (checked.getRefusal() != null) {
+            return error(checked.getRefusal());
         }
+        String publicReason = checked.getText();
         try {
             ActivityCancelResult res;
             if (MerchantOperationScope.isMerchant(scope)) {
@@ -595,7 +599,8 @@ public class ApiActivityController extends BaseController {
                 // 场次归属按店主判,退款走同一个退款核心;承办别人主题的场次在 service 里 403。
                 Long ownerMemberId = merchantAccessService.require(memberId, MerchantPermission.PROJECT_MANAGE)
                         .getOwnerMemberId();
-                res = teamGroupService.cancelActivityByMerchantHost(cid, ownerMemberId, memberId, reason.trim());
+                res = teamGroupService.cancelActivityByMerchantHost(cid, ownerMemberId, memberId,
+                        unfinishedCancelReasonOr(publicReason, cid, memberId));
             } else {
                 if (!isClubActivityPublisher(memberId)) {
                     return error("仅俱乐部主理人可取消活动");
@@ -603,7 +608,8 @@ public class ApiActivityController extends BaseController {
                 // [6-17] 取消活动必须与 /event-ops/cancel 同一套收尾:系列场次还要终止候补、发站内取消通知、
                 // 回收领队。退款金额与派发逻辑仍全在 teamGroupService.cancelActivityByOwner 里,本入口不改钱。
                 // ⚠️ 签名是 (actorMemberId, activityId, reason):传反 = 拿活动 id 当操作人(越权),见 FIX-WEATHER。
-                res = clubEventOpsService.cancelActivityByOwnerWithClubWrapUp(memberId, cid, reason.trim());
+                res = clubEventOpsService.cancelActivityByOwnerWithClubWrapUp(memberId, cid,
+                        unfinishedCancelReasonOr(publicReason, cid, memberId));
             }
             // ⚠️ else 分支不能写「无已付款报名」—— 全部单都含已核销票被跳过时 refundedOrders=0,
             // 那句话是假的:明明有已付款报名,只是一笔都没自动退。
@@ -1592,5 +1598,9 @@ public class ApiActivityController extends BaseController {
 
     }
 
-
+    /** 上次取消没完成:沿用当时存下的原因,否则机审结论一变,重试会被当成另一次取消。 */
+    private String unfinishedCancelReasonOr(String publicReason, Long activityId, Long actorMemberId) {
+        String unfinished = teamGroupService.unfinishedActivityCancelReason(activityId, actorMemberId);
+        return unfinished != null ? unfinished : publicReason;
+    }
 }

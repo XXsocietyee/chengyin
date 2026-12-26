@@ -50,6 +50,8 @@ public interface CmsActivityMapper
     /** 复制活动票前锁定父活动，串行化同一活动的幂等检查与插入。 */
     CmsActivity selectCmsActivityByIdForUpdate(Long id);
 
+    /** 不加锁,只用来取未完成取消的原因;授权与身份比对仍在加锁后做。 */
+    String selectCancellationReceipt(@Param("id") Long id);
     /** Cancellation owner only, after current authorization/scope locks. Never a generic entity patch. */
     String selectCancellationReceiptForUpdate(@Param("id") Long id);
     int compareAndSetCancellationReceipt(@Param("id") Long id, @Param("requestHash") String requestHash,
