@@ -35,4 +35,4 @@
 .st--cyber.st--lead { --st-card: #0C0E1E; } /* ds-ok */
 .st--paper.st--lead { --st-card: #E9DCBC; --st-ink: #2A1A16; --st-sub: #5E4A3A; --st-go: #9E2C1E; --st-go-ink: #FFF6E4; font-family: var(--pr-face); } /* 和末尾那张一样是纸 ds-ok */
 .st--paper.st--lead .st__go, .st--paper.st--lead .st__how, .st--paper.st--lead .st__k, .st--paper.st--lead .st__t { font-weight: 400; }
-.st--paper.st--lead .st__go { border-radius: 6rpx; }
+.st--paper.st--lead .st__go { border-radius: calc(var(--cy-radius-sm) * 3 / 8); }
