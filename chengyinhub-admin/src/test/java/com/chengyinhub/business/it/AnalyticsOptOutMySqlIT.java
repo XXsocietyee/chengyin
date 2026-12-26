@@ -56,6 +56,7 @@ class AnalyticsOptOutMySqlIT {
     private com.chengyinhub.business.mapper.MemberInterestProfileMapper interestMapper;
     private com.chengyinhub.business.mapper.TmsBrowseRecordMapper browseMapper;
     private com.chengyinhub.business.mapper.RecommendationScoreDailyMapper scoreMapper;
+    private com.chengyinhub.business.service.impl.ConsentRecordServiceImpl consents;
 
     @BeforeAll
     void start() throws Exception {
@@ -65,9 +66,11 @@ class AnalyticsOptOutMySqlIT {
         String version = db.queryForObject("select version()", String.class);
         assertTrue(version != null && version.startsWith("8.0."), "必须使用 MySQL 8.0,实际 " + version);
         P0AcceptanceSchema.baseTables(db, "biz_event_log", "member_interest_profile", "tms_browse_record",
-                "recommendation_score_daily", "cms_topic");
+                "recommendation_score_daily", "cms_topic", "consent_record");
         // selectCandidateItems 读 cms_topic.club_member_only(该列由这条 migration 加)。
-        P0AcceptanceSchema.migrations(dataSource, "migration_club_topic_display_settings_20260906.sql");
+        P0AcceptanceSchema.migrations(dataSource, "migration_club_topic_display_settings_20260906.sql",
+                // 选择历史写 consent_record(含 scope 两列)
+                "migration_merchant_onsite_consent_scope_20260815.sql");
         // 与 migration_community_post_platform_20260909.sql 中的列定义同文(该文件其余部分依赖社区全套表)。
         db.execute("ALTER TABLE biz_event_log ADD COLUMN actor_scope VARCHAR(96) NOT NULL DEFAULT 'ANONYMOUS' AFTER idempotency_key");
         P0AcceptanceSchema.migrations(dataSource, "migration_20261222_analytics_opt_out.sql");
@@ -76,12 +79,15 @@ class AnalyticsOptOutMySqlIT {
         SqlSessionTemplate sql = P0AcceptanceSchema.sql(dataSource, "BizEventLogMapper", "MemberAnalyticsPreferenceMapper",
                 "MemberInterestProfileMapper", "TmsBrowseRecordMapper", "RecommendationScoreDailyMapper",
                 // 推荐分 mapper 引用了这三份里的公开门槛片段
-                "ContentSearchMapper", "CmsTopicMapper", "CmsActivityMapper");
+                "ContentSearchMapper", "CmsTopicMapper", "CmsActivityMapper", "ConsentRecordMapper");
         preferenceMapper = sql.getMapper(MemberAnalyticsPreferenceMapper.class);
         eventMapper = sql.getMapper(BizEventLogMapper.class);
         interestMapper = sql.getMapper(com.chengyinhub.business.mapper.MemberInterestProfileMapper.class);
         browseMapper = sql.getMapper(com.chengyinhub.business.mapper.TmsBrowseRecordMapper.class);
         scoreMapper = sql.getMapper(com.chengyinhub.business.mapper.RecommendationScoreDailyMapper.class);
+        consents = new com.chengyinhub.business.service.impl.ConsentRecordServiceImpl();
+        ReflectionTestUtils.setField(consents, "consentRecordMapper",
+                sql.getMapper(com.chengyinhub.business.mapper.ConsentRecordMapper.class));
     }
 
     @AfterAll
@@ -97,6 +103,7 @@ class AnalyticsOptOutMySqlIT {
         db.execute("delete from tms_browse_record");
         db.execute("delete from recommendation_score_daily");
         db.execute("delete from cms_topic");
+        db.execute("delete from consent_record");
         recommendation = mock(IRecommendationService.class);
     }
 
@@ -105,6 +112,7 @@ class AnalyticsOptOutMySqlIT {
         AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(preferenceMapper, defaultApp, defaultMini);
         ReflectionTestUtils.setField(prefs, "interestProfileMapper", interestMapper);
         ReflectionTestUtils.setField(prefs, "recommendationScoreDailyMapper", scoreMapper);
+        ReflectionTestUtils.setField(prefs, "consentRecordService", consents);
         return prefs;
     }
 

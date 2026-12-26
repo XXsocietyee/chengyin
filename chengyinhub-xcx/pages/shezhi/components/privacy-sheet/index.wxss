@@ -27,6 +27,17 @@
   font-weight: 600;
 }
 
+/* 使用数据:标题与开关同一行(版式同设置里其他开关行:左文字、右开关) */
+.pv-sheet__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cy-space-3);
+  margin-top: var(--cy-space-5);
+}
+
+.pv-sheet__switch .pv-sheet__title { margin-top: 0; }
+
 .pv-sheet__sub {
   display: block;
   margin-top: var(--cy-space-1-5);

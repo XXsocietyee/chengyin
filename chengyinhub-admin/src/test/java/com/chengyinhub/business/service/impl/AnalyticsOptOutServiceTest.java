@@ -99,11 +99,13 @@ class AnalyticsOptOutServiceTest {
                 mock(com.chengyinhub.business.mapper.RecommendationScoreDailyMapper.class);
         ReflectionTestUtils.setField(service, "interestProfileMapper", profiles);
         ReflectionTestUtils.setField(service, "recommendationScoreDailyMapper", scores);
+        ReflectionTestUtils.setField(service, "consentRecordService",
+                mock(com.chengyinhub.business.service.IConsentRecordService.class));
         IAnalyticsPreferenceService.State state = service.set(1001L, false);
         assertFalse(state.enabled());
         assertEquals("MEMBER", state.source());
         assertEquals(at, state.changedAt());
-        verify(prefs).upsert(org.mockito.ArgumentMatchers.eq(1001L), org.mockito.ArgumentMatchers.eq(false), any(Date.class));
+        verify(prefs).insertChoice(org.mockito.ArgumentMatchers.eq(1001L), org.mockito.ArgumentMatchers.eq(false), any(Date.class));
         verify(profiles).eraseByMember(1001L);
         verify(scores).eraseByMember(1001L);
 
@@ -116,7 +118,7 @@ class AnalyticsOptOutServiceTest {
         assertThrows(IllegalStateException.class, () -> new AnalyticsPreferenceServiceImpl(prefs, false, true).set(1001L, false));
 
         MemberAnalyticsPreferenceMapper broken = mock(MemberAnalyticsPreferenceMapper.class);
-        when(broken.upsert(anyLong(), org.mockito.ArgumentMatchers.anyBoolean(), any())).thenThrow(new IllegalStateException());
+        when(broken.insertChoice(anyLong(), org.mockito.ArgumentMatchers.anyBoolean(), any())).thenThrow(new IllegalStateException());
         assertThrows(IllegalStateException.class, () -> new AnalyticsPreferenceServiceImpl(broken, false, true).set(1001L, false));
     }
 

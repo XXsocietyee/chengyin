@@ -94,6 +94,11 @@
                   where a.id = b.target_id and a.member_id = #{ownerMemberId} and a.del_flag = 0
                ))
              )
+             <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+               and not exists (select 1 from member_analytics_preference usage_erase
+                   where usage_erase.member_id = b.member_id and usage_erase.erase_events_before is not null
+                     and (b.browse_time is null or b.browse_time &lt; usage_erase.erase_events_before))
+             </if>
           union all
           select 'SIGNUP' as event_code, r.create_time as event_time,
                  case when r.owner_type = 1 then 'IN_APP_TOPIC'

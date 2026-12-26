@@ -96,6 +96,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                or (event.member_id is not null
                    and cp.id is not null
                    and cp.author_id &lt;&gt; event.member_id))
+          <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+            and not exists (select 1 from member_analytics_preference usage_erase
+                where usage_erase.member_id = event.member_id and usage_erase.erase_events_before is not null
+                  and (event.create_time is null or event.create_time &lt; usage_erase.erase_events_before))
+          </if>
         ), funnel_starts as (
           select stat_date, funnel_code, source, city_code, member_id,
                  min(occurred_at) as first_started_at
@@ -149,6 +154,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             and event.member_id is not null
             and event.occurred_at &gt;= cast(#{startDate} as date)
             and event.occurred_at &lt;= timestamp(cast(#{endDate} as date), '23:59:59')
+            <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+              and not exists (select 1 from member_analytics_preference usage_erase
+                  where usage_erase.member_id = event.member_id and usage_erase.erase_events_before is not null
+                    and (event.create_time is null or event.create_time &lt; usage_erase.erase_events_before))
+            </if>
           group by event.member_id, event.biz_id, post.author_id
         )
         select count(distinct member_id) as qualified_user_count,
@@ -189,11 +199,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
               from biz_event_log e
              where e.event_name = 'content_view' and e.biz_type = 'topic' and e.biz_id &gt; 0
                and e.occurred_at &gt;= cast(#{from} as date) and e.occurred_at &lt; cast(#{toExclusive} as date)
+               <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+                 and not exists (select 1 from member_analytics_preference usage_erase
+                     where usage_erase.member_id = e.member_id and usage_erase.erase_events_before is not null
+                       and (e.create_time is null or e.create_time &lt; usage_erase.erase_events_before))
+               </if>
             union all
             select date(e.occurred_at), e.biz_id, 'checkout_open', e.member_id, concat('event:', e.id)
               from biz_event_log e
              where e.event_name = 'checkout_open' and e.biz_type = 'topic' and e.biz_id &gt; 0
                and e.occurred_at &gt;= cast(#{from} as date) and e.occurred_at &lt; cast(#{toExclusive} as date)
+               <if test="@com.chengyinhub.business.support.UsageDataReadGuard@active()">
+                 and not exists (select 1 from member_analytics_preference usage_erase
+                     where usage_erase.member_id = e.member_id and usage_erase.erase_events_before is not null
+                       and (e.create_time is null or e.create_time &lt; usage_erase.erase_events_before))
+               </if>
             union all
             select date(r.create_time), r.owner_id, 'order_created', r.member_id,
                    coalesce(nullif(r.parent_order_no, ''), concat('registration:', r.id))

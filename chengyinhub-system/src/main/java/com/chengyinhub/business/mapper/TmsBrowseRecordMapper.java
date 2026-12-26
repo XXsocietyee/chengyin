@@ -86,4 +86,7 @@ public interface TmsBrowseRecordMapper
 
     /** 注销:删除本人的浏览记录(含 IP 与终端信息)。 */
     int eraseByMember(@Param("memberId") Long memberId);
+
+    /** 关掉使用数据：删本人 browse_time 早于 before 的浏览记录，单批至多 limit 行；返回删除行数。 */
+    int eraseByMemberBefore(@Param("memberId") Long memberId, @Param("before") Date before, @Param("limit") int limit);
 }

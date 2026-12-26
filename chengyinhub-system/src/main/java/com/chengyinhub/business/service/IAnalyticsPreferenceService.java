@@ -20,7 +20,9 @@ public interface IAnalyticsPreferenceService {
 
     /**
      * 本人设置开关；返回设置后的状态。关掉时同一事务删除本人的 member_interest_profile 与 recommendation_score_daily 行。
-     * 任何一步失败抛 IllegalStateException，开关保持原样。
+     * 真的改了取值（含第一次选择）时同一事务在 consent_record 追加一条选择历史（doc_type usage_data，不写 IP）；
+     * chengyin.analytics.erase-events-on-opt-out.enabled 打开且真的改成「关」时，再记下本人此刻之前的
+     * biz_event_log / tms_browse_record 行待删，提交后分批删除。任何一步失败抛 IllegalStateException，开关保持原样。
      */
     State set(Long memberId, boolean enabled);
 
@@ -28,6 +30,8 @@ public interface IAnalyticsPreferenceService {
      * 账号合并（AccountLinkService.join）时把停用账号的选择带到保留账号，须在合并的同一事务里调用：
      * 停用账号没有行 → 什么都不做；只有停用账号有行 → 保留账号得到同一选择（「开」的时间记为合并时刻，此前排队的事件不收）；
      * 两边都有行 → 任一方是「关」就是「关」；结果是「关」时像 set(false) 一样删除保留账号的画像与推荐分；最后删除停用账号的行。
+     * 保留账号的取值真的变了时追加一条选择历史。结果是「关」且清除开关打开时，两个账号合并时刻之前的已存记录都记为待删，
+     * 停用账号的行这时保留为「关」（只为记下待删）。
      * 任何一步失败抛异常，由调用方整次回滚。
      */
     void moveChoice(Long fromMemberId, Long toMemberId);
